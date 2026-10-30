@@ -225,6 +225,7 @@ file at the repo root and does what it says.
   builds and installs the APK); Actions still builds an APK on every push.
 - **`GO OPENWRT`** — `GO-OPENWRT.md`: OpenWrt on the TP-Link TL-WR1043ND (the user flashes; Claude never touches
   the router). Phases P0–P5, the first is the sticker's hardware version.
+- **`GO TNT`** — `GO-TNT.md`: the shared job archive; its data fed into the tools without changing TNT's paths or sharing.
 
 **Old phrases** (typed by habit): R1010, R1018, FRAME, SUI → GO PLANNER · WIRE → GO ROUTE · V2, ADAT → GO CLA · LIVE →
 GO CITY · ALL, STRICT, HK → done. `docs/go-archive/README.md` lists every old file.

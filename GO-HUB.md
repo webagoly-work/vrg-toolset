@@ -79,5 +79,5 @@ Both are design work: agree the look with the user first, as numbered A/B/C ques
   their layers, a guest none. Folder paths or links live in the signed list, never tokens.
 - **Housekeeping, later: TNT.** `C:\Users\webag\OneDrive\TNT` (9 174 files, 5.2 GB, the shared place today) mixes job
   folders (`-Jelenleg futó munkák-`, `Befejezett`, `Meghíusult`, `Varler`) with personal ones (`suli`, `számlák`). In a
-  future round: job folders into `VRG-Megosztott\10_Projektek` by job code, personal ones out of the shared tree, then
-  retire TNT as a share. Needs the user's OK folder by folder; on H: it then appears under `H:\VRG\Shared`.
+  future round: the plan is now `GO-TNT.md`. TNT stays where it is and stays shared; the earlier idea of moving the job
+  folders out and retiring it is dropped.

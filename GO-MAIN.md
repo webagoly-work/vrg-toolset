@@ -40,6 +40,8 @@ note, so it works from any Claude account on this PC. Written 2026-10-30 at the 
 | BRIDGE | `BRIDGE/`, `H:\VRG\Full\BRIDGE` | standards + concepts; open questions in its docs | — |
 | Inventory | `Inventory/` | green | — |
 | OpenWrt | `GO-OPENWRT.md` | P0 not started | OPENWRT |
+| TNT archive | `OneDrive\TNT` (shared, read-only for us), `H:\VRG\Full\jobs\_elozmenyek` | 19 past jobs carded; T0 next | TNT |
+| Capsule | `tools/capsule.js`, `H:\VRG\Backup\capsule` | built and verified; not encrypted, not in START yet | — |
 
 ## 4. What can run now
 
