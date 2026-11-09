@@ -64,6 +64,16 @@
         "Solomon/serve.js"
       ],
       "port": 8799
+    },
+    {
+      "name": "devlog-board",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "const h=require('http'),f=require('fs'),p=require('path'),D='H:/VRG/Full/notes/devlog';h.createServer((q,s)=>{const u=decodeURIComponent(q.url.split('?')[0]);const x=p.join(D,u==='/'?'BOARD.html':u);if(!x.startsWith(p.normalize(D))||!f.existsSync(x)||f.statSync(x).isDirectory()){s.writeHead(404);return s.end();}s.writeHead(200,{'content-type':x.endsWith('.html')?'text/html; charset=utf-8':'text/plain; charset=utf-8'});f.createReadStream(x).pipe(s);}).listen(8139,'127.0.0.1')"
+      ],
+      "port": 8139,
+      "url": "http://localhost:8139"
     }
   ]
 }
