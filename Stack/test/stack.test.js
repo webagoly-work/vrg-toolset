@@ -1,4 +1,4 @@
-// VRG Stack — tests. Run:  H:\VRG\Full\tools\node\node.exe --test test/
+// VRG Stack — tests. Run:  H:\VRG\Full\tools\node\node.exe --test test/stack.test.js   (Node 24 reads a bare "test/" as a module path)
 // Small known inputs with known answers, so a change to a parser or an algorithm cannot quietly
 // drop links, steps or communities. No test touches a real source or out/.
 'use strict';
@@ -256,4 +256,56 @@ test('neuron addresses: gate + family + run, unique, stable, roles from facts', 
   assert.equal(q.length, 1); assert.equal(q[0].gate, 'g');
   assert.equal(a.filter(x => x.file === 'A:mem').length, 0);
   assert.equal(N.find(a, q[0].addr), q[0]);
+});
+
+/* ---- the layer pages' modules (Ötletfolyam, Vezérlőterem, Commit-pixel) */
+
+test('memory type: the indented type under metadata:, never node_type', () => {
+  const LY = require('../lib/layers');
+  assert.equal(LY.memoryType('---\nname: x\nmetadata:\n  node_type: memory\n  type: feedback\n---\nbody'), 'feedback');
+  assert.equal(LY.memoryType('---\nname: y\ntype: project\n---\n'), 'project');
+  assert.equal(LY.memoryType('---\nname: z\n---\nThe type: reference is only in the body.'), 'memory');
+});
+
+test('lineage: springs, downstream reach, springs upstream, no backward links', () => {
+  const LI = require('../lib/lineage');
+  const n = (id, t, kind, title) => ({ id, layer: 'I', t, kind, title, lane: 'o' });
+  const graph = { generated: '2026-11-01T00:00:00Z', nodes: [
+    n('I:zz1', '2026-09-01', 'inferred', 'Need: a tool'), n('I:zz2', '2026-09-05', 'built', 'The tool'),
+    n('I:zz3', '2026-09-09', 'document', 'Its plan'), n('I:zz4', '2026-09-02', 'built', 'Own start'),
+    { id: 'R:abc1234', layer: 'R', title: 'commit', t: '2026-09-06', kind: 'commit' }],
+    edges: [['I:zz1', 'I:zz2', 'dev'], ['I:zz2', 'I:zz3', 'fork?'], ['I:zz2', 'R:abc1234', 'ref:c']] };
+  const d = LI.build(graph, { src: { LANES: [['o', 'Origins', '']] }, raw: { nodes: [] } });
+  const by = Object.fromEntries(d.nodes.map(x => [x.id, x]));
+  assert.equal(d.srcErr, '');
+  assert.deepEqual(d.nodes.filter(x => x.spring).map(x => x.id), ['zz1']);   // a built root is not a spring
+  assert.equal(by.zz1.reach, 2); assert.equal(by.zz2.reach, 1); assert.equal(by.zz3.reach, 0);
+  assert.deepEqual(by.zz3.springs, ['zz1']);
+  assert.deepEqual(d.links.find(l => l[1] === 'zz3'), ['zz2', 'zz3', 'fork', 1]);   // "?" = inferred
+  assert.deepEqual(d.became.zz2.map(r => r[0]), ['R:abc1234']);
+  assert.equal(d.back.length, 0);
+  const bad = LI.build(graph, { get src() { throw new Error('source gone'); } });
+  assert.equal(bad.nodes.length, 4); assert.match(bad.srcErr, /source gone/);     // the river still stands
+});
+
+test('commit-pixel lanes: first-parent chains claimed by tips, merge messages name the rest', () => {
+  const CP = require('../lib/commitpixel');
+  const c = (h, ms, parents, subject = h) => [h, { h, h7: h.slice(0, 7), ms, parents, subject, files: [] }];
+  // main: m1 ← m2 ← m3 (merges f2) ← m4 (merges x2, a branch with no ref left); feat: f1 ← f2 (f1 off m1)
+  const byFull = new Map([c('m1', 1, []), c('f1', 2, ['m1']), c('f2', 3, ['f1']), c('m2', 4, ['m1']),
+    c('m3', 5, ['m2', 'f2'], "Merge branch 'feat'"), c('x1', 6, ['m3']), c('x2', 7, ['x1']), c('m4', 8, ['m3', 'x2'], "Merge branch 'wp-x'")]);
+  const L = CP.lanes(byFull, [{ name: 'feat', h: 'f2', local: true }, { name: 'main', h: 'm4', local: true }]);
+  const lane = h => L.names[L.of.get(h)];
+  assert.deepEqual(['m1', 'm2', 'm3', 'm4'].map(lane), ['main', 'main', 'main', 'main']);
+  assert.deepEqual(['f1', 'f2'].map(lane), ['feat', 'feat']);
+  assert.deepEqual(['x1', 'x2'].map(lane), ['wp-x', 'wp-x']);                    // named by the merge message
+});
+
+test('control: brief-state only ever runs with --check; run links use the 8-character id', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'lib', 'control.js'), 'utf8');
+  assert.ok(!/require\([^)]*brief-state/.test(src), 'requiring brief-state.js runs it and rewrites the briefs');
+  const runs = src.match(/execFileSync\([^;]*brief-state|execFileSync\(process\.execPath, \[script[^\]]*\]/g) || [];
+  assert.ok(runs.length >= 1 && runs.every(r => r.includes("'--check'")), 'every brief-state run passes --check');
+  const page = fs.readFileSync(path.join(__dirname, '..', 'control.html'), 'utf8');
+  for (const href of page.match(/replay\.html#\$\{[^}]+\}/g) || []) assert.match(href, /s8|slice\(0, 8\)/, href);
 });

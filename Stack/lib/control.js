@@ -13,8 +13,11 @@
 //   · one `git log` over the agents, briefs and GO files for each file's last change;
 //   · the memory folder (frontmatter type, modified date, file time) for freshness;
 //   · subagent launches from the transcript archive (<project>/<sid>/subagents/*.meta.json: agentType only);
+//   · named-agent runs (`claude --agent <name>`): the transcript's own agentSetting field, read by
+//     lib/runs.js startFields (its first 256 KB only), so this page and the Futásnapló agree;
 //   · ~/.claude/scheduled-tasks/*/SKILL.md, plus cron and run times where the desktop app keeps them on disk;
-//   · out/recordings/index.json for usage per day (runs, tool calls, tokens).
+//   · out/recordings/index.json for usage per day (runs, tool calls, tokens), and out/replay/index.js for
+//     which runs replay.html can open (it falls back to the newest run for an id it does not hold).
 // No settings values, tokens or credentials are copied. Memory bodies appear only as their one-line
 // description, clipped (STK-P16). Writes out/control-data.js only (fsx.writeAtomic).
 'use strict';
@@ -30,7 +33,8 @@ const META = require('./meta');
 const DAY = 864e5;
 const LAYER_HU = Object.fromEntries(META.map(m => [m.code, m.hu])); LAYER_HU.E = 'Pillér';
 const ORDER = 'FIQLARCGUE';
-// thresholds (STK-P14): an agent is quiet after 14 days with no recorded use; a memory note is old after
+// thresholds (STK-P14): an agent is quiet after 14 days with no recorded run (a subagent launch or a
+// named-agent session; a run that only read the agent's file is shown apart, it is not use); a memory note is old after
 // 30 days; a GO file nobody changed or named for 21 days is quiet
 const QUIET_AGENT = 14, OLD_MEMORY = 30, MID_MEMORY = 14, QUIET_GO = 21, USAGE_DAYS = 60;
 
@@ -111,7 +115,7 @@ function briefCheck(repo) {
 function schedules(today) {
   const ST = CFG.sources.claudeHome + '/scheduled-tasks';
   const extra = {};
-  const appDir = 'C:/Users/webag/AppData/Roaming/Claude/claude-code-sessions';
+  const appDir = CFG.sources.claudeApp;
   const walk = (d, depth) => { if (depth > 3) return; for (const f of list(d)) { const p = d + '/' + f; if (f === 'scheduled-tasks.json') { try { const j = JSON.parse(read(p)); for (const t of j.scheduledTasks || []) { const id = t.id || t.taskId || t.name; if (id) extra[id] = { cron: t.cronExpression || t.cron || '', enabled: t.enabled !== false, last: t.lastRunAt || '', next: t.nextRunAt || '' }; } } catch {} } else if (depth < 3 && !/\./.test(f)) walk(p, depth + 1); } };
   walk(appDir, 0);
   return list(ST).filter(d => fs.existsSync(`${ST}/${d}/SKILL.md`)).map(d => {
@@ -166,6 +170,22 @@ function build(graph) {
       problems: probs, stale: probs.some(p => /stale/.test(p)), broken: probs.some(p => !/stale/.test(p)), links: node ? linksOf(node.id).slice(0, 40) : [] };
   }).sort((a, b) => a.agent.localeCompare(b.agent) || a.id.localeCompare(b.id));
 
+  /* ---- the recorded runs: named-agent sessions (claude --agent …) and what replay.html holds */
+  const ix = X.readJson(path.join(CFG.out, 'recordings', 'index.json'), { sessions: {} }) || { sessions: {} };
+  const RUNS = require('./runs');
+  const replayable = RUNS.replayIds();
+  const named = {};
+  for (const s of Object.values(ix.sessions || {})) {
+    if (!s || !s.sid) continue;
+    let sf = null; try { sf = RUNS.startFields(s.project || '', s.sid); } catch { sf = null; }
+    if (!sf || !sf.agent) continue;
+    const day = String(s.end || s.start || '').slice(0, 10);
+    const x = named[sf.agent] || (named[sf.agent] = { n: 0, last: '', runs: [] });
+    x.n++; if (day > x.last) x.last = day;
+    x.runs.push([s.sid.slice(0, 8), C.clip(s.title || '', 80), String(s.start || '').slice(0, 16), s.steps || 0, replayable.has(s.sid.slice(0, 8)) ? 1 : 0]);
+  }
+  for (const x of Object.values(named)) x.runs.sort((a, b) => b[2].localeCompare(a[2]));
+
   /* ---- agents (frontmatter + roster) */
   const launches = subagentLaunches();
   const ros = roster(repo);
@@ -178,8 +198,9 @@ function build(graph) {
     const role = id === 'bernard' ? 'hand' : r ? r.role : /\(contractor\)/i.test(desc) ? 'contractor' : /\(worker\)/i.test(desc) ? 'worker' : 'other';
     const display = r ? r.name : (/^([A-Z][\w]+),/.exec(desc) || [])[1] || id;
     const sub = launches[id] || { n: 0, last: '' };
-    const use = runsOf(nid);
-    const last = [sub.last, use.last].filter(Boolean).sort().pop() || '';
+    const run = named[id] || { n: 0, last: '', runs: [] };
+    const use = runsOf(nid);                                   // runs that read the agent's file: shown, not counted as use
+    const last = [sub.last, run.last].filter(Boolean).sort().pop() || '';
     const quietDays = last ? ageDays(last, today) : null;
     const flags = [];
     if (quietDays == null) flags.push('never'); else if (quietDays > QUIET_AGENT) flags.push('quiet');
@@ -189,10 +210,10 @@ function build(graph) {
       desc: C.clip(desc, 300), model: fm.model || '', effort: fm.effort || '', maxTurns: +fm.maxTurns || null, memory: fm.memory || '',
       omitClaudeMd: fm.omitClaudeMd === 'true', tools: (fm.tools || '').split(',').map(s => s.trim()).filter(Boolean),
       allTools: !fm.tools, path: '.claude/agents/' + f, changed: (changed['.claude/agents/' + f] || {}).d || '', charter: fs.existsSync(`${repo}/docs/council/agents/${f}`) ? 'docs/council/agents/' + f : '',
-      launches: sub, touched: use, last, quietDays, flags, briefs: own.map(b => b.id), links: byId.has(nid) ? linksOf(nid) : [] };
+      launches: sub, named: run, touched: use, last, quietDays, flags, briefs: own.map(b => b.id), links: byId.has(nid) ? linksOf(nid) : [] };
   });
   // seats in the roster with no agent file (Stubbs, Lee): ghosts in the flow
-  for (const r of ros) if (r.vacant && !agents.some(a => a.id === r.file)) agents.push({ id: r.file, nid: '', name: r.name, title: r.title, role: r.role, seat: '', desc: 'Üres szék (ROSTER.md): ' + r.title, vacant: true, tools: [], flags: ['vacant'], briefs: [], links: [], launches: { n: 0, last: '' }, touched: { n: 0, last: '' }, last: '', quietDays: null });
+  for (const r of ros) if (r.vacant && !agents.some(a => a.id === r.file)) agents.push({ id: r.file, nid: '', name: r.name, title: r.title, role: r.role, seat: '', desc: 'Üres szék (ROSTER.md): ' + r.title, vacant: true, tools: [], flags: ['vacant'], briefs: [], links: [], launches: { n: 0, last: '' }, named: { n: 0, last: '', runs: [] }, touched: { n: 0, last: '' }, last: '', quietDays: null });
   const ROLE_ORDER = { hand: 0, seat: 1, contractor: 2, worker: 3, other: 4 };
   const SEAT_N = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6 };
   agents.sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role] || (a.vacant ? 1 : 0) - (b.vacant ? 1 : 0) || (SEAT_N[a.seat] || 9) - (SEAT_N[b.seat] || 9) || a.name.localeCompare(b.name));
@@ -200,7 +221,7 @@ function build(graph) {
   /* ---- memory freshness */
   const memory = A.filter(n => n.kind.startsWith('memory')).map(n => {
     const slug = n.id.slice(6), file = CFG.sources.memory + '/' + slug + '.md', txt = read(file);
-    const type = (/^\s+type:\s*(\w+)/m.exec(txt) || /^type:\s*(\w+)/m.exec(txt) || [])[1] || 'memory';
+    const type = n.kind.slice(7) || 'memory';               // the stack reads it (lib/layers.js: memory/<type>)
     let ms = 0; try { ms = fs.statSync(file).mtimeMs; } catch {}
     const mod = (/modified:\s*(\d{4}-\d\d-\d\d)/.exec(txt) || [])[1] || '';
     const t = mod || (ms ? dayOf(ms) : '');
@@ -259,7 +280,6 @@ function build(graph) {
 
   /* ---- usage per day (U layer): tokens and steps are put on the day each step happened (STK-P15), so a
      session that runs over several days counts on each of them; read from out/recordings/<sid8>.jsonl */
-  const ix = X.readJson(path.join(CFG.out, 'recordings', 'index.json'), { sessions: {} }) || { sessions: {} };
   const REC = require('./record');
   const days = new Map();
   const dayRow = d => days.get(d) || days.set(d, { d, runs: 0, steps: 0, calls: 0, commits: 0, sub: 0, tin: 0, tout: 0, tcr: 0, tcw: 0, top: new Map() }).get(d);
@@ -271,7 +291,7 @@ function build(graph) {
       const d = String(st.t || '').slice(0, 10); if (!d) continue;
       const x = dayRow(d), tk = st.tok || {};
       let r = x.top.get(s.sid);
-      if (!r) { r = [s.sid, C.clip(s.title, 80), 0, 0, 0, 0, 0, String(s.project || '').replace(/^[A-Z]--/, '').slice(-40)]; x.top.set(s.sid, r); x.runs++; }
+      if (!r) { r = [s.sid, C.clip(s.title, 80), 0, 0, 0, 0, 0, String(s.project || '').replace(/^[A-Z]--/, '').slice(-40), replayable.has(s.sid.slice(0, 8)) ? 1 : 0]; x.top.set(s.sid, r); x.runs++; }
       x.steps++; r[4]++;
       if (st.span === 'execute_tool' || st.span === 'invoke_agent') { x.calls++; r[5]++; }
       if (st.span === 'invoke_agent') x.sub++;

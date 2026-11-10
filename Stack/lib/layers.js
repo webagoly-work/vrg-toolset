@@ -155,6 +155,13 @@ function devlog() {
   return { nodes, edges, lanes: LANES };
 }
 
+/* a memory note's type: in the frontmatter, top-level or indented under metadata:. Anchored to a line start so
+   `node_type: memory` (which comes first in the metadata block) is not read as the type. */
+function memoryType(txt) {
+  const head = (/^---\r?\n([\s\S]*?)\r?\n---/.exec(txt || '') || [])[1] || '';
+  return (/^\s*type:\s*(\w+)/m.exec(head) || [])[1] || 'memory';
+}
+
 /* ============================================================ A · Agentic backbone (what agents read and run on) */
 function agentic(facts) {
   const nodes = [], edges = [];
@@ -162,7 +169,7 @@ function agentic(facts) {
   // memory: one fact per file, [[links]] between them
   for (const f of fs.readdirSync(MEMORY).filter(f => f.endsWith('.md') && f !== 'MEMORY.md')) {
     const txt = read(MEMORY + '/' + f); const fm = frontmatter(txt); const slug = f.replace(/\.md$/, '');
-    const type = (/type:\s*(\w+)/.exec(txt) || [])[1] || 'memory';
+    const type = memoryType(txt);
     add('mem.' + slug, { kind: 'memory/' + type, title: slug, brief: clip(fm.description || firstPara(txt), 240), own: ['m:' + slug, 'p:' + MEMORY + '/' + f],
       t: day((/modified:\s*(\S+)/.exec(txt) || [])[1]), text: txt, extra: { path: MEMORY + '/' + f } });
   }
@@ -291,4 +298,4 @@ function globe(facts) {
   return { nodes, edges, generated: sig.generated, commit: sig.commit };
 }
 
-module.exports = { featured, ideas, decisions, devlog, agentic, devrepo, code, globe };
+module.exports = { featured, ideas, decisions, devlog, agentic, devrepo, code, globe, memoryType };

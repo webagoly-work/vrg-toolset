@@ -14,6 +14,8 @@ const path = require('path');
 const ROOT = __dirname;
 const FULL = 'H:/VRG/Full';
 const CLAUDE_HOME = 'C:/Users/webag/.claude';
+// the desktop app's own folder (scheduled-task run times live there); APPDATA when the shell gives it
+const APPDATA = (process.env.APPDATA || 'C:/Users/webag/AppData/Roaming').replace(/\\/g, '/');
 
 module.exports = {
   schema: 2, // bump when stack.json / events change shape; lib/health.js migrates or rebuilds
@@ -30,6 +32,7 @@ module.exports = {
     claudeHome: CLAUDE_HOME,
     transcripts: CLAUDE_HOME + '/projects',
     fileHistory: CLAUDE_HOME + '/file-history',
+    claudeApp: APPDATA + '/Claude/claude-code-sessions',
   },
 
   archive: {

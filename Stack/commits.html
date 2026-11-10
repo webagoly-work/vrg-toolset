@@ -79,7 +79,7 @@
   .ax { font: 10px var(--mono); fill: var(--mu); }
   .ax.yr { fill: var(--tx); font-weight: 600; }
   rect.d { stroke: none; cursor: pointer; }
-  rect.d.l0 { fill: var(--h0); } rect.d.l1 { fill: var(--h1); } rect.d.l2 { fill: var(--h2); } rect.d.l3 { fill: var(--h3); } rect.d.l4 { fill: var(--h4); }
+  rect.d.l0 { fill: var(--h0); } rect.d.l1 { fill: var(--h1); stroke: var(--h3); stroke-width: 1; }   /* the outline keeps a 1–2 commit day apart from an empty one */ rect.d.l2 { fill: var(--h2); } rect.d.l3 { fill: var(--h3); } rect.d.l4 { fill: var(--h4); }
   rect.d.fu { fill: none; stroke: var(--ln); stroke-width: 1; cursor: default; }
   rect.d.today { stroke: var(--tx); stroke-width: 1.5; }
   rect.d:hover { stroke: var(--mu); stroke-width: 1; }
@@ -92,7 +92,7 @@
   .lane circle { fill: var(--mu); }
   .lane.main circle { fill: var(--acc); }
   .lane circle.off { fill: var(--s3); }
-  .lane text { font: 10.5px var(--mono); fill: var(--mu); cursor: pointer; }
+  .lane text { font: 10.5px var(--mono); fill: var(--mu); cursor: pointer; paint-order: stroke; stroke: var(--s1); stroke-width: 3px; stroke-linejoin: round; }   /* a halo in the box's colour: lane and fork lines pass under the name */
   .lane.main text { fill: var(--acc); }
   .lane.sel line.ln { stroke: var(--warm); } .lane.sel circle:not(.off) { fill: var(--warm); } .lane.sel text { fill: var(--warm); font-weight: 600; }
   .lane .hit { fill: transparent; cursor: pointer; }
@@ -146,7 +146,7 @@
   @media (max-width: 900px) {
     body { overflow-x: hidden; overflow-y: auto; height: auto; min-height: 100%; }
     header { padding: 8px 16px; } h1 i { display: none; } .sp { display: none; }
-    .filters { width: 100%; } .filters label { flex: 1 1 140px; } .filters select { flex: 1; max-width: none; min-width: 0; }
+    .filters { width: 100%; } .filters label { flex: 1 1 140px; min-width: 0; max-width: 100%; } .filters select { flex: 1 1 0; width: 0; max-width: none; min-width: 0; }
     .shell { display: block; }
     #main { overflow: visible; }
     .wrap { padding: 14px 16px 24px; }
@@ -578,12 +578,14 @@
   render(); say(sel);
   const firstMs = performance.now() - T0;
   const k = D.counts;
-  $('#stat').textContent = `${k.commits} commit · ${k.days} nap · ${(D.generated || '').slice(0, 16).replace('T', ' ')}`;
+  const localStamp = iso => { const d = new Date(iso); if (isNaN(d)) return String(iso || ''); const p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };   // the data's stamp is UTC; shown in the viewer's local time
+  $('#stat').textContent = `${k.commits} commit · ${k.days} nap · ${localStamp(D.generated)} helyi`; $('#stat').title = 'A build ideje (UTC): ' + D.generated;
   $('#stat').title = `rajz ${drawMs.toFixed(1)} ms · első kép ${firstMs.toFixed(1)} ms`;
   window.COMMITS_TIMING = { drawMs, firstMs, recolour: () => recolour() };
   $('#about').innerHTML = `Forrás: a Stack R rétege (${k.commits} commit, ${k.links} kapocs ${k.nodes} csomópontra), plusz egy <code>git log --all</code> az időpontért, a teljes szülőlistáért, a refekért és a fájlok felső mappájáért (terület).` +
     ` Az ágakat a build vezeti le: minden ág csúcsa az első-szülő láncát kapja (main először), az archivált ágak <code>archive/…</code> címkéből, a többi a merge üzenetéből.` +
-    ` Színlépcső a teljes történet aktív napjainak negyedelőiből; szűréskor nem változik, hogy egy szín mindig ugyanannyi commitot jelentsen.${D.git ? ' <b>git most nem válaszolt: ' + esc(D.git) + '</b>' : ''}`;
+    ` Színlépcső a teljes történet aktív napjainak negyedelőiből; szűréskor nem változik, hogy egy szín mindig ugyanannyi commitot jelentsen.` +
+    ` Egy commit napja a szerző helyi dátuma (ahogy a <code>git log</code> mutatja), a „ma” is helyi; a Vezérlőterem és a Futásnapló UTC-napokkal számol.${D.git ? ' <b>git most nem válaszolt: ' + esc(D.git) + '</b>' : ''}`;
   // a link to another day or filter on this page (same document) arrives as a hash change
   addEventListener('hashchange', () => { F.p = F.a = F.b = -1; openC = -1; fromHash(); recolour(); placeRings(); render(); say(sel); });
   let rz = 0, lastW = $('#gridScroll').clientWidth;

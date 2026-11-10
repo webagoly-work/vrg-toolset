@@ -213,6 +213,7 @@
   .kv > span:nth-child(odd) { color: var(--mu); } .kv > span:nth-child(even) { overflow-wrap: anywhere; }
   .tl { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 6px; align-items: baseline; padding: 2px; font-size: 12.5px; color: var(--tx); text-decoration: none; cursor: pointer; border: 0; background: none; width: 100%; text-align: left; font-family: inherit; }
   .tl:hover { background: var(--acc-soft); }
+  .tl.noreplay { cursor: default; } .tl.noreplay:hover { background: none; } .tl.noreplay .t { color: var(--mu); }
   .tl .c { font: 11px var(--mono); color: var(--mu); } .tl .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tl .r { font: 11px var(--mono); color: var(--mu); white-space: nowrap; }
   .tl.alike .t { font-style: italic; color: var(--mu); }
   .tool { display: inline-flex; gap: 4px; align-items: baseline; font: 11.5px var(--mono); border: 1px solid var(--ln2); padding: 2px 7px; }
@@ -318,7 +319,8 @@
 
   /* ---------- page ---------- */
   const C = D.counts;
-  $('#stat').textContent = `${C.agents} ügynök · ${C.briefs} brief · ${C.memory} memória · ${(D.generated || '').slice(0, 16).replace('T', ' ')}`;
+  const localStamp = iso => { const d = new Date(iso); if (isNaN(d)) return String(iso || ''); const p = x => String(x).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };   // the data's stamp is UTC; shown in the viewer's local time
+  $('#stat').textContent = `${C.agents} ügynök · ${C.briefs} brief · ${C.memory} memória · ${localStamp(D.generated)} helyi`; $('#stat').title = 'A build ideje (UTC): ' + D.generated;
   const sec = (id, n, hu, en, intro, body) => `<section class="sec" id="${id}"><div class="sec-head"><span class="eyebrow">${n}</span><h2>${hu}<span class="en">${en}</span></h2>${intro ? `<p class="dim">${intro}</p>` : ''}</div>${body}</section>`;
 
   const html = [];
@@ -367,7 +369,7 @@
   html.push(sec('folyam', '2 · A Tanács', 'Az Alapítótól a munkásokig', 'The Council as a flow: Founder → Bernard → the seats → contractors and workers',
     'A vonalak azt mutatják, ki kinek ad munkát: Bernard a székeknek (és Theresának), a székek a szerződőknek és a munkásoknak. Kattints egy csomópontra: oldalt nyílnak az eszközei, briefjei, memóriája és kapcsai. A szaggatott vonal üres székhez vezet.',
     `<div class="scroll flowbox" role="region" aria-label="A Tanács folyamatábrája" tabindex="0"><div class="flow" id="flow">${lanes.map(flowLane).join('')}<svg class="wires" id="wires" aria-hidden="true"></svg></div></div>
-     <p class="flow-note">Futás = alügynökként indítva (a transzkript-archívum <span class="mono">subagents/*.meta.json</span> fájljaiból) vagy egy rögzített futás olvasta az ügynök fájlját. Fő munkamenetként (<span class="mono">claude --agent …</span>) indított ügynököt a felvétel nem nevez meg, ezért ezek „nincs rögzített futás” jelet kaphatnak.</p>`));
+     <p class="flow-note">Futás = alügynökként indítva (a transzkript-archívum <span class="mono">subagents/*.meta.json</span> fájljaiból) vagy névvel indított fő munkamenet (<span class="mono">claude --agent …</span>, a transzkript <span class="mono">agentSetting</span> mezője, ahogy a Futásnapló is olvassa). Ha egy futás csak olvasta vagy szerkesztette az ügynök fájlját, az nem számít futásnak; a kártyán külön látszik.</p>`));
 
   /* 3 · stop anatomy: one start from a GO codephrase */
   const liveGo = D.go.filter(g => g.live);
@@ -556,6 +558,13 @@
       (by[L].length > (opts.max || 14) ? `<p class="faint">… és még ${by[L].length - (opts.max || 14)}</p>` : '')).join('');
   };
   const kv = pairs => `<div class="kv">${pairs.filter(p => p[1] !== '' && p[1] != null).map(([a, b]) => `<span>${esc(a)}</span><span>${b}</span>`).join('')}</div>`;
+  // one run: replay.html is keyed by the 8-character id and opens the newest run for an id it does not hold,
+  // so a run it lacks is a plain row, never a link (the Futásnapló's STK-P54 rule)
+  const runRow = (sid, title, right, replayable, tip) => {
+    const s8 = String(sid || '').slice(0, 8), inner = `<span class="c">${esc(s8.slice(0, 4))}</span><span class="t">${esc(title || '(cím nélkül)')}</span><span class="r">${right}</span>`;
+    return replayable ? `<a class="tl" href="replay.html#${encodeURIComponent(s8)}" title="${esc(s8)}${tip ? ' · ' + esc(tip) : ''}">${inner}</a>`
+      : `<div class="tl noreplay" title="${esc(s8)} · nincs visszajátszás (kevesebb mint 3 lépés)">${inner}</div>`;
+  };
   const toolChip = t => { const w = TOOL[t] || [t.startsWith('mcp') ? 'MCP' : '', 'n']; return `<span class="tool ${w[1]}">${esc(t)}${w[0] ? ` <small>${esc(w[0])}</small>` : ''}</span>`; };
   const nodeLink = id => id ? `<a href="connectome.html#sel=${encodeURIComponent(id)}">Konnektómban: ${esc(id)}</a>` : '';
 
@@ -572,9 +581,11 @@
         <p>${esc(a.desc)}</p>
         ${a.vacant ? '' : kv([['modell', esc(a.model || 'alap')], ['erőfeszítés', esc(a.effort || '—')], ['max. kör', esc(a.maxTurns || '—')], ['memória', esc(a.memory ? a.memory + ' (saját)' : 'nincs saját')],
           ['CLAUDE.md', a.omitClaudeMd ? 'nem olvassa' : 'olvassa'], ['utolsó futás', a.last ? `${esc(a.last)} (${ago(a.quietDays)})` : 'nincs rögzítve'],
-          ['alügynökként', `${a.launches.n}×${a.launches.last ? ' · ' + esc(a.launches.last) : ''}`], ['futás olvasta', `${a.touched.n}×${a.touched.last ? ' · ' + esc(a.touched.last) : ''}`],
+          ['alügynökként', `${a.launches.n}×${a.launches.last ? ' · ' + esc(a.launches.last) : ''}`], ['névvel indítva', `${(a.named || {}).n || 0}×${(a.named || {}).last ? ' · ' + esc(a.named.last) : ''}`],
+          ['fájlját olvasták', `${a.touched.n}×${a.touched.last ? ' · ' + esc(a.touched.last) : ''} <span class="faint">(nem futás)</span>`],
           ['fájl', `<span class="mono">${esc(a.path)}</span>${a.changed ? ' · ' + esc(a.changed) : ''}`], ['charta', a.charter ? `<span class="mono">${esc(a.charter)}</span>` : '']])}
         ${a.vacant ? '' : `<h3>Eszközök: mit olvashat, mit tehet</h3><div class="chips">${a.allTools ? '<span class="tool a">minden eszköz <small>a munkamenet összes eszköze</small></span>' : a.tools.map(toolChip).join('')}</div>`}
+        ${a.named && a.named.runs && a.named.runs.length ? `<h3>Futásai névvel (claude --agent ${esc(a.id)}) · ${a.named.n}</h3>${a.named.runs.slice(0, 12).map(r => runRow(r[0], r[1], `${esc(r[2].replace('T', ' '))} UTC · ${r[3]} l.`, r[4])).join('')}` : ''}
         <h3>Briefek (${bs.length})</h3>${bs.length ? bs.map(b => `<button class="tl" data-k="brief:${esc(b.id)}"><span class="c">${b.stale || b.broken ? '⚠' : '✓'}</span><span class="t">${esc(b.id)} · ${esc(b.title)}</span><span class="r">${b.stale ? 'elavult' : b.broken ? 'hibás' : 'friss'}</span></button>`).join('') : '<p class="faint">Nincs saját briefje.</p>'}
         <h3>Memória (${mems.length})</h3>${mems.length ? linkRows(mems) : '<p class="faint">Egy memória-jegyzet sem mutat rá.</p>'}
         <h3>Kapcsok a veremben</h3>${linkRows((a.links || []).filter(r => !r[0].startsWith('A:mem.')))}
@@ -622,8 +633,8 @@
       const x = dayBy.get(d); if (!x) return '';
       return `<div class="kick">Nap · U réteg</div><h2>${esc(d)}</h2>
         ${kv([['futások', x.runs], ['lépések', x.steps], ['eszközhívás', x.calls], ['alügynök', x.sub], ['commit', x.commits], ['új token', k(x.tin + x.tout + x.tcw)], ['ebből kimenet', k(x.tout)], ['gyorsítótár-olvasás', k(x.tcr)]])}
-        <h3>A nap futásai (új token szerint)</h3>${x.top.length ? x.top.map(r => `<a class="tl" href="replay.html#${encodeURIComponent(r[0])}" title="${esc(r[7])}"><span class="c">${esc(r[0].slice(0, 4))}</span><span class="t">${esc(r[1] || '(cím nélkül)')}</span><span class="r">${k(r[2])} · ${r[4]} l.</span></a>`).join('') : '<p class="faint">Ezen a napon nincs rögzített futás.</p>'}
-        <p class="hint">Egy futásra kattintva a Visszajátszás nyílik.</p>`;
+        <h3>A nap futásai (új token szerint)</h3>${x.top.length ? x.top.map(r => runRow(r[0], r[1], `${k(r[2])} · ${r[4]} l.`, r[8], r[7])).join('') : '<p class="faint">Ezen a napon nincs rögzített futás.</p>'}
+        <p class="hint">Egy futásra kattintva a Visszajátszás nyílik; a szürke sorokat (kevesebb mint 3 lépés) a Visszajátszás nem tartja meg.</p>`;
     },
     sched(id) {
       const s = schBy.get(id); if (!s) return '';
@@ -657,6 +668,8 @@
   if (hk) open(decodeURIComponent(hk[1]), { noHash: true });
   else panel.innerHTML = `<div class="kick">Részletek</div><h2>Válassz egy elemet</h2><p class="dim">Egy ügynök, brief, memória-jegyzet, kódszó, modul, nap vagy ütemezés: itt nyílik meg, a kapcsaival együtt. Link egy elemre: <span class="mono">control.html#sel=agent:arnold</span>.</p>
     <h3>Mit jelölnek a jelek</h3><div class="marks" style="flex-direction:column;align-items:flex-start;gap:6px">${['stale', 'broken', 'quiet', 'never', 'unlinked', 'old', 'vacant'].map(f => mark(f)).join('')}</div>`;
+  // a link or an edited address with a new #sel=…: open it (the section anchors, #attekintes …, only scroll)
+  addEventListener('hashchange', () => { const m = /#sel=([^&]+)/.exec(location.hash); if (m) open(decodeURIComponent(m[1]), { noHash: true }); });
 })();
 </script>
 </body>

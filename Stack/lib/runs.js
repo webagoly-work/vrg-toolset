@@ -233,4 +233,4 @@ function write({ graph } = {}) {
   return { data, msg: `runs: ${data.runs.length} runs on ${data.days.length} days (${k}), ${data.places.length} places, live ${data.live.on ? data.live.sessions.length + ' sessions' : 'off'} · ${Math.round(body.length / 1024)} KB · ${Date.now() - t0} ms → out/runs-data.js` };
 }
 
-module.exports = { build, write, placeOf, startFields, IDLE_GAP };
+module.exports = { build, write, placeOf, startFields, replayIds, IDLE_GAP };
