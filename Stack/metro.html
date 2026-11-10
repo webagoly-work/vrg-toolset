@@ -80,6 +80,11 @@
   .qchip .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .qchip .w { font: 11px var(--mono); color: var(--mu); white-space: nowrap; }
   .qchip.sel { border-style: solid; box-shadow: inset 0 -2px 0 var(--quiet); }
+  /* unknown since the harvest: grey, dotted, never red (review 2026-11-10) */
+  .qchip.unk { border: 1px dotted var(--ln2); background: transparent; }
+  .qchip.unk .d { color: var(--mu); }
+  .qchip.unk.sel { box-shadow: inset 0 -2px 0 var(--mu); }
+  .unkh { width: 100%; margin: 6px 0 0; font-size: 12px; }
   .note { border-left: 2px solid var(--warn); padding: 4px 8px; font-size: 12.5px; color: var(--mu); background: color-mix(in srgb, var(--warn) 7%, transparent); }
   .note b { color: var(--warn); font-weight: 600; }
 
@@ -99,6 +104,7 @@
   .nm { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; height: 100%; }
   .nm .ic { font: 12px var(--mono); width: 14px; text-align: center; flex: none; color: var(--mu); }
   .nm .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 1 auto; }
+  .nm .ub { font: 600 11px var(--mono); color: var(--mu); white-space: nowrap; flex: none; border: 1px dotted var(--ln2); padding: 0 4px; line-height: 15px; }
   .nm .qb { font: 600 11px var(--mono); color: var(--quiet); white-space: nowrap; flex: none; border: 1px dashed var(--quiet); padding: 0 4px; line-height: 15px; }
   .nm .eb { font: 11px var(--mono); color: var(--fa); white-space: nowrap; flex: none; }
   .nm:hover .t, .nm:focus-visible .t { color: var(--acc); text-decoration: underline; }
@@ -123,6 +129,7 @@
   .trk.personal { opacity: .55; }
   .gap { fill: none; stroke: var(--quiet); stroke-width: 3.5; stroke-dasharray: 6 4; }
   .tail { fill: none; stroke: var(--quiet); stroke-width: 3.5; stroke-dasharray: 6 4; }
+  .unk { fill: none; stroke: var(--mu); stroke-width: 2; stroke-dasharray: 1.5 4; stroke-linecap: round; }
   .qmark { fill: var(--quiet); }
   .qmark-t { fill: var(--bg); font: 700 9px var(--sans); }
   .glab { fill: var(--quiet); font: 600 9.5px var(--mono); paint-order: stroke; stroke: var(--s1); stroke-width: 3px; stroke-linejoin: round; }
@@ -137,6 +144,7 @@
   .stn:focus-visible { outline: none; }
   .stn.sel circle, .stn.sel rect { stroke: var(--acc) !important; stroke-width: 4; fill: var(--acc); }
   .stn.sel text { fill: var(--bg); }
+  .stn rect.hit, .run rect.hit { fill: transparent !important; stroke: none !important; }
   .ms { fill: var(--s1); stroke: var(--mu); stroke-width: 1.2; pointer-events: none; }
   .ixl { stroke: var(--mu); stroke-width: 1.3; stroke-linecap: round; opacity: .75; }
   .cx { fill: none; stroke-width: 1.6; }
@@ -214,7 +222,7 @@
     #map .lab { padding: 0 2px; pointer-events: none; }
     #map .lab .nm { pointer-events: auto; width: auto; max-width: 100%; }
     #map .lab:not(.lane) .nm { background: var(--s1); padding-right: 4px; }
-    #map .lab .qb, #map .lab .eb { background: var(--s1); }
+    #map .lab .qb, #map .lab .ub, #map .lab .eb { background: var(--s1); }
     aside { display: none; position: fixed; inset: 0; z-index: 30; border: 0; padding: 12px 16px 40px; overflow-y: auto; overflow-x: hidden; }
     body.sheet aside { display: block; }
     body.sheet { overflow: hidden; }
@@ -302,6 +310,8 @@
   const NOW = Date.parse(M.generated);
   const T0 = Date.parse(M.from + 'T00:00:00') - DAY, T1 = NOW + DAY * .6;
   const HARV = M.harvest ? Date.parse(M.harvest) : 0;
+  const KNOWN = M.knownTo ? Date.parse(M.knownTo) : NOW;            // the newest harvested prompt: the DevLog knows nothing after it
+  const UNK_DAYS = Math.floor((NOW - KNOWN) / DAY);
   const ENDS = new Set(['ended', 'absorbed', 'overruled']);
   const MON = ['jan.', 'febr.', 'márc.', 'ápr.', 'máj.', 'jún.', 'júl.', 'aug.', 'szept.', 'okt.', 'nov.', 'dec.'];
   const p2 = n => (n < 10 ? '0' : '') + n;
@@ -312,7 +322,11 @@
   const SW = { active: 'ok', waiting: 'wa', parked: 'mu', recurring: 'mu', personal: 'mu', ended: 'end', absorbed: 'end', overruled: 'end' };
   const REL_HU = { fork: 'innen ágazott le', next: 'utána jön', feeds: 'táplálja', 'absorbed-by': 'beolvadt ide', 'overruled-by': 'felülírta' };
   const REL_IN = { fork: 'leágazott belőle', next: 'előtte volt', feeds: 'táplálja ezt', 'absorbed-by': 'beolvadt ebbe', 'overruled-by': 'ezt felülírta' };
-  const isQuietLine = (l, thr) => (l.status === 'active' || l.status === 'waiting') && l.quiet != null && l.quiet >= thr;
+  // quiet = no station for thr days as far as the harvest knows; a line that only looks quiet because nothing was
+  // harvested since is "unknown", grey, never red (review 2026-11-10)
+  const qk = l => l.quietKnown != null ? l.quietKnown : l.quiet;
+  const isQuietLine = (l, thr) => (l.status === 'active' || l.status === 'waiting') && qk(l) != null && qk(l) >= thr;
+  const isUnknownLine = (l, thr) => (l.status === 'active' || l.status === 'waiting') && !isQuietLine(l, thr) && l.quiet != null && l.quiet >= thr;
   const COPY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M5 1h7l3 3v8H5zM6 2v9h8V5h-3V2zM1 4h3v1H2v9h7v-1h1v2H1z"/></svg>';
 
   /* ---------- state (in the link: #sel=views, #sel=s:78b7a31c@views, #sel=run:55e43b9a, &q=5, &o=1, &ln=p, &s=…) ---------- */
@@ -510,6 +524,8 @@
 
     // tracks, quiet stretches, milestones, termini, stations
     const tr = [], st = [], ix = [], tl = [];
+    // a finger needs more than a 7 px dot: an invisible hit box around each mark on the phone (review 2026-11-10)
+    const hitBox = (x0, x1, y) => g.phone ? `<rect class="hit" x="${(x0 + x1) / 2 - Math.max(11, (x1 - x0) / 2 + 6)}" y="${y - 15}" width="${Math.max(22, x1 - x0 + 12)}" height="30"/>` : '';
     const stPos = new Map();   // station index → [x, y]
     for (const r of rows) {
       if (r.kind !== 'line') continue;
@@ -547,11 +563,12 @@
         } else if (l.status === 'parked' || l.status === 'recurring' || l.status === 'personal') {
           parts.push(P('trk park', `M${xe},${ty}L${tx},${ty}`, ` style="stroke:${col}"`));
         } else if (S.length) {
-          const quiet = isQuietLine(l, F.q);
+          const quiet = isQuietLine(l, F.q), kx = Math.max(xe, Math.min(tx, g.x(KNOWN)));
           if (quiet) {
-            parts.push(`<path class="tail" d="M${xe},${ty}L${tx},${ty}"><title>Csend: ${l.quiet} napja nincs állomás (utolsó: ${esc(fDate(Date.parse(l.last)))})</title></path>`);
-            parts.push(`<g><path class="qmark" d="M${tx},${ty - 7}L${tx + 7},${ty + 5}L${tx - 7},${ty + 5}Z"/><text class="qmark-t" x="${tx}" y="${ty + 3.6}" text-anchor="middle">!</text></g>`);
-          } else parts.push(P('trk thin', `M${xe},${ty}L${tx},${ty}`, ` style="stroke:${col}"`));
+            parts.push(`<path class="tail" d="M${xe},${ty}L${kx},${ty}"><title>Csend: ${qk(l)} napig nem volt állomás az aratásig (utolsó: ${esc(fDate(Date.parse(l.last)))})</title></path>`);
+            parts.push(`<g><path class="qmark" d="M${kx},${ty - 7}L${kx + 7},${ty + 5}L${kx - 7},${ty + 5}Z"/><text class="qmark-t" x="${kx}" y="${ty + 3.6}" text-anchor="middle">!</text></g>`);
+          } else if (kx > xe) parts.push(P('trk thin', `M${xe},${ty}L${kx},${ty}`, ` style="stroke:${col}"`));
+          if (tx - kx > 1) parts.push(`<path class="unk" d="M${kx},${ty}L${tx},${ty}"><title>${esc(fDate(KNOWN))} óta nincs aratás: a DevLog nem tudja, mozdult-e azóta a vonal</title></path>`);
         }
       }
       // milestones (small diamonds, under the stations)
@@ -583,7 +600,7 @@
           mark = `<rect x="${xm - cw / 2 - g.R}" y="${ty - h / 2}" width="${cw + 2 * g.R}" height="${h}" rx="${h / 2}" style="stroke:${col}"/>` +
             (g.phone && cw + 2 * g.R < 12 ? '' : `<text x="${xm}" y="${ty + 3.2}" text-anchor="middle">${n}</text>`);
         }
-        st.push(`<g class="stn${ixs ? ' ix' : ''}" data-l="${id}" data-s="${ids}" tabindex="0" role="button" aria-label="${esc(lab)}"><title>${esc(tip)}</title>${mark}</g>`);
+        st.push(`<g class="stn${ixs ? ' ix' : ''}" data-l="${id}" data-s="${ids}" tabindex="0" role="button" aria-label="${esc(lab)}"><title>${esc(tip)}</title>${hitBox(gr.x0, gr.x1, ty)}${mark}</g>`);
         for (const s of gr.m) stPos.set(s.i, [n === 1 ? gr.x0 : (gr.x0 + gr.x1) / 2, ty]);
       }
     }
@@ -606,7 +623,7 @@
       for (const r of RUNS) { const rx = g.x(Date.parse(r.t0)); if (grp && rx - grp.x0 < minGap) { grp.m.push(r); grp.x1 = rx; } else { grp = { x0: rx, x1: rx, m: [r] }; grs.push(grp); } lastX = rx; }
       for (const gr of grs) {
         const n = gr.m.length, xm = (gr.x0 + gr.x1) / 2, h = 2 * g.R + 3, cw = Math.max(gr.x1 - gr.x0, n > 1 ? textW(String(n), `600 9px ${MONOF}`) + 4 : 0);
-        rn.push(`<g class="run" data-r="${gr.m.map(r => r.sid).join(',')}" tabindex="0" role="button" aria-label="${esc(n === 1 ? 'Futás: ' + gr.m[0].title : n + ' futás, ' + gr.m[0].d)}"><title>${esc(gr.m.map(r => r.d.slice(5) + ' ' + r.title).join(' · '))}</title>` +
+        rn.push(`<g class="run" data-r="${gr.m.map(r => r.sid).join(',')}" tabindex="0" role="button" aria-label="${esc(n === 1 ? 'Futás: ' + gr.m[0].title : n + ' futás, ' + gr.m[0].d)}"><title>${esc(gr.m.map(r => r.d.slice(5) + ' ' + r.title).join(' · '))}</title>${hitBox(gr.x0, gr.x1, runY)}` +
           `<rect x="${xm - cw / 2 - g.R}" y="${runY - h / 2}" width="${cw + 2 * g.R}" height="${h}" rx="2"/>` + (n > 1 && !(g.phone && cw + 2 * g.R < 12) ? `<text class="axt" x="${xm}" y="${runY + 3.2}" text-anchor="middle" style="font-size:9px;font-weight:600;pointer-events:none">${n}</text>` : '') + '</g>');
       }
     }
@@ -618,7 +635,7 @@
         if (r.kind === 'runs') return g.phone ? `<div class="lab" style="left:0;width:${g.W}px;top:${r.y}px;height:18px"><span class="nm"><span class="ic">▫</span><span class="t faint">${RUNS.length} felvett futás ${esc(fDate(HARV))} után</span></span></div>`
           : `<div class="lab" style="left:0;width:${g.GW}px;top:${r.y}px;height:${r.h}px"><span class="nm" title="Felvett munkamenetek a DevLog utolsó aratása után; a lines.js még nem tette őket vonalra"><span class="ic">▫</span><span class="t faint">${RUNS.length} futás, vonal nélkül</span></span></div>`;
         const l = r.l, q = isQuietLine(l, F.q);
-        const badge = q ? `<span class="qb" title="${l.quiet} napja nincs állomás">⚠ ${l.quiet} n csend</span>` : ENDS.has(l.status) ? `<span class="eb">${esc(l.icon)} ${esc(l.hu)}</span>` : '';
+        const badge = q ? `<span class="qb" title="${qk(l)} napig nem volt állomás az aratásig">⚠ ${qk(l)} n csend</span>` : isUnknownLine(l, F.q) ? `<span class="ub" title="${l.quiet} napja nincs állomás, de ebből ${UNK_DAYS} nap aratás nélkül: ismeretlen">? ${l.quiet} n</span>` : ENDS.has(l.status) ? `<span class="eb">${esc(l.icon)} ${esc(l.hu)}</span>` : '';
         const style = g.phone ? `left:0;width:${g.W}px;top:${r.y}px;height:18px` : `left:0;width:${g.GW}px;top:${r.y}px;height:${r.h}px`;
         return `<div class="lab${l.pseudo ? ' ghost' : ''}" data-l="${esc(l.id)}" style="${style}"><button class="nm" data-l="${esc(l.id)}" title="${esc(l.name)} · ${esc(l.hu)}${l.lastMd ? ' · utoljára ' + esc(l.lastMd) : ''}"><span class="ic" style="color:${laneCol(l.lane)}">${esc(l.icon)}</span><span class="t">${esc(l.name)}</span>${badge}</button></div>`;
       }).join('');
@@ -650,14 +667,16 @@
 
   /* ---------- the quiet list (first thing on the page) ---------- */
   function renderQuiet() {
-    const qs = LINES.filter(l => isQuietLine(l, F.q)).sort((a, b) => b.quiet - a.quiet);
-    $('#sQuiet').textContent = qs.length ? `aktív vagy rád vár, ≥ ${F.q} napja állomás nélkül · ${qs.length} vonal` : `≥ ${F.q} nap`;
-    $('#lQuiet').innerHTML = qs.length ? qs.map(l => `<button class="qchip${F.sel === l.id ? ' sel' : ''}" data-l="${esc(l.id)}" title="${esc(l.name)}: ${l.quiet} napja nincs állomás · következő lépés: ${esc(l.next)}"><span class="d">⚠ ${l.quiet} n</span><span class="n">${esc(l.name)}</span><span class="w">${esc(l.icon)} ${esc(l.hu)}</span></button>`).join('')
-      : `<span class="empty">Nincs ${F.q} napnál csendesebb aktív vagy rád váró vonal.</span>`;
+    const qs = LINES.filter(l => isQuietLine(l, F.q)).sort((a, b) => qk(b) - qk(a));
+    const us = LINES.filter(l => isUnknownLine(l, F.q)).sort((a, b) => b.quiet - a.quiet);
+    const chip = (l, unk) => `<button class="qchip${unk ? ' unk' : ''}${F.sel === l.id ? ' sel' : ''}" data-l="${esc(l.id)}" title="${esc(l.name)}: ${unk ? `${l.quiet} napja nincs állomás, de ebből ${UNK_DAYS} nap aratás nélkül: nem tudni, mozdult-e` : `${qk(l)} napig nem volt állomás az aratásig`} · következő lépés: ${esc(l.next)}"><span class="d">${unk ? '? ' + l.quiet : '⚠ ' + qk(l)} n</span><span class="n">${esc(l.name)}</span><span class="w">${esc(l.icon)} ${esc(l.hu)}</span></button>`;
+    $('#sQuiet').textContent = `aktív vagy rád vár, ≥ ${F.q} nap állomás nélkül az aratásig · ${qs.length} vonal${us.length ? ` · ${us.length} ismeretlen` : ''}`;
+    $('#lQuiet').innerHTML = (qs.length ? qs.map(l => chip(l, false)).join('') : `<span class="empty">Az aratásig nem volt ${F.q} napnál csendesebb aktív vagy rád váró vonal.</span>`) +
+      (us.length ? `<p class="faint unkh">Az aratás óta ismeretlen · ${us.length}: az utolsó állomásuk ${F.q} napnál régebbi, de az aratás óta eltelt ${UNK_DAYS} napról a DevLog még semmit sem tud.</p>` + us.map(l => chip(l, true)).join('') : '');
     const hn = $('#harvNote');
-    if (HARV && (NOW - HARV) / DAY >= 1) {
+    if (UNK_DAYS >= 1) {
       hn.hidden = false;
-      hn.innerHTML = `<b>A csend egy része látszólagos.</b> A DevLog munkamenet-listáját (<code>sessions.json</code>, harvest.js) utoljára ${esc(fDate(HARV))} aratták; azóta ${RUNS.length} felvett futás van, amelyet még egy vonal sem tart (a térkép alján, a ${esc(fDate(HARV))} pontozott vonal után). Az aratás és a <code>lines.js</code> ASSIGN frissítése után ezek is állomások lesznek.`;
+      hn.innerHTML = `<b>Az aratás ${UNK_DAYS} napos.</b> A DevLog munkamenet-listáját (<code>sessions.json</code>, harvest.js) utoljára ${esc(fDate(KNOWN))} aratták, ezért a csendet csak eddig méri (piros); utána a sín szürke pontozott: ismeretlen. Azóta ${RUNS.length} felvett futás van, amelyet még egy vonal sem tart (a térkép alján). Az aratás és a <code>lines.js</code> ASSIGN frissítése után ezek is állomások lesznek.`;
     } else hn.hidden = true;
   }
 
@@ -665,7 +684,11 @@
   function parseSel(s) {
     if (!s) return null;
     let m;
-    if ((m = /^s:([0-9a-f]{8})@(.+)$/.exec(s))) { const x = ST.find(t => t.sid === m[1] && t.line === m[2]); return x ? { kind: 'st', s: x, l: LBY.get(x.line) } : null; }
+    if ((m = /^s:([0-9a-f]{8})@(.+)$/.exec(s))) {
+      const x = ST.find(t => t.sid === m[1] && t.line === m[2]); if (x) return { kind: 'st', s: x, l: LBY.get(x.line) };
+      // no station for that session on that line (a desktop side chat that only replayed its parent's prompts): show the line
+      const l = LBY.get(m[2]); return l ? { kind: 'line', l, missing: m[1] } : null;
+    }
     if ((m = /^g:(\d+(?:,\d+)+)$/.exec(s))) { const xs = m[1].split(',').map(Number).map(i => ST[i]).filter(Boolean); return xs.length ? { kind: 'grp', xs, l: LBY.get(xs[0].line) } : null; }
     if ((m = /^run:([0-9a-f]{8})$/.exec(s))) { const r = RUNS.find(x => x.sid === m[1]); return r ? { kind: 'run', r } : null; }
     if ((m = /^runs:([0-9a-f,]+)$/.exec(s))) { const rs = m[1].split(',').map(id => RUNS.find(x => x.sid === id)).filter(Boolean); return rs.length ? { kind: 'runs', rs } : null; }
@@ -701,15 +724,18 @@
   const stRow = (s, cur) => `<button class="lk${cur ? ' cur' : ''}" data-go="s:${s.sid}@${esc(s.line)}"><span class="c">${esc(s.d.slice(5))}</span><span class="t" title="${esc(s.title)}">${esc(s.title)}</span><span class="r">${s.n} kérdés${s.also.length ? ' · ⇄' : ''}</span></button>`;
   function backBtn() { return '<button class="btn" id="back">← Vissza a térképhez</button>'; }
 
-  function linePanel(l) {
+  function linePanel(l, missing) {
     const lane = LANE.get(l.lane) || { name: l.lane };
     const quiet = isQuietLine(l, F.q);
     const S = l.st.map(i => ST[i]);
     let h = backBtn();
     h += `<div class="kick"><i class="sw" style="background:${laneCol(l.lane)}"></i>${esc(lane.name)} · L:${esc(l.id)}${l.pseudo ? ' · nem igazi vonal' : ''}</div>`;
     h += `<h2>${esc(l.name)}</h2>`;
+    if (missing) h += `<p class="note">A <code>${esc(missing)}</code> munkamenetnek nincs állomása ezen a vonalon: a DevLog egyetlen saját kérdését sem teszi ide (például egy asztali ág, amely csak a szülője kérdéseit ismétli). Helyette a vonalat mutatjuk.</p>`;
     h += `<div class="marks"><span class="mk ${SW[l.status] || 'mu'}">${esc(l.icon)} ${esc(l.hu)}</span>` +
-      (quiet ? `<span class="mk quiet">⚠ ${l.quiet} napja csend</span>` : '') +
+      (quiet ? `<span class="mk quiet" title="az aratásig mérve">⚠ ${qk(l)} nap csend az aratásig</span>` : '') +
+      (isUnknownLine(l, F.q) ? `<span class="mk mu" title="${esc(fDate(KNOWN))} óta nincs aratás">? ${l.quiet} napja nincs állomás, de ebből ${UNK_DAYS} nap ismeretlen</span>`
+        : quiet && UNK_DAYS >= 1 ? `<span class="mk mu" title="${esc(fDate(KNOWN))} óta nincs aratás">? az aratás óta ${UNK_DAYS} nap ismeretlen</span>` : '') +
       (l.lastMd ? `<span class="mk mu">utoljára ${esc(fDate(Date.parse(l.last)))}</span>` : '<span class="mk mu">még nincs állomás</span>') +
       `<span class="mk mu">${S.length} állomás</span></div>`;
     if (l.brief) h += `<p class="dim">${md(l.brief)}</p>`;
@@ -807,13 +833,13 @@
       `<div class="kv"><span>vonal</span><span>${c.lines} (${c.open} nyitott)</span><span>állomás</span><span>${c.stations} (${c.sessions} munkamenet)</span>` +
       `<span>csend</span><span>${F.q} nap állomás nélkül (Csend menü)</span><span>aratás</span><span>${esc(fDate(HARV))} · ${c.runs} futás azóta vonal nélkül</span>` +
       `<span>szálak</span><span>threads.js, ${esc(M.threadsAsOf || '—')}</span></div>` +
-      `<h3>Jelek</h3><p>● állomás · ⇄ fehér: egy munkamenet több vonalon (átszállás) · szám: közeli állomások egy jelben · ◇ mérföldkő · ┃ végállomás, utána: hová ment a munka · pontozott sín: parkol vagy visszatérő, a mai napig · <span style="color:var(--quiet)">piros szaggatott + „csend” / ⚠</span>: csendes szakasz.</p>` +
+      `<h3>Jelek</h3><p>● állomás · ⇄ fehér: egy munkamenet több vonalon (átszállás) · szám: közeli állomások egy jelben · ◇ mérföldkő · ┃ végállomás, utána: hová ment a munka · pontozott sín: parkol vagy visszatérő, a mai napig · <span style="color:var(--quiet)">piros szaggatott + „csend” / ⚠</span>: csendes szakasz (az aratásig mérve) · <span style="color:var(--mu)">szürke pontozott / ?</span>: az aratás óta nincs adat.</p>` +
       `<p class="faint" style="margin-top:8px">Billentyűk: / keresés · Esc bezár · ← → előző / következő állomás a vonalon.</p>`;
   }
 
   function renderPanel() {
     const sel = parseSel(F.sel), p = $('#panel');
-    p.innerHTML = !sel ? overview() : sel.kind === 'line' ? linePanel(sel.l) : sel.kind === 'st' ? stationPanel(sel.s) : sel.kind === 'grp' ? groupPanel(sel.xs) : sel.kind === 'run' ? runPanel(sel.r) : (backBtn() + `<h2>${sel.rs.length} futás</h2>` + sel.rs.map(r => `<button class="lk" data-go="run:${r.sid}"><span class="c">${esc(r.d.slice(5))}</span><span class="t">${esc(r.title)}</span><span class="r">${r.steps} lépés</span></button>`).join(''));
+    p.innerHTML = !sel ? overview() : sel.kind === 'line' ? linePanel(sel.l, sel.missing) : sel.kind === 'st' ? stationPanel(sel.s) : sel.kind === 'grp' ? groupPanel(sel.xs) : sel.kind === 'run' ? runPanel(sel.r) : (backBtn() + `<h2>${sel.rs.length} futás</h2>` + sel.rs.map(r => `<button class="lk" data-go="run:${r.sid}"><span class="c">${esc(r.d.slice(5))}</span><span class="t">${esc(r.title)}</span><span class="r">${r.steps} lépés</span></button>`).join(''));
     p.scrollTop = 0;
     const b = $('#bCont'); if (b && sel && sel.l) b.onclick = () => copy(linePrompt(sel.l), `Folytatás → ${sel.l.name}`, b);
     const bk = $('#back'); if (bk) bk.onclick = () => select('');
@@ -849,7 +875,8 @@
   const sw = (cls, d) => `<svg width="30" height="12" aria-hidden="true">${d.replace(/CLS/g, cls)}</svg>`;
   $('#legend').innerHTML =
     `<span>${sw('', `<line x1="2" x2="28" y1="6" y2="6" style="stroke:var(--l-p);stroke-width:5;stroke-linecap:round"/><circle cx="15" cy="6" r="4" style="fill:var(--s1);stroke:var(--l-p);stroke-width:2.5"/>`)} sín + állomás</span>` +
-    `<span>${sw('', `<line x1="2" x2="28" y1="6" y2="6" class="gap"/>`)} <b style="color:var(--quiet)">csend</b> (≥ küszöb, szaggatott)</span>` +
+    `<span>${sw('', `<line x1="2" x2="28" y1="6" y2="6" class="gap"/>`)} <b style="color:var(--quiet)">csend</b> (≥ küszöb, az aratásig)</span>` +
+    `<span>${sw('', `<line x1="2" x2="28" y1="6" y2="6" class="unk"/>`)} aratás óta ismeretlen</span>` +
     `<span>${sw('', `<line x1="4" x2="26" y1="6" y2="6" class="trk park" style="stroke:var(--l-p)"/>`)} parkol / visszatérő</span>` +
     `<span>${sw('', `<line x1="4" x2="18" y1="6" y2="6" style="stroke:var(--l-p);stroke-width:5"/><line x1="19" x2="19" y1="0" y2="12" style="stroke:var(--l-p);stroke-width:3"/>`)} végállomás</span>` +
     [['fork', 'leágazás'], ['next', 'utána jön'], ['end', 'beolvadt / felülírva'], ['feeds', 'táplálja']].map(([k, t]) =>

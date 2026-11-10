@@ -105,6 +105,16 @@ function makeExtractor(known) {
 /* One spelling for a decision id: HUB-Q01 → HUB-Q1, ADATRETEG-Q-002 → ADATRETEG-Q2. */
 const qid = (ns, n, suf) => `${ns}-Q${parseInt(n, 10)}${suf || ''}`;
 
+/* A decision file's own rule that an unanswered question takes A ("**Unanswered = A.**", "took every open
+   question at its recommended answer"). Only the file's prose counts: a table row, a code span or a quotation
+   that merely mentions the phrase is not the rule (STK-P30's row quoted it and turned STK-Q2…Q7 into
+   default A, review 2026-11-10). */
+function byDefaultRule(txt) {
+  const prose = String(txt || '').split(/\r?\n/).filter(l => !/^\s*\|/.test(l)).join('\n')
+    .replace(/`[^`\n]*`/g, '').replace(/"[^"\n]*"/g, '').replace(/„[^”\n]*”/g, '').replace(/“[^”\n]*”/g, '');
+  return /unanswered\s*=\s*\**A|every open question at its recommended/i.test(prose);
+}
+
 /* What the repo really holds — used by the extractor and by the Code + Globe layers. */
 function repoFacts() {
   const files = git('ls-files').split('\n').filter(Boolean);
@@ -119,4 +129,4 @@ function repoFacts() {
   return { files, paths, dirs, basenames };
 }
 
-module.exports = { FULL, REPO, NOTES, MEMORY, CLAUDE_HOME, read, exists, git, fold, clip, day, normPath, makeExtractor, repoFacts, qid, path, fs };
+module.exports = { FULL, REPO, NOTES, MEMORY, CLAUDE_HOME, read, exists, git, fold, clip, day, normPath, makeExtractor, repoFacts, qid, byDefaultRule, path, fs };

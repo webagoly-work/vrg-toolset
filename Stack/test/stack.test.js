@@ -1,4 +1,4 @@
-// VRG Stack — tests. Run:  H:\VRG\Full\tools\node\node.exe --test test/
+// VRG Stack — tests. Run:  H:\VRG\Full\tools\node\node.exe --test test/stack.test.js   (Node 24 takes a bare `test/` as a module path)
 // Small known inputs with known answers, so a change to a parser or an algorithm cannot quietly
 // drop links, steps or communities. No test touches a real source or out/.
 'use strict';
@@ -256,4 +256,82 @@ test('neuron addresses: gate + family + run, unique, stable, roles from facts', 
   assert.equal(q.length, 1); assert.equal(q[0].gate, 'g');
   assert.equal(a.filter(x => x.file === 'A:mem').length, 0);
   assert.equal(N.find(a, q[0].addr), q[0]);
+});
+
+/* ---- the three layer pages' modules (review 2026-11-10) */
+const DEC = require('../lib/decisions');
+const MET = require('../lib/metro');
+const RUN = require('../lib/runs');
+
+test('decisions: the "Unanswered = A" rule reads prose only, not a table row, code span or quotation', () => {
+  assert.equal(C.byDefaultRule('Answer in one line. **Unanswered = A.**'), true);
+  assert.equal(C.byDefaultRule('| STK-P30 | x | **B**: "Unanswered = A" means the work went ahead |'), false);
+  assert.equal(C.byDefaultRule('the rule `Unanswered = A` is not ours'), false);
+  assert.equal(C.byDefaultRule('We took every open question at its recommended answer.'), true);
+});
+
+test('decisions: options are read verbatim, a run starts at A, the one bold letter is recommended', () => {
+  const o = DEC.options('**Q01 — Name.** *Blocks H0.*\n- **A** **VRG Kapu** (`vrg-kapu.html`) — gate.\n- B VRG Központ · C VRG Home · D your own name.', false);
+  assert.deepEqual(o.map(x => x.k), ['A', 'B', 'C', 'D']);
+  assert.equal(o[0].text, '**VRG Kapu** (`vrg-kapu.html`) — gate.');
+  assert.equal(o[3].text, 'your own name.');
+  assert.deepEqual(o.map(x => x.rec), [true, false, false, false]);
+  assert.deepEqual(DEC.options('- B only\n- C not a list', true), []);
+  const inl = DEC.options('**Q3 — Width?** A **300 mm** · B 250 · C 200', false);
+  assert.deepEqual(inl.map(x => x.k + '=' + x.text), ['A=**300 mm**', 'B=250', 'C=200']);
+});
+
+test('decisions: an id matches the file\'s own spelling and nothing longer', () => {
+  const hub = DEC.idRegex('HUB-Q1', true);
+  assert.ok(hub.test('**Q01 — Name of the Homepage.**') && hub.test('HUB-Q1') && !hub.test('Q10') && !hub.test('HUB-Q11'));
+  const kit = DEC.idRegex('KIT-L1', true);
+  assert.ok(kit.test('| L-1 | A |') && !kit.test('| L-10 | A |'));
+  assert.equal(DEC.idRegex('R1022-QV6', true).exec('**Q-V06 — What the promotion does.**')[0], 'Q-V06');
+});
+
+test('decisions: an answers table holds the answer; "none yet" says it is still open; the prompt gets the file\'s spelling', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vrg-dec-'));
+  const f = path.join(dir, 'DECISIONS_L.md').split(path.sep).join('/');
+  fs.writeFileSync(f, ['# Lessons L-1 … L-2 (2026-10-12)', '', '## Answers (2026-10-14)', '| # | Answer | Goes to |', '|---|---|---|',
+    '| L-1 | A | step 5 |', '| L-2 | none yet — needs research | DL-2 |', '', '## The questions', '| # | Question | A ★ | B | C |', '|---|---|---|---|---|',
+    '| L-1 | Occupancy has no answer | add a 4th answer | add it always | skip it |', '| L-2 | Brick building | add a 3rd option | keep panel default | keep two |'].join('\n'));
+  const graph = { generated: '2026-11-10T00:00:00Z', nodes: [
+    { id: 'Q:file.kit', layer: 'Q', kind: 'decision-file', title: 'Lessons', path: f, brief: '2 decisions in ' + f },
+    { id: 'Q:KIT-L1', layer: 'Q', kind: 'decision', title: 'KIT-L1 — A', state: 'answered' },
+    { id: 'Q:KIT-L2', layer: 'Q', kind: 'decision', title: 'KIT-L2 — none yet', state: 'answered' }],
+  edges: [{ a: 'Q:file.kit', b: 'Q:KIT-L1', rel: 'holds' }, { a: 'Q:file.kit', b: 'Q:KIT-L2', rel: 'holds' }] };
+  const d = DEC.build({ graph, q: null, nodes: null });
+  const L1 = d.q.find(x => x.id === 'KIT-L1'), L2 = d.q.find(x => x.id === 'KIT-L2');
+  assert.equal(L1.line, 12); assert.equal(L1.question, 'Occupancy has no answer');
+  assert.deepEqual(L1.opts.map(o => o[0] + (o[2] ? '★' : '')), ['A★', 'B', 'C']);
+  assert.equal(L1.answer, 'A · step 5'); assert.equal(L1.answerLine, 6); assert.equal(L1.answerOpen, false);
+  assert.equal(L2.answerOpen, true); assert.equal(L2.spell, 'L-2');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('metro: one station per session × line, a side chat\'s replayed prompts dropped, ASSIGN null is noise', () => {
+  const p = (t, text) => ({ t, text });
+  const SESS = [
+    { id: 'aaaaaaaa-1', prompts: [p('2026-11-01T08:00:00Z', 'start'), p('2026-11-01T09:00:00Z', 'go on'), p('2026-11-02T10:00:00Z', 'other line')] },
+    { id: 'bbbbbbbb-1', forkOf: 'aaaaaaaa-1', prompts: [p('2026-11-01T08:00:00Z', 'start'), p('2026-11-01T09:00:00Z', 'go on')] },
+    { id: 'cccccccc-1', prompts: [p('2026-11-03T08:00:00Z', 'noise')] },
+    { id: 'dddddddd-1', prompts: [p('2026-11-04T08:00:00Z', 'nobody filed me')] },
+  ];
+  const S = MET.stations(SESS, { aaaaaaaa: [[0, 'x'], [2, 'y']], bbbbbbbb: 'x', cccccccc: null }, new Set(['x', 'y']));
+  assert.deepEqual(S.list.map(s => s.sid + '@' + s.line + ':' + s.n), ['aaaaaaaa@x:2', 'aaaaaaaa@y:1', 'dddddddd@unsorted:1']);
+  assert.equal(S.noise, 1);
+  assert.deepEqual(S.list[0].lines, ['x', 'y']);
+});
+
+test('metro: milestone years step up when the month-day goes backwards', () => {
+  assert.deepEqual(MET.milestoneDates([['09-19', 'a'], ['12-30', 'b'], ['01-04', 'c'], ['2028-02-01', 'd'], ['03-01', 'e']], 2026).map(m => m[0]),
+    ['2026-09-19', '2026-12-30', '2027-01-04', '2028-02-01', '2028-03-01']);
+});
+
+test('runs: one row per checkout or worktree; the re-root\'s old repo paths are the same checkout', () => {
+  assert.equal(RUN.placeOf(String.raw`H:\VRG\Full\Planner_VRG_U100\.claude\worktrees\stack-x`).id, 'wt:stack-x');
+  assert.equal(RUN.placeOf('H:/cwebuser/projects/VRG-DE/Planner_VRG_U100').id, 'repo');
+  assert.equal(RUN.placeOf(String.raw`H:\VRG\Full\Planner_VRG_U100`).id, 'repo');
+  assert.equal(RUN.placeOf(String.raw`C:\Users\x\AppData\Roaming\Claude\scratch-workspaces\a\b`).id, 'scratch');
+  assert.equal(RUN.placeOf('H:/').id, 'H:');
 });

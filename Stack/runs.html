@@ -326,6 +326,8 @@
   const fNum = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   const kcol = k => `var(--k-${KIND.has(k) ? k : 'unknown'})`;
   const COPY = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M5 1h7l3 3v8H5zM6 2v9h8V5h-3V2zM1 4h3v1H2v9h7v-1h1v2H1z"/></svg>';
+  // claude --resume looks for the session in the folder it is started from: go there first (pushd works in cmd and PowerShell)
+  const resumeCmd = r => r.cwd && !r.cwdGone ? `pushd "${win(r.cwd)}"\nclaude --resume ${r.sid}` : `claude --resume ${r.sid}`;
   const TODAY = dk(Date.parse(R.generated));
   const FIRST = R.days.length ? R.days[0].d : TODAY;
   const CAL = []; for (let t = d0(FIRST); t <= d0(TODAY); t += DAY) CAL.push(dk(t));   // every calendar day, empty ones too
@@ -392,7 +394,7 @@
     el.className = 'note on';
     el.innerHTML = `<b>Élő felvétel: be van kapcsolva.</b> <code>${esc(L.dir)}</code>: ${n} munkamenet, ${fNum(st)} lépés${L.last ? `, utolsó lépés ${esc(fWhen(L.last))}` : ''}. ` +
       (n ? L.sessions.slice(0, 6).map(s => BY.has(s.sid8) ? `<a href="#d=${esc(s.last.slice(0, 10))}&run=${esc(s.sid8)}">${esc(s.sid8)}</a>` : `<code>${esc(s.sid8)}</code>`).join(', ') : '') +
-      ' · Az oldal a build pillanatát mutatja; a folyó lépések a következő buildnél kerülnek a felvételbe.';
+      (L.sessions.some(x => x.bad) ? ` · ${L.sessions.reduce((a, x) => a + x.bad, 0)} sor nem olvasható` : '') + ' · Az oldal a build pillanatát mutatja. Ezek a lépések még nem kerülnek a felvételekbe és a sávokba: a lib/record.js nem olvassa a data/live mappát (ROADMAP 2.5).';
   }
 
   /* ---------- day strip ---------- */
@@ -607,12 +609,12 @@
       (r.lines[0] ? `<a class="btn" href="metro.html#sel=${encodeURIComponent('s:' + r.sid8 + '@' + r.lines[0].slice(2))}" title="Az állomása a Vonaltérképen">Vonaltérkép</a>` : '') + '</div>';
     h += '<div class="row">' +
       `<button class="btn" data-copy="sid">${COPY} Session id</button>` +
-      `<button class="btn" data-copy="resume" title="claude --resume ${esc(r.sid)}">${COPY} claude --resume</button>` +
+      `<button class="btn" data-copy="resume" title="${esc(resumeCmd(r))}">${COPY} claude --resume</button>` +
       `<button class="btn" data-copy="session" title="stack.js session ${esc(r.sid8)}">${COPY} stack.js session</button></div>`;
     h += '<h3>Adatok</h3><div class="kv">' +
       `<span>kezdés</span><span>${esc(fWhen(r.start))}</span><span>vége</span><span>${esc(fWhen(r.end))}</span>` +
       `<span>idő</span><span>aktív ${fDur(r.active)} · falióra ${fDur(wall)} · ${r.segs.length} szakasz</span>` +
-      `<span>hely</span><span>${esc(r.cwd || '—')}</span><span>ág</span><span>${esc(r.branch || '—')}</span>` +
+      `<span>hely</span><span>${esc(r.cwd || '—')}${r.cwdGone ? ' <span class="faint" title="A claude --resume csak a munkamenet saját mappájából találja meg; ez a mappa a re-root óta máshol van, vagy törölték">· ez a mappa már nincs meg, a --resume innen nem találja</span>' : ''}</span><span>ág</span><span>${esc(r.branch || '—')}</span>` +
       `<span>indítás</span><span>${esc(k.hu)} <span class="faint">(${esc([r.entry, r.origin].filter(Boolean).join(' · ') || 'nincs adat')})</span></span>` +
       `<span>promptok</span><span>${r.prompts}</span><span>al-ügynök</span><span>${r.subagents} átirat · ${r.sub} indítás</span>` +
       `<span>token</span><span>ki ${fN(r.tok.out)} · be ${fN(tokIn)} · cache olvasás ${fN(r.tok.cr)}</span>` +
@@ -636,8 +638,9 @@
     P.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', () => {
       const w = b.dataset.copy;
       if (w === 'sid') copy(r.sid, 'session id', b);
-      else if (w === 'resume') copy(`claude --resume ${r.sid}`, 'claude --resume', b);
-      else if (w === 'session') copy(`cd ${R.paths.stack}\n..\\..\\tools\\node\\node.exe stack.js session ${r.sid8}`, 'stack.js session', b);
+      // pushd changes drive in cmd and in PowerShell alike; --resume finds a session only from the folder it ran in
+      else if (w === 'resume') copy(resumeCmd(r), r.cwdGone ? 'claude --resume (a mappa már nincs meg)' : 'claude --resume', b);
+      else if (w === 'session') copy(`pushd "${R.paths.stack}"\n${R.paths.node || 'H:\\VRG\\Full\\tools\\node\\node.exe'} stack.js session ${r.sid8}`, 'stack.js session', b);
       else if (w === 'files') copy(r.files.map(f => f[0]).join('\n'), r.files.length + ' fájl', b);
     }));
   }

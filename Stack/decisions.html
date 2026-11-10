@@ -302,6 +302,8 @@
       for (const [ln, t] of q.also) if (/answered|in effect|=\s*\**[A-F]\b|válasz|chose|decided/i.test(t)) { out.push(`A fájl ${ln}. sora válaszra utal: „${plain(t).slice(0, 140)}”`); break; }
     }
     if (q.state === 'answered' && !q.answer && !q.also.length && !/answer|válasz|=\s*\**[A-F]|döntés|chose|decided/i.test(q.block)) out.push('A parser megválaszoltnak veszi, de a bejegyzésben nem látszik válasz (valószínűleg a fejezet címe alapján).');
+    if (q.state === 'answered' && q.answerOpen) out.push(`A fájl válaszsora${q.answerLine ? ` (${q.answerLine}. sor)` : ''} szerint még nincs döntés: „${plain(q.answer).slice(0, 140)}”`);
+    else if (q.state === 'answered') for (const [ln, t] of q.also) if (/\bunanswered\b|still open|még nyitott|nincs még/i.test(t)) { out.push(`A fájl ${ln}. sora szerint még nyitott: „${plain(t).slice(0, 140)}”`); break; }
     if (q.state === 'open≈' && q.ctxParent) out.push(q.ctxParent);
     return out;
   }
@@ -314,23 +316,23 @@
   }
 
   /* ---------- filter state, in the link ---------- */
-  const F = { st: new Set(['o', 'd', 'n', 'a']), ns: '', f: '', q: '', o: 'b', sel: '' };
+  const F = { st: new Set(['o', 'd', 'n', 'a']), ns: '', f: '', q: '', o: 'b', sel: '', b: false };   // b: only what blocks something (weight > 0)
   const NSs = [...new Set(Q.map(q => q.ns).concat(NF.map(x => x.ns)))].sort();
   const opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`;
   $('#fN').innerHTML = opt('', 'mind') + NSs.map(ns => opt(ns, `${ns} (${Q.filter(q => q.ns === ns).length + NF.filter(x => x.ns === ns).length})`)).join('');
   $('#fF').innerHTML = opt('', 'mind') + FILES.map(f => opt(f.rel, `${shortFile(f)} (${f.n})`)).join('');
-  const filtering = () => F.st.size < 4 || F.ns || F.f || F.q;
+  const filtering = () => F.st.size < 4 || F.ns || F.f || F.q || F.b;
   const qWords = () => fold(F.q).split(/\s+/).filter(Boolean);
   const hay = new Map(Q.map(q => [q, fold([q.id, q.question, q.title, q.ctx, q.answer, q.opts.map(o => o[1]).join(' '), (fileOf(q) || {}).rel, q.block].join(' '))]));
   const hayN = new Map(NF.map(x => [x, fold([x.id, x.at ? x.at[0] + ' ' + x.at[2] : '', x.where.map(i => (N[i] ? N[i][0] + ' ' + titleOf(N[i]) : '')).join(' ')].join(' '))]));
-  const matchQ = q => F.st.has(stOf(q)) && (!F.ns || q.ns === F.ns) && (!F.f || (fileOf(q) || {}).rel === F.f) && qWords().every(w => hay.get(q).includes(w));
-  const matchN = x => F.st.has('n') && (!F.ns || x.ns === F.ns) && !F.f && qWords().every(w => hayN.get(x).includes(w));
+  const matchQ = q => F.st.has(stOf(q)) && (!F.b || (q.state !== 'answered' && q.score > 0)) && (!F.ns || q.ns === F.ns) && (!F.f || (fileOf(q) || {}).rel === F.f) && qWords().every(w => hay.get(q).includes(w));
+  const matchN = x => F.st.has('n') && !F.b && (!F.ns || x.ns === F.ns) && !F.f && qWords().every(w => hayN.get(x).includes(w));
 
   function toHash() {
     const h = new URLSearchParams();
     if (F.sel) h.set('sel', F.sel);
     if (F.st.size < 4) h.set('st', [...F.st].join(','));
-    if (F.ns) h.set('ns', F.ns); if (F.f) h.set('f', F.f); if (F.q) h.set('q', F.q); if (F.o !== 'b') h.set('o', F.o);
+    if (F.b) h.set('b', '1'); if (F.ns) h.set('ns', F.ns); if (F.f) h.set('f', F.f); if (F.q) h.set('q', F.q); if (F.o !== 'b') h.set('o', F.o);
     const s = h.toString().replace(/%2C/g, ',').replace(/%2F/g, '/');
     if (('#' + s) !== location.hash && !(s === '' && location.hash === '')) history.replaceState(null, '', s ? '#' + s : location.pathname + location.search);
   }
@@ -340,7 +342,7 @@
     F.st = new Set(h.has('st') ? h.get('st').split(',').filter(x => 'odna'.includes(x) && x) : ['o', 'd', 'n', 'a']);
     F.ns = NSs.includes(h.get('ns')) ? h.get('ns') : '';
     F.f = FILES.some(f => f.rel === h.get('f')) ? h.get('f') : '';
-    F.q = h.get('q') || ''; F.o = ['b', 'n', 't'].includes(h.get('o')) ? h.get('o') : 'b';
+    F.b = h.get('b') === '1'; F.q = h.get('q') || ''; F.o = ['b', 'n', 't'].includes(h.get('o')) ? h.get('o') : 'b';
   }
   function syncControls() {
     for (const b of document.querySelectorAll('button.st')) b.setAttribute('aria-pressed', F.st.has(b.dataset.st) ? 'true' : 'false');
@@ -389,7 +391,7 @@
     const vis = (sec, on) => { $(sec).style.display = on ? '' : 'none'; };
     vis('#secOpen', F.st.has('o')); vis('#secDef', F.st.has('d')); vis('#secNo', F.st.has('n') && !F.f); vis('#secAns', F.st.has('a'));
     $('#lOpen').innerHTML = open.map(card).join('') || '<div class="empty">Nincs nyitott kérdés ezzel a szűrővel.</div>';
-    $('#sOpen').textContent = `${open.length} · ${F.o === 'b' ? 'ranked by what they block' : F.o === 'n' ? 'by namespace and number' : 'oldest first'}`;
+    $('#sOpen').textContent = `${open.length}${F.b ? ' · only what blocks something' : ''} · ${F.o === 'b' ? 'ranked by what they block' : F.o === 'n' ? 'by namespace and number' : 'oldest first'}`;
     $('#lDef').innerHTML = def.map(card).join('') || '<div class="empty">Nincs ilyen kérdés ezzel a szűrővel.</div>';
     $('#sDef').textContent = `${def.length} · unanswered, the file says A holds`;
     $('#pDef').textContent = 'A fájl kimondja, hogy a válasz nélküli kérdés A („Unanswered = A”), így a munka A-val ment tovább. Válasz még nincs: ha nem A a jó, itt lehet másikat választani.';
@@ -417,6 +419,7 @@
     const t = e.target.closest('.tile'); if (!t) return;
     const a = t.dataset.act;
     if (a === 'f') { $('#secFiles').scrollIntoView({ block: 'start' }); return; }
+    F.b = a === 'b';
     if (a === 'b') { F.st = new Set(['o', 'd']); F.o = 'b'; }
     else F.st = new Set([a]);
     render(); $('#wrap').scrollIntoView({ block: 'start' });
@@ -427,7 +430,7 @@
     `Az A/B/C gombok <b>nem írnak semmit</b>: egy kész promptot másolnak egy friss munkamenethez, amely a kérdést a saját fájljában, a fájl formájában, a mai dátummal válaszolja meg (a visszaírás a ROADMAP 2.7 lépése). ` +
     `<span class="faint">Adat: out/decisions-data.js · ${esc(gen)} · ${D.mentionsFrom === 'join' ? 'említések a join-ból' : 'említések csak címekből (stack.js decisions önállóan)'}.</span>`;
   $('#tFiles').innerHTML = '<tr><th>Fájl</th><th>Névtér</th><th>◌</th><th>A▸</th><th>✓</th><th>Össz.</th></tr>' + FILES.map(f =>
-    `<tr class="${f.n ? '' : 'zero'}"><td><button data-file="${esc(f.rel)}" title="${esc(f.abs)}">${esc(shortFile(f))}</button>${f.n ? '' : ' <span title="A parser ebből a fájlból egy döntést sem olvasott ki: más a formátuma (NS_BY_FILE / idOf a lib/layers.js-ben)">⚠ 0 olvasott: ismeretlen formátum</span>'}${f.readable ? '' : ' ✕ nem olvasható'}</td>` +
+    `<tr class="${!f.n && f.other ? 'zero' : ''}"><td><button data-file="${esc(f.rel)}" title="${esc(f.abs)}">${esc(shortFile(f))}</button>${!f.n && f.other ? ` <span title="A parser ezeket az azonosítókat még nem olvassa (idOf a lib/layers.js-ben), ezért ezek a döntések nincsenek a listában">⚠ 0 olvasott, de ${f.other} más formájú azonosítót említ (${esc(f.otherEx.join(', '))}…)</span>` : !f.n ? ' <span class="faint">nincs benne döntésazonosító</span>' : f.other ? ` <span class="faint" title="A parser ezeket még nem olvassa">+ ${f.other} más azonosító (${esc(f.otherEx.join(', '))}…) nem olvasott</span>` : ''}${f.readable ? '' : ' ✕ nem olvasható'}</td>` +
     `<td>${esc(f.ns || '—')}</td><td class="n">${f.counts['open≈'] || 0}</td><td class="n">${f.counts['default A'] || 0}</td><td class="n">${f.counts.answered || 0}</td><td class="n">${f.n}</td></tr>`).join('');
   $('#tFiles').onclick = e => { const b = e.target.closest('button[data-file]'); if (!b) return; F.f = b.dataset.file; F.st = new Set(['o', 'd', 'n', 'a']); render(); $('#wrap').scrollIntoView({ block: 'start' }); };
 
@@ -456,11 +459,12 @@
       'Answer one open VRG decision in its file.', '',
       `Decision: ${q.id} — ${plain(q.question)}`,
       `File: ${where}`,
+      ...(q.spell && q.spell !== q.id ? [`In the file it is written "${q.spell}", not "${q.id}" (the VRG Stack's spelling).`] : []),
       ans,
       `Date: ${today} (the day I chose it).`,
-      `State on the Döntésnapló: ${STATE_EN[q.state] || q.state}.`, '',
+      `State on the Döntésnapló: ${q.state === 'answered' && q.answerOpen ? `answered by the VRG Stack's parser, but the file's answer row says it is not decided yet: "${plain(q.answer)}"` : STATE_EN[q.state] || q.state}.`, '',
       'What to do:',
-      `1. Open the file and find ${q.id} (near line ${q.line}; it may have moved). If it already has an answer, stop and tell me what it says.`,
+      `1. Open the file and find ${q.spell && q.spell !== q.id ? `"${q.spell}"` : q.id} (near line ${q.line}; it may have moved). If it already has an answer, stop and tell me what it says.`,
       `2. Write the answer into the file with the date ${today}, in the file's own format: copy how this file already marks an answered question (for example an "answered **X** (date)" note on the question, an answers table, or an "Answered" section). Keep the question and its options; change no other entry.`,
       '3. Update whatever the answer unblocks' + (ub.length ? ':' : ': look for the WP, brief, GO file or DevLog line that names the decision id.'),
       ...ub,
@@ -517,13 +521,13 @@
       <p class="faint">Billentyűk: <code>/</code> keresés · <code>Esc</code> bezár · <code>j</code> / <code>k</code> következő / előző a listában.</p>`;
   }
   function panelQ(q) {
-    const s = stOf(q), f = fileOf(q), age = ageOf(q.date), dub = doubt(q), ro = s === 'a';
+    const s = stOf(q), f = fileOf(q), age = ageOf(q.date), dub = doubt(q), ro = s === 'a' && !q.answerOpen;   // an 'answer' that says none yet keeps its buttons
     let h = `<button class="btn" id="back">← Vissza a listához</button>
       <div class="kick"><span class="mk ${s}">${STW[s][0]} ${STW[s][1]}</span><span>${esc(q.ns)}</span>${q.score && !ro ? `<span>súly ${q.score}</span>` : ''}</div>
       <h2>${esc(q.id)}</h2><p class="qtext">${md(q.question)}</p>${q.ctx ? `<p class="ctx">${md(q.ctx)}</p>` : ''}`;
     if (dub.length) h += `<p class="note"><b>≈ kétes:</b> ${dub.map(esc).join(' ')} <span class="faint">A Döntésnapló a parser állapotát mutatja, nem javítja ki.</span></p>`;
     if (ro) {
-      h += `<h3>Válasz (a fájlból, ≈)</h3>${q.answer ? `<p>${md(q.answer)}</p>` : '<p class="dim">A bejegyzésben nincs külön válaszsor; lásd lent a fájl többi említését és a teljes bejegyzést.</p>'}`;
+      h += `<h3>Válasz (a fájlból, ≈)</h3>${q.answer ? `<p>${md(q.answer)}${q.answerLine ? ` <span class="faint">(a választábla ${q.answerLine}. sora)</span>` : ''}</p>` : '<p class="dim">A bejegyzésben nincs külön válaszsor; lásd lent a fájl többi említését és a teljes bejegyzést.</p>'}`;
       if (q.opts.length) h += `<h3>A válaszlehetőségek voltak</h3>` + q.opts.map(o => `<div class="opt${o[2] ? ' rec' : ''}"><span class="L">${esc(o[0])}</span><span class="tx">${md(o[1])}${o[2] ? '<span class="rb">ajánlott</span>' : ''}</span></div>`).join('');
     } else {
       h += `<h3>Válaszlehetőségek, ahogy a fájlban állnak</h3>`;
@@ -605,7 +609,7 @@
   $('#fF').onchange = e => { F.f = e.target.value; render(); };
   $('#fO').onchange = e => { F.o = e.target.value; render(); };
   let sT; $('#fS').oninput = e => { clearTimeout(sT); sT = setTimeout(() => { F.q = e.target.value.trim(); render(); }, 120); };
-  $('#bClear').onclick = () => { F.st = new Set(['o', 'd', 'n', 'a']); F.ns = F.f = F.q = ''; render(); };
+  $('#bClear').onclick = () => { F.st = new Set(['o', 'd', 'n', 'a']); F.ns = F.f = F.q = ''; F.b = false; render(); };
   addEventListener('keydown', e => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName);
     if (e.key === 'Escape') { if (!$('#fallback').hidden) { $('#fallback').hidden = true; return; } if (typing) { document.activeElement.blur(); return; } if (F.sel) { select(''); return; } if (filtering()) { $('#bClear').click(); } return; }

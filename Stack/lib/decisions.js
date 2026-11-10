@@ -33,6 +33,9 @@ const MENTION_LAYERS = 'IQRUCG';                    // everything else that name
 const LINE_W = { active: 3, waiting: 3, recurring: 3, parked: 2, personal: 1, ended: 1, absorbed: 1 };
 const A_W = k => /brief|codephrase \(live\)|agent$|house rules/.test(k || '') ? 2 : 1;
 const DATE = /(?<![\w/.-])(20\d\d-\d\d-\d\d)(?![\w])/;
+const OPEN_WORDS = /none yet|not yet|\btbd\b|to be decided|undecided|still open|still unanswered|nincs még|még nyitott/i;   // an "answer" that says it is not one
+// decision ids the Q parser does not read yet (mobile D-n, city CITY-Dnn, BRIDGE's bare Dnn rows, this stack's STK-Pnn)
+const OTHER_IDS = /\bSTK-P\d{1,3}\b|\bCITY-D\d{1,3}\b|(?<![\w-])D-\d{1,2}(?![\w-])|^\|\s*\**D\d{2}\**\s*\|/gm;
 const winPath = p => p.replace(/\//g, '\\');
 const absOf = rel => /^[A-Za-z]:/.test(rel) ? rel : C.REPO + '/' + rel;
 
@@ -146,13 +149,14 @@ function build({ graph, q, nodes: inner }) {
     const lines = txt.split(/\r?\n/);
     const head = lines.slice(0, 14).join('\n');
     const recA = /\bA\s*(?:=|is)\s*(?:the\s+)?recommend|\bA recommended|A = recommended|A is recommended/i.test(head);
-    const byDefault = /unanswered\s*=\s*\**A|every open question at its recommended/i.test(txt);
+    const byDefault = C.byDefaultRule(txt);
+    const other = [...new Set((txt.match(OTHER_IDS) || []).map(s => s.replace(/[|*\s]/g, '')))];
     let mtime = ''; try { mtime = fs.statSync(abs).mtime.toISOString().slice(0, 10); } catch {}
     const i = files.length; fileIdx.set(f.id, i);
     const inner_ = qInner.get(f.id);
     texts.set(i, { lines, blame: null, recA });
     files.push({ id: f.id, rel, abs: winPath(abs), inRepo: !/^[A-Za-z]:/.test(rel), title: f.title, ns: (inner_ && inner_.extra && inner_.extra.ns) || '', n: 0,
-      readable: !!txt, byDefault, recA, mtime, lines: lines.length, counts: { answered: 0, 'default A': 0, 'open≈': 0 } });
+      readable: !!txt, byDefault, recA, mtime, other: other.length, otherEx: other.slice(0, 3), lines: lines.length, counts: { answered: 0, 'default A': 0, 'open≈': 0 } });
   }
   const fileOfQ = new Map();
   for (const e of edgeRows) if (e.rel === 'holds' && fileIdx.has(e.a) && !fileOfQ.has(e.b)) fileOfQ.set(e.b, fileIdx.get(e.a));
@@ -186,6 +190,7 @@ function build({ graph, q, nodes: inner }) {
   for (const it of items) {
     const { n, id, fi, F, T, rxFull, rxLocal } = it;
     let line = it.line, block = '', ctx = '', opts = [], date = '', dateSrc = '', also = [], fileBlocks = '', answer = '', question = n.title.replace(/^\S+\s+—\s+/, '');
+    let spell = '', answerLine = 0;
     if (T && line) {
       const L = T.lines;
       // a row of an option table ("| L-1 | Proposal | A ★ | B | C |") is the question, even when the parser
@@ -231,7 +236,17 @@ function build({ graph, q, nodes: inner }) {
       }
       question = C.clip(question.replace(/\s*\*?\bBlocks?\s[^*]*\*/i, ' ').replace(/\s*[—–]+\s*\**\s*answered\b[\s\S]*$/i, '').replace(/\s*\**Answered:[\s\S]*$/, ''), 320);
       const fb = /\bBlocks?\s+([^*\n]+?)\.?\*/i.exec(block); if (fb) fileBlocks = fb[1].trim();
-      if (!answer && n.state === 'answered') {
+      // how the file itself spells the id ("Q01", "Q-V06", "L-1"): the copied prompt names it, so a session can find it
+      const sp = rxLocal.exec(L[start]); spell = sp ? sp[0] : '';
+      // an answers table elsewhere in the file ("| L-2 | none yet … | DEV_LIST DL-2 |") holds the answer; it wins over a
+      // guess from the item's own lines (the Kit's question row mentions "answer" in its options, review 2026-11-10)
+      for (let k = 0; k < L.length; k++) {
+        if (k === start || !/^\s*\|/.test(L[k])) continue;
+        const cells = cellsOf(L[k]); if (!rxLocal.test(cells[0] || '')) continue;
+        const ai = headOf(k).findIndex(c => /answer|válasz/i.test(c)); if (ai < 1) continue;
+        answer = C.clip(cells.slice(ai).filter(Boolean).join(' · '), 260); answerLine = k + 1; break;
+      }
+      if (!answer && n.state === 'answered' && !isRow) {
         const ev = block.split('\n').find(l => /answered|answer\b|válasz|=\s*\**[A-F]\b|\(\d{4}-\d\d-\d\d:\s*\**[A-F]|chose|decided|döntés/i.test(l));
         if (ev) answer = C.clip(clean(ev).replace(/\*\*/g, ''), 260);
       }
@@ -269,7 +284,7 @@ function build({ graph, q, nodes: inner }) {
     const ns = id.startsWith('D-V') ? 'D-V' : id.startsWith('KIT-') ? 'KIT' : id.replace(/-Q[A-Z]{0,2}\d+[a-z]?$/, '');
     if (F) { F.n++; F.counts[n.state] = (F.counts[n.state] || 0) + 1; }
     qs.push({ id, ns, sort: NSORDER(id), f: fi, line, state: n.state, title: C.clip(n.title.replace(/^\S+\s+—\s+/, ''), 140), question, ctx, opts: opts.map(o => [o.k, o.text, o.rec ? 1 : 0, o.note]),
-      answer, date, dateSrc, fileBlocks, also, blocks: { L: L_, F: blk.F.map(nIdx).filter(x => x >= 0), A: blk.A.map(nIdx).filter(x => x >= 0) }, men: M, score: +score.toFixed(1),
+      answer, answerLine, answerOpen: OPEN_WORDS.test(answer), spell, date, dateSrc, fileBlocks, also, blocks: { L: L_, F: blk.F.map(nIdx).filter(x => x >= 0), A: blk.A.map(nIdx).filter(x => x >= 0) }, men: M, score: +score.toFixed(1),
       block: block.length > 2400 ? block.slice(0, 2399) + '…' : block, stale: !!n.stale });
   }
   qs.sort((a, b) => a.sort.localeCompare(b.sort));
@@ -306,11 +321,11 @@ function build({ graph, q, nodes: inner }) {
   counts.blocking = qs.filter(x => x.state !== 'answered' && x.score > 0).length;
   return {
     about: 'VRG Stack — Döntésnapló data. Generated by Stack/lib/decisions.js on every stack build; never edit by hand.',
-    generated: graph.generated || new Date().toISOString(),
+    generated: new Date().toISOString(), graphGenerated: graph.generated || '',   // this module's own time: `stack.js decisions` re-reads the files after the build (review 2026-11-10)
     repo: winPath(C.REPO), node: winPath(C.FULL + '/tools/node/node.exe'), stack: winPath(C.REPO + '/Stack'), devlog: winPath(C.NOTES + '/devlog'),
     layers: LAYER_HU, mentionsFrom: inner ? 'join' : 'titles',
     shape: {
-      q: 'id, ns, sort, f (file index), line, state, title, question, ctx, opts [[letter, text as written, recommended, note]], answer, date, dateSrc, fileBlocks, also [[line, text]], blocks {L: [[line node, [session nodes]]], F, A}, men {layer: [node … , -total when clipped]}, score, block',
+      q: 'id, ns, sort, f (file index), line, state, title, question, ctx, opts [[letter, text as written, recommended, note]], answer, answerLine (an answers-table row, 0), answerOpen (the answer says none yet), spell (the id as the file writes it), date, dateSrc, fileBlocks, also [[line, text]], blocks {L: [[line node, [session nodes]]], F, A}, men {layer: [node … , -total when clipped]}, score, block',
       nodes: 'id, layer, kind, title ("" = the id is the title), date, state, path, line (node index of a session\'s DevLog line, -1)',
       nofile: 'id, ns, sort, n (nodes naming it), lay {layer: n}, where [node], at [abs path, line, text] | null',
     },

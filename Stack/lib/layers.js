@@ -102,8 +102,8 @@ function decisions(facts) {
       const m = /^\|\s*\**(?:Q-?)?([A-Z]{0,2})-?(\d{1,3})([a-z]?)\**\s*\|\s*\**([A-F])\b/.exec(l); if (!m) return;
       const it = items.get(`${ns}-Q${m[1]}${parseInt(m[2], 10)}${m[3]}`); if (it) it.answered = true;
     });
-    // a file-wide default ("Unanswered = A", "took every open question at its recommended answer")
-    const byDefault = /unanswered\s*=\s*\**A|every open question at its recommended/i.test(txt);
+    // a file-wide default ("Unanswered = A", "took every open question at its recommended answer"), from its prose only
+    const byDefault = C.byDefaultRule(txt);
     for (const it of items.values()) if (!it.answered && byDefault) it.byDefault = true;
     nodes.push(node('Q', fileId, {
       kind: 'decision-file', title: heading(txt, path.basename(rel)), brief: `${items.size} decisions in ${rel}`,
