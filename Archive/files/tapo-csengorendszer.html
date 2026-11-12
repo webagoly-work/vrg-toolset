@@ -1,0 +1,627 @@
+<title>Tapo csengőrendszer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,500..800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column; the floor-plan topology on top (sticky cart beside it on wide screens), then the offers grouped by role. */
+:root{
+  --bg:#f3f4f1; --panel:#ffffff; --ink:#18201c; --muted:#5d6862; --line:#cfd5cf; --soft:#e7eae5;
+  --door:#d9480f;      /* kapucsengő jel: narancs */
+  --sub:#b7791f;       /* Sub-GHz rádió (hub ↔ gomb) */
+  --wifi:#0f7d74;      /* Wi-Fi 2,4 GHz */
+  --cloud:#6b6f86;     /* felhő / app */
+  --in1:#2f6fd6; --in2:#2f9e44;  /* belső gombok jelszíne */
+  --good:#2f9e44; --warn:#b7791f;
+  --f-display:"Archivo","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111513; --panel:#191f1c; --ink:#e4e9e5; --muted:#9aa59f; --line:#323b36; --soft:#222a26;
+  --door:#ff7a3d; --sub:#e0a33a; --wifi:#3cc2b5; --cloud:#a3a7c2; --in1:#6b9cff; --in2:#5cc97a; --good:#5cc97a; --warn:#e0a33a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111513; --panel:#191f1c; --ink:#e4e9e5; --muted:#9aa59f; --line:#323b36; --soft:#222a26;
+  --door:#ff7a3d; --sub:#e0a33a; --wifi:#3cc2b5; --cloud:#a3a7c2; --in1:#6b9cff; --in2:#5cc97a; --good:#5cc97a; --warn:#e0a33a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--f-body);margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:var(--f-display);font-stretch:88%;text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(28px,4.4vw,44px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:24px;font-weight:700}
+h3{font-size:17px;font-weight:700}
+p{margin:0}
+a{color:var(--wifi)}
+.mono{font-family:var(--f-mono)}
+.eyebrow{font:500 12px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{max-width:68ch;color:var(--muted)}
+header{display:flex;flex-direction:column;gap:12px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 18px;font:13px var(--f-mono);color:var(--muted)}
+
+/* phase switch */
+.controls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{all:unset;cursor:pointer;padding:8px 14px;font:500 13px var(--f-body);color:var(--muted);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible,.btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--door);outline-offset:2px}
+.btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:8px;font:600 13px var(--f-body);background:var(--door);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn .dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+
+/* topology + cart */
+.top{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}
+@media (max-width:980px){.top{grid-template-columns:minmax(0,1fr)}}
+.plan{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.svgbox{overflow-x:auto}
+.svgbox svg{display:block;width:100%;min-width:720px;height:auto}
+.narrow-hint{display:none}
+@media (max-width:760px){.narrow-hint{display:block}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font:12px var(--f-mono);color:var(--muted)}
+.legend i{display:inline-block;width:22px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+.status{font:13px var(--f-mono);color:var(--muted);min-height:1.5em}
+
+/* SVG styling via tokens */
+.zone{fill:var(--soft);stroke:none}
+.zlabel{font:600 11px var(--f-mono);letter-spacing:.1em;fill:var(--muted)}
+.room{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+.room.snd{stroke-dasharray:0}
+.rname{font:700 14px var(--f-display);fill:var(--ink)}
+.rrole{font:11px var(--f-mono);fill:var(--muted)}
+.node rect{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.node .ml{font:600 12px var(--f-mono);fill:var(--ink)}
+.node .sl{font:10.5px var(--f-body);fill:var(--muted)}
+.node.ghost rect{stroke:var(--line);stroke-dasharray:4 3}
+.node.ghost .ml{fill:var(--muted)}
+.edge{fill:none;stroke-width:2}
+.edge.sub{stroke:var(--sub);stroke-dasharray:6 4}
+.edge.wifi{stroke:var(--wifi)}
+.edge.cloud{stroke:var(--cloud);stroke-dasharray:2 4}
+.edge.audio{stroke:var(--door);stroke-dasharray:1 5;stroke-linecap:round;stroke-width:3}
+.edge.hot{stroke-width:4;filter:drop-shadow(0 0 4px currentColor)}
+.elabel{font:10px var(--f-mono);fill:var(--muted)}
+.glow{fill:none;stroke-width:3;opacity:0}
+.room.flash{animation:flash .5s ease-in-out 4}
+@keyframes flash{50%{fill:var(--fx)}}
+.ring{fill:none;stroke-width:2;opacity:0}
+.ring.go{animation:ring 1.1s ease-out 2}
+@keyframes ring{0%{opacity:.9;r:14}100%{opacity:0;r:46}}
+@media (prefers-reduced-motion:reduce){.room.flash{animation:none;fill:var(--fx)}.ring.go{animation:none;opacity:.8;r:30}}
+
+/* cart */
+.cart{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+@media (max-width:980px){.cart{position:static}}
+.cart ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.cart li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--soft);font-size:13px}
+.cart li .what{min-width:0}
+.cart li .what b{font:600 12.5px var(--f-mono)}
+.cart li .where{grid-column:1/-1;font-size:12px;color:var(--muted)}
+.cart .num{font:500 13px var(--f-mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.total{display:flex;justify-content:space-between;align-items:baseline;font:700 20px var(--f-display);padding-top:4px}
+.total small{font:12px var(--f-mono);color:var(--muted)}
+.save{font:12px var(--f-mono);color:var(--good)}
+.phasechip{font:600 10px var(--f-mono);padding:1px 6px;border-radius:4px;border:1px solid var(--line);color:var(--muted);margin-left:6px;vertical-align:1px}
+
+/* slots */
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.slot{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.slot[data-off="1"]{opacity:.5}
+.slot label{font:600 13px var(--f-body)}
+.slot select{width:100%;font:13px var(--f-body);padding:7px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.slot .hint{font-size:12px;color:var(--muted)}
+.names{display:flex;flex-wrap:wrap;gap:8px}
+.names input{font:13px var(--f-body);padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);width:150px}
+
+/* offers */
+section{display:flex;flex-direction:column;gap:14px}
+.models{display:flex;flex-direction:column;gap:16px}
+.model{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.model.used{border-color:var(--ink)}
+.mhead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;align-items:baseline}
+.mhead .tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font:500 11px var(--f-mono);padding:2px 7px;border-radius:4px;background:var(--soft);color:var(--muted)}
+.tag.on{background:var(--ink);color:var(--bg)}
+.spec{font-size:13.5px;color:var(--muted);max-width:90ch}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:13px}
+th{font:500 11px var(--f-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid var(--soft);vertical-align:top}
+td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+th.num{text-align:right}
+.old{color:var(--muted);text-decoration:line-through}
+.bf{font:700 10px var(--f-mono);padding:1px 5px;border-radius:3px;background:var(--door);color:#fff;letter-spacing:.04em}
+.unv{font:500 10px var(--f-mono);padding:1px 5px;border-radius:3px;border:1px dashed var(--warn);color:var(--warn)}
+tr.pick td{background:color-mix(in srgb,var(--wifi) 10%,transparent)}
+.pickbtn{all:unset;cursor:pointer;font:600 12px var(--f-body);padding:3px 8px;border-radius:5px;border:1px solid var(--line);white-space:nowrap}
+tr.pick .pickbtn{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pickbtn:focus-visible{outline:2px solid var(--door);outline-offset:2px}
+
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.note h3{font-size:15px}
+.note p{color:var(--muted)}
+footer{font:12px var(--f-mono);color:var(--muted);max-width:90ch}
+</style>
+
+<div class="wrap">
+<header>
+  <span class="eyebrow">Black Friday · beszerzési terv · Tapo</span>
+  <h1>Tapo csengőrendszer a lakásba</h1>
+  <p class="lede">Egy kültéri nyomógomb csönget: két helyiségben hang, három másikban fény jelzi. Később két belső gomb jelez ugyanezekre az egységekre, végül a kapugomb mellé kétirányú hang (intercom) kerül. Válaszd ki lent az eszközöket; a rajz, a jelút és a kosár ennek megfelelően frissül.</p>
+  <div class="meta"><span id="m-checked"></span><span id="m-count"></span></div>
+</header>
+
+<div class="controls">
+  <div class="seg" role="group" aria-label="Kiépítési fázis">
+    <button type="button" data-phase="1" aria-pressed="true">1 · Csengő</button>
+    <button type="button" data-phase="2" aria-pressed="false">2 · Belső gombok</button>
+    <button type="button" data-phase="3" aria-pressed="false">3 · Intercom</button>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px" id="sim"></div>
+</div>
+
+<div class="top">
+  <div class="plan">
+    <span class="eyebrow narrow-hint">A rajz oldalra görgethető</span>
+    <div class="svgbox"><svg id="topo" viewBox="0 0 1040 600" role="img" aria-label="A csengőrendszer topológiája"></svg></div>
+    <div class="legend">
+      <span><i style="border-color:var(--sub);border-top-style:dashed"></i>Sub-GHz rádió (hub ↔ gomb, helyi)</span>
+      <span><i style="border-color:var(--wifi)"></i>Wi-Fi 2,4 GHz</span>
+      <span><i style="border-color:var(--cloud);border-top-style:dotted"></i>Tapo felhő / okosművelet</span>
+      <span><i style="border-color:var(--door);border-top-style:dotted;border-top-width:3px"></i>kétirányú hang</span>
+    </div>
+    <div class="status" id="status" aria-live="polite"></div>
+  </div>
+  <aside class="cart" aria-label="Kosár">
+    <span class="eyebrow">Kosár · a kiválasztott elemek</span>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="alza-only"> Ahol lehet, csak Alza (egy rendelés)</label>
+    <ul id="cart"></ul>
+    <div class="total"><span>Összesen</span><span class="num" id="total"></span></div>
+    <div class="save" id="save"></div>
+    <small style="color:var(--muted);font-size:12px">Alapból a legolcsóbb ellenőrzött ajánlat számít; a táblázatokban a „Ezt” gombbal másikat választhatsz.</small>
+  </aside>
+</div>
+
+<section>
+  <h2>Mit hova</h2>
+  <div class="names" id="presets" aria-label="Előre beállított összeállítások"></div>
+  <p class="lede">Helyiségnevek (átírhatók; a két első hangjelzős, a többi fényjelzős):</p>
+  <div class="names" id="names" aria-label="Helyiségnevek"></div>
+  <div class="slots" id="slots"></div>
+</section>
+
+<section>
+  <h2>Ajánlatok</h2>
+  <p class="lede">Áruházanként, ár szerint rendezve. A <span class="bf">BF</span> jelzés az áruház Black Friday / akciós jelölését jelenti; a szaggatott keretes tételek árát nem sikerült közvetlenül ellenőrizni, ott a link keresésre visz.</p>
+  <div class="models" id="models"></div>
+</section>
+
+<section>
+  <h2>Amire figyelni kell</h2>
+  <div class="notes" id="notes"></div>
+</section>
+
+<footer id="foot"></footer>
+</div>
+
+<script>
+const CHECKED='2026-11-12';
+/* ---- device facts (tapo.com + the shops' listings, read 2026-11-12) ---- */
+const MODELS={
+  none:{name:'Nem kell',short:'—',virtual:true,spec:''},
+  S200B:{name:'Tapo S200B okosgomb',short:'S200B',role:'okosgomb',link:'sub',
+    spec:'868 MHz rádió, 1× CR2032 elem (több mint 1 év), egyszeri és dupla nyomás és forgatás külön műveletre köthető. Hub kell hozzá (H100 vagy H200). Nincs IP-besorolása, 0–40 °C: kültérre csak esőtől védett, zárt dobozban.',
+    tip:'Kint csak esővédett dobozban; a H100 helyben, késés nélkül szól tőle.'},
+  D230S1:{name:'Tapo D230S1 kapucsengő-készlet (D230 + H200)',short:'D230S1',role:'videós csengő · IP64',link:'sub',kitHub:'H200',intercom:true,
+    spec:'Elemes 2K 5 MP videós kapucsengő, IP64, kétirányú hang. A készletben lévő H200 hub a csengő: 868 MHz-en kapcsolódik a kapucsengőhöz, és ugyanez a hub fogadja a belső S200B/S210 gombokat is. Régi vezetékes csengőre nem köthető.',
+    tip:'Ez egyszerre a kültéri gomb, az 1. hangjelző (H200) és a későbbi intercom.'},
+  D235:{name:'Tapo D235 videós kapucsengő',short:'D235',role:'videós csengő · Wi-Fi',link:'wifi',intercom:true,
+    spec:'Wi-Fi 2,4 GHz, hálózati és elemes táp, 2560×1920, mikrofon és hangszóró (kétirányú hang). Az IP66 csak harmadik fél szerint. Hogy közvetlenül megszólaltat-e egy H100/H200 hubot, nem ellenőrzött: a hubok okosművelettel szólalnak meg, ezt az appban ki kell próbálni.',
+    tip:'A hubokat okosművelet szólaltatja meg (appban kipróbálandó).'},
+  D210:{name:'Tapo D210 videós kapucsengő',short:'D210',role:'videós csengő · Wi-Fi',link:'wifi',intercom:true,
+    spec:'Elemes Wi-Fi-s kapucsengő, 2304×1296, mikrofon és hangszóró (kétirányú hang). IP-besorolás és hubos csengő-párosítás nem ellenőrzött.',
+    tip:'Black Friday −23% az Alzán. Hubos párosítás nem ellenőrzött.'},
+  D205:{name:'Tapo D205 videós kapucsengő',short:'D205',role:'videós csengő · Wi-Fi',link:'wifi',intercom:true,
+    spec:'A legolcsóbb Tapo kapucsengő: elemes, Wi-Fi 2,4 GHz, 2304×1296, mikrofon, hangszóró, mozgásérzékelő, Google Home és SmartThings. Az Alza csak kérésre rendeli.',
+    tip:'Az Alza csak kérésre rendeli meg.'},
+  H100:{name:'Tapo H100 hub csengővel',short:'H100',role:'hub + csengő',isHub:true,chime:true,
+    spec:'868 MHz-es központ akár 64 eszközre (S200B, S200D, S210, szenzorok), 19 csengőhang az S200B gombhoz. Konnektorba dugható, Wi-Fi 2,4 GHz, Matter. A hangerőt a gyártó nem adja meg (90 dB csak harmadik fél szerint).',
+    tip:'A legolcsóbb hangjelző; minden hubon más csengőhang állítható.'},
+  H200:{name:'Tapo H200 hub',short:'H200',role:'hub + csengő',isHub:true,chime:true,
+    spec:'Kamerás hub csengővel: 19 csengőhang, legfeljebb 90 dB; 64 szenzor vagy gomb és 4 kamera vagy kapucsengő (C400, C420, D230). Ethernet és Wi-Fi, microSD tároló a felvételeknek.',
+    tip:'Hangosabb és kamerákat is fogad; a D230S1 készletben benne van.'},
+  H110:{name:'Tapo H110 IR + IoT hub',short:'H110',role:'IR + Matter hub',
+    spec:'Infravörös távirányító-hub (18 eszköztípus, több mint 8000 márka: klíma, TV, ventilátor) Matterrel, akár 64 eszköz. A gyártói oldal nem említ hangszórót vagy csengőt, ezért hangjelzőnek nem jó. A csengőrendszerhez nem kell; a későbbi IR-vezérléshez hasznos.',
+    tip:'Nem szól; a csengéshez nem kell, IR-eszközökhöz jó.'},
+  S200D:{name:'Tapo S200D távirányító-fényerőszabályzó',short:'S200D',role:'okosgomb + tekerő',link:'sub',
+    spec:'Két gomb és forgatás, alappal falra rögzíthető (csavar, ragasztó vagy mágnes), 1× CR2032, hub kell (H100).',tip:'Két gombja két külön jelzést adhat.'},
+  S210:{name:'Tapo S210 fali okoskapcsoló (elemes)',short:'S210',role:'fali gomb',link:'sub',
+    spec:'Falra szerelhető nyomógombos kapcsoló, 2× AAA elem (a csomagban), 86×86 mm, hubon keresztül működik.',tip:'Fix helyű belső jelzőgombnak jó.'},
+  L530E:{name:'Tapo L530E színes izzó (E27)',short:'L530E',role:'színes izzó',color:true,link:'wifi',
+    spec:'806 lm, 8,7 W, E27, Wi-Fi 2,4 GHz, 16 millió szín: a kapucsengő és a belső gombok más-más színnel jelezhetnek.',tip:'Színkóddal jelez.'},
+  L535E:{name:'Tapo L535E színes izzó (E27, Matter)',short:'L535E',role:'színes izzó',color:true,link:'wifi',
+    spec:'1055 lm, 8,6 W, E27, Wi-Fi 2,4 GHz, Matter és Apple Home. Fényesebb, mint az L530E.',tip:'Black Friday −22% az Alzán.'},
+  L630:{name:'Tapo L630 színes spotlámpa (GU10)',short:'L630',role:'színes spot',color:true,link:'wifi',
+    spec:'GU10-es foglalatba, Wi-Fi 2,4 GHz, színes. Spotos mennyezetbe vagy sínre.',tip:'GU10-es foglalatba.'},
+  'L900-5':{name:'Tapo L900-5 színes LED-szalag (5 m)',short:'L900-5',role:'LED-szalag',color:true,link:'wifi',
+    spec:'5 m-es öntapadós, színes szalag, Wi-Fi 2,4 GHz. Bútor alá vagy polcra; jól látható jelzőfény ott, ahol nincs szabad E27-es foglalat.',tip:'Ahol nincs szabad foglalat.'},
+  P100:{name:'Tapo P100 okoskonnektor',short:'P100',role:'konnektor + lámpa',color:false,link:'wifi',
+    spec:'Meglévő állólámpát vagy jelzőlámpát kapcsol be/ki; színkódra nem képes. Max. 2300 W / 10 A.',tip:'Csak be/ki: színkód nélkül.'},
+  P100M:{name:'Tapo P100M okoskonnektor (Matter)',short:'P100M',role:'konnektor + lámpa',color:false,link:'wifi',
+    spec:'A P100 Matteres változata. Meglévő lámpát kapcsol; színkód nincs.',tip:'Csak be/ki: színkód nélkül.'},
+  P110:{name:'Tapo P110 okoskonnektor fogyasztásméréssel',short:'P110',role:'konnektor + lámpa',color:false,link:'wifi',
+    spec:'16 A / 3680 W, fogyasztásmérés, időzítő. Meglévő lámpát kapcsol; színkód nincs. Figyelem: az Alza akciós P110-e a cseh-szlovák (CZ, SK) változat, csapos aljzattal.',tip:'Csak be/ki: színkód nélkül.'},
+  P110M:{name:'Tapo P110M okoskonnektor (Matter)',short:'P110M',role:'konnektor + lámpa',color:false,link:'wifi',
+    spec:'16 A / 3680 W, fogyasztásmérés, Matter, IP20. Meglévő lámpát kapcsol; színkód nincs.',tip:'Black Friday −23% az Alzán.'}
+};
+const LIGHTS=['L530E','L535E','L630','L900-5','P110M','P100','P110'];
+const SLOTS={
+  door:{label:'Kültéri csengőgomb',phase:1,qty:1,options:['D230S1','S200B','D235','D210','D205']},
+  hub1:{label:'Hub + hang: {S1}',phase:1,qty:1,options:['H100','H200'],covered:s=>!!MODELS[s.sel.door].kitHub,coveredText:'A D230S1 készlet H200 hubja tölti be, nem kell külön venni.'},
+  snd2:{label:'Hang: {S2}',phase:1,qty:1,options:['H100','H200'],hint:'Okosművelettel szól, a felhőn át.'},
+  light1:{label:'Fény: {L1}',phase:1,qty:1,options:LIGHTS},
+  light2:{label:'Fény: {L2}',phase:1,qty:1,options:LIGHTS},
+  light3:{label:'Fény: {L3}',phase:1,qty:1,options:LIGHTS},
+  ir:{label:'IR-hub (opcionális)',phase:1,qty:1,options:['H110','none']},
+  in1:{label:'Belső gomb: {L1}',phase:2,qty:1,options:['S200B','S210','S200D']},
+  in2:{label:'Belső gomb: {L2}',phase:2,qty:1,options:['S200B','S210','S200D']},
+  icom:{label:'Intercom a kapunál',phase:3,qty:1,options:['D235','D210','D205'],covered:s=>!!MODELS[s.sel.door].intercom,coveredText:'A kültéri kapucsengő kétirányú hangja már megvan; csak a beltéri telefon vagy tablet kell.'}
+};
+const DEFAULT_SEL={door:'D230S1',hub1:'H100',snd2:'H100',light1:'L530E',light2:'L530E',light3:'L530E',ir:'H110',in1:'S200B',in2:'S200B',icom:'D235'};
+const PRESETS=[
+  ['Ajánlott: D230S1 készlet',{door:'D230S1',snd2:'H100',light1:'L530E',light2:'L530E',light3:'L530E'}],
+  ['Takarékos: S200B dobozban',{door:'S200B',hub1:'H100',snd2:'H100',light1:'L530E',light2:'L530E',light3:'L530E'}],
+  ['Meglévő lámpákkal',{light1:'P110M',light2:'P110M',light3:'P110M'}]
+];
+const GROUPS=[
+  {title:'Kültéri gomb és kapucsengő',models:['D230S1','S200B','D235','D210','D205']},
+  {title:'Hubok (központ és csengőhang)',models:['H100','H200','H110']},
+  {title:'Fényjelzők',models:['L530E','L535E','L630','L900-5']},
+  {title:'Okoskonnektorok meglévő lámpához',models:['P110M','P100','P100M','P110']},
+  {title:'Belső jelzőgombok',models:['S210','S200D']}
+];
+/* ---- offers: Alza read live in a browser; eMAG and iPon read by a research agent; Árukereső = cheapest listed, shipping extra ---- */
+const AZ='https://www.alza.hu/', AK='Árukereső · legolcsóbb';
+const ALZA='Alza.hu', ALZAPU='Raktáron · AlzaBox / Alza bolt';
+const OFFERS=[
+ {model:'H100',store:ALZA,name:'Tapo H100 Smart IoT Hub',url:AZ+'tapo-h100-smart-iot-hub-d7436042.htm',price:8090,pack:1,verified:true,pickup:'Raktáron > 10 db · AlzaBox'},
+ {model:'H100',store:'MediaMarkt.hu',name:'TP-Link Okos IoT hub csengővel (Tapo H100)',url:'https://www.mediamarkt.hu/hu/search.html?query=tapo%20h100',price:8499,pack:1,verified:false,note:'Ár az Árukeresőn látva, + 1599 Ft szállítás; bolti átvétel Budapesten'},
+ {model:'H100',store:'eMAG.hu',name:'TP-Link Tapo H100 Intelligens HUB, fehér',url:'https://www.emag.hu/tp-link-intelligens-hub-feher-tapo-h100/pd/DP4PBLMBM/',price:8999,pack:1,verified:true},
+ {model:'H100',store:'iPon.hu',name:'TP-LINK TAPO H100 Smart IoT Hub',url:'https://www.ipon.hu/shop/termek/tp-link-tapo-h100-smart-iot-hub-wi-fi-s/2063457',price:10090,pack:1,verified:true},
+ {model:'H100',store:AK,name:'TP-Link Tapo H100 · 31 ajánlat',url:'https://okos-kiegeszito.arukereso.hu/tp-link/tapo-h100-p898871529/',price:7375,pack:1,verified:true,ref:true,note:'Összehasonlító; a legolcsóbb bolt + szállítás'},
+ {model:'H200',store:ALZA,name:'TP-Link Tapo H200',url:AZ+'tp-link-tapo-h200-d8010077.htm',price:14190,pack:1,verified:true,pickup:'Raktáron > 5 db'},
+ {model:'H200',store:'eMAG.hu',name:'TP-Link Tapo H200 Smart Hub',url:'https://www.emag.hu/tp-link-smart-hub-feher-smart-home-tapo-h200/pd/DXHKL32BM/',price:14475,pack:1,verified:true},
+ {model:'H200',store:'iPon.hu',name:'TP-LINK TAPO H200 Smart IoT Hub',url:'https://www.ipon.hu/shop/termek/tp-link-tapo-h200-smart-iot-hub-wi-fi-s/2201142',price:15790,pack:1,verified:true},
+ {model:'H110',store:ALZA,name:'TP-Link Tapo H110 Smart IoT & IR Hub',url:AZ+'tp-link-tapo-h110-smart-iot-ir-hub-d12985798.htm',price:9790,pack:1,verified:true,pickup:'Raktáron > 5 db'},
+ {model:'H110',store:'iPon.hu',name:'TP-LINK TAPO H110 Smart IR & IoT Hub',url:'https://www.ipon.hu/shop/termek/tp-link-tapo-h110-smart-ir-iot-hub/2396365',price:9990,pack:1,verified:true},
+ {model:'S200B',store:ALZA,name:'TP-Link Tapo S200B, Intelligens gomb',url:AZ+'tp-link-tapo-s200b-intelligens-gomb-d7522265.htm',price:6590,pack:1,verified:true,pickup:'Raktáron > 10 db · AlzaBox'},
+ {model:'S200B',store:'eMAG.hu',name:'TP-link Tapo S200B Okos Gomb',url:'https://www.emag.hu/tp-link-tapo-s200b-okos-gomb-tapos200b/pd/DQM0C5MBM/',price:6599,pack:1,verified:true},
+ {model:'S200B',store:'iPon.hu',name:'TP-LINK TAPO S200B Okos Gomb',url:'https://www.ipon.hu/shop/termek/tp-link-tapo-s200b-okos-gomb-erzekelo/2068574',price:8590,pack:1,verified:true},
+ {model:'S200B',store:AK,name:'TP-Link Tapo S200B · 23 ajánlat',url:'https://okos-kiegeszito.arukereso.hu/tp-link/tapo-s200b-p943882929/',price:5590,pack:1,verified:true,ref:true,note:'Összehasonlító; a legolcsóbb bolt + szállítás'},
+ {model:'S200D',store:ALZA,name:'TP-Link Tapo S200D',url:AZ+'tp-link-tapo-s200d-d7625343.htm',price:7590,pack:1,verified:true,pickup:'Raktáron > 10 db'},
+ {model:'S200D',store:'eMAG.hu',name:'TP-Link Tapo S200D intelligens gomb alappal',url:'https://www.emag.hu/intelligens-gomb-tp-link-alappal-tobbszoros-vezerlessel-erintesekkel-vezerles-hubon-keresztul-tapo-s200d/pd/DH2P3BYBM/',price:7599,pack:1,verified:true},
+ {model:'S210',store:ALZA,name:'TP-Link Tapo S210, Smart',url:AZ+'tp-link-tapo-s210-smart-d7522264.htm',price:7990,pack:1,verified:true,pickup:'Raktáron > 10 db'},
+ {model:'D230S1',store:'iPon.hu',name:'TP-LINK D230S1 Tapo Smart Battery Video Doorbell Kit',url:'https://www.ipon.hu/shop/termek/tp-link-d230s1-tapo-smart-battery-video-doorbell-kit/2209169',price:43290,pack:1,verified:true},
+ {model:'D230S1',store:ALZA,name:'TP-Link Tapo D230S1',url:AZ+'tp-link-tapo-d230s1-d7848364.htm',price:51990,pack:1,verified:true,avail:false,pickup:'Pillanatnyilag nem elérhető'},
+ {model:'D230S1',store:'eMAG.hu',name:'TP-LINK Tapo D230S1, 2K 5MP',url:'https://www.emag.hu/video-kaputelefon-tp-link-tapo-d230s1-2k-5mp-szines-ejjellato-feher-meretei-146x54-5x35-5mm-xf7s545dd/pd/DH5JK63BM/',price:67726,pack:1,verified:true,note:'Piactéri eladó, túlárazott'},
+ {model:'D230S1',store:AK,name:'TP-Link Tapo D230S1 · 5 ajánlat',url:'https://csengo.arukereso.hu/tp-link/tapo-d230s1-p1030206967/',price:41090,pack:1,verified:true,ref:true,note:'Összehasonlító; a legolcsóbb bolt + szállítás'},
+ {model:'D235',store:ALZA,name:'TP-Link Tapo D235',url:AZ+'tp-link-tapo-d235-d12628860.htm',price:45990,pack:1,verified:true,pickup:'Raktáron > 5 db'},
+ {model:'D235',store:'iPon.hu',name:'TP-LINK TAPO D235 Kamerás kapucsengő',url:'https://www.ipon.hu/shop/termek/tp-link-tapo-d235-kameras-kapucsengo/2312738',price:55289,pack:1,verified:true},
+ {model:'D235',store:AK,name:'TP-Link Tapo D235 · 26 ajánlat',url:'https://kaputelefon.arukereso.hu/tp-link/tapo-d235-p1177006078/',price:45720,pack:1,verified:true,ref:true,note:'Összehasonlító; a legolcsóbb bolt + szállítás'},
+ {model:'D210',store:ALZA,name:'TP-Link Tapo D210',url:AZ+'tp-link-tapo-d210-d12555411.htm',price:33690,oldPrice:44290,bf:true,pack:1,verified:true,pickup:'Raktáron'},
+ {model:'D210',store:'iPon.hu',name:'TP-LINK Tapo D210 Videó kaputelefon',url:'https://www.ipon.hu/shop/termek/tp-link-tapo-d210-video-kaputelefon/2322154',price:40090,pack:1,verified:true},
+ {model:'D205',store:ALZA,name:'TP-Link Tapo D205',url:AZ+'tp-link-tapo-d205-d13027154.htm',price:22990,pack:1,verified:true,pickup:'Kérés esetén megrendelik'},
+ {model:'L530E',store:'eMAG.hu',name:'TP-LINK Tapo L530E Wi-Fi Smart izzó, E27',url:'https://www.emag.hu/tp-link-wi-fi-smart-izzo-tobbszinu-wi-fi-2-4ghz-806-lumen-e27-igeny-szerinti-vilagitas-praogram-es-idozito-fenyes-sotet-uzemmod-hangvezerles-taviranyitas-tavvezerles-tavoli-uzemmod-tapo-l530e/pd/D1ZM5DMBM/',price:3999,pack:1,verified:true},
+ {model:'L530E',store:ALZA,name:'TP-LINK Tapo L530E, Smart WiFi, színes',url:AZ+'tp-link-tapo-l530e-smart-wifi-szines-d6276562.htm',price:4190,pack:1,verified:true,pickup:'Raktáron > 10 db · AlzaBox'},
+ {model:'L530E',store:ALZA,name:'TP-LINK Tapo L530E (2 db-os csomag)',url:AZ+'tp-link-tapo-l530e-smart-wifi-szines-izzo-2-db-os-csomag-d6700758.htm',price:6890,oldPrice:8290,bf:true,pack:2,verified:true,avail:false,pickup:'Pillanatnyilag nem elérhető · érdemes figyelni'},
+ {model:'L530E',store:'iPon.hu',name:'TP-LINK TAPO L530E (1 db)',url:'https://www.ipon.hu/shop/termek/tp-link-87w-e27-806lm-6500k-tapo-l530e/1887605',price:5490,pack:1,verified:true},
+ {model:'L530E',store:'eMAG.hu',name:'TP-LINK Tapo L530E 2 db-os csomag',url:'https://www.emag.hu/tp-link-tapo-l530e-smart-wi-fi-izzo-tobbszinu-806-lumen-e27-2-db-os-csomag-tapo-l530e-2-pack/pd/DK7T8NMBM/',price:9006,pack:2,verified:true},
+ {model:'L530E',store:'eMAG.hu',name:'TP-Link Tapo L530E 4 db-os készlet',url:'https://www.emag.hu/tp-link-tapo-l530e-intelligens-rgb-led-izzo-keszlet-4db-wi-fi-e27-8-7-w-60-w-806-lm-szines-feny-hangvezerles-amazon-alexa-es-google-assistant-kompatibilis-f-energiaosztaly-tapo-l530e-4-pack/pd/DNGK0B2BM/',price:18706,pack:4,verified:true},
+ {model:'L535E',store:ALZA,name:'TP-Link Tapo L535E',url:AZ+'tp-link-tapo-l535e-d12390423.htm',price:6890,oldPrice:8890,bf:true,pack:1,verified:true,pickup:'Raktáron'},
+ {model:'L535E',store:'iPon.hu',name:'TP-LINK Tapo L535E',url:'https://www.ipon.hu/shop/termek/tp-link-86w-e27-1055lm-6500k-tapo-l535e/2405270',price:8490,pack:1,verified:true},
+ {model:'L535E',store:'eMAG.hu',name:'TP-Link Tapo L535E intelligens RGB LED izzó',url:'https://www.emag.hu/tp-link-intelligens-rgb-led-izzo-wi-fi-e27-8-6-w-75-w-1055-lm-szines-feny-hangvezerles-amazon-alexa-es-google-assistant-kompatibilis-e-energiaosztaly-tapo-l535e/pd/D8MPY6YBM/',price:8639,oldPrice:10210,pack:1,verified:true},
+ {model:'L630',store:ALZA,name:'TP-Link Tapo L630, smart, GU10, színes',url:AZ+'tp-link-tapo-l630-smart-gu10-wifi-colour-d7566101.htm',price:4190,pack:1,verified:true,pickup:'Raktáron > 10 db'},
+ {model:'L900-5',store:ALZA,name:'TP-LINK Tapo L900-5 LED szalag, színes (5 m)',url:AZ+'tp-link-tapo-l900-5-smart-wifi-led-szalag-szines-5-m-d6889072.htm',price:6890,pack:1,verified:true,pickup:'Raktáron > 10 db'},
+ {model:'P100',store:ALZA,name:'TP-Link Tapo P100 Mini Smart Wi-Fi Socket',url:AZ+'tp-link-tapo-p100-mini-smart-wi-fi-socket-d5774392.htm',price:4190,oldPrice:5090,bf:true,pack:1,verified:true,pickup:'Raktáron'},
+ {model:'P100',store:'eMAG.hu',name:'TP-Link Mini Tapo P100 (1 db)',url:'https://www.emag.hu/tp-link-mini-smart-csatlakozo-wi-fi-hangvezerles-2300w-10a-android-ios-kompatibilis-220-240v-feher-tapo-p100/pd/DC3TRGBBM/',price:4514,pack:1,verified:true},
+ {model:'P100',store:'eMAG.hu',name:'TP-LINK Tapo P100 2 db',url:'https://www.emag.hu/tp-link-tapo-p100-wi-fi-mini-smart-csatlakozo-wi-fi-hangutasitas-10a-android-ios-kompatibilis-amazon-alexa-es-google-asszisztens-220-240v-feher-2-db-tapo-p100-2-pack/pd/DDP5W3MBM/',price:8698,pack:2,verified:true},
+ {model:'P100',store:'eMAG.hu',name:'TP-LINK Tapo P100 konnektor, 4 db',url:'https://www.emag.hu/tp-link-wi-fi-mini-smart-tapo-p100-konnektor-4-db-tapo-p100-4-pack/pd/DYFW6MMBM/',price:16782,pack:4,verified:true},
+ {model:'P100',store:ALZA,name:'TP-Link Tapo P100 (2-pack) (CZ, SK)',url:AZ+'tp-link-tapo-p1002-pack-cz-sk-d6174206.htm',price:9990,pack:2,verified:true,pickup:'Raktáron > 5 db',note:'Cseh-szlovák változat, csapos aljzat'},
+ {model:'P100M',store:ALZA,name:'TP-Link Tapo P100M',url:AZ+'tp-link-tapo-p100m-d8010079.htm',price:5190,oldPrice:5690,pack:1,verified:true,pickup:'Raktáron > 10 db',note:'Leárazás −8%'},
+ {model:'P110',store:ALZA,name:'TP-Link Tapo P110 (CZ, SK)',url:AZ+'tp-link-tapo-p110-cz-sk-d6788213.htm',price:5090,oldPrice:7090,bf:true,pack:1,verified:true,pickup:'Raktáron',note:'Cseh-szlovák változat, csapos aljzat'},
+ {model:'P110',store:'iPon.hu',name:'TP-LINK Tapo P110 (1 db)',url:'https://www.ipon.hu/shop/termek/tp-link-tapo-p110-1-darab/1947593',price:5890,pack:1,verified:true},
+ {model:'P110',store:'eMAG.hu',name:'TP-Link Tapo P110 Okos Wi-Fi-s aljzat',url:'https://www.emag.hu/tp-link-okos-wi-fi-s-aljzat-energia-megfigyeles-idozito-hangvezerles-3680w-16a-feher-tapo-p110/pd/D3R2M9MBM/',price:5973,oldPrice:7292,pack:1,verified:true},
+ {model:'P110',store:ALZA,name:'TP-Link Tapo P110 EU (HU, DE, AT)',url:AZ+'tp-link-tapo-p110-eu-hu-de-at-d7539930.htm',price:6290,pack:1,verified:true,avail:false,pickup:'Pillanatnyilag nem elérhető'},
+ {model:'P110',store:'eMAG.hu',name:'TP-link Tapo P110, 2-es csomag',url:'https://www.emag.hu/tp-link-tapo-p110-okos-wifi-aljzat-2-es-csomag-tapo-p110-2-pack/pd/DCM0C5MBM/',price:12265,pack:2,verified:true},
+ {model:'P110M',store:ALZA,name:'TP-Link Tapo P110M',url:AZ+'tp-link-tapo-p110m-d8010078.htm',price:5690,oldPrice:7390,bf:true,pack:1,verified:true,pickup:'Raktáron'},
+ {model:'P110M',store:'iPon.hu',name:'TP-LINK Tapo P110M Matter (1 db)',url:'https://www.ipon.hu/shop/termek/tp-link-tapo-p110m-matter-1-darab/2244674',price:7790,pack:1,verified:true},
+ {model:'P110M',store:'eMAG.hu',name:'Tapo P110M fogyasztásfigyelő aljzat',url:'https://www.emag.hu/aljzat-tapo-p110m-fogyasztasfigyelo-wi-fi-tapop110m/pd/DM2TN5YBM/',price:8179,pack:1,verified:true}
+];
+OFFERS.forEach((o,i)=>{o.id=o.model+'-'+i});
+const NOTES=[
+ ['Kültéri gomb: S200B vagy kapucsengő','Az S200B-nek nincs IP-besorolása (0–40 °C), kint csak esőtől védett, zárt dobozban működik megbízhatóan, és télen az elem gyorsabban merül. A D230S1 IP64-es, saját H200 hubbal érkezik, ami csengőként szól, és később ez adja az intercomot is. Ezért drágább, de három szerepet tölt be.'],
+ ['Hang két helyen','Egy gomb vagy kapucsengő csak egy hubhoz párosítható. Ez a hub helyben, késés nélkül szól. A második hubot okosművelet (Smart Action) indítja a felhőn át, ezért kicsit később szólal meg. Mindkét hubon külön csengőhang állítható.'],
+ ['Fényjelzés és színkód','Színes izzóval a forrás is látszik: kapu narancs, 1. belső gomb kék, 2. belső gomb zöld. Gyári villogó mód nincs: okosművelettel kapcsold be a színt, majd néhány másodperc késleltetés után állítsd vissza. Az okoskonnektor csak be/ki tud kapcsolni, színkódot nem ad.'],
+ ['A H110 nem csengő','A H110 infravörös és Matter-hub: klímát, tévét, ventilátort vezérel. A gyártói oldal nem említ hangszórót, ezért hangjelzőnek nem jó, és a csengéshez nem is kell. Akkor éri meg, ha IR-eszközöket is be akarsz kötni.'],
+ ['Belső jelzés (2. fázis)','A belső S200B vagy S210 gombok ugyanarra a hubra párosíthatók (legfeljebb 64 eszköz). Gombonként külön csengőhang és szín állítható; a dupla nyomás vagy a forgatás további jelzésre köthető.'],
+ ['Intercom (3. fázis)','A Tapo kapucsengők kétirányú hangja a kapucsengő és a Tapo app között működik. A beltéri állomás egy telefon vagy egy falra tett olcsó tablet lehet. Beltéri, hangszórós Tapo egység nincs: a hubok csak csengőhangot játszanak.'],
+ ['Csapos (CZ, SK) konnektor','Az Alza akciós P110-e és a P100 2-es csomag a cseh-szlovák változat, csapos (E típusú) aljzattal. A hibrid (CEE 7/7) dugók beleférnek, a tiszta német (Schuko) dugók nem. A magyar (HU, DE, AT) P110 jelenleg nem elérhető.'],
+ ['Wi-Fi és áram','Minden Wi-Fi-s Tapo eszköz csak 2,4 GHz-en kapcsolódik, ezért a fényjelzős helyiségekben is jó lefedettség kell. Router vagy internet nélkül csak a hubhoz rádióval kötött gombok szólnak: a gomb és a saját hubja működik, a fények és a második hub nem.']
+];
+const FOOT='Árak: 2026-11-12. Alza.hu: élő keresési oldalak, böngészőben olvasva. eMAG.hu, iPon.hu: termékoldalak. Árukereső: a legolcsóbb listázott ár szállítási díj nélkül. MediaMarkt: az Árukeresőn látott ár. A Black Friday árak naponta változhatnak, rendelés előtt nézd meg az áruház oldalán. Eszközadatok: tapo.com/hu termékoldalak és az áruházak leírásai; a „nem ellenőrzött” jelzésű adatot rendelés előtt érdemes megnézni.';
+</script>
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s);
+const NS='http://www.w3.org/2000/svg';
+const fmt=n=>n==null?'–':Math.round(n).toLocaleString('hu-HU').replace(/ /g,' ')+' Ft';
+const store={get(k,d){try{const v=localStorage.getItem('tapo-csengo:'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('tapo-csengo:'+k,JSON.stringify(v))}catch(e){}}};
+
+const ROOMS_DEFAULT={S1:'Nappali',S2:'Hálószoba',L1:'Konyha',L2:'Dolgozószoba',L3:'Gyerekszoba'};
+const state={
+  phase:store.get('phase',1),
+  sel:Object.assign({},DEFAULT_SEL,store.get('sel',{})),
+  pin:store.get('pin',{}),
+  rooms:Object.assign({},ROOMS_DEFAULT,store.get('rooms',{})),
+  alzaOnly:store.get('alzaOnly',false)
+};
+for(const k in state.sel){ if(!SLOTS[k]||!SLOTS[k].options.includes(state.sel[k])) state.sel[k]=DEFAULT_SEL[k]; }
+
+/* ---------- offers ---------- */
+function offersFor(m){return OFFERS.filter(o=>o.model===m).sort((a,b)=>(!!a.ref-!!b.ref)||((a.avail===false)-(b.avail===false))||(a.price/a.pack)-(b.price/b.pack))}
+function chosenOffer(m){
+  const list=offersFor(m); if(!list.length) return null;
+  const pinned=state.pin[m]; const p=pinned&&list.find(o=>o.id===pinned);
+  if(p) return p;
+  let v=list.filter(o=>o.verified&&o.price!=null&&!o.ref&&o.avail!==false);
+  if(state.alzaOnly){const a=v.filter(o=>o.store===ALZA); if(a.length) v=a;}
+  return (v.length?v:list).slice().sort((a,b)=>a.price/a.pack-b.price/b.pack)[0];
+}
+const effHub=()=>MODELS[state.sel.door].kitHub||state.sel.hub1;
+/* which slots are live in the current phase, and how many units of each model they need */
+function activeSlots(){return Object.keys(SLOTS).filter(k=>SLOTS[k].phase<=state.phase && state.sel[k] && state.sel[k]!=='none')}
+function needs(){
+  const q={};
+  for(const k of activeSlots()){
+    const m=state.sel[k]; const M=MODELS[m]; if(!M||M.virtual) continue;
+    if(SLOTS[k].covered && SLOTS[k].covered(state)) continue;
+    q[m]=(q[m]||0)+(SLOTS[k].qty||1);
+  }
+  // a hub is needed by Sub-GHz devices; if the user picked none, nothing to add (the sel keeps one)
+  return q;
+}
+
+/* ---------- topology ---------- */
+const G={ door:{x:125,y:300}, cloud:{x:390,y:90}, router:{x:390,y:280}, tablet:{x:390,y:480} };
+const ROOMBOX={S1:[548,30],S2:[790,30],L1:[548,215],L2:[790,215],L3:[548,400],X:[790,400]};
+const RW=222,RH=170;
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+function txt(parent,x,y,s,cls,anchor){const t=el('text',{x,y,class:cls,'text-anchor':anchor||'middle'},parent);t.textContent=s;return t}
+function node(parent,id,x,y,model,sub,ghost){
+  const g=el('g',{class:'node'+(ghost?' ghost':''),id:'n-'+id},parent);
+  const w=Math.max(118,Math.max(model.length*7.6,sub.length*5.9)+20);
+  el('rect',{x:x-w/2,y:y-22,width:w,height:44,rx:7},g);
+  txt(g,x,y-4,model,'ml');txt(g,x,y+12,sub,'sl');
+  el('circle',{cx:x,cy:y,r:14,class:'ring',id:'r-'+id,stroke:'var(--door)'},g);
+  return {x,y,w};
+}
+/* Wi-Fi links to devices inside the flat run along a bus: router → x=530 → (column B: along the row gap to the x=780 gutter) → into the room at the device's height */
+const BUS=530, GUT=780;
+function edge(parent,id,a,b,kind,label,bend){
+  let d;
+  const inFlat=n=>n.x>540;
+  if(kind==='wifi' && b===NODES.router && inFlat(a)){
+    const sx=b.x+b.w/2, ex=a.x-a.w/2, y=a.y;
+    if(a.x<GUT) d=`M${sx},${b.y} H${BUS} V${y} H${ex}`;
+    else { const gap=y<400?213:398; d=`M${sx},${b.y} H${BUS} V${gap} H${GUT} V${y} H${ex}`; }
+    const p=el('path',{d,class:'edge '+kind,id:'e-'+id},parent); return p;
+  }
+  const mx=(a.x+b.x)/2, my=(a.y+b.y)/2 + (bend||0);
+  d=`M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}`;
+  const p=el('path',{d,class:'edge '+kind,id:'e-'+id},parent);
+  if(label){ // label at t=0.3 along the curve, clear of the middle column
+    const t=.3, qx=(1-t)*(1-t)*a.x+2*(1-t)*t*mx+t*t*b.x, qy=(1-t)*(1-t)*a.y+2*(1-t)*t*my+t*t*b.y;
+    const lb=txt(parent,qx,qy-8,label,'elabel'); lb.setAttribute('paint-order','stroke'); lb.setAttribute('stroke','var(--soft)'); lb.setAttribute('stroke-width','4');
+  }
+  return p;
+}
+let NODES={};
+function draw(){
+  const svg=$('#topo'); svg.innerHTML='';
+  const L=el('g',{},svg), E=el('g',{},svg), N=el('g',{},svg);
+  el('rect',{x:10,y:10,width:230,height:580,rx:12,class:'zone'},L);
+  el('rect',{x:258,y:10,width:264,height:580,rx:12,class:'zone'},L);
+  el('rect',{x:536,y:10,width:494,height:580,rx:12,class:'zone'},L);
+  txt(L,24,32,'KINT · BEJÁRAT','zlabel','start');
+  txt(L,272,32,'HÁLÓZAT','zlabel','start');
+  txt(L,1016,32,'LAKÁS','zlabel','end');
+  const roles={S1:'hangjelzés',S2:'hangjelzés',L1:'fényjelzés',L2:'fényjelzés',L3:'fényjelzés',X:''};
+  for(const r in ROOMBOX){
+    const [x,y]=ROOMBOX[r];
+    if(r==='X'){ if(state.phase<3) continue; }
+    el('rect',{x,y:y+12,width:RW,height:RH-12,rx:10,class:'room',id:'room-'+r,style:'--fx:var(--soft)'},L);
+    txt(L,x+12,y+34,r==='X'?'Beltéri állomás':state.rooms[r],'rname','start');
+    txt(L,x+RW-12,y+34,r==='X'?'bárhol':roles[r],'rrole','end');
+  }
+  NODES={};
+  // shared infrastructure
+  NODES.cloud=node(N,'cloud',G.cloud.x,G.cloud.y,'Tapo felhő + app','okosműveletek (Smart Actions)');
+  NODES.router=node(N,'router',G.router.x,G.router.y,'Wi-Fi router','meglévő · 2,4 GHz kell');
+  edge(E,'router-cloud',NODES.router,NODES.cloud,'cloud','internet',0);
+
+  const S=state.sel, ph=state.phase;
+  const M=m=>MODELS[m]||{name:m,short:m};
+  // outdoor button
+  const dm=S.door, dM=M(dm);
+  NODES.door=node(N,'door',G.door.x,G.door.y,dM.short,dM.role||'kültéri gomb');
+  // hub 1 = sound 1 (the D230S1 kit brings its own H200)
+  const hub=effHub(), hM=M(hub);
+  const [s1x,s1y]=ROOMBOX.S1;
+  NODES.hub1=node(N,'hub1',s1x+RW/2,s1y+100,hM.short,dM.kitHub?'a D230S1 készletből · csengő':'hub + csengő');
+  edge(E,'hub1-router',NODES.hub1,NODES.router,'wifi','',30);
+  if(dM.link==='sub') edge(E,'door-hub1',NODES.door,NODES.hub1,'sub','868 MHz',-140);
+  else edge(E,'door-router',NODES.door,NODES.router,'wifi','Wi-Fi',0);
+  // optional IR hub
+  if(S.ir==='H110'){ NODES.ir=node(N,'ir',G.router.x,G.router.y+115,'H110','IR + Matter · nem szól',false); edge(E,'ir-router',NODES.ir,NODES.router,'wifi','',0); }
+  // sound 2
+  const s2=S.snd2, s2M=M(s2); const [s2x,s2y]=ROOMBOX.S2;
+  NODES.snd2=node(N,'snd2',s2x+RW/2,s2y+100,s2M.short,s2M.role||'hang');
+  if(s2M.link==='sub') edge(E,'snd2-hub1',NODES.snd2,NODES.hub1,'sub','868 MHz',-40);
+  else edge(E,'snd2-router',NODES.snd2,NODES.router,'wifi','',60);
+  // lights
+  for(const r of ['L1','L2','L3']){
+    const m=S['light'+r.slice(1)], lM=M(m); const [x,y]=ROOMBOX[r];
+    NODES[r]=node(N,r,x+RW/2,y+78,lM.short,lM.role||'fény');
+    edge(E,r+'-router',NODES[r],NODES.router,'wifi','',r==='L2'?40:0);
+  }
+  // phase 2: inside buttons in L1, L2
+  if(ph>=2){
+    for(const [i,r] of [[1,'L1'],[2,'L2']]){
+      const m=S['in'+i], iM=M(m); const [x,y]=ROOMBOX[r];
+      NODES['in'+i]=node(N,'in'+i,x+RW/2,y+132,iM.short,'belső gomb '+i);
+      if(iM.link==='sub') edge(E,'in'+i+'-hub1',NODES['in'+i],NODES.hub1,'sub','',i===1?-60:-20);
+      else edge(E,'in'+i+'-router',NODES['in'+i],NODES.router,'wifi','',20);
+    }
+  }
+  // phase 3: intercom
+  if(ph>=3){
+    const im=S.icom, iM=M(im);
+    if(!SLOTS.icom.covered(state)){
+      NODES.icom=node(N,'icom',G.door.x,G.door.y+150,iM.short,'kaputelefon a gomb mellett');
+      edge(E,'icom-router',NODES.icom,NODES.router,'wifi','Wi-Fi',20);
+    } else NODES.icom=NODES.door;
+    const [x,y]=ROOMBOX.X;
+    NODES.tablet=node(N,'tablet',x+RW/2,y+100,'Telefon / fali tablet','Tapo app: élőkép + beszéd');
+    edge(E,'tablet-router',NODES.tablet,NODES.router,'wifi','',-30);
+    edge(E,'icom-tablet',NODES.icom,NODES.tablet,'audio','hang ↔ hang',150);
+  }
+  // warnings
+  const warn=[];
+  if(dm==='S200B') warn.push('Az S200B nem kültéri: esőtől védett dobozba kell.');
+  if(dM.link==='wifi') warn.push(dM.short+': a hubok okosművelettel szólnak, ezt az appban ki kell próbálni.');
+  const lightsNoColor=['L1','L2','L3'].filter(r=>!M(S['light'+r.slice(1)]).color);
+  if(ph>=2 && lightsNoColor.length) warn.push('Színkód nélkül ('+lightsNoColor.map(r=>state.rooms[r]).join(', ')+') a fény nem különbözteti meg a kapucsengőt a belső hívástól.');
+  $('#status').textContent=warn.length?'⚠ '+warn.join(' '):'Kattints egy jelforrásra: a jelút végigfut a rajzon.';
+}
+
+/* ---------- signal simulation ---------- */
+let timers=[];
+function clearSim(){timers.forEach(clearTimeout);timers=[];document.querySelectorAll('.edge.hot').forEach(e=>e.classList.remove('hot'));document.querySelectorAll('.room.flash').forEach(r=>r.classList.remove('flash'));document.querySelectorAll('.ring.go').forEach(r=>r.classList.remove('go'))}
+const at=(ms,f)=>timers.push(setTimeout(f,ms));
+function hot(id,color){const e=document.getElementById('e-'+id);if(e){e.style.color=color;e.classList.add('hot')}}
+function ring(id,color){const r=document.getElementById('r-'+id);if(r){r.setAttribute('stroke',color);r.classList.remove('go');void r.getBoundingClientRect();r.classList.add('go')}}
+function flash(room,color){const r=document.getElementById('room-'+room);if(r){r.style.setProperty('--fx',color);r.classList.remove('flash');void r.getBoundingClientRect();r.classList.add('flash')}}
+function simulate(src){
+  clearSim();
+  const S=state.sel, M=m=>MODELS[m]||{};
+  const color=src==='door'?'var(--door)':src==='in1'?'var(--in1)':'var(--in2)';
+  const from=src==='door'?S.door:S[src]; const fM=M(from);
+  const log=[];
+  ring(src,color);
+  // step 1: source -> hub (local) or -> router (wifi)
+  const hs=MODELS[effHub()].short;
+  if(fM.link==='sub'){ at(150,()=>hot(src+'-hub1',color)); at(450,()=>{ring('hub1',color);flash('S1',color)}); log.push(hs+' azonnal szól (helyi rádió)'); }
+  else { at(150,()=>hot(src+'-router',color)); at(450,()=>hot('router-cloud',color));
+         at(900,()=>{hot('hub1-router',color);ring('hub1',color);flash('S1',color)}); log.push(hs+' a felhőn át szól'); }
+  // step 2: cloud smart action -> other units
+  at(700,()=>{hot('hub1-router',color);hot('router-cloud',color)});
+  const s2M=M(S.snd2);
+  if(s2M.link==='sub') at(900,()=>{hot('snd2-hub1',color);ring('snd2',color);flash('S2',color)});
+  else at(1500,()=>{hot('snd2-router',color);ring('snd2',color);flash('S2',color)});
+  for(const r of ['L1','L2','L3']){
+    if(src==='in1'&&r==='L1') continue; if(src==='in2'&&r==='L2') continue;
+    const lm=M(S['light'+r.slice(1)]);
+    const c=lm.color?color:'var(--warn)';
+    at(1500,()=>{hot(r+'-router',c);ring(r,c);flash(r,c)});
+  }
+  log.push('a többi egység okosművelettel, kb. 1–3 s késéssel (becslés)');
+  if(src!=='door') log.push('a saját helyiség lámpája nem villan');
+  $('#status').textContent=(src==='door'?'Kapucsengő':'Belső gomb '+src.slice(2))+': '+log.join('; ')+'.';
+  at(4200,clearSim);
+}
+function renderSim(){
+  const box=$('#sim'); box.innerHTML='';
+  const mk=(src,label,c)=>{const b=document.createElement('button');b.type='button';b.className='btn'+(src==='door'?'':' ghost');b.innerHTML='<span class="dot" style="color:'+c+'"></span>'+label;b.onclick=()=>simulate(src);box.appendChild(b)};
+  mk('door','Csengetés','#fff');
+  if(state.phase>=2){mk('in1','Belső gomb 1','var(--in1)');mk('in2','Belső gomb 2','var(--in2)')}
+}
+
+/* ---------- slots ---------- */
+function renderNames(){
+  const box=$('#names'); box.innerHTML='';
+  for(const r of ['S1','S2','L1','L2','L3']){
+    const i=document.createElement('input'); i.id='room-name-'+r; i.value=state.rooms[r]; i.setAttribute('aria-label',(r[0]==='S'?'Hangjelzős':'Fényjelzős')+' helyiség neve');
+    i.title=r[0]==='S'?'hangjelzős helyiség':'fényjelzős helyiség';
+    i.oninput=()=>{state.rooms[r]=i.value||ROOMS_DEFAULT[r];store.set('rooms',state.rooms);draw();renderSlots(true)};
+    box.appendChild(i);
+  }
+}
+function slotLabel(k){const s=SLOTS[k];return s.label.replace(/\{(\w+)\}/g,(_,r)=>state.rooms[r])}
+function renderSlots(keepFocus){
+  if(keepFocus){ for(const k in SLOTS){const l=document.querySelector('label[for="sel-'+k+'"]');if(l)l.textContent=slotLabel(k)} return; }
+  const box=$('#slots'); box.innerHTML='';
+  for(const k in SLOTS){
+    const s=SLOTS[k];
+    const d=document.createElement('div'); d.className='slot'; d.dataset.off=s.phase>state.phase?'1':'0';
+    const l=document.createElement('label'); l.htmlFor='sel-'+k; l.textContent=slotLabel(k);
+    const chip=document.createElement('span');chip.className='phasechip';chip.textContent=s.phase+'. fázis';
+    const head=document.createElement('div');head.append(l,chip);
+    const sel=document.createElement('select'); sel.id='sel-'+k;
+    for(const m of s.options){const o=document.createElement('option');o.value=m;const c=MODELS[m].virtual?null:chosenOffer(m);o.textContent=MODELS[m].name+(c&&c.price!=null?' · '+fmt(c.price/c.pack)+(c.pack>1?'/db':''):'');sel.appendChild(o)}
+    sel.value=state.sel[k];
+    sel.onchange=()=>{state.sel[k]=sel.value;store.set('sel',state.sel);refresh()};
+    const cov=s.covered&&s.covered(state);
+    if(cov){sel.disabled=true;d.dataset.off='1'}
+    const h=document.createElement('div');h.className='hint';h.textContent=cov?s.coveredText:(s.hint?s.hint+' ':'')+(MODELS[state.sel[k]].tip||'');
+    d.append(head,sel,h); box.appendChild(d);
+  }
+}
+
+/* ---------- cart ---------- */
+function renderCart(){
+  const q=needs(); const ul=$('#cart'); ul.innerHTML=''; let tot=0, old=0, missing=0;
+  for(const m in q){
+    const o=chosenOffer(m); const li=document.createElement('li');
+    if(!o||o.price==null){missing++;li.innerHTML='<div class="what"><b>'+q[m]+'× '+MODELS[m].short+'</b></div><div class="num">nincs ár</div>';ul.appendChild(li);continue}
+    const packs=Math.ceil(q[m]/o.pack); const sum=packs*o.price; tot+=sum; old+=packs*(o.oldPrice||o.price);
+    li.innerHTML='<div class="what"><b>'+q[m]+'× '+MODELS[m].short+'</b>'+(o.pack>1?' <span style="color:var(--muted)">('+packs+'× '+o.pack+'-es csomag)</span>':'')+'</div><div class="num">'+fmt(sum)+'</div><div class="where">'+o.store+(o.bf?' · <span class="bf">BF</span>':'')+(o.verified?'':' · <span class="unv">nem ellenőrzött</span>')+' · <a href="'+o.url+'" target="_blank" rel="noopener">megnyitás</a></div>';
+    ul.appendChild(li);
+  }
+  $('#total').textContent=fmt(tot);
+  $('#save').textContent=old>tot?'Megtakarítás az áthúzott árhoz képest: '+fmt(old-tot):'';
+}
+
+/* ---------- offers ---------- */
+function renderModels(){
+  const used=new Set(Object.keys(needs()));
+  const box=$('#models'); box.innerHTML='';
+  for(const grp of GROUPS){
+    const h=document.createElement('h3'); h.textContent=grp.title; h.style.marginTop='6px'; box.appendChild(h);
+    for(const m of grp.models){
+      const M=MODELS[m]; const list=offersFor(m); const c=chosenOffer(m);
+      const card=document.createElement('article'); card.className='model'+(used.has(m)?' used':''); card.id='model-'+m;
+      const roles=Object.keys(SLOTS).filter(k=>SLOTS[k].options.includes(m)).map(k=>'<span class="tag'+(state.sel[k]===m&&SLOTS[k].phase<=state.phase?' on':'')+'">'+slotLabel(k)+'</span>').join('');
+      card.innerHTML='<div class="mhead"><h3>'+M.name+'</h3><div class="tags">'+roles+'</div></div><p class="spec">'+M.spec+'</p>';
+      if(!list.length){const p=document.createElement('p');p.className='spec';p.textContent='Nem találtunk ajánlatot.';card.appendChild(p);box.appendChild(card);continue}
+      const t=document.createElement('div');t.className='tbl';
+      t.innerHTML='<table><thead><tr><th>Áruház</th><th>Termék</th><th class="num">Ár</th><th class="num">Eredeti</th><th class="num">Ft/db</th><th></th><th></th></tr></thead><tbody>'+
+        list.map(o=>{const disc=o.oldPrice&&o.price?Math.round((1-o.price/o.oldPrice)*100):null;
+          return '<tr class="'+(c&&c.id===o.id?'pick':'')+'"><td>'+o.store+(o.pickup?'<br><small style="color:var(--muted)">'+o.pickup+'</small>':'')+'</td><td><a href="'+o.url+'" target="_blank" rel="noopener">'+o.name+'</a>'+(o.note?'<br><small style="color:var(--muted)">'+o.note+'</small>':'')+'</td><td class="num">'+fmt(o.price)+'</td><td class="num">'+(o.oldPrice?'<span class="old">'+fmt(o.oldPrice)+'</span>'+(disc?' <small>−'+disc+'%</small>':''):'')+'</td><td class="num">'+(o.price!=null?fmt(o.price/o.pack):'')+'</td><td>'+(o.bf?'<span class="bf">BF</span> ':'')+(o.verified?'':'<span class="unv">nem ellenőrzött</span>')+'</td><td><button type="button" class="pickbtn" data-m="'+m+'" data-id="'+o.id+'">Ezt</button></td></tr>'}).join('')+'</tbody></table>';
+      card.appendChild(t); box.appendChild(card);
+    }
+  }
+  box.querySelectorAll('.pickbtn').forEach(b=>b.onclick=()=>{state.pin[b.dataset.m]=b.dataset.id;store.set('pin',state.pin);refresh(true)});
+}
+function renderNotes(){ $('#notes').innerHTML=NOTES.map(n=>'<div class="note"><h3>'+n[0]+'</h3><p>'+n[1]+'</p></div>').join(''); $('#foot').innerHTML=FOOT; $('#m-checked').textContent='Árak ellenőrizve: '+CHECKED; $('#m-count').textContent=OFFERS.length+' ajánlat · '+new Set(OFFERS.map(o=>o.store)).size+' áruház'; }
+
+function refresh(keepScroll){
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.phase===state.phase)));
+  draw(); renderSim(); renderSlots(); renderCart();
+  const y=window.scrollY; renderModels(); if(keepScroll) window.scrollTo(0,y);
+}
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{state.phase=+b.dataset.phase;store.set('phase',state.phase);refresh()});
+PRESETS.forEach(([label,sel])=>{const b=document.createElement('button');b.type='button';b.className='btn ghost';b.textContent=label;b.onclick=()=>{Object.assign(state.sel,sel);store.set('sel',state.sel);refresh()};$('#presets').appendChild(b)});
+const ao=$('#alza-only'); ao.checked=state.alzaOnly; ao.onchange=()=>{state.alzaOnly=ao.checked;store.set('alzaOnly',state.alzaOnly);state.pin={};store.set('pin',{});refresh(true)};
+renderNames(); renderNotes(); refresh();
+})();
+</script>

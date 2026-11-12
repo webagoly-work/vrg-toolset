@@ -510,6 +510,32 @@ window.VRG_ARCHIVE = {
    "file": "files/client-look-directions.html"
   },
   {
+   "id": "tapo-csengorendszer",
+   "title": "Tapo csengőrendszer",
+   "created": "2026-11-12",
+   "updated": "2026-11-12",
+   "lang": "hu",
+   "vrg": false,
+   "group": "Okosotthon",
+   "kind": "tool",
+   "summary": "Black Friday Tapo beszerzési terv: interaktív lakás-topológia (kültéri csengőgomb, 2 hang- és 3 fényjelző, belső gombok, intercom), amely a kiválasztott eszközök szerint rajzol és jelutat szimulál; élő Alza, eMAG, iPon és Árukereső ajánlatok, kosár.",
+   "purpose": "Tapo eszközök kiválasztása és megrendelése a lakás csengő- és jelzőrendszeréhez a 2026-os Black Friday akciók alatt.",
+   "context": [
+    "Alza Black Friday 2026 november; a H110 IR-hubról kiderült, hogy nem szól",
+    "Alza az automatikus letöltést 403-mal tiltja, ezért az árak a beépített böngészőből"
+   ],
+   "tags": [
+    "tapo",
+    "okosotthon",
+    "csengő",
+    "black-friday",
+    "vásárlás",
+    "interactive"
+   ],
+   "file": "files/tapo-csengorendszer.html",
+   "url": "https://claude.ai/artifact/BAxSUJo7Hj8fAuAijYxfje"
+  },
+  {
    "id": "wire-detectives",
    "title": "Wire Detectives",
    "created": "2026-11-11",
