@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="hu" class="mv">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ipari kalkulátor — B2B munkadíj</title>
+<!--
+  Ipari kalkulátor: stopgap tool for the Ipari (B2B) commercial model (decisions KC-16..KC-20, KC-19 = stopgap first).
+  The price set is report Kincstar/reports/"Ipari villanyszerelés B2B árazás.md" §8 (2026-11-16).
+  Every unit price is stored as Ft at the reference rate of 15 000 Ft/h; norm hours = ref / 15 000, so changing the
+  rate moves the whole set and the hours stay. The values are our own synthesis (no TERC / Ensign figure is copied).
+  Later this becomes the Kalkulátor Műhely's first recipe over the Kincstár; until then the data lives here.
+  Golden reference: the report's worked example (§8.7) must total 1 580 900 Ft net (button "Példa", window.IPARI.selftest()).
+-->
+<style>
+/* melyviz:begin */
+/* Mélyvíz — the VRG dev-side style (CITY-D26, 2026-10-27), shared by every dev-side app. Spec: docs/city/melyviz.md.
+   This file is the source. Apps carry a copy between the markers  melyviz:begin / melyviz:end  that
+   tools/melyviz-sync.js writes; `node tools/melyviz-sync.js --check` fails when a copy has drifted.
+   Do not edit a copy inside an app — edit this file and sync.
+
+   Tokens are --mv-* so they never collide with an app's own names; an app maps its variables onto them.
+   The base layer applies only under html.mv, so adding the block changes nothing until the app opts in.
+   M1 ice = the instrument and you (selection, focus, "you are here"); warm = activity (running, heat, recent work).
+   M5 smoked glass, 1 px hairlines, square controls, two cut corners, no rounded corners, no drop shadows.
+   M6 numbers and readouts mono; titles in the condensed voice; small labels uppercase and tracked. */
+:root {
+  --mv-bg: #0a141c; --mv-horizon: #11202b;
+  --mv-panel: rgba(20, 30, 38, .74); --mv-panel-solid: #121c24; --mv-raised: #17232c;
+  --mv-line: rgba(232, 240, 246, .15); --mv-line-strong: rgba(232, 240, 246, .34);
+  --mv-text: #e8f0f6; --mv-dim: #a6afb7; --mv-faint: #646d74;
+  --mv-accent: #93d3e6; --mv-accent-soft: rgba(147, 211, 230, .14); --mv-accent-glow: rgba(147, 211, 230, .5);
+  --mv-warm: #e8a873; --mv-warm-soft: rgba(232, 168, 115, .14);
+  --mv-ok: #8bcca1; --mv-warn: #e3be7b; --mv-crit: #e4877d;
+  --mv-cut: 6px; --mv-blur: 12px; --mv-glow: 3px;
+  --mv-mono: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+  --mv-voice: Bahnschrift, "DIN Alternate", "Arial Narrow", sans-serif;
+  --mv-sans: "Segoe UI", system-ui, sans-serif;
+}
+html.mv.low-glow { --mv-glow: 0px; }
+
+/* ---- base layer (opt-in: html.mv; zero specificity, so any app rule wins) ---- */
+:where(html.mv) { color-scheme: dark; }
+:where(html.mv) :where(body) { background: var(--mv-bg); color: var(--mv-text); font-family: var(--mv-sans); }
+:where(html.mv) :where(:is(h1, h2, h3)) { font-family: var(--mv-voice); font-stretch: 75%; font-weight: 600; letter-spacing: .03em; }
+:where(html.mv) :where(:is(code, kbd, pre, samp, .mv-num)) { font-family: var(--mv-mono); }
+:where(html.mv) :where(:focus-visible) { outline: 2px solid var(--mv-accent); outline-offset: 2px; }
+:where(html.mv) ::selection { background: var(--mv-accent-soft); color: var(--mv-text); }
+:where(html.mv) :where(:is(button, input, select, textarea)) { font: inherit; color: var(--mv-text); border-radius: 0; }
+:where(html.mv) :where(:is(button, select, input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), textarea)) {
+  background: var(--mv-panel-solid); border: 1px solid var(--mv-line-strong); box-shadow: none; }
+:where(html.mv) :where(button) { cursor: pointer; }
+:where(html.mv) :where(button:hover:not(:disabled)) { border-color: var(--mv-accent); }
+:where(html.mv) :where(:is(input, select, textarea):focus) { border-color: var(--mv-accent); outline: none; box-shadow: 0 0 var(--mv-glow) var(--mv-accent-glow); }
+:where(html.mv) :where(:is(input[type=checkbox], input[type=radio], input[type=range])) { accent-color: var(--mv-accent); }
+:where(html.mv) :where(input, textarea)::placeholder { color: var(--mv-faint); }
+:where(html.mv) :where(:disabled) { opacity: .45; cursor: default; }
+:where(html.mv) :where(table) { border-collapse: collapse; }
+:where(html.mv) :where(:is(th, td)) { border-color: var(--mv-line); }
+:where(html.mv) :where(th) { color: var(--mv-dim); font-weight: 600; text-transform: uppercase; letter-spacing: .1em; font-size: 10.5px; }
+:where(html.mv) :where(a) { color: var(--mv-accent); }
+:where(html.mv) :where(hr) { border: 0; border-top: 1px solid var(--mv-line); }
+:where(html.mv) { scrollbar-color: var(--mv-line-strong) transparent; scrollbar-width: thin; }
+
+/* ---- components (usable anywhere) ---- */
+.mv-glass {
+  border: 1px solid var(--mv-line-strong); border-radius: 0; box-shadow: none;
+  -webkit-backdrop-filter: blur(var(--mv-blur)) saturate(1.2); backdrop-filter: blur(var(--mv-blur)) saturate(1.2);
+  background: var(--mv-panel); }
+.mv-solid { border: 1px solid var(--mv-line-strong); border-radius: 0; box-shadow: none; background: var(--mv-panel-solid); }
+/* two cut corners (top left, bottom right) drawn as diagonals; layer on .mv-glass or .mv-solid */
+.mv-cut {
+  clip-path: polygon(var(--mv-cut) 0, 100% 0, 100% calc(100% - var(--mv-cut)), calc(100% - var(--mv-cut)) 100%, 0 100%, 0 var(--mv-cut));
+  background-image:
+    linear-gradient(to bottom right, transparent 50%, var(--mv-line-strong) 50%, var(--mv-line-strong) calc(50% + 1.2px), transparent calc(50% + 1.2px)),
+    linear-gradient(to top left, transparent 50%, var(--mv-line-strong) 50%, var(--mv-line-strong) calc(50% + 1.2px), transparent calc(50% + 1.2px));
+  background-position: left top, right bottom; background-size: var(--mv-cut) var(--mv-cut); background-repeat: no-repeat;
+  background-origin: border-box; }
+.mv-title { font-family: var(--mv-voice); font-stretch: 75%; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.mv-label { font-family: var(--mv-mono); text-transform: uppercase; letter-spacing: .12em; font-size: 10px; color: var(--mv-dim); }
+.mv-btn { background: none; border: 1px solid var(--mv-line-strong); border-radius: 0; color: inherit; font: inherit; padding: 3px 10px; cursor: pointer; }
+.mv-btn:hover { border-color: var(--mv-accent); }
+.mv-on, .mv-btn.on { border-color: var(--mv-accent); color: var(--mv-accent); background: var(--mv-accent-soft); box-shadow: 0 0 var(--mv-glow) var(--mv-accent-glow); }
+.mv-live { color: var(--mv-warm); }
+.mv-badge { font: 11px var(--mv-mono); padding: 1px 7px; border: 1px solid var(--mv-line-strong); color: var(--mv-dim); white-space: nowrap; }
+.mv-badge.ok { color: var(--mv-ok); border-color: var(--mv-ok); }
+.mv-badge.warn { color: var(--mv-warn); border-color: var(--mv-warn); }
+.mv-badge.crit { color: var(--mv-crit); border-color: var(--mv-crit); }
+
+/* print stays paper: Mélyvíz is a screen style */
+@media print {
+  :where(html.mv) { color-scheme: light; }
+  :where(html.mv) body { background: #fff; color: #000; }
+  .mv-glass, .mv-solid { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+/* melyviz:end */
+</style>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;font-size:14px;line-height:1.4;background:radial-gradient(ellipse at top,var(--mv-horizon),var(--mv-bg) 70%) fixed}
+  .num{font-family:var(--mv-mono);font-variant-numeric:tabular-nums}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 18px;border-bottom:1px solid var(--mv-line)}
+  header h1{font-size:22px;letter-spacing:.1em;text-transform:uppercase}
+  header .sub{color:var(--mv-dim);font-size:12px}
+  header .job{flex:1 1 220px;min-width:180px}
+  header .job input{width:100%;padding:6px 8px}
+  header .acts{display:flex;flex-wrap:wrap;gap:6px}
+  .wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;padding:16px 18px 80px;align-items:start}
+  @media (max-width:980px){.wrap{grid-template-columns:minmax(0,1fr);padding:12px 12px 90px}}
+  section.card{padding:12px 14px;margin-bottom:14px}
+  .card h2{font-size:15px;text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .card h2 .mv-label{margin-left:auto}
+  .hint{color:var(--mv-dim);font-size:12px;margin:4px 0 8px}
+  .warnbox{border-left:2px solid var(--mv-warn);padding:6px 10px;margin:8px 0;color:var(--mv-text);background:rgba(227,190,123,.07);font-size:12.5px}
+  .critbox{border-left-color:var(--mv-crit);background:rgba(228,135,125,.08)}
+  .infobox{border-left-color:var(--mv-accent);background:var(--mv-accent-soft)}
+  input,select{padding:5px 6px}
+  input[type=number]{width:90px;text-align:right}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 14px}
+  .fld{display:flex;flex-direction:column;gap:3px}
+  .fld select,.fld input{width:100%}
+  .chk{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+  .chk input{margin-top:3px}
+  /* job lines */
+  .addrow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .addrow select{flex:1 1 260px;min-width:0}
+  .line{display:grid;grid-template-columns:84px 118px auto minmax(110px,1fr) 128px 28px;gap:6px 8px;align-items:center;padding:8px 0;border-top:1px solid var(--mv-line)}
+  .line .nm{font-size:13px;grid-column:1/-1}
+  .line .nm small{color:var(--mv-faint);font-size:11px;margin-left:4px}
+  .line .q{grid-column:1;grid-row:2} .line .h{grid-column:2;grid-row:2} .line .mods{grid-column:3;grid-row:2}
+  .line .spec{grid-column:4;grid-row:2;width:100%;font-size:12px} .line .tot{grid-column:5;grid-row:2} .line .del{grid-column:6;grid-row:2}
+  .line .mods{display:flex;gap:10px;font-size:12px;color:var(--mv-dim)}
+  .line .mods label{display:flex;gap:4px;align-items:center;cursor:pointer}
+  .line .tot{text-align:right}
+  .line .tot small{display:block;color:var(--mv-faint);font-size:11px}
+  .line .del{width:28px;height:28px;padding:0;color:var(--mv-dim)}
+  .line .q{width:100%}
+  .line .h{width:100%}
+  #lines{container:lines/inline-size}
+  @container lines (max-width:600px){
+    .line{grid-template-columns:1fr 1fr auto}
+    .line .q{grid-column:1;grid-row:2} .line .h{grid-column:2;grid-row:2} .line .mods{grid-column:3;grid-row:2}
+    .line .spec{grid-column:1/-1;grid-row:3}
+    .line .tot{grid-column:1/3;grid-row:4;text-align:left} .line .del{grid-column:3;grid-row:4;justify-self:end}
+  }
+  .empty{color:var(--mv-faint);padding:10px 0}
+  /* summary */
+  .side{position:sticky;top:12px}
+  @media (max-width:980px){.side{position:static}}
+  .sum table{width:100%;border-collapse:collapse}
+  .sum td{padding:3px 0;vertical-align:top}
+  .sum td:last-child{text-align:right;font-family:var(--mv-mono);white-space:nowrap}
+  .sum tr.big td{font-size:20px;padding-top:8px;border-top:1px solid var(--mv-line-strong);color:var(--mv-ok)}
+  .sum tr.sep td{border-top:1px solid var(--mv-line)}
+  .sum .dim{color:var(--mv-dim)}
+  .tabs{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+  .out{max-height:none}
+  .out table{width:100%;border-collapse:collapse;font-size:12.5px}
+  .out th{font-weight:400;text-align:left;color:var(--mv-dim);border-bottom:1px solid var(--mv-line-strong);padding:4px 4px}
+  .out td{padding:4px;border-bottom:1px solid var(--mv-line);vertical-align:top}
+  .out td.r,.out th.r{text-align:right;white-space:nowrap;font-family:var(--mv-mono)}
+  .out .conds{white-space:pre-wrap;font-size:12px;color:var(--mv-dim);margin-top:10px}
+  details.card summary{cursor:pointer;list-style:none}
+  details.card summary::-webkit-details-marker{display:none}
+  details.card summary h2{display:inline-flex;margin:0}
+  details.card[open] summary{margin-bottom:8px}
+  .htab{border-collapse:collapse;font-size:13px}
+  .htab th,.htab td{padding:3px 8px 3px 0;text-align:left}
+  .htab input{width:70px}
+  .book{width:100%;border-collapse:collapse;font-size:12px}
+  .book th{text-align:left;font-weight:400;color:var(--mv-dim);border-bottom:1px solid var(--mv-line-strong);padding:4px}
+  .book td{border-bottom:1px solid var(--mv-line);padding:4px;vertical-align:top}
+  .book td.r{text-align:right;font-family:var(--mv-mono);white-space:nowrap}
+  .book input{width:84px}
+  .book tr.g td{color:var(--mv-accent);text-transform:uppercase;letter-spacing:.1em;font-size:11px;padding-top:10px;border-bottom:1px solid var(--mv-line-strong)}
+  .book .ev{color:var(--mv-faint);font-size:11px}
+  .book input.chg{border-color:var(--mv-warm);color:var(--mv-warm)}
+  .conf3{color:var(--mv-ok)} .conf2{color:var(--mv-accent)} .conf1{color:var(--mv-warn)}
+  .mobbar{display:none}
+  @media (max-width:980px){
+    .mobbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;justify-content:space-between;align-items:center;
+      padding:10px 14px;background:var(--mv-panel-solid);border-top:1px solid var(--mv-line-strong)}
+    .mobbar b{color:var(--mv-ok);font-size:18px}
+  }
+  footer{color:var(--mv-faint);font-size:11px;padding:0 18px 20px}
+  #print{display:none}
+  @media print{
+    header,.wrap,.mobbar,footer{display:none!important}
+    #print{display:block;color:#000;font:11pt "Segoe UI",sans-serif;padding:0}
+    #print h1{font-size:16pt;margin-bottom:4pt}
+    #print table{width:100%;border-collapse:collapse;margin-top:8pt}
+    #print th,#print td{border-bottom:1px solid #999;padding:3pt;text-align:left;vertical-align:top}
+    #print td.r,#print th.r{text-align:right;white-space:nowrap}
+    #print .conds{white-space:pre-wrap;font-size:9pt;margin-top:12pt}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 class="mv-title">Ipari kalkulátor</h1>
+    <div class="sub">B2B munkadíj · a magasság az árképző · anyag a Megrendelőé</div>
+  </div>
+  <div class="job"><input id="jobName" data-bind="name" placeholder="Munka megnevezése (pl. csarnokvilágítás csere)"></div>
+  <div class="acts">
+    <button class="mv-btn" id="bNew" title="Üres munka">Új</button>
+    <button class="mv-btn" id="bEx" title="A jelentés kidolgozott példája (§8.7): 1 580 900 Ft">Példa</button>
+    <button class="mv-btn" id="bSave" title="Munka mentése JSON fájlba">Mentés</button>
+    <button class="mv-btn" id="bOpen" title="Mentett munka megnyitása">Megnyitás</button>
+    <button class="mv-btn" id="bPrint" title="Ajánlat nyomtatása">Nyomtatás</button>
+    <input type="file" id="fOpen" accept=".json,application/json" hidden>
+  </div>
+</header>
+
+<div class="wrap">
+  <main>
+    <section class="card mv-solid mv-cut">
+      <h2>Tételek <span class="mv-label" id="lineCount"></span></h2>
+      <div class="addrow">
+        <select id="addSel"></select>
+        <button class="mv-btn on" id="bAdd">+ Hozzáad</button>
+      </div>
+      <div class="hint">Egy hosszú nyomvonalat magassági sávonként külön sorba vegyél fel: a szorzó csak a sávba eső mennyiségre vonatkozik.
+        <b>V</b> = nagy, ismétlődő mennyiség (×<span data-show="volF"></span>), <b>M</b> = meglévő hálózaton (×<span data-show="existF"></span>).</div>
+      <div id="lines"></div>
+    </section>
+
+    <section class="card mv-solid mv-cut">
+      <h2>Hozzáférés és körülmények</h2>
+      <div class="grid">
+        <label class="fld"><span class="mv-label">Hozzáférés (másodlagos)</span>
+          <select data-bind="access">
+            <option value="own">Létra / állvány / saját vagy bérelt emelő</option>
+            <option value="client">A Megrendelő gépe és kezelője (+0,05 a pontszerű tételeken 3,5 m felett)</option>
+          </select></label>
+        <label class="fld"><span class="mv-label">Munkaidő-ablak</span>
+          <select data-bind="tw" data-num>
+            <option value="0">Normál munkaidő</option>
+            <option value="33">Hétköznap este 17–22 (+33%)</option>
+            <option value="30">Szombat / hétvége (+30%)</option>
+            <option value="50">Éjszaka 22–06 (+50%)</option>
+            <option value="100">Vasárnap / ünnepnap (+100%)</option>
+          </select></label>
+        <label class="fld"><span class="mv-label">Sürgősség</span>
+          <select data-bind="urg" data-num>
+            <option value="0">Nem sürgős</option>
+            <option value="20">1 héten belül (+20%)</option>
+            <option value="50">48 órán belül (+50%)</option>
+          </select></label>
+        <label class="fld"><span class="mv-label">Régió</span>
+          <select data-bind="region" data-num>
+            <option value="1">Budapest és Pest (×1,00)</option>
+            <option value="0.975">Nyugat- és Közép-Dunántúl (×0,975)</option>
+            <option value="0.875">Alföld és Északkelet (×0,875)</option>
+          </select></label>
+        <label class="chk"><input type="checkbox" data-bind="plant"><span>Üzemelő csarnok, zsúfolt padló (gépek, polcok, forgalom) ×<span data-show="plantF"></span></span></label>
+        <label class="fld"><span class="mv-label">Brigád (fő)</span><input type="number" min="1" step="1" data-bind="crew"></label>
+      </div>
+      <div id="accessWarn"></div>
+    </section>
+
+    <section class="card mv-solid mv-cut">
+      <h2>Kiszállás, oktatás, gép, egyéb</h2>
+      <div class="grid">
+        <label class="fld"><span class="mv-label">Munkanapok a helyszínen</span><input type="number" min="0" step="1" data-bind="ex.days"></label>
+        <label class="fld"><span class="mv-label">Km oda-vissza / nap</span><input type="number" min="0" step="1" data-bind="ex.km"></label>
+        <label class="fld"><span class="mv-label">Járművek</span><input type="number" min="0" step="1" data-bind="ex.veh"></label>
+        <label class="fld"><span class="mv-label">Utazó fő</span><input type="number" min="0" step="1" data-bind="ex.trP"></label>
+        <label class="fld"><span class="mv-label">Utazási idő / nap / fő (óra)</span><input type="number" min="0" step="0.25" data-bind="ex.trH"></label>
+        <label class="fld"><span class="mv-label">Munkavédelmi oktatás: fő</span><input type="number" min="0" step="1" data-bind="ex.indP"></label>
+        <label class="fld"><span class="mv-label">Oktatás óra / fő (0,5–2)</span><input type="number" min="0" step="0.25" data-bind="ex.indH"></label>
+        <label class="fld"><span class="mv-label">Várakozás (óra, a Megrendelő miatt)</span><input type="number" min="0" step="0.5" data-bind="ex.waitH"></label>
+        <label class="fld"><span class="mv-label">Emelőgép bérlés: napok</span><input type="number" min="0" step="1" data-bind="ex.mewpDays"></label>
+        <label class="fld"><span class="mv-label">Bérleti díj Ft / nap</span><input type="number" min="0" step="1000" data-bind="ex.mewpFt"></label>
+        <label class="fld"><span class="mv-label">Gép szállítás Ft (oda-vissza)</span><input type="number" min="0" step="1000" data-bind="ex.mewpDel"></label>
+        <label class="fld"><span class="mv-label">Kezelési felár a bérlésen %</span><input type="number" min="0" step="1" data-bind="ex.mewpMk"></label>
+        <label class="fld"><span class="mv-label">Napi gépellenőrzés: napok (saját kezelés)</span><input type="number" min="0" step="1" data-bind="ex.chkDays"></label>
+        <label class="fld"><span class="mv-label">Állványépítés + bontás (óra)</span><input type="number" min="0" step="0.5" data-bind="ex.scafH"></label>
+        <label class="fld"><span class="mv-label">Hulladék (fénycső, HID) Ft, továbbszámlázva</span><input type="number" min="0" step="1000" data-bind="ex.waste"></label>
+        <label class="fld"><span class="mv-label">Szállás Ft, továbbszámlázva</span><input type="number" min="0" step="1000" data-bind="ex.lodging"></label>
+        <label class="fld"><span class="mv-label">Tartalékkeret % (átalányárnál 5–15)</span><input type="number" min="0" step="1" data-bind="cont"></label>
+        <label class="fld"><span class="mv-label">ÁFA</span>
+          <select data-bind="vat">
+            <option value="27">Nettó + 27% ÁFA (alapeset)</option>
+            <option value="ford">Fordított adózás (engedélyköteles munka, írásbeli nyilatkozattal)</option>
+          </select></label>
+      </div>
+    </section>
+
+    <details class="card mv-solid mv-cut" id="parDet">
+      <summary><h2>Paraméterek</h2> <span class="mv-label">óradíjak · magassági sávok · szorzók · árrés</span></summary>
+      <div class="grid">
+        <label class="fld"><span class="mv-label">Ipari óradíj, egységáras munka (Ft/óra/fő)</span><input type="number" step="500" data-bind="params.rate"></label>
+        <label class="fld"><span class="mv-label">Rezsióradíjas pótmunka (Ft/óra)</span><input type="number" step="500" data-bind="params.rateExtra"></label>
+        <label class="fld"><span class="mv-label">Hibakeresés / javítás (Ft/óra)</span><input type="number" step="500" data-bind="params.rateFault"></label>
+        <label class="fld"><span class="mv-label">Km-díj (Ft/km)</span><input type="number" step="10" data-bind="params.kmFt"></label>
+        <label class="fld"><span class="mv-label">Utazási idő az óradíj %-ában</span><input type="number" step="5" data-bind="params.travelPct"></label>
+        <label class="fld"><span class="mv-label">Várakozás az óradíj %-ában</span><input type="number" step="5" data-bind="params.waitPct"></label>
+        <label class="fld"><span class="mv-label">Gépellenőrzés óra / nap</span><input type="number" step="0.05" data-bind="params.chkH"></label>
+        <label class="fld"><span class="mv-label">Hozzáférési pótlék (Megrendelő gépe)</span><input type="number" step="0.01" data-bind="params.accessMod"></label>
+        <label class="fld"><span class="mv-label">Mennyiségi szorzó (V)</span><input type="number" step="0.01" data-bind="params.volF"></label>
+        <label class="fld"><span class="mv-label">Meglévő hálózat szorzó (M, 1,30–1,50)</span><input type="number" step="0.05" data-bind="params.existF"></label>
+        <label class="fld"><span class="mv-label">Üzemelő csarnok szorzó (1,10–1,15)</span><input type="number" step="0.01" data-bind="params.plantF"></label>
+      </div>
+      <h2 style="margin-top:14px">Magassági sávok <span class="mv-label">●○○ becslés · RSMeans + STEIGER között</span></h2>
+      <div style="overflow-x:auto"><table class="htab"><thead><tr><th>Sáv</th><th>Munkamagasság</th><th>Vonalas (tálca, cső, kábel)</th><th>Pontszerű (lámpa, doboz)</th><th>Jellemző hozzáférés</th></tr></thead><tbody id="hBody"></tbody></table></div>
+      <h2 style="margin-top:14px">Árrés-ellenőrzés <span class="mv-label">●●○</span></h2>
+      <div class="grid">
+        <label class="fld"><span class="mv-label">Költség Ft/óra 100%-on (KBM-szerkezet, piaci bér)</span><input type="number" step="1" data-bind="params.costBase"></label>
+        <label class="fld"><span class="mv-label">Számlázható kihasználtság %</span><input type="number" step="1" data-bind="params.util"></label>
+      </div>
+      <div class="hint" id="marginHint"></div>
+      <button class="mv-btn" id="bResetPar" style="margin-top:6px">Paraméterek visszaállítása</button>
+    </details>
+  </main>
+
+  <aside class="side">
+    <section class="card mv-glass mv-cut sum">
+      <h2>Összesítés</h2>
+      <table id="sumT"></table>
+      <div id="warns"></div>
+    </section>
+    <section class="card mv-solid mv-cut out">
+      <div class="tabs">
+        <button class="mv-btn on" data-tab="quote">Ajánlat</button>
+        <button class="mv-btn" data-tab="mat">Anyagigénylista</button>
+        <button class="mv-btn" data-tab="book">Árkönyv</button>
+      </div>
+      <div id="tabBody"></div>
+    </section>
+  </aside>
+</div>
+
+<div class="mobbar"><span class="mv-label">Nettó összesen</span><b class="num" id="mobNet"></b></div>
+<footer>Forrás: <code>Kincstar/reports/Ipari villanyszerelés B2B árazás.md</code> §8 (2026-11-16). Átmeneti eszköz (KC-19): később a Kalkulátor Műhely első receptje lesz a Kincstár fölött.
+  Minden érték ●●○ / ●○○, az első munka mért órái kalibrálják. Az árak nettó munkadíjak, a fogyóanyag benne van.</footer>
+<div id="print"></div>
+
+<script>
+'use strict';
+const REF_RATE = 15000;          // the price set's reference rate: ref Ft / REF_RATE = norm hours
+const KEY = 'vrg.ipari.v1';
+
+const GROUPS = [
+  ['cont', 'Tálca és cső'], ['cab', 'Kábel'], ['lum', 'Lámpatestek'], ['dem', 'Bontás'],
+  ['box', 'Dobozok, aljzatok, áramkörök'], ['doc', 'Mérés, dokumentáció, óradíjas munka']
+];
+
+// k: lin = linear (height column 1) · pt = point (height column 2) · none = no height · fix = fixed Ft · hrs = hours × a rate
+// ref = Ft at REF_RATE (report §8) · b = band Ft · c = confidence 3/2/1 · w = conflicting sources · mat = needs-list draft
+const ITEMS = [
+  { id:'r1', g:'cont', n:'Drótháló / perforált kábeltálca ≤ 200 mm, egyenes, tartó külön', u:'m', ref:5500, k:'lin', b:[4500,7000], c:2,
+    ev:'kulmelectric 4 500–8 500 Ft/fm; norma 0,30–0,46 h (TERC-ből számolt, Ensign); HKT 2021 eszkalálva 6 905', mat:[['Kábeltálca ≤ 200 mm','m',1.05,1],['Tálcatoldó','db',1/3]] },
+  { id:'r2', g:'cont', n:'Kábeltálca 300–600 mm', u:'m', ref:7500, k:'lin', b:[5500,10000], c:1,
+    ev:'Ensign szélesség-sávok 0,35–0,60 h; piaci +20–50%', mat:[['Kábeltálca 300–600 mm','m',1.05,1],['Tálcatoldó','db',1/3]] },
+  { id:'r3', g:'cont', n:'Kábellétra 200–600 mm', u:'m', ref:12000, k:'lin', b:[7500,21500], c:1, w:'Forrásütközés a kábellétránál (1,08–1,44 h vs. piaci 5 500–10 000 Ft): kalibrálásig munkánként árazd.',
+    ev:'TheProjectEstimate 1,08–1,44 h vs. piaci 5 500–10 000 Ft', mat:[['Kábellétra 200–600 mm','m',1.05,1],['Létratoldó','db',1/3]] },
+  { id:'r4', g:'cont', n:'Tálcaidom (ív, T, felállás), ha tételes', u:'db', ref:5000, k:'pt', b:[3750,6750], c:2,
+    ev:'Ensign ív 0,25–0,35 h, T 0,33–0,45 h; piaci 4 000–6 000', mat:[['Tálcaidom (ív / T / felállás)','db',1,1]] },
+  { id:'r5', g:'cont', n:'Tálcatartó: dübel + menetes szár + konzol, vagy fali konzol (1,5–2,25 m-enként)', u:'db', ref:4500, k:'pt', b:[3000,6750], c:2,
+    ev:'TERC-ből számolt 0,20 h; Ensign 0,30–0,50 h; HKT eszkalálva 3 846', mat:[['Tálcatartó konzol','db',1,1],['Menetes szár','db',1],['Fém dübel / beütő horgony','db',1]] },
+  { id:'r6', g:'cont', n:'MÜ II merev cső 16–25 mm, falon kívül, bepattintós bilincs 0,5–0,8 m-enként, ívekkel', u:'m', ref:1800, k:'lin', b:[1100,3300], c:2,
+    w:'Forrásütközés a MÜ II csőnél (norma 2 250–3 300 Ft vs. piaci 1 100–1 450 Ft): az első munka mért méter/órája dönt.',
+    ev:'JóSzaki 1 100–1 450; norma 0,15–0,22 h (TERC-ből számolt, NECA, Menlo); hosszú, ismétlődő nyomvonal miatt alacsonyra véve',
+    mat:[['MÜ II merev cső 16–25 mm','m',1.05,1],['Bepattintós csőbilincs','db',1/0.65],['Dübel + csavar a bilincshez','db',1/0.65],['Csőtoldó','db',1/3],['Csőív / könyök','db',0.1]] },
+  { id:'r7', g:'cont', n:'MÜ II merev cső 32–50 mm, falon kívül', u:'m', ref:2800, k:'lin', b:[2000,4350], c:1,
+    ev:'TERC-ből számolt 0,29 h (29 mm); NECA 0,197 h (1¼"); Menlo 0,22 h (50 mm)',
+    mat:[['MÜ II merev cső 32–50 mm','m',1.05,1],['Bepattintós csőbilincs 32–50','db',1/0.8],['Dübel + csavar a bilincshez','db',1/0.8],['Csőtoldó','db',1/3],['Csőív / könyök','db',0.1]] },
+
+  { id:'r8', g:'cab', n:'Kábel nyitott tálcába fektetve ≤ 5×2,5 mm², kötegelővel', u:'m', ref:700, k:'lin', b:[450,1200], c:2,
+    ev:'KFE 0,025–0,05 h; Ensign 0,04; Methvin 0,08; a TERC-ből számolt 0,15 kiugró', mat:[['Kábel (tálcába)','m',1.05,1],['Kábelkötegelő','db',1]] },
+  { id:'r9', g:'cab', n:'Kábel tálcába 5×4 … 5×10 mm²', u:'m', ref:1400, k:'lin', b:[900,2550], c:2,
+    ev:'KFE 5×4 0,058 h; Methvin 6 mm² 0,11; TERC-ből számolt 5×4 0,17', mat:[['Kábel (tálcába)','m',1.05,1],['Kábelkötegelő','db',1]] },
+  { id:'r10', g:'cab', n:'Kábel tálcába 5×16 … 5×35 mm² (2–3 fős brigád)', u:'m', ref:3000, k:'lin', b:[1800,4500], c:2,
+    ev:'KFE 0,117–0,165; Methvin 0,17–0,23; TERC-ből számolt 0,30; kulmelectric 2 800–4 200', mat:[['Kábel (tálcába)','m',1.05,1],['Kábelkötegelő','db',1]] },
+  { id:'r11', g:'cab', n:'Erek behúzása csőbe ≤ 6 mm²', u:'ér-m', ref:200, k:'lin', b:[150,600], c:2,
+    ev:'JóSzaki 100–200; NECA #12 0,014 h; TERC-ből számolt H07V-K 0,04', mat:[['Vezeték (H07V-K)','m',1.05,1]] },
+  { id:'r12', g:'cab', n:'Többeres kábel ≤ 5×2,5 csőbe húzva', u:'m', ref:1200, k:'lin', b:[900,2250], c:2,
+    ev:'TERC-ből számolt NYM csőben 0,15; piaci 400–900', mat:[['Kábel (csőbe húzva)','m',1.05,1]] },
+  { id:'r13', g:'cab', n:'Többeres kábel 5×4 … 5×10 csőbe húzva', u:'m', ref:1900, k:'lin', b:[1300,2850], c:1,
+    ev:'TERC-ből számolt 0,19 (4–6 mm²)', mat:[['Kábel (csőbe húzva)','m',1.05,1]] },
+  { id:'r14', g:'cab', n:'Kábel közvetlenül falra / mennyezetre bilincselve', u:'m', ref:1800, k:'lin', b:[900,3000], c:1,
+    ev:'Ensign 0,06–0,20 h; piaci 1 000–2 500', mat:[['Kábel (falra bilincselve)','m',1.05,1],['Kábelbilincs','db',1/0.3],['Dübel + csavar','db',1/0.3]] },
+  { id:'r15a', g:'cab', n:'Behúzás előkészítése, könnyű kábel (dob, behúzószál, jelölés)', u:'behúzás', ref:3750, k:'none', b:null, c:1,
+    ev:'unit_prices §3: 0,25 h', mat:[] },
+  { id:'r15b', g:'cab', n:'Behúzás előkészítése, nehéz kábel', u:'behúzás', ref:11250, k:'none', b:[7500,15000], c:1,
+    ev:'unit_prices §3: 0,5–1,0 h', mat:[] },
+  { id:'r16', g:'cab', n:'Kábelvég bekötése, 3–5 ér ≤ 16 mm², készülékbe vagy sorkapocsba', u:'kábelvég', ref:2500, k:'pt', b:[1500,3150], c:2,
+    ev:'TERC-ből számolt 0,17–0,21; KFE ≈ 1,5 perc / kapocs; HKT eszkalálva 1 473', mat:[['Érvéghüvely / saru','db',4]] },
+
+  { id:'r17', g:'lum', n:'Csarnokvilágító LED (UFO / lineáris) meglévő akasztóra, láncra, szárra; dugós vagy rövid függesztett bekötés', u:'db', ref:12000, k:'pt', b:[9000,20000], c:2,
+    ev:'norma 1,0–1,35 h (Ensign, TERC-ből számolt); gyártó 0,6–1,1 fő-óra; JóSzaki magas mennyezet 7 500–18 000; szakiweb 14 000–16 500',
+    mat:[['Csarnokvilágító LED lámpatest','db',1,1],['Függesztő készlet (lánc / sodrony)','db',1]] },
+  { id:'r18', g:'lum', n:'Új függesztési pont (dübel + szár vagy sodrony + horog)', u:'db', ref:4500, k:'pt', b:[3000,6750], c:2,
+    ev:'Ensign 0,45 h / függesztés; mint a tálcatartó', mat:[['Mennyezeti horgony / ankercsavar','db',1],['Menetes szár vagy sodronykötél','db',1],['Horog / függesztő','db',1]] },
+  { id:'r19', g:'lum', n:'Por- és páramentes lámpatest IP65 (léclámpa, lineáris)', u:'db', ref:6000, k:'pt', b:[4500,9000], c:2,
+    ev:'Ensign 0,33–0,60 h; daibau ≤ 3 m 5 000–15 000; HKT eszkalálva 3 820', mat:[['Por- és páramentes lámpatest IP65','db',1,1],['Dübel + csavar','db',2]] },
+  { id:'r20a', g:'lum', n:'Fénycsatorna: tartósín', u:'m', ref:3750, k:'lin', b:[2500,5000], c:1,
+    ev:'unit_prices §4 (nincs forrás)', mat:[['Fénycsatorna tartósín','m',1,1],['Sínfüggesztő','db',0.5]] },
+  { id:'r20b', g:'lum', n:'Fénycsatorna: lámpabetét', u:'db', ref:3000, k:'pt', b:[2000,4000], c:1,
+    ev:'unit_prices §4 (nincs forrás)', mat:[['Fénycsatorna lámpabetét','db',1,1]] },
+  { id:'r21', g:'lum', n:'Kültéri reflektor fali vagy oszlopkonzolra (a telephely körül)', u:'db', ref:12000, k:'pt', b:[11250,15000], c:1,
+    ev:'Ensign reflektor 0,75–1,00 h', mat:[['Kültéri LED reflektor','db',1,1],['Reflektor konzol','db',1]] },
+
+  { id:'r22', g:'dem', n:'Régi lámpatest bontása, leeresztése; az új szerelésével egy gépállásból', u:'db', ref:3500, k:'pt', b:[2000,5000], c:2,
+    ev:'TERC 71-000-1.13: 0,20 + 0,05 h (nyilvános minta); lakossági 500–4 000', mat:[] },
+  { id:'r23', g:'dem', n:'Régi lámpatest bontása külön menetben', u:'db', ref:5000, k:'pt', b:[3500,7000], c:2,
+    ev:'mint fent + áthelyezés; közvilágítás bontás 7 629–9 500 felső proxy', mat:[] },
+  { id:'r24', g:'dem', n:'Kapcsoló vagy aljzat bontása', u:'db', ref:2000, k:'pt', b:[1500,2500], c:2, ev:'TERC 71-000-1.11: 0,10 + 0,05 h', mat:[] },
+  { id:'r25', g:'dem', n:'Ipari kapcsoló vagy ipari aljzat bontása', u:'db', ref:5500, k:'pt', b:[4500,6000], c:2, ev:'TERC 71-000-1.12: 0,36 + 0,04 h', mat:[] },
+  { id:'r26', g:'dem', n:'Kis elosztó / biztosítótábla bontása', u:'db', ref:7500, k:'pt', b:null, c:2, ev:'TERC 71-000-1.14: 0,40 + 0,10 h', mat:[] },
+  { id:'r27', g:'dem', n:'Régi kábel vagy cső bontása bilincsből / tálcából', u:'m', ref:1000, k:'lin', b:[600,1500], c:2,
+    ev:'TERC 71-000-2.4: 0,04 + 0,04 h; munkadijak 600–2 500', mat:[] },
+  { id:'r28', g:'dem', n:'Régi tálca bontása tartókkal', u:'m', ref:2500, k:'lin', b:null, c:1, ev:'kulmelectric: bontás = az új 50%-a', mat:[] },
+
+  { id:'r30', g:'box', n:'Új falon kívüli IP doboz (csak elhelyezés)', u:'db', ref:3000, k:'pt', b:[2250,4000], c:2,
+    ev:'TERC-ből számolt 71-001-11.2.1: 0,21 h', mat:[['Falon kívüli IP kötődoboz','db',1,1],['Tömszelence','db',3],['Sorkapocs / WAGO','db',3]] },
+  { id:'r31', g:'box', n:'IP doboz csere (reboxing): régi le, új IP55/65, tömszelencék, ≤ 4 kábel visszakötése, jelölés', u:'db', ref:7000, k:'pt', b:[5000,9000], c:2,
+    ev:'bontás + elhelyezés + bekötések (TERC, KFE); munkadijak 1 500–7 000; kulmelectric 6 000–9 000',
+    mat:[['IP55/65 kötődoboz','db',1,1],['Tömszelence','db',4],['Sorkapocs / WAGO','db',5],['Jelölő','db',1]] },
+  { id:'r32', g:'box', n:'Minden 4 feletti kábelbevezetés a dobozcserénél', u:'db', ref:1500, k:'pt', b:[1000,1500], c:1, ev:'unit_prices §6', mat:[['Tömszelence','db',1]] },
+  { id:'r34', g:'box', n:'CEE aljzat 16/32 A falon kívül, a kábel már odahúzva', u:'db', ref:9000, k:'pt', b:[6000,12000], c:1,
+    ev:'JóSzaki egyedi medián 25 000 (kiszállással); munkadijak 8 000–30 000', mat:[['CEE aljzat 16/32 A, falon kívüli','db',1,1],['Tömszelence','db',1]] },
+  { id:'r35', g:'box', n:'Leágazó áramkör alelosztóban (tömszelence, rendezés, L/N/PE bekötés, kismegszakító, jelölés)', u:'áramkör', ref:4500, k:'pt', b:[3000,6000], c:1,
+    ev:'TERC-ből számolt bekötés 0,21 h; unit_prices §8', mat:[['Kismegszakító','db',1,1],['Tömszelence','db',1],['Jelölő','db',1]] },
+
+  { id:'r36', g:'doc', n:'Első mérés + mérési jegyzőkönyv, helyszíni alapdíj', u:'hely', ref:45000, k:'fix', b:[38000,60000], c:2,
+    ev:'erintes-vedelem 38 000 nettó; vbfmeres 45 000. Ipari érintésvédelmi mérés: villamos biztonsági felülvizsgáló kell', mat:[] },
+  { id:'r37', g:'doc', n:'Mérés áramkörönként', u:'áramkör', ref:1500, k:'fix', b:[800,2000], c:1, ev:'vbfmeres 600–800 (irodák); unit_prices §8', mat:[] },
+  { id:'r38', g:'doc', n:'Mérés mérési pontonként (alternatíva)', u:'pont', ref:300, k:'fix', b:[280,300], c:3, ev:'erintes-vedelem', mat:[] },
+  { id:'r39', g:'doc', n:'Munkautasítás / kockázatértékelés a helyszíni munkához', u:'óra', k:'hrs', rk:'rateExtra', c:1, ev:'nincs árforrás; mérnöki óra a pótmunka-díjjal', mat:[] },
+  { id:'r40', g:'doc', n:'Megvalósulási terv (jelölt rajz)', u:'óra', k:'hrs', rk:'rate', c:1, ev:'nincs árforrás', mat:[] },
+  { id:'r41', g:'doc', n:'Anyagigénylista: felmérés + kiírás + lista', u:'óra', k:'hrs', rk:'rate', c:1, ev:'nincs piaci forrás; a lista szolgáltatás, számlázni kell', mat:[] },
+  { id:'rPM', g:'doc', n:'Rezsióradíjas pótmunka (előre nem tervezhető)', u:'óra', k:'hrs', rk:'rateExtra', c:2, ev:'JóSzaki tipikus 18 500; KAEV 20 000', mat:[] },
+  { id:'rHB', g:'doc', n:'Hibakeresés / javítás', u:'óra', k:'hrs', rk:'rateFault', c:2, ev:'Alberti 20 000; szakszervizek 20 000–27 500', mat:[] },
+];
+const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+
+const DEF_PARAMS = {
+  rate: 15000, rateExtra: 18500, rateFault: 20000, kmFt: 250, travelPct: 50, waitPct: 50, chkH: 0.15,
+  accessMod: 0.05, volF: 0.90, existF: 1.30, plantF: 1.10, costBase: 8683, util: 65,
+  H: [
+    { id:'H0', lbl:'≤ 2,6 m',   lin:1.00, pt:1.00, acc:'padló, fellépő' },
+    { id:'H1', lbl:'2,6–3,5 m', lin:1.10, pt:1.10, acc:'létra, dobogó' },
+    { id:'H2', lbl:'3,5–6 m',   lin:1.20, pt:1.25, acc:'gurulóállvány ~4,5 m-ig, utána ollós emelő' },
+    { id:'H3', lbl:'6–9 m',     lin:1.30, pt:1.40, acc:'ollós emelő' },
+    { id:'H4', lbl:'9–12 m',    lin:1.40, pt:1.55, acc:'nagy ollós vagy gémes emelő' },
+    { id:'H5', lbl:'> 12 m',    lin:1.50, pt:1.60, acc:'gémes emelő, munkautasítás, mentési terv: egyedi árazás' },
+  ]
+};
+const DEF_EX = { days:0, km:0, veh:1, trP:0, trH:0, indP:0, indH:1.5, waitH:0, mewpDays:0, mewpFt:18000, mewpDel:0, mewpMk:10, chkDays:0, scafH:0, waste:0, lodging:0 };
+
+function blank() {
+  return { v:1, name:'', access:'own', plant:false, region:1, tw:0, urg:0, crew:2, vat:'27', cont:0,
+    lines:[], ex:{...DEF_EX}, params: clone(DEF_PARAMS), book:{} };
+}
+function example() {
+  const S = blank();
+  S.name = 'Kidolgozott példa (§8.7): 30 csarnokvilágító 7 m-en';
+  let n = 0;
+  const L = (item, q, h, vol, spec) => ({ id: ++n, item, q, h, vol: !!vol, ex: false, spec: spec || '' });
+  S.lines = [
+    L('r17', 30, 3, true, ''), L('r22', 30, 3, true, ''),
+    L('r6', 150, 2, false, '20 mm'), L('r12', 150, 2, false, 'NYM-J 3×1,5'),
+    L('r31', 10, 2, false, ''), L('r36', 1, 0, false, ''), L('r37', 10, 0, false, ''),
+  ];
+  Object.assign(S.ex, { days:5, km:120, veh:1, trP:2, trH:1.5, indP:2, indH:1.5 });
+  return S;
+}
+function clone(o) { return JSON.parse(JSON.stringify(o)); }
+function merge(raw) {
+  const S = blank();
+  if (!raw || raw.v !== 1) return S;
+  for (const k of ['name','access','plant','region','tw','urg','crew','vat','cont']) if (k in raw) S[k] = raw[k];
+  S.lines = Array.isArray(raw.lines) ? raw.lines.filter(l => l && ITEM[l.item]) : [];
+  Object.assign(S.ex, raw.ex || {});
+  if (raw.params) { const H = raw.params.H; Object.assign(S.params, raw.params); S.params.H = Array.isArray(H) && H.length === 6 ? H : clone(DEF_PARAMS.H); }
+  S.book = raw.book && typeof raw.book === 'object' ? raw.book : {};
+  return S;
+}
+
+let S;
+try { S = merge(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { S = blank(); }
+let tab = 'quote';
+
+/* ---------- compute ---------- */
+function refOf(it) { const v = S.book[it.id]; return typeof v === 'number' && v > 0 ? v : it.ref; }
+function heightF(it, h, St) {
+  const P = St.params, band = P.H[h] || P.H[0];
+  if (it.k === 'lin') return band.lin;
+  if (it.k === 'pt') return band.pt + (St.access === 'client' && h >= 2 ? P.accessMod : 0);
+  return 1;
+}
+function compute(St) {
+  const P = St.params;
+  const priceF = (+St.region || 1) * (1 + (+St.tw || 0) / 100) * (1 + (+St.urg || 0) / 100);
+  const lines = St.lines.map(L => {
+    const it = ITEM[L.item], q = +L.q || 0;
+    const ref = (St === S ? refOf(it) : (St.book[it.id] || it.ref));
+    let unit, ph = 0, hf = 1, mod = 1;
+    if (it.k === 'fix') unit = ref;
+    else if (it.k === 'hrs') { unit = (+P[it.rk] || 0) * priceF; ph = q; }
+    else {
+      hf = heightF(it, +L.h || 0, St);
+      mod = hf * (L.vol ? P.volF : 1) * (L.ex ? P.existF : 1) * (St.plant ? P.plantF : 1);
+      unit = ref * P.rate / REF_RATE * mod * priceF;
+      ph = ref / REF_RATE * mod * q;
+    }
+    return { L, it, q, unit, hf, mod, ph, total: Math.round(unit * q) };
+  });
+  const labour = lines.reduce((a, l) => a + l.total, 0);
+  const ph = lines.reduce((a, l) => a + l.ph, 0);
+  const E = St.ex, r = +P.rate;
+  const ex = [];
+  const add = (name, qty, unit, price, total) => { total = Math.round(total); if (total) ex.push({ name, qty, unit, price, total }); };
+  add('Munkavédelmi oktatás, belépési eljárás', E.indP * E.indH, 'fő-óra', r, E.indP * E.indH * r);
+  add('Kiszállás (km-díj, oda-vissza)', E.days * E.km * E.veh, 'km', P.kmFt, E.days * E.km * E.veh * P.kmFt);
+  add('Utazási idő', E.days * E.trP * E.trH, 'fő-óra', r * P.travelPct / 100, E.days * E.trP * E.trH * r * P.travelPct / 100);
+  add('Várakozási idő (a Megrendelő érdekkörében)', E.waitH, 'óra', r * P.waitPct / 100, E.waitH * r * P.waitPct / 100);
+  add('Napi gépellenőrzés', E.chkDays * P.chkH, 'óra', r, E.chkDays * P.chkH * r);
+  const mewp = (E.mewpDays * E.mewpFt + (E.mewpDays > 0 ? E.mewpDel : 0)) * (1 + E.mewpMk / 100);
+  add('Emelőgép bérlés + szállítás', E.mewpDays, 'nap', E.mewpDays ? mewp / E.mewpDays : 0, mewp);
+  add('Állvány építése és bontása', E.scafH, 'óra', r, E.scafH * r);
+  add('Hulladékkezelés (veszélyes hulladék, továbbszámlázva)', 1, 'tétel', E.waste, E.waste);
+  add('Szállás (továbbszámlázva)', 1, 'tétel', E.lodging, E.lodging);
+  const extras = ex.reduce((a, e) => a + e.total, 0);
+  const cont = Math.round((labour + extras) * (+St.cont || 0) / 100);
+  const net = labour + extras + cont;
+  const vat = St.vat === 'ford' ? 0 : Math.round(net * 0.27);
+  const cost = P.costBase / Math.max(P.util, 1) * 100;
+  const margin = (r - cost) / r;
+  return { lines, labour, ph, ex, extras, cont, net, vat, gross: net + vat, crewDays: ph / (Math.max(+St.crew || 1, 1) * 8), cost, margin };
+}
+
+/* ---------- format ---------- */
+const nf0 = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 0 });
+const nf2 = new Intl.NumberFormat('hu-HU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const nf1 = new Intl.NumberFormat('hu-HU', { maximumFractionDigits: 1 });
+const ft = n => nf0.format(Math.round(n)) + ' Ft';
+const x2 = n => '×' + nf2.format(n);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+const dots = c => '<span class="conf' + c + '" title="' + ['', 'becslés', 'származtatott', 'mért'][c] + '">' + ['', '●○○', '●●○', '●●●'][c] + '</span>';
+function lineName(l) {
+  let s = l.it.n + (l.L.spec ? ' — ' + l.L.spec : '');
+  if (l.it.k === 'lin' || l.it.k === 'pt') { const h = +l.L.h || 0; if (h > 0) s += ' (' + S.params.H[h].lbl + ')'; }
+  return s;
+}
+
+/* ---------- render: lines ---------- */
+function renderAdd() {
+  const sel = document.getElementById('addSel');
+  sel.innerHTML = GROUPS.map(([g, gl]) => '<optgroup label="' + esc(gl) + '">' +
+    ITEMS.filter(i => i.g === g).map(i => '<option value="' + i.id + '">' + esc(i.n) + ' · ' + esc(i.u) + '</option>').join('') + '</optgroup>').join('');
+}
+function renderLines() {
+  const box = document.getElementById('lines');
+  if (!S.lines.length) { box.innerHTML = '<div class="empty">Még nincs tétel. Válassz fent, vagy töltsd be a példát.</div>'; return; }
+  box.innerHTML = S.lines.map(L => {
+    const it = ITEM[L.item], hasH = it.k === 'lin' || it.k === 'pt', hasMod = it.k !== 'fix' && it.k !== 'hrs';
+    const hSel = hasH ? '<select class="h" data-f="h" title="Magassági sáv">' + S.params.H.map((b, i) =>
+      '<option value="' + i + '"' + (i === +L.h ? ' selected' : '') + '>' + b.id + ' ' + esc(b.lbl) + '</option>').join('') + '</select>' : '<span></span>';
+    return '<div class="line" data-line="' + L.id + '">' +
+      '<div class="nm">' + esc(it.n) + ' <small>' + dots(it.c) + ' · ' + esc(it.u) + (it.w ? ' · <span class="conf1">forrásütközés</span>' : '') + '</small></div>' +
+      '<input class="q num" type="number" min="0" step="any" data-f="q" value="' + (+L.q || 0) + '" title="Mennyiség (' + esc(it.u) + ')">' +
+      hSel +
+      '<div class="mods">' + (hasMod ? '<label title="Nagy, ismétlődő mennyiség"><input type="checkbox" data-f="vol"' + (L.vol ? ' checked' : '') + '>V</label>' +
+        '<label title="Meglévő hálózaton (átkötés, áthúzás, élő körök mellett)"><input type="checkbox" data-f="ex"' + (L.ex ? ' checked' : '') + '>M</label>' : '') + '</div>' +
+      '<div class="tot num" data-tot></div>' +
+      '<button class="mv-btn del" data-f="del" title="Törlés">✕</button>' +
+      '<input class="spec" data-f="spec" placeholder="Típus / méret az anyaglistához (pl. NYY-J 5×2,5)" value="' + esc(L.spec || '') + '">' +
+      '</div>';
+  }).join('');
+}
+
+/* ---------- render: summary + outputs ---------- */
+function update(opts) {
+  const R = compute(S);
+  document.getElementById('lineCount').textContent = S.lines.length + ' sor';
+  for (const l of R.lines) {
+    const el = document.querySelector('.line[data-line="' + l.L.id + '"] [data-tot]');
+    if (!el) continue;
+    const f = [];
+    if (l.it.k === 'lin' || l.it.k === 'pt') f.push(S.params.H[+l.L.h || 0].id + ' ' + x2(l.hf));
+    if (l.L.vol && l.it.k !== 'fix' && l.it.k !== 'hrs') f.push('V');
+    if (l.L.ex && l.it.k !== 'fix' && l.it.k !== 'hrs') f.push('M');
+    el.innerHTML = ft(l.total) + '<small>' + ft(l.unit) + ' / ' + esc(l.it.u) + (f.length ? ' · ' + f.join(' ') : '') + '</small>';
+  }
+  const rows = [
+    ['Munkadíj (tételek)', ft(R.labour)],
+    ...R.ex.map(e => [e.name, ft(e.total)]),
+  ];
+  if (R.cont) rows.push(['Tartalékkeret ' + S.cont + '%', ft(R.cont)]);
+  const vatRow = S.vat === 'ford' ? ['ÁFA: fordított adózás', '—'] : ['ÁFA 27%', ft(R.vat)];
+  const mcls = R.margin < 0.05 ? 'crit' : R.margin < 0.10 ? 'warn' : 'ok';
+  document.getElementById('sumT').innerHTML =
+    rows.map(r => '<tr><td>' + esc(r[0]) + '</td><td>' + r[1] + '</td></tr>').join('') +
+    '<tr class="big"><td>Nettó összesen</td><td>' + ft(R.net) + '</td></tr>' +
+    '<tr><td class="dim">' + vatRow[0] + '</td><td class="dim">' + vatRow[1] + '</td></tr>' +
+    '<tr><td class="dim">Bruttó</td><td class="dim">' + ft(R.gross) + '</td></tr>' +
+    '<tr class="sep"><td class="dim">Munkaóra a tételekben</td><td>' + nf1.format(R.ph) + ' fő-óra</td></tr>' +
+    '<tr><td class="dim">Brigádnap (' + (+S.crew || 1) + ' fő × 8 óra)</td><td>' + nf1.format(R.crewDays) + ' nap</td></tr>' +
+    '<tr><td class="dim">Árrés az óradíjon (' + S.params.util + '% kihasználtság)</td><td><span class="mv-badge ' + mcls + '">' + nf1.format(R.margin * 100) + '%</span></td></tr>';
+  document.getElementById('mobNet').textContent = ft(R.net);
+  document.getElementById('marginHint').innerHTML = 'Költség: ' + ft(R.cost) + '/óra → árrés ' + ft(S.params.rate) + '/órán: <b>' + nf1.format(R.margin * 100) +
+    '%</b>. 60% kihasználtságnál ' + nf1.format((1 - S.params.costBase / 0.60 / S.params.rate) * 100) + '%, 70%-nál ' +
+    nf1.format((1 - S.params.costBase / 0.70 / S.params.rate) * 100) + '%. A kihasználtság többet mozdít, mint maga az óradíj: a várakozást, oktatást, utazást és az anyaglista óráit számlázni kell.';
+  renderWarns(R);
+  if (!(opts && opts.keepTab)) renderTab(R);
+  renderPrint(R);
+  document.querySelectorAll('[data-show]').forEach(el => { el.textContent = nf2.format(S.params[el.dataset.show]); });
+  save();
+}
+function renderWarns(R) {
+  const w = [];
+  const seen = new Set();
+  for (const l of R.lines) if (l.it.w && !seen.has(l.it.id)) { seen.add(l.it.id); w.push(['', l.it.w]); }
+  if (S.lines.some(L => +L.h === 5 && (ITEM[L.item].k === 'lin' || ITEM[L.item].k === 'pt')))
+    w.push(['crit', '12 m felett egyedi árazás: a sávszorzó csak alsó becslés; munkautasítás és mentési terv kell.']);
+  const high = S.lines.some(L => +L.h >= 2 && (ITEM[L.item].k === 'lin' || ITEM[L.item].k === 'pt'));
+  if (high && S.access === 'own' && !(S.ex.mewpDays > 0) && !(S.ex.scafH > 0))
+    w.push(['', '3,5 m feletti tételek vannak, de nincs emelőgép-bérlés vagy állvány a költségek között. Ha a gépet a Megrendelő adja, állítsd át a hozzáférést.']);
+  if (S.vat === 'ford') w.push(['', 'Fordított adózás csak akkor, ha a munka hatósági engedélyhez vagy bejelentéshez kötött, és a Megrendelő ezt előre, írásban nyilatkozza (NAV 2026/4).']);
+  if (S.params.rate < 7830) w.push(['crit', 'Az óradíj az ajánlott építőipari rezsióradíj (7 830 Ft/óra, 4/2026. KBM r.) alatt van.']);
+  if (R.margin < 0.05) w.push(['crit', 'Az árrés 5% alatt: emeld az óradíjat, vagy számlázd a nem termelő órákat.']);
+  document.getElementById('warns').innerHTML = w.map(([c, t]) => '<div class="warnbox ' + (c ? c + 'box' : '') + '">' + esc(t) + '</div>').join('');
+  document.getElementById('accessWarn').innerHTML = S.access === 'client'
+    ? '<div class="warnbox critbox"><b>Targoncás emelés: jogilag törékeny.</b> Személyt csak erre gyártott, tanúsított eszközzel szabad emelni (EBSZ I/8.1.7), más módon csak <i>kivételesen</i> (10/2016. NGM r. 44. §). Tervezett, több tucat pontos munka erre rosszul illik. Kérd a Megrendelő munkavédelmi szakemberének írásbeli állásfoglalását, vagy tervezz ollós / gémes emelőt. A targonca nem ok az árcsökkentésre.</div>'
+    : '<div class="hint">A hozzáférés módja másodlagos: a magassági sáv hordozza az árat. 3,5 m felett a létra nem munkahely; a gép bérlése a fenti költségek között külön sor.</div>';
+}
+function quoteRows(R) {
+  const rows = R.lines.filter(l => l.q > 0).map(l => [lineName(l), l.q, l.it.u, l.unit, l.total]);
+  for (const e of R.ex) rows.push([e.name, e.qty, e.unit, e.price, e.total]);
+  if (R.cont) rows.push(['Tartalékkeret ' + S.cont + '%', 1, 'tétel', R.cont, R.cont]);
+  return rows;
+}
+function conditions() {
+  const P = S.params;
+  const t = [
+    'Az ajánlat munkadíj-ajánlat, az árak nettó árak. A beépülő anyagot a Megrendelő szerzi be a Vállalkozó által átadott anyagigénylista alapján.',
+    'Az egységárak a szereléshez szükséges fogyóanyagot és szerszámhasználatot tartalmazzák; a beépülő anyag (bilincs, dűbel, menetes szár, tömszelence, összekötő) a Megrendelő anyaglistáján szerepel.',
+    'Elszámolás a ténylegesen elkészült mennyiségek alapján (felmérési napló), az ajánlat egységáraival. Előre nem tervezhető pótmunka: ' + nf0.format(P.rateExtra) + ' Ft/óra/fő + ÁFA.',
+    'A Megrendelő érdekkörében felmerülő várakozás (hiányzó anyag, nem elérhető emelőgép vagy kezelő, munkaengedélyre várás) az óradíj ' + P.waitPct + '%-ával kerül elszámolásra.',
+    S.access === 'client'
+      ? 'Az emelőgépet és kezelőjét a Megrendelő biztosítja, a gép üzemeltetője a Megrendelő. Személyt csak erre a célra gyártott és tanúsított eszközzel emelünk (EBSZ I/8.1.7; 10/2016. NGM r. 44. §); a kezelő jogosítványát, a jelzési rendet és a mentési tervet munkakezdés előtt írásban rögzítjük.'
+      : 'A magasban végzett munkához szükséges emelőgépet az ajánlat külön sorban tartalmazza, vagy a Megrendelő biztosítja; személyt csak erre a célra gyártott és tanúsított eszközzel emelünk (EBSZ I/8.1.7; 10/2016. NGM r. 44. §).',
+    S.vat === 'ford'
+      ? 'A számlázás az Áfa tv. 142. § (1) b) szerint fordított adózással történik, a Megrendelő szerződéskötés előtti írásbeli nyilatkozata alapján (hatósági engedélyhez vagy bejelentéshez kötött munka).'
+      : 'Az árak a 27% ÁFÁ-t nem tartalmazzák. Amennyiben a munka hatósági engedélyhez vagy bejelentéshez kötött, a Megrendelő ezt a szerződéskötés előtt írásban nyilatkozza; ebben az esetben a számlázás az Áfa tv. 142. § (1) b) szerint fordított adózással történik.',
+    'Fizetési határidő: a számla kézhezvételétől számított 30 nap.',
+  ];
+  return t.map((s, i) => (i + 1) + '. ' + s).join('\n');
+}
+function materials(R) {
+  const agg = new Map();
+  for (const l of R.lines) {
+    if (!l.q) continue;
+    for (const [name, unit, k, main] of (l.it.mat || [])) {
+      const nm = name + (main && l.L.spec ? ' — ' + l.L.spec : '');
+      const key = nm + '|' + unit;
+      const cur = agg.get(key) || { nm, unit, q: 0 };
+      cur.q += l.q * k;
+      agg.set(key, cur);
+    }
+  }
+  return [...agg.values()].map(m => ({ ...m, q: Math.ceil(m.q - 1e-9) }));
+}
+function renderTab(R) {
+  document.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  const body = document.getElementById('tabBody');
+  if (tab === 'quote') {
+    const rows = quoteRows(R);
+    body.innerHTML = rows.length
+      ? '<table><thead><tr><th>Tétel</th><th class="r">Menny.</th><th class="r">Egységár</th><th class="r">Összesen</th></tr></thead><tbody>' +
+        rows.map(r => '<tr><td>' + esc(r[0]) + '</td><td class="r">' + nf2.format(r[1]).replace(/,00$/, '') + ' ' + esc(r[2]) + '</td><td class="r">' + ft(r[3]) + '</td><td class="r">' + ft(r[4]) + '</td></tr>').join('') +
+        '<tr><td><b>Nettó összesen</b></td><td></td><td></td><td class="r"><b>' + ft(R.net) + '</b></td></tr></tbody></table>' +
+        '<div class="conds">' + esc(conditions()) + '</div>' +
+        '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="mv-btn" id="cpQ">Másolás (Excelbe)</button><button class="mv-btn" id="cpC">Feltételek másolása</button></div>'
+      : '<div class="empty">Nincs tétel.</div>';
+    const b1 = document.getElementById('cpQ'), b2 = document.getElementById('cpC');
+    if (b1) b1.onclick = () => copy(['Tétel\tMennyiség\tEgység\tEgységár (Ft)\tÖsszesen (Ft)', ...rows.map(r => [r[0], nf2.format(r[1]).replace(/,00$/, ''), r[2], Math.round(r[3]), r[4]].join('\t')), 'Nettó összesen\t\t\t\t' + R.net].join('\n'), b1);
+    if (b2) b2.onclick = () => copy(conditions(), b2);
+  } else if (tab === 'mat') {
+    const M = materials(R);
+    body.innerHTML = '<div class="hint">Tervezet a Megrendelő beszerzéséhez: a mennyiségek ráhagyással és felfelé kerekítve, a típust a tételek megjegyzés-mezőjéből veszi. Átadás előtt nézd át.</div>' +
+      (M.length ? '<table><thead><tr><th>Anyag</th><th class="r">Mennyiség</th></tr></thead><tbody>' +
+        M.map(m => '<tr><td>' + esc(m.nm) + '</td><td class="r">' + nf0.format(m.q) + ' ' + esc(m.unit) + '</td></tr>').join('') + '</tbody></table>' +
+        '<div style="margin-top:8px"><button class="mv-btn" id="cpM">Másolás</button></div>' : '<div class="empty">A tételekből nem adódik anyag.</div>');
+    const b = document.getElementById('cpM');
+    if (b) b.onclick = () => copy(['Anyag\tMennyiség\tEgység', ...M.map(m => [m.nm, m.q, m.unit].join('\t'))].join('\n'), b);
+  } else {
+    body.innerHTML = '<div class="hint">Egységárak az alap óradíjon (' + ft(REF_RATE) + '/óra), alapmagasságon (H0), új munkán. Normaóra = egységár ÷ ' + nf0.format(REF_RATE) + '. A módosított érték narancs; a munkával együtt mentődik.</div>' +
+      '<table class="book"><thead><tr><th>Tétel</th><th class="r">Óra</th><th class="r">Ft @ ' + nf0.format(REF_RATE) + '</th><th class="r">Sáv</th></tr></thead><tbody>' +
+      GROUPS.map(([g, gl]) => '<tr class="g"><td colspan="4">' + esc(gl) + '</td></tr>' + ITEMS.filter(i => i.g === g).map(i => {
+        const v = refOf(i), chg = v !== i.ref;
+        const editable = i.k !== 'hrs';
+        return '<tr><td>' + esc(i.n) + ' <span class="ev">· ' + esc(i.u) + '</span><br>' + dots(i.c) + ' <span class="ev">' + esc(i.ev) + '</span></td>' +
+          '<td class="r">' + (i.k === 'fix' || i.k === 'hrs' ? '—' : nf2.format(v / REF_RATE)) + '</td>' +
+          '<td class="r">' + (editable ? '<input type="number" step="50" data-book="' + i.id + '" value="' + v + '"' + (chg ? ' class="chg" title="Alapérték: ' + i.ref + '"' : '') + '>' : esc(i.rk === 'rateExtra' ? 'pótmunka-díj' : i.rk === 'rateFault' ? 'hibakeresési díj' : 'óradíj')) + '</td>' +
+          '<td class="r">' + (i.b ? nf0.format(i.b[0]) + '–' + nf0.format(i.b[1]) : '—') + '</td></tr>';
+      }).join('')).join('') + '</tbody></table>' +
+      '<div style="margin-top:8px"><button class="mv-btn" id="bResetBook">Árkönyv visszaállítása</button></div>';
+    document.getElementById('bResetBook').onclick = () => { S.book = {}; update(); };
+  }
+}
+function renderPrint(R) {
+  const rows = quoteRows(R);
+  const d = new Date().toLocaleDateString('hu-HU');
+  document.getElementById('print').innerHTML = '<h1>Árajánlat — munkadíj</h1><div>' + esc(S.name || '') + '</div><div>Kelt: ' + d + '</div>' +
+    '<table><thead><tr><th>Tétel</th><th class="r">Mennyiség</th><th class="r">Egységár</th><th class="r">Összesen</th></tr></thead><tbody>' +
+    rows.map(r => '<tr><td>' + esc(r[0]) + '</td><td class="r">' + nf2.format(r[1]).replace(/,00$/, '') + ' ' + esc(r[2]) + '</td><td class="r">' + ft(r[3]) + '</td><td class="r">' + ft(r[4]) + '</td></tr>').join('') +
+    '<tr><td><b>Nettó összesen</b></td><td></td><td></td><td class="r"><b>' + ft(R.net) + '</b></td></tr>' +
+    (S.vat === 'ford' ? '<tr><td>ÁFA</td><td></td><td></td><td class="r">fordított adózás</td></tr>' :
+      '<tr><td>ÁFA 27%</td><td></td><td></td><td class="r">' + ft(R.vat) + '</td></tr><tr><td><b>Bruttó összesen</b></td><td></td><td></td><td class="r"><b>' + ft(R.gross) + '</b></td></tr>') +
+    '</tbody></table><div class="conds">' + esc(conditions()) + '</div>';
+}
+function copy(text, btn) {
+  const done = () => { const o = btn.textContent; btn.textContent = 'Másolva ✓'; setTimeout(() => { btn.textContent = o; }, 1200); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, () => fallback());
+  else fallback();
+  function fallback() { const t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); done(); } catch (e) {} t.remove(); }
+}
+
+/* ---------- params panel ---------- */
+function renderH() {
+  document.getElementById('hBody').innerHTML = S.params.H.map((b, i) =>
+    '<tr><td>' + b.id + '</td><td>' + esc(b.lbl) + '</td>' +
+    '<td><input type="number" step="0.05" data-bind="params.H.' + i + '.lin" value="' + b.lin + '"></td>' +
+    '<td><input type="number" step="0.05" data-bind="params.H.' + i + '.pt" value="' + b.pt + '"></td>' +
+    '<td class="ev" style="color:var(--mv-dim);font-size:12px">' + esc(b.acc) + '</td></tr>').join('');
+}
+
+/* ---------- binding ---------- */
+function getPath(o, p) { return p.split('.').reduce((a, k) => a == null ? a : a[k], o); }
+function setPath(o, p, v) { const ks = p.split('.'); const last = ks.pop(); const t = ks.reduce((a, k) => a[k], o); t[last] = v; }
+function fillBound() {
+  document.querySelectorAll('[data-bind]').forEach(el => {
+    const v = getPath(S, el.dataset.bind);
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v == null ? '' : v;
+  });
+}
+document.addEventListener('input', onEdit);
+document.addEventListener('change', onEdit);
+function onEdit(e) {
+  const el = e.target;
+  if (el.dataset.bind) {
+    let v = el.type === 'checkbox' ? el.checked : el.value;
+    if (el.type === 'number' || 'num' in el.dataset) v = v === '' ? 0 : +v;
+    setPath(S, el.dataset.bind, v);
+    if (el.dataset.bind.startsWith('params.H') && e.type === 'change') renderLines();
+    update(); return;
+  }
+  if (el.dataset.book) {
+    const v = +el.value, it = ITEM[el.dataset.book];
+    if (!v || v === it.ref) delete S.book[it.id]; else S.book[it.id] = v;
+    update({ keepTab: e.type !== 'change' }); // while typing, keep the book input focused
+    return;
+  }
+  const row = el.closest('.line');
+  if (row && el.dataset.f) {
+    const L = S.lines.find(l => l.id === +row.dataset.line); if (!L) return;
+    const f = el.dataset.f;
+    if (f === 'q') L.q = el.value === '' ? 0 : +el.value;
+    else if (f === 'h') L.h = +el.value;
+    else if (f === 'vol' || f === 'ex') L[f] = el.checked;
+    else if (f === 'spec') L.spec = el.value;
+    update();
+  }
+}
+document.getElementById('lines').addEventListener('click', e => {
+  const b = e.target.closest('[data-f="del"]'); if (!b) return;
+  const id = +b.closest('.line').dataset.line;
+  S.lines = S.lines.filter(l => l.id !== id); renderLines(); update();
+});
+document.getElementById('bAdd').onclick = () => {
+  const id = document.getElementById('addSel').value;
+  const last = S.lines[S.lines.length - 1];
+  const nid = S.lines.reduce((a, l) => Math.max(a, l.id), 0) + 1;
+  const it = ITEM[id];
+  S.lines.push({ id: nid, item: id, q: it.k === 'fix' && it.u === 'hely' ? 1 : 0, h: last && (it.k === 'lin' || it.k === 'pt') ? (+last.h || 0) : 0, vol: false, ex: false, spec: '' });
+  renderLines(); update();
+  const inp = document.querySelector('.line[data-line="' + nid + '"] .q'); if (inp) { inp.focus(); inp.select(); }
+};
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; update(); });
+function loadState(St) { S = St; renderLines(); renderH(); fillBound(); update(); }
+document.getElementById('bNew').onclick = () => { if (!S.lines.length || confirm('Új, üres munka? A mostani munka elvész, ha nincs fájlba mentve.')) loadState(blank()); };
+document.getElementById('bEx').onclick = () => { if (!S.lines.length || confirm('Betöltöd a kidolgozott példát? A mostani munka elvész, ha nincs fájlba mentve.')) loadState(example()); };
+document.getElementById('bResetPar').onclick = () => { S.params = clone(DEF_PARAMS); renderH(); renderLines(); fillBound(); update(); };
+document.getElementById('bPrint').onclick = () => window.print();
+document.getElementById('bSave').onclick = () => {
+  const blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  const nm = (S.name || 'ipari-munka').replace(/[^\p{L}\p{N} _-]+/gu, '').trim().replace(/\s+/g, '_').slice(0, 60) || 'ipari-munka';
+  a.href = URL.createObjectURL(blob); a.download = nm + '.ipari.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+document.getElementById('bOpen').onclick = () => document.getElementById('fOpen').click();
+document.getElementById('fOpen').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => { try { const raw = JSON.parse(rd.result); if (raw.v !== 1) throw new Error('v'); loadState(merge(raw)); } catch (err) { alert('Ez nem Ipari kalkulátor munkafájl.'); } };
+  rd.readAsText(f); e.target.value = '';
+};
+let saveT = 0;
+function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }, 300); }
+
+/* ---------- golden check ---------- */
+window.IPARI = {
+  ITEMS, compute, example, get state() { return S; },
+  selftest() {
+    const R = compute(merge(clone(example())));
+    // report §8.7: labour 1 213 400 + testing 60 000 (lines here) = 1 273 400; + induction, km, travel = 1 580 900
+    const want = { labour: 1273400, net: 1580900 };
+    const ok = R.labour === want.labour && R.net === want.net && Math.abs(R.ph - 80.9) < 0.2;
+    return { ok, labour: R.labour, net: R.net, ph: +R.ph.toFixed(2), want };
+  }
+};
+
+renderAdd(); loadState(S);
+</script>
+</body>
+</html>

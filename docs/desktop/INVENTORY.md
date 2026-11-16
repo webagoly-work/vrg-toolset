@@ -5,11 +5,11 @@
 
 | Source | Rows |
 |---|---:|
-| START registry (launcher/vrg-menu.json) | 156 |
+| START registry (launcher/vrg-menu.json) | 158 |
 | Features map (notes/features, outside git) | 105 |
 | VRG Irányítópult (Dashboard/) | 86 |
 | Varler Console pages | 51 |
-| VRG Mobile features | 20 |
+| VRG Mobile features | 25 |
 | VRG Stack | 23 |
 | CLI tools | 16 |
 | Prompt library | 8 |
@@ -17,21 +17,23 @@
 | Firmware | 4 |
 | Shared libraries | 4 |
 | Docs packs + GO phrases | 24 |
-| Top-level folders + launcher parts | 26 |
-| **Total** | **540** |
+| Top-level folders + launcher parts | 27 |
+| **Total** | **548** |
 
-## START registry (launcher/vrg-menu.json) (156)
+## START registry (launcher/vrg-menu.json) (158)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
 | `menu:tool:1` | Varler Planner | START 1 · {planner}\dist\varler_planner.html | start.tool | tools | munkaverzió |
-| `menu:tool:2` | Panel anyagár kalkulátor | START 2 · {repo}\Calculator\panel_anyagar_kalkulator.html | start.tool | tools | varlerÁron |
-| `menu:tool:3` | Általános kalkulátor | START 3 · {repo}\Calculator\Altalanos_Villanyszerelui_Kalkulator.html | start.tool | tools | villanyszerelői |
+| `menu:tool:2` | Kalkulátorok | START 2 · submenu | start.tool | tools | panel · általános · LED · ipari |
+| `menu:tool:2/2` | Panel anyagár kalkulátor | START 2 2 · {repo}\Calculator\panel_anyagar_kalkulator.html | start.tool | tools/2 | varlerÁron |
+| `menu:tool:2/3` | Általános kalkulátor | START 2 3 · {repo}\Calculator\Altalanos_Villanyszerelui_Kalkulator.html | start.tool | tools/2 | villanyszerelői |
+| `menu:tool:2/8` | LED árkalkulátor | START 2 8 · {repo}\Calculator\led_arkalkulator.html | start.tool | tools/2 | varlerÁron |
+| `menu:tool:2/I` | Ipari kalkulátor | START 2 I · {repo}\Calculator\ipari_kalkulator.html | start.tool | tools/2 | B2B munkadíj, magasság |
 | `menu:tool:4` | VRG MindMap | START 4 · {repo}\MindMap\vrg_mindmap.html | start.tool | tools |  |
 | `menu:tool:5` | Valena választó | START 5 · {repo}\Toolbox\valena-life-szerelvenytervezo.html | start.tool | tools | termékcsalád |
 | `menu:tool:6` | Készlet / Inventory | START 6 · {inventory}\dist\vrg-inventory.html | start.tool | tools | anyag-adatbázis |
 | `menu:tool:7` | Toolbox | START 7 · {repo}\toolbox.html | start.tool | tools | fejlesztés alatt |
-| `menu:tool:8` | LED árkalkulátor | START 8 · {repo}\Calculator\led_arkalkulator.html | start.tool | tools | varlerÁron |
 | `menu:tool:9` | VRG BuildTree | START 9 · {repo}\Modder\vrg-buildtree.html | start.tool | tools | modder |
 | `menu:tool:0` | VRG Vendor | START 0 · {repo}\vrg-vendor.html | start.tool | tools | külső komponensek |
 | `menu:tool:T` | Solomon Gömb | START T · {repo}\Solomon\dist\vrg-solomon.html | start.tool | tools | a tudás három jelzése |
@@ -438,7 +440,7 @@
 | `console:trace` | Ügynöknyom (agent trace) | Console/www/js/trace + relay :8134 | feature | dev |  |
 | `console:ring` | Varler SUI gyűrű (HUD) | Console/www/js/ring.js + Console/design/tokens.json | design component | look |  |
 
-## VRG Mobile features (20)
+## VRG Mobile features (25)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
@@ -460,6 +462,11 @@
 | `mobile:M16` | Kit | docs/mobile/WP/M16.md · feature-kit | phone feature | VRG Mobile | the VRG UI Kit's look on the phone |
 | `mobile:M17` | Rétegverem | docs/mobile/WP/M17.md · feature-stack | phone feature | VRG Mobile | the VRG Stack's 3D pages on the phone |
 | `mobile:M18` | Archívum | docs/mobile/WP/M18.md · feature-archive | phone feature | VRG Mobile | the Artifact Archive on the phone |
+| `mobile:M19` | Asztal | docs/mobile/WP/M19.md · feature-desk | phone feature | VRG Mobile | the VRG Desktop's frame on the phone, plus the orientation toggle |
+| `mobile:M20` | Lapok | docs/mobile/WP/M20.md · feature-sheets | phone feature | VRG Mobile | the Desktop's sheets on the phone |
+| `mobile:M21` | Alkalmazások | docs/mobile/WP/M21.md · feature-apps | phone feature | VRG Mobile | the Desktop's HTML apps on the phone |
+| `mobile:M22` | Claude | docs/mobile/WP/M22.md · feature-claude | phone feature | VRG Mobile | the Claude app and the PC's Remote Control sessions |
+| `mobile:M23` | PC ablakok | docs/mobile/WP/M23.md · feature-pcwin | phone feature | VRG Mobile | the PC's work folders, read-only, through the relay |
 | `mobile:M15` | Logó kezdőlap | GO-LOGO.md (planned) | phone feature · planned | VRG Mobile | the two-state Varler logo home page |
 | `mobile:catalogue` | Mobile eszközkatalógus | Mobile/catalogue/tools.json | registry | VRG Mobile | 24 tools listed for the phone |
 
@@ -594,7 +601,7 @@
 | `go:planner` | GO PLANNER | GO-PLANNER.md | codephrase brief | GO | GO PLANNER — the open Planner work (everything except wiring) |
 | `go:route` | GO ROUTE | GO-ROUTE.md | codephrase brief | GO | GO ROUTE — new wiring features, with the Budakalász job as the basis and a PCB-style autorouter as the model |
 
-## Top-level folders + launcher parts (26)
+## Top-level folders + launcher parts (27)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
@@ -608,6 +615,7 @@
 | `dir:Divergence` | Divergence | Divergence/ | top-level folder | repo | Divergence board (Divergencia · jelzőtábla) |
 | `dir:Hub` | Hub | Hub/ | top-level folder | repo | VRG Kapu |
 | `dir:Inventory` | Inventory | Inventory/ | top-level folder | repo | VRG Inventory — core item database |
+| `dir:Kincstar` | Kincstar | Kincstar/ | top-level folder | repo |  |
 | `dir:Map` | Map | Map/ | top-level folder | repo | VRG Térkép |
 | `dir:MindMap` | MindMap | MindMap/ | top-level folder | repo |  |
 | `dir:Mobile` | Mobile | Mobile/ | top-level folder | repo | VRG Mobile: the companion app |

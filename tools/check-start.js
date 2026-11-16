@@ -141,7 +141,12 @@ if (menu) {
   }
   for (const b of menu.browsers || []) if (b.exe && !exists(b.exe)) menuNotes.push('bongeszo ' + b.name + ': ' + b.exe);
   for (const r of menu.repos || []) if (!exists(r.path)) problems.push(J + 'a(z) ' + r.name + ' repo nem talalhato: ' + r.path);
+  const toolList = [];  // a tool group (START 2 Kalkulátorok) lists each of its pages as <group>/<key>
   for (const t of start.tools || []) {
+    if (t.menu) for (const m of t.menu.items || []) toolList.push(Object.assign({}, m, { key: t.key + '/' + m.key }));
+    else toolList.push(t);
+  }
+  for (const t of toolList) {
     // A tool without a page of its own is served: show (and check) its server's script instead.
     const srv = !t.path && t.server ? (menu.servers || []).find(s => s.id === t.server) : null;
     const shown = t.path || (srv ? srv.js + '  (:' + srv.port + ')' : t.exe || '');

@@ -20,12 +20,12 @@ Every row gets a **type** from one fixed list (the catalog's `types` = the gloss
 
 | Scope · level | Rows | Catalog items |
 |---|---:|---:|
-| open · user | 117 | 32 |
+| open · user | 119 | 33 |
 | open · dev | 281 | 56 |
 | open · all | 24 | 1 |
-| internal | 71 | 0 |
-| roadmap | 47 | 5 |
-| **total** | **540** | **94** |
+| internal | 72 | 0 |
+| roadmap | 52 | 5 |
+| **total** | **548** | **95** |
 
 The catalog's planned items keep `level: all` so the Dashboard's Katalógus can list them, marked *planned*; nothing opens them.
 
@@ -50,6 +50,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `calc-panel` | Panel anyagár kalkulátor · *Panel material price calculator* | utility · calculator |  | munka / arazas | live |
 | `calc-general` | Általános kalkulátor · *General electrician calculator* | utility · calculator |  | munka / arazas | live |
 | `calc-led` | LED árkalkulátor · *LED price calculator* | utility · calculator |  | munka / arazas | live |
+| `calc-ipari` | Ipari kalkulátor · *Industrial B2B calculator* | utility · calculator |  | munka / arazas | beta |
 | `inventory` | Készlet · *Inventory* | application |  | munka / anyag | live |
 | `valena` | Valena választó · *Valena picker* | utility · product configurator |  | munka / anyag | live |
 | `buildtree` | VRG BuildTree · *VRG BuildTree* | application |  | munka / anyag | live |
@@ -163,9 +164,9 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 |---|---|---|---:|
 | `application` | Application · Alkalmazás | unit | 28 |
 | `companion app` | Companion app · Társalkalmazás | unit | 9 |
-| `utility` | Utility · Segédprogram | unit | 15 |
+| `utility` | Utility · Segédprogram | unit | 16 |
 | `feature` | Feature · Funkció | unit | 19 |
-| `feature module` | Feature module · Funkciómodul | unit | 19 |
+| `feature module` | Feature module · Funkciómodul | unit | 24 |
 | `plugin` | Plugin · Bővítmény | unit | 36 |
 | `widget` | Widget · Widget | unit | 12 |
 | `module` | Module · Modul | unit | 48 |
@@ -187,7 +188,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `design system` | Design system · Dizájnrendszer | unit | 5 |
 | `ui component library` | UI component library · UI-komponenskönyvtár | unit | 2 |
 | `asset` | Asset · Erőforrás | unit | 10 |
-| `folder` | Folder · Mappa | unit | 5 |
+| `folder` | Folder · Mappa | unit | 6 |
 | `firmware` | Firmware · Firmware | unit | 11 |
 | `device` | Device · Eszköz (hardver) | unit | 2 |
 | `build pipeline` | Build pipeline · Építési folyamat | unit | 1 |
@@ -203,7 +204,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `desktop` | Desktop · Asztal | container |  |
 | `category` | Category · Kategória | container |  |
 | `text ui` | Text UI · Szöveges felület | container |  |
-| `menu` | Menu · Menü | container | 3 |
+| `menu` | Menu · Menü | container | 4 |
 | `corner dial` | Corner dial · Sarokvezérlő | container |  |
 | `command palette` | Command palette · Parancspaletta | container | 1 |
 | `launcher bar` | Launcher bar · Gyorskereső | container | 1 |
@@ -223,13 +224,15 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | id | name | type · qualifier | scope | level | parent | reason |
 |---|---|---|---|---|---|---|
 | `menu:tool:1` | Varler Planner | application | open | user |  | is the catalog item `planner` |
-| `menu:tool:2` | Panel anyagár kalkulátor | utility · calculator | open | user |  | is the catalog item `calc-panel` |
-| `menu:tool:3` | Általános kalkulátor | utility · calculator | open | user |  | is the catalog item `calc-general` |
+| `menu:tool:2` | Kalkulátorok | menu · tool group | open | user |  | a START tool group: each page in it is a catalog item of its own |
+| `menu:tool:2/2` | Panel anyagár kalkulátor | utility · calculator | open | user |  | is the catalog item `calc-panel` |
+| `menu:tool:2/3` | Általános kalkulátor | utility · calculator | open | user |  | is the catalog item `calc-general` |
+| `menu:tool:2/8` | LED árkalkulátor | utility · calculator | open | user |  | is the catalog item `calc-led` |
+| `menu:tool:2/I` | Ipari kalkulátor | utility · calculator | open | user |  | is the catalog item `calc-ipari` |
 | `menu:tool:4` | VRG MindMap | application | open | user |  | is the catalog item `mindmap` |
 | `menu:tool:5` | Valena választó | utility · product configurator | open | user |  | is the catalog item `valena` |
 | `menu:tool:6` | Készlet / Inventory | application | open | user |  | is the catalog item `inventory` |
 | `menu:tool:7` | Toolbox | launcher · legacy page | open | dev | `dev:infra` | is the catalog item `toolbox` |
-| `menu:tool:8` | LED árkalkulátor | utility · calculator | open | user |  | is the catalog item `calc-led` |
 | `menu:tool:9` | VRG BuildTree | application | open | user |  | is the catalog item `buildtree` |
 | `menu:tool:0` | VRG Vendor | utility · vendored-component browser | open | dev | `dev:infra` | is the catalog item `vendor` |
 | `menu:tool:T` | Solomon Gömb | application · knowledge visualization | open | dev | `dev:knowledge` | is the catalog item `solomon` |
@@ -638,6 +641,11 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `mobile:M16` | Kit | feature module · companion app | open | dev | `mobile` | repo, CI, servers or knowledge on the phone |
 | `mobile:M17` | Rétegverem | feature module · companion app | open | dev | `mobile` | repo, CI, servers or knowledge on the phone |
 | `mobile:M18` | Archívum | feature module · companion app | roadmap |  | `mobile` | planned |
+| `mobile:M19` | Asztal | feature module · companion app | roadmap |  | `mobile` | planned |
+| `mobile:M20` | Lapok | feature module · companion app | roadmap |  | `mobile` | planned |
+| `mobile:M21` | Alkalmazások | feature module · companion app | roadmap |  | `mobile` | planned |
+| `mobile:M22` | Claude | feature module · companion app | roadmap |  | `mobile` | planned |
+| `mobile:M23` | PC ablakok | feature module · companion app | roadmap |  | `mobile` | planned |
 | `mobile:M15` | Logó kezdőlap | feature module · companion app | roadmap |  | `mobile` | planned |
 | `mobile:catalogue` | Mobile eszközkatalógus | registry · generated tool list | internal |  | `mobile` | the phone's tool list, generated |
 | `stack:commits` | VRG Commit-pixel | view · stack layer | open | dev | `stack` | is the catalog item `layer.r` |
@@ -746,6 +754,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `dir:Divergence` | Divergence | application · signal board | open | dev | `dev:knowledge` | is the catalog item `divergence` |
 | `dir:Hub` | Hub | gate · sign-in + guest launcher page | open | dev | `dev:infra` | is the catalog item `kapu` |
 | `dir:Inventory` | Inventory | application | open | user |  | is the catalog item `inventory` |
+| `dir:Kincstar` | Kincstar | folder · source | internal |  |  | a top-level folder; what it holds is classified by its own rows |
 | `dir:Map` | Map | application | open | user |  | is the catalog item `map` |
 | `dir:MindMap` | MindMap | application | open | user |  | is the catalog item `mindmap` |
 | `dir:Mobile` | Mobile | companion app · Android | open | user |  | is the catalog item `mobile` |

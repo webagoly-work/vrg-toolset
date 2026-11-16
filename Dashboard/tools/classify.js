@@ -90,6 +90,7 @@ function classify() {
         if (/Node konzol/.test(r.name)) { put(r, 'runtime / console', 'dev', 'dev:infra', 'the Node runtime in a console'); continue; }
         put(r, /mappa/.test(r.name) ? 'folder / shortcut' : 'third-party application', 'all', 'programs', 'third-party program: All (the Desktop has its own browser, files and terminal)'); continue;
       }
+      if (r.kind === 'start.tool' && /submenu/.test(r.where)) { put(r, 'menu / tool group', 'user', '', 'a START tool group: each page in it is a catalog item of its own'); continue; }
       if (r.kind === 'backup.item') { put(r, 'command', 'dev', 'backup', 'a BACKUP menu action: maintenance'); continue; }
       if (r.kind === 'otg.item') { put(r, 'command / OTG', 'roadmap', 'otg', 'OTG phase 3.6, not built'); continue; }
       if (id === 'menu:bottom:Q') { put(r, 'command', 'all', 'start', 'START\'s own exit; the Desktop closes with its window controls'); continue; }

@@ -2,6 +2,15 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "calculator",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "const h=require('http'),f=require('fs'),p=require('path');const R=p.join(process.cwd(),'Calculator');h.createServer((q,s)=>{const u=decodeURIComponent(q.url.split('?')[0]);const x=p.join(R,u==='/'?'ipari_kalkulator.html':u);if(!x.startsWith(R)||!f.existsSync(x)||f.statSync(x).isDirectory()){s.writeHead(404).end('404');return}s.writeHead(200,{'Content-Type':x.endsWith('.html')?'text/html; charset=utf-8':'application/octet-stream'});f.createReadStream(x).pipe(s)}).listen(8126)"
+      ],
+      "port": 8126
+    },
+    {
       "name": "mindmap",
       "runtimeExecutable": "node",
       "runtimeArgs": [

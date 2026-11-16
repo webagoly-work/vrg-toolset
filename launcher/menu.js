@@ -36,7 +36,13 @@ const rel = s => path.relative(REPO, resolve(s)).split(path.sep).join('/');
 function tools() {
   // A served tool (no "path", a "server" + its "page") also carries the url it really runs at.
   const srv = id => (load().servers || []).find(s => s.id === id);
-  return (load().start.tools || []).filter(t => t.path || t.page).map((t, i) => {
+  // A tool group (a "menu" of pages, START 2 Kalkulátorok) lists each page as a tool, keyed <group>/<key>.
+  const flat = [];
+  for (const t of load().start.tools || []) {
+    if (t.menu) for (const m of t.menu.items || []) flat.push(Object.assign({}, m, { key: t.key + '/' + m.key }));
+    else flat.push(t);
+  }
+  return flat.filter(t => t.path || t.page).map((t, i) => {
     const p = rel(t.path || t.page);
     const s = !t.path && t.server ? srv(t.server) : null;
     const out = { n: i + 1, key: t.key, name: t.name, path: p, dir: p.split('/').slice(0, -1).join('/') || '.' };

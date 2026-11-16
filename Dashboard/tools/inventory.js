@@ -38,7 +38,11 @@ function collect() {
   src('vrg-menu', () => {
     const m = readJson(path.join(REPO, 'launcher', 'vrg-menu.json'));
     const where = it => it.path || it.exe || (it.server ? 'server ' + it.server : '') || (it.steps ? (it.steps.map(s => [s.exe].concat(s.args || []).join(' ')).join(' ; ')) : '') || (it.action ? 'action ' + it.action : '') || (it.phase ? 'phase ' + it.phase : '');
-    for (const t of m.start.tools || []) add({ id: 'menu:tool:' + t.key, name: t.name, where: 'START ' + t.key + ' · ' + where(t), source: 'vrg-menu', kind: 'start.tool', group: 'tools', note: t.hint });
+    for (const t of m.start.tools || []) {
+      add({ id: 'menu:tool:' + t.key, name: t.name, where: 'START ' + t.key + ' · ' + (where(t) || (t.menu ? 'submenu' : '')), source: 'vrg-menu', kind: 'start.tool', group: 'tools', note: t.hint });
+      // a tool group (START 2 Kalkulátorok): each page in it is a tool of its own, id menu:tool:<group>/<key>
+      for (const it of (t.menu && t.menu.items) || []) add({ id: 'menu:tool:' + t.key + '/' + it.key, name: it.name, where: 'START ' + t.key + ' ' + it.key + ' · ' + where(it), source: 'vrg-menu', kind: 'start.tool', group: 'tools/' + t.key, note: it.hint });
+    }
     for (const p of m.start.projects || []) {
       add({ id: 'menu:proj:' + p.key, name: p.name, where: 'START ' + p.key + ' (submenu)', source: 'vrg-menu', kind: 'start.project', group: 'projects', note: p.hint });
       for (const it of (p.menu && p.menu.items) || []) add({ id: 'menu:proj:' + p.key + '/' + it.key, name: p.name + ' · ' + it.name, where: 'START ' + p.key + ' ' + it.key + ' · ' + where(it), source: 'vrg-menu', kind: 'start.action', group: 'projects/' + p.key, note: it.hint });

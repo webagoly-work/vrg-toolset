@@ -38,6 +38,7 @@ const TARGETS = [
   'Calculator/led_arkalkulator.html',
   'Calculator/panel_anyagar_kalkulator.html',
   'Calculator/Altalanos_Villanyszerelui_Kalkulator.html',
+  'Calculator/ipari_kalkulator.html',
   'MindMap/vrg_mindmap.html',
   'Modder/vrg-buildtree.html',
   'vrg-vendor.html',

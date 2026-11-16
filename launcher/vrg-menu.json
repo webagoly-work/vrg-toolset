@@ -144,13 +144,18 @@
 
     "tools": [
       { "key": "1", "name": "Varler Planner", "hint": "munkaverzió", "path": "{planner}\\dist\\varler_planner.html", "otg": true },
-      { "key": "2", "name": "Panel anyagár kalkulátor", "hint": "varlerÁron", "path": "{repo}\\Calculator\\panel_anyagar_kalkulator.html", "otg": true },
-      { "key": "3", "name": "Általános kalkulátor", "hint": "villanyszerelői", "path": "{repo}\\Calculator\\Altalanos_Villanyszerelui_Kalkulator.html", "otg": true },
+      { "key": "2", "name": "Kalkulátorok", "hint": "panel · általános · LED · ipari", "menu": {
+          "title": "KALKULÁTOROK", "subtitle": "{repo}\\Calculator",
+          "items": [
+            { "key": "2", "name": "Panel anyagár kalkulátor", "hint": "varlerÁron", "path": "{repo}\\Calculator\\panel_anyagar_kalkulator.html", "otg": true },
+            { "key": "3", "name": "Általános kalkulátor", "hint": "villanyszerelői", "path": "{repo}\\Calculator\\Altalanos_Villanyszerelui_Kalkulator.html", "otg": true },
+            { "key": "8", "name": "LED árkalkulátor", "hint": "varlerÁron", "path": "{repo}\\Calculator\\led_arkalkulator.html", "otg": true },
+            { "key": "I", "name": "Ipari kalkulátor", "hint": "B2B munkadíj, magasság", "path": "{repo}\\Calculator\\ipari_kalkulator.html", "otg": true }
+          ] } },
       { "key": "4", "name": "VRG MindMap", "path": "{repo}\\MindMap\\vrg_mindmap.html", "otg": true },
       { "key": "5", "name": "Valena választó", "hint": "termékcsalád", "path": "{repo}\\Toolbox\\valena-life-szerelvenytervezo.html", "otg": true },
       { "key": "6", "name": "Készlet / Inventory", "hint": "anyag-adatbázis", "path": "{inventory}\\dist\\vrg-inventory.html", "otg": true },
       { "key": "7", "name": "Toolbox", "hint": "fejlesztés alatt", "path": "{repo}\\toolbox.html", "otg": false },
-      { "key": "8", "name": "LED árkalkulátor", "hint": "varlerÁron", "path": "{repo}\\Calculator\\led_arkalkulator.html", "otg": true },
       { "key": "9", "name": "VRG BuildTree", "hint": "modder", "path": "{repo}\\Modder\\vrg-buildtree.html", "otg": true },
       { "key": "0", "name": "VRG Vendor", "hint": "külső komponensek", "path": "{repo}\\vrg-vendor.html", "otg": false },
       { "key": "T", "name": "Solomon Gömb", "hint": "a tudás három jelzése", "path": "{repo}\\Solomon\\dist\\vrg-solomon.html" },
@@ -320,12 +325,12 @@
             { "key": "2", "name": "Fő eszközök", "hint": "Planner · MindMap · Készlet · BuildTree · Kapu", "exe": "{zen}", "groups": [
                 ["{planner}\\dist\\varler_planner.html", "{repo}\\MindMap\\vrg_mindmap.html", "{inventory}\\dist\\vrg-inventory.html", "{repo}\\Modder\\vrg-buildtree.html", "{repo}\\Hub\\dist\\vrg-kapu.html"] ] },
             { "key": "3", "name": "Fejlesztés alatt", "hint": "kalkulátorok · Valena · Toolbox · Vendor", "exe": "{zen}", "groups": [
-                ["{repo}\\Calculator\\panel_anyagar_kalkulator.html", "{repo}\\Calculator\\Altalanos_Villanyszerelui_Kalkulator.html", "{repo}\\Calculator\\led_arkalkulator.html",
+                ["{repo}\\Calculator\\panel_anyagar_kalkulator.html", "{repo}\\Calculator\\Altalanos_Villanyszerelui_Kalkulator.html", "{repo}\\Calculator\\led_arkalkulator.html", "{repo}\\Calculator\\ipari_kalkulator.html",
                  "{repo}\\Toolbox\\valena-life-szerelvenytervezo.html", "{repo}\\toolbox.html", "{repo}\\vrg-vendor.html"] ] },
             { "key": "4", "name": "Mind a három", "exe": "{zen}", "groups": [
                 ["https://mail.google.com", "https://github.com/webagoly-work/vrg-toolset", "https://claude.ai/code"],
                 ["{planner}\\dist\\varler_planner.html", "{repo}\\MindMap\\vrg_mindmap.html", "{inventory}\\dist\\vrg-inventory.html", "{repo}\\Modder\\vrg-buildtree.html", "{repo}\\Hub\\dist\\vrg-kapu.html"],
-                ["{repo}\\Calculator\\panel_anyagar_kalkulator.html", "{repo}\\Calculator\\Altalanos_Villanyszerelui_Kalkulator.html", "{repo}\\Calculator\\led_arkalkulator.html",
+                ["{repo}\\Calculator\\panel_anyagar_kalkulator.html", "{repo}\\Calculator\\Altalanos_Villanyszerelui_Kalkulator.html", "{repo}\\Calculator\\led_arkalkulator.html", "{repo}\\Calculator\\ipari_kalkulator.html",
                  "{repo}\\Toolbox\\valena-life-szerelvenytervezo.html", "{repo}\\toolbox.html", "{repo}\\vrg-vendor.html"] ] }
           ] } },
       { "key": "A", "name": "Programok", "programs": true }
