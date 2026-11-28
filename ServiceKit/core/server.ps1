@@ -747,6 +747,13 @@ function Invoke-Action([string]$Path, $Body) {
     throw 'unknown-route'
 }
 
+# state\results.json for the Setup page; $null when missing or not a vrg-kit-results v1 file.
+function Get-KitResultsState {
+    $p = Join-Path $StateDir 'results.json'
+    if (-not (Test-Path -LiteralPath $p)) { return $null }
+    try { return (Read-KitResults $p) } catch { return $null }
+}
+
 function Get-State {
     Update-ExeMap
     $inst = Get-Installed
@@ -760,7 +767,7 @@ function Get-State {
         os = $OS; sys = (Get-SysInfo); running = @(Get-KitProcesses); installed = $inst; apps = $apps;
         progress = (Read-KitJson (Join-Path $StateDir 'progress.json') $null); safe = (Get-SafeInfo);
         settings = (Read-KitJson (Join-Path $StateDir 'settings.json') @{});
-        computer = [string]$env:COMPUTERNAME; job = $jobSum; playbook = (Get-PbState); task = (Get-Task); integrity = (Read-KitJson (Join-Path $StateDir 'integrity.json') $null)
+        computer = [string]$env:COMPUTERNAME; job = $jobSum; playbook = (Get-PbState); task = (Get-Task); integrity = (Read-KitJson (Join-Path $StateDir 'integrity.json') $null); results = (Get-KitResultsState)
     }
 }
 

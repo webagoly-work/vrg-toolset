@@ -8,6 +8,10 @@
   setup.ps1 -All -Update             -> everything, re-download installed ones
   setup.ps1 -Target legacy           -> build the kit for Windows 7 / 8.1 machines
   setup.ps1 -NoGui -Ids a,b -DryRun  -> print the chosen build and source rungs, download and write nothing
+  setup.ps1 -Ids nmap -RunInstallers -> also run the installers on THIS PC (asks per package; -Yes = do not ask)
+
+  Every part walks the source ladder: tools\_cache -> rungs A, B, C... -> tools\_inbox (kit.ps1 Get-KitPackagePart).
+  The outcome of each package goes to state\progress.json (items) and state\results.json (vrg-kit-results v1).
 #>
 param(
     [string]$Ids = '',
@@ -18,7 +22,9 @@ param(
     [string]$Lang = '',
     [ValidateSet('auto', 'modern', 'legacy')][string]$Target = 'auto',
     [switch]$NoLaunch,
-    [switch]$DryRun
+    [switch]$DryRun,
+    [switch]$RunInstallers,
+    [switch]$Yes
 )
 
 $CoreDir = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -39,7 +45,7 @@ $Txt = @{
           failed='HIBA'; skipped='Kihagyva'; manualTitle='Kézi letöltés szükséges';
           manualHelp='Ezeket a gyártó oldaláról kell letölteni (tükörválasztó vagy kattintás kell). Tedd a letöltött fájlt ide: {0} és futtasd újra a Telepítőt.';
           openPages='Megnyissam a letöltőoldalakat? (i/n)'; summary='Összesen: {0} kész, {1} hiba, {2} kézi.'; startDash='Elindítom az Irányítópultot.';
-          noSel='Nincs kiválasztott csomag.'; tls='Figyelem: ezen a gépen a TLS 1.2 nem érhető el. Windows 7-en telepítsd a .NET 4.8-at, vagy futtasd a Telepítőt egy újabb gépen.' }
+          noSel='Nincs kiválasztott csomag.'; askInstall='Futtassam most a telepítőt EZEN a gépen? (i/n)'; instSkip='Telepítő nem futott (nem kérted).'; tls='Figyelem: ezen a gépen a TLS 1.2 nem érhető el. Windows 7-en telepítsd a .NET 4.8-at, vagy futtasd a Telepítőt egy újabb gépen.' }
   en = @{ title='ServiceKit Setup'; pick='Choose what Setup should download. Greyed items do not run on the selected Windows.';
           core='Core'; all='All'; none='None'; upd='Update installed'; install='Download and install'; cancel='Cancel';
           target='Target Windows:'; tAuto='This PC'; tModern='Windows 10 / 11'; tLegacy='Windows 7 / 8.1';
@@ -48,7 +54,7 @@ $Txt = @{
           failed='ERROR'; skipped='Skipped'; manualTitle='Manual download needed';
           manualHelp='These must be downloaded from the vendor page (mirror picker or click required). Put the downloaded file in {0} and run Setup again.';
           openPages='Open the download pages now? (y/n)'; summary='Total: {0} done, {1} failed, {2} manual.'; startDash='Starting the Dashboard.';
-          noSel='Nothing selected.'; tls='Warning: TLS 1.2 is not available on this PC. On Windows 7 install .NET 4.8, or run Setup on a newer PC.' }
+          noSel='Nothing selected.'; askInstall='Run the installer on THIS PC now? (y/n)'; instSkip='Installer not run (not requested).'; tls='Warning: TLS 1.2 is not available on this PC. On Windows 7 install .NET 4.8, or run Setup on a newer PC.' }
 }
 function T([string]$k) { return $Txt[$Lang][$k] }
 if ($Lang -ne 'en') { $Lang = 'hu' }
@@ -239,13 +245,7 @@ function Get-FlatRoot([string]$Dir) {
     return $Dir
 }
 
-function Find-InboxFile([string]$Pattern) {
-    if (-not $Pattern) { return $null }
-    $hit = @(Get-ChildItem -LiteralPath $InboxDir -Force -ErrorAction SilentlyContinue |
-        Where-Object { -not $_.PSIsContainer -and $_.Name -match $Pattern } | Sort-Object LastWriteTime -Descending)
-    if ($hit.Count -gt 0) { return $hit[0].FullName }
-    return $null
-}
+function Find-InboxFile([string]$Pattern) { return (Find-KitInboxFile $Pattern) }
 
 function Install-File([string]$Id, [string]$File, [string]$Format, $Src, [string]$PkgDir) {
     $sub = Get-Key $Src 'subdir' ''
@@ -350,6 +350,7 @@ if ($DryRun) {
         $el = 'no'; if ((Get-Key $inst2 'elevate' $false) -eq $true) { $el = 'yes' }
         $vv = Get-Key $b 'version' $null; if (-not $vv) { $vv = '-' }
         $mx = Get-Key $b 'maxOs' $null; if (-not $mx) { $mx = '*' }
+        Write-Host ('    cache: ' + (Get-KitCacheDir $id $b @{ n = 1 }).Substring($ToolsDir.Length).TrimStart('\'))
         Write-Host ('    build: ' + (Get-Key $b 'id' '?') + '  arch=' + (Get-Key $b 'arch' 'any') + '  os=' + (Get-Key $b 'minOs' '*') + '..' + $mx +
                     '  kind=' + (Get-Key $b 'kind' '?') + '  version=' + $vv + '  install=' + (Get-Key $inst2 'mode' '?') + '  elevate=' + $el)
         $parts = Get-KitBuildParts $b
@@ -373,7 +374,7 @@ if ($DryRun) {
             }
         }
     }
-    Write-Host '  * = the rung Setup uses now (walking all rungs comes with SK-2)'
+    Write-Host '  Setup tries: cache -> the rungs in letter order -> inbox last. * = the first network rung.'
     exit 0
 }
 
@@ -388,7 +389,32 @@ Save-Progress -Now
 $DownDir = Join-Path $ToolsDir '_downloads'
 if (-not (Test-Path $DownDir)) { New-Item -ItemType Directory -Path $DownDir | Out-Null }
 
-$okN = 0; $errN = 0; $manualList = @()
+$Mirrors = @{}
+try { $Mirrors = Read-KitMirrors } catch { Say ('    mirrors.json: ' + $_.Exception.Message) 'Yellow' 'WARN' }
+$ResPath = Join-Path $StateDir 'results.json'
+try { $Results = Read-KitResults $ResPath } catch {
+    # Not ours (unknown format/version): keep it aside, never overwrite it.
+    $bk = $ResPath + '.unknown-' + (Get-Date -Format 'yyyyMMdd-HHmmss')
+    Say ('    results.json: ' + $_.Exception.Message + ' -> ' + [IO.Path]::GetFileName($bk)) 'Yellow' 'WARN'
+    try { Move-Item -LiteralPath $ResPath -Destination $bk -Force } catch { }
+    $Results = New-KitResults
+}
+$Results['run'] = @{ started = $Prog['started']; target = $Target; ids = [string[]]@($sel | ForEach-Object { [string]$_ }); runInstallers = [bool]$RunInstallers }
+$ProgStatus = @{ 'ok' = 'ok'; 'partial' = 'partial'; 'needs-manual' = 'manual'; 'failed' = 'error'; 'skipped' = 'skipped' }
+
+function Set-PkgResult([string]$Id, $Item) {
+    $st = [string]$Item['status']
+    $msg = ''
+    if ($st -eq 'ok') { $msg = [string]$Item['rung'] + ' ' + [string]$Item['source'] + ' (' + [string]$Item['transport'] + ')' }
+    else { $msg = Format-KitAttempts $Item['attempts']; if ($Item['error']) { $msg = [string]$Item['error'] } }
+    $ps = $ProgStatus[$st]; if (-not $ps) { $ps = 'error' }
+    $Prog['items'][$Id] = @{ status = $ps; msg = $msg; result = $st; rung = $Item['rung']; source = $Item['source']; transport = $Item['transport']; next = $Item['next'] }
+    $Results['items'][$Id] = $Item
+    Write-KitResults $Results $ResPath
+}
+
+$okN = 0; $errN = 0; $manN = 0; $FailList = @()
+$InstallerKinds = @('installer', 'msi', 'inno', 'nsis')
 foreach ($id in $sel) {
     $p = $PkgById[$id]
     if (-not $p) { Say "? $id" 'Yellow' 'WARN'; $Prog['done']++; continue }
@@ -396,7 +422,12 @@ foreach ($id in $sel) {
     $Prog['current'] = @{ id = $id; name = $name; phase = 'resolve'; bytes = 0; size = 0 }
     Set-PkgState $id 'working'
     $bld = Select-KitBuild $p $TEnv
-    if (-not $bld) { $nb = Get-NoBuildText $TEnv; Say ("  - $name : " + (T 'skipped') + ' (' + $nb + ')') 'DarkGray'; Set-PkgState $id 'skipped' $nb; $Prog['done']++; continue }
+    if (-not $bld) {
+        $nb = Get-NoBuildText $TEnv; Say ("  - $name : " + (T 'skipped') + ' (' + $nb + ')') 'DarkGray'
+        $it = @{ id = $id; name = [string]$name; status = 'skipped'; date = (Get-Date).ToString('s'); error = $nb; attempts = @(); next = $null }
+        Set-PkgResult $id $it; $Prog['items'][$id]['msg'] = $nb
+        $Prog['done']++; continue
+    }
 
     $refresh = (@(Get-Key $p 'flags' @()) -contains 'refresh')
     if ($Installed.ContainsKey($id) -and -not $Update -and -not $refresh) {
@@ -405,63 +436,73 @@ foreach ($id in $sel) {
 
     $useLegacy = ([string](Get-Key $bld 'id' '') -eq 'legacy')
     $fmt = [string](Get-Key $bld 'kind' $p['format'])
-    $partList = Get-KitBuildParts $bld
-
+    $partList = (Get-KitBuildParts $bld)
     $pkgDir = Join-Path $ToolsDir $id
-    $versions = @(); $hashes = @(); $failed = $null
+    $versions = @(); $hashes = @(); $pres = @(); $stage = ''; $errText = ''; $placed = @(); $inst = $null
     Say ("> $name") 'White'
-    foreach ($part in $partList) {
-        try {
-            $file = $null
-            $src = Get-KitPrimarySource $part
-            if (-not $src) { throw 'MANUAL' }
-            $stype = [string](Get-Key $src 'type' 'url')
-            if ($stype -eq 'inbox' -or $stype -eq 'manual') {
-                $file = Find-InboxFile (Get-Key $src 'inbox' '')
-                if (-not $file) { throw 'MANUAL' }
-                $versions += [IO.Path]::GetFileName($file)
-            } else {
-                Say ("    " + (T 'resolving') + '...') 'DarkGray'
-                $res = Resolve-KitSource $src
-                $file = Join-Path $DownDir $res['file']
-                $Prog['current']['phase'] = 'download'
-                $ua = Get-Key $res 'ua' $KitUA
-                Say ("    " + (T 'downloading') + ': ' + $res['url']) 'DarkGray'
-                $cb = {
-                    param($d, $t)
-                    $Prog['current']['bytes'] = $d; $Prog['current']['size'] = $t
-                    $pct = 0; if ($t -gt 0) { $pct = [int](100 * $d / $t) }
-                    Write-Progress -Activity $name -Status ('{0:N1} / {1:N1} MB' -f ($d / 1MB), ($t / 1MB)) -PercentComplete ([Math]::Max(0, [Math]::Min(100, $pct)))
-                    Save-Progress
-                }
-                Invoke-KitDownload $res['url'] $file $cb $ua
-                Write-Progress -Activity $name -Completed
-                $versions += $res['file']
-                try { $hashes += (Get-KitHash $file) } catch { }
-            }
-            $Prog['current']['phase'] = 'extract'; Save-Progress -Now
-            Say ("    " + (T 'extracting') + '...') 'DarkGray'
-            Install-File $id $file $fmt $part $pkgDir
-        } catch {
-            if ($_.Exception.Message -eq 'MANUAL') { $failed = 'MANUAL' } else { $failed = $_.Exception.Message }
-            break
-        }
+    $sayCb = { param($m) Say ('    ' + $m) 'DarkGray' }
+    $cb = {
+        param($d, $t)
+        $Prog['current']['phase'] = 'download'; $Prog['current']['bytes'] = $d; $Prog['current']['size'] = $t
+        $pct = 0; if ($t -gt 0) { $pct = [int](100 * $d / $t) }
+        Write-Progress -Activity $name -Status ('{0:N1} / {1:N1} MB' -f ($d / 1MB), ($t / 1MB)) -PercentComplete ([Math]::Max(0, [Math]::Min(100, $pct)))
+        Save-Progress
     }
+    foreach ($part in $partList) {
+        $Prog['current']['phase'] = 'resolve'; Save-Progress -Now
+        $pr = Get-KitPackagePart $id $bld $part $DownDir @{ mirrors = $Mirrors; onProgress = $cb; say = $sayCb; partCount = $partList.Count }
+        Write-Progress -Activity $name -Completed
+        foreach ($a in @($pr['attempts'])) {
+            if ($a -and -not $a['ok'] -and -not $a['skipped']) { Say ('    x ' + $a['rung'] + ' ' + $a['source'] + ' [' + $a['transport'] + ']: ' + $a['reason']) 'DarkYellow' 'WARN' }
+        }
+        if ($pr['status'] -eq 'ok') {
+            Say ('    ok ' + $pr['rung'] + ' ' + $pr['source'] + ' [' + $pr['transport'] + ']') 'DarkGray'
+            try {
+                $file = [string]$pr['file']
+                $fname = [IO.Path]::GetFileName($file)
+                try { $hashes += (Get-KitHash $file) } catch { }
+                $Prog['current']['phase'] = 'extract'; Save-Progress -Now
+                Say ("    " + (T 'extracting') + '...') 'DarkGray'
+                Install-File $id $file $fmt $part $pkgDir
+                $versions += $fname
+                $sub = Get-Key $part 'subdir' ''; $dest = $pkgDir; if ($sub) { $dest = Join-Path $pkgDir $sub }
+                $placed += (Join-Path $dest $fname)
+            } catch {
+                $stage = 'extract'; $errText = $_.Exception.Message
+                $pr['status'] = 'failed'
+                $pr['attempts'] = @($pr['attempts']) + (New-KitAttempt 'install' 'extract / place' '' $errText $false)
+            }
+        }
+        $pres += ,$pr
+    }
+    $status = Get-KitResultStatus $pres
 
-    if ($failed -eq 'MANUAL') {
-        Say ("    " + (T 'manual') + ': ' + $p['page']) 'Yellow'
-        Set-PkgState $id 'manual' $p['page']; $manualList += $p
-    } elseif ($failed) {
-        Say ("    " + (T 'failed') + ': ' + $failed) 'Red' 'ERROR'
-        Set-PkgState $id 'error' $failed; $errN++
-        if (-not $Installed.ContainsKey($id)) { $manualList += $p }
-    } else {
+    if ($status -eq 'ok') {
         Invoke-PostSteps $p $pkgDir
         $Installed[$id] = @{ date = (Get-Date).ToString('s'); files = ($versions -join ', '); legacy = [bool]$useLegacy; sha256 = [string]($hashes -join ',') }
         try { Update-KitHashes $id } catch { }
         Write-KitJson (Join-Path $StateDir 'installed.json') $Installed
-        Say ("    " + (T 'done')) 'Green'
-        Set-PkgState $id 'ok'; $okN++
+        # TP-Q03 A: the kit runs real installers itself, only when asked (-RunInstallers) and confirmed per package.
+        if (($InstallerKinds -contains $fmt) -and $placed.Count -gt 0) {
+            if ($RunInstallers) {
+                $go = [bool]$Yes
+                if (-not $go) { try { $ans = Read-Host ('    ' + (T 'askInstall')); $go = ($ans -match '^(i|y|igen|yes)') } catch { $go = $false } }
+                if ($go) {
+                    $inst = Invoke-KitInstaller $id $bld $placed[0] @{ interactive = (Test-KitInteractive); say = $sayCb }
+                    foreach ($a in @($inst['attempts'])) { if ($a -and -not $a['skipped']) { Say ('    x install ' + $a['rung'] + ' ' + $a['source'] + ': ' + $a['reason']) 'DarkYellow' 'WARN' } }
+                    if ($inst['status'] -ne 'ok') { $status = $inst['status']; $stage = 'install'; $errText = 'install: ' + (Format-KitAttempts $inst['attempts']) }
+                    else { Say ('    install ok, rung ' + $inst['rung'] + ', exit ' + $inst['code']) 'DarkGray' }
+                } else { Say ('    ' + (T 'instSkip')) 'DarkGray' }
+            }
+        }
+    }
+
+    $item = New-KitResultItem $p $bld $status $pres $inst $stage $errText
+    Set-PkgResult $id $item
+    switch ($status) {
+        'ok'           { Say ("    " + (T 'done')) 'Green'; $okN++ }
+        'needs-manual' { Say ("    " + (T 'manual') + ': ' + $p['page']) 'Yellow'; $manN++; $FailList += ,$item }
+        default        { Say ("    " + (T 'failed') + ' (' + $status + '): ' + (Format-KitAttempts $item['attempts'])) 'Red' 'ERROR'; $errN++; $FailList += ,$item }
     }
     $Prog['done']++
     Save-Progress -Now
@@ -470,25 +511,53 @@ foreach ($id in $sel) {
 $staging = Join-Path $ToolsDir '_staging'
 if (Test-Path $staging) { Remove-Item $staging -Recurse -Force -ErrorAction SilentlyContinue }
 
-# Offline copy of the catalog and install state for the dashboard's file:// mode.
+$Prog['running'] = $false; $Prog['current'] = $null; $Prog['finished'] = (Get-Date).ToString('s')
+$Results['run']['finished'] = $Prog['finished']
+Write-KitResults $Results $ResPath
+
+# Offline copy of the catalog, install state and results for the dashboard's file:// mode.
 try {
     $js = 'window.KIT_CATALOG = ' + (Read-KitText (Join-Path $CoreDir 'catalog.json')) + ";`n" +
-          'window.KIT_INSTALLED = ' + (ConvertTo-KitJson $Installed) + ";`n"
+          'window.KIT_INSTALLED = ' + (ConvertTo-KitJson $Installed) + ";`n" +
+          'window.KIT_RESULTS = ' + (ConvertTo-KitJson $Results) + ";`n"
     Write-KitText (Join-Path $KitRoot 'launcher\data\catalog.js') $js
 } catch { }
 
-$Prog['running'] = $false; $Prog['current'] = $null; $Prog['finished'] = (Get-Date).ToString('s')
 Write-Host ''
-Say ([string]::Format((T 'summary'), $okN, $errN, $manualList.Count)) 'Cyan'
+Say ([string]::Format((T 'summary'), $okN, $errN, $manN)) 'Cyan'
 
-if ($manualList.Count -gt 0) {
+# End screen: every package that did not make it, every attempt's reason, and the manual next step (HU, then EN).
+if ($FailList.Count -gt 0) {
+    $StLabel = @{ 'failed' = @('hiba', 'failed'); 'needs-manual' = @('kézi letöltés kell', 'needs a manual download'); 'partial' = @('részleges', 'partial') }
     Write-Host ''
-    Write-Host ('  ' + (T 'manualTitle')) -ForegroundColor Yellow
-    foreach ($m in $manualList) { Write-Host ('   - ' + $m['name'] + '  ' + $m['page']) }
-    Write-Host ('  ' + [string]::Format((T 'manualHelp'), $InboxDir)) -ForegroundColor Yellow
-    if (-not $NoGui -and $OS['windows']) {
+    Write-Host '  Nem sikerült / kézi teendő kell:' -ForegroundColor Yellow
+    Write-Host '  Not done / manual step needed:' -ForegroundColor DarkYellow
+    foreach ($it in $FailList) {
+        $lb = $StLabel[[string]$it['status']]; if (-not $lb) { $lb = @([string]$it['status'], [string]$it['status']) }
+        Write-Host ''
+        Write-Host ('   - ' + $it['name'] + ' [' + $it['id'] + ']  ' + $lb[0] + ' / ' + $lb[1]) -ForegroundColor White
+        foreach ($a in @($it['attempts'])) {
+            if ($null -eq $a -or $a['ok'] -or $a['skipped']) { continue }
+            $tr = ''; if ($a['transport']) { $tr = ' [' + $a['transport'] + ']' }
+            Write-Host ('       ' + $a['rung'] + ' ' + $a['source'] + $tr + ': ' + $a['reason']) -ForegroundColor DarkGray
+        }
+        if ($it['install']) {
+            foreach ($a in @($it['install']['attempts'])) {
+                if ($null -eq $a -or $a['skipped']) { continue }
+                Write-Host ('       install ' + $a['rung'] + ' ' + $a['source'] + ': ' + $a['reason']) -ForegroundColor DarkGray
+            }
+        }
+        if ($it['next']) {
+            Write-Host ('       Teendő: ' + $it['next']['hu']) -ForegroundColor Yellow
+            Write-Host ('       Next:   ' + $it['next']['en']) -ForegroundColor DarkYellow
+        }
+    }
+    Write-Host ''
+    Write-Host ('  Inbox: ' + $InboxDir) -ForegroundColor Yellow
+    $pages = @(); foreach ($it in $FailList) { if ($it['page'] -and -not ($pages -contains $it['page'])) { $pages += $it['page'] } }
+    if ($pages.Count -gt 0 -and -not $NoGui -and $OS['windows']) {
         $a = Read-Host (T 'openPages')
-        if ($a -match '^(i|y|igen|yes)') { foreach ($m in $manualList) { Start-Process $m['page']; Start-Sleep -Milliseconds 400 } }
+        if ($a -match '^(i|y|igen|yes)') { foreach ($pg in $pages) { Start-Process $pg; Start-Sleep -Milliseconds 400 } }
     }
 }
 Save-Progress -Now

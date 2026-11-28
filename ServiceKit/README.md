@@ -159,6 +159,33 @@ multi-part packages use `parts[]`, each with its own sources. Mirrors live in `c
 `node core\migrate-catalog.js` (backup `core\catalog.v1.json`); v1 files still load, an unknown `format` is refused. Dry run:
 `setup.ps1 -NoGui -Ids ... -DryRun`. Tests: `core\test\run-all.ps1`.*
 
+## Forráslétra (SK-2): egy program sem marad ki csendben
+
+- A Telepítő minden részt így keres: **gyorsítótár** `tools\_cache\<csomag>\<verzió>\` (ha a build verziója vagy SHA-256-ja ismert;
+  hash-ellenőrzéssel) → a `sources[]` fokozatai betűrendben (A, B, C…) → a **`tools\_inbox`** mindig utoljára. Egy „latest” build
+  régebbi gyorsítótárbeli példányát csak akkor használja, ha minden forrás és az inbox is hibát adott.
+- Új forrástípusok: `github-tag` (rögzített kiadás, API nélkül), `mirror`, `winget` (csak Windows 10 1809+ és meglévő winget esetén,
+  `winget download`), `scoop-manifest` (url + hash egy Scoop manifestből), `archive-org`, `wayback`.
+- Letöltési módok sorban: HttpWebRequest (`.part` folytatása Range-dzsel, 3 próba, 2/5 mp szünet) → `curl.exe -fL -C - --retry 3`
+  (a Windows sajátja vagy `core\bin\curl.exe`) → BITS (csak interaktív munkamenetben) → bitsadmin (állapot, kilépési kód és méret
+  ellenőrizve) → certutil csak `$KitAllowCertutil` bekapcsolásával. Minden próba után: méret, HTML-szűrés, SHA-256, aláíró.
+- Az eredmény csomagonként `ok` / `partial` / `failed` / `needs-manual`, minden próbálkozás okával: `state\progress.json` és
+  `state\results.json` (`{ "format": "vrg-kit-results", "version": 1 }`). A Telepítő végén és az Irányítópult Telepítő lapján
+  minden hiba látszik az okokkal és a kézi teendővel.
+- Valódi telepítők (msi / inno / nsis) futtatása csak kérésre: `setup.ps1 -Ids nmap -RunInstallers` (csomagonként rákérdez).
+  Létra: A csendes kapcsoló → B `winget install` → C a telepítő kézzel végigkattintva. Sikeres kód: 0, 3010, 1641.
+  A pillanatkép és a napló (SK-4) az `Invoke-KitInstallHook` before/after pontra kerül.
+
+*Source ladder (SK-2): every part is looked for in the cache `tools\_cache\<id>\<version>\` (pinned builds only, hash-checked),
+then in the sources by rung letter, then in `tools\_inbox`, always last; a 'latest' build's older cached copy is used only when
+everything else failed. New source types: github-tag, mirror, winget (Windows 10 1809+ with winget), scoop-manifest,
+archive-org, wayback. Transports: HttpWebRequest with Range resume and retries, curl -fL -C -, BITS (interactive only),
+bitsadmin (state, exit code and size checked), certutil only with `$KitAllowCertutil`. After each attempt: size, HTML sniff,
+SHA-256, signer. Each package ends as ok / partial / failed / needs-manual with every attempt's reason, in state\progress.json
+and state\results.json (vrg-kit-results v1); the Setup end screen and the Dashboard Setup page list every failure with the
+manual next step. Real installers run only with `-RunInstallers` (asked per package): silent switch, then winget install,
+then interactive; exit codes 0, 3010 and 1641 are success. SK-4 fills the `Invoke-KitInstallHook` before/after point.*
+
 ---
 
 ## English

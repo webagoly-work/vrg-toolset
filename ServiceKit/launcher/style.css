@@ -169,6 +169,11 @@ h2 { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
 .chip.manual { background: #4a3a18; color: #f7cf86; }
 .chip.working { background: #3d3216; color: #f7cf86; }
 .chip.skipped { opacity: .6; }
+.chip.partial { background: #4a3a18; color: #f7cf86; }
+.section-head .sub { font-size: 12px; color: #8b949e; margin-top: 2px; }
+.fail-reasons { margin: 6px 0 4px 18px; padding: 0; color: #8b949e; font-size: 12px; overflow-wrap: anywhere; }
+.fail-next { font-size: 13px; margin-top: 4px; }
+.fail-next em { color: #8b949e; }
 .logbox { background: #0e1013; border-radius: 8px; padding: 10px 12px; max-height: 150px; overflow: auto; color: #9aa4ae; white-space: pre-wrap; }
 
 /* ---------------------------------------------------------------- tools view */
@@ -331,6 +336,8 @@ body.light { background: #f4f2ee; color: #1f2328; }
 .light .link-state.live { color: #136c45; }
 .light .link-state.offline { color: #7a5200; }
 .light .manual-row { border-color: #eeeae3; }
+.light .chip.partial { background: #f8e8c8; color: #7a5200; }
+.light .fail-reasons, .light .fail-next em, .light .section-head .sub { color: #6b6b6b; }
 .light .copy-btn { border-color: #d8d2c8; color: #6b737c; }
 .light .pulse { background: #1f9d68; }
 .light .run-card:before { background: #1f9d68; }

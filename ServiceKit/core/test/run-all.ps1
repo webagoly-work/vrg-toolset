@@ -3,7 +3,8 @@
 # A new work package appends its test to $Tests.
 $TestDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Tests = @(
-    'test-sk1.ps1'
+    'test-sk1.ps1',
+    'test-sk2.ps1'
 )
 $exe = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
 $failed = @()

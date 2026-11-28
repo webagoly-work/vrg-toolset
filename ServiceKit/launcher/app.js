@@ -55,7 +55,7 @@
       quick: 'Gyorsindítás', quickEmpty: 'Még nincs telepített program. Nyisd meg a Telepítőt.',
       progTitle: 'Telepítés folyamatban', progDone: 'Telepítés kész', progOf: '{0} / {1} csomag',
       phase_resolve: 'forrás keresése', phase_download: 'letöltés', phase_extract: 'kicsomagolás',
-      st_queued: 'vár', st_working: 'folyamatban', st_ok: 'kész', st_error: 'hiba', st_manual: 'kézi', st_skipped: 'kihagyva',
+      st_queued: 'vár', st_working: 'folyamatban', st_ok: 'kész', st_error: 'hiba', st_manual: 'kézi', st_skipped: 'kihagyva', st_partial: 'részleges',
       toolsTitle: 'Eszközök', toolsLede: 'Minden program a kit tools mappájából fut, telepítés nélkül. A sárga címke kézi letöltést jelent.',
       all: 'Mind', installed: 'Telepítve', missing: 'Hiányzik', runningB: 'Fut', manualB: 'Kézi letöltés',
       w7no: 'Win7-en nem fut', w7part: 'Win7: részben', w7legacy: 'Win7: régebbi verzió',
@@ -126,7 +126,7 @@
       quick: 'Quick launch', quickEmpty: 'Nothing installed yet. Open Setup.',
       progTitle: 'Installing', progDone: 'Setup finished', progOf: '{0} / {1} packages',
       phase_resolve: 'finding source', phase_download: 'downloading', phase_extract: 'extracting',
-      st_queued: 'queued', st_working: 'working', st_ok: 'done', st_error: 'error', st_manual: 'manual', st_skipped: 'skipped',
+      st_queued: 'queued', st_working: 'working', st_ok: 'done', st_error: 'error', st_manual: 'manual', st_skipped: 'skipped', st_partial: 'partial',
       toolsTitle: 'Tools', toolsLede: 'Every program runs from the kit tools folder without installing. A yellow tag means manual download.',
       all: 'All', installed: 'Installed', missing: 'Missing', runningB: 'Running', manualB: 'Manual download',
       w7no: 'Not on Win7', w7part: 'Win7: partial', w7legacy: 'Win7: older version',
@@ -658,12 +658,41 @@
   }
 
   // ------------------------------------------------------------------ setup
+  // Setup results (state\results.json, vrg-kit-results v1): every failure with its reasons and the manual next step.
+  function kitResults() {
+    var r = (S.data && S.data.results) || window.KIT_RESULTS || null;
+    return (r && r.format === 'vrg-kit-results' && r.version === 1 && r.items) ? r : null;
+  }
+  function failuresHtml() {
+    var r = kitResults(), out = { html: '', ids: {} }, rows = '', k, it, i, a, rs, lab, list;
+    var LAB = { 'failed': ['hiba', 'failed'], 'needs-manual': ['kézi letöltés kell', 'needs a manual download'], 'partial': ['részleges', 'partial'] };
+    if (!r) return out;
+    for (k in r.items) if (r.items.hasOwnProperty(k)) {
+      it = r.items[k]; lab = it && LAB[it.status];
+      if (!lab) continue;
+      out.ids[k] = 1; rs = '';
+      list = (it.attempts || []).concat((it.install && it.install.attempts) || []);
+      for (i = 0; i < list.length; i++) {
+        a = list[i];
+        if (!a || a.ok || a.skipped) continue;
+        rs += '<li>' + esc((a.rung || '') + ' ' + (a.source || '') + (a.transport ? ' [' + a.transport + ']' : '') + ': ' + (a.reason || '')) + '</li>';
+      }
+      if (it.error && !rs) rs = '<li>' + esc(it.error) + '</li>';
+      rows += '<div class="manual-row"><div class="app-text"><span class="app-name">' + esc(it.name || k) + '</span> <span class="badge ' + (it.status === 'needs-manual' ? 'manual' : 'warn') + '">' +
+        esc(lab[0]) + ' · <em>' + esc(lab[1]) + '</em></span>' + (rs ? '<ul class="fail-reasons mono">' + rs + '</ul>' : '') +
+        (it.next ? '<div class="fail-next">' + esc(it.next.hu) + '<br><em>' + esc(it.next.en) + '</em></div>' : '') + '</div>' +
+        (it.page ? '<a class="btn" href="' + esc(it.page) + '" target="_blank" rel="noopener" data-act="page" data-pkg="' + esc(k) + '">' + icon('link') + esc(t('page')) + '</a>' : '') + '</div>';
+    }
+    if (rows) out.html = '<div class="section"><div class="section-head"><div><h2>Sikertelen letöltések és teendők</h2><div class="sub"><em>Failed downloads and what to do next</em></div></div>' +
+      '<button type="button" class="btn" style="margin-left:auto" data-act="folder" data-what="inbox">' + icon('folder') + esc(t('openInbox')) + '</button></div><div class="panel">' + rows + '</div></div>';
+    return out;
+  }
   function renderSetup() {
-    var ins = 0, man = 0, miss = 0, i, p, manualH = '';
+    var ins = 0, man = 0, miss = 0, i, p, manualH = '', fails = failuresHtml();
     for (i = 0; i < CAT.packages.length; i++) {
       p = CAT.packages[i];
       if (isInstalled(p.id)) ins++; else if (isManual(p)) { man++; } else miss++;
-      if (isManual(p) && !isInstalled(p.id)) manualH += '<div class="manual-row"><div class="app-text"><span class="app-name">' + esc(p.name) + '</span><div class="app-tip">' + esc(L(p.desc)) + '</div></div>' +
+      if (isManual(p) && !isInstalled(p.id) && !fails.ids[p.id]) manualH += '<div class="manual-row"><div class="app-text"><span class="app-name">' + esc(p.name) + '</span><div class="app-tip">' + esc(L(p.desc)) + '</div></div>' +
         '<a class="btn" href="' + esc(p.page) + '" target="_blank" rel="noopener" data-act="page" data-pkg="' + p.id + '">' + icon('link') + esc(t('page')) + '</a></div>';
     }
     var h = '<h1>' + esc(t('setupTitle')) + '</h1><p class="lede">' + esc(t('setupLede')) + '</p>';
@@ -673,6 +702,7 @@
       '<button type="button" class="btn" data-act="setup-core">' + esc(t('setupCore')) + '</button><button type="button" class="btn" data-act="setup-update">' + icon('refresh') + esc(t('setupUpdate')) + '</button>' +
       '<button type="button" class="btn ghost" data-act="folder" data-what="kit">' + icon('folder') + esc(t('kitFolder')) + '</button><button type="button" class="btn ghost" data-act="folder" data-what="logs">' + icon('folder') + esc(t('openLogs')) + '</button></div>';
     h += '<div id="progressBox2"></div>';
+    h += fails.html;
     if (manualH) h += '<div class="section"><div class="section-head"><h2>' + esc(t('manualTitle')) + '</h2><button type="button" class="btn" style="margin-left:auto" data-act="folder" data-what="inbox">' + icon('folder') + esc(t('openInbox')) + '</button></div>' +
       '<p class="lede">' + esc(t('manualHelp')) + '</p><div class="panel">' + manualH + '</div></div>';
     if (S.live) h += integrityHtml();
@@ -1062,7 +1092,7 @@
     if (S.view === 'dash') renderQuickIfChanged();
     if (S.view === 'tools') renderTools();
     if (S.view === 'safe' && JSON.stringify(safe()) !== S.sigSafe) { S.sigSafe = JSON.stringify(safe()); renderSafe(); }
-    if (S.view === 'setup') { var ig = JSON.stringify((S.data && S.data.integrity) || null) + (taskRunning() ? 1 : 0); if (ig !== S.sigInt) { S.sigInt = ig; renderSetup(); } }
+    if (S.view === 'setup') { var ig = JSON.stringify((S.data && S.data.integrity) || null) + (taskRunning() ? 1 : 0) + JSON.stringify(kitResults()); if (ig !== S.sigInt) { S.sigInt = ig; renderSetup(); } }
     jobsTick();
     pbTick();
   }

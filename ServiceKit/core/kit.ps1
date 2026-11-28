@@ -319,8 +319,8 @@ function Get-KitBuildParts($Build) {
     return ,@($one)
 }
 
-# The source Setup uses today (SK-1): the first non-mirror, non-inbox rung, else the inbox rung.
-# Walking every rung in order is SK-2.
+# The first network rung (not a mirror, not the inbox), else the inbox rung: what -DryRun marks with *.
+# Setup itself walks every rung in order (Get-KitPackagePart).
 function Get-KitPrimarySource($Part) {
     $inbox = $null
     foreach ($s in @(Get-Key $Part 'sources' @())) {
@@ -392,6 +392,10 @@ function Get-KitSourceLabel($Src) {
         'scrape'        { return 'scrape ' + (Get-Key $Src 'page' '') }
         'sfrss'         { return 'sfrss ' + (Get-Key $Src 'project' '') + ' /' + (Get-Key $Src 'regex' '') + '/' }
         'mirror'        { return 'mirror ' + (Get-Key $Src 'mirror' '') }
+        'winget'        { return 'winget ' + (Get-Key $Src 'id' '') }
+        'scoop-manifest' { return 'scoop-manifest ' + (Get-Key $Src 'manifest' '') }
+        'archive-org'   { $u = Get-Key $Src 'url' $null; if (-not $u) { $u = [string](Get-Key $Src 'item' '') + '/' + (Get-Key $Src 'file' '') }; return 'archive-org ' + $u }
+        'wayback'       { return 'wayback ' + (Get-Key $Src 'url' '') }
         'inbox'         { return 'inbox /' + (Get-Key $Src 'inbox' '') + '/' }
         'manual'        { return 'inbox /' + (Get-Key $Src 'inbox' '') + '/' }
     }
@@ -446,10 +450,50 @@ function Set-KitTls {
 }
 $script:TlsOk = Set-KitTls
 
+# Transport ladder switches (SK-2). A caller (or a test) may change them after dot-sourcing kit.ps1;
+# a separate Setup process takes them from the VRG_KIT_* environment variables below.
+#   http      HttpWebRequest stream into <file>.part, Range resume, $KitHttpTries tries, $KitRetryDelays seconds between them
+#   curl      curl.exe -fL -C - --retry $KitCurlRetry (System32, or core\bin\curl.exe on Windows 7 / 8.1)
+#   bits      Start-BitsTransfer, interactive sessions only (BITS fails under services / SYSTEM / remoting)
+#   bitsadmin the same service through bitsadmin.exe, exit code and size checked
+#   certutil  off unless $KitAllowCertutil (a well-known flagged downloader)
+function Get-KitEnvNumbers([string]$Text, $Default) {
+    if (-not $Text) { return ,$Default }
+    $out = @(); foreach ($x in ($Text -split '[,; ]+')) { if ($x -ne '') { $out += [double]$x } }
+    return ,$out
+}
+$KitNoHttp        = ($env:VRG_KIT_NOHTTP -eq '1')
+$KitNoCurl        = ($env:VRG_KIT_NOCURL -eq '1')
+$KitNoBits        = ($env:VRG_KIT_NOBITS -eq '1')
+$KitAllowCertutil = ($env:VRG_KIT_CERTUTIL -eq '1')
+$KitTransports    = @('http', 'curl', 'bits', 'bitsadmin', 'certutil')   # the order tried; a test may narrow it
+$KitHttpTries     = 3
+$KitRetryDelays   = Get-KitEnvNumbers $env:VRG_KIT_RETRY_DELAYS @(2, 5, 15)
+$KitCurlRetry     = 3; if ($env:VRG_KIT_CURL_RETRY) { $KitCurlRetry = [int]$env:VRG_KIT_CURL_RETRY }
+$KitBitsTimeout   = 120; if ($env:VRG_KIT_BITS_TIMEOUT) { $KitBitsTimeout = [int]$env:VRG_KIT_BITS_TIMEOUT }   # seconds without progress
+$KitTimeoutMs     = 60000
+$KitInteractive   = $null; if ($env:VRG_KIT_INTERACTIVE) { $KitInteractive = ($env:VRG_KIT_INTERACTIVE -eq '1') }
+$KitCurlExe       = $env:VRG_KIT_CURL     # explicit curl.exe (tests); empty = look it up
+
+function Wait-KitSeconds($Seconds) {
+    $ms = [int]([double]$Seconds * 1000)
+    if ($ms -gt 0) { Start-Sleep -Milliseconds $ms }
+}
+
+function Test-KitInteractive {
+    if ($null -ne $KitInteractive) { return [bool]$KitInteractive }
+    try { return [Environment]::UserInteractive } catch { return $false }
+}
+
+# curl.exe: the explicit one, else Windows' own (10 1803+), else a bundled core\bin\curl.exe (Windows 7 / 8.1).
 function Get-CurlExe {
-    if (-not $env:SystemRoot) { return $null }
-    $c = Join-Path $env:SystemRoot 'System32\curl.exe'
-    if (Test-Path $c) { return $c }
+    if ($KitCurlExe) { if (Test-Path -LiteralPath $KitCurlExe) { return $KitCurlExe }; return $null }
+    if ($env:SystemRoot) {
+        $c = Join-Path $env:SystemRoot 'System32\curl.exe'
+        if (Test-Path $c) { return $c }
+    }
+    $b = Join-Path $BinDir 'curl.exe'
+    if (Test-Path $b) { return $b }
     return $null
 }
 
@@ -461,72 +505,336 @@ function Get-KitWebString([string]$Url, [string]$UA = $KitUA) {
         return $wc.DownloadString($Url)
     } catch {
         $err = $_.Exception.Message
-        $curl = Get-CurlExe
+        $curl = $null; if (-not $KitNoCurl) { $curl = Get-CurlExe }
         if ($curl) {
-            $out = & $curl -sSL -A $UA $Url 2>$null
-            if ($LASTEXITCODE -eq 0 -and $out) { return ($out -join "`n") }
+            $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+            # -f: an HTTP error page is a failure, not the text we asked for.
+            $out = & $curl -fsSL -A $UA $Url 2>$null
+            $code = $LASTEXITCODE
+            $ErrorActionPreference = $old
+            if ($code -eq 0 -and $out) { return ($out -join "`n") }
         }
         throw "Web request failed: $Url ($err)"
     }
 }
 
-# Streams a URL to a file and calls $OnProgress with (bytesDone, bytesTotal).
-function Invoke-KitDownload([string]$Url, [string]$OutFile, [scriptblock]$OnProgress, [string]$UA = $KitUA) {
-    $tmp = $OutFile + '.part'
-    if (Test-Path $tmp) { Remove-Item $tmp -Force }
-    $ok = $false; $err = ''
+# The HTTP status inside a (wrapped) WebException, 0 when there is none.
+function Get-KitWebStatus($Ex) {
+    $e = $Ex
+    while ($e) {
+        if ($e -is [System.Net.WebException]) {
+            if ($e.Response) { try { return [int]$e.Response.StatusCode } catch { } }
+            return 0
+        }
+        $e = $e.InnerException
+    }
+    return 0
+}
+
+function Get-KitWebReason($Ex) {
+    $e = $Ex
+    while ($e) {
+        if ($e -is [System.Net.WebException]) {
+            if ($e.Response) {
+                $d = ''; try { $d = [string]$e.Response.StatusDescription } catch { }
+                return ('HTTP ' + (Get-KitWebStatus $e) + ' ' + $d).Trim()
+            }
+            return ([string]$e.Status + ': ' + $e.Message)
+        }
+        if (-not $e.InnerException) { return $e.Message }
+        $e = $e.InnerException
+    }
+    return 'unknown error'
+}
+
+# 4xx answers do not change on a retry or another transport (408 timeout and 429 rate limit do).
+function Test-KitPermanentStatus([int]$Code) { return ($Code -ge 400 -and $Code -lt 500 -and $Code -ne 408 -and $Code -ne 429) }
+
+# One HttpWebRequest try into $Tmp; continues an existing $Tmp with a Range request.
+# Returns @{ ok; reason; permanent; code }.
+function Invoke-KitHttpTry([string]$Url, [string]$Tmp, [scriptblock]$OnProgress, [string]$UA) {
+    $have = [long]0
+    if (Test-Path -LiteralPath $Tmp) { $have = [long](Get-Item -LiteralPath $Tmp).Length }
+    $resp = $null; $in = $null; $fs = $null
     try {
         $req = [System.Net.HttpWebRequest]::Create($Url)
         $req.UserAgent = $UA
         $req.AllowAutoRedirect = $true
         $req.MaximumAutomaticRedirections = 20
-        $req.Timeout = 60000
-        $req.ReadWriteTimeout = 120000
-        $resp = $req.GetResponse()
-        $total = $resp.ContentLength
-        $in = $resp.GetResponseStream()
-        $fs = New-Object System.IO.FileStream($tmp, [System.IO.FileMode]::Create)
-        $buf = New-Object byte[] 262144
-        $done = 0; $last = [DateTime]::MinValue
-        try {
-            while (($n = $in.Read($buf, 0, $buf.Length)) -gt 0) {
-                $fs.Write($buf, 0, $n); $done += $n
-                if ($OnProgress -and (([DateTime]::Now - $last).TotalMilliseconds -gt 250)) {
-                    & $OnProgress $done $total; $last = [DateTime]::Now
-                }
-            }
-        } finally { $fs.Close(); $in.Close(); $resp.Close() }
-        if ($OnProgress) { & $OnProgress $done $total }
-        $ok = $true
-    } catch { $err = $_.Exception.Message }
-
-    if (-not $ok) {
-        $curl = Get-CurlExe
-        if ($curl) {
-            Write-KitLog "WebClient failed ($err), retrying with curl: $Url" 'WARN' | Out-Null
-            & $curl -sSL -A $UA -o $tmp $Url 2>$null
-            if ($LASTEXITCODE -eq 0 -and (Test-Path $tmp)) { $ok = $true }
+        $req.Timeout = $KitTimeoutMs
+        $req.ReadWriteTimeout = 2 * $KitTimeoutMs
+        if ($have -gt 0) {
+            if ($have -le [int]::MaxValue) { $req.AddRange([int]$have) } else { $req.AddRange([long]$have) }   # AddRange(long) needs .NET 4
         }
+        try { $resp = $req.GetResponse() } catch {
+            $code = Get-KitWebStatus $_.Exception
+            if ($code -eq 416 -and $have -gt 0) {
+                Remove-Item -LiteralPath $Tmp -Force -ErrorAction SilentlyContinue
+                return @{ ok = $false; reason = 'HTTP 416 on resume, starting over'; permanent = $false; code = 416 }
+            }
+            return @{ ok = $false; reason = (Get-KitWebReason $_.Exception); permanent = (Test-KitPermanentStatus $code); code = $code }
+        }
+        $code = [int]$resp.StatusCode
+        $mode = [System.IO.FileMode]::Create
+        $start = [long]0
+        if ($have -gt 0 -and $code -eq 206) {
+            $cr = [string]$resp.Headers['Content-Range']
+            $m = [regex]::Match($cr, 'bytes\s+(\d+)-')
+            if ($m.Success -and [long]$m.Groups[1].Value -eq $have) { $mode = [System.IO.FileMode]::Append; $start = $have }
+            else {
+                Remove-Item -LiteralPath $Tmp -Force -ErrorAction SilentlyContinue
+                return @{ ok = $false; reason = "resume answered with the wrong range ($cr), starting over"; permanent = $false; code = 206 }
+            }
+        }
+        $len = [long]$resp.ContentLength
+        $total = [long]-1; if ($len -ge 0) { $total = $len + $start }
+        $in = $resp.GetResponseStream()
+        $fs = New-Object System.IO.FileStream($Tmp, $mode)
+        $buf = New-Object byte[] 262144
+        $done = $start; $last = [DateTime]::MinValue
+        while (($n = $in.Read($buf, 0, $buf.Length)) -gt 0) {
+            $fs.Write($buf, 0, $n); $done += $n
+            if ($OnProgress -and (([DateTime]::Now - $last).TotalMilliseconds -gt 250)) { & $OnProgress $done $total; $last = [DateTime]::Now }
+        }
+        if ($OnProgress) { & $OnProgress $done $total }
+        if ($total -ge 0 -and $done -lt $total) {
+            return @{ ok = $false; reason = "connection closed after $done of $total bytes"; permanent = $false; code = $code }
+        }
+        return @{ ok = $true; reason = ''; permanent = $false; code = $code }
+    } catch {
+        return @{ ok = $false; reason = ('transfer broke off: ' + (Get-KitWebReason $_.Exception)); permanent = $false; code = 0 }
+    } finally {
+        if ($fs) { try { $fs.Close() } catch { } }
+        if ($in) { try { $in.Close() } catch { } }
+        if ($resp) { try { $resp.Close() } catch { } }
     }
-    if (-not $ok -and $env:SystemRoot -and (Test-Path (Join-Path $env:SystemRoot 'System32\bitsadmin.exe'))) {
-        Write-KitLog "Retrying with BITS: $Url" 'WARN' | Out-Null
-        & bitsadmin.exe /transfer ServiceKit /download /priority foreground $Url $tmp 2>&1 | Out-Null
-        if (Test-Path $tmp) { $ok = $true }
-    }
-    if (-not $ok) { throw "Download failed: $err" }
+}
 
-    # Reject HTML pages masquerading as downloads (mirror pickers, login walls).
-    $head = New-Object byte[] 512
-    $fs2 = [System.IO.File]::OpenRead($tmp)
-    try { $read = $fs2.Read($head, 0, 512) } finally { $fs2.Close() }
-    $txt = [System.Text.Encoding]::ASCII.GetString($head, 0, $read).TrimStart().ToLower()
-    $isArchiveExpected = ($OutFile -match '\.(zip|7z|exe|msi|iso)$')
-    if ($isArchiveExpected -and ($txt.StartsWith('<!doctype html') -or $txt.StartsWith('<html') -or $txt.StartsWith('<?xml'))) {
-        Remove-Item $tmp -Force
-        throw 'The server returned a web page instead of the file (download page changed or needs a click).'
+function Invoke-KitHttpTransport([string]$Url, [string]$Tmp, [scriptblock]$OnProgress, [string]$UA) {
+    $reasons = @(); $r = $null
+    for ($i = 0; $i -lt $KitHttpTries; $i++) {
+        if ($i -gt 0) {
+            $d = 0; $dl = @($KitRetryDelays)
+            if ($dl.Count -gt 0) { if ($i - 1 -lt $dl.Count) { $d = $dl[$i - 1] } else { $d = $dl[$dl.Count - 1] } }
+            Wait-KitSeconds $d
+        }
+        $r = Invoke-KitHttpTry $Url $Tmp $OnProgress $UA
+        if ($r['ok']) { return $r }
+        $reasons += ('try ' + ($i + 1) + ': ' + $r['reason'])
+        if ($r['permanent']) { break }
     }
-    if (Test-Path $OutFile) { Remove-Item $OutFile -Force }
-    Move-Item $tmp $OutFile -Force
+    return @{ ok = $false; reason = ($reasons -join '; '); permanent = $r['permanent'] }
+}
+
+function Invoke-KitCurlTransport([string]$Url, [string]$Tmp, [string]$UA) {
+    $curl = Get-CurlExe
+    if (-not $curl) { return @{ ok = $false; skip = $true; reason = 'curl.exe not found (Windows 10 1803+, or put curl.exe in core\bin)' } }
+    $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $code = 0; $msg = ''
+    for ($k = 0; $k -lt 2; $k++) {
+        $a = @('-fL', '-sS', '-C', '-', '--retry', [string]$KitCurlRetry, '--connect-timeout', '30', '-A', $UA, '-o', $Tmp, $Url)
+        $o = @(& $curl $a 2>&1)
+        $code = $LASTEXITCODE
+        $msg = (($o | ForEach-Object { [string]$_ }) -join ' ').Trim()
+        if ($code -eq 33 -and $k -eq 0) { Remove-Item -LiteralPath $Tmp -Force -ErrorAction SilentlyContinue; continue }   # server refused the resume range
+        break
+    }
+    $ErrorActionPreference = $old
+    if ($code -eq 0 -and (Test-Path -LiteralPath $Tmp)) { return @{ ok = $true; reason = '' } }
+    $perm = $false
+    $m = [regex]::Match($msg, 'error: (\d{3})')
+    if ($code -eq 22 -and $m.Success) { $perm = Test-KitPermanentStatus ([int]$m.Groups[1].Value) }
+    if (-not $msg) { $msg = 'no message' }
+    return @{ ok = $false; reason = ('curl exit ' + $code + ': ' + $msg); permanent = $perm }
+}
+
+function Invoke-KitBitsTransport([string]$Url, [string]$Tmp) {
+    if (-not (Test-KitInteractive)) { return @{ ok = $false; skip = $true; reason = 'BITS needs an interactive session' } }
+    try { Import-Module BitsTransfer -ErrorAction Stop } catch { return @{ ok = $false; skip = $true; reason = 'BitsTransfer module missing' } }
+    if (Test-Path -LiteralPath $Tmp) { Remove-Item -LiteralPath $Tmp -Force }
+    $job = $null
+    try {
+        $job = Start-BitsTransfer -Source $Url -Destination $Tmp -Asynchronous -Priority Foreground -DisplayName 'ServiceKit' -ErrorAction Stop
+        $lastBytes = [long]-1; $lastMove = [DateTime]::Now
+        while ($true) {
+            $st = [string]$job.JobState
+            if ($st -eq 'Transferred') { Complete-BitsTransfer -BitsJob $job -ErrorAction Stop; $job = $null; return @{ ok = $true; reason = '' } }
+            if ($st -eq 'Error' -or $st -eq 'TransientError' -or $st -eq 'Cancelled') {
+                $why = ''; try { $why = ([string]$job.ErrorDescription).Trim() } catch { }
+                try { $why = ('0x' + ('{0:X8}' -f ([long]$job.InternalErrorCode -band 0xFFFFFFFFL)) + ' ' + $why).Trim() } catch { }
+                return @{ ok = $false; reason = ('BITS ' + $st + ': ' + $why) }
+            }
+            $b = [long]0; try { $b = [long]$job.BytesTransferred } catch { }
+            if ($b -ne $lastBytes) { $lastBytes = $b; $lastMove = [DateTime]::Now }
+            if (([DateTime]::Now - $lastMove).TotalSeconds -gt $KitBitsTimeout) { return @{ ok = $false; reason = ('BITS made no progress for ' + $KitBitsTimeout + ' s (' + $st + ')') } }
+            Start-Sleep -Milliseconds 250
+        }
+    } catch {
+        return @{ ok = $false; reason = ('BITS: ' + $_.Exception.Message) }
+    } finally {
+        if ($job) { try { Remove-BitsTransfer -BitsJob $job -ErrorAction SilentlyContinue } catch { } }
+    }
+}
+
+function Invoke-KitBitsAdmin([string[]]$ArgList) {
+    $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $o = @(& bitsadmin.exe $ArgList 2>&1)
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $old
+    return @{ code = $code; out = (($o | ForEach-Object { [string]$_ }) -join "`n").Trim() }
+}
+
+function Invoke-KitBitsadminTransport([string]$Url, [string]$Tmp) {
+    if (-not (Test-KitInteractive)) { return @{ ok = $false; skip = $true; reason = 'bitsadmin needs an interactive session' } }
+    if (-not ($env:SystemRoot -and (Test-Path (Join-Path $env:SystemRoot 'System32\bitsadmin.exe')))) { return @{ ok = $false; skip = $true; reason = 'bitsadmin.exe not found' } }
+    if (Test-Path -LiteralPath $Tmp) { Remove-Item -LiteralPath $Tmp -Force }
+    $job = 'ServiceKit-' + [guid]::NewGuid().ToString('N').Substring(0, 12)
+    $r = Invoke-KitBitsAdmin @('/rawreturn', '/create', '/download', $job)
+    if ($r['code'] -ne 0) { return @{ ok = $false; reason = ('bitsadmin /create exit ' + $r['code'] + ': ' + $r['out']) } }
+    $fail = $null
+    try {
+        foreach ($step in @(@('/rawreturn', '/addfile', $job, $Url, $Tmp), @('/rawreturn', '/setpriority', $job, 'FOREGROUND'),
+                            @('/rawreturn', '/setnoprogresstimeout', $job, [string]$KitBitsTimeout), @('/rawreturn', '/resume', $job))) {
+            $r = Invoke-KitBitsAdmin $step
+            if ($r['code'] -ne 0) { $fail = ('bitsadmin ' + $step[1] + ' exit ' + $r['code'] + ': ' + $r['out']); break }
+        }
+        $lastBytes = ''; $lastMove = [DateTime]::Now
+        while (-not $fail) {
+            $st = (Invoke-KitBitsAdmin @('/rawreturn', '/getstate', $job))['out']
+            $m = [regex]::Match($st, 'TRANSIENT_ERROR|ERROR|TRANSFERRED|ACKNOWLEDGED|CANCELLED|QUEUED|CONNECTING|TRANSFERRING|SUSPENDED')
+            $st = ''; if ($m.Success) { $st = $m.Value }
+            if ($st -eq 'TRANSFERRED') {
+                $tot = (Invoke-KitBitsAdmin @('/rawreturn', '/getbytestotal', $job))['out']
+                $r = Invoke-KitBitsAdmin @('/rawreturn', '/complete', $job)
+                if ($r['code'] -ne 0) { $fail = ('bitsadmin /complete exit ' + $r['code'] + ': ' + $r['out']); break }
+                $job = $null
+                if (-not (Test-Path -LiteralPath $Tmp)) { $fail = 'bitsadmin reported success but wrote no file'; break }
+                $len = [long](Get-Item -LiteralPath $Tmp).Length
+                if ($len -le 0) { $fail = 'bitsadmin wrote an empty file'; break }
+                if ($tot -match '^\d+$' -and [long]$tot -gt 0 -and [long]$tot -ne $len) { $fail = "bitsadmin wrote $len of $tot bytes"; break }
+                return @{ ok = $true; reason = '' }
+            }
+            if ($st -eq 'ERROR' -or $st -eq 'TRANSIENT_ERROR' -or $st -eq 'CANCELLED' -or $st -eq 'ACKNOWLEDGED') {
+                $e = (Invoke-KitBitsAdmin @('/rawreturn', '/geterror', $job))['out']
+                $fail = ('bitsadmin ' + $st + ': ' + (($e -split "`n") -join ' ')); break
+            }
+            $b = (Invoke-KitBitsAdmin @('/rawreturn', '/getbytestransferred', $job))['out']
+            if ($b -ne $lastBytes) { $lastBytes = $b; $lastMove = [DateTime]::Now }
+            if (([DateTime]::Now - $lastMove).TotalSeconds -gt $KitBitsTimeout) { $fail = ('bitsadmin made no progress for ' + $KitBitsTimeout + ' s (' + $st + ')'); break }
+            Start-Sleep -Milliseconds 300
+        }
+    } finally {
+        if ($job) { [void](Invoke-KitBitsAdmin @('/rawreturn', '/cancel', $job)) }
+    }
+    if (Test-Path -LiteralPath $Tmp) { Remove-Item -LiteralPath $Tmp -Force -ErrorAction SilentlyContinue }
+    return @{ ok = $false; reason = $fail }
+}
+
+function Invoke-KitCertutilTransport([string]$Url, [string]$Tmp) {
+    if (-not $KitAllowCertutil) { return @{ ok = $false; skip = $true; reason = 'certutil is off (opt-in: $KitAllowCertutil)' } }
+    if (Test-Path -LiteralPath $Tmp) { Remove-Item -LiteralPath $Tmp -Force }
+    $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $o = @(& certutil.exe -urlcache -split -f $Url $Tmp 2>&1)
+    $code = $LASTEXITCODE
+    [void](& certutil.exe -urlcache $Url delete 2>&1)
+    $ErrorActionPreference = $old
+    if ($code -eq 0 -and (Test-Path -LiteralPath $Tmp) -and (Get-Item -LiteralPath $Tmp).Length -gt 0) { return @{ ok = $true; reason = '' } }
+    if (Test-Path -LiteralPath $Tmp) { Remove-Item -LiteralPath $Tmp -Force -ErrorAction SilentlyContinue }
+    return @{ ok = $false; reason = ('certutil exit ' + $code + ': ' + ((($o | ForEach-Object { [string]$_ }) -join ' ').Trim())) }
+}
+
+# Checks a file against what the build says about it. $null = fine, else @{ reason; content }
+# (content = the bytes themselves are wrong, so another transport for the same URL will not help).
+function Test-KitFile([string]$Path, $Expect, [string]$Name) {
+    if (-not (Test-Path -LiteralPath $Path)) { return @{ reason = 'file missing'; content = $false } }
+    if (-not $Name) { $Name = $Path }
+    $len = [long](Get-Item -LiteralPath $Path).Length
+    $size = Get-Key $Expect 'size' $null
+    if ($size -and [double]$size -gt 0) {
+        if ([double]$len -ne [double]$size) { return @{ reason = "size $len bytes, the catalogue says $size"; content = ($len -gt [double]$size) } }
+    } elseif ($len -le 0) { return @{ reason = 'empty file (0 bytes)'; content = $false } }
+    # An HTML page saved under an archive / program name: a mirror picker, a login wall or an error page.
+    $head = New-Object byte[] 512
+    $fs = [System.IO.File]::OpenRead($Path)
+    try { $read = $fs.Read($head, 0, 512) } finally { $fs.Close() }
+    $txt = [System.Text.Encoding]::ASCII.GetString($head, 0, $read).TrimStart().ToLower()
+    if (($Name -match '\.(zip|7z|exe|msi|iso|msix|cab|img)$') -and ($txt.StartsWith('<!doctype html') -or $txt.StartsWith('<html') -or $txt.StartsWith('<?xml') -or $txt.StartsWith('<head'))) {
+        return @{ reason = 'the server sent a web page instead of the file (download page changed or needs a click)'; content = $true }
+    }
+    $sha = [string](Get-Key $Expect 'sha256' '')
+    if ($sha) {
+        $got = Get-KitHash $Path
+        if ($got -ne $sha.ToLower()) { return @{ reason = ('SHA-256 mismatch: got ' + $got.Substring(0, 16) + '..., the catalogue says ' + $sha.ToLower().Substring(0, [Math]::Min(16, $sha.Length)) + '...'); content = $true } }
+    }
+    $signer = [string](Get-Key $Expect 'signer' '')
+    if ($signer -and $read -ge 2 -and $head[0] -eq 0x4D -and $head[1] -eq 0x5A) {
+        $sg = Get-KitSigner $Path
+        if ($sg['status'] -ne 'Valid') { return @{ reason = ('Authenticode signature ' + $sg['status'] + ', expected a valid one from ' + $signer); content = $true } }
+        if ($sg['signer'] -ne $signer) { return @{ reason = ('signed by "' + $sg['signer'] + '", the catalogue says "' + $signer + '"'); content = $true } }
+    }
+    return $null
+}
+
+# Downloads $Url to $OutFile through the transport ladder (http -> curl -> bits -> bitsadmin -> certutil);
+# every attempt is checked with Test-KitFile before <file>.part becomes the file. Never throws.
+# Returns @{ ok; transport; attempts = @( @{ transport; reason; skipped } ) }.
+function Invoke-KitFetch([string]$Url, [string]$OutFile, [scriptblock]$OnProgress, [string]$UA = $KitUA, $Expect = $null) {
+    if (-not $UA) { $UA = $KitUA }
+    $tmp = $OutFile + '.part'; $mark = $OutFile + '.part.src'
+    # A .part left by an earlier run is continued only when it came from the same URL.
+    if (Test-Path -LiteralPath $tmp) {
+        $prev = ''; if (Test-Path -LiteralPath $mark) { try { $prev = (Read-KitText $mark).Trim() } catch { } }
+        if ($prev -ne $Url) { Remove-Item -LiteralPath $tmp -Force }
+    }
+    try { Write-KitText $mark $Url } catch { }
+    $att = @()
+    foreach ($t in @($KitTransports)) {
+        $r = $null
+        switch ($t) {
+            'http'      { if ($KitNoHttp) { $r = @{ ok = $false; skip = $true; reason = 'turned off' } } else { $r = Invoke-KitHttpTransport $Url $tmp $OnProgress $UA } }
+            'curl'      { if ($KitNoCurl) { $r = @{ ok = $false; skip = $true; reason = 'turned off' } } else { $r = Invoke-KitCurlTransport $Url $tmp $UA } }
+            'bits'      { if ($KitNoBits) { $r = @{ ok = $false; skip = $true; reason = 'turned off' } } else { $r = Invoke-KitBitsTransport $Url $tmp } }
+            'bitsadmin' { if ($KitNoBits) { $r = @{ ok = $false; skip = $true; reason = 'turned off' } } else { $r = Invoke-KitBitsadminTransport $Url $tmp } }
+            'certutil'  { $r = Invoke-KitCertutilTransport $Url $tmp }
+        }
+        if ($r['ok']) {
+            $bad = Test-KitFile $tmp $Expect $OutFile
+            if (-not $bad) {
+                if (Test-Path -LiteralPath $OutFile) { Remove-Item -LiteralPath $OutFile -Force }
+                Move-Item -LiteralPath $tmp -Destination $OutFile -Force
+                Remove-Item -LiteralPath $mark -Force -ErrorAction SilentlyContinue
+                $att += @{ transport = $t; reason = ''; skipped = $false; ok = $true }
+                return @{ ok = $true; transport = $t; attempts = $att }
+            }
+            $att += @{ transport = $t; reason = $bad['reason']; skipped = $false; ok = $false }
+            Write-KitLog ("$t $Url : " + $bad['reason']) 'WARN' | Out-Null
+            Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+            if ($bad['content']) { break }      # the same bytes would come over any transport
+            continue
+        }
+        $att += @{ transport = $t; reason = [string]$r['reason']; skipped = [bool]$r['skip']; ok = $false }
+        if (-not $r['skip']) { Write-KitLog ("$t failed ($($r['reason'])): $Url") 'WARN' | Out-Null }
+        if ($r['permanent']) { break }          # 404 / 403 / 410: the server said no, every transport would hear the same
+    }
+    return @{ ok = $false; transport = $null; attempts = $att }
+}
+
+function Format-KitAttempts($Attempts) {
+    $s = @()
+    foreach ($a in @($Attempts)) {
+        if ($null -eq $a -or $a['ok'] -or $a['skipped']) { continue }
+        $p = ''
+        if (Get-Key $a 'rung' $null) { $p = [string]$a['rung'] + ' ' }
+        if (Get-Key $a 'transport' $null) { $p += [string]$a['transport'] + ': ' }
+        $s += ($p + [string]$a['reason'])
+    }
+    return ($s -join ' | ')
+}
+
+# Kept for callers that want an exception (7-Zip bootstrap): throws with every attempt's reason.
+function Invoke-KitDownload([string]$Url, [string]$OutFile, [scriptblock]$OnProgress, [string]$UA = $KitUA, $Expect = $null) {
+    $r = Invoke-KitFetch $Url $OutFile $OnProgress $UA $Expect
+    if (-not $r['ok']) { throw ('Download failed: ' + (Format-KitAttempts $r['attempts'])) }
 }
 
 # ---------------------------------------------------------------- Source resolution
@@ -614,6 +922,20 @@ function Resolve-KitSource($Src) {
             }
             if (-not $r) { throw "No file matching '$($Src['regex'])' in SourceForge project $p" }
         }
+        'archive-org' {
+            # { url } as is, or { item, file } -> https://archive.org/download/<item>/<file>
+            $u = Get-Key $Src 'url' $null
+            if (-not $u) { $u = 'https://archive.org/download/' + $Src['item'] + '/' + [System.Uri]::EscapeDataString([string]$Src['file']) }
+            $r = @{ url = $u; file = (Get-KitUrlFileName @{ url = $u }); version = '' }
+        }
+        'wayback' {
+            # { url, ts } -> https://web.archive.org/web/<ts>id_/<url> (id_ = the raw bytes, no Wayback toolbar)
+            $orig = [string]$Src['url']; $u = $orig
+            if ($u -notmatch '^https?://web\.archive\.org/') { $u = 'https://web.archive.org/web/' + (Get-Key $Src 'ts' '2') + 'id_/' + $orig }
+            $r = @{ url = $u; file = (Get-KitUrlFileName @{ url = $orig }); version = '' }
+        }
+        'scoop-manifest' { $r = Resolve-KitScoopManifest $Src }
+        'winget' { throw 'WINGET: use Invoke-KitWingetDownload' }
         'manual' { throw 'MANUAL' }
         'inbox'  { throw 'MANUAL' }
         'mirror' { throw 'MIRROR: use Resolve-KitMirror' }
@@ -740,4 +1062,510 @@ function Get-KitSlug([string]$s) {
     if (-not $o) { $o = 'ugyfel' }
     if ($o.Length -gt 40) { $o = $o.Substring(0, 40) }
     return $o
+}
+
+# ---------------------------------------------------------------- Source ladder (SK-2)
+# A build part is fetched from: the local cache tools\_cache\<id>\<version>\ -> its sources in rung order (A, B, C, ...)
+# -> tools\_inbox last. The cache comes first only for a pinned build (version or SHA-256); a 'latest' build's older
+# cached copy is used only when every source and the inbox failed.
+# Every failed rung and transport is kept with its reason; nothing is skipped silently.
+$KitCacheDir   = Join-Path $ToolsDir '_cache'
+$KitCacheMaxMB = 1024        # bigger files (ISO images) are not copied into the cache
+$KitWingetExe  = $env:VRG_KIT_WINGET
+
+function Find-KitInboxFile([string]$Pattern) {
+    if (-not $Pattern) { return $null }
+    $hit = @(Get-ChildItem -LiteralPath $InboxDir -Force -ErrorAction SilentlyContinue |
+        Where-Object { -not $_.PSIsContainer -and $_.Name -match $Pattern } | Sort-Object LastWriteTime -Descending)
+    if ($hit.Count -gt 0) { return $hit[0].FullName }
+    return $null
+}
+
+# winget only on Windows 10 1809 (17763)+ and only when it is really there (App Installer registered).
+function Get-KitWinget {
+    $v = [Environment]::OSVersion.Version
+    if ($v.Major -lt 10 -or $v.Build -lt 17763) { return $null }
+    if ($KitWingetExe) { if (Test-Path -LiteralPath $KitWingetExe) { return $KitWingetExe }; return $null }
+    $c = @(Get-Command winget.exe -ErrorAction SilentlyContinue)
+    if ($c.Count -gt 0) { return [string]$c[0].Definition }
+    if ($env:LOCALAPPDATA) { $p = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\winget.exe'; if (Test-Path $p) { return $p } }
+    return $null
+}
+
+function Invoke-KitExternal([string]$Exe, [string[]]$ArgList) {
+    $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $o = @(& $Exe $ArgList 2>&1)
+    $code = $LASTEXITCODE
+    $ErrorActionPreference = $old
+    return @{ code = $code; out = (($o | ForEach-Object { [string]$_ }) -join "`n").Trim() }
+}
+
+function Format-KitExitCode($Code) {
+    if ($null -eq $Code) { return '?' }
+    $c = [long]$Code
+    if ($c -lt 0) { return ([string]$c + ' (0x' + ('{0:X8}' -f ([long]$c -band 0xFFFFFFFFL)) + ')') }
+    return [string]$c
+}
+
+function Get-KitTail([string]$Text, [int]$Max = 200) {
+    if (-not $Text) { return '' }
+    $t = ($Text -replace '\s+', ' ').Trim()
+    if ($t.Length -gt $Max) { $t = '...' + $t.Substring($t.Length - $Max) }
+    return $t
+}
+
+# 'winget download' into $Dir; returns the downloaded installer's path. Throws 'SKIP: ...' when winget is not usable.
+function Invoke-KitWingetDownload($Src, $Build, [string]$Dir) {
+    $w = Get-KitWinget
+    if (-not $w) { throw 'SKIP: winget is not available (needs Windows 10 1809+ with App Installer)' }
+    $id = [string](Get-Key $Src 'id' '')
+    if (-not $id) { throw 'winget source has no id' }
+    if (Test-Path -LiteralPath $Dir) { Remove-Item -LiteralPath $Dir -Recurse -Force }
+    New-Item -ItemType Directory -Path $Dir -Force | Out-Null
+    $a = @('download', '--id', $id, '-e', '-d', $Dir, '--accept-source-agreements', '--accept-package-agreements', '--disable-interactivity')
+    $v = Get-Key $Src 'version' $null; if ($v) { $a += @('--version', [string]$v) }
+    $arch = [string](Get-Key $Build 'arch' 'any'); if ($arch -and $arch -ne 'any') { $a += @('-a', $arch) }
+    $it = Get-Key $Src 'installerType' $null; if ($it) { $a += @('--installer-type', [string]$it) }
+    if ((Get-Key $Src 'skipLicense' $false) -eq $true) { $a += '--skip-license' }
+    $r = Invoke-KitExternal $w $a
+    if ($r['code'] -ne 0) { throw ('winget download exit ' + (Format-KitExitCode $r['code']) + ': ' + (Get-KitTail $r['out'])) }
+    $files = @(Get-ChildItem -LiteralPath $Dir -Recurse -Force -ErrorAction SilentlyContinue |
+        Where-Object { -not $_.PSIsContainer -and $_.Extension -notmatch '^\.(ya?ml|json|xml|txt|log)$' } | Sort-Object Length -Descending)
+    if ($files.Count -eq 0) { throw 'winget download finished but wrote no installer' }
+    return $files[0].FullName
+}
+
+# A Scoop manifest (JSON at a URL): url + hash for the architecture. Returns @{ url; file; version; sha256 }.
+function Resolve-KitScoopManifest($Src) {
+    $mu = [string](Get-Key $Src 'manifest' '')
+    if (-not $mu) { throw 'scoop-manifest source has no manifest URL' }
+    $m = ConvertFrom-KitJson (Get-KitWebString $mu)
+    if (-not ($m -is [System.Collections.IDictionary])) { throw "Scoop manifest is not a JSON object: $mu" }
+    $arch = [string](Get-Key $Src 'arch' '64bit')
+    $node = $m
+    $ar = Get-Key $m 'architecture' $null
+    if (($ar -is [System.Collections.IDictionary]) -and $null -ne (Get-Key $ar $arch $null)) { $node = $ar[$arch] }
+    $u = Get-Key $node 'url' (Get-Key $m 'url' $null)
+    $h = Get-Key $node 'hash' (Get-Key $m 'hash' $null)
+    if (-not ($u -is [string])) { $u = @($u)[0] }
+    if ($null -ne $h -and -not ($h -is [string])) { $h = @($h)[0] }
+    if (-not $u) { throw "No download URL for $arch in the Scoop manifest $mu" }
+    $file = $null
+    $frag = [regex]::Match([string]$u, '#/(.+)$')
+    if ($frag.Success) { $file = $frag.Groups[1].Value }
+    $u = ([string]$u) -replace '#.*$', ''
+    if (-not $file) { $file = Get-KitUrlFileName @{ url = $u } }
+    $sha = $null
+    if ($h) {
+        $hs = ([string]$h).Trim().ToLower()
+        if ($hs.StartsWith('sha256:')) { $hs = $hs.Substring(7) }
+        if ($hs -match '^[0-9a-f]{64}$') { $sha = $hs }      # sha1 / sha512 / md5 hashes are not used
+    }
+    return @{ url = $u; file = $file; version = [string](Get-Key $m 'version' ''); sha256 = $sha }
+}
+
+# What the file of this part must look like. Part-level values win; build-level ones describe the file
+# only when the build is a single part.
+function Get-KitPartExpect($Build, $Part, [int]$PartCount) {
+    $e = @{}
+    foreach ($k in @('sha256', 'size', 'signer')) {
+        $v = Get-Key $Part $k $null
+        if ($null -eq $v -and $PartCount -le 1) { $v = Get-Key $Build $k $null }
+        $e[$k] = $v
+    }
+    return $e
+}
+
+function Get-KitCacheDir([string]$PkgId, $Build, $Part) {
+    $ver = [string](Get-Key $Build 'version' ''); if (-not $ver) { $ver = 'latest' }
+    $ver = $ver -replace '[\\/:*?"<>|]', '_'
+    $d = Join-Path (Join-Path $KitCacheDir $PkgId) $ver
+    $n = [int](Get-Key $Part 'n' 1)
+    if ($n -gt 1) { $d = Join-Path $d ('part' + $n) }
+    return $d
+}
+
+# The file name the part's sources agree on, when one of them names it.
+function Get-KitKnownFileName($Part) {
+    foreach ($s in @(Get-Key $Part 'sources' @())) {
+        $f = Get-Key $s 'file' $null
+        if (($f -is [string]) -and $f) { return $f }
+        $t = [string](Get-Key $s 'type' 'url')
+        if ($t -eq 'github-tag') { $a = Get-Key $s 'asset' $null; if ($a) { return [string]$a } }
+        if ($t -eq 'url') { $n = Get-KitUrlFileName $s; if ($n) { return $n } }
+    }
+    return $null
+}
+
+# @{ file } on a hit, @{ reason } when a cached file is there but fails the check, @{} on a miss.
+function Find-KitCacheFile([string]$Dir, $Part, $Expect, [string]$Known) {
+    if (-not (Test-Path -LiteralPath $Dir)) { return @{} }
+    $files = @(Get-ChildItem -LiteralPath $Dir -Force -ErrorAction SilentlyContinue |
+        Where-Object { -not $_.PSIsContainer -and $_.Name -notmatch '\.part(\.src)?$' } | Sort-Object LastWriteTime -Descending)
+    $pick = $null
+    if ($Known) { foreach ($f in $files) { if ($f.Name -eq $Known) { $pick = $f; break } } }
+    if (-not $pick) {
+        $rx = Get-KitPartInbox $Part
+        if ($rx) { foreach ($f in $files) { if ($f.Name -match $rx) { $pick = $f; break } } }
+    }
+    if (-not $pick -and $files.Count -eq 1) { $pick = $files[0] }
+    if (-not $pick) { return @{} }
+    $bad = Test-KitFile $pick.FullName $Expect $pick.Name
+    if ($bad) { return @{ reason = ('cached ' + $pick.Name + ': ' + $bad['reason']) } }
+    return @{ file = $pick.FullName }
+}
+
+function Save-KitCacheFile([string]$File, [string]$Dir) {
+    try {
+        $len = (Get-Item -LiteralPath $File).Length
+        if ($len -gt ($KitCacheMaxMB * 1MB)) { return }
+        if (-not (Test-Path -LiteralPath $Dir)) { New-Item -ItemType Directory -Path $Dir -Force | Out-Null }
+        $name = [IO.Path]::GetFileName($File)
+        foreach ($old in @(Get-ChildItem -LiteralPath $Dir -Force -ErrorAction SilentlyContinue | Where-Object { -not $_.PSIsContainer -and $_.Name -ne $name })) {
+            Remove-Item -LiteralPath $old.FullName -Force -ErrorAction SilentlyContinue
+        }
+        Copy-Item -LiteralPath $File -Destination (Join-Path $Dir $name) -Force
+    } catch { Write-KitLog ("cache: could not keep $File ($($_.Exception.Message))") 'WARN' | Out-Null }
+}
+
+# Network/mirror sources in rung order (stable within a rung), inbox sources last whatever their rung.
+function Get-KitRungOrder($Part) {
+    $all = @(Get-Key $Part 'sources' @())
+    $letters = @()
+    foreach ($s in $all) {
+        $t = [string](Get-Key $s 'type' 'url')
+        if ($t -eq 'inbox' -or $t -eq 'manual') { continue }
+        $l = [string](Get-Key $s 'rung' 'Y'); if (-not ($letters -contains $l)) { $letters += $l }
+    }
+    $net = @(); $inbox = @()
+    foreach ($l in @($letters | Sort-Object)) {
+        foreach ($s in $all) {
+            $t = [string](Get-Key $s 'type' 'url')
+            if ($t -eq 'inbox' -or $t -eq 'manual') { continue }
+            if ([string](Get-Key $s 'rung' 'Y') -eq $l) { $net += ,$s }
+        }
+    }
+    foreach ($s in $all) { $t = [string](Get-Key $s 'type' 'url'); if ($t -eq 'inbox' -or $t -eq 'manual') { $inbox += ,$s } }
+    return @{ net = $net; inbox = $inbox }
+}
+
+function New-KitAttempt([string]$Rung, [string]$Source, [string]$Transport, [string]$Reason, [bool]$Skipped) {
+    return @{ rung = $Rung; source = $Source; transport = $Transport; reason = $Reason; skipped = $Skipped; ok = $false }
+}
+
+# Fetches one build part through the ladder. Never throws.
+#   $Opt: mirrors (Read-KitMirrors result), onProgress { param(done, total) }, say { param(text) }, partCount,
+#         noCache (skip the cache), cacheWrite ($false = do not copy the result into the cache)
+# Returns @{ status = ok|needs-manual|failed; part; file; rung; source; transport; version; attempts = @(...) }.
+function Get-KitPackagePart([string]$PkgId, $Build, $Part, [string]$DownDir, $Opt) {
+    if ($null -eq $Opt) { $Opt = @{} }
+    $mirrors = Get-Key $Opt 'mirrors' $null
+    if ($null -eq $mirrors) { try { $mirrors = Read-KitMirrors } catch { $mirrors = @{}; Write-KitLog ('mirrors.json: ' + $_.Exception.Message) 'WARN' | Out-Null } }
+    $onProg = Get-Key $Opt 'onProgress' $null
+    $say = Get-Key $Opt 'say' $null
+    $pc = [int](Get-Key $Opt 'partCount' 1)
+    $exp = Get-KitPartExpect $Build $Part $pc
+    $res = @{ status = 'failed'; part = [int](Get-Key $Part 'n' 1); file = $null; rung = $null; source = $null; transport = $null; version = ''; attempts = @() }
+    $att = @()
+    if (-not (Test-Path -LiteralPath $DownDir)) { New-Item -ItemType Directory -Path $DownDir -Force | Out-Null }
+    $cdir = Get-KitCacheDir $PkgId $Build $Part
+    $cacheLabel = 'cache ' + $cdir.Substring($ToolsDir.Length).TrimStart('\')
+    $known = Get-KitKnownFileName $Part
+    $pinned = [bool](Get-Key $Build 'version' $null) -or [bool]$exp['sha256']
+    $useCache = -not ((Get-Key $Opt 'noCache' $false) -eq $true)
+    $hit = $null
+
+    # 1. cache, when the build is pinned (version or hash): the same bytes again, no network
+    if ($useCache -and $pinned) {
+        $c = Find-KitCacheFile $cdir $Part $exp $known
+        if ($c['file']) { $hit = @{ rung = 'cache'; source = $cacheLabel; transport = 'local'; file = $c['file'] } }
+        elseif ($c['reason']) { $att += New-KitAttempt 'cache' $cacheLabel 'local' $c['reason'] $false }
+    }
+
+    # 2. sources in rung order
+    if (-not $hit) {
+        $order = Get-KitRungOrder $Part
+        foreach ($s in @($order['net'])) {
+            $rung = [string](Get-Key $s 'rung' '?'); $label = Get-KitSourceLabel $s
+            $t = [string](Get-Key $s 'type' 'url')
+            try {
+                $r = $null
+                if ($t -eq 'mirror') {
+                    $ms = $s
+                    if (-not (Get-Key $s 'file' $null) -and $known) { $ms = @{}; foreach ($k in @($s.Keys)) { $ms[$k] = $s[$k] }; $ms['file'] = $known }
+                    $mr = Resolve-KitMirror $ms $PkgId $Build $Part $mirrors
+                    if ($mr['local']) {
+                        $bad = Test-KitFile $mr['path'] $exp $mr['file']
+                        if ($bad) { $att += New-KitAttempt $rung $label 'local' ($mr['file'] + ': ' + $bad['reason']) $false; continue }
+                        $hit = @{ rung = $rung; source = $label; transport = 'local'; file = $mr['path'] }
+                        break
+                    }
+                    $r = @{ url = $mr['url']; file = $mr['file']; version = '' }
+                } elseif ($t -eq 'winget') {
+                    if ($say) { & $say ('winget download ' + (Get-Key $s 'id' '')) }
+                    $wf = Invoke-KitWingetDownload $s $Build (Join-Path $DownDir ('_winget\' + $PkgId))
+                    $bad = Test-KitFile $wf $exp $wf
+                    if ($bad) { $att += New-KitAttempt $rung $label 'winget' $bad['reason'] $false; continue }
+                    $hit = @{ rung = $rung; source = $label; transport = 'winget'; file = $wf }
+                    break
+                } else {
+                    $r = Resolve-KitSource $s
+                }
+                if (-not $known -and $r['file']) { $known = [string]$r['file'] }
+                $e2 = $exp
+                if (-not $exp['sha256'] -and (Get-Key $r 'sha256' $null)) { $e2 = @{ sha256 = $r['sha256']; size = $exp['size']; signer = $exp['signer'] } }
+                $out = Join-Path $DownDir ([string]$r['file'])
+                if ($say) { & $say ($rung + ' ' + $r['url']) }
+                $f = Invoke-KitFetch ([string]$r['url']) $out $onProg ([string](Get-Key $r 'ua' $KitUA)) $e2
+                foreach ($a in @($f['attempts'])) { $a['rung'] = $rung; $a['source'] = $label; $a['url'] = [string]$r['url']; $att += $a }
+                if ($f['ok']) { $hit = @{ rung = $rung; source = $label; transport = $f['transport']; file = $out; version = [string](Get-Key $r 'version' '') }; break }
+            } catch {
+                $m = [string]$_.Exception.Message
+                $att += New-KitAttempt $rung $label '' ($m -replace '^SKIP: ', '') ($m.StartsWith('SKIP: '))
+            }
+        }
+    }
+
+    # 3. tools\_inbox: the last real rung (a file the technician dropped wins over a stale cache)
+    $inboxes = @()
+    if (-not $hit) {
+        $inboxes = @((Get-KitRungOrder $Part)['inbox'])
+        foreach ($s in $inboxes) {
+            $rung = [string](Get-Key $s 'rung' 'D'); $label = Get-KitSourceLabel $s
+            $fi = Find-KitInboxFile ([string](Get-Key $s 'inbox' ''))
+            if (-not $fi) { $att += New-KitAttempt $rung $label 'local' 'no matching file in tools\_inbox' $false; continue }
+            $bad = Test-KitFile $fi $exp $fi
+            if ($bad) { $att += New-KitAttempt $rung $label 'local' ([IO.Path]::GetFileName($fi) + ': ' + $bad['reason']) $false; continue }
+            $hit = @{ rung = $rung; source = $label; transport = 'local'; file = $fi }
+            break
+        }
+    }
+
+    # 4. a 'latest' build's older cached copy, only after every source and the inbox failed (offline beats nothing)
+    if (-not $hit -and $useCache -and -not $pinned) {
+        $c = Find-KitCacheFile $cdir $Part $exp $known
+        if ($c['file']) { $hit = @{ rung = 'cache'; source = ($cacheLabel + ' (older copy, sources failed)'); transport = 'local'; file = $c['file'] } }
+        elseif ($c['reason']) { $att += New-KitAttempt 'cache' $cacheLabel 'local' $c['reason'] $false }
+    }
+
+    $res['attempts'] = $att
+    if ($hit) {
+        foreach ($k in @($hit.Keys)) { $res[$k] = $hit[$k] }
+        $res['status'] = 'ok'
+        if ($hit['rung'] -ne 'cache' -and (Get-Key $Opt 'cacheWrite' $true) -ne $false) { Save-KitCacheFile $hit['file'] $cdir }
+        return $res
+    }
+    if ($inboxes.Count -gt 0 -or @(Get-Key $Part 'sources' @()).Count -eq 0) { $res['status'] = 'needs-manual' } else { $res['status'] = 'failed' }
+    return $res
+}
+
+# ok when every part is ok, partial when some are, else needs-manual (a hand download can fix it) or failed.
+function Get-KitResultStatus($PartResults) {
+    $ok = 0; $man = 0; $n = 0
+    foreach ($p in @($PartResults)) {
+        if ($null -eq $p) { continue }
+        $n++
+        if ($p['status'] -eq 'ok') { $ok++ } elseif ($p['status'] -eq 'needs-manual') { $man++ }
+    }
+    if ($n -gt 0 -and $ok -eq $n) { return 'ok' }
+    if ($ok -gt 0) { return 'partial' }
+    if ($man -gt 0) { return 'needs-manual' }
+    return 'failed'
+}
+
+# Fetches every part of a build. Returns @{ status; parts = @(part results) }. Installing is the caller's job.
+function Get-KitPackage([string]$PkgId, $Build, [string]$DownDir, $Opt) {
+    if ($null -eq $Opt) { $Opt = @{} }
+    $parts = (Get-KitBuildParts $Build)
+    $out = @()
+    foreach ($part in $parts) {
+        $o = @{}; foreach ($k in @($Opt.Keys)) { $o[$k] = $Opt[$k] }
+        $o['partCount'] = $parts.Count
+        $out += ,(Get-KitPackagePart $PkgId $Build $part $DownDir $o)
+    }
+    return @{ status = (Get-KitResultStatus $out); parts = $out }
+}
+
+# ---------------------------------------------------------------- Install ladder (SK-2, TP-Q03 A)
+# For installers: A = silent (the build's install.args or the kind's known switch), B = winget install,
+# C = the installer run interactively. Exit codes 0, 3010 (reboot needed) and 1641 (reboot started) are success.
+$KitInstallSuccess = @(0, 3010, 1641)
+$KitInstallRunner = $null    # tests: { param($Exe, $Arguments, $Elevate, $Rung) return <exit code> }; $null = Start-Process
+
+function Get-KitInstallKind($Build, [string]$File) {
+    if ($File -match '\.msi$') { return 'msi' }
+    return [string](Get-Key $Build 'kind' '')
+}
+
+function Get-KitSilentArgs($Build, [string]$File) {
+    $a = Get-Key (Get-Key $Build 'install' @{}) 'args' $null
+    if ($a) { return ((@($a) | ForEach-Object { [string]$_ }) -join ' ') }
+    switch (Get-KitInstallKind $Build $File) {
+        'msi'  { return '/qn /norestart' }
+        'inno' { return '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' }
+        'nsis' { return '/S' }
+    }
+    return $null
+}
+
+function Get-KitWingetId($Build) {
+    $id = Get-Key (Get-Key $Build 'install' @{}) 'wingetId' $null
+    if ($id) { return [string]$id }
+    foreach ($part in (Get-KitBuildParts $Build)) {
+        foreach ($s in @(Get-Key $part 'sources' @())) { if ([string](Get-Key $s 'type' '') -eq 'winget' -and (Get-Key $s 'id' $null)) { return [string]$s['id'] } }
+    }
+    return $null
+}
+
+function Invoke-KitProcess([string]$Exe, [string]$Arguments, [bool]$Elevate, [string]$Rung) {
+    if ($KitInstallRunner) { return [int](& $KitInstallRunner $Exe $Arguments $Elevate $Rung) }
+    $p = @{ FilePath = $Exe; Wait = $true; PassThru = $true }
+    if ($Arguments) { $p['ArgumentList'] = $Arguments }
+    if ($Elevate -and -not (Get-KitOS)['admin']) { $p['Verb'] = 'RunAs' }
+    $pr = Start-Process @p
+    return [int]$pr.ExitCode
+}
+
+# SK-4 fills this: 'before' takes the snapshot, 'after' diffs it and writes the journal entry.
+# Until then it only logs. Signature is fixed: Phase = before|after, Result = $null before, the ladder result after.
+function Invoke-KitInstallHook([string]$Phase, [string]$PkgId, $Build, [string]$File, $Result) {
+    $st = ''; if ($Result) { $st = ' ' + [string]$Result['status'] + ' ' + [string]$Result['rung'] }
+    Write-KitLog ("install-hook $Phase $PkgId " + [IO.Path]::GetFileName($File) + $st) | Out-Null
+}
+
+# Runs an installer through the ladder. $Opt: interactive ($false = no rung C, ends as needs-manual), say { param(text) }.
+# Returns @{ status = ok|failed|needs-manual; rung; code; reboot; attempts }.
+function Invoke-KitInstaller([string]$PkgId, $Build, [string]$File, $Opt) {
+    if ($null -eq $Opt) { $Opt = @{} }
+    $say = Get-Key $Opt 'say' $null
+    $inst = Get-Key $Build 'install' @{}
+    $codes = @($KitInstallSuccess)
+    foreach ($c in @(Get-Key $inst 'successCodes' @())) { if ($null -ne $c -and -not ($codes -contains [int]$c)) { $codes += [int]$c } }
+    $kind = Get-KitInstallKind $Build $File
+    $elev = ((Get-Key $inst 'elevate' $false) -eq $true) -or ($kind -eq 'msi')
+    $res = @{ status = 'failed'; rung = $null; code = $null; reboot = $false; attempts = @() }
+    $att = @()
+    Invoke-KitInstallHook 'before' $PkgId $Build $File $null
+    $exe = $File; $pre = ''
+    if ($kind -eq 'msi') { $exe = 'msiexec.exe'; $pre = '/i "' + $File + '" ' }
+
+    # A: silent
+    $sa = Get-KitSilentArgs $Build $File
+    if ($sa) {
+        if ($say) { & $say ('A silent: ' + $sa) }
+        try {
+            $code = Invoke-KitProcess $exe ($pre + $sa).Trim() $elev 'A'
+            if ($codes -contains $code) { $res['status'] = 'ok'; $res['rung'] = 'A'; $res['code'] = $code }
+            else { $att += New-KitAttempt 'A' ('silent ' + $sa) 'run' ('exit code ' + (Format-KitExitCode $code)) $false }
+        } catch { $att += New-KitAttempt 'A' ('silent ' + $sa) 'run' $_.Exception.Message $false }
+    } else { $att += New-KitAttempt 'A' 'silent' 'run' ('no silent switch known for kind "' + $kind + '"') $true }
+
+    # B: winget install
+    if ($res['status'] -ne 'ok') {
+        $wid = Get-KitWingetId $Build
+        $w = $null; if ($wid) { $w = Get-KitWinget }
+        if (-not $wid) { $att += New-KitAttempt 'B' 'winget install' 'winget' 'no winget id in the catalogue' $true }
+        elseif (-not $w) { $att += New-KitAttempt 'B' ('winget install ' + $wid) 'winget' 'winget is not available (needs Windows 10 1809+ with App Installer)' $true }
+        else {
+            $wa = 'install --id ' + $wid + ' -e --silent --accept-source-agreements --accept-package-agreements --disable-interactivity'
+            $wv = Get-Key $Build 'version' $null; if ($wv) { $wa += ' --version ' + $wv }
+            if ($say) { & $say ('B winget ' + $wa) }
+            try {
+                $code = Invoke-KitProcess $w $wa $false 'B'
+                if ($codes -contains $code) { $res['status'] = 'ok'; $res['rung'] = 'B'; $res['code'] = $code }
+                else { $att += New-KitAttempt 'B' ('winget install ' + $wid) 'winget' ('exit code ' + (Format-KitExitCode $code)) $false }
+            } catch { $att += New-KitAttempt 'B' ('winget install ' + $wid) 'winget' $_.Exception.Message $false }
+        }
+    }
+
+    # C: interactive (the technician clicks through it)
+    if ($res['status'] -ne 'ok') {
+        if ((Get-Key $Opt 'interactive' $true) -eq $false) {
+            $att += New-KitAttempt 'C' 'interactive' 'run' 'not run: unattended session' $true
+            $res['status'] = 'needs-manual'
+        } else {
+            if ($say) { & $say 'C interactive' }
+            try {
+                $code = Invoke-KitProcess $exe $pre.Trim() $elev 'C'
+                if ($codes -contains $code) { $res['status'] = 'ok'; $res['rung'] = 'C'; $res['code'] = $code }
+                else { $att += New-KitAttempt 'C' 'interactive' 'run' ('exit code ' + (Format-KitExitCode $code) + ' (cancelled or failed)') $false; $res['code'] = $code }
+            } catch { $att += New-KitAttempt 'C' 'interactive' 'run' $_.Exception.Message $false }
+        }
+    }
+    if ($res['status'] -eq 'ok') { $res['reboot'] = ($res['code'] -eq 3010 -or $res['code'] -eq 1641) }
+    $res['attempts'] = $att
+    Invoke-KitInstallHook 'after' $PkgId $Build $File $res
+    return $res
+}
+
+# ---------------------------------------------------------------- Results (state\results.json)
+$KitResultsFormat  = 'vrg-kit-results'
+$KitResultsVersion = 1
+
+function New-KitResults { return @{ format = $KitResultsFormat; version = $KitResultsVersion; updated = (Get-Date).ToString('s'); items = @{} } }
+
+# Reads state\results.json; a missing file gives an empty one, an unknown format or version is refused (throws).
+function Read-KitResults([string]$Path) {
+    if (-not $Path) { $Path = Join-Path $StateDir 'results.json' }
+    if (-not (Test-Path -LiteralPath $Path)) { return (New-KitResults) }
+    $r = ConvertFrom-KitJson (Read-KitText $Path)
+    if (-not ($r -is [System.Collections.IDictionary])) { throw "Results file is not a JSON object: $Path" }
+    if ([string](Get-Key $r 'format' '') -ne $KitResultsFormat) { throw "Unknown results format '$(Get-Key $r 'format' '')' in $Path (expected $KitResultsFormat)" }
+    if ([string](Get-Key $r 'version' '') -ne [string]$KitResultsVersion) { throw "Unsupported $KitResultsFormat version '$($r['version'])' in $Path" }
+    if (-not ((Get-Key $r 'items' $null) -is [System.Collections.IDictionary])) { $r['items'] = @{} }
+    return $r
+}
+
+function Write-KitResults($Results, [string]$Path) {
+    if (-not $Path) { $Path = Join-Path $StateDir 'results.json' }
+    $Results['updated'] = (Get-Date).ToString('s')
+    Write-KitJson $Path $Results
+}
+
+# The manual next step for a result, Hungarian first (HU/EN standard).
+function Get-KitNextStep([string]$Status, $Pkg, [string]$Inbox, [string]$Stage) {
+    $page = [string](Get-Key $Pkg 'page' '')
+    $id = [string](Get-Key $Pkg 'id' '')
+    $fn = ''; $fe = ''
+    if ($Inbox) { $fn = ' (fájlnév minta: ' + $Inbox + ')'; $fe = ' (file name pattern: ' + $Inbox + ')' }
+    if ($Stage -eq 'install') {
+        return @{ hu = ('A telepítő nem futott le sikeresen. Indítsd el kézzel a tools\' + $id + ' mappából, vagy az Irányítópult Programok lapjáról.');
+                  en = ('The installer did not finish successfully. Start it by hand from tools\' + $id + ' or from the Dashboard Tools page.') }
+    }
+    if ($Stage -eq 'extract') {
+        return @{ hu = ('A letöltött fájlt nem sikerült kicsomagolni vagy a helyére tenni. Töltsd le újra kézzel (' + $page + ') a tools\_inbox mappába' + $fn + ', és futtasd újra a Telepítőt.');
+                  en = ('The downloaded file could not be extracted or put in place. Download it again by hand (' + $page + ') into tools\_inbox' + $fe + ' and run Setup again.') }
+    }
+    switch ($Status) {
+        'needs-manual' { return @{ hu = ('Töltsd le kézzel a gyártó oldaláról (' + $page + '), tedd a fájlt a tools\_inbox mappába' + $fn + ', majd futtasd újra a Telepítőt.');
+                                   en = ('Download it by hand from the vendor page (' + $page + '), put the file in tools\_inbox' + $fe + ', then run Setup again.') } }
+        'partial'      { return @{ hu = ('Egyes részek hiányoznak. Töltsd le őket kézzel (' + $page + '), tedd a tools\_inbox mappába' + $fn + ', és futtasd újra a Telepítőt.');
+                                   en = ('Some parts are missing. Download them by hand (' + $page + '), put them in tools\_inbox' + $fe + ' and run Setup again.') } }
+        'failed'       { return @{ hu = ('Minden forrás és letöltési mód hibát adott (okok lent). Próbáld újra később vagy másik hálózaton, vagy töltsd le kézzel (' + $page + ') a tools\_inbox mappába' + $fn + '.');
+                                   en = ('Every source and transport failed (reasons below). Try again later or on another network, or download it by hand (' + $page + ') into tools\_inbox' + $fe + '.') } }
+    }
+    return $null
+}
+
+# One results.json item. $Parts = Get-KitPackagePart results; $Install = Invoke-KitInstaller result or $null;
+# $Stage = '' | 'extract' | 'install' (where a fetched package still failed); $ErrText = that failure's text.
+function New-KitResultItem($Pkg, $Build, [string]$Status, $Parts, $Install, [string]$Stage, [string]$ErrText) {
+    $first = $null; $inbox = @(); $att = @(); $ps = @()
+    foreach ($p in @($Parts)) {
+        if ($null -eq $p) { continue }
+        if (-not $first -and $p['status'] -eq 'ok') { $first = $p }
+        $ps += @{ n = $p['part']; status = $p['status']; rung = $p['rung']; source = $p['source']; transport = $p['transport'];
+                  file = [string]([IO.Path]::GetFileName([string]$p['file'])) }
+        foreach ($a in @($p['attempts'])) { if ($null -ne $a) { $a['part'] = $p['part']; $att += $a } }
+    }
+    foreach ($part in (Get-KitBuildParts $Build)) { $rx = Get-KitPartInbox $part; if ($rx) { $inbox += $rx } }
+    $it = @{ id = [string]$Pkg['id']; name = [string]$Pkg['name']; status = $Status; build = [string](Get-Key $Build 'id' '');
+             version = [string](Get-Key $Build 'version' ''); date = (Get-Date).ToString('s'); page = [string](Get-Key $Pkg 'page' '');
+             inbox = $inbox; parts = $ps; attempts = $att; stage = $Stage; error = $ErrText; next = $null }
+    if ($first) { $it['rung'] = $first['rung']; $it['source'] = $first['source']; $it['transport'] = $first['transport'] }
+    if ($Install) {
+        $it['install'] = @{ status = $Install['status']; rung = $Install['rung']; code = $Install['code']; reboot = $Install['reboot']; attempts = $Install['attempts'] }
+    }
+    if ($Status -ne 'ok') { $it['next'] = Get-KitNextStep $Status $Pkg ([string]($inbox -join ' | ')) $Stage }
+    return $it
 }
