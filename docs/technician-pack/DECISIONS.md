@@ -1,6 +1,19 @@
 # DECISIONS — Technician Pack round (TP-Q)
 
-Answered: none yet (asked 2026-11-28). ★ = recommended.
+Asked and answered 2026-11-28. ★ = recommended.
+
+## Answers (2026-11-28)
+
+- Language of later rounds: **Hungarian**.
+- **Q01 A**: public repo (Scout, Core, own releases) + your Ubuntu server.
+- **Q02 B**: third-party tools are **never mirrored publicly**, only privately (USB / Ubuntu server). The `license` field stays, for information only.
+- **Q03 A**: the kit runs installers itself (silent where possible), with a before/after snapshot.
+- **Q04 A**: three levels; client job reports only by a separate, explicit choice.
+- **Q05 B**: **permanent deletion by default**. The dry-run list and the explicit confirmation before each deletion stay.
+- **Q06 C**: Win11 hardware/account bypass **always on**. It is shown on screen and written into the job report, because the client's PC then gets no Microsoft support guarantee.
+- **Q07 A** own ISO + hash · **Q08 A** all backends with a ladder · **Q11 A** PC bootstrap = Scout (the phone slot is renamed "Helyszíni felmérés") · **Q12 A** tiers A+B · **Q13 A** own builds only privately.
+- **Q09, Q10 not answered**: taken as ★A (aspect toggles; strict disk guard, USB ≤ 256 GB, no override) until told otherwise.
+- UI references and the colour requirement: `UI-BRIEF.md` (base hue/intensity sliders + a secondary colour, beside the light/dark theme).
 
 | Id | Question | Options | Blocks |
 |---|---|---|---|
