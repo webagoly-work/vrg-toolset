@@ -550,6 +550,20 @@ function Get-KitWebReason($Ex) {
 # 4xx answers do not change on a retry or another transport (408 timeout and 429 rate limit do).
 function Test-KitPermanentStatus([int]$Code) { return ($Code -ge 400 -and $Code -lt 500 -and $Code -ne 408 -and $Code -ne 429) }
 
+# <file>.part.src: line 1 = the URL the .part came from, line 2 = the server's validator (strong ETag or Last-Modified).
+function Read-KitPartMark([string]$Mark) {
+    $u = ''; $v = ''
+    if (Test-Path -LiteralPath $Mark) {
+        try {
+            $l = @((Read-KitText $Mark) -split "`r?`n")
+            if ($l.Count -gt 0) { $u = ([string]$l[0]).Trim() }
+            if ($l.Count -gt 1) { $v = ([string]$l[1]).Trim() }
+        } catch { }
+    }
+    return @{ url = $u; validator = $v }
+}
+function Get-KitPartValidator([string]$Mark) { return [string](Read-KitPartMark $Mark)['validator'] }
+
 # One HttpWebRequest try into $Tmp; continues an existing $Tmp with a Range request.
 # Returns @{ ok; reason; permanent; code }.
 function Invoke-KitHttpTry([string]$Url, [string]$Tmp, [scriptblock]$OnProgress, [string]$UA) {
@@ -563,8 +577,12 @@ function Invoke-KitHttpTry([string]$Url, [string]$Tmp, [scriptblock]$OnProgress,
         $req.MaximumAutomaticRedirections = 20
         $req.Timeout = $KitTimeoutMs
         $req.ReadWriteTimeout = 2 * $KitTimeoutMs
+        $mark = $Tmp + '.src'
         if ($have -gt 0) {
             if ($have -le [int]::MaxValue) { $req.AddRange([int]$have) } else { $req.AddRange([long]$have) }   # AddRange(long) needs .NET 4
+            # If-Range: when the file on the server changed since the .part began, the server sends it whole (200).
+            $val = Get-KitPartValidator $mark
+            if ($val) { try { $req.Headers.Add('If-Range', $val) } catch { } }
         }
         try { $resp = $req.GetResponse() } catch {
             $code = Get-KitWebStatus $_.Exception
@@ -585,6 +603,13 @@ function Invoke-KitHttpTry([string]$Url, [string]$Tmp, [scriptblock]$OnProgress,
                 Remove-Item -LiteralPath $Tmp -Force -ErrorAction SilentlyContinue
                 return @{ ok = $false; reason = "resume answered with the wrong range ($cr), starting over"; permanent = $false; code = 206 }
             }
+        }
+        if ($start -eq 0) {
+            # A fresh file: remember the URL and the server's validator, so a later resume can send If-Range.
+            $v = ''
+            $et = [string]$resp.Headers['ETag']; $lm = [string]$resp.Headers['Last-Modified']
+            if ($et -and -not $et.StartsWith('W/')) { $v = $et } elseif ($lm) { $v = $lm }
+            try { Write-KitText $mark ($Url + "`n" + $v) } catch { }
         }
         $len = [long]$resp.ContentLength
         $total = [long]-1; if ($len -ge 0) { $total = $len + $start }
@@ -767,7 +792,9 @@ function Test-KitFile([string]$Path, $Expect, [string]$Name) {
         if ($got -ne $sha.ToLower()) { return @{ reason = ('SHA-256 mismatch: got ' + $got.Substring(0, 16) + '..., the catalogue says ' + $sha.ToLower().Substring(0, [Math]::Min(16, $sha.Length)) + '...'); content = $true } }
     }
     $signer = [string](Get-Key $Expect 'signer' '')
-    if ($signer -and $read -ge 2 -and $head[0] -eq 0x4D -and $head[1] -eq 0x5A) {
+    $isPe = ($read -ge 2 -and $head[0] -eq 0x4D -and $head[1] -eq 0x5A)
+    $isOle = ($read -ge 4 -and $head[0] -eq 0xD0 -and $head[1] -eq 0xCF -and $head[2] -eq 0x11 -and $head[3] -eq 0xE0)   # .msi
+    if ($signer -and ($isPe -or $isOle)) {
         $sg = Get-KitSigner $Path
         if ($sg['status'] -ne 'Valid') { return @{ reason = ('Authenticode signature ' + $sg['status'] + ', expected a valid one from ' + $signer); content = $true } }
         if ($sg['signer'] -ne $signer) { return @{ reason = ('signed by "' + $sg['signer'] + '", the catalogue says "' + $signer + '"'); content = $true } }
@@ -781,12 +808,17 @@ function Test-KitFile([string]$Path, $Expect, [string]$Name) {
 function Invoke-KitFetch([string]$Url, [string]$OutFile, [scriptblock]$OnProgress, [string]$UA = $KitUA, $Expect = $null) {
     if (-not $UA) { $UA = $KitUA }
     $tmp = $OutFile + '.part'; $mark = $OutFile + '.part.src'
-    # A .part left by an earlier run is continued only when it came from the same URL.
+    # A .part left by an earlier run is continued only when it came from the same URL AND the bytes can be proven to
+    # belong together: a validator for If-Range (the server re-sends the whole file when it changed) or a catalogue
+    # SHA-256. Without either, a 'latest' URL that moved on would be glued onto the old half.
+    $pm = Read-KitPartMark $mark
     if (Test-Path -LiteralPath $tmp) {
-        $prev = ''; if (Test-Path -LiteralPath $mark) { try { $prev = (Read-KitText $mark).Trim() } catch { } }
-        if ($prev -ne $Url) { Remove-Item -LiteralPath $tmp -Force }
-    }
-    try { Write-KitText $mark $Url } catch { }
+        $sha = [string](Get-Key $Expect 'sha256' '')
+        if ($pm['url'] -ne $Url -or (-not $pm['validator'] -and -not $sha)) {
+            Remove-Item -LiteralPath $tmp -Force; $pm = @{ url = $Url; validator = '' }
+        }
+    } else { $pm = @{ url = $Url; validator = '' } }
+    try { Write-KitText $mark ($Url + "`n" + $pm['validator']) } catch { }
     $att = @()
     foreach ($t in @($KitTransports)) {
         $r = $null
@@ -1176,6 +1208,12 @@ function Get-KitPartExpect($Build, $Part, [int]$PartCount) {
     return $e
 }
 
+# A path under tools\ as 'tools-relative' text; any other path as it is.
+function Get-KitToolsRel([string]$Path) {
+    if ($Path.ToLower().StartsWith($ToolsDir.ToLower())) { return $Path.Substring($ToolsDir.Length).TrimStart('\') }
+    return $Path
+}
+
 function Get-KitCacheDir([string]$PkgId, $Build, $Part) {
     $ver = [string](Get-Key $Build 'version' ''); if (-not $ver) { $ver = 'latest' }
     $ver = $ver -replace '[\\/:*?"<>|]', '_'
@@ -1269,7 +1307,7 @@ function Get-KitPackagePart([string]$PkgId, $Build, $Part, [string]$DownDir, $Op
     $att = @()
     if (-not (Test-Path -LiteralPath $DownDir)) { New-Item -ItemType Directory -Path $DownDir -Force | Out-Null }
     $cdir = Get-KitCacheDir $PkgId $Build $Part
-    $cacheLabel = 'cache ' + $cdir.Substring($ToolsDir.Length).TrimStart('\')
+    $cacheLabel = 'cache ' + (Get-KitToolsRel $cdir)
     $known = Get-KitKnownFileName $Part
     $pinned = [bool](Get-Key $Build 'version' $null) -or [bool]$exp['sha256']
     $useCache = -not ((Get-Key $Opt 'noCache' $false) -eq $true)
@@ -1422,8 +1460,23 @@ function Invoke-KitProcess([string]$Exe, [string]$Arguments, [bool]$Elevate, [st
     $p = @{ FilePath = $Exe; Wait = $true; PassThru = $true }
     if ($Arguments) { $p['ArgumentList'] = $Arguments }
     if ($Elevate -and -not (Get-KitOS)['admin']) { $p['Verb'] = 'RunAs' }
-    $pr = Start-Process @p
+    # -ErrorAction Stop: a failed start must not fall through as $null.ExitCode = 0 = "success".
+    $pr = Start-Process @p -ErrorAction Stop
+    if ($null -eq $pr) { throw "the installer did not start: $Exe" }
     return [int]$pr.ExitCode
+}
+
+# The technician said no to the UAC prompt (Win32 error 1223, ERROR_CANCELLED). Start-Process only passes the
+# localized message on, so it is compared with this OS's own text for 1223.
+function Test-KitUserCancel($Ex) {
+    $txt = ''; try { $txt = (New-Object System.ComponentModel.Win32Exception 1223).Message } catch { }
+    $e = $Ex
+    while ($e) {
+        if (($e -is [System.ComponentModel.Win32Exception]) -and $e.NativeErrorCode -eq 1223) { return $true }
+        if ($txt -and ([string]$e.Message).Contains($txt)) { return $true }
+        $e = $e.InnerException
+    }
+    return $false
 }
 
 # SK-4 fills this: 'before' takes the snapshot, 'after' diffs it and writes the journal entry.
@@ -1444,7 +1497,7 @@ function Invoke-KitInstaller([string]$PkgId, $Build, [string]$File, $Opt) {
     $kind = Get-KitInstallKind $Build $File
     $elev = ((Get-Key $inst 'elevate' $false) -eq $true) -or ($kind -eq 'msi')
     $res = @{ status = 'failed'; rung = $null; code = $null; reboot = $false; attempts = @() }
-    $att = @()
+    $att = @(); $cancel = $false; $cancelText = 'cancelled: the elevation (UAC) prompt was declined'
     Invoke-KitInstallHook 'before' $PkgId $Build $File $null
     $exe = $File; $pre = ''
     if ($kind -eq 'msi') { $exe = 'msiexec.exe'; $pre = '/i "' + $File + '" ' }
@@ -1456,12 +1509,16 @@ function Invoke-KitInstaller([string]$PkgId, $Build, [string]$File, $Opt) {
         try {
             $code = Invoke-KitProcess $exe ($pre + $sa).Trim() $elev 'A'
             if ($codes -contains $code) { $res['status'] = 'ok'; $res['rung'] = 'A'; $res['code'] = $code }
+            elseif ($code -eq 1223) { $cancel = $true; $att += New-KitAttempt 'A' ('silent ' + $sa) 'run' $cancelText $false }
             else { $att += New-KitAttempt 'A' ('silent ' + $sa) 'run' ('exit code ' + (Format-KitExitCode $code)) $false }
-        } catch { $att += New-KitAttempt 'A' ('silent ' + $sa) 'run' $_.Exception.Message $false }
+        } catch {
+            if (Test-KitUserCancel $_.Exception) { $cancel = $true; $att += New-KitAttempt 'A' ('silent ' + $sa) 'run' $cancelText $false }
+            else { $att += New-KitAttempt 'A' ('silent ' + $sa) 'run' $_.Exception.Message $false }
+        }
     } else { $att += New-KitAttempt 'A' 'silent' 'run' ('no silent switch known for kind "' + $kind + '"') $true }
 
-    # B: winget install
-    if ($res['status'] -ne 'ok') {
+    # B: winget install (not after a declined UAC prompt: the technician said no, do not ask again twice)
+    if ($res['status'] -ne 'ok' -and -not $cancel) {
         $wid = Get-KitWingetId $Build
         $w = $null; if ($wid) { $w = Get-KitWinget }
         if (-not $wid) { $att += New-KitAttempt 'B' 'winget install' 'winget' 'no winget id in the catalogue' $true }
@@ -1473,14 +1530,21 @@ function Invoke-KitInstaller([string]$PkgId, $Build, [string]$File, $Opt) {
             try {
                 $code = Invoke-KitProcess $w $wa $false 'B'
                 if ($codes -contains $code) { $res['status'] = 'ok'; $res['rung'] = 'B'; $res['code'] = $code }
+                elseif ($code -eq 1223) { $cancel = $true; $att += New-KitAttempt 'B' ('winget install ' + $wid) 'winget' $cancelText $false }
                 else { $att += New-KitAttempt 'B' ('winget install ' + $wid) 'winget' ('exit code ' + (Format-KitExitCode $code)) $false }
-            } catch { $att += New-KitAttempt 'B' ('winget install ' + $wid) 'winget' $_.Exception.Message $false }
+            } catch {
+                if (Test-KitUserCancel $_.Exception) { $cancel = $true; $att += New-KitAttempt 'B' ('winget install ' + $wid) 'winget' $cancelText $false }
+                else { $att += New-KitAttempt 'B' ('winget install ' + $wid) 'winget' $_.Exception.Message $false }
+            }
         }
     }
 
     # C: interactive (the technician clicks through it)
     if ($res['status'] -ne 'ok') {
-        if ((Get-Key $Opt 'interactive' $true) -eq $false) {
+        if ($cancel) {
+            $att += New-KitAttempt 'C' 'interactive' 'run' 'not run: the elevation prompt was declined' $true
+            $res['status'] = 'needs-manual'
+        } elseif ((Get-Key $Opt 'interactive' $true) -eq $false) {
             $att += New-KitAttempt 'C' 'interactive' 'run' 'not run: unattended session' $true
             $res['status'] = 'needs-manual'
         } else {
@@ -1489,7 +1553,10 @@ function Invoke-KitInstaller([string]$PkgId, $Build, [string]$File, $Opt) {
                 $code = Invoke-KitProcess $exe $pre.Trim() $elev 'C'
                 if ($codes -contains $code) { $res['status'] = 'ok'; $res['rung'] = 'C'; $res['code'] = $code }
                 else { $att += New-KitAttempt 'C' 'interactive' 'run' ('exit code ' + (Format-KitExitCode $code) + ' (cancelled or failed)') $false; $res['code'] = $code }
-            } catch { $att += New-KitAttempt 'C' 'interactive' 'run' $_.Exception.Message $false }
+            } catch {
+                if (Test-KitUserCancel $_.Exception) { $att += New-KitAttempt 'C' 'interactive' 'run' $cancelText $false; $res['status'] = 'needs-manual' }
+                else { $att += New-KitAttempt 'C' 'interactive' 'run' $_.Exception.Message $false }
+            }
         }
     }
     if ($res['status'] -eq 'ok') { $res['reboot'] = ($res['code'] -eq 3010 -or $res['code'] -eq 1641) }
@@ -1526,6 +1593,7 @@ function Write-KitResults($Results, [string]$Path) {
 function Get-KitNextStep([string]$Status, $Pkg, [string]$Inbox, [string]$Stage) {
     $page = [string](Get-Key $Pkg 'page' '')
     $id = [string](Get-Key $Pkg 'id' '')
+    if (-not $page) { $page = 'a gyártó oldala / the vendor page' }
     $fn = ''; $fe = ''
     if ($Inbox) { $fn = ' (fájlnév minta: ' + $Inbox + ')'; $fe = ' (file name pattern: ' + $Inbox + ')' }
     if ($Stage -eq 'install') {

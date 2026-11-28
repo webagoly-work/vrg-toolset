@@ -350,7 +350,7 @@ if ($DryRun) {
         $el = 'no'; if ((Get-Key $inst2 'elevate' $false) -eq $true) { $el = 'yes' }
         $vv = Get-Key $b 'version' $null; if (-not $vv) { $vv = '-' }
         $mx = Get-Key $b 'maxOs' $null; if (-not $mx) { $mx = '*' }
-        Write-Host ('    cache: ' + (Get-KitCacheDir $id $b @{ n = 1 }).Substring($ToolsDir.Length).TrimStart('\'))
+        Write-Host ('    cache: ' + (Get-KitToolsRel (Get-KitCacheDir $id $b @{ n = 1 })))
         Write-Host ('    build: ' + (Get-Key $b 'id' '?') + '  arch=' + (Get-Key $b 'arch' 'any') + '  os=' + (Get-Key $b 'minOs' '*') + '..' + $mx +
                     '  kind=' + (Get-Key $b 'kind' '?') + '  version=' + $vv + '  install=' + (Get-Key $inst2 'mode' '?') + '  elevate=' + $el)
         $parts = Get-KitBuildParts $b

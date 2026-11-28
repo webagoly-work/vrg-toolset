@@ -219,6 +219,33 @@ try {
     $new = @(Get-LogLines)[$mark..((Get-LogLines).Count - 1)]
     Check 'a .part from another URL is discarded, full download' ($r['ok'] -and -not ($new -match 'bytes=') -and ((Get-KitHash $out) -eq $sha)) ($new -join '; ')
     Remove-Item $out -Force
+    # review fix: without a hash, an earlier run's .part is continued only with a validator (If-Range)
+    $fs = [IO.File]::Create($out + '.part'); $fs.Write($bytes, 0, 100000); $fs.Close(); Write-Utf8 ($out + '.part.src') $u
+    $mark = (Get-LogLines).Count
+    $r = Invoke-KitFetch $u $out $null $KitUA $null
+    $new = @(Get-LogLines)[$mark..((Get-LogLines).Count - 1)]
+    Check 'no hash, no validator: an earlier .part is not glued on, full download' ($r['ok'] -and -not ($new -match 'bytes=') -and ((Get-KitHash $out) -eq $sha)) ($new -join '; ')
+    Remove-Item $out -Force
+    $fs = [IO.File]::Create($out + '.part'); $fs.Write($bytes, 0, 100000); $fs.Close(); Write-Utf8 ($out + '.part.src') ($u + "`n" + '"stale-etag"')
+    $mark = (Get-LogLines).Count
+    $r = Invoke-KitFetch $u $out $null $KitUA $null
+    $new = @(Get-LogLines)[$mark..((Get-LogLines).Count - 1)]
+    Check 'stale validator: If-Range sent, server answers 200, the whole new file' ($r['ok'] -and ($new -match 'bytes=100000- if-range="stale-etag"') -and ((Get-KitHash $out) -eq $sha)) ($new -join '; ')
+    Remove-Item $out -Force
+    $mark = (Get-LogLines).Count
+    $r = Invoke-KitFetch ($Base + '/partial/good.zip') $out $null $KitUA $null
+    $new = @(Get-LogLines)[$mark..((Get-LogLines).Count - 1)]
+    Check 'no hash: a cut-off try is resumed with the ETag try 1 recorded (Range + If-Range)' ($r['ok'] -and ($new -match 'bytes=150000- if-range="') -and ((Get-KitHash $out) -eq $sha)) (($new -join '; ') + ' :: ' + (Show-Att $r['attempts']))
+    $et = ''
+    $fs =[IO.File]::Create($out + '.part'); $fs.Write($bytes, 0, 100000); $fs.Close()
+    $resp0 = [System.Net.HttpWebRequest]::Create($u).GetResponse(); $et = [string]$resp0.Headers['ETag']; $resp0.Close()
+    Write-Utf8 ($out + '.part.src') ($u + "`n" + $et)
+    Remove-Item $out -Force
+    $mark = (Get-LogLines).Count
+    $r = Invoke-KitFetch $u $out $null $KitUA $null
+    $new = @(Get-LogLines)[$mark..((Get-LogLines).Count - 1)]
+    Check 'matching validator: the .part is continued with Range + If-Range (206)' ($r['ok'] -and ($new -match 'bytes=100000- if-range=') -and ((Get-KitHash $out) -eq $sha)) ($new -join '; ')
+    Remove-Item $out -Force
     $mark = (Get-LogLines).Count
     $r = Invoke-KitFetch ($Base + '/flaky/good.zip') $out $null $KitUA @{ sha256 = $sha }
     $new = @(Get-LogLines)[$mark..((Get-LogLines).Count - 1)]
@@ -398,8 +425,29 @@ try {
     $script:Calls = @(); $script:Codes = @{ A = 5; C = 1602 }
     $ir = Invoke-KitInstaller 'fx-cancel' @{ kind = 'nsis' } (Join-Path $Dl 'n.exe') @{}
     Check 'every install rung fails -> failed, exit codes recorded' (($ir['status'] -eq 'failed') -and (Find-Att $ir['attempts'] 'C' 'exit code 1602')) (Show-Att $ir['attempts'])
+    # review fix: a declined UAC prompt stops the ladder (no winget, no interactive run asking again)
+    $script:Calls = @()
+    $KitInstallRunner = { param($Exe, $Arguments, $Elevate, $Rung) $script:Calls += $Rung; if ($Rung -eq 'A') { throw (New-Object System.ComponentModel.Win32Exception 1223) }; return 0 }
+    $ir = Invoke-KitInstaller 'fx-uac' @{ kind = 'msi'; install = @{ wingetId = 'Vendor.App' } } (Join-Path $Dl 'u.msi') @{ interactive = $true }
+    Check 'UAC declined on A -> needs-manual, B and C not run' (($ir['status'] -eq 'needs-manual') -and (($script:Calls -join ',') -eq 'A') -and (Find-Att $ir['attempts'] 'A' 'declined')) (($script:Calls -join ',') + ' :: ' + (Show-Att $ir['attempts']))
+    $cancelMsg = 'This command cannot be run due to the error: ' + (New-Object System.ComponentModel.Win32Exception 1223).Message
+    Check 'Test-KitUserCancel: Start-Process style wrapped message (localized) and a plain error' ((Test-KitUserCancel (New-Object System.InvalidOperationException $cancelMsg)) -and -not (Test-KitUserCancel (New-Object System.InvalidOperationException 'file not found')))
+    $script:Calls = @()
+    $KitInstallRunner = { param($Exe, $Arguments, $Elevate, $Rung) $script:Calls += $Rung; if ($Rung -eq 'A') { return 1223 }; return 0 }
+    $ir = Invoke-KitInstaller 'fx-uac2' @{ kind = 'nsis' } (Join-Path $Dl 'n2.exe') @{}
+    Check 'exit code 1223 (cancelled) on A -> needs-manual, C not run' (($ir['status'] -eq 'needs-manual') -and (($script:Calls -join ',') -eq 'A')) ($script:Calls -join ',')
     $KitInstallRunner = $null
     Remove-Item Function:\Invoke-KitInstallHook
+
+    # ---- 13b. review fixes: MSI signer check, next step without a page
+    $msiF = Join-Path $Dl 'fake.msi'
+    [IO.File]::WriteAllBytes($msiF, ([byte[]](0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1) + (New-Object byte[] 600)))
+    $bad = Test-KitFile $msiF @{ signer = 'Vendor Ltd' } $msiF
+    Check 'signer check covers .msi (OLE) files, not only MZ' ($bad -and ($bad['reason'] -match 'Authenticode') -and $bad['content']) ($(if ($bad) { $bad['reason'] } else { 'no complaint' }))
+    Remove-Item $msiF -Force
+    $ns = Get-KitNextStep 'needs-manual' @{ id = 'x' } '' ''
+    Check 'next step without a catalogue page has no empty "()"' (($ns['hu'] -notmatch '\(\)') -and ($ns['en'] -notmatch '\(\)')) ($ns['hu'] + ' / ' + $ns['en'])
+    Check 'Get-KitToolsRel: outside tools\ the path is kept whole (no Substring throw)' ((Get-KitToolsRel 'C:\x') -eq 'C:\x')
 
     # ---- 14. results.json
     $pkg = @{ id = 'fx-dead'; name = 'Dead'; page = 'https://x.invalid/dead' }

@@ -2,7 +2,7 @@
 #   powershell -File fake-http.ps1 -Root <dir> -PortFile <file> -LogFile <file>
 # Writes its port to -PortFile once listening; appends "METHOD PATH RANGE" per request to -LogFile; GET /stop ends it.
 # Routes (the rest of the path names a file under -Root):
-#   /f/<file>        the file; HEAD, Range (206) supported
+#   /f/<file>        the file; HEAD, Range (206) supported; strong ETag, If-Range honoured (mismatch = full 200)
 #   /404/<any>       404 Not Found
 #   /500/<any>       500 Internal Server Error, always
 #   /flaky/<file>    503 on the first request for that path, then the file
@@ -43,9 +43,14 @@ while ($running) {
         if (-not $line) { continue }
         $parts = $line.Split(' ')
         $method = $parts[0]; $path = [Uri]::UnescapeDataString($parts[1])
-        $range = ''
-        while ($true) { $hl = $rd.ReadLine(); if (-not $hl) { break }; if ($hl -match '^Range:\s*(.+)$') { $range = $matches[1].Trim() } }
-        [IO.File]::AppendAllText($LogFile, ($method + ' ' + $path + ' ' + $range + "`r`n"))
+        $range = ''; $ifRange = ''
+        while ($true) {
+            $hl = $rd.ReadLine(); if (-not $hl) { break }
+            if ($hl -match '^Range:\s*(.+)$') { $range = $matches[1].Trim() }
+            if ($hl -match '^If-Range:\s*(.+)$') { $ifRange = $matches[1].Trim() }
+        }
+        $ir = ''; if ($ifRange) { $ir = ' if-range=' + $ifRange }
+        [IO.File]::AppendAllText($LogFile, ($method + ' ' + $path + ' ' + $range + $ir + "`r`n"))
         $head = ($method -eq 'HEAD')
         $m = [regex]::Match($path, '^/([^/]+)/(.*)$')
         $route = ''; $rest = ''
@@ -64,15 +69,18 @@ while ($running) {
         }
         $bytes = [IO.File]::ReadAllBytes($file)
         $len = $bytes.Length
+        # Strong ETag from length + write time; an If-Range that does not match it turns a Range GET into a full 200.
+        $etag = '"' + $len + '-' + (Get-Item -LiteralPath $file).LastWriteTimeUtc.Ticks + '"'
+        if ($ifRange -and $ifRange -ne $etag) { $range = '' }
         $start = 0; $end = $len - 1
         $rm = [regex]::Match($range, 'bytes=(\d+)-(\d*)')
         if ($rm.Success) {
             $start = [int]$rm.Groups[1].Value
             if ($rm.Groups[2].Value) { $end = [Math]::Min([int]$rm.Groups[2].Value, $len - 1) }
             if ($start -ge $len) { Send-Head $ns 416 'Range Not Satisfiable' @{ 'Content-Range' = "bytes */$len"; 'Content-Length' = 0 }; continue }
-            Send-Head $ns 206 'Partial Content' @{ 'Content-Type' = 'application/octet-stream'; 'Content-Length' = ($end - $start + 1); 'Content-Range' = "bytes $start-$end/$len"; 'Accept-Ranges' = 'bytes' }
+            Send-Head $ns 206 'Partial Content' @{ 'Content-Type' = 'application/octet-stream'; 'Content-Length' = ($end - $start + 1); 'Content-Range' = "bytes $start-$end/$len"; 'Accept-Ranges' = 'bytes'; 'ETag' = $etag }
         } else {
-            Send-Head $ns 200 'OK' @{ 'Content-Type' = 'application/octet-stream'; 'Content-Length' = $len; 'Accept-Ranges' = 'bytes' }
+            Send-Head $ns 200 'OK' @{ 'Content-Type' = 'application/octet-stream'; 'Content-Length' = $len; 'Accept-Ranges' = 'bytes'; 'ETag' = $etag }
         }
         if ($head) { continue }
         $count = $end - $start + 1

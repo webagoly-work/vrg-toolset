@@ -188,10 +188,11 @@ try {
         Copy-Item (Join-Path $TestDir 'catalog-v1.sample.json') (Join-Path $KitM 'core\catalog.json')
         New-Item -ItemType Directory -Path (Join-Path $KitM 'launcher\data') -Force | Out-Null
         $cjs = Join-Path $KitM 'launcher\data\catalog.js'
-        Write-Utf8 $cjs ("window.KIT_CATALOG = {};`nwindow.KIT_INSTALLED = {`"fx-keep`":{`"date`":`"2026-01-01`"}};`n")
+        Write-Utf8 $cjs ("window.KIT_CATALOG = {};`nwindow.KIT_INSTALLED = {`"fx-keep`":{`"date`":`"2026-01-01`"}};`nwindow.KIT_RESULTS = {`"format`":`"vrg-kit-results`",`"version`":1,`"items`":{}};`n")
         $o = (& $Node (Join-Path $KitM 'core\migrate-catalog.js')) | Out-String
         $cj = [IO.File]::ReadAllText($cjs)
         Check 'in-place migration keeps KIT_INSTALLED in catalog.js' (($LASTEXITCODE -eq 0) -and ($cj -match 'KIT_INSTALLED = \{"fx-keep"') -and ($cj -match '"format":"vrg-kit-catalog"')) $o.Trim()
+        Check 'in-place migration keeps KIT_RESULTS too (SK-2 review fix)' ($cj -match 'window\.KIT_RESULTS = \{"format":"vrg-kit-results"') $cj.Substring([Math]::Max(0, $cj.Length - 200))
         Check 'in-place migration saved catalog.v1.json' (Test-Path (Join-Path $KitM 'core\catalog.v1.json'))
     } else { Write-Host ($Tag + 'SKIP node checks (node.exe not found; set VRG_NODE)') }
 
