@@ -152,7 +152,7 @@ function Get-SafeInfo {
     if ($IsWin -and $OS['major'] -ge 10) { try { $virt = [bool](@(Get-WmiObject Win32_Processor -Property VirtualizationFirmwareEnabled)[0].VirtualizationFirmwareEnabled) } catch { } }
     $script:SafeCache = @{
         wsb = [bool]($wsbExe -and (Test-Path $wsbExe)); wsbPossible = $wsbPossible; virtualization = $virt; edition = $edition;
-        sbie = [bool](Get-SbieStart); sbieBox = 'DefaultBox'; envs = (Get-Envs); python = [bool](Get-Python); exchange = $ExchangeDir
+        sbie = [bool](Get-SbieStart); sbieBox = 'DefaultBox'; envs = (Get-Envs); python = [bool](Get-Python); exchange = [string]$ExchangeDir
     }
     return $script:SafeCache
 }
@@ -209,6 +209,49 @@ function Start-WindowsSandbox([string]$AppId, [bool]$Net) {
     Write-KitText $wsb $xml
     Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\WindowsSandbox.exe') -ArgumentList (Get-QuotedArg $wsb) | Out-Null
     return 0
+}
+
+# ------------------------------------------------------------------ environment (SK-3): state\env.json + the target
+# env.ps1 runs as its own hidden process (it can take ~10 s); /api/state only reads the file it wrote.
+$EnvFile = Join-Path $StateDir 'env.json'
+$script:EnvCache = $null; $script:EnvStamp = $null
+$script:EnvScanPid = 0; $script:EnvScanAt = $null
+function Get-EnvDoc {
+    if (-not (Test-Path -LiteralPath $EnvFile)) { $script:EnvCache = $null; $script:EnvStamp = $null; return $null }
+    $st = (Get-Item -LiteralPath $EnvFile).LastWriteTimeUtc.Ticks
+    if ($script:EnvStamp -ne $st) {
+        try { $script:EnvCache = Read-KitEnvFile $EnvFile } catch { $script:EnvCache = @{ error = $_.Exception.Message } }
+        $script:EnvStamp = $st
+    }
+    return $script:EnvCache
+}
+function Test-EnvScanRunning {
+    if ($script:EnvScanPid -le 0) { return $false }
+    if (Get-Process -Id $script:EnvScanPid -ErrorAction SilentlyContinue) {
+        if ($script:EnvScanAt -and ((Get-Date) - $script:EnvScanAt).TotalMinutes -lt 3) { return $true }
+    }
+    $script:EnvScanPid = 0
+    return $false
+}
+function Start-EnvScan {
+    if (Test-EnvScanRunning) { throw 'env-busy' }
+    $argl = '-NoProfile -ExecutionPolicy Bypass -File ' + (Get-QuotedArg (Join-Path $CoreDir 'env.ps1')) + ' -EnvQuiet -EnvOut ' + (Get-QuotedArg $EnvFile)
+    $sp = @{ FilePath = (Get-PsExe); ArgumentList = $argl; WorkingDirectory = $KitRoot; PassThru = $true }
+    if ($IsWin) { $sp['WindowStyle'] = 'Hidden' }
+    $pr = Start-Process @sp
+    $script:EnvScanPid = 0; if ($pr) { $script:EnvScanPid = $pr.Id }
+    $script:EnvScanAt = Get-Date
+    Write-KitLog ('env scan started, pid ' + $script:EnvScanPid) | Out-Null
+}
+# The target the dashboard shows and isLegacy() uses: settings.target (Setup saves it), not the live OS.
+function Get-TargetState {
+    $s = Read-KitJson (Join-Path $StateDir 'settings.json') @{}
+    $tg = [string](Get-Key $s 'target' 'auto'); if (@('auto', 'modern', 'legacy', 'file') -notcontains $tg) { $tg = 'auto' }
+    $live = Get-EnvDoc; if ($live -and $live.ContainsKey('error')) { $live = $null }
+    try { $r = Get-KitTargetEnv $tg $OS '' $live }
+    catch { $r = Get-KitTargetEnv 'auto' $OS '' $live; $r['error'] = $_.Exception.Message; $r['wanted'] = $tg }
+    $r['live'] = $false; if ($r['target'] -eq 'auto') { $r['live'] = $true }
+    return $r
 }
 
 # ------------------------------------------------------------------ jobs, background tasks, docs
@@ -742,6 +785,7 @@ function Invoke-Action([string]$Path, $Body) {
         }
         '/api/elevate' { Restart-Elevated; $script:QuitAt = (Get-Date).AddSeconds(1); return @{ ok = $true } }
         '/api/rescan' { $script:InstStamp = $null; $script:SafeCache = $null; Update-ExeMap; return @{ ok = $true } }
+        '/api/env-rescan' { Start-EnvScan; return @{ ok = $true } }
         '/api/quit' { $script:Quit = $true; return @{ ok = $true } }
     }
     throw 'unknown-route'
@@ -767,7 +811,8 @@ function Get-State {
         os = $OS; sys = (Get-SysInfo); running = @(Get-KitProcesses); installed = $inst; apps = $apps;
         progress = (Read-KitJson (Join-Path $StateDir 'progress.json') $null); safe = (Get-SafeInfo);
         settings = (Read-KitJson (Join-Path $StateDir 'settings.json') @{});
-        computer = [string]$env:COMPUTERNAME; job = $jobSum; playbook = (Get-PbState); task = (Get-Task); integrity = (Read-KitJson (Join-Path $StateDir 'integrity.json') $null); results = (Get-KitResultsState)
+        computer = [string]$env:COMPUTERNAME; job = $jobSum; playbook = (Get-PbState); task = (Get-Task); integrity = (Read-KitJson (Join-Path $StateDir 'integrity.json') $null); results = (Get-KitResultsState);
+        env = (Get-EnvDoc); envScan = @{ running = (Test-EnvScanRunning); started = $(if ($script:EnvScanAt) { $script:EnvScanAt.ToString('s') } else { $null }) }; target = (Get-TargetState)
     }
 }
 
@@ -901,6 +946,7 @@ Write-Host '  Ezt az ablakot hagyd nyitva. Bezárva leáll az Irányítópult.' 
 Write-Host '  Keep this window open. Closing it stops the dashboard.' -ForegroundColor DarkGray
 Write-KitLog "Dashboard started on $url" | Out-Null
 Update-ExeMap
+if (-not (Test-Path -LiteralPath $EnvFile)) { try { Start-EnvScan } catch { } }
 Open-Dashboard $url
 
 $script:Quit = $false

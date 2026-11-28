@@ -1,4 +1,4 @@
-/* ServiceKit launcher. Written without CSS variables or grid so it also works in
+﻿/* ServiceKit launcher. Written without CSS variables or grid so it also works in
    Internet Explorer 11 on Windows 7. Dark theme is the base; .light overrides it. */
 
 * { box-sizing: border-box; }
@@ -516,3 +516,33 @@ pre.logbox { margin: 6px 0 0; font-size: 12px; }
   .cmd-top { display: block; } .cmd-badges { display: block; margin: 4px 0 0; white-space: normal; }
   .pb-cards .pb-card { width: 100%; }
 }
+
+/* Environment card (SK-3) */
+.bi { display: inline-flex; flex-direction: column; vertical-align: top; }
+.bi-en { font-style: italic; font-size: .86em; opacity: .7; font-weight: 400; }
+h2 .bi-en { margin-left: 8px; }
+.env-panel h3 { margin: 14px 0 8px; font-size: 14px; }
+.env-panel h3:first-child { margin-top: 0; }
+.env-fx, .env-blk { margin: 0; padding-left: 18px; }
+.env-fx li, .env-blk li { margin: 0 0 8px; }
+.env-blk li { list-style: none; margin-left: -18px; display: flex; gap: 8px; align-items: flex-start; }
+.env-blk .badge { margin-left: 0; min-width: 44px; text-align: center; }
+.env-err { color: #ffb3b3; }
+.env-grid { display: grid; grid-template-columns: minmax(150px, 220px) 1fr; gap: 6px 14px; font-size: 13px; }
+.env-k { color: #8b949e; }
+.env-v { display: flex; flex-wrap: wrap; gap: 4px 14px; min-width: 0; }
+.env-val { overflow-wrap: anywhere; }
+.env-src { font-size: 10.5px; padding: 0 5px; border-radius: 6px; background: #262b31; color: #9aa4ae; font-family: Consolas, monospace; }
+.env-src.src-none { background: #4a2020; color: #ffb3b3; }
+.env-src.src-cim { background: #1d2f3f; color: #9ccbf3; }
+.env-src.src-reg { background: #1c3a2d; color: #8fd9b6; }
+.env-src.src-cmd { background: #3d3216; color: #f7cf86; }
+#envAside .btn { margin-left: 8px; }
+body.light .env-src { background: #e6e2da; color: #4b535c; }
+body.light .env-src.src-none { background: #f6d8d8; color: #8a1f1f; }
+body.light .env-src.src-cim { background: #dbe9f6; color: #1d4f7a; }
+body.light .env-src.src-reg { background: #d6efe2; color: #1d5b3c; }
+body.light .env-src.src-cmd { background: #f3e6c6; color: #6b4a00; }
+body.light .env-k { color: #5b636b; }
+body.light .env-err { color: #a12a2a; }
+@media (max-width: 640px) { .env-grid { grid-template-columns: 1fr; } .env-k { margin-top: 6px; } }

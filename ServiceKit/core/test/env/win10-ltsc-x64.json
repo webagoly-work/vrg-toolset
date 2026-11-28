@@ -1,0 +1,267 @@
+{
+ "blockers": [
+  {
+   "en": "winget is not available (e.g. LTSC or no App Installer): Setup skips the winget rung, the other sources stay.",
+   "hu": "A winget nem érhető el (pl. LTSC vagy hiányzó App Installer): a Telepítő a winget-lépcsőt kihagyja, a többi forrás marad.",
+   "id": "no-winget",
+   "level": "info"
+  }
+ ],
+ "created": "2026-11-28T12:00:00",
+ "derived": {
+  "admin": true,
+  "arch": "x64",
+  "build": 19044,
+  "edition": "EnterpriseS",
+  "editionFamily": "ltsc",
+  "languageMode": "FullLanguage",
+  "legacyClass": null,
+  "managed": false,
+  "ubr": 5131,
+  "version": "10.0.19044",
+  "winget": false
+ },
+ "fields": {
+  "admin": {
+   "src": "env",
+   "v": true
+  },
+  "appLocker": {
+   "src": "reg",
+   "v": "none"
+  },
+  "arch": {
+   "src": "reg",
+   "v": "x64"
+  },
+  "biosVersion": {
+   "src": "cim",
+   "v": "F1"
+  },
+  "build": {
+   "src": "reg",
+   "v": 19044
+  },
+  "cpu": {
+   "src": "cim",
+   "v": "Intel Core i3-8100"
+  },
+  "cpuArch": {
+   "src": "cim",
+   "v": "x64"
+  },
+  "cpuThreads": {
+   "src": "cim",
+   "v": 4
+  },
+  "disks": {
+   "src": "cim",
+   "v": {
+    "physical": [
+     {
+      "bus": "SATA",
+      "media": "SSD",
+      "model": "Fixture disk",
+      "sizeGB": 256
+     }
+    ],
+    "volumes": [
+     {
+      "drive": "C:",
+      "freeGB": 80.5,
+      "fs": "NTFS",
+      "sizeGB": 237.9
+     }
+    ]
+   }
+  },
+  "displayVersion": {
+   "src": "reg",
+   "v": "21H2"
+  },
+  "domain": {
+   "src": "cim",
+   "v": {
+    "joined": false,
+    "name": null
+   }
+  },
+  "dotnet": {
+   "release": 528372,
+   "src": "reg",
+   "v": "4.8"
+  },
+  "edition": {
+   "note": "ltsc",
+   "src": "reg",
+   "v": "EnterpriseS"
+  },
+  "executionPolicy": {
+   "src": "cmd",
+   "v": {
+    "CurrentUser": "Undefined",
+    "LocalMachine": "Restricted",
+    "MachinePolicy": "Undefined",
+    "Process": "Undefined",
+    "UserPolicy": "Undefined"
+   }
+  },
+  "firmware": {
+   "src": "cmd",
+   "v": "UEFI"
+  },
+  "gpu": {
+   "src": "cim",
+   "v": [
+    "Fixture GPU"
+   ]
+  },
+  "installationType": {
+   "src": "reg",
+   "v": "Client"
+  },
+  "internet": {
+   "src": "cmd",
+   "v": "ok"
+  },
+  "languageMode": {
+   "src": "env",
+   "v": "FullLanguage"
+  },
+  "locale": {
+   "src": "reg",
+   "v": "hu-HU"
+  },
+  "managed": {
+   "src": "cmd",
+   "v": {
+    "AzureAdJoined": false,
+    "DomainJoined": false,
+    "EnterpriseJoined": false,
+    "mdm": false,
+    "mdmUrl": false,
+    "WorkplaceJoined": false
+   }
+  },
+  "manufacturer": {
+   "src": "cim",
+   "v": "Fixture Co."
+  },
+  "model": {
+   "src": "cim",
+   "v": "Kiosk LTSC"
+  },
+  "osCaption": {
+   "src": "cim",
+   "v": "Microsoft Windows 10 Enterprise LTSC"
+  },
+  "proxyWinhttp": {
+   "src": "reg",
+   "v": {
+    "mode": "direct"
+   }
+  },
+  "proxyWininet": {
+   "src": "reg",
+   "v": {
+    "enabled": false,
+    "pac": null,
+    "server": null
+   }
+  },
+  "psEngines": {
+   "src": "reg",
+   "v": [
+    "2.0",
+    "5.1.19041.1"
+   ]
+  },
+  "psVersion": {
+   "src": "env",
+   "v": "5.1.19041.5131"
+  },
+  "ramMB": {
+   "src": "cim",
+   "v": 8192
+  },
+  "sandbox": {
+   "src": "env",
+   "v": "available"
+  },
+  "secureBoot": {
+   "src": "reg",
+   "v": true
+  },
+  "serial": {
+   "hashed": "sha256/12",
+   "src": "cim",
+   "v": "aabbccddeeff"
+  },
+  "smartAppControl": {
+   "src": "reg",
+   "v": "unsupported"
+  },
+  "sMode": {
+   "src": "reg",
+   "v": false
+  },
+  "srp": {
+   "src": "reg",
+   "v": "none"
+  },
+  "tpm": {
+   "src": "cim",
+   "v": "2.0"
+  },
+  "ubr": {
+   "src": "reg",
+   "v": 5131
+  },
+  "uiLanguage": {
+   "src": "cmd",
+   "v": "hu-HU"
+  },
+  "version": {
+   "src": "reg",
+   "v": "10.0.19044"
+  },
+  "virtualization": {
+   "src": "cim",
+   "v": {
+    "firmwareEnabled": true,
+    "hypervisorPresent": false,
+    "slat": true,
+    "vm": false
+   }
+  },
+  "wdac": {
+   "kernel": "off",
+   "src": "cim",
+   "v": "off"
+  },
+  "whpx": {
+   "src": "env",
+   "v": "available"
+  },
+  "winget": {
+   "src": "env",
+   "v": false
+  },
+  "wsl": {
+   "src": "env",
+   "v": "available"
+  }
+ },
+ "fixture": "win10-ltsc-x64",
+ "format": "vrg-kit-env",
+ "minimal": false,
+ "notes": [],
+ "tool": {
+  "cim": "job",
+  "languageMode": "FullLanguage",
+  "name": "env.ps1",
+  "ps": "5.1.19041.5131",
+  "seconds": 4.2
+ },
+ "version": 1
+}

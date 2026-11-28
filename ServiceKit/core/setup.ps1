@@ -7,6 +7,7 @@
   setup.ps1 -Ids sysinternals,putty  -> only these
   setup.ps1 -All -Update             -> everything, re-download installed ones
   setup.ps1 -Target legacy           -> build the kit for Windows 7 / 8.1 machines
+  setup.ps1 -TargetEnv D:\pc.env.json -> build the kit for another PC, from its saved env.json (core\env.ps1 there)
   setup.ps1 -NoGui -Ids a,b -DryRun  -> print the chosen build and source rungs, download and write nothing
   setup.ps1 -Ids nmap -RunInstallers -> also run the installers on THIS PC (asks per package; -Yes = do not ask)
 
@@ -20,7 +21,8 @@ param(
     [switch]$NoGui,
     [switch]$Update,
     [string]$Lang = '',
-    [ValidateSet('auto', 'modern', 'legacy')][string]$Target = 'auto',
+    [ValidateSet('auto', 'modern', 'legacy', 'file')][string]$Target = 'auto',
+    [string]$TargetEnv = '',
     [switch]$NoLaunch,
     [switch]$DryRun,
     [switch]$RunInstallers,
@@ -39,7 +41,8 @@ if (-not $Lang) { $Lang = Get-Key $Settings 'lang' 'hu' }
 $Txt = @{
   hu = @{ title='ServiceKit Telepítő'; pick='Válaszd ki, mit töltsön le a Telepítő. A szürke elemek nem futnak a kiválasztott Windowson.';
           core='Alap'; all='Mind'; none='Semmi'; upd='Telepítettek frissítése'; install='Letöltés és telepítés'; cancel='Mégse';
-          target='Cél Windows:'; tAuto='Ez a gép'; tModern='Windows 10 / 11'; tLegacy='Windows 7 / 8.1';
+          target='Cél Windows:'; tAuto='Ez a gép'; tModern='Windows 10 / 11'; tLegacy='Windows 7 / 8.1'; tFile='Cél gép profil (env.json)...';
+          envPick='Válaszd ki a cél gép env.json profilját (a cél gépen: core\env.ps1)'; envBad='Ez nem cél gép profil: {0}'; envNone='nincs betöltött profil'; envOf='Cél gép: {0}';
           total='Kiválasztva: {0} csomag, kb. {1} MB'; installed='telepítve'; manual='kézi letöltés'; nowin7='Win7-en nem fut'; nobuild='ehhez a Windowshoz nincs változat';
           boot='7-Zip előkészítése...'; resolving='Forrás keresése'; downloading='Letöltés'; extracting='Kicsomagolás'; done='Kész';
           failed='HIBA'; skipped='Kihagyva'; manualTitle='Kézi letöltés szükséges';
@@ -48,7 +51,8 @@ $Txt = @{
           noSel='Nincs kiválasztott csomag.'; askInstall='Futtassam most a telepítőt EZEN a gépen? (i/n)'; instSkip='Telepítő nem futott (nem kérted).'; tls='Figyelem: ezen a gépen a TLS 1.2 nem érhető el. Windows 7-en telepítsd a .NET 4.8-at, vagy futtasd a Telepítőt egy újabb gépen.' }
   en = @{ title='ServiceKit Setup'; pick='Choose what Setup should download. Greyed items do not run on the selected Windows.';
           core='Core'; all='All'; none='None'; upd='Update installed'; install='Download and install'; cancel='Cancel';
-          target='Target Windows:'; tAuto='This PC'; tModern='Windows 10 / 11'; tLegacy='Windows 7 / 8.1';
+          target='Target Windows:'; tAuto='This PC'; tModern='Windows 10 / 11'; tLegacy='Windows 7 / 8.1'; tFile='Target PC profile (env.json)...';
+          envPick='Choose the target PC''s env.json profile (on that PC: core\env.ps1)'; envBad='Not a target PC profile: {0}'; envNone='no profile loaded'; envOf='Target PC: {0}';
           total='Selected: {0} packages, about {1} MB'; installed='installed'; manual='manual download'; nowin7='not on Win7'; nobuild='no build for this Windows';
           boot='Preparing 7-Zip...'; resolving='Finding source'; downloading='Downloading'; extracting='Extracting'; done='Done';
           failed='ERROR'; skipped='Skipped'; manualTitle='Manual download needed';
@@ -63,10 +67,23 @@ $Installed = Get-Installed
 $Packages = @($Cat['packages'])
 $PkgById = @{}; foreach ($p in $Packages) { $PkgById[$p['id']] = $p }
 
+# The target profile (-TargetEnv, the GUI's "Cél gép profil", or state\target-env.json saved by an earlier run).
+$script:TargetEnvPath = ''
+$SavedTargetEnv = Join-Path $StateDir 'target-env.json'
+if ($TargetEnv) {
+    try { [void](Read-KitEnvFile $TargetEnv) } catch { Write-Host ('  -TargetEnv: ' + $_.Exception.Message) -ForegroundColor Red; exit 1 }
+    $script:TargetEnvPath = (Resolve-Path -LiteralPath $TargetEnv).Path; $Target = 'file'
+} elseif ($Target -eq 'file') {
+    if (-not (Test-Path -LiteralPath $SavedTargetEnv)) { Write-Host ('  -Target file: no saved profile ' + $SavedTargetEnv + ' (use -TargetEnv <path>)') -ForegroundColor Red; exit 1 }
+    $script:TargetEnvPath = $SavedTargetEnv
+}
+$LiveEnvDoc = $null
+try { $le = Join-Path $StateDir 'env.json'; if (Test-Path -LiteralPath $le) { $LiveEnvDoc = Read-KitEnvFile $le } } catch { $LiveEnvDoc = $null }
+function Get-SetupTargetEnv([string]$t) { return (Get-KitTargetEnv $t $OS $script:TargetEnvPath $LiveEnvDoc) }
+
+# One legacy definition (env.ps1 Get-KitLegacyClass) for every target, including another PC's profile.
 function Get-TargetLegacy([string]$t) {
-    if ($t -eq 'legacy') { return $true }
-    if ($t -eq 'modern') { return $false }
-    return [bool]$OS['legacy']
+    return ($null -ne (Get-SetupTargetEnv $t)['legacyClass'])
 }
 
 # Usable = the catalogue has a build for the target (OS version + architecture), see Select-KitBuild in kit.ps1.
@@ -108,15 +125,25 @@ function Show-Picker {
 
     $tlab = New-Object System.Windows.Forms.Label; $tlab.Text = T 'target'; $tlab.AutoSize = $true; $tlab.Margin = New-Object System.Windows.Forms.Padding(4, 8, 4, 0)
     $tcmb = New-Object System.Windows.Forms.ComboBox; $tcmb.DropDownStyle = 'DropDownList'; $tcmb.Width = 140
-    [void]$tcmb.Items.Add((T 'tAuto')); [void]$tcmb.Items.Add((T 'tModern')); [void]$tcmb.Items.Add((T 'tLegacy'))
-    $tcmb.SelectedIndex = @{ auto = 0; modern = 1; legacy = 2 }[$Target]
+    [void]$tcmb.Items.Add((T 'tAuto')); [void]$tcmb.Items.Add((T 'tModern')); [void]$tcmb.Items.Add((T 'tLegacy')); [void]$tcmb.Items.Add((T 'tFile'))
+    $tcmb.Width = 220
+    $TargetIds = @('auto', 'modern', 'legacy', 'file')
+    $tcmb.SelectedIndex = @{ auto = 0; modern = 1; legacy = 2; file = 3 }[$Target]
+    $script:LastIdx = $tcmb.SelectedIndex
+    $tprof = New-Object System.Windows.Forms.Label; $tprof.AutoSize = $true; $tprof.Margin = New-Object System.Windows.Forms.Padding(4, 8, 4, 0)
+    $showProf = {
+        if ($tcmb.SelectedIndex -eq 3 -and $script:TargetEnvPath) {
+            $te = Get-SetupTargetEnv 'file'
+            $tprof.Text = [string]::Format((T 'envOf'), ([string]$te['label'] + '  ' + [string]$te['version'] + ' ' + [string]$te['arch']))
+        } else { $tprof.Text = '' }
+    }
 
     $mk = { param($text) $b = New-Object System.Windows.Forms.Button; $b.Text = $text; $b.AutoSize = $true; $b.Height = 28; $b }
     $bCore = & $mk (T 'core'); $bAll = & $mk (T 'all'); $bNone = & $mk (T 'none'); $bUpd = & $mk (T 'upd')
     $bGo = & $mk (T 'install'); $bGo.Font = New-Object System.Drawing.Font('Segoe UI', 9, [System.Drawing.FontStyle]::Bold)
     $bCancel = & $mk (T 'cancel')
     $sum = New-Object System.Windows.Forms.Label; $sum.AutoSize = $true; $sum.Margin = New-Object System.Windows.Forms.Padding(8, 8, 4, 0)
-    foreach ($c in @($tlab, $tcmb, $bCore, $bAll, $bNone, $bUpd, $bGo, $bCancel, $sum)) { $bar.Controls.Add($c) }
+    foreach ($c in @($tlab, $tcmb, $tprof, $bCore, $bAll, $bNone, $bUpd, $bGo, $bCancel, $sum)) { $bar.Controls.Add($c) }
 
     $f.Controls.Add($tree); $f.Controls.Add($info); $f.Controls.Add($bar)
     $tree.BringToFront()
@@ -128,7 +155,7 @@ function Show-Picker {
         $sum.Text = [string]::Format((T 'total'), $n, $mb)
     }
     $build = {
-        $tenv = Get-KitTargetEnv (@('auto', 'modern', 'legacy')[$tcmb.SelectedIndex]) $OS
+        $tenv = Get-SetupTargetEnv $TargetIds[$tcmb.SelectedIndex]
         $keep = @{}
         foreach ($cn in $tree.Nodes) { foreach ($pn in $cn.Nodes) { $keep[$pn.Name] = $pn.Checked } }
         $first = ($tree.Nodes.Count -eq 0)
@@ -156,7 +183,7 @@ function Show-Picker {
     }
     $setAll = {
         param($mode)
-        $tenv = Get-KitTargetEnv (@('auto', 'modern', 'legacy')[$tcmb.SelectedIndex]) $OS
+        $tenv = Get-SetupTargetEnv $TargetIds[$tcmb.SelectedIndex]
         $script:busy = $true
         foreach ($cn in $tree.Nodes) {
             foreach ($pn in $cn.Nodes) {
@@ -190,7 +217,25 @@ function Show-Picker {
         if ($n) { $t += "`r`n" + $n[$Lang] }
         $info.Text = $t
     })
-    $tcmb.add_SelectedIndexChanged({ & $build })
+    # "Cél gép profil": load another PC's env.json; on cancel or a bad file the previous choice comes back.
+    $tcmb.add_SelectedIndexChanged({
+        if ($script:busyIdx) { return }
+        if ($tcmb.SelectedIndex -eq 3) {
+            $dlg = New-Object System.Windows.Forms.OpenFileDialog
+            $dlg.Title = T 'envPick'; $dlg.Filter = 'env.json (*.json)|*.json|*.*|*.*'
+            if ($script:TargetEnvPath) { try { $dlg.InitialDirectory = Split-Path -Parent $script:TargetEnvPath } catch { } }
+            $ok = $false
+            if ($dlg.ShowDialog() -eq 'OK') {
+                try { [void](Read-KitEnvFile $dlg.FileName); $script:TargetEnvPath = $dlg.FileName; $ok = $true }
+                catch { [void][System.Windows.Forms.MessageBox]::Show([string]::Format((T 'envBad'), $_.Exception.Message), (T 'title')) }
+            }
+            if (-not $ok) { $script:busyIdx = $true; $tcmb.SelectedIndex = $script:LastIdx; $script:busyIdx = $false; return }
+        }
+        $script:LastIdx = $tcmb.SelectedIndex
+        & $showProf
+        & $build
+    })
+    & $showProf
     $bCore.add_Click({ & $setAll 'core' }); $bAll.add_Click({ & $setAll 'all' })
     $bNone.add_Click({ & $setAll 'none' }); $bUpd.add_Click({ & $setAll 'upd' })
     $bGo.add_Click({ $f.DialogResult = 'OK'; $f.Close() })
@@ -200,7 +245,7 @@ function Show-Picker {
     if ($f.ShowDialog() -ne 'OK') { return $null }
     $sel = @()
     foreach ($cn in $tree.Nodes) { foreach ($pn in $cn.Nodes) { if ($pn.Checked) { $sel += $pn.Name } } }
-    return @{ ids = $sel; target = @('auto', 'modern', 'legacy')[$tcmb.SelectedIndex] }
+    return @{ ids = $sel; target = $TargetIds[$tcmb.SelectedIndex] }
 }
 
 # ------------------------------------------------------------------ progress state
@@ -319,7 +364,7 @@ if (-not $script:TlsOk) { Write-Host (T 'tls') -ForegroundColor Yellow }
 $sel = @()
 if ($Ids) { $sel = @(($Ids -split '[,;\s]+') | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
 elseif ($All -or $Primary) {
-    $te = Get-KitTargetEnv $Target $OS
+    $te = Get-SetupTargetEnv $Target
     foreach ($p in $Packages) { if ((Test-Usable $p $te) -and ($All -or (Get-Key $p 'tier' 2) -eq 1)) { $sel += $p['id'] } }
 } elseif ($Update) {
     foreach ($k in @($Installed.Keys)) { if ($PkgById.ContainsKey($k)) { $sel += $k } }
@@ -332,13 +377,16 @@ elseif ($All -or $Primary) {
 if ($sel.Count -eq 0) { Say (T 'noSel') 'Yellow'; exit 1 }
 
 $legacy = Get-TargetLegacy $Target
-$TEnv = Get-KitTargetEnv $Target $OS
+$TEnv = Get-SetupTargetEnv $Target
 
 # ------------------------------------------------------------------ dry run: resolve builds + rungs, no network, no writes
 if ($DryRun) {
     $mir = @{}
     try { $mir = Read-KitMirrors } catch { Write-Host ('  mirrors.json: ' + $_.Exception.Message) -ForegroundColor Yellow }
-    Write-Host ('  DRY RUN  target=' + $Target + '  os=' + $TEnv['version'] + '  arch=' + $TEnv['arch'] + '  (nothing is downloaded or written)')
+    $lcTxt = '-'; if ($TEnv['legacyClass']) { $lcTxt = [string]$TEnv['legacyClass'] }
+    $edTxt = '-'; if ($TEnv['edition']) { $edTxt = [string]$TEnv['edition'] }
+    Write-Host ('  DRY RUN  target=' + $Target + '  os=' + $TEnv['version'] + '  arch=' + $TEnv['arch'] + '  edition=' + $edTxt + '  legacy=' + $lcTxt + '  (nothing is downloaded or written)')
+    if ($Target -eq 'file') { Write-Host ('  profile: ' + $TEnv['label'] + '  (' + $script:TargetEnvPath + ')') }
     foreach ($id in $sel) {
         $p = $PkgById[$id]
         if (-not $p) { Write-Host ('? ' + $id + ' : unknown package id') -ForegroundColor Yellow; continue }
@@ -378,7 +426,13 @@ if ($DryRun) {
     exit 0
 }
 
+# The target is saved for the dashboard (server.ps1 -> isLegacy). Another PC's profile is kept as state\target-env.json.
 $Settings['target'] = $Target; $Settings['lang'] = $Lang
+if ($Target -eq 'file') {
+    if ($script:TargetEnvPath -and ($script:TargetEnvPath -ne $SavedTargetEnv)) { Copy-Item -LiteralPath $script:TargetEnvPath -Destination $SavedTargetEnv -Force; $script:TargetEnvPath = $SavedTargetEnv }
+    $Settings['targetEnv'] = @{ label = [string]$TEnv['label']; version = [string]$TEnv['version']; arch = [string]$TEnv['arch']; edition = $TEnv['edition'];
+                                legacyClass = $TEnv['legacyClass']; winget = $TEnv['winget']; created = [string]$TEnv['created']; saved = (Get-Date).ToString('s') }
+} elseif ($Settings.ContainsKey('targetEnv')) { $Settings.Remove('targetEnv') }
 Write-KitJson (Join-Path $StateDir 'settings.json') $Settings
 
 $Prog['total'] = $sel.Count

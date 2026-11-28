@@ -1,0 +1,287 @@
+{
+ "blockers": [
+  {
+   "en": "Windows 7 class system: Setup picks older program builds and many programs do not run. Downloads need TLS 1.2 (.NET 4.8).",
+   "hu": "Windows 7-osztályú rendszer: a Telepítő régebbi programváltozatokat választ, sok program nem fut. Letöltéshez TLS 1.2 kell (.NET 4.8).",
+   "id": "legacy-win7",
+   "level": "warn"
+  },
+  {
+   "en": "No .NET 4.5+: the kit's downloader cannot use TLS 1.2. Prepare the stick on a newer PC.",
+   "hu": "Nincs .NET 4.5+: a kit saját letöltője nem tud TLS 1.2-t. Készítsd elő a pendrive-ot egy újabb gépen.",
+   "id": "dotnet-none",
+   "level": "warn"
+  },
+  {
+   "en": "PowerShell 2.0: the kit's basics work, winget and the modern downloaders do not. Recommended: WMF 5.1.",
+   "hu": "PowerShell 2.0: a kit alapfunkciói működnek, a winget és a modern letöltők nem. Ajánlott: WMF 5.1.",
+   "id": "ps2",
+   "level": "warn"
+  },
+  {
+   "en": "No internet: Setup can only use the stick, the cache and the tools\\_inbox folder.",
+   "hu": "Nincs internet: a Telepítő csak a pendrive-ról, a gyorsítótárból és a tools\\_inbox mappából tud dolgozni.",
+   "id": "offline",
+   "level": "warn"
+  },
+  {
+   "en": "32-bit Windows: only x86 (32-bit) program builds run.",
+   "hu": "32 bites Windows: csak x86 (32 bites) programváltozatok futnak.",
+   "id": "x86",
+   "level": "info"
+  }
+ ],
+ "created": "2026-11-28T12:00:00",
+ "derived": {
+  "admin": true,
+  "arch": "x86",
+  "build": 7601,
+  "edition": "Professional",
+  "editionFamily": "pro",
+  "languageMode": "FullLanguage",
+  "legacyClass": "win7",
+  "managed": false,
+  "ubr": null,
+  "version": "6.1.7601",
+  "winget": false
+ },
+ "fields": {
+  "admin": {
+   "src": "env",
+   "v": true
+  },
+  "appLocker": {
+   "src": "reg",
+   "v": "none"
+  },
+  "arch": {
+   "src": "reg",
+   "v": "x86"
+  },
+  "biosVersion": {
+   "src": "cim",
+   "v": "F1"
+  },
+  "build": {
+   "src": "reg",
+   "v": 7601
+  },
+  "cpu": {
+   "src": "cim",
+   "v": "Intel Pentium Dual-Core"
+  },
+  "cpuArch": {
+   "src": "cim",
+   "v": "x64"
+  },
+  "cpuThreads": {
+   "src": "cim",
+   "v": 4
+  },
+  "disks": {
+   "src": "cim",
+   "v": {
+    "physical": [
+     {
+      "bus": "SATA",
+      "media": "SSD",
+      "model": "Fixture disk",
+      "sizeGB": 256
+     }
+    ],
+    "volumes": [
+     {
+      "drive": "C:",
+      "freeGB": 80.5,
+      "fs": "NTFS",
+      "sizeGB": 237.9
+     }
+    ]
+   }
+  },
+  "displayVersion": {
+   "note": "no DisplayVersion/ReleaseId",
+   "src": "none",
+   "v": null
+  },
+  "domain": {
+   "src": "cim",
+   "v": {
+    "joined": false,
+    "name": null
+   }
+  },
+  "dotnet": {
+   "release": 0,
+   "src": "reg",
+   "v": "4.0"
+  },
+  "edition": {
+   "note": "pro",
+   "src": "reg",
+   "v": "Professional"
+  },
+  "executionPolicy": {
+   "src": "cmd",
+   "v": {
+    "CurrentUser": "Undefined",
+    "LocalMachine": "Restricted",
+    "MachinePolicy": "Undefined",
+    "Process": "Undefined",
+    "UserPolicy": "Undefined"
+   }
+  },
+  "firmware": {
+   "src": "cmd",
+   "v": "BIOS"
+  },
+  "gpu": {
+   "src": "cim",
+   "v": [
+    "Fixture GPU"
+   ]
+  },
+  "installationType": {
+   "src": "reg",
+   "v": "Client"
+  },
+  "internet": {
+   "src": "cmd",
+   "v": "offline"
+  },
+  "languageMode": {
+   "src": "env",
+   "v": "FullLanguage"
+  },
+  "locale": {
+   "src": "reg",
+   "v": "hu-HU"
+  },
+  "managed": {
+   "src": "cmd",
+   "v": {
+    "mdm": false
+   }
+  },
+  "manufacturer": {
+   "src": "cim",
+   "v": "Fixture Co."
+  },
+  "model": {
+   "src": "cim",
+   "v": "Old Laptop 7"
+  },
+  "osCaption": {
+   "src": "cim",
+   "v": "Microsoft Windows 7 Professional"
+  },
+  "proxyWinhttp": {
+   "src": "reg",
+   "v": {
+    "mode": "direct"
+   }
+  },
+  "proxyWininet": {
+   "src": "reg",
+   "v": {
+    "enabled": false,
+    "pac": null,
+    "server": null
+   }
+  },
+  "psEngines": {
+   "src": "reg",
+   "v": [
+    "2.0"
+   ]
+  },
+  "psVersion": {
+   "src": "env",
+   "v": "2.0"
+  },
+  "ramMB": {
+   "src": "cim",
+   "v": 3072
+  },
+  "sandbox": {
+   "src": "env",
+   "v": "unsupported"
+  },
+  "secureBoot": {
+   "src": "reg",
+   "v": false
+  },
+  "serial": {
+   "hashed": "sha256/12",
+   "src": "cim",
+   "v": "a1b2c3d4e5f6"
+  },
+  "smartAppControl": {
+   "src": "reg",
+   "v": "unsupported"
+  },
+  "sMode": {
+   "src": "reg",
+   "v": false
+  },
+  "srp": {
+   "src": "reg",
+   "v": "none"
+  },
+  "tpm": {
+   "src": "cim",
+   "v": "none"
+  },
+  "ubr": {
+   "note": "no UBR (before Windows 10)",
+   "src": "none",
+   "v": null
+  },
+  "uiLanguage": {
+   "src": "cmd",
+   "v": "hu-HU"
+  },
+  "version": {
+   "src": "reg",
+   "v": "6.1.7601"
+  },
+  "virtualization": {
+   "src": "cim",
+   "v": {
+    "firmwareEnabled": true,
+    "hypervisorPresent": false,
+    "slat": true,
+    "vm": false
+   }
+  },
+  "wdac": {
+   "note": "Win32_DeviceGuard not available",
+   "src": "none",
+   "v": null
+  },
+  "whpx": {
+   "src": "env",
+   "v": "unsupported"
+  },
+  "winget": {
+   "src": "env",
+   "v": false
+  },
+  "wsl": {
+   "src": "env",
+   "v": "unsupported"
+  }
+ },
+ "fixture": "win7-x86",
+ "format": "vrg-kit-env",
+ "minimal": false,
+ "notes": [],
+ "tool": {
+  "cim": "job",
+  "languageMode": "FullLanguage",
+  "name": "env.ps1",
+  "ps": "2.0",
+  "seconds": 4.2
+ },
+ "version": 1
+}

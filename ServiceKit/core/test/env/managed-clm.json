@@ -1,0 +1,304 @@
+{
+ "blockers": [
+  {
+   "en": "Restricted PowerShell (ConstrainedLanguage): application control (AppLocker / WDAC) is active on this PC. The kit's PowerShell side only partly works here. Do not bypass it: ask the PC's administrator.",
+   "hu": "Korlátozott PowerShell (ConstrainedLanguage): a gépen alkalmazás-felügyelet (AppLocker / WDAC) fut. A kit PowerShell-része itt csak részben működik. Ne kerüld meg: kérd a gép rendszergazdáját.",
+   "id": "clm",
+   "level": "block"
+  },
+  {
+   "en": "WDAC application control is enforced: unsigned or unapproved programs will not start.",
+   "hu": "WDAC alkalmazás-felügyelet kényszerítve: aláíratlan vagy nem engedélyezett programok nem indulnak.",
+   "id": "wdac",
+   "level": "block"
+  },
+  {
+   "en": "AppLocker rules are enforced: programs started from the USB stick may be blocked.",
+   "hu": "AppLocker-szabályok kényszerítve: a pendrive-ról indított programokat tilthatja.",
+   "id": "applocker",
+   "level": "warn"
+  },
+  {
+   "en": "Group Policy sets the PowerShell execution policy (MachinePolicy = AllSigned). The kit respects it and does not override it.",
+   "hu": "Csoportházirend állítja a PowerShell végrehajtási házirendet (MachinePolicy = AllSigned). A kit ezt tiszteletben tartja, nem írja felül.",
+   "id": "ep-machinepolicy",
+   "level": "warn"
+  },
+  {
+   "en": "A proxy is set (WinHTTP proxy.corp.example:8080): downloads go through it.",
+   "hu": "Proxy van beállítva (WinHTTP proxy.corp.example:8080): a letöltések ezen mennek át.",
+   "id": "proxy",
+   "level": "info"
+  },
+  {
+   "en": "No administrator rights: some TPM and Secure Boot details cannot be read, and installers will show a UAC prompt.",
+   "hu": "Nincs rendszergazdai jog: a TPM- és Secure Boot-adatok egy része nem olvasható, a telepítők UAC-kérdést hoznak.",
+   "id": "no-admin",
+   "level": "info"
+  },
+  {
+   "en": "Managed PC (domain / Entra ID / MDM): ask IT before any change; policies may override the kit's settings.",
+   "hu": "Felügyelt gép (tartomány / Entra ID / MDM): minden változtatás előtt kérd az IT engedélyét; a házirendek felülírhatják a kit beállításait.",
+   "id": "managed",
+   "level": "info"
+  }
+ ],
+ "created": "2026-11-28T12:00:00",
+ "derived": {
+  "admin": false,
+  "arch": "x64",
+  "build": 22631,
+  "edition": "Enterprise",
+  "editionFamily": "enterprise",
+  "languageMode": "ConstrainedLanguage",
+  "legacyClass": null,
+  "managed": true,
+  "ubr": 4460,
+  "version": "10.0.22631",
+  "winget": true
+ },
+ "fields": {
+  "admin": {
+   "src": "env",
+   "v": false
+  },
+  "appLocker": {
+   "src": "reg",
+   "v": "enforced"
+  },
+  "arch": {
+   "src": "reg",
+   "v": "x64"
+  },
+  "biosVersion": {
+   "src": "cim",
+   "v": "F1"
+  },
+  "build": {
+   "src": "reg",
+   "v": 22631
+  },
+  "cpu": {
+   "src": "cim",
+   "v": "Intel Core i7-1365U"
+  },
+  "cpuArch": {
+   "src": "cim",
+   "v": "x64"
+  },
+  "cpuThreads": {
+   "src": "cim",
+   "v": 4
+  },
+  "disks": {
+   "src": "cim",
+   "v": {
+    "physical": [
+     {
+      "bus": "SATA",
+      "media": "SSD",
+      "model": "Fixture disk",
+      "sizeGB": 256
+     }
+    ],
+    "volumes": [
+     {
+      "drive": "C:",
+      "freeGB": 80.5,
+      "fs": "NTFS",
+      "sizeGB": 237.9
+     }
+    ]
+   }
+  },
+  "displayVersion": {
+   "src": "reg",
+   "v": "23H2"
+  },
+  "domain": {
+   "src": "cim",
+   "v": {
+    "joined": true,
+    "name": "corp.example"
+   }
+  },
+  "dotnet": {
+   "release": 533320,
+   "src": "reg",
+   "v": "4.8.1"
+  },
+  "edition": {
+   "note": "enterprise",
+   "src": "reg",
+   "v": "Enterprise"
+  },
+  "executionPolicy": {
+   "src": "cmd",
+   "v": {
+    "CurrentUser": "Undefined",
+    "LocalMachine": "RemoteSigned",
+    "MachinePolicy": "AllSigned",
+    "Process": "Undefined",
+    "UserPolicy": "Undefined"
+   }
+  },
+  "firmware": {
+   "src": "cmd",
+   "v": "UEFI"
+  },
+  "gpu": {
+   "src": "cim",
+   "v": [
+    "Fixture GPU"
+   ]
+  },
+  "installationType": {
+   "src": "reg",
+   "v": "Client"
+  },
+  "internet": {
+   "src": "cmd",
+   "v": "ok"
+  },
+  "languageMode": {
+   "src": "env",
+   "v": "ConstrainedLanguage"
+  },
+  "locale": {
+   "src": "reg",
+   "v": "hu-HU"
+  },
+  "managed": {
+   "src": "cmd",
+   "v": {
+    "AzureAdJoined": true,
+    "DomainJoined": true,
+    "EnterpriseJoined": false,
+    "mdm": true,
+    "mdmUrl": true,
+    "WorkplaceJoined": false
+   }
+  },
+  "manufacturer": {
+   "src": "cim",
+   "v": "Fixture Co."
+  },
+  "model": {
+   "src": "cim",
+   "v": "Corp Notebook"
+  },
+  "osCaption": {
+   "src": "cim",
+   "v": "Microsoft Windows 11 Enterprise"
+  },
+  "proxyWinhttp": {
+   "src": "reg",
+   "v": {
+    "bypass": "<local>",
+    "mode": "proxy",
+    "server": "proxy.corp.example:8080"
+   }
+  },
+  "proxyWininet": {
+   "src": "reg",
+   "v": {
+    "enabled": false,
+    "pac": null,
+    "server": null
+   }
+  },
+  "psEngines": {
+   "src": "reg",
+   "v": [
+    "5.1.22621.1"
+   ]
+  },
+  "psVersion": {
+   "src": "env",
+   "v": "5.1.22621.4391"
+  },
+  "ramMB": {
+   "src": "cim",
+   "v": 32768
+  },
+  "sandbox": {
+   "src": "env",
+   "v": "available"
+  },
+  "secureBoot": {
+   "src": "reg",
+   "v": true
+  },
+  "serial": {
+   "hashed": "sha256/12",
+   "src": "cim",
+   "v": "deadbeef0001"
+  },
+  "smartAppControl": {
+   "src": "reg",
+   "v": "off"
+  },
+  "sMode": {
+   "src": "reg",
+   "v": false
+  },
+  "srp": {
+   "src": "reg",
+   "v": "none"
+  },
+  "tpm": {
+   "src": "cim",
+   "v": "2.0"
+  },
+  "ubr": {
+   "src": "reg",
+   "v": 4460
+  },
+  "uiLanguage": {
+   "src": "cmd",
+   "v": "hu-HU"
+  },
+  "version": {
+   "src": "reg",
+   "v": "10.0.22631"
+  },
+  "virtualization": {
+   "src": "cim",
+   "v": {
+    "firmwareEnabled": true,
+    "hypervisorPresent": false,
+    "slat": true,
+    "vm": false
+   }
+  },
+  "wdac": {
+   "kernel": "enforced",
+   "src": "cim",
+   "v": "enforced"
+  },
+  "whpx": {
+   "src": "env",
+   "v": "present"
+  },
+  "winget": {
+   "src": "env",
+   "v": true
+  },
+  "wsl": {
+   "src": "env",
+   "v": "enabled"
+  }
+ },
+ "fixture": "managed-clm",
+ "format": "vrg-kit-env",
+ "minimal": false,
+ "notes": [],
+ "tool": {
+  "cim": "job",
+  "languageMode": "ConstrainedLanguage",
+  "name": "env.ps1",
+  "ps": "5.1.22621.4391",
+  "seconds": 4.2
+ },
+ "version": 1
+}

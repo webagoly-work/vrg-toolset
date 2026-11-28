@@ -69,6 +69,48 @@ function Get-Key($Dict, [string]$Key, $Default) {
     return $Default
 }
 
+# ---------------------------------------------------------------- Environment (SK-3)
+# env.ps1 holds the one legacy definition (Get-KitLegacyClass: build < 9200 -> 'win7', < 10240 -> 'win81') and the
+# edition families; dot-sourced it only defines functions (its scan runs when it is started as a script).
+. (Join-Path $CoreDir 'env.ps1')
+
+# A saved env.json (this PC's or another PC's profile). Refuses an unknown format or version.
+function Read-KitEnvFile([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path)) { throw "No environment profile at $Path" }
+    $d = ConvertFrom-KitJson (Read-KitText $Path)
+    if (-not ($d -is [System.Collections.IDictionary])) { throw "Not an environment profile: $Path" }
+    if ([string](Get-Key $d 'format' '') -ne $KitEnvFormat) { throw "Unknown environment format '$(Get-Key $d 'format' '')' in $Path" }
+    if ([string](Get-Key $d 'version' '') -ne [string]$KitEnvVersion) { throw "Unsupported $KitEnvFormat version '$(Get-Key $d 'version' '')' in $Path" }
+    if (-not ((Get-Key $d 'fields' $null) -is [System.Collections.IDictionary])) { throw "Environment profile without fields: $Path" }
+    return $d
+}
+
+function Get-KitEnvValue($Doc, [string]$Name) {
+    $f = Get-Key (Get-Key $Doc 'fields' @{}) $Name $null
+    if ($f -is [System.Collections.IDictionary]) { return (Get-Key $f 'v' $null) }
+    return $null
+}
+
+# env.json -> the environment Select-KitBuild takes. legacyClass is recomputed from the build (one definition).
+function ConvertTo-KitEnvTarget($Doc, [string]$Path) {
+    $der = Get-Key $Doc 'derived' @{}
+    $build = 0
+    $bv = Get-KitEnvValue $Doc 'build'; if ($null -eq $bv) { $bv = Get-Key $der 'build' 0 }
+    try { $build = [int]$bv } catch { $build = 0 }
+    $ver = [string](Get-KitEnvValue $Doc 'version'); if (-not $ver) { $ver = [string](Get-Key $der 'version' '') }
+    if (-not $ver -and $build -gt 0) { $ver = '10.0.' + $build }
+    $arch = [string](Get-KitEnvValue $Doc 'arch'); if (-not $arch) { $arch = [string](Get-Key $der 'arch' 'x64') }
+    $ed = [string](Get-KitEnvValue $Doc 'edition'); if (-not $ed) { $ed = [string](Get-Key $der 'edition' '') }
+    $wg = Get-KitEnvValue $Doc 'winget'; if ($null -eq $wg) { $wg = Get-Key $der 'winget' $false }
+    $lbl = @()
+    foreach ($k in @('manufacturer', 'model', 'osCaption', 'displayVersion')) { $x = Get-KitEnvValue $Doc $k; if ($x) { $lbl += [string]$x } }
+    $edOut = $null; if ($ed) { $edOut = $ed }
+    return @{ version = $ver; build = $build; arch = $arch; edition = $edOut; editionFamily = (Get-KitEditionFamily $ed);
+              legacyClass = (Get-KitLegacyClass $build); winget = [bool]$wg; languageMode = [string](Get-KitEnvValue $Doc 'languageMode');
+              label = ($lbl -join ' / '); created = [string](Get-Key $Doc 'created' ''); target = 'file'; path = $Path;
+              blockers = @(Get-Key $Doc 'blockers' @()) }
+}
+
 # ---------------------------------------------------------------- Catalogue v2 (SK-1)
 # core/catalog.json is { format: 'vrg-kit-catalog', version: 2 }. Each package keeps the v1 fields (source, format,
 # win7, legacy: the compatibility summary the dashboard reads) and gains builds[]; builds[] is what Setup uses.
@@ -295,20 +337,42 @@ function Select-KitBuild($Pkg, $Env) {
                 if ($max -and $ver -gt $max) { continue }
             }
             $eds = Get-Key $b 'editions' $null
-            if ($eds -and $edition -and -not (@($eds) -contains $edition)) { continue }
+            # editions[] may name the EditionID (Professional, EnterpriseS) or its family (pro, ltsc), see env.ps1.
+            if ($eds -and $edition -and -not ((@($eds) -contains $edition) -or (@($eds) -contains (Get-KitEditionFamily ([string]$edition))))) { continue }
             return $b
         }
     }
     return $null
 }
 
-# The environment Setup builds for: 'auto' = this PC, 'modern' = Windows 10/11, 'legacy' = Windows 7/8.1 (this PC's arch).
-function Get-KitTargetEnv([string]$Target, $OS) {
+# The environment Setup builds for: 'auto' = this PC, 'modern' = Windows 10/11, 'legacy' = Windows 7/8.1 (this PC's
+# arch), 'file' = a saved env.json of another PC ($EnvPath, default state\target-env.json). Every result carries
+# legacyClass (Get-KitLegacyClass), archOrder and winget (true/false, $null = unknown).
+# $LiveEnv (optional): this PC's parsed state\env.json, which adds edition and winget to 'auto'.
+function Get-KitTargetEnv([string]$Target, $OS, [string]$EnvPath, $LiveEnv) {
     if (-not $OS) { $OS = Get-KitOS }
     $arch = [string](Get-Key $OS 'arch' 'x64')
-    if ($Target -eq 'legacy') { return @{ version = $KitOsWin7; arch = $arch; target = 'legacy' } }
-    if ($Target -eq 'modern') { return @{ version = '10.0.19045'; arch = $arch; target = 'modern' } }
-    return @{ version = [string](Get-Key $OS 'version' ''); arch = $arch; target = 'auto'; edition = (Get-Key $OS 'edition' $null) }
+    $r = $null
+    if ($Target -eq 'file') {
+        if (-not $EnvPath) { $EnvPath = Join-Path $StateDir 'target-env.json' }
+        $r = ConvertTo-KitEnvTarget (Read-KitEnvFile $EnvPath) $EnvPath
+    } elseif ($Target -eq 'legacy') { $r = @{ version = $KitOsWin7; arch = $arch; target = 'legacy'; winget = $false }
+    } elseif ($Target -eq 'modern') { $r = @{ version = '10.0.19045'; arch = $arch; target = 'modern'; winget = $null }
+    } else {
+        $r = @{ version = [string](Get-Key $OS 'version' ''); arch = $arch; target = 'auto'; edition = (Get-Key $OS 'edition' $null); winget = $null }
+        if ($LiveEnv) {
+            $lt = ConvertTo-KitEnvTarget $LiveEnv ''
+            if ($lt['edition']) { $r['edition'] = $lt['edition'] }
+            $r['winget'] = $lt['winget']; $r['label'] = $lt['label']; $r['languageMode'] = $lt['languageMode']
+        }
+    }
+    $vv = ConvertTo-KitOsVersion $r['version']
+    $bn = 0; if ($vv) { $bn = $vv.Build }
+    $r['build'] = $bn
+    $r['legacyClass'] = Get-KitLegacyClass $bn
+    $r['editionFamily'] = Get-KitEditionFamily ([string]$r['edition'])
+    $r['archOrder'] = Get-KitArchOrder ([string]$r['arch']) $vv
+    return $r
 }
 
 # A build as a list of parts; a single-source build is one part. Each part: @{ n; strip; subdir; sources }.
@@ -406,7 +470,10 @@ function Get-KitSourceLabel($Src) {
 function Get-KitOS {
     $v = [Environment]::OSVersion.Version
     $isWin = ([Environment]::OSVersion.Platform -eq 'Win32NT')
-    $legacy = $isWin -and ($v.Major -eq 6)          # 6.1 = Win7, 6.2 = Win8, 6.3 = Win8.1
+    $legacyClass = $null; if ($isWin) { $legacyClass = Get-KitLegacyClass $v.Build }    # env.ps1: < 9200 win7, < 10240 win81
+    $legacy = ($null -ne $legacyClass)
+    $edition = $null
+    if ($isWin) { try { $edition = [string](Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -Name EditionID -ErrorAction Stop).EditionID } catch { } }
     $is64 = ([IntPtr]::Size -eq 8) -or ($env:PROCESSOR_ARCHITEW6432 -ne $null)
     $admin = $false
     if ($isWin) {
@@ -430,7 +497,7 @@ function Get-KitOS {
     }
     $arch = 'x86'
     if ("$pa" -match 'ARM64') { $arch = 'arm64' } elseif ("$pa" -match 'AMD64|IA64') { $arch = 'x64' } elseif (-not $pa -and $is64) { $arch = 'x64' }
-    return @{ version = $v.ToString(); major = $v.Major; minor = $v.Minor; build = $v.Build; legacy = $legacy;
+    return @{ version = $v.ToString(); major = $v.Major; minor = $v.Minor; build = $v.Build; legacy = $legacy; legacyClass = $legacyClass; edition = $edition;
               is64 = $is64; arch = $arch; admin = $admin; windows = $isWin; name = "$name"; ps = $PSVersionTable.PSVersion.ToString() }
 }
 

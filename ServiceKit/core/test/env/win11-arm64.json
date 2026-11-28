@@ -1,0 +1,278 @@
+{
+ "blockers": [
+  {
+   "en": "Smart App Control is evaluating: it may switch on later and block programs.",
+   "hu": "Smart App Control értékelő módban: később bekapcsolhat és blokkolhat.",
+   "id": "sac-eval",
+   "level": "info"
+  },
+  {
+   "en": "No administrator rights: some TPM and Secure Boot details cannot be read, and installers will show a UAC prompt.",
+   "hu": "Nincs rendszergazdai jog: a TPM- és Secure Boot-adatok egy része nem olvasható, a telepítők UAC-kérdést hoznak.",
+   "id": "no-admin",
+   "level": "info"
+  },
+  {
+   "en": "ARM64 PC: Setup picks the arm64 build; without one, x64 on Windows 11 or x86 on Windows 10 (emulated).",
+   "hu": "ARM64 gép: a Telepítő arm64 változatot választ, ha nincs, Windows 11-en x64-et, Windows 10-en x86-ot (emulációval).",
+   "id": "arm64",
+   "level": "info"
+  }
+ ],
+ "created": "2026-11-28T12:00:00",
+ "derived": {
+  "admin": false,
+  "arch": "arm64",
+  "build": 26100,
+  "edition": "Core",
+  "editionFamily": "home",
+  "languageMode": "FullLanguage",
+  "legacyClass": null,
+  "managed": false,
+  "ubr": 2314,
+  "version": "10.0.26100",
+  "winget": true
+ },
+ "fields": {
+  "admin": {
+   "src": "env",
+   "v": false
+  },
+  "appLocker": {
+   "src": "reg",
+   "v": "none"
+  },
+  "arch": {
+   "src": "reg",
+   "v": "arm64"
+  },
+  "biosVersion": {
+   "src": "cim",
+   "v": "F1"
+  },
+  "build": {
+   "src": "reg",
+   "v": 26100
+  },
+  "cpu": {
+   "src": "cim",
+   "v": "Snapdragon X Elite"
+  },
+  "cpuArch": {
+   "src": "cim",
+   "v": "arm64"
+  },
+  "cpuThreads": {
+   "src": "cim",
+   "v": 4
+  },
+  "disks": {
+   "src": "cim",
+   "v": {
+    "physical": [
+     {
+      "bus": "SATA",
+      "media": "SSD",
+      "model": "Fixture disk",
+      "sizeGB": 256
+     }
+    ],
+    "volumes": [
+     {
+      "drive": "C:",
+      "freeGB": 80.5,
+      "fs": "NTFS",
+      "sizeGB": 237.9
+     }
+    ]
+   }
+  },
+  "displayVersion": {
+   "src": "reg",
+   "v": "24H2"
+  },
+  "domain": {
+   "src": "cim",
+   "v": {
+    "joined": false,
+    "name": null
+   }
+  },
+  "dotnet": {
+   "release": 533325,
+   "src": "reg",
+   "v": "4.8.1"
+  },
+  "edition": {
+   "note": "home",
+   "src": "reg",
+   "v": "Core"
+  },
+  "executionPolicy": {
+   "src": "cmd",
+   "v": {
+    "CurrentUser": "Undefined",
+    "LocalMachine": "Restricted",
+    "MachinePolicy": "Undefined",
+    "Process": "Undefined",
+    "UserPolicy": "Undefined"
+   }
+  },
+  "firmware": {
+   "src": "cmd",
+   "v": "UEFI"
+  },
+  "gpu": {
+   "src": "cim",
+   "v": [
+    "Fixture GPU"
+   ]
+  },
+  "installationType": {
+   "src": "reg",
+   "v": "Client"
+  },
+  "internet": {
+   "src": "cmd",
+   "v": "ok"
+  },
+  "languageMode": {
+   "src": "env",
+   "v": "FullLanguage"
+  },
+  "locale": {
+   "src": "reg",
+   "v": "hu-HU"
+  },
+  "managed": {
+   "src": "cmd",
+   "v": {
+    "AzureAdJoined": false,
+    "DomainJoined": false,
+    "EnterpriseJoined": false,
+    "mdm": false,
+    "mdmUrl": false,
+    "WorkplaceJoined": false
+   }
+  },
+  "manufacturer": {
+   "src": "cim",
+   "v": "Fixture Co."
+  },
+  "model": {
+   "src": "cim",
+   "v": "Arm Laptop"
+  },
+  "osCaption": {
+   "src": "cim",
+   "v": "Microsoft Windows 11 Home"
+  },
+  "proxyWinhttp": {
+   "src": "reg",
+   "v": {
+    "mode": "direct"
+   }
+  },
+  "proxyWininet": {
+   "src": "reg",
+   "v": {
+    "enabled": false,
+    "pac": null,
+    "server": null
+   }
+  },
+  "psEngines": {
+   "src": "reg",
+   "v": [
+    "5.1.26100.1"
+   ]
+  },
+  "psVersion": {
+   "src": "env",
+   "v": "5.1.26100.2161"
+  },
+  "ramMB": {
+   "src": "cim",
+   "v": 16384
+  },
+  "sandbox": {
+   "src": "env",
+   "v": "unsupported"
+  },
+  "secureBoot": {
+   "src": "reg",
+   "v": true
+  },
+  "serial": {
+   "hashed": "sha256/12",
+   "src": "cim",
+   "v": "665544332211"
+  },
+  "smartAppControl": {
+   "src": "reg",
+   "v": "evaluation"
+  },
+  "sMode": {
+   "src": "reg",
+   "v": false
+  },
+  "srp": {
+   "src": "reg",
+   "v": "none"
+  },
+  "tpm": {
+   "src": "cim",
+   "v": "2.0"
+  },
+  "ubr": {
+   "src": "reg",
+   "v": 2314
+  },
+  "uiLanguage": {
+   "src": "cmd",
+   "v": "hu-HU"
+  },
+  "version": {
+   "src": "reg",
+   "v": "10.0.26100"
+  },
+  "virtualization": {
+   "src": "cim",
+   "v": {
+    "firmwareEnabled": true,
+    "hypervisorPresent": false,
+    "slat": true,
+    "vm": false
+   }
+  },
+  "wdac": {
+   "kernel": "off",
+   "src": "cim",
+   "v": "off"
+  },
+  "whpx": {
+   "src": "env",
+   "v": "available"
+  },
+  "winget": {
+   "src": "env",
+   "v": true
+  },
+  "wsl": {
+   "src": "env",
+   "v": "stub"
+  }
+ },
+ "fixture": "win11-arm64",
+ "format": "vrg-kit-env",
+ "minimal": false,
+ "notes": [],
+ "tool": {
+  "cim": "job",
+  "languageMode": "FullLanguage",
+  "name": "env.ps1",
+  "ps": "5.1.26100.2161",
+  "seconds": 4.2
+ },
+ "version": 1
+}

@@ -20,7 +20,7 @@ function Skip([string]$Name, [string]$Why) { Write-Host ($Tag + 'SKIP ' + $Name 
 function New-TempKit([string]$Name) {
     $k = Join-Path $env:TEMP ('VRG-kittest-sk2-' + $Name + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
     New-Item -ItemType Directory -Path (Join-Path $k 'core') -Force | Out-Null
-    foreach ($f in @('kit.ps1', 'setup.ps1', 'mirrors.json')) { Copy-Item (Join-Path $SrcCore $f) (Join-Path $k 'core') }
+    foreach ($f in @('kit.ps1', 'env.ps1', 'setup.ps1', 'mirrors.json')) { Copy-Item (Join-Path $SrcCore $f) (Join-Path $k 'core') }
     return $k
 }
 function Write-Utf8([string]$Path, [string]$Text) { [IO.File]::WriteAllText($Path, $Text, (New-Object Text.UTF8Encoding($false))) }

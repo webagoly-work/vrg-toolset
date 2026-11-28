@@ -1,0 +1,264 @@
+{
+ "blockers": [
+  {
+   "en": "Windows 8 / 8.1 class system: Setup picks the older (8.1) builds where there are any.",
+   "hu": "Windows 8 / 8.1-osztályú rendszer: a Telepítő a régi (8.1-es) változatokat választja, ahol van ilyen.",
+   "id": "legacy-win81",
+   "level": "info"
+  }
+ ],
+ "created": "2026-11-28T12:00:00",
+ "derived": {
+  "admin": true,
+  "arch": "x64",
+  "build": 9600,
+  "edition": "Professional",
+  "editionFamily": "pro",
+  "languageMode": "FullLanguage",
+  "legacyClass": "win81",
+  "managed": false,
+  "ubr": null,
+  "version": "6.3.9600",
+  "winget": false
+ },
+ "fields": {
+  "admin": {
+   "src": "env",
+   "v": true
+  },
+  "appLocker": {
+   "src": "reg",
+   "v": "none"
+  },
+  "arch": {
+   "src": "reg",
+   "v": "x64"
+  },
+  "biosVersion": {
+   "src": "cim",
+   "v": "F1"
+  },
+  "build": {
+   "src": "reg",
+   "v": 9600
+  },
+  "cpu": {
+   "src": "cim",
+   "v": "Intel Core i5-4590"
+  },
+  "cpuArch": {
+   "src": "cim",
+   "v": "x64"
+  },
+  "cpuThreads": {
+   "src": "cim",
+   "v": 4
+  },
+  "disks": {
+   "src": "cim",
+   "v": {
+    "physical": [
+     {
+      "bus": "SATA",
+      "media": "SSD",
+      "model": "Fixture disk",
+      "sizeGB": 256
+     }
+    ],
+    "volumes": [
+     {
+      "drive": "C:",
+      "freeGB": 80.5,
+      "fs": "NTFS",
+      "sizeGB": 237.9
+     }
+    ]
+   }
+  },
+  "displayVersion": {
+   "note": "no DisplayVersion/ReleaseId",
+   "src": "none",
+   "v": null
+  },
+  "domain": {
+   "src": "cim",
+   "v": {
+    "joined": false,
+    "name": null
+   }
+  },
+  "dotnet": {
+   "release": 528049,
+   "src": "reg",
+   "v": "4.8"
+  },
+  "edition": {
+   "note": "pro",
+   "src": "reg",
+   "v": "Professional"
+  },
+  "executionPolicy": {
+   "src": "cmd",
+   "v": {
+    "CurrentUser": "Undefined",
+    "LocalMachine": "Restricted",
+    "MachinePolicy": "Undefined",
+    "Process": "Undefined",
+    "UserPolicy": "Undefined"
+   }
+  },
+  "firmware": {
+   "src": "cmd",
+   "v": "UEFI"
+  },
+  "gpu": {
+   "src": "cim",
+   "v": [
+    "Fixture GPU"
+   ]
+  },
+  "installationType": {
+   "src": "reg",
+   "v": "Client"
+  },
+  "internet": {
+   "src": "cmd",
+   "v": "ok"
+  },
+  "languageMode": {
+   "src": "env",
+   "v": "FullLanguage"
+  },
+  "locale": {
+   "src": "reg",
+   "v": "hu-HU"
+  },
+  "managed": {
+   "src": "cmd",
+   "v": {
+    "mdm": false
+   }
+  },
+  "manufacturer": {
+   "src": "cim",
+   "v": "Fixture Co."
+  },
+  "model": {
+   "src": "cim",
+   "v": "Desk 81"
+  },
+  "osCaption": {
+   "src": "cim",
+   "v": "Microsoft Windows 8.1 Pro"
+  },
+  "proxyWinhttp": {
+   "src": "reg",
+   "v": {
+    "mode": "direct"
+   }
+  },
+  "proxyWininet": {
+   "src": "reg",
+   "v": {
+    "enabled": false,
+    "pac": null,
+    "server": null
+   }
+  },
+  "psEngines": {
+   "src": "reg",
+   "v": [
+    "2.0",
+    "5.1.14409.1018"
+   ]
+  },
+  "psVersion": {
+   "src": "env",
+   "v": "5.1.14409.1018"
+  },
+  "ramMB": {
+   "src": "cim",
+   "v": 8192
+  },
+  "sandbox": {
+   "src": "env",
+   "v": "unsupported"
+  },
+  "secureBoot": {
+   "src": "reg",
+   "v": true
+  },
+  "serial": {
+   "hashed": "sha256/12",
+   "src": "cim",
+   "v": "0f1e2d3c4b5a"
+  },
+  "smartAppControl": {
+   "src": "reg",
+   "v": "unsupported"
+  },
+  "sMode": {
+   "src": "reg",
+   "v": false
+  },
+  "srp": {
+   "src": "reg",
+   "v": "none"
+  },
+  "tpm": {
+   "src": "cim",
+   "v": "1.2"
+  },
+  "ubr": {
+   "note": "no UBR (before Windows 10)",
+   "src": "none",
+   "v": null
+  },
+  "uiLanguage": {
+   "src": "cmd",
+   "v": "hu-HU"
+  },
+  "version": {
+   "src": "reg",
+   "v": "6.3.9600"
+  },
+  "virtualization": {
+   "src": "cim",
+   "v": {
+    "firmwareEnabled": true,
+    "hypervisorPresent": false,
+    "slat": true,
+    "vm": false
+   }
+  },
+  "wdac": {
+   "note": "Win32_DeviceGuard not available",
+   "src": "none",
+   "v": null
+  },
+  "whpx": {
+   "src": "env",
+   "v": "unsupported"
+  },
+  "winget": {
+   "src": "env",
+   "v": false
+  },
+  "wsl": {
+   "src": "env",
+   "v": "unsupported"
+  }
+ },
+ "fixture": "win81-x64",
+ "format": "vrg-kit-env",
+ "minimal": false,
+ "notes": [],
+ "tool": {
+  "cim": "job",
+  "languageMode": "FullLanguage",
+  "name": "env.ps1",
+  "ps": "5.1.14409.1018",
+  "seconds": 4.2
+ },
+ "version": 1
+}

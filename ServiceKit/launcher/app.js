@@ -1,4 +1,4 @@
-/* ServiceKit launcher (ES5 so it runs in Internet Explorer 11 on Windows 7 too).
+﻿/* ServiceKit launcher (ES5 so it runs in Internet Explorer 11 on Windows 7 too).
    Live mode: served by core/server.ps1, polls /api/state.
    Offline mode: opened from disk, works as a guide and Súgó without live status. */
 (function () {
@@ -111,8 +111,9 @@
       integrity: 'Integritás-ellenőrzés', integrityLede: 'A Telepítő minden program SHA256 ujjlenyomatát elmenti. Az ellenőrzés jelzi, ha egy fájl azóta megváltozott vagy eltűnt.',
       verifyNow: 'Ellenőrzés most', iOk: 'rendben', iChanged: 'megváltozott', iMissing: 'hiányzik', iNone: 'Még nem futott ellenőrzés.', iSigned: 'aláíró', iUnsigned: 'aláíratlan',
       docs: 'Saját dokumentumok', docsLede: 'Adatlapok, bekötési rajzok, kézikönyvek: tedd őket a kit docs mappájába.', docsEmpty: 'A docs mappa üres.', docsFolder: 'docs mappa',
-      theme: 'Téma', w7warn: 'Windows 7 / 8.1 gép: néhány program helyett régebbi verzió töltődik le, néhány pedig nem fut.'
-    },
+      theme: 'Téma', w7warn: 'Windows 7 / 8.1 gép: néhány program helyett régebbi verzió töltődik le, néhány pedig nem fut.',
+      envRescan: 'Újraolvasás', envScanning: 'Felmérés folyamatban…', envScanStarted: 'Környezet felmérése elindult', envNone: 'Még nincs felmérés (state\\env.json). Indítsd el az Újraolvasással.',
+      envMinimal: 'Csak részleges felmérés készült', envAt: 'felmérve', envYes: 'igen', envNo: 'nem', envNeedsAdmin: 'admin kell', e_env_busy: 'A környezet felmérése már fut.', envOffline: 'A felméréshez az Irányítópult szervere kell.'    },
     en: {
       live: 'Live', offline: 'Offline guide', connecting: 'Connecting…',
       search: 'Search: program, error, symptom…', srTools: 'Programs', srHelp: 'Súgó (help)', srNone: 'No results',
@@ -182,8 +183,9 @@
       integrity: 'Integrity check', integrityLede: 'Setup stores a SHA256 fingerprint of every program. The check flags files that changed or disappeared since.',
       verifyNow: 'Check now', iOk: 'ok', iChanged: 'changed', iMissing: 'missing', iNone: 'No check has run yet.', iSigned: 'signer', iUnsigned: 'unsigned',
       docs: 'Your documents', docsLede: 'Datasheets, wiring diagrams, manuals: put them in the kit docs folder.', docsEmpty: 'The docs folder is empty.', docsFolder: 'docs folder',
-      theme: 'Theme', w7warn: 'Windows 7 / 8.1 PC: some programs download an older version and some do not run.'
-    }
+      theme: 'Theme', w7warn: 'Windows 7 / 8.1 PC: some programs download an older version and some do not run.',
+      envRescan: 'Rescan', envScanning: 'Scanning…', envScanStarted: 'Environment scan started', envNone: 'No scan yet (state\\env.json). Start one with Rescan.',
+      envMinimal: 'Only a partial scan was possible', envAt: 'scanned', envYes: 'yes', envNo: 'no', envNeedsAdmin: 'needs admin', e_env_busy: 'The environment scan is already running.', envOffline: 'The scan needs the Dashboard server.'    }
   };
   function t(k) { var d = I[S.lang] || I.hu; return d[k] !== undefined ? d[k] : (I.hu[k] !== undefined ? I.hu[k] : k); }
   function fmt(s) { var a = arguments; return String(s).replace(/\{(\d)\}/g, function (m, n) { return a[+n + 1]; }); }
@@ -296,7 +298,12 @@
   function appReady(appId) { return S.live ? !!S.apps[appId] : isInstalled(APP[appId] ? APP[appId].pkg.id : ''); }
   function runningOf(appId) { var r = []; for (var i = 0; i < S.running.length; i++) if (S.running[i].app === appId) r.push(S.running[i]); return r; }
   function isManual(p) { var s = p.source; return s && !s.length && s.type === 'manual'; }
-  function isLegacy() { return !!(S.data && S.data.os && S.data.os.legacy); }
+  // The target Setup builds for (settings.target, resolved by server.ps1 with the one legacy definition), not the live OS.
+  function isLegacy() {
+    var tg = S.data && S.data.target;
+    if (tg && tg.target) return !!tg.legacyClass;
+    return !!(S.data && S.data.os && S.data.os.legacy);
+  }
   function safe() { return (S.data && S.data.safe) || {}; }
   function parseIso(s) {
     var m = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)/.exec(s || '');
@@ -385,6 +392,108 @@
     return h;
   }
 
+
+  // ------------------------------------------------------------------ environment card (SK-3)
+  // What env.ps1 detected (each value with its source), what that changes in Setup (from the target), and the
+  // blockers in plain words, Hungarian first with English below.
+  function bi(hu, en) { return '<span class="bi"><span class="bi-hu">' + esc(hu) + '</span><i class="bi-en">' + esc(en) + '</i></span>'; }
+  var ENV_ROWS = [
+    ['Windows', 'Windows', ['osCaption', 'edition', 'displayVersion', 'build', 'ubr']],
+    ['Architektúra', 'Architecture', ['arch', 'cpuArch']],
+    ['Gép', 'Machine', ['manufacturer', 'model', 'serial']],
+    ['Processzor, memória', 'CPU, memory', ['cpu', 'cpuThreads', 'ramMB']],
+    ['Lemezek', 'Disks', ['disks']],
+    ['Grafika', 'Graphics', ['gpu']],
+    ['Firmware, Secure Boot, TPM', 'Firmware, Secure Boot, TPM', ['firmware', 'biosVersion', 'secureBoot', 'tpm']],
+    ['PowerShell, .NET', 'PowerShell, .NET', ['psVersion', 'languageMode', 'psEngines', 'dotnet']],
+    ['Végrehajtási házirend', 'Execution policy', ['executionPolicy']],
+    ['Alkalmazás-felügyelet', 'Application control', ['appLocker', 'srp', 'wdac', 'smartAppControl', 'sMode']],
+    ['Jogok, felügyelet', 'Rights, management', ['admin', 'domain', 'managed']],
+    ['Nyelv', 'Language', ['uiLanguage', 'locale']],
+    ['Hálózat', 'Network', ['internet', 'proxyWinhttp', 'proxyWininet']],
+    ['Virtualizáció', 'Virtualisation', ['virtualization', 'sandbox', 'whpx', 'wsl']],
+    ['winget', 'winget', ['winget']]
+  ];
+  function envYN(b) { return b ? t('envYes') : t('envNo'); }
+  function envFmt(k, f) {
+    var v = f.v, i, a = [];
+    if (v === null || v === undefined) return '–';
+    if (typeof v === 'boolean') return k + ': ' + envYN(v);
+    if (k === 'disks') {
+      for (i = 0; i < (v.physical || []).length; i++) { var d = v.physical[i]; a.push((d.model || '?') + ' (' + [d.media, d.bus, d.sizeGB ? d.sizeGB + ' GB' : ''].join(' ').replace(/\s+/g, ' ').trim() + ')'); }
+      for (i = 0; i < (v.volumes || []).length; i++) { var w = v.volumes[i]; if (w.freeGB !== null && w.freeGB !== undefined) a.push((w.drive || '?') + ' ' + w.freeGB + ' GB ' + t('free')); }
+      return a.join(' · ');
+    }
+    if (k === 'executionPolicy') { for (var s in v) if (v.hasOwnProperty(s) && v[s] !== 'Undefined') a.push(s + '=' + v[s]); return k + ': ' + (a.join(', ') || 'Undefined'); }
+    if (k === 'proxyWinhttp') return 'WinHTTP: ' + (v.mode === 'proxy' ? v.server : 'direct');
+    if (k === 'proxyWininet') return 'WinINET: ' + (v.enabled ? (v.server || '?') : 'off') + (v.pac ? ' PAC ' + v.pac : '');
+    if (k === 'domain') return 'domain: ' + (v.joined ? (v.name || envYN(true)) : envYN(false));
+    if (k === 'serial') return 'serial: ' + v + (f.hashed ? ' (' + f.hashed + ')' : '');
+    if (k === 'ramMB') return mb(v);
+    if (k === 'cpuThreads') return v + ' threads';
+    if (k === 'ubr') return 'UBR ' + v;
+    if (k === 'build') return 'build ' + v;
+    if (v instanceof Array) return v.join(', ');
+    if (typeof v === 'object') { for (var o in v) if (v.hasOwnProperty(o) && v[o] === true) a.push(o); return k + ': ' + (a.join(', ') || '–'); }
+    var plain = { osCaption: 1, cpu: 1, manufacturer: 1, model: 1, gpu: 1, edition: 1, displayVersion: 1 };
+    return plain[k] ? String(v) : k + ': ' + v;
+  }
+  function envItem(k, f) {
+    if (!f) return '';
+    var tip = (f.note ? f.note : '');
+    return '<span class="env-val" title="' + esc(tip) + '">' + esc(envFmt(k, f)) + ' <span class="env-src src-' + esc(f.src) + '">' + esc(f.src) + '</span>' +
+      (f.needsAdmin ? ' <span class="badge warn">' + esc(t('envNeedsAdmin')) + '</span>' : '') + '</span>';
+  }
+  function envEffects(tg) {
+    var h = '<ul class="env-fx">', ord = (tg.archOrder || []).join(' → ');
+    var src = tg.target === 'file' ? ['Cél gép profilja: ' + (tg.label || '?'), 'Target PC profile: ' + (tg.label || '?')]
+      : tg.target === 'legacy' ? ['Cél: Windows 7 / 8.1 (általános)', 'Target: Windows 7 / 8.1 (generic)']
+      : tg.target === 'modern' ? ['Cél: Windows 10 / 11 (általános)', 'Target: Windows 10 / 11 (generic)']
+      : ['Cél: ez a gép', 'Target: this PC'];
+    h += '<li>' + bi(src[0] + ' (' + (tg.version || '?') + ', ' + (tg.arch || '?') + (tg.edition ? ', ' + tg.edition : '') + ')', src[1] + ' (' + (tg.version || '?') + ', ' + (tg.arch || '?') + (tg.edition ? ', ' + tg.edition : '') + ')') + '</li>';
+    if (tg.error) h += '<li class="env-err">' + bi('A mentett cél nem olvasható, ezért ez a gép számít: ' + tg.error, 'The saved target cannot be read, so this PC counts: ' + tg.error) + '</li>';
+    h += '<li>' + bi('Architektúra ' + (tg.arch || '?') + ': a Telepítő ebben a sorrendben választ változatot: ' + ord, 'Architecture ' + (tg.arch || '?') + ': Setup picks builds in this order: ' + ord) + '</li>';
+    if (tg.legacyClass === 'win7') h += '<li>' + bi('Windows 7-osztály (build < 9200): régi (Win7) változatok, a csak modern Windowson futó programok kimaradnak.', 'Windows 7 class (build < 9200): old (Win7) builds; programs that need a modern Windows are skipped.') + '</li>';
+    else if (tg.legacyClass === 'win81') h += '<li>' + bi('Windows 8.1-osztály (build < 10240): a 8.1-es változatok, ahol vannak.', 'Windows 8.1 class (build < 10240): the 8.1 builds where there are any.') + '</li>';
+    else h += '<li>' + bi('Modern Windows (10 / 11): a fő változatok.', 'Modern Windows (10 / 11): the main builds.') + '</li>';
+    if (tg.winget === true) h += '<li>' + bi('winget elérhető: a telepítők B lépcsője (winget install) használható.', 'winget is available: the installers\' rung B (winget install) can be used.') + '</li>';
+    else if (tg.winget === false) h += '<li>' + bi('Nincs winget: a winget-lépcső kimarad, a többi forrás marad.', 'No winget: the winget rung is skipped, the other sources stay.') + '</li>';
+    else h += '<li>' + bi('winget: ismeretlen ehhez a célhoz.', 'winget: unknown for this target.') + '</li>';
+    return h + '</ul>';
+  }
+  function renderEnv() {
+    var box = byId('envBox'); if (!box) return;
+    var d = S.data || {}, env = d.env, tg = d.target, scan = d.envScan || {};
+    var sig = S.lang + (S.live ? 1 : 0) + JSON.stringify(env || null).length + (env && env.created) + JSON.stringify(tg || null) + (scan.running ? 1 : 0);
+    if (sig === S.sigEnv) return;
+    S.sigEnv = sig;
+    var aside = byId('envAside');
+    if (aside) aside.innerHTML = (env && env.created ? esc(t('envAt') + ' ' + fmtTime(env.created, true)) + ' ' : '') +
+      '<button type="button" class="btn ghost" data-act="env-rescan"' + (!S.live || scan.running ? ' disabled' : '') + '>' + icon('refresh') + esc(scan.running ? t('envScanning') : t('envRescan')) + '</button>';
+    if (!S.live) { box.innerHTML = '<div class="empty">' + esc(t('envOffline')) + '</div>'; return; }
+    var h = '<div class="panel env-panel">';
+    if (tg) h += '<h3>' + bi('Mit változtat a Telepítőn', 'What it changes in Setup') + '</h3>' + envEffects(tg);
+    var blk = (tg && tg.target === 'file' && tg.blockers) ? tg.blockers : (env && env.blockers) || [];
+    if (blk.length) {
+      h += '<h3>' + bi('Akadályok és figyelmeztetések', 'Blockers and warnings') + '</h3><ul class="env-blk">';
+      for (var b = 0; b < blk.length; b++) h += '<li class="lvl-' + esc(blk[b].level) + '"><span class="badge ' + (blk[b].level === 'block' ? 'warn' : blk[b].level === 'warn' ? 'manual' : '') + '">' + esc(blk[b].level) + '</span> ' + bi(blk[b].hu, blk[b].en) + '</li>';
+      h += '</ul>';
+    }
+    if (!env) h += '<div class="empty">' + esc(scan.running ? t('envScanning') : t('envNone')) + '</div>';
+    else if (env.error && !env.fields) h += '<div class="warnbox">' + esc(env.error) + '</div>';
+    else {
+      if (env.minimal) h += '<div class="warnbox">' + esc(t('envMinimal')) + ': ' + esc(env.error || '') + '</div>';
+      h += '<h3>' + bi('Észlelt értékek (ez a gép)', 'Detected values (this PC)') + '</h3><div class="env-grid">';
+      var F = env.fields || {};
+      for (var r = 0; r < ENV_ROWS.length; r++) {
+        var row = ENV_ROWS[r], cells = '';
+        for (var c = 0; c < row[2].length; c++) cells += envItem(row[2][c], F[row[2][c]]);
+        if (cells) h += '<div class="env-k">' + bi(row[0], row[1]) + '</div><div class="env-v">' + cells + '</div>';
+      }
+      h += '</div>';
+    }
+    box.innerHTML = h + '</div>';
+  }
   // ------------------------------------------------------------------ dashboard
   function renderDash() {
     var h = '<h1>' + esc(t('dashTitle')) + '</h1><p class="lede">' + esc(t('dashLede')) + '</p>';
@@ -399,9 +508,10 @@
     }
     h += '</div></div>';
     h += '<div class="section"><div class="section-head"><h2>' + esc(t('quick')) + '</h2></div><div id="quickBox"></div></div>';
+    h += '<div class="section" id="envSection"><div class="section-head"><h2>Környezet <i class="bi-en">Environment</i></h2><span class="aside" id="envAside"></span></div><div id="envBox"></div></div>';
     byId('view-dash').innerHTML = h;
-    S.sigRun = '';
-    renderRunning(); renderProgress(); renderQuick(); renderJobBanner();
+    S.sigRun = ''; S.sigEnv = '';
+    renderRunning(); renderProgress(); renderQuick(); renderJobBanner(); renderEnv();
   }
 
   function renderRunning() {
@@ -1089,7 +1199,7 @@
   function renderLiveBits() {
     renderNav();
     renderRunning(); renderProgress();
-    if (S.view === 'dash') renderQuickIfChanged();
+    if (S.view === 'dash') { renderQuickIfChanged(); renderEnv(); }
     if (S.view === 'tools') renderTools();
     if (S.view === 'safe' && JSON.stringify(safe()) !== S.sigSafe) { S.sigSafe = JSON.stringify(safe()); renderSafe(); }
     if (S.view === 'setup') { var ig = JSON.stringify((S.data && S.data.integrity) || null) + (taskRunning() ? 1 : 0) + JSON.stringify(kitResults()); if (ig !== S.sigInt) { S.sigInt = ig; renderSetup(); } }
@@ -1172,6 +1282,7 @@
       case 'setup-core': (function () { var ids = []; for (var i = 0; i < CAT.packages.length; i++) { var p = CAT.packages[i]; if (p.tier === 1 && !isInstalled(p.id) && !isManual(p) && !(isLegacy() && p.win7 === 'no')) ids.push(p.id); } if (ids.length) act('/api/setup', { ids: ids, lang: S.lang }, t('setupStarted')); })(); break;
       case 'setup-update': (function () { var ids = []; for (var k in S.installed) if (S.installed.hasOwnProperty(k) && PKG[k] && !isManual(PKG[k])) ids.push(k); if (ids.length) act('/api/setup', { ids: ids, lang: S.lang }, t('setupStarted')); })(); break;
       case 'shell': act('/api/shell', {}, t('started') + ': Kit Shell'); break;
+      case 'env-rescan': act('/api/env-rescan', {}, t('envScanStarted')); break;
       case 'venv-new': var nm = (byId('venvName') || {}).value || ''; act('/api/venv', { name: nm }, t('started') + ': venv ' + nm, function (err) { if (!err) setTimeout(renderSafe, 1500); }); break;
       case 'venv-open': act('/api/venv', { name: d('name') }, t('started') + ': venv ' + d('name')); break;
       case 'venv-del': if (window.confirm(fmt(t('confirmDel'), d('name')))) act('/api/venv-delete', { name: d('name') }, null, function () { setTimeout(renderSafe, 300); }); break;
