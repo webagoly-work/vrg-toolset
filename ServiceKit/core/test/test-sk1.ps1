@@ -120,6 +120,7 @@ try {
     Check '86box sources became 2 parts, part 2 -> roms' ((@($pk['86box']['builds'][0]['parts']).Count -eq 2) -and ($pk['86box']['builds'][0]['parts'][1]['subdir'] -eq 'roms'))
     Check 'putty legacy block became a build with maxOs 6.3.9600' (($pk['putty']['builds'][1]['id'] -eq 'legacy') -and ($pk['putty']['builds'][1]['maxOs'] -eq '6.3.9600') -and ($pk['putty']['builds'][1]['arch'] -eq 'x86'))
     Check 'python version read from the URL' ($pk['python']['builds'][0]['version'] -eq '3.12.10') $pk['python']['builds'][0]['version']
+    Check 'hand-reviewed arch: python + virtualbox are x64 (nuget python / VirtualBox 6+ are 64-bit only)' (($pk['python']['builds'][0]['arch'] -eq 'x64') -and ($pk['python']['builds'][1]['arch'] -eq 'x64') -and ($pk['virtualbox']['builds'][0]['arch'] -eq 'x64'))
     Check 'manual gpuz -> inbox rung D, no rung A' ((@($pk['gpuz']['builds'][0]['sources'])[0]['rung'] -eq 'B') -and (@($pk['gpuz']['builds'][0]['sources'])[2]['inbox'] -eq 'GPU-Z.*\.exe$'))
     Check 'licence starts unknown (TP-Q02)' ($pk['sysinternals']['builds'][0]['license']['redistributable'] -eq 'unknown')
     Check 'elevate taken from apps.admin' (($pk['kvrt']['builds'][0]['install']['elevate'] -eq $true) -and ($pk['putty']['builds'][0]['install']['elevate'] -eq $false))
@@ -146,8 +147,13 @@ try {
     # ---- PowerShell in-memory conversion == node migration; unknown fields round-trip
     if ($Node) {
         $psOut = Join-Path $KitA 'ps-v1.json'; Write-Utf8 $psOut (ConvertTo-KitJson $c1)
-        $r = (& $Node (Join-Path $TestDir 'json-equal.js') $psOut (Join-Path $CoreDir 'catalog.json')) | Out-String
-        Check 'PS v1->v2 in memory equals node-migrated catalog.json' ($LASTEXITCODE -eq 0) $r.Trim()
+        # Compare with a fresh node migration of catalog.v1.json, not the committed catalog.json:
+        # catalog.json gets hand-reviewed data (hashes, licences, arch fixes) that the mapping cannot guess.
+        $nvFull = Join-Path $KitA 'node-v1.json'
+        $o = (& $Node (Join-Path $CoreDir 'migrate-catalog.js') --in (Join-Path $CoreDir 'catalog.v1.json') --out $nvFull) | Out-String
+        Check 'node migrates catalog.v1.json' ($LASTEXITCODE -eq 0) $o.Trim()
+        $r = (& $Node (Join-Path $TestDir 'json-equal.js') $psOut $nvFull) | Out-String
+        Check 'PS v1->v2 in memory equals the node migration of catalog.v1.json' ($LASTEXITCODE -eq 0) $r.Trim()
 
         $nv1 = Join-Path $KitA 'node-v1s.json'
         $o = (& $Node (Join-Path $CoreDir 'migrate-catalog.js') --in (Join-Path $CoreDir 'catalog-v1.sample.json') --out $nv1) | Out-String
@@ -176,6 +182,17 @@ try {
         Check 'node migrate refuses an unknown format' ($LASTEXITCODE -eq 1) $o.Trim()
         $o = (& $Node (Join-Path $CoreDir 'migrate-catalog.js') --check --in (Join-Path $CoreDir 'catalog.json')) | Out-String
         Check 'node --check passes on catalog.json' ($LASTEXITCODE -eq 0) $o.Trim()
+
+        # In-place migration keeps the install state in launcher\data\catalog.js (review fix).
+        $KitM = New-TempKit 'migrate'; $Kits += $KitM
+        Copy-Item (Join-Path $TestDir 'catalog-v1.sample.json') (Join-Path $KitM 'core\catalog.json')
+        New-Item -ItemType Directory -Path (Join-Path $KitM 'launcher\data') -Force | Out-Null
+        $cjs = Join-Path $KitM 'launcher\data\catalog.js'
+        Write-Utf8 $cjs ("window.KIT_CATALOG = {};`nwindow.KIT_INSTALLED = {`"fx-keep`":{`"date`":`"2026-01-01`"}};`n")
+        $o = (& $Node (Join-Path $KitM 'core\migrate-catalog.js')) | Out-String
+        $cj = [IO.File]::ReadAllText($cjs)
+        Check 'in-place migration keeps KIT_INSTALLED in catalog.js' (($LASTEXITCODE -eq 0) -and ($cj -match 'KIT_INSTALLED = \{"fx-keep"') -and ($cj -match '"format":"vrg-kit-catalog"')) $o.Trim()
+        Check 'in-place migration saved catalog.v1.json' (Test-Path (Join-Path $KitM 'core\catalog.v1.json'))
     } else { Write-Host ($Tag + 'SKIP node checks (node.exe not found; set VRG_NODE)') }
 
     # ---- Select-KitBuild against fixture machine profiles

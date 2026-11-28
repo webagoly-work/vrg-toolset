@@ -233,7 +233,11 @@ function main(argv) {
   if (inPlace) {
     const js = path.join(__dirname, '..', 'launcher', 'data', 'catalog.js');
     if (fs.existsSync(js)) {
-      fs.writeFileSync(js, 'window.KIT_CATALOG = ' + JSON.stringify(v2) + ';\nwindow.KIT_INSTALLED = {};\n', 'utf8');
+      // Keep the install state Setup wrote there (file:// dashboard mode); only the catalogue line changes.
+      let installed = '{}';
+      const m = /\nwindow\.KIT_INSTALLED = ([\s\S]*?);\s*$/.exec(fs.readFileSync(js, 'utf8'));
+      if (m) installed = m[1];
+      fs.writeFileSync(js, 'window.KIT_CATALOG = ' + JSON.stringify(v2) + ';\nwindow.KIT_INSTALLED = ' + installed + ';\n', 'utf8');
     }
   }
   console.log((kind === 1 ? 'Migrated v1 -> v2: ' : 'Already v2, rewritten: ') + outFile + ' (' + v2.packages.length + ' packages, ' + nb + ' builds)');

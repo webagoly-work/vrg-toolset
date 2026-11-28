@@ -4362,7 +4362,7 @@
     {
      "id": "main",
      "version": "3.12.10",
-     "arch": "any",
+     "arch": "x64",
      "minOs": "10.0.10240",
      "maxOs": null,
      "editions": null,
@@ -4419,7 +4419,7 @@
     {
      "id": "legacy",
      "version": "3.8.10",
-     "arch": "any",
+     "arch": "x64",
      "minOs": "6.1.7601",
      "maxOs": "6.3.9600",
      "editions": null,
@@ -7418,7 +7418,7 @@
     {
      "id": "main",
      "version": null,
-     "arch": "any",
+     "arch": "x64",
      "minOs": "6.1.7601",
      "maxOs": null,
      "editions": null,
