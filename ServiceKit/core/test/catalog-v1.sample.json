@@ -1,0 +1,120 @@
+{
+ "version": "1.2.0",
+ "x-unknown-top": "kept",
+ "categories": [
+  {
+   "id": "diag",
+   "icon": "pulse",
+   "hu": "Diagnosztika",
+   "en": "Diagnostics"
+  }
+ ],
+ "core": {},
+ "packages": [
+  {
+   "id": "v1-url",
+   "cat": "diag",
+   "tier": 1,
+   "name": "V1 url with legacy",
+   "sizeMB": 1,
+   "page": "https://example.invalid/url",
+   "source": {
+    "type": "url",
+    "url": "https://example.invalid/tool-2.5.1-win64.zip",
+    "x-unknown-src": "kept"
+   },
+   "format": "zip",
+   "win7": "ok",
+   "legacy": {
+    "source": {
+     "type": "url",
+     "url": "https://example.invalid/tool-2.0-w32.zip"
+    },
+    "format": "zip"
+   },
+   "desc": {
+    "hu": "Teszt",
+    "en": "Test"
+   },
+   "apps": [
+    {
+     "id": "v1-url-app",
+     "name": "Tool",
+     "exe": "tool.exe",
+     "admin": true
+    }
+   ],
+   "x-unknown-pkg": [
+    "kept"
+   ]
+  },
+  {
+   "id": "v1-manual",
+   "cat": "diag",
+   "tier": 2,
+   "name": "V1 manual",
+   "sizeMB": 1,
+   "page": "https://example.invalid/manual",
+   "source": {
+    "type": "manual",
+    "inbox": "Manual.*\\.exe$"
+   },
+   "format": "installer",
+   "win7": "no",
+   "desc": {
+    "hu": "Teszt",
+    "en": "Test"
+   },
+   "apps": []
+  },
+  {
+   "id": "v1-parts",
+   "cat": "diag",
+   "tier": 2,
+   "name": "V1 parts",
+   "sizeMB": 1,
+   "page": "https://example.invalid/parts",
+   "source": [
+    {
+     "type": "github",
+     "repo": "example/tool",
+     "asset": "^tool-x64-\\d+\\.zip$"
+    },
+    {
+     "type": "url",
+     "url": "https://example.invalid/data/master.zip",
+     "file": "tool-data.zip",
+     "strip": true,
+     "subdir": "data"
+    }
+   ],
+   "format": "zip",
+   "win7": "partial",
+   "desc": {
+    "hu": "Teszt",
+    "en": "Test"
+   },
+   "apps": []
+  },
+  {
+   "id": "v1-scrape",
+   "cat": "diag",
+   "tier": 2,
+   "name": "V1 scrape",
+   "sizeMB": 1,
+   "page": "https://example.invalid/scrape",
+   "source": {
+    "type": "scrape",
+    "page": "https://example.invalid/dl",
+    "regex": "https?://[^\"' ]*thing_[\\d_]+_portable\\.zip"
+   },
+   "format": "zip",
+   "win7": "ok",
+   "desc": {
+    "hu": "Teszt",
+    "en": "Test"
+   },
+   "apps": []
+  }
+ ]
+}

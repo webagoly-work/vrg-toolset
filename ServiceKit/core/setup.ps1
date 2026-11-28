@@ -7,6 +7,7 @@
   setup.ps1 -Ids sysinternals,putty  -> only these
   setup.ps1 -All -Update             -> everything, re-download installed ones
   setup.ps1 -Target legacy           -> build the kit for Windows 7 / 8.1 machines
+  setup.ps1 -NoGui -Ids a,b -DryRun  -> print the chosen build and source rungs, download and write nothing
 #>
 param(
     [string]$Ids = '',
@@ -16,7 +17,8 @@ param(
     [switch]$Update,
     [string]$Lang = '',
     [ValidateSet('auto', 'modern', 'legacy')][string]$Target = 'auto',
-    [switch]$NoLaunch
+    [switch]$NoLaunch,
+    [switch]$DryRun
 )
 
 $CoreDir = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -32,7 +34,7 @@ $Txt = @{
   hu = @{ title='ServiceKit Telepítő'; pick='Válaszd ki, mit töltsön le a Telepítő. A szürke elemek nem futnak a kiválasztott Windowson.';
           core='Alap'; all='Mind'; none='Semmi'; upd='Telepítettek frissítése'; install='Letöltés és telepítés'; cancel='Mégse';
           target='Cél Windows:'; tAuto='Ez a gép'; tModern='Windows 10 / 11'; tLegacy='Windows 7 / 8.1';
-          total='Kiválasztva: {0} csomag, kb. {1} MB'; installed='telepítve'; manual='kézi letöltés'; nowin7='Win7-en nem fut';
+          total='Kiválasztva: {0} csomag, kb. {1} MB'; installed='telepítve'; manual='kézi letöltés'; nowin7='Win7-en nem fut'; nobuild='ehhez a Windowshoz nincs változat';
           boot='7-Zip előkészítése...'; resolving='Forrás keresése'; downloading='Letöltés'; extracting='Kicsomagolás'; done='Kész';
           failed='HIBA'; skipped='Kihagyva'; manualTitle='Kézi letöltés szükséges';
           manualHelp='Ezeket a gyártó oldaláról kell letölteni (tükörválasztó vagy kattintás kell). Tedd a letöltött fájlt ide: {0} és futtasd újra a Telepítőt.';
@@ -41,7 +43,7 @@ $Txt = @{
   en = @{ title='ServiceKit Setup'; pick='Choose what Setup should download. Greyed items do not run on the selected Windows.';
           core='Core'; all='All'; none='None'; upd='Update installed'; install='Download and install'; cancel='Cancel';
           target='Target Windows:'; tAuto='This PC'; tModern='Windows 10 / 11'; tLegacy='Windows 7 / 8.1';
-          total='Selected: {0} packages, about {1} MB'; installed='installed'; manual='manual download'; nowin7='not on Win7';
+          total='Selected: {0} packages, about {1} MB'; installed='installed'; manual='manual download'; nowin7='not on Win7'; nobuild='no build for this Windows';
           boot='Preparing 7-Zip...'; resolving='Finding source'; downloading='Downloading'; extracting='Extracting'; done='Done';
           failed='ERROR'; skipped='Skipped'; manualTitle='Manual download needed';
           manualHelp='These must be downloaded from the vendor page (mirror picker or click required). Put the downloaded file in {0} and run Setup again.';
@@ -61,9 +63,16 @@ function Get-TargetLegacy([string]$t) {
     return [bool]$OS['legacy']
 }
 
-function Test-Usable($p, [bool]$legacy) {
-    if (-not $legacy) { return $true }
-    return ((Get-Key $p 'win7' 'ok') -ne 'no')
+# Usable = the catalogue has a build for the target (OS version + architecture), see Select-KitBuild in kit.ps1.
+function Test-Usable($p, $tenv) {
+    return ($null -ne (Select-KitBuild $p $tenv))
+}
+
+function Get-NoBuildText($tenv) {
+    if ((Get-Key $tenv 'target' '') -eq 'legacy') { return (T 'nowin7') }
+    $v = ConvertTo-KitOsVersion (Get-Key $tenv 'version' $null)
+    if ($v -and $v -lt (New-Object System.Version(10, 0, 0))) { return (T 'nowin7') }
+    return (T 'nobuild')
 }
 
 # ------------------------------------------------------------------ selection GUI
@@ -113,7 +122,7 @@ function Show-Picker {
         $sum.Text = [string]::Format((T 'total'), $n, $mb)
     }
     $build = {
-        $legacy = Get-TargetLegacy (@('auto', 'modern', 'legacy')[$tcmb.SelectedIndex])
+        $tenv = Get-KitTargetEnv (@('auto', 'modern', 'legacy')[$tcmb.SelectedIndex]) $OS
         $keep = @{}
         foreach ($cn in $tree.Nodes) { foreach ($pn in $cn.Nodes) { $keep[$pn.Name] = $pn.Checked } }
         $first = ($tree.Nodes.Count -eq 0)
@@ -127,8 +136,8 @@ function Show-Picker {
                 $tags += ('' + (Get-Key $p 'sizeMB' 0) + ' MB')
                 if ($Installed.ContainsKey($p['id'])) { $tags += (T 'installed') }
                 if ((Get-Key (Get-Key $p 'source' @{}) 'type' '') -eq 'manual') { $tags += (T 'manual') }
-                $usable = Test-Usable $p $legacy
-                if (-not $usable) { $tags += (T 'nowin7') }
+                $usable = Test-Usable $p $tenv
+                if (-not $usable) { $tags += (Get-NoBuildText $tenv) }
                 $pn = $cn.Nodes.Add($p['id'], $p['name'] + '   (' + ($tags -join ', ') + ')')
                 if ($first) { $pn.Checked = $usable -and ((Get-Key $p 'tier' 2) -eq 1) -and -not $Installed.ContainsKey($p['id']) }
                 else { $pn.Checked = $usable -and [bool]$keep[$p['id']] }
@@ -141,11 +150,11 @@ function Show-Picker {
     }
     $setAll = {
         param($mode)
-        $legacy = Get-TargetLegacy (@('auto', 'modern', 'legacy')[$tcmb.SelectedIndex])
+        $tenv = Get-KitTargetEnv (@('auto', 'modern', 'legacy')[$tcmb.SelectedIndex]) $OS
         $script:busy = $true
         foreach ($cn in $tree.Nodes) {
             foreach ($pn in $cn.Nodes) {
-                $p = $PkgById[$pn.Name]; $ok = Test-Usable $p $legacy
+                $p = $PkgById[$pn.Name]; $ok = Test-Usable $p $tenv
                 switch ($mode) {
                     'core' { $pn.Checked = $ok -and ((Get-Key $p 'tier' 2) -eq 1) }
                     'all'  { $pn.Checked = $ok }
@@ -243,7 +252,7 @@ function Install-File([string]$Id, [string]$File, [string]$Format, $Src, [string
     $dest = $PkgDir; if ($sub) { $dest = Join-Path $PkgDir $sub }
     if (-not (Test-Path $dest)) { New-Item -ItemType Directory -Path $dest -Force | Out-Null }
     $name = [IO.Path]::GetFileName($File)
-    if ($Format -eq 'exe' -or $Format -eq 'installer' -or $Format -eq 'iso') {
+    if (@('exe', 'installer', 'iso', 'msi', 'inno', 'nsis', 'msix') -contains $Format) {
         # Single files: drop older versions of the same program first.
         $stem = ($name -replace '[-_. ]v?\d[\d._a-z-]*\.(exe|msi|iso)$', '')
         foreach ($old in @(Get-ChildItem -LiteralPath $dest -Force -ErrorAction SilentlyContinue | Where-Object { -not $_.PSIsContainer -and $_.Name -ne $name -and $_.Name.StartsWith($stem) -and $_.Extension -eq [IO.Path]::GetExtension($name) })) {
@@ -310,8 +319,8 @@ if (-not $script:TlsOk) { Write-Host (T 'tls') -ForegroundColor Yellow }
 $sel = @()
 if ($Ids) { $sel = @(($Ids -split '[,;\s]+') | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
 elseif ($All -or $Primary) {
-    $leg = Get-TargetLegacy $Target
-    foreach ($p in $Packages) { if ((Test-Usable $p $leg) -and ($All -or (Get-Key $p 'tier' 2) -eq 1)) { $sel += $p['id'] } }
+    $te = Get-KitTargetEnv $Target $OS
+    foreach ($p in $Packages) { if ((Test-Usable $p $te) -and ($All -or (Get-Key $p 'tier' 2) -eq 1)) { $sel += $p['id'] } }
 } elseif ($Update) {
     foreach ($k in @($Installed.Keys)) { if ($PkgById.ContainsKey($k)) { $sel += $k } }
 } elseif (-not $NoGui -and $OS['windows']) {
@@ -323,6 +332,51 @@ elseif ($All -or $Primary) {
 if ($sel.Count -eq 0) { Say (T 'noSel') 'Yellow'; exit 1 }
 
 $legacy = Get-TargetLegacy $Target
+$TEnv = Get-KitTargetEnv $Target $OS
+
+# ------------------------------------------------------------------ dry run: resolve builds + rungs, no network, no writes
+if ($DryRun) {
+    $mir = @{}
+    try { $mir = Read-KitMirrors } catch { Write-Host ('  mirrors.json: ' + $_.Exception.Message) -ForegroundColor Yellow }
+    Write-Host ('  DRY RUN  target=' + $Target + '  os=' + $TEnv['version'] + '  arch=' + $TEnv['arch'] + '  (nothing is downloaded or written)')
+    foreach ($id in $sel) {
+        $p = $PkgById[$id]
+        if (-not $p) { Write-Host ('? ' + $id + ' : unknown package id') -ForegroundColor Yellow; continue }
+        $inst = ''; if ($Installed.ContainsKey($id)) { $inst = '  (installed)' }
+        Write-Host ('> ' + $p['name'] + ' [' + $id + ']' + $inst)
+        $b = Select-KitBuild $p $TEnv
+        if (-not $b) { Write-Host ('    build: none -> skipped (' + (Get-NoBuildText $TEnv) + ')') -ForegroundColor DarkGray; continue }
+        $inst2 = Get-Key $b 'install' @{}
+        $el = 'no'; if ((Get-Key $inst2 'elevate' $false) -eq $true) { $el = 'yes' }
+        $vv = Get-Key $b 'version' $null; if (-not $vv) { $vv = '-' }
+        $mx = Get-Key $b 'maxOs' $null; if (-not $mx) { $mx = '*' }
+        Write-Host ('    build: ' + (Get-Key $b 'id' '?') + '  arch=' + (Get-Key $b 'arch' 'any') + '  os=' + (Get-Key $b 'minOs' '*') + '..' + $mx +
+                    '  kind=' + (Get-Key $b 'kind' '?') + '  version=' + $vv + '  install=' + (Get-Key $inst2 'mode' '?') + '  elevate=' + $el)
+        $parts = Get-KitBuildParts $b
+        foreach ($part in $parts) {
+            $sub = Get-Key $part 'subdir' $null
+            $subTxt = ''; if ($sub) { $subTxt = '  -> ' + $sub }
+            Write-Host ('    part ' + (Get-Key $part 'n' 1) + $subTxt)
+            $prim = Get-KitPrimarySource $part
+            foreach ($s in @(Get-Key $part 'sources' @())) {
+                $t = [string](Get-Key $s 'type' 'url')
+                $st = ''
+                if ($t -eq 'mirror') {
+                    try { $mr = Resolve-KitMirror $s $id $b $part $mir; if ($mr['local']) { $st = '  ready: ' + $mr['path'] } else { $st = '  url: ' + $mr['url'] } }
+                    catch { $st = '  (' + ($_.Exception.Message -replace '^SKIP: ', 'skip: ') + ')' }
+                } elseif ($t -eq 'inbox' -or $t -eq 'manual') {
+                    $fi = Find-InboxFile (Get-Key $s 'inbox' '')
+                    if ($fi) { $st = '  file: ' + [IO.Path]::GetFileName($fi) } else { $st = '  (no file in inbox)' }
+                }
+                $mark = ' '; if ([object]::ReferenceEquals($s, $prim)) { $mark = '*' }
+                Write-Host ('      ' + $mark + ' ' + (Get-Key $s 'rung' '?') + '  ' + (Get-KitSourceLabel $s) + $st)
+            }
+        }
+    }
+    Write-Host '  * = the rung Setup uses now (walking all rungs comes with SK-2)'
+    exit 0
+}
+
 $Settings['target'] = $Target; $Settings['lang'] = $Lang
 Write-KitJson (Join-Path $StateDir 'settings.json') $Settings
 
@@ -341,25 +395,28 @@ foreach ($id in $sel) {
     $name = $p['name']
     $Prog['current'] = @{ id = $id; name = $name; phase = 'resolve'; bytes = 0; size = 0 }
     Set-PkgState $id 'working'
-    if (-not (Test-Usable $p $legacy)) { Say ("  - $name : " + (T 'skipped') + ' (' + (T 'nowin7') + ')') 'DarkGray'; Set-PkgState $id 'skipped' (T 'nowin7'); $Prog['done']++; continue }
+    $bld = Select-KitBuild $p $TEnv
+    if (-not $bld) { $nb = Get-NoBuildText $TEnv; Say ("  - $name : " + (T 'skipped') + ' (' + $nb + ')') 'DarkGray'; Set-PkgState $id 'skipped' $nb; $Prog['done']++; continue }
 
     $refresh = (@(Get-Key $p 'flags' @()) -contains 'refresh')
     if ($Installed.ContainsKey($id) -and -not $Update -and -not $refresh) {
         Say ("  = $name : " + (T 'installed')) 'DarkGray'; Set-PkgState $id 'ok' (T 'installed'); $Prog['done']++; $okN++; continue
     }
 
-    $useLegacy = $legacy -and $p.ContainsKey('legacy')
-    $srcAll = $p['source']; $fmt = $p['format']
-    if ($useLegacy) { $srcAll = $p['legacy']['source']; $fmt = Get-Key $p['legacy'] 'format' $fmt }
-    $srcList = @(); if ($srcAll -is [System.Collections.IDictionary]) { $srcList = @($srcAll) } else { $srcList = @($srcAll) }
+    $useLegacy = ([string](Get-Key $bld 'id' '') -eq 'legacy')
+    $fmt = [string](Get-Key $bld 'kind' $p['format'])
+    $partList = Get-KitBuildParts $bld
 
     $pkgDir = Join-Path $ToolsDir $id
     $versions = @(); $hashes = @(); $failed = $null
     Say ("> $name") 'White'
-    foreach ($src in $srcList) {
+    foreach ($part in $partList) {
         try {
             $file = $null
-            if ((Get-Key $src 'type' '') -eq 'manual') {
+            $src = Get-KitPrimarySource $part
+            if (-not $src) { throw 'MANUAL' }
+            $stype = [string](Get-Key $src 'type' 'url')
+            if ($stype -eq 'inbox' -or $stype -eq 'manual') {
                 $file = Find-InboxFile (Get-Key $src 'inbox' '')
                 if (-not $file) { throw 'MANUAL' }
                 $versions += [IO.Path]::GetFileName($file)
@@ -384,7 +441,7 @@ foreach ($id in $sel) {
             }
             $Prog['current']['phase'] = 'extract'; Save-Progress -Now
             Say ("    " + (T 'extracting') + '...') 'DarkGray'
-            Install-File $id $file $fmt $src $pkgDir
+            Install-File $id $file $fmt $part $pkgDir
         } catch {
             if ($_.Exception.Message -eq 'MANUAL') { $failed = 'MANUAL' } else { $failed = $_.Exception.Message }
             break

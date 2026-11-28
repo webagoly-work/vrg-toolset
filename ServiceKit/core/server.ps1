@@ -756,7 +756,7 @@ function Get-State {
     $aj = Sync-ActiveJob
     if ($aj) { $jobSum = Get-JobSummary $aj }
     return @{
-        ok = $true; time = (Get-Date).ToString('s'); kit = $KitRoot; version = $Cat['version'];
+        ok = $true; time = (Get-Date).ToString('s'); kit = $KitRoot; version = (Get-Key $Cat 'release' $Cat['version']);
         os = $OS; sys = (Get-SysInfo); running = @(Get-KitProcesses); installed = $inst; apps = $apps;
         progress = (Read-KitJson (Join-Path $StateDir 'progress.json') $null); safe = (Get-SafeInfo);
         settings = (Read-KitJson (Join-Path $StateDir 'settings.json') @{});

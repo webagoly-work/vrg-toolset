@@ -1,5 +1,8 @@
 {
- "version": "1.2.0",
+ "format": "vrg-kit-catalog",
+ "version": 2,
+ "release": "2.0.0",
+ "migratedFrom": "1.2.0",
  "categories": [
   {
    "id": "diag",
@@ -154,6 +157,64 @@
       "en": "Real-time file and registry activity. For mysterious failures."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://download.sysinternals.com/files/SysinternalsSuite.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "SysinternalsSuite.zip"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "SysinternalsSuite.zip"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^SysinternalsSuite\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -183,6 +244,65 @@
      "desc": {
       "hu": "Indításkor válaszd a \"Sensors-only\" módot a hőmérsékletekhez.",
       "en": "Choose \"Sensors-only\" at start for temperatures."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "sfrss",
+       "project": "hwinfo",
+       "regex": "hwi\\w*_\\d+\\.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "hwi\\w*_\\d+\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -216,6 +336,65 @@
       "en": "Blue = good, yellow = watch it, red = back up now."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "sfrss",
+       "project": "crystaldiskinfo",
+       "regex": "CrystalDiskInfo\\d+_\\d+_\\d+\\.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "CrystalDiskInfo\\d+_\\d+_\\d+\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -245,6 +424,65 @@
      "desc": {
       "hu": "Az első sor (SEQ1M Q8T1) a legjobban összevethető érték.",
       "en": "The first row (SEQ1M Q8T1) is the easiest to compare."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "sfrss",
+       "project": "crystaldiskmark",
+       "regex": "CrystalDiskMark\\d+_\\d+_\\d+\\.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "CrystalDiskMark\\d+_\\d+_\\d+\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -283,6 +521,120 @@
       "en": "Battery Health below 70% justifies a replacement."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://www.nirsoft.net/utils/batteryinfoview-x64.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "batteryinfoview-x64.zip"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "batteryinfoview-x64.zip"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^batteryinfoview-x64\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    },
+    {
+     "id": "legacy",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": "6.3.9600",
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://www.nirsoft.net/utils/batteryinfoview.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "batteryinfoview.zip"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "batteryinfoview.zip"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^batteryinfoview\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -312,6 +664,65 @@
      "desc": {
       "hu": "Rendszergazdaként indítsd a teljes szenzorlistához.",
       "en": "Run as admin for the full sensor list."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "LibreHardwareMonitor/LibreHardwareMonitor",
+       "asset": "^LibreHardwareMonitor\\.zip$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^LibreHardwareMonitor\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": true,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -346,6 +757,66 @@
       "en": "Check memory type and slots here before a RAM upgrade."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "scrape",
+       "page": "https://www.cpuid.com/softwares/cpu-z.html",
+       "regex": "cpu-z_([\\d.]+)-en\\.zip",
+       "url": "https://download.cpuid.com/cpu-z/cpu-z_{1}-en.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "cpu-z_([\\d.]+)-en\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -373,6 +844,59 @@
      "desc": {
       "hu": "Indításkor válaszd a \"No\"-t a telepítési kérdésre, így hordozható marad.",
       "en": "Answer \"No\" to the install prompt to keep it portable."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "exe",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "GPU-Z.*\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -411,6 +935,120 @@
       "en": "The file highlighted in red is the suspect."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://www.nirsoft.net/utils/bluescreenview-x64.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "bluescreenview-x64.zip"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "bluescreenview-x64.zip"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^bluescreenview-x64\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    },
+    {
+     "id": "legacy",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": "6.3.9600",
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://www.nirsoft.net/utils/bluescreenview.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "bluescreenview.zip"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "bluescreenview.zip"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^bluescreenview\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -439,6 +1077,59 @@
      "desc": {
       "hu": "Ha BlueScreenView nem elég egyértelmű.",
       "en": "When BlueScreenView isn't clear enough."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "installer",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "whocrashed.*\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "installer",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -471,6 +1162,59 @@
       "en": "Run for 5-10 minutes while the problem happens."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "installer",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "LatencyMon.*\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "installer",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -500,6 +1244,59 @@
       "en": "Watch temperatures; stop above 95 °C."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "exe",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "OCCT.*\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -527,6 +1324,59 @@
      "desc": {
       "hu": "Rövid, 5-10 perces teszt elég; figyeld a GPU hőmérsékletét.",
       "en": "5-10 minutes is enough; watch GPU temperature."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "FurMark.*\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -559,6 +1409,65 @@
      "desc": {
       "hu": "Rendszergazdaként a leggyorsabb (MFT-olvasás).",
       "en": "Fastest when run as admin (reads the MFT)."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "scrape",
+       "page": "https://diskanalyzer.com/download",
+       "regex": "https?://[^\"' ]*wiztree_[\\d_]+_portable\\.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "wiztree_[\\d_]+_portable\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": true,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -596,6 +1505,65 @@
       "en": "Tick the junk and remove it in one go."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "7z",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "Klocman/Bulk-Crap-Uninstaller",
+       "asset": "^BCUninstaller_[\\d.]+_portable\\.(7z|zip)$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^BCUninstaller_[\\d.]+_portable\\.(7z|zip)$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": true,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -625,6 +1593,66 @@
      "desc": {
       "hu": "Először mindig az Előnézet gombot nyomd meg.",
       "en": "Always press Preview first."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "scrape",
+       "page": "https://www.bleachbit.org/download/windows",
+       "regex": "BleachBit-([\\d.]+)-portable\\.zip",
+       "url": "https://download.bleachbit.org/BleachBit-{1}-portable.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "BleachBit-([\\d.]+)-portable\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -667,6 +1695,124 @@
       "en": "Type part of a file name; indexes fastest as admin."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "scrape",
+       "page": "https://www.voidtools.com/downloads/",
+       "regex": "Everything-[\\d.]+\\.x64\\.zip",
+       "base": "https://www.voidtools.com/"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "Everything-[\\d.]+\\.x64\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    },
+    {
+     "id": "legacy",
+     "version": null,
+     "arch": "x86",
+     "minOs": "6.1.7601",
+     "maxOs": "6.3.9600",
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "scrape",
+       "page": "https://www.voidtools.com/downloads/",
+       "regex": "Everything-[\\d.]+\\.x86\\.zip",
+       "base": "https://www.voidtools.com/"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "Everything-[\\d.]+\\.x86\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -694,6 +1840,64 @@
      "desc": {
       "hu": "Kicsomagolja magát (alapból C:\\EEK); onnan a Start Emergency Kit Scanner.",
       "en": "Self-extracts (to C:\\EEK by default); then run Start Emergency Kit Scanner."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "exe",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://dl.emsisoft.com/EmsisoftEmergencyKit.exe"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "EmsisoftEmergencyKit.exe"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "EmsisoftEmergencyKit.exe"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^EmsisoftEmergencyKit\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -727,6 +1931,64 @@
      "desc": {
       "hu": "Ha régi, kérni fogja a frissítést: futtasd újra a Telepítőt.",
       "en": "If outdated it will ask for an update: re-run Setup."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "exe",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://devbuilds.s.kaspersky-labs.com/devbuilds/KVRT/latest/full/KVRT.exe"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "KVRT.exe"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "KVRT.exe"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^KVRT\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": true,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -767,6 +2029,65 @@
       "en": "Full scan can take hours; quick scan 10-20 minutes."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "exe",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://go.microsoft.com/fwlink/?LinkId=212732",
+       "file": "MSERT.exe"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "MSERT.exe"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "MSERT.exe"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^MSERT\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": true,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -795,6 +2116,64 @@
      "desc": {
       "hu": "Piros = elavult. Csak azt pipáld, amit tényleg frissítenél.",
       "en": "Red = outdated. Tick only what you really want updated."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "exe",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://patchmypc.com/freeupdater/PatchMyPC.exe"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "PatchMyPC.exe"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "PatchMyPC.exe"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^PatchMyPC\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": true,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -827,6 +2206,65 @@
      "desc": {
       "hu": "Mindig készíts visszaállítási pontot (be van építve).",
       "en": "Always create a restore point (built in)."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "scrape",
+       "page": "https://www.glenn.delahoy.com/snappy-driver-installer-origin/",
+       "regex": "https?://[^\"' ]*SDIO_[\\d.]+\\.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "SDIO_[\\d.]+\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": true,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -873,6 +2311,96 @@
       "en": "Hide context menu entries."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "parts": [
+      {
+       "n": 1,
+       "sources": [
+        {
+         "rung": "A",
+         "type": "url",
+         "url": "https://www.nirsoft.net/utils/shexview-x64.zip"
+        },
+        {
+         "rung": "B",
+         "type": "mirror",
+         "mirror": "usb",
+         "file": "shexview-x64.zip"
+        },
+        {
+         "rung": "C",
+         "type": "mirror",
+         "mirror": "ubuntu",
+         "file": "shexview-x64.zip"
+        },
+        {
+         "rung": "D",
+         "type": "inbox",
+         "inbox": "^shexview-x64\\.zip$"
+        }
+       ]
+      },
+      {
+       "n": 2,
+       "sources": [
+        {
+         "rung": "A",
+         "type": "url",
+         "url": "https://www.nirsoft.net/utils/shmnview-x64.zip"
+        },
+        {
+         "rung": "B",
+         "type": "mirror",
+         "mirror": "usb",
+         "file": "shmnview-x64.zip"
+        },
+        {
+         "rung": "C",
+         "type": "mirror",
+         "mirror": "ubuntu",
+         "file": "shmnview-x64.zip"
+        },
+        {
+         "rung": "D",
+         "type": "inbox",
+         "inbox": "^shmnview-x64\\.zip$"
+        }
+       ]
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -913,6 +2441,120 @@
       "en": "Save keys into the kit's data folder."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://www.nirsoft.net/utils/produkey-x64.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "produkey-x64.zip"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "produkey-x64.zip"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^produkey-x64\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    },
+    {
+     "id": "legacy",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": "6.3.9600",
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://www.nirsoft.net/utils/produkey.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "produkey.zip"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "produkey.zip"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^produkey\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -943,6 +2585,65 @@
       "en": "The \"OEM Key\" line is the factory key."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "Superfly-Inc/ShowKeyPlus",
+       "asset": "^ShowKeyPlus[\\d.]+\\.zip$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^ShowKeyPlus[\\d.]+\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -971,6 +2672,64 @@
      "desc": {
       "hu": "Csak a zöld (ajánlott) beállításokat alkalmazd.",
       "en": "Apply only the green (recommended) settings."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "exe",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://dl5.oo-software.com/files/ooshutup10/OOSU10.exe"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "OOSU10.exe"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "OOSU10.exe"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^OOSU10\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": true,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -1021,6 +2780,120 @@
       "en": "Partition table repair. Advanced; image the disk first."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": "7.2",
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://www.cgsecurity.org/testdisk-7.2.win64.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "testdisk-7.2.win64.zip"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "testdisk-7.2.win64.zip"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^testdisk-[\\d.]+\\.win64\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": true,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    },
+    {
+     "id": "legacy",
+     "version": "7.2",
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": "6.3.9600",
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://www.cgsecurity.org/testdisk-7.2.win.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "testdisk-7.2.win.zip"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "testdisk-7.2.win.zip"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^testdisk-[\\d.]+\\.win\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": true,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -1049,6 +2922,59 @@
      "desc": {
       "hu": "Az ingyenes változat a legtöbb mentéshez elég.",
       "en": "The free edition covers most recoveries."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "DiskGenius.*\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": true,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -1089,6 +3015,122 @@
       "en": "Read the ID and password to the other side."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "exe",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "rustdesk/rustdesk",
+       "asset": "^rustdesk-[\\d.]+-x86_64\\.exe$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^rustdesk-[\\d.]+-x86_64\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    },
+    {
+     "id": "legacy",
+     "version": null,
+     "arch": "x86",
+     "minOs": "6.1.7601",
+     "maxOs": "6.3.9600",
+     "editions": null,
+     "kind": "exe",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "rustdesk/rustdesk",
+       "asset": "^rustdesk-[\\d.]+-x86-sciter\\.exe$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^rustdesk-[\\d.]+-x86-sciter\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -1117,6 +3159,65 @@
      "desc": {
       "hu": "A beállításokat INI-fájlba mentsd, hogy hordozható maradjon.",
       "en": "Store settings in an INI file to stay portable."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "sfrss",
+       "project": "winscp",
+       "regex": "WinSCP-[\\d.]+-Portable\\.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "WinSCP-[\\d.]+-Portable\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -1155,6 +3256,120 @@
       "en": "For serial: Connection type = Serial, COM port and speed."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "exe",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://the.earth.li/~sgtatham/putty/latest/w64/putty.exe"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "putty.exe"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "putty.exe"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^putty\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    },
+    {
+     "id": "legacy",
+     "version": null,
+     "arch": "x86",
+     "minOs": "6.1.7601",
+     "maxOs": "6.3.9600",
+     "editions": null,
+     "kind": "exe",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://the.earth.li/~sgtatham/putty/latest/w32/putty.exe"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "putty.exe"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "putty.exe"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^putty\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -1183,6 +3398,65 @@
      "desc": {
       "hu": "Célpontnak írd: 8.8.8.8, és hagyd futni 1-2 percig.",
       "en": "Target 8.8.8.8 and let it run 1-2 minutes."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "White-Tiger/WinMTR",
+       "asset": "^WinMTR-v\\d+\\.zip$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^WinMTR-v\\d+\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -1221,6 +3495,120 @@
       "en": "Options > Channels Summary mode: congestion per channel."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://www.nirsoft.net/utils/wifiinfoview-x64.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "wifiinfoview-x64.zip"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "wifiinfoview-x64.zip"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^wifiinfoview-x64\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    },
+    {
+     "id": "legacy",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": "6.3.9600",
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://www.nirsoft.net/utils/wifiinfoview.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "wifiinfoview.zip"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "wifiinfoview.zip"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^wifiinfoview\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -1255,6 +3643,66 @@
      "desc": {
       "hu": "Gyors felmérés: Profile = Quick scan, Target = 192.168.1.0/24.",
       "en": "Quick survey: Profile = Quick scan, Target = 192.168.1.0/24."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "installer",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "scrape",
+       "page": "https://nmap.org/download.html",
+       "regex": "nmap-[\\d.]+-setup\\.exe",
+       "base": "https://nmap.org/dist/"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "nmap-[\\d.]+-setup\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "installer",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -1297,6 +3745,122 @@
       "en": "One side: iperf3 -s, other side: iperf3 -c <IP>."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "ar51an/iperf3-win-builds",
+       "asset": "^iperf-[\\d.]+-win64\\.zip$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^iperf-[\\d.]+-win64\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    },
+    {
+     "id": "legacy",
+     "version": null,
+     "arch": "x64",
+     "minOs": "6.1.7601",
+     "maxOs": "6.3.9600",
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "ar51an/iperf3-win-builds",
+       "asset": "^iperf-[\\d.]+-win7-64Bit\\.zip$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^iperf-[\\d.]+-win7-64Bit\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -1326,6 +3890,59 @@
       "en": "Choose \"Run\" at start, not Install."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "installer",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "Advanced_IP_Scanner.*\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "installer",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -1353,6 +3970,59 @@
      "desc": {
       "hu": "A rögzítéshez Npcap kell, ami telepítést igényel.",
       "en": "Capturing needs Npcap, which must be installed."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "installer",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "WiresharkPortable.*\\.paf\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "installer",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -1392,6 +4062,121 @@
       "en": "Unix-like terminal on Windows."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "sfx",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "git-for-windows/git",
+       "asset": "^PortableGit-[\\d.]+-64-bit\\.7z\\.exe$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^PortableGit-[\\d.]+-64-bit\\.7z\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    },
+    {
+     "id": "legacy",
+     "version": "2.46.2",
+     "arch": "x64",
+     "minOs": "6.1.7601",
+     "maxOs": "6.3.9600",
+     "editions": null,
+     "kind": "sfx",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://github.com/git-for-windows/git/releases/download/v2.46.2.windows.1/PortableGit-2.46.2-64-bit.7z.exe"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "PortableGit-2.46.2-64-bit.7z.exe"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "PortableGit-2.46.2-64-bit.7z.exe"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^PortableGit-[\\d.]+-64-bit\\.7z\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -1424,7 +4209,123 @@
     "hu": "JavaScript futtatókörnyezet és npm, a Kit Shellből elérhető.",
     "en": "JavaScript runtime and npm, available in Kit Shell."
    },
-   "apps": []
+   "apps": [],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "scrape",
+       "page": "https://nodejs.org/dist/latest-v22.x/",
+       "regex": "node-v[\\d.]+-win-x64\\.zip",
+       "base": "https://nodejs.org/dist/latest-v22.x/"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "node-v[\\d.]+-win-x64\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    },
+    {
+     "id": "legacy",
+     "version": "13.14.0",
+     "arch": "x64",
+     "minOs": "6.1.7601",
+     "maxOs": "6.3.9600",
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://nodejs.org/dist/v13.14.0/node-v13.14.0-win-x64.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "node-v13.14.0-win-x64.zip"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "node-v13.14.0-win-x64.zip"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^node-v[\\d.]+-win-x64\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
+   ]
   },
   {
    "id": "python",
@@ -1456,7 +4357,123 @@
     "hu": "Python, pip, venv. Virtuális környezetek a Biztonságos tér panelen.",
     "en": "Python, pip, venv. Virtual environments in the Safe space panel."
    },
-   "apps": []
+   "apps": [],
+   "builds": [
+    {
+     "id": "main",
+     "version": "3.12.10",
+     "arch": "any",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://www.nuget.org/api/v2/package/python/3.12.10",
+       "file": "python.3.12.10.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "python.3.12.10.zip"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "python.3.12.10.zip"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^python\\.[\\d.]+\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    },
+    {
+     "id": "legacy",
+     "version": "3.8.10",
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": "6.3.9600",
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://www.nuget.org/api/v2/package/python/3.8.10",
+       "file": "python.3.8.10.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "python.3.8.10.zip"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "python.3.8.10.zip"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^python\\.[\\d.]+\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
+   ]
   },
   {
    "id": "vscode",
@@ -1497,6 +4514,122 @@
       "en": "Portable mode: everything stays in the data folder."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://update.code.visualstudio.com/latest/win32-x64-archive/stable",
+       "file": "vscode-win32-x64.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "vscode-win32-x64.zip"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "vscode-win32-x64.zip"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^vscode-win32-x64\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    },
+    {
+     "id": "legacy",
+     "version": "1.70.3",
+     "arch": "x64",
+     "minOs": "6.1.7601",
+     "maxOs": "6.3.9600",
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://update.code.visualstudio.com/1.70.3/win32-x64-archive/stable",
+       "file": "vscode-1.70.3.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "vscode-1.70.3.zip"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "vscode-1.70.3.zip"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^vscode-[\\d.]+\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -1525,6 +4658,65 @@
      "desc": {
       "hu": "Nagy naplófájlokhoz is jó.",
       "en": "Handles big log files too."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "notepad-plus-plus/notepad-plus-plus",
+       "asset": "^npp\\.[\\d.]+\\.portable\\.x64\\.zip$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^npp\\.[\\d.]+\\.portable\\.x64\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -1556,6 +4748,65 @@
      "desc": {
       "hu": "Új ablakban nyílik.",
       "en": "Opens in a new window."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "PowerShell/PowerShell",
+       "asset": "^PowerShell-[\\d.]+-win-x64\\.zip$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^PowerShell-[\\d.]+-win-x64\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -1596,6 +4847,122 @@
       "en": "File manager view; drag an archive onto it."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "sfx",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "ip7z/7zip",
+       "asset": "^7z\\d+-x64\\.exe$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^7z\\d+-x64\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    },
+    {
+     "id": "legacy",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": "6.3.9600",
+     "editions": null,
+     "kind": "sfx",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "ip7z/7zip",
+       "asset": "^7z\\d+\\.exe$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^7z\\d+\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -1624,6 +4991,65 @@
      "desc": {
       "hu": "Ctrl+PrtScr: terület kijelölése.",
       "en": "Ctrl+PrtScr: capture a region."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "ShareX/ShareX",
+       "asset": "^ShareX-[\\d.]+-portable-x64\\.zip$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^ShareX-[\\d.]+-portable-x64\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -1657,6 +5083,66 @@
       "en": "Opens big PDFs fast."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "scrape",
+       "page": "https://www.sumatrapdfreader.org/download-free-pdf-viewer",
+       "regex": "SumatraPDF-([\\d.]+)-64\\.zip",
+       "url": "https://www.sumatrapdfreader.org/dl/rel/{1}/SumatraPDF-{1}-64.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "SumatraPDF-([\\d.]+)-64\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -1685,6 +5171,65 @@
      "desc": {
       "hu": "Az adatbázist a kit data mappájába mentsd.",
       "en": "Save the database in the kit's data folder."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "keepassxreboot/keepassxc",
+       "asset": "^KeePassXC-[\\d.]+-Win64\\.zip$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^KeePassXC-[\\d.]+-Win64\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -1725,6 +5270,121 @@
       "en": "Double-check which drive you overwrite!"
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "exe",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "pbatard/rufus",
+       "asset": "^rufus-[\\d.]+p\\.exe$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^rufus-[\\d.]+p\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": true,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    },
+    {
+     "id": "legacy",
+     "version": "3.22",
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": "6.3.9600",
+     "editions": null,
+     "kind": "exe",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://github.com/pbatard/rufus/releases/download/v3.22/rufus-3.22p.exe"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "rufus-3.22p.exe"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "rufus-3.22p.exe"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^rufus-[\\d.]+p\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": true,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -1756,6 +5416,65 @@
       "en": "Install wipes the stick. Don't pick the kit stick!"
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "ventoy/Ventoy",
+       "asset": "^ventoy-[\\d.]+-windows\\.zip$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^ventoy-[\\d.]+-windows\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": true,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -1775,7 +5494,65 @@
     "hu": "Mentő Windows PE pendrive-ra (Ventoyjal). Nagy: kb. 3 GB.",
     "en": "Rescue Windows PE for a boot stick (with Ventoy). Large: about 3 GB."
    },
-   "apps": []
+   "apps": [],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "iso",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://www.hirensbootcd.org/files/HBCD_PE_x64.iso"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "HBCD_PE_x64.iso"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "HBCD_PE_x64.iso"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^HBCD_PE_x64\\.iso$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
+   ]
   },
   {
    "id": "memtest86",
@@ -1805,6 +5582,64 @@
       "en": "Write to a separate stick, not the kit!"
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://www.memtest86.com/downloads/memtest86-usb.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "memtest86-usb.zip"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "memtest86-usb.zip"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^memtest86-usb\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": true,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -1826,7 +5661,67 @@
     "hu": "Lemez klónozása és lemezkép mentése rendszerindításkor (HDD → SSD csere). Ventoyra másold.",
     "en": "Disk cloning and imaging at boot (HDD → SSD swap). Copy it to Ventoy."
    },
-   "apps": []
+   "apps": [],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "iso",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "sfrss",
+       "project": "clonezilla",
+       "path": "/clonezilla_live_stable",
+       "regex": "clonezilla-live-[\\d.-]+-amd64\\.iso"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "clonezilla-live-[\\d.-]+-amd64\\.iso$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
+   ]
   },
   {
    "id": "gparted",
@@ -1847,7 +5742,67 @@
     "hu": "Partíciók átméretezése, mozgatása rendszerindításkor. Ventoyra másold.",
     "en": "Resize and move partitions at boot. Copy it to Ventoy."
    },
-   "apps": []
+   "apps": [],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "iso",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "sfrss",
+       "project": "gparted",
+       "path": "/gparted-live-stable",
+       "regex": "gparted-live-[\\d.-]+-amd64\\.iso"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "gparted-live-[\\d.-]+-amd64\\.iso$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
+   ]
   },
   {
    "id": "mqttexplorer",
@@ -1875,6 +5830,65 @@
      "desc": {
       "hu": "Bróker IP, port 1883, felhasználó a HA MQTT beállításából.",
       "en": "Broker IP, port 1883, user from the HA MQTT settings."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "exe",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "thomasnordquist/MQTT-Explorer",
+       "asset": "^MQTT-Explorer-[\\d.]+(-beta\\d+)?\\.exe$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^MQTT-Explorer-[\\d.]+(-beta\\d+)?\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -1909,6 +5923,65 @@
       "en": "Example: esptool --port COM3 write-flash 0x0 firmware.bin"
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "espressif/esptool",
+       "asset": "^esptool-v[\\d.]+-windows-amd64\\.zip$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^esptool-v[\\d.]+-windows-amd64\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -1938,6 +6011,65 @@
      "desc": {
       "hu": "Options > List All Devices; csak a pontosan kiválasztott eszközt cseréld.",
       "en": "Options > List All Devices; only replace the exact device you picked."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "exe",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "pbatard/libwdi",
+       "asset": "^zadig-[\\d.]+\\.exe$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^zadig-[\\d.]+\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": true,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -1978,6 +6110,122 @@
       "en": "Always read and note the original value before writing."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "sfrss",
+       "project": "qmodmaster",
+       "regex": "qModMaster-Win64-exe-[\\d.]+(-beta)?\\.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "qModMaster-Win64-exe-[\\d.]+(-beta)?\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    },
+    {
+     "id": "legacy",
+     "version": null,
+     "arch": "x86",
+     "minOs": "6.1.7601",
+     "maxOs": "6.3.9600",
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "sfrss",
+       "project": "qmodmaster",
+       "regex": "qModMaster-Win32-exe-[\\d.]+(-beta)?\\.zip"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "qModMaster-Win32-exe-[\\d.]+(-beta)?\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -2011,6 +6259,65 @@
      "desc": {
       "hu": "Telepítés után a kártyák \"Dobozban\" gombja ezt használja.",
       "en": "Once installed, the cards' \"In box\" button uses it."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "installer",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "sandboxie-plus/Sandboxie",
+       "asset": "^Sandboxie-Plus-x64-v[\\d.]+\\.exe$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^Sandboxie-Plus-x64-v[\\d.]+\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "installer",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -2053,6 +6360,120 @@
       "en": "Main Menu > Online Updater > Core Downloader."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "7z",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://buildbot.libretro.com/nightly/windows/x86_64/RetroArch.7z"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "RetroArch.7z"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "RetroArch.7z"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^RetroArch\\.7z$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    },
+    {
+     "id": "legacy",
+     "version": null,
+     "arch": "x86",
+     "minOs": "6.1.7601",
+     "maxOs": "6.3.9600",
+     "editions": null,
+     "kind": "7z",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://buildbot.libretro.com/nightly/windows/x86/RetroArch.7z"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "RetroArch.7z"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "RetroArch.7z"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^RetroArch\\.7z$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -2081,6 +6502,65 @@
      "desc": {
       "hu": "A BIOS-t a bios mappába tedd.",
       "en": "Put the BIOS in the bios folder."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "stenzek/duckstation",
+       "asset": "^duckstation-windows-x64-release\\.zip$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^duckstation-windows-x64-release\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -2116,6 +6596,65 @@
    ],
    "flags": [
     "portable-ini"
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "7z",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "PCSX2/pcsx2",
+       "asset": "^pcsx2-v[\\d.]+-windows-x64-Qt\\.7z$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^pcsx2-v[\\d.]+-windows-x64-Qt\\.7z$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -2146,6 +6685,66 @@
      "desc": {
       "hu": "Saját UMD-ről készített ISO/CSO fájlokkal.",
       "en": "Use ISO/CSO dumps of your own UMDs."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "scrape",
+       "page": "https://www.ppsspp.org/download/",
+       "regex": "https?://[^\"' ]*ppsspp_win\\.zip",
+       "base": "https://www.ppsspp.org/"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "ppsspp_win\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -2180,6 +6779,59 @@
    ],
    "flags": [
     "portable-txt"
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "7z",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "dolphin-.*x64\\.7z$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -2208,6 +6860,65 @@
      "desc": {
       "hu": "A ROM-okat a roms mappába tedd (csak saját, jogtiszta).",
       "en": "Put ROMs in the roms folder (only ones you own)."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "sfx",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "mamedev/mame",
+       "asset": "^mame\\d+b_x64\\.exe$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^mame\\d+b_x64\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -2249,6 +6960,100 @@
       "en": "On first start, pick a machine and create a virtual disk."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "parts": [
+      {
+       "n": 1,
+       "sources": [
+        {
+         "rung": "A",
+         "type": "github-latest",
+         "repo": "86Box/86Box",
+         "asset": "^86Box-Windows-64-b\\d+\\.zip$"
+        },
+        {
+         "rung": "B",
+         "type": "mirror",
+         "mirror": "usb",
+         "file": null
+        },
+        {
+         "rung": "C",
+         "type": "mirror",
+         "mirror": "ubuntu",
+         "file": null
+        },
+        {
+         "rung": "D",
+         "type": "inbox",
+         "inbox": "^86Box-Windows-64-b\\d+\\.zip$"
+        }
+       ]
+      },
+      {
+       "n": 2,
+       "strip": true,
+       "subdir": "roms",
+       "sources": [
+        {
+         "rung": "A",
+         "type": "url",
+         "url": "https://github.com/86Box/roms/archive/refs/heads/master.zip",
+         "file": "86box-roms.zip"
+        },
+        {
+         "rung": "B",
+         "type": "mirror",
+         "mirror": "usb",
+         "file": "86box-roms.zip"
+        },
+        {
+         "rung": "C",
+         "type": "mirror",
+         "mirror": "ubuntu",
+         "file": "86box-roms.zip"
+        },
+        {
+         "rung": "D",
+         "type": "inbox",
+         "inbox": "^86box-roms\\.zip$"
+        }
+       ]
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -2287,6 +7092,122 @@
       "en": "Handy for legacy DOS control software too."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "joncampbell123/dosbox-x",
+       "asset": "^dosbox-x-vsbuild-win64-[\\d.]+-portable\\.zip$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^dosbox-x-vsbuild-win64-[\\d.]+-portable\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    },
+    {
+     "id": "legacy",
+     "version": null,
+     "arch": "x86",
+     "minOs": "6.1.7601",
+     "maxOs": "6.3.9600",
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "joncampbell123/dosbox-x",
+       "asset": "^dosbox-x-mingw32-[\\d.]+-portable\\.zip$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^dosbox-x-mingw32-[\\d.]+-portable\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -2317,6 +7238,65 @@
       "en": "Drag the game folder or EXE onto it."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "github-latest",
+       "repo": "dosbox-staging/dosbox-staging",
+       "asset": "^dosbox-staging-windows-x64-v[\\d.]+\\.zip$"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^dosbox-staging-windows-x64-v[\\d.]+\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -2344,6 +7324,59 @@
      "desc": {
       "hu": "Add Game: a játék eredeti fájljainak mappája.",
       "en": "Add Game: the folder with the game's original files."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x86",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "scummvm-.*win32.*\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]
@@ -2380,6 +7413,59 @@
       "en": "Pick the matching guest type for old Windows."
      }
     }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "installer",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "VirtualBox-.*-Win\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "installer",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
    ]
   },
   {
@@ -2410,6 +7496,66 @@
      "desc": {
       "hu": "Telepítés után a Kit Shellből: qemu-system-x86_64.",
       "en": "After install, from Kit Shell: qemu-system-x86_64."
+     }
+    }
+   ],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "installer",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "scrape",
+       "page": "https://qemu.weilnetz.de/w64/",
+       "regex": "qemu-w64-setup-\\d+\\.exe",
+       "base": "https://qemu.weilnetz.de/w64/"
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "qemu-w64-setup-\\d+\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "installer",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
      }
     }
    ]

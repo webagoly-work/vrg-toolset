@@ -134,6 +134,31 @@ ezért egyszerűbb a kitet egy újabb gépen feltölteni *Cél: Windows 7 / 8.1*
 - A Súgó szövegét a `core\build_sugo.py` fájlban szerkesztheted; `python core\build_sugo.py` újragenerálja.
 - A programlistát a `core\catalog.json` írja le: új program hozzáadásához elég egy új bejegyzés.
 
+## Programkatalógus (v2)
+
+A `core\catalog.json` formátuma `{ "format": "vrg-kit-catalog", "version": 2 }`. Minden csomag megtartja a régi mezőit
+(`source`, `format`, `win7`, `legacy` – ezeket az Irányítópult olvassa), és kap egy `builds[]` listát; a Telepítő ebből dolgozik.
+
+- Egy **build** = egy változat: `version`, `arch` (`x64` / `x86` / `arm64` / `any`), `minOs` / `maxOs` (buildszám, pl. `6.1.7601`),
+  `kind`, `sha256`, `signer`, `license`, `install`, `uninstall`. A régi `legacy` blokkból egy második build lett `maxOs: 6.3.9600`-zal.
+- A `sources[]` **alternatívák** fokozatokkal: A = gyártó, B = `usb` tükör, C = `ubuntu` tükör, D = `tools\_inbox` (mindig az utolsó).
+  A több részből álló csomagok (nirsoft-shell, 86box) `parts[]`-ot kapnak, mindegyik résznek saját `sources[]` listája van.
+- A tükröket a `core\mirrors.json` írja le (`{kit}/tools/_mirror/<csomag>/<verzió vagy latest>/<fájl>`); üres `base` = kikapcsolva.
+- A változatot a gép alapján választja ki a `Select-KitBuild` (architektúra, Windows-verzió, kiadás). x86 Windows soha nem kap x64-et.
+- Átalakítás v1-ről: `node core\migrate-catalog.js` (biztonsági másolat: `core\catalog.v1.json`); a kit a v1 fájlt is beolvassa.
+  Ismeretlen `format` esetén a beolvasás megáll.
+- Próba letöltés nélkül: `powershell -File core\setup.ps1 -NoGui -Ids sysinternals,sevenzip,86box -DryRun`.
+- Tesztek: `powershell -File core\test\run-all.ps1`.
+
+*Catalogue v2: `core\catalog.json` is `{ "format": "vrg-kit-catalog", "version": 2 }`. Every package keeps its v1 fields
+(`source`, `format`, `win7`, `legacy`: the summary the Dashboard reads) and gains `builds[]`, which Setup uses. A build carries
+version, arch, minOs/maxOs, kind, sha256, signer, license, install and uninstall data; the old `legacy` block is a second build with
+`maxOs: 6.3.9600`. `sources[]` are alternatives by rung (A vendor, B usb mirror, C ubuntu mirror, D the inbox, always last);
+multi-part packages use `parts[]`, each with its own sources. Mirrors live in `core\mirrors.json` (an empty base is disabled).
+`Select-KitBuild` picks the build by architecture, Windows version and edition; an x86 Windows never gets x64. Migrate with
+`node core\migrate-catalog.js` (backup `core\catalog.v1.json`); v1 files still load, an unknown `format` is refused. Dry run:
+`setup.ps1 -NoGui -Ids ... -DryRun`. Tests: `core\test\run-all.ps1`.*
+
 ---
 
 ## English

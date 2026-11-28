@@ -1,0 +1,437 @@
+{
+ "format": "vrg-kit-catalog",
+ "version": 2,
+ "release": "2.0.0-test",
+ "x-unknown-top": {
+  "keep": "me",
+  "list": [
+   1,
+   2,
+   3
+  ]
+ },
+ "categories": [
+  {
+   "id": "diag",
+   "icon": "pulse",
+   "hu": "Diagnosztika",
+   "en": "Diagnostics"
+  }
+ ],
+ "core": {},
+ "packages": [
+  {
+   "id": "fx-dual",
+   "cat": "diag",
+   "tier": 1,
+   "name": "Fixture dual",
+   "sizeMB": 1,
+   "page": "https://example.invalid/dual",
+   "source": {
+    "type": "url",
+    "url": "https://example.invalid/dual-x64.zip"
+   },
+   "format": "zip",
+   "win7": "ok",
+   "desc": {
+    "hu": "Két változat",
+    "en": "Two builds"
+   },
+   "apps": [],
+   "x-unknown-pkg": "review later",
+   "builds": [
+    {
+     "id": "main",
+     "version": "1.2.3",
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "x-unknown-build": true,
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://example.invalid/dual-x64.zip",
+       "x-unknown-src": 42
+      },
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": "dual-x64.zip"
+      },
+      {
+       "rung": "C",
+       "type": "mirror",
+       "mirror": "ubuntu",
+       "file": "dual-x64.zip"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^dual-x64\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    },
+    {
+     "id": "legacy",
+     "version": null,
+     "arch": "x86",
+     "minOs": "6.1.7601",
+     "maxOs": "6.3.9600",
+     "editions": null,
+     "kind": "zip",
+     "sha256": null,
+     "size": null,
+     "signer": null,
+     "license": {
+      "spdx": null,
+      "redistributable": "unknown",
+      "eulaUrl": null
+     },
+     "sources": [
+      {
+       "rung": "A",
+       "type": "url",
+       "url": "https://example.invalid/dual-x86.zip"
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "^dual-x86\\.zip$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     },
+     "uninstall": {
+      "match": null,
+      "quiet": null,
+      "msiProductCode": null,
+      "userData": [],
+      "purgeDefault": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "fx-neutral",
+   "cat": "diag",
+   "tier": 2,
+   "name": "Fixture neutral",
+   "sizeMB": 1,
+   "page": "https://example.invalid/neutral",
+   "source": {
+    "type": "manual",
+    "inbox": "neutral.*\\.exe$"
+   },
+   "format": "exe",
+   "win7": "ok",
+   "desc": {
+    "hu": "Mindenhol fut",
+    "en": "Runs everywhere"
+   },
+   "apps": [],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "editions": null,
+     "kind": "exe",
+     "sources": [
+      {
+       "rung": "B",
+       "type": "mirror",
+       "mirror": "usb",
+       "file": null
+      },
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "neutral.*\\.exe$"
+      }
+     ],
+     "install": {
+      "mode": "portable",
+      "args": null,
+      "elevate": false,
+      "successCodes": [
+       0
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "fx-modern",
+   "cat": "diag",
+   "tier": 2,
+   "name": "Fixture modern only",
+   "sizeMB": 1,
+   "page": "https://example.invalid/modern",
+   "source": {
+    "type": "manual",
+    "inbox": "modern.*\\.exe$"
+   },
+   "format": "exe",
+   "win7": "no",
+   "desc": {
+    "hu": "Csak Windows 10/11",
+    "en": "Windows 10/11 only"
+   },
+   "apps": [],
+   "builds": [
+    {
+     "id": "main",
+     "version": null,
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": null,
+     "kind": "exe",
+     "sources": [
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "modern.*\\.exe$"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fx-arm",
+   "cat": "diag",
+   "tier": 2,
+   "name": "Fixture three arches",
+   "sizeMB": 1,
+   "page": "https://example.invalid/arm",
+   "source": {
+    "type": "manual",
+    "inbox": "arm.*\\.exe$"
+   },
+   "format": "exe",
+   "win7": "ok",
+   "desc": {
+    "hu": "arm64, x64 és x86",
+    "en": "arm64, x64 and x86"
+   },
+   "apps": [],
+   "builds": [
+    {
+     "id": "arm64",
+     "arch": "arm64",
+     "minOs": "10.0.22000",
+     "maxOs": null,
+     "kind": "exe",
+     "sources": [
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "arm-arm64.*\\.exe$"
+      }
+     ]
+    },
+    {
+     "id": "x64",
+     "arch": "x64",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "kind": "exe",
+     "sources": [
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "arm-x64.*\\.exe$"
+      }
+     ]
+    },
+    {
+     "id": "x86",
+     "arch": "x86",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "kind": "exe",
+     "sources": [
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "arm-x86.*\\.exe$"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fx-x64win7",
+   "cat": "diag",
+   "tier": 2,
+   "name": "Fixture x64 from Win7",
+   "sizeMB": 1,
+   "page": "https://example.invalid/x64win7",
+   "source": {
+    "type": "manual",
+    "inbox": "x64win7.*\\.exe$"
+   },
+   "format": "exe",
+   "win7": "ok",
+   "desc": {
+    "hu": "x64, Win7-től",
+    "en": "x64, from Win7"
+   },
+   "apps": [],
+   "builds": [
+    {
+     "id": "main",
+     "arch": "x64",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "kind": "exe",
+     "sources": [
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "x64win7.*\\.exe$"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fx-edition",
+   "cat": "diag",
+   "tier": 2,
+   "name": "Fixture editions",
+   "sizeMB": 1,
+   "page": "https://example.invalid/edition",
+   "source": {
+    "type": "manual",
+    "inbox": "edition.*\\.exe$"
+   },
+   "format": "exe",
+   "win7": "no",
+   "desc": {
+    "hu": "Csak Pro / Enterprise",
+    "en": "Pro / Enterprise only"
+   },
+   "apps": [],
+   "builds": [
+    {
+     "id": "main",
+     "arch": "any",
+     "minOs": "10.0.10240",
+     "maxOs": null,
+     "editions": [
+      "pro",
+      "enterprise"
+     ],
+     "kind": "exe",
+     "sources": [
+      {
+       "rung": "D",
+       "type": "inbox",
+       "inbox": "edition.*\\.exe$"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fx-twoexe",
+   "cat": "diag",
+   "tier": 2,
+   "name": "Fixture two parts",
+   "sizeMB": 1,
+   "page": "https://example.invalid/twoexe",
+   "source": [
+    {
+     "type": "manual",
+     "inbox": "^partone.*\\.exe$"
+    },
+    {
+     "type": "manual",
+     "inbox": "^parttwo.*\\.exe$",
+     "subdir": "extra"
+    }
+   ],
+   "format": "exe",
+   "win7": "ok",
+   "desc": {
+    "hu": "Két rész, a második alkönyvtárba",
+    "en": "Two parts, the second into a subfolder"
+   },
+   "apps": [],
+   "builds": [
+    {
+     "id": "main",
+     "arch": "any",
+     "minOs": "6.1.7601",
+     "maxOs": null,
+     "kind": "exe",
+     "parts": [
+      {
+       "n": 1,
+       "sources": [
+        {
+         "rung": "B",
+         "type": "mirror",
+         "mirror": "usb",
+         "file": null
+        },
+        {
+         "rung": "D",
+         "type": "inbox",
+         "inbox": "^partone.*\\.exe$"
+        }
+       ]
+      },
+      {
+       "n": 2,
+       "subdir": "extra",
+       "sources": [
+        {
+         "rung": "D",
+         "type": "inbox",
+         "inbox": "^parttwo.*\\.exe$"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

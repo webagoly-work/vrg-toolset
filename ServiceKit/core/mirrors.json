@@ -1,0 +1,28 @@
+{
+ "format": "vrg-kit-mirrors",
+ "version": 1,
+ "note": {
+  "hu": "Saját tükrök a csomagokhoz: {base}/{csomag}/{verzió vagy latest}/{fájl}. Üres base = kikapcsolva. Harmadik fél programjai csak privát tükörre kerülnek (TP-Q02 B).",
+  "en": "Own package mirrors: {base}/{package}/{version or latest}/{file}. An empty base means disabled. Third-party tools go to private mirrors only (TP-Q02 B)."
+ },
+ "mirrors": [
+  {
+   "id": "usb",
+   "kind": "private",
+   "base": "{kit}/tools/_mirror",
+   "desc": {
+    "hu": "Másik pendrive vagy a kit saját _mirror mappája",
+    "en": "Another USB stick or the kit's own _mirror folder"
+   }
+  },
+  {
+   "id": "ubuntu",
+   "kind": "private",
+   "base": "",
+   "desc": {
+    "hu": "Saját Ubuntu szerver (még nincs beállítva)",
+    "en": "Own Ubuntu server (not set up yet)"
+   }
+  }
+ ]
+}

@@ -330,7 +330,7 @@
       if (n.id === 'cmd') h += '<div class="nav-sep"></div>';
     }
     h += '<div class="nav-sep"></div><button type="button" class="nav-btn" data-act="shell">' + icon('terminal') + '<span class="lbl">Kit Shell</span></button>';
-    h += '<div class="nav-foot mono">' + esc(S.data ? S.data.kit : 'ServiceKit ' + (CAT.version || '')) + '</div>';
+    h += '<div class="nav-foot mono">' + esc(S.data ? S.data.kit : 'ServiceKit ' + (CAT.release || CAT.version || '')) + '</div>';
     byId('nav').innerHTML = h;
     var views = ['dash', 'jobs', 'pb', 'tools', 'help', 'cmd', 'safe', 'setup'];
     for (i = 0; i < views.length; i++) setClass(byId('view-' + views[i]), 'active', S.view === views[i]);
