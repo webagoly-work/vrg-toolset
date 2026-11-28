@@ -255,7 +255,7 @@ test('the DevLap preset: lines map, browser with the trackers as tabs, Thread Bo
   for (const u of tabs.filter(t => /\/blob\/main\//.test(t))) assert.ok(fs.existsSync(path.join(__dirname, '..', '..', u.split('/blob/main/')[1])), u + ' exists in the repo');
 });
 
-test('the Thread Board opens in-shell from Full/notes: appTarget with roots, the scheme serves its folder and nothing above it', () => {
+test('the Thread Board (now the Füzértábla) opens in-shell; the scheme serves a root folder and nothing above it', () => {
   const build = require('../build.js');
   const { KINDS } = require('../shell/lib/layout.js');
   const { createCatalog } = require('../shell/lib/catalog.js');
@@ -264,11 +264,12 @@ test('the Thread Board opens in-shell from Full/notes: appTarget with roots, the
   const cat = createCatalog({ file: path.join(__dirname, '..', '..', 'launcher', 'vrg-catalog.json'), collect: () => C, kinds: KINDS });
   cat.load();
   const REPO = path.resolve(__dirname, '..', '..');
+  // since the Stack-layers line (a3e3cbd1) the Thread Board is the Füzértábla, Stack/board.html in the repo: an in-repo app,
+  // roots or not; the out-of-repo path (a root that holds the page) stays covered by the scheme check below
   const notes = path.join(path.resolve(C.expand('{full}')), 'notes');
-  const board = path.join(notes, 'devlog', 'BOARD.html');
-  assert.equal(cat.appTarget('threadboard', { repo: REPO, expand: s => C.expand(s) }), null, 'outside the repo and no roots → not an app');
-  assert.deepEqual(cat.appTarget('threadboard', { repo: REPO, expand: s => C.expand(s), roots: [notes] }), { root: path.dirname(board), page: 'BOARD.html', allow: [''] });
-  assert.equal(cat.appTarget('threadboard', { repo: REPO, expand: s => C.expand(s), roots: [path.join(notes, 'features')] }), null, 'a root that does not hold it');
+  const inRepo = { page: 'Stack/board.html', allow: ['Stack/', 'shared/'] };
+  assert.deepEqual(cat.appTarget('threadboard', { repo: REPO, expand: s => C.expand(s) }), inRepo, 'in the repo → an app without roots');
+  assert.deepEqual(cat.appTarget('threadboard', { repo: REPO, expand: s => C.expand(s), roots: [notes] }), inRepo, 'a root does not move an in-repo page');
   assert.equal(cat.listFor('dev').find(i => i.id === 'threadboard').win, true);
   // the scheme, on a throwaway folder standing in for notes/devlog
   const os = require('os');

@@ -752,3 +752,22 @@ keep their numbers; this section's test is `Dashboard/test/wp-58b.test.js` (run 
     | Grafit | 900 px | | 640 px: 1 window |
 
   - The menu stays on screen, and a pin picked in it opens (`desktop.open`).
+
+## WP-62 Post-it overlay, merged and renumbered (2026-11-28, local session)
+
+The Post-it overlay (notes pinned to a point of any screen) was built on `claude/nice-brahmagupta-z553zn` as WP-50 / Mobile M68.
+Meanwhile main gave those numbers to Munkamenetek (WP-50) and the phone's Böngésző (M68), so the merge renumbers Post-it
+to **WP-62** (`Dashboard/test/wp-62.test.js`) and **Mobile M73** (`docs/mobile/WP/M73.md`). Main's WP-50 and M68 are unchanged.
+
+- Merged into main the same day: the Stack-layers line (`claude/ecstatic-davinci-tsss1k`: Érintésnyom, the Füzértábla and
+  nine layer pages) and WP-61 (`claude/vrg-dark-theme-rwpp3r`).
+- Fit fixes the separate lines needed together:
+  - Fényjel glyphs for `stack.touch` and the nine Stack pages (`wp-58`).
+  - `wp-46` now expects the Thread Board as the in-repo `Stack/board.html`.
+  - START → R: Érintésnyom moves S → **H** (S stays Kisokos 3D), Licencnapló moves X → **G** (X is back, O is the folder key).
+    The catalog's `ledger` act follows (`s:R/G`).
+- **Tests:**
+  - Full Dashboard suite: 531 pass, 0 fail; selftest ok.
+  - `check-start` and `check-catalog` ok.
+  - The launcher selftest still has its earlier main-screen failure (F VRG Desktop .exe építése), which is unrelated.
+  - The Post-it Kotlin is not compiled locally (Actions builds it).

@@ -40,6 +40,11 @@
     sessions: ['sheets', 'link', 'Munkamenet'], controller: ['control', 'link', 'Vezérlő'], munkavaszon: ['desk', 'link', 'Munkavászon'],
     stack: ['stack', 'know', 'Rétegverem'], 'stack.connectome': ['net', 'know', 'Konnektóm'], 'stack.orb': ['sphere', 'know', 'Holo'],
     'stack.layers': ['stack', 'know', 'Rétegek'], 'layer.l': ['map', 'know', 'Vonalak'], threadboard: ['sheets', 'know', 'Threads'],
+    // the Stack's own pages (the Stack-layers line): Érintésnyom and the nine layer boards
+    'stack.touch': ['pulse', 'know', 'Érintésnyom'], signalboard: ['pager', 'know', 'Jelzéstábla'], peopleboard: ['account', 'know', 'Ki kicsoda'],
+    askmap: ['radar', 'know', 'Figyelem'], jobtimeline: ['sheets', 'know', 'Munkanaptár'], bench: ['desk', 'know', 'Műhely'],
+    wardrobe: ['tag', 'know', 'Ruhatár'], ledger: ['vault', 'know', 'Licencnapló'], testwall: ['pulse', 'know', 'Tesztfal'],
+    doormap: ['map', 'know', 'Ajtótérkép'],
     'layer.a': ['control', 'know', 'Irányítás'], 'layer.u': ['pulse', 'know', 'Futásnapló'], 'layer.r': ['git', 'know', 'Commitok'],
     'layer.c': ['city', 'know', 'Kódváros'], 'layer.g': ['sphere', 'know', 'Gömb'], codecity: ['city', 'run', 'Kódváros'],
     solomon: ['sphere', 'run', 'Solomon'], divergence: ['radar', 'alert', 'Divergencia'], devnote: ['fuzet', 'know', 'Jegyzet'],

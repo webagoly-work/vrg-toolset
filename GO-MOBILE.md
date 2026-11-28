@@ -141,6 +141,11 @@ What changes locally compared with the cloud:
   forked from the Sketcher's engine, applications as kits in `Mobile/notebook/kits` (format and agent steps:
   `Mobile/notebook/PROTOCOL.md`). `docs/mobile/WP/M70.md` → "Telefonon ellenőrizni" (15 steps). `notebook-core` tests
   in `mobile.cmd test` and Actions.
+- **M73** Post-it built 2026-11-25 (cloud session, POSTIT-Q01 … Q07), **BETA**, with the Desktop's WP-62: a Notes capture
+  point. Settings switch → two buttons upper left over every screen (👁 show / hide, 📌 arm: the next tap / click pins a note
+  beside a faint mark); testers export a `vrg-postit/1` file, the developer calls it in and sees it on the same screens (DEV).
+  Spec `docs/notes/POSTIT.md`; `docs/mobile/WP/M73.md` → "Telefonon ellenőrizni" and "PC-n ellenőrizni". Android modules not
+  yet compiled (the first Actions run is their check).
 
 ## 3. What the user asked for, mapped to WPs
 
