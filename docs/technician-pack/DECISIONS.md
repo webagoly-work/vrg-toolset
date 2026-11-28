@@ -12,6 +12,7 @@ Asked and answered 2026-11-28. ★ = recommended.
 - **Q05 B**: **permanent deletion by default**. The dry-run list and the explicit confirmation before each deletion stay.
 - **Q06 C**: Win11 hardware/account bypass **always on**. It is shown on screen and written into the job report, because the client's PC then gets no Microsoft support guarantee.
 - **Q07 A** own ISO + hash · **Q08 A** all backends with a ladder · **Q11 A** PC bootstrap = Scout (the phone slot is renamed "Helyszíni felmérés") · **Q12 A** tiers A+B · **Q13 A** own builds only privately.
+- **Q14 A** (2026-11-29): the CLI/shell set in the table row above.
 - **Q09, Q10 not answered**: taken as ★A (aspect toggles; strict disk guard, USB ≤ 256 GB, no override) until told otherwise.
 - UI references and the colour requirement: `UI-BRIEF.md` (base hue/intensity sliders + a secondary colour, beside the light/dark theme).
 
@@ -29,6 +30,7 @@ Asked and answered 2026-11-28. ★ = recommended.
 | TP-Q10 | Disk-guard strictness | ★A USB only, ≤ 256 GB, type the stick's size, no override · B override allowed with the typed serial | SK-6 |
 | TP-Q11 | Name clash: "Scout" is already the phone site survey | ★A the PC bootstrap is the Scout; the phone slot becomes "Helyszíni felmérés" · B the PC bootstrap gets another name (e.g. Felderítő) | TP |
 | TP-Q12 | "Every VRG software" means | ★A ship tiers A + B (tier C never: client data, prices, transcripts) · B tier A only | SK-5 |
+| TP-Q14 | Which CLIs and shells the kit carries | ★A (answered A, 2026-11-29): **GitHub CLI** `gh` (portable zip, x64+arm64, MIT) tier B; **Claude Code CLI** only on request, only in the technician's own Kit Shell, never on a client PC by itself, installed from the official source only (never mirrored), per-session login, its account data removed by uninstall level 3, and stripped from the shipped portable Node; **AWS CLI no** (use **rclone** if a cloud mirror ever comes); **Bash = Git Bash** from PortableGit (already in the Kit Shell) + a Git Bash button in the Core's terminal opener, **busybox-w32** as a tiny fallback (Win7 / ARM64); WSL bash only with the host owner's consent; **Zsh no** on Windows (native only inside the Ubuntu stick / VM); plus **OpenSSH client** (built in from Win10 1809, portable Win32-OpenSSH for older) for the Ubuntu server, and portable **curl** for Win7/8.1 (SK-2). New catalogue category `cli`. | SK-1 data, SK-5, Core |
 | TP-Q13 | Where your own VRG builds are mirrored | ★A your private USB / Ubuntu server only · B tier-A dist builds also on the public repo (no client data, deny-checked) | SK-5 |
 
 Also open, outside the table: **the UI inspiration images** (not received yet) — the UI fork waits for them.
