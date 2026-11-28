@@ -5,7 +5,7 @@
 
 | Source | Rows |
 |---|---:|
-| START registry (launcher/vrg-menu.json) | 182 |
+| START registry (launcher/vrg-menu.json) | 183 |
 | Features map (notes/features, outside git) | 105 |
 | VRG Irányítópult (Dashboard/) | 102 |
 | Varler Console pages | 51 |
@@ -17,10 +17,10 @@
 | Firmware | 4 |
 | Shared libraries | 10 |
 | Docs packs + GO phrases | 32 |
-| Top-level folders + launcher parts | 35 |
-| **Total** | **682** |
+| Top-level folders + launcher parts | 36 |
+| **Total** | **684** |
 
-## START registry (launcher/vrg-menu.json) (182)
+## START registry (launcher/vrg-menu.json) (183)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
@@ -178,6 +178,7 @@
 | `srv:munkavaszon` | Munkavászon · Claude munkamenet élőben | :8810 · {repo}\SessionCanvas\serve.js | server | servers |  |
 | `srv:bongeszo` | VRG Böngésző · olvasó, dokumentumkereső, javaslatok | :8812 · {repo}\Browser\serve.js | server | servers |  |
 | `srv:figyelo` | Munkamenet-figyelő · futó Claude munkamenetek kártyán | :8814 · {repo}\SessionWatch\serve.js | server | servers |  |
+| `srv:kokpit` | Kokpit · promptfelöltöztető vezérlőpult | :8816 · {repo}\PromptHarness\serve.js | server | servers |  |
 | `menu:prog:1` | Chrome | {full}\tools\chrome\chrome.exe | program | programs |  |
 | `menu:prog:2` | Opera GX | {full}\programs\opera-gx\opera.exe | program | programs | optional |
 | `menu:prog:3` | Zen | {zen} | program | programs | optional |
@@ -727,7 +728,7 @@
 | `go:route` | GO ROUTE | GO-ROUTE.md | codephrase brief | GO | GO ROUTE — new wiring features, with the Budakalász job as the basis and a PCB-style autorouter as the model |
 | `go:variant` | GO VARIANT | GO-VARIANT.md | codephrase brief | GO | GO VARIANT — make a Variant Sketcher for one kind of job |
 
-## Top-level folders + launcher parts (35)
+## Top-level folders + launcher parts (36)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
@@ -750,6 +751,7 @@
 | `dir:Notes` | Notes | Notes/ | top-level folder | repo | VRG Jegyzetek: the central Notes app |
 | `dir:Planner` | Planner | Planner/ | top-level folder | repo | VARLER — hordozható munkakörnyezet |
 | `dir:Prefilter` | Prefilter | Prefilter/ | top-level folder | repo | VRG Előszűrő (Prefilter) |
+| `dir:PromptHarness` | PromptHarness | PromptHarness/ | top-level folder | repo | Kokpit (PromptHarness) |
 | `dir:ServiceKit` | ServiceKit | ServiceKit/ | top-level folder | repo | ServiceKit |
 | `dir:ServiceKitCYD` | ServiceKitCYD | ServiceKitCYD/ | top-level folder | repo | ServiceKit CYD |
 | `dir:ServiceKitPhone` | ServiceKitPhone | ServiceKitPhone/ | top-level folder | repo | ServiceKit Phone |

@@ -1,0 +1,99 @@
+# Kokpit (PromptHarness)
+
+A control board that dresses a prompt. You pick switches, and each one writes a detailed rule or method into the prompt.
+It runs standalone (`node PromptHarness/serve.js`, port 8816, START O → P). The VRG Asztal's Vezérlő opens the same board from its
+section 2 ("Kokpit megnyitása").
+
+## The board, top to bottom
+
+**Általános** (general):
+- **Engedélyek** (permissions)
+- **Szabályok** (rules: hard limits)
+- **Irányelvek** (guidelines: soft preferences)
+
+**Csatolmányok** (attachments), just under the general switches:
+- files, pictures, links (`https://…`), plugins (`plugin:name`)
+- agents (`.claude/agents/*.md`) and skills (`SKILL.md`), picked from a list
+
+**Kategóriák** (the categories): a workflow from the first question to the power-user ones. The level switch (Alap / Haladó /
+Pro) unlocks them.
+
+| Step | Section | Level | Lands in the prompt |
+|---|---|---|---|
+| 1 | Feladat típusa (task type, pick one) | Alap | before the request |
+| 2 | Kontextus: honnan induljon (where to start) | Alap | before |
+| 3 | Kimenet formája (output form; a length slider) | Alap | at the very end |
+| 4 | Munkamódszer (method) | Haladó | after the request |
+| 5 | Ellenőrzés (verification) | Haladó | after |
+| 6 | Átadás, jelentés (hand-off) | Haladó | at the very end |
+| 7 | Szerep, nézőpont (role, pick one) | Pro | at the very top |
+| 8 | Ügynökök, párhuzamosság (agents, parallel work) | Pro | after |
+| 9 | Modell, erőfeszítés, keret (model, effort, budget: sliders) | Pro | before; the model also as `--model` |
+| 10 | Haladó prompt-technikák (techniques; the structure slider: plain / headings / XML) | Pro | after |
+
+Each section also takes your own lines ("＋ Saját sor"). At the Pro level, each section can be moved to another place in the prompt.
+
+## Placement
+
+The finished prompt is assembled in this order:
+1. The role.
+2. Context, permissions and rules.
+3. The request's first paragraph.
+4. The attachments, where the request refers to them.
+5. The rest of the request.
+6. Method and verification.
+7. The output form and the hand-off, last: they are read last and kept best.
+
+## Conflicts
+
+- **Opposite switches** block each other, both ways. A blocked switch is struck through, and its tooltip says why.
+  - Clicking a blocked switch swaps it in: it goes on, and whatever blocked it goes off.
+- **A switch that needs another** turns that one on too (dashed outline).
+  - If the needed switch is blocked, the side panel shows a ⛔ conflict.
+- **Combinations that work against each other** show as ⚠ in the side panel, each with a "Helyette: …" button.
+  - Examples: a question with commit rights; "code only" with a summary; haiku with very deep thinking.
+
+## Prompts in sequence
+
+- "＋ Közbeszúrt prompt" is sent shortly after the first one, while it still runs.
+- "＋ Utóprompt" is sent when the first one has finished.
+- Click a prompt box: the board then acts on that prompt. Every prompt has its own switches.
+- A new prompt starts with the general switches of the current one.
+
+## Templates and saving
+
+- **Templates:** nine common combinations, plus your own ("☆ Mentés sablonként").
+- **Bookmark:** "🔗 Link" puts the current switches in the URL (`#k=…`).
+- **⇅ menu:** saves your templates or the whole workspace to a file, and loads them back.
+  - Formats: `vrg-harness-preset` / `-presets` / `-workspace`, all version 1. Any other format is refused.
+- **Where the work is kept:** standalone, in the browser's localStorage; in the Asztal, in the Vezérlő's pane state (a `file://`
+  page has no localStorage).
+
+## Output
+
+The finished prompt can be edited by hand ("↺ Újra a kapcsolókból" throws your edits away). The target changes the text:
+
+| Target | What changes |
+|---|---|
+| Asztali app / CLI | Paths, agents and skills by name. |
+| Telefon / távoli | The same, with a warning when the prompt is long. |
+| Böngésző (claude.ai) | No paths, agents or local skills. Notes say what to upload by hand. |
+
+Buttons:
+- **⧉ Másolás:** copies this prompt.
+- **⧉ Mind:** copies every prompt, each marked with when to send it.
+- **⤓ Letöltés:** downloads it.
+- **🗀 Mappába:** saves to a folder you pick once. It is remembered on this computer; Shift+click picks a new one.
+- **→ Vezérlőbe** (in the Asztal): puts the prompt in the Vezérlő's box. From there it still goes through the Előszűrő.
+
+Later: an embedded Claude Code / cmd / PowerShell terminal next to the output.
+
+| File | What it is |
+|---|---|
+| `catalog.js` | Every switch as data: the text it writes, where it goes, what it excludes or needs, the softer conflicts, the templates. |
+| `engine.js` | The rules, the assembly, the exports and the file formats. No DOM, no I/O. |
+| `cockpit.js`, `cockpit.css` | The board. |
+| `lists.js` | Agent and skill names. |
+| `serve.js`, `index.html` | The standalone page. |
+
+Tests: `node --test PromptHarness/test/engine.test.js`, and `Dashboard/test/wp-64.test.js` for the Asztal side.

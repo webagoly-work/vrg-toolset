@@ -164,6 +164,7 @@ contextBridge.exposeInMainWorld('vrg', {
     teleport: account => call('sessions', 'teleport', { account }),
     canvas: (account, session) => call('sessions', 'canvas', { account, session }),
   },
+  harness: { lists: () => call('harness', 'lists', {}) },                     // WP-64 Kokpit: agent / skill names for a dressed prompt
   watch: {                                                                       // WP-63 Munkamenet-figyelő: cards (no paths); answer = account + session + key
     cards: () => call('watch', 'cards', {}),
     answer: (account, session, key) => call('watch', 'answer', { account, session, key: String(key || '') }),

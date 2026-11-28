@@ -95,7 +95,7 @@ test('a linked Asztal terminal shows its prompt on the card and the card answers
   assert.deepEqual(pty.writes, [[t, '3']]);
 });
 
-test('wiring: main + preload register watch.*, the page loads the card code, the controller draws section 3 and keeps section 2', () => {
+test('wiring: main + preload register watch.*, the page loads the card code, the controller draws section 3 next to section 2', () => {
   const main = read('shell/main.js'), pre = read('shell/preload.js'), html = read('page/vrg-desktop.html'), ctl = read('page/panes/controller.js');
   assert.match(main, /ipc\.register\('watch', 'cards', \{\}/);
   assert.match(main, /ipc\.register\('watch', 'answer', \{ account: sessAcc, session: sessId, key: types\.enum\('1'/);
@@ -103,7 +103,6 @@ test('wiring: main + preload register watch.*, the page loads the card code, the
   assert.match(html, /<script src="\.\.\/\.\.\/SessionWatch\/cards\.js"><\/script>/);
   assert.match(html, /href="\.\.\/\.\.\/SessionWatch\/cards\.css"/);
   assert.match(ctl, /el\('section', 's3'\)/);
-  assert.match(ctl, /Hamarosan: a vezérlő második része\./, 'section 2 stays the Founder\'s placeholder');
   assert.match(ctl, /root\.append\(s1, s2, s3\)/);
   assert.match(ctl, /clearTimeout\(this\.watchTimer\)/);
   assert.ok(fs.existsSync(path.join(DASH, '..', 'SessionWatch', 'cards.js')));

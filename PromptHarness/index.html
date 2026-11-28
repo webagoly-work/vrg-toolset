@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kokpit · promptfelöltöztető</title>
+<link rel="stylesheet" href="cockpit.css">
+<style>html, body { margin: 0; height: 100%; background: #070d12; } #kp { height: 100vh; }</style>
+</head>
+<body>
+<div id="kp"></div>
+<script src="catalog.js"></script>
+<script src="engine.js"></script>
+<script src="cockpit.js"></script>
+<script>
+  'use strict';
+  const KEY = 'vrg.kokpit.ws';
+  VRGCockpit.mount(document.getElementById('kp'), {
+    store: { load: () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }, save: ws => localStorage.setItem(KEY, JSON.stringify(ws)) },
+    lists: () => fetch('/api/lists', { cache: 'no-store' }).then(r => r.json()),
+  });
+</script>
+</body>
+</html>

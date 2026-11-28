@@ -98,8 +98,8 @@ test('attachments: ids from the dialog, recent, folder, photo; paths only inside
 
 test('controller helpers: state, payload, attachments, verdict line, caret insert', () => {
   const h = ctl;
-  assert.deepStrictEqual(h.cleanState({ mode: 'detailed', account: 'B', route: 'context', model: 'opus', draft: 'x' }), { mode: 'detailed', account: 'B', route: 'context', model: 'opus', draft: 'x' });
-  assert.deepStrictEqual(h.cleanState({ mode: 'zz', account: 'Q', route: 'r', model: 'gpt', draft: 5 }), { mode: 'simple', account: 'A', route: 'auto', model: '', draft: '' });
+  assert.deepStrictEqual(h.cleanState({ mode: 'detailed', account: 'B', route: 'context', model: 'opus', draft: 'x' }), { mode: 'detailed', account: 'B', route: 'context', model: 'opus', draft: 'x', kokpit: null });
+  assert.deepStrictEqual(h.cleanState({ mode: 'zz', account: 'Q', route: 'r', model: 'gpt', draft: 5 }), { mode: 'simple', account: 'A', route: 'auto', model: '', draft: '', kokpit: null });
   const st = h.cleanState({ account: 'B', route: 'independent', model: 'haiku' });
   assert.deepStrictEqual(h.payload(st, 'hi', [{ id: 'a1' }, { id: '../x' }, { id: 'a2' }]), { text: 'hi', account: 'B', attach: ['a1', 'a2'], mode: 'independent', model: 'haiku' });
   assert.deepStrictEqual(h.payload(h.cleanState({}), 'hi', []), { text: 'hi', account: 'A' });

@@ -144,6 +144,8 @@ function classify() {
       const p = DIR_PARENT[n] ? byId[DIR_PARENT[n]] : null;
       put(r, 'folder / source', 'internal', p ? p.id : '', 'a top-level folder; what it holds is classified by its own rows'); continue;
     }
+    // a Stack page (Stack/*.html on :8806) with no catalog item of its own: a dev view under the Stack until it gets one
+    if (r.source === 'stack' && r.kind === 'page') { put(r, 'view', 'dev', 'stack', 'a VRG Stack page (:8806) with no catalog item of its own yet'); continue; }
     put(r, 'unclassified', 'internal', '', 'no rule matched');
   }
   return { out, cat, inv };

@@ -817,3 +817,77 @@ It is a standalone tool first (`SessionWatch/`), and the Vezérlő uses the same
   - The standalone page was checked in the browser pane against this machine's live sessions: two cards, opus-5-5 ≈ 948 Ft and
     haiku-5-5 ≈ 1 Ft.
   - Not checked: Electron with a real permission prompt answered from a card, and the 2 × 2 sizing inside a real Lap.
+
+## WP-64 — Vezérlő, section 2: the Kokpit (a prompt-dressing control board) (2026-11-28, H:, a worktree)
+
+*The Founder's section 2, as they wrote it out. It is a standalone tool first (`PromptHarness/`), and the Vezérlő opens the same
+board.*
+
+- Asked for:
+  - A modern, futuristic board, shown only when wanted, with buttons, toggles, sliders and multi-select.
+  - Each switch writes a detailed rule or method into the prompt.
+  - Permissions, rules, guidelines and suggested files / agents at the top, with the attachments right under them.
+  - Then the harness categories, as a workflow sequence that advances towards power-user settings, 6–10 options each.
+  - "+ next prompt" in two kinds (mid: sent soon after the first; post: sent after it has run), and a click on a box makes it the
+    target of the board.
+  - Opposite switches invalidate each other, combinations are checked for conflicts, and an alternative is offered.
+  - Templates and the user's own saved sets, bookmarkable.
+  - Text placed where it works best (before, inside, between or after the request).
+  - Output to copy, download, or save to a remembered folder, shaped per target (desktop, phone / remote, browser).
+  - Later: an embedded Claude Code / cmd / PowerShell terminal.
+- `PromptHarness/` (new):
+  - `catalog.js`: 13 sections.
+    - General: Engedélyek 9, Szabályok 9, Irányelvek 8.
+    - Flow, step 1–10: Feladat típusa 10 (single), Kontextus 8, Kimenet 8 (length slider), Munkamódszer 9, Ellenőrzés 8,
+      Átadás 7, Szerep 8 (single), Ügynökök 7, Modell / keret 5 (3 sliders), Technikák 8 (structure slider).
+    - Levels: Alap → Haladó → Pro.
+    - Each option has its Hungarian text, a slot (head / pre / mid / post / tail), `excludes`, `requires` and soft conflicts that
+      name an alternative.
+    - 9 templates.
+  - `engine.js`:
+    - `check`: blocked both ways; a hard conflict when a required switch is excluded; soft pairs; 5 slider / switch combinations.
+    - `toggle` / `swap`: a click on a blocked switch swaps it in.
+    - `applyFix`, `assemble`: the role first, then context / permissions / rules, the request's first paragraph, the attachments,
+      the rest of the request, method / verification, and the output form and hand-off last. Structure: plain, markdown or XML.
+      At the Pro level a section can be moved.
+    - Targets: desktop (paths, agents, skills by name), remote, web (no paths or local agents / skills; notes on what to upload).
+    - `exportAll` marks when to send each prompt.
+    - File formats `vrg-harness-preset` / `-presets` / `-workspace`, version 1; any other is refused. Bookmark: `#k=<base64url>`.
+  - `cockpit.js` / `cockpit.css`: the board.
+    - Top bar: level, target, templates, save as template (an inline name field: Electron has no `window.prompt`), link, ⇅ file
+      menu.
+    - Left: the prompt boxes. Middle: the sections. Right: the conflicts with "Helyette: …" buttons, and the editable output.
+    - Output buttons: Másolás, Mind, Letöltés, Mappába (File System Access + IndexedDB; Shift picks anew), → Vezérlőbe.
+  - `lists.js`: agent / skill names from the front matter, never a path.
+  - `serve.js` + `index.html`: port 8816, START O → **P**; localStorage.
+- The Asztal side:
+  - Vezérlő section 2: a short text, "Kokpit megnyitása ›" and the saved-work summary. The board opens as a fixed overlay over
+    the Asztal.
+  - Its work is kept in the controller's pane state (`kokpit`, only a `vrg-harness-workspace` is accepted). `file://` has no
+    localStorage.
+  - "→ Vezérlőbe" fills the box and the model picker. Sending still goes through the Előszűrő, which dresses the prompt again
+    (DESKU-Q27: every Vezérlő prompt goes through it).
+  - IPC `harness.lists`; preload `vrg.harness`.
+  - Registry: server P `kokpit`. Catalog: `kokpit` (utility, dev, under `dev:ai`). Fényjel glyph. The Kapu is rebuilt.
+- Fixed in passing: `Dashboard/tools/classify.js` had no rule for a Stack page without a catalog item of its own.
+  - The ten pages from the Stack-layers merge (ajtok, board, eszkozok, …) came out "unclassified" once the inventory was
+    regenerated.
+  - That made `wp-40` red since the WP-63 commit, which regenerated them as the commit rule asks.
+  - Now such a page is a dev `view` under `stack`.
+- Checked in the browser pane (standalone):
+  - A template loads; Kérdés + Commitolhat warns, and "Helyette: Csak olvasás" swaps it.
+  - Blocked switches show struck through.
+  - A second prompt becomes the target and carries the general switches over.
+  - The browser target drops paths and agents.
+  - The work survives a reload.
+- **Tests:**
+  - `PromptHarness/test/engine.test.js` 7 pass:
+    - catalog integrity: references resolve, 5–10 options per flow section, levels never go down, no template contradicts itself
+    - the rules, the fixes, the placement order, the three structures, a moved section, the targets
+    - the formats, the bookmark, `lists`, the server
+  - `wp-64.test.js` 3 pass. `wp-35` pins 150 IPC channels; `wp-52`'s state shape has `kokpit`; `wp-63` no longer pins the
+    placeholder.
+  - Full Dashboard suite (`VRG_FULL=H:\VRG\Full`): 539 pass, 0 fail; selftest ok (374 ids).
+  - `check-catalog` ok; `check-start` has the same 72 worktree lines.
+- Not checked: the overlay inside the real Electron window, "Mappába" under Electron, and the agent / skill lists through IPC by
+  hand.

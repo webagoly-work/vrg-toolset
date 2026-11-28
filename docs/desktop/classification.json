@@ -1850,6 +1850,18 @@
    "reason": "background process with a port: Dev, behind figyelo"
   },
   {
+   "id": "srv:kokpit",
+   "name": "Kokpit · promptfelöltöztető vezérlőpult",
+   "source": "vrg-menu",
+   "type": "service",
+   "qualifier": "local server",
+   "scope": "open",
+   "level": "dev",
+   "parent": "kokpit",
+   "unit": "",
+   "reason": "background process with a port: Dev, behind kokpit"
+  },
+  {
    "id": "menu:prog:1",
    "name": "Chrome",
    "source": "vrg-menu",
@@ -6185,25 +6197,25 @@
    "id": "stack:ajtok",
    "name": "VRG Ajtótérkép",
    "source": "stack",
-   "type": "unclassified",
+   "type": "view",
    "qualifier": "",
-   "scope": "internal",
-   "level": "",
-   "parent": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "stack",
    "unit": "",
-   "reason": "no rule matched"
+   "reason": "a VRG Stack page (:8806) with no catalog item of its own yet"
   },
   {
    "id": "stack:board",
    "name": "VRG Füzértábla",
    "source": "stack",
-   "type": "unclassified",
+   "type": "view",
    "qualifier": "",
-   "scope": "internal",
-   "level": "",
-   "parent": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "stack",
    "unit": "",
-   "reason": "no rule matched"
+   "reason": "a VRG Stack page (:8806) with no catalog item of its own yet"
   },
   {
    "id": "stack:commits",
@@ -6269,37 +6281,37 @@
    "id": "stack:eszkozok",
    "name": "VRG Műhelyasztal",
    "source": "stack",
-   "type": "unclassified",
+   "type": "view",
    "qualifier": "",
-   "scope": "internal",
-   "level": "",
-   "parent": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "stack",
    "unit": "",
-   "reason": "no rule matched"
+   "reason": "a VRG Stack page (:8806) with no catalog item of its own yet"
   },
   {
    "id": "stack:jelzesek",
    "name": "VRG Jelzéstábla",
    "source": "stack",
-   "type": "unclassified",
+   "type": "view",
    "qualifier": "",
-   "scope": "internal",
-   "level": "",
-   "parent": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "stack",
    "unit": "",
-   "reason": "no rule matched"
+   "reason": "a VRG Stack page (:8806) with no catalog item of its own yet"
   },
   {
    "id": "stack:kerdesek",
    "name": "VRG Figyelemtérkép",
    "source": "stack",
-   "type": "unclassified",
+   "type": "view",
    "qualifier": "",
-   "scope": "internal",
-   "level": "",
-   "parent": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "stack",
    "unit": "",
-   "reason": "no rule matched"
+   "reason": "a VRG Stack page (:8806) with no catalog item of its own yet"
   },
   {
    "id": "stack:kisokos",
@@ -6317,25 +6329,25 @@
    "id": "stack:kulso",
    "name": "VRG Licencnapló",
    "source": "stack",
-   "type": "unclassified",
+   "type": "view",
    "qualifier": "",
-   "scope": "internal",
-   "level": "",
-   "parent": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "stack",
    "unit": "",
-   "reason": "no rule matched"
+   "reason": "a VRG Stack page (:8806) with no catalog item of its own yet"
   },
   {
    "id": "stack:latvany",
    "name": "VRG Ruhatár",
    "source": "stack",
-   "type": "unclassified",
+   "type": "view",
    "qualifier": "",
-   "scope": "internal",
-   "level": "",
-   "parent": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "stack",
    "unit": "",
-   "reason": "no rule matched"
+   "reason": "a VRG Stack page (:8806) with no catalog item of its own yet"
   },
   {
    "id": "stack:layers",
@@ -6377,13 +6389,13 @@
    "id": "stack:munkak",
    "name": "VRG Munkanaptár",
    "source": "stack",
-   "type": "unclassified",
+   "type": "view",
    "qualifier": "",
-   "scope": "internal",
-   "level": "",
-   "parent": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "stack",
    "unit": "",
-   "reason": "no rule matched"
+   "reason": "a VRG Stack page (:8806) with no catalog item of its own yet"
   },
   {
    "id": "stack:orb",
@@ -6401,13 +6413,13 @@
    "id": "stack:probak",
    "name": "VRG Tesztfal",
    "source": "stack",
-   "type": "unclassified",
+   "type": "view",
    "qualifier": "",
-   "scope": "internal",
-   "level": "",
-   "parent": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "stack",
    "unit": "",
-   "reason": "no rule matched"
+   "reason": "a VRG Stack page (:8806) with no catalog item of its own yet"
   },
   {
    "id": "stack:replay",
@@ -6449,25 +6461,25 @@
    "id": "stack:szereplok",
    "name": "VRG Ki kicsoda",
    "source": "stack",
-   "type": "unclassified",
+   "type": "view",
    "qualifier": "",
-   "scope": "internal",
-   "level": "",
-   "parent": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "stack",
    "unit": "",
-   "reason": "no rule matched"
+   "reason": "a VRG Stack page (:8806) with no catalog item of its own yet"
   },
   {
    "id": "stack:viewer",
    "name": "VRG Rétegverem",
    "source": "stack",
-   "type": "unclassified",
+   "type": "view",
    "qualifier": "",
-   "scope": "internal",
-   "level": "",
-   "parent": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "stack",
    "unit": "",
-   "reason": "no rule matched"
+   "reason": "a VRG Stack page (:8806) with no catalog item of its own yet"
   },
   {
    "id": "stack:cli",
@@ -7992,6 +8004,18 @@
    "parent": "",
    "unit": "",
    "reason": "a top-level folder; what it holds is classified by its own rows"
+  },
+  {
+   "id": "dir:PromptHarness",
+   "name": "PromptHarness",
+   "source": "folders",
+   "type": "utility",
+   "qualifier": "prompt harness builder",
+   "scope": "open",
+   "level": "dev",
+   "parent": "dev:ai",
+   "unit": "kokpit",
+   "reason": "is the catalog item `kokpit`"
   },
   {
    "id": "dir:ServiceKit",

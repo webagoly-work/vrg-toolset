@@ -3,7 +3,8 @@
 // the account / route / model pickers and a live Előszűrő preview (verdict, score, intent, anchors, the text that will be added).
 // Nothing is sent as typed: Küldés → vrg.gate.send → main runs the Előszűrő (Prefilter/) and starts a NEW Claude Code session with the
 // dressed prompt (an independent request in a folder without VRG context, a context request in the repo). Section 2 is the Founder's next
-// part (a placeholder for now). Section 3 (WP-63) = the Munkamenet-figyelő on the right: a card per running session (SessionWatch/cards.js,
+// part: the Kokpit (WP-64, PromptHarness/), a control board that dresses a prompt with switches; hidden until asked for, it opens
+// over the Asztal and hands its finished prompt back to this box (from here it still goes through the Előszűrő). Section 3 (WP-63) = the Munkamenet-figyelő on the right: a card per running session (SessionWatch/cards.js,
 // polled every 3 s through vrg.watch; a permission prompt of a session in one of our terminals is answered from its card). Attachments are ids main issued (main's dialog, recent list, preset folder, camera); the page has no paths.
 // Keys: Ctrl+Enter sends; Esc closes a menu or the camera. VRGPanes.controller = { mount(el, state, api), unmount(), state() }.
 (function () {
@@ -24,6 +25,7 @@
       route: ROUTES.includes(o.route) ? o.route : 'auto',
       model: MODELS.includes(o.model) ? o.model : '',
       draft: typeof o.draft === 'string' ? o.draft.slice(0, MAX_TEXT) : '',
+      kokpit: o.kokpit && typeof o.kokpit === 'object' && o.kokpit.format === 'vrg-harness-workspace' ? o.kokpit : null,   // WP-64: the Kokpit's work (checked again by its engine)
     };
   }
   const VERDICT_HU = { context: 'VRG-kontextus', independent: 'Önálló', unsure: 'Bizonytalan' };
@@ -119,7 +121,12 @@
       s1.append(head, this.tools, row, this.chips, this.verdict, this.detail, this.msg);
       // section 2: the Founder's next part
       const s2 = el('section', 's2');
-      s2.append(el('h4', null, 'Második szakasz', 'Section 2: coming next'), el('p', 'none', 'Hamarosan: a vezérlő második része.'));
+      // section 2 (WP-64): the Kokpit — shown only when asked for
+      this.kpSum = el('p', 'none');
+      s2.append(el('h4', null, 'Kokpit', 'Section 2: the prompt-dressing control board'),
+        el('p', 'none', 'Kapcsolókkal felöltöztetett prompt: engedélyek, szabályok, módszer, ellenőrzés, csatolmányok, több prompt egymás után.'),
+        btn('kokpit', 'Kokpit megnyitása ›', 'Open the Kokpit control board', () => this.openKokpit()), this.kpSum);
+      this.drawKpSum();
       // section 3 (WP-63): the running sessions, one 2 × 2 card each
       const s3 = this.s3 = el('section', 's3');
       this.cards = el('div', 'cards');
@@ -132,10 +139,37 @@
       this.drawChips();
       if (this.text.value) this.schedule();
     },
-    unmount() { clearTimeout(this.timer); clearTimeout(this.watchTimer); this.stopCamera(); this.closeMenu(); if (this.root) this.root.innerHTML = ''; this.root = null; this.gone = true; },
+    unmount() { this.closeKokpit(); clearTimeout(this.timer); clearTimeout(this.watchTimer); this.stopCamera(); this.closeMenu(); if (this.root) this.root.innerHTML = ''; this.root = null; this.gone = true; },
     state() { return { ...this.st }; },
     saveState() { if (this.api && this.api.setState) { try { this.api.setState(this.state()); } catch (e) {} } },
     say(text, bad) { this.msg.hidden = !text; this.msg.textContent = text || ''; this.msg.dataset.bad = bad ? '1' : ''; },
+
+    // ---------------------------------------------------------- section 2: the Kokpit (PromptHarness/cockpit.js), over the whole Asztal
+    drawKpSum() {
+      const k = this.st.kokpit;
+      const n = k && Array.isArray(k.prompts) ? k.prompts.length : 0;
+      this.kpSum.textContent = n ? 'Mentett munka: ' + n + ' prompt' + (Array.isArray(k.presets) && k.presets.length ? ' · ' + k.presets.length + ' saját sablon' : '') : '';
+    },
+    openKokpit() {
+      if (this.kp) return;
+      if (!W.VRGCockpit) { this.say('Ebben a változatban nincs Kokpit.', true); return; }
+      const host = el('div', 'kokpit'); host.className = 'vrg-kokpit-overlay'; host.tabIndex = -1;
+      document.body.append(host);
+      const inst = W.VRGCockpit.mount(host, {
+        store: { load: () => this.st.kokpit, save: ws => { this.st.kokpit = ws; this.saveState(); this.drawKpSum(); } },
+        lists: () => (this.vrg && this.vrg.harness ? this.vrg.harness.lists() : { agents: [], skills: [] }),
+        toController: (text, flags) => {
+          this.text.value = String(text || '').slice(0, MAX_TEXT); this.st.draft = this.text.value;
+          if (flags && MODELS.includes(flags.model) && flags.model) { this.st.model = flags.model; const m = this.root.querySelector('[data-role="model"]'); if (m) m.value = flags.model; }
+          this.saveState(); this.schedule(); this.closeKokpit(); this.text.focus();
+          if (text.length > MAX_TEXT) this.say('A prompt ' + MAX_TEXT + ' karakternél hosszabb volt: levágtam.', true);
+        },
+        onClose: () => this.closeKokpit(),
+      });
+      this.kp = { host, inst };
+      host.focus();
+    },
+    closeKokpit() { const k = this.kp; if (!k) return; this.kp = null; try { k.inst.unmount(); } catch (e) {} k.host.remove(); },
 
     // ---------------------------------------------------------- section 3: the Munkamenet-figyelő cards
     async watchTick() {

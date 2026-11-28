@@ -1,0 +1,307 @@
+// cockpit.js — Kokpit (PromptHarness): the control board that dresses a prompt. The standalone page and the VRG Asztal's Vezérlő
+// (section 2) mount the same code.
+//   VRGCockpit.mount(root, { store:{ load()→ws|null, save(ws) }, lists?:async()→{ agents:[{name,desc}], skills:[{name,desc}] },
+//                            toController?(text, flags), onClose?() }) → { unmount(), workspace() }
+// Layout: the top bar (level Alap / Haladó / Pro, target, templates, save, bookmark, import / export) · left: the prompt boxes
+// (the first one, then any "+ Következő prompt": közbeszúrt = sent soon after the first, utóprompt = sent when the first has run its
+// course); clicking a box makes it the target of every switch · middle: the board (Általános: permissions, rules, guidelines; the
+// attachments right under them; then the categories step by step towards the pro ones) · right: conflicts with their fixes and the
+// finished, editable prompt with Másolás / Letöltés / Mappába (a folder picked once, remembered on this computer) / Vezérlőbe.
+(function () {
+  'use strict';
+  const W = window;
+  const E = W.VRGHarness, C = W.VRGHarnessCatalog;
+  if (!E || !C) return;
+  const LEVELS = [['alap', 'Alap'], ['halado', 'Haladó'], ['pro', 'Pro']];
+  const RANK = { alap: 0, halado: 1, pro: 2 };
+  const TARGETS = [['desktop', 'Asztali app / CLI', 'Claude Code ezen a gépen: útvonalak, ügynökök, skillek működnek'],
+    ['remote', 'Telefon / távoli', 'Távoli (Remote Control) munkamenet: ezen a gépen fut, de rövidebb a jobb'],
+    ['web', 'Böngésző (claude.ai)', 'Nincs fájlrendszer: a fájlokat kézzel kell feltölteni, ügynök és helyi skill nincs']];
+  const KIND_HU = { main: 'Első prompt', mid: 'Közbeszúrt', post: 'Utóprompt' };
+  const KIND_HINT = { main: 'Ezzel indul a munkamenet.', mid: 'Röviddel az első után küldd, amíg az még fut (Ctrl+Enter a munkamenetben).', post: 'Akkor küldd, amikor az első lefutott.' };
+
+  const h = (tag, attrs, ...kids) => {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k === 'text') e.textContent = v; else e.setAttribute(k, v === true ? '' : v);
+    }
+    for (const k of kids.flat()) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(String(k)));
+    return e;
+  };
+
+  // ---------------------------------------------------------------- the remembered folder (File System Access + IndexedDB)
+  const DB = 'vrg-kokpit', ST = 'h';
+  function idb(mode, fn) {
+    return new Promise((res, rej) => {
+      if (!W.indexedDB) return rej(new Error('no idb'));
+      const rq = indexedDB.open(DB, 1);
+      rq.onupgradeneeded = () => rq.result.createObjectStore(ST);
+      rq.onerror = () => rej(rq.error);
+      rq.onsuccess = () => { const tx = rq.result.transaction(ST, mode); const r = fn(tx.objectStore(ST)); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); };
+    });
+  }
+  async function folder(pickNew) {
+    let dir = null;
+    if (!pickNew) { try { dir = await idb('readonly', s => s.get('dir')); } catch (e) {} }
+    if (dir && dir.queryPermission) {
+      let perm = await dir.queryPermission({ mode: 'readwrite' });
+      if (perm !== 'granted') perm = await dir.requestPermission({ mode: 'readwrite' });
+      if (perm === 'granted') return dir;
+    }
+    if (!W.showDirectoryPicker) return null;
+    dir = await W.showDirectoryPicker({ id: 'vrg-kokpit', mode: 'readwrite' });
+    try { await idb('readwrite', s => s.put(dir, 'dir')); } catch (e) {}
+    return dir;
+  }
+  const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()); };
+  function download(name, text) { const a = h('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' })), download: name }); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+
+  function mount(root, opts = {}) {
+    const store = opts.store || { load: () => null, save: () => {} };
+    let ws = E.readWorkspace(store.load()) || E.workspace();
+    let lists = { agents: [], skills: [] }, manual = new Map(), saveTimer = 0, toast = '';
+    const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { store.save(ws); } catch (e) {} }, 300); };
+    const cur = () => ws.prompts[ws.active];
+    const setPick = pick => { cur().pick = E.clean(pick); manual.delete(ws.active); save(); drawBoard(); drawSide(); drawPrompts(true); };
+
+    root.innerHTML = '';
+    root.classList.add('kp-root');
+    const bar = h('header', { class: 'kp-bar' }), cols = h('div', { class: 'kp-cols' });
+    const left = h('aside', { class: 'kp-prompts' }), board = h('main', { class: 'kp-board' }), side = h('aside', { class: 'kp-side' });
+    cols.append(left, board, side);
+    root.append(bar, cols);
+
+    // ------------------------------------------------------------ top bar
+    function drawBar() {
+      bar.replaceChildren(
+        h('b', { class: 'kp-logo' }, 'KOKPIT'), h('span', { class: 'kp-sub' }, 'promptfelöltöztető'),
+        seg('level', LEVELS.map(([v, t]) => [v, t, 'A ' + t + ' szintig látszanak a szakaszok']), ws.level, v => { ws.level = v; save(); drawBoard(); drawBar(); }),
+        seg('target', TARGETS, ws.target, v => { ws.target = v; manual.clear(); save(); drawBar(); drawSide(); }),
+        h('span', { class: 'kp-gap' }),
+        presetMenu(),
+        h('button', { type: 'button', class: 'kp-btn', title: 'A mostani kapcsolókat saját sablonként menti', onclick: savePreset }, '☆ Mentés sablonként'),
+        h('button', { type: 'button', class: 'kp-btn', title: 'Könyvjelzőzhető link a mostani kapcsolókkal', onclick: bookmark }, '🔗 Link'),
+        h('button', { type: 'button', class: 'kp-btn', title: 'Sablonok és munkalap fájlba / fájlból', onclick: e => ioMenu(e.currentTarget) }, '⇅'),
+        opts.onClose ? h('button', { type: 'button', class: 'kp-btn kp-close', title: 'Bezárás (Esc)', onclick: () => opts.onClose() }, '✕') : null);
+    }
+    function seg(role, items, value, fn) {
+      const box = h('div', { class: 'kp-seg', 'data-role': role });
+      for (const [v, t, title] of items) box.append(h('button', { type: 'button', class: v === value ? 'on' : '', title, onclick: () => fn(v) }, t));
+      return box;
+    }
+    function presetMenu() {
+      const s = h('select', { class: 'kp-select', title: 'Sablonok: gyakori kombinációk és a saját mentéseid', onchange: () => {
+        const id = s.value; s.value = '';
+        const p = C.PRESETS.find(x => x.id === id) || ws.presets.find(x => x.id === id);
+        if (p) { setPick(p.pick); flash('Sablon betöltve: ' + p.hu); }
+      } }, h('option', { value: '' }, 'Sablonok…'));
+      const g1 = h('optgroup', { label: 'Gyakori' }); for (const p of C.PRESETS) g1.append(h('option', { value: p.id, title: p.hint }, p.hu));
+      s.append(g1);
+      if (ws.presets.length) { const g2 = h('optgroup', { label: 'Saját' }); for (const p of ws.presets) g2.append(h('option', { value: p.id }, '★ ' + p.hu)); s.append(g2); }
+      return s;
+    }
+    // a template name asked inline (Electron has no window.prompt)
+    function savePreset(e) {
+      const anchor = e && e.currentTarget;
+      const inp = h('input', { class: 'kp-input', placeholder: 'A sablon neve', maxlength: 60 });
+      const ok = () => { const name = inp.value.trim(); if (!name) return; ws.presets = [E.preset(name, cur().pick), ...ws.presets].slice(0, 40); save(); close(); drawBar(); flash('Elmentve: ' + name); };
+      const menu = h('div', { class: 'kp-menu kp-ask' }, inp, h('button', { type: 'button', onclick: ok }, 'Mentés'));
+      inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') ok(); if (ev.key === 'Escape') { ev.preventDefault(); close(); } });
+      const close = () => { menu.remove(); document.removeEventListener('pointerdown', out, true); };
+      const out = ev => { if (!menu.contains(ev.target)) close(); };
+      root.append(menu);
+      if (anchor) { const a = anchor.getBoundingClientRect(), r = root.getBoundingClientRect(); menu.style.top = (a.bottom - r.top + 4) + 'px'; menu.style.left = Math.max(4, a.left - r.left) + 'px'; }
+      setTimeout(() => { document.addEventListener('pointerdown', out, true); inp.focus(); }, 0);
+    }
+    function bookmark() {
+      const url = location.href.split('#')[0] + '#k=' + E.encode(cur().pick);
+      copy(url).then(ok => flash(ok ? 'A link a vágólapon: tedd könyvjelzőbe.' : url));
+      if (location.protocol.startsWith('http')) history.replaceState(null, '', url);
+    }
+    function ioMenu(anchor) {
+      const menu = h('div', { class: 'kp-menu' },
+        h('button', { type: 'button', onclick: () => { download('kokpit-sablonok-' + stamp() + '.json', JSON.stringify({ format: 'vrg-harness-presets', version: 1, presets: ws.presets }, null, 2)); close(); } }, 'Saját sablonok mentése fájlba'),
+        h('button', { type: 'button', onclick: () => { download('kokpit-munkalap-' + stamp() + '.json', JSON.stringify(ws, null, 2)); close(); } }, 'Az egész munkalap mentése fájlba'),
+        h('button', { type: 'button', onclick: () => { file.click(); } }, 'Betöltés fájlból (sablonok vagy munkalap)'));
+      const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => {
+        const f = file.files[0]; if (!f) return;
+        let j; try { j = JSON.parse(await f.text()); } catch (e) { flash('Ez nem JSON fájl.'); return close(); }
+        if (j && j.format === 'vrg-harness-presets' && j.version === 1) { const add = (j.presets || []).map(E.readPreset).filter(Boolean); ws.presets = [...add, ...ws.presets].slice(0, 40); flash(add.length + ' sablon betöltve.'); }
+        else if (E.readWorkspace(j)) { const keep = ws.presets; ws = E.readWorkspace(j); ws.presets = [...ws.presets, ...keep].slice(0, 40); manual.clear(); flash('Munkalap betöltve.'); }
+        else if (E.readPreset(j)) { ws.presets = [E.readPreset(j), ...ws.presets].slice(0, 40); flash('Sablon betöltve.'); }
+        else flash('Ismeretlen fájlformátum: nem töltöttem be.');
+        save(); drawAll(); close();
+      } });
+      menu.append(file);
+      const close = () => { menu.remove(); document.removeEventListener('pointerdown', out, true); };
+      const out = e => { if (!menu.contains(e.target)) close(); };
+      root.append(menu);
+      const a = anchor.getBoundingClientRect(), r = root.getBoundingClientRect();
+      menu.style.top = (a.bottom - r.top + 4) + 'px'; menu.style.right = Math.max(4, r.right - a.right) + 'px';
+      setTimeout(() => document.addEventListener('pointerdown', out, true), 0);
+    }
+
+    // ------------------------------------------------------------ left: the prompt boxes (the active one is the target)
+    function drawPrompts(summaryOnly) {
+      if (summaryOnly) { left.querySelectorAll('.kp-pcard').forEach((c, i) => { const s = c.querySelector('.kp-psum'); if (s) s.textContent = summary(i); }); return; }
+      left.replaceChildren(h('h3', { class: 'kp-h' }, 'Promptok'));
+      ws.prompts.forEach((pr, i) => {
+        const ta = h('textarea', { class: 'kp-ptext', rows: i === 0 ? 7 : 4, placeholder: i === 0 ? 'Írd ide a kérésedet. A kapcsolók szövege köré kerül.' : 'A következő prompt szövege…' });
+        ta.value = pr.text;
+        ta.addEventListener('input', () => { pr.text = ta.value; manual.delete(i); save(); drawSide(); });
+        ta.addEventListener('focus', () => activate(i));
+        const card = h('section', { class: 'kp-pcard' + (i === ws.active ? ' on' : ''), 'data-kind': pr.kind, onclick: e => { if (!e.target.closest('button,select')) activate(i); } },
+          h('header', null,
+            h('b', null, (i + 1) + '. ' + KIND_HU[pr.kind]),
+            i > 0 ? h('select', { class: 'kp-select kp-mini', title: 'Mikor menjen', onchange: e => { pr.kind = e.target.value; save(); drawPrompts(); drawSide(); } },
+              ...['mid', 'post'].map(k => h('option', { value: k, selected: pr.kind === k }, KIND_HU[k]))) : null,
+            i > 0 ? h('button', { type: 'button', class: 'kp-x', title: 'Törlés', onclick: () => { ws.prompts.splice(i, 1); ws.active = Math.min(ws.active, ws.prompts.length - 1); manual.clear(); save(); drawAll(); } }, '✕') : null),
+          h('p', { class: 'kp-hint' }, KIND_HINT[pr.kind]), ta, h('p', { class: 'kp-psum' }, summary(i)));
+        left.append(card);
+      });
+      if (ws.prompts.length < 8) left.append(h('div', { class: 'kp-add' },
+        h('button', { type: 'button', class: 'kp-btn', title: KIND_HINT.mid, onclick: () => addPrompt('mid') }, '＋ Közbeszúrt prompt'),
+        h('button', { type: 'button', class: 'kp-btn', title: KIND_HINT.post, onclick: () => addPrompt('post') }, '＋ Utóprompt')));
+    }
+    function summary(i) {
+      const pr = ws.prompts[i], n = E.closure(pr.pick).on.size, w = E.check(pr.pick).warnings.length;
+      const att = Object.values(pr.attach || {}).reduce((a, x) => a + (Array.isArray(x) ? x.length : 0), 0);
+      return n + ' kapcsoló' + (att ? ' · ' + att + ' csatolmány' : '') + (w ? ' · ⚠ ' + w : '') + (i === ws.active ? ' · ← ide hatnak a gombok' : '');
+    }
+    function addPrompt(kind) {
+      const base = cur().pick;
+      ws.prompts.push(E.cleanPrompt({ kind, pick: { on: base.on.filter(id => /^(perm|rule|guide)\./.test(id)) } }, ws.prompts.length));   // the general switches carry over
+      ws.active = ws.prompts.length - 1;
+      save(); drawPrompts(); drawBoard(); drawSide();
+      const boxes = left.querySelectorAll('.kp-ptext'); if (boxes.length) boxes[boxes.length - 1].focus();
+    }
+    function activate(i) { if (ws.active === i) return; ws.active = i; save(); left.querySelectorAll('.kp-pcard').forEach((c, j) => c.classList.toggle('on', j === i)); drawPrompts(true); drawBoard(); drawSide(); }
+
+    // ------------------------------------------------------------ middle: the board
+    function drawBoard() {
+      const scroll = board.scrollTop;
+      const pr = cur(), chk = E.check(pr.pick), on = E.closure(pr.pick).on;
+      board.replaceChildren();
+      board.append(h('h3', { class: 'kp-h' }, 'Általános'));
+      for (const s of C.SECTIONS.filter(s => s.group === 'general')) board.append(section(s, pr, chk, on));
+      board.append(attachPanel(pr));
+      board.append(h('h3', { class: 'kp-h' }, 'Kategóriák · lépésről lépésre'));
+      for (const s of C.SECTIONS.filter(s => s.group === 'flow')) {
+        if (RANK[s.level] > RANK[ws.level]) { board.append(h('div', { class: 'kp-locked', title: 'Válts magasabb szintre a bekapcsolásához' }, s.step + '. ' + s.hu + ' · ' + (s.level === 'pro' ? 'Pro' : 'Haladó') + ' szinten')); continue; }
+        board.append(section(s, pr, chk, on));
+      }
+      board.scrollTop = scroll;
+    }
+    function section(s, pr, chk, on) {
+      const box = h('section', { class: 'kp-sec', 'data-sec': s.id, 'data-level': s.level });
+      const head = h('header', null, h('b', null, (s.step ? s.step + '. ' : '') + s.hu), h('span', { class: 'kp-intro' }, s.intro));
+      if (ws.level === 'pro') {
+        const sel = h('select', { class: 'kp-select kp-mini', title: 'Hová kerüljön a prompton belül', onchange: e => { pr.slots = { ...(pr.slots || {}), [s.id]: e.target.value }; if (e.target.value === s.slot) delete pr.slots[s.id]; manual.delete(ws.active); save(); drawSide(); } });
+        for (const k of E.SLOT_ORDER) sel.append(h('option', { value: k, selected: ((pr.slots || {})[s.id] || s.slot) === k, title: C.SLOTS[k] }, { head: 'Legelöl', pre: 'Kérés előtt', mid: 'Kérés közepén', post: 'Kérés után', tail: 'Legvégén' }[k]));
+        head.append(sel);
+      }
+      box.append(head);
+      const grid = h('div', { class: 'kp-grid' });
+      for (const o of s.options) {
+        if (o.type === 'slider') {
+          const v = E.sliderAt(pr.pick, o.id), out = h('output', null, o.steps[v].hu);
+          const r = h('input', { type: 'range', min: 0, max: o.steps.length - 1, step: 1, value: v, title: o.hint });
+          r.addEventListener('input', () => { out.textContent = o.steps[r.value].hu; });
+          r.addEventListener('change', () => setPick(E.slide(pr.pick, o.id, Number(r.value))));
+          grid.append(h('label', { class: 'kp-slider', 'data-opt': o.id }, h('span', null, o.hu), r, out));
+          continue;
+        }
+        const isOn = on.has(o.id), auto = isOn && !(pr.pick.on.includes(o.id) || Object.values(pr.pick.single).includes(o.id));
+        const blk = chk.blocked[o.id];
+        const warn = chk.warnings.some(w => w.ids.includes(o.id));
+        const b = h('button', { type: 'button', class: 'kp-opt' + (isOn ? ' on' : '') + (auto ? ' auto' : '') + (blk ? ' blocked' : '') + (warn ? ' warn' : ''), 'data-opt': o.id, 'data-kind': s.kind,
+          title: (blk ? '⛔ ' + blk.why + '\n\n' : auto ? '↳ Egy másik kapcsoló miatt bekapcsolva.\n\n' : '') + o.hint + '\n\nEzt írja be: ' + o.text,
+          onclick: () => setPick(E.toggle(pr.pick, o.id)) }, h('i', { class: 'kp-led' }), h('span', null, o.hu));
+        grid.append(b);
+      }
+      box.append(grid);
+      for (const [k, t] of (pr.pick.custom[s.id] || []).entries()) box.append(h('p', { class: 'kp-custom' }, '✎ ' + t, h('button', { type: 'button', class: 'kp-x', title: 'Törlés', onclick: () => { const p = E.clean(pr.pick); p.custom[s.id].splice(k, 1); setPick(p); } }, '✕')));
+      const inp = h('input', { class: 'kp-input', placeholder: '＋ Saját sor ide (Enter)…', maxlength: 600 });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter' && inp.value.trim()) { setPick(E.addCustom(pr.pick, s.id, inp.value)); } });
+      box.append(inp);
+      return box;
+    }
+    // the attachments, right under the general switches
+    function attachPanel(pr) {
+      const a = pr.attach;
+      const box = h('section', { class: 'kp-sec kp-att' }, h('header', null, h('b', null, 'Csatolmányok'), h('span', { class: 'kp-intro' }, 'Fájlok, képek, linkek, ügynökök, skillek: a kérés első bekezdése után kerülnek be.')));
+      const chips = h('div', { class: 'kp-chips' });
+      const chip = (txt, title, drop) => chips.append(h('span', { class: 'kp-chip', title }, txt, h('button', { type: 'button', class: 'kp-x', onclick: () => { drop(); manual.delete(ws.active); save(); drawBoard(); drawSide(); drawPrompts(true); } }, '✕')));
+      a.files.forEach((f, i) => chip('📄 ' + f.name, f.path || 'nincs útvonal', () => a.files.splice(i, 1)));
+      a.media.forEach((f, i) => chip('🖼 ' + f.name, f.path || '', () => a.media.splice(i, 1)));
+      a.links.forEach((l, i) => chip('🔗 ' + l.url.replace(/^https?:\/\//, '').slice(0, 40), l.url, () => a.links.splice(i, 1)));
+      a.agents.forEach((g, i) => chip('🤖 ' + g, 'ügynök', () => a.agents.splice(i, 1)));
+      a.skills.forEach((g, i) => chip('⚙ ' + g, 'skill', () => a.skills.splice(i, 1)));
+      a.plugins.forEach((g, i) => chip('🧩 ' + g, 'bővítmény', () => a.plugins.splice(i, 1)));
+      const changed = () => { manual.delete(ws.active); save(); drawBoard(); drawSide(); drawPrompts(true); };
+      const pick = h('input', { type: 'file', multiple: true, hidden: true, onchange: () => {
+        for (const f of pick.files) (/^image\/|^video\//.test(f.type) ? a.media : a.files).push({ name: f.name, path: f.path || '' });   // a browser gives no path (Electron's File.path does where it still exists)
+        changed();
+      } });
+      const path = h('input', { class: 'kp-input', placeholder: 'Útvonal, link (https://…) vagy plugin:név — Enter' });
+      path.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' || !path.value.trim()) return;
+        const v = path.value.trim();
+        if (/^https?:\/\//i.test(v)) a.links.push({ url: v });
+        else if (/^plugin:/i.test(v)) a.plugins.push(v.slice(7).trim());
+        else { const name = v.split(/[\\/]/).filter(Boolean).pop() || v; (/\.(png|jpe?g|gif|webp|bmp|mp4|webm)$/i.test(v) ? a.media : a.files).push({ name, path: v }); }
+        changed();
+      });
+      const agentSel = h('select', { class: 'kp-select', onchange: e => { if (e.target.value && !a.agents.includes(e.target.value)) { a.agents.push(e.target.value); changed(); } } }, h('option', { value: '' }, '＋ Ügynök (.md)…'), ...lists.agents.map(x => h('option', { value: x.name, title: x.desc }, x.name)));
+      const skillSel = h('select', { class: 'kp-select', onchange: e => { if (e.target.value && !a.skills.includes(e.target.value)) { a.skills.push(e.target.value); changed(); } } }, h('option', { value: '' }, '＋ Skill…'), ...lists.skills.map(x => h('option', { value: x.name, title: x.desc }, x.name)));
+      box.append(chips, h('div', { class: 'kp-row' }, h('button', { type: 'button', class: 'kp-btn', onclick: () => pick.click() }, '📎 Fájl / kép'), path, agentSel, skillSel, pick));
+      return box;
+    }
+
+    // ------------------------------------------------------------ right: conflicts and the finished prompt
+    function drawSide() {
+      const pr = cur(), chk = E.check(pr.pick), a = E.assemble(pr, { target: ws.target });
+      side.replaceChildren();
+      side.append(h('h3', { class: 'kp-h' }, 'Ütközések'));
+      if (!chk.warnings.length) side.append(h('p', { class: 'kp-ok' }, '✓ Nincs ellentmondás a választott kapcsolók között.'));
+      for (const w of chk.warnings) side.append(h('div', { class: 'kp-warn' + (w.hard ? ' hard' : '') }, h('p', null, (w.hard ? '⛔ ' : '⚠ ') + w.why),
+        h('button', { type: 'button', class: 'kp-btn', onclick: () => setPick(E.applyFix(pr.pick, w.fix)) }, 'Helyette: ' + w.instead)));
+      if (chk.added.length) side.append(h('p', { class: 'kp-hint' }, '↳ Automatikusan hozzáadva: ' + chk.added.map(x => E.label(x.id) + ' (' + E.label(x.because) + ')').join(', ')));
+      side.append(h('h3', { class: 'kp-h' }, 'Kész prompt · ' + (ws.active + 1) + '. ' + KIND_HU[pr.kind]));
+      const out = h('textarea', { class: 'kp-out', spellcheck: 'false' });
+      out.value = manual.has(ws.active) ? manual.get(ws.active) : a.text;
+      out.addEventListener('input', () => { manual.set(ws.active, out.value); re.hidden = false; });
+      const re = h('button', { type: 'button', class: 'kp-btn', hidden: !manual.has(ws.active), title: 'A kézi szerkesztést eldobja, és a kapcsolókból újra összerakja', onclick: () => { manual.delete(ws.active); drawSide(); } }, '↺ Újra a kapcsolókból');
+      const meta = h('p', { class: 'kp-hint' }, out.value.length + ' karakter' + (a.flags.model ? ' · modell: ' + a.flags.model + (ws.target === 'desktop' ? ' (parancssorban: --model ' + a.flags.model + ')' : '') : '') + ' · ' + (TARGETS.find(t => t[0] === ws.target) || [])[1]);
+      const text = () => out.value;
+      const all = () => ws.prompts.length > 1 ? E.exportAll(ws, { target: ws.target }) : text();
+      side.append(out, meta, ...a.notes.map(n => h('p', { class: 'kp-note' }, 'ℹ ' + n)), h('div', { class: 'kp-row kp-actions' },
+        h('button', { type: 'button', class: 'kp-btn kp-prime', onclick: async () => flash((await copy(text())) ? 'A prompt a vágólapon.' : 'A másolás nem sikerült: jelöld ki és Ctrl+C.') }, '⧉ Másolás'),
+        ws.prompts.length > 1 ? h('button', { type: 'button', class: 'kp-btn', title: 'Az összes prompt egy szövegben, mikor-küldd jelöléssel', onclick: async () => flash((await copy(all())) ? 'Mind a ' + ws.prompts.length + ' prompt a vágólapon.' : 'A másolás nem sikerült.') }, '⧉ Mind') : null,
+        h('button', { type: 'button', class: 'kp-btn', onclick: () => download('prompt-' + stamp() + '.md', all()) }, '⤓ Letöltés'),
+        h('button', { type: 'button', class: 'kp-btn', title: 'Az egyszer kiválasztott mappába ment (ezen a gépen megjegyzi). Shift+kattintás: új mappa.', onclick: async e => {
+          try { const dir = await folder(e.shiftKey); if (!dir) { download('prompt-' + stamp() + '.md', all()); return flash('Itt nincs mappaválasztó: letöltöttem.'); }
+            const fh = await dir.getFileHandle('prompt-' + stamp() + '.md', { create: true }); const wr = await fh.createWritable(); await wr.write(all()); await wr.close(); flash('Elmentve ide: ' + dir.name); }
+          catch (err) { if (err && err.name !== 'AbortError') flash('Nem sikerült menteni: ' + (err.message || err.name)); }
+        } }, '🗀 Mappába'),
+        opts.toController ? h('button', { type: 'button', class: 'kp-btn kp-prime', title: 'A Vezérlő szövegmezőjébe teszi (onnan az Előszűrőn át indul)', onclick: () => { opts.toController(text(), a.flags); flash('Átkerült a Vezérlőbe.'); } }, '→ Vezérlőbe') : null),
+        h('p', { class: 'kp-hint' }, 'Később: Claude Code / cmd / PowerShell terminál ide beágyazva.'));
+      if (toast) side.append(h('p', { class: 'kp-toast' }, toast));
+    }
+    function flash(t) { toast = t; drawSide(); clearTimeout(flash.t); flash.t = setTimeout(() => { toast = ''; const x = side.querySelector('.kp-toast'); if (x) x.remove(); }, 4000); }
+    async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { try { const ta = h('textarea'); ta.value = t; document.body.append(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (x) { return false; } } }
+
+    function drawAll() { drawBar(); drawPrompts(); drawBoard(); drawSide(); }
+    // a bookmark (#k=…) loads its switches into the active prompt
+    const m = /#k=([A-Za-z0-9_-]+)/.exec(location.hash || '');
+    if (m) { const p = E.decode(m[1]); if (p) cur().pick = p; }
+    drawAll();
+    if (opts.lists) Promise.resolve(opts.lists()).then(l => { if (l && Array.isArray(l.agents)) { lists = { agents: l.agents, skills: Array.isArray(l.skills) ? l.skills : [] }; drawBoard(); } }).catch(() => {});
+    const onKey = e => { if (e.key === 'Escape' && opts.onClose && !e.defaultPrevented) opts.onClose(); };
+    root.addEventListener('keydown', onKey);
+    return { unmount() { clearTimeout(saveTimer); try { store.save(ws); } catch (e) {} root.removeEventListener('keydown', onKey); root.replaceChildren(); root.classList.remove('kp-root'); }, workspace: () => ws };
+  }
+
+  W.VRGCockpit = { mount };
+})();

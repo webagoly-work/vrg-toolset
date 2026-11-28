@@ -137,6 +137,15 @@
         "--no-open"
       ],
       "port": 8814
+    },
+    {
+      "name": "kokpit",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "PromptHarness/serve.js",
+        "--no-open"
+      ],
+      "port": 8816
     }
   ]
 }

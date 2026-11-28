@@ -121,7 +121,8 @@
     { "key": "V", "id": "stack", "name": "Rétegverem · Konnektóm", "port": 8806, "open": "/connectome.html", "js": "{stack}\\serve.js" },
     { "key": "N", "id": "munkavaszon", "name": "Munkavászon · Claude munkamenet élőben", "port": 8810, "js": "{repo}\\SessionCanvas\\serve.js" },
     { "key": "B", "id": "bongeszo", "name": "VRG Böngésző · olvasó, dokumentumkereső, javaslatok", "port": 8812, "js": "{repo}\\Browser\\serve.js", "args": ["--no-open"] },
-    { "key": "F", "id": "figyelo", "name": "Munkamenet-figyelő · futó Claude munkamenetek kártyán", "port": 8814, "js": "{repo}\\SessionWatch\\serve.js" }
+    { "key": "F", "id": "figyelo", "name": "Munkamenet-figyelő · futó Claude munkamenetek kártyán", "port": 8814, "js": "{repo}\\SessionWatch\\serve.js" },
+    { "key": "P", "id": "kokpit", "name": "Kokpit · promptfelöltöztető vezérlőpult", "port": 8816, "js": "{repo}\\PromptHarness\\serve.js" }
   ],
 
   "programs": [
