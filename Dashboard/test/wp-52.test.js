@@ -60,12 +60,12 @@ test('send: always dressed; independent starts in freeDir, context in the repo; 
   assert.strictEqual(g.send({ text: 'írj egy verset a télről', account: 'A' }).term, 't9');
   assert.strictEqual(calls[0].cwd, path.join(tmp, 'free'));
   assert.ok(fs.statSync(calls[0].cwd).isDirectory());
-  assert.deepStrictEqual(calls[0].extraArgs, ['--model', 'haiku']);
+  assert.deepStrictEqual(calls[0].extraArgs.slice(2), ['--model', 'haiku']);   // WP-63: --session-id <uuid> comes first
   assert.match(calls[0].firstPrompt, /^\[VRG Előszűrő\] önálló\n\nírj egy verset a télről\n\n\[vége\]$/);
   assert.deepStrictEqual(calls[0].deco, { origin: 'local', account: 'A', title: 'írj egy verset a télről', note: 'Előszűrő: önálló · haiku' });
   assert.strictEqual(calls[0].maxPrompt, 12000);
   g.send({ text: 'GO PLANNER folytasd', account: 'B', model: 'opus' });
-  assert.deepStrictEqual([calls[1].cwd, calls[1].account, calls[1].extraArgs], [repo, 'B', ['--model', 'opus']]);
+  assert.deepStrictEqual([calls[1].cwd, calls[1].account, calls[1].extraArgs.slice(2)], [repo, 'B', ['--model', 'opus']]);
   g.send({ text: 'GO PLANNER folytasd', account: 'A', mode: 'independent' });
   assert.strictEqual(calls[2].cwd, path.join(tmp, 'free'));
   for (const bad of [{ text: 'x' }, { text: 'x', account: 'C' }, { text: 'x', account: 'A', model: 'gpt' }, { text: '', account: 'A' }])
@@ -129,7 +129,7 @@ test('the real Előszűrő on this repo: a codephrase prompt goes to the repo dr
   assert.ok(calls[0].firstPrompt.includes('\nGO MOBILE folytasd az M16-ot\n'), 'the user text stays verbatim');
   g.send({ text: "what's the capital of Peru", account: 'A' });
   assert.strictEqual(calls[1].cwd, path.join(tmp, 'free'));
-  assert.deepStrictEqual(calls[1].extraArgs, ['--model', 'haiku']);
+  assert.deepStrictEqual(calls[1].extraArgs.slice(2), ['--model', 'haiku']);
 });
 
 test('prior and override labels: "folytasd" follows the latest session; a forced route is recorded, an agreeing one is not', () => {

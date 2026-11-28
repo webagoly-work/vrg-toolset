@@ -140,7 +140,7 @@ function createSessions({ roots = [], claudeterm, server, repo, fs = nodeFs, now
     const extraArgs = ['--resume', session, ...(fork === true ? ['--fork-session'] : []), ...(stronger === true ? ['--model', STRONGER_MODEL] : [])];
     log('sessions', 'resume', account, session, fork === true ? 'fork' : '', remote === true ? 'remote' : '', stronger === true ? 'stronger' : '');
     const deco = { origin: 'local', account, session: session.slice(0, 60), ...(f.info.title ? { title: f.info.title.slice(0, 80) } : {}) };   // WP-51 board labels
-    return claudeterm.open({ account, cwd, extraArgs, deco, ...(remote === true ? { firstPrompt: REMOTE_PROMPT } : {}) });
+    return claudeterm.open({ account, cwd, extraArgs, deco, ...(fork === true ? {} : { session }), ...(remote === true ? { firstPrompt: REMOTE_PROMPT } : {}) });
   }
 
   function teleport({ account } = {}) {

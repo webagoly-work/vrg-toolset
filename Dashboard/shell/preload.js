@@ -164,6 +164,10 @@ contextBridge.exposeInMainWorld('vrg', {
     teleport: account => call('sessions', 'teleport', { account }),
     canvas: (account, session) => call('sessions', 'canvas', { account, session }),
   },
+  watch: {                                                                       // WP-63 Munkamenet-figyelő: cards (no paths); answer = account + session + key
+    cards: () => call('watch', 'cards', {}),
+    answer: (account, session, key) => call('watch', 'answer', { account, session, key: String(key || '') }),
+  },
   gate: {                                                                        // WP-52 Vezérlő: prompt → Előszűrő → a new session; attachment ids, never paths
     analyze: (text, attach, mode) => call('gate', 'analyze', { text, ...(Array.isArray(attach) && attach.length ? { attach } : {}), ...(mode ? { mode } : {}) }),
     send: o => call('gate', 'send', o && typeof o === 'object' ? o : {}),

@@ -771,3 +771,49 @@ to **WP-62** (`Dashboard/test/wp-62.test.js`) and **Mobile M73** (`docs/mobile/W
   - `check-start` and `check-catalog` ok.
   - The launcher selftest still has its earlier main-screen failure (F VRG Desktop .exe építése), which is unrelated.
   - The Post-it Kotlin is not compiled locally (Actions builds it).
+
+## WP-63 — Vezérlő, section 3: the Munkamenet-figyelő (running sessions as cards) (2026-11-28, H:, a worktree)
+
+*The Founder's ruling: section 2 stays theirs (a placeholder until they write it out); this is a new third section on the right.
+It is a standalone tool first (`SessionWatch/`), and the Vezérlő uses the same code.*
+
+- Asked for: one card per running session, 2 × 2 Asztal cells in size, split in two.
+  - **Left: the spec list.** Model, effort, token use, the economics, the tokens so far, the cost per token and the session's cost
+    in HUF, the environment, the working folder, the branch / worktree, what fills the context, and the fill in K and in %.
+  - **Right: the last 2–3 lines it wrote, or the permission buttons.** The buttons answer from the card, without opening the session.
+  - Later: click a row to set that value. Every row carries `data-field` for it; today the rows only show.
+- `SessionWatch/` (new, standalone):
+  - `stats.js` turns a transcript into the facts, incrementally. Usage is counted once per API message (Claude Code repeats it on
+    every content-block line). The context = the last main-thread call's input + cache read/write + output. The composition is
+    an estimate since the last `compact_boundary`.
+  - `perm.js` finds the prompt (a question ending in "?", then numbered choices) on the last screen of a terminal.
+  - `watch.js` builds the cards (no absolute path in them: the folder's name, the worktree's name) and the answer.
+  - `cards.js` / `cards.css` are the shared renderer. `serve.js` + `index.html` are the standalone page (port 8814, START O → **F**).
+  - `prices.json` is `{ format: "vrg-session-prices", version: 1 }` with the API list prices of 2026-11-03 and `usdHuf` 365.
+- The Asztal side:
+  - `claudeterm` keeps a term → { account, session } table (`linked`, `screen`, `write`; a term leaves it when it exits).
+  - A Vezérlő send now starts with `--session-id <uuid>`. A Munkamenetek resume passes its id. A fork passes none (Claude Code picks
+    a new id that we do not know).
+  - IPC `watch.cards`, `watch.answer { account, session, key: 1–9 | esc }`. The answer is written only to a linked terminal, and only a
+    key the prompt on its screen offers. Preload: `vrg.watch`.
+  - `controller.js`: section 3 polls every 3 s, and not while the window is hidden. Section 2 is unchanged.
+  - Registry: `vrg-menu.json` server F `figyelo`. Catalog: `figyelo` (dev, under `dev:ai`, beta). The Kapu is rebuilt.
+- Limits:
+  - The cost is at API list prices; a subscription is not billed per token.
+  - The effort is the account's `settings.json` `effortLevel`; a mid-session change is not in the transcript.
+  - Answering works only for sessions in an Asztal terminal. A session in the Claude app or another CLI shows what it waits for,
+    and its buttons stay disabled.
+  - The prompt reader follows the CLI's current layout, checked against made-up screens only. It is not yet checked against a
+    real permission prompt.
+- Not done: item 4 of the WP-52 local check (dictation lost in the first ~1 s after the pane opens). It is not reproduced here and
+  has no recorded cause; it needs a repro with the microphone.
+- **Tests:**
+  - `SessionWatch/test/watch.test.js` 5 pass. `wp-63.test.js` 5 pass.
+  - `wp-50` / `wp-52` assertions updated for the new `--session-id` / `session` arguments.
+  - `wp-35` pins 149 IPC channels (+ `watch.cards`, `watch.answer`; the `watch` namespace is in the wrapper list). `wp-58`: the new
+    catalog item's Fényjel glyph (`figyelo`).
+  - Full Dashboard suite (`VRG_FULL=H:\VRG\Full`): 536 pass, 0 fail; selftest ok (373 ids).
+  - `check-catalog` ok. `check-start` reports the same 72 lines with or without the new entry (they come from the worktree layout).
+  - The standalone page was checked in the browser pane against this machine's live sessions: two cards, opus-5-5 ≈ 948 Ft and
+    haiku-5-5 ≈ 1 Ft.
+  - Not checked: Electron with a real permission prompt answered from a card, and the 2 × 2 sizing inside a real Lap.

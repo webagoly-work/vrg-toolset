@@ -3,13 +3,14 @@
 // the account / route / model pickers and a live Előszűrő preview (verdict, score, intent, anchors, the text that will be added).
 // Nothing is sent as typed: Küldés → vrg.gate.send → main runs the Előszűrő (Prefilter/) and starts a NEW Claude Code session with the
 // dressed prompt (an independent request in a folder without VRG context, a context request in the repo). Section 2 is the Founder's next
-// part (a placeholder for now). Attachments are ids main issued (main's dialog, recent list, preset folder, camera); the page has no paths.
+// part (a placeholder for now). Section 3 (WP-63) = the Munkamenet-figyelő on the right: a card per running session (SessionWatch/cards.js,
+// polled every 3 s through vrg.watch; a permission prompt of a session in one of our terminals is answered from its card). Attachments are ids main issued (main's dialog, recent list, preset folder, camera); the page has no paths.
 // Keys: Ctrl+Enter sends; Esc closes a menu or the camera. VRGPanes.controller = { mount(el, state, api), unmount(), state() }.
 (function () {
   'use strict';
   const W = typeof window !== 'undefined' ? window : {};
   const P = W.VRGPanes = W.VRGPanes || {};
-  const MAX_TEXT = 8000, MAX_ATTACH = 10, PREVIEW_MS = 600;
+  const MAX_TEXT = 8000, MAX_ATTACH = 10, PREVIEW_MS = 600, WATCH_MS = 3000;
 
   // ------------------------------------------------------------ pure helpers (exported for tests)
   const MODES = ['simple', 'detailed'];
@@ -119,17 +120,36 @@
       // section 2: the Founder's next part
       const s2 = el('section', 's2');
       s2.append(el('h4', null, 'Második szakasz', 'Section 2: coming next'), el('p', 'none', 'Hamarosan: a vezérlő második része.'));
-      root.append(s1, s2);
+      // section 3 (WP-63): the running sessions, one 2 × 2 card each
+      const s3 = this.s3 = el('section', 's3');
+      this.cards = el('div', 'cards');
+      s3.append(el('h4', null, 'Futó munkamenetek', 'Section 3: running sessions (Munkamenet-figyelő)'), this.cards);
+      root.append(s1, s2, s3);
+      this.watchTick();
       this.onKey = e => { if (e.key === 'Escape') { this.closeMenu(); this.stopCamera(); } };
       root.addEventListener('keydown', this.onKey);
       this.setMode(this.st.mode, true);
       this.drawChips();
       if (this.text.value) this.schedule();
     },
-    unmount() { clearTimeout(this.timer); this.stopCamera(); this.closeMenu(); if (this.root) this.root.innerHTML = ''; this.root = null; this.gone = true; },
+    unmount() { clearTimeout(this.timer); clearTimeout(this.watchTimer); this.stopCamera(); this.closeMenu(); if (this.root) this.root.innerHTML = ''; this.root = null; this.gone = true; },
     state() { return { ...this.st }; },
     saveState() { if (this.api && this.api.setState) { try { this.api.setState(this.state()); } catch (e) {} } },
     say(text, bad) { this.msg.hidden = !text; this.msg.textContent = text || ''; this.msg.dataset.bad = bad ? '1' : ''; },
+
+    // ---------------------------------------------------------- section 3: the Munkamenet-figyelő cards
+    async watchTick() {
+      clearTimeout(this.watchTimer);
+      if (this.gone) return;
+      const C = W.VRGSessionCards;
+      if (!C || !this.vrg || !this.vrg.watch) { this.cards.textContent = 'Ebben a változatban nincs Munkamenet-figyelő.'; return; }
+      if (typeof document === 'undefined' || !document.hidden) {
+        let r; try { r = await this.vrg.watch.cards(); } catch (e) { r = { ok: false, hu: 'Nem olvasható.' }; }
+        if (this.gone) return;
+        C.render(this.cards, r, { answer: (c, key) => this.vrg.watch.answer(c.account, c.session, key).then(x => { setTimeout(() => this.watchTick(), 400); return x; }) });
+      }
+      this.watchTimer = setTimeout(() => this.watchTick(), WATCH_MS);
+    },
 
     setMode(m, quiet) {
       this.st.mode = m === 'detailed' ? 'detailed' : 'simple';

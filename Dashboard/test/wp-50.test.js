@@ -98,7 +98,7 @@ test('resume: --resume in the session folder; fork, remote; live refused unless 
   const s = createSessions({ roots: [{ account: 'A', dir: fx.a }, { account: 'B', dir: fx.b }], claudeterm: rec.claudeterm, now: () => NOW });
   assert.strictEqual(s.resume({ account: 'A', session: ID1 }).term, 't7');
   assert.deepStrictEqual(rec.calls[0], { account: 'A', cwd: fx.work, extraArgs: ['--resume', ID1],
-    deco: { origin: 'local', account: 'A', session: ID1, title: 'GO MOBILE then build the APK' } });   // WP-51: the board labels ride along
+    deco: { origin: 'local', account: 'A', session: ID1, title: 'GO MOBILE then build the APK' }, session: ID1 });   // WP-51: the board labels ride along; WP-63: the link
   assert.ok(require('../shell/lib/sheets.js').validDeco(rec.calls[0].deco));
   s.resume({ account: 'A', session: ID1, fork: true });
   assert.deepStrictEqual(rec.calls[1].extraArgs, ['--resume', ID1, '--fork-session']);

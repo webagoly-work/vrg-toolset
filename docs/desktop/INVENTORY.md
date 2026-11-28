@@ -5,22 +5,22 @@
 
 | Source | Rows |
 |---|---:|
-| START registry (launcher/vrg-menu.json) | 171 |
+| START registry (launcher/vrg-menu.json) | 182 |
 | Features map (notes/features, outside git) | 105 |
-| VRG Irányítópult (Dashboard/) | 101 |
+| VRG Irányítópult (Dashboard/) | 102 |
 | Varler Console pages | 51 |
-| VRG Mobile features | 72 |
-| VRG Stack | 24 |
-| CLI tools | 23 |
+| VRG Mobile features | 75 |
+| VRG Stack | 36 |
+| CLI tools | 25 |
 | Prompt library | 8 |
 | Agents, hooks, MCP | 17 |
 | Firmware | 4 |
-| Shared libraries | 8 |
+| Shared libraries | 10 |
 | Docs packs + GO phrases | 32 |
-| Top-level folders + launcher parts | 34 |
-| **Total** | **650** |
+| Top-level folders + launcher parts | 35 |
+| **Total** | **682** |
 
-## START registry (launcher/vrg-menu.json) (171)
+## START registry (launcher/vrg-menu.json) (182)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
@@ -78,14 +78,24 @@
 | `menu:proj:R/4` | Rétegverem · Konnektóm fájlként | START R 4 · {stack}\connectome.html | start.action | projects/R | szerver nélkül, frissítés gomb nélkül |
 | `menu:proj:R/5` | Rétegverem · Holo · polip ⇄ gömb | START R 5 · C:\Windows\System32\rundll32.exe | start.action | projects/R | pályák, :8806 |
 | `menu:proj:R/6` | Rétegverem · Holo fájlként | START R 6 · {stack}\orb.html | start.action | projects/R | szerver nélkül |
-| `menu:proj:R/7` | Rétegverem · Rétegek | START R 7 · {stack}\layers.html | start.action | projects/R | robbantott izometrikus rétegnézet |
+| `menu:proj:R/7` | Rétegverem · Rétegek | START R 7 · {stack}\viewer.html | start.action | projects/R | Rétegverem: minden réteg a bájtjaiból, izometrikus síkokon (a régi gráf a Nézet menüben) |
+| `menu:proj:R/H` | Rétegverem · Érintésnyom | START R H · server stack | start.action | projects/R | a munka a rétegeken: élő, visszajátszás, napló; :8806 |
 | `menu:proj:R/8` | Rétegverem · Ötletfolyam | START R 8 · {stack}\lineage.html | start.action | projects/R | az ötletek folyama az időben (I réteg) |
 | `menu:proj:R/9` | Rétegverem · Vezérlőterem | START R 9 · {stack}\control.html | start.action | projects/R | ügynökök, briefek, memória, kódszavak, használat (A réteg) |
 | `menu:proj:R/0` | Rétegverem · Commit-pixel | START R 0 · {stack}\commits.html | start.action | projects/R | a git történet napi rácsban, ágakkal (R réteg) |
 | `menu:proj:R/N` | Rétegverem · Döntésnapló | START R N · {stack}\decisions.html | start.action | projects/R | minden nyitott kérdés egy listában, A/B/C prompttal (Q réteg) |
 | `menu:proj:R/M` | Rétegverem · Vonaltérkép | START R M · {stack}\metro.html | start.action | projects/R | a DevLog vonalai metróként, csendes szakaszokkal (L réteg) |
 | `menu:proj:R/F` | Rétegverem · Futásnapló | START R F · {stack}\runs.html | start.action | projects/R | a futások naponta, párhuzamos sávokon (U réteg) |
-| `menu:proj:R/L` | Rétegverem · Thread Board | START R L · {full}\notes\devlog\BOARD.html | start.action | projects/R | minden szál: mi épült már meg és mi még nem (DevLog) |
+| `menu:proj:R/L` | Rétegverem · Füzértábla | START R L · {stack}\board.html | start.action | projects/R | a szálak pillérként: mi épült, mi nem, mi tűnik késznek (E réteg; a régi Thread Board helyén) |
+| `menu:proj:R/J` | Rétegverem · Jelzéstábla | START R J · {stack}\jelzesek.html | start.action | projects/R | a J réteg: minden jelzés pillérenként, a legrosszabb elöl, mindegyiknél ami megszünteti |
+| `menu:proj:R/W` | Rétegverem · Ki kicsoda | START R W · {stack}\szereplok.html | start.action | projects/R | a W réteg: emberek szerepkör szerint, fiókok, a Tanács székei és amit birtokolnak, gazdátlan munka |
+| `menu:proj:R/Y` | Rétegverem · Figyelemtérkép | START R Y · {stack}\kerdesek.html | start.action | projects/R | az S réteg: hova ment a figyelem pillérenként hetente, a visszatérő kérések, ami nem lett munka |
+| `menu:proj:R/U` | Rétegverem · Munkanaptár | START R U · {stack}\munkak.html | start.action | projects/R | az M réteg: minden munka egy sáv az első fájltól az utolsóig, alatta az eszközei (csak kódok) |
+| `menu:proj:R/Z` | Rétegverem · Műhelyasztal | START R Z · {stack}\eszkozok.html | start.action | projects/R | a D réteg: vázlat, firmware, lap; mit futtat melyik lap, és mennyire régi |
+| `menu:proj:R/V` | Rétegverem · Ruhatár | START R V · {stack}\latvany.html | start.action | projects/R | a V réteg: melyik oldal milyen látványt visel, hol tért el, és mi szinkronizálja |
+| `menu:proj:R/G` | Rétegverem · Licencnapló | START R G · {stack}\kulso.html | start.action | projects/R | az O réteg: minden függőség licence, rögzítése, használói, és mit kér a CLAUDE.md |
+| `menu:proj:R/P` | Rétegverem · Tesztfal | START R P · {stack}\probak.html | start.action | projects/R | a P réteg: minden teszt futásai csíkban, piros ahol eltört, és ami újrafuttatja |
+| `menu:proj:R/I` | Rétegverem · Ajtótérkép | START R I · {stack}\ajtok.html | start.action | projects/R | az N réteg: minden ajtó (START, szerverek, programok, Asztal, Mobile), mit nyit, és megvan-e még |
 | `menu:proj:R/A` | Rétegverem · Archívum | START R A · {repo}\Archive\vrg-archive.html | start.action | projects/R | minden egyszeri interaktív oldal, amit Claude készített |
 | `menu:proj:R/K` | Rétegverem · Konnektóm-labor | START R K · {repo}\Archive\files\konnektom-labor.html | start.action | projects/R | muslica-agy, Stack-agy, Holo, rétegek, üres memóriaháló |
 | `menu:proj:R/S` | Rétegverem · Kisokos 3D | START R S · {node} stack.js kisokos ; C:\Windows\System32\rundll32.exe url.dll,FileProtocolHandler {stack}\kisokos.html | start.action | projects/R | a tudás kockákban a villanyszerelés-gömb körül (K réteg) |
@@ -167,6 +177,7 @@
 | `srv:stack` | Rétegverem · Konnektóm | :8806 · {stack}\serve.js | server | servers |  |
 | `srv:munkavaszon` | Munkavászon · Claude munkamenet élőben | :8810 · {repo}\SessionCanvas\serve.js | server | servers |  |
 | `srv:bongeszo` | VRG Böngésző · olvasó, dokumentumkereső, javaslatok | :8812 · {repo}\Browser\serve.js | server | servers |  |
+| `srv:figyelo` | Munkamenet-figyelő · futó Claude munkamenetek kártyán | :8814 · {repo}\SessionWatch\serve.js | server | servers |  |
 | `menu:prog:1` | Chrome | {full}\tools\chrome\chrome.exe | program | programs |  |
 | `menu:prog:2` | Opera GX | {full}\programs\opera-gx\opera.exe | program | programs | optional |
 | `menu:prog:3` | Zen | {zen} | program | programs | optional |
@@ -306,7 +317,7 @@
 | `feat:x10` | FlyBrainLab |  | program · tier 2 | Third-party programs | Neuro research tool, repaired without reinstall; use hemibrain. |
 | `feat:x11` | Android toolchain | Mobile/mobile.cmd | program · tier 3 | Third-party programs | Gradle and adb for VRG Mobile; no JDK yet for the Console APK. |
 
-## VRG Irányítópult (Dashboard/) (101)
+## VRG Irányítópult (Dashboard/) (102)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
@@ -387,6 +398,7 @@
 | `dashlib:paths` | lib/paths.js | Dashboard/shell/lib/paths.js | module | shell/lib | paths.js — the only module that knows where personal state lives (CONTRACT §5). |
 | `dashlib:phonelink` | lib/phonelink.js | Dashboard/shell/lib/phonelink.js | module | shell/lib | phonelink.js — the VRG Asztal's Telefon panel (WP-49, 2026-11-14): one click finds this PC's radios (Wi-Fi, a Mobile hotspot, |
 | `dashlib:ports` | lib/ports.js | Dashboard/shell/lib/ports.js | module | shell/lib | ports.js — server ports probed on 127.0.0.1, starting and opening registry servers. |
+| `dashlib:postit` | lib/postit.js | Dashboard/shell/lib/postit.js | module | shell/lib | postit.js — the Post-it overlay of the VRG Asztal (WP-62, docs/notes/POSTIT.md). Testers pin notes to a point of any screen; |
 | `dashlib:presets` | lib/presets.js | Dashboard/shell/lib/presets.js | module | shell/lib | presets.js — presets and feeds (WP-29): a registry of named lookups (config/presets.json + <userDir>/presets.json) that run as jobs, |
 | `dashlib:programs` | lib/programs.js | Dashboard/shell/lib/programs.js | module | shell/lib | programs.js — third-party programs the VRG Asztal installs into Full\programs (WP-45). |
 | `dashlib:pty` | lib/pty.js | Dashboard/shell/lib/pty.js | module | shell/lib | pty.js — the terminal manager (WP-14). Profiles come from config/profiles.json; the page only ever names a profile id, |
@@ -468,7 +480,7 @@
 | `console:trace` | Ügynöknyom (agent trace) | Console/www/js/trace + relay :8134 | feature | dev |  |
 | `console:ring` | Varler SUI gyűrű (HUD) | Console/www/js/ring.js + Console/design/tokens.json | design component | look |  |
 
-## VRG Mobile features (72)
+## VRG Mobile features (75)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
@@ -542,39 +554,54 @@
 | `mobile:M68` | Böngésző | docs/mobile/WP/M68.md · feature-web | phone feature | VRG Mobile | munkához böngészés a telefonon / real browsing on the phone |
 | `mobile:M69` | Jegyzetek | docs/mobile/WP/M69.md · feature-notes | phone feature | VRG Mobile | the central Notes app, with versions and origins |
 | `mobile:M70` | VRG Füzet | docs/mobile/WP/M70.md · feature-notebook | phone feature | VRG Mobile | the malleable notebook, forked from the Sketcher |
+| `mobile:M71` | Sarok (in `sketch`, phone and Desktop) | docs/mobile/WP/M71.md | phone feature | VRG Mobile | a photo's direction and lens from the room's corners |
+| `mobile:M72` | VRG mérőkártya (in `sketch`, phone and Desktop) | docs/mobile/WP/M72.md | phone feature | VRG Mobile | the Síkmérés's reference found in the photo |
+| `mobile:M73` | Post-it | docs/mobile/WP/M73.md · feature-postit | phone feature | VRG Mobile | notes pinned to a point of any screen — with the Desktop's WP-62 |
 | `mobile:M15` | Logó kezdőlap | GO-LOGO.md (planned) | phone feature · planned | VRG Mobile | the two-state Varler logo home page |
 | `mobile:catalogue` | Mobile eszközkatalógus | Mobile/catalogue/tools.json | registry | VRG Mobile | 24 tools listed for the phone |
 
-## VRG Stack (24)
+## VRG Stack (36)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
+| `stack:ajtok` | VRG Ajtótérkép | Stack/ajtok.html (:8806) | page | VRG Stack |  |
+| `stack:board` | VRG Füzértábla | Stack/board.html (:8806) | page | VRG Stack |  |
 | `stack:commits` | VRG Commit-pixel | Stack/commits.html (:8806) | page | VRG Stack |  |
 | `stack:connectome` | VRG Konnektóm | Stack/connectome.html (:8806) | page | VRG Stack |  |
 | `stack:control` | VRG Vezérlőterem | Stack/control.html (:8806) | page | VRG Stack |  |
 | `stack:decisions` | VRG Döntésnapló | Stack/decisions.html (:8806) | page | VRG Stack |  |
+| `stack:erintesnyom` | VRG Érintésnyom | Stack/erintesnyom.html (:8806) | page | VRG Stack |  |
+| `stack:eszkozok` | VRG Műhelyasztal | Stack/eszkozok.html (:8806) | page | VRG Stack |  |
+| `stack:jelzesek` | VRG Jelzéstábla | Stack/jelzesek.html (:8806) | page | VRG Stack |  |
+| `stack:kerdesek` | VRG Figyelemtérkép | Stack/kerdesek.html (:8806) | page | VRG Stack |  |
 | `stack:kisokos` | VRG Kisokos 3D | Stack/kisokos.html (:8806) | page | VRG Stack |  |
+| `stack:kulso` | VRG Licencnapló | Stack/kulso.html (:8806) | page | VRG Stack |  |
+| `stack:latvany` | VRG Ruhatár | Stack/latvany.html (:8806) | page | VRG Stack |  |
 | `stack:layers` | VRG Rétegek | Stack/layers.html (:8806) | page | VRG Stack |  |
 | `stack:lineage` | VRG Ötletfolyam | Stack/lineage.html (:8806) | page | VRG Stack |  |
 | `stack:metro` | VRG Vonaltérkép | Stack/metro.html (:8806) | page | VRG Stack |  |
+| `stack:munkak` | VRG Munkanaptár | Stack/munkak.html (:8806) | page | VRG Stack |  |
 | `stack:orb` | VRG Holo | Stack/orb.html (:8806) | page | VRG Stack |  |
+| `stack:probak` | VRG Tesztfal | Stack/probak.html (:8806) | page | VRG Stack |  |
 | `stack:replay` | VRG Visszajátszás | Stack/replay.html (:8806) | page | VRG Stack |  |
 | `stack:runs` | VRG Futásnapló | Stack/runs.html (:8806) | page | VRG Stack |  |
 | `stack:stack-search` | VRG Rétegverem | Stack/stack-search.html (:8806) | page | VRG Stack |  |
+| `stack:szereplok` | VRG Ki kicsoda | Stack/szereplok.html (:8806) | page | VRG Stack |  |
+| `stack:viewer` | VRG Rétegverem | Stack/viewer.html (:8806) | page | VRG Stack |  |
 | `stack:cli` | stack.js (CLI) | Stack/stack.js | cli | VRG Stack | VRG Stack — one command for everything. Cheap first: an answer is a few lines, not files. |
 | `stack:mcp` | vrg-stack MCP szerver | Stack/mcp/server.js | mcp server | VRG Stack |  |
 | `layer:F` | Réteg F · Featured | VRG Desktop Dashboard (notes/dashboard) | stack layer | layers | its page, per Stack/LAYERS.md |
 | `layer:I` | Réteg I · Ideas | Ötletfolyam, Stack/lineage.html (2026-11-09; the MindMap view of VRG_idea_timeline.mindmap.json stays) | stack layer | layers | its page, per Stack/LAYERS.md |
 | `layer:Q` | Réteg Q · Decisions | Döntésnapló, Stack/decisions.html (2026-11-09) | stack layer | layers | its page, per Stack/LAYERS.md |
-| `layer:L` | Réteg L · DevLog | Thread Board, H:\VRG\Full\notes\devlog\BOARD.html (START F) · Vonaltérkép, Stack/metro.html (2026-11-09, START R → M) | stack layer | layers | its page, per Stack/LAYERS.md |
+| `layer:L` | Réteg L · DevLog | Füzértábla, Stack/board.html (the Thread Board's successor, START R → L) · Vonaltérkép, Stack/metro.html (2026-11-09, S… | stack layer | layers | its page, per Stack/LAYERS.md |
 | `layer:A` | Réteg A · Agentic | Vezérlőterem, Stack/control.html (2026-11-09; the Varler Console live trace, Console/, START W, still shows the *runnin… | stack layer | layers | its page, per Stack/LAYERS.md |
 | `layer:U` | Réteg U · Futás | Futásnapló, Stack/runs.html (2026-11-09, START R → F) · replay.html (Visszajátszás): one session step by step, files an… | stack layer | layers | its page, per Stack/LAYERS.md |
 | `layer:R` | Réteg R · DevRepo | Commit-pixel, Stack/commits.html (2026-11-09; the MindMap view of VRG_devrep.mindmap.json stays) | stack layer | layers | its page, per Stack/LAYERS.md |
-| `layer:C` | Réteg C · Code | Kódváros (CodeCity) | stack layer | layers | its page, per Stack/LAYERS.md |
+| `layer:C` | Réteg C · Code | Kódváros (CodeCity); since 2026-11-27 the import graph (Függőségek) puts every importing or imported file under its fol… | stack layer | layers | its page, per Stack/LAYERS.md |
 | `layer:G` | Réteg G · Data Globe | Gömb (Solomon/dist/vrg-solomon.html, START T) | stack layer | layers | its page, per Stack/LAYERS.md |
 | `layer:Z` | Réteg Z · Codec | — | stack layer | layers | its page, per Stack/LAYERS.md |
 
-## CLI tools (23)
+## CLI tools (25)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
@@ -587,10 +614,12 @@
 | `tool:build-mobile-tools` | tools/build-mobile-tools.js | tools/build-mobile-tools.js | cli script | tools | tools/build-mobile-tools.js — writes Mobile/catalogue/tools.json, which tool owns which paths, for |
 | `tool:check-catalog` | tools/check-catalog.js | tools/check-catalog.js | cli script | tools | check-catalog.js — checks launcher/vrg-catalog.json (WHAT exists) against vrg-menu.json (HOW to run) and the features map. |
 | `tool:check-hub` | tools/check-hub.js | tools/check-hub.js | cli script | tools | check-hub.js — gate for VRG Kapu, run after build-hub.js. |
+| `tool:check-layer-letters` | tools/check-layer-letters.js | tools/check-layer-letters.js | cli script | tools | VRG Stack — a layer letter means one layer on every branch (STK-P214). |
 | `tool:check-start` | tools/check-start.js | tools/check-start.js | cli script | tools | check-start.js — keep the START launcher honest. |
 | `tool:council-debate` | tools/council-debate.js | tools/council-debate.js | cli script | tools | council-debate.js — checks a seat debate record (docs/council/04_DEBATE-PROTOCOL.md). |
 | `tool:council-gate` | tools/council-gate.js | tools/council-gate.js | cli script | tools | council-gate.js — the Hand's budget gate, a PreToolUse hook. The Council can |
 | `tool:divergence` | tools/divergence.js | tools/divergence.js | cli script | tools | The Divergence board: signals on the divergence ring, each one a way into a piece of work. |
+| `tool:events-sync` | tools/events-sync.js | tools/events-sync.js | cli script | tools | events-sync.js — keep the Munkavászon's inline copy of the event spine in step with its source. |
 | `tool:fetch-vendor` | tools/fetch-vendor.js | tools/fetch-vendor.js | cli script | tools | fetch-vendor.js — pull the third-party components listed in |
 | `tool:hub-sign` | tools/hub-sign.js | tools/hub-sign.js | cli script | tools | hub-sign.js — the owner's signature on the VRG Kapu allowed list. |
 | `tool:melyviz-sync` | tools/melyviz-sync.js | tools/melyviz-sync.js | cli script | tools | melyviz-sync.js — keep every app's copy of the Mélyvíz style in step. |
@@ -646,17 +675,19 @@
 | `fw:planner-cyd` | planner-cyd | Firmware/planner-cyd | firmware | firmware | Planner CYD: desk dashboard and remote for the Varler Planner |
 | `fw:servicekit-cyd` | ServiceKit CYD | ServiceKitCYD/ | firmware | firmware | ServiceKit CYD |
 
-## Shared libraries (8)
+## Shared libraries (10)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
 | `lib:fenyjel` | fenyjel | shared/fenyjel | library | shared |  |
 | `lib:grafit` | grafit.css | shared/grafit.css | stylesheet | shared |  |
 | `lib:melyviz` | melyviz.css | shared/melyviz.css | stylesheet | shared |  |
+| `lib:postit` | postit | shared/postit | library | shared |  |
 | `lib:rajztar` | rajztar | shared/rajztar | library | shared | Rajztár: the drawing and document data store |
 | `lib:sidepanel` | sidepanel | shared/sidepanel | library | shared | VRG Oldalpanel (Side panel) — `shared/sidepanel/` |
 | `lib:varler-doc` | varler-doc | shared/varler-doc | library | shared |  |
 | `lib:varler-logo` | varler-logo | shared/varler-logo | library | shared | Varler logo — animated v1 and the divergence ring |
+| `lib:vrg-events` | vrg-events | shared/vrg-events | library | shared |  |
 | `lib:vrg-ui-kit` | vrg-ui-kit | shared/vrg-ui-kit | library | shared | VRG UI Kit v1.1 — "Mérőpult" |
 
 ## Docs packs + GO phrases (32)
@@ -696,7 +727,7 @@
 | `go:route` | GO ROUTE | GO-ROUTE.md | codephrase brief | GO | GO ROUTE — new wiring features, with the Budakalász job as the basis and a PCB-style autorouter as the model |
 | `go:variant` | GO VARIANT | GO-VARIANT.md | codephrase brief | GO | GO VARIANT — make a Variant Sketcher for one kind of job |
 
-## Top-level folders + launcher parts (34)
+## Top-level folders + launcher parts (35)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
@@ -723,6 +754,7 @@
 | `dir:ServiceKitCYD` | ServiceKitCYD | ServiceKitCYD/ | top-level folder | repo | ServiceKit CYD |
 | `dir:ServiceKitPhone` | ServiceKitPhone | ServiceKitPhone/ | top-level folder | repo | ServiceKit Phone |
 | `dir:SessionCanvas` | SessionCanvas | SessionCanvas/ | top-level folder | repo | VRG Munkavászon (Session Canvas) |
+| `dir:SessionWatch` | SessionWatch | SessionWatch/ | top-level folder | repo | Munkamenet-figyelő (SessionWatch) |
 | `dir:Sketcher` | Sketcher | Sketcher/ | top-level folder | repo |  |
 | `dir:Solomon` | Solomon | Solomon/ | top-level folder | repo |  |
 | `dir:Stack` | Stack | Stack/ | top-level folder | repo | VRG Stack (Rétegverem): read this first |

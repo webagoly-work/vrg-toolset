@@ -545,6 +545,10 @@
 [data-pane][data-kind="controller"] [hidden] { display: none !important; }
 [data-pane][data-kind="controller"] > [data-role="s1"] { flex: 3 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 [data-pane][data-kind="controller"] > [data-role="s2"] { flex: 1 1 0; min-width: 160px; border-left: 1px dashed var(--mv-line); padding-left: 10px; }
+/* section 3 (WP-63): the Munkamenet-figyelő cards on the right; a card = 2 × 2 cells of the 4 × 4 Lap (half its width and height) */
+[data-pane][data-kind="controller"] > [data-role="s3"] { flex: 3 1 0; min-width: 300px; border-left: 1px dashed var(--mv-line); padding-left: 10px; overflow: auto; }
+[data-pane][data-kind="controller"] [data-role="cards"] { --sw-card-w: max(380px, calc(50vw - 40px)); --sw-card-h: max(200px, calc(50vh - 60px)); }
+[data-pane][data-kind="controller"] [data-role="cards"] button { font-size: 12px; }
 [data-pane][data-kind="controller"] h3, [data-pane][data-kind="controller"] h4 { margin: 0; font: 600 11px/1 var(--mv-voice); letter-spacing: .14em; text-transform: uppercase; color: var(--mv-warm); }
 [data-pane][data-kind="controller"] h4 { color: var(--mv-dim); margin-bottom: 6px; }
 [data-pane][data-kind="controller"] [data-role="head"] { display: flex; align-items: center; gap: 8px; }

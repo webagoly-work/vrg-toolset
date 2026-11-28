@@ -37,7 +37,7 @@
     commit: ['git', 'run', 'Commit'], gitlog: ['notes', 'run', 'Napló'], 'claude-code': ['claude', 'link', 'Claude'],
     chat: ['claude', 'link', 'Oldalchat'], context: ['stack', 'link', 'Kontextus'], council: ['account', 'link', 'Tanács'],
     prompts: ['notes', 'link', 'Promptok'], go: ['launch', 'run', 'GO'], trace: ['pulse', 'link', 'Nyom'],
-    sessions: ['sheets', 'link', 'Munkamenet'], controller: ['control', 'link', 'Vezérlő'], munkavaszon: ['desk', 'link', 'Munkavászon'],
+    sessions: ['sheets', 'link', 'Munkamenet'], controller: ['control', 'link', 'Vezérlő'], munkavaszon: ['desk', 'link', 'Munkavászon'], figyelo: ['sheets', 'link', 'Figyelő'],
     stack: ['stack', 'know', 'Rétegverem'], 'stack.connectome': ['net', 'know', 'Konnektóm'], 'stack.orb': ['sphere', 'know', 'Holo'],
     'stack.layers': ['stack', 'know', 'Rétegek'], 'layer.l': ['map', 'know', 'Vonalak'], threadboard: ['sheets', 'know', 'Threads'],
     // the Stack's own pages (the Stack-layers line): Érintésnyom and the nine layer boards

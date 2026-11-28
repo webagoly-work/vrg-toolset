@@ -1,0 +1,32 @@
+/* cards.css — Munkamenet-figyelő cards. Colours come from the Mélyvíz variables when the host has them (the VRG Asztal), else the
+   fallbacks below. A card is 2 × 2 cells of the Asztal's 4 × 4 grid: --sw-card-w / --sw-card-h set it (half the width, half the height). */
+.sw-grid { --sw-bg: var(--mv-bg, #0b1418); --sw-raised: var(--mv-raised, #12212a); --sw-line: var(--mv-line, #24414d); --sw-text: var(--mv-text, #d9ecef);
+  --sw-dim: var(--mv-dim, #86a4ab); --sw-accent: var(--mv-accent, #4fd1c5); --sw-warm: var(--mv-warm, #f2b36b); --sw-bad: var(--mv-bad, #ff7a7a);
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--sw-card-w, 440px), 1fr)); gap: 10px; align-content: start; }
+.sw-card { display: flex; flex-direction: column; min-height: var(--sw-card-h, 230px); background: var(--sw-raised); color: var(--sw-text);
+  border: 1px solid var(--sw-line); border-radius: 6px; overflow: hidden; font: 12px/1.35 system-ui, sans-serif; }
+.sw-card[data-perm="1"] { border-color: var(--sw-warm); box-shadow: 0 0 0 1px var(--sw-warm); }
+.sw-head { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--sw-line); }
+.sw-dot { color: var(--sw-dim); } .sw-card[data-live="1"] .sw-dot { color: var(--sw-accent); }
+.sw-title { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.sw-open { background: none; border: 1px solid var(--sw-line); color: var(--sw-dim); border-radius: 4px; cursor: pointer; padding: 1px 6px; }
+.sw-body { flex: 1 1 auto; display: grid; grid-template-columns: 1fr 1fr; min-height: 0; }
+.sw-left { padding: 6px 8px; border-right: 1px solid var(--sw-line); min-width: 0; overflow: auto; }
+.sw-spec { display: grid; grid-template-columns: auto 1fr; gap: 1px 8px; margin: 0; }
+.sw-spec dt { color: var(--sw-dim); white-space: nowrap; }
+.sw-spec dd { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sw-bar { margin-top: 6px; height: 8px; background: var(--sw-bg); border: 1px solid var(--sw-line); border-radius: 3px; overflow: hidden; }
+.sw-fill { display: flex; height: 100%; min-width: 2px; }
+.sw-fill i { display: block; height: 100%; }
+.sw-k-system { background: #5b7c99; } .sw-k-user { background: #f2b36b; } .sw-k-assistant { background: #4fd1c5; }
+.sw-k-toolUse { background: #a78bfa; } .sw-k-toolResult { background: #7dd3fc; } .sw-k-attachment { background: #94a3b8; }
+.sw-legend { margin: 3px 0 0; color: var(--sw-dim); font-size: 11px; }
+.sw-right { padding: 6px 8px; min-width: 0; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+.sw-line { margin: 0; padding: 3px 6px; background: var(--sw-bg); border-radius: 4px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; }
+.sw-wait { margin: 0; color: var(--sw-warm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sw-none, .sw-empty, .sw-note { margin: 0; color: var(--sw-dim); }
+.sw-q { margin: 0; font-weight: 600; color: var(--sw-warm); }
+.sw-btns { display: flex; flex-direction: column; gap: 4px; }
+.sw-ans { text-align: left; background: var(--sw-bg); color: var(--sw-text); border: 1px solid var(--sw-line); border-radius: 4px; padding: 5px 8px; cursor: pointer; }
+.sw-ans:hover:not(:disabled) { border-color: var(--sw-accent); }
+.sw-ans:disabled { color: var(--sw-dim); cursor: default; }

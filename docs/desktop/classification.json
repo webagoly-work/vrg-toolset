@@ -662,6 +662,18 @@
    "reason": "a build / test / serve action of START R, drawn behind stack"
   },
   {
+   "id": "menu:proj:R/H",
+   "name": "Rétegverem · Érintésnyom",
+   "source": "vrg-menu",
+   "type": "command",
+   "qualifier": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "stack",
+   "unit": "",
+   "reason": "a build / test / serve action of START R, drawn behind stack"
+  },
+  {
    "id": "menu:proj:R/8",
    "name": "Rétegverem · Ötletfolyam",
    "source": "vrg-menu",
@@ -735,7 +747,115 @@
   },
   {
    "id": "menu:proj:R/L",
-   "name": "Rétegverem · Thread Board",
+   "name": "Rétegverem · Füzértábla",
+   "source": "vrg-menu",
+   "type": "command",
+   "qualifier": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "stack",
+   "unit": "",
+   "reason": "a build / test / serve action of START R, drawn behind stack"
+  },
+  {
+   "id": "menu:proj:R/J",
+   "name": "Rétegverem · Jelzéstábla",
+   "source": "vrg-menu",
+   "type": "command",
+   "qualifier": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "stack",
+   "unit": "",
+   "reason": "a build / test / serve action of START R, drawn behind stack"
+  },
+  {
+   "id": "menu:proj:R/W",
+   "name": "Rétegverem · Ki kicsoda",
+   "source": "vrg-menu",
+   "type": "command",
+   "qualifier": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "stack",
+   "unit": "",
+   "reason": "a build / test / serve action of START R, drawn behind stack"
+  },
+  {
+   "id": "menu:proj:R/Y",
+   "name": "Rétegverem · Figyelemtérkép",
+   "source": "vrg-menu",
+   "type": "command",
+   "qualifier": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "stack",
+   "unit": "",
+   "reason": "a build / test / serve action of START R, drawn behind stack"
+  },
+  {
+   "id": "menu:proj:R/U",
+   "name": "Rétegverem · Munkanaptár",
+   "source": "vrg-menu",
+   "type": "command",
+   "qualifier": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "stack",
+   "unit": "",
+   "reason": "a build / test / serve action of START R, drawn behind stack"
+  },
+  {
+   "id": "menu:proj:R/Z",
+   "name": "Rétegverem · Műhelyasztal",
+   "source": "vrg-menu",
+   "type": "command",
+   "qualifier": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "stack",
+   "unit": "",
+   "reason": "a build / test / serve action of START R, drawn behind stack"
+  },
+  {
+   "id": "menu:proj:R/V",
+   "name": "Rétegverem · Ruhatár",
+   "source": "vrg-menu",
+   "type": "command",
+   "qualifier": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "stack",
+   "unit": "",
+   "reason": "a build / test / serve action of START R, drawn behind stack"
+  },
+  {
+   "id": "menu:proj:R/G",
+   "name": "Rétegverem · Licencnapló",
+   "source": "vrg-menu",
+   "type": "command",
+   "qualifier": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "stack",
+   "unit": "",
+   "reason": "a build / test / serve action of START R, drawn behind stack"
+  },
+  {
+   "id": "menu:proj:R/P",
+   "name": "Rétegverem · Tesztfal",
+   "source": "vrg-menu",
+   "type": "command",
+   "qualifier": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "stack",
+   "unit": "",
+   "reason": "a build / test / serve action of START R, drawn behind stack"
+  },
+  {
+   "id": "menu:proj:R/I",
+   "name": "Rétegverem · Ajtótérkép",
    "source": "vrg-menu",
    "type": "command",
    "qualifier": "",
@@ -1716,6 +1836,18 @@
    "parent": "browser",
    "unit": "",
    "reason": "background process with a port: Dev, behind browser"
+  },
+  {
+   "id": "srv:figyelo",
+   "name": "Munkamenet-figyelő · futó Claude munkamenetek kártyán",
+   "source": "vrg-menu",
+   "type": "service",
+   "qualifier": "local server",
+   "scope": "open",
+   "level": "dev",
+   "parent": "figyelo",
+   "unit": "",
+   "reason": "background process with a port: Dev, behind figyelo"
   },
   {
    "id": "menu:prog:1",
@@ -2946,7 +3078,7 @@
    "name": "DevLog board + Thread Board",
    "source": "features",
    "type": "view",
-   "qualifier": "dev threads",
+   "qualifier": "dev threads · E layer",
    "scope": "open",
    "level": "dev",
    "parent": "stack",
@@ -4228,6 +4360,18 @@
   {
    "id": "dashlib:ports",
    "name": "lib/ports.js",
+   "source": "dashboard",
+   "type": "module",
+   "qualifier": "",
+   "scope": "internal",
+   "level": "",
+   "parent": "desktop",
+   "unit": "",
+   "reason": "internal code unit"
+  },
+  {
+   "id": "dashlib:postit",
+   "name": "lib/postit.js",
    "source": "dashboard",
    "type": "module",
    "qualifier": "",
@@ -5978,6 +6122,42 @@
    "reason": "planned"
   },
   {
+   "id": "mobile:M71",
+   "name": "Sarok (in `sketch`, phone and Desktop)",
+   "source": "mobile",
+   "type": "feature module",
+   "qualifier": "companion app",
+   "scope": "roadmap",
+   "level": "",
+   "parent": "mobile",
+   "unit": "",
+   "reason": "planned"
+  },
+  {
+   "id": "mobile:M72",
+   "name": "VRG mérőkártya (in `sketch`, phone and Desktop)",
+   "source": "mobile",
+   "type": "feature module",
+   "qualifier": "companion app",
+   "scope": "roadmap",
+   "level": "",
+   "parent": "mobile",
+   "unit": "",
+   "reason": "planned"
+  },
+  {
+   "id": "mobile:M73",
+   "name": "Post-it",
+   "source": "mobile",
+   "type": "feature module",
+   "qualifier": "companion app",
+   "scope": "roadmap",
+   "level": "",
+   "parent": "mobile",
+   "unit": "",
+   "reason": "planned"
+  },
+  {
    "id": "mobile:M15",
    "name": "Logó kezdőlap",
    "source": "mobile",
@@ -6000,6 +6180,30 @@
    "parent": "mobile",
    "unit": "",
    "reason": "the phone's tool list, generated"
+  },
+  {
+   "id": "stack:ajtok",
+   "name": "VRG Ajtótérkép",
+   "source": "stack",
+   "type": "unclassified",
+   "qualifier": "",
+   "scope": "internal",
+   "level": "",
+   "parent": "",
+   "unit": "",
+   "reason": "no rule matched"
+  },
+  {
+   "id": "stack:board",
+   "name": "VRG Füzértábla",
+   "source": "stack",
+   "type": "unclassified",
+   "qualifier": "",
+   "scope": "internal",
+   "level": "",
+   "parent": "",
+   "unit": "",
+   "reason": "no rule matched"
   },
   {
    "id": "stack:commits",
@@ -6050,6 +6254,54 @@
    "reason": "is the catalog item `layer.q`"
   },
   {
+   "id": "stack:erintesnyom",
+   "name": "VRG Érintésnyom",
+   "source": "stack",
+   "type": "view",
+   "qualifier": "graph visualization · live",
+   "scope": "open",
+   "level": "dev",
+   "parent": "stack",
+   "unit": "stack.touch",
+   "reason": "is the catalog item `stack.touch`"
+  },
+  {
+   "id": "stack:eszkozok",
+   "name": "VRG Műhelyasztal",
+   "source": "stack",
+   "type": "unclassified",
+   "qualifier": "",
+   "scope": "internal",
+   "level": "",
+   "parent": "",
+   "unit": "",
+   "reason": "no rule matched"
+  },
+  {
+   "id": "stack:jelzesek",
+   "name": "VRG Jelzéstábla",
+   "source": "stack",
+   "type": "unclassified",
+   "qualifier": "",
+   "scope": "internal",
+   "level": "",
+   "parent": "",
+   "unit": "",
+   "reason": "no rule matched"
+  },
+  {
+   "id": "stack:kerdesek",
+   "name": "VRG Figyelemtérkép",
+   "source": "stack",
+   "type": "unclassified",
+   "qualifier": "",
+   "scope": "internal",
+   "level": "",
+   "parent": "",
+   "unit": "",
+   "reason": "no rule matched"
+  },
+  {
    "id": "stack:kisokos",
    "name": "VRG Kisokos 3D",
    "source": "stack",
@@ -6062,11 +6314,35 @@
    "reason": "is the catalog item `layer.k`"
   },
   {
+   "id": "stack:kulso",
+   "name": "VRG Licencnapló",
+   "source": "stack",
+   "type": "unclassified",
+   "qualifier": "",
+   "scope": "internal",
+   "level": "",
+   "parent": "",
+   "unit": "",
+   "reason": "no rule matched"
+  },
+  {
+   "id": "stack:latvany",
+   "name": "VRG Ruhatár",
+   "source": "stack",
+   "type": "unclassified",
+   "qualifier": "",
+   "scope": "internal",
+   "level": "",
+   "parent": "",
+   "unit": "",
+   "reason": "no rule matched"
+  },
+  {
    "id": "stack:layers",
    "name": "VRG Rétegek",
    "source": "stack",
    "type": "view",
-   "qualifier": "graph visualization",
+   "qualifier": "byte-particle view",
    "scope": "open",
    "level": "dev",
    "parent": "stack",
@@ -6098,6 +6374,18 @@
    "reason": "is the catalog item `layer.l`"
   },
   {
+   "id": "stack:munkak",
+   "name": "VRG Munkanaptár",
+   "source": "stack",
+   "type": "unclassified",
+   "qualifier": "",
+   "scope": "internal",
+   "level": "",
+   "parent": "",
+   "unit": "",
+   "reason": "no rule matched"
+  },
+  {
    "id": "stack:orb",
    "name": "VRG Holo",
    "source": "stack",
@@ -6108,6 +6396,18 @@
    "parent": "stack",
    "unit": "stack.orb",
    "reason": "is the catalog item `stack.orb`"
+  },
+  {
+   "id": "stack:probak",
+   "name": "VRG Tesztfal",
+   "source": "stack",
+   "type": "unclassified",
+   "qualifier": "",
+   "scope": "internal",
+   "level": "",
+   "parent": "",
+   "unit": "",
+   "reason": "no rule matched"
   },
   {
    "id": "stack:replay",
@@ -6144,6 +6444,30 @@
    "parent": "dev:knowledge",
    "unit": "stack",
    "reason": "is the catalog item `stack`"
+  },
+  {
+   "id": "stack:szereplok",
+   "name": "VRG Ki kicsoda",
+   "source": "stack",
+   "type": "unclassified",
+   "qualifier": "",
+   "scope": "internal",
+   "level": "",
+   "parent": "",
+   "unit": "",
+   "reason": "no rule matched"
+  },
+  {
+   "id": "stack:viewer",
+   "name": "VRG Rétegverem",
+   "source": "stack",
+   "type": "unclassified",
+   "qualifier": "",
+   "scope": "internal",
+   "level": "",
+   "parent": "",
+   "unit": "",
+   "reason": "no rule matched"
   },
   {
    "id": "stack:cli",
@@ -6398,6 +6722,18 @@
    "reason": "command-line script, run by START, a build, an agent or a developer"
   },
   {
+   "id": "tool:check-layer-letters",
+   "name": "tools/check-layer-letters.js",
+   "source": "tools",
+   "type": "cli tool",
+   "qualifier": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "dev:infra",
+   "unit": "",
+   "reason": "command-line script, run by START, a build, an agent or a developer"
+  },
+  {
    "id": "tool:check-start",
    "name": "tools/check-start.js",
    "source": "tools",
@@ -6444,6 +6780,18 @@
    "parent": "dev:knowledge",
    "unit": "divergence",
    "reason": "is the catalog item `divergence`"
+  },
+  {
+   "id": "tool:events-sync",
+   "name": "tools/events-sync.js",
+   "source": "tools",
+   "type": "cli tool",
+   "qualifier": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "dev:infra",
+   "unit": "",
+   "reason": "command-line script, run by START, a build, an agent or a developer"
   },
   {
    "id": "tool:fetch-vendor",
@@ -6950,6 +7298,18 @@
    "reason": "is the catalog item `melyviz`"
   },
   {
+   "id": "lib:postit",
+   "name": "postit",
+   "source": "shared",
+   "type": "library",
+   "qualifier": "",
+   "scope": "internal",
+   "level": "",
+   "parent": "dev:look",
+   "unit": "",
+   "reason": "shared code or assets other pages load"
+  },
+  {
    "id": "lib:rajztar",
    "name": "rajztar",
    "source": "shared",
@@ -6996,6 +7356,18 @@
    "parent": "dev:look",
    "unit": "logo",
    "reason": "is the catalog item `logo`"
+  },
+  {
+   "id": "lib:vrg-events",
+   "name": "vrg-events",
+   "source": "shared",
+   "type": "library",
+   "qualifier": "",
+   "scope": "internal",
+   "level": "",
+   "parent": "dev:look",
+   "unit": "",
+   "reason": "shared code or assets other pages load"
   },
   {
    "id": "lib:vrg-ui-kit",
@@ -7668,6 +8040,18 @@
    "parent": "dev:ai",
    "unit": "munkavaszon",
    "reason": "is the catalog item `munkavaszon`"
+  },
+  {
+   "id": "dir:SessionWatch",
+   "name": "SessionWatch",
+   "source": "folders",
+   "type": "view",
+   "qualifier": "observability · running sessions",
+   "scope": "open",
+   "level": "dev",
+   "parent": "dev:ai",
+   "unit": "figyelo",
+   "reason": "is the catalog item `figyelo`"
   },
   {
    "id": "dir:Sketcher",

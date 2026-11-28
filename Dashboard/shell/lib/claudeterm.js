@@ -4,6 +4,8 @@
 //   ct.open({ account: 'A'|'B', cwd, firstPrompt?, extraArgs? }) → { term, title, prof, account } | { ok:false, err, hu }
 //   ct.resume(account, session) → the same, in `repo`, with  --resume <session>  (WP-24)
 //   emit('layout', 'open', { kind: 'term', term, prof })
+//   ct.linked() → [{ term, account, session }]   ct.screen(term) → its last output   ct.write(term, bytes) → bool   (WP-63 Munkamenet-figyelő:
+//   open({ session }) names the transcript a terminal runs: --session-id for a new one, --resume for an old one)
 // VRG_CLAUDE_BIN (tests only, CONTRACT §4.9) replaces the profile exe: use withBinOverride(profiles, env, expand) when building the pty manager.
 // A `.js` value runs through node ({node}) with the script as the first argument.
 'use strict';
@@ -30,13 +32,14 @@ function withBinOverride(profiles, env, expand) {
 }
 
 function createClaudeTerm({ pty, emit = () => {}, env = process.env, expand = s => s, log = () => {}, repo }) {
+  const links = new Map();                                    // term id → { account, session } (WP-63)
   const replay = new Map();                                   // term id → last output (≤ 64 KB), for a pane that attaches late
   if (pty && pty.on) {
     pty.on('data', m => { if (replay.has(m.term)) replay.set(m.term, (replay.get(m.term) + m.data).slice(-65536)); });
-    pty.on('exit', m => { replay.delete(m.term); });
+    pty.on('exit', m => { replay.delete(m.term); links.delete(m.term); });
   }
 
-  function open({ account, cwd, firstPrompt, extraArgs, deco, maxPrompt } = {}) {
+  function open({ account, cwd, firstPrompt, extraArgs, deco, maxPrompt, session } = {}) {
     const acc = account === 'B' ? 'B' : 'A';
     const prof = PROFILES[acc];
     const limit = Number.isInteger(maxPrompt) && maxPrompt > MAX_PROMPT && maxPrompt <= MAX_DRESSED ? maxPrompt : MAX_PROMPT;   // WP-52: a dressed prompt is longer
@@ -48,6 +51,7 @@ function createClaudeTerm({ pty, emit = () => {}, env = process.env, expand = s 
     const r = pty.open(prof, cwd, { args });
     if (!r || !r.term) { log('claudeterm', 'refused', r && r.err); return r || { ok: false, err: 'error', hu: 'A terminál nem indult el.' }; }
     replay.set(r.term, '');
+    if (typeof session === 'string' && /^[0-9a-f-]{36}$/.test(session)) links.set(r.term, { account: acc, session });
     emit('layout', 'open', { kind: 'term', term: r.term, prof, ...(deco && typeof deco === 'object' ? { deco } : {}) });   // deco: WP-51 board labels
     return { term: r.term, title: r.title, prof, account: acc };
   }
@@ -56,10 +60,12 @@ function createClaudeTerm({ pty, emit = () => {}, env = process.env, expand = s 
   function resume(account, session) {
     if (typeof session !== 'string' || !SESSION_RE.test(session)) return { ok: false, err: 'bad-request', hu: 'Érvénytelen munkamenet.' };
     if (typeof repo !== 'string' || !path.isAbsolute(repo)) return { ok: false, err: 'error', hu: 'A terminál nem indult el.' };
-    return open({ account, cwd: repo, extraArgs: ['--resume', session] });
+    return open({ account, cwd: repo, extraArgs: ['--resume', session], session });
   }
 
-  return { open, resume, replay: id => replay.get(id) || '' };
+  const linked = () => [...links].map(([term, l]) => ({ term, account: l.account, session: l.session }));
+  const write = (term, bytes) => !!(links.has(term) && pty && pty.write && pty.write(term, bytes));
+  return { open, resume, replay: id => replay.get(id) || '', linked, screen: id => replay.get(id) || '', write };
 }
 
 module.exports = { createClaudeTerm, withBinOverride, binOverride, PROFILES };

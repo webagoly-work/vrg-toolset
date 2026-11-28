@@ -624,6 +624,15 @@ ipc.register('sessions', 'resume', { account: sessAcc, session: sessId, fork: ty
 ipc.register('sessions', 'teleport', { account: sessAcc }, async p => { const r = sessionsLib.teleport(p); return r && r.term ? { term: r.term } : r; });
 ipc.register('sessions', 'canvas', { account: sessAcc, session: sessId }, async p => sessionsLib.canvas(p));
 
+// Munkamenet-figyelő (WP-63): the running sessions as cards in the Vezérlő's section 3 (SessionWatch/, standalone first). Cards carry no
+// path; a permission prompt is answered only for a session running in one of our terminals (claudeterm's link table), by its number key.
+const watchLib = require(path.join(path.resolve(REPO_DIR), 'SessionWatch', 'watch.js')).createWatch({
+  roots: () => require('./lib/sessions.js').rootsFrom(process.env, [{ account: 'A', dir: path.join(os.homedir(), '.claude') }, { account: 'B', dir: path.join(path.resolve(FULL_DIR), 'home', 'claude-account-b') }]),
+  terms: () => (claudeTerm ? claudeTerm.linked() : []), screen: t => (claudeTerm ? claudeTerm.screen(t) : ''), write: (t, b) => (claudeTerm ? claudeTerm.write(t, b) : false),
+});
+ipc.register('watch', 'cards', {}, async () => watchLib.cards());
+ipc.register('watch', 'answer', { account: sessAcc, session: sessId, key: types.enum('1', '2', '3', '4', '5', '6', '7', '8', '9', 'esc') }, async p => watchLib.answer(p));
+
 // Vezérlő (WP-52): one prompt box → the Előszűrő (Prefilter/, offline) → a new Claude Code session with the dressed prompt. The page names
 // attachment ids ('a<n>') that main issued from its own dialog, the recent list, a preset folder or a camera photo; never a path.
 // An independent request starts in Full/home/claude-free (no CLAUDE.md there: no VRG context is loaded), a context request in the repo.

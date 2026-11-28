@@ -117,7 +117,8 @@ function createGate({ prefilter, prior, record, claudeterm, repo, full, git, fre
       try { record({ text: p.text, label: p.mode, source: 'override', verdict: r.a.verdict }); } catch (e) {}
     }
     const deco = { origin: 'local', account: p.account, title: titleFrom(p.text) || 'Új munkamenet', note: 'Előszűrő: ' + ({ context: 'VRG-kontextus', independent: 'önálló', unsure: 'bizonytalan' }[r.effective] || r.effective) + (model ? ' · ' + model : '') };
-    return claudeterm.open({ account: p.account, cwd, firstPrompt: prompt, extraArgs: model ? ['--model', model] : [], deco, maxPrompt: 12000 });
+    const session = require('crypto').randomUUID();             // WP-63: known up front, so the Munkamenet-figyelő links this terminal to its transcript
+    return claudeterm.open({ account: p.account, cwd, firstPrompt: prompt, extraArgs: ['--session-id', session, ...(model ? ['--model', model] : [])], deco, session, maxPrompt: 12000 });
   }
 
   async function pick({ kind, root } = {}) {

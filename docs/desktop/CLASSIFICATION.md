@@ -21,11 +21,11 @@ Every row gets a **type** from one fixed list (the catalog's `types` = the gloss
 | Scope · level | Rows | Catalog items |
 |---|---:|---:|
 | open · user | 123 | 40 |
-| open · dev | 314 | 63 |
+| open · dev | 329 | 74 |
 | open · all | 24 | 1 |
-| internal | 90 | 0 |
-| roadmap | 99 | 5 |
-| **total** | **650** | **109** |
+| internal | 104 | 0 |
+| roadmap | 102 | 5 |
+| **total** | **682** | **120** |
 
 The catalog's planned items keep `level: all` so the Dashboard's Katalógus can list them, marked *planned*; nothing opens them.
 
@@ -110,12 +110,23 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `controller` | Vezérlő · *Prompt controller* | panel · prompt router | `dev:ai` | fejlesztes | beta |
 | `voice` | Diktálás · *Dictation* | panel · offline push-to-talk speech to text | `dev:ai` | fejlesztes | beta |
 | `munkavaszon` | Munkavászon · *Session Canvas* | view · observability | `dev:ai` | fejlesztes | beta |
+| `figyelo` | Munkamenet-figyelő · *Session Watch* | view · observability · running sessions | `dev:ai` | fejlesztes | beta |
 | `stack` | VRG Rétegverem · *VRG Stack* | knowledge base · graph | `dev:knowledge` | fejlesztes | live |
 | `stack.connectome` | Konnektóm · *Connectome* | view · graph visualization | `stack` | fejlesztes | live |
 | `stack.orb` | Holo · *Holo* | view · graph visualization | `stack` | fejlesztes | live |
-| `stack.layers` | Rétegek · *Layers* | view · graph visualization | `stack` | fejlesztes | live |
+| `stack.touch` | Érintésnyom · *Touch trace* | view · graph visualization · live | `stack` | fejlesztes | beta |
+| `stack.layers` | Rétegek · *Layers* | view · byte-particle view | `stack` | fejlesztes | live |
 | `layer.l` | L · Vonaltérkép · *L · DevLog lines* | view · stack layer | `stack` | fejlesztes | live |
-| `threadboard` | Thread Board · *Thread Board* | view · dev threads | `stack` | fejlesztes | live |
+| `threadboard` | Füzértábla · *String Board* | view · dev threads · E layer | `stack` | fejlesztes | live |
+| `signalboard` | Jelzéstábla · *Signal Board* | view · every warning by pillar · J layer | `stack` | fejlesztes | live |
+| `peopleboard` | Ki kicsoda · *Who is who* | view · people, accounts, owners · W layer | `stack` | fejlesztes | live |
+| `askmap` | Figyelemtérkép · *Attention Map* | view · the Founder's asks · S layer | `stack` | fejlesztes | live |
+| `jobtimeline` | Munkanaptár · *Job Timeline* | view · client jobs, codes only · M layer | `stack` | fejlesztes | live |
+| `bench` | Műhelyasztal · *Bench View* | view · sketch, firmware, board · D layer | `stack` | fejlesztes | live |
+| `wardrobe` | Ruhatár · *Wardrobe* | view · the look each page wears · V layer | `stack` | fejlesztes | live |
+| `ledger` | Licencnapló · *Licence Ledger* | view · dependencies and licences · O layer | `stack` | fejlesztes | live |
+| `testwall` | Tesztfal · *Test Wall* | view · test runs as strips · P layer | `stack` | fejlesztes | live |
+| `doormap` | Ajtótérkép · *Door Map* | view · every door and where it leads · N layer | `stack` | fejlesztes | live |
 | `layer.a` | A · Vezérlőterem · *A · Control room* | view · stack layer | `stack` | fejlesztes | live |
 | `layer.u` | U · Futásnapló · *U · Run log* | view · stack layer | `stack` | fejlesztes | live |
 | `layer.r` | R · Commit-pixel · *R · Commit pixels* | view · stack layer | `stack` | fejlesztes | live |
@@ -180,15 +191,15 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `companion app` | Companion app · Társalkalmazás | unit | 9 |
 | `utility` | Utility · Segédprogram | unit | 15 |
 | `feature` | Feature · Funkció | unit | 19 |
-| `feature module` | Feature module · Funkciómodul | unit | 71 |
+| `feature module` | Feature module · Funkciómodul | unit | 74 |
 | `plugin` | Plugin · Bővítmény | unit | 36 |
 | `widget` | Widget · Widget | unit | 12 |
-| `module` | Module · Modul | unit | 59 |
-| `library` | Library · Könyvtár | unit | 5 |
-| `command` | Command · Parancs | unit | 104 |
+| `module` | Module · Modul | unit | 60 |
+| `library` | Library · Könyvtár | unit | 7 |
+| `command` | Command · Parancs | unit | 114 |
 | `command family` | Command family · Parancscsalád | unit | 10 |
-| `cli tool` | CLI tool · Parancssori eszköz | unit | 18 |
-| `service` | Service · Szolgáltatás | unit | 21 |
+| `cli tool` | CLI tool · Parancssori eszköz | unit | 20 |
+| `service` | Service · Szolgáltatás | unit | 22 |
 | `web service` | Web service · Webszolgáltatás | unit | 2 |
 | `registry` | Registry · Nyilvántartás | unit | 10 |
 | `knowledge base` | Knowledge base · Tudásbázis | unit | 12 |
@@ -223,7 +234,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `command palette` | Command palette · Parancspaletta | container | 1 |
 | `launcher bar` | Launcher bar · Gyorskereső | container | 1 |
 | `panel` | Panel · Panel | container | 17 |
-| `view` | View · Nézet | container | 30 |
+| `view` | View · Nézet | container | 32 |
 | `window` | Window · Ablak | container |  |
 | `dialog` | Dialog · Párbeszédablak | container | 5 |
 | `toast` | Notification · Értesítés | container |  |
@@ -292,13 +303,23 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `menu:proj:R/5` | Rétegverem · Holo · polip ⇄ gömb | command | open | dev | `stack` | a build / test / serve action of START R, drawn behind stack |
 | `menu:proj:R/6` | Rétegverem · Holo fájlként | command | open | dev | `stack` | a build / test / serve action of START R, drawn behind stack |
 | `menu:proj:R/7` | Rétegverem · Rétegek | command | open | dev | `stack` | a build / test / serve action of START R, drawn behind stack |
+| `menu:proj:R/H` | Rétegverem · Érintésnyom | command | open | dev | `stack` | a build / test / serve action of START R, drawn behind stack |
 | `menu:proj:R/8` | Rétegverem · Ötletfolyam | command | open | dev | `stack` | a build / test / serve action of START R, drawn behind stack |
 | `menu:proj:R/9` | Rétegverem · Vezérlőterem | command | open | dev | `stack` | a build / test / serve action of START R, drawn behind stack |
 | `menu:proj:R/0` | Rétegverem · Commit-pixel | command | open | dev | `stack` | a build / test / serve action of START R, drawn behind stack |
 | `menu:proj:R/N` | Rétegverem · Döntésnapló | command | open | dev | `stack` | a build / test / serve action of START R, drawn behind stack |
 | `menu:proj:R/M` | Rétegverem · Vonaltérkép | command | open | dev | `stack` | a build / test / serve action of START R, drawn behind stack |
 | `menu:proj:R/F` | Rétegverem · Futásnapló | command | open | dev | `stack` | a build / test / serve action of START R, drawn behind stack |
-| `menu:proj:R/L` | Rétegverem · Thread Board | command | open | dev | `stack` | a build / test / serve action of START R, drawn behind stack |
+| `menu:proj:R/L` | Rétegverem · Füzértábla | command | open | dev | `stack` | a build / test / serve action of START R, drawn behind stack |
+| `menu:proj:R/J` | Rétegverem · Jelzéstábla | command | open | dev | `stack` | a build / test / serve action of START R, drawn behind stack |
+| `menu:proj:R/W` | Rétegverem · Ki kicsoda | command | open | dev | `stack` | a build / test / serve action of START R, drawn behind stack |
+| `menu:proj:R/Y` | Rétegverem · Figyelemtérkép | command | open | dev | `stack` | a build / test / serve action of START R, drawn behind stack |
+| `menu:proj:R/U` | Rétegverem · Munkanaptár | command | open | dev | `stack` | a build / test / serve action of START R, drawn behind stack |
+| `menu:proj:R/Z` | Rétegverem · Műhelyasztal | command | open | dev | `stack` | a build / test / serve action of START R, drawn behind stack |
+| `menu:proj:R/V` | Rétegverem · Ruhatár | command | open | dev | `stack` | a build / test / serve action of START R, drawn behind stack |
+| `menu:proj:R/G` | Rétegverem · Licencnapló | command | open | dev | `stack` | a build / test / serve action of START R, drawn behind stack |
+| `menu:proj:R/P` | Rétegverem · Tesztfal | command | open | dev | `stack` | a build / test / serve action of START R, drawn behind stack |
+| `menu:proj:R/I` | Rétegverem · Ajtótérkép | command | open | dev | `stack` | a build / test / serve action of START R, drawn behind stack |
 | `menu:proj:R/A` | Rétegverem · Archívum | knowledge base · artifact archive | open | user |  | is the catalog item `archive` |
 | `menu:proj:R/K` | Rétegverem · Konnektóm-labor | application · connectome lab | open | user |  | is the catalog item `konnektom-labor` |
 | `menu:proj:R/S` | Rétegverem · Kisokos 3D | command | open | dev | `stack` | a build / test / serve action of START R, drawn behind stack |
@@ -380,6 +401,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `srv:stack` | Rétegverem · Konnektóm | service · local server | open | dev | `stack` | background process with a port: Dev, behind stack |
 | `srv:munkavaszon` | Munkavászon · Claude munkamenet élőben | service · local server | open | dev | `munkavaszon` | background process with a port: Dev, behind munkavaszon |
 | `srv:bongeszo` | VRG Böngésző · olvasó, dokumentumkereső, javaslatok | service · local server | open | dev | `browser` | background process with a port: Dev, behind browser |
+| `srv:figyelo` | Munkamenet-figyelő · futó Claude munkamenetek kártyán | service · local server | open | dev | `figyelo` | background process with a port: Dev, behind figyelo |
 | `menu:prog:1` | Chrome | third-party application | open | all | `programs` | third-party program: All (the Desktop has its own browser, files and terminal) |
 | `menu:prog:2` | Opera GX | third-party application | open | all | `programs` | third-party program: All (the Desktop has its own browser, files and terminal) |
 | `menu:prog:3` | Zen | third-party application | open | all | `programs` | third-party program: All (the Desktop has its own browser, files and terminal) |
@@ -482,7 +504,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `feat:e8` | Site Pager + S3 projects | idea | roadmap |  | `dev:hw` | tier 5 idea in lane e: planned or an idea, not available yet |
 | `feat:k1` | VRG MindMap | application | open | user |  | is the catalog item `mindmap` |
 | `feat:k2` | Claude Code entry points | ai coding assistant · embedded terminal | open | dev | `dev:ai` | is the catalog item `claude-code` |
-| `feat:k3` | DevLog board + Thread Board | view · dev threads | open | dev | `stack` | is the catalog item `threadboard` |
+| `feat:k3` | DevLog board + Thread Board | view · dev threads · E layer | open | dev | `stack` | is the catalog item `threadboard` |
 | `feat:k4` | Idea timeline map | view · stack layer | open | user | `stack` | is the catalog item `layer.i` |
 | `feat:k5` | DevRep map | view · stack layer | open | dev | `stack` | is the catalog item `layer.r` |
 | `feat:k6` | Features map | view · stack layer | open | user | `stack` | is the catalog item `layer.f` |
@@ -590,6 +612,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `dashlib:paths` | lib/paths.js | module | internal |  | `desktop` | internal code unit |
 | `dashlib:phonelink` | lib/phonelink.js | module | internal |  | `desktop` | internal code unit |
 | `dashlib:ports` | lib/ports.js | module | internal |  | `desktop` | internal code unit |
+| `dashlib:postit` | lib/postit.js | module | internal |  | `desktop` | internal code unit |
 | `dashlib:presets` | lib/presets.js | module | internal |  | `desktop` | internal code unit |
 | `dashlib:programs` | lib/programs.js | module | internal |  | `desktop` | internal code unit |
 | `dashlib:pty` | lib/pty.js | module | internal |  | `desktop` | internal code unit |
@@ -735,20 +758,35 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `mobile:M68` | Böngésző | feature module · companion app | roadmap |  | `mobile` | planned |
 | `mobile:M69` | Jegyzetek | feature module · companion app | roadmap |  | `mobile` | planned |
 | `mobile:M70` | VRG Füzet | feature module · companion app | roadmap |  | `mobile` | planned |
+| `mobile:M71` | Sarok (in `sketch`, phone and Desktop) | feature module · companion app | roadmap |  | `mobile` | planned |
+| `mobile:M72` | VRG mérőkártya (in `sketch`, phone and Desktop) | feature module · companion app | roadmap |  | `mobile` | planned |
+| `mobile:M73` | Post-it | feature module · companion app | roadmap |  | `mobile` | planned |
 | `mobile:M15` | Logó kezdőlap | feature module · companion app | roadmap |  | `mobile` | planned |
 | `mobile:catalogue` | Mobile eszközkatalógus | registry · generated tool list | internal |  | `mobile` | the phone's tool list, generated |
+| `stack:ajtok` | VRG Ajtótérkép | unclassified | internal |  |  | no rule matched |
+| `stack:board` | VRG Füzértábla | unclassified | internal |  |  | no rule matched |
 | `stack:commits` | VRG Commit-pixel | view · stack layer | open | dev | `stack` | is the catalog item `layer.r` |
 | `stack:connectome` | VRG Konnektóm | view · graph visualization | open | dev | `stack` | is the catalog item `stack.connectome` |
 | `stack:control` | VRG Vezérlőterem | view · stack layer | open | dev | `stack` | is the catalog item `layer.a` |
 | `stack:decisions` | VRG Döntésnapló | view · stack layer | open | user | `stack` | is the catalog item `layer.q` |
+| `stack:erintesnyom` | VRG Érintésnyom | view · graph visualization · live | open | dev | `stack` | is the catalog item `stack.touch` |
+| `stack:eszkozok` | VRG Műhelyasztal | unclassified | internal |  |  | no rule matched |
+| `stack:jelzesek` | VRG Jelzéstábla | unclassified | internal |  |  | no rule matched |
+| `stack:kerdesek` | VRG Figyelemtérkép | unclassified | internal |  |  | no rule matched |
 | `stack:kisokos` | VRG Kisokos 3D | view · stack layer | open | user | `stack` | is the catalog item `layer.k` |
-| `stack:layers` | VRG Rétegek | view · graph visualization | open | dev | `stack` | is the catalog item `stack.layers` |
+| `stack:kulso` | VRG Licencnapló | unclassified | internal |  |  | no rule matched |
+| `stack:latvany` | VRG Ruhatár | unclassified | internal |  |  | no rule matched |
+| `stack:layers` | VRG Rétegek | view · byte-particle view | open | dev | `stack` | is the catalog item `stack.layers` |
 | `stack:lineage` | VRG Ötletfolyam | view · stack layer | open | user | `stack` | is the catalog item `layer.i` |
 | `stack:metro` | VRG Vonaltérkép | view · stack layer | open | dev | `stack` | is the catalog item `layer.l` |
+| `stack:munkak` | VRG Munkanaptár | unclassified | internal |  |  | no rule matched |
 | `stack:orb` | VRG Holo | view · graph visualization | open | dev | `stack` | is the catalog item `stack.orb` |
+| `stack:probak` | VRG Tesztfal | unclassified | internal |  |  | no rule matched |
 | `stack:replay` | VRG Visszajátszás | view · stack layer | open | dev | `stack` | is the catalog item `layer.u` |
 | `stack:runs` | VRG Futásnapló | view · stack layer | open | dev | `stack` | is the catalog item `layer.u` |
 | `stack:stack-search` | VRG Rétegverem | knowledge base · graph | open | dev | `dev:knowledge` | is the catalog item `stack` |
+| `stack:szereplok` | VRG Ki kicsoda | unclassified | internal |  |  | no rule matched |
+| `stack:viewer` | VRG Rétegverem | unclassified | internal |  |  | no rule matched |
 | `stack:cli` | stack.js (CLI) | knowledge base · graph | open | dev | `dev:knowledge` | is the catalog item `stack` |
 | `stack:mcp` | vrg-stack MCP szerver | knowledge base · graph | open | dev | `dev:knowledge` | is the catalog item `stack` |
 | `layer:F` | Réteg F · Featured | view · stack layer | open | user | `stack` | is the catalog item `layer.f` |
@@ -770,10 +808,12 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `tool:build-mobile-tools` | tools/build-mobile-tools.js | cli tool | open | dev | `mobile` | command-line script, run by START, a build, an agent or a developer |
 | `tool:check-catalog` | tools/check-catalog.js | cli tool | open | dev | `dev:infra` | command-line script, run by START, a build, an agent or a developer |
 | `tool:check-hub` | tools/check-hub.js | cli tool | open | dev | `kapu` | command-line script, run by START, a build, an agent or a developer |
+| `tool:check-layer-letters` | tools/check-layer-letters.js | cli tool | open | dev | `dev:infra` | command-line script, run by START, a build, an agent or a developer |
 | `tool:check-start` | tools/check-start.js | command · registry check | open | dev | `dev:infra` | is the catalog item `check` |
 | `tool:council-debate` | tools/council-debate.js | cli tool | open | dev | `dev:infra` | command-line script, run by START, a build, an agent or a developer |
 | `tool:council-gate` | tools/council-gate.js | cli tool | open | dev | `council` | command-line script, run by START, a build, an agent or a developer |
 | `tool:divergence` | tools/divergence.js | application · signal board | open | dev | `dev:knowledge` | is the catalog item `divergence` |
+| `tool:events-sync` | tools/events-sync.js | cli tool | open | dev | `dev:infra` | command-line script, run by START, a build, an agent or a developer |
 | `tool:fetch-vendor` | tools/fetch-vendor.js | utility · vendored-component browser | open | dev | `dev:infra` | is the catalog item `vendor` |
 | `tool:hub-sign` | tools/hub-sign.js | cli tool | open | dev | `kapu` | command-line script, run by START, a build, an agent or a developer |
 | `tool:melyviz-sync` | tools/melyviz-sync.js | design system · tokens stylesheet | open | dev | `dev:look` | is the catalog item `melyviz` |
@@ -816,10 +856,12 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `lib:fenyjel` | fenyjel | library | internal |  | `dev:look` | shared code or assets other pages load |
 | `lib:grafit` | grafit.css | library | internal |  | `dev:look` | shared code or assets other pages load |
 | `lib:melyviz` | melyviz.css | design system · tokens stylesheet | open | dev | `dev:look` | is the catalog item `melyviz` |
+| `lib:postit` | postit | library | internal |  | `dev:look` | shared code or assets other pages load |
 | `lib:rajztar` | rajztar | library | internal |  | `dev:look` | shared code or assets other pages load |
 | `lib:sidepanel` | sidepanel | library | internal |  | `dev:look` | shared code or assets other pages load |
 | `lib:varler-doc` | varler-doc | library | internal |  | `dev:look` | shared code or assets other pages load |
 | `lib:varler-logo` | varler-logo | asset · brand | open | dev | `dev:look` | is the catalog item `logo` |
+| `lib:vrg-events` | vrg-events | library | internal |  | `dev:look` | shared code or assets other pages load |
 | `lib:vrg-ui-kit` | vrg-ui-kit | ui component library · with a gallery | open | dev | `dev:look` | is the catalog item `uikit` |
 | `doc:brief` | docs/brief | document set · pack | open | dev | `docs` | design, decisions and briefs |
 | `doc:browser` | docs/browser | document set · pack | open | dev | `docs` | design, decisions and briefs |
@@ -876,6 +918,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `dir:ServiceKitCYD` | ServiceKitCYD | folder · source | internal |  | `servicekit-cyd` | a top-level folder; what it holds is classified by its own rows |
 | `dir:ServiceKitPhone` | ServiceKitPhone | companion app | roadmap |  | `servicekit` | is the catalog item `servicekit-phone` (planned) |
 | `dir:SessionCanvas` | SessionCanvas | view · observability | open | dev | `dev:ai` | is the catalog item `munkavaszon` |
+| `dir:SessionWatch` | SessionWatch | view · observability · running sessions | open | dev | `dev:ai` | is the catalog item `figyelo` |
 | `dir:Sketcher` | Sketcher | application · field survey: sketch, notes, scope, questions, photos, site | open | user |  | is the catalog item `sketcher` |
 | `dir:Solomon` | Solomon | application · knowledge visualization | open | dev | `dev:knowledge` | is the catalog item `solomon` |
 | `dir:Stack` | Stack | knowledge base · graph | open | dev | `dev:knowledge` | is the catalog item `stack` |

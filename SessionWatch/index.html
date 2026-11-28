@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Munkamenet-figyelő</title>
+<link rel="stylesheet" href="cards.css">
+<style>
+  html, body { margin: 0; background: #0b1418; color: #d9ecef; font: 13px/1.4 system-ui, sans-serif; }
+  header.top { display: flex; align-items: baseline; gap: 12px; padding: 10px 14px; border-bottom: 1px solid #24414d; }
+  header.top h1 { margin: 0; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: #f2b36b; }
+  header.top span { color: #86a4ab; }
+  main { padding: 12px 14px; }
+  /* a card = 2 x 2 cells of a 4 x 4 grid: half the window wide, half the window high */
+  #cards { --sw-card-w: max(420px, calc(50vw - 24px)); --sw-card-h: max(220px, calc(50vh - 40px)); }
+</style>
+</head>
+<body>
+<header class="top"><h1>Munkamenet-figyelő</h1><span id="sum">…</span></header>
+<main><div id="cards"></div></main>
+<script src="cards.js"></script>
+<script>
+  'use strict';
+  const root = document.getElementById('cards'), sum = document.getElementById('sum');
+  async function tick() {
+    try {
+      const r = await (await fetch('/api/cards', { cache: 'no-store' })).json();
+      VRGSessionCards.render(root, r, { answer: async () => ({ ok: false, hu: 'Innen nem lehet válaszolni: nyisd meg a munkamenetet.' }) });
+      const n = (r.cards || []).length, huf = (r.cards || []).reduce((a, c) => a + ((c.cost && c.cost.huf) || 0), 0);
+      sum.textContent = n + ' munkamenet · összesen ≈ ' + VRGSessionCards.fmt.huf(huf) + ' (becslés, API listaáron) · ' + new Date(r.at).toLocaleTimeString('hu-HU');
+    } catch (e) { sum.textContent = 'A szerver nem válaszol.'; }
+  }
+  tick(); setInterval(tick, 3000);
+</script>
+</body>
+</html>
