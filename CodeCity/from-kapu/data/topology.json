@@ -49,6 +49,12 @@
         "dEn": "Research material, downloaded sources (not public)."
       },
       {
+        "id": "od-varler",
+        "path": "60_Varler",
+        "d": "A Varler iroda anyagai: sablonok, jogi minták, logó, névjegy, kalkulátorok.",
+        "dEn": "Varler office material: templates, legal forms, logo, business cards, calculators."
+      },
+      {
         "id": "od-logs",
         "path": "90_Naplok",
         "d": "Munkanaplók, ha nem a Gitbe mennek.",

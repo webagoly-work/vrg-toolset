@@ -81,7 +81,11 @@ Both are design work: agree the look with the user first, as numbered A/B/C ques
 - **WP-S1 Shared folders through the Kapu sign-in.** After sign-in, the person's shared OneDrive folders (the
   `VRG-Megosztott` tree, by role and layer from the allowed list) as cards with Megnyitás: the owner sees all, a member
   their layers, a guest none. Folder paths or links live in the signed list, never tokens.
-- **Housekeeping, later: TNT.** `C:\Users\webag\OneDrive\TNT` (9 174 files, 5.2 GB, the shared place today) mixes job
-  folders (`-Jelenleg futó munkák-`, `Befejezett`, `Meghíusult`, `Varler`) with personal ones (`suli`, `számlák`). In a
-  future round: job folders into `VRG-Megosztott\10_Projektek` by job code, personal ones out of the shared tree, then
-  retire TNT as a share. Needs the user's OK folder by folder; on H: it then appears under `H:\VRG\Shared`.
+- **TNT → VRG-Megosztott (done 2026-11-29, by the user's choice).** The job and business data of
+  `C:\Users\webag\OneDrive\TNT` was copied into the shared layout: `VRG-Megosztott\10_Projektek\<code> - <folder>`
+  (19 jobs + the tracker sheet) and the new `60_Varler` (templates, legal, logo, cards, calculators). TNT's own folders
+  are untouched and count as the **inactive saved version**. Until `VRG-Megosztott` is shared, the colleague gets the
+  same tree as `TNT\VRG aktív 2026-11-29` (plus `_VARLER Documents`); once it is shared, the user decides whether that
+  copy goes. Left out of the active version: `vscode`, installers, the key generator, the activator, `suli`, `számlák`.
+  A full 1:1 snapshot is in `H:\VRG\Backup\archive\TNT-2026-11-29`. Details and hash check: the job register
+  (`H:\VRG\Full\jobs\_elozmenyek\REGISZTER.md`, outside Git).
