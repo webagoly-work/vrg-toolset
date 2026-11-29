@@ -94,7 +94,7 @@
       showDetails: 'Részletek', hideDetails: 'Részletek elrejtése', pbDone: 'Kész', pbSkip: 'Kihagy', pbRunStep: 'Futtatás', pbAgain: 'Újra',
       pbConfirm: 'Ez a lépés módosítja a gépet. Futtatod?', pbManualWait: 'Kézi lépés következik: végezd el, majd nyomd meg a Kész gombot.', pbAllDone: 'A forgatókönyv lefutott.',
       pbNotePrompt: 'Megjegyzés a naplóba (nem kötelező):', confirmPbClose: 'Lezárod a forgatókönyvet? A hátralévő lépések nem futnak le.', elevating: 'Újraindulás rendszergazdaként…',
-      runPlaybook: 'Forgatókönyv', e_step_running: 'Egy lépés még fut.', e_uac_declined: 'A rendszergazdai jóváhagyás elmaradt.', e_manual_step: 'Ez kézi lépés.',
+      runPlaybook: 'Forgatókönyv', e_step_running: 'Egy lépés még fut.', e_uac_declined: 'A rendszergazdai jóváhagyás elmaradt.', e_confirm_required: 'A törléshez előbb meg kell erősíteni a listát.', e_no_plan: 'A lista már nem érvényes, készítsd el újra.', e_bad_plan: 'A lista már nem érvényes, készítsd el újra.', e_plan_expired: 'A lista elavult (30 perc), készítsd el újra.', e_uninstall_busy: 'Egy eltávolítás még fut.', e_reports_need_level_3: 'Ügyfél-jelentések csak a 3. szinttel törölhetők.', e_bad_level: 'Érvénytelen szint.', e_bad_package: 'Ismeretlen csomag.', e_manual_step: 'Ez kézi lépés.',
       navJobs: 'Munkák', jobsTitle: 'Munkák és jelentések', jobsLede: 'Munka indításakor a kit pillanatképet készít a gépről. Lezáráskor újat, és a kettőből ügyfélnek szóló jelentés készül (HTML és PDF).',
       activeJob: 'Aktív munka', newJob: 'Új munka', client: 'Ügyfél', newClient: '+ Új ügyfél', cName: 'Név', cPhone: 'Telefon', cEmail: 'E-mail', cAddress: 'Cím',
       computer: 'Számítógép', taskLbl: 'Feladat, hibaleírás', smartOpt: 'Lemez SMART adatok a jelentésbe (rendszergazdai jóváhagyást kér)', keysOpt: 'OEM termékkulcs a jelentésbe',
@@ -166,7 +166,7 @@
       showDetails: 'Details', hideDetails: 'Hide details', pbDone: 'Done', pbSkip: 'Skip', pbRunStep: 'Run', pbAgain: 'Again',
       pbConfirm: 'This step changes the PC. Run it?', pbManualWait: 'Manual step next: do it, then press Done.', pbAllDone: 'The playbook has finished.',
       pbNotePrompt: 'Note for the log (optional):', confirmPbClose: 'Close the playbook? Remaining steps will not run.', elevating: 'Restarting as administrator…',
-      runPlaybook: 'Playbook', e_step_running: 'A step is still running.', e_uac_declined: 'Administrator approval was declined.', e_manual_step: 'This is a manual step.',
+      runPlaybook: 'Playbook', e_step_running: 'A step is still running.', e_uac_declined: 'Administrator approval was declined.', e_confirm_required: 'Deleting needs the list confirmed first.', e_no_plan: 'The list is no longer valid, make it again.', e_bad_plan: 'The list is no longer valid, make it again.', e_plan_expired: 'The list is out of date (30 min), make it again.', e_uninstall_busy: 'An uninstall is still running.', e_reports_need_level_3: 'Client reports can only be deleted with level 3.', e_bad_level: 'Invalid level.', e_bad_package: 'Unknown package.', e_manual_step: 'This is a manual step.',
       navJobs: 'Jobs', jobsTitle: 'Jobs and reports', jobsLede: 'Starting a job takes a snapshot of the PC. Closing it takes another and builds a client report from the two (HTML and PDF).',
       activeJob: 'Active job', newJob: 'New job', client: 'Client', newClient: '+ New client', cName: 'Name', cPhone: 'Phone', cEmail: 'Email', cAddress: 'Address',
       computer: 'Computer', taskLbl: 'Task, fault description', smartOpt: 'Disk SMART data in the report (asks for admin approval)', keysOpt: 'OEM product key in the report',
@@ -608,7 +608,7 @@
   function pkgRunning(p) { for (var i = 0; i < p.apps.length; i++) if (runningOf(p.apps[i].id).length) return true; return false; }
 
   function renderTools() {
-    var sig = S.lang + S.toolCat + S.toolStatus + JSON.stringify(S.installed) + JSON.stringify(S.apps) + (S.live ? 1 : 0) + JSON.stringify(safe()) + runSig();
+    var sig = S.lang + S.toolCat + S.toolStatus + JSON.stringify(S.installed) + JSON.stringify(S.apps) + (S.live ? 1 : 0) + JSON.stringify(safe()) + runSig() + JSON.stringify((S.data && S.data.journal) || null);
     if (sig === S.sigTools && byId('view-tools').innerHTML) return;
     S.sigTools = sig;
     var h = '<h1>' + esc(t('toolsTitle')) + '</h1><p class="lede">' + esc(t('toolsLede')) + '</p>';
@@ -655,6 +655,7 @@
     var links = '';
     if (st === 'installed') links += '<button type="button" class="btn ghost" data-act="folder" data-pkg="' + p.id + '">' + icon('folder') + esc(t('folder')) + '</button>';
     if (!isManual(p)) links += '<button type="button" class="btn ghost" data-act="install" data-pkg="' + p.id + '">' + icon('setup') + esc(st === 'installed' ? t('reinstall') : t('install')) + '</button>';
+    if (st === 'installed' || jrnl(p.id)) links += '<button type="button" class="btn ghost danger" data-act="uninstall" data-pkg="' + p.id + '" title="Eltávolítás / Uninstall">' + icon('broom') + esc(S.lang === 'en' ? 'Uninstall' : 'Eltávolítás') + '</button>';
     links += '<a class="btn ghost" href="' + esc(p.page) + '" target="_blank" rel="noopener" data-act="page" data-pkg="' + p.id + '">' + icon('link') + esc(t('page')) + '</a>';
     var h = '<div class="pkg" id="pkg-' + p.id + '"><div class="pkg-head"><div class="pkg-info"><div class="pkg-name">' + esc(p.name) + '</div><div class="pkg-desc">' + esc(L(p.desc)) + '</div>' +
       (p.note ? '<div class="pkg-note">' + esc(L(p.note)) + '</div>' : '') + '</div><div class="pkg-side">' + badges + '<div class="pkg-links">' + links + '</div></div></div>';
@@ -668,6 +669,127 @@
         '<div class="app-tip">' + esc(L(a.desc)) + '</div></div><div class="app-actions">' + (st === 'installed' || appReady(a.id) ? launchButtons(a.id) : '') + '</div></div>';
     }
     return h + '</div>';
+  }
+
+  // ------------------------------------------------------------------ uninstall (SK-4)
+  // Eltávolítás: level 1/2/3 -> dry-run list (/api/uninstall-plan) -> "permanent" confirmation -> /api/uninstall with
+  // confirm: true -> the result from /api/state (uninstall). Deletion is permanent (TP-Q05 B). HU first, EN below.
+  function jrnl(pkgId) { var j = S.data && S.data.journal; var e = j && j[pkgId]; return !!(e && (e.files || e.installer > 0)); }
+  var UN_LEVELS = [
+    [1, 'Program', 'Program', 'A program eltávolítása: a saját csendes eltávolítója, winget, msiexec, majd a rögzített mappák.', 'The program: its own quiet uninstaller, winget, msiexec, then the recorded folders.'],
+    [2, '+ felhasználói adatai', '+ its user data', 'Ezen felül a rögzített AppData / LocalAppData mappák és HKCU\\Software kulcsok.', 'Also the recorded AppData / LocalAppData folders and HKCU\\Software keys.'],
+    [3, '+ kit adatok', '+ kit data', 'Ezen felül az installed.json, hashes, eredmények bejegyzései, a gyorsítótár és a naplósorok.', 'Also its installed.json, hashes and results entries, the cache and the log lines.']
+  ];
+  var UN_KIND = {
+    'uninstall': ['Eltávolító futtatása', 'Run the uninstaller'], 'delete-files': ['Program fájljai (fájllista)', 'Program files (manifest)'],
+    'delete-path': ['Törlés', 'Delete'], 'delete-reg': ['Registry kulcs törlése', 'Delete registry key'], 'delete-regvalue': ['Indítási bejegyzés törlése', 'Delete startup value'],
+    'path-remove': ['PATH bejegyzés eltávolítása', 'Remove PATH entry'], 'kit-json': ['Kit nyilvántartás', 'Kit records'], 'log-lines': ['Naplósorok', 'Log lines'], 'csv-rows': ['jobs.csv sorok', 'jobs.csv rows']
+  };
+  function unOpen(pkgId) {
+    S.un = { pkg: pkgId, level: 1, reports: false, rp: false, rpAllow: false, plan: null, stage: 'pick', ack: false, busy: false, err: '' };
+    renderUn();
+  }
+  function unClose() { S.un = null; renderUn(); }
+  function unStepText(s) {
+    var tx = s.path || s.key || s.base || '';
+    if (s.kind === 'uninstall') { var r = []; for (var i = 0; i < (s.rungs || []).length; i++) r.push(s.rungs[i].rung); tx = (s.name || s.key) + '  (' + r.join(' → ') + ')'; }
+    else if (s.kind === 'delete-files') tx = s.base + '  (' + s.count + ')';
+    else if (s.kind === 'delete-regvalue') tx = s.path + ' | ' + s.name;
+    else if (s.kind === 'path-remove') tx = 'PATH (' + s.scope + '): ' + s.value;
+    else if (s.kind === 'kit-json') tx = s.file + ': ' + (s.keys || []).join(', ');
+    else if (s.kind === 'log-lines') tx = s.path + '  (' + s.count + ')';
+    else if (s.kind === 'csv-rows') tx = s.path + '  (' + s.count + ')';
+    return tx;
+  }
+  function unPlanHtml(plan) {
+    var h = '<ol class="un-steps">', i, s, k;
+    for (i = 0; i < plan.steps.length; i++) {
+      s = plan.steps[i]; k = UN_KIND[s.kind] || [s.kind, s.kind];
+      h += '<li><span class="badge' + (s.what === 'report' ? ' warn' : '') + '">L' + s.level + '</span> <b>' + esc(k[0]) + '</b> <i>' + esc(k[1]) + '</i>' +
+        (s.what === 'report' ? ' <span class="badge warn">ügyfél-jelentés · <em>client report</em></span>' : '') + '<div class="mono un-path">' + esc(unStepText(s)) + '</div></li>';
+    }
+    h += '</ol>';
+    if (!plan.steps.length) h = '<div class="empty">' + bi('Nincs mit eltávolítani.', 'Nothing to remove.') + '</div>';
+    for (i = 0; i < (plan.notes || []).length; i++) h += '<div class="un-note">' + esc(plan.notes[i].hu) + '<br><i>' + esc(plan.notes[i].en) + '</i></div>';
+    return h;
+  }
+  function renderUn() {
+    var ov = byId('unOverlay');
+    if (!S.un) { if (ov) ov.parentNode.removeChild(ov); return; }
+    if (!ov) { ov = document.createElement('div'); ov.id = 'unOverlay'; ov.className = 'un-ovl'; document.body.appendChild(ov); }
+    var u = S.un, p = PKG[u.pkg] || { name: u.pkg }, h = '<div class="un-dlg" role="dialog" aria-modal="true">', i, L;
+    h += '<div class="un-head"><div><h2>Eltávolítás: ' + esc(p.name) + '</h2><div class="sub"><i>Uninstall: ' + esc(p.name) + '</i></div></div>' +
+      '<button type="button" class="btn ghost" data-act="un-close">' + esc(S.lang === 'en' ? 'Close' : 'Bezárás') + '</button></div>';
+    if (u.err) h += '<div class="un-err">' + esc(errText(u.err)) + '</div>';
+    if (u.stage === 'pick') {
+      h += '<p class="lede">' + bi('Válaszd ki, mennyit távolítson el. Előbb egy listát kapsz arról, mi törlődne; addig semmi nem változik.', 'Choose how much to remove. First you get a list of what would be deleted; nothing changes until then.') + '</p>';
+      for (i = 0; i < UN_LEVELS.length; i++) {
+        L = UN_LEVELS[i];
+        h += '<label class="un-level"><input type="radio" name="unLevel" value="' + L[0] + '"' + (u.level === L[0] ? ' checked' : '') + '> <b>' + L[0] + '. ' + esc(L[1]) + '</b> · <i>' + esc(L[2]) + '</i>' +
+          '<div class="un-desc">' + esc(L[3]) + '<br><i>' + esc(L[4]) + '</i></div></label>';
+      }
+      h += '<label class="un-check' + (u.level < 3 ? ' off' : '') + '"><input type="checkbox" id="un-reports"' + (u.reports ? ' checked' : '') + (u.level < 3 ? ' disabled' : '') + '> ' +
+        bi('Ügyfél-jelentések is (data\\reports, jobs.csv): a munkák, amelyek ezt a programot használták. Külön, kifejezett választás.', 'Client reports too (data\\reports, jobs.csv): the jobs that used this program. A separate, explicit choice.') + '</label>';
+      h += '<label class="un-check"><input type="checkbox" id="un-rp"' + (u.rp ? ' checked' : '') + '> ' + bi('Visszaállítási pont előtte (rendszergazdai jog kell).', 'A restore point first (needs administrator rights).') + '</label>';
+      h += '<label class="un-check sub' + (u.rp ? '' : ' off') + '"><input type="checkbox" id="un-rpallow"' + (u.rpAllow ? ' checked' : '') + (u.rp ? '' : ' disabled') + '> ' +
+        bi('Ehhez módosíthatja a Rendszer-visszaállítás beállítását (ideiglenesen; naplózva, utána visszaállítva).', 'It may change the System Restore setting for this (temporarily; journalled, put back afterwards).') + '</label>';
+      h += '<div class="un-actions"><button type="button" class="btn primary" data-act="un-plan"' + (u.busy ? ' disabled' : '') + '>' + bi('Lista készítése', 'Make the list') + '</button></div>';
+    } else if (u.stage === 'list') {
+      h += '<p class="lede">' + bi('Ezek törlődnének (' + u.level + '. szint). Még semmi nem változott.', 'This would be removed (level ' + u.level + '). Nothing has changed yet.') + '</p>' + unPlanHtml(u.plan);
+      h += '<div class="un-actions"><button type="button" class="btn" data-act="un-back">' + bi('Vissza', 'Back') + '</button>' +
+        (u.plan.steps.length ? '<button type="button" class="btn danger" data-act="un-go">' + bi('Tovább a törléshez', 'Go on to delete') + '</button>' : '') + '</div>';
+    } else if (u.stage === 'confirm') {
+      h += '<div class="un-warn"><b>A törlés VÉGLEGES.</b> Nem kerül a Lomtárba, és nem vonható vissza. ' + u.plan.steps.length + ' lépés.<br>' +
+        '<i><b>Deletion is PERMANENT.</b> Nothing goes to the Recycle Bin and it cannot be undone. ' + u.plan.steps.length + ' steps.</i></div>';
+      h += '<label class="un-check"><input type="checkbox" id="un-ack"' + (u.ack ? ' checked' : '') + '> ' + bi('Értem: a fenti lista véglegesen törlődik.', 'I understand: the list above is deleted permanently.') + '</label>';
+      h += '<div class="un-actions"><button type="button" class="btn" data-act="un-back">' + bi('Mégse', 'Cancel') + '</button>' +
+        '<button type="button" class="btn danger strong" data-act="un-confirm"' + (S.un.ack && !u.busy ? '' : ' disabled') + '>' + bi('Végleges törlés', 'Delete permanently') + '</button></div>';
+    } else if (u.stage === 'run' || u.stage === 'done') {
+      var run = S.data && S.data.uninstall, mine = run && run.plan === u.plan.id;
+      if (!mine || run.phase === 'running') {
+        h += '<p class="lede">' + bi('Eltávolítás folyamatban…', 'Uninstalling…') + '</p>' + (mine && run.msg ? '<div class="mono un-path">' + esc(run.msg) + '</div>' : '');
+      } else {
+        var res = run.result || {}, rm = res.removed || [], fl = res.failed || [], lo = res.leftovers || [];
+        if (run.phase === 'failed') h += '<div class="un-err">' + bi('Az eltávolítás nem futott végig.', 'The uninstall did not finish.') + '<div class="mono">' + esc(run.msg || '') + '</div></div>';
+        else h += '<div class="' + (res.ok ? 'un-ok' : 'un-warn') + '">' + (res.ok ? bi('Kész: minden rögzített elem eltávolítva.', 'Done: every recorded item was removed.') :
+          bi('Kész, de maradt vagy hibás elem (lent).', 'Done, but some items were left or failed (below).')) + '</div>';
+        h += '<div class="un-sum">' + bi('Törölve: ' + rm.length + ' · hiba: ' + fl.length + ' · maradt: ' + lo.length, 'Removed: ' + rm.length + ' · failed: ' + fl.length + ' · left: ' + lo.length) + '</div>';
+        if (fl.length) { h += '<ul class="fail-reasons mono">'; for (i = 0; i < fl.length; i++) h += '<li>' + esc(fl[i].target + ': ' + fl[i].reason) + '</li>'; h += '</ul>'; }
+        if (lo.length) { h += '<ul class="fail-reasons mono">'; for (i = 0; i < lo.length; i++) h += '<li>' + esc(lo[i]) + '</li>'; h += '</ul>'; }
+        if (rm.length) { h += '<details><summary>' + bi('Törölt elemek', 'Removed items') + '</summary><ul class="mono un-removed">'; for (i = 0; i < rm.length; i++) h += '<li>' + esc(rm[i]) + '</li>'; h += '</ul></details>'; }
+        u.stage = 'done';
+        h += '<div class="un-actions"><button type="button" class="btn primary" data-act="un-close">' + bi('Bezárás', 'Close') + '</button></div>';
+      }
+    }
+    ov.innerHTML = h + '</div>';
+    var radios = ov.getElementsByTagName('input');
+    for (i = 0; i < radios.length; i++) {
+      if (radios[i].name === 'unLevel') radios[i].onclick = function () { S.un.level = +this.value; if (S.un.level < 3) S.un.reports = false; renderUn(); };
+    }
+    var cb = byId('un-reports'); if (cb) cb.onclick = function () { S.un.reports = this.checked; };
+    cb = byId('un-rp'); if (cb) cb.onclick = function () { S.un.rp = this.checked; if (!this.checked) S.un.rpAllow = false; renderUn(); };
+    cb = byId('un-rpallow'); if (cb) cb.onclick = function () { S.un.rpAllow = this.checked; };
+    cb = byId('un-ack'); if (cb) cb.onclick = function () { S.un.ack = this.checked; renderUn(); };
+  }
+  function unPlan() {
+    var u = S.un; u.busy = true; u.err = ''; renderUn();
+    call('/api/uninstall-plan', { pkg: u.pkg, level: u.level, reports: u.level === 3 && u.reports }, function (err, d) {
+      if (!S.un) return;
+      u.busy = false;
+      if (err) { u.err = err; renderUn(); return; }
+      u.plan = d.plan; u.stage = 'list'; renderUn();
+    });
+  }
+  // Sent only from the confirmation screen, after the "I understand" tick: plan id + confirm: true.
+  function unConfirm() {
+    var u = S.un; if (!u || !u.ack || !u.plan) return;
+    u.busy = true; renderUn();
+    act('/api/uninstall', { plan: u.plan.id, confirm: true, restorePoint: u.rp, restoreAllow: u.rp && u.rpAllow }, null, function (err) {
+      if (!S.un) return;
+      u.busy = false;
+      if (err) { u.err = err; u.stage = 'pick'; u.ack = false; renderUn(); return; }
+      u.stage = 'run'; renderUn();
+    });
   }
 
   // ------------------------------------------------------------------ Súgó
@@ -1206,6 +1328,7 @@
     if (S.view === 'setup') { var ig = JSON.stringify((S.data && S.data.integrity) || null) + (taskRunning() ? 1 : 0) + JSON.stringify(kitResults()); if (ig !== S.sigInt) { S.sigInt = ig; renderSetup(); } }
     jobsTick();
     pbTick();
+    if (S.un && S.un.stage === 'run') renderUn();
   }
   var quickSig = '';
   function renderQuickIfChanged() { var s = JSON.stringify(S.apps) + runSig(); if (s !== quickSig) { quickSig = s; renderQuick(); } }
@@ -1279,6 +1402,12 @@
         break;
       case 'page': if (SERVER && S.live) act('/api/page', { pkg: d('pkg') }); break;
       case 'install': act('/api/setup', { ids: [d('pkg')], lang: S.lang }, t('setupStarted')); break;
+      case 'uninstall': if (!SERVER || !S.live) { toast(t('needServer'), true); break; } unOpen(d('pkg')); break;
+      case 'un-plan': unPlan(); break;
+      case 'un-back': if (S.un) { S.un.stage = S.un.stage === 'confirm' ? 'list' : 'pick'; S.un.ack = false; S.un.err = ''; renderUn(); } break;
+      case 'un-go': if (S.un) { S.un.stage = 'confirm'; S.un.ack = false; renderUn(); } break;
+      case 'un-confirm': unConfirm(); break;
+      case 'un-close': if (S.un && S.un.stage === 'run') { toast(S.lang === 'en' ? 'The uninstall keeps running in the background.' : 'Az eltávolítás a háttérben fut tovább.'); } unClose(); break;
       case 'setup-gui': act('/api/setup', { lang: S.lang }, t('setupStarted')); break;
       case 'setup-core': (function () { var ids = []; for (var i = 0; i < CAT.packages.length; i++) { var p = CAT.packages[i]; if (p.tier === 1 && !isInstalled(p.id) && !isManual(p) && !(isLegacy() && p.win7 === 'no')) ids.push(p.id); } if (ids.length) act('/api/setup', { ids: ids, lang: S.lang }, t('setupStarted')); })(); break;
       case 'setup-update': (function () { var ids = []; for (var k in S.installed) if (S.installed.hasOwnProperty(k) && PKG[k] && !isManual(PKG[k])) ids.push(k); if (ids.length) act('/api/setup', { ids: ids, lang: S.lang }, t('setupStarted')); })(); break;

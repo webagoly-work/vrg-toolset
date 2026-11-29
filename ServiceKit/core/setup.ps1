@@ -10,6 +10,10 @@
   setup.ps1 -TargetEnv D:\pc.env.json -> build the kit for another PC, from its saved env.json (core\env.ps1 there)
   setup.ps1 -NoGui -Ids a,b -DryRun  -> print the chosen build and source rungs, download and write nothing
   setup.ps1 -Ids nmap -RunInstallers -> also run the installers on THIS PC (asks per package; -Yes = do not ask)
+  setup.ps1 ... -RunInstallers -RestorePoint [-RestoreAllow] -> a restore point before the first installer (off by default;
+                                     -RestoreAllow lets it change the System Restore settings for that, journalled + put back)
+  Every package goes into a fresh folder and replaces tools\<id> cleanly (file manifest in state\journal.json, SK-4).
+  Uninstall (3 levels, dry run first, permanent): core\uninstall.ps1 or the Dashboard's Programs page.
 
   Every part walks the source ladder: tools\_cache -> rungs A, B, C... -> tools\_inbox (kit.ps1 Get-KitPackagePart).
   The outcome of each package goes to state\progress.json (items) and state\results.json (vrg-kit-results v1).
@@ -26,7 +30,9 @@ param(
     [switch]$NoLaunch,
     [switch]$DryRun,
     [switch]$RunInstallers,
-    [switch]$Yes
+    [switch]$Yes,
+    [switch]$RestorePoint,
+    [switch]$RestoreAllow
 )
 
 $CoreDir = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -48,7 +54,7 @@ $Txt = @{
           failed='HIBA'; skipped='Kihagyva'; manualTitle='Kézi letöltés szükséges';
           manualHelp='Ezeket a gyártó oldaláról kell letölteni (tükörválasztó vagy kattintás kell). Tedd a letöltött fájlt ide: {0} és futtasd újra a Telepítőt.';
           openPages='Megnyissam a letöltőoldalakat? (i/n)'; summary='Összesen: {0} kész, {1} hiba, {2} kézi.'; startDash='Elindítom az Irányítópultot.';
-          noSel='Nincs kiválasztott csomag.'; askInstall='Futtassam most a telepítőt EZEN a gépen? (i/n)'; instSkip='Telepítő nem futott (nem kérted).'; tls='Figyelem: ezen a gépen a TLS 1.2 nem érhető el. Windows 7-en telepítsd a .NET 4.8-at, vagy futtasd a Telepítőt egy újabb gépen.' }
+          noSel='Nincs kiválasztott csomag.'; askInstall='Futtassam most a telepítőt EZEN a gépen? (i/n)'; instSkip='Telepítő nem futott (nem kérted).'; rpOk='Visszaállítási pont elkészült.'; rpNo='Nem készült visszaállítási pont:'; tls='Figyelem: ezen a gépen a TLS 1.2 nem érhető el. Windows 7-en telepítsd a .NET 4.8-at, vagy futtasd a Telepítőt egy újabb gépen.' }
   en = @{ title='ServiceKit Setup'; pick='Choose what Setup should download. Greyed items do not run on the selected Windows.';
           core='Core'; all='All'; none='None'; upd='Update installed'; install='Download and install'; cancel='Cancel';
           target='Target Windows:'; tAuto='This PC'; tModern='Windows 10 / 11'; tLegacy='Windows 7 / 8.1'; tFile='Target PC profile (env.json)...';
@@ -58,7 +64,7 @@ $Txt = @{
           failed='ERROR'; skipped='Skipped'; manualTitle='Manual download needed';
           manualHelp='These must be downloaded from the vendor page (mirror picker or click required). Put the downloaded file in {0} and run Setup again.';
           openPages='Open the download pages now? (y/n)'; summary='Total: {0} done, {1} failed, {2} manual.'; startDash='Starting the Dashboard.';
-          noSel='Nothing selected.'; askInstall='Run the installer on THIS PC now? (y/n)'; instSkip='Installer not run (not requested).'; tls='Warning: TLS 1.2 is not available on this PC. On Windows 7 install .NET 4.8, or run Setup on a newer PC.' }
+          noSel='Nothing selected.'; askInstall='Run the installer on THIS PC now? (y/n)'; instSkip='Installer not run (not requested).'; rpOk='Restore point created.'; rpNo='No restore point was made:'; tls='Warning: TLS 1.2 is not available on this PC. On Windows 7 install .NET 4.8, or run Setup on a newer PC.' }
 }
 function T([string]$k) { return $Txt[$Lang][$k] }
 if ($Lang -ne 'en') { $Lang = 'hu' }
@@ -502,6 +508,10 @@ foreach ($id in $sel) {
     $fmt = [string](Get-Key $bld 'kind' $p['format'])
     $partList = (Get-KitBuildParts $bld)
     $pkgDir = Join-Path $ToolsDir $id
+    # SK-4 clean replace: every part goes into a fresh folder; only a complete package replaces tools\<id> (old files go).
+    $newDir = Join-Path $ToolsDir ('_staging\' + $id + '.new')
+    if (Test-Path -LiteralPath $newDir) { Remove-Item -LiteralPath $newDir -Recurse -Force }
+    New-Item -ItemType Directory -Path $newDir -Force | Out-Null
     $versions = @(); $hashes = @(); $pres = @(); $stage = ''; $errText = ''; $placed = @(); $inst = $null
     Say ("> $name") 'White'
     $sayCb = { param($m) Say ('    ' + $m) 'DarkGray' }
@@ -527,10 +537,10 @@ foreach ($id in $sel) {
                 try { $hashes += (Get-KitHash $file) } catch { }
                 $Prog['current']['phase'] = 'extract'; Save-Progress -Now
                 Say ("    " + (T 'extracting') + '...') 'DarkGray'
-                Install-File $id $file $fmt $part $pkgDir
+                Install-File $id $file $fmt $part $newDir
                 $versions += $fname
                 $sub = Get-Key $part 'subdir' ''; $dest = $pkgDir; if ($sub) { $dest = Join-Path $pkgDir $sub }
-                $placed += (Join-Path $dest $fname)
+                $placed += (Join-Path $dest $fname)     # where it lands after the replace below
             } catch {
                 $stage = 'extract'; $errText = $_.Exception.Message
                 $pr['status'] = 'failed'
@@ -540,6 +550,19 @@ foreach ($id in $sel) {
         $pres += ,$pr
     }
     $status = Get-KitResultStatus $pres
+
+    if ($status -eq 'ok') {
+        try {
+            $rep = Update-KitPackageDir $id $newDir $p $pkgDir
+            $first = $null; foreach ($x in $pres) { if ($x -and $x['status'] -eq 'ok' -and -not $first) { $first = $x } }
+            $inf = @{ sha256 = $hashes }; if ($first) { $inf['rung'] = $first['rung']; $inf['source'] = $first['source']; $inf['transport'] = $first['transport'] }
+            [void](Add-KitFilesEntry $id $bld $rep $inf)
+            if (@($rep['removed']).Count -gt 0) { Say ('    clean replace: ' + @($rep['removed']).Count + ' old file(s) removed, ' + @($rep['kept']).Count + ' user file(s) kept') 'DarkGray' }
+        } catch {
+            $status = 'failed'; $stage = 'extract'; $errText = 'replace: ' + $_.Exception.Message
+        }
+    }
+    if (Test-Path -LiteralPath $newDir) { Remove-Item -LiteralPath $newDir -Recurse -Force -ErrorAction SilentlyContinue }
 
     if ($status -eq 'ok') {
         Invoke-PostSteps $p $pkgDir
@@ -552,6 +575,11 @@ foreach ($id in $sel) {
                 $go = [bool]$Yes
                 if (-not $go) { try { $ans = Read-Host ('    ' + (T 'askInstall')); $go = ($ans -match '^(i|y|igen|yes)') } catch { $go = $false } }
                 if ($go) {
+                    # SK-4: optional restore point before the first change to this PC in this run (only when asked)
+                    if ($RestorePoint) {
+                        $rpr = Invoke-KitSessionRestorePoint 'ServiceKit Setup' ([bool]$RestoreAllow)
+                        if ($rpr['created']) { Say ('    ' + (T 'rpOk')) 'DarkGray' } else { Say ('    ' + (T 'rpNo') + ' ' + $rpr['reason']) 'Yellow' 'WARN' }
+                    }
                     $inst = Invoke-KitInstaller $id $bld $placed[0] @{ interactive = (Test-KitInteractive); say = $sayCb }
                     foreach ($a in @($inst['attempts'])) { if ($a -and -not $a['skipped']) { Say ('    x install ' + $a['rung'] + ' ' + $a['source'] + ': ' + $a['reason']) 'DarkYellow' 'WARN' } }
                     if ($inst['status'] -ne 'ok') { $status = $inst['status']; $stage = 'install'; $errText = 'install: ' + (Format-KitAttempts $inst['attempts']) }

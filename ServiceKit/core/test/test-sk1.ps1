@@ -27,7 +27,7 @@ function Find-Node {
 function New-TempKit([string]$Name) {
     $d = Join-Path $env:TEMP ('VRG-kittest-sk1-' + $Name + '-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
     New-Item -ItemType Directory -Path (Join-Path $d 'core') -Force | Out-Null
-    foreach ($f in @('kit.ps1', 'env.ps1', 'setup.ps1', 'mirrors.json', 'migrate-catalog.js')) { Copy-Item (Join-Path $SrcCore $f) (Join-Path $d 'core') }
+    foreach ($f in @('kit.ps1', 'env.ps1', 'journal.ps1', 'setup.ps1', 'mirrors.json', 'migrate-catalog.js')) { Copy-Item (Join-Path $SrcCore $f) (Join-Path $d 'core') }
     return $d
 }
 

@@ -546,3 +546,41 @@ body.light .env-src.src-cmd { background: #f3e6c6; color: #6b4a00; }
 body.light .env-k { color: #5b636b; }
 body.light .env-err { color: #a12a2a; }
 @media (max-width: 640px) { .env-grid { grid-template-columns: 1fr; } .env-k { margin-top: 6px; } }
+/* ---------------------------------------------------------------- uninstall dialog (SK-4) */
+.btn.danger.strong { background: #6b2525; border-color: #8a3030; color: #fff; font-weight: 600; }
+.btn.danger.strong:hover { background: #7d2b2b; }
+.un-ovl { position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: 80; background: rgba(8, 10, 12, .72); overflow: auto; padding: 40px 16px; }
+.un-dlg { max-width: 760px; margin: 0 auto; background: #1a1e23; border: 1px solid #333a42; border-radius: 12px; padding: 18px 20px; box-shadow: 0 18px 48px rgba(0, 0, 0, .55); }
+.un-head { display: flex; align-items: flex-start; margin-bottom: 10px; }
+.un-head > div { flex: 1 1 auto; }
+.un-head h2 { margin: 0; font-size: 18px; }
+.un-head .sub { color: #8b949e; font-size: 12.5px; }
+.un-level { display: block; padding: 10px 12px; margin-bottom: 8px; border: 1px solid #2c3238; border-radius: 9px; cursor: pointer; }
+.un-level:hover { border-color: #56606a; }
+.un-desc { color: #9aa4ae; font-size: 12.5px; margin: 4px 0 0 22px; }
+.un-check { display: flex; align-items: flex-start; margin: 10px 0; cursor: pointer; }
+.un-check input { flex: 0 0 auto; margin: 3px 8px 0 0; }
+.un-check.sub { margin-left: 24px; }
+.un-check.off { opacity: .5; cursor: default; }
+.un-actions { margin-top: 16px; text-align: right; }
+.un-actions .btn { margin-left: 8px; }
+.un-steps { margin: 8px 0; padding-left: 22px; max-height: 46vh; overflow: auto; }
+.un-steps li { margin-bottom: 8px; }
+.un-steps i, .un-check i, .un-level i { color: #9aa4ae; }
+.un-path { color: #b6bec7; word-break: break-all; margin-top: 2px; }
+.un-note { background: #23282f; border-left: 3px solid #f2a93b; padding: 8px 10px; margin: 8px 0; font-size: 12.5px; }
+.un-warn { background: #3a1c1c; border: 1px solid #6b2525; color: #ffd0d0; border-radius: 9px; padding: 12px 14px; margin: 8px 0; }
+.un-err { background: #3a1c1c; color: #ffb3b3; border-radius: 9px; padding: 10px 12px; margin: 8px 0; }
+.un-ok { background: #1c3a2d; color: #b9ecd2; border-radius: 9px; padding: 12px 14px; margin: 8px 0; }
+.un-sum { margin: 8px 0; }
+.un-removed { max-height: 30vh; overflow: auto; }
+@media (max-width: 600px) { .un-ovl { padding: 16px; } .un-dlg { padding: 14px; } }
+.light .un-ovl { background: rgba(40, 36, 30, .45); }
+.light .un-dlg { background: #ffffff; border-color: #e3dfd8; }
+.light .un-level { border-color: #e3dfd8; }
+.light .un-desc, .light .un-head .sub, .light .un-steps i, .light .un-check i, .light .un-level i { color: #5b636c; }
+.light .un-path { color: #3b434c; }
+.light .un-note { background: #f6f4f0; }
+.light .un-warn, .light .un-err { background: #f8dcdc; border-color: #e3a5a5; color: #7a1c1c; }
+.light .un-ok { background: #dcf2e6; color: #1d5a3c; }
+.light .btn.danger.strong { background: #b33a3a; border-color: #9b2222; color: #fff; }

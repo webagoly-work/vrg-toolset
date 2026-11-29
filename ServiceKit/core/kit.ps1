@@ -1558,11 +1558,16 @@ function Test-KitUserCancel($Ex) {
     return $false
 }
 
-# SK-4 fills this: 'before' takes the snapshot, 'after' diffs it and writes the journal entry.
-# Until then it only logs. Signature is fixed: Phase = before|after, Result = $null before, the ladder result after.
+# SK-4: 'before' takes the snapshot, 'after' diffs it and writes the journal entry (journal.ps1 Invoke-KitJournalHook).
+# Signature is fixed: Phase = before|after, Result = $null before, the ladder result after. A journal failure is
+# logged as a warning; it never stops the install ladder.
 function Invoke-KitInstallHook([string]$Phase, [string]$PkgId, $Build, [string]$File, $Result) {
     $st = ''; if ($Result) { $st = ' ' + [string]$Result['status'] + ' ' + [string]$Result['rung'] }
     Write-KitLog ("install-hook $Phase $PkgId " + [IO.Path]::GetFileName($File) + $st) | Out-Null
+    if (Get-Command Invoke-KitJournalHook -ErrorAction SilentlyContinue) {
+        try { Invoke-KitJournalHook $Phase $PkgId $Build $File $Result }
+        catch { Write-KitLog ("journal: $Phase $PkgId failed: " + $_.Exception.Message) 'WARN' | Out-Null }
+    }
 }
 
 # Runs an installer through the ladder. $Opt: interactive ($false = no rung C, ends as needs-manual), say { param(text) }.
@@ -1716,3 +1721,8 @@ function New-KitResultItem($Pkg, $Build, [string]$Status, $Parts, $Install, [str
     if ($Status -ne 'ok') { $it['next'] = Get-KitNextStep $Status $Pkg ([string]($inbox -join ' | ')) $Stage }
     return $it
 }
+
+# ---------------------------------------------------------------- Journal, uninstall, clean replace (SK-4)
+# journal.ps1 only defines functions and settings; without it the kit still installs, but nothing is journalled.
+$JournalLib = Join-Path $CoreDir 'journal.ps1'
+if (Test-Path -LiteralPath $JournalLib) { . $JournalLib }

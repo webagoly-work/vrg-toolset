@@ -788,11 +788,77 @@ function Invoke-Action([string]$Path, $Body) {
             return @{ ok = $true }
         }
         '/api/elevate' { Restart-Elevated; $script:QuitAt = (Get-Date).AddSeconds(1); return @{ ok = $true } }
+        '/api/uninstall-plan' {
+            # SK-4 dry run: the list of what would be removed. Nothing changes; the plan id is what a confirmation refers to.
+            $pk = [string](Get-Key $Body 'pkg' ''); $lv = 1; try { $lv = [int](Get-Key $Body 'level' 1) } catch { }
+            $rep = ((Get-Key $Body 'reports' $false) -eq $true)
+            $plan = Get-KitUninstallPlan $pk $lv -IncludeReports:$rep
+            Save-KitUninstallPlan $plan
+            return @{ ok = $true; plan = $plan }
+        }
+        '/api/uninstall' {
+            # SK-4: runs a saved plan, only with confirm = true (sent after the user confirmed the permanent deletion).
+            $plan = Test-KitUninstallRequest $Body
+            if (Test-UninstallBusy) { throw 'uninstall-busy' }
+            Start-KitUninstall $plan ((Get-Key $Body 'restorePoint' $false) -eq $true) ((Get-Key $Body 'restoreAllow' $false) -eq $true)
+            Add-JobAction 'uninstall' ([string]$plan['pkg']) ([string]$plan['name']) ('level ' + [string]$plan['level'])
+            return @{ ok = $true; plan = [string]$plan['id'] }
+        }
         '/api/rescan' { $script:InstStamp = $null; $script:SafeCache = $null; Update-ExeMap; return @{ ok = $true } }
         '/api/env-rescan' { Start-EnvScan; return @{ ok = $true } }
         '/api/quit' { $script:Quit = $true; return @{ ok = $true } }
     }
     throw 'unknown-route'
+}
+
+# ------------------------------------------------------------------ uninstall (SK-4)
+# The uninstall runs as its own hidden process (an uninstaller can take minutes); /api/state reads its status file.
+$script:UnPid = 0
+function Get-UninstallRun {
+    $r = Read-KitJson (Get-KitUninstallRunPath) $null
+    if (-not ($r -is [System.Collections.IDictionary]) -or [string](Get-Key $r 'format' '') -ne $KitRunFormat -or [string](Get-Key $r 'version' '') -ne [string]$KitRunVersion) { return $null }
+    if ($r['phase'] -eq 'running') {
+        $alive = $false; $rp = 0; try { $rp = [int]$r['pid'] } catch { }
+        if ($rp -gt 0) { try { $alive = [bool](Get-Process -Id $rp -ErrorAction SilentlyContinue) } catch { } }
+        else { try { $alive = (((Get-Date) - [datetime]$r['started']).TotalMinutes -lt 2) } catch { } }   # starting (UAC prompt)
+        if (-not $alive) { $r['phase'] = 'failed'; $r['msg'] = 'the uninstall process ended without a result' }
+    }
+    return $r
+}
+function Test-UninstallBusy {
+    if ($script:UnPid -gt 0 -and (Get-Process -Id $script:UnPid -ErrorAction SilentlyContinue)) { return $true }
+    $r = Get-UninstallRun
+    return ($r -and $r['phase'] -eq 'running')
+}
+function Start-KitUninstall($Plan, [bool]$RestorePoint, [bool]$RestoreAllow) {
+    $argl = '-NoProfile -ExecutionPolicy Bypass -File ' + (Get-QuotedArg (Join-Path $CoreDir 'uninstall.ps1')) + ' -PlanId ' + [string]$Plan['id'] + ' -Confirm -Quiet'
+    if ($RestorePoint) { $argl += ' -RestorePoint'; if ($RestoreAllow) { $argl += ' -RestoreAllow' } }
+    $sp = @{ FilePath = (Get-PsExe); ArgumentList = $argl; WorkingDirectory = $KitRoot; PassThru = $true }
+    if ($IsWin) { $sp['WindowStyle'] = 'Hidden' }
+    # machine-wide installs (HKLM keys, Program Files) and restore points need administrator rights: one UAC prompt
+    if ($IsWin -and -not $OS['admin'] -and ($Plan['admin'] -or $RestorePoint)) { $sp['Verb'] = 'RunAs' }
+    Write-KitJsonStrict (Get-KitUninstallRunPath) @{ format = $KitRunFormat; version = $KitRunVersion; plan = [string]$Plan['id']; pkg = [string]$Plan['pkg']; name = [string]$Plan['name'];
+        level = [int]$Plan['level']; phase = 'running'; started = (Get-Date).ToString('s'); pid = 0; msg = 'starting' }
+    try { $p = Start-Process @sp }
+    catch {
+        Write-KitJsonStrict (Get-KitUninstallRunPath) @{ format = $KitRunFormat; version = $KitRunVersion; plan = [string]$Plan['id']; pkg = [string]$Plan['pkg']; phase = 'failed'; msg = 'uac-declined'; finished = (Get-Date).ToString('s') }
+        throw 'uac-declined'
+    }
+    $script:UnPid = 0; if ($p) { $script:UnPid = $p.Id }
+    $r = Read-KitJson (Get-KitUninstallRunPath) $null
+    if ($r -and $r['phase'] -eq 'running' -and [int](Get-Key $r 'pid' 0) -eq 0) { $r['pid'] = $script:UnPid; Write-KitJsonStrict (Get-KitUninstallRunPath) $r }
+}
+# Per package: what the journal can uninstall (cached by the journal's time stamp; the journal can be large).
+$script:JrnStamp = $null; $script:JrnSum = @{}
+function Get-JournalState {
+    $p = Get-KitJournalPath
+    if (-not (Test-Path -LiteralPath $p)) { return @{} }
+    $st = (Get-Item -LiteralPath $p).LastWriteTimeUtc.Ticks
+    if ($st -ne $script:JrnStamp) {
+        try { $script:JrnSum = Get-KitJournalSummary (Read-KitJournal $p) } catch { $script:JrnSum = @{ error = $_.Exception.Message } }
+        $script:JrnStamp = $st
+    }
+    return $script:JrnSum
 }
 
 # state\results.json for the Setup page; $null when missing or not a vrg-kit-results v1 file.
@@ -817,6 +883,7 @@ function Get-State {
         progress = (Read-KitJson (Join-Path $StateDir 'progress.json') $null); safe = (Get-SafeInfo);
         settings = (Read-KitJson (Join-Path $StateDir 'settings.json') @{});
         computer = [string]$env:COMPUTERNAME; job = $jobSum; playbook = (Get-PbState); task = (Get-Task); integrity = (Read-KitJson (Join-Path $StateDir 'integrity.json') $null); results = (Get-KitResultsState);
+        journal = (Get-JournalState); uninstall = (Get-UninstallRun);
         env = (Get-EnvDoc); envScan = @{ running = (Test-EnvScanRunning); started = $(if ($script:EnvScanAt) { $script:EnvScanAt.ToString('s') } else { $null }) }; target = (Get-TargetState)
     }
 }

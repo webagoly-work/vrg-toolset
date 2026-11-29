@@ -111,5 +111,6 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ServiceKit\core\test\run-all
 - [ ] SK-2 `test-sk2.ps1` still green (92/92 on 2026-11-29).
 - [ ] SK-3 `test-sk3.ps1` green: PS 5.1, CLM child, PS 2.0, the six env fixtures, `/api/state` env, plus a live `env.ps1` run on this PC compared by eye with Device Manager / winver.
 - [ ] SK-4: the portable install → uninstall levels 1/2/3, the fake installer + fake HKCU uninstall key diff, dry run, confirm refusal, `-IncludeReports`, clean replace.
+- [ ] SK-4 real installers (VM only, never this PC): install → uninstall level 3 leaves the journal diff empty for 2 portable, 1 MSI, 1 Inno, 1 NSIS package (msiexec, winget and the Inno/NSIS silent switches are only mocked in `test-sk4.ps1`), plus the restore-point option with System Protection off and on, and a dashboard uninstall through the UAC prompt.
 - [ ] Dashboard opens (`START.cmd`) and shows: the Environment card, per-package rung status, the Uninstall flow (HU first).
 - [ ] SK-6 / SK-7 checks, once built: in a VM only, with two virtual USB disks.
