@@ -46,6 +46,15 @@ dashboard. `bootstrap.cmd` does the same on double-click.)*
 | `PARANCSOK.html` | Offline parancsgyűjtemény, kattintásra másolás (telefonra is másolható) |
 | `OFFLINE-SUGO.cmd` | Az útmutató és a Súgó szerver nélkül, ha a PowerShell tiltva van |
 
+**Technician Core.** A `START.cmd` után a `/` cím a méhsejt-kezdőlapot (`launcher/core.html`) nyitja Edge-ben vagy
+Chrome-ban: középen az Állomás élő értékekkel, körülötte a modulok (1–8, nyilak, Enter, Esc), a Beállításokban a
+Megjelenés (színcsúszkák, mentés a `state/tp-theme.json`-ba). A régi felület a `/classic` címen (vagy `index.html`)
+marad; Internet Explorer 11 a `/` címen is ezt kapja.
+*Technician Core: after `START.cmd`, `/` opens the honeycomb home (`launcher/core.html`) in Edge or Chrome: the Station
+with live readouts in the centre, the modules around it (1–8, arrows, Enter, Esc), Settings with the Appearance panel
+(colour sliders, saved to `state/tp-theme.json`). The classic page stays at `/classic` (or `index.html`); Internet
+Explorer 11 gets it at `/` too.*
+
 ## Mappák
 
 - `tools\` – a programok, csomagonként egy mappa

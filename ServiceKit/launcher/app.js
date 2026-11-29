@@ -325,6 +325,8 @@
   ];
   function renderNav() {
     var h = '', i, n, cnt;
+    // Back to the Technician Core honeycomb home (core.html); IE (documentMode set) keeps the classic page only.
+    if (!document.documentMode) h += '<a class="nav-btn" href="core.html">' + icon('dash') + '<span class="lbl">Technician Core</span></a><div class="nav-sep"></div>';
     for (i = 0; i < NAV.length; i++) {
       n = NAV[i]; cnt = '';
       if (n.id === 'dash' && S.running.length) cnt = '<span class="count live">' + S.running.length + '</span>';
@@ -1343,6 +1345,8 @@
     if (view === 'cmd') renderCmd();
     if (view === 'tools') { S.docs = null; S.sigTools = ''; renderTools(); }
     try { byId('main').scrollTop = 0; } catch (e) { }
+    // keep the deep link current, so F5 or a reload after a server restart reopens this view (no new history entry)
+    try { if (window.history && history.replaceState && String(window.location.hash || '') !== '#' + view) history.replaceState(null, '', '#' + view); } catch (e) { }
   }
 
   var toastTimer;
@@ -1527,7 +1531,19 @@
     if ((ev.keyCode === 191 || (ev.ctrlKey && ev.keyCode === 75)) && tag !== 'INPUT') { sInput.focus(); if (ev.preventDefault) ev.preventDefault(); return false; }
   };
 
+  // ------------------------------------------------------------------ deep links (Technician Core: core.html opens index.html#pb etc.)
+  var HASH_VIEWS = ['dash', 'jobs', 'pb', 'tools', 'help', 'cmd', 'safe', 'setup'];
+  function hashView() {
+    var h = String(window.location.hash || '').replace(/^#/, '');
+    for (var hi = 0; hi < HASH_VIEWS.length; hi++) if (HASH_VIEWS[hi] === h) return h;
+    return '';
+  }
+  window.onhashchange = function () { var v = hashView(); if (v && v !== S.view) go(v); };
+
   // ------------------------------------------------------------------ start
+  var startView = hashView();
+  if (startView) S.view = startView;
   renderAll();
+  if (startView && startView !== 'dash') go(startView);
   if (SERVER) poll();
 })();

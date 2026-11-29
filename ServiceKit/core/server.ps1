@@ -807,6 +807,7 @@ function Invoke-Action([string]$Path, $Body) {
         '/api/rescan' { $script:InstStamp = $null; $script:SafeCache = $null; Update-ExeMap; return @{ ok = $true } }
         '/api/env-rescan' { Start-EnvScan; return @{ ok = $true } }
         '/api/quit' { $script:Quit = $true; return @{ ok = $true } }
+        '/api/theme' { return (Save-TpTheme $Body) }
     }
     throw 'unknown-route'
 }
@@ -868,6 +869,181 @@ function Get-KitResultsState {
     try { return (Read-KitResults $p) } catch { return $null }
 }
 
+# ------------------------------------------------------------------ Technician Pack theme (UI-BRIEF §3.1 / §3.5)
+# state\tp-theme.json = { format:'vrg-tp-theme', version:1, preset, name, theme, base{h,s,l}, secondary{h,s,l},
+# intensity, line{opacity}, glow, motion, density, custom[] }. Unknown fields are kept; numbers are clamped to the
+# §3.1 ranges; a stored file with a newer version (or another format) is read-only: never half-read, never overwritten.
+$TpThemeFormat = 'vrg-tp-theme'
+$TpThemeVersion = 1
+$TpThemeMaxBytes = 65536
+$TpThemeMaxCustom = 32
+function Get-TpThemeFile { return (Join-Path $StateDir 'tp-theme.json') }
+
+# The first-run default (UI-Q3 B): "Szürkeárnyalat", dark, line 24, glow 3, full motion, compact.
+function Get-TpThemeDefault {
+    return @{ format = $TpThemeFormat; version = $TpThemeVersion; preset = 'szurke'; name = $null; theme = 'dark'
+        base = @{ h = 0; s = 0; l = 92 }; secondary = @{ h = 0; s = 0; l = 70 }
+        intensity = 100; line = @{ opacity = 24 }; glow = 3; motion = 'full'; density = 'compact'; custom = @() }
+}
+
+function Test-TpNumber($V) {
+    if ($null -eq $V) { return $false }
+    return (($V -is [int]) -or ($V -is [long]) -or ($V -is [double]) -or ($V -is [decimal]) -or ($V -is [single]))
+}
+
+# A JSON number -> a whole number inside [Min, Max] (rounded like JS Math.round). Anything else is refused.
+function ConvertTo-TpNumber($V, [int]$Min, [int]$Max, [string]$Field) {
+    if (-not (Test-TpNumber $V)) { throw ('bad-field:' + $Field) }
+    $d = [double]$V
+    if ([double]::IsNaN($d) -or [double]::IsInfinity($d)) { throw ('bad-field:' + $Field) }
+    $d = [Math]::Floor($d + 0.5)
+    if ($d -lt $Min) { $d = $Min }
+    if ($d -gt $Max) { $d = $Max }
+    return [int]$d
+}
+
+function Copy-TpDict($D) {
+    $h = @{}
+    if ($D -is [System.Collections.IDictionary]) { foreach ($k in @($D.Keys)) { $h[[string]$k] = $D[$k] } }
+    return $h
+}
+
+# A colour block {h,s,l}: missing parts come from the default, unknown sub-fields are kept.
+function ConvertTo-TpColour($V, $Def, [string]$Field) {
+    if ($null -eq $V) { return $Def }
+    if (-not ($V -is [System.Collections.IDictionary])) { throw ('bad-field:' + $Field) }
+    $c = Copy-TpDict $V
+    $c['h'] = ConvertTo-TpNumber (Get-Key $c 'h' $Def['h']) 0 360 ($Field + '.h')
+    $c['s'] = ConvertTo-TpNumber (Get-Key $c 's' $Def['s']) 0 100 ($Field + '.s')
+    $c['l'] = ConvertTo-TpNumber (Get-Key $c 'l' $Def['l']) 0 100 ($Field + '.l')
+    return $c
+}
+
+function ConvertTo-TpChoice($V, [string[]]$Allowed, [string]$Default, [string]$Field) {
+    if ($null -eq $V) { return $Default }
+    if (-not ($V -is [string]) -or -not ($Allowed -contains [string]$V)) { throw ('bad-field:' + $Field) }
+    return [string]$V
+}
+
+# Validates + normalizes one theme object; throws 'bad-format' | 'bad-version' | 'newer-version' | 'bad-field:<name>'
+# | 'too-many-custom' | 'too-large'. Returns a new hashtable (the input is not changed).
+function ConvertTo-TpTheme($In) {
+    if (-not ($In -is [System.Collections.IDictionary])) { throw 'bad-format' }
+    if ([string](Get-Key $In 'format' '') -ne $TpThemeFormat) { throw 'bad-format' }
+    $ver = Get-Key $In 'version' $null
+    if (-not (Test-TpNumber $ver)) { throw 'bad-version' }
+    if ([double]$ver -gt $TpThemeVersion) { throw 'newer-version' }
+    if ([double]$ver -ne $TpThemeVersion) { throw 'bad-version' }
+    $def = Get-TpThemeDefault
+    $t = Copy-TpDict $In
+    $t['format'] = $TpThemeFormat; $t['version'] = $TpThemeVersion
+    $p = Get-Key $t 'preset' $def['preset']
+    if (-not ($p -is [string]) -or ($p -notmatch '^[A-Za-z0-9_-]{1,32}$')) { throw 'bad-field:preset' }
+    $t['preset'] = [string]$p
+    $n = $null; if ($t.ContainsKey('name')) { $n = $t['name'] }
+    if ($null -ne $n) {
+        if (-not ($n -is [string])) { throw 'bad-field:name' }
+        $n = ([string]$n).Trim(); if ($n.Length -gt 64) { $n = $n.Substring(0, 64) }
+        if ($n.Length -eq 0) { $n = $null }
+    }
+    $t['name'] = $n
+    $t['theme'] = ConvertTo-TpChoice (Get-Key $t 'theme' $null) @('dark', 'light', 'auto') $def['theme'] 'theme'
+    $t['motion'] = ConvertTo-TpChoice (Get-Key $t 'motion' $null) @('full', 'reduced') $def['motion'] 'motion'
+    $t['density'] = ConvertTo-TpChoice (Get-Key $t 'density' $null) @('comfortable', 'compact') $def['density'] 'density'
+    $t['base'] = ConvertTo-TpColour (Get-Key $t 'base' $null) $def['base'] 'base'
+    $t['secondary'] = ConvertTo-TpColour (Get-Key $t 'secondary' $null) $def['secondary'] 'secondary'
+    $t['intensity'] = ConvertTo-TpNumber (Get-Key $t 'intensity' $def['intensity']) 0 150 'intensity'
+    $t['glow'] = ConvertTo-TpNumber (Get-Key $t 'glow' $def['glow']) 0 8 'glow'
+    $ln = Get-Key $t 'line' $null
+    if ($null -eq $ln) { $ln = $def['line'] }
+    if (-not ($ln -is [System.Collections.IDictionary])) { throw 'bad-field:line' }
+    $ln = Copy-TpDict $ln
+    $ln['opacity'] = ConvertTo-TpNumber (Get-Key $ln 'opacity' $def['line']['opacity']) 6 50 'line.opacity'
+    $t['line'] = $ln
+    # Direct index, not Get-Key: a function return unrolls a one-element array into its single dictionary.
+    $cu = $null; if ($t.ContainsKey('custom')) { $cu = $t['custom'] }
+    if ($null -eq $cu) { $cu = @() }
+    if (($cu -is [string]) -or ($cu -is [System.Collections.IDictionary]) -or -not ($cu -is [System.Collections.IList])) { throw 'bad-field:custom' }
+    if ($cu.Count -gt $TpThemeMaxCustom) { throw 'too-many-custom' }
+    $list = @()
+    foreach ($e in $cu) {
+        if (-not ($e -is [System.Collections.IDictionary])) { throw 'bad-field:custom' }
+        $list += ,(Copy-TpDict $e)
+    }
+    $t['custom'] = [object[]]$list
+    if (Get-Command Repair-KitJsonTree -ErrorAction SilentlyContinue) { Repair-KitJsonTree $t }
+    if ([System.Text.Encoding]::UTF8.GetByteCount((ConvertTo-KitJson $t)) -gt $TpThemeMaxBytes) { throw 'too-large' }
+    return $t
+}
+
+# The stored theme: @{ theme = <normalized or $null>; readOnly = <bool>; error = <code or $null> }.
+# Missing file -> theme $null, writable. Unreadable or invalid -> $null, writable (a save replaces it, keeping a .broken copy).
+# Another format or a newer version -> $null and readOnly (never half-read, never overwritten).
+function Read-TpTheme {
+    $f = Get-TpThemeFile
+    if (-not (Test-Path -LiteralPath $f)) { return @{ theme = $null; readOnly = $false; error = $null } }
+    $raw = $null
+    try { $raw = ConvertFrom-KitJson (Read-KitText $f) } catch { return @{ theme = $null; readOnly = $false; error = 'unreadable' } }
+    if (-not ($raw -is [System.Collections.IDictionary])) { return @{ theme = $null; readOnly = $false; error = 'unreadable' } }
+    if ([string](Get-Key $raw 'format' '') -ne $TpThemeFormat) { return @{ theme = $null; readOnly = $true; error = 'bad-format' } }
+    $ver = Get-Key $raw 'version' $null
+    if ((Test-TpNumber $ver) -and ([double]$ver -gt $TpThemeVersion)) { return @{ theme = $null; readOnly = $true; error = 'newer-version' } }
+    try { return @{ theme = (ConvertTo-TpTheme $raw); readOnly = $false; error = $null } }
+    catch { return @{ theme = $null; readOnly = $false; error = [string]$_.Exception.Message } }
+}
+
+# Temp file beside the target, then File.Replace (or Move when there is no target yet); UTF-8 without BOM.
+$script:TpReplace = [System.IO.File].GetMethod('Replace', [type[]]@([string], [string], [string]))
+function Write-TpThemeFile([string]$Path, [string]$Text) {
+    $tmp = $Path + '.' + [guid]::NewGuid().ToString('N').Substring(0, 8) + '.tmp'
+    [System.IO.File]::WriteAllText($tmp, $Text, (New-Object System.Text.UTF8Encoding($false)))
+    try {
+        # File.Replace through reflection: PowerShell turns a $null string argument into '' (PS 2.0 has no [NullString]).
+        if ([System.IO.File]::Exists($Path)) { [void]$script:TpReplace.Invoke($null, [object[]]@($tmp, $Path, $null)) } else { [System.IO.File]::Move($tmp, $Path) }
+    } catch {
+        try {
+            if ([System.IO.File]::Exists($Path)) { [System.IO.File]::Delete($Path) }
+            [System.IO.File]::Move($tmp, $Path)
+        } catch {
+            if ([System.IO.File]::Exists($tmp)) { [System.IO.File]::Delete($tmp) }
+            throw
+        }
+    }
+}
+
+# POST /api/theme { theme:{...} } -> { ok:true, theme:<normalized> } | { ok:false, error:<code>, field? }.
+function Save-TpTheme($Body) {
+    $in = Get-Key $Body 'theme' $null
+    if ($null -eq $in) { return @{ ok = $false; error = 'no-theme' } }
+    $cur = Read-TpTheme
+    if ($cur['readOnly']) { return @{ ok = $false; error = $cur['error']; readOnly = $true } }
+    try { $t = ConvertTo-TpTheme $in }
+    catch {
+        $m = [string]$_.Exception.Message
+        if ($m -match '^bad-field:(.+)$') { return @{ ok = $false; error = 'bad-field'; field = $matches[1] } }
+        if (@('bad-format', 'bad-version', 'newer-version', 'too-many-custom', 'too-large') -contains $m) { return @{ ok = $false; error = $m } }
+        throw
+    }
+    $f = Get-TpThemeFile
+    # Any stored file the reader refused (unreadable, bad-field:*, bad-version, too-many-custom, too-large) is set aside first.
+    if (($null -ne $cur['error']) -and (Test-Path -LiteralPath $f)) { try { Copy-Item -LiteralPath $f -Destination ($f + '.broken') -Force } catch { } }
+    $json = ConvertTo-KitJson $t
+    Write-TpThemeFile $f $json
+    Write-KitLog ('THEME saved preset=' + $t['preset'] + ' theme=' + $t['theme'] + ' bytes=' + [System.Text.Encoding]::UTF8.GetByteCount($json)) | Out-Null
+    return @{ ok = $true; theme = $t }
+}
+
+# The browser for '/': core.html for a modern browser when it exists, the classic index.html for IE (Trident/MSIE)
+# or when core.html is missing. '/index.html' and '/classic' are always classic; '/core.html' only core.html.
+function Test-KitOldIE([string]$UserAgent) { return ($UserAgent -match 'Trident|MSIE') }
+function Get-KitHomePage([string]$Path, [string]$UserAgent) {
+    $core = Join-Path $LauncherDir 'core.html'
+    $classic = Join-Path $LauncherDir 'index.html'
+    if ($Path -eq '/core.html') { if (Test-Path -LiteralPath $core -PathType Leaf) { return $core }; return $null }
+    if ($Path -eq '/') { if ((-not (Test-KitOldIE $UserAgent)) -and (Test-Path -LiteralPath $core -PathType Leaf)) { return $core } }
+    return $classic
+}
+
 function Get-State {
     Update-ExeMap
     $inst = Get-Installed
@@ -885,6 +1061,7 @@ function Get-State {
         computer = [string]$env:COMPUTERNAME; job = $jobSum; playbook = (Get-PbState); task = (Get-Task); integrity = (Read-KitJson (Join-Path $StateDir 'integrity.json') $null); results = (Get-KitResultsState);
         journal = (Get-JournalState); uninstall = (Get-UninstallRun);
         env = (Get-EnvDoc); envScan = @{ running = (Test-EnvScanRunning); started = $(if ($script:EnvScanAt) { $script:EnvScanAt.ToString('s') } else { $null }) }; target = (Get-TargetState)
+        theme = ((Read-TpTheme)['theme'])
     }
 }
 
@@ -951,8 +1128,11 @@ function Handle-Request($Client) {
         if ($req['method'] -eq 'GET') {
             if ($path -eq '/api/state') { Send-Json $s 200 (Get-State); return }
             if ($path -eq '/api/catalog') { Send-Response $s 200 'application/json; charset=utf-8' ([IO.File]::ReadAllBytes((Join-Path $CoreDir 'catalog.json'))); return }
-            if ($path -eq '/' -or $path -eq '/index.html') {
-                $html = (Read-KitText (Join-Path $LauncherDir 'index.html')).Replace('__KIT_TOKEN__', $Token).Replace('__KIT_MODE__', 'server')
+            if ($path -eq '/api/theme') { $tt = Read-TpTheme; Send-Json $s 200 @{ ok = $true; theme = $tt['theme']; readOnly = [bool]$tt['readOnly']; error = $tt['error'] }; return }
+            if ($path -eq '/' -or $path -eq '/index.html' -or $path -eq '/classic' -or $path -eq '/core.html') {
+                $page = Get-KitHomePage $path ('' + $req['headers']['user-agent'])
+                if (-not $page) { Send-Json $s 404 @{ ok = $false; error = 'not-found' }; return }
+                $html = (Read-KitText $page).Replace('__KIT_TOKEN__', $Token).Replace('__KIT_MODE__', 'server')
                 Send-Response $s 200 $Mime['.html'] ([System.Text.Encoding]::UTF8.GetBytes($html)); return
             }
             $rel = $path.TrimStart('/').Replace('/', '\')
@@ -968,6 +1148,12 @@ function Handle-Request($Client) {
         }
         if ($req['method'] -eq 'POST') {
             if (('' + $req['headers']['x-kit-token']) -ne $Token) { Send-Json $s 403 @{ ok = $false; error = 'bad-token' }; return }
+            if ($path -eq '/api/theme') {
+                # The theme logs its own one line (Save-TpTheme); an oversized body is refused before it is parsed.
+                if ([System.Text.Encoding]::UTF8.GetByteCount([string]$req['body']) -gt $TpThemeMaxBytes) { Send-Json $s 200 @{ ok = $false; error = 'too-large' }; return }
+                $tb = @{}; if ($req['body']) { $tb = ConvertFrom-KitJson $req['body'] }
+                Send-Json $s 200 (Invoke-Action $path $tb); return
+            }
             $body = @{}; if ($req['body']) { $body = ConvertFrom-KitJson $req['body'] }
             Write-KitLog ("ACTION " + $path + ' ' + $req['body']) | Out-Null
             Send-Json $s 200 (Invoke-Action $path $body); return
@@ -999,6 +1185,8 @@ function Open-Dashboard([string]$Url) {
 }
 
 # ------------------------------------------------------------------ main loop
+# Dot-sourced (the tests: . server.ps1 -Port n) it only defines the functions above; started as a script it serves.
+if ($MyInvocation.InvocationName -eq '.') { return }
 if ($WaitPid -gt 0) { try { Wait-Process -Id $WaitPid -Timeout 15 -ErrorAction SilentlyContinue } catch { }; Start-Sleep -Milliseconds 300 }
 $script:QuitAt = $null
 $listener = $null

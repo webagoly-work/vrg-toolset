@@ -6,7 +6,8 @@ $Tests = @(
     'test-sk1.ps1',
     'test-sk2.ps1',
     'test-sk3.ps1',
-    'test-sk4.ps1'
+    'test-sk4.ps1',
+    'test-tp-theme.ps1'
 )
 $exe = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
 $failed = @()
