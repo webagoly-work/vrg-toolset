@@ -1077,9 +1077,21 @@ representation will suffice, but keep it in line with the other styles."*
     unknown = `--mv-faint`, a Fényjel family colour per station).
   - Here, with no Electron or H:, `node --test Dashboard/test/wp-*.test.js` gives 414 pass / 69 fail. A clean checkout gives the same
     69 failures (Windows paths, H: fixtures, vendored libs), so this change adds none.
-- **Not run yet (needs H:):** the `wp-68` probe (`Dashboard/shell/selftest/wp-68.js`).
-  - What it does: Vezérlő → Kokpit → Útvonal → template; the computed colours under Mélyvíz, Korallzátony, Sekély víz and Fényjel;
-    the direction switch; a station click; the compact path.
-  - What it writes: `kokpit-path-melyviz.png` and `kokpit-path-fenyjel.png` with `VRG_SHOTS`.
-  - Also not run: `node Dashboard/test/run.js --all`.
+- **Run on H: (2026-11-29, local session, worktree `wt-kokpit-path` off 9513214f):**
+  - The `wp-68` probe passed on its first run: Vezérlő → Kokpit → Útvonal → "Biztonságos hibajavítás"; computed colours lit / dim
+    under Mélyvíz (`--mv-accent` / `--mv-faint`), Korallzátony and Sekély víz (follow the palette), Fényjel (lit = family colour
+    `rgb(195,234,92)`); the ⇅ / ⇆ switch; a station click leaves its note and changes no switch; the compact path in section 1;
+    `kokpit.env` answers names only. Shots in `_handoff/wp68-shots`.
+  - **A feature bug the probe could not see:** the hooks in this machine's settings are written as `command` (node.exe) + an `args`
+    array, and `hooksOf` read only `command`, so every hook was named "node" and the 14 hooks collapsed to 1 ("1 hook fut").
+    `env.js` now joins `command` + `args`; a new test in `wp-68.test.js` covers that form. After the fix: 14 hooks
+    (`hooks/worklines-check`, `CodeCity/hook`, `tools/trace-hook`, `Prefilter/hook`, `Stack/hook`), start mode "alap" (no
+    `defaultMode` in any settings file).
+  - The probe now also records the hooks station's note, item list and the permissions station, fails if a hook item shows a path
+    or a command, and writes a third shot, `kokpit-path-hooks.png`, with the hook list open.
+  - `WP-68`: 5 pass / 0 fail, selftest ok (ids 375). `--all`: 567 pass / 0 fail, selftest ok. The cloud's 69 failures do not occur
+    on H:.
+  - In a worktree the repo's `.claude/settings.local.json` is missing (gitignored), so only the user hook shows there; the shots
+    were taken with a temporary copy of it, removed afterwards.
+  - Open: the item list shows the first 7 hooks only, so `Stack/hook` (the 13th and 14th) is not visible in the hover list.
 - **Not done:** the rename Kokpit → Szerelőasztal / Útvonal → Áramút waits for the Founder's word (the workline's "Naming").
