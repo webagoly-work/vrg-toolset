@@ -13,7 +13,8 @@
     "9": "Small screens",
     "10": "Program identity (emblem, city map, micrographics, textures)",
     "11": "Marks (stage, line state, lamps, levels, steps, monograms, quiet, counts)",
-    "12": "Dot matrix (frames, rules, LEDs, meter, display text; theme Grafit)"
+    "12": "Dot matrix (frames, rules, LEDs, meter, display text; theme Grafit)",
+    "13": "Technician Pack (hex navigation, rung ladder, slider theme)"
   },
   "tokens": [
     "tokens/base.css",
@@ -22,6 +23,7 @@
     "tokens/theme-contrast.css",
     "tokens/theme-melyviz.css",
     "tokens/theme-grafit.css",
+    "tokens/theme-technician.css",
     "tokens/density.css"
   ],
   "fonts": "fonts/fonts.css",
@@ -3163,6 +3165,167 @@
       ],
       "summary": "The dot matrix: a ring of dots for any positioned box (.vk-dots, tinted lit/ok/warn/crit/run), dotted rule and ground, a 3×3 dot LED lamp, a dot meter lit from the left, and display text filled with dots. Theme Grafit puts the ring on .vk-panel, .vk-card and .vk-tile and a dotted rule under their heads (opt out: .vk-nodots).",
       "api": "<div class=\"vk-dots\" data-dots=\"lit|ok|warn|crit|run\">, <hr class=\"vk-dotrule\">, <div class=\"vk-dotfield\">, <span class=\"vk-dotled\" data-tone=\"ok|warn|crit|run|lit|off\" data-state=\"active\">, <span class=\"vk-dotbar\" style=\"--vk-dotbar-v:.6\" data-tone>, <span class=\"vk-dottext\">; CSS only"
+    },
+    {
+      "name": "tp-theme",
+      "files": [
+        "tokens/tp-theme.js"
+      ],
+      "deps": [],
+      "families": [
+        13
+      ],
+      "icons": [],
+      "tokens": [
+        "--vk-accent",
+        "--vk-accent-hover",
+        "--vk-accent-line",
+        "--vk-accent-soft",
+        "--vk-activity",
+        "--vk-activity-soft",
+        "--vk-bg",
+        "--vk-bg-sunken",
+        "--vk-border-control",
+        "--vk-crit",
+        "--vk-crit-soft",
+        "--vk-dot",
+        "--vk-dot-lit",
+        "--vk-focus",
+        "--vk-glow",
+        "--vk-heat-0",
+        "--vk-heat-1",
+        "--vk-heat-2",
+        "--vk-heat-3",
+        "--vk-heat-4",
+        "--vk-hover-bg",
+        "--vk-idea",
+        "--vk-idea-soft",
+        "--vk-info",
+        "--vk-info-soft",
+        "--vk-layer-1",
+        "--vk-layer-2",
+        "--vk-layer-3",
+        "--vk-layer-4",
+        "--vk-layer-5",
+        "--vk-layer-6",
+        "--vk-layer-7",
+        "--vk-layer-8",
+        "--vk-line",
+        "--vk-line-strong",
+        "--vk-ok",
+        "--vk-ok-soft",
+        "--vk-overlay",
+        "--vk-press-bg",
+        "--vk-scrim",
+        "--vk-select-bg",
+        "--vk-select-line",
+        "--vk-shadow-1",
+        "--vk-shadow-overlay",
+        "--vk-surface-1",
+        "--vk-surface-2",
+        "--vk-surface-3",
+        "--vk-term-bg",
+        "--vk-term-crit",
+        "--vk-term-info",
+        "--vk-term-muted",
+        "--vk-term-ok",
+        "--vk-term-text",
+        "--vk-term-warn",
+        "--vk-text",
+        "--vk-text-faint",
+        "--vk-text-muted",
+        "--vk-text-on-accent",
+        "--vk-text-on-solid",
+        "--vk-tp-glow",
+        "--vk-tp-glow-filter",
+        "--vk-tp-line-opacity",
+        "--vk-warn",
+        "--vk-warn-soft"
+      ],
+      "summary": "Technician theme engine: base + secondary slider colours and intensity -> every --vk-* colour role as sRGB hex (OKLCH maths, gamut clip, WCAG contrast guard by lightness only, fixed status hues with the 25-degree warning), presets szurke (default) kek borostyan voros zold melyviz, the vrg-tp-theme v1 file. Pair with --themes technician; never touches localStorage.",
+      "api": "VK.tpTheme.defaults() -> theme · presets · withPreset(theme, id) · normalize(obj) · compute(theme, {mode}) -> {mode, vars, contrast:[{pair,ratio,min,adjusted}], warnings, adjusted} · apply(theme, el?) -> result (fires vk:theme) · clear(el?) · parse(text) -> {ok, theme, readOnly, error} · serialize(theme) -> text"
+    },
+    {
+      "name": "hexnav",
+      "files": [
+        "components/hexnav.css",
+        "components/hexnav.js"
+      ],
+      "deps": [
+        "base"
+      ],
+      "families": [
+        13
+      ],
+      "icons": [],
+      "tokens": [
+        "--vk-accent",
+        "--vk-accent-soft",
+        "--vk-activity",
+        "--vk-activity-soft",
+        "--vk-crit",
+        "--vk-crit-soft",
+        "--vk-dur-2",
+        "--vk-focus",
+        "--vk-font-mono",
+        "--vk-font-voice",
+        "--vk-fs-sm",
+        "--vk-fw-strong",
+        "--vk-hexbadge-size",
+        "--vk-hexnav-glow",
+        "--vk-hexnav-run",
+        "--vk-hover-bg",
+        "--vk-idea",
+        "--vk-line-strong",
+        "--vk-ok",
+        "--vk-ok-soft",
+        "--vk-space-2",
+        "--vk-space-3",
+        "--vk-space-4",
+        "--vk-text",
+        "--vk-text-faint",
+        "--vk-text-muted",
+        "--vk-tp-glow-filter",
+        "--vk-tracking-label",
+        "--vk-warn",
+        "--vk-warn-soft"
+      ],
+      "summary": "Flat-top SVG hex navigation cells in a honeycomb (centre + ring of six + small outer cells); seven data-state states idle/selected/running/warn/blocked/unavail/planned with outline, fill, glyph and label; digits, arrows to geometric neighbours, Enter; < 720 px folds into a two-column hex column read by key; hex status badges.",
+      "api": "VK.hexnav.mount(el, {cells:[{id,label,sub,key,icon,state,progress,why,small}], label, layout:\"auto\"|\"comb\"|\"column\", globalKeys, static, onOpen, onFocus}) -> {update(cells) -> redrew-all bool (patches cells in place when only states change), setState, select, focus(id, {silent}), open, cells, layout, destroy} · VK.hexnav.badge(state, size) -> SVGElement · legend(states) · points(cx,cy,r) · icons · STATES"
+    },
+    {
+      "name": "ladder",
+      "files": [
+        "components/ladder.css",
+        "components/ladder.js"
+      ],
+      "deps": [
+        "base"
+      ],
+      "families": [
+        13
+      ],
+      "icons": [],
+      "tokens": [
+        "--vk-activity",
+        "--vk-activity-soft",
+        "--vk-crit",
+        "--vk-crit-soft",
+        "--vk-dur-2",
+        "--vk-font-mono",
+        "--vk-fs-sm",
+        "--vk-fw-strong",
+        "--vk-ladder-h",
+        "--vk-ladder-run",
+        "--vk-line-strong",
+        "--vk-ok",
+        "--vk-ok-soft",
+        "--vk-space-3",
+        "--vk-text",
+        "--vk-text-muted"
+      ],
+      "summary": "Rung ladder L0-L8: flat-top hexes stacked on shared horizontal edges, per-rung state ok/here/blocked/untried (+ running dash) and a one-line reason; markup reads without JS.",
+      "api": "VK.ladder.mount(el, {rungs:[{id,state,reason,running}], label}) -> {update, set(id,state,reason), rungs, destroy} · VK.ladder.SCOUT · STATES"
     }
   ]
 }

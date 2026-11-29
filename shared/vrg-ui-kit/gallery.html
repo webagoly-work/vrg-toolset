@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="tokens/theme-contrast.css">
 <link rel="stylesheet" href="tokens/theme-melyviz.css">
 <link rel="stylesheet" href="tokens/theme-grafit.css">
+<link rel="stylesheet" href="tokens/theme-technician.css">
 <link rel="stylesheet" href="tokens/density.css">
 <link rel="stylesheet" href="components/base.css">
 <link rel="stylesheet" href="components/button.css">
@@ -68,6 +69,8 @@
 <link rel="stylesheet" href="components/micro.css">
 <link rel="stylesheet" href="components/textures.css">
 <link rel="stylesheet" href="components/dotmatrix.css">
+<link rel="stylesheet" href="components/hexnav.css">
+<link rel="stylesheet" href="components/ladder.css">
 <link rel="stylesheet" href="gallery/gallery.css">
 </head>
 <body>
@@ -85,6 +88,7 @@
       <button class="vk-btn vk-btn--sm" role="radio" aria-checked="false" data-v="contrast">Kontraszt</button>
       <button class="vk-btn vk-btn--sm" role="radio" aria-checked="false" data-v="melyviz">Mélyvíz</button>
       <button class="vk-btn vk-btn--sm" role="radio" aria-checked="false" data-v="grafit">Grafit</button>
+      <button class="vk-btn vk-btn--sm" role="radio" aria-checked="false" data-v="technician">Technikus</button>
     </div>
     <span class="vk-label" id="g-dens-l">Sűrűség</span>
     <div class="vk-btn-group" role="radiogroup" aria-labelledby="g-dens-l" id="g-density">
@@ -99,7 +103,7 @@
 </header>
 <div class="g-body">
   <nav class="g-nav" aria-label="Családok" data-vk-hop>
-    <ol id="g-toc"><li><a href="#f01"><span class="vk-num">01</span> Munkafelület és keret</a></li><li><a href="#f02"><span class="vk-num">02</span> Parancsréteg</a></li><li><a href="#f03"><span class="vk-num">03</span> Gráf és topológia</a></li><li><a href="#f04"><span class="vk-num">04</span> Idő nézetek</a></li><li><a href="#f05"><span class="vk-num">05</span> Adatnézetek</a></li><li><a href="#f06"><span class="vk-num">06</span> Állapot és jelzések</a></li><li><a href="#f07"><span class="vk-num">07</span> Döntések és bevitel</a></li><li><a href="#f08"><span class="vk-num">08</span> Ügynök és MI felületek</a></li><li><a href="#f09"><span class="vk-num">09</span> Kis képernyők</a></li><li><a href="#f10"><span class="vk-num">10</span> Programarculat és városkép</a></li><li><a href="#f11"><span class="vk-num">11</span> Jelölések</a></li><li><a href="#f12"><span class="vk-num">12</span> Pontmátrix</a></li></ol>
+    <ol id="g-toc"><li><a href="#f01"><span class="vk-num">01</span> Munkafelület és keret</a></li><li><a href="#f02"><span class="vk-num">02</span> Parancsréteg</a></li><li><a href="#f03"><span class="vk-num">03</span> Gráf és topológia</a></li><li><a href="#f04"><span class="vk-num">04</span> Idő nézetek</a></li><li><a href="#f05"><span class="vk-num">05</span> Adatnézetek</a></li><li><a href="#f06"><span class="vk-num">06</span> Állapot és jelzések</a></li><li><a href="#f07"><span class="vk-num">07</span> Döntések és bevitel</a></li><li><a href="#f08"><span class="vk-num">08</span> Ügynök és MI felületek</a></li><li><a href="#f09"><span class="vk-num">09</span> Kis képernyők</a></li><li><a href="#f10"><span class="vk-num">10</span> Programarculat és városkép</a></li><li><a href="#f11"><span class="vk-num">11</span> Jelölések</a></li><li><a href="#f12"><span class="vk-num">12</span> Pontmátrix</a></li><li><a href="#f13"><span class="vk-num">13</span> Technikus csomag</a></li></ol>
     <p class="g-nav__hint vk-label">Shift + nyilak: ugrás a régiók között</p>
   </nav>
   <main id="g-main" class="g-main" tabindex="-1">
@@ -1651,6 +1655,73 @@
   </article>
 </section>
 
+<!-- ===== 13-technician.html ===== -->
+<section class="g-sec" id="f13" data-vk-hop aria-labelledby="f13-h">
+  <header class="g-sec__head">
+    <span class="g-sec__num">13</span>
+    <h2 id="f13-h" class="vk-title">Technikus csomag</h2>
+    <p class="g-sec__lead">A Technician Pack felülete: lapos tetejű hatszög-navigáció méhsejtben, a hibalétra (L0–L8) és a csúszkás <b>Technikus</b> téma. A hatszög csak navigáció és állapot; a munkafelületek téglalapok maradnak. <code>components/hexnav</code> · <code>components/ladder</code> · <code>tokens/tp-theme.js</code></p>
+  </header>
+
+  <style>
+    .f13-grid { display: grid; gap: var(--vk-space-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; }
+    .f13-box { padding: var(--vk-space-4); background: var(--vk-surface-1); border: var(--vk-border-w) solid var(--vk-line-strong); border-radius: var(--vk-radius); min-width: 0; }
+    .f13-out { margin: var(--vk-space-3) 0 0; font: var(--vk-fs-sm)/1.4 var(--vk-font-mono); color: var(--vk-text-muted); min-height: 1.4em; }
+    .f13-row { display: flex; flex-wrap: wrap; gap: var(--vk-space-3) var(--vk-space-4); align-items: center; }
+    .f13-row > span { display: inline-flex; align-items: center; gap: var(--vk-space-2); font-size: var(--vk-fs-sm); }
+    .f13-tp { display: grid; gap: var(--vk-space-4); padding: var(--vk-space-4); background: var(--vk-bg); color: var(--vk-text); border: var(--vk-border-w) solid var(--vk-line-strong);
+      background-image: radial-gradient(circle, var(--vk-line) 1px, transparent 1.2px); background-size: 24px 24px; }
+    .f13-sl { display: grid; grid-template-columns: 8.5em minmax(0, 1fr) 3em; gap: var(--vk-space-3); align-items: center; font-size: var(--vk-fs-sm); color: var(--vk-text-muted); }
+    .f13-sl input { width: 100%; accent-color: var(--vk-accent); min-height: var(--vk-target-min); }
+    .f13-sl output { font-family: var(--vk-font-mono); color: var(--vk-text); text-align: right; }
+    .f13-cr { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--vk-space-1) var(--vk-space-4); font-size: var(--vk-fs-sm); }
+    .f13-cr div { display: flex; justify-content: space-between; gap: var(--vk-space-3); border-bottom: var(--vk-border-w) dashed var(--vk-line); }
+    .f13-cr b { font: var(--vk-fs-sm) var(--vk-font-mono); color: var(--vk-ok); }
+    .f13-warn { font-size: var(--vk-fs-sm); color: var(--vk-warn); }
+    .f13-json { margin: 0; max-height: 180px; overflow: auto; padding: var(--vk-space-3); background: var(--vk-bg-sunken); font: var(--vk-fs-xs)/1.45 var(--vk-font-mono); color: var(--vk-term-text); }
+  </style>
+
+  <article class="g-demo" id="f13-hexnav" data-vk-hop>
+    <h3 class="g-demo__title">Méhsejt-kezdőlap <code>hexnav</code></h3>
+    <p class="g-demo__note">Középen az Állomás, körülötte hat modul, kívül kisebb cellában a Beállítások. Mind a hét cellaállapot látszik: tétlen, kijelölt, fut (lassú szaggatott él, a kerület a haladás), figyelmeztetés, blokkolt (a létrafok), nem elérhető, tervezett. Billentyűk: <kbd>1</kbd>–<kbd>8</kbd>, nyilak a szomszédos hatszögre, <kbd>Enter</kbd> megnyit, <kbd>Esc</kbd> vissza középre. 720 px alatt kéthasábos hatszögoszlop.</p>
+    <div id="f13-comb"></div>
+    <p class="f13-out" id="f13-comb-out" role="status" aria-live="polite">Válassz egy cellát.</p>
+  </article>
+
+  <div class="f13-grid">
+    <article class="g-demo" id="f13-ladder-demo" data-vk-hop>
+      <h3 class="g-demo__title">Létraoszlop <code>ladder</code></h3>
+      <p class="g-demo__note">L0–L8, közös vízszintes élen illeszkedő hatszögek, fokonként egy sor indok. Állapotok: rendben, itt tartunk, blokkolt, nem próbált.</p>
+      <div class="f13-box"><ol id="f13-ladder"></ol></div>
+    </article>
+    <article class="g-demo" id="f13-badges" data-vk-hop>
+      <h3 class="g-demo__title">Hatszög-jelvény <code>VK.hexnav.badge()</code></h3>
+      <p class="g-demo__note">Az állapot soha nem csak szín: az alak (pont, pipa, kereszt, lakat, szaggatás) is viszi.</p>
+      <div class="f13-box"><p class="f13-row" id="f13-badge-row"></p></div>
+    </article>
+  </div>
+
+  <article class="g-demo" id="f13-theme" data-vk-hop>
+    <h3 class="g-demo__title">Csúszkás téma <code>VK.tpTheme</code></h3>
+    <p class="g-demo__note">Az alapszín (kijelölés, fókusz, vonalak) és a másodlagos szín (fut, folyamat) csúszkából; a kontrasztőr csak a világosságot tolja, a mért arányok alul. Az első indítás előbeállítása a Szürkeárnyalat. A doboz saját témát kap (<code>apply(theme, el)</code>), a galéria többi része nem változik. A fejlécben a <b>Technikus</b> gomb a statikus tartalékot mutatja.</p>
+    <div class="f13-tp" id="f13-tp">
+      <div class="f13-row">
+        <div class="vk-btn-group" role="radiogroup" aria-label="Előbeállítás" id="f13-presets"></div>
+        <div class="vk-btn-group" role="radiogroup" aria-label="Téma" id="f13-mode">
+          <button class="vk-btn vk-btn--sm" role="radio" aria-checked="true" tabindex="0" data-v="dark">Sötét</button>
+          <button class="vk-btn vk-btn--sm" role="radio" aria-checked="false" tabindex="-1" data-v="light">Világos</button>
+        </div>
+      </div>
+      <div id="f13-sliders"></div>
+      <div id="f13-mini"></div>
+      <div class="f13-cr" id="f13-cr"></div>
+      <p class="f13-warn" id="f13-warnline" hidden></p>
+      <pre class="f13-json" id="f13-json" aria-label="tp-theme.json"></pre>
+    </div>
+  </article>
+</section>
+
+
   </main>
 </div>
 <script src="icons/sprite.js"></script>
@@ -1708,6 +1779,9 @@
 <script src="components/emblem.js"></script>
 <script src="components/citymap.js"></script>
 <script src="components/micro.js"></script>
+<script src="tokens/tp-theme.js"></script>
+<script src="components/hexnav.js"></script>
+<script src="components/ladder.js"></script>
 <script src="gallery/gallery.js"></script>
 <script>
 /* 00-foundation.html */
@@ -3999,6 +4073,80 @@
   })();
 
 }catch(e){console.error("[gallery 11-marks.html]",e);}})();
+</script>
+<script>
+/* 13-technician.html */
+(function(){try{
+
+  var CELLS = [
+    { id: 'station', label: 'Állomás', sub: 'vezérlés', key: 1, icon: 'station', state: 'selected' },
+    { id: 'command', label: 'Parancs', sub: 'akciósín', key: 2, icon: 'command', state: 'idle' },
+    { id: 'monitor', label: 'Monitor', sub: '3 feladat', key: 3, icon: 'monitor', state: 'running', progress: 0.62 },
+    { id: 'deploy', label: 'Telepítés', sub: '1 kézi', key: 4, icon: 'deploy', state: 'warn' },
+    { id: 'watcher', label: 'Figyelő', sub: 'később', key: 7, icon: 'watcher', state: 'planned', why: 'Az első változatban még nincs.' },
+    { id: 'files', label: 'Fájlok', sub: 'szerver kell', key: 5, icon: 'files', state: 'unavail', why: 'Szerver nélkül nem fut (file:// mód).' },
+    { id: 'snippets', label: 'Parancstár', sub: 'L4 · GPO', key: 6, icon: 'snippets', state: 'blocked', why: 'ExecutionPolicy csoportházirendből.' },
+    { id: 'settings', label: 'Beállítás', key: 8, icon: 'settings', state: 'idle', small: true }
+  ];
+  var comb = document.getElementById('f13-comb'), out = document.getElementById('f13-comb-out');
+  VK.hexnav.mount(comb, { label: 'Modulok', cells: CELLS, onOpen: function (c) { out.textContent = '› ' + c.label + (c.why ? ' — ' + c.why : ' — megnyitás (bemutató)'); } });
+  comb.appendChild(VK.hexnav.legend());
+
+  var rungs = VK.ladder.SCOUT.map(function (r) { return { id: r.id, reason: r.reason, state: 'untried' }; });
+  rungs[0].state = 'blocked'; rungs[0].reason = 'UAC elutasítva · admin nincs';
+  rungs[1].state = 'here'; rungs[1].reason = 'felhasználói Pack fut · user scope'; rungs[1].running = true;
+  VK.ladder.mount(document.getElementById('f13-ladder'), { label: 'Scout létra', rungs: rungs });
+
+  var br = document.getElementById('f13-badge-row');
+  [['ok', 'rendben'], ['fail', 'hiba'], ['here', 'itt tart'], ['running', 'fut'], ['warn', 'kézi'], ['blocked', 'blokkolt'], ['untried', 'nem próbált'], ['planned', 'később']].forEach(function (x) {
+    var s = document.createElement('span'); s.appendChild(VK.hexnav.badge(x[0], 20)); s.appendChild(document.createTextNode(x[1])); br.appendChild(s);
+  });
+
+  // the slider theme, applied to its own box
+  var TP = VK.tpTheme, box = document.getElementById('f13-tp'), theme = TP.defaults();
+  VK.hexnav.mount(document.getElementById('f13-mini'), { label: 'Előnézet: kijelölt, fut, blokkolt', layout: 'comb', static: true, cells: [
+    { id: 'a', label: 'Kijelölt', key: 1, icon: 'station', state: 'selected' },
+    { id: 'b', label: 'Fut', key: 2, icon: 'monitor', state: 'running', sub: '62 %', progress: 0.62 },
+    { id: 'c', label: 'Hiba', key: 3, icon: 'snippets', state: 'blocked', sub: 'L5 · AppLocker' }] });
+  document.getElementById('f13-mini').style.maxWidth = '420px';
+  var presets = document.getElementById('f13-presets');
+  TP.PRESET_ORDER.forEach(function (id) {
+    var b = document.createElement('button'); b.className = 'vk-btn vk-btn--sm'; b.setAttribute('role', 'radio'); b.dataset.v = id; b.textContent = TP.PRESETS[id].name; presets.appendChild(b);
+  });
+  var SL = [['Alap · árnyalat', 'base', 'h', 0, 360], ['Alap · telítettség', 'base', 's', 0, 100], ['Alap · világosság', 'base', 'l', 0, 100],
+    ['Másodl. · árnyalat', 'secondary', 'h', 0, 360], ['Másodl. · telítettség', 'secondary', 's', 0, 100], ['Intenzitás %', null, 'intensity', 0, 150]];
+  var sliders = document.getElementById('f13-sliders');
+  SL.forEach(function (d, i) {
+    var row = document.createElement('label'); row.className = 'f13-sl';
+    row.innerHTML = '<span>' + d[0] + '</span><input type="range" min="' + d[3] + '" max="' + d[4] + '" step="1" id="f13-r' + i + '"><output id="f13-o' + i + '"></output>';
+    sliders.appendChild(row);
+    row.querySelector('input').addEventListener('input', function (e) { var v = +e.target.value; if (d[1]) theme[d[1]][d[2]] = v; else theme[d[2]] = v; theme.preset = TP.CUSTOM; render(); });
+  });
+  function group(el, get, set) {
+    el.addEventListener('click', function (e) { var b = e.target.closest('[role="radio"]'); if (b) { set(b.dataset.v); render(); } });
+    el.addEventListener('keydown', function (e) {
+      if (e.shiftKey || !/^Arrow(Left|Right)$/.test(e.key)) return;
+      var list = [].slice.call(el.querySelectorAll('[role="radio"]')), i = list.indexOf(document.activeElement); if (i < 0) return;
+      var n = list[(i + (e.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length]; e.preventDefault(); set(n.dataset.v); render(); n.focus();
+    });
+    return function () { [].forEach.call(el.querySelectorAll('[role="radio"]'), function (b) { var on = b.dataset.v === get(); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; }); };
+  }
+  var syncP = group(presets, function () { return theme.preset; }, function (v) { theme = TP.withPreset(theme, v); });
+  var syncM = group(document.getElementById('f13-mode'), function () { return theme.theme; }, function (v) { theme.theme = v; });
+  function render() {
+    var r = TP.apply(theme, box);
+    syncP(); syncM();
+    SL.forEach(function (d, i) { var v = d[1] ? theme[d[1]][d[2]] : theme[d[2]]; document.getElementById('f13-r' + i).value = v; document.getElementById('f13-o' + i).textContent = v; });
+    var pick = function (name) { return r.contrast.filter(function (c) { return c.pair.indexOf(name + ' /') === 0; }).reduce(function (m, c) { return c.ratio < m.ratio ? c : m; }, { ratio: 99, min: 0 }); };
+    document.getElementById('f13-cr').innerHTML = [['Szöveg', 'text'], ['Halvány', 'text-muted'], ['Vezérlő', 'border-control'], ['Alapszín', 'accent'], ['Másodlagos', 'activity'], ['Hiba', 'crit']]
+      .map(function (x) { var c = pick(x[1]); return '<div><span>' + x[0] + '</span><b>' + c.ratio.toFixed(1) + (c.ratio >= c.min ? ' ✓' : ' ✕') + '</b></div>'; }).join('') +
+      (r.adjusted.base || r.adjusted.secondary ? '<div><span>Igazítva</span><b>' + [r.adjusted.base ? 'alap' : '', r.adjusted.secondary ? 'másodl.' : ''].filter(Boolean).join(' · ') + '</b></div>' : '');
+    var w = document.getElementById('f13-warnline'); w.hidden = !r.warnings.length; w.textContent = r.warnings.length ? '▲ ' + r.warnings[0].text : '';
+    document.getElementById('f13-json').textContent = TP.serialize(theme);
+  }
+  render();
+
+}catch(e){console.error("[gallery 13-technician.html]",e);}})();
 </script>
 
 </body>

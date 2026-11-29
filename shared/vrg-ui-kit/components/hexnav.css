@@ -1,0 +1,92 @@
+/* VRG UI Kit — components/hexnav.css — hex navigation cells + honeycomb layout (Technician Pack, UI-BRIEF §4–§5).
+   Flat-top SVG hexagons, drawn by components/hexnav.js. Seven states from data-state on .vk-hexnav__cell:
+   idle · selected · running · warn · blocked · unavail · planned — each shown by outline + fill + glyph + label,
+   never by colour alone. Idle never moves; "running" is the only continuous motion (a slow dashed edge, 1.2 s),
+   stopped by prefers-reduced-motion and by [data-tp-motion="reduced"] on any ancestor.
+   Also the small hex status badge (.vk-hexbadge, VK.hexnav.badge()). Tokens only.
+   Sizes are SVG units and scale with the rendered width (comb viewBox ~425 units wide, column ~207): give the comb at
+   least ~510 px (1.2x) so the 10-unit sub line and 9.5-unit key stay >= 12 px (UI-BRIEF §2); the column (max 360 px)
+   always clears it. */
+.vk-hexnav {
+  --vk-hexnav-run: 1.2s;
+  --vk-hexnav-glow: var(--vk-tp-glow-filter, none);
+  display: block; min-width: 0; color: var(--vk-text);
+}
+.vk-hexnav__svg { display: block; width: 100%; height: auto; max-width: 100%; overflow: visible; }
+.vk-hexnav[data-layout="comb"] .vk-hexnav__svg { max-width: 720px; margin-inline: auto; }
+.vk-hexnav[data-layout="column"] .vk-hexnav__svg { max-width: 360px; margin-inline: auto; }
+
+.vk-hexnav__cell { cursor: pointer; outline: none; }   /* the ring below replaces the outline (SVG has no outline box) */
+.vk-hexnav__svg[role="img"] .vk-hexnav__cell { cursor: default; }   /* static preview */
+.vk-hexnav__hex {
+  fill: transparent; stroke: var(--vk-line-strong); stroke-width: 1; vector-effect: non-scaling-stroke;
+  transition: fill var(--vk-dur-2) ease-out, stroke var(--vk-dur-2) ease-out;
+}
+.vk-hexnav__ring { fill: none; stroke: var(--vk-focus); stroke-width: 2; vector-effect: non-scaling-stroke; display: none; }
+.vk-hexnav__prog { fill: none; stroke: var(--vk-activity); stroke-width: 2; vector-effect: non-scaling-stroke; display: none; }
+.vk-hexnav__icon { fill: none; stroke: var(--vk-text); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.vk-hexnav__label { fill: var(--vk-text); font-family: var(--vk-font-voice); font-weight: var(--vk-fw-strong); font-size: 13px;
+  letter-spacing: var(--vk-tracking-label); text-anchor: middle; text-transform: uppercase; }
+.vk-hexnav__cell[data-size="small"] .vk-hexnav__label { font-size: 10.5px; }
+.vk-hexnav__sub { fill: var(--vk-text-muted); font-family: var(--vk-font-mono); font-size: 10px; text-anchor: middle; }
+.vk-hexnav__key { fill: var(--vk-text-muted); font-family: var(--vk-font-mono); font-size: 9.5px; text-anchor: middle; }
+.vk-hexnav__glyph { fill: none; stroke: currentColor; stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+.vk-hexnav__glyph--solid { fill: currentColor; stroke: none; }
+
+.vk-hexnav__cell:hover .vk-hexnav__hex { fill: var(--vk-hover-bg); }
+.vk-hexnav__cell:focus-visible .vk-hexnav__ring { display: block; }
+
+/* selected / focus: 1.5 px base colour, soft fill */
+.vk-hexnav__cell[data-state="selected"] .vk-hexnav__hex { stroke: var(--vk-accent); stroke-width: 1.5; fill: var(--vk-accent-soft); filter: var(--vk-hexnav-glow); }
+.vk-hexnav__cell[data-state="selected"] .vk-hexnav__icon { stroke: var(--vk-accent); }
+/* running: secondary-colour dashed edge, perimeter fill = progress, count in the sub line */
+.vk-hexnav__cell[data-state="running"] .vk-hexnav__hex { stroke: var(--vk-activity); stroke-dasharray: 7 5; animation: vk-hexnav-dash var(--vk-hexnav-run) linear infinite; }
+.vk-hexnav__cell[data-state="running"] .vk-hexnav__prog { display: block; }
+.vk-hexnav__cell[data-state="running"] .vk-hexnav__icon { stroke: var(--vk-activity); }
+.vk-hexnav__cell[data-state="running"] .vk-hexnav__sub { fill: var(--vk-activity); }
+/* warn: warn outline, triangle, short reason */
+.vk-hexnav__cell[data-state="warn"] .vk-hexnav__hex { stroke: var(--vk-warn); fill: var(--vk-warn-soft); }
+.vk-hexnav__cell[data-state="warn"] .vk-hexnav__sub, .vk-hexnav__cell[data-state="warn"] .vk-hexnav__glyph { fill: var(--vk-warn); color: var(--vk-warn); }
+/* blocked: crit dashed outline, lock, the ladder level */
+.vk-hexnav__cell[data-state="blocked"] .vk-hexnav__hex { stroke: var(--vk-crit); stroke-dasharray: 4 3; }
+.vk-hexnav__cell[data-state="blocked"] .vk-hexnav__sub { fill: var(--vk-crit); }
+.vk-hexnav__cell[data-state="blocked"] .vk-hexnav__glyph { color: var(--vk-crit); }
+/* unavailable at this level: faint dotted outline, the tooltip says why */
+.vk-hexnav__cell[data-state="unavail"] .vk-hexnav__hex { stroke: var(--vk-text-faint); stroke-dasharray: 1 3; stroke-linecap: round; }
+.vk-hexnav__cell[data-state="unavail"] .vk-hexnav__icon { stroke: var(--vk-text-faint); }
+.vk-hexnav__cell[data-state="unavail"] .vk-hexnav__label { fill: var(--vk-text-muted); }
+/* planned: idea dotted outline, "később" */
+.vk-hexnav__cell[data-state="planned"] .vk-hexnav__hex { stroke: var(--vk-idea); stroke-dasharray: 1 4; stroke-linecap: round; }
+.vk-hexnav__cell[data-state="planned"] .vk-hexnav__icon { stroke: var(--vk-idea); }
+.vk-hexnav__cell[data-state="planned"] .vk-hexnav__sub { fill: var(--vk-idea); }
+
+@keyframes vk-hexnav-dash { to { stroke-dashoffset: -24; } }
+[data-tp-motion="reduced"] .vk-hexnav__hex, [data-tp-motion="reduced"] .vk-hexbadge__hex { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .vk-hexnav__hex, .vk-hexbadge__hex { animation: none !important; } }
+
+/* ---------- hex status badge (16 px default, 28 px as a status badge: VK.hexnav.badge(state, 28)) ---------- */
+.vk-hexbadge { --vk-hexbadge-size: 16px; display: inline-block; flex: none; vertical-align: middle; width: var(--vk-hexbadge-size); height: var(--vk-hexbadge-size); overflow: visible; }
+.vk-hexbadge__hex { fill: none; stroke: var(--vk-line-strong); stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+.vk-hexbadge__mark { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.vk-hexbadge__mark--solid { fill: currentColor; stroke: none; }
+.vk-hexbadge[data-state="selected"] { color: var(--vk-accent); }
+.vk-hexbadge[data-state="selected"] .vk-hexbadge__hex { stroke: var(--vk-accent); fill: var(--vk-accent-soft); }
+.vk-hexbadge[data-state="running"] { color: var(--vk-activity); }
+.vk-hexbadge[data-state="running"] .vk-hexbadge__hex { stroke: var(--vk-activity); stroke-dasharray: 3 2; }
+.vk-hexbadge[data-state="warn"] { color: var(--vk-warn); }
+.vk-hexbadge[data-state="warn"] .vk-hexbadge__hex { stroke: var(--vk-warn); fill: var(--vk-warn-soft); }
+.vk-hexbadge[data-state="blocked"], .vk-hexbadge[data-state="fail"] { color: var(--vk-crit); }
+.vk-hexbadge[data-state="blocked"] .vk-hexbadge__hex { stroke: var(--vk-crit); stroke-dasharray: 3 2; }
+.vk-hexbadge[data-state="fail"] .vk-hexbadge__hex { stroke: var(--vk-crit); fill: var(--vk-crit-soft); }
+.vk-hexbadge[data-state="unavail"] { color: var(--vk-text-faint); }
+.vk-hexbadge[data-state="unavail"] .vk-hexbadge__hex { stroke: var(--vk-text-faint); stroke-dasharray: 1 2; }
+.vk-hexbadge[data-state="planned"] { color: var(--vk-idea); }
+.vk-hexbadge[data-state="planned"] .vk-hexbadge__hex { stroke: var(--vk-idea); stroke-dasharray: 1 2.5; }
+.vk-hexbadge[data-state="ok"] { color: var(--vk-ok); }
+.vk-hexbadge[data-state="ok"] .vk-hexbadge__hex { stroke: var(--vk-ok); fill: var(--vk-ok-soft); }
+.vk-hexbadge[data-state="here"] { color: var(--vk-activity); }
+.vk-hexbadge[data-state="here"] .vk-hexbadge__hex { stroke: var(--vk-activity); fill: var(--vk-activity-soft); }
+.vk-hexbadge[data-state="untried"] .vk-hexbadge__hex { stroke-dasharray: 1 2; }
+
+.vk-hexnav__legend { display: flex; flex-wrap: wrap; gap: var(--vk-space-2) var(--vk-space-4); margin: 0; padding: var(--vk-space-3) 0 0; list-style: none; }
+.vk-hexnav__legend li { display: inline-flex; align-items: center; gap: var(--vk-space-2); font-size: var(--vk-fs-sm); color: var(--vk-text-muted); }

@@ -1,0 +1,46 @@
+/* VRG UI Kit — components/ladder.css — the rung ladder (failure ladder L0–L8, PLAN-TP §3; UI-BRIEF §5).
+   A vertical column of flat-top hexagons stacked on shared horizontal edges, one rung per row, each with its state
+   (ok · here · blocked · untried) and a one-line reason. Drawn by components/ladder.js; the markup also reads
+   without JS:
+     <ol class="vk-ladder" aria-label="Scout létra">
+       <li class="vk-ladder__rung" data-state="here">
+         <svg class="vk-ladder__hex" viewBox="-10 -8.66 20 17.32" aria-hidden="true"><polygon class="vk-ladder__shape" points="…"/></svg>
+         <span class="vk-ladder__code">L1</span><span class="vk-ladder__reason">felhasználói Pack fut</span>
+         <span class="vk-sr-only">itt tartunk</span></li> …
+   --vk-ladder-h sets the rung height (the hex height); width follows as h × 2/√3, so neighbours share an edge.
+   data-running="true" on a rung draws the slow dashed edge (stopped by reduced motion). Tokens only. */
+.vk-ladder {
+  --vk-ladder-h: 26px;
+  --vk-ladder-run: 1.2s;
+  list-style: none; margin: 0; padding: 0; display: grid; min-width: 0;
+  font-size: var(--vk-fs-sm); color: var(--vk-text);
+}
+.vk-ladder__rung {
+  display: grid; grid-template-columns: calc(var(--vk-ladder-h) * 1.1547) 2.6em minmax(0, 1fr);
+  column-gap: var(--vk-space-3); align-items: center; height: var(--vk-ladder-h); min-width: 0;
+}
+.vk-ladder__hex { display: block; width: calc(var(--vk-ladder-h) * 1.1547); height: var(--vk-ladder-h); overflow: visible; }
+.vk-ladder__shape { fill: transparent; stroke: var(--vk-line-strong); stroke-width: 1.2; vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1 2.5; stroke-linecap: round; transition: fill var(--vk-dur-2) ease-out, stroke var(--vk-dur-2) ease-out; }
+.vk-ladder__mark { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.vk-ladder__mark--solid { fill: currentColor; stroke: none; }
+.vk-ladder__code { font-family: var(--vk-font-mono); font-variant-numeric: tabular-nums; font-size: var(--vk-fs-sm); color: var(--vk-text-muted); }
+.vk-ladder__reason { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--vk-text-muted); }
+
+.vk-ladder__rung[data-state="ok"] { color: var(--vk-ok); }
+.vk-ladder__rung[data-state="ok"] .vk-ladder__shape { stroke: var(--vk-ok); fill: var(--vk-ok-soft); stroke-dasharray: none; }
+.vk-ladder__rung[data-state="ok"] .vk-ladder__reason { color: var(--vk-text); }
+.vk-ladder__rung[data-state="here"] { color: var(--vk-activity); }
+.vk-ladder__rung[data-state="here"] .vk-ladder__shape { stroke: var(--vk-activity); fill: var(--vk-activity-soft); stroke-width: 1.5; stroke-dasharray: none; }
+.vk-ladder__rung[data-state="here"] .vk-ladder__code { color: var(--vk-activity); }
+.vk-ladder__rung[data-state="here"] .vk-ladder__reason { color: var(--vk-text); font-weight: var(--vk-fw-strong); }
+.vk-ladder__rung[data-state="blocked"] { color: var(--vk-crit); }
+.vk-ladder__rung[data-state="blocked"] .vk-ladder__shape { stroke: var(--vk-crit); fill: var(--vk-crit-soft); stroke-dasharray: 4 3; stroke-linecap: butt; }
+.vk-ladder__rung[data-state="blocked"] .vk-ladder__code { color: var(--vk-crit); }
+.vk-ladder__rung[data-state="blocked"] .vk-ladder__reason { color: var(--vk-text); }
+.vk-ladder__rung[data-state="untried"] { color: var(--vk-text-muted); }
+
+.vk-ladder__rung[data-running="true"] .vk-ladder__shape { stroke-dasharray: 5 3; animation: vk-ladder-dash var(--vk-ladder-run) linear infinite; }
+@keyframes vk-ladder-dash { to { stroke-dashoffset: -16; } }
+[data-tp-motion="reduced"] .vk-ladder__shape { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .vk-ladder__shape { animation: none !important; } }
