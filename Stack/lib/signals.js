@@ -10,6 +10,7 @@
 //     asked again                             S clusters asked in 2+ sessions with nothing landing (§13)
 //     job quiet                               M jobs the register calls running, no file for 30+ days (§15)
 //     import broken · import cycle            C's import graph: a relative import to no file; files in a circle (§20)
+//     one head                                H: a pillar with code only one actor knows well (§21)
 //     access signature · seat vacant          W: the Kapu's access list must verify; an empty Council seat (§19)
 //     vendor branch · copyleft · licence unknown  O: CLAUDE.md's vendoring rules (§18)
 //     look drift · kit behind                 V: a page's Mélyvíz copy differs from its source; its inlined kit is older (§17)
@@ -93,6 +94,10 @@ function detect(ctx = {}) {
     for (const n of c.branch) add('vendor-branch', n.id.slice(9), 'amber', `${n.title.split(' · ')[0]} is fetched from branch ${n.extra.ref || '(none named)'}, not a tag`, 'a branch quietly becomes different code tomorrow: pin a tag in vendor-manifest.json (refType: "tag")', [n.id]);
     for (const n of c.copyleft) add('copyleft', n.id.slice(2), 'red', `${n.title.split(' · ')[0]} is ${n.extra.license} and our code copies or uses it`, (n.extra.usedBy || []).slice(0, 4).join(', '), [n.id]);
     for (const n of c.unknown) add('licence-unknown', n.id.slice(9), 'info', `${n.title.split(' · ')[0]}: licence not confirmed (${n.extra.license || 'none given'})`, 'check it before any of its code is copied in', [n.id]); }
+
+  /* H · Hozzáértés (S20): a pillar with code that only one actor knows well (knowledge in one head, DRIFT.md §21) */
+  for (const o of require('./competence').oneHead({ nodes: list, edges }))
+    add('one-head', o.pillar.slice(2), 'info', `${o.name}: only one actor knows it well`, `${o.holder.title.split(' · ')[0]} (${o.holder.state}); no other persona or person knows it at least 'gyakorlott'`, [o.pillar]);
 
   /* W: the access list must verify; a Council seat that is empty */
   for (const n of list) if (n.layer === 'W' && n.kind === 'person' && n.extra && n.extra.signed === false) add('access-signature', 'hub', 'red', 'the Kapu\'s access list does not verify against its public key', 'node tools/hub-sign.js --verify; only the owner can re-sign it (node tools/hub-sign.js)', [n.id]);

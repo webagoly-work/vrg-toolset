@@ -28,6 +28,7 @@ Every layer should have **one interactive page** where a person sees that layer 
 
 | Layer | Its page today | State | The page it should have |
 |---|---|---|---|
+| **H Competence** (Hozzáértés, S20 2026-11-29) | none yet; its nodes show on the Viewer, the Konnektóm and in the Jelzéstábla (`one-head`) | ❌ | a matrix: pillars × actors, the level in each cell, the one-head pillars first |
 | **W People and roles** (Szereplők, S19 2026-11-27) | Ki kicsoda, `Stack/szereplok.html` (2026-11-27; START R → W): the people by role with the Kapu layers each may enter and the signature state, the accounts, the Council's seats with their agent, the lines each owns (pillars, open signals, last activity) and its load, the work no Head owns, the pillars only one recorded session touched, the business units; DRIFT.md §19 | ✅ | — |
 | **F Featured** | VRG Desktop Dashboard (`notes/dashboard`) | ✅ | — (D5+ continues there) |
 | **V Look** (Látvány, S17 2026-11-27) | Ruhatár, `Stack/latvany.html` (START R → V): every app's pages with the look each wears, the sync command where it drifted, the kit's components by use; DRIFT.md §17 | ✅ | — |
