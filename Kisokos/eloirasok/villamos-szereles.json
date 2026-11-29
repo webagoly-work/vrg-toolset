@@ -4,7 +4,7 @@
   "added": "2026-11-22",
   "cards": [
     { "id": "msz-hd-60364", "title": "MSZ HD 60364 sorozat · Kisfeszültségű villamos berendezések", "aka": ["HD 60364", "IEC 60364", "a szerelési szabvány"],
-      "place": { "core": "6A" }, "source": { "kind": "szabványsorozat", "ref": "MSZ HD 60364 (a részek hatályos kiadásai)", "from": "MSZT szabványbolt" },
+      "place": { "core": "6A" }, "source": { "kind": "szabványsorozat", "ref": "MSZ HD 60364 sorozat; a részek hatályos kiadásai az MSZT webáruházában (2026-11-25-i állapot: 4-41: MSZ HD 60364-4-41:2018 + A11:2018 + A12:2019; 5-52: MSZ HD 60364-5-52:2025 EV; 5-54: MSZ HD 60364-5-54:2012 + A11:2018 + A1:2023; 6: MSZ HD 60364-6:2017 + A12:2018)", "from": "MSZT szabványbolt" },
       "scope": "A kisfeszültségű villamos berendezések (épületek villamos hálózata) tervezésének, szerelésének és ellenőrzésének alapszabványa. Részekből áll; a 7-es részek a különleges helyiségeket és berendezéseket szabályozzák.",
       "points": [
         "Felépítés: 1. rész alapelvek; 4-41 áramütés elleni védelem; 4-42 hőhatások elleni védelem; 4-43 túláramvédelem; 5-52 kábel- és vezetékrendszerek; 5-54 földelés és védővezetők; 6. rész ellenőrzés (első és időszakos); 7-xx különleges helyek.",
@@ -12,7 +12,7 @@
         "Az átadás előtt az első ellenőrzés (szemrevételezés, mérések) és a jegyzőkönyv kötelező; az időszakos felülvizsgálat gyakoriságát a magyar előírás adja."
       ],
       "values": [
-        "Kiegészítő védelem 30 mA-es áram-védőkapcsolóval: a laikusok által használt, legfeljebb 32 A-es aljzatkörökre, kültéri hordozható készülékek köreire, és az újabb kiadás szerint a lakások világítási áramköreire is.",
+        "Kiegészítő védelem 30 mA-es áram-védőkapcsolóval: a laikusok által használt, legfeljebb 32 A-es aljzatkörökre, kültéri hordozható készülékek köreire, és (a 2017-es kiadástól) az egyetlen háztartás befogadására szolgáló épületek világítási végáramköreire is (a hazai átvétel részleteit ellenőrizni kell). Nem kell alkalmazni olyan IT rendszerben, ahol az első hibánál a hibaáram legfeljebb 15 mA.",
         "A különleges helyek (fürdő, medence, szauna) minden áramköre 30 mA-es áram-védőkapcsolóval (a 7-es részek szerint, kivételekkel)."
       ],
       "applies": "Minden kisfeszültségű épületvillamossági munka: lakás, ház, társasház, iroda, ipar.",
@@ -21,19 +21,19 @@
       "shop": "MSZT szabványbolt." },
 
     { "id": "msz-hd-60364-7-701", "title": "MSZ HD 60364-7-701 · Fürdő- és zuhanyhelyiségek", "aka": ["fürdőszobai zónák", "7-701", "zóna 0 1 2"],
-      "place": { "core": "6A" }, "source": { "kind": "szabvány", "ref": "MSZ HD 60364-7-701 (a hatályos kiadás)", "from": "MSZT szabványbolt" },
+      "place": { "core": "6A" }, "source": { "kind": "szabvány", "ref": "MSZ HD 60364-7-701:2026 EV (IEC 60364-7-701:2019 + A11:2024, magyar nyelvű egyesített változat; az angol nyelvű MSZ HD 60364-7-701:2025 2025-05-01-től érvényes). A 2007-es kiadás (+ A11:2012 + A12:2018) 2027-12-06-ig párhuzamosan érvényben marad.", "from": "MSZT szabványbolt" },
       "scope": "Fürdőkádas és zuhanyozós helyiségek villamos berendezése: a kád és a zuhany körüli zónák, és hogy melyik zónába milyen villamos szerkezet, milyen védettséggel kerülhet.",
       "points": [
-        "Zóna 0: a kád vagy a zuhanytálca belseje. Zóna 1: e fölött a padlótól 2,25 m-ig, a kád vagy tálca vízszintes kiterjedésében (tálca nélküli zuhanynál a vízkifolyó körül). Zóna 2: a zóna 1 határától további 0,6 m vízszintesen, 2,25 m magasságig.",
-        "Zóna 0-ba csak erre szánt, törpefeszültségű (SELV) berendezés, a táplálás a zónákon kívül.",
+        "Ez a kártya a 2024-es kiadást (MSZ HD 60364-7-701:2026 EV) tanítja. Zóna 0: a kád vagy a zuhanytálca belseje; tálca nélküli zuhanynál a padlótól 10 cm magasságig, a zóna 1 vízszintes kiterjedésében. Zóna 1: e fölött a padlótól 2,25 m-ig, a kád vagy tálca vízszintes kiterjedésében; tálca nélküli zuhanynál a rögzített zuhanyfej vagy vízkifolyó közepétől 1,2 m sugarú függőleges felületig (a vizet visszatartó szilárd fal határol, a zuhanyfüggöny nem). Zóna 2: csak kádnál, a zóna 1 határától további 0,6 m vízszintesen, 2,25 m magasságig; zuhanynál nincs 2. zóna. 2007 szerint (2027-12-06-ig párhuzamosan érvényes): a zuhanynak is volt 0,6 m-es 2. zónája.",
+        "Zóna 0-ba csak erre szánt, törpefeszültségű (SELV) berendezés, legfeljebb 12 V AC vagy 30 V DC, legalább IPX7; a táplálás a zónákon kívül.",
         "Zóna 1-be csak oda szánt, helyhez kötött berendezés (pl. vízmelegítő, szellőző, törölközőszárító, lámpatest a gyártói minősítéssel); törpefeszültségű táplálás esetén a forrás a zóna 0 és 1 kívül.",
-        "Dugaszolóaljzat a zóna 1 határától számított 3 m-en belül nem lehet, kivéve a törpefeszültségű aljzatot és a borotva-csatlakozót (leválasztó transzformátoros egység).",
-        "Kapcsolók és szerelvények a zónákon kívül; a helyiség minden áramköre 30 mA-es áram-védőkapcsolóval."
+        "Dugaszolóaljzat: a 0. zónában nem lehet. Az 1. és 2. zónában csak törpefeszültségű (SELV/PELV, legfeljebb 25 V AC / 60 V DC; a forrás a 0. és 1. zónán kívül), IPX4 védettségű aljzat; a 2. zónában ezen felül borotva-tápegység (leválasztó transzformátoros egység, MSZ EN 61558-2-5). A zónákon kívül hálózati (230 V) aljzat szerelhető, a kört 30 mA-es áram-védőkapcsoló védi. A szabvány szövegében nincs a zóna 1 határától mért távolsági előírás; a brit BS 7671 3 m-es szabálya nemzeti sajátosság, nálunk nem alkalmazandó. (A teljes MSZ HD szöveggel ellenőrizendő.)",
+        "Kapcsolók: a 0. és 1. zónán kívül; a 2. zónába IPX4 védettségű, állandóan bekötött, nem dugaszolóaljzat jellegű szerelvény (pl. kapcsoló) is kerülhet. A helyiség minden áramkörét 30 mA-es áram-védőkapcsoló védi (kivéve a törpefeszültségű SELV/PELV és a villamos elválasztású kört). 2007 szerint: a kapcsolót a zónákon kívülre kellett szerelni. A helyi egyenpotenciálú összekötés 2024-es szövegét nem ellenőriztük: a végleges szöveghez a fizetős magyar kiadás kell."
       ],
       "values": [
         "Zóna 0: legalább IPX7. Zóna 1 és 2: legalább IPX4; ahol tisztításkor vízsugár éri, IPX5.",
         "Zóna 1 és 2 magassága: 2,25 m a padló fölött (vagy a zuhanyfej magassága, ha magasabb).",
-        "Zóna 2 szélessége: 0,6 m a zóna 1 határától."
+        "Zóna 2 szélessége (csak kádnál): 0,6 m a zóna 1 határától.", "Tálca nélküli zuhany: zóna 1 sugara 1,2 m a vízkifolyótól, zóna 0 magassága 10 cm."
       ],
       "applies": "Lakások és közösségi épületek fürdőszobái és zuhanyzói.",
       "related": ["msz-hd-60364", "msz-hd-60364-7-702", "msz-hd-60364-7-703"],
@@ -41,16 +41,16 @@
       "shop": "MSZT szabványbolt." },
 
     { "id": "msz-hd-60364-7-702", "title": "MSZ HD 60364-7-702 · Úszómedencék és szökőkutak", "aka": ["medence zónák", "7-702"],
-      "place": { "core": "6A" }, "source": { "kind": "szabvány", "ref": "MSZ HD 60364-7-702 (a hatályos kiadás)", "from": "MSZT szabványbolt" },
+      "place": { "core": "6A" }, "source": { "kind": "szabvány", "ref": "MSZ HD 60364-7-702:2011 (angol nyelvű, magyar címoldallal; IEC 60364-7-702:2010, módosítva)", "from": "MSZT szabványbolt" },
       "scope": "Úszómedencék, szökőkutak és környezetük villamos berendezése: a medence körüli zónák, a víz alatti lámpatestek és szivattyúk táplálása, az egyenpotenciálú összekötés.",
       "points": [
-        "Zóna 0: a medence és a szökőkút medencéjének belseje. Zóna 1: a medence szélétől vízszintesen 2 m-ig, és 2,5 m magasságig. Zóna 2: a zóna 1-en túl további 1,5 m (ahol a kiadás ezt előírja).",
+        "Zóna 0: a medence és a szökőkút medencéjének belseje. Zóna 1: a medence szélétől vízszintesen 2 m-ig, és 2,5 m magasságig. Zóna 2: a zóna 1-en túl további 1,5 m. Ugrótorony, rajtkő, csúszda és hasonló létesítmények körül az 1. zóna ezek körül további 1,5 m-ig terjed. Szökőkútnál nincs 2. zóna.",
         "Zóna 0-ban és 1-ben csak erre szánt berendezés; a víz alatti lámpatestek törpefeszültségről (SELV), a biztonsági transzformátor a zónákon kívül.",
         "A medence fémszerkezeteit, a betonacélt és a csöveket helyi egyenpotenciálú összekötéssel kell egymáshoz és a védővezetőhöz kötni.",
-        "Az áramkörök 30 mA-es áram-védőkapcsolóval (a törpefeszültségű körök kivételével)."
+        "Kapcsoló és dugaszolóaljzat: a 0. zónában nem lehet; az 1. zónában csak SELV-ről táplálva; a 2. zónában csak SELV-ről vagy 30 mA-es áram-védőkapcsolóval (vagy leválasztó transzformátorral) védve. A 2. zónába vagy a zónákat határoló falba fektetett, zónán kívüli készüléket tápláló vezeték: legalább 5 cm mélyen süllyesztve, vagy 30 mA-es áram-védőkapcsoló, vagy SELV, vagy leválasztó transzformátor. PELV nem alkalmazható."
       ],
       "values": [
-        "Zóna 0: legalább IPX8. Zóna 1: legalább IPX4 (vízsugaras tisztításnál IPX5). Zóna 2: legalább IPX2 beltérben, IPX4 kültéren (a kiadás szerint).",
+        "Zóna 0: legalább IPX8, vízsugaras tisztításnál IPX5 és IPX8 együtt. Zóna 1: legalább IPX4 (vízsugaras tisztításnál IPX5). Zóna 2: legalább IPX2 beltérben, IPX4 kültéren; vízsugaras tisztításnál IPX5.",
         "Víz alatti lámpatest törpefeszültsége: legfeljebb 12 V váltakozó vagy 30 V egyenfeszültség."
       ],
       "applies": "Kerti és beltéri medencék, jakuzzik (ahol nem önálló készülék), szökőkutak.",
@@ -59,18 +59,18 @@
       "shop": "MSZT szabványbolt." },
 
     { "id": "msz-hd-60364-7-703", "title": "MSZ HD 60364-7-703 · Szaunák", "aka": ["szauna zónák", "7-703"],
-      "place": { "core": "6A" }, "source": { "kind": "szabvány", "ref": "MSZ HD 60364-7-703 (a hatályos kiadás)", "from": "MSZT szabványbolt" },
+      "place": { "core": "6A" }, "source": { "kind": "szabvány", "ref": "MSZ HD 60364-7-703:2006 (magyar nyelvű)", "from": "MSZT szabványbolt" },
       "scope": "Szaunakabinok és szaunahelyiségek villamos berendezése: hőmérsékleti zónák, a kályha, a lámpatestek és a vezetékek hőállósága.",
       "points": [
-        "Zóna 1: a kályha és közvetlen környezete: ide csak a kályhához tartozó szerkezet kerül.",
-        "Zóna 2: a zóna 1-en kívüli tér: nincs külön hőállósági követelmény a szerkezetekre.",
-        "Zóna 3: a kabin felső része, a mennyezet alatti sáv: az ide kerülő szerkezeteknek és vezetékeknek magas hőmérsékletet kell bírniuk.",
+        "Zóna 1: a kályha körül, a kályha felületétől 0,5 m-es függőleges felületig, padlótól mennyezetig: ide csak a kályhához tartozó szerkezet kerül.",
+        "Zóna 2: a zóna 1-en kívüli tér a padló fölötti 1 m-es vízszintes síkig: nincs külön hőállósági követelmény a szerkezetekre.",
+        "Zóna 3: a zóna 1-en kívüli, a padló fölötti 1 m-es síkon felüli tér, a mennyezet hidegoldali határáig. Az ide kerülő szerkezeteknek 125 °C környezeti hőmérsékletet, a vezetékek szigetelésének legalább 170 °C-ot kell bírnia.",
         "A kapcsolókészülékek (a kályha vezérlőjén kívül) a kabinon kívül; a vezetékek lehetőleg a kabin hideg oldalán."
       ],
       "values": [
-        "A kabinban a szerkezetek legalább IPX4 (vízsugaras tisztításnál IPX5).",
-        "Zóna 3-ban a szerkezetek kb. 125 °C-ot, a vezetékek kb. 170 °C-ot bírjanak (a hatályos kiadás szerint ellenőrizendő).",
-        "Az áramkörök 30 mA-es áram-védőkapcsolóval, a kályha a gyártó előírása szerint."
+        "A kabinban a szerkezetek legalább IP24; ahol vízsugaras tisztítás várható, IPX5.",
+        "Zóna 3-ban a szerkezetek 125 °C-ot, a vezetékek szigetelése legalább 170 °C-ot bírjon (egy német VDE-kommentár alapján; a hatályos kiadással ellenőrizendő).",
+        "A kabinon belüli áramkörök 30 mA-es áram-védőkapcsolóval, kivéve a SELV/PELV köröket és a szaunakályha körét. A kabinban dugaszolóaljzat általában nem szerelhető."
       ],
       "applies": "Lakások és wellness-részlegek szaunái (a kész kabin gyártói utasításával együtt).",
       "related": ["msz-hd-60364", "msz-hd-60364-7-701"],
@@ -78,15 +78,15 @@
       "shop": "MSZT szabványbolt." },
 
     { "id": "msz-hd-60364-7-714", "title": "MSZ HD 60364-7-714 · Kültéri világítási berendezések", "aka": ["kültéri világítás szabvány", "7-714"],
-      "place": { "core": "6A" }, "source": { "kind": "szabvány", "ref": "MSZ HD 60364-7-714 (a hatályos kiadás)", "from": "MSZT szabványbolt" },
+      "place": { "core": "6A" }, "source": { "kind": "szabvány", "ref": "MSZ HD 60364-7-714:2013 (magyar nyelvű; IEC 60364-7-714:2011)", "from": "MSZT szabványbolt" },
       "scope": "Szabadtéri világítási berendezések: kertek, utak, parkolók, homlokzatok, díszvilágítás, és a hozzájuk tartozó kábelek, oszlopok, kötődobozok.",
       "points": [
         "A szerkezetek a kültéri hatásoknak (víz, por, ütés, UV) megfelelő védettségűek legyenek; a szabvány minimális védettséget ír elő.",
-        "A lámpaoszlop vagy a kandeláber 2,5 m alatti ajtaja, a kötődoboz csak szerszámmal vagy kulccsal legyen nyitható.",
-        "A földkábeleket mechanikai sérülés ellen védeni kell (fektetési mélység, homokágy, védőcső, jelzőszalag).",
-        "Az elérhető helyen lévő lámpatestek köreire (pl. kerti világítás, ahol emberek hozzáférnek) kiegészítő védelem 30 mA-es áram-védőkapcsolóval."
+        "A 2,5 m-nél alacsonyabban lévő, villamos szerkezethez vezető ajtót kulccsal vagy szerszámmal kell zárni; nyitott ajtónál az élő részeknek legalább IPXXB / IP2X védettségűnek kell maradniuk. A 2,8 m-nél alacsonyabban lévő lámpatest fényforrásához csak szerszámot igénylő burkolat eltávolítása után lehet hozzáférni.",
+        "A földkábeleket mechanikai sérülés ellen védeni kell (fektetési mélység, homokágy, védőcső, jelzőszalag); ez a kábelfektetési szabályokból jön, nem a 7-714 szövegéből ellenőrizve.",
+        "Távbeszélő fülke, buszváró, hirdetőtábla, várostérkép és hasonló, világítást tartalmazó berendezések köreire 30 mA-es áram-védőkapcsoló kell (MSZ HD 60364-7-714, 714.411.3.3). Egyéb kültéri körökre az áramütés elleni védelem általános szabályai (MSZ HD 60364-4-41) érvényesek; a kültéri aljzatkörökre ott is 30 mA-es védelem kell."
       ],
-      "values": ["A minimális IP-védettséget és a kábelfektetés részleteit a hatályos kiadás és a kábelfektetési szabályok adják."],
+      "values": ["Legalább IP33 (a víz elleni védettség permetezés, a szilárd test elleni 2,5 mm-nél nagyobb tárgyak). Ahol az üzemeltetés vagy tisztítás ezt kívánja, magasabb védettség kell (a hazai kiadásban ellenőrizendő). A kábelfektetés részletei a kábelfektetési szabályokban vannak."],
       "applies": "Kerti és homlokzati világítás, lakópark- és telephelyi útvilágítás, díszvilágítás.",
       "related": ["msz-hd-60364", "msz-en-13201", "msz-en-60598"],
       "terms": { "hu": ["kültéri világítás szerelés", "földkábel fektetés kerti világítás"], "en": ["outdoor lighting installation HD 60364-7-714"], "de": ["Außenbeleuchtung Errichtung VDE 0100-714"] },

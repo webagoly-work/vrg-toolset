@@ -10,7 +10,7 @@ Interactive map and samples: <https://claude.ai/artifact/VAYKEg72w1ABa8hTqyy9Q3>
 
 Status: **started** (2026-11-21). The sources live in `Kisokos/` (see its README); the Stack has a
 dedicated layer for them, **K · Kisokos**, shown in 3D by `Stack/kisokos.html` (START R → S). The first
-volume, Rögzítéstechnika, has 53 draft cards; the second, Kommunikációs vonalak (2026-11-22), has 27
+volume, Rögzítéstechnika, has 54 draft cards; the second, Kommunikációs vonalak (2026-11-22), has 27
 draft line cards, each with the same generated one-pager drawing (`Kisokos/kommunikacios-vonalak/svg/`).
 
 ## 1. The topology: 8 axes, 4 rings
@@ -148,10 +148,21 @@ and "what goes wrong if not".
 - `Stack/layers.html` (the exploded layer planes) does not draw K yet.
 - The other volumes have term nodes but no cards.
 - **Világítótestek (vt)**: all ten families drafted (79 type cards), waiting for review; product cards from Inventory next (`vilagitotestek.md`).
-- **Tankönyv (tk)** (2026-11-22): curriculum for three levels in `tankonyv.md`; level 1 written (10 lessons, drafts).
+- **Tankönyv (tk)** (2026-11-22): curriculum for three levels in `tankonyv.md`; level 1 written (10 lessons) and level 2 lessons 1–15 (2026-11-25), drafts.
 - **Készlet links** (`Kisokos/keszlet.json`, 2026-11-22): 54 of the 221 Készlet products linked to 9 cards (wires to
   Hálózati 50 Hz, data cables and RJ45 parts to Ethernet, drywall boxes, coax parts, the floodlights). Only 3 Készlet
   items are lighting today, so most lamp types have no product yet; new items get suggestions from `kisokos.js keszlet`.
+- **Source check (2026-11-25)**: the rule cards and the level 2 lessons were checked against public sources (standard
+  previews, manufacturer and test guides, German and Hungarian trade sources, the OTSZ and TvMI 7.7); notes and every
+  correction in `docs/research/2026-11-25_kisokos-*.md` (protection values 1–2, special locations, emergency
+  lighting, lines 1–2, product standards, fixing technique, lamp types), the curriculum against the official
+  requirements in `…-tk1-villanyszerelo-kkk.md` and `…-tk1-followup.md`, and the Hungarian editions in force (MSZT
+  webshop, 2026-11-25) in `…-hungarian-editions.md`; the rule cards now name their editions. Decided 2026-11-25 (Founder):
+  the Kisokos teaches the 2024 edition of MSZ HD 60364-7-701 (the Hungarian-language MSZ HD 60364-7-701:2026 EV = IEC
+  2019 + A11:2024, valid from 2026-11-01) and adds a short „2007 szerint” note where practice differs, while the 2007
+  edition runs in parallel until 2027-12-06. Still to read in the paid Hungarian text: the bonding wording and zone 2.
+  Still unconfirmed: the primary texts of IEC 60479-1, the HD 60364-5-52 tables, EN 50110-1 and HD 361 (checked only
+  through previews and maker reproductions).
 - **Előírások (el)**: 23 cards (own summaries + references): emergency lighting, MSZ HD 60364 with its special
   locations, and the product and lighting standards the lamp cards cite. Every lamp type links its rules through `norms`.
   The numbers on these cards are from memory and marked as guidance: check them against the current editions.

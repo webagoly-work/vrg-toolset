@@ -211,7 +211,7 @@ Egy vagy több, kábelen lógó lámpatest; az ernyő formája adja a fényt: z�
 - **Vezérlés:** kapcsolt vagy dimmelt; okos fényforrással (vonalak: Hálózati 50 Hz, 2,4 GHz sáv, DALI)
 - **Beépítés:**
   - A rozetta (mennyezeti takaró) takarja a kiállást és tartja a súlyt.
-  - Étkezőasztal fölött jellemzően 60–80 cm-rel az asztallap fölött; a kiállást az asztal tervezett helyéhez kell igazítani.
+  - Étkezőasztal fölött a lámpa alsó széle jellemzően 60–85 cm-rel az asztallap fölött (nagyobb belmagasságnál feljebb; ökölszabály, nem előírás); a kiállást az asztal tervezett helyéhez kell igazítani.
   - Több függesztékhez sor- vagy kör-rozetta, vagy külön kiállások.
 - **Rögzítés:** Beton, Gipszkarton, Fém üreges fali dübel, Billenő dübel
 - **Előírás:** MSZ EN 60598-2-1 (kártyák: MSZ EN 60598 · Lámpatestek)
@@ -266,7 +266,7 @@ Az álmennyezetbe süllyesztett, lefelé világító lámpatest; a fényforrás 
 - **Vezérlés:** kapcsolt; fázishasításos, 1–10 V vagy DALI dimmelés a meghajtótól függően (vonalak: DALI, Analóg jelszint: 0–10 V, 1–10 V, 4–20 mA, Hálózati 50 Hz)
 - **Beépítés:**
   - A kivágás átmérője és a beépítési mélység az adatlapon; a gipszkarton mögött a profil és a vezeték helye előre ellenőrizendő.
-  - Hőszigetelés alá vagy közé csak arra minősített lámpatest kerülhet; a meghajtónak hely és szellőzés kell.
+  - Hőszigetelés alá vagy közé csak arra minősített lámpatest kerülhet (a lámpán jelölve; gyakran csak LED-fényforrással és legfeljebb 7–10 W-tal, a gyártó szerinti szigetelésvastagságig); a meghajtónak hely és szellőzés kell.
   - Kiosztás: egyenletes rács a helyiségben, a faltól nagyjából a lámpák közti távolság felére.
 - **Rögzítés:** Gipszkarton, Gipszkarton körkivágó
 - **Előírás:** MSZ EN 60598-2-2 (kártyák: MSZ EN 60598 · Lámpatestek)
@@ -1072,7 +1072,7 @@ A fürdő általános világítása párától és fröccsenő víztől védett 
 - **Fény:** 1000–2500 lm · 3000–4000 K · Ra ≥ 90 (bőrszín, sminkelés) · széles, diffúz
 - **Vezérlés:** kapcsolt; a kapcsoló a fürdőn kívül vagy a zónákon kívül; páraelszívóval együtt is (vonalak: Hálózati 50 Hz)
 - **Beépítés:**
-  - A zónák (0, 1, 2) a kád és a zuhany körül; zóna 1-be és 2-be legalább IPX4, vízsugárnak kitett helyen IPX5. A pontos feltételeket a szabvány adja.
+  - A zónák a kád körül 0, 1, 2, a zuhany körül 0 és 1 (2024-es kiadás; zuhanynál nincs 2. zóna); zóna 1-be és 2-be legalább IPX4, vízsugárnak kitett helyen IPX5. A pontos feltételeket a szabvány adja.
   - A fürdő áramköreit áram-védőkapcsoló védje.
   - Pára: a lámpatest tömítése és a kábelbevezetés tömszelencéje.
 - **Rögzítés:** Beton, Gipszkarton, Csempe, járólap, Nylon terpesztődübel
@@ -1161,7 +1161,7 @@ Hosszúkás, tömített (IP65) lámpatest műanyag házzal és búrával; garáz
 - **Hova:** garázs, pince, műhely, mosókonyha, kazánház
 - **Buktatók:**
   - A nyitva hagyott vagy rosszul visszazárt tömszelence után a lámpa nem IP65.
-  - Fénycsöves régi armatúra LED-csőre cserélésénél a gyújtó és az előtét kezelése a LED-cső típusától függ.
+  - Fénycsöves régi armatúra LED-csőre cserélésénél a gyújtó és az előtét kezelése a LED-cső típusától függ (elektronikus előtéttel kompatibilis cső; elektromágneses előtétnél LED-gyújtóra cserélt gyújtó; vagy közvetlen hálózati cső az előtét kiiktatásával). Az átalakított armatúrára a típustábla mellé figyelmeztető címke kell („csak LED-csővel használható, fénycsővel nem”), a hálózati átkötést szakember végezze.
 - **Rokon típusok:** Hajólámpa, LED-panel
 - **Keresőszavak:** HU: páramentes lámpatest LED IP65 120 cm — EN: LED vapour-tight batten IP65 — DE: LED Feuchtraumleuchte IP65
 - **Hol kapható:** Villamossági nagykereskedés, barkácsáruház.
@@ -1347,7 +1347,7 @@ A talajba süllyesztett, felfelé világító lámpatest fák, oszlopok, homlokz
 - **Fény:** 100–1500 lm · 2700–3000 K · Ra ≥ 80 · 15–60° felfelé, vagy szórt irányfény
 - **Vezérlés:** alkonykapcsoló, időzítés, okos vezérlés (vonalak: Hálózati 50 Hz, 2,4 GHz sáv)
 - **Beépítés:**
-  - Az aljzat alá vízelvezető kavicsréteg, hogy a lámpa ne álljon vízben.
+  - Az aljzat alá vízelvezető kavicsréteg (gyártótól függően 10–30 cm, IP67-nél a vastagabb), hogy a lámpa ne álljon vízben; próba: a beöntött víz fél órán belül elszivárog. Az IP68 tartós, tiszta vízbe merülésre való, nem váltja ki a kavicságyat.
   - A tömszelencés kábelbevezetés gyári; a kötés földbe szánt kötőkészlettel.
   - A fedőlap felülete forró lehet: ahol mezítláb járnak, arra minősített kivitel.
 - **Rögzítés:** Beton
@@ -1533,7 +1533,7 @@ Saját akkumulátorral és töltővel működő biztonsági lámpatest: hálóza
 - **Fény:** vészüzemben 100–400 lm · 4000–6500 K · Ra ≥ 70 · menekülési útvonal- vagy nyílt területi optikával
 - **Vezérlés:** töltésjelző LED, próbagomb; öntesztes vagy DALI-címezhető kivitel (vonalak: DALI, Hálózati 50 Hz)
 - **Beépítés:**
-  - Állandó (nem kapcsolt) fázist kap a helyiség világítási áramköréről, hogy annak a kiesésére is bekapcsoljon; a kapcsolt fázis csak állandó üzemű kivitelnél, a gyártó szerint.
+  - Készenléti lámpatest: állandó (nem kapcsolt) fázist kap az általa szolgált terület világítási áramköréről (a kapcsoló előtt), hogy az áramkör kiesésére, és ne a lekapcsolására induljon; az áramkör részleges kiesésekor is be kell kapcsolnia (TvMI 7.7, 12.3.2). Állandó üzemű lámpatest: az állandó fázis a töltéshez és az érzékeléshez akkor is kell; a kapcsolt fázis csak a normál üzemi fényforrást kapcsolja, a gyártó bekötési rajza szerint.
   - Az akkumulátor a bekötés után töltődik: a teljes idejű próba csak a teljes feltöltés után.
   - Helye a terv szerint: kijáratok, lépcsők, irányváltások, tűzoltó eszközök fölött.
 - **Rögzítés:** Beton, Gipszkarton, Nylon terpesztődübel, Fém üreges fali dübel
@@ -1595,7 +1595,7 @@ Belülről megvilágított biztonsági jel szabványos piktogrammal (zöld alapo
 - **Rajzjel:** `lum.exit` (Rajztár)
 - **Hova:** kijáratok, folyosók, lépcsőházak, közösségi terek
 - **Buktatók:**
-  - Régi, szöveges (KIJÁRAT) vagy nem szabványos piktogramú jel: cserélni kell.
+  - Régi, szöveges (KIJÁRAT) vagy nem szabványos piktogramú jel: a TvMI 7.7 egyértelmű irányt jelző piktogramot kér; a csere kötelezettségét és átmeneti szabályait az OTSZ-ben és a hatósággal ellenőrizni kell.
   - A matricával cserélhető irányú jelnél a beszerelés után ellenőrizni kell a nyilat.
 - **Rokon típusok:** Önálló akkumulátoros biztonsági lámpatest, Utánvilágító (fotolumineszcens) jel és csík
 - **Keresőszavak:** HU: menekülési útirányjelző lámpa ISO 7010 · kijáratjelző akkus — EN: emergency exit sign light ISO 7010 — DE: Rettungszeichenleuchte ISO 7010
@@ -1642,6 +1642,7 @@ Nagy terekhez (csarnok, sportterem, raktár, közösségi tér) méretezett bizt
 - **Vezérlés:** készenléti vagy állandó üzemű; öntesztes vagy központi felügyelettel (vonalak: DALI, Hálózati 50 Hz)
 - **Beépítés:**
   - Nyílt területre a padlón legalább 0,5 lx (a szélső 0,5 m nélkül): a kiosztást számítással kell igazolni.
+  - Nyílt területi világítás 60 m²-nél nagyobb területen kell (az EN 1838:2024 szerint is), és ahol az útvonal nem egyértelmű, a legrövidebb utat menekülési útvonalként kell megvilágítani.
   - Nagy magasságban a karbantartás (akkucsere) gépet kíván: központi rendszer lehet jobb.
 - **Rögzítés:** Beton, Acélszerkezet, Csavaros terpesztő horgony
 - **Előírás:** MSZ EN 1838, MSZ EN 60598-2-22 (kártyák: MSZ EN 1838 · Vészvilágítás: alkalmazás, MSZ EN 60598-2-22 · Lámpatestek biztonsági világításhoz, OTSZ és TvMI · Hol kell biztonsági világítás)

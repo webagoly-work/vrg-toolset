@@ -272,7 +272,7 @@ window.VRG_ARCHIVE = {
    "id": "vrg-kisokos-3d",
    "title": "VRG Kisokos 3D",
    "created": "2026-11-21",
-   "updated": "2026-11-22",
+   "updated": "2026-11-25",
    "lang": "hu",
    "vrg": true,
    "group": "VRG core",
@@ -290,7 +290,14 @@ window.VRG_ARCHIVE = {
     "2026-11-22: Világítótestek families 5, 9, 10 added: all ten families drafted, 79 lamp types",
     "2026-11-22: Előírások grows to 23 cards (MSZ HD 60364 and its special locations, the product and lighting standards); every lamp type links its rules",
     "2026-11-22: Készlet products linked to their Kisokos cards (57 links, 54 products); a card lists its stocked products and reaches to the Készlet form",
-    "2026-11-22: the Tankönyv volume started: curriculum for three levels, level 1 written (10 lessons)"
+    "2026-11-22: the Tankönyv volume started: curriculum for three levels, level 1 written (10 lessons)",
+    "2026-11-25: Tankönyv level 2 lessons 1–5 (the safety core)",
+    "2026-11-25: Tankönyv level 2 lessons 6–10; the 7-701 socket rule corrected to the HD wording",
+    "2026-11-25: rule cards and lessons corrected after a source check (protection values, special locations; notes in docs/research/2026-11-25_kisokos-*)",
+    "2026-11-25: emergency-lighting rule cards updated to EN 1838:2024, EN 50172:2024, OTSZ 18. melléklet and TvMI 7.7",
+    "2026-11-25: second source check applied (fixing technique, product standards, protection values, lamp types, lines); new hollow-core slab anchor card, 203 cards",
+    "2026-11-25: rule cards name the Hungarian editions in force (MSZT webshop); bathroom content now teaches 7-701 in its 2024 edition (Founder decision), with 2007 notes",
+    "2026-11-25: Tankönyv level 2 lessons 11–15 added (cables, surge and lightning, motors and transformer, building automation basics, PV); 208 cards"
    ],
    "tags": [
     "kisokos",
