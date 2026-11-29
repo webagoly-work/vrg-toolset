@@ -91,6 +91,18 @@ function Get-KitEnvValue($Doc, [string]$Name) {
     return $null
 }
 
+# Is a saved env.json this PC's scan? The stick moves between PCs, so state\env.json may describe the last PC.
+# host (env.ps1 Get-KitEnvHostId) decides when both sides have one; otherwise the build number must match.
+function Test-KitEnvThisPC($Doc, $OS) {
+    if (-not ($Doc -is [System.Collections.IDictionary])) { return $false }
+    if (-not $OS) { $OS = Get-KitOS }
+    $h = [string](Get-Key $Doc 'host' '')
+    $mine = ''; try { $mine = [string](Get-KitEnvHostId) } catch { }
+    if ($h -and $mine) { return ($h -eq $mine) }
+    $b = 0; try { $b = [int](Get-KitEnvValue $Doc 'build') } catch { }
+    return (($b -gt 0) -and ($b -eq [int](Get-Key $OS 'build' 0)))
+}
+
 # env.json -> the environment Select-KitBuild takes. legacyClass is recomputed from the build (one definition).
 function ConvertTo-KitEnvTarget($Doc, [string]$Path) {
     $der = Get-Key $Doc 'derived' @{}

@@ -473,7 +473,7 @@
     if (!S.live) { box.innerHTML = '<div class="empty">' + esc(t('envOffline')) + '</div>'; return; }
     var h = '<div class="panel env-panel">';
     if (tg) h += '<h3>' + bi('Mit változtat a Telepítőn', 'What it changes in Setup') + '</h3>' + envEffects(tg);
-    var blk = (tg && tg.target === 'file' && tg.blockers) ? tg.blockers : (env && env.blockers) || [];
+    var blk = (tg && tg.target === 'file' && tg.blockers) ? tg.blockers : (env && !env.stale && env.blockers) || [];
     if (blk.length) {
       h += '<h3>' + bi('Akadályok és figyelmeztetések', 'Blockers and warnings') + '</h3><ul class="env-blk">';
       for (var b = 0; b < blk.length; b++) h += '<li class="lvl-' + esc(blk[b].level) + '"><span class="badge ' + (blk[b].level === 'block' ? 'warn' : blk[b].level === 'warn' ? 'manual' : '') + '">' + esc(blk[b].level) + '</span> ' + bi(blk[b].hu, blk[b].en) + '</li>';
@@ -483,7 +483,8 @@
     else if (env.error && !env.fields) h += '<div class="warnbox">' + esc(env.error) + '</div>';
     else {
       if (env.minimal) h += '<div class="warnbox">' + esc(t('envMinimal')) + ': ' + esc(env.error || '') + '</div>';
-      h += '<h3>' + bi('Észlelt értékek (ez a gép)', 'Detected values (this PC)') + '</h3><div class="env-grid">';
+      if (env.stale) h += '<div class="warnbox">' + bi('Ez a felmérés egy másik gépen készült (a pendrive-on maradt), ezért a Telepítő nem használja. Az Újraolvasás ezt a gépet méri fel.', 'This scan was made on another PC (left on the stick), so Setup does not use it. Rescan reads this PC.') + '</div>';
+      h += '<h3>' + (env.stale ? bi('Észlelt értékek (másik gép)', 'Detected values (another PC)') : bi('Észlelt értékek (ez a gép)', 'Detected values (this PC)')) + '</h3><div class="env-grid">';
       var F = env.fields || {};
       for (var r = 0; r < ENV_ROWS.length; r++) {
         var row = ENV_ROWS[r], cells = '';

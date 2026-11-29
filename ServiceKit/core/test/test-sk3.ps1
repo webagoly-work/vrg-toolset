@@ -138,6 +138,11 @@ try {
     $sp = Get-KitEnvSerial 'To be filled by O.E.M.' 'cim' $false
     $sk = Get-KitEnvSerial 'PF3ABC12' 'cim' $true
     Check 'serial hashed by default (sha256, first 12 hex), placeholders dropped, raw only on request' (($sr['v'] -eq $hex.Substring(0, 12)) -and ($sr['hashed'] -eq 'sha256/12') -and ($null -eq $sp['v']) -and ($sk['v'] -eq 'PF3ABC12'))
+    $hid = Get-KitEnvHostId
+    $tp = @((Test-KitEnvThisPC @{ host = $hid } $os), (Test-KitEnvThisPC @{ host = '000000000000' } $os),
+            (Test-KitEnvThisPC @{ fields = @{ build = @{ v = [int]$os['build']; src = 'reg' } } } $os),
+            (Test-KitEnvThisPC @{ fields = @{ build = @{ v = 1234; src = 'reg' } } } $os), (Test-KitEnvThisPC $null $os))
+    Check 'host id (12 hex) + Test-KitEnvThisPC: same host yes, other host no, no host -> build must match' (([string]$hid -match '^[0-9a-f]{12}$') -and $tp[0] -and -not $tp[1] -and $tp[2] -and -not $tp[3] -and -not $tp[4]) (($tp -join ',') + ' ' + $hid)
     Check 'Get-KitEnvRound (CLM-safe rounding)' (((Get-KitEnvRound 2.45 1) -eq 2.5) -and ((Get-KitEnvRound 249.6 0) -eq 250) -and ((Get-KitEnvRound 1.04 1) -eq 1))
 
     # ================================================================ fake NCSI server
@@ -175,6 +180,7 @@ try {
         Check ('all ' + $need.Count + ' PLAN-SK fields present') ($miss.Count -eq 0) ($miss -join ', ')
         Check 'full scan (not minimal), internet ok via the fake NCSI server' ((-not $d1['minimal']) -and ($F1['internet']['v'] -eq 'ok')) ([string]$F1['internet']['v'] + ' ' + [string]$d1['error'])
         Check 'derived: build/arch/legacyClass agree with this PC (Get-KitOS)' (([int]$d1['derived']['build'] -eq [int]$os['build']) -and ($d1['derived']['arch'] -eq $os['arch']) -and ($d1['derived']['legacyClass'] -eq $os['legacyClass']))
+        Check 'env.json carries this PC''s host id (stale detection when the stick moves)' ([string]$d1['host'] -eq [string](Get-KitEnvHostId)) ([string]$d1['host'])
         Check 'serial never raw by default (null or 12 hex)' (($null -eq $F1['serial']['v']) -or ([string]$F1['serial']['v'] -match '^[0-9a-f]{12}$')) ([string]$F1['serial']['v'])
         Check 'ExecutionPolicy -List recorded per scope' ($F1['executionPolicy']['v'].ContainsKey('MachinePolicy') -and $F1['executionPolicy']['v'].ContainsKey('Process'))
         $noAdminOk = $true
@@ -311,11 +317,19 @@ try {
     $r = Invoke-Ps @('-File', $setupB, '-NoGui', '-NoLaunch', '-Ids', 'fx-dual', '-Target', 'file', '-DryRun')
     Check 'Setup -Target file reuses the saved profile' (($r['code'] -eq 0) -and ($r['out'] -match 'legacy=win7') -and ($r['out'] -match '\[fx-dual\][\s\S]*?build: legacy')) $r['out']
 
+    $r = Invoke-Ps @('-File', $setupB, '-NoGui', '-NoLaunch', '-Ids', 'fx-dual', '-DryRun')
+    Check 'Setup without -Target keeps the saved target (file profile), as the dashboard shows it' (($r['code'] -eq 0) -and ($r['out'] -match 'target=file') -and ($r['out'] -match 'legacy=win7')) $r['out']
+    $r = Invoke-Ps @('-File', $setupB, '-NoGui', '-NoLaunch', '-Ids', 'fx-dual', '-Target', 'auto', '-DryRun')
+    Check 'Setup -Target auto still overrides the saved target' (($r['code'] -eq 0) -and ($r['out'] -match 'target=auto')) $r['out']
+
     # ================================================================ server.ps1: env in /api/state, target, env-rescan
     $KitS = New-TempKit 'server' -Launcher; $Work += $KitS
     New-Item -ItemType Directory -Path (Join-Path $KitS 'state') -Force | Out-Null
     Copy-Item (Join-Path $EnvDir 'win7-x86.json') (Join-Path $KitS 'state\target-env.json')
     Write-Utf8 (Join-Path $KitS 'state\settings.json') '{"target":"file","lang":"hu"}'
+    # another PC's scan left on the stick: the server must rescan at start and not use it as this PC
+    $stale = [IO.File]::ReadAllText((Join-Path $EnvDir 'win11-arm64.json')) -replace '^\s*\{', '{"host":"000000000000",'
+    Write-Utf8 (Join-Path $KitS 'state\env.json') $stale
     $sport = 48300 + (Get-Random -Maximum 500)
     $oldN = $env:VRG_KIT_NCSI_URL; $env:VRG_KIT_NCSI_URL = $Ncsi
     $KitSrvProc = Start-Process -FilePath $PsExe -ArgumentList @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', ('"' + (Join-Path $KitS 'core\server.ps1') + '"'), '-Port', [string]$sport, '-NoBrowser') -WindowStyle Hidden -PassThru
@@ -332,7 +346,7 @@ try {
             if ($state['env'] -and -not $state['envScan']['running']) { break }
             Start-Sleep -Seconds 1
         }
-        Check 'GET /api/state: env (vrg-kit-env v1) from the scan started because env.json was missing' (($state['env']['format'] -eq 'vrg-kit-env') -and ($state['env']['fields'].ContainsKey('build'))) ([string]$g['text'].Substring(0, [Math]::Min(300, $g['text'].Length)))
+        Check 'GET /api/state: env (vrg-kit-env v1) rescanned at start because env.json was another PC''s' (($state['env']['format'] -eq 'vrg-kit-env') -and ($state['env']['fields'].ContainsKey('build')) -and ([string]$state['env']['host'] -eq [string](Get-KitEnvHostId)) -and ($state['env']['stale'] -eq $false)) ([string]$g['text'].Substring(0, [Math]::Min(300, $g['text'].Length)))
         Check 'GET /api/state: target = the saved win7 profile (legacyClass win7 -> isLegacy), not the live OS' (($state['target']['target'] -eq 'file') -and ($state['target']['legacyClass'] -eq 'win7') -and ($state['target']['arch'] -eq 'x86') -and (@($state['target']['blockers']).Count -gt 0))
         Check 'server-side scan used the fake NCSI server (VRG_KIT_NCSI_URL inherited)' ($state['env']['fields']['internet']['v'] -eq 'ok') ([string]$state['env']['fields']['internet']['v'])
         $html = (Get-Http ($base + '/')).text

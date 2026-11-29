@@ -2,7 +2,8 @@
   ServiceKit Környezet / Environment fingerprint (SK-3)
   Detects what the kit's installer must know about a PC and writes state\env.json:
     { "format": "vrg-kit-env", "version": 1, "created": ..., "fields": { <name>: { "v": ..., "src": ... } },
-      "derived": { version, build, arch, edition, editionFamily, legacyClass, winget, ... }, "blockers": [ {id, level, hu, en} ] }
+      "derived": { version, build, arch, edition, editionFamily, legacyClass, winget, ... }, "blockers": [ {id, level, hu, en} ],
+      "host": <sha256/12 of computer name + MachineGuid, or null> }
 
   powershell -NoProfile -ExecutionPolicy Bypass -File core\env.ps1                   -> <kit>\state\env.json
   env.ps1 -EnvOut D:\client-pc.env.json -EnvNoNet                                      -> another file, no network probe
@@ -58,6 +59,20 @@ function Get-KitEditionFamily([string]$EditionId) {
     if ($e -match '^core|^home|^starter') { return 'home' }
     if ($e -match '^cloud') { return 'se' }
     return $e
+}
+
+# Which PC a scan belongs to: sha256 of computer name + MachineGuid, first 12 hex (never the raw values). The stick
+# moves between PCs, so stateenv.json can be another PC's scan; kit.ps1 Test-KitEnvThisPC compares this.
+# $null where hashing is not allowed (Constrained Language Mode); the caller then falls back to the build number.
+function Get-KitEnvHostId {
+    $g = Get-KitEnvReg 'HKLM:SOFTWAREMicrosoftCryptography' 'MachineGuid'
+    $s = ([string]$env:COMPUTERNAME + '|' + [string]$g).ToLower()
+    try {
+        $h = [System.Security.Cryptography.SHA256]::Create()
+        $hex = ''
+        foreach ($x in $h.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($s))) { $hex += $x.ToString('x2') }
+        return $hex.Substring(0, 12)
+    } catch { return $null }
 }
 
 # ---------------------------------------------------------------- JSON writer (PS 2.0 and CLM safe, ASCII output)
@@ -891,7 +906,7 @@ function Invoke-KitEnvScan($Opt) {
     $F = $r['fields']
     $D = Get-KitEnvDerived $F
     $doc = @{
-        format = $KitEnvFormat; version = $KitEnvVersion; created = (Get-Date).ToString('s'); minimal = $false;
+        format = $KitEnvFormat; version = $KitEnvVersion; created = (Get-Date).ToString('s'); minimal = $false; host = (Get-KitEnvHostId);
         tool = @{ name = 'env.ps1'; ps = [string](Get-KitEnvFieldV $F 'psVersion'); languageMode = [string]$D['languageMode']; cim = [string]$r['cimMode'];
                   seconds = (Get-KitEnvRound (((Get-Date) - $started).TotalSeconds) 1) };
         fields = $F; derived = $D; blockers = (Get-KitEnvBlockers $F $D); notes = @($r['notes'])
@@ -911,7 +926,8 @@ function New-KitEnvMinimal([string]$Why) {
     $b = Get-KitEnvReg 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' 'CurrentBuildNumber'
     if ($b) { $F['build'] = New-KitEnvField ([int]$b) 'reg' '' } else { $F['build'] = New-KitEnvNone '' $false }
     $D = Get-KitEnvDerived $F
-    return @{ format = $KitEnvFormat; version = $KitEnvVersion; created = (Get-Date).ToString('s'); minimal = $true; error = $Why;
+    $hid = $null; try { $hid = Get-KitEnvHostId } catch { }
+    return @{ format = $KitEnvFormat; version = $KitEnvVersion; created = (Get-Date).ToString('s'); minimal = $true; error = $Why; host = $hid;
               tool = @{ name = 'env.ps1'; languageMode = $lm }; fields = $F; derived = $D; blockers = (Get-KitEnvBlockers $F $D); notes = @() }
 }
 

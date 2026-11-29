@@ -70,6 +70,16 @@ $PkgById = @{}; foreach ($p in $Packages) { $PkgById[$p['id']] = $p }
 # The target profile (-TargetEnv, the GUI's "Cél gép profil", or state\target-env.json saved by an earlier run).
 $script:TargetEnvPath = ''
 $SavedTargetEnv = Join-Path $StateDir 'target-env.json'
+# No -Target / -TargetEnv given: the saved target (settings.json) stays, so a run started from the dashboard
+# (which filters by that target) builds for the same Windows and does not reset it to this PC.
+if (-not $TargetEnv -and -not $PSBoundParameters.ContainsKey('Target')) {
+    $st0 = [string](Get-Key $Settings 'target' 'auto')
+    if (@('modern', 'legacy') -contains $st0) { $Target = $st0 }
+    elseif ($st0 -eq 'file') {
+        $okSaved = $false; try { [void](Read-KitEnvFile $SavedTargetEnv); $okSaved = $true } catch { }
+        if ($okSaved) { $Target = 'file' } else { Write-Host ('  saved target profile unreadable, using this PC: ' + $SavedTargetEnv) -ForegroundColor Yellow }
+    }
+}
 if ($TargetEnv) {
     try { [void](Read-KitEnvFile $TargetEnv) } catch { Write-Host ('  -TargetEnv: ' + $_.Exception.Message) -ForegroundColor Red; exit 1 }
     $script:TargetEnvPath = (Resolve-Path -LiteralPath $TargetEnv).Path; $Target = 'file'
@@ -78,7 +88,7 @@ if ($TargetEnv) {
     $script:TargetEnvPath = $SavedTargetEnv
 }
 $LiveEnvDoc = $null
-try { $le = Join-Path $StateDir 'env.json'; if (Test-Path -LiteralPath $le) { $LiveEnvDoc = Read-KitEnvFile $le } } catch { $LiveEnvDoc = $null }
+try { $le = Join-Path $StateDir 'env.json'; if (Test-Path -LiteralPath $le) { $LiveEnvDoc = Read-KitEnvFile $le; if (-not (Test-KitEnvThisPC $LiveEnvDoc $OS)) { $LiveEnvDoc = $null } } } catch { $LiveEnvDoc = $null }
 function Get-SetupTargetEnv([string]$t) { return (Get-KitTargetEnv $t $OS $script:TargetEnvPath $LiveEnvDoc) }
 
 # One legacy definition (env.ps1 Get-KitLegacyClass) for every target, including another PC's profile.

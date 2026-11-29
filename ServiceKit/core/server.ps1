@@ -220,7 +220,11 @@ function Get-EnvDoc {
     if (-not (Test-Path -LiteralPath $EnvFile)) { $script:EnvCache = $null; $script:EnvStamp = $null; return $null }
     $st = (Get-Item -LiteralPath $EnvFile).LastWriteTimeUtc.Ticks
     if ($script:EnvStamp -ne $st) {
-        try { $script:EnvCache = Read-KitEnvFile $EnvFile } catch { $script:EnvCache = @{ error = $_.Exception.Message } }
+        try {
+            $script:EnvCache = Read-KitEnvFile $EnvFile
+            # stale = another PC's scan left on the stick: shown as such, never used as this PC's environment
+            $script:EnvCache['stale'] = (-not (Test-KitEnvThisPC $script:EnvCache $OS))
+        } catch { $script:EnvCache = @{ error = $_.Exception.Message } }
         $script:EnvStamp = $st
     }
     return $script:EnvCache
@@ -247,7 +251,7 @@ function Start-EnvScan {
 function Get-TargetState {
     $s = Read-KitJson (Join-Path $StateDir 'settings.json') @{}
     $tg = [string](Get-Key $s 'target' 'auto'); if (@('auto', 'modern', 'legacy', 'file') -notcontains $tg) { $tg = 'auto' }
-    $live = Get-EnvDoc; if ($live -and $live.ContainsKey('error')) { $live = $null }
+    $live = Get-EnvDoc; if ($live -and ($live.ContainsKey('error') -or $live['stale'])) { $live = $null }
     try { $r = Get-KitTargetEnv $tg $OS '' $live }
     catch { $r = Get-KitTargetEnv 'auto' $OS '' $live; $r['error'] = $_.Exception.Message; $r['wanted'] = $tg }
     $r['live'] = $false; if ($r['target'] -eq 'auto') { $r['live'] = $true }
@@ -947,7 +951,9 @@ Write-Host '  Ezt az ablakot hagyd nyitva. Bezárva leáll az Irányítópult.' 
 Write-Host '  Keep this window open. Closing it stops the dashboard.' -ForegroundColor DarkGray
 Write-KitLog "Dashboard started on $url" | Out-Null
 Update-ExeMap
-if (-not (Test-Path -LiteralPath $EnvFile)) { try { Start-EnvScan } catch { } }
+# Scan on start when there is no env.json, it cannot be read, or it is another PC's (the stick moved).
+$EnvAtStart = Get-EnvDoc
+if (-not $EnvAtStart -or $EnvAtStart.ContainsKey('error') -or $EnvAtStart['stale']) { try { Start-EnvScan } catch { } }
 Open-Dashboard $url
 
 $script:Quit = $false
