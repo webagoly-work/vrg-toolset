@@ -305,6 +305,19 @@ class SheetsTest {
         assertTrue(!PhoneSheets.isWindow(Catalogue.DEVLAP.id), "the tile is the shell, not a window")
     }
 
+    @Test fun aPresetOpensByItsId() {
+        var d = PhoneSheets.openPreset(P.empty(), "figyelo")!!
+        assertEquals(listOf("Figyelő"), d.sheets.map { it.name })
+        assertEquals(d.sheets[0].id, d.active)
+        assertEquals(7, d.sheets[0].wins.size, "Haladás, Claude, Képernyő, Értesítések, Rétegverem, Localhost, Kódváros")
+        d = P.addSheet(d, "Másik")
+        val again = PhoneSheets.openPreset(d, "figyelo")!!
+        assertEquals(2, again.sheets.size, "no second Figyelő")
+        assertEquals(again.sheets.first { it.name == "Figyelő" }.id, again.active)
+        assertNull(PhoneSheets.openPreset(d, "nincs-ilyen"))
+        DeskSheets.PRESETS.firstOrNull()?.let { assertNotNull(PhoneSheets.openPreset(P.empty(), it.id), "a Desktop preset too") }
+    }
+
     @Test fun codecRoundTrip() {
         var d = P.addSheet(P.empty(), "Iroda", listOf(SheetWin("w-feat-1", "feat", "feat:notes", """{"a":[1,"b"]}""", 0, 0, 2, 2, false)))
         d = P.openWin(d, "s1", "w-home-1", "home", "pane:home")

@@ -279,8 +279,21 @@ class ShellActivity : ComponentActivity(), FeatureHost {
     }
 
     override fun openRoute(route: Route) {
+        if (route.feature == Catalogue.SHEETS.id && route.path.isNotEmpty()) { openSheetPreset(route.path); return }
         open(route.feature)
         Registry.feature(route.feature)?.open(route)
+    }
+
+    /** vrg://sheets/<preset id>: the Asztal on that Lap (the open one of that name, or a new one), e.g. vrg://sheets/figyelo. */
+    private fun openSheetPreset(id: String) {
+        open(Catalogue.DESK.id)
+        val d = SheetsStore.value
+        val n = PhoneSheets.openPreset(d, id.lowercase())
+        when {
+            n == null -> note("Lapok: nincs ilyen lap: $id")
+            n === d && d.sheets.size >= Sheets.MAX_SHEETS -> note("Nincs hely új lapnak (legfeljebb ${Sheets.MAX_SHEETS}). Zárj be egy lapot.")
+            else -> SheetsStore.update { PhoneSheets.openPreset(it, id.lowercase()) ?: it }
+        }
     }
 
     /** A web address (the Kommand's URLs): the Böngésző (WP M68) opens http / https in the app; anything else the phone's browser. */
@@ -394,6 +407,7 @@ class ShellActivity : ComponentActivity(), FeatureHost {
         val link = i?.dataString ?: return
         val r = Links.route(link)
         if (r == null) { note("Ismeretlen link: $link"); return }
+        if (r.feature == Catalogue.SHEETS.id && r.path.isNotEmpty()) { openSheetPreset(r.path); return }
         open(r.feature)
         val f = Registry.feature(r.feature)
         if (f != null && !f.open(r) && r.path.isNotEmpty()) note("${f.info.title}: ezt a linket nem ismeri")

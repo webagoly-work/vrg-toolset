@@ -603,8 +603,15 @@ object PhoneSheets {
      * The home's DevLap tile (M66): the DevLap sheet made active — the one already open (by its name, "DevLap"), else a new
      * one from the preset with its focus. Returns the same doc when there is no room for a new sheet.
      */
-    fun openDevLap(doc: SheetsDoc): SheetsDoc {
-        val p = OWN.first { it.id == "devlap" }
+    fun openDevLap(doc: SheetsDoc): SheetsDoc = openPreset(doc, "devlap") ?: doc
+
+    /**
+     * A preset made active by its id (the link vrg://sheets/<id>, 2026-11-29: a phone that refuses taps from the PC could not
+     * be put on the Figyelő Lap): the sheet of that name already open, else a new one with the preset's focus. Null for an id
+     * no preset has; the same doc when there is no room for a new sheet.
+     */
+    fun openPreset(doc: SheetsDoc, id: String): SheetsDoc? {
+        val p = PRESETS.firstOrNull { it.id == id } ?: return null
         doc.sheets.firstOrNull { it.name == p.name }?.let { return Sheets.phone.activate(doc, it.id) }
         if (doc.sheets.size >= Sheets.MAX_SHEETS) return doc
         val wins = windows(doc, p)
