@@ -1077,11 +1077,6 @@ representation will suffice, but keep it in line with the other styles."*
     unknown = `--mv-faint`, a Fényjel family colour per station).
   - Here, with no Electron or H:, `node --test Dashboard/test/wp-*.test.js` gives 414 pass / 69 fail. A clean checkout gives the same
     69 failures (Windows paths, H: fixtures, vendored libs), so this change adds none.
-- **Not run yet (needs H:):** the `wp-68` probe (`Dashboard/shell/selftest/wp-68.js`).
-  - What it does: Vezérlő → Kokpit → Útvonal → template; the computed colours under Mélyvíz, Korallzátony, Sekély víz and Fényjel;
-    the direction switch; a station click; the compact path.
-  - What it writes: `kokpit-path-melyviz.png` and `kokpit-path-fenyjel.png` with `VRG_SHOTS`.
-  - Also not run: `node Dashboard/test/run.js --all`.
 - **Local check (2026-11-29, H:, main at 9513214f):**
   - The `wp-68` probe is green under Electron on its first run: lit and dim station colours match the palette tokens under
     Mélyvíz, Korallzátony, Sekély víz and Fényjel. Shots written; the path reads cleanly, and only the legend at the top right is
@@ -1092,4 +1087,13 @@ representation will suffice, but keep it in line with the other styles."*
     `args`, with `command` only `node.exe`. **Fixed:** `env.js` names a hook from `command` + `args`; a `wp-68.test.js` case covers
     that shape. With the fix, all 14 real hooks have their names (worklines-check, Prefilter/hook, Stack/hook, CodeCity/hook,
     tools/trace-hook).
+- **Second run, same day (worktree `wt-kokpit-path`, merged in after the fix above landed independently):**
+  - The same `command` + `args` fix; `env.js` keeps the variant that quotes an argument with a space in it. Both tests stay.
+  - The probe now also records the hooks station's note and item list and the permissions station, fails if a hook item shows a
+    path or a command, and writes a third shot, `kokpit-path-hooks.png`, with the hook list open (`_handoff/wp68-shots`).
+  - `WP-68` green, `--all`: 567 pass / 0 fail, selftest ok (375 ids). Start mode "alap" (no `defaultMode` in any settings file).
+  - In a worktree the repo's `.claude/settings.local.json` is missing (gitignored), so only the user hook shows there; the shots
+    were taken with a temporary copy of it, removed afterwards.
+  - Open: the hover list shows the first 7 hooks only (nine of the 14 are `tools/trace-hook`, one per event), so `Stack/hook` is
+    not visible there. Grouping the list by hook name would fix it; waits for the Founder's word.
 - **Not done:** the rename Kokpit → Szerelőasztal / Útvonal → Áramút waits for the Founder's word (the workline's "Naming").

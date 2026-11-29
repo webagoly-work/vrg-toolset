@@ -87,6 +87,13 @@ module.exports = async function probe({ win }) {
   const note = await js(`(document.querySelector('.vrg-kokpit-overlay .kp-path-note') || {}).textContent || ''`);
   if (!/^Hookok/.test(note)) errors.push('no explanation after a station click: ' + note);
   if ((await js(`document.querySelectorAll('.vrg-kokpit-overlay .kp-opt.on').length`)) !== before) errors.push('a station click changed the switches');
+  // what the hooks and permissions stations say on this machine (names only), and a shot with the hook list open
+  info.hooksNote = note;
+  info.hookItems = await js(`[...document.querySelectorAll('.vrg-kokpit-overlay .kp-st[data-st="hooks"] .kp-st-items li')].map(l => l.textContent.trim())`);
+  info.permsText = await js(`(() => { const s = document.querySelector('.vrg-kokpit-overlay .kp-st[data-st="perms"]'); return s ? s.textContent.replace(/\\s+/g, ' ').trim() : ''; })()`);
+  if (info.hookItems.some(t => /[\\:]|\.(js|ps1|exe)\b/i.test(t))) errors.push('a hook item shows a path or command: ' + JSON.stringify(info.hookItems));
+  await js(`document.querySelector('.vrg-kokpit-overlay .kp-st[data-st="hooks"]').focus()`);
+  await shot('kokpit-path-hooks.png');
 
   // ---- closed: the compact path in section 1
   await js(`document.querySelector('.vrg-kokpit-overlay .kp-close').click()`);

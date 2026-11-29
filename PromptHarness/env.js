@@ -32,8 +32,8 @@ function hooksOf(json, scope) {
     if (!/^[A-Za-z]{2,40}$/.test(event) || !Array.isArray(groups)) continue;
     for (const g of groups) for (const x of (g && Array.isArray(g.hooks) ? g.hooks : [])) {
       if (!x) continue;
-      // the script may sit in `args` with `command` only the interpreter (node.exe + ["…/Stack/hook.js", "stop"]): name it from both
-      const cmd = [x.command, ...(Array.isArray(x.args) ? x.args : [])].filter(a => typeof a === 'string').join(' ');
+      // a hook written as `command` + an `args` array (the settings on H: use this form) is read as one line
+      const cmd = [x.command, ...(Array.isArray(x.args) ? x.args : [])].filter(a => typeof a === 'string').map(a => /\s/.test(a) ? '"' + a + '"' : a).join(' ');
       const name = x.type === 'command' || x.command ? hookName(cmd) : clip(x.type || 'hook');
       if (!out.some(o => o.event === event && o.name === name)) out.push({ event, name, scope });
     }

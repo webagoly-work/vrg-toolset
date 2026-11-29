@@ -42,6 +42,19 @@ test('readEnv: user hooks run everywhere, project hooks only in the repo; local 
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
+test('readEnv: a hook written as command + args is named by its script (the settings on H: use this form)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wp68-'));
+  const f = path.join(dir, 'local.json');
+  fs.writeFileSync(f, JSON.stringify({ hooks: {
+    UserPromptSubmit: [{ hooks: [{ type: 'command', command: 'H:/VRG/Full/tools/node/node.exe', args: ['H:/VRG/Full/Planner_VRG_U100/Prefilter/hook.js'] }] }],
+    SessionStart: [{ hooks: [{ type: 'command', command: 'node', args: ['H:\\VRG\\Full\\Planner_VRG_U100\\Stack\\hook.js', 'start'] }] }],
+    Stop: [{ hooks: [{ type: 'command', command: 'node.exe', args: ['C:/Users/me/a b/Console/tools/trace-hook.js'] }] }] } }));
+  const r = readEnv({ project: [f] });
+  assert.deepEqual(r.hooks.map(h => h.event + ':' + h.name), ['UserPromptSubmit:Prefilter/hook', 'SessionStart:Stack/hook', 'Stop:tools/trace-hook']);
+  assert.ok(!/H:|\\|node/.test(JSON.stringify(r.hooks)), 'no path or command');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
 test('wiring: kokpit.env in main and preload, the scripts in order, the Kokpit gets analyze / env, the compact path in section 1', () => {
   const html = read('page/vrg-desktop.html'), src = read('page/panes/controller.js'), main = read('shell/main.js'), pre = read('shell/preload.js');
   const i = s => html.indexOf(s);
