@@ -15,6 +15,7 @@ Asked and answered 2026-11-28. ★ = recommended.
 - **Q14 A** (2026-11-29): the CLI/shell set in the table row above.
 - **Q09, Q10 not answered**: taken as ★A (aspect toggles; strict disk guard, USB ≤ 256 GB, no override) until told otherwise.
 - UI references and the colour requirement: `UI-BRIEF.md` (base hue/intensity sliders + a secondary colour, beside the light/dark theme).
+- **UI-Q1 A · UI-Q2 – (taken as ★A dot field) · UI-Q3 B Szürkeárnyalat · UI-Q4 A** (2026-11-29), details in `UI-BRIEF.md` §8.
 
 | Id | Question | Options | Blocks |
 |---|---|---|---|

@@ -225,3 +225,15 @@ A jóváhagyás után következik a `theme-technician.css` + `tp-theme.js` a kit
 - UI-Q4 Ragyogás alapból: ★A gyenge (3 px) · B nincs
 
 *Next step: a private design-system artifact for approval before anything is wired: the honeycomb with every cell state, the seven components on both themes, the working Settings panel (sliders, presets, live preview, measured contrast, Export/Import) and one example work view (Deploy with the ladder and a terminal) to show density. After approval: `theme-technician.css` + `tp-theme.js` in the kit, then the ServiceKit dashboard moves to the honeycomb home. Open questions come as a clickable form in the artifact (★ = recommended): UI-Q1 hex orientation (★flat-top / pointy-top), UI-Q2 background (★dot field / line grid / none), UI-Q3 default preset (★Kék / Greyscale / Amber), UI-Q4 default glow (★soft 3 px / none).*
+
+---
+
+## 8. Válaszok (2026-11-29)
+
+- **UI-Q1 A**: lapos tetejű hatszög (kezdőlap és létraoszlop is).
+- **UI-Q2 nem válaszolt** → ★A halvány pontmező, amíg másképp nem kérsz.
+- **UI-Q3 B**: az első indítás előbeállítása a **Szürkeárnyalat** (`szurke`): alap h 0 · s 0 · l 92, másodlagos h 0 · s 0 · l 70, intenzitás 100. A beküldött téma pontosan ez, módosítás nélkül.
+- **UI-Q4 A**: gyenge ragyogás (3 px) alapból.
+- A design-system oldal ezzel **jóváhagyva**; következik a `theme-technician.css` + `tp-theme.js` a kitben, majd a ServiceKit dashboard méhsejt-kezdőlapja.
+
+*Answers 2026-11-29: UI-Q1 A flat-top; UI-Q2 unanswered → taken as ★A dot field; UI-Q3 B the Greyscale preset is the first-run default (base 0/0/92, secondary 0/0/70, intensity 100, sent unchanged); UI-Q4 A soft 3 px glow. The design-system page is approved; next come theme-technician.css + tp-theme.js in the kit, then the ServiceKit dashboard's honeycomb home.*
