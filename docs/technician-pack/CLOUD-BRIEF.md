@@ -10,8 +10,12 @@ Start the cloud session from branch **`wt/technician-pack`** of `webagoly-work/v
 
 ```
 Read docs/technician-pack/CLOUD-BRIEF.md and follow it. Talk to me in Hungarian.
-Start with §4 step 1.
+Do §4 steps 1–4 only, in order, one commit per step. After step 4, STOP:
+do not start steps 5–7. Report what was done, the test results, and the
+updated §6 list, then wait for me.
 ```
+
+**Stop point (2026-11-29):** this round ends after §4 step 4. Steps 5–7 (SK-7, SK-6, SK-8 + UI) wait for the user's next go.
 
 ## 1. What this line is
 
@@ -66,6 +70,10 @@ The build workflow that produced SK-1…SK-3 stopped in the middle of SK-3, when
    - harvest versions, sizes and SHA-256 for the catalogue's builds by downloading from the vendors with `curl`, on Linux, into a temp folder;
    - add the Q14 `cli` packages;
    - leave `license.redistributable` at `unknown` (Q02: never public anyway).
+
+> **⏹ STOP HERE.** Ez a kör a 4. lépés után véget ér. Jelentsd, mi készült el, a teszteredményeket és a frissített §6 listát, majd várj a felhasználóra. Az 5–7. lépést ne kezdd el.
+> *This round ends after step 4. Report what was done, the test results and the updated §6 list, then wait. Do not start steps 5–7.*
+
 5. **SK-7 renderers:** the `vrg-safe-profile` → `.wsb` / QEMU args / `ventoy.json` renderers and templates are pure functions plus fixtures, and can be built on cloud. Ask the user to confirm Q09 first.
 6. **SK-6 disk guard + USB builder:** write the code on cloud if you want, but **never run anything that writes to a disk**. All of SK-6's tests go on the §6 list. Ask the user to confirm Q10 first.
 7. **Stop and ask the user before SK-8** (mirror publisher) and before any UI-fork build. For the UI, the next step is a design-system artifact for approval (`UI-BRIEF.md` §7), with the colour sliders the user asked for: base hue, intensity and lightness, plus a secondary colour, beside light/dark.
