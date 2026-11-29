@@ -576,6 +576,18 @@ object PhoneSheets {
             PresetWin("feat:${Catalogue.NOTES.id}", "{}", 0, 3, 1, 1),
             PresetWin("feat:${Catalogue.ARCHIVE.id}", "{}", 1, 3, 1, 1),
         ), focus = 0),
+        // Figyelő: the phone's side of the Desktop's Figyelő Lap (Dev level) — watching the work run. Haladás (main, CI) on top,
+        // the Claude sessions and the PC's screen, Értesítések and the Rétegverem, Localhost (the PC's Figyelő / Kokpit servers
+        // through the relay) and the Kódváros.
+        SheetPreset("figyelo", "Figyelő", listOf(
+            PresetWin("feat:${Catalogue.PULSE.id}", "{}", 0, 0, 2, 1),
+            PresetWin("feat:${Catalogue.CLAUDE.id}", "{}", 0, 1, 1, 1),
+            PresetWin("feat:${Catalogue.SCREEN.id}", "{}", 1, 1, 1, 1),
+            PresetWin("feat:${Catalogue.INBOX.id}", "{}", 0, 2, 1, 1),
+            PresetWin("feat:${Catalogue.STACK.id}", "{}", 1, 2, 1, 1),
+            PresetWin("feat:${Catalogue.PORTS.id}", "{}", 0, 3, 1, 1),
+            PresetWin("feat:${Catalogue.CITY.id}", "{}", 1, 3, 1, 1),
+        ), focus = 1),
     )
 
     /**
