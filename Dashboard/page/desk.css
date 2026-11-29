@@ -444,3 +444,36 @@ table.cat td.lv { font: 11px var(--mv-mono); color: var(--mv-dim); }
 [data-role="palettes"] .sw { display: inline-flex; flex: 0 0 auto; border: 1px solid var(--mv-line-strong); }
 [data-role="palettes"] .sw i { width: 12px; height: 18px; }
 [data-role="look-section"] input[type=range] { width: 180px; accent-color: var(--mv-accent); }
+
+/* WP-67 the 1×1 face (page/face.js): a dark card over the window body. A page pane stays live under a dimmed blur; a native view
+   (web, app, Kezdőlap) is hidden by the frame and its still sits under the dark layer instead. */
+[data-role="sh-win"][data-face="1"] [data-role="sh-body"] { overflow: hidden; }
+[data-role="sh-face"] { position: absolute; inset: 0; z-index: 3; display: flex; cursor: pointer; overflow: hidden; outline: none;
+  background: color-mix(in srgb, var(--mv-bg) 74%, transparent); backdrop-filter: blur(3px) saturate(.6); }
+[data-role="sh-face"][hidden] { display: none; }
+[data-role="sh-face"]:focus-visible { box-shadow: inset 0 0 0 2px var(--mv-accent); }
+[data-role="sh-face"] .bg { position: absolute; inset: 0; background-size: cover; background-position: left top; filter: blur(2px) saturate(.5) brightness(.42); transform: scale(1.04); }
+[data-role="sh-win"]:not([data-face-native="1"]) [data-role="sh-face"] .bg { display: none; }
+[data-role="sh-face"] .card { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; }
+[data-role="sh-face"] .nm { display: flex; align-items: center; gap: 8px; min-width: 0; }
+[data-role="sh-face"] .nm .ic { font: 600 12px var(--mv-mono); font-style: normal; color: var(--mv-accent); min-width: 16px; text-align: center; }
+[data-role="sh-face"] .nm b { flex: 1; min-width: 0; font: 600 15px var(--mv-voice); letter-spacing: .02em; color: var(--mv-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-role="sh-face"] .pulse { flex: 0 0 auto; width: 9px; height: 9px; border-radius: 50%; background: var(--mv-warm); box-shadow: 0 0 0 0 var(--mv-warm-soft); animation: sh-face-pulse 1.4s ease-out infinite; }
+[data-role="sh-face"] .pulse[hidden] { display: none; }
+@keyframes sh-face-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--mv-warm) 55%, transparent); } 100% { box-shadow: 0 0 0 9px transparent; } }
+[data-role="sh-face"] .ln { font-size: 12.5px; line-height: 1.4; color: var(--mv-dim); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+[data-role="sh-face"] .ct { display: flex; flex-wrap: wrap; gap: 5px; }
+[data-role="sh-face"] .ct[hidden] { display: none; }
+[data-role="sh-face"] .chip { font: 11px var(--mv-mono); color: var(--mv-dim); border: 1px solid var(--mv-line-strong); padding: 1px 6px; }
+[data-role="sh-face"] .chip b { color: var(--mv-text); font-weight: 600; }
+[data-role="sh-face"] .pg { position: relative; height: 14px; border: 1px solid var(--mv-line-strong); background: color-mix(in srgb, var(--mv-bg) 60%, transparent); }
+[data-role="sh-face"] .pg[hidden] { display: none; }
+[data-role="sh-face"] .pg i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--mv-accent-soft); border-right: 2px solid var(--mv-accent); transition: width .4s; }
+[data-role="sh-face"] .pg span { position: relative; display: block; padding: 0 6px; font: 10.5px/12px var(--mv-mono); color: var(--mv-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+[data-role="sh-face"] .sp { margin-top: auto; width: 100%; height: 24px; flex: 0 0 24px; }
+[data-role="sh-face"] .sp path { fill: none; stroke: var(--mv-accent); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
+[data-role="sh-face"][data-busy="1"] .sp path { stroke: var(--mv-warm); }
+html[data-look="fenyjel"] [data-role="sh-face"] .nm b { font-family: var(--fj-font-pixel, var(--mv-voice)); }
+html[data-look="fenyjel"] [data-role="sh-face"] .nm .ic { color: var(--fj-hue, var(--mv-accent)); }
+html[data-palette="sekely"] [data-role="sh-face"] .bg, html[data-palette="kit-papir"] [data-role="sh-face"] .bg { filter: blur(2px) saturate(.4) brightness(1.5) opacity(.35); }
+@media (prefers-reduced-motion: reduce) { [data-role="sh-face"] .pulse { animation: none; } }

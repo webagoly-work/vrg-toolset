@@ -41,6 +41,7 @@
     doc: lib.empty(), presets: [], catalog: [], groups: {}, features: null, shown: false, loaded: false,
     els: new Map(),                                                       // win id → { el, head, title, body, kind }
     pendingCell: null, pendingOpen: '', drag: null, popup: null, saveTimer: 0, saving: Promise.resolve(),
+    face: {}, faceOpened: '',                                        // WP-67: desk.face switches; the window a face click made full
   };
   const F = () => window.VRGFrame || null;
   const active = () => lib.sheetOf(S.doc, S.doc.active);
@@ -170,7 +171,7 @@
   function render() {
     const s = active();
     const live = new Set(lib.wins(S.doc).map(w => w.id));
-    for (const [id, rec] of [...S.els]) if (!live.has(id)) { const f = F(); if (f && f.host) f.host.drop(id); rec.el.remove(); S.els.delete(id); }
+    for (const [id, rec] of [...S.els]) if (!live.has(id)) { const f = F(); if (f && f.host) f.host.drop(id); if (face) face.drop(id); rec.el.remove(); S.els.delete(id); }
     const shown = s ? new Map(lib.view(s).map(v => [v.id, v])) : new Map();
     for (const sh of S.doc.sheets) for (const w of sh.wins) {
       const rec = S.els.get(w.id) || makeWin(w);
@@ -185,9 +186,11 @@
       rec.el.dataset.focus = s.focus === w.id ? '1' : '';
       rec.title.textContent = titleOf(w);
       paintLabel(s, w, rec);
+      if (face) face.paint(rec, w, FL.shows(w, S.face) && !v.covered);   // WP-67: the 1×1 face
       rec.btnMax.textContent = w.max ? '⧉' : '▢';
       rec.btnMax.title = w.max ? 'Vissza a helyére / Restore' : 'Teljes / Full';
     }
+    if (S.faceOpened) { const hit = lib.findWin(S.doc, S.faceOpened); if (!hit || !hit.win.max) faceDone(); }
     // the free cells show their ＋; a full window hides the grid under it
     const occ = s ? lib.occupancy(s) : new Array(N * N).fill('');
     const hasMax = !!(s && s.wins.some(w => w.max));
@@ -394,6 +397,7 @@
       { hu: 'Kicsi (1 cella)', en: 'Small, one cell', k: hit.win.max ? '2× klikk' : '', run: () => commit(lib.minimize(S.doc, id)) },
       { hu: 'Áthelyezés lapra', en: 'Move to sheet', off: !others.length, sub: others.map(s => ({ hu: s.name, run: () => commit(lib.moveToSheet(S.doc, id, s.id)) })) },
       { hu: 'Címkék…', en: 'Labels: origin, colour, title, note', run: () => labelMenu(id, x, y) },
+      { hu: 'Összefoglaló lap', en: 'Summary face: automatic at one cell, always or never', sub: faceModes(id) },
       { sep: true },
       { hu: 'Bezárás', en: 'Close', k: 'Ctrl+W', run: () => close(id) },
     ], x, y);
@@ -445,6 +449,54 @@
       vrg.on('web', 'state', () => relabel());
     }
   } catch (e) {}
+  // ------------------------------------------------------------ WP-67: the 1×1 face (page/face.js, rules in shell/lib/face.js)
+  // automatic at one cell; per window always / never (setting desk.face). A click opens the window full; Esc (or the ⧉) puts it back.
+  const FL = window.VRGFaceLib;
+  const catalogOf = w => { const id = w.open && w.open.startsWith('cat:') ? w.open.slice(4) : (w.kind === 'app' && w.state && w.state.id) || ''; return id ? S.catalog.find(i => i.id === id) || null : null; };
+  const face = window.VRGFace && FL ? window.VRGFace.create({
+    vrg, catalogOf, titleOf,
+    instOf: id => { const host = F() && F().host; return host ? host.inst(id) : null; },
+    noteOf: w => (w.deco && typeof w.deco.note === 'string' ? w.deco.note : ''),
+    iconOf: w => (KINDS.find(k => k[0] === w.kind) || [])[4] || (w.kind === 'app' ? '◧' : '·'),
+    onOpen: id => faceOpen(id),
+  }) : null;
+  function faceOpen(id) {
+    const rec = S.els.get(id);
+    S.faceOpened = id;
+    commit(lib.maximize(S.doc, id));
+    // a native view keeps its own keys: main hands its Esc back to us while this window is the face-opened one
+    const views = rec ? [...rec.body.querySelectorAll('[data-view]')].map(e => e.dataset.view).filter(Boolean) : [];
+    try { vrg && vrg.call('layout', 'faceEsc', { viewIds: views.slice(0, 40) }); } catch (e) {}
+    focusDom(id);
+  }
+  function faceDone() {
+    if (!S.faceOpened) return;
+    S.faceOpened = '';
+    try { vrg && vrg.call('layout', 'faceEsc', { viewIds: [] }); } catch (e) {}
+  }
+  function faceBack() {
+    const id = S.faceOpened, hit = id && lib.findWin(S.doc, id);
+    faceDone();
+    if (hit && hit.win.max) commit(lib.restore(S.doc, id));
+  }
+  function faceModes(id) {
+    const cur = FL ? FL.mode(S.face, id) : 'auto';
+    const set = async m => {
+      S.face = FL.setMode(S.face, id, m);
+      render();
+      try { await vrg.call('app', 'setting', { k: 'desk.face', v: S.face }); } catch (e) {}
+    };
+    return [['auto', 'Automatikus (1×1-ben)'], ['on', 'Mindig'], ['off', 'Soha']].map(([m, hu]) => ({ hu: (cur === m ? '● ' : '○ ') + hu, run: () => set(m) }));
+  }
+  // Esc on the page (bubbling, so a menu or an editor that handles its own Esc wins); a terminal keeps its Esc (Claude Code: interrupt)
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !S.faceOpened || S.popup || e.defaultPrevented) return;
+    if (e.target && e.target.closest && e.target.closest('.xterm, [data-role="sheet"], [data-role="sh-pick"]')) return;
+    e.preventDefault();
+    faceBack();
+  });
+  try { if (vrg && vrg.on) vrg.on('desktop', 'faceEsc', () => faceBack()); } catch (e) {}
+
   const INFO_HU = { origin: ['Eredet', 'Origin'], color: ['Színkeret', 'Colour frame'], title: ['Cím (fent)', 'Title above'], note: ['Megjegyzés (lent)', 'Note below'] };
   const COLOR_HU = { ice: 'Jég', warm: 'Meleg', violet: 'Ibolya', ok: 'Zöld', warn: 'Sárga', crit: 'Piros', grey: 'Szürke' };
   // right-click on a window's label (or Címkék in its menu): this window's own values and show overrides
@@ -736,6 +788,7 @@
       S.presets = Array.isArray(r.presets) ? r.presets : [];
       if (r.doc && lib.validate(r.doc).ok) S.doc = r.doc;
     }
+    try { const fr = vrg && vrg.call ? await vrg.call('app', 'setting', { k: 'desk.face' }) : null; if (fr && FL && FL.validSwitches(fr.v)) S.face = fr.v; } catch (e) {}   // WP-67
     S.loaded = true;
     render();
     loadCatalog().then(() => render());
@@ -747,6 +800,7 @@
     barInto, pick, newSheet, menu, doc: () => S.doc, presets: () => S.presets, save, layer,
     decorate: (id, deco) => commit(lib.setDeco(S.doc, id, deco)), sessionBoard, labelOf: id => { const hit = lib.findWin(S.doc, id); return hit ? lib.label(hit.sheet, hit.win, autoOf(hit.win)) : null; },
     onBoard: () => !!(active() && active().board),
+    face: id => (face ? face.info(id) : null), faceOpened: () => S.faceOpened, faceBack, faceOpen, faceTick: () => face && face.tick(true), faceMode: (id, m) => { S.face = FL.setMode(S.face, id, m); render(); },   // WP-67 (the probe reads these)
     state: () => ({ active: S.doc.active, sheets: S.doc.sheets.length, wins: (active() || { wins: [] }).wins.map(w => ({ id: w.id, kind: w.kind, c: w.c, r: w.r, w: w.w, h: w.h, max: w.max })), shown: S.shown, popup: !!S.popup }),
   };
 })();

@@ -135,7 +135,7 @@ function createCatalog({ file, collect = () => null, kinds = [] }) {
     return cat.items.filter(it => within(it, level)).map(it => { const r = resolve(it.id, C); return {
       id: it.id, hu: it.title.hu, en: it.title.en, type: it.type, qualifier: it.qualifier || '', label: typeLabel(cat.types, it),
       level: effectiveLevel(it), declared: it.level, parent: it.parent || '', group: it.group, sub: it.sub || '',
-      status: it.status, icon: it.icon || '', surfaces: { ...(it.surfaces || {}) }, opens: !!r, win: isWin(r), children: children(it.id, level, C),
+      status: it.status, icon: it.icon || '', hint: (r && r.do === 'act' && C.startActs && C.startActs[r.act] && C.startActs[r.act].hint) || '', surfaces: { ...(it.surfaces || {}) }, opens: !!r, win: isWin(r), children: children(it.id, level, C),
     }; });
   }
 

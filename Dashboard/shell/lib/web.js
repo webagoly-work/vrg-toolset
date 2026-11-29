@@ -165,7 +165,7 @@ function createWebHost({
       if (!target) throw new Error('no free name');
     };
     const cleanup = () => dropPart(part);
-    const id = jobs ? jobs.create({ kind: 'download', hu: 'Letöltés: ' + name, run }) : '';
+    const id = jobs ? jobs.create({ kind: 'download', hu: 'Letöltés: ' + name, run, view: a.view }) : '';
     if (!jobs) { item.cancel(); cleanup(); return ''; }
     jobs.whenDone(id).then(cleanup, cleanup);
     return id;

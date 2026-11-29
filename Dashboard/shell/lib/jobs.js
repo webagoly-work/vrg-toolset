@@ -16,6 +16,7 @@ function createJobs({ emit = () => {}, perKind = PER_KIND, overall = OVERALL, ke
   const snap = j => {
     const s = { job: j.id, kind: j.kind, state: j.state, done: j.done, total: j.total, hu: j.hu };
     if (j.err) s.err = j.err;
+    if (typeof j.view === 'string') s.view = j.view;                // WP-67: the web tab a download belongs to (the window face shows its progress)
     return s;
   };
   const fire = (type, data) => { try { emit(type, data); } catch (e) {} };
@@ -78,11 +79,12 @@ function createJobs({ emit = () => {}, perKind = PER_KIND, overall = OVERALL, ke
     );
   }
 
-  function create({ kind, hu, steps, run }) {
+  function create({ kind, hu, steps, run, view }) {
     if (typeof run !== 'function') throw new Error('jobs: run missing');
     const id = 'j' + (++seq);
     let finish; const done = new Promise(r => { finish = r; });
     const j = { id, kind: String(kind || 'job'), hu: String(hu || ''), state: 'queued', done: 0, total: Number.isFinite(steps) ? steps : 0, run, cancelled: false, pending: null, sticky: undefined, err: '', finish, whenDone: done };
+    if (typeof view === 'string' && /^[\w:.-]{1,80}$/.test(view)) j.view = view;   // WP-67: a download's web tab
     jobs.set(id, j);
     update(j);
     pump();

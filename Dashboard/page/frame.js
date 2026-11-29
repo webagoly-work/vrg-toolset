@@ -90,7 +90,7 @@
     for (const el of document.querySelectorAll('#root [data-view], [data-role="sh-layer"] [data-view]')) {
       const id = el.dataset.view;
       const r = el.getBoundingClientRect();
-      const shown = !el.closest('[hidden]') && r.width > 0 && r.height > 0;
+      const shown = !el.closest('[hidden]') && !el.closest('[data-face="1"]') && r.width > 0 && r.height > 0;   // WP-67: a window showing its face hides its native view
       seen.add(id);
       send(id, shown ? { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) } : { x: 0, y: 0, w: 0, h: 0 });
     }
