@@ -28,6 +28,7 @@ test('wiring: scripts in order, the section-2 button, the overlay, the hand-back
   assert.match(src, /toController: \(text, flags\) =>/);
   assert.match(src, /unmount\(\) \{ this\.closeKokpit\(\);/);
   assert.match(css, /\.vrg-kokpit-overlay \{ position: fixed;/);
+  assert.match(css, /\.vrg-kokpit-overlay\.kp-root \{ position: fixed; height: auto; \}/);   // cockpit.css's .kp-root must not unfix it
   assert.match(main, /ipc\.register\('harness', 'lists', \{\}/);
   assert.match(pre, /harness: \{ lists: \(\) => call\('harness', 'lists', \{\}\) \}/);
   for (const f of ['catalog.js', 'engine.js', 'cockpit.js', 'cockpit.css', 'lists.js']) assert.ok(fs.existsSync(path.join(DASH, '..', 'PromptHarness', f)), f);

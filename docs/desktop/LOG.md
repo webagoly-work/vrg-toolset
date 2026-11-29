@@ -1096,4 +1096,9 @@ representation will suffice, but keep it in line with the other styles."*
     were taken with a temporary copy of it, removed afterwards.
   - Open: the hover list shows the first 7 hooks only (nine of the 14 are `tools/trace-hook`, one per event), so `Stack/hook` is
     not visible there. Grouping the list by hook name would fix it; waits for the Founder's word.
+- **Fixed (WP-64's overlay, same day):** the Path legend, the ✕ and the side column were cut off at the right. The overlay host also
+  becomes `.kp-root`, and `cockpit.css` (loaded after `panes.css`) set `position: relative; height: 100%` on it, so the overlay was a
+  full-width block shifted 24 px right instead of a fixed box inset 24 px. `panes.css` now has `.vrg-kokpit-overlay.kp-root
+  { position: fixed; height: auto; }`. The `wp-68` probe checks that the overlay and the legend stay inside the window; `wp-64.test.js`
+  pins the rule. `--all`: 567 pass / 0 fail, selftest ok.
 - **Not done:** the rename Kokpit → Szerelőasztal / Útvonal → Áramút waits for the Founder's word (the workline's "Naming").

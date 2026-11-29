@@ -547,6 +547,9 @@
 [data-pane][data-kind="controller"] > [data-role="s2"] { flex: 1 1 0; min-width: 160px; border-left: 1px dashed var(--mv-line); padding-left: 10px; }
 /* section 2 (WP-64): the Kokpit opens over the whole Asztal */
 .vrg-kokpit-overlay { position: fixed; inset: 24px; z-index: 900; border: 1px solid var(--mv-accent); border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .55), 0 0 30px var(--mv-accent-glow, rgba(56, 225, 212, .4)); }
+/* the host also becomes .kp-root, and cockpit.css (loaded after this file) sets .kp-root { position: relative; height: 100% }: that made
+   the overlay a full-width block shifted 24 px right, its right edge (the ✕, the side column, the Path legend) off-screen. Keep it fixed. */
+.vrg-kokpit-overlay.kp-root { position: fixed; height: auto; }
 /* section 3 (WP-63): the Munkamenet-figyelő cards on the right; a card = 2 × 2 cells of the 4 × 4 Lap (half its width and height) */
 [data-pane][data-kind="controller"] > [data-role="s3"] { flex: 3 1 0; min-width: 300px; border-left: 1px dashed var(--mv-line); padding-left: 10px; overflow: auto; }
 [data-pane][data-kind="controller"] [data-role="cards"] { --sw-card-w: max(380px, calc(50vw - 40px)); --sw-card-h: max(200px, calc(50vh - 60px)); }

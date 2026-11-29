@@ -41,6 +41,11 @@ module.exports = async function probe({ win }) {
   await wait(() => js(`document.querySelector('.vrg-kokpit-overlay .kp-st[data-st="gate"]').dataset.state !== 'unknown'`), 5000);   // the gate answers after 600 ms
   const states = await js(`Object.fromEntries([...document.querySelectorAll('.vrg-kokpit-overlay .kp-st')].map(e => [e.dataset.st, e.dataset.state]))`);
   info.states = states;
+  // the overlay stays inside the window (a .kp-root rule once overrode its position: fixed and pushed the right edge off-screen)
+  const box = await js(`(() => { const o = document.querySelector('.vrg-kokpit-overlay').getBoundingClientRect(), l = document.querySelector('.vrg-kokpit-overlay .kp-legend').getBoundingClientRect();
+    return { w: innerWidth, h: innerHeight, right: Math.round(o.right), bottom: Math.round(o.bottom), legendRight: Math.round(l.right), pos: getComputedStyle(document.querySelector('.vrg-kokpit-overlay')).position }; })()`);
+  info.box = box;
+  if (box.pos !== 'fixed' || box.right > box.w || box.bottom > box.h || box.legendRight > box.right) errors.push('the Kokpit overlay leaves the window: ' + JSON.stringify(box));
   if (states.sections !== 'on') errors.push('a template did not light Kokpit-szakaszok: ' + states.sections);
   if (states.gate === 'unknown') errors.push('the Előszűrő station stayed unknown inside the Vezérlő');
   if (states.hooks === 'unknown' && info.env && info.env.hooks) errors.push('the hooks station stayed unknown although kokpit.env answered');
