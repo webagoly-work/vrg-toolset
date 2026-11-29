@@ -13,7 +13,7 @@ module.exports = [
     is: 'Who knows each part of the work, and how well: the Founder (by role) and the agent personas, per pillar, from what they did. A persona\'s evidence is the steps its subagents took on the pillar, the program its Council seat owns and the pillar its definition names; the Founder\'s is the asks that led to the pillar and the decisions they answered. A pillar with code that only one of them knows well is knowledge in one head (DRIFT.md §21).',
     order: 'by pillar, then by level (mester, gyakorlott, ismeri)', nodes: 'competence (actor × pillar)', edges: 'of-pillar (→ the pillar) · held-by (→ W:person.owner or A:agent.<persona>)',
     source: 'out/recordings (each subagent step\'s persona, recorder VERSION 6), docs/council/ROSTER.md through W, the agent definitions through A, the asks (S) and the decisions (Q) (lib/competence.js); full builds read the recordings',
-    page: { state: 'missing', name: '', open: '' } },
+    page: { state: 'exists', name: 'Tudástérkép (knowledge map)', open: 'H:/VRG/Full/Planner_VRG_U100/Stack/tudas.html' } },
   { code: 'F', id: 'featured', hu: 'Kirakat', en: 'Featured',
     is: 'What a user can open or use: apps, features, programs, plans, ideas, ranked by how real they are (tier 1 in use → 5 idea).',
     order: 'hierarchy (tier × lane); no time axis', nodes: 'feature', edges: 'part · launch · grows · feeds · uses · look',
