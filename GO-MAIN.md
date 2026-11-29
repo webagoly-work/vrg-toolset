@@ -23,6 +23,7 @@ note, so it works from any Claude account on this PC. Written 2026-10-30 at the 
 | VARLER documents (the two old folders, merged) | `H:\VRG\Shared\10_Projektek\_VARLER Documents`; older copies in its `_utkozesek` |
 | Past jobs (active, by job code), Varler office files | `H:\VRG\Shared\10_Projektek\<code> - …`, `H:\VRG\Shared\70_Varler`; register `H:\VRG\Full\jobs\_elozmenyek\REGISZTER.md` (26 jobs) |
 | TNT (shared with the colleague) | old folders = inactive saved version, untouched; colleague's copy `TNT\VRG aktív 2026-11-29`; 1:1 snapshot `H:\VRG\Backup\archive\TNT-2026-11-29` |
+| TT (family member's share) | old dev copies archived in `H:\VRG\Backup\archive\TT-2026-11-29`, removed from OneDrive (2026-11-29); only personal folders left |
 | Backups | `H:\VRG\Backup` (bare repos in `code\`, archives in `archive\`); START → BACKUP.cmd |
 | Second account | `H:\VRG\Full\home\claude-account-b` |
 
