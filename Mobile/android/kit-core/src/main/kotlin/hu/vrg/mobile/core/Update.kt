@@ -63,6 +63,26 @@ object Updates {
     /** At most one automatic check in [CHECK_EVERY_MS]; a clock moved backwards does not block it. */
     fun checkDue(lastCheck: Long, now: Long) = now < lastCheck || now - lastCheck >= CHECK_EVERY_MS
 
+    /**
+     * A check that has not answered in this long is given up (2026-11-29: the page sat on "Keresés a GitHubon…" with no way out).
+     * The network calls have their own timeouts, but the trust list and the release are read one after the other.
+     */
+    const val CHECK_LIMIT_MS = 60_000L
+
+    /** Where an install handed to Android stands, seen when the app is back on screen. */
+    enum class InstallCheck { WAITING, DONE, LOST }
+
+    /**
+     * An install is WAITING while Android still has its session; DONE when this build is the release; LOST when the session
+     * is gone and the old build still runs (the confirmation was never shown or was dismissed without a report: HyperOS
+     * blocks an activity started from the installer's broadcast, and the page then spun forever).
+     */
+    fun installCheck(sessionAlive: Boolean, installedCode: Long, info: UpdateInfo): InstallCheck = when {
+        !isNewer(info, installedCode) -> InstallCheck.DONE
+        sessionAlive -> InstallCheck.WAITING
+        else -> InstallCheck.LOST
+    }
+
     /** Installs nothing that is not byte for byte what update.json announced. */
     fun verified(info: UpdateInfo, size: Long, sha256: String) = size == info.size && sha256.equals(info.apkSha256, ignoreCase = true)
 

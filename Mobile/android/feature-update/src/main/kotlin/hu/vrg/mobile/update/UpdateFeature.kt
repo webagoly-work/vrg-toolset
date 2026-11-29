@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -41,7 +42,11 @@ import hu.vrg.mobile.kit.ui.VrgChip
 import hu.vrg.mobile.kit.ui.VrgSectionTitle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -110,18 +115,67 @@ object UpdateFeature : VrgFeature {
     }
 
     override fun onAppVisible() {
+        recoverInstall()
         if (GitHub.signedIn && Updates.checkDue(prefs().getLong("checked", 0), System.currentTimeMillis())) check()
     }
 
+    /** The running check or download, so Mégse can stop it. */
+    @Volatile private var work: Job? = null
+    /** The installer session handed to Android, -1 when none. */
+    @Volatile private var session = -1
+    /** Android's "Install this update?" screen, kept for the page (Installer.kt: a background start may be blocked). */
+    val confirm = MutableStateFlow<Intent?>(null)
+
+    fun confirmNeeded(ask: Intent) { confirm.value = ask }
+
+    /**
+     * Back on screen while "installing": if Android no longer has the session and the old build still runs, the install was
+     * lost (the confirmation was blocked or dismissed without a report) — back to the offer instead of a ring forever.
+     */
+    private fun recoverInstall() {
+        val s = _state.value as? UpdateState.Installing ?: return
+        // session -1 while installing = the APK is still being handed over (Installer.install has not returned yet)
+        when (Updates.installCheck(session < 0 || Installer.alive(app, session), installed, s.info)) {
+            Updates.InstallCheck.WAITING -> Unit
+            Updates.InstallCheck.DONE -> { confirm.value = null; _state.value = UpdateState.UpToDate }
+            Updates.InstallCheck.LOST -> {
+                confirm.value = null; session = -1
+                fail(UpdateState.Available(s.info), "A telepítés nem fejeződött be. Próbáld újra.")
+            }
+        }
+    }
+
+    /** Mégse: stops a check or download, or drops an install that waits for a confirmation that never came. */
+    fun cancel() {
+        when (val s = _state.value) {
+            UpdateState.Checking -> { work?.cancel(); _state.value = UpdateState.Idle }
+            is UpdateState.Downloading -> { work?.cancel(); apkFile().delete(); _state.value = UpdateState.Available(s.info) }
+            is UpdateState.Installing -> {
+                Installer.abandon(app, session); session = -1; confirm.value = null
+                _state.value = UpdateState.Available(s.info)
+            }
+            else -> return
+        }
+        problem.value = null
+    }
+
     fun check() {
-        scope.launch {
+        val before = _state.value
+        if (before is UpdateState.Downloading || before is UpdateState.Installing || before is UpdateState.Checking) return
+        _state.value = UpdateState.Checking                    // at once, so a tap always shows something
+        problem.value = null
+        work = scope.launch {
             lock.withLock {
-                val before = _state.value
-                if (before is UpdateState.Downloading || before is UpdateState.Installing) return@withLock
-                _state.value = UpdateState.Checking
-                problem.value = null
-                Trust.refresh()                                // the release lock reads the current list
-                when (val r = find()) {
+                // Awaited with a limit: the reads block until their own timeouts, and the trust list and the release are
+                // read one after the other. A late answer still lands in prefs, harmlessly.
+                val reading = scope.async { Trust.refresh(); find() }   // the release lock reads the current list
+                val r = withTimeoutOrNull(Updates.CHECK_LIMIT_MS) { reading.await() }
+                if (r == null) {
+                    reading.cancel()
+                    fail(before, "A GitHub nem válaszolt ${Updates.CHECK_LIMIT_MS / 1000} mp alatt. Próbáld újra.")
+                    return@withLock
+                }
+                when (r) {
                     is Gh.Ok -> {
                         prefs().edit().putLong("checked", System.currentTimeMillis()).apply()
                         val found = r.value?.takeIf { Updates.isNewer(it, installed) }
@@ -172,13 +226,13 @@ object UpdateFeature : VrgFeature {
         if (!app.packageManager.canRequestPackageInstalls()) { needsPermission.value = true; return }
         needsPermission.value = false
         val url = prefs().getString("apk", null) ?: return
-        scope.launch {
+        work = scope.launch {
             lock.withLock {
                 problem.value = null
                 _state.value = UpdateState.Downloading(offer.info, 0)
                 val apk = apkFile()
                 val got = GitHub.download(url, apk) { done ->
-                    _state.value = UpdateState.Downloading(offer.info, (done * 100 / offer.info.size).toInt().coerceAtMost(100))
+                    if (isActive) _state.value = UpdateState.Downloading(offer.info, (done * 100 / offer.info.size).toInt().coerceAtMost(100))
                 }
                 if (got !is Gh.Ok) { apk.delete(); fail(offer, got.problem()); return@withLock }
                 val hash = apk.inputStream().use { Updates.sha256(it) }
@@ -187,9 +241,11 @@ object UpdateFeature : VrgFeature {
                     fail(offer, "A letöltött fájl nem azonos a kiadással, nem telepítem.")
                     return@withLock
                 }
+                if (!isActive) return@withLock                   // Mégse during the download
+                confirm.value = null
                 _state.value = UpdateState.Installing(offer.info)
                 try {
-                    Installer.install(app, apk)
+                    session = Installer.install(app, apk)
                 } catch (e: Exception) {
                     fail(offer, "A telepítő nem indult el: ${e.message}")
                 }
@@ -204,6 +260,7 @@ object UpdateFeature : VrgFeature {
                 "Más kulccsal aláírt build van a telefonon: egyszer el kell távolítani."
             else -> "A telepítés nem sikerült: ${message ?: status}"
         }
+        confirm.value = null; session = -1
         (_state.value as? UpdateState.Installing)?.let { fail(UpdateState.Available(it.info), why) }
     }
 
@@ -222,7 +279,14 @@ object UpdateFeature : VrgFeature {
         val blocked by needsPermission.collectAsStateWithLifecycle()
         val account by GitHub.account.collectAsStateWithLifecycle()
         val ring by activity.collectAsStateWithLifecycle()
+        val ask by confirm.collectAsStateWithLifecycle()
         val pi = app.packageManager.getPackageInfo(app.packageName, 0)
+        val openConfirm = { i: Intent -> try { host.activity.startActivity(i) } catch (e: Exception) { problem.value = "A telepítő nem nyílt meg: ${e.message}" } }
+
+        // On this page Android's confirmation is opened from the foreground, where it is never blocked (Installer.kt), once.
+        LaunchedEffect(ask) { ask?.let { if (now is UpdateState.Installing) openConfirm(it) } }
+        // Back here from the installer (or after it was blocked): a lost install returns to the offer.
+        LaunchedEffect(Unit) { recoverInstall() }
 
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
             FeatureTop(host, info)
@@ -236,7 +300,10 @@ object UpdateFeature : VrgFeature {
 
             when (val s = now) {
                 UpdateState.Idle -> Unit
-                UpdateState.Checking -> Text("Keresés a GitHubon…", style = Melyviz.small)
+                UpdateState.Checking -> {
+                    Text("Keresés a GitHubon…", style = Melyviz.small)
+                    Row(Modifier.padding(top = 8.dp)) { VrgChip("Mégse") { cancel() } }
+                }
                 UpdateState.UpToDate -> Text("Ez a legfrissebb verzió.", style = Melyviz.small)
                 is UpdateState.Available -> Offer(s.info, host, blocked)
                 is UpdateState.Gated -> {
@@ -246,11 +313,19 @@ object UpdateFeature : VrgFeature {
                 is UpdateState.Downloading -> {
                     Text("Letöltés: ${s.info.name} · ${s.percent} %", style = Melyviz.readout)
                     // disabled while it runs (it did nothing but looked ready); the ring shows the progress (UI audit 6.3)
-                    Row(Modifier.padding(top = 8.dp)) { VrgChip("Letöltés és telepítés", true, status = ring, enabled = false) {} }
+                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        VrgChip("Letöltés és telepítés", true, status = ring, enabled = false) {}
+                        VrgChip("Mégse") { cancel() }
+                    }
                 }
                 is UpdateState.Installing -> {
                     Text("A telepítő indul: ${s.info.name}", style = Melyviz.readout)
-                    Row(Modifier.padding(top = 8.dp)) { VrgChip("Letöltés és telepítés", true, status = ring, enabled = false) {} }
+                    // the confirmation by hand, when Android's screen did not come up (or was closed); Mégse drops the install
+                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ask?.let { i -> VrgChip("Telepítés megerősítése", true) { openConfirm(i) } }
+                            ?: VrgChip("Letöltés és telepítés", true, status = ring, enabled = false) {}
+                        VrgChip("Mégse") { cancel() }
+                    }
                 }
             }
             why?.let { Text(it, style = Melyviz.small.copy(color = Melyviz.sand), modifier = Modifier.padding(top = 6.dp)) }

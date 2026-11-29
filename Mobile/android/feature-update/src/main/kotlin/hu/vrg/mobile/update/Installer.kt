@@ -11,7 +11,16 @@ import java.io.File
 // confirmation: the session answers STATUS_PENDING_USER_ACTION with the Intent that asks the user.
 
 object Installer {
-    fun install(ctx: Context, apk: File) {
+    /** Android still has this session (committed and waiting for the user, or still being installed). */
+    fun alive(ctx: Context, id: Int): Boolean = id >= 0 && ctx.packageManager.packageInstaller.getSessionInfo(id) != null
+
+    /** Drops a session that will never finish; harmless when it is already gone. */
+    fun abandon(ctx: Context, id: Int) {
+        try { ctx.packageManager.packageInstaller.abandonSession(id) } catch (_: Exception) {}
+    }
+
+    /** Returns the session id, so the page can tell a lost install from a waiting one and abandon it. */
+    fun install(ctx: Context, apk: File): Int {
         val pi = ctx.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
             setAppPackageName(ctx.packageName)
@@ -28,6 +37,7 @@ object Installer {
             val pending = PendingIntent.getBroadcast(ctx, id, report, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
             s.commit(pending.intentSender)
         }
+        return id
     }
 }
 
@@ -37,7 +47,10 @@ class InstallReceiver : BroadcastReceiver() {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 @Suppress("DEPRECATION")
                 val ask = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
-                ctx.startActivity(ask.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                // Kept for the page: HyperOS (and Android 14+) may block an activity started from this broadcast, and then
+                // nothing happened at all. The page opens it from the foreground and offers a button for it.
+                UpdateFeature.confirmNeeded(ask)
+                try { ctx.startActivity(ask.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
             }
             // The app is replaced and restarted by then; a success is seen as the new version.
             PackageInstaller.STATUS_SUCCESS -> {}

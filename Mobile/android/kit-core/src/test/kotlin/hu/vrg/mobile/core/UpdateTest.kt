@@ -66,6 +66,18 @@ class UpdateTest {
         assertTrue(Updates.checkDue(t, t + 6 * hour))
     }
 
+    @Test fun anInstallThatLostItsSessionIsNotWaitedForForever() {
+        val u = UpdateInfo.parse(json)!!
+        assertEquals(Updates.InstallCheck.WAITING, Updates.installCheck(true, u.code - 1, u))
+        assertEquals(Updates.InstallCheck.LOST, Updates.installCheck(false, u.code - 1, u), "no session, old build: back to the offer")
+        assertEquals(Updates.InstallCheck.DONE, Updates.installCheck(false, u.code, u))
+        assertEquals(Updates.InstallCheck.DONE, Updates.installCheck(true, u.code + 1, u))
+    }
+
+    @Test fun aCheckHasATimeLimit() {
+        assertTrue(Updates.CHECK_LIMIT_MS in 30_000L..120_000L)
+    }
+
     @Test fun aClockMovedBackDoesNotBlockTheCheck() {
         assertTrue(Updates.checkDue(1000 * hour, 900 * hour))
     }
