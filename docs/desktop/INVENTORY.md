@@ -5,7 +5,7 @@
 
 | Source | Rows |
 |---|---:|
-| START registry (launcher/vrg-menu.json) | 183 |
+| START registry (launcher/vrg-menu.json) | 186 |
 | Features map (notes/features, outside git) | 105 |
 | VRG Irányítópult (Dashboard/) | 103 |
 | Varler Console pages | 51 |
@@ -17,10 +17,10 @@
 | Firmware | 4 |
 | Shared libraries | 10 |
 | Docs packs + GO phrases | 33 |
-| Top-level folders + launcher parts | 36 |
-| **Total** | **686** |
+| Top-level folders + launcher parts | 37 |
+| **Total** | **690** |
 
-## START registry (launcher/vrg-menu.json) (183)
+## START registry (launcher/vrg-menu.json) (186)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
@@ -114,7 +114,7 @@
 | `menu:proj:L/R` | VRG Mobile · Leírás | START L R · {repo}\Mobile\mobile.cmd | start.action | projects/L | README.md |
 | `menu:proj:L/P` | VRG Mobile · Alkalmazás archiválása | START L P · {repo}\Mobile\mobile.cmd | start.action | projects/L | a telefon appja (APK + manifest) a Backup\installers\android mappába |
 | `menu:proj:L/O` | VRG Mobile · Mappa megnyitása | START L O · | start.action | projects/L |  |
-| `menu:proj:W` | Varler Console | START W (submenu) | start.project | projects | terepi konzol, :8133 · I időjárás · B böngésző |
+| `menu:proj:W` | Varler Console | START W (submenu) | start.project | projects | terepi konzol, :8133 · I időjárás · B böngésző · K kocka |
 | `menu:proj:W/S` | Varler Console · Indítás | START W S · server console | start.action | projects/W | :8133 |
 | `menu:proj:W/R` | Varler Console · Ügynöknyom közvetítő | START W R · server trace-relay | start.action | projects/W | :8134 |
 | `menu:proj:W/T` | Varler Console · Teszt | START W T · {npm} test | start.action | projects/W | npm test |
@@ -122,6 +122,7 @@
 | `menu:proj:W/O` | Varler Console · Mappa megnyitása | START W O · | start.action | projects/W |  |
 | `menu:proj:W/I` | Varler Console · VRG Időjárás | START W I · | start.action | projects/W | többforrású előrejelzés, munkaablak, riasztás |
 | `menu:proj:W/B` | Varler Console · VRG Böngésző | START W B · {repo}\Browser\dist\vrg-bongeszo.html | start.action | projects/W | kezdőlap, kereső, könyvjelzők, olvasó · :8812 |
+| `menu:proj:W/K` | Varler Console · VRG Kocka | START W K · | start.action | projects/W | 200 m-es térkép-kocka holo pontfelhőként (Térkép-ág, K0) |
 | `menu:proj:V` | Vendor | START V (submenu) | start.project | projects | lista · letöltés |
 | `menu:proj:V/L` | Vendor · Komponensek listája | START V L · {node} tools\fetch-vendor.js --list | start.action | projects/V |  |
 | `menu:proj:V/D` | Vendor · Komponensek letöltése | START V D · {node} tools\fetch-vendor.js --all ; {node} tools\fetch-vendor.js --sync-page | start.action | projects/V | hálózat kell, külön ablak |
@@ -194,6 +195,7 @@
 | `menu:prog:D` | ChromeDriver | {full}\tools\chromedriver\chromedriver.exe | program | programs | optional |
 | `menu:prog:I` | Telepítők mappa |  | program | programs |  |
 | `menu:prog:W` | wifi-heatmapper mappa |  | program | programs |  |
+| `menu:prog:V` | Karantén VM | {repo}\Containment\CONTAIN.cmd | program | programs |  |
 | `repo:Planner` | Repo · Planner | {repo} | repo | repos |  |
 | `repo:heatmapper` | Repo · heatmapper | {full}\wifi-heatmapper | repo | repos |  |
 | `menu:backup:1` | BACKUP · Szinkron most | BACKUP.cmd 1 · action backup-sync | backup.item | backup | git + munkamappák |
@@ -206,6 +208,7 @@
 | `menu:otg:2` | OTG · Meghajtó választása | OTG.cmd 2 · phase 3.6 | otg.item | otg |  |
 | `menu:otg:3` | OTG · Másolás + ellenőrzés | OTG.cmd 3 · phase 3.6 | otg.item | otg |  |
 | `menu:otg:4` | OTG · Biztonságos leválasztás | OTG.cmd 4 · phase 3.6 | otg.item | otg |  |
+| `menu:otg:5` | OTG · Karantén VM a pendrive-ra | OTG.cmd 5 · powershell.exe | otg.item | otg | a kit + a letöltött VM, ellenőrzéssel |
 | `menu:otg:O` | OTG · OTG mappa | OTG.cmd O · | otg.item | otg |  |
 
 ## Features map (notes/features, outside git) (105)
@@ -730,7 +733,7 @@
 | `go:route` | GO ROUTE | GO-ROUTE.md | codephrase brief | GO | GO ROUTE — new wiring features, with the Budakalász job as the basis and a PCB-style autorouter as the model |
 | `go:variant` | GO VARIANT | GO-VARIANT.md | codephrase brief | GO | GO VARIANT — make a Variant Sketcher for one kind of job |
 
-## Top-level folders + launcher parts (36)
+## Top-level folders + launcher parts (37)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
@@ -740,6 +743,7 @@
 | `dir:Calculator` | Calculator | Calculator/ | top-level folder | repo |  |
 | `dir:CodeCity` | CodeCity | CodeCity/ | top-level folder | repo |  |
 | `dir:Console` | Console | Console/ | top-level folder | repo | Varler Console |
+| `dir:Containment` | Containment | Containment/ | top-level folder | repo | VRG Containment (Karantén VM) |
 | `dir:CoreRef` | CoreRef | CoreRef/ | top-level folder | repo | CoreRef — the BRIDGE core reference database |
 | `dir:Dashboard` | Dashboard | Dashboard/ | top-level folder | repo |  |
 | `dir:Divergence` | Divergence | Divergence/ | top-level folder | repo | Divergence board (Divergencia · jelzőtábla) |

@@ -20,12 +20,12 @@ Every row gets a **type** from one fixed list (the catalog's `types` = the gloss
 
 | Scope · level | Rows | Catalog items |
 |---|---:|---:|
-| open · user | 123 | 40 |
-| open · dev | 343 | 75 |
-| open · all | 24 | 1 |
+| open · user | 124 | 41 |
+| open · dev | 344 | 76 |
+| open · all | 25 | 1 |
 | internal | 94 | 0 |
-| roadmap | 102 | 5 |
-| **total** | **686** | **121** |
+| roadmap | 103 | 5 |
+| **total** | **690** | **123** |
 
 The catalog's planned items keep `level: all` so the Dashboard's Katalógus can list them, marked *planned*; nothing opens them.
 
@@ -71,6 +71,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `console` | Varler Console · *Varler Console* | companion app · field PWA |  | alkalmazasok / terep | beta |
 | `weather` | VRG Időjárás · *VRG Weather* | application · multi-source weather feed, work windows, alerts |  | alkalmazasok / terep | beta |
 | `browser` | VRG Böngésző · *VRG Browser* | application · start page, search engine, library, reader |  | alkalmazasok / iroda | beta |
+| `kocka` | VRG Kocka · *VRG Cube* | application · a 200 m map cube as a holographic point cloud |  | alkalmazasok / terep | beta |
 | `mobile` | VRG Mobile · *VRG Mobile* | companion app · Android |  | alkalmazasok / terep | beta |
 | `stack.search` | Keresés · *Search* | view · search | `stack` | fejlesztes | live |
 | `layer.i` | I · Ötletfolyam · *I · Ideas* | view · stack layer | `stack` | fejlesztes | live |
@@ -87,6 +88,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `client-preview` | Ügyfélnézet · *Client preview* (user) | feature | `planner` | munka / tervezes | dev |
 | `konnektom-labor-cmd` | Konnektóm-labor .cmd · *Connectome lab bootleg* | command · self-extracting hand-off | `konnektom-labor` | fejlesztes | beta |
 | `servicekit` | ServiceKit · *ServiceKit* (user) | device · portable field kit |  | alkalmazasok / terep | dev |
+| `containment` | Karantén VM · *Containment VM* (user) | utility · disposable isolated machine: Windows Sandbox or a portable QEMU VM on a stick |  | rendszer | dev |
 | `dev:repo` | Repó & Git · *Repository & Git* | category · dev root |  | fejlesztes | live |
 | `dev:ai` | Ügynökök & AI · *Agents & AI* | category · dev root |  | fejlesztes | live |
 | `dev:knowledge` | Tudás · *Knowledge* | category · dev root |  | fejlesztes | live |
@@ -188,16 +190,16 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 
 | type | EN · HU | kind | rows |
 |---|---|---|---:|
-| `application` | Application · Alkalmazás | unit | 32 |
+| `application` | Application · Alkalmazás | unit | 33 |
 | `companion app` | Companion app · Társalkalmazás | unit | 9 |
-| `utility` | Utility · Segédprogram | unit | 16 |
+| `utility` | Utility · Segédprogram | unit | 17 |
 | `feature` | Feature · Funkció | unit | 19 |
 | `feature module` | Feature module · Funkciómodul | unit | 74 |
 | `plugin` | Plugin · Bővítmény | unit | 36 |
 | `widget` | Widget · Widget | unit | 12 |
 | `module` | Module · Modul | unit | 61 |
 | `library` | Library · Könyvtár | unit | 7 |
-| `command` | Command · Parancs | unit | 114 |
+| `command` | Command · Parancs | unit | 115 |
 | `command family` | Command family · Parancscsalád | unit | 10 |
 | `cli tool` | CLI tool · Parancssori eszköz | unit | 20 |
 | `service` | Service · Szolgáltatás | unit | 23 |
@@ -218,7 +220,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `firmware` | Firmware · Firmware | unit | 11 |
 | `device` | Device · Eszköz (hardver) | unit | 2 |
 | `build pipeline` | Build pipeline · Építési folyamat | unit | 1 |
-| `third-party application` | Third-party application · Külső alkalmazás | unit | 20 |
+| `third-party application` | Third-party application · Külső alkalmazás | unit | 21 |
 | `runtime` | Runtime · Futtatókörnyezet | unit | 1 |
 | `spike` | Spike · Kísérlet | unit | 1 |
 | `work package` | Work package · Munkacsomag | unit | 9 |
@@ -347,6 +349,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `menu:proj:W/O` | Varler Console · Mappa megnyitása | command | open | dev | `console` | a build / test / serve action of START W, drawn behind console |
 | `menu:proj:W/I` | Varler Console · VRG Időjárás | command | open | dev | `console` | a build / test / serve action of START W, drawn behind console |
 | `menu:proj:W/B` | Varler Console · VRG Böngésző | application · start page, search engine, library, reader | open | user |  | is the catalog item `browser` |
+| `menu:proj:W/K` | Varler Console · VRG Kocka | application · a 200 m map cube as a holographic point cloud | open | user |  | is the catalog item `kocka` |
 | `menu:proj:V` | Vendor | utility · vendored-component browser | open | dev | `dev:infra` | is the catalog item `vendor` |
 | `menu:proj:V/L` | Vendor · Komponensek listája | command | open | dev | `vendor` | a build / test / serve action of START V, drawn behind vendor |
 | `menu:proj:V/D` | Vendor · Komponensek letöltése | command | open | dev | `vendor` | a build / test / serve action of START V, drawn behind vendor |
@@ -419,6 +422,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `menu:prog:D` | ChromeDriver | third-party application | open | all | `programs` | third-party program: All (the Desktop has its own browser, files and terminal) |
 | `menu:prog:I` | Telepítők mappa | folder · shortcut | open | all | `programs` | third-party program: All (the Desktop has its own browser, files and terminal) |
 | `menu:prog:W` | wifi-heatmapper mappa | folder · shortcut | open | all | `programs` | third-party program: All (the Desktop has its own browser, files and terminal) |
+| `menu:prog:V` | Karantén VM | third-party application | open | all | `programs` | third-party program: All (the Desktop has its own browser, files and terminal) |
 | `repo:Planner` | Repo · Planner | panel · version control | open | dev | `dev:repo` | is the catalog item `git` |
 | `repo:heatmapper` | Repo · heatmapper | panel · version control | open | dev | `dev:repo` | is the catalog item `git` |
 | `menu:backup:1` | BACKUP · Szinkron most | command | open | dev | `backup` | a BACKUP menu action: maintenance |
@@ -431,6 +435,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `menu:otg:2` | OTG · Meghajtó választása | command · OTG | roadmap |  | `otg` | OTG phase 3.6, not built |
 | `menu:otg:3` | OTG · Másolás + ellenőrzés | command · OTG | roadmap |  | `otg` | OTG phase 3.6, not built |
 | `menu:otg:4` | OTG · Biztonságos leválasztás | command · OTG | roadmap |  | `otg` | OTG phase 3.6, not built |
+| `menu:otg:5` | OTG · Karantén VM a pendrive-ra | command · OTG | roadmap |  | `otg` | OTG phase 3.6, not built |
 | `menu:otg:O` | OTG · OTG mappa | command · OTG | roadmap |  | `otg` | OTG phase 3.6, not built |
 | `feat:f1` | START.cmd launcher | launcher · text UI, fallback | open | dev | `dev:infra` | is the catalog item `start` |
 | `feat:f2` | Local servers menu | view · local servers | open | dev | `dev:infra` | is the catalog item `servers` |
@@ -905,6 +910,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `dir:Calculator` | Calculator | utility · calculator | open | user |  | is the catalog item `calc-led` |
 | `dir:CodeCity` | CodeCity | application · code visualization | open | dev | `dev:knowledge` | is the catalog item `codecity` |
 | `dir:Console` | Console | companion app · field PWA | open | user |  | is the catalog item `console` |
+| `dir:Containment` | Containment | utility · disposable isolated machine: Windows Sandbox or a portable QEMU VM on a stick | open | dev |  | is the catalog item `containment` (dev: shown from dev) |
 | `dir:CoreRef` | CoreRef | knowledge base · reference dataset | open | dev | `dev:knowledge` | is the catalog item `coreref` |
 | `dir:Dashboard` | Dashboard | shell · workbench | open | user |  | is the catalog item `desktop` |
 | `dir:Divergence` | Divergence | application · signal board | open | dev | `dev:knowledge` | is the catalog item `divergence` |
