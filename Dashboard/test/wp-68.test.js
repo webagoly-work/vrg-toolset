@@ -32,6 +32,11 @@ test('readEnv: user hooks run everywhere, project hooks only in the repo; local 
   assert.deepEqual(r.accounts, ['A']);
   assert.equal(r.account, 'A');
   assert.ok(!/H:|\\\\|"node/.test(JSON.stringify(r)), 'no path or command in the reply');
+  // the real settings.local.json shape: command = the interpreter only, the script in args (both Stop hooks must stay apart)
+  const argsF = w('args.json', { hooks: { Stop: [{ hooks: [{ type: 'command', command: 'H:/VRG/Full/tools/node/node.exe', args: ['H:/VRG/Full/Planner_VRG_U100/Console/tools/trace-hook.js'] }] }, { hooks: [{ type: 'command', command: 'H:/VRG/Full/tools/node/node.exe', args: ['H:/VRG/Full/Planner_VRG_U100/Stack/hook.js', 'stop'] }] }] } });
+  const ra = readEnv({ project: [argsF] });
+  assert.deepEqual(ra.hooks.map(h => h.name), ['tools/trace-hook', 'Stack/hook']);
+  assert.ok(!/H:|node\.exe/.test(JSON.stringify(ra)), 'no path or interpreter in the reply');
   assert.deepEqual(readEnv({}).mode, { repo: 'default', free: 'default' });
   assert.deepEqual(UNKNOWN, { hooks: null, mode: null, accounts: null, account: null });
   fs.rmSync(dir, { recursive: true, force: true });

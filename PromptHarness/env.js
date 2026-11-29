@@ -32,7 +32,9 @@ function hooksOf(json, scope) {
     if (!/^[A-Za-z]{2,40}$/.test(event) || !Array.isArray(groups)) continue;
     for (const g of groups) for (const x of (g && Array.isArray(g.hooks) ? g.hooks : [])) {
       if (!x) continue;
-      const name = x.type === 'command' || x.command ? hookName(x.command) : clip(x.type || 'hook');
+      // the script may sit in `args` with `command` only the interpreter (node.exe + ["…/Stack/hook.js", "stop"]): name it from both
+      const cmd = [x.command, ...(Array.isArray(x.args) ? x.args : [])].filter(a => typeof a === 'string').join(' ');
+      const name = x.type === 'command' || x.command ? hookName(cmd) : clip(x.type || 'hook');
       if (!out.some(o => o.event === event && o.name === name)) out.push({ event, name, scope });
     }
   }

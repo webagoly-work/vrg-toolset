@@ -1082,4 +1082,14 @@ representation will suffice, but keep it in line with the other styles."*
     the direction switch; a station click; the compact path.
   - What it writes: `kokpit-path-melyviz.png` and `kokpit-path-fenyjel.png` with `VRG_SHOTS`.
   - Also not run: `node Dashboard/test/run.js --all`.
+- **Local check (2026-11-29, H:, main at 9513214f):**
+  - The `wp-68` probe is green under Electron on its first run: lit and dim station colours match the palette tokens under
+    Mélyvíz, Korallzátony, Sekély víz and Fényjel. Shots written; the path reads cleanly, and only the legend at the top right is
+    cut off at 1600 px.
+  - `node Dashboard/test/run.js --all`: 566 pass, selftest OK (375 ids). `PromptHarness/test`: 15 pass.
+  - `kokpit.env` against the real settings files: the count and start mode were right (`default` for both), but every hook was named
+    `node`, and two hooks on one event were merged into one (14 real hooks → 10). The repo's `settings.local.json` keeps the script in
+    `args`, with `command` only `node.exe`. **Fixed:** `env.js` names a hook from `command` + `args`; a `wp-68.test.js` case covers
+    that shape. With the fix, all 14 real hooks have their names (worklines-check, Prefilter/hook, Stack/hook, CodeCity/hook,
+    tools/trace-hook).
 - **Not done:** the rename Kokpit → Szerelőasztal / Útvonal → Áramút waits for the Founder's word (the workline's "Naming").
