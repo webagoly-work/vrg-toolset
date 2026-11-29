@@ -4,6 +4,24 @@ window.VRG_ARCHIVE = {
  "about": "The VRG Artifact Archive: every one-shot interactive HTML page Claude made (published claude.ai artifacts and local one-off pages). Edit here or use node Archive/archive.js add; then node Archive/archive.js build. files/<id>.html = the saved copy; url = the live artifact; localPath = a page kept where it is.",
  "items": [
   {
+   "id": "technician-pack-ui",
+   "title": "Technician Pack UI",
+   "created": "2026-11-29",
+   "updated": "2026-11-29",
+   "lang": "hu",
+   "vrg": true,
+   "group": "VRG core",
+   "kind": "tool",
+   "summary": "Hexagon UI fork for the Technician Pack: honeycomb home, colour sliders with contrast guard, components, Deploy view.",
+   "purpose": "Approve the look before wiring into the kit",
+   "context": [
+    "ServiceKit SK-1..SK-4 done; UI-BRIEF §7 next step"
+   ],
+   "tags": [],
+   "file": "files/technician-pack-ui.html",
+   "url": "https://claude.ai/artifact/P5x6qdTRMSqScy1fLQQDD2"
+  },
+  {
    "id": "vrg-stack-review",
    "title": "VRG Stack Review",
    "created": "2026-11-28",
