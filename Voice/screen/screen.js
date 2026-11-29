@@ -90,10 +90,13 @@ function policyCheck(win, policy, ownPids) {
   const proc = String(win && win.process || '').toLowerCase().replace(/\.exe$/, '');
   const own = Array.isArray(ownPids) && win && ownPids.includes(Number(win.pid));
   if (own) return { ok: true, own: true };
-  const deny = (Array.isArray(P.deny) ? P.deny : []).map(x => String(x).toLowerCase().replace(/\.exe$/, ''));
+  // the built-in deny lists are a floor: a setting adds to them, never replaces them (the settings default had no 'jobs', so the
+  // client-folder rule never applied in the Asztal). P.floor === false (tests only) turns that off.
+  const floor = P.floor === false ? { deny: [], denyTitles: [] } : DEFAULT_POLICY;
+  const deny = [...floor.deny, ...(Array.isArray(P.deny) ? P.deny : [])].map(x => String(x).toLowerCase().replace(/\.exe$/, ''));
   if (proc && deny.includes(proc)) return { ok: false, err: 'denied', reason: 'process' };
   const title = String(win && win.title || '');
-  if (compileTitles(P.denyTitles).some(re => re.test(title))) return { ok: false, err: 'denied', reason: 'title' };
+  if (compileTitles([...floor.denyTitles, ...(Array.isArray(P.denyTitles) ? P.denyTitles : [])]).some(re => re.test(title))) return { ok: false, err: 'denied', reason: 'title' };
   const allow = (Array.isArray(P.allow) ? P.allow : []).map(x => String(x).toLowerCase().replace(/\.exe$/, ''));
   if (allow.length && !allow.includes(proc)) return { ok: false, err: 'denied', reason: 'not-allowed' };
   return { ok: true, own: false };
@@ -277,4 +280,11 @@ function createScreen({ spawn, powershell, capture, ocr, policy, ownPids, log = 
   return { describe, close: () => host.close(), running: () => host.running() };
 }
 
-module.exports = { createScreen, summarize, redact, policyCheck, DEFAULT_POLICY, appName, cleanTitle, createHost, luhn, THIN };
+// the client job folders as title rules: Explorer, VS Code and most editors show a folder's NAME, not its path ("P33_ajanlat").
+// Names under 3 characters and those starting with _ are skipped; each name is matched literally.
+function jobTitleRules(dirNames) {
+  const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return (Array.isArray(dirNames) ? dirNames : []).map(String).filter(n => n.length >= 3 && !n.startsWith('_')).slice(0, 200).map(esc);
+}
+
+module.exports = { jobTitleRules, createScreen, summarize, redact, policyCheck, DEFAULT_POLICY, appName, cleanTitle, createHost, luhn, THIN };

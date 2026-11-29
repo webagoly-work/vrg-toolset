@@ -21,11 +21,11 @@ Every row gets a **type** from one fixed list (the catalog's `types` = the gloss
 | Scope · level | Rows | Catalog items |
 |---|---:|---:|
 | open · user | 123 | 40 |
-| open · dev | 342 | 75 |
+| open · dev | 343 | 75 |
 | open · all | 24 | 1 |
-| internal | 93 | 0 |
+| internal | 94 | 0 |
 | roadmap | 102 | 5 |
-| **total** | **684** | **121** |
+| **total** | **686** | **121** |
 
 The catalog's planned items keep `level: all` so the Dashboard's Katalógus can list them, marked *planned*; nothing opens them.
 
@@ -195,7 +195,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `feature module` | Feature module · Funkciómodul | unit | 74 |
 | `plugin` | Plugin · Bővítmény | unit | 36 |
 | `widget` | Widget · Widget | unit | 12 |
-| `module` | Module · Modul | unit | 60 |
+| `module` | Module · Modul | unit | 61 |
 | `library` | Library · Könyvtár | unit | 7 |
 | `command` | Command · Parancs | unit | 114 |
 | `command family` | Command family · Parancscsalád | unit | 10 |
@@ -204,7 +204,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `web service` | Web service · Webszolgáltatás | unit | 2 |
 | `registry` | Registry · Nyilvántartás | unit | 10 |
 | `knowledge base` | Knowledge base · Tudásbázis | unit | 12 |
-| `document set` | Document set · Dokumentumcsomag | unit | 25 |
+| `document set` | Document set · Dokumentumcsomag | unit | 26 |
 | `runbook` | Runbook · Forgatókönyv | unit | 11 |
 | `ai agent` | AI agent · MI-ügynök | unit | 16 |
 | `ai coding assistant` | AI coding assistant · MI kódsegéd | unit | 3 |
@@ -591,6 +591,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `dashlib:ctx` | lib/ctx.js | module | internal |  | `desktop` | internal code unit |
 | `dashlib:desk` | lib/desk.js | module | internal |  | `desktop` | internal code unit |
 | `dashlib:eyes` | lib/eyes.js | module | internal |  | `desktop` | internal code unit |
+| `dashlib:frameperms` | lib/frameperms.js | module | internal |  | `desktop` | internal code unit |
 | `dashlib:fsops` | lib/fsops.js | module | internal |  | `desktop` | internal code unit |
 | `dashlib:fsview` | lib/fsview.js | module | internal |  | `desktop` | internal code unit |
 | `dashlib:gate` | lib/gate.js | module | internal |  | `desktop` | internal code unit |
@@ -886,6 +887,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `doc:sketcher` | docs/sketcher | document set · pack | open | dev | `docs` | design, decisions and briefs |
 | `doc:solomon` | docs/solomon | document set · pack | open | dev | `solomon` | design, decisions and briefs |
 | `doc:visual` | docs/visual | document set · pack | open | dev | `docs` | design, decisions and briefs |
+| `doc:voice` | docs/voice | document set · pack | open | dev | `docs` | design, decisions and briefs |
 | `doc:workflow` | docs/workflow | document set · pack | open | dev | `workflow-kit` | design, decisions and briefs |
 | `go:city` | GO CITY | runbook · session entry point | open | dev | `go` | a GO codephrase file a session reads |
 | `go:cla` | GO CLA | runbook · session entry point | open | dev | `go` | a GO codephrase file a session reads |

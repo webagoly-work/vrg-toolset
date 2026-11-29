@@ -39,6 +39,17 @@ module.exports = async function probe({ win }) {
     if (draft !== 'GO MOBILE hol tartunk') errors.push('the Vezérlő did not see the input event: ' + JSON.stringify(draft));
     const ev = await js(`[...new Set(__ev)].join(',')`);
     if (ev !== 'start:dictate,partial:dictate,final:dictate,stop:dictate') errors.push('events: ' + ev);
+    // the box is drawn again while words arrive (as the Vezérlő does right after it opens): dictation follows the new box, nothing is lost
+    const moved = await js(`(async () => {
+      const q = () => document.querySelector('[data-pane][data-kind="controller"] [data-role="text"]');
+      const t = q(); t.value = ''; t.focus();
+      const run = VRGVoice.simulate('early words are kept', 'dictate');
+      await new Promise(r => setTimeout(r, 60));
+      const n = t.cloneNode(false); n.value = ''; t.replaceWith(n);
+      await run;
+      return q().value;
+    })()`);
+    if (moved !== 'early words are kept') errors.push('after a redraw the box holds: ' + JSON.stringify(moved));
     // the door
     const bad = await js(`window.vrg.call('voice', 'chunk', { id: '../x', data: 'AAAA' })`);
     if (!bad || bad.err !== 'bad-request') errors.push('bad id accepted: ' + JSON.stringify(bad));
@@ -54,6 +65,16 @@ module.exports = async function probe({ win }) {
       const f = await js(`window.vrg.voice.stop(${JSON.stringify(s.id)})`);
       if (!f || f.text !== 'Szia VRG, nyisd meg a Plannert') errors.push('stop: ' + JSON.stringify(f));
     }
+    // the frame's permissions (lib/frameperms.js): no notifications, no location; the camera only after Fotó
+    const perms = await js(`(async () => {
+      const q = async n => { try { return (await navigator.permissions.query({ name: n })).state; } catch (e) { return 'err:' + e.name; } };
+      let cam = 'none'; try { const s = await navigator.mediaDevices.getUserMedia({ video: true }); s.getTracks().forEach(t => t.stop()); cam = 'granted'; } catch (e) { cam = e.name; }
+      return { notification: Notification.permission, geolocation: await q('geolocation'), cam };
+    })()`);
+    info.perms = perms;
+    if (perms.notification !== 'denied') errors.push('notifications: ' + perms.notification);
+    if (perms.geolocation !== 'denied') errors.push('geolocation: ' + perms.geolocation);
+    if (perms.cam === 'granted') errors.push('the camera opened without Fotó');
     // the real microphone, reported only
     info.mic = await js(`(async () => { await VRGVoice.refresh(); await new Promise(r => setTimeout(r, 1500)); return VRGVoice.state(); })()`);
     await js(`window.vrg.voice.enable(false)`);

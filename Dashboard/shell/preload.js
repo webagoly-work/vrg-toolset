@@ -176,6 +176,7 @@ contextBridge.exposeInMainWorld('vrg', {
     recent: () => call('gate', 'recent', {}),
     folders: () => call('gate', 'folders', {}),
     photo: data => call('gate', 'photo', { data: String(data || '') }),
+    camera: () => call('gate', 'camera', {}),                                  // arms the camera for ONE request (10 s): lib/frameperms.js
   },
   hands: {                                                                       // WP-58 Kéz: plan → (confirm) → act in another program; never text entry
     plan: o => call('hands', 'plan', o && typeof o === 'object' ? o : {}),

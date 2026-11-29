@@ -167,3 +167,31 @@ test('wiring: kinds, catalog item, IPC namespace, frame page loads the side pane
   assert.strictEqual(sess.quickItems().filter(q => q.level === 'simple').length, 6);
   for (const q of sess.quickItems()) assert.ok(cat.items.some(i => i.id === q.id), 'quick link ' + q.id + ' is a catalog item');
 });
+
+test('frame permissions: the microphone only while Diktálás is on, the camera once after Fotó, the clipboard, nothing else', () => {
+  const { createFramePerms, ARM_MS } = require('../shell/lib/frameperms.js');
+  let t = 1000, on = false;
+  const p = createFramePerms({ settings: { get: k => (k === 'voice.enabled' ? on : undefined) }, now: () => t });
+  const ours = { requestingUrl: 'file:///H:/VRG/Full/Planner_VRG_U100/Dashboard/page/vrg-desktop.html' };
+  const mic = { ...ours, mediaTypes: ['audio'] }, cam = { ...ours, mediaTypes: ['video'] };
+  assert.strictEqual(p.request('media', mic), false, 'Diktálás off: no microphone');
+  on = true;
+  assert.strictEqual(p.request('media', mic), true);
+  assert.strictEqual(p.request('media', cam), false, 'the camera needs Fotó first');
+  p.armCamera();
+  assert.strictEqual(p.check('media', ours.requestingUrl, { mediaType: 'video' }), true, 'a check does not use up the shot');
+  assert.strictEqual(p.request('media', cam), true);
+  assert.strictEqual(p.request('media', cam), false, 'one shot');
+  p.armCamera(); t += ARM_MS + 1;
+  assert.strictEqual(p.request('media', cam), false, 'too late');
+  p.armCamera();
+  assert.strictEqual(p.request('media', { ...ours, mediaTypes: ['audio', 'video'] }), false);
+  for (const perm of ['clipboard-read', 'clipboard-sanitized-write', 'fullscreen']) assert.strictEqual(p.request(perm, ours), true, perm);
+  for (const perm of ['notifications', 'geolocation', 'midi', 'midiSysex', 'display-capture', 'pointerLock', 'openExternal', 'hid'])
+    assert.strictEqual(p.request(perm, ours), false, perm);
+  assert.strictEqual(p.request('clipboard-read', { requestingUrl: 'https://example.com/' }), false, 'only our file:// pages');
+  assert.strictEqual(p.check('notifications', ours.requestingUrl, {}), false);
+  const main = fs.readFileSync(path.join(DASH, 'shell', 'main.js'), 'utf8');
+  assert.match(main, /framePerms\.install\(session\.defaultSession\);\s*\n\s*createWindow\(\);/, 'installed before the window opens');
+  assert.match(fs.readFileSync(path.join(DASH, 'page', 'panes', 'controller.js'), 'utf8'), /gate\.camera\(\)[\s\S]{0,200}getUserMedia\(\{ video/);
+});

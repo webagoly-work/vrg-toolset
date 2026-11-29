@@ -666,6 +666,9 @@ ipc.register('gate', 'pick', { kind: types.enum('browse', 'gallery', 'folder'), 
 ipc.register('gate', 'recent', {}, async () => gateLib.recent());
 ipc.register('gate', 'folders', {}, async () => gateLib.folders());
 ipc.register('gate', 'photo', { data: types.text(12 * 1024 * 1024) }, async p => gateLib.photo(p));
+// the frame's permissions (lib/frameperms.js): the microphone only while Diktálás is on, the camera once after Fotó / QR, nothing else
+const framePerms = require('./lib/frameperms.js').createFramePerms({ settings, log });
+ipc.register('gate', 'camera', {}, async () => framePerms.armCamera());
 
 // Diktálás (WP-54): push-to-talk speech-to-text, offline (Voice/: whisper.cpp's whisper-server with the model resident, on 127.0.0.1).
 // The page owns the microphone and sends 16 kHz PCM16 chunks of the session main issued; main sends partial / final text back to the
@@ -691,12 +694,24 @@ setTimeout(() => { if (onSetting('voice.enabled', false) === true && !SELFTEST) 
 // in front is read at the moment of the press (the glance), and the answer shows in a small always-on-top window (lib/hudwin.js).
 const POWERSHELL = process.platform === 'win32' ? path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe') : 'pwsh';
 const voiceToolDir = (...p) => path.join(path.resolve(FULL_DIR), 'tools', 'voice', ...p);
+// the client job folders (<Full>/jobs/*) as title rules: a window showing one of them is never read (Voice/screen jobTitleRules).
+// Listed again at most every 5 minutes; the names stay in memory only.
+let jobTitlesAt = 0, jobTitlesList = [];
+function jobTitles() {
+  if (Date.now() - jobTitlesAt < 300000) return jobTitlesList;
+  jobTitlesAt = Date.now();
+  try {
+    const names = require('fs').readdirSync(path.join(path.resolve(FULL_DIR), 'jobs'), { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name);
+    jobTitlesList = require(path.join(path.resolve(REPO_DIR), 'Voice', 'screen', 'screen.js')).jobTitleRules(names);
+  } catch (e) { jobTitlesList = []; }
+  return jobTitlesList;
+}
 const eyesLib = require('./lib/eyes.js').createEyes({
   loadScreen: () => require(path.join(path.resolve(REPO_DIR), 'Voice', 'screen', 'screen.js')),
   enabled: () => onSetting('screen.enabled', false) === true && !SELFTEST,
   opts: () => ({
     spawn: (exe, args, o) => require('child_process').spawn(exe, args, { windowsHide: true, ...o }), powershell: POWERSHELL, log,
-    policy: () => ({ allow: onSetting('screen.allow', []), deny: onSetting('screen.deny', []), denyTitles: onSetting('screen.denyTitles', []), redact: true }),
+    policy: () => ({ allow: onSetting('screen.allow', []), deny: onSetting('screen.deny', []), denyTitles: [...onSetting('screen.denyTitles', []), ...jobTitles()], redact: true }),
     ownPids: () => { try { return app.getAppMetrics().map(m => m.pid).concat(process.pid); } catch (e) { return [process.pid]; } },
     capture: async () => {
       // the display under the cursor, in memory only (never written to disk)
@@ -1222,6 +1237,7 @@ app.whenReady().then(async () => {
     const r = await net.fetch(require('url').pathToFileURL(d.file).href);
     return new Response(r.body, { status: 200, headers: { 'content-type': d.type } });
   });
+  framePerms.install(session.defaultSession);
   createWindow();
   setupShell();
   await ports.pollPorts();

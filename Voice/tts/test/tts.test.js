@@ -134,7 +134,7 @@ test('sherpa: voices found, PCM returned, language and voice picked, rate passed
 });
 
 test('queue and barge-in: one at a time, a new answer replaces the waiting one, stop ends everything at once', async () => {
-  const sp = createSpeaker({ engine: 'sherpa', dirs: { models: voicesDir(['hu_HU-anna-medium']) }, loadAddon: () => fakeAddon([], { ms: 30 }) });
+  const sp = createSpeaker({ engine: 'sherpa', dirs: { models: voicesDir(['hu_HU-anna-medium']) }, loadAddon: () => fakeAddon([], { ms: 80 }) });   // 80 ms a sentence: wide margins against the 40 ms stop (30 ms failed once under load)
   // stop before anything started (still picking the voice)
   const a = sp.say('Első. Második.'); const b = sp.say('Vár.'); sp.stop();
   assert.deepStrictEqual([(await a).err, (await b).err], ['stopped', 'stopped']);
@@ -146,7 +146,7 @@ test('queue and barge-in: one at a time, a new answer replaces the waiting one, 
   setTimeout(() => sp.stop(), 40);
   const [rc, rd, re] = [await c, await d, await e];
   assert.deepStrictEqual([rc.err, rd.err, re.err], ['stopped', 'replaced', 'stopped']);
-  assert.ok(Date.now() - t0 < 150, 'stop is quick');
+  assert.ok(Date.now() - t0 < 400, 'stop is quick (the sentence being said ends first)');
   // queue order without stop
   const f = sp.say('Egy.'), g = sp.say('Kettő.');
   assert.deepStrictEqual([(await f).ok, (await g).ok], [true, true]);
@@ -236,14 +236,15 @@ test('the helper script is ASCII-only, the manifest pins the 1.13.x addon and ev
 
 // the real engine, when a fetched copy is around (VRG_TTS_REAL = a tools/voice/tts folder)
 const REAL = process.env.VRG_TTS_REAL;
-test('real sherpa-onnx: a Hungarian answer in under 300 ms once the voice is loaded', { skip: !REAL || !fs.existsSync(path.join(REAL || '', 'node')) }, async () => {
+test('real sherpa-onnx: a Hungarian answer in under 300 ms + 0.25 x its length once the voice is loaded', { skip: !REAL || !fs.existsSync(path.join(REAL || '', 'node')) }, async () => {
   const dirs = { models: REAL, node: path.join(REAL, 'node') };
   const sp = createSpeaker({ engine: 'sherpa', dirs, loadAddon: T.addonLoader(dirs) });
   assert.strictEqual((await sp.status()).ready, true);
   sp.warm();
   const r = await sp.say('Hiba a fordításban, két teszt elbukott.');
   assert.ok(r.ok && r.pcm.sampleRate === 22050 && r.pcm.samples.length > 22050);
-  assert.ok(r.ms < 300, 'generation took ' + r.ms + ' ms');
+  const audioMs = r.pcm.samples.length / 22050 * 1000;                   // anna needs ~0.1 s per second of audio on an i5-10400F
+  assert.ok(r.ms < 300 + 0.25 * audioMs, 'generation took ' + r.ms + ' ms for ' + Math.round(audioMs) + ' ms of audio');
   let sum = 0; for (const v of r.pcm.samples) sum += v * v;
   assert.ok(Math.sqrt(sum / r.pcm.samples.length) > 0.01, 'not silence');
   sp.close();

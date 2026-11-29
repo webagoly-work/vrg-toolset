@@ -11,6 +11,9 @@
 // Nothing in a reply is a path: the project is the folder's last name, the cloud link is a fixed https URL.
 // "Live": a transcript written in the last LIVE_MS is taken to be open in another window (the Claude app, another CLI). Folytatás then
 // refuses (two processes would append to one transcript) and offers Másolat (--fork-session: a new id, the old file untouched).
+// Better than the file age: Claude Code keeps <config>/sessions/<pid>.json (sessionId, pid, status) while a session's process runs. A
+// marker whose pid is still alive makes that session live however old its transcript is (an idle window, 2026-11-25: 18 minutes).
+// Only `pid` and `sessionId` are read from a marker; the .key files beside them are never opened.
 'use strict';
 const nodeFs = require('fs'), path = require('path');
 
@@ -58,7 +61,9 @@ function rootsFrom(env, defaults) {
   return out.length && out.every(r => path.isAbsolute(r.dir)) ? out : defaults;
 }
 
-function createSessions({ roots = [], claudeterm, server, repo, fs = nodeFs, now = () => Date.now(), log = () => {} } = {}) {
+const pidAlive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e && e.code === 'EPERM'; } };
+
+function createSessions({ roots = [], claudeterm, server, repo, fs = nodeFs, now = () => Date.now(), log = () => {}, alive = pidAlive } = {}) {
   const clean = list => (Array.isArray(list) ? list : []).filter(r => r && ACCOUNTS.includes(r.account) && typeof r.dir === 'string' && path.isAbsolute(r.dir));
   const rootsNow = () => clean(typeof roots === 'function' ? roots() : roots);
   const heads = new Map();                                       // file → { m, info }: the first lines are read once per change
@@ -118,14 +123,29 @@ function createSessions({ roots = [], claudeterm, server, repo, fs = nodeFs, now
     return NOT_FOUND;
   }
 
-  const isLive = mtime => now() - mtime < LIVE_MS;
+  // the ids of the sessions whose Claude Code process runs now (the markers of every account), cached for 2 s
+  let markAt = 0, marked = new Set();
+  function liveIds() {
+    if (now() - markAt < 2000) return marked;
+    markAt = now(); marked = new Set();
+    for (const r of rootsNow()) {
+      let files = [];
+      try { files = fs.readdirSync(path.join(r.dir, 'sessions')).filter(f => /^[0-9]{1,8}\.json$/.test(f)).slice(0, 200); } catch (e) { continue; }
+      for (const f of files) {
+        let m = null; try { m = JSON.parse(fs.readFileSync(path.join(r.dir, 'sessions', f), 'utf8')); } catch (e) { continue; }
+        if (m && Number.isInteger(m.pid) && typeof m.sessionId === 'string' && SESSION_RE.test(m.sessionId) && alive(m.pid)) marked.add(m.sessionId);
+      }
+    }
+    return marked;
+  }
+  const isLive = (mtime, id) => (id && liveIds().has(id)) || now() - mtime < LIVE_MS;
   const isDir = p => { try { return fs.statSync(p).isDirectory(); } catch (e) { return false; } };
 
   function list() {
     const sessions = scan().slice(0, MAX_LIST).map(s => {
       const info = readHead(s.file, s.mtime);
       return { account: s.account, session: s.session, title: info.title, project: folderName(info.cwd), branch: info.branch,
-        mtime: s.mtime, size: s.size, live: isLive(s.mtime) };
+        mtime: s.mtime, size: s.size, live: isLive(s.mtime, s.session) };
     });
     return { ok: true, sessions, cloud: CLOUD_URL, roots: rootsNow().map(r => r.account), liveMs: LIVE_MS };
   }
@@ -133,7 +153,7 @@ function createSessions({ roots = [], claudeterm, server, repo, fs = nodeFs, now
   function resume({ account, session, fork, remote, stronger } = {}) {
     const f = find(account, session);
     if (f.ok === false) return f;
-    if (!fork && isLive(f.mtime)) return { ok: false, err: 'live', hu: 'Ez a munkamenet most is fut egy másik ablakban. Nyiss róla másolatot, vagy zárd be a másikat.' };
+    if (!fork && isLive(f.mtime, session)) return { ok: false, err: 'live', hu: 'Ez a munkamenet most is fut egy másik ablakban. Nyiss róla másolatot, vagy zárd be a másikat.' };
     const cwd = f.info.cwd;
     if (!cwd || !path.isAbsolute(cwd) || !isDir(cwd)) return { ok: false, err: 'not-found', hu: 'A munkamenet mappája már nincs meg' + (cwd ? ': ' + folderName(cwd) : '.') };
     if (!claudeterm || !claudeterm.open) return { ok: false, err: 'error', hu: 'A terminál nem indult el.' };

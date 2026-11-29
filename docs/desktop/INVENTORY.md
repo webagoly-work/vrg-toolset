@@ -7,7 +7,7 @@
 |---|---:|
 | START registry (launcher/vrg-menu.json) | 183 |
 | Features map (notes/features, outside git) | 105 |
-| VRG Irányítópult (Dashboard/) | 102 |
+| VRG Irányítópult (Dashboard/) | 103 |
 | Varler Console pages | 51 |
 | VRG Mobile features | 75 |
 | VRG Stack | 36 |
@@ -16,9 +16,9 @@
 | Agents, hooks, MCP | 17 |
 | Firmware | 4 |
 | Shared libraries | 10 |
-| Docs packs + GO phrases | 32 |
+| Docs packs + GO phrases | 33 |
 | Top-level folders + launcher parts | 36 |
-| **Total** | **684** |
+| **Total** | **686** |
 
 ## START registry (launcher/vrg-menu.json) (183)
 
@@ -318,7 +318,7 @@
 | `feat:x10` | FlyBrainLab |  | program · tier 2 | Third-party programs | Neuro research tool, repaired without reinstall; use hemibrain. |
 | `feat:x11` | Android toolchain | Mobile/mobile.cmd | program · tier 3 | Third-party programs | Gradle and adb for VRG Mobile; no JDK yet for the Console APK. |
 
-## VRG Irányítópult (Dashboard/) (102)
+## VRG Irányítópult (Dashboard/) (103)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
@@ -376,6 +376,7 @@
 | `dashlib:ctx` | lib/ctx.js | Dashboard/shell/lib/ctx.js | module | shell/lib | ctx.js — "Csomag" (WP-22): VRG Stack node clusters as context packs, and "send to Claude" (API.md vrg.ctx). |
 | `dashlib:desk` | lib/desk.js | Dashboard/shell/lib/desk.js | module | shell/lib | desk.js — the VRG Asztal's two primary views, as pure functions shared by main (CommonJS) and the frame page (window.VRGDeskLib). |
 | `dashlib:eyes` | lib/eyes.js | Dashboard/shell/lib/eyes.js | module | shell/lib | eyes.js — Szem (WP-56): main's side of reading the screen, read-only. Wraps Voice/screen/screen.js (the UI Automation helper, OCR, |
+| `dashlib:frameperms` | lib/frameperms.js | Dashboard/shell/lib/frameperms.js | module | shell/lib | frameperms.js — what the Asztal's own pages (the frame, the answer window, the Post-it: the default session, file:// pages) may use. |
 | `dashlib:fsops` | lib/fsops.js | Dashboard/shell/lib/fsops.js | module | shell/lib | fsops.js — file operations as jobs (WP-12): copy, move, rename, mkdir, trash. Everything goes through handles and roots. |
 | `dashlib:fsview` | lib/fsview.js | Dashboard/shell/lib/fsview.js | module | shell/lib | fsview.js — look at a file and hand it to a program (WP-13): read, open, reveal, edit, copyPath. Handles in, display strings out. |
 | `dashlib:gate` | lib/gate.js | Dashboard/shell/lib/gate.js | module | shell/lib | gate.js — the Vezérlő's engine (WP-52): attachments, the Előszűrő (Prefilter/) verdict, and a new Claude Code session with the dressed prompt. |
@@ -691,7 +692,7 @@
 | `lib:vrg-events` | vrg-events | shared/vrg-events | library | shared |  |
 | `lib:vrg-ui-kit` | vrg-ui-kit | shared/vrg-ui-kit | library | shared | VRG UI Kit v1.1 — "Mérőpult" |
 
-## Docs packs + GO phrases (32)
+## Docs packs + GO phrases (33)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
@@ -716,6 +717,7 @@
 | `doc:sketcher` | docs/sketcher | docs/sketcher | docs pack | docs |  |
 | `doc:solomon` | docs/solomon | docs/solomon | docs pack | docs |  |
 | `doc:visual` | docs/visual | docs/visual | docs pack | docs |  |
+| `doc:voice` | docs/voice | docs/voice | docs pack | docs |  |
 | `doc:workflow` | docs/workflow | docs/workflow | docs pack | docs |  |
 | `go:city` | GO CITY | GO-CITY.md | codephrase brief | GO | GO CITY — VRG Kódváros (the codebase as a city, the live workspace) |
 | `go:cla` | GO CLA | GO-CLA.md | codephrase brief | GO | GO CLA — the CLA job thread (base layer, data layer, v1 + v2 budget plans) |

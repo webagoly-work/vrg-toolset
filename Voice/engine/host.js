@@ -1,26 +1,30 @@
 // host.js — the engine host: push-to-talk sessions over one engine adapter (whisper-server, or fake in tests). Runs in Electron main.
-//   const h = createHost({ adapter, stepMs?, minMs?, maxSegMs?, auto?, now?, log? });
+//   const h = createHost({ adapter, stepMs?, minMs?, maxSegMs?, auto?, gateRms?, now?, log? });
 //   h.start(id, { lang:'auto'|'hu'|'en', prompt, mode }) · h.push(id, pcm16 Buffer) · await h.stop(id) → { text, lang, ms } · h.cancel(id)
 //   h.on('partial' | 'final' | 'error', cb(data)) · h.tick() (one pseudo-streaming step; `auto` runs it every stepMs)
 // Pseudo-streaming: while the key is held, every stepMs (once minMs of audio is in, and only when the engine is idle — never a queue)
 // the WHOLE buffer of the current segment is decoded again; the stable-prefix rule (stable.js) turns the hypotheses into committed +
 // tentative words. A segment longer than maxSegMs (Whisper's window is 30 s) is closed with a full decode and a new one starts, its text
 // kept. Language 'auto' is detected on the first decode of ≥ 1 s and then kept for the session (no flipping between hu and en mid-word).
+// The silence gate (gateRms > 0): nothing is decoded until one 20 ms frame of the session is louder than gateRms, and a key press that
+// never got that loud ends with an empty text and no decode at all (Whisper invents words on silence: "Kéneze", ","). A final that is
+// punctuation only is dropped as well, gate or not.
 // Audio lives only in memory and is dropped at stop / cancel; no text is logged (lengths and timings only).
 'use strict';
 const { createStable } = require('./stable.js');
-const { msOf } = require('./wav.js');
+const { msOf, peakRms } = require('./wav.js');
+const ONLY_PUNCT = /^[\p{P}\p{S}\s]*$/u;
 
 const MAX_SESSION_BYTES = 16000 * 2 * 300;                 // 5 minutes of 16 kHz PCM16: a held key is not a recorder
 
-function createHost({ adapter, stepMs = 400, minMs = 300, maxSegMs = 25000, auto = true, now = () => Date.now(), log = () => {} } = {}) {
+function createHost({ adapter, stepMs = 400, minMs = 300, maxSegMs = 25000, auto = true, gateRms = 0, now = () => Date.now(), log = () => {} } = {}) {
   const sessions = new Map(), subs = { partial: [], final: [], error: [] };
   const emit = (t, d) => { for (const f of subs[t] || []) { try { f(d); } catch (e) {} } };
   let timer = null, busy = false;
 
   function start(id, { lang = 'auto', prompt = '', mode = 'dictate' } = {}) {
     if (sessions.has(id)) return false;
-    sessions.set(id, { id, mode, lang, prompt, chunks: [], bytes: 0, total: 0, done: [], stable: createStable(), lastLen: 0, t0: now(), firstPartialMs: 0, stopped: false });
+    sessions.set(id, { id, mode, lang, prompt, chunks: [], bytes: 0, total: 0, done: [], stable: createStable(), lastLen: 0, t0: now(), firstPartialMs: 0, stopped: false, voiced: !(gateRms > 0), peak: 0 });
     if (auto && !timer) timer = setInterval(() => { tick(); }, stepMs);
     return true;
   }
@@ -29,6 +33,7 @@ function createHost({ adapter, stepMs = 400, minMs = 300, maxSegMs = 25000, auto
     if (!s || s.stopped || !pcm || !pcm.length) return false;
     if (s.total + pcm.length > MAX_SESSION_BYTES) return false;
     s.chunks.push(Buffer.from(pcm)); s.bytes += pcm.length; s.total += pcm.length;
+    if (!s.voiced) { const p = peakRms(pcm); if (p > s.peak) s.peak = p; if (p >= gateRms) s.voiced = true; }
     return true;
   }
   const audioOf = s => (s.chunks.length === 1 ? s.chunks[0] : (s.chunks = [Buffer.concat(s.chunks)])[0]);
@@ -38,7 +43,7 @@ function createHost({ adapter, stepMs = 400, minMs = 300, maxSegMs = 25000, auto
   // one step: the first live session with new audio gets a decode
   async function tick() {
     if (busy) return;
-    const s = [...sessions.values()].find(x => !x.stopped && x.bytes !== x.lastLen && msOf(x.bytes) >= minMs);
+    const s = [...sessions.values()].find(x => !x.stopped && x.voiced && x.bytes !== x.lastLen && msOf(x.bytes) >= minMs);
     if (!s) { if (timer && !sessions.size) { clearInterval(timer); timer = null; } return; }
     busy = true;
     try {
@@ -69,7 +74,7 @@ function createHost({ adapter, stepMs = 400, minMs = 300, maxSegMs = 25000, auto
     while (busy) await new Promise(r => setTimeout(r, 10));
     let text = lineOf(s, '');
     try {
-      if (s.bytes > 0 && msOf(s.bytes) >= 150) {
+      if (s.voiced && s.bytes > 0 && msOf(s.bytes) >= 150) {
         const f = await adapter.transcribe(audioOf(s), { lang: decodeLang(s), prompt: s.prompt, final: true });
         if (s.lang === 'auto' && f.lang) s.lang = f.lang;
         text = lineOf(s, f.text);
@@ -80,8 +85,9 @@ function createHost({ adapter, stepMs = 400, minMs = 300, maxSegMs = 25000, auto
       emit('error', { id, mode: s.mode, hu: 'A felismerés hibára futott.' });
       return { ok: false, err: 'error', hu: 'A felismerés hibára futott.' };
     }
+    if (ONLY_PUNCT.test(text)) text = '';
     sessions.delete(id);
-    const out = { id, mode: s.mode, text, lang: s.lang === 'auto' ? '' : s.lang, ms: now() - s.t0, audioMs: msOf(s.total), firstPartialMs: s.firstPartialMs };
+    const out = { id, mode: s.mode, text, lang: s.lang === 'auto' ? '' : s.lang, ms: now() - s.t0, audioMs: msOf(s.total), firstPartialMs: s.firstPartialMs, ...(s.voiced ? {} : { silent: true, peak: s.peak }) };
     log('voice', 'final', s.mode, 'chars', text.length, 'audio', out.audioMs, 'ms', out.ms);
     emit('final', out);
     return out;

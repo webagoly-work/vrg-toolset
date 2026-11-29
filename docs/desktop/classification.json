@@ -4106,6 +4106,18 @@
    "reason": "internal code unit"
   },
   {
+   "id": "dashlib:frameperms",
+   "name": "lib/frameperms.js",
+   "source": "dashboard",
+   "type": "module",
+   "qualifier": "",
+   "scope": "internal",
+   "level": "",
+   "parent": "desktop",
+   "unit": "",
+   "reason": "internal code unit"
+  },
+  {
    "id": "dashlib:fsops",
    "name": "lib/fsops.js",
    "source": "dashboard",
@@ -7636,6 +7648,18 @@
   {
    "id": "doc:visual",
    "name": "docs/visual",
+   "source": "docs",
+   "type": "document set",
+   "qualifier": "pack",
+   "scope": "open",
+   "level": "dev",
+   "parent": "docs",
+   "unit": "",
+   "reason": "design, decisions and briefs"
+  },
+  {
+   "id": "doc:voice",
+   "name": "docs/voice",
    "source": "docs",
    "type": "document set",
    "qualifier": "pack",

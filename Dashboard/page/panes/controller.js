@@ -300,6 +300,7 @@
       this.closeMenu(); this.stopCamera();
       if (kind === 'qr' && !('BarcodeDetector' in W)) { this.say('Ezen a gépen a böngészőmotor nem tud QR-t olvasni (BarcodeDetector). Használd a telefont: VRG Mobile → QR BEOLVASÁSA.', true); return; }
       let stream;
+      try { if (this.vrg.gate.camera) await this.vrg.gate.camera(); } catch (e) {}   // main lets the camera through once, for this press
       try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); }
       catch (e) { this.say('A kamera nem érhető el: ' + (e && e.name || 'hiba'), true); return; }
       const box = el('div', 'cam'), video = el('video', 'video');

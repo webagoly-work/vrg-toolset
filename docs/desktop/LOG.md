@@ -343,6 +343,10 @@ Phase 3 of `docs/browser/TRAJECTORIES.md` (T5, T6).
   run. **Live marker:** Claude Code writes `~/.claude/sessions/<pid>.json` (sessionId, cwd, procStart = the process start,
   status busy / idle / waiting); the 2-minute file-age guess missed a live session whose transcript was 18 minutes old.
   Proposed: use these files + a pid check; not changed.
+- **Follow-up (2026-11-29, H:, the Founder's go-ahead):** the live marker is in. `lib/sessions.js` reads `<config>/sessions/<pid>.json`
+  (only `pid` and `sessionId`; the `.key` files are never opened) and counts a session live while its pid runs; the 2-minute file
+  age stays as the fallback. On H: 7 of 120 sessions were live, 6 of them idle windows 49–85 minutes old that the old rule missed.
+  `wp-50.test.js` + 1 (markers, a dead pid, a bad marker, resume refused for an idle open window).
 
 ## WP-51 — Munkamenet-tábla: board labels on a Lap (2026-11-24, cloud session)
 
@@ -409,6 +413,11 @@ Phase 3 of `docs/browser/TRAJECTORIES.md` (T5, T6).
   The frame page grants camera, microphone (a stream opened), notifications, geolocation, clipboard-read and MIDI without asking;
   proposed: a handler allowing video only, one-shot after Fotó (not applied). No `BarcodeDetector`: the pane points to VRG Mobile.
   Not done: Fotó with a real camera, the attach dialogs by hand.
+- **Follow-up (2026-11-29, H:):** the frame permission handler is in: `lib/frameperms.js` on the default session, installed before
+  the window opens. The microphone only while Diktálás is on (audio only); the camera once, within 10 s after Fotó / QR (new IPC
+  `gate.camera`, the Vezérlő calls it just before `getUserMedia`); clipboard read / write and fullscreen; everything else denied;
+  only file:// pages. The WP-54 probe now checks in Electron: notifications `denied`, geolocation `denied`, the camera not opened
+  (this PC has none: `NotFoundError`, so the one-shot after Fotó is covered by the unit test only). wp-52 + 1 test, wp-35 pin 151.
 
 ## WP-53 — Előszűrő next steps: hook, negation, work-line memory, evaluation, the stronger-model step (2026-11-25, cloud session)
 
@@ -437,6 +446,15 @@ Phase 3 of `docs/browser/TRAJECTORIES.md` (T5, T6).
   the 2 288 Stack titles add common words as anchors (all 10 real first prompts came out as context). Proposal, not applied:
   keep only multi-word Stack titles or down-weight them. `fit --set all` suggests independent < 0.55 (no unsure band); not
   written.
+- **Follow-up (2026-11-29, H:):** the Stack leak found and fixed. Not the titles' tier alone: every word of a Stack entity went into
+  the lexicon (`lex`) at the full name weight (`schema`, `invoices`, `architecture` = 0.42). Now a Stack title is no word source
+  at all (it still matches as a whole 2–6 word phrase, kept out of `lex`); the briefs stay body text. `INDEX_VERSION` 3 (every cache
+  rebuilds). Seed accuracy with the Stack 0.818 → 0.932 (= without it); the Prefilter tests 11 / 11 with and without the Stack
+  (main with the Stack: 3 failures). `common-words.json` + hanem, viszont, pedig, tehát, illetve, beszéljünk. The negation test now
+  asks "not context" instead of "independent": the corpus has its own solar notes since 2026-11-18 ("napelem"), so 0.302 = unsure.
+  `fit --set all` after the fix: the current thresholds (0.55 / 0.3) are already the cheapest, so the earlier "independent < 0.55"
+  came from the leak; **rules.json thresholds unchanged.** "írj egy …" now goes to haiku: `models.independentBuild` (a short,
+  anchor-less independent build prompt), next to `independentAsk`.
 
 ## WP-55 — Parancs-héj: the voice command overlay (phase 2 of the voice work, 2026-11-25, cloud session, a fork)
 
@@ -528,6 +546,26 @@ Phase 3 of `docs/browser/TRAJECTORIES.md` (T5, T6).
       (small). Numbers come out as digits. Typical misses: "plennert", "Rétegverem", "dugalj". anna's own Hungarian is imperfect,
       so a real voice may differ.
   - Proposal, not applied: the CUDA build in the manifest, turbo with the language fixed to `hu`, and a silence gate.
+- **Follow-up (2026-11-29, H:, the Founder's go-ahead; English first, Hungarian later):**
+  - The CUDA build is in the manifest: `engineCuda` = `whisper-cublas-12.4.0-bin-x64.zip` of the pinned tag v1.8.3, sha256
+    `c12a5633…dfb0` = the digest GitHub publishes for the asset (checked 2026-11-29). `node Voice/fetch.js engine-cuda` installs it
+    to `bin\v1.8.3-cublas12.4` and records it under `installed.json` `engines` (the CPU build stays `engine`); fetch.js reuses a
+    download already in `download/` when its hash matches. New setting `voice.engine` = auto (the CUDA build when installed, the CPU
+    build if it does not start) | cuda | cpu; `status().build` says which.
+  - `voice.lang` default `auto` → `en` (the Founder: English first). `auto` also doubles every decode (4.2 s instead of 2 s here).
+  - The silence gate: `Voice/engine/host.js` `gateRms` (the loudest 20 ms frame, `wav.js peakRms`); no decode until a frame is
+    louder, a press that never was ends empty with `silent: true`. A punctuation-only final is dropped too. Setting `voice.gate`
+    (default 200, 0 = off; the fake engine runs without it). Without the gate 2 s of room noise came out as "Köszönöm, hogy
+    megnézted!".
+  - Partials start at 0.8 s of audio (`minMs` 800 for the real engine): from 0.4 s the vocabulary prompt won ("OPENWRT," for "Open").
+  - The Vezérlő's early-word loss is fixed in `page/voice.js`: when the box being dictated into is drawn again, dictation finds the
+    new box by its pane and role and goes on there, the words so far included. The WP-54 probe replaces the box mid-utterance:
+    green with the fix, `""` without it.
+  - Real run through `lib/voice.js` (amy's English sentence at real-time pace, CUDA, turbo, en): engine up in 1.4 s, first partial
+    ~3 s, final 3.1–3.6 s after key-up, "Open the planner and show me the Kapu sign in page" (only the case of "Planner" wrong).
+  - The user manual: `docs/voice/DICTATION.md` (linked from `Voice/README.md`).
+  - Tests: `Voice/test` 7 (+1 the gate), `wp-54` 6 + the probe, `--all` 541 pass / 0 fail, selftest ok.
+  - inventory.js + classify.js refreshed: 686 rows (+ `dashlib:frameperms`, + the `docs/voice` pack).
 
 ## WP-56 Szem + WP-57 Hang — phase 3 of the voice work: read the screen, answer aloud (2026-11-25, cloud session, two forks + the wiring)
 
@@ -589,6 +627,16 @@ Phase 3 of `docs/browser/TRAJECTORIES.md` (T5, T6).
   - Not done (needs the Founder at the PC): Ctrl+Alt+V with Chrome / VS Code / Total Commander / Explorer, the deny lists
     (KeePassXC, OTP Bank, InPrivate), the answer window's focus, "csend", "ne beszélj"; a rule for `jobs\` windows; the permission
     handler (microphone, camera, screen capture).
+- **Follow-up (2026-11-29, H:):**
+  - `detectLang` fixed (`Voice/tts/tts.js`): an accent is Hungarian, otherwise Hungarian function words are counted against English
+    ones; "a" counts for neither. 'This is a test.' → en; 'Megnyitottam a lapot' / 'Nincs ilyen ablak' → hu.
+  - The real sherpa test's limit is relative: 300 ms + 0.25 × the audio length. The queue / barge-in test's fake voice takes 80 ms a
+    sentence (was 30, against a 40 ms stop); "stop is quick" < 400 ms. With `VRG_TTS_REAL`: 9 / 9, three runs in a row.
+  - The `jobs\` rule: the built-in deny lists of `Voice/screen/screen.js` are now a floor (a `screen.deny` / `screen.denyTitles`
+    setting adds to them; before, the settings default replaced them and had no `jobs`, so the client-folder rule never applied in the
+    Asztal). And main adds the names of the folders in `<Full>/jobs` as literal title rules (`jobTitleRules`; Explorer and VS Code
+    show a folder's name, not its path), listed again at most every 5 minutes.
+  - Not done: the Szabolcs (OneCore) voice, parked by the Founder until the English path is settled.
 
 ## WP-58 Kéz + WP-59 Hangazonosítás — phase 4 of the voice work: act in other programs, know the voice (2026-11-25, cloud session, two forks + the wiring)
 

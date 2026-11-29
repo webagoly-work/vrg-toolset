@@ -19,7 +19,7 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 const HERE = __dirname;
-const INDEX_VERSION = 2;
+const INDEX_VERSION = 3;
 let RULES = null, COMMON = null;
 const readJson = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 function loadRules() { if (!RULES) RULES = readJson(path.join(HERE, 'rules.json')); return RULES; }
@@ -217,7 +217,9 @@ function buildIndex({ repo, full, git } = {}) {
         for (const r of db.prepare('SELECT id, layer, title, substr(brief, 1, 400) AS brief FROM nodes LIMIT 30000').all()) {
           if (!r.title) continue;
           stackNodes++;
-          units.push({ tier: 'names', source: 'stack:' + r.id, text: r.title });
+          // a Stack title is the heading of a generated note, not a name we chose: its single words are common (with ~2 300 titles as
+          // names, every first prompt came out as context; seed accuracy 0.932 → 0.818). So a title is no word source at all; a 2–6 word
+          // title still matches as a whole phrase (the entity below, kept out of the lexicon), and the brief stays body text.
           if (r.brief) units.push({ tier: 'body', source: 'stack:' + r.id, text: r.brief });
           const n = stems(r.title).filter(w => !common().has(w)).length;
           if (n >= 2 && n <= 6) addEntity('stack:' + r.id, r.title, 'stack', 'stack:' + r.id, r.title);
@@ -279,7 +281,7 @@ function buildIndex({ repo, full, git } = {}) {
   // the lexicon: the VRG world's own names (entities, codephrase words, top folders); a heading word that is not here is weaker
   const lex = {};
   const addLex = w => { if (w && w.length >= 2) lex[w] = (lex[w] || 0) + 1; };
-  for (const e of entities) e.toks.forEach(addLex);
+  for (const e of entities) if (e.kind !== 'stack') e.toks.forEach(addLex);   // Stack titles match as whole phrases only (their single words are common)
   for (const c of codephrases) stems(c.phrase).forEach(addLex);
   for (const d of top) stems(d).forEach(addLex);
   entities.sort((a, b) => (a.kind + a.id + a.toks.join(' ') < b.kind + b.id + b.toks.join(' ') ? -1 : 1));
@@ -493,6 +495,7 @@ function analyze(text, { index, attachments = [], rules, now, prior } = {}) {
   let model = (M.byIntent && M.byIntent[intent]) || 'sonnet';
   reasons.push('szándék: ' + intent + ' → ' + model);
   if (verdict === 'independent' && intent === 'ask' && orig.length < 400 && M.independentAsk) { model = M.independentAsk; reasons.push('rövid önálló kérdés → ' + model); }
+  if (verdict === 'independent' && intent === 'build' && !anchors.length && orig.length < 400 && M.independentBuild) { model = M.independentBuild; reasons.push('rövid önálló írási feladat → ' + model); }
   if (verdict === 'context' && ['build', 'fix', 'review', 'continue'].includes(intent) && anchors.length && orig.length < 400 && model === 'opus') { model = 'sonnet'; reasons.push('szűk, horgonyzott feladat → sonnet'); }
   if (M.bumpLong && orig.length > (M.longPrompt || 900)) {
     const up = { haiku: 'sonnet', sonnet: 'opus', opus: 'opus' }[model];

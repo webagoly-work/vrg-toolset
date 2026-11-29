@@ -13,4 +13,20 @@ function toWav(pcm, sampleRate = 16000) {
 // the duration of a PCM16 mono buffer in ms
 const msOf = (bytes, sampleRate = 16000) => Math.round((bytes / 2) / sampleRate * 1000);
 
-module.exports = { toWav, msOf };
+// the loudest 20 ms frame of a PCM16 mono buffer, as its RMS in int16 units (0…32767): the silence gate compares this with a floor.
+// ~200 ≈ -44 dBFS: room noise stays under it, speech a hand's width from a headset or desk microphone is well over it.
+function peakRms(pcm, frame = 320) {
+  const data = Buffer.isBuffer(pcm) ? pcm : Buffer.from(pcm.buffer, pcm.byteOffset, pcm.byteLength);
+  const n = Math.floor(data.length / 2);
+  let best = 0;
+  for (let s = 0; s < n; s += frame) {
+    const e = Math.min(n, s + frame);
+    let sum = 0;
+    for (let i = s; i < e; i++) { const v = data.readInt16LE(i * 2); sum += v * v; }
+    const r = Math.sqrt(sum / Math.max(1, e - s));
+    if (r > best) best = r;
+  }
+  return Math.round(best);
+}
+
+module.exports = { toWav, msOf, peakRms };
