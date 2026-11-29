@@ -3,7 +3,8 @@
   Deletion is PERMANENT (no Recycle Bin). Always look at the dry-run list first.
 
   uninstall.ps1 -Id nmap -Level 1 -DryRun          -> the list of what would be removed (saved as a plan), nothing changes
-  uninstall.ps1 -Id nmap -Level 2 -Confirm         -> removes it now (a fresh plan)
+  uninstall.ps1 -Id nmap -Level 2 -Confirm         -> shows the dry-run list, then asks you to type IGEN / YES (console only;
+                                                      without a console, or with -Quiet, it is refused: use -PlanId)
   uninstall.ps1 -PlanId <id> -Confirm              -> runs a saved plan (the Dashboard does this after the user confirmed)
   uninstall.ps1 -Id x -Level 3 -IncludeReports ... -> level 3 + the client job reports that used the package
   -RestorePoint [-RestoreAllow]                     -> a restore point first (off by default)
@@ -60,7 +61,14 @@ try {
     }
     if (-not $Confirm) { Out-Line 'Refused: the uninstall deletes permanently. Look at the list with -DryRun, then run with -Confirm.'; exit 2 }
     if ($PlanId) { $plan = Read-KitUninstallPlan $PlanId }
-    else { $plan = Get-KitUninstallPlan $Id $Level -IncludeReports:$IncludeReports }
+    else {
+        # A fresh plan: the dry-run list is shown first and the deletion is confirmed by typing (TP-Q05: list + confirmation stay).
+        $plan = Get-KitUninstallPlan $Id $Level -IncludeReports:$IncludeReports
+        if ($Quiet -or -not [Environment]::UserInteractive) { throw 'confirm-required: no console to confirm the list in; run -DryRun, then -PlanId <id> -Confirm' }
+        Show-Plan $plan
+        $ans = ''; try { $ans = [string](Read-Host 'Type IGEN / YES to delete permanently') } catch { $ans = '' }
+        if ($ans.Trim() -notmatch '^(?i)(igen|yes)$') { throw 'confirm-required: not confirmed, nothing removed' }
+    }
     if ($Id -and [string]$plan['pkg'] -ne $Id) { throw 'plan-mismatch' }
 } catch {
     Out-Line ('Refused: ' + $_.Exception.Message)

@@ -29,6 +29,7 @@ function Get-KitJournalPath { return (Join-Path $StateDir 'journal.json') }
 function Get-KitPlansDir { return (Join-Path $StateDir 'uninstall-plans') }
 function Get-KitUninstallRunPath { return (Join-Path $StateDir 'uninstall-run.json') }
 function Get-KitNow { return (Get-Date).ToString('s') }
+function Get-KitUserSid { try { return [string]([Security.Principal.WindowsIdentity]::GetCurrent().User.Value) } catch { return '' } }
 function New-KitRandomId([int]$Len = 32) { return ([guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')).Substring(0, $Len) }
 function Get-KitMachineId {
     $m = $null; try { $m = Get-KitEnvHostId } catch { }
@@ -472,8 +473,9 @@ function Get-KitLastFilesEntry([string]$PkgId, $Journal) {
 }
 
 # Clean replace: tools\<id> becomes exactly $NewDir. Files of the old version go; kept are the flags' user-config files
-# (portable.ini, portable.txt, the VS Code data folder) and - only when the old install has a manifest - files the user
-# made that were never part of it. Without an old manifest (installed before SK-4) only the flags' files are kept.
+# (portable.ini, portable.txt, the VS Code data folder) and files the user made that were never part of the old manifest.
+# Without an old manifest (placed before SK-4) the kit cannot tell its own files from the user's, so every old file the
+# new version does not replace is kept (the pre-SK-4 merge: no silent data loss); the manifest exists from then on.
 # Returns @{ files = new manifest; kept = @(); removed = @(); dir }. On a failure the old folder is put back.
 function Update-KitPackageDir([string]$PkgId, [string]$NewDir, $Pkg, [string]$Dest) {
     if (-not $Dest) { $Dest = Join-Path $ToolsDir $PkgId }
@@ -501,7 +503,7 @@ function Update-KitPackageDir([string]$PkgId, [string]$NewDir, $Pkg, [string]$De
     $kept = New-KitList; $removed = New-KitList
     foreach ($rel in $oldFiles) {
         $keep = Test-KitKeepPath $rel $rules
-        $user = ($null -ne $oldSet) -and (-not $oldSet.ContainsKey($rel)) -and (-not $newSet.ContainsKey($rel))
+        $user = (-not $newSet.ContainsKey($rel)) -and (($null -eq $oldSet) -or (-not $oldSet.ContainsKey($rel)))
         if ($keep -or $user) {
             $to = Join-Path $Dest $rel
             $pd = Split-Path -Parent $to
@@ -571,6 +573,17 @@ function Test-KitUnder([string]$Path, [string]$Base) {
 }
 function Test-KitSamePath([string]$A, [string]$B) { return [string]::Equals($A.TrimEnd('\'), $B.TrimEnd('\'), [StringComparison]::OrdinalIgnoreCase) }
 
+# The user's own folders (Documents, Downloads, Pictures...): never deleted themselves, nor anything above them.
+function Get-KitUserShellFolders {
+    $o = @()
+    foreach ($sf in @('MyDocuments', 'MyPictures', 'MyMusic', 'MyVideos', 'Favorites', 'DesktopDirectory', 'StartMenu', 'Programs', 'Startup', 'SendTo', 'Templates')) {
+        try { $p = [Environment]::GetFolderPath($sf); if ($p) { $o += [string]$p } } catch { }
+    }
+    if ($env:USERPROFILE) { foreach ($n in @('Downloads', 'Documents', 'Pictures', 'Music', 'Videos', 'Desktop', 'OneDrive', 'Contacts', 'Links', 'Saved Games', 'Searches', 'Favorites', '.ssh')) { $o += (Join-Path $env:USERPROFILE $n) } }
+    foreach ($v in @($env:OneDrive, $env:OneDriveConsumer, $env:OneDriveCommercial)) { if ($v) { $o += [string]$v } }
+    return $o
+}
+
 # $null when the folder/file may be deleted, else the reason. Never a root, a system folder, the kit's own folders,
 # a snapshot root or anything above them; only strictly below the kit's tools/logs/data, a snapshot root or the profile.
 function Test-KitDeletePath([string]$Path) {
@@ -585,6 +598,7 @@ function Test-KitDeletePath([string]$Path) {
                  $env:USERPROFILE, $env:PUBLIC, $env:ALLUSERSPROFILE, $KitRoot, $ToolsDir, $StateDir, $DataDir, $LogsDir, $CoreDir, $InboxDir,
                  (Join-Path $ToolsDir '_cache'), (Join-Path $DataDir 'reports'), (Join-Path $DataDir 'jobs'), (Join-Path $KitRoot 'launcher'))
     if ($env:USERPROFILE) { $protect += (Split-Path -Parent $env:USERPROFILE) }
+    $protect += @(Get-KitUserShellFolders)
     $allowed = @($ToolsDir, $LogsDir, $DataDir)
     foreach ($d in @($R['dirs'])) { if ($d -and $d['path']) { $protect += [string]$d['path']; $allowed += [string]$d['path'] } }
     if ($env:USERPROFILE) { $allowed += $env:USERPROFILE }
@@ -626,6 +640,12 @@ function Test-KitDeleteReg([string]$Path) {
 }
 
 # ---------------------------------------------------------------- uninstall plan
+# A recorded Desktop / Start Menu item the uninstall may delete: a shortcut file, or a folder in a Start Menu root.
+function Test-KitShortcutItem($Item) {
+    if ([string]$Item['type'] -eq 'd') { return ([string]$Item['root'] -match '^(?i)startMenu') }
+    return ([string]$Item['path'] -match '(?i)\.(lnk|url|pif|appref-ms)$')
+}
+
 function Split-KitCommandLine([string]$Cmd) {
     $c = [Environment]::ExpandEnvironmentVariables(([string]$Cmd).Trim())
     if (-not $c) { return $null }
@@ -733,6 +753,7 @@ function Get-KitPkgJobs($Pkg, [string]$Id) {
         if ($f.PSIsContainer -or $f.Name -match '\.(before|after)\.json$') { continue }
         $j = Read-KitJson $f.FullName $null
         if (-not $j -or -not (Get-Key $j 'id' $null)) { continue }
+        if ([string](Get-Key $j 'status' '') -eq 'open') { continue }   # the running job: no report yet, never deleted mid-job
         foreach ($act in @(Get-Key $j 'actions' @())) { if ($act -and $apps.ContainsKey([string](Get-Key $act 'app' ''))) { [void]$out.Add([string]$j['id']); break } }
     }
     return $out.ToArray()
@@ -812,7 +833,16 @@ function Get-KitUninstallPlan([string]$Id, [int]$Level, [switch]$IncludeReports)
                 foreach ($dd in @($diff['dirs'])) { if ($dd -and ((Test-KitSamePath $loc $dd['path']) -or (Test-KitUnder $loc $dd['path']))) { & $addPath 1 $loc 'program' $eid; break } }
             }
         }
-        foreach ($dd in @($diff['dirs'])) { if ($dd -and ($dd['cat'] -eq 'program' -or $dd['cat'] -eq 'shortcut')) { & $addPath 1 ([string]$dd['path']) ([string]$dd['cat']) $eid } }
+        foreach ($dd in @($diff['dirs'])) {
+            if (-not $dd) { continue }
+            if ($dd['cat'] -eq 'program') { & $addPath 1 ([string]$dd['path']) 'program' $eid }
+            elseif ($dd['cat'] -eq 'shortcut') {
+                # Desktop / Start Menu: only shortcuts (and Start Menu folders). Anything else that appeared there while the
+                # installer ran may be the user's own file: listed as a note, never deleted.
+                if (Test-KitShortcutItem $dd) { & $addPath 1 ([string]$dd['path']) 'shortcut' $eid }
+                elseif (Test-Path -LiteralPath ([string]$dd['path'])) { [void]$notes.Add(@{ level = 1; hu = ('Nem törlöm (nem parancsikon): ' + [string]$dd['path']); en = ('Not deleted (not a shortcut): ' + [string]$dd['path']) }) }
+            }
+        }
         foreach ($k in @($diff['uninstallKeys'])) { if ($k) { & $addReg 1 ([string]$k['path']) 'uninstall-key' $eid } }
         foreach ($rv in @($diff['runValues'])) {
             if ($rv -and (Test-KitRegValueExists ([string]$rv['key']) ([string]$rv['name']))) {
@@ -933,7 +963,7 @@ function Get-KitUninstallPlan([string]$Id, [int]$Level, [switch]$IncludeReports)
     $i = 0; foreach ($s in $ordered) { $i++; $s['n'] = $i }
     $name = $Id; if ($pkg) { $name = [string]$pkg['name'] }
     return @{ format = $KitPlanFormat; version = $KitPlanVersion; id = (New-KitRandomId 32); pkg = $Id; name = $name; level = $Level; includeReports = [bool]$IncludeReports;
-              created = (Get-KitNow); machine = $me; permanent = $true; admin = [bool]$script:planAdmin; entries = (ConvertTo-KitArray $entries);
+              created = (Get-KitNow); machine = $me; user = (Get-KitUserSid); permanent = $true; admin = [bool]$script:planAdmin; entries = (ConvertTo-KitArray $entries);
               steps = (ConvertTo-KitArray $ordered); notes = (ConvertTo-KitArray $notes); untracked = ($isInstaller -and $instEntries.Count -eq 0) }
 }
 
@@ -1036,6 +1066,7 @@ function Get-KitEntryLeftovers($Entry, [int]$Level) {
     foreach ($dd in @($diff['dirs'])) {
         if (-not $dd) { continue }
         if ($dd['cat'] -eq 'data' -and $Level -lt 2) { continue }
+        if ($dd['cat'] -eq 'shortcut' -and -not (Test-KitShortcutItem $dd)) { continue }
         if (Test-Path -LiteralPath ([string]$dd['path'])) { [void]$out.Add(([string]$dd['cat'] + ' ' + [string]$dd['path'])) }
     }
     foreach ($rv in @($diff['runValues'])) { if ($rv -and (Test-KitRegValueExists ([string]$rv['key']) ([string]$rv['name']))) { [void]$out.Add(('run value ' + [string]$rv['key'] + '|' + [string]$rv['name'])) } }
@@ -1065,6 +1096,10 @@ function Invoke-KitUninstallPlan($Plan, [switch]$Confirm, $Opt) {
     if ($null -eq $Opt) { $Opt = @{} }
     $say = Get-Key $Opt 'say' $null
     $Id = [string]$Plan['pkg']; $Level = [int]$Plan['level']
+    # A plan lists this PC's paths and keys: never run it on another PC (the kit travels on a stick).
+    if ([string](Get-Key $Plan 'machine' '') -ne (Get-KitMachineId)) { throw 'plan-other-machine' }
+    # Elevated as a different account (over-the-shoulder UAC), HKCU is that account's hive: its keys are not touched.
+    $planUser = [string](Get-Key $Plan 'user' ''); $sameUser = (-not $planUser) -or ($planUser -eq (Get-KitUserSid))
     $removed = New-KitList; $failed = New-KitList; $runs = New-KitList
     $byEntry = @{}
     $rp = $null
@@ -1083,6 +1118,10 @@ function Invoke-KitUninstallPlan($Plan, [switch]$Confirm, $Opt) {
         # When an install's own uninstaller failed, its folders, keys and data stay, so that uninstaller can run again.
         if ($eid -and $failedEntries.ContainsKey($eid) -and $kind -ne 'uninstall') {
             [void]$failed.Add(@{ n = $s['n']; kind = $kind; target = [string](Get-Key $s 'path' (Get-Key $s 'key' '')); reason = 'kept: its uninstaller did not succeed' })
+            continue
+        }
+        if (-not $sameUser -and (([string](Get-Key $s 'path' '') -match '^(?i)HKCU') -or ([string](Get-Key $s 'key' '') -match '^(?i)HKCU'))) {
+            [void]$failed.Add(@{ n = $s['n']; kind = $kind; target = [string](Get-Key $s 'path' (Get-Key $s 'key' '')); reason = 'kept: runs as another Windows user (HKCU is not the same)' })
             continue
         }
         try {

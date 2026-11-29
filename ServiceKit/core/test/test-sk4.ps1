@@ -142,6 +142,8 @@ try {
     Check 'a missing journal starts as {format: vrg-kit-journal, version: 1}' (($nj['format'] -eq 'vrg-kit-journal') -and ($nj['version'] -eq 1) -and (@($nj['entries']).Count -eq 0))
     $g = @(); foreach ($p in @('C:\', $env:SystemRoot, $env:ProgramFiles, $env:USERPROFILE, $ToolsDir, $KitRoot, (Join-Path $Sys 'pf'), (Join-Path $ToolsDir '..'), 'relative\path', (Join-Path $ToolsDir '*'))) { if (-not (Test-KitDeletePath $p)) { $g += $p } }
     Check 'delete guard refuses roots, system, profile, the kit folders, snapshot roots, .., wildcards, relative' ($g.Count -eq 0) ($g -join ' | ')
+    $g = @(); foreach ($p in @((Join-Path $env:USERPROFILE 'Documents'), (Join-Path $env:USERPROFILE 'Downloads'), [Environment]::GetFolderPath('MyPictures'), (Join-Path $env:USERPROFILE '.ssh'))) { if (-not (Test-KitDeletePath $p)) { $g += $p } }
+    Check 'delete guard refuses the user''s own folders (Documents, Downloads, Pictures, .ssh)' ($g.Count -eq 0) ($g -join ' | ')
     Check 'delete guard allows a folder below tools\ and below a snapshot root' ((-not (Test-KitDeletePath (Join-Path $ToolsDir 'x'))) -and (-not (Test-KitDeletePath (Join-Path $Sys 'pf\Vendor'))))
     $g = @(); foreach ($p in @('HKCU:\Software', 'HKCU\Software\Microsoft\Foo', 'HKLM:\SOFTWARE\Foo', ($TestReg + '\Uninstall'), 'HKCU:\Software\Classes\x', 'HKCU:\')) { if (-not (Test-KitDeleteReg $p)) { $g += $p } }
     Check 'registry guard refuses HKCU\Software itself, Microsoft, Classes, HKLM outside the roots, a root itself' ($g.Count -eq 0) ($g -join ' | ')
@@ -194,13 +196,14 @@ try {
         ((@($fe[0]['replacedStale']) -join ',') -eq 'lib\old.dll,readme.txt')) (ConvertTo-KitJson $all)
     Check 'staging is cleaned up after the replace' (-not (Test-Path (Join-Path $ToolsDir '_staging')))
 
-    # unit: no old manifest (installed before SK-4) -> only the flags' files survive
+    # unit: no old manifest (placed before SK-4) -> the kit cannot tell its files from the user's: nothing old is lost
     $ud = Join-Path $ToolsDir 'fxlegacy'
-    Write-Utf8 (Join-Path $ud 'old.exe') 'old'; Write-Utf8 (Join-Path $ud 'portable.txt') 'keep me'; Write-Utf8 (Join-Path $ud 'Code\data\user\s.json') '{}'; Write-Utf8 (Join-Path $ud 'Code\Code.exe') 'MZ'
+    Write-Utf8 (Join-Path $ud 'old.exe') 'old'; Write-Utf8 (Join-Path $ud 'settings.xml') 'user config'; Write-Utf8 (Join-Path $ud 'portable.txt') 'keep me'; Write-Utf8 (Join-Path $ud 'Code\data\user\s.json') '{}'; Write-Utf8 (Join-Path $ud 'Code\Code.exe') 'MZ'
     $nd = Join-Path $Kit 'newlegacy'; Write-Utf8 (Join-Path $nd 'new.exe') 'new'; Write-Utf8 (Join-Path $nd 'Code\Code.exe') 'MZ2'
     $rep = Update-KitPackageDir 'fxlegacy' $nd @{ id = 'fxlegacy'; flags = @('portable-txt', 'vscode-data') }
-    Check 'clean replace without an old manifest: old files gone, portable.txt + VS Code data kept' ((-not (Test-Path (Join-Path $ud 'old.exe'))) -and (Test-Path (Join-Path $ud 'new.exe')) -and
-        ([IO.File]::ReadAllText((Join-Path $ud 'portable.txt')) -eq 'keep me') -and (Test-Path (Join-Path $ud 'Code\data\user\s.json')) -and ([IO.File]::ReadAllText((Join-Path $ud 'Code\Code.exe')) -eq 'MZ2')) (ConvertTo-KitJson $rep)
+    Check 'clean replace without an old manifest: new files in, unflagged old files (user config) kept, nothing silently deleted' ((Test-Path (Join-Path $ud 'old.exe')) -and (Test-Path (Join-Path $ud 'new.exe')) -and
+        ([IO.File]::ReadAllText((Join-Path $ud 'settings.xml')) -eq 'user config') -and ([IO.File]::ReadAllText((Join-Path $ud 'portable.txt')) -eq 'keep me') -and (Test-Path (Join-Path $ud 'Code\data\user\s.json')) -and
+        ([IO.File]::ReadAllText((Join-Path $ud 'Code\Code.exe')) -eq 'MZ2') -and (@($rep['removed']).Count -eq 0)) (ConvertTo-KitJson $rep)
     Remove-Item $ud -Recurse -Force
 
     # ---- 3. dry run, confirmation
@@ -224,6 +227,13 @@ try {
     $pdoc = ConvertFrom-KitJson (Read-KitText $pf); $pdoc['created'] = (Get-Date).AddHours(-2).ToString('s'); Write-KitJsonStrict $pf $pdoc
     $r4 = ''; try { [void](Test-KitUninstallRequest @{ plan = $plan['id']; confirm = $true }) } catch { $r4 = $_.Exception.Message }
     Check 'an old plan (over 30 min) is refused' ($r4 -eq 'plan-expired') $r4
+    $pm = Get-KitUninstallPlan 'fxport2' 1; $pm['machine'] = 'another-pc'
+    $r5 = ''; try { [void](Invoke-KitUninstallPlan $pm -Confirm) } catch { $r5 = $_.Exception.Message }
+    Check 'a plan made on another PC is refused, nothing removed' (($r5 -match 'plan-other-machine') -and (Test-Path (Join-Path $ToolsDir 'fxport2\app2.exe'))) $r5
+    $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $o5 = (& $PsExe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $CoreDir 'uninstall.ps1') -Id 'fxport2' -Level 1 -Confirm 2>&1 | Out-String); $c5 = $LASTEXITCODE
+    $ErrorActionPreference = $old
+    Check 'uninstall.ps1 -Id -Confirm without a console to confirm the list: exit 2, nothing removed' (($c5 -eq 2) -and (Test-Path (Join-Path $ToolsDir 'fxport2\app2.exe'))) ("exit $c5 " + $o5)
     $threw = ''; try { [void](Get-KitUninstallPlan 'fxport2' 2 -IncludeReports) } catch { $threw = $_.Exception.Message }
     Check '-IncludeReports needs level 3' ($threw -eq 'reports-need-level-3') $threw
 
@@ -234,6 +244,10 @@ try {
         Write-Utf8 (Join-Path $rd ($x[0] + '\report.html')) '<p>client report</p>'
     }
     Write-Utf8 (Join-Path $DataDir 'jobs.csv') ("Munka azonosito;Kezdes`r`n" + '"J-fx1-0001";"x"' + "`r`n" + '"J-fx2-0002";"y"' + "`r`n")
+    Write-Utf8 (Join-Path $jd 'J-fx1-open.json') '{"id":"J-fx1-open","status":"open","actions":[{"type":"launch","app":"fxport-app"}]}'
+    $pj = @(Get-KitPkgJobs (Find-KitCatalogPkg 'fxport') 'fxport')
+    Check 'client reports: the open (running) job is never offered for deletion' (($pj -contains 'J-fx1-0001') -and -not ($pj -contains 'J-fx1-open')) ($pj -join ',')
+    Remove-Item -LiteralPath (Join-Path $jd 'J-fx1-open.json') -Force
 
     # ---- 4. portable: level 1 / 2 / 3 step by step (fxport), level 1 through uninstall.ps1 as the dashboard runs it
     $p1 = Uninstall-KitPackage -Id 'fxport' -Level 1 -DryRun
@@ -347,6 +361,19 @@ try {
     Write-KitJournal $J
     $po = Get-KitUninstallPlan 'fxother' 1
     Check 'an install journalled on another PC: no steps, a note says so' ((@($po['steps']).Count -eq 0) -and ((@($po['notes']) | ForEach-Object { $_['en'] }) -join ' ') -match 'another PC')
+
+    # a file the user saved on the Desktop while an installer ran is not a shortcut: listed, never deleted
+    $dk = Join-Path $Sys 'desktop'; Write-Utf8 (Join-Path $dk 'notes.txt') 'mine'; Write-Utf8 (Join-Path $dk 'FakeDesk.lnk') 'lnk'
+    $dd = New-KitDiff
+    $dd['dirs'] = @(@{ root = 'userDesktop'; cat = 'shortcut'; rel = 'notes.txt'; type = 'f'; path = (Join-Path $dk 'notes.txt') }, @{ root = 'userDesktop'; cat = 'shortcut'; rel = 'FakeDesk.lnk'; type = 'f'; path = (Join-Path $dk 'FakeDesk.lnk') })
+    $J = Read-KitJournal
+    $J['entries'] = @($J['entries']) + @(@{ id = 'desk-1'; kind = 'installer'; pkg = 'fxdesk'; machine = (Get-KitMachineId); at = (Get-KitNow); diff = $dd; undoneLevel = 0 })
+    Write-KitJournal $J
+    $pk = Get-KitUninstallPlan 'fxdesk' 1
+    $r = Invoke-KitUninstallPlan $pk -Confirm
+    Check 'desktop: the new .lnk is deleted, the user''s notes.txt is kept (a note), not a leftover' ((-not (Test-Path (Join-Path $dk 'FakeDesk.lnk'))) -and (Test-Path (Join-Path $dk 'notes.txt')) -and $r['ok'] -and
+        (((@($pk['notes']) | ForEach-Object { $_['en'] }) -join ' ') -match 'not a shortcut')) ((Get-StepKinds $pk) + ' ' + (ConvertTo-KitJson $r))
+    Remove-Item -LiteralPath (Join-Path $dk 'notes.txt') -Force
 
     # ---- 6. restore point (mocked runner, the frequency value in the test key)
     $KitSrKey = $TestReg + '\SR'

@@ -65,7 +65,7 @@ function Get-KitEditionFamily([string]$EditionId) {
 # moves between PCs, so stateenv.json can be another PC's scan; kit.ps1 Test-KitEnvThisPC compares this.
 # $null where hashing is not allowed (Constrained Language Mode); the caller then falls back to the build number.
 function Get-KitEnvHostId {
-    $g = Get-KitEnvReg 'HKLM:SOFTWAREMicrosoftCryptography' 'MachineGuid'
+    $g = Get-KitEnvReg 'HKLM:\SOFTWARE\Microsoft\Cryptography' 'MachineGuid'
     $s = ([string]$env:COMPUTERNAME + '|' + [string]$g).ToLower()
     try {
         $h = [System.Security.Cryptography.SHA256]::Create()
