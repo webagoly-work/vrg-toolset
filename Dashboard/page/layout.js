@@ -52,7 +52,10 @@
       const sv = el('button', { type: 'button', 'data-role': 'split-v', text: '—', title: 'Felosztás függőlegesen' });
       sh.addEventListener('click', () => commit(lib.split(tree, act.id, 'h')));
       sv.addEventListener('click', () => commit(lib.split(tree, act.id, 'v')));
-      strip.append(sh, sv);
+      // the window's own ×: closes this group with every tab in it (a tab's × closes that tab only); the split collapses into its sibling
+      const sx = el('button', { type: 'button', 'data-role': 'close-group', text: '×', title: 'Ablak bezárása, minden fülével / Close the window' });
+      sx.addEventListener('click', () => { let t = tree; for (const p of node.items) t = lib.close(t, p.id); commit(t); });
+      strip.append(sh, sv, sx);
 
       const drop = e => {
         if (!dragId) return;

@@ -3,7 +3,7 @@
 //   views.createLocal('home')                     the D0–D4 page with the existing preload (the Kezdőlap)
 //   views.createWeb({ partition, id? })           isolated web content (WP-17) → { id, view } | null
 //   views.createMailView(html, opts)              the sandboxed, script-free mail read view (WP-28) → { id, view, loaded }
-//   views.setBounds(id,{x,y,w,h}) · hideAll() · showAll() · destroy(id) · has(id) · ids() · get(id)
+//   views.setBounds(id,{x,y,w,h}) · hideAll() · showAll() · destroy(id) · rescale() (ui.scale) · has(id) · ids() · get(id)
 // Electron objects are passed in, so node --test can load this file with fakes.
 'use strict';
 
@@ -11,8 +11,11 @@ const MAX = 20000;
 const clampInt = v => Math.max(0, Math.min(MAX, Math.round(v)));
 const validRect = r => !!r && typeof r === 'object' && ['x', 'y', 'w', 'h'].every(k => Number.isFinite(r[k]));
 
-function createViews({ WebContentsView, win, preload, homePage, log = () => {} }) {
-  const map = new Map();                                    // id → { view, rect, wanted }
+function createViews({ WebContentsView, win, preload, homePage, log = () => {}, scale = () => 1 }) {
+  const map = new Map();                                    // id → { view, rect, wanted, scaled }
+  // ui.scale (the phone's Kezelőfelület mérete): the home view and the in-shell apps follow it; web tabs keep their own zoom (lib/web.js)
+  const scaleWc = wc => { try { if (wc && !wc.isDestroyed()) wc.setZoomFactor(scale()); } catch (e) {} };
+  const follow = wc => { scaleWc(wc); wc.on('did-finish-load', () => scaleWc(wc)); };
   let hidden = false, webSeq = 0;
 
   const alive = e => e && !win.isDestroyed() && !(e.view.webContents && e.view.webContents.isDestroyed());
@@ -29,12 +32,13 @@ function createViews({ WebContentsView, win, preload, homePage, log = () => {} }
     const view = new WebContentsView({
       webPreferences: { preload, contextIsolation: true, nodeIntegration: false, sandbox: true },
     });
-    const e = { view, rect: { x: 0, y: 0, w: 0, h: 0 }, wanted: false };
+    const e = { view, rect: { x: 0, y: 0, w: 0, h: 0 }, wanted: false, scaled: true };
     map.set(id, e);
     win.contentView.addChildView(view);
     view.setVisible(false);                                 // hidden until the frame reports a rect
     const wc = view.webContents;
     wc.setWindowOpenHandler(() => ({ action: 'deny' }));    // links go through act ids
+    follow(wc);
     const url = require('url').pathToFileURL(homePage).href;
     wc.on('will-navigate', (ev, u) => { if (u.split('#')[0] !== url) ev.preventDefault(); });
     wc.loadFile(homePage);
@@ -85,10 +89,11 @@ function createViews({ WebContentsView, win, preload, homePage, log = () => {} }
     if (typeof id !== 'string' || !/^app:[a-z0-9][a-z0-9.-]{0,59}$/.test(id)) return null;
     if (map.has(id)) return { id, view: map.get(id).view };
     const view = new WebContentsView({ webPreferences: webPrefs('persist:vrg-app') });
-    map.set(id, { view, rect: { x: 0, y: 0, w: 0, h: 0 }, wanted: false });
+    map.set(id, { view, rect: { x: 0, y: 0, w: 0, h: 0 }, wanted: false, scaled: true });
     win.contentView.addChildView(view);
     view.setVisible(false);
     const wc = view.webContents;
+    follow(wc);
     const out = u => { if (/^https?:\/\//i.test(String(u))) { try { onLink(String(u)); } catch (e) {} } };
     wc.setWindowOpenHandler(({ url: u }) => { if (!sameApp(u)) out(u); return { action: 'deny' }; });
     wc.on('will-navigate', (ev, u) => { if (!sameApp(u)) { ev.preventDefault(); out(u); } });
@@ -121,10 +126,11 @@ function createViews({ WebContentsView, win, preload, homePage, log = () => {} }
     } catch (err) { log('view destroy failed', id); }
     return true;
   }
+  function rescale() { for (const e of map.values()) if (e.scaled && alive(e)) scaleWc(e.view.webContents); }
   function destroyAll() { for (const id of [...map.keys()]) destroy(id); }
 
   return {
-    createLocal, createWeb, createMailView, createApp, setBounds, hideAll, showAll, destroy, destroyAll,
+    createLocal, createWeb, createMailView, createApp, setBounds, hideAll, showAll, destroy, destroyAll, rescale,
     has: id => map.has(id), ids: () => [...map.keys()], get: id => (map.has(id) ? map.get(id).view : null),
     rect: id => (map.has(id) ? { ...map.get(id).rect } : null), isHidden: () => hidden,
   };
