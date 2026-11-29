@@ -688,6 +688,15 @@ ipc.register('watch', 'answer', { account: sessAcc, session: sessId, key: types.
 // Kokpit (WP-64): the agents and skills a dressed prompt may name — names and one-line descriptions only, never a path
 const harnessLists = require(path.join(path.resolve(REPO_DIR), 'PromptHarness', 'lists.js'));
 ipc.register('harness', 'lists', {}, async () => harnessLists.lists({ dirs: harnessLists.defaultDirs(path.resolve(REPO_DIR), os.homedir()) }));
+// Kokpit Path view (WP-68): the hooks and the start mode a new session gets, from the settings files main can read — names only (no command,
+// no path). The account's own settings apply everywhere; the repo's .claude settings only to a session started in the repo.
+const kokpitEnv = require(path.join(path.resolve(REPO_DIR), 'PromptHarness', 'env.js'));
+ipc.register('kokpit', 'env', { account: types.enum('A', 'B') }, async p => {
+  const acc = [{ id: 'A', dir: path.join(os.homedir(), '.claude') }, { id: 'B', dir: path.join(path.resolve(FULL_DIR), 'home', 'claude-account-b') }];
+  const dir = (acc.find(a => a.id === (p.account || 'A')) || acc[0]).dir;
+  const proj = path.join(path.resolve(REPO_DIR), '.claude');
+  return kokpitEnv.readEnv({ user: [path.join(dir, 'settings.json')], project: [path.join(proj, 'settings.json'), path.join(proj, 'settings.local.json')], accounts: acc, account: p.account || 'A' });
+}, { optional: ['account'] });
 
 // Vezérlő (WP-52): one prompt box → the Előszűrő (Prefilter/, offline) → a new Claude Code session with the dressed prompt. The page names
 // attachment ids ('a<n>') that main issued from its own dialog, the recent list, a preset folder or a camera photo; never a path.

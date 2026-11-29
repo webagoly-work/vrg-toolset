@@ -1004,3 +1004,82 @@ The Founder's ask: a one-cell window looked janky, showing a cropped corner of i
     - the terminal face shows the pulse, the title, 55% and the graph from fed events.
   - Full suite: 559 pass. The one failure (`wp-58`, no glyph for the new `kocka` catalog item) predates this change.
   - `wp-35`'s channel count goes 150 → 152.
+
+## WP-68 The Kokpit's Path view (Útvonal) (2026-11-29, cloud session)
+
+*From `docs/desktop/WORKLINE-KOKPIT-PATH.md`. The Founder's ask: an optional view in the Kokpit that draws what is in the prompt now
+and in what order, and the path it travels, with every harness element on that path ticked (or not) as it applies. "A simple
+representation will suffice, but keep it in line with the other styles."*
+
+- **The Founder's answers (Hungarian forms):**
+  - Direction: neither A nor B alone. A switch flips between them: horizontal under the board, or vertical down the board's right edge.
+  - Where: B. In the Kokpit, and also as a small read-only strip in the Vezérlő's section 1 when the Kokpit is closed.
+  - Unknown stations: A. Drawn hollow with "nem ismert", never ticked.
+  - Checkpoint, round 1: B, more compact. Round 2: A, yes. Now a station's item list shows only on hover or keyboard focus, and the
+    strip is one line high.
+- **The picture:** the prompt is a current. It enters at "Kérés" and runs through nine stations into "Claude":
+  - Kokpit-szakaszok, Ütközések, Előszűrő, Mappa / CLAUDE.md, Hookok, Engedélyek, Skillek / GO, Memória / Verem, Claude.
+  - A lit station sits on the wire. One that does not apply hangs off it on a dashed stub: the path visibly passes it by. An unknown
+    one is drawn the same way, hollow. Warn is amber and block is red.
+  - Under the path, the **prompt strip** shows the assembled prompt's slots in order (head → pre → request → mid → request → post →
+    tail). Each slot is as wide as its text and labelled with the sections that wrote it.
+- **Every tick has a source.** Nothing is guessed:
+  - From the workspace: sections and their counts, conflicts (`engine.check`), the target, the account and the prompts after it.
+  - From the Előszűrő, the Vezérlő only (`gate.analyze` on the assembled prompt, 600 ms after the last change):
+    - the verdict and score against the threshold;
+    - the folder (repo with CLAUDE.md, or the free folder);
+    - GO codephrases;
+    - Stack anchors.
+  - From main's settings (`kokpit.env`, new): the hooks and the start mode.
+    - Project hooks run only when the session starts in the repo.
+    - Permissions warn when a plan-only (or `dontAsk`) start mode meets acting switches.
+    - Folder warns when "Nincs projektkontextus" still starts in the repo, or "Házirend" starts where there is no CLAUDE.md.
+  - Without a source (the standalone page), a station is `unknown`. The memory index has no source yet anywhere, so it stays unknown.
+- **New files:**
+  - `PromptHarness/path.js`: the model, UMD. `path(ws, gate?, env?)` → `{ stations, strip, total }`; `explain(station, ws)` → the click's
+    one-line note and the board section it scrolls to.
+  - `PromptHarness/env.js`: the settings reader, names only.
+    - A hook is named by its script's folder and file name (`Prefilter/hook`), never by its command or a path.
+    - The start mode is `permissions.defaultMode`: local beats project beats user.
+  - `PromptHarness/pathview.js`: the drawing. DOM plus inline SVG Fényjel glyphs (`control`, `vault`, `stack`, `claude`), and
+    two-letter monograms elsewhere (ÜT, ES, MD, HK, GO).
+- **The Kokpit:**
+  - An "Útvonal" switch in the top bar, and ⇅ / ⇆ for the direction. Both are saved in the workspace as `ui: { path, dir }`. The
+    format stays `vrg-harness-workspace` v1: the field is optional and an older reader drops it.
+  - The view redraws on every switch change (there is no animation loop).
+  - Hover links:
+    - a strip segment lights its sections on the board;
+    - a station lights the switches that feed it;
+    - a switch lights its strip segment and stations.
+  - A click (or Enter) on a station shows its one-line explanation and scrolls the board to its section, where it has one. Clicking
+    again clears the note. Nothing on the path changes a switch.
+- **The Vezérlő:**
+  - The Kokpit gets `analyze` and `env`.
+  - With the Kokpit closed and Útvonal on, section 1 shows the compact path: the saved Kokpit work plus the box's live verdict.
+  - Clicking the compact path only opens the Kokpit.
+- **The standalone page:** `serve.js` serves `path.js`, `pathview.js` and `/icons.js` (the shared Fényjel set), and `/api/env` (all
+  unknown, by design).
+- **Style:** only existing tokens.
+  - Mélyvíz: `--mv-accent` lit, `--mv-faint` dim, `--mv-warn`, `--mv-crit`. The WP-66 palettes therefore recolour it with no extra code.
+  - Fényjel: `--fj-*` tokens, and each station wears its family colour (`--fj-hue`).
+  - The Kokpit's own fallbacks apply on the standalone page.
+- **Fixed in passing:** the standalone Kokpit printed "null" at the right of its top bar. `replaceChildren` wrote the missing ✕ button
+  as text.
+- **Tests:**
+  - `PromptHarness/test/path.test.js` (8): the station order and states; a template's ticks; standalone = unknown; a hard conflict →
+    block, a soft one → warn; with the gate and env (folder, hooks per folder, mode, codephrases, anchors); the plan-mode warning; the
+    strip order and labels and a moved section; `ui` in the workspace; the click explanations and a locked section.
+  - `Dashboard/test/wp-68.test.js` (4): hook names never carry a path; `readEnv` on fixture files (BOM, bad JSON, a missing file,
+    scopes, mode precedence); the wiring; the frame page's rules (no fetch, no HTML strings, colours only from tokens).
+  - `wp-35` pins 154 channels (`kokpit.env`).
+  - Checked in Chromium (Playwright): the hover links both ways; a click note, the scroll and the keyboard; the direction switch; the
+    standalone server (9 stations, external ones unknown, the switch saved in localStorage); computed colours (lit = `--mv-accent`,
+    unknown = `--mv-faint`, a Fényjel family colour per station).
+  - Here, with no Electron or H:, `node --test Dashboard/test/wp-*.test.js` gives 414 pass / 69 fail. A clean checkout gives the same
+    69 failures (Windows paths, H: fixtures, vendored libs), so this change adds none.
+- **Not run yet (needs H:):** the `wp-68` probe (`Dashboard/shell/selftest/wp-68.js`).
+  - What it does: Vezérlő → Kokpit → Útvonal → template; the computed colours under Mélyvíz, Korallzátony, Sekély víz and Fényjel;
+    the direction switch; a station click; the compact path.
+  - What it writes: `kokpit-path-melyviz.png` and `kokpit-path-fenyjel.png` with `VRG_SHOTS`.
+  - Also not run: `node Dashboard/test/run.js --all`.
+- **Not done:** the rename Kokpit → Szerelőasztal / Útvonal → Áramút waits for the Founder's word (the workline's "Naming").

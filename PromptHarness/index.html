@@ -11,6 +11,9 @@
 <div id="kp"></div>
 <script src="catalog.js"></script>
 <script src="engine.js"></script>
+<script src="icons.js"></script>
+<script src="path.js"></script>
+<script src="pathview.js"></script>
 <script src="cockpit.js"></script>
 <script>
   'use strict';
@@ -18,6 +21,7 @@
   VRGCockpit.mount(document.getElementById('kp'), {
     store: { load: () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }, save: ws => localStorage.setItem(KEY, JSON.stringify(ws)) },
     lists: () => fetch('/api/lists', { cache: 'no-store' }).then(r => r.json()),
+    env: () => fetch('/api/env', { cache: 'no-store' }).then(r => r.json()),   // the Path view: all unknown on the standalone page
   });
 </script>
 </body>
