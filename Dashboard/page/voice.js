@@ -105,8 +105,27 @@
       rec.len = 0;
     }
     t.dataset.voice = 'live';
+    rec.loc = locatorOf(t);
+  }
+  // a pane may draw itself again while the key is held (the Vezérlő does once its first data arrives): the box we write into is then
+  // detached and a new one stands in its place. Find it again by its pane and role, and go on there (the words said so far included).
+  function locatorOf(t) {
+    const pane = t.closest && t.closest('[data-pane]');
+    const role = t.dataset.role ? '[data-role="' + t.dataset.role + '"]' : t.id ? '#' + CSS.escape(t.id) : t.name ? t.tagName.toLowerCase() + '[name="' + t.name + '"]' : '';
+    if (!role) return null;
+    return pane && pane.dataset.kind ? '[data-pane][data-kind="' + pane.dataset.kind + '"] ' + role : role;
+  }
+  function relocate(rec) {
+    if (!rec.loc || rec.span) return false;
+    let n = null; try { n = document.querySelector(rec.loc); } catch (e) {}
+    if (!n || n === rec.target || !n.isConnected || !isTextTarget(describe(n))) return false;
+    rec.start = Math.min(rec.start, n.value.length); rec.len = 0; rec.target = n;
+    n.dataset.voice = 'live';
+    if (document.activeElement !== n && n.focus) n.focus();
+    return true;
   }
   function fieldShow(rec, text, final) {
+    if (rec.target && !rec.target.isConnected) relocate(rec);
     const t = rec.target;
     if (!t || !t.isConnected) return;
     if (rec.span) {

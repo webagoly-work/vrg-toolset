@@ -3,6 +3,7 @@
 //   node Voice/fetch.js --list                 what is pinned, what is installed
 //   node Voice/fetch.js                        the engine + the default model
 //   node Voice/fetch.js engine small turbo     these
+//   node Voice/fetch.js engine-cuda            the NVIDIA build (voice.engine = auto prefers it once installed)
 //   node Voice/fetch.js --pin turbo            accept a file whose sha256 is still null in the manifest, and write the hash into it
 //   --full <dir>                               the Full folder (default: the repo's parent, or VRG_FULL)
 // Every download is hashed while it streams; a hash that does not match the manifest stops the install (the file is deleted). A null
@@ -19,8 +20,10 @@ const FULL = path.resolve(opt('--full') || process.env.VRG_FULL || path.dirname(
 const ROOT = path.join(FULL, 'tools', 'voice');
 
 const readManifest = () => JSON.parse(fs.readFileSync(MANIFEST, 'utf8'));
-function entries(m) { return [{ kind: 'engine', ...m.engine, id: 'engine' }, ...m.models.map(x => ({ kind: 'model', ...x }))]; }
+function entries(m) { return [{ kind: 'engine', ...m.engine, id: 'engine' }, ...(m.engineCuda ? [{ kind: 'engine', ...m.engineCuda, id: 'engine-cuda' }] : []), ...m.models.map(x => ({ kind: 'model', ...x }))]; }
 function installed() { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'installed.json'), 'utf8')); } catch (e) { return { engine: null, models: {} }; } }
+// a file already in download/ (an earlier run stopped after the download) is used again when its hash is the pinned one
+function hashFile(p) { return new Promise((res, rej) => { const h = crypto.createHash('sha256'); fs.createReadStream(p).on('data', d => h.update(d)).on('end', () => res(h.digest('hex'))).on('error', rej); }); }
 
 async function download(url, dest) {
   fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -56,17 +59,22 @@ function findFile(dir, name) {
 async function install(e, pin) {
   const tmp = path.join(ROOT, 'download', e.kind === 'engine' ? e.asset : e.file);
   console.log((e.kind === 'engine' ? 'engine ' + e.repo + ' ' + e.tag : 'model ' + e.id + ' (' + e.sizeMB + ' MB)') + ' ← ' + e.url);
-  const d = await download(e.url, tmp);
+  let d = null;
+  if (e.sha256 && fs.existsSync(tmp) && await hashFile(tmp) === e.sha256) { console.log('  already downloaded, hash ok'); fs.renameSync(tmp, tmp + '.part'); d = { part: tmp + '.part', sha256: e.sha256, bytes: fs.statSync(tmp + '.part').size }; }
+  else d = await download(e.url, tmp);
   if (e.sha256 && e.sha256 !== d.sha256) { fs.rmSync(d.part, { force: true }); throw new Error('sha256 mismatch for ' + e.id + ': got ' + d.sha256); }
   if (!e.sha256 && !pin) { fs.rmSync(d.part, { force: true }); throw new Error(e.id + ' has no sha256 in the manifest; it was ' + d.sha256 + '. Check the source, then run again with --pin ' + e.id); }
   fs.renameSync(d.part, tmp);
   const inst = installed();
   if (e.kind === 'engine') {
-    const dir = path.join(ROOT, 'bin', e.tag);
+    const dir = path.join(ROOT, 'bin', e.dir || e.tag);
     unzip(tmp, dir);
     const exe = findFile(dir, e.exe) || findFile(dir, e.exe.replace(/\.exe$/, ''));
     if (!exe) throw new Error(e.exe + ' is not in ' + e.asset + ' (the release may have renamed it: look inside ' + dir + ')');
-    inst.engine = { tag: e.tag, exe: path.relative(ROOT, exe), sha256: d.sha256 };
+    const rec = { tag: e.tag, exe: path.relative(ROOT, exe), sha256: d.sha256 };
+    inst.engines = inst.engines || {};
+    inst.engines[e.id] = rec;
+    if (e.id === 'engine') inst.engine = rec;                       // the CPU build stays inst.engine (older readers know only that)
     fs.rmSync(tmp, { force: true });
   } else {
     const dest = path.join(ROOT, 'models', e.file);
@@ -78,7 +86,7 @@ async function install(e, pin) {
   fs.writeFileSync(path.join(ROOT, 'installed.json'), JSON.stringify(inst, null, 1));
   if (!e.sha256 && pin) {                                            // write the pin into the manifest (the user commits it)
     const m = readManifest();
-    if (e.kind === 'engine') m.engine.sha256 = d.sha256; else m.models.find(x => x.id === e.id).sha256 = d.sha256;
+    if (e.id === 'engine-cuda') m.engineCuda.sha256 = d.sha256; else if (e.kind === 'engine') m.engine.sha256 = d.sha256; else m.models.find(x => x.id === e.id).sha256 = d.sha256;
     fs.writeFileSync(MANIFEST, JSON.stringify(m, null, 2) + '\n');
     console.log('  pinned ' + e.id + ' sha256 ' + d.sha256 + ' in Voice/voice-manifest.json — commit it.');
   }
@@ -91,7 +99,7 @@ if (require.main === module) {
   (async () => {
     const m = readManifest(), list = entries(m), inst = installed();
     if (argv.includes('--list')) {
-      for (const e of list) console.log((e.kind === 'engine' ? 'engine ' : 'model  ') + e.id.padEnd(8) + (e.sha256 ? ' pinned  ' : ' UNPINNED') + '  ' + (e.kind === 'engine' ? (inst.engine ? 'installed ' + inst.engine.exe : '-') : (inst.models && inst.models[e.id] ? 'installed' : '-')));
+      for (const e of list) console.log((e.kind === 'engine' ? 'engine ' : 'model  ') + e.id.padEnd(12) + (e.sha256 ? ' pinned  ' : ' UNPINNED') + '  ' + (e.kind === 'engine' ? ((inst.engines && inst.engines[e.id]) || (e.id === 'engine' && inst.engine) ? 'installed ' + ((inst.engines && inst.engines[e.id]) || inst.engine).exe : '-') : (inst.models && inst.models[e.id] ? 'installed' : '-')));
       console.log('root: ' + ROOT);
       return;
     }

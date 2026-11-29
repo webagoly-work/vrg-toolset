@@ -4,6 +4,9 @@ Hold a key, speak Hungarian or English, and the words appear live in a text box 
 edited. In the Vezérlő it goes through the Előszűrő only when you press Küldés. Everything runs on this machine. The text only ever
 goes into the VRG Asztal's own text boxes: never into a web page, a browser tab, an in-shell app view or another program.
 
+**The user manual is [`docs/voice/DICTATION.md`](../docs/voice/DICTATION.md)** (turning it on, the key, the settings, what to do when
+something goes wrong). This file is the developer side.
+
 Layer 2 (WP-55, the voice command overlay) uses the same recordings in **command** mode. Its files are `Voice/command/`,
 `Dashboard/page/voicecmd.*` and `Dashboard/test/wp-55.test.js`.
 

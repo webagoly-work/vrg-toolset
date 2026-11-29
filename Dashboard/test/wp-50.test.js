@@ -194,3 +194,22 @@ test('the Munkavászon opens one session: #s=<uuid> in the page, ?s=<uuid> on /a
   const srv = fs.readFileSync(path.join(REPO, 'SessionCanvas', 'serve.js'), 'utf8');
   assert.match(srv, /sessions\(want\)/);
 });
+
+test('live markers: <config>/sessions/<pid>.json with a running pid makes an old transcript live; a dead pid or a bad marker does not', () => {
+  const fx = fixture();
+  const d = path.join(fx.a, 'sessions'); fs.mkdirSync(d, { recursive: true });
+  fs.writeFileSync(path.join(d, '100.json'), JSON.stringify({ pid: 100, sessionId: ID1, status: 'idle' }));          // alive: ID1 is 3 h old
+  fs.writeFileSync(path.join(d, '200.json'), JSON.stringify({ pid: 200, sessionId: ID3, status: 'busy' }));          // a dead pid
+  fs.writeFileSync(path.join(d, '300.json'), JSON.stringify({ pid: 300, sessionId: '../x' }));                        // not an id
+  fs.writeFileSync(path.join(d, '300.abc.key'), 'secret');                                                           // never read
+  fs.writeFileSync(path.join(d, 'junk.json'), '{');
+  const reads = [];
+  const wrapFs = { ...fs, readFileSync: (p, ...r) => { reads.push(path.basename(String(p))); return fs.readFileSync(p, ...r); } };
+  const s = createSessions({ roots: [{ account: 'A', dir: fx.a }, { account: 'B', dir: fx.b }], now: () => NOW, fs: wrapFs, alive: pid => pid === 100 || pid === 300 });
+  const live = Object.fromEntries(s.list().sessions.map(x => [x.session, x.live]));
+  assert.deepStrictEqual([live[ID1], live[ID2], live[ID3]], [true, true, false]);
+  assert.ok(!reads.some(f => f.endsWith('.key')), 'a .key file was read');
+  const { claudeterm } = recorder();
+  const s2 = createSessions({ roots: [{ account: 'A', dir: fx.a }], now: () => NOW, alive: pid => pid === 100, claudeterm });
+  assert.strictEqual(s2.resume({ account: 'A', session: ID1 }).err, 'live', 'an idle window that is still open is not resumed twice');
+});

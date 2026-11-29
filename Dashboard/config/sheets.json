@@ -45,6 +45,23 @@
       { "open": "pane:term", "state": { "prof": "claude-a" }, "c": 2, "r": 2, "w": 2, "h": 2 },
       { "open": "pane:git", "state": {}, "c": 0, "r": 3, "w": 1, "h": 1 },
       { "open": "cat:divergence", "state": {}, "c": 1, "r": 3, "w": 1, "h": 1 }
+    ] },
+    { "id": "figyelo", "hu": "Figyelő", "en": "Watch", "level": "dev", "focus": 1, "wins": [
+      { "open": "cat:sessions", "state": {}, "c": 0, "r": 0, "w": 1, "h": 1 },
+      { "open": "cat:figyelo", "state": {}, "c": 1, "r": 0, "w": 1, "h": 1 },
+      { "open": "cat:kokpit", "state": {}, "c": 2, "r": 0, "w": 1, "h": 1 },
+      { "open": "pane:controller", "state": {}, "c": 3, "r": 0, "w": 1, "h": 1 },
+      { "open": "cat:layer.a", "state": {}, "c": 0, "r": 1, "w": 1, "h": 1 },
+      { "open": "cat:layer.u", "state": {}, "c": 1, "r": 1, "w": 1, "h": 1 },
+      { "open": "cat:layer.l", "state": {}, "c": 2, "r": 1, "w": 1, "h": 1 },
+      { "open": "cat:threadboard", "state": {}, "c": 3, "r": 1, "w": 1, "h": 1 },
+      { "open": "cat:divergence", "state": {}, "c": 0, "r": 2, "w": 1, "h": 1 },
+      { "open": "cat:signalboard", "state": {}, "c": 1, "r": 2, "w": 1, "h": 1 },
+      { "open": "cat:testwall", "state": {}, "c": 2, "r": 2, "w": 1, "h": 1 },
+      { "open": "cat:layer.r", "state": {}, "c": 3, "r": 2, "w": 1, "h": 1 },
+      { "open": "pane:term", "state": { "prof": "claude-a" }, "c": 0, "r": 3, "w": 1, "h": 1 },
+      { "open": "pane:git", "state": {}, "c": 1, "r": 3, "w": 1, "h": 1 },
+      { "open": "pane:web", "state": { "tabs": ["https://claude.ai/code", "https://github.com/webagoly-work/vrg-toolset/actions", "https://github.com/webagoly-work/vrg-toolset/branches", "https://github.com/webagoly-work/vrg-toolset/commits/main"], "active": 0 }, "c": 2, "r": 3, "w": 2, "h": 1 }
     ] }
   ]
 }

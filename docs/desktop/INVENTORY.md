@@ -5,9 +5,9 @@
 
 | Source | Rows |
 |---|---:|
-| START registry (launcher/vrg-menu.json) | 183 |
+| START registry (launcher/vrg-menu.json) | 186 |
 | Features map (notes/features, outside git) | 105 |
-| VRG Irányítópult (Dashboard/) | 102 |
+| VRG Irányítópult (Dashboard/) | 103 |
 | Varler Console pages | 51 |
 | VRG Mobile features | 75 |
 | VRG Stack | 36 |
@@ -16,11 +16,11 @@
 | Agents, hooks, MCP | 17 |
 | Firmware | 4 |
 | Shared libraries | 10 |
-| Docs packs + GO phrases | 32 |
-| Top-level folders + launcher parts | 36 |
-| **Total** | **684** |
+| Docs packs + GO phrases | 33 |
+| Top-level folders + launcher parts | 37 |
+| **Total** | **690** |
 
-## START registry (launcher/vrg-menu.json) (183)
+## START registry (launcher/vrg-menu.json) (186)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
@@ -114,7 +114,7 @@
 | `menu:proj:L/R` | VRG Mobile · Leírás | START L R · {repo}\Mobile\mobile.cmd | start.action | projects/L | README.md |
 | `menu:proj:L/P` | VRG Mobile · Alkalmazás archiválása | START L P · {repo}\Mobile\mobile.cmd | start.action | projects/L | a telefon appja (APK + manifest) a Backup\installers\android mappába |
 | `menu:proj:L/O` | VRG Mobile · Mappa megnyitása | START L O · | start.action | projects/L |  |
-| `menu:proj:W` | Varler Console | START W (submenu) | start.project | projects | terepi konzol, :8133 · I időjárás · B böngésző |
+| `menu:proj:W` | Varler Console | START W (submenu) | start.project | projects | terepi konzol, :8133 · I időjárás · B böngésző · K kocka |
 | `menu:proj:W/S` | Varler Console · Indítás | START W S · server console | start.action | projects/W | :8133 |
 | `menu:proj:W/R` | Varler Console · Ügynöknyom közvetítő | START W R · server trace-relay | start.action | projects/W | :8134 |
 | `menu:proj:W/T` | Varler Console · Teszt | START W T · {npm} test | start.action | projects/W | npm test |
@@ -122,6 +122,7 @@
 | `menu:proj:W/O` | Varler Console · Mappa megnyitása | START W O · | start.action | projects/W |  |
 | `menu:proj:W/I` | Varler Console · VRG Időjárás | START W I · | start.action | projects/W | többforrású előrejelzés, munkaablak, riasztás |
 | `menu:proj:W/B` | Varler Console · VRG Böngésző | START W B · {repo}\Browser\dist\vrg-bongeszo.html | start.action | projects/W | kezdőlap, kereső, könyvjelzők, olvasó · :8812 |
+| `menu:proj:W/K` | Varler Console · VRG Kocka | START W K · | start.action | projects/W | 200 m-es térkép-kocka holo pontfelhőként (Térkép-ág, K0) |
 | `menu:proj:V` | Vendor | START V (submenu) | start.project | projects | lista · letöltés |
 | `menu:proj:V/L` | Vendor · Komponensek listája | START V L · {node} tools\fetch-vendor.js --list | start.action | projects/V |  |
 | `menu:proj:V/D` | Vendor · Komponensek letöltése | START V D · {node} tools\fetch-vendor.js --all ; {node} tools\fetch-vendor.js --sync-page | start.action | projects/V | hálózat kell, külön ablak |
@@ -194,6 +195,7 @@
 | `menu:prog:D` | ChromeDriver | {full}\tools\chromedriver\chromedriver.exe | program | programs | optional |
 | `menu:prog:I` | Telepítők mappa |  | program | programs |  |
 | `menu:prog:W` | wifi-heatmapper mappa |  | program | programs |  |
+| `menu:prog:V` | Karantén VM | {repo}\Containment\CONTAIN.cmd | program | programs |  |
 | `repo:Planner` | Repo · Planner | {repo} | repo | repos |  |
 | `repo:heatmapper` | Repo · heatmapper | {full}\wifi-heatmapper | repo | repos |  |
 | `menu:backup:1` | BACKUP · Szinkron most | BACKUP.cmd 1 · action backup-sync | backup.item | backup | git + munkamappák |
@@ -206,6 +208,7 @@
 | `menu:otg:2` | OTG · Meghajtó választása | OTG.cmd 2 · phase 3.6 | otg.item | otg |  |
 | `menu:otg:3` | OTG · Másolás + ellenőrzés | OTG.cmd 3 · phase 3.6 | otg.item | otg |  |
 | `menu:otg:4` | OTG · Biztonságos leválasztás | OTG.cmd 4 · phase 3.6 | otg.item | otg |  |
+| `menu:otg:5` | OTG · Karantén VM a pendrive-ra | OTG.cmd 5 · powershell.exe | otg.item | otg | a kit + a letöltött VM, ellenőrzéssel |
 | `menu:otg:O` | OTG · OTG mappa | OTG.cmd O · | otg.item | otg |  |
 
 ## Features map (notes/features, outside git) (105)
@@ -318,7 +321,7 @@
 | `feat:x10` | FlyBrainLab |  | program · tier 2 | Third-party programs | Neuro research tool, repaired without reinstall; use hemibrain. |
 | `feat:x11` | Android toolchain | Mobile/mobile.cmd | program · tier 3 | Third-party programs | Gradle and adb for VRG Mobile; no JDK yet for the Console APK. |
 
-## VRG Irányítópult (Dashboard/) (102)
+## VRG Irányítópult (Dashboard/) (103)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
@@ -376,6 +379,7 @@
 | `dashlib:ctx` | lib/ctx.js | Dashboard/shell/lib/ctx.js | module | shell/lib | ctx.js — "Csomag" (WP-22): VRG Stack node clusters as context packs, and "send to Claude" (API.md vrg.ctx). |
 | `dashlib:desk` | lib/desk.js | Dashboard/shell/lib/desk.js | module | shell/lib | desk.js — the VRG Asztal's two primary views, as pure functions shared by main (CommonJS) and the frame page (window.VRGDeskLib). |
 | `dashlib:eyes` | lib/eyes.js | Dashboard/shell/lib/eyes.js | module | shell/lib | eyes.js — Szem (WP-56): main's side of reading the screen, read-only. Wraps Voice/screen/screen.js (the UI Automation helper, OCR, |
+| `dashlib:frameperms` | lib/frameperms.js | Dashboard/shell/lib/frameperms.js | module | shell/lib | frameperms.js — what the Asztal's own pages (the frame, the answer window, the Post-it: the default session, file:// pages) may use. |
 | `dashlib:fsops` | lib/fsops.js | Dashboard/shell/lib/fsops.js | module | shell/lib | fsops.js — file operations as jobs (WP-12): copy, move, rename, mkdir, trash. Everything goes through handles and roots. |
 | `dashlib:fsview` | lib/fsview.js | Dashboard/shell/lib/fsview.js | module | shell/lib | fsview.js — look at a file and hand it to a program (WP-13): read, open, reveal, edit, copyPath. Handles in, display strings out. |
 | `dashlib:gate` | lib/gate.js | Dashboard/shell/lib/gate.js | module | shell/lib | gate.js — the Vezérlő's engine (WP-52): attachments, the Előszűrő (Prefilter/) verdict, and a new Claude Code session with the dressed prompt. |
@@ -691,7 +695,7 @@
 | `lib:vrg-events` | vrg-events | shared/vrg-events | library | shared |  |
 | `lib:vrg-ui-kit` | vrg-ui-kit | shared/vrg-ui-kit | library | shared | VRG UI Kit v1.1 — "Mérőpult" |
 
-## Docs packs + GO phrases (32)
+## Docs packs + GO phrases (33)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
@@ -716,6 +720,7 @@
 | `doc:sketcher` | docs/sketcher | docs/sketcher | docs pack | docs |  |
 | `doc:solomon` | docs/solomon | docs/solomon | docs pack | docs |  |
 | `doc:visual` | docs/visual | docs/visual | docs pack | docs |  |
+| `doc:voice` | docs/voice | docs/voice | docs pack | docs |  |
 | `doc:workflow` | docs/workflow | docs/workflow | docs pack | docs |  |
 | `go:city` | GO CITY | GO-CITY.md | codephrase brief | GO | GO CITY — VRG Kódváros (the codebase as a city, the live workspace) |
 | `go:cla` | GO CLA | GO-CLA.md | codephrase brief | GO | GO CLA — the CLA job thread (base layer, data layer, v1 + v2 budget plans) |
@@ -728,7 +733,7 @@
 | `go:route` | GO ROUTE | GO-ROUTE.md | codephrase brief | GO | GO ROUTE — new wiring features, with the Budakalász job as the basis and a PCB-style autorouter as the model |
 | `go:variant` | GO VARIANT | GO-VARIANT.md | codephrase brief | GO | GO VARIANT — make a Variant Sketcher for one kind of job |
 
-## Top-level folders + launcher parts (36)
+## Top-level folders + launcher parts (37)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
@@ -738,6 +743,7 @@
 | `dir:Calculator` | Calculator | Calculator/ | top-level folder | repo |  |
 | `dir:CodeCity` | CodeCity | CodeCity/ | top-level folder | repo |  |
 | `dir:Console` | Console | Console/ | top-level folder | repo | Varler Console |
+| `dir:Containment` | Containment | Containment/ | top-level folder | repo | VRG Containment (Karantén VM) |
 | `dir:CoreRef` | CoreRef | CoreRef/ | top-level folder | repo | CoreRef — the BRIDGE core reference database |
 | `dir:Dashboard` | Dashboard | Dashboard/ | top-level folder | repo |  |
 | `dir:Divergence` | Divergence | Divergence/ | top-level folder | repo | Divergence board (Divergencia · jelzőtábla) |

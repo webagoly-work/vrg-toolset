@@ -48,7 +48,15 @@ function huNumber(n) {
 
 // ------------------------------------------------------------ speakable()
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-function detectLang(text) { return HU_HINT.test(String(text || '')) ? 'hu' : 'en'; }
+// an accent is Hungarian; otherwise Hungarian function words are counted against English ones ("a" is both, so it counts for neither:
+// 'This is a test.' used to come out as hu, and SAPI then refused it). A tie is English.
+const HU_WORDS = /\b(az|nem|igen|van|nincs|meg\w*|egy|ez|hogy|itt|ott|kell|lap\w*|ablak\w*|munkamenet\w*|hib\w*)\b/gi;
+const EN_WORDS = /\b(the|is|are|was|this|that|of|to|and|it|you|not|yes|no|done|error|window|sheet|session|open|opened|here|there)\b/gi;
+function detectLang(text) {
+  const s = String(text || '');
+  if (/[áéíóöőúüű]/i.test(s)) return 'hu';
+  return (s.match(HU_WORDS) || []).length > (s.match(EN_WORDS) || []).length ? 'hu' : 'en';
+}
 
 // a terse answer → text a voice can say: markup, emoji and glyphs out; VRG names, acronyms, codes, numbers spelled; ≤ 2 sentences
 function speakable(text, lang) {

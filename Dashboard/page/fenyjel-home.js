@@ -16,7 +16,7 @@
   /** Catalog id → [glyph, family, one word]. A family colours the glyph and its socket; the word sits under the tile. */
   const GLYPHS = {
     planner: ['planner', 'plan', 'Tervező'], rajztar: ['sketch', 'plan', 'Rajztár'], sketcher: ['sketch', 'plan', 'Vázlat'],
-    'sketcher.house3d': ['measure', 'plan', 'Ház 3D'], 'client-preview': ['screen', 'plan', 'Ügyfél'], map: ['map', 'plan', 'Térkép'],
+    'sketcher.house3d': ['measure', 'plan', 'Ház 3D'], 'client-preview': ['screen', 'plan', 'Ügyfél'], map: ['map', 'plan', 'Térkép'], kocka: ['map', 'plan', 'Kocka'],
     jobs: ['pcwin', 'plan', 'Munkák'],
     'workflow-kit': ['quote', 'stock', 'Workflow'], 'calc-panel': ['calc', 'stock', 'Panel'], 'calc-general': ['calc', 'stock', 'Kalkulátor'],
     'calc-led': ['calc', 'stock', 'LED'], inventory: ['inventory', 'stock', 'Készlet'], valena: ['inventory', 'stock', 'Valena'],

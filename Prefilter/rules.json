@@ -228,7 +228,9 @@
     },
     "longPrompt": 900,
     "bumpLong": true,
-    "independentAsk": "haiku"
+    "independentAsk": "haiku",
+    "independentBuild": "haiku",
+    "_independent": "independentAsk / independentBuild: a short (< 400 chars) prompt judged independent, with no anchor, goes to this model (a question; a write-me-a-poem / regex job)."
   },
   "dress": {
     "maxAnchors": 5,

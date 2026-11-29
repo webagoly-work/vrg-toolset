@@ -18,7 +18,7 @@ test('voice lib: off by default; on → start / chunk / stop gives partials and 
   const v = createVoice({ repo: REPO, full: path.join(REPO, '..', 'no-full'), settings: st, emit: (t, d) => events.push([t, d]), env: { VRG_VOICE_ENGINE: 'fake', VRG_VOICE_FAKE_MSPW: '200' } });
   assert.strictEqual((await v.start({ mode: 'dictate' })).err, 'off');
   const s0 = v.status();
-  assert.deepStrictEqual([s0.enabled, s0.engine, s0.key, s0.lang], [false, 'fake', 'F9', 'auto']);
+  assert.deepStrictEqual([s0.enabled, s0.engine, s0.key, s0.lang], [false, 'fake', 'F9', 'en']);
   const s1 = await v.enable(true);
   assert.deepStrictEqual([s1.enabled, s1.ready], [true, true]);
   assert.strictEqual(st.m['voice.enabled'], true);

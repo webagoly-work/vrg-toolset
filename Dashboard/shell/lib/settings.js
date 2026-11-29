@@ -36,7 +36,9 @@ const KEYS = {
   'phone.auto':        { type: v => typeof v === 'boolean', def: false },
   'voice.enabled':     { type: v => typeof v === 'boolean', def: false },           // WP-54 Diktálás: the mic stays warm and the engine resident only when on
   'voice.key':         { type: v => typeof v === 'string' && /^(F([1-9]|1[0-2])|Pause|ScrollLock|Insert|CapsLock|ContextMenu|AltRight|ControlRight)$/.test(v), def: 'F9' },   // the push-to-talk key (held)
-  'voice.lang':        { type: v => v === 'auto' || v === 'hu' || v === 'en', def: 'auto' },
+  'voice.lang':        { type: v => v === 'auto' || v === 'hu' || v === 'en', def: 'en' },   // English first (the Founder, 2026-11-29); auto mis-heard hu as pt / en in the bench
+  'voice.engine':      { type: v => v === 'auto' || v === 'cuda' || v === 'cpu', def: 'auto' },   // auto = the CUDA build when installed (node Voice/fetch.js engine-cuda), else the CPU one
+  'voice.gate':        { type: v => Number.isInteger(v) && v >= 0 && v <= 3000, def: 200 },   // the silence gate: loudest 20 ms RMS a press must reach (0 = off)
   'voice.global':      { type: v => typeof v === 'boolean', def: false },           // WP-56: a global push-to-talk key (press = start, press again = stop) for other programs in front
   'voice.globalKey':   { type: v => typeof v === 'string' && /^(Control\+Alt\+V|Control\+Alt\+B|Alt\+F9|Control\+F9|Pause|ScrollLock)$/.test(v), def: 'Control+Alt+V' },   // not Ctrl+Alt+Space (the overlay mode) or Ctrl+Alt+K (the quick bar)
   'screen.enabled':    { type: v => typeof v === 'boolean', def: false },           // WP-56 Szem: read the screen (UI Automation, OCR), read-only

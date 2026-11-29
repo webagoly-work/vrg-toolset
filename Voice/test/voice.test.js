@@ -129,3 +129,27 @@ test('vocabulary: our names first, unique, under the limit; command phrases afte
   const real = buildVocab({ repo: REPO, maxChars: 600 });           // the real index of this repo
   assert.ok(real.prompt.length <= 600 && real.words.length > 20, JSON.stringify(real.stats));
 });
+
+test('silence gate: a silent press is never decoded and ends empty; speech opens the gate; punctuation-only finals are dropped', async () => {
+  const { peakRms } = require('../engine/wav.js');
+  const tone = (ms, amp) => { const b = Buffer.alloc(Math.round(ms * 16) * 2); for (let i = 0; i < b.length / 2; i++) b.writeInt16LE(Math.round(amp * Math.sin(i / 3)), i * 2); return b; };
+  assert.strictEqual(peakRms(pcm(100)), 0);
+  assert.ok(peakRms(tone(100, 1000)) > 600);
+  const fake = createFake({ script: 'hello there', msPerWord: 100 });
+  const h = createHost({ adapter: fake, auto: false, minMs: 100, gateRms: 200 });
+  h.start('v1', { lang: 'en' });
+  h.push('v1', tone(600, 40)); await h.tick();                           // room noise only
+  const quiet = await h.stop('v1');
+  assert.deepStrictEqual([quiet.text, quiet.silent, fake.calls.length], ['', true, 0]);
+  h.start('v2', { lang: 'en' });
+  h.push('v2', tone(200, 40)); await h.tick();
+  assert.strictEqual(fake.calls.length, 0, 'still closed');
+  h.push('v2', tone(300, 3000)); await h.tick();
+  assert.strictEqual(fake.calls.length, 1, 'open once loud');
+  const said = await h.stop('v2');
+  assert.strictEqual(said.text, 'hello there'); assert.strictEqual(said.silent, undefined);
+  const dots = createHost({ adapter: createFake({ script: ',' }), auto: false });
+  dots.start('v3', {}); dots.push('v3', pcm(500));
+  assert.strictEqual((await dots.stop('v3')).text, '');
+  await h.close(); await dots.close();
+});

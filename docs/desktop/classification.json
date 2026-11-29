@@ -1178,6 +1178,18 @@
    "reason": "is the catalog item `browser`"
   },
   {
+   "id": "menu:proj:W/K",
+   "name": "Varler Console · VRG Kocka",
+   "source": "vrg-menu",
+   "type": "application",
+   "qualifier": "a 200 m map cube as a holographic point cloud",
+   "scope": "open",
+   "level": "user",
+   "parent": "",
+   "unit": "kocka",
+   "reason": "is the catalog item `kocka`"
+  },
+  {
    "id": "menu:proj:V",
    "name": "Vendor",
    "source": "vrg-menu",
@@ -2042,6 +2054,18 @@
    "reason": "third-party program: All (the Desktop has its own browser, files and terminal)"
   },
   {
+   "id": "menu:prog:V",
+   "name": "Karantén VM",
+   "source": "vrg-menu",
+   "type": "third-party application",
+   "qualifier": "",
+   "scope": "open",
+   "level": "all",
+   "parent": "programs",
+   "unit": "",
+   "reason": "third-party program: All (the Desktop has its own browser, files and terminal)"
+  },
+  {
    "id": "repo:Planner",
    "name": "Repo · Planner",
    "source": "vrg-menu",
@@ -2176,6 +2200,18 @@
   {
    "id": "menu:otg:4",
    "name": "OTG · Biztonságos leválasztás",
+   "source": "vrg-menu",
+   "type": "command",
+   "qualifier": "OTG",
+   "scope": "roadmap",
+   "level": "",
+   "parent": "otg",
+   "unit": "",
+   "reason": "OTG phase 3.6, not built"
+  },
+  {
+   "id": "menu:otg:5",
+   "name": "OTG · Karantén VM a pendrive-ra",
    "source": "vrg-menu",
    "type": "command",
    "qualifier": "OTG",
@@ -4096,6 +4132,18 @@
   {
    "id": "dashlib:eyes",
    "name": "lib/eyes.js",
+   "source": "dashboard",
+   "type": "module",
+   "qualifier": "",
+   "scope": "internal",
+   "level": "",
+   "parent": "desktop",
+   "unit": "",
+   "reason": "internal code unit"
+  },
+  {
+   "id": "dashlib:frameperms",
+   "name": "lib/frameperms.js",
    "source": "dashboard",
    "type": "module",
    "qualifier": "",
@@ -7646,6 +7694,18 @@
    "reason": "design, decisions and briefs"
   },
   {
+   "id": "doc:voice",
+   "name": "docs/voice",
+   "source": "docs",
+   "type": "document set",
+   "qualifier": "pack",
+   "scope": "open",
+   "level": "dev",
+   "parent": "docs",
+   "unit": "",
+   "reason": "design, decisions and briefs"
+  },
+  {
    "id": "doc:workflow",
    "name": "docs/workflow",
    "source": "docs",
@@ -7848,6 +7908,18 @@
    "parent": "",
    "unit": "console",
    "reason": "is the catalog item `console`"
+  },
+  {
+   "id": "dir:Containment",
+   "name": "Containment",
+   "source": "folders",
+   "type": "utility",
+   "qualifier": "disposable isolated machine: Windows Sandbox or a portable QEMU VM on a stick",
+   "scope": "open",
+   "level": "dev",
+   "parent": "",
+   "unit": "containment",
+   "reason": "is the catalog item `containment` (dev: shown from dev)"
   },
   {
    "id": "dir:CoreRef",
