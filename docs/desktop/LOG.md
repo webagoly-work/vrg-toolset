@@ -960,3 +960,47 @@ Two small fixes the Founder asked for.
   - The `wp-66` probe drives the real window: a window × click closes it (2 → 1 groups), and Korallzátony gives `--mv-bg` #140a0d with a body background of rgb(20, 10, 13). Sekély víz gives a light frame, Fényjel and Grafit switch the look, and ◐ returns to the own Mélyvíz. At 1.2× the frame zooms to 1.2 and the home view lands at the zoomed rect (167 → 200 px).
   - Full suite: 548 pass, 0 fail; selftest ok.
 - Built in the worktree `wt/desk-fixes` while another session was working on the Vezérlő in main. WP-65 is left for that line.
+
+## WP-67 The 1×1 window face (2026-11-29, local session)
+
+The Founder's ask: a one-cell window looked janky, showing a cropped corner of its page. Instead it now shows a dark face with the window's name, one sentence of context, and whatever is in motion. Design answers, from the Hungarian form:
+- **When:** C, automatic at 1×1 plus a per-window switch.
+- **Background:** B, a dimmed still of the page.
+- **Sentence:** A, automatic, and the window's own note wins.
+- **Activity:** A–D, all four.
+- **Click:** A, full size; Esc goes back.
+
+- **When it shows:**
+  - Automatically on a 1×1 window that isn't full.
+  - Right-click → Összefoglaló lap: Automatikus (1×1-ben) / Mindig / Soha, per window.
+  - The switch is stored in the setting `desk.face` (`{ windowId: 'on' | 'off' }`), not in the Lapok doc. The phone mirrors that doc's format.
+- **The card:** the window's icon and name, then one sentence, chosen in this order:
+  1. the window's own note (the WP-51 label);
+  2. what the pane says: a Claude terminal's session title, a web page's title and host, a note's title and first line, a stack pack's note;
+  3. the START menu's Hungarian `hint` (the catalog's `listFor` now carries it), then the catalog qualifier;
+  4. a sentence per window kind.
+- **What moves:**
+  - **Working pulse:** a Claude title spinner, a busy terminal, a running chat, a busy Vezérlő, a loading page, a Hírek refresh, a download.
+  - **Counters:** unread mail, live and total sessions, stack nodes, web tabs.
+  - **Progress bar:** a web tab's download (jobs now carry an optional `view`), or a percentage climbing in a terminal's output. A lone "0% loss" is not progress.
+  - **Activity graph:** 40 two-second samples of terminal output, or of busy time for the other kinds.
+- **The background:**
+  - **Page panes** stay live under a dimmed blur.
+  - **Native views** (web tabs, in-shell apps, the Kezdőlap) are hidden by the frame. The face shows their latest still instead.
+    - Chromium paints nothing for a hidden view, so the still is taken while the view is on screen. Main keeps one small JPEG per view (`layout.snapshot`), refreshed every 30 s for visible views.
+    - The face asks for a still 1.5 s after its window shows its page again.
+    - A window opened straight into its face has no still until it has been shown once.
+- **Click and Esc:**
+  - A click (or Enter) on the face opens the window full.
+  - Esc puts it back, from the page or from inside a native view. Main hands that Esc over through `layout.faceEsc` and before-input-event.
+  - A terminal keeps its own Esc (Claude Code's interrupt); the ⧉ button works there.
+- **Tests:**
+  - `wp-67` (12): the rules, sentences, title, percent, graph, counters, the download view, the catalog hint, and the wiring in the page and main.
+  - The `wp-67` probe runs in the real window:
+    - a 1×1 Jegyzet and a Rajztár app show faces; a 2×2 Posta doesn't;
+    - the switch works both ways;
+    - click → full → Esc → face, for a page pane and from inside the native app;
+    - the app's face shows its still after one showing;
+    - the terminal face shows the pulse, the title, 55% and the graph from fed events.
+  - Full suite: 559 pass. The one failure (`wp-58`, no glyph for the new `kocka` catalog item) predates this change.
+  - `wp-35`'s channel count goes 150 → 152.

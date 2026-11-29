@@ -323,6 +323,44 @@ const deskCmds = {
   },
 };
 const palette = createPalette({ R, acts, log, modules: { 'desk:': deskCmds }, openPane: kind => ipc.emit(win, 'layout', 'open', { kind, state: {} }) });
+
+// WP-67 the 1×1 window face (page/face.js). snapshot: a still of a native view (a web tab, an in-shell app, the Kezdőlap) for the face's
+// background, captured while the view is hidden (stayHidden) and scaled down to a small JPEG; the page names a view id, never a path.
+// faceEsc: the views of the window a face click opened full; their Esc goes back to the frame (before-input-event below), not to the page.
+const viewWc = id => { const w = webHost.has(id) ? webHost.webContents(id) : (views && views.get(id) ? views.get(id).webContents : null); return w && !w.isDestroyed() ? w : null; };
+const faceEscWcs = new Set();
+// Chromium paints nothing for a hidden view (every capture of it is empty), so the still is taken while the view is on screen: a live
+// capture when it is visible, otherwise the last good one. stills keeps one small JPEG per view, refreshed every STILL_MS for the views
+// on screen and on every snapshot call; a view opened straight into its face has none until it has been shown once.
+const stills = new Map(), STILL_MS = 30000;
+async function grabStill(id) {
+  const wc = viewWc(id);
+  if (!wc) return '';
+  try {
+    let img = await wc.capturePage(undefined, { stayHidden: true, stayAwake: false });
+    if (!img || img.isEmpty() || img.getSize().width < 160) return '';
+    if (img.getSize().width > 480) img = img.resize({ width: 480, quality: 'good' });
+    const url = 'data:image/jpeg;base64,' + img.toJPEG(72).toString('base64');
+    stills.set(id, { img: url, at: Date.now() });
+    return url;
+  } catch (e) { return ''; }
+}
+setInterval(() => {
+  if (!win || win.isDestroyed() || win.isMinimized() || !win.isVisible()) return;
+  for (const id of [...(views ? views.ids() : []), ...webHost.ids()]) if (/^(app:|home$|w\d)/.test(id) && (!views.rect(id) || views.rect(id).w > 0)) grabStill(id);
+  for (const id of [...stills.keys()]) if (!viewWc(id)) stills.delete(id);
+}, STILL_MS).unref();
+ipc.register('layout', 'snapshot', { viewId: types.id }, async ({ viewId }) => {
+  if (!viewWc(viewId)) return { ok: false, err: 'not-found', hu: 'Nincs ilyen nézet.' };
+  const live = await grabStill(viewId);
+  const kept = stills.get(viewId);
+  return live ? { img: live, live: true } : kept ? { img: kept.img, at: kept.at } : { img: '' };
+});
+ipc.register('layout', 'faceEsc', { viewIds: types.arr(types.id, 40) }, async ({ viewIds }) => {
+  faceEscWcs.clear();
+  for (const id of viewIds) { const wc = viewWc(id); if (wc) faceEscWcs.add(wc.id); }
+  return { n: faceEscWcs.size };
+});
 ipc.register('layout', 'palette', { open: types.bool }, async ({ open }) => {
   if (open === true) views.hideAll(); else if (open === false) views.showAll();
   if (open === false) return {};
@@ -1207,6 +1245,13 @@ app.on('web-contents-created', (e, wc) => {
   wc.on('dom-ready', () => { if (win && !win.isDestroyed() && wc !== win.webContents) inWorld(wc, deskLib.TAB_RECORDER); });
   wc.on('before-input-event', (ev, input) => {
     if (!win || win.isDestroyed() || wc === win.webContents) return;
+    // WP-67: Esc in a view whose window a face click opened full puts the window back (the page never sees that Esc)
+    if (input.type === 'keyDown' && input.key === 'Escape' && !input.control && !input.alt && !input.shift && !input.meta && faceEscWcs.has(wc.id)) {
+      ev.preventDefault();
+      faceEscWcs.clear();
+      ipc.emit(win, 'desktop', 'faceEsc', {});
+      return;
+    }
     const plain = input.type === 'keyDown' && input.key === deskTap.spec.key && !input.control && !input.alt && !input.shift && !input.meta && !input.isAutoRepeat;
     if (!deskTap.feed(input, Date.now())) { if (plain) firstTap = { wc, ed: editable(wc) }; return; }
     const first = firstTap && firstTap.wc === wc ? firstTap.ed : Promise.resolve(false);
