@@ -8,6 +8,7 @@ const layout = require('./layout.js');
 const desk = require('./desk.js');
 const sheets = require('./sheets.js');
 const netgrade = require('./netgrade.js');
+const PALETTE_IDS = require('../../page/palettes.js').map(p => p.id);   // VRG Mobile's palettes (tools/phone-palettes.js)
 
 const rect = v => !!v && typeof v === 'object' && ['x', 'y', 'width', 'height'].every(k => Number.isFinite(v[k])) && v.width > 0 && v.height > 0;
 
@@ -54,6 +55,8 @@ const KEYS = {
   'web.perms':         { type: permsOk, def: {} },                                        // WP-17: { origin: { 'media': bool, 'clipboard-sanitized-write': bool } }
   'ui.lang':          { type: v => v === 'hu' || v === 'en', def: 'hu' },
   'ui.look':          { type: v => v === 'melyviz' || v === 'grafit' || v === 'fenyjel', def: 'melyviz' },   // the frame's look: Mélyvíz, Grafit (shared/grafit.css) or Fényjel (shared/fenyjel)
+  'ui.palette':       { type: v => v === null || PALETTE_IDS.includes(v), def: null },   // the phone's Megjelenés palette; null = the look's own colours
+  'ui.scale':         { type: v => typeof v === 'number' && v >= 0.8 && v <= 1.3, def: 1 },   // the phone's Kezelőfelület mérete: the frame and the in-shell pages
   'layout.tree':       { type: v => v === null || layout.validate(v).ok, def: null },   // WP-07; null = the default tree
   'desk.level':        { type: v => desk.LEVELS.includes(v), def: 'user' },             // WP-41: User / Dev / All (DESKU-Q04)
   'desk.view':         { type: v => desk.VIEWS.includes(v), def: 'dashboard' },         // WP-41: the last primary view, the boot target

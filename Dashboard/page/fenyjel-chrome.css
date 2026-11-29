@@ -131,6 +131,7 @@ html[data-look="fenyjel"] [data-role="tabs"] .tab { border-right-color: var(--fj
 html[data-look="fenyjel"] [data-role="tabs"] .tab[data-active="1"] { background: var(--fj-deck); box-shadow: inset 0 2px 0 var(--fj-signal); }
 html[data-look="fenyjel"] [data-role="tabs"] button { font: 16px var(--fj-font-pixel); color: var(--fj-ink-3); }
 html[data-look="fenyjel"] [data-role="tabs"] .tab[data-active="1"] button.t { color: var(--fj-ink); }
+html[data-look="fenyjel"] [data-role="tabs"] [data-role="close-group"]:hover { background: color-mix(in srgb, var(--fj-crit) 22%, transparent); color: var(--fj-crit); }
 html[data-look="fenyjel"] [data-role="handle"] { background: radial-gradient(circle, var(--fj-ink-3) .8px, transparent 1.3px) center / 3px 3px; }
 html[data-look="fenyjel"] .split[data-dir="h"] > [data-role="handle"] { background-repeat: no-repeat round; }
 html[data-look="fenyjel"] .split[data-dir="v"] > [data-role="handle"] { background-repeat: round no-repeat; }

@@ -891,3 +891,24 @@ board.*
   - `check-catalog` ok; `check-start` has the same 72 worktree lines.
 - Not checked: the overlay inside the real Electron window, "Mappába" under Electron, and the agent / skill lists through IPC by
   hand.
+
+## WP-66 Window × and the phone's Megjelenés on the Asztal (2026-11-29, local session)
+
+Two small fixes the Founder asked for.
+
+- **The window's ×.** It sits in each window's tab strip, after the two split buttons (| —). It closes that window with every tab in it, and the split collapses into its neighbour. A tab's own × still closes only that tab. Closing the last window leaves one empty panel. It turns red on hover in Mélyvíz and in Fényjel. (`page/layout.js` close-group)
+- **VRG Mobile's Beállítások → Megjelenés on the Asztal** (Beállítások sheet, first section):
+  - **The 13 palettes.** Same names and order as the phone's `Look.PALETTES`. `Dashboard/page/palettes.js` is generated from the phone's own sources (`kit/theme/Melyviz.kt`, `KitTokens.kt`) by `node Dashboard/tools/phone-palettes.js`; `--check` fails on drift.
+    - **Fényjel and Grafit** switch the whole frame look, as the ◐ does.
+    - **Mélyvíz** keeps the Asztal's own colours.
+    - **Every other palette** recolours the Mélyvíz frame. Its colours go onto `<html>` as `--mv-*` values, and the light ones (Sekély víz, Papír) set `color-scheme: light`.
+    - The ◐ now also resets the palette to its look's own. New setting: `ui.palette` (a phone id or null).
+  - **Kezelőfelület mérete, 0.8–1.3×.** New setting: `ui.scale`.
+    - Electron zoom applies it to the frame, the Kezdőlap view and the in-shell apps. Web tabs keep their own per-tab zoom.
+    - The zoom is set again on every load, because Chromium keeps a zoom per origin.
+    - `layout.bounds` multiplies the frame's CSS-pixel rects by the frame zoom, so the embedded views stay aligned.
+- **Tests:**
+  - `wp-66` (9) checks the strip order, the close logic on the real layout lib, that the generated file matches the phone, the token mapping, the settings and the views' rescale.
+  - The `wp-66` probe drives the real window: a window × click closes it (2 → 1 groups), and Korallzátony gives `--mv-bg` #140a0d with a body background of rgb(20, 10, 13). Sekély víz gives a light frame, Fényjel and Grafit switch the look, and ◐ returns to the own Mélyvíz. At 1.2× the frame zooms to 1.2 and the home view lands at the zoomed rect (167 → 200 px).
+  - Full suite: 548 pass, 0 fail; selftest ok.
+- Built in the worktree `wt/desk-fixes` while another session was working on the Vezérlő in main. WP-65 is left for that line.

@@ -101,7 +101,9 @@ function createWindow() {
   win.webContents.on('will-navigate', (e, url) => { if (url.split('#')[0] !== pageUrl) e.preventDefault(); });
   win.on('maximize', () => toPages('vrg:max', true));
   win.on('unmaximize', () => toPages('vrg:max', false));
-  views = createViews({ WebContentsView, win, preload: path.join(__dirname, 'preload.js'), homePage: PAGE, log });
+  views = createViews({ WebContentsView, win, preload: path.join(__dirname, 'preload.js'), homePage: PAGE, log, scale: uiScale });
+  // ui.scale: the frame zooms too (Chromium keeps a zoom per origin, so it is set again on every load); layout.bounds scales its rects back
+  win.webContents.on('did-finish-load', () => applyScale());
   if (SELFTEST || layoutLib.panes(currentTree().tree).some(p => p.kind === 'home')) views.createLocal('home');
   // WP-62 Post-it overlay (docs/notes/POSTIT.md): a transparent child window over the content; it redraws when a view moves
   const { dialog } = require('electron');
@@ -235,8 +237,19 @@ ipc.register('app', 'setting', { k: types.text(80), v: types.json(4096) }, async
   try { r = { v: settings.set(k, v) }; } catch (e) { return { ok: false, err: 'bad-request', hu: 'Érvénytelen érték.' }; }
   if (postit && (/^postit\./.test(k) || k === 'desk.level')) postit.sync();                // WP-62: the overlay follows its switch and the level
   else if (postit && k === 'desk.view') postit.changed();
+  if (k === 'ui.scale') applyScale();
   return r;
 }, { optional: ['v'] });
+
+// ui.scale (VRG Mobile's Kezelőfelület mérete, 0.8…1.3): Electron zoom on the frame and the in-shell views. The frame then reports its
+// rects in zoomed CSS pixels, so layout.bounds multiplies them back into the window's own pixels before a view is placed.
+function uiScale() { try { return settings.get('ui.scale'); } catch (e) { return 1; } }
+function applyScale() {
+  if (win && !win.isDestroyed()) { try { win.webContents.setZoomFactor(uiScale()); } catch (e) {} }
+  if (views) views.rescale();
+}
+function frameZoom() { try { return win && !win.isDestroyed() ? win.webContents.getZoomFactor() : 1; } catch (e) { return 1; } }
+const zoomed = (r, z) => (z === 1 ? r : { x: Math.round(r.x * z), y: Math.round(r.y * z), w: Math.round(r.w * z), h: Math.round(r.h * z) });
 
 // layout (WP-07): the tree, and the rects of the view-backed panes. Views are only ever the ones main knows (viewId 'home').
 const reload = () => { const h = homeWc(); if (h) h.reload(); else if (win) win.webContents.reload(); };
@@ -266,7 +279,8 @@ ipc.register('sheets', 'set', { doc: types.json(262144) }, async ({ doc }) => {
   pruneViews();
   return {};
 });
-ipc.register('layout', 'bounds', { viewId: types.id, rect: types.obj({ x: coord, y: coord, w: size, h: size }) }, async ({ viewId, rect }) => {
+ipc.register('layout', 'bounds', { viewId: types.id, rect: types.obj({ x: coord, y: coord, w: size, h: size }) }, async ({ viewId, rect: css }) => {
+  const rect = zoomed(css, frameZoom());                                          // ui.scale: CSS pixels → window pixels
   if (webHost.has(viewId)) return { ok: webHost.bounds(viewId, rect) };           // web tabs (WP-17)
   if (/^app:/.test(viewId)) {                                                    // in-shell HTML apps (WP-43): created on the first rect
     if (!views.has(viewId)) {

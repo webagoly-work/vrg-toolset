@@ -436,3 +436,11 @@ table.cat td.lv { font: 11px var(--mv-mono); color: var(--mv-dim); }
 /* the empty pane's "open …" buttons in the shell's look (they were browser-default buttons since D1) */
 [data-pane][data-kind="empty"] button { background: var(--mv-raised); border: 1px solid var(--mv-line); color: var(--mv-text); font: 12px var(--mv-mono); letter-spacing: .04em; padding: 6px 12px; min-width: 140px; text-align: left; }
 [data-pane][data-kind="empty"] button:hover, [data-pane][data-kind="empty"] button:focus-visible { border-color: var(--mv-accent); color: var(--mv-accent); outline: none; }
+
+/* Beállítások → Megjelenés: VRG Mobile's palettes (desk.js lookSection) */
+[data-role="palettes"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; margin: 4px 0 10px; }
+[data-role="palettes"] .pal { display: flex; align-items: center; gap: 8px; text-align: left; padding: 5px 8px; }
+[data-role="palettes"] .pal[aria-pressed="true"] { border-color: var(--mv-accent); box-shadow: inset 0 0 0 1px var(--mv-accent); }
+[data-role="palettes"] .sw { display: inline-flex; flex: 0 0 auto; border: 1px solid var(--mv-line-strong); }
+[data-role="palettes"] .sw i { width: 12px; height: 18px; }
+[data-role="look-section"] input[type=range] { width: 180px; accent-color: var(--mv-accent); }

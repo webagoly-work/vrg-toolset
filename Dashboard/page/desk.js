@@ -49,7 +49,28 @@
     if (was !== lk && S.ready) { if (was === 'fenyjel' && window.VRGFenyjelHome) window.VRGFenyjelHome.stop(); renderDashboard(); }   // the home is drawn per look
     return lk;
   }
-  async function setLook(v) { applyLook(v === 'toggle' ? nextLook(S.look) : v); await setting('ui.look', S.look); return S.look; }          // the frame re-reports the view rects (hidden ancestors → 0)
+  async function setLook(v) { applyLook(v === 'toggle' ? nextLook(S.look) : v); applyPalette(OWN_PALETTE[S.look]); await saveLook(); return S.look; }          // the frame re-reports the view rects (hidden ancestors → 0)
+
+  // ------------------------------------------------------------ VRG Mobile's Megjelenés on the Asztal: the phone's palettes (page/palettes.js,
+  // generated from the phone's sources by tools/phone-palettes.js) and its UI size (ui.scale; main zooms the frame and the in-shell views).
+  // Fényjel and Grafit are whole looks; every other palette recolours the Mélyvíz frame with the phone's colours (--mv-* on <html>).
+  const PALETTES = window.VRGPalettes || [];
+  const OWN_PALETTE = { melyviz: 'melyviz', grafit: 'kit-grafit', fenyjel: 'fenyjel' };   // a look's own palette (what the ◐ steps through)
+  const TOKEN_NAMES = [...new Set(PALETTES.flatMap(p => Object.keys(p.tokens || {})))];
+  function applyPalette(id) {
+    const p = PALETTES.find(x => x.id === id) || PALETTES.find(x => x.id === OWN_PALETTE[S.look]);
+    const html = document.documentElement, st = html.style;
+    for (const n of TOKEN_NAMES) st.removeProperty(n);
+    if (p && p.look !== S.look) applyLook(p.look);
+    if (p && p.tokens) for (const n of Object.keys(p.tokens)) st.setProperty(n, p.tokens[n]);
+    st.colorScheme = p && p.light ? 'light' : '';
+    S.palette = p ? p.id : '';
+    if (p && p.tokens) html.dataset.palette = p.id; else delete html.dataset.palette;
+    document.dispatchEvent(new Event('vrg:look'));
+    return S.palette;
+  }
+  async function saveLook() { await setting('ui.look', S.look); await setting('ui.palette', S.palette || null); }
+  async function setPalette(id) { applyPalette(id); await saveLook(); return S.palette; }
 
   // ------------------------------------------------------------ the DOM the frame page provides (vrg-desktop.html)
   const stage = $('#stage'), dash = $('[data-role="dashboard"]'), desk = $('[data-role="desktop"]'), ws = $('[data-role="workspace"]');
@@ -647,7 +668,29 @@
     const pi = h('div', { class: 'row' }, h('label', {}, piBox, ' Post-it jegyzetek a képernyőn (tesztelői megjegyzések)'), h('span', { class: 'sp' }), piNote,
       h('button', { type: 'button', 'data-role': 'postit-export', onclick: async () => { const r = await vrg.call('postit', 'export', {}); piNote.textContent = r && r.ok ? r.count + ' jegyzet kiírva' : (r && r.hu) || ''; } }, 'Export…'),
       S.level !== 'user' ? h('button', { type: 'button', 'data-role': 'postit-import', onclick: async () => { const r = await vrg.call('postit', 'import', {}); if (r && r.err !== 'cancelled') piNote.textContent = (r.added | 0) + ' új, ' + (r.updated | 0) + ' frissült'; } }, 'Behívás…') : null);
-    sheet('Beállítások', 'Settings', [lv, view, auth, tg, pi, h('div', { class: 'note' }, 'A billentyű és az idő: Dashboard/config/keymap.json (desktopToggleKey, desktopToggleMs).')]);
+    sheet('Beállítások', 'Settings', [lookSection(), lv, view, auth, tg, pi, h('div', { class: 'note' }, 'A billentyű és az idő: Dashboard/config/keymap.json (desktopToggleKey, desktopToggleMs).')]);
+  }
+  // Megjelenés, as on the phone (Beállítások → Megjelenés): the palette list in the phone's order, then the UI size
+  function lookSection() {
+    const list = h('div', { 'data-role': 'palettes' });
+    const draw = () => {
+      list.textContent = '';
+      for (const p of PALETTES) {
+        list.append(h('button', { type: 'button', class: 'pal', 'data-palette': p.id, 'aria-pressed': String(S.palette === p.id),
+          title: p.look === 'melyviz' ? p.name : p.name + ' (teljes megjelenés / whole look)', onclick: async () => { await setPalette(p.id); draw(); } },
+        h('span', { class: 'sw' }, ...p.swatch.map(c => h('i', { style: 'background:' + c }))), h('span', { class: 'nm' }, p.name)));
+      }
+    };
+    draw();
+    const val = h('span', { class: 'note', 'data-role': 'scale-val' }, '');
+    const range = h('input', { type: 'range', min: '0.8', max: '1.3', step: '0.05', 'data-role': 'ui-scale',
+      oninput: e => { val.textContent = (+e.target.value).toFixed(2) + '×'; },
+      onchange: async e => { await setting('ui.scale', Math.round(+e.target.value * 100) / 100); } });
+    setting('ui.scale').then(r => { const v = r && typeof r.v === 'number' ? r.v : 1; range.value = String(v); val.textContent = v.toFixed(2) + '×'; }).catch(() => {});
+    return h('div', { 'data-role': 'look-section' },
+      h('div', { class: 'row' }, h('span', {}, 'Megjelenés — paletta'), h('span', { class: 'sp' }), h('span', { class: 'note' }, 'a VRG Mobile palettái')), list,
+      h('div', { class: 'row' }, h('span', {}, 'Kezelőfelület mérete'), h('span', { class: 'sp' }), range, val),
+      h('div', { class: 'note' }, 'A keretre és a beépített oldalakra érvényes; a webes füleknek saját nagyításuk van.'));
   }
 
   // ------------------------------------------------------------ render, events, boot
@@ -730,6 +773,7 @@
       S.dock = Array.isArray(st.dock) ? st.dock : null;
       S.auth = st.auth === true;
       applyLook(st.look);
+      try { const pr = await setting('ui.palette'); applyPalette(pr && pr.v); } catch (e) { applyPalette(null); }
       if (st.toggle) S.toggle = st.toggle;
       S.start = st.start === 'windows' ? 'windows' : '';
       if (S.start) S.view = 'desktop';
@@ -745,7 +789,7 @@
   }
 
   window.VRGDesk = {
-    view: () => S.view, setView, level: () => S.level, items: () => S.items, setLevel, toggle, open: openItem, render, showWindows, look: () => S.look, setLook,
+    view: () => S.view, setView, level: () => S.level, items: () => S.items, setLevel, toggle, open: openItem, render, showWindows, look: () => S.look, setLook, palette: () => S.palette, setPalette,
     get sui() { return S.sui; }, get stack() { return S.stack; },
     state: () => ({ look: S.look, view: S.view, level: S.level, items: S.items.length, wsShown: S.wsShown, ready: S.ready, boot: document.body.dataset.boot, auth: S.auth }),
     openSettings, openCustomize, advance, apply: applyOpen, drawDock,
