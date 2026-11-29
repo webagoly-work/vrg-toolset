@@ -208,6 +208,19 @@ node Archive/archive.js add <page.html> --title "…" --url https://claude.ai/ar
 `index.json` with their `url` only, then `node Archive/archive.js build`. A page showing a real client or a private house keeps
 a `localPath` instead of a copy. The VRG Asztal's Archívum section and START R → A show the archive.
 
+## Handing a workline to another environment
+
+When work has to continue somewhere else, end the message with a **copy-paste-ready prompt** for a new session:
+from a cloud session (GitHub repo, no H:, no Electron) to the local H: session, or the other way. (The Founder's rule, 2026-11-29.)
+Put the whole prompt in one fenced block, as the last thing in the reply. The new session knows nothing of this conversation, so
+the prompt must stand on its own:
+
+- **Where:** the checkout and branch, e.g. the main checkout `H:\VRG\Full\Planner_VRG_U100` on `main`, with the worklines rule.
+- **What to pull,** and the commit it must contain.
+- **What is done**, and what could not be done here and why.
+- **Exactly what to run or check,** with the commands.
+- **What to report back.**
+
 ## Things that must not be committed
 
 `.gitignore` covers these; do not defeat it.
