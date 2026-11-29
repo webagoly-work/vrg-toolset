@@ -3,6 +3,7 @@
      node PromptHarness/serve.js [--port 8816] [--no-open]          http://localhost:8816
    GET /            the page        GET /catalog.js, /engine.js, /cockpit.js, /cockpit.css
    GET /api/lists   { agents:[{ name, desc }], skills:[{ name, desc }] }   (names only; read from .claude/agents and .claude/skills)
+   GET /api/env     the Path view's env in the Vezérlő's shape, all unknown here: the standalone page reads no settings files (WP-68)
    The page keeps its work and saved templates in this browser's localStorage (served over http, so it persists).
    Loopback only, and the Host header must be this port's; no CORS headers. */
 'use strict';
@@ -13,7 +14,8 @@ const HERE = __dirname, REPO = path.resolve(HERE, '..');
 const argv = process.argv.slice(2);
 const arg = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
 const PORT = Number(arg('--port') || process.env.VRG_KOKPIT_PORT || 8816);
-const FILES = { '/': 'index.html', '/index.html': 'index.html', '/catalog.js': 'catalog.js', '/engine.js': 'engine.js', '/cockpit.js': 'cockpit.js', '/cockpit.css': 'cockpit.css' };
+const FILES = { '/': 'index.html', '/index.html': 'index.html', '/catalog.js': 'catalog.js', '/engine.js': 'engine.js', '/cockpit.js': 'cockpit.js', '/cockpit.css': 'cockpit.css',
+  '/path.js': 'path.js', '/pathview.js': 'pathview.js', '/icons.js': '../shared/fenyjel/icons.js' };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 const HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`, `[::1]:${PORT}`]);
 
@@ -24,6 +26,9 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/api/lists') {
     const body = JSON.stringify(lists({ dirs: defaultDirs(REPO, os.homedir()) }));
     res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(body); return;
+  }
+  if (url.pathname === '/api/env') {
+    res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(require('./env.js').UNKNOWN)); return;
   }
   const f = FILES[url.pathname];
   if (!f) { res.writeHead(404); res.end(); return; }

@@ -69,6 +69,40 @@ The finished prompt is assembled in this order:
 - **Where the work is kept:** standalone, in the browser's localStorage; in the Asztal, in the Vezérlő's pane state (a `file://`
   page has no localStorage).
 
+## Útvonal (the Path view)
+
+The **Útvonal** switch in the top bar draws the prompt as a current running into the Claude session. The prompt passes nine stations:
+- Kokpit-szakaszok
+- Ütközések
+- Előszűrő
+- Mappa / CLAUDE.md
+- Hookok
+- Engedélyek
+- Skillek / GO
+- Memória / Verem
+- Claude
+
+How the stations look:
+- **Lit:** the station applies.
+- **Hanging off the wire:** the station does not apply.
+- **Hollow, "nem ismert":** the station has no source here.
+- **Amber:** a warning.
+- **Red:** a conflict.
+
+Using it:
+- **⇅ / ⇆** puts the path under the board or down its right edge.
+- **The strip** under the path shows the finished prompt's parts in order, each as long as its text.
+- **Hovering a station** shows its items.
+- **Hovering** links the strip, the stations and the switches.
+- **A click on a station** gives a one-line explanation and scrolls the board to its section. Nothing on the path changes a switch.
+
+Where the stations get their data:
+- **Standalone:** only the board is known.
+- **In the Asztal's Vezérlő:**
+  - The Előszűrő's verdict on the finished prompt fills the Előszűrő, the folder, GO and Stack stations.
+  - The Claude Code settings fill the hooks and the start mode.
+- **With the Kokpit closed** (and Útvonal on), the Vezérlő's first section shows the same path as a small strip.
+
 ## Output
 
 The finished prompt can be edited by hand ("↺ Újra a kapcsolókból" throws your edits away). The target changes the text:
@@ -95,5 +129,7 @@ Later: an embedded Claude Code / cmd / PowerShell terminal next to the output.
 | `cockpit.js`, `cockpit.css` | The board. |
 | `lists.js` | Agent and skill names. |
 | `serve.js`, `index.html` | The standalone page. |
+| `path.js`, `pathview.js`, `env.js` | The Path view (WP-68): its model, its drawing, and the settings reader main uses (names only). |
 
-Tests: `node --test PromptHarness/test/engine.test.js`, and `Dashboard/test/wp-64.test.js` for the Asztal side.
+Tests: `node --test PromptHarness/test/engine.test.js PromptHarness/test/path.test.js`, and `Dashboard/test/wp-64.test.js` /
+`wp-68.test.js` for the Asztal side.

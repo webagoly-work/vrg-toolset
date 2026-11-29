@@ -1,7 +1,11 @@
 // cockpit.js — Kokpit (PromptHarness): the control board that dresses a prompt. The standalone page and the VRG Asztal's Vezérlő
 // (section 2) mount the same code.
 //   VRGCockpit.mount(root, { store:{ load()→ws|null, save(ws) }, lists?:async()→{ agents:[{name,desc}], skills:[{name,desc}] },
-//                            toController?(text, flags), onClose?() }) → { unmount(), workspace() }
+//                            toController?(text, flags), onClose?(),
+//                            analyze?:async(text)→gate reply, env?:async()→kokpit.env reply }) → { unmount(), workspace() }
+// The Path view (WP-68, pathview.js + path.js) is switched on in the top bar ("Útvonal"; ws.ui.path, off by default) and drawn as a band
+// under the board (ws.ui.dir 'h') or a column at its right edge ('v'). analyze / env feed its Előszűrő, folder, hook and permission
+// stations; without them (the standalone page) those stations are drawn "nem ismert".
 // Layout: the top bar (level Alap / Haladó / Pro, target, templates, save, bookmark, import / export) · left: the prompt boxes
 // (the first one, then any "+ Következő prompt": közbeszúrt = sent soon after the first, utóprompt = sent when the first has run its
 // course); clicking a box makes it the target of every switch · middle: the board (Általános: permissions, rules, guidelines; the
@@ -11,6 +15,7 @@
   'use strict';
   const W = window;
   const E = W.VRGHarness, C = W.VRGHarnessCatalog;
+  const PATH_MS = 600;
   if (!E || !C) return;
   const LEVELS = [['alap', 'Alap'], ['halado', 'Haladó'], ['pro', 'Pro']];
   const RANK = { alap: 0, halado: 1, pro: 2 };
@@ -61,6 +66,8 @@
     const store = opts.store || { load: () => null, save: () => {} };
     let ws = E.readWorkspace(store.load()) || E.workspace();
     let lists = { agents: [], skills: [] }, manual = new Map(), saveTimer = 0, toast = '';
+    let gate = null, gateFor = '', gateTimer = 0, env = null, envAsked = false;   // the Path view's outside sources (Vezérlő only)
+    let pathNote = null;                                                            // the one-line explanation of the last clicked station
     const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => { try { store.save(ws); } catch (e) {} }, 300); };
     const cur = () => ws.prompts[ws.active];
     const setPick = pick => { cur().pick = E.clean(pick); manual.delete(ws.active); save(); drawBoard(); drawSide(); drawPrompts(true); };
@@ -69,6 +76,7 @@
     root.classList.add('kp-root');
     const bar = h('header', { class: 'kp-bar' }), cols = h('div', { class: 'kp-cols' });
     const left = h('aside', { class: 'kp-prompts' }), board = h('main', { class: 'kp-board' }), side = h('aside', { class: 'kp-side' });
+    const pathBox = h('section', { class: 'kp-path', 'aria-label': 'Útvonal' });
     cols.append(left, board, side);
     root.append(bar, cols);
 
@@ -78,12 +86,20 @@
         h('b', { class: 'kp-logo' }, 'KOKPIT'), h('span', { class: 'kp-sub' }, 'promptfelöltöztető'),
         seg('level', LEVELS.map(([v, t]) => [v, t, 'A ' + t + ' szintig látszanak a szakaszok']), ws.level, v => { ws.level = v; save(); drawBoard(); drawBar(); }),
         seg('target', TARGETS, ws.target, v => { ws.target = v; manual.clear(); save(); drawBar(); drawSide(); }),
+        pathToggle(),
         h('span', { class: 'kp-gap' }),
         presetMenu(),
         h('button', { type: 'button', class: 'kp-btn', title: 'A mostani kapcsolókat saját sablonként menti', onclick: savePreset }, '☆ Mentés sablonként'),
         h('button', { type: 'button', class: 'kp-btn', title: 'Könyvjelzőzhető link a mostani kapcsolókkal', onclick: bookmark }, '🔗 Link'),
         h('button', { type: 'button', class: 'kp-btn', title: 'Sablonok és munkalap fájlba / fájlból', onclick: e => ioMenu(e.currentTarget) }, '⇅'),
-        opts.onClose ? h('button', { type: 'button', class: 'kp-btn kp-close', title: 'Bezárás (Esc)', onclick: () => opts.onClose() }, '✕') : null);
+        opts.onClose ? h('button', { type: 'button', class: 'kp-btn kp-close', title: 'Bezárás (Esc)', onclick: () => opts.onClose() }, '✕') : '');   // not null: replaceChildren writes it as text
+    }
+    // the Path view switch, and its direction once it is on
+    function pathToggle() {
+      const box = h('div', { class: 'kp-seg', 'data-role': 'path' },
+        h('button', { type: 'button', class: ws.ui.path ? 'on' : '', title: 'Útvonal: a prompt állapota és az útja a Claude munkamenetig, minden állomással', onclick: () => { ws.ui.path = !ws.ui.path; save(); drawBar(); drawPath(); } }, 'Útvonal'));
+      if (ws.ui.path) box.append(h('button', { type: 'button', class: 'kp-dir', 'data-role': 'path-dir', title: ws.ui.dir === 'h' ? 'Függőlegesre: a tábla jobb széle mentén' : 'Vízszintesre: a tábla alatt', onclick: () => { ws.ui.dir = ws.ui.dir === 'h' ? 'v' : 'h'; save(); drawBar(); drawPath(); } }, ws.ui.dir === 'h' ? '⇅' : '⇆'));
+      return box;
     }
     function seg(role, items, value, fn) {
       const box = h('div', { class: 'kp-seg', 'data-role': role });
@@ -288,6 +304,59 @@
         opts.toController ? h('button', { type: 'button', class: 'kp-btn kp-prime', title: 'A Vezérlő szövegmezőjébe teszi (onnan az Előszűrőn át indul)', onclick: () => { opts.toController(text(), a.flags); flash('Átkerült a Vezérlőbe.'); } }, '→ Vezérlőbe') : null),
         h('p', { class: 'kp-hint' }, 'Később: Claude Code / cmd / PowerShell terminál ide beágyazva.'));
       if (toast) side.append(h('p', { class: 'kp-toast' }, toast));
+      drawPath();
+    }
+
+    // ------------------------------------------------------------ the Path view (WP-68): cheap, redrawn on every change; no animation loop
+    function drawPath() {
+      const P = W.VRGHarnessPath, V = W.VRGPathView;
+      if (!ws.ui.path || !P || !V) { pathBox.remove(); cols.dataset.path = ''; return; }
+      const dir = ws.ui.dir === 'v' ? 'v' : 'h';
+      cols.dataset.path = dir;
+      if (dir === 'v') { if (pathBox.parentNode !== cols || pathBox.nextSibling !== side) cols.insertBefore(pathBox, side); }
+      else if (pathBox.parentNode !== root || pathBox.previousSibling !== cols) cols.after(pathBox);
+      V.render(pathBox, P.path(ws, gate, env), { dir, note: pathNote, onStation: clickStation, onHover: hl });
+      askOutside();
+    }
+    // a station click: the one-line explanation, and the board scrolls to its section where it has one (nothing is switched)
+    function clickStation(st) {
+      const x = W.VRGHarnessPath.explain(st, ws);
+      pathNote = pathNote && pathNote.id === x.id ? null : { id: x.id, text: x.text };
+      drawPath();
+      if (st.id === 'conflicts') side.scrollTo({ top: 0, behavior: 'smooth' });
+      const box = x.section && board.querySelector('.kp-sec[data-sec="' + x.section + '"]');
+      if (box) { box.scrollIntoView({ block: 'start', behavior: 'smooth' }); box.classList.add('kp-hl'); setTimeout(() => box.classList.remove('kp-hl'), 1200); }
+    }
+    // hover links: a station or strip segment lights the switches / sections that feed it; a switch lights its strip segment and stations
+    function hl(o) {
+      for (const e of root.querySelectorAll('.kp-hl')) e.classList.remove('kp-hl');
+      if (!o) return;
+      for (const id of o.opts || []) for (const e of board.querySelectorAll('.kp-opt[data-opt="' + id + '"]')) e.classList.add('kp-hl');
+      for (const sid of o.sections || []) { const e = board.querySelector('.kp-sec[data-sec="' + sid + '"]'); if (e) e.classList.add('kp-hl'); }
+    }
+    board.addEventListener('mouseover', e => {
+      if (!ws.ui.path) return;
+      const opt = e.target.closest('.kp-opt, .kp-slider');
+      for (const x of pathBox.querySelectorAll('.kp-hl')) x.classList.remove('kp-hl');
+      if (!opt) return;
+      const id = opt.dataset.opt, sec = opt.closest('.kp-sec');
+      if (sec) for (const seg of pathBox.querySelectorAll('.kp-seg-part[data-sections]')) if (seg.dataset.sections.split(' ').includes(sec.dataset.sec)) seg.classList.add('kp-hl');
+      const model = W.VRGHarnessPath && W.VRGHarnessPath.path(ws, gate, env);
+      if (model) for (const st of model.stations) if (st.from.includes(id)) { const li = pathBox.querySelector('.kp-st[data-st="' + st.id + '"]'); if (li) li.classList.add('kp-hl'); }
+    });
+    board.addEventListener('mouseleave', () => { for (const x of pathBox.querySelectorAll('.kp-hl')) x.classList.remove('kp-hl'); });
+    // the Előszűrő's verdict on the assembled prompt (debounced) and main's env (once): only where the host gives them
+    function askOutside() {
+      if (opts.env && !envAsked) { envAsked = true; Promise.resolve(opts.env()).then(r => { if (r && typeof r === 'object' && r.ok !== false) { env = r; drawPath(); } }).catch(() => {}); }
+      if (!opts.analyze) return;
+      const text = E.assemble(cur(), { target: ws.target }).text.slice(0, 8000);
+      if (text === gateFor) return;
+      clearTimeout(gateTimer);
+      gateTimer = setTimeout(() => {
+        gateFor = text;
+        if (!text.trim()) { gate = null; drawPath(); return; }
+        Promise.resolve(opts.analyze(text)).then(r => { if (gateFor === text) { gate = r || null; drawPath(); } }).catch(() => {});
+      }, PATH_MS);
     }
     function flash(t) { toast = t; drawSide(); clearTimeout(flash.t); flash.t = setTimeout(() => { toast = ''; const x = side.querySelector('.kp-toast'); if (x) x.remove(); }, 4000); }
     async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { try { const ta = h('textarea'); ta.value = t; document.body.append(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (x) { return false; } } }
@@ -300,7 +369,7 @@
     if (opts.lists) Promise.resolve(opts.lists()).then(l => { if (l && Array.isArray(l.agents)) { lists = { agents: l.agents, skills: Array.isArray(l.skills) ? l.skills : [] }; drawBoard(); } }).catch(() => {});
     const onKey = e => { if (e.key === 'Escape' && opts.onClose && !e.defaultPrevented) opts.onClose(); };
     root.addEventListener('keydown', onKey);
-    return { unmount() { clearTimeout(saveTimer); try { store.save(ws); } catch (e) {} root.removeEventListener('keydown', onKey); root.replaceChildren(); root.classList.remove('kp-root'); }, workspace: () => ws };
+    return { unmount() { clearTimeout(saveTimer); clearTimeout(gateTimer); try { store.save(ws); } catch (e) {} root.removeEventListener('keydown', onKey); root.replaceChildren(); root.classList.remove('kp-root'); }, workspace: () => ws };
   }
 
   W.VRGCockpit = { mount };

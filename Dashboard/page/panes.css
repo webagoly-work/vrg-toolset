@@ -675,3 +675,4 @@
 /* ---------------------------------------------------------------- an in-shell app: only a box for its native view */
 [data-pane][data-kind="app"] { background: var(--mv-bg); color: var(--mv-faint); font: 12px var(--mv-sans); }
 [data-pane][data-kind="mail"] [data-role="mail-viewbox"]:not([data-view]) { border-color: transparent; background: none; }
+[data-pane][data-kind="controller"] [data-role="path"] { cursor: pointer; padding: 2px 0 4px; }   /* WP-68: the Kokpit path, compact, read-only */
