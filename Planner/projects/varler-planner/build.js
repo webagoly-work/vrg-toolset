@@ -88,8 +88,11 @@ function build() {
   // strip each module's banner: it documents the source tree, not the product
   // WP-E5 (Q-E05 = A, "bundle, don't port"): the module that holds the /*__BASELINE__*/ marker gets the Erősáram
   // engine of tools/baseline, each CommonJS file wrapped in a tiny require shim — one engine for the CLI and the page
+  // A module without a final newline would glue its last line onto the next module's first: a trailing `// comment`
+  // would then silently comment out the next module's opening statement. Every module is closed with '\n' here.
   const js = files.map(f => fs.readFileSync(path.join(SRC, f), 'utf8').replace(BANNER, ''))
-    .map(s => s.indexOf('/*__BASELINE__*/') >= 0 ? s.replace('/*__BASELINE__*/', () => baselineBundle()) : s).join('');
+    .map(s => s.indexOf('/*__BASELINE__*/') >= 0 ? s.replace('/*__BASELINE__*/', () => baselineBundle()) : s)
+    .map(s => s.endsWith('\n') ? s : s + '\n').join('');
 
   const html = shell.replace('\n/*__SRC__*/\n', () => js);    // a function: "$&" / "$'" in a source are never patterns
   if (html.indexOf('/*__SRC__*/') >= 0) throw new Error('shell.html marker not replaced');
@@ -131,14 +134,14 @@ if (process.argv.includes('--check')) {
     console.log('IDENTICAL to ' + path.basename(ref) + ' — the build changed nothing');
   } else {
     console.log('DIFFERS from ' + path.basename(ref) + '  (' + a.length + ' vs ' + html.length + ' chars)');
-    for (let i = 0; i < Math.min(a.length, html.length); i++) {
-      if (a[i] !== html[i]) {
-        console.log('first difference at char ' + i);
-        console.log('  reference: ' + JSON.stringify(a.slice(i - 60, i + 60)));
-        console.log('  built    : ' + JSON.stringify(html.slice(i - 60, i + 60)));
-        break;
-      }
-    }
+    // first differing char; when one file is a prefix of the other, that is where the shorter one ends
+    let i = 0;
+    const n = Math.min(a.length, html.length);
+    while (i < n && a[i] === html[i]) i++;
+    const from = Math.max(0, i - 60);    // a negative start would make slice() count from the END of the file
+    console.log('first difference at char ' + i);
+    console.log('  reference: ' + JSON.stringify(a.slice(from, i + 60)));
+    console.log('  built    : ' + JSON.stringify(html.slice(from, i + 60)));
     process.exitCode = 1;
   }
 }
