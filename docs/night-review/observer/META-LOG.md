@@ -258,3 +258,57 @@ Entries P1–P9 in PROTOCOLS.md are not repeated here.
 - **Traps:** do not "fix" it by copying rules across; propose one shared policy file that both doors read, with one
   shared fixture test (OBS-launcher-13). Otherwise the copies drift again.
 - **From:** part 04 launcher (OBS-launcher-02, -13).
+
+## O16 · Bypass matrix for a content gate (a made-up secret)
+
+- **When to use:** a script stands between data and the outside world and decides "this holds a secret, refuse"
+  (a client-code check before a push, a secret scan before a deploy, a redaction pass before a hand-off).
+- **Steps:**
+  1. Make up a secret that cannot be real (`QZX77`). Give the gate a throwaway config with only that secret,
+     through its own override flag (`--map`), so the real secret list is never read.
+  2. Write one file per variant into a scratch folder: upper case, lower case, mixed case, the secret only in the
+     **file name**, the secret in a UTF-16LE file with a BOM, and in a file with CRLF line ends. Add two "should fail
+     closed" cases: a missing file, and an empty secret list.
+  3. Run the gate once per file and print the exit code next to the variant. Then delete the scratch folder.
+- **Why it works:** a gate is usually tested with the one form its author had in mind. The matrix asks how the
+  secret really travels: the name of a file, the way PowerShell 5.1 encodes, a capitalised copy in prose. Exit
+  codes compare cleanly, with no judgement needed.
+- **Traps:**
+  - Check what the *caller* passes. The Asztal hands over working-tree paths of the unpushed commits, so a secret in
+    an intermediate commit is never looked at; the matrix alone does not show that.
+  - "Fails closed by crashing" (an exception gives exit 1) is luck, not design. Report it, because a later
+    try/catch can turn it into a silent pass.
+- **From:** part 05 tools (`tools/tools-anon-check-probe.js`, OBS-tools-01).
+
+## O17 · Capture-writes dry run: freshness of a generator that has no `--check`
+
+- **When to use:** a script regenerates a committed file (a catalogue JSON, a page block) but can only write, and the
+  review must not change the tree.
+- **Steps:**
+  1. In a probe script, replace `fs.writeFileSync` and `fs.mkdirSync` with functions that store `{path: data}` in
+     memory, and silence `console.log`.
+  2. `require()` the generator. If it reads `process.argv` at load time, set `process.argv` to the mode you want
+     first, and restore it in a `finally`.
+  3. Restore the real `fs` functions, then compare each captured path with the file on disk: print `fresh` or
+     `STALE`, plus a short semantic diff (names only, not whole files).
+- **Why it works:** it runs the generator's real code path, not a re-implementation, and it cannot touch the tree.
+  It also shows which generators need a real `--check` flag.
+- **Traps:** it only works for synchronous, top-level writes. An async generator (an awaited fetch) needs the probe to
+  await an exported function instead. A generator that also spawns child processes still runs them, so read the
+  script first.
+- **From:** part 05 tools (`tools/tools-generated-fresh.js`, OBS-tools-07).
+
+## O18 · `.gitignore` negation trap: `dir/` plus `!dir/file` never re-includes
+
+- **When to use:** a `.gitignore` comment says "X is ignored except Y", or a doc says a file under an ignored folder
+  "is the reproducible part".
+- **Steps:**
+  1. `git check-ignore -v --no-index <dir>/<file>`. If it names the `dir/` line, the negation is dead.
+  2. `git ls-files <dir>` shows whether anything under it has ever been committed.
+  3. Fix it by ignoring the *contents* (`dir/*`) instead of the folder, and keep `!dir/file`. Or move the file out of
+     the ignored folder, which is usually better when it is a committed artefact such as a lock.
+- **Why it works:** git does not descend into an excluded directory, so no rule inside it is ever read. That is
+  documented, but it is easy to forget, and nothing warns you.
+- **Traps:** after widening an ignore list, run `git ls-files -ci --exclude-standard`. It lists tracked files that
+  the new pattern would now hide from `git status` (they stay tracked, but their changes are easy to miss).
+- **From:** part 05 tools (`Vendor/.lock.json`, OBS-tools-06, -12).
