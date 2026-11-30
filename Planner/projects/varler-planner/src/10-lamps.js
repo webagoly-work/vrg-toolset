@@ -453,7 +453,7 @@ stage.addEventListener('contextmenu',e=>{e.preventDefault();if(ctxSuppress){ctxS
     items.push({label:'→ Réteg…',act:()=>sendToLayer(D)});
     deviceExtraItems(di,items);
     qrMenu(items,'devices',{i:di});                                     // QR: 05g on:['devices']
-    items.push({label:'🗑 Törlés',act:()=>{pushUndo();data.devices.splice(di,1);draw();}});
+    items.push({label:'🗑 Törlés',act:()=>{pushUndo();removeHit({t:'devices',i:di});draw();}});   // removeHit: the lamp's generated body goes too
     ctxMenu(e,items);return;}
   const oh=hitTest(e);
   if(oh&&oh.t==='roofs'){const R=data.roofs[oh.i];ctxMenu(e,[

@@ -380,7 +380,9 @@ window.addEventListener('keydown',e=>{
     else if(e.key==='Delete'){pushUndo();const gl=selList();
       if(gl.length>1){ // remove all — sort so index-based removals don't shift each other
         const byArr={};gl.forEach(h=>{if(h.t==='wall'){const a=WALLS[h.level];const idx=a.indexOf(h.ref);if(idx>=0){a.splice(idx,1);}}else{(byArr[h.t]=byArr[h.t]||[]).push(h.i);}});
-        Object.keys(byArr).forEach(t=>{byArr[t].sort((a,b)=>b-a).forEach(i=>data[t].splice(i,1));});
+        (byArr.devices||[]).forEach(i=>{const dv=data.devices[i];if(!dv||!dv.genId)return;   // a lamp's generated body goes with it, as in removeHit
+          const ix=data.objects.findIndex(o=>o.genId===dv.genId);if(ix>=0)(byArr.objects=byArr.objects||[]).push(ix);});
+        Object.keys(byArr).forEach(t=>{[...new Set(byArr[t])].sort((a,b)=>b-a).forEach(i=>data[t].splice(i,1));});
         new Set(gl.filter(h=>h.t==='wall').map(h=>h.level)).forEach(l=>SNAP[l]=centerlines(WALLS[l]));
         clearMulti();selected=null;draw();return;}
       removeHit(selected);selected=null;draw();return;}

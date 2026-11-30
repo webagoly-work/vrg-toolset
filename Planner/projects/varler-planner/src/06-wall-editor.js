@@ -261,7 +261,7 @@ function noteItems(i,rerender){const n=(data.wallNotes||[])[i];if(!n)return null
   const items=[{label:'✎ Szerkesztés…',act:()=>noteDialog(i,rerender)}];
   Object.keys(NOTEKIND).forEach(k=>{if(noteKind(n)===k)return;
     items.push({label:NOTEKIND[k].ic+' → '+NOTEKIND[k].n,act:()=>{wvPush();n.kind=k;rerender();draw();}});});
-  items.push({label:'🗑 Törlés',act:()=>{wvPush();(data.wallNotes||[]).splice(i,1);rerender();draw();}});
+  items.push({label:'🗑 Törlés',act:()=>{wvPush();(data.wallNotes||[]).splice(i,1);edDropSel();rerender();draw();}});
   return items;}
 function noteSurfaceHidden(key){return !!(data.noteHide&&data.noteHide[key]);}
 function noteSurfaceToggle(key){data.noteHide=data.noteHide||{};
@@ -387,6 +387,9 @@ function printSVG(svgStr,title,page){const wnd=window.open('','_blank');if(!wnd)
 const VERSION='1.0.0';                   // 1.0 — the coherent foundation
 let WV=null,PV=null;                     // WV = wall elevation editor, PV = floor/ceiling plane editor
 function edCur(){return WV||PV;}         // whichever editor session is open
+// The editor selection holds an array INDEX (sel.di / sel.ni2): after a delete it would name the next record, so the
+// rail showed — and its Törlés removed — a device or note nobody had picked. Every editor delete drops it.
+function edDropSel(){const E=edCur();if(E)E.sel=null;}
 function edRender(){const E=edCur();if(E&&E.render)E.render();}
 // ---- elevation device model: define occupant, colour, clip, junction shape ----
 // ---------------- editor ACTION RAIL ----------------
@@ -443,7 +446,7 @@ function wvDeviceItems(di){const D=data.devices[di];const items=[];
   const glued=devLinks(D).some(l=>l.glue);
   items.push({label:(glued?'🔗 Kötés áthelyezése…':'🔗 Csatlakoztatás pályához…'),act:()=>wvLinkDevice(di)});
   if(devLinks(D).length)items.push({label:'🔗✕ Kötések bontása ('+linkLabel(D)+')',act:()=>{wvPush();clearLinks(D);edRender();draw();}});
-  items.push({label:'🗑 Törlés',act:()=>{wvPush();data.devices.splice(di,1);edRender();draw();}});
+  items.push({label:'🗑 Törlés',act:()=>{wvPush();removeHit({t:'devices',i:di});edDropSel();edRender();draw();}});
   return items;}
 function wvDistSeg(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,L=dx*dx+dy*dy;
   let t=L?((px-x1)*dx+(py-y1)*dy)/L:0;t=Math.max(0,Math.min(1,t));
@@ -733,8 +736,8 @@ function wvListApply(rows,key,field,val){const r=rows.find(x=>x.key===key);if(!r
     else if(r.kind==='op')wvSetOpening(r.i,nu,true);
     else if(r.kind==='note'){const nt=(data.wallNotes||[])[r.i];if(nt)nt.u=Math.round(nu);}
   }}
-function wvListDelete(rows,key){const r=rows.find(x=>x.key===key);if(!r)return;wvPush();
-  if(r.kind==='dev')data.devices.splice(r.i,1);
+function wvListDelete(rows,key){const r=rows.find(x=>x.key===key);if(!r)return;wvPush();edDropSel();
+  if(r.kind==='dev')removeHit({t:'devices',i:r.i});
   else if(r.kind==='op')data.openings.splice(r.i,1);
   else if(r.kind==='note')(data.wallNotes||[]).splice(r.i,1);
   else if(r.kind==='node'){const pa=data.paths[r.pi];if(!pa)return;
