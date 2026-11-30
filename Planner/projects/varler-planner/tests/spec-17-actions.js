@@ -73,6 +73,11 @@ setTimeout(()=>{
     const r=w.runAction('test.boom');
     return r===false&&/szándékos/.test($('hud').textContent);})());
   w.runAction('mode.select');
+  ok('level up / down change the level and its radio',(function(){
+    const radio=l=>w.document.querySelector('input[name=al][value="'+l+'"]').checked;
+    const up=w.runAction('level.up'),a=w.__state.active,ra=radio('upper');
+    const dn=w.runAction('level.down'),b=w.__state.active,rb=radio('ground');
+    return up!==false&&a==='upper'&&ra&&dn!==false&&b==='ground'&&rb;})(),w.__state.active);
 
   // ---------- keyboard, generated from the registry ----------
   ok('key strings are normalised',w.actionKeyString({ctrlKey:true,key:'K'})==='mod+k'
