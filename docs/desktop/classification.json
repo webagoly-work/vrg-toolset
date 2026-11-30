@@ -1310,6 +1310,18 @@
    "reason": "one variant of START C (claude-code)"
   },
   {
+   "id": "menu:dev:C/D",
+   "name": "Claude Code · Saját driver készítése",
+   "source": "vrg-menu",
+   "type": "command",
+   "qualifier": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "claude-code",
+   "unit": "",
+   "reason": "one variant of START C (claude-code)"
+  },
+  {
    "id": "menu:dev:D",
    "name": "Irányítópult",
    "source": "vrg-menu",
@@ -4132,6 +4144,18 @@
   {
    "id": "dashlib:eyes",
    "name": "lib/eyes.js",
+   "source": "dashboard",
+   "type": "module",
+   "qualifier": "",
+   "scope": "internal",
+   "level": "",
+   "parent": "desktop",
+   "unit": "",
+   "reason": "internal code unit"
+  },
+  {
+   "id": "dashlib:face",
+   "name": "lib/face.js",
    "source": "dashboard",
    "type": "module",
    "qualifier": "",
@@ -7606,6 +7630,18 @@
    "scope": "open",
    "level": "dev",
    "parent": "mobile",
+   "unit": "",
+   "reason": "design, decisions and briefs"
+  },
+  {
+   "id": "doc:night-review",
+   "name": "docs/night-review",
+   "source": "docs",
+   "type": "document set",
+   "qualifier": "pack",
+   "scope": "open",
+   "level": "dev",
+   "parent": "docs",
    "unit": "",
    "reason": "design, decisions and briefs"
   },

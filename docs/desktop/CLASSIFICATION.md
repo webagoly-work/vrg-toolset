@@ -21,11 +21,11 @@ Every row gets a **type** from one fixed list (the catalog's `types` = the gloss
 | Scope · level | Rows | Catalog items |
 |---|---:|---:|
 | open · user | 124 | 41 |
-| open · dev | 344 | 76 |
+| open · dev | 346 | 77 |
 | open · all | 25 | 1 |
-| internal | 94 | 0 |
+| internal | 95 | 0 |
 | roadmap | 103 | 5 |
-| **total** | **690** | **123** |
+| **total** | **693** | **124** |
 
 The catalog's planned items keep `level: all` so the Dashboard's Katalógus can list them, marked *planned*; nothing opens them.
 
@@ -104,6 +104,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `claude-code` | Claude Code · *Claude Code* | ai coding assistant · embedded terminal | `dev:ai` | fejlesztes | live |
 | `chat` | Claude oldalchat · *Claude side chat* | panel · AI chat | `dev:ai` | fejlesztes | live |
 | `context` | Kontextuscsomag · *Context packs* | panel · context builder | `dev:ai` | fejlesztes | live |
+| `driver-creator` | Saját driver · *Driver creator* | cli tool · scaffolds an unattended multi-run Claude driver (spec, prompts, launcher) | `dev:ai` | fejlesztes | beta |
 | `council` | VRG Tanács (ügynökök) · *VRG Council (agents)* | ai agent · team | `dev:ai` | fejlesztes | dev |
 | `prompts` | Promptok · *Prompt library* | prompt template · library | `dev:ai` | fejlesztes | live |
 | `go` | GO kódszavak · *GO codephrases* | runbook · session entry point | `dev:ai` | fejlesztes | live |
@@ -197,16 +198,16 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `feature module` | Feature module · Funkciómodul | unit | 74 |
 | `plugin` | Plugin · Bővítmény | unit | 36 |
 | `widget` | Widget · Widget | unit | 12 |
-| `module` | Module · Modul | unit | 61 |
+| `module` | Module · Modul | unit | 62 |
 | `library` | Library · Könyvtár | unit | 7 |
-| `command` | Command · Parancs | unit | 115 |
+| `command` | Command · Parancs | unit | 116 |
 | `command family` | Command family · Parancscsalád | unit | 10 |
 | `cli tool` | CLI tool · Parancssori eszköz | unit | 20 |
 | `service` | Service · Szolgáltatás | unit | 23 |
 | `web service` | Web service · Webszolgáltatás | unit | 2 |
 | `registry` | Registry · Nyilvántartás | unit | 10 |
 | `knowledge base` | Knowledge base · Tudásbázis | unit | 12 |
-| `document set` | Document set · Dokumentumcsomag | unit | 26 |
+| `document set` | Document set · Dokumentumcsomag | unit | 27 |
 | `runbook` | Runbook · Forgatókönyv | unit | 11 |
 | `ai agent` | AI agent · MI-ügynök | unit | 16 |
 | `ai coding assistant` | AI coding assistant · MI kódsegéd | unit | 3 |
@@ -360,6 +361,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `menu:dev:C/2` | Claude Code · Planner projekt | command | open | dev | `claude-code` | one variant of START C (claude-code) |
 | `menu:dev:C/3` | Claude Code · Inventory projekt | command | open | dev | `claude-code` | one variant of START C (claude-code) |
 | `menu:dev:C/B` | Claude Code · Bernard | command | open | dev | `claude-code` | one variant of START C (claude-code) |
+| `menu:dev:C/D` | Claude Code · Saját driver készítése | command | open | dev | `claude-code` | one variant of START C (claude-code) |
 | `menu:dev:D` | Irányítópult | shell · workbench | open | user |  | is the catalog item `desktop` |
 | `menu:dev:F` | VRG Desktop .exe építése | command · build, packaging | open | dev | `desktop` | is the catalog item `desktop-exe` |
 | `menu:dev:E` | VS Code | third-party application · IDE | open | dev | `dev:repo` | is the catalog item `vscode` |
@@ -596,6 +598,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `dashlib:ctx` | lib/ctx.js | module | internal |  | `desktop` | internal code unit |
 | `dashlib:desk` | lib/desk.js | module | internal |  | `desktop` | internal code unit |
 | `dashlib:eyes` | lib/eyes.js | module | internal |  | `desktop` | internal code unit |
+| `dashlib:face` | lib/face.js | module | internal |  | `desktop` | internal code unit |
 | `dashlib:frameperms` | lib/frameperms.js | module | internal |  | `desktop` | internal code unit |
 | `dashlib:fsops` | lib/fsops.js | module | internal |  | `desktop` | internal code unit |
 | `dashlib:fsview` | lib/fsview.js | module | internal |  | `desktop` | internal code unit |
@@ -885,6 +888,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `doc:kisokos` | docs/kisokos | document set · pack | open | dev | `docs` | design, decisions and briefs |
 | `doc:map` | docs/map | document set · pack | open | dev | `docs` | design, decisions and briefs |
 | `doc:mobile` | docs/mobile | document set · pack | open | dev | `mobile` | design, decisions and briefs |
+| `doc:night-review` | docs/night-review | document set · pack | open | dev | `docs` | design, decisions and briefs |
 | `doc:notes` | docs/notes | document set · pack | open | dev | `docs` | design, decisions and briefs |
 | `doc:radar` | docs/radar | document set · pack | open | dev | `docs` | design, decisions and briefs |
 | `doc:research` | docs/research | document set · research notes | roadmap |  | `dev:knowledge` | is the catalog item `research` (planned) |
