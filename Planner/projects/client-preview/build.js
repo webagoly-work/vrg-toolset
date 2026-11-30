@@ -15,6 +15,20 @@ const ROOT = __dirname, REPO = path.resolve(ROOT, '..', '..', '..');
 const VENDOR = path.join(REPO, 'Vendor', 'three');
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
 
+// The model is checked first, before anything is fetched or built: { kind:'vrg-client-preview', v:1..MODEL_MAX }
+// (the Planner's 05y-client-preview.js writes it; src/20-model.js isPreviewModel() reads it by the same rule).
+const MODEL_MAX = 1;
+const modelPath = arg('--model');
+const model = modelPath ? readModel(modelPath) : null;
+function readModel(p) {
+  let m;
+  try { m = JSON.parse(fs.readFileSync(p, 'utf8').replace(/^﻿/, '')); }
+  catch (e) { console.error(`${p}: cannot read the model (${e.message})`); process.exit(1); }
+  if (!m || m.kind !== 'vrg-client-preview') { console.error(`${p} is not a client preview model`); process.exit(1); }
+  if (!Number.isInteger(m.v) || m.v < 1 || m.v > MODEL_MAX) { console.error(`${p}: unknown model version v${m.v} (this build reads v1..v${MODEL_MAX})`); process.exit(1); }
+  return m;
+}
+
 function need(p, hint) { if (!fs.existsSync(p)) { console.error(`missing ${p}\n  ${hint}`); process.exit(1); } return fs.readFileSync(p, 'utf8'); }
 const FETCH = 'run from the repo root: node tools/fetch-vendor.js three';
 const threeSrc = need(path.join(VENDOR, 'build', 'three.module.min.js'), FETCH);
@@ -60,12 +74,9 @@ let html = fs.readFileSync(path.join(srcDir, 'shell.html'), 'utf8')
   .replace('/*__CSS__*/', () => css)
   .replace('/*__SCRIPT__*/', () => script);
 
-const modelPath = arg('--model');
 let out;
-if (modelPath) {
-  const model = JSON.parse(fs.readFileSync(modelPath, 'utf8'));
-  if (model.kind !== 'vrg-client-preview') throw new Error(`${modelPath} is not a client preview model`);
-  html = html.replace('/*__MODEL__*/{}', () => JSON.stringify(model).replace(/</g, '\\u003c'));
+if (model) {
+  html =html.replace('/*__MODEL__*/{}', () => JSON.stringify(model).replace(/</g, '\\u003c'));
   out = arg('--out') || path.join(ROOT, 'dist', path.basename(modelPath).replace(/\.model\.json$|\.json$/, '') + '.html');
 } else out = path.join(ROOT, 'dist', 'client-preview.template.html');
 fs.mkdirSync(path.dirname(out), { recursive: true });
