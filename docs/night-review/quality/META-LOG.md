@@ -93,3 +93,45 @@ Reusable ways of working found by the QUALITY session. Format per entry: **when 
   on `level.up` crashing): read why it passed before "fixing" the code back. `tests/backup-smoke.js` and other
   `*-smoke.js` files are not run by `run.js`; run them by hand.
 - **Source:** planner-src.
+- **Update (planner-tools):** since `994ef585` `tests/run.js` builds `dist/` first (`--no-build` or `PLANNER=` skips it),
+  so the "build first" trap above is gone for the full run; a single spec still tests whatever `dist/` holds.
+
+## Q9 · Make a server's decision a pure function, then test it without a server
+- **Use when** a fix is in a request handler (a path guard, an Origin check, a parser) and the night rules forbid
+  starting servers, or the server's tests need ports and child processes.
+- **Steps:** (1) pull the decision out of the handler into a pure function returning `{status}` or `{file}` (or the
+  parsed result), injecting anything environmental (the root, the clock, a file path); (2) start the listener only
+  under `if (require.main === module)` and `module.exports` the function, so START / the registry still runs the file
+  unchanged; (3) write a `spec-*.js` that `require`s it and walks a case table (malformed escape, NUL, dot-segments,
+  encoded `..` and `\`, a same-prefix sibling folder, case variants of the private trees, normal files).
+- **Why it works:** the case table runs in milliseconds inside the normal suite and needs no port, so it is run every
+  time; the handler shrinks to "call it, answer it".
+- **Traps:** a `startsWith(ROOT)` guard passes a sibling `ROOT-mirror`; compare against `ROOT + path.sep`. On Windows
+  `path.resolve('/x')` lands on the current drive: a test asserting POSIX roots fails there (it did, `relay-sys`).
+- **Source:** planner-tools (`tools/serve.js` + `tests/spec-113-serve-guard.js`).
+
+## Q10 · State files: missing is a first run, corrupt is evidence
+- **Use when** a tool keeps its state in a small JSON (pairings, a board index, a session list) and starts empty when
+  it cannot read it.
+- **Steps:** one helper: `ENOENT` -> null (first run); parses but is not an object, or does not parse -> rename to
+  `<name>.corrupt-<yyyymmdd-hhmmss>`, log one ASCII line, null; any other read error (locked, no access) -> throw.
+  Writes go `.tmp` + `rename`. Test it with a temp folder: corrupt file set aside, a fresh one written, a `null`
+  document no longer crashes start-up.
+- **Why it works:** the next save would otherwise overwrite the only copy of every pairing; the set-aside copy turns
+  a silent loss into a log line with something to recover from.
+- **Traps:** `catch { db = default }` around `JSON.parse(readFileSync())` swallows EBUSY/EACCES too, and then the save
+  destroys a good file; keep the read and the parse in separate `try`s. A `throw` inside a `new Promise` executor
+  rejects (it does not crash), but an un-`.catch`ed rejection ends Node >= 15: add the `.catch` at the call site.
+- **Source:** planner-tools (`tools/relay-state.js`, `tests/spec-114-relay-state.js`).
+
+## Q11 · An Edit that appends a comment can swallow the rest of the line
+- **Use when** editing minified-style one-line code (`if (x) { a(); return b; }`) with the Edit tool.
+- **Steps:** put new comments on their own line above, never after an opening `{` on a line that continues; run
+  `node --check` (or the file's test) right after the edit.
+- **Why it works:** the failure is a SyntaxError "Unexpected end of input" pointing at the end of the file, far from
+  the edit; checking at once ties it to the edit.
+- **Source:** planner-tools (`tools/baseline/cli-config.js`, caught by the first run).
+- **Also seen (Q7 addendum):** denied tonight: relative paths in `tail`/`Select-Object`/`Push-Location` from
+  PowerShell ("computed at run time"), `"$var"` strings in PowerShell, `${...}` in bash, inline `node -e`. Allowed:
+  `node a/b.js 2>&1 | Select-Object -Last N` (PowerShell) and `node a/b.js 2>&1 | tail -1` (bash) from the worktree
+  root; write scratch files into the worktree's own `.night-tmp/`, not `/tmp` (outside the working directories).
