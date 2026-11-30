@@ -182,6 +182,10 @@ function Invoke-Part($item, [int]$attempt) {
   $text = if ($result) { [string]$result.result } else { '' }
   $ok = ($code -eq 0) -and $result -and (-not $result.is_error) -and ($text -match ('NIGHT-DONE\s+' + [regex]::Escape($item.id)))
   $limit = (-not $ok) -and (($text + ' ' + $err) -match '(?i)usage limit|rate.?limit|limit reached|429|overloaded|resets at|quota')
+  # A run that dies within 5 minutes without a result line is almost always the usage window being exhausted,
+  # whatever the wording: wait like for a limit instead of burning the part's attempts (and the remaining parts).
+  $elapsed = ((Get-Date) - $started).TotalMinutes
+  if ((-not $ok) -and (-not $result) -and $elapsed -lt 5) { $limit = $true }
   $note = "exit=$code"
   if ($result) { $note += (" turns={0} cost=`${1:N2} {2}" -f $result.num_turns, $result.total_cost_usd, $result.subtype) }
   if (-not $ok -and $err) { $e1 = ($err.Trim() -replace '\s+', ' '); $note += ' err=' + $e1.Substring(0, [Math]::Min(200, $e1.Length)) }
@@ -211,7 +215,13 @@ foreach ($item in $queue) {
     Write-Host ''
   }
 
-  $attempt = 0; $fails = 0
+  # earlier attempts (this night or a cut-off run, also the first night's logs) count, so a resumed part continues
+  $pat = $item.nn + '-' + $item.id + '-a*.prompt.md'
+  $attempt = @(Get-ChildItem $LogDir -Filter $pat -ErrorAction SilentlyContinue).Count
+  $legacyLogs = Join-Path $Main ('.claude\worktrees\night-amends\tools\night\logs\' + $Role)
+  if (Test-Path $legacyLogs) { $attempt += @(Get-ChildItem $legacyLogs -Filter $pat -ErrorAction SilentlyContinue).Count }
+  if ($Smoke -or $DryRun) { $attempt = 0 }
+  $fails = 0
   while ($true) {
     $attempt++
     Write-Log ("--> {0} {1}  attempt {2}" -f $item.nn, $item.id, $attempt) 'White'
