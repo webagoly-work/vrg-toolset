@@ -139,7 +139,12 @@
       const menu = h('div', { class: 'kp-menu' },
         h('button', { type: 'button', onclick: () => { download('kokpit-sablonok-' + stamp() + '.json', JSON.stringify({ format: 'vrg-harness-presets', version: 1, presets: ws.presets }, null, 2)); close(); } }, 'Saját sablonok mentése fájlba'),
         h('button', { type: 'button', onclick: () => { download('kokpit-munkalap-' + stamp() + '.json', JSON.stringify(ws, null, 2)); close(); } }, 'Az egész munkalap mentése fájlba'),
-        h('button', { type: 'button', onclick: () => { file.click(); } }, 'Betöltés fájlból (sablonok vagy munkalap)'));
+        h('button', { type: 'button', onclick: () => { file.click(); } }, 'Betöltés fájlból (sablonok vagy munkalap)'),
+        h('button', { type: 'button', title: 'A kész prompt driver-feladatsablonként (tools/driver): a {{…}} helyőrzőket a driver tölti ki futásonként', onclick: () => {
+          const d = E.driverTask(cur(), { target: ws.target, text: manual.get(ws.active) });
+          download('task-' + stamp() + '.md', d.text); close();
+          flash(d.placeholders.length ? 'Driver-sablon letöltve; helyőrzők: ' + d.placeholders.join(', ') : 'Driver-sablon letöltve. Tipp: a kérésbe írt {{PART_ID}}, {{PATHS}} helyére a driver futásonként mást ír.');
+        } }, 'Driver-feladatsablon letöltése (.md)'));
       const file = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async () => {
         const f = file.files[0]; if (!f) return;
         let j; try { j = JSON.parse(await f.text()); } catch (e) { flash('Ez nem JSON fájl.'); return close(); }

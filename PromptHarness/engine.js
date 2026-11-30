@@ -7,6 +7,7 @@
 //   E.applyFix(pick, fix)                       → a warning's suggested change applied
 //   E.assemble(prompt, { target, structure? })  → { text, parts:[{ slot, text }], flags:{ model? }, notes:[…] }
 //   E.exportAll(ws)                             → the whole plan (main + mid + post prompts) as one text, with when to send each
+//   E.driverTask(prompt, { target?, text? })    → { text, placeholders, notes }: a task template for tools/driver ({{…}} kept)
 //   E.preset(name, pick) / E.readPreset(obj)    → { format:'vrg-harness-preset', version:1, … } | null (unknown format refused)
 //   E.readWorkspace(obj) / E.encode(pick) / E.decode(str)   (the bookmark: #k=<base64url of the pick>)
 // Where things go (C.SLOTS): role at the very top; context, permissions, rules before the request; attachments after the request's
@@ -215,6 +216,14 @@
       return { text, parts, flags: flags(p), notes, structure };
     }
 
+    // the driver link (tools/driver): the dressed prompt as a driver task template. {{PLACEHOLDERS}} in the request stay as they
+    // are, the driver fills them per run ({{PART_ID}}, {{PATHS}}, {{ATTEMPT}} …). A hand-edited text (o.text) wins over the switches.
+    function driverTask(prompt, o = {}) {
+      const a = assemble(prompt, { target: o.target || 'desktop' });
+      const text = (typeof o.text === 'string' && o.text.trim() ? o.text : a.text).replace(/\s+$/, '') + '\n';
+      return { text, placeholders: [...new Set(text.match(/\{\{[A-Z][A-Z0-9_]*\}\}/g) || [])], notes: a.notes };
+    }
+
     const WHEN = { main: 'Első prompt', mid: 'Közbeszúrt prompt: röviddel az első után küldd (amíg az első még fut)', post: 'Utóprompt: akkor küldd, amikor az első lefutott' };
     function exportAll(ws, o = {}) {
       const w = readWorkspace(ws) || { prompts: [] };
@@ -267,7 +276,7 @@
     function encode(pick) { const p = clean(pick); return b64e(JSON.stringify({ o: p.on, s: p.single, l: p.sliders })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
     function decode(str) { try { const j = JSON.parse(b64d(String(str).replace(/-/g, '+').replace(/_/g, '/'))); return clean({ on: j.o, single: j.s, sliders: j.l }); } catch (e) { return null; } }
 
-    return { C, blank, clean, check, toggle, swap, slide, applyFix, addCustom, closure, assemble, exportAll, preset, readPreset, readWorkspace, workspace, cleanPrompt, encode, decode, sliderAt, label, SLOT_ORDER, WHEN };
+    return { C, blank, clean, check, toggle, swap, slide, applyFix, addCustom, closure, assemble, exportAll, driverTask, preset, readPreset, readWorkspace, workspace, cleanPrompt, encode, decode, sliderAt, label, SLOT_ORDER, WHEN };
   }
 
   if (typeof module !== 'undefined' && module.exports) module.exports = make;
