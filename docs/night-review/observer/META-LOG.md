@@ -65,4 +65,55 @@ Entries P1–P9 in PROTOCOLS.md are not repeated here.
   the worktree root; pipes (`| tail`, `| grep`) instead of temp files; Grep/Read/Glob tools for reading; the worktree's
   own copy of any tool.
 - **Why it works:** the classifier can only approve what it can parse statically.
-- **From:** part 00 overview.
+- **Also denied in part 01:** PowerShell with `$( … )` subexpressions (e.g. a `-f` format with `$f.Count`); a Bash
+  line using `${PIPESTATUS[0]}`. Write `cmd1; cmd2; cmd3` with literal paths instead of a loop.
+- **From:** part 00 overview, part 01 planner-src.
+
+## O5 · Writer-shape repro: test a reader against what the writer *really* stores
+
+- **When to use:** any module that reads data written by another module or program (a backup/restore, an importer, a
+  migration), above all when its own test seeds the data by hand.
+- **Steps:**
+  1. Find the writer's real shape by grepping the storage key or format id and reading the write
+     (`JSON.stringify(ix)` where `ix={id:{name,ts,data}}`). Write the shape down in one line.
+  2. Compare it with the reader's test fixture. If the fixture was typed by hand in a different shape (an array where
+     the app writes a map), the test proves nothing about real data.
+  3. Load the **real** reader file in a `vm` context with a fake `localStorage` (a `Map` with
+     `getItem/setItem/key/length`), seed it in the writer's shape, run the reader's operation, then run the **writer's
+     next operation** on the result (save a new project after a restore) and check it persisted.
+  4. Keep the script under the report's `tools/`, exit 1 on the bug, and cite it as the "Done when".
+- **Why it works:** in part 01 the restore had 27/27 green tests, all seeded as an array, while the app writes a map.
+  The step 3 "next operation" exposed silent data loss that no read-back check would see.
+- **Traps:** a module that registers on `window` needs `ctx.window = ctx`. Stub `setTimeout` so boot retries do not
+  keep Node alive. Do not run the writer's code itself if it needs the DOM; re-state its three lines in the script and
+  cite them.
+- **From:** part 01 planner-src (`tools/planner-backup-merge-repro.js`).
+
+## O6 · Orphan-test sweep
+
+- **When to use:** reviewing any app whose runner picks tests by a filename pattern.
+- **Steps:** read the runner's glob (`/^spec-.*\.js$/`); list the test folder; every `.js` that does not match and is
+  not a helper (`fixtures.js`, `_shot.js`) is an orphan. Run each one alone, one call per file, and record pass, crash
+  or fail. Check whether each orphan can fail at all (its exit code on a FAIL line).
+- **Why it works:** orphans rot silently. In part 01, 2 of 8 had crashed, and the one covering the backup was the only
+  test of the code that loses data.
+- **Traps:** some orphans read files relative to the cwd. Run them from the repo root and read the first error before
+  calling them rotted.
+- **From:** part 01 planner-src.
+
+## O7 · Boot-order trace for persistence
+
+- **When to use:** a browser app that autosaves to `localStorage` and restores on load.
+- **Steps:**
+  1. Grep every reader and writer of each storage key.
+  2. List what runs at load **in order**, separating synchronous calls from `setTimeout`/`requestAnimationFrame`/
+     `DOMContentLoaded` callbacks. A function *defined* earlier but *scheduled* with `setTimeout(…,0)` runs after
+     every synchronous line of the script.
+  3. For each path (first run, returning with a named project, returning without one, after "new"), write down which
+     loader wins last and what it clears (`loadBuilding(x)` with no `keep` cleared half the model).
+  4. Find what triggers the next autosave (here every `draw()`), because that is when a bad state overwrites the good
+     copy.
+- **Why it works:** restore bugs live between two loaders that are each correct alone. Tests that call one loader
+  directly never see the order.
+- **Traps:** without jsdom you can only read, so make the fix plan start with a red-first spec, and say so.
+- **From:** part 01 planner-src (OBS-planner-src-02).
