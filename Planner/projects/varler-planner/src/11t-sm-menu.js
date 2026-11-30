@@ -105,7 +105,8 @@ function smSearchIndex(){const out=[],have=new Set();
   walk(SM_TREE,[]);
   ACTIONS.forEach(a=>{if(!have.has(a.id)){have.add(a.id);out.push({a:a.id,kind:'action',path:a.group||''});}});
   return out;}
-function smSearch(q,idx){idx=idx||smSearchIndex();                   // a bare call (tests, other callers) builds a fresh indexconst ctx=actionCtx();
+function smSearch(q,idx){idx=idx||smSearchIndex();                   // a bare call (tests, other callers) builds a fresh index
+  const ctx=actionCtx();
   return idx.map(e=>{const a=e.a?actionById(e.a):null;const n=e.n||(a&&a.label)||'';let sc=paletteScore(q,n);
       if(!(sc>0)){const s2=paletteScore(q,n+' '+((a&&a.label)||'')+' '+((a&&a.alias)||'')+' '+e.path);sc=s2>0?s2-500:0;}
       return {e,n,sc,en:a?actionEnabled(a,ctx):!e.disabled};})
