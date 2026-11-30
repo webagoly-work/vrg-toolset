@@ -115,6 +115,8 @@ const VBACKUP = (function () {
     try { parsed = JSON.parse(raw || 'null'); } catch (e) { return []; }
     if (!parsed) return [];
 
+    // In the id→project map (the shape 12-boot.js writes) the KEY is the project's id: the Projektek
+    // panel and the autosave address a project by it, so a field inside the entry must not override it.
     let entries;
     if (Array.isArray(parsed)) entries = parsed.map((p, i) => [p && (p.id || p.key) || String(i), p]);
     else if (typeof parsed === 'object') entries = Object.keys(parsed).map(k => [k, parsed[k]]);
@@ -124,7 +126,7 @@ const VBACKUP = (function () {
       p = p || {};
       const size = JSON.stringify(p).length;
       return {
-        id: String(p.id || p.key || id),
+        id: String(id),
         name: String(p.name || p.title || p.projectName || '(névtelen)'),
         date: p.saved || p.updated || p.modified || p.date || p.ts || p.mtime || null,
         size: size,
@@ -217,59 +219,80 @@ const VBACKUP = (function () {
        'replace'   — wipe the planner's localStorage keys, restore the bundle
      Returns a report; the caller reloads the page so the app re-reads
      everything through its normal load path (which runs migrate()).          */
+  // The library is always written back as the id→project map the Planner reads (loadProjIndex, 12-boot.js).
+  // It used to be written as an ARRAY: the panel then listed the projects as "0", "1", … and every later
+  // save into it was lost, because JSON.stringify drops non-index keys of an array.
+  function libraryJson(projects) {
+    const map = {};
+    projects.forEach(p => { map[p.id] = p.raw; });
+    return JSON.stringify(map);
+  }
+
+  // All-or-nothing: a write that fails half-way (the quota) puts every planner key back as it was.
+  function transact(fn) {
+    const before = readStore();
+    try { return fn(); }
+    catch (e) {
+      storeKeys().forEach(k => localStorage.removeItem(k));
+      Object.keys(before).forEach(k => { try { localStorage.setItem(k, before[k]); } catch (_) { } });
+      throw e;
+    }
+  }
+
   function apply(bundle, mode, ids) {
     const pick = ids && ids.length ? {} : null;
     if (pick) ids.forEach(id => { pick[id] = true; });
+    const wanted = bundle.__projects.filter(p => !pick || pick[p.id]);
 
     const report = { added: 0, replaced: 0, skipped: 0, keys: 0, mode: mode };
 
-    if (mode === 'replace') {
+    if (mode === 'replace') return transact(() => {
       storeKeys().forEach(k => localStorage.removeItem(k));
+      // the bundle's library goes back verbatim, unless only some projects were picked or it was
+      // saved in the array shape (a bundle taken after the old merge): then it is rewritten as a map
+      const lib = bundle.store[PROJECT_KEY];
+      let isArray = false;
+      try { isArray = Array.isArray(JSON.parse(lib)); } catch (_) { }
       Object.keys(bundle.store).forEach(k => {
-        if (k === PROJECT_KEY && pick) return;
+        if (k === PROJECT_KEY && (pick || isArray)) return;
         localStorage.setItem(k, bundle.store[k]);
         report.keys++;
       });
-      if (pick) {
-        const keep = bundle.__projects.filter(p => pick[p.id]).map(p => p.raw);
-        localStorage.setItem(PROJECT_KEY, JSON.stringify(keep));
-        report.added = keep.length;
+      if (pick || isArray) {
+        localStorage.setItem(PROJECT_KEY, libraryJson(wanted));
         report.keys++;
-      } else {
-        report.added = bundle.__projects.length;
       }
+      report.added = wanted.length;
       return report;
-    }
+    });
 
     // merge / overwrite — projects first
-    const mine = currentProjects();
-    const byId = {};
-    mine.forEach(p => { byId[p.id] = p; });
-    const out = mine.map(p => p.raw);
-    const posOf = {};
-    mine.forEach((p, i) => { posOf[p.id] = i; });
+    return transact(() => {
+      const out = currentProjects();
+      const posOf = {};
+      out.forEach((p, i) => { posOf[p.id] = i; });
 
-    bundle.__projects.forEach(p => {
-      if (pick && !pick[p.id]) return;
-      if (byId[p.id]) {
-        if (mode === 'overwrite') { out[posOf[p.id]] = p.raw; report.replaced++; }
-        else report.skipped++;
-      } else {
-        out.push(p.raw); report.added++;
-      }
-    });
-    localStorage.setItem(PROJECT_KEY, JSON.stringify(out));
-    report.keys++;
+      wanted.forEach(p => {
+        if (posOf[p.id] !== undefined) {
+          if (mode === 'overwrite') { out[posOf[p.id]] = p; report.replaced++; }
+          else report.skipped++;
+        } else {
+          posOf[p.id] = out.length; out.push(p); report.added++;
+        }
+      });
+      localStorage.setItem(PROJECT_KEY, libraryJson(out));
+      report.keys++;
 
-    // other keys: only fill gaps, unless overwriting
-    Object.keys(bundle.store).forEach(k => {
-      if (k === PROJECT_KEY) return;
-      if (mode === 'overwrite' || localStorage.getItem(k) === null) {
-        localStorage.setItem(k, bundle.store[k]);
-        report.keys++;
-      }
+      // other keys: only fill gaps, unless overwriting
+      Object.keys(bundle.store).forEach(k => {
+        if (k === PROJECT_KEY) return;
+        if (mode === 'overwrite' || localStorage.getItem(k) === null) {
+          localStorage.setItem(k, bundle.store[k]);
+          report.keys++;
+        }
+      });
+      return report;
     });
-    return report;
   }
 
   /* ---- dialog ------------------------------------------------------------
@@ -325,6 +348,13 @@ const VBACKUP = (function () {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
     if (html != null) e.innerHTML = html;
+    return e;
+  }
+
+  // For anything a project or a bundle file supplies (names, dates, versions): text, never markup.
+  function txt(tag, cls, text) {
+    const e = el(tag, cls);
+    e.textContent = String(text);
     return e;
   }
 
@@ -389,8 +419,8 @@ const VBACKUP = (function () {
       const ul = el('div', 'vbk-list');
       list.forEach(p => {
         const li = el('div', 'vbk-li');
-        li.appendChild(el('span', 'nm', p.name));
-        li.appendChild(el('span', 'mt', huDate(p.date) + ' · ' + bytes(p.size)));
+        li.appendChild(txt('span', 'nm', p.name));
+        li.appendChild(txt('span', 'mt', huDate(p.date) + ' · ' + bytes(p.size)));
         ul.appendChild(li);
       });
       bd.appendChild(ul);
@@ -433,7 +463,7 @@ const VBACKUP = (function () {
       fr.onload = () => {
         zone.innerHTML = '';
         try { loaded = parse(String(fr.result)); }
-        catch (err) { zone.appendChild(el('div', 'vbk-err', err.message)); return; }
+        catch (err) { zone.appendChild(txt('div', 'vbk-err', err.message)); return; }
         paintPreview(zone, f);
       };
       fr.onerror = () => { zone.innerHTML = ''; zone.appendChild(el('div', 'vbk-err', 'A fájlt nem sikerült beolvasni.')); };
@@ -447,10 +477,13 @@ const VBACKUP = (function () {
     const b = loaded;
     const mine = {}; currentProjects().forEach(p => { mine[p.id] = true; });
 
-    zone.appendChild(el('div', 'vbk-note',
-      '<b>' + file.name + '</b><br>' +
+    const note = el('div', 'vbk-note');
+    note.appendChild(txt('b', '', file.name));
+    note.appendChild(el('br'));
+    note.appendChild(document.createTextNode(
       b.__projects.length + ' projekt · készült: ' + huDate(b.created) +
       ' · planner ' + b.app + ' (most: ' + appVersion() + ')'));
+    zone.appendChild(note);
 
     if (!b.__checksumOk) {
       zone.appendChild(el('div', 'vbk-err',
@@ -466,8 +499,8 @@ const VBACKUP = (function () {
       const cb = el('input'); cb.type = 'checkbox'; cb.checked = true; cb.dataset.id = p.id;
       boxes.push(cb);
       li.appendChild(cb);
-      li.appendChild(el('span', 'nm', p.name));
-      li.appendChild(el('span', 'mt', huDate(p.date) + ' · ' + bytes(p.size)));
+      li.appendChild(txt('span', 'nm', p.name));
+      li.appendChild(txt('span', 'mt', huDate(p.date) + ' · ' + bytes(p.size)));
       ul.appendChild(li);
     });
     zone.appendChild(ul);
@@ -496,7 +529,7 @@ const VBACKUP = (function () {
         !confirm('Biztosan lecseréled a jelenlegi adatokat? Ez nem vonható vissza.')) return;
       let r;
       try { r = apply(b, sel.value, ids); }
-      catch (err) { zone.appendChild(el('div', 'vbk-err', 'Nem sikerült: ' + err.message)); return; }
+      catch (err) { zone.appendChild(txt('div', 'vbk-err', 'Nem sikerült: ' + err.message)); return; }
       const done = el('div', 'vbk-ok',
         'Kész — ' + r.added + ' új, ' + r.replaced + ' felülírva, ' + r.skipped + ' kihagyva. ' +
         'A planner most újratölt.');
