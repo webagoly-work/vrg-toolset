@@ -26,6 +26,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFile, spawn } = require('child_process');
+const state = require('./relay-state.js');
 
 const REPO = path.resolve(__dirname, '..', '..', '..', '..');
 const menu = require(path.join(REPO, 'launcher', 'menu.js'));
@@ -125,7 +126,7 @@ function createClaude(opts = {}) {
   function load() {
     try { const j = JSON.parse(fs.readFileSync(file, 'utf8')); return Array.isArray(j.sessions) ? j.sessions.filter(s => s && SID.test(s.id)) : []; } catch (e) { return []; }
   }
-  function save(list) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify({ kind: 'vrg-relay-claude', sessions: list }, null, 1)); }
+  function save(list) { state.writeState(file, { kind: 'vrg-relay-claude', sessions: list }, 1); }   // .tmp + rename: never half a file
   function logOf(s) { return path.join(logDir, s.id + '.log'); }
   function readLink(s) { try { return linkIn(fs.readFileSync(logOf(s), 'utf8')); } catch (e) { return null; } }
 
