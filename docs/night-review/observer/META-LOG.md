@@ -117,3 +117,40 @@ Entries P1–P9 in PROTOCOLS.md are not repeated here.
   directly never see the order.
 - **Traps:** without jsdom you can only read, so make the fix plan start with a red-first spec, and say so.
 - **From:** part 01 planner-src (OBS-planner-src-02).
+
+## O8 · Button-to-assertion trace: what does the menu's "Teszt" really test?
+
+- **When to use:** an app whose tests run against a *built* artefact (a `dist/` file) while people edit `src/`; any
+  menu entry or npm script labelled "test", "check" or "build + open".
+- **Steps:**
+  1. Start from the user's door, not from the runner: the START registry entry (`vrg-menu.json` → `steps`), then the
+     npm script it calls (`package.json` → `scripts.test`), then the runner, then the first lines of one spec.
+  2. At each hop, write down what is read: `src/` or `dist/`? Is anything built on the way?
+  3. Compare with what the docs claim (`CLAUDE.md`: "npm test — build + run"). A hop that reads `dist/` with no build
+     before it means the button tests the *last build*, not the code on disk.
+  4. Plan: make the runner build first (or refuse a stale `dist`), and make the "Done when" a deliberate break in
+     `src/` that turns the button red.
+- **Why it works:** every hop looks right on its own. Only the chain shows that the green result is about yesterday's
+  build. In part 02, START P→T → `npm test` → `node tests/run.js` → `fixtures`/specs open `dist/varler_planner.html`, and
+  nothing builds.
+- **Traps:** the golden test can still go red after a build that someone else ran, so the gap only shows when one person
+  edits and tests without building. Check `process.env.PLANNER` overrides too: a spec may read whatever file the
+  variable names.
+- **From:** part 02 planner-tools (OBS-planner-tools-02).
+
+## O9 · Static scan for the cmd `set /p` inside a block trap
+
+- **When to use:** reviewing any `.cmd`/`.bat` that asks a question (`set /p`) inside `if (...)` or `for (...)`.
+- **Steps:** grep for `set /p` and, for each hit, check whether it sits between a `(` line and its `)`. If the next
+  test of that variable is in the same block and uses `%var%` (not `!var!` with `enabledelayedexpansion`), the answer
+  is read at parse time, *before* the question is asked. The test always sees the old (usually empty) value.
+- **Why it works:** cmd expands `%var%` when it parses the whole block. CLAUDE.md lists the `echo %~1` and `goto`
+  traps, but not this one. It fails silently: the script just takes the "No" branch.
+- **Traps:** a `set /p` *outside* any block followed by `%var%` on the next line is fine (`sort-files.cmd:51-52`). The
+  fix is either `setlocal enabledelayedexpansion` + `!yn!`, or moving the question out of the block with a `goto`.
+- **From:** part 02 planner-tools (`Planner/scripts/test.cmd:14-16`, OBS-planner-tools-07).
+
+## O4 addendum (part 02)
+
+- Also denied: a Bash line containing `$TEMP` (a variable path), and `git ls-files … | xargs wc -l`. Write scratch
+  output under `docs/night-review/observer/` instead, and count lines with Grep `output_mode: count`.
