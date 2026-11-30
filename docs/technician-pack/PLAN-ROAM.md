@@ -204,6 +204,23 @@ optional rung, **Sandbox mode (§8)**, gives a real "nothing touched the host" g
   App Control. Options: Azure Trusted Signing (about 10 USD a month), or run from a stick, where there is no Mark of
   the Web. See TP-Q19.
 
+**Free ways around SmartScreen** (TP-Q19, asked 2026-11-30). SmartScreen reacts to the **Mark of the Web** (MOTW), the
+"downloaded from the internet" tag that browsers and mail clients put on a file.
+
+| Free option | How | Limits |
+|---|---|---|
+| **No MOTW: run from the stick** | Files on a FAT32 / exFAT stick carry no MOTW. | Only when you carry the stick. |
+| **No MOTW: the Scout downloads it** | `curl.exe` / PowerShell downloads add no MOTW. The Scout one-liner fetches the Launcher zip, checks its SHA-256 against the hash in the Scout, extracts it and starts it. | It is the one-liner that you trust, so it must stay short and show its source (PLAN-TP §2). |
+| **Microsoft-signed hosts** | The Asztal page runs in Edge's app window (`msedge --app=...`, signed and on every Win10/11 PC) with a signed `node.exe` (OpenJS Foundation) as the back end, so no own exe runs at all. | Electron-only features (pty, WebContentsView panes) need a port: a reduced "Launcher Lite". |
+| **SignPath Foundation** | Free certificate-backed signing for **open-source** projects, built by CI from a public repo. | Only the public Technician Pack repo (TP-Q01) could qualify, with an OSI licence. The private toolset cannot. |
+| Self-signed certificate | Free to make. | Trusted only where you install it. Installing your own root certificate on someone else's PC is wrong. **Not an option.** |
+
+Not free: **Azure Trusted Signing** (about 10 USD a month, identity check, availability for individuals varies by
+country) and **Certum's open-source certificate** (cheap, yearly, a card reader). **Smart App Control**, which is on
+only on some fresh Windows 11 installs, judges unsigned exes **with or without MOTW**. Of the free options, only the
+Microsoft-signed hosts get past it.
+
+
 ## 8. The VM / container question
 
 **Yes, it is feasible, and in one form it is the best version of Felszámolás.** It is a rung on the ladder, not the
@@ -250,6 +267,25 @@ Each package has its acceptance test. The ones marked 🪟 can only be proven on
 RM-8 and RM-10 run in parallel later.
 
 ## 10. Questions for the Founder (TP-Q15…)
+
+### Answers (2026-11-30)
+
+- **TP-Q15 A**: phone (QR + approve) by default; USB vault + FIDO2 security key + PIN as the offline rung.
+- **TP-Q16 C, staged**: both, repo first. **Build only the repo side now** (private repo `vrg-roam`). The Ubuntu
+  server mirror waits: **remind the Founder once the Ubuntu server is up and running.**
+- **TP-Q17 B**: a `setup-token` kept on the phone / home server and released into the terminals' memory per session
+  (`CLAUDE_CODE_OAUTH_TOKEN` in the pty environment only, never on disk). Consequence: the lease (RM-6) and the phone's
+  "stop every roam session" cannot revoke this token. Only claude.ai can. So the phone's stop screen must also link to
+  claude.ai's session settings, and RM-4 must prove the token never reaches a file, a crash dump or a log.
+- **TP-Q18 A**: Exit = sync + sign-out; Felszámolás offered every time, preselected on a PC not marked trusted.
+- **TP-Q19 open**: the Founder wants the free options first (see §7, "Free ways around SmartScreen").
+- **TP-Q20 A**: Sandbox mode only when the feature is already enabled; never enable it on someone else's PC.
+- **TP-Q21 C**: ask each time. The exit screen lists each repo's changes and offers, per repo: WIP commit to
+  `roam/<date>` / stash into the bundle / leave. **Felszámolás still refuses** while a repo has unsynced changes that
+  were answered "leave".
+- **TP-Q22 A**: Vándor mód / Behívás / Felszámolás / Bérlet.
+
+### The questions as asked
 
 ★ = recommended.
 
