@@ -350,7 +350,7 @@ function openRoomUnfold(room,level){const ws=roomWalls(room.poly,level);
     const W=Math.max(...parts.map(p=>p.o.w))+20,GAPY=34;let H=24,y=24,body='';
     parts.forEach(p=>{H+=p.o.h+GAPY;});
     parts.forEach(p=>{const inner=p.o.svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');
-      body+=`<text x="10" y="${y-6}" font-size="12" font-weight="700" fill="#111">${(room.name||'Helyiség')} — ${p.side} fal (${Math.round(p.o.len)}×${Math.round(p.o.H)} mm)</text>`
+      body+=`<text x="10" y="${y-6}" font-size="12" font-weight="700" fill="#111">${esc(room.name||'Helyiség')} —${p.side} fal (${Math.round(p.o.len)}×${Math.round(p.o.H)} mm)</text>`
         +`<g transform="translate(10,${y})">${inner}</g>`;y+=p.o.h+GAPY;});
     return {svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Segoe UI,Arial"><rect width="${W}" height="${H}" fill="#fff"/>${body}</svg>`,w:W,h:H};}
   function show(){const out=build();modalEl.style.maxWidth='96vw';

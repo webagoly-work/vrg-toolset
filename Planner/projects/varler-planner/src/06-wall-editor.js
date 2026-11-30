@@ -421,7 +421,7 @@ function edRailHTML(E){
     +edRailItems(E).map((it,i)=>it.h
       ? `<div style="font-size:10.5px;font-weight:700;color:var(--pc-dim,#666);margin:8px 0 3px;border-bottom:1px solid var(--pc-line,#eee);padding-bottom:2px">${esc(it.h)}</div>`
         +(it.note?`<div style="font-size:10.5px;color:var(--pc-faint,#aaa);margin-bottom:4px">${esc(it.note)}</div>`:'')
-      : `<button class="edRailB" data-i="${i}" style="display:block;width:100%;text-align:left;font-size:11px;padding:4px 6px;margin:2px 0;white-space:normal;line-height:1.25">${it.label}</button>`).join('')
+      : `<button class="edRailB" data-i="${i}" style="display:block;width:100%;text-align:left;font-size:11px;padding:4px 6px;margin:2px 0;white-space:normal;line-height:1.25">${esc(it.label)}</button>`).join('')
     +`</div>`;}
 function edRailBind(E){const box=$('edRail');if(!box)return;const items=edRailItems(E);
   box.querySelectorAll('.edRailB').forEach(b=>{b.onclick=()=>{const it=items[+b.dataset.i];if(it&&it.act)it.act();};});}

@@ -3213,7 +3213,9 @@ function draw(){
   }else hb.style.display='none';}
   scheduleSave();}
 function setTransform(){vp.setAttribute('transform',`translate(${state.panX},${state.panY}) scale(${state.zoom})`);}
-function esc(t){return (t||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+// Text → markup, for element content AND attribute values (value="${esc(…)}"): quotes too, or a name holding a "
+// ends the attribute. A number is text as well (it used to throw: numbers have no .replace).
+function esc(t){return String(t||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 
 // test hooks
@@ -6165,9 +6167,9 @@ function lyrPaintAll(on){lyrPushUndo();layers.forEach(L=>{if(on)L.paint=true;els
 // right-click on a sub-layer row: the menu is flat (ctxMenu has no submenus)
 function lyrSubMenu(e,sl){const p=sl.split(':'),L=lyrLayer(p[0]),cat=p[1];if(!L)return;
   const others=layers.filter(x=>x.id!==L.id),items=[];
-  others.forEach(o=>items.push({label:'Csere: '+esc(o.name),act:()=>lyrSwapCat(L.id,o.id,cat)}));
+  others.forEach(o=>items.push({label:'Csere: '+o.name,act:()=>lyrSwapCat(L.id,o.id,cat)}));   // ctxMenu escapes labels
   if(others.length){items.push({label:'—',act:()=>{}});
-    others.forEach(o=>items.push({label:'Áthelyezés: '+esc(o.name),act:()=>lyrMoveCat(L.id,o.id,cat)}));
+    others.forEach(o=>items.push({label:'Áthelyezés: '+o.name,act:()=>lyrMoveCat(L.id,o.id,cat)}));
     items.push({label:'—',act:()=>{}});}
   items.push({label:'Csak ez látszik',act:()=>lyrSolo(L.id,cat)});
   items.push({label:'Átlátszatlanság visszaállítása',act:()=>{lyrSetOp(L.id,cat,1);renderLayers();}});
@@ -6782,7 +6784,7 @@ const STK_LAYERMENU=[];   // fn(L, items) — extra items for a stack role layer
 function stkLayerMenu(L,items){return stkMenuHook(STK_LAYERMENU,L,items);}
 // the items S1 itself adds (every role layer)
 STK_LAYERMENU.push((L,items)=>{const n=rliCount(L.id),role=stkRole(L.role),solo=state.rliSolo&&state.rliSolo.stack===L.stack;
-  items.push({label:'ℹ Info — '+esc(role?role.n:L.role),act:()=>rliDialog(L.role,L.stack)});
+  items.push({label:'ℹ Info — '+(role?role.n:L.role),act:()=>rliDialog(L.role,L.stack)});
   items.push({label:'Aktiválás',act:()=>rliActivate(L.id)});
   items.push({label:solo?'Mind látszik':'Csak ez látszik',act:()=>solo?rliSoloOff():rliSolo(L.id)});
   items.push({label:'Kiemelés (Réteg-kiemelés)',act:()=>{if(!lyrSpotOn())lyrSpotToggle();lyrSpotSet(L.id);}});
@@ -8467,7 +8469,7 @@ STK_PATHMENU.push((ps,items)=>{const p=data.paths[ps.pi];if(!p||p.route!=='chann
   if(p.rule!=='csat')items.push({label:'⇋ Szabály: kábelcsatorna',act:()=>{pushUndo(['paths']);chnApplyRule(p,'csat');draw();}});
   if(p.carrier)items.push({label:'⇋ Hordozó: automatikus ('+chnCarrierName(chnDerived(...chnEnds(p))||'ismeretlen')+')',act:()=>{pushUndo(['paths']);delete p.carrier;draw();}});
   [...new Set(CHN_CARRIERS.map(c=>c.k))].forEach(k=>{if(k!==chnCarrier(p))items.push({label:'⇋ Hordozó: '+chnCarrierName(k),act:()=>{pushUndo(['paths']);p.carrier=k;if(CHN_COL[k])p.color=CHN_COL[k];draw();}});});
-  items.push({label:'⇋ Tartalom megjelenítése',act:()=>openModal('Csatorna tartalma — '+chnName(p),`<pre style="font-size:11.5px;white-space:pre-wrap">${esc(chnContentText(p))}</pre>`,()=>{},'Bezár')});});
+  items.push({label:'⇋ Tartalom megjelenítése',act:()=>openModal('Csatorna tartalma — '+esc(chnName(p)),`<pre style="font-size:11.5px;white-space:pre-wrap">${esc(chnContentText(p))}</pre>`,()=>{},'Bezár')});});
 
 // ---- checks -------------------------------------------------------------------------------------------------------------------
 (STK_CHECKS.channel=STK_CHECKS.channel||[]).push(S=>{const out=[];
@@ -10962,7 +10964,7 @@ function edRailHTML(E){
     +edRailItems(E).map((it,i)=>it.h
       ? `<div style="font-size:10.5px;font-weight:700;color:var(--pc-dim,#666);margin:8px 0 3px;border-bottom:1px solid var(--pc-line,#eee);padding-bottom:2px">${esc(it.h)}</div>`
         +(it.note?`<div style="font-size:10.5px;color:var(--pc-faint,#aaa);margin-bottom:4px">${esc(it.note)}</div>`:'')
-      : `<button class="edRailB" data-i="${i}" style="display:block;width:100%;text-align:left;font-size:11px;padding:4px 6px;margin:2px 0;white-space:normal;line-height:1.25">${it.label}</button>`).join('')
+      : `<button class="edRailB" data-i="${i}" style="display:block;width:100%;text-align:left;font-size:11px;padding:4px 6px;margin:2px 0;white-space:normal;line-height:1.25">${esc(it.label)}</button>`).join('')
     +`</div>`;}
 function edRailBind(E){const box=$('edRail');if(!box)return;const items=edRailItems(E);
   box.querySelectorAll('.edRailB').forEach(b=>{b.onclick=()=>{const it=items[+b.dataset.i];if(it&&it.act)it.act();};});}
@@ -13282,7 +13284,7 @@ function openRoomUnfold(room,level){const ws=roomWalls(room.poly,level);
     const W=Math.max(...parts.map(p=>p.o.w))+20,GAPY=34;let H=24,y=24,body='';
     parts.forEach(p=>{H+=p.o.h+GAPY;});
     parts.forEach(p=>{const inner=p.o.svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');
-      body+=`<text x="10" y="${y-6}" font-size="12" font-weight="700" fill="#111">${(room.name||'Helyiség')} — ${p.side} fal (${Math.round(p.o.len)}×${Math.round(p.o.H)} mm)</text>`
+      body+=`<text x="10" y="${y-6}" font-size="12" font-weight="700" fill="#111">${esc(room.name||'Helyiség')} —${p.side} fal (${Math.round(p.o.len)}×${Math.round(p.o.H)} mm)</text>`
         +`<g transform="translate(10,${y})">${inner}</g>`;y+=p.o.h+GAPY;});
     return {svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Segoe UI,Arial"><rect width="${W}" height="${H}" fill="#fff"/>${body}</svg>`,w:W,h:H};}
   function show(){const out=build();modalEl.style.maxWidth='96vw';
@@ -21375,7 +21377,7 @@ modalBg.addEventListener('pointerdown',e=>{if(e.target===modalBg)closeModal();})
 function circuitForm(c){c=c||{name:'',num:'',count:3,mm2:1.5,data:''};
   const opts=WIRE_MM2.map(v=>`<option ${v==c.mm2?'selected':''}>${v}</option>`).join('');
   const dopts=['<option value="">— villany —</option>'].concat(DATA_KINDS.map(k=>`<option ${k==c.data?'selected':''}>${k}</option>`)).join('');
-  return `<div class="mrow">Áramkör <input id="cName" value="${c.name||''}" style="width:130px"> sorsz. <input id="cNum" value="${c.num||''}" style="width:56px"></div>
+  return `<div class="mrow">Áramkör <input id="cName" value="${esc(c.name)}" style="width:130px"> sorsz. <input id="cNum" value="${esc(c.num)}" style="width:56px"></div>
    <div class="mrow">Erek <input id="cCount" type="number" value="${c.count||3}" style="width:56px"> db · <select id="cMm2">${opts}</select> mm²</div>
    <div class="mrow">Adat típus <select id="cData">${dopts}</select></div>
    <div class="mrow">Áramkör szín <select id="cCol" style="width:120px">${CIRCUIT_COLORS.map(x=>`<option value="${x.k}" ${x.k===(c.col||'zold')?'selected':''}>${x.l}</option>`).join('')}</select>
@@ -21789,7 +21791,7 @@ function routeSections(g,D){if(!g.nodes.length)return null;
 function runDevice(i){routeDevice(i,'board');}
 function clearRouting(silent){if(!silent)pushUndo();data.paths.forEach(pa=>pa.sections.forEach(sec=>{if(sec&&sec.circuits)delete sec.circuits;}));if(!silent)draw();}
 function recomputeRouting(){pushUndo();clearRouting(true);data.devices.forEach((D,i)=>{if(D.req)routeDevice(i,'board',null,true);});draw();$('hud').textContent='Útvonalak újraszámolva.';}
-function sendToLayer(item){openModal('Rétegbe helyez',`<div class="mrow"><select id="slSel" style="width:100%">`+layers.map(L=>`<option value="${L.id}" ${item.layer===L.id?'selected':''}>${L.name}</option>`).join('')+`</select></div>`,()=>{pushUndo();item.layer=$('slSel').value;draw();});}
+function sendToLayer(item){openModal('Rétegbe helyez',`<div class="mrow"><select id="slSel" style="width:100%">`+layers.map(L=>`<option value="${L.id}" ${item.layer===L.id?'selected':''}>${esc(L.name)}</option>`).join('')+`</select></div>`,()=>{pushUndo();item.layer=$('slSel').value;draw();});}
 function boxSummary(i){const D=data.devices[i],seen=new Set(),lines=[];
   data.paths.forEach(pa=>{if(nearestPathNode(pa,D.x,D.y).d<400)pa.sections.forEach(sec=>{if(!sec)return;
     const carried=(sec.circuit?[sec.circuit]:[]).concat(sec.circuits||[]);
@@ -21876,7 +21878,7 @@ function qrMenu(items,kind,ref){
   if(typeof qrInject==='function'){try{return qrInject(items,kind,ref);}catch(_){}}
   return items;}
 
-function ctxMenu(e,items){ctx.innerHTML=items.map((it,i)=>`<button data-i="${i}">${it.label}</button>`).join('');
+function ctxMenu(e,items){ctx.innerHTML=items.map((it,i)=>`<button data-i="${i}">${esc(it.label)}</button>`).join('');   // labels are text: names, refs, room numbers
   // viewport-fixed (so it also shows ABOVE the editor modals) and flipped/clamped at the screen edges
   ctx.style.left='0px';ctx.style.top='0px';ctx.style.display='block';
   const r=ctx.getBoundingClientRect(),W=window.innerWidth||1200,H=window.innerHeight||800,M=6;

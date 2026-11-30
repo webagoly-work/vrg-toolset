@@ -342,7 +342,7 @@ function routeSections(g,D){if(!g.nodes.length)return null;
 function runDevice(i){routeDevice(i,'board');}
 function clearRouting(silent){if(!silent)pushUndo();data.paths.forEach(pa=>pa.sections.forEach(sec=>{if(sec&&sec.circuits)delete sec.circuits;}));if(!silent)draw();}
 function recomputeRouting(){pushUndo();clearRouting(true);data.devices.forEach((D,i)=>{if(D.req)routeDevice(i,'board',null,true);});draw();$('hud').textContent='Útvonalak újraszámolva.';}
-function sendToLayer(item){openModal('Rétegbe helyez',`<div class="mrow"><select id="slSel" style="width:100%">`+layers.map(L=>`<option value="${L.id}" ${item.layer===L.id?'selected':''}>${L.name}</option>`).join('')+`</select></div>`,()=>{pushUndo();item.layer=$('slSel').value;draw();});}
+function sendToLayer(item){openModal('Rétegbe helyez',`<div class="mrow"><select id="slSel" style="width:100%">`+layers.map(L=>`<option value="${L.id}" ${item.layer===L.id?'selected':''}>${esc(L.name)}</option>`).join('')+`</select></div>`,()=>{pushUndo();item.layer=$('slSel').value;draw();});}
 function boxSummary(i){const D=data.devices[i],seen=new Set(),lines=[];
   data.paths.forEach(pa=>{if(nearestPathNode(pa,D.x,D.y).d<400)pa.sections.forEach(sec=>{if(!sec)return;
     const carried=(sec.circuit?[sec.circuit]:[]).concat(sec.circuits||[]);
@@ -429,7 +429,7 @@ function qrMenu(items,kind,ref){
   if(typeof qrInject==='function'){try{return qrInject(items,kind,ref);}catch(_){}}
   return items;}
 
-function ctxMenu(e,items){ctx.innerHTML=items.map((it,i)=>`<button data-i="${i}">${it.label}</button>`).join('');
+function ctxMenu(e,items){ctx.innerHTML=items.map((it,i)=>`<button data-i="${i}">${esc(it.label)}</button>`).join('');   // labels are text: names, refs, room numbers
   // viewport-fixed (so it also shows ABOVE the editor modals) and flipped/clamped at the screen edges
   ctx.style.left='0px';ctx.style.top='0px';ctx.style.display='block';
   const r=ctx.getBoundingClientRect(),W=window.innerWidth||1200,H=window.innerHeight||800,M=6;
