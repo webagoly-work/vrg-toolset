@@ -312,3 +312,30 @@ Entries P1–P9 in PROTOCOLS.md are not repeated here.
 - **Traps:** after widening an ignore list, run `git ls-files -ci --exclude-standard`. It lists tracked files that
   the new pattern would now hide from `git status` (they stay tracked, but their changes are easy to miss).
 - **From:** part 05 tools (`Vendor/.lock.json`, OBS-tools-06, -12).
+
+## O19 · Byte-level drift bisect: a drifted inlined region, down to the byte and the commit
+
+- **When to use:** a "does this generated or inlined region still match its generator" check says `DRIFT` (the UI kit's
+  `--check-app`, `melyviz-sync --check`, a `dist` freshness test), and the diff is a single huge line, such as a
+  base64 font or a minified bundle, that no diff tool shows usefully.
+- **Steps:**
+  1. In a probe, rebuild the region with the generator's own exported function (for the kit:
+     `require('shared/vrg-ui-kit/inline.js').bundle(opts)`, with the options parsed from the begin marker), and split
+     both the region and the rebuild into lines.
+  2. Report the first differing line, then the differing **character positions** inside it, and a 24-character
+     snippet around the first one.
+  3. If the line holds `base64,…`, decode both sides and report the differing **bytes**. Then compare the decoded
+     buffers with the source files (`fonts/*.woff2`) to name which asset it is and which side is correct.
+  4. Find where it came from: `git log --diff-merges=first-parent --no-patch -S "<bad snippet>" -- <file>`. A plain
+     `git log -S` hides merge commits, so it returns nothing when the damage was made in a merge. Then run
+     `git log -S "<good snippet>" <merge>^2 -- <file>` to confirm that the branch side was still good.
+- **Why it works:** same-length drift with one changed character is a corruption signature, not a "the kit moved on"
+  signature, and you cannot see it by eye. Naming the asset, the byte and the merge turns "regenerate the copy" into a
+  root cause (a hand-resolved merge of a generated region) and a rule (regenerate after a merge, never merge by hand).
+- **Traps:**
+  - `git log -S … -p` on a file with a 200 kB line produces megabytes; always use `--no-patch`.
+  - Regenerate before you rebuild a `dist`. A build from the corrupt source carries the damage into the shipped file,
+    which here was still clean.
+  - Do not "fix" the kit's own source asset from an app's copy: decode and compare first to learn which side is
+    correct.
+- **From:** part 06 shared-uikit (`docs/night-review/observer/tools/uikit-drift-probe.js`, OBS-shared-uikit-01, -03).
