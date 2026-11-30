@@ -5,9 +5,9 @@
 
 | Source | Rows |
 |---|---:|
-| START registry (launcher/vrg-menu.json) | 186 |
+| START registry (launcher/vrg-menu.json) | 187 |
 | Features map (notes/features, outside git) | 105 |
-| VRG Irányítópult (Dashboard/) | 103 |
+| VRG Irányítópult (Dashboard/) | 104 |
 | Varler Console pages | 51 |
 | VRG Mobile features | 75 |
 | VRG Stack | 36 |
@@ -18,9 +18,9 @@
 | Shared libraries | 10 |
 | Docs packs + GO phrases | 33 |
 | Top-level folders + launcher parts | 37 |
-| **Total** | **690** |
+| **Total** | **692** |
 
-## START registry (launcher/vrg-menu.json) (186)
+## START registry (launcher/vrg-menu.json) (187)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
@@ -133,6 +133,7 @@
 | `menu:dev:C/2` | Claude Code · Planner projekt | START C 2 · cmd.exe | start.action | dev/C |  |
 | `menu:dev:C/3` | Claude Code · Inventory projekt | START C 3 · cmd.exe | start.action | dev/C |  |
 | `menu:dev:C/B` | Claude Code · Bernard | START C B · cmd.exe | start.action | dev/C | a Tanács főművezetője |
+| `menu:dev:C/N` | Claude Code · Éjszakai munka | START C N · | start.action | dev/C | felügyelet nélküli átnézés: minőség + megfigyelő |
 | `menu:dev:D` | Irányítópult | START D · {repo}\Dashboard\VRG Irányítópult.cmd | start.dev | dev | a teljes képernyős munkafelület |
 | `menu:dev:F` | VRG Desktop .exe építése | START F · {node} Dashboard\tools\package.js | start.dev | dev | {full}\build\vrg-desktop |
 | `menu:dev:E` | VS Code | START E · submenu | start.dev | dev |  |
@@ -321,7 +322,7 @@
 | `feat:x10` | FlyBrainLab |  | program · tier 2 | Third-party programs | Neuro research tool, repaired without reinstall; use hemibrain. |
 | `feat:x11` | Android toolchain | Mobile/mobile.cmd | program · tier 3 | Third-party programs | Gradle and adb for VRG Mobile; no JDK yet for the Console APK. |
 
-## VRG Irányítópult (Dashboard/) (103)
+## VRG Irányítópult (Dashboard/) (104)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
@@ -365,7 +366,7 @@
 | `dashcfg:profiles` | Registry profiles.json | Dashboard/config/profiles.json | config registry | config | 8 entries |
 | `dashcfg:roots` | Registry roots.json | Dashboard/config/roots.json | config registry | config | 7 entries |
 | `dashcfg:search` | Registry search.json | Dashboard/config/search.json | config registry | config | 4 entries |
-| `dashcfg:sheets` | Registry sheets.json | Dashboard/config/sheets.json | config registry | config | 9 entries |
+| `dashcfg:sheets` | Registry sheets.json | Dashboard/config/sheets.json | config registry | config | 10 entries |
 | `dashcfg:web` | Registry web.json | Dashboard/config/web.json | config registry | config | 3 entries |
 | `dashlib:acts` | lib/acts.js | Dashboard/shell/lib/acts.js | module | shell/lib | acts.js — act ids → registry items (the allow-list) and what an act does. |
 | `dashlib:applinks` | lib/applinks.js | Dashboard/shell/lib/applinks.js | module | shell/lib | applinks.js — the VRG Böngésző's door into the Asztal: vrg-app://browser/__vrg/links (T1, BRW-Q01) and /__vrg/claude (T5). The browser app |
@@ -379,6 +380,7 @@
 | `dashlib:ctx` | lib/ctx.js | Dashboard/shell/lib/ctx.js | module | shell/lib | ctx.js — "Csomag" (WP-22): VRG Stack node clusters as context packs, and "send to Claude" (API.md vrg.ctx). |
 | `dashlib:desk` | lib/desk.js | Dashboard/shell/lib/desk.js | module | shell/lib | desk.js — the VRG Asztal's two primary views, as pure functions shared by main (CommonJS) and the frame page (window.VRGDeskLib). |
 | `dashlib:eyes` | lib/eyes.js | Dashboard/shell/lib/eyes.js | module | shell/lib | eyes.js — Szem (WP-56): main's side of reading the screen, read-only. Wraps Voice/screen/screen.js (the UI Automation helper, OCR, |
+| `dashlib:face` | lib/face.js | Dashboard/shell/lib/face.js | module | shell/lib | face.js — the 1×1 window face of the VRG Asztal's Lapok (WP-67): pure functions, shared by the frame page (window.VRGFaceLib) and |
 | `dashlib:frameperms` | lib/frameperms.js | Dashboard/shell/lib/frameperms.js | module | shell/lib | frameperms.js — what the Asztal's own pages (the frame, the answer window, the Post-it: the default session, file:// pages) may use. |
 | `dashlib:fsops` | lib/fsops.js | Dashboard/shell/lib/fsops.js | module | shell/lib | fsops.js — file operations as jobs (WP-12): copy, move, rename, mkdir, trash. Everything goes through handles and roots. |
 | `dashlib:fsview` | lib/fsview.js | Dashboard/shell/lib/fsview.js | module | shell/lib | fsview.js — look at a file and hand it to a program (WP-13): read, open, reveal, edit, copyPath. Handles in, display strings out. |

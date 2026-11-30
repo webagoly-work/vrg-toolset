@@ -1,7 +1,7 @@
 @echo off
 rem VRG night review: opens the QUALITY and OBSERVER drivers in two Windows Terminal tabs.
 rem   start-night.cmd [HH:mm]     closing time, default 07:00 (the morning briefing is ready ~20 min after)
-rem Stop gently: create tools\night\state\STOP
+rem Stop gently: create H:\VRG\Full\night\state\STOP (state and logs live in H:\VRG\Full\night)
 setlocal
 set "HERE=%~dp0"
 set "UNTIL=%~1"
@@ -12,7 +12,7 @@ if not exist "%GIT%" set "GIT=git"
 
 if not exist "%MAIN%\.claude\worktrees\night-quality\.git" "%GIT%" -C "%MAIN%" worktree add -b wt/night-quality .claude/worktrees/night-quality main
 if not exist "%MAIN%\.claude\worktrees\night-observer\.git" "%GIT%" -C "%MAIN%" worktree add -b wt/night-observer .claude/worktrees/night-observer main
-if exist "%HERE%state\STOP" del "%HERE%state\STOP"
+if exist "H:\VRG\Full\night\state\STOP" del "H:\VRG\Full\night\state\STOP"
 
 set "PS=powershell -NoProfile -ExecutionPolicy Bypass -NoExit -File"
 set "WT=H:\VRG\Full\tools\terminal\wt.exe"

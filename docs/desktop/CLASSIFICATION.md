@@ -21,11 +21,11 @@ Every row gets a **type** from one fixed list (the catalog's `types` = the gloss
 | Scope · level | Rows | Catalog items |
 |---|---:|---:|
 | open · user | 124 | 41 |
-| open · dev | 344 | 76 |
+| open · dev | 345 | 77 |
 | open · all | 25 | 1 |
-| internal | 94 | 0 |
+| internal | 95 | 0 |
 | roadmap | 103 | 5 |
-| **total** | **690** | **123** |
+| **total** | **692** | **124** |
 
 The catalog's planned items keep `level: all` so the Dashboard's Katalógus can list them, marked *planned*; nothing opens them.
 
@@ -114,6 +114,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `munkavaszon` | Munkavászon · *Session Canvas* | view · observability | `dev:ai` | fejlesztes | beta |
 | `figyelo` | Munkamenet-figyelő · *Session Watch* | view · observability · running sessions | `dev:ai` | fejlesztes | beta |
 | `kokpit` | Kokpit · *Prompt cockpit* | utility · prompt harness builder | `dev:ai` | fejlesztes | beta |
+| `ejszakai` | Éjszakai munka · *Night review driver* | utility · unattended multi-session driver · quality + observer | `dev:ai` | fejlesztes | beta |
 | `stack` | VRG Rétegverem · *VRG Stack* | knowledge base · graph | `dev:knowledge` | fejlesztes | live |
 | `stack.connectome` | Konnektóm · *Connectome* | view · graph visualization | `stack` | fejlesztes | live |
 | `stack.orb` | Holo · *Holo* | view · graph visualization | `stack` | fejlesztes | live |
@@ -197,9 +198,9 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `feature module` | Feature module · Funkciómodul | unit | 74 |
 | `plugin` | Plugin · Bővítmény | unit | 36 |
 | `widget` | Widget · Widget | unit | 12 |
-| `module` | Module · Modul | unit | 61 |
+| `module` | Module · Modul | unit | 62 |
 | `library` | Library · Könyvtár | unit | 7 |
-| `command` | Command · Parancs | unit | 115 |
+| `command` | Command · Parancs | unit | 116 |
 | `command family` | Command family · Parancscsalád | unit | 10 |
 | `cli tool` | CLI tool · Parancssori eszköz | unit | 20 |
 | `service` | Service · Szolgáltatás | unit | 23 |
@@ -360,6 +361,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `menu:dev:C/2` | Claude Code · Planner projekt | command | open | dev | `claude-code` | one variant of START C (claude-code) |
 | `menu:dev:C/3` | Claude Code · Inventory projekt | command | open | dev | `claude-code` | one variant of START C (claude-code) |
 | `menu:dev:C/B` | Claude Code · Bernard | command | open | dev | `claude-code` | one variant of START C (claude-code) |
+| `menu:dev:C/N` | Claude Code · Éjszakai munka | command | open | dev | `claude-code` | one variant of START C (claude-code) |
 | `menu:dev:D` | Irányítópult | shell · workbench | open | user |  | is the catalog item `desktop` |
 | `menu:dev:F` | VRG Desktop .exe építése | command · build, packaging | open | dev | `desktop` | is the catalog item `desktop-exe` |
 | `menu:dev:E` | VS Code | third-party application · IDE | open | dev | `dev:repo` | is the catalog item `vscode` |
@@ -596,6 +598,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `dashlib:ctx` | lib/ctx.js | module | internal |  | `desktop` | internal code unit |
 | `dashlib:desk` | lib/desk.js | module | internal |  | `desktop` | internal code unit |
 | `dashlib:eyes` | lib/eyes.js | module | internal |  | `desktop` | internal code unit |
+| `dashlib:face` | lib/face.js | module | internal |  | `desktop` | internal code unit |
 | `dashlib:frameperms` | lib/frameperms.js | module | internal |  | `desktop` | internal code unit |
 | `dashlib:fsops` | lib/fsops.js | module | internal |  | `desktop` | internal code unit |
 | `dashlib:fsview` | lib/fsview.js | module | internal |  | `desktop` | internal code unit |

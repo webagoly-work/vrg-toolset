@@ -6,7 +6,8 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File run-night.ps1 -Role quality -Until 07:00
 #   -Only planner-src,inventory   run just these parts (a test)
 #   -DryRun                       build the prompts and settings, print the command, run nothing
-#   Stop gently: create the file  tools\night\state\STOP  (the current part finishes, then the closing part runs)
+#   Stop gently: create the file  H:\VRG\Full\night\state\STOP  (the current part finishes, then the closing part runs)
+#   State, logs and the generated settings live in H:\VRG\Full\night (outside the repo, shared by every checkout).
 
 param(
   [Parameter(Mandatory = $true)][ValidateSet('quality', 'observer')][string]$Role,
@@ -30,10 +31,18 @@ $Other   = if ($Role -eq 'quality') { $WtObs } else { $WtQual }
 $QualDir = Join-Path $WtQual 'docs\night-review\quality'
 $ObsDir  = Join-Path $WtObs 'docs\night-review\observer'
 
-$StateDir = Join-Path $Here ('state\' + $Role)
-$LogDir   = Join-Path $Here ('logs\' + $Role)
-$StopFile = Join-Path $Here 'state\STOP'
-$QualDone = Join-Path $Here 'state\quality.finished'
+# State and logs live outside the repo, so every checkout (main via START, a worktree) shares one progress record.
+$NightRoot = 'H:\VRG\Full\night'
+$StateDir = Join-Path $NightRoot ('state\' + $Role)
+$LogDir   = Join-Path $NightRoot ('logs\' + $Role)
+$StopFile = Join-Path $NightRoot 'state\STOP'
+$QualDone = Join-Path $NightRoot 'state\quality.finished'
+# the first night (2026-11-30) ran from the night-amends worktree and kept its marks there: take them over once
+$Legacy = Join-Path $Main ('.claude\worktrees\night-amends\tools\night\state\' + $Role)
+if (Test-Path $Legacy) {
+  New-Item -ItemType Directory -Force -Path $StateDir | Out-Null
+  Get-ChildItem $Legacy -Filter *.done | Where-Object { $_.Name -notlike 'smoke-*' -and -not (Test-Path (Join-Path $StateDir $_.Name)) } | Copy-Item -Destination $StateDir
+}
 foreach ($d in @($StateDir, $LogDir, $QualDir, $ObsDir, (Join-Path $ObsDir 'parts'))) { New-Item -ItemType Directory -Force -Path $d | Out-Null }
 $DriverLog = Join-Path $LogDir 'driver.log'
 $Utf8 = New-Object System.Text.UTF8Encoding $false
@@ -76,7 +85,7 @@ foreach ($sh in @('Bash', 'PowerShell')) {
 $env:VRG_NIGHT_ALLOW = if ($Role -eq 'quality') { $Work } else { $ObsDir }
 [void]$deny.Add('Edit(' + (To-Rule (Join-Path $Work '.claude')) + '/**)')
 $fence = 'node "' + (Join-Path $Here 'fence.js') + '"'
-$SettingsFile = Join-Path $Here ("state\$Role-settings.json")
+$SettingsFile = Join-Path $NightRoot ("state\$Role-settings.json")
 $json = (@{
   permissions = @{ deny = @($deny) }
   hooks = @{ PreToolUse = @( @{ matcher = 'Edit|Write|MultiEdit|NotebookEdit'; hooks = @( @{ type = 'command'; command = $fence } ) } ) }
@@ -228,5 +237,10 @@ foreach ($item in $queue) {
 }
 
 if ($Role -eq 'quality' -and -not $DryRun) { [IO.File]::WriteAllText($QualDone, (Get-Date -Format s), $Utf8) }
+if ($Role -eq 'observer' -and -not $DryRun -and -not $Smoke -and -not $Only) {
+  # the morning files onto the M12 board, so VRG Mobile lists them (Atadas); waits for the relay until 11:00
+  Write-Log 'pushing the morning files to the phone board' 'Cyan'
+  & node (Join-Path $Here 'push-to-phone.js') --night --until 11:00 2>&1 | ForEach-Object { Write-Log ([string]$_) }
+}
 Write-Log ("=== night $Role finished") 'Cyan'
 [void][VRGNight.Power]::SetThreadExecutionState([uint32]2147483648)  # ES_CONTINUOUS only: allow sleep again
