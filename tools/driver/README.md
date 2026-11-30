@@ -1,0 +1,100 @@
+# VRG driver: long unattended Claude work, run by run
+
+A **driver** chains many headless `claude -p` runs into one unattended job (a night, a weekend). Each run is fresh,
+so a crash, a usage limit, a stuck run or a full context costs one run, not the job. The Kokpit (`PromptHarness\`)
+dresses **one** prompt; a driver runs **many**, and can use the Kokpit's presets to dress its task templates.
+
+This folder is the generic form of `tools\night\` (the 2026-11-30 overnight review). Everything that was
+night-specific is now a **spec file**; `specs\night-review.json` reproduces that night exactly (the tests prove
+it prompt by prompt).
+
+| File | What it is |
+|---|---|
+| `run-driver.ps1` | Runs one role of a spec: processes, watchdog, retries, limit waits, deadline, done marks, keep-awake. ASCII, PowerShell 5.1. |
+| `driver.js`, `lib.js` | The spec: validation, the queue, the prompts, the settings file, the plan the `.ps1` reads. |
+| `fence.js` | The write fence (PreToolUse hook): writes only inside the role's `writable` folders and the temp folder. Same contract as `tools\night\fence.js`. |
+| `new-driver.js` | The creator: "make your own driver" (START C → D). |
+| `specs\` | Spec files and spec folders. |
+| `test\run.js` | `node tools\driver\test\run.js` |
+
+## The protocol
+
+1. **Split** the work into parts (a parts file, most important first), plus opening runs (an overview) and closing
+   runs (a summary, a briefing).
+2. **One fresh `claude -p` per run.** Its prompt = the role's **header** (what never changes: where you are, the
+   never-do list, commit rules) with the run's **task template** put in at `{{TASK}}`, then the `{{PLACEHOLDERS}}`
+   filled in.
+3. **The run must end with the sentinel line** (`NIGHT-DONE <id>`, `RUN-DONE <id>`, …). No sentinel = failed.
+4. **Done marks** per run: parts and `once` runs stay done (start it again and it continues); other opening and
+   closing runs are per night.
+5. **Retries:** up to `maxFailures`, `failWaitMin` apart; a usage limit waits `limitWaitMin` and does not count.
+6. **Deadline:** after `until` (plus the role's `partsDeadlineOffsetMin`) no new runs start, except `final` closing
+   runs, which still get `finalGraceMin`. A `STOP` file in the state folder stops it gently.
+7. **Two roles** may work side by side in their own worktrees; a role with `waitFor` holds its final run until the
+   other one has signalled done (`signalsDone`), so a briefing sees everything.
+8. **Guard rails:** `--permission-mode auto --permission-prompts none` (nothing waits for a click), deny rules for
+   git commands that leave the branch, an `Edit(…/.claude/**)` deny, and the allow-list fence.
+
+`tools\night\PROTOCOLS.md` explains why each piece is there.
+
+## Running a spec
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\driver\run-driver.ps1 -Spec <spec> -Role <role> [-Until 07:00]
+  -DryRun      prompts + settings + the command lines in the log, nothing runs
+  -Smoke       the real claude path with a one-line prompt (costs cents): proves the flags and the result parsing
+  -Only a,b    just these parts
+  -StateDir    state, logs and marks elsewhere (default tools\driver\state\<name>, logs under it)
+node tools\driver\driver.js validate --spec <spec>          check a spec
+node tools\driver\driver.js list --spec <spec> --role <r>   the queue
+node tools\driver\driver.js prompt --spec <spec> --role <r> --item <id> [--attempt 2]   one prompt
+```
+
+Always `-DryRun`, then `-Smoke`, before leaving a driver alone. A spec folder made by the creator has a `start.cmd`
+that creates the worktrees and opens one window per role.
+
+## The spec (`{ "format": "vrg-driver", "version": 1 }`)
+
+Any other `format` or `version` is refused.
+
+| Field | Meaning |
+|---|---|
+| `name`, `title`, `about` | Lower-case name (state folder, session names), window title, a note. |
+| `templates` | Folder of the header and task files, relative to the spec file. |
+| `vars` | Path tokens: `{main}`, `{wtRoot}`, … Built in: `{repo}` `{driver}` `{specDir}` `{templates}` `{name}`, per role `{role}` `{worktree}` `{branch}`. |
+| `placeholders` | `{{NAME}}` values for the templates (UPPER_CASE; may use path tokens). Also usable as `{NAME}` in paths. |
+| `parts` | `{ file, formats?, testDefault? }`: a `vrg-driver-parts` (or `vrg-night-parts`) file: `{ id, title, paths[], test, … }`. |
+| `sentinel`, `smokePrompt` | The last-line word; the `-Smoke` prompt. |
+| `deadline` | `{ until: "HH:mm" }` (the `-Until` switch overrides). |
+| `retry` | `{ maxFailures, failWaitMin, limitWaitMin, finalGraceMin, limitPattern }`. |
+| `claude` | `{ permissionMode, model, effort, fallbackModel, partTimeoutMin, sessionName, extraArgs }`; a role may override model, effort, fallbackModel, partTimeoutMin, permissionMode. |
+| `guard` | `{ shells, denyCommands, denyEditPaths, fence }`; a role may add `denyCommands` / `denyEditPaths`. |
+| `env` | Environment variables for the runs (path tokens allowed). |
+| `roles.<r>` | `worktree`, `branch`, `header`, `writable[]` (the fence), `addDirs[]`, `ensureDirs[]`, `signalsDone`, `waitFor`, `partsDeadlineOffsetMin`, `queue`. |
+| `roles.<r>.queue` | `{ open: [run], parts: { task, kokpit?, timeoutMin? }, close: [run] }`; a run is `{ id, nn, task, once?, final?, timeoutMin?, skipWhenOnly?, kokpit? }`. `final` only in `close`. |
+
+Built-in placeholders: `{{TASK}}` (header only) `{{WORKTREE}}` `{{ROLE}}` `{{SENTINEL}}` `{{PART_ID}}` `{{NN}}`
+`{{TOTAL}}` `{{ATTEMPT}}` `{{PART_TITLE}}` `{{PATHS}}` `{{TEST}}`, and `{{PART_<FIELD>}}` for a part's other text
+fields (a `focus` field becomes `{{PART_FOCUS}}`).
+
+### Kokpit presets
+
+A run or the `parts` entry may name a Kokpit preset: `"kokpit": "p.review"` (built-in) or
+`"kokpit": { "preset": "<id or name>", "file": "kokpit-sablonok.json", "target": "desktop" }` (a file saved from the
+Kokpit's ⇅ menu). The preset's switches dress the task template (the template is the request) before the
+placeholders are filled, so `{{PART_ID}}` and friends survive. The other way round: the Kokpit's ⇅ menu →
+**Driver-feladatsablon letöltése (.md)** saves the dressed prompt as a task template, placeholders kept.
+
+## Making a new driver
+
+```
+node tools\driver\new-driver.js                     (asks: name, goal, roles, split, end time, Kokpit preset)
+node tools\driver\new-driver.js --name docs-sweep --goal "Bring every README in line with its code" ^
+     --roles builder,reviewer:ro --split folders:Planner/projects --until 06:30 [--kokpit p.review]
+```
+
+- `--roles`: `:ro` = read-only reviewer (writes only its report folder, waits for the first writable role, then
+  writes the closing briefing).
+- `--split`: `folders:<dir>` (one part per sub-folder), `list:<a,b,c>`, `parts:<file>`, `none` (one "work" run).
+- Output: `tools\driver\specs\<name>\` with `driver.json`, `prompt-<role>.md`, `task-<role>-*.md`, `parts.json`,
+  `start.cmd` (CRLF). Read and sharpen the texts, then `validate`, `-DryRun`, `-Smoke`, `start.cmd`.

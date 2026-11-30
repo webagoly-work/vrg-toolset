@@ -1,0 +1,192 @@
+# run-driver.ps1 - the generic VRG driver: runs one role of a driver spec, run by run. Each run is a fresh headless
+# `claude -p`, so no single context fills up and a crash, a usage limit or a stuck run costs one run, not the night.
+# What runs, where and with which prompts is in the spec ({ "format": "vrg-driver", "version": 1 }); driver.js (lib.js)
+# turns it into a plan, the prompts and the settings file. This script does the processes, the watchdog, the retries,
+# the deadline, the done marks and keep-awake. ASCII only (Windows PowerShell 5.1).
+#
+#   powershell -NoProfile -ExecutionPolicy Bypass -File run-driver.ps1 -Spec specs\night-review.json -Role quality -Until 07:00
+#   -Only a,b        run just these parts (a test); opening/closing runs marked skipWhenOnly are left out
+#   -DryRun          build the prompts and settings, log the command lines, run nothing
+#   -Smoke           the real claude path with a one-line prompt and the sentinel (costs cents)
+#   -StateDir <dir>  state, logs and marks here instead of tools\driver\state\<name>
+#   -TestMode        for the tests only: no worktree / branch check, no ensureDirs, no keep-awake
+#   Stop gently: create the file <state>\STOP (the current run finishes, then the final runs still run)
+
+param(
+  [Parameter(Mandatory = $true)][string]$Spec,
+  [Parameter(Mandatory = $true)][string]$Role,
+  [string]$Until = '',
+  [string]$Only = '',
+  [string]$StateDir = '',
+  [switch]$DryRun,
+  [switch]$Smoke,
+  [switch]$TestMode
+)
+
+$ErrorActionPreference = 'Stop'
+$Here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$Utf8 = New-Object System.Text.UTF8Encoding $false
+$Spec = (Resolve-Path -LiteralPath $Spec).Path
+$DriverJs = Join-Path $Here 'driver.js'
+$Full = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $Here))
+$NodeExe = Join-Path $Full 'tools\node\node.exe'
+if (-not (Test-Path -LiteralPath $NodeExe)) { $NodeExe = 'node' }
+
+function Invoke-Driver([string[]]$a) {
+  & $NodeExe $DriverJs @a
+  if ($LASTEXITCODE -ne 0) { throw ("driver.js " + $a[0] + " failed (exit $LASTEXITCODE)") }
+}
+
+# ---- the plan (and the settings file) from the spec ----------------------------------------
+$planFile = [IO.Path]::GetTempFileName()
+$pa = @('plan', '--spec', $Spec, '--role', $Role, '--out', $planFile)
+if ($Only) { $pa += @('--only', $Only) }
+if ($StateDir) { $pa += @('--state', $StateDir) }
+Invoke-Driver $pa
+$plan = [IO.File]::ReadAllText($planFile, [Text.Encoding]::UTF8) | ConvertFrom-Json
+Remove-Item -LiteralPath $planFile -Force
+if ($plan.format -ne 'vrg-driver-plan') { throw "driver.js plan: unknown format '$($plan.format)'" }
+
+$Work = $plan.worktree
+$LogDir = $plan.logDir
+$dirs = @($plan.stateDir, $LogDir)
+if (-not $TestMode) { $dirs += @($plan.ensureDirs) }
+foreach ($d in $dirs) { if ($d) { New-Item -ItemType Directory -Force -Path $d | Out-Null } }
+$DriverLog = Join-Path $LogDir 'driver.log'
+
+function Write-Log([string]$msg, [string]$color = 'Gray') {
+  $line = (Get-Date -Format 'HH:mm:ss') + '  ' + $msg
+  Write-Host $line -ForegroundColor $color
+  [IO.File]::AppendAllText($DriverLog, $line + "`r`n", $Utf8)
+}
+
+if (-not $TestMode) {
+  if (-not (Test-Path (Join-Path $Work '.git'))) { throw "Worktree missing: $Work (the spec's start .cmd creates it)" }
+  $branch = (& git -C $Work branch --show-current).Trim()
+  if ($branch -ne $plan.branch) { throw "Worktree $Work is on '$branch', expected '$($plan.branch)'" }
+}
+
+# ---- deadline -------------------------------------------------------------------------------
+$u = if ($Until) { $Until } else { $plan.until }
+$t = [DateTime]::ParseExact($u, 'HH:mm', $null)
+$Deadline = (Get-Date).Date.Add($t.TimeOfDay)
+if ($Deadline -le (Get-Date)) { $Deadline = $Deadline.AddDays(1) }
+$PartsDeadline = $Deadline.AddMinutes([int]$plan.partsDeadlineOffsetMin)   # e.g. a briefing role stops parts early
+
+# ---- keep the PC awake while this script runs (no permanent power-plan change) ---------------
+if (-not ('VRGDriver.Power' -as [type])) {
+  Add-Type -Namespace VRGDriver -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint esFlags);'
+}
+function Stay-Awake { if (-not $TestMode) { [void][VRGDriver.Power]::SetThreadExecutionState([uint32]2147483649) } }  # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+Stay-Awake
+
+# ---- the guard rails: the fence's allow-list and the spec's environment ----------------------
+$env:VRG_DRIVER_ALLOW = $plan.allow
+$env:VRG_NIGHT_ALLOW = $plan.allow          # the night fence's contract, for tools\night\fence.js
+foreach ($p in @($plan.env.PSObject.Properties)) { Set-Item -Path ("env:" + $p.Name) -Value ([string]$p.Value) }
+
+$Retry = $plan.retry
+$LimitRx = [string]$Retry.limitPattern
+$Sentinel = [string]$plan.sentinel
+
+# ---- one claude run -------------------------------------------------------------------------
+function Invoke-Run($item, [int]$attempt) {
+  $stamp = Get-Date -Format 'MMdd-HHmm'
+  $base = Join-Path $LogDir ("{0}-{1}-a{2}-{3}" -f $item.nn, $item.id, $attempt, $stamp)
+  $promptFile = "$base.prompt.md"; $outFile = "$base.jsonl"; $errFile = "$base.err.txt"
+  $a = @('prompt', '--spec', $Spec, '--role', $Role, '--item', $item.id, '--attempt', [string]$attempt, '--out', $promptFile)
+  if ($Only) { $a += @('--only', $Only) }
+  if ($Smoke) { $a += '--smoke' }
+  Invoke-Driver $a
+
+  $claudeArgs = $plan.claudeArgs + ' -n "' + $item.sessionName + '"'
+  $cmdLine = '/d /s /c "claude ' + $claudeArgs + ' < "' + $promptFile + '" > "' + $outFile + '" 2> "' + $errFile + '""'
+  if ($DryRun) { Write-Log ("DRY  cmd.exe $cmdLine") 'DarkGray'; return @{ ok = $true; limit = $false; note = 'dry run' } }
+
+  $proc = Start-Process -FilePath 'cmd.exe' -ArgumentList $cmdLine -WorkingDirectory $Work -NoNewWindow -PassThru
+  $null = $proc.Handle   # keeps ExitCode readable after exit
+  $started = Get-Date; $lastTool = ''
+  while (-not $proc.WaitForExit(60000)) {
+    Stay-Awake
+    $mins = [int]((Get-Date) - $started).TotalMinutes
+    try {
+      $tail = Get-Content -LiteralPath $outFile -Tail 40 -ErrorAction Stop
+      $m = [regex]::Matches(($tail -join "`n"), '"type":"tool_use","id":"[^"]*","name":"([^"]+)"')
+      if ($m.Count -gt 0) { $lastTool = $m[$m.Count - 1].Groups[1].Value }
+    } catch {}
+    Write-Host ("`r  {0,3} min  last tool: {1,-28}" -f $mins, $lastTool) -NoNewline -ForegroundColor DarkGray
+    if ($mins -ge [int]$item.timeoutMin) {
+      Write-Host ''
+      Write-Log ("TIMEOUT after $mins min, killing the run") 'Yellow'
+      & taskkill /T /F /PID $proc.Id 2>$null | Out-Null
+      break
+    }
+  }
+  Write-Host ''
+  $code = $proc.ExitCode
+  $result = $null
+  if (Test-Path $outFile) {
+    $line = Get-Content -LiteralPath $outFile -Encoding UTF8 | Where-Object { $_ -like '*"type":"result"*' } | Select-Object -Last 1
+    if ($line) { try { $result = $line | ConvertFrom-Json } catch {} }
+  }
+  $err = if (Test-Path $errFile) { [IO.File]::ReadAllText($errFile) } else { '' }
+  $text = if ($result) { [string]$result.result } else { '' }
+  $ok = ($code -eq 0) -and $result -and (-not $result.is_error) -and ($text -match ([regex]::Escape($Sentinel) + '\s+' + [regex]::Escape($item.id)))
+  $limit = (-not $ok) -and (($text + ' ' + $err) -match $LimitRx)
+  $note = "exit=$code"
+  if ($result) { $note += (" turns={0} cost=`${1:N2} {2}" -f $result.num_turns, $result.total_cost_usd, $result.subtype) }
+  if (-not $ok -and $err) { $e1 = ($err.Trim() -replace '\s+', ' '); $note += ' err=' + $e1.Substring(0, [Math]::Min(200, $e1.Length)) }
+  return @{ ok = $ok; limit = $limit; note = $note }
+}
+
+# ---- main loop ------------------------------------------------------------------------------
+try { $Host.UI.RawUI.WindowTitle = "$($plan.title) - $Role" } catch {}
+Write-Log ("=== $($plan.name) $Role start; worktree $Work; parts $($plan.total); parts until " + $PartsDeadline.ToString('HH:mm') + ", close by " + $Deadline.ToString('HH:mm')) 'Cyan'
+if ($plan.doneFile -and (Test-Path $plan.doneFile)) { Remove-Item $plan.doneFile -Force }
+
+foreach ($item in @($plan.queue)) {
+  # parts and `once` runs stay done across nights; the other opening and closing runs are per night
+  $markName = if ($item.persist) { $item.id } else { $item.id + '-' + $Deadline.ToString('yyyyMMdd') }
+  if ($Smoke) { $markName = 'smoke-' + $markName }
+  $doneMark = Join-Path $plan.stateDir ($markName + '.done')
+  if (Test-Path $doneMark) { Write-Log ("skip " + $item.id + " (done earlier)") 'DarkGray'; continue }
+
+  if (-not $item.final) {
+    if ((Get-Date) -ge $PartsDeadline) { Write-Log ("deadline: skipping " + $item.id) 'Yellow'; continue }
+    if (Test-Path $plan.stopFile) { Write-Log ("STOP file: skipping " + $item.id) 'Yellow'; continue }
+  } elseif ($plan.waitForFile -and -not $DryRun) {
+    # wait for the other role to close (or the deadline) so this final run sees everything
+    while (-not (Test-Path $plan.waitForFile) -and (Get-Date) -lt $PartsDeadline -and -not (Test-Path $plan.stopFile)) {
+      Stay-Awake; Write-Host ("`r  waiting for the other role to finish ... " + (Get-Date -Format 'HH:mm')) -NoNewline; Start-Sleep -Seconds 120
+    }
+    Write-Host ''
+  }
+
+  $attempt = 0; $fails = 0
+  while ($true) {
+    $attempt++
+    Write-Log ("--> {0} {1}  attempt {2}" -f $item.nn, $item.id, $attempt) 'White'
+    $r = Invoke-Run $item $attempt
+    if ($r.ok) {
+      Write-Log ("ok  {0}  {1}" -f $item.id, $r.note) 'Green'
+      if (-not $DryRun) { [IO.File]::WriteAllText($doneMark, (Get-Date -Format s), $Utf8) }
+      break
+    }
+    $hardStop = if ($item.final) { $Deadline.AddMinutes([int]$Retry.finalGraceMin) } else { $PartsDeadline }
+    if ($r.limit) {
+      Write-Log ("LIMIT {0}  {1}  -> waiting {2} min" -f $item.id, $r.note, $Retry.limitWaitMin) 'Yellow'
+      $attempt--   # a limit wait is not a failed attempt
+    } else {
+      $fails++
+      Write-Log ("FAIL {0}  {1}  (failure {2}/{3})" -f $item.id, $r.note, $fails, $Retry.maxFailures) 'Red'
+      if ($fails -ge [int]$Retry.maxFailures) { [IO.File]::WriteAllText((Join-Path $plan.stateDir ($item.id + '.failed')), $r.note, $Utf8); break }
+    }
+    $wait = if ($r.limit) { [int]$Retry.limitWaitMin } else { [int]$Retry.failWaitMin }
+    if ((Get-Date).AddMinutes($wait) -ge $hardStop) { Write-Log ("no time left for " + $item.id) 'Yellow'; break }
+    for ($s = 0; $s -lt $wait; $s++) { Stay-Awake; Start-Sleep -Seconds 60 }
+  }
+}
+
+if ($plan.doneFile -and -not $DryRun) { [IO.File]::WriteAllText($plan.doneFile, (Get-Date -Format s), $Utf8) }
+Write-Log ("=== $($plan.name) $Role finished") 'Cyan'
+if (-not $TestMode) { [void][VRGDriver.Power]::SetThreadExecutionState([uint32]2147483648) }  # ES_CONTINUOUS only: allow sleep again
