@@ -74,3 +74,22 @@ Reusable ways of working found by the QUALITY session. Format per entry: **when 
   shell heredoc.
 - **Traps:** a denial is final for that exact command; do not retry it, change the route.
 - **Source:** driverkit.
+- **Also seen (planner-src):** denied: any `$?`, a `for` loop over a variable, `sed -i`, `cd X && cmd > file`, a
+  `cat`/`wc` on a path under a `cd` into a subfolder. Allowed: `git`, `grep`, `sed -n`, plain `node a/b/c.js` with
+  repo-relative paths and `timeout 30 node ...`. Run commands from the worktree root with relative paths.
+
+## Q8 · Fan-out review, verify-before-fix, and a regression test that fails on the old build
+- **Use when** one session must review a large module set (here 94 files, 22.8k lines) in about an hour.
+- **Steps:** (1) run the baseline suite; (2) hand 3 read-only reviewers disjoint file slices, each told to report only
+  bugs it has substantiated (`file:line`, snippet, trigger, minimal fix, confidence) and to list what it judged fine;
+  (3) meanwhile review the data-loss path (schema, save/load, backup) yourself; (4) re-read every reported site before
+  touching it; (5) for each fix, add an assertion to the existing spec, run that spec against the OLD `dist` (it must
+  FAIL), rebuild, run it again (PASS), then the whole suite + golden.
+- **Why it works:** slices keep the reviewers' context small; the "fail on old build" step proves the test really
+  covers the bug; golden byte-identity proves a fix did not move any drawing.
+- **Traps:** the Planner's `tests/run.js` does NOT build: it tests whatever `dist/` holds, so always `node build.js`
+  first, or a green run proves nothing. A single `spec-*.js` never exits (JSDOM keeps Node alive): run it as
+  `timeout 30 node tests/spec-NN.js`. A fix can break a test that only passed because of the bug (spec-101 relied
+  on `level.up` crashing): read why it passed before "fixing" the code back. `tests/backup-smoke.js` and other
+  `*-smoke.js` files are not run by `run.js`; run them by hand.
+- **Source:** planner-src.
