@@ -205,3 +205,56 @@ Entries P1–P9 in PROTOCOLS.md are not repeated here.
 - **Traps:** never put the private words themselves into the plan, the test or the report. Name only the file that
   holds them.
 - **From:** part 03 inventory (commit `2a307d19`, OBS-inventory-08).
+
+## O13 · Broken-registry key-loop probe: does one failing action take a menu down?
+
+- **When to use:** any keyboard or TUI menu driven by a registry (START, BACKUP, OTG, a phone Indítópult) that has a
+  test-only key queue (`vrg-ui.ps1 -Keys`).
+- **Steps:**
+  1. Load the real registry and break exactly one item in a copy (a `cwd` that does not exist, a missing exe). Empty
+     `repos`, so no exit guard is in the way.
+  2. Write the copy to `%TEMP%\VRG\<probe>`.
+  3. Run the real UI with `-Registry <copy> -Keys '<item>xQ'`, output to a log.
+  4. Expect exit 0 (the menu survived and left through Q). Exit 1 plus a stack line in the log means one action
+     killed the whole menu.
+- **Why it works:** it uses the product's own key loop, not a mock, so it finds the missing catch around the
+  dispatcher in one run. That one catch covers the whole class (Start-Process, Push-Location, file IO), not just the
+  call site that crashed last time.
+- **Traps:**
+  - Never break a real item in the real registry.
+  - Never pick an action that opens a GUI or a browser at night: use a `cwd` and steps.
+  - A catch-all must rethrow the harness's own "keys used up" error, or the test harness stops failing when it should.
+- **From:** part 04 launcher (`tools/launcher-crash-probe.ps1`, OBS-launcher-01).
+
+## O14 · Stored bytes vs decoded output: is an accent bug in the product or in the test?
+
+- **When to use:** a test that compares Hungarian (non-ASCII) text read back from a native program (git, node) under
+  Windows PowerShell 5.1 fails, and only from some shells.
+- **Steps:**
+  1. Repeat the product's own write path (dot-source its module, e.g. `VgRun commit -m`).
+  2. Read what the program **stored** without any console in between (`.git/COMMIT_EDITMSG` bytes, or the file
+     itself) and compare it with `UTF8.GetBytes(expected)`.
+  3. Then read it back twice, under the default console encoding and under UTF-8, and print the code points.
+- **Why it works:** it splits "wrong data on disk" (a product bug) from "right data, wrong decoding" (a test bug). The
+  two need opposite fixes.
+- **Traps:**
+  - PS 5.1 decodes native stdout with `[Console]::OutputEncoding`, which is the OEM codepage (ibm850 here) unless
+    something set it.
+  - **Dot-sourcing a module can switch it silently** (`vrg-git.ps1:25` sets UTF-8). Capture the encoding before you
+    dot-source, and restore it afterwards.
+  - A test that passes from START (whose console is already UTF-8) and fails from Git Bash is this trap.
+- **From:** part 04 launcher (`tools/launcher-commit-accent.ps1`, OBS-launcher-04).
+
+## O15 · Twin-door policy diff
+
+- **When to use:** two front doors perform the same risky act (commit and push, delete, publish, start a server
+  on the LAN). Here: START S and the Asztal's Git panel.
+- **Steps:**
+  1. Grep for the act's verbs (`push`, `commit`, `--force`, `anonymise`).
+  2. For each door, write one row per guard: secret names, secret contents, size limit, client-code check, typed
+     confirmation, allowed targets, force refusal.
+  3. Each empty cell is a finding. The real policy is the weakest door, and that is usually the one used by habit.
+- **Why it works:** each door is reviewed and tested on its own and looks complete. The gap only shows side by side.
+- **Traps:** do not "fix" it by copying rules across; propose one shared policy file that both doors read, with one
+  shared fixture test (OBS-launcher-13). Otherwise the copies drift again.
+- **From:** part 04 launcher (OBS-launcher-02, -13).
