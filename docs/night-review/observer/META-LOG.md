@@ -154,3 +154,54 @@ Entries P1–P9 in PROTOCOLS.md are not repeated here.
 
 - Also denied: a Bash line containing `$TEMP` (a variable path), and `git ls-files … | xargs wc -l`. Write scratch
   output under `docs/night-review/observer/` instead, and count lines with Grep `output_mode: count`.
+
+## O10 · Door census + version-from-the-future probe (where does a browser app's data really live?)
+
+- **When to use:** any single-file browser app that keeps the user's work in `localStorage`/IndexedDB and is opened
+  from more than one place (a START key, a local server, a tab group in another browser, the Asztal, an OTG copy).
+- **Steps:**
+  1. List every door from the registry (`vrg-menu.json`, `vrg-catalog.json`, tab groups, servers). For each, write the
+     triple *(browser, profile, origin)*: `file://` in the default browser, `file://` in Zen, `http://localhost:<port>`.
+     Each distinct triple is a separate, invisible store of the same data.
+  2. Check whether any of those stores is inside the BACKUP set (normally none: browser profiles are not mirrored).
+  3. Grep for a `storage` event listener. If there is none, two tabs on one origin overwrite each other (last writer
+     wins on the whole document).
+  4. **Version-from-the-future probe:** seed a fake backend (a `Map` with `getItem/setItem/removeItem/key/length`)
+     with a saved document whose version is one step above the current one. Re-state the app's boot lines
+     (read → create → wire autosave), make one harmless change, flush, and check whether the saved data survived and
+     whether a quarantine copy exists. Exit 1 if it was overwritten.
+- **Why it works:** apps usually quarantine *unparsable* JSON but forget *parsable but unacceptable* JSON. The fallback
+  "start empty so the app does not brick" then autosaves the empty document over the real one. Old copies of a page
+  (OTG kit, archive, a second browser) make "a newer version wrote this" a normal event, not an edge case.
+- **Traps:** in Chromium, `file://` localStorage works (contrary to some repo docs), but it is one origin for every
+  `file://` page, so an *older* copy of the same page opened from another folder shares the store, which is exactly
+  the case that triggers the wipe. Import the real core modules with `pathToFileURL` (ESM on Windows needs a file URL).
+- **From:** part 03 inventory (`tools/inventory-userdata-wipe.mjs`, OBS-inventory-01/03/04).
+
+## O11 · One-request crash probe for tiny Node static servers
+
+- **When to use:** every hand-written `http.createServer` static server (the repo has about seven).
+- **Steps:** spawn the server with `PORT=<random 18000–18999>` and `stdio: pipe`. Wait for its first stdout line,
+  `GET /` (expect 200), then `GET /%` (a malformed escape), then `GET /` again. If the child has exited, an unguarded
+  `decodeURIComponent` (or another sync throw in the handler) takes the whole server down. Kill the child at the end.
+  Also read the path guard: `startsWith(ROOT)` without `+ path.sep` also accepts a sibling folder whose name begins with
+  the root's name.
+- **Why it works:** a sync throw inside a request listener is an uncaught exception, so the process exits. One request
+  proves it in about a second, without a long-running server and without touching real ports.
+- **Traps:** a random port, never the registered one (the real server may be running). Exit on a timer if the server
+  never prints, so a broken start does not hang the session.
+- **From:** part 03 inventory (`tools/inventory-serve-crash.js`, OBS-inventory-02).
+
+## O12 · Redaction-regression check: was privacy fixed in the outputs or in the generator?
+
+- **When to use:** after any "privacy pass" commit that edited generated data files (CSV/JSON/dist) rather than the code
+  that writes them.
+- **Steps:** `git show --stat <commit>` and read the message for "rerunning … would write … back". List the edited
+  files and find each one's writer (`grep -n writeFileSync tools/`). If the writer still reads the raw source and has
+  no redaction step, the next routine rebuild restores the private words in tracked files. Plan a redaction step that
+  reads its word list from a **gitignored** file, plus a scan (`privacy-check`) that exits 1 on a hit.
+- **Why it works:** output edits look finished (tests green, dist byte-identical), but generators are run again by
+  habit, and the restored words then go out with an ordinary commit.
+- **Traps:** never put the private words themselves into the plan, the test or the report. Name only the file that
+  holds them.
+- **From:** part 03 inventory (commit `2a307d19`, OBS-inventory-08).
