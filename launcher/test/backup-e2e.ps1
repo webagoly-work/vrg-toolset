@@ -37,13 +37,17 @@ try {
   $b = $r.backup
   $b.from = "$root\full"; $b.dest = "$root\backup\code\work"; $b.archive = "$root\backup\archive"; $b.logs = "$root\backup\logs"
   $b.installers = "$root\backup\installers"; $b.folders = @('A', 'B')
+  New-Item -ItemType Directory -Force -Path "$root\onedrive" | Out-Null
+  $b.offsite = [pscustomobject]@{ dest = "$root\onedrive\VRG-offsite"; keep = 3 }
   $b.repos = @([pscustomobject]@{ name = 'repo'; path = $repo; bare = "$root\backup\code\repo.git" })
   $script:reg = Join-Path $root 'menu.json'
   [IO.File]::WriteAllText($reg, ($r | ConvertTo-Json -Depth 40), (New-Object Text.UTF8Encoding $false))
 
   'menu'
-  $code = Run '1x2x3x5xQ'
-  Check '1 sync, 2 integrity, 3 report, 5 installers, Q -> exit 0' ($code -eq 0)
+  $code = Run '1x2x3x5x6xQ'
+  Check '1 sync, 2 integrity, 3 report, 5 installers, 6 off-site, Q -> exit 0' ($code -eq 0)
+  Check 'off-site: 1 bundle + 2 zips + offsite.json in the OneDrive folder' ((Test-Path "$root\onedrive\VRG-offsite\offsite.json") -and
+        @(Get-ChildItem "$root\onedrive\VRG-offsite" -Recurse -Include *.bundle, *.zip).Count -eq 3)
   Check 'sync copied the folders' ((Txt 'backup\code\work\A\one.txt') -eq "1`n" -and (Txt 'backup\code\work\B\b.txt') -eq "b`n")
   Check 'bare repo has main' ([string](G "$root\backup\code\repo.git" rev-parse main) -eq [string](G $repo rev-parse main))
   Check 'log + manifest written' (@(Get-ChildItem "$root\backup\logs" -Filter 'sync-*.json').Count -eq 1 -and (Test-Path "$root\backup\logs\manifest.tsv"))

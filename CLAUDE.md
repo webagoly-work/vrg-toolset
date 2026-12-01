@@ -114,7 +114,13 @@ re-hashed against `Backup\logs\manifest.tsv`. 3 = the newest
 `Backup\logs\sync-*.json`. 4 restore = a file or folder from the backup or any
 archived copy; overwrites, never deletes, the current copy saved to
 `Backup\archive\restore\<stamp>\` first. 5 = installer per `tools\` /
-`programs\` folder (`installerRules`). Tests: `test\backup-selftest.ps1`,
+`programs\` folder (`installerRules`). 6 off-site (added 2026-12-01, after the
+H: SSD dropped off the bus: `Backup\code` lives on that same disk) = a copy
+outside this PC in `%OneDrive%\VRG-offsite` (`backup.offsite`, token
+`{onedrive}`): one `git bundle` (branches + tags) per repo and one zip per work
+folder, made only when it changed; built in `%TEMP%` and moved in whole, the
+newest `keep` copies kept, `offsite.json` (`vrg-offsite` v1) lists them with
+their SHA-256. Restore = `git clone <x>.bundle`, unzip. Tests: `test\backup-selftest.ps1`,
 `test\backup-e2e.ps1` (throwaway folders only). PowerShell 5.1 traps met here:
 piping strings into git adds a BOM (pass lists through files), and a BOM-less
 test script misreads accented literals (match an ASCII part).

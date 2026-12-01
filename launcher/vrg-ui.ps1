@@ -36,6 +36,7 @@ function P([string]$s) {
   if (-not $s) { return $s }
   for ($i = 0; $i -lt 3 -and $s.Contains('{'); $i++) { foreach ($k in $PathTok.Keys) { $s = $s.Replace('{' + $k + '}', $PathTok[$k]) } }
   $s = $s.Replace('{repo}', $Repo).Replace('{full}', $Full).Replace('{vrg}', $Vrg)
+  if ($env:OneDrive) { $s = $s.Replace('{onedrive}', $env:OneDrive) }   # left as is without OneDrive: BkOffsite refuses it
   if ($s.Contains('{branch}')) { $s = $s.Replace('{branch}', (Branch)) }
   $s
 }
@@ -755,6 +756,24 @@ function BackupRestore {
     return Ok $(if ($r.saved) { T $UI.bkRestored @{ path = $v.tail; saved = $r.saved } } else { T $UI.bkRestoredNew @{ path = $v.tail } })
   }
 }
+function BackupOffsite {
+  Running $UI.bkOffTitle
+  $o = BkOffsite $Step
+  if ($o.error) { Done; return Crit $UI.bkOffErr.($o.error) }
+  Line (Paint $o.dest 'faint')
+  [Console]::WriteLine((Rule '' '') + "$E[K")
+  foreach ($x in $o.items) {
+    $tag = $(switch ($x.state) {
+      'new'  { Ok (T $UI.bkOffNew @{ size = (Size $x.bytes) }) }
+      'same' { Paint $UI.bkSame 'faint' }
+      default { Crit $UI.bkOffWhy.($x.why) }
+    })
+    Line ((Paint $x.name.PadRight(22) 'text') + $tag)
+    if (@($x.unread).Count) { Line (Warn (T $UI.bkOffUnread @{ n = @($x.unread).Count; first = @($x.unread)[0] })) }
+  }
+  Done
+  if ($o.ok) { Ok (T $UI.bkOffOk @{ size = (Size $o.bytes) }) } else { Warn $UI.bkOffWarn }
+}
 function BackupInstallers {
   $rows = BkInstallers
   Running $UI.bkInstTitle
@@ -778,7 +797,7 @@ function Act($it) {
   switch ($it.action) {
     'backup-sync' { return BackupSync }          'backup-integrity' { return BackupIntegrity }
     'backup-report' { return BackupReport }      'backup-restore' { return BackupRestore }
-    'backup-installers' { return BackupInstallers }
+    'backup-installers' { return BackupInstallers }    'backup-offsite' { return BackupOffsite }
   }
   if ($it.phase)    { return Warn (T $UI.soon @{ phase = $it.phase }) }
   if ($it.menu)     { return SubMenu $it.menu }

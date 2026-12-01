@@ -12,6 +12,10 @@
     BkVersions / BkRestore   one file or folder back from the backup or an archived version; the current
                    copy is saved to Backup\archive\restore\<stamp>\ first. Overwrites, never deletes.
     BkInstallers   every tools\ and programs\ folder has an installer in Backup\installers.
+    BkOffsite      a copy off this PC, into OneDrive (backup.offsite.dest): one git bundle per repo and one
+                   zip per work folder, made only when it changed since the last run. The newest `keep`
+                   copies stay; offsite.json lists them with their SHA-256. Built in %TEMP%, then moved in,
+                   so OneDrive never uploads a half-written file.
 
   Needs $GitExe and P (token resolver) from vrg-ui.ps1, or $BkOverride for tests. ASCII, as vrg-ui.ps1.
 #>
@@ -22,6 +26,7 @@ function BkCfg {
     full      = P $b.from;  dest = P $b.dest;  archive = P $b.archive;  logs = P $b.logs;  installers = P $b.installers
     folders   = @($b.folders);  repos = @($b.repos | ForEach-Object { [pscustomobject]@{ name = $_.name; path = P $_.path; bare = P $_.bare } })
     xd        = @($b.excludeDirs);  xf = @($b.excludeFiles);  rules = @($b.installerRules)
+    offsite   = $(if ($b.offsite) { P $b.offsite.dest } else { '' });  keep = $(if ($b.offsite.keep) { [int]$b.offsite.keep } else { 3 })
   }
   if ($BkOverride) { foreach ($k in $BkOverride.Keys) { $c.$k = $BkOverride[$k] } }
   $c
@@ -271,4 +276,133 @@ function BkInstallers {
     }
   }
   ,$rows
+}
+
+# ------------------------------------------------------------------ off-site (OneDrive)
+# offsite.json = { format: 'vrg-offsite', version: 1, updated, repos: [ {name, key, copies} ], folders: [ ... ] }
+# copies newest first: { file, stamp, bytes, sha256, (folders) files }. key = what the copy was made from (the refs
+# of a repo, the size + time of every file in a folder): the same key next time = nothing to upload.
+$BkOffFormat = 'vrg-offsite'
+$BkStored = '.jpg', '.jpeg', '.png', '.gif', '.webp', '.heic', '.mp4', '.mov', '.mp3', '.zip', '.7z', '.rar', '.gz', '.apk', '.jar', '.pdf', '.docx', '.xlsx', '.pptx'
+function BkSha($text) {
+  $sha = [Security.Cryptography.SHA256]::Create()
+  try { -join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($text)) | ForEach-Object { $_.ToString('x2') }) } finally { $sha.Dispose() }
+}
+function BkFolderKey($map) {
+  $sb = New-Object Text.StringBuilder
+  foreach ($k in ($map.Keys | Sort-Object)) { [void]$sb.Append($k).Append('|').Append($map[$k].len).Append('|').Append($map[$k].t).Append("`n") }
+  BkSha $sb.ToString()
+}
+# zip every file of $map (rel -> len/t, from BkWalk) under $root; already-compressed kinds are stored as they are.
+# A file that cannot be read is listed, not fatal.
+function BkZip($root, $map, $zipFile) {
+  Add-Type -AssemblyName System.IO.Compression
+  $failed = @()
+  $fs = [IO.File]::Create((BkLong $zipFile))
+  try {
+    $z = New-Object IO.Compression.ZipArchive -ArgumentList $fs, ([IO.Compression.ZipArchiveMode]::Create)
+    try {
+      foreach ($rel in ($map.Keys | Sort-Object)) {
+        try { $in = [IO.File]::OpenRead((BkLong (Join-Path $root $rel))) } catch { $failed += $rel; continue }
+        try {
+          $lvl = $(if ($BkStored -contains [IO.Path]::GetExtension($rel).ToLowerInvariant()) { 'NoCompression' } else { 'Optimal' })
+          $e = $z.CreateEntry($rel.Replace('\', '/'), [IO.Compression.CompressionLevel]$lvl)
+          $when = New-Object DateTime $map[$rel].t, ([DateTimeKind]::Utc)
+          if ($when.Year -ge 1980 -and $when.Year -lt 2108) { $e.LastWriteTime = New-Object DateTimeOffset $when }
+          $out = $e.Open(); try { $in.CopyTo($out) } finally { $out.Dispose() }
+        } finally { $in.Dispose() }
+      }
+    } finally { $z.Dispose() }
+  } finally { $fs.Dispose() }
+  ,$failed
+}
+function BkReadOffsite($c) {
+  $f = Join-Path $c.offsite 'offsite.json'
+  if (-not (Test-Path -LiteralPath $f)) { return [pscustomobject]@{ format = $BkOffFormat; version = 1; updated = ''; repos = @(); folders = @() } }
+  $j = Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json
+  if ($j.format -ne $BkOffFormat) { throw "offsite.json: unknown format '$($j.format)'" }
+  $j
+}
+function BkOffEntry($list, $name) {
+  $e = @($list) | Where-Object { $_.name -eq $name } | Select-Object -First 1
+  if ($e) { $e } else { [pscustomobject]@{ name = $name; key = ''; copies = @() } }
+}
+# move the finished file in, put it first, drop copies past $keep (OneDrive keeps deleted files in its recycle bin)
+function BkOffStore($c, $entry, $key, $tmpFile, $sub, $fileName, $extra) {
+  $dir = Join-Path $c.offsite $sub
+  [void][IO.Directory]::CreateDirectory($dir)
+  $dst = Join-Path $dir $fileName
+  $info = New-Object IO.FileInfo $tmpFile
+  $copy = [pscustomobject]@{ file = "$sub\$fileName"; stamp = $extra.stamp; bytes = $info.Length; sha256 = (BkHash $tmpFile) }
+  if ($extra.Contains('files')) { $copy | Add-Member files $extra.files }
+  [IO.File]::Move($tmpFile, $dst)
+  $copies = @($copy) + @($entry.copies)
+  foreach ($old in @($copies | Select-Object -Skip $c.keep)) { Remove-Item -LiteralPath (Join-Path $c.offsite $old.file) -Force -ErrorAction SilentlyContinue }
+  [pscustomobject]@{ name = $entry.name; key = $key; copies = @($copies | Select-Object -First $c.keep) }
+}
+function BkOffsite([scriptblock]$progress) {
+  $c = BkCfg; $stamp = BkStamp
+  $res = [pscustomobject]@{ dest = $c.offsite; stamp = $stamp; error = ''; items = @(); bytes = 0; ok = $true }
+  if (-not $c.offsite -or $c.offsite.Contains('{')) { $res.error = 'nodest'; $res.ok = $false; return $res }
+  if (-not (Test-Path -LiteralPath (Split-Path $c.offsite))) { $res.error = 'nodest'; $res.ok = $false; return $res }
+  try { $idx = BkReadOffsite $c } catch { $res.error = 'format'; $res.ok = $false; return $res }
+  [void][IO.Directory]::CreateDirectory($c.offsite)
+  $tmp = Join-Path $env:TEMP "VRG\offsite-$stamp"
+  [void][IO.Directory]::CreateDirectory($tmp)
+  $repos = @(); $folders = @()
+  try {
+    foreach ($r in $c.repos) {
+      if ($progress) { & $progress "$($r.name) (git bundle)" }
+      $e = BkOffEntry $idx.repos $r.name
+      $it = [pscustomobject]@{ kind = 'repo'; name = $r.name; state = 'same'; bytes = 0; why = '' }
+      if (-not (Test-Path -LiteralPath (Join-Path $r.path '.git'))) { $it.state = 'fail'; $it.why = 'nogit'; $res.items += $it; $repos += $e; continue }
+      $refs = BkGit $r.path @('for-each-ref', '--format=%(objectname) %(refname)', 'refs/heads', 'refs/tags')
+      $key = BkSha (($refs.out | Sort-Object) -join "`n")
+      if ($e.key -eq $key -and $e.copies.Count) { $res.items += $it; $repos += $e; continue }
+      $f = Join-Path $tmp "$($r.name).bundle"
+      $b = BkGit $r.path @('bundle', 'create', '-q', $f.Replace('\', '/'), '--branches', '--tags')
+      if ($b.code -or -not (Test-Path -LiteralPath $f)) { $it.state = 'fail'; $it.why = 'bundle'; $res.items += $it; $repos += $e; continue }
+      $v = BkGit $r.path @('bundle', 'verify', '-q', $f.Replace('\', '/'))
+      if ($v.code) { $it.state = 'fail'; $it.why = 'verify'; $res.items += $it; $repos += $e; continue }
+      $e = BkOffStore $c $e $key $f 'git' "$($r.name)-$stamp.bundle" @{ stamp = $stamp }
+      $it.state = 'new'; $it.bytes = $e.copies[0].bytes; $res.bytes += $it.bytes
+      $res.items += $it; $repos += $e
+    }
+    foreach ($n in $c.folders) {
+      if ($progress) { & $progress "$n (zip)" }
+      $e = BkOffEntry $idx.folders $n
+      $it = [pscustomobject]@{ kind = 'folder'; name = $n; state = 'same'; bytes = 0; why = ''; unread = @() }
+      $src = Join-Path $c.full $n
+      $map = BkWalk $src $c.xd $c.xf
+      if (-not $map.Count) { $it.state = 'fail'; $it.why = $(if ([IO.Directory]::Exists((BkLong $src))) { 'empty' } else { 'nosource' }); $res.items += $it; $folders += $e; continue }
+      $key = BkFolderKey $map
+      if ($e.key -eq $key -and $e.copies.Count) { $res.items += $it; $folders += $e; continue }
+      $f = Join-Path $tmp "$n.zip"
+      try { $it.unread = BkZip $src $map $f } catch { $it.state = 'fail'; $it.why = 'zip'; $res.items += $it; $folders += $e; continue }
+      $e = BkOffStore $c $e $(if ($it.unread.Count) { '' } else { $key }) $f "work\$n" "$n-$stamp.zip" @{ stamp = $stamp; files = ($map.Count - $it.unread.Count) }
+      $it.state = 'new'; $it.bytes = $e.copies[0].bytes; $res.bytes += $it.bytes
+      $res.items += $it; $folders += $e
+    }
+  } finally {
+    Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue
+    foreach ($o in @($idx.repos)) { if ($o -and -not (@($repos) | Where-Object { $_.name -eq $o.name })) { $repos += $o } }        # an interrupted run
+    foreach ($o in @($idx.folders)) { if ($o -and -not (@($folders) | Where-Object { $_.name -eq $o.name })) { $folders += $o } }  # forgets nothing
+    $idx =[pscustomobject]@{ format = $BkOffFormat; version = 1; updated = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss'); repos = @($repos); folders = @($folders) }
+    [IO.File]::WriteAllText((Join-Path $c.offsite 'offsite.json'), ($idx | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding $false))
+    $readme = Join-Path $c.offsite 'README.txt'
+    if (-not (Test-Path -LiteralPath $readme)) {
+      [IO.File]::WriteAllText($readme, (@(
+        'VRG off-site copy, written by START -> BACKUP -> 6. Do not edit by hand.',
+        '',
+        'git\<repo>-<stamp>.bundle   every branch and tag of the repo in one file. Restore:',
+        '                             git clone <file>.bundle <folder>   (then: git remote set-url origin <github url>)',
+        'work\<folder>\<folder>-<stamp>.zip   one work folder (H:\VRG\Full\<folder>), node_modules/.git/caches left out.',
+        'offsite.json                 every copy with its SHA-256 (format vrg-offsite, version 1).',
+        '',
+        'Only the newest copies are kept; older ones go to the OneDrive recycle bin.'
+      ) -join "`r`n"), (New-Object Text.UTF8Encoding $false))
+    }
+  }
+  foreach ($it in $res.items) { if ($it.state -eq 'fail' -or ($it.kind -eq 'folder' -and @($it.unread).Count)) { $res.ok = $false } }
+  $res
 }

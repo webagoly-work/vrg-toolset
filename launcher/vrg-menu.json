@@ -84,7 +84,14 @@
     "bkRestored": "Visszaállítva: {path} (a régi itt: {saved})", "bkRestoredNew": "Visszaállítva: {path}",
     "bkRestoreFail": "A visszaállítás nem sikerült (robocopy {code}).",
     "bkInstOk": "megvan", "bkInstMissing": "hiányzik", "bkInstNoRule": "nincs szabály",
-    "bkInstSum": "{ok} megvan, {missing} hiányzik, {norule} szabály nélkül.", "bkInstAll": "Minden telepítő megvan."
+    "bkInstSum": "{ok} megvan, {missing} hiányzik, {norule} szabály nélkül.", "bkInstAll": "Minden telepítő megvan.",
+    "bkOffTitle": "OFF-SITE MÁSOLAT (ONEDRIVE)",
+    "bkOffNew": "feltöltésre kész ({size})",
+    "bkOffUnread": "{n} fájl nem olvasható, kimaradt (pl. {first}); legközelebb újra próbálom.",
+    "bkOffOk": "Off-site másolat kész: {size} új; a OneDrive feltölti.",
+    "bkOffWarn": "Off-site másolat kész, de nem minden sikerült.",
+    "bkOffErr": { "nodest": "Nincs OneDrive mappa (OneDrive nincs beállítva ezen a gépen).", "format": "Az offsite.json ismeretlen formátumú; nem nyúltam hozzá." },
+    "bkOffWhy": { "nogit": "nem git repó", "bundle": "a git bundle nem készült el", "verify": "a git bundle hibás, kihagyva", "zip": "a zip nem készült el", "empty": "üres mappa, kihagyva", "nosource": "nincs ilyen mappa, kihagyva" }
   },
 
   "browsers": [
@@ -424,6 +431,7 @@
       { "key": "3", "name": "Utolsó szinkron jelentése", "action": "backup-report" },
       { "key": "4", "name": "Visszaállítás", "hint": "egy fájl vagy mappa", "action": "backup-restore" },
       { "key": "5", "name": "Telepítő-ellenőrzés", "hint": "{vrg}\\Backup\\installers", "action": "backup-installers" },
+      { "key": "6", "name": "Off-site másolat (OneDrive)", "hint": "git bundle + zip, ha változott", "action": "backup-offsite" },
       { "key": "O", "name": "Backup mappa", "folder": "{vrg}\\Backup" }
     ],
     "bottom": [ { "key": "Q", "name": "Kilépés", "action": "quit" } ],
@@ -432,6 +440,7 @@
     "archive": "{vrg}\\Backup\\archive",
     "logs": "{vrg}\\Backup\\logs",
     "installers": "{vrg}\\Backup\\installers",
+    "offsite": { "dest": "{onedrive}\\VRG-offsite", "keep": 3 },
     "folders": ["BRIDGE", "BRIDGEcomp", "ESP_lab", "jobs", "notes", "Varler_Workflow_Kit", "VRG_Visual_Base", "_handoff"],
     "repos": [
       { "name": "Planner", "path": "{repo}", "bare": "{vrg}\\Backup\\code\\Planner_VRG_U100.git" },

@@ -104,6 +104,37 @@ try {
   Check 'folder restored (not there before: nothing to save)' ($rs.ok -and -not $rs.saved -and (Txt 'full\A\sub\two.txt') -eq "2`n")
   Check 'path outside the synced folders refused' ($null -eq (BkVersions 'C:\Windows\win.ini') -and $null -eq (BkVersions 'repo\r.txt'))
 
+  'offsite'
+  New-Item -ItemType Directory -Force -Path (Join-Path $root 'onedrive') | Out-Null
+  $BkOverride.offsite = Join-Path $root 'onedrive\VRG-offsite'; $BkOverride.keep = 2
+  $o = BkOffsite
+  $idx = BkReadOffsite (BkCfg)
+  Check 'first run: 1 bundle + 2 zips, all new' ($o.ok -and @($o.items | Where-Object state -eq 'new').Count -eq 3 -and $idx.format -eq 'vrg-offsite' -and $idx.version -eq 1)
+  $bf = Join-Path $BkOverride.offsite $idx.repos[0].copies[0].file
+  $cl = Join-Path $root 'fromBundle'; G $root clone -q $bf $cl | Out-Null
+  Check 'the bundle clones, with every branch' ([string](G $cl rev-parse origin/main) -eq [string](G $repo rev-parse main) -and [string](G $cl rev-parse origin/side))
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  $za = [IO.Compression.ZipFile]::OpenRead((Join-Path $BkOverride.offsite ($idx.folders | Where-Object name -eq 'A').copies[0].file))
+  $names = @($za.Entries | ForEach-Object FullName); $za.Dispose()
+  Check 'zip has the files, accented name too, excludes left out' ($names -contains 'one.txt' -and $names -contains $acc -and -not ($names -match 'node_modules|~\$'))
+  Check 'sha256 recorded matches the file' ((BkHash $bf) -eq $idx.repos[0].copies[0].sha256)
+  Check 'README written' (Has 'onedrive\VRG-offsite\README.txt')
+  Tick
+  $o = BkOffsite
+  Check 'nothing changed: nothing new' ($o.ok -and -not @($o.items | Where-Object state -ne 'same').Count -and $o.bytes -eq 0)
+  Put 'full\A\five.txt' "5`n"; Tick; $null = BkOffsite
+  Put 'full\A\six.txt' "6`n"; Tick; $o = BkOffsite
+  $idx = BkReadOffsite (BkCfg)
+  Check 'a change in A zips only A' (@($o.items | Where-Object state -eq 'new').name -join ',' -eq 'A')
+  Check 'keep = 2: two A zips left, the oldest removed' (@(Get-ChildItem (Join-Path $BkOverride.offsite 'work\A') -Filter *.zip).Count -eq 2 -and @($idx.folders | Where-Object name -eq 'A')[0].copies.Count -eq 2)
+  Check 'B and the repo still listed' (@($idx.folders).Count -eq 2 -and @($idx.repos).Count -eq 1)
+  [IO.File]::WriteAllText((Join-Path $BkOverride.offsite 'offsite.json'), '{"format":"other","version":9}')
+  Check 'unknown offsite.json format refused, untouched' ((BkOffsite).error -eq 'format' -and (Txt 'onedrive\VRG-offsite\offsite.json') -like '*"other"*')
+  $BkOverride.offsite = Join-Path $root 'no-onedrive\VRG-offsite'
+  Check 'no OneDrive folder: refused' ((BkOffsite).error -eq 'nodest' -and -not (Has 'no-onedrive'))
+  $BkOverride.offsite = '{onedrive}\VRG-offsite'
+  Check 'unresolved {onedrive}: refused' ((BkOffsite).error -eq 'nodest')
+
   'installers'
   foreach ($d in 'tools\node', 'tools\dotnet', 'tools\mystery', 'programs\VLC') { New-Item -ItemType Directory -Force -Path (Join-Path $root "full\$d") | Out-Null }
   Put 'backup\installers\zipped\node-v24.0.0-win-x64.zip' 'z'; Put 'backup\installers\vlc-3.0.24-win64.exe' 'z'
