@@ -769,7 +769,8 @@ function BackupOffsite {
       default { Crit $UI.bkOffWhy.($x.why) }
     })
     Line ((Paint $x.name.PadRight(22) 'text') + $tag)
-    if (@($x.unread).Count) { Line (Warn (T $UI.bkOffUnread @{ n = @($x.unread).Count; first = @($x.unread)[0] })) }
+    # repo rows have no unread list, and @($null).Count is 1 in PS 5.1
+    if ($x.unread -and @($x.unread).Count) { Line (Warn (T $UI.bkOffUnread @{ n = @($x.unread).Count; first = @($x.unread)[0] })) }
   }
   Done
   if ($o.ok) { Ok (T $UI.bkOffOk @{ size = (Size $o.bytes) }) } else { Warn $UI.bkOffWarn }

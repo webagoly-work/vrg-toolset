@@ -48,6 +48,7 @@ try {
   Check '1 sync, 2 integrity, 3 report, 5 installers, 6 off-site, Q -> exit 0' ($code -eq 0)
   Check 'off-site: 1 bundle + 2 zips + offsite.json in the OneDrive folder' ((Test-Path "$root\onedrive\VRG-offsite\offsite.json") -and
         @(Get-ChildItem "$root\onedrive\VRG-offsite" -Recurse -Include *.bundle, *.zip).Count -eq 3)
+  Check 'off-site screen: no false unreadable-file line' (-not [IO.File]::ReadAllText((Join-Path $root 'last.log')).Contains('nem olvashat'))   # ASCII part
   Check 'sync copied the folders' ((Txt 'backup\code\work\A\one.txt') -eq "1`n" -and (Txt 'backup\code\work\B\b.txt') -eq "b`n")
   Check 'bare repo has main' ([string](G "$root\backup\code\repo.git" rev-parse main) -eq [string](G $repo rev-parse main))
   Check 'log + manifest written' (@(Get-ChildItem "$root\backup\logs" -Filter 'sync-*.json').Count -eq 1 -and (Test-Path "$root\backup\logs\manifest.tsv"))
