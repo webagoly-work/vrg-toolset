@@ -17,7 +17,7 @@
       "totp": false,
       "passkey": true,
       "behaviour": "pin",
-      "note": "Apps and the web only. The Windows sign-in screen cannot be filled from a stick; on your own PCs use Windows Hello with a FIDO2 key."
+      "note": "Alkalmazásokba és a webre. A Windows belépőképernyője stickről nem tölthető ki; a saját gépeken a Windows Hello + FIDO2 kulcs a megoldás."
     },
     {
       "id": "google",
@@ -28,7 +28,7 @@
       "totp": true,
       "passkey": true,
       "behaviour": "pin",
-      "note": "Password + the TOTP secret; KeePassXC makes the 2FA codes."
+      "note": "Jelszó + a TOTP titok; a 2FA kódokat a KeePassXC állítja elő."
     },
     {
       "id": "github",
@@ -39,7 +39,7 @@
       "totp": true,
       "passkey": true,
       "behaviour": "pin",
-      "note": "The web login. Fine-grained tokens for git are separate entries (GitHub token)."
+      "note": "A webes belépés. A git finomhangolt tokenjei külön bejegyzések (GitHub token)."
     },
     {
       "id": "github-token",
@@ -50,7 +50,7 @@
       "totp": false,
       "passkey": false,
       "behaviour": "pin",
-      "note": "Given to git by git-credential-kulcstarto after the PIN, from memory only. Name, repos and expiry are shown in the picker."
+      "note": "A git-credential-kulcstarto adja át a gitnek a PIN után, csak memóriából. A választó a nevét, a tárolóit és a lejáratát mutatja."
     },
     {
       "id": "claude",
@@ -61,7 +61,7 @@
       "totp": false,
       "passkey": false,
       "behaviour": "pin",
-      "note": "claude.ai has no password: it signs in with Google, so the Google entry covers it."
+      "note": "A claude.ai-nak nincs jelszava: Google-lel lép be, így a Google-bejegyzés fedi."
     },
     {
       "id": "claude-code-token",
@@ -71,7 +71,7 @@
       "totp": false,
       "passkey": false,
       "behaviour": "pin",
-      "note": "TP-Q17: released to a terminal only after the PIN."
+      "note": "TP-Q17: terminálnak csak a PIN után adja ki."
     },
     {
       "id": "custom",
@@ -81,7 +81,7 @@
       "totp": true,
       "passkey": false,
       "behaviour": "pin",
-      "note": "Any other site."
+      "note": "Bármely más oldal."
     }
   ]
 }

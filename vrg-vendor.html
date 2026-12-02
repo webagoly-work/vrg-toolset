@@ -1009,6 +1009,36 @@ html.mv.low-glow { --mv-glow: 0px; }
       "vendor": "fetch",
       "target": "protomaps-basemaps",
       "note": "A Protomaps v4 csempesémához tartozó rétegdefiníciók. Csak build közben használjuk: a Map/tools/build-style.js ebből és a saját VRG Terep színeinkből írja a Map/style/terep.json-t."
+    },
+    {
+      "slug": "kdbxweb",
+      "name": "kdbxweb",
+      "repo": "keeweb/kdbxweb",
+      "npm": null,
+      "license": "MIT",
+      "stars": null,
+      "pushed": null,
+      "aspect": "Kulcstartó",
+      "build": "helyi-eszkoz",
+      "priority": 1,
+      "vendor": "fetch",
+      "target": "kdbxweb",
+      "note": "A Kulcstartó beállító lapja (PLAN-USB K-3) ezzel írja és olvassa a KDBX 4 trezort a böngészőben, a KeePassXC nélkül is. A ServiceKit/usb/keyring/serve.js szolgálja ki /vendor/kdbxweb.min.js címen. Az Argon2-t nem hozza magával: azt a hash-wasm adja. A böngészőben a beépített DOMParser-t használja, az @xmldom/xmldom függősége csak Node alatt kell, ezért nincs letöltve. 2.1.1 = 2021-09-06, az utolsó kiadás. MIT — a (c) 2021 Antelle fejléc a fájlban marad."
+    },
+    {
+      "slug": "hash-wasm",
+      "name": "hash-wasm (argon2)",
+      "repo": "Daninet/hash-wasm",
+      "npm": null,
+      "license": "MIT",
+      "stars": null,
+      "pushed": null,
+      "aspect": "Kulcstartó",
+      "build": "helyi-eszkoz",
+      "priority": 1,
+      "vendor": "fetch",
+      "target": "hash-wasm",
+      "note": "Az Argon2id a KDBX 4 kulcsszármaztatásához, a kdbxweb CryptoEngine.setArgon2Impl-jébe kötve (WebAssembly, CDN nélkül). Csak a dist/argon2.umd.min.js kell; a ServiceKit/usb/keyring/serve.js szolgálja ki /vendor/argon2.umd.min.js címen. 4.12.0 = 2024-11-19. MIT — a (c) Dani Biro fejléc a fájlban marad."
     }
   ];
   /*__COMPONENTS_END__*/
