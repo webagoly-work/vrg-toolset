@@ -98,17 +98,34 @@ async function headless() {
         ? ok(tag + 'pad A drag sets intensity ' + after.i.toFixed(2) + ', density ' + after.d.toFixed(2))
         : bad(tag + 'pad A drag: ' + JSON.stringify(after));
 
-      // keyboard on pad C: End = sans, PageUp = isometric
+      // keyboard on pad C: Home = tight tracking, PageUp = isometric; the typeface does not change with it
       await page.focus('#pad-c .fui-xy__pt');
-      await page.keyboard.press('End'); await page.keyboard.press('PageUp');
+      await page.keyboard.press('Home'); await page.keyboard.press('PageUp');
       const kc = await page.evaluate(() => ({
         type: document.documentElement.getAttribute('data-fui-type'),
+        track: +getComputedStyle(document.documentElement).getPropertyValue('--fui-k-track'),
         iso: +getComputedStyle(document.documentElement).getPropertyValue('--fui-k-iso'),
-        meta: document.getElementById('iso-meta').textContent,
-        label: getComputedStyle(document.querySelector('.fui-label')).fontFamily
+        meta: document.getElementById('iso-meta').textContent
       }));
-      (kc.type === 'sans' && kc.iso === 1 && kc.meta === 't 1.00' && !/Mono|Consolas|monospace/i.test(kc.label.split(',')[0]))
-        ? ok(tag + 'pad C keys: labels sans, iso 1, scene redrawn') : bad(tag + 'pad C keys: ' + JSON.stringify(kc));
+      (kc.type === null && kc.track === 0 && kc.iso === 1 && kc.meta === 't 1.00')
+        ? ok(tag + 'pad C keys: tracking 0, iso 1, scene redrawn, typeface unchanged') : bad(tag + 'pad C keys: ' + JSON.stringify(kc));
+
+      // type multi toggle: mono / mixed / sans, by click and by arrow key
+      const fonts = () => page.evaluate(() => {
+        const first = (el) => getComputedStyle(el).fontFamily.split(',')[0].replace(/"/g, '');
+        return { label: first(document.querySelector('.g-sec .fui-label')), chip: first(document.querySelector('.fui-chip')),
+          num: first(document.querySelector('.fui-table td.n')), type: document.documentElement.getAttribute('data-fui-type') };
+      });
+      const isMono = (f) => /Mono|Consolas|monospace/i.test(f);
+      const f0 = await fonts();
+      await page.click('#type-seg [data-value="mixed"]'); const f1 = await fonts();
+      await page.keyboard.press('ArrowRight'); const f2 = await fonts();
+      const checked = await page.evaluate(() => document.querySelector('#type-seg [aria-checked="true"]').getAttribute('data-value'));
+      (isMono(f0.label) && isMono(f0.chip) && f1.type === 'mixed' && !isMono(f1.label) && isMono(f1.chip) &&
+        f2.type === 'sans' && !isMono(f2.label) && !isMono(f2.chip) && isMono(f2.num) && checked === 'sans')
+        ? ok(tag + 'type toggle: mono -> mixed (chips stay mono) -> sans (numbers stay mono)')
+        : bad(tag + 'type toggle: ' + JSON.stringify({ f0, f1, f2, checked }));
+      await page.focus('#pad-c .fui-xy__pt'); await page.keyboard.press('End');
       await page.keyboard.press('ArrowLeft');
       const kv = await page.evaluate(() => document.querySelector('#pad-c .fui-xy__pt').getAttribute('aria-valuenow'));
       kv === '0.98' ? ok(tag + 'arrow key steps the point (x 0.98)') : bad(tag + 'arrow key: aria-valuenow ' + kv);

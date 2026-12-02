@@ -92,6 +92,12 @@
       <div id="pad-a"></div>
       <div id="pad-b"></div>
       <div id="pad-c"></div>
+      <div>
+        <div class="fui-label fui-label--strong" id="type-lab" style="margin-bottom:8px">Betűtípus<span class="fui-en fui-en--label">Typeface mode</span></div>
+        <div id="type-seg" aria-labelledby="type-lab"></div>
+        <p class="g-note" style="margin-top:6px">Mono: minden címke mono · Vegyes: a feliratok sans, az adatcímkék mono · Sans: minden címke sans. A számok mindig monók.
+          <span class="fui-en">Mono: all labels mono · Mixed: ordinary labels sans, data labels mono · Sans: all labels sans. Numbers stay mono.</span></p>
+      </div>
 
       <div>
         <div class="fui-label fui-label--strong" style="margin-bottom:8px">Állapotszínek és alap<span class="fui-en fui-en--label">Status colours and base</span></div>
@@ -290,7 +296,7 @@
           <span class="fui-chip" data-state="active">egy fő objektum</span>
         </div>
         <div class="g-stage" id="iso-stage"></div>
-        <p class="g-note">A „mono ↔ sans × lapos ↔ izometrikus” pad függőleges tengelye forgatja a nézetet felülnézetből izometriába. <span class="fui-en">The vertical axis of the “mono ↔ sans × flat ↔ isometric” pad turns the view from plan to isometric.</span></p>
+        <p class="g-note">A „betűköz × lapos ↔ izometrikus” pad függőleges tengelye forgatja a nézetet felülnézetből izometriába. <span class="fui-en">The vertical axis of the “tracking × flat ↔ isometric” pad turns the view from plan to isometric.</span></p>
         <div class="g-row" id="iso-small" style="margin-top:var(--fui-s6)"></div>
       </section>
 
@@ -389,14 +395,19 @@
     onInput: function (v) { mosaic.set({ amount: v.x, glow: v.y }); FUI.theme(knob('glow', v.y)); }
   });
   var padC = FUI.xy.mount($('#pad-c'), {
-    title: { hu: 'Mono ↔ sans × lapos ↔ izometrikus', en: 'Mono ↔ sans × flat ↔ isometric' },
-    x: { hu: 'betű', short: 'SANS', from: 'mono', to: 'sans' },
+    title: { hu: 'Betűköz × lapos ↔ izometrikus', en: 'Tracking × flat ↔ isometric' },
+    x: { hu: 'betűköz', short: 'KÖZ', from: 'szűk', to: 'széles' },
     y: { hu: 'mélység', short: 'ISO', from: 'lapos', to: 'izo' },
-    value: { x: 0, y: 0 },
+    value: { x: 1, y: 0 },
     onInput: function (v) {
-      FUI.theme({ knobs: { mono: 1 - v.x, iso: v.y }, type: v.x > .5 ? 'sans' : 'mono' });
+      FUI.theme({ knobs: { track: v.x, iso: v.y } });
       if (Math.abs(v.y - isoT) > .004) { isoT = v.y; drawIso(); }
     }
+  });
+  var typeSeg = FUI.seg.mount($('#type-seg'), {
+    value: 'mono',
+    options: [{ value: 'mono', hu: 'Mono', en: 'all mono' }, { value: 'mixed', hu: 'Vegyes', en: 'mixed' }, { value: 'sans', hu: 'Sans', en: 'all sans' }],
+    onChange: function (v) { FUI.theme({ type: v }); }
   });
   var padDemo = FUI.xy.mount($('#pad-demo'), {
     title: { hu: 'Kétdimenziós bemenet', en: 'Two-dimensional input' },
@@ -474,11 +485,12 @@
     try {
       var t = JSON.parse($('#theme-json').value);
       FUI.theme(t);
+      if (t.type) typeSeg.set(t.type, true);
       if (t.mosaic) { mosaic.set(t.mosaic); padB.set({ x: t.mosaic.amount, y: t.knobs && t.knobs.glow }, true); }
       if (t.knobs) {
         padA.set({ x: t.knobs.intensity, y: t.knobs.density }, true);
         if (t.knobs.iso != null) { isoT = t.knobs.iso; drawIso(); }
-        padC.set({ x: t.knobs.mono == null ? null : 1 - t.knobs.mono, y: t.knobs.iso }, true);
+        padC.set({ x: t.knobs.track, y: t.knobs.iso }, true);
       }
       err.textContent = '';
     } catch (e) { err.textContent = 'Hibás téma: ' + e.message; }
@@ -490,7 +502,7 @@
   $('#json-reset').addEventListener('click', function () {
     FUI.resetTheme(); root.removeAttribute('data-fui-preset'); pi = 0; $('#tg-preset').textContent = 'Készlet: alap';
     mosaic.set({ on: true, amount: .45, glow: .15 }); $('#tg-mosaic').setAttribute('aria-pressed', 'true'); $('#tg-motion').setAttribute('aria-pressed', 'true');
-    padA.set({ x: .75, y: .45 }, true); padB.set({ x: .45, y: .15 }, true); padC.set({ x: 0, y: 0 }, true);
+    padA.set({ x: .75, y: .45 }, true); padB.set({ x: .45, y: .15 }, true); padC.set({ x: 1, y: 0 }, true); typeSeg.set('mono', true);
     isoT = 0; drawIso(); syncUi();
   });
 

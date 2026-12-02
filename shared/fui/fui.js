@@ -5,8 +5,8 @@
      { "format": "fui-theme", "version": 1,
        "colors": { "alert": "#e8603c", "active": "#3fc1c9", "warn": "#e0a63a", "bg": "#0a0b0c", ... ,
                    "mosaic": ["#..", "#..", ...] },
-       "knobs":  { "intensity": .75, "density": .45, "glow": .15, "iso": 0, "mono": 1 },
-       "type": "mono" | "sans", "motion": "on" | "off", "mosaic": { "on": true, "amount": .5 } }
+       "knobs":  { "intensity": .75, "density": .45, "glow": .15, "iso": 0, "track": 1 },
+       "type": "mono" | "mixed" | "sans", "motion": "on" | "off", "mosaic": { "on": true, "amount": .5 } }
    A bare { alert: "#..", knobs: {...} } object (no format) is also taken, for quick calls from code. */
 (function () {
   'use strict';
@@ -20,7 +20,8 @@
     line: 'line', lineStrong: 'line-strong', lineFaint: 'line-faint',
     alert: 'alert', active: 'active', warn: 'warn'
   };
-  var KNOBS = ['intensity', 'density', 'glow', 'iso', 'mono'];
+  var KNOBS = ['intensity', 'density', 'glow', 'iso', 'track'];
+  var TYPES = ['mono', 'mixed', 'sans'];
   var HEX = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 
   function root(el) { return el || document.documentElement; }
@@ -43,7 +44,11 @@
     });
     var k = t.knobs || {};
     KNOBS.forEach(function (n) { var v = clamp01(k[n]); if (k[n] != null && v != null) s.setProperty('--fui-k-' + n, v); });
-    if (t.type === 'sans' || t.type === 'mono') r.setAttribute('data-fui-type', t.type);
+    if (t.type != null) {
+      if (TYPES.indexOf(t.type) < 0) console.warn('FUI.theme: type must be mono, mixed or sans');
+      else if (t.type === 'mono') r.removeAttribute('data-fui-type');
+      else r.setAttribute('data-fui-type', t.type);
+    }
     if (t.motion === 'off' || t.motion === 'on') r.setAttribute('data-fui-motion', t.motion);
     r.dispatchEvent(new CustomEvent('fui:theme', { bubbles: true, detail: t }));
     return FUI.readTheme(r);
@@ -57,7 +62,7 @@
     KNOBS.forEach(function (n) { knobs[n] = +(+cs.getPropertyValue('--fui-k-' + n)).toFixed(3); });
     return {
       format: 'fui-theme', version: 1, colors: colors, knobs: knobs,
-      type: r.getAttribute('data-fui-type') === 'sans' ? 'sans' : 'mono',
+      type: TYPES.indexOf(r.getAttribute('data-fui-type')) > 0 ? r.getAttribute('data-fui-type') : 'mono',
       motion: r.getAttribute('data-fui-motion') === 'off' ? 'off' : 'on'
     };
   };
@@ -82,6 +87,44 @@
         if (HEX.test(v) || /^-?\d*\.?\d+(px|em|%)?$/.test(v)) e.style.setProperty('--fui-' + m[1], v);
       });
     });
+  };
+
+  /** Multi toggle: one choice out of several (role="radiogroup"; arrows / Home / End move the choice).
+        var seg = FUI.seg.mount(el, { label: 'Betűtípus / type', value: 'mono',
+          options: [{ value: 'mono', hu: 'Mono', en: 'all mono' }, ...], onChange: function (v) {} });
+        seg.get(); seg.set('sans', silent); */
+  FUI.seg = {
+    mount: function (el, o) {
+      var opts = o.options || [], cur = o.value != null ? o.value : (opts[0] && opts[0].value);
+      el.classList.add('fui-seg'); el.setAttribute('role', 'radiogroup');
+      if (o.label) el.setAttribute('aria-label', o.label);
+      el.innerHTML = opts.map(function (p) {
+        return '<button type="button" class="fui-seg__opt" role="radio" data-value="' + String(p.value).replace(/"/g, '&quot;') + '">' +
+          '<span></span>' + (p.en ? '<span class="fui-en"></span>' : '') + '</button>';
+      }).join('');
+      var btns = [].slice.call(el.children);
+      btns.forEach(function (b, i) { b.firstChild.textContent = opts[i].hu; if (opts[i].en) b.lastChild.textContent = opts[i].en; });
+      function paint() {
+        btns.forEach(function (b) { var on = b.getAttribute('data-value') === String(cur); b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
+      }
+      function set(v, silent) {
+        if (!btns.some(function (b) { return b.getAttribute('data-value') === String(v); })) return;
+        cur = v; paint();
+        if (!silent) { if (o.onChange) o.onChange(v); el.dispatchEvent(new CustomEvent('fui:seg', { bubbles: true, detail: v })); }
+      }
+      el.addEventListener('click', function (e) { var b = e.target.closest('.fui-seg__opt'); if (b) set(b.getAttribute('data-value')); });
+      el.addEventListener('keydown', function (e) {
+        var i = btns.indexOf(document.activeElement), n = null;
+        if (i < 0) return;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') n = (i + 1) % btns.length;
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = (i - 1 + btns.length) % btns.length;
+        else if (e.key === 'Home') n = 0; else if (e.key === 'End') n = btns.length - 1;
+        if (n == null) return;
+        e.preventDefault(); set(btns[n].getAttribute('data-value')); btns[n].focus();
+      });
+      paint();
+      return { el: el, get: function () { return cur; }, set: set };
+    }
   };
 
   /** Re-run the scan-tick animation on an element (call it when its data changes). */

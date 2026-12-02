@@ -65,12 +65,12 @@
 .fui-frame[data-state="active"] { --c: var(--fui-active-ink); }
 .fui-frame__code {
   position: absolute; top: calc(var(--fui-s2) - 1px); left: calc(var(--b) + var(--fui-s2));
-  font: var(--fui-fs-label)/1 var(--fui-mono); letter-spacing: .14em; color: var(--fui-text-3);
+  font: var(--fui-fs-label)/1 var(--fui-tag-font); letter-spacing: .14em; color: var(--fui-text-3);
 }
 .fui-frame__code b { font-weight: 400; color: var(--fui-text-1); }
 .fui-frame__meta {
   position: absolute; top: calc(var(--fui-s2) - 1px); right: calc(var(--b) + var(--fui-s2));
-  font: var(--fui-fs-label)/1 var(--fui-mono); letter-spacing: .1em; color: var(--fui-text-4);
+  font: var(--fui-fs-label)/1 var(--fui-tag-font); letter-spacing: .1em; color: var(--fui-text-4);
 }
 
 /* ---- 3. dot-and-leader callout ---- */
@@ -91,7 +91,7 @@
 /* ---- 4. dense data table ---- */
 .fui-table { width: 100%; border-collapse: collapse; font-size: var(--fui-fs-data); }
 .fui-table th {
-  font: var(--fui-fs-label)/1 var(--fui-label-font); text-transform: uppercase; letter-spacing: var(--fui-track);
+  font: var(--fui-fs-label)/1 var(--fui-tag-font); text-transform: uppercase; letter-spacing: var(--fui-track);
   color: var(--fui-text-3); font-weight: 400; text-align: left; padding: var(--fui-s2) var(--fui-s2);
   border-bottom: var(--fui-hair) solid var(--fui-line-strong);
 }
@@ -131,7 +131,7 @@
 /* ---- 6. status chip ---- */
 .fui-chip {
   display: inline-flex; align-items: center; gap: var(--fui-s2); white-space: nowrap;
-  font: var(--fui-fs-label)/1 var(--fui-mono); letter-spacing: .12em; text-transform: uppercase;
+  font: var(--fui-fs-label)/1 var(--fui-tag-font); letter-spacing: .12em; text-transform: uppercase;
   padding: var(--fui-s1) var(--fui-s2); border: var(--fui-hair) solid var(--fui-line-strong); color: var(--fui-text-2);
 }
 .fui-chip::before { content: ""; width: 6px; height: 6px; border: var(--fui-hair) solid currentColor; }
@@ -169,6 +169,19 @@
 .fui-menu__row[aria-current="true"] .fui-menu__key { color: var(--fui-bg); opacity: .6; }
 .fui-menu__row[data-state="alert"] .fui-menu__key { color: var(--fui-alert-ink); opacity: 1; }
 
+/* ---- 7b. multi toggle (segmented): one choice out of several, FUI.seg.mount() adds the keys ---- */
+.fui-seg { display: inline-flex; border: var(--fui-hair) solid var(--fui-line-strong); }
+.fui-seg__opt {
+  display: grid; gap: 2px; padding: 6px 12px; cursor: pointer; text-align: left; background: transparent; color: var(--fui-text-2);
+  border: 0; border-left: var(--fui-hair) solid var(--fui-line-strong);
+  font: var(--fui-fs-label)/1 var(--fui-label-font); text-transform: uppercase; letter-spacing: var(--fui-track);
+}
+.fui-seg__opt:first-child { border-left: 0; }
+.fui-seg__opt:hover { color: var(--fui-text-1); background: var(--fui-line-faint); }
+.fui-seg__opt[aria-checked="true"] { background: var(--fui-fill-light); color: var(--fui-bg); }
+.fui-seg__opt[aria-checked="true"] > :first-child::before { content: "\25B8\00a0"; }
+.fui-seg__opt .fui-en { font-size: .9em; letter-spacing: .02em; text-transform: none; color: inherit; opacity: .6; }
+
 /* ---- 8. dashed connector ---- */
 .fui-conn { position: relative; height: 0; border-top: var(--fui-hair) dashed var(--fui-text-4); margin: var(--fui-s3) 3px; }
 .fui-conn::before, .fui-conn::after {
@@ -188,7 +201,7 @@
   display: grid; gap: var(--fui-s1); min-width: 7.5em; padding: var(--fui-s2) var(--fui-s3);
   border: var(--fui-hair) solid var(--fui-line-strong); background: var(--fui-raised);
 }
-.fui-step__tag { font: var(--fui-fs-label)/1 var(--fui-mono); letter-spacing: .16em; color: var(--fui-text-4); }
+.fui-step__tag { font: var(--fui-fs-label)/1 var(--fui-tag-font); letter-spacing: .16em; color: var(--fui-text-4); }
 .fui-step__name { font: var(--fui-fs-data)/1.2 var(--fui-mono); color: var(--fui-text-1); }
 .fui-step[data-state="active"] { border-color: var(--fui-active-ink); }
 .fui-step[data-state="active"] .fui-step__tag { color: var(--fui-active-ink); }

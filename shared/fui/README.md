@@ -19,7 +19,7 @@ Everything here was drawn new for VRG: no traced or reference images, no third-p
 |---|---|
 | `tokens.css` | every `--fui-*` custom property: colours, knobs, space, type, motion; presets |
 | `fui.css` | base components (opt-in base layer under `.fui`) |
-| `fui.js` | `FUI.theme()`, `FUI.readTheme()`, `FUI.resetTheme()`, `FUI.fromData()`, `FUI.tick()` |
+| `fui.js` | `FUI.theme()`, `FUI.readTheme()`, `FUI.resetTheme()`, `FUI.fromData()`, `FUI.seg`, `FUI.tick()` |
 | `xypad/` | the 2-D vector input (`FUI.xy.mount`) |
 | `hud/` | inline-SVG HUD parts (`FUI.hud.render`) |
 | `iso/` | isometric box and scene primitive (`FUI.iso.box`, `FUI.iso.scene`) |
@@ -73,7 +73,7 @@ ES-module side-effect imports.
 | `--fui-k-density` | spacing unit `--fui-u` (6 → 3 px), row height, body and data font size |
 | `--fui-k-glow` | soft light round active marks (`--fui-glow`, `--fui-*-glow`) |
 | `--fui-k-iso` | panel extrusion `--fui-depth`; the gallery also feeds it to the iso projection |
-| `--fui-k-mono` | label tracking; `data-fui-type="sans"` switches labels to the sans stack |
+| `--fui-k-track` | label letter-spacing, tight (0) to wide (1); the typeface is the type mode below |
 
 **Colours:**
 
@@ -93,7 +93,10 @@ ES-module side-effect imports.
 
 **Type:**
 
-- stacks: `--fui-mono`, `--fui-sans`, `--fui-cond`, `--fui-label-font`;
+- stacks: `--fui-mono`, `--fui-sans`, `--fui-cond`, `--fui-label-font` (ordinary labels), `--fui-tag-font` (data labels: chips,
+  step tags, index codes, column heads);
+- type mode, a three-way switch on `data-fui-type`: `mono` (default, all labels mono), `mixed` (ordinary labels sans,
+  data labels mono), `sans` (all labels sans). Numbers and readouts stay monospace in every mode;
 - tracking: `--fui-track`;
 - sizes: `--fui-fs-label`, `-data`, `-body`, `-title`, `-hero`.
 
@@ -102,6 +105,13 @@ ES-module side-effect imports.
 **Motion:** `--fui-dur-draw`, `-tick`, `-pulse`, `--fui-ease`.
 
 **Presets:** `data-fui-preset="graphite"` (lighter greys) and `"night"` (darker, softer).
+
+## Decisions (2026-12-02)
+
+1. Corner mosaic: fixed in the viewport corners, stays while scrolling.
+2. The isometric axis drives both the panel extrusion and the iso view.
+3. Active menu row: light fill + arrow.
+4. Mono ↔ sans is a multi toggle (mono / mixed / sans), not a pad axis; the pad's axis sets letter-spacing only.
 
 ## Components (`fui.css`)
 
@@ -115,6 +125,7 @@ ES-module side-effect imports.
 | `.fui-meter` (`__track`, `__fill`, `__ticks`; `--dither`, `--solid`) | bar with hatched / dithered fill; value in `--v` (0..1) | alert, warn, active |
 | `.fui-chip` | status chip; the marker shape differs per state, so colour is never the only signal | active, alert, warn, idle |
 | `.fui-btn` (`--primary`, `--alert`) | button; pressed / primary = light fill | `aria-pressed` |
+| `.fui-seg` / `.fui-seg__opt` | multi toggle: one choice out of several, active = light fill + ▸; `FUI.seg.mount(el, { options, value, onChange })` adds arrow / Home / End keys | `aria-checked` |
 | `.fui-menu` / `.fui-menu__row` (`__key`) | menu row; active = light fill + ▸ arrow | `aria-current="true"`, alert |
 | `.fui-conn` (`--v`) | dashed connector with dot ends | alert, active |
 | `.fui-pipe` / `.fui-step` (`__tag`, `__name`) / `.fui-pipe__arrow` | pipeline: box → arrow → box, tags CALL / RESULT | active, alert, pending |
@@ -194,7 +205,7 @@ m.set({ on: false }); m.set({ amount: .8 }); m.redraw(); m.destroy();
 ## Retheming
 
 ```js
-FUI.theme({ colors: { alert: '#ff5a36', active: '#46d0d8', mosaic: ['#…', …] }, knobs: { density: .8 }, type: 'sans' });
+FUI.theme({ colors: { alert: '#ff5a36', active: '#46d0d8', mosaic: ['#…', …] }, knobs: { density: .8 }, type: 'mixed' });
 FUI.readTheme();   // -> { format: 'fui-theme', version: 1, colors, knobs, type, motion }
 FUI.resetTheme();
 ```
@@ -202,7 +213,7 @@ FUI.resetTheme();
 - **File format.** A theme saved to a file is `{ "format": "fui-theme", "version": 1, … }`, per the repo rule.
   `FUI.theme` refuses any other `format`, and any version newer than 1.
 - **Data attributes.**
-  - Static switches: `data-fui-type="sans"`, `data-fui-motion="off"`, `data-fui-preset="graphite"`.
+  - Static switches: `data-fui-type="mixed"` / `"sans"`, `data-fui-motion="off"`, `data-fui-preset="graphite"`.
   - Per-token values: `data-fui-alert="#ff5a36"`, `data-fui-k-density=".8"`. Apply these with `FUI.fromData(root)`;
     CSS cannot read colours from attributes.
 - **Scoped themes.** `FUI.theme(t, el)` themes one subtree only. Pass the same element to `readTheme`.

@@ -13,7 +13,7 @@
   --fui-k-density: .45;     /* 0 = airy, 1 = dense */
   --fui-k-glow: .15;        /* soft light around active marks; 0 = none */
   --fui-k-iso: 0;           /* 0 = flat plan, 1 = isometric depth on panels and the iso primitive */
-  --fui-k-mono: 1;          /* 1 = monospace labels with wide tracking, 0 = sans labels, tighter */
+  --fui-k-track: 1;         /* label letter-spacing: 0 = tight, 1 = wide (the typeface is data-fui-type) */
 
   /* ---- base colours (all overridable) ---- */
   --fui-bg: #0a0b0c;
@@ -70,8 +70,9 @@
   --fui-mono: "Cascadia Mono", "Cascadia Code", Consolas, "DejaVu Sans Mono", ui-monospace, monospace;
   --fui-sans: "Segoe UI", system-ui, "Noto Sans", "DejaVu Sans", sans-serif;
   --fui-cond: Bahnschrift, "Arial Narrow", "Roboto Condensed", "DejaVu Sans Condensed", sans-serif;
-  --fui-label-font: var(--fui-mono);
-  --fui-track: calc(.06em + .12em * var(--fui-k-mono));     /* label letter-spacing */
+  --fui-label-font: var(--fui-mono);   /* ordinary labels: captions, buttons, menu keys, callouts */
+  --fui-tag-font: var(--fui-mono);     /* data labels: chips, step tags, index codes, column heads */
+  --fui-track: calc(.06em + .12em * var(--fui-k-track));     /* label letter-spacing */
   --fui-fs-label: 10px;
   --fui-fs-data: calc(11px + 1px * (1 - var(--fui-k-density)));
   --fui-fs-body: calc(12.5px + 1.5px * (1 - var(--fui-k-density)));
@@ -93,7 +94,10 @@
 }
 
 /* ---- data-attribute switches ---- */
-[data-fui-type="sans"] { --fui-label-font: var(--fui-sans); }
+/* type mode, a three-way switch (numbers and readouts stay monospace in every mode):
+   mono = all labels mono (default) · mixed = ordinary labels sans, data labels mono · sans = all labels sans */
+[data-fui-type="mixed"] { --fui-label-font: var(--fui-sans); }
+[data-fui-type="sans"] { --fui-label-font: var(--fui-sans); --fui-tag-font: var(--fui-sans); }
 [data-fui-motion="off"] { --fui-dur-draw: 0ms; --fui-dur-tick: 0ms; --fui-dur-pulse: 0ms; }
 @media (prefers-reduced-motion: reduce) {
   :root { --fui-dur-draw: 0ms; --fui-dur-tick: 0ms; --fui-dur-pulse: 0ms; }
