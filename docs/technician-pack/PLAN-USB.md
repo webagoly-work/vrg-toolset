@@ -204,6 +204,17 @@ hardware key holding an `ed25519-sk` key, which never leaves the hardware. A pla
 
 ## 9. Questions (TP-Q23…)
 
+### Answers (2026-12-02)
+
+- **TP-Q23 A**: a master passphrase encrypts the vault (a hardware key can be added later); the 4-digit PIN, set per
+  stick at format time, gates each autofill while the vault is open.
+- **TP-Q24 A**: no VM by default; páncél mode (Sandbox, copy-out only) as an option.
+- **TP-Q25 A**: KDBX 4 + portable KeePassXC on the stick, our setup page on top.
+- **TP-Q26 B**: cloud first for the parts testable on Linux, then a H: local session for disks, UAC, KeePassXC
+  and the Windows tests.
+
+### The questions as asked
+
 | Id | Question | Options |
 |---|---|---|
 | TP-Q23 | What encrypts the Kulcstartó vault | ★A master passphrase (+ optional hardware key); the 4-digit PIN gates each autofill · B PIN + hardware key only · C the 4-digit PIN alone (accepted risk: a stolen stick opens in hours) |
