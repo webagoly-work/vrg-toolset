@@ -278,7 +278,17 @@ RM-8 and RM-10 run in parallel later.
   "stop every roam session" cannot revoke this token. Only claude.ai can. So the phone's stop screen must also link to
   claude.ai's session settings, and RM-4 must prove the token never reaches a file, a crash dump or a log.
 - **TP-Q18 A**: Exit = sync + sign-out; Felszámolás offered every time, preselected on a PC not marked trusted.
-- **TP-Q19 open**: the Founder wants the free options first (see §7, "Free ways around SmartScreen").
+- **TP-Q19 (2026-12-02)**: free options 1 (run from the stick) and 2 (the Scout downloads it, no MOTW) by default;
+  option 3 (Microsoft-signed hosts) later, as the fallback for PCs with Smart App Control on. Paid signing is not
+  planned. The stick side becomes a template of the USB workshop (`PLAN-USB.md`).
+- **Smart App Control and admin rights** (asked 2026-12-02): an admin **cannot** allow one file past Smart App
+  Control. It has no per-file exception or allow-list, and elevation does not matter. The only way is the PC owner
+  turning Smart App Control **off** for the whole PC. On older Windows 11 builds that cannot be turned back on without
+  a reinstall. The kit never does it. If the owner chooses it, the kit shows what it means and writes it into the job
+  report. The step-down is option 3. To check on H: **option 3b**: run the app folder with the **stock
+  `electron.exe`** from the official release, which is Authenticode-signed (check with `Get-AuthenticodeSignature`),
+  instead of a repacked `Launcher.exe`. The Asztal already starts this way (`electron.exe Dashboard\shell`). If the
+  signature holds, Smart App Control passes it, and no port to Edge is needed.
 - **TP-Q20 A**: Sandbox mode only when the feature is already enabled; never enable it on someone else's PC.
 - **TP-Q21 C**: ask each time. The exit screen lists each repo's changes and offers, per repo: WIP commit to
   `roam/<date>` / stash into the bundle / leave. **Felszámolás still refuses** while a repo has unsynced changes that
