@@ -37,6 +37,29 @@ open vault through `keepassxc-cli` (`ls`, `show -s -a Password`, `show -a VRG.*`
 once per session; it must never pass the passphrase or a token on a command line or through a file. The helper
 answers `https` only, never writes a file, and says why on stderr when it answers nothing (git then falls back).
 
+## K-6: what registration will add (not done yet: paths are final only after H:)
+
+Nothing here is in `launcher/vrg-menu.json` or `launcher/vrg-catalog.json` yet, on purpose (the cloud half's
+brief). The H: session adds, in one change, then runs `node tools/check-start.js`, `node tools/check-catalog.js` and
+`node tools/build-hub.js`:
+
+1. **`servers`**: `{ "key": "U", "id": "kulcstarto", "name": "Kulcstartó · beállító lap", "port": 8818,
+   "js": "{repo}\\ServiceKit\\usb\\keyring\\serve.js", "args": ["--vault", "<the stick's vault path>"] }`.
+   Server keys in use today: 0-9 B C F H J K M N P R T V W; `U` is free. Port 8818 is free (a test checks it).
+   The `--vault` argument depends on the stick's drive letter, so the menu item may instead start the opener on the
+   stick (K-5) and pass the path itself; decide on H:.
+2. **A menu entry for the Pendrive Műhely / Kulcstartó készítő** (PLAN-USB §7: "under A (Programok) or the ServiceKit
+   submenu"). Every top-level letter of the START screen is taken today, so this is a Founder question: inside A,
+   inside a new ServiceKit submenu, or replacing a key. Its acts: the setup page, the builder (K-1 core + K-2), the
+   test suites (`node --test "ServiceKit/usb/test/*.test.js"`, `Invoke-Pester ServiceKit\usb\core\test`).
+3. **`vrg-catalog.json`**: `pendrive-muhely` (type `application`, level `dev` until K-5 passes, parent `servicekit`,
+   group `alkalmazasok`, sub `terep`, status `dev`, `from: ["dir:ServiceKit/usb"]`) and its child `kulcstarto`
+   (type `feature module`, parent `pendrive-muhely`, `launch.server: "kulcstarto"`).
+4. **`docs/desktop/INVENTORY.md` / `CLASSIFICATION.md`** refreshed (`node Dashboard/tools/inventory.js`,
+   `node Dashboard/tools/classify.js`).
+5. **The DV cookbook chapter** (`webagoly-work/data-vault`, `cookbook/usb-workshop/`): written from the working code
+   after K-2 works (PLAN-USB §4, session B), never ahead of it.
+
 Tests: `node --test "ServiceKit/usb/test/*.test.js"` (Node 22+; the quoted glob is needed on Node 22).
 
 All fixtures are invented. Nothing here holds a real account, serial, password or token.
