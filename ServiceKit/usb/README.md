@@ -11,6 +11,7 @@ check belong to the H: local session.
 | `keyring/` | `profile.json` (the setup page's presets, no secrets) | tested here |
 | `keyring/setup.html` + `setup.js` + `setup.css`, `serve.js` | **K-3** the setup page, served on `127.0.0.1:8818` (`node ServiceKit/usb/keyring/serve.js --vault <stick>\kulcstarto.kdbx`); `model.js` maps entries to KDBX 4 via the vendored `kdbxweb` + `hash-wasm` (Argon2id, ChaCha20); `tokens.js` holds the expiry / picker rules | tested served in Chromium here; not yet opened in a real KeePassXC (H:) |
 | `git-credential/` | **K-4** `git-credential-kulcstarto.js`: the git credential protocol, the token picker, PIN (3 tries, then locked), the 14-day expiry warning, `password_expiry_utc`, memory only; the vault behind an interface (`vault.js`) | tested here with a fake vault and real git pushing to a local smart-HTTP server; the `keepassxc-cli` driver and the Windows console prompter are for H: |
+| `core/` | **K-1 plan**: `README.md` (detect, the SK-6 guard, backup, exFAT format, verify, `STICK.json`), `usb-core.ps1` stubs that all throw, `test/usb-core.Tests.ps1` (Pester 3.4, all pending except the ASCII rule) | **not built, not run**: the H: session builds it on a throwaway VHD |
 
 Vendored (fetched, never committed): `node tools/fetch-vendor.js kdbxweb hash-wasm`. Both are npm-pinned with their
 sha512 in `vendor-manifest.json`; `fetch-vendor.js` now refuses a registry digest that differs from a pinned one.
