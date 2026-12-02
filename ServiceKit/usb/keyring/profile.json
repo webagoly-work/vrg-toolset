@@ -1,0 +1,87 @@
+{
+  "format": "vrg-keyring-profile",
+  "version": 1,
+  "_comment": "The Kulcstartó setup page's preset list (PLAN-USB §5). Shapes only: never a secret. KeePassXC keeps the behaviour in each entry's custom fields (VRG.*).",
+  "defaults": {
+    "behaviour": "pin",
+    "clipboardClearSeconds": 20,
+    "expiryWarnDays": 14
+  },
+  "presets": [
+    {
+      "id": "microsoft",
+      "title": "Microsoft-fiók",
+      "kind": "login",
+      "url": "https://login.live.com/",
+      "username": { "label": "E-mail", "hint": "the Microsoft account address" },
+      "totp": false,
+      "passkey": true,
+      "behaviour": "pin",
+      "note": "Apps and the web only. The Windows sign-in screen cannot be filled from a stick; on your own PCs use Windows Hello with a FIDO2 key."
+    },
+    {
+      "id": "google",
+      "title": "Google / Gmail",
+      "kind": "login",
+      "url": "https://accounts.google.com/",
+      "username": { "label": "E-mail", "hint": "the Gmail address" },
+      "totp": true,
+      "passkey": true,
+      "behaviour": "pin",
+      "note": "Password + the TOTP secret; KeePassXC makes the 2FA codes."
+    },
+    {
+      "id": "github",
+      "title": "GitHub",
+      "kind": "login",
+      "url": "https://github.com/login",
+      "username": { "label": "Felhasználónév", "hint": "the GitHub login" },
+      "totp": true,
+      "passkey": true,
+      "behaviour": "pin",
+      "note": "The web login. Fine-grained tokens for git are separate entries (GitHub token)."
+    },
+    {
+      "id": "github-token",
+      "title": "GitHub fine-grained token",
+      "kind": "git-token",
+      "url": "https://github.com/",
+      "username": { "label": "Felhasználónév", "hint": "the GitHub login the token belongs to" },
+      "totp": false,
+      "passkey": false,
+      "behaviour": "pin",
+      "note": "Given to git by git-credential-kulcstarto after the PIN, from memory only. Name, repos and expiry are shown in the picker."
+    },
+    {
+      "id": "claude",
+      "title": "Claude",
+      "kind": "login-via",
+      "via": "google",
+      "url": "https://claude.ai/",
+      "totp": false,
+      "passkey": false,
+      "behaviour": "pin",
+      "note": "claude.ai has no password: it signs in with Google, so the Google entry covers it."
+    },
+    {
+      "id": "claude-code-token",
+      "title": "Claude Code setup-token",
+      "kind": "api-token",
+      "url": "https://claude.ai/",
+      "totp": false,
+      "passkey": false,
+      "behaviour": "pin",
+      "note": "TP-Q17: released to a terminal only after the PIN."
+    },
+    {
+      "id": "custom",
+      "title": "Egyéni bejegyzés",
+      "kind": "login",
+      "username": { "label": "Felhasználónév", "hint": "" },
+      "totp": true,
+      "passkey": false,
+      "behaviour": "pin",
+      "note": "Any other site."
+    }
+  ]
+}
