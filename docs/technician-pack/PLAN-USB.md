@@ -187,7 +187,7 @@ hardware key holding an `ed25519-sk` key, which never leaves the hardware. A pla
 
 - **Folder:** `ServiceKit/usb/` (the core + modules), so the Technician Pack gets it as a Service Pack page. The
   standalone builders are packaged from there.
-- **START:** a new item under A (Programok) or the ServiceKit submenu. Catalog id `pendrive-muhely`, with
+- **START:** a new item under A (Programok), key `K` (decided 2026-12-02). Catalog id `pendrive-muhely`, with
   `kulcstarto` as its first child.
 - **Formats:**
   - `vrg-stick-recipe` (the recipe);
@@ -212,6 +212,8 @@ hardware key holding an `ed25519-sk` key, which never leaves the hardware. A pla
 - **TP-Q25 A**: KDBX 4 + portable KeePassXC on the stick, our setup page on top.
 - **TP-Q26 B**: cloud first for the parts testable on Linux, then a H: local session for disks, UAC, KeePassXC
   and the Windows tests.
+- **K-6 menu place** (2026-12-02): the Pendrive Műhely / Kulcstartó entry goes inside **A (Programok)**, key `K`;
+  no new top-level START key (every top-level letter is taken).
 
 ### The questions as asked
 

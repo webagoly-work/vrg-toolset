@@ -48,10 +48,12 @@ brief). The H: session adds, in one change, then runs `node tools/check-start.js
    Server keys in use today: 0-9 B C F H J K M N P R T V W; `U` is free. Port 8818 is free (a test checks it).
    The `--vault` argument depends on the stick's drive letter, so the menu item may instead start the opener on the
    stick (K-5) and pass the path itself; decide on H:.
-2. **A menu entry for the Pendrive Műhely / Kulcstartó készítő** (PLAN-USB §7: "under A (Programok) or the ServiceKit
-   submenu"). Every top-level letter of the START screen is taken today, so this is a Founder question: inside A,
-   inside a new ServiceKit submenu, or replacing a key. Its acts: the setup page, the builder (K-1 core + K-2), the
-   test suites (`node --test "ServiceKit/usb/test/*.test.js"`, `Invoke-Pester ServiceKit\usb\core\test`).
+2. **The menu entry goes inside A (Programok)** (the Founder's decision, 2026-12-02): a `programs` entry with key
+   `K` (free there today; in use: 0-9 C D I N V W), e.g. `{ "key": "K", "name": "Kulcstartó · Pendrive Műhely",
+   "hint": "beállító lap, stick készítő", "exe": "{repo}\\ServiceKit\\usb\\KULCSTARTO-MUHELY.cmd" }`. The `.cmd`
+   (ASCII, CRLF, written on H:) starts the setup page server with the stick's vault path and offers the builder
+   (K-1 core + K-2) and the two test suites (`node --test "ServiceKit/usb/test/*.test.js"`,
+   `Invoke-Pester ServiceKit\usb\core\test`). No new top-level START key.
 3. **`vrg-catalog.json`**: `pendrive-muhely` (type `application`, level `dev` until K-5 passes, parent `servicekit`,
    group `alkalmazasok`, sub `terep`, status `dev`, `from: ["dir:ServiceKit/usb"]`) and its child `kulcstarto`
    (type `feature module`, parent `pendrive-muhely`, `launch.server: "kulcstarto"`).
