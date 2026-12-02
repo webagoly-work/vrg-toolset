@@ -1,0 +1,43 @@
+/* FUI HUD parts: inline SVG, stroked in currentColor, 1 px hairlines at any size. Needs tokens.css. */
+.fui-hud { display: block; overflow: visible; color: var(--fui-text-3); fill: none; stroke: currentColor; stroke-width: 1; }
+.fui-hud * { vector-effect: non-scaling-stroke; }
+.fui-hud text {
+  fill: var(--fui-text-3); stroke: none; font-family: var(--fui-mono); font-size: 9px; letter-spacing: .12em;
+}
+.fui-hud .s2 { color: var(--fui-text-2); }
+.fui-hud .s4 { color: var(--fui-text-4); }
+.fui-hud .dash { stroke-dasharray: var(--fui-dash) var(--fui-dash); }
+.fui-hud .dot { fill: currentColor; stroke: none; }
+.fui-hud .halo { stroke-dasharray: 0 5; stroke-linecap: round; stroke-width: 1.6; }
+.fui-hud .on { color: var(--fui-active-ink); }
+.fui-hud .on.seg { filter: drop-shadow(0 0 var(--fui-glow) var(--fui-active-glow)); }
+.fui-hud [data-state="alert"], .fui-hud.alert { color: var(--fui-alert-ink); }
+.fui-hud [data-state="warn"] { color: var(--fui-warn-ink); }
+
+/* draw-on at load: solid strokes trace themselves (pathLength="1"); dashed / dotted parts are wiped in */
+.fui-draw .trace { stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: fui-trace var(--fui-dur-draw) var(--fui-ease) forwards; }
+.fui-draw .wipe { clip-path: inset(0 100% 0 0); animation: fui-wipe var(--fui-dur-draw) var(--fui-ease) forwards; }
+.fui-draw text, .fui-draw .dot { opacity: 0; animation: fui-fade calc(var(--fui-dur-draw) * .6) var(--fui-ease) calc(var(--fui-dur-draw) * .5) forwards; }
+@keyframes fui-trace { to { stroke-dashoffset: 0; } }
+@keyframes fui-wipe { to { clip-path: inset(0 0 0 0); } }
+@keyframes fui-fade { to { opacity: 1; } }
+
+/* scan tick: one sweep line across the part when its value updates (FUI.hud.scan(svg)) */
+.fui-hud .scan { stroke: var(--fui-active-ink); opacity: 0; }
+.fui-scan .scan { animation: fui-scanline var(--fui-dur-tick) linear; }
+@keyframes fui-scanline { 0% { opacity: .9; transform: translateX(0); } 100% { opacity: 0; transform: translateX(var(--sweep, 100px)); } }
+
+/* pulse on alert */
+.fui-hud .pulse { animation: fui-pulse var(--fui-dur-pulse) ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fui-draw .trace, .fui-draw .wipe, .fui-draw text, .fui-draw .dot, .fui-scan .scan, .fui-hud .pulse { animation: none; }
+  .fui-draw .trace { stroke-dashoffset: 0; stroke-dasharray: none; }
+  .fui-draw .wipe { clip-path: none; }
+  .fui-draw text, .fui-draw .dot { opacity: 1; }
+}
+[data-fui-motion="off"] .fui-draw .trace, [data-fui-motion="off"] .fui-draw .wipe, [data-fui-motion="off"] .fui-draw text,
+[data-fui-motion="off"] .fui-draw .dot, [data-fui-motion="off"] .fui-scan .scan, [data-fui-motion="off"] .fui-hud .pulse { animation: none; }
+[data-fui-motion="off"] .fui-draw .trace { stroke-dashoffset: 0; stroke-dasharray: none; }
+[data-fui-motion="off"] .fui-draw .wipe { clip-path: none; }
+[data-fui-motion="off"] .fui-draw text, [data-fui-motion="off"] .fui-draw .dot { opacity: 1; }

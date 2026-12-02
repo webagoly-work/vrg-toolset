@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="hu" class="fui">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FUI galéria</title>
+<meta name="description" content="FUI — a VRG új tervezési rendszere: tokenek, komponensek, HUD, izometria, sarokmozaik, XY-pad. Élőben átszínezhető.">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="fui.css">
+<link rel="stylesheet" href="xypad/xypad.css">
+<link rel="stylesheet" href="hud/hud.css">
+<link rel="stylesheet" href="iso/iso.css">
+<style>
+  /* gallery layout only — tokens and components live in the linked files */
+  body { margin: 0; min-height: 100vh; }
+  .g-wrap { position: relative; z-index: 1; max-width: 1240px; margin: 0 auto; padding: 48px 32px; }
+  @media (max-width: 600px) { .g-wrap { padding: 24px 16px; } }
+  .g-head { display: grid; grid-template-columns: 1fr auto; gap: var(--fui-s4); align-items: end; margin-bottom: 48px; }
+  .g-head p { margin: var(--fui-s2) 0 0; max-width: 62ch; color: var(--fui-text-2); }
+  .g-head .chips { display: flex; gap: var(--fui-s2); flex-wrap: wrap; justify-content: flex-end; }
+  .g-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: var(--fui-s10); align-items: start; }
+  /* the console's geometry is fixed px: its pads drive density, so it must not reflow under a dragging pointer */
+  .g-console { position: sticky; top: 16px; display: grid; gap: 24px; max-height: calc(100vh - 32px); overflow: auto; padding: 16px; }
+  .g-console .fui-xy { max-width: 300px; }
+  .g-console .fui-panel__head { margin: -16px -16px 0; padding: 8px 16px; }
+  .g-main { display: grid; gap: var(--fui-s10); min-width: 0; }
+  .g-sec > h2 { margin: 0 0 var(--fui-s4); }
+  .fui-title .fui-en { font: italic 400 12px/1.4 var(--fui-sans); letter-spacing: .01em; color: var(--fui-text-3); margin-top: 2px; }
+  .g-row { display: flex; flex-wrap: wrap; gap: var(--fui-s6); align-items: flex-start; }
+  .g-col2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--fui-s6); }
+  .g-col3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--fui-s4); }
+  .g-note { color: var(--fui-text-3); font-size: 12px; margin: var(--fui-s2) 0 0; }
+  .g-pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+  .g-pick { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .g-pick input[type=color] { flex: none; width: 26px; height: 22px; padding: 0; border: var(--fui-hair) solid var(--fui-line-strong); background: none; cursor: pointer; }
+  .g-pick input[type=color]::-webkit-color-swatch-wrapper { padding: 2px; }
+  .g-pick input[type=color]::-webkit-color-swatch { border: 0; }
+  .g-pick .fui-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g-mosaic-row { display: flex; gap: 4px; }
+  .g-mosaic-row input[type=color] { width: 100%; height: 22px; padding: 0; border: var(--fui-hair) solid var(--fui-line-strong); background: none; cursor: pointer; }
+  .g-toggles { display: flex; flex-wrap: wrap; gap: 8px; }
+  .g-json { width: 100%; box-sizing: border-box; min-height: 120px; resize: vertical; background: var(--fui-sunk); border: var(--fui-hair) solid var(--fui-line-strong);
+            font: 10.5px/1.45 var(--fui-mono); color: var(--fui-text-2); padding: var(--fui-s2); }
+  .g-err { color: var(--fui-alert-ink); font: var(--fui-fs-label)/1.4 var(--fui-mono); min-height: 1.4em; }
+  .g-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--fui-s3); }
+  .g-swatches code { font: var(--fui-fs-label)/1.2 var(--fui-mono); color: var(--fui-text-3); }
+  .g-opac { display: grid; gap: var(--fui-s1); }
+  .g-space { display: flex; align-items: flex-end; gap: var(--fui-s4); }
+  .g-space div { background: var(--fui-text-4); }
+  .g-stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; padding: var(--fui-s6) 0; }
+  .g-stage .fui-iso { width: 100%; max-width: 760px; }
+  .g-edge { display: flex; justify-content: space-between; gap: var(--fui-s4); flex-wrap: wrap; }
+  .g-hud { display: flex; flex-wrap: wrap; gap: var(--fui-s6) var(--fui-s10); align-items: center; }
+  .g-hud figure { margin: 0; display: grid; gap: var(--fui-s2); justify-items: start; }
+  .g-callouts { display: grid; gap: var(--fui-s3); max-width: 420px; }
+  .g-menu { max-width: 360px; }
+  .g-xydemo { display: grid; grid-template-columns: minmax(180px, 260px) 1fr; gap: var(--fui-s6); align-items: start; }
+  .g-kbd { font: var(--fui-fs-label)/1.8 var(--fui-mono); color: var(--fui-text-3); letter-spacing: .06em; }
+  .g-kbd kbd { border: var(--fui-hair) solid var(--fui-line-strong); padding: 0 4px; color: var(--fui-text-2); font: inherit; }
+  @media (max-width: 900px) {
+    .g-grid { grid-template-columns: 1fr; }
+    .g-console { position: static; max-height: none; }
+    .g-head { grid-template-columns: 1fr; }
+    .g-head .chips { justify-content: flex-start; }
+    .g-xydemo { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="g-wrap">
+
+  <header class="g-head fui-frame" data-fui-avoid>
+    <span class="fui-frame__code"><b>FUI</b>//00</span>
+    <span class="fui-frame__meta">v0.1 · 2026-12-02</span>
+    <div>
+      <h1 class="fui-title fui-title--hero">FUI — tervezési rendszer<span class="fui-en">FUI — design system, first build</span></h1>
+      <p>Sötét alap, egypixeles vonalak, a szín csak állapotot jelez. Bal oldalt az XY-padokkal és a színválasztókkal az egész lap élőben átszínezhető.
+        <span class="fui-en">Near-black ground, one-pixel hairlines, colour for status only. The XY pads and colour pickers on the left retheme the whole page live.</span></p>
+    </div>
+    <div class="chips">
+      <span class="fui-chip" data-state="active">aktív</span>
+      <span class="fui-chip" data-state="warn">figyelem</span>
+      <span class="fui-chip" data-state="alert">hiba</span>
+      <span class="fui-chip" data-state="idle">tétlen</span>
+    </div>
+  </header>
+
+  <div class="g-grid">
+    <!-- ================= console ================= -->
+    <aside class="g-console fui-panel" aria-label="Vezérlőpult / Control console">
+      <div class="fui-panel__head"><span class="fui-label fui-label--strong">Vezérlőpult<span class="fui-en fui-en--label">Control console</span></span><span class="fui-label">C1</span></div>
+      <div id="pad-a"></div>
+      <div id="pad-b"></div>
+      <div id="pad-c"></div>
+
+      <div>
+        <div class="fui-label fui-label--strong" style="margin-bottom:8px">Állapotszínek és alap<span class="fui-en fui-en--label">Status colours and base</span></div>
+        <div class="g-pickers" id="pickers"></div>
+      </div>
+      <div>
+        <div class="fui-label fui-label--strong" style="margin-bottom:8px">Mozaik színei<span class="fui-en fui-en--label">Mosaic colours</span></div>
+        <div class="g-mosaic-row" id="mosaic-pickers"></div>
+      </div>
+      <div class="g-toggles">
+        <button type="button" class="fui-btn" id="tg-mosaic" aria-pressed="true">Mozaik</button>
+        <button type="button" class="fui-btn" id="tg-motion" aria-pressed="true">Mozgás</button>
+        <button type="button" class="fui-btn" id="tg-preset">Készlet: alap</button>
+      </div>
+      <div>
+        <label class="fui-label fui-label--strong" for="theme-json">Téma JSON<span class="fui-en fui-en--label">Theme JSON (fui-theme v1)</span></label>
+        <textarea id="theme-json" class="g-json" spellcheck="false"></textarea>
+        <div class="g-err" id="theme-err" role="status"></div>
+        <div class="g-toggles">
+          <button type="button" class="fui-btn fui-btn--primary" id="json-apply">Alkalmaz</button>
+          <button type="button" class="fui-btn" id="json-copy">Másolás</button>
+          <button type="button" class="fui-btn" id="json-reset">Alaphelyzet</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ================= main ================= -->
+    <main class="g-main">
+
+      <section class="g-sec fui-frame" id="s-tokens">
+        <span class="fui-frame__code"><b>01</b> · TOK</span><span class="fui-frame__meta">--fui-*</span>
+        <h2 class="fui-title">Tokenek<span class="fui-en">Tokens</span></h2>
+        <div class="g-swatches" id="swatches"></div>
+        <div class="g-col2" style="margin-top:var(--fui-s6)">
+          <div class="g-opac">
+            <span class="fui-label">Szöveg négy átlátszósággal<span class="fui-en fui-en--label">Text at four opacities</span></span>
+            <span style="color:var(--fui-text-1)">text-1 · elsődleges <i class="fui-dim">primary</i></span>
+            <span style="color:var(--fui-text-2)">text-2 · másodlagos <i>secondary</i></span>
+            <span style="color:var(--fui-text-3)">text-3 · címke <i>label</i></span>
+            <span style="color:var(--fui-text-4)">text-4 · halvány <i>faint</i></span>
+          </div>
+          <div>
+            <span class="fui-label">Térköz (sűrűség szerint)<span class="fui-en fui-en--label">Spacing (follows density)</span></span>
+            <div class="g-space" style="margin-top:var(--fui-s2)">
+              <div style="width:var(--fui-s1);height:var(--fui-s1)"></div><div style="width:var(--fui-s2);height:var(--fui-s2)"></div>
+              <div style="width:var(--fui-s3);height:var(--fui-s3)"></div><div style="width:var(--fui-s4);height:var(--fui-s4)"></div>
+              <div style="width:var(--fui-s6);height:var(--fui-s6)"></div><div style="width:var(--fui-s10);height:var(--fui-s10)"></div>
+            </div>
+            <p class="g-note" id="space-read"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="g-sec fui-frame" id="s-type">
+        <span class="fui-frame__code"><b>02</b> · TYP</span>
+        <h2 class="fui-title">Betűk<span class="fui-en">Type</span></h2>
+        <div class="g-col2">
+          <div style="display:grid;gap:var(--fui-s3)">
+            <div class="fui-title fui-title--hero">Elosztó DB//02</div>
+            <div class="fui-title">Keskeny címbetű · <i>condensed title</i></div>
+            <div>Egyszerű sans a hétköznapi feliratokhoz. <span class="fui-en">Plain sans for ordinary labels.</span></div>
+          </div>
+          <div style="display:grid;gap:var(--fui-s3)">
+            <div class="fui-label">Kis címke, csupa nagybetű, széles betűköz<span class="fui-en fui-en--label">small label, all caps, wide tracking</span></div>
+            <div class="fui-data">ADAT 230.4 V · 16.0 A · 3 680 W</div>
+            <div class="fui-data fui-bracket">R1 · 2.5 mm² · 18.6 m</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="g-sec fui-frame" id="s-panels">
+        <span class="fui-frame__code"><b>03</b> · PNL</span>
+        <h2 class="fui-title">Panelek<span class="fui-en">Panels</span></h2>
+        <div class="g-col3">
+          <div class="fui-panel">
+            <div class="fui-panel__head"><span class="fui-label">Lapos panel</span><span class="fui-label">P1</span></div>
+            Egypixeles keret, nincs árnyék. Izometrikus módban kemény kiemelkedést kap.
+            <span class="fui-en">Hairline frame, no shadow. Gets a hard extrusion in isometric mode.</span>
+          </div>
+          <div class="fui-frame">
+            <span class="fui-frame__code"><b>R1</b></span><span class="fui-frame__meta">KÖR</span>
+            Keretes panel sarokjelekkel és indexkóddal.
+            <span class="fui-en">Framed panel with corner brackets and an index code.</span>
+          </div>
+          <div class="fui-frame" data-state="alert">
+            <span class="fui-frame__code"><b>DB//02</b></span><span class="fui-frame__meta">!</span>
+            Hibás állapot: a sarkok koralszínűek.
+            <span class="fui-en">Alert state: the corners turn coral.</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="g-sec fui-frame" id="s-data">
+        <span class="fui-frame__code"><b>04</b> · DAT</span>
+        <h2 class="fui-title">Adatok<span class="fui-en">Data</span></h2>
+        <div class="g-col2">
+          <table class="fui-table" aria-label="Áramkörök / Circuits">
+            <thead><tr><th>Kör<span class="fui-en fui-en--label">circuit</span></th><th>Fogyasztó</th><th class="n">I [A]</th><th class="n">P [W]</th><th class="n">ΔU [%]</th></tr></thead>
+            <tbody id="tbl">
+              <tr><td>R1</td><td>Konyha dugalj</td><td class="n">14.2</td><td class="n">3 266</td><td class="n">1.84</td></tr>
+              <tr aria-selected="true"><td>R2</td><td>Nappali világítás</td><td class="n">0.9</td><td class="n">207</td><td class="n">0.31</td></tr>
+              <tr data-state="alert"><td>R3</td><td>Fürdő (FI nélkül)</td><td class="n">9.8</td><td class="n">2 254</td><td class="n">3.42</td></tr>
+              <tr><td>R4</td><td>Kazán</td><td class="n">1.2</td><td class="n">276</td><td class="n">0.48</td></tr>
+              <tr><td>R5</td><td>Kert</td><td class="n">0.0</td><td class="n">0</td><td class="n">0.00</td></tr>
+            </tbody>
+          </table>
+          <div style="display:grid;gap:var(--fui-s4)">
+            <div class="fui-meter" id="m1" style="--v:.62"><span class="fui-label">Terhelés · sraffozott<span class="fui-en fui-en--label">load · hatched</span></span><span class="fui-num" id="m1v">62%</span><div class="fui-meter__track"><div class="fui-meter__fill"></div><div class="fui-meter__ticks"></div></div></div>
+            <div class="fui-meter fui-meter--dither" data-state="active" style="--v:.38"><span class="fui-label">Aktív · pontozott<span class="fui-en fui-en--label">active · dithered</span></span><span class="fui-num">38%</span><div class="fui-meter__track"><div class="fui-meter__fill"></div><div class="fui-meter__ticks"></div></div></div>
+            <div class="fui-meter" data-state="warn" style="--v:.81"><span class="fui-label">Figyelem<span class="fui-en fui-en--label">warning</span></span><span class="fui-num">81%</span><div class="fui-meter__track"><div class="fui-meter__fill"></div><div class="fui-meter__ticks"></div></div></div>
+            <div class="fui-meter fui-meter--dither" data-state="alert" style="--v:.97"><span class="fui-label">Túlterhelés<span class="fui-en fui-en--label">overload</span></span><span class="fui-num">97%</span><div class="fui-meter__track"><div class="fui-meter__fill"></div><div class="fui-meter__ticks"></div></div></div>
+            <button type="button" class="fui-btn" id="m1-up" style="justify-self:start">Frissítés<span class="fui-en fui-en--label" style="display:inline;margin-left:.6em">update</span></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="g-sec fui-frame" id="s-controls">
+        <span class="fui-frame__code"><b>05</b> · CTL</span>
+        <h2 class="fui-title">Vezérlők<span class="fui-en">Controls</span></h2>
+        <div class="g-col2">
+          <div style="display:grid;gap:var(--fui-s4);align-content:start">
+            <div class="g-toggles">
+              <button type="button" class="fui-btn">Mentés</button>
+              <button type="button" class="fui-btn fui-btn--primary">Futtatás</button>
+              <button type="button" class="fui-btn fui-btn--alert">Leállítás</button>
+              <button type="button" class="fui-btn" disabled>Tiltott</button>
+            </div>
+            <p class="g-note">Mentés · futtatás · leállítás · tiltott <span class="fui-en">Save · run · stop · disabled</span></p>
+            <div class="g-row">
+              <span class="fui-icon fui-icon--circle" title="Áram"><svg viewBox="0 0 16 16"><path d="M9 1 4 9h4l-1 6 5-8H8z"/></svg></span>
+              <span class="fui-icon fui-icon--circle" data-state="active" title="Hálózat"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="2"/><path d="M3 8a5 5 0 0 1 10 0M1 8a7 7 0 0 1 14 0"/></svg></span>
+              <span class="fui-icon fui-icon--diamond" data-state="alert" title="Hiba"><svg viewBox="0 0 16 16"><path d="M8 4v5M8 11.5v.5"/></svg></span>
+              <span class="fui-icon fui-icon--diamond" title="Csomópont"><svg viewBox="0 0 16 16"><rect x="5" y="5" width="6" height="6"/></svg></span>
+            </div>
+          </div>
+          <ul class="fui-menu g-menu" id="menu" role="listbox" aria-label="Menü / Menu">
+            <li class="fui-menu__row" role="option" tabindex="0" aria-current="true"><span>Alaprajz<span class="fui-en">Floor plan</span></span><span class="fui-menu__key">1</span></li>
+            <li class="fui-menu__row" role="option" tabindex="0"><span>Áramkörök<span class="fui-en">Circuits</span></span><span class="fui-menu__key">2</span></li>
+            <li class="fui-menu__row" role="option" tabindex="0" data-state="alert"><span>Hibák<span class="fui-en">Faults</span></span><span class="fui-menu__key">3 !</span></li>
+            <li class="fui-menu__row" role="option" tabindex="0"><span>Export<span class="fui-en">Export</span></span><span class="fui-menu__key">E</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="g-sec fui-frame" id="s-diagram">
+        <span class="fui-frame__code"><b>06</b> · DGM</span>
+        <h2 class="fui-title">Diagramnyelv<span class="fui-en">Diagram language</span></h2>
+        <div class="fui-pipe" id="pipe">
+          <div class="fui-step"><span class="fui-step__tag">CALL</span><span class="fui-step__name">beolvasás</span></div>
+          <div class="fui-pipe__arrow"></div>
+          <div class="fui-step" data-state="active"><span class="fui-step__tag">CALL</span><span class="fui-step__name">számítás</span></div>
+          <div class="fui-pipe__arrow"></div>
+          <div class="fui-step" data-state="pending"><span class="fui-step__tag">RESULT</span><span class="fui-step__name">ajánlat</span></div>
+        </div>
+        <p class="g-note">Lépések nyíllal: hívás → eredmény. <span class="fui-en">Steps joined by arrows: call → result.</span></p>
+        <div class="g-col2" style="margin-top:var(--fui-s6)">
+          <div>
+            <span class="fui-label">Szaggatott összekötő<span class="fui-en fui-en--label">Dashed connector</span></span>
+            <div class="fui-conn"></div>
+            <div class="fui-conn" data-state="active"></div>
+            <div class="fui-conn" data-state="alert"></div>
+          </div>
+          <div class="g-callouts">
+            <div class="fui-callout"><span class="fui-callout__dot"></span><span class="fui-callout__lead"></span><span class="fui-callout__text">Feszültség <span class="fui-num">[230.4 V]</span></span></div>
+            <div class="fui-callout" data-state="active"><span class="fui-callout__dot"></span><span class="fui-callout__lead"></span><span class="fui-callout__text">Kijelölve <span class="fui-num">[R2]</span></span></div>
+            <div class="fui-callout fui-callout--left" data-state="alert"><span class="fui-callout__dot"></span><span class="fui-callout__lead"></span><span class="fui-callout__text">Nézd meg <span class="fui-num">[ΔU 3.42%]</span></span></div>
+            <p class="g-note">Pont és vezetővonal. <span class="fui-en">Dot-and-leader callouts.</span></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="g-sec fui-frame" id="s-hud">
+        <span class="fui-frame__code"><b>07</b> · HUD</span>
+        <h2 class="fui-title">HUD-elemek<span class="fui-en">HUD parts</span></h2>
+        <div class="g-hud" id="hud">
+          <figure><div id="h-brackets"></div><figcaption class="fui-label">Sarokjelek<span class="fui-en fui-en--label">brackets</span></figcaption></figure>
+          <figure><div id="h-frame"></div><figcaption class="fui-label">Keretsarkok<span class="fui-en fui-en--label">frame corners</span></figcaption></figure>
+          <figure><div id="h-conn"></div><figcaption class="fui-label">Összekötő könyökkel<span class="fui-en fui-en--label">connector with elbow</span></figcaption></figure>
+          <figure><div id="h-arc"></div><figcaption class="fui-label">Szegmentált ív<span class="fui-en fui-en--label">segmented arc</span></figcaption></figure>
+          <figure><div id="h-arc2"></div><figcaption class="fui-label">Ív, hiba<span class="fui-en fui-en--label">arc, alert</span></figcaption></figure>
+          <figure><div id="h-reticle"></div><figcaption class="fui-label">Célkereszt (riaszt)<span class="fui-en fui-en--label">reticle (alert pulse)</span></figcaption></figure>
+          <figure><div id="h-halo"></div><figcaption class="fui-label">Pontozott glória<span class="fui-en fui-en--label">dotted halo</span></figcaption></figure>
+          <figure><div id="h-ruler"></div><figcaption class="fui-label">Skála · kattints a frissítésre<span class="fui-en fui-en--label">tick ruler · press update for a scan</span></figcaption></figure>
+        </div>
+        <div class="g-toggles" style="margin-top:var(--fui-s4)">
+          <button type="button" class="fui-btn" id="hud-redraw">Újrarajzolás<span class="fui-en fui-en--label" style="display:inline;margin-left:.6em">redraw</span></button>
+          <button type="button" class="fui-btn" id="hud-scan">Frissítés<span class="fui-en fui-en--label" style="display:inline;margin-left:.6em">update</span></button>
+        </div>
+      </section>
+
+      <section class="g-sec fui-frame" id="s-iso">
+        <span class="fui-frame__code"><b>08</b> · ISO</span><span class="fui-frame__meta" id="iso-meta">t 0.00</span>
+        <h2 class="fui-title">Izometria<span class="fui-en">Isometric</span></h2>
+        <div class="g-edge">
+          <div class="fui-callout"><span class="fui-callout__dot"></span><span class="fui-callout__lead"></span><span class="fui-callout__text">Nézet <span class="fui-num" id="iso-read">[alaprajz]</span></span></div>
+          <span class="fui-chip" data-state="active">egy fő objektum</span>
+        </div>
+        <div class="g-stage" id="iso-stage"></div>
+        <p class="g-note">A „mono ↔ sans × lapos ↔ izometrikus” pad függőleges tengelye forgatja a nézetet felülnézetből izometriába. <span class="fui-en">The vertical axis of the “mono ↔ sans × flat ↔ isometric” pad turns the view from plan to isometric.</span></p>
+        <div class="g-row" id="iso-small" style="margin-top:var(--fui-s6)"></div>
+      </section>
+
+      <section class="g-sec fui-frame" id="s-cells">
+        <span class="fui-frame__code"><b>09</b> · GRD</span>
+        <h2 class="fui-title">Felfedezés<span class="fui-en">Discovery grid</span></h2>
+        <div class="fui-cells__count" id="cells-count" style="margin-bottom:var(--fui-s3)"><span class="fui-label">Felfedezve<span class="fui-en fui-en--label">discovered</span></span><span class="fui-num" id="cells-n">6 / 60</span></div>
+        <div class="fui-cells" id="cells" style="--cols:15" role="group" aria-label="Cellák / Cells"></div>
+        <p class="g-note">Kattints egy cellára. <span class="fui-en">Click a cell.</span></p>
+      </section>
+
+      <section class="g-sec fui-frame" id="s-xy">
+        <span class="fui-frame__code"><b>10</b> · XY</span>
+        <h2 class="fui-title">XY-pad<span class="fui-en">XY pad</span></h2>
+        <div class="g-xydemo">
+          <div id="pad-demo"></div>
+          <div style="display:grid;gap:var(--fui-s3)">
+            <div class="fui-callout"><span class="fui-callout__dot"></span><span class="fui-callout__lead"></span><span class="fui-callout__text">Vektor <span class="fui-num" id="demo-read">[0.50, 0.50]</span></span></div>
+            <div class="g-kbd">
+              <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> lépés <i>step</i> · <kbd>Shift</kbd> ×5 ·
+              <kbd>Home</kbd>/<kbd>End</kbd> X 0/1 · <kbd>PgDn</kbd>/<kbd>PgUp</kbd> Y 0/1
+            </div>
+            <p class="g-note">Egy pont, két érték egyszerre. Bármely két 0–1 paraméterre ráköthető. <span class="fui-en">One point, two values at once. Bind it to any two 0–1 parameters.</span></p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<script src="fui.js"></script>
+<script src="xypad/xypad.js"></script>
+<script src="hud/hud.js"></script>
+<script src="iso/iso.js"></script>
+<script src="mosaic/mosaic.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var root = document.documentElement;
+
+  // ---------- mosaic ----------
+  var mosaic = FUI.mosaic.mount({ amount: .45, glow: .15, avoid: '.g-head, .g-console, .g-sec, [data-fui-avoid]' });
+
+  // ---------- iso stage ----------
+  var isoT = 0;
+  function drawIso() {
+    $('#iso-stage').innerHTML = FUI.iso.scene({
+      t: isoT, unit: 26, label: 'Épület izometrikus nézetben / building in isometric view',
+      grid: { w: 12, d: 9, step: 1 },
+      halo: { x: 6, y: 4.5, r: 5.4 },
+      boxes: [
+        { x: 3, y: 2, w: 6, d: 5, h: 3, state: 'active', label: 'Épület B1', value: '[142 m² · 3 szint]', side: 'left' },
+        { x: 9.6, y: 2.4, w: 1.4, d: 1.2, h: 1.6, label: 'DB//02', value: '[24 kW]', side: 'right' },
+        { x: .6, y: 6.4, w: 1.6, d: 1.6, h: .6, state: 'alert', label: 'Akna !', value: '[víz]', side: 'left' }
+      ]
+    });
+    $('#iso-small').innerHTML =
+      '<div>' + FUI.iso.box({ t: isoT, w: 2, d: 2, h: 2, unit: 22, label: 'K1', value: '[kocka]', gutter: 70 }) + '</div>' +
+      '<div>' + FUI.iso.box({ t: isoT, w: 3, d: 1.5, h: 1, unit: 22, halo: true, state: 'active', label: 'R2', value: '[aktív]', gutter: 70 }) + '</div>';
+    $('#iso-meta').textContent = 't ' + isoT.toFixed(2);
+    $('#iso-read').textContent = '[' + (isoT < .15 ? 'alaprajz' : isoT > .85 ? 'izometrikus' : 'átmenet') + ']';
+  }
+
+  // ---------- HUD ----------
+  var rulerSvg;
+  function drawHud(draw) {
+    var o = { draw: draw };
+    FUI.hud.render($('#h-brackets'), 'brackets', Object.assign({ w: 110, h: 72 }, o));
+    FUI.hud.render($('#h-frame'), 'frame', Object.assign({ w: 170, h: 84, code: 'DB//02' }, o));
+    FUI.hud.render($('#h-conn'), 'connector', Object.assign({ x1: 4, y1: 8, x2: 150, y2: 64, elbow: 'mid' }, o));
+    FUI.hud.render($('#h-arc'), 'arc', Object.assign({ r: 40, value: .62, text: '62', caption: '%' }, o));
+    FUI.hud.render($('#h-arc2'), 'arc', Object.assign({ r: 40, value: .94, state: 'alert', text: '94', caption: 'TÚL' }, o));
+    FUI.hud.render($('#h-reticle'), 'reticle', Object.assign({ r: 34, alert: true }, o));
+    FUI.hud.render($('#h-halo'), 'halo', Object.assign({ r: 40 }, o));
+    rulerSvg = FUI.hud.render($('#h-ruler'), 'ruler', Object.assign({ len: 250, minor: 5, major: 50, unit: ' m', scale: .1 }, o));
+  }
+  $('#hud-redraw').addEventListener('click', function () { drawHud(true); });
+  $('#hud-scan').addEventListener('click', function () { FUI.hud.scan(rulerSvg); });
+
+  // ---------- pads ----------
+  function knob(n, v) { var t = { knobs: {} }; t.knobs[n] = v; return t; }
+  var padA = FUI.xy.mount($('#pad-a'), {
+    title: { hu: 'Intenzitás × sűrűség', en: 'Accent intensity × density' },
+    x: { hu: 'intenzitás', short: 'INT', from: 'szürke', to: 'teljes' },
+    y: { hu: 'sűrűség', short: 'SŰR', from: 'levegős', to: 'sűrű' },
+    value: { x: .75, y: .45 },
+    onInput: function (v) { FUI.theme({ knobs: { intensity: v.x, density: v.y } }); }
+  });
+  var padB = FUI.xy.mount($('#pad-b'), {
+    title: { hu: 'Mozaik × fény', en: 'Mosaic amount × glow' },
+    x: { hu: 'mozaik', short: 'MOZ', from: '0', to: 'sok' },
+    y: { hu: 'fény', short: 'FÉNY', from: 'nincs', to: 'erős' },
+    value: { x: .45, y: .15 },
+    onInput: function (v) { mosaic.set({ amount: v.x, glow: v.y }); FUI.theme(knob('glow', v.y)); }
+  });
+  var padC = FUI.xy.mount($('#pad-c'), {
+    title: { hu: 'Mono ↔ sans × lapos ↔ izometrikus', en: 'Mono ↔ sans × flat ↔ isometric' },
+    x: { hu: 'betű', short: 'SANS', from: 'mono', to: 'sans' },
+    y: { hu: 'mélység', short: 'ISO', from: 'lapos', to: 'izo' },
+    value: { x: 0, y: 0 },
+    onInput: function (v) {
+      FUI.theme({ knobs: { mono: 1 - v.x, iso: v.y }, type: v.x > .5 ? 'sans' : 'mono' });
+      if (Math.abs(v.y - isoT) > .004) { isoT = v.y; drawIso(); }
+    }
+  });
+  var padDemo = FUI.xy.mount($('#pad-demo'), {
+    title: { hu: 'Kétdimenziós bemenet', en: 'Two-dimensional input' },
+    x: { hu: 'x', from: '0', to: '1' }, y: { hu: 'y', from: '0', to: '1' },
+    onInput: function (v) { $('#demo-read').textContent = '[' + v.x.toFixed(2) + ', ' + v.y.toFixed(2) + ']'; FUI.tick($('#demo-read')); }
+  });
+
+  // ---------- colour pickers ----------
+  var PICK = [
+    ['alert', 'Riasztás', 'alert'], ['active', 'Aktív', 'active'], ['warn', 'Figyelem', 'warning'],
+    ['bg', 'Háttér', 'background'], ['raised', 'Panel', 'panel'], ['ink', 'Szöveg', 'text'],
+    ['line', 'Vonal', 'hairline'], ['lineStrong', 'Erős vonal', 'strong line'], ['neutral', 'Semleges', 'neutral']
+  ];
+  var pickers = $('#pickers');
+  PICK.forEach(function (p) {
+    var id = 'pk-' + p[0];
+    pickers.insertAdjacentHTML('beforeend', '<label class="g-pick" for="' + id + '"><input type="color" id="' + id + '" data-key="' + p[0] + '">' +
+      '<span class="fui-label" title="' + p[2] + '">' + p[1] + '<span class="fui-en fui-en--label">' + p[2] + '</span></span></label>');
+  });
+  pickers.addEventListener('input', function (e) {
+    var k = e.target.getAttribute('data-key'); if (!k) return;
+    var t = { colors: {} }; t.colors[k] = e.target.value; FUI.theme(t);
+  });
+  var mp = $('#mosaic-pickers');
+  for (var i = 1; i <= 5; i++) mp.insertAdjacentHTML('beforeend', '<input type="color" aria-label="Mozaik ' + i + ' / mosaic ' + i + '" data-i="' + i + '">');
+  mp.addEventListener('input', function () {
+    FUI.theme({ colors: { mosaic: [].map.call(mp.querySelectorAll('input'), function (x) { return x.value; }) } });
+  });
+
+  // ---------- swatches ----------
+  var SW = [
+    ['alert', 'riasztás · hiba · tiltva', 'alert · fault · blocked'], ['active', 'aktív · kijelölt', 'active · selected'],
+    ['warn', 'figyelmeztetés', 'warning'], ['bg', 'háttér', 'background'], ['raised', 'panel', 'panel'], ['sunk', 'süllyesztett', 'sunk'],
+    ['line', 'vonal', 'hairline'], ['line-strong', 'erős vonal', 'strong line'], ['ink', 'szöveg', 'text'],
+    ['mosaic-1', 'mozaik 1', 'mosaic only'], ['mosaic-2', 'mozaik 2', 'mosaic only'], ['mosaic-3', 'mozaik 3', 'mosaic only'],
+    ['mosaic-4', 'mozaik 4', 'mosaic only'], ['mosaic-5', 'mozaik 5', 'mosaic only']
+  ];
+  $('#swatches').innerHTML = SW.map(function (s) {
+    return '<div class="fui-swatch"><span class="fui-swatch__chip" style="--sw:var(--fui-' + s[0] + ')"></span>' +
+      '<code>--fui-' + s[0] + ' <span data-tok="' + s[0] + '"></span></code><span class="fui-label">' + s[1] + '<span class="fui-en fui-en--label">' + s[2] + '</span></span></div>';
+  }).join('');
+
+  // ---------- sync everything that shows the theme ----------
+  function syncUi() {
+    var t = FUI.readTheme(), cs = getComputedStyle(root);
+    PICK.forEach(function (p) { var el = $('#pk-' + p[0]); if (el && /^#[0-9a-f]{6}$/i.test(t.colors[p[0]])) el.value = t.colors[p[0]]; });
+    [].forEach.call(mp.querySelectorAll('input'), function (el, i) { if (/^#[0-9a-f]{6}$/i.test(t.colors.mosaic[i])) el.value = t.colors.mosaic[i]; });
+    [].forEach.call(document.querySelectorAll('[data-tok]'), function (el) { el.textContent = cs.getPropertyValue('--fui-' + el.getAttribute('data-tok')).trim(); });
+    t.mosaic = mosaic.get();
+    if (document.activeElement !== $('#theme-json')) $('#theme-json').value = JSON.stringify(t, null, 1);
+    $('#space-read').textContent = 'u = ' + cs.getPropertyValue('--fui-u').trim() + ' → ' + Math.round(parseFloat(getComputedStyle($('.g-space div')).width) * 100) / 100 + ' px';
+  }
+  var syncRaf = 0;
+  document.addEventListener('fui:theme', function () { if (!syncRaf) syncRaf = requestAnimationFrame(function () { syncRaf = 0; syncUi(); }); });
+
+  // ---------- toggles ----------
+  $('#tg-mosaic').addEventListener('click', function () {
+    var on = this.getAttribute('aria-pressed') !== 'true'; this.setAttribute('aria-pressed', on); mosaic.set({ on: on }); syncUi();
+  });
+  $('#tg-motion').addEventListener('click', function () {
+    var on = this.getAttribute('aria-pressed') !== 'true'; this.setAttribute('aria-pressed', on); FUI.theme({ motion: on ? 'on' : 'off' });
+  });
+  var PRESETS = [['', 'alap'], ['graphite', 'grafit'], ['night', 'éjjel']], pi = 0;
+  $('#tg-preset').addEventListener('click', function () {
+    pi = (pi + 1) % PRESETS.length;
+    if (PRESETS[pi][0]) root.setAttribute('data-fui-preset', PRESETS[pi][0]); else root.removeAttribute('data-fui-preset');
+    this.textContent = 'Készlet: ' + PRESETS[pi][1];
+    ['bg', 'raised', 'sunk', 'ink', 'line', 'line-strong', 'line-faint'].forEach(function (k) { root.style.removeProperty('--fui-' + k); });
+    root.dispatchEvent(new CustomEvent('fui:theme', { bubbles: true }));
+  });
+
+  // ---------- theme JSON ----------
+  $('#json-apply').addEventListener('click', function () {
+    var err = $('#theme-err');
+    try {
+      var t = JSON.parse($('#theme-json').value);
+      FUI.theme(t);
+      if (t.mosaic) { mosaic.set(t.mosaic); padB.set({ x: t.mosaic.amount, y: t.knobs && t.knobs.glow }, true); }
+      if (t.knobs) {
+        padA.set({ x: t.knobs.intensity, y: t.knobs.density }, true);
+        if (t.knobs.iso != null) { isoT = t.knobs.iso; drawIso(); }
+        padC.set({ x: t.knobs.mono == null ? null : 1 - t.knobs.mono, y: t.knobs.iso }, true);
+      }
+      err.textContent = '';
+    } catch (e) { err.textContent = 'Hibás téma: ' + e.message; }
+  });
+  $('#json-copy').addEventListener('click', function () {
+    var ta = $('#theme-json'); ta.select();
+    if (navigator.clipboard) navigator.clipboard.writeText(ta.value).catch(function () {});
+  });
+  $('#json-reset').addEventListener('click', function () {
+    FUI.resetTheme(); root.removeAttribute('data-fui-preset'); pi = 0; $('#tg-preset').textContent = 'Készlet: alap';
+    mosaic.set({ on: true, amount: .45, glow: .15 }); $('#tg-mosaic').setAttribute('aria-pressed', 'true'); $('#tg-motion').setAttribute('aria-pressed', 'true');
+    padA.set({ x: .75, y: .45 }, true); padB.set({ x: .45, y: .15 }, true); padC.set({ x: 0, y: 0 }, true);
+    isoT = 0; drawIso(); syncUi();
+  });
+
+  // ---------- menu, meter, cells ----------
+  $('#menu').addEventListener('click', function (e) {
+    var row = e.target.closest('.fui-menu__row'); if (!row) return;
+    [].forEach.call(this.children, function (r) { r.removeAttribute('aria-current'); }); row.setAttribute('aria-current', 'true');
+  });
+  $('#menu').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.target.click(); } });
+  $('#m1-up').addEventListener('click', function () {
+    var v = Math.round(20 + Math.random() * 75); $('#m1').style.setProperty('--v', v / 100); $('#m1v').textContent = v + '%';
+    $('#m1').setAttribute('data-state', v > 90 ? 'alert' : v > 75 ? 'warn' : ''); FUI.tick($('#m1'));
+  });
+  var cells = $('#cells'), found = [3, 11, 17, 26, 38, 52], alertCell = 44;
+  for (var c = 0; c < 60; c++) {
+    cells.insertAdjacentHTML('beforeend', '<button type="button" class="fui-cell" aria-label="Cella ' + (c + 1) + '"' +
+      (found.indexOf(c) >= 0 ? ' data-discovered="true"' : '') + (c === 17 ? ' data-state="active"' : '') + (c === alertCell ? ' data-state="alert"' : '') + '></button>');
+  }
+  function count() {
+    var n = cells.querySelectorAll('[data-discovered="true"]').length; $('#cells-n').textContent = n + ' / 60'; FUI.tick($('#cells-count'));
+  }
+  cells.addEventListener('click', function (e) {
+    var b = e.target.closest('.fui-cell'); if (!b) return;
+    b.setAttribute('data-discovered', b.getAttribute('data-discovered') === 'true' ? 'false' : 'true'); count();
+  });
+
+  drawIso(); drawHud(true); syncUi();
+  window.__fuiGallery = { mosaic: mosaic, pads: { a: padA, b: padB, c: padC, demo: padDemo }, drawIso: drawIso };
+})();
+</script>
+</body>
+</html>

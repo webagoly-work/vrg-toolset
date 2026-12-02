@@ -1,0 +1,22 @@
+/* FUI iso primitive: SVG boxes with a light top face and hatched sides. Needs tokens.css (and hud.css for draw-on). */
+.fui-iso { display: block; overflow: visible; max-width: 100%; height: auto; }
+.fui-iso .top { fill: var(--fui-raised); stroke: var(--fui-text-2); stroke-width: 1; stroke-linejoin: round; }
+.fui-iso .side { stroke: var(--fui-text-3); stroke-width: 1; stroke-linejoin: round; }
+.fui-iso .hatch-line { stroke: var(--fui-text-4); stroke-width: 1; }
+.fui-iso .side-bg { fill: var(--fui-sunk); }
+.fui-iso .base { fill: none; stroke: var(--fui-line-strong); stroke-dasharray: 2 3; }
+.fui-iso .halo { fill: none; stroke: var(--fui-text-3); stroke-dasharray: 0 6; stroke-linecap: round; stroke-width: 1.6; }
+.fui-iso .halo2 { fill: none; stroke: var(--fui-text-4); stroke-dasharray: var(--fui-dash) var(--fui-dash); }
+.fui-iso .lead { fill: none; stroke: var(--fui-text-3); stroke-width: 1; }
+.fui-iso .lead-dot { fill: var(--fui-text-2); }
+.fui-iso text { fill: var(--fui-text-2); font-family: var(--fui-mono); font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; }
+.fui-iso text.v { fill: var(--fui-text-1); letter-spacing: .04em; }
+.fui-iso .grid { stroke: var(--fui-line); stroke-width: 1; }
+.fui-iso g[data-state="active"] .top { stroke: var(--fui-active-ink); fill: color-mix(in srgb, var(--fui-active-ink) 10%, var(--fui-raised)); }
+.fui-iso g[data-state="active"] .side { stroke: var(--fui-active-ink); }
+.fui-iso g[data-state="alert"] .top { stroke: var(--fui-alert-ink); }
+.fui-iso g[data-state="alert"] .side { stroke: var(--fui-alert-ink); }
+.fui-iso g[data-state="alert"] .hatch-line { stroke: var(--fui-alert-ink); }
+.fui-iso .lead[data-state="alert"], .fui-iso .lead-dot[data-state="alert"] { stroke: var(--fui-alert-ink); }
+.fui-iso .lead-dot[data-state="alert"] { fill: var(--fui-alert-ink); }
+.fui-iso text[data-state="alert"] { fill: var(--fui-alert-ink); }

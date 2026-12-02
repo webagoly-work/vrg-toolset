@@ -1,0 +1,111 @@
+/* FUI — VRG design system, tokens (v0.1, 2026-12-02). Spec and rules: shared/fui/README.md.
+   FUI is its own system, not a Mélyvíz edit: every name is --fui-* so it never collides with --mv-* or --vk-*.
+   An app maps its own variables onto these tokens (as with shared/melyviz.css), and FUI.theme() / data-fui-*
+   attributes override any of them at run time.
+
+   Colour = status only: alert (coral) = fault / blocked / "look here"; active (teal) = selected / live;
+   warn (amber) = warning. Greys carry everything else. The mosaic colours are the one decorative exception.
+
+   Knobs (--fui-k-*) are unitless 0..1 values the XY pads drive; the tokens below them are derived. */
+:root {
+  /* ---- knobs (0..1) ---- */
+  --fui-k-intensity: .75;   /* how saturated the status colours are, 0 = grey, 1 = full */
+  --fui-k-density: .45;     /* 0 = airy, 1 = dense */
+  --fui-k-glow: .15;        /* soft light around active marks; 0 = none */
+  --fui-k-iso: 0;           /* 0 = flat plan, 1 = isometric depth on panels and the iso primitive */
+  --fui-k-mono: 1;          /* 1 = monospace labels with wide tracking, 0 = sans labels, tighter */
+
+  /* ---- base colours (all overridable) ---- */
+  --fui-bg: #0a0b0c;
+  --fui-raised: #101213;
+  --fui-sunk: #060707;
+  --fui-ink: #eceeef;             /* the text colour before opacity */
+  --fui-neutral: #868b8f;          /* what a status colour fades toward at intensity 0 */
+  --fui-line: #25282b;             /* 1 px hairline */
+  --fui-line-strong: #3b3f43;
+  --fui-line-faint: #17191b;
+
+  --fui-alert: #e8603c;            /* coral: alert, fault, blocked, look here */
+  --fui-active: #3fc1c9;           /* teal: active, selected */
+  --fui-warn: #e0a63a;             /* amber: warning */
+
+  /* decoration only: the corner mosaic */
+  --fui-mosaic-1: #e8603c;
+  --fui-mosaic-2: #3fc1c9;
+  --fui-mosaic-3: #e0a63a;
+  --fui-mosaic-4: #6d7fd6;
+  --fui-mosaic-5: #b35c9a;
+
+  /* ---- derived: text at several opacities ---- */
+  --fui-text-1: color-mix(in srgb, var(--fui-ink) 94%, transparent);
+  --fui-text-2: color-mix(in srgb, var(--fui-ink) 68%, transparent);
+  --fui-text-3: color-mix(in srgb, var(--fui-ink) 46%, transparent);
+  --fui-text-4: color-mix(in srgb, var(--fui-ink) 28%, transparent);
+
+  /* ---- derived: status inks follow the intensity knob ---- */
+  --fui-alert-ink: color-mix(in oklab, var(--fui-alert) calc(var(--fui-k-intensity) * 100%), var(--fui-neutral));
+  --fui-active-ink: color-mix(in oklab, var(--fui-active) calc(var(--fui-k-intensity) * 100%), var(--fui-neutral));
+  --fui-warn-ink: color-mix(in oklab, var(--fui-warn) calc(var(--fui-k-intensity) * 100%), var(--fui-neutral));
+  --fui-alert-soft: color-mix(in srgb, var(--fui-alert-ink) 14%, transparent);
+  --fui-active-soft: color-mix(in srgb, var(--fui-active-ink) 13%, transparent);
+  --fui-warn-soft: color-mix(in srgb, var(--fui-warn-ink) 13%, transparent);
+  --fui-fill-light: color-mix(in srgb, var(--fui-ink) 88%, var(--fui-bg));  /* active menu row: light fill */
+
+  /* ---- glow ---- */
+  --fui-glow: calc(var(--fui-k-glow) * 10px);
+  --fui-active-glow: color-mix(in srgb, var(--fui-active-ink) calc(var(--fui-k-glow) * 90%), transparent);
+  --fui-alert-glow: color-mix(in srgb, var(--fui-alert-ink) calc(var(--fui-k-glow) * 90%), transparent);
+
+  /* ---- space: one unit, scaled by density ---- */
+  --fui-u: calc(3px + 3px * (1 - var(--fui-k-density)));
+  --fui-s1: var(--fui-u);
+  --fui-s2: calc(var(--fui-u) * 2);
+  --fui-s3: calc(var(--fui-u) * 3);
+  --fui-s4: calc(var(--fui-u) * 4);
+  --fui-s6: calc(var(--fui-u) * 6);
+  --fui-s10: calc(var(--fui-u) * 10);
+  --fui-row: calc(20px + 10px * (1 - var(--fui-k-density)));   /* table / menu row height */
+
+  /* ---- type ---- */
+  --fui-mono: "Cascadia Mono", "Cascadia Code", Consolas, "DejaVu Sans Mono", ui-monospace, monospace;
+  --fui-sans: "Segoe UI", system-ui, "Noto Sans", "DejaVu Sans", sans-serif;
+  --fui-cond: Bahnschrift, "Arial Narrow", "Roboto Condensed", "DejaVu Sans Condensed", sans-serif;
+  --fui-label-font: var(--fui-mono);
+  --fui-track: calc(.06em + .12em * var(--fui-k-mono));     /* label letter-spacing */
+  --fui-fs-label: 10px;
+  --fui-fs-data: calc(11px + 1px * (1 - var(--fui-k-density)));
+  --fui-fs-body: calc(12.5px + 1.5px * (1 - var(--fui-k-density)));
+  --fui-fs-title: 24px;
+  --fui-fs-hero: 40px;
+
+  /* ---- lines, hatch, depth ---- */
+  --fui-hair: 1px;
+  --fui-dash: 4px;                 /* dashed connector: dash and gap */
+  --fui-hatch: 5px;                /* hatch period */
+  --fui-depth: calc(var(--fui-k-iso) * 6px);  /* panel extrusion */
+  --fui-bracket: 10px;             /* corner bracket arm */
+
+  /* ---- motion (functional only) ---- */
+  --fui-dur-draw: 700ms;
+  --fui-dur-tick: 420ms;
+  --fui-dur-pulse: 1400ms;
+  --fui-ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+/* ---- data-attribute switches ---- */
+[data-fui-type="sans"] { --fui-label-font: var(--fui-sans); }
+[data-fui-motion="off"] { --fui-dur-draw: 0ms; --fui-dur-tick: 0ms; --fui-dur-pulse: 0ms; }
+@media (prefers-reduced-motion: reduce) {
+  :root { --fui-dur-draw: 0ms; --fui-dur-tick: 0ms; --fui-dur-pulse: 0ms; }
+}
+
+/* ---- presets: a whole theme behind one attribute; FUI.theme() overrides on top ---- */
+[data-fui-preset="graphite"] {
+  --fui-bg: #15171a; --fui-raised: #1b1e21; --fui-sunk: #0f1113;
+  --fui-line: #2e3236; --fui-line-strong: #464b50; --fui-line-faint: #202326;
+}
+[data-fui-preset="night"] {
+  --fui-bg: #050607; --fui-raised: #0a0c0d; --fui-sunk: #020303;
+  --fui-ink: #d6dadc; --fui-line: #1c1f21; --fui-line-strong: #2f3336;
+  --fui-k-intensity: .6;
+}

@@ -1,0 +1,41 @@
+/* FUI XY pad: a square field, one point, two values. Needs tokens.css.
+   Its own geometry is fixed (px, not the density-driven --fui-s*), so a pad that drives density does not move
+   under the pointer while it is dragged. */
+.fui-xy { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr auto; gap: 4px 8px; min-width: 0; }
+.fui-xy__title { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 8px; }
+.fui-xy__title .fui-label { font-size: 10px; flex: 1 1 12em; }
+.fui-xy__read { font: var(--fui-fs-label)/1 var(--fui-mono); letter-spacing: .08em; color: var(--fui-text-2); white-space: nowrap; }
+.fui-xy__ylab {
+  writing-mode: vertical-rl; transform: rotate(180deg); display: flex; justify-content: space-between; align-items: center;
+  font: var(--fui-fs-label)/1 var(--fui-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--fui-text-3);
+}
+.fui-xy__xlab {
+  grid-column: 2; display: flex; justify-content: space-between; gap: 8px;
+  font: var(--fui-fs-label)/1 var(--fui-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--fui-text-3);
+}
+.fui-xy__xlab b, .fui-xy__ylab b { font-weight: 400; color: var(--fui-text-2); }
+.fui-xy__field {
+  position: relative; aspect-ratio: 1; min-width: 96px; touch-action: none; cursor: crosshair;
+  border: var(--fui-hair) solid var(--fui-line-strong); background-color: var(--fui-sunk);
+  background-image:
+    linear-gradient(var(--fui-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--fui-line) 1px, transparent 1px);
+  background-size: 25% 25%; background-position: -1px -1px;
+}
+.fui-xy__field::before { /* centre cross */
+  content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; transform: translate(-50%, -50%);
+  background: linear-gradient(var(--fui-line-strong), var(--fui-line-strong)) center / 100% 1px no-repeat,
+              linear-gradient(var(--fui-line-strong), var(--fui-line-strong)) center / 1px 100% no-repeat;
+}
+.fui-xy__h, .fui-xy__v { position: absolute; pointer-events: none; }
+.fui-xy__h { left: 0; right: 0; height: 0; border-top: var(--fui-hair) dashed var(--fui-text-4); }
+.fui-xy__v { top: 0; bottom: 0; width: 0; border-left: var(--fui-hair) dashed var(--fui-text-4); }
+.fui-xy__pt {
+  position: absolute; width: 13px; height: 13px; margin: -7px 0 0 -7px; padding: 0; background: var(--fui-bg);
+  border: var(--fui-hair) solid var(--fui-active-ink); border-radius: 50%; cursor: grab;
+  box-shadow: 0 0 var(--fui-glow) var(--fui-active-glow);
+}
+.fui-xy__pt::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--fui-active-ink); }
+.fui-xy__pt:focus-visible { outline: 1px solid var(--fui-active-ink); outline-offset: 3px; }
+.fui-xy[data-dragging="true"] .fui-xy__pt { cursor: grabbing; }
+.fui-xy[data-dragging="true"] .fui-xy__h, .fui-xy[data-dragging="true"] .fui-xy__v { border-color: var(--fui-active-ink); }
