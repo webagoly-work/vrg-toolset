@@ -10,6 +10,7 @@ check belong to the H: local session.
 | `recipes/templates/` | the six premade templates of PLAN-USB §2 | tested here |
 | `keyring/` | `profile.json` (the setup page's presets, no secrets) | tested here |
 | `keyring/setup.html` + `setup.js` + `setup.css`, `serve.js` | **K-3** the setup page, served on `127.0.0.1:8818` (`node ServiceKit/usb/keyring/serve.js --vault <stick>\kulcstarto.kdbx`); `model.js` maps entries to KDBX 4 via the vendored `kdbxweb` + `hash-wasm` (Argon2id, ChaCha20); `tokens.js` holds the expiry / picker rules | tested served in Chromium here; not yet opened in a real KeePassXC (H:) |
+| `git-credential/` | **K-4** `git-credential-kulcstarto.js`: the git credential protocol, the token picker, PIN (3 tries, then locked), the 14-day expiry warning, `password_expiry_utc`, memory only; the vault behind an interface (`vault.js`) | tested here with a fake vault and real git pushing to a local smart-HTTP server; the `keepassxc-cli` driver and the Windows console prompter are for H: |
 
 Vendored (fetched, never committed): `node tools/fetch-vendor.js kdbxweb hash-wasm`. Both are npm-pinned with their
 sha512 in `vendor-manifest.json`; `fetch-vendor.js` now refuses a registry digest that differs from a pinned one.
@@ -21,6 +22,19 @@ KeePassXC makes the TOTP codes). Ours are custom fields with the `VRG.` prefix, 
 `VRG.Kind`, `VRG.Preset`, `VRG.Behaviour` (auto / pin / manual), `VRG.Via`, `VRG.TokenName`, `VRG.Repos`,
 `VRG.Expires`, `VRG.Host`, and the protected `VRG.PinHash` (an entry's own PIN). The stick PIN's check value sits on
 the `Kulcstarto beallitas` entry. Groups: `Bejelentkezesek`, `Git tokenek`, `Tokenek`.
+
+### git-credential-kulcstarto: the vault contract the H: driver must meet
+
+```
+listTokens()     -> [{ id, name, host, username, repos[], expires, behaviour }]     no secrets
+release(id, pin) -> { ok: true, secret } | { ok: false, reason: 'pin' | 'locked' | 'missing' }
+```
+
+`release` checks the entry's own PIN (`VRG.PinHash`) or else the stick PIN (`Kulcstarto beallitas` entry), counts
+wrong PINs (3, then locked for the process) and returns the token as a string in memory. The real driver reads the
+open vault through `keepassxc-cli` (`ls`, `show -s -a Password`, `show -a VRG.*`) with the master passphrase taken
+once per session; it must never pass the passphrase or a token on a command line or through a file. The helper
+answers `https` only, never writes a file, and says why on stderr when it answers nothing (git then falls back).
 
 Tests: `node --test "ServiceKit/usb/test/*.test.js"` (Node 22+; the quoted glob is needed on Node 22).
 
