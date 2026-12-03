@@ -6,10 +6,15 @@
   "about": "The overnight review of 2026-11-30 (tools/night/run-night.ps1) as a driver spec: QUALITY fixes code part by part, OBSERVER writes plans read-only and the morning briefing after QUALITY closes. The templates are the ones in tools/night; test/run.js checks that this spec builds exactly the prompts run-night.ps1 builds.",
   "templates": "../../night",
   "vars": {
-    "main": "H:\\VRG\\Full\\Planner_VRG_U100",
+    "vrg": "H:\\VRG",
+    "full": "{vrg}\\Full",
+    "main": "{full}\\Planner_VRG_U100",
     "wtRoot": "{main}\\.claude\\worktrees"
   },
   "placeholders": {
+    "MAIN": "{main}",
+    "FULL": "{full}",
+    "VRG": "{vrg}",
     "OBS_DIR": "{wtRoot}\\night-observer\\docs\\night-review\\observer",
     "QUAL_DIR": "{wtRoot}\\night-quality\\docs\\night-review\\quality"
   },

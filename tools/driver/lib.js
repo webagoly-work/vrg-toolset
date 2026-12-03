@@ -19,7 +19,7 @@ const VERSION = 1;
 const DRIVER_DIR = __dirname;
 const REPO = path.resolve(DRIVER_DIR, '..', '..');
 const PART_FORMATS = ['vrg-driver-parts', 'vrg-night-parts'];
-const BUILTINS = ['TASK', 'WORKTREE', 'ROLE', 'PART_ID', 'NN', 'TOTAL', 'ATTEMPT', 'PART_TITLE', 'PATHS', 'TEST', 'SENTINEL'];
+const BUILTINS = ['TASK', 'WORKTREE', 'ROLE', 'PART_ID', 'NN', 'TOTAL', 'ATTEMPT', 'PART_TITLE', 'PATHS', 'TEST', 'SENTINEL', 'COAUTHOR'];
 const DEFAULTS = {
   sentinel: 'NIGHT-DONE',
   smokePrompt: 'Smoke test of the driver. Run git branch --show-current, reply with that branch name on one line, and end with the line {{SENTINEL}} {{PART_ID}}',
@@ -27,7 +27,9 @@ const DEFAULTS = {
   retry: { maxFailures: 3, failWaitMin: 3, limitWaitMin: 20, finalGraceMin: 90,
     limitPattern: '(?i)usage limit|rate.?limit|limit reached|429|overloaded|resets at|quota' },
   claude: { permissionMode: 'auto', model: 'opus', effort: 'high', fallbackModel: 'sonnet', partTimeoutMin: 110,
-    sessionName: '{name}-{role}-{id}', extraArgs: [] },
+    sessionName: '{name}-{role}-{id}', extraArgs: [],
+    // {{COAUTHOR}}: the Co-Authored-By name for the run's model; the first key found in the model name wins, '*' otherwise
+    coauthors: { sonnet: 'Claude Sonnet 5.5', haiku: 'Claude Haiku 5.5', '*': 'Claude Opus 5.5' } },
   guard: { shells: ['Bash', 'PowerShell'], denyCommands: [], denyEditPaths: [], fence: true },
   parts: { testDefault: '(none known: look for one)' },
 };
@@ -102,6 +104,7 @@ function validate(spec, file) {
   const cl = merged(spec, 'claude');
   if (!Number.isInteger(cl.partTimeoutMin) || cl.partTimeoutMin < 1) e.push('claude.partTimeoutMin: a whole number >= 1');
   if (!Array.isArray(cl.extraArgs)) e.push('claude.extraArgs: a list');
+  if (!isObj(cl.coauthors) || Object.values(cl.coauthors).some(v => typeof v !== 'string')) e.push('claude.coauthors: an object of model-name part -> co-author name');
   const g = merged(spec, 'guard');
   for (const k of ['shells', 'denyCommands', 'denyEditPaths']) if (!Array.isArray(g[k])) e.push('guard.' + k + ': a list');
   if (!/\S/.test(String(spec.sentinel || DEFAULTS.sentinel)) || /\s/.test(String(spec.sentinel || DEFAULTS.sentinel))) e.push('sentinel: one word');
@@ -205,6 +208,13 @@ function roleContext(spec, roleName, o = {}) {
   for (const it of r.queue.close || []) if (!(only.length && it.skipWhenOnly)) add(it);
   return { role: roleName, r, worktree: tokens.worktree, branch: r.branch, tokens, placeholders, parts, total: parts.length, queue, claude: cl };
 }
+// the Co-Authored-By name for a model, as run-night.ps1 picks it: the first coauthors key the model name contains, else '*'
+function coauthorFor(cl) {
+  const m = String(cl.model || '').toLowerCase();
+  const map = isObj(cl.coauthors) ? cl.coauthors : DEFAULTS.claude.coauthors;
+  const k = Object.keys(map).find(x => x !== '*' && m.includes(x.toLowerCase()));
+  return k ? map[k] : (map['*'] || DEFAULTS.claude.coauthors['*']);
+}
 const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 
 // ------------------------------------------------------------------ prompts
@@ -221,7 +231,7 @@ function placeholderMap(spec, ctx, item, attempt) {
     '{{PART_ID}}': item.id, '{{NN}}': item.nn, '{{TOTAL}}': String(ctx.total), '{{ATTEMPT}}': String(attempt),
     '{{PART_TITLE}}': p ? (p.title || '') : '',
     '{{PATHS}}': p ? (Array.isArray(p.paths) ? p.paths : []).map(x => '`' + x + '`').join(', ') : '',
-    '{{TEST}}': test,
+    '{{TEST}}': test, '{{COAUTHOR}}': coauthorFor(ctx.claude),
   };
   for (const [k, v] of Object.entries(ctx.placeholders)) map['{{' + k + '}}'] = v;
   // a part's other string fields: {{PART_<FIELD>}} (e.g. a "focus" field becomes {{PART_FOCUS}})
