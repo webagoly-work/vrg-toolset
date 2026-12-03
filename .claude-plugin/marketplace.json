@@ -1,0 +1,8 @@
+{
+  "name": "vrg",
+  "owner": { "name": "VRG" },
+  "plugins": [
+    { "name": "vrg-guard", "source": "./ModKit/vrg-guard", "description": "CLAUDE.md rules as tool-call hooks" },
+    { "name": "vrg-band", "source": "./ModKit/vrg-band", "description": "Where this session works, above the prompt" }
+  ]
+}
