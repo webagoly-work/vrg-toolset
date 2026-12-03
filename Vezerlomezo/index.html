@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/fui/xypad.css">
 <link rel="stylesheet" href="/fui/iso.css">
 <link rel="stylesheet" href="/cockpit.css">
+<link rel="stylesheet" href="/voice.css">
 <link rel="stylesheet" href="/mezo.css">
 </head>
 <body>
@@ -71,6 +72,7 @@
     </div>
     <label class="fui-label" for="req">Kérés <span class="mz-key">/</span></label>
     <textarea id="req" class="mz-req" rows="6" spellcheck="false" placeholder="Írd ide, mit kérsz a munkamenettől…"></textarea>
+    <div class="mz-voice" id="voice-bar"><button type="button" class="fui-btn" id="voice-btn" aria-pressed="false" title="Kattintás: a diktálás be/ki · nyomva tartva: diktálás a Kérés mezőbe">🎤</button><span class="mz-voice__txt" id="voice-state" aria-live="polite"></span></div>
 
     <div class="mz-gate" id="gate" aria-live="polite"></div>
     <div class="mz-stack" id="stack" aria-live="polite"></div>
@@ -125,6 +127,8 @@
     <ul class="mz-notes" id="cmd-notes"></ul>
     <h3 class="fui-label fui-label--strong mz-sub">Indítások</h3>
     <ul class="mz-launches" id="launches" aria-live="polite"></ul>
+    <h3 class="fui-label fui-label--strong mz-sub">Karantén · Windows Sandbox</h3>
+    <ul class="mz-launches mz-contained" id="contained" aria-live="polite"></ul>
   </section>
 
   <!-- 04 FUTÁS: what is running -->
@@ -222,6 +226,9 @@
 <script src="/fui/xypad.js"></script>
 <script src="/fui/iso.js"></script>
 <script src="/fui/mosaic.js"></script>
+<script src="/voice-bridge.js"></script>
+<script src="/voice-worklet.js"></script>
+<script src="/voice.js"></script>
 <script src="/model.js"></script>
 <script src="/mezo.js"></script>
 </body>

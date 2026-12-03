@@ -290,3 +290,15 @@ body { margin: 0; min-height: 100vh; }
 .mz-trail__m[data-state="active"] { color: var(--fui-active-ink); }
 .mz-trail__m:hover { color: var(--fui-text-1); }
 .mz-trail__axis { display: flex; justify-content: space-between; gap: var(--fui-s2); font: var(--fui-fs-label)/1.2 var(--fui-mono); color: var(--fui-text-4); }
+/* P7 E9: the karantén runs */
+.mz-contained li { flex-wrap: wrap; }
+.mz-contained__acts { display: inline-flex; gap: 4px; }
+.mz-contained__acts .fui-btn { padding: 2px 6px; font-size: var(--fui-fs-label); }
+.mz-contained li > span:nth-child(2) { flex: 1 1 16ch; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fui-text-2); }
+/* P7 E11: dictation into the request box */
+.mz-voice { display: flex; align-items: center; gap: var(--fui-s2); margin-top: var(--fui-s1); min-width: 0; font-size: var(--fui-fs-data); color: var(--fui-text-3); }
+.mz-voice .fui-btn { padding: 2px 8px; touch-action: none; }
+.mz-voice .fui-btn[data-state="active"] { color: var(--fui-active-ink); border-color: var(--fui-active-ink); }
+.mz-voice .fui-btn[data-state="warn"] { color: var(--fui-warn-ink); border-color: var(--fui-warn-ink); }
+.mz-voice__txt { min-width: 0; overflow-wrap: anywhere; }
+.mz-voice__txt b { color: var(--fui-text-1); font-weight: normal; }

@@ -114,6 +114,10 @@
 //     the relay keeps the last 30 for a day, and notify.list {after} -> notify.listed {ok, entries} from a
 //     trusted phone brings the ones it missed. `node tools/relay-notify.js "Cím" "szöveg"` posts one.
 //
+// CHANGED 3 Dec — Vezérlőmező mirror (P7 E10, WP M75; rules in relay-mezo.js). mezo.mirror -> mezo {ok, on, mirror} (vrg-mezo-mirror v1
+//   from the board at 127.0.0.1:8820); mezo.answer {id, sha, choice A|B|C, note?} -> mezo.answered {ok, applied, hu}. Trusted phones
+//   only, OFF unless --mezo (RELAY_MEZO=1); the board re-checks every answer against the sha the phone was shown.
+//
 // CHANGED 12 Nov — Claude, Remote Control sessions on this PC from the phone (VRG Mobile, WP M22; rules in relay-claude.js).
 //   * claude.list -> claude {ok, on, folders:[{key,name,hint}], accounts, sessions:[{id,name,folder,account,started,url,alive}]};
 //     claude.start {folder, account?} -> claude.started {ok, session, waiting} | {ok:false, reason}; claude.stop {id} ->
@@ -156,6 +160,7 @@ const notify = require('./relay-notify');
 const claude = require('./relay-claude');
 const files = require('./relay-files');
 const sys = require('./relay-sys');
+const mezo = require('./relay-mezo');
 
 const DEFAULT_PORT = 47291;
 const MAX_TRIES = 8;                       // 47291..47298
@@ -168,6 +173,8 @@ const PORTS = ARGS.includes('--ports') || process.env.RELAY_PORTS === '1';
 const CLAUDE = ARGS.includes('--claude') || process.env.RELAY_CLAUDE === '1';
 // --files: a paired phone may browse the PC's work folders read-only and copy a file onto the board (WP M23, relay-files.js)
 const FILES = ARGS.includes('--files') || process.env.RELAY_FILES === '1';
+// --mezo: a paired phone may read the Vezérlőmező's mirror and answer its A/B/C decisions (Vezérlőmező P7 E10, WP M75, relay-mezo.js)
+const MEZO = ARGS.includes('--mezo') || process.env.RELAY_MEZO === '1';
 // --pair: on start, pop the pairing QR (/pair) up in its own app window (portable Chrome --app=,
 // else the system browser), so the phone can scan it without typing an address (2026-11-06).
 const PAIR_WINDOW = ARGS.includes('--pair') || process.env.RELAY_PAIR === '1';
@@ -332,6 +339,7 @@ const server = http.createServer(safeHttp((req, res) => {
       screen: SCREEN.available,
       notify: true,
       files: FILES,
+      mezo: MEZO,
       app: 'varler-phone-relay',
       v: 3
     });
@@ -887,6 +895,12 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
+    if (m && to === 'relay' && MEZO_TYPES.has(m.type)) {
+      if (roleOf(ws) !== PHONE) return;
+      onMezoMessage(ws, ip, m.type, (m.payload && typeof m.payload === 'object') ? m.payload : {});
+      return;
+    }
+
     if (m && to === 'relay' && CLAUDE_TYPES.has(m.type)) {
       if (roleOf(ws) !== PHONE) return;
       onClaudeMessage(ws, ip, m.type, (m.payload && typeof m.payload === 'object') ? m.payload : {});
@@ -1079,6 +1093,28 @@ function onClaudeMessage(ws, ip, type, p) {
   }, fail);
 }
 
+/* ---- Vezérlőmező mirror (relay-mezo.js has the rules; the board decides and checks every answer) ---- */
+
+const MEZO_TYPES = new Set(['mezo.mirror', 'mezo.answer']);
+const MEZO_ANSWER = { 'mezo.mirror': 'mezo', 'mezo.answer': 'mezo.answered' };
+const MEZO_BOARD = mezo.createMezo();
+
+function onMezoMessage(ws, ip, type, p) {
+  const answer = payload => { if (ws.readyState === ws.OPEN) ws.send(fromRelay(MEZO_ANSWER[type], payload)); };
+  if (!isTrusted(ws)) {
+    answer({ ok: false, trusted: false,
+      reason: 'Párosítás kell: a PC-n nyisd meg a http://localhost:' + server.address().port + '/pair oldalt, és olvasd be a QR-t.' });
+    return;
+  }
+  if (!MEZO) { answer({ ok: false, on: false, reason: 'A Vezérlőmező tükre ki van kapcsolva: a relét --mezo kapcsolóval kell indítani (Mobile\\mobile.cmd relay).' }); return; }
+  const fail = err => answer({ ok: false, on: true, reason: 'Hiba: ' + err.message });
+  if (type === 'mezo.mirror') { MEZO_BOARD.mirror().then(answer, fail); return; }
+  MEZO_BOARD.answer(p).then(r => {
+    console.log(`  [mezo] valasz (${ip}): ${String(p.id || '').slice(0, 24)} ${String(p.choice || '').slice(0, 1)}  ${r.ok ? 'ok' : (r.err || r.reason || 'nem')}`);
+    answer(r);
+  }, fail);
+}
+
 /* ---- PC ablakok: the work folders, read-only (relay-files.js has the rules) ---------------- */
 
 const FILES_TYPES = new Set(['files.list', 'files.read', 'files.copy']);
@@ -1259,6 +1295,7 @@ server.on('listening', () => {
   console.log(SCREEN.available ? '   Képernyő élőben a telefonon: BEKAPCSOLVA (--shots, párosított telefonnak, a PC-n értesítő ablakkal)' : '   Képernyő élőben: ki' + (SHOTS ? ' (csak Windowson)' : ' (indítás --shots kapcsolóval)'));
   console.log(PORTS ? '   Localhost a telefonon (/p/<port>/): BEKAPCSOLVA (--ports, párosított telefonnak)' : '   Localhost a telefonon: ki (indítás --ports kapcsolóval)');
   console.log(FILES ? '   A PC munkamappái a telefonon: BEKAPCSOLVA (--files, csak olvasva, párosított telefonnak)' : '   A PC munkamappái a telefonon: ki (indítás --files kapcsolóval)');
+  console.log(MEZO ? '   Vezérlőmező tükör a telefonon: BEKAPCSOLVA (--mezo, A/B/C döntések, párosított telefonnak)' : '   Vezérlőmező tükör a telefonon: ki (indítás --mezo kapcsolóval)');
   console.log(CLAUDE ? '   Claude Remote Control a telefonról: BEKAPCSOLVA (--claude, párosított telefonnak)' : '   Claude Remote Control a telefonról: ki (indítás --claude kapcsolóval)');
   console.log(`   VRG Mobile párosítás (ezen a PC-n): http://localhost:${port}/pair`);
   console.log(`   Átadás, fájltábla (ezen a PC-n): http://localhost:${port}/board`);

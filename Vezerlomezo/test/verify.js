@@ -51,11 +51,11 @@ async function headless() {
   await new Promise(r => s.server.listen(0, '127.0.0.1', r));
   const port = s.server.address().port; s.server.setPort(port);
   const url = 'http://localhost:' + port + '/';
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });   // P7 E11: a fake microphone
   try {
     for (const vp of [{ width: 1600, height: 1000 }, { width: 390, height: 844 }]) {
       const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 1 });
-      await ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://localhost:' + port });
+      await ctx.grantPermissions(['clipboard-read', 'clipboard-write', 'microphone'], { origin: 'http://localhost:' + port });
       const page = await ctx.newPage();
       const errors = [];
       page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
@@ -64,6 +64,13 @@ async function headless() {
       await page.waitForFunction(() => window.VRGMezoPage && window.VRGMezoPage.state().gate);
       const tag = vp.width + 'px: ';
       const st = () => page.evaluate(() => { const S = VRGMezoPage.state(); return { verdict: S.verdict, gate: S.gate && S.gate.effective, checks: S.checks.map(c => c.id + ':' + c.state), pack: S.pack.id }; });
+
+      // P7 E10: the page hands its pack and preflight to the phone's mirror (debounced 0.8 s)
+      await page.waitForTimeout(1200);
+      const mir = await page.evaluate(async () => (await fetch('/api/mirror')).json());
+      const s0 = await st();
+      mir.preflight && mir.preflight.pack === s0.pack && mir.preflight.verdict === s0.verdict && mir.preflight.checks.length === s0.checks.length
+        ? ok(tag + 'the mirror carries the page\'s preflight (' + s0.pack + ', ' + s0.verdict + ')') : bad(tag + 'mirror preflight ' + JSON.stringify(mir.preflight));
 
       const hscroll = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       hscroll > 1 ? bad(tag + 'horizontal scroll of ' + hscroll + ' px') : ok(tag + 'no horizontal page scroll');
@@ -217,6 +224,21 @@ async function headless() {
       tr.ink && tr.ink !== 'rgb(0, 0, 0)' && tr.ink === tr.warnInk ? ok(tag + 'the refusal mark wears the alert ink (computed)') : bad(tag + 'refusal mark ink ' + tr.ink + ' (alert chip ' + tr.warnInk + ')');
       await page.click('#trail [data-trail]'); await page.waitForTimeout(200);
       (await page.$eval('#trail', e => e.hidden)) ? ok(tag + '✕ closes the timeline') : bad(tag + 'the timeline stayed open');
+      // P7 E9: the karantén list; E11: hold F9 in the request box, the fake engine's words arrive and the Előszűrő judges them live
+      const ct = await page.$$eval('#contained li', l => l.map(x => x.textContent));
+      ct.length === 2 && /FUT/.test(ct[0]) && /KÉSZ/.test(ct[1]) && /2 fájl/.test(ct[1]) ? ok(tag + 'Karantén: the open sandbox and the finished run with its patch') : bad(tag + 'karantén list: ' + JSON.stringify(ct));
+      if (vp.width > 1000) {
+        await page.click('#voice-btn'); await page.waitForFunction(() => VRGVoice.state().enabled && VRGVoice.state().mic, null, { timeout: 8000 }).catch(() => {});
+        const vs = await page.evaluate(() => VRGVoice.state());
+        vs.enabled && vs.ready && vs.capture === 'worklet' ? ok(tag + '🎤 switches dictation on (fake engine, worklet capture)') : bad(tag + 'voice state ' + JSON.stringify(vs));
+        await page.fill('#req', ''); await page.focus('#req');
+        await page.keyboard.down('F9'); await page.waitForTimeout(2200);
+        const live = await page.evaluate(() => ({ text: document.getElementById('req').value, verdict: (document.querySelector('[data-voice-verdict]') || {}).dataset ? document.querySelector('[data-voice-verdict]').dataset.voiceVerdict : '' }));
+        await page.keyboard.up('F9'); await page.waitForTimeout(1500);
+        live.text.split(' ').length >= 3 && live.verdict ? ok(tag + 'F9 held: words arrive live and the Előszűrő judges them (' + live.verdict + ')') : bad(tag + 'live dictation ' + JSON.stringify(live));
+        const fin = await page.evaluate(() => ({ req: document.getElementById('req').value, pack: (s => s.ws.prompts[s.ws.active].text)(VRGMezoPage.state()), gate: VRGMezoPage.state().gate && VRGMezoPage.state().gate.effective }));
+        fin.req.length > 10 && fin.pack === fin.req && fin.gate ? ok(tag + 'the final text is the request, judged: ' + fin.gate) : bad(tag + 'final dictation ' + JSON.stringify(fin));
+      }
       const hs2 = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       hs2 > 1 ? bad(tag + 'horizontal scroll after P6 zones: ' + hs2 + ' px') : ok(tag + 'still no horizontal scroll with 06 drawn');
       errors.length ? bad(tag + 'console errors: ' + errors.join(' | ')) : ok(tag + 'no console errors');

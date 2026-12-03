@@ -62,7 +62,8 @@ accepted; a `cwd` with `..` or an absolute path falls back to `.`; a file of ano
 | `lib/rules.js` · `lib/lanes.js` | P3: flight rules · work lanes (the triage and the merge checklist are in `model.js`) |
 | `lib/runs.js` · `lib/learn.js` | P4: revisions and run records · proposals |
 | `lib/workpoint.js` · `lib/stack.js` · `lib/telemetry.js` · `lib/agents.js` | P6: work point files · Stack anchors · night telemetry · `claude agents` |
-| `test/` | `model.test.js`, `lib.test.js`, `serve.test.js`, `launch.test.js`, `link.test.js`, `rules.test.js`, `lanes.test.js`, `learn.test.js`, `p6.test.js` (`node --test Vezerlomezo/test/*.test.js`), `verify.js` (all of it + headless) |
+| `lib/contain.js` · `contain/start.js` · `voice-bridge.js` · `lib/mirror.js` | P7: the karantén staging · the bootstrap inside the Sandbox · the Asztal's voice over HTTP · the phone's mirror |
+| `test/` | `model.test.js`, `lib.test.js`, `serve.test.js`, `launch.test.js`, `link.test.js`, `rules.test.js`, `lanes.test.js`, `learn.test.js`, `p6.test.js`, `p7.test.js` (`node --test Vezerlomezo/test/*.test.js`), `verify.js` (all of it + headless) |
 
 ## P2: launch, link, andon
 
@@ -124,7 +125,24 @@ Tests: `test/launch.test.js`, `test/link.test.js`, `launcher/test/ticket-selftes
   (`GET /api/trail?session=`).
 - Fixtures: `fixtures/stack.json`, `fixtures/night-telemetry/` (night 2026-12-03, 11 runs, one capped), `fixtures/agents.json`.
 
+## P7: reach
+
+- **Karantén** (E9): a pack's *Hol* = **karantén VM** runs the request in Windows Sandbox (the Containment kit's `agent`
+  profile: network on, clipboard off). The work line's HEAD goes in as a `git archive` (tracked files only; uncommitted changes
+  stay out, a warning says so); `tools\node` and `tools\git` are mapped read-only; no credential crosses, so the first step
+  inside is `/login`. `contain/start.js` runs claude once and leaves `work.patch`, `changes.txt` and `result.json` in the
+  outbox. **Karantén · Windows Sandbox** lists the runs and copies `git apply --3way --check "<patch>"`; nothing is applied by
+  itself. A free folder or a cloud branch is NO-GO. Off Windows and in fixtures the staging is a dry run.
+- **Diktálás** (E11): 🎤 by the request box turns on the Asztal's dictation (whisper.cpp, the same settings); hold the key (F9
+  by default) or tap 🎤 to record. The words go into the request as they come and the Előszűrő's verdict follows them live.
+  The engine runs in this server (one whisper-server, closed with the board); fixtures use the fake engine.
+- **Telefon-tükör** (E10): `GET /api/mirror` (`vrg-mezo-mirror` v1) is the board as the phone sees it: the triage counts, the
+  6 most urgent rows, this page's pack and preflight (the page reports them), the night and the karantén runs, and the
+  **decisions**: a stuck linked session → A fusson tovább · B állítsd le ezt a kört · C állíts le mindent, each answer bound to
+  the sha shown. The relay passes it on behind `--mezo` (`relay-mezo.js`; `Mobile\mobile.cmd relay` turns it on). The phone
+  side is WP M75 (`docs/mobile/WP/M75.md`).
+- Fixtures: `fixtures/contain/` (a finished run with a patch, one still running).
+
 ## Next (from the plan)
 
-Also open: per-pack fences enforced by vrg-guard, the ModKit block builder,
-E9 containment, E10 phone mirror, E11 voice (P7+).
+Also open: per-pack fences enforced by vrg-guard, the ModKit block builder, the phone side of E10 (M75), M74 Átnézés.

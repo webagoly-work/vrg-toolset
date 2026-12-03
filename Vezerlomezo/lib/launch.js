@@ -24,12 +24,14 @@ function stamp(d) {
 function makeTicket({ pack, worklines, accountsDir = {}, repo, mods = [], promptText, now = () => new Date(), rand = () => Math.random() }) {
   const p = M.readPack(pack);
   if (!p) return { ok: false, hu: 'Ez nem indítócsomag.' };
-  if (p.session.target !== 'terminal') return { ok: false, hu: 'Csak a terminál cél indít; a többi másolható szöveg.' };
+  const boxed = p.session.target === 'karanten';   // P7 E9: the disposable VM (lib/contain.js stages it)
+  if (p.session.target !== 'terminal' && !boxed) return { ok: false, hu: 'Csak a terminál és a karantén cél indít; a többi másolható szöveg.' };
   const wl = M.workpointOf(p, worklines);
   if (!wl) return { ok: false, hu: 'A munkapont nem létezik ezen a gépen.' };
   if (wl.alarm === 'backup') return { ok: false, hu: 'BACKUP repóban nem indítunk munkamenetet.' };
   if (wl.kind === 'cloud') return { ok: false, hu: 'Felhőág: előbb worktree kell.' };
   if (wl.exists === false || wl.prunable) return { ok: false, hu: 'A munkapont mappája hiányzik.' };
+  if (boxed && wl.kind !== 'local') return { ok: false, hu: 'Karanténba csak helyi git munkavonal mehet.' };
   const text = String(promptText || '');
   if (!text.trim()) return { ok: false, hu: 'Üres a prompt.' };
   if (text.length > MAX_PROMPT) return { ok: false, hu: 'A prompt túl hosszú (' + text.length + ' > ' + MAX_PROMPT + ' karakter).' };
@@ -37,14 +39,14 @@ function makeTicket({ pack, worklines, accountsDir = {}, repo, mods = [], prompt
   const dir = wl.kind === 'free' ? wl.path : M.joinWin(wl.path, p.workpoint.cwd);
   const known = new Map(mods.map(m => [m.name, m.dir]));
   const plugins = [];
-  if (p.mods.load === 'plugin-dir') {
+  if (p.mods.load === 'plugin-dir' && !boxed) {   // no mod goes into the sandbox
     for (const n of p.mods.use) {
       if (!known.has(n)) return { ok: false, hu: 'Ismeretlen mod: ' + n + ' (nincs a ModKitben).' };
       plugins.push(known.get(n));
     }
   }
   let configDir = null;
-  if (p.session.account === 'B') {
+  if (p.session.account === 'B' && !boxed) {   // the sandbox logs in inside: no account folder crosses
     if (!accountsDir.B) return { ok: false, hu: 'A B fiók mappája nincs beállítva.' };
     configDir = accountsDir.B;
   }
@@ -54,7 +56,7 @@ function makeTicket({ pack, worklines, accountsDir = {}, repo, mods = [], prompt
     format: 'vrg-launch-ticket', version: 1, id, at: at.toISOString(),
     pack: p.id, title: p.title, workline: wl.id, dir, branch: wl.branch || '',
     account: p.session.account, configDir, model: p.session.model, effort: p.session.effort, permissionMode: p.session.permissionMode,
-    plugins, repo: repo || '', promptFile: id + '.prompt.md', settingsFile: id + '.settings.json', promptChars: text.length,
+    target: p.session.target, worktreePath: wl.path, plugins, repo: repo || '', promptFile: id + '.prompt.md', settingsFile: id + '.settings.json', promptChars: text.length,
   };
   return { ok: true, ticket, prompt: text, settings: { effortLevel: p.session.effort } };
 }

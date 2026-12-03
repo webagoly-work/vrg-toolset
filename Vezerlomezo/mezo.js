@@ -333,6 +333,7 @@
     box.append(ul, el('small', { class: 'fui-dim', text: (st.how ? st.how + ' · ' : '') + (cfg.inject ? chosen.size + ' horgony megy a munkamenetbe' : 'csak megjelenítve') }));
   }
   let gateTimer = 0, gateSeq = 0;
+  let gateApplied = 0;
   function scheduleGate(ms) {
     clearTimeout(gateTimer);
     gateTimer = setTimeout(async () => {
@@ -342,8 +343,9 @@
       try {
         const a = E.assemble(prompt(), { target: wsTarget() });
         const [g, st] = await Promise.all([post('gate', { request: text, text: a.text, mode: S.pack.prompt.gateMode }), api('stack?q=' + encodeURIComponent(text.slice(0, 2000))).catch(() => null)]);
-        if (seq !== gateSeq) return;
-        S.gate = g; S.stack = st;
+        // a newer answer wins; while dictating, an older one still shows (the text grows faster than the Előszűrő answers)
+        if (seq < gateApplied || (seq !== gateSeq && !S.dictating)) return;
+        gateApplied = seq; S.gate = g; S.stack = st;
       } catch (e) { S.gate = { ok: false, hu: 'Az Előszűrő nem érhető el.' }; }
       update(); tick($('gate'));
     }, ms == null ? 450 : ms);
@@ -420,6 +422,16 @@
       box.append(el('label', { class: 'mz-mod' }, cb, el('span', {}, n + (m ? ' ' + m.version : ' — nincs a ModKitben'), el('small', { text: m ? m.description : '' }))));
     }
   }
+  // P7 E10: the phone's mirror shows the pack and preflight this page shows (the board itself has no pack); sent when it changes
+  let mirrorSig = '', mirrorTimer = 0;
+  function mirrorPreflight() {
+    if (!S.cfg || !S.cfg.token) return;
+    const body = { pack: S.pack.id || '', verdict: S.verdict, checks: S.checks.map(c => ({ id: c.id, state: c.state, hu: c.hu })) };
+    const sig = JSON.stringify(body);
+    if (sig === mirrorSig) return;
+    mirrorSig = sig; clearTimeout(mirrorTimer);
+    mirrorTimer = setTimeout(() => { post('mirror/preflight', Object.assign({ token: S.cfg.token }, body)).catch(() => {}); }, 800);
+  }
   function renderPreflight() {
     const pick = E.clean(prompt().pick);
     S.checks = M.preflight({ pack: S.pack, worklines: S.wl, request: prompt().text, check: E.check(pick), gate: S.gate && S.gate.ok ? S.gate : null, mods: S.mods, accounts: S.sit ? S.sit.accounts : null,
@@ -439,8 +451,10 @@
     v.setAttribute('data-state', S.verdict); v.replaceChildren(VT[S.verdict][0], el('small', { text: VT[S.verdict][1] }));
     if (prev !== S.verdict) tick(v);
     $('launch').disabled = S.verdict !== 'go' || launching;
-    $('launch').textContent = S.pack.session.target === 'terminal' ? (S.cfg.canLaunch ? '▶ INDÍTÁS' : '▶ INDÍTÁS (próba)') : '⧉ MÁSOLÁS';
-    $('launch').title = S.pack.session.target !== 'terminal' ? 'Ez a cél másolható szöveget kap.' : S.cfg.canLaunch ? 'Új terminálfül a munkaponton; a promptot a vrg-link adja be (nélküle a vágólapon van).' : 'Próbaindítás: a jegy elkészül, semmi sem indul (nem Windows, vagy demó).';
+    mirrorPreflight();
+    const startable = S.pack.session.target === 'terminal' || S.pack.session.target === 'karanten';
+    $('launch').textContent = startable ? (S.cfg.canLaunch ? '▶ INDÍTÁS' : '▶ INDÍTÁS (próba)') : '⧉ MÁSOLÁS';
+    $('launch').title = !startable ? 'Ez a cél másolható szöveget kap.' : S.pack.session.target === 'karanten' ? 'Windows Sandbox a munkavonal HEAD-jének másolatával; az eredmény patch-ként jön vissza.' : S.cfg.canLaunch ? 'Új terminálfül a munkaponton; a promptot a vrg-link adja be (nélküle a vágólapon van).' : 'Próbaindítás: a jegy elkészül, semmi sem indul (nem Windows, vagy demó).';
   }
   function renderCommand() {
     const a = S.assembled;
@@ -504,6 +518,42 @@
     if (!sig || !sig.available) sg.append(el('li', { class: 'mz-empty', text: 'Divergencia: nem ismert.' }));
     else if (!sig.top.length) sg.append(el('li', { class: 'mz-empty', text: 'Nincs nyitott jelzés.' }));
     else for (const s of sig.top) sg.append(el('li', { title: s.kind + ' · ' + s.status }, el('span', { class: 'lv', text: (Number(s.level) || 0).toFixed(2) }), el('span', { text: s.title })));
+  }
+
+  // ------------------------------------------------------------------ P7 E11: voice into the request box
+  // The Asztal's dictation (Dashboard/page/voice.js) over voice-bridge.js: hold the key (F9) in the Kérés box and the words arrive live
+  // (voice.js fires an input event only for the final); each partial is read from the box, so the Előszűrő judges the text as it grows.
+  const VOICE_VERD = { context: 'VRG-kontextus', independent: 'önálló', unsure: 'bizonytalan' };
+  function renderVoice() {
+    const V = W.VRGVoice, box = $('voice-state'), btn = $('voice-btn'); if (!box || !btn) return;
+    if (!V) { box.textContent = 'A diktálás nem töltődött be.'; btn.disabled = true; return; }
+    const st = V.state();
+    btn.setAttribute('aria-pressed', String(!!st.enabled)); btn.setAttribute('data-state', S.dictating ? 'warn' : st.enabled ? 'active' : '');
+    box.replaceChildren();
+    if (S.dictating) {
+      const g = S.gate;
+      box.append(el('span', { class: 'fui-chip', 'data-state': 'warn', text: 'DIKTÁLÁS' }), ' az Előszűrő élőben: ',
+        el('b', { 'data-voice-verdict': g ? g.effective : '', text: g ? VOICE_VERD[g.effective] || g.effective : '…' }));
+    } else if (!st.enabled) box.textContent = 'Diktálás: ki (kattints a 🎤-ra).';
+    else box.textContent = st.hint ? 'Diktálás: ' + st.hint : (st.ready ? 'Tartsd nyomva: ' + st.key + ' a Kérés mezőben (Esc: mégse) · ' + (st.engine || '') : 'A beszédmotor töltődik…') + (st.mic ? '' : ' · nincs mikrofon');
+  }
+  function wireVoice() {
+    const V = W.VRGVoice, btn = $('voice-btn'); if (!V || !btn) { renderVoice(); return; }
+    const req = $('req');
+    V.on('start', d => { if (d.mode === 'dictate' && D.activeElement === req) { S.dictating = true; renderVoice(); } });
+    V.on('partial', () => { if (S.dictating) { prompt().text = req.value; scheduleGate(150); } });
+    const done = () => { if (!S.dictating) return; S.dictating = false; prompt().text = req.value; changed(); setTimeout(renderVoice, 300); };   // Esc restores the box without an input event
+    V.on('final', done); V.on('stop', done); V.on('error', d => { done(); if (d && d.hu) toast(d.hu, 'alert'); });
+    // a click toggles the engine; holding the button (over 350 ms) dictates into the box, as the Asztal's 🎤
+    let held = null, timer = null;
+    btn.addEventListener('pointerdown', () => { timer = setTimeout(() => { timer = null; if (V.state().enabled) held = V.hold(req); }, 350); });
+    const up = async () => {
+      if (timer) { clearTimeout(timer); timer = null; const on = !V.state().enabled; btn.disabled = true; try { await V.enable(on); } finally { btn.disabled = false; renderVoice(); } return; }
+      if (held) { const r = held; held = null; r(); }
+    };
+    btn.addEventListener('pointerup', up); btn.addEventListener('pointerleave', () => { if (held) up(); });
+    renderVoice();
+    setInterval(() => { if (!S.dictating) renderVoice(); }, 3000);
   }
 
   // ------------------------------------------------------------------ P6 E1 + E4: what Claude Code itself runs, and one session's timeline
@@ -669,7 +719,7 @@
   function update() {
     S.ws.target = wsTarget();
     S.assembled = E.assemble(prompt(), { target: S.ws.target });
-    renderHead(); renderIso(); renderWorklines(); renderWorkpoint(); renderMerge(); renderFence(); renderPackbar(); renderSwitches(); renderGate(); renderStack(); renderPath();
+    renderHead(); renderIso(); renderWorklines(); renderWorkpoint(); renderMerge(); renderFence(); renderPackbar(); renderSwitches(); renderGate(); renderVoice(); renderStack(); renderPath();
     syncSession(); renderMods(); renderPreflight(); renderCommand();
     persist();
   }
@@ -721,7 +771,7 @@
   let launching = false;
   async function launch() {
     if (S.verdict !== 'go' || !S.cmd || launching) return;
-    if (S.pack.session.target !== 'terminal') {
+    if (S.pack.session.target !== 'terminal' && S.pack.session.target !== 'karanten') {
       copy(S.cmd.text, 'A szöveg');
       toast('Ez a cél nem indítható innen: a szöveg a vágólapon.');
       return;
@@ -730,7 +780,7 @@
     try {
       const r = await post('launch', { pack: packOut(), acks: [...S.acks], token: S.cfg.token });
       toast(r.hu || (r.ok ? 'Elindítva.' : 'Nem indult el.'), r.ok ? '' : 'alert');
-      if (r.ok) { const l = await api('launches').catch(() => null); if (l) { S.launches = l.launches; renderLaunches(); } }
+      if (r.ok) { const l = await api('launches').catch(() => null); if (l) { S.launches = l.launches; renderLaunches(); } if (r.ticket && r.ticket.target === 'karanten') loadContain(); }
     } catch (e) { toast('A szerver nem érhető el.', 'alert'); }
     finally { launching = false; renderPreflight(); }
   }
@@ -741,6 +791,24 @@
     for (const t of list.slice(0, 5)) ul.append(el('li', { title: t.id },
       el('span', { class: 'fui-chip', 'data-state': t.claimed ? 'active' : t.started ? 'warn' : 'idle', text: t.claimed ? 'ÁTVÉVE' : t.started ? 'ELINDULT' : 'JEGY' }),
       el('span', { text: (t.at || '').slice(11, 16) + ' · ' + t.title + ' · ' + t.workline.replace(/^wt:/, '') + ' · ' + t.model + '/' + t.permissionMode })));
+  }
+  // P7 E9: the karantén runs; what is in an outbox came from the untrusted machine: shown, copied, never applied from here
+  const CT = { kesz: ['active', 'KÉSZ'], hiba: ['alert', 'HIBA'], fut: ['warn', 'FUT'], var: ['idle', 'VÁR'] };
+  async function loadContain() { S.contain = await api('contain').catch(() => null); renderContain(); }
+  function renderContain() {
+    const ul = $('contained'); if (!ul) return; ul.replaceChildren();
+    const list = (S.contain && S.contain.results) || [];
+    if (!list.length) { ul.append(el('li', { class: 'mz-empty', text: 'Még nem futott semmi karanténban.' })); return; }
+    for (const r of list.slice(0, 5)) {
+      const [st, hu] = CT[r.state] || CT.var;
+      const what = r.state === 'kesz' || r.state === 'hiba' ? r.files + ' fájl · +' + r.insertions + ' −' + r.deletions + (r.state === 'hiba' ? ' · ' + r.exit : '') : 'a Sandbox még nyitva';
+      ul.append(el('li', { title: r.outbox },
+        el('span', { class: 'fui-chip', 'data-state': st, text: hu }),
+        el('span', { text: r.id.slice(9, 11) + ':' + r.id.slice(11, 13) + ' · ' + (r.title || r.id) + ' · ' + what }),
+        r.patchBytes ? el('span', { class: 'mz-contained__acts' },
+          el('button', { type: 'button', class: 'fui-btn', 'data-copy': 'git apply --3way --check "' + r.patch + '"', title: 'Előbb próba: a munkavonalban futtasd (a patch a karanténból jött: nézd át!)', text: '⧉ apply --check' }),
+          el('button', { type: 'button', class: 'fui-btn', 'data-copy': r.outbox, title: 'Az outbox mappája (work.patch, changes.txt, transcripts)', text: '⧉ mappa' })) : el('span', {})));
+    }
   }
   // ------------------------------------------------------------------ 04 FUTÁS: vrg-link and the andon cord (VM-08)
   function renderLinked() {
@@ -970,7 +1038,7 @@
     }
     const [ss, nt] = await Promise.all([get('sessions', S.sessions), all ? get('night', S.night) : Promise.resolve(S.night)]);
     S.sessions = ss; S.night = nt;
-    if (all) S.agents = await get('agents', S.agents);
+    if (all) { S.agents = await get('agents', S.agents); S.contain = await get('contain', S.contain); renderContain(); }
     if (S.trailId) S.trail = await get('trail?session=' + encodeURIComponent(S.trailId), S.trail);
     renderRun(); renderAgents(); renderTrail();
     if (all) { update(); tick($('readouts')); loadLearn(); }
@@ -1001,7 +1069,7 @@
     $('mod-profile').addEventListener('change', e => { const p = S.profiles.find(x => x.id === e.target.value); M.applyProfile(S.pack, p || null); changed(true); if (p) toast('Mod profil: ' + p.title); });
     $('linked').addEventListener('click', e => { const b = e.target.closest('[data-andon]'); if (b) andon(b.getAttribute('data-andon')); });
     // P6 E1 + E4: the session acts (cards, linked, background list, the timeline's close)
-    for (const id of ['sessions', 'linked', 'agents', 'trail']) $(id).addEventListener('click', e => {
+    for (const id of ['sessions', 'linked', 'agents', 'trail', 'contained']) $(id).addEventListener('click', e => {
       const c = e.target.closest('[data-copy]'); if (c) { copy(c.getAttribute('data-copy'), 'A parancs'); return; }
       const t = e.target.closest('[data-trail]'); if (t) toggleTrail(t.getAttribute('data-trail'));
     });
@@ -1033,7 +1101,7 @@
     if (segs.level) segs.level.set(S.ws.level, true);
     await loadEnv();
     S.rules = await api('rules').catch(() => null);
-    renderRun(); renderLaunches(); renderLinked(); renderRules(); stream(); loadLearn(); loadAgents();
+    renderRun(); renderLaunches(); renderLinked(); renderRules(); stream(); loadLearn(); loadAgents(); loadContain(); wireVoice();
     scheduleGate(0);
     $('tele-night').addEventListener('change', e => loadTele(e.target.value));
     loadTele();

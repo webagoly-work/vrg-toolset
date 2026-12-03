@@ -17,14 +17,14 @@
   const PERM_MODES = ['plan', 'default', 'acceptEdits', 'auto'];          // the pad's y, bottom → top (bypass is never offered)
   const MODELS = ['haiku', 'sonnet', 'opus'];
   const ACCOUNTS = ['A', 'B'];
-  const TARGETS = ['terminal', 'asztal', 'felho', 'ejszaka'];
+  const TARGETS = ['terminal', 'asztal', 'felho', 'ejszaka', 'karanten'];   // karanten: P7 E9, Windows Sandbox
   const MOD_LOADS = ['installed', 'plugin-dir'];
   const KNOWN_MODS = ['vrg-guard', 'vrg-band', 'vrg-link'];
 
   const HU = {
     effort: { low: 'alacsony', medium: 'közepes', high: 'magas', xhigh: 'nagyon magas', max: 'maximális' },
     mode: { plan: 'csak terv', default: 'mindenre kérdez', acceptEdits: 'szerkesztést elfogad', auto: 'automatikus' },
-    target: { terminal: 'terminál', asztal: 'VRG Asztal', felho: 'felhő', ejszaka: 'éjszakai sor' },
+    target: { terminal: 'terminál', asztal: 'VRG Asztal', felho: 'felhő', ejszaka: 'éjszakai sor', karanten: 'karantén VM' },
   };
 
   const str = (v, n, d = '') => (typeof v === 'string' ? v.slice(0, n) : d);
@@ -127,6 +127,11 @@
     } else if (s.target === 'asztal') {
       lines.push('VRG Asztal → Vezérlő → Kokpit: illeszd be a promptot (a Vezérlő küldéskor újra átengedi az Előszűrőn).');
       notes.push('Az Asztal a saját fiók- és mappaválasztását használja; a modell és a mód itt csak ajánlás.');
+    } else if (s.target === 'karanten') {
+      lines.push('Karantén (Windows Sandbox, „agent” profil): a munkavonal HEAD-je (' + (wl ? wl.branch || wl.id : '?') + ') csak olvasható másolatként megy be,');
+      lines.push('a munkamenet a Sandboxban fut: claude --model ' + s.model + ' --permission-mode ' + s.permissionMode + '  (bejelentkezés bent: /login)');
+      lines.push('az eredmény: Containment\\exchange\\outbox\\<jegy>\\work.patch — átnézés után: git apply --3way');
+      notes.push('A ▶ INDÍTÁS Windows-on megnyitja a Sandboxot; egyszerre csak egy futhat. Bezáráskor minden, ami bent történt, eltűnik, csak az outbox marad.');
     } else if (s.target === 'felho') {
       lines.push('claude.ai/code → új munkamenet: webagoly-work/vrg-toolset, ág: ' + (wl ? wl.branch : 'main'));
       notes.push('A felhőben nincs H:, nincs Electron: a prompt ne hivatkozzon H:-ra; a munka a végén átadó prompttal jön vissza.');
@@ -278,22 +283,30 @@
       else add('gate', 'go', 'Az Előszűrő és a munkapont egyezik.');
     }
 
-    if (wl && wl.kind === 'local') {
+    const boxed = s.target === 'karanten';
+    if (boxed) {   // P7 E9: the disposable VM gets a read-only copy of HEAD; nothing of the host's session setup goes in
+      if (wl && wl.kind !== 'local') add('contain', 'nogo', 'Karanténba csak helyi git munkavonal mehet (a HEAD-je megy be másolatként).');
+      else add('contain', 'go', 'Karantén: Windows Sandbox, van hálózat, nincs vágólap; a HEAD csak olvasható másolat, a változás patch-ként jön ki.');
+      if (wl && wl.dirty > 0) add('containDirty', 'warn', wl.dirty + ' nem commitolt változás: a karanténba csak a HEAD megy be, ezek nem.');
+      add('containLogin', 'info', 'Bent be kell jelentkezni (/login): hitelesítés nem lép át a határon. A modok és a CLAUDE.md-n túli beállítások nem mennek be.');
+      if (s.permissionMode === 'plan' || s.permissionMode === 'default') add('containMode', 'info', 'A karantén eldobható: ott az automatikus mód is vállalható.');
+    }
+    if (wl && wl.kind === 'local' && !boxed) {
       if (wl.dirty > 0) add('dirty', 'warn', wl.dirty + ' nem commitolt változás a munkaponton.');
       if (wl.ahead > 0) add('ahead', 'info', wl.ahead + ' nem pusholt commit.');
       if (s.permissionMode === 'auto' && wl.isMain && wl.branch === 'main' && s.target !== 'ejszaka') add('automain', 'warn', 'Automatikus mód közvetlenül a main-en: worktree javasolt.');
     }
 
-    if (pack.prompt.stack && pack.prompt.stack.inject) {
+    if (pack.prompt.stack && pack.prompt.stack.inject && !boxed) {
       if (!pack.mods.use.includes('vrg-link')) add('stack', 'warn', 'A Stack-horgonyokat a vrg-link viszi be a munkamenetbe, de nincs a modok közt.');
       else if (Array.isArray(st.anchors) && !st.anchors.length) add('stack', 'info', 'A Stack nem adott horgonyt ehhez a kéréshez: nem kerül be semmi.');
       else add('stack', 'go', 'Stack-horgonyok: ' + (pack.prompt.stack.pick.length || Math.min(3, (st.anchors || []).length) || '?') + ' kerül a munkamenet rendszerpromptjába.');
     }
-    if (!pack.mods.use.includes('vrg-guard') && s.target !== 'felho') add('guard', 'warn', 'A vrg-guard nélkül indul: a CLAUDE.md szabályait semmi sem kényszeríti ki.');
+    if (!pack.mods.use.includes('vrg-guard') && s.target !== 'felho' && !boxed) add('guard', 'warn', 'A vrg-guard nélkül indul: a CLAUDE.md szabályait semmi sem kényszeríti ki.');
     if (s.model === 'haiku' && (s.effort === 'xhigh' || s.effort === 'max')) add('effort', 'info', 'Haiku nagyon mély gondolkodással: ritkán éri meg.');
-    if (st.accounts && st.accounts[s.account] === false) add('account', 'warn', 'A(z) ' + s.account + ' fiók mappája nincs meg ezen a gépen.');
+    if (st.accounts && st.accounts[s.account] === false && !boxed) add('account', 'warn', 'A(z) ' + s.account + ' fiók mappája nincs meg ezen a gépen.');
     if (s.target === 'ejszaka' && s.permissionMode !== 'auto') add('night', 'warn', 'Éjszakai sorhoz automatikus mód kell.');
-    if (s.target !== 'terminal') add('target', 'info', 'Cél: ' + HU.target[s.target] + ' — ebben a fázisban csak másolható szöveg készül.');
+    if (s.target !== 'terminal' && !boxed) add('target', 'info', 'Cél: ' + HU.target[s.target] + ' — ebben a fázisban csak másolható szöveg készül.');
     return out;
   }
 

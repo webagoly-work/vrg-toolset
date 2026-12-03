@@ -33,8 +33,9 @@ Parancssorból: `SANDBOX.cmd browse`, `STICK.cmd quarantine D:\letoltes\szamla.z
 | `quarantine` (Karantén, alap) | nincs | nincs | van, csak olvasható | gyanús fájl megnyitása |
 | `browse` (Böngészés) | van (NAT) | nincs | nincs | gyanús link, letöltés megnézése |
 | `offline` (Offline munka) | nincs | van | van, csak olvasható | ismeretlen program kipróbálása |
+| `agent` (Ügynök, Claude) | van (NAT) | nincs | van, csak olvasható (+ írható outbox) | kockázatos Claude-kérés a Vezérlőmezőből (P7 E9): a munkavonal HEAD-je bent, a javítás `work.patch`-ként jön ki, bent `/login` kell |
 
-Új profil: új bejegyzés a `profiles.json`-ban (legfeljebb 4). A mezőket a `test\check.js` ellenőrzi.
+Új profil: új bejegyzés a `profiles.json`-ban (legfeljebb 4; az `agent`-tel a keret betelt). Az `agent` profilt a Vezérlőmező tölti fel és indítja (`Vezerlomezo/lib/contain.js`, `docs/control/VEZERLOMEZO.md` VM-25). A mezőket a `test\check.js` ellenőrzi.
 
 ## Indítás a Windows-szal
 

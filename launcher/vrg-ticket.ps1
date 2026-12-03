@@ -57,6 +57,8 @@ try { $set = Get-Content -Raw -Encoding UTF8 -LiteralPath $SettingsPath | Conver
 if ($set.effortLevel -ne $t.effort) { Fail 'the settings file does not match the ticket' }
 
 # ---- the folder
+# a karanten ticket (P7 E9) is for Windows Sandbox, staged by the board: never open it on the host
+if ($t.target -and [string]$t.target -ne 'terminal') { Fail ('not a terminal ticket: ' + [string]$t.target) }
 $Dir = [string]$t.dir
 if (-not $Dir -or $Dir.Contains('"')) { Fail 'bad folder' }
 if (-not (Test-Path -LiteralPath $Dir -PathType Container)) { Fail ('the folder does not exist: ' + $Dir) }

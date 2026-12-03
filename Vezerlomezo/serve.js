@@ -30,10 +30,15 @@
    GET  /api/telemetry?night=yyyyMMdd         P6 E13: a night's runs (context curve, turns, cost) and spend per usage window
    GET  /api/stack?q=                         P6 E14: the request's VRG Stack anchors (read only; fixtures: fixtures/stack.json)
    GET  /api/agents                           P6 E1: `claude agents --json --all`, cached 15 s (fixtures: fixtures/agents.json); never attaches
+   GET  /api/voice                            P7 E11: the dictation engine's status;  POST /api/voice/enable|start|chunk|stop|cancel (token): the
+                                              Asztal's voice IPC over HTTP; partial / final text comes on /api/stream as `voice` events
+   GET  /api/mirror                           P7 E10: the phone's view (vrg-mezo-mirror v1: triage band, top rows, A/B/C decisions, the page's
+                                              preflight, night, karantén);  POST /api/mirror/preflight (page) · /api/mirror/answer (relay), token
+   GET  /api/contain                          P7 E9: the karantén runs' outboxes (state, files changed, the patch's size; never applied)
    GET  /api/trail?session=                   P6 E4: a vrg-link session's last 60 reports, for the timeline strip
    GET  /api/link                            the linked sessions;  GET /api/stream: the same as server-sent events, on every change
    GET  /api/ticket?id=                       vrg-link, at the new session's start: the ticket's prompt, once (then .claimed)
-   Launching: only a pack with target "terminal", only with the token /api/config hands out (new on every start), only when the
+   Launching: only a pack with target "terminal" (a terminal tab) or "karanten" (Windows Sandbox, P7 E9), only with the token /api/config hands out (new on every start), only when the
    preflight here says GO with the page's acknowledgements. Off Windows and in --fixtures it is a dry run: the ticket is written,
    nothing is started. */
 'use strict';
@@ -53,6 +58,8 @@ const WP = require('./lib/workpoint.js');
 const { createStack } = require('./lib/stack.js');
 const T = require('./lib/telemetry.js');
 const { createAgents } = require('./lib/agents.js');
+const { createContain } = require('./lib/contain.js');
+const { createMirror } = require('./lib/mirror.js');
 const M = require('./model.js');
 const crypto = require('crypto');
 
@@ -68,6 +75,9 @@ function files(repo) {
     '/fui/tokens.css': fui('tokens.css'), '/fui/fui.css': fui('fui.css'), '/fui/fui.js': fui('fui.js'),
     '/fui/xypad.css': fui('xypad/xypad.css'), '/fui/xypad.js': fui('xypad/xypad.js'), '/fui/hud.css': fui('hud/hud.css'), '/fui/hud.js': fui('hud/hud.js'),
     '/fui/iso.css': fui('iso/iso.css'), '/fui/iso.js': fui('iso/iso.js'), '/fui/mosaic.js': fui('mosaic/mosaic.js'),
+    // P7 E11: the VRG Asztal's dictation page code, unchanged, over voice-bridge.js (window.vrg over HTTP)
+    '/voice-bridge.js': here('voice-bridge.js'), '/voice.js': path.join(repo, 'Dashboard', 'page', 'voice.js'),
+    '/voice-worklet.js': path.join(repo, 'Dashboard', 'page', 'voice-worklet.js'), '/voice.css': path.join(repo, 'Dashboard', 'page', 'voice.css'),
   };
 }
 
@@ -110,6 +120,20 @@ function createServer(opts = {}) {
       return srv ? 'http://localhost:' + srv.port + '/' : '';
     } catch (e) { return ''; }
   };
+  // P7 E9: the karantén target (Windows Sandbox); fixtures read a demo outbox and stage nothing
+  const contain = o.contain || createContain({ repo: o.repo, full: path.dirname(o.repo), root: o.fixtures ? path.join(o.repo, 'Vezerlomezo', 'fixtures', 'contain') : undefined });
+  // P7 E11: dictation into the request box. The same engine module as the VRG Asztal (Dashboard/shell/lib/voice.js over Voice/engine):
+  // whisper.cpp with the model resident once switched on, the fake engine in --fixtures. Its settings live in memory (off at start).
+  const voiceSubs = new Set();
+  const voiceSettings = new Map([['voice.enabled', false], ['voice.lang', 'auto'], ['voice.key', 'F9'], ['voice.model', 'turbo']]);
+  const voice = o.voice || require(path.join(o.repo, 'Dashboard', 'shell', 'lib', 'voice.js')).createVoice({
+    repo: o.repo, full: path.dirname(o.repo), settings: { get: k => voiceSettings.get(k), set: (k, v) => voiceSettings.set(k, v) },
+    emit: (type, data) => { for (const f of voiceSubs) { try { f(type, data); } catch (e) { /* a closed stream */ } } },
+    spawn: (exe, args, so) => require('child_process').spawn(exe, args, so),
+    env: o.fixtures ? Object.assign({}, process.env, { VRG_VOICE_ENGINE: 'fake' }) : process.env,
+  });
+  const VOICE_ID = /^v[0-9]{1,6}$/;
+  const mirror = createMirror();                               // P7 E10: the phone's view (relay --mezo)
   const agents = o.agents || createAgents({ repo: o.repo, fixtures: o.fixtures });   // P6 E1
 
   // P4 E5: run records. Fixtures start from fixtures/runs/ (a measured history) copied to a throwaway folder.
@@ -235,7 +259,10 @@ function createServer(opts = {}) {
     ticket: q => L.claim(ticketsDir, q.get('id')),
     link: () => ({ sessions: link.list() }),
     trail: q => link.trail(q.get('session')),                    // P6 E4: one linked session's timeline
-    agents: () => agents.list(),                                 // P6 E1: claude agents --json --all (read only)
+    agents: () => agents.list(),
+    contain: () => ({ results: contain.results() }),
+    voice: () => voice.status(),                              // P7 E11
+    mirror: () => mirror.build({ sessions: api.sessions(), link: link.list(), night: api.night(), contain: contain.results(), triage: rules.triage }),   // P7 E10
     config: () => ({ token, canLaunch: canSpawn, repo: o.fixtures ? 'H:\\VRG\\Full\\Planner_VRG_U100' : o.repo, accountsDir: o.fixtures ? { A: 'C:\\Users\\webag\\.claude', B: 'H:\\VRG\\Full\\home\\claude-account-b' } : o.accountsDir, fixtures: !!o.fixtures , canvas: canvasUrl() }),
   };
 
@@ -280,6 +307,15 @@ function createServer(opts = {}) {
       if (chosen.length) made.ticket.stack = { anchors: chosen, text: stack.injection(chosen) };
     }
     try { U.snapshot(runsDir, pack, made.ticket.rev); } catch (e) { /* the launch does not depend on it */ }
+    if (made.ticket.target === 'karanten') {                     // P7 E9: stage the sandbox, then the ticket (the record)
+      const staged = o.fixtures && !o.contain ? { ok: true, dryRun: true, wsb: '', outbox: '' } : contain.stage({ ticket: made.ticket, prompt: made.prompt, settings: made.settings, worktreePath: made.ticket.worktreePath });
+      if (!staged.ok) return staged;
+      made.ticket.contain = { wsb: staged.wsb, outbox: staged.outbox, bytes: staged.bytes || 0 };
+      L.write(ticketsDir, made);
+      let up = false;
+      if (canSpawn || o.spawn) { const [exe, args] = contain.spawnArgs(staged.wsb); up = !!spawn(exe, args); }
+      return { ok: true, id: made.ticket.id, started: up, dryRun: !up, ticket: made.ticket, hu: up ? 'Karantén: a Windows Sandbox indul (' + made.ticket.id + '). Bent jelentkezz be; az eredmény az outboxba jön.' : 'Próbaindítás: a karantén-csomag elkészült, a Sandbox nem indult (' + made.ticket.id + ').' };
+    }
     const files = L.write(ticketsDir, made);
     let started = false;
     if (canSpawn || o.spawn) { const [exe, args] = L.spawnArgs(o.repo, files.ticketPath); started = !!spawn(exe, args); }
@@ -298,6 +334,8 @@ function createServer(opts = {}) {
           const push = list => res.write('event: link\ndata: ' + JSON.stringify({ sessions: list }) + '\n\n');
           push(link.list());
           const off = link.subscribe(push);
+          const vpush = (type, data) => res.write('event: voice\ndata: ' + JSON.stringify({ type, data }) + '\n\n');   // P7 E11
+          voiceSubs.add(vpush); req.on('close', () => voiceSubs.delete(vpush));
           const ka = setInterval(() => res.write(': ka\n\n'), 15000);
           req.on('close', () => { off(); clearInterval(ka); });
           return;
@@ -318,6 +356,17 @@ function createServer(opts = {}) {
         if (p === '/api/gate') return send(res, 200, src.gate({ request: body.request, text: body.text, mode: body.mode }));
         if (p === '/api/packs') { const r = packs.save(o.packsDir, body.pack); return send(res, r.ok ? 200 : 400, r); }
         if (p === '/api/link') return send(res, 200, link.event(body));
+        if (p.startsWith('/api/voice/')) {                       // P7 E11: the dictation bridge (token; ids and chunks checked as main.js does)
+          if (!tokenOk(body.token)) return send(res, 403, { ok: false, hu: 'Érvénytelen jelző.' });
+          const act = p.slice('/api/voice/'.length);
+          if (act === 'enable') return send(res, 200, await voice.enable(body.on === true));
+          if (act === 'start') return send(res, 200, await voice.start({ mode: body.mode === 'command' ? 'command' : 'dictate', lang: ['auto', 'hu', 'en'].includes(body.lang) ? body.lang : undefined }));
+          if (!VOICE_ID.test(String(body.id || ''))) return send(res, 400, { ok: false, hu: 'Nincs ilyen felvétel.' });
+          if (act === 'chunk') return send(res, 200, typeof body.data === 'string' && body.data.length <= 90000 && /^[A-Za-z0-9+/]*={0,2}$/.test(body.data) ? voice.chunk({ id: body.id, data: body.data }) : { ok: false, hu: 'Érvénytelen hangdarab.' });
+          if (act === 'stop') return send(res, 200, await voice.stop({ id: body.id }));
+          if (act === 'cancel') return send(res, 200, voice.cancel({ id: body.id }));
+          return send(res, 404, { ok: false });
+        }
         if (p === '/api/workpoint') {   // P6 E8: the work line's own pack and mod profile (.vrg-workpoint.json in its root)
           if (!tokenOk(body.token)) return send(res, 400, { ok: false, hu: 'Érvénytelen jelző: töltsd újra a lapot.' });
           const r = saveWorkpoint(body);
@@ -350,6 +399,15 @@ function createServer(opts = {}) {
           if (r.ok) rules = r;
           return send(res, r.ok ? 200 : 400, r.ok ? { ...r, hu: 'Repülési szabályok mentve.' } : r);
         }
+        if (p === '/api/mirror/preflight') {   // P7 E10: the page's current pack and preflight, for the phone's mirror
+          if (!tokenOk(body.token)) return send(res, 400, { ok: false, hu: 'Érvénytelen jelző: töltsd újra a lapot.' });
+          return send(res, 200, mirror.setPreflight(body));
+        }
+        if (p === '/api/mirror/answer') {      // P7 E10: an A/B/C answer from the phone (the relay holds the token)
+          if (!tokenOk(body.token)) return send(res, 400, { ok: false, hu: 'Érvénytelen jelző.' });
+          const r = mirror.answer(body, { link: link.list(), triage: rules.triage }, link);
+          return send(res, r.ok || r.err === 'not-live' ? 200 : 400, r);
+        }
         if (p === '/api/andon') {
           if (!tokenOk(body.token)) return send(res, 400, { ok: false, hu: 'Érvénytelen jelző: töltsd újra a lapot.' });
           return send(res, 200, link.andon(body.target === '*' ? '*' : String(body.target || ''), body.note));
@@ -364,6 +422,7 @@ function createServer(opts = {}) {
     }
   });
   server.setPort = n => { port = n; };
+  server.on('close', () => { voice.close().catch(() => {}); });   // P7 E11: whisper-server goes with the board
   server.link = link;
   return { server, options: o, api };
 }
