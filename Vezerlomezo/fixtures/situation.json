@@ -1,0 +1,11 @@
+{
+  "host": "VRG-PC", "platform": "win32", "node": "v24.18.0", "at": "2026-12-03T21:40:00.000Z",
+  "work": { "name": "Planner_VRG_U100", "branch": "main", "ahead": 2, "behind": 0, "dirty": 5 },
+  "board": { "name": "Planner_VRG_U100", "isWorkRoot": true },
+  "accounts": { "A": true, "B": true },
+  "env": null,
+  "night": { "stop": false },
+  "alarms": [
+    { "id": "wl-prunable:wt:cloudflare-ecosystem", "level": "info", "hu": "cloudflare-ecosystem: a worktree mappája eltűnt (git worktree prune)." }
+  ]
+}

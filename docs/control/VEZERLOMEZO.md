@@ -1,6 +1,8 @@
 # Vezérlőmező — one FUI control field for AI work (plan)
 
-*Plan, 2026-12-03, cloud session. Nothing here is built yet beyond ModKit step 1 (`ModKit/vrg-guard`, `ModKit/vrg-band`).
+*Plan, 2026-12-03, cloud session. **P1 (VM-01 … VM-06) is built** (same day): `Vezerlomezo/`, `control/launch/`, START O → Z,
+catalog `vezerlomezo`; see `Vezerlomezo/README.md`. Still to do on H: the Kapu rebuild, `check-start`, a real-data look.
+ModKit step 1 (`ModKit/vrg-guard`, `ModKit/vrg-band`) came before it.
 Body in English, UI names in Hungarian. Decisions are `VM-Q…` (§8), packages `VM-…` (§7). Extends
 `docs/control/MULTI-LEVEL-CONTROL.md`: this page is proposed as that design's PC surface (L5 Vezérlőterem), built first for
 L0–L2.*
@@ -142,19 +144,20 @@ The progression: **P1** see and compose (one place to decide) → **P2** launch 
   Kapu rebuild on H:.
 - Tests: `node --test Vezerlomezo/test/*.test.js` (lib + endpoints on fixtures); a headless Chromium check of the page (computed
   colours, every key, no console errors) as `shared/fui/test/verify.js` does.
-- Archive entry for the page (`node Archive/archive.js add …`).
+- ~~Archive entry for the page~~ — dropped when built: the Archive holds one-shot pages; the Vezérlőmező is a standing tool with
+  a server and a START key (as the Kokpit), so it is registered in START and the catalog instead.
 - A hand-over prompt for the H: session (Kapu rebuild, real-data check, check-start from the main checkout).
 
 ## 7. Packages
 
 | WP | What | Phase |
 |---|---|---|
-| VM-01 | `lib/`: worklines, situation, packs (`vrg-launch` v1) + tests | 1 |
-| VM-02 | `serve.js` + fixtures + endpoint tests | 1 |
-| VM-03 | The page: layout, Helyzet, Hol (iso Munkapont, Munkavonalak, Kerítés) | 1 |
-| VM-04 | Mit: request, Előszűrő, compact Kokpit + overlay, Útvonal + Modok station | 1 |
-| VM-05 | Hogyan: session params, XY pad, preflight, command / pack | 1 |
-| VM-06 | Futás (read-only), registry, catalog, archive, headless check | 1 |
+| VM-01 ✓ | `lib/`: worklines, situation, packs (`vrg-launch` v1) + tests | 1 |
+| VM-02 ✓ | `serve.js` + fixtures + endpoint tests | 1 |
+| VM-03 ✓ | The page: layout, Helyzet, Hol (iso Munkapont, Munkavonalak, Kerítés) | 1 |
+| VM-04 ✓ | Mit: request, Előszűrő, compact Kokpit + overlay, Útvonal + Modok station | 1 |
+| VM-05 ✓ | Hogyan: session params, XY pad, preflight, command / pack | 1 |
+| VM-06 ✓ | Futás (read-only), registry, catalog, headless check (`Vezerlomezo/test/verify.js`) | 1 |
 | VM-07 | Launch tickets through the launcher (allow-list) | 2 |
 | VM-08 | `vrg-link` mod + SSE + andon | 2 |
 | VM-09 | ModKit builder (blocks, profiles, `build.js`) wired to the Modok station | 2 |

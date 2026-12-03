@@ -1,0 +1,70 @@
+{
+  "format": "vrg-launch",
+  "version": 1,
+  "id": "ejszakai-resz",
+  "title": "Éjszakai rész · átnézés",
+  "note": "Egy rész a hajtómű sorába: automatikus mód, worktree, kerítés.",
+  "workpoint": {
+    "kind": "repo",
+    "worktree": "night-quality",
+    "cwd": "."
+  },
+  "prompt": {
+    "workspace": {
+      "format": "vrg-harness-workspace",
+      "version": 1,
+      "prompts": [
+        {
+          "text": "Nézd át a megadott részt a minőségi protokoll szerint.",
+          "pick": {
+            "on": [
+              "perm.read",
+              "guide.cite",
+              "guide.why",
+              "check.edge",
+              "agents.review",
+              "out.bullets",
+              "tech.noyes"
+            ],
+            "single": {
+              "task": "task.review",
+              "role": "role.reviewer"
+            },
+            "sliders": {
+              "out.length": 3
+            }
+          }
+        }
+      ],
+      "active": 0,
+      "target": "desktop",
+      "level": "halado"
+    },
+    "gateMode": "context"
+  },
+  "session": {
+    "account": "A",
+    "model": "opus",
+    "effort": "high",
+    "permissionMode": "auto",
+    "target": "ejszaka"
+  },
+  "mods": {
+    "use": [
+      "vrg-guard"
+    ],
+    "load": "installed"
+  },
+  "fence": {
+    "writable": [
+      "{workpoint}"
+    ],
+    "deny": [
+      "git push*",
+      "git merge*",
+      "git rebase*",
+      "git checkout*",
+      "gh *"
+    ]
+  }
+}

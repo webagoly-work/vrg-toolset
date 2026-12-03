@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="hu" class="fui">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vezérlőmező</title>
+<meta name="description" content="VRG Vezérlőmező — egy lap: hol fut a munkamenet, mit kérsz tőle, hogyan induljon, és mi fut most. A Kokpit, az Előszűrő, a munkavonalak és a modok egy mezőben.">
+<link rel="stylesheet" href="/fui/tokens.css">
+<link rel="stylesheet" href="/fui/fui.css">
+<link rel="stylesheet" href="/fui/xypad.css">
+<link rel="stylesheet" href="/fui/iso.css">
+<link rel="stylesheet" href="/cockpit.css">
+<link rel="stylesheet" href="/mezo.css">
+</head>
+<body>
+<a class="mz-skip" href="#mit">Ugrás a kéréshez</a>
+
+<header class="mz-head fui-frame" id="helyzet" data-fui-avoid>
+  <span class="fui-frame__code"><b>00</b>//HELYZET</span>
+  <span class="fui-frame__meta" id="clock">--:--:--</span>
+  <div class="mz-head__row">
+    <button type="button" class="mz-master" id="master" aria-haspopup="dialog" aria-controls="alarms" data-state="idle">
+      <span class="mz-master__lamp" aria-hidden="true"></span>
+      <span class="mz-master__txt">MASTER<br>CAUTION</span>
+    </button>
+    <div class="mz-brand">
+      <h1 class="fui-title">Vezérlőmező <span class="fui-en fui-en--label">AI control field</span></h1>
+      <span class="fui-chip" id="demo" data-state="warn" hidden>DEMÓ · fixtures</span>
+    </div>
+    <dl class="mz-read" id="readouts" aria-live="polite"></dl>
+    <div class="mz-head__btns">
+      <button type="button" class="fui-btn" id="refresh" title="Mindent újraolvas (R)">↻ Frissítés</button>
+      <button type="button" class="fui-btn" id="checks" title="check-start + check-catalog (csak olvas)">✓ Ellenőrzés</button>
+      <button type="button" class="fui-btn" id="palette-btn" title="Parancspaletta (Ctrl+K)">⌘ Paletta</button>
+    </div>
+  </div>
+  <div class="mz-checks" id="checks-out" hidden></div>
+</header>
+
+<main class="mz-grid">
+  <!-- 01 HOL: where the session runs -->
+  <section class="mz-zone fui-frame" id="hol" data-zone="1" data-fui-avoid aria-labelledby="hol-t">
+    <span class="fui-frame__code"><b>01</b>//HOL</span>
+    <span class="fui-frame__meta">MUNKAPONT</span>
+    <h2 class="mz-h" id="hol-t">Hol fut</h2>
+    <div class="mz-iso" id="iso" role="group" aria-label="A munkapont rétegei"></div>
+    <div class="mz-layer" id="layer-note" aria-live="polite"></div>
+    <h3 class="fui-label fui-label--strong mz-sub">Munkavonalak <span class="mz-key">M</span></h3>
+    <ul class="fui-menu mz-wl" id="worklines" role="listbox" aria-label="Munkavonalak"></ul>
+    <h3 class="fui-label fui-label--strong mz-sub">Kerítés</h3>
+    <div class="mz-fence" id="fence"></div>
+  </section>
+
+  <!-- 02 MIT: what is asked -->
+  <section class="mz-zone fui-frame" id="mit" data-zone="2" data-fui-avoid aria-labelledby="mit-t">
+    <span class="fui-frame__code"><b>02</b>//MIT</span>
+    <span class="fui-frame__meta">KÉRÉS · ELŐSZŰRŐ · ÚTVONAL</span>
+    <h2 class="mz-h" id="mit-t">Mit kérsz</h2>
+    <div class="mz-packbar">
+      <label class="fui-label" for="pack-sel">Csomag</label>
+      <select id="pack-sel" class="mz-select"></select>
+      <input id="pack-title" class="mz-input" maxlength="80" aria-label="A csomag címe">
+      <button type="button" class="fui-btn" id="pack-save" title="control/launch/&lt;id&gt;.json — a régi a _previous/-be kerül">⤒ Mentés</button>
+      <button type="button" class="fui-btn" id="pack-new">+ Új</button>
+    </div>
+    <label class="fui-label" for="req">Kérés <span class="mz-key">/</span></label>
+    <textarea id="req" class="mz-req" rows="6" spellcheck="false" placeholder="Írd ide, mit kérsz a munkamenettől…"></textarea>
+
+    <div class="mz-gate" id="gate" aria-live="polite"></div>
+
+    <div class="mz-switches">
+      <div class="mz-switches__top">
+        <span class="fui-label">Szint</span><div id="level-seg"></div>
+        <label class="fui-label" for="preset">Sablon</label>
+        <select id="preset" class="mz-select"><option value="">— válassz —</option></select>
+        <button type="button" class="fui-btn" id="kokpit-open" title="A teljes Kokpit, ugyanez a munkaterület (K)">⇱ Teljes Kokpit</button>
+      </div>
+      <div class="mz-chips" id="switches"></div>
+    </div>
+
+    <h3 class="fui-label fui-label--strong mz-sub">Útvonal <span class="fui-dim">— a prompt útja a munkamenetig</span></h3>
+    <div class="fui-pipe mz-pipe" id="path" role="list"></div>
+    <div class="mz-strip" id="strip" aria-hidden="true"></div>
+    <p class="mz-station-note" id="station-note" aria-live="polite"></p>
+    <details class="mz-preview">
+      <summary class="fui-label">A felöltöztetett prompt <span id="prompt-len" class="fui-num"></span></summary>
+      <pre id="prompt-out" class="mz-pre"></pre>
+    </details>
+  </section>
+
+  <!-- 03 HOGYAN: how it starts -->
+  <section class="mz-zone fui-frame" id="hogyan" data-zone="3" data-fui-avoid aria-labelledby="hogyan-t">
+    <span class="fui-frame__code"><b>03</b>//HOGYAN</span>
+    <span class="fui-frame__meta">MUNKAMENET · ELŐREPÜLÉS</span>
+    <h2 class="mz-h" id="hogyan-t">Hogyan induljon</h2>
+    <div class="mz-segs">
+      <span class="fui-label">Fiók</span><div id="acct-seg"></div>
+      <span class="fui-label">Modell</span><div id="model-seg"></div>
+      <span class="fui-label">Cél</span><div id="target-seg"></div>
+    </div>
+    <div class="mz-pad" id="pad"></div>
+    <p class="mz-pad-read" id="pad-read"></p>
+    <h3 class="fui-label fui-label--strong mz-sub">Modok</h3>
+    <div class="mz-mods" id="mods"></div>
+    <div class="mz-segs"><span class="fui-label">Betöltés</span><div id="load-seg"></div></div>
+
+    <h3 class="fui-label fui-label--strong mz-sub">Előrepülés</h3>
+    <ul class="mz-pre-list" id="preflight"></ul>
+    <div class="mz-verdict" id="verdict" data-state="nogo" aria-live="polite"></div>
+    <div class="mz-launch">
+      <button type="button" class="fui-btn fui-btn--primary mz-go" id="launch" disabled title="Enter: a parancs a vágólapra kerül; semmi sem indul el">▶ INDÍTÁS</button>
+      <button type="button" class="fui-btn" id="copy-cmd">⧉ Parancs</button>
+      <button type="button" class="fui-btn" id="copy-prompt">⧉ Prompt</button>
+      <button type="button" class="fui-btn" id="dl-pack">⤓ Csomag</button>
+    </div>
+    <pre class="mz-pre mz-cmd" id="cmd"></pre>
+    <ul class="mz-notes" id="cmd-notes"></ul>
+  </section>
+
+  <!-- 04 FUTÁS: what is running -->
+  <section class="mz-zone mz-run fui-frame" id="futas" data-zone="4" data-fui-avoid aria-labelledby="futas-t">
+    <span class="fui-frame__code"><b>04</b>//FUTÁS</span>
+    <span class="fui-frame__meta" id="run-meta">MUNKAMENETEK · ÉJSZAKA · DIVERGENCIA</span>
+    <h2 class="mz-h" id="futas-t">Mi fut most</h2>
+    <div class="mz-run__grid">
+      <div class="mz-cards" id="sessions" aria-live="polite"></div>
+      <div class="mz-side">
+        <h3 class="fui-label fui-label--strong">Éjszakai hajtómű</h3>
+        <div id="night"></div>
+        <h3 class="fui-label fui-label--strong mz-sub">Divergencia</h3>
+        <ul class="mz-sig" id="signals"></ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="mz-overlay" id="alarms" role="dialog" aria-modal="true" aria-labelledby="alarms-t" hidden>
+  <div class="mz-dialog fui-frame" data-state="alert">
+    <span class="fui-frame__code"><b>!!</b>//RIASZTÁSOK</span>
+    <h2 class="mz-h" id="alarms-t">Riasztások</h2>
+    <ul class="mz-alarm-list" id="alarm-list"></ul>
+    <button type="button" class="fui-btn" data-close>Bezárás (Esc)</button>
+  </div>
+</div>
+
+<div class="mz-overlay" id="palette" role="dialog" aria-modal="true" aria-label="Parancspaletta" hidden>
+  <div class="mz-dialog mz-dialog--pal fui-frame">
+    <span class="fui-frame__code"><b>⌘</b>//PALETTA</span>
+    <input id="pal-in" class="mz-input" placeholder="Parancs, munkavonal, csomag…" aria-controls="pal-list" autocomplete="off">
+    <ul class="fui-menu" id="pal-list" role="listbox"></ul>
+  </div>
+</div>
+
+<div class="mz-overlay mz-overlay--kp" id="kokpit" role="dialog" aria-modal="true" aria-label="Kokpit" hidden>
+  <div class="mz-kp-bar"><span class="fui-label fui-label--strong">KOKPIT · ugyanez a munkaterület</span><button type="button" class="fui-btn" data-close>⇲ Vissza a mezőre (Esc)</button></div>
+  <div class="mz-kp-host" id="kokpit-host"></div>
+</div>
+
+<div class="mz-toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/catalog.js"></script>
+<script src="/engine.js"></script>
+<script src="/icons.js"></script>
+<script src="/path.js"></script>
+<script src="/pathview.js"></script>
+<script src="/cockpit.js"></script>
+<script src="/fui/fui.js"></script>
+<script src="/fui/xypad.js"></script>
+<script src="/fui/iso.js"></script>
+<script src="/fui/mosaic.js"></script>
+<script src="/model.js"></script>
+<script src="/mezo.js"></script>
+</body>
+</html>

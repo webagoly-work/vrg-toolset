@@ -1,0 +1,4 @@
+{ "available": true, "total": 12, "stop": false, "finished": false, "roles": [
+  { "role": "quality", "done": 7, "latest": "2026-12-03T21:31:00Z" },
+  { "role": "observer", "done": 5, "latest": "2026-12-03T21:12:00Z" }
+] }

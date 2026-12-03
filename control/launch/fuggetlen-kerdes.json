@@ -1,0 +1,60 @@
+{
+  "format": "vrg-launch",
+  "version": 1,
+  "id": "fuggetlen-kerdes",
+  "title": "Független kérdés",
+  "note": "VRG-kontextus nélkül, szabad mappában, olcsón.",
+  "workpoint": {
+    "kind": "free",
+    "worktree": null,
+    "cwd": "."
+  },
+  "prompt": {
+    "workspace": {
+      "format": "vrg-harness-workspace",
+      "version": 1,
+      "prompts": [
+        {
+          "text": "",
+          "pick": {
+            "on": [
+              "perm.read",
+              "guide.concise",
+              "guide.honest",
+              "ctx.nolarge"
+            ],
+            "single": {
+              "task": "task.question"
+            },
+            "sliders": {
+              "out.length": 1
+            }
+          }
+        }
+      ],
+      "active": 0,
+      "target": "desktop",
+      "level": "halado"
+    },
+    "gateMode": "independent"
+  },
+  "session": {
+    "account": "A",
+    "model": "sonnet",
+    "effort": "medium",
+    "permissionMode": "default",
+    "target": "terminal"
+  },
+  "mods": {
+    "use": [
+      "vrg-band"
+    ],
+    "load": "installed"
+  },
+  "fence": {
+    "writable": [
+      "{workpoint}"
+    ],
+    "deny": []
+  }
+}
