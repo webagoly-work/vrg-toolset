@@ -139,6 +139,16 @@ Without H: (cloud, tests) the server runs on `Vezerlomezo/fixtures/` (`VRG_FIXTU
 
 The progression: **P1** see and compose (one place to decide) → **P2** launch and link (the field acts, sessions report back)
 → **P3** steer many (worktree lanes, triage, flight rules, andon; built) → **P4** learn (measured packs, the self-improving loop; built).
+→ **P5** night economy (planned, not started): make the unattended night driver (`tools/night`, `tools/driver`) cheaper
+and safe to leave alone, using what P3 and P4 built (flight rules for budgets, measured packs per part type).
+
+**P5 source.** A cost review of the overnight review driver, done in the local H: session on 2026-12-03 at the Founder's
+request (nights 2026-11-30 and 2026-12-02/03; the review itself is on the PC at
+`H:\VRG\Full\night\research\night-cost-review-2026-12-03.md`, not in the repo; it was recorded here at that session's request).
+Its key numbers: about $211 API-equivalent over the two nights (night 1 $54.76, night 2 $156.47); 28 of 62 part-runs done; about
+$5.00 per run with Opus and $3.23 with Sonnet. The Sonnet observer was only 12 % cheaper because it took about 50 % more turns:
+cost tracks turns, and each turn re-reads about 88k tokens of context. One 5-hour usage window lasted 68 minutes (about $55–70 per
+hour while running). About $160 of work is left, about $129 with the items below (VM-16 … VM-20, ranked by impact against effort).
 
 ## 6. What P1 builds ("in one go")
 
@@ -174,7 +184,12 @@ The progression: **P1** see and compose (one place to decide) → **P2** launch 
 | VM-13 ✓ | E2 work lanes: `+ Új munkavonal` → `POST /api/lanes` → `git worktree add -b wt/<name> .claude/worktrees/<name> main` (the repo's rule); a worktree line shows the merge checklist (clean, ahead / behind main, main clean, tests) and the commands, never run by the board; `.claude/worktrees/` ignored | 3 |
 | VM-14 ✓ | E5 measured packs: `lib/runs.js`. A pack's **rev** (sha256 of its configuration, not its request text) is stamped on the ticket and the pack is kept as `Full\control\runs\packs\<id>@<rev>.json`; every launched session that vrg-link reports keeps a `vrg-launch-run` v1 record (turns, tools, refusals by tool, stops, fired rules, minutes, cost from SessionWatch, the Founder's verdict: tests pass / fail, rework); 05 TANULÁS · Mérés compares the revisions (`GET /api/runs`, `POST /api/runs/verdict`) | 4 |
 | VM-15 ✓ | E12 the loop: `lib/learn.js` turns the newest 20 runs, the flight rules and open level-3 Divergence signals into proposals: loosen a rule that keeps firing on time, turn on `rule.scope` / `meth.steps` / `check.tests` in a pack, revert a pack to the revision that did better, or a decision for the log. Each carries a Q-row draft (`VM-L…`, copied by hand or through the Stack gateway; DECISIONS.md is never written from here). Accepting applies through the same savers (`packs.save` keeps `_previous/`); decisions are kept in `learn-decisions.json` (`vrg-learn-decisions` v1) | 4 |
-| VM-16+ | The rest of E1–E14 in the Founder's order | 5+ |
+| VM-16 | **One driver per role** (small effort; would have saved ~31 % of night 2). On night 2, two drivers ran per role from 03:17: the elevated session that started them hid their command lines from the non-elevated hourly supervisor task (`tools/night/night-supervisor.ps1:29,39`), so it restarted them. 15 runs were done twice, costing $49. Fix: each driver keeps a heartbeat lock file that the supervisor checks instead of the process list, and each part is claimed with a lock before it starts. The `-NoExit` windows would also make a crashed driver look alive | 5 (planned) |
+| VM-17 | **Stop cleanly at the usage limit, and never count a refused run as an attempt** (`run-night.ps1:149-151,233-236`). After the 04:28 limit, about 70 instant refusals each left a prompt log, so parts 14–31 now carry fake attempts; stop when the limit outlasts the night. In the same pass, `tools/driver/run-driver.ps1` still uses the old limit pattern that misses "You've hit your 5-hour limit": port `night-lib.ps1`'s `Test-NightLimit` / `Get-NightLimitWait` | 5 (planned) |
+| VM-18 | **A budget per usage window as a flight rule** (E6): about $60 per window, at most about $12 per hour. A tiny run at 21:00 anchors the first window, so the windows run 21:00–02:00 and 02:00–07:00 and the Founder's 07:00 window starts fresh. Spacing adds no work per window; it protects the closing runs and the mornings | 5 (planned) |
+| VM-19 | **Model, effort and per-run cap chosen per part** (a launch pack per part type, E5). Opus high for risky code; Sonnet for small folders and the catch-up; Sonnet medium for the observer. `--max-budget-usd` about $9 for Opus, $5 for Sonnet and $8 for closing runs. Estimated saving 20–30 %, to be measured with E5's run records | 5 (planned) |
+| VM-20 | **Fewer wasted turns.** Allow-list the commonly denied command shapes (225 denied calls on night 2). Cache test baselines so suites are not re-run (306 test / check runs). Give night QUALITY the JDK (`Full\tools\jdk-21` + `JAVA_TOOL_OPTIONS=-Djavax.net.ssl.trustStoreType=Windows-ROOT`; Avast breaks the JDK trust store) so Kotlin fixes compile at night | 5 (planned) |
+| VM-21+ | The rest of E1–E14 in the Founder's order | 6+ |
 
 ## 8. Open decisions
 
