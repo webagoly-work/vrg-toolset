@@ -359,9 +359,9 @@
                 "items": [
                   { "key": "1", "name": "Indítás (zárás 07:00)", "hint": "két lap a Windows Terminalban", "exe": "{repo}\\tools\\night\\start-night.cmd", "args": ["07:00"], "cwd": "{repo}\\tools\\night" },
                   { "key": "2", "name": "Állapot", "hint": "a két napló vége", "cwd": "{repo}", "steps": [
-                      { "exe": "powershell.exe", "args": ["-NoProfile", "-Command", "foreach ($r in 'quality','observer') { '== ' + $r; $f = 'H:\\VRG\\Full\\night\\logs\\' + $r + '\\driver.log'; if (Test-Path $f) { Get-Content $f -Tail 10 } else { '(no log yet)' } }"] } ] },
+                      { "exe": "powershell.exe", "args": ["-NoProfile", "-Command", "foreach ($r in 'quality','observer') { '== ' + $r; $f = '{full}\\night\\logs\\' + $r + '\\driver.log'; if (Test-Path $f) { Get-Content $f -Tail 10 } else { '(no log yet)' } }"] } ] },
                   { "key": "3", "name": "Leállítás a rész végén", "hint": "STOP jel; a záró jelentés még lefut", "cwd": "{repo}", "steps": [
-                      { "exe": "powershell.exe", "args": ["-NoProfile", "-Command", "New-Item -ItemType Directory -Force 'H:\\VRG\\Full\\night\\state' | Out-Null; New-Item -ItemType File -Force 'H:\\VRG\\Full\\night\\state\\STOP' | Out-Null; 'STOP set: the current parts finish, then the closing reports run.'"] } ] },
+                      { "exe": "powershell.exe", "args": ["-NoProfile", "-Command", "New-Item -ItemType Directory -Force '{full}\\night\\state' | Out-Null; New-Item -ItemType File -Force '{full}\\night\\state\\STOP' | Out-Null; 'STOP set: the current parts finish, then the closing reports run.'"] } ] },
                   { "key": "4", "name": "Reggeli anyag a telefonra", "hint": "a relay Átadás táblájára (O → 7 fusson)", "cwd": "{repo}", "steps": [
                       { "exe": "{node}", "args": ["{repo}\\tools\\night\\push-to-phone.js", "--night", "--until", "11:00"] } ] },
                   { "key": "5", "name": "Jelentések mappája", "folder": "{repo}\\docs\\night-review" }

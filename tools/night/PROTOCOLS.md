@@ -73,19 +73,29 @@ Started 2026-11-30 by the setup session (the one that built `tools\night\`). The
 - A headless run that dies within 5 minutes with no result line is treated as an exhausted usage window (wait 20 min,
   not counted as an attempt), whatever the error wording. Otherwise one limit burns every remaining part as "failed".
   (`run-night.ps1`)
+- **Night 1 showed the gap (2026-11-30 23:50):** the limit came back *with* a result line (`is_error`,
+  `api_error_status` 429, `api_error_type` rate_limit_error, text "You've hit your 5-hour limit · resets 1:30am"),
+  which neither rule caught, so 4 parts per role burnt their attempts in seconds. Now (`night-lib.ps1`): the 429
+  fields decide first, the text pattern applies only to an error result, and the driver sleeps until 2 min past the
+  named reset time (20 min polling when it names none or a date). `test\night-selftest.ps1` replays that line.
 
 ## P13 · Attempt numbers come from the logs
 - The attempt counter is derived from earlier prompt logs (the first night's too), so a restarted or resumed part is
   told "continue, do not redo" even after the driver itself was restarted.
 
 ## P14 · State outside the repo
-- `H:\VRG\Full\night` holds state, logs and the generated settings, so every checkout (main via START, any worktree)
+- `<work root>\night` holds state, logs and the generated settings, so every checkout (main via START, any worktree)
   shares one progress record; old marks are imported idempotently (copy what is missing, never overwrite).
+- **No drive in the scripts (2026-12-03, after the H: dropout):** `night-lib.ps1` finds the main checkout from the
+  scripts' own folder (a worktree's `.git` file names it) and takes its parent as the work root, so the same files
+  run from `C:\VRG-rescue\VRG\Full` today and from `H:\VRG\Full` again later. Prompts get `{{MAIN}}`, `{{FULL}}`,
+  `{{VRG}}`. In PowerShell, `$P` and `$p` are one variable: the paths object is `$NP` in the driver.
 
-## P15 · One-shot supervisor task
-- A scheduled task (wake-to-run, about 3 h later, when a new usage window opens) runs `night-supervisor.ps1`: it
-  restarts a driver only if that driver is gone and its night is unfinished, then deletes its own task. A crash at
-  02:00 no longer ends the night.
+## P15 · Hourly supervisor task
+- `start-night.ps1` registers `VRG night supervisor` (wake-to-run, hourly from an hour after the start until the
+  closing time) running `night-supervisor.ps1`: it restarts a driver only if that driver is gone and its night is
+  unfinished; once both closing runs are done, STOP is set or the closing time is under 30 min away, it deletes its
+  own task. Night 1 had a single check at 01:38 whose log sat on the failing drive, so nobody could tell what it did.
 
 ## P16 · Test against a throwaway server instance
 - To test something that talks to a real local service (the phone push to the relay), run the real server on a spare

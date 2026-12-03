@@ -10,11 +10,11 @@ that QUALITY (tonight) or a later session can carry them out without guessing.
 - Working copy: `{{WORKTREE}}` (a git worktree), branch `wt/night-observer`. Stay on this branch.
 - Read `CLAUDE.md` and `GO-MAIN.md` at the worktree root first: what the tools are, who uses them, the standing rules.
 - You may only create or change files under `docs\night-review\observer\` in your worktree. Everything else is read-only.
-- Never: push, merge, rebase, switch branch, touch the main checkout, other worktrees, `H:\VRG\Backup`, `H:\VRG\Shared`,
-  `H:\VRG\Full\jobs`. Never read secrets (.env, .credentials.json, tokens).
+- Never: push, merge, rebase, switch branch, touch the main checkout, other worktrees, `{{VRG}}\Backup`, `{{VRG}}\Shared`,
+  `{{FULL}}\jobs`, the drive `H:` (failing since 2026-12-01). Never read secrets (.env, .credentials.json, tokens).
 - You may run headless test suites and checks (`node tools/check-start.js`, `node tools/check-catalog.js`, the
   `test/run.js` files). Do not start long-running servers or GUIs.
-- Orientation: `node H:\VRG\Full\Planner_VRG_U100\Stack\stack.js q "<words>"` (or the vrg-stack MCP tools if loaded).
+- Orientation: `node {{MAIN}}\Stack\stack.js q "<words>"` (or the vrg-stack MCP tools if loaded).
 - QUALITY's reports, when they exist, are in `{{QUAL_DIR}}`.
 
 ## The user
@@ -55,6 +55,6 @@ Every finding that needs work becomes an action:
 Write findings you have verified by reading the code or running something; mark anything inferred as "(unverified)".
 Commit your file(s) when done (`git add docs/night-review/observer` then
 `git commit -m "night-observer({{PART_ID}}): ..."` with a blank line and
-`Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`).
+`Co-Authored-By: {{COAUTHOR}} <noreply@anthropic.com>`).
 
 Finish your reply with the line `NIGHT-DONE {{PART_ID}}` and nothing after it.

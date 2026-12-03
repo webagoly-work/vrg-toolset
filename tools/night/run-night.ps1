@@ -6,14 +6,15 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File run-night.ps1 -Role quality -Until 07:00
 #   -Only planner-src,inventory   run just these parts (a test)
 #   -DryRun                       build the prompts and settings, print the command, run nothing
-#   Stop gently: create the file  H:\VRG\Full\night\state\STOP  (the current part finishes, then the closing part runs)
-#   State, logs and the generated settings live in H:\VRG\Full\night (outside the repo, shared by every checkout).
+#   Stop gently: create the file  <work root>\night\state\STOP  (the current part finishes, then the closing part runs)
+#   State, logs and the generated settings live in <work root>\night (outside the repo, shared by every checkout);
+#   the work root is the main checkout's parent, found from this folder (night-lib.ps1), so no drive is hard-wired.
 
 param(
   [Parameter(Mandatory = $true)][ValidateSet('quality', 'observer')][string]$Role,
   [string]$Until = '07:00',
   [int]$PartTimeoutMin = 110,
-  [string]$Model = 'opus',
+  [string]$Model = '',          # default: opus for quality, sonnet for the read-only observer (the Founder, 2026-12-03)
   [string]$Effort = 'high',
   [string]$Only = '',
   [switch]$DryRun,
@@ -22,7 +23,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Here    = Split-Path -Parent $MyInvocation.MyCommand.Path
-$Main    = 'H:\VRG\Full\Planner_VRG_U100'
+. (Join-Path $Here 'night-lib.ps1')
+$NP      = Get-NightPaths $Here
+$Main    = $NP.Main
+$Git     = $NP.Git
+if (-not $Model) { $Model = if ($Role -eq 'quality') { 'opus' } else { 'sonnet' } }
+$CoAuthor = if ($Model -like '*sonnet*') { 'Claude Sonnet 5.5' } elseif ($Model -like '*haiku*') { 'Claude Haiku 5.5' } else { 'Claude Opus 5.5' }
 $WtRoot  = Join-Path $Main '.claude\worktrees'
 $WtQual  = Join-Path $WtRoot 'night-quality'
 $WtObs   = Join-Path $WtRoot 'night-observer'
@@ -32,7 +38,7 @@ $QualDir = Join-Path $WtQual 'docs\night-review\quality'
 $ObsDir  = Join-Path $WtObs 'docs\night-review\observer'
 
 # State and logs live outside the repo, so every checkout (main via START, a worktree) shares one progress record.
-$NightRoot = 'H:\VRG\Full\night'
+$NightRoot = $NP.NightRoot
 $StateDir = Join-Path $NightRoot ('state\' + $Role)
 $LogDir   = Join-Path $NightRoot ('logs\' + $Role)
 $StopFile = Join-Path $NightRoot 'state\STOP'
@@ -54,7 +60,7 @@ function Write-Log([string]$msg, [string]$color = 'Gray') {
 }
 
 if (-not (Test-Path (Join-Path $Work '.git'))) { throw "Worktree missing: $Work (run start-night.cmd, it creates it)" }
-$branch = (& git -C $Work branch --show-current).Trim()
+$branch = (& $Git -C $Work branch --show-current).Trim()
 $want = if ($Role -eq 'quality') { 'wt/night-quality' } else { 'wt/night-observer' }
 if ($branch -ne $want) { throw "Worktree $Work is on '$branch', expected '$want'" }
 
@@ -100,7 +106,8 @@ if ($Only) { $keep = $Only.Split(',') | ForEach-Object { $_.Trim() }; $parts = @
 $Total = $parts.Count
 
 $queue = New-Object System.Collections.ArrayList
-if ($Role -eq 'observer') { [void]$queue.Add(@{ id = 'overview'; nn = '00'; task = 'task-observer-overview.md'; final = $false; part = $null }) }
+# the overview is written once per review (the part passes refer back to it), not every night
+if ($Role -eq 'observer') { [void]$queue.Add(@{ id = 'overview'; nn = '00'; task = 'task-observer-overview.md'; final = $false; part = $null; once = $true }) }
 if ($Role -eq 'quality' -and -not $Only) {
   # the Founder's explicit build request (2026-11-30): a reusable driver + creator, linked to the Kokpit; once, not per night
   [void]$queue.Add(@{ id = 'driverkit'; nn = 'DK'; task = 'task-quality-driverkit.md'; final = $false; part = $null; once = $true; timeout = 160 })
@@ -128,6 +135,7 @@ function Build-Prompt($item, [int]$attempt) {
     '{{PART_TITLE}}' = $(if ($p) { $p.title } else { '' })
     '{{PATHS}}' = $(if ($p) { (@($p.paths) | ForEach-Object { '`' + $_ + '`' }) -join ', ' } else { '' })
     '{{TEST}}' = $(if ($p -and $p.test) { $p.test } else { '(none known: look for one)' })
+    '{{MAIN}}' = $Main; '{{FULL}}' = $NP.Full; '{{VRG}}' = (Split-Path -Parent $NP.Full); '{{COAUTHOR}}' = $CoAuthor
   }
   foreach ($k in $map.Keys) { $text = $text.Replace($k, [string]$map[$k]) }
   return $text
@@ -137,18 +145,21 @@ function Build-Prompt($item, [int]$attempt) {
 function Invoke-Part($item, [int]$attempt) {
   $stamp = Get-Date -Format 'MMdd-HHmm'
   $base = Join-Path $LogDir ("{0}-{1}-a{2}-{3}" -f $item.nn, $item.id, $attempt, $stamp)
-  $promptFile = "$base.prompt.md"; $outFile = "$base.jsonl"; $errFile = "$base.err.txt"
+  # a dry run's prompt gets its own name: *.prompt.md files are what the attempt counter counts
+  $promptFile = if ($DryRun) { "$base.dryrun.md" } else { "$base.prompt.md" }; $outFile = "$base.jsonl"; $errFile = "$base.err.txt"
   $promptText = if ($Smoke) { 'Smoke test of the night driver. Run git branch --show-current, reply with that branch name on one line, and end with the line NIGHT-DONE ' + $item.id } else { Build-Prompt $item $attempt }
   [IO.File]::WriteAllText($promptFile, $promptText, $Utf8)
 
   $otherDocs = if ($Role -eq 'quality') { $ObsDir } else { $QualDir }
-  $claudeArgs = @('-p', '--permission-mode', 'auto', '--permission-prompts', 'none',
-                  '--model', $Model, '--effort', $Effort, '--fallback-model', 'sonnet',
+  # a fallback model must differ from the main one: only an Opus run falls back to Sonnet
+  $fallback = if ($Model -notlike '*sonnet*') { @('--fallback-model', 'sonnet') } else { @() }
+  $claudeArgs = (@('-p', '--permission-mode', 'auto', '--permission-prompts', 'none',
+                  '--model', $Model, '--effort', $Effort) + $fallback + @(
                   '--output-format', 'stream-json', '--verbose',
                   '--settings', ('"' + $SettingsFile + '"'), '--add-dir', ('"' + $otherDocs + '"'),
-                  '-n', ('"night-' + $Role + '-' + $item.id + '"')) -join ' '
+                  '-n', ('"night-' + $Role + '-' + $item.id + '"'))) -join ' '
   $cmdLine = '/d /s /c "claude ' + $claudeArgs + ' < "' + $promptFile + '" > "' + $outFile + '" 2> "' + $errFile + '""'
-  if ($DryRun) { Write-Log ("DRY  cmd.exe $cmdLine") 'DarkGray'; return @{ ok = $true; limit = $false; note = 'dry run' } }
+  if ($DryRun) { Write-Log ("DRY  cmd.exe $cmdLine") 'DarkGray'; return @{ ok = $true; limit = $false; wait = 0; note = 'dry run' } }
 
   $env:VRG_NIGHT_ROLE = $Role
   $proc = Start-Process -FilePath 'cmd.exe' -ArgumentList $cmdLine -WorkingDirectory $Work -NoNewWindow -PassThru
@@ -181,7 +192,9 @@ function Invoke-Part($item, [int]$attempt) {
   $err = if (Test-Path $errFile) { [IO.File]::ReadAllText($errFile) } else { '' }
   $text = if ($result) { [string]$result.result } else { '' }
   $ok = ($code -eq 0) -and $result -and (-not $result.is_error) -and ($text -match ('NIGHT-DONE\s+' + [regex]::Escape($item.id)))
-  $limit = (-not $ok) -and (($text + ' ' + $err) -match '(?i)usage limit|rate.?limit|limit reached|429|overloaded|resets at|quota')
+  # night 1 (2026-11-30): the limit came back as a result line ("You've hit your 5-hour limit - resets 1:30am") that the
+  # old text pattern missed, so every part burnt its three attempts in seconds. Test-NightLimit reads the 429 fields too.
+  $limit = (-not $ok) -and (Test-NightLimit $result $text $err)
   # A run that dies within 5 minutes without a result line is almost always the usage window being exhausted,
   # whatever the wording: wait like for a limit instead of burning the part's attempts (and the remaining parts).
   $elapsed = ((Get-Date) - $started).TotalMinutes
@@ -189,12 +202,13 @@ function Invoke-Part($item, [int]$attempt) {
   $note = "exit=$code"
   if ($result) { $note += (" turns={0} cost=`${1:N2} {2}" -f $result.num_turns, $result.total_cost_usd, $result.subtype) }
   if (-not $ok -and $err) { $e1 = ($err.Trim() -replace '\s+', ' '); $note += ' err=' + $e1.Substring(0, [Math]::Min(200, $e1.Length)) }
-  return @{ ok = $ok; limit = $limit; note = $note }
+  $wait = if ($limit) { Get-NightLimitWait ($text + ' ' + $err) (Get-Date) } else { 0 }
+  return @{ ok = $ok; limit = $limit; wait = $wait; note = $note }
 }
 
 # ---- main loop ------------------------------------------------------------------------------
 $Host.UI.RawUI.WindowTitle = "VRG night - $Role"
-Write-Log ("=== night $Role start; worktree $Work; parts $Total; parts until " + $PartsDeadline.ToString('HH:mm') + ", close by " + $Deadline.ToString('HH:mm')) 'Cyan'
+Write-Log ("=== night $Role start; model $Model; worktree $Work; parts $Total; parts until " + $PartsDeadline.ToString('HH:mm') + ", close by " + $Deadline.ToString('HH:mm')) 'Cyan'
 if ($Role -eq 'quality' -and (Test-Path $QualDone)) { Remove-Item $QualDone -Force }
 
 foreach ($item in $queue) {
@@ -233,14 +247,14 @@ foreach ($item in $queue) {
     }
     $hardStop = if ($item.final) { $Deadline.AddMinutes(90) } else { $PartsDeadline }
     if ($r.limit) {
-      Write-Log ("LIMIT {0}  {1}  -> waiting 20 min" -f $item.id, $r.note) 'Yellow'
+      Write-Log ("LIMIT {0}  {1}  -> waiting {2} min (until {3})" -f $item.id, $r.note, $r.wait, (Get-Date).AddMinutes($r.wait).ToString('HH:mm')) 'Yellow'
       $attempt--   # a limit wait is not a failed attempt
     } else {
       $fails++
       Write-Log ("FAIL {0}  {1}  (failure {2}/3)" -f $item.id, $r.note, $fails) 'Red'
       if ($fails -ge 3) { [IO.File]::WriteAllText((Join-Path $StateDir ($item.id + '.failed')), $r.note, $Utf8); break }
     }
-    $wait = if ($r.limit) { 20 } else { 3 }
+    $wait = if ($r.limit) { [int]$r.wait } else { 3 }
     if ((Get-Date).AddMinutes($wait) -ge $hardStop) { Write-Log ("no time left for " + $item.id) 'Yellow'; break }
     for ($s = 0; $s -lt $wait; $s++) { Stay-Awake; Start-Sleep -Seconds 60 }
   }
