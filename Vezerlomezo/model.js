@@ -58,6 +58,11 @@
       prompt: {
         workspace: pr.workspace && typeof pr.workspace === 'object' && pr.workspace.format === 'vrg-harness-workspace' ? pr.workspace : null,
         gateMode: pick(pr.gateMode, ['auto', 'context', 'independent'], 'auto'),
+        // P6 E14: the request's Stack anchors go into the session's system prompt (through vrg-link); pick = the ids chosen
+        stack: {
+          inject: !!(pr.stack && pr.stack.inject === true),
+          pick: (pr.stack && Array.isArray(pr.stack.pick) ? pr.stack.pick : []).filter(x => typeof x === 'string' && /^[A-Z]:[\w./:-]{1,120}$/.test(x)).slice(0, 6),
+        },
       },
       session: {
         account: pick(se.account, ACCOUNTS, 'A'),
@@ -235,8 +240,16 @@
     return s.turns ? tri('done', 'KÉSZ · VÁR') : tri('idle', 'VÁR');
   }
 
+  /** P6 E14: which of the Stack's anchors go in: the picked ones that the Stack still names, else its first three. */
+  function stackPick(pack, anchors) {
+    const list = Array.isArray(anchors) ? anchors : [];
+    const pk = pack && pack.prompt && pack.prompt.stack ? pack.prompt.stack.pick : [];
+    const chosen = pk.length ? list.filter(a => pk.includes(a.id)) : list.slice(0, 3);
+    return chosen.slice(0, 6);
+  }
+
   // ---------------------------------------------------------------- preflight (Go / No-Go)
-  // st: { pack, worklines, request, check: E.check(pick) | null, gate: { verdict, effective } | null, mods, accounts:{ A:bool, B:bool } }
+  // st: { pack, worklines, request, check: E.check(pick) | null, gate: { verdict, effective } | null, mods, accounts:{ A:bool, B:bool }, anchors? }
   function preflight(st) {
     const out = [];
     const add = (id, state, hu) => out.push({ id, state, hu });
@@ -271,6 +284,11 @@
       if (s.permissionMode === 'auto' && wl.isMain && wl.branch === 'main' && s.target !== 'ejszaka') add('automain', 'warn', 'Automatikus mód közvetlenül a main-en: worktree javasolt.');
     }
 
+    if (pack.prompt.stack && pack.prompt.stack.inject) {
+      if (!pack.mods.use.includes('vrg-link')) add('stack', 'warn', 'A Stack-horgonyokat a vrg-link viszi be a munkamenetbe, de nincs a modok közt.');
+      else if (Array.isArray(st.anchors) && !st.anchors.length) add('stack', 'info', 'A Stack nem adott horgonyt ehhez a kéréshez: nem kerül be semmi.');
+      else add('stack', 'go', 'Stack-horgonyok: ' + (pack.prompt.stack.pick.length || Math.min(3, (st.anchors || []).length) || '?') + ' kerül a munkamenet rendszerpromptjába.');
+    }
     if (!pack.mods.use.includes('vrg-guard') && s.target !== 'felho') add('guard', 'warn', 'A vrg-guard nélkül indul: a CLAUDE.md szabályait semmi sem kényszeríti ki.');
     if (s.model === 'haiku' && (s.effort === 'xhigh' || s.effort === 'max')) add('effort', 'info', 'Haiku nagyon mély gondolkodással: ritkán éri meg.');
     if (st.accounts && st.accounts[s.account] === false) add('account', 'warn', 'A(z) ' + s.account + ' fiók mappája nincs meg ezen a gépen.');
@@ -287,7 +305,7 @@
     return 'go';
   }
 
-  const M = { psq, joinWin, EFFORTS, PERM_MODES, MODELS, ACCOUNTS, TARGETS, KNOWN_MODS, HU, readPack, blankPack, slug, padToSession, sessionToPad, workpointOf, command, applyProfile, profileOf, modsStation, preflight, verdict, TRIAGE, TRIAGE_ORDER, triageCard, triageLink, laneName, lanePlan, mergeChecklist };
+  const M = { psq, joinWin, EFFORTS, PERM_MODES, MODELS, ACCOUNTS, TARGETS, KNOWN_MODS, HU, readPack, blankPack, slug, padToSession, sessionToPad, workpointOf, command, applyProfile, profileOf, modsStation, preflight, stackPick, verdict, TRIAGE, TRIAGE_ORDER, triageCard, triageLink, laneName, lanePlan, mergeChecklist };
   if (typeof module !== 'undefined' && module.exports) module.exports = M;
   if (root) root.VRGMezo = M;
 })(typeof window !== 'undefined' ? window : null);

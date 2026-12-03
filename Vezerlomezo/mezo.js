@@ -54,7 +54,7 @@
   // ------------------------------------------------------------------ state
   const S = {
     cfg: { repo: '', accountsDir: {}, fixtures: false }, sit: null, wl: [], mods: [], profiles: [], packs: [], refused: [], sessions: null, night: null, signals: null, link: [], linkOn: false, rules: null, rulesDirty: false, runs: null, learn: null,
-    pack: null, ws: null, gate: null, env: null, acks: new Set(), layer: 'repo', station: null, checks: [], verdict: 'nogo', cmd: null, assembled: null,
+    pack: null, ws: null, gate: null, stack: null, env: null, acks: new Set(), layer: 'repo', station: null, checks: [], verdict: 'nogo', cmd: null, assembled: null,
   };
   const prompt = () => S.ws.prompts[S.ws.active];
   const wsTarget = () => (S.pack.session.target === 'felho' ? 'web' : 'desktop');
@@ -143,8 +143,20 @@
       return;
     }
     if (w.alarm === 'backup') { toast('BACKUP repó: ott nem dolgozunk.', 'alert'); return; }
+    // P6 E8: a work line with its own .vrg-workpoint.json brings its launch pack and mod profile with it
+    const wp = w.workpoint && w.workpoint.ok ? w.workpoint : null;
+    const notes = [];
+    if (wp && wp.pack && wp.pack !== S.pack.id) {
+      const p = S.packs.find(x => x.id === wp.pack);
+      if (p) { setPack(clone(p)); notes.push('csomag: ' + p.title); loadLearn(); } else notes.push('a csomag (' + wp.pack + ') nincs meg');
+    }
+    if (wp && wp.profile && S.pack.mods.profile !== wp.profile) {
+      const prof = S.profiles.find(x => x.id === wp.profile);
+      if (prof) { M.applyProfile(S.pack, prof); notes.push('mod profil: ' + prof.title); } else notes.push('a profil (' + wp.profile + ') nincs meg');
+    }
     if (w.kind === 'free') S.pack.workpoint = { kind: 'free', worktree: null, cwd: '.' };
     else S.pack.workpoint = { kind: 'repo', worktree: w.isMain ? null : w.name, cwd: S.pack.workpoint.kind === 'free' ? '.' : S.pack.workpoint.cwd };
+    if (notes.length) toast('Munkapont · ' + w.name + ': ' + notes.join(' · '), notes.some(n => n.includes('nincs meg')) ? 'warn' : '');
     S.acks = new Set();
     const kb = $('worklines').contains(D.activeElement);
     update(); scheduleGate();
@@ -161,6 +173,9 @@
         if (w.ahead) tags.append(el('span', { class: 'fui-chip', text: '↑' + w.ahead }));
         if (w.prunable) tags.append(el('span', { class: 'fui-chip', 'data-state': 'idle', text: 'eltűnt' }));
         if (w.alarm === 'backup') tags.append(el('span', { class: 'fui-chip', 'data-state': 'alert', text: 'BACKUP' }));
+        if (w.workpoint) tags.append(el('span', { class: 'fui-chip', 'data-state': w.workpoint.ok ? 'active' : 'warn', 'data-wp': '',
+          title: w.workpoint.ok ? 'Munkapont (.vrg-workpoint.json): ' + [w.workpoint.pack, w.workpoint.profile].filter(Boolean).join(' · ') + (w.workpoint.note ? '\n' + w.workpoint.note : '') : w.workpoint.hu,
+          text: w.workpoint.ok ? '▣ ' + (w.workpoint.pack || w.workpoint.profile) : '▣ ?' }));
       } else tags.append(el('span', { class: 'fui-menu__key', text: w.kind === 'free' ? 'SZABAD' : 'FELHŐ ⧉' }));
       const sub = w.kind === 'cloud' ? (w.date || '') + ' · ' + (w.subject || '') : w.kind === 'free' ? 'nincs CLAUDE.md · önálló kérdések' : (w.branch || '—') + (w.isMain ? ' · munkapéldány' : '');
       const row = el('li', {
@@ -175,6 +190,25 @@
       }, el('span', { class: 'mz-wl__name' }, w.name, el('span', { class: 'mz-wl__sub', text: sub })), tags);
       ul.append(row);
     });
+  }
+  // P6 E8: the chosen work line's .vrg-workpoint.json — what it says, and saving the board's current pack + profile into it
+  function renderWorkpoint() {
+    const box = $('workpoint'); if (!box) return; box.replaceChildren();
+    const w = M.workpointOf(S.pack, S.wl);
+    if (!w || w.kind !== 'local' || w.alarm === 'backup') { box.hidden = true; return; }
+    box.hidden = false;
+    const wp = w.workpoint;
+    const same = wp && wp.ok && (wp.pack || '') === S.pack.id && (wp.profile || '') === (S.pack.mods.profile || '');
+    box.append(el('span', { class: 'fui-label', text: 'Munkapont' }),
+      el('span', { class: 'mz-wp__txt', title: w.path + '\\.vrg-workpoint.json', text: !wp ? 'nincs saját (.vrg-workpoint.json)' : !wp.ok ? wp.hu : [wp.pack && 'csomag ' + wp.pack, wp.profile && 'profil ' + wp.profile].filter(Boolean).join(' · ') }),
+      el('button', { type: 'button', class: 'fui-btn', id: 'wp-save', disabled: same || !S.packs.some(p => p.id === S.pack.id),
+        title: S.packs.some(p => p.id === S.pack.id) ? 'A mostani csomag (' + S.pack.id + ') és mod profil (' + (S.pack.mods.profile || 'egyéni') + ') legyen ennek a munkavonalnak a sajátja' : 'Előbb mentsd a csomagot.',
+        text: same ? '✓ Ez a sajátja' : '⤓ Legyen ez a sajátja', onclick: () => saveWorkpoint(w) }));
+  }
+  async function saveWorkpoint(w) {
+    const r = await post('workpoint', { id: w.id, pack: S.pack.id, profile: S.pack.mods.profile || '', token: S.cfg.token }).catch(() => ({ ok: false, hu: 'A szerver nem érhető el.' }));
+    toast(r.hu || (r.ok ? 'Mentve.' : 'Nem sikerült.'), r.ok ? '' : 'alert');
+    if (r.ok) { w.workpoint = r.workpoint; const l = await api('worklines').catch(() => null); if (l) S.wl = l.worklines || S.wl; update(); }
   }
   // P3 E2: one worktree per task. The board makes the lane; merging back is a person's step: a checklist and the commands.
   async function addLane(e) {
@@ -275,18 +309,41 @@
     );
     if ((g.anchors || []).length) box.append(el('div', { class: 'mz-gate__anchors' }, g.anchors.map(a => el('span', { class: 'fui-chip', title: a.kind + ' · ' + a.source, text: a.title || a.id }))));
   }
+  // P6 E14: the Stack-first station — the request's VRG Stack anchors, and which of them go into the session (vrg-link)
+  function renderStack() {
+    const box = $('stack'); if (!box) return; box.replaceChildren();
+    const st = S.stack, cfg = S.pack.prompt.stack;
+    const inj = el('input', { type: 'checkbox', id: 'stack-inject', checked: cfg.inject, onchange: e => { cfg.inject = e.target.checked; changed(); } });
+    box.append(el('div', { class: 'mz-stack__head' }, el('span', { class: 'fui-label fui-label--strong', text: 'Stack · horgonyok' }),
+      el('label', { class: 'mz-stack__inj', title: 'A kiválasztott horgonyok a munkamenet rendszerpromptjába kerülnek (a vrg-link modon át, prompt.compose)' }, inj, el('span', { text: 'a munkamenetbe' }))));
+    if (!prompt().text.trim()) { box.append(el('span', { class: 'mz-empty', text: 'Írj kérést: a Stack megmutatja, hol él a munka.' })); return; }
+    if (!st) { box.append(el('span', { class: 'mz-empty', text: 'Stack: keres…' })); return; }
+    if (!st.available) { box.append(el('span', { class: 'fui-chip', 'data-state': 'idle', text: st.hu || 'A Stack nem érhető el.' })); return; }
+    if (!st.anchors.length) { box.append(el('span', { class: 'mz-empty', text: 'A Stack nem talált horgonyt.' })); return; }
+    const chosen = new Set(M.stackPick(S.pack, st.anchors).map(a => a.id));
+    const ul = el('ul', { class: 'mz-stack__list' });
+    for (const a of st.anchors) {
+      const cb = el('input', { type: 'checkbox', checked: chosen.has(a.id), 'data-anchor': a.id, onchange: () => {
+        cfg.pick = [...ul.querySelectorAll('input[data-anchor]')].filter(x => x.checked).map(x => x.getAttribute('data-anchor')).slice(0, 6);
+        changed();
+      } });
+      ul.append(el('li', { 'data-on': String(chosen.has(a.id) && cfg.inject) }, el('label', { title: [a.brief, a.path].filter(Boolean).join('\n') }, cb,
+        el('code', { text: a.id }), el('span', { text: a.title }), a.kind ? el('small', { text: a.kind + (a.state ? ' · ' + a.state : '') }) : null)));
+    }
+    box.append(ul, el('small', { class: 'fui-dim', text: (st.how ? st.how + ' · ' : '') + (cfg.inject ? chosen.size + ' horgony megy a munkamenetbe' : 'csak megjelenítve') }));
+  }
   let gateTimer = 0, gateSeq = 0;
   function scheduleGate(ms) {
     clearTimeout(gateTimer);
     gateTimer = setTimeout(async () => {
       const text = prompt().text;
-      if (!text.trim()) { S.gate = null; update(); return; }
+      if (!text.trim()) { S.gate = null; S.stack = null; update(); return; }
       const seq = ++gateSeq;
       try {
         const a = E.assemble(prompt(), { target: wsTarget() });
-        const g = await post('gate', { request: text, text: a.text, mode: S.pack.prompt.gateMode });
+        const [g, st] = await Promise.all([post('gate', { request: text, text: a.text, mode: S.pack.prompt.gateMode }), api('stack?q=' + encodeURIComponent(text.slice(0, 2000))).catch(() => null)]);
         if (seq !== gateSeq) return;
-        S.gate = g;
+        S.gate = g; S.stack = st;
       } catch (e) { S.gate = { ok: false, hu: 'Az Előszűrő nem érhető el.' }; }
       update(); tick($('gate'));
     }, ms == null ? 450 : ms);
@@ -365,7 +422,8 @@
   }
   function renderPreflight() {
     const pick = E.clean(prompt().pick);
-    S.checks = M.preflight({ pack: S.pack, worklines: S.wl, request: prompt().text, check: E.check(pick), gate: S.gate && S.gate.ok ? S.gate : null, mods: S.mods, accounts: S.sit ? S.sit.accounts : null });
+    S.checks = M.preflight({ pack: S.pack, worklines: S.wl, request: prompt().text, check: E.check(pick), gate: S.gate && S.gate.ok ? S.gate : null, mods: S.mods, accounts: S.sit ? S.sit.accounts : null,
+      anchors: S.stack && S.stack.available ? S.stack.anchors : undefined });
     S.verdict = M.verdict(S.checks, S.acks);
     const ul = $('preflight'); ul.replaceChildren();
     const LBL = { go: 'GO', warn: 'FIGY', nogo: 'NO-GO', info: 'INFO' };
@@ -416,7 +474,8 @@
           pct != null ? el('div', { class: 'fui-meter', 'data-state': pct > 80 ? 'alert' : pct > 60 ? 'warn' : '', style: '--v:' + (pct / 100).toFixed(3) },
             el('span', { class: 'fui-label', text: 'kontextus' }), el('span', { class: 'fui-num', text: pct + '%' + (c.cost && c.cost.huf != null ? ' · ' + c.cost.huf + ' Ft' : '') }),
             el('div', { class: 'fui-meter__track' }, el('div', { class: 'fui-meter__fill' }), el('div', { class: 'fui-meter__ticks' }))) : null,
-          Array.isArray(c.last) && c.last.length ? el('div', { class: 'mz-card__meta', title: c.last.join('\n'), text: '› ' + c.last[c.last.length - 1] }) : null));
+          Array.isArray(c.last) && c.last.length ? el('div', { class: 'mz-card__meta', title: c.last.join('\n'), text: '› ' + c.last[c.last.length - 1] }) : null,
+          sessionActs(String(c.id).split(':').pop())));
       }
     }
     // the zone's meta line counts what needs a look, in triage order (cards and linked sessions together)
@@ -447,11 +506,170 @@
     else for (const s of sig.top) sg.append(el('li', { title: s.kind + ' · ' + s.status }, el('span', { class: 'lv', text: (Number(s.level) || 0).toFixed(2) }), el('span', { text: s.title })));
   }
 
+  // ------------------------------------------------------------------ P6 E1 + E4: what Claude Code itself runs, and one session's timeline
+  const uuidOf = id => (/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i.exec(String(id || '')) || [])[0] || '';
+  const agentOf = uuid => ((S.agents && S.agents.agents) || []).find(a => a.id === uuid) || null;
+  const AG_STATE = { busy: 'active', idle: 'idle', completed: 'idle' };
+  // the row of acts under a session: its Claude Code agent (E1), the Munkavászon (E4), the timeline when vrg-link reports it
+  function sessionActs(id, compact) {
+    const uuid = uuidOf(id); if (!uuid) return null;
+    const a = agentOf(uuid), linked = (S.link || []).some(x => x.id === uuid);
+    const canvas = S.cfg && S.cfg.canvas;
+    return el('div', { class: 'mz-card__acts' },
+      a && !compact ? el('span', { class: 'fui-chip', 'data-state': AG_STATE[a.status] || 'idle', title: 'claude agents: ' + a.kind + (a.name ? ' · ' + a.name : ''), text: (a.kind === 'background' ? 'háttér' : 'terminál') + ' · ' + (a.status || '?') }) : null,
+      canvas ? el('a', { class: 'fui-btn', href: canvas + '#s=' + uuid, target: '_blank', rel: 'noopener', 'data-canvas': uuid, title: 'A Munkavászon ezt a munkamenetet nyitja meg (START O → N indítja)', text: compact ? '⏵' : '⏵ Munkavászon' }) : null,
+      linked ? el('button', { type: 'button', class: 'fui-btn', 'data-trail': uuid, 'aria-expanded': String(S.trailId === uuid), text: S.trailId === uuid ? '▾ Idővonal' : '▸ Idővonal' }) : null,
+      a && !compact ? el('button', { type: 'button', class: 'fui-btn', 'data-copy': 'claude attach ' + (a.name || a.id), title: 'Bemásolja; egy terminálban futtasd (az attach átveszi azt a terminált)', text: '⧉ attach' }) : null);
+  }
+  async function loadAgents() { S.agents = await api('agents').catch(() => null); renderAgents(); renderRun(); renderLinked(); }
+  function renderAgents() {
+    const ul = $('agents'); if (!ul) return; ul.replaceChildren();
+    const g = S.agents;
+    if (!g || !g.available) { ul.append(el('li', { class: 'mz-empty', text: (g && g.hu) || 'A claude agents nem érhető el.' })); return; }
+    const known = new Set(((S.sessions && S.sessions.cards) || []).map(c => uuidOf(c.id)).concat((S.link || []).map(x => x.id)));
+    const rest = g.agents.filter(a => !known.has(a.id)).sort((x, y) => (x.status === 'completed') - (y.status === 'completed') || String(y.startedAt).localeCompare(String(x.startedAt)));
+    if (!rest.length) { ul.append(el('li', { class: 'mz-empty', text: g.agents.length ? 'Mind látszik a kártyák közt (' + g.agents.length + ').' : 'Nincs futó Claude Code munkamenet.' })); return; }
+    for (const a of rest.slice(0, 8)) ul.append(el('li', { title: a.id + (a.pid ? ' · pid ' + a.pid : '') },
+      el('span', { class: 'fui-chip', 'data-state': AG_STATE[a.status] || 'idle', text: a.status || '?' }),
+      el('span', { class: 'mz-agents__what', text: [a.name || a.id.slice(0, 8), a.where, a.kind === 'background' ? 'háttér' : a.kind, (a.startedAt || '').slice(11, 16)].filter(Boolean).join(' · ') }),
+      el('span', { class: 'mz-agents__acts' },
+        el('button', { type: 'button', class: 'fui-btn', 'data-copy': 'claude logs ' + (a.name || a.id), title: 'A munkamenet naplója (bemásolja)', text: '⧉ logs' }),
+        a.status !== 'completed' ? el('button', { type: 'button', class: 'fui-btn', 'data-copy': 'claude attach ' + (a.name || a.id), title: 'Csatlakozás egy terminálban (bemásolja)', text: '⧉ attach' }) : null,
+        S.cfg && S.cfg.canvas ? el('a', { class: 'fui-btn', href: S.cfg.canvas + '#s=' + a.id, target: '_blank', rel: 'noopener', text: '⏵' , title: 'Munkavászon' }) : null)));
+  }
+  // E4: the timeline strip of one linked session: each report a mark on its time, refusals and stops in the status inks
+  const TRAIL_MARK = { start: ['◆', ''], prompt: ['✎', ''], 'turn-start': ['▶', ''], 'turn-end': ['■', 'active'], tool: ['│', ''], rule: ['⚑', 'warn'], andon: ['■', 'alert'], end: ['◇', ''] };
+  const TRAIL_HU = { start: 'indult', prompt: 'kérés', 'turn-start': 'kör kezdete', 'turn-end': 'kör vége', tool: 'eszköz', rule: 'repülési szabály', andon: 'andon (leállítás)', end: 'vége' };
+  async function toggleTrail(uuid) {
+    if (S.trailId === uuid) { S.trailId = null; S.trail = null; renderTrail(); renderRun(); renderLinked(); return; }
+    S.trailId = uuid; S.trail = await api('trail?session=' + encodeURIComponent(uuid)).catch(() => null);
+    renderTrail(); renderRun(); renderLinked();
+  }
+  function renderTrail() {
+    const box = $('trail'); if (!box) return; box.replaceChildren();
+    const t = S.trail;
+    box.hidden = !S.trailId;
+    if (!S.trailId) return;
+    const head = el('div', { class: 'mz-trail__head' }, el('span', { class: 'fui-label fui-label--strong', text: 'Idővonal · ' + S.trailId.slice(0, 8) }),
+      el('button', { type: 'button', class: 'fui-btn', 'data-trail': S.trailId, text: '✕' }));
+    box.append(head);
+    if (!t || !t.ok) { box.append(el('p', { class: 'mz-empty', text: (t && t.hu) || 'Az idővonal nem érhető el.' })); return; }
+    const ev = t.events; if (!ev.length) { box.append(el('p', { class: 'mz-empty', text: 'Még nincs jelentés.' })); return; }
+    const t0 = ev[0].at, span = ev[ev.length - 1].at - t0;
+    const even = span < 1000;   // reports that came at once (a replay, the fixtures) spread evenly
+    const row = el('div', { class: 'mz-trail__row', role: 'list' });
+    ev.forEach((e, i) => {
+      const [g, st] = e.denied ? ['✕', 'alert'] : TRAIL_MARK[e.kind] || ['·', ''];
+      const state = e.denied ? 'alert' : e.kind === 'turn-end' && e.reason && e.reason !== 'completed' && e.reason !== 'end_turn' ? 'warn' : st;
+      const x = even ? (ev.length > 1 ? i / (ev.length - 1) : 0) : (e.at - t0) / span;
+      const what = TRAIL_HU[e.kind] + (e.tool ? ': ' + e.tool : '') + (e.denied ? ' — TILTVA' : '') + (e.reason ? ' (' + e.reason + ')' : '') + (e.rule ? ': ' + e.rule + ' → ' + e.action : '') + (e.text ? ': ' + e.text : '');
+      row.append(el('span', { class: 'mz-trail__m', role: 'listitem', 'data-state': state || null, 'data-kind': e.kind, style: 'left:' + (x * 100).toFixed(2) + '%', title: new Date(e.at).toLocaleTimeString('hu-HU', { hour12: false }) + ' · ' + what, text: g }));
+    });
+    box.append(row, el('div', { class: 'mz-trail__axis' }, el('span', { text: new Date(t0).toLocaleTimeString('hu-HU', { hour12: false }).slice(0, 5) }),
+      el('span', { text: ev.length + ' jelentés' + (ev.filter(e => e.denied).length ? ' · ' + ev.filter(e => e.denied).length + ' tiltás' : '') }),
+      el('span', { text: new Date(ev[ev.length - 1].at).toLocaleTimeString('hu-HU', { hour12: false }).slice(0, 5) })));
+  }
+
+  // ------------------------------------------------------------------ 06 TELEMETRIA (P6 E13)
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  function svg(tag, attrs, ...kids) {
+    const n = D.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs || {})) if (v != null && v !== false) n.setAttribute(k, String(v));
+    for (const k of kids.flat()) if (k != null && k !== false) n.append(k.nodeType ? k : D.createTextNode(String(k)));
+    return n;
+  }
+  const ROLE_HU = { quality: 'minőség', observer: 'megfigyelő' };
+  const roleCls = r => 'mz-s' + (['quality', 'observer'].indexOf(r) + 1 || 3);
+  const tms = s => Date.parse(s);   // local times without a zone: the browser reads them as local, as they were written
+  const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  async function loadTele(night) {
+    S.tele = await api('telemetry' + (night ? '?night=' + night : '')).catch(() => ({ available: false, hu: 'A telemetria nem érhető el.' }));
+    renderTele();
+  }
+  function renderTele() {
+    const t = S.tele, sel = $('tele-night');
+    for (const id of ['tele-totals', 'tele-legend', 'tele-cost', 'tele-ctx', 'tele-table']) $(id).replaceChildren();
+    sel.replaceChildren();
+    if (!t || !t.available) { $('tele-cost').append(el('p', { class: 'mz-empty', text: (t && t.hu) || 'Nincs éjszakai napló.' })); sel.disabled = true; return; }
+    sel.disabled = false;
+    for (const n of t.nights.slice().reverse()) sel.append(el('option', { value: n, text: n.slice(0, 4) + '-' + n.slice(4, 6) + '-' + n.slice(6) + ' reggel' }));
+    sel.value = t.night;
+    const tot = t.totals;
+    const rd = (k, v, title) => [el('div', {}, el('dt', { text: k }), el('dd', { class: 'fui-num', title: title || null, text: v }))];
+    $('tele-totals').append(...rd('futás', tot.ok + ' / ' + tot.runs, 'sikeres / összes'), ...rd('költség', '$' + tot.cost.toFixed(2), tot.fromLedger ? 'a spend.tsv szerint' : 'a futások eredménysorából'),
+      ...rd('kör', String(tot.turns)), ...rd('csúcs', Math.round(tot.peak / 1000) + 'k', 'a legnagyobb kontextus egy körben'));
+    $('tele-meta').textContent = t.windows.filter(w => t.budget && w.spent >= t.budget.perWindowUsd).length ? 'KERET ELÉRVE' : 'ÉJSZAKA · KÖLTSÉG · KONTEXTUS';
+    $('tele-legend').append(...t.roles.map(r => el('span', { class: 'mz-tele__key' }, el('i', { class: roleCls(r), 'aria-hidden': 'true' }), ROLE_HU[r] || r)));
+
+    // the time axis: from the first run's start to the last one's end, a few minutes of air
+    const times = t.runs.flatMap(r => [tms(r.start), tms(r.end)]).concat(t.spend.map(x => tms(x.at)));
+    if (!times.length) { $('tele-cost').append(el('p', { class: 'mz-empty', text: 'Ezen az éjszakán nincs futás.' })); return; }
+    const t0 = Math.min(...times) - 10 * 60e3, t1 = Math.max(...times) + 10 * 60e3;
+    const W = 720, L = 44, R = 104, X = v => L + (v - t0) / (t1 - t0) * (W - L - R);
+    const ticks = []; for (let h = Math.ceil(t0 / 3600e3) * 3600e3; h <= t1; h += 3600e3) ticks.push(h);
+    const axis = (H, B) => svg('g', { class: 'mz-tele__axis' }, svg('line', { x1: L, x2: W - R, y1: H - B, y2: H - B }),
+      ticks.map(h => svg('g', {}, svg('line', { class: 'mz-tele__grid', x1: X(h), x2: X(h), y1: 6, y2: H - B }), svg('text', { x: X(h), y: H - B + 14, 'text-anchor': 'middle', text: null }, hhmm(h)))));
+
+    // plot 1: cumulative spend per role, the usage windows as bands with their spend against the budget
+    {
+      const H = 200, B = 22;
+      const series = t.roles.map(r => { let c = 0; const pts = [[t0, 0]], dots = []; for (const x of t.spend.filter(y => y.role === r)) { pts.push([tms(x.at), c]); c += x.cost; pts.push([tms(x.at), c]); dots.push([tms(x.at), c, x]); } pts.push([t1 - 10 * 60e3, c]); return { r, pts, dots, total: c }; });
+      const ymax = Math.max(10, ...series.map(s => s.total)) * 1.15;
+      const Y = v => H - B - v / ymax * (H - B - 10);
+      const g = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'mz-tele__svg', role: 'img', 'aria-label': 'Összesített költség szerepenként; usage-ablakok a keretükkel' });
+      t.windows.forEach((w, i) => {
+        const a = Math.max(L, X(tms(w.start))), b = Math.min(W - R, X(tms(w.end)));
+        if (b <= a) return;
+        const over = t.budget && w.spent >= t.budget.perWindowUsd;
+        g.append(svg('rect', { class: 'mz-tele__band' + (i % 2 ? ' mz-tele__band--alt' : '') + (over ? ' mz-tele__band--over' : ''), x: a, y: 6, width: b - a, height: H - B - 6 },
+          svg('title', {}, hhmm(tms(w.start)) + '–' + hhmm(tms(w.end)) + ': $' + w.spent.toFixed(2) + (t.budget ? ' / $' + t.budget.perWindowUsd : ''))),
+          svg('text', { class: 'mz-tele__wlabel', x: a + 4, y: 18 }, '$' + w.spent.toFixed(0) + (t.budget ? ' / ' + t.budget.perWindowUsd : '')));
+      });
+      for (let v = 0; v <= ymax; v += ymax > 60 ? 20 : 10) g.append(svg('g', { class: 'mz-tele__axis' }, svg('line', { class: 'mz-tele__grid', x1: L, x2: W - R, y1: Y(v), y2: Y(v) }), svg('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end' }, '$' + v)));
+      g.append(axis(H, B));
+      for (const s of series) {
+        g.append(svg('path', { class: 'mz-tele__line ' + roleCls(s.r), d: s.pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ') }));
+        const last = s.pts[s.pts.length - 1];
+        g.append(svg('text', { class: 'mz-tele__end', x: X(last[0]) + 6, y: Y(last[1]) + 4 }, (ROLE_HU[s.r] || s.r) + ' $' + s.total.toFixed(0)));
+      }
+      for (const sr of series) for (const [at, c, x] of sr.dots) g.append(svg('circle', { class: 'mz-tele__dot ' + roleCls(sr.r), cx: X(at), cy: Y(c), r: 4 },
+        svg('title', {}, hhmm(at) + ' · ' + (ROLE_HU[sr.r] || sr.r) + ' · ' + x.id + ' · $' + x.cost.toFixed(2) + ' (összesen $' + c.toFixed(2) + ')')));
+      $('tele-cost').append(g);
+    }
+
+    // plot 2: each run's context over its span, one lane per role; a run that did not end well gets a marked end
+    {
+      const lane = 74, B = 22, H = t.roles.length * lane + B + 6;
+      const peak = Math.max(50000, ...t.runs.map(r => r.peak));
+      const g = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'mz-tele__svg', role: 'img', 'aria-label': 'Kontextus futásonként, szerepenként egy sáv' });
+      g.append(axis(H, B));
+      t.roles.forEach((role, li) => {
+        const top = 6 + li * lane, base = top + lane - 8;
+        const Y = v => base - v / peak * (lane - 18);
+        const lanePeak = Math.max(0, ...t.runs.filter(x => x.role === role).map(x => x.peak));
+        g.append(svg('text', { class: 'mz-tele__lane', x: 4, y: top + 14 }, ROLE_HU[role] || role), svg('line', { class: 'mz-tele__grid', x1: L, x2: W - R, y1: base, y2: base }),
+          svg('line', { class: 'mz-tele__grid', x1: L, x2: W - R, y1: Y(peak), y2: Y(peak) }), svg('text', { class: 'mz-tele__lane', x: W - R + 6, y: Y(peak) + 4 }, Math.round(peak / 1000) + 'k'),
+          svg('text', { class: 'mz-tele__end', x: W - R + 6, y: base - 2 }, 'csúcs ' + Math.round(lanePeak / 1000) + 'k'));
+        for (const r of t.runs.filter(x => x.role === role)) {
+          const pts = r.ctx.length ? r.ctx : [[r.start, 0], [r.end, 0]];
+          const d = 'M' + X(tms(pts[0][0])).toFixed(1) + ' ' + base + ' ' + pts.map(p => 'L' + X(tms(p[0])).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ') + ' L' + X(tms(pts[pts.length - 1][0])).toFixed(1) + ' ' + base + ' Z';
+          const tip = r.id + ' (' + (r.nn || '') + ', ' + r.attempt + '. kísérlet) · ' + hhmm(tms(r.start)) + '–' + hhmm(tms(r.end)) + ' · ' + r.turns + ' kör · ' + (r.cost != null ? '$' + r.cost.toFixed(2) : '—') + ' · csúcs ' + Math.round(r.peak / 1000) + 'k · ' + r.ended;
+          g.append(svg('g', { class: 'mz-tele__run' + (r.ok ? '' : ' mz-tele__run--bad'), 'data-run': r.id }, svg('title', {}, tip),
+            svg('path', { class: 'mz-tele__area ' + roleCls(role), d }),
+            r.ok ? null : svg('text', { class: 'mz-tele__bad', x: X(tms(r.end)), y: top + 14, 'text-anchor': 'middle' }, '✕ ' + r.id)));
+        }
+      });
+      $('tele-ctx').append(g);
+    }
+    $('tele-table').append(el('thead', {}, el('tr', {}, ...['szerep', 'futás', 'kezdet', 'vége', 'kör', 'költség', 'csúcs', 'vége így'].map(h => el('th', { text: h })))),
+      el('tbody', {}, t.runs.map(r => el('tr', { 'data-state': r.ok ? '' : 'alert' }, ...[ROLE_HU[r.role] || r.role, r.id, hhmm(tms(r.start)), hhmm(tms(r.end)), String(r.turns), r.cost != null ? '$' + r.cost.toFixed(2) : '—', Math.round(r.peak / 1000) + 'k', r.ended].map(v => el('td', { text: v }))))));
+  }
+
   // ------------------------------------------------------------------ the whole board
   function update() {
     S.ws.target = wsTarget();
     S.assembled = E.assemble(prompt(), { target: S.ws.target });
-    renderHead(); renderIso(); renderWorklines(); renderMerge(); renderFence(); renderPackbar(); renderSwitches(); renderGate(); renderPath();
+    renderHead(); renderIso(); renderWorklines(); renderWorkpoint(); renderMerge(); renderFence(); renderPackbar(); renderSwitches(); renderGate(); renderStack(); renderPath();
     syncSession(); renderMods(); renderPreflight(); renderCommand();
     persist();
   }
@@ -539,7 +757,8 @@
       const info = [where, s.pack, s.model, s.turns + ' kör', s.tools + ' eszköz', s.refusals ? s.refusals + ' tiltás' : '', s.lastTool ? '› ' + s.lastTool : '', fired, s.tri.why].filter(Boolean).join(' · ');
       ul.append(el('li', { title: s.id + (s.lastPrompt ? '\n' + s.lastPrompt : '') + (s.ticket ? '\njegy: ' + s.ticket : '') },
         el('span', { class: 'fui-chip', 'data-state': st, 'data-triage': s.tri.state, text: chip }), el('span', { text: info }),
-        s.live && s.working && !s.stopPending ? el('button', { type: 'button', class: 'fui-btn', 'data-andon': s.id, title: 'A futó kör leállítása', text: '■ Állj' }) : el('span', {})));
+        s.live && s.working && !s.stopPending ? el('button', { type: 'button', class: 'fui-btn', 'data-andon': s.id, title: 'A futó kör leállítása', text: '■ Állj' }) : el('span', {}),
+        sessionActs(s.id, true)));
     }
   }
   // ------------------------------------------------------------------ 05 TANULÁS (P4): measured packs (E5), proposals (E12)
@@ -648,7 +867,10 @@
   function stream() {
     if (!W.EventSource) return;
     const es = new EventSource('/api/stream');
-    es.addEventListener('link', ev => { try { S.link = JSON.parse(ev.data).sessions || []; S.linkOn = true; renderLinked(); renderRun(); } catch (e) { /* a broken frame */ } });
+    es.addEventListener('link', ev => {
+      try { S.link = JSON.parse(ev.data).sessions || []; S.linkOn = true; renderLinked(); renderRun(); renderAgents(); } catch (e) { return; /* a broken frame */ }
+      if (S.trailId) api('trail?session=' + encodeURIComponent(S.trailId)).then(t => { if (S.trailId === t.id) { S.trail = t; renderTrail(); } }).catch(() => {});
+    });
     es.onerror = () => { S.linkOn = false; renderLinked(); };
   }
 
@@ -657,6 +879,7 @@
       { hu: '01 Hol fut', key: '1', run: () => focusZone(1) }, { hu: '02 Mit kérsz', key: '2', run: () => focusZone(2) },
       { hu: '03 Hogyan induljon', key: '3', run: () => focusZone(3) }, { hu: '04 Mi fut most', key: '4', run: () => focusZone(4) },
       { hu: '05 Mit tanultunk', key: '5', run: () => focusZone(5) },
+      { hu: '06 Telemetria (éjszaka)', key: '6', run: () => focusZone(6) },
       { hu: 'Teljes Kokpit', key: 'K', run: openKokpit }, { hu: 'Frissítés', key: 'R', run: () => refresh(true) },
       { hu: 'Ellenőrzés (check-start, check-catalog)', key: '', run: runChecks }, { hu: 'Riasztások', key: '', run: () => openOverlay('alarms') },
       { hu: 'Parancs másolása', key: '', run: () => S.cmd && copy(S.cmd.text, 'A parancs') }, { hu: 'Prompt másolása', key: '', run: () => copy($('prompt-out').textContent, 'A prompt') },
@@ -695,7 +918,7 @@
     }
     const t = e.target, typing = t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.isContentEditable);
     if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (/^[1-5]$/.test(e.key)) { e.preventDefault(); focusZone(Number(e.key)); }
+    if (/^[1-6]$/.test(e.key)) { e.preventDefault(); focusZone(Number(e.key)); }
     else if (e.key === '/') { e.preventDefault(); $('req').focus(); }
     else if (e.key === 'k' || e.key === 'K') { e.preventDefault(); openKokpit(); }
     else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); const r = $('worklines').querySelector('[aria-current="true"]') || $('worklines').querySelector('.fui-menu__row'); if (r) { r.focus(); r.scrollIntoView({ block: 'nearest' }); } }
@@ -747,7 +970,9 @@
     }
     const [ss, nt] = await Promise.all([get('sessions', S.sessions), all ? get('night', S.night) : Promise.resolve(S.night)]);
     S.sessions = ss; S.night = nt;
-    renderRun();
+    if (all) S.agents = await get('agents', S.agents);
+    if (S.trailId) S.trail = await get('trail?session=' + encodeURIComponent(S.trailId), S.trail);
+    renderRun(); renderAgents(); renderTrail();
     if (all) { update(); tick($('readouts')); loadLearn(); }
   }
 
@@ -775,6 +1000,11 @@
     $('lane-form').addEventListener('submit', addLane);
     $('mod-profile').addEventListener('change', e => { const p = S.profiles.find(x => x.id === e.target.value); M.applyProfile(S.pack, p || null); changed(true); if (p) toast('Mod profil: ' + p.title); });
     $('linked').addEventListener('click', e => { const b = e.target.closest('[data-andon]'); if (b) andon(b.getAttribute('data-andon')); });
+    // P6 E1 + E4: the session acts (cards, linked, background list, the timeline's close)
+    for (const id of ['sessions', 'linked', 'agents', 'trail']) $(id).addEventListener('click', e => {
+      const c = e.target.closest('[data-copy]'); if (c) { copy(c.getAttribute('data-copy'), 'A parancs'); return; }
+      const t = e.target.closest('[data-trail]'); if (t) toggleTrail(t.getAttribute('data-trail'));
+    });
     $('pal-in').addEventListener('input', () => { palSel = 0; renderPalette(); });
     for (const b of D.querySelectorAll('[data-close]')) b.addEventListener('click', closeOverlays);
     for (const o of D.querySelectorAll('.mz-overlay:not(.mz-overlay--kp)')) o.addEventListener('click', e => { if (e.target === o) closeOverlays(); });
@@ -803,8 +1033,11 @@
     if (segs.level) segs.level.set(S.ws.level, true);
     await loadEnv();
     S.rules = await api('rules').catch(() => null);
-    renderRun(); renderLaunches(); renderLinked(); renderRules(); stream(); loadLearn();
+    renderRun(); renderLaunches(); renderLinked(); renderRules(); stream(); loadLearn(); loadAgents();
     scheduleGate(0);
+    $('tele-night').addEventListener('change', e => loadTele(e.target.value));
+    loadTele();
+    setInterval(() => { if (!D.hidden && S.tele && S.tele.available && S.tele.night === S.tele.nights[S.tele.nights.length - 1]) loadTele(S.tele.night); }, 120000);
     if (FUI.mosaic) { try { FUI.mosaic.mount({ amount: 0.35, glow: 0.12, cell: 6, avoid: '.mz-zone, .mz-head, [data-fui-avoid]' }); } catch (e) { /* decoration only */ } }
   }
 

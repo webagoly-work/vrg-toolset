@@ -14,7 +14,7 @@ node Vezerlomezo/test/verify.js           lint + node tests + headless page chec
 **P1 starts nothing.** INDÍTÁS (or Enter at GO) copies the command; you paste it into a terminal, then paste the prompt
 (⧉ Prompt). The only write is a launch pack (`control/launch/<id>.json`, the old copy goes to `_previous/` first).
 
-## The four zones
+## The zones
 
 | Zone | Key | What it shows | Source |
 |---|---|---|---|
@@ -22,7 +22,9 @@ node Vezerlomezo/test/verify.js           lint + node tests + headless page chec
 | 01 HOL | 1, M | the work point as five stacked iso slabs (machine → root → repo/worktree → branch → folder), the work lines, the fence | `lib/worklines.js`, FUI iso |
 | 02 MIT | 2, /, K | launch pack, the request, the Előszűrő's verdict, the Kokpit's switches (level, presets, ⇱ the full Kokpit), the Útvonal | `PromptHarness` engine + path, `Prefilter` |
 | 03 HOGYAN | 3, Enter | account, model, target, the Autonómia × Mélység pad (permission mode × effort), mods, Előrepülés (Go / No-Go), the command | `model.js` |
-| 04 FUTÁS | 4 | session cards (waiting on a permission first), the night driver's roles, the top Divergencia signals | `SessionWatch`, `tools/night`, `tools/divergence.js` |
+| 04 FUTÁS | 4 | session cards (waiting on a permission first) with ⏵ Munkavászon, the linked sessions and their Idővonal, *Háttér · claude agents*, the night driver's roles, the top Divergencia signals | `SessionWatch`, `claude agents`, `lib/link.js`, `tools/night`, `tools/divergence.js` |
+| 05 TANULÁS | 5 | measured packs, run verdicts, proposals (P4) | `lib/runs.js`, `lib/learn.js` |
+| 06 TELEMETRIA | 6 | one night: cost per role over the usage windows, context per run, totals, a table | `lib/telemetry.js`, `<full>\night` |
 
 Ctrl+K opens the command palette; Esc closes any overlay. The full Kokpit (K) is the very same `cockpit.js`, mounted on this
 board's workspace: what you change there is here when you come back.
@@ -59,7 +61,8 @@ accepted; a `cwd` with `..` or an absolute path falls back to `.`; a file of ano
 | `lib/launch.js` · `lib/link.js` | P2: launch tickets · the vrg-link sessions and the andon |
 | `lib/rules.js` · `lib/lanes.js` | P3: flight rules · work lanes (the triage and the merge checklist are in `model.js`) |
 | `lib/runs.js` · `lib/learn.js` | P4: revisions and run records · proposals |
-| `test/` | `model.test.js`, `lib.test.js`, `serve.test.js`, `launch.test.js`, `link.test.js`, `rules.test.js`, `lanes.test.js`, `learn.test.js` (`node --test`), `verify.js` (all of it + headless) |
+| `lib/workpoint.js` · `lib/stack.js` · `lib/telemetry.js` · `lib/agents.js` | P6: work point files · Stack anchors · night telemetry · `claude agents` |
+| `test/` | `model.test.js`, `lib.test.js`, `serve.test.js`, `launch.test.js`, `link.test.js`, `rules.test.js`, `lanes.test.js`, `learn.test.js`, `p6.test.js` (`node --test Vezerlomezo/test/*.test.js`), `verify.js` (all of it + headless) |
 
 ## P2: launch, link, andon
 
@@ -104,7 +107,24 @@ Tests: `test/launch.test.js`, `test/link.test.js`, `launcher/test/ticket-selftes
   **⧉ Q-sor** copies a row for `Stack/DECISIONS.md` (written only through the Stack's gateway).
 - In `--fixtures` the runs start from `fixtures/runs/` (two revisions of go-mobile, the newer one worse) in a temp folder.
 
+## P6: context and sight
+
+- **Work point** (E8): a work line's root may hold `.vrg-workpoint.json` (`vrg-workpoint` v1: pack, profile, note; ignored by
+  git). Choosing the line selects that pack and ModKit profile; **⤓ Legyen ez a sajátja** writes the current ones
+  (`POST /api/workpoint`). Lines with one show ▣ in Munkavonalak.
+- **Stack-first** (E14): under the gate, the request's VRG Stack anchors (`GET /api/stack?q=`, read only through
+  `Stack/lib/query.js`; without `Stack/out` the panel says so). Tick *a munkamenet kapja* and the anchors to send: they go on the
+  ticket (`prompt.stack` in the pack), and vrg-link 0.2.0 adds them to the session's system prompt (`prompt.compose`).
+- **Telemetry** (E13): 06 TELEMETRIA reads `<full>\night\state\spend.tsv` and the run logs. A night is named by its morning
+  (12:00 to 12:00). The cost plot steps at each finished run, the bands are the usage windows with `$spent / $budget`; the context
+  plot is one lane per role, a dashed run ended badly (capped, error). Every mark has a tooltip; *Táblázat* lists the runs.
+- **Sessions** (E1, E4): `claude agents --json --all` (`GET /api/agents`, 15 s) marks the cards it knows and lists the others
+  under *Háttér*; ⧉ attach / ⧉ logs copy the command (the board never attaches). ⏵ Munkavászon opens SessionCanvas at
+  `#s=<uuid>` (start it with START O → N). A linked session's **▸ Idővonal** draws its last 60 vrg-link reports
+  (`GET /api/trail?session=`).
+- Fixtures: `fixtures/stack.json`, `fixtures/night-telemetry/` (night 2026-12-03, 11 runs, one capped), `fixtures/agents.json`.
+
 ## Next (from the plan)
 
 Also open: per-pack fences enforced by vrg-guard, the ModKit block builder,
-the other extensions in the plan.
+E9 containment, E10 phone mirror, E11 voice (P7+).

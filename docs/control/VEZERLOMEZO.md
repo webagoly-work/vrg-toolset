@@ -122,26 +122,29 @@ Without H: (cloud, tests) the server runs on `Vezerlomezo/fixtures/` (`VRG_FIXTU
 
 | # | Idea | Learnt from | Our piece it builds on |
 |---|---|---|---|
-| E1 | **Integrate, don't duplicate, Agent View**: list background sessions from `claude agents` beside ours | Anthropic's Agent View (May 2026) and the desktop redesign for parallel agents | `sessions.js`, SessionWatch |
+| E1 ✓ P6 | **Integrate, don't duplicate, Agent View**: list background sessions from `claude agents` beside ours | Anthropic's Agent View (May 2026) and the desktop redesign for parallel agents | `sessions.js`, SessionWatch |
 | E2 ✓ P3 | **One worktree per task**: "+ Új munkavonal" makes the branch + worktree by the naming rule, starts the session there, ends with a merge checklist | Canopy, FleetCode, 1code, multiagent-terminal (worktree per agent) | worklines rule, `vrg-band` worktree detection |
 | E3 ✓ P3 | **Triage colours**: blocked on approval / stalled / burning budget / done | claudectl | SessionWatch's facts |
-| E4 | **Replay and timeline** of any session from the card | agents-observe, disler's hooks observability | SessionCanvas (Munkavászon) — link, don't rebuild |
+| E4 ✓ P6 | **Replay and timeline** of any session from the card | agents-observe, disler's hooks observability | SessionCanvas (Munkavászon) — link, don't rebuild |
 | E5 ✓ P4 | **Launch packs versioned and measured**: each run records outcome (tests, refusals, cost, rework); compare two presets on the same task | Langfuse (versions + labels), Braintrust (evals before shipping), promptfoo (prompt tests in files) | Kokpit presets, night driver (a fixed part re-run is an eval) |
 | E6 ✓ P3 | **Flight rules**: conditions → actions written down (cost > X ⇒ pause; refusals > N ⇒ stop and ask), executed by `vrg-link` | Mission-control flight rules, Go/No-Go polls | `vrg-guard`, preflight |
 | E7 ✓ P2 | **Master caution + andon**: one stop for every live session | Aviation master caution, Toyota andon | `vrg-link` + `$.turn.abort` |
-| E8 | **Per-folder work point file** (`.vrg-workpoint.json`): entering a work line selects its launch pack and mod profile | direnv / mise (per-directory environment) | ModKit profiles, `vrg-band` |
+| E8 ✓ P6 | **Per-folder work point file** (`.vrg-workpoint.json`): entering a work line selects its launch pack and mod profile | direnv / mise (per-directory environment) | ModKit profiles, `vrg-band` |
 | E9 | **Containment as a target**: run an untrusted or risky prompt in the disposable VM | — (extrapolation) | `Containment/` |
 | E10 | **Phone mirror**: the Futás band and the preflight on M74 Átnézés / the Figyelő Lap; answer A/B/C there | — | M74 plan, `vrg://sheets/figyelo` |
 | E11 | **Voice into the request box**, the Előszűrő judging the dictation as it arrives | — | `Voice/`, Előszűrő |
 | E12 ✓ P4 | **The self-improving loop**: refusals, divergences and META-LOG protocols proposed back as new switches or guard rules (Q rows) | — (MULTI-LEVEL-CONTROL M7) | Divergence, `tools/night/PROTOCOLS.md` |
-| E13 | **Telemetry plots** for long runs (tokens, cost, context fill over a night) | NASA Open MCT | `docs/research/openmct-spike` |
-| E14 | **Stack-first station**: the request's Stack anchors shown before launch, injected through a mod (`prompt.compose`) | — | `Stack/stack.js`, Prefilter anchors |
+| E13 ✓ P6 | **Telemetry plots** for long runs (tokens, cost, context fill over a night) | NASA Open MCT | `docs/research/openmct-spike` |
+| E14 ✓ P6 | **Stack-first station**: the request's Stack anchors shown before launch, injected through a mod (`prompt.compose`) | — | `Stack/stack.js`, Prefilter anchors |
 
 The progression: **P1** see and compose (one place to decide) → **P2** launch and link (the field acts, sessions report back)
 → **P3** steer many (worktree lanes, triage, flight rules, andon; built) → **P4** learn (measured packs, the self-improving loop; built).
 → **P5** night economy (built 2026-12-03; its first real night on Windows is pending): make the unattended night driver
 (`tools/night`, `tools/driver`) cheaper and safe to leave alone, using what P3 and P4 built (flight rules for budgets,
 measured packs per part type). The rules are data in `tools/night/economy.json`; `tools/night/PROTOCOLS.md` P12, P15, P17.
+→ **P6** context and sight (built 2026-12-03 in the cloud; its Windows checks are pending): a work line remembers its pack
+(E8), the session starts where the Stack says the work lives (E14), a night can be read afterwards (E13), and the board
+shows what Claude Code itself runs, with a timeline per linked session (E1, E4). E9, E10 and E11 are left for P7+.
 
 **P5 source.** A cost review of the overnight review driver, done in the local H: session on 2026-12-03 at the Founder's
 request (nights 2026-11-30 and 2026-12-02/03; the review itself is on the PC at
@@ -190,7 +193,11 @@ hour while running). About $160 of work is left, about $129 with the items below
 | VM-18 ✓ | **A budget per usage window.** `economy.json` `windows` (anchor 21:00, 5 h) and `budget` ($60 per window, $12 per hour, waits of at most 60 min, then ask again). `run-night.ps1` appends each finished run's cost to `<night>\state\spend.tsv` (both roles) and asks `economy.js gate` before each part; closing runs are never held. A daily `VRG night anchor` task (`night-anchor.ps1`, one Haiku line) starts the windows at 21:00; `start-night -NoAnchor` removes it. It is a flight rule of the night rather than of `control/flight-rules.json`, because night runs report through their result lines, not vrg-link | 5 |
 | VM-19 ✓ | **Model, effort and cap per run.** `economy.json` `profiles` + `assign`: quality parts Opus high, `--max-budget-usd` 9; small parts (launcher, tools, weather, stack-rest, voice: under 450 kB each) and the catch-up Sonnet high, 5; the observer Sonnet medium, 5; closing runs 8. A part in `parts.json` may name its own `profile`; `-Model` / `-Effort` override all. A run stopped by its cap is marked `<id>.capped` and not retried that night. The log line names the profile; measure the saving with E5's run records before changing the numbers | 5 |
 | VM-20 ✓ | **Fewer wasted turns.** `economy.json` `allow` goes into the generated settings (the deny rules still win); `node tools/night/economy.js denied <logs dir>` lists a night's denied command shapes from the result lines' `permission_denials`, to extend it from night 2's 225. Before a quality part whose test hint is a command line, the driver runs it once per worktree state (`<night>\state\baselines\`, up to 10 min) and appends the result to the prompt. Quality gets `JAVA_HOME` = `{full}\tools\jdk-21`, its `bin` on PATH and `JAVA_TOOL_OPTIONS=-Djavax.net.ssl.trustStoreType=Windows-ROOT` when that folder exists | 5 |
-| VM-21+ | The rest of E1–E14 in the Founder's order | 6+ |
+| VM-21 ✓ | E8 work points: `Vezerlomezo/lib/workpoint.js`, `.vrg-workpoint.json` (`vrg-workpoint` v1: pack, profile, note) in a work line's root, ignored by git. Choosing the line selects its pack and profile; **⤓ Legyen ez a sajátja** writes it (`POST /api/workpoint`, token; fixtures keep it in memory). A line with one shows ▣ in Munkavonalak | 6 |
+| VM-22 ✓ | E14 Stack-first: `lib/stack.js` asks `Stack/lib/query.js` read only (`readOnly()`, 8 s, cached) for the request's anchors (`GET /api/stack?q=`); the panel under the gate ticks which ride along. A pack's `prompt.stack {inject, pick}` puts them on the ticket (`ticket.stack`), the claim returns them, and **vrg-link 0.2.0** adds them as a `prompt.compose` section (`vrg-link:stack`, scope session). Preflight: warn when inject is on without vrg-link. Fixtures: `fixtures/stack.json` | 6 |
+| VM-23 ✓ | E13 telemetry: `lib/telemetry.js` reads `<full>\night\state\spend.tsv` and `logs\<role>\*.jsonl` (context per turn = input + cache read + cache write, deduped by message id; turns, cost, duration and the end from the result line; a log's year from its ledger line). **06 TELEMETRIA** (key 6): cumulative cost per role over the usage windows with their spend against the budget, each run's context as an area per role lane (a failed or capped run dashed and named), the totals and a table. Series colours are the FUI chart tokens `--fui-series-1/2`. `GET /api/telemetry?night=` | 6 |
+| VM-24 ✓ | E1 + E4: `lib/agents.js` runs `claude agents --json --all` (15 s cache, never attach; folder name only) → `GET /api/agents`; cards it knows carry a terminál/háttér chip and **⧉ attach**, the rest are listed under *Háttér · claude agents* with ⧉ logs / ⧉ attach (copied, never run). Every session gets **⏵ Munkavászon** (`#s=<uuid>`, the port from the START registry), and a linked one **▸ Idővonal**: `lib/link.js` keeps its last 60 reports (`GET /api/trail?session=`), drawn as a strip with refusals, rules and the andon in the status inks | 6 |
+| VM-25+ | E9 containment target, E10 phone mirror, E11 voice, in the Founder's order | 7+ |
 
 ## 8. Open decisions
 

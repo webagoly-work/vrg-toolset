@@ -47,6 +47,7 @@
     <div class="mz-layer" id="layer-note" aria-live="polite"></div>
     <h3 class="fui-label fui-label--strong mz-sub">Munkavonalak <span class="mz-key">M</span></h3>
     <ul class="fui-menu mz-wl" id="worklines" role="listbox" aria-label="Munkavonalak"></ul>
+    <div class="mz-wp" id="workpoint" aria-live="polite"></div>
     <form class="mz-newlane" id="lane-form" autocomplete="off">
       <input class="mz-input" id="lane-name" placeholder="új munkavonal (pl. m70-terkep)" aria-label="Új munkavonal neve" maxlength="60">
       <button type="submit" class="fui-btn" id="lane-add" title="Ág wt/&lt;név&gt; + worktree .claude/worktrees/&lt;név&gt;, a mainből">+ Új munkavonal</button>
@@ -72,6 +73,7 @@
     <textarea id="req" class="mz-req" rows="6" spellcheck="false" placeholder="Írd ide, mit kérsz a munkamenettől…"></textarea>
 
     <div class="mz-gate" id="gate" aria-live="polite"></div>
+    <div class="mz-stack" id="stack" aria-live="polite"></div>
 
     <div class="mz-switches">
       <div class="mz-switches__top">
@@ -136,6 +138,9 @@
         <div class="mz-andon-head"><h3 class="fui-label fui-label--strong">Kapcsolt · vrg-link</h3>
           <button type="button" class="fui-btn mz-andon-all" id="andon-all" title="Minden élő, kapcsolt munkamenet futó körét leállítja">■ MINDENT LEÁLLÍT</button></div>
         <ul class="mz-linked" id="linked" aria-live="polite"></ul>
+        <div class="mz-trail" id="trail" hidden></div>
+        <h3 class="fui-label fui-label--strong mz-sub">Háttér · claude agents</h3>
+        <ul class="mz-agents" id="agents"></ul>
         <div class="mz-andon-head"><h3 class="fui-label fui-label--strong mz-sub">Repülési szabályok</h3>
           <button type="button" class="fui-btn" id="rules-save" disabled>Mentés</button></div>
         <ul class="mz-rules" id="rules"></ul>
@@ -164,6 +169,22 @@
         <ul class="mz-props" id="proposals" aria-live="polite"></ul>
       </div>
     </div>
+  </section>
+
+  <!-- 06 TELEMETRIA: a long unattended run over a night (E13) -->
+  <section class="mz-zone mz-run fui-frame" id="telemetria" data-zone="6" data-fui-avoid aria-labelledby="telemetria-t">
+    <span class="fui-frame__code"><b>06</b>//TELEMETRIA</span>
+    <span class="fui-frame__meta" id="tele-meta">ÉJSZAKA · KÖLTSÉG · KONTEXTUS</span>
+    <h2 class="mz-h" id="telemetria-t">Mit csinált az éjszaka</h2>
+    <div class="mz-tele__bar">
+      <label class="fui-label" for="tele-night">Éjszaka</label>
+      <select id="tele-night" class="mz-select"></select>
+      <dl class="mz-read mz-tele__totals" id="tele-totals"></dl>
+    </div>
+    <div class="mz-tele__legend" id="tele-legend"></div>
+    <figure class="mz-tele__fig"><figcaption class="fui-label">Költség, összesítve · usage-ablakonként a keret</figcaption><div id="tele-cost" class="mz-tele__plot"></div></figure>
+    <figure class="mz-tele__fig"><figcaption class="fui-label">Kontextus futásonként · ezer token</figcaption><div id="tele-ctx" class="mz-tele__plot"></div></figure>
+    <details class="mz-tele__table"><summary class="fui-label">Táblázat</summary><div class="mz-scroll"><table class="mz-table" id="tele-table"></table></div></details>
   </section>
 </main>
 

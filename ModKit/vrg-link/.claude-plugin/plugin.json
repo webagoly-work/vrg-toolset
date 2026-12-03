@@ -1,6 +1,6 @@
 {
   "name": "vrg-link",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": { "name": "VRG" },
   "license": "UNLICENSED",
   "description": "Links a session to the Vezérlőmező board on this PC: reports its start, prompts, turns and tool calls (refusals counted), takes the prompt of a board launch ticket, and stops the running turn when the board's andon is pulled.",

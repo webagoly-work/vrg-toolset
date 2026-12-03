@@ -36,6 +36,10 @@
   --fui-mosaic-4: #6d7fd6;
   --fui-mosaic-5: #b35c9a;
 
+  /* data identity in charts only (never status): series 1 and 2, checked for colour-blind separation on the dark surface */
+  --fui-series-1: #4a9fe0;
+  --fui-series-2: #d9822b;
+
   /* ---- derived: text at several opacities ---- */
   --fui-text-1: color-mix(in srgb, var(--fui-ink) 94%, transparent);
   --fui-text-2: color-mix(in srgb, var(--fui-ink) 68%, transparent);

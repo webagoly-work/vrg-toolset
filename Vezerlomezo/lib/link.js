@@ -5,11 +5,12 @@
 //   K.andon(target, note?) → { ok, n }     target: a session id or '*' (every live session); the next ping aborts the turn
 //   K.list() → [session]                   newest first; live = a report in the last 20 s
 //   K.subscribe(fn) → unsubscribe          fn(list) after every change (the SSE stream)
+//   K.trail(id) → { ok, id, events }         P6 E4: the session's last 60 reports (pings left out) for the timeline; null id → ok:false
 'use strict';
 
 const KINDS = ['start', 'prompt', 'turn-start', 'turn-end', 'tool', 'ping', 'end'];
 const { fire } = require('./rules.js');
-const LIVE_MS = 20000, KEEP = 40;
+const LIVE_MS = 20000, KEEP = 40, TRAIL = 60;
 const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 const SID = /^[A-Za-z0-9_-]{6,80}$/;
 
@@ -33,7 +34,7 @@ function createLink({ now = () => Date.now(), rules = () => [] } = {}) {
     if (!s) {
       s = { id: b.session, cwd: '', ticket: '', pack: '', model: '', startedAt: now(), lastAt: now(), turn: null, turns: 0, tools: 0, refusals: 0,
         lastTool: '', lastPrompt: '', lastEnd: '', stop: false, stops: 0, note: '', ended: false,
-        turnAt: 0, actAt: now(), turnTools: 0, turnRefusals: 0, firedTurn: [], fired: [], refusalsByTool: {}, firedCount: {} };
+        turnAt: 0, actAt: now(), turnTools: 0, turnRefusals: 0, firedTurn: [], fired: [], refusalsByTool: {}, firedCount: {}, trail: [] };
       sessions.set(b.session, s);
       if (sessions.size > KEEP) { const oldest = [...sessions.values()].sort((x, y) => x.lastAt - y.lastAt)[0]; sessions.delete(oldest.id); }
     }
@@ -47,11 +48,19 @@ function createLink({ now = () => Date.now(), rules = () => [] } = {}) {
     else if (b.kind === 'turn-end') { s.turn = null; s.turns++; s.lastEnd = str(b.reason, 20); s.stop = false; }   // a stop meant for this turn must not hit the next one
     else if (b.kind === 'tool') { s.tools++; s.turnTools++; s.lastTool = str(b.tool, 60); if (b.denied) { s.refusals++; s.turnRefusals++; s.refusalsByTool[s.lastTool || '?'] = (s.refusalsByTool[s.lastTool || '?'] || 0) + 1; } }
     else if (b.kind === 'end') { s.ended = true; s.turn = null; }
+    if (b.kind !== 'ping') {
+      const t = { at: now(), kind: b.kind };
+      if (b.kind === 'tool') { t.tool = str(b.tool, 60); if (b.denied) t.denied = true; }
+      else if (b.kind === 'turn-end') t.reason = str(b.reason, 20);
+      else if (b.kind === 'prompt') t.text = str(b.text, 80);
+      s.trail.push(t); if (s.trail.length > TRAIL) s.trail.shift();
+    }
     // E6: a flight rule whose condition holds fires once per turn; stop = the andon, warn = a note
     let ruled = false;
     for (const r of fire(s, rules(), now())) {
       s.firedTurn.push(r.id); s.firedCount[r.id] = (s.firedCount[r.id] || 0) + 1; s.fired.push({ id: r.id, action: r.action, at: now() }); if (s.fired.length > 20) s.fired.shift(); ruled = true;
       if (r.action === 'stop') { s.stop = true; s.stops++; }
+      s.trail.push({ at: now(), kind: 'rule', rule: r.id, action: r.action }); if (s.trail.length > TRAIL) s.trail.shift();
       s.note = r.note || ('Repülési szabály: ' + r.id);
     }
     const out = { ok: true, stop: false, note: null };
@@ -64,7 +73,7 @@ function createLink({ now = () => Date.now(), rules = () => [] } = {}) {
   function andon(target, note) {
     const live = list().filter(s => s.live);
     const hit = target === '*' ? live : live.filter(s => s.id === target);
-    for (const v of hit) { const s = sessions.get(v.id); s.stop = true; s.stops++; s.note = str(note, 200) || 'A Vezérlőmező leállította ezt a kört.'; }
+    for (const v of hit) { const s = sessions.get(v.id); s.stop = true; s.stops++; s.note = str(note, 200) || 'A Vezérlőmező leállította ezt a kört.'; s.trail.push({ at: now(), kind: 'andon' }); if (s.trail.length > TRAIL) s.trail.shift(); }
     changed();
     return { ok: true, n: hit.length };
   }
@@ -76,7 +85,13 @@ function createLink({ now = () => Date.now(), rules = () => [] } = {}) {
     return () => { subs.delete(fn); if (!subs.size && timer) { clearInterval(timer); timer = null; } };
   }
 
-  return { event, andon, list, subscribe };
+  function trail(id) {
+    const s = sessions.get(String(id || ''));
+    if (!s) return { ok: false, hu: 'Ezt a munkamenetet a vrg-link nem jelentette.' };
+    return { ok: true, id: s.id, startedAt: s.startedAt, live: now() - s.lastAt < LIVE_MS && !s.ended, events: s.trail.map(t => Object.assign({}, t)) };
+  }
+
+  return { event, andon, list, subscribe, trail };
 }
 
 module.exports = { createLink, LIVE_MS };

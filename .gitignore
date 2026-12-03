@@ -96,3 +96,5 @@ Weather/config/settings.local.json
 tools/anon-check.deny.txt
 Prefilter/.cache/
 Voice/.cache/
+# a work line's own work point (Vezérlőmező E8): which launch pack and mod profile it starts with; per folder, never committed
+.vrg-workpoint.json

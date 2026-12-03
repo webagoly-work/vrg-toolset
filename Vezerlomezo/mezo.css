@@ -183,7 +183,7 @@ body { margin: 0; min-height: 100vh; }
 
 /* 04 FUTÁS: sessions linked by the vrg-link mod, and the andon cord */
 .mz-andon-head { display: flex; flex-wrap: wrap; gap: var(--fui-s2); align-items: center; justify-content: space-between; }
-.mz-andon-all[data-state="alert"], .mz-linked button { color: var(--fui-alert-ink); border-color: var(--fui-alert-ink); }
+.mz-andon-all[data-state="alert"], .mz-linked button[data-andon] { color: var(--fui-alert-ink); border-color: var(--fui-alert-ink); }
 .mz-andon-all:disabled { color: var(--fui-text-3); border-color: var(--fui-line); }
 .mz-linked { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: var(--fui-fs-data); }
 .mz-linked li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--fui-s2); align-items: center; min-width: 0; }
@@ -225,3 +225,68 @@ body { margin: 0; min-height: 100vh; }
 .mz-props .why { color: var(--fui-text-2); overflow-wrap: anywhere; }
 .mz-props .acts { display: flex; flex-wrap: wrap; gap: var(--fui-s1); }
 .mz-props b { overflow-wrap: anywhere; }
+/* P6 E8: the work line's own work point (.vrg-workpoint.json) */
+.mz-wp { display: flex; flex-wrap: wrap; align-items: center; gap: var(--fui-s2); margin-top: var(--fui-s1); font-size: var(--fui-fs-data); min-width: 0; }
+.mz-wp[hidden] { display: none; }
+.mz-wp__txt { flex: 1 1 12ch; min-width: 0; overflow-wrap: anywhere; color: var(--fui-text-3); }
+/* P6 E14: the Stack-first station */
+.mz-stack { display: grid; gap: var(--fui-s1); margin: var(--fui-s2) 0; min-width: 0; font-size: var(--fui-fs-data); }
+.mz-stack__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--fui-s2); }
+.mz-stack__inj { display: inline-flex; align-items: center; gap: 4px; }
+.mz-stack__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; min-width: 0; }
+.mz-stack__list label { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: var(--fui-s2); align-items: baseline; min-width: 0; }
+.mz-stack__list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.mz-stack__list li[data-on="true"] code { color: var(--fui-active-ink); }
+@media (max-width: 520px) { .mz-stack__list label { grid-template-columns: auto auto minmax(0, 1fr); } .mz-stack__list small { grid-column: 3; } }
+/* P6 E13: 06 TELEMETRIA. The two series wear the FUI chart tokens (identity, not status): quality series-1, observer series-2 */
+#telemetria { --mz-q: var(--fui-series-1); --mz-o: var(--fui-series-2); --mz-x: var(--fui-neutral); }
+.mz-tele__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--fui-s2) var(--fui-s4); min-width: 0; }
+.mz-tele__totals { flex: 1 1 auto; }
+.mz-tele__legend { display: flex; flex-wrap: wrap; gap: var(--fui-s4); margin: var(--fui-s2) 0; font-size: var(--fui-fs-data); color: var(--fui-text-2); }
+.mz-tele__key { display: inline-flex; align-items: center; gap: 6px; }
+.mz-tele__key i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; background: currentColor; }
+.mz-tele__key i.mz-s1 { background: var(--mz-q); } .mz-tele__key i.mz-s2 { background: var(--mz-o); } .mz-tele__key i.mz-s3 { background: var(--mz-x); }
+.mz-tele__fig { margin: var(--fui-s2) 0; min-width: 0; }
+.mz-tele__plot { min-width: 0; max-width: 980px; overflow-x: auto; }
+.mz-tele__svg { display: block; width: 100%; min-width: 560px; height: auto; font: 10px var(--fui-mono); overflow: visible; }
+.mz-tele__axis line { stroke: var(--fui-line-strong); stroke-width: 1; }
+.mz-tele__axis text, .mz-tele__lane, .mz-tele__wlabel { fill: var(--fui-text-4); }
+.mz-tele__grid { stroke: var(--fui-line) !important; stroke-dasharray: 2 4; }
+.mz-tele__band { fill: transparent; }
+.mz-tele__band--alt { fill: color-mix(in oklab, var(--fui-text-4) 7%, transparent); }
+.mz-tele__band--over { fill: color-mix(in oklab, var(--fui-alert) 12%, transparent); }
+.mz-tele__line { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.mz-tele__line.mz-s1 { stroke: var(--mz-q); } .mz-tele__line.mz-s2 { stroke: var(--mz-o); } .mz-tele__line.mz-s3 { stroke: var(--mz-x); }
+.mz-tele__dot { stroke: var(--fui-bg); stroke-width: 2; cursor: default; }
+.mz-tele__dot.mz-s1 { fill: var(--mz-q); } .mz-tele__dot.mz-s2 { fill: var(--mz-o); } .mz-tele__dot.mz-s3 { fill: var(--mz-x); }
+.mz-tele__dot:hover { r: 6; }
+.mz-tele__end { fill: var(--fui-text-2); }
+.mz-tele__area { stroke-width: 1.5; fill-opacity: .28; stroke: var(--fui-bg); }
+.mz-tele__area.mz-s1 { fill: var(--mz-q); } .mz-tele__area.mz-s2 { fill: var(--mz-o); } .mz-tele__area.mz-s3 { fill: var(--mz-x); }
+.mz-tele__run:hover .mz-tele__area { fill-opacity: .6; }
+.mz-tele__run--bad .mz-tele__area { stroke: var(--fui-alert-ink); stroke-dasharray: 3 2; }
+.mz-tele__bad { fill: var(--fui-alert-ink); }
+.mz-tele__table .mz-scroll { overflow-x: auto; max-width: 100%; }
+.mz-tele__table table { border-collapse: collapse; width: 100%; font: var(--fui-fs-data)/1.3 var(--fui-mono); }
+.mz-tele__table th, .mz-tele__table td { text-align: left; padding: 3px 8px; border-bottom: var(--fui-hair) solid var(--fui-line); white-space: nowrap; }
+.mz-tele__table th { color: var(--fui-text-4); font-weight: normal; }
+.mz-tele__table tr[data-state="alert"] td { color: var(--fui-alert-ink); }
+#telemetria .mz-empty { color: var(--fui-text-3); font-size: var(--fui-fs-data); }
+/* P6 E1 + E4: a session's acts, the background list (claude agents), one linked session's timeline */
+.mz-card__acts { display: flex; flex-wrap: wrap; gap: var(--fui-s1); margin-top: var(--fui-s1); min-width: 0; }
+.mz-card__acts .fui-btn, .mz-agents .fui-btn { padding: 2px 6px; font-size: var(--fui-fs-label); text-decoration: none; }
+.mz-linked li > .mz-card__acts { grid-column: 2 / -1; margin-top: 0; }
+.mz-agents { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--fui-s1); font-size: var(--fui-fs-data); min-width: 0; }
+.mz-agents li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--fui-s2); min-width: 0; }
+.mz-agents__what { flex: 1 1 14ch; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fui-text-2); }
+.mz-agents__acts { display: inline-flex; gap: 4px; }
+.mz-trail { margin: var(--fui-s2) 0; padding: var(--fui-s2); border: var(--fui-hair) solid var(--fui-line-strong); background: var(--fui-sunk); min-width: 0; }
+.mz-trail[hidden] { display: none; }
+.mz-trail__head { display: flex; justify-content: space-between; align-items: center; gap: var(--fui-s2); }
+.mz-trail__row { position: relative; height: 26px; margin: var(--fui-s2) 10px 2px; border-bottom: var(--fui-hair) solid var(--fui-line); }
+.mz-trail__m { position: absolute; bottom: 2px; transform: translateX(-50%); font: 13px/1 var(--fui-mono); color: var(--fui-text-3); cursor: default; padding: 2px; }
+.mz-trail__m[data-state="alert"] { color: var(--fui-alert-ink); }
+.mz-trail__m[data-state="warn"] { color: var(--fui-warn-ink); }
+.mz-trail__m[data-state="active"] { color: var(--fui-active-ink); }
+.mz-trail__m:hover { color: var(--fui-text-1); }
+.mz-trail__axis { display: flex; justify-content: space-between; gap: var(--fui-s2); font: var(--fui-fs-label)/1.2 var(--fui-mono); color: var(--fui-text-4); }

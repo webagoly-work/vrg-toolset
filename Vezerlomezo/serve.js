@@ -22,10 +22,15 @@
    GET  /api/launches                         the newest tickets
    POST /api/link   { session, kind, … }      VM-08: the vrg-link mod's reports; the answer carries a pending stop (andon) and a note
    POST /api/andon  { target, note, token }  stop the running turn of one linked session, or of every live one ('*')
+   POST /api/workpoint { id, pack, profile, note, token }   P6 E8: write the work line's .vrg-workpoint.json (a dry run in fixtures)
    POST /api/lanes { name, token }           P3 E2: a new work lane (branch wt/<name>, worktree .claude/worktrees/<name>, from main)
    GET  /api/runs?pack= · POST /api/runs/verdict { id, tests, rework, note, token }   P4 E5: run records, per-rev summary
    GET  /api/learn · POST /api/learn { id, decision: accept|reject, token }        P4 E12: proposals, applied on accept
    GET  /api/rules / POST /api/rules { rules, token }   P3 E6: flight rules + triage thresholds (control/flight-rules.json)
+   GET  /api/telemetry?night=yyyyMMdd         P6 E13: a night's runs (context curve, turns, cost) and spend per usage window
+   GET  /api/stack?q=                         P6 E14: the request's VRG Stack anchors (read only; fixtures: fixtures/stack.json)
+   GET  /api/agents                           P6 E1: `claude agents --json --all`, cached 15 s (fixtures: fixtures/agents.json); never attaches
+   GET  /api/trail?session=                   P6 E4: a vrg-link session's last 60 reports, for the timeline strip
    GET  /api/link                            the linked sessions;  GET /api/stream: the same as server-sent events, on every change
    GET  /api/ticket?id=                       vrg-link, at the new session's start: the ticket's prompt, once (then .claimed)
    Launching: only a pack with target "terminal", only with the token /api/config hands out (new on every start), only when the
@@ -44,6 +49,10 @@ const R = require('./lib/rules.js');
 const { createLane } = require('./lib/lanes.js');
 const U = require('./lib/runs.js');
 const A = require('./lib/learn.js');
+const WP = require('./lib/workpoint.js');
+const { createStack } = require('./lib/stack.js');
+const T = require('./lib/telemetry.js');
+const { createAgents } = require('./lib/agents.js');
 const M = require('./model.js');
 const crypto = require('crypto');
 
@@ -92,6 +101,16 @@ function createServer(opts = {}) {
   if (o.fixtures && !o.rulesFile && !fs.existsSync(rulesFile)) R.save(rulesFile, R.DEFAULTS);
   let rules = R.load(rulesFile);
   const link = createLink({ rules: () => rules.rules });
+  const stack = o.stack || createStack({ repo: o.repo, fixtures: o.fixtures });   // P6 E14
+  // P6 E4: the Munkavászon (SessionCanvas) opens one session at #s=<uuid>; its port comes from the START registry (key N)
+  const canvasUrl = () => {
+    try {
+      const m = JSON.parse(fs.readFileSync(path.join(o.repo, 'launcher', 'vrg-menu.json'), 'utf8'));
+      const srv = (m.servers || []).find(x => x && x.id === 'munkavaszon' && x.port);
+      return srv ? 'http://localhost:' + srv.port + '/' : '';
+    } catch (e) { return ''; }
+  };
+  const agents = o.agents || createAgents({ repo: o.repo, fixtures: o.fixtures });   // P6 E1
 
   // P4 E5: run records. Fixtures start from fixtures/runs/ (a measured history) copied to a throwaway folder.
   const runsDir = o.runsDir || (o.fixtures ? path.join(os.tmpdir(), 'vrg-mezo-runs') : path.join(o.full, 'control', 'runs'));
@@ -168,7 +187,32 @@ function createServer(opts = {}) {
   const canSpawn = !o.fixtures && process.platform === 'win32';
   const spawn = o.spawn || ((exe, args) => { const c = require('child_process').spawn(exe, args, { detached: true, stdio: 'ignore', windowsHide: false }); c.unref(); return true; });
 
-  const worklines = () => (o.fixtures ? fixture('worklines') : W.collect({ workRoot: o.workRoot, backupRoot: o.backupRoot, full: o.full, run }));
+  // P6 E8: each local work line carries its .vrg-workpoint.json (read per call; fixtures keep what the page saved in memory)
+  const wpSaved = new Map();
+  const withWorkpoints = list => list.map(w => {
+    if (w.kind !== 'local') return w;
+    const wp = wpSaved.has(w.id) ? wpSaved.get(w.id) : o.fixtures ? (w.workpoint || null) : (w.exists === false ? null : WP.read(w.path));
+    return Object.assign({}, w, { workpoint: wp });
+  });
+  const worklines = () => withWorkpoints(o.fixtures ? fixture('worklines') : W.collect({ workRoot: o.workRoot, backupRoot: o.backupRoot, full: o.full, run }));
+  function saveWorkpoint(body) {
+    const w = worklines().find(x => x.id === body.id);
+    if (!w || w.kind !== 'local') return { ok: false, hu: 'Nincs ilyen helyi munkavonal.' };
+    if (w.alarm === 'backup') return { ok: false, hu: 'BACKUP repó: oda nem írunk.' };
+    if (body.pack && !packList().some(x => x.id === body.pack)) return { ok: false, hu: 'Nincs ilyen csomag: ' + body.pack + '.' };
+    if (body.profile && !src.profiles().some(x => x.id === body.profile)) return { ok: false, hu: 'Nincs ilyen mod profil: ' + body.profile + '.' };
+    const data = { pack: body.pack || '', profile: body.profile || '', note: typeof body.note === 'string' ? body.note : '' };
+    if (o.fixtures) {   // the demo never writes into a work line: the file it would write is kept here
+      const err = WP.check(Object.assign({ format: WP.FORMAT, version: WP.VERSION }, data));
+      if (err.length) return { ok: false, hu: 'Munkapont: ' + err.join('; ') + '.' };
+      const wp = { ok: true, pack: data.pack, profile: data.profile, note: data.note, saved: new Date().toISOString() };
+      wpSaved.set(w.id, wp);
+      return { ok: true, dryRun: true, workpoint: wp, hu: 'Próba: ' + w.name + '\\' + WP.FILE + ' nem íródott ki.' };
+    }
+    const r = WP.write(w.path, data);
+    if (r.ok) wpSaved.delete(w.id);
+    return r.ok ? { ok: true, workpoint: r.workpoint, hu: 'Munkapont mentve: ' + w.name + '\\' + WP.FILE + '.' } : r;
+  }
   const api = {
     situation: () => {
       if (o.fixtures) return fixture('situation');
@@ -186,9 +230,13 @@ function createServer(opts = {}) {
     rules: () => ({ ...rules, metrics: R.METRICS }),
     runs: q => { const pk = /^[a-z0-9][a-z0-9-]{0,63}$/.test(q.get('pack') || '') ? q.get('pack') : ''; const all = U.list(runsDir, { pack: pk, limit: 200 }); return { runs: all.slice(0, 30), summary: U.summary(all) }; },
     learn: () => ({ proposals: proposals() }),
+    telemetry: q => T.read({ nightRoot: o.nightRoot || (o.fixtures ? path.join(o.repo, 'Vezerlomezo', 'fixtures', 'night-telemetry') : path.join(o.full, 'night')), repo: o.repo, night: String(q.get('night') || '') }),
+    stack: q => stack.anchors(String(q.get('q') || '').slice(0, 2000)),
     ticket: q => L.claim(ticketsDir, q.get('id')),
     link: () => ({ sessions: link.list() }),
-    config: () => ({ token, canLaunch: canSpawn, repo: o.fixtures ? 'H:\\VRG\\Full\\Planner_VRG_U100' : o.repo, accountsDir: o.fixtures ? { A: 'C:\\Users\\webag\\.claude', B: 'H:\\VRG\\Full\\home\\claude-account-b' } : o.accountsDir, fixtures: !!o.fixtures }),
+    trail: q => link.trail(q.get('session')),                    // P6 E4: one linked session's timeline
+    agents: () => agents.list(),                                 // P6 E1: claude agents --json --all (read only)
+    config: () => ({ token, canLaunch: canSpawn, repo: o.fixtures ? 'H:\\VRG\\Full\\Planner_VRG_U100' : o.repo, accountsDir: o.fixtures ? { A: 'C:\\Users\\webag\\.claude', B: 'H:\\VRG\\Full\\home\\claude-account-b' } : o.accountsDir, fixtures: !!o.fixtures , canvas: canvasUrl() }),
   };
 
   const send = (res, code, body, type = 'application/json; charset=utf-8') => {
@@ -208,7 +256,7 @@ function createServer(opts = {}) {
   const tokenOk = t => typeof t === 'string' && t.length === token.length && crypto.timingSafeEqual(Buffer.from(t), Buffer.from(token));
   // the preflight again, here, from this server's own facts: what the page saw is not trusted
   const modDirs = () => src.mods().map(m => ({ name: m.name, dir: path.join(o.repo, 'ModKit', m.name) }));
-  function launch(body) {
+  async function launch(body) {
     if (!body || !tokenOk(body.token)) return { ok: false, hu: 'Érvénytelen jelző: töltsd újra a lapot.' };
     const pack = M.readPack(body.pack);
     if (!pack) return { ok: false, hu: 'Ez nem indítócsomag.' };
@@ -218,7 +266,8 @@ function createServer(opts = {}) {
     const gate = pr.text.trim() ? src.gate({ request: pr.text, text: assembled.text, mode: pack.prompt.gateMode }) : null;
     const wls = worklines();
     const sit = api.situation();
-    const checks = M.preflight({ pack, worklines: wls, request: pr.text, check: E.check(E.clean(pr.pick)), gate: gate && gate.ok ? gate : null, mods: src.mods(), accounts: sit.accounts });
+    const sa = pack.prompt.stack.inject && pr.text.trim() ? await stack.anchors(pr.text) : null;   // P6 E14: the Stack again, here
+    const checks = M.preflight({ pack, worklines: wls, request: pr.text, check: E.check(E.clean(pr.pick)), gate: gate && gate.ok ? gate : null, mods: src.mods(), accounts: sit.accounts, anchors: sa && sa.available ? sa.anchors : undefined });
     const acks = Array.isArray(body.acks) ? body.acks.filter(a => typeof a === 'string') : [];
     const v = M.verdict(checks, acks);
     if (v !== 'go') return { ok: false, verdict: v, checks, hu: v === 'nogo' ? 'NO-GO: ' + checks.filter(c => c.state === 'nogo').map(c => c.hu).join(' ') : 'TARTÁS: nyugtázatlan figyelmeztetés: ' + checks.filter(c => c.state === 'warn' && !acks.includes(c.id)).map(c => c.hu).join(' ') };
@@ -226,6 +275,10 @@ function createServer(opts = {}) {
     const made = L.makeTicket({ pack, worklines: wls, accountsDir, repo: o.repo, mods: modDirs(), promptText: gate && gate.ok && gate.prompt ? gate.prompt : assembled.text });
     if (!made.ok) return made;
     made.ticket.rev = U.rev(pack);                              // P4 E5: which revision of the pack ran
+    if (sa && sa.available) {                                   // P6 E14: the chosen anchors ride on the ticket; vrg-link injects them
+      const chosen = M.stackPick(pack, sa.anchors);
+      if (chosen.length) made.ticket.stack = { anchors: chosen, text: stack.injection(chosen) };
+    }
     try { U.snapshot(runsDir, pack, made.ticket.rev); } catch (e) { /* the launch does not depend on it */ }
     const files = L.write(ticketsDir, made);
     let started = false;
@@ -251,7 +304,7 @@ function createServer(opts = {}) {
         }
         if (p.startsWith('/api/')) {
           const fn = api[p.slice(5)];
-          return fn ? send(res, 200, fn(url.searchParams)) : send(res, 404, { ok: false });
+          return fn ? send(res, 200, await fn(url.searchParams)) : send(res, 404, { ok: false });
         }
         const f = FILES[p];
         if (!f) return send(res, 404, 'nincs', 'text/plain; charset=utf-8');
@@ -265,6 +318,11 @@ function createServer(opts = {}) {
         if (p === '/api/gate') return send(res, 200, src.gate({ request: body.request, text: body.text, mode: body.mode }));
         if (p === '/api/packs') { const r = packs.save(o.packsDir, body.pack); return send(res, r.ok ? 200 : 400, r); }
         if (p === '/api/link') return send(res, 200, link.event(body));
+        if (p === '/api/workpoint') {   // P6 E8: the work line's own pack and mod profile (.vrg-workpoint.json in its root)
+          if (!tokenOk(body.token)) return send(res, 400, { ok: false, hu: 'Érvénytelen jelző: töltsd újra a lapot.' });
+          const r = saveWorkpoint(body);
+          return send(res, r.ok ? 200 : 400, r);
+        }
         if (p === '/api/lanes') {   // P3 E2: a new work lane (wt/<name> + .claude/worktrees/<name>, from main); a dry run in fixtures
           if (!tokenOk(body.token)) return send(res, 400, { ok: false, hu: 'Érvénytelen jelző: töltsd újra a lapot.' });
           const r = createLane({ run, workRoot: o.workRoot, plan: M.lanePlan(body.name, worklines()), dryRun: !!o.fixtures });
@@ -296,7 +354,7 @@ function createServer(opts = {}) {
           if (!tokenOk(body.token)) return send(res, 400, { ok: false, hu: 'Érvénytelen jelző: töltsd újra a lapot.' });
           return send(res, 200, link.andon(body.target === '*' ? '*' : String(body.target || ''), body.note));
         }
-        if (p === '/api/launch') { const r = launch(body); return send(res, r.ok ? 200 : 400, r); }
+        if (p === '/api/launch') { const r = await launch(body); return send(res, r.ok ? 200 : 400, r); }
         if (p === '/api/checks') return send(res, 200, { ok: true, checks: await Promise.all([check('check-start.js'), check('check-catalog.js')]) });
         return send(res, 404, { ok: false });
       }

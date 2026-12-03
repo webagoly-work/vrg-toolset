@@ -3,9 +3,12 @@ import type { On } from 'claude-code'
 
 type Post = Record<string, unknown>
 
+// the whole input of a prompt.compose, as the engine would pass it
+const COMPOSE = { model: 'claude-opus-5-5', promptModel: 'claude-opus-5-5', surfaces: ['terminal'], tools: ['Read'], outputStyle: null, traits: [] } as never
+
 // The engine's side: a session, a board on loopback that records each report and answers from `answers`, a clock that
 // moves only when told, and an environment with the launch ticket.
-function engine(on: On, env: Record<string, string>, answers: Post[] = []) {
+function engine(on: On, env: Record<string, string>, answers: Post[] = [], ticket: Post = { ok: true, title: 'GO MOBILE', text: 'GO MOBILE: folytasd' }) {
   const posts: Post[] = []
   const aborted: string[] = []
   const submitted: string[] = []
@@ -18,11 +21,12 @@ function engine(on: On, env: Record<string, string>, answers: Post[] = []) {
   on('turn.abort', (_, e) => { aborted.push(e.turnId); return { value: undefined } })
   on('prompt.submit', (_, e) => { submitted.push(e.text); return { text: e.text } })
   on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('prompt.compose', () => ({ sections: [{ id: 'intro', text: 'You are Claude Code.', scope: 'shared' as const }] }))
   on('env.set', (_, e) => { envSets.push(e.name + '=' + (e.value ?? '')); return { value: { ok: true } } as never })
   on('http.fetch', (_, e) => {
     urls.push(e.url)
     if (e.url.includes('/api/ticket?id=')) {
-      return { value: { status: 200, ok: true, headers: {}, text: JSON.stringify({ ok: true, title: 'GO MOBILE', text: 'GO MOBILE: folytasd' }) } }
+      return { value: { status: 200, ok: true, headers: {}, text: JSON.stringify(ticket) } }
     }
     posts.push(JSON.parse(String(e.init?.body ?? '{}')) as Post)
     const a = answers.shift() ?? { ok: true }
@@ -77,4 +81,21 @@ test('a board URL off loopback falls back to the default', { options: { boardUrl
   await $.session.start({ cwd: '/x', surface: 'terminal', isInteractive: true })
   await w.clock.advance(0)
   expect(w.urls.every(u => u.startsWith('http://127.0.0.1:8820/'))).toBe(true)
+})
+
+test('E14: a ticket with Stack anchors adds one session section to the system prompt', async ($, on) => {
+  const text = '# VRG Stack anchors for this task\n- F:mobile — VRG Mobile (Android app)'
+  const w = engine(on, { VRG_TICKET: '20261203-214005-abcd' }, [], { ok: true, title: 'GO MOBILE', text: 'GO MOBILE: folytasd', stack: text })
+  await $.session.start({ cwd: '/x', surface: 'terminal', isInteractive: true })
+  await w.clock.advance(0)
+  const r = await $.prompt.compose(COMPOSE)
+  expect(r.sections.map(s => s.id)).toEqual(['intro', 'vrg-link:stack'])
+  expect(r.sections[1]).toMatchObject({ scope: 'session', text })
+})
+
+test('E14: without a ticket, or a ticket without anchors, the system prompt is left alone', async ($, on) => {
+  const w = engine(on, { VRG_TICKET: '20261203-214005-abcd' })
+  await $.session.start({ cwd: '/x', surface: 'terminal', isInteractive: true })
+  await w.clock.advance(0)
+  expect((await $.prompt.compose(COMPOSE)).sections.map(s => s.id)).toEqual(['intro'])
 })

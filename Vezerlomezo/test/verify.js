@@ -185,6 +185,40 @@ async function headless() {
         await page.click('#pack-new'); await page.fill('#pack-title', 'Verify csomag'); await page.click('#pack-save'); await page.waitForTimeout(500);
         fs.existsSync(path.join(packsDir, 'verify-csomag.json')) ? ok(tag + 'Mentés writes control/launch/<id>.json') : bad(tag + 'pack not saved');
       }
+      // P6: 06 TELEMETRIA draws the fixture night, the Stack panel answers, key 6 focuses the zone
+      await page.waitForFunction(() => VRGMezoPage.state().tele, null, { timeout: 5000 }).catch(() => {});
+      const tele = await page.evaluate(() => ({ runs: document.querySelectorAll('#tele-ctx .mz-tele__run').length, bad: document.querySelectorAll('#tele-ctx .mz-tele__run--bad').length,
+        lines: document.querySelectorAll('#tele-cost .mz-tele__line').length, dots: document.querySelectorAll('#tele-cost .mz-tele__dot').length, rows: document.querySelectorAll('#tele-table tbody tr').length,
+        night: document.getElementById('tele-night').value, legend: document.getElementById('tele-legend').textContent,
+        q: getComputedStyle(document.querySelector('#tele-cost .mz-tele__line.mz-s1')).stroke, o: getComputedStyle(document.querySelector('#tele-cost .mz-tele__line.mz-s2')).stroke }));
+      tele.runs === 11 && tele.bad === 1 && tele.rows === 11 ? ok(tag + '06: 11 runs drawn, the capped one marked, a table row each') : bad(tag + '06 runs: ' + JSON.stringify(tele));
+      tele.lines === 2 && tele.dots >= 10 && tele.night === '20261203' && /minőség/.test(tele.legend) && /megfigyelő/.test(tele.legend) ? ok(tag + '06: two cumulative cost lines with a legend, night 20261203') : bad(tag + '06 cost: ' + JSON.stringify(tele));
+      tele.q === 'rgb(74, 159, 224)' && tele.o === 'rgb(217, 130, 43)' ? ok(tag + '06: series colours computed (blue quality, orange observer)') : bad(tag + '06 colours: ' + tele.q + ' / ' + tele.o);
+      const fig = await page.$eval('#tele-cost', e => ({ box: e.getBoundingClientRect().width, svg: e.firstElementChild.getBoundingClientRect().width }));
+      fig.box <= vp.width && fig.svg >= 560 ? ok(tag + '06: the plot keeps a readable width (' + Math.round(fig.svg) + ' px) and scrolls inside its box') : bad(tag + '06 plot width ' + JSON.stringify(fig));
+      await page.evaluate(() => document.activeElement && document.activeElement.blur());
+      await page.keyboard.press('6'); await page.waitForTimeout(300);
+      (await page.evaluate(() => !!document.activeElement && !!document.activeElement.closest('#telemetria'))) ? ok(tag + 'key 6 focuses 06 TELEMETRIA') : bad(tag + 'key 6 did not focus the zone');
+      await page.fill('#req', 'GO MOBILE: az M65 második köre a telefonon'); await page.waitForTimeout(1200);
+      const stackN = await page.$$eval('#stack [data-anchor]', n => n.length);
+      stackN > 0 ? ok(tag + 'the Stack panel lists ' + stackN + ' anchor(s) for the request') : bad(tag + 'no Stack anchors');
+      // P6 E1 + E4: agent chips on the cards, the background list, the Munkavászon link, the timeline strip
+      await page.waitForFunction(() => VRGMezoPage.state().agents, null, { timeout: 5000 }).catch(() => {});
+      const ag = await page.evaluate(() => ({ bg: [...document.querySelectorAll('#agents li')].map(li => li.textContent), chips: document.querySelectorAll('#sessions .mz-card__acts .fui-chip').length,
+        canvas: (document.querySelector('#sessions [data-canvas]') || {}).href || '' }));
+      ag.bg.length === 2 && /stack-refresh/.test(ag.bg.join()) && /m65-review/.test(ag.bg.join()) ? ok(tag + 'claude agents: 2 background sessions beside the cards') : bad(tag + 'agents list: ' + JSON.stringify(ag.bg));
+      ag.chips >= 2 ? ok(tag + 'cards known to claude agents carry its chip (' + ag.chips + ')') : bad(tag + 'agent chips: ' + ag.chips);
+      /^http:\/\/localhost:8810\/#s=[0-9a-f-]{36}$/.test(ag.canvas) ? ok(tag + '⏵ Munkavászon opens the session (' + ag.canvas.slice(-12) + ')') : bad(tag + 'canvas link: ' + ag.canvas);
+      await page.click('#linked [data-trail="1111aaaa-0000-4000-8000-000000000001"]'); await page.waitForTimeout(400);
+      const tr = await page.evaluate(() => ({ shown: !document.getElementById('trail').hidden, marks: document.querySelectorAll('#trail .mz-trail__m').length, denied: document.querySelectorAll('#trail .mz-trail__m[data-state="alert"]').length,
+        ink: (() => { const m = document.querySelector('#trail .mz-trail__m[data-state="alert"]'); return m ? getComputedStyle(m).color : ''; })(),
+        warnInk: getComputedStyle(document.querySelector('.fui-chip[data-state="alert"]') || document.body).color }));
+      tr.shown && tr.marks >= 4 && tr.denied >= 1 ? ok(tag + 'Idővonal: ' + tr.marks + ' marks, the refusal in alert') : bad(tag + 'timeline: ' + JSON.stringify(tr));
+      tr.ink && tr.ink !== 'rgb(0, 0, 0)' && tr.ink === tr.warnInk ? ok(tag + 'the refusal mark wears the alert ink (computed)') : bad(tag + 'refusal mark ink ' + tr.ink + ' (alert chip ' + tr.warnInk + ')');
+      await page.click('#trail [data-trail]'); await page.waitForTimeout(200);
+      (await page.$eval('#trail', e => e.hidden)) ? ok(tag + '✕ closes the timeline') : bad(tag + 'the timeline stayed open');
+      const hs2 = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      hs2 > 1 ? bad(tag + 'horizontal scroll after P6 zones: ' + hs2 + ' px') : ok(tag + 'still no horizontal scroll with 06 drawn');
       errors.length ? bad(tag + 'console errors: ' + errors.join(' | ')) : ok(tag + 'no console errors');
       await ctx.close();
     }

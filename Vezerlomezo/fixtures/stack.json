@@ -1,0 +1,14 @@
+{
+  "format": "vrg-mezo-stack-fixture",
+  "version": 1,
+  "note": "A few VRG Stack nodes for the board's demo (--fixtures): matched by words, as the real Stack would answer. Not the Stack itself.",
+  "nodes": [
+    { "id": "F:mobile", "layer": "F", "kind": "feature", "title": "VRG Mobile (Android app)", "path": "Mobile", "state": "live", "brief": "The phone app: kit-core, sketch-core, the board relay (M12), the Atadas list.", "words": ["mobil", "mobile", "android", "apk", "telefon"] },
+    { "id": "L:m65", "layer": "L", "kind": "dev line", "title": "M65 second round: board sync on the phone", "path": "docs/mobile/M65.md", "state": "beta", "brief": "The second round of M65: the phone reads the board and answers A/B/C.", "words": ["m65", "board", "sync", "mobil"] },
+    { "id": "C:Planner/src", "layer": "C", "kind": "code", "title": "Planner core source", "path": "Planner/projects/varler-planner/src", "state": "", "brief": "The Varler Planner's modules; build.js makes one HTML.", "words": ["planner", "terv", "tervezo", "routing", "wiring"] },
+    { "id": "F:route", "layer": "F", "kind": "feature", "title": "PCB-style router and the Topology View", "path": "GO-ROUTE.md", "state": "planned", "brief": "Wiring features of the Planner: the router, the Topology View.", "words": ["route", "router", "vezetek", "topologia", "wiring"] },
+    { "id": "F:night", "layer": "F", "kind": "feature", "title": "The overnight review driver", "path": "tools/night", "state": "live", "brief": "Two roles (quality, observer) part by part; economy.json holds the spending rules (P5).", "words": ["night", "ejszaka", "ejszakai", "driver", "koltseg"] },
+    { "id": "F:vezerlomezo", "layer": "F", "kind": "feature", "title": "Vezérlőmező (AI control field)", "path": "Vezerlomezo", "state": "beta", "brief": "One page: where the session runs, what it is asked, how it starts, what runs now, what was learnt.", "words": ["vezerlo", "vezerlomezo", "mezo", "launch", "inditas"] },
+    { "id": "A:start-registry", "layer": "A", "kind": "decision", "title": "START is the front door: keep its registry current", "path": "launcher/vrg-menu.json", "state": "standing", "brief": "A tool not in vrg-menu.json does not exist; check-start gates a commit.", "words": ["start", "launcher", "menu", "registry", "eszkoz"] }
+  ]
+}

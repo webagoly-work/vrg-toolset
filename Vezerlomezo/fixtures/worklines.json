@@ -50,6 +50,13 @@
     "vsMain": {
       "ahead": 3,
       "behind": 2
+    },
+    "workpoint": {
+      "ok": true,
+      "pack": "go-mobile",
+      "profile": "founder-local",
+      "note": "M65 második kör: a mobil csomaggal",
+      "saved": "2026-12-02T18:10:00.000Z"
     }
   },
   {

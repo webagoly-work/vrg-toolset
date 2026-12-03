@@ -99,7 +99,9 @@ function claim(dir, id, { fs = nodeFs, now = () => Date.now(), maxAgeMs = 15 * 6
   let text;
   try { text = fs.readFileSync(path.join(dir, t.promptFile), 'utf8'); } catch (e) { return { ok: false, hu: 'A prompt fájlja hiányzik.' }; }
   fs.writeFileSync(marker, new Date(now()).toISOString());
-  return { ok: true, id, pack: t.pack, title: t.title, text };
+  // P6 E14: the Stack anchors the board chose, as the text vrg-link adds to the system prompt (prompt.compose)
+  const stack = t.stack && typeof t.stack.text === 'string' ? t.stack.text.slice(0, 6000) : '';
+  return { ok: true, id, pack: t.pack, title: t.title, text, stack };
 }
 
 module.exports = { makeTicket, write, spawnArgs, recent, claim, MAX_PROMPT };

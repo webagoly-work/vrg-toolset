@@ -5,6 +5,8 @@
 //             every 5 s keeps the board's card live
 //   ticket  — a session the board launched carries VRG_TICKET; at the start the mod fetches that ticket's prompt from the
 //             board (once) and submits it, so the prompt never travels on a command line
+//   stack   — a ticket may carry the request's VRG Stack anchors (Vezérlőmező E14); they are added to the session's system
+//             prompt as one session-scoped section (prompt.compose), so the session starts where the Stack says the work lives
 //   andon   — every answer from the board may carry a stop: the running main-loop turn is aborted ($.turn.abort) and the
 //             board's note is shown as a toast
 //
@@ -14,7 +16,10 @@
 import type { EngineInterface, Register } from 'claude-code'
 
 const settings = { boardUrl: 'http://127.0.0.1:8820' }
-const state = { session: '', turn: '', started: false }
+const state = { session: '', turn: '', started: false, stack: '' }
+
+/** The ticket's Stack text, as the board wrote it: a string, at most 6000 characters, else nothing. */
+export const stackText = (v: unknown): string => (typeof v === 'string' ? v.slice(0, 6000).trim() : '')
 
 type Answer = { ok?: boolean; stop?: boolean; note?: string | null }
 
@@ -65,7 +70,8 @@ async function takeTicket($: EngineInterface): Promise<string> {
   await $.env.set('VRG_TICKET', undefined).catch(() => undefined)   // a claude started from this one does not inherit it
   try {
     const r = await $.http.fetch(settings.boardUrl + '/api/ticket?id=' + id, { timeoutMs: 3000 })
-    const t = JSON.parse(r.text) as { ok?: boolean; text?: string; title?: string; hu?: string }
+    const t = JSON.parse(r.text) as { ok?: boolean; text?: string; title?: string; hu?: string; stack?: unknown }
+    state.stack = t.ok ? stackText(t.stack) : ''
     if (t.ok && t.text) {
       void $.prompt.submit({ text: t.text })
       say($, 'Vezérlőmező: a(z) „' + (t.title ?? id) + '” csomag promptja beküldve.')
@@ -120,6 +126,13 @@ export const register: Register = (on, options) => {
     }
     return r
   })
+
+  // E14: the launch ticket's Stack anchors, as one section after the engine's own (session side of the cache boundary)
+  on('prompt.compose', async ($, e, next) => {
+    const r = await next(e)
+    if (!state.stack) return r
+    return { sections: [...r.sections.filter(s => s.id !== 'vrg-link:stack'), { id: 'vrg-link:stack', text: state.stack, scope: 'session' as const }] }
+  }).catch(($, e, next) => next(e))
 
   // fire-and-forget: the call's result goes back unchanged; a refusal from beneath (vrg-guard) is counted on the board
   on('tool.call', async ($, e, next) => {
