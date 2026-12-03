@@ -4,6 +4,25 @@ window.VRG_ARCHIVE = {
  "about": "The VRG Artifact Archive: every one-shot interactive HTML page Claude made (published claude.ai artifacts and local one-off pages). Edit here or use node Archive/archive.js add; then node Archive/archive.js build. files/<id>.html = the saved copy; url = the live artifact; localPath = a page kept where it is.",
  "items": [
   {
+   "id": "vezerlo-lite",
+   "title": "Vezérlő Lite",
+   "created": "2026-12-03",
+   "updated": "2026-12-03",
+   "lang": "hu",
+   "vrg": true,
+   "group": "VRG core",
+   "kind": "tool",
+   "summary": "The Vezérlőmező cut down to one offline page: request box, Kokpit switches, effort × permission pad, offline Go/No-Go, command builder, vrg-launch v1 pack I/O; a toggle shows the server-only parts greyed.",
+   "purpose": "A clean generic basis other users can customise in Settings and export as their own HTML with the settings baked in.",
+   "context": [
+    "Forked from the Vezérlőmező P2 session",
+    "Founder asked for an Artifact-like one-file version without server access"
+   ],
+   "tags": [],
+   "file": "files/vezerlo-lite.html",
+   "url": "https://claude.ai/artifact/PF7wRZLV1y2U8mobDZVuR7"
+  },
+  {
    "id": "vrg-stack-review",
    "title": "VRG Stack Review",
    "created": "2026-11-28",
