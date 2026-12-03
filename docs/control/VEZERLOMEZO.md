@@ -1,0 +1,178 @@
+# Vezérlőmező — one FUI control field for AI work (plan)
+
+*Plan, 2026-12-03, cloud session. Nothing here is built yet beyond ModKit step 1 (`ModKit/vrg-guard`, `ModKit/vrg-band`).
+Body in English, UI names in Hungarian. Decisions are `VM-Q…` (§8), packages `VM-…` (§7). Extends
+`docs/control/MULTI-LEVEL-CONTROL.md`: this page is proposed as that design's PC surface (L5 Vezérlőterem), built first for
+L0–L2.*
+
+---
+
+## 0. What it merges
+
+| Line | Where it is | What it gives the field |
+|---|---|---|
+| **The prompt builder**: Kokpit (WP-64) + Útvonal (WP-68) + Előszűrő | `PromptHarness/` (`engine.js`, `catalog.js`, `path.js`, `env.js`), `Prefilter/` | WHAT goes in: switches (L0), presets (L1), conflicts, the dressed prompt, the path the prompt takes and which stations apply |
+| **The control line**: multi-level control + the night driver (started from "which folder / repo / worktree is this session really in?") | `docs/control/MULTI-LEVEL-CONTROL.md`, `tools/night/` (`fence.js`, worktrees, "runs from any work root"), `SessionWatch/`, `Dashboard/shell/lib/sessions.js` | WHERE and HOW it runs: the work point (machine → root → repo/worktree → branch → folder), the fence, session parameters (L2), runs (L3), state flowing up |
+| **Claude Code mods** | `ModKit/` (`vrg-guard`, `vrg-band`; builder = step 3) | Sensors and actuators *inside* each session: the band and the guard are the field's smallest pieces, and a link mod carries live state out and a stop signal in |
+
+The gap all three share: **the prompt, the place it runs and the rules it runs under are chosen in three different
+tools, and nothing shows them together before launch.** The accident behind `CLAUDE.md`'s backup warning (a session's
+work landed in the backup copy) is exactly a right prompt sent to the wrong place.
+
+## 1. The joined form: the Indítócsomag (launch pack)
+
+One new object binds the three: **`vrg-launch` v1**, everything a session needs, decided in one place.
+
+```json
+{ "format": "vrg-launch", "version": 1,
+  "id": "mobile-m16-continue", "title": "GO MOBILE · M16",
+  "workpoint": { "root": "{repo}", "worktree": null, "branch": "main", "cwd": ".", "machine": "H" },
+  "prompt":    { "preset": { "format": "vrg-harness-preset", "version": 1, "...": "..." }, "request": "folytasd az M16-ot",
+                 "prefilter": "context" },
+  "session":   { "account": "A", "model": "opus", "effort": "high", "permissionMode": "auto", "target": "terminal" },
+  "mods":      { "profile": "founder-local" },
+  "fence":     { "writable": ["{worktree}"], "deny": ["git push*"] },
+  "preflight": { "acknowledged": [] } }
+```
+
+- A **Kokpit preset** stays the L1 object; a launch pack *holds* one (no fork of the format).
+- A **driver role** (`vrg-driver` v1, L3) can later name a launch pack instead of repeating model, fence and header.
+- Saved launch packs are the templates the user asked for: "GO MOBILE folytatás", "Éjszakai rész", "Független kérdés", …
+
+## 2. The page
+
+One page, near-black FUI (`shared/fui`: tokens, HUD parts, iso, XY pad, corner mosaic; colour = status only; one main object).
+Target 1920×1080 on the PC; every panel collapses to a rail.
+
+```
+┌─ HELYZET ────────────────────────────────────────────────────────────────────────────── ◢ mosaic ┐
+│ [■ MASTER] Planner_VRG_U100 · main · ↑2 · 5 vált. │ H: OK · Node 24 · git │ A: ok B: lejárt │ 21:40 │ keret ▮▮▮▯ │
+├─ HOL ──────────────┬─ MIT ─────────────────────────────────────────────┬─ HOGYAN ────────────────┤
+│ MUNKAPONT (iso)    │ KÉRÉS  ┌──────────────────────────────────────┐   │ MUNKAMENET              │
+│   ▱ Gép     H:     │        │ GO MOBILE folytasd az M16-ot…        │   │  fiók  [A|B]            │
+│   ▱ Gyökér  Full   │        └──────────────────────────────────────┘   │  modell[haiku|sonnet|opus]
+│   ▰ Repo   U100 ◄  │ ELŐSZŰRŐ  context 0.81 · GO MOBILE · M16 · opus   │  ┌ AUTONÓMIA × MÉLYSÉG ┐ │
+│   ▱ Ág      main   │ KAPCSOLÓK  [Szabályok 3] [Ellenőrzés 2] [Átadás]   │  │      xy pad         │ │
+│   ▱ Mappa   .      │  Alap/Haladó/Pro · preset ▾ · ⇱ teljes Kokpit      │  └ effort · perm. mód ┘ │
+│ MUNKAVONALAK       │                                                   │  cél [terminál|Asztal|  │
+│  main        ●     │ ÚTVONAL ─▶[Kokpit]─▶[Előszűrő]─▶[Munkapont]─▶[Modok]│       felhő|éjszaka]   │
+│  wt/night-q  ○     │   ─▶[Hookok]─▶[Engedélyek]─▶[GO/Skill]─▶[Verem]─▶ ◉ │ ELŐREPÜLÉS (Go/No-Go)   │
+│  ccr-… (felhő) ◌   │  ▬▬▬▬▬▬▬▬ prompt strip (head·pre·kérés·post·tail)   │  ✓ munkapont = gyökér   │
+│ KERÍTÉS            │                                                   │  ✓ nincs ütközés        │
+│  írható: wt/…      │                                                   │  ! 5 nem commitolt      │
+│  tilos: Backup\code│                                                   │  [ INDÍTÁS ⏎ ]  ⧉ parancs│
+├─ FUTÁS ──────────────────────────────────────────────────────────────────────────────────────────┤
+│ ▣ opus · U100/main · 12 perc · 948 Ft · vár: engedély [1][2][Esc]   ▣ éjszaka: 7/12 rész · 03:10  │
+│ ⚑ Divergencia 3 · Átnézés 2 döntés vár · vrg-guard: 1 tiltás ma                                     │
+└───────────────────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+| Zone | What it shows and does | Fed by |
+|---|---|---|
+| **Helyzet** (top) | The band, large: work root, branch, unpushed, changes, the **master caution** (coral when any alarm stands: a backup repo, a copy, an expired account, a failed check), environment, accounts, time to the usage window, budget | `vrg-band` logic, `git`, `vrg-env` (when the detector of the 11-28 hand-off exists), `SessionWatch/prices.json` |
+| **Hol** (left) | **The main object: the Munkapont as an exploded iso stack** (Gép → Gyökér → Repo/worktree → Ág → Mappa). Click a layer to change it, only to places that exist. **Munkavonalak**: the main checkout, its worktrees, cloud branches, each with state. **Kerítés**: where the session may write, and what is forbidden | `git worktree list`, `git for-each-ref`, `ls-remote`; the fence of `tools/night/fence.js`; `vrg-guard` settings |
+| **Mit** (centre) | The request box; the Előszűrő verdict live as you type; the Kokpit's switches in a compact view (the full board opens as an overlay, the same code); **the Útvonal as the spine of the page**, with a **Modok** station added (which mod profile runs, which guard rules will fire); the prompt strip | `PromptHarness/engine.js` + `catalog.js` + `path.js`, `Prefilter/prefilter.js`, `ModKit` profiles |
+| **Hogyan** (right) | Session parameters: account, model, the **Autonómia × Mélység XY pad** (X = effort low→max, Y = permission mode plan→default→acceptEdits→auto), the target (terminal, Asztal, cloud, night queue); **Előrepülés** (preflight): a Go/No-Go list, each station green or acknowledged before **Indítás**; the exact command / launch pack shown before anything runs | Kokpit section 9 (model, effort), `SessionWatch`, `launcher/vrg-menu.json` acts |
+| **Futás** (bottom) | Running sessions as slim cards (waiting / working / stalled / burning), permission answers where the Asztal can give them, the night run's lanes, Divergencia, Átnézés queue, today's guard refusals | `SessionWatch/watch.js`, `H:\VRG\Full\night\runs\*\run.json`, `Divergence/`, `vrg-link` (§4) |
+
+Keyboard first, as START: `1–5` zones, `/` request, `K` Kokpit overlay, `M` munkapont, `Ctrl+K` command palette over
+every act, `Enter` preflight → launch, `Esc` back. Colour obeys FUI rule 2: grey unless it is a status.
+
+## 3. Back end
+
+`Vezerlomezo/serve.js`, this PC only (127.0.0.1), port **8820**, START O → **Z** (free key). It reuses modules, it copies none.
+
+| Endpoint | Read from | Phase |
+|---|---|---|
+| `GET /api/situation` | git of the work root, accounts' sign-in state, env | 1 |
+| `GET /api/worklines` | `git worktree list --porcelain`, branches, ahead/behind, dirty counts, per root | 1 |
+| `GET /api/kokpit` | `PromptHarness/catalog.js`, templates; `POST /api/assemble` → `engine.js` | 1 |
+| `POST /api/prefilter` | `Prefilter/prefilter.js` `analyze` + `dress` | 1 |
+| `POST /api/path` | `PromptHarness/path.js` + `env.js` + the mod station | 1 |
+| `GET /api/mods` | `ModKit/*/.claude-plugin/plugin.json`, profiles (step 3), `claude plugin list` | 1 (read) |
+| `GET /api/sessions` | `SessionWatch/watch.js` | 1 |
+| `GET /api/runs` | `vrg-run` records | 1 (read) |
+| `GET /api/signals` | `Divergence/signals.json` + log | 1 |
+| `GET/POST /api/packs` | `control/launch/*.json` (`vrg-launch` v1, readers refuse other formats) | 1 |
+| `POST /api/launch` | the launch pack → a **ticket** → `launcher/vrg-launch.cmd` opens a WT tab with `claude` in the chosen folder; only shapes on an allow-list, never a free string (the M11 rule) | 2 |
+| `GET /api/stream` (SSE) | `vrg-link` events | 2 |
+
+Without H: (cloud, tests) the server runs on `Vezerlomezo/fixtures/` (`VRG_FIXTURES=1`), so the page is checkable anywhere.
+
+## 4. Where the mods fit
+
+| Mod | Role in the field | Phase |
+|---|---|---|
+| `vrg-band` (built) | The Helyzet strip in miniature, inside every session | done |
+| `vrg-guard` (built) | The Kerítés enforced inside the session; its refusals counted on the board | done; counter 2 |
+| **`vrg-link`** (new) | A sensor and one lever: posts `session.start`, `prompt.submit`, `turn.complete`, tool calls, guard refusals and its cwd to `127.0.0.1:8820` (`$.http.fetch`, host declared in `network.hosts`); polls the board for a **stop** and ends the turn after the running tool call (`$.turn.abort`) — the andon cord. Shows a board note as a toast. No transcript parsing needed for the live view | 2 |
+| `vrg-commands` | `/go`, `/handoff`, `/archive`; `/mezo` opens the board on the current session | 2 |
+| ModKit builder (step 3) | Profiles become the **Modok** station's choices; the board's mod panel is the builder's picker | 2–3 |
+
+## 5. The extended version: what to learn, and where it leads
+
+| # | Idea | Learnt from | Our piece it builds on |
+|---|---|---|---|
+| E1 | **Integrate, don't duplicate, Agent View**: list background sessions from `claude agents` beside ours | Anthropic's Agent View (May 2026) and the desktop redesign for parallel agents | `sessions.js`, SessionWatch |
+| E2 | **One worktree per task**: "+ Új munkavonal" makes the branch + worktree by the naming rule, starts the session there, ends with a merge checklist | Canopy, FleetCode, 1code, multiagent-terminal (worktree per agent) | worklines rule, `vrg-band` worktree detection |
+| E3 | **Triage colours**: blocked on approval / stalled / burning budget / done | claudectl | SessionWatch's facts |
+| E4 | **Replay and timeline** of any session from the card | agents-observe, disler's hooks observability | SessionCanvas (Munkavászon) — link, don't rebuild |
+| E5 | **Launch packs versioned and measured**: each run records outcome (tests, refusals, cost, rework); compare two presets on the same task | Langfuse (versions + labels), Braintrust (evals before shipping), promptfoo (prompt tests in files) | Kokpit presets, night driver (a fixed part re-run is an eval) |
+| E6 | **Flight rules**: conditions → actions written down (cost > X ⇒ pause; refusals > N ⇒ stop and ask), executed by `vrg-link` | Mission-control flight rules, Go/No-Go polls | `vrg-guard`, preflight |
+| E7 | **Master caution + andon**: one stop for every live session | Aviation master caution, Toyota andon | `vrg-link` + `$.turn.abort` |
+| E8 | **Per-folder work point file** (`.vrg-workpoint.json`): entering a work line selects its launch pack and mod profile | direnv / mise (per-directory environment) | ModKit profiles, `vrg-band` |
+| E9 | **Containment as a target**: run an untrusted or risky prompt in the disposable VM | — (extrapolation) | `Containment/` |
+| E10 | **Phone mirror**: the Futás band and the preflight on M74 Átnézés / the Figyelő Lap; answer A/B/C there | — | M74 plan, `vrg://sheets/figyelo` |
+| E11 | **Voice into the request box**, the Előszűrő judging the dictation as it arrives | — | `Voice/`, Előszűrő |
+| E12 | **The self-improving loop**: refusals, divergences and META-LOG protocols proposed back as new switches or guard rules (Q rows) | — (MULTI-LEVEL-CONTROL M7) | Divergence, `tools/night/PROTOCOLS.md` |
+| E13 | **Telemetry plots** for long runs (tokens, cost, context fill over a night) | NASA Open MCT | `docs/research/openmct-spike` |
+| E14 | **Stack-first station**: the request's Stack anchors shown before launch, injected through a mod (`prompt.compose`) | — | `Stack/stack.js`, Prefilter anchors |
+
+The progression: **P1** see and compose (one place to decide) → **P2** launch and link (the field acts, sessions report back)
+→ **P3** steer many (worktree lanes, triage, flight rules, andon) → **P4** learn (measured packs, the self-improving loop).
+
+## 6. What P1 builds ("in one go")
+
+- `Vezerlomezo/`: `serve.js` (the read endpoints + packs), `index.html` + `mezo.js` + `mezo.css` on `shared/fui`,
+  `lib/` (worklines, situation, packs — pure, tested), `fixtures/`, `README.md`.
+- The page: all five zones live on real data on H: and on fixtures elsewhere; the iso Munkapont; the compact Kokpit + overlay;
+  the Útvonal with the Modok station; the XY pad; preflight; the generated command and launch pack (copy / save); Futás read-only.
+- `vrg-launch` v1 with a reader that refuses other formats; three starter packs.
+- Registry: `launcher/vrg-menu.json` server Z, catalog `vezerlomezo` (dev, under `dev:ai`, beta); `check-start`, `check-catalog`;
+  Kapu rebuild on H:.
+- Tests: `node --test Vezerlomezo/test/*.test.js` (lib + endpoints on fixtures); a headless Chromium check of the page (computed
+  colours, every key, no console errors) as `shared/fui/test/verify.js` does.
+- Archive entry for the page (`node Archive/archive.js add …`).
+- A hand-over prompt for the H: session (Kapu rebuild, real-data check, check-start from the main checkout).
+
+## 7. Packages
+
+| WP | What | Phase |
+|---|---|---|
+| VM-01 | `lib/`: worklines, situation, packs (`vrg-launch` v1) + tests | 1 |
+| VM-02 | `serve.js` + fixtures + endpoint tests | 1 |
+| VM-03 | The page: layout, Helyzet, Hol (iso Munkapont, Munkavonalak, Kerítés) | 1 |
+| VM-04 | Mit: request, Előszűrő, compact Kokpit + overlay, Útvonal + Modok station | 1 |
+| VM-05 | Hogyan: session params, XY pad, preflight, command / pack | 1 |
+| VM-06 | Futás (read-only), registry, catalog, archive, headless check | 1 |
+| VM-07 | Launch tickets through the launcher (allow-list) | 2 |
+| VM-08 | `vrg-link` mod + SSE + andon | 2 |
+| VM-09 | ModKit builder (blocks, profiles, `build.js`) wired to the Modok station | 2 |
+| VM-10 | Asztal pane (the same page in the Vezérlő) | 2 |
+| VM-11+ | E1–E14 in the order the Founder picks | 3–4 |
+
+## 8. Open decisions
+
+*A is recommended.*
+
+| # | Question | A | B | C |
+|---|---|---|---|---|
+| VM-Q1 | Is the "other line" the multi-level control / night driver (Hajtómű, fence, worktrees)? | **Yes**, as above | It is another line (name it) | Both that and the Path view |
+| VM-Q2 | Where it lives | **A standalone page + server (`Vezerlomezo/`), later embedded in the Asztal's Vezérlő** | Asztal pane only (Electron) | Stack `control.html` as MULTI-LEVEL-CONTROL planned |
+| VM-Q3 | Relation to MULTI-LEVEL-CONTROL's L5 Vezérlőterem | **This page is the Vezérlőterem's PC surface; L3–L5 lanes join it later** | A separate tool beside it | Replace that plan |
+| VM-Q4 | Name | **Vezérlőmező** | Vezérlőterem | Irányítótér |
+| VM-Q5 | The Kokpit inside it | **Its engine and a compact switch view; the full board as an overlay (same code)** | Redraw every switch in FUI | Only a link out to the Kokpit |
+| VM-Q6 | How far P1 launches | **Compose, preflight, copy the command / save the pack; nothing is started** | P1 already starts a WT tab via a ticket | — |
+| VM-Q7 | The main object | **The iso Munkapont stack (where it runs), the Útvonal as the spine** | The Útvonal as the main object | A node graph of everything |
+| VM-Q8 | START / port / catalog | **Server Z, port 8820, catalog `vezerlomezo` (dev, beta)** | Another key: say which | Under P (Kokpit) as a second action |
+| VM-Q9 | UI language | **Hungarian labels; mono tags in caps (FUI rule 3)** | English | Toggle |
