@@ -2,8 +2,9 @@
 # supervisor. start-night.cmd (START C -> N -> 1) forwards here. ASCII only.
 #   start-night.cmd [HH:mm]     closing time, default 07:00 (the morning briefing is ready ~20 min after)
 #   -NoOpen                     prepare only (worktrees, supervisor task), open no driver: for a test
+#   -NoAnchor                   remove the daily 21:00 anchor run (VM-18) instead of making sure it exists
 # Stop gently: create <work root>\night\state\STOP.
-param([string]$Until = '07:00', [switch]$NoOpen)
+param([string]$Until = '07:00', [switch]$NoOpen, [switch]$NoAnchor)
 
 $ErrorActionPreference = 'Stop'
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -46,6 +47,26 @@ if ($first -lt $close.AddMinutes(-30)) {
   Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
   Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Settings $settings -Description 'VRG night: restarts a missing night driver (tools\night)' | Out-Null
   Write-Host ("supervisor: hourly from " + $first.ToString('HH:mm') + " until " + $close.ToString('HH:mm'))
+}
+
+# VM-18: the anchor run, a one-line run every day at the economy's anchor time (21:00), so the usage windows start
+# there (21:00-02:00, 02:00-07:00) and the Founder's 07:00 window starts fresh. Daily, because it has to happen before
+# the night starts: a night started at 22:30 would otherwise anchor its windows at 22:30 and eat into the morning.
+# It does not wake the PC. -NoAnchor removes the task.
+$eco = [IO.File]::ReadAllText((Join-Path $Here 'economy.json'), [Text.Encoding]::UTF8) | ConvertFrom-Json
+if ($eco.format -ne 'vrg-night-economy') { throw "economy.json: unknown format '$($eco.format)'" }
+$anchorTask = 'VRG night anchor'
+if ($NoAnchor) {
+  Unregister-ScheduledTask -TaskName $anchorTask -Confirm:$false -ErrorAction SilentlyContinue
+  Write-Host 'anchor run removed'
+} elseif (-not (Get-ScheduledTask -TaskName $anchorTask -ErrorAction SilentlyContinue)) {
+  $anchorAt = (Get-Date).Date.Add(([DateTime]::ParseExact([string]$eco.windows.anchor, 'HH:mm', $null)).TimeOfDay)
+  $arg = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $Here 'night-anchor.ps1') + '"'
+  Register-ScheduledTask -TaskName $anchorTask -Action (New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $arg) `
+    -Trigger (New-ScheduledTaskTrigger -Daily -At $anchorAt) `
+    -Settings (New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 5)) `
+    -Description 'VRG night: one tiny run that anchors the usage windows (tools\night\economy.json); start-night -NoAnchor removes it' | Out-Null
+  Write-Host ("anchor run registered: daily at " + $anchorAt.ToString('HH:mm'))
 }
 
 if ($NoOpen) { Write-Host 'prepared only (-NoOpen)'; return }

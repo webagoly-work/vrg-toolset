@@ -44,17 +44,109 @@ function Test-NightLimit($result, [string]$text, [string]$err) {
 # Minutes to wait after a limit: until 2 minutes past the reset time the message names ("resets 1:30am",
 # "resets 1am", "resets 13:30"), at least 3. No readable time of day (a weekly limit names a date), or more than
 # 5 hours away: 20, so the driver polls instead of sleeping through the night on a misread.
-function Get-NightLimitWait([string]$text, [datetime]$now) {
+function Get-NightLimitWait([string]$text, [datetime]$now, [int]$fallback = 20) {
+  $at = Get-NightLimitReset $text $now
+  if (-not $at) { return $fallback }
+  $wait = [int][Math]::Ceiling(($at - $now).TotalMinutes) + 2
+  if ($wait -gt 300) { return $fallback }
+  return [Math]::Max($wait, 3)
+}
+
+# The reset time a limit message names, as the next such clock time after $now; $null when it names none (or a date).
+function Get-NightLimitReset([string]$text, [datetime]$now) {
   $m = [regex]::Match($text, '(?i)\bresets\s+(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b')
-  if (-not $m.Success) { return 20 }
+  if (-not $m.Success) { return $null }
   $h = [int]$m.Groups[1].Value
   $min = if ($m.Groups[2].Success) { [int]$m.Groups[2].Value } else { 0 }
   $ap = $m.Groups[3].Value.ToLower()
   if ($ap -eq 'pm' -and $h -lt 12) { $h += 12 } elseif ($ap -eq 'am' -and $h -eq 12) { $h = 0 }
-  if ($h -gt 23 -or $min -gt 59) { return 20 }
+  if ($h -gt 23 -or $min -gt 59) { return $null }
   $at = $now.Date.AddHours($h).AddMinutes($min)
   if ($at -le $now) { $at = $at.AddDays(1) }
-  $wait = [int][Math]::Ceiling(($at - $now).TotalMinutes) + 2
-  if ($wait -gt 300) { return 20 }
-  return [Math]::Max($wait, 3)
+  return $at
+}
+
+# VM-17: does the limit outlast the time this run still has? Only a reset time read from the message counts (an
+# unreadable one polls instead). $true = stop trying parts for the night; the closing runs keep their own grace.
+function Test-NightLimitOutlasts([string]$text, [datetime]$now, [datetime]$hardStop) {
+  $at = Get-NightLimitReset $text $now
+  if (-not $at) { return $false }
+  if (($at - $now).TotalMinutes -gt 300) { return $false }
+  return ($at.AddMinutes(2) -ge $hardStop)
+}
+
+# VM-17: the attempts a part has really had. A run refused by the usage limit is not one: its prompt log is renamed to
+# *.limit.md when it happens; older logs (night 2's ~70 refusals after 04:28) are recognised here by their result line
+# (Test-NightLimit) or, with no result line, by ending within 5 minutes of the prompt being written.
+function Get-NightAttempts([string]$dir, [string]$pattern) {
+  if (-not (Test-Path -LiteralPath $dir)) { return 0 }
+  $n = 0
+  foreach ($p in @(Get-ChildItem -LiteralPath $dir -Filter $pattern -ErrorAction SilentlyContinue)) {
+    $base = $p.FullName.Substring(0, $p.FullName.Length - '.prompt.md'.Length)
+    $out = "$base.jsonl"; $errF = "$base.err.txt"
+    $err = if (Test-Path -LiteralPath $errF) { [IO.File]::ReadAllText($errF) } else { '' }
+    $result = $null
+    if (Test-Path -LiteralPath $out) {
+      $line = Get-Content -LiteralPath $out -Encoding UTF8 | Where-Object { $_ -like '*"type":"result"*' } | Select-Object -Last 1
+      if ($line) { try { $result = $line | ConvertFrom-Json } catch {} }
+    }
+    if ($result) {
+      if (-not $result.is_error) { $n++; continue }
+      if (-not (Test-NightLimit $result ([string]$result.result) $err)) { $n++ }
+      continue
+    }
+    $end = if (Test-Path -LiteralPath $out) { (Get-Item -LiteralPath $out).LastWriteTime } else { $p.LastWriteTime }
+    if (($end - $p.LastWriteTime).TotalMinutes -ge 5) { $n++ }
+  }
+  return $n
+}
+
+# ---- VM-16: one driver per role ---------------------------------------------------------------
+# Night 2 ran two drivers per role from 03:17: the elevated session that started them hid their command lines from the
+# hourly supervisor, which then started them again (15 runs done twice, $49). Now each driver keeps a heartbeat lock
+# (<state>\<role>.lock: pid, start, last beat), refreshed every minute while it runs or waits; the supervisor and a
+# second driver read its age instead of the process list. A crashed driver's window (-NoExit) stops beating, so it no
+# longer looks alive. Each part is also claimed (<state>\<role>\<id>.claim) before it starts.
+$script:NightLockStaleMin = 5
+
+function Read-NightLock([string]$file) {
+  if (-not (Test-Path -LiteralPath $file)) { return $null }
+  try { return ([IO.File]::ReadAllText($file) | ConvertFrom-Json) } catch { return $null }
+}
+
+# Is the lock in $file held by a live driver other than $myPid? (fresh beat; a pid that is gone does not hold it)
+function Test-NightLockHeld([string]$file, [int]$myPid = 0, [datetime]$now = (Get-Date), [int]$staleMin = $script:NightLockStaleMin) {
+  $l = Read-NightLock $file
+  if (-not $l) { return $false }
+  if ($myPid -and [int]$l.pid -eq $myPid) { return $false }
+  $beat = [datetime]::MinValue
+  if (-not [datetime]::TryParseExact([string]$l.beat, 's', $null, [Globalization.DateTimeStyles]::None, [ref]$beat)) { return $false }
+  if (($now - $beat).TotalMinutes -ge $staleMin) { return $false }
+  if ($l.pid -and -not (Get-Process -Id ([int]$l.pid) -ErrorAction SilentlyContinue)) { return $false }
+  return $true
+}
+
+function Write-NightLock([string]$file, [hashtable]$extra = @{}) {
+  $now = Get-Date -Format 's'
+  $old = Read-NightLock $file
+  $o = [ordered]@{ format = 'vrg-night-lock'; version = 1; pid = $PID; host = $env:COMPUTERNAME
+                   started = $(if ($old -and [int]$old.pid -eq $PID) { [string]$old.started } else { $now }); beat = $now }
+  foreach ($k in $extra.Keys) { $o[$k] = $extra[$k] }
+  $tmp = "$file.tmp"
+  [IO.File]::WriteAllText($tmp, ($o | ConvertTo-Json -Compress), (New-Object System.Text.UTF8Encoding $false))
+  Move-Item -LiteralPath $tmp -Destination $file -Force
+}
+
+# Take the lock, or return $false when another live driver holds it.
+function Enter-NightLock([string]$file) {
+  if (Test-NightLockHeld $file $PID) { return $false }
+  Write-NightLock $file
+  Start-Sleep -Milliseconds 300
+  $l = Read-NightLock $file          # two drivers started together: the last writer wins, the other one backs off
+  return ($l -and [int]$l.pid -eq $PID)
+}
+
+function Exit-NightLock([string]$file) {
+  $l = Read-NightLock $file
+  if ($l -and [int]$l.pid -eq $PID) { Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue }
 }

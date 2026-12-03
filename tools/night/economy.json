@@ -1,0 +1,56 @@
+{
+  "format": "vrg-night-economy",
+  "version": 1,
+  "note": "The night's spending rules (Vezerlomezo P5, VM-18 .. VM-20; numbers from the cost review of 2026-12-03). economy.js reads this; run-night.ps1 asks it per run. -Model / -Effort on run-night.ps1 still override every profile.",
+  "windows": {
+    "anchor": "21:00",
+    "hours": 5,
+    "note": "Usage windows are counted from this anchor: 21:00-02:00, 02:00-07:00, so the Founder's 07:00 window starts fresh. start-night.ps1 registers a tiny anchor run at this time when it is still ahead."
+  },
+  "budget": {
+    "perWindowUsd": 60,
+    "perHourUsd": 12,
+    "maxWaitMin": 60,
+    "note": "Parts wait when the current window or the last hour has spent this much (both roles together); the closing runs (summary, synthesis) are never held back."
+  },
+  "profiles": {
+    "opus-high":     { "model": "opus",   "effort": "high",   "maxBudgetUsd": 9 },
+    "sonnet-high":   { "model": "sonnet", "effort": "high",   "maxBudgetUsd": 5 },
+    "sonnet-medium": { "model": "sonnet", "effort": "medium", "maxBudgetUsd": 5 },
+    "closing":       { "model": "opus",   "effort": "high",   "maxBudgetUsd": 8 }
+  },
+  "assign": {
+    "quality": {
+      "default": "opus-high",
+      "items": { "catchup": "sonnet-high", "summary": "closing", "driverkit": "opus-high" },
+      "parts": { "launcher": "sonnet-high", "tools": "sonnet-high", "weather": "sonnet-high", "stack-rest": "sonnet-high", "voice": "sonnet-high" }
+    },
+    "observer": {
+      "default": "sonnet-medium",
+      "items": { "synthesis": "closing" },
+      "parts": {}
+    }
+  },
+  "allow": [
+    "Bash(git status*)", "Bash(git diff*)", "Bash(git log*)", "Bash(git show*)", "Bash(git blame*)", "Bash(git ls-files*)",
+    "Bash(git rev-parse*)", "Bash(git branch --show-current*)", "Bash(git add *)", "Bash(git commit *)",
+    "Bash(ls*)", "Bash(cat *)", "Bash(head *)", "Bash(tail *)", "Bash(wc *)", "Bash(grep *)", "Bash(rg *)", "Bash(find *)",
+    "Bash(node --check *)", "Bash(node tools/check-start.js*)", "Bash(node tools/check-catalog.js*)",
+    "Bash(npm test*)", "Bash(npm run test*)"
+  ],
+  "allowNote": "The shapes the night is allowed without asking (it runs with --permission-prompts none, so anything not allowed and not cleared by the auto mode is a wasted turn). Night 2 had 225 denied calls: `node tools/night/economy.js denied <logs dir>` lists the denied shapes from a night's logs, to extend this list. The deny rules in run-night.ps1 still win.",
+  "env": {
+    "quality": {
+      "JAVA_HOME": "{full}\\tools\\jdk-21",
+      "JAVA_TOOL_OPTIONS": "-Djavax.net.ssl.trustStoreType=Windows-ROOT"
+    },
+    "pathPrepend": { "quality": ["{full}\\tools\\jdk-21\\bin"] },
+    "note": "Set only when the first path exists. Windows-ROOT: Avast's HTTPS scanning breaks the JDK's own trust store."
+  },
+  "baseline": {
+    "enabled": true,
+    "timeoutMin": 10,
+    "tailLines": 40,
+    "note": "Before a part, the driver runs the part's test once per worktree commit and hands the result to the run, so suites are not re-run just to learn the starting state (306 test / check runs on night 2)."
+  }
+}

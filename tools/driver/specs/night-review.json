@@ -19,7 +19,7 @@
   "deadline": { "until": "07:00" },
   "retry": {
     "maxFailures": 3, "failWaitMin": 3, "limitWaitMin": 20, "finalGraceMin": 90,
-    "limitPattern": "(?i)usage limit|rate.?limit|limit reached|429|overloaded|resets at|quota"
+    "limitPattern": "(?i)usage limit|rate.?limit|limit reached|hit your [^.]*limit|\\b429\\b|overloaded|resets|quota"
   },
   "claude": {
     "permissionMode": "auto", "model": "opus", "effort": "high", "fallbackModel": "sonnet",
