@@ -255,9 +255,9 @@ function lyrPaintAll(on){lyrPushUndo();layers.forEach(L=>{if(on)L.paint=true;els
 // right-click on a sub-layer row: the menu is flat (ctxMenu has no submenus)
 function lyrSubMenu(e,sl){const p=sl.split(':'),L=lyrLayer(p[0]),cat=p[1];if(!L)return;
   const others=layers.filter(x=>x.id!==L.id),items=[];
-  others.forEach(o=>items.push({label:'Csere: '+esc(o.name),act:()=>lyrSwapCat(L.id,o.id,cat)}));
+  others.forEach(o=>items.push({label:'Csere: '+o.name,act:()=>lyrSwapCat(L.id,o.id,cat)}));   // ctxMenu escapes labels
   if(others.length){items.push({label:'—',act:()=>{}});
-    others.forEach(o=>items.push({label:'Áthelyezés: '+esc(o.name),act:()=>lyrMoveCat(L.id,o.id,cat)}));
+    others.forEach(o=>items.push({label:'Áthelyezés: '+o.name,act:()=>lyrMoveCat(L.id,o.id,cat)}));
     items.push({label:'—',act:()=>{}});}
   items.push({label:'Csak ez látszik',act:()=>lyrSolo(L.id,cat)});
   items.push({label:'Átlátszatlanság visszaállítása',act:()=>{lyrSetOp(L.id,cat,1);renderLayers();}});

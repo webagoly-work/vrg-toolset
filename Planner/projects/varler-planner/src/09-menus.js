@@ -106,7 +106,7 @@ modalBg.addEventListener('pointerdown',e=>{if(e.target===modalBg)closeModal();})
 function circuitForm(c){c=c||{name:'',num:'',count:3,mm2:1.5,data:''};
   const opts=WIRE_MM2.map(v=>`<option ${v==c.mm2?'selected':''}>${v}</option>`).join('');
   const dopts=['<option value="">— villany —</option>'].concat(DATA_KINDS.map(k=>`<option ${k==c.data?'selected':''}>${k}</option>`)).join('');
-  return `<div class="mrow">Áramkör <input id="cName" value="${c.name||''}" style="width:130px"> sorsz. <input id="cNum" value="${c.num||''}" style="width:56px"></div>
+  return `<div class="mrow">Áramkör <input id="cName" value="${esc(c.name)}" style="width:130px"> sorsz. <input id="cNum" value="${esc(c.num)}" style="width:56px"></div>
    <div class="mrow">Erek <input id="cCount" type="number" value="${c.count||3}" style="width:56px"> db · <select id="cMm2">${opts}</select> mm²</div>
    <div class="mrow">Adat típus <select id="cData">${dopts}</select></div>
    <div class="mrow">Áramkör szín <select id="cCol" style="width:120px">${CIRCUIT_COLORS.map(x=>`<option value="${x.k}" ${x.k===(c.col||'zold')?'selected':''}>${x.l}</option>`).join('')}</select>

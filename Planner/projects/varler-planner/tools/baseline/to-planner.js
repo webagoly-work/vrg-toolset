@@ -19,8 +19,9 @@ const geom = require('./geom'), prep = require('./prep'), { plan } = require('./
 const [, , inFile, outFile, cfgFile] = process.argv;
 if (require.main === module && (!inFile || !outFile)) { console.error('usage: to-planner.js <in.vplan.json> <out.vplan.json> [config.js]'); process.exit(2); }
 if (require.main === module) {
-  const cfg = require(path.resolve(cfgFile || path.join(__dirname, 'cla.config.js')));
-  const doc = JSON.parse(fs.readFileSync(inFile, 'utf8'));
+  const CLI = require('./cli-config');
+  const doc = CLI.readPlan(inFile);
+  const cfg = CLI.loadConfig(cfgFile, inFile, doc);   // cla.config.js only for a CLA plan; others must name one
   const out = convert(doc, cfg);
   fs.writeFileSync(outFile, JSON.stringify(out.doc));
   console.log(JSON.stringify(out.report, null, 1));

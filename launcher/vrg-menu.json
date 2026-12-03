@@ -364,8 +364,10 @@
                       { "exe": "powershell.exe", "args": ["-NoProfile", "-Command", "New-Item -ItemType Directory -Force 'H:\\VRG\\Full\\night\\state' | Out-Null; New-Item -ItemType File -Force 'H:\\VRG\\Full\\night\\state\\STOP' | Out-Null; 'STOP set: the current parts finish, then the closing reports run.'"] } ] },
                   { "key": "4", "name": "Reggeli anyag a telefonra", "hint": "a relay Átadás táblájára (O → 7 fusson)", "cwd": "{repo}", "steps": [
                       { "exe": "{node}", "args": ["{repo}\\tools\\night\\push-to-phone.js", "--night", "--until", "11:00"] } ] },
-                  { "key": "5", "name": "Jelentések mappája", "folder": "{repo}\\.claude\\worktrees\\night-observer\\docs\\night-review" }
-                ] } }
+                  { "key": "5", "name": "Jelentések mappája", "folder": "{repo}\\docs\\night-review" }
+                ] } },
+            { "key": "D", "name": "Saját driver készítése", "hint": "felügyelet nélküli, többfutásos munka: spec-mappa, tools\\driver", "cwd": "{repo}", "window": true,
+              "steps": [{ "exe": "{node}", "args": ["tools\\driver\\new-driver.js"] }] }
           ] } },
       { "key": "D", "name": "Irányítópult", "hint": "a teljes képernyős munkafelület", "exe": "{repo}\\Dashboard\\VRG Irányítópult.cmd" },
       { "key": "F", "name": "VRG Desktop .exe építése", "hint": "{full}\\build\\vrg-desktop", "cwd": "{repo}", "steps": [{ "exe": "{node}", "args": ["Dashboard\\tools\\package.js"] }] },

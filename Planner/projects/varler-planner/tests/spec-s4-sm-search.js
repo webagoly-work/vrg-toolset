@@ -48,6 +48,10 @@ setTimeout(()=>{
   w.registerAction({id:'t.zzA',label:'Zümzümtesztelő',group:'Teszt',when:()=>false,run:()=>{}});
   w.registerAction({id:'t.zzB',label:'Zümzümtesztelő',group:'Teszt',run:()=>{}});
   const zz=w.smSearch('zumzum').map(e=>e.a);ok('a disabled hit sorts after an enabled one of equal score',zz.indexOf('t.zzB')>=0&&zz.indexOf('t.zzB')<zz.indexOf('t.zzA'),zz.join());
+  // the gate sees the action context (actionCtx), not some other global named ctx
+  w.registerAction({id:'t.zyD',label:'Zizegőpróba',group:'Teszt',when:()=>false,run:()=>{}});
+  w.registerAction({id:'t.zyC',label:'Zizegőpróba',group:'Teszt',when:c=>!!c&&'inEditor' in c,run:()=>{}});
+  const zy=w.smSearch('zizego').map(e=>e.a);ok('a when(ctx) gate gets the action context',zy.indexOf('t.zyC')>=0&&zy.indexOf('t.zyC')<zy.indexOf('t.zyD'),zy.join());
   // a hit activates through runAction and closes
   w.smSet(true);w.smOpen();['a','j','t','o'].forEach(k=>key(k));key('Enter');
   ok('Enter on the ajto hit runs wf.door and closes',!w.__SM.open&&w.__state.mode==='build',w.__state.mode);

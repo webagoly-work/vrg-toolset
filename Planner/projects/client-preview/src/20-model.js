@@ -2,10 +2,17 @@
 
 const EXPLODE = 2.2;                       // m of extra air between levels: the levelled look
 
+// The model format is { kind:'vrg-client-preview', v } (the Planner's 05y-client-preview.js, CPV_VERSION).
+// A version this page does not know is refused, not guessed at. build.js keeps the same rule.
+const CPV_MAX_VERSION = 1;
+function isPreviewModel(m) {
+  return !!m && m.kind === 'vrg-client-preview' && Number.isInteger(m.v) && m.v >= 1 && m.v <= CPV_MAX_VERSION;
+}
+
 function readEmbeddedModel() {
   const raw = ($('cpv-model').textContent || '').replace('/*__MODEL__*/', '').trim();
   if (!raw || raw === '{}') return null;
-  try { const m = JSON.parse(raw); return m && m.kind === 'vrg-client-preview' ? m : null; } catch (_) { return null; }
+  try { const m = JSON.parse(raw); return isPreviewModel(m) ? m : null; } catch (_) { return null; }
 }
 
 // Adds display data: room order and labels, level display heights, the scene centre.

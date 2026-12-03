@@ -2,11 +2,21 @@
 //     node tests/run.js
 // Add --golden-update to accept intentional drawing changes.
 //
+// The suites test the BUILT page (dist/varler_planner.html), so the run builds it from src/ first;
+// otherwise an edit followed by a test run comes back green against yesterday's build. Skipped with
+// --no-build, or when PLANNER names the file to test.
+//
 // No suite exits by itself (the JSDOM window keeps Node alive), so each one is ended ~300 ms
 // after it prints its verdict. The timeout only catches a suite that hangs before getting there.
 // Four run at a time; results still print in suite order.
-const {spawn}=require('child_process');const fs=require('fs');const path=require('path');
+const {spawn,spawnSync}=require('child_process');const fs=require('fs');const path=require('path');
 const dir=__dirname;
+if(!process.env.PLANNER&&!process.argv.includes('--no-build')){
+  const b=spawnSync(process.execPath,[path.join(dir,'..','build.js')],{encoding:'utf8'});
+  if(b.status!==0){process.stdout.write(b.stdout||'');process.stderr.write(b.stderr||String(b.error||''));
+    console.error('\nBUILD FAILED — nothing tested');process.exit(1);}
+  console.log((b.stdout||'').trim());
+}
 const suites=fs.readdirSync(dir).filter(f=>/^spec-.*\.js$/.test(f)).sort();
 const JOBS=4,GRACE=300;
 let total=0,failed=0,broken=[];

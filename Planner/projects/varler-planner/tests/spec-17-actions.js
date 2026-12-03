@@ -73,6 +73,11 @@ setTimeout(()=>{
     const r=w.runAction('test.boom');
     return r===false&&/szándékos/.test($('hud').textContent);})());
   w.runAction('mode.select');
+  ok('level up / down change the level and its radio',(function(){
+    const radio=l=>w.document.querySelector('input[name=al][value="'+l+'"]').checked;
+    const up=w.runAction('level.up'),a=w.__state.active,ra=radio('upper');
+    const dn=w.runAction('level.down'),b=w.__state.active,rb=radio('ground');
+    return up!==false&&a==='upper'&&ra&&dn!==false&&b==='ground'&&rb;})(),w.__state.active);
 
   // ---------- keyboard, generated from the registry ----------
   ok('key strings are normalised',w.actionKeyString({ctrlKey:true,key:'K'})==='mod+k'
@@ -129,6 +134,15 @@ setTimeout(()=>{
   ok('it surfaces validation problems',(function(){
     w.__data.paths.push({id:'Pbad',nodes:[{x:0,y:0,h:0,level:lvl}],sections:[]});
     w.draw();const shown=/hiba/.test(sb());w.__data.paths.pop();w.draw();return shown;})());
+
+  // ---------- text from the document is never markup ----------
+  ok('esc covers attribute quotes and numbers',w.esc('a"b\'c<d>&')==='a&quot;b&#39;c&lt;d&gt;&amp;'&&w.esc(12)==='12'&&w.esc(null)==='');
+  ok('a context-menu label is shown as text',(function(){
+    w.ctxMenu({clientX:5,clientY:5},[{label:'Csere: <img src=x>',act:()=>{}}]);const c=$('ctx');
+    const ok1=!c.querySelector('img')&&/Csere: <img src=x>/.test(c.textContent);w.hideCtx();return ok1;})());
+  ok('a circuit name with a quote stays in its field',(function(){
+    const box=w.document.createElement('div');box.innerHTML=w.circuitForm({name:'A" autofocus x="',num:'7'});
+    return box.querySelector('#cName').value==='A" autofocus x="'&&!box.querySelector('[autofocus]');})());
 
   // ---------- regressions ----------
   ok('reg: draw()',(function(){try{w.draw();return true;}catch(e){return 'ERR '+e.message;}})()===true);

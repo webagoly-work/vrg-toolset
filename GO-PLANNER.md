@@ -16,7 +16,7 @@ and GO SUI (2026-10-30, originals in `docs/go-archive/`). Wiring and routing are
 1. `docs/PRIMER.md`: the build/test loop, the golden renders, the traps.
 2. Only the pack of the item you pick (§3).
 
-Build and test: `node build.js`, then `node tests/run.js` (the runner does not build). Baseline 2026-10-30:
+Build and test: `node tests/run.js` (the runner builds `dist/` first; `--no-build` skips that). Baseline 2026-10-30:
 116 suites, 3 854 checks, golden 70/70 byte-identical. `node tools/check-globals.js` after adding names (one shared
 global scope, files concatenated in order). Browser check: `.claude/launch.json`, config `planner-main-serve`
 (port 8132) → `/Planner/projects/varler-planner/dist/varler_planner.html`.

@@ -209,7 +209,9 @@ $('addLayer').onclick=()=>{const id='L'+Date.now().toString(36);layers.push({id,
 // ---- project library (named save slots) ----
 const PROJ_KEY='villanyterv_projects_v1';   // {id:{name,ts,data}}
 const CURRENT_KEY='villanyterv_current_v1';  // id of last-open project (for autosave)
-function loadProjIndex(){try{return JSON.parse(localStorage.getItem(PROJ_KEY))||{};}catch(_){return {};}}
+// An ARRAY here (written by the backup import before 2026-11-30) is read as the map {"0":…,"1":…}: the keys the
+// panel already showed, and the next save writes a map, which an array silently could not hold.
+function loadProjIndex(){try{const ix=JSON.parse(localStorage.getItem(PROJ_KEY))||{};return Array.isArray(ix)?Object.assign({},ix):ix;}catch(_){return {};}}
 function saveProjIndex(ix){try{localStorage.setItem(PROJ_KEY,JSON.stringify(ix));}catch(e){alert('Nem sikerült menteni (tár megtelt?).');}}
 let currentProjId=null;
 function projSnapshot(name){const o=sessionObj();return {name:name||(B.name||'Terv'),ts:Date.now(),data:o};}

@@ -86,7 +86,7 @@ function bindDrop() {
   window.addEventListener('drop', e => {
     e.preventDefault(); box.classList.remove('is-drop');
     const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (!f) return;
-    f.text().then(s => { const m = JSON.parse(s); if (m.kind !== 'vrg-client-preview') throw new Error('not a model'); selectRoom(null); start(m); })
+    f.text().then(s => { const m = JSON.parse(s); if (!isPreviewModel(m)) throw new Error('not a model'); selectRoom(null); start(m); })
       .catch(() => { box.hidden = false; box.querySelector('p').textContent = 'Ez nem előnézeti modell. A Plannerből exportált .json kell.'; });
   });
 }

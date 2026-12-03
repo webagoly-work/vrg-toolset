@@ -1183,7 +1183,9 @@ function draw(){
   }else hb.style.display='none';}
   scheduleSave();}
 function setTransform(){vp.setAttribute('transform',`translate(${state.panX},${state.panY}) scale(${state.zoom})`);}
-function esc(t){return (t||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+// Text → markup, for element content AND attribute values (value="${esc(…)}"): quotes too, or a name holding a "
+// ends the attribute. A number is text as well (it used to throw: numbers have no .replace).
+function esc(t){return String(t||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 
 // test hooks

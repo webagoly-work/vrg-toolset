@@ -138,3 +138,14 @@ test('serve: the page and its scripts, the lists, nothing for a foreign Host or 
     assert.equal((await get('/../lists.js')).status, 404);
   } finally { server.close(); }
 });
+
+test('driver link: the dressed prompt as a driver task template keeps its {{PLACEHOLDERS}}; a hand edit wins', () => {
+  const pick = C.PRESETS.find(p => p.id === 'p.review').pick;
+  const d = E.driverTask({ text: 'Nézd át a(z) {{PART_ID}} részt: {{PATHS}}.\n\nPróba: {{ATTEMPT}}.', pick });
+  assert.deepEqual(d.placeholders, ['{{PART_ID}}', '{{PATHS}}', '{{ATTEMPT}}']);
+  assert.ok(d.text.includes('Nézd át a(z) {{PART_ID}} részt: {{PATHS}}.'), 'the request survives dressing');
+  assert.ok(d.text.length > 200, 'the switches dressed it');
+  assert.ok(d.text.endsWith('\n') && !d.text.endsWith('\n\n'));
+  assert.equal(E.driverTask({ text: 'x', pick }, { text: 'kézzel {{NN}}' }).text, 'kézzel {{NN}}\n');
+  assert.deepEqual(E.driverTask({ text: 'nincs helyőrző' }).placeholders, []);
+});

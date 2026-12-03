@@ -9,7 +9,7 @@
 const fs = require('fs'), path = require('path');
 const [, , inFile, outDir, offerFile] = process.argv;
 if (!inFile || !outDir || !offerFile) { console.error('usage: cla.v2.js <in.vplan.json> <outDir> <v1 offer.json>'); process.exit(2); }
-process.argv = [process.argv[0], 'run.js', inFile, path.join(require('os').tmpdir(), 'clav2-v1')];
+process.argv = [process.argv[0], 'run.js', inFile, path.join(require('os').tmpdir(), 'clav2-v1'), path.join(__dirname, 'cla.config.js')];
 const ctx = require('./run'), { G, E, PT, R, cfg, allowed } = ctx;
 const S = require('./selv'), DATA = require('./data'), geom = require('./geom'), RU = require('./rules');
 const OFFER = JSON.parse(fs.readFileSync(offerFile, 'utf8'));

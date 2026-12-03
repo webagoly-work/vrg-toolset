@@ -5,7 +5,7 @@
 
 | Source | Rows |
 |---|---:|
-| START registry (launcher/vrg-menu.json) | 187 |
+| START registry (launcher/vrg-menu.json) | 190 |
 | Features map (notes/features, outside git) | 105 |
 | VRG Irányítópult (Dashboard/) | 104 |
 | Varler Console pages | 51 |
@@ -15,12 +15,12 @@
 | Prompt library | 8 |
 | Agents, hooks, MCP | 17 |
 | Firmware | 4 |
-| Shared libraries | 10 |
-| Docs packs + GO phrases | 33 |
+| Shared libraries | 11 |
+| Docs packs + GO phrases | 35 |
 | Top-level folders + launcher parts | 37 |
-| **Total** | **692** |
+| **Total** | **698** |
 
-## START registry (launcher/vrg-menu.json) (187)
+## START registry (launcher/vrg-menu.json) (190)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
@@ -36,6 +36,7 @@
 | `menu:tool:0` | VRG Vendor | START 0 · {repo}\vrg-vendor.html | start.tool | tools | külső komponensek |
 | `menu:tool:T` | Solomon Gömb | START T · {repo}\Solomon\dist\vrg-solomon.html | start.tool | tools | a tudás három jelzése |
 | `menu:tool:B` | VRG UI Kit galéria | START B · {repo}\shared\vrg-ui-kit\gallery.html | start.tool | tools | komponensek, témák, sűrűség |
+| `menu:tool:D` | FUI galéria | START D · {repo}\shared\fui\gallery.html | start.tool | tools | új tervezési rendszer: HUD, izometria, XY-pad |
 | `menu:tool:K` | VRG Kódváros | START K · {repo}\CodeCity\dist\vrg-codecity.html | start.tool | tools | a kód 3D városként |
 | `menu:tool:M` | VRG Térkép | START M · C:\Windows\System32\rundll32.exe | start.tool | tools | Magyarország offline · 3D · címkereső · munkák (J) · időjárás (W) |
 | `menu:proj:P` | Planner | START P (submenu) | start.project | projects | build · teszt · gyro |
@@ -134,6 +135,7 @@
 | `menu:dev:C/3` | Claude Code · Inventory projekt | START C 3 · cmd.exe | start.action | dev/C |  |
 | `menu:dev:C/B` | Claude Code · Bernard | START C B · cmd.exe | start.action | dev/C | a Tanács főművezetője |
 | `menu:dev:C/N` | Claude Code · Éjszakai munka | START C N · | start.action | dev/C | felügyelet nélküli átnézés: minőség + megfigyelő |
+| `menu:dev:C/D` | Claude Code · Saját driver készítése | START C D · {node} tools\driver\new-driver.js | start.action | dev/C | felügyelet nélküli, többfutásos munka: spec-mappa, tools\driver |
 | `menu:dev:D` | Irányítópult | START D · {repo}\Dashboard\VRG Irányítópult.cmd | start.dev | dev | a teljes képernyős munkafelület |
 | `menu:dev:F` | VRG Desktop .exe építése | START F · {node} Dashboard\tools\package.js | start.dev | dev | {full}\build\vrg-desktop |
 | `menu:dev:E` | VS Code | START E · submenu | start.dev | dev |  |
@@ -204,6 +206,7 @@
 | `menu:backup:3` | BACKUP · Utolsó szinkron jelentése | BACKUP.cmd 3 · action backup-report | backup.item | backup |  |
 | `menu:backup:4` | BACKUP · Visszaállítás | BACKUP.cmd 4 · action backup-restore | backup.item | backup | egy fájl vagy mappa |
 | `menu:backup:5` | BACKUP · Telepítő-ellenőrzés | BACKUP.cmd 5 · action backup-installers | backup.item | backup | {vrg}\Backup\installers |
+| `menu:backup:6` | BACKUP · Off-site másolat (OneDrive) | BACKUP.cmd 6 · action backup-offsite | backup.item | backup | git bundle + zip, ha változott |
 | `menu:backup:O` | BACKUP · Backup mappa | BACKUP.cmd O · | backup.item | backup |  |
 | `menu:otg:1` | OTG · Dist építése | OTG.cmd 1 · phase 3.6 | otg.item | otg | {vrg}\OTG\dist |
 | `menu:otg:2` | OTG · Meghajtó választása | OTG.cmd 2 · phase 3.6 | otg.item | otg |  |
@@ -682,11 +685,12 @@
 | `fw:planner-cyd` | planner-cyd | Firmware/planner-cyd | firmware | firmware | Planner CYD: desk dashboard and remote for the Varler Planner |
 | `fw:servicekit-cyd` | ServiceKit CYD | ServiceKitCYD/ | firmware | firmware | ServiceKit CYD |
 
-## Shared libraries (10)
+## Shared libraries (11)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
 | `lib:fenyjel` | fenyjel | shared/fenyjel | library | shared |  |
+| `lib:fui` | fui | shared/fui | library | shared | FUI — VRG design system, first build (v0.1) |
 | `lib:grafit` | grafit.css | shared/grafit.css | stylesheet | shared |  |
 | `lib:melyviz` | melyviz.css | shared/melyviz.css | stylesheet | shared |  |
 | `lib:postit` | postit | shared/postit | library | shared |  |
@@ -697,7 +701,7 @@
 | `lib:vrg-events` | vrg-events | shared/vrg-events | library | shared |  |
 | `lib:vrg-ui-kit` | vrg-ui-kit | shared/vrg-ui-kit | library | shared | VRG UI Kit v1.1 — "Mérőpult" |
 
-## Docs packs + GO phrases (33)
+## Docs packs + GO phrases (35)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
@@ -706,6 +710,7 @@
 | `doc:city` | docs/city | docs/city | docs pack | docs |  |
 | `doc:client-look` | docs/client-look | docs/client-look | docs pack | docs |  |
 | `doc:components-offline` | docs/components-offline.md | docs/components-offline.md | doc | docs |  |
+| `doc:control` | docs/control | docs/control | docs pack | docs |  |
 | `doc:council` | docs/council | docs/council | docs pack | docs |  |
 | `doc:desktop` | docs/desktop | docs/desktop | docs pack | docs |  |
 | `doc:go-archive` | docs/go-archive | docs/go-archive | docs pack | docs |  |
@@ -715,6 +720,7 @@
 | `doc:kisokos` | docs/kisokos | docs/kisokos | docs pack | docs |  |
 | `doc:map` | docs/map | docs/map | docs pack | docs |  |
 | `doc:mobile` | docs/mobile | docs/mobile | docs pack | docs |  |
+| `doc:night-review` | docs/night-review | docs/night-review | docs pack | docs |  |
 | `doc:notes` | docs/notes | docs/notes | docs pack | docs |  |
 | `doc:radar` | docs/radar | docs/radar | docs pack | docs |  |
 | `doc:research` | docs/research | docs/research | docs pack | docs |  |

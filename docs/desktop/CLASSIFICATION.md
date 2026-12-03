@@ -21,11 +21,11 @@ Every row gets a **type** from one fixed list (the catalog's `types` = the gloss
 | Scope · level | Rows | Catalog items |
 |---|---:|---:|
 | open · user | 124 | 41 |
-| open · dev | 345 | 77 |
+| open · dev | 351 | 79 |
 | open · all | 25 | 1 |
 | internal | 95 | 0 |
 | roadmap | 103 | 5 |
-| **total** | **692** | **124** |
+| **total** | **698** | **126** |
 
 The catalog's planned items keep `level: all` so the Dashboard's Katalógus can list them, marked *planned*; nothing opens them.
 
@@ -104,6 +104,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `claude-code` | Claude Code · *Claude Code* | ai coding assistant · embedded terminal | `dev:ai` | fejlesztes | live |
 | `chat` | Claude oldalchat · *Claude side chat* | panel · AI chat | `dev:ai` | fejlesztes | live |
 | `context` | Kontextuscsomag · *Context packs* | panel · context builder | `dev:ai` | fejlesztes | live |
+| `driver-creator` | Saját driver · *Driver creator* | cli tool · scaffolds an unattended multi-run Claude driver (spec, prompts, launcher) | `dev:ai` | fejlesztes | beta |
 | `council` | VRG Tanács (ügynökök) · *VRG Council (agents)* | ai agent · team | `dev:ai` | fejlesztes | dev |
 | `prompts` | Promptok · *Prompt library* | prompt template · library | `dev:ai` | fejlesztes | live |
 | `go` | GO kódszavak · *GO codephrases* | runbook · session entry point | `dev:ai` | fejlesztes | live |
@@ -157,6 +158,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `knobpad` | VRG Knob Pad · *VRG Knob Pad* | firmware · input device | `dev:hw` | fejlesztes | dev |
 | `esp-lab` | ESP labor · *ESP lab* | folder · hardware lab | `dev:hw` | fejlesztes | live |
 | `uikit` | VRG UI Kit · *VRG UI Kit* | ui component library · with a gallery | `dev:look` | fejlesztes | live |
+| `fui` | FUI tervezési rendszer · *FUI design system* | design system · with a live-retheming gallery | `dev:look` | fejlesztes | beta |
 | `melyviz` | Mélyvíz stílus · *Mélyvíz style* | design system · tokens stylesheet | `dev:look` | fejlesztes | live |
 | `varler-sui` | Varler SUI (HUD) · *Varler SUI (HUD tokens)* | design system · HUD | `dev:look` | fejlesztes | live |
 | `logo` | Varler logó + gyűrű · *Varler logo + ring* | asset · brand | `dev:look` | fejlesztes | live |
@@ -200,21 +202,21 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `widget` | Widget · Widget | unit | 12 |
 | `module` | Module · Modul | unit | 62 |
 | `library` | Library · Könyvtár | unit | 7 |
-| `command` | Command · Parancs | unit | 116 |
+| `command` | Command · Parancs | unit | 118 |
 | `command family` | Command family · Parancscsalád | unit | 10 |
 | `cli tool` | CLI tool · Parancssori eszköz | unit | 20 |
 | `service` | Service · Szolgáltatás | unit | 23 |
 | `web service` | Web service · Webszolgáltatás | unit | 2 |
 | `registry` | Registry · Nyilvántartás | unit | 10 |
 | `knowledge base` | Knowledge base · Tudásbázis | unit | 12 |
-| `document set` | Document set · Dokumentumcsomag | unit | 26 |
+| `document set` | Document set · Dokumentumcsomag | unit | 28 |
 | `runbook` | Runbook · Forgatókönyv | unit | 11 |
 | `ai agent` | AI agent · MI-ügynök | unit | 16 |
 | `ai coding assistant` | AI coding assistant · MI kódsegéd | unit | 3 |
 | `hook` | Hook · Horog | unit | 1 |
 | `mcp server` | MCP server · MCP-szerver | unit |  |
 | `prompt template` | Prompt template · Promptsablon | unit | 10 |
-| `design system` | Design system · Dizájnrendszer | unit | 5 |
+| `design system` | Design system · Dizájnrendszer | unit | 7 |
 | `ui component library` | UI component library · UI-komponenskönyvtár | unit | 2 |
 | `asset` | Asset · Erőforrás | unit | 10 |
 | `folder` | Folder · Mappa | unit | 8 |
@@ -264,6 +266,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `menu:tool:0` | VRG Vendor | utility · vendored-component browser | open | dev | `dev:infra` | is the catalog item `vendor` |
 | `menu:tool:T` | Solomon Gömb | application · knowledge visualization | open | dev | `dev:knowledge` | is the catalog item `solomon` |
 | `menu:tool:B` | VRG UI Kit galéria | ui component library · with a gallery | open | dev | `dev:look` | is the catalog item `uikit` |
+| `menu:tool:D` | FUI galéria | design system · with a live-retheming gallery | open | dev | `dev:look` | is the catalog item `fui` |
 | `menu:tool:K` | VRG Kódváros | application · code visualization | open | dev | `dev:knowledge` | is the catalog item `codecity` |
 | `menu:tool:M` | VRG Térkép | application | open | user |  | is the catalog item `map` |
 | `menu:proj:P` | Planner | knowledge base · symbols, document types, formats, sources | open | dev | `rajztar` | is the catalog item `rajztar.catalog` |
@@ -362,6 +365,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `menu:dev:C/3` | Claude Code · Inventory projekt | command | open | dev | `claude-code` | one variant of START C (claude-code) |
 | `menu:dev:C/B` | Claude Code · Bernard | command | open | dev | `claude-code` | one variant of START C (claude-code) |
 | `menu:dev:C/N` | Claude Code · Éjszakai munka | command | open | dev | `claude-code` | one variant of START C (claude-code) |
+| `menu:dev:C/D` | Claude Code · Saját driver készítése | command | open | dev | `claude-code` | one variant of START C (claude-code) |
 | `menu:dev:D` | Irányítópult | shell · workbench | open | user |  | is the catalog item `desktop` |
 | `menu:dev:F` | VRG Desktop .exe építése | command · build, packaging | open | dev | `desktop` | is the catalog item `desktop-exe` |
 | `menu:dev:E` | VS Code | third-party application · IDE | open | dev | `dev:repo` | is the catalog item `vscode` |
@@ -432,6 +436,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `menu:backup:3` | BACKUP · Utolsó szinkron jelentése | command | open | dev | `backup` | a BACKUP menu action: maintenance |
 | `menu:backup:4` | BACKUP · Visszaállítás | command | open | dev | `backup` | a BACKUP menu action: maintenance |
 | `menu:backup:5` | BACKUP · Telepítő-ellenőrzés | command | open | dev | `backup` | a BACKUP menu action: maintenance |
+| `menu:backup:6` | BACKUP · Off-site másolat (OneDrive) | command | open | dev | `backup` | a BACKUP menu action: maintenance |
 | `menu:backup:O` | BACKUP · Backup mappa | command | open | dev | `backup` | a BACKUP menu action: maintenance |
 | `menu:otg:1` | OTG · Dist építése | command · OTG | roadmap |  | `otg` | OTG phase 3.6, not built |
 | `menu:otg:2` | OTG · Meghajtó választása | command · OTG | roadmap |  | `otg` | OTG phase 3.6, not built |
@@ -865,6 +870,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `fw:planner-cyd` | planner-cyd | firmware · companion device | open | dev | `planner` | is the catalog item `planner-cyd` |
 | `fw:servicekit-cyd` | ServiceKit CYD | firmware | roadmap |  | `dev:hw` | is the catalog item `servicekit-cyd` (planned) |
 | `lib:fenyjel` | fenyjel | library | internal |  | `dev:look` | shared code or assets other pages load |
+| `lib:fui` | fui | design system · with a live-retheming gallery | open | dev | `dev:look` | is the catalog item `fui` |
 | `lib:grafit` | grafit.css | library | internal |  | `dev:look` | shared code or assets other pages load |
 | `lib:melyviz` | melyviz.css | design system · tokens stylesheet | open | dev | `dev:look` | is the catalog item `melyviz` |
 | `lib:postit` | postit | library | internal |  | `dev:look` | shared code or assets other pages load |
@@ -879,6 +885,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `doc:city` | docs/city | document set · pack | open | dev | `codecity` | design, decisions and briefs |
 | `doc:client-look` | docs/client-look | document set · pack | open | dev | `bridge` | design, decisions and briefs |
 | `doc:components-offline` | docs/components-offline.md | document set · pack | open | dev | `vendor` | design, decisions and briefs |
+| `doc:control` | docs/control | document set · pack | open | dev | `docs` | design, decisions and briefs |
 | `doc:council` | docs/council | ai agent · team | open | dev | `dev:ai` | is the catalog item `council` |
 | `doc:desktop` | docs/desktop | document set · pack | open | dev | `desktop` | design, decisions and briefs |
 | `doc:go-archive` | docs/go-archive | document set · pack | open | dev | `go` | design, decisions and briefs |
@@ -888,6 +895,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `doc:kisokos` | docs/kisokos | document set · pack | open | dev | `docs` | design, decisions and briefs |
 | `doc:map` | docs/map | document set · pack | open | dev | `docs` | design, decisions and briefs |
 | `doc:mobile` | docs/mobile | document set · pack | open | dev | `mobile` | design, decisions and briefs |
+| `doc:night-review` | docs/night-review | document set · pack | open | dev | `docs` | design, decisions and briefs |
 | `doc:notes` | docs/notes | document set · pack | open | dev | `docs` | design, decisions and briefs |
 | `doc:radar` | docs/radar | document set · pack | open | dev | `docs` | design, decisions and briefs |
 | `doc:research` | docs/research | document set · research notes | roadmap |  | `dev:knowledge` | is the catalog item `research` (planned) |

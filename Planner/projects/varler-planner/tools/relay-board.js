@@ -35,6 +35,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
+const state = require('./relay-state.js');
 
 const REPO = path.resolve(__dirname, '..', '..', '..', '..');
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -151,18 +152,13 @@ function createBoard(opts) {
 
   function load() {
     if (db) return db;
-    try { db = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { db = null; }
+    db = state.readState(file);              // a corrupt board.json is set aside, not overwritten
     if (!db || !Array.isArray(db.entries)) db = { v: 1, entries: [], removed: [] };
     if (!Array.isArray(db.removed)) db.removed = [];
     return db;
   }
 
-  function save() {
-    fs.mkdirSync(dir, { recursive: true });
-    const tmp = file + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
-    fs.renameSync(tmp, file);
-  }
+  function save() { state.writeState(file, db); }
 
   function emit(event, e) { for (const fn of listeners) { try { fn(Object.assign({ event }, pub(e))); } catch (x) { /* a listener's problem */ } } }
 
@@ -221,7 +217,8 @@ function createBoard(opts) {
         if (length > max) return fail(413, `Túl nagy: legfeljebb ${Math.round(max / 1024 / 1024)} MB.`);
 
         const partDir = path.join(dir, '_part');
-        fs.mkdirSync(partDir, { recursive: true });
+        try { fs.mkdirSync(partDir, { recursive: true }); }
+        catch (err) { return fail(500, 'Nem írható: ' + err.message); }
         const part = path.join(partDir, crypto.randomBytes(12).toString('hex') + '.part');
         const out = fs.createWriteStream(part, { flags: 'wx' });
         const hash = crypto.createHash('sha256');

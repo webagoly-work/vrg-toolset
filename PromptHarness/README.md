@@ -66,6 +66,9 @@ The finished prompt is assembled in this order:
 - **Bookmark:** "🔗 Link" puts the current switches in the URL (`#k=…`).
 - **⇅ menu:** saves your templates or the whole workspace to a file, and loads them back.
   - Formats: `vrg-harness-preset` / `-presets` / `-workspace`, all version 1. Any other format is refused.
+  - **Driver-feladatsablon letöltése (.md):** the finished prompt as a task template for `tools\driver` (the `{{…}}` placeholders
+    in the request are kept; the driver fills them per run). A driver spec can also name a template by id or name
+    (`"kokpit": "p.review"`); see `tools\driver\README.md`.
 - **Where the work is kept:** standalone, in the browser's localStorage; in the Asztal, in the Vezérlő's pane state (a `file://`
   page has no localStorage).
 

@@ -2,8 +2,11 @@
 'use strict';
 const fs = require('fs'), geom = require('./geom'), prep = require('./prep');
 const [, , inFile, cfgFile] = process.argv;
-const cfg = require(require('path').resolve(cfgFile || __dirname + '/cla.config.js'));
-const G = geom.load(JSON.parse(fs.readFileSync(inFile, 'utf8')), cfg.level);
+const CLI = require('./cli-config');
+if (!inFile) { console.error('usage: debug-prep.js <in.vplan.json> [config.js]'); process.exit(2); }
+const doc = CLI.readPlan(inFile);
+const cfg = CLI.loadConfig(cfgFile, inFile, doc);
+const G = geom.load(doc, cfg.level);
 const E = prep.endpoints(G, cfg); prep.applyHeights(E);
 const PT = prep.portals(G, E); prep.portalMembers(G, PT, E); prep.placeInPortals(G, PT, E);
 PT.forEach(p => console.log(`PORTAL ${p.id} wall ${p.wall} axis ${p.axis} c ${Math.round(p.c)} half ${p.half} latch ${p.latch > 0 ? '+' : '-'} faces ${p.faces.map(f => f.room).join('/')}` +
