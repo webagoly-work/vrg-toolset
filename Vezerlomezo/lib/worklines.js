@@ -3,7 +3,7 @@
 //   const W = require('./worklines.js')
 //   W.collect({ workRoot, backupRoot, full, run, exists }) → [workline]
 //   workline = { id, kind:'local'|'free'|'cloud', name, path, branch, isMain, alarm:''|'backup'|'copy', dirty, ahead, behind,
-//                upstream, date?, subject?, exists }
+//                upstream, date?, subject?, exists, vsMain: { ahead, behind } | null (worktrees: against main) }
 //   W.parseWorktrees(text) / W.parseStatus(text) / W.alarmOf({ path, workRoot, backupRoot, isBare, isVrg, isWorktreeOfWorkRoot })
 'use strict';
 const path = require('path');
@@ -67,6 +67,14 @@ function alarmOf({ path: p, backupRoot, isBare }) {
   return '';
 }
 
+// `git rev-list --left-right --count main...<branch>` → { ahead, behind } of the branch against main, or null
+function vsMain(run, workRoot, branch) {
+  if (!branch || !/^[\w./-]{1,120}$/.test(branch)) return null;
+  const r = run(['rev-list', '--left-right', '--count', 'main...' + branch], workRoot);
+  const m = r.code === 0 ? /^(\d+)\s+(\d+)/.exec(String(r.out).trim()) : null;
+  return m ? { behind: Number(m[1]), ahead: Number(m[2]) } : null;
+}
+
 function collect({ workRoot, backupRoot, full, run = gitRunner(), exists = p => nodeFs.existsSync(p), cloud = 12 } = {}) {
   const out = [];
   const wt = run(['worktree', 'list', '--porcelain'], workRoot);
@@ -82,6 +90,7 @@ function collect({ workRoot, backupRoot, full, run = gitRunner(), exists = p => 
       branch: t.branch || st.branch || (t.detached ? 'HEAD' : ''), isMain,
       alarm: alarmOf({ path: t.path, backupRoot }), dirty: st.dirty, ahead: st.ahead, behind: st.behind, upstream: st.upstream,
       prunable: !!t.prunable, exists: !t.prunable && exists(t.path),
+      vsMain: isMain ? null : vsMain(run, workRoot, t.branch),     // P3 E2: what a merge back would carry
     });
   });
   if (full) {
@@ -102,4 +111,4 @@ function collect({ workRoot, backupRoot, full, run = gitRunner(), exists = p => 
   return out;
 }
 
-module.exports = { collect, parseWorktrees, parseStatus, alarmOf, gitRunner, norm, isUnder, base };
+module.exports = { collect, vsMain, parseWorktrees, parseStatus, alarmOf, gitRunner, norm, isUnder, base };

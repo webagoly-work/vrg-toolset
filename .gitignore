@@ -67,6 +67,8 @@ CodeCity/companion.config.json
 
 # --- Claude Code: per-machine settings (the Kodvaros hooks, KV-10) ---
 .claude/settings.local.json
+# work lanes (git worktrees inside the checkout, Vezérlőmező E2): never part of a commit
+.claude/worktrees/
 
 # --- Kodvaros file panel: safety copies before a save (KV-12) ---
 .cache/

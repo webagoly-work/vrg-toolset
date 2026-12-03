@@ -189,3 +189,18 @@ body { margin: 0; min-height: 100vh; }
 .mz-linked li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--fui-s2); align-items: center; min-width: 0; }
 .mz-linked li > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fui-text-2); }
 .mz-linked button { padding: 0 var(--fui-s2); }
+
+/* 04 FUTÁS: flight rules (E6) */
+.mz-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: var(--fui-fs-data); }
+.mz-rules li { display: grid; grid-template-columns: auto minmax(0, 1fr) 5em auto; gap: var(--fui-s2); align-items: center; min-width: 0; }
+.mz-rules li > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fui-text-2); }
+.mz-num { width: 5em; padding: 0 var(--fui-s1); }
+
+/* 01 HOL: new work lane and the merge checklist (E2) */
+.mz-newlane { display: flex; flex-wrap: wrap; gap: var(--fui-s2); margin-top: var(--fui-s2); }
+.mz-newlane .mz-input { flex: 1 1 10em; min-width: 0; }
+.mz-merge { margin-top: var(--fui-s2); border: var(--fui-hair) solid var(--fui-line); padding: var(--fui-s2); display: grid; gap: var(--fui-s1); font-size: var(--fui-fs-data); min-width: 0; }
+.mz-merge ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.mz-merge li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--fui-s2); align-items: start; }
+.mz-merge li span:last-child { overflow-wrap: anywhere; color: var(--fui-text-2); }
+.mz-merge pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--fui-mono); color: var(--fui-text-2); }

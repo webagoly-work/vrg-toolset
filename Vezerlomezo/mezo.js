@@ -53,7 +53,7 @@
 
   // ------------------------------------------------------------------ state
   const S = {
-    cfg: { repo: '', accountsDir: {}, fixtures: false }, sit: null, wl: [], mods: [], profiles: [], packs: [], refused: [], sessions: null, night: null, signals: null, link: [], linkOn: false,
+    cfg: { repo: '', accountsDir: {}, fixtures: false }, sit: null, wl: [], mods: [], profiles: [], packs: [], refused: [], sessions: null, night: null, signals: null, link: [], linkOn: false, rules: null, rulesDirty: false,
     pack: null, ws: null, gate: null, env: null, acks: new Set(), layer: 'repo', station: null, checks: [], verdict: 'nogo', cmd: null, assembled: null,
   };
   const prompt = () => S.ws.prompts[S.ws.active];
@@ -175,6 +175,36 @@
       }, el('span', { class: 'mz-wl__name' }, w.name, el('span', { class: 'mz-wl__sub', text: sub })), tags);
       ul.append(row);
     });
+  }
+  // P3 E2: one worktree per task. The board makes the lane; merging back is a person's step: a checklist and the commands.
+  async function addLane(e) {
+    if (e) e.preventDefault();
+    const text = $('lane-name').value;
+    const plan = M.lanePlan(text, S.wl);
+    if (!plan.ok) { toast(plan.hu, 'warn'); return; }
+    try {
+      const r = await post('lanes', { name: plan.name, token: S.cfg.token });
+      toast(r.hu || (r.ok ? 'Kész.' : 'Nem sikerült.'), r.ok ? '' : 'alert');
+      if (!r.ok) return;
+      $('lane-name').value = '';
+      if (r.dryRun) return;
+      const wl = await api('worklines').catch(() => null);
+      if (wl) { S.wl = wl.worklines || []; const w = S.wl.find(x => x.id === r.id); if (w) choose(w); else update(); }
+    } catch (err) { toast('A szerver nem érhető el.', 'alert'); }
+  }
+  const MERGE_INK = { ok: 'active', warn: 'warn', idle: 'idle', manual: 'idle' };
+  function renderMerge() {
+    const box = $('merge'); if (!box) return;
+    const cl = M.mergeChecklist(M.workpointOf(S.pack, S.wl), S.wl);
+    box.hidden = !cl; box.replaceChildren();
+    if (!cl) return;
+    box.setAttribute('data-state', cl.ready ? 'active' : 'warn');
+    box.append(el('div', { class: 'mz-andon-head' },
+      el('span', { class: 'fui-label fui-label--strong', text: 'Összefésülés a mainbe' }),
+      el('span', { class: 'fui-chip', 'data-state': cl.ready ? 'active' : 'warn', text: cl.ready ? 'KÉSZ RÁ' : 'MÉG NEM' })),
+      el('ul', {}, ...cl.items.map(i => el('li', { 'data-id': i.id }, el('span', { class: 'fui-chip', 'data-state': MERGE_INK[i.state], text: i.state === 'ok' ? '✓' : i.state === 'manual' ? '☐' : i.state === 'idle' ? '–' : '▲' }), el('span', { text: i.hu })))),
+      el('pre', { text: cl.commands.join('\n') }),
+      el('button', { type: 'button', class: 'fui-btn', id: 'merge-copy', text: '⧉ Parancsok', onclick: () => copy(cl.commands.join('\n'), 'Az összefésülés parancsai') }));
   }
   function renderFence() {
     const f = $('fence'); f.replaceChildren();
@@ -370,15 +400,17 @@
     const ss = S.sessions;
     if (!ss || !ss.available) box.append(el('p', { class: 'mz-empty', text: (ss && ss.hu) || 'A Munkamenet-figyelő nem érhető el.' }));
     else {
-      const rank = c => (c.perm ? 0 : c.live ? 1 : 2);
-      const cards = ss.cards.slice().sort((a, b) => rank(a) - rank(b) || String(b.updated).localeCompare(String(a.updated)));
+      const now = ss.at ? Date.parse(ss.at) : Date.now();   // fixtures carry their own clock
+      const T = S.rules ? S.rules.triage : null;
+      const cards = ss.cards.map(c => Object.assign({ tri: M.triageCard(c, T, now) }, c)).sort((a, b) => a.tri.rank - b.tri.rank || String(b.updated).localeCompare(String(a.updated)));
       if (!cards.length) box.append(el('p', { class: 'mz-empty', text: 'Nincs munkamenet.' }));
       for (const c of cards.slice(0, 12)) {
-        const state = c.perm ? 'alert' : c.live ? 'active' : 'idle';
+        const state = c.tri.ink;
         const pct = c.context && typeof c.context.pct === 'number' ? c.context.pct : null;
-        box.append(el('article', { class: 'mz-card', 'data-state': state },
+        box.append(el('article', { class: 'mz-card', 'data-state': state, 'data-triage': c.tri.state },
           el('div', { class: 'mz-card__top' }, el('span', { class: 'mz-card__title', title: c.title, text: c.title || c.id }),
-            el('span', { class: 'fui-chip', 'data-state': state === 'idle' ? 'idle' : state, text: c.perm ? 'VÁR RÁD' : c.live ? 'FUT' : 'ÁLL' })),
+            el('span', { class: 'fui-chip', 'data-state': state, title: c.tri.why, text: c.tri.hu })),
+          c.tri.why && !c.perm ? el('div', { class: 'mz-card__q', text: '▲ ' + c.tri.why }) : null,
           el('div', { class: 'mz-card__meta', text: [c.account, c.worktree || c.project, c.branch, c.model, c.effort, c.permissionMode].filter(Boolean).join(' · ') }),
           c.perm ? el('div', { class: 'mz-card__q', text: '▲ ' + (c.perm.question || 'Engedélyre vár') + (c.pending ? ' — ' + c.pending.tool + ': ' + String(c.pending.what || '').slice(0, 60) : '') }) : null,
           pct != null ? el('div', { class: 'fui-meter', 'data-state': pct > 80 ? 'alert' : pct > 60 ? 'warn' : '', style: '--v:' + (pct / 100).toFixed(3) },
@@ -387,9 +419,13 @@
           Array.isArray(c.last) && c.last.length ? el('div', { class: 'mz-card__meta', title: c.last.join('\n'), text: '› ' + c.last[c.last.length - 1] }) : null));
       }
     }
-    const waiting = ss && ss.available ? ss.cards.filter(c => c.perm).length : 0;
-    $('run-meta').textContent = waiting ? waiting + ' VÁR ENGEDÉLYRE' : 'MUNKAMENETEK · ÉJSZAKA · DIVERGENCIA';
-    $('futas').setAttribute('data-state', waiting ? 'alert' : '');
+    // the zone's meta line counts what needs a look, in triage order (cards and linked sessions together)
+    const tris = (ss && ss.available ? ss.cards.map(c => M.triageCard(c, S.rules && S.rules.triage, ss.at ? Date.parse(ss.at) : Date.now())) : [])
+      .concat((S.link || []).map(x => M.triageLink(x, S.rules && S.rules.triage, Date.now())));
+    const counts = {}; for (const t of tris) if (t.ink === 'alert' || t.ink === 'warn') counts[t.hu] = (counts[t.hu] || 0) + 1;
+    const keys = Object.keys(counts);
+    $('run-meta').textContent = keys.length ? keys.map(k => counts[k] + ' ' + k).join(' · ') : 'MUNKAMENETEK · ÉJSZAKA · DIVERGENCIA';
+    $('futas').setAttribute('data-state', tris.some(t => t.ink === 'alert') ? 'alert' : tris.some(t => t.ink === 'warn') ? 'warn' : '');
 
     const nb = $('night'); nb.replaceChildren();
     const n = S.night;
@@ -415,7 +451,7 @@
   function update() {
     S.ws.target = wsTarget();
     S.assembled = E.assemble(prompt(), { target: S.ws.target });
-    renderHead(); renderIso(); renderWorklines(); renderFence(); renderPackbar(); renderSwitches(); renderGate(); renderPath();
+    renderHead(); renderIso(); renderWorklines(); renderMerge(); renderFence(); renderPackbar(); renderSwitches(); renderGate(); renderPath();
     syncSession(); renderMods(); renderPreflight(); renderCommand();
     persist();
   }
@@ -495,16 +531,42 @@
     const live = list.filter(s => s.live);
     const all = $('andon-all'); all.disabled = !live.length; all.setAttribute('data-state', live.some(s => s.working) ? 'alert' : '');
     if (!list.length) { ul.append(el('li', { class: 'mz-empty', text: S.linkOn ? 'Nincs kapcsolt munkamenet (vrg-link mod).' : 'Az élő csatorna nem érhető el.' })); return; }
-    for (const s of list.slice(0, 8)) {
-      const st = !s.live ? 'idle' : s.stopPending ? 'warn' : s.working ? 'active' : 'idle';
-      const chip = !s.live ? 'ÁLL' : s.stopPending ? 'LEÁLLÍTÁS…' : s.working ? 'DOLGOZIK' : 'VÁR';
+    const now = Date.now(), T = S.rules ? S.rules.triage : null;
+    for (const s of list.map(x => Object.assign({ tri: M.triageLink(x, T, now) }, x)).sort((a, b) => a.tri.rank - b.tri.rank).slice(0, 8)) {
+      const st = s.tri.ink, chip = s.tri.hu;
       const where = String(s.cwd || '').split(/[\\/]/).filter(Boolean).pop() || s.id.slice(0, 8);
-      const info = [where, s.pack, s.model, s.turns + ' kör', s.tools + ' eszköz', s.refusals ? s.refusals + ' tiltás' : '', s.lastTool ? '› ' + s.lastTool : ''].filter(Boolean).join(' · ');
+      const fired = (s.fired || []).slice(-2).map(f => '⚑ ' + f.id).join(' ');
+      const info = [where, s.pack, s.model, s.turns + ' kör', s.tools + ' eszköz', s.refusals ? s.refusals + ' tiltás' : '', s.lastTool ? '› ' + s.lastTool : '', fired, s.tri.why].filter(Boolean).join(' · ');
       ul.append(el('li', { title: s.id + (s.lastPrompt ? '\n' + s.lastPrompt : '') + (s.ticket ? '\njegy: ' + s.ticket : '') },
-        el('span', { class: 'fui-chip', 'data-state': st, text: chip }), el('span', { text: info }),
+        el('span', { class: 'fui-chip', 'data-state': st, 'data-triage': s.tri.state, text: chip }), el('span', { text: info }),
         s.live && s.working && !s.stopPending ? el('button', { type: 'button', class: 'fui-btn', 'data-andon': s.id, title: 'A futó kör leállítása', text: '■ Állj' }) : el('span', {})));
     }
   }
+  // ------------------------------------------------------------------ 04 FUTÁS: flight rules (E6)
+  const OP_HU = { '>=': '≥', '>': '>' }, ACT_HU = { stop: '■ megállít', warn: '▲ figyelmeztet' };
+  function renderRules() {
+    const ul = $('rules'); if (!ul) return; ul.replaceChildren();
+    const R = S.rules;
+    if (!R || !R.rules) { ul.append(el('li', { class: 'mz-empty', text: 'Nincsenek repülési szabályok.' })); return; }
+    for (const r of R.rules) {
+      const val = el('input', { type: 'number', class: 'mz-input mz-num', min: '0', step: '1', value: String(r.value), 'aria-label': r.id + ' küszöb',
+        oninput: e => { const v = Number(e.target.value); if (Number.isFinite(v) && v >= 0) { r.value = v; S.rulesDirty = true; $('rules-save').disabled = false; } } });
+      ul.append(el('li', { title: r.note },
+        el('input', { type: 'checkbox', checked: r.on, 'aria-label': r.id, onchange: e => { r.on = e.target.checked; S.rulesDirty = true; $('rules-save').disabled = false; } }),
+        el('span', { text: (R.metrics && R.metrics[r.metric] || r.metric) + ' ' + OP_HU[r.op] }), val,
+        el('span', { class: 'fui-chip', 'data-state': r.action === 'stop' ? 'alert' : 'warn', text: ACT_HU[r.action] })));
+    }
+    $('rules-save').disabled = !S.rulesDirty;
+  }
+  async function saveRules() {
+    if (!S.rules) return;
+    try {
+      const r = await post('rules', { rules: { format: 'vrg-flight-rules', version: 1, triage: S.rules.triage, rules: S.rules.rules }, token: S.cfg.token });
+      if (r.ok) { S.rules = Object.assign({ metrics: S.rules.metrics }, r); S.rulesDirty = false; renderRules(); renderRun(); }
+      toast(r.hu || (r.ok ? 'Mentve.' : 'Nem sikerült.'), r.ok ? '' : 'alert');
+    } catch (e) { toast('A szerver nem érhető el.', 'alert'); }
+  }
+
   async function andon(target) {
     const n = target === '*' ? (S.link || []).filter(s => s.live).length : 1;
     if (target === '*' && !confirm('Leállítod ' + n + ' kapcsolt munkamenet futó körét?')) return;
@@ -516,7 +578,7 @@
   function stream() {
     if (!W.EventSource) return;
     const es = new EventSource('/api/stream');
-    es.addEventListener('link', ev => { try { S.link = JSON.parse(ev.data).sessions || []; S.linkOn = true; renderLinked(); } catch (e) { /* a broken frame */ } });
+    es.addEventListener('link', ev => { try { S.link = JSON.parse(ev.data).sessions || []; S.linkOn = true; renderLinked(); renderRun(); } catch (e) { /* a broken frame */ } });
     es.onerror = () => { S.linkOn = false; renderLinked(); };
   }
 
@@ -638,6 +700,8 @@
     $('palette-btn').addEventListener('click', openPalette);
     $('master').addEventListener('click', () => openOverlay('alarms'));
     $('andon-all').addEventListener('click', () => andon('*'));
+    $('rules-save').addEventListener('click', saveRules);
+    $('lane-form').addEventListener('submit', addLane);
     $('mod-profile').addEventListener('change', e => { const p = S.profiles.find(x => x.id === e.target.value); M.applyProfile(S.pack, p || null); changed(true); if (p) toast('Mod profil: ' + p.title); });
     $('linked').addEventListener('click', e => { const b = e.target.closest('[data-andon]'); if (b) andon(b.getAttribute('data-andon')); });
     $('pal-in').addEventListener('input', () => { palSel = 0; renderPalette(); });
@@ -667,7 +731,8 @@
     mountSession(); wire();
     if (segs.level) segs.level.set(S.ws.level, true);
     await loadEnv();
-    renderRun(); renderLaunches(); renderLinked(); stream();
+    S.rules = await api('rules').catch(() => null);
+    renderRun(); renderLaunches(); renderLinked(); renderRules(); stream();
     scheduleGate(0);
     if (FUI.mosaic) { try { FUI.mosaic.mount({ amount: 0.35, glow: 0.12, cell: 6, avoid: '.mz-zone, .mz-head, [data-fui-avoid]' }); } catch (e) { /* decoration only */ } }
   }

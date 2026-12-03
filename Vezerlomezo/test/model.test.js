@@ -124,3 +124,22 @@ test('VM-09 profiles: applyProfile sets mods + load, profileOf finds the match, 
   assert.equal(M.readPack({ format: 'vrg-launch', version: 1, mods: { profile: '../x' } }).mods.profile, '');
   assert.equal(M.readPack({ format: 'vrg-launch', version: 1, mods: { profile: 'night' } }).mods.profile, 'night');
 });
+
+test('P3 E3 triage: blocked → burning → stalled → working → done, from cards and from linked sessions', () => {
+  const now = Date.parse('2026-12-03T21:40:30Z');
+  const card = o => Object.assign({ live: true, updated: '2026-12-03T21:40:00Z', turns: 3, context: { pct: 20 }, cost: { huf: 100 }, perm: null }, o);
+  assert.equal(M.triageCard(card({ perm: { question: 'Bash?' } }), null, now).state, 'blocked');
+  assert.equal(M.triageCard(card({ context: { pct: 85 } }), null, now).state, 'burning');
+  assert.equal(M.triageCard(card({ cost: { huf: 5000 } }), null, now).state, 'burning');
+  assert.equal(M.triageCard(card({ cost: { huf: 5000 } }), { budgetHuf: 0 }, now).state, 'working');
+  assert.equal(M.triageCard(card({ updated: '2026-12-03T21:20:00Z' }), null, now).state, 'stalled');
+  assert.equal(M.triageCard(card({}), null, now).ink, 'active');
+  assert.equal(M.triageCard(card({ live: false }), null, now).state, 'done');
+  const s = o => Object.assign({ live: true, working: true, turns: 1, actAt: now - 1000, turnRefusals: 0, stopPending: false }, o);
+  assert.equal(M.triageLink(s({ turnRefusals: 3 }), null, now).state, 'blocked');
+  assert.equal(M.triageLink(s({ actAt: now - 11 * 60000 }), null, now).state, 'stalled');
+  assert.equal(M.triageLink(s({ stopPending: true }), null, now).state, 'stopping');
+  assert.equal(M.triageLink(s({ working: false }), null, now).hu, 'KÉSZ · VÁR');
+  assert.equal(M.triageLink(s({ live: false }), null, now).state, 'idle');
+  assert.ok(M.TRIAGE_ORDER.indexOf('blocked') < M.TRIAGE_ORDER.indexOf('working'));
+});

@@ -47,7 +47,7 @@ async function headless() {
   const packsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mezo-verify-'));
   for (const n of fs.readdirSync(path.join(REPO, 'control', 'launch'))) if (n.endsWith('.json')) fs.copyFileSync(path.join(REPO, 'control', 'launch', n), path.join(packsDir, n));
   const { createServer } = require('../serve.js');
-  const s = createServer({ fixtures: true, packsDir, ticketsDir: fs.mkdtempSync(path.join(os.tmpdir(), 'mezo-verify-tickets-')) });
+  const s = createServer({ fixtures: true, packsDir, ticketsDir: fs.mkdtempSync(path.join(os.tmpdir(), 'mezo-verify-tickets-')), rulesFile: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mezo-verify-rules-')), 'flight-rules.json') });
   await new Promise(r => s.server.listen(0, '127.0.0.1', r));
   const port = s.server.address().port; s.server.setPort(port);
   const url = 'http://localhost:' + port + '/';
@@ -114,6 +114,28 @@ async function headless() {
       await page.waitForTimeout(700);
       const s2 = await st();
       s2.checks.includes('gate:warn') ? ok(tag + 'free folder vs a VRG request → gate warning') : bad(tag + 'no gate warning: ' + JSON.stringify(s2.checks));
+
+      // P3 E2: a new work lane (a dry run in fixtures) and the merge checklist of a worktree line
+      await page.fill('#lane-name', 'Térkép rétegek'); await page.click('#lane-add'); await page.waitForTimeout(400);
+      /Próba.*wt\/terkep-retegek/.test(await page.$eval('#toast', e => e.textContent)) ? ok(tag + '+ Új munkavonal plans wt/terkep-retegek (dry run)') : bad(tag + 'lane toast: ' + await page.$eval('#toast', e => e.textContent));
+      await page.click('#worklines [data-id="wt:night-quality"]'); await page.waitForTimeout(300);
+      const mg = await page.$eval('#merge', e => [e.hidden, e.querySelectorAll('li').length, e.textContent]);
+      !mg[0] && mg[1] >= 4 && /merge --no-ff wt\/night-quality/.test(mg[2]) ? ok(tag + 'a worktree line shows the merge checklist and its commands') : bad(tag + 'merge box: ' + JSON.stringify(mg.slice(0, 2)));
+      await page.click('#worklines [data-id="main"]'); await page.waitForTimeout(300);
+      (await page.$eval('#merge', e => e.hidden)) ? ok(tag + 'the main line hides the checklist') : bad(tag + 'checklist shown on main');
+
+      // P3 E3: triage colours; E6: the flight rules panel
+      const tri = await page.$$eval('#sessions [data-triage]', n => n.map(e => [e.dataset.triage, e.dataset.state]));
+      tri[0] && tri[0][0] === 'blocked' && tri[0][1] === 'alert' ? ok(tag + 'triage puts the session waiting on an approval first, in alert') : bad(tag + 'triage order: ' + JSON.stringify(tri));
+      const runMeta = await page.$eval('#run-meta', e => e.textContent);
+      /VÁR RÁD/.test(runMeta) ? ok(tag + 'the zone meta counts what needs a look (' + runMeta + ')') : bad(tag + 'run meta: ' + runMeta);
+      const nRules = await page.$$eval('#rules li', n => n.length);
+      nRules >= 4 ? ok(tag + 'the flight rules panel lists ' + nRules + ' rules') : bad(tag + 'rules: ' + nRules);
+      await page.click('#rules li input[type=checkbox]');
+      (await page.$eval('#rules-save', b => b.disabled)) ? bad(tag + 'Mentés stays disabled after a change') : ok(tag + 'a rule change enables Mentés');
+      await page.click('#rules-save'); await page.waitForTimeout(400);
+      /mentve/i.test(await page.$eval('#toast', e => e.textContent)) ? ok(tag + 'the rules are saved through POST /api/rules') : bad(tag + 'rules save toast');
+      await page.click('#rules li input[type=checkbox]'); await page.click('#rules-save'); await page.waitForTimeout(300);
 
       // VM-09: a ModKit profile sets the mods and how they load; ticking a box by hand turns it back to "egyéni"
       await page.selectOption('#mod-profile', 'night'); await page.waitForTimeout(200);

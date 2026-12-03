@@ -4,6 +4,8 @@
 catalog `vezerlomezo`; see `Vezerlomezo/README.md`. Still to do on H: the Kapu rebuild, `check-start`, a real-data look.
 **P2 (VM-07 … VM-10) is built** (same day, cloud): launch tickets, `ModKit/vrg-link` + SSE + andon, `ModKit/profiles/`, the
 Asztal button. Still to do on H: `launcher\test\ticket-selftest.ps1`, one real launch, installing vrg-link, one andon stop.
+**P3 "steer many" (E2, E3, E6; E7 came with P2) is built** (same day, cloud): work lanes with a merge checklist, triage
+colours, flight rules (`control/flight-rules.json`). Still to do on H: one real lane, one rule firing in a live session.
 ModKit step 1 (`ModKit/vrg-guard`, `ModKit/vrg-band`) came before it.
 Body in English, UI names in Hungarian. Decisions are `VM-Q…` (§8), packages `VM-…` (§7). Extends
 `docs/control/MULTI-LEVEL-CONTROL.md`: this page is proposed as that design's PC surface (L5 Vezérlőterem), built first for
@@ -118,12 +120,12 @@ Without H: (cloud, tests) the server runs on `Vezerlomezo/fixtures/` (`VRG_FIXTU
 | # | Idea | Learnt from | Our piece it builds on |
 |---|---|---|---|
 | E1 | **Integrate, don't duplicate, Agent View**: list background sessions from `claude agents` beside ours | Anthropic's Agent View (May 2026) and the desktop redesign for parallel agents | `sessions.js`, SessionWatch |
-| E2 | **One worktree per task**: "+ Új munkavonal" makes the branch + worktree by the naming rule, starts the session there, ends with a merge checklist | Canopy, FleetCode, 1code, multiagent-terminal (worktree per agent) | worklines rule, `vrg-band` worktree detection |
-| E3 | **Triage colours**: blocked on approval / stalled / burning budget / done | claudectl | SessionWatch's facts |
+| E2 ✓ P3 | **One worktree per task**: "+ Új munkavonal" makes the branch + worktree by the naming rule, starts the session there, ends with a merge checklist | Canopy, FleetCode, 1code, multiagent-terminal (worktree per agent) | worklines rule, `vrg-band` worktree detection |
+| E3 ✓ P3 | **Triage colours**: blocked on approval / stalled / burning budget / done | claudectl | SessionWatch's facts |
 | E4 | **Replay and timeline** of any session from the card | agents-observe, disler's hooks observability | SessionCanvas (Munkavászon) — link, don't rebuild |
 | E5 | **Launch packs versioned and measured**: each run records outcome (tests, refusals, cost, rework); compare two presets on the same task | Langfuse (versions + labels), Braintrust (evals before shipping), promptfoo (prompt tests in files) | Kokpit presets, night driver (a fixed part re-run is an eval) |
-| E6 | **Flight rules**: conditions → actions written down (cost > X ⇒ pause; refusals > N ⇒ stop and ask), executed by `vrg-link` | Mission-control flight rules, Go/No-Go polls | `vrg-guard`, preflight |
-| E7 | **Master caution + andon**: one stop for every live session | Aviation master caution, Toyota andon | `vrg-link` + `$.turn.abort` |
+| E6 ✓ P3 | **Flight rules**: conditions → actions written down (cost > X ⇒ pause; refusals > N ⇒ stop and ask), executed by `vrg-link` | Mission-control flight rules, Go/No-Go polls | `vrg-guard`, preflight |
+| E7 ✓ P2 | **Master caution + andon**: one stop for every live session | Aviation master caution, Toyota andon | `vrg-link` + `$.turn.abort` |
 | E8 | **Per-folder work point file** (`.vrg-workpoint.json`): entering a work line selects its launch pack and mod profile | direnv / mise (per-directory environment) | ModKit profiles, `vrg-band` |
 | E9 | **Containment as a target**: run an untrusted or risky prompt in the disposable VM | — (extrapolation) | `Containment/` |
 | E10 | **Phone mirror**: the Futás band and the preflight on M74 Átnézés / the Figyelő Lap; answer A/B/C there | — | M74 plan, `vrg://sheets/figyelo` |
@@ -133,7 +135,7 @@ Without H: (cloud, tests) the server runs on `Vezerlomezo/fixtures/` (`VRG_FIXTU
 | E14 | **Stack-first station**: the request's Stack anchors shown before launch, injected through a mod (`prompt.compose`) | — | `Stack/stack.js`, Prefilter anchors |
 
 The progression: **P1** see and compose (one place to decide) → **P2** launch and link (the field acts, sessions report back)
-→ **P3** steer many (worktree lanes, triage, flight rules, andon) → **P4** learn (measured packs, the self-improving loop).
+→ **P3** steer many (worktree lanes, triage, flight rules, andon; built) → **P4** learn (measured packs, the self-improving loop).
 
 ## 6. What P1 builds ("in one go")
 
@@ -164,7 +166,10 @@ The progression: **P1** see and compose (one place to decide) → **P2** launch 
 | VM-08 ✓ | `ModKit/vrg-link` (reports, ticket claim, andon → `$.turn.abort`) + `POST /api/link`, `GET /api/stream` (SSE), `POST /api/andon` (token); 04 FUTÁS lists the linked sessions with ■ Állj and ■ MINDENT LEÁLLÍT | 2 |
 | VM-09 ✓ | ModKit profiles (`ModKit/profiles/*.json`, `vrg-mod-profile` v1) in `/api/mods` and a Profil picker on the Modok station; the block builder (`build.js`) is left for when there are blocks to build from | 2 |
 | VM-10 ✓ | The Vezérlő's section 2: **Vezérlőmező ›** asks main (`desktop.server`) to start the server and opens the same page | 2 |
-| VM-11+ | E1–E14 in the order the Founder picks | 3–4 |
+| VM-11 ✓ | E3 triage: `model.js` `triageCard` / `triageLink` (blocked → burning → stalled → stopping → working → done → idle), the 04 meta line counts what needs a look | 3 |
+| VM-12 ✓ | E6 flight rules: `lib/rules.js`, `control/flight-rules.json` (`vrg-flight-rules` v1, also the triage thresholds), evaluated in `lib/link.js` at each report, once per turn; `stop` = the andon, `warn` = a toast; a panel in 04 with on/off, threshold, Mentés (`POST /api/rules`, token) | 3 |
+| VM-13 ✓ | E2 work lanes: `+ Új munkavonal` → `POST /api/lanes` → `git worktree add -b wt/<name> .claude/worktrees/<name> main` (the repo's rule); a worktree line shows the merge checklist (clean, ahead / behind main, main clean, tests) and the commands, never run by the board; `.claude/worktrees/` ignored | 3 |
+| VM-14+ | The rest of E1–E14 (P4 = E5, E12; then the Founder's order) | 4 |
 
 ## 8. Open decisions
 

@@ -47,6 +47,11 @@
     <div class="mz-layer" id="layer-note" aria-live="polite"></div>
     <h3 class="fui-label fui-label--strong mz-sub">Munkavonalak <span class="mz-key">M</span></h3>
     <ul class="fui-menu mz-wl" id="worklines" role="listbox" aria-label="Munkavonalak"></ul>
+    <form class="mz-newlane" id="lane-form" autocomplete="off">
+      <input class="mz-input" id="lane-name" placeholder="új munkavonal (pl. m70-terkep)" aria-label="Új munkavonal neve" maxlength="60">
+      <button type="submit" class="fui-btn" id="lane-add" title="Ág wt/&lt;név&gt; + worktree .claude/worktrees/&lt;név&gt;, a mainből">+ Új munkavonal</button>
+    </form>
+    <div class="mz-merge" id="merge" hidden></div>
     <h3 class="fui-label fui-label--strong mz-sub">Kerítés</h3>
     <div class="mz-fence" id="fence"></div>
   </section>
@@ -131,6 +136,9 @@
         <div class="mz-andon-head"><h3 class="fui-label fui-label--strong">Kapcsolt · vrg-link</h3>
           <button type="button" class="fui-btn mz-andon-all" id="andon-all" title="Minden élő, kapcsolt munkamenet futó körét leállítja">■ MINDENT LEÁLLÍT</button></div>
         <ul class="mz-linked" id="linked" aria-live="polite"></ul>
+        <div class="mz-andon-head"><h3 class="fui-label fui-label--strong mz-sub">Repülési szabályok</h3>
+          <button type="button" class="fui-btn" id="rules-save" disabled>Mentés</button></div>
+        <ul class="mz-rules" id="rules"></ul>
         <h3 class="fui-label fui-label--strong mz-sub">Éjszakai hajtómű</h3>
         <div id="night"></div>
         <h3 class="fui-label fui-label--strong mz-sub">Divergencia</h3>

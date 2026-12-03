@@ -22,6 +22,8 @@
    GET  /api/launches                         the newest tickets
    POST /api/link   { session, kind, … }      VM-08: the vrg-link mod's reports; the answer carries a pending stop (andon) and a note
    POST /api/andon  { target, note, token }  stop the running turn of one linked session, or of every live one ('*')
+   POST /api/lanes { name, token }           P3 E2: a new work lane (branch wt/<name>, worktree .claude/worktrees/<name>, from main)
+   GET  /api/rules / POST /api/rules { rules, token }   P3 E6: flight rules + triage thresholds (control/flight-rules.json)
    GET  /api/link                            the linked sessions;  GET /api/stream: the same as server-sent events, on every change
    GET  /api/ticket?id=                       vrg-link, at the new session's start: the ticket's prompt, once (then .claimed)
    Launching: only a pack with target "terminal", only with the token /api/config hands out (new on every start), only when the
@@ -36,6 +38,8 @@ const packs = require('./lib/packs.js');
 const { createSources } = require('./lib/sources.js');
 const L = require('./lib/launch.js');
 const { createLink } = require('./lib/link.js');
+const R = require('./lib/rules.js');
+const { createLane } = require('./lib/lanes.js');
 const M = require('./model.js');
 const crypto = require('crypto');
 
@@ -64,6 +68,7 @@ function defaults() {
     packsDir: process.env.VRG_MEZO_PACKS || path.join(REPO, 'control', 'launch'),
     fixtures: process.env.VRG_MEZO_FIXTURES === '1' || process.argv.includes('--fixtures'),
     ticketsDir: process.env.VRG_MEZO_TICKETS || '',
+    rulesFile: process.env.VRG_MEZO_RULES || '',
   };
 }
 
@@ -77,7 +82,11 @@ function createServer(opts = {}) {
   const token = crypto.randomBytes(16).toString('hex');
   const ticketsDir = o.ticketsDir || (o.fixtures ? path.join(os.tmpdir(), 'vrg-mezo-tickets') : path.join(o.full, 'control', 'tickets'));
   const E = require(path.join(o.repo, 'PromptHarness', 'engine.js'))(require(path.join(o.repo, 'PromptHarness', 'catalog.js')));
-  const link = createLink();
+  // E6: the flight rules; fixtures work on a throwaway copy, so saving from the demo never touches control/flight-rules.json
+  const rulesFile = o.rulesFile || (o.fixtures ? path.join(os.tmpdir(), 'vrg-mezo-flight-rules.json') : path.join(o.repo, 'control', 'flight-rules.json'));
+  if (o.fixtures && !o.rulesFile && !fs.existsSync(rulesFile)) R.save(rulesFile, R.DEFAULTS);
+  let rules = R.load(rulesFile);
+  const link = createLink({ rules: () => rules.rules });
   if (o.fixtures) {
     // the fixture sessions behave like vrg-link: a ping every 5 s, and an andon stop ends the running turn as aborted
     for (const ev of fixture('link')) link.event(ev);
@@ -103,6 +112,7 @@ function createServer(opts = {}) {
     lists: () => src.lists(),
     packs: () => packs.list(o.packsDir),
     launches: () => ({ launches: L.recent(ticketsDir), dryRun: !canSpawn }),
+    rules: () => ({ ...rules, metrics: R.METRICS }),
     ticket: q => L.claim(ticketsDir, q.get('id')),
     link: () => ({ sessions: link.list() }),
     config: () => ({ token, canLaunch: canSpawn, repo: o.fixtures ? 'H:\\VRG\\Full\\Planner_VRG_U100' : o.repo, accountsDir: o.fixtures ? { A: 'C:\\Users\\webag\\.claude', B: 'H:\\VRG\\Full\\home\\claude-account-b' } : o.accountsDir, fixtures: !!o.fixtures }),
@@ -180,6 +190,17 @@ function createServer(opts = {}) {
         if (p === '/api/gate') return send(res, 200, src.gate({ request: body.request, text: body.text, mode: body.mode }));
         if (p === '/api/packs') { const r = packs.save(o.packsDir, body.pack); return send(res, r.ok ? 200 : 400, r); }
         if (p === '/api/link') return send(res, 200, link.event(body));
+        if (p === '/api/lanes') {   // P3 E2: a new work lane (wt/<name> + .claude/worktrees/<name>, from main); a dry run in fixtures
+          if (!tokenOk(body.token)) return send(res, 400, { ok: false, hu: 'Érvénytelen jelző: töltsd újra a lapot.' });
+          const r = createLane({ run, workRoot: o.workRoot, plan: M.lanePlan(body.name, worklines()), dryRun: !!o.fixtures });
+          return send(res, r.ok ? 200 : 400, r);
+        }
+        if (p === '/api/rules') {
+          if (!tokenOk(body.token)) return send(res, 400, { ok: false, hu: 'Érvénytelen jelző: töltsd újra a lapot.' });
+          const r = R.save(rulesFile, body.rules);
+          if (r.ok) rules = r;
+          return send(res, r.ok ? 200 : 400, r.ok ? { ...r, hu: 'Repülési szabályok mentve.' } : r);
+        }
         if (p === '/api/andon') {
           if (!tokenOk(body.token)) return send(res, 400, { ok: false, hu: 'Érvénytelen jelző: töltsd újra a lapot.' });
           return send(res, 200, link.andon(body.target === '*' ? '*' : String(body.target || ''), body.note));

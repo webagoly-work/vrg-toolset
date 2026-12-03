@@ -57,7 +57,8 @@ accepted; a `cwd` with `..` or an absolute path falls back to `.`; a file of ano
 | `index.html` · `mezo.css` · `mezo.js` | the page (FUI: colour = status only; `mezo.css` has no literal colour) |
 | `fixtures/` | a demo H: day (dirty main, two worktrees, a prunable one, the free folder, three cloud branches, a session waiting on a permission) |
 | `lib/launch.js` · `lib/link.js` | P2: launch tickets · the vrg-link sessions and the andon |
-| `test/` | `model.test.js`, `lib.test.js`, `serve.test.js`, `launch.test.js`, `link.test.js` (`node --test`), `verify.js` (all of it + headless) |
+| `lib/rules.js` · `lib/lanes.js` | P3: flight rules · work lanes (the triage and the merge checklist are in `model.js`) |
+| `test/` | `model.test.js`, `lib.test.js`, `serve.test.js`, `launch.test.js`, `link.test.js`, `rules.test.js`, `lanes.test.js` (`node --test`), `verify.js` (all of it + headless) |
 
 ## P2: launch, link, andon
 
@@ -76,6 +77,20 @@ accepted; a `cwd` with `..` or an absolute path falls back to `.`; a file of ano
 
 Tests: `test/launch.test.js`, `test/link.test.js`, `launcher/test/ticket-selftest.ps1` (Windows), `claude plugin test ModKit/vrg-link`.
 
+## P3: steer many
+
+- **Triage** (E3): every session card and linked session gets one colour, in the order to look: VÁR RÁD / TILTÁSOK (blocked) →
+  ÉGET (context ≥ 80 % or cost ≥ budget) → BEÁLLT (working, no signal for 10 min) → LEÁLLÍTÁS… → FUT → KÉSZ → ÁLL. The 04 meta line
+  counts the ones that need a look. Thresholds: `triage` in `control/flight-rules.json`.
+- **Flight rules** (E6): `control/flight-rules.json` (`vrg-flight-rules` v1). Each rule is a metric (`turnMin`, `idleMin`,
+  `turnTools`, `turnRefusals`, `turns`), a threshold and an action: `stop` aborts the turn through vrg-link (the andon), `warn`
+  shows the note in the session. Checked at every report (≤ 5 s), at most once per turn. 04 FUTÁS · Repülési szabályok: on/off,
+  threshold, Mentés. In `--fixtures` the rules are a copy in the temp folder.
+- **Work lanes** (E2): 01 HOL · `+ Új munkavonal` makes branch `wt/<name>` and worktree `.claude/worktrees/<name>` from `main`
+  (dry run in fixtures). A worktree line shows **Összefésülés a mainbe**: clean, commits ahead / behind main, main clean, tests (by
+  hand), and the merge / remove / branch-delete commands to copy. The board never merges.
+
 ## Next (from the plan)
 
-Per-pack fences enforced by vrg-guard; the ModKit block builder; P3+: extensions E1–E14 in the plan.
+P4 learn: measured packs (E5), the self-improving loop (E12). Also open: per-pack fences enforced by vrg-guard, the ModKit block builder,
+the other extensions in the plan.

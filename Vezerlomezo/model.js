@@ -7,6 +7,8 @@
 //   M.applyProfile(pack, prof) / M.profileOf(pack, profiles)  → VM-09: a ModKit profile sets mods.use + load; which one matches
 //   M.preflight(st) / M.verdict(checks, acks)  → the Go/No-Go list and its verdict
 //   M.workpointOf(pack, worklines)             → the work line a pack points at, or null
+//   M.triageCard(card, t, now) / M.triageLink(session, t, now) → P3 E3: { state, ink, hu, why, rank }
+//   M.laneName(text) / M.lanePlan(text, worklines) / M.mergeChecklist(line, worklines) → P3 E2: a new worktree lane, and its way back
 // A pack holds paths only as tokens ({repo}, a worktree's name, a folder relative to it); ctx resolves them on this PC.
 (function (root) {
   'use strict';
@@ -157,6 +159,82 @@
     return { id: 'mods', label: 'Modok', glyph: 'MD', family: 'harness', state, detail, items, from: [] };
   }
 
+  // ---------------------------------------------------------------- work lanes (P3, E2): one worktree per task
+  // The repo's naming rule (tools/night/start-night.ps1, tools/driver/new-driver.js): <main>/.claude/worktrees/<name>, branch
+  // wt/<name>, from main. The board makes it; merging back stays a person's step, shown as a checklist with the commands.
+  const LANE_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
+  /** Free text → a lane name, or '' (accents dropped, anything else → '-'). */
+  function laneName(text) {
+    const n = String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
+    return LANE_RE.test(n) ? n : '';
+  }
+  /** { ok, name, branch, rel, argv } or { ok:false, hu }; argv runs in the main checkout. */
+  function lanePlan(text, worklines) {
+    const name = laneName(text);
+    if (!name) return { ok: false, hu: 'Adj nevet: 2–40 kisbetű, szám vagy kötőjel (pl. m70-terkep).' };
+    const wl = Array.isArray(worklines) ? worklines : [];
+    if (!wl.some(w => w.isMain)) return { ok: false, hu: 'Nincs fő munkapéldány: nincs hova worktree-t tenni.' };
+    const branch = 'wt/' + name;
+    if (wl.some(w => w.id === 'wt:' + name || w.branch === branch)) return { ok: false, hu: 'Már van ilyen munkavonal: ' + name + '.' };
+    if (name === 'main') return { ok: false, hu: 'A „main” név foglalt.' };
+    const rel = '.claude/worktrees/' + name;
+    return { ok: true, name, branch, rel, argv: ['worktree', 'add', '-b', branch, rel, 'main'] };
+  }
+  /** A worktree line → { ready, items: [{ id, state, hu }], commands: [string] }; null for anything else. */
+  function mergeChecklist(w, worklines) {
+    if (!w || w.kind !== 'local' || w.isMain) return null;
+    const main = (Array.isArray(worklines) ? worklines : []).find(x => x.isMain);
+    if (!main) return null;
+    const v = w.vsMain && typeof w.vsMain.ahead === 'number' ? w.vsMain : null;
+    const items = [];
+    items.push(w.dirty ? { id: 'clean', state: 'warn', hu: w.dirty + ' nem commitolt változás a worktree-ben: előbb commitold' } : { id: 'clean', state: 'ok', hu: 'a worktree tiszta' });
+    if (!v) items.push({ id: 'ahead', state: 'warn', hu: 'nem ismert, hány commit tér el a maintől' });
+    else items.push(v.ahead ? { id: 'ahead', state: 'ok', hu: v.ahead + ' commit vár összefésülésre' } : { id: 'ahead', state: 'idle', hu: 'nincs mit összefésülni (0 új commit)' });
+    if (v && v.behind) items.push({ id: 'behind', state: 'warn', hu: 'a main ' + v.behind + ' committal előrébb: előbb hozd be a worktree-be (git merge main), ott futtasd a teszteket' });
+    items.push(main.dirty ? { id: 'main', state: 'warn', hu: 'a fő munkapéldányban ' + main.dirty + ' nem commitolt változás' } : { id: 'main', state: 'ok', hu: 'a fő munkapéldány tiszta' });
+    items.push({ id: 'tests', state: 'manual', hu: 'a tesztek lefutottak a worktree-ben (kézi pipa)' });
+    const q = x => '"' + x + '"';
+    const commands = [
+      'git -C ' + q(main.path) + ' merge --no-ff ' + w.branch,
+      'git -C ' + q(main.path) + ' worktree remove .claude/worktrees/' + w.name,
+      'git -C ' + q(main.path) + ' branch -d ' + w.branch,
+    ];
+    return { ready: items.every(i => i.state === 'ok' || i.state === 'manual'), items, commands };
+  }
+
+  // ---------------------------------------------------------------- triage (P3, E3)
+  // One colour per session, in the order a person should look: blocked (waiting on an approval, or the guard keeps refusing) →
+  // burning (context or cost over the line) → stalled (working, but nothing happened for a while) → stopping → working → done → idle.
+  // t = the thresholds from control/flight-rules.json ({ stallMin, contextPct, budgetHuf, refusals }); now in ms.
+  const TRIAGE = { stallMin: 10, contextPct: 80, budgetHuf: 3000, refusals: 3 };
+  const TRIAGE_ORDER = ['blocked', 'burning', 'stalled', 'stopping', 'working', 'done', 'idle'];
+  const TRIAGE_INK = { blocked: 'alert', burning: 'alert', stalled: 'warn', stopping: 'warn', working: 'active', done: 'idle', idle: 'idle' };
+  const tri = (state, hu, why) => ({ state, ink: TRIAGE_INK[state], hu, why: why || '', rank: TRIAGE_ORDER.indexOf(state) });
+  /** A SessionWatch card (the session's transcript, any session). */
+  function triageCard(c, t, now) {
+    t = Object.assign({}, TRIAGE, t || {});
+    const pct = c.context && typeof c.context.pct === 'number' ? c.context.pct : null;
+    const huf = c.cost && typeof c.cost.huf === 'number' ? c.cost.huf : null;
+    if (c.perm) return tri('blocked', 'VÁR RÁD', (c.perm.question || 'engedélyre vár'));
+    if (c.live && pct != null && pct >= t.contextPct) return tri('burning', 'ÉGET', 'kontextus ' + pct + '% (≥ ' + t.contextPct + '%)');
+    if (c.live && huf != null && t.budgetHuf > 0 && huf >= t.budgetHuf) return tri('burning', 'ÉGET', huf + ' Ft (≥ ' + t.budgetHuf + ' Ft)');
+    if (c.live) {
+      const age = (now - Date.parse(c.updated)) / 60000;
+      return Number.isFinite(age) && age >= t.stallMin ? tri('stalled', 'BEÁLLT', Math.round(age) + ' perce nincs változás') : tri('working', 'FUT');
+    }
+    return c.turns ? tri('done', 'KÉSZ') : tri('idle', 'ÁLL');
+  }
+  /** A session vrg-link reports (lib/link.js view). */
+  function triageLink(s, t, now) {
+    t = Object.assign({}, TRIAGE, t || {});
+    if (!s.live) return tri('idle', 'ÁLL', 'nincs jel');
+    if (s.stopPending) return tri('stopping', 'LEÁLLÍTÁS…');
+    if (s.working && (s.turnRefusals || 0) >= t.refusals) return tri('blocked', 'TILTÁSOK', s.turnRefusals + ' tiltás ebben a körben');
+    if (s.working && typeof s.actAt === 'number' && (now - s.actAt) / 60000 >= t.stallMin) return tri('stalled', 'BEÁLLT', Math.round((now - s.actAt) / 60000) + ' perce nincs jel');
+    if (s.working) return tri('working', 'DOLGOZIK');
+    return s.turns ? tri('done', 'KÉSZ · VÁR') : tri('idle', 'VÁR');
+  }
+
   // ---------------------------------------------------------------- preflight (Go / No-Go)
   // st: { pack, worklines, request, check: E.check(pick) | null, gate: { verdict, effective } | null, mods, accounts:{ A:bool, B:bool } }
   function preflight(st) {
@@ -209,7 +287,7 @@
     return 'go';
   }
 
-  const M = { psq, joinWin, EFFORTS, PERM_MODES, MODELS, ACCOUNTS, TARGETS, KNOWN_MODS, HU, readPack, blankPack, slug, padToSession, sessionToPad, workpointOf, command, applyProfile, profileOf, modsStation, preflight, verdict };
+  const M = { psq, joinWin, EFFORTS, PERM_MODES, MODELS, ACCOUNTS, TARGETS, KNOWN_MODS, HU, readPack, blankPack, slug, padToSession, sessionToPad, workpointOf, command, applyProfile, profileOf, modsStation, preflight, verdict, TRIAGE, TRIAGE_ORDER, triageCard, triageLink, laneName, lanePlan, mergeChecklist };
   if (typeof module !== 'undefined' && module.exports) module.exports = M;
   if (root) root.VRGMezo = M;
 })(typeof window !== 'undefined' ? window : null);
