@@ -23,6 +23,8 @@
    POST /api/link   { session, kind, … }      VM-08: the vrg-link mod's reports; the answer carries a pending stop (andon) and a note
    POST /api/andon  { target, note, token }  stop the running turn of one linked session, or of every live one ('*')
    POST /api/lanes { name, token }           P3 E2: a new work lane (branch wt/<name>, worktree .claude/worktrees/<name>, from main)
+   GET  /api/runs?pack= · POST /api/runs/verdict { id, tests, rework, note, token }   P4 E5: run records, per-rev summary
+   GET  /api/learn · POST /api/learn { id, decision: accept|reject, token }        P4 E12: proposals, applied on accept
    GET  /api/rules / POST /api/rules { rules, token }   P3 E6: flight rules + triage thresholds (control/flight-rules.json)
    GET  /api/link                            the linked sessions;  GET /api/stream: the same as server-sent events, on every change
    GET  /api/ticket?id=                       vrg-link, at the new session's start: the ticket's prompt, once (then .claimed)
@@ -40,6 +42,8 @@ const L = require('./lib/launch.js');
 const { createLink } = require('./lib/link.js');
 const R = require('./lib/rules.js');
 const { createLane } = require('./lib/lanes.js');
+const U = require('./lib/runs.js');
+const A = require('./lib/learn.js');
 const M = require('./model.js');
 const crypto = require('crypto');
 
@@ -69,6 +73,7 @@ function defaults() {
     fixtures: process.env.VRG_MEZO_FIXTURES === '1' || process.argv.includes('--fixtures'),
     ticketsDir: process.env.VRG_MEZO_TICKETS || '',
     rulesFile: process.env.VRG_MEZO_RULES || '',
+    runsDir: process.env.VRG_MEZO_RUNS || '',
   };
 }
 
@@ -87,6 +92,72 @@ function createServer(opts = {}) {
   if (o.fixtures && !o.rulesFile && !fs.existsSync(rulesFile)) R.save(rulesFile, R.DEFAULTS);
   let rules = R.load(rulesFile);
   const link = createLink({ rules: () => rules.rules });
+
+  // P4 E5: run records. Fixtures start from fixtures/runs/ (a measured history) copied to a throwaway folder.
+  const runsDir = o.runsDir || (o.fixtures ? path.join(os.tmpdir(), 'vrg-mezo-runs') : path.join(o.full, 'control', 'runs'));
+  if (o.fixtures) {
+    const seed = path.join(o.repo, 'Vezerlomezo', 'fixtures', 'runs');
+    const copyTree = (from, to) => { if (!fs.existsSync(from)) return; fs.mkdirSync(to, { recursive: true }); for (const n of fs.readdirSync(from)) { const f = path.join(from, n); if (fs.statSync(f).isDirectory()) copyTree(f, path.join(to, n)); else if (!fs.existsSync(path.join(to, n))) fs.copyFileSync(f, path.join(to, n)); } };
+    copyTree(seed, runsDir);
+  }
+  const decisionsFile = path.join(runsDir, 'learn-decisions.json');
+  const ticketCache = new Map();
+  const ticketOf = (id, view) => {
+    if (!ticketCache.has(id)) { let t = null; try { t = JSON.parse(fs.readFileSync(path.join(ticketsDir, id + '.json'), 'utf8')); } catch (e) { t = null; } if (t) ticketCache.set(id, t); else return { id, pack: view.pack || '' }; }
+    return ticketCache.get(id);
+  };
+  let costs = { at: 0, map: new Map() };
+  const costOf = sid => {
+    if (Date.now() - costs.at > 30000) {
+      const ss = (() => { try { return api.sessions(); } catch (e) { return null; } })();
+      costs = { at: ss ? Date.now() : 0, map: new Map(((ss && ss.cards) || []).filter(c => c.cost && typeof c.cost.huf === 'number').map(c => [String(c.id).split(':').pop(), c.cost.huf])) };
+    }
+    return costs.map.has(sid) ? costs.map.get(sid) : null;
+  };
+  // every change on the link: a session that came from a launch ticket keeps its run record current
+  link.subscribe(list => {
+    for (const v of list) {
+      if (!U.ID_RE.test(String(v.ticket || ''))) continue;
+      try { U.upsert(runsDir, U.fromSession(v, { ticket: ticketOf(v.ticket, v), costHuf: costOf(v.id), prev: U.read(runsDir, v.ticket) })); } catch (e) { /* a full disk must not stop the board */ }
+    }
+  });
+  const packList = () => packs.list(o.packsDir).packs;
+  function proposals() {
+    const d = A.readDecisions(decisionsFile).decided;
+    return A.propose({ runs: U.list(runsDir, { limit: 200 }), rules, signals: (() => { try { return src.signals(); } catch (e) { return null; } })(), packs: packList() })
+      .map(p => Object.assign(p, { status: d[p.id] ? d[p.id].status : 'open' }));
+  }
+  // accepting a proposal: the change goes through the same savers the page uses (packs.save keeps the old file in _previous/)
+  function applyProposal(p) {
+    const a = p.apply;
+    if (p.kind === 'note' || !a) return { ok: true, hu: 'Tudomásul véve: a Q-sor a vágólapra másolható.' };
+    if (p.kind === 'rule') {
+      const r = R.save(rulesFile, { format: 'vrg-flight-rules', version: 1, triage: rules.triage, rules: rules.rules.map(x => (x.id === a.rule ? Object.assign({}, x, { value: a.value }) : x)) });
+      if (r.ok) rules = r;
+      return r.ok ? { ok: true, hu: 'Szabály módosítva: ' + a.rule + ' → ' + a.value + '.' } : r;
+    }
+    const cur = packList().find(x => x.id === a.pack);
+    if (!cur) return { ok: false, hu: 'Nincs ilyen csomag: ' + a.pack + '.' };
+    if (p.kind === 'switch') {
+      const next = JSON.parse(JSON.stringify(cur));
+      const ws = next.prompt.workspace;
+      if (!ws || !Array.isArray(ws.prompts) || !ws.prompts[0]) return { ok: false, hu: 'A csomagnak nincs promptja.' };
+      const pr = ws.prompts[0]; pr.pick = pr.pick || {}; pr.pick.on = [...new Set((pr.pick.on || []).concat(a.switch))];
+      const r = packs.save(o.packsDir, next);
+      return r.ok ? { ok: true, hu: a.switch + ' bekapcsolva: ' + cur.title + '.' } : r;
+    }
+    if (p.kind === 'revert') {
+      const snap = U.readSnapshot(runsDir, a.pack, a.rev);
+      if (!snap) return { ok: false, hu: 'Az előző változat nincs meg (' + a.rev + ').' };
+      const next = JSON.parse(JSON.stringify(snap));
+      next.id = cur.id; next.title = cur.title; next.note = cur.note;
+      const keep = cur.prompt.workspace && cur.prompt.workspace.prompts, put = next.prompt.workspace && next.prompt.workspace.prompts;
+      if (keep && put) put.forEach((x, i) => { if (keep[i]) x.text = keep[i].text; });   // the configuration comes back, the requests stay
+      const r = packs.save(o.packsDir, next);
+      return r.ok ? { ok: true, hu: cur.title + ': visszaállítva a ' + a.rev.slice(0, 6) + ' változatra.' } : r;
+    }
+    return { ok: false, hu: 'Ismeretlen javaslat.' };
+  }
   if (o.fixtures) {
     // the fixture sessions behave like vrg-link: a ping every 5 s, and an andon stop ends the running turn as aborted
     for (const ev of fixture('link')) link.event(ev);
@@ -113,6 +184,8 @@ function createServer(opts = {}) {
     packs: () => packs.list(o.packsDir),
     launches: () => ({ launches: L.recent(ticketsDir), dryRun: !canSpawn }),
     rules: () => ({ ...rules, metrics: R.METRICS }),
+    runs: q => { const pk = /^[a-z0-9][a-z0-9-]{0,63}$/.test(q.get('pack') || '') ? q.get('pack') : ''; const all = U.list(runsDir, { pack: pk, limit: 200 }); return { runs: all.slice(0, 30), summary: U.summary(all) }; },
+    learn: () => ({ proposals: proposals() }),
     ticket: q => L.claim(ticketsDir, q.get('id')),
     link: () => ({ sessions: link.list() }),
     config: () => ({ token, canLaunch: canSpawn, repo: o.fixtures ? 'H:\\VRG\\Full\\Planner_VRG_U100' : o.repo, accountsDir: o.fixtures ? { A: 'C:\\Users\\webag\\.claude', B: 'H:\\VRG\\Full\\home\\claude-account-b' } : o.accountsDir, fixtures: !!o.fixtures }),
@@ -152,6 +225,8 @@ function createServer(opts = {}) {
     const accountsDir = o.fixtures ? api.config().accountsDir : o.accountsDir;
     const made = L.makeTicket({ pack, worklines: wls, accountsDir, repo: o.repo, mods: modDirs(), promptText: gate && gate.ok && gate.prompt ? gate.prompt : assembled.text });
     if (!made.ok) return made;
+    made.ticket.rev = U.rev(pack);                              // P4 E5: which revision of the pack ran
+    try { U.snapshot(runsDir, pack, made.ticket.rev); } catch (e) { /* the launch does not depend on it */ }
     const files = L.write(ticketsDir, made);
     let started = false;
     if (canSpawn || o.spawn) { const [exe, args] = L.spawnArgs(o.repo, files.ticketPath); started = !!spawn(exe, args); }
@@ -194,6 +269,22 @@ function createServer(opts = {}) {
           if (!tokenOk(body.token)) return send(res, 400, { ok: false, hu: 'Érvénytelen jelző: töltsd újra a lapot.' });
           const r = createLane({ run, workRoot: o.workRoot, plan: M.lanePlan(body.name, worklines()), dryRun: !!o.fixtures });
           return send(res, r.ok ? 200 : 400, r);
+        }
+        if (p === '/api/runs/verdict') {   // P4 E5: the Founder's verdict on one run
+          if (!tokenOk(body.token)) return send(res, 400, { ok: false, hu: 'Érvénytelen jelző: töltsd újra a lapot.' });
+          const r = U.verdict(runsDir, body.id, body);
+          return send(res, r.ok ? 200 : 400, r);
+        }
+        if (p === '/api/learn') {   // P4 E12: accept (apply) or reject a proposal
+          if (!tokenOk(body.token)) return send(res, 400, { ok: false, hu: 'Érvénytelen jelző: töltsd újra a lapot.' });
+          const prop = proposals().find(x => x.id === body.id);
+          if (!prop) return send(res, 404, { ok: false, hu: 'Ez a javaslat már nem áll fenn.' });
+          if (prop.status !== 'open') return send(res, 400, { ok: false, hu: 'Erről már döntöttél.' });
+          if (body.decision === 'reject') { A.decide(decisionsFile, prop.id, 'rejected'); return send(res, 200, { ok: true, hu: 'Elvetve.' }); }
+          if (body.decision !== 'accept') return send(res, 400, { ok: false, hu: 'accept vagy reject.' });
+          const r = applyProposal(prop);
+          if (r.ok) A.decide(decisionsFile, prop.id, 'accepted');
+          return send(res, r.ok ? 200 : 400, Object.assign({}, r, { qrow: prop.qrow }));
         }
         if (p === '/api/rules') {
           if (!tokenOk(body.token)) return send(res, 400, { ok: false, hu: 'Érvénytelen jelző: töltsd újra a lapot.' });

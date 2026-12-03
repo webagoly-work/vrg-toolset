@@ -6,6 +6,9 @@ catalog `vezerlomezo`; see `Vezerlomezo/README.md`. Still to do on H: the Kapu r
 Asztal button. Still to do on H: `launcher\test\ticket-selftest.ps1`, one real launch, installing vrg-link, one andon stop.
 **P3 "steer many" (E2, E3, E6; E7 came with P2) is built** (same day, cloud): work lanes with a merge checklist, triage
 colours, flight rules (`control/flight-rules.json`). Still to do on H: one real lane, one rule firing in a live session.
+**P4 "learn" (E5, E12) is built** (same day, cloud): pack revisions and run records with the Founder's verdict, a
+per-revision comparison, and proposals (rule / switch / revert / decision) that change files only when accepted. Still to do on
+H: a few real measured runs.
 ModKit step 1 (`ModKit/vrg-guard`, `ModKit/vrg-band`) came before it.
 Body in English, UI names in Hungarian. Decisions are `VM-Q…` (§8), packages `VM-…` (§7). Extends
 `docs/control/MULTI-LEVEL-CONTROL.md`: this page is proposed as that design's PC surface (L5 Vezérlőterem), built first for
@@ -123,19 +126,19 @@ Without H: (cloud, tests) the server runs on `Vezerlomezo/fixtures/` (`VRG_FIXTU
 | E2 ✓ P3 | **One worktree per task**: "+ Új munkavonal" makes the branch + worktree by the naming rule, starts the session there, ends with a merge checklist | Canopy, FleetCode, 1code, multiagent-terminal (worktree per agent) | worklines rule, `vrg-band` worktree detection |
 | E3 ✓ P3 | **Triage colours**: blocked on approval / stalled / burning budget / done | claudectl | SessionWatch's facts |
 | E4 | **Replay and timeline** of any session from the card | agents-observe, disler's hooks observability | SessionCanvas (Munkavászon) — link, don't rebuild |
-| E5 | **Launch packs versioned and measured**: each run records outcome (tests, refusals, cost, rework); compare two presets on the same task | Langfuse (versions + labels), Braintrust (evals before shipping), promptfoo (prompt tests in files) | Kokpit presets, night driver (a fixed part re-run is an eval) |
+| E5 ✓ P4 | **Launch packs versioned and measured**: each run records outcome (tests, refusals, cost, rework); compare two presets on the same task | Langfuse (versions + labels), Braintrust (evals before shipping), promptfoo (prompt tests in files) | Kokpit presets, night driver (a fixed part re-run is an eval) |
 | E6 ✓ P3 | **Flight rules**: conditions → actions written down (cost > X ⇒ pause; refusals > N ⇒ stop and ask), executed by `vrg-link` | Mission-control flight rules, Go/No-Go polls | `vrg-guard`, preflight |
 | E7 ✓ P2 | **Master caution + andon**: one stop for every live session | Aviation master caution, Toyota andon | `vrg-link` + `$.turn.abort` |
 | E8 | **Per-folder work point file** (`.vrg-workpoint.json`): entering a work line selects its launch pack and mod profile | direnv / mise (per-directory environment) | ModKit profiles, `vrg-band` |
 | E9 | **Containment as a target**: run an untrusted or risky prompt in the disposable VM | — (extrapolation) | `Containment/` |
 | E10 | **Phone mirror**: the Futás band and the preflight on M74 Átnézés / the Figyelő Lap; answer A/B/C there | — | M74 plan, `vrg://sheets/figyelo` |
 | E11 | **Voice into the request box**, the Előszűrő judging the dictation as it arrives | — | `Voice/`, Előszűrő |
-| E12 | **The self-improving loop**: refusals, divergences and META-LOG protocols proposed back as new switches or guard rules (Q rows) | — (MULTI-LEVEL-CONTROL M7) | Divergence, `tools/night/PROTOCOLS.md` |
+| E12 ✓ P4 | **The self-improving loop**: refusals, divergences and META-LOG protocols proposed back as new switches or guard rules (Q rows) | — (MULTI-LEVEL-CONTROL M7) | Divergence, `tools/night/PROTOCOLS.md` |
 | E13 | **Telemetry plots** for long runs (tokens, cost, context fill over a night) | NASA Open MCT | `docs/research/openmct-spike` |
 | E14 | **Stack-first station**: the request's Stack anchors shown before launch, injected through a mod (`prompt.compose`) | — | `Stack/stack.js`, Prefilter anchors |
 
 The progression: **P1** see and compose (one place to decide) → **P2** launch and link (the field acts, sessions report back)
-→ **P3** steer many (worktree lanes, triage, flight rules, andon; built) → **P4** learn (measured packs, the self-improving loop).
+→ **P3** steer many (worktree lanes, triage, flight rules, andon; built) → **P4** learn (measured packs, the self-improving loop; built).
 
 ## 6. What P1 builds ("in one go")
 
@@ -169,7 +172,9 @@ The progression: **P1** see and compose (one place to decide) → **P2** launch 
 | VM-11 ✓ | E3 triage: `model.js` `triageCard` / `triageLink` (blocked → burning → stalled → stopping → working → done → idle), the 04 meta line counts what needs a look | 3 |
 | VM-12 ✓ | E6 flight rules: `lib/rules.js`, `control/flight-rules.json` (`vrg-flight-rules` v1, also the triage thresholds), evaluated in `lib/link.js` at each report, once per turn; `stop` = the andon, `warn` = a toast; a panel in 04 with on/off, threshold, Mentés (`POST /api/rules`, token) | 3 |
 | VM-13 ✓ | E2 work lanes: `+ Új munkavonal` → `POST /api/lanes` → `git worktree add -b wt/<name> .claude/worktrees/<name> main` (the repo's rule); a worktree line shows the merge checklist (clean, ahead / behind main, main clean, tests) and the commands, never run by the board; `.claude/worktrees/` ignored | 3 |
-| VM-14+ | The rest of E1–E14 (P4 = E5, E12; then the Founder's order) | 4 |
+| VM-14 ✓ | E5 measured packs: `lib/runs.js`. A pack's **rev** (sha256 of its configuration, not its request text) is stamped on the ticket and the pack is kept as `Full\control\runs\packs\<id>@<rev>.json`; every launched session that vrg-link reports keeps a `vrg-launch-run` v1 record (turns, tools, refusals by tool, stops, fired rules, minutes, cost from SessionWatch, the Founder's verdict: tests pass / fail, rework); 05 TANULÁS · Mérés compares the revisions (`GET /api/runs`, `POST /api/runs/verdict`) | 4 |
+| VM-15 ✓ | E12 the loop: `lib/learn.js` turns the newest 20 runs, the flight rules and open level-3 Divergence signals into proposals: loosen a rule that keeps firing on time, turn on `rule.scope` / `meth.steps` / `check.tests` in a pack, revert a pack to the revision that did better, or a decision for the log. Each carries a Q-row draft (`VM-L…`, copied by hand or through the Stack gateway; DECISIONS.md is never written from here). Accepting applies through the same savers (`packs.save` keeps `_previous/`); decisions are kept in `learn-decisions.json` (`vrg-learn-decisions` v1) | 4 |
+| VM-16+ | The rest of E1–E14 in the Founder's order | 5+ |
 
 ## 8. Open decisions
 

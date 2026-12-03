@@ -1,0 +1,78 @@
+{
+  "format": "vrg-launch",
+  "version": 1,
+  "id": "go-mobile",
+  "title": "GO MOBILE · folytatás",
+  "note": "A következő VRG Mobile WP a fő munkapéldányban, kérdez mindenre.",
+  "workpoint": {
+    "kind": "repo",
+    "worktree": null,
+    "cwd": "."
+  },
+  "prompt": {
+    "workspace": {
+      "format": "vrg-harness-workspace",
+      "version": 1,
+      "prompts": [
+        {
+          "text": "GO MOBILE folytasd a következő WP-t.",
+          "pick": {
+            "on": [
+              "perm.edit",
+              "perm.run",
+              "rule.style",
+              "rule.tests",
+              "rule.secrets",
+              "guide.reuse",
+              "ctx.rules",
+              "ctx.stack",
+              "meth.plan",
+              "meth.steps",
+              "check.tests",
+              "check.add",
+              "check.self",
+              "check.unverified",
+              "hand.summary",
+              "hand.next",
+              "hand.log"
+            ],
+            "single": {
+              "task": "task.feature"
+            },
+            "sliders": {
+              "out.length": 2
+            }
+          }
+        }
+      ],
+      "active": 0,
+      "target": "desktop",
+      "level": "halado"
+    },
+    "gateMode": "auto"
+  },
+  "session": {
+    "account": "A",
+    "model": "opus",
+    "effort": "xhigh",
+    "permissionMode": "default",
+    "target": "terminal"
+  },
+  "mods": {
+    "use": [
+      "vrg-guard",
+      "vrg-band"
+    ],
+    "load": "installed",
+    "profile": ""
+  },
+  "fence": {
+    "writable": [
+      "{workpoint}"
+    ],
+    "deny": [
+      "git push --force*",
+      "git reset --hard*"
+    ]
+  }
+}

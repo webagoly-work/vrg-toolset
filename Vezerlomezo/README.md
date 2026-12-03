@@ -58,7 +58,8 @@ accepted; a `cwd` with `..` or an absolute path falls back to `.`; a file of ano
 | `fixtures/` | a demo H: day (dirty main, two worktrees, a prunable one, the free folder, three cloud branches, a session waiting on a permission) |
 | `lib/launch.js` · `lib/link.js` | P2: launch tickets · the vrg-link sessions and the andon |
 | `lib/rules.js` · `lib/lanes.js` | P3: flight rules · work lanes (the triage and the merge checklist are in `model.js`) |
-| `test/` | `model.test.js`, `lib.test.js`, `serve.test.js`, `launch.test.js`, `link.test.js`, `rules.test.js`, `lanes.test.js` (`node --test`), `verify.js` (all of it + headless) |
+| `lib/runs.js` · `lib/learn.js` | P4: revisions and run records · proposals |
+| `test/` | `model.test.js`, `lib.test.js`, `serve.test.js`, `launch.test.js`, `link.test.js`, `rules.test.js`, `lanes.test.js`, `learn.test.js` (`node --test`), `verify.js` (all of it + headless) |
 
 ## P2: launch, link, andon
 
@@ -90,7 +91,20 @@ Tests: `test/launch.test.js`, `test/link.test.js`, `launcher/test/ticket-selftes
   (dry run in fixtures). A worktree line shows **Összefésülés a mainbe**: clean, commits ahead / behind main, main clean, tests (by
   hand), and the merge / remove / branch-delete commands to copy. The board never merges.
 
+## P4: learn
+
+- **Measured packs** (E5): a pack's revision (rev) is a hash of its configuration, not of the request text, so one preset on two
+  tasks is one rev. It goes on the launch ticket, and the pack is kept once as `H:\VRG\Full\control\runs\packs\<id>@<rev>.json`.
+  Every launched session that vrg-link reports keeps `control\runs\<ticket>.json` (`vrg-launch-run` v1) current. **05 TANULÁS ·
+  Mérés** shows the current pack's revisions side by side (runs, tests green, rework, turns, tools, refusals, minutes, Ft). Under
+  **Futások**, ✓ / ✗ / ↻ record the verdict.
+- **Proposals** (E12): from the newest 20 runs, the flight rules and Divergence. Kinds: SZABÁLY (loosen a time rule that keeps
+  firing), KAPCSOLÓ (turn a Kokpit switch on in a pack), VISSZA (put back the revision that did better), DÖNTÉS (a question for the
+  decision log). **Elfogad és alkalmaz** changes the file (the old pack goes to `_previous/`), **Elvet** records the no, and
+  **⧉ Q-sor** copies a row for `Stack/DECISIONS.md` (written only through the Stack's gateway).
+- In `--fixtures` the runs start from `fixtures/runs/` (two revisions of go-mobile, the newer one worse) in a temp folder.
+
 ## Next (from the plan)
 
-P4 learn: measured packs (E5), the self-improving loop (E12). Also open: per-pack fences enforced by vrg-guard, the ModKit block builder,
+Also open: per-pack fences enforced by vrg-guard, the ModKit block builder,
 the other extensions in the plan.

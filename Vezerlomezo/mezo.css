@@ -204,3 +204,24 @@ body { margin: 0; min-height: 100vh; }
 .mz-merge li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--fui-s2); align-items: start; }
 .mz-merge li span:last-child { overflow-wrap: anywhere; color: var(--fui-text-2); }
 .mz-merge pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--fui-mono); color: var(--fui-text-2); }
+
+/* 05 TANULÁS: measured packs (E5), proposals (E12) */
+.mz-scroll { overflow-x: auto; max-width: 100%; }
+.mz-table { border-collapse: collapse; font-size: var(--fui-fs-data); font-variant-numeric: tabular-nums; min-width: 100%; }
+.mz-table th, .mz-table td { text-align: right; padding: 2px var(--fui-s2); border-bottom: var(--fui-hair) solid var(--fui-line); white-space: nowrap; }
+.mz-table th { color: var(--fui-text-3); font-weight: 400; }
+.mz-table th:first-child, .mz-table td:first-child { text-align: left; font-family: var(--fui-mono); }
+.mz-table tr[data-state="warn"] td:first-child { color: var(--fui-warn-ink); }
+.mz-table tr[data-state="active"] td:first-child { color: var(--fui-active-ink); }
+.mz-runs, .mz-props { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: var(--fui-fs-data); }
+.mz-runs li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--fui-s2); align-items: center; min-width: 0; }
+.mz-runs li > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fui-text-2); }
+.mz-runs .mz-verdict { display: flex; gap: 2px; }
+.mz-runs .mz-verdict button { padding: 0 var(--fui-s1); }
+.mz-runs .mz-verdict button[aria-pressed="true"][data-v="pass"] { color: var(--fui-active-ink); border-color: var(--fui-active-ink); }
+.mz-runs .mz-verdict button[aria-pressed="true"][data-v="fail"], .mz-runs .mz-verdict button[aria-pressed="true"][data-v="rework"] { color: var(--fui-alert-ink); border-color: var(--fui-alert-ink); }
+.mz-props li { border: var(--fui-hair) solid var(--fui-line); padding: var(--fui-s2); display: grid; gap: var(--fui-s1); min-width: 0; }
+.mz-props li[data-status="accepted"], .mz-props li[data-status="rejected"] { opacity: .55; }
+.mz-props .why { color: var(--fui-text-2); overflow-wrap: anywhere; }
+.mz-props .acts { display: flex; flex-wrap: wrap; gap: var(--fui-s1); }
+.mz-props b { overflow-wrap: anywhere; }

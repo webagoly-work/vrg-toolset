@@ -21,6 +21,7 @@ function createLink({ now = () => Date.now(), rules = () => [] } = {}) {
     live: now() - s.lastAt < LIVE_MS && !s.ended, working: !!s.turn, turns: s.turns, tools: s.tools, refusals: s.refusals,
     lastTool: s.lastTool, lastPrompt: s.lastPrompt, lastEnd: s.lastEnd, stopPending: s.stop, stops: s.stops,
     turnAt: s.turn ? s.turnAt : null, actAt: s.actAt, turnTools: s.turnTools, turnRefusals: s.turnRefusals, fired: s.fired.slice(-6),
+    refusalsByTool: Object.assign({}, s.refusalsByTool), firedCount: Object.assign({}, s.firedCount),
   });
   const list = () => [...sessions.values()].sort((a, b) => b.lastAt - a.lastAt).map(view);
   const changed = () => { const l = list(); for (const fn of subs) { try { fn(l); } catch (e) { /* a closed stream */ } } };
@@ -32,7 +33,7 @@ function createLink({ now = () => Date.now(), rules = () => [] } = {}) {
     if (!s) {
       s = { id: b.session, cwd: '', ticket: '', pack: '', model: '', startedAt: now(), lastAt: now(), turn: null, turns: 0, tools: 0, refusals: 0,
         lastTool: '', lastPrompt: '', lastEnd: '', stop: false, stops: 0, note: '', ended: false,
-        turnAt: 0, actAt: now(), turnTools: 0, turnRefusals: 0, firedTurn: [], fired: [] };
+        turnAt: 0, actAt: now(), turnTools: 0, turnRefusals: 0, firedTurn: [], fired: [], refusalsByTool: {}, firedCount: {} };
       sessions.set(b.session, s);
       if (sessions.size > KEEP) { const oldest = [...sessions.values()].sort((x, y) => x.lastAt - y.lastAt)[0]; sessions.delete(oldest.id); }
     }
@@ -44,12 +45,12 @@ function createLink({ now = () => Date.now(), rules = () => [] } = {}) {
     else if (b.kind === 'prompt') s.lastPrompt = str(b.text, 160);
     else if (b.kind === 'turn-start') { s.turn = str(b.turn, 80) || 'turn'; s.turnAt = now(); s.turnTools = 0; s.turnRefusals = 0; s.firedTurn = []; }
     else if (b.kind === 'turn-end') { s.turn = null; s.turns++; s.lastEnd = str(b.reason, 20); s.stop = false; }   // a stop meant for this turn must not hit the next one
-    else if (b.kind === 'tool') { s.tools++; s.turnTools++; s.lastTool = str(b.tool, 60); if (b.denied) { s.refusals++; s.turnRefusals++; } }
+    else if (b.kind === 'tool') { s.tools++; s.turnTools++; s.lastTool = str(b.tool, 60); if (b.denied) { s.refusals++; s.turnRefusals++; s.refusalsByTool[s.lastTool || '?'] = (s.refusalsByTool[s.lastTool || '?'] || 0) + 1; } }
     else if (b.kind === 'end') { s.ended = true; s.turn = null; }
     // E6: a flight rule whose condition holds fires once per turn; stop = the andon, warn = a note
     let ruled = false;
     for (const r of fire(s, rules(), now())) {
-      s.firedTurn.push(r.id); s.fired.push({ id: r.id, action: r.action, at: now() }); if (s.fired.length > 20) s.fired.shift(); ruled = true;
+      s.firedTurn.push(r.id); s.firedCount[r.id] = (s.firedCount[r.id] || 0) + 1; s.fired.push({ id: r.id, action: r.action, at: now() }); if (s.fired.length > 20) s.fired.shift(); ruled = true;
       if (r.action === 'stop') { s.stop = true; s.stops++; }
       s.note = r.note || ('Repülési szabály: ' + r.id);
     }

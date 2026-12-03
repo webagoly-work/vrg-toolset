@@ -47,7 +47,7 @@ async function headless() {
   const packsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mezo-verify-'));
   for (const n of fs.readdirSync(path.join(REPO, 'control', 'launch'))) if (n.endsWith('.json')) fs.copyFileSync(path.join(REPO, 'control', 'launch', n), path.join(packsDir, n));
   const { createServer } = require('../serve.js');
-  const s = createServer({ fixtures: true, packsDir, ticketsDir: fs.mkdtempSync(path.join(os.tmpdir(), 'mezo-verify-tickets-')), rulesFile: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mezo-verify-rules-')), 'flight-rules.json') });
+  const s = createServer({ fixtures: true, packsDir, ticketsDir: fs.mkdtempSync(path.join(os.tmpdir(), 'mezo-verify-tickets-')), rulesFile: path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mezo-verify-rules-')), 'flight-rules.json'), runsDir: fs.mkdtempSync(path.join(os.tmpdir(), 'mezo-verify-runs-')) });
   await new Promise(r => s.server.listen(0, '127.0.0.1', r));
   const port = s.server.address().port; s.server.setPort(port);
   const url = 'http://localhost:' + port + '/';
@@ -114,6 +114,23 @@ async function headless() {
       await page.waitForTimeout(700);
       const s2 = await st();
       s2.checks.includes('gate:warn') ? ok(tag + 'free folder vs a VRG request → gate warning') : bad(tag + 'no gate warning: ' + JSON.stringify(s2.checks));
+
+      // P4: 05 TANULÁS — the per-revision table, a verdict, the proposals (one rejected), key 5
+      await page.waitForFunction(() => document.querySelectorAll('#revs tbody tr').length > 0, null, { timeout: 4000 }).catch(() => null);
+      const revRows = await page.$$eval('#revs tbody tr:not([data-rev="?"])', n => n.map(r => r.dataset.state));
+      revRows.length === 2 && revRows[1] === 'active' && revRows[0] === 'warn' ? ok(tag + 'Mérés: two revisions, the newer one marked worse') : bad(tag + 'rev rows: ' + JSON.stringify(revRows));
+      const vb = await page.$('#runs li button[data-v="pass"][aria-pressed="false"]');
+      if (vb) { await vb.click(); await page.waitForTimeout(400); }
+      (await page.$$eval('#runs li button[data-v="pass"][aria-pressed="true"]', n => n.length)) >= 2 ? ok(tag + '✓ records a verdict on a run') : bad(tag + 'verdict not recorded');
+      const nProps = await page.$$eval('#proposals li', n => n.length);   // one server for both widths: 1600 px rejects one
+      nProps >= 3 ? ok(tag + 'Javaslatok: ' + nProps + ' proposals') : bad(tag + 'proposals: ' + nProps);
+      if (vp.width > 1000) {
+        await page.click('#proposals li[data-kind="note"][data-status="open"] [data-act="reject"]'); await page.waitForTimeout(400);
+        (await page.$$eval('#proposals li[data-status="rejected"]', n => n.length)) === 1 ? ok(tag + 'Elvet marks a proposal rejected') : bad(tag + 'reject failed');
+      }
+      await page.evaluate(() => document.activeElement && document.activeElement.blur());
+      await page.keyboard.press('5');
+      (await page.$eval('#tanulas', e => e.getAttribute('data-focus'))) === 'true' ? ok(tag + 'key 5 focuses TANULÁS') : bad(tag + 'key 5');
 
       // P3 E2: a new work lane (a dry run in fixtures) and the merge checklist of a worktree line
       await page.fill('#lane-name', 'Térkép rétegek'); await page.click('#lane-add'); await page.waitForTimeout(400);

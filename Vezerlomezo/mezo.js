@@ -53,7 +53,7 @@
 
   // ------------------------------------------------------------------ state
   const S = {
-    cfg: { repo: '', accountsDir: {}, fixtures: false }, sit: null, wl: [], mods: [], profiles: [], packs: [], refused: [], sessions: null, night: null, signals: null, link: [], linkOn: false, rules: null, rulesDirty: false,
+    cfg: { repo: '', accountsDir: {}, fixtures: false }, sit: null, wl: [], mods: [], profiles: [], packs: [], refused: [], sessions: null, night: null, signals: null, link: [], linkOn: false, rules: null, rulesDirty: false, runs: null, learn: null,
     pack: null, ws: null, gate: null, env: null, acks: new Set(), layer: 'repo', station: null, checks: [], verdict: 'nogo', cmd: null, assembled: null,
   };
   const prompt = () => S.ws.prompts[S.ws.active];
@@ -542,6 +542,76 @@
         s.live && s.working && !s.stopPending ? el('button', { type: 'button', class: 'fui-btn', 'data-andon': s.id, title: 'A futó kör leállítása', text: '■ Állj' }) : el('span', {})));
     }
   }
+  // ------------------------------------------------------------------ 05 TANULÁS (P4): measured packs (E5), proposals (E12)
+  const rate = v => (v == null ? '–' : Math.round(v * 100) + '%');
+  const dash = v => (v == null ? '–' : String(v));
+  async function loadLearn() {
+    const [runs, learn] = await Promise.all([api('runs?pack=' + encodeURIComponent(S.pack.id)).catch(() => null), api('learn').catch(() => null)]);
+    S.runs = runs; S.learn = learn; renderLearn();
+  }
+  function renderLearn() {
+    const t = $('revs'); if (!t) return;
+    $('runs-pack').textContent = S.pack.title || S.pack.id;
+    t.replaceChildren();
+    const sum = S.runs ? S.runs.summary : [];
+    if (!sum.length) t.append(el('caption', { class: 'mz-empty', text: 'Ennek a csomagnak még nincs mért futása (a vrg-link moddal indítottak számítanak).' }));
+    else {
+      t.append(el('thead', {}, el('tr', {}, ...['változat', 'futás', 'zöld', 'utómunka', 'kör', 'eszköz', 'tiltás', 'perc', 'Ft'].map(h => el('th', { scope: 'col', text: h })))));
+      const best = sum.filter(r => r.passRate != null && r.rev !== '?').reduce((a, b) => (!a || b.passRate > a.passRate ? b : a), null);
+      t.append(el('tbody', {}, ...sum.map((r, i) => el('tr', { 'data-rev': r.rev, 'data-state': best && r.rev === best.rev ? 'active' : r.passRate != null && best && r.passRate < best.passRate ? 'warn' : '' },
+        el('td', { title: r.rev === '?' ? 'A jegye nem ismert: a változat nem mérhető.' : r.rev, text: r.rev === '?' ? '? · jegy nélkül' : r.rev.slice(0, 6) + (i === sum.findIndex(x => x.rev !== '?') ? ' · mostani' : '') }), el('td', { text: String(r.runs) + (r.judged < r.runs ? ' (' + r.judged + ' ért.)' : '') }),
+        el('td', { text: rate(r.passRate) }), el('td', { text: rate(r.reworkRate) }), el('td', { text: dash(r.turns) }), el('td', { text: dash(r.tools) }),
+        el('td', { text: dash(r.refusals) }), el('td', { text: dash(r.minutes) }), el('td', { text: dash(r.costHuf) })))));
+    }
+    const ul = $('runs'); ul.replaceChildren();
+    const runs = S.runs ? S.runs.runs : [];
+    if (!runs.length) ul.append(el('li', { class: 'mz-empty', text: 'Nincs futás.' }));
+    for (const r of runs.slice(0, 8)) {
+      const v = r.verdict || {};
+      const b = (key, val, txt, title) => el('button', { type: 'button', class: 'fui-btn', 'data-v': key, 'aria-pressed': String(key === 'rework' ? v.rework === true : v.tests === val), title, text: txt,
+        onclick: () => verdict(r, key === 'rework' ? { tests: v.tests, rework: v.rework !== true } : { tests: v.tests === val ? null : val, rework: v.rework }) });
+      ul.append(el('li', { 'data-id': r.id, title: r.id + (v.note ? '\n' + v.note : '') },
+        el('span', { text: r.at.slice(5, 16).replace('T', ' ') + ' · ' + (r.rev || '?').slice(0, 6) + ' · ' + r.turns + ' kör · ' + r.refusals + ' tiltás' + (r.stops ? ' · ' + r.stops + ' megállítás' : '') + (r.ended ? '' : ' · fut') }),
+        el('span', { class: 'mz-verdict' }, b('pass', 'pass', '✓', 'Zöldek a tesztek'), b('fail', 'fail', '✗', 'Elbuktak a tesztek'), b('rework', null, '↻', 'Utómunka kellett'))));
+    }
+    const pl = $('proposals'); pl.replaceChildren();
+    const props = S.learn ? S.learn.proposals : [];
+    const open = props.filter(p => p.status === 'open');
+    $('learn-meta').textContent = open.length ? open.length + ' NYITOTT JAVASLAT' : 'MÉRÉS · JAVASLATOK';
+    $('tanulas').setAttribute('data-state', open.length ? 'warn' : '');
+    if (!props.length) pl.append(el('li', { class: 'mz-empty', text: 'Nincs javaslat: a futásokból még nem rajzolódik ki minta.' }));
+    const KIND = { rule: ['SZABÁLY', 'warn'], switch: ['KAPCSOLÓ', 'active'], revert: ['VISSZA', 'alert'], note: ['DÖNTÉS', 'idle'] };
+    for (const p of props.slice().sort((a, b) => (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1))) {
+      const k = KIND[p.kind] || ['?', 'idle'];
+      pl.append(el('li', { 'data-id': p.id, 'data-kind': p.kind, 'data-status': p.status },
+        el('span', {}, el('span', { class: 'fui-chip', 'data-state': k[1], text: k[0] }), ' ', el('b', { text: p.title })),
+        el('span', { class: 'why', text: p.why }),
+        el('span', { class: 'acts' },
+          p.status === 'open' ? el('button', { type: 'button', class: 'fui-btn', 'data-act': 'accept', text: p.apply ? '✓ Elfogad és alkalmaz' : '✓ Tudomásul', onclick: () => decide(p, 'accept') }) : el('span', { class: 'fui-chip', 'data-state': 'idle', text: p.status === 'accepted' ? 'ELFOGADVA' : 'ELVETVE' }),
+          p.status === 'open' ? el('button', { type: 'button', class: 'fui-btn', 'data-act': 'reject', text: '✗ Elvet', onclick: () => decide(p, 'reject') }) : null,
+          el('button', { type: 'button', class: 'fui-btn', 'data-act': 'qrow', title: 'Sor a Döntésnaplóba (Stack/DECISIONS.md, a Stack írókapuján át)', text: '⧉ Q-sor', onclick: () => copy(p.qrow, 'A Q-sor') }))));
+    }
+  }
+  async function verdict(run, v) {
+    try {
+      const r = await post('runs/verdict', { id: run.id, tests: v.tests, rework: v.rework, token: S.cfg.token });
+      if (!r.ok) { toast(r.hu || 'Nem sikerült.', 'alert'); return; }
+      await loadLearn();
+    } catch (e) { toast('A szerver nem érhető el.', 'alert'); }
+  }
+  async function decide(p, decision) {
+    try {
+      const r = await post('learn', { id: p.id, decision, token: S.cfg.token });
+      toast(r.hu || (r.ok ? 'Kész.' : 'Nem sikerült.'), r.ok ? '' : 'alert');
+      if (r.ok && decision === 'accept' && p.apply) {     // the change landed on disk: read back what it touched
+        if (p.kind === 'rule') S.rules = await api('rules').catch(() => S.rules);
+        else { const l = await api('packs').catch(() => null); if (l) { S.packs = l.packs; S.refused = l.refused; const cur = S.packs.find(x => x.id === S.pack.id); if (cur && p.apply.pack === cur.id) setPack(clone(cur)); } }
+        update(); renderRules();
+      }
+      await loadLearn();
+    } catch (e) { toast('A szerver nem érhető el.', 'alert'); }
+  }
+
   // ------------------------------------------------------------------ 04 FUTÁS: flight rules (E6)
   const OP_HU = { '>=': '≥', '>': '>' }, ACT_HU = { stop: '■ megállít', warn: '▲ figyelmeztet' };
   function renderRules() {
@@ -586,6 +656,7 @@
     const list = [
       { hu: '01 Hol fut', key: '1', run: () => focusZone(1) }, { hu: '02 Mit kérsz', key: '2', run: () => focusZone(2) },
       { hu: '03 Hogyan induljon', key: '3', run: () => focusZone(3) }, { hu: '04 Mi fut most', key: '4', run: () => focusZone(4) },
+      { hu: '05 Mit tanultunk', key: '5', run: () => focusZone(5) },
       { hu: 'Teljes Kokpit', key: 'K', run: openKokpit }, { hu: 'Frissítés', key: 'R', run: () => refresh(true) },
       { hu: 'Ellenőrzés (check-start, check-catalog)', key: '', run: runChecks }, { hu: 'Riasztások', key: '', run: () => openOverlay('alarms') },
       { hu: 'Parancs másolása', key: '', run: () => S.cmd && copy(S.cmd.text, 'A parancs') }, { hu: 'Prompt másolása', key: '', run: () => copy($('prompt-out').textContent, 'A prompt') },
@@ -624,7 +695,7 @@
     }
     const t = e.target, typing = t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.isContentEditable);
     if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (/^[1-4]$/.test(e.key)) { e.preventDefault(); focusZone(Number(e.key)); }
+    if (/^[1-5]$/.test(e.key)) { e.preventDefault(); focusZone(Number(e.key)); }
     else if (e.key === '/') { e.preventDefault(); $('req').focus(); }
     else if (e.key === 'k' || e.key === 'K') { e.preventDefault(); openKokpit(); }
     else if (e.key === 'm' || e.key === 'M') { e.preventDefault(); const r = $('worklines').querySelector('[aria-current="true"]') || $('worklines').querySelector('.fui-menu__row'); if (r) { r.focus(); r.scrollIntoView({ block: 'nearest' }); } }
@@ -636,7 +707,7 @@
   function selectPack(id) {
     const p = S.packs.find(x => x.id === id);
     if (!p) return;
-    setPack(clone(p)); update(); scheduleGate(0); toast('Csomag: ' + p.title);
+    setPack(clone(p)); update(); scheduleGate(0); toast('Csomag: ' + p.title); loadLearn();
   }
   function newPack() { setPack(M.blankPack()); update(); $('pack-title').focus(); $('pack-title').select(); }
   async function savePack() {
@@ -677,7 +748,7 @@
     const [ss, nt] = await Promise.all([get('sessions', S.sessions), all ? get('night', S.night) : Promise.resolve(S.night)]);
     S.sessions = ss; S.night = nt;
     renderRun();
-    if (all) { update(); tick($('readouts')); }
+    if (all) { update(); tick($('readouts')); loadLearn(); }
   }
 
   function wire() {
@@ -732,7 +803,7 @@
     if (segs.level) segs.level.set(S.ws.level, true);
     await loadEnv();
     S.rules = await api('rules').catch(() => null);
-    renderRun(); renderLaunches(); renderLinked(); renderRules(); stream();
+    renderRun(); renderLaunches(); renderLinked(); renderRules(); stream(); loadLearn();
     scheduleGate(0);
     if (FUI.mosaic) { try { FUI.mosaic.mount({ amount: 0.35, glow: 0.12, cell: 6, avoid: '.mz-zone, .mz-head, [data-fui-avoid]' }); } catch (e) { /* decoration only */ } }
   }
