@@ -14,8 +14,21 @@ const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
 
-const MAIN = 'H:\\VRG\\Full\\Planner_VRG_U100';
-const RECORD = path.join('H:\\VRG\\Full\\night', 'state', 'pushed.json');
+// The main checkout, from this file's place (tools/night): a worktree's .git file names it
+// (gitdir: <main>/.git/worktrees/<name>). Its parent is the work root, which holds night/ (see night-lib.ps1).
+function mainCheckout() {
+  const checkout = path.resolve(__dirname, '..', '..');
+  const dotGit = path.join(checkout, '.git');
+  try {
+    if (fs.statSync(dotGit).isFile()) {
+      const gitdir = path.resolve(checkout, fs.readFileSync(dotGit, 'utf8').split(/\r?\n/)[0].replace(/^gitdir:\s*/, '').trim());
+      return path.dirname(path.dirname(path.dirname(gitdir)));
+    }
+  } catch (e) { /* no .git: treat this folder as the checkout */ }
+  return checkout;
+}
+const MAIN = mainCheckout();
+const RECORD = path.join(path.dirname(MAIN), 'night', 'state', 'pushed.json');
 // --night: the standard morning set from the two night worktrees
 const OBS = path.join(MAIN, '.claude', 'worktrees', 'night-observer', 'docs', 'night-review', 'observer');
 const QUAL = path.join(MAIN, '.claude', 'worktrees', 'night-quality', 'docs', 'night-review', 'quality');

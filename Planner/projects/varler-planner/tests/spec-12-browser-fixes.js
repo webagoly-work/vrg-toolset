@@ -112,6 +112,16 @@ setTimeout(()=>{
      &&typeof w.wvCreateItems==='function'&&typeof w.noteItems==='function'&&typeof w.pvCreateItems==='function');
   ok('right-click still works via the builders',(function(){let cap=null;const old=w.ctxMenu;w.ctxMenu=(e,it)=>{cap=it;};
     w.wvDeviceMenu({},0);w.ctxMenu=old;return cap&&cap.length>=5;})());
+  ok('rail Törlés drops the selection and the lamp body, never the next device',(function(){
+    const D=w.__data,i=D.devices.findIndex(x=>x.ref==='D9');D.devices[i].genId='gTest';
+    D.objects.push({level:lvl,x:0,y:0,w:100,d:100,ht:100,genId:'gTest',genFor:'lamp'});
+    D.devices.splice(i+1,0,{type:'socket',ref:'D10',x:1500,y:-40,h:300,level:lvl,side:0});
+    w.__WV().sel={kind:'dev',di:i};w.renderWallView();
+    w.wvDeviceItems(i).find(it=>/Törlés/.test(it.label)).act();
+    const kept=D.devices.some(x=>x.ref==='D10'),gone=!D.devices.some(x=>x.ref==='D9');
+    const body=D.objects.some(o=>o.genId==='gTest'),sel=w.__WV().sel;w.renderWallView();const rail=$('edRail').innerHTML;
+    D.devices.splice(D.devices.findIndex(x=>x.ref==='D10'),1);w.renderWallView();
+    return kept&&gone&&!body&&sel==null&&!/Készülék — D10/.test(rail);})());
   ok('other-side button present',!!$('wvOther'));
   ok('other-side flips both side and mirror',(function(){const a=w.__WV().flipSide,b=w.__WV().mirror;
     $('wvOther').onclick();const c=w.__WV().flipSide,d=w.__WV().mirror;return c!==a&&d!==b;})());

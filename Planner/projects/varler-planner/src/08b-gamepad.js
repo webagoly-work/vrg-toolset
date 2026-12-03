@@ -495,11 +495,11 @@
       if(p>=0&&wheel.level===0&&p!==wheel.pick){wheel.pick=p;drawWheel();rumble(12,0.08,0.04);}
       if(p>=0&&wheel.level===1&&p!==wheel.subPick){wheel.subPick=p;drawWheel();rumble(12,0.08,0.04);}
       if(edge(pd,BT.A)){if(wheel.level===0)wheelDescend();else wheelRun();}
-      if(edge(pd,BT.B))wheelBack();
+      if(wheel&&edge(pd,BT.B))wheelBack();   // A above may have run an item and closed the wheel (wheel=null)
       if(edge(pd,BT.Y)&&wheel&&wheel.level===1)wheelClose();   // Y opened it, Y closes it
       // hold Y and release on a sector to descend in one motion; a tap of Y
       // just leaves the wheel open. Both gestures, one rule.
-      if(lift(pd,BT.Y)){
+      if(wheel&&lift(pd,BT.Y)){
         if(wheel.level===0&&wheel.pick>=0&&(now()-wheel.opened)>250)wheelDescend();
         else if(wheel.level===0&&wheel.pick<0&&(now()-wheel.opened)>250)wheelClose();}
       if(edge(pd,BT.START))wheelClose();

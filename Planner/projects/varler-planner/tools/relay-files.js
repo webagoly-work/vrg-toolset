@@ -39,8 +39,9 @@ const HANDLES = 20000;
 const SNIFF = 4096;
 const IMAGES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp' };
 const FORCE_BINARY = new Set(['.bin', '.exe', '.dll', '.zip', '.7z', '.pdf', '.docx', '.xlsx', '.pptx', '.iso', '.dat', '.apk', '.jar']);
-// the Desktop's appscheme.js SECRET, per name: dot-files, the anonymiser's map, credentials, keys
-const SECRET = /^(\..*|anonymise\.map\.json|.*credentials.*\.json|secrets\.bin|oauth-clients\.json|.*\.pem|.*\.key|.*\.env|.*\.pfx|.*\.p12|id_rsa.*|id_ed25519.*)$/i;
+// the Desktop's appscheme.js SECRET, per name: dot-files, the anonymiser's map, credentials, keys; plus here
+// tokens, password databases, Java / Android signing keystores (APK signing), PuTTY and every OpenSSH key type
+const SECRET = /^(\..*|anonymise\.map\.json|.*credentials.*\.json|secrets\.bin|oauth-clients\.json|.*\.pem|.*\.key|.*\.env|.*\.pfx|.*\.p12|id_(rsa|ed25519|ecdsa|dsa).*|.*\.token|tokens?\.(txt|json)|.*\.kdbx?|.*\.keystore|.*\.jks|.*\.ppk)$/i;
 
 /** A name that is never listed: dot-files and secret names, and names Windows would read as another (trailing dot or space, ':'). */
 function hiddenName(name) {

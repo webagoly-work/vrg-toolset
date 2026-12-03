@@ -1,0 +1,79 @@
+{
+  "format": "vrg-driver",
+  "version": 1,
+  "name": "night-review",
+  "title": "VRG night - review",
+  "about": "The overnight review of 2026-11-30 (tools/night/run-night.ps1) as a driver spec: QUALITY fixes code part by part, OBSERVER writes plans read-only and the morning briefing after QUALITY closes. The templates are the ones in tools/night; test/run.js checks that this spec builds exactly the prompts run-night.ps1 builds.",
+  "templates": "../../night",
+  "vars": {
+    "main": "H:\\VRG\\Full\\Planner_VRG_U100",
+    "wtRoot": "{main}\\.claude\\worktrees"
+  },
+  "placeholders": {
+    "OBS_DIR": "{wtRoot}\\night-observer\\docs\\night-review\\observer",
+    "QUAL_DIR": "{wtRoot}\\night-quality\\docs\\night-review\\quality"
+  },
+  "parts": { "file": "parts.json", "testDefault": "(none known: look for one)" },
+  "sentinel": "NIGHT-DONE",
+  "smokePrompt": "Smoke test of the night driver. Run git branch --show-current, reply with that branch name on one line, and end with the line {{SENTINEL}} {{PART_ID}}",
+  "deadline": { "until": "07:00" },
+  "retry": {
+    "maxFailures": 3, "failWaitMin": 3, "limitWaitMin": 20, "finalGraceMin": 90,
+    "limitPattern": "(?i)usage limit|rate.?limit|limit reached|429|overloaded|resets at|quota"
+  },
+  "claude": {
+    "permissionMode": "auto", "model": "opus", "effort": "high", "fallbackModel": "sonnet",
+    "partTimeoutMin": 110, "sessionName": "night-{role}-{id}", "extraArgs": []
+  },
+  "guard": {
+    "shells": ["Bash", "PowerShell"],
+    "denyCommands": ["git push*", "git merge*", "git rebase*", "git checkout*", "git switch*", "git worktree*",
+                     "git reset*", "git branch -d*", "git branch -D*", "git branch -m*", "git tag*", "git stash*",
+                     "git remote*", "git config*", "gh *", "git -C * push*", "git -C * commit*", "git -C * merge*"],
+    "denyEditPaths": ["{worktree}\\.claude"],
+    "fence": true
+  },
+  "env": { "VRG_NIGHT_ROLE": "{role}" },
+  "roles": {
+    "quality": {
+      "about": "Fixes code, one part at a time, in its own worktree; picks up the observer's NIGHT-OK actions.",
+      "worktree": "{wtRoot}\\night-quality",
+      "branch": "wt/night-quality",
+      "header": "prompt-quality.md",
+      "writable": ["{worktree}"],
+      "addDirs": ["{OBS_DIR}"],
+      "ensureDirs": ["{QUAL_DIR}", "{OBS_DIR}", "{OBS_DIR}\\parts"],
+      "signalsDone": true,
+      "queue": {
+        "open": [
+          { "id": "driverkit", "nn": "DK", "task": "task-quality-driverkit.md", "once": true, "timeoutMin": 160, "skipWhenOnly": true }
+        ],
+        "parts": { "task": "task-quality-part.md" },
+        "close": [
+          { "id": "catchup", "nn": "98", "task": "task-quality-catchup.md" },
+          { "id": "summary", "nn": "00", "task": "task-quality-summary.md", "final": true }
+        ]
+      }
+    },
+    "observer": {
+      "about": "Read-only reviewer: writes plans with NIGHT-OK tags, then the morning briefing once QUALITY has closed.",
+      "worktree": "{wtRoot}\\night-observer",
+      "branch": "wt/night-observer",
+      "header": "prompt-observer.md",
+      "writable": ["{OBS_DIR}"],
+      "addDirs": ["{QUAL_DIR}"],
+      "ensureDirs": ["{QUAL_DIR}", "{OBS_DIR}", "{OBS_DIR}\\parts"],
+      "partsDeadlineOffsetMin": -25,
+      "waitFor": "quality",
+      "queue": {
+        "open": [
+          { "id": "overview", "nn": "00", "task": "task-observer-overview.md" }
+        ],
+        "parts": { "task": "task-observer-part.md" },
+        "close": [
+          { "id": "synthesis", "nn": "99", "task": "task-observer-synthesis.md", "final": true }
+        ]
+      }
+    }
+  }
+}

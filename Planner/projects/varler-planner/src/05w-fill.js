@@ -93,9 +93,11 @@ function afillPlanRoom(stackId,roomId,G){const S=stackId?stkById(stackId):stkAct
       // the origin: the room's RoomBox, or — never through a RoomBox — the board / the SSC nearest by route
       let org=null;
       if(cab.from==='rbx')org=rbx;
-      else{const k0=rgDevKey(first.id);org=G.nodes.has(k0)?afillNearestOf(G,cab.from==='board'?'board':'ssc',k0):null;
-        if(!org)org=hwList(cab.from==='board'?'board':'ssc')[0]||null;}
-      if(!org){warns.push({sev:'error',code:'fill.noorigin',msg:lbl+': nincs '+(cab.from==='board'?'Elosztószekrény':cab.from==='ssc'?'biztonsági központ':'RBX')+' a '+g.code+' kábeléhez.',ref:first.id});return;}
+      // the origin's own hardware type: a fire loop starts at the fire panel (fire), a bonding run at the EPH bar (eph)
+      // — both used to be looked up as an SSC
+      else{const ot=cab.from||'ssc',k0=rgDevKey(first.id);org=G.nodes.has(k0)?afillNearestOf(G,ot,k0):null;
+        if(!org)org=hwList(ot)[0]||null;}
+      if(!org){warns.push({sev:'error',code:'fill.noorigin',msg:lbl+': nincs '+(cab.from==='board'?'Elosztószekrény':cab.from==='ssc'?'biztonsági központ':cab.from==='rbx'?'RBX':(HW_TYPES[cab.from]||cab.from))+' a '+g.code+' kábeléhez.',ref:first.id});return;}
       const ok=rgDevKey(org.id);
       if(!G.nodes.has(ok)){warns.push({sev:'warn',code:'fill.unreached',msg:(org.ref||org.id)+': nincs pályán (ARM / csatorna).',ref:org.id});return;}
       const mk=g.members.map(rgDevKey),legs=[];
@@ -233,13 +235,13 @@ function afillReport(stackId){const S=stackId?stkById(stackId):stkActive();if(!S
 
 // ---- drawing: one thin line per pipe along every filled section ----------------------------------------------------------------
 function afillSceneSvg(){if(state.fillShow===false)return '';let s='';
-  data.paths.forEach(p=>{if(!p||(p.route!=='arm'&&p.route!=='channel')||!layerShows(p,'path'))return;const ns=p.nodes||[];
+  data.paths.forEach(p=>{if(!p||(p.route!=='arm'&&p.route!=='channel')||!layerShows(p,'path'))return;const ns=p.nodes||[],s0=s.length;
     (p.sections||[]).forEach((sec,si)=>{const ps=afillSecPipes(sec);if(!ps.length||!ns[si+1]||!state.levels[ns[si].level])return;
       const a=ns[si],b=ns[si+1],A=planToBase(a.x,a.y,dz(a.level,a.h||0)),B=planToBase(b.x,b.y,dz(b.level,b.h||0));
       let dx=B[0]-A[0],dy=B[1]-A[1];const l=Math.hypot(dx,dy)||1;const nx=-dy/l,ny=dx/l;
       ps.forEach((P,i)=>{const o=(i-(ps.length-1)/2)*1.6,c=(AFILL_FAMS[P.fam]||{c:'#888'}).c;
         s+=`<line x1="${(A[0]+nx*o).toFixed(1)}" y1="${(A[1]+ny*o).toFixed(1)}" x2="${(B[0]+nx*o).toFixed(1)}" y2="${(B[1]+ny*o).toFixed(1)}" stroke="${c}" stroke-width="${vsP(1)}"/>`;});});
-    if(s)s=lyrWrap(p,'path',s);});
+    if(s.length>s0)s=lyrWrapFrom(s,s0,p,'path');});   // this path's pipes only — wrapping all of s faded every earlier path too
   return s;}
 STK_SCENE.push(afillSceneSvg);
 

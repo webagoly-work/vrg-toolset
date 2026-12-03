@@ -48,8 +48,9 @@ setTimeout(async()=>{
   cmd('dash.stop');await sleep(30);
   cmd('dash.phase',{k:'nincs'});await sleep(30);
   ok('an unknown phase is refused',lastAck('dash.phase').payload.ok===false);
-  cmd('dash.action',{a:'level.up'});await sleep(30);
-  ok('a disabled action is refused (one level only)',lastAck('dash.action').payload.ok===false);
+  // (level.up passed here only while it crashed on an undefined setActive: three levels always exist, so it is enabled)
+  cmd('dash.action',{a:'editor.close.save'});await sleep(30);
+  ok('a disabled action is refused (editor-only, no editor open)',lastAck('dash.action').payload.ok===false);
   const n=sent.filter(m=>m.type==='dash').length;
   sock.onmessage({data:JSON.stringify({v:1,from:'cyd',type:'dash.request',payload:{}})});await sleep(30);
   ok('dash.request → a fresh snapshot at once',sent.filter(m=>m.type==='dash').length===n+1);

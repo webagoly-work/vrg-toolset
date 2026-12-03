@@ -21,8 +21,10 @@ let ws;
 global.WebSocket=function(u){this.url=u;this.readyState=1;ws=this;this.send=()=>{};this.close=()=>{};
   setTimeout(()=>this.onopen&&this.onopen(),0);};
 
-eval(fs.readFileSync('07a-link.js','utf8'));
-eval(fs.readFileSync('07b-phone-camera.js','utf8'));
+// the modules by path, not by the cwd (it only ever worked when started from src/)
+const SRC=require('path').join(__dirname,'..','src');
+eval(fs.readFileSync(require('path').join(SRC,'07a-link.js'),'utf8'));
+eval(fs.readFileSync(require('path').join(SRC,'07b-phone-camera.js'),'utf8'));
 
 let log=[];
 global.window.PLANNER_CAM={

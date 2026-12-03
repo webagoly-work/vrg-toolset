@@ -28,6 +28,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
+const state = require('./relay-state.js');
 
 const CODE_TTL = 2 * 60 * 1000;
 
@@ -88,17 +89,12 @@ function createPairing(opts) {
   const ttl = opts.ttl || CODE_TTL;
   const codes = new Map();                 // code -> expires
 
-  let db = { pc: null, phones: [] };
-  try { db = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { /* first run */ }
+  // missing = first run; corrupt = set aside (relay-state.js), so the pairings are not silently overwritten
+  const db = state.readState(file) || { pc: null, phones: [] };
   if (!db.pc || !db.pc.id) db.pc = { id: crypto.randomBytes(8).toString('hex'), name: os.hostname() };
   if (!Array.isArray(db.phones)) db.phones = [];
 
-  function save() {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    const tmp = file + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
-    fs.renameSync(tmp, file);
-  }
+  function save() { state.writeState(file, db); }
   if (!fs.existsSync(file)) save();
 
   function sweep() { const t = now(); for (const [c, exp] of codes) if (exp <= t) codes.delete(c); }

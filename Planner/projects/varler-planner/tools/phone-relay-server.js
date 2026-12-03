@@ -268,7 +268,20 @@ function bestAddressFor(req, addrs) {
 
 /* ---- http + websocket --------------------------------------------------- */
 
-const server = http.createServer((req, res) => {
+// One failed fs call or bad input inside a handler must cost that request, not the whole relay
+// (and with it every phone's session). Logged, answered with 500, and the relay keeps running.
+function safeHttp(handler) {
+  return (req, res) => {
+    try { handler(req, res); } catch (e) {
+      console.log(`  ! hiba (${req.method} ${(req.url || '').split('?')[0].slice(0, 80)}): ${e && e.message}`);
+      if (!res.headersSent && !res.destroyed) { res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Hiba a relében.'); }
+      else if (!res.writableEnded) res.destroy();
+    }
+  };
+}
+process.on('unhandledRejection', e => console.log('  ! kezeletlen hiba: ' + (e && e.message || e)));
+
+const server = http.createServer(safeHttp((req, res) => {
   const url = (req.url || '').split('?')[0];
   if (url === '/' || url === '/phone-sender.html') {
     const p = senderPath();
@@ -374,7 +387,7 @@ const server = http.createServer((req, res) => {
 
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
   res.end('Not found');
-});
+}));
 
 // a paired phone's token opens every port; a shared QR's cookie (vrg_s<port>) only its own
 function mayProxy(req, port) {
@@ -549,6 +562,10 @@ function serveBoard(req, res, url) {
         const delivered = e.target === 'inbox' ? 0 : [...clients].filter(c => c.readyState === c.OPEN && roleOf(c) === e.target).length;
         console.log(`  [tabla] ${e.from === 'phone' ? 'telefonrol' : 'PC-rol'}: ${e.file}  ${Math.round(e.bytes / 1024)} KB` + (e.target !== 'inbox' ? `  -> ${e.target} (${delivered})` : ''));
         json(200, { ok: true, entry: board.pub(e), delivered });
+      })
+      .catch(err => {
+        console.log(`  ! feltoltes hiba (${clientIp(req)}): ${err && err.message}`);
+        answerPost(500, { ok: false, reason: 'Hiba a relében: ' + (err && err.message) });
       });
     return;
   }
@@ -720,8 +737,10 @@ function servePair(req, res, url) {
 const wss = new WebSocketServer({ noServer: true });
 const SCREEN = screen.createScreen({ enabled: SHOTS, isPaired });
 server.on('upgrade', (req, socket, head) => {
-  if ((req.url || '').split('?')[0] === '/screen') { SCREEN.upgrade(req, socket, head); return; }
-  wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws, req));
+  try {
+    if ((req.url || '').split('?')[0] === '/screen') { SCREEN.upgrade(req, socket, head); return; }
+    wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws, req));
+  } catch (e) { console.log(`  ! hiba a kapcsolodasnal: ${e && e.message}`); socket.destroy(); }
 });
 const clients = new Set();
 
@@ -785,7 +804,9 @@ wss.on('connection', (ws, req) => {
   ws.__local = pairing.isLocal(ip, lanAddresses().map(a => a.address));   // an app on this PC: hears board events
   console.log(`  + csatlakozott: ${ip}   (${clients.size} kliens)`);
 
-  ws.on('message', raw => {
+  ws.on('message', raw => { try { onMessage(raw); } catch (e) { console.log(`  ! hiba egy uzenetben (${ip}): ${e && e.message}`); } });
+
+  function onMessage(raw) {
     const payload = raw.toString();
 
     // learn this client's role from its hello, and log it once
@@ -897,7 +918,7 @@ wss.on('connection', (ws, req) => {
     }
 
     if (m && m.type === 'hello') sendRoster();
-  });
+  }
 
   ws.on('close', () => {
     clients.delete(ws);

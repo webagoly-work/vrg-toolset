@@ -28,7 +28,9 @@ const cpu = (user, sys, idle) => ({ times: { user, nice: 0, sys, irq: 0, idle } 
   ok(d && d.total === 4096000 && d.used === 3072000, 'diskOf: used = total − available (bavail, what the user can write)');
   ok(S.diskOf({ bsize: 4096, blocks: 1000, bfree: 400 }).used === 2457600, 'diskOf falls back to bfree');
   ok(S.diskOf(null) === null && S.diskOf({ bsize: 0, blocks: 10 }) === null, 'diskOf: missing or nonsense numbers = null');
-  ok(S.workRoot('/home/user/x') === '/', 'workRoot: a Linux path is on /');
+  // path.resolve is platform-specific: on Windows '/home/user/x' is on the current drive, so test each platform's own paths
+  ok(process.platform === 'win32' ? S.workRoot('C:\\VRG\\Full\\x') === 'C:\\' && S.workRoot('h:\\a') === 'h:\\'
+                                  : S.workRoot('/home/user/x') === '/', 'workRoot: the drive (Windows) or / that the path is on');
 
   // ---- the sampler, with injected readings
   let calls = 0, waited = 0;
@@ -42,7 +44,7 @@ const cpu = (user, sys, idle) => ({ times: { user, nice: 0, sys, irq: 0, idle } 
   ok(waited === S.FIRST_SAMPLE_MS, 'the first ask takes a short sample');
   ok(a.ok === true && a.host === 'VRG-PC' && a.cpu === 0.5, 'first ask: load over the sample (100 busy of 200 ticks = 0.5)');
   ok(a.mem.used === 12e9 && a.mem.total === 16e9, 'memory used = total − free');
-  ok(a.disk && a.disk.used === 92160 && a.disk.total === 102400 && a.disk.root === '/', 'disk of the work root');
+  ok(a.disk && a.disk.used === 92160 && a.disk.total === 102400 && a.disk.root === S.workRoot('/work/repo'), 'disk of the work root');
   ok(a.uptime === 3600 && a.cores === 1, 'uptime in whole seconds, the core count');
   const b = await s.sample();
   ok(waited === S.FIRST_SAMPLE_MS, 'a later ask does not wait again');

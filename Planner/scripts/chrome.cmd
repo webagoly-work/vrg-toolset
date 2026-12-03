@@ -37,7 +37,7 @@ if not exist "%DIST%" (
   echo.
   echo   Nincs meg a dist fajl:
   echo     %DIST%
-  echo   Futtasd eloszor a build-et: START.cmd -^> 2
+  echo   Futtasd eloszor a build-et: START -^> P -^> B
   echo.
   pause
   exit /b 1

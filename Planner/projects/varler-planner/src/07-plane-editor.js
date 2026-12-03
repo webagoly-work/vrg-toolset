@@ -240,8 +240,8 @@ function pvListApply(d,rows,key,field,val){const r=rows.find(z=>z.key===key);if(
   if(r.kind==='dev')pvSetDevice(r.i,field==='x'?abs:null,field==='y'?abs:null,true);
   else if(r.kind==='node')pvSetNode(r.pi,r.ni,field==='x'?abs:null,field==='y'?abs:null,true);
   else if(r.kind==='note')pvSetNote(r.i,field==='x'?abs:r.x,field==='y'?abs:r.y);}
-function pvListDelete(rows,key){const r=rows.find(z=>z.key===key);if(!r)return;wvPush();
-  if(r.kind==='dev')data.devices.splice(r.i,1);
+function pvListDelete(rows,key){const r=rows.find(z=>z.key===key);if(!r)return;wvPush();edDropSel();
+  if(r.kind==='dev')removeHit({t:'devices',i:r.i});
   else if(r.kind==='note')(data.wallNotes||[]).splice(r.i,1);
   else if(r.kind==='node'){const pa=data.paths[r.pi];if(!pa)return;
     if(pa.nodes.length<=2){data.paths.splice(r.pi,1);wvRelinkAfterPathRemoval(r.pi);}
@@ -350,7 +350,7 @@ function openRoomUnfold(room,level){const ws=roomWalls(room.poly,level);
     const W=Math.max(...parts.map(p=>p.o.w))+20,GAPY=34;let H=24,y=24,body='';
     parts.forEach(p=>{H+=p.o.h+GAPY;});
     parts.forEach(p=>{const inner=p.o.svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');
-      body+=`<text x="10" y="${y-6}" font-size="12" font-weight="700" fill="#111">${(room.name||'Helyiség')} — ${p.side} fal (${Math.round(p.o.len)}×${Math.round(p.o.H)} mm)</text>`
+      body+=`<text x="10" y="${y-6}" font-size="12" font-weight="700" fill="#111">${esc(room.name||'Helyiség')} —${p.side} fal (${Math.round(p.o.len)}×${Math.round(p.o.H)} mm)</text>`
         +`<g transform="translate(10,${y})">${inner}</g>`;y+=p.o.h+GAPY;});
     return {svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Segoe UI,Arial"><rect width="${W}" height="${H}" fill="#fff"/>${body}</svg>`,w:W,h:H};}
   function show(){const out=build();modalEl.style.maxWidth='96vw';

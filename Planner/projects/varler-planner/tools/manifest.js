@@ -22,23 +22,20 @@ const crypto = require('crypto');
 
 /* --- mit hagyunk ki teljesen ------------------------------------------- */
 const SKIP_DIR = new Set(['node_modules', '.git', '.npm-cache', '__pycache__', '.vscode-test']);
-/* --- amit csak egy összefoglaló sorral említünk, tartalom nélkül -------- */
-const SUMMARIZE = ['apps'];
+/* --- a gyökér alatti privát / gépi mappák: csak a nevük kerül a fába --------
+   data = böngészőprofil, home = Claude- és git-beállítások (titkok), apps = a régi
+   hordozható programok, tmp = szemét. A MANIFEST.md-be soha nem kerülhet a tartalmuk. */
+const PRIVATE_TOP = new Set(['data', 'home', 'apps', 'tmp']);
 /* --- amit nem hashelünk (túl nagy) -------------------------------------- */
 const MAX_HASH = 25 * 1024 * 1024;
 
-const ROOT = path.resolve(process.argv[2] || findRoot());
-
-function findRoot() {
-  // tools/ alól indítva: felmegyünk a stick gyökeréig (ahol a START.cmd van)
-  let d = process.cwd();
-  for (let i = 0; i < 6; i++) {
-    if (fs.existsSync(path.join(d, 'START.cmd'))) return d;
-    const up = path.dirname(d);
-    if (up === d) break;
-    d = up;
-  }
-  return process.cwd();
+// the Planner folder this script lives in (tools -> varler-planner -> projects -> Planner). The old
+// default walked up from the cwd to the first START.cmd, which from the repo root is H:\VRG\START.cmd:
+// the whole work drive, the backup and the OneDrive share, every file hashed.
+const ROOT = path.resolve(process.argv[2] || path.join(__dirname, '..', '..', '..'));
+if (/[\\/]Backup[\\/]/i.test(ROOT + path.sep)) {
+  console.error('Ez a backup masolat, nem a munkapeldany: ' + ROOT);
+  process.exit(2);
 }
 
 function hashOf(file, size) {
@@ -90,12 +87,8 @@ function walk(dir, rel, depth) {
         lines.push('  '.repeat(depth) + e.name + '/    (kihagyva)');
         continue;
       }
-      if (SUMMARIZE.includes(r)) {
-        lines.push('  '.repeat(depth) + e.name + '/');
-        let subs = [];
-        try { subs = fs.readdirSync(abs, { withFileTypes: true }).filter(d => d.isDirectory()); }
-        catch (x) { }
-        subs.forEach(s => lines.push('  '.repeat(depth + 1) + s.name + '/    (hordozható program)'));
+      if (!rel && PRIVATE_TOP.has(e.name)) {
+        lines.push('  '.repeat(depth) + e.name + '/    (privát, kihagyva)');
         continue;
       }
       lines.push('  '.repeat(depth) + e.name + '/');

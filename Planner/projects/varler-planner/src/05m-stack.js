@@ -404,7 +404,7 @@ const STK_LAYERMENU=[];   // fn(L, items) — extra items for a stack role layer
 function stkLayerMenu(L,items){return stkMenuHook(STK_LAYERMENU,L,items);}
 // the items S1 itself adds (every role layer)
 STK_LAYERMENU.push((L,items)=>{const n=rliCount(L.id),role=stkRole(L.role),solo=state.rliSolo&&state.rliSolo.stack===L.stack;
-  items.push({label:'ℹ Info — '+esc(role?role.n:L.role),act:()=>rliDialog(L.role,L.stack)});
+  items.push({label:'ℹ Info — '+(role?role.n:L.role),act:()=>rliDialog(L.role,L.stack)});
   items.push({label:'Aktiválás',act:()=>rliActivate(L.id)});
   items.push({label:solo?'Mind látszik':'Csak ez látszik',act:()=>solo?rliSoloOff():rliSolo(L.id)});
   items.push({label:'Kiemelés (Réteg-kiemelés)',act:()=>{if(!lyrSpotOn())lyrSpotToggle();lyrSpotSet(L.id);}});

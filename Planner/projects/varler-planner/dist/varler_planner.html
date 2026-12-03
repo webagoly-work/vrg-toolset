@@ -3213,7 +3213,9 @@ function draw(){
   }else hb.style.display='none';}
   scheduleSave();}
 function setTransform(){vp.setAttribute('transform',`translate(${state.panX},${state.panY}) scale(${state.zoom})`);}
-function esc(t){return (t||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+// Text → markup, for element content AND attribute values (value="${esc(…)}"): quotes too, or a name holding a "
+// ends the attribute. A number is text as well (it used to throw: numbers have no .replace).
+function esc(t){return String(t||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
 
 // test hooks
@@ -3612,6 +3614,10 @@ function actionKeyString(e){const p=[];
   if(e.ctrlKey||e.metaKey)p.push('mod');if(e.shiftKey)p.push('shift');if(e.altKey)p.push('alt');
   let k=(e.key||'').toLowerCase();if(k===' ')k='space';
   p.push(k);return p.join('+');}
+// one level up (+1) or down (−1): the level radio and the slab fields follow, as when the radio is clicked
+function actStepLevel(dir){const l=ORD[ORD.indexOf(state.active)+dir];if(!l)return;state.active=l;
+  const r=document.querySelector('input[name=al][value="'+l+'"]');if(r)r.checked=true;
+  if(typeof slbSyncUI==='function')slbSyncUI();draw();}
 function actionForKey(str,ctx){return ACTIONS.find(a=>a.keys&&a.keys.indexOf(str)>=0&&actionEnabled(a,ctx))||null;}
 
 // ---- fuzzy match: every query character in order, contiguous runs score higher ----
@@ -3867,10 +3873,10 @@ registerActions([
   // ---- levels ----
   {id:'level.up',label:'Feljebb egy szintet',icon:'⬆',group:'Szint',
    when:()=>ORD.indexOf(state.active)<ORD.length-1,
-   run:()=>{const i=ORD.indexOf(state.active);setActive&&setActive(ORD[i+1]);state.active=ORD[i+1];draw();}},
+   run:()=>actStepLevel(1)},
   {id:'level.down',label:'Lejjebb egy szintet',icon:'⬇',group:'Szint',
    when:()=>ORD.indexOf(state.active)>0,
-   run:()=>{const i=ORD.indexOf(state.active);setActive&&setActive(ORD[i-1]);state.active=ORD[i-1];draw();}},
+   run:()=>actStepLevel(-1)},
 
   // ---- editors ----
   {id:'editor.wall',alias:'wall elevation editor',need:'Jelölj ki egy falat a rajzon.',label:'Fal-nézet szerkesztő',icon:'🧱',group:'Szerkesztő',
@@ -6161,9 +6167,9 @@ function lyrPaintAll(on){lyrPushUndo();layers.forEach(L=>{if(on)L.paint=true;els
 // right-click on a sub-layer row: the menu is flat (ctxMenu has no submenus)
 function lyrSubMenu(e,sl){const p=sl.split(':'),L=lyrLayer(p[0]),cat=p[1];if(!L)return;
   const others=layers.filter(x=>x.id!==L.id),items=[];
-  others.forEach(o=>items.push({label:'Csere: '+esc(o.name),act:()=>lyrSwapCat(L.id,o.id,cat)}));
+  others.forEach(o=>items.push({label:'Csere: '+o.name,act:()=>lyrSwapCat(L.id,o.id,cat)}));   // ctxMenu escapes labels
   if(others.length){items.push({label:'—',act:()=>{}});
-    others.forEach(o=>items.push({label:'Áthelyezés: '+esc(o.name),act:()=>lyrMoveCat(L.id,o.id,cat)}));
+    others.forEach(o=>items.push({label:'Áthelyezés: '+o.name,act:()=>lyrMoveCat(L.id,o.id,cat)}));
     items.push({label:'—',act:()=>{}});}
   items.push({label:'Csak ez látszik',act:()=>lyrSolo(L.id,cat)});
   items.push({label:'Átlátszatlanság visszaállítása',act:()=>{lyrSetOp(L.id,cat,1);renderLayers();}});
@@ -6778,7 +6784,7 @@ const STK_LAYERMENU=[];   // fn(L, items) — extra items for a stack role layer
 function stkLayerMenu(L,items){return stkMenuHook(STK_LAYERMENU,L,items);}
 // the items S1 itself adds (every role layer)
 STK_LAYERMENU.push((L,items)=>{const n=rliCount(L.id),role=stkRole(L.role),solo=state.rliSolo&&state.rliSolo.stack===L.stack;
-  items.push({label:'ℹ Info — '+esc(role?role.n:L.role),act:()=>rliDialog(L.role,L.stack)});
+  items.push({label:'ℹ Info — '+(role?role.n:L.role),act:()=>rliDialog(L.role,L.stack)});
   items.push({label:'Aktiválás',act:()=>rliActivate(L.id)});
   items.push({label:solo?'Mind látszik':'Csak ez látszik',act:()=>solo?rliSoloOff():rliSolo(L.id)});
   items.push({label:'Kiemelés (Réteg-kiemelés)',act:()=>{if(!lyrSpotOn())lyrSpotToggle();lyrSpotSet(L.id);}});
@@ -8463,7 +8469,7 @@ STK_PATHMENU.push((ps,items)=>{const p=data.paths[ps.pi];if(!p||p.route!=='chann
   if(p.rule!=='csat')items.push({label:'⇋ Szabály: kábelcsatorna',act:()=>{pushUndo(['paths']);chnApplyRule(p,'csat');draw();}});
   if(p.carrier)items.push({label:'⇋ Hordozó: automatikus ('+chnCarrierName(chnDerived(...chnEnds(p))||'ismeretlen')+')',act:()=>{pushUndo(['paths']);delete p.carrier;draw();}});
   [...new Set(CHN_CARRIERS.map(c=>c.k))].forEach(k=>{if(k!==chnCarrier(p))items.push({label:'⇋ Hordozó: '+chnCarrierName(k),act:()=>{pushUndo(['paths']);p.carrier=k;if(CHN_COL[k])p.color=CHN_COL[k];draw();}});});
-  items.push({label:'⇋ Tartalom megjelenítése',act:()=>openModal('Csatorna tartalma — '+chnName(p),`<pre style="font-size:11.5px;white-space:pre-wrap">${esc(chnContentText(p))}</pre>`,()=>{},'Bezár')});});
+  items.push({label:'⇋ Tartalom megjelenítése',act:()=>openModal('Csatorna tartalma — '+esc(chnName(p)),`<pre style="font-size:11.5px;white-space:pre-wrap">${esc(chnContentText(p))}</pre>`,()=>{},'Bezár')});});
 
 // ---- checks -------------------------------------------------------------------------------------------------------------------
 (STK_CHECKS.channel=STK_CHECKS.channel||[]).push(S=>{const out=[];
@@ -9560,9 +9566,11 @@ function afillPlanRoom(stackId,roomId,G){const S=stackId?stkById(stackId):stkAct
       // the origin: the room's RoomBox, or — never through a RoomBox — the board / the SSC nearest by route
       let org=null;
       if(cab.from==='rbx')org=rbx;
-      else{const k0=rgDevKey(first.id);org=G.nodes.has(k0)?afillNearestOf(G,cab.from==='board'?'board':'ssc',k0):null;
-        if(!org)org=hwList(cab.from==='board'?'board':'ssc')[0]||null;}
-      if(!org){warns.push({sev:'error',code:'fill.noorigin',msg:lbl+': nincs '+(cab.from==='board'?'Elosztószekrény':cab.from==='ssc'?'biztonsági központ':'RBX')+' a '+g.code+' kábeléhez.',ref:first.id});return;}
+      // the origin's own hardware type: a fire loop starts at the fire panel (fire), a bonding run at the EPH bar (eph)
+      // — both used to be looked up as an SSC
+      else{const ot=cab.from||'ssc',k0=rgDevKey(first.id);org=G.nodes.has(k0)?afillNearestOf(G,ot,k0):null;
+        if(!org)org=hwList(ot)[0]||null;}
+      if(!org){warns.push({sev:'error',code:'fill.noorigin',msg:lbl+': nincs '+(cab.from==='board'?'Elosztószekrény':cab.from==='ssc'?'biztonsági központ':cab.from==='rbx'?'RBX':(HW_TYPES[cab.from]||cab.from))+' a '+g.code+' kábeléhez.',ref:first.id});return;}
       const ok=rgDevKey(org.id);
       if(!G.nodes.has(ok)){warns.push({sev:'warn',code:'fill.unreached',msg:(org.ref||org.id)+': nincs pályán (ARM / csatorna).',ref:org.id});return;}
       const mk=g.members.map(rgDevKey),legs=[];
@@ -9700,13 +9708,13 @@ function afillReport(stackId){const S=stackId?stkById(stackId):stkActive();if(!S
 
 // ---- drawing: one thin line per pipe along every filled section ----------------------------------------------------------------
 function afillSceneSvg(){if(state.fillShow===false)return '';let s='';
-  data.paths.forEach(p=>{if(!p||(p.route!=='arm'&&p.route!=='channel')||!layerShows(p,'path'))return;const ns=p.nodes||[];
+  data.paths.forEach(p=>{if(!p||(p.route!=='arm'&&p.route!=='channel')||!layerShows(p,'path'))return;const ns=p.nodes||[],s0=s.length;
     (p.sections||[]).forEach((sec,si)=>{const ps=afillSecPipes(sec);if(!ps.length||!ns[si+1]||!state.levels[ns[si].level])return;
       const a=ns[si],b=ns[si+1],A=planToBase(a.x,a.y,dz(a.level,a.h||0)),B=planToBase(b.x,b.y,dz(b.level,b.h||0));
       let dx=B[0]-A[0],dy=B[1]-A[1];const l=Math.hypot(dx,dy)||1;const nx=-dy/l,ny=dx/l;
       ps.forEach((P,i)=>{const o=(i-(ps.length-1)/2)*1.6,c=(AFILL_FAMS[P.fam]||{c:'#888'}).c;
         s+=`<line x1="${(A[0]+nx*o).toFixed(1)}" y1="${(A[1]+ny*o).toFixed(1)}" x2="${(B[0]+nx*o).toFixed(1)}" y2="${(B[1]+ny*o).toFixed(1)}" stroke="${c}" stroke-width="${vsP(1)}"/>`;});});
-    if(s)s=lyrWrap(p,'path',s);});
+    if(s.length>s0)s=lyrWrapFrom(s,s0,p,'path');});   // this path's pipes only — wrapping all of s faded every earlier path too
   return s;}
 STK_SCENE.push(afillSceneSvg);
 
@@ -10798,7 +10806,7 @@ function noteItems(i,rerender){const n=(data.wallNotes||[])[i];if(!n)return null
   const items=[{label:'✎ Szerkesztés…',act:()=>noteDialog(i,rerender)}];
   Object.keys(NOTEKIND).forEach(k=>{if(noteKind(n)===k)return;
     items.push({label:NOTEKIND[k].ic+' → '+NOTEKIND[k].n,act:()=>{wvPush();n.kind=k;rerender();draw();}});});
-  items.push({label:'🗑 Törlés',act:()=>{wvPush();(data.wallNotes||[]).splice(i,1);rerender();draw();}});
+  items.push({label:'🗑 Törlés',act:()=>{wvPush();(data.wallNotes||[]).splice(i,1);edDropSel();rerender();draw();}});
   return items;}
 function noteSurfaceHidden(key){return !!(data.noteHide&&data.noteHide[key]);}
 function noteSurfaceToggle(key){data.noteHide=data.noteHide||{};
@@ -10924,6 +10932,9 @@ function printSVG(svgStr,title,page){const wnd=window.open('','_blank');if(!wnd)
 const VERSION='1.0.0';                   // 1.0 — the coherent foundation
 let WV=null,PV=null;                     // WV = wall elevation editor, PV = floor/ceiling plane editor
 function edCur(){return WV||PV;}         // whichever editor session is open
+// The editor selection holds an array INDEX (sel.di / sel.ni2): after a delete it would name the next record, so the
+// rail showed — and its Törlés removed — a device or note nobody had picked. Every editor delete drops it.
+function edDropSel(){const E=edCur();if(E)E.sel=null;}
 function edRender(){const E=edCur();if(E&&E.render)E.render();}
 // ---- elevation device model: define occupant, colour, clip, junction shape ----
 // ---------------- editor ACTION RAIL ----------------
@@ -10955,7 +10966,7 @@ function edRailHTML(E){
     +edRailItems(E).map((it,i)=>it.h
       ? `<div style="font-size:10.5px;font-weight:700;color:var(--pc-dim,#666);margin:8px 0 3px;border-bottom:1px solid var(--pc-line,#eee);padding-bottom:2px">${esc(it.h)}</div>`
         +(it.note?`<div style="font-size:10.5px;color:var(--pc-faint,#aaa);margin-bottom:4px">${esc(it.note)}</div>`:'')
-      : `<button class="edRailB" data-i="${i}" style="display:block;width:100%;text-align:left;font-size:11px;padding:4px 6px;margin:2px 0;white-space:normal;line-height:1.25">${it.label}</button>`).join('')
+      : `<button class="edRailB" data-i="${i}" style="display:block;width:100%;text-align:left;font-size:11px;padding:4px 6px;margin:2px 0;white-space:normal;line-height:1.25">${esc(it.label)}</button>`).join('')
     +`</div>`;}
 function edRailBind(E){const box=$('edRail');if(!box)return;const items=edRailItems(E);
   box.querySelectorAll('.edRailB').forEach(b=>{b.onclick=()=>{const it=items[+b.dataset.i];if(it&&it.act)it.act();};});}
@@ -10980,7 +10991,7 @@ function wvDeviceItems(di){const D=data.devices[di];const items=[];
   const glued=devLinks(D).some(l=>l.glue);
   items.push({label:(glued?'🔗 Kötés áthelyezése…':'🔗 Csatlakoztatás pályához…'),act:()=>wvLinkDevice(di)});
   if(devLinks(D).length)items.push({label:'🔗✕ Kötések bontása ('+linkLabel(D)+')',act:()=>{wvPush();clearLinks(D);edRender();draw();}});
-  items.push({label:'🗑 Törlés',act:()=>{wvPush();data.devices.splice(di,1);edRender();draw();}});
+  items.push({label:'🗑 Törlés',act:()=>{wvPush();removeHit({t:'devices',i:di});edDropSel();edRender();draw();}});
   return items;}
 function wvDistSeg(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,L=dx*dx+dy*dy;
   let t=L?((px-x1)*dx+(py-y1)*dy)/L:0;t=Math.max(0,Math.min(1,t));
@@ -11270,8 +11281,8 @@ function wvListApply(rows,key,field,val){const r=rows.find(x=>x.key===key);if(!r
     else if(r.kind==='op')wvSetOpening(r.i,nu,true);
     else if(r.kind==='note'){const nt=(data.wallNotes||[])[r.i];if(nt)nt.u=Math.round(nu);}
   }}
-function wvListDelete(rows,key){const r=rows.find(x=>x.key===key);if(!r)return;wvPush();
-  if(r.kind==='dev')data.devices.splice(r.i,1);
+function wvListDelete(rows,key){const r=rows.find(x=>x.key===key);if(!r)return;wvPush();edDropSel();
+  if(r.kind==='dev')removeHit({t:'devices',i:r.i});
   else if(r.kind==='op')data.openings.splice(r.i,1);
   else if(r.kind==='note')(data.wallNotes||[]).splice(r.i,1);
   else if(r.kind==='node'){const pa=data.paths[r.pi];if(!pa)return;
@@ -13165,8 +13176,8 @@ function pvListApply(d,rows,key,field,val){const r=rows.find(z=>z.key===key);if(
   if(r.kind==='dev')pvSetDevice(r.i,field==='x'?abs:null,field==='y'?abs:null,true);
   else if(r.kind==='node')pvSetNode(r.pi,r.ni,field==='x'?abs:null,field==='y'?abs:null,true);
   else if(r.kind==='note')pvSetNote(r.i,field==='x'?abs:r.x,field==='y'?abs:r.y);}
-function pvListDelete(rows,key){const r=rows.find(z=>z.key===key);if(!r)return;wvPush();
-  if(r.kind==='dev')data.devices.splice(r.i,1);
+function pvListDelete(rows,key){const r=rows.find(z=>z.key===key);if(!r)return;wvPush();edDropSel();
+  if(r.kind==='dev')removeHit({t:'devices',i:r.i});
   else if(r.kind==='note')(data.wallNotes||[]).splice(r.i,1);
   else if(r.kind==='node'){const pa=data.paths[r.pi];if(!pa)return;
     if(pa.nodes.length<=2){data.paths.splice(r.pi,1);wvRelinkAfterPathRemoval(r.pi);}
@@ -13275,7 +13286,7 @@ function openRoomUnfold(room,level){const ws=roomWalls(room.poly,level);
     const W=Math.max(...parts.map(p=>p.o.w))+20,GAPY=34;let H=24,y=24,body='';
     parts.forEach(p=>{H+=p.o.h+GAPY;});
     parts.forEach(p=>{const inner=p.o.svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');
-      body+=`<text x="10" y="${y-6}" font-size="12" font-weight="700" fill="#111">${(room.name||'Helyiség')} — ${p.side} fal (${Math.round(p.o.len)}×${Math.round(p.o.H)} mm)</text>`
+      body+=`<text x="10" y="${y-6}" font-size="12" font-weight="700" fill="#111">${esc(room.name||'Helyiség')} —${p.side} fal (${Math.round(p.o.len)}×${Math.round(p.o.H)} mm)</text>`
         +`<g transform="translate(10,${y})">${inner}</g>`;y+=p.o.h+GAPY;});
     return {svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Segoe UI,Arial"><rect width="${W}" height="${H}" fill="#fff"/>${body}</svg>`,w:W,h:H};}
   function show(){const out=build();modalEl.style.maxWidth='96vw';
@@ -14629,7 +14640,9 @@ window.addEventListener('keydown',e=>{
     else if(e.key==='Delete'){pushUndo();const gl=selList();
       if(gl.length>1){ // remove all — sort so index-based removals don't shift each other
         const byArr={};gl.forEach(h=>{if(h.t==='wall'){const a=WALLS[h.level];const idx=a.indexOf(h.ref);if(idx>=0){a.splice(idx,1);}}else{(byArr[h.t]=byArr[h.t]||[]).push(h.i);}});
-        Object.keys(byArr).forEach(t=>{byArr[t].sort((a,b)=>b-a).forEach(i=>data[t].splice(i,1));});
+        (byArr.devices||[]).forEach(i=>{const dv=data.devices[i];if(!dv||!dv.genId)return;   // a lamp's generated body goes with it, as in removeHit
+          const ix=data.objects.findIndex(o=>o.genId===dv.genId);if(ix>=0)(byArr.objects=byArr.objects||[]).push(ix);});
+        Object.keys(byArr).forEach(t=>{[...new Set(byArr[t])].sort((a,b)=>b-a).forEach(i=>data[t].splice(i,1));});
         new Set(gl.filter(h=>h.t==='wall').map(h=>h.level)).forEach(l=>SNAP[l]=centerlines(WALLS[l]));
         clearMulti();selected=null;draw();return;}
       removeHit(selected);selected=null;draw();return;}
@@ -15495,11 +15508,11 @@ window.PLANNER_INPUT=(function(){
       if(p>=0&&wheel.level===0&&p!==wheel.pick){wheel.pick=p;drawWheel();rumble(12,0.08,0.04);}
       if(p>=0&&wheel.level===1&&p!==wheel.subPick){wheel.subPick=p;drawWheel();rumble(12,0.08,0.04);}
       if(edge(pd,BT.A)){if(wheel.level===0)wheelDescend();else wheelRun();}
-      if(edge(pd,BT.B))wheelBack();
+      if(wheel&&edge(pd,BT.B))wheelBack();   // A above may have run an item and closed the wheel (wheel=null)
       if(edge(pd,BT.Y)&&wheel&&wheel.level===1)wheelClose();   // Y opened it, Y closes it
       // hold Y and release on a sector to descend in one motion; a tap of Y
       // just leaves the wheel open. Both gestures, one rule.
-      if(lift(pd,BT.Y)){
+      if(wheel&&lift(pd,BT.Y)){
         if(wheel.level===0&&wheel.pick>=0&&(now()-wheel.opened)>250)wheelDescend();
         else if(wheel.level===0&&wheel.pick<0&&(now()-wheel.opened)>250)wheelClose();}
       if(edge(pd,BT.START))wheelClose();
@@ -21366,7 +21379,7 @@ modalBg.addEventListener('pointerdown',e=>{if(e.target===modalBg)closeModal();})
 function circuitForm(c){c=c||{name:'',num:'',count:3,mm2:1.5,data:''};
   const opts=WIRE_MM2.map(v=>`<option ${v==c.mm2?'selected':''}>${v}</option>`).join('');
   const dopts=['<option value="">— villany —</option>'].concat(DATA_KINDS.map(k=>`<option ${k==c.data?'selected':''}>${k}</option>`)).join('');
-  return `<div class="mrow">Áramkör <input id="cName" value="${c.name||''}" style="width:130px"> sorsz. <input id="cNum" value="${c.num||''}" style="width:56px"></div>
+  return `<div class="mrow">Áramkör <input id="cName" value="${esc(c.name)}" style="width:130px"> sorsz. <input id="cNum" value="${esc(c.num)}" style="width:56px"></div>
    <div class="mrow">Erek <input id="cCount" type="number" value="${c.count||3}" style="width:56px"> db · <select id="cMm2">${opts}</select> mm²</div>
    <div class="mrow">Adat típus <select id="cData">${dopts}</select></div>
    <div class="mrow">Áramkör szín <select id="cCol" style="width:120px">${CIRCUIT_COLORS.map(x=>`<option value="${x.k}" ${x.k===(c.col||'zold')?'selected':''}>${x.l}</option>`).join('')}</select>
@@ -21780,7 +21793,7 @@ function routeSections(g,D){if(!g.nodes.length)return null;
 function runDevice(i){routeDevice(i,'board');}
 function clearRouting(silent){if(!silent)pushUndo();data.paths.forEach(pa=>pa.sections.forEach(sec=>{if(sec&&sec.circuits)delete sec.circuits;}));if(!silent)draw();}
 function recomputeRouting(){pushUndo();clearRouting(true);data.devices.forEach((D,i)=>{if(D.req)routeDevice(i,'board',null,true);});draw();$('hud').textContent='Útvonalak újraszámolva.';}
-function sendToLayer(item){openModal('Rétegbe helyez',`<div class="mrow"><select id="slSel" style="width:100%">`+layers.map(L=>`<option value="${L.id}" ${item.layer===L.id?'selected':''}>${L.name}</option>`).join('')+`</select></div>`,()=>{pushUndo();item.layer=$('slSel').value;draw();});}
+function sendToLayer(item){openModal('Rétegbe helyez',`<div class="mrow"><select id="slSel" style="width:100%">`+layers.map(L=>`<option value="${L.id}" ${item.layer===L.id?'selected':''}>${esc(L.name)}</option>`).join('')+`</select></div>`,()=>{pushUndo();item.layer=$('slSel').value;draw();});}
 function boxSummary(i){const D=data.devices[i],seen=new Set(),lines=[];
   data.paths.forEach(pa=>{if(nearestPathNode(pa,D.x,D.y).d<400)pa.sections.forEach(sec=>{if(!sec)return;
     const carried=(sec.circuit?[sec.circuit]:[]).concat(sec.circuits||[]);
@@ -21867,7 +21880,7 @@ function qrMenu(items,kind,ref){
   if(typeof qrInject==='function'){try{return qrInject(items,kind,ref);}catch(_){}}
   return items;}
 
-function ctxMenu(e,items){ctx.innerHTML=items.map((it,i)=>`<button data-i="${i}">${it.label}</button>`).join('');
+function ctxMenu(e,items){ctx.innerHTML=items.map((it,i)=>`<button data-i="${i}">${esc(it.label)}</button>`).join('');   // labels are text: names, refs, room numbers
   // viewport-fixed (so it also shows ABOVE the editor modals) and flipped/clamped at the screen edges
   ctx.style.left='0px';ctx.style.top='0px';ctx.style.display='block';
   const r=ctx.getBoundingClientRect(),W=window.innerWidth||1200,H=window.innerHeight||800,M=6;
@@ -21891,7 +21904,7 @@ stage.addEventListener('contextmenu',e=>{e.preventDefault();if(ctxSuppress){ctxS
     items.push({label:'→ Réteg…',act:()=>sendToLayer(D)});
     deviceExtraItems(di,items);
     qrMenu(items,'devices',{i:di});                                     // QR: 05g on:['devices']
-    items.push({label:'🗑 Törlés',act:()=>{pushUndo();data.devices.splice(di,1);draw();}});
+    items.push({label:'🗑 Törlés',act:()=>{pushUndo();removeHit({t:'devices',i:di});draw();}});   // removeHit: the lamp's generated body goes too
     ctxMenu(e,items);return;}
   const oh=hitTest(e);
   if(oh&&oh.t==='roofs'){const R=data.roofs[oh.i];ctxMenu(e,[
@@ -22848,6 +22861,8 @@ const VBACKUP = (function () {
     try { parsed = JSON.parse(raw || 'null'); } catch (e) { return []; }
     if (!parsed) return [];
 
+    // In the id→project map (the shape 12-boot.js writes) the KEY is the project's id: the Projektek
+    // panel and the autosave address a project by it, so a field inside the entry must not override it.
     let entries;
     if (Array.isArray(parsed)) entries = parsed.map((p, i) => [p && (p.id || p.key) || String(i), p]);
     else if (typeof parsed === 'object') entries = Object.keys(parsed).map(k => [k, parsed[k]]);
@@ -22857,7 +22872,7 @@ const VBACKUP = (function () {
       p = p || {};
       const size = JSON.stringify(p).length;
       return {
-        id: String(p.id || p.key || id),
+        id: String(id),
         name: String(p.name || p.title || p.projectName || '(névtelen)'),
         date: p.saved || p.updated || p.modified || p.date || p.ts || p.mtime || null,
         size: size,
@@ -22950,59 +22965,80 @@ const VBACKUP = (function () {
        'replace'   — wipe the planner's localStorage keys, restore the bundle
      Returns a report; the caller reloads the page so the app re-reads
      everything through its normal load path (which runs migrate()).          */
+  // The library is always written back as the id→project map the Planner reads (loadProjIndex, 12-boot.js).
+  // It used to be written as an ARRAY: the panel then listed the projects as "0", "1", … and every later
+  // save into it was lost, because JSON.stringify drops non-index keys of an array.
+  function libraryJson(projects) {
+    const map = {};
+    projects.forEach(p => { map[p.id] = p.raw; });
+    return JSON.stringify(map);
+  }
+
+  // All-or-nothing: a write that fails half-way (the quota) puts every planner key back as it was.
+  function transact(fn) {
+    const before = readStore();
+    try { return fn(); }
+    catch (e) {
+      storeKeys().forEach(k => localStorage.removeItem(k));
+      Object.keys(before).forEach(k => { try { localStorage.setItem(k, before[k]); } catch (_) { } });
+      throw e;
+    }
+  }
+
   function apply(bundle, mode, ids) {
     const pick = ids && ids.length ? {} : null;
     if (pick) ids.forEach(id => { pick[id] = true; });
+    const wanted = bundle.__projects.filter(p => !pick || pick[p.id]);
 
     const report = { added: 0, replaced: 0, skipped: 0, keys: 0, mode: mode };
 
-    if (mode === 'replace') {
+    if (mode === 'replace') return transact(() => {
       storeKeys().forEach(k => localStorage.removeItem(k));
+      // the bundle's library goes back verbatim, unless only some projects were picked or it was
+      // saved in the array shape (a bundle taken after the old merge): then it is rewritten as a map
+      const lib = bundle.store[PROJECT_KEY];
+      let isArray = false;
+      try { isArray = Array.isArray(JSON.parse(lib)); } catch (_) { }
       Object.keys(bundle.store).forEach(k => {
-        if (k === PROJECT_KEY && pick) return;
+        if (k === PROJECT_KEY && (pick || isArray)) return;
         localStorage.setItem(k, bundle.store[k]);
         report.keys++;
       });
-      if (pick) {
-        const keep = bundle.__projects.filter(p => pick[p.id]).map(p => p.raw);
-        localStorage.setItem(PROJECT_KEY, JSON.stringify(keep));
-        report.added = keep.length;
+      if (pick || isArray) {
+        localStorage.setItem(PROJECT_KEY, libraryJson(wanted));
         report.keys++;
-      } else {
-        report.added = bundle.__projects.length;
       }
+      report.added = wanted.length;
       return report;
-    }
+    });
 
     // merge / overwrite — projects first
-    const mine = currentProjects();
-    const byId = {};
-    mine.forEach(p => { byId[p.id] = p; });
-    const out = mine.map(p => p.raw);
-    const posOf = {};
-    mine.forEach((p, i) => { posOf[p.id] = i; });
+    return transact(() => {
+      const out = currentProjects();
+      const posOf = {};
+      out.forEach((p, i) => { posOf[p.id] = i; });
 
-    bundle.__projects.forEach(p => {
-      if (pick && !pick[p.id]) return;
-      if (byId[p.id]) {
-        if (mode === 'overwrite') { out[posOf[p.id]] = p.raw; report.replaced++; }
-        else report.skipped++;
-      } else {
-        out.push(p.raw); report.added++;
-      }
-    });
-    localStorage.setItem(PROJECT_KEY, JSON.stringify(out));
-    report.keys++;
+      wanted.forEach(p => {
+        if (posOf[p.id] !== undefined) {
+          if (mode === 'overwrite') { out[posOf[p.id]] = p; report.replaced++; }
+          else report.skipped++;
+        } else {
+          posOf[p.id] = out.length; out.push(p); report.added++;
+        }
+      });
+      localStorage.setItem(PROJECT_KEY, libraryJson(out));
+      report.keys++;
 
-    // other keys: only fill gaps, unless overwriting
-    Object.keys(bundle.store).forEach(k => {
-      if (k === PROJECT_KEY) return;
-      if (mode === 'overwrite' || localStorage.getItem(k) === null) {
-        localStorage.setItem(k, bundle.store[k]);
-        report.keys++;
-      }
+      // other keys: only fill gaps, unless overwriting
+      Object.keys(bundle.store).forEach(k => {
+        if (k === PROJECT_KEY) return;
+        if (mode === 'overwrite' || localStorage.getItem(k) === null) {
+          localStorage.setItem(k, bundle.store[k]);
+          report.keys++;
+        }
+      });
+      return report;
     });
-    return report;
   }
 
   /* ---- dialog ------------------------------------------------------------
@@ -23058,6 +23094,13 @@ const VBACKUP = (function () {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
     if (html != null) e.innerHTML = html;
+    return e;
+  }
+
+  // For anything a project or a bundle file supplies (names, dates, versions): text, never markup.
+  function txt(tag, cls, text) {
+    const e = el(tag, cls);
+    e.textContent = String(text);
     return e;
   }
 
@@ -23122,8 +23165,8 @@ const VBACKUP = (function () {
       const ul = el('div', 'vbk-list');
       list.forEach(p => {
         const li = el('div', 'vbk-li');
-        li.appendChild(el('span', 'nm', p.name));
-        li.appendChild(el('span', 'mt', huDate(p.date) + ' · ' + bytes(p.size)));
+        li.appendChild(txt('span', 'nm', p.name));
+        li.appendChild(txt('span', 'mt', huDate(p.date) + ' · ' + bytes(p.size)));
         ul.appendChild(li);
       });
       bd.appendChild(ul);
@@ -23166,7 +23209,7 @@ const VBACKUP = (function () {
       fr.onload = () => {
         zone.innerHTML = '';
         try { loaded = parse(String(fr.result)); }
-        catch (err) { zone.appendChild(el('div', 'vbk-err', err.message)); return; }
+        catch (err) { zone.appendChild(txt('div', 'vbk-err', err.message)); return; }
         paintPreview(zone, f);
       };
       fr.onerror = () => { zone.innerHTML = ''; zone.appendChild(el('div', 'vbk-err', 'A fájlt nem sikerült beolvasni.')); };
@@ -23180,10 +23223,13 @@ const VBACKUP = (function () {
     const b = loaded;
     const mine = {}; currentProjects().forEach(p => { mine[p.id] = true; });
 
-    zone.appendChild(el('div', 'vbk-note',
-      '<b>' + file.name + '</b><br>' +
+    const note = el('div', 'vbk-note');
+    note.appendChild(txt('b', '', file.name));
+    note.appendChild(el('br'));
+    note.appendChild(document.createTextNode(
       b.__projects.length + ' projekt · készült: ' + huDate(b.created) +
       ' · planner ' + b.app + ' (most: ' + appVersion() + ')'));
+    zone.appendChild(note);
 
     if (!b.__checksumOk) {
       zone.appendChild(el('div', 'vbk-err',
@@ -23199,8 +23245,8 @@ const VBACKUP = (function () {
       const cb = el('input'); cb.type = 'checkbox'; cb.checked = true; cb.dataset.id = p.id;
       boxes.push(cb);
       li.appendChild(cb);
-      li.appendChild(el('span', 'nm', p.name));
-      li.appendChild(el('span', 'mt', huDate(p.date) + ' · ' + bytes(p.size)));
+      li.appendChild(txt('span', 'nm', p.name));
+      li.appendChild(txt('span', 'mt', huDate(p.date) + ' · ' + bytes(p.size)));
       ul.appendChild(li);
     });
     zone.appendChild(ul);
@@ -23229,7 +23275,7 @@ const VBACKUP = (function () {
         !confirm('Biztosan lecseréled a jelenlegi adatokat? Ez nem vonható vissza.')) return;
       let r;
       try { r = apply(b, sel.value, ids); }
-      catch (err) { zone.appendChild(el('div', 'vbk-err', 'Nem sikerült: ' + err.message)); return; }
+      catch (err) { zone.appendChild(txt('div', 'vbk-err', 'Nem sikerült: ' + err.message)); return; }
       const done = el('div', 'vbk-ok',
         'Kész — ' + r.added + ' új, ' + r.replaced + ' felülírva, ' + r.skipped + ' kihagyva. ' +
         'A planner most újratölt.');
@@ -23487,7 +23533,8 @@ function smSearchIndex(){const out=[],have=new Set();
   walk(SM_TREE,[]);
   ACTIONS.forEach(a=>{if(!have.has(a.id)){have.add(a.id);out.push({a:a.id,kind:'action',path:a.group||''});}});
   return out;}
-function smSearch(q,idx){idx=idx||smSearchIndex();                   // a bare call (tests, other callers) builds a fresh indexconst ctx=actionCtx();
+function smSearch(q,idx){idx=idx||smSearchIndex();                   // a bare call (tests, other callers) builds a fresh index
+  const ctx=actionCtx();
   return idx.map(e=>{const a=e.a?actionById(e.a):null;const n=e.n||(a&&a.label)||'';let sc=paletteScore(q,n);
       if(!(sc>0)){const s2=paletteScore(q,n+' '+((a&&a.label)||'')+' '+((a&&a.alias)||'')+' '+e.path);sc=s2>0?s2-500:0;}
       return {e,n,sc,en:a?actionEnabled(a,ctx):!e.disabled};})
@@ -23855,7 +23902,9 @@ $('addLayer').onclick=()=>{const id='L'+Date.now().toString(36);layers.push({id,
 // ---- project library (named save slots) ----
 const PROJ_KEY='villanyterv_projects_v1';   // {id:{name,ts,data}}
 const CURRENT_KEY='villanyterv_current_v1';  // id of last-open project (for autosave)
-function loadProjIndex(){try{return JSON.parse(localStorage.getItem(PROJ_KEY))||{};}catch(_){return {};}}
+// An ARRAY here (written by the backup import before 2026-11-30) is read as the map {"0":…,"1":…}: the keys the
+// panel already showed, and the next save writes a map, which an array silently could not hold.
+function loadProjIndex(){try{const ix=JSON.parse(localStorage.getItem(PROJ_KEY))||{};return Array.isArray(ix)?Object.assign({},ix):ix;}catch(_){return {};}}
 function saveProjIndex(ix){try{localStorage.setItem(PROJ_KEY,JSON.stringify(ix));}catch(e){alert('Nem sikerült menteni (tár megtelt?).');}}
 let currentProjId=null;
 function projSnapshot(name){const o=sessionObj();return {name:name||(B.name||'Terv'),ts:Date.now(),data:o};}

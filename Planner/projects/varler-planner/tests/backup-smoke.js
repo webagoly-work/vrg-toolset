@@ -79,6 +79,39 @@ localStorage.setItem('villanyterv_projects_v1', JSON.stringify([{id:'ghost',name
 VBACKUP.apply(round,'replace',['pelda']);
 t('selective replace keeps only picked', VBACKUP.projects().length===1&&VBACKUP.projects()[0].id==='pelda');
 
+// the library the Planner really writes: an id→{name,ts,data} map (12-boot.js). Every import writes it back as a map,
+// keyed by the same ids — an array made the panel list "0", "1", … and lose every later save.
+const LIB='villanyterv_projects_v1', isMap=()=>{const v=JSON.parse(localStorage.getItem(LIB));return !!v&&!Array.isArray(v);};
+store.clear();
+localStorage.setItem(LIB, JSON.stringify({pa1:{name:'Régi',ts:1,data:{x:0}}}));
+r = VBACKUP.apply(round,'merge',null);
+t('merge writes a map', isMap() && Object.keys(JSON.parse(localStorage.getItem(LIB))).join()==='pa1,pelda,mintafalu');
+t('merge keeps the map ids', VBACKUP.projects().find(p=>p.id==='pa1').name==='Régi');
+store.clear();
+localStorage.setItem(LIB, JSON.stringify({pa1:{name:'Régi',ts:1}}));
+VBACKUP.apply(round,'overwrite',['pelda']);
+t('overwrite writes a map', isMap() && VBACKUP.projects().length===2);
+store.clear();
+VBACKUP.apply(round,'replace',['mintafalu']);
+t('selective replace writes a map', isMap() && VBACKUP.projects()[0].id==='mintafalu');
+store.clear();
+VBACKUP.apply(round,'replace',null);
+t('replace turns an array-shaped bundle library into a map', isMap() && VBACKUP.projects().length===2);
+const mapBundle=JSON.parse(JSON.stringify(round));mapBundle.store[LIB]=JSON.stringify({pq:{name:'Q',ts:2}});
+store.clear();
+VBACKUP.apply(mapBundle,'replace',null);
+t('replace restores a map library verbatim', localStorage.getItem(LIB)===mapBundle.store[LIB]);
+// a write that fails half-way (the quota) leaves the store as it was
+store.clear();
+localStorage.setItem(LIB, JSON.stringify({keep:{name:'Megmarad',ts:1}}));
+localStorage.setItem('villanyterv_lock','old');
+const realSet=localStorage.setItem;let n=0;
+localStorage.setItem=(k,v)=>{if(++n===2)throw new Error('QuotaExceededError');return realSet(k,v);};
+threw=0; try{VBACKUP.apply(round,'replace',null);}catch(e){threw=1;}
+localStorage.setItem=realSet;
+t('failed replace throws', threw===1);
+t('failed replace restores the old store', VBACKUP.projects().length===1 && VBACKUP.projects()[0].id==='keep' && localStorage.getItem('villanyterv_lock')==='old');
+
 // object-map shaped library (defensive path)
 store.clear();
 localStorage.setItem('villanyterv_projects_v1', JSON.stringify({a:{name:'A'},b:{name:'B'}}));

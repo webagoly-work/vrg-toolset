@@ -54,3 +54,50 @@ Started 2026-11-30 by the setup session (the one that built `tools\night\`). The
 ## P9 · Edits to files full of backslashes go through Edit/Write, never inline JS
 - Bash-quoted `node -e` scripts lose backslashes; tonight a patch script failed on exactly that and was redone with
   the Edit tool (also in memory: no-inline-js-for-backslash-files).
+
+## P10 · Design in the Founder's grammar
+- **Use when** designing anything new for the VRG toolset.
+- **Steps:** before the design, ask the Stack for the decision layer and read the charter, `DECISIONS.md` rows, the
+  relevant WPs and `CLAUDE.md` rulings; list the patterns found (A/B/C with default, levels and switches, START as the
+  front door, `{format, version}`, nothing lost, WP ids, Council owners) in a short table with their sources; then
+  design so each choice can be judged by one of those rules.
+- **Why it works:** the Founder reviews against rules he already holds, so the review is fast and disagreements are
+  about substance, not style. Source: `docs/control/MULTI-LEVEL-CONTROL.md` §0.
+
+## P11 · Reuse-before-build table
+- For each new level or feature, add a column "what exists already" naming the module it extends (M12 board, M69
+  reader, Döntésnapló write gateway, …). A row with nothing in that column is the real new work; everything else is
+  integration. Keeps designs small and stops parallel re-implementations.
+
+## P12 · A quick death is a usage limit
+- A headless run that dies within 5 minutes with no result line is treated as an exhausted usage window (wait 20 min,
+  not counted as an attempt), whatever the error wording. Otherwise one limit burns every remaining part as "failed".
+  (`run-night.ps1`)
+- **Night 1 showed the gap (2026-11-30 23:50):** the limit came back *with* a result line (`is_error`,
+  `api_error_status` 429, `api_error_type` rate_limit_error, text "You've hit your 5-hour limit · resets 1:30am"),
+  which neither rule caught, so 4 parts per role burnt their attempts in seconds. Now (`night-lib.ps1`): the 429
+  fields decide first, the text pattern applies only to an error result, and the driver sleeps until 2 min past the
+  named reset time (20 min polling when it names none or a date). `test\night-selftest.ps1` replays that line.
+
+## P13 · Attempt numbers come from the logs
+- The attempt counter is derived from earlier prompt logs (the first night's too), so a restarted or resumed part is
+  told "continue, do not redo" even after the driver itself was restarted.
+
+## P14 · State outside the repo
+- `<work root>\night` holds state, logs and the generated settings, so every checkout (main via START, any worktree)
+  shares one progress record; old marks are imported idempotently (copy what is missing, never overwrite).
+- **No drive in the scripts (2026-12-03, after the H: dropout):** `night-lib.ps1` finds the main checkout from the
+  scripts' own folder (a worktree's `.git` file names it) and takes its parent as the work root, so the same files
+  run from `C:\VRG-rescue\VRG\Full` today and from `H:\VRG\Full` again later. Prompts get `{{MAIN}}`, `{{FULL}}`,
+  `{{VRG}}`. In PowerShell, `$P` and `$p` are one variable: the paths object is `$NP` in the driver.
+
+## P15 · Hourly supervisor task
+- `start-night.ps1` registers `VRG night supervisor` (wake-to-run, hourly from an hour after the start until the
+  closing time) running `night-supervisor.ps1`: it restarts a driver only if that driver is gone and its night is
+  unfinished; once both closing runs are done, STOP is set or the closing time is under 30 min away, it deletes its
+  own task. Night 1 had a single check at 01:38 whose log sat on the failing drive, so nobody could tell what it did.
+
+## P16 · Test against a throwaway server instance
+- To test something that talks to a real local service (the phone push to the relay), run the real server on a spare
+  port (47298) with its data folder redirected (`RELAY_BOARD_DIR` in the scratchpad), from the checkout that has
+  `node_modules`. The real board stays clean; stop the instance and delete the folder afterwards.

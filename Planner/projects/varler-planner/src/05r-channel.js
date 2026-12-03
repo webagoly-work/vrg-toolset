@@ -117,7 +117,7 @@ STK_PATHMENU.push((ps,items)=>{const p=data.paths[ps.pi];if(!p||p.route!=='chann
   if(p.rule!=='csat')items.push({label:'⇋ Szabály: kábelcsatorna',act:()=>{pushUndo(['paths']);chnApplyRule(p,'csat');draw();}});
   if(p.carrier)items.push({label:'⇋ Hordozó: automatikus ('+chnCarrierName(chnDerived(...chnEnds(p))||'ismeretlen')+')',act:()=>{pushUndo(['paths']);delete p.carrier;draw();}});
   [...new Set(CHN_CARRIERS.map(c=>c.k))].forEach(k=>{if(k!==chnCarrier(p))items.push({label:'⇋ Hordozó: '+chnCarrierName(k),act:()=>{pushUndo(['paths']);p.carrier=k;if(CHN_COL[k])p.color=CHN_COL[k];draw();}});});
-  items.push({label:'⇋ Tartalom megjelenítése',act:()=>openModal('Csatorna tartalma — '+chnName(p),`<pre style="font-size:11.5px;white-space:pre-wrap">${esc(chnContentText(p))}</pre>`,()=>{},'Bezár')});});
+  items.push({label:'⇋ Tartalom megjelenítése',act:()=>openModal('Csatorna tartalma — '+esc(chnName(p)),`<pre style="font-size:11.5px;white-space:pre-wrap">${esc(chnContentText(p))}</pre>`,()=>{},'Bezár')});});
 
 // ---- checks -------------------------------------------------------------------------------------------------------------------
 (STK_CHECKS.channel=STK_CHECKS.channel||[]).push(S=>{const out=[];

@@ -146,6 +146,18 @@
    "reason": "is the catalog item `uikit`"
   },
   {
+   "id": "menu:tool:D",
+   "name": "FUI galéria",
+   "source": "vrg-menu",
+   "type": "design system",
+   "qualifier": "with a live-retheming gallery",
+   "scope": "open",
+   "level": "dev",
+   "parent": "dev:look",
+   "unit": "fui",
+   "reason": "is the catalog item `fui`"
+  },
+  {
    "id": "menu:tool:K",
    "name": "VRG Kódváros",
    "source": "vrg-menu",
@@ -1322,6 +1334,18 @@
    "reason": "one variant of START C (claude-code)"
   },
   {
+   "id": "menu:dev:C/D",
+   "name": "Claude Code · Saját driver készítése",
+   "source": "vrg-menu",
+   "type": "command",
+   "qualifier": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "claude-code",
+   "unit": "",
+   "reason": "one variant of START C (claude-code)"
+  },
+  {
    "id": "menu:dev:D",
    "name": "Irányítópult",
    "source": "vrg-menu",
@@ -2152,6 +2176,18 @@
   {
    "id": "menu:backup:5",
    "name": "BACKUP · Telepítő-ellenőrzés",
+   "source": "vrg-menu",
+   "type": "command",
+   "qualifier": "",
+   "scope": "open",
+   "level": "dev",
+   "parent": "backup",
+   "unit": "",
+   "reason": "a BACKUP menu action: maintenance"
+  },
+  {
+   "id": "menu:backup:6",
+   "name": "BACKUP · Off-site másolat (OneDrive)",
    "source": "vrg-menu",
    "type": "command",
    "qualifier": "",
@@ -7358,6 +7394,18 @@
    "reason": "shared code or assets other pages load"
   },
   {
+   "id": "lib:fui",
+   "name": "fui",
+   "source": "shared",
+   "type": "design system",
+   "qualifier": "with a live-retheming gallery",
+   "scope": "open",
+   "level": "dev",
+   "parent": "dev:look",
+   "unit": "fui",
+   "reason": "is the catalog item `fui`"
+  },
+  {
    "id": "lib:grafit",
    "name": "grafit.css",
    "source": "shared",
@@ -7526,6 +7574,18 @@
    "reason": "design, decisions and briefs"
   },
   {
+   "id": "doc:control",
+   "name": "docs/control",
+   "source": "docs",
+   "type": "document set",
+   "qualifier": "pack",
+   "scope": "open",
+   "level": "dev",
+   "parent": "docs",
+   "unit": "",
+   "reason": "design, decisions and briefs"
+  },
+  {
    "id": "doc:council",
    "name": "docs/council",
    "source": "docs",
@@ -7630,6 +7690,18 @@
    "scope": "open",
    "level": "dev",
    "parent": "mobile",
+   "unit": "",
+   "reason": "design, decisions and briefs"
+  },
+  {
+   "id": "doc:night-review",
+   "name": "docs/night-review",
+   "source": "docs",
+   "type": "document set",
+   "qualifier": "pack",
+   "scope": "open",
+   "level": "dev",
+   "parent": "docs",
    "unit": "",
    "reason": "design, decisions and briefs"
   },

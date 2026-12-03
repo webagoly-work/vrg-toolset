@@ -9,8 +9,9 @@ const fs = require('fs'), path = require('path');
 const geom = require('./geom'), prep = require('./prep'), { plan } = require('./plan');
 const [, , inFile, outDir, cfgFile] = process.argv;
 if (!inFile || !outDir) { console.error('usage: run.js <in.vplan.json> <outDir> [config.js]'); process.exit(2); }
-const cfg = require(path.resolve(cfgFile || path.join(__dirname, 'cla.config.js')));
-const doc = JSON.parse(fs.readFileSync(inFile, 'utf8'));
+const CLI = require('./cli-config');
+const doc = CLI.readPlan(inFile);
+const cfg = CLI.loadConfig(cfgFile, inFile, doc);     // cla.config.js only for a CLA plan; others must name one
 prep.applyEdits(doc, cfg);
 const G = geom.load(doc, cfg.level);
 const { allowed, offWall } = geom.allowedFromSketch(G, G.D.paths);

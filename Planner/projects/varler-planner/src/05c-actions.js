@@ -45,6 +45,10 @@ function actionKeyString(e){const p=[];
   if(e.ctrlKey||e.metaKey)p.push('mod');if(e.shiftKey)p.push('shift');if(e.altKey)p.push('alt');
   let k=(e.key||'').toLowerCase();if(k===' ')k='space';
   p.push(k);return p.join('+');}
+// one level up (+1) or down (−1): the level radio and the slab fields follow, as when the radio is clicked
+function actStepLevel(dir){const l=ORD[ORD.indexOf(state.active)+dir];if(!l)return;state.active=l;
+  const r=document.querySelector('input[name=al][value="'+l+'"]');if(r)r.checked=true;
+  if(typeof slbSyncUI==='function')slbSyncUI();draw();}
 function actionForKey(str,ctx){return ACTIONS.find(a=>a.keys&&a.keys.indexOf(str)>=0&&actionEnabled(a,ctx))||null;}
 
 // ---- fuzzy match: every query character in order, contiguous runs score higher ----
@@ -300,10 +304,10 @@ registerActions([
   // ---- levels ----
   {id:'level.up',label:'Feljebb egy szintet',icon:'⬆',group:'Szint',
    when:()=>ORD.indexOf(state.active)<ORD.length-1,
-   run:()=>{const i=ORD.indexOf(state.active);setActive&&setActive(ORD[i+1]);state.active=ORD[i+1];draw();}},
+   run:()=>actStepLevel(1)},
   {id:'level.down',label:'Lejjebb egy szintet',icon:'⬇',group:'Szint',
    when:()=>ORD.indexOf(state.active)>0,
-   run:()=>{const i=ORD.indexOf(state.active);setActive&&setActive(ORD[i-1]);state.active=ORD[i-1];draw();}},
+   run:()=>actStepLevel(-1)},
 
   // ---- editors ----
   {id:'editor.wall',alias:'wall elevation editor',need:'Jelölj ki egy falat a rajzon.',label:'Fal-nézet szerkesztő',icon:'🧱',group:'Szerkesztő',
