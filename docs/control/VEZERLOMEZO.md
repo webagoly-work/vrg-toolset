@@ -2,6 +2,8 @@
 
 *Plan, 2026-12-03, cloud session. **P1 (VM-01 … VM-06) is built** (same day): `Vezerlomezo/`, `control/launch/`, START O → Z,
 catalog `vezerlomezo`; see `Vezerlomezo/README.md`. Still to do on H: the Kapu rebuild, `check-start`, a real-data look.
+**P2 (VM-07 … VM-10) is built** (same day, cloud): launch tickets, `ModKit/vrg-link` + SSE + andon, `ModKit/profiles/`, the
+Asztal button. Still to do on H: `launcher\test\ticket-selftest.ps1`, one real launch, installing vrg-link, one andon stop.
 ModKit step 1 (`ModKit/vrg-guard`, `ModKit/vrg-band`) came before it.
 Body in English, UI names in Hungarian. Decisions are `VM-Q…` (§8), packages `VM-…` (§7). Extends
 `docs/control/MULTI-LEVEL-CONTROL.md`: this page is proposed as that design's PC surface (L5 Vezérlőterem), built first for
@@ -158,10 +160,10 @@ The progression: **P1** see and compose (one place to decide) → **P2** launch 
 | VM-04 ✓ | Mit: request, Előszűrő, compact Kokpit + overlay, Útvonal + Modok station | 1 |
 | VM-05 ✓ | Hogyan: session params, XY pad, preflight, command / pack | 1 |
 | VM-06 ✓ | Futás (read-only), registry, catalog, headless check (`Vezerlomezo/test/verify.js`) | 1 |
-| VM-07 | Launch tickets through the launcher (allow-list) | 2 |
-| VM-08 | `vrg-link` mod + SSE + andon | 2 |
-| VM-09 | ModKit builder (blocks, profiles, `build.js`) wired to the Modok station | 2 |
-| VM-10 | Asztal pane (the same page in the Vezérlő) | 2 |
+| VM-07 ✓ | Launch tickets: `POST /api/launch` (token, the preflight again on the server) → `Full\control\tickets\<id>.json` + `.prompt.md` + `.settings.json` → `launcher/vrg-ticket.ps1` (checks it all again) → a WT tab. The prompt never goes on a command line: vrg-link claims it once (`GET /api/ticket`), else it is on the clipboard; effort goes in a `--settings` file (PS 5.1 strips quotes in JSON args) | 2 |
+| VM-08 ✓ | `ModKit/vrg-link` (reports, ticket claim, andon → `$.turn.abort`) + `POST /api/link`, `GET /api/stream` (SSE), `POST /api/andon` (token); 04 FUTÁS lists the linked sessions with ■ Állj and ■ MINDENT LEÁLLÍT | 2 |
+| VM-09 ✓ | ModKit profiles (`ModKit/profiles/*.json`, `vrg-mod-profile` v1) in `/api/mods` and a Profil picker on the Modok station; the block builder (`build.js`) is left for when there are blocks to build from | 2 |
+| VM-10 ✓ | The Vezérlő's section 2: **Vezérlőmező ›** asks main (`desktop.server`) to start the server and opens the same page | 2 |
 | VM-11+ | E1–E14 in the order the Founder picks | 3–4 |
 
 ## 8. Open decisions

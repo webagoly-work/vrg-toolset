@@ -56,6 +56,10 @@ test('fixtures: situation, worklines, sessions, night; config says fixtures', as
 test('live readers answer without throwing: mods, signals, env, lists', async () => {
   const mods = (await req('GET', '/api/mods')).json.mods;
   assert.ok(mods.some(m => m.name === 'vrg-guard'));
+  assert.ok(mods.some(m => m.name === 'vrg-link'));
+  const profiles = (await req('GET', '/api/mods')).json.profiles;
+  assert.deepEqual(profiles.map(p => p.id), ['founder-local', 'guard-only', 'night']);
+  assert.equal(profiles.find(p => p.id === 'night').load, 'plugin-dir');
   assert.equal((await req('GET', '/api/signals')).code, 200);
   assert.equal((await req('GET', '/api/env?account=B')).code, 200);
   assert.equal((await req('GET', '/api/lists')).code, 200);

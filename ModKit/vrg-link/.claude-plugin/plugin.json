@@ -1,0 +1,15 @@
+{
+  "name": "vrg-link",
+  "version": "0.1.0",
+  "author": { "name": "VRG" },
+  "license": "UNLICENSED",
+  "description": "Links a session to the Vezérlőmező board on this PC: reports its start, prompts, turns and tool calls (refusals counted), takes the prompt of a board launch ticket, and stops the running turn when the board's andon is pulled.",
+  "userConfig": {
+    "boardUrl": {
+      "type": "string",
+      "title": "Board address",
+      "description": "The Vezérlőmező server on this PC (loopback only).",
+      "default": "http://127.0.0.1:8820"
+    }
+  }
+}

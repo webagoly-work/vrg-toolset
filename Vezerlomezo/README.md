@@ -56,9 +56,26 @@ accepted; a `cwd` with `..` or an absolute path falls back to `.`; a file of ano
 | `lib/worklines.js` · `situation.js` · `packs.js` · `sources.js` | git work lines · the Helyzet strip · packs on disk · the other tools read through their own modules |
 | `index.html` · `mezo.css` · `mezo.js` | the page (FUI: colour = status only; `mezo.css` has no literal colour) |
 | `fixtures/` | a demo H: day (dirty main, two worktrees, a prunable one, the free folder, three cloud branches, a session waiting on a permission) |
-| `test/` | `model.test.js`, `lib.test.js`, `serve.test.js` (`node --test`), `verify.js` (all of it + headless) |
+| `lib/launch.js` · `lib/link.js` | P2: launch tickets · the vrg-link sessions and the andon |
+| `test/` | `model.test.js`, `lib.test.js`, `serve.test.js`, `launch.test.js`, `link.test.js` (`node --test`), `verify.js` (all of it + headless) |
+
+## P2: launch, link, andon
+
+- **Indítás** (Enter at GO, target terminal): the server checks the token from `/api/config` and runs the preflight again with its
+  own work lines, then writes `H:\VRG\Full\control\tickets\<id>.json` (outside the repo; no prompt in it), `<id>.prompt.md` and `<id>.settings.json`
+  (`{ effortLevel }`) and starts `launcher/vrg-ticket.ps1 -Ticket <path>`, which checks everything again (allow-lists, the folder is
+  not the backup, plugins only from `ModKit`) and opens a Windows Terminal tab with `VRG_TICKET` set. Off Windows and with
+  `--fixtures` it is a dry run (the ticket is written, nothing starts). The Indítások list shows JEGY → ELINDULT → ÁTVÉVE.
+- **vrg-link** (`ModKit/vrg-link`): in the new session it claims the ticket's prompt once and submits it (if the mod is missing,
+  the prompt is on the clipboard). Every session with the mod reports to `POST /api/link`; the page gets them over
+  `GET /api/stream` (SSE) in 04 FUTÁS · Kapcsolt.
+- **Andon**: ■ Állj on a working session, or ■ MINDENT LEÁLLÍT, sends `POST /api/andon` (token); the mod's next report (≤ 5 s)
+  gets the stop and aborts the running main-loop turn. A stop for a turn that ended on its own is dropped.
+- **Mod profiles**: `ModKit/profiles/*.json`; the Profil picker sets the pack's mods and how they load.
+- **Asztal**: the Vezérlő pane's **Vezérlőmező ›** button opens this page (main starts the server).
+
+Tests: `test/launch.test.js`, `test/link.test.js`, `launcher/test/ticket-selftest.ps1` (Windows), `claude plugin test ModKit/vrg-link`.
 
 ## Next (from the plan)
 
-P2: launch for real from the board (terminal / VRG Asztal), a `vrg-link` andon mod that reports back into 04 FUTÁS,
-per-pack fences enforced by vrg-guard. P3+: extensions E1–E14 in the plan.
+Per-pack fences enforced by vrg-guard; the ModKit block builder; P3+: extensions E1–E14 in the plan.

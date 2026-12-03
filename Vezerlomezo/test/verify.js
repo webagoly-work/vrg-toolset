@@ -47,7 +47,7 @@ async function headless() {
   const packsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mezo-verify-'));
   for (const n of fs.readdirSync(path.join(REPO, 'control', 'launch'))) if (n.endsWith('.json')) fs.copyFileSync(path.join(REPO, 'control', 'launch', n), path.join(packsDir, n));
   const { createServer } = require('../serve.js');
-  const s = createServer({ fixtures: true, packsDir });
+  const s = createServer({ fixtures: true, packsDir, ticketsDir: fs.mkdtempSync(path.join(os.tmpdir(), 'mezo-verify-tickets-')) });
   await new Promise(r => s.server.listen(0, '127.0.0.1', r));
   const port = s.server.address().port; s.server.setPort(port);
   const url = 'http://localhost:' + port + '/';
@@ -90,14 +90,38 @@ async function headless() {
       gcol === activeInk ? ok(tag + 'GO is drawn in the active ink') : bad(tag + 'GO colour ' + gcol);
       await page.evaluate(() => document.activeElement && document.activeElement.blur());
       await page.keyboard.press('Enter');
-      await page.waitForTimeout(200);
+      await page.waitForTimeout(500);
+      const toastText = await page.$eval('#toast', e => e.textContent);
+      /Próbaindítás/.test(toastText) ? ok(tag + 'Enter at GO launches (a dry-run ticket in fixtures)') : bad(tag + 'launch toast: ' + toastText);
+      (await page.$$eval('#launches li .fui-chip', n => n.length)) > 0 ? ok(tag + 'the launch log lists the ticket') : bad(tag + 'no launch log row');
+      // VM-08: the linked sessions arrive over SSE; a stop button sends the andon for that session only
+      await page.waitForFunction(() => VRGMezoPage.state().linkOn, null, { timeout: 4000 }).catch(() => null);
+      const linked = await page.$$eval('#linked li', n => n.length);
+      linked >= 2 ? ok(tag + 'vrg-link sessions arrive over /api/stream (' + linked + ')') : bad(tag + 'linked sessions: ' + linked);
+      const stopBtn = await page.$('#linked [data-andon]');
+      if (!stopBtn) bad(tag + 'no ■ Állj button on a working linked session');
+      else {
+        await stopBtn.click(); await page.waitForTimeout(400);
+        const t = await page.$eval('#toast', e => e.textContent);
+        const pend = await page.$$eval('#linked .fui-chip', n => n.map(c => c.textContent));
+        /Leállítás kérve: 1/.test(t) && pend.includes('LEÁLLÍTÁS…') ? ok(tag + '■ Állj sends the andon (the card shows LEÁLLÍTÁS…)') : bad(tag + 'andon: ' + t + ' / ' + pend.join(','));
+      }
+      await page.click('#copy-cmd'); await page.waitForTimeout(150);
       const clip = await page.evaluate(() => navigator.clipboard.readText().catch(() => ''));
-      /claude --model opus/.test(clip) && !/--permission-mode bypass/.test(clip) ? ok(tag + 'Enter copies the command') : bad(tag + 'clipboard: ' + JSON.stringify(clip.slice(0, 80)));
+      /claude --model opus/.test(clip) && /--settings \$vrgSettings/.test(clip) && !/bypass/.test(clip) ? ok(tag + '⧉ Parancs copies the command (effort in a settings file)') : bad(tag + 'clipboard: ' + JSON.stringify(clip.slice(0, 120)));
 
       await page.click('#worklines [data-id="free"]');
       await page.waitForTimeout(700);
       const s2 = await st();
       s2.checks.includes('gate:warn') ? ok(tag + 'free folder vs a VRG request → gate warning') : bad(tag + 'no gate warning: ' + JSON.stringify(s2.checks));
+
+      // VM-09: a ModKit profile sets the mods and how they load; ticking a box by hand turns it back to "egyéni"
+      await page.selectOption('#mod-profile', 'night'); await page.waitForTimeout(200);
+      const pm = await page.evaluate(() => { const m = VRGMezoPage.state().pack.mods; return [m.use.join(','), m.load, m.profile]; });
+      pm.join('|') === 'vrg-guard,vrg-link|plugin-dir|night' ? ok(tag + 'the night profile sets guard + link via --plugin-dir') : bad(tag + 'profile: ' + pm.join('|'));
+      await page.click('#mods input[type=checkbox]'); await page.waitForTimeout(150);
+      (await page.$eval('#mod-profile', e => e.value)) === '' ? ok(tag + 'a hand edit shows the profile as egyéni') : bad(tag + 'profile picker did not reset');
+      await page.selectOption('#mod-profile', 'founder-local'); await page.waitForTimeout(150);
 
       // keys
       await page.evaluate(() => document.activeElement && document.activeElement.blur());

@@ -7,6 +7,7 @@ Each folder here is one mod: `.claude-plugin/plugin.json`, `hooks/hooks.json`, t
 |---|---|
 | `vrg-guard` | The rules of `CLAUDE.md` as hooks, so they hold without Claude remembering them (table below). |
 | `vrg-band` | One row above the prompt: `Planner_VRG_U100 · main · ↑2 nem pusholt · 5 változás · GO MOBILE`. **Red** in a bare backup repo, **amber ▲ MÁSOLAT** in a VRG checkout that is not the work root (a worktree is fine), `nincs repo` outside git. ↻ refreshes; it also refreshes at start, after each turn and after a shell command that ran git. |
+| `vrg-link` | The session's line to the Vezérlőmező board (`127.0.0.1:8820`): reports start, prompts, turns and tool calls; submits a launch ticket's prompt once; the board's andon (stop) aborts the running turn. See `vrg-link/README.md`. |
 
 ### vrg-guard's rules
 

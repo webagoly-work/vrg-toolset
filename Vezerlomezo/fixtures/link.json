@@ -1,0 +1,10 @@
+[
+  { "session": "1111aaaa-0000-4000-8000-000000000001", "kind": "start", "cwd": "H:\\VRG\\Full\\Planner_VRG_U100", "model": "opus", "ticket": "20261203-212700-k3m9", "pack": "go-mobile" },
+  { "session": "1111aaaa-0000-4000-8000-000000000001", "kind": "prompt", "text": "GO MOBILE folytasd az M16-ot" },
+  { "session": "1111aaaa-0000-4000-8000-000000000001", "kind": "tool", "tool": "Edit" },
+  { "session": "1111aaaa-0000-4000-8000-000000000001", "kind": "tool", "tool": "Bash", "denied": true },
+  { "session": "1111aaaa-0000-4000-8000-000000000001", "kind": "turn-start", "turn": "t-41" },
+  { "session": "2222bbbb-0000-4000-8000-000000000002", "kind": "start", "cwd": "H:\\VRG\\Full\\Planner_VRG_U100\\.claude\\worktrees\\night-quality", "model": "opus" },
+  { "session": "2222bbbb-0000-4000-8000-000000000002", "kind": "turn-start", "turn": "t-7" },
+  { "session": "2222bbbb-0000-4000-8000-000000000002", "kind": "tool", "tool": "Read" }
+]

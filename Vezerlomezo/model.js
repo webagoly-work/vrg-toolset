@@ -3,7 +3,8 @@
 //   M.readPack(obj) / M.blankPack()            → a launch pack ({ format:'vrg-launch', version:1, … }) | null (other formats refused)
 //   M.padToSession({x,y}) / M.sessionToPad(s)  → the Autonómia × Mélység pad: x = effort, y = permission mode
 //   M.command(pack, ctx)                       → { text, lines, prompt, notes }: what to run / paste, nothing is started (P1)
-//   M.modsStation(pack, mods)                  → the Útvonal's Modok station, in path.js's station shape
+//   M.modsStation(pack, mods, profiles?)       → the Útvonal's Modok station, in path.js's station shape
+//   M.applyProfile(pack, prof) / M.profileOf(pack, profiles)  → VM-09: a ModKit profile sets mods.use + load; which one matches
 //   M.preflight(st) / M.verdict(checks, acks)  → the Go/No-Go list and its verdict
 //   M.workpointOf(pack, worklines)             → the work line a pack points at, or null
 // A pack holds paths only as tokens ({repo}, a worktree's name, a folder relative to it); ctx resolves them on this PC.
@@ -16,7 +17,7 @@
   const ACCOUNTS = ['A', 'B'];
   const TARGETS = ['terminal', 'asztal', 'felho', 'ejszaka'];
   const MOD_LOADS = ['installed', 'plugin-dir'];
-  const KNOWN_MODS = ['vrg-guard', 'vrg-band'];
+  const KNOWN_MODS = ['vrg-guard', 'vrg-band', 'vrg-link'];
 
   const HU = {
     effort: { low: 'alacsony', medium: 'közepes', high: 'magas', xhigh: 'nagyon magas', max: 'maximális' },
@@ -66,6 +67,7 @@
       mods: {
         use: (Array.isArray(mo.use) ? mo.use : KNOWN_MODS).filter(m => typeof m === 'string' && /^[a-z0-9-]{1,64}$/.test(m)).slice(0, 12),
         load: pick(mo.load, MOD_LOADS, 'installed'),
+        profile: typeof mo.profile === 'string' && /^[a-z0-9-]{1,64}$/.test(mo.profile) ? mo.profile : '',   // '' = chosen by hand
       },
       fence: {
         writable: (Array.isArray(fe.writable) ? fe.writable : ['{workpoint}']).filter(s => typeof s === 'string').map(s => s.slice(0, 200)).slice(0, 12),
@@ -103,13 +105,16 @@
     const notes = [];
     const s = pack.session;
     const dir = wl ? joinWin(wl.path, pack.workpoint.kind === 'free' ? '.' : pack.workpoint.cwd) : null;
-    const argv = ['claude', '--model', s.model, '--permission-mode', s.permissionMode, '--settings', psq(JSON.stringify({ effortLevel: s.effort }))];
+    // the effort goes in a settings file: Windows PowerShell 5.1 strips the double quotes of a JSON argument to a native program
+    const settingsLine = '$vrgSettings = Join-Path $env:TEMP ' + psq('vrg-effort-' + s.effort + '.json') + '; Set-Content -LiteralPath $vrgSettings -Encoding ASCII -Value ' + psq(JSON.stringify({ effortLevel: s.effort }));
+    const argv = ['claude', '--model', s.model, '--permission-mode', s.permissionMode, '--settings', '$vrgSettings'];
     if (pack.mods.load === 'plugin-dir' && ctx.repo) for (const m of pack.mods.use) argv.push('--plugin-dir', psq(joinWin(ctx.repo, 'ModKit/' + m)));
     const lines = [];
     if (s.target === 'terminal') {
       if (!dir) notes.push('A munkapont nem található ezen a gépen: előbb válassz egy létezőt.');
       if (s.account === 'B' && ctx.accountsDir && ctx.accountsDir.B) lines.push('$env:CLAUDE_CONFIG_DIR = ' + psq(ctx.accountsDir.B));
       if (dir) lines.push('Set-Location -LiteralPath ' + psq(dir));
+      lines.push(settingsLine);
       lines.push(argv.join(' '));
       notes.push('A terminálban induló munkamenetbe a promptot a „⧉ Prompt” gombbal másold be.');
     } else if (s.target === 'asztal') {
@@ -129,12 +134,26 @@
 
   // ---------------------------------------------------------------- the Modok station
   // mods: [{ name, version, description }] as the server lists ModKit
-  function modsStation(pack, mods) {
+  // a ModKit profile (VM-09) sets the mods and how they load; a hand edit afterwards turns the pack's profile back to ''
+  function applyProfile(pack, prof) {
+    if (!prof) { pack.mods.profile = ''; return pack; }
+    pack.mods.use = prof.use.slice(); pack.mods.load = prof.load === 'plugin-dir' ? 'plugin-dir' : 'installed'; pack.mods.profile = prof.id;
+    return pack;
+  }
+  /** The profile the pack's mods match now (its own first), or null. */
+  function profileOf(pack, profiles) {
+    const same = p => p.load === pack.mods.load && p.use.length === pack.mods.use.length && p.use.every(m => pack.mods.use.includes(m));
+    const list = Array.isArray(profiles) ? profiles : [];
+    return list.find(p => p.id === pack.mods.profile && same(p)) || list.find(same) || null;
+  }
+
+  function modsStation(pack, mods, profiles) {
     const known = new Map((Array.isArray(mods) ? mods : []).map(m => [m.name, m]));
     const items = pack.mods.use.map(n => ({ label: n + (known.has(n) ? ' ' + known.get(n).version : ' (nincs a ModKitben)'), state: known.has(n) ? 'on' : 'warn' }));
     const guard = pack.mods.use.includes('vrg-guard');
     const state = !pack.mods.use.length ? 'off' : items.some(i => i.state === 'warn') || !guard ? 'warn' : 'on';
-    const detail = !pack.mods.use.length ? 'nincs mod' : pack.mods.use.length + ' mod · ' + (pack.mods.load === 'plugin-dir' ? '--plugin-dir' : 'telepítve') + (guard ? '' : ' · őr nélkül');
+    const prof = profiles ? profileOf(pack, profiles) : null;
+    const detail = (prof ? prof.title + ' · ' : '') + (!pack.mods.use.length ? 'nincs mod' : pack.mods.use.length + ' mod · ' + (pack.mods.load === 'plugin-dir' ? '--plugin-dir' : 'telepítve') + (guard ? '' : ' · őr nélkül'));
     return { id: 'mods', label: 'Modok', glyph: 'MD', family: 'harness', state, detail, items, from: [] };
   }
 
@@ -190,7 +209,7 @@
     return 'go';
   }
 
-  const M = { EFFORTS, PERM_MODES, MODELS, ACCOUNTS, TARGETS, KNOWN_MODS, HU, readPack, blankPack, slug, padToSession, sessionToPad, workpointOf, command, modsStation, preflight, verdict };
+  const M = { psq, joinWin, EFFORTS, PERM_MODES, MODELS, ACCOUNTS, TARGETS, KNOWN_MODS, HU, readPack, blankPack, slug, padToSession, sessionToPad, workpointOf, command, applyProfile, profileOf, modsStation, preflight, verdict };
   if (typeof module !== 'undefined' && module.exports) module.exports = M;
   if (root) root.VRGMezo = M;
 })(typeof window !== 'undefined' ? window : null);

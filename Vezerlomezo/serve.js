@@ -10,7 +10,7 @@
    GET  /api/sessions           SessionWatch's cards (read only)
    GET  /api/night              the night driver's parts and done marks
    GET  /api/signals            Divergencia: open signals
-   GET  /api/mods               ModKit's mods
+   GET  /api/mods               ModKit's mods and its profiles (ModKit/profiles/*.json, VM-09)
    GET  /api/env?account=A|B    the Path view's env (hook names, start modes)
    GET  /api/lists              the Kokpit's agents and skills (names)
    GET  /api/packs              the launch packs (control/launch, vrg-launch v1); refused files are listed by name
@@ -18,7 +18,15 @@
    POST /api/gate   { request, text, mode }   the Előszűrő's verdict on the request, the dressing of the assembled text
    POST /api/packs  { pack }                  save a pack (the old file goes to _previous/ first)
    POST /api/checks                           run tools/check-start.js and check-catalog.js (read-only checks), their tails
-   P1: nothing here starts a Claude session. */
+   POST /api/launch { pack, acks, token }     P2 (VM-07): preflight again here, write a ticket, open a terminal tab with claude
+   GET  /api/launches                         the newest tickets
+   POST /api/link   { session, kind, … }      VM-08: the vrg-link mod's reports; the answer carries a pending stop (andon) and a note
+   POST /api/andon  { target, note, token }  stop the running turn of one linked session, or of every live one ('*')
+   GET  /api/link                            the linked sessions;  GET /api/stream: the same as server-sent events, on every change
+   GET  /api/ticket?id=                       vrg-link, at the new session's start: the ticket's prompt, once (then .claimed)
+   Launching: only a pack with target "terminal", only with the token /api/config hands out (new on every start), only when the
+   preflight here says GO with the page's acknowledgements. Off Windows and in --fixtures it is a dry run: the ticket is written,
+   nothing is started. */
 'use strict';
 const fs = require('fs'), path = require('path'), http = require('http'), os = require('os');
 const { execFile } = require('child_process');
@@ -26,6 +34,10 @@ const W = require('./lib/worklines.js');
 const { situation } = require('./lib/situation.js');
 const packs = require('./lib/packs.js');
 const { createSources } = require('./lib/sources.js');
+const L = require('./lib/launch.js');
+const { createLink } = require('./lib/link.js');
+const M = require('./model.js');
+const crypto = require('crypto');
 
 const HERE = __dirname, REPO = path.resolve(HERE, '..'), FULL = path.dirname(REPO);
 
@@ -51,6 +63,7 @@ function defaults() {
     accountsDir: { A: process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), B: path.join(FULL, 'home', 'claude-account-b') },
     packsDir: process.env.VRG_MEZO_PACKS || path.join(REPO, 'control', 'launch'),
     fixtures: process.env.VRG_MEZO_FIXTURES === '1' || process.argv.includes('--fixtures'),
+    ticketsDir: process.env.VRG_MEZO_TICKETS || '',
   };
 }
 
@@ -61,6 +74,19 @@ function createServer(opts = {}) {
   const fixture = name => JSON.parse(fs.readFileSync(path.join(o.repo, 'Vezerlomezo', 'fixtures', name + '.json'), 'utf8'));
   const run = o.run || W.gitRunner();
   let port = o.port || 8820;
+  const token = crypto.randomBytes(16).toString('hex');
+  const ticketsDir = o.ticketsDir || (o.fixtures ? path.join(os.tmpdir(), 'vrg-mezo-tickets') : path.join(o.full, 'control', 'tickets'));
+  const E = require(path.join(o.repo, 'PromptHarness', 'engine.js'))(require(path.join(o.repo, 'PromptHarness', 'catalog.js')));
+  const link = createLink();
+  if (o.fixtures) {
+    // the fixture sessions behave like vrg-link: a ping every 5 s, and an andon stop ends the running turn as aborted
+    for (const ev of fixture('link')) link.event(ev);
+    const ids = [...new Set(fixture('link').map(ev => ev.session))];
+    const beat = setInterval(() => { for (const id of ids) if (link.event({ session: id, kind: 'ping' }).stop) link.event({ session: id, kind: 'turn-end', reason: 'aborted' }); }, 5000);
+    if (beat.unref) beat.unref();
+  }
+  const canSpawn = !o.fixtures && process.platform === 'win32';
+  const spawn = o.spawn || ((exe, args) => { const c = require('child_process').spawn(exe, args, { detached: true, stdio: 'ignore', windowsHide: false }); c.unref(); return true; });
 
   const worklines = () => (o.fixtures ? fixture('worklines') : W.collect({ workRoot: o.workRoot, backupRoot: o.backupRoot, full: o.full, run }));
   const api = {
@@ -72,11 +98,14 @@ function createServer(opts = {}) {
     sessions: () => (o.fixtures ? fixture('sessions') : src.sessions()),
     night: () => (o.fixtures ? fixture('night') : src.night()),
     signals: () => src.signals(),
-    mods: () => ({ mods: src.mods() }),
+    mods: () => ({ mods: src.mods(), profiles: src.profiles() }),
     env: q => src.env(q.get('account') === 'B' ? 'B' : 'A'),
     lists: () => src.lists(),
     packs: () => packs.list(o.packsDir),
-    config: () => ({ repo: o.fixtures ? 'H:\\VRG\\Full\\Planner_VRG_U100' : o.repo, accountsDir: o.fixtures ? { A: 'C:\\Users\\webag\\.claude', B: 'H:\\VRG\\Full\\home\\claude-account-b' } : o.accountsDir, fixtures: !!o.fixtures }),
+    launches: () => ({ launches: L.recent(ticketsDir), dryRun: !canSpawn }),
+    ticket: q => L.claim(ticketsDir, q.get('id')),
+    link: () => ({ sessions: link.list() }),
+    config: () => ({ token, canLaunch: canSpawn, repo: o.fixtures ? 'H:\\VRG\\Full\\Planner_VRG_U100' : o.repo, accountsDir: o.fixtures ? { A: 'C:\\Users\\webag\\.claude', B: 'H:\\VRG\\Full\\home\\claude-account-b' } : o.accountsDir, fixtures: !!o.fixtures }),
   };
 
   const send = (res, code, body, type = 'application/json; charset=utf-8') => {
@@ -93,6 +122,32 @@ function createServer(opts = {}) {
   const check = script => new Promise(resolve => execFile(node(), [path.join(o.repo, 'tools', script)], { cwd: o.repo, timeout: 60000, windowsHide: true, maxBuffer: 4 << 20 },
     (err, stdout, stderr) => resolve({ script, exit: err ? (typeof err.code === 'number' ? err.code : 1) : 0, tail: String(stdout + stderr).trim().split(/\r?\n/).slice(-12) })));
 
+  const tokenOk = t => typeof t === 'string' && t.length === token.length && crypto.timingSafeEqual(Buffer.from(t), Buffer.from(token));
+  // the preflight again, here, from this server's own facts: what the page saw is not trusted
+  const modDirs = () => src.mods().map(m => ({ name: m.name, dir: path.join(o.repo, 'ModKit', m.name) }));
+  function launch(body) {
+    if (!body || !tokenOk(body.token)) return { ok: false, hu: 'Érvénytelen jelző: töltsd újra a lapot.' };
+    const pack = M.readPack(body.pack);
+    if (!pack) return { ok: false, hu: 'Ez nem indítócsomag.' };
+    const ws = E.readWorkspace(pack.prompt.workspace) || E.workspace();
+    const pr = ws.prompts[ws.active];
+    const assembled = E.assemble(pr, { target: 'desktop' });
+    const gate = pr.text.trim() ? src.gate({ request: pr.text, text: assembled.text, mode: pack.prompt.gateMode }) : null;
+    const wls = worklines();
+    const sit = api.situation();
+    const checks = M.preflight({ pack, worklines: wls, request: pr.text, check: E.check(E.clean(pr.pick)), gate: gate && gate.ok ? gate : null, mods: src.mods(), accounts: sit.accounts });
+    const acks = Array.isArray(body.acks) ? body.acks.filter(a => typeof a === 'string') : [];
+    const v = M.verdict(checks, acks);
+    if (v !== 'go') return { ok: false, verdict: v, checks, hu: v === 'nogo' ? 'NO-GO: ' + checks.filter(c => c.state === 'nogo').map(c => c.hu).join(' ') : 'TARTÁS: nyugtázatlan figyelmeztetés: ' + checks.filter(c => c.state === 'warn' && !acks.includes(c.id)).map(c => c.hu).join(' ') };
+    const accountsDir = o.fixtures ? api.config().accountsDir : o.accountsDir;
+    const made = L.makeTicket({ pack, worklines: wls, accountsDir, repo: o.repo, mods: modDirs(), promptText: gate && gate.ok && gate.prompt ? gate.prompt : assembled.text });
+    if (!made.ok) return made;
+    const files = L.write(ticketsDir, made);
+    let started = false;
+    if (canSpawn || o.spawn) { const [exe, args] = L.spawnArgs(o.repo, files.ticketPath); started = !!spawn(exe, args); }
+    return { ok: true, id: made.ticket.id, started, dryRun: !started, ticket: made.ticket, hu: started ? 'Elindítva: új terminálfül (' + made.ticket.id + ').' : 'Próbaindítás: a jegy elkészült, semmi sem indult (' + made.ticket.id + ').' };
+  }
+
   const server = http.createServer(async (req, res) => {
     const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`, `[::1]:${port}`]);
     if (!hosts.has(String(req.headers.host || ''))) return send(res, 403, { ok: false });
@@ -100,6 +155,15 @@ function createServer(opts = {}) {
     const p = url.pathname;
     try {
       if (req.method === 'GET') {
+        if (p === '/api/stream') {
+          res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', connection: 'keep-alive', 'x-content-type-options': 'nosniff' });
+          const push = list => res.write('event: link\ndata: ' + JSON.stringify({ sessions: list }) + '\n\n');
+          push(link.list());
+          const off = link.subscribe(push);
+          const ka = setInterval(() => res.write(': ka\n\n'), 15000);
+          req.on('close', () => { off(); clearInterval(ka); });
+          return;
+        }
         if (p.startsWith('/api/')) {
           const fn = api[p.slice(5)];
           return fn ? send(res, 200, fn(url.searchParams)) : send(res, 404, { ok: false });
@@ -115,6 +179,12 @@ function createServer(opts = {}) {
         const body = await readBody(req);
         if (p === '/api/gate') return send(res, 200, src.gate({ request: body.request, text: body.text, mode: body.mode }));
         if (p === '/api/packs') { const r = packs.save(o.packsDir, body.pack); return send(res, r.ok ? 200 : 400, r); }
+        if (p === '/api/link') return send(res, 200, link.event(body));
+        if (p === '/api/andon') {
+          if (!tokenOk(body.token)) return send(res, 400, { ok: false, hu: 'Érvénytelen jelző: töltsd újra a lapot.' });
+          return send(res, 200, link.andon(body.target === '*' ? '*' : String(body.target || ''), body.note));
+        }
+        if (p === '/api/launch') { const r = launch(body); return send(res, r.ok ? 200 : 400, r); }
         if (p === '/api/checks') return send(res, 200, { ok: true, checks: await Promise.all([check('check-start.js'), check('check-catalog.js')]) });
         return send(res, 404, { ok: false });
       }
@@ -124,6 +194,7 @@ function createServer(opts = {}) {
     }
   });
   server.setPort = n => { port = n; };
+  server.link = link;
   return { server, options: o, api };
 }
 

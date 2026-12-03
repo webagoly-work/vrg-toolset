@@ -56,7 +56,8 @@ test('command: terminal lines, account B sets CLAUDE_CONFIG_DIR, plugin-dir per 
   const ctx = { worklines: WL, accountsDir: { A: 'C:\\a', B: "H:\\VRG\\Full\\home\\claude-account-b" }, repo: 'H:\\VRG\\Full\\Planner_VRG_U100' };
   const a = M.command(pack({ workpoint: { cwd: 'Mobile/www' } }), ctx);
   assert.equal(a.lines[0], "Set-Location -LiteralPath 'H:\\VRG\\Full\\Planner_VRG_U100\\Mobile\\www'");
-  assert.match(a.lines[1], /^claude --model opus --permission-mode default --settings '\{"effortLevel":"high"\}'$/);
+  assert.equal(a.lines[1], "$vrgSettings = Join-Path $env:TEMP 'vrg-effort-high.json'; Set-Content -LiteralPath $vrgSettings -Encoding ASCII -Value '{\"effortLevel\":\"high\"}'");
+  assert.equal(a.lines[2], 'claude --model opus --permission-mode default --settings $vrgSettings');
   const b = M.command(pack({ session: { account: 'B' }, mods: { use: ['vrg-guard'], load: 'plugin-dir' } }), ctx);
   assert.match(b.lines[0], /^\$env:CLAUDE_CONFIG_DIR = 'H:\\VRG/);
   assert.match(b.text, /--plugin-dir 'H:\\VRG\\Full\\Planner_VRG_U100\\ModKit\\vrg-guard'/);
@@ -77,7 +78,7 @@ test('command: other targets give text, the night target a parts.json line', () 
 });
 
 test('modsStation: on with the guard, warn without it or for an unknown mod, off when empty', () => {
-  const mods = [{ name: 'vrg-guard', version: '0.1.0' }, { name: 'vrg-band', version: '0.1.0' }];
+  const mods = [{ name: 'vrg-guard', version: '0.1.0' }, { name: 'vrg-band', version: '0.1.0' }, { name: 'vrg-link', version: '0.1.0' }];
   assert.equal(M.modsStation(pack({}), mods).state, 'on');
   assert.equal(M.modsStation(pack({ mods: { use: ['vrg-band'] } }), mods).state, 'warn');
   assert.equal(M.modsStation(pack({ mods: { use: ['vrg-guard', 'idegen'] } }), mods).state, 'warn');
@@ -105,4 +106,21 @@ test('preflight: gate vs workpoint, backup repo, auto on main, missing account',
   assert.ok(st(p({ session: { permissionMode: 'auto' } }), null).some(c => c.id === 'automain'));
   assert.ok(st(p({ session: { account: 'B' } }), null).some(c => c.id === 'account' && c.state === 'warn'));
   assert.ok(st(p({ mods: { use: [] } }), null).some(c => c.id === 'guard'));
+});
+
+test('VM-09 profiles: applyProfile sets mods + load, profileOf finds the match, a hand edit is "egyéni"', () => {
+  const profiles = [
+    { id: 'founder-local', title: 'Helyi', use: ['vrg-guard', 'vrg-band', 'vrg-link'], load: 'installed' },
+    { id: 'night', title: 'Éjszaka', use: ['vrg-guard', 'vrg-link'], load: 'plugin-dir' },
+  ];
+  const p = pack({});
+  assert.equal(M.profileOf(p, profiles).id, 'founder-local');     // the default mods are the founder-local profile
+  M.applyProfile(p, profiles[1]);
+  assert.deepEqual([p.mods.use, p.mods.load, p.mods.profile], [['vrg-guard', 'vrg-link'], 'plugin-dir', 'night']);
+  assert.equal(M.profileOf(p, profiles).id, 'night');
+  assert.match(M.modsStation(p, [{ name: 'vrg-guard', version: '0.1.0' }, { name: 'vrg-link', version: '0.1.0' }], profiles).detail, /^Éjszaka · 2 mod · --plugin-dir/);
+  p.mods.use = ['vrg-guard'];
+  assert.equal(M.profileOf(p, profiles), null);
+  assert.equal(M.readPack({ format: 'vrg-launch', version: 1, mods: { profile: '../x' } }).mods.profile, '');
+  assert.equal(M.readPack({ format: 'vrg-launch', version: 1, mods: { profile: 'night' } }).mods.profile, 'night');
 });

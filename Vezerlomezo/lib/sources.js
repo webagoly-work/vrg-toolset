@@ -1,5 +1,5 @@
 // sources.js — Vezérlőmező: what the other VRG tools already know, read through their own modules (nothing copied).
-//   createSources({ repo, full, accountsDir, account? }) → { sessions(), night(), signals(), mods(), env(), lists(), gate({ request, text, mode }) }
+//   createSources({ repo, full, accountsDir, account? }) → { sessions(), night(), signals(), mods(), profiles(), env(), lists(), gate({ request, text, mode }) }
 // Every reader returns plain data and never throws: a missing source answers { available:false } (or an empty list),
 // so the page draws it as "nem ismert" instead of failing.
 'use strict';
@@ -65,6 +65,17 @@ function createSources({ repo, full, accountsDir = {} }) {
     }, []);
   }
 
+  // ---- ModKit profiles (VM-09): ModKit/profiles/*.json, { format: 'vrg-mod-profile', version: 1, id, title, note, use, load };
+  //      a file in another format, or naming a mod in a bad shape, is left out
+  function profiles() {
+    return safe(() => {
+      const dir = path.join(repo, 'ModKit', 'profiles');
+      return nodeFs.readdirSync(dir).filter(n => n.endsWith('.json')).sort().map(n => readJson(path.join(dir, n)))
+        .filter(p => p && p.format === 'vrg-mod-profile' && p.version === 1 && /^[a-z0-9-]{1,64}$/.test(p.id) && Array.isArray(p.use) && p.use.every(m => typeof m === 'string' && /^[a-z0-9-]{1,64}$/.test(m)))
+        .map(p => ({ id: p.id, title: String(p.title || p.id).slice(0, 80), note: String(p.note || '').slice(0, 300), use: p.use.slice(0, 12), load: p.load === 'plugin-dir' ? 'plugin-dir' : 'installed' }));
+    }, []);
+  }
+
   // ---- the Path view's env: hook names and start modes from the settings files (names only, as the Vezérlő's kokpit.env)
   function env(account = 'A') {
     return safe(() => {
@@ -107,7 +118,7 @@ function createSources({ repo, full, accountsDir = {} }) {
     }, e => ({ ok: false, hu: 'Az Előszűrő hibára futott: ' + String(e && e.message || e).slice(0, 120) }));
   }
 
-  return { sessions, night, signals, mods, env, lists, gate };
+  return { sessions, night, signals, mods, profiles, env, lists, gate };
 }
 
 module.exports = { createSources };

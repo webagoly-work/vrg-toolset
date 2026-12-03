@@ -53,7 +53,7 @@
 
   // ------------------------------------------------------------------ state
   const S = {
-    cfg: { repo: '', accountsDir: {}, fixtures: false }, sit: null, wl: [], mods: [], packs: [], refused: [], sessions: null, night: null, signals: null,
+    cfg: { repo: '', accountsDir: {}, fixtures: false }, sit: null, wl: [], mods: [], profiles: [], packs: [], refused: [], sessions: null, night: null, signals: null, link: [], linkOn: false,
     pack: null, ws: null, gate: null, env: null, acks: new Set(), layer: 'repo', station: null, checks: [], verdict: 'nogo', cmd: null, assembled: null,
   };
   const prompt = () => S.ws.prompts[S.ws.active];
@@ -268,7 +268,7 @@
     const r = P.path(S.ws, S.gate && S.gate.ok ? S.gate : S.gate, S.env);
     const st = r.stations.slice();
     const fi = st.findIndex(s => s.id === 'folder');
-    st.splice(fi >= 0 ? fi + 1 : st.length - 1, 0, M.modsStation(S.pack, S.mods));
+    st.splice(fi >= 0 ? fi + 1 : st.length - 1, 0, M.modsStation(S.pack, S.mods, S.profiles));
     const pipe = $('path'); pipe.replaceChildren();
     st.forEach((s, i) => {
       if (i) pipe.append(el('span', { class: 'fui-pipe__arrow', 'aria-hidden': 'true' }));
@@ -298,7 +298,7 @@
     mk('model-seg', 'model', M.MODELS.map(m => ({ value: m, hu: m })));
     mk('target-seg', 'target', M.TARGETS.map(t => ({ value: t, hu: M.HU.target[t] })), () => scheduleGate());
     segs.load = FUI.seg.mount($('load-seg'), { label: 'Mod betöltés', value: S.pack.mods.load,
-      options: [{ value: 'installed', hu: 'Telepítve' }, { value: 'plugin-dir', hu: '--plugin-dir' }], onChange: v => { S.pack.mods.load = v; changed(true); } });
+      options: [{ value: 'installed', hu: 'Telepítve' }, { value: 'plugin-dir', hu: '--plugin-dir' }], onChange: v => { S.pack.mods.load = v; S.pack.mods.profile = ''; changed(true); } });
     if (FUI.xy) pad = FUI.xy.mount($('pad'), {
       title: { hu: 'Autonómia × Mélység', en: 'permission mode × effort' },
       x: { hu: 'mélység', from: 'low', to: 'max' }, y: { hu: 'autonómia', from: 'plan', to: 'auto' },
@@ -314,13 +314,21 @@
     $('pad-read').replaceChildren('mélység ', el('b', { text: s.effort }), ' (' + M.HU.effort[s.effort] + ') · autonómia ', el('b', { text: s.permissionMode }), ' (' + M.HU.mode[s.permissionMode] + ')');
   }
   function renderMods() {
+    const sel = $('mod-profile');
+    if (sel) {
+      const cur = M.profileOf(S.pack, S.profiles);
+      sel.replaceChildren(el('option', { value: '', text: cur ? '— egyéni —' : '— egyéni (kézzel) —' }),
+        ...S.profiles.map(p => el('option', { value: p.id, title: p.note, text: p.title + ' · ' + p.use.join(', ') + (p.load === 'plugin-dir' ? ' · --plugin-dir' : '') })));
+      sel.value = cur ? cur.id : '';
+      sel.title = cur ? cur.note : 'A modok kézzel választva.';
+    }
     const box = $('mods'); box.replaceChildren();
     const names = [...new Set(S.mods.map(m => m.name).concat(S.pack.mods.use))];
     if (!names.length) box.append(el('span', { class: 'mz-empty', text: 'Nincs mod a ModKitben.' }));
     for (const n of names) {
       const m = S.mods.find(x => x.name === n);
       const cb = el('input', { type: 'checkbox', checked: S.pack.mods.use.includes(n), onchange: e => {
-        S.pack.mods.use = e.target.checked ? [...new Set(S.pack.mods.use.concat(n))] : S.pack.mods.use.filter(x => x !== n); changed(true);
+        S.pack.mods.use = e.target.checked ? [...new Set(S.pack.mods.use.concat(n))] : S.pack.mods.use.filter(x => x !== n); S.pack.mods.profile = ''; changed(true);
       } });
       box.append(el('label', { class: 'mz-mod' }, cb, el('span', {}, n + (m ? ' ' + m.version : ' — nincs a ModKitben'), el('small', { text: m ? m.description : '' }))));
     }
@@ -342,7 +350,9 @@
     const prev = v.getAttribute('data-state');
     v.setAttribute('data-state', S.verdict); v.replaceChildren(VT[S.verdict][0], el('small', { text: VT[S.verdict][1] }));
     if (prev !== S.verdict) tick(v);
-    $('launch').disabled = S.verdict !== 'go';
+    $('launch').disabled = S.verdict !== 'go' || launching;
+    $('launch').textContent = S.pack.session.target === 'terminal' ? (S.cfg.canLaunch ? '▶ INDÍTÁS' : '▶ INDÍTÁS (próba)') : '⧉ MÁSOLÁS';
+    $('launch').title = S.pack.session.target !== 'terminal' ? 'Ez a cél másolható szöveget kap.' : S.cfg.canLaunch ? 'Új terminálfül a munkaponton; a promptot a vrg-link adja be (nélküle a vágólapon van).' : 'Próbaindítás: a jegy elkészül, semmi sem indul (nem Windows, vagy demó).';
   }
   function renderCommand() {
     const a = S.assembled;
@@ -453,11 +463,63 @@
     z.setAttribute('data-focus', 'true'); z.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     const f = z.querySelector('textarea, [tabindex="0"], button, input, select'); if (f) f.focus({ preventScroll: true });
   }
-  function launch() {
-    if (S.verdict !== 'go' || !S.cmd) return;
-    copy(S.cmd.text, 'A parancs');
-    toast('A parancs a vágólapon. Semmi sem indult el: illeszd be ' + (S.pack.session.target === 'terminal' ? 'a terminálba' : 'a célhelyre') + ', majd a promptot (⧉ Prompt).');
+  // P2 (VM-07): a terminal target goes to the server as a ticket; the other targets stay copyable text
+  let launching = false;
+  async function launch() {
+    if (S.verdict !== 'go' || !S.cmd || launching) return;
+    if (S.pack.session.target !== 'terminal') {
+      copy(S.cmd.text, 'A szöveg');
+      toast('Ez a cél nem indítható innen: a szöveg a vágólapon.');
+      return;
+    }
+    launching = true; $('launch').disabled = true;
+    try {
+      const r = await post('launch', { pack: packOut(), acks: [...S.acks], token: S.cfg.token });
+      toast(r.hu || (r.ok ? 'Elindítva.' : 'Nem indult el.'), r.ok ? '' : 'alert');
+      if (r.ok) { const l = await api('launches').catch(() => null); if (l) { S.launches = l.launches; renderLaunches(); } }
+    } catch (e) { toast('A szerver nem érhető el.', 'alert'); }
+    finally { launching = false; renderPreflight(); }
   }
+  function renderLaunches() {
+    const ul = $('launches'); if (!ul) return; ul.replaceChildren();
+    const list = S.launches || [];
+    if (!list.length) { ul.append(el('li', { class: 'mz-empty', text: 'Még nincs indítás.' })); return; }
+    for (const t of list.slice(0, 5)) ul.append(el('li', { title: t.id },
+      el('span', { class: 'fui-chip', 'data-state': t.claimed ? 'active' : t.started ? 'warn' : 'idle', text: t.claimed ? 'ÁTVÉVE' : t.started ? 'ELINDULT' : 'JEGY' }),
+      el('span', { text: (t.at || '').slice(11, 16) + ' · ' + t.title + ' · ' + t.workline.replace(/^wt:/, '') + ' · ' + t.model + '/' + t.permissionMode })));
+  }
+  // ------------------------------------------------------------------ 04 FUTÁS: vrg-link and the andon cord (VM-08)
+  function renderLinked() {
+    const ul = $('linked'); if (!ul) return; ul.replaceChildren();
+    const list = S.link || [];
+    const live = list.filter(s => s.live);
+    const all = $('andon-all'); all.disabled = !live.length; all.setAttribute('data-state', live.some(s => s.working) ? 'alert' : '');
+    if (!list.length) { ul.append(el('li', { class: 'mz-empty', text: S.linkOn ? 'Nincs kapcsolt munkamenet (vrg-link mod).' : 'Az élő csatorna nem érhető el.' })); return; }
+    for (const s of list.slice(0, 8)) {
+      const st = !s.live ? 'idle' : s.stopPending ? 'warn' : s.working ? 'active' : 'idle';
+      const chip = !s.live ? 'ÁLL' : s.stopPending ? 'LEÁLLÍTÁS…' : s.working ? 'DOLGOZIK' : 'VÁR';
+      const where = String(s.cwd || '').split(/[\\/]/).filter(Boolean).pop() || s.id.slice(0, 8);
+      const info = [where, s.pack, s.model, s.turns + ' kör', s.tools + ' eszköz', s.refusals ? s.refusals + ' tiltás' : '', s.lastTool ? '› ' + s.lastTool : ''].filter(Boolean).join(' · ');
+      ul.append(el('li', { title: s.id + (s.lastPrompt ? '\n' + s.lastPrompt : '') + (s.ticket ? '\njegy: ' + s.ticket : '') },
+        el('span', { class: 'fui-chip', 'data-state': st, text: chip }), el('span', { text: info }),
+        s.live && s.working && !s.stopPending ? el('button', { type: 'button', class: 'fui-btn', 'data-andon': s.id, title: 'A futó kör leállítása', text: '■ Állj' }) : el('span', {})));
+    }
+  }
+  async function andon(target) {
+    const n = target === '*' ? (S.link || []).filter(s => s.live).length : 1;
+    if (target === '*' && !confirm('Leállítod ' + n + ' kapcsolt munkamenet futó körét?')) return;
+    try {
+      const r = await post('andon', { target, token: S.cfg.token });
+      toast(r.ok ? (r.n ? 'Leállítás kérve: ' + r.n + ' munkamenet (a következő jelzésnél, ≤ 5 s).' : 'Nincs élő munkamenet ezen a néven.') : (r.hu || 'Nem sikerült.'), r.ok && r.n ? 'warn' : r.ok ? '' : 'alert');
+    } catch (e) { toast('A szerver nem érhető el.', 'alert'); }
+  }
+  function stream() {
+    if (!W.EventSource) return;
+    const es = new EventSource('/api/stream');
+    es.addEventListener('link', ev => { try { S.link = JSON.parse(ev.data).sessions || []; S.linkOn = true; renderLinked(); } catch (e) { /* a broken frame */ } });
+    es.onerror = () => { S.linkOn = false; renderLinked(); };
+  }
+
   function commands() {
     const list = [
       { hu: '01 Hol fut', key: '1', run: () => focusZone(1) }, { hu: '02 Mit kérsz', key: '2', run: () => focusZone(2) },
@@ -466,6 +528,7 @@
       { hu: 'Ellenőrzés (check-start, check-catalog)', key: '', run: runChecks }, { hu: 'Riasztások', key: '', run: () => openOverlay('alarms') },
       { hu: 'Parancs másolása', key: '', run: () => S.cmd && copy(S.cmd.text, 'A parancs') }, { hu: 'Prompt másolása', key: '', run: () => copy($('prompt-out').textContent, 'A prompt') },
       { hu: 'Csomag mentése', key: '', run: savePack }, { hu: 'Új csomag', key: '', run: newPack },
+      { hu: 'Andon: mindent leállít', key: '', run: () => andon('*') },
     ];
     for (const w of S.wl.filter(x => x.kind !== 'cloud')) list.push({ hu: 'Munkavonal: ' + w.name, key: '', run: () => choose(w) });
     for (const p of S.packs) list.push({ hu: 'Csomag: ' + p.title, key: '', run: () => selectPack(p.id) });
@@ -546,7 +609,7 @@
     const get = (p, d) => api(p).catch(() => d);
     if (all) {
       const [sit, wl, mods, sig] = await Promise.all([get('situation', S.sit), get('worklines', { worklines: S.wl }), get('mods', { mods: S.mods }), get('signals', S.signals)]);
-      S.sit = sit; S.wl = wl.worklines || []; S.mods = mods.mods || []; S.signals = sig;
+      S.sit = sit; S.wl = wl.worklines || []; S.mods = mods.mods || []; S.profiles = mods.profiles || S.profiles; S.signals = sig;
       const l = await get('packs', null); if (l) { S.packs = l.packs; S.refused = l.refused; }
     }
     const [ss, nt] = await Promise.all([get('sessions', S.sessions), all ? get('night', S.night) : Promise.resolve(S.night)]);
@@ -574,6 +637,9 @@
     $('checks').addEventListener('click', runChecks);
     $('palette-btn').addEventListener('click', openPalette);
     $('master').addEventListener('click', () => openOverlay('alarms'));
+    $('andon-all').addEventListener('click', () => andon('*'));
+    $('mod-profile').addEventListener('change', e => { const p = S.profiles.find(x => x.id === e.target.value); M.applyProfile(S.pack, p || null); changed(true); if (p) toast('Mod profil: ' + p.title); });
+    $('linked').addEventListener('click', e => { const b = e.target.closest('[data-andon]'); if (b) andon(b.getAttribute('data-andon')); });
     $('pal-in').addEventListener('input', () => { palSel = 0; renderPalette(); });
     for (const b of D.querySelectorAll('[data-close]')) b.addEventListener('click', closeOverlays);
     for (const o of D.querySelectorAll('.mz-overlay:not(.mz-overlay--kp)')) o.addEventListener('click', e => { if (e.target === o) closeOverlays(); });
@@ -593,15 +659,15 @@
     if (!E || !C || !P || !M || !FUI.seg) { D.body.prepend(el('p', { class: 'fui-chip', 'data-state': 'alert', text: 'A Vezérlőmező moduljai nem töltődtek be.' })); return; }
     S.cfg = await api('config').catch(() => S.cfg);
     const saved = lsGet(LS_KEY);
-    const [sit, wl, mods, sig, l, ss, nt] = await Promise.all(['situation', 'worklines', 'mods', 'signals', 'packs', 'sessions', 'night'].map(p => api(p).catch(() => null)));
-    S.sessions = ss; S.night = nt; S.sit = sit; S.wl = (wl && wl.worklines) || []; S.mods = (mods && mods.mods) || []; S.signals = sig;
+    const [sit, wl, mods, sig, l, ss, nt, la] = await Promise.all(['situation', 'worklines', 'mods', 'signals', 'packs', 'sessions', 'night', 'launches'].map(p => api(p).catch(() => null)));
+    S.sessions = ss; S.night = nt; S.sit = sit; S.launches = la ? la.launches : []; S.wl = (wl && wl.worklines) || []; S.mods = (mods && mods.mods) || []; S.profiles = (mods && mods.profiles) || []; S.signals = sig;
     if (l) { S.packs = l.packs; S.refused = l.refused; }
     setPack(M.readPack(saved) || S.packs[0] || M.blankPack());
     $('req').value = prompt().text;
     mountSession(); wire();
     if (segs.level) segs.level.set(S.ws.level, true);
     await loadEnv();
-    renderRun();
+    renderRun(); renderLaunches(); renderLinked(); stream();
     scheduleGate(0);
     if (FUI.mosaic) { try { FUI.mosaic.mount({ amount: 0.35, glow: 0.12, cell: 6, avoid: '.mz-zone, .mz-head, [data-fui-avoid]' }); } catch (e) { /* decoration only */ } }
   }

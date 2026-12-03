@@ -101,6 +101,7 @@
     <div class="mz-pad" id="pad"></div>
     <p class="mz-pad-read" id="pad-read"></p>
     <h3 class="fui-label fui-label--strong mz-sub">Modok</h3>
+    <label class="mz-segs"><span class="fui-label">Profil</span><select class="mz-input" id="mod-profile" aria-label="ModKit profil"></select></label>
     <div class="mz-mods" id="mods"></div>
     <div class="mz-segs"><span class="fui-label">Betöltés</span><div id="load-seg"></div></div>
 
@@ -115,6 +116,8 @@
     </div>
     <pre class="mz-pre mz-cmd" id="cmd"></pre>
     <ul class="mz-notes" id="cmd-notes"></ul>
+    <h3 class="fui-label fui-label--strong mz-sub">Indítások</h3>
+    <ul class="mz-launches" id="launches" aria-live="polite"></ul>
   </section>
 
   <!-- 04 FUTÁS: what is running -->
@@ -125,7 +128,10 @@
     <div class="mz-run__grid">
       <div class="mz-cards" id="sessions" aria-live="polite"></div>
       <div class="mz-side">
-        <h3 class="fui-label fui-label--strong">Éjszakai hajtómű</h3>
+        <div class="mz-andon-head"><h3 class="fui-label fui-label--strong">Kapcsolt · vrg-link</h3>
+          <button type="button" class="fui-btn mz-andon-all" id="andon-all" title="Minden élő, kapcsolt munkamenet futó körét leállítja">■ MINDENT LEÁLLÍT</button></div>
+        <ul class="mz-linked" id="linked" aria-live="polite"></ul>
+        <h3 class="fui-label fui-label--strong mz-sub">Éjszakai hajtómű</h3>
         <div id="night"></div>
         <h3 class="fui-label fui-label--strong mz-sub">Divergencia</h3>
         <ul class="mz-sig" id="signals"></ul>
