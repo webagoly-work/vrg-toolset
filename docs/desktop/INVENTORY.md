@@ -5,7 +5,7 @@
 
 | Source | Rows |
 |---|---:|
-| START registry (launcher/vrg-menu.json) | 190 |
+| START registry (launcher/vrg-menu.json) | 189 |
 | Features map (notes/features, outside git) | 105 |
 | VRG Irányítópult (Dashboard/) | 104 |
 | Varler Console pages | 51 |
@@ -18,9 +18,9 @@
 | Shared libraries | 11 |
 | Docs packs + GO phrases | 35 |
 | Top-level folders + launcher parts | 37 |
-| **Total** | **698** |
+| **Total** | **697** |
 
-## START registry (launcher/vrg-menu.json) (190)
+## START registry (launcher/vrg-menu.json) (189)
 
 | id | name | where | kind | group | note |
 |---|---|---|---|---|---|
@@ -35,8 +35,7 @@
 | `menu:tool:9` | VRG BuildTree | START 9 · {repo}\Modder\vrg-buildtree.html | start.tool | tools | modder |
 | `menu:tool:0` | VRG Vendor | START 0 · {repo}\vrg-vendor.html | start.tool | tools | külső komponensek |
 | `menu:tool:T` | Solomon Gömb | START T · {repo}\Solomon\dist\vrg-solomon.html | start.tool | tools | a tudás három jelzése |
-| `menu:tool:B` | VRG UI Kit galéria | START B · {repo}\shared\vrg-ui-kit\gallery.html | start.tool | tools | komponensek, témák, sűrűség |
-| `menu:tool:D` | FUI galéria | START D · {repo}\shared\fui\gallery.html | start.tool | tools | új tervezési rendszer: HUD, izometria, XY-pad |
+| `menu:tool:B` | Galériák | START B · | start.tool | tools | a két tervezési rendszer: VRG UI Kit, FUI |
 | `menu:tool:K` | VRG Kódváros | START K · {repo}\CodeCity\dist\vrg-codecity.html | start.tool | tools | a kód 3D városként |
 | `menu:tool:M` | VRG Térkép | START M · C:\Windows\System32\rundll32.exe | start.tool | tools | Magyarország offline · 3D · címkereső · munkák (J) · időjárás (W) |
 | `menu:proj:P` | Planner | START P (submenu) | start.project | projects | build · teszt · gyro |
