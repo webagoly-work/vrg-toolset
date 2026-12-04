@@ -373,7 +373,7 @@ object ReviewFeature : VrgFeature {
     @Composable
     private fun ItemRow(it: ReviewItem, unread: Boolean, archivedRow: Boolean, onClick: () -> Unit) {
         Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(8.dp).background(if (unread) Melyviz.glow else Melyviz.water, CircleShape)
+            Box(Modifier.size(8.dp).background(if (unread) Melyviz.glow else Melyviz.surface, CircleShape)
                 .semantics { contentDescription = if (unread) "olvasatlan" else "" })
             Column(Modifier.weight(1f).padding(start = 8.dp)) {
                 Text(it.title, style = Melyviz.label.copy(color = if (archivedRow) Melyviz.faint else Melyviz.ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
