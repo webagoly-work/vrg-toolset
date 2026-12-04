@@ -74,6 +74,7 @@ dependencies {
     implementation(project(":feature-apps"))
     implementation(project(":feature-claude"))
     implementation(project(":feature-mezo"))     // WP M75 Mező
+    implementation(project(":feature-review"))   // WP M74 Átnézés
     implementation(project(":feature-pcwin"))
     implementation(project(":feature-sketch"))
     implementation(project(":feature-pager"))

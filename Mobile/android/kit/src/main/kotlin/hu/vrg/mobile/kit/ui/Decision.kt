@@ -28,7 +28,7 @@ import hu.vrg.mobile.kit.theme.vrgBorder
 // The decision card (WP M75 Mező; M74 Átnézés reuses it, MULTI-LEVEL-CONTROL §4.4): a question, its A/B/C choices with the default
 // outlined, a note, and Döntöm. Two steps on purpose: a letter is only picked by a tap, and nothing is sent until Döntöm, so a
 // pocket tap cannot stop a run or start one. The card never decides by itself and never re-sends: the caller sends and shows what
-// came back in [status].
+// came back in [status]. The note can be dictated (🎤, P10): the text lands in the field, where it can be read and fixed first.
 
 /** One choice. [acts] = it changes something on the PC (stop, start): marked ⚠ on its chip. */
 data class DecisionChoice(val key: String, val label: String, val default: Boolean = false, val acts: Boolean = false)
@@ -55,6 +55,9 @@ fun DecisionCard(
 ) {
     var picked by remember(title, question) { mutableStateOf<String?>(null) }
     var note by remember(title, question) { mutableStateOf("") }
+    var noMic by remember { mutableStateOf(false) }
+    // 🎤 (P10): the phone's speech service fills the note, added after what is typed; still nothing is sent before Döntöm
+    val dictate = rememberDictation("Mondd a megjegyzést") { said -> note = (if (note.isBlank()) said else note.trimEnd() + " " + said).take(200) }
     val shape = RoundedCornerShape(Melyviz.radius)
     Column(modifier.fillMaxWidth().padding(top = 10.dp).background(Melyviz.surface, shape).vrgBorder(1.dp, Melyviz.sand, shape).padding(12.dp)) {
         if (badge.isNotEmpty()) Text(badge, style = Melyviz.small.copy(letterSpacing = 1.4.sp, color = Melyviz.sand))
@@ -83,7 +86,9 @@ fun DecisionCard(
             VrgChip(if (p == null) "Döntöm (válassz betűt)" else "Döntöm: $p", enabled = p != null && status != DecisionStatus.Sent) {
                 if (p != null) onDecide(p, note.trim())
             }
+            VrgChip("🎤 Diktálás", enabled = status != DecisionStatus.Sent) { noMic = !dictate() }
         }
+        if (noMic) Text("Ezen a telefonon nincs beszédfelismerő; írd be a megjegyzést.", style = Melyviz.small, modifier = Modifier.padding(top = 4.dp))
         val line = when (status) {
             DecisionStatus.Open -> null
             DecisionStatus.Sent -> "Elküldve, a PC válaszára vár…"

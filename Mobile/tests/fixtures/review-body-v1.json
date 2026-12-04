@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "from": "relay",
+  "seq": 8,
+  "t": 1796369460000,
+  "type": "review.body",
+  "payload": {
+    "ok": true,
+    "id": "ri-20261204-0605-decisions-381c2f",
+    "sha256": "381c2f0c8c2341a513d0f973db36cd83e5e83f3f6c70d6bb011865e8d73dfb75",
+    "md": "# Próba döntések\n\n## Open\n\n| # | Question | A | B | C |\n|---|---|---|---|---|\n| FX-Q1 | Mehet a reggeli összefoglaló a telefonra? | **Igen**, minden reggel | Csak hétköznap | Nem |\n| FX-Q2 | Melyik nevet használjuk? | Átnézés | **B (recommended)**: Áttekintés | Review |\n"
+  }
+}

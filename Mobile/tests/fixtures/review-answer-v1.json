@@ -1,0 +1,12 @@
+{
+  "format": "vrg-review-answer",
+  "version": 1,
+  "item": "ri-20261204-0605-decisions-381c2f",
+  "itemSha": "381c2f0c8c2341a513d0f973db36cd83e5e83f3f6c70d6bb011865e8d73dfb75",
+  "decision": "FX-Q1",
+  "option": "B",
+  "note": "csak hétköznap",
+  "device": "Teszt telefon",
+  "at": "2026-12-04T07:30:00.000Z",
+  "nonce": "0123456789abcdef01234567"
+}

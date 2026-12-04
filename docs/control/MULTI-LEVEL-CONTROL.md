@@ -361,6 +361,11 @@ decisions answered from the phone, written back after a PC confirm (CTL-Q1 B). L
 runs approved from the phone (the first form is built: Vezérlőmező P9 VM-31, a pack offered on the PC page and started from the
 Mező, M75).
 
+**Built (2026-12-04, Vezérlőmező P10):** VZ-02 … VZ-07 of milestone 3, on the recommended answers to CTL-Q1, Q2, Q6 and Q7 (the
+rows are kept open in `docs/control/DECISIONS.md`, which the phone can now answer). Two deviations: bodies come over the paired
+socket (`review.body`), not by a ticket on a GET route; and the Döntésnapló's one-tap confirm is START C → N → 8 for now. Not built:
+VZ-01 (an H: intake), VZ-08, the Hajtómű panel (VZ-13), the D-90 switches. See `docs/mobile/WP/M74.md`.
+
 ---
 
 ## 5. Review of the two milestones

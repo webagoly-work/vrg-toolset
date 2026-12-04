@@ -15,10 +15,10 @@ object FeatureIcons {
         // Futtatás (run)
         "launch" to "launch", "apps" to "apps", "ports" to "ports", "city" to "city", "pulse" to "pulse",
         "desk" to "desk", "sheets" to "sheets", "devlap" to "devlap",
-        "mezo" to "desk",   // M75: the Vezérlőmező board; the Asztal's glyph until a glyph of its own is drawn in shared/fenyjel/icons.js
+        "mezo" to "mezo",   // M75: the Vezérlőmező board, its own ◈ since Vezérlőmező P10
         // Tudás (know)
         "notes" to "notes", "notebook" to "fuzet", "stack" to "stack", "archive" to "archive", "sphere" to "sphere", "claude" to "claude",
-        "catalog" to "catalog", "web" to "web",
+        "catalog" to "catalog", "web" to "web", "review" to "review",   // M74 Átnézés
         // Tervezés (plan)
         "planner" to "planner", "sketch" to "sketch", "photo" to "photo", "map" to "map",
         // Anyag és pénz (stock)

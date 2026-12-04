@@ -194,6 +194,8 @@ rem Kepernyo (WP M13): Node only, ports 47397-47399, plays test frames, captures
 "%NODE_EXE%" "Mobile\tests\relay-screen.js"
 rem App archive (WP M61): Node only, a fake adb and temporary folders, touches no phone
 "%NODE_EXE%" "Mobile\tests\app-archive.js"
+rem Atnezes (WP M74): Node only, port 47388, a temporary review folder
+"%NODE_EXE%" "Mobile\tests\relay-review.js"
 rem Playwright: portable in Full\tools\playwright, its Chromium in .\browsers (no node_modules in the repo)
 set "PW_DIR=%REPO%\..\tools\playwright"
 if exist "%PW_DIR%\node_modules\playwright" set "NODE_PATH=%PW_DIR%\node_modules"

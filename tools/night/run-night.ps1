@@ -409,7 +409,7 @@ if ($Role -eq 'quality' -and -not $DryRun) { [IO.File]::WriteAllText($QualDone, 
 if ($Role -eq 'observer' -and -not $DryRun -and -not $Smoke -and -not $Only) {
   # the morning files onto the M12 board, so VRG Mobile lists them (Atadas); waits for the relay until 11:00
   Write-Log 'pushing the morning files to the phone board' 'Cyan'
-  & node (Join-Path $Here 'push-to-phone.js') --night --until 11:00 2>&1 | ForEach-Object { Write-Log ([string]$_) }
+  & node (Join-Path (Split-Path $Here -Parent) 'review\push.js') --night --until 11:00 2>&1 | ForEach-Object { Write-Log ([string]$_) }
 }
 Write-Log ("=== night $Role finished") 'Cyan'
 } finally {

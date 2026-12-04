@@ -133,6 +133,10 @@ object Catalogue {
         "mezo", "Mező", "A PC Vezérlőmezője a telefonon: mi vár rád, az előrepülés, az éjszaka; elakadt kör leállítása, a PC-n felajánlott csomag indítása.",
         "◈", Group.CONTROL, Stage.BETA, "M75", setOf(Need.RELAY),
     )
+    val REVIEW = FeatureInfo(
+        "review", "Átnézés", "A PC-ről küldött .md anyagok olvasása, és a bennük lévő A/B/C döntések megválaszolása; a válasz a PC-n megerősítve kerül a döntés alá.",
+        "⚖", Group.CONTROL, Stage.BETA, "M74", setOf(Need.RELAY),
+    )
     val DEVLAP = FeatureInfo(
         "devlap", "DevLap", "A fejlesztés állása egy lapon: Haladás, Claude, Értesítések, Gyorsjegyzet és Archívum, hogy egy munkát gyorsan folytathass.",
         "⧉", Group.WORK, Stage.BETA, "M66", setOf(Need.INTERNET, Need.GITHUB),
@@ -233,7 +237,7 @@ object Catalogue {
     val ALL: List<FeatureInfo> = listOf(
         DESK, SHEETS,
         AIRDECK, LAUNCH, DROP, SCREEN, PCWIN,
-        PAIR, ACCOUNT, NET, PAGER, TAG, WATCH, RADAR, CLAUDE, MEZO, DEVLAP,
+        PAIR, ACCOUNT, NET, PAGER, TAG, WATCH, RADAR, CLAUDE, MEZO, REVIEW, DEVLAP,
         SKETCH, PHOTO, NOTEBOOK,
         PLANNER, CALC, INVENTORY, WORKFLOW, MAP, WEATHER, WEB,
         PULSE, SPHERE, CITY, STACK, ARCHIVE, APPS, NOTES, PORTS, INBOX,

@@ -354,8 +354,8 @@
             { "key": "2", "name": "Planner projekt", "exe": "cmd.exe", "args": ["/k", "call \"{claude}\""], "cwd": "{planner}", "needs": "{claude}" },
             { "key": "3", "name": "Inventory projekt", "exe": "cmd.exe", "args": ["/k", "call \"{claude}\""], "cwd": "{inventory}", "needs": "{claude}" },
             { "key": "B", "name": "Bernard", "hint": "a Tanács főművezetője", "exe": "cmd.exe", "args": ["/k", "call \"{claude}\" --agent bernard"], "cwd": "{repo}", "needs": "{claude}" },
-            { "key": "N", "name": "Éjszakai munka", "hint": "felügyelet nélküli átnézés: minőség + megfigyelő", "menu": {
-                "title": "ÉJSZAKAI MUNKA", "subtitle": "tools\\night · állapot: {full}\\night",
+            { "key": "N", "name": "Hajtómű (éjszakai munka)", "hint": "felügyelet nélküli átnézés: minőség + megfigyelő; Átnézés a telefonon", "menu": {
+                "title": "HAJTÓMŰ · ÉJSZAKAI MUNKA", "subtitle": "tools\\night · állapot: {full}\\night",
                 "note": "Két munkamenet dolgozik részenként, saját worktree-ben (wt/night-quality, wt/night-observer); semmi nem kerül a main-re vagy a GitHubra. Újraindítva ott folytatja, ahol abbahagyta.",
                 "items": [
                   { "key": "1", "name": "Indítás (zárás 07:00)", "hint": "két lap a Windows Terminalban", "exe": "{repo}\\tools\\night\\start-night.cmd", "args": ["07:00"], "cwd": "{repo}\\tools\\night" },
@@ -363,9 +363,15 @@
                       { "exe": "powershell.exe", "args": ["-NoProfile", "-Command", "foreach ($r in 'quality','observer') { '== ' + $r; $f = '{full}\\night\\logs\\' + $r + '\\driver.log'; if (Test-Path $f) { Get-Content $f -Tail 10 } else { '(no log yet)' } }"] } ] },
                   { "key": "3", "name": "Leállítás a rész végén", "hint": "STOP jel; a záró jelentés még lefut", "cwd": "{repo}", "steps": [
                       { "exe": "powershell.exe", "args": ["-NoProfile", "-Command", "New-Item -ItemType Directory -Force '{full}\\night\\state' | Out-Null; New-Item -ItemType File -Force '{full}\\night\\state\\STOP' | Out-Null; 'STOP set: the current parts finish, then the closing reports run.'"] } ] },
-                  { "key": "4", "name": "Reggeli anyag a telefonra", "hint": "a relay Átadás táblájára (O → 7 fusson)", "cwd": "{repo}", "steps": [
-                      { "exe": "{node}", "args": ["{repo}\\tools\\night\\push-to-phone.js", "--night", "--until", "11:00"] } ] },
-                  { "key": "5", "name": "Jelentések mappája", "folder": "{repo}\\docs\\night-review" }
+                  { "key": "4", "name": "Reggeli anyag a telefonra", "hint": "VRG Mobile Átnézés (inbox\\review)", "cwd": "{repo}", "steps": [
+                      { "exe": "{node}", "args": ["{repo}\\tools\\review\\push.js", "--night", "--until", "11:00"] } ] },
+                  { "key": "5", "name": "Jelentések mappája", "folder": "{repo}\\docs\\night-review" },
+                  { "key": "6", "name": "Döntések a telefonra", "hint": "docs\\control\\DECISIONS.md, A/B/C kártyák", "cwd": "{repo}", "steps": [
+                      { "exe": "{node}", "args": ["{repo}\\tools\\review\\push.js", "{repo}\\docs\\control\\DECISIONS.md"] } ] },
+                  { "key": "7", "name": "Átnézés: telefonos válaszok", "hint": "mi vár a PC-re", "cwd": "{repo}", "steps": [
+                      { "exe": "{node}", "args": ["{repo}\\tools\\review\\apply.js"] } ] },
+                  { "key": "8", "name": "Átnézés: válaszok beírása", "hint": "megerősítés: sor a döntés alá + egyfájlos commit", "cwd": "{repo}", "steps": [
+                      { "exe": "{node}", "args": ["{repo}\\tools\\review\\apply.js", "--all"] } ] }
                 ] } },
             { "key": "D", "name": "Saját driver készítése", "hint": "felügyelet nélküli, többfutásos munka: spec-mappa, tools\\driver", "cwd": "{repo}", "window": true,
               "steps": [{ "exe": "{node}", "args": ["tools\\driver\\new-driver.js"] }] }

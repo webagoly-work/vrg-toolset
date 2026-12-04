@@ -118,6 +118,12 @@
 //   from the board at 127.0.0.1:8820); mezo.answer {id, sha, choice A|B|C, note?} -> mezo.answered {ok, applied, hu}. Trusted phones
 //   only, OFF unless --mezo (RELAY_MEZO=1); the board re-checks every answer against the sha the phone was shown.
 //
+// CHANGED 4 Dec — Átnézés, the review channel (MULTI-LEVEL-CONTROL VZ-03, WP M74; rules in relay-review.js). review.list ->
+//   review {ok, items, roots}; review.body {id} -> review.body {ok, sha256, md}; review.answer {item, itemSha, decision, option, note,
+//   nonce} -> review.answered {ok, state:'held'} (held for the PC: tools/review/apply.js writes it back); review.seen, review.browse,
+//   review.request {root, rel} -> review.requested. Trusted phones only; always on, like the board: the folder holds only what this
+//   PC pushed (tools/review/push.js). A new item reaches the phones as {type:'review', payload:{id, kind, title}}.
+//
 // CHANGED 12 Nov — Claude, Remote Control sessions on this PC from the phone (VRG Mobile, WP M22; rules in relay-claude.js).
 //   * claude.list -> claude {ok, on, folders:[{key,name,hint}], accounts, sessions:[{id,name,folder,account,started,url,alive}]};
 //     claude.start {folder, account?} -> claude.started {ok, session, waiting} | {ok:false, reason}; claude.stop {id} ->
@@ -161,6 +167,7 @@ const claude = require('./relay-claude');
 const files = require('./relay-files');
 const sys = require('./relay-sys');
 const mezo = require('./relay-mezo');
+const review = require('./relay-review');
 
 const DEFAULT_PORT = 47291;
 const MAX_TRIES = 8;                       // 47291..47298
@@ -340,6 +347,7 @@ const server = http.createServer(safeHttp((req, res) => {
       notify: true,
       files: FILES,
       mezo: MEZO,
+      review: true,
       app: 'varler-phone-relay',
       v: 3
     });
@@ -895,6 +903,12 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
+    if (m && to === 'relay' && REVIEW_TYPES.has(m.type)) {
+      if (roleOf(ws) !== PHONE) return;
+      onReviewMessage(ws, ip, m.type, (m.payload && typeof m.payload === 'object') ? m.payload : {});
+      return;
+    }
+
     if (m && to === 'relay' && MEZO_TYPES.has(m.type)) {
       if (roleOf(ws) !== PHONE) return;
       onMezoMessage(ws, ip, m.type, (m.payload && typeof m.payload === 'object') ? m.payload : {});
@@ -1115,6 +1129,52 @@ function onMezoMessage(ws, ip, type, p) {
   }, fail);
 }
 
+/* ---- Átnézés: the review channel (relay-review.js has the rules; tools/review/apply.js writes answers back) ---- */
+
+const REVIEW_TYPES = new Set(['review.list', 'review.body', 'review.answer', 'review.seen', 'review.browse', 'review.request']);
+const REVIEW_ANSWER = { 'review.list': 'review', 'review.body': 'review.body', 'review.answer': 'review.answered',
+  'review.seen': 'review.seen', 'review.browse': 'review.browse', 'review.request': 'review.requested' };
+const REVIEW = review.createReview();
+
+function onReviewMessage(ws, ip, type, p) {
+  const answer = payload => { if (ws.readyState === ws.OPEN) ws.send(fromRelay(REVIEW_ANSWER[type], payload)); };
+  if (!isTrusted(ws)) {
+    answer({ ok: false, trusted: false,
+      reason: 'Párosítás kell: a PC-n nyisd meg a http://localhost:' + server.address().port + '/pair oldalt, és olvasd be a QR-t.' });
+    return;
+  }
+  try {
+    if (type === 'review.list') { answer(REVIEW.list()); return; }
+    if (type === 'review.body') { answer(REVIEW.body(p.id)); return; }
+    if (type === 'review.seen') { answer(REVIEW.seen(p.id)); return; }
+    if (type === 'review.browse') { answer(REVIEW.browse(p)); return; }
+    if (type === 'review.request') {
+      const r = REVIEW.request(p);
+      console.log(`  [atnezes] keres (${ip}): ${String(p.root || '').slice(0, 10)}/${String(p.rel || '').slice(0, 60)}  ${r.ok ? r.id : r.reason}`);
+      answer(r);
+      return;
+    }
+    const me = PAIRS.list().find(x => x.id === ws.__pairId);
+    const r = REVIEW.answer(p, (me && me.device) || ws.__pairId || 'telefon');
+    console.log(`  [atnezes] valasz (${ip}): ${String(p.decision || '').slice(0, 20)} ${String(p.option || '').slice(0, 1)}  ${r.ok ? r.state : r.reason}`);
+    answer(r);
+  } catch (err) {
+    answer({ ok: false, reason: 'Hiba a relében: ' + err.message });
+  }
+}
+
+// new items, to the trusted phones (push.js writes the folder; this looks every 5 s)
+REVIEW.scan();
+setInterval(() => {
+  let fresh = [];
+  try { fresh = REVIEW.scan(); } catch (e) { return; }
+  for (const it of fresh) {
+    console.log(`  [atnezes] uj tetel: ${it.id}`);
+    const raw = fromRelay('review', it);
+    for (const c of clients) if (c.readyState === c.OPEN && roleOf(c) === PHONE && isTrusted(c)) c.send(raw);
+  }
+}, 5000).unref();
+
 /* ---- PC ablakok: the work folders, read-only (relay-files.js has the rules) ---------------- */
 
 const FILES_TYPES = new Set(['files.list', 'files.read', 'files.copy']);
@@ -1299,6 +1359,7 @@ server.on('listening', () => {
   console.log(CLAUDE ? '   Claude Remote Control a telefonról: BEKAPCSOLVA (--claude, párosított telefonnak)' : '   Claude Remote Control a telefonról: ki (indítás --claude kapcsolóval)');
   console.log(`   VRG Mobile párosítás (ezen a PC-n): http://localhost:${port}/pair`);
   console.log(`   Átadás, fájltábla (ezen a PC-n): http://localhost:${port}/board`);
+  console.log('   Átnézés (telefonra küldött .md-k): ' + REVIEW.dir);
   console.log('   Mobiladat nem jó.');
   console.log('  ===========================================');
   console.log('');

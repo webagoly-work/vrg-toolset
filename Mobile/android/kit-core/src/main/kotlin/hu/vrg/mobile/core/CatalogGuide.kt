@@ -372,6 +372,19 @@ object CatalogGuide {
             pair = "PC: Vezérlőmező (START → Vezérlőmező, 8820)",
         ),
         GuidePage(
+            id = "review", title = "Átnézés", glyph = "⚖", side = GuideSide.BOTH,
+            what = "A PC-ről a telefonra küldött .md anyagok: reggeli összefoglaló, jelentés, terv, döntések. Elolvasod, és a döntéseket A/B/C-vel megválaszolod.",
+            how = listOf(
+                "A lista napok szerint csoportosít (Ma, Tegnap, Korábban); a pötty olvasatlant, a ⚖ szám nyitott döntést jelez.",
+                "Egy tételt megnyitva felül a döntéskártyák, alatta a szöveg; az olvasott szöveg offline is megmarad.",
+                "Döntés: betű, megjegyzés (írva vagy 🎤), Döntöm. Kapcsolat nélkül is dönthetsz: a válasz vár, és magától elmegy.",
+                "A válasz a PC-n rögzül, és ott megerősítve kerül a döntés alá (START → C → N → 8); utána a kártya azt írja: alkalmazva.",
+                "Kérés a PC-ről: a GO-*.md, a docs/ és az éjszakai mappa .md fájljai közül bármelyiket ide kérheted.",
+            ),
+            needs = "a PC reléje (párosítva); a PC-n tools\\review\\push.js küldi az anyagot",
+            pair = "PC: START → C → N (Hajtómű): 4, 6, 7, 8",
+        ),
+        GuidePage(
             id = "city", title = "Kódváros online", glyph = "🏙", side = GuideSide.BOTH,
             what = "A repó kódja városként, 3D-ben, a GitHub friss állapotából. Csak az online rész látszik, a PC és a H: meghajtó nem.",
             how = listOf(

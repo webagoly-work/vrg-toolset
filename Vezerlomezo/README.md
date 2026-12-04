@@ -167,6 +167,15 @@ Tests: `test/launch.test.js`, `test/link.test.js`, `launcher/test/ticket-selftes
   under the buttons says what is offered, or which pack the phone started last and its note. The phone never sees the request.
 - **Blocks for every mod**: vrg-band and vrg-link have `blocks.json` too, so the Modok station lists blocks under each of them.
 
+## P10: the review loop (Átnézés, M74)
+
+- **Push to the phone**: `node tools/review/push.js <file.md> …` (START C → N → 4 the morning set, 6 `docs/control/DECISIONS.md`).
+  Each file becomes a review item in `H:\VRG\Full\inbox\review`; a decisions file carries its open Q rows as A/B/C cards.
+- **Answer on the phone**, in VRG Mobile's Átnézés (the same decision card as the Mező, now with 🎤). The answer is held on the PC.
+- **Confirm on the PC**: START C → N → 7 lists what waits, 8 writes it under its question through the Stack's write gateway and
+  commits that file alone (`node tools/review/apply.js --all`).
+- The Mező has its own ◈ glyph on the phone.
+
 ## Next (from the plan)
 
-Also open: M74 Átnézés (the briefs on the phone, reusing the decision card).
+The CTL decisions (`docs/control/DECISIONS.md`, answerable from the phone now); the Hajtómű panel and `driver.*` (VZ-09, VZ-13).
