@@ -200,8 +200,11 @@ object MezoFeature : VrgFeature {
                         v == null && loading -> Line("Olvasás…")
                         v == null -> { Line(if (silent) NO_ANSWER else "Még nincs tükör.", warn = true); Row(Modifier.padding(vertical = 6.dp)) { VrgChip("⟳ Újra") { refresh() } } }
                         !v.trusted -> Gate(v.reason ?: "Párosítás kell.", host)
-                        !v.ok || v.mirror == null -> { Line(v.reason ?: "A Vezérlőmező nem válaszol.", warn = true); Row(Modifier.padding(vertical = 6.dp)) { VrgChip("⟳ Frissítés") { refresh() } } }
-                        else -> Mirror(v.mirror)
+                        else -> {
+                            val m = v.mirror   // a property of another module: no smart cast, so a local
+                            if (!v.ok || m == null) { Line(v.reason ?: "A Vezérlőmező nem válaszol.", warn = true); Row(Modifier.padding(vertical = 6.dp)) { VrgChip("⟳ Frissítés") { refresh() } } }
+                            else Mirror(m)
+                        }
                     }
                 }
             }
