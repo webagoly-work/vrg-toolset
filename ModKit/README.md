@@ -20,11 +20,17 @@ Each folder here is one mod: `.claude-plugin/plugin.json`, `hooks/hooks.json`, t
 | fixes | a `.cmd` / `.bat` written with LF: rewritten with CRLF after the write, and Claude is told | "Batch files must be written with CRLF" |
 | runs | `tools/check-start.js` after `launcher/vrg-menu.json` changes, `tools/check-catalog.js` after `vrg-catalog.json`; the output goes to Claude, the verdict to the status line | "update vrg-menu.json in the same change and run check-start" |
 | warns | a move / rename of a folder that holds the session's own directory | "never cd the Bash tool into a folder that is about to move" |
+| refuses | a Write / Edit / NotebookEdit outside the launch pack's writable folders, and a shell command matching its deny patterns, when the session was started with a fence (`VRG_FENCE`, written by the Vezérlőmező's launch; TEMP stays writable; an unreadable fence file refuses writes) | the pack's Kerítés (Vezérlőmező P8) |
+
+**Blocks.** Each row above is a block with a stable id (`blocks.json`, `vrg-modkit-blocks` v1): `ps1-ascii`, `dead-paths`,
+`backup-cd` 🔒, `commit-secrets` 🔒, `crlf`, `registry-checks`, `move-warn`, `fence` 🔒. The option `off` (a comma list) switches
+unlocked blocks off; the locked ones ignore it. A launch pack or a profile sets it (`mods.off` / `off`), the Vezérlőmező passes it
+as `pluginConfigs["vrg-guard"].options.off`. A test keeps `blocks.json` and `hooks/rules.ts` naming the same ids.
 
 The repo rules act only inside a VRG checkout (a folder with `launcher/vrg-menu.json`); the backup rule acts everywhere. If a check
 itself throws, the call goes on unchecked and a toast says so: a bug in the guard never stops the work.
 
-Settings (Claude Code's config menu, or `pluginConfigs` in settings): `vrg-guard.backupRoot`, `vrg-guard.registryChecks`,
+Settings (Claude Code's config menu, or `pluginConfigs` in settings): `vrg-guard.backupRoot`, `vrg-guard.registryChecks`, `vrg-guard.off`,
 `vrg-band.workRoot`, `vrg-band.backupRoot`.
 
 ## Install on H: (once)
@@ -54,5 +60,5 @@ build (that folder is gitignored by the engine). The tests use POSIX paths: on L
 
 ## Next
 
-Step 2 adds `/go`, `/handoff`, `/archive`; step 3 turns this folder into the builder: `blocks/` + `profiles/` (`vrg-modkit` v1) +
-`build.js`, and an entry in `launcher/vrg-menu.json` / `vrg-catalog.json` once there is something to launch.
+Step 2 adds `/go`, `/handoff`, `/archive`. Step 3, the builder, started in Vezérlőmező P8 as blocks without code generation:
+`profiles/` + each mod's `blocks.json`, picked in the Modok station. Open: blocks for `vrg-band` and `vrg-link`.

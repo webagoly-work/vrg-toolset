@@ -61,8 +61,15 @@ function createSources({ repo, full, accountsDir = {} }) {
     return safe(() => {
       const dir = path.join(repo, 'ModKit');
       return nodeFs.readdirSync(dir, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => readJson(path.join(dir, d.name, '.claude-plugin', 'plugin.json')))
-        .filter(m => m && typeof m.name === 'string').map(m => ({ name: m.name, version: String(m.version || ''), description: String(m.description || '').slice(0, 240) }));
+        .filter(m => m && typeof m.name === 'string').map(m => ({ name: m.name, version: String(m.version || ''), description: String(m.description || '').slice(0, 240), blocks: blocksOf(dir, m.name) }));
     }, []);
+  }
+
+  // ---- P8: a mod's blocks (ModKit/<mod>/blocks.json, vrg-modkit-blocks v1): [{ id, hu, locked }]; none → []
+  function blocksOf(dir, name) {
+    const b = /^[a-z0-9-]{1,64}$/.test(name) ? readJson(path.join(dir, name, 'blocks.json')) : null;
+    if (!b || b.format !== 'vrg-modkit-blocks' || b.version !== 1 || !Array.isArray(b.blocks)) return [];
+    return b.blocks.filter(x => x && /^[a-z0-9-]{1,40}$/.test(x.id)).slice(0, 32).map(x => ({ id: x.id, hu: String(x.hu || x.id).slice(0, 160), locked: x.locked === true }));
   }
 
   // ---- ModKit profiles (VM-09): ModKit/profiles/*.json, { format: 'vrg-mod-profile', version: 1, id, title, note, use, load };
@@ -72,8 +79,21 @@ function createSources({ repo, full, accountsDir = {} }) {
       const dir = path.join(repo, 'ModKit', 'profiles');
       return nodeFs.readdirSync(dir).filter(n => n.endsWith('.json')).sort().map(n => readJson(path.join(dir, n)))
         .filter(p => p && p.format === 'vrg-mod-profile' && p.version === 1 && /^[a-z0-9-]{1,64}$/.test(p.id) && Array.isArray(p.use) && p.use.every(m => typeof m === 'string' && /^[a-z0-9-]{1,64}$/.test(m)))
-        .map(p => ({ id: p.id, title: String(p.title || p.id).slice(0, 80), note: String(p.note || '').slice(0, 300), use: p.use.slice(0, 12), load: p.load === 'plugin-dir' ? 'plugin-dir' : 'installed' }));
+        .map(p => ({ id: p.id, title: String(p.title || p.id).slice(0, 80), note: String(p.note || '').slice(0, 300), use: p.use.slice(0, 12), load: p.load === 'plugin-dir' ? 'plugin-dir' : 'installed',
+          off: offMap(p.off) }));   // P8: the blocks this profile switches off, per mod
     }, []);
+  }
+
+  // P8: { mod: [block ids] } in a safe shape (the launch checks the ids against the mod's blocks.json)
+  function offMap(v) {
+    const out = {};
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+    for (const [k, ids] of Object.entries(v).slice(0, 12)) {
+      if (!/^[a-z0-9-]{1,64}$/.test(k) || !Array.isArray(ids)) continue;
+      const ok = ids.filter(x => typeof x === 'string' && /^[a-z0-9-]{1,40}$/.test(x)).slice(0, 16);
+      if (ok.length) out[k] = ok;
+    }
+    return out;
   }
 
   // ---- the Path view's env: hook names and start modes from the settings files (names only, as the Vezérlő's kokpit.env)

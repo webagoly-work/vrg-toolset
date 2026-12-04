@@ -128,3 +128,87 @@ test('outside a VRG checkout the repo rules stand aside', async ($, on) => {
   const r = await $.tool.call({ tool: 'Write', file_path: `${ROOT}/x.ps1`, content: 'Write-Host "Kész"\n' })
   expect(r.deny).toBeUndefined()
 })
+
+// ------------------------------------------------------------ the launch pack's fence (Vezérlőmező P8)
+const FENCE = '/vrg/Full/control/tickets/20261204-101500-abcd.fence.json'
+function fenced(on: On, fence: unknown, files: Record<string, string> = {}): World {
+  const w = world(on, { [FENCE]: typeof fence === 'string' ? fence : JSON.stringify(fence), ...files })
+  const env: Record<string, string> = { VRG_FENCE: FENCE, TEMP: '/tmp/vrg' }
+  on('env.get', (_, e) => ({ value: env[e.name] }))
+  return w
+}
+const FENCE_OK = { format: 'vrg-fence', version: 1, ticket: '20261204-101500-abcd', pack: 'go-mobile', writable: [`${ROOT}/.claude/worktrees/m16`], deny: ['git push*', 'gh *'] }
+
+test('fence: a write outside the writable folders is refused; inside, and in the temp folder, it goes on', async ($, on) => {
+  const w = fenced(on, FENCE_OK)
+  const out = await $.tool.call({ tool: 'Write', file_path: `${ROOT}/Mobile/x.txt`, content: 'x' })
+  expect(String(out.deny)).toMatch(/outside the fence of the launch pack "go-mobile"/)
+  const twin = await $.tool.call({ tool: 'Write', file_path: `${ROOT}/.claude/worktrees/m16x/a.txt`, content: 'x' })
+  expect(twin.deny).toBeDefined()   // a sibling folder whose name only starts the same is outside
+  const inside = await $.tool.call({ tool: 'Write', file_path: `${ROOT}/.claude/worktrees/m16/Mobile/a.txt`, content: 'x' })
+  expect(inside.deny).toBeUndefined()
+  const tmp = await $.tool.call({ tool: 'Write', file_path: '/tmp/vrg/scratch.txt', content: 'x' })
+  expect(tmp.deny).toBeUndefined()
+  const nb = await $.tool.call({ tool: 'NotebookEdit', notebook_path: `${ROOT}/x.ipynb`, new_source: 'x' })
+  expect(nb.deny).toBeDefined()
+  expect(w.tools).toEqual(['Write', 'Write'])
+})
+
+test('fence: a denied command is refused in any segment of the line; the rest runs', async ($, on) => {
+  const w = fenced(on, FENCE_OK)
+  for (const c of ['git push origin main', 'cd x && git push', 'npm test; gh pr create', 'GIT_TRACE=1 git push'])
+    expect(String((await $.tool.call({ tool: 'Bash', command: c })).deny)).toMatch(/forbids "(git push\*|gh \*)"/)
+  const ok = await $.tool.call({ tool: 'Bash', command: 'git status && git log -1 --format=%s' })
+  expect(ok.deny).toBeUndefined()
+  const near = await $.tool.call({ tool: 'Bash', command: 'echo git push' })
+  expect(near.deny).toBeUndefined()
+  expect(w.tools).toEqual(['Bash', 'Bash'])
+})
+
+test('fence: a read-only pack refuses every write but the temp folder; a broken fence file fails closed for writes', async ($, on) => {
+  fenced(on, { ...FENCE_OK, writable: [] })
+  const ro = await $.tool.call({ tool: 'Write', file_path: `${ROOT}/a.txt`, content: 'x' })
+  expect(String(ro.deny)).toMatch(/read-only/)
+  expect((await $.tool.call({ tool: 'Write', file_path: '/tmp/vrg/a.txt', content: 'x' })).deny).toBeUndefined()
+})
+
+test('fence: a fence file that is not a vrg-fence v1 refuses writes and says why; commands are left to Claude Code', async ($, on) => {
+  fenced(on, { format: 'vrg-fence', version: 2, writable: [], deny: [] })
+  const r = await $.tool.call({ tool: 'Write', file_path: `${ROOT}/.claude/worktrees/m16/a.txt`, content: 'x' })
+  expect(String(r.deny)).toMatch(/not a vrg-fence v1/)
+  expect((await $.tool.call({ tool: 'Bash', command: 'git push' })).deny).toBeUndefined()
+})
+
+test('no VRG_FENCE: no fence (the earlier rules alone)', async ($, on) => {
+  const w = world(on, {})
+  on('env.get', () => ({ value: undefined }))
+  const r = await $.tool.call({ tool: 'Write', file_path: `${ROOT}/anywhere/a.txt`, content: 'x' })
+  expect(r.deny).toBeUndefined()
+  expect((await $.tool.call({ tool: 'Bash', command: 'git push' })).deny).toBeUndefined()
+  expect(w.tools).toEqual(['Write', 'Bash'])
+})
+
+// ------------------------------------------------------------ blocks: the option `off` (Vezérlőmező P8)
+test('blocks: off = crlf,move-warn,registry-checks switches those off; locked ones in the list stay on', { options: { off: 'crlf, registry-checks,backup-cd,commit-secrets,nonsense' } }, async ($, on) => {
+  const w = world(on, {}, ['.env'])
+  await $.tool.call({ tool: 'Write', file_path: `${ROOT}/launcher/go.cmd`, content: '@echo off\necho hi\n' })
+  expect(w.written[`${ROOT}/launcher/go.cmd`]).toBeUndefined()   // crlf off: the LF file is left as written
+  await $.tool.call({ tool: 'Write', file_path: `${ROOT}/launcher/vrg-menu.json`, content: '{}' })
+  expect(w.ran.some(a => a.join(' ').includes('check-start.js'))).toBe(false)
+  expect((await $.tool.call({ tool: 'Bash', command: 'cd /h/VRG/Backup/code/x.git' })).deny).toBeDefined()   // locked
+  expect(String((await $.tool.call({ tool: 'Bash', command: 'git commit -m x' })).deny)).toMatch(/\.env/)   // locked
+  const ps = await $.tool.call({ tool: 'Write', file_path: `${ROOT}/launcher/x.ps1`, content: 'Write-Host "Kész"\n' })
+  expect(ps.deny).toBeDefined()   // not in the list: still on
+})
+
+test('blocks: off = ps1-ascii,dead-paths lets those writes through', { options: { off: 'ps1-ascii,dead-paths' } }, async ($, on) => {
+  const w = world(on, {})
+  expect((await $.tool.call({ tool: 'Write', file_path: `${ROOT}/launcher/x.ps1`, content: 'Write-Host "Kész"\n' })).deny).toBeUndefined()
+  expect((await $.tool.call({ tool: 'Write', file_path: `${ROOT}/tools/n.js`, content: "const p = 'H:\\\\cwebuser\\\\x'\n" })).deny).toBeUndefined()
+  expect(w.tools).toEqual(['Write', 'Write'])
+})
+
+test('blocks: off = fence is ignored (locked): the pack\'s fence holds', { options: { off: 'fence' } }, async ($, on) => {
+  fenced(on, FENCE_OK)
+  expect((await $.tool.call({ tool: 'Write', file_path: `${ROOT}/Mobile/x.txt`, content: 'x' })).deny).toBeDefined()
+})

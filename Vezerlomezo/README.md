@@ -63,7 +63,7 @@ accepted; a `cwd` with `..` or an absolute path falls back to `.`; a file of ano
 | `lib/runs.js` · `lib/learn.js` | P4: revisions and run records · proposals |
 | `lib/workpoint.js` · `lib/stack.js` · `lib/telemetry.js` · `lib/agents.js` | P6: work point files · Stack anchors · night telemetry · `claude agents` |
 | `lib/contain.js` · `contain/start.js` · `voice-bridge.js` · `lib/mirror.js` | P7: the karantén staging · the bootstrap inside the Sandbox · the Asztal's voice over HTTP · the phone's mirror |
-| `test/` | `model.test.js`, `lib.test.js`, `serve.test.js`, `launch.test.js`, `link.test.js`, `rules.test.js`, `lanes.test.js`, `learn.test.js`, `p6.test.js`, `p7.test.js` (`node --test Vezerlomezo/test/*.test.js`), `verify.js` (all of it + headless) |
+| `test/` | `model.test.js`, `lib.test.js`, `serve.test.js`, `launch.test.js`, `link.test.js`, `rules.test.js`, `lanes.test.js`, `learn.test.js`, `p6.test.js`, `p7.test.js`, `p8.test.js` (`node --test Vezerlomezo/test/*.test.js`), `verify.js` (all of it + headless) |
 
 ## P2: launch, link, andon
 
@@ -143,6 +143,20 @@ Tests: `test/launch.test.js`, `test/link.test.js`, `launcher/test/ticket-selftes
   side is WP M75 (`docs/mobile/WP/M75.md`).
 - Fixtures: `fixtures/contain/` (a finished run with a patch, one still running).
 
+## P8: fences and blocks
+
+- **Kerítés** per pack: the pack's `fence.writable` (folders, as tokens `{workpoint}`, `{cwd}`, `{repo}`, `{full}` with an
+  optional sub-path, or an absolute Windows path) and `fence.deny` (command patterns, `*` = anything) are resolved on the
+  chosen work line and listed in the Kerítés panel; + írható / + tiltás add, × removes. A `..`, a quote, a drive root or
+  `Backup\code` is refused (▲, preflight `fence` NO-GO). An empty writable list means a read-only session.
+- At launch the fence goes two ways: `<id>.fence.json` (`vrg-fence` v1, `VRG_FENCE` in the tab) for **vrg-guard 0.2.0**, which
+  refuses Write / Edit / NotebookEdit outside the writable folders (TEMP stays writable) and a denied command; and
+  `permissions.deny` (`Bash(…)`, `PowerShell(…)`) in the session's settings, which Claude Code holds even without the mod.
+  A karantén pack gets only the deny settings.
+- **Blocks**: vrg-guard's rules are blocks (`ModKit/vrg-guard/blocks.json`). Under the mod in the Modok station, untick one to
+  switch it off for this pack (`mods.off`); a profile can carry `off` too. The locked ones (🔒 `backup-cd`, `commit-secrets`,
+  `fence`) stay on. The preflight lists what is off; the launch passes it as the mod's `off` option.
+
 ## Next (from the plan)
 
-Also open: per-pack fences enforced by vrg-guard, the ModKit block builder, the phone side of E10 (M75), M74 Átnézés.
+Also open: the phone side of E10 (M75), M74 Átnézés, blocks for vrg-band and vrg-link.

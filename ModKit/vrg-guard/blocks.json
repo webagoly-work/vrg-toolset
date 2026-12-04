@@ -1,0 +1,16 @@
+{
+  "format": "vrg-modkit-blocks",
+  "version": 1,
+  "mod": "vrg-guard",
+  "note": "vrg-guard's rules as blocks: a ModKit profile or a launch pack may switch an unlocked one off (the option `off`, passed in the session's settings as pluginConfigs). Locked blocks guard against loss and leaks and stay on.",
+  "blocks": [
+    { "id": "ps1-ascii", "hu": "ASCII PowerShell: BOM nélküli .ps1 nem kaphat ékezetet" },
+    { "id": "crlf", "hu": "CRLF: az LF-es .cmd / .bat írás után CRLF-re javul" },
+    { "id": "dead-paths", "hu": "Régi H:-utak: nem kerülhet új fájlba megszűnt út" },
+    { "id": "backup-cd", "hu": "Backup repók: nincs cd a csupasz backup repókba", "locked": true },
+    { "id": "commit-secrets", "hu": "Commit: titok, kulcs vagy 5 MB fölötti fájl nem mehet be", "locked": true },
+    { "id": "registry-checks", "hu": "Nyilvántartás: vrg-menu / vrg-catalog után check-start / check-catalog fut" },
+    { "id": "move-warn", "hu": "Mappaáthelyezés: figyelmeztet, ha a munkamenet saját mappáját mozgatná" },
+    { "id": "fence", "hu": "Kerítés: a csomag írható mappái és tiltott parancsai (VRG_FENCE)", "locked": true }
+  ]
+}

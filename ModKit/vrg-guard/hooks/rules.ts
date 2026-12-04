@@ -155,3 +155,67 @@ export const movesAncestorOf = (command: string, cwd: string): string[] => {
   const paths = command.match(/[A-Za-z]:[\\/][^"'\s;|&]*/g) || []
   return paths.filter(p => isUnder(cwd, p))
 }
+
+// ---------------------------------------------------------------- the launch pack's fence (Vezérlőmező P8)
+// A session the Vezérlőmező launched carries VRG_FENCE = its <ticket>.fence.json (vrg-fence v1): the folders it may write and
+// the commands it may not run. The settings' permissions.deny holds the same commands in Claude Code itself; the writable part
+// is held only here.
+
+export type Fence = { pack: string; writable: string[]; deny: string[] }
+
+/** The fence file's text → the fence, or null when it is not a vrg-fence v1 (a stranger format is never guessed at). */
+export const fenceOf = (text: string): Fence | null => {
+  let o: unknown
+  try {
+    o = JSON.parse(text)
+  } catch {
+    return null
+  }
+  const f = o as { format?: unknown; version?: unknown; pack?: unknown; writable?: unknown; deny?: unknown }
+  if (!f || f.format !== 'vrg-fence' || f.version !== 1) return null
+  const strs = (v: unknown): string[] | null => (Array.isArray(v) && v.every(x => typeof x === 'string') ? (v as string[]) : null)
+  const writable = strs(f.writable)
+  const deny = strs(f.deny)
+  if (!writable || !deny) return null
+  return { pack: typeof f.pack === 'string' ? f.pack : '', writable, deny }
+}
+
+/** The folders a write may land in that `p` is not beneath; null when `p` is inside one of `roots`. */
+export const outsideFence = (p: string, roots: string[]): boolean => !roots.some(r => isUnder(fromGitBash(p), r))
+
+/** A deny pattern as a regular expression: `*` is any text, the rest literal; the whole command segment must match. */
+export const denyRe = (pattern: string): RegExp =>
+  new RegExp('^' + pattern.trim().replace(/\s+/g, ' ').split('*').map(s => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$')
+
+/** The simple commands of a command line: split at && || ; | and line breaks, leading VAR=value words and `&` taken off. */
+export const commandSegments = (command: string): string[] =>
+  command
+    .split(/&&|\|\||[;\n|]/)
+    .map(s => s.trim().replace(/^&\s*/, '').replace(/^(?:[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|\S*)\s+)+/, '').replace(/\s+/g, ' '))
+    .filter(Boolean)
+
+/** The first deny pattern a command line runs into, or null. */
+export const deniedBy = (command: string, deny: string[]): string | null => {
+  const segs = commandSegments(command)
+  for (const d of deny) {
+    const re = denyRe(d)
+    if (segs.some(s => re.test(s))) return d
+  }
+  return null
+}
+
+// ---------------------------------------------------------------- blocks (Vezérlőmező P8, ModKit/vrg-guard/blocks.json)
+// Every rule above is a block with a stable id. The option `off` (a comma list) switches unlocked blocks off for one session;
+// locked ones (against loss and leaks) and unknown ids are ignored.
+
+export const BLOCK_IDS = ['ps1-ascii', 'crlf', 'dead-paths', 'backup-cd', 'commit-secrets', 'registry-checks', 'move-warn', 'fence'] as const
+export type BlockId = (typeof BLOCK_IDS)[number]
+export const LOCKED: ReadonlySet<string> = new Set(['backup-cd', 'commit-secrets', 'fence'])
+
+/** The option's text → the blocks that are off (known and unlocked only). */
+export const offBlocks = (raw: unknown): Set<BlockId> =>
+  new Set(
+    String(raw ?? '')
+      .split(/[\s,;]+/)
+      .filter((id): id is BlockId => (BLOCK_IDS as readonly string[]).includes(id) && !LOCKED.has(id)),
+  )

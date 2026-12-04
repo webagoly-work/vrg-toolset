@@ -21,7 +21,7 @@ test('makeTicket: paths come from the work line and ModKit, never from the pack'
   assert.equal(r.ticket.dir, WL.find(w => w.id === 'wt:m65-round2').path + '\\Mobile');
   assert.deepEqual(r.ticket.plugins, ['H:\\VRG\\Full\\Planner_VRG_U100\\ModKit\\vrg-guard']);
   assert.equal(r.ticket.configDir, 'H:\\VRG\\Full\\home\\claude-account-b');
-  assert.deepEqual(r.settings, { effortLevel: 'high' });
+  assert.deepEqual(r.settings, { effortLevel: 'high', permissions: { deny: ['Bash(git push --force*)', 'Bash(git reset --hard*)', 'PowerShell(git push --force*)', 'PowerShell(git reset --hard*)'] } });   // P8: the default fence's commands
   assert.equal(r.prompt, base.promptText);
   assert.ok(!JSON.stringify(r.ticket).includes('világ'), 'the prompt is not in the ticket');
 });

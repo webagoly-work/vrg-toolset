@@ -72,6 +72,40 @@ async function headless() {
       mir.preflight && mir.preflight.pack === s0.pack && mir.preflight.verdict === s0.verdict && mir.preflight.checks.length === s0.checks.length
         ? ok(tag + 'the mirror carries the page\'s preflight (' + s0.pack + ', ' + s0.verdict + ')') : bad(tag + 'mirror preflight ' + JSON.stringify(mir.preflight));
 
+      // P8: the Kerítés panel shows the fence resolved on this work line, and editing it moves the preflight's fence row
+      {
+        const rows = () => page.evaluate(() => [...document.querySelectorAll('#fence .mz-fence-row')].map(r => (r.dataset.kind || r.dataset.state) + ':' + r.textContent.trim()));
+        const fenceRow = async () => (await st()).checks.find(c => c.startsWith('fence:'));
+        const r0 = await rows();
+        r0.some(r => /^writable:✎ [A-Z]:\\/.test(r)) ? ok(tag + 'Kerítés: the writable token shows as this work line\'s folder') : bad(tag + 'fence rows ' + JSON.stringify(r0));
+        await page.fill('#fence-add', 'H:\\');
+        await page.click('#fence-add-w');
+        const r1 = await rows();
+        (r1.some(r => r.startsWith('alert:▲')) && (await fenceRow()) === 'fence:nogo') ? ok(tag + 'a drive root as writable: ▲ in the panel, fence NO-GO') : bad(tag + 'fence nogo ' + JSON.stringify(r1) + ' ' + (await fenceRow()));
+        const n = r1.filter(r => r.startsWith('writable:')).length;
+        await page.click('#fence .mz-fence-row[data-kind="writable"]:nth-of-type(' + n + ') .mz-x');
+        const back = await fenceRow();
+        back !== 'fence:nogo' ? ok(tag + '× takes it out again (' + back + ')') : bad(tag + 'fence still ' + back);
+        const ink = await page.evaluate(() => { const x = document.querySelector('#fence .mz-x'); return x ? getComputedStyle(x).minWidth : ''; });
+        ink === '28px' ? ok(tag + 'the × buttons are 28 px targets') : bad(tag + '× min-width ' + ink);
+      }
+
+      // P8: the Modok station shows vrg-guard's blocks; unticking one lists it in the preflight, a locked one cannot be unticked
+      {
+        const guardOn = await page.evaluate(() => VRGMezoPage.state().pack.mods.use.includes('vrg-guard'));
+        if (!guardOn) await page.evaluate(() => { const i = [...document.querySelectorAll('#mods .mz-mod input')].find(x => x.closest('label').textContent.startsWith('vrg-guard')); i.click(); });
+        const crlf = '#mods .mz-blocks[data-mod="vrg-guard"] input[data-block="crlf"]';
+        const lock = await page.$eval('#mods .mz-blocks[data-mod="vrg-guard"] input[data-block="fence"]', e => e.disabled && e.checked).catch(() => null);
+        lock ? ok(tag + 'Modok: the locked fence block is ticked and cannot be changed') : bad(tag + 'fence block ' + lock);
+        await page.click(crlf);
+        const s1 = await page.evaluate(() => { const S = VRGMezoPage.state(); return { off: S.pack.mods.off, row: (S.checks.find(c => c.id === 'blocksOff') || {}).hu }; });
+        (s1.off && s1.off['vrg-guard'] && s1.off['vrg-guard'].includes('crlf') && /crlf/.test(s1.row || '')) ? ok(tag + 'unticking crlf switches it off for this pack and the preflight says so') : bad(tag + 'blocks off ' + JSON.stringify(s1));
+        await page.click(crlf);
+        const s2 = await page.evaluate(() => { const S = VRGMezoPage.state(); return [S.pack.mods.off, S.checks.some(c => c.id === 'blocksOff')]; });
+        (!s2[0] && !s2[1]) ? ok(tag + 'ticking it again leaves no off map behind') : bad(tag + 'off map left ' + JSON.stringify(s2));
+        if (!guardOn) await page.evaluate(() => { const i = [...document.querySelectorAll('#mods .mz-mod input')].find(x => x.closest('label').textContent.startsWith('vrg-guard')); i.click(); });
+      }
+
       const hscroll = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       hscroll > 1 ? bad(tag + 'horizontal scroll of ' + hscroll + ' px') : ok(tag + 'no horizontal page scroll');
 
@@ -108,7 +142,8 @@ async function headless() {
       const stopBtn = await page.$('#linked [data-andon]');
       if (!stopBtn) bad(tag + 'no ■ Állj button on a working linked session');
       else {
-        await stopBtn.click(); await page.waitForTimeout(400);
+        await stopBtn.click();
+        await page.waitForFunction(() => [...document.querySelectorAll('#linked .fui-chip')].some(c => c.textContent === 'LEÁLLÍTÁS…'), null, { timeout: 3000 }).catch(() => null);
         const t = await page.$eval('#toast', e => e.textContent);
         const pend = await page.$$eval('#linked .fui-chip', n => n.map(c => c.textContent));
         /Leállítás kérve: 1/.test(t) && pend.includes('LEÁLLÍTÁS…') ? ok(tag + '■ Állj sends the andon (the card shows LEÁLLÍTÁS…)') : bad(tag + 'andon: ' + t + ' / ' + pend.join(','));

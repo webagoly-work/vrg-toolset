@@ -240,11 +240,30 @@
       el('pre', { text: cl.commands.join('\n') }),
       el('button', { type: 'button', class: 'fui-btn', id: 'merge-copy', text: '⧉ Parancsok', onclick: () => copy(cl.commands.join('\n'), 'Az összefésülés parancsai') }));
   }
+  // P8: the pack's fence as this work line makes it (M.fenceResolve), editable: × takes an entry out, the field adds one.
+  // vrg-guard holds the writable folders, Claude Code's permissions.deny the commands; the preflight's "fence" row judges it.
+  let fenceInput = null;
   function renderFence() {
     const f = $('fence'); f.replaceChildren();
-    const wp = M.workpointOf(S.pack, S.wl);
-    for (const p of S.pack.fence.writable) f.append(el('span', { title: 'Írható' }, '✎ ' + p.replace('{workpoint}', wp ? wp.path : '{workpoint}')));
-    for (const d of S.pack.fence.deny) f.append(el('span', { class: 'deny', title: 'Tiltott parancs (a vrg-guard és a csomag)' }, '⊘ ' + d));
+    const fz = M.fenceResolve(S.pack, S.wl);
+    const drop = (key, i) => () => { S.pack.fence[key] = S.pack.fence[key].filter((_, j) => j !== i); changed(true); };
+    const x = (key, i, what) => el('button', { type: 'button', class: 'mz-x', 'aria-label': what + ' törlése', title: 'Törlés a csomagból', onclick: drop(key, i) }, '×');
+    const one = p => M.fenceResolve(Object.assign({}, S.pack, { fence: { writable: [p], deny: [] } }), S.wl).writable[0];
+    S.pack.fence.writable.forEach((p, i) => f.append(el('div', { class: 'mz-fence-row', 'data-kind': 'writable' },
+      el('span', { title: 'Írható: ' + p }, '✎ ' + (one(p) || p)), x('writable', i, p))));
+    if (!S.pack.fence.writable.length) f.append(el('div', { class: 'mz-fence-row', 'data-kind': 'readonly' }, el('span', { text: '✎ sehová (csak olvasható; a temp mappa marad)' })));
+    S.pack.fence.deny.forEach((d, i) => f.append(el('div', { class: 'mz-fence-row', 'data-kind': 'deny' }, el('span', { class: 'deny', title: 'Tiltott parancs (a Claude Code engedélyei és a vrg-guard)' }, '⊘ ' + d), x('deny', i, d))));
+    for (const pr of fz.problems) f.append(el('div', { class: 'mz-fence-row', 'data-state': 'alert' }, el('span', { text: '▲ ' + pr })));
+    if (!fenceInput) fenceInput = el('input', { type: 'text', class: 'mz-input', id: 'fence-add', maxlength: '200', placeholder: '{workpoint}\\Mobile  ·  git push*', 'aria-label': 'Kerítés: új írható mappa vagy tiltott parancs' });
+    const add = key => () => {
+      const v = fenceInput.value.trim();
+      if (!v) return;
+      if (!S.pack.fence[key].includes(v)) S.pack.fence[key] = S.pack.fence[key].concat(v).slice(0, key === 'writable' ? 12 : 24);
+      fenceInput.value = ''; changed(true);
+    };
+    f.append(el('div', { class: 'mz-fence-add' }, fenceInput,
+      el('button', { type: 'button', class: 'fui-btn', id: 'fence-add-w', onclick: add('writable') }, '+ írható'),
+      el('button', { type: 'button', class: 'fui-btn', id: 'fence-add-d', onclick: add('deny') }, '+ tiltás')));
   }
 
   // ------------------------------------------------------------------ 02 MIT
@@ -420,6 +439,20 @@
         S.pack.mods.use = e.target.checked ? [...new Set(S.pack.mods.use.concat(n))] : S.pack.mods.use.filter(x => x !== n); S.pack.mods.profile = ''; changed(true);
       } });
       box.append(el('label', { class: 'mz-mod' }, cb, el('span', {}, n + (m ? ' ' + m.version : ' — nincs a ModKitben'), el('small', { text: m ? m.description : '' }))));
+      // P8: the mod's blocks (blocks.json): untick to switch one off for this pack; locked ones stay on
+      if (m && m.blocks && m.blocks.length && S.pack.mods.use.includes(n)) {
+        const off = new Set((S.pack.mods.off || {})[n] || []);
+        box.append(el('div', { class: 'mz-blocks', 'data-mod': n }, ...m.blocks.map(b => el('label', { class: 'mz-block', 'data-locked': String(b.locked), title: b.locked ? 'Zárolt: mindig be van kapcsolva.' : 'Kikapcsolható ennél a csomagnál.' },
+          el('input', { type: 'checkbox', 'data-block': b.id, checked: b.locked || !off.has(b.id), disabled: b.locked, onchange: e => {
+            const now = new Set((S.pack.mods.off || {})[n] || []);
+            if (e.target.checked) now.delete(b.id); else now.add(b.id);
+            S.pack.mods.off = Object.assign({}, S.pack.mods.off || {}, { [n]: [...now].sort() });
+            if (!now.size) delete S.pack.mods.off[n];
+            if (!Object.keys(S.pack.mods.off).length) delete S.pack.mods.off;   // an empty choice leaves the pack (and its revision) as it was
+            changed(true);
+          } }),
+          el('span', { text: (b.locked ? '🔒 ' : '') + b.id }), el('small', { text: b.hu })))));
+      }
     }
   }
   // P7 E10: the phone's mirror shows the pack and preflight this page shows (the board itself has no pack); sent when it changes

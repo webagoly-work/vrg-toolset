@@ -282,7 +282,7 @@ function createServer(opts = {}) {
 
   const tokenOk = t => typeof t === 'string' && t.length === token.length && crypto.timingSafeEqual(Buffer.from(t), Buffer.from(token));
   // the preflight again, here, from this server's own facts: what the page saw is not trusted
-  const modDirs = () => src.mods().map(m => ({ name: m.name, dir: path.join(o.repo, 'ModKit', m.name) }));
+  const modDirs = () => src.mods().map(m => ({ name: m.name, dir: path.join(o.repo, 'ModKit', m.name), blocks: m.blocks || [] }));
   async function launch(body) {
     if (!body || !tokenOk(body.token)) return { ok: false, hu: 'Érvénytelen jelző: töltsd újra a lapot.' };
     const pack = M.readPack(body.pack);

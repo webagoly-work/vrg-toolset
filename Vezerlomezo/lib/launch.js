@@ -1,6 +1,7 @@
 // launch.js — Vezérlőmező P2 (VM-07): a launch pack becomes a ticket, and the ticket opens a terminal tab running claude.
 //   const L = require('./launch.js')
-//   L.makeTicket({ pack, worklines, accountsDir, repo, mods, promptText, now, rand }) → { ok, ticket, settings, prompt } | { ok:false, hu }
+//   L.makeTicket({ pack, worklines, accountsDir, repo, mods: [{ name, dir, blocks? }], promptText, now, rand }) → { ok, ticket, settings, prompt, fence } | { ok:false, hu }
+//     P8: the pack's fence → ticket.fence, <id>.fence.json (vrg-fence v1, for vrg-guard) and settings.permissions.deny (both shells)
 //   L.write(dir, made, fs?) → { ticketPath, promptPath, settingsPath }
 //   L.spawnArgs(repo, ticketPath) → [exe, args]  (powershell -File launcher\vrg-ticket.ps1 -Ticket <path>)
 //
@@ -37,6 +38,8 @@ function makeTicket({ pack, worklines, accountsDir = {}, repo, mods = [], prompt
   if (text.length > MAX_PROMPT) return { ok: false, hu: 'A prompt túl hosszú (' + text.length + ' > ' + MAX_PROMPT + ' karakter).' };
 
   const dir = wl.kind === 'free' ? wl.path : M.joinWin(wl.path, p.workpoint.cwd);
+  const fz = M.fenceResolve(p, worklines);   // P8: the pack's fence on this work line
+  if (fz.problems.length) return { ok: false, hu: 'Kerítés: ' + fz.problems.join('; ') + '.' };
   const known = new Map(mods.map(m => [m.name, m.dir]));
   const plugins = [];
   if (p.mods.load === 'plugin-dir' && !boxed) {   // no mod goes into the sandbox
@@ -57,8 +60,21 @@ function makeTicket({ pack, worklines, accountsDir = {}, repo, mods = [], prompt
     pack: p.id, title: p.title, workline: wl.id, dir, branch: wl.branch || '',
     account: p.session.account, configDir, model: p.session.model, effort: p.session.effort, permissionMode: p.session.permissionMode,
     target: p.session.target, worktreePath: wl.path, plugins, repo: repo || '', promptFile: id + '.prompt.md', settingsFile: id + '.settings.json', promptChars: text.length,
+    // P8: in the Sandbox the VM is the fence (its paths are not the host's); only the denied commands go in, as settings
+    fence: { writable: boxed ? [] : fz.writable, deny: fz.deny }, fenceFile: boxed ? null : id + '.fence.json',
   };
-  return { ok: true, ticket, prompt: text, settings: { effortLevel: p.session.effort } };
+  const settings = { effortLevel: p.session.effort };
+  if (fz.deny.length) settings.permissions = { deny: M.fenceDenyRules(fz.deny) };
+  // P8: switched-off blocks reach the mod as its option `off`, under both names Claude Code keys it by (installed @vrg, --plugin-dir)
+  const bo = boxed ? { off: {} } : M.blocksOff(p, mods);
+  const offKeys = Object.keys(bo.off);
+  if (offKeys.length) {
+    settings.pluginConfigs = {};
+    for (const m of offKeys) for (const k of [m, m + '@vrg']) settings.pluginConfigs[k] = { options: { off: bo.off[m].join(',') } };
+  }
+  ticket.blocksOff = bo.off;
+  const fence = boxed ? null : { format: 'vrg-fence', version: 1, ticket: id, pack: p.id, writable: fz.writable, deny: fz.deny };
+  return { ok: true, ticket, prompt: text, settings, fence };
 }
 
 function write(dir, made, fs = nodeFs) {
@@ -68,8 +84,10 @@ function write(dir, made, fs = nodeFs) {
   const promptPath = path.join(dir, t.promptFile), settingsPath = path.join(dir, t.settingsFile), ticketPath = path.join(dir, t.id + '.json');
   fs.writeFileSync(promptPath, made.prompt, 'utf8');
   fs.writeFileSync(settingsPath, JSON.stringify(made.settings) + '\n', 'utf8');
+  const fencePath = t.fenceFile && made.fence ? path.join(dir, t.fenceFile) : null;   // P8: vrg-guard reads it (VRG_FENCE)
+  if (fencePath) fs.writeFileSync(fencePath, JSON.stringify(made.fence, null, 2) + '\n', 'utf8');
   fs.writeFileSync(ticketPath, JSON.stringify(t, null, 2) + '\n', 'utf8');   // the ticket last: the script reads it as "ready"
-  return { ticketPath, promptPath, settingsPath };
+  return { ticketPath, promptPath, settingsPath, fencePath };
 }
 
 function spawnArgs(repo, ticketPath) {

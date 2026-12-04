@@ -7,13 +7,23 @@
 //   fix      a .cmd / .bat written with LF endings is rewritten with CRLF after the write
 //   run      after vrg-menu.json / vrg-catalog.json changes: check-start.js / check-catalog.js, the result to Claude
 //   warn     a move/rename of a folder that holds the session's own directory
+// Each rule is a block (blocks.json); the option `off` switches unlocked ones off for a session (a ModKit profile or a launch
+// pack sets it through the ticket's settings, pluginConfigs). Locked: backup-cd, commit-secrets, fence.
+//   fence    a session the Vezérlőmező launched (VRG_FENCE = its vrg-fence v1 file): a write outside the pack's writable folders
+//            (and the temp folder) is refused, and so is a command matching one of its deny patterns (P8)
 //
-// Every rule but the backup one acts only inside a VRG checkout (a folder with launcher/vrg-menu.json).
+// Every rule but the backup one and the fence acts only inside a VRG checkout (a folder with launcher/vrg-menu.json).
 
 import type { EngineInterface, Register, ToolCallResult } from 'claude-code'
 
 import {
+  type BlockId,
   checksFor,
+  offBlocks,
+  deniedBy,
+  type Fence,
+  fenceOf,
+  outsideFence,
   deadPathExempt,
   entersBackup,
   gitIntent,
@@ -33,10 +43,46 @@ import {
 
 type Repo = { root: string; isVrg: boolean } | null
 type FileCall = { file_path: string; content?: string; old_string?: string; new_string?: string; replace_all?: boolean }
-type Settings = { backupRoot: string; runChecks: boolean }
+type Settings = { backupRoot: string; runChecks: boolean; off: Set<BlockId> }
 
 const P = 'vrg-guard'
-const settings: Settings = { backupRoot: 'H:/VRG/Backup/code', runChecks: true }
+const settings: Settings = { backupRoot: 'H:/VRG/Backup/code', runChecks: true, off: new Set() }
+/** A block is on unless the session's option `off` names it (locked blocks never are: rules.ts offBlocks). */
+const isOn = (id: BlockId): boolean => !settings.off.has(id)
+
+// ------------------------------------------------------------ the pack's fence (Vezérlőmező P8)
+// Read once per load. VRG_FENCE set but the file unreadable or not a vrg-fence v1: the guard fails closed for writes (the
+// Founder chose a fence for this session) and says why; commands stay with Claude Code's own permissions.deny.
+type FenceState = { fence: Fence | null; broken: string; temp: string[] }
+let fenceCache: Promise<FenceState> | null = null
+
+async function loadFence($: EngineInterface): Promise<FenceState> {
+  const temp: string[] = []
+  for (const v of [await $.env.get('TEMP').catch(() => undefined), await $.env.get('TMP').catch(() => undefined), await $.env.get('TMPDIR').catch(() => undefined)]) {
+    if (v) temp.push(v)
+  }
+  const file = (await $.env.get('VRG_FENCE').catch(() => undefined)) ?? ''
+  if (!file) return { fence: null, broken: '', temp }
+  const text = await readOr($, file)
+  const fence = fenceOf(text)
+  if (!fence) return { fence: null, broken: `the fence file ${file} is missing or not a vrg-fence v1`, temp }
+  return { fence, broken: '', temp }
+}
+
+function fenceOfSession($: EngineInterface): Promise<FenceState> {
+  fenceCache ??= loadFence($)
+  return fenceCache
+}
+
+/** Why a write to `path` is refused by the pack's fence, or null. */
+async function fenceWrite($: EngineInterface, path: string): Promise<string | null> {
+  const f = await fenceOfSession($)
+  if (f.broken) return `${P}: ${f.broken}; writes are refused until the session is started again from the Vezérlőmező.`
+  if (!f.fence) return null
+  if (!outsideFence(path, [...f.fence.writable, ...f.temp])) return null
+  const where = f.fence.writable.length ? f.fence.writable.join(' ; ') : 'nowhere: this pack is read-only'
+  return `${P}: ${path} is outside the fence of the launch pack "${f.fence.pack}" (writable: ${where}). Do not retry it elsewhere; say in your answer what you would have written.`
+}
 
 // The repo of the session's directory, looked up once per load.
 let repoCache: Promise<Repo> | null = null
@@ -80,6 +126,8 @@ async function nodeFor($: EngineInterface, root: string): Promise<string> {
 
 // ------------------------------------------------------------ file writes (Write, Edit)
 async function onFile($: EngineInterface, e: FileCall, isWrite: boolean, next: () => Promise<ToolCallResult>): Promise<ToolCallResult> {
+  const fenced = await fenceWrite($, e.file_path)
+  if (fenced) return { deny: fenced }
   const r = await repoOf($)
   if (!r?.isVrg) return next()
   const rel = relTo(e.file_path, r.root)
@@ -92,12 +140,12 @@ async function onFile($: EngineInterface, e: FileCall, isWrite: boolean, next: (
       ? before.split(e.old_string ?? '').join(e.new_string ?? '')
       : before.replace(e.old_string ?? '', () => e.new_string ?? '')
 
-  if (isPs1(rel)) {
+  if (isOn('ps1-ascii') && isPs1(rel)) {
     const why = ps1Problem(before, after)
     if (why) return { deny: `${P}: ${rel}: ${why}` }
   }
 
-  if (!deadPathExempt(rel)) {
+  if (isOn('dead-paths') && !deadPathExempt(rel)) {
     const dead = newDeadPaths(before, after)
     if (dead.length) {
       return { deny: `${P}: ${rel} would gain an old path that no longer resolves: ${dead.join('; ')}. Use the current layout (CLAUDE.md, Drive layout).` }
@@ -109,7 +157,7 @@ async function onFile($: EngineInterface, e: FileCall, isWrite: boolean, next: (
 
   const context: string[] = []
 
-  if (isBatch(rel)) {
+  if (isOn('crlf') && isBatch(rel)) {
     const now = await readOr($, e.file_path)
     if (hasLoneLF(now)) {
       await $.fs.write(e.file_path, toCRLF(now))
@@ -118,7 +166,7 @@ async function onFile($: EngineInterface, e: FileCall, isWrite: boolean, next: (
     }
   }
 
-  if (settings.runChecks) {
+  if (settings.runChecks && isOn('registry-checks')) {
     for (const script of checksFor(rel)) {
       const node = await nodeFor($, r.root)
       try {
@@ -139,6 +187,9 @@ async function onFile($: EngineInterface, e: FileCall, isWrite: boolean, next: (
 
 // ------------------------------------------------------------ shell commands (Bash, PowerShell)
 async function onShell($: EngineInterface, command: string, next: () => Promise<ToolCallResult>): Promise<ToolCallResult> {
+  const f = await fenceOfSession($)
+  const hit = f.fence ? deniedBy(command, f.fence.deny) : null
+  if (hit) return { deny: `${P}: the launch pack "${f.fence?.pack}" forbids "${hit}" in this session. Do not work around it; say in your answer what you would have run.` }
   if (entersBackup(command, settings.backupRoot)) {
     return {
       deny: `${P}: ${settings.backupRoot} holds the bare backup repos: BACKUP pushes to them, nobody works in them. Work in the main checkout (git rev-parse --show-toplevel to confirm). Read-only git -C <repo>.git commands need no cd.`,
@@ -149,7 +200,7 @@ async function onShell($: EngineInterface, command: string, next: () => Promise<
   const context: string[] = []
 
   const cwd = await $.session.cwd()
-  const held = movesAncestorOf(command, cwd)
+  const held = isOn('move-warn') ? movesAncestorOf(command, cwd) : []
   if (held.length) {
     context.push(`${P}: this command moves or renames ${held.join(', ')}, which holds the session's own directory: the shell holds a handle there, so the move can fail with "access denied". Move from a shell outside the folder (CLAUDE.md, moving folders on H:).`)
   }
@@ -203,7 +254,9 @@ async function commitProblems($: EngineInterface, root: string, stagesAll: boole
 export const register: Register = (on, options) => {
   settings.backupRoot = String(options.backupRoot ?? settings.backupRoot)
   settings.runChecks = options.registryChecks !== false
+  settings.off = offBlocks(options.off)
   repoCache = null
+  fenceCache = null
 
   // A guard that throws lets the call go on, unchecked, and says so: a bug here must not stop the work.
   on('tool.call', { tool: 'Write' }, ($, e, next) => onFile($, e, true, () => next(e))).catch(($, e, next) => {
@@ -212,6 +265,14 @@ export const register: Register = (on, options) => {
   })
   on('tool.call', { tool: 'Edit' }, ($, e, next) => onFile($, e, false, () => next(e))).catch(($, e, next) => {
     $.ui.toast(`${P}: a check failed; the edit went on unchecked`)
+    return next(e)
+  })
+  // the fence for notebooks too (the repo rules are about scripts and code files)
+  on('tool.call', { tool: 'NotebookEdit' }, async ($, e, next) => {
+    const fenced = await fenceWrite($, e.notebook_path)
+    return fenced ? { deny: fenced } : next(e)
+  }).catch(($, e, next) => {
+    $.ui.toast(`${P}: a check failed; the notebook edit went on unchecked`)
     return next(e)
   })
   on('tool.call', { tool: 'Bash' }, ($, e, next) => onShell($, e.command, () => next(e))).catch(($, e, next) => {

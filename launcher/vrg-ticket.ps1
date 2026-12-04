@@ -7,6 +7,7 @@ The board (Vezerlomezo/serve.js, POST /api/launch) writes the ticket; this scrip
   - the folder exists, is not under Backup\code, holds no double quote
   - every --plugin-dir is a folder under <repo>\ModKit with .claude-plugin\plugin.json
   - the account folder (account B) exists
+  - the fence file (P8, vrg-fence v1) is the ticket's own; its path goes to the tab as VRG_FENCE for vrg-guard
 The prompt never goes on a command line (PowerShell 5.1 mangles quotes, a .cmd shim would read & and |): the tab sets
 VRG_TICKET=<id>, and the vrg-link mod fetches the prompt from the board once and submits it. Without vrg-link the prompt is
 put on the clipboard and the tab says so.
@@ -55,6 +56,15 @@ if (-not (Test-Path -LiteralPath $PromptPath -PathType Leaf)) { Fail 'no prompt 
 if (-not (Test-Path -LiteralPath $SettingsPath -PathType Leaf)) { Fail 'no settings file' }
 try { $set = Get-Content -Raw -Encoding UTF8 -LiteralPath $SettingsPath | ConvertFrom-Json } catch { Fail 'settings file is not JSON' }
 if ($set.effortLevel -ne $t.effort) { Fail 'the settings file does not match the ticket' }
+# P8: the pack's fence (vrg-fence v1), read by vrg-guard through VRG_FENCE; a ticket that names one must have it
+$FencePath = $null
+if ($t.fenceFile) {
+  if ($t.fenceFile -ne ($t.id + '.fence.json')) { Fail 'unexpected fence file name' }
+  $FencePath = Join-Path $TicketDir $t.fenceFile
+  if (-not (Test-Path -LiteralPath $FencePath -PathType Leaf)) { Fail 'no fence file' }
+  try { $fen = Get-Content -Raw -Encoding UTF8 -LiteralPath $FencePath | ConvertFrom-Json } catch { Fail 'the fence file is not JSON' }
+  if ($fen.format -ne 'vrg-fence' -or $fen.version -ne 1 -or $fen.ticket -ne $t.id) { Fail 'the fence file does not match the ticket' }
+}
 
 # ---- the folder
 # a karanten ticket (P7 E9) is for Windows Sandbox, staged by the board: never open it on the host
@@ -85,6 +95,7 @@ $lines = @()
 $lines += '$Host.UI.RawUI.WindowTitle = ' + (Q ('VRG ' + $t.pack))
 if ($ConfigDir) { $lines += '$env:CLAUDE_CONFIG_DIR = ' + (Q $ConfigDir) }
 $lines += '$env:VRG_TICKET = ' + (Q $t.id)
+if ($FencePath) { $lines += '$env:VRG_FENCE = ' + (Q $FencePath) }
 $lines += 'Set-Location -LiteralPath ' + (Q $Dir)
 $lines += 'Set-Clipboard -Value (Get-Content -Raw -Encoding UTF8 -LiteralPath ' + (Q $PromptPath) + ')'
 $lines += 'Write-Host ' + (Q ('VRG ticket ' + $t.id + ' - ' + $t.model + ' / ' + $t.permissionMode + ' / ' + $t.effort + '. The prompt comes in through vrg-link; without it, it is on the clipboard: Ctrl+V, Enter.'))

@@ -37,6 +37,31 @@
     return readPack({ format: 'vrg-launch', version: 1, id: 'uj', title: 'Új indítócsomag' });
   }
 
+  /** P8: { mod: [block ids] }, shapes only (sorted, so two equal choices compare equal). */
+  function offOf(v) {
+    const out = {};
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+    for (const k of Object.keys(v).sort().slice(0, 12)) {
+      if (!/^[a-z0-9-]{1,64}$/.test(k) || !Array.isArray(v[k])) continue;
+      const ids = [...new Set(v[k].filter(x => typeof x === 'string' && /^[a-z0-9-]{1,40}$/.test(x)))].sort().slice(0, 16);
+      if (ids.length) out[k] = ids;
+    }
+    return out;
+  }
+  /** P8: the blocks really switched off: known to the mod's blocks.json, not locked, and the mod in use. mods = /api/mods. */
+  function blocksOff(pack, mods) {
+    const out = {}, bad = [];
+    for (const [mod, ids] of Object.entries(pack.mods.off || {})) {
+      if (!pack.mods.use.includes(mod)) continue;
+      const m = (Array.isArray(mods) ? mods : []).find(x => x.name === mod);
+      const known = new Map(((m && m.blocks) || []).map(b => [b.id, b]));
+      const ok = ids.filter(id => known.has(id) && !known.get(id).locked);
+      for (const id of ids) if (!ok.includes(id)) bad.push(mod + ':' + id + (known.has(id) ? ' (zárolt)' : ' (ismeretlen)'));
+      if (ok.length) out[mod] = ok;
+    }
+    return { off: out, bad };
+  }
+
   // a stranger format, or a newer version, is refused (the repo's { format, version } rule)
   function readPack(obj) {
     if (!obj || typeof obj !== 'object' || obj.format !== 'vrg-launch' || obj.version !== 1) return null;
@@ -75,6 +100,9 @@
         use: (Array.isArray(mo.use) ? mo.use : KNOWN_MODS).filter(m => typeof m === 'string' && /^[a-z0-9-]{1,64}$/.test(m)).slice(0, 12),
         load: pick(mo.load, MOD_LOADS, 'installed'),
         profile: typeof mo.profile === 'string' && /^[a-z0-9-]{1,64}$/.test(mo.profile) ? mo.profile : '',   // '' = chosen by hand
+        // P8: { mod: [block ids switched off] } (ModKit/<mod>/blocks.json); the launch drops locked or unknown ids. Only when not
+        // empty, so the revision (lib/runs.js, a hash of mods) of every pack written before P8 stays the same
+        ...(Object.keys(offOf(mo.off)).length ? { off: offOf(mo.off) } : {}),
       },
       fence: {
         writable: (Array.isArray(fe.writable) ? fe.writable : ['{workpoint}']).filter(s => typeof s === 'string').map(s => s.slice(0, 200)).slice(0, 12),
@@ -150,11 +178,14 @@
   function applyProfile(pack, prof) {
     if (!prof) { pack.mods.profile = ''; return pack; }
     pack.mods.use = prof.use.slice(); pack.mods.load = prof.load === 'plugin-dir' ? 'plugin-dir' : 'installed'; pack.mods.profile = prof.id;
+    const off = offOf(prof.off);   // P8: the profile's switched-off blocks come with it
+    if (Object.keys(off).length) pack.mods.off = off; else delete pack.mods.off;
     return pack;
   }
   /** The profile the pack's mods match now (its own first), or null. */
   function profileOf(pack, profiles) {
-    const same = p => p.load === pack.mods.load && p.use.length === pack.mods.use.length && p.use.every(m => pack.mods.use.includes(m));
+    const same = p => p.load === pack.mods.load && p.use.length === pack.mods.use.length && p.use.every(m => pack.mods.use.includes(m))
+      && JSON.stringify(offOf(p.off)) === JSON.stringify(offOf(pack.mods.off));
     const list = Array.isArray(profiles) ? profiles : [];
     return list.find(p => p.id === pack.mods.profile && same(p)) || list.find(same) || null;
   }
@@ -253,6 +284,50 @@
     return chosen.slice(0, 6);
   }
 
+  // ---------------------------------------------------------------- the fence (P8)
+  // A pack's fence, made concrete for one work line: the folders the session may write (absolute) and the commands it may not
+  // run. Tokens: {workpoint} = the work line's root, {cwd} = the session's folder, {repo} = the main checkout, {full} = the folder
+  // that holds it. An absolute Windows path is taken as it is. Refused: '..', a drive root, the backup repos, a quote.
+  // The launch writes it beside the ticket (vrg-fence v1); vrg-guard holds the writable part, the settings' permissions.deny the
+  // commands (so the commands hold even without the mod).
+  const FENCE_TOKEN = /^\{(workpoint|cwd|repo|full)\}(?:[\\/](.*))?$/;
+  const FENCE_DENY = /^(?=.*[A-Za-z])[^"`$<>\r\n]{1,120}$/;
+  function fenceResolve(pack, worklines) {
+    const list = Array.isArray(worklines) ? worklines : [];
+    const wl = workpointOf(pack, list);
+    const main = list.find(w => w.isMain) || null;
+    const base = {
+      workpoint: wl ? wl.path : null,
+      cwd: wl ? joinWin(wl.path, pack.workpoint.kind === 'free' ? '.' : pack.workpoint.cwd) : null,
+      repo: main ? main.path : null,
+      full: main ? main.path.replace(/[\\/]+[^\\/]+[\\/]*$/, '') : null,
+    };
+    const writable = [], deny = [], problems = [];
+    for (const raw of pack.fence.writable) {
+      const e = String(raw).trim();
+      const m = FENCE_TOKEN.exec(e);
+      let abs = null;
+      if (m) {
+        if (!base[m[1]]) { problems.push('{' + m[1] + '}: nincs ilyen mappa ezen a gépen'); continue; }
+        abs = joinWin(base[m[1]], m[2] || '');
+      } else if (/^[A-Za-z]:[\\/]/.test(e)) abs = e.replace(/\//g, '\\');
+      else { problems.push('„' + e.slice(0, 60) + '”: sem jelző ({workpoint}, {cwd}, {repo}, {full}), sem abszolút út'); continue; }
+      abs = abs.replace(/[\\]+$/, '');
+      if (/"/.test(abs) || /(^|\\)\.\.(\\|$)/.test(abs)) problems.push(e.slice(0, 60) + ': idézőjel vagy .. nem lehet benne');
+      else if (/^[A-Za-z]:$/.test(abs)) problems.push(e.slice(0, 60) + ': egy egész meghajtó nem lehet írható');
+      else if (/\\Backup\\code(\\|$)/i.test(abs)) problems.push(e.slice(0, 60) + ': a backup repók nem írhatók');
+      else if (!writable.some(w => w.toLowerCase() === abs.toLowerCase())) writable.push(abs);
+    }
+    for (const raw of pack.fence.deny) {
+      const d = String(raw).trim();
+      if (!FENCE_DENY.test(d)) problems.push('„' + d.slice(0, 40) + '”: nem tiltható parancsminta');
+      else if (!deny.includes(d)) deny.push(d);
+    }
+    return { writable, deny, problems };
+  }
+  /** The settings' permissions.deny for the fence's commands, in both shells (as the night driver writes them). */
+  const fenceDenyRules = deny => ['Bash', 'PowerShell'].flatMap(sh => deny.map(d => sh + '(' + d + ')'));
+
   // ---------------------------------------------------------------- preflight (Go / No-Go)
   // st: { pack, worklines, request, check: E.check(pick) | null, gate: { verdict, effective } | null, mods, accounts:{ A:bool, B:bool }, anchors? }
   function preflight(st) {
@@ -302,7 +377,19 @@
       else if (Array.isArray(st.anchors) && !st.anchors.length) add('stack', 'info', 'A Stack nem adott horgonyt ehhez a kéréshez: nem kerül be semmi.');
       else add('stack', 'go', 'Stack-horgonyok: ' + (pack.prompt.stack.pick.length || Math.min(3, (st.anchors || []).length) || '?') + ' kerül a munkamenet rendszerpromptjába.');
     }
-    if (!pack.mods.use.includes('vrg-guard') && s.target !== 'felho' && !boxed) add('guard', 'warn', 'A vrg-guard nélkül indul: a CLAUDE.md szabályait semmi sem kényszeríti ki.');
+    if (!boxed && wl) {   // P8: the pack's fence, made concrete for this work line
+      const fz = fenceResolve(pack, st.worklines);
+      if (fz.problems.length) add('fence', 'nogo', 'Kerítés: ' + fz.problems.join('; ') + '.');
+      else if (!fz.writable.length) add('fence', 'info', 'Kerítés: csak olvasható munkamenet (a temp mappán kívül sehová sem írhat)' + (fz.deny.length ? '; ' + fz.deny.length + ' tiltott parancs.' : '.'));
+      else add('fence', 'go', 'Kerítés: írható ' + fz.writable.length + ' mappa' + (fz.deny.length ? ', ' + fz.deny.length + ' tiltott parancs' : '') + '.');
+    }
+    if (!boxed && st.mods) {   // P8: the guard's (or another mod's) blocks switched off for this session
+      const bo = blocksOff(pack, st.mods);
+      const list = Object.entries(bo.off).map(([m, ids]) => m + ': ' + ids.join(', '));
+      if (bo.bad.length) add('blocks', 'warn', 'Nem kapcsolható ki, ezek bekapcsolva maradnak: ' + bo.bad.join('; ') + '.');
+      if (list.length) add('blocksOff', 'info', 'Kikapcsolt blokkok: ' + list.join(' · ') + '.');
+    }
+    if (!pack.mods.use.includes('vrg-guard') && s.target !== 'felho' && !boxed) add('guard', 'warn', 'A vrg-guard nélkül indul: a CLAUDE.md szabályait és a kerítés írható részét semmi sem tartja (a tiltott parancsokat a Claude Code maga tiltja).');
     if (s.model === 'haiku' && (s.effort === 'xhigh' || s.effort === 'max')) add('effort', 'info', 'Haiku nagyon mély gondolkodással: ritkán éri meg.');
     if (st.accounts && st.accounts[s.account] === false && !boxed) add('account', 'warn', 'A(z) ' + s.account + ' fiók mappája nincs meg ezen a gépen.');
     if (s.target === 'ejszaka' && s.permissionMode !== 'auto') add('night', 'warn', 'Éjszakai sorhoz automatikus mód kell.');
@@ -318,7 +405,7 @@
     return 'go';
   }
 
-  const M = { psq, joinWin, EFFORTS, PERM_MODES, MODELS, ACCOUNTS, TARGETS, KNOWN_MODS, HU, readPack, blankPack, slug, padToSession, sessionToPad, workpointOf, command, applyProfile, profileOf, modsStation, preflight, stackPick, verdict, TRIAGE, TRIAGE_ORDER, triageCard, triageLink, laneName, lanePlan, mergeChecklist };
+  const M = { psq, joinWin, EFFORTS, PERM_MODES, MODELS, ACCOUNTS, TARGETS, KNOWN_MODS, HU, readPack, blankPack, slug, padToSession, sessionToPad, workpointOf, command, applyProfile, profileOf, modsStation, preflight, stackPick, verdict, TRIAGE, TRIAGE_ORDER, triageCard, triageLink, blocksOff, fenceResolve, fenceDenyRules, laneName, lanePlan, mergeChecklist };
   if (typeof module !== 'undefined' && module.exports) module.exports = M;
   if (root) root.VRGMezo = M;
 })(typeof window !== 'undefined' ? window : null);

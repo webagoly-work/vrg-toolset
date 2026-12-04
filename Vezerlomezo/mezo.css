@@ -72,6 +72,13 @@ body { margin: 0; min-height: 100vh; }
 .mz-fence { display: grid; gap: var(--fui-s1); font: var(--fui-fs-data)/1.4 var(--fui-mono); }
 .mz-fence span { color: var(--fui-text-2); overflow-wrap: anywhere; }
 .mz-fence .deny { color: var(--fui-text-3); text-decoration: line-through; text-decoration-color: var(--fui-alert-ink); }
+.mz-fence-row { display: flex; gap: var(--fui-s2); align-items: baseline; justify-content: space-between; min-width: 0; }
+.mz-fence-row > span { min-width: 0; }
+.mz-fence-row[data-state="alert"] span { color: var(--fui-alert-ink); }
+.mz-x { flex: none; min-width: 28px; min-height: 28px; border: 1px solid var(--fui-line); background: transparent; color: var(--fui-text-3); font: inherit; cursor: pointer; }
+.mz-x:hover, .mz-x:focus-visible { color: var(--fui-alert-ink); border-color: var(--fui-alert-ink); }
+.mz-fence-add { display: flex; flex-wrap: wrap; gap: var(--fui-s2); margin-top: var(--fui-s1); }
+.mz-fence-add .mz-input { flex: 1 1 160px; min-width: 0; }
 
 /* 02 MIT */
 .mz-packbar { display: flex; flex-wrap: wrap; gap: var(--fui-s2); align-items: center; margin-bottom: var(--fui-s3); }
@@ -302,3 +309,10 @@ body { margin: 0; min-height: 100vh; }
 .mz-voice .fui-btn[data-state="warn"] { color: var(--fui-warn-ink); border-color: var(--fui-warn-ink); }
 .mz-voice__txt { min-width: 0; overflow-wrap: anywhere; }
 .mz-voice__txt b { color: var(--fui-text-1); font-weight: normal; }
+
+/* P8: a mod's blocks under it on the Modok station */
+.mz-blocks { display: grid; gap: var(--fui-s1); margin: 0 0 var(--fui-s2) var(--fui-s4); padding-left: var(--fui-s2); border-left: 1px solid var(--fui-line); }
+.mz-block { display: grid; grid-template-columns: auto auto 1fr; gap: var(--fui-s2); align-items: baseline; font: var(--fui-fs-data)/1.35 var(--fui-mono); color: var(--fui-text-2); min-width: 0; }
+.mz-block small { color: var(--fui-text-3); overflow-wrap: anywhere; min-width: 0; }
+.mz-block[data-locked="true"] { color: var(--fui-text-3); }
+.mz-block input { min-width: 18px; min-height: 18px; }
