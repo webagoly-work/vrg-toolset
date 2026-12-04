@@ -137,7 +137,7 @@ test('sources: /api/mods carries each mod\'s blocks; a profile\'s off map is rea
   const src = createSources({ repo: REPO, full: path.dirname(REPO), accountsDir: {} });
   const g = src.mods().find(m => m.name === 'vrg-guard');
   assert.ok(g.blocks.length >= 8 && g.blocks.find(b => b.id === 'fence').locked);
-  assert.deepEqual(src.mods().find(m => m.name === 'vrg-band').blocks, []);
+  assert.deepEqual(src.mods().find(m => m.name === 'vrg-band').blocks.filter(b => b.locked).map(b => b.id), ['backup-alarm', 'copy-alarm']);   // P9
   for (const p of src.profiles()) assert.deepEqual(p.off, {}, p.id + ': the shipped profiles switch nothing off');
 });
 

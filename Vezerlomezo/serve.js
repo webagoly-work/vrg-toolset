@@ -34,6 +34,8 @@
                                               Asztal's voice IPC over HTTP; partial / final text comes on /api/stream as `voice` events
    GET  /api/mirror                           P7 E10: the phone's view (vrg-mezo-mirror v1: triage band, top rows, A/B/C decisions, the page's
                                               preflight, night, karantén);  POST /api/mirror/preflight (page) · /api/mirror/answer (relay), token
+   POST /api/mirror/offer { token, pack, acks } | { token, withdraw }   P9: offer a GO pack to the phone (decision launch:<id>, 30 min);
+                                              GET /api/offer = the live offer and the launches made from the phone
    GET  /api/contain                          P7 E9: the karantén runs' outboxes (state, files changed, the patch's size; never applied)
    GET  /api/trail?session=                   P6 E4: a vrg-link session's last 60 reports, for the timeline strip
    GET  /api/link                            the linked sessions;  GET /api/stream: the same as server-sent events, on every change
@@ -262,6 +264,7 @@ function createServer(opts = {}) {
     agents: () => agents.list(),
     contain: () => ({ results: contain.results() }),
     voice: () => voice.status(),                              // P7 E11
+    offer: () => ({ offer: mirror.offerState(), launched: launchedFromPhone.slice(0, 5) }),   // P9: what the page shows of its offer
     mirror: () => mirror.build({ sessions: api.sessions(), link: link.list(), night: api.night(), contain: contain.results(), triage: rules.triage }),   // P7 E10
     config: () => ({ token, canLaunch: canSpawn, repo: o.fixtures ? 'H:\\VRG\\Full\\Planner_VRG_U100' : o.repo, accountsDir: o.fixtures ? { A: 'C:\\Users\\webag\\.claude', B: 'H:\\VRG\\Full\\home\\claude-account-b' } : o.accountsDir, fixtures: !!o.fixtures , canvas: canvasUrl() }),
   };
@@ -283,10 +286,8 @@ function createServer(opts = {}) {
   const tokenOk = t => typeof t === 'string' && t.length === token.length && crypto.timingSafeEqual(Buffer.from(t), Buffer.from(token));
   // the preflight again, here, from this server's own facts: what the page saw is not trusted
   const modDirs = () => src.mods().map(m => ({ name: m.name, dir: path.join(o.repo, 'ModKit', m.name), blocks: m.blocks || [] }));
-  async function launch(body) {
-    if (!body || !tokenOk(body.token)) return { ok: false, hu: 'Érvénytelen jelző: töltsd újra a lapot.' };
-    const pack = M.readPack(body.pack);
-    if (!pack) return { ok: false, hu: 'Ez nem indítócsomag.' };
+  // the server's own preflight of a pack (the launch, and P9's offer to the phone, both use it)
+  async function preflightOf(pack, acksIn) {
     const ws = E.readWorkspace(pack.prompt.workspace) || E.workspace();
     const pr = ws.prompts[ws.active];
     const assembled = E.assemble(pr, { target: 'desktop' });
@@ -295,8 +296,14 @@ function createServer(opts = {}) {
     const sit = api.situation();
     const sa = pack.prompt.stack.inject && pr.text.trim() ? await stack.anchors(pr.text) : null;   // P6 E14: the Stack again, here
     const checks = M.preflight({ pack, worklines: wls, request: pr.text, check: E.check(E.clean(pr.pick)), gate: gate && gate.ok ? gate : null, mods: src.mods(), accounts: sit.accounts, anchors: sa && sa.available ? sa.anchors : undefined });
-    const acks = Array.isArray(body.acks) ? body.acks.filter(a => typeof a === 'string') : [];
-    const v = M.verdict(checks, acks);
+    const acks = Array.isArray(acksIn) ? acksIn.filter(a => typeof a === 'string') : [];
+    return { pr, assembled, gate, wls, sa, checks, acks, v: M.verdict(checks, acks) };
+  }
+  async function launch(body) {
+    if (!body || !tokenOk(body.token)) return { ok: false, hu: 'Érvénytelen jelző: töltsd újra a lapot.' };
+    const pack = M.readPack(body.pack);
+    if (!pack) return { ok: false, hu: 'Ez nem indítócsomag.' };
+    const { pr, assembled, gate, wls, sa, checks, acks, v } = await preflightOf(pack, body.acks);
     if (v !== 'go') return { ok: false, verdict: v, checks, hu: v === 'nogo' ? 'NO-GO: ' + checks.filter(c => c.state === 'nogo').map(c => c.hu).join(' ') : 'TARTÁS: nyugtázatlan figyelmeztetés: ' + checks.filter(c => c.state === 'warn' && !acks.includes(c.id)).map(c => c.hu).join(' ') };
     const accountsDir = o.fixtures ? api.config().accountsDir : o.accountsDir;
     const made = L.makeTicket({ pack, worklines: wls, accountsDir, repo: o.repo, mods: modDirs(), promptText: gate && gate.ok && gate.prompt ? gate.prompt : assembled.text });
@@ -321,6 +328,29 @@ function createServer(opts = {}) {
     if (canSpawn || o.spawn) { const [exe, args] = L.spawnArgs(o.repo, files.ticketPath); started = !!spawn(exe, args); }
     return { ok: true, id: made.ticket.id, started, dryRun: !started, ticket: made.ticket, hu: started ? 'Elindítva: új terminálfül (' + made.ticket.id + ').' : 'Próbaindítás: a jegy elkészült, semmi sem indult (' + made.ticket.id + ').' };
   }
+
+  // P9: a launch offered to the phone. The pack must be GO here (with the acks the Founder gave on the PC); a karantén pack too.
+  async function offer(body) {
+    const pack = M.readPack(body.pack);
+    if (!pack) return { ok: false, hu: 'Ez nem indítócsomag.' };
+    const { pr, wls, checks, acks, v } = await preflightOf(pack, body.acks);
+    if (v !== 'go') return { ok: false, verdict: v, hu: v === 'nogo' ? 'NO-GO: ez a csomag így nem ajánlható fel.' : 'TARTÁS: előbb nyugtázd a figyelmeztetéseket a PC-n.' };
+    const wl = M.workpointOf(pack, wls);
+    const words = (pr.text.match(/\S+/g) || []).length;
+    const r = mirror.setOffer({ pack: body.pack, acks: acks.filter(a => checks.some(c => c.id === a)), rev: U.rev(pack), title: pack.title,
+      workline: wl ? (wl.branch || wl.name || '') : '', words, checks: checks.filter(c => c.state !== 'go') });
+    return { ...r, hu: 'Felajánlva a telefonnak 30 percre: ott a Mező döntéskártyáján indítható.' };
+  }
+  async function launchOffered(r) {
+    const o = r.launch;
+    if (!o) return { ok: false, id: r.id, choice: 'A', applied: false, err: 'gone', hu: 'A felajánlás közben lejárt vagy visszavonták.' };
+    const pack = M.readPack(o.pack);   // the offer keeps the pack body it was offered with; launch() runs the whole preflight on it again
+    const out = await launch({ token, pack: o.pack, acks: o.acks });
+    if (!out.ok) { mirror.restoreOffer(o); return { ok: false, id: r.id, choice: 'A', applied: false, err: 'not-go', hu: 'Nem indult: ' + String(out.hu || '').slice(0, 160) }; }
+    launchedFromPhone.unshift({ id: out.id, pack: pack.id, at: new Date().toISOString(), note: r.note || '' }); launchedFromPhone.length = Math.min(launchedFromPhone.length, 10);
+    return { ok: true, id: r.id, choice: 'A', applied: true, ticket: out.id, hu: (out.dryRun ? 'Próbaindítás a PC-n: ' : 'Elindult a PC-n: ') + out.id + '.' };
+  }
+  const launchedFromPhone = [];
 
   const server = http.createServer(async (req, res) => {
     const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`, `[::1]:${port}`]);
@@ -406,7 +436,14 @@ function createServer(opts = {}) {
         if (p === '/api/mirror/answer') {      // P7 E10: an A/B/C answer from the phone (the relay holds the token)
           if (!tokenOk(body.token)) return send(res, 400, { ok: false, hu: 'Érvénytelen jelző.' });
           const r = mirror.answer(body, { link: link.list(), triage: rules.triage }, link);
+          if (r.launch !== undefined) return send(res, 200, await launchOffered(r));   // P9: A on a launch offer
           return send(res, r.ok || r.err === 'not-live' ? 200 : 400, r);
+        }
+        if (p === '/api/mirror/offer') {       // P9: the page offers its pack to the phone (or withdraws it); GO here, or no offer
+          if (!tokenOk(body.token)) return send(res, 400, { ok: false, hu: 'Érvénytelen jelző: töltsd újra a lapot.' });
+          if (body.withdraw) { mirror.setOffer(null); return send(res, 200, { ok: true, hu: 'A felajánlás visszavonva.' }); }
+          const r = await offer(body);
+          return send(res, r.ok ? 200 : 400, r);
         }
         if (p === '/api/andon') {
           if (!tokenOk(body.token)) return send(res, 400, { ok: false, hu: 'Érvénytelen jelző: töltsd újra a lapot.' });

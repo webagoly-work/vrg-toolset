@@ -135,6 +135,21 @@ async function headless() {
       const toastText = await page.$eval('#toast', e => e.textContent);
       /Próbaindítás/.test(toastText) ? ok(tag + 'Enter at GO launches (a dry-run ticket in fixtures)') : bad(tag + 'launch toast: ' + toastText);
       (await page.$$eval('#launches li .fui-chip', n => n.length)) > 0 ? ok(tag + 'the launch log lists the ticket') : bad(tag + 'no launch log row');
+      // P9: at GO the pack can be offered to the phone; the mirror then carries a launch decision, and the button withdraws it
+      {
+        await page.waitForFunction(() => !document.getElementById('offer').disabled, null, { timeout: 3000 }).catch(() => null);
+        await page.click('#offer');
+        await page.waitForFunction(() => !document.getElementById('offer-state').hidden, null, { timeout: 3000 }).catch(() => null);
+        const st = await page.$eval('#offer-state', e => [e.textContent, e.dataset.state, getComputedStyle(e).color]);
+        const warnInk = await page.evaluate(() => { const d = document.createElement('i'); d.style.color = 'var(--fui-warn-ink)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+        const m = await page.evaluate(async () => (await fetch('/api/mirror')).json());
+        (/Felajánlva a telefonnak/.test(st[0]) && st[2] === warnInk && m.decisions.some(d => d.id.startsWith('launch:') && d.options.find(o => o.default).key === 'B'))
+          ? ok(tag + '📱 Felajánlás: the offer shows in warn ink and the mirror carries launch:<id> with B as default') : bad(tag + 'offer ' + JSON.stringify(st) + ' ' + JSON.stringify(m.decisions.map(d => d.id)));
+        await page.click('#offer');
+        await page.waitForFunction(() => document.getElementById('offer').textContent.includes('Felajánlás'), null, { timeout: 3000 }).catch(() => null);
+        const m2 = await page.evaluate(async () => (await fetch('/api/mirror')).json());
+        !m2.decisions.some(d => d.id.startsWith('launch:')) ? ok(tag + '📱 Visszavonás withdraws it') : bad(tag + 'offer still in the mirror');
+      }
       // VM-08: the linked sessions arrive over SSE; a stop button sends the andon for that session only
       await page.waitForFunction(() => VRGMezoPage.state().linkOn, null, { timeout: 4000 }).catch(() => null);
       const linked = await page.$$eval('#linked li', n => n.length);

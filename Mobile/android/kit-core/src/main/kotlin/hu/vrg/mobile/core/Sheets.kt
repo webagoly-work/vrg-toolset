@@ -576,11 +576,12 @@ object PhoneSheets {
             PresetWin("feat:${Catalogue.NOTES.id}", "{}", 0, 3, 1, 1),
             PresetWin("feat:${Catalogue.ARCHIVE.id}", "{}", 1, 3, 1, 1),
         ), focus = 0),
-        // Figyelő: the phone's side of the Desktop's Figyelő Lap (Dev level) — watching the work run. Haladás (main, CI) on top,
-        // the Claude sessions and the PC's screen, Értesítések and the Rétegverem, Localhost (the PC's Figyelő / Kokpit servers
-        // through the relay) and the Kódváros.
+        // Figyelő: the phone's side of the Desktop's Figyelő Lap (Dev level) — watching the work run. Haladás (main, CI) and the
+        // Mező (the Vezérlőmező's band and decisions, M75) on top, the Claude sessions and the PC's screen, Értesítések and the
+        // Rétegverem, Localhost (the PC's Figyelő / Kokpit servers through the relay) and the Kódváros.
         SheetPreset("figyelo", "Figyelő", listOf(
-            PresetWin("feat:${Catalogue.PULSE.id}", "{}", 0, 0, 2, 1),
+            PresetWin("feat:${Catalogue.PULSE.id}", "{}", 0, 0, 1, 1),
+            PresetWin("feat:${Catalogue.MEZO.id}", "{}", 1, 0, 1, 1),
             PresetWin("feat:${Catalogue.CLAUDE.id}", "{}", 0, 1, 1, 1),
             PresetWin("feat:${Catalogue.SCREEN.id}", "{}", 1, 1, 1, 1),
             PresetWin("feat:${Catalogue.INBOX.id}", "{}", 0, 2, 1, 1),

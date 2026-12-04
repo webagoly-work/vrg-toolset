@@ -99,3 +99,33 @@ test('E14: without a ticket, or a ticket without anchors, the system prompt is l
   await w.clock.advance(0)
   expect((await $.prompt.compose(COMPOSE)).sections.map(s => s.id)).toEqual(['intro'])
 })
+
+// Vezérlőmező P9: the mod's blocks (blocks.json). An unlocked block switched off through the option `off`; locked ones ignore it.
+test('blocks: prompt-text, tools and stack off; the sensor and the andon stay on', { options: { off: 'prompt-text,tools,stack,andon,sensor' } }, async ($, on) => {
+  const text = '# VRG Stack anchors for this task\n- F:mobile'
+  const w = engine(on, { VRG_TICKET: '20261203-214005-abcd' }, [], { ok: true, title: 'GO MOBILE', text: 'GO MOBILE: folytasd', stack: text })
+  on('tool.call', () => ({ result: { ok: true } }) as never)
+  await $.session.start({ cwd: '/x', surface: 'terminal', isInteractive: true })
+  await w.clock.advance(0)
+  await $.prompt.submit({ text: 'titkos ügyfélnév a promptban' } as never)
+  await $.tool.call({ tool: 'Read', file_path: '/x/a.txt' } as never)
+  await w.clock.advance(5000)
+  const prompt = w.posts.find(p => p.kind === 'prompt')
+  expect(prompt).toMatchObject({ text: '' })
+  expect(w.posts.some(p => p.kind === 'tool')).toBe(false)
+  expect((await $.prompt.compose(COMPOSE)).sections.map(s => s.id)).toEqual(['intro'])
+  expect(w.posts.some(p => p.kind === 'start')).toBe(true)
+  expect(w.posts.some(p => p.kind === 'ping')).toBe(true)
+})
+
+test('blocks: with nothing off the prompt text and the tool calls go to the board', async ($, on) => {
+  const w = engine(on, {})
+  on('tool.call', () => ({ result: { ok: true } }) as never)
+  await $.session.start({ cwd: '/x', surface: 'terminal', isInteractive: true })
+  await w.clock.advance(0)
+  await $.prompt.submit({ text: 'GO MOBILE folytasd' } as never)
+  await $.tool.call({ tool: 'Read', file_path: '/x/a.txt' } as never)
+  await w.clock.advance(0)
+  expect(w.posts.find(p => p.kind === 'prompt')).toMatchObject({ text: 'GO MOBILE folytasd' })
+  expect(w.posts.find(p => p.kind === 'tool')).toMatchObject({ tool: 'Read', denied: false })
+})

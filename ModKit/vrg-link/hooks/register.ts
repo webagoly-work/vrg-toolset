@@ -10,12 +10,28 @@
 //   andon   — every answer from the board may carry a stop: the running main-loop turn is aborted ($.turn.abort) and the
 //             board's note is shown as a toast
 //
+// Blocks (blocks.json): prompt-text, tools and stack can be switched off per launch pack (option `off`); sensor, ticket, andon cannot.
+//
 // Nothing here blocks the session: every report is fire-and-forget with a short timeout, and a board that is not running
 // costs one failed loopback request per ping.
 
 import type { EngineInterface, Register } from 'claude-code'
 
-const settings = { boardUrl: 'http://127.0.0.1:8820' }
+// The mod's blocks (blocks.json, vrg-modkit-blocks v1): a launch pack or profile can switch the unlocked ones off (option `off`, a
+// comma list; the Vezérlőmező passes it). The sensor, the ticket and the andon stay on: the board's card, its launches and its
+// stop depend on them.
+export const BLOCK_IDS = ['sensor', 'ticket', 'andon', 'prompt-text', 'tools', 'stack'] as const
+export type BlockId = (typeof BLOCK_IDS)[number]
+export const LOCKED: ReadonlySet<string> = new Set(['sensor', 'ticket', 'andon'])
+export const offBlocks = (raw: unknown): Set<BlockId> =>
+  new Set(
+    String(raw ?? '')
+      .split(/[\s,;]+/)
+      .filter((id): id is BlockId => (BLOCK_IDS as readonly string[]).includes(id) && !LOCKED.has(id)),
+  )
+
+const settings = { boardUrl: 'http://127.0.0.1:8820', off: new Set<BlockId>() }
+const isOn = (id: BlockId): boolean => !settings.off.has(id)
 const state = { session: '', turn: '', started: false, stack: '' }
 
 /** The ticket's Stack text, as the board wrote it: a string, at most 6000 characters, else nothing. */
@@ -96,6 +112,7 @@ async function start($: EngineInterface, cwd: string): Promise<void> {
 
 export const register: Register = (on, options) => {
   settings.boardUrl = boardOf(options.boardUrl)
+  settings.off = offBlocks(options.off)
 
   on('session.start', async ($, e, next) => {
     const r = await next(e)
@@ -105,7 +122,7 @@ export const register: Register = (on, options) => {
 
   on('prompt.submit', async ($, e, next) => {
     const r = await next(e)
-    void report($, { kind: 'prompt', text: e.text.slice(0, 160) })
+    void report($, { kind: 'prompt', text: isOn('prompt-text') ? e.text.slice(0, 160) : '' })
     return r
   }).catch(($, e, next) => next(e))
 
@@ -130,14 +147,14 @@ export const register: Register = (on, options) => {
   // E14: the launch ticket's Stack anchors, as one section after the engine's own (session side of the cache boundary)
   on('prompt.compose', async ($, e, next) => {
     const r = await next(e)
-    if (!state.stack) return r
+    if (!state.stack || !isOn('stack')) return r
     return { sections: [...r.sections.filter(s => s.id !== 'vrg-link:stack'), { id: 'vrg-link:stack', text: state.stack, scope: 'session' as const }] }
   }).catch(($, e, next) => next(e))
 
   // fire-and-forget: the call's result goes back unchanged; a refusal from beneath (vrg-guard) is counted on the board
   on('tool.call', async ($, e, next) => {
     const r = await next(e)
-    void report($, { kind: 'tool', tool: e.tool, denied: 'deny' in r && r.deny !== undefined })
+    if (isOn('tools')) void report($, { kind: 'tool', tool: e.tool, denied: 'deny' in r && r.deny !== undefined })
     return r
   }).catch(($, e, next) => next(e))
 }

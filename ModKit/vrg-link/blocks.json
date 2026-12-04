@@ -1,0 +1,14 @@
+{
+  "format": "vrg-modkit-blocks",
+  "version": 1,
+  "mod": "vrg-link",
+  "note": "vrg-link's parts as blocks: a ModKit profile or a launch pack may switch an unlocked one off (the option `off`). The sensor, the ticket and the andon stay on: the board's card, its launches and its stop depend on them.",
+  "blocks": [
+    { "id": "sensor", "hu": "Jeladó: indulás, körök és 5 mp-es jel a táblának", "locked": true },
+    { "id": "ticket", "hu": "Indítójegy: a tábla csomagjának promptja beküldve", "locked": true },
+    { "id": "andon", "hu": "Andon: a tábla leállítása megszakítja a futó kört", "locked": true },
+    { "id": "prompt-text", "hu": "Prompt szövege: az első 160 karakter a táblára megy (kikapcsolva csak az, hogy volt prompt)" },
+    { "id": "tools", "hu": "Eszközhívások: minden hívás és tiltás a táblára (kikapcsolva a tiltásszámláló áll)" },
+    { "id": "stack", "hu": "Stack-horgonyok: a jegy horgonyai a rendszerpromptba" }
+  ]
+}

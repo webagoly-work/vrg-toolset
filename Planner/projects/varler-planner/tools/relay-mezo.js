@@ -8,6 +8,7 @@
 //
 //   mezo.mirror  -> {type:'mezo', payload:{ok, on, mirror}}        mirror = vrg-mezo-mirror v1 (GET /api/mirror), or ok:false + reason
 //   mezo.answer  {id, sha, choice:'A'|'B'|'C', note?} -> {type:'mezo.answered', payload:{ok, id, choice, applied, hu}}
+//                id = link:<session> (stop a stuck session) or launch:<offer> (P9: start a pack the Founder offered on the PC page)
 //
 // The token: POST /api/mirror/answer needs the board's token, which GET /api/config hands to any process on this PC (the board's own
 // page fetches it the same way). The relay fetches it per answer, so a restarted board is no problem; it never goes to the phone.
@@ -20,7 +21,7 @@
 
 const http = require('http');
 
-const DECISION_ID = /^link:[A-Za-z0-9_-]{6,80}$/;
+const DECISION_ID = /^(?:link|launch):[A-Za-z0-9_-]{6,80}$/;   // P9: launch:<offer> = a launch the PC offered to the phone
 const SHA = /^[0-9a-f]{12}$/;
 const CHOICES = new Set(['A', 'B', 'C']);
 const MAX_BODY = 256 * 1024;
@@ -73,8 +74,8 @@ function createMezo({ port = boardPort(), request = ask } = {}) {
     try { cfg = await request(port, 'GET', '/api/config'); } catch (e) { return { ok: false, id: a.id, reason: OFF }; }
     const token = cfg && cfg.body && typeof cfg.body.token === 'string' ? cfg.body.token : '';
     if (!token) return { ok: false, id: a.id, reason: OFF };
-    let r;
-    try { r = await request(port, 'POST', '/api/mirror/answer', Object.assign({ token }, a)); } catch (e) { return { ok: false, id: a.id, reason: OFF }; }
+    let r;   // a launch (P9) re-runs the preflight on the board: up to 30 s
+    try { r = await request(port, 'POST', '/api/mirror/answer', Object.assign({ token }, a), 30000); } catch (e) { return { ok: false, id: a.id, reason: OFF }; }
     const b = r.body || {};
     return { ok: !!b.ok, id: a.id, choice: a.choice, applied: !!b.applied, ...(b.err ? { err: String(b.err).slice(0, 20) } : {}), ...(b.sha ? { sha: String(b.sha).slice(0, 12) } : {}),
       hu: typeof b.hu === 'string' ? b.hu.slice(0, 200) : '' };

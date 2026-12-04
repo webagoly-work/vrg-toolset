@@ -359,6 +359,19 @@ object CatalogGuide {
             pair = "Asztal: Irányítópult nézet",
         ),
         GuidePage(
+            id = "mezo", title = "Mező", glyph = "◈", side = GuideSide.BOTH,
+            what = "A PC Vezérlőmezője a telefonon: mi vár rád a munkamenetek közül, mit mond az előrepülés, hogy áll az éjszaka és a karantén. Döntéseket is hozhatsz innen.",
+            how = listOf(
+                "Felül a Sáv: hány munkamenet akadt el, éget vagy áll; alatta a legsürgősebb sorok.",
+                "Egy döntéskártyán válassz betűt (A/B/C), írj megjegyzést, majd Döntöm. Az alapértelmezett betű keretes.",
+                "Elakadt kör: B leállítja azt a kört, C minden élő kört; a megjegyzés a Claude-hoz megy.",
+                "A PC-n 📱 Felajánlással kiadott csomag itt indítható (A Indítsd); 30 perc után lejár.",
+                "Ha a PC-n közben változott a helyzet, a kártya frissül, és újra dönthetsz.",
+            ),
+            needs = "a PC reléje --mezo kapcsolóval (párosítva), és a Vezérlőmező a PC-n",
+            pair = "PC: Vezérlőmező (START → Vezérlőmező, 8820)",
+        ),
+        GuidePage(
             id = "city", title = "Kódváros online", glyph = "🏙", side = GuideSide.BOTH,
             what = "A repó kódja városként, 3D-ben, a GitHub friss állapotából. Csak az online rész látszik, a PC és a H: meghajtó nem.",
             how = listOf(

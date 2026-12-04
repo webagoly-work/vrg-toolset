@@ -25,13 +25,21 @@ Each folder here is one mod: `.claude-plugin/plugin.json`, `hooks/hooks.json`, t
 **Blocks.** Each row above is a block with a stable id (`blocks.json`, `vrg-modkit-blocks` v1): `ps1-ascii`, `dead-paths`,
 `backup-cd` 🔒, `commit-secrets` 🔒, `crlf`, `registry-checks`, `move-warn`, `fence` 🔒. The option `off` (a comma list) switches
 unlocked blocks off; the locked ones ignore it. A launch pack or a profile sets it (`mods.off` / `off`), the Vezérlőmező passes it
-as `pluginConfigs["vrg-guard"].options.off`. A test keeps `blocks.json` and `hooks/rules.ts` naming the same ids.
+as `pluginConfigs["<mod>"].options.off`. Since Vezérlőmező P9 every mod has blocks:
+
+| Mod | Blocks (🔒 = locked) |
+|---|---|
+| `vrg-guard` | 🔒 `backup-cd`, 🔒 `commit-secrets`, 🔒 `fence`, `ps1-ascii`, `dead-paths`, `crlf`, `registry-checks`, `move-warn` |
+| `vrg-band` | 🔒 `backup-alarm`, 🔒 `copy-alarm`, `git-counts` (the two git calls per refresh), `go-line` |
+| `vrg-link` | 🔒 `sensor`, 🔒 `ticket`, 🔒 `andon`, `prompt-text` (the prompt's first 160 characters to the board), `tools`, `stack` |
+
+`Vezerlomezo/test/p9.test.js` keeps each mod's `blocks.json` naming the same ids and locks as its hooks (`BLOCK_IDS`, `LOCKED`).
 
 The repo rules act only inside a VRG checkout (a folder with `launcher/vrg-menu.json`); the backup rule acts everywhere. If a check
 itself throws, the call goes on unchecked and a toast says so: a bug in the guard never stops the work.
 
 Settings (Claude Code's config menu, or `pluginConfigs` in settings): `vrg-guard.backupRoot`, `vrg-guard.registryChecks`, `vrg-guard.off`,
-`vrg-band.workRoot`, `vrg-band.backupRoot`.
+`vrg-band.workRoot`, `vrg-band.backupRoot`, `vrg-band.off`, `vrg-link.boardUrl`, `vrg-link.off`.
 
 ## Install on H: (once)
 
@@ -61,4 +69,4 @@ build (that folder is gitignored by the engine). The tests use POSIX paths: on L
 ## Next
 
 Step 2 adds `/go`, `/handoff`, `/archive`. Step 3, the builder, started in Vezérlőmező P8 as blocks without code generation:
-`profiles/` + each mod's `blocks.json`, picked in the Modok station. Open: blocks for `vrg-band` and `vrg-link`.
+`profiles/` + each mod's `blocks.json`, picked in the Modok station; every mod has blocks since P9.

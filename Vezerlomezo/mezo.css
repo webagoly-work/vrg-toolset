@@ -316,3 +316,8 @@ body { margin: 0; min-height: 100vh; }
 .mz-block small { color: var(--fui-text-3); overflow-wrap: anywhere; min-width: 0; }
 .mz-block[data-locked="true"] { color: var(--fui-text-3); }
 .mz-block input { min-width: 18px; min-height: 18px; }
+
+/* P9: the launch offered to the phone */
+.mz-offer { margin: 6px 0 0; font-size: 12px; color: var(--fui-text-2); }
+.mz-offer[data-state="warn"] { color: var(--fui-warn-ink); }
+.mz-offer[data-state="active"] { color: var(--fui-active-ink); }

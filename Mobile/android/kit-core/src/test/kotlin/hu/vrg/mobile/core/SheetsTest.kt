@@ -309,7 +309,8 @@ class SheetsTest {
         var d = PhoneSheets.openPreset(P.empty(), "figyelo")!!
         assertEquals(listOf("Figyelő"), d.sheets.map { it.name })
         assertEquals(d.sheets[0].id, d.active)
-        assertEquals(7, d.sheets[0].wins.size, "Haladás, Claude, Képernyő, Értesítések, Rétegverem, Localhost, Kódváros")
+        assertEquals(8, d.sheets[0].wins.size, "Haladás, Mező, Claude, Képernyő, Értesítések, Rétegverem, Localhost, Kódváros")
+        assertEquals("feat:${Catalogue.MEZO.id}", d.sheets[0].wins[1].open, "M75: the Mező beside Haladás in the first row")
         d = P.addSheet(d, "Másik")
         val again = PhoneSheets.openPreset(d, "figyelo")!!
         assertEquals(2, again.sheets.size, "no second Figyelő")

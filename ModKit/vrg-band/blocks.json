@@ -1,0 +1,12 @@
+{
+  "format": "vrg-modkit-blocks",
+  "version": 1,
+  "mod": "vrg-band",
+  "note": "vrg-band's parts as blocks: a ModKit profile or a launch pack may switch an unlocked one off (the option `off`). The two alarms (a backup repo, a VRG copy that is not the work root) stay on.",
+  "blocks": [
+    { "id": "backup-alarm", "hu": "Piros sáv: a munkamenet egy csupasz backup repóban van", "locked": true },
+    { "id": "copy-alarm", "hu": "Sárga ▲ MÁSOLAT: VRG-példány, ami nem a munkapéldány", "locked": true },
+    { "id": "git-counts", "hu": "Számlálók: ↑ nem pusholt és változások (két git hívás frissítésenként)" },
+    { "id": "go-line", "hu": "GO sor: a prompt GO kódszava a sávon" }
+  ]
+}

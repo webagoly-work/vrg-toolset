@@ -358,7 +358,8 @@ review, decision making". The plan:
 
 **Transition path** (the Founder's "slowly"). Week 1: briefs arrive on the board and open in Átnézés read-only. Week 2:
 decisions answered from the phone, written back after a PC confirm (CTL-Q1 B). Later: phone answers final (CTL-Q1 A),
-runs approved from the phone.
+runs approved from the phone (the first form is built: Vezérlőmező P9 VM-31, a pack offered on the PC page and started from the
+Mező, M75).
 
 ---
 

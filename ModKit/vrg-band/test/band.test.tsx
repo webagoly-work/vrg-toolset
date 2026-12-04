@@ -79,3 +79,23 @@ test('outside any repo the band says so', async ($, on) => {
   expect((await ui.find({ type: 'Text', text: /nincs repo/ }))?.text).toMatch(/scratch · nincs repo/)
   await ui.unmount()
 })
+
+// Vezérlőmező P9: the mod's blocks (blocks.json). git-counts and go-line can be switched off; the alarms cannot.
+test('blocks: git-counts and go-line off leave name and branch (the git here would give ↑2 and 2 changes)', { options: { workRoot: '/vrg/Planner_VRG_U100', off: 'git-counts, go-line, copy-alarm' } }, async ($, on) => {
+  engine(on, '/vrg/Planner_VRG_U100', MAIN)
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  await $.session.start({ cwd: '/vrg/Planner_VRG_U100', surface: 'terminal', isInteractive: true })
+  await $.prompt.submit({ text: 'GO MOBILE folytasd' } as never)
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  const row = await ui.find({ type: 'Text', text: /Planner_VRG_U100/ })
+  expect(row?.text).toMatch(/^Planner_VRG_U100 · main $/)
+  await ui.unmount()
+})
+
+test('blocks: copy-alarm is locked, so a copy is still flagged with it in the off list', { options: { workRoot: '/vrg/Planner_VRG_U100', off: 'copy-alarm' } }, async ($, on) => {
+  engine(on, '/other/Planner_VRG_U100', { ...MAIN, 'rev-parse --show-toplevel': '/other/Planner_VRG_U100\nmain\n' })
+  await $.session.start({ cwd: '/other/Planner_VRG_U100', surface: 'terminal', isInteractive: true })
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  expect(await ui.find({ type: 'Text', text: /MÁSOLAT/ })).toBeDefined()
+  await ui.unmount()
+})

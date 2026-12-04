@@ -73,6 +73,7 @@ dependencies {
     implementation(project(":feature-archive"))
     implementation(project(":feature-apps"))
     implementation(project(":feature-claude"))
+    implementation(project(":feature-mezo"))     // WP M75 Mező
     implementation(project(":feature-pcwin"))
     implementation(project(":feature-sketch"))
     implementation(project(":feature-pager"))

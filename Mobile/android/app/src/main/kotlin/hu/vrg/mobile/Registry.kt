@@ -5,6 +5,7 @@ import hu.vrg.mobile.account.AccountFeature
 import hu.vrg.mobile.apps.AppsFeature
 import hu.vrg.mobile.archive.ArchiveFeature
 import hu.vrg.mobile.claude.ClaudeFeature
+import hu.vrg.mobile.mezo.MezoFeature
 import hu.vrg.mobile.pcwin.PcWinFeature
 import hu.vrg.mobile.city.CityFeature
 import hu.vrg.mobile.core.Catalogue
@@ -62,6 +63,7 @@ object Registry {
         ArchiveFeature,
         AppsFeature,
         ClaudeFeature,
+        MezoFeature,
         PcWinFeature,
         SketchFeature,
         PhotoFeature,

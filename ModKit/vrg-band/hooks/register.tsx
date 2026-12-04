@@ -14,7 +14,20 @@ import type { Where } from '../types'
 const where = atom({ plugin: 'vrg-band', key: 'where' } as const, null)
 const go = atom({ plugin: 'vrg-band', key: 'go' } as const, null)
 
-const settings = { workRoot: 'H:/VRG/Full/Planner_VRG_U100', backupRoot: 'H:/VRG/Backup/code' }
+// The mod's blocks (blocks.json, vrg-modkit-blocks v1): the counts (two git calls per refresh, slow in a big repo) and the GO line
+// can be switched off per launch pack or profile (option `off`); the two alarms cannot.
+export const BLOCK_IDS = ['backup-alarm', 'copy-alarm', 'git-counts', 'go-line'] as const
+export type BlockId = (typeof BLOCK_IDS)[number]
+export const LOCKED: ReadonlySet<string> = new Set(['backup-alarm', 'copy-alarm'])
+export const offBlocks = (raw: unknown): Set<BlockId> =>
+  new Set(
+    String(raw ?? '')
+      .split(/[\s,;]+/)
+      .filter((id): id is BlockId => (BLOCK_IDS as readonly string[]).includes(id) && !LOCKED.has(id)),
+  )
+
+const settings = { workRoot: 'H:/VRG/Full/Planner_VRG_U100', backupRoot: 'H:/VRG/Backup/code', off: new Set<BlockId>() }
+const isOn = (id: BlockId): boolean => !settings.off.has(id)
 
 const norm = (p: string): string => p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
 const isUnder = (p: string, root: string): boolean => {
@@ -54,10 +67,12 @@ async function look($: EngineInterface): Promise<Where> {
   if (top === null) return none
   const [root = '', branch = 'HEAD'] = top.split('\n')
 
-  const upstream =
-    (await gitOut($, cwd, ['rev-list', '--count', '@{u}..HEAD'])) ??
-    (await gitOut($, cwd, ['rev-list', '--count', `origin/${branch}..HEAD`]))
-  const status = await gitOut($, cwd, ['status', '--porcelain=v1', '-uall'])
+  const counts = isOn('git-counts')
+  const upstream = !counts
+    ? null
+    : ((await gitOut($, cwd, ['rev-list', '--count', '@{u}..HEAD'])) ??
+      (await gitOut($, cwd, ['rev-list', '--count', `origin/${branch}..HEAD`])))
+  const status = counts ? await gitOut($, cwd, ['status', '--porcelain=v1', '-uall']) : null
 
   const isWorktree = norm(gitDir) !== norm(commonDir)
   const isVrg = await $.fs.exists(`${root}/launcher/vrg-menu.json`).catch(() => false)
@@ -82,6 +97,7 @@ async function refresh($: EngineInterface): Promise<void> {
 export const register: Register = (on, options) => {
   settings.workRoot = String(options.workRoot ?? settings.workRoot)
   settings.backupRoot = String(options.backupRoot ?? settings.backupRoot)
+  settings.off = offBlocks(options.off)
 
   on('session.start', async ($, e, next) => {
     const r = await next(e)
@@ -93,7 +109,7 @@ export const register: Register = (on, options) => {
   })
 
   on('prompt.submit', async ($, e, next) => {
-    const phrase = goOf(e.text)
+    const phrase = isOn('go-line') ? goOf(e.text) : null
     if (phrase) await update($, go, () => phrase)
     return next(e)
   }).catch(($, e, next) => next(e))

@@ -484,6 +484,7 @@
     v.setAttribute('data-state', S.verdict); v.replaceChildren(VT[S.verdict][0], el('small', { text: VT[S.verdict][1] }));
     if (prev !== S.verdict) tick(v);
     $('launch').disabled = S.verdict !== 'go' || launching;
+    renderOffer();
     mirrorPreflight();
     const startable = S.pack.session.target === 'terminal' || S.pack.session.target === 'karanten';
     $('launch').textContent = startable ? (S.cfg.canLaunch ? '▶ INDÍTÁS' : '▶ INDÍTÁS (próba)') : '⧉ MÁSOLÁS';
@@ -817,6 +818,35 @@
     } catch (e) { toast('A szerver nem érhető el.', 'alert'); }
     finally { launching = false; renderPreflight(); }
   }
+  // P9: offer this pack to the phone (the server checks it is GO with these acks; the phone's Mező starts it, or the offer lapses in 30 min)
+  function renderOffer() {
+    const b = $('offer'), st = $('offer-state'); if (!b) return;
+    const o = S.offer && S.offer.offer;
+    const startable = S.pack.session.target === 'terminal' || S.pack.session.target === 'karanten';
+    b.disabled = !o && (S.verdict !== 'go' || !startable);
+    b.textContent = o ? '📱 Visszavonás' : '📱 Felajánlás';
+    b.setAttribute('aria-pressed', String(!!o));
+    const last = S.offer && S.offer.launched && S.offer.launched[0];
+    st.hidden = !o && !last;
+    st.setAttribute('data-state', o ? 'warn' : 'active');
+    st.textContent = o ? 'Felajánlva a telefonnak: ' + o.title + (o.workline ? ' · ' + o.workline : '') + ' · ' + (o.until || '').slice(11, 16) + '-ig.'
+      : last ? 'A telefonról indítva: ' + last.pack + ' (' + last.id + ', ' + (last.at || '').slice(11, 16) + ')' + (last.note ? ' · „' + last.note + '”' : '') + '.' : '';
+  }
+  async function toggleOffer() {
+    const o = S.offer && S.offer.offer;
+    try {
+      const r = await post('mirror/offer', o ? { token: S.cfg.token, withdraw: true } : { token: S.cfg.token, pack: packOut(), acks: [...S.acks] });
+      toast(r.hu || (r.ok ? 'Rendben.' : 'Nem sikerült.'), r.ok ? '' : 'alert');
+    } catch (e) { toast('A szerver nem érhető el.', 'alert'); }
+    await loadOffer();
+  }
+  async function loadOffer() {
+    const before = S.offer && S.offer.launched && S.offer.launched[0] && S.offer.launched[0].id;
+    S.offer = await api('offer').catch(() => S.offer);
+    const after = S.offer && S.offer.launched && S.offer.launched[0] && S.offer.launched[0].id;
+    if (after && after !== before) { const l = await api('launches').catch(() => null); if (l) { S.launches = l.launches; renderLaunches(); } }
+    renderOffer();
+  }
   function renderLaunches() {
     const ul = $('launches'); if (!ul) return; ul.replaceChildren();
     const list = S.launches || [];
@@ -1074,6 +1104,7 @@
     if (all) { S.agents = await get('agents', S.agents); S.contain = await get('contain', S.contain); renderContain(); }
     if (S.trailId) S.trail = await get('trail?session=' + encodeURIComponent(S.trailId), S.trail);
     renderRun(); renderAgents(); renderTrail();
+    await loadOffer();
     if (all) { update(); tick($('readouts')); loadLearn(); }
   }
 
@@ -1082,6 +1113,7 @@
     $('pack-sel').addEventListener('change', e => selectPack(e.target.value));
     $('pack-title').addEventListener('input', e => { S.pack.title = e.target.value.slice(0, 80); persist(); });
     $('pack-save').addEventListener('click', savePack);
+    $('offer').addEventListener('click', toggleOffer);
     $('pack-new').addEventListener('click', newPack);
     $('preset').addEventListener('change', e => {
       const p = C.PRESETS.concat(S.ws.presets || []).find(x => x.id === e.target.value);

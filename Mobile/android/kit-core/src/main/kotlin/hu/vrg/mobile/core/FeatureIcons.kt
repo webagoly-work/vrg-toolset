@@ -15,6 +15,7 @@ object FeatureIcons {
         // Futtatás (run)
         "launch" to "launch", "apps" to "apps", "ports" to "ports", "city" to "city", "pulse" to "pulse",
         "desk" to "desk", "sheets" to "sheets", "devlap" to "devlap",
+        "mezo" to "desk",   // M75: the Vezérlőmező board; the Asztal's glyph until a glyph of its own is drawn in shared/fenyjel/icons.js
         // Tudás (know)
         "notes" to "notes", "notebook" to "fuzet", "stack" to "stack", "archive" to "archive", "sphere" to "sphere", "claude" to "claude",
         "catalog" to "catalog", "web" to "web",

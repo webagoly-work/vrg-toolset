@@ -63,7 +63,7 @@ accepted; a `cwd` with `..` or an absolute path falls back to `.`; a file of ano
 | `lib/runs.js` · `lib/learn.js` | P4: revisions and run records · proposals |
 | `lib/workpoint.js` · `lib/stack.js` · `lib/telemetry.js` · `lib/agents.js` | P6: work point files · Stack anchors · night telemetry · `claude agents` |
 | `lib/contain.js` · `contain/start.js` · `voice-bridge.js` · `lib/mirror.js` | P7: the karantén staging · the bootstrap inside the Sandbox · the Asztal's voice over HTTP · the phone's mirror |
-| `test/` | `model.test.js`, `lib.test.js`, `serve.test.js`, `launch.test.js`, `link.test.js`, `rules.test.js`, `lanes.test.js`, `learn.test.js`, `p6.test.js`, `p7.test.js`, `p8.test.js` (`node --test Vezerlomezo/test/*.test.js`), `verify.js` (all of it + headless) |
+| `test/` | `model.test.js`, `lib.test.js`, `serve.test.js`, `launch.test.js`, `link.test.js`, `rules.test.js`, `lanes.test.js`, `learn.test.js`, `p6.test.js`, `p7.test.js`, `p8.test.js`, `p9.test.js` (`node --test Vezerlomezo/test/*.test.js`), `verify.js` (all of it + headless) |
 
 ## P2: launch, link, andon
 
@@ -157,6 +157,16 @@ Tests: `test/launch.test.js`, `test/link.test.js`, `launcher/test/ticket-selftes
   switch it off for this pack (`mods.off`); a profile can carry `off` too. The locked ones (🔒 `backup-cd`, `commit-secrets`,
   `fence`) stay on. The preflight lists what is off; the launch passes it as the mod's `off` option.
 
+## P9: the phone
+
+- **Mező** (VRG Mobile, WP M75): the mirror on the phone, with its decisions answered there. Built in `Mobile/android`
+  (kit-core `Mezo.kt`, kit `ui/Decision.kt`, `feature-mezo`).
+- **📱 Felajánlás** (by ▶ INDÍTÁS): offers this pack to the phone for 30 minutes, if the server's own preflight is GO with the
+  warnings you acknowledged. The phone's Mező shows an INDÍTÁS card: A starts it here (the whole launch again, preflight
+  included), B not yet (the default), C withdraws it. Pressing the button again (📱 Visszavonás) withdraws it on the PC. The line
+  under the buttons says what is offered, or which pack the phone started last and its note. The phone never sees the request.
+- **Blocks for every mod**: vrg-band and vrg-link have `blocks.json` too, so the Modok station lists blocks under each of them.
+
 ## Next (from the plan)
 
-Also open: the phone side of E10 (M75), M74 Átnézés, blocks for vrg-band and vrg-link.
+Also open: M74 Átnézés (the briefs on the phone, reusing the decision card).

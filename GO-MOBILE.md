@@ -146,11 +146,14 @@ What changes locally compared with the cloud:
   beside a faint mark); testers export a `vrg-postit/1` file, the developer calls it in and sees it on the same screens (DEV).
   Spec `docs/notes/POSTIT.md`; `docs/mobile/WP/M73.md` → "Telefonon ellenőrizni" and "PC-n ellenőrizni". Android modules not
   yet compiled (the first Actions run is their check).
-- **M75** Mező: **PC side built** 2026-12-03 (cloud session, Vezérlőmező P7 E10), **phone side not built**: the
-  Vezérlőmező's mirror (triage band, top rows, the page's preflight, night, karantén) and its A/B/C decisions (a stuck linked
-  session: A run on · B stop this turn · C stop all), over the relay's `mezo.*` behind `--mezo` (now in `mobile.cmd relay`).
-  `docs/mobile/WP/M75.md` → "The phone side" (kit-core `MezoMsgs` + `feature-mezo`, the Figyelő sheet) and "Telefonon
-  ellenőrizni"; the shared fixture is `Mobile/tests/fixtures/mezo-mirror-v1.json`.
+- **M75** Mező (BETA): **PC side built** 2026-12-03 (Vezérlőmező P7 E10), **phone side built** 2026-12-04 (cloud session,
+  Vezérlőmező P9): the Vezérlőmező's mirror (triage band, top rows, the page's preflight, night, karantén) and its A/B/C decisions,
+  over the relay's `mezo.*` behind `--mezo` (in `mobile.cmd relay`). Two kinds: a stuck linked session (A run on · B stop this
+  turn · C stop all) and, new in P9, a pack the Founder offered from the PC page with 📱 Felajánlás (A start it · B not yet, the
+  default · C withdraw). kit-core `Mezo.kt` (`MezoMsgs`, `MezoRules`; `MezoTest` against the shared fixture
+  `Mobile/tests/fixtures/mezo-mirror-v1.json`), kit `ui/Decision.kt` (the decision card, for M74 too), `feature-mezo`, the Figyelő
+  sheet's first row, a notification per new decision (silent at night unless blocked). Android modules not yet compiled here (the
+  Actions run is their check). `docs/mobile/WP/M75.md` → "Telefonon ellenőrizni".
 
 ## 3. What the user asked for, mapped to WPs
 

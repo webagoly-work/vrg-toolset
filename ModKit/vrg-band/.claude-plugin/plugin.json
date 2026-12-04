@@ -1,7 +1,9 @@
 {
   "name": "vrg-band",
-  "version": "0.1.0",
-  "author": { "name": "VRG" },
+  "version": "0.2.0",
+  "author": {
+    "name": "VRG"
+  },
   "license": "UNLICENSED",
   "description": "One row above the prompt: which checkout, branch, unpushed commits, changes and GO line this session is on; red in a backup repo, amber in a VRG copy that is not the work root.",
   "types": "./types/index.d.ts",
@@ -17,6 +19,12 @@
       "title": "Backup repos folder",
       "description": "The folder of the bare backup repos; a session there is flagged red.",
       "default": "H:/VRG/Backup/code"
+    },
+    "off": {
+      "type": "string",
+      "title": "Blocks off",
+      "description": "Blocks to switch off (comma list): git-counts, go-line. The two alarms stay on.",
+      "default": ""
     }
   }
 }
