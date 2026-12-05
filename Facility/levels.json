@@ -1,0 +1,25 @@
+{
+  "format": "vrg-facility-levels",
+  "version": 1,
+  "about": "How the VRG Facility stacks the catalog into floors. Only the floor plan lives here; what exists comes from launcher/vrg-catalog.json and launcher/vrg-menu.json (Facility/build.js). An item goes to the first floor whose `take` names it, else whose `roots` names its root ancestor (the parentless item or dev:* category above it), else whose `groups` names its group. A taken item is a room of its own; other children are consoles inside their parent's room.",
+  "floors": [
+    { "id": "surface", "code": "L-00", "hu": "Felszín · Fogadócsarnok", "en": "Surface · Reception",
+      "brief": "A bejárat: az Asztal, a kapu, a START, a telefon és a programok.",
+      "groups": ["rendszer"], "take": ["kapu", "start", "mobile", "toolbox"] },
+    { "id": "ops", "code": "L-01", "hu": "Üzemcsarnok", "en": "Operations",
+      "brief": "A munka: tervezés, árazás, anyag, kalkulátorok, munkák.",
+      "groups": ["munka"] },
+    { "id": "apps", "code": "L-02", "hu": "Alkalmazásszint", "en": "Applications deck",
+      "brief": "Terep- és irodai alkalmazások, fájlok, archívum.",
+      "groups": ["alkalmazasok", "fajlok"] },
+    { "id": "lab", "code": "L-03", "hu": "Viselkedéslabor", "en": "Behaviour Lab",
+      "brief": "Ügynökök, Claude, firmware és fejlesztőlapok.",
+      "roots": ["dev:ai", "dev:hw"], "take": ["console", "servicekit"] },
+    { "id": "cradle", "code": "L-04", "hu": "Bölcső · Archívum", "en": "Cradle · Archive",
+      "brief": "A tudás: Rétegverem, Gömb, Kódváros, Kisokos, a látvány rendszerei.",
+      "roots": ["dev:knowledge", "dev:look"], "take": ["kisokos", "archive"] },
+    { "id": "deep", "code": "L-05", "hu": "Mélyszint · Gépház", "en": "Deep systems · Mainframe",
+      "brief": "Szerverek, mentés, repó, eszközlánc, programok.",
+      "roots": ["dev:infra", "dev:repo"], "take": ["programs"] }
+  ]
+}

@@ -290,7 +290,8 @@ ipc.register('layout', 'bounds', { viewId: types.id, rect: types.obj({ x: coord,
       if (!base) return { ok: false, err: 'not-found', hu: 'Nincs ilyen alkalmazás.' };
       const url = base + (appHash.has(id) ? '#' + appHash.get(id) : '');           // a deep link asked before the view existed (archive.show)
       appHash.delete(id);
-      views.createApp(viewId, url, { sameApp: u => appScheme.sameApp(id, u), onLink: u => ipc.emit(win, 'desktop', 'link', { url: u }) });
+      views.createApp(viewId, url, { sameApp: u => appScheme.sameApp(id, u), onLink: u => ipc.emit(win, 'desktop', 'link', { url: u }),
+        onItem: id === 'facility' ? facilityItem : null });
     }
     return { ok: views.setBounds(viewId, rect) };
   }
@@ -1153,6 +1154,25 @@ ipc.register('desktop', 'open', { id: types.id }, async ({ id }) => {
   return r;
 });
 ipc.register('desktop', 'server', { id: types.id }, async ({ id }) => deskServer(id));
+// The VRG Facility (Facility/, an in-shell app): a room click is window.open('vrg-item:<x>'), and only that app's view passes it here.
+// <x> is a catalog id (the page opens it as the Dashboard would: desktop.item), srv:<server id> (started if down, then the browser
+// pane) or act:<START act> (a registry program, START → A); anything else is dropped. Never a path, never a URL.
+async function facilityItem(x) {
+  if (typeof x !== 'string' || x.length > 80) return;
+  let m;
+  if ((m = /^srv:([a-z0-9][a-z0-9-]{0,39})$/.exec(x))) {
+    const r = await deskServer(m[1]);
+    if (r && r.do === 'web') ipc.emit(win, 'desktop', 'link', { url: r.url });
+    else log('facility: server', m[1], (r && r.hu) || 'failed');
+    return;
+  }
+  if ((m = /^act:(s:[A-Z0-9]\/[A-Z0-9])$/.exec(x))) {
+    if (R.C && R.C.startActs && R.C.startActs[m[1]] && !SELFTEST) await runActWithWorkspace(m[1]);
+    return;
+  }
+  if (!catalog.raw().items.length) catalog.load();
+  if (/^[\w.:-]{1,80}$/.test(x) && catalog.get(x)) ipc.emit(win, 'desktop', 'item', { id: x });
+}
 // the Munkák row's map pin: VRG Térkép at that job (?job=CODE; the map's own switches decide whether the job layer shows)
 ipc.register('desktop', 'mapJob', { code: types.text(8) }, async ({ code }) => (/^[A-Z]{1,3}\d{1,3}$/.test(code)
   ? deskServer('terkep', '/?job=' + code) : { ok: false, err: 'bad-arg', hu: 'Érvénytelen munkakód.' }));

@@ -146,6 +146,15 @@
         "--no-open"
       ],
       "port": 8816
+    },
+    {
+      "name": "facility",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "Facility/serve.js"
+      ],
+      "port": 8822,
+      "url": "http://localhost:8822"
     }
   ]
 }

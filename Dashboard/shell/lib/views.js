@@ -85,7 +85,8 @@ function createViews({ WebContentsView, win, preload, homePage, log = () => {}, 
 
   // An in-shell HTML app (WP-43): web content on vrg-app://<appId>/ in the persist:vrg-app partition, no preload. It stays on its own
   // origin: an http(s) link or window.open goes to opts.onLink(url) (the browser pane), anything else is cancelled.
-  function createApp(id, url, { sameApp = () => false, onLink = () => {} } = {}) {
+  // opts.onItem (only for an app main trusts with it, the Facility): a window.open('vrg-item:<id>') goes to onItem(id), never anywhere else.
+  function createApp(id, url, { sameApp = () => false, onLink = () => {}, onItem = null } = {}) {
     if (typeof id !== 'string' || !/^app:[a-z0-9][a-z0-9.-]{0,59}$/.test(id)) return null;
     if (map.has(id)) return { id, view: map.get(id).view };
     const view = new WebContentsView({ webPreferences: webPrefs('persist:vrg-app') });
@@ -94,7 +95,11 @@ function createViews({ WebContentsView, win, preload, homePage, log = () => {}, 
     view.setVisible(false);
     const wc = view.webContents;
     follow(wc);
-    const out = u => { if (/^https?:\/\//i.test(String(u))) { try { onLink(String(u)); } catch (e) {} } };
+    const out = u => {
+      const s = String(u);
+      if (onItem && /^vrg-item:/i.test(s)) { try { onItem(decodeURIComponent(s.slice(9))); } catch (e) {} return; }
+      if (/^https?:\/\//i.test(s)) { try { onLink(s); } catch (e) {} }
+    };
     wc.setWindowOpenHandler(({ url: u }) => { if (!sameApp(u)) out(u); return { action: 'deny' }; });
     wc.on('will-navigate', (ev, u) => { if (!sameApp(u)) { ev.preventDefault(); out(u); } });
     wc.on('will-redirect', (ev, u) => { if (!sameApp(u)) ev.preventDefault(); });

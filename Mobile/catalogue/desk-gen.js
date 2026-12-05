@@ -29,6 +29,7 @@ const palette = require(path.join(REPO, 'Dashboard', 'shell', 'lib', 'palette.js
 // webapp (an M21 app id), pc (a feature id that goes through the relay, or port:<n> through M8), none (with why).
 const REACH = {
   'desktop': ['native', 'desk'],
+  'facility': ['webapp', 'facility'],          // VRG Létesítmény (Facility/): the isometric map; on the phone a room shows its consoles, opening one is the Asztal's (PARITY #44)
   'view-dashboard': ['native', 'kompakt'],
   'view-desktop': ['native', 'desk'],
   'palette': ['native', 'kommand'],
