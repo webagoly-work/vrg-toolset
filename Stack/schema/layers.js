@@ -24,6 +24,7 @@
   // code, Hungarian name, English name, colour, then the flags: in the mask, a Viewer plane, read by an adapter
   const ROWS = [
     ['W', 'Szereplők', 'People', '#f5e6b8', 1, 1, 1],            // S19
+    ['H', 'Hozzáértés', 'Competence', '#ffc8a8', 1, 1, 0],       // S20: made from the graph after the pillars, not an adapter
     ['F', 'Kirakat', 'Featured', '#e3be7b', 1, 1, 1],
     ['V', 'Látvány', 'Look', '#a6c8ff', 1, 1, 1],                // S17
     ['M', 'Munkák', 'Jobs', '#d9b38c', 1, 1, 1],                 // S15

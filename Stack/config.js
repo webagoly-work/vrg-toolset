@@ -75,6 +75,11 @@ module.exports = {
     threshold: 0.02,
   },
 
+  competence: {
+    // H · Hozzáértés (lib/competence.js, S20, STK-P217): the score a level needs (mester, gyakorlott; ismeri is > 0)
+    expert: 6, practised: 3,
+  },
+
   strings: {
     // Stack Strings (lib/strings.js, research/STRINGS-PLAN.md §1). Any key here overrides its DEFAULTS.
     depth: 2, cutoff: 0.15, hub: 16, hubPenalty: 1, inBuildDays: 14,
