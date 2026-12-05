@@ -25,8 +25,9 @@ function specAt(obj, file = SPEC) { const s = clone(obj); Object.defineProperty(
 const nightObj = () => JSON.parse(read(SPEC));
 
 // ------------------------------------------------------------------ the reference: run-night.ps1 as of 2026-11-30, ported line by line
-function nightReference(role, only) {
-  const Main = 'H:\\VRG\\Full\\Planner_VRG_U100';
+function nightReference(role, only, Model = 'opus') {
+  const Full = 'H:\\VRG\\Full', Main = Full + '\\Planner_VRG_U100';
+  const CoAuthor = /sonnet/i.test(Model) ? 'Claude Sonnet 5.5' : /haiku/i.test(Model) ? 'Claude Haiku 5.5' : 'Claude Opus 5.5';
   const WtRoot = Main + '\\.claude\\worktrees';
   const WtQual = WtRoot + '\\night-quality', WtObs = WtRoot + '\\night-observer';
   const Work = role === 'quality' ? WtQual : WtObs;
@@ -52,6 +53,7 @@ function nightReference(role, only) {
       '{{PART_TITLE}}': p ? p.title : '',
       '{{PATHS}}': p ? p.paths.map(x => '`' + x + '`').join(', ') : '',
       '{{TEST}}': p && p.test ? p.test : '(none known: look for one)',
+      '{{MAIN}}': Main, '{{FULL}}': Full, '{{VRG}}': path.win32.dirname(Full), '{{COAUTHOR}}': CoAuthor,
     };
     for (const k of Object.keys(map)) text = text.split(k).join(map[k]);
     return text;
@@ -122,6 +124,10 @@ test('prompts: placeholders, attempts, --only and the smoke prompt', () => {
     'Smoke test of the night driver. Run git branch --show-current, reply with that branch name on one line, and end with the line NIGHT-DONE tools');
   const shared = D.buildPrompt(s, 'quality', 'shared-uikit', 1);
   assert.match(shared, /Test hint \(verify it; find the real one if it is wrong\): `\(none known: look for one\)`/);
+  assert.match(p, /Co-Authored-By: Claude Opus 5\.5 </);
+  assert.ok(p.includes('`node H:\\VRG\\Full\\Planner_VRG_U100\\Stack\\stack.js q'), '{{MAIN}} from the spec');
+  const son = specAt(nightObj()); son.roles.observer.model = 'sonnet';
+  assert.match(D.buildPrompt(son, 'observer', 'overview', 1), /Co-Authored-By: Claude Sonnet 5\.5 </, 'COAUTHOR follows the role model');
   assert.throws(() => D.roleContext(s, 'nobody'), /unknown role nobody/);
 });
 

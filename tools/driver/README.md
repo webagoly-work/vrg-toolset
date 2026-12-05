@@ -67,15 +67,17 @@ Any other `format` or `version` is refused.
 | `sentinel`, `smokePrompt` | The last-line word; the `-Smoke` prompt. |
 | `deadline` | `{ until: "HH:mm" }` (the `-Until` switch overrides). |
 | `retry` | `{ maxFailures, failWaitMin, limitWaitMin, finalGraceMin, limitPattern }`. |
-| `claude` | `{ permissionMode, model, effort, fallbackModel, partTimeoutMin, sessionName, extraArgs }`; a role may override model, effort, fallbackModel, partTimeoutMin, permissionMode. |
+| `claude` | `{ permissionMode, model, effort, fallbackModel, partTimeoutMin, sessionName, extraArgs, coauthors }`; a role may override model, effort, fallbackModel, partTimeoutMin, permissionMode. |
 | `guard` | `{ shells, denyCommands, denyEditPaths, fence }`; a role may add `denyCommands` / `denyEditPaths`. |
 | `env` | Environment variables for the runs (path tokens allowed). |
 | `roles.<r>` | `worktree`, `branch`, `header`, `writable[]` (the fence), `addDirs[]`, `ensureDirs[]`, `signalsDone`, `waitFor`, `partsDeadlineOffsetMin`, `queue`. |
 | `roles.<r>.queue` | `{ open: [run], parts: { task, kokpit?, timeoutMin? }, close: [run] }`; a run is `{ id, nn, task, once?, final?, timeoutMin?, skipWhenOnly?, kokpit? }`. `final` only in `close`. |
 
 Built-in placeholders: `{{TASK}}` (header only) `{{WORKTREE}}` `{{ROLE}}` `{{SENTINEL}}` `{{PART_ID}}` `{{NN}}`
-`{{TOTAL}}` `{{ATTEMPT}}` `{{PART_TITLE}}` `{{PATHS}}` `{{TEST}}`, and `{{PART_<FIELD>}}` for a part's other text
-fields (a `focus` field becomes `{{PART_FOCUS}}`).
+`{{TOTAL}}` `{{ATTEMPT}}` `{{PART_TITLE}}` `{{PATHS}}` `{{TEST}}` `{{COAUTHOR}}`, and `{{PART_<FIELD>}}` for a part's other text
+fields (a `focus` field becomes `{{PART_FOCUS}}`). `{{COAUTHOR}}` is the `Co-Authored-By` name for the role's model:
+the first key of `claude.coauthors` that the model name contains, else its `*` entry (default `sonnet` → Claude Sonnet 5.5,
+`haiku` → Claude Haiku 5.5, `*` → Claude Opus 5.5, as `run-night.ps1` picks it).
 
 ### Kokpit presets
 
