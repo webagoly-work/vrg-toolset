@@ -1,5 +1,7 @@
 # night-selftest.ps1 - offline checks of night-lib.ps1: the usage-limit detection (fed with the real result line
-# that stopped night 1, 2026-11-30 23:50), the wait until the reset, and the path finding. ASCII only.
+# that stopped night 1, 2026-11-30 23:50), the wait until the reset, when a limit outlasts the night and which logged
+# runs were real attempts (VM-17), the heartbeat lock (VM-16), and the path finding. ASCII only.
+# The night's spending rules have their own Node test: node tools\night\test\economy.test.js
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\night\test\night-selftest.ps1
 $ErrorActionPreference = 'Stop'
 $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -31,6 +33,72 @@ Check '23:50, resets 11:51pm -> 3 min (floor)' (Get-NightLimitWait 'resets 11:51
 Check 'a weekly limit names a date -> poll 20' (Get-NightLimitWait 'resets Dec 5, 9am' $at2350) 20
 Check 'more than 5 h away -> poll 20' (Get-NightLimitWait 'resets 9am' $at2350) 20
 Check 'no time at all -> 20' (Get-NightLimitWait 'usage limit' $at2350) 20
+
+Write-Host 'limit outlasts the night (VM-17)'
+Check 'reset read: 1:30am after 23:50 -> 01:30 next day' ((Get-NightLimitReset 'resets 1:30am' $at2350).ToString('MM-dd HH:mm')) '12-01 01:30'
+Check 'no reset time -> none' ($null -eq (Get-NightLimitReset 'usage limit' $at2350)) $true
+$at0428 = Get-Date -Year 2026 -Month 12 -Day 3 -Hour 4 -Minute 28 -Second 0
+$stop0700 = $at0428.Date.AddHours(7)
+Check '04:28, resets 9:10am, parts until 07:00 -> outlasts' (Test-NightLimitOutlasts 'resets 9:10am' $at0428 $stop0700) $true
+Check '04:28, resets 6:00am -> wait instead' (Test-NightLimitOutlasts 'resets 6am' $at0428 $stop0700) $false
+Check '04:28, resets 6:59am -> outlasts (2 min past it)' (Test-NightLimitOutlasts 'resets 6:59am' $at0428 $stop0700) $true
+Check 'unreadable reset -> poll, do not stop' (Test-NightLimitOutlasts "You've hit your limit" $at0428 $stop0700) $false
+Check 'a fallback wait can be given (run-driver: limitWaitMin)' (Get-NightLimitWait 'usage limit' $at2350 7) 7
+
+Write-Host 'attempts (VM-17)'
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ('vrg-night-selftest-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+$utf8 = New-Object System.Text.UTF8Encoding $false
+function Put([string]$name, [string]$text, [datetime]$when) {
+  $f = Join-Path $tmp $name; [IO.File]::WriteAllText($f, $text, $utf8); (Get-Item -LiteralPath $f).LastWriteTime = $when
+}
+$t0 = Get-Date -Year 2026 -Month 12 -Day 3 -Hour 2 -Minute 0 -Second 0
+# a1: a real run that failed (ended normally, no NIGHT-DONE) -> counts
+Put '14-x-a1-1203-0200.prompt.md' 'p' $t0
+Put '14-x-a1-1203-0200.jsonl' '{"type":"result","is_error":false,"result":"tests fail"}' $t0.AddMinutes(40)
+# a2: a limit result line (night 2 after 04:28) -> does not count
+Put '14-x-a2-1203-0428.prompt.md' 'p' $t0.AddHours(2)
+Put '14-x-a2-1203-0428.jsonl' (Get-Content -LiteralPath (Join-Path $Here 'limit-result-2026-11-30.jsonl') -TotalCount 1) $t0.AddHours(2)
+# a3: no result line, ended within a minute -> a refusal, does not count
+Put '14-x-a3-1203-0431.prompt.md' 'p' $t0.AddHours(2).AddMinutes(3)
+Put '14-x-a3-1203-0431.jsonl' '{"type":"system"}' $t0.AddHours(2).AddMinutes(3)
+# a4: no result line after 50 minutes (killed) -> counts
+Put '14-x-a4-1203-0500.prompt.md' 'p' $t0.AddHours(3)
+Put '14-x-a4-1203-0500.jsonl' '{"type":"assistant"}' $t0.AddHours(3).AddMinutes(50)
+# a5: renamed at the time -> not even looked at
+Put '14-x-a5-1203-0600.limit.md' 'p' $t0.AddHours(4)
+# an error result that is not a limit -> counts
+Put '15-y-a1-1203-0200.prompt.md' 'p' $t0
+Put '15-y-a1-1203-0200.jsonl' '{"type":"result","is_error":true,"result":"API Error: 500"}' $t0.AddMinutes(2)
+Check 'part x: 2 real attempts of 5 logs' (Get-NightAttempts $tmp '14-x-a*.prompt.md') 2
+Check 'part y: an error that is not a limit counts' (Get-NightAttempts $tmp '15-y-a*.prompt.md') 1
+Check 'no folder -> 0' (Get-NightAttempts (Join-Path $tmp 'nope') '*.prompt.md') 0
+
+Write-Host 'one driver per role (VM-16)'
+$lock = Join-Path $tmp 'quality.lock'
+Check 'a missing lock is not held' (Test-NightLockHeld $lock) $false
+Check 'the first driver takes the lock' (Enter-NightLock $lock) $true
+Check 'it holds it for others (the supervisor: no pid)' (Test-NightLockHeld $lock) $true
+Check 'but not against itself' (Test-NightLockHeld $lock $PID) $false
+Check 'the lock says its format' ((Read-NightLock $lock).format) 'vrg-night-lock'
+$started = (Read-NightLock $lock).started
+Write-NightLock $lock @{ item = 'planner-src' }
+Check 'a beat keeps the start time' ((Read-NightLock $lock).started) $started
+Check 'a beat carries the item' ((Read-NightLock $lock).item) 'planner-src'
+Check 'a stale beat (6 min) is not held' (Test-NightLockHeld $lock 0 ((Get-Date).AddMinutes(6))) $false
+# another live driver: this PowerShell's parent-less sibling is simulated with a live pid that is not ours
+$other = (Get-Process | Where-Object { $_.Id -ne $PID } | Select-Object -First 1).Id
+[IO.File]::WriteAllText($lock, ('{"format":"vrg-night-lock","version":1,"pid":' + $other + ',"started":"' + (Get-Date -Format s) + '","beat":"' + (Get-Date -Format s) + '"}'), $utf8)
+Check 'a live other driver holds it' (Test-NightLockHeld $lock $PID) $true
+Check 'so a second driver backs off' (Enter-NightLock $lock) $false
+Exit-NightLock $lock
+Check 'and cannot release the other one''s lock' (Test-Path $lock) $true
+[IO.File]::WriteAllText($lock, '{"format":"vrg-night-lock","version":1,"pid":999999,"started":"2026-12-03T03:00:00","beat":"' + (Get-Date -Format s) + '"}', $utf8)
+Check 'a fresh beat from a pid that is gone is not held' (Test-NightLockHeld $lock $PID) $false
+Check 'so the driver takes it over' (Enter-NightLock $lock) $true
+Exit-NightLock $lock
+Check 'and releases it at the end' (Test-Path $lock) $false
+Remove-Item -LiteralPath $tmp -Recurse -Force
 
 Write-Host 'paths'
 $p = Get-NightPaths (Join-Path $Here '..')

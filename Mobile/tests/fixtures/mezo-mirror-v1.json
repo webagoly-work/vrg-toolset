@@ -1,0 +1,144 @@
+{
+  "format": "vrg-mezo-mirror",
+  "version": 1,
+  "at": "2026-12-03T21:40:30.000Z",
+  "band": {
+    "counts": {
+      "blocked": 2,
+      "burning": 0,
+      "stalled": 0,
+      "stopping": 0,
+      "working": 2,
+      "done": 1,
+      "idle": 0
+    },
+    "look": 2
+  },
+  "top": [
+    {
+      "kind": "session",
+      "id": "A:1111aaaa-0000-4000-8000-000000000001",
+      "title": "GO MOBILE folytasd az M16-ot",
+      "account": "A",
+      "state": "blocked",
+      "ink": "alert",
+      "hu": "VÁR RÁD",
+      "why": "Do you want to proceed?",
+      "contextPct": 41,
+      "huf": 948
+    },
+    {
+      "kind": "link",
+      "id": "5f0c2a91-7b1e",
+      "title": "go-mobile",
+      "state": "blocked",
+      "ink": "alert",
+      "hu": "TILTÁSOK",
+      "why": "3 tiltás ebben a körben",
+      "turns": 4,
+      "working": true
+    },
+    {
+      "kind": "session",
+      "id": "A:2222bbbb-0000-4000-8000-000000000002",
+      "title": "night(planner-tools): part 7/12",
+      "account": "A",
+      "state": "working",
+      "ink": "active",
+      "hu": "FUT",
+      "why": "",
+      "contextPct": 72,
+      "huf": 2310
+    },
+    {
+      "kind": "link",
+      "id": "8d21c0aa-3e44",
+      "title": "ejszakai-resz",
+      "state": "working",
+      "ink": "active",
+      "hu": "DOLGOZIK",
+      "why": "",
+      "turns": 2,
+      "working": true
+    },
+    {
+      "kind": "session",
+      "id": "B:3333cccc-0000-4000-8000-000000000003",
+      "title": "TCP vs UDP röviden",
+      "account": "B",
+      "state": "done",
+      "ink": "idle",
+      "hu": "KÉSZ",
+      "why": "",
+      "contextPct": 3,
+      "huf": 1
+    }
+  ],
+  "decisions": [
+    {
+      "id": "link:5f0c2a91-7b1e",
+      "sha": "4e6fb0ce6b6e",
+      "title": "go-mobile",
+      "state": "blocked",
+      "hu": "TILTÁSOK",
+      "why": "3 tiltás ebben a körben",
+      "question": "Mi legyen ezzel a körrel?",
+      "options": [
+        {
+          "key": "A",
+          "hu": "Fusson tovább",
+          "default": true
+        },
+        {
+          "key": "B",
+          "hu": "Állítsd le ezt a kört"
+        },
+        {
+          "key": "C",
+          "hu": "Állíts le mindent"
+        }
+      ]
+    }
+  ],
+  "preflight": {
+    "pack": "go-mobile",
+    "verdict": "hold",
+    "checks": [
+      {
+        "id": "workline",
+        "state": "go",
+        "hu": "Munkasor: main (helyi)."
+      },
+      {
+        "id": "dirty",
+        "state": "warn",
+        "hu": "A munkasorban 3 nem mentett változás van."
+      }
+    ],
+    "at": "2026-12-03T21:40:30.000Z"
+  },
+  "night": {
+    "total": 12,
+    "done": 12,
+    "stop": false,
+    "finished": false
+  },
+  "contain": [
+    {
+      "id": "20261203-221500-q7x2",
+      "title": "Ismeretlen csomag kipróbálása",
+      "state": "kesz",
+      "files": 2,
+      "insertions": 14,
+      "deletions": 3
+    },
+    {
+      "id": "20261203-224010-m3k8",
+      "title": "Próba",
+      "state": "fut",
+      "files": 0,
+      "insertions": 0,
+      "deletions": 0
+    }
+  ]
+}

@@ -146,6 +146,22 @@ What changes locally compared with the cloud:
   beside a faint mark); testers export a `vrg-postit/1` file, the developer calls it in and sees it on the same screens (DEV).
   Spec `docs/notes/POSTIT.md`; `docs/mobile/WP/M73.md` → "Telefonon ellenőrizni" and "PC-n ellenőrizni". Android modules not
   yet compiled (the first Actions run is their check).
+- **M75** Mező (BETA): **PC side built** 2026-12-03 (Vezérlőmező P7 E10), **phone side built** 2026-12-04 (cloud session,
+  Vezérlőmező P9): the Vezérlőmező's mirror (triage band, top rows, the page's preflight, night, karantén) and its A/B/C decisions,
+  over the relay's `mezo.*` behind `--mezo` (in `mobile.cmd relay`). Two kinds: a stuck linked session (A run on · B stop this
+  turn · C stop all) and, new in P9, a pack the Founder offered from the PC page with 📱 Felajánlás (A start it · B not yet, the
+  default · C withdraw). kit-core `Mezo.kt` (`MezoMsgs`, `MezoRules`; `MezoTest` against the shared fixture
+  `Mobile/tests/fixtures/mezo-mirror-v1.json`), kit `ui/Decision.kt` (the decision card, for M74 too), `feature-mezo`, the Figyelő
+  sheet's first row, a notification per new decision (silent at night unless blocked). Android modules not yet compiled here (the
+  Actions run is their check). `docs/mobile/WP/M75.md` → "Telefonon ellenőrizni". P10 (2026-12-04): its own ◈ glyph, 🎤 in the
+  decision card's note.
+- **M74** Átnézés (BETA): **built** 2026-12-04 (cloud session, Vezérlőmező P10; MULTI-LEVEL-CONTROL VZ-02 … VZ-07). The PC pushes
+  `.md` briefs and decision files (`tools/review/push.js`, START C → N → 4 / 6) into `H:\VRG\Full\inbox\review`; the relay lists
+  them to a paired phone (`relay-review.js`, `review.*`, always on); the phone reads them (kit `ui/MdReader.kt`, the Jegyzetek
+  reader moved into kit) and answers their A/B/C with the shared decision card; answers are held on the PC until START C → N → 8
+  (`tools/review/apply.js`) writes them under the question and commits that one file. kit-core `Review.kt` (`ReviewTest`),
+  `feature-review`, the fixtures `Mobile/tests/fixtures/review-*.json`. Android modules not yet compiled here (Actions).
+  `docs/mobile/WP/M74.md` → "Telefonon ellenőrizni".
 
 ## 3. What the user asked for, mapped to WPs
 

@@ -35,6 +35,21 @@
       "cpus": 2
     },
     {
+      "id": "agent",
+      "name": "Ugynok (Claude)",
+      "hint": "kockazatos Claude-munka a Vezerlomezorol: van internet, nincs vagolap, a munka csak olvashato masolat, a valtozas patch-kent jon ki",
+      "network": true,
+      "clipboard": false,
+      "printer": false,
+      "vgpu": false,
+      "audioIn": false,
+      "videoIn": false,
+      "inbox": true,
+      "outbox": true,
+      "memoryMB": 8192,
+      "cpus": 4
+    },
+    {
       "id": "offline",
       "name": "Offline munka",
       "hint": "ismeretlen program kiprobalasa: nincs halozat, a vagolap mukodik",

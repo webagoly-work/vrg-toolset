@@ -87,6 +87,7 @@
   { "id": "megosztas", "label": "Megosztás", "sym": "⇣", "color": "#6e8b3d", "about": "Más appból megosztott szöveg (Megosztás → VRG Mobile)." },
   { "id": "sketcher", "label": "Sketcher", "sym": "◫", "color": "#27c2b0", "client": true, "mirror": true, "feature": "sketch", "link": "vrg://sketch?open={sketch}&front=jegyzet",
     "about": "A VRG Sketcher Jegyzet frontja. Összekötött tükör: a felmérés megtartja a bejegyzést, itt ugyanaz a jegyzet; a szöveg szerkesztése mindkét irányba átmegy." },
+  { "id": "atnezes", "label": "Átnézés", "sym": "⚖", "color": "#c9a227", "feature": "review", "about": "Az Átnézésből mentett anyag (M74): a PC-ről küldött .md szövege, a címével; egyirányú másolat." },
   { "id": "divergence", "label": "Fejlesztői jegyzet", "sym": "⚠", "color": "#d64545", "planned": true, "about": "A Divergence tábla fejlesztői jegyzete (PC)." },
   { "id": "planner", "label": "Planner", "sym": "⌗", "color": "#2a8cdb", "planned": true, "client": true, "about": "A Planner terveihez írt jegyzetek." }
  ]

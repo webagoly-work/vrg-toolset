@@ -1,0 +1,143 @@
+[
+  {
+    "id": "main",
+    "kind": "local",
+    "name": "Planner_VRG_U100",
+    "path": "H:\\VRG\\Full\\Planner_VRG_U100",
+    "branch": "main",
+    "isMain": true,
+    "alarm": "",
+    "dirty": 5,
+    "ahead": 2,
+    "behind": 0,
+    "upstream": "origin/main",
+    "prunable": false,
+    "exists": true
+  },
+  {
+    "id": "wt:night-quality",
+    "kind": "local",
+    "name": "night-quality",
+    "path": "H:\\VRG\\Full\\Planner_VRG_U100\\.claude\\worktrees\\night-quality",
+    "branch": "wt/night-quality",
+    "isMain": false,
+    "alarm": "",
+    "dirty": 0,
+    "ahead": 4,
+    "behind": 1,
+    "upstream": "origin/wt/night-quality",
+    "prunable": false,
+    "exists": true,
+    "vsMain": {
+      "ahead": 4,
+      "behind": 0
+    }
+  },
+  {
+    "id": "wt:m65-round2",
+    "kind": "local",
+    "name": "m65-round2",
+    "path": "H:\\VRG\\Full\\Planner_VRG_U100\\.claude\\worktrees\\m65-round2",
+    "branch": "wt/m65-round2",
+    "isMain": false,
+    "alarm": "",
+    "dirty": 2,
+    "ahead": 0,
+    "behind": 6,
+    "upstream": "origin/wt/m65-round2",
+    "prunable": false,
+    "exists": true,
+    "vsMain": {
+      "ahead": 3,
+      "behind": 2
+    },
+    "workpoint": {
+      "ok": true,
+      "pack": "go-mobile",
+      "profile": "founder-local",
+      "note": "M65 második kör: a mobil csomaggal",
+      "saved": "2026-12-02T18:10:00.000Z"
+    }
+  },
+  {
+    "id": "wt:cloudflare-ecosystem",
+    "kind": "local",
+    "name": "cloudflare-ecosystem",
+    "path": "H:\\VRG\\Full\\Planner_VRG_U100\\.claude\\worktrees\\cloudflare-ecosystem",
+    "branch": "wt/cloudflare-ecosystem",
+    "isMain": false,
+    "alarm": "",
+    "dirty": 0,
+    "ahead": 0,
+    "behind": 212,
+    "upstream": "",
+    "prunable": true,
+    "exists": false,
+    "vsMain": {
+      "ahead": 0,
+      "behind": 41
+    }
+  },
+  {
+    "id": "free",
+    "kind": "free",
+    "name": "claude-free",
+    "path": "H:\\VRG\\Full\\home\\claude-free",
+    "branch": "",
+    "isMain": false,
+    "alarm": "",
+    "dirty": 0,
+    "ahead": 0,
+    "behind": 0,
+    "upstream": "",
+    "exists": true
+  },
+  {
+    "id": "cloud:claude/awesome-faraday-2xv48t",
+    "kind": "cloud",
+    "name": "claude/awesome-faraday-2xv48t",
+    "path": "",
+    "branch": "claude/awesome-faraday-2xv48t",
+    "isMain": false,
+    "alarm": "",
+    "dirty": 0,
+    "ahead": 0,
+    "behind": 0,
+    "upstream": "origin/claude/awesome-faraday-2xv48t",
+    "date": "2026-12-02",
+    "subject": "FUI: type mode is a three-way toggle (mono / mixed / sans)",
+    "exists": false
+  },
+  {
+    "id": "cloud:claude/kulcstarto-cloud",
+    "kind": "cloud",
+    "name": "claude/kulcstarto-cloud",
+    "path": "",
+    "branch": "claude/kulcstarto-cloud",
+    "isMain": false,
+    "alarm": "",
+    "dirty": 0,
+    "ahead": 0,
+    "behind": 0,
+    "upstream": "origin/claude/kulcstarto-cloud",
+    "date": "2026-12-02",
+    "subject": "Kulcstarto K-6: the menu entry goes inside A (Programok), key K",
+    "exists": false
+  },
+  {
+    "id": "cloud:ccr-351fb4db-q54gyb",
+    "kind": "cloud",
+    "name": "ccr-351fb4db-q54gyb",
+    "path": "",
+    "branch": "ccr-351fb4db-q54gyb",
+    "isMain": false,
+    "alarm": "",
+    "dirty": 0,
+    "ahead": 0,
+    "behind": 0,
+    "upstream": "origin/ccr-351fb4db-q54gyb",
+    "date": "2026-12-03",
+    "subject": "Vezérlőmező P1",
+    "exists": false
+  }
+]

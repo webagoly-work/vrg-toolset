@@ -129,7 +129,10 @@
       this.kpSum = el('p', 'none');
       s2.append(el('h4', null, 'Kokpit', 'Section 2: the prompt-dressing control board'),
         el('p', 'none', 'Kapcsolókkal felöltöztetett prompt: engedélyek, szabályok, módszer, ellenőrzés, csatolmányok, több prompt egymás után.'),
-        btn('kokpit', 'Kokpit megnyitása ›', 'Open the Kokpit control board', () => this.openKokpit()), this.kpSum);
+        btn('kokpit', 'Kokpit megnyitása ›', 'Open the Kokpit control board', () => this.openKokpit()),
+        // VM-10: the Vezérlőmező (work point + prompt + preflight + launch + andon) as a pane: main starts its server (port 8820)
+        // if it is not up and opens the page, the same page START O → Z serves
+        btn('mezo', 'Vezérlőmező ›', 'Open the Vezérlőmező launch board', () => this.openMezo()), this.kpSum);
       this.drawKpSum();
       this.drawPath();
       // section 3 (WP-63): the running sessions, one 2 × 2 card each
@@ -151,6 +154,11 @@
 
     // ---------------------------------------------------------- section 2: the Kokpit (PromptHarness/cockpit.js), over the whole Asztal
     // the Path view in section 1 (WP-68): only while the Kokpit is closed and its Útvonal switch is on
+    openMezo() {
+      const d = this.vrg && this.vrg.desktop;
+      if (!d || !d.server) return this.say('A Vezérlőmező az Asztalban nyílik (vagy START O → Z).');
+      Promise.resolve(d.server('vezerlomezo')).then(r => { if (r && r.ok === false) this.say(r.hu || 'A Vezérlőmező nem indult el.', true); }, () => this.say('A Vezérlőmező nem indult el.', true));
+    },
     kokpitEnv() {
       if (this.env || this.envAsk || !this.vrg || !this.vrg.kokpit) return Promise.resolve(this.env);
       const acc = this.st.account;

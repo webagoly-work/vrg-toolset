@@ -1,0 +1,2 @@
+ tools/try-pkg.js | 3 +++
+ 1 file changed, 3 insertions(+)

@@ -1,0 +1,9 @@
+{
+  "format": "vrg-review-roots", "version": 1,
+  "about": "Where VRG Mobile's Átnézés (WP M74) may ask the PC for a .md (review.browse / review.request, relay-review.js). {repo} = the checkout, {full} = the work root (H:\\VRG\\Full). Only .md, never a dot-folder, never out of the root.",
+  "roots": [
+    { "id": "go", "label": "GO-*.md (a repó gyökere)", "path": "{repo}", "deep": false, "match": "^GO-.*\\.md$" },
+    { "id": "docs", "label": "docs/", "path": "{repo}/docs" },
+    { "id": "night", "label": "Éjszakai munka (night)", "path": "{full}/night" }
+  ]
+}

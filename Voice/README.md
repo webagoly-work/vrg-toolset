@@ -2,7 +2,8 @@
 
 Hold a key, speak Hungarian or English, and the words appear live in a text box of the VRG Asztal. The finished text stays there to be
 edited. In the Vezérlő it goes through the Előszűrő only when you press Küldés. Everything runs on this machine. The text only ever
-goes into the VRG Asztal's own text boxes: never into a web page, a browser tab, an in-shell app view or another program.
+goes into the VRG Asztal's own text boxes, and into the Vezérlőmező's request box (its loopback page, Vezérlőmező P7 E11, through
+`Vezerlomezo/voice-bridge.js`): never into any other web page, a browser tab, an in-shell app view or another program.
 
 **The user manual is [`docs/voice/DICTATION.md`](../docs/voice/DICTATION.md)** (turning it on, the key, the settings, what to do when
 something goes wrong). This file is the developer side.

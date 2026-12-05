@@ -66,7 +66,7 @@ Any other `format` or `version` is refused.
 | `parts` | `{ file, formats?, testDefault? }`: a `vrg-driver-parts` (or `vrg-night-parts`) file: `{ id, title, paths[], test, … }`. |
 | `sentinel`, `smokePrompt` | The last-line word; the `-Smoke` prompt. |
 | `deadline` | `{ until: "HH:mm" }` (the `-Until` switch overrides). |
-| `retry` | `{ maxFailures, failWaitMin, limitWaitMin, finalGraceMin, limitPattern }`. |
+| `retry` | `{ maxFailures, failWaitMin, limitWaitMin, finalGraceMin, limitPattern }`. A usage limit is detected by `tools\night\night-lib.ps1` (the 429 fields, "hit your … limit"; `limitPattern` only for a run that did not end normally); the driver waits until just past the named reset (`limitWaitMin` when none is named), never counts a refusal as an attempt, and stops the parts when the reset falls after their time. |
 | `claude` | `{ permissionMode, model, effort, fallbackModel, partTimeoutMin, sessionName, extraArgs, coauthors }`; a role may override model, effort, fallbackModel, partTimeoutMin, permissionMode. |
 | `guard` | `{ shells, denyCommands, denyEditPaths, fence }`; a role may add `denyCommands` / `denyEditPaths`. |
 | `env` | Environment variables for the runs (path tokens allowed). |

@@ -79,6 +79,8 @@ import java.util.Locale
 import kotlinx.coroutines.launch
 import hu.vrg.mobile.kit.theme.vrgBorder
 import hu.vrg.mobile.kit.ui.FeatureTop
+import hu.vrg.mobile.kit.ui.MdReader
+import hu.vrg.mobile.kit.ui.rememberDictation
 
 // VRG Jegyzetek's screens (WP M69): the list, one note, and ⚙ (the version, its modules, the sync, the origins).
 // What shows is decided by the modules the chosen version switches on (Notes.enabled(), kit-core NotesKit.enabled):
@@ -98,21 +100,6 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = Melyviz.glow, unfocusedBorderColor = Melyviz.line,
     focusedTextColor = Melyviz.ink, unfocusedTextColor = Melyviz.ink, cursorColor = Melyviz.glow,
 )
-
-@Composable
-private fun rememberDictation(onText: (String) -> Unit): () -> Boolean {
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-        val said = r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-        if (!said.isNullOrBlank()) onText(said)
-    }
-    return {
-        val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hu-HU")
-            .putExtra(RecognizerIntent.EXTRA_PROMPT, "Mondd a jegyzetet")
-        try { launcher.launch(i); true } catch (e: ActivityNotFoundException) { false }
-    }
-}
 
 @Composable
 fun NotesApp(host: FeatureHost) {
@@ -446,50 +433,9 @@ private fun NoteEditor(host: FeatureHost, id: String, onBack: () -> Unit) {
     }
 }
 
-/** The Olvasó view (module Formázás): headings, bullets, **bold**, `code` and tappable tasks. */
+/** The Olvasó view (module Formázás): the shared reader in kit (M74 Átnézés uses the same one). */
 @Composable
-private fun Reader(body: String, mono: Boolean, onTask: (Int) -> Unit) {
-    val base = if (mono) TextStyle(fontFamily = Melyviz.mono, fontSize = 13.sp, color = Melyviz.ink) else Melyviz.label.copy(fontSize = 14.sp, fontWeight = FontWeight.Normal)
-    val taskLines = Notebook.tasks(body).associateBy { it.line }
-    var inCode = false
-    body.lines().forEachIndexed { i, raw ->
-        if (raw.trim().startsWith("```")) { inCode = !inCode; return@forEachIndexed }
-        val t = taskLines[i]
-        when {
-            inCode -> Text(raw, style = TextStyle(fontFamily = Melyviz.mono, fontSize = 12.sp, color = Melyviz.ink),
-                modifier = Modifier.fillMaxWidth().background(Melyviz.deep).padding(horizontal = 8.dp))
-            t != null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(t.done, { onTask(i) }, colors = CheckboxDefaults.colors(checkedColor = Melyviz.glow, uncheckedColor = Melyviz.line, checkmarkColor = Melyviz.onGlow))
-                Text(inline(t.text), style = base.copy(color = if (t.done) Melyviz.faint else Melyviz.ink))
-            }
-            raw.startsWith("### ") -> Text(inline(raw.drop(4)), style = base.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.padding(top = 6.dp))
-            raw.startsWith("## ") -> Text(inline(raw.drop(3)), style = base.copy(fontWeight = FontWeight.Bold, fontSize = 15.sp), modifier = Modifier.padding(top = 8.dp))
-            raw.startsWith("# ") -> Text(inline(raw.drop(2)), style = base.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp), modifier = Modifier.padding(top = 10.dp))
-            raw.trimStart().startsWith("- ") || raw.trimStart().startsWith("* ") ->
-                Text(inline("•  " + raw.trimStart().drop(2)), style = base, modifier = Modifier.padding(start = 8.dp))
-            raw.startsWith("> ") -> Text(inline(raw.drop(2)), style = base.copy(color = Melyviz.muted), modifier = Modifier.padding(start = 10.dp))
-            raw.isBlank() -> Spacer(Modifier.height(6.dp))
-            else -> Text(inline(raw), style = base)
-        }
-    }
-}
-
-private fun inline(s: String) = buildAnnotatedString {
-    var i = 0
-    while (i < s.length) {
-        when {
-            s.startsWith("**", i) && s.indexOf("**", i + 2) > i + 2 -> {
-                val e = s.indexOf("**", i + 2)
-                withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(s.substring(i + 2, e)) }; i = e + 2
-            }
-            s[i] == '`' && s.indexOf('`', i + 1) > i + 1 -> {
-                val e = s.indexOf('`', i + 1)
-                withStyle(SpanStyle(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)) { append(s.substring(i + 1, e)) }; i = e + 1
-            }
-            else -> { append(s[i]); i++ }
-        }
-    }
-}
+private fun Reader(body: String, mono: Boolean, onTask: (Int) -> Unit) = MdReader(body, mono, onTask = onTask)
 
 // ---- ⚙ ----------------------------------------------------------------------------------------------------------
 

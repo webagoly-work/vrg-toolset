@@ -1,0 +1,48 @@
+{
+  "format": "vrg-flight-rules",
+  "version": 1,
+  "triage": {
+    "stallMin": 10,
+    "contextPct": 80,
+    "budgetHuf": 3000,
+    "refusals": 3
+  },
+  "rules": [
+    {
+      "id": "tiltas-3",
+      "on": true,
+      "metric": "turnRefusals",
+      "op": ">=",
+      "value": 3,
+      "action": "stop",
+      "note": "Három tiltás egy körben: állj meg, és kérdezd meg a Founder-t."
+    },
+    {
+      "id": "eszkoz-150",
+      "on": true,
+      "metric": "turnTools",
+      "op": ">=",
+      "value": 150,
+      "action": "stop",
+      "note": "150 eszközhívás egy körben: állj meg, foglald össze, hol tartasz."
+    },
+    {
+      "id": "kor-45",
+      "on": true,
+      "metric": "turnMin",
+      "op": ">=",
+      "value": 45,
+      "action": "warn",
+      "note": "Ez a kör 45 perce fut: zárd le egy ellenőrizhető lépéssel."
+    },
+    {
+      "id": "csend-10",
+      "on": true,
+      "metric": "idleMin",
+      "op": ">=",
+      "value": 10,
+      "action": "warn",
+      "note": "10 perce nincs jel ebből a körből: elakadtál?"
+    }
+  ]
+}

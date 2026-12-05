@@ -1,0 +1,27 @@
+{"type":"system","subtype":"init","model":"fixture"}
+{"type":"assistant","message":{"id":"msg_observer_overview_0","usage":{"input_tokens":6,"cache_read_input_tokens":26000,"cache_creation_input_tokens":1994,"output_tokens":300}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_1","usage":{"input_tokens":6,"cache_read_input_tokens":31271,"cache_creation_input_tokens":1994,"output_tokens":317}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_2","usage":{"input_tokens":6,"cache_read_input_tokens":35177,"cache_creation_input_tokens":1994,"output_tokens":334}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_3","usage":{"input_tokens":6,"cache_read_input_tokens":38694,"cache_creation_input_tokens":1994,"output_tokens":351}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_4","usage":{"input_tokens":6,"cache_read_input_tokens":41979,"cache_creation_input_tokens":1994,"output_tokens":368}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_5","usage":{"input_tokens":6,"cache_read_input_tokens":45102,"cache_creation_input_tokens":1994,"output_tokens":385}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_6","usage":{"input_tokens":6,"cache_read_input_tokens":48101,"cache_creation_input_tokens":1994,"output_tokens":402}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_7","usage":{"input_tokens":6,"cache_read_input_tokens":51002,"cache_creation_input_tokens":1994,"output_tokens":419}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_8","usage":{"input_tokens":6,"cache_read_input_tokens":53821,"cache_creation_input_tokens":1994,"output_tokens":436}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_9","usage":{"input_tokens":6,"cache_read_input_tokens":56570,"cache_creation_input_tokens":1994,"output_tokens":300}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_10","usage":{"input_tokens":6,"cache_read_input_tokens":59258,"cache_creation_input_tokens":1994,"output_tokens":317}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_11","usage":{"input_tokens":6,"cache_read_input_tokens":61893,"cache_creation_input_tokens":1994,"output_tokens":334}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_12","usage":{"input_tokens":6,"cache_read_input_tokens":64481,"cache_creation_input_tokens":1994,"output_tokens":351}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_13","usage":{"input_tokens":6,"cache_read_input_tokens":67026,"cache_creation_input_tokens":1994,"output_tokens":368}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_14","usage":{"input_tokens":6,"cache_read_input_tokens":69531,"cache_creation_input_tokens":1994,"output_tokens":385}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_15","usage":{"input_tokens":6,"cache_read_input_tokens":72002,"cache_creation_input_tokens":1994,"output_tokens":402}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_16","usage":{"input_tokens":6,"cache_read_input_tokens":74439,"cache_creation_input_tokens":1994,"output_tokens":419}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_17","usage":{"input_tokens":6,"cache_read_input_tokens":76846,"cache_creation_input_tokens":1994,"output_tokens":436}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_18","usage":{"input_tokens":6,"cache_read_input_tokens":79225,"cache_creation_input_tokens":1994,"output_tokens":300}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_19","usage":{"input_tokens":6,"cache_read_input_tokens":81578,"cache_creation_input_tokens":1994,"output_tokens":317}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_20","usage":{"input_tokens":6,"cache_read_input_tokens":83906,"cache_creation_input_tokens":1994,"output_tokens":334}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_21","usage":{"input_tokens":6,"cache_read_input_tokens":86211,"cache_creation_input_tokens":1994,"output_tokens":351}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_22","usage":{"input_tokens":6,"cache_read_input_tokens":88494,"cache_creation_input_tokens":1994,"output_tokens":368}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_23","usage":{"input_tokens":6,"cache_read_input_tokens":90757,"cache_creation_input_tokens":1994,"output_tokens":385}}}
+{"type":"assistant","message":{"id":"msg_observer_overview_24","usage":{"input_tokens":6,"cache_read_input_tokens":93000,"cache_creation_input_tokens":1994,"output_tokens":402}}}
+{"type":"result","subtype":"success","is_error":false,"duration_ms":1800000,"num_turns":25,"total_cost_usd":3.5,"result":"NIGHT-DONE overview"}

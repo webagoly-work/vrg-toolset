@@ -6,7 +6,8 @@
        unit: 1,                                // px per plan unit
        grid: { w: 8, d: 8, step: 1 },          // optional floor grid
        halo: { x: 4, y: 4, r: 5 },             // optional dotted halo, plan coordinates
-       boxes: [ { x, y, w, d, h, state: 'active' | 'alert', label: 'DB//02', value: '24 kW', side: 'right' } ]
+       boxes: [ { x, y, w, d, h, z, state: 'active' | 'alert', label: 'DB//02', value: '24 kW', side: 'right' } ]
+                                               // z = base height (default 0): boxes can stand on each other; id → data-id on the box's <g>
      })  -> SVG string
      FUI.iso.box({ w, d, h, ... })             // one box, same options
 
@@ -52,17 +53,18 @@
       }
 
       // painter's order: far boxes first
-      boxes.sort(function (p, q) { return (p.x + p.w / 2 + p.y + p.d / 2) - (q.x + q.w / 2 + q.y + q.d / 2); });
+      boxes.sort(function (p, q) { return ((p.z || 0) - (q.z || 0)) || ((p.x + p.w / 2 + p.y + p.d / 2) - (q.x + q.w / 2 + q.y + q.d / 2)); });
       boxes.forEach(function (b, i) {
-        var x0 = b.x || 0, y0 = b.y || 0, x1 = x0 + b.w, y1 = y0 + b.d, z = b.h || 0;
-        var front = [P(x0, y1, 0), P(x1, y1, 0), P(x1, y1, z), P(x0, y1, z)];
-        var right = [P(x1, y0, 0), P(x1, y1, 0), P(x1, y1, z), P(x1, y0, z)];
+        var x0 = b.x || 0, y0 = b.y || 0, x1 = x0 + b.w, y1 = y0 + b.d, zb = b.z || 0, z = zb + (b.h || 0);
+        var front = [P(x0, y1, zb), P(x1, y1, zb), P(x1, y1, z), P(x0, y1, z)];
+        var right = [P(x1, y0, zb), P(x1, y1, zb), P(x1, y1, z), P(x1, y0, z)];
         var top = [P(x0, y0, z), P(x1, y0, z), P(x1, y1, z), P(x0, y1, z)];
-        var base = [P(x0, y0, 0), P(x1, y0, 0), P(x1, y1, 0), P(x0, y1, 0)];
+        var base = [P(x0, y0, zb), P(x1, y0, zb), P(x1, y1, zb), P(x0, y1, zb)];
         pts = pts.concat(front, right, top);
         var st = b.state ? ' data-state="' + esc(b.state) + '"' : '';
+        if (b.id) st += ' data-id="' + esc(b.id) + '"';             // a handle for clicks (e.g. a layer of a stack)
         var g = '<g' + st + '>';
-        if (t > 0.02 && z > 0) {
+        if (t > 0.02 && z > zb) {
           g += '<polygon class="side-bg" points="' + poly(front) + '"/><polygon class="side" fill="url(#' + id + 'h1)" points="' + poly(front) + '"/>';
           g += '<polygon class="side-bg" points="' + poly(right) + '"/><polygon class="side" fill="url(#' + id + 'h2)" points="' + poly(right) + '"/>';
         } else {

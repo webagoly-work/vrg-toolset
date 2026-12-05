@@ -1,0 +1,30 @@
+{
+  "format": "vrg-launch-run",
+  "version": 1,
+  "id": "20261130-224000-fx07",
+  "pack": "go-mobile",
+  "rev": "04312b613490",
+  "title": "GO MOBILE · folytatás",
+  "workline": "main",
+  "model": "opus",
+  "effort": "high",
+  "permissionMode": "default",
+  "session": "fx7-0000-4000-8000-000000000007",
+  "at": "2026-11-30T22:40:00.000Z",
+  "lastAt": "2026-11-30T22:59:00.000Z",
+  "minutes": 40,
+  "turns": 8,
+  "tools": 60,
+  "refusals": 0,
+  "refusalsByTool": {},
+  "stops": 0,
+  "fired": {},
+  "lastEnd": "answer",
+  "ended": true,
+  "costHuf": 900,
+  "verdict": {
+    "tests": null,
+    "rework": null,
+    "note": ""
+  }
+}

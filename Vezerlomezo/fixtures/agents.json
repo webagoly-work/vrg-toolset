@@ -1,0 +1,7 @@
+[
+  { "pid": 4120, "cwd": "H:\\VRG\\Full\\Planner_VRG_U100", "kind": "interactive", "startedAt": 1796333220000, "sessionId": "1111aaaa-0000-4000-8000-000000000001", "name": "planner-m16", "status": "busy" },
+  { "pid": 5188, "cwd": "H:\\VRG\\Full\\Planner_VRG_U100\\.claude\\worktrees\\night-quality", "kind": "background", "startedAt": 1796331720000, "sessionId": "2222bbbb-0000-4000-8000-000000000002", "name": "night-quality", "status": "busy" },
+  { "pid": 6020, "cwd": "H:\\VRG\\Full\\Planner_VRG_U100", "kind": "background", "startedAt": 1796334000000, "sessionId": "5555eeee-0000-4000-8000-000000000005", "name": "stack-refresh", "status": "idle" },
+  { "pid": null, "cwd": "H:\\VRG\\Full\\Planner_VRG_U100\\.claude\\worktrees\\m65-round2", "kind": "background", "startedAt": 1796320000000, "sessionId": "6666ffff-0000-4000-8000-000000000006", "name": "m65-review", "status": "completed" },
+  { "pid": 1, "cwd": "x", "kind": "interactive", "sessionId": "not-a-uuid", "name": "bad" }
+]

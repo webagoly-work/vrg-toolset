@@ -32,6 +32,11 @@ $Full = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $Here))
 $NodeExe = Join-Path $Full 'tools\node\node.exe'
 if (-not (Test-Path -LiteralPath $NodeExe)) { $NodeExe = 'node' }
 
+# the usage-limit helpers shared with the night driver (VM-17): Test-NightLimit reads the 429 fields and the
+# "You've hit your 5-hour limit - resets 1:30am" text that the spec's older limitPattern missed; Get-NightLimitWait
+# waits until just past the reset; Test-NightLimitOutlasts tells when waiting is pointless
+. (Join-Path $Here '..\night\night-lib.ps1')
+
 function Invoke-Driver([string[]]$a) {
   & $NodeExe $DriverJs @a
   if ($LASTEXITCODE -ne 0) { throw ("driver.js " + $a[0] + " failed (exit $LASTEXITCODE)") }
@@ -101,7 +106,7 @@ function Invoke-Run($item, [int]$attempt) {
 
   $claudeArgs = $plan.claudeArgs + ' -n "' + $item.sessionName + '"'
   $cmdLine = '/d /s /c "claude ' + $claudeArgs + ' < "' + $promptFile + '" > "' + $outFile + '" 2> "' + $errFile + '""'
-  if ($DryRun) { Write-Log ("DRY  cmd.exe $cmdLine") 'DarkGray'; return @{ ok = $true; limit = $false; note = 'dry run' } }
+  if ($DryRun) { Write-Log ("DRY  cmd.exe $cmdLine") 'DarkGray'; return @{ ok = $true; limit = $false; wait = 0; text = ''; note = 'dry run' } }
 
   $proc = Start-Process -FilePath 'cmd.exe' -ArgumentList $cmdLine -WorkingDirectory $Work -NoNewWindow -PassThru
   $null = $proc.Handle   # keeps ExitCode readable after exit
@@ -132,17 +137,25 @@ function Invoke-Run($item, [int]$attempt) {
   $err = if (Test-Path $errFile) { [IO.File]::ReadAllText($errFile) } else { '' }
   $text = if ($result) { [string]$result.result } else { '' }
   $ok = ($code -eq 0) -and $result -and (-not $result.is_error) -and ($text -match ([regex]::Escape($Sentinel) + '\s+' + [regex]::Escape($item.id)))
-  $limit = (-not $ok) -and (($text + ' ' + $err) -match $LimitRx)
+  $limit = (-not $ok) -and (Test-NightLimit $result $text $err)
+  # the spec's own pattern still counts, but only for a run that did not end normally (its text may discuss limits)
+  if ((-not $ok) -and (-not $limit) -and ((-not $result) -or $result.is_error) -and (($text + ' ' + $err) -match $LimitRx)) { $limit = $true }
+  # no result line within 5 minutes: the usage window is almost always exhausted, whatever the wording
+  if ((-not $ok) -and (-not $result) -and ((Get-Date) - $started).TotalMinutes -lt 5) { $limit = $true }
+  # a refused run is not an attempt: its prompt log must not look like one
+  if ($limit -and (Test-Path -LiteralPath $promptFile)) { Move-Item -LiteralPath $promptFile -Destination "$base.limit.md" -Force }
+  $wait = if ($limit) { Get-NightLimitWait ($text + ' ' + $err) (Get-Date) ([int]$Retry.limitWaitMin) } else { 0 }
   $note = "exit=$code"
   if ($result) { $note += (" turns={0} cost=`${1:N2} {2}" -f $result.num_turns, $result.total_cost_usd, $result.subtype) }
   if (-not $ok -and $err) { $e1 = ($err.Trim() -replace '\s+', ' '); $note += ' err=' + $e1.Substring(0, [Math]::Min(200, $e1.Length)) }
-  return @{ ok = $ok; limit = $limit; note = $note }
+  return @{ ok = $ok; limit = $limit; wait = $wait; text = ($text + ' ' + $err); note = $note }
 }
 
 # ---- main loop ------------------------------------------------------------------------------
 try { $Host.UI.RawUI.WindowTitle = "$($plan.title) - $Role" } catch {}
 Write-Log ("=== $($plan.name) $Role start; worktree $Work; parts $($plan.total); parts until " + $PartsDeadline.ToString('HH:mm') + ", close by " + $Deadline.ToString('HH:mm')) 'Cyan'
 if ($plan.doneFile -and (Test-Path $plan.doneFile)) { Remove-Item $plan.doneFile -Force }
+$LimitStop = ''   # the reset time, once the usage limit outlasts the time left for parts
 
 foreach ($item in @($plan.queue)) {
   # parts and `once` runs stay done across nights; the other opening and closing runs are per night
@@ -154,6 +167,7 @@ foreach ($item in @($plan.queue)) {
   if (-not $item.final) {
     if ((Get-Date) -ge $PartsDeadline) { Write-Log ("deadline: skipping " + $item.id) 'Yellow'; continue }
     if (Test-Path $plan.stopFile) { Write-Log ("STOP file: skipping " + $item.id) 'Yellow'; continue }
+    if ($LimitStop) { Write-Log ("usage limit until " + $LimitStop + ": skipping " + $item.id) 'Yellow'; continue }
   } elseif ($plan.waitForFile -and -not $DryRun) {
     # wait for the other role to close (or the deadline) so this final run sees everything
     while (-not (Test-Path $plan.waitForFile) -and (Get-Date) -lt $PartsDeadline -and -not (Test-Path $plan.stopFile)) {
@@ -174,14 +188,19 @@ foreach ($item in @($plan.queue)) {
     }
     $hardStop = if ($item.final) { $Deadline.AddMinutes([int]$Retry.finalGraceMin) } else { $PartsDeadline }
     if ($r.limit) {
-      Write-Log ("LIMIT {0}  {1}  -> waiting {2} min" -f $item.id, $r.note, $Retry.limitWaitMin) 'Yellow'
+      if (-not $item.final -and (Test-NightLimitOutlasts $r.text (Get-Date) $hardStop)) {
+        $LimitStop = (Get-NightLimitReset $r.text (Get-Date)).ToString('HH:mm')
+        Write-Log ("LIMIT {0}  {1}  -> resets {2}, after the parts' time: no more parts" -f $item.id, $r.note, $LimitStop) 'Yellow'
+        break
+      }
+      Write-Log ("LIMIT {0}  {1}  -> waiting {2} min (until {3})" -f $item.id, $r.note, $r.wait, (Get-Date).AddMinutes($r.wait).ToString('HH:mm')) 'Yellow'
       $attempt--   # a limit wait is not a failed attempt
     } else {
       $fails++
       Write-Log ("FAIL {0}  {1}  (failure {2}/{3})" -f $item.id, $r.note, $fails, $Retry.maxFailures) 'Red'
       if ($fails -ge [int]$Retry.maxFailures) { [IO.File]::WriteAllText((Join-Path $plan.stateDir ($item.id + '.failed')), $r.note, $Utf8); break }
     }
-    $wait = if ($r.limit) { [int]$Retry.limitWaitMin } else { [int]$Retry.failWaitMin }
+    $wait = if ($r.limit) { [int]$r.wait } else { [int]$Retry.failWaitMin }
     if ((Get-Date).AddMinutes($wait) -ge $hardStop) { Write-Log ("no time left for " + $item.id) 'Yellow'; break }
     for ($s = 0; $s -lt $wait; $s++) { Stay-Awake; Start-Sleep -Seconds 60 }
   }

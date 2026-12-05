@@ -1,0 +1,9 @@
+{
+  "format": "vrg-mod-profile",
+  "version": 1,
+  "id": "guard-only",
+  "title": "Csak az őr",
+  "note": "A legkisebb védelem: a CLAUDE.md szabályai horgokként, semmi más.",
+  "use": ["vrg-guard"],
+  "load": "installed"
+}

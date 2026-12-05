@@ -359,6 +359,32 @@ object CatalogGuide {
             pair = "Asztal: Irányítópult nézet",
         ),
         GuidePage(
+            id = "mezo", title = "Mező", glyph = "◈", side = GuideSide.BOTH,
+            what = "A PC Vezérlőmezője a telefonon: mi vár rád a munkamenetek közül, mit mond az előrepülés, hogy áll az éjszaka és a karantén. Döntéseket is hozhatsz innen.",
+            how = listOf(
+                "Felül a Sáv: hány munkamenet akadt el, éget vagy áll; alatta a legsürgősebb sorok.",
+                "Egy döntéskártyán válassz betűt (A/B/C), írj megjegyzést, majd Döntöm. Az alapértelmezett betű keretes.",
+                "Elakadt kör: B leállítja azt a kört, C minden élő kört; a megjegyzés a Claude-hoz megy.",
+                "A PC-n 📱 Felajánlással kiadott csomag itt indítható (A Indítsd); 30 perc után lejár.",
+                "Ha a PC-n közben változott a helyzet, a kártya frissül, és újra dönthetsz.",
+            ),
+            needs = "a PC reléje --mezo kapcsolóval (párosítva), és a Vezérlőmező a PC-n",
+            pair = "PC: Vezérlőmező (START → Vezérlőmező, 8820)",
+        ),
+        GuidePage(
+            id = "review", title = "Átnézés", glyph = "⚖", side = GuideSide.BOTH,
+            what = "A PC-ről a telefonra küldött .md anyagok: reggeli összefoglaló, jelentés, terv, döntések. Elolvasod, és a döntéseket A/B/C-vel megválaszolod.",
+            how = listOf(
+                "A lista napok szerint csoportosít (Ma, Tegnap, Korábban); a pötty olvasatlant, a ⚖ szám nyitott döntést jelez.",
+                "Egy tételt megnyitva felül a döntéskártyák, alatta a szöveg; az olvasott szöveg offline is megmarad.",
+                "Döntés: betű, megjegyzés (írva vagy 🎤), Döntöm. Kapcsolat nélkül is dönthetsz: a válasz vár, és magától elmegy.",
+                "A válasz a PC-n rögzül, és ott megerősítve kerül a döntés alá (START → C → N → 8); utána a kártya azt írja: alkalmazva.",
+                "Kérés a PC-ről: a GO-*.md, a docs/ és az éjszakai mappa .md fájljai közül bármelyiket ide kérheted.",
+            ),
+            needs = "a PC reléje (párosítva); a PC-n tools\\review\\push.js küldi az anyagot",
+            pair = "PC: START → C → N (Hajtómű): 4, 6, 7, 8",
+        ),
+        GuidePage(
             id = "city", title = "Kódváros online", glyph = "🏙", side = GuideSide.BOTH,
             what = "A repó kódja városként, 3D-ben, a GitHub friss állapotából. Csak az online rész látszik, a PC és a H: meghajtó nem.",
             how = listOf(

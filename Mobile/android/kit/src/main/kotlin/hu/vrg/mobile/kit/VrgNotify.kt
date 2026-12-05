@@ -57,10 +57,11 @@ object VrgNotify {
             .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-    /** A tap opens vrg://inbox/open?id=<event>: the inbox marks it read and opens its page or feature. */
-    fun post(ctx: Context, e: InboxEvent) {
+    /** A tap opens vrg://inbox/open?id=<event>: the inbox marks it read and opens its page or feature. [silent]: no sound or buzz. */
+    fun post(ctx: Context, e: InboxEvent, silent: Boolean = false, open: String? = null) {
         if (!allowed(ctx)) return
-        val link = Uri.parse("${Links.SCHEME}://inbox/open?id=" + Uri.encode(e.id))
+        // [open]: a feature id the tap opens directly (vrg://<feature>), for an event that is not in the inbox (M75 Mező)
+        val link = Uri.parse(if (open != null) "${Links.SCHEME}://" + Uri.encode(open) else "${Links.SCHEME}://inbox/open?id=" + Uri.encode(e.id))
         val tap = Intent(Intent.ACTION_VIEW, link).setPackage(ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val pi = PendingIntent.getActivity(ctx, e.id.hashCode(), tap, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = NotificationCompat.Builder(ctx, e.kind.channel.id)
@@ -73,6 +74,7 @@ object VrgNotify {
             .setAutoCancel(true)
             .setContentIntent(pi)
             .setGroup(GROUP)
+            .setSilent(silent)   // M75: a Mező decision at night, unless a session is blocked
             .apply { if (e.level == InboxLevel.BAD) setColor(0xFFE0605A.toInt()) }
             .build()
         try { NotificationManagerCompat.from(ctx).notify(e.id, 0, n) } catch (x: SecurityException) { VrgLog.w("notify", "Nincs engedély: ${x.message}") }

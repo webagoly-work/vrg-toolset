@@ -1,0 +1,9 @@
+{
+  "format": "vrg-mod-profile",
+  "version": 1,
+  "id": "night",
+  "title": "Éjszakai futás",
+  "note": "Felügyelet nélkül: az őr és a Vezérlőmező vonala (andon), sáv nélkül; a ModKit mappából töltve, telepítés nélkül.",
+  "use": ["vrg-guard", "vrg-link"],
+  "load": "plugin-dir"
+}

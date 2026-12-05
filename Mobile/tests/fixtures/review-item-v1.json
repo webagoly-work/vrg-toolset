@@ -1,0 +1,63 @@
+{
+  "format": "vrg-review-item",
+  "version": 1,
+  "id": "ri-20261204-0605-decisions-381c2f",
+  "kind": "decision",
+  "title": "Próba döntések",
+  "source": {
+    "repo": "file",
+    "path": "DECISIONS.md"
+  },
+  "body": {
+    "file": "items/ri-20261204-0605-decisions-381c2f.md",
+    "sha256": "381c2f0c8c2341a513d0f973db36cd83e5e83f3f6c70d6bb011865e8d73dfb75",
+    "bytes": 284
+  },
+  "decisions": [
+    {
+      "id": "FX-Q1",
+      "question": "Mehet a reggeli összefoglaló a telefonra?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Igen, minden reggel",
+          "default": true
+        },
+        {
+          "key": "B",
+          "text": "Csak hétköznap"
+        },
+        {
+          "key": "C",
+          "text": "Nem"
+        }
+      ],
+      "file": "DECISIONS.md",
+      "line": 7
+    },
+    {
+      "id": "FX-Q2",
+      "question": "Melyik nevet használjuk?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Átnézés"
+        },
+        {
+          "key": "B",
+          "text": "B (recommended): Áttekintés",
+          "default": true
+        },
+        {
+          "key": "C",
+          "text": "Review"
+        }
+      ],
+      "file": "DECISIONS.md",
+      "line": 8
+    }
+  ],
+  "from": "push",
+  "at": "2026-12-04T06:05:00.000Z",
+  "privacy": "internal"
+}

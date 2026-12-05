@@ -1,6 +1,8 @@
 # night-supervisor.ps1 - run every hour by the scheduled task start-night.ps1 registers: if a night driver is gone
 # before its night is finished (closed window, crash, reboot), start it again; the done marks make it continue where
 # it stopped. Once the night is over (both closing runs done, STOP set, or past the closing time) it removes its task.
+# A driver counts as running while its heartbeat lock (<night>\state\<role>.lock, night-lib.ps1) is fresh (VM-16);
+# one that stopped for the night on purpose leaves <night>\state\<role>.ended-<yyyyMMdd> and is not restarted (VM-17).
 # ASCII only.
 #   -Until HH:mm   the night's closing time (passed on to the restarted driver)
 #   -TaskName      the scheduled task to remove when the night is over
@@ -26,7 +28,11 @@ $finished = @{
   quality  = (Test-Path (Join-Path $NightRoot ("state\quality\summary-$stamp.done")))
   observer = (Test-Path (Join-Path $NightRoot ("state\observer\synthesis-$stamp.done")))
 }
-$procs = Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*run-night.ps1*' }
+# a driver that stopped for the night on purpose (VM-17: the usage limit outlasts the parts' time) is not restarted
+$ended = @{
+  quality  = (Join-Path $NightRoot ("state\quality.ended-$stamp"))
+  observer = (Join-Path $NightRoot ("state\observer.ended-$stamp"))
+}
 $Driver = Join-Path $Here 'run-night.ps1'
 $PS = 'powershell -NoProfile -ExecutionPolicy Bypass -NoExit -File "' + $Driver + '"'
 $over = $false
@@ -36,9 +42,12 @@ elseif ($finished.quality -and $finished.observer) { Write-Log 'both roles finis
 elseif (($deadline - (Get-Date)).TotalMinutes -lt 30) { Write-Log 'less than 30 min to the closing time: nothing restarted'; $over = $true }
 else {
   foreach ($role in 'observer', 'quality') {
-    $alive = @($procs | Where-Object { $_.CommandLine -like "*-Role $role*" }).Count -gt 0
-    if ($alive) { Write-Log "$role driver is running: left alone"; continue }
+    # VM-16: alive = a fresh heartbeat in <state>\<role>.lock, not the process list (an elevated driver's command
+    # line is hidden from this non-elevated task, which is how night 2 got two drivers per role)
+    $lock = Join-Path $NightRoot ("state\$role.lock")
+    if (Test-NightLockHeld $lock) { $l = Read-NightLock $lock; Write-Log ("$role driver is running (pid " + $l.pid + ", last beat " + $l.beat + "): left alone"); continue }
     if ($finished[$role]) { Write-Log "$role night already finished: not restarted"; continue }
+    if (Test-Path $ended[$role]) { Write-Log ("$role driver stopped for the night (" + [IO.File]::ReadAllText($ended[$role]) + "): not restarted"); continue }
     Write-Log "$role driver is not running: starting it (until $Until)"
     $argLine = "$PS -Role $role -Until $Until"
     if (Test-Path $P.WT) { Start-Process -FilePath $P.WT -ArgumentList @('-w', 'vrg-night', 'new-tab', '--title', "`"NIGHT $role`"", $argLine) }

@@ -1,0 +1,109 @@
+<title data-lite>Vezérlő Lite</title>
+<meta name="claude:viewport-fit-sides" content="cover" data-lite>
+<link rel="preconnect" href="https://fonts.googleapis.com" data-lite>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;600&display=swap" data-lite>
+<style data-lite>
+/*@@CSS@@*/
+</style>
+<div id="app" data-lite>
+<header class="hd">
+  <div class="hd__brand"><h1 id="brand">Vezérlő Lite</h1><span class="lbl" id="sub"></span></div>
+  <div class="hd__tools">
+    <span class="chip" id="hd-verdict">—</span>
+    <div class="seg" id="lang-seg" role="group" aria-label="Nyelv / Language"></div>
+    <label class="switch" title=""><input type="checkbox" id="full-toggle"><span class="lbl lbl--strong" data-t="full.toggle"></span></label>
+    <button type="button" class="btn" id="pal-btn"><span aria-hidden="true">⌘</span><span data-t="pal.btn"></span></button>
+    <button type="button" class="btn" id="settings-btn"><span aria-hidden="true">⚙</span><span data-t="set.btn"></span></button>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="zone z-hol" id="z1" data-zone="1" aria-labelledby="z1-h">
+    <span class="zone__code"><b>01</b>//<span data-t="z1.code"></span></span>
+    <h2 id="z1-h" data-t="z1.h"></h2>
+    <div class="field"><span class="lbl" data-t="hol.root"></span><input class="input input--mono" id="root" autocomplete="off" spellcheck="false"></div>
+    <div class="field"><span class="lbl" data-t="hol.cwd"></span><input class="input input--mono" id="cwd" autocomplete="off" spellcheck="false" placeholder="."></div>
+    <p class="help" data-t="hol.help"></p>
+    <div class="only-full" id="g-hol"></div>
+  </section>
+
+  <section class="zone z-mit" id="z2" data-zone="2" aria-labelledby="z2-h">
+    <span class="zone__code"><b>02</b>//<span data-t="z2.code"></span></span>
+    <span class="zone__meta lbl" id="lib-meta"></span>
+    <h2 id="z2-h" data-t="z2.h"></h2>
+    <div class="row"><select class="input" id="preset" style="flex:1 1 200px;width:auto" aria-label="Sablon / Preset"></select><div class="seg" id="level-seg" role="group"></div></div>
+    <label class="field"><span class="lbl lbl--strong" data-t="mit.req"></span><textarea class="area area--req" id="req" spellcheck="true"></textarea></label>
+    <div class="only-full" id="g-gate"></div>
+    <ul class="warns" id="warns"></ul>
+    <div id="secs"></div>
+    <h3 class="lbl lbl--strong" data-t="mit.prompt"></h3>
+    <pre class="out" id="prompt-out" tabindex="0"></pre>
+    <div class="row"><button type="button" class="btn" id="copy-prompt"></button><span class="num dim" id="plen"></span></div>
+    <ul class="notes" id="pnotes"></ul>
+  </section>
+
+  <section class="zone z-hogyan" id="z3" data-zone="3" aria-labelledby="z3-h">
+    <span class="zone__code"><b>03</b>//<span data-t="z3.code"></span></span>
+    <h2 id="z3-h" data-t="z3.h"></h2>
+    <div class="kv">
+      <span class="lbl" data-t="how.acct"></span><div class="seg" id="acct-seg" role="group"></div>
+      <span class="lbl" data-t="how.model"></span><div class="seg" id="model-seg" role="group"></div>
+      <span class="lbl" data-t="how.target"></span><div class="seg" id="target-seg" role="group"></div>
+    </div>
+    <div class="pad" id="pad" tabindex="0" role="slider"><div class="pad__cells" id="pad-cells"></div><span class="pad__ax pad__ax--y" id="pad-y"></span><span class="pad__ax pad__ax--x" id="pad-x"></span><div class="pad__knob" id="pad-knob"></div></div>
+    <p class="help" id="pad-read"></p>
+    <h3 class="lbl lbl--strong" data-t="how.mods"></h3>
+    <select class="input" id="profile" aria-label="Profil"></select>
+    <div class="mods" id="mods"></div>
+    <div class="row"><span class="lbl" data-t="how.load"></span><div class="seg" id="load-seg" role="group"></div></div>
+    <h3 class="lbl lbl--strong" data-t="how.pre"></h3>
+    <ul class="pre-list" id="pre-list"></ul>
+    <div class="verdict"><span class="verdict__v" id="verdict">—</span><button type="button" class="btn btn--go" id="go-btn"></button><button type="button" class="btn" id="copy-cmd"></button></div>
+    <pre class="out out--cmd" id="cmd-out" tabindex="0"></pre>
+    <ul class="notes" id="cmd-notes"></ul>
+    <div class="only-full" id="g-launch"></div>
+    <h3 class="lbl lbl--strong" data-t="how.pack"></h3>
+    <input class="input" id="pack-title" autocomplete="off" aria-label="Csomag neve / Pack name">
+    <div class="row"><button type="button" class="btn" id="pack-dl"></button><button type="button" class="btn" id="pack-copy"></button><button type="button" class="btn" id="pack-import"></button><button type="button" class="btn" id="pack-new"></button></div>
+  </section>
+
+  <section class="zone z-futas only-full" id="z4" data-zone="4" aria-labelledby="z4-h">
+    <span class="zone__code"><b>04</b>//<span data-t="z4.code"></span></span>
+    <span class="zone__meta lbl"><span class="chip" data-state="full" data-t="full.chip"></span></span>
+    <h2 id="z4-h" data-t="z4.h"></h2>
+    <div id="g-run"></div>
+  </section>
+</main>
+
+<footer class="foot" id="foot"></footer>
+
+<div class="ov" id="ov-settings" role="dialog" aria-modal="true" aria-labelledby="set-h" hidden>
+  <div class="dlg">
+    <div class="dlg__head"><h2 id="set-h" data-t="set.h"></h2><button type="button" class="btn btn--go" id="set-save"></button><button type="button" class="btn" data-close id="set-cancel"></button></div>
+    <div class="tabs" role="tablist" id="set-tabs"></div>
+    <div id="set-body"></div>
+    <p class="err" id="set-err" hidden></p>
+  </div>
+</div>
+
+<div class="ov" id="ov-pal" role="dialog" aria-modal="true" aria-label="Paletta / Palette" hidden>
+  <div class="dlg dlg--pal">
+    <input class="input" id="pal-in" autocomplete="off" aria-controls="pal-list">
+    <ul class="pal-list" id="pal-list" role="listbox"></ul>
+  </div>
+</div>
+
+<div class="ov" id="ov-io" role="dialog" aria-modal="true" aria-labelledby="io-h" hidden>
+  <div class="dlg">
+    <div class="dlg__head"><h2 id="io-h"></h2><button type="button" class="btn" data-close id="io-close"></button></div>
+    <p class="help" id="io-help"></p>
+    <textarea class="area area--mono" id="io-text" rows="12" spellcheck="false"></textarea>
+    <div class="row" id="io-actions"></div>
+    <p class="err" id="io-err" hidden></p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</div>
+<!--@@CONFIG@@-->
+<!--@@SCRIPTS@@-->

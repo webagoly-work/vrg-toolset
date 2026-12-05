@@ -1,0 +1,9 @@
+{
+  "format": "vrg-mod-profile",
+  "version": 1,
+  "id": "founder-local",
+  "title": "Helyi munka (alap)",
+  "note": "A H: munkapéldányban: az őr, a sáv és a Vezérlőmező vonala.",
+  "use": ["vrg-guard", "vrg-band", "vrg-link"],
+  "load": "installed"
+}

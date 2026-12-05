@@ -78,6 +78,11 @@ Started 2026-11-30 by the setup session (the one that built `tools\night\`). The
   which neither rule caught, so 4 parts per role burnt their attempts in seconds. Now (`night-lib.ps1`): the 429
   fields decide first, the text pattern applies only to an error result, and the driver sleeps until 2 min past the
   named reset time (20 min polling when it names none or a date). `test\night-selftest.ps1` replays that line.
+- **Night 2 showed the next gap (2026-12-03 04:28, VM-17):** about 70 instant refusals each left a `*.prompt.md`,
+  so parts 14-31 carried fake attempts. Now a refused run's prompt log is renamed `*.limit.md` at once, and
+  `Get-NightAttempts` does not count older refusals (a limit result line, or no result line within 5 min). When the
+  named reset falls after the parts' time, the driver stops trying parts (`Test-NightLimitOutlasts`), writes
+  `state\<role>.ended-<yyyyMMdd>` and goes on to its closing run. `tools\driver\run-driver.ps1` uses the same helpers.
 
 ## P13 · Attempt numbers come from the logs
 - The attempt counter is derived from earlier prompt logs (the first night's too), so a restarted or resumed part is
@@ -96,8 +101,30 @@ Started 2026-11-30 by the setup session (the one that built `tools\night\`). The
   closing time) running `night-supervisor.ps1`: it restarts a driver only if that driver is gone and its night is
   unfinished; once both closing runs are done, STOP is set or the closing time is under 30 min away, it deletes its
   own task. Night 1 had a single check at 01:38 whose log sat on the failing drive, so nobody could tell what it did.
+- **Night 2 (2026-12-03 03:17, VM-16):** the drivers were started from an elevated session, whose command lines the
+  non-elevated supervisor cannot read, so it saw none and started a second pair: 15 runs done twice, $49. Now "alive"
+  is a fresh heartbeat in `state\<role>.lock` (pid, start, last beat, refreshed at least every 2 min by `Stay-Awake`;
+  stale after 5 min or when its pid is gone), never the process list. A second driver of the same role exits at once,
+  each part is claimed in `state\<role>\<id>.claim`, and a crashed driver's `-NoExit` window stops beating.
 
 ## P16 · Test against a throwaway server instance
 - To test something that talks to a real local service (the phone push to the relay), run the real server on a spare
   port (47298) with its data folder redirected (`RELAY_BOARD_DIR` in the scratchpad), from the checkout that has
   `node_modules`. The real board stays clean; stop the instance and delete the folder afterwards.
+
+## P17 · The night's economy is data (VM-18 .. VM-20)
+- `economy.json` (`vrg-night-economy` v1) holds the spending rules; `economy.js` decides, `run-night.ps1` asks it and
+  obeys; `test\economy.test.js` tests the decisions. Source: the cost review of 2026-12-03 ($211 over two nights).
+- **Budget per usage window:** windows count from the anchor (21:00, 5 h: 21-02, 02-07). Before each part the gate
+  sums `state\spend.tsv` (one line per finished run, both roles): at $60 in the window the part waits for the next
+  one, at $12 in the last hour it waits until runs drop out; waits over the parts' time end the parts. Closing runs are
+  never held. A daily task (`VRG night anchor`, `night-anchor.ps1`) makes one tiny Haiku run at 21:00 so the real
+  windows start there; `start-night -NoAnchor` removes it.
+- **A profile per run:** model, effort and `--max-budget-usd` come from `profiles` / `assign` (Opus high $9 for quality
+  parts, Sonnet high $5 for small parts and the catch-up, Sonnet medium $5 for the observer, $8 for the closing runs);
+  a part in `parts.json` may name its own `profile`; `-Model` / `-Effort` override all. A run stopped by its cap is
+  marked `<id>.capped` and not retried that night. Measure the effect with E5's run records before changing numbers.
+- **Fewer wasted turns:** `allow` goes into the generated settings (the deny rules still win); `node economy.js denied
+  <logs dir>` lists a night's denied command shapes to extend it. Before a quality part with a command-line test hint,
+  the driver runs it once per worktree state (`state\baselines\`) and appends the result to the prompt. Quality gets
+  the JDK (`{full}\tools\jdk-21`, `JAVA_TOOL_OPTIONS=-Djavax.net.ssl.trustStoreType=Windows-ROOT`) when it is there.

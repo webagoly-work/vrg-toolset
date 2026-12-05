@@ -1,0 +1,29 @@
+{
+  "name": "vrg-guard",
+  "version": "0.2.0",
+  "author": {
+    "name": "VRG"
+  },
+  "license": "UNLICENSED",
+  "description": "The VRG repo's CLAUDE.md rules as tool-call hooks: CRLF batch files, ASCII PowerShell, no dead H: paths, no work in the backup repos, no secrets in commits, registry checks after a registry edit; the Vezérlőmező launch pack's fence (writable folders, denied commands).",
+  "userConfig": {
+    "backupRoot": {
+      "type": "string",
+      "title": "Backup repos folder",
+      "description": "The folder of the bare backup repos; a cd into it is refused.",
+      "default": "H:/VRG/Backup/code"
+    },
+    "registryChecks": {
+      "type": "boolean",
+      "title": "Run the registry checks",
+      "description": "Run tools/check-start.js / check-catalog.js after launcher/vrg-menu.json / vrg-catalog.json changes.",
+      "default": true
+    },
+    "off": {
+      "type": "string",
+      "title": "Switched-off blocks",
+      "description": "A comma list of block ids to switch off for this session (ModKit/vrg-guard/blocks.json). Locked blocks (backup-cd, commit-secrets, fence) stay on.",
+      "default": ""
+    }
+  }
+}

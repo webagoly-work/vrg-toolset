@@ -25,7 +25,7 @@ object HomeLayout {
             Catalogue.DROP, Catalogue.PCWIN, Catalogue.LAUNCH, Catalogue.PORTS,
         )),
         HomePage(7, "Egyéb", "Egyéb", listOf(
-            Catalogue.NOTES, Catalogue.INBOX, Catalogue.PULSE, Catalogue.CITY,
+            Catalogue.NOTES, Catalogue.INBOX, Catalogue.PULSE, Catalogue.MEZO, Catalogue.REVIEW, Catalogue.CITY,
             Catalogue.SPHERE, Catalogue.STACK, Catalogue.APPS, Catalogue.SHEETS, Catalogue.TAG, Catalogue.WATCH, Catalogue.RADAR, Catalogue.WEB,
         )),
         HomePage(8, "Fiók és beállítások", "Fiók", listOf(Catalogue.ACCOUNT, Catalogue.DEVICES, Catalogue.UPDATE, Catalogue.SETTINGS)),

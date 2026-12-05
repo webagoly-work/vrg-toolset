@@ -25,7 +25,7 @@ const DEFAULTS = {
   smokePrompt: 'Smoke test of the driver. Run git branch --show-current, reply with that branch name on one line, and end with the line {{SENTINEL}} {{PART_ID}}',
   deadline: { until: '07:00' },
   retry: { maxFailures: 3, failWaitMin: 3, limitWaitMin: 20, finalGraceMin: 90,
-    limitPattern: '(?i)usage limit|rate.?limit|limit reached|429|overloaded|resets at|quota' },
+    limitPattern: '(?i)usage limit|rate.?limit|limit reached|hit your [^.]*limit|\\b429\\b|overloaded|resets|quota' },
   claude: { permissionMode: 'auto', model: 'opus', effort: 'high', fallbackModel: 'sonnet', partTimeoutMin: 110,
     sessionName: '{name}-{role}-{id}', extraArgs: [],
     // {{COAUTHOR}}: the Co-Authored-By name for the run's model; the first key found in the model name wins, '*' otherwise
