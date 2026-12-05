@@ -366,6 +366,8 @@ rows are kept open in `docs/control/DECISIONS.md`, which the phone can now answe
 socket (`review.body`), not by a ticket on a GET route; and the Döntésnapló's one-tap confirm is START C → N → 8 for now. Not built:
 VZ-01 (an H: intake), VZ-08, the Hajtómű panel (VZ-13), the D-90 switches. See `docs/mobile/WP/M74.md`.
 
+**Built (2026-12-05, Vezérlőmező P11):** VZ-08 (`tools/review/nightq.js`: runs ask into their docs folder, the observer's closing collects NGT-Q rows into `docs/night-review/DECISIONS.md` and pushes it to the phone), VZ-09 (`vrg-run` v1 records by `tools/driver/runrec.js`, written from `run-night.ps1` and `run-driver.ps1`; `tools/driver/control.js` + `serve.js` on 8817, allow-list `Mobile/catalogue/drivers.json`), VZ-13 (relay `driver.*`, start/stop behind `--drivers`; the Átnézés Hajtómű panel) and the D-90 switches. The catalog `hajtomu` entry of VZ-18 too. Pending: the APK build and the phone checks (M74 steps 10–14).
+
 ---
 
 ## 5. Review of the two milestones

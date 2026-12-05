@@ -1,0 +1,16 @@
+{
+  "format": "vrg-drivers",
+  "version": 1,
+  "about": "The drivers (MULTI-LEVEL-CONTROL L3, Hajtómű) that tools/driver/serve.js and the relay's driver.* messages may start and stop. Nothing else can be started from a phone or a page: an id not listed here is refused. start = a .cmd under the repo, called with the closing time (HH:mm); stop = the STOP file the driver reads between parts ({full} = the work root).",
+  "drivers": [
+    {
+      "id": "night-review",
+      "title": "Éjszakai átnézés",
+      "hint": "QUALITY javít, OBSERVER tervez; reggel összefoglaló és kérdések az Átnézésben",
+      "start": "tools/night/start-night.cmd",
+      "stop": "{full}/night/state/STOP",
+      "until": "07:00",
+      "roles": ["quality", "observer"]
+    }
+  ]
+}

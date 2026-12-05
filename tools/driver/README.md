@@ -16,6 +16,10 @@ it prompt by prompt).
 | `new-driver.js` | The creator: "make your own driver" (START C → D). |
 | `specs\` | Spec files and spec folders. |
 | `test\run.js` | `node tools\driver\test\run.js` |
+| `runrec.js` | Run records (`vrg-run` v1): `<work root>\night\runs\<runId>\run.json`, runId = the night's date + driver. `node tools\driver\runrec.js <event> --driver .. --role .. --until yyyy-MM-ddTHH:mm [--part ..]` (the drivers call it; it never fails a run), `show [id]` to read. |
+| `control.js` | Reads and steers runs: the drivers in `Mobile\catalogue\drivers.json` (`vrg-drivers` v1) only; start = the driver's own `.cmd`, detached; stop = its STOP file. `VRG_DRIVER_DRY=1` starts nothing. |
+| `serve.js` | The Hajtómű server, `http://127.0.0.1:8817` (START O → D): `GET /api/drivers`, `/api/runs`, `/api/runs/<id>`, `POST /api/runs`, `POST /api/runs/<id>/stop`; local only. The phone reaches the same module through the relay (`driver.*`). |
+| `test\runs.js` | `node tools\driver\test\runs.js` (runrec, control, serve, nightq) |
 
 ## The protocol
 

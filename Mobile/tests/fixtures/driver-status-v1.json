@@ -1,0 +1,58 @@
+{
+  "v": 1,
+  "from": "relay",
+  "type": "driver.status",
+  "payload": {
+    "ok": true,
+    "run": {
+      "id": "2026-12-04-night-review",
+      "driver": "night-review",
+      "state": "running",
+      "until": "2026-12-05T07:00",
+      "stopRequested": null,
+      "decisions": [
+        "NGT-Q8",
+        "NGT-Q9"
+      ],
+      "limits": 1,
+      "roles": {
+        "quality": {
+          "state": "waiting-limit",
+          "current": "launcher",
+          "total": 3,
+          "parts": [
+            {
+              "id": "planner-src",
+              "state": "done",
+              "attempts": 1,
+              "note": "exit=0 [opus] turns=41 cost=$1.20 success"
+            },
+            {
+              "id": "launcher",
+              "state": "limit",
+              "attempts": 0
+            }
+          ]
+        },
+        "observer": {
+          "state": "running",
+          "current": null,
+          "total": 3,
+          "parts": [
+            {
+              "id": "overview",
+              "state": "done",
+              "attempts": 1
+            },
+            {
+              "id": "tools",
+              "state": "skipped",
+              "attempts": 0,
+              "reason": "stop"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

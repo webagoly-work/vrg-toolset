@@ -10,7 +10,11 @@ Write `docs\night-review\observer\99-MORNING.md`, for the Founder to read over c
 2. What QUALITY changed, grouped by program, and which commits to review before merging (and why).
 3. The top 15 open actions across all parts, ranked by value for effort, with their OBS-ids and links to the part files.
 4. A roadmap: this week / this month / later.
-5. Decisions only the Founder can make: each as a question with the options and your recommendation.
+5. Decisions only the Founder can make: each as a question with the options and your recommendation. Also put each
+   one on the Founder's phone, one command per question (2 to 4 options; `--default` is your recommendation):
+   `node tools\review\nightq.js ask --dir "{{OBS_DIR}}" --q "<question>" --a "<option>" --b "<option>" [--c ..] [--d ..] --default <A-D> [--part <part id>] [--why "<one line>"]`
+   After this run the driver turns them into NGT-Q rows in `docs\night-review\DECISIONS.md` and sends them to the phone
+   (VRG Mobile Átnézés); do not write that file yourself.
 6. How to merge: the exact commands to review `wt/night-quality` (`git log -p main..wt/night-quality`, the test
    commands) and merge both branches into `main` in the main checkout.
 

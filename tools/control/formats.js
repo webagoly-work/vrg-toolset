@@ -4,13 +4,17 @@
 //   vrg-review-answer v1   ...\answers\<item>-<n>.json (append-only)                         the relay writes (from the phone), apply.js reads
 //   vrg-push-manifest v1   ...\manifests\<stamp>.json                                         push.js writes (dedupe by sha), audit
 //   vrg-review-applied v1  ...\applied.json                                                   apply.js writes: which answers are written back
+//   vrg-run v1             H:\VRG\Full\night\runs\<runId>\run.json                             the driver writes (tools/driver/runrec.js), serve.js and the relay read
+//   vrg-night-questions v1 <a night role's docs dir>\questions.json                              a night run asks (tools/review/nightq.js ask), the closing collects
+//   vrg-drivers v1         Mobile/catalogue/drivers.json                                         the drivers START, serve.js and the phone may start
 //
 // Every reader refuses a format it does not know and a version above its own (CLAUDE.md "File formats carry
 // { format, version }"). The same shapes are checked by kit-core Review.kt on the phone, against the shared fixtures in
 // Mobile/tests/fixtures/review-*.json. No I/O here: validate(obj) -> { ok, errors[] }.
 'use strict';
 
-const VERSIONS = { 'vrg-review-item': 1, 'vrg-review-answer': 1, 'vrg-push-manifest': 1, 'vrg-review-applied': 1 };
+const VERSIONS = { 'vrg-review-item': 1, 'vrg-review-answer': 1, 'vrg-push-manifest': 1, 'vrg-review-applied': 1,
+  'vrg-run': 1, 'vrg-night-questions': 1, 'vrg-drivers': 1 };
 const ITEM_ID = /^ri-[a-z0-9][a-z0-9-]{3,90}$/;
 const DECISION_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{1,40}$/;
 const SHA = /^[0-9a-f]{64}$/;
@@ -95,9 +99,55 @@ function applied(o, errors) {
   }
 }
 
-const CHECKS = { 'vrg-review-item': item, 'vrg-review-answer': answer, 'vrg-push-manifest': manifest, 'vrg-review-applied': applied };
+// vrg-run: the run's states (MULTI-LEVEL-CONTROL §3.3) and each role's parts
+const RUN_ID = /^\d{4}-\d\d-\d\d-[a-z0-9][a-z0-9-]{1,40}$/;
+const DRIVER_ID = /^[a-z0-9][a-z0-9-]{1,40}$/;
+const RUN_STATES = ['planned', 'queued', 'running', 'waiting-limit', 'closing', 'done', 'done-partial', 'stopped', 'skipped'];
+const PART_STATES = ['pending', 'running', 'done', 'failed', 'skipped', 'limit'];
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+function run(o, errors) {
+  if (!RUN_ID.test(String(o.id || ''))) errors.push('id bad');
+  if (!DRIVER_ID.test(String(o.driver || ''))) errors.push('driver bad');
+  if (!RUN_STATES.includes(o.state)) errors.push('state not one of ' + RUN_STATES.join('|'));
+  if (o.until != null && !ISO.test(String(o.until))) errors.push('until bad');
+  if (!o.roles || typeof o.roles !== 'object' || Array.isArray(o.roles)) { errors.push('roles not a map'); return; }
+  for (const [r, v] of Object.entries(o.roles)) {
+    if (!/^[a-z][a-z0-9-]{0,30}$/.test(r)) errors.push('role name bad: ' + r.slice(0, 30));
+    if (!v || !RUN_STATES.includes(v.state)) errors.push(r + '.state bad');
+    if (!v || !v.parts || typeof v.parts !== 'object') { errors.push(r + '.parts not a map'); continue; }
+    for (const [p, x] of Object.entries(v.parts)) if (!x || !PART_STATES.includes(x.state)) errors.push(`${r}.parts.${p.slice(0, 30)}.state bad`);
+  }
+  for (const k of ['decisions', 'pushed']) if (o[k] != null && !Array.isArray(o[k])) errors.push(k + ' not a list');
+}
+function questions(o, errors) {
+  if (!Array.isArray(o.questions)) { errors.push('questions not a list'); return; }
+  o.questions.forEach((q, i) => {
+    const at = `questions[${i}]`;
+    if (!q || !str(q.question, 600)) errors.push(at + '.question missing');
+    if (!q || !Array.isArray(q.options) || q.options.length < 2 || q.options.length > 6) { errors.push(at + '.options: 2..6'); return; }
+    q.options.forEach((x, k) => { if (!x || !KEY.test(String(x.key || '')) || !str(x.text, 400)) errors.push(`${at}.options[${k}] bad`); });
+    if (q.default != null && !q.options.some(x => x.key === q.default)) errors.push(at + '.default not an option');
+    if (q.collected != null && !DECISION_ID.test(String(q.collected))) errors.push(at + '.collected bad');
+  });
+}
+function drivers(o, errors) {
+  if (!Array.isArray(o.drivers) || !o.drivers.length) { errors.push('drivers not a list'); return; }
+  const ids = new Set();
+  o.drivers.forEach((d, i) => {
+    const at = `drivers[${i}]`;
+    if (!d || !DRIVER_ID.test(String(d.id || ''))) { errors.push(at + '.id bad'); return; }
+    if (ids.has(d.id)) errors.push(at + '.id twice'); ids.add(d.id);
+    if (!str(d.title, 80)) errors.push(at + '.title missing');
+    if (!str(d.start, 200) || /\.\./.test(d.start)) errors.push(at + '.start bad');
+    if (!str(d.stop, 200) || /\.\./.test(d.stop)) errors.push(at + '.stop bad');
+    if (!HHMM.test(String(d.until || ''))) errors.push(at + '.until not HH:mm');
+    if (!Array.isArray(d.roles) || !d.roles.length) errors.push(at + '.roles missing');
+  });
+}
 
-/** { ok, format, errors } for any of the four formats; an unknown format or a newer version is an error. */
+const CHECKS = { 'vrg-run': run, 'vrg-night-questions': questions, 'vrg-drivers': drivers, 'vrg-review-item': item, 'vrg-review-answer': answer, 'vrg-push-manifest': manifest, 'vrg-review-applied': applied };
+
+/** { ok, format, errors } for any of the formats above; an unknown format or a newer version is an error. */
 function validate(o, want) {
   const errors = [];
   const f = header(o, errors);
@@ -106,4 +156,4 @@ function validate(o, want) {
   return { ok: errors.length === 0, format: f, errors };
 }
 
-module.exports = { validate, VERSIONS, ITEM_ID, DECISION_ID, SHA, NONCE, KINDS, PRIVACY };
+module.exports = { validate, VERSIONS, ITEM_ID, DECISION_ID, SHA, NONCE, KINDS, PRIVACY, RUN_ID, DRIVER_ID, RUN_STATES, PART_STATES, HHMM };

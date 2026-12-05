@@ -161,6 +161,9 @@ What changes locally compared with the cloud:
   reader moved into kit) and answers their A/B/C with the shared decision card; answers are held on the PC until START C → N → 8
   (`tools/review/apply.js`) writes them under the question and commits that one file. kit-core `Review.kt` (`ReviewTest`),
   `feature-review`, the fixtures `Mobile/tests/fixtures/review-*.json`. Android modules not yet compiled here (Actions).
+  P11 (2026-12-05): the **Hajtómű panel** (the night runs from `vrg-run` records through relay `driver.*`; Indítás / Leállítás only
+  when the relay runs with `--drivers`, which `mobile.cmd relay` now passes), the **D-90 switches** (⚙, `vrg-review-settings` v1),
+  kit-core `Driver.kt` (`DriverTest`), `Mobile/tests/relay-driver.js`, fixtures `driver-*.json`. Phone checks: M74 steps 10–14.
   `docs/mobile/WP/M74.md` → "Telefonon ellenőrizni".
 
 ## 3. What the user asked for, mapped to WPs

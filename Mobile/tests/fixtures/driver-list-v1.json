@@ -1,0 +1,51 @@
+{
+  "v": 1,
+  "from": "relay",
+  "type": "driver",
+  "payload": {
+    "ok": true,
+    "control": true,
+    "drivers": [
+      {
+        "id": "night-review",
+        "title": "Éjszakai átnézés",
+        "hint": "QUALITY javít, OBSERVER tervez; reggel összefoglaló és kérdések az Átnézésben",
+        "until": "07:00",
+        "roles": [
+          "quality",
+          "observer"
+        ]
+      }
+    ],
+    "runs": [
+      {
+        "id": "2026-12-04-night-review",
+        "driver": "night-review",
+        "state": "running",
+        "until": "2026-12-05T07:00",
+        "updated": "2026-12-04T21:50:00.000Z",
+        "stopRequested": null,
+        "roles": {
+          "quality": {
+            "state": "waiting-limit",
+            "current": "launcher",
+            "done": 1,
+            "failed": 0,
+            "skipped": 0,
+            "total": 3
+          },
+          "observer": {
+            "state": "running",
+            "current": null,
+            "done": 1,
+            "failed": 0,
+            "skipped": 1,
+            "total": 3
+          }
+        },
+        "decisions": 2,
+        "limits": 1
+      }
+    ]
+  }
+}
