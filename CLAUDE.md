@@ -89,6 +89,10 @@ items, the local servers (O), the programs (A) and the prompt library
 BOM-less script); Hungarian text lives in the JSON's `ui` block.
 `powershell -File launcher\test\selftest.ps1` renders every screen offline and
 checks its geometry and keys.
+The desktop VRG folder (added 2026-12-05): `launcher\desktop-shortcuts.cmd` builds `<Desktop>\VRG` from the
+registry's `desktop` block: START / BACKUP / OTG, VRG Asztal, Kapu, a Mobile subfolder, a Localhost subfolder (one
+shortcut per server) and `Localhost.html`; `launcher\vrg-servers.ps1 -Do start|stop|status|page` starts or stops
+every server at once. Rerun it after a registry change; check-start checks the block's targets.
 
 Windows and shims (phase 3.4): `H:\VRG\START.cmd`, `BACKUP.cmd`, `OTG.cmd` call
 `launcher/vrg-launch.cmd <start|backup|otg>`, which opens the menu in the

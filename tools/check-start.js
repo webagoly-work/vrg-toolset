@@ -134,6 +134,23 @@ if (menu) {
     if (!menu[m]) { problems.push(J + 'nincs "' + m + '" menu (H:\\VRG\\' + m.toUpperCase() + '.cmd erre mutat).'); continue; }
     walk([].concat(menu[m].items || [], menu[m].bottom || []), m.toUpperCase());
   }
+  // the desktop VRG folder (launcher/desktop-shortcuts.ps1): every target exists, names unique per folder
+  if (menu.desktop) {
+    const dk = menu.desktop;
+    const lists = [['Asztal', dk.items || []]].concat((dk.groups || []).map(g => ['Asztal > ' + g.folder, g.items || []]));
+    for (const [where, list] of lists) {
+      const names = new Set();
+      for (const it of list) {
+        if (names.has(it.name)) problems.push(J + where + ': a(z) "' + it.name + '" nev ketszer szerepel.');
+        names.add(it.name);
+        if (it.servers && !['start', 'stop', 'page', 'status'].includes(it.servers)) problems.push(J + where + ' ' + it.name + ': ismeretlen servers mod: ' + it.servers);
+        const p = it.exe || it.path || it.folder;
+        if (!p && !it.url && !it.servers) problems.push(J + where + ' ' + it.name + ' nem csinal semmit.');
+        if (p && !exists(p)) (it.optional ? menuNotes : problems).push((it.optional ? '' : J) + where + ' ' + it.name + (it.optional ? ': ' : ' nem letezo fajlra mutat:\n      ') + p);
+      }
+    }
+    for (const f of ['desktop-shortcuts.ps1', 'vrg-servers.ps1', 'desktop-shortcuts.cmd']) if (!fs.existsSync(path.join(REPO, 'launcher', f))) problems.push('launcher\\' + f + ' hianyzik (az asztali VRG mappa).');
+  }
   const ports = {};
   for (const s of menu.servers || []) {
     if (ports[s.port]) problems.push(J + 'a ' + s.port + ' port ketszer szerepel (' + ports[s.port] + ', ' + s.name + ').');
@@ -164,7 +181,7 @@ for (const [f, m] of [['START', 'start'], ['BACKUP', 'backup'], ['OTG', 'otg']])
   if (!new RegExp('launcher\\\\vrg-launch\\.cmd[\\s\\S]*call "%VRG_LAUNCH%" ' + m + ' %\\*', 'i').test(t)) problems.push(p + ' nem a launcher\\vrg-launch.cmd ' + m + ' menujet nyitja.');
   if (/[^\r]\n/.test(t)) problems.push(p + ': nem CRLF sorvegu (cmd.exe felreolvassa).');
 }
-for (const f of ['vrg-launch.cmd', 'vrg-start.cmd']) if (/[^\r]\n/.test(read(path.join(REPO, 'launcher', f)))) problems.push('launcher\\' + f + ': nem CRLF sorvegu.');
+for (const f of ['vrg-launch.cmd', 'vrg-start.cmd', 'desktop-shortcuts.cmd']) if (/[^\r]\n/.test(read(path.join(REPO, 'launcher', f)))) problems.push('launcher\\' + f + ': nem CRLF sorvegu.');
 
 // --- 4: tools the registry has never heard of ------------------------------
 for (const g of TOOL_GLOBS) for (const f of listHtml(g.dir)) if (!registered.has(f)) notes.push(f);

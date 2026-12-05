@@ -438,6 +438,35 @@
     ]
   },
 
+  "desktop": {
+    "about": "Az asztali VRG mappa (launcher\\desktop-shortcuts.ps1 készíti, újrafuttatva frissíti): parancsikonok a belépési pontokra, a Mobile mappa, és a Localhost mappa minden szerver címével. Minden cél innen jön; a check-start ellenőrzi őket.",
+    "folder": "VRG",
+    "items": [
+      { "name": "1 START", "hint": "a főmenü", "exe": "{vrg}\\START.cmd" },
+      { "name": "2 BACKUP", "hint": "mentés, ellenőrzés, visszaállítás", "exe": "{vrg}\\BACKUP.cmd" },
+      { "name": "3 OTG", "hint": "hordozható / bemutató", "exe": "{vrg}\\OTG.cmd" },
+      { "name": "4 VRG Asztal", "hint": "VRG Desktop: Irányítópult és Asztal nézet", "exe": "{repo}\\Dashboard\\VRG Irányítópult.cmd", "icon": "{full}\\build\\vrg-desktop\\VRG Desktop.exe" },
+      { "name": "5 VRG Kapu", "hint": "a belépő lap, offline", "path": "{repo}\\Hub\\dist\\vrg-kapu.html" },
+      { "name": "6 Minden szerver indítása", "hint": "minden helyi szerver (lásd Localhost), a futók kimaradnak", "servers": "start" },
+      { "name": "7 Minden szerver leállítása", "hint": "a szerverportokon figyelő node folyamatok", "servers": "stop" },
+      { "name": "8 Localhost címek", "hint": "minden cím egy lapon, élő állapottal", "servers": "page" },
+      { "name": "9 A repó mappája", "folder": "{repo}" }
+    ],
+    "groups": [
+      { "folder": "Mobile", "items": [
+          { "name": "1 Relé indítása (telefon kapcsolat)", "hint": ":47291, Átnézés, Mező, Hajtómű (--drivers)", "exe": "{repo}\\Mobile\\mobile.cmd", "args": ["relay"] },
+          { "name": "2 APK építése", "exe": "{repo}\\Mobile\\mobile.cmd", "args": ["build"] },
+          { "name": "3 Telepítés a telefonra", "exe": "{repo}\\Mobile\\mobile.cmd", "args": ["install"] },
+          { "name": "4 Alkalmazás archiválása", "exe": "{repo}\\Mobile\\mobile.cmd", "args": ["apps"] },
+          { "name": "5 Relé lap (böngésző)", "url": "http://localhost:47291/board" },
+          { "name": "6 Varler Console (terepi PWA)", "url": "http://localhost:8133/" },
+          { "name": "7 Mobile leírás", "path": "{repo}\\Mobile\\README.md" },
+          { "name": "8 Munkacsomagok (WP)", "folder": "{repo}\\docs\\mobile\\WP" },
+          { "name": "9 Átnézés mappa (telefonra küldött anyag)", "folder": "{full}\\inbox\\review", "optional": true }
+        ] },
+      { "folder": "Localhost", "servers": true }
+    ]
+  },
   "backup": {
     "title": "V R G   ·   B A C K U P",
     "subtitle": "kód + telepítők, könnyű másolat",
