@@ -186,7 +186,7 @@ const ipc = createIpc({
 });
 // libs: file: script URLs of the vendored libraries (tools/js-libs); a library that is not there is null, the page copes
 const jsLib = (...rel) => {
-  const base = process.env.VRG_JSLIBS || path.join(process.env.VRG_FULL || 'H:\\VRG\\Full', 'tools', 'js-libs');
+  const base = process.env.VRG_JSLIBS || path.join(require('./lib/paths').full(), 'tools', 'js-libs');
   const f = path.join(base, ...rel);
   return require('fs').existsSync(f) ? require('url').pathToFileURL(f).href : null;
 };
@@ -380,7 +380,7 @@ const { createRoots } = require('./lib/roots.js');
 const { createHandles, createFsView } = require('./lib/handles.js');
 const cloudattr = require('./lib/cloudattr.js');
 const REPO_DIR = path.join(__dirname, '..', '..');
-const FULL_DIR = require('fs').existsSync(path.join(REPO_DIR, '..', 'notes', 'features')) ? path.join(REPO_DIR, '..') : (process.env.VRG_FULL || 'H:\\VRG\\Full');
+const FULL_DIR = require('fs').existsSync(path.join(REPO_DIR, '..', 'notes', 'features')) ? path.join(REPO_DIR, '..') : require('./lib/paths').full();
 const fsRoots = createRoots({
   configFile: path.join(__dirname, '..', 'config', 'roots.json'), repo: path.resolve(REPO_DIR), full: path.resolve(FULL_DIR),
   getPath: n => app.getPath(n), machineFile: paths.machine(),

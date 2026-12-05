@@ -12,9 +12,10 @@
 const fs = require('fs'), path = require('path');
 
 const REPO = path.resolve(__dirname, '..');                       // the checkout this folder sits in (repo or worktree)
-const FULL = (() => {                                             // H:\VRG\Full: the folder above the checkout if it has notes/features
-  const up = path.resolve(REPO, '..');
-  return fs.existsSync(path.join(up, 'notes', 'features')) ? up : (process.env.VRG_FULL || 'H:\\VRG\\Full');
+const FULL = (() => {                                             // {full}: the folder above the checkout (a worktree's: the main checkout's)
+  if (process.env.VRG_FULL) return process.env.VRG_FULL;
+  const m = REPO.match(/^(.*?)[\\/]\.claude[\\/]worktrees[\\/][^\\/]+$/i);
+  return path.dirname(m ? m[1] : REPO);
 })();
 const VRG = path.dirname(FULL);
 const OUT = path.join(__dirname, 'dashboard-data.js');

@@ -3,7 +3,16 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 
-const DEFAULT_HOME = 'H:\\VRG\\Full\\home\\desktop';
+// The work folder ({full}) is the one beside the checkout: this file sits in <repo>\Dashboard\shell\lib, and a worktree
+// (<repo>\.claude\worktrees\<name>) belongs to the main checkout's {full}. VRG_FULL overrides. Never a fixed drive: the
+// rescue copy on C: runs the same code as H: (2026-12-05, the Asztal died on mkdir H:\... while H: was failing).
+const REPO = (() => {
+  const r = path.resolve(__dirname, '..', '..', '..');
+  const m = r.match(/^(.*?)[\\/]\.claude[\\/]worktrees[\\/][^\\/]+$/i);
+  return m ? m[1] : r;
+})();
+const full = () => process.env.VRG_FULL || path.dirname(REPO);
+const DEFAULT_HOME = path.join(path.dirname(REPO), 'home', 'desktop');
 
 const home = () => process.env.VRG_DESK_HOME || DEFAULT_HOME;
 const user = () => 'founder';                                       // D17 (team) changes this
@@ -16,4 +25,4 @@ const cache = () => sub('cache');
 const packs = () => sub('packs');
 const machine = () => path.join(home(), 'machine.json');           // optional, never created here
 
-module.exports = { home, user, userDir, logs, cache, packs, machine, DEFAULT_HOME };
+module.exports = { full, home, user, userDir, logs, cache, packs, machine, DEFAULT_HOME };

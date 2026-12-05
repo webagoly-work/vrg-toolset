@@ -14,7 +14,7 @@ const MAX_EVENT = 64 * 1024;
 const OSC_RE = /\x1b\]([02]);([^\x07\x1b]*)(?:\x07|\x1b\\)/g;
 
 function loadNodePty(dir) {
-  return require(dir || path.join(process.env.VRG_FULL || 'H:\\VRG\\Full', 'tools', 'js-libs', 'node-pty'));
+  return require(dir || path.join(require('./paths').full(), 'tools', 'js-libs', 'node-pty'));
 }
 
 // the real backend: node-pty (ConPTY)
