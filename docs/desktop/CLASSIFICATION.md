@@ -21,11 +21,11 @@ Every row gets a **type** from one fixed list (the catalog's `types` = the gloss
 | Scope · level | Rows | Catalog items |
 |---|---:|---:|
 | open · user | 124 | 41 |
-| open · dev | 351 | 79 |
+| open · dev | 350 | 79 |
 | open · all | 25 | 1 |
 | internal | 95 | 0 |
 | roadmap | 103 | 5 |
-| **total** | **698** | **126** |
+| **total** | **697** | **126** |
 
 The catalog's planned items keep `level: all` so the Dashboard's Katalógus can list them, marked *planned*; nothing opens them.
 
@@ -217,7 +217,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `mcp server` | MCP server · MCP-szerver | unit |  |
 | `prompt template` | Prompt template · Promptsablon | unit | 10 |
 | `design system` | Design system · Dizájnrendszer | unit | 7 |
-| `ui component library` | UI component library · UI-komponenskönyvtár | unit | 2 |
+| `ui component library` | UI component library · UI-komponenskönyvtár | unit | 1 |
 | `asset` | Asset · Erőforrás | unit | 10 |
 | `folder` | Folder · Mappa | unit | 8 |
 | `firmware` | Firmware · Firmware | unit | 11 |
@@ -265,8 +265,7 @@ The catalog's planned items keep `level: all` so the Dashboard's Katalógus can 
 | `menu:tool:9` | VRG BuildTree | application | open | user |  | is the catalog item `buildtree` |
 | `menu:tool:0` | VRG Vendor | utility · vendored-component browser | open | dev | `dev:infra` | is the catalog item `vendor` |
 | `menu:tool:T` | Solomon Gömb | application · knowledge visualization | open | dev | `dev:knowledge` | is the catalog item `solomon` |
-| `menu:tool:B` | VRG UI Kit galéria | ui component library · with a gallery | open | dev | `dev:look` | is the catalog item `uikit` |
-| `menu:tool:D` | FUI galéria | design system · with a live-retheming gallery | open | dev | `dev:look` | is the catalog item `fui` |
+| `menu:tool:B` | Galériák | design system · with a live-retheming gallery | open | dev | `dev:look` | is the catalog item `fui` |
 | `menu:tool:K` | VRG Kódváros | application · code visualization | open | dev | `dev:knowledge` | is the catalog item `codecity` |
 | `menu:tool:M` | VRG Térkép | application | open | user |  | is the catalog item `map` |
 | `menu:proj:P` | Planner | knowledge base · symbols, document types, formats, sources | open | dev | `rajztar` | is the catalog item `rajztar.catalog` |

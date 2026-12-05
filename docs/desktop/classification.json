@@ -135,19 +135,7 @@
   },
   {
    "id": "menu:tool:B",
-   "name": "VRG UI Kit galéria",
-   "source": "vrg-menu",
-   "type": "ui component library",
-   "qualifier": "with a gallery",
-   "scope": "open",
-   "level": "dev",
-   "parent": "dev:look",
-   "unit": "uikit",
-   "reason": "is the catalog item `uikit`"
-  },
-  {
-   "id": "menu:tool:D",
-   "name": "FUI galéria",
+   "name": "Galériák",
    "source": "vrg-menu",
    "type": "design system",
    "qualifier": "with a live-retheming gallery",
