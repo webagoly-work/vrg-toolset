@@ -15,7 +15,7 @@ const argv = process.argv.slice(2);
 const arg = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
 const PORT = Number(arg('--port') || process.env.VRG_KOKPIT_PORT || 8816);
 const FILES = { '/': 'index.html', '/index.html': 'index.html', '/catalog.js': 'catalog.js', '/engine.js': 'engine.js', '/cockpit.js': 'cockpit.js', '/cockpit.css': 'cockpit.css',
-  '/path.js': 'path.js', '/pathview.js': 'pathview.js', '/icons.js': '../shared/fenyjel/icons.js' };
+  '/path.js': 'path.js', '/pathview.js': 'pathview.js', '/instruments.js': 'instruments.js', '/icons.js': '../shared/fenyjel/icons.js' };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 const HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`, `[::1]:${PORT}`]);
 

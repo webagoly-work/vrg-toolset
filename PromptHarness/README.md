@@ -33,6 +33,36 @@ Pro) unlocks them.
 
 Each section also takes your own lines ("＋ Saját sor"). At the Pro level, each section can be moved to another place in the prompt.
 
+## Műszerfal (the instrument panel) and Súgó
+
+The board has two views, switched in the top bar: **Műszerfal** (default, `instruments.js`) and **Lista** (the plain grid above).
+On the Műszerfal every category is its own module in a Fényjel family colour, with a control that suggests what it does and a
+live readout in its head (all from the same switches; nothing new is written into the prompt):
+
+| Section | Control | Readout |
+|---|---|---|
+| Engedélyek | breaker panel of flip levers (striped = install, delete, commit, push) | access meter + padlock (+ shield when it asks first) |
+| Szabályok | I/O rockers | shield with the number of hard limits |
+| Irányelvek | push buttons with LED rings | compass rose, one spoke per guideline |
+| Csatolmányok | cargo bay: six counted compartments, drag and drop | crate with the total |
+| Feladat típusa | rotary selector (0 = none; click, wheel, arrows) beside its scale | the job's glyph |
+| Kontextus | patch bay: jacks cabled to a bus | radar, one blip per source |
+| Kimenet formája | length fader over an LED ladder + format ports | live preview of the answer's shape |
+| Munkamódszer | rail with stations | route with the stops |
+| Ellenőrzés | brass test points with probes | oscilloscope trace, n/8 |
+| Átadás | tear-off tickets | the receipt printing its lines |
+| Szerep | persona cartridges | the persona behind scanlines |
+| Ügynökök | thread lanes with a flowing current | the threads forking |
+| Modell, keret | three knobs (drag, wheel, arrows, click; Shift = back) + guarded switches | power gauge with a needle |
+| Technikák | 3-way slide selector (¶ / H / `</>`) + IC chips | the chosen structure |
+
+A section above the chosen level shows as a sealed hatch with a "Feloldás" button. Every switch keeps `kp-opt` + `data-opt`
+(sliders `kp-slider`), so the Path view's hover links work in both views. Without `instruments.js` the Kokpit draws the Lista.
+
+**Súgó** (the **i** switch in the top bar, `ws.ui.help`, on until switched off): a three-step welcome strip with the legend of
+switch states, a guide box at the top of each column and one per module (what it is for, how to use its control, where its text
+lands). With the Súgó off, a module's own **i** opens just its box.
+
 ## Placement
 
 The finished prompt is assembled in this order:

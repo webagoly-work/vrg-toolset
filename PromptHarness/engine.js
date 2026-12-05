@@ -267,7 +267,9 @@
       return { format: 'vrg-harness-workspace', version: 1, prompts, active: Math.max(0, Math.min(prompts.length - 1, obj.active | 0)),
         target: ['desktop', 'remote', 'web'].includes(obj.target) ? obj.target : 'desktop', level: ['alap', 'halado', 'pro'].includes(obj.level) ? obj.level : 'alap',
         presets: (Array.isArray(obj.presets) ? obj.presets : []).map(readPreset).filter(Boolean).slice(0, 40),
-        ui: { path: !!(obj.ui && obj.ui.path === true), dir: obj.ui && obj.ui.dir === 'v' ? 'v' : 'h' } };   // WP-68: the Path view, off by default; h = left → right, v = down
+        ui: { path: !!(obj.ui && obj.ui.path === true), dir: obj.ui && obj.ui.dir === 'v' ? 'v' : 'h',   // WP-68: the Path view, off by default; h = left → right, v = down
+          help: !(obj.ui && obj.ui.help === false),                       // the guide boxes for new users: on until switched off
+          board: obj.ui && obj.ui.board === 'list' ? 'list' : 'panel' } };   // Műszerfal (instruments.js) or the plain Lista
     }
     const workspace = () => readWorkspace({ format: 'vrg-harness-workspace', version: 1, prompts: [{}] });
 

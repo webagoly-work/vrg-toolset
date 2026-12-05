@@ -11,10 +11,13 @@
 // course); clicking a box makes it the target of every switch · middle: the board (Általános: permissions, rules, guidelines; the
 // attachments right under them; then the categories step by step towards the pro ones) · right: conflicts with their fixes and the
 // finished, editable prompt with Másolás / Letöltés / Mappába (a folder picked once, remembered on this computer) / Vezérlőbe.
+// The board's view (ws.ui.board): 'panel' = the Műszerfal, every section an instrument module from instruments.js (window.VRGKokpitInst),
+// 'list' = the plain grid (also whenever instruments.js is not loaded). The Súgó (ws.ui.help, on by default) shows the welcome strip and
+// the guide boxes (.kp-tip); with it off, a module's own "i" opens its box.
 (function () {
   'use strict';
   const W = window;
-  const E = W.VRGHarness, C = W.VRGHarnessCatalog;
+  const E = W.VRGHarness, C = W.VRGHarnessCatalog, I = W.VRGKokpitInst;   // I: the instrument panel (instruments.js), optional
   const PATH_MS = 600;
   if (!E || !C) return;
   const LEVELS = [['alap', 'Alap'], ['halado', 'Haladó'], ['pro', 'Pro']];
@@ -77,8 +80,30 @@
     const bar = h('header', { class: 'kp-bar' }), cols = h('div', { class: 'kp-cols' });
     const left = h('aside', { class: 'kp-prompts' }), board = h('main', { class: 'kp-board' }), side = h('aside', { class: 'kp-side' });
     const pathBox = h('section', { class: 'kp-path', 'aria-label': 'Útvonal' });
+    const welcome = h('section', { class: 'kp-welcome', 'aria-label': 'Első lépések' });
     cols.append(left, board, side);
-    root.append(bar, cols);
+    root.append(bar, welcome, cols);
+    const openInfo = new Set();                                             // modules whose own info box is open while the Súgó is off
+    const panel = () => !!I && ws.ui.board !== 'list';
+    // a guide box: shown while the Súgó is on (and a module's own one also when its "i" is open)
+    const tip = (...kids) => h('div', { class: 'kp-tip' }, h('b', { class: 'kp-tip-i', 'aria-hidden': 'true' }, 'i'), h('div', null, ...kids));
+    function setHelp(on) { ws.ui.help = !!on; save(); drawAll(); }
+    function drawWelcome() {
+      root.dataset.help = ws.ui.help ? '1' : '';
+      if (!ws.ui.help) { welcome.replaceChildren(); welcome.hidden = true; return; }
+      welcome.hidden = false;
+      const step = (n, title, text) => h('li', null, h('b', { class: 'kp-wn' }, I ? I.digits(n) : n), h('div', null, h('b', null, title), h('span', null, text)));
+      const led = (cls, text) => h('span', { class: 'kp-lg' }, h('i', { class: 'kp-lg-sw ' + cls }), text);
+      welcome.replaceChildren(
+        h('ol', { class: 'kp-steps' },
+          step('1', 'Írd be a kérésed', 'bal oszlop: a prompt dobozába. Több prompt is lehet egymás után.'),
+          step('2', 'Állítsd be a műszereket', 'középen: minden modul egy kategória, saját kezelővel és élő kijelzővel.'),
+          step('3', 'Vidd tovább a kész promptot', 'jobb oszlop: ütközések, a kész szöveg, Másolás / Letöltés.')),
+        h('div', { class: 'kp-legend-box' }, h('b', null, 'Jelek'),
+          led('on', 'bekapcsolva'), led('auto', 'egy másik miatt be'), led('warn', 'ütközik'), led('blocked', 'tiltva (kattintva cserél)'),
+          h('span', { class: 'kp-lg' }, h('b', { class: 'kp-tip-i' }, 'i'), 'modul súgója')),
+        h('button', { type: 'button', class: 'kp-btn', title: 'A súgódobozok elrejtése; a felső „i Súgó” gomb visszahozza', onclick: () => setHelp(false) }, 'Értem, elrejtem'));
+    }
 
     // ------------------------------------------------------------ top bar
     function drawBar() {
@@ -86,7 +111,12 @@
         h('b', { class: 'kp-logo' }, 'KOKPIT'), h('span', { class: 'kp-sub' }, 'promptfelöltöztető'),
         seg('level', LEVELS.map(([v, t]) => [v, t, 'A ' + t + ' szintig látszanak a szakaszok']), ws.level, v => { ws.level = v; save(); drawBoard(); drawBar(); }),
         seg('target', TARGETS, ws.target, v => { ws.target = v; manual.clear(); save(); drawBar(); drawSide(); }),
+        I ? seg('board', [['panel', 'Műszerfal', 'Minden kategória a saját műszerével és élő kijelzőjével'], ['list', 'Lista', 'Az egyszerű gombrács, minden kategória egyformán']], panel() ? 'panel' : 'list',
+          v => { ws.ui.board = v; save(); drawBar(); drawBoard(); }) : '',
         pathToggle(),
+        h('button', { type: 'button', class: 'kp-help' + (ws.ui.help ? ' on' : ''), 'data-role': 'help', 'aria-pressed': ws.ui.help ? 'true' : 'false',
+          title: ws.ui.help ? 'Súgódobozok elrejtése (a modulok „i” gombja továbbra is megnyitja a magáét)' : 'Súgódobozok mutatása: mit hol találsz, mire való egy modul',
+          onclick: () => setHelp(!ws.ui.help) }, h('b', null, 'i'), 'Súgó'),
         h('span', { class: 'kp-gap' }),
         presetMenu(),
         h('button', { type: 'button', class: 'kp-btn', title: 'A mostani kapcsolókat saját sablonként menti', onclick: savePreset }, '☆ Mentés sablonként'),
@@ -166,7 +196,9 @@
     // ------------------------------------------------------------ left: the prompt boxes (the active one is the target)
     function drawPrompts(summaryOnly) {
       if (summaryOnly) { left.querySelectorAll('.kp-pcard').forEach((c, i) => { const s = c.querySelector('.kp-psum'); if (s) s.textContent = summary(i); }); return; }
-      left.replaceChildren(h('h3', { class: 'kp-h' }, 'Promptok'));
+      left.replaceChildren(h('h3', { class: 'kp-h' }, 'Promptok'),
+        tip(h('p', null, 'Ide írod, mit kérsz. A középső műszerek szövege e köré kerül.'),
+          h('p', null, 'A kiemelt doboz a cél: a kapcsolók arra hatnak. „＋ Közbeszúrt” = az első futása közben küldöd, „＋ Utóprompt” = amikor az első végzett.')));
       ws.prompts.forEach((pr, i) => {
         const ta = h('textarea', { class: 'kp-ptext', rows: i === 0 ? 7 : 4, placeholder: i === 0 ? 'Írd ide a kérésedet. A kapcsolók szövege köré kerül.' : 'A következő prompt szövege…' });
         ta.value = pr.text;
@@ -204,6 +236,8 @@
       const scroll = board.scrollTop;
       const pr = cur(), chk = E.check(pr.pick), on = E.closure(pr.pick).on;
       board.replaceChildren();
+      board.dataset.view = panel() ? 'panel' : 'list';
+      if (panel()) { drawRack(pr, chk, on); board.scrollTop = scroll; return; }
       board.append(h('h3', { class: 'kp-h' }, 'Általános'));
       for (const s of C.SECTIONS.filter(s => s.group === 'general')) board.append(section(s, pr, chk, on));
       board.append(attachPanel(pr));
@@ -233,25 +267,103 @@
           grid.append(h('label', { class: 'kp-slider', 'data-opt': o.id }, h('span', null, o.hu), r, out));
           continue;
         }
-        const isOn = on.has(o.id), auto = isOn && !(pr.pick.on.includes(o.id) || Object.values(pr.pick.single).includes(o.id));
-        const blk = chk.blocked[o.id];
-        const warn = chk.warnings.some(w => w.ids.includes(o.id));
-        const b = h('button', { type: 'button', class: 'kp-opt' + (isOn ? ' on' : '') + (auto ? ' auto' : '') + (blk ? ' blocked' : '') + (warn ? ' warn' : ''), 'data-opt': o.id, 'data-kind': s.kind,
-          title: (blk ? '⛔ ' + blk.why + '\n\n' : auto ? '↳ Egy másik kapcsoló miatt bekapcsolva.\n\n' : '') + o.hint + '\n\nEzt írja be: ' + o.text,
-          onclick: () => setPick(E.toggle(pr.pick, o.id)) }, h('i', { class: 'kp-led' }), h('span', null, o.hu));
+        const st = optState(o, pr, chk, on);
+        const b = h('button', { type: 'button', class: 'kp-opt' + (st.on ? ' on' : '') + (st.auto ? ' auto' : '') + (st.blocked ? ' blocked' : '') + (st.warn ? ' warn' : ''), 'data-opt': o.id, 'data-kind': s.kind,
+          title: st.title, onclick: () => setPick(E.toggle(pr.pick, o.id)) }, h('i', { class: 'kp-led' }), h('span', null, o.hu));
         grid.append(b);
       }
       box.append(grid);
-      for (const [k, t] of (pr.pick.custom[s.id] || []).entries()) box.append(h('p', { class: 'kp-custom' }, '✎ ' + t, h('button', { type: 'button', class: 'kp-x', title: 'Törlés', onclick: () => { const p = E.clean(pr.pick); p.custom[s.id].splice(k, 1); setPick(p); } }, '✕')));
-      const inp = h('input', { class: 'kp-input', placeholder: '＋ Saját sor ide (Enter)…', maxlength: 600 });
-      inp.addEventListener('keydown', e => { if (e.key === 'Enter' && inp.value.trim()) { setPick(E.addCustom(pr.pick, s.id, inp.value)); } });
-      box.append(inp);
+      customLines(box, s, pr);
       return box;
     }
+    // one switch's state, the same for the list and the instruments
+    function optState(o, pr, chk, on) {
+      const isOn = on.has(o.id), auto = isOn && !(pr.pick.on.includes(o.id) || Object.values(pr.pick.single).includes(o.id));
+      const blk = chk.blocked[o.id], warn = chk.warnings.some(w => w.ids.includes(o.id));
+      return { on: isOn, auto, blocked: !!blk, warn,
+        title: (blk ? '⛔ ' + blk.why + '\n\n' : auto ? '↳ Egy másik kapcsoló miatt bekapcsolva.\n\n' : '') + o.hint + '\n\nEzt írja be: ' + o.text };
+    }
+    // a section's own lines ("＋ Saját sor") under its switches
+    function customLines(box, s, pr, compact) {
+      for (const [k, t] of (pr.pick.custom[s.id] || []).entries()) box.append(h('p', { class: 'kp-custom' }, '✎ ' + t, h('button', { type: 'button', class: 'kp-x', title: 'Törlés', onclick: () => { const p = E.clean(pr.pick); p.custom[s.id].splice(k, 1); setPick(p); } }, '✕')));
+      const inp = h('input', { class: 'kp-input' + (compact ? ' kp-input-mini' : ''), placeholder: compact ? '✎ Saját sor (Enter)…' : '＋ Saját sor ide (Enter)…', maxlength: 600, title: 'Saját sor ebbe a kategóriába: Enterrel kerül be' });
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter' && inp.value.trim()) { setPick(E.addCustom(pr.pick, s.id, inp.value)); } });
+      box.append(inp);
+    }
+
+    // ------------------------------------------------------------ middle, Műszerfal: every section a module with its own instrument (instruments.js)
+    const LEVEL_HU = { alap: 'Alap', halado: 'Haladó', pro: 'Pro' };
+    function drawRack(pr, chk, on) {
+      const ctx = { h, pr, st: o => optState(o, pr, chk, on), toggle: o => setPick(E.toggle(pr.pick, o.id)), val: o => E.sliderAt(pr.pick, o.id),
+        slide: (o, v) => setPick(E.slide(pr.pick, o.id, Number(v))) };
+      board.append(tip(h('p', null, 'A műszerfal: minden modul egy kategória, saját kezelővel. A fejlécben élő kijelző mutatja az állapotát, a kis „i” elmondja, mire való.'),
+        h('p', null, 'Fent az általános keretek (engedélyek, szabályok, irányelvek, csatolmányok), lent a lépések az első kérdéstől a profi beállításokig.')));
+      const gen = h('div', { class: 'kp-rack', 'data-rack': 'general' });
+      for (const s of C.SECTIONS.filter(s => s.group === 'general')) gen.append(module(s, pr, ctx));
+      gen.append(attachPanel(pr, ctx));
+      const flow = h('div', { class: 'kp-rack', 'data-rack': 'flow' });
+      for (const s of C.SECTIONS.filter(s => s.group === 'flow')) flow.append(RANK[s.level] > RANK[ws.level] ? sealed(s) : module(s, pr, ctx));
+      board.append(h('h3', { class: 'kp-h' }, 'Általános keretek'), gen, h('h3', { class: 'kp-h' }, 'Kategóriák · lépésről lépésre'), flow);
+    }
+    function modHead(s, box, pr, readout, title) {
+      const open = openInfo.has(s.id);
+      const ib = h('button', { type: 'button', class: 'kp-i' + (open ? ' on' : ''), 'aria-expanded': open ? 'true' : 'false', title: 'Mire való ez a modul, és hogyan kezeld?',
+        onclick: () => { if (openInfo.has(s.id)) openInfo.delete(s.id); else openInfo.add(s.id); const o = openInfo.has(s.id); box.classList.toggle('info-open', o); ib.classList.toggle('on', o); ib.setAttribute('aria-expanded', o ? 'true' : 'false'); } }, 'i');
+      const head = h('header', { class: 'kp-mod-head' },
+        h('span', { class: 'kp-mod-step', title: s.step ? s.step + '. lépés' : 'Általános keret' }, s.step ? I.digits(String(s.step).padStart(2, '0')) : I.glyph('control', 'var(--kp-hue)', '··')),
+        h('b', { class: 'kp-mod-title' }, title || s.hu), ib);
+      if (ws.level === 'pro' && s.options) head.append(slotSelect(s, pr));
+      if (readout) head.append(readout);
+      box.classList.toggle('info-open', open);
+      return head;
+    }
+    function slotSelect(s, pr) {
+      const sel = h('select', { class: 'kp-select kp-mini', title: 'Hová kerüljön a prompton belül', onchange: e => { pr.slots = { ...(pr.slots || {}), [s.id]: e.target.value }; if (e.target.value === s.slot) delete pr.slots[s.id]; manual.delete(ws.active); save(); drawSide(); drawBoard(); } });
+      for (const k of E.SLOT_ORDER) sel.append(h('option', { value: k, selected: ((pr.slots || {})[s.id] || s.slot) === k, title: C.SLOTS[k] }, { head: 'Legelöl', pre: 'Kérés előtt', mid: 'Kérés közepén', post: 'Kérés után', tail: 'Legvégén' }[k]));
+      return sel;
+    }
+    function module(s, pr, ctx) {
+      const box = h('section', { class: 'kp-sec kp-mod', 'data-sec': s.id, 'data-level': s.level, 'data-kind': s.kind, 'data-inst': I.INST[s.id] || 'grid', 'data-hue': I.HUE[s.id] || 'plan' });
+      const slot = (pr.slots || {})[s.id] || s.slot;
+      box.append(modHead(s, box, pr, I.readout(s, ctx)),
+        tip(h('p', null, s.intro), I.HOW[s.id] ? h('p', null, h('b', null, 'Kezelés: '), I.HOW[s.id]) : null, h('p', { class: 'kp-tip-slot' }, h('b', null, 'A promptban: '), C.SLOTS[slot] || slot)),
+        h('div', { class: 'kp-inst' }, I.body(s, ctx)));
+      const own = h('div', { class: 'kp-own' });
+      customLines(own, s, pr, true);
+      box.append(own);
+      return box;
+    }
+    // a section above the chosen level: a sealed hatch that says which level opens it
+    function sealed(s) {
+      return h('div', { class: 'kp-locked kp-sealed', 'data-locked': s.id, 'data-hue': I.HUE[s.id] || 'plan', 'data-inst': I.INST[s.id] || 'grid', title: s.intro },
+        h('span', { class: 'kp-sealed-ic' }, I.glyph('vault', 'var(--kp-hue)', '🔒')),
+        h('span', { class: 'kp-sealed-t' }, h('b', null, String(s.step).padStart(2, '0') + ' · ' + s.hu), h('span', null, LEVEL_HU[s.level] + ' szinten nyílik')),
+        h('button', { type: 'button', class: 'kp-btn', title: 'Szintváltás: ' + LEVEL_HU[s.level], onclick: () => { ws.level = s.level; save(); drawBar(); drawBoard(); } }, 'Feloldás · ' + LEVEL_HU[s.level]));
+    }
     // the attachments, right under the general switches
-    function attachPanel(pr) {
+    function attachPanel(pr, ctx) {
       const a = pr.attach;
-      const box = h('section', { class: 'kp-sec kp-att' }, h('header', null, h('b', null, 'Csatolmányok'), h('span', { class: 'kp-intro' }, 'Fájlok, képek, linkek, ügynökök, skillek: a kérés első bekezdése után kerülnek be.')));
+      const INTRO = 'Fájlok, képek, linkek, ügynökök, skillek: a kérés első bekezdése után kerülnek be.';
+      const box = ctx ? h('section', { class: 'kp-sec kp-att kp-mod', 'data-sec': 'att', 'data-inst': 'cargo', 'data-hue': I.HUE.att })
+        : h('section', { class: 'kp-sec kp-att' }, h('header', null, h('b', null, 'Csatolmányok'), h('span', { class: 'kp-intro' }, INTRO)));
+      if (ctx) {
+        const sec = { id: 'att', hu: 'Csatolmányok', step: 0 };
+        box.append(modHead(sec, box, pr, I.readout(sec, ctx)), tip(h('p', null, INTRO), h('p', null, h('b', null, 'Kezelés: '), I.HOW.att)));
+        // the cargo bay: one compartment per kind, its count on LED digits; a click opens the matching input
+        const bay = h('div', { class: 'kp-bay' });
+        const KINDS = [['files', 'Fájl', () => pick.click()], ['media', 'Kép', () => pick.click()], ['links', 'Link', () => path.focus()],
+          ['agents', 'Ügynök', () => agentSel.focus()], ['skills', 'Skill', () => skillSel.focus()], ['plugins', 'Plugin', () => { path.value = 'plugin:'; path.focus(); }]];
+        for (const [k, t, go] of KINDS) bay.append(h('button', { type: 'button', class: 'kp-bin' + (a[k].length ? ' on' : ''), title: t + ' hozzáadása', onclick: () => go() },
+          I.glyph(I.GLYPH['att.' + k], 'var(--kp-hue)', t), I.digits(a[k].length), h('span', { class: 'kp-cap' }, t)));
+        box.append(bay);
+        box.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); box.classList.add('kp-drop'); } });
+        box.addEventListener('dragleave', e => { if (!box.contains(e.relatedTarget)) box.classList.remove('kp-drop'); });
+        box.addEventListener('drop', e => {
+          e.preventDefault(); box.classList.remove('kp-drop');
+          for (const f of (e.dataTransfer && e.dataTransfer.files) || []) (/^image\/|^video\//.test(f.type) ? a.media : a.files).push({ name: f.name, path: f.path || '' });
+          changed();
+        });
+      }
       const chips = h('div', { class: 'kp-chips' });
       const chip = (txt, title, drop) => chips.append(h('span', { class: 'kp-chip', title }, txt, h('button', { type: 'button', class: 'kp-x', onclick: () => { drop(); manual.delete(ws.active); save(); drawBoard(); drawSide(); drawPrompts(true); } }, '✕')));
       a.files.forEach((f, i) => chip('📄 ' + f.name, f.path || 'nincs útvonal', () => a.files.splice(i, 1)));
@@ -284,7 +396,9 @@
     function drawSide() {
       const pr = cur(), chk = E.check(pr.pick), a = E.assemble(pr, { target: ws.target });
       side.replaceChildren();
-      side.append(h('h3', { class: 'kp-h' }, 'Ütközések'));
+      side.append(h('h3', { class: 'kp-h' }, 'Ütközések'),
+        tip(h('p', null, 'Itt jelzi, ha két kapcsoló egymás ellen dolgozik (⚠), vagy kizárja egymást (⛔); a „Helyette” gomb egy kattintással rendbe teszi.'),
+          h('p', null, 'Lent a kész prompt: szabadon átírhatod; a „↺ Újra a kapcsolókból” visszaállítja.')));
       if (!chk.warnings.length) side.append(h('p', { class: 'kp-ok' }, '✓ Nincs ellentmondás a választott kapcsolók között.'));
       for (const w of chk.warnings) side.append(h('div', { class: 'kp-warn' + (w.hard ? ' hard' : '') }, h('p', null, (w.hard ? '⛔ ' : '⚠ ') + w.why),
         h('button', { type: 'button', class: 'kp-btn', onclick: () => setPick(E.applyFix(pr.pick, w.fix)) }, 'Helyette: ' + w.instead)));
@@ -366,7 +480,7 @@
     function flash(t) { toast = t; drawSide(); clearTimeout(flash.t); flash.t = setTimeout(() => { toast = ''; const x = side.querySelector('.kp-toast'); if (x) x.remove(); }, 4000); }
     async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { try { const ta = h('textarea'); ta.value = t; document.body.append(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (x) { return false; } } }
 
-    function drawAll() { drawBar(); drawPrompts(); drawBoard(); drawSide(); }
+    function drawAll() { drawBar(); drawWelcome(); drawPrompts(); drawBoard(); drawSide(); }
     // a bookmark (#k=…) loads its switches into the active prompt
     const m = /#k=([A-Za-z0-9_-]+)/.exec(location.hash || '');
     if (m) { const p = E.decode(m[1]); if (p) cur().pick = p; }

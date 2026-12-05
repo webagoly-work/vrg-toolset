@@ -97,9 +97,15 @@ test('the strip: the assembled prompt\'s slots in order, sized by length, labell
 });
 
 test('the workspace keeps the Path view switch and its direction (off and horizontal by default)', () => {
-  assert.deepEqual(E.workspace().ui, { path: false, dir: 'h' });
-  assert.deepEqual(E.readWorkspace({ format: 'vrg-harness-workspace', version: 1, prompts: [{}], ui: { path: true, dir: 'v' } }).ui, { path: true, dir: 'v' });
-  assert.deepEqual(E.readWorkspace({ format: 'vrg-harness-workspace', version: 1, prompts: [{}], ui: { path: 'yes', dir: 'x' } }).ui, { path: false, dir: 'h' });
+  assert.deepEqual(E.workspace().ui, { path: false, dir: 'h', help: true, board: 'panel' });
+  assert.deepEqual(E.readWorkspace({ format: 'vrg-harness-workspace', version: 1, prompts: [{}], ui: { path: true, dir: 'v' } }).ui, { path: true, dir: 'v', help: true, board: 'panel' });
+  assert.deepEqual(E.readWorkspace({ format: 'vrg-harness-workspace', version: 1, prompts: [{}], ui: { path: 'yes', dir: 'x' } }).ui, { path: false, dir: 'h', help: true, board: 'panel' });
+  // the Műszerfal: the guide boxes stay on until switched off (only false turns them off); the board view is panel unless 'list'
+  const ui = x => E.readWorkspace({ format: 'vrg-harness-workspace', version: 1, prompts: [{}], ui: x }).ui;
+  assert.equal(ui({ help: false }).help, false);
+  assert.equal(ui({ help: 0 }).help, true);
+  assert.equal(ui({ board: 'list' }).board, 'list');
+  assert.equal(ui({ board: 'xyz' }).board, 'panel');
   assert.ok(P.path(null).stations.length === 9, 'a missing workspace draws a blank path');
 });
 

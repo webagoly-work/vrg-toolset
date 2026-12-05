@@ -72,7 +72,7 @@ function files(repo) {
   const here = p => path.join(repo, 'Vezerlomezo', p), ph = p => path.join(repo, 'PromptHarness', p), fui = p => path.join(repo, 'shared', 'fui', p);
   return {
     '/': here('index.html'), '/index.html': here('index.html'), '/mezo.js': here('mezo.js'), '/mezo.css': here('mezo.css'), '/model.js': here('model.js'),
-    '/catalog.js': ph('catalog.js'), '/engine.js': ph('engine.js'), '/path.js': ph('path.js'), '/pathview.js': ph('pathview.js'),
+    '/catalog.js': ph('catalog.js'), '/engine.js': ph('engine.js'), '/path.js': ph('path.js'), '/pathview.js': ph('pathview.js'), '/instruments.js': ph('instruments.js'),
     '/cockpit.js': ph('cockpit.js'), '/cockpit.css': ph('cockpit.css'), '/icons.js': path.join(repo, 'shared', 'fenyjel', 'icons.js'),
     '/fui/tokens.css': fui('tokens.css'), '/fui/fui.css': fui('fui.css'), '/fui/fui.js': fui('fui.js'),
     '/fui/xypad.css': fui('xypad/xypad.css'), '/fui/xypad.js': fui('xypad/xypad.js'), '/fui/hud.css': fui('hud/hud.css'), '/fui/hud.js': fui('hud/hud.js'),
