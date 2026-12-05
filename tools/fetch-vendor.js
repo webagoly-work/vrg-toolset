@@ -201,9 +201,15 @@ async function fetchOne(c) {
       console.log(`- ${c.slug}: HIBA — ${meta.error}`);
       return false;
     }
+    // A manifest that pins npmIntegrity is the authority: the registry has to agree with it, and the
+    // tarball is then checked against the pinned digest, not only against whatever the registry says today.
+    if (c.npmIntegrity && meta.integrity !== c.npmIntegrity) {
+      console.log(`- ${c.slug}: HIBA — a registry ellenőrzőösszege (${meta.integrity || 'nincs'}) nem egyezik a manifestben rögzítettel. Nem töltöttem le.`);
+      return false;
+    }
     url = meta.url;
     npmVersion = meta.version;
-    integrity = meta.integrity;
+    integrity = c.npmIntegrity || meta.integrity;
     label = `npm:${c.npmPackage}@${npmVersion}`;
   } else if (kind === 'github') {
     // refType lets a component pin a TAG instead of tracking a branch head.

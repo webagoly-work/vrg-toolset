@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kulcstartó · beállító lap</title>
+<link rel="stylesheet" href="/setup.css">
+</head>
+<body>
+<header>
+  <h1>Kulcstartó <span>· beállító lap</span></h1>
+  <p class="sub">Offline. A trezor KDBX 4 (KeePassXC is megnyitja). A jelmondat és a PIN a böngészőt nem hagyja el.</p>
+</header>
+
+<main>
+  <p id="msg" role="status" aria-live="polite"></p>
+
+  <section id="vault-panel" class="card">
+    <h2>Trezor</h2>
+    <p id="vault-state" class="state">Nincs megnyitott trezor.</p>
+
+    <div id="vault-forms" class="cols">
+      <form id="form-create" autocomplete="off">
+        <h3>Új trezor</h3>
+        <label>Mesterjelmondat (min. 12 karakter)<input id="new-pass" type="password" autocomplete="new-password"></label>
+        <label>Még egyszer<input id="new-pass2" type="password" autocomplete="new-password"></label>
+        <label>A stick PIN-je (4 számjegy)<input id="new-pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+        <label>PIN még egyszer<input id="new-pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+        <button id="btn-create" type="submit">Létrehozás</button>
+      </form>
+
+      <form id="form-open" autocomplete="off">
+        <h3>Meglévő trezor</h3>
+        <label>Mesterjelmondat<input id="open-pass" type="password" autocomplete="current-password"></label>
+        <label>Fájl (.kdbx)<input id="open-file" type="file" accept=".kdbx"></label>
+        <div class="row">
+          <button id="btn-open-file" type="submit">Megnyitás fájlból</button>
+          <button id="btn-open-stick" type="button" hidden>Betöltés a stickről</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section id="entries" class="card" hidden>
+    <h2>Bejegyzések</h2>
+    <div class="row">
+      <label class="inline">Előre beállított<select id="preset"></select></label>
+      <button id="btn-add" type="button">Hozzáadás</button>
+    </div>
+    <table id="entry-list">
+      <thead><tr><th>Név</th><th>Fajta</th><th>Felhasználó</th><th>Viselkedés</th><th>Lejárat</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p id="empty" class="state">Még nincs bejegyzés.</p>
+  </section>
+
+  <section id="editor" class="card" hidden>
+    <h2 id="editor-title">Bejegyzés</h2>
+    <form id="form-entry" autocomplete="off">
+      <p id="preset-note" class="note"></p>
+      <label>Név<input id="e-title" required></label>
+      <label>Cím (https)<input id="e-url" type="url"></label>
+      <label id="l-user"><span id="e-user-label">Felhasználónév</span><input id="e-user" autocomplete="off"></label>
+      <label id="l-pass"><span id="e-pass-label">Jelszó</span><input id="e-pass" type="password" autocomplete="off"></label>
+      <label id="l-totp">TOTP titok (base32, a 2FA beállításakor)<input id="e-totp" type="password" autocomplete="off" spellcheck="false"></label>
+      <label id="l-via" hidden>Ezen keresztül lép be<select id="e-via"></select></label>
+
+      <fieldset id="f-token" hidden>
+        <legend>Git token</legend>
+        <label>Token neve<input id="t-name"></label>
+        <label>Gép<input id="t-host" value="github.com"></label>
+        <label>Tárolók (owner/név, owner/* vagy *, vesszővel)<input id="t-repos" spellcheck="false"></label>
+        <label>Lejárat<input id="t-expires" type="date"></label>
+        <p id="t-expiry-note" class="note"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Viselkedés</legend>
+        <label class="radio"><input type="radio" name="behaviour" value="auto"> auto — kitölti, ha megjelenik a belépő űrlap</label>
+        <label class="radio"><input type="radio" name="behaviour" value="pin"> PIN — előbb a 4 jegyű PIN (alapértelmezett)</label>
+        <label class="radio"><input type="radio" name="behaviour" value="manual"> kézi — csak kérésre másol / Auto-Type</label>
+        <label class="check"><input id="e-ownpin" type="checkbox"> saját PIN ehhez a bejegyzéshez (különben a stick PIN-je)</label>
+        <label id="l-newpin" hidden>Saját PIN (4 számjegy)<input id="e-newpin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+      </fieldset>
+
+      <label>Megjegyzés<textarea id="e-notes" rows="2"></textarea></label>
+
+      <div class="row">
+        <button id="btn-save-entry" type="submit">Bejegyzés mentése</button>
+        <button id="btn-cancel" type="button" class="quiet">Mégse</button>
+        <button id="btn-delete-entry" type="button" class="danger">Törlés</button>
+      </div>
+      <div class="row pin-try">
+        <input id="try-pin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" autocomplete="off">
+        <button id="btn-try-pin" type="button" class="quiet">PIN próbája</button>
+        <span id="try-result"></span>
+      </div>
+    </form>
+  </section>
+
+  <section id="save" class="card" hidden>
+    <h2>Mentés</h2>
+    <p id="vault-info" class="state"></p>
+    <div class="row">
+      <button id="btn-save-stick" type="button" hidden>Mentés a stickre</button>
+      <button id="btn-download" type="button">Letöltés (.kdbx)</button>
+      <button id="btn-lock" type="button" class="quiet">Lezárás</button>
+    </div>
+  </section>
+</main>
+
+<footer>kdbxweb (MIT, © 2021 Antelle) · hash-wasm (MIT, © Dani Biro) — <a href="/vendor/LICENSE-kdbxweb.txt">licenc</a> · <a href="/vendor/LICENSE-hash-wasm.txt">licenc</a></footer>
+
+<script src="/vendor/argon2.umd.min.js"></script>
+<script src="/vendor/kdbxweb.min.js"></script>
+<script src="/lib/formats.js"></script>
+<script src="/lib/tokens.js"></script>
+<script src="/lib/model.js"></script>
+<script src="/setup.js"></script>
+</body>
+</html>

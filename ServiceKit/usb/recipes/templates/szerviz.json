@@ -1,0 +1,26 @@
+{
+  "format": "vrg-stick-recipe",
+  "version": 1,
+  "id": "tpl-szerviz",
+  "title": "Szerviz stick",
+  "template": true,
+  "layout": {
+    "scheme": "ventoy",
+    "volumes": []
+  },
+  "modules": [
+    {
+      "id": "boot"
+    },
+    {
+      "id": "kit"
+    }
+  ],
+  "options": {
+    "backup": {
+      "files": true,
+      "image": false
+    },
+    "sizeCapGB": 256
+  }
+}

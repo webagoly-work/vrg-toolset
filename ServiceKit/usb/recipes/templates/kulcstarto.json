@@ -1,0 +1,32 @@
+{
+  "format": "vrg-stick-recipe",
+  "version": 1,
+  "id": "tpl-kulcstarto",
+  "title": "Kulcstartó",
+  "template": true,
+  "layout": {
+    "scheme": "mbr",
+    "volumes": [
+      {
+        "fs": "exfat",
+        "label": "KULCSTARTO",
+        "size": "rest"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "id": "keyring"
+    },
+    {
+      "id": "signer"
+    }
+  ],
+  "options": {
+    "backup": {
+      "files": true,
+      "image": false
+    },
+    "sizeCapGB": 256
+  }
+}
