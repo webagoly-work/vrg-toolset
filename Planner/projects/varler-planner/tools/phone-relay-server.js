@@ -123,6 +123,10 @@
 //   nonce} -> review.answered {ok, state:'held'} (held for the PC: tools/review/apply.js writes it back); review.seen, review.browse,
 //   review.request {root, rel} -> review.requested. Trusted phones only; always on, like the board: the folder holds only what this
 //   PC pushed (tools/review/push.js). A new item reaches the phones as {type:'review', payload:{id, kind, title}}.
+// CHANGED 5 Dec — Hajtómű, the driver channel (MULTI-LEVEL-CONTROL VZ-13, WP M74's Hajtómű panel; rules in relay-driver.js).
+//   driver.list -> driver {ok, control, drivers, runs}; driver.status {run} -> driver.status {ok, run}: the run records, read
+//   only, for trusted phones. driver.start {driver, until} -> driver.started; driver.stop {run} -> driver.stopped: OFF unless
+//   --drivers (RELAY_DRIVERS=1); only the drivers in Mobile/catalogue/drivers.json, through tools/driver/control.js.
 //
 // CHANGED 12 Nov — Claude, Remote Control sessions on this PC from the phone (VRG Mobile, WP M22; rules in relay-claude.js).
 //   * claude.list -> claude {ok, on, folders:[{key,name,hint}], accounts, sessions:[{id,name,folder,account,started,url,alive}]};
@@ -168,6 +172,7 @@ const files = require('./relay-files');
 const sys = require('./relay-sys');
 const mezo = require('./relay-mezo');
 const review = require('./relay-review');
+const driverRelay = require('./relay-driver');
 
 const DEFAULT_PORT = 47291;
 const MAX_TRIES = 8;                       // 47291..47298
@@ -182,6 +187,8 @@ const CLAUDE = ARGS.includes('--claude') || process.env.RELAY_CLAUDE === '1';
 const FILES = ARGS.includes('--files') || process.env.RELAY_FILES === '1';
 // --mezo: a paired phone may read the Vezérlőmező's mirror and answer its A/B/C decisions (Vezérlőmező P7 E10, WP M75, relay-mezo.js)
 const MEZO = ARGS.includes('--mezo') || process.env.RELAY_MEZO === '1';
+// --drivers: a paired phone may start and stop the night drivers (Hajtómű; VZ-13, relay-driver.js). Reading runs is always on.
+const DRIVERS = ARGS.includes('--drivers') || process.env.RELAY_DRIVERS === '1';
 // --pair: on start, pop the pairing QR (/pair) up in its own app window (portable Chrome --app=,
 // else the system browser), so the phone can scan it without typing an address (2026-11-06).
 const PAIR_WINDOW = ARGS.includes('--pair') || process.env.RELAY_PAIR === '1';
@@ -348,6 +355,7 @@ const server = http.createServer(safeHttp((req, res) => {
       files: FILES,
       mezo: MEZO,
       review: true,
+      drivers: DRIVERS,
       app: 'varler-phone-relay',
       v: 3
     });
@@ -909,6 +917,12 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
+    if (m && to === 'relay' && DRIVER_TYPES.has(m.type)) {
+      if (roleOf(ws) !== PHONE) return;
+      onDriverMessage(ws, ip, m.type, (m.payload && typeof m.payload === 'object') ? m.payload : {});
+      return;
+    }
+
     if (m && to === 'relay' && MEZO_TYPES.has(m.type)) {
       if (roleOf(ws) !== PHONE) return;
       onMezoMessage(ws, ip, m.type, (m.payload && typeof m.payload === 'object') ? m.payload : {});
@@ -1175,6 +1189,30 @@ setInterval(() => {
   }
 }, 5000).unref();
 
+/* ---- Hajtómű: the night drivers' runs (relay-driver.js; tools/driver/control.js does the work) ---- */
+
+const DRIVER_TYPES = new Set(['driver.list', 'driver.status', 'driver.start', 'driver.stop']);
+const DRIVER_ANSWER = { 'driver.list': 'driver', 'driver.status': 'driver.status', 'driver.start': 'driver.started', 'driver.stop': 'driver.stopped' };
+const DRIVER = driverRelay.createDriverRelay({ enabled: DRIVERS });
+
+function onDriverMessage(ws, ip, type, p) {
+  const answer = payload => { if (ws.readyState === ws.OPEN) ws.send(fromRelay(DRIVER_ANSWER[type], payload)); };
+  if (!isTrusted(ws)) {
+    answer({ ok: false, trusted: false,
+      reason: 'Párosítás kell: a PC-n nyisd meg a http://localhost:' + server.address().port + '/pair oldalt, és olvasd be a QR-t.' });
+    return;
+  }
+  try {
+    if (type === 'driver.list') { answer(DRIVER.list()); return; }
+    if (type === 'driver.status') { answer(DRIVER.status(p)); return; }
+    const r = type === 'driver.start' ? DRIVER.start(p) : DRIVER.stop(p);
+    console.log(`  [hajtomu] ${type} (${ip}): ${String(p.driver || p.run || '').slice(0, 40)}  ${r.ok ? (r.run || 'ok') : r.reason}`);
+    answer(r);
+  } catch (err) {
+    answer({ ok: false, reason: 'Hiba a relében: ' + err.message });
+  }
+}
+
 /* ---- PC ablakok: the work folders, read-only (relay-files.js has the rules) ---------------- */
 
 const FILES_TYPES = new Set(['files.list', 'files.read', 'files.copy']);
@@ -1356,6 +1394,7 @@ server.on('listening', () => {
   console.log(PORTS ? '   Localhost a telefonon (/p/<port>/): BEKAPCSOLVA (--ports, párosított telefonnak)' : '   Localhost a telefonon: ki (indítás --ports kapcsolóval)');
   console.log(FILES ? '   A PC munkamappái a telefonon: BEKAPCSOLVA (--files, csak olvasva, párosított telefonnak)' : '   A PC munkamappái a telefonon: ki (indítás --files kapcsolóval)');
   console.log(MEZO ? '   Vezérlőmező tükör a telefonon: BEKAPCSOLVA (--mezo, A/B/C döntések, párosított telefonnak)' : '   Vezérlőmező tükör a telefonon: ki (indítás --mezo kapcsolóval)');
+  console.log(DRIVERS ? '   Hajtómű (éjszakai munka) a telefonról: BEKAPCSOLVA (--drivers, indítás/leállítás, párosított telefonnak)' : '   Hajtómű a telefonon: csak olvasva (indítás/leállítás --drivers kapcsolóval)');
   console.log(CLAUDE ? '   Claude Remote Control a telefonról: BEKAPCSOLVA (--claude, párosított telefonnak)' : '   Claude Remote Control a telefonról: ki (indítás --claude kapcsolóval)');
   console.log(`   VRG Mobile párosítás (ezen a PC-n): http://localhost:${port}/pair`);
   console.log(`   Átadás, fájltábla (ezen a PC-n): http://localhost:${port}/board`);

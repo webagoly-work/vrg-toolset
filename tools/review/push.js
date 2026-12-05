@@ -85,7 +85,9 @@ function optionsOf(lines, it) {
     if (cols.length >= 2) {
       const qi = cols[0][1] - 1;
       const question = plain(own[qi] || it.title).slice(0, 600);
-      const opts = cols.map(([key, i]) => ({ key, raw: own[i] || '' }));
+      let opts = cols.map(([key, i]) => ({ key, raw: own[i] || '' }));
+      const filled = opts.filter(o => plain(o.raw) && !/^[—–-]$/.test(plain(o.raw)));    // an empty or "—" cell is no option
+      if (filled.length >= 2) opts = filled;
       let def = opts.find(o => /recommended|ajánlott/i.test(o.raw)) || opts.find(o => /^\*\*/.test(o.raw)) || opts[0];
       return { question, options: opts.map(o => Object.assign({ key: o.key, text: plain(o.raw).slice(0, 400) }, o === def ? { default: true } : {})) };
     }
@@ -116,8 +118,8 @@ function decisionsOf(md, rel) {
   return out;
 }
 
-function relOf(abs) {
-  const r = path.relative(REPO, abs);
+function relOf(abs, root = REPO) {
+  const r = path.relative(root, abs);
   return r && !r.startsWith('..') && !path.isAbsolute(r) ? r.replace(/\\/g, '/') : null;
 }
 
@@ -146,7 +148,8 @@ function pushedShas(dir) {
 
 /**
  * Makes one review item of one .md file. opts: dir, kind, privacy ('client' to mark it), release (a client item listed
- * anyway), prefix (title prefix), from, now (Date), seen (a pushedShas map to share across files).
+ * anyway), prefix (title prefix), from, now (Date), seen (a pushedShas map to share across files), root (the checkout the
+ * file belongs to, when it is not this one: the decision rows name their file relative to it, for apply.js --repo).
  * -> { ok, id, sha256, skipped?, reason? }
  */
 function pushFile(file, opts = {}) {
@@ -161,7 +164,7 @@ function pushFile(file, opts = {}) {
   const seen = opts.seen || pushedShas(dir);
   if (seen.has(sha)) return { ok: true, skipped: true, id: seen.get(sha), sha256: sha };
   const md = buf.toString('utf8');
-  const rel = relOf(abs);
+  const rel = relOf(abs, opts.root ? path.resolve(opts.root) : REPO);
   const decisions = decisionsOf(md, rel || path.basename(abs));
   const now = opts.now || new Date();
   const id = `ri-${stamp(now)}-${slug(path.basename(abs))}-${sha.slice(0, 6)}`;
@@ -271,4 +274,4 @@ async function main(argv) {
 
 if (require.main === module) main(process.argv.slice(2)).then(c => process.exit(c));
 
-module.exports = { pushFile, pushAll, pushedShas, reviewDir, decisionsOf, optionsOf, parseArgs, main, MAX_BYTES, SECRET };
+module.exports = { pushFile, pushAll, pushedShas, reviewDir, decisionsOf, optionsOf, parseArgs, main, MAX_BYTES, SECRET, MAIN, OBS, QUAL };

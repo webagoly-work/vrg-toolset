@@ -156,6 +156,11 @@ try { $Host.UI.RawUI.WindowTitle = "$($plan.title) - $Role" } catch {}
 Write-Log ("=== $($plan.name) $Role start; worktree $Work; parts $($plan.total); parts until " + $PartsDeadline.ToString('HH:mm') + ", close by " + $Deadline.ToString('HH:mm')) 'Cyan'
 if ($plan.doneFile -and (Test-Path $plan.doneFile)) { Remove-Item $plan.doneFile -Force }
 $LimitStop = ''   # the reset time, once the usage limit outlasts the time left for parts
+# VZ-09: the run record (runrec.js, vrg-run v1); not for a dry run, a smoke test or the tests
+$RunRec = (-not $DryRun) -and (-not $Smoke) -and (-not $TestMode)
+function Step([string]$ev, [hashtable]$more) { if ($RunRec) { Write-NightRun $ev ([string]$plan.name) $Role $Deadline $more } }
+Step 'start' @{ pid = $PID; total = $plan.total; branch = $plan.branch }
+$Closing = $false
 
 foreach ($item in @($plan.queue)) {
   # parts and `once` runs stay done across nights; the other opening and closing runs are per night
@@ -163,11 +168,12 @@ foreach ($item in @($plan.queue)) {
   if ($Smoke) { $markName = 'smoke-' + $markName }
   $doneMark = Join-Path $plan.stateDir ($markName + '.done')
   if (Test-Path $doneMark) { Write-Log ("skip " + $item.id + " (done earlier)") 'DarkGray'; continue }
+  if ($item.final -and -not $Closing) { $Closing = $true; Step 'closing' @{} }
 
   if (-not $item.final) {
-    if ((Get-Date) -ge $PartsDeadline) { Write-Log ("deadline: skipping " + $item.id) 'Yellow'; continue }
-    if (Test-Path $plan.stopFile) { Write-Log ("STOP file: skipping " + $item.id) 'Yellow'; continue }
-    if ($LimitStop) { Write-Log ("usage limit until " + $LimitStop + ": skipping " + $item.id) 'Yellow'; continue }
+    if ((Get-Date) -ge $PartsDeadline) { Write-Log ("deadline: skipping " + $item.id) 'Yellow'; Step 'part-skip' @{ part = $item.id; reason = 'deadline' }; continue }
+    if (Test-Path $plan.stopFile) { Write-Log ("STOP file: skipping " + $item.id) 'Yellow'; Step 'part-skip' @{ part = $item.id; reason = 'stop' }; continue }
+    if ($LimitStop) { Write-Log ("usage limit until " + $LimitStop + ": skipping " + $item.id) 'Yellow'; Step 'part-skip' @{ part = $item.id; reason = ('limit until ' + $LimitStop) }; continue }
   } elseif ($plan.waitForFile -and -not $DryRun) {
     # wait for the other role to close (or the deadline) so this final run sees everything
     while (-not (Test-Path $plan.waitForFile) -and (Get-Date) -lt $PartsDeadline -and -not (Test-Path $plan.stopFile)) {
@@ -180,9 +186,11 @@ foreach ($item in @($plan.queue)) {
   while ($true) {
     $attempt++
     Write-Log ("--> {0} {1}  attempt {2}" -f $item.nn, $item.id, $attempt) 'White'
+    Step 'part-start' @{ part = $item.id }
     $r = Invoke-Run $item $attempt
     if ($r.ok) {
       Write-Log ("ok  {0}  {1}" -f $item.id, $r.note) 'Green'
+      Step 'part-ok' @{ part = $item.id; note = $r.note }
       if (-not $DryRun) { [IO.File]::WriteAllText($doneMark, (Get-Date -Format s), $Utf8) }
       break
     }
@@ -191,21 +199,25 @@ foreach ($item in @($plan.queue)) {
       if (-not $item.final -and (Test-NightLimitOutlasts $r.text (Get-Date) $hardStop)) {
         $LimitStop = (Get-NightLimitReset $r.text (Get-Date)).ToString('HH:mm')
         Write-Log ("LIMIT {0}  {1}  -> resets {2}, after the parts' time: no more parts" -f $item.id, $r.note, $LimitStop) 'Yellow'
+        Step 'part-limit' @{ part = $item.id; note = ('resets ' + $LimitStop) }
         break
       }
       Write-Log ("LIMIT {0}  {1}  -> waiting {2} min (until {3})" -f $item.id, $r.note, $r.wait, (Get-Date).AddMinutes($r.wait).ToString('HH:mm')) 'Yellow'
       $attempt--   # a limit wait is not a failed attempt
+      Step 'part-limit' @{ part = $item.id; wait = $r.wait; note = $r.note }
     } else {
       $fails++
       Write-Log ("FAIL {0}  {1}  (failure {2}/{3})" -f $item.id, $r.note, $fails, $Retry.maxFailures) 'Red'
+      Step 'part-fail' @{ part = $item.id; note = $r.note }
       if ($fails -ge [int]$Retry.maxFailures) { [IO.File]::WriteAllText((Join-Path $plan.stateDir ($item.id + '.failed')), $r.note, $Utf8); break }
     }
     $wait = if ($r.limit) { [int]$r.wait } else { [int]$Retry.failWaitMin }
-    if ((Get-Date).AddMinutes($wait) -ge $hardStop) { Write-Log ("no time left for " + $item.id) 'Yellow'; break }
+    if ((Get-Date).AddMinutes($wait) -ge $hardStop) { Write-Log ("no time left for " + $item.id) 'Yellow'; Step 'part-skip' @{ part = $item.id; reason = 'no time left' }; break }
     for ($s = 0; $s -lt $wait; $s++) { Stay-Awake; Start-Sleep -Seconds 60 }
   }
 }
 
 if ($plan.doneFile -and -not $DryRun) { [IO.File]::WriteAllText($plan.doneFile, (Get-Date -Format s), $Utf8) }
+Step 'finish' @{}
 Write-Log ("=== $($plan.name) $Role finished") 'Cyan'
 if (-not $TestMode) { [void][VRGDriver.Power]::SetThreadExecutionState([uint32]2147483648) }  # ES_CONTINUOUS only: allow sleep again

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -28,6 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -37,6 +40,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hu.vrg.mobile.core.Catalogue
+import hu.vrg.mobile.core.DriverList
+import hu.vrg.mobile.core.DriverMsgs
+import hu.vrg.mobile.core.DriverNote
+import hu.vrg.mobile.core.DriverRules
+import hu.vrg.mobile.core.RunDetail
 import hu.vrg.mobile.core.InboxEvent
 import hu.vrg.mobile.core.InboxKind
 import hu.vrg.mobile.core.InboxLevel
@@ -50,6 +58,7 @@ import hu.vrg.mobile.core.ReviewNote
 import hu.vrg.mobile.core.ReviewQueue
 import hu.vrg.mobile.core.ReviewRoot
 import hu.vrg.mobile.core.ReviewRules
+import hu.vrg.mobile.core.ReviewSettings
 import hu.vrg.mobile.kit.FeatureHost
 import hu.vrg.mobile.kit.VrgFeature
 import hu.vrg.mobile.kit.VrgLog
@@ -95,6 +104,10 @@ import java.util.Calendar
 //   Műveletek    Mentés a Jegyzetekbe (origin atnezes) · Megosztás · Archiválás (never deletes) · Kérés a PC-ről (the allow-listed roots)
 // A new item posts a notification (silent at night unless it carries a decision). The phone sends an item id, a sha, a decision id,
 // a letter, a note and a nonce; never a command or a path outside the PC's own allow-list.
+//   Hajtómű      (VZ-13) the night drivers' runs from the PC's run records: a bar per run, each role's parts, the night's questions;
+//                Indítás ma éjjel / Leállítás with a second tap to confirm, only when the relay runs with --drivers.
+//   Beállítások  the D-90 switches (ReviewSettings): Döntésgombok · Hajtómű panel · Értesítések · Automatikus mentés a Jegyzetekbe ·
+//                Ügyféladat elrejtése; all on by default except the automatic save.
 
 object ReviewFeature : VrgFeature {
     override val info = Catalogue.REVIEW
@@ -115,6 +128,10 @@ object ReviewFeature : VrgFeature {
     val browsed = MutableStateFlow<ReviewBrowse?>(null)
     /** An item to open (a request's result, a notification). */
     val pendingOpen = MutableStateFlow<String?>(null)
+    val settings = MutableStateFlow(ReviewSettings())
+    val drivers = MutableStateFlow<DriverList?>(null)
+    val run = MutableStateFlow<RunDetail?>(null)
+    private val CLIENT_SOURCE = Regex("(^|/)(jobs|Shared|inbox/board)/", RegexOption.IGNORE_CASE)
     private val notes = MutableSharedFlow<String>(extraBufferCapacity = 4)
     private val cacheRaw = linkedMapOf<String, JSONObject>()
     private var app: Application? = null
@@ -126,8 +143,9 @@ object ReviewFeature : VrgFeature {
 
     override fun init(app: Application) {
         this.app = app
-        Relay.addCaps(listOf(ReviewMsgs.CAP))
+        Relay.addCaps(listOf(ReviewMsgs.CAP, "driver"))
         val p = prefs(app)
+        settings.value = ReviewSettings.fromJson(p.getString("settings", null))
         queue.value = ReviewQueue.fromJson(p.getString("queue", null))
         archived.value = p.getStringSet("archived", emptySet())?.toSet() ?: emptySet()
         seenHere.value = p.getStringSet("seen", emptySet())?.toSet() ?: emptySet()
@@ -169,6 +187,7 @@ object ReviewFeature : VrgFeature {
     // ---- the relay ----
 
     private fun onMessage(raw: String) {
+        DriverMsgs.parse(raw)?.let { onDriver(it); return }
         val n = ReviewMsgs.parse(raw) ?: return
         val ctx = app ?: return
         when (n) {
@@ -198,6 +217,7 @@ object ReviewFeature : VrgFeature {
                 if (!b.ok || it == null || b.sha != it.sha || sha256(b.md) != it.sha) { notes.tryEmit(b.reason ?: "A szöveg nem egyezik a listával; frissíts."); return }
                 try { File(dir(ctx), "$id.md").writeText(b.md) } catch (e: Exception) { VrgLog.w(TAG, "body save: ${e.message}") }
                 bodies.value = bodies.value + (id to b.md)
+                autoSave(ctx, it, b.md)
             }
             is ReviewNote.Answered -> onAnswered(ctx, n.result)
             is ReviewNote.Browsed -> { if (n.result.ok) browsed.value = n.result else notes.tryEmit(n.result.reason ?: "Nem nyitható.") }
@@ -210,7 +230,7 @@ object ReviewFeature : VrgFeature {
             }
             is ReviewNote.Added -> {
                 Relay.send(ReviewMsgs.list())
-                if (onScreen) return
+                if (onScreen || !settings.value.notify) return
                 val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
                 val night = hour >= 22 || hour < 7
                 val e = InboxEvent(id = "review:" + n.item.id, kind = InboxKind.RELAY, title = "Átnézés: " + n.item.title,
@@ -241,6 +261,44 @@ object ReviewFeature : VrgFeature {
             else -> status.value = status.value + (key to DecisionStatus.Done(false, (a.reason ?: "Hiba.") + " A válasz a sorban marad."))
         }
         if (!a.ok) VrgLog.w(TAG, "answer $dec: ${a.code} ${a.reason}")
+    }
+
+    // ---- Hajtómű (VZ-13) and the D-90 switches ----
+
+    private fun onDriver(n: DriverNote) {
+        when (n) {
+            is DriverNote.Listed -> {
+                drivers.value = n.list
+                val cur = DriverRules.current(n.list.runs)
+                if (cur != null) DriverMsgs.status(cur.id)?.let { Relay.send(it) } else run.value = null
+            }
+            is DriverNote.Status -> if (n.ok) run.value = n.run else notes.tryEmit(n.reason ?: "A futás nem olvasható.")
+            is DriverNote.Started -> {
+                notes.tryEmit(if (n.result.ok) "Indítva: ${n.result.run ?: ""} (zárás ${n.result.until ?: ""})." else n.result.reason ?: "Nem indult.")
+                Relay.send(DriverMsgs.list())
+            }
+            is DriverNote.Stopped -> {
+                notes.tryEmit(if (n.result.ok) "Leállítás kérve: a futó rész befejeződik, a záró futások még lefutnak." else n.result.reason ?: "Nem állt le.")
+                Relay.send(DriverMsgs.list())
+            }
+        }
+    }
+
+    fun refreshDrivers() { if (Relay.trust.value == Trust.TRUSTED) Relay.send(DriverMsgs.list()) }
+
+    fun setSetting(key: String, on: Boolean) {
+        val ctx = app ?: return
+        settings.value = settings.value.with(key, on)
+        prefs(ctx).edit().putString("settings", settings.value.toJson()).apply()
+    }
+
+    /** Automatikus mentés a Jegyzetekbe (D-90 switch, off by default): an opened text is kept in Jegyzetek once. */
+    private fun autoSave(ctx: Context, it: ReviewItem, md: String) {
+        if (!settings.value.autoNotes) return
+        val done = prefs(ctx).getStringSet("autoSaved", emptySet())?.toSet() ?: emptySet()
+        if (it.id in done) return
+        if (Notes.add("atnezes", md, title = it.title, tags = listOf("atnezes")) != null)
+            prefs(ctx).edit().putStringSet("autoSaved", (done + it.id).toList().takeLast(500).toSet()).apply()
     }
 
     private fun setQueue(ctx: Context, q: ReviewQueue) {
@@ -303,6 +361,8 @@ object ReviewFeature : VrgFeature {
         data object List : Page
         data class Item(val id: String) : Page
         data object Browse : Page
+        data object Driver : Page
+        data object Settings : Page
     }
 
     @Composable
@@ -316,16 +376,19 @@ object ReviewFeature : VrgFeature {
         BackHandler(page != Page.List) { page = Page.List }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
             when (val p = page) {
-                Page.List -> ListPage(host, onOpen = { page = Page.Item(it) }, onBrowse = { page = Page.Browse })
+                Page.List -> ListPage(host, onOpen = { page = Page.Item(it) }, onBrowse = { page = Page.Browse },
+                    onDriver = { page = Page.Driver }, onSettings = { page = Page.Settings })
                 is Page.Item -> ItemPage(host, p.id, onBack = { page = Page.List })
                 Page.Browse -> BrowsePage(host, onBack = { page = Page.List })
+                Page.Driver -> DriverPage(host, onBack = { page = Page.List })
+                Page.Settings -> SettingsPage(onBack = { page = Page.List })
             }
         }
     }
 
     @OptIn(ExperimentalLayoutApi::class)
     @Composable
-    private fun ListPage(host: FeatureHost, onOpen: (String) -> Unit, onBrowse: () -> Unit) {
+    private fun ListPage(host: FeatureHost, onOpen: (String) -> Unit, onBrowse: () -> Unit, onDriver: () -> Unit, onSettings: () -> Unit) {
         val all by items.collectAsStateWithLifecycle()
         val why by reason.collectAsStateWithLifecycle()
         val loading by busy.collectAsStateWithLifecycle()
@@ -336,9 +399,10 @@ object ReviewFeature : VrgFeature {
         val read by seenHere.collectAsStateWithLifecycle()
         var kind by remember { mutableStateOf<String?>(null) }
         var showArchived by remember { mutableStateOf(false) }
+        val set by settings.collectAsStateWithLifecycle()
         val ctx = host.activity
 
-        FeatureTop(host, info, trailing = { VrgChip(if (loading) "…" else "⟳") { refresh() } })
+        FeatureTop(host, info, trailing = { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { VrgChip("⚙") { onSettings() }; VrgChip(if (loading) "…" else "⟳") { refresh() } } })
         when {
             link != LinkState.OPEN -> Line("Nincs relé kapcsolat: a tárolt lista látszik. Indítsd a relét a PC-n (Mobile\\mobile.cmd relay).", warn = true)
             trust == Trust.CHECKING -> Line("Azonosítás…")
@@ -352,12 +416,14 @@ object ReviewFeature : VrgFeature {
 
         val list = (if (showArchived) ReviewRules.merge(cacheRaw.values.mapNotNull { ReviewMsgs.item(it) }, emptyList(), gone, withArchived = true) else all)
             .filter { kind == null || it.kind == kind }
+            .filter { !set.hideClient || !CLIENT_SOURCE.containsMatchIn(it.source) }
         val open = ReviewRules.openCount(all)
         FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             VrgChip("Mind" + if (open > 0) " · ⚖ $open" else "", kind == null) { kind = null }
             ReviewMsgs.KINDS.forEach { k -> VrgChip(ReviewRules.kindLabel(k), kind == k) { kind = if (kind == k) null else k } }
             VrgChip("Archív", showArchived) { showArchived = !showArchived }
             VrgChip("Kérés a PC-ről ›", enabled = trust == Trust.TRUSTED) { browsed.value = null; onBrowse() }
+            if (set.driverPanel) VrgChip("Hajtómű ›") { refreshDrivers(); onDriver() }
         }
         if (list.isEmpty()) Line(if (all.isEmpty()) "Még nincs anyag. A PC-n: START → C → N → 4 (reggeli anyag) vagy 6 (döntések), vagy node tools\\review\\push.js <fájl.md>." else "Ebben a szűrésben nincs tétel.")
         val zone = ZoneId.systemDefault()
@@ -393,6 +459,7 @@ object ReviewFeature : VrgFeature {
         val states by status.collectAsStateWithLifecycle()
         val q by queue.collectAsStateWithLifecycle()
         val gone by archived.collectAsStateWithLifecycle()
+        val set by settings.collectAsStateWithLifecycle()
         var scale by remember { mutableStateOf(1f) }
         var outline by remember { mutableStateOf(false) }
         val ctx = host.activity
@@ -421,7 +488,8 @@ object ReviewFeature : VrgFeature {
                 if (!was) { host.note("Archiválva (az Archív szűrőben megvan)."); onBack() }
             }
         }
-        it.decisions.forEach { d ->
+        if (!set.decisions && it.decisions.isNotEmpty()) Line("${it.decisions.size} döntés van ebben a szövegben; a döntésgombok ki vannak kapcsolva (⚙), a PC-n válaszolható.")
+        if (set.decisions) it.decisions.forEach { d ->
             val k = "${it.id}|${d.id}"
             val queued = q.of(it.id, d.id)
             val pc = it.answerOf(d.id)
@@ -467,6 +535,93 @@ object ReviewFeature : VrgFeature {
             }
         }
         if (cur.dirs.isEmpty() && cur.files.isEmpty()) Line("Üres (vagy nincs benne .md).")
+    }
+
+    @OptIn(ExperimentalLayoutApi::class)
+    @Composable
+    private fun DriverPage(host: FeatureHost, onBack: () -> Unit) {
+        val l by drivers.collectAsStateWithLifecycle()
+        val d by run.collectAsStateWithLifecycle()
+        val trust by Relay.trust.collectAsStateWithLifecycle()
+        var armed by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(trust) { while (trust == Trust.TRUSTED) { refreshDrivers(); delay(15_000) } }
+        LaunchedEffect(armed) { if (armed != null) { delay(5_000); armed = null } }
+        Row(Modifier.padding(vertical = 6.dp)) { VrgChip("‹ Lista") { onBack() } }
+        Text("Hajtómű", style = Melyviz.label.copy(fontSize = 17.sp), modifier = Modifier.semantics { heading() })
+        Line("Az éjszakai munka futásai a PC futásnaplójából (night\\runs). Frissül 15 másodpercenként.")
+        val list = l
+        when {
+            trust != Trust.TRUSTED -> { Line("Párosított relé kell.", warn = true); return }
+            list == null -> { Line("Betöltés…"); return }
+            !list.ok -> { Line(list.reason ?: "A Hajtómű nem válaszolt.", warn = true); return }
+        }
+        list!!
+        val cur = DriverRules.current(list.runs)
+        if (cur == null) Line("Még nem volt futás.")
+        else {
+            Section("FUTÁS · " + cur.id.uppercase())
+            Text(DriverRules.stateLabel(cur.state) + " · zárás " + cur.until.replace('T', ' ') + (if (cur.stopRequested) " · leállítás kérve" else ""),
+                style = Melyviz.label.copy(color = if (cur.finished) Melyviz.muted else Melyviz.glow))
+            val (ok, bad, total) = DriverRules.progress(cur)
+            Bar(ok, bad, total)
+            Text("$ok kész · $bad hibás/kihagyott · $total rész" + if (cur.limits > 0) " · ${cur.limits}× keretre várt" else "", style = Melyviz.small)
+            val det = d?.takeIf { it.id == cur.id }
+            cur.roles.forEach { r ->
+                Text("${r.name}: ${DriverRules.stateLabel(r.state)}" + (r.current?.let { " · most: $it" } ?: "") + " · ${r.done}/${r.total}",
+                    style = Melyviz.label, modifier = Modifier.padding(top = 8.dp))
+                det?.roles?.firstOrNull { it.name == r.name }?.parts?.forEach { p ->
+                    Text("   ${p.id} — ${DriverRules.partLabel(p.state)}" + (if (p.attempts > 1) " (${p.attempts}. próba)" else "") + (if (p.reason.isNotEmpty()) " · ${p.reason}" else ""),
+                        style = Melyviz.small.copy(color = if (p.state == "failed") Melyviz.sand else Melyviz.muted))
+                }
+            }
+            if (det != null && det.decisions.isNotEmpty()) {
+                Line("Az éjszaka kérdései: " + det.decisions.joinToString(", ") + " (Döntés szűrő a listán).")
+                Row(Modifier.padding(vertical = 6.dp)) { VrgChip("Kérdések ›") { onBack() } }
+            }
+            if (DriverRules.canStop(list, cur)) Row(Modifier.padding(vertical = 6.dp)) {
+                VrgChip(if (armed == "stop") "Biztos? Leállítás" else "Leállítás", armed == "stop") {
+                    if (armed == "stop") { DriverMsgs.stop(cur.id)?.let { m -> if (!Relay.send(m)) host.note(NO_ANSWER) }; armed = null } else armed = "stop"
+                }
+            }
+        }
+        Section("HAJTÓMŰVEK")
+        list.drivers.forEach { dr ->
+            Text(dr.title, style = Melyviz.label, modifier = Modifier.padding(top = 4.dp))
+            if (dr.hint.isNotEmpty()) Text(dr.hint, style = Melyviz.small)
+            Row(Modifier.padding(vertical = 6.dp)) {
+                val key = "start:" + dr.id
+                VrgChip(if (armed == key) "Biztos? Indítás (zárás ${dr.until})" else "Indítás ma éjjel · zárás ${dr.until}", armed == key, enabled = DriverRules.canStart(list, dr.id)) {
+                    if (armed == key) { DriverMsgs.start(dr.id, dr.until)?.let { m -> if (!Relay.send(m)) host.note(NO_ANSWER) }; armed = null } else armed = key
+                }
+            }
+        }
+        if (!list.control) Line("Indítás és leállítás innen: a relének --drivers kapcsolóval kell futnia (a Mobile\\mobile.cmd relay így indítja). Olvasni most is lehet.", warn = true)
+    }
+
+    @Composable
+    private fun Bar(ok: Int, bad: Int, total: Int) {
+        val rest = (total - ok - bad).coerceAtLeast(0)
+        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(Melyviz.surface)
+            .semantics { contentDescription = "$ok kész, $bad hibás, $total részből" }) {
+            if (ok > 0) Box(Modifier.weight(ok.toFloat()).height(8.dp).background(Melyviz.glow))
+            if (bad > 0) Box(Modifier.weight(bad.toFloat()).height(8.dp).background(Melyviz.sand))
+            if (rest > 0) Box(Modifier.weight(rest.toFloat()).height(8.dp))
+        }
+    }
+
+    @Composable
+    private fun SettingsPage(onBack: () -> Unit) {
+        val set by settings.collectAsStateWithLifecycle()
+        Row(Modifier.padding(vertical = 6.dp)) { VrgChip("‹ Lista") { onBack() } }
+        Text("Átnézés · beállítások", style = Melyviz.label.copy(fontSize = 17.sp), modifier = Modifier.semantics { heading() })
+        Line("Minden rész beépítve és bekapcsolva; egyenként kikapcsolható (D-90). Magát az Átnézést a fő Beállításokban lehet kikapcsolni.")
+        ReviewSettings.LABELS.forEach { (key, label) ->
+            val on = set.get(key)
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(label, style = Melyviz.label, modifier = Modifier.weight(1f))
+                VrgChip(if (on) "BE" else "KI", on) { setSetting(key, !on) }
+            }
+        }
     }
 
     @Composable

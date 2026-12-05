@@ -176,6 +176,16 @@ Tests: `test/launch.test.js`, `test/link.test.js`, `launcher/test/ticket-selftes
   commits that file alone (`node tools/review/apply.js --all`).
 - The Mező has its own ◈ glyph on the phone.
 
+## P11: the night driver seen and steered
+
+- **Run records**: every night run writes `vrg-run` v1 into `H:\VRG\Full\night\runs\<runId>\run.json` (`tools/driver/runrec.js`;
+  `node tools/driver/runrec.js show` lists them).
+- **Hajtómű server**: START O → D, `http://127.0.0.1:8817`: the runs, their parts, start tonight, stop (`tools/driver/serve.js`).
+- **On the phone**: Átnézés → *Hajtómű ›* shows the same; start/stop when the relay runs with `--drivers`. ⚙ holds the switches.
+- **Night questions**: a run asks with `tools/review/nightq.js ask`; the closing turns them into NGT-Q rows in
+  `docs/night-review/DECISIONS.md` and sends the file to the phone; answers come back through START C → N → 8.
+
 ## Next (from the plan)
 
-The CTL decisions (`docs/control/DECISIONS.md`, answerable from the phone now); the Hajtómű panel and `driver.*` (VZ-09, VZ-13).
+The CTL decisions (`docs/control/DECISIONS.md`, answerable from the phone now); VZ-10 (shell fence + probe), VZ-11 (Kokpit Hajtómű
+tab), VZ-14 (the programme scheduler), VZ-17 (Stack `driver` stage).

@@ -150,3 +150,25 @@ function Exit-NightLock([string]$file) {
   $l = Read-NightLock $file
   if ($l -and [int]$l.pid -eq $PID) { Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue }
 }
+
+# VZ-09: one step of the run record (tools\driver\runrec.js, vrg-run v1, <work root>\night\runs\<runId>\run.json), which
+# the Hajtomu control (tools\driver\serve.js, 8817) and the phone read. Never throws and never waits long: a record
+# must not stop a night. $More: part, note, wait, reason, pid, total, branch.
+function Write-NightRun([string]$Event, [string]$Driver, [string]$Role, [DateTime]$Until, [hashtable]$More) {
+  try {
+    $js = Join-Path $PSScriptRoot '..\driver\runrec.js'
+    if (-not (Test-Path -LiteralPath $js)) { return }
+    $node = 'node'
+    $ne = Get-Variable -Name NodeExe -ValueOnly -ErrorAction SilentlyContinue
+    if ($ne) { $node = $ne }
+    $a = @($js, $Event, '--driver', $Driver, '--role', $Role, '--until', $Until.ToString('yyyy-MM-ddTHH:mm'))
+    if ($More) {
+      foreach ($k in $More.Keys) {
+        $v = [string]$More[$k]
+        if ($v -ne '') { $a += @(('--' + $k), ($v -replace '^-+', '')) }
+      }
+    }
+    $out = & $node @a 2>&1
+    foreach ($l in @($out)) { if ([string]$l -like 'runrec:*') { Write-Host ([string]$l) -ForegroundColor DarkYellow } }
+  } catch { }
+}

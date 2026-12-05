@@ -317,6 +317,11 @@ try { $Host.UI.RawUI.WindowTitle = "VRG night - $Role" } catch {}
 Write-Log ("=== night $Role start; models " + $(if ($Model) { $Model } else { 'per economy.json' }) + "; worktree $Work; parts $Total; parts until " + $PartsDeadline.ToString('HH:mm') + ", close by " + $Deadline.ToString('HH:mm')) 'Cyan'
 if ($Role -eq 'quality' -and (Test-Path $QualDone)) { Remove-Item $QualDone -Force }
 $LimitStop = ''   # VM-17: the reset time, once the usage limit outlasts the time left for parts
+# VZ-09: the run record (tools\driver\runrec.js); not for a dry run or a smoke test
+$RunRec = (-not $DryRun) -and (-not $Smoke)
+function Step([string]$ev, [hashtable]$more) { if ($RunRec) { Write-NightRun $ev 'night-review' $Role $Deadline $more } }
+Step 'start' @{ pid = $PID; total = $Total; branch = ('wt/night-' + $Role) }
+$Closing = $false
 
 try {
 foreach ($item in $queue) {
@@ -325,6 +330,7 @@ foreach ($item in $queue) {
   if ($Smoke) { $markName = 'smoke-' + $markName }
   $doneMark = Join-Path $StateDir ($markName + '.done')
   if (Test-Path $doneMark) { Write-Log ("skip " + $item.id + " (done earlier)") 'DarkGray'; continue }
+  if ($item.final -and -not $Closing) { $Closing = $true; Step 'closing' @{} }
 
   # VM-16: a part that another live driver has claimed is left to it
   $claim = Join-Path $StateDir ($item.id + '.claim')
@@ -334,9 +340,9 @@ foreach ($item in $queue) {
   }
 
   if (-not $item.final) {
-    if ((Get-Date) -ge $PartsDeadline) { Write-Log ("deadline: skipping " + $item.id) 'Yellow'; continue }
-    if (Test-Path $StopFile) { Write-Log ("STOP file: skipping " + $item.id) 'Yellow'; continue }
-    if ($LimitStop) { Write-Log ("usage limit until " + $LimitStop + ": skipping " + $item.id) 'Yellow'; continue }
+    if ((Get-Date) -ge $PartsDeadline) { Write-Log ("deadline: skipping " + $item.id) 'Yellow'; Step 'part-skip' @{ part = $item.id; reason = 'deadline' }; continue }
+    if (Test-Path $StopFile) { Write-Log ("STOP file: skipping " + $item.id) 'Yellow'; Step 'part-skip' @{ part = $item.id; reason = 'stop' }; continue }
+    if ($LimitStop) { Write-Log ("usage limit until " + $LimitStop + ": skipping " + $item.id) 'Yellow'; Step 'part-skip' @{ part = $item.id; reason = ('limit until ' + $LimitStop) }; continue }
     # VM-18: the budget of the usage window and the hourly pace (both roles' runs count)
     if (-not $DryRun -and -not $Smoke) {
       $held = $false
@@ -348,7 +354,7 @@ foreach ($item in $queue) {
         for ($s = 0; $s -lt [int]$g.waitMin -and -not (Test-Path $StopFile); $s++) { Stay-Awake; Start-Sleep -Seconds 60 }
         if (Test-Path $StopFile) { $held = $true; break }
       }
-      if ($held) { continue }
+      if ($held) { Step 'part-skip' @{ part = $item.id; reason = 'budget' }; continue }
     }
   } elseif ($Role -eq 'observer' -and -not $DryRun) {
     # wait for QUALITY to close the night (or the deadline) so the briefing sees everything
@@ -371,9 +377,11 @@ foreach ($item in $queue) {
   while ($true) {
     $attempt++
     Write-Log ("--> {0} {1}  attempt {2}" -f $item.nn, $item.id, $attempt) 'White'
+    Step 'part-start' @{ part = $item.id }
     $r = Invoke-Part $item $attempt
     if ($r.ok) {
       Write-Log ("ok  {0}  {1}" -f $item.id, $r.note) 'Green'
+      Step 'part-ok' @{ part = $item.id; note = $r.note }
       if (-not $DryRun) { [IO.File]::WriteAllText($doneMark, (Get-Date -Format s), $Utf8) }
       break
     }
@@ -381,6 +389,7 @@ foreach ($item in $queue) {
     if ($r.capped) {
       Write-Log ("CAP  {0}  {1}  (stopped at its budget cap; not retried tonight)" -f $item.id, $r.note) 'Red'
       [IO.File]::WriteAllText((Join-Path $StateDir ($item.id + '.capped')), $r.note, $Utf8)
+      Step 'part-fail' @{ part = $item.id; note = ('capped ' + $r.note) }
       break
     }
     if ($r.limit) {
@@ -389,17 +398,20 @@ foreach ($item in $queue) {
         $LimitStop = (Get-NightLimitReset $r.text (Get-Date)).ToString('HH:mm')
         Write-Log ("LIMIT {0}  {1}  -> resets {2}, after the parts' time ({3}): no more parts tonight" -f $item.id, $r.note, $LimitStop, $hardStop.ToString('HH:mm')) 'Yellow'
         [IO.File]::WriteAllText((Join-Path $NightRoot ("state\$Role.ended-" + $Deadline.ToString('yyyyMMdd'))), ('usage limit until ' + $LimitStop), $Utf8)
+        Step 'part-limit' @{ part = $item.id; note = ('resets ' + $LimitStop) }
         break
       }
       Write-Log ("LIMIT {0}  {1}  -> waiting {2} min (until {3})" -f $item.id, $r.note, $r.wait, (Get-Date).AddMinutes($r.wait).ToString('HH:mm')) 'Yellow'
       $attempt--   # a limit wait is not a failed attempt
+      Step 'part-limit' @{ part = $item.id; wait = $r.wait; note = $r.note }
     } else {
       $fails++
       Write-Log ("FAIL {0}  {1}  (failure {2}/3)" -f $item.id, $r.note, $fails) 'Red'
+      Step 'part-fail' @{ part = $item.id; note = $r.note }
       if ($fails -ge 3) { [IO.File]::WriteAllText((Join-Path $StateDir ($item.id + '.failed')), $r.note, $Utf8); break }
     }
     $wait = if ($r.limit) { [int]$r.wait } else { 3 }
-    if ((Get-Date).AddMinutes($wait) -ge $hardStop) { Write-Log ("no time left for " + $item.id) 'Yellow'; break }
+    if ((Get-Date).AddMinutes($wait) -ge $hardStop) { Write-Log ("no time left for " + $item.id) 'Yellow'; Step 'part-skip' @{ part = $item.id; reason = 'no time left' }; break }
     for ($s = 0; $s -lt $wait; $s++) { Stay-Awake; Start-Sleep -Seconds 60 }
   }
   if ($script:ClaimFile) { Remove-Item -LiteralPath $script:ClaimFile -Force -ErrorAction SilentlyContinue; $script:ClaimFile = '' }
@@ -408,9 +420,14 @@ foreach ($item in $queue) {
 if ($Role -eq 'quality' -and -not $DryRun) { [IO.File]::WriteAllText($QualDone, (Get-Date -Format s), $Utf8) }
 if ($Role -eq 'observer' -and -not $DryRun -and -not $Smoke -and -not $Only) {
   # the morning files onto the M12 board, so VRG Mobile lists them (Atadas); waits for the relay until 11:00
+  # VZ-08: the night's questions (questions.json in both docs folders) become NGT-Q rows in docs\night-review\DECISIONS.md
+  # on main (one file, one commit) and go to the phone's Atnezes with the run's id; then the morning files
+  Write-Log 'collecting the night questions (NGT-Q rows)' 'Cyan'
+  & node (Join-Path (Split-Path $Here -Parent) 'review\nightq.js') collect --driver night-review --until $Deadline.ToString('yyyy-MM-ddTHH:mm') 2>&1 | ForEach-Object { Write-Log ([string]$_) }
   Write-Log 'pushing the morning files to the phone board' 'Cyan'
   & node (Join-Path (Split-Path $Here -Parent) 'review\push.js') --night --until 11:00 2>&1 | ForEach-Object { Write-Log ([string]$_) }
 }
+Step 'finish' @{}
 Write-Log ("=== night $Role finished") 'Cyan'
 } finally {
   if ($script:ClaimFile) { Remove-Item -LiteralPath $script:ClaimFile -Force -ErrorAction SilentlyContinue }
