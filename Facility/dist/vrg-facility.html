@@ -16,7 +16,22 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden}
 button{font:inherit;color:inherit}
-.app{display:grid;grid-template-columns:230px 1fr 340px;grid-template-rows:auto 1fr auto;height:100vh;height:100dvh}
+.app{display:grid;grid-template-columns:var(--lw,230px) minmax(0,1fr) var(--pw,340px);grid-template-rows:var(--th,auto) minmax(0,1fr) var(--sh,auto);height:100vh;height:100dvh}
+.top,.strip{min-height:0;overflow:hidden}
+.app[style*="--sh"] .strip{flex-wrap:wrap;align-content:flex-start;overflow:auto}   /* dragged taller: the keys wrap into rows */
+.chips,.rz-btn{flex:none} .search{min-width:110px;flex:0 1 200px}
+/* resize mode: a handle on every divider, dragged with the pointer; double-click resets that divider */
+.rz{position:fixed;z-index:8;display:none;touch-action:none}
+body.rz-on .rz{display:block}
+.rz.v{width:10px;margin-left:-5px;cursor:col-resize}
+.rz.h{height:10px;margin-top:-5px;cursor:row-resize}
+.rz::after{content:"";position:absolute;background:rgba(95,227,255,.35);transition:background .15s}
+.rz.v::after{left:4px;top:0;bottom:0;width:2px;background:repeating-linear-gradient(180deg,rgba(95,227,255,.55) 0 6px,transparent 6px 10px)}
+.rz.h::after{top:4px;left:0;right:0;height:2px;background:repeating-linear-gradient(90deg,rgba(95,227,255,.55) 0 6px,transparent 6px 10px)}
+.rz:hover::after,.rz.drag::after{background:var(--hot)}
+.rz-btn{background:transparent;border:1px solid #1d2f3e;border-radius:3px;color:var(--dim);font-family:var(--mono);font-size:10px;letter-spacing:.14em;padding:6px 9px;cursor:pointer}
+.rz-btn[aria-pressed="true"]{color:var(--hot);border-color:var(--hot);background:rgba(125,255,207,.08)}
+body.rz-drag{user-select:none}
 /* top bar */
 .top{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid #12202c;
   background:linear-gradient(180deg,#0b141c,#070c11)}
@@ -134,9 +149,10 @@ button{font:inherit;color:inherit}
   .lift [data-role="floors"]{display:contents}
   .floor-btn{flex:none;width:auto;grid-template-columns:auto auto;margin:0;min-height:44px}
   .floor-btn .n small,.floor-btn .k{display:none}
-  .panel{position:fixed;left:0;right:0;bottom:0;max-height:62vh;border:0;border-top:1px solid var(--core);transform:translateY(105%);transition:transform .22s;z-index:5;
+  .panel{position:fixed;left:0;right:0;bottom:0;max-height:var(--sheet,62vh);border:0;border-top:1px solid var(--core);transform:translateY(105%);transition:transform .22s;z-index:5;
     box-shadow:0 -10px 40px rgba(0,0,0,.6);padding-bottom:calc(14px + env(safe-area-inset-bottom))}
   .panel.open{transform:none}
+  .app[style*="--sheet"] .panel{height:var(--sheet)}   /* dragged: the sheet keeps that height even when its content is short */
   .panel .close{display:block}
   .cons{grid-template-columns:1fr}
 }
@@ -151,6 +167,7 @@ button{font:inherit;color:inherit}
     <div class="readouts" data-role="readouts"></div>
     <div class="grow"></div>
     <span class="mode" data-role="mode"></span>
+    <button type="button" class="rz-btn" data-role="rz-toggle" aria-pressed="false" title="Az elválasztók húzással méretezhetők (R) · drag the dividers to resize (R); dupla katt = alapméret">⇔ MÉRETEZÉS</button>
     <div class="chips" role="group" aria-label="Szint / Level" data-role="levels"></div>
     <input class="search" type="search" placeholder="keresés · search" aria-label="Keresés" data-role="search">
   </header>
@@ -440,7 +457,65 @@ button{font:inherit;color:inherit}
   $('stage').addEventListener('pointerdown', e => { if (e.target === $('svg') || e.target === $('stage')) { S.locked = false; document.querySelectorAll('.floor').forEach(g => g.classList.remove('dim')); } });
   window.addEventListener('resize', () => { clearTimeout(sizeSvg.t); sizeSvg.t = setTimeout(sizeSvg, 80); });
 
-  strip(); refresh();
+  // ---------------------------------------------------------------- resize mode: every divider is a drag handle (toggle: button or R)
+  // lw / pw = the lift and console column widths, th / sh = the top bar and quick strip heights, sheet = the phone's bottom sheet.
+  // Sizes and the toggle stay in localStorage; double-click a handle to give that divider back its default.
+  const RZ = (() => {
+    const app = document.querySelector('.app'), KEY = 'vrg-facility.layout';
+    const narrow = () => matchMedia('(max-width:860px)').matches;
+    let saved = {}; try { saved = JSON.parse((store && store.getItem(KEY)) || '{}') || {}; } catch (e) { saved = {}; }
+    const apply = () => { for (const k of ['lw', 'pw', 'th', 'sh', 'sheet']) { if (saved[k]) app.style.setProperty('--' + k, saved[k] + 'px'); else app.style.removeProperty('--' + k); } };
+    const save = () => { if (store) store.setItem(KEY, JSON.stringify(saved)); };
+    const clamp = (v, a, b) => Math.round(Math.max(a, Math.min(b, v)));
+    const defs = [
+      { k: 'lw', dir: 'v', wide: true, at: () => $('stage').getBoundingClientRect(), pos: r => ({ left: r.left, top: r.top, height: r.height }),
+        val: (e, A) => clamp(e.clientX - A.left, 120, A.width * 0.45) },
+      { k: 'pw', dir: 'v', wide: true, at: () => $('stage').getBoundingClientRect(), pos: r => ({ left: r.right, top: r.top, height: r.height }),
+        val: (e, A) => clamp(A.right - e.clientX, 220, A.width * 0.6) },
+      { k: 'th', dir: 'h', wide: true, at: () => document.querySelector('.top').getBoundingClientRect(), pos: r => ({ left: r.left, top: r.bottom, width: r.width }),
+        val: (e, A) => clamp(e.clientY - A.top, 40, 220) },
+      { k: 'sh', dir: 'h', wide: null, at: () => $('strip').getBoundingClientRect(), pos: r => ({ left: r.left, top: r.top, width: r.width }),
+        val: (e, A) => clamp(A.bottom - e.clientY, 36, A.height * 0.45), when: () => !(narrow() && $('panel').classList.contains('open')) },
+      { k: 'sheet', dir: 'h', wide: false, at: () => $('panel').getBoundingClientRect(), pos: r => ({ left: r.left, top: r.top, width: r.width }),
+        val: () => clamp(innerHeight - lastY, 120, innerHeight * 0.92), when: () => $('panel').classList.contains('open') },
+    ];
+    let lastY = 0;
+    const hs = defs.map(d => {
+      const h = document.createElement('div'); h.className = 'rz ' + d.dir; h.dataset.rz = d.k; h.setAttribute('role', 'separator');
+      h.setAttribute('aria-orientation', d.dir === 'v' ? 'vertical' : 'horizontal'); h.title = 'Húzd · drag — dupla katt: alapméret';
+      h.addEventListener('pointerdown', e => {
+        e.preventDefault(); h.setPointerCapture(e.pointerId); h.classList.add('drag'); document.body.classList.add('rz-drag');
+        const move = ev => { lastY = ev.clientY; saved[d.k] = d.val(ev, app.getBoundingClientRect()); apply(); place(); sizeSvg(); };
+        const up = () => { h.removeEventListener('pointermove', move); h.classList.remove('drag'); document.body.classList.remove('rz-drag'); save(); place(); };
+        h.addEventListener('pointermove', move); h.addEventListener('pointerup', up, { once: true }); h.addEventListener('pointercancel', up, { once: true });
+      });
+      h.addEventListener('dblclick', () => { delete saved[d.k]; apply(); save(); place(); sizeSvg(); });
+      document.body.appendChild(h); return { d, h };
+    });
+    function place() {
+      if (!document.body.classList.contains('rz-on')) return;
+      for (const { d, h } of hs) {
+        const show = (d.wide === null || d.wide === !narrow()) && (!d.when || d.when());
+        h.style.visibility = show ? 'visible' : 'hidden'; if (!show) continue;
+        const p = d.pos(d.at());
+        h.style.left = p.left + 'px'; h.style.top = p.top + 'px';
+        h.style.width = p.width != null ? p.width + 'px' : ''; h.style.height = p.height != null ? p.height + 'px' : '';
+      }
+    }
+    function set(on) {
+      document.body.classList.toggle('rz-on', on); $('rz-toggle').setAttribute('aria-pressed', on ? 'true' : 'false');
+      if (store) store.setItem('vrg-facility.rz', on ? '1' : '0'); place();
+    }
+    $('rz-toggle').addEventListener('click', () => set(!document.body.classList.contains('rz-on')));
+    window.addEventListener('resize', () => requestAnimationFrame(place));
+    new MutationObserver(() => { requestAnimationFrame(place); setTimeout(place, 280); }).observe($('panel'), { attributes: true, attributeFilter: ['class'] });
+    $('panel').addEventListener('transitionend', place);
+    apply();
+    return { set, place, toggle: () => set(!document.body.classList.contains('rz-on')), on: store && store.getItem('vrg-facility.rz') === '1' };
+  })();
+  document.addEventListener('keydown', e => { if ((e.key === 'r' || e.key === 'R') && !(e.target && e.target.matches && e.target.matches('input')) && !e.ctrlKey && !e.metaKey && !e.altKey) RZ.toggle(); });
+
+  strip(); refresh(); RZ.set(!!RZ.on);
   // #<room id> opens that room's console (the Desktop's appHash, a link from another page)
   const fromHash = () => { const m = /^#(.+)$/.exec(location.hash); const id = m && decodeURIComponent(m[1]); if (id && findRoom(id)) { select(id, true); setFloor(S.floor, true); } };
   window.addEventListener('hashchange', fromHash); fromHash();
