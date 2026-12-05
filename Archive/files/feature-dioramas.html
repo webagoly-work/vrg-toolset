@@ -16,6 +16,7 @@
      Data: the block between FEATURES-BEGIN / FEATURES-END is written by build.js from
      notes/features/features.json; re-run `node shared/vrg-ui-kit/dioramas/build.js` after the registry changes. -->
 <style>
+/*TOKENS-BEGIN*/
 :root {
   --vk-bg: #f2f3f1; --vk-bg-sunken: #e8eae7; --vk-surface-1: #fbfbfa; --vk-surface-2: #ffffff;
   --vk-line: rgba(18,26,32,.12); --vk-line-strong: rgba(18,26,32,.26);
@@ -36,6 +37,7 @@
   --vk-line: rgba(235,240,245,.11); --vk-line-strong: rgba(235,240,245,.24);
   --vk-text: #eef2f5; --vk-text-muted: #a5aeb6; --vk-activity: #eaa46f; --vk-cool: #7fb8de; color-scheme: dark;
 }
+/*TOKENS-END*/
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body { background: var(--vk-bg); color: var(--vk-text); font: 14px/1.45 var(--font-sans); }
@@ -112,6 +114,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
   .search { width: 100%; }
 }
 
+/*DIO-CSS-BEGIN*/
 /* ---------- the diorama (ported from components/emblem.css) ---------- */
 .dio { --_pt: color-mix(in srgb, var(--vk-text) 7%, var(--vk-surface-2));
   --_pl: color-mix(in srgb, var(--vk-text) 13%, var(--vk-surface-1)); --_pr: var(--vk-bg-sunken);
@@ -191,6 +194,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 @media (prefers-reduced-motion: reduce) { .dio .beacon { animation: none !important; } }
 .dio.small :is(.engrave, .p-lip) { display: none; }
 @media (forced-colors: active) { .dio { forced-color-adjust: none; } }
+/*DIO-CSS-END*/
 </style>
 </head>
 <body>
@@ -224,6 +228,9 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
 </script>
 <script>
 'use strict';
+/*ENGINE-BEGIN*/
+// The diorama engine: everything from here to ENGINE-END is copied verbatim into feature-city.html by build.js.
+// Edit it here only.
 // ============================================================ registry + updates since it was generated
 // The registry (notes/features/features.json) was generated 2026-11-09. These rows add what landed after it
 // (git log 2026-11-09 … 2026-11-14) so the page is current; fold them into notes/features/data.js to retire them.
@@ -1408,14 +1415,28 @@ function itemTop(it) {
 function buildSvg(f, variant, opts) {
   opts = opts || {};
   const m = massOf(f), N = variant === 'mass' ? m.N : 10;
+  const svg = S('svg', { class: 'dio' + (opts.small ? ' small' : ''), 'aria-hidden': 'true', focusable: 'false' });
+  const defs = S('defs', null, svg);
+  const b = drawDiorama(svg, defs, f, N, variant, opts);
+  let top = b.top;
+  if (variant === 'equal' && opts.fixedTop != null) top = Math.min(top, opts.fixedTop);
+  const W = b.x1 - b.x0, Hh = b.bottom - top;
+  svg.setAttribute('viewBox', `${b.x0.toFixed(1)} ${top.toFixed(1)} ${W.toFixed(1)} ${Hh.toFixed(1)}`);
+  if (opts.scale) { svg.setAttribute('width', (W * opts.scale).toFixed(0)); svg.setAttribute('height', (Hh * opts.scale).toFixed(0)); }
+  else svg.setAttribute('preserveAspectRatio', 'xMidYMax meet');
+  return { svg: svg, N: N, mass: m };
+}
+// draw one feature's plinth and scene into `svg` (any SVG group), with its origin at the plinth's back corner;
+// returns the bounds in that group's units. opts.halo === false leaves out the ground halo.
+function drawDiorama(svg, defs, f, N, variant, opts) {
+  opts = opts || {};
   const sc = compose(f, N, variant);
   const ctx = { r: rng(f.id + '#w'), act: { 1: 0.72, 2: 0.45, 3: 0.3 }[f.tier] || 0, detail: true };
-  const svg = S('svg', { class: 'dio' + (opts.small ? ' small' : ''), 'aria-hidden': 'true', focusable: 'false' });
   const uid = 'c' + f.id + variant + (opts.tag || '');
-  const defs = S('defs', null, svg), cp = S('clipPath', { id: uid }, defs);
+  const cp = S('clipPath', { id: uid }, defs);
   poly(cp, [P(0, 0), P(N, 0), P(N, N), P(0, N)], '');
 
-  S('ellipse', { cx: 0, cy: N * A / 2 + T, rx: N * A * 1.1, ry: N * A * 0.36, class: 'halo' }, svg);
+  if (opts.halo !== false) S('ellipse', { cx: 0, cy: N * A / 2 + T, rx: N * A * 1.1, ry: N * A * 0.36, class: 'halo' }, svg);
   const pl = S('g', {}, svg);
   poly(pl, [P(N, 0, 0), P(N, N, 0), P(N, N, -T), P(N, 0, -T)], 'p-r');
   poly(pl, [P(0, N, 0), P(N, N, 0), P(N, N, -T), P(0, N, -T)], 'p-l');
@@ -1469,13 +1490,7 @@ function buildSvg(f, variant, opts) {
   sc.items.forEach(it => { top = Math.min(top, itemTop(it) - 4); });
   sc.cables.forEach(c => c.p.forEach(q => { if (q[2] != null) top = Math.min(top, P(q[0], q[1], q[2])[1] - 4); }));
   if (sc.crane) top = Math.min(top, P(0.5, 0.5, 36 + Math.min(N, 14) + 4)[1]);
-  const x0 = P(0, N)[0] - 6, x1 = P(N, 0)[0] + 6, bottom = P(N, N, -T)[1] + 6;
-  if (variant === 'equal' && opts.fixedTop != null) top = Math.min(top, opts.fixedTop);
-  const W = x1 - x0, Hh = bottom - top;
-  svg.setAttribute('viewBox', `${x0.toFixed(1)} ${top.toFixed(1)} ${W.toFixed(1)} ${Hh.toFixed(1)}`);
-  if (opts.scale) { svg.setAttribute('width', (W * opts.scale).toFixed(0)); svg.setAttribute('height', (Hh * opts.scale).toFixed(0)); }
-  else svg.setAttribute('preserveAspectRatio', 'xMidYMax meet');
-  return { svg: svg, N: N, mass: m };
+  return { top: top, x0: P(0, N)[0] - 6, x1: P(N, 0)[0] + 6, bottom: P(N, N, -T)[1] + 6 };
 }
 function drawCable(parent, c, ctx) {
   const d = c.smooth ? smoothPath(c.p) : cablePath(c.p, 0.25);
@@ -1490,13 +1505,15 @@ function drawCable(parent, c, ctx) {
     else S('circle', { cx: p[0], cy: p[1], r: 1.7, class: 'node' }, parent);
   });
 }
-
-// ============================================================ page
 const TIERS = { 1: 'In use', 2: 'Built', 3: 'In dev', 4: 'Planned', 5: 'Idea' };
 const reg = REGISTRY || { lanes: [], features: [], generated: '—' };
 const FEATURES = reg.features.map(f => Object.assign({}, f, UPDATES[f.id] || {}, { _updated: !!UPDATES[f.id] })).concat(ADDED.map(f => Object.assign({ _added: true }, f)));
 FEATURES.forEach(f => { f._children = FEATURES.filter(x => (x.partOf || []).indexOf(f.id) >= 0).length; });
 const LANES = reg.lanes;
+const isKit = f => String((DESIGNS[f.id] || [''])[0]).startsWith('kit:');
+/*ENGINE-END*/
+
+// ============================================================ page
 const state = { mode: 'equal', lanes: new Set(LANES.map(l => l.id)), q: '' };
 try { const s = JSON.parse(localStorage.getItem('vrg-dioramas') || '{}'); if (s.mode) state.mode = s.mode; } catch (e) { /* storage unavailable */ }
 function save() { try { localStorage.setItem('vrg-dioramas', JSON.stringify({ mode: state.mode, phase: document.documentElement.dataset.phase })); } catch (e) { /* ignore */ } }
@@ -1507,7 +1524,6 @@ function el(tag, attrs, ...kids) {
   kids.flat().forEach(c => { if (c == null) return; n.append(c.nodeType ? c : document.createTextNode(String(c))); });
   return n;
 }
-const isKit = f => String((DESIGNS[f.id] || [''])[0]).startsWith('kit:');
 function caption(f, N) {
   return el('div', { class: 'cap' },
     el('div', { class: 'cap__t' }, f.title),
