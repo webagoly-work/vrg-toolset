@@ -240,6 +240,22 @@
       pick: { on: ['perm.read', 'guide.plain', 'guide.cite', 'out.bullets'], single: { task: 'task.explain', role: 'role.mentor' }, sliders: { 'out.length': 2 } } },
     { id: 'p.general', hu: 'Általános, projekt nélkül', hint: 'Nem tölt be VRG-kontextust.',
       pick: { on: ['ctx.none', 'perm.read', 'guide.concise'], single: { task: 'task.question' }, sliders: { 'out.length': 2, 'model.tier': 1 } } },
+    // the terminal family (launcher/terminals/types.json): one template per terminal type; term = the type id, color = its accent.
+    // The terminal's own guard rails (deny list, permission mode) are set by vrg-term.ps1; these say the same to the model.
+    { id: 'p.term.master', term: 'master', color: '#3fd0ff', hu: 'VRG Master · rendszergazda', hint: 'Teljes hozzáférés: meghajtók, ágak, munkamenetek; visszafordíthatatlan előtt kérdez.',
+      pick: { on: ['perm.edit', 'perm.run', 'perm.install', 'perm.delete', 'perm.commit', 'perm.push', 'perm.web', 'perm.ask', 'rule.secrets', 'ctx.rules', 'ctx.stack', 'ctx.git', 'meth.checkpoint', 'hand.summary', 'hand.next'], single: { role: 'role.senior' }, sliders: { 'out.length': 2 } } },
+    { id: 'p.term.dev', term: 'dev', color: '#46e07a', hu: 'VRG Dev · munkafa', hint: 'Saját munkafában épít, tesztel, commitol, a munkafa ágára pushol.',
+      pick: { on: ['perm.edit', 'perm.run', 'perm.commit', 'perm.push', 'rule.style', 'rule.tests', 'rule.secrets', 'guide.reuse', 'ctx.rules', 'ctx.stack', 'agents.worktree', 'meth.plan', 'check.tests', 'check.unverified', 'hand.summary', 'hand.log'], single: { task: 'task.feature' }, sliders: { 'out.length': 2 } } },
+    { id: 'p.term.job', term: 'job', color: '#ff9a3c', hu: 'VRG Job · ügyfélmunka', hint: 'Egy jobs mappa, villanyszerelői szemmel; magyarul, ügyfél adatát nem viszi ki.',
+      pick: { on: ['perm.edit', 'perm.run', 'perm.web', 'rule.hu', 'rule.privacy', 'rule.secrets', 'ctx.files', 'ctx.docs', 'meth.assume', 'out.table', 'out.report', 'hand.decisions'], single: { task: 'task.data', role: 'role.electric' }, sliders: { 'out.length': 3 } } },
+    { id: 'p.term.remote', term: 'remote', color: '#b47cff', hu: 'VRG Remote · telefonról', hint: 'Rövid válaszok a kis képernyőre; törlés és push előtt kérdez.',
+      pick: { on: ['perm.edit', 'perm.run', 'perm.ask', 'guide.concise', 'ctx.rules', 'meth.checkpoint', 'out.bullets', 'hand.summary'], single: {}, sliders: { 'out.length': 1 } } },
+    { id: 'p.term.night', term: 'night', color: '#5a6cff', hu: 'VRG Night · éjszakai átnézés', hint: 'Csak olvas, végigdolgozik, súlyosság szerinti lista reggelre.',
+      pick: { on: ['perm.read', 'guide.cite', 'guide.honest', 'ctx.rules', 'ctx.git', 'meth.auto', 'check.adversary', 'check.edge', 'agents.review', 'out.bullets', 'hand.decisions', 'tech.noyes'], single: { task: 'task.review', role: 'role.reviewer' }, sliders: { 'out.length': 3 } } },
+    { id: 'p.term.ops', term: 'ops', color: '#ff4d5e', hu: 'VRG Ops · üzemeltetés', hint: 'Meghajtók, mentés, állapot: futtat és jelent; mozgatás, törlés előtt kérdez.',
+      pick: { on: ['perm.run', 'perm.ask', 'rule.scope', 'ctx.git', 'check.self', 'check.unverified', 'out.table', 'hand.next'], single: { task: 'task.question', role: 'role.senior' }, sliders: { 'out.length': 2 } } },
+    { id: 'p.term.personal', term: 'personal', color: '#ffd23f', hu: 'VRG Personal · saját projekt', hint: 'VRG-kontextus nélkül, közérthetően.',
+      pick: { on: ['ctx.none', 'perm.edit', 'perm.run', 'perm.web', 'guide.plain', 'guide.honest'], single: { task: 'task.question' }, sliders: { 'out.length': 2 } } },
   ];
 
   const C = { SLOTS, SECTIONS, PRESETS };

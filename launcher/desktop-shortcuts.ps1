@@ -44,7 +44,7 @@ $Servers = Join-Path $PSScriptRoot 'vrg-servers.ps1'
 $PageFile = Join-Path $Target 'Localhost.html'
 $made = 0; $missing = @()
 
-function Lnk($dir, $name, $exe, $arguments, $cwd, $hint, $icon) {
+function Lnk($dir, $name, $exe, $arguments, $cwd, $hint, $icon, [switch]$Admin) {
   $f = Join-Path $dir ((FileName $name) + '.lnk')
   if ($WhatIf) { Write-Host ("would make " + (Ascii $f)); return }
   $l = $Shell.CreateShortcut($f)
@@ -54,7 +54,13 @@ function Lnk($dir, $name, $exe, $arguments, $cwd, $hint, $icon) {
   if ($hint) { $l.Description = $hint }
   if ($icon -and (Test-Path -LiteralPath $icon)) { $l.IconLocation = $icon + ',0' }
   $l.Save()
+  if ($Admin) { SetRunAs $f }
   $script:made++
+}
+# "admin": true in an item = the shortcut's "Run as administrator" box (LinkFlags bit 0x2000, byte 0x15 of the .lnk)
+function SetRunAs([string]$f) {
+  $b = [IO.File]::ReadAllBytes($f)
+  if ($b.Length -gt 0x15 -and -not ($b[0x15] -band 0x20)) { $b[0x15] = $b[0x15] -bor 0x20; [IO.File]::WriteAllBytes($f, $b) }
 }
 function UrlFile($dir, $name, $url) {
   $f = Join-Path $dir ((FileName $name) + '.url')
@@ -81,7 +87,8 @@ function Item($dir, $it) {
   }
   if ($it.folder) { return Lnk $dir $name (Join-Path $env:SystemRoot 'explorer.exe') (Q $t) $t $it.hint '' }
   $arguments = (@(@($it.args) | Where-Object { $null -ne $_ } | ForEach-Object { Q (P $_) }) -join ' ')
-  Lnk $dir $name $t $arguments (Split-Path $t) $it.hint (P $it.icon)
+  $cwd = $(if ($it.cwd) { P $it.cwd } else { Split-Path $t })
+  Lnk $dir $name $t $arguments $cwd $it.hint (P $it.icon) -Admin:([bool]$it.admin)
 }
 
 function Ensure($dir) { if (-not $WhatIf -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force $dir | Out-Null } }

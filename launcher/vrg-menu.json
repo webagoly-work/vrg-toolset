@@ -462,7 +462,16 @@
           { "name": "8 Munkacsomagok (WP)", "folder": "{repo}\\docs\\mobile\\WP" },
           { "name": "9 Átnézés mappa (telefonra küldött anyag)", "folder": "{full}\\inbox\\review", "optional": true }
         ] },
-      { "folder": "Localhost", "servers": true }
+      { "folder": "Localhost", "servers": true },
+      { "folder": "Terminálok", "about": "A terminálcsalád (launcher\\terminals, types.json): egy indító, típusonként saját szín (/color), sáv a HUD fölött és ikon. Csak a Mester emelt jogú; a többi elutasítja a rendszergazdai indítást, és tiltólistával indítja Claude-ot.", "items": [
+          { "name": "0 VRG Master (rendszergazda)", "hint": "az egyetlen emelt jogú terminál: minden meghajtó, ág, munkafa, munkamenet", "exe": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "args": ["-NoExit", "-NoLogo", "-ExecutionPolicy", "Bypass", "-File", "C:\\VRG-master\\vrg-master.ps1"], "cwd": "C:\\VRG-master", "icon": "{repo}\\launcher\\terminals\\icons\\master.ico", "admin": true },
+          { "name": "1 VRG Dev", "hint": "új munkafa a main-ből, abban Claude (zöld)", "exe": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "args": ["-NoExit", "-NoLogo", "-ExecutionPolicy", "Bypass", "-File", "{repo}\\launcher\\terminals\\vrg-term.ps1", "-Type", "dev"], "cwd": "{repo}", "icon": "{repo}\\launcher\\terminals\\icons\\dev.ico" },
+          { "name": "2 VRG Job", "hint": "ügyfélmunka: jobs mappa választása, Charlotte (narancs)", "exe": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "args": ["-NoExit", "-NoLogo", "-ExecutionPolicy", "Bypass", "-File", "{repo}\\launcher\\terminals\\vrg-term.ps1", "-Type", "job"], "cwd": "{repo}", "icon": "{repo}\\launcher\\terminals\\icons\\job.ico" },
+          { "name": "3 VRG Remote", "hint": "telefonról elérhető munkamenet, rendszergazda nélkül (lila)", "exe": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "args": ["-NoExit", "-NoLogo", "-ExecutionPolicy", "Bypass", "-File", "{repo}\\launcher\\terminals\\vrg-term.ps1", "-Type", "remote"], "cwd": "{repo}", "icon": "{repo}\\launcher\\terminals\\icons\\remote.ico" },
+          { "name": "4 VRG Night", "hint": "csak olvasó átnézés, terv mód (kék)", "exe": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "args": ["-NoExit", "-NoLogo", "-ExecutionPolicy", "Bypass", "-File", "{repo}\\launcher\\terminals\\vrg-term.ps1", "-Type", "night"], "cwd": "{repo}", "icon": "{repo}\\launcher\\terminals\\icons\\night.ico" },
+          { "name": "5 VRG Ops", "hint": "meghajtók, mentés, H: állapot; Claude csak kérésre (piros)", "exe": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "args": ["-NoExit", "-NoLogo", "-ExecutionPolicy", "Bypass", "-File", "{repo}\\launcher\\terminals\\vrg-term.ps1", "-Type", "ops"], "cwd": "{repo}", "icon": "{repo}\\launcher\\terminals\\icons\\ops.ico" },
+          { "name": "6 VRG Personal", "hint": "a Personal gyökér, VRG szabályok nélkül (sárga)", "exe": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "args": ["-NoExit", "-NoLogo", "-ExecutionPolicy", "Bypass", "-File", "{repo}\\launcher\\terminals\\vrg-term.ps1", "-Type", "personal"], "cwd": "{repo}", "icon": "{repo}\\launcher\\terminals\\icons\\personal.ico" }
+        ] }
     ]
   },
   "backup": {

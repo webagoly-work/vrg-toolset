@@ -94,6 +94,12 @@ registry's `desktop` block: START / BACKUP / OTG, VRG Asztal, Kapu, a Mobile sub
 shortcut per server) and `Localhost.html`; `launcher\vrg-servers.ps1 -Do start|stop|status|page` starts or stops
 every server at once. Rerun it after a registry change; check-start checks the block's targets.
 
+The terminal family (added 2026-12-05, `launcher/terminals/README.md`): seven desktop terminals from one `types.json`,
+each with its own `/color`, status-line band (`band.js`, above the claude-hud) and pixel-art icon (`make-icons.js`).
+**Only VRG Master (`C:\VRG-master\vrg-master.ps1`) is elevated**; Dev, Job, Remote, Night, Ops and Personal run through
+`vrg-term.ps1`, which refuses an admin token and starts Claude with a deny list. Each type has a Kokpit template
+(`p.term.*`). Shortcuts: the desktop block's `Terminálok` group; test `node --test launcher/test/terminals.test.js`.
+
 Windows and shims (phase 3.4): `H:\VRG\START.cmd`, `BACKUP.cmd`, `OTG.cmd` call
 `launcher/vrg-launch.cmd <start|backup|otg>`, which opens the menu in the
 portable Windows Terminal (`H:\VRG\Full\tools\terminal`, `.portable` marker,

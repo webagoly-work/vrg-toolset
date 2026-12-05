@@ -142,8 +142,12 @@
         const p = C.PRESETS.find(x => x.id === id) || ws.presets.find(x => x.id === id);
         if (p) { setPick(p.pick); flash('Sablon betöltve: ' + p.hu); }
       } }, h('option', { value: '' }, 'Sablonok…'));
-      const g1 = h('optgroup', { label: 'Gyakori' }); for (const p of C.PRESETS) g1.append(h('option', { value: p.id, title: p.hint }, p.hu));
+      const g1 = h('optgroup', { label: 'Gyakori' }); for (const p of C.PRESETS.filter(x => !x.term)) g1.append(h('option', { value: p.id, title: p.hint }, p.hu));
       s.append(g1);
+      // the terminal family (launcher/terminals): one template per terminal type, marked with its colour
+      const gt = h('optgroup', { label: 'Terminál-típusok' });
+      for (const p of C.PRESETS.filter(x => x.term)) gt.append(h('option', { value: p.id, title: p.hint, style: 'color:' + p.color }, '■ ' + p.hu));
+      if (gt.children.length) s.append(gt);
       if (ws.presets.length) { const g2 = h('optgroup', { label: 'Saját' }); for (const p of ws.presets) g2.append(h('option', { value: p.id }, '★ ' + p.hu)); s.append(g2); }
       return s;
     }
