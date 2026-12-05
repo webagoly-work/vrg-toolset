@@ -379,7 +379,8 @@
                       { "exe": "{node}", "args": ["{repo}\\tools\\review\\apply.js", "--all"] } ] }
                 ] } },
             { "key": "D", "name": "Saját driver készítése", "hint": "felügyelet nélküli, többfutásos munka: spec-mappa, tools\\driver", "cwd": "{repo}", "window": true,
-              "steps": [{ "exe": "{node}", "args": ["tools\\driver\\new-driver.js"] }] }
+              "steps": [{ "exe": "{node}", "args": ["tools\\driver\\new-driver.js"] }] },
+            { "key": "T", "name": "ServiceKit Terminál", "hint": "hordozható indító, telefonos jóváhagyás", "exe": "{repo}\\ServiceKit\\TERMINAL.cmd", "cwd": "{repo}\\ServiceKit" }
           ] } },
       { "key": "D", "name": "Irányítópult", "hint": "a teljes képernyős munkafelület", "exe": "{repo}\\Dashboard\\VRG Irányítópult.cmd" },
       { "key": "F", "name": "VRG Desktop .exe építése", "hint": "{full}\\build\\vrg-desktop", "cwd": "{repo}", "steps": [{ "exe": "{node}", "args": ["Dashboard\\tools\\package.js"] }] },
