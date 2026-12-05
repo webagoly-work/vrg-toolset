@@ -399,10 +399,29 @@ window.VRG_ARCHIVE = {
    "url": "https://claude.ai/artifact/12mKZNpQSRhSvVG5XZ5mhm"
   },
   {
+   "id": "feature-city",
+   "title": "Feature City",
+   "created": "2026-11-16",
+   "updated": "2026-11-16",
+   "lang": "hu",
+   "vrg": true,
+   "group": "VRG core",
+   "kind": "tool",
+   "summary": "All 108 feature dioramas on one pan-and-zoom isometric map: a district per lane, lots sized by feature mass, hover, click for the story, filters, search and a guided tour.",
+   "purpose": "A small interactive showcase of the feature dioramas, as an alternate representation to Kódváros: features you can open instead of code.",
+   "context": [
+    "Built on the Feature Dioramas engine (shared/vrg-ui-kit/dioramas)",
+    "build.js copies the engine, CSS and registry blocks so both pages stay self-contained",
+    "Rescued 2026-12-05 from the uncommitted wt/feature-city worktree"
+   ],
+   "tags": [],
+   "file": "files/feature-city.html"
+  },
+  {
    "id": "feature-dioramas",
    "title": "Feature Dioramas",
    "created": "2026-11-15",
-   "updated": "2026-11-15",
+   "updated": "2026-11-16",
    "lang": "hu",
    "vrg": true,
    "group": "VRG core",
@@ -412,7 +431,8 @@ window.VRG_ARCHIVE = {
    "context": [
     "Kapu emblem (shared/vrg-ui-kit/components/emblem.js, kind hub) extracted",
     "108 features: 105 from notes/features (2026-11-09) + 3 added from git log",
-    "7 reuse the kit recipes, 101 new designs"
+    "7 reuse the kit recipes, 101 new designs",
+    "2026-11-16: engine split into marked blocks (TOKENS, DIO-CSS, ENGINE) and drawDiorama() so Feature City can share it; rescued 2026-12-05 from wt/feature-city"
    ],
    "tags": [],
    "file": "files/feature-dioramas.html"
