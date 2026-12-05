@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/vezerlo-eloszuro-2-b9b6df",
+ "key": "claude~2fvezerlo-eloszuro-2-b9b6df",
+ "sha": "c247de9b6553a3d2ed044f6e4c2fb6838d0a8537",
+ "head": "c247de9b",
+ "scannedAt": "2026-11-28T15:33:45.491Z",
+ "commits": 763,
+ "files": 3254,
+ "htmlBytes": 1864728,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/46160496049"
+}

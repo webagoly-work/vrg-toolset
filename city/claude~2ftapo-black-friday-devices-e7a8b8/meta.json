@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/tapo-black-friday-devices-e7a8b8",
+ "key": "claude~2ftapo-black-friday-devices-e7a8b8",
+ "sha": "30116942f529955afd7162cd3d6b7c92ec080555",
+ "head": "30116942",
+ "scannedAt": "2026-12-02T23:42:59.089Z",
+ "commits": 424,
+ "files": 2148,
+ "htmlBytes": 1638918,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/46997071954"
+}

@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/exciting-wozniak-wsol4j",
+ "key": "claude~2fexciting-wozniak-wsol4j",
+ "sha": "b4021eb37496d2230523da4eb5a637b6fd9b4dce",
+ "head": "b4021eb3",
+ "scannedAt": "2026-12-03T20:25:00.667Z",
+ "commits": 846,
+ "files": 3390,
+ "htmlBytes": 1897325,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/47195651475"
+}

@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/cool-archimedes-ton5pl",
+ "key": "claude~2fcool-archimedes-ton5pl",
+ "sha": "b195c80f58db22b1ddd73604f757bd0610344656",
+ "head": "b195c80f",
+ "scannedAt": "2026-12-02T07:32:14.989Z",
+ "commits": 799,
+ "files": 3312,
+ "htmlBytes": 1878718,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/46833419159"
+}

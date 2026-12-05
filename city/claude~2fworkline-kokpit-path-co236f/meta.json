@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/workline-kokpit-path-co236f",
+ "key": "claude~2fworkline-kokpit-path-co236f",
+ "sha": "7d03b5101a48ea901e391ff3ead2926dc0b22da6",
+ "head": "7d03b510",
+ "scannedAt": "2026-11-29T10:32:35.012Z",
+ "commits": 798,
+ "files": 3316,
+ "htmlBytes": 1879210,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/46252812773"
+}
