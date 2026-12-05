@@ -38,6 +38,7 @@
     chat: ['claude', 'link', 'Oldalchat'], context: ['stack', 'link', 'Kontextus'], council: ['account', 'link', 'Tanács'],
     prompts: ['notes', 'link', 'Promptok'], go: ['launch', 'run', 'GO'], trace: ['pulse', 'link', 'Nyom'],
     sessions: ['sheets', 'link', 'Munkamenet'], controller: ['control', 'link', 'Vezérlő'], munkavaszon: ['desk', 'link', 'Munkavászon'], figyelo: ['sheets', 'link', 'Figyelő'], kokpit: ['control', 'link', 'Kokpit'], 'driver-creator': ['control', 'run', 'Driver'],
+    vezerlomezo: ['mezo', 'link', 'Vezérlőmező'], hajtomu: ['launch', 'run', 'Hajtómű'],
     stack: ['stack', 'know', 'Rétegverem'], 'stack.connectome': ['net', 'know', 'Konnektóm'], 'stack.orb': ['sphere', 'know', 'Holo'],
     'stack.layers': ['stack', 'know', 'Rétegek'], 'layer.l': ['map', 'know', 'Vonalak'], threadboard: ['sheets', 'know', 'Threads'],
     // the Stack's own pages (the Stack-layers line): Érintésnyom and the nine layer boards
@@ -53,7 +54,7 @@
     'desktop-exe': ['pcwin', 'sys', 'Desktop'], kapu: ['account', 'sys', 'Kapu'], vendor: ['drop', 'sys', 'Vendor'],
     toolbox: ['apps', 'sys', 'Toolbox'], zen: ['web', 'run', 'Zen'], 'planner-cyd': ['control', 'link', 'CYD'],
     'board-console': ['control', 'link', 'Board'], knobpad: ['mouse', 'link', 'Knob Pad'], 'esp-lab': ['devices', 'link', 'ESP labor'],
-    uikit: ['apps', 'ui', 'UI Kit'], melyviz: ['drop', 'ui', 'Mélyvíz'], logo: ['tag', 'ui', 'Logó'],
+    uikit: ['apps', 'ui', 'UI Kit'], fui: ['screen', 'ui', 'FUI'], melyviz: ['drop', 'ui', 'Mélyvíz'], logo: ['tag', 'ui', 'Logó'],
   };
   /** A catalog group's family, for an item without a glyph yet (it shows its monogram in that colour). */
   const GROUP_FAMILY = { munka: 'plan', alkalmazasok: 'run', fajlok: 'sys', rendszer: 'sys', fejlesztes: 'run' };

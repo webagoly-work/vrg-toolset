@@ -169,8 +169,12 @@
       { "key": "9", "name": "VRG BuildTree", "hint": "modder", "path": "{repo}\\Modder\\vrg-buildtree.html", "otg": true },
       { "key": "0", "name": "VRG Vendor", "hint": "külső komponensek", "path": "{repo}\\vrg-vendor.html", "otg": false },
       { "key": "T", "name": "Solomon Gömb", "hint": "a tudás három jelzése", "path": "{repo}\\Solomon\\dist\\vrg-solomon.html" },
-      { "key": "B", "name": "VRG UI Kit galéria", "hint": "komponensek, témák, sűrűség", "path": "{repo}\\shared\\vrg-ui-kit\\gallery.html", "otg": false },
-      { "key": "D", "name": "FUI galéria", "hint": "új tervezési rendszer: HUD, izometria, XY-pad", "path": "{repo}\\shared\\fui\\gallery.html", "otg": false },
+      { "key": "B", "name": "Galériák", "hint": "VRG UI Kit, FUI", "otg": false, "menu": {
+          "title": "GALÉRIÁK", "subtitle": "a két tervezési rendszer élő galériája",
+          "items": [
+            { "key": "1", "name": "VRG UI Kit galéria", "hint": "komponensek, témák, sűrűség", "path": "{repo}\\shared\\vrg-ui-kit\\gallery.html" },
+            { "key": "2", "name": "FUI galéria", "hint": "új tervezési rendszer: HUD, izometria, XY-pad", "path": "{repo}\\shared\\fui\\gallery.html" }
+          ] } },
       { "key": "K", "name": "VRG Kódváros", "hint": "a kód 3D városként", "path": "{repo}\\CodeCity\\dist\\vrg-codecity.html", "otg": false,
         "before": { "note": "Kódváros: a repo beolvasása…", "exe": "{node}",
                     "args": ["{repo}\\CodeCity\\scan.js", "{repo}", "--js", "{repo}\\CodeCity\\dist\\vrg-codecity.data.js"] },
