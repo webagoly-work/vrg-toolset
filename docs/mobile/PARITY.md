@@ -62,6 +62,7 @@ window kinds (`KINDS` in `Dashboard/shell/lib/sheets.js`) and its frame parts.
 | 41 | `weather` | VRG Időjárás | `Weather/` (server :8808) | M44 Időjárás | native: the phone runs its own small version (MET Norway, DWD MOSMIX, MeteoAlarm) with the PC's field rules; PC nézet through M8 | M44 |
 | 42 | `kisokos` | VRG Kisokos | `Kisokos/` data, its 3D page `Stack/kisokos.html` (START R → S, the Stack's K layer) | — | native via M17 Rétegverem: the Kisokos chip, `stack/kisokos.html` on `stack-pages` (2026-11-26) | M17 |
 | 43 | `layer.k` | K · Kisokos 3D | `Stack/kisokos.html` (`node Stack/stack.js kisokos`, START R → S) | — | native via M17: the same Kisokos chip (`stack/kisokos.html`) | M17 |
+| 44 | `facility` | VRG Létesítmény | `Facility/dist/vrg-facility.html` (START B → 3; built by `node Facility/build.js` from the catalog) | — | webapp: the same isometric map in Alkalmazások, touch layout (floor strip on top, the console as a bottom sheet); a room shows its consoles and the fallback note; opening a unit is the Asztal's until a phone bridge maps `vrg-item:<id>` to the phone's own unit (the Kommand / M21 resolver) | M21 |
 
 ## 2. Window kinds (`KINDS`, `Dashboard/shell/lib/sheets.js`)
 
