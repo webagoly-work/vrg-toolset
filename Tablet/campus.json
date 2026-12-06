@@ -1,0 +1,70 @@
+{
+  "format": "vrg-tablet-campus",
+  "version": 1,
+  "about": "How the VRG Tablet draws the catalog as a power-plant campus (page 00, the HQ). What exists comes from the Facility model (Facility/build.js: launcher/vrg-catalog.json + launcher/vrg-menu.json); this file only says which floor becomes which district, which unit type becomes which building, and which meta buildings stand beside them. Topology over proportion: a unit is represented once, by a fitting building; size only says how many consoles it carries.",
+  "districts": [
+    { "floor": "surface", "id": "gate",    "hu": "Kapu és székház",     "en": "Gate and headquarters", "plant": "administration and the main gate",
+      "at": [0, 0],   "cols": 4, "page": "hq" },
+    { "floor": "ops",     "id": "turbine", "hu": "Turbinacsarnok-sor",  "en": "Turbine hall row",      "plant": "generation: the work itself",
+      "at": [-42, -4], "cols": 4, "page": "work" },
+    { "floor": "apps",    "id": "town",    "hu": "Elosztó negyed",      "en": "Distribution quarter",  "plant": "the town the plant feeds: field and office apps",
+      "at": [-40, 30], "cols": 5, "page": "apps" },
+    { "floor": "lab",     "id": "control", "hu": "Vezérlés és kutatás", "en": "Control and research",  "plant": "the control room, the labs, the cooling towers that think",
+      "at": [44, -8],  "cols": 6, "page": "lab" },
+    { "floor": "cradle",  "id": "archive", "hu": "Archívum és könyvtár","en": "Archive and library",   "plant": "records vaults, design pavilions, knowledge silos",
+      "at": [40, 30],  "cols": 5, "page": "archive" },
+    { "floor": "deep",    "id": "yard",    "hu": "Alállomás és dokk",   "en": "Substation and dock",   "plant": "transformers (servers), the providers' dock (third-party programs), the pipes",
+      "at": [0, 58],   "cols": 5, "page": "engine" }
+  ],
+  "archetypes": {
+    "shell": "tower", "launcher": "gatehouse", "gate": "gatehouse", "companion app": "kiosk",
+    "application": "hall", "utility": "shed", "command": "shed", "cli tool": "shed", "runbook": "shed",
+    "document set": "warehouse", "folder": "warehouse", "knowledge base": "silo", "asset": "warehouse",
+    "panel": "pavilion", "view": "pavilion", "menu": "dock",
+    "design system": "glasshouse", "ui component library": "glasshouse",
+    "firmware": "workshop", "device": "workshop",
+    "ai agent": "cooling", "ai coding assistant": "cooling", "prompt template": "cooling",
+    "web service": "provider", "third-party application": "provider",
+    "build pipeline": "chimney", "spike": "chimney"
+  },
+  "special": { "servers": "substation", "programs": "dock", "desktop": "tower", "stack": "silo", "backup": "bunker", "git": "watertower" },
+  "archetypeInfo": {
+    "tower":      { "hu": "Székháztorony",      "why": "the shell everything is run from" },
+    "gatehouse":  { "hu": "Kapuház",            "why": "a way in: launcher, gate" },
+    "kiosk":      { "hu": "Pavilonkioszk",      "why": "a companion screen" },
+    "hall":       { "hu": "Gyártócsarnok",      "why": "an application: the sawtooth hall where work is made" },
+    "shed":       { "hu": "Szerelőház",         "why": "a utility or command: a small house with one machine" },
+    "warehouse":  { "hu": "Raktár",             "why": "data only: opens as a folder on the Desktop" },
+    "silo":       { "hu": "Tudássiló",          "why": "a knowledge base: stored, layered" },
+    "pavilion":   { "hu": "Üvegpavilon",        "why": "a panel or view inside the Desktop" },
+    "glasshouse": { "hu": "Mintaház",           "why": "a design system: the look, on show" },
+    "workshop":   { "hu": "Műhely árboccal",    "why": "firmware or a device: it talks to hardware" },
+    "cooling":    { "hu": "Hűtőtorony",         "why": "an agent: it thinks, it steams" },
+    "provider":   { "hu": "Beszállító",         "why": "third-party: called in for a process" },
+    "dock":       { "hu": "Beszállítói dokk",   "why": "the programs: one container per provider" },
+    "substation": { "hu": "Alállomás",          "why": "the servers: one transformer per port" },
+    "chimney":    { "hu": "Kémény",             "why": "a build or an experiment: output goes up" },
+    "bunker":     { "hu": "Bunker",             "why": "backups: what must survive" },
+    "watertower": { "hu": "Víztorony",          "why": "git: the pressure everything flows from" },
+    "meta":       { "hu": "Meta-épület",        "why": "a digital space of the Tablet itself" }
+  },
+  "meta": [
+    { "id": "meta:tablet",    "hu": "Diszpécserközpont",  "en": "Dispatch centre",  "district": "gate",    "archetype": "meta", "does": "page",     "arg": "launch", "brief": "A Tablet maga: minden oldal, a gyorsindító tárcsa." },
+    { "id": "meta:sessions",  "hu": "Munkamenet-raktár",  "en": "Session depot",    "district": "gate",    "archetype": "meta", "does": "page",     "arg": "sessions", "brief": "Mentett munkamenetek: Asztal és Tablet állapota együtt." },
+    { "id": "meta:workflows", "hu": "Folyamatműhely",     "en": "Workflow shop",    "district": "turbine", "archetype": "meta", "does": "page",     "arg": "flow", "brief": "Munkafolyamatok: egységek láncba fűzve, egy kattintásra indítva." },
+    { "id": "meta:settings",  "hu": "Üzemiroda",          "en": "Plant office",     "district": "yard",    "archetype": "meta", "does": "page",     "arg": "settings", "brief": "Beállítások: kezesség, elrendezés, bőr, téma, színek." },
+    { "id": "meta:desktop",   "hu": "Átjáró az Asztalra", "en": "Bridge to Desktop","district": "gate",    "archetype": "meta", "does": "flip",     "arg": "", "brief": "A kártya másik oldala: az üres munkaasztal." }
+  ],
+  "pages": [
+    { "id": "hq",       "no": "00", "hu": "Székház",        "en": "Headquarters" },
+    { "id": "launch",   "no": "01", "hu": "Indítópult",     "en": "Launch deck" },
+    { "id": "work",     "no": "02", "hu": "Munka",          "en": "Work" },
+    { "id": "apps",     "no": "03", "hu": "Alkalmazások",   "en": "Applications" },
+    { "id": "lab",      "no": "04", "hu": "Labor",          "en": "Lab" },
+    { "id": "archive",  "no": "05", "hu": "Archívum",       "en": "Archive" },
+    { "id": "engine",   "no": "06", "hu": "Gépház",         "en": "Engine room" },
+    { "id": "flow",     "no": "07", "hu": "Folyamatok",     "en": "Workflows" },
+    { "id": "sessions", "no": "08", "hu": "Munkamenetek",   "en": "Sessions" },
+    { "id": "settings", "no": "09", "hu": "Beállítások",    "en": "Settings" }
+  ]
+}
