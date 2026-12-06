@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "worktree-circle-search",
+ "key": "worktree-circle-search",
+ "sha": "fee7ec2ac98f9a9c90927775ad32e9008f82cfbf",
+ "head": "fee7ec2a",
+ "scannedAt": "2026-12-06T07:21:38.735Z",
+ "commits": 867,
+ "files": 3564,
+ "htmlBytes": 1926877,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/47622459647"
+}

@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "wt/night-merge",
+ "key": "wt~2fnight-merge",
+ "sha": "d9621359b1523a540f77dbc877b613f8f3cc31e4",
+ "head": "d9621359",
+ "scannedAt": "2026-12-03T00:53:54.029Z",
+ "commits": 843,
+ "files": 3386,
+ "htmlBytes": 1896249,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/47007000425"
+}
