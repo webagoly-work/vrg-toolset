@@ -3,25 +3,6 @@
   "about": "The VRG Artifact Archive: every one-shot interactive HTML page Claude made (published claude.ai artifacts and local one-off pages). Edit here or use node Archive/archive.js add; then node Archive/archive.js build. files/<id>.html = the saved copy; url = the live artifact; localPath = a page kept where it is.",
   "items": [
     {
-      "id": "varler-power-on-off",
-      "title": "Varler power ON / OFF",
-      "created": "2026-12-06",
-      "updated": "2026-12-06",
-      "lang": "hu",
-      "vrg": true,
-      "group": "VRG core",
-      "kind": "tool",
-      "summary": "Studio-logo animation: out of total black the coil ignites and its own light brings out the wires, the glass from inside and the room; burn-out to white, logo v1 settles, the leaves grow out of the stem. OFF: the leaves burn away to drifting embers and ash in a blast of heat from the coil, the bare coil oxidises and snaps, the pieces go dark mid-fall, total black. Wired into the VRG Desktop shell and VRG Mobile.",
-      "purpose": "Start-up and exit screen for VRG Desktop/Tablet (Electron) and the VRG Mobile loading screen.",
-      "context": [
-        "Founder asked for a turn ON / turn OFF indicator built on the Varler logo, without text",
-        "shared/varler-logo/power.js is the reusable module"
-      ],
-      "tags": [],
-      "file": "files/varler-power-on-off.html",
-      "url": "https://claude.ai/artifact/ECJt6HPecPG367UAfiLu1y"
-    },
-    {
       "id": "matter-hub-placement",
       "title": "Matter Hub Placement",
       "created": "2026-12-06",
@@ -57,6 +38,25 @@
       "tags": [],
       "file": "files/matter-hub-wiring.html",
       "url": "https://claude.ai/artifact/EByQpueVChUuw43jZaKsLF"
+    },
+    {
+      "id": "varler-power-on-off",
+      "title": "Varler power ON / OFF",
+      "created": "2026-12-06",
+      "updated": "2026-12-06",
+      "lang": "hu",
+      "vrg": true,
+      "group": "VRG core",
+      "kind": "tool",
+      "summary": "Studio-logo animation: out of total black the coil ignites and its own light brings out the wires, the glass from inside and the room; burn-out to white, logo v1 settles, the leaves grow out of the stem. OFF: the leaves burn away to drifting embers and ash in a blast of heat from the coil, the bare coil oxidises and snaps, the pieces go dark mid-fall, total black. Wired into the VRG Desktop shell and VRG Mobile.",
+      "purpose": "Start-up and exit screen for VRG Desktop/Tablet (Electron) and the VRG Mobile loading screen.",
+      "context": [
+        "Founder asked for a turn ON / turn OFF indicator built on the Varler logo, without text",
+        "shared/varler-logo/power.js is the reusable module"
+      ],
+      "tags": [],
+      "file": "files/varler-power-on-off.html",
+      "url": "https://claude.ai/artifact/ECJt6HPecPG367UAfiLu1y"
     },
     {
       "id": "vezerlo-lite",
@@ -1082,6 +1082,25 @@
       ],
       "dateApprox": true,
       "file": "files/client-look-directions.html"
+    },
+    {
+      "id": "alonne-git-backup-guide",
+      "title": "Alonne-git backup guide",
+      "created": "2026-12-06",
+      "updated": "2026-12-06",
+      "lang": "hu",
+      "vrg": false,
+      "group": "Other",
+      "kind": "manual",
+      "summary": "Bilingual (HU/EN) step-by-step guide plus a double-click backup kit (zip) for backing up a friend's work folder to a private GitHub repo via a deploy key.",
+      "purpose": "Let a non-technical friend back up and restore his work without a GitHub account.",
+      "context": [
+        "Helping a friend move his work into git",
+        "Deploy-key access to webagoly-work/Alonne-git"
+      ],
+      "tags": [],
+      "file": "files/alonne-git-backup-guide.html",
+      "url": "https://claude.ai/artifact/2CPVN1wEw3hwN8fSGqCh9J"
     },
     {
       "id": "wire-detectives",

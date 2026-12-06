@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="hu" data-lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alonne-git backup guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday how-to, calm and exact, for one non-technical reader
+   IDEA a printed assembly sheet: one route picture up top, then numbered steps with the exact thing to type
+   PICTURE the route: his computer -> key -> private repo -> another computer, drawn as four objects on a line
+   COLOUR steel panel, black, white, one alarm red for "keep this private"; night = dark steel
+   TYPE Inter Tight 700 display + Inter text, JetBrains Mono only inside commands
+   LAYOUT laptop: steel band with title row + full-width route; steps in one column with a numeral rail; two panels side by side; phone: everything stacks, route turns vertical */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121518);--ink:light-dark(#0b0d0f,#eef1f3);--mut:light-dark(#4a545c,#a9b3ba);--panel:light-dark(#d5dbe0,#1d2328);--panel2:light-dark(#eef1f3,#181d21);--line:light-dark(#b9c2c9,#333b42);--red:light-dark(#d81f15,#ff5a4e);--code:#0b0d0f;--codeink:#e9eef1;--ok:light-dark(#0d7a43,#4bd08a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+html[data-lang=hu] [lang=en],html[data-lang=en] [lang=hu]{display:none}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,4.6vw,50px);text-wrap:balance;max-width:16em}
+h2{font-size:clamp(22px,2.6vw,28px)}
+h3{font-size:18px}
+p{margin:.4em 0}
+a{color:inherit}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin-inline:auto}
+.top{background:var(--panel)}
+.head{display:flex;flex-wrap:wrap;gap:16px 32px;justify-content:space-between;align-items:flex-start}
+.lead{font-size:17px;max-width:40em;color:var(--mut);margin-top:12px}
+.lang{display:flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden;flex:none}
+.lang button{font:600 15px Inter,sans-serif;border:0;background:transparent;color:var(--ink);padding:10px 18px;min-height:44px;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.lang button:focus-visible,.btn:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.route{display:grid;grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr) 56px minmax(0,1fr) 56px minmax(0,1fr);align-items:stretch;margin-top:clamp(24px,3vw,40px)}
+.st{background:var(--bg);border-radius:14px;padding:16px 16px 18px;display:flex;flex-direction:column;gap:6px}
+.st svg{width:100%;height:110px;display:block}
+.st b{font-family:"Inter Tight",sans-serif;font-size:18px}
+.st span{color:var(--mut);font-size:14px;line-height:1.4}
+.st code{font-size:13px}
+.arr{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:600 13px Inter,sans-serif;color:var(--mut)}
+.arr svg{width:40px;height:20px}
+.dbl{display:flex;align-items:center;gap:14px;background:var(--panel2);border:2px solid var(--line);border-radius:12px;padding:12px 16px;margin:12px 0;font:600 16px "JetBrains Mono",monospace;max-width:34em}
+.dbl svg{width:40px;height:40px;flex:none}
+.dbl small{display:block;font:400 14px Inter,sans-serif;color:var(--mut)}
+.files{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px;margin-top:12px}
+.fi{background:var(--bg);border-radius:10px;padding:12px 14px}
+.fi b{display:block;font:600 14px "JetBrains Mono",monospace}
+.fi span{color:var(--mut);font-size:14px}
+.pgroup{margin-top:26px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17em),1fr));gap:10px;margin-top:10px}
+.pc{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border:2px solid var(--line);border-radius:10px;text-decoration:none;min-height:44px}
+.pgrid .fi{border:2px solid var(--line)}
+.pc:hover{border-color:var(--ink)}
+.pc:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.pc b{font-family:"Inter Tight",sans-serif;font-size:17px}
+.pc b::after{content:" ↗";color:var(--mut);font-weight:400}
+.pc span{color:var(--mut);font-size:14px;line-height:1.4}
+.steps{display:flex;flex-direction:column;gap:0}
+.step{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px 20px;padding-block:28px;border-top:1px solid var(--line)}
+.step:first-child{border-top:0;padding-top:0}
+.num{font:700 44px/1 "Inter Tight",sans-serif;width:64px;height:64px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center}
+.num.wait{background:var(--panel);color:var(--ink)}
+.step ul{margin:.4em 0;padding-left:1.2em}
+.step li{margin:.25em 0}
+.when{color:var(--mut);font-size:14px;font-weight:400}
+.cmd{position:relative;margin:12px 0;background:var(--code);color:var(--codeink);border-radius:10px}
+.cmd pre{margin:0;padding:14px 16px;padding-right:96px;overflow-x:auto;font:14px/1.5 "JetBrains Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.cmd .btn{position:absolute;top:8px;right:8px}
+.btn{font:600 14px Inter,sans-serif;border:0;border-radius:8px;padding:8px 14px;min-height:36px;cursor:pointer;background:#e9eef1;color:#0b0d0f}
+.btn.big{min-height:44px;padding:10px 18px;font-size:15px;background:var(--ink);color:var(--bg)}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.v{color:#ffd27a}
+.warn{border-left:4px solid var(--red);padding:8px 14px;margin:12px 0;background:color-mix(in srgb,var(--red) 8%,transparent)}
+.warn b{color:var(--red)}
+.owner{background:var(--panel2);border-radius:10px;padding:12px 16px;margin-top:10px;font-size:15px}
+.ok{color:var(--ok);font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.box{background:var(--panel2);border-radius:14px;padding:22px}
+.box ul{padding-left:1.2em;margin:.6em 0 0}
+.box li{margin:.5em 0}
+.err{font:13px "JetBrains Mono",monospace;background:var(--panel);padding:1px 6px;border-radius:4px;white-space:nowrap}
+code{font-family:"JetBrains Mono",monospace;font-size:.92em;overflow-wrap:anywhere}
+.script{background:var(--panel)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px}
+#msg{color:var(--mut);font-size:14px}
+details{margin-top:16px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+details pre{max-height:420px;overflow:auto;background:var(--code);color:var(--codeink);padding:14px 16px;border-radius:10px;font:13px/1.5 "JetBrains Mono",monospace;margin:8px 0 0}
+.foot{color:var(--mut);font-size:14px}
+@media(max-width:860px){.route{grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr)}.route .a2{grid-column:1/-1;flex-direction:row;padding-block:8px}.route .a2 svg{transform:rotate(90deg)}}
+@media(max-width:600px){.route{grid-template-columns:minmax(0,1fr)}.route .arr{flex-direction:row;padding-block:6px}.route .arr svg{transform:rotate(90deg)}.st{flex-direction:row;align-items:center;gap:14px}.st svg{width:92px;height:72px;flex:none}.st div{display:flex;flex-direction:column;gap:2px}.step{grid-template-columns:minmax(0,1fr)}.num{width:52px;height:52px;font-size:32px}.two{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:601px){.st div{display:contents}}
+@media(prefers-reduced-motion:no-preference){.flow{stroke-dasharray:6 6;animation:flow 1.2s linear infinite}@keyframes flow{to{stroke-dashoffset:-12}}}
+</style>
+</head>
+<body>
+
+<header class="band top">
+ <div class="wrap">
+  <div class="head">
+   <div>
+    <h1><span lang="hu">Mentsd a munkádat egy privát GitHub tárolóba</span><span lang="en">Back up your work to a private GitHub repo</span></h1>
+    <p class="lead"><span lang="hu">Neked nem kell GitHub-fiók. Egy kulcs a gépeden, egy privát tároló a barátodnál, és bármelyik gépen visszakapod az egészet, a teljes előzménnyel együtt.</span><span lang="en">You don't need a GitHub account. One key on your computer, one private repo your friend holds, and you can get everything back on any computer, with its full history.</span></p>
+   </div>
+   <div class="lang" role="group" aria-label="Language">
+    <button id="l-hu" type="button" aria-pressed="true">Magyar</button>
+    <button id="l-en" type="button" aria-pressed="false">English</button>
+   </div>
+  </div>
+
+  <div class="route" aria-label="Route">
+   <div class="st">
+    <svg viewBox="0 0 160 110" aria-hidden="true">
+     <ellipse cx="80" cy="101" rx="66" ry="6" fill="currentColor" opacity=".12"/>
+     <rect x="28" y="14" width="104" height="70" rx="7" fill="#2a3138"/>
+     <rect x="34" y="20" width="92" height="58" rx="3" fill="#8fd3ff"/>
+     <path d="M34 20h92v18L34 60z" fill="#fff" opacity=".25"/>
+     <path d="M58 40h16l5 5h23v22H58z" fill="#f6c443"/><path d="M58 47h44v20H58z" fill="#ffd96a"/>
+     <path d="M14 86h132l-8 10H22z" fill="#9aa5ae"/><path d="M14 86h132v3H14z" fill="#c5ced5"/>
+    </svg>
+    <div><b><span lang="hu">A géped</span><span lang="en">Your computer</span></b>
+    <span><span lang="hu">a munkamappád, ahogy most is van</span><span lang="en">your work folder, as it is now</span></span></div>
+   </div>
+   <div class="arr a1"><svg viewBox="0 0 40 20" aria-hidden="true"><path class="flow" d="M2 10h30" stroke="currentColor" stroke-width="3" fill="none"/><path d="M30 3l8 7-8 7z" fill="currentColor"/></svg></div>
+   <div class="st">
+    <svg viewBox="0 0 160 110" aria-hidden="true">
+     <ellipse cx="80" cy="101" rx="56" ry="6" fill="currentColor" opacity=".12"/>
+     <circle cx="52" cy="55" r="30" fill="#e0a92a"/><circle cx="52" cy="55" r="30" fill="#fff" opacity=".18" clip-path="inset(0 0 50% 0)"/>
+     <circle cx="52" cy="55" r="12" fill="var(--panel)"/>
+     <path d="M80 48h62v14h-10v12h-10V62h-8v9H104V62H80z" fill="#c8901c"/>
+     <path d="M80 48h62v4H80z" fill="#f3cf6e"/>
+    </svg>
+    <div><b><span lang="hu">A kulcs</span><span lang="en">The key</span></b>
+    <span><code>backup_key</code> · <span lang="hu">csak ezt az egy tárolót nyitja</span><span lang="en">opens this one repo only</span></span></div>
+   </div>
+   <div class="arr a2"><svg viewBox="0 0 40 20" aria-hidden="true"><path class="flow" d="M2 10h30" stroke="currentColor" stroke-width="3" fill="none"/><path d="M30 3l8 7-8 7z" fill="currentColor"/></svg><span lang="hu">mentés</span><span lang="en">backup</span></div>
+   <div class="st">
+    <svg viewBox="0 0 160 110" aria-hidden="true">
+     <ellipse cx="80" cy="101" rx="58" ry="6" fill="currentColor" opacity=".12"/>
+     <rect x="30" y="10" width="100" height="86" rx="8" fill="#3b4650"/>
+     <rect x="30" y="10" width="100" height="8" rx="4" fill="#5d6a75"/>
+     <rect x="40" y="22" width="80" height="64" rx="5" fill="#2a3138"/>
+     <circle cx="80" cy="54" r="19" fill="#9aa5ae"/><circle cx="80" cy="54" r="19" fill="none" stroke="#c5ced5" stroke-width="3" stroke-dasharray="4 6"/>
+     <circle cx="80" cy="54" r="7" fill="#2a3138"/>
+     <rect x="112" y="44" width="6" height="20" rx="3" fill="#c5ced5"/>
+     <circle cx="120" cy="20" r="8" fill="var(--red)"/><path d="M117 20l2 2 4-4" stroke="#fff" stroke-width="2" fill="none"/>
+    </svg>
+    <div><b><span lang="hu">Privát tároló</span><span lang="en">Private repo</span></b>
+    <span><code>webagoly-work/Alonne-git</code></span></div>
+   </div>
+   <div class="arr a3"><svg viewBox="0 0 40 20" aria-hidden="true"><path class="flow" d="M2 10h30" stroke="currentColor" stroke-width="3" fill="none"/><path d="M30 3l8 7-8 7z" fill="currentColor"/></svg></div>
+   <div class="st">
+    <svg viewBox="0 0 160 110" aria-hidden="true">
+     <ellipse cx="80" cy="101" rx="66" ry="6" fill="currentColor" opacity=".12"/>
+     <rect x="28" y="14" width="104" height="70" rx="7" fill="#2a3138"/>
+     <rect x="34" y="20" width="92" height="58" rx="3" fill="#b9f0cf"/>
+     <path d="M34 20h92v18L34 60z" fill="#fff" opacity=".25"/>
+     <path d="M58 40h16l5 5h23v22H58z" fill="#f6c443"/><path d="M58 47h44v20H58z" fill="#ffd96a"/>
+     <path d="M70 57l7 7 13-14" stroke="#0d7a43" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+     <path d="M14 86h132l-8 10H22z" fill="#9aa5ae"/><path d="M14 86h132v3H14z" fill="#c5ced5"/>
+    </svg>
+    <div><b><span lang="hu">Másik gép</span><span lang="en">Another computer</span></b>
+    <span><span lang="hu">ugyanaz a mappa, bármelyik Claude-fiókoddal</span><span lang="en">the same folder, with any of your Claude logins</span></span></div>
+   </div>
+  </div>
+ </div>
+</header>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="icmd" viewBox="0 0 40 40"><rect x="3" y="6" width="34" height="28" rx="4" fill="#2a3138"/><rect x="3" y="6" width="34" height="6" rx="3" fill="#5d6a75"/><path d="M9 18l5 4-5 4" stroke="#b9f0cf" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M17 27h10" stroke="#b9f0cf" stroke-width="2.5" stroke-linecap="round"/></symbol>
+ <symbol id="ilnk" viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" rx="7" fill="#f6c443"/><path d="M5 12h30" stroke="#e0a92a" stroke-width="2"/><rect x="5" y="23" width="12" height="12" rx="2" fill="#fff"/><path d="M8 32l6-6m-4 0h4v4" stroke="#1240e0" stroke-width="2" fill="none" stroke-linecap="round"/></symbol>
+</svg>
+
+<main class="band">
+ <div class="wrap steps">
+
+  <article class="step">
+   <div class="num">1</div>
+   <div>
+    <h2><span lang="hu">Előkészítés</span><span lang="en">Get ready</span> <span class="when"><span lang="hu">egyszer</span><span lang="en">once</span></span></h2>
+    <ul>
+     <li><span lang="hu">Töltsd le a <a href="#kit">mentőkészletet</a> (egy zip), és csomagold ki egy állandó helyre, például <code>Dokumentumok\Mentokeszlet</code>. Ott is maradjon: az asztali parancsikonok erre mutatnak.</span><span lang="en">Download the <a href="#kit">backup kit</a> (one zip) and unzip it somewhere it can stay, for example <code>Documents\Backup-kit</code>. Leave it there: the desktop shortcuts point to it.</span></li>
+    </ul>
+    <div class="dbl"><svg><use href="#icmd"/></svg><div>0 - Install tools.cmd<small><span lang="hu">dupla kattintás: felteszi a Gitet (ez kell), és egyenként felkínálja a <a href="#coding">kódoláshoz való eszközöket</a></span><span lang="en">double-click: installs Git (needed) and offers the <a href="#coding">coding tools</a> one by one</span></small></div></div>
+    <p><span lang="hu">Minden kérdésre Enter = igen, <code>n</code> + Enter = nem. A végén zárd be az ablakot: az új programok csak egy új ablakban látszanak.</span><span lang="en">For each question Enter = yes, <code>n</code> + Enter = no. Close the window at the end: new programs only show up in a new window.</span></p>
+   </div>
+  </article>
+
+  <article class="step">
+   <div class="num">2</div>
+   <div>
+    <h2><span lang="hu">Készítsd el a kulcsodat</span><span lang="en">Make your key</span> <span class="when"><span lang="hu">egyszer</span><span lang="en">once</span></span></h2>
+    <div class="dbl"><svg><use href="#icmd"/></svg><div>1 - Make key.cmd<small><span lang="hu">dupla kattintás</span><span lang="en">double-click</span></small></div></div>
+    <p><span lang="hu">Kiír egy sort, ami így kezdődik: <code>ssh-ed25519</code>, és már a vágólapon is van. <b>Ezt az egy sort küldd el a barátodnak</b>, nyugodtan chaten is: ez a kulcs nyilvános fele.</span><span lang="en">It prints one line starting with <code>ssh-ed25519</code>, and it's already on the clipboard. <b>Send that one line to your friend</b>, chat is fine: it's the public half of the key.</span></p>
+    <div class="warn"><b><span lang="hu">Titkos marad:</span><span lang="en">Keep private:</span></b> <span lang="hu">a <code>backup_key</code> fájl (a <code>.pub</code> nélküli) a <code>C:\Users\&lt;neved&gt;\.ssh</code> mappában. Aki megkapja, az tud írni a tárolódba. Soha ne küldd el e-mailben vagy chaten.</span><span lang="en">the <code>backup_key</code> file (the one without <code>.pub</code>) in <code>C:\Users\&lt;you&gt;\.ssh</code>. Whoever has it can write to your repo. Never send it by email or chat.</span></div>
+   </div>
+  </article>
+
+  <article class="step">
+   <div class="num wait">3</div>
+   <div>
+    <h2><span lang="hu">Várd meg, hogy a barátod hozzáadja</span><span lang="en">Wait for your friend to add it</span></h2>
+    <p><span lang="hu">Ő felteszi a kulcsodat a tárolóra, és szól, ha kész. Addig a mentés <span class="err">Permission denied</span> hibát adna.</span><span lang="en">They put your key on the repo and tell you when it's done. Until then a backup would fail with <span class="err">Permission denied</span>.</span></p>
+    <div class="owner"><b><span lang="hu">A tároló gazdájának:</span><span lang="en">For the repo owner:</span></b> <span lang="hu">Alonne-git → Settings → Deploy keys → Add deploy key → a sor beillesztése → pipáld be: <b>Allow write access</b> → Add key.</span><span lang="en">Alonne-git → Settings → Deploy keys → Add deploy key → paste the line → tick <b>Allow write access</b> → Add key.</span></div>
+   </div>
+  </article>
+
+  <article class="step">
+   <div class="num">4</div>
+   <div>
+    <h2><span lang="hu">Az első mentés</span><span lang="en">Your first backup</span></h2>
+    <div class="dbl"><svg><use href="#icmd"/></svg><div>2 - Backup.cmd<small><span lang="hu">dupla kattintás</span><span lang="en">double-click</span></small></div></div>
+    <p><span lang="hu">Megkérdezi, melyik mappát mentse: <b>húzd bele a munkamappádat az ablakba</b>, aztán Enter. Ezt megjegyzi, többet nem kérdezi. Ezután ezt látod: a kimaradt nagy fájlok listáját (ha van), <code>Saving … file(s)</code>, <code>Uploading…</code>, végül <span class="ok">Done. The backup is on GitHub.</span> Sok fájlnál az első alkalom pár percig tarthat.</span><span lang="en">It asks which folder to back up: <b>drag your work folder into the window</b>, then press Enter. It remembers it and won't ask again. Then you'll see a list of any files that are too big, <code>Saving … file(s)</code>, <code>Uploading…</code>, and finally <span class="ok">Done. The backup is on GitHub.</span> With many files the first run can take a few minutes.</span></p>
+    <p><span lang="hu">Az első sikeres mentés után két parancsikon jelenik meg az asztalodon:</span><span lang="en">After the first successful backup, two shortcuts appear on your desktop:</span></p>
+    <div class="files">
+     <div class="dbl" style="margin:0"><svg><use href="#ilnk"/></svg><div>Backup my work<small><span lang="hu">mentés + feltöltés</span><span lang="en">save + upload</span></small></div></div>
+     <div class="dbl" style="margin:0"><svg><use href="#ilnk"/></svg><div>Get latest work<small><span lang="hu">a legfrissebb letöltése</span><span lang="en">download the newest</span></small></div></div>
+    </div>
+   </div>
+  </article>
+
+  <article class="step">
+   <div class="num">5</div>
+   <div>
+    <h2><span lang="hu">Minden további mentés</span><span lang="en">Every backup after that</span> <span class="when"><span lang="hu">amikor csak akarod</span><span lang="en">whenever you like</span></span></h2>
+    <div class="dbl"><svg><use href="#ilnk"/></svg><div>Backup my work<small><span lang="hu">dupla kattintás az asztalon</span><span lang="en">double-click on the desktop</span></small></div></div>
+    <p><span lang="hu">Csak azt tölti fel, ami változott, és minden mentés külön pont marad az előzményben, így egy régebbi állapot is visszahozható. Ha semmi nem változott: <code>Nothing changed since the last backup.</code></span><span lang="en">It uploads only what changed, and every backup stays a separate point in the history, so an older state can be brought back too. If nothing changed: <code>Nothing changed since the last backup.</code></span></p>
+   </div>
+  </article>
+
+  <article class="step">
+   <div class="num">6</div>
+   <div>
+    <h2><span lang="hu">Másik gépen, másik Claude-fiókkal</span><span lang="en">On another computer or Claude login</span></h2>
+    <ul>
+     <li><span lang="hu">Telepítsd ott is a Gitet, és csomagold ki ott is a készletet.</span><span lang="en">Install Git there too, and unzip the kit there too.</span></li>
+     <li><span lang="hu">Másold át a két kulcsfájlt (<code>backup_key</code> és <code>backup_key.pub</code>) a régi gép <code>C:\Users\&lt;neved&gt;\.ssh</code> mappájából ugyanide az újon. <b>Pendrive-val</b>, ne e-mailben.</span><span lang="en">Copy the two key files (<code>backup_key</code> and <code>backup_key.pub</code>) from <code>C:\Users\&lt;you&gt;\.ssh</code> on the old computer into the same place on the new one. <b>Use a USB stick</b>, not email.</span></li>
+    </ul>
+    <div class="dbl"><svg><use href="#icmd"/></svg><div>4 - Restore on new PC.cmd<small><span lang="hu">dupla kattintás, aztán add meg egy még nem létező mappa helyét, pl. D:\Munka</span><span lang="en">double-click, then type a folder that doesn't exist yet, e.g. D:\Work</span></small></div></div>
+    <p><span lang="hu">Letölti az egészet, és ezen a gépen is kirakja a két asztali parancsikont. Nyisd meg a mappát a Claude Code-ban, bármelyik Claude-fiókoddal: ugyanazok a fájlok.</span><span lang="en">It downloads everything and puts the two desktop shortcuts on this computer too. Open the folder in Claude Code with whichever Claude login you like: the files are the same.</span></p>
+    <p><b><span lang="hu">Ha két gépen is dolgozol:</span><span lang="en">If you work on both computers:</span></b> <span lang="hu">kezdés előtt <b>Get latest work</b>, a végén <b>Backup my work</b>.</span><span lang="en"><b>Get latest work</b> before you start, <b>Backup my work</b> when you finish.</span></p>
+   </div>
+  </article>
+ </div>
+</main>
+
+<section class="band" style="padding-top:0">
+ <div class="wrap two">
+  <div class="box">
+   <h3><span lang="hu">Ami kimarad a mentésből</span><span lang="en">What the backup leaves out</span></h3>
+   <ul>
+    <li><span lang="hu">Jelszavak és kulcsok: <code>.env</code>, <code>*.pem</code>, <code>*.key</code>, <code>id_rsa</code>, <code>*.kdbx</code>, <code>credentials*.json</code>.</span><span lang="en">Passwords and keys: <code>.env</code>, <code>*.pem</code>, <code>*.key</code>, <code>id_rsa</code>, <code>*.kdbx</code>, <code>credentials*.json</code>.</span></li>
+    <li><span lang="hu">95 MB-nál nagyobb fájlok, mert a GitHub 100 MB felett nem fogadja el őket. A mentés kiírja a listát: ezeket mentsd máshová (pendrive, felhő).</span><span lang="en">Files over 95 MB, because GitHub refuses anything over 100 MB. The backup lists them: save those another way (USB stick, cloud drive).</span></li>
+    <li><span lang="hu"><code>node_modules</code>, <code>Thumbs.db</code>, <code>desktop.ini</code> és az Office ideiglenes <code>~$</code> fájljai.</span><span lang="en"><code>node_modules</code>, <code>Thumbs.db</code>, <code>desktop.ini</code> and Office's temporary <code>~$</code> files.</span></li>
+    <li><span lang="hu">Egy teljes meghajtót vagy a teljes felhasználói mappádat nem hajlandó menteni: mindig magát a munkamappát add meg.</span><span lang="en">It refuses a whole drive or your whole user folder: always give the work folder itself.</span></li>
+   </ul>
+  </div>
+  <div class="box">
+   <h3><span lang="hu">Ha valami nem megy</span><span lang="en">If something goes wrong</span></h3>
+   <ul>
+    <li><span class="err">Git is not installed</span> <span lang="hu">Futtasd a <b>0 - Install tools.cmd</b>-t (1. lépés), aztán próbáld újra.</span><span lang="en">Run <b>0 - Install tools.cmd</b> (step 1), then try again.</span></li>
+    <li><span class="err">winget is missing</span> <span lang="hu">Telepítsd a Microsoft Store-ból az „Alkalmazástelepítő” (App Installer) alkalmazást, vagy frissítsd a Windowst.</span><span lang="en">Install “App Installer” from the Microsoft Store, or update Windows.</span></li>
+    <li><span class="err">Permission denied (publickey)</span> <span lang="hu">A kulcs még nincs a tárolón (3. lépés), vagy ezen a gépen nincsenek ott a kulcsfájlok (6. lépés).</span><span lang="en">The key isn't on the repo yet (step 3), or this computer doesn't have the key files (step 6).</span></li>
+    <li><span class="err">rejected … fetch first</span> <span lang="hu">A másik gépről már újabbat mentettél: előbb <b>Get latest work</b>, aztán újra <b>Backup my work</b>.</span><span lang="en">You saved something newer from the other computer: run <b>Get latest work</b> first, then <b>Backup my work</b> again.</span></li>
+    <li><span class="err">Not possible to fast-forward</span> <span lang="hu">Mindkét gépen változtattál a legutóbbi mentés óta. Ne törölj semmit: szólj a barátodnak, ő összefésüli.</span><span lang="en">You changed things on both computers since the last backup. Don't delete anything: ask your friend, they'll merge it.</span></li>
+    <li><span class="err">already exists</span> <span lang="hu">Visszaállításnál (6. lépés) egy még nem létező mappát adj meg.</span><span lang="en">When restoring (step 6), give a folder that doesn't exist yet.</span></li>
+   </ul>
+  </div>
+ </div>
+</section>
+
+<section class="band script" id="kit">
+ <div class="wrap">
+  <h2><span lang="hu">A mentőkészlet</span><span lang="en">The backup kit</span></h2>
+  <p><span lang="hu">Hat fájl egy zipben. A <code>.cmd</code> fájlok csak elindítják a szkriptet, minden munkát a <code>backup-setup.ps1</code> végez; bele is nézhetsz, mielőtt futtatod.</span><span lang="en">Six files in one zip. The <code>.cmd</code> files only start the script; <code>backup-setup.ps1</code> does all the work, and you can read it before running it.</span></p>
+  <div class="files">
+   <div class="fi"><b>0 - Install tools.cmd</b><span lang="hu">Git + kódoló eszközök</span><span lang="en">Git + coding tools</span></div>
+   <div class="fi"><b>1 - Make key.cmd</b><span lang="hu">kulcs készítése (egyszer)</span><span lang="en">make the key (once)</span></div>
+   <div class="fi"><b>2 - Backup.cmd</b><span lang="hu">mentés + feltöltés</span><span lang="en">save + upload</span></div>
+   <div class="fi"><b>3 - Get latest.cmd</b><span lang="hu">a legfrissebb letöltése</span><span lang="en">download the newest</span></div>
+   <div class="fi"><b>4 - Restore on new PC.cmd</b><span lang="hu">visszaállítás másik gépen</span><span lang="en">restore on another computer</span></div>
+   <div class="fi"><b>backup-setup.ps1</b><span lang="hu">maga a szkript</span><span lang="en">the script itself</span></div>
+  </div>
+  <div class="row">
+   <button class="btn big" id="dl" type="button" disabled><span lang="hu">Készlet letöltése (.zip)</span><span lang="en">Download the kit (.zip)</span></button>
+   <span id="msg" aria-live="polite"></span>
+  </div>
+  <details><summary><span lang="hu">Ha a letöltés nem megy: a fájlok egyenként, másoláshoz</span><span lang="en">If the download doesn't work: the files one by one, to copy</span></summary>
+   <p class="foot"><span lang="hu">Mindegyiket: Másolás → Jegyzettömb → beillesztés → Mentés másként, pontosan a fenti névvel, fájltípus „Minden fájl”, egy közös mappába.</span><span lang="en">For each one: Copy → Notepad → paste → Save as, with exactly the name shown, type “All files”, all into one folder.</span></p>
+   <div id="manual"></div>
+  </details>
+  <details><summary><span lang="hu">Kézzel, parancssorból</span><span lang="en">By hand, from the command line</span></summary>
+   <div class="cmd"><pre><code>powershell -ExecutionPolicy Bypass -File .\backup-setup.ps1 push -Folder "D:\Munka"</code></pre><button class="btn" type="button" data-copy>Copy</button></div>
+   <p class="foot"><span lang="hu">A <code>push</code> helyett: <code>key</code>, <code>pull</code>, <code>clone</code> vagy <code>shortcuts</code> (az asztali parancsikonok újra).</span><span lang="en">In place of <code>push</code>: <code>key</code>, <code>pull</code>, <code>clone</code> or <code>shortcuts</code> (make the desktop shortcuts again).</span></p>
+  </details>
+  <p class="foot"><span lang="hu">Tároló:</span><span lang="en">Repo:</span> <code>git@github.com:webagoly-work/Alonne-git.git</code></p>
+ </div>
+</section>
+
+<section class="band" id="coding">
+ <div class="wrap">
+  <h2><span lang="hu">Kódolás Claude-dal a saját gépeden</span><span lang="en">Coding with Claude on your own computer</span></h2>
+  <p><span lang="hu">Ha szeretnéd, hogy Claude közvetlenül a munkamappádban dolgozzon, a <b>0 - Install tools.cmd</b> ezt a csomagot kínálja fel. Mindegyiknél te döntesz, a Windows saját telepítőjével (winget) jön, a hivatalos csomagból.</span><span lang="en">If you want Claude to work right in your work folder, <b>0 - Install tools.cmd</b> offers this pack. You decide on each one; they come through Windows' own installer (winget), from the official packages.</span></p>
+  <div class="pgrid">
+   <div class="fi"><b>Git for Windows</b><span lang="hu">kell: a mentéshez, és a Claude Code ezzel futtat parancsokat</span><span lang="en">needed: for the backup, and Claude Code runs commands through it</span></div>
+   <div class="fi"><b>Claude Code</b><span lang="hu">Claude a terminálban, a saját mappáidban (hivatalos telepítő a claude.ai-ról)</span><span lang="en">Claude in your terminal, in your own folders (official installer from claude.ai)</span></div>
+   <div class="fi"><b>Node.js (LTS)</b><span lang="hu">JavaScript projektek és npm; sok Claude-bővítmény (MCP) ezt használja</span><span lang="en">JavaScript projects and npm; many Claude add-ons (MCP) use it</span></div>
+   <div class="fi"><b>Python 3.13</b><span lang="hu">Python projektek és szkriptek</span><span lang="en">Python projects and scripts</span></div>
+   <div class="fi"><b>Visual Studio Code</b><span lang="hu">kódszerkesztő, van hozzá Claude Code bővítmény</span><span lang="en">code editor, with a Claude Code extension</span></div>
+   <div class="fi"><b>Windows Terminal</b><span lang="hu">jobb terminálablak, fülekkel</span><span lang="en">a better terminal window, with tabs</span></div>
+   <div class="fi"><b>PowerShell 7</b><span lang="hu">a modern PowerShell</span><span lang="en">the modern PowerShell</span></div>
+   <div class="fi"><b>7-Zip</b><span lang="hu">zip, 7z, rar kicsomagolás</span><span lang="en">opens zip, 7z and rar</span></div>
+  </div>
+  <div class="two" style="margin-top:20px">
+   <div class="box">
+    <h3><span lang="hu">Indítás</span><span lang="en">Starting it</span></h3>
+    <p><span lang="hu">Nyisd meg a munkamappádat a Fájlkezelőben, kattints a címsorba, írd be: <code>powershell</code>, Enter. Az ablakba írd be:</span><span lang="en">Open your work folder in File Explorer, click the address bar, type <code>powershell</code>, press Enter. In that window type:</span></p>
+    <div class="cmd"><pre><code>claude</code></pre><button class="btn" type="button" data-copy>Copy</button></div>
+    <p><span lang="hu">Az első alkalommal a böngészőben jelentkezel be a Claude-fiókoddal: bármelyikkel, a másik gépen a másikkal is.</span><span lang="en">The first time, you sign in to your Claude account in the browser: either of your accounts, the other one on the other computer if you like.</span></p>
+   </div>
+   <div class="box">
+    <h3><span lang="hu">Jó tudni</span><span lang="en">Good to know</span></h3>
+    <ul>
+     <li><span lang="hu">A Claude Code fizetős Claude-csomagot kér (Pro vagy magasabb); az ingyenes csomag nem tartalmazza.</span><span lang="en">Claude Code needs a paid Claude plan (Pro or higher); the free plan doesn't include it.</span></li>
+     <li><span lang="hu">Terminál helyett ablakosan is megy: a Claude asztali alkalmazás (<a href="https://claude.ai/download">claude.ai/download</a>) „Code” lapja ugyanezt tudja.</span><span lang="en">Prefer windows to a terminal? The Claude desktop app (<a href="https://claude.ai/download">claude.ai/download</a>) does the same in its Code tab.</span></li>
+     <li><span lang="hu">Mielőtt Claude-dal nagyot változtatsz, ments egyet (<b>Backup my work</b>): így bármikor visszaállhatsz.</span><span lang="en">Before a big change with Claude, run a backup (<b>Backup my work</b>): then you can always go back.</span></li>
+     <li><span lang="hu">Részletek: <a href="https://code.claude.com/docs/en/setup">code.claude.com/docs</a></span><span lang="en">Details: <a href="https://code.claude.com/docs/en/setup">code.claude.com/docs</a></span></li>
+    </ul>
+   </div>
+  </div>
+ </div>
+</section>
+<section class="band" id="programs">
+ <div class="wrap">
+  <h2><span lang="hu">Hasznos programok</span><span lang="en">Useful programs</span></h2>
+  <p><span lang="hu">Mind ingyenes. Mindegyik a saját hivatalos oldalára mutat: onnan töltsd le, ne letöltőoldalakról, mert azok gyakran kéretlen programot csomagolnak mellé.</span><span lang="en">All free. Each one links to its own official site: download it there, not from download sites, which often bundle unwanted extras.</span></p>
+  <div class="pgroup"><h3><span lang="hu">Mindennapi</span><span lang="en">Everyday</span></h3><div class="pgrid">
+   <a class="pc" href="https://notepad-plus-plus.org/downloads/" target="_blank" rel="noopener"><b>Notepad++</b><span lang="hu">Gyors szövegszerkesztő a Jegyzettömb helyett.</span><span lang="en">Fast text editor in place of Notepad.</span></a>
+   <a class="pc" href="https://www.7-zip.org/" target="_blank" rel="noopener"><b>7-Zip</b><span lang="hu">Zip, rar, 7z ki- és becsomagolása.</span><span lang="en">Opens and makes zip, rar and 7z files.</span></a>
+   <a class="pc" href="https://www.voidtools.com/downloads/" target="_blank" rel="noopener"><b>Everything</b><span lang="hu">Bármelyik fájlt megtalálja a gépen, gépelés közben.</span><span lang="en">Finds any file on the computer as you type.</span></a>
+   <a class="pc" href="https://www.sumatrapdfreader.org/download-free-pdf-viewer" target="_blank" rel="noopener"><b>SumatraPDF</b><span lang="hu">Gyors, könnyű PDF-olvasó.</span><span lang="en">Fast, light PDF reader.</span></a>
+   <a class="pc" href="https://www.videolan.org/vlc/" target="_blank" rel="noopener"><b>VLC</b><span lang="hu">Minden videót és hangot lejátszik.</span><span lang="en">Plays every video and audio file.</span></a>
+   <a class="pc" href="https://getsharex.com/" target="_blank" rel="noopener"><b>ShareX</b><span lang="hu">Képernyőkép és képernyővideó egy gombnyomással.</span><span lang="en">Screenshots and screen recordings in one keypress.</span></a>
+   <a class="pc" href="https://keepassxc.org/download/" target="_blank" rel="noopener"><b>KeePassXC</b><span lang="hu">Jelszókezelő, titkosítva a saját gépeden.</span><span lang="en">Password manager, encrypted on your own computer.</span></a>
+  </div></div>
+  <div class="pgroup"><h3><span lang="hu">Gépkarbantartás</span><span lang="en">PC care</span></h3><div class="pgrid">
+   <a class="pc" href="https://diskanalyzer.com/download" target="_blank" rel="noopener"><b>WizTree</b><span lang="hu">Másodpercek alatt megmutatja, mi tölti meg a lemezt.</span><span lang="en">Shows in seconds what fills your disk.</span></a>
+   <a class="pc" href="https://crystalmark.info/en/software/crystaldiskinfo/" target="_blank" rel="noopener"><b>CrystalDiskInfo</b><span lang="hu">Jól van-e a merevlemez vagy SSD. Ha sárga vagy piros: ments!</span><span lang="en">Is your drive healthy? Yellow or red means: back up now.</span></a>
+   <a class="pc" href="https://www.hwinfo.com/download/" target="_blank" rel="noopener"><b>HWiNFO</b><span lang="hu">Hőmérsékletek és a teljes hardverlista.</span><span lang="en">Temperatures and a full hardware list.</span></a>
+   <a class="pc" href="https://patchmypc.com/home-updater" target="_blank" rel="noopener"><b>Patch My PC Home Updater</b><span lang="hu">A gyakori programok frissítése egyszerre.</span><span lang="en">Updates common programs all at once.</span></a>
+   <a class="pc" href="https://www.bcuninstaller.com/" target="_blank" rel="noopener"><b>Bulk Crap Uninstaller</b><span lang="hu">Felesleges programok eltávolítása, maradékokkal együtt.</span><span lang="en">Removes unwanted programs, leftovers included.</span></a>
+   <a class="pc" href="https://www.oo-software.com/en/shutup10" target="_blank" rel="noopener"><b>O&amp;O ShutUp10++</b><span lang="hu">A Windows adatvédelmi beállításai egy helyen.</span><span lang="en">Windows' privacy settings in one place.</span></a>
+  </div></div>
+  <div class="pgroup"><h3><span lang="hu">Biztonság</span><span lang="en">Safety</span></h3><div class="pgrid">
+   <a class="pc" href="https://www.emsisoft.com/en/home/emergency-kit/" target="_blank" rel="noopener"><b>Emsisoft Emergency Kit</b><span lang="hu">Második vírusellenőrzés, telepítés nélkül.</span><span lang="en">A second-opinion virus scan, no install.</span></a>
+   <a class="pc" href="https://learn.microsoft.com/defender-endpoint/safety-scanner-download" target="_blank" rel="noopener"><b>Microsoft Safety Scanner</b><span lang="hu">A Microsoft egyszeri vírusellenőrzője.</span><span lang="en">Microsoft's one-off virus scanner.</span></a>
+   <a class="pc" href="https://sandboxie-plus.com/" target="_blank" rel="noopener"><b>Sandboxie-Plus</b><span lang="hu">Gyanús programot dobozban futtat, a változásai törölhetők.</span><span lang="en">Runs a doubtful program in a box whose changes can be wiped.</span></a>
+  </div></div>
+  <div class="pgroup"><h3><span lang="hu">Segítség és mentés</span><span lang="en">Help and rescue</span></h3><div class="pgrid">
+   <a class="pc" href="https://rustdesk.com/" target="_blank" rel="noopener"><b>RustDesk</b><span lang="hu">Távsegítség: a barátod rá tud nézni a gépedre, ha engeded.</span><span lang="en">Remote help: your friend can look at your screen when you allow it.</span></a>
+   <a class="pc" href="https://www.nirsoft.net/utils/product_cd_key_viewer.html" target="_blank" rel="noopener"><b>ProduKey</b><span lang="hu">Kiolvassa a Windows és Office kulcsot újratelepítés előtt.</span><span lang="en">Reads your Windows and Office keys before a reinstall.</span></a>
+   <a class="pc" href="https://rufus.ie/" target="_blank" rel="noopener"><b>Rufus</b><span lang="hu">Telepítő pendrive készítése Windows ISO-ból.</span><span lang="en">Makes an install USB stick from a Windows ISO.</span></a>
+   <a class="pc" href="https://www.ventoy.net/" target="_blank" rel="noopener"><b>Ventoy</b><span lang="hu">Több ISO egy pendrive-on: csak rá kell másolni.</span><span lang="en">Many ISOs on one USB stick: just copy them on.</span></a>
+  </div></div>
+ </div>
+</section>
+<script type="text/plain" data-name="0 - Install tools.cmd">
+@echo off
+title Install tools
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0backup-setup.ps1" tools
+echo.
+pause
+</script>
+<script type="text/plain" data-name="1 - Make key.cmd">
+@echo off
+title Make key
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0backup-setup.ps1" key
+echo.
+pause
+</script>
+<script type="text/plain" data-name="2 - Backup.cmd">
+@echo off
+title Backup
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0backup-setup.ps1" push
+echo.
+pause
+</script>
+<script type="text/plain" data-name="3 - Get latest.cmd">
+@echo off
+title Get latest
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0backup-setup.ps1" pull
+echo.
+pause
+</script>
+<script type="text/plain" data-name="4 - Restore on new PC.cmd">
+@echo off
+title Restore on new PC
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0backup-setup.ps1" clone
+echo.
+pause
+</script>
+<script type="text/plain" data-name="backup-setup.ps1">
+# backup-setup.ps1 - back up a work folder to a private GitHub repo with a deploy key.
+# No GitHub account needed on this side: the repo belongs to a friend, and access is one
+# SSH key that works for that one repo only. Needs Git for Windows (https://git-scm.com).
+#
+# Easiest: double-click the .cmd files next to this script.
+#   0 - Install tools.cmd        installs Git (needed) and, if you want, the tools for coding with Claude
+#   1 - Make key.cmd            once: makes the key, shows the line to send to your friend
+#   2 - Backup.cmd               first time asks for your work folder; then saves + uploads
+#   3 - Get latest.cmd           before working on a second computer: download the newest
+#   4 - Restore on new PC.cmd    on another computer: download everything into a new folder
+# The first successful backup or restore puts "Backup" and "Get latest" shortcuts on the Desktop.
+#
+# Or by hand:  powershell -ExecutionPolicy Bypass -File backup-setup.ps1 <tools|key|push|pull|clone|shortcuts> [-Folder X] [-Repo Y]
+#
+# Keep %USERPROFILE%\.ssh\backup_key (the file WITHOUT .pub) private: whoever has it can push.
+
+param(
+  [Parameter(Position = 0, Mandatory = $true)][ValidateSet('tools', 'key', 'push', 'pull', 'clone', 'shortcuts')][string]$Step,
+  [string]$Folder,
+  [string]$Repo,
+  [string]$Message = ("Backup " + (Get-Date -Format 'yyyy-MM-dd HH:mm')),
+  [switch]$NoShortcut,
+  [switch]$DryRun
+)
+$ErrorActionPreference = 'Stop'
+
+$DefaultRepo = 'git@github.com:webagoly-work/Alonne-git.git'
+$Here    = $PSScriptRoot
+$Config  = Join-Path $Here 'backup-config.json'
+$sshDir  = Join-Path $env:USERPROFILE '.ssh'
+$keyPath = Join-Path $sshDir 'backup_key'
+$keyFwd  = $keyPath -replace '\\', '/'
+$sshCmd  = "ssh -i `"$keyFwd`" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+
+# git writes normal progress to stderr; Windows PowerShell would treat that as an error, so only the exit code counts.
+function Invoke-Git {
+  $ErrorActionPreference = 'Continue'
+  & git.exe @args 2>&1 | ForEach-Object { "$_" }
+  if ($LASTEXITCODE -ne 0) { throw "git $($args -join ' ') failed" }
+}
+
+function Read-Config {
+  if (Test-Path $Config) {
+    $c = Get-Content $Config -Raw | ConvertFrom-Json
+    if ($c.format -ne 'backup-kit-config') { throw "$Config is not a backup-kit config file." }
+    return $c
+  }
+  return $null
+}
+function Save-Config($f, $r) {
+  $o = [ordered]@{ format = 'backup-kit-config'; version = 1; folder = $f; repo = $r }
+  ($o | ConvertTo-Json) | Set-Content -LiteralPath $Config -Encoding utf8
+}
+function Ask-Folder($question) {
+  Write-Host ''
+  Write-Host $question
+  Write-Host '(tip: drag the folder into this window, then press Enter)'
+  $a = (Read-Host 'Folder').Trim().Trim('"').Trim("'")
+  if (-not $a) { throw 'No folder given.' }
+  return $a
+}
+function Resolve-Settings([switch]$ForClone) {
+  $c = Read-Config
+  if (-not $script:Repo) { $script:Repo = if ($c -and $c.repo) { $c.repo } else { $DefaultRepo } }
+  if (-not $script:Folder) {
+    if (-not $ForClone -and $c -and $c.folder) { $script:Folder = $c.folder }
+    elseif ($ForClone) { $script:Folder = Ask-Folder 'Where should the work go? Give a NEW folder (it must not exist yet), e.g. D:\Work' }
+    else { $script:Folder = Ask-Folder 'Which folder do you want to back up? e.g. D:\Work' }
+  }
+}
+function New-Shortcuts {
+  if ($NoShortcut) { return }
+  $desk = [Environment]::GetFolderPath('Desktop')
+  $ws = New-Object -ComObject WScript.Shell
+  foreach ($s in @(@('Backup my work', '2 - Backup.cmd'), @('Get latest work', '3 - Get latest.cmd'))) {
+    $target = Join-Path $Here $s[1]
+    if (-not (Test-Path $target)) { continue }
+    $lnk = $ws.CreateShortcut((Join-Path $desk ($s[0] + '.lnk')))
+    $lnk.TargetPath = $target
+    $lnk.WorkingDirectory = $Here
+    $lnk.Save()
+  }
+  Write-Host "Desktop shortcuts: 'Backup my work' and 'Get latest work'." -ForegroundColor Green
+}
+
+if ($Step -ne 'tools' -and -not (Get-Command git -ErrorAction SilentlyContinue)) {
+  throw "Git is not installed: run '0 - Install tools.cmd' (or get it from https://git-scm.com), then run this again."
+}
+
+# The coding tool pack, installed with winget (Windows' own package manager) from each tool's official package.
+$Tools = @(
+  @{ id = 'Git.Git';                    name = 'Git for Windows';    why = 'needed for the backup kit, and Claude Code uses its Git Bash'; need = $true },
+  @{ id = 'Microsoft.WindowsTerminal';  name = 'Windows Terminal';   why = 'a better terminal window, with tabs' },
+  @{ id = 'Microsoft.PowerShell';       name = 'PowerShell 7';       why = 'the modern PowerShell' },
+  @{ id = 'OpenJS.NodeJS.LTS';          name = 'Node.js (LTS)';      why = 'JavaScript projects and npm; many Claude add-ons (MCP servers) need it' },
+  @{ id = 'Python.Python.3.13';         name = 'Python 3.13';        why = 'Python projects and scripts' },
+  @{ id = 'Microsoft.VisualStudioCode'; name = 'Visual Studio Code'; why = 'code editor; Claude Code has an extension for it' },
+  @{ id = '7zip.7zip';                  name = '7-Zip';              why = 'opens zip, 7z and rar files' }
+)
+
+function Ask-Yes($q) {
+  if ($DryRun) { Write-Host "$q [Y/n] (dry run: yes)"; return $true }
+  $a = (Read-Host "$q [Y/n]").Trim().ToLower()
+  return ($a -eq '' -or $a -eq 'y' -or $a -eq 'yes' -or $a -eq 'i' -or $a -eq 'igen')
+}
+function Test-Winget($id) {
+  $ErrorActionPreference = 'Continue'
+  & winget.exe list --id $id -e --source winget --disable-interactivity 2>&1 | Out-Null
+  return ($LASTEXITCODE -eq 0)
+}
+
+switch ($Step) {
+
+  'tools' {
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+      throw "winget is missing. Install 'App Installer' from the Microsoft Store (or update Windows), then run this again."
+    }
+    Write-Host 'Coding tools. Each one is installed from its official package; you can say no to any of them.' -ForegroundColor Green
+    Write-Host '(Windows may ask for permission for some installers: that is normal.)'
+    $done = @()
+    foreach ($t in $Tools) {
+      Write-Host ''
+      if (Test-Winget $t.id) { Write-Host "  [ok] $($t.name) is already installed."; continue }
+      Write-Host "  $($t.name): $($t.why)"
+      $q = if ($t.need) { "  Install $($t.name)? (needed)" } else { "  Install $($t.name)?" }
+      if (-not (Ask-Yes $q)) { continue }
+      $wargs = @('install', '--id', $t.id, '-e', '--source', 'winget')
+      if ($DryRun) { Write-Host "  would run: winget $($wargs -join ' ')"; $done += $t.name; continue }
+      $ErrorActionPreference = 'Continue'
+      & winget.exe @wargs
+      $ok = ($LASTEXITCODE -eq 0)
+      $ErrorActionPreference = 'Stop'
+      if ($ok) { $done += $t.name } else { Write-Host "  $($t.name) did not install (winget code $LASTEXITCODE). You can try again later." -ForegroundColor Yellow }
+    }
+
+    Write-Host ''
+    if (Get-Command claude -ErrorAction SilentlyContinue) {
+      Write-Host '  [ok] Claude Code is already installed.'
+    } else {
+      Write-Host '  Claude Code: Claude in your terminal, working in your own folders. Needs a paid Claude plan (Pro or higher).'
+      if (Ask-Yes '  Install Claude Code? (official installer from claude.ai)') {
+        if ($DryRun) { Write-Host '  would run: irm https://claude.ai/install.ps1 | iex'; $done += 'Claude Code' }
+        else {
+          $ErrorActionPreference = 'Continue'
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -Command 'irm https://claude.ai/install.ps1 | iex'
+          $ok = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = 'Stop'
+          if ($ok) { $done += 'Claude Code' } else { Write-Host '  Claude Code did not install. See https://code.claude.com/docs/en/setup' -ForegroundColor Yellow }
+        }
+      }
+    }
+
+    Write-Host ''
+    if ($done) { Write-Host ("Installed: " + ($done -join ', ')) -ForegroundColor Green }
+    Write-Host 'Close this window and open a NEW one before using what was just installed.'
+    Write-Host "Claude Code: open a terminal in your work folder, type  claude  and sign in in the browser."
+  }
+
+  'key' {
+    if (Test-Path $keyPath) {
+      Write-Host "A key already exists: $keyPath (kept, not overwritten)."
+    } else {
+      New-Item -ItemType Directory -Force $sshDir | Out-Null
+      & ssh-keygen -q -t ed25519 -f $keyPath -N '""' -C "backup deploy key $env:COMPUTERNAME"
+      if ($LASTEXITCODE -ne 0) { throw 'ssh-keygen failed' }
+    }
+    $pub = (Get-Content "$keyPath.pub" -Raw).Trim()
+    try { Set-Clipboard $pub; $clip = ' (it is already on the clipboard: just paste it)' } catch { $clip = '' }
+    Write-Host ''
+    Write-Host "Send this line to your friend$clip :" -ForegroundColor Green
+    Write-Host ''
+    Write-Host $pub
+    Write-Host ''
+  }
+
+  'push' {
+    if (-not (Test-Path $keyPath)) { throw "No key yet. Run '1 - Make key.cmd' first." }
+    Resolve-Settings
+    $Folder = (Resolve-Path $Folder).Path
+    if ($Folder -match '^[A-Za-z]:\\?$' -or $Folder -eq $env:USERPROFILE) {
+      throw 'Refusing to back up a whole drive or your whole user folder. Pick the work folder itself.'
+    }
+    Set-Location $Folder
+    $first = -not (Test-Path (Join-Path $Folder '.git'))
+    if ($first) { Invoke-Git init -b main | Out-Null }
+    Invoke-Git config core.sshCommand $sshCmd
+    Invoke-Git config core.longpaths true
+    if (-not (& git config user.name))  { Invoke-Git config user.name  $env:USERNAME }
+    if (-not (& git config user.email)) { Invoke-Git config user.email "$env:USERNAME@localhost" }
+    if (-not (& git remote)) { Invoke-Git remote add origin $Repo } else { Invoke-Git remote set-url origin $Repo }
+
+    # Keep secrets and files GitHub would refuse (100 MB limit) out of the repo.
+    $ignoreFile = Join-Path $Folder '.gitignore'
+    $ignore = @(); if (Test-Path $ignoreFile) { $ignore = Get-Content $ignoreFile }
+    $add = @()
+    foreach ($p in @('.env', '.env.*', '*.pem', '*.key', '*.pfx', '*.p12', 'id_rsa*', 'id_ed25519*', '*.kdbx',
+                     'credentials*.json', 'secrets*.*', 'Thumbs.db', 'desktop.ini', 'node_modules/', '~$*')) {
+      if ($ignore -notcontains $p) { $add += $p }
+    }
+    $big = Get-ChildItem -LiteralPath $Folder -Recurse -File -Force -ErrorAction SilentlyContinue |
+           Where-Object { $_.FullName -notlike "*\.git\*" -and $_.Length -gt 95MB }
+    foreach ($f in $big) {
+      $rel = '/' + ($f.FullName.Substring($Folder.Length).TrimStart('\') -replace '\\', '/')
+      if ($ignore -notcontains $rel) { $add += $rel }
+    }
+    if ($add.Count) { Add-Content -LiteralPath $ignoreFile -Value $add -Encoding utf8 }
+    if ($big) {
+      Write-Host 'Left out (over 95 MB, GitHub refuses them) - back these up another way:' -ForegroundColor Yellow
+      $big | ForEach-Object { Write-Host ('  {0:N0} MB  {1}' -f ($_.Length / 1MB), $_.FullName) }
+    }
+
+    Invoke-Git add -A
+    $staged = & git diff --cached --name-only
+    if ($staged) {
+      Write-Host "Saving $(@($staged).Count) changed file(s)..."
+      Invoke-Git commit -q -m $Message
+    } else {
+      Write-Host 'Nothing changed since the last backup.'
+    }
+    Write-Host 'Uploading...'
+    Invoke-Git push -u origin main
+    $hadConfig = Test-Path $Config
+    Save-Config $Folder $Repo
+    if (-not $hadConfig) { New-Shortcuts }
+    Write-Host 'Done. The backup is on GitHub.' -ForegroundColor Green
+  }
+
+  'pull' {
+    Resolve-Settings
+    Set-Location $Folder
+    Invoke-Git config core.sshCommand $sshCmd
+    Write-Host 'Getting the newest version...'
+    Invoke-Git pull --ff-only origin main
+    Write-Host 'Done. This folder is up to date.' -ForegroundColor Green
+  }
+
+  'clone' {
+    if (-not (Test-Path $keyPath)) { throw "Copy backup_key and backup_key.pub into $sshDir first." }
+    Resolve-Settings -ForClone
+    if (Test-Path $Folder) { throw "$Folder already exists; pick a new folder to restore into." }
+    Invoke-Git -c "core.sshCommand=$sshCmd" clone -b main $Repo $Folder
+    Set-Location $Folder
+    Invoke-Git config core.sshCommand $sshCmd
+    Save-Config (Resolve-Path $Folder).Path $Repo
+    New-Shortcuts
+    Write-Host "Restored into $Folder. From now on '2 - Backup.cmd' backs up this folder." -ForegroundColor Green
+  }
+
+  'shortcuts' { New-Shortcuts }
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+  const root = document.documentElement;
+  const files = [...document.querySelectorAll('script[data-name]')].map(s => ({ name: s.dataset.name, text: s.textContent.replace(/^\n/, '').replace(/\r?\n/g, '\r\n') }));
+  const T = { hu: { copy: 'Másolás', copied: 'Kimásolva', saved: 'Letöltve. Csomagold ki egy állandó helyre.', declined: 'A letöltés nem sikerült. Lent egyenként is kimásolhatod a fájlokat.', none: 'Itt a letöltés nem érhető el: lent egyenként kimásolhatod a fájlokat.' },
+              en: { copy: 'Copy', copied: 'Copied', saved: 'Downloaded. Unzip it somewhere it can stay.', declined: "The download didn't work. You can copy the files one by one below.", none: 'Downloads aren\u2019t available here: copy the files one by one below.' } };
+  let lang = 'hu';
+
+  const man = document.getElementById('manual');
+  man.innerHTML = files.map((f, i) => '<h3 style="margin-top:16px"><code></code></h3><div class="cmd"><pre style="max-height:260px"><code></code></pre><button class="btn" type="button" data-copy>Copy</button></div>').join('');
+  man.querySelectorAll('h3 code').forEach((c, i) => { c.textContent = files[i].name; });
+  man.querySelectorAll('pre code').forEach((c, i) => { c.textContent = files[i].text.replace(/\r\n/g, '\n'); });
+
+  const setLang = (l) => {
+    lang = l; root.dataset.lang = l; root.lang = l;
+    document.getElementById('l-hu').setAttribute('aria-pressed', String(l === 'hu'));
+    document.getElementById('l-en').setAttribute('aria-pressed', String(l === 'en'));
+    document.querySelectorAll('[data-copy]').forEach(b => { b.textContent = T[l].copy; });
+    try { localStorage.setItem('ag-lang', l); } catch (e) {}
+  };
+  document.getElementById('l-hu').addEventListener('click', () => setLang('hu'));
+  document.getElementById('l-en').addEventListener('click', () => setLang('en'));
+
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+    let ok = true;
+    try { await navigator.clipboard.writeText(b.parentElement.querySelector('pre').textContent); } catch (e) { ok = false; }
+    b.textContent = ok ? T[lang].copied : '\u2715';
+    setTimeout(() => { b.textContent = T[lang].copy; }, 1600);
+  }));
+
+  let saved = null;
+  try { saved = localStorage.getItem('ag-lang'); } catch (e) {}
+  setLang(saved === 'en' ? 'en' : 'hu');
+
+  const msg = document.getElementById('msg');
+  const dl = document.getElementById('dl');
+  let zipBlob = null;
+  if (window.JSZip) {
+    const z = new JSZip();
+    const dir = z.folder('Backup-kit');
+    files.forEach(f => dir.file(f.name, f.text));
+    z.generateAsync({ type: 'blob' }).then(b => { zipBlob = b; }).catch(() => {});
+  }
+  const use = window.claude && window.claude.use ? window.claude.use('downloads') : Promise.resolve(null);
+  use.then((downloads) => {
+    if (!downloads || !window.JSZip) { msg.textContent = T[lang].none; return; }
+    dl.disabled = false;
+    dl.addEventListener('click', async () => {
+      if (!zipBlob) return;
+      try {
+        await downloads.save({ filename: 'Backup-kit.zip', data: zipBlob });
+        msg.textContent = T[lang].saved;
+      } catch (e) {
+        msg.textContent = e && e.code === 'rate_limited' ? '…' : T[lang].declined;
+      }
+    });
+  }).catch(() => { msg.textContent = T[lang].none; });
+}
+</script>
+</body>
+</html>

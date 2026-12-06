@@ -1085,6 +1085,25 @@ window.VRG_ARCHIVE = {
    "file": "files/client-look-directions.html"
   },
   {
+   "id": "alonne-git-backup-guide",
+   "title": "Alonne-git backup guide",
+   "created": "2026-12-06",
+   "updated": "2026-12-06",
+   "lang": "hu",
+   "vrg": false,
+   "group": "Other",
+   "kind": "manual",
+   "summary": "Bilingual (HU/EN) step-by-step guide plus a double-click backup kit (zip) for backing up a friend's work folder to a private GitHub repo via a deploy key.",
+   "purpose": "Let a non-technical friend back up and restore his work without a GitHub account.",
+   "context": [
+    "Helping a friend move his work into git",
+    "Deploy-key access to webagoly-work/Alonne-git"
+   ],
+   "tags": [],
+   "file": "files/alonne-git-backup-guide.html",
+   "url": "https://claude.ai/artifact/2CPVN1wEw3hwN8fSGqCh9J"
+  },
+  {
    "id": "wire-detectives",
    "title": "Wire Detectives",
    "created": "2026-11-11",
