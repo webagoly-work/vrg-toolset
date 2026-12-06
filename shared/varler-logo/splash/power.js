@@ -1,9 +1,8 @@
 // Built by power-build.js from power-src.js + marks.js (logo v1, mark F). Do not edit by hand.
 /* Varler power ON / OFF — the studio-logo animation for VRG Desktop / Tablet / Mobile.
- * ON : black. The screen lifts to dark grey and the whole lamp is there in silhouette, the same black it was a moment
- *      ago: filament, lead wires and screw base in full black, the glass at 40 %. The coil ignites (a stutter, then
- *      red -> orange -> white-hot), the light presses on the glass and lights it from inside, the room brightens, and
- *      the image burns out to white. The glare settles into the logo (bulb + base, no leaves) and the two leaves grow
+ * ON : total black; the lamp is there but unseen, black on black. The coil ignites and runs red -> orange -> white-hot,
+ *      and its own light brings the scene out of the dark: the lead wires first, then the glass lit from inside, the
+ *      metal, the room around it; the image burns out to white. The glare settles into the logo (bulb + base, no leaves) and the two leaves grow
  *      out of the stem, one-two.
  * OFF: the finished logo on white. The filament flares alight inside the bulb and its blast of heat takes the leaves:
  *      they char at a ragged front running out from the coil and crumble to drifting embers and ash. The glare comes
@@ -28,14 +27,13 @@
   const GLASS_A = 0.4;                                   // the glass silhouette against the filament's full black
   // ON timeline in ms. Every phase is a [start, end] window; k(w, t) gives 0..1 inside it.
   const T = {
-    lift: [240, 760],       // black -> dark grey: the lamp's silhouette surfaces from the black it shares
-    heat: [1000, 1500],     // ignition stutter, then the coil runs red -> orange -> white-hot
-    glow: [1260, 1800],     // the light reaches the glass, lights it from inside, then the room
-    white: [1700, 2120],    // burn-out to white, outward from the globe
-    logo: [2330, 3060],     // the glare settles: the logo (bulb + base) comes into focus, warm grey -> ink
-    big: [3120, 3600],      // the large leaf grows out of the stem
-    small: [3330, 3760],    // then the small one
-    end: 4150
+    heat: [400, 900],       // the coil runs red -> orange -> white-hot, out of total black
+    glow: [660, 1200],      // its light reaches the glass, lights it from inside, then the room
+    white: [1100, 1520],    // burn-out to white, outward from the globe
+    logo: [1730, 2460],     // the glare settles: the logo (bulb + base) comes into focus, warm grey -> ink
+    big: [2520, 3000],      // the large leaf grows out of the stem
+    small: [2730, 3160],    // then the small one
+    end: 3550
   };
   const DURATION = T.end;
   // OFF timeline in ms.
@@ -181,13 +179,19 @@
     let zoom = opts.zoom == null ? 2.3 : opts.zoom;     // OFF's push-in on the coil (1 = no push-in)
     const ctx = canvas.getContext('2d');
     const sc = document.createElement('canvas');         // scratch layer for the cut-out marks
+    // soft light (halos, bloom, glow) is blurred at a quarter of the resolution and scaled up: a full-size canvas blur
+    // or shadow costs tens of ms a frame on a phone, which is what made the light-up stutter
+    const Q = 4, lo = document.createElement('canvas'), lo2 = document.createElement('canvas');
     let W = 0, H = 0, dpr = 1, S = 1, OX = 0, OY = 0, pattern = null;
     function size() {
       const r = canvas.getBoundingClientRect();
-      dpr = Math.min(2, root.devicePixelRatio || 1);
+      // at most ~1.1 M pixels: every full-screen pass costs per pixel, and a phone's dpr 2.6+ would make it 2-3x that
+      dpr = Math.min(2, root.devicePixelRatio || 1, Math.sqrt(1.1e6 / Math.max(1, r.width * r.height)));
       W = Math.max(1, Math.round(r.width * dpr)); H = Math.max(1, Math.round(r.height * dpr));
       if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
       if (sc.width !== W || sc.height !== H) { sc.width = W; sc.height = H; }
+      const lw = Math.ceil(W / Q), lh = Math.ceil(H / Q);
+      if (lo.width !== lw || lo.height !== lh) { lo.width = lo2.width = lw; lo.height = lo2.height = lh; }
       S = Math.min(W, H) * 0.5 / (BOX.y1 - BOX.y0);       // the logo is half the short side tall
       OX = W / 2 - (BOX.x0 + BOX.x1) / 2 * S; OY = H / 2 - (BOX.y0 + BOX.y1) / 2 * S;
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -222,6 +226,21 @@
       if (o.shadow) { ctx.shadowColor = o.shadow[0]; ctx.shadowBlur = o.shadow[1]; }
       ctx.drawImage(sc, 0, 0); ctx.restore();
     }
+    // draw(c) paints in device px onto the quarter-size layer (its transform is already scaled); sigma = blur in device px
+    function soft(sigma, alpha, draw) {
+      if (alpha <= 0.002) return;
+      const c = lo.getContext('2d'), c2 = lo2.getContext('2d');
+      c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, lo.width, lo.height);
+      c.setTransform(1 / Q, 0, 0, 1 / Q, 0, 0); draw(c);
+      c2.setTransform(1, 0, 0, 1, 0, 0); c2.clearRect(0, 0, lo2.width, lo2.height);
+      c2.filter = sigma / Q > 0.3 ? `blur(${(sigma / Q).toFixed(2)}px)` : 'none'; c2.drawImage(lo, 0, 0); c2.filter = 'none';
+      ctx.save(); ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = true; ctx.drawImage(lo2, 0, 0, lo2.width * Q, lo2.height * Q); ctx.restore();
+    }
+    const opsOn = (c, ops, color) => { c.save(); c.transform(S, 0, 0, S, OX, OY); drawOps(c, ops, color); c.restore(); };
+    const lineOn = (c, pts, w, color) => {
+      c.lineWidth = w; c.strokeStyle = color; c.lineJoin = 'round'; c.lineCap = 'round'; c.beginPath();
+      pts.forEach((p, i) => i ? c.lineTo(X(p[0]), Y(p[1])) : c.moveTo(X(p[0]), Y(p[1]))); c.stroke();
+    };
     const line = (pts, w, color) => {
       ctx.lineWidth = w; ctx.strokeStyle = color; ctx.beginPath();
       pts.forEach((p, i) => i ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1]))); ctx.stroke();
@@ -229,7 +248,9 @@
     const radial = (x, y, r, stops) => {
       const g = ctx.createRadialGradient(x, y, 0, x, y, Math.max(1, r));
       for (const [o, c] of stops) g.addColorStop(o, c);
-      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = g;
+      // a glow that fades to nothing only needs its own square, not the whole screen
+      if (stops[stops.length - 1][1].endsWith(',0)')) ctx.fillRect(x - r - 1, y - r - 1, 2 * r + 2, 2 * r + 2); else ctx.fillRect(0, 0, W, H);
     };
 
     // A leaf growing out of the stem: it extends along its axis on a spring, opens across a beat later, unfurls from a
@@ -253,7 +274,7 @@
       ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
       if (lift > 0) radial(X(500), Y(300), Math.hypot(W, H) * 0.62, [[0, rgb([36, 37, 41], lift)], [0.55, rgb([28, 29, 32], lift)], [1, rgb([17, 17, 19], lift)]]);
       if (!inner) return;
-      const lit = gl, wireC = mix([10, 10, 10], [126, 108, 86], lit);
+      const lit = gl, wireC = mix([0, 0, 0], [126, 108, 86], Math.max(lit, coil ? 0.75 * hh : 0));   // the wires catch the coil's light first
       // 2. the room lights up around the lamp (wide, faint) once the glow is strong
       if (hh > 0.35) {
         const a = smooth(clamp((hh - 0.35) / 0.65)) * (0.25 + 0.75 * gl), r = lerp(GC.r * 0.6, GC.r * 3.2, gl) * S;
@@ -267,24 +288,24 @@
         ig.addColorStop(0, rgb([255, 253, 246], gl)); ig.addColorStop(0.55, rgb([255, 236, 196], 0.72 * gl));
         ig.addColorStop(0.88, rgb([255, 226, 176], 0.6 * gl)); ig.addColorStop(0.97, rgb([255, 246, 226], 0.95 * gl)); ig.addColorStop(1, rgb([255, 255, 250], gl));
         ctx.fillStyle = ig; ctx.fillRect(0, 0, W, H);
-        ctx.lineCap = 'round'; ctx.strokeStyle = rgb([255, 255, 255], 0.55 * gl); ctx.lineWidth = 9 * S; ctx.filter = `blur(${(5 * S).toFixed(1)}px)`;
-        ctx.beginPath(); ctx.arc(X(GC.x), Y(GC.y), GC.r * 0.8 * S, Math.PI * 1.08, Math.PI * 1.38); ctx.stroke();
+        soft(5 * S, 0.55 * gl, c => { c.lineCap = 'round'; c.strokeStyle = '#fff'; c.lineWidth = 9 * S; c.beginPath(); c.arc(X(GC.x), Y(GC.y), GC.r * 0.8 * S, Math.PI * 1.08, Math.PI * 1.38); c.stroke(); });
         ctx.restore();
       }
       // 4. the lamp itself: glass (bulb line + arbor) at 40 % of the filament's black, lighting up warm white;
       //    screw base and wires full black, catching the light as warm metal
       const glassC = rgb(mix([0, 0, 0], [255, 248, 234], lit)), glassA = lerp(GLASS_A, 1, lit);
-      const glow = lit > 0.002 ? [rgb([255, 228, 170], lit), 26 * S * lit] : null;
-      blit(LAMP_GLASS, glassC, glassA, { shadow: glow });   // one layer: where the arbor meets the collar the glass does not double
-      blit(GEO.metal, rgb(mix([0, 0, 0], [214, 196, 160], lit)), 1, { shadow: glow && [glow[0], glow[1] * 0.5] });
-      if (lit > 0.002) blit(GEO.glass, rgb([255, 236, 200]), 0.55 * lit, { blur: 16 * S });     // bloom off the glass
+      // the glow around glass and metal (was a canvas shadow: sigma = shadowBlur / 2)
+      soft(13 * S * lit, lit, c => { opsOn(c, LAMP_GLASS, rgb([255, 228, 170])); opsOn(c, GEO.metal, rgb([255, 228, 170], 0.6)); });
+      blit(LAMP_GLASS, glassC, glassA);   // one layer: where the arbor meets the collar the glass does not double
+      blit(GEO.metal, rgb(mix([0, 0, 0], [214, 196, 160], lit)), 1);
+      soft(16 * S, 0.55 * lit, c => opsOn(c, GEO.glass, rgb([255, 236, 200])));     // bloom off the glass
       ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
       for (const wv of LAMP.wires) line(wv, Math.max(0.8, 1.15 * S), rgb(wireC));
       line(LAMP.hook, Math.max(0.6, 0.8 * S), rgb(wireC));
       // 5. the coil: cold black, then the black-body ramp with a tight core glow and a halo
       if (coil) {
-        const fc = heatColor(hh);
-        if (hh > 0.05) { ctx.shadowColor = rgb(heatColor(Math.min(1, hh + 0.2)), clamp(hh * 1.4)); ctx.shadowBlur = (3 + 34 * hh * hh) * S; }
+        const fc = mix([0, 0, 0], heatColor(hh), clamp(hh * 12));   // cold: black on black, unseen
+        if (hh > 0.05) soft((1.5 + 17 * hh * hh) * S, clamp(hh * 1.4), c => lineOn(c, LAMP.coil, Math.max(0.9, (1.25 + 0.5 * hh) * S) * 1.6, rgb(heatColor(Math.min(1, hh + 0.2)))));
         line(LAMP.coil, Math.max(0.9, (1.25 + 0.5 * hh) * S), rgb(fc));
         if (hh > 0.6) { ctx.shadowBlur = 0; line(LAMP.coil, Math.max(0.6, 0.7 * S), rgb([255, 255, 248], clamp((hh - 0.6) / 0.4))); }
       }
@@ -312,18 +333,40 @@
       if (wo >= 1) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); }
     }
 
+    // Once the logo has settled it no longer changes: it is drawn once into a cache (and again with the leaves when they
+    // are done) and copied from there, one pass a frame instead of a dozen full-screen layers.
+    const still = { logo: document.createElement('canvas'), done: document.createElement('canvas'), lk: '', dk: '' };
+    function cached(cv, keyName, paint) {
+      const key = W + 'x' + H + '@' + S;
+      if (still[keyName] !== key) {
+        paint(); cv.width = W; cv.height = H; cv.getContext('2d').drawImage(canvas, 0, 0); still[keyName] = key;
+      } else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(cv, 0, 0); }
+    }
+    const settledLogo = () => { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); blit(GEO.glass, rgb(INK), 1); blit(GEO.metal, rgb(INK), 1); };
+
     function frame(t) {
       size();
-      const lift = smooth(k(T.lift, t)), h = k(T.heat, t), gl = smooth(k(T.glow, t)), wo = k(T.white, t), lg = k(T.logo, t);
-      // ignition: the first instant of current stutters before the coil runs up
-      const stutter = h > 0 && h < 0.3 ? (1 - h / 0.3) * (0.55 + 0.45 * Math.sin(t * 0.13) * Math.sin(t * 0.047)) : 0;
-      const hh = clamp(h * (1 - 0.7 * stutter));
-      lampScene(t, lift, hh, gl, true, wo < 1);
-      burnout(wo);
+      if (t >= T.small[1]) {   // all settled: the finished logo
+        cached(still.done, 'dk', () => { settledLogo(); leaf(GEO.big, GEO.AX.big, 1, 14); leaf(GEO.small, GEO.AX.small, 1, -18); });
+        return;
+      }
+      if (t >= T.logo[1]) {    // the logo has settled, the leaves are still growing
+        cached(still.logo, 'lk', settledLogo);
+        leaf(GEO.big, GEO.AX.big, k(T.big, t), 14);
+        leaf(GEO.small, GEO.AX.small, k(T.small, t), -18);
+        return;
+      }
+      const h = k(T.heat, t), gl = smooth(k(T.glow, t)), wo = k(T.white, t), lg = k(T.logo, t);
+      const hh = smooth(h);   // one smooth run up: the coil's own light is all there is
+      if (wo < 1) { lampScene(t, 0, hh, gl, true, true); burnout(wo); }
+      else { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); }   // burnt out: nothing under the white is seen
       // the glare settles: the logo comes into focus, warm grey -> ink
       if (lg > 0) {
         const e = easeOut(lg), a = smooth(lg), c = rgb(mix([168, 156, 138], INK, e)), blur = (1 - e) * 12 * S;
-        blit(GEO.glass, c, a, { blur }); blit(GEO.metal, c, a, { blur });
+        // out of focus: the blurred logo from the quarter-size layer, crossing over to the sharp one as it comes in
+        const f = clamp((blur - 0.6) / 2.4);
+        soft(blur, a * f, cc => { opsOn(cc, GEO.glass, c); opsOn(cc, GEO.metal, c); });
+        if (f < 1) { blit(GEO.glass, c, a * (1 - f)); blit(GEO.metal, c, a * (1 - f)); }
       }
       // the leaves grow out of the stem, one-two
       leaf(GEO.big, GEO.AX.big, k(T.big, t), 14);

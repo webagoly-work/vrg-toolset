@@ -49,7 +49,7 @@ window.VRG_ARCHIVE = {
    "vrg": true,
    "group": "VRG core",
    "kind": "tool",
-   "summary": "Studio-logo animation: the lamp in silhouette (glass at 40%), the coil ignites, lights the glass from inside, burn-out to white, logo v1 settles, the leaves grow out of the stem. OFF: the leaves burn away to drifting embers and ash in a blast of heat from the coil, the bare coil oxidises and snaps, the pieces go dark mid-fall, total black. Wired into the VRG Desktop shell and VRG Mobile.",
+   "summary": "Studio-logo animation: out of total black the coil ignites and its own light brings out the wires, the glass from inside and the room; burn-out to white, logo v1 settles, the leaves grow out of the stem. OFF: the leaves burn away to drifting embers and ash in a blast of heat from the coil, the bare coil oxidises and snaps, the pieces go dark mid-fall, total black. Wired into the VRG Desktop shell and VRG Mobile.",
    "purpose": "Start-up and exit screen for VRG Desktop/Tablet (Electron) and the VRG Mobile loading screen.",
    "context": [
     "Founder asked for a turn ON / turn OFF indicator built on the Varler logo, without text",

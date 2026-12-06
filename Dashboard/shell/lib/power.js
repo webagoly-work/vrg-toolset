@@ -10,7 +10,7 @@
 'use strict';
 const fs = require('fs');
 
-const DURATION = 4150;            // VarlerPower.DURATION (ON; OFF, DURATION_OFF, is shorter)
+const DURATION = 3550;            // VarlerPower.DURATION (ON; OFF, DURATION_OFF, is a little shorter)
 const FADE = 380;                 // splash fade in / out, ms
 const GRACE = 3500;               // extra time before a silent splash is given up
 

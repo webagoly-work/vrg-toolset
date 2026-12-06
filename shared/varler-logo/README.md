@@ -71,11 +71,13 @@ two states (a tween of `morph`) is GO LOGO's job: see `GO-LOGO.md`.
 `power.js` plays the start-up / exit animation on logo v1 without text. It is built by
 `node shared/varler-logo/power-build.js` from `power-src.js` + mark F (writes `power.js` and `splash/power.js`).
 
-ON (4.15 s): black → the room lifts to dark grey and the whole lamp is there in silhouette, the same black it was a moment
-ago (coil, lead wires, screw base full black; glass bulb line and arbor at 40 %) → ignition stutter, the coil runs red →
-orange → white-hot → the light lights the glass from inside (rim shine, crown highlight, neck included), then the room →
+ON (3.55 s): total black, the lamp unseen in it (black on black; no grey lift since 2026-12-06) → the coil runs red →
+orange → white-hot in one smooth rise, and its own light brings the scene out: the lead wires first, then the glass from inside (rim shine, crown highlight, neck included), then the room →
 burn-out to white → the logo (bulb + base, no leaves) settles out of the glare, warm grey → ink → the leaves grow out of
 the stem, big then small: a bud that lengthens, opens a beat later, unfurls, overshoots ~9 % and settles.
+Cost: soft light (halos, bloom, the glass glow, the logo coming into focus) is blurred on a quarter-size layer, radial glows
+fill only their own square, the canvas is capped at ~1.1 M pixels and the settled logo is drawn once and copied: full-size
+canvas blurs and shadows made the light-up stutter on a phone (the light-up: 17-62 ms a frame before, under 13 ms after, at phone size in a desktop browser).
 OFF (3.4 s, its own timeline since 2026-12-06): the finished logo on white → the coil flares alight inside the bulb and
 a pulse of heat runs out from it → the leaves char at a ragged front spreading from the coil (brown scorch, ember rim)
 and break into flecks that drift up and out on the heat, ember → red → ash grey ("Thanos-ed") → the glare comes down to

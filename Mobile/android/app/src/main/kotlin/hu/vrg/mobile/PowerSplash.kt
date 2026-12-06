@@ -75,6 +75,6 @@ fun PowerSplash(onDone: () -> Unit) {
     }
 }
 
-private const val DURATION_MS = 4150L   // VarlerPower.DURATION
+private const val DURATION_MS = 3550L   // VarlerPower.DURATION
 private const val GRACE_MS = 3500L
 private const val LOAD_MS = 6000L       // the page itself (local asset) normally loads in well under a second
