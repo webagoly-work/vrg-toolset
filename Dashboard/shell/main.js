@@ -32,6 +32,7 @@ const quickLib = require('./lib/quick.js');
 const { createJobs } = require('./lib/jobs.js');
 const deskLib = require('./lib/desk.js');
 const { createCatalog } = require('./lib/catalog.js');
+const circleMod = require('./lib/circle.js');                              // Kör: Circle to Search / Circle to Text (docs/circle/CIRCLE.md)
 const { createAppScheme, PRIVILEGES: APP_SCHEME } = require('./lib/appscheme.js');
 // in-shell HTML apps get a real origin on vrg-app:// (WP-43, DESKU-Q08); a privileged scheme must be registered before ready
 protocol.registerSchemesAsPrivileged([{ scheme: 'vrg-app', privileges: APP_SCHEME }]);
@@ -149,9 +150,19 @@ function setupShell() {
       mode: m => { winmodes.mode(m); tray.setMode(m); },
       show: () => { if (win.isMinimized()) win.restore(); win.show(); win.focus(); },
       refresh: () => { build.write(); R.load(); ports.pollPorts(); reload(); },
+      circle: () => { circleLib.start().catch(e => log('circle', e && e.message)); },
+      circlePhoto: () => { circleLib.startPhoto().catch(e => log('circle', e && e.message)); },
       quit: () => app.quit(),
     },
   });
+  // Kör: works while another program has focus; the same key again closes the overlay
+  const ck = circleKey();
+  let cok = false;
+  try { cok = globalShortcut.register(ck, () => { circleLib.start().catch(e => log('circle', e && e.message)); }); } catch (e) {}
+  if (!cok) {
+    audit.write({ ch: 'app.hotkey', ok: false, err: 'taken', key: ck });
+    win.webContents.once('did-finish-load', () => toast('A Kör billentyű foglalt: ' + ck, 'The Circle hotkey is taken: ' + ck));
+  }
   tray.setMode(winmodes.state().mode);
   let ok = false;
   try { ok = globalShortcut.register(HOTKEY, () => { winmodes.toggleOverlay(); tray.setMode(winmodes.state().mode); }); } catch (e) {}
@@ -787,6 +798,30 @@ const eyesLib = require('./lib/eyes.js').createEyes({
   }),
   log,
 });
+// Kör (Circle to Search / Circle to Text): the hotkey (keymap.json "circle", default Ctrl+Alt+C) freezes the display under the cursor,
+// the circled part is read by the offline OCR, copied to the clipboard and kept as a clip in <user>/circle/clips.json (vrg-circle-clips v1)
+let circleOcr = null;
+const circleLib = circleMod.createCircle({
+  BrowserWindow, ipcMain, screen, clipboard, ClipboardItem: require('electron').ClipboardItem, nativeImage, shell, dialog: require('electron').dialog, log,
+  page: path.join(__dirname, '..', 'page', 'circle.html'), preload: path.join(__dirname, 'circle-preload.js'),
+  store: circleMod.createClipStore({ file: path.join(SELFTEST ? path.join(TMP, 'desk-test-circle') : paths.userDir(), 'circle', 'clips.json') }),
+  engine: () => onSetting('circle.engine', 'google'),
+  capture: async d => {                                                    // the display, in memory only (never written to disk)
+    const { desktopCapturer } = require('electron');
+    const size = { width: Math.round(d.size.width * d.scaleFactor), height: Math.round(d.size.height * d.scaleFactor) };
+    const srcs = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: size });
+    const src = srcs.find(s => String(s.display_id) === String(d.id)) || srcs[0];
+    return src ? { png: src.thumbnail.toPNG(), width: size.width, height: size.height } : null;
+  },
+  get ocr() {
+    if (!circleOcr) { try { circleOcr = require(path.join(path.resolve(REPO_DIR), 'Voice', 'screen', 'ocr.js')).createOcr({ engine: 'tesseract-js', langs: ['hun', 'eng'], dataDir: voiceToolDir('tessdata') }); } catch (e) { circleOcr = null; } }
+    return circleOcr;
+  },
+});
+const circleKey = () => {
+  try { const k = JSON.parse(require('fs').readFileSync(path.join(__dirname, '..', 'config', 'keymap.json'), 'utf8')).circle; if (typeof k === 'string' && /^(?:(?:Control|Ctrl|Alt|Shift)\+)+[A-Za-z0-9]$/.test(k)) return k; } catch (e) {}
+  return 'Control+Alt+C';
+};
 const speakLib = require('./lib/speak.js').createSpeak({
   loadTts: () => require(path.join(path.resolve(REPO_DIR), 'Voice', 'tts', 'tts.js')),
   enabled: () => onSetting('speak.enabled', false) === true,
@@ -904,7 +939,7 @@ function registerGlobalVoice() {
   try { ok = globalShortcut.register(key, globalVoiceKey); } catch (e) {}
   if (!ok) audit.write({ ch: 'app.hotkey', ok: false, err: 'taken', key });
 }
-app.on('before-quit', () => { eyesLib.close(); speakLib.close(); hudWin.destroy(); if (handsInst) handsInst.close(); });
+app.on('before-quit', () => { eyesLib.close(); speakLib.close(); hudWin.destroy(); if (handsInst) handsInst.close(); circleLib.destroy(); if (circleOcr) circleOcr.close(); });
 setTimeout(() => { if (onSetting('speak.enabled', false) === true && !SELFTEST) speakLib.warm(['hu', 'en']).catch(() => {}); }, 6000);   // the voices load once (0.5–0.9 s each), in the background
 
 // dev notes (WP-25): the Divergence outbox through `tools/divergence.js jot`; the page names a topic, a title, a text and a source label, never a path

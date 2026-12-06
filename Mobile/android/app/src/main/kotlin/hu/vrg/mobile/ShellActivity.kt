@@ -56,6 +56,7 @@ import hu.vrg.mobile.core.Reach
 import hu.vrg.mobile.core.Links
 import hu.vrg.mobile.core.Route
 import hu.vrg.mobile.drop.DropFeature
+import hu.vrg.mobile.circle.CircleFeature
 import hu.vrg.mobile.kit.Access
 import hu.vrg.mobile.kit.FeatureHost
 import hu.vrg.mobile.kit.ShellSettings
@@ -392,6 +393,13 @@ class ShellActivity : ComponentActivity(), FeatureHost {
             else listOfNotNull(IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java))
             open(Catalogue.DROP.id)
             DropFeature.share(uris, i.getStringExtra(Intent.EXTRA_TEXT))
+            return
+        }
+        // "Megosztás → Kör: bekarikázás" (the ShareToCircle alias, WP M76): a screenshot or photo to circle and read
+        if (i != null && i.component?.className?.endsWith(".ShareToCircle") == true && i.action == Intent.ACTION_SEND) {
+            val uri = IntentCompat.getParcelableExtra(i, Intent.EXTRA_STREAM, Uri::class.java) ?: run { note("Kör: nincs kép a megosztásban."); return }
+            open(Catalogue.CIRCLE.id)
+            CircleFeature.receive(uri)
             return
         }
         // "Megosztás → VRG Mobile" with text from any app: a note in VRG Jegyzetek (M69), origin Megosztás

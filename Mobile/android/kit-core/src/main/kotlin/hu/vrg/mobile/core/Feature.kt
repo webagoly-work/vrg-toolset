@@ -225,6 +225,11 @@ object Catalogue {
         "web", "Böngésző", "Munkához böngészés a telefonon: adatlap, katalógus, szabvány, a helyszíni router oldala. A PC keresői és !jelei, tiszta linkek, könyvjelzők és előzmények az Asztallal közös fájlban.",
         "🌐", Group.WORK, Stage.BETA, "M68", setOf(Need.INTERNET),
     )
+    // WP M76 (2026-12-05): Kör, Circle to Search / Circle to Text on the phone (shared rules: Circle.kt ⇄ shared/circle).
+    val CIRCLE = FeatureInfo(
+        "circle", "Kör", "Bekarikázás: keresés és szöveg. Egy fotón vagy képernyőképen bekarikázod a részt: a szövegét a telefon kiolvassa és vágólapra teszi, vagy rákeresel a weben; minden kivágás a Data Vaultba is átvihető.",
+        "◯", Group.WORK, Stage.BETA, "M76",
+    )
     val VAULT = FeatureInfo(
         "vault", "Vault", "A titkosított személyes adattár (Proton Vault) saját webes felülete a telefonon, saját eszközkulccsal és QR-os jóváhagyással.",
         "🔒", Group.APP, Stage.BETA, "M45", setOf(Need.INTERNET),
@@ -239,7 +244,7 @@ object Catalogue {
         AIRDECK, LAUNCH, DROP, SCREEN, PCWIN,
         PAIR, ACCOUNT, NET, PAGER, TAG, WATCH, RADAR, CLAUDE, MEZO, REVIEW, DEVLAP,
         SKETCH, PHOTO, NOTEBOOK,
-        PLANNER, CALC, INVENTORY, WORKFLOW, MAP, WEATHER, WEB,
+        PLANNER, CALC, INVENTORY, WORKFLOW, MAP, WEATHER, WEB, CIRCLE,
         PULSE, SPHERE, CITY, STACK, ARCHIVE, APPS, NOTES, PORTS, INBOX,
         UPDATE, DEVICES, VAULT, CATALOG, SETTINGS,
     )

@@ -9,6 +9,7 @@ import hu.vrg.mobile.mezo.MezoFeature
 import hu.vrg.mobile.review.ReviewFeature
 import hu.vrg.mobile.pcwin.PcWinFeature
 import hu.vrg.mobile.city.CityFeature
+import hu.vrg.mobile.circle.CircleFeature
 import hu.vrg.mobile.core.Catalogue
 import hu.vrg.mobile.devices.DevicesFeature
 import hu.vrg.mobile.vault.VaultFeature
@@ -77,6 +78,7 @@ object Registry {
         WorkflowFeature,
         MapFeature,
         WeatherFeature,
+        CircleFeature,      // WP M76 Kör
         TagFeature,
         WatchFeature,
         RadarFeature,

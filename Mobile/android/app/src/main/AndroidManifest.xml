@@ -238,5 +238,19 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
         </activity-alias>
+
+        <!-- "Megosztás → Kör: bekarikázás" (WP M76): a screenshot or photo opens in Kör, to circle a part and read
+             or search it (Circle to Search / Circle to Text). Pictures only. -->
+        <activity-alias
+            android:name=".ShareToCircle"
+            android:targetActivity=".ShellActivity"
+            android:exported="true"
+            android:label="@string/share_to_circle">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity-alias>
     </application>
 </manifest>

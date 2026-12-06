@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">VRG Mobile</string>
     <string name="share_to_pc">PC-re</string>
+    <string name="share_to_circle">Kör: bekarikázás</string>
 </resources>

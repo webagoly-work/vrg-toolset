@@ -492,6 +492,18 @@ object CatalogGuide {
             pair = "Asztal: a Böngésző panel és a VRG Böngésző (START W → B)",
         ),
         GuidePage(
+            id = "circle", title = "Kör", glyph = "◯", side = GuideSide.BOTH,
+            what = "Bekarikázás, mint a „Circle to Search”: egy fotón vagy képernyőképen ujjal bekarikázod, aláhúzod vagy megérinted a részt, és a telefon kiolvassa a szövegét (Circle to Text), vagy rákeresel.",
+            how = listOf(
+                "Kép: 🖼 Fotó választása, vagy egy képernyőképet a Megosztás → „Kör: bekarikázás” hoz ide.",
+                "Karikázz körbe egy részt (aláhúzás egy sort, koppintás egy szót jelöl): a kiolvasott szöveg azonnal a vágólapra kerül, és itt javítható.",
+                "Keresés: a szövegre keres a weben; Képkeresés: a kivágott képet a megosztásba adja (Google Lens).",
+                "Minden kivágás a telefonon marad; az Export a Data Vaultnak egy fájlban adja át mindet (vrg-circle-clips).",
+            ),
+            needs = "semmi (a szövegfelismerés a telefonon fut, internet nélkül; csak a keresés kér netet)",
+            pair = "Asztal: Kör (Ctrl+Alt+C, képernyőn bárhol), Data Vault: circle-text bővítmény",
+        ),
+        GuidePage(
             id = "desk", title = "Asztal", glyph = "◧", side = GuideSide.PHONE,
             what = "Maga a kezdőlap: a VRG Asztal egyszerűsített változata a telefonon. Számozott lapok oldalra lapozva, felül a sáv, alul a dokk.",
             how = listOf(

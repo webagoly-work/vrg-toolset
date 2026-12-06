@@ -19,6 +19,7 @@ object FeatureIcons {
         // Tudás (know)
         "notes" to "notes", "notebook" to "fuzet", "stack" to "stack", "archive" to "archive", "sphere" to "sphere", "claude" to "claude",
         "catalog" to "catalog", "web" to "web", "review" to "review",   // M74 Átnézés
+        "circle" to "search",   // M76 Kör: the magnifier until Fényjel draws a ring of its own
         // Tervezés (plan)
         "planner" to "planner", "sketch" to "sketch", "photo" to "photo", "map" to "map",
         // Anyag és pénz (stock)
@@ -36,7 +37,7 @@ object FeatureIcons {
      * too long for a 4-column tile or names the glyph rather than the feature; the full title is behind the i button.
      */
     val SHORT: Map<String, String> = mapOf(
-        "apps" to "Appok", "inbox" to "Jelzések", "settings" to "Beállítás", "tag" to "Tárgyak", "stack" to "Verem",
+        "apps" to "Appok", "inbox" to "Jelzések", "circle" to "Kör", "settings" to "Beállítás", "tag" to "Tárgyak", "stack" to "Verem",
         "pcwin" to "PC ablak", "workflow" to "Workflow", "account" to "Fiók", "airdeck" to "Légegér", "calc" to "Kalkulátor",
     )
 

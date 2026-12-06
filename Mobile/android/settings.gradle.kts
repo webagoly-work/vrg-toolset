@@ -47,3 +47,4 @@ if (!jvmOnly) include(":feature-watch")   // WP M65 Óra (the Q71 watch, experim
 if (!jvmOnly) include(":feature-radar")   // WP M67 Radar
 if (!jvmOnly) include(":feature-web")     // WP M68 Böngésző
 if (!jvmOnly) include(":feature-notebook") // WP M70 VRG Füzet
+if (!jvmOnly) include(":feature-circle")   // WP M76 Kör (Circle to Search / Circle to Text)
