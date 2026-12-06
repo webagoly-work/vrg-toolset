@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matter Hub Placement</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an installer's placement sheet for one room and one box
+   IDEA an electrician's installation drawing: isometric room, plan, exploded enclosure, elevation and section at scale
+   PICTURE the 6 x 3 m living room in isometric with desk, 7 bulbs, Thread links and the hub box on the wall
+   COLOUR drawing paper / night ink, warm bulb amber, Thread violet, Wi-Fi blue, PCB green, OBO light grey
+   TYPE IBM Plex Sans + IBM Plex Mono for dimensions and pin names
+   LAYOUT title and key figures, full-width room iso, plan + distance table, box exploded + elevation + section, parts */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1419);--ink:light-dark(#14202b,#e4ebf1);--mute:light-dark(#5b6873,#93a1ad);--rule:light-dark(#d5dde3,#26323c);--panel:light-dark(#f3f6f8,#151e25);--floor:light-dark(#eef1ec,#1a2228);--wallf:light-dark(#dfe5ea,#24303a);--walls:light-dark(#c9d2da,#2e3b46);--wood:light-dark(#c9a173,#8a6a45);--woodd:light-dark(#a9824f,#6b5133);--woods:light-dark(#b58e5e,#7a5c3b);--obo:light-dark(#d4d8db,#9aa3aa);--obod:light-dark(#b3b9be,#7d868d);--pcb:#1f4d3a;--pcbe:#2f6a50;--cu:#c8913a;--bulb:#f5a623;--thr:#8b4fd8;--wifi:#2d6fe0;--dim:light-dark(#b0303f,#ff7b8a);--v5:#e0302b;--gnd:light-dark(#1b1b1b,#cfd6dc);--tx:#d9a400;--rx:#ef7a1a;--rst:#2d6fe0;--boot:#8b4fd8}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,48px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4.2vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font-size:24px;line-height:1.15;letter-spacing:-.01em;margin:0 0 12px}
+h3{font-size:17px;margin:16px 0 8px}
+p{margin:0 0 12px;max-width:72ch}
+.lede{font-size:17px;color:var(--mute);max-width:72ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));margin-top:20px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.figs div{padding:12px 14px 12px 0}
+.figs b{display:block;font-size:clamp(24px,3vw,32px);line-height:1.1;white-space:nowrap}
+.figs span{color:var(--mute);font-size:14px}
+.sheet{border:1.5px solid var(--ink);margin-top:20px}
+.scroll{overflow-x:auto}
+svg.d{display:block;width:100%;height:auto}
+svg text{font-family:"IBM Plex Sans",sans-serif}
+.tblock{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));border-top:1.5px solid var(--ink);font-size:13px}
+.tblock div{padding:6px 10px;border-right:1px solid var(--rule)}
+.tblock div:last-child{border-right:0}
+.tblock i{display:block;font-style:normal;color:var(--mute)}
+figure{margin:0}
+figcaption{font-size:14px;color:var(--mute);padding:10px 0 0;max-width:92ch}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;padding:0;list-style:none;font-size:14px}
+.key li{display:flex;align-items:center;gap:7px}
+.key s{display:inline-block;width:22px;height:5px;border-radius:3px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 40px}
+.cols.w{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+@media(max-width:900px){.cols,.cols.w{grid-template-columns:minmax(0,1fr)}}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.m{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:13px;white-space:nowrap}
+.ok{color:light-dark(#1d7a46,#6fd39a);font-weight:600}
+.buy{color:var(--dim);font-weight:600}
+.panel{background:var(--panel);border-block:1px solid var(--rule)}
+ul.checks{margin:0;padding-left:20px}
+ul.checks li{margin:0 0 8px;max-width:80ch}
+.seg{display:inline-flex;border:1px solid var(--ink);border-radius:8px;overflow:hidden;margin:0 0 12px}
+.seg button{font:600 14px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 16px;border:0;background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:3px solid var(--wifi);outline-offset:-3px}
+.small{font-size:13px;color:var(--mute)}
+.src a{color:inherit}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute)}}
+</style>
+</head>
+<body>
+
+<header class="band" style="padding-bottom:0">
+<div class="wrap">
+<h1>Matter hub placement: box on the desk wall, 1.95 m up, every bulb within 3.4 m</h1>
+<p class="lede">The hub (ESP32-S3 host + ESP32-C6 Thread radio) fits in an OBO T 60 junction box (100 × 100 × 48 mm inside). Mount it on the north wall, centred over the workstation: that is almost exactly the centre point of the seven bulbs, it clears the monitor and desk metal, and both cables drop straight down behind the desk.</p>
+<div class="figs">
+<div><b id="fMax">3.3 m</b><span>longest hub-to-bulb distance</span></div>
+<div><b>7 bulbs</b><span>4 round the desk, 3 in the room</span></div>
+<div><b id="fWifi">7.5 m</b><span>Wi-Fi to the router, through the west door</span></div>
+<div><b>OBO T 60</b><span>114 × 114 × 57 outside · T 100 if you want slack</span></div>
+</div>
+</div>
+</header>
+
+<section class="band" style="padding-top:8px">
+<div class="wrap">
+<figure>
+<div class="sheet">
+<div class="scroll"><svg class="d" id="room" viewBox="0 0 960 750" style="min-width:820px" role="img" aria-label="Isometric view of the 6 by 3 metre living room: desk centred on the north wall, seven bulbs, and the hub box on the north wall above the desk at 1.95 metres, with Thread links to every bulb and a Wi-Fi link out through the west door to the router."></svg></div>
+<div class="tblock">
+<div><i>Drawing</i>Living room, hub placement</div>
+<div><i>View</i>Isometric from the south-east corner</div>
+<div><i>Room</i>6.00 × 3.00 m, ceiling 2.70 m assumed</div>
+<div><i>Hub box</i>x 3.18 m, on north wall, centre 1.95 m</div>
+<div><i>Date</i>2026-12-06</div>
+</div>
+</div>
+<ul class="key">
+<li><s style="background:var(--thr)"></s>Thread (802.15.4) from the C6</li>
+<li><s style="background:var(--wifi)"></s>Wi-Fi from the S3</li>
+<li><s style="background:var(--bulb);border-radius:50%;width:12px;height:12px"></s>Matter bulb</li>
+<li><s style="background:var(--obo)"></s>hub box (OBO T 60)</li>
+</ul>
+<figcaption>Bulb positions are read from your floor-plan screengrab at its scale (about 122 px per metre). Bulb heights are assumptions: 1.60 m for the four lamps round the desk, 2.50 m for the three room lamps. Distances are straight lines from the box centre.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band panel">
+<div class="wrap cols w">
+<div>
+<h2>Plan, as sent, with the hub added</h2>
+<div class="scroll"><svg class="d" id="plan" viewBox="0 0 820 430" style="min-width:560px" role="img" aria-label="Floor plan of the living room with the desk on the north wall, the seven bulbs, the hub on the north wall above the desk centre, the centroid of the bulbs just in front of it, and the router off to the west."></svg></div>
+<p class="small" style="margin-top:8px">Origin: north-west inner corner. x runs east along the desk wall, y runs south into the room.</p>
+</div>
+<div>
+<h2>Distances from the hub</h2>
+<table class="stack" id="dist"><thead><tr><th>Bulb</th><th>Where</th><th class="n">x, y (m)</th><th class="n">Height</th><th class="n">To hub</th></tr></thead><tbody></tbody></table>
+<h3>Why this wall spot</h3>
+<ul class="checks">
+<li>The seven bulbs average out at about <b>x 3.1, y 1.1 m</b>, a step in front of the desk. A box on the wall at x 3.18 m is the closest wall point to that centre.</li>
+<li>At 1.95 m it sits about 0.6 m above a typical monitor top, so the screen, desk frame and PC case never block the radio path.</li>
+<li>Every bulb is a single hop away. Mains-powered Thread bulbs normally also act as Thread routers, so the mesh gets stronger, not weaker, as you add lamps.</li>
+<li>The router is about 7.4 m away with one wall and an open doorway between: an easy 2.4 GHz link for the S3.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>Inside the box: the boards stand upright, antennas up, USB ports down</h2>
+<p>Seen from the room with the lid off. The boards stand parallel to the wall with both PCB antennas at the top, overhanging the carrier edge with nothing beneath them, and about 25 mm in front of the wall. All cables come in through the bottom, straight from the desk below.</p>
+<div class="cols">
+<figure>
+<div class="scroll"><svg class="d" id="explode" viewBox="0 0 820 760" style="min-width:480px" role="img" aria-label="Exploded isometric of the OBO T 60 box: base tub on the wall, carrier board on four standoffs, the ESP32-C6 on the left and ESP32-S3 on the right standing with antennas up, DC jack bottom left, lid pulled off towards the room."></svg></div>
+<figcaption>Exploded isometric, OBO T 60. Walls drawn see-through. The lid is pulled 60 mm towards the room.</figcaption>
+</figure>
+<div>
+<div class="seg" role="group" aria-label="Box size"><button type="button" id="bT60" aria-pressed="true">T 60 · 100 × 100</button><button type="button" id="bT100" aria-pressed="false">T 100 · 102 × 136</button></div>
+<figure>
+<div class="scroll"><svg class="d" id="elev" viewBox="0 0 640 700" style="min-width:420px" role="img" aria-label="Front elevation of the box interior at scale with dimensions in millimetres."></svg></div>
+<figcaption id="elevCap">Front elevation, lid off, 1:1 in mm. Coloured pins are the six link wires, which run on the back of the carrier.</figcaption>
+</figure>
+<figure style="margin-top:18px">
+<div class="scroll"><svg class="d" id="sect" viewBox="0 0 640 250" style="min-width:420px" role="img" aria-label="Side section through the box showing the stack depth from the wall: base, standoff, carrier, header socket, board, module, and the clearance to the lid."></svg></div>
+<figcaption>Side section through the S3: how deep the stack is, from the wall out to the lid.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band panel">
+<div class="wrap cols">
+<div>
+<h2>What goes in the box</h2>
+<table class="stack" id="parts"><thead><tr><th>Part</th><th class="n">Qty</th><th>BuildTree id</th><th>Status</th></tr></thead><tbody></tbody></table>
+</div>
+<div>
+<h2>Fitting and wiring notes</h2>
+<ul class="checks">
+<li><b>Mounting height and line:</b> box centre 1.95 m above the floor, 3.18 m from the west wall (the desk centre). Fix it with the box's own corner holes, lid towards the room, cable entries at the bottom.</li>
+<li><b>Power:</b> the 5 V 3 A adapter sits in the desk socket. Its lead comes up the wall into the left gland, to the DC jack on the carrier, then through a Schottky diode to both boards' 5V pins. No mains inside the box.</li>
+<li><b>Console:</b> the right gland is for a USB-C lead from the PC to the S3's native "USB" port, only when you need the CLI. Unplug the adapter while it's connected, because clone boards often have no diode between USB 5 V and the 5V pin.</li>
+<li><b>T 60 is tight below the S3:</b> about 25 mm from the S3's USB port to the box floor. That's enough for a right-angle USB-C plug, not a straight one. The T 100 gives 61 mm.</li>
+<li><b>Antennas:</b> nothing metal within 10 mm of the two antenna ends: no screws, standoffs, or wire runs across the top of the carrier.</li>
+<li><b>Board order matches the wiring sheet:</b> C6 on the left, S3 on the right, so the same six wires apply. Rows 15.24 mm apart here (6 holes) instead of 30.48 mm, since the wires run on the back.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap cols">
+<div>
+<h2>Assumptions to check on site</h2>
+<ul class="checks">
+<li>Room scale, bulb positions and door gaps are read from the screengrab. Measure the desk centre on the wall before drilling.</li>
+<li>Bulb heights (1.60 m desk lamps, 2.50 m room lamps) and the 2.70 m ceiling are assumed.</li>
+<li>Check the wall above the desk for buried cables before drilling: a vertical run above a socket is common.</li>
+<li>IKEA's current Matter bulbs (KAJPLATS) use Matter over Thread, which is what this hub needs. Check the box says Matter, not only Zigbee.</li>
+<li>OBO box sizes are from OBO datasheets: T 60 inner 100 × 100 × 48 mm, T 100 inner 136 × 102 × 57 mm. The lid-screw bosses in the corners are drawn approximately.</li>
+</ul>
+</div>
+<div>
+<h2>Sources</h2>
+<ul class="checks src small">
+<li><a href="https://www.obo-bettermann.com/en-xi/products/junction-box-t-60-plug-in-seal-100x100x48-7-ip66-light-grey-ral-7035-2007061.html">OBO T 60 junction box, 100 × 100 × 48 mm inside</a></li>
+<li><a href="https://www.obo-bettermann.com/datasheet/en-xi/2007077/T_100-2007077-en_GB.pdf">OBO T 100 datasheet, 150 × 116 × 67 mm outside</a></li>
+<li><a href="https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide_v1.1.html">ESP32-S3-DevKitC-1 user guide</a> · <a href="https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c6/esp32-c6-devkitc-1/user_guide.html">ESP32-C6-DevKitC-1 user guide</a></li>
+<li>Companion sheet: Matter Hub Wiring (the six link wires and full pinouts)</li>
+</ul>
+</div>
+</div>
+</section>
+
+<script>
+{
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f2=v=>v.toFixed(2);
+const pts=a=>a.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+const halo='paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round';
+
+/* ---------- room data (metres; x east, y south, z up) ---------- */
+const HUB={x:3.18,y:0.06,z:1.95};
+const ROUTER={x:-3.66,y:2.85,z:1.0};
+const B=[
+ {id:'B1',where:'north-west corner',x:0.84,y:0.34,z:2.5},
+ {id:'B2',where:'desk, left back',x:2.34,y:0.31,z:1.6},
+ {id:'B3',where:'desk, left front',x:2.03,y:0.70,z:1.6},
+ {id:'B4',where:'desk, right back',x:4.19,y:0.35,z:1.6},
+ {id:'B5',where:'desk, right front',x:4.45,y:0.87,z:1.6},
+ {id:'B6',where:'south, middle',x:2.34,y:2.63,z:2.5},
+ {id:'B7',where:'south-east',x:5.64,y:2.25,z:2.5}
+];
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+B.forEach(b=>b.d=dist(b,HUB));
+const dmax=Math.max(...B.map(b=>b.d));
+document.getElementById('fMax').textContent=dmax.toFixed(1)+' m';
+document.getElementById('fWifi').textContent=dist(HUB,ROUTER).toFixed(1)+' m';
+const cx=B.reduce((s,b)=>s+b.x,0)/B.length, cy=B.reduce((s,b)=>s+b.y,0)/B.length;
+
+/* ---------- isometric room ---------- */
+{
+const S=92,C=0.866,SN=0.5,OX=300,OY=300;
+const P=(x,y,z)=>[(x-y)*C*S+OX,(x+y)*SN*S-z*S+OY];
+const poly=(a,fill,stroke,extra='')=>`<polygon points="${pts(a.map(p=>P(...p)))}" fill="${fill}" stroke="${stroke||'none'}" stroke-width="1" stroke-linejoin="round" ${extra}/>`;
+const line=(a,b,st,w,extra='')=>{const p=P(...a),q=P(...b);return `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${q[0].toFixed(1)}" y2="${q[1].toFixed(1)}" stroke="${st}" stroke-width="${w}" ${extra}/>`;};
+const cub=(x0,y0,z0,x1,y1,z1,top,front,side,st='rgba(0,0,0,.25)')=>
+  poly([[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]],side,st)+
+  poly([[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]],front,st)+
+  poly([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],top,st);
+const txt=(p,t,o={})=>`<text x="${(p[0]+(o.dx||0)).toFixed(1)}" y="${(p[1]+(o.dy||0)).toFixed(1)}" font-size="${o.fs||13}" ${o.a?`text-anchor="${o.a}"`:''} font-weight="${o.w||400}" fill="${o.c||'var(--ink)'}" style="${halo}">${esc(t)}</text>`;
+const H=2.7;
+let g='<defs><radialGradient id="glow"><stop offset="0" stop-color="#ffd27a" stop-opacity=".95"/><stop offset=".45" stop-color="#f5a623" stop-opacity=".45"/><stop offset="1" stop-color="#f5a623" stop-opacity="0"/></radialGradient><marker id="aw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L10,5 L0,9 z" fill="var(--wifi)"/></marker></defs>';
+// floor + grid
+g+=poly([[0,0,0],[6,0,0],[6,3,0],[0,3,0]],'var(--floor)','var(--walls)');
+for(let x=0.5;x<6;x+=0.5)g+=line([x,0,0],[x,3,0],'var(--rule)',x%1?0.5:1);
+for(let y=0.5;y<3;y+=0.5)g+=line([0,y,0],[6,y,0],'var(--rule)',y%1?0.5:1);
+// west wall (x=0) with door y 1.83..2.75
+const ww=(ya,yb,za,zb)=>poly([[0,ya,za],[0,yb,za],[0,yb,zb],[0,ya,zb]],'var(--wallf)','var(--walls)');
+g+=ww(0,1.83,0,H)+ww(2.75,3,0,H)+ww(1.83,2.75,2.05,H);
+// north wall (y=0) with door x 4.82..5.72
+const nw=(xa,xb,za,zb)=>poly([[xa,0,za],[xb,0,za],[xb,0,zb],[xa,0,zb]],'var(--wallf)','var(--walls)');
+g+=nw(0,4.82,0,H)+nw(5.72,6,0,H)+nw(4.82,5.72,2.05,H);
+g+=txt(P(1.2,0,2.35),'North wall (desk wall)',{fs:13,c:'var(--mute)'});
+g+=txt(P(0,0.5,2.4),'West wall',{fs:13,c:'var(--mute)',a:'end',dx:-6});
+g+=txt(P(5.27,0,2.2),'door',{fs:12,c:'var(--mute)',a:'middle'});
+// hub height dimension on the wall
+g+=line([HUB.x,0,0],[HUB.x,0,HUB.z-0.06],'var(--dim)',1,'stroke-dasharray="4 3"');
+g+=txt(P(HUB.x,0,0.55),'1.95 m',{fs:12,c:'var(--dim)',a:'end',dx:-6});
+// south + east edges
+g+=`<polyline points="${pts([P(6,0,0),P(6,3,0),P(0,3,0)])}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+// desk 1600x800, top at 0.75
+const dx0=2.38,dx1=3.98,dy1=0.8;
+[[dx0,0],[dx1-0.05,0],[dx0,dy1-0.05],[dx1-0.05,dy1-0.05]].forEach(([x,y])=>g+=cub(x,y,0,x+0.05,y+0.05,0.72,'var(--woodd)','var(--woodd)','var(--woods)'));
+g+=cub(dx0,0,0.72,dx1,dy1,0.75,'var(--wood)','var(--woodd)','var(--woods)');
+// PC tower under desk, right
+g+=cub(3.55,0.1,0,3.75,0.6,0.45,'#5c6670','#3f474f','#4b545c');
+// monitor
+g+=cub(3.12,0.18,0.75,3.24,0.26,0.88,'#4b545c','#3f474f','#363d44');
+g+=cub(2.88,0.14,0.88,3.48,0.17,1.24,'#30363c','#1f2428','#2a2f34');
+// keyboard
+g+=cub(2.95,0.42,0.75,3.41,0.56,0.77,'#9aa3aa','#7d868d','#8a939a');
+// chair
+g+=cub(2.93,1.0,0.43,3.43,1.45,0.5,'#4f5b66','#3d4750','#46515b');
+g+=cub(2.93,1.4,0.5,3.43,1.47,1.0,'#4f5b66','#3d4750','#46515b');
+g+=txt(P(3.18,dy1,0.75),'desk 1600 × 800',{fs:12,c:'var(--mute)',a:'middle',dy:22});
+// wifi path out through west door
+const door={x:0,y:2.29,z:1.0};
+g+=line([HUB.x,HUB.y,HUB.z],[door.x,door.y,door.z],'var(--wifi)',2,'stroke-dasharray="7 5"');
+g+=line([door.x,door.y,door.z],[-0.9,2.6,1.0],'var(--wifi)',2,'marker-end="url(#aw)"');
+g+=txt(P(-0.9,2.6,1.0),'Wi-Fi to router + elosztó',{fs:13,w:600,c:'var(--wifi)',dy:22,a:'start',dx:-30});
+g+=txt(P(-0.9,2.6,1.0),dist(HUB,ROUTER).toFixed(1)+' m, via the door',{fs:12,c:'var(--wifi)',dy:38,a:'start',dx:-30});
+// thread links
+B.forEach(b=>{g+=line([HUB.x,HUB.y,HUB.z],[b.x,b.y,b.z],'var(--thr)',1.6,'stroke-dasharray="5 4"');});
+B.forEach(b=>{const t=0.62,m=P(HUB.x+(b.x-HUB.x)*t,HUB.y+(b.y-HUB.y)*t,HUB.z+(b.z-HUB.z)*t);g+=`<text x="${m[0].toFixed(1)}" y="${(m[1]-3).toFixed(1)}" font-size="11.5" text-anchor="middle" fill="var(--thr)" font-weight="600" style="${halo}">${b.d.toFixed(1)}</text>`;});
+// bulbs with drop lines
+B.forEach(b=>{
+  g+=line([b.x,b.y,0],[b.x,b.y,b.z],'var(--bulb)',1,'stroke-dasharray="2 3" opacity=".8"');
+  const f=P(b.x,b.y,0);g+=`<ellipse cx="${f[0].toFixed(1)}" cy="${f[1].toFixed(1)}" rx="7" ry="3.5" fill="none" stroke="var(--bulb)" stroke-width="1.2"/>`;
+  const p=P(b.x,b.y,b.z);
+  g+=`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="18" fill="url(#glow)"/><circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="5.5" fill="#ffd27a" stroke="#b9770e" stroke-width="1.2"/>`;
+  g+=txt(p,b.id,{fs:13,w:700,dx:9,dy:-8});
+});
+// hub box on north wall
+const hx=0.057,hz=0.057;
+g+=cub(HUB.x-hx,0,HUB.z-hz,HUB.x+hx,0.057,HUB.z+hz,'var(--obo)','var(--obo)','var(--obod)','var(--ink)');
+const hp=P(HUB.x,0.057,HUB.z);
+g+=`<circle cx="${hp[0].toFixed(1)}" cy="${hp[1].toFixed(1)}" r="16" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
+g+=`<line x1="${(hp[0]+11).toFixed(1)}" y1="${(hp[1]-12).toFixed(1)}" x2="${(hp[0]+60).toFixed(1)}" y2="${(hp[1]-70).toFixed(1)}" stroke="var(--ink)" stroke-width="1.2"/>`;
+g+=txt([hp[0]+64,hp[1]-74],'Hub box, OBO T 60',{fs:14,w:700});
+g+=txt([hp[0]+64,hp[1]-57],'x 3.18 m · centre 1.95 m up',{fs:12.5,c:'var(--mute)'});
+// centroid mark on floor
+const cp=P(cx,cy,0);
+g+=`<path d="M${cp[0]-7},${cp[1]} h14 M${cp[0]},${cp[1]-5} v10" stroke="var(--thr)" stroke-width="1.6"/>`;
+g+=txt(cp,'bulb centre',{fs:11.5,c:'var(--thr)',dx:10,dy:4});
+// overall dims
+g+=line([0,3.35,0],[6,3.35,0],'var(--dim)',1)+txt(P(3,3.35,0),'6.00 m',{fs:13,c:'var(--dim)',a:'middle',dy:18});
+g+=line([6.35,0,0],[6.35,3,0],'var(--dim)',1)+txt(P(6.35,1.5,0),'3.00 m',{fs:13,c:'var(--dim)',dx:8,dy:14});
+// compass
+const n0=P(6.6,-0.4,0),n1=P(6.6,-0.9,0);
+g+=`<line x1="${n0[0]}" y1="${n0[1]}" x2="${n1[0]}" y2="${n1[1]}" stroke="var(--ink)" stroke-width="1.5"/>`+txt(n1,'N',{fs:13,w:700,a:'middle',dy:-4});
+document.getElementById('room').innerHTML='<g transform="translate(50,0)">'+g+'</g>';
+}
+
+/* ---------- plan ---------- */
+{
+const K=110,OX=70,OY=40;
+const X=x=>OX+x*K,Y=y=>OY+y*K;
+let g='<defs><marker id="aw2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,1 L10,5 L0,9 z" fill="var(--wifi)"/></marker></defs>';
+g+=`<rect x="${X(0)}" y="${Y(0)}" width="${6*K}" height="${3*K}" fill="var(--floor)"/>`;
+const wall=(x1,y1,x2,y2)=>`<line x1="${X(x1)}" y1="${Y(y1)}" x2="${X(x2)}" y2="${Y(y2)}" stroke="var(--ink)" stroke-width="5" stroke-linecap="square"/>`;
+g+=wall(0,0,4.82,0)+wall(5.72,0,6,0)+wall(6,0,6,3)+wall(0,3,6,3)+wall(0,0,0,1.83)+wall(0,2.75,0,3);
+g+=`<path d="M${X(4.82)},${Y(0)} l${0.75*K*0.77},${0.75*K*0.64}" stroke="var(--mute)" stroke-width="2"/><path d="M${X(0)},${Y(2.75)} l${0.75*K*0.64},${-0.75*K*0.77}" stroke="var(--mute)" stroke-width="2"/>`;
+g+=`<rect x="${X(2.38)}" y="${Y(0)}" width="${1.6*K}" height="${0.8*K}" fill="var(--wood)" stroke="var(--woodd)"/><rect x="${X(2.88)}" y="${Y(0.14)}" width="${0.6*K}" height="${0.06*K}" fill="#30363c"/><rect x="${X(2.95)}" y="${Y(0.42)}" width="${0.46*K}" height="${0.14*K}" fill="#9aa3aa"/>`;
+g+=`<text x="${X(3.18)}" y="${Y(0.72)}" font-size="12" text-anchor="middle" fill="#2b2015">1600 × 800</text>`;
+B.forEach(b=>{g+=`<line x1="${X(HUB.x)}" y1="${Y(0.03)}" x2="${X(b.x)}" y2="${Y(b.y)}" stroke="var(--thr)" stroke-width="1.3" stroke-dasharray="5 4"/>`;});
+B.forEach(b=>{g+=`<circle cx="${X(b.x)}" cy="${Y(b.y)}" r="9" fill="#ffd27a" stroke="#b9770e" stroke-width="1.5"/><text x="${X(b.x)+12}" y="${Y(b.y)-8}" font-size="13" font-weight="700" fill="var(--ink)" style="${halo}">${b.id}</text>`;});
+g+=`<rect x="${X(HUB.x)-7}" y="${Y(0)-2}" width="14" height="9" fill="var(--obo)" stroke="var(--ink)" stroke-width="1.5"/><text x="${X(HUB.x)}" y="${Y(0)-10}" font-size="13" font-weight="700" text-anchor="middle" fill="var(--ink)" style="${halo}">Hub</text>`;
+g+=`<path d="M${X(cx)-7},${Y(cy)} h14 M${X(cx)},${Y(cy)-7} v14" stroke="var(--thr)" stroke-width="2"/><text x="${X(cx)+10}" y="${Y(cy)+16}" font-size="12" fill="var(--thr)" style="${halo}">bulb centre ${cx.toFixed(1)}, ${cy.toFixed(1)}</text>`;
+g+=`<line x1="${X(0)+2}" y1="${Y(2.29)}" x2="${X(-0.5)}" y2="${Y(2.29)}" stroke="var(--wifi)" stroke-width="2" marker-end="url(#aw2)"/><text x="${X(-0.55)}" y="${Y(2.29)+22}" font-size="12" fill="var(--wifi)" style="${halo}">router ${(HUB.x-ROUTER.x).toFixed(1)} m west</text>`;
+g+=`<line x1="${X(0)}" y1="${Y(3)+28}" x2="${X(6)}" y2="${Y(3)+28}" stroke="var(--dim)"/><text x="${X(3)}" y="${Y(3)+46}" font-size="13" text-anchor="middle" fill="var(--dim)">6.00 m</text>`;
+g+=`<line x1="${X(6)+24}" y1="${Y(0)}" x2="${X(6)+24}" y2="${Y(3)}" stroke="var(--dim)"/><text x="${X(6)+30}" y="${Y(1.5)}" font-size="13" fill="var(--dim)">3.00 m</text>`;
+g+=`<text x="${X(3.18)}" y="${Y(0)-24}" font-size="12" text-anchor="middle" fill="var(--dim)">x 3.18 m</text>`;
+document.getElementById('plan').innerHTML=g;
+document.querySelector('#dist tbody').innerHTML=B.map(b=>`<tr><td data-l="Bulb"><b>${b.id}</b></td><td data-l="Where">${b.where}</td><td data-l="x, y (m)" class="n">${f2(b.x)}, ${f2(b.y)}</td><td data-l="Height" class="n">${f2(b.z)} m</td><td data-l="To hub" class="n"><b>${b.d.toFixed(2)} m</b></td></tr>`).join('');
+}
+
+/* ---------- box layout (mm) shared by exploded / elevation / section ---------- */
+const BOX={
+ t60:{name:'OBO T 60',iw:100,ih:100,id:48,ow:114,oh:114,od:57},
+ t100:{name:'OBO T 100 (portrait)',iw:102,ih:136,id:57,ow:116,oh:150,od:67}
+};
+// boards: C6 left, S3 right; rows 15.24 apart; antenna tops 6 mm below inner top
+function lay(bx){
+  const grp=63.5,u0=(bx.iw-grp)/2,top=12.35;
+  const c6={u:u0,v:top,w:25.4,h:51.8,ant:6.35,p1:1.575,n:16,name:'ESP32-C6',usb:[['UART',2.4],['USB',14.2]]};
+  const s3={u:u0+38.1,v:top,w:25.4,h:62.74,ant:6.35,p1:1.40,n:22,name:'ESP32-S3',usb:[['UART',2.4],['USB',14.2]]};
+  const car={u:(bx.iw-84)/2,v:top,w:84,h:80};
+  const jack={u:c6.u+8,v:car.v+car.h-15,w:9,h:14};
+  const diode={u:c6.u+19,v:car.v+car.h-11,w:6,h:2.5};
+  const gl=[{u:jack.u+jack.w/2,lab:'5 V in'},{u:s3.u+14.2+4.47,lab:'USB to PC'}];
+  return {c6,s3,car,jack,diode,gl};
+}
+const USE={c6:{J1:{2:'rst',14:'v5',15:'gnd'},J3:{2:'tx',3:'rx',11:'boot'}},s3:{J1:{7:'rst',10:'tx',11:'rx',12:'boot',21:'v5',22:'gnd'},J3:{}}};
+const WC={v5:'var(--v5)',gnd:'var(--gnd)',tx:'var(--tx)',rx:'var(--rx)',rst:'var(--rst)',boot:'var(--boot)'};
+
+/* ---------- elevation ---------- */
+function elev(key){
+  const bx=BOX[key],L=lay(bx),k=4.2,M=48,wall=(bx.ow-bx.iw)/2,wallv=(bx.oh-bx.ih)/2;
+  const W=bx.ow*k+M*2+40,Hh=bx.oh*k+M*2+30;
+  const ox=M+wall*k,oy=M+wallv*k;
+  const U=u=>ox+u*k,V=v=>oy+v*k;
+  let g='';
+  g+=`<rect x="${M}" y="${M}" width="${bx.ow*k}" height="${bx.oh*k}" rx="10" fill="var(--obo)" stroke="var(--ink)" stroke-width="1.5"/>`;
+  g+=`<rect x="${ox}" y="${oy}" width="${bx.iw*k}" height="${bx.ih*k}" rx="5" fill="light-dark(#eceeef,#5d666d)" stroke="var(--obod)" stroke-width="1.2"/>`;
+  [[6,6],[bx.iw-6,6],[6,bx.ih-6],[bx.iw-6,bx.ih-6]].forEach(([u,v])=>g+=`<circle cx="${U(u)}" cy="${V(v)}" r="${4.5*k}" fill="var(--obo)" stroke="var(--obod)"/><circle cx="${U(u)}" cy="${V(v)}" r="${1.6*k}" fill="var(--obod)"/>`);
+  // carrier with notched corners
+  const c=L.car,n=13;
+  g+=`<polygon points="${pts([[U(c.u+n),V(c.v)],[U(c.u+c.w-n),V(c.v)],[U(c.u+c.w-n),V(c.v+n-6)],[U(c.u+c.w),V(c.v+n-6)],[U(c.u+c.w),V(c.v+c.h-n)],[U(c.u+c.w-n),V(c.v+c.h-n)],[U(c.u+c.w-n),V(c.v+c.h)],[U(c.u+n),V(c.v+c.h)],[U(c.u+n),V(c.v+c.h-n)],[U(c.u),V(c.v+c.h-n)],[U(c.u),V(c.v+n-6)],[U(c.u+n),V(c.v+n-6)]])}" fill="#c8b98f" stroke="#8d7c4f" stroke-width="1"/>`;
+  for(let u=c.u+n+1.27;u<c.u+c.w-n;u+=2.54)for(let v=c.v+c.h-10;v<c.v+c.h-1;v+=2.54)g+=`<circle cx="${U(u)}" cy="${V(v)}" r="1.2" fill="#b0884a"/>`;
+  [[c.u+n+3,c.v+c.h-n-3],[c.u+c.w-n-3,c.v+c.h-n-3],[c.u+n+3,c.v+4],[c.u+c.w-n-3,c.v+4]].forEach(([u,v])=>g+=`<circle cx="${U(u)}" cy="${V(v)}" r="${2.8*k}" fill="none" stroke="#9c7a3c" stroke-width="2"/><circle cx="${U(u)}" cy="${V(v)}" r="${1.6*k}" fill="#d4b46a"/>`);
+  // boards
+  [['c6',L.c6],['s3',L.s3]].forEach(([id,b])=>{
+    const aw=18,au=b.u+(b.w-aw)/2;
+    g+=`<rect x="${U(au)}" y="${V(b.v-b.ant)}" width="${aw*k}" height="${(b.ant+1)*k}" fill="#d9dee2" stroke="#8a949c"/><text x="${U(au+aw/2)}" y="${V(b.v-b.ant/2)+4}" font-size="11" text-anchor="middle" fill="#4a555e">antenna</text>`;
+    g+=`<rect x="${U(b.u)}" y="${V(b.v)}" width="${b.w*k}" height="${b.h*k}" rx="3" fill="var(--pcb)" stroke="var(--pcbe)" stroke-width="1.2"/>`;
+    g+=`<rect x="${U(au)}" y="${V(b.v)}" width="${aw*k}" height="${(id==='s3'?25.5:20)*k}" fill="none" stroke="#a9b6b0" stroke-dasharray="4 3"/>`;
+    g+=`<text x="${U(b.u+b.w/2)}" y="${V(b.v+(id==='s3'?31:26))}" font-size="13" font-weight="700" text-anchor="middle" fill="#fff">${b.name}</text>`;
+    b.usb.forEach(([t,du])=>g+=`<rect x="${U(b.u+du)}" y="${V(b.v+b.h-6.6)}" width="${8.94*k}" height="${7.4*k}" rx="4" fill="#b9c0c5" stroke="#7d868c"/><text x="${U(b.u+du+4.47)}" y="${V(b.v+b.h-2)}" font-size="10.5" font-weight="600" text-anchor="middle" fill="#2b333a">${t}</text>`);
+    ['J1','J3'].forEach(h=>{for(let i=1;i<=b.n;i++){const u=b.u+(h==='J1'?1.27:b.w-1.27),v=b.v+b.p1+(i-1)*2.54,w=USE[id][h][i];g+=`<circle cx="${U(u)}" cy="${V(v)}" r="${w?4.2:3}" fill="${w?WC[w]:'var(--cu)'}" ${w?'stroke="#fff" stroke-width="1"':''}/>`;}});
+  });
+  // jack + diode
+  const j=L.jack,d=L.diode;
+  g+=`<rect x="${U(j.u)}" y="${V(j.v)}" width="${j.w*k}" height="${j.h*k}" rx="2" fill="#2b2f33"/><circle cx="${U(j.u+j.w/2)}" cy="${V(j.v+j.h)-8}" r="7" fill="#111" stroke="#888"/>`;
+  g+=`<rect x="${U(d.u)}" y="${V(d.v)}" width="${d.w*k}" height="${d.h*k}" rx="4" fill="#222"/><rect x="${U(d.u+d.w-1.2)}" y="${V(d.v)}" width="${1*k}" height="${d.h*k}" fill="#ccc"/>`;
+  // glands on bottom
+  L.gl.forEach(q=>{g+=`<rect x="${U(q.u)-10*k}" y="${V(bx.ih)+wallv*k-2}" width="${20*k}" height="${7*k}" rx="6" fill="var(--obod)" stroke="var(--ink)"/><text x="${U(q.u)}" y="${V(bx.ih)+wallv*k+7*k+16}" font-size="12.5" text-anchor="middle" fill="var(--ink)">${q.lab}</text>`;});
+  // labels
+  const lab=(x,y,t,a='start')=>`<text x="${x}" y="${y}" font-size="12.5" text-anchor="${a}" fill="var(--ink)" style="${halo}">${esc(t)}</text>`;
+  g+=lab(U(j.u+j.w/2),V(j.v)-8,'DC jack + Schottky','middle');
+  // dims
+  const dH=(u1,u2,y,t)=>`<line x1="${U(u1)}" y1="${y}" x2="${U(u2)}" y2="${y}" stroke="var(--dim)"/><line x1="${U(u1)}" y1="${y-5}" x2="${U(u1)}" y2="${y+5}" stroke="var(--dim)"/><line x1="${U(u2)}" y1="${y-5}" x2="${U(u2)}" y2="${y+5}" stroke="var(--dim)"/><text x="${(U(u1)+U(u2))/2}" y="${y-5}" font-size="12" text-anchor="middle" fill="var(--dim)" style="${halo}">${t}</text>`;
+  const dV=(v1,v2,x,t)=>`<line x1="${x}" y1="${V(v1)}" x2="${x}" y2="${V(v2)}" stroke="var(--dim)"/><line x1="${x-5}" y1="${V(v1)}" x2="${x+5}" y2="${V(v1)}" stroke="var(--dim)"/><line x1="${x-5}" y1="${V(v2)}" x2="${x+5}" y2="${V(v2)}" stroke="var(--dim)"/><text x="${x+7}" y="${(V(v1)+V(v2))/2+4}" font-size="12" fill="var(--dim)" style="${halo}">${t}</text>`;
+  g+=dH(0,bx.iw,M-16,`inner ${bx.iw}`);
+  g+=dH(L.c6.u,L.s3.u+L.s3.w,V(L.c6.v-L.c6.ant)-8,'63.5 boards');
+  g+=dV(0,bx.ih,M+bx.ow*k+8,`inner ${bx.ih}`);
+  g+=dV(0,L.c6.v-L.c6.ant,ox+bx.iw*k-6*k,'6');
+  g+=dV(L.s3.v+L.s3.h,bx.ih,U(L.s3.u+L.s3.w)+6,`${(bx.ih-L.s3.v-L.s3.h).toFixed(0)} to floor`);
+  g+=`<text x="${M}" y="${Hh-8}" font-size="13" font-weight="700" fill="var(--ink)">${bx.name} · outside ${bx.ow} × ${bx.oh} × ${bx.od} · inside ${bx.iw} × ${bx.ih} × ${bx.id} mm</text>`;
+  g+=`<text x="${W-14}" y="${M-26}" font-size="12.5" text-anchor="end" fill="var(--mute)">↑ ceiling</text>`;
+  const s=document.getElementById('elev');s.setAttribute('viewBox',`0 0 ${W.toFixed(0)} ${Hh.toFixed(0)}`);s.innerHTML=g;
+  sect(key);
+}
+
+/* ---------- section ---------- */
+function sect(key){
+  const bx=BOX[key],k=5,ox=70,oy=100,base=4.5;
+  const L=lay(bx),wallv=(bx.oh-bx.ih)/2;
+  const st=[['standoff 10',10,'#d4b46a'],['carrier 1.6',1.6,'#c8b98f'],['header 8.5',8.5,'#2b2f33'],['board 1.6',1.6,'var(--pcb)'],['module 3.2',3.2,'#b9c0c5']];
+  const Hs=120,W=ox+bx.od*k+150;
+  let g='';
+  g+=`<rect x="${ox-30}" y="${oy}" width="30" height="${Hs}" fill="url(#hatch)"/><defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="var(--panel)"/><line x1="0" y1="0" x2="0" y2="8" stroke="var(--mute)" stroke-width="1.5"/></pattern></defs>`;
+  g+=`<text x="${ox-34}" y="${oy+Hs+18}" font-size="12.5" fill="var(--mute)">wall</text>`;
+  g+=`<rect x="${ox}" y="${oy}" width="${bx.od*k}" height="${Hs}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
+  g+=`<rect x="${ox}" y="${oy}" width="${base*k}" height="${Hs}" fill="var(--obo)" stroke="var(--obod)"/>`;
+  const lidT=bx.od-bx.id-base;
+  g+=`<rect x="${ox+(bx.od-lidT)*k}" y="${oy}" width="${lidT*k}" height="${Hs}" fill="var(--obo)" stroke="var(--obod)"/>`;
+  let y=base,ty=oy+Hs+18;
+  st.forEach(([t,d,c],i)=>{const isStand=i===0;g+=`<rect x="${ox+y*k}" y="${oy+(isStand?55:15)}" width="${d*k}" height="${isStand?40:(i===4?50:Hs-30)}" fill="${c}" stroke="rgba(0,0,0,.35)"/>`;const lx=ox+(y+d/2)*k,ly=oy-10-(4-i)*16;g+=`<line x1="${lx}" y1="${oy+(isStand?55:15)}" x2="${lx}" y2="${ly+3}" stroke="var(--mute)" stroke-width="0.8"/><line x1="${lx}" y1="${ly+3}" x2="${ox+bx.od*k+6}" y2="${ly+3}" stroke="var(--mute)" stroke-width="0.8" stroke-dasharray="2 2"/><text x="${ox+bx.od*k+10}" y="${ly+7}" font-size="12" fill="var(--ink)">${t} mm</text>`;y+=d;});
+  const free=bx.od-lidT-y;
+  g+=`<line x1="${ox+y*k}" y1="${oy+Hs/2}" x2="${ox+(bx.od-lidT)*k}" y2="${oy+Hs/2}" stroke="var(--dim)" stroke-dasharray="4 3"/><text x="${ox+(y+free/2)*k}" y="${oy+Hs/2-6}" font-size="12.5" text-anchor="middle" fill="var(--dim)">${free.toFixed(0)} mm free</text>`;
+  g+=`<line x1="${ox}" y1="${ty}" x2="${ox+bx.od*k}" y2="${ty}" stroke="var(--dim)"/><text x="${ox+bx.od*k/2}" y="${ty+16}" font-size="12.5" text-anchor="middle" fill="var(--dim)">box depth ${bx.od} mm · antenna face ${(y).toFixed(0)} mm from wall</text>`;
+  g+=`<text x="${ox+bx.od*k+10}" y="${oy+Hs/2+4}" font-size="12.5" fill="var(--mute)">room →</text>`;
+  const s=document.getElementById('sect');s.setAttribute('viewBox',`0 0 ${W} ${oy+Hs+44}`);s.innerHTML=g;
+}
+
+/* ---------- exploded isometric (T 60) ---------- */
+{
+const bx=BOX.t60,L=lay(bx),k=3.05,C=0.866,SN=0.5,OX=360,OY=390;
+const wall=7,base=4.5;
+// X = across (room view left->right), Y = out of wall toward room, Z = up
+const Q=(X,Y,Z)=>[(X-Y)*C*k+OX,(X+Y)*SN*k-Z*k+OY];
+const poly=(a,fill,st,op=1)=>`<polygon points="${pts(a.map(p=>Q(...p)))}" fill="${fill}" stroke="${st||'rgba(0,0,0,.3)'}" stroke-width="1" fill-opacity="${op}" stroke-linejoin="round"/>`;
+const cub=(x0,y0,z0,x1,y1,z1,top,front,side,op=1,st)=>
+  poly([[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]],side,st,op)+
+  poly([[x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1]],front,st,op)+
+  poly([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],top,st,op);
+// elevation (u from inner left, v from inner top) -> X,Z
+const XU=u=>wall+u, ZV=v=>bx.oh-wall-v;
+let g='';
+// base back plate + left + bottom walls
+g+=cub(0,0,0,bx.ow,base,bx.oh,'var(--obo)','light-dark(#e6e9eb,#6f787f)','var(--obod)');
+g+=cub(0,0,0,wall,50,bx.oh,'var(--obo)','var(--obo)','light-dark(#e1e4e6,#737c83)');
+g+=cub(0,0,0,bx.ow,50,wall,'light-dark(#e6e9eb,#6f787f)','var(--obo)','var(--obod)');
+// standoffs
+const c=L.car;
+[[c.u+16,c.v+4],[c.u+c.w-16,c.v+4],[c.u+16,c.v+c.h-16],[c.u+c.w-16,c.v+c.h-16]].forEach(([u,v])=>g+=cub(XU(u)-2.5,base,ZV(v)-2.5,XU(u)+2.5,base+10,ZV(v)+2.5,'#e2c477','#c9a44d','#b38f3c'));
+// carrier
+g+=cub(XU(c.u),base+10,ZV(c.v+c.h),XU(c.u+c.w),base+11.6,ZV(c.v),'#d8c99d','#c8b98f','#b8a77a');
+// dc jack
+const j=L.jack;
+g+=cub(XU(j.u),base+11.6,ZV(j.v+j.h),XU(j.u+j.w),base+22.6,ZV(j.v),'#3a3f44','#2b2f33','#202428');
+// header sockets + boards
+const yb=base+11.6;
+[L.c6,L.s3].forEach(b=>{
+  [1.27,b.w-1.27].forEach(du=>g+=cub(XU(b.u+du)-1.27,yb,ZV(b.v+b.p1+(b.n-1)*2.54)-1.3,XU(b.u+du)+1.27,yb+8.5,ZV(b.v+b.p1)+1.3,'#3a3f44','#2b2f33','#202428'));
+  const y0=yb+8.5;
+  g+=cub(XU(b.u),y0,ZV(b.v+b.h),XU(b.u+b.w),y0+1.6,ZV(b.v),'#2f6a50','#1f4d3a','#183d2e');
+  const au=b.u+(b.w-18)/2;
+  g+=cub(XU(au),y0+1.6,ZV(b.v+(b.name==='ESP32-S3'?25.5:20)),XU(au+18),y0+4.8,ZV(b.v),'#d6dbdf','#b9c0c5','#a4acb2');
+  g+=cub(XU(au),y0,ZV(b.v)-0.01,XU(au+18),y0+1.2,ZV(b.v)+b.ant,'#eef1f3','#d9dee2','#c3c9ce');
+  b.usb.forEach(([t,du])=>g+=cub(XU(b.u+du),y0+1.6,ZV(b.v+b.h)-1,XU(b.u+du+8.94),y0+4.9,ZV(b.v+b.h)+6.4,'#c9cfd3','#b9c0c5','#9aa2a8'));
+});
+// right + top walls, see-through
+g+=cub(bx.ow-wall,0,0,bx.ow,50,bx.oh,'var(--obo)','var(--obo)','var(--obod)',0.28);
+g+=cub(0,0,bx.oh-wall,bx.ow,50,bx.oh,'var(--obo)','var(--obo)','var(--obod)',0.28);
+// lid exploded
+const ly=50+60;
+g+=cub(0,ly,0,bx.ow,ly+7,bx.oh,'var(--obo)','var(--obo)','var(--obod)',0.55,'var(--ink)');
+// labels with leaders
+const lab=(X,Y,Z,tx,ty,t,sub)=>{const p=Q(X,Y,Z);return `<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${tx}" y2="${ty}" stroke="var(--ink)" stroke-width="1"/><circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.5" fill="var(--ink)"/><text x="${tx+(tx<360?-4:4)}" y="${ty+4}" font-size="13" font-weight="700" text-anchor="${tx<360?'end':'start'}" fill="var(--ink)" style="${halo}">${esc(t)}</text>`+(sub?`<text x="${tx+(tx<360?-4:4)}" y="${ty+20}" font-size="12" text-anchor="${tx<360?'end':'start'}" fill="var(--mute)" style="${halo}">${esc(sub)}</text>`:'');};
+const ant=(b)=>[XU(b.u+b.w/2),yb+9.5,ZV(b.v)+b.ant];
+g+=lab(...ant(L.c6),170,70,'ESP32-C6, Thread radio','antenna up, left');
+g+=lab(...ant(L.s3),560,60,'ESP32-S3, Wi-Fi host','antenna up, right');
+g+=lab(XU(c.u+4),base+11,ZV(c.v+40),95,330,'Perfboard carrier','84 × 80, on 4 × M3 10 mm');
+g+=lab(XU(j.u+j.w/2),base+22,ZV(j.v+j.h/2),110,520,'DC jack + Schottky','5 V in, bottom left');
+g+=lab(XU(L.s3.u+18),yb+14,ZV(L.s3.v+L.s3.h)+3,585,470,'USB ports face down','to the bottom glands');
+const lp=Q(bx.ow/2,ly+7,bx.oh*0.25);
+g+=`<text x="${lp[0]}" y="${lp[1]+30}" font-size="13" font-weight="700" text-anchor="middle" fill="var(--ink)" style="${halo}">Lid, towards the room</text>`;
+// axes
+const a0=Q(-30,-10,0),aZ=Q(-30,-10,40),aY=Q(-30,30,0),aX=Q(10,-10,0);
+g+=`<g stroke="var(--mute)" stroke-width="1.6"><line x1="${a0[0]}" y1="${a0[1]}" x2="${aZ[0]}" y2="${aZ[1]}"/><line x1="${a0[0]}" y1="${a0[1]}" x2="${aY[0]}" y2="${aY[1]}"/><line x1="${a0[0]}" y1="${a0[1]}" x2="${aX[0]}" y2="${aX[1]}"/></g>`;
+g+=`<text x="${aZ[0]}" y="${aZ[1]-6}" font-size="12" text-anchor="middle" fill="var(--mute)">ceiling</text><text x="${aY[0]-4}" y="${aY[1]+14}" font-size="12" text-anchor="end" fill="var(--mute)">room</text><text x="${aX[0]+4}" y="${aX[1]+14}" font-size="12" fill="var(--mute)">east</text>`;
+const w0=Q(bx.ow+6,0,bx.oh*0.6);
+g+=`<text x="${w0[0]+8}" y="${w0[1]}" font-size="12.5" fill="var(--mute)" style="${halo}">wall side</text>`;
+document.getElementById('explode').innerHTML='<g transform="translate(70,0)">'+g+'</g>';
+}
+
+/* ---------- parts ---------- */
+const PARTS=[
+ ['ESP32-S3 N16R8 DevKit','1','s3','ok','in stock'],
+ ['ESP32-C6 DevKit','1','c6devkit','ok','in stock (2nd one = test bulb)'],
+ ['OBO T 60 junction box, plug-in seals','1','—','buy','buy (or T 100)'],
+ ['Perfboard 9 × 15 cm, cut to 84 × 80','1','nyak915','ok','spare in stock'],
+ ['Female header 1 × 40, cut 2 × 22 + 2 × 16','2','fhdr40','ok','in stock'],
+ ['M3 brass standoff 10 mm F-F','4','so10ff','ok','in stock (8)'],
+ ['M3 screws 6 mm','8','—','buy','check drawer'],
+ ['DC jack 5.5 × 2.1, PCB','1','dcjack_f','ok','in stock'],
+ ['Schottky diode (e.g. 1N5819)','1','diodekit','ok','check kit types'],
+ ['5 V 3 A plug adapter','1','psu5v3a','ok','check plug is 5.5 × 2.1'],
+ ['24 AWG wire, black + blue','—','awg24bk / awg24bl','ok','in stock'],
+ ['Right-angle USB-C cable (console)','1','—','buy','only for the CLI']
+];
+document.querySelector('#parts tbody').innerHTML=PARTS.map(r=>`<tr><td data-l="Part">${r[0]}</td><td data-l="Qty" class="n">${r[1]}</td><td data-l="BuildTree id" class="m">${r[2]}</td><td data-l="Status" class="${r[3]}">${r[4]}</td></tr>`).join('');
+
+/* ---------- toggle ---------- */
+const b60=document.getElementById('bT60'),b100=document.getElementById('bT100');
+const setBox=k=>{b60.setAttribute('aria-pressed',k==='t60');b100.setAttribute('aria-pressed',k==='t100');elev(k);try{localStorage.setItem('mhp-box',k)}catch(e){}};
+b60.addEventListener('click',()=>setBox('t60'));b100.addEventListener('click',()=>setBox('t100'));
+let start='t60';try{const v=localStorage.getItem('mhp-box');if(v==='t100')start=v}catch(e){}
+setBox(start);
+}
+</script>
+</body>
+</html>

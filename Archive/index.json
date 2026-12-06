@@ -3,6 +3,43 @@
   "about": "The VRG Artifact Archive: every one-shot interactive HTML page Claude made (published claude.ai artifacts and local one-off pages). Edit here or use node Archive/archive.js add; then node Archive/archive.js build. files/<id>.html = the saved copy; url = the live artifact; localPath = a page kept where it is.",
   "items": [
     {
+      "id": "matter-hub-placement",
+      "title": "Matter Hub Placement",
+      "created": "2026-12-06",
+      "updated": "2026-12-06",
+      "lang": "hu",
+      "vrg": true,
+      "group": "VRG core",
+      "kind": "tool",
+      "summary": "Isometric 6x3 m living room with desk, 7 IKEA Matter bulbs and the ESP32 hub box on the desk wall; exploded OBO T 60 box, elevation, section, parts list",
+      "purpose": "Show where the DIY Matter hub box goes in the room and how the S3 + C6 boards sit inside it",
+      "context": [
+        "Matter hub DIY from BuildTree stock",
+        "companion to Matter Hub Wiring"
+      ],
+      "tags": [],
+      "file": "files/matter-hub-placement.html",
+      "url": "https://claude.ai/artifact/SpNoVny1XuFUYhqnpZv4U2"
+    },
+    {
+      "id": "matter-hub-wiring",
+      "title": "Matter Hub Wiring",
+      "created": "2026-12-06",
+      "updated": "2026-12-06",
+      "lang": "hu",
+      "vrg": true,
+      "group": "VRG core",
+      "kind": "tool",
+      "summary": "1:1 wiring drawing of the DIY Matter hub: ESP32-S3 N16R8 host + ESP32-C6 RCP, six link wires, full pinouts, dimensions, firmware settings",
+      "purpose": "Build the Matter controller + Thread border router from BuildTree stock",
+      "context": [
+        "Founder asked for the closest micromodule DIY Matter hub from BuildTree stock, then a wiring topology with exact measurements and pinouts"
+      ],
+      "tags": [],
+      "file": "files/matter-hub-wiring.html",
+      "url": "https://claude.ai/artifact/EByQpueVChUuw43jZaKsLF"
+    },
+    {
       "id": "vezerlo-lite",
       "title": "Vezérlő Lite",
       "created": "2026-12-03",
