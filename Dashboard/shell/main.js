@@ -18,6 +18,7 @@ const { createActs } = require('./lib/acts.js');
 const { createSelftest } = require('./lib/selftest.js');
 const { createIpc, types } = require('./lib/ipc.js');
 const { createPostit } = require('./lib/postit.js');                     // WP-62: the Post-it overlay
+const { createPower } = require('./lib/power.js');                       // the Varler power ON / OFF splash at start and exit
 const { createWinModes } = require('./lib/winmodes.js');
 const { createTray } = require('./lib/tray.js');
 const { createAudit } = require('./lib/audit.js');
@@ -39,6 +40,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'vrg-app', privileges: APP_SCHEM
 const PAGE = path.join(__dirname, '..', 'vrg-dashboard.html');                 // the Kezdőlap, shown in a view
 const FRAME = path.join(__dirname, '..', 'page', 'vrg-desktop.html');          // the main window: the frame page
 const POSTIT_PAGE = path.join(__dirname, '..', 'page', 'postit.html');          // WP-62: the Post-it overlay window's page
+const POWER_PAGE = path.join(__dirname, '..', '..', 'shared', 'varler-logo', 'splash', 'power-splash.html');   // the power ON / OFF studio logo
 const SELFTEST = process.argv.includes('--selftest');
 const TMP = path.join(os.tmpdir(), 'VRG');
 if (SELFTEST) process.env.VRG_DESK_HOME = path.join(TMP, 'desk-test-home');       // the selftest never touches the real home (CONTRACT §4.9)
@@ -112,10 +114,16 @@ function createWindow() {
   for (const k of ['setBounds', 'hideAll', 'showAll', 'destroy']) { const f = views[k]; views[k] = (...a) => { const r = f(...a); postit.changed(); return r; }; }
   if (!SELFTEST) win.webContents.once('did-finish-load', () => postit.sync());
   win.on('closed', () => { webHost.closeAll(); views.destroyAll(); });
-  win.once('ready-to-show', () => { if (!SELFTEST) win.show(); });
   winmodes = createWinModes({
     win, screen, log, settings,
   });
+  // power ON plays in a splash window where the main window will appear; the main window shows when it has finished.
+  // Closing the main window plays power OFF over it first. Off: settings power.splash = false or VRG_NO_SPLASH=1.
+  let splashOn = true; try { splashOn = settings.get('power.splash') !== false; } catch (e) {}
+  const power = createPower({ BrowserWindow, page: POWER_PAGE, enabled: !SELFTEST && splashOn && process.env.VRG_NO_SPLASH !== '1', log });
+  power.start(win.getBounds());
+  power.guardClose(win);
+  win.once('ready-to-show', () => { if (!SELFTEST) power.reveal(win); });
   win.loadFile(FRAME);
 }
 

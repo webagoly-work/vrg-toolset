@@ -155,6 +155,16 @@
       ],
       "port": 8822,
       "url": "http://localhost:8822"
+    },
+    {
+      "name": "varler-logo",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "shared/varler-logo/serve.js",
+        "8162"
+      ],
+      "port": 8162,
+      "url": "http://localhost:8162"
     }
   ]
 }

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VRG</title>
+<!-- The Varler power ON / OFF studio logo as a page of its own: the VRG Desktop shell opens it in a splash window
+     (Dashboard/shell/lib/power.js), VRG Mobile in a WebView over its first screen (app assets). #on plays ON, #off
+     holds the finished logo for a moment (the shell fades the window in) and plays OFF (the leaves burn away, the
+     coil oxidises and snaps, black). The end is reported by the
+     title 'vrg-power:done' and, on Android, by VrgSplash.done(). A tap / click / key skips ON to its end.
+     #on-tap (VRG Mobile after a swipe-away): black and still until the first tap, which starts ON (reported by
+     VrgSplash.started()); a later tap skips. -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden;cursor:none}canvas{position:fixed;inset:0;width:100%;height:100%;display:block}</style>
+</head><body>
+<canvas id="c"></canvas>
+<script src="power.js"></script>
+<script>
+{
+  const dir = location.hash === '#off' ? 'off' : 'on';
+  const waitTap = location.hash === '#on-tap';
+  const r = VarlerPower.create(document.getElementById('c'));
+  let ended = false;
+  const done = () => {
+    if (ended) return; ended = true;
+    document.title = 'vrg-power:done';
+    try { window.VrgSplash && window.VrgSplash.done(); } catch (e) {}
+  };
+  if (dir === 'on') {
+    let started = false;
+    const start = () => {
+      started = true;
+      try { window.VrgSplash && window.VrgSplash.started(); } catch (e) {}
+      r.play('on', 1, done);
+    };
+    const tap = () => {
+      if (ended) return;
+      if (!started) { start(); return; }   // #on-tap: the first tap starts ON
+      r.halt(); r.frame(VarlerPower.DURATION); done();   // skip
+    };
+    addEventListener('pointerdown', tap); addEventListener('keydown', tap);
+    if (!waitTap) start();
+  } else {
+    r.frameOff(0);
+    setTimeout(() => r.play('off', 1, done), 420);
+  }
+  addEventListener('resize', () => { if (ended) r.draw(dir, dir === 'on' ? VarlerPower.DURATION : VarlerPower.DURATION_OFF); });
+}
+</script>
+</body></html>

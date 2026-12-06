@@ -65,3 +65,48 @@ Sample `i` (499 of them) is the same point of the ring in both forms:
 
 The noise is made angle-periodic past 150° (`per()`), so the full ring has no seam at the bottom. The toggle between the
 two states (a tween of `morph`) is GO LOGO's job: see `GO-LOGO.md`.
+
+## Power ON / OFF — the studio-logo animation (2026-12-06)
+
+`power.js` plays the start-up / exit animation on logo v1 without text. It is built by
+`node shared/varler-logo/power-build.js` from `power-src.js` + mark F (writes `power.js` and `splash/power.js`).
+
+ON (4.15 s): black → the room lifts to dark grey and the whole lamp is there in silhouette, the same black it was a moment
+ago (coil, lead wires, screw base full black; glass bulb line and arbor at 40 %) → ignition stutter, the coil runs red →
+orange → white-hot → the light lights the glass from inside (rim shine, crown highlight, neck included), then the room →
+burn-out to white → the logo (bulb + base, no leaves) settles out of the glare, warm grey → ink → the leaves grow out of
+the stem, big then small: a bud that lengthens, opens a beat later, unfurls, overshoots ~9 % and settles.
+OFF (3.4 s, its own timeline since 2026-12-06): the finished logo on white → the coil flares alight inside the bulb and
+a pulse of heat runs out from it → the leaves char at a ragged front spreading from the coil (brown scorch, ember rim)
+and break into flecks that drift up and out on the heat, ember → red → ash grey ("Thanos-ed") → the glare comes down to
+the lit lamp while the camera pushes in on the coil → the bare coil oxidises (a crust drifting over it in patches,
+flicker, pale oxide smoke, sparks, one point thinning to blue-white) → it snaps with a pop and the light dies with it →
+three pieces fall and tumble to the bottom of the bulb, going dark within a fifth of a second, mid-fall → the room sinks
+into total black. Every frame is a pure function of time (seeded particles), so it scrubs like ON.
+`prefers-reduced-motion` shows the end frame. Film grain keeps the dark gradients
+from banding.
+
+Leaf detail: the traced small leaf is smoothed between its true corners (stem joints, vein, tip), the big leaf's gap
+follows its outer edge only, and a patch over the stem's tip joins the grown leaf to the stem with no seam.
+
+```js
+VarlerPower.play(canvas, { dir: 'on' | 'off', speed: 1, onDone });  // -> { stop(), seek(ms) }
+await VarlerPower.overlay({ dir: 'on' });   // full-window overlay in a page, fades away to reveal it
+await VarlerPower.overlay({ dir: 'off' });  // fades in on the finished logo, plays OFF to black
+```
+
+Where it runs:
+- **VRG Desktop** (`Dashboard/shell/lib/power.js`): ON in a frameless splash window where the main window will appear;
+  the main window shows under it when ON ends and the splash fades away. Closing the main window fades the finished logo
+  in over it and plays OFF, then really closes. Off with settings `power.splash = false` or `VRG_NO_SPLASH=1`; never in
+  the selftest. Every wait has a timeout, so a broken splash page cannot block start or exit.
+- **VRG Mobile** (`Mobile/android/app/.../PowerSplash.kt`): a WebView over the first screen of a cold start from the
+  launcher (after a swipe-away too; not on rotation, recreation or a link); `splash/` is an assets folder of the app
+  (`app/build.gradle.kts`). It opens black and still (`#on-tap`): the first tap starts ON, a later tap skips, and at
+  the end it fades onto the screen the app was left on (the last feature, D-5, and the Asztal dock, kept in prefs). Android 12+'s system splash is plain
+  black (`values-v31/themes.xml`), so the start flows into the animation.
+- `splash/power-splash.html` is the page both open: `#on` / `#off` / `#on-tap` (waits for a tap, `VrgSplash.started()`); reports the end as the title `vrg-power:done`
+  and `VrgSplash.done()`.
+
+Preview: `node shared/varler-logo/serve.js` → <http://localhost:8162/power.html> (`?t=<ms>` freezes a frame, `&z=2&x=-50&y=-50`
+zooms). Published: <https://claude.ai/artifact/ECJt6HPecPG367UAfiLu1y>.

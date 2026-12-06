@@ -34,6 +34,7 @@ const KEYS = {
   'srv.inside':        { type: v => typeof v === 'boolean', def: true },            // WP-48: registry servers run hidden inside the shell (console pane)
   'web.inner':         { type: v => typeof v === 'boolean', def: true },            // WP-48: URLs and app pages open in an inner window, not the outside browser
   'phone.auto':        { type: v => typeof v === 'boolean', def: false },
+  'power.splash':      { type: v => typeof v === 'boolean', def: true },             // the Varler power ON / OFF studio logo at start and exit (lib/power.js)
   'voice.enabled':     { type: v => typeof v === 'boolean', def: false },           // WP-54 Diktálás: the mic stays warm and the engine resident only when on
   'voice.key':         { type: v => typeof v === 'string' && /^(F([1-9]|1[0-2])|Pause|ScrollLock|Insert|CapsLock|ContextMenu|AltRight|ControlRight)$/.test(v), def: 'F9' },   // the push-to-talk key (held)
   'voice.lang':        { type: v => v === 'auto' || v === 'hu' || v === 'en', def: 'en' },   // English first (the Founder, 2026-11-29); auto mis-heard hu as pt / en in the bench

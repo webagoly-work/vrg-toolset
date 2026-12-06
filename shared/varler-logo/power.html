@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Varler power ON / OFF</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;color:#bbb;font:13px/1.4 system-ui,sans-serif;overflow:hidden}
+  #stage{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;
+       background:rgba(20,20,22,.78);padding:8px 12px;border-radius:10px;backdrop-filter:blur(6px);opacity:.25;transition:opacity .2s}
+  #bar:hover,#bar:focus-within{opacity:1}
+  button{background:#2a2b2f;color:#eee;border:1px solid #444;border-radius:6px;padding:6px 12px;font:inherit;cursor:pointer}
+  button:hover{background:#3a3b40} input[type=range]{width:220px} label{display:flex;gap:6px;align-items:center}
+  .dev{position:fixed;border:1px solid #333;border-radius:26px;overflow:hidden}
+</style></head><body>
+<canvas id="stage"></canvas>
+<div id="bar">
+  <button id="on">▶ ON</button><button id="off">◀ OFF</button><button id="loop">ON → OFF ⟲</button>
+  <label><select id="sdir"><option value="on">ON</option><option value="off">OFF</option></select> idő <input id="scrub" type="range" min="0" max="4150" value="0"></label><span id="ms">0 ms</span>
+  <label><input type="checkbox" id="zoom" checked> OFF ráközelít</label><label>tempó <select id="spd"><option>0.25</option><option>0.5</option><option selected>1</option><option>1.5</option></select></label>
+</div>
+<script src="power.js"></script>
+<script>
+  const cv = document.getElementById('stage'), r = VarlerPower.create(cv);
+  const $ = id => document.getElementById(id), spd = () => +$('spd').value;
+  const q = new URLSearchParams(location.search), D = () => $('sdir').value === 'off' ? VarlerPower.DURATION_OFF : VarlerPower.DURATION;
+  if (q.get('dir') === 'off') $('sdir').value = 'off';
+  $('scrub').max = D(); $('sdir').onchange = () => { $('scrub').max = D(); $('scrub').oninput({ target: $('scrub') }); };
+  let looping = false;
+  if (q.get('zoom') === '1') $('zoom').checked = false;
+  const setZ = () => r.setZoom($('zoom').checked ? 2.3 : 1); setZ();
+  $('zoom').onchange = () => { setZ(); if ($('sdir').value === 'off') $('scrub').oninput({ target: $('scrub') }); };
+  const go = (dir, then) => r.play(dir, spd(), then);
+  $('on').onclick = () => { looping = false; go('on'); };
+  $('off').onclick = () => { looping = false; go('off'); };
+  $('loop').onclick = () => { looping = true; const cyc = () => looping && go('on', () => setTimeout(() => looping && go('off', () => setTimeout(cyc, 900)), 1400)); cyc(); };
+  $('scrub').oninput = e => { looping = false; r.halt(); r.draw($('sdir').value, +e.target.value); $('ms').textContent = e.target.value + ' ms'; };
+  addEventListener('resize', () => {});
+  if (q.has('t')) { const z = +q.get('z') || 1; if (z > 1) { cv.style.width = cv.style.height = (100 * z) + 'vmax'; cv.style.left = (q.get('x') || '-50') + 'vmax'; cv.style.top = (q.get('y') || '-50') + 'vmax'; document.getElementById('bar').style.display = 'none'; } requestAnimationFrame(() => r.draw(q.get('dir') || 'on', +q.get('t'))); } else setTimeout(() => go(q.get('dir') || 'on'), 400);
+</script>
+</body></html>

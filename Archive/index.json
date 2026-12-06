@@ -3,6 +3,25 @@
   "about": "The VRG Artifact Archive: every one-shot interactive HTML page Claude made (published claude.ai artifacts and local one-off pages). Edit here or use node Archive/archive.js add; then node Archive/archive.js build. files/<id>.html = the saved copy; url = the live artifact; localPath = a page kept where it is.",
   "items": [
     {
+      "id": "varler-power-on-off",
+      "title": "Varler power ON / OFF",
+      "created": "2026-12-06",
+      "updated": "2026-12-06",
+      "lang": "hu",
+      "vrg": true,
+      "group": "VRG core",
+      "kind": "tool",
+      "summary": "Studio-logo animation: the lamp in silhouette (glass at 40%), the coil ignites, lights the glass from inside, burn-out to white, logo v1 settles, the leaves grow out of the stem. OFF: the leaves burn away to drifting embers and ash in a blast of heat from the coil, the bare coil oxidises and snaps, the pieces go dark mid-fall, total black. Wired into the VRG Desktop shell and VRG Mobile.",
+      "purpose": "Start-up and exit screen for VRG Desktop/Tablet (Electron) and the VRG Mobile loading screen.",
+      "context": [
+        "Founder asked for a turn ON / turn OFF indicator built on the Varler logo, without text",
+        "shared/varler-logo/power.js is the reusable module"
+      ],
+      "tags": [],
+      "file": "files/varler-power-on-off.html",
+      "url": "https://claude.ai/artifact/ECJt6HPecPG367UAfiLu1y"
+    },
+    {
       "id": "matter-hub-placement",
       "title": "Matter Hub Placement",
       "created": "2026-12-06",

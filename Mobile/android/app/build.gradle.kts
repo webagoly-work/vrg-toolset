@@ -50,6 +50,8 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true; buildConfig = true }
+    // the Varler power ON splash (PowerSplash.kt): the same page + module the VRG Desktop shell plays, one source
+    sourceSets.getByName("main").assets.srcDir("../../../shared/varler-logo/splash")
 }
 
 dependencies {

@@ -10,6 +10,10 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -90,6 +94,9 @@ class ShellActivity : ComponentActivity(), FeatureHost {
     private var catalogAt by mutableStateOf<String?>(null)
     /** The feature a Lapok window shows full (WP M20); keys and the foreground go to it while no feature has the screen. */
     private var sheetFull by mutableStateOf<String?>(null)
+    // The Varler power ON studio logo over the first screen of a cold start from the launcher (after a swipe-away too;
+    // not on rotation, recreation or a link): black until tapped, then ON, then the screen the app was left on
+    private var splash by mutableStateOf(false)
 
     private val prefs by lazy { getSharedPreferences("shell", Context.MODE_PRIVATE) }
 
@@ -103,7 +110,10 @@ class ShellActivity : ComponentActivity(), FeatureHost {
         Melyviz.palette = Palettes.byId(ShellSettings.value.palette)
         applyOrientation(ShellSettings.value.orientation)
         SheetsStore.init(this)
-        windows = savedInstanceState?.getStringArrayList(KEY_WINDOWS).orEmpty()
+        // the Asztal dock comes back after a swipe-away too (saved in onStop), not only after a recreation
+        windows = savedInstanceState?.getStringArrayList(KEY_WINDOWS)
+            ?: prefs.getString(KEY_WINDOWS, null).orEmpty().split(',').filter { Registry.feature(it) != null }.take(MAX_WINDOWS)
+        splash = savedInstanceState == null && (intent?.action == null || intent.action == Intent.ACTION_MAIN)
 
         setContent {
             val look by ShellSettings.flow.collectAsStateWithLifecycle()
@@ -142,6 +152,8 @@ class ShellActivity : ComponentActivity(), FeatureHost {
                     Note(message, Modifier.align(Alignment.BottomCenter))
                     // WP M73 Post-it: last in the root Box, so above every feature, the Asztal and the Katalógus (off = draws nothing)
                     PostItLayer(screen = postItScreen(look.home), onNote = ::note)
+                    // last of all: the power ON splash covers everything until it ends, then fades away
+                    AnimatedVisibility(visible = splash, enter = EnterTransition.None, exit = fadeOut(tween(380))) { PowerSplash { splash = false } }
                 }
             } }
         }
@@ -430,6 +442,7 @@ class ShellActivity : ComponentActivity(), FeatureHost {
     /** Leaving the screen: the home-screen icon takes the palette's colours (switched here, not while choosing). */
     override fun onStop() {
         LauncherIcon.apply(this, ShellSettings.value.palette)
+        prefs.edit().putString(KEY_WINDOWS, windows.joinToString(",")).apply()
         super.onStop()
     }
 
