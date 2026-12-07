@@ -42,7 +42,7 @@ const defaults = kit.items.filter(i => i.kind !== 'page' && i.prio <= 2).map(i =
 fs.writeFileSync(path.join(here, 'UTRAVALO.sample.cmd'), script.replace('#SELECTED#', defaults.map(i => "'" + i + "'").join(', ')));
 
 const data = JSON.stringify({ kit, script }).replace(/</g, '\\u003c');
-const raw = 'https://github.com/webagoly-work/vrg-toolset/raw/' + BRANCH + '/docs/remote/utravalo/utravalo.html';
+const raw = 'https://github.com/webagoly-work/vrg-toolset/blob/' + BRANCH + '/docs/remote/utravalo/utravalo.html';
 const html = `<!DOCTYPE html>
 <html lang="hu">
 <head>
@@ -91,7 +91,7 @@ textarea{position:fixed;left:-9999px;top:0}
   <div class="box phone">
     <b>A telefonon csak ezt az egy fájlt kell a pendrive-ra tenni.</b>
     <ol>
-      <li>Nyisd meg: <a class="btn" href="${raw}" target="_blank" rel="noopener">utravalo.html a GitHubról</a> (bejelentkezve a GitHubra). A ⋮ menüben a <b>⬇ Letöltés</b>.</li>
+      <li>Nyisd meg: <a class="btn" href="${raw}" target="_blank" rel="noopener">utravalo.html a GitHubról</a> (bejelentkezve a GitHubra). A fájl fejlécében a <b>⬇ Download raw file</b> gomb (vagy a <b>⋯</b> menüben a <b>Download</b>): így <code>utravalo.html</code> néven ment. Ha szövegként nyílik meg (forráskódot látsz), az is ugyanez a fájl: Chrome ⋮ → <b>⬇</b>; ha <code>.txt</code> végű lesz, a laptopon nevezd át <code>utravalo.html</code>-re.</li>
       <li><b>Fájlok</b> app → Letöltések → <code>utravalo.html</code> → <b>Áthelyezés</b> a pendrive-ra (OTG).</li>
       <li>A laptopon: dupla kattintás az <code>utravalo.html</code>-re, és innen folytasd.</li>
     </ol>
