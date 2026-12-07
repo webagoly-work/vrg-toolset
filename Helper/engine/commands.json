@@ -1,0 +1,17 @@
+{
+  "format": "vrg-helper-commands",
+  "version": 1,
+  "_about": "The Segéd's own commands, in the format of Voice/command/commands.json (WP-55), merged into that registry by engine/helper.js so one parser hears both. act = a host-neutral action: each host (VRG Asztal, VRG Mobile, Technician Pack, the standalone page) binds the acts it can do in its own action table (docs/helper/README.md § Actions) and answers the others with 'not here'. confirm = asked before it runs. After a change run: node Helper/engine/build.js.",
+  "commands": [
+    { "id": "helper.search", "act": "helper.search", "slots": { "text": "text" },
+      "say": ["keresd {text}", "keress {text}", "keress ra {text}", "kereses {text}", "keresd meg {text}", "search {text}", "search for {text}", "find {text}", "look up {text}"] },
+    { "id": "helper.save", "act": "helper.save", "slots": { "target": "window?" }, "confirm": true,
+      "say": ["mentsd el {target?}", "mentsd {target?}", "mentes {target?}", "save {target?}", "save it {target?}"] },
+    { "id": "helper.copy", "act": "helper.copy", "slots": { "target": "window?" }, "confirm": true,
+      "say": ["keszits masolatot {target?}", "csinalj masolatot {target?}", "masold le {target?}", "duplikald {target?}", "make a copy {target?}", "copy {target?}", "duplicate {target?}"] },
+    { "id": "helper.shot", "act": "helper.shot", "slots": {},
+      "say": ["kepernyokep", "csinalj kepernyokepet", "keszits kepernyokepet", "screenshot", "take a screenshot", "kepernyokep rajzzal", "screenshot with drawing"] },
+    { "id": "helper.circle", "act": "helper.circle", "slots": {},
+      "say": ["karikazd be", "bekarikazas", "jelold ki kepernyon", "circle", "circle to attach", "circle it"] }
+  ]
+}

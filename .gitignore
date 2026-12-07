@@ -98,3 +98,6 @@ Prefilter/.cache/
 Voice/.cache/
 # a work line's own work point (Vezérlőmező E8): which launch pack and mod profile it starts with; per folder, never committed
 .vrg-workpoint.json
+
+# VRG Segéd: the knowledge base quotes commit titles and DevLog lines (job codes); local only, rebuilt by Helper/kb/build.js
+Helper/.cache/

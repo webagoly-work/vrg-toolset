@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="hu" data-vk-theme="melyviz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VRG Segéd</title>
+<link rel="stylesheet" href="../shared/vrg-ui-kit/tokens/base.css">
+<link rel="stylesheet" href="../shared/vrg-ui-kit/tokens/theme-melyviz.css">
+<link rel="stylesheet" href="page/helper.css">
+</head>
+<body>
+<div class="hp" id="hp">
+  <header class="hp-head">
+    <div class="hp-title"><span class="hp-glyph" aria-hidden="true">◈</span> VRG Segéd</div>
+    <div class="hp-kb" id="hpKb" role="status">tudástár…</div>
+    <button class="hp-btn hp-ghost" id="hpRefresh" type="button" title="A tudástár újraolvasása (a szerveren keresztül)">⟳</button>
+    <button class="hp-btn hp-ghost" id="hpLang" type="button" title="Válasz nyelve: automatikus / magyar / angol">auto</button>
+  </header>
+
+  <main class="hp-log" id="hpLog" aria-live="polite"></main>
+
+  <div class="hp-att" id="hpAtt" hidden></div>
+  <form class="hp-in" id="hpForm" autocomplete="off">
+    <div class="hp-tools">
+      <button class="hp-btn" id="hpMic" type="button" title="Diktálás: tartsd lenyomva" aria-label="Diktálás">🎤</button>
+      <button class="hp-btn" id="hpCircle" type="button" title="Bekarikázás: képernyőkép, karikázd be, a kivágás csatolódik" aria-label="Bekarikázás">◯</button>
+      <button class="hp-btn" id="hpShot" type="button" title="Képernyőkép rajzzal: mutass rá valamire" aria-label="Képernyőkép rajzzal">✎</button>
+      <button class="hp-btn" id="hpFile" type="button" title="Fájl vagy kép csatolása (beillesztés és ráhúzás is)" aria-label="Csatolás">📎</button>
+      <input type="file" id="hpFileIn" hidden multiple>
+    </div>
+    <textarea id="hpText" rows="1" placeholder="Kérdezz vagy adj parancsot… (Enter: küldés, Shift+Enter: új sor)" aria-label="Kérdés vagy parancs"></textarea>
+    <button class="hp-btn hp-send" id="hpSend" type="submit" aria-label="Küldés">➤</button>
+  </form>
+</div>
+
+<div class="an" id="an" hidden>
+  <div class="an-bar">
+    <button class="hp-btn" data-tool="pen" type="button" title="Toll (P)">✎ Toll</button>
+    <button class="hp-btn" data-tool="ring" type="button" title="Karika (O)">◯ Karika</button>
+    <button class="hp-btn" data-tool="arrow" type="button" title="Nyíl (A)">➚ Nyíl</button>
+    <span class="an-sp"></span>
+    <button class="hp-btn" id="anUndo" type="button" title="Visszavonás (Ctrl+Z)">↶</button>
+    <button class="hp-btn" id="anCrop" type="button" title="Csak a bekarikázott rész csatolása">✂ Kivágás csatolása</button>
+    <button class="hp-btn hp-send" id="anAttach" type="button" title="Az egész kép csatolása a rajzzal">Csatolás</button>
+    <button class="hp-btn hp-ghost" id="anCancel" type="button" title="Mégse (Esc)">✕</button>
+  </div>
+  <div class="an-stage" id="anStage"><canvas id="anCanvas"></canvas></div>
+</div>
+
+<script src="../Voice/command/parse.js"></script>
+<script src="../Voice/command/commands.js"></script>
+<script src="engine/commands.js"></script>
+<script src="engine/helper.js"></script>
+<script src=".cache/helper-kb.js" onerror="window.VRGHelperKBMissing=true"></script>
+<script src="page/annotate.js"></script>
+<script src="page/helper-page.js"></script>
+</body>
+</html>
