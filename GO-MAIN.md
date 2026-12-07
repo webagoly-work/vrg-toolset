@@ -4,6 +4,10 @@
 note, so it works from any Claude account on this PC. Written 2026-10-30 at the end of the housekeeping round
 (`docs/housekeeping/AUDIT-2026-10-30.md`). The first GO MAIN is in `docs/go-archive/`.*
 
+> **Temporary, 2026-12-07 → about 2026-12-10:** the Founder is away from the home desktop. Until their next
+> session from that desktop, start from **`GO-REMOTE.md`** (codephrase GO REMOTE): the kit, the rules and every line
+> rewritten for it. §1 below applies again once they are home.
+
 ## 1. First, every session
 
 1. Confirm: `git rev-parse --show-toplevel` = `H:/VRG/Full/Planner_VRG_U100`, `git branch --show-current` = `main`.
