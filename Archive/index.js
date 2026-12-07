@@ -12,8 +12,8 @@ window.VRG_ARCHIVE = {
    "vrg": true,
    "group": "VRG core",
    "kind": "tool",
-   "summary": "Phone checklist of official download links for the USB-stick startup kit (laptop base, Android build, travel router, Win8 clients), with RENDEZ.cmd to sort the stick on the laptop.",
-   "purpose": "Fill a USB stick over OTG from the phone while away from the home desktop.",
+   "summary": "One HTML file for the USB stick: on the new laptop it lists every official download and writes UTRAVALO.cmd, which downloads, checks and installs the ticked items (laptop base, Android build, travel router, Win8 clients).",
+   "purpose": "Set up the travel laptop from one file while away from the home desktop.",
    "context": [
     "GO REMOTE, 2026-12-07",
     "72 hours without the home desktop"

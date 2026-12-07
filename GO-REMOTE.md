@@ -32,7 +32,7 @@ desktop's `main` that was not pushed** to GitHub or bundled to `%OneDrive%\VRG-o
    laptop be the only copy.
 4. **H: paths stay in the repo as they are.** Do not rewrite `H:\VRG\...` paths for the trip. If a tool needs the
    layout, recreate it on the laptop and map it: the layout under `C:\VRG-H\VRG\Full\...` (what the Útravaló's
-   `RENDEZ.cmd` builds), then `subst H: C:\VRG-H` — START, check-start and the launcher see their usual paths.
+   `UTRAVALO.cmd` builds), then `subst H: C:\VRG-H` — START, check-start and the launcher see their usual paths.
    `subst` ends at logoff.
 5. **Client data:** the laptop is trusted, so a job may be unzipped from `VRG-offsite` there, outside the repo, as on H:.
    Never onto a stick that leaves the bag, never onto the Win8 laptops.
@@ -61,9 +61,11 @@ desktop's `main` that was not pushed** to GitHub or bundled to `%OneDrive%\VRG-o
 
 ## 3. New, short-lived packages (in order, stop at each ⏸)
 
-- **R0 · Laptop base.** From the **Útravaló** stick (`docs/remote/utravalo/`: the phone page `index.html` built from
-  `kit.json`, the laptop sorter `RENDEZ.cmd`): `RENDEZ.cmd`, then `RENDEZ.cmd -Apply`; install by hand what it lists;
-  clone the bundle, branch `remote/2026-12`, `subst H: C:\VRG-H`, smoke tests, first bundle back to a stick. ⏸
+- **R0 · Laptop base.** The **Útravaló** is one file on the stick, `docs/remote/utravalo/utravalo.html` (built from
+  `kit.json` + `utravalo.template.ps1` by `build.js`). Opened on the laptop it lists every official download and saves
+  `UTRAVALO.cmd` with the ticked items: it downloads, checks sha256/sha1, unpacks under `C:\VRG-H\VRG\Full`, asks
+  before each installer, sets PATH / ANDROID_HOME, clones the OneDrive bundle onto `remote/2026-12`, offers
+  `subst H: C:\VRG-H`. Then smoke tests and a first bundle back to a stick. ⏸
 - **R1 · Travel-router LAN.** Unbox, note the model and firmware (photo of the label), set it up (the Founder types
   every password), put laptop, phone and one Win8 laptop on it; check the relay laptop ↔ phone across it. ⏸
 - **R2 · Win8 laptops as clients.** Which browser runs there (Firefox ESR or the newest that installs), which VRG pages

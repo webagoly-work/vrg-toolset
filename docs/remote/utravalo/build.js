@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// VRG Útravaló: builds the phone page (index.html) and the laptop sorter (rendez.ps1) from kit.json.
+// VRG Útravaló v2: builds the one file that goes onto the stick, utravalo.html, from kit.json and
+// utravalo.template.ps1. On the laptop the page lists every download and writes UTRAVALO.cmd (a cmd/PowerShell
+// polyglot) with the ticked items baked in.
 //   node docs/remote/utravalo/build.js
 'use strict';
 const fs = require('fs');
@@ -8,148 +10,178 @@ const here = __dirname;
 const BRANCH = process.env.UTRAVALO_BRANCH || 'claude/remote-setup-config-b2glza';
 
 const kit = JSON.parse(fs.readFileSync(path.join(here, 'kit.json'), 'utf8'));
-if (kit.format !== 'vrg-utravalo' || kit.version !== 1) throw new Error('kit.json: unknown format ' + kit.format + ' v' + kit.version);
+if (kit.format !== 'vrg-utravalo' || kit.version !== 2) throw new Error('kit.json: unknown format ' + kit.format + ' v' + kit.version);
+const ids = new Set();
+for (const it of kit.items) {
+  if (ids.has(it.id)) throw new Error('duplicate id ' + it.id);
+  ids.add(it.id);
+  if (!it.url && !it.gh && !it.page && it.kind !== 'bundle') throw new Error(it.id + ': no source');
+  if (it.kind !== 'page' && it.kind !== 'bundle' && it.kind !== 'claude' && !it.gh && !it.file) throw new Error(it.id + ': a direct url needs a file name');
+}
 
-// --- rendez.ps1: only the ASCII fields the script needs (Windows PowerShell 5.1 misreads accents) ---
-const KEYS = ['id', 'prio', 'match', 'dir', 'file', 'sha256', 'sha1', 'unzip', 'flatten', 'unzipSub', 'all'];
-const slim = { items: kit.items.map(it => Object.fromEntries(KEYS.filter(k => it[k] !== undefined).map(k => [k, it[k]]))) };
+// The script carries only the ASCII fields it needs (Windows PowerShell 5.1 misreads accents).
+const KEYS = ['id', 'kind', 'url', 'file', 'sha256', 'sha1', 'gh', 'dir', 'flatten', 'unzipSub', 'path', 'pathSub', 'msiArgs', 'args'];
+const slim = { items: kit.items.filter(it => it.kind !== 'page').map(it => Object.fromEntries(KEYS.filter(k => it[k] !== undefined).map(k => [k, it[k]]))) };
 const slimJson = JSON.stringify(slim, null, 1);
-if (/[^\x00-\x7f]/.test(slimJson)) throw new Error('rendez.ps1 would carry a non-ASCII character');
-const tpl = fs.readFileSync(path.join(here, 'rendez.template.ps1'), 'utf8');
-const ps1 = tpl.replace('#KIT#', slimJson).replace(/\r?\n/g, '\r\n');
-fs.writeFileSync(path.join(here, 'rendez.ps1'), ps1);
-const cmd = fs.readFileSync(path.join(here, 'RENDEZ.cmd'), 'utf8');
+const tpl = fs.readFileSync(path.join(here, 'utravalo.template.ps1'), 'utf8').replace('#KIT#', slimJson);
+const HEAD = [
+  '<# : VRG Utravalo - cmd part (PowerShell reads this block as a comment)',
+  '@echo off',
+  'powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ([IO.File]::ReadAllText(\'%~f0\'))"',
+  'echo.',
+  'pause',
+  'goto :eof',
+  '#>',
+  ''
+].join('\n');
+const script = (HEAD + tpl).replace(/\r?\n/g, '\r\n');
+if (/[^\x00-\x7f]/.test(script)) throw new Error('UTRAVALO.cmd would carry a non-ASCII character');
+if (!script.includes('#SELECTED#')) throw new Error('template lost #SELECTED#');
+// A preview copy with the default selection, for reading and testing in the repo.
+const defaults = kit.items.filter(i => i.kind !== 'page' && i.prio <= 2).map(i => i.id);
+fs.writeFileSync(path.join(here, 'UTRAVALO.sample.cmd'), script.replace('#SELECTED#', defaults.map(i => "'" + i + "'").join(', ')));
 
-// --- index.html: one self-contained page for the phone ---
-const data = JSON.stringify({ kit, ps1, cmd }).replace(/</g, '\\u003c');
+const data = JSON.stringify({ kit, script }).replace(/</g, '\\u003c');
+const raw = 'https://github.com/webagoly-work/vrg-toolset/raw/' + BRANCH + '/docs/remote/utravalo/utravalo.html';
 const html = `<!DOCTYPE html>
 <html lang="hu">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VRG Útravaló</title>
-<meta name="claude:search" content="A phone checklist of official download links for a USB-stick startup kit: developer tools, Android build tools, router and old-Windows helpers. Tap to download, tick items off, then sort the stick on the laptop with a script. A travel kit or bootstrap list.">
+<meta name="claude:search" content="A one-file startup kit for a new laptop: official download links for developer, Android, network and old-Windows tools, grouped and ticked off, plus a button that writes one setup script which downloads, checks and installs the ticked items. A bootstrap or travel setup checklist.">
 <style>
-:root{--bg:#0b1620;--card:#12212e;--line:#22384a;--fg:#e6eef4;--mute:#8ea4b5;--acc:#4fd1c5;--warn:#f6c453;--p1:#4fd1c5;--p2:#7aa7ff;--p3:#8ea4b5}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px}
-h1{font-size:20px;margin:0 0 2px}
-.sub{color:var(--mute);font-size:13px}
-.bar{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
-.meter{flex:1 1 160px;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
-.meter i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
-.stat{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
-button,.btn{font:inherit;font-size:14px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer;text-decoration:none;display:inline-block}
-button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
-main{padding:8px 16px 40px;max-width:760px;margin:0 auto}
-details.steps{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:12px 0}
-details.steps summary{cursor:pointer;font-weight:600}
-ol{padding-left:20px;margin:8px 0}
-li{margin:4px 0}
-h2{font-size:15px;margin:22px 0 8px;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
-.item{display:grid;grid-template-columns:28px 1fr;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}
-.item.done{opacity:.55}
-.item input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--acc)}
-.name{font-weight:600}
-.tag{display:inline-block;font-size:11px;border:1px solid currentColor;border-radius:999px;padding:0 7px;margin-left:6px;vertical-align:2px}
-.t1{color:var(--p1)}.t2{color:var(--p2)}.t3{color:var(--p3)}
-.how{color:var(--mute);font-size:14px;margin:4px 0 8px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* VOICE: calm field kit. IDEA: a packing list with a tear-off setup slip. PICTURE: the list itself.
+   COLOUR and TYPE: deep water ground, one teal accent; system sans. LAYOUT: one column, script box first. */
+:root{color-scheme:dark;--bg:#0b1620;--card:#12212e;--line:#22384a;--fg:#e6eef4;--mute:#93a9b9;--acc:#4fd1c5;--warn:#f6c453;--p2:#7aa7ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+main{padding:18px 16px 48px;max-width:820px;margin:0 auto}
+h1{font-size:28px;line-height:1.1;margin:0 0 4px}
+.sub{color:var(--mute);font-size:14px}
+h2{font-size:15px;margin:26px 0 8px;color:var(--mute);font-weight:600}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0}
+.box.main{border-color:#2b6b66}
+.phone{border-left:3px solid var(--warn)}
+ol{padding-left:20px;margin:8px 0}li{margin:5px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+button,.btn{font:inherit;font-size:15px;color:var(--fg);background:#0f1c27;border:1px solid var(--line);border-radius:8px;padding:9px 13px;min-height:44px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
 .go{background:#173a3a;border-color:#2b6b66}
+button:focus-visible,.btn:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.stat{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.item{display:grid;grid-template-columns:30px 1fr;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}
+.item input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--acc)}
+.item input:disabled{opacity:.3}
+.name{font-weight:600}
+.tag{display:inline-block;font-size:12px;border:1px solid currentColor;border-radius:999px;padding:0 8px;margin-left:6px;vertical-align:2px;font-weight:400}
+.t1{color:var(--acc)}.t2{color:var(--p2)}.t3{color:var(--mute)}
+.how{color:var(--mute);font-size:14px;margin:4px 0 0}
 .meta{font-size:12px;color:var(--mute);word-break:break-all;margin-top:6px;font-family:ui-monospace,Consolas,monospace}
-.note{border-left:3px solid var(--warn);padding:6px 10px;margin:10px 0;color:#f3e4b5;font-size:14px;background:rgba(246,196,83,.06)}
-code{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:#0e1b26;padding:1px 5px;border-radius:4px}
-.hide{display:none}
+code{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:#0e1b26;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.note{color:#f3e4b5;font-size:14px;margin-top:8px}
+#msg{color:var(--acc);font-size:14px;min-height:1.4em;margin-top:6px}
+textarea{position:fixed;left:-9999px;top:0}
 </style>
 </head>
 <body>
-<header>
-  <h1>VRG Útravaló</h1>
-  <div class="sub">Indító mappa a pendrive-ra · GO REMOTE · linkek: <span id="resolved"></span></div>
-  <div class="bar">
-    <div class="meter" aria-hidden="true"><i id="meter"></i></div>
-    <span class="stat" id="stat"></span>
-  </div>
-  <div class="bar">
-    <button id="f1" aria-pressed="false">Csak a kötelező</button>
-    <button id="fdone" aria-pressed="false">Kész elrejtése</button>
-  </div>
-</header>
 <main>
-  <details class="steps" open>
-    <summary>Menet (4 lépés)</summary>
+  <h1>VRG Útravaló</h1>
+  <div class="sub">Indító fájl az új laptophoz · GO REMOTE · linkek ellenőrizve: <span id="resolved"></span></div>
+
+  <div class="box phone">
+    <b>A telefonon csak ezt az egy fájlt kell a pendrive-ra tenni.</b>
     <ol>
-      <li><b>Wi-Fi</b>-n tölts, ne mobilneten: a kötelező rész kb. <span id="mb1"></span> MB, minden együtt kb. <span id="mball"></span> MB.</li>
-      <li>Koppints a <b>Letöltés</b> gombokra. A telefon a <code>Download</code> mappába ment. Ahol <b>Oldal</b> áll, ott a megnyíló oldalon a megnevezett fájlt koppintsd.</li>
-      <li>Dugd be a pendrive-ot (OTG). <b>Fájlok</b> app → Letöltések → jelöld ki mindet → <b>Áthelyezés</b> → a pendrive-on egy új <code>VRG-UTRAVALO</code> mappába.</li>
-      <li>Ugyanoda töltsd le a két rendező fájlt is (lent). A laptopon: <code>VRG-UTRAVALO\\RENDEZ.cmd</code> (próba), majd <code>RENDEZ.cmd -Apply</code>. Telepítőt nem indít, kiírja a teendőket.</li>
+      <li>Nyisd meg: <a class="btn" href="${raw}" target="_blank" rel="noopener">utravalo.html a GitHubról</a> (bejelentkezve a GitHubra). A ⋮ menüben a <b>⬇ Letöltés</b>.</li>
+      <li><b>Fájlok</b> app → Letöltések → <code>utravalo.html</code> → <b>Áthelyezés</b> a pendrive-ra (OTG).</li>
+      <li>A laptopon: dupla kattintás az <code>utravalo.html</code>-re, és innen folytasd.</li>
+    </ol>
+  </div>
+
+  <div class="box main">
+    <b>A laptopon: egy szkript mindent letölt és feltelepít</b>
+    <ol>
+      <li>Lent pipáld ki, mi kell (a kötelező és az ajánlott eleve be van jelölve).</li>
+      <li><button class="go" id="save">UTRAVALO.cmd mentése</button> → a Letöltések mappába kerül.</li>
+      <li>Dupla kattintás rá. Ha a SmartScreen megállítja: <b>További információ → Futtatás mindenképp</b>. Minden telepítő előtt rákérdez; a fájlok a <code>C:\\VRG-H\\VRG\\Full</code> alá kerülnek, a végén a <code>subst H: C:\\VRG-H</code> visszaadja a megszokott H:-utakat.</li>
+      <li>A végén nyiss új terminált, és jöhet a GO REMOTE R0.</li>
     </ol>
     <div class="row">
-      <a class="btn go" target="_blank" rel="noopener" href="https://github.com/webagoly-work/vrg-toolset/raw/${BRANCH}/docs/remote/utravalo/rendez.ps1">rendez.ps1 (GitHub)</a>
-      <a class="btn go" target="_blank" rel="noopener" href="https://github.com/webagoly-work/vrg-toolset/raw/${BRANCH}/docs/remote/utravalo/RENDEZ.cmd">RENDEZ.cmd (GitHub)</a>
+      <button id="copy">Szkript másolása</button>
+      <span class="stat" id="sel"></span>
     </div>
-    <div class="row" style="margin-top:6px">
-      <button id="dlps">rendez.ps1 innen</button>
-      <button id="dlcmd">RENDEZ.cmd innen</button>
-      <span class="stat">(ha a GitHub nem megy; a claude.ai nézetben a letöltés tiltott)</span>
-    </div>
-    <div class="note">Ügyféladat (job mappa) <b>ne</b> kerüljön a pendrive-ra, és a Win8 laptopokra se. A repó bundle maradhat: ugyanaz van a GitHubon.</div>
-  </details>
+    <div id="msg" role="status"></div>
+    <div class="note">Ha az Avast „hozzáférés megtagadva” hibát ad, futtasd újra pár perc múlva. A repóhoz a OneDrive-nak le kell szinkronizálnia a <code>VRG-offsite</code> mappát. Ügyféladat nem kerül pendrive-ra.</div>
+  </div>
+
   <div id="list"></div>
 </main>
+<textarea id="ta" aria-hidden="true" tabindex="-1"></textarea>
 <script>
+{
 const D = ${data};
 const kit = D.kit;
-const KEY = 'vrg-utravalo-v1';
-let done = {};
-try { done = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { done = {}; }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} };
-let only1 = false, hideDone = false;
+const KEY = 'vrg-utravalo-v2';
+let pick = null;
+try { pick = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+if (!pick) { pick = {}; for (const i of kit.items) if (i.kind !== 'page' && i.prio <= 2) pick[i.id] = true; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(pick)); } catch (e) {} };
 const el = (t, a, ...k) => { const e = document.createElement(t); if (a) for (const [n, v] of Object.entries(a)) { if (n === 'class') e.className = v; else if (n === 'text') e.textContent = v; else e.setAttribute(n, v); } for (const c of k) if (c) e.append(c); return e; };
 document.getElementById('resolved').textContent = kit.resolved;
-const sum = f => kit.items.filter(f).reduce((a, i) => a + (i.sizeMB || 0), 0);
-document.getElementById('mb1').textContent = sum(i => i.prio === 1);
-document.getElementById('mball').textContent = sum(() => true);
-const FOR = { laptop: 'laptop', phone: 'telefon', win8: 'Win8', router: 'router', both: 'laptop + Win8' };
+const KIND = { zip: 'kicsomagolja', msi: 'telepíti (msi)', setup: 'futtatja a telepítőt', tool: 'bemásolja', keep: 'csak letölti', claude: 'telepíti', bundle: 'klónozza', page: 'csak link' };
+const chosen = () => kit.items.filter(i => i.kind !== 'page' && pick[i.id]);
+function stat() {
+  const c = chosen();
+  document.getElementById('sel').textContent = c.length + ' tétel kijelölve · kb. ' + c.reduce((a, i) => a + (i.sizeMB || 0), 0) + ' MB letöltés';
+}
 function render() {
   const list = document.getElementById('list'); list.textContent = '';
   for (const g of kit.groups) {
-    const items = kit.items.filter(i => i.group === g.id && (!only1 || i.prio === 1) && (!hideDone || !done[i.id]));
+    const items = kit.items.filter(i => i.group === g.id);
     if (!items.length) continue;
     list.append(el('h2', { text: g.hu }));
     for (const it of items) {
-      const cb = el('input', { type: 'checkbox', 'aria-label': it.name + ' kész' });
-      cb.checked = !!done[it.id];
-      cb.addEventListener('change', () => { done[it.id] = cb.checked; if (!cb.checked) delete done[it.id]; save(); render(); });
+      const cb = el('input', { type: 'checkbox', 'aria-label': it.name });
+      if (it.kind === 'page') { cb.disabled = true; cb.title = 'Csak link: kézzel'; }
+      else cb.checked = !!pick[it.id];
+      cb.addEventListener('change', () => { if (cb.checked) pick[it.id] = true; else delete pick[it.id]; save(); stat(); });
       const prio = el('span', { class: 'tag t' + it.prio, text: it.prio === 1 ? 'kötelező' : it.prio === 2 ? 'ajánlott' : 'ha kell' });
       const row = el('div', { class: 'row' });
-      if (it.url) row.append(el('a', { class: 'btn go', href: it.url, target: '_blank', rel: 'noopener', text: 'Letöltés' }));
+      const href = it.url || it.page;
+      if (it.url && it.kind !== 'claude') row.append(el('a', { class: 'btn', href: it.url, target: '_blank', rel: 'noopener', text: 'Letöltés kézzel' }));
       if (it.page) row.append(el('a', { class: 'btn', href: it.page, target: '_blank', rel: 'noopener', text: 'Oldal' }));
-      row.append(el('span', { class: 'stat', text: (it.sizeMB ? '~' + it.sizeMB + ' MB · ' : '') + (FOR[it.for] || it.for) }));
-      const meta = [it.file ? 'fájl: ' + it.file : 'minta: ' + it.match.join(', '), it.sha256 ? 'sha256 ' + it.sha256 : it.sha1 ? 'sha1 ' + it.sha1 : '', 'laptopon: VRG\\\\Full\\\\' + it.dir].filter(Boolean).join(' · ');
-      list.append(el('div', { class: 'item' + (done[it.id] ? ' done' : '') }, cb,
-        el('div', null, el('div', { class: 'name' }, it.name, prio), it.how ? el('div', { class: 'how', text: it.how }) : null, row, el('div', { class: 'meta', text: meta }))));
+      row.append(el('span', { class: 'stat', text: (it.sizeMB ? '~' + it.sizeMB + ' MB · ' : '') + 'a szkript ' + KIND[it.kind] }));
+      const meta = [it.gh ? 'GitHub: ' + it.gh.repo + ' (legújabb kiadás)' : it.file ? 'fájl: ' + it.file : '', it.sha256 ? 'sha256 ' + it.sha256 : it.sha1 ? 'sha1 ' + it.sha1 : '', it.dir ? 'helye: Full\\\\' + it.dir : ''].filter(Boolean).join(' · ');
+      list.append(el('div', { class: 'item' }, cb,
+        el('div', null, el('div', { class: 'name' }, it.name, prio), it.how ? el('div', { class: 'how', text: it.how }) : null, row, meta ? el('div', { class: 'meta', text: meta }) : null)));
     }
   }
-  const tot = kit.items.length, n = kit.items.filter(i => done[i.id]).length;
-  const p1 = kit.items.filter(i => i.prio === 1), n1 = p1.filter(i => done[i.id]).length;
-  document.getElementById('meter').style.width = (100 * n1 / p1.length) + '%';
-  document.getElementById('stat').textContent = 'kötelező ' + n1 + '/' + p1.length + ' · összes ' + n + '/' + tot;
+  stat();
 }
-function dl(name, text, type) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = el('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 4000);
+function scriptText() {
+  const sel = chosen().map(i => "'" + i.id + "'").join(', ');
+  return D.script.replace('#SELECTED#', sel);
 }
-document.getElementById('dlps').onclick = () => dl('rendez.ps1', D.ps1, 'text/plain');
-document.getElementById('dlcmd').onclick = () => dl('RENDEZ.cmd', D.cmd, 'text/plain');
-const tog = (id, set) => { const b = document.getElementById(id); b.onclick = () => { const v = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', v); set(v); render(); }; };
-tog('f1', v => only1 = v); tog('fdone', v => hideDone = v);
+const msg = t => { document.getElementById('msg').textContent = t; };
+document.getElementById('save').addEventListener('click', () => {
+  if (!chosen().length) { msg('Nincs kijelölt tétel.'); return; }
+  try {
+    const url = URL.createObjectURL(new Blob([scriptText()], { type: 'application/octet-stream' }));
+    const a = el('a', { href: url, download: 'UTRAVALO.cmd' }); document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    msg('Mentve: UTRAVALO.cmd (Letöltések). Ha a böngésző rákérdez, válaszd a Megtartás-t.');
+  } catch (e) { msg('A mentés itt nem megy: nyisd meg a fájlt a laptopon, vagy használd a Másolás gombot.'); }
+});
+document.getElementById('copy').addEventListener('click', async () => {
+  const t = scriptText();
+  try { await navigator.clipboard.writeText(t); msg('Vágólapon. Jegyzettömb → beillesztés → mentés UTRAVALO.cmd néven (ANSI).'); return; } catch (e) {}
+  const ta = document.getElementById('ta'); ta.value = t; ta.select();
+  try { document.execCommand('copy'); msg('Vágólapon. Jegyzettömb → beillesztés → mentés UTRAVALO.cmd néven (ANSI).'); } catch (e) { msg('A másolás nem sikerült.'); }
+});
 render();
+}
 </script>
 </body>
 </html>
 `;
-fs.writeFileSync(path.join(here, 'index.html'), html);
-console.log('index.html (' + kit.items.length + ' items) + rendez.ps1 written');
+fs.writeFileSync(path.join(here, 'utravalo.html'), html);
+console.log('utravalo.html (' + kit.items.length + ' items) + UTRAVALO.sample.cmd written');
