@@ -1,0 +1,120 @@
+/* Fekete Öltöny (Black Suit) — the VRG design system for the Tablet (TT workline) and, later, the Desktop's second face.
+   One token set, three independent axes on <html>:
+     data-skin   = suit | ember | dot | glass      (the four design-system variants, see docs/tablet/DESIGN.md)
+     data-theme  = dark | light
+     data-color  = full | narrow | mono            (colour-coded · pale, discreet colour · Interstellar black-and-white)
+   Components only read the --fk-* variables; nothing below the skin blocks names a raw colour. */
+
+:root {
+  --fk-font: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --fk-font-thin: "Segoe UI Light", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --fk-mono: "Cascadia Mono", Consolas, "Courier New", monospace;
+  --fk-track: .18em;            /* letter spacing of the caps labels */
+  --fk-gap: 24px;               /* the bento gutter */
+  --fk-radius: 2px;
+  --fk-radius-lg: 4px;
+  --fk-line-w: 1px;
+  --fk-ease: cubic-bezier(.2, .7, .1, 1);
+  --fk-dur: 320ms;
+
+  /* status hues, before the colour axis bends them */
+  --fk-h-ok: 150; --fk-h-warn: 38; --fk-h-err: 8; --fk-h-info: 205; --fk-h-accent: 30;
+}
+
+/* ---------------------------------------------------------------- skin 1: suit — Fekete Öltöny (default)
+   Man-in-Black elegance, the Delos ARG sites: near-black field, hairlines, thin caps, almost no colour. */
+html[data-skin="suit"] {
+  --fk-bg: #040405; --fk-bg-2: #08080a; --fk-panel: #0c0c0e; --fk-panel-2: #121215;
+  --fk-line: #1f1f23; --fk-line-2: #2c2c32; --fk-text: #e9e7e2; --fk-text-2: #9a9893; --fk-text-3: #5d5c59;
+  --fk-accent: #d8d2c4; --fk-accent-ink: #050505; --fk-glow: 0 0 0 transparent;
+  --fk-shadow: 0 1px 0 #ffffff08 inset, 0 20px 40px -24px #000;
+  --fk-radius: 1px; --fk-radius-lg: 2px; --fk-track: .26em;
+  --fk-h-accent: 40; --fk-sat: 18%;
+}
+html[data-skin="suit"][data-theme="light"] {
+  --fk-bg: #f3f2ef; --fk-bg-2: #ebe9e4; --fk-panel: #fbfaf8; --fk-panel-2: #f0eee9;
+  --fk-line: #d9d6cf; --fk-line-2: #c6c2b9; --fk-text: #111110; --fk-text-2: #55534e; --fk-text-3: #8d8a83;
+  --fk-accent: #1a1a19; --fk-accent-ink: #f6f5f2; --fk-shadow: 0 18px 36px -26px #0004;
+}
+
+/* ---------------------------------------------------------------- skin 2: ember — Parázs
+   Industrial twin (refs 1, 2, 5, 10): graphite field, one hot orange-red accent, dot-matrix numerals, rounded cards. */
+html[data-skin="ember"] {
+  --fk-bg: #141416; --fk-bg-2: #1a1a1d; --fk-panel: #1f2023; --fk-panel-2: #26272b;
+  --fk-line: #2d2e33; --fk-line-2: #3a3b41; --fk-text: #ecebe8; --fk-text-2: #a3a29e; --fk-text-3: #67666a;
+  --fk-accent: #ff5a1f; --fk-accent-ink: #120700; --fk-glow: 0 0 18px #ff5a1f55;
+  --fk-shadow: 0 1px 0 #ffffff0a inset, 0 24px 40px -22px #000c;
+  --fk-radius: 10px; --fk-radius-lg: 16px; --fk-track: .14em;
+  --fk-h-accent: 18; --fk-sat: 100%;
+}
+html[data-skin="ember"][data-theme="light"] {
+  --fk-bg: #e9e6e1; --fk-bg-2: #dfdbd4; --fk-panel: #f6f4f0; --fk-panel-2: #ece8e1;
+  --fk-line: #d2cdc4; --fk-line-2: #bdb7ac; --fk-text: #18171a; --fk-text-2: #5c5a57; --fk-text-3: #94918b;
+  --fk-accent: #e84a10; --fk-accent-ink: #fff6f0; --fk-shadow: 0 18px 30px -22px #0005;
+}
+
+/* ---------------------------------------------------------------- skin 3: dot — Pontmátrix
+   Phone-widget calm (ref 9): mid-grey field, black and white tiles, round buttons, a single red dot. */
+html[data-skin="dot"] {
+  --fk-bg: #5f6062; --fk-bg-2: #6a6b6d; --fk-panel: #0d0d0d; --fk-panel-2: #161616;
+  --fk-line: #262626; --fk-line-2: #333; --fk-text: #f2f2f2; --fk-text-2: #a8a8a8; --fk-text-3: #6e6e6e;
+  --fk-accent: #ff2a1f; --fk-accent-ink: #fff; --fk-glow: 0 0 10px #ff2a1f66;
+  --fk-shadow: 0 16px 30px -18px #000a;
+  --fk-radius: 18px; --fk-radius-lg: 24px; --fk-track: .22em;
+  --fk-h-accent: 4; --fk-sat: 100%;
+}
+html[data-skin="dot"][data-theme="light"] {
+  --fk-bg: #c9c9c7; --fk-bg-2: #bdbdbb; --fk-panel: #f7f7f5; --fk-panel-2: #ececea;
+  --fk-line: #dadad7; --fk-line-2: #c6c6c3; --fk-text: #0c0c0c; --fk-text-2: #555; --fk-text-3: #8f8f8f;
+  --fk-accent: #e8221a;
+}
+
+/* ---------------------------------------------------------------- skin 4: glass — Grafitüveg
+   Soft graphite and frosted glass (refs 6, 7, 11): neumorphic depth, hex tiles, a white knob, slight warmth. */
+html[data-skin="glass"] {
+  --fk-bg: #1d1e22; --fk-bg-2: #232429; --fk-panel: #2a2b30; --fk-panel-2: #313238;
+  --fk-line: #ffffff10; --fk-line-2: #ffffff1c; --fk-text: #eceef2; --fk-text-2: #a4a7b0; --fk-text-3: #6b6e77;
+  --fk-accent: #f4f1ea; --fk-accent-ink: #1d1e22; --fk-glow: 0 0 24px #ffb08033;
+  --fk-shadow: 0 1px 0 #ffffff12 inset, 8px 12px 28px -8px #0009, -4px -4px 16px -8px #ffffff0a;
+  --fk-radius: 14px; --fk-radius-lg: 22px; --fk-track: .08em;
+  --fk-h-accent: 24; --fk-sat: 60%;
+}
+html[data-skin="glass"][data-theme="light"] {
+  --fk-bg: #e4e5e9; --fk-bg-2: #dcdde2; --fk-panel: #eeeff2; --fk-panel-2: #e6e7eb;
+  --fk-line: #0000000f; --fk-line-2: #0000001c; --fk-text: #1b1c20; --fk-text-2: #5a5c63; --fk-text-3: #92949b;
+  --fk-accent: #26272c; --fk-accent-ink: #f4f4f6;
+  --fk-shadow: 8px 10px 22px -10px #0003, -6px -6px 16px -8px #fff;
+}
+
+/* ---------------------------------------------------------------- the colour axis
+   full: status hues at the skin's saturation · narrow: the same hues, pale and quiet · mono: no hue at all. */
+html { --fk-s: 72%; --fk-l: 56%; }
+html[data-color="narrow"] { --fk-s: 22%; --fk-l: 62%; }
+html[data-theme="light"] { --fk-l: 42%; }
+html[data-theme="light"][data-color="narrow"] { --fk-l: 48%; }
+html {
+  --fk-ok:   hsl(var(--fk-h-ok) var(--fk-s) var(--fk-l));
+  --fk-warn: hsl(var(--fk-h-warn) var(--fk-s) var(--fk-l));
+  --fk-err:  hsl(var(--fk-h-err) var(--fk-s) var(--fk-l));
+  --fk-info: hsl(var(--fk-h-info) var(--fk-s) var(--fk-l));
+  --fk-hot:  var(--fk-accent);
+}
+html[data-color="narrow"] { --fk-hot: color-mix(in srgb, var(--fk-accent) 55%, var(--fk-text-2)); }
+html[data-color="mono"] {
+  --fk-ok: var(--fk-text); --fk-warn: var(--fk-text-2); --fk-err: var(--fk-text); --fk-info: var(--fk-text-2);
+  --fk-hot: var(--fk-text); --fk-glow: 0 0 0 transparent;
+}
+html[data-color="mono"] .fk-hue { filter: grayscale(1); }
+
+/* ---------------------------------------------------------------- shared primitives */
+.fk-cap { font: 500 10.5px/1.2 var(--fk-font); letter-spacing: var(--fk-track); text-transform: uppercase; color: var(--fk-text-2); }
+.fk-num { font: 300 34px/1 var(--fk-font-thin); letter-spacing: .02em; color: var(--fk-text); font-variant-numeric: tabular-nums; }
+.fk-hair { border: var(--fk-line-w) solid var(--fk-line); }
+.fk-btn {
+  appearance: none; border: 1px solid var(--fk-line-2); background: transparent; color: var(--fk-text);
+  font: 500 11px/1 var(--fk-font); letter-spacing: var(--fk-track); text-transform: uppercase;
+  padding: 9px 14px; border-radius: var(--fk-radius); cursor: pointer; transition: all var(--fk-dur) var(--fk-ease);
+}
+.fk-btn:hover { border-color: var(--fk-text-2); }
+.fk-btn.on, .fk-btn:active { background: var(--fk-accent); color: var(--fk-accent-ink); border-color: var(--fk-accent); box-shadow: var(--fk-glow); }
+.fk-btn:focus-visible, .fk-focus:focus-visible { outline: 1px solid var(--fk-accent); outline-offset: 2px; }
