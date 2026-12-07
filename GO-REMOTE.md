@@ -31,8 +31,9 @@ desktop's `main` that was not pushed** to GitHub or bundled to `%OneDrive%\VRG-o
    write `git bundle create <stick>\vrg-remote-<date>.bundle --all` onto a USB stick or memory card. Never let the
    laptop be the only copy.
 4. **H: paths stay in the repo as they are.** Do not rewrite `H:\VRG\...` paths for the trip. If a tool needs the
-   layout, recreate it on the laptop and map it: `subst H: D:\VRG` (the folders `Full\Planner_VRG_U100`,
-   `Full\tools`) — then START, check-start and the launcher see their usual paths. `subst` ends at logoff.
+   layout, recreate it on the laptop and map it: the layout under `C:\VRG-H\VRG\Full\...` (what the Útravaló's
+   `RENDEZ.cmd` builds), then `subst H: C:\VRG-H` — START, check-start and the launcher see their usual paths.
+   `subst` ends at logoff.
 5. **Client data:** the laptop is trusted, so a job may be unzipped from `VRG-offsite` there, outside the repo, as on H:.
    Never onto a stick that leaves the bag, never onto the Win8 laptops.
 6. **No secrets in transit.** Wi-Fi keys, router passwords, tokens: the Founder types them, nobody writes them down.
@@ -55,12 +56,14 @@ desktop's `main` that was not pushed** to GitHub or bundled to `%OneDrive%\VRG-o
 | **Firmware, ServiceKit CYD, ESP_lab** | Only for boards packed in the bag: `arduino-cli` on the laptop, or a Win8 laptop as the flashing station. | boards | boards left at home |
 | **BRIDGE, Inventory** | Docs and code workable. | laptop | — |
 | **BACKUP** | Replaced by rule 3 for the window. BACKUP 1–6 run again at home. | sticks | the real BACKUP |
-| **OpenWrt** | The TL-WR1043ND is at home. **New option:** the travel router may already run OpenWrt (many do). See R-Q2. | travel router | the 1043ND |
+| **OpenWrt** | **R-Q2 = A:** the travel router is the target. GO-OPENWRT's phases apply to it (P0 = its label and firmware; if it already runs OpenWrt, P3 shrinks to a check). The 1043ND waits for home. | travel router | the 1043ND |
 | **Vándor mód (roam)** | This trip is its natural field test: the technician kit off-site. The Ubuntu-server mirror (TP-Q16) is still pending: remind the Founder whenever the network or server comes up. | all | the mirror |
 
 ## 3. New, short-lived packages (in order, stop at each ⏸)
 
-- **R0 · Laptop base.** Install, clone, branch `remote/2026-12`, `subst H:`, smoke tests, first bundle to a stick. ⏸
+- **R0 · Laptop base.** From the **Útravaló** stick (`docs/remote/utravalo/`: the phone page `index.html` built from
+  `kit.json`, the laptop sorter `RENDEZ.cmd`): `RENDEZ.cmd`, then `RENDEZ.cmd -Apply`; install by hand what it lists;
+  clone the bundle, branch `remote/2026-12`, `subst H: C:\VRG-H`, smoke tests, first bundle back to a stick. ⏸
 - **R1 · Travel-router LAN.** Unbox, note the model and firmware (photo of the label), set it up (the Founder types
   every password), put laptop, phone and one Win8 laptop on it; check the relay laptop ↔ phone across it. ⏸
 - **R2 · Win8 laptops as clients.** Which browser runs there (Firefox ESR or the newest that installs), which VRG pages
@@ -77,7 +80,14 @@ desktop's `main` that was not pushed** to GitHub or bundled to `%OneDrive%\VRG-o
 3. Remove the temporary GO REMOTE pointer from `GO-MAIN.md` and `CLAUDE.md`; move this file to `docs/go-archive/`.
 4. Remove the laptop's `subst H:` (it would shadow nothing at home, but must not become a habit).
 
-## 5. Questions to ask first (numbered, A recommended)
+## 5. Questions (answered 2026-12-07 unless marked open)
+
+Answers: **R-Q1 = B** — not sure about the push, but BACKUP 6 ran. GitHub's `main` ends at `e988996` (2026-12-06 20:04,
+"Varler power ON"); anything newer exists only in the OneDrive bundle, so R0 starts from the bundle and fetches origin
+on top. **R-Q2 = A** — the travel router is the OpenWrt line's target for now (GO-OPENWRT P0–P5 apply to it once the
+model is known; the 1043ND waits for home). **R-Q3 = A then B** — the signed release APK (`mobile-v1047`) first, then
+the Android tools on the laptop. **R-Q4** open.
+
 
 - **R-Q1** Was the desktop's `main` pushed (or bundled by BACKUP 6) before leaving? A: yes, both · B: only one · C: not sure → treat recent desktop work as out of reach.
 - **R-Q2** The travel router: A: model first, then decide whether it becomes the OpenWrt line's target · B: keep it stock, OpenWrt stays the home 1043ND · C: skip routers for now.

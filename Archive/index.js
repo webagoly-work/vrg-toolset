@@ -4,6 +4,25 @@ window.VRG_ARCHIVE = {
  "about": "The VRG Artifact Archive: every one-shot interactive HTML page Claude made (published claude.ai artifacts and local one-off pages). Edit here or use node Archive/archive.js add; then node Archive/archive.js build. files/<id>.html = the saved copy; url = the live artifact; localPath = a page kept where it is.",
  "items": [
   {
+   "id": "vrg-utravalo",
+   "title": "VRG Útravaló",
+   "created": "2026-12-07",
+   "updated": "2026-12-07",
+   "lang": "hu",
+   "vrg": true,
+   "group": "VRG core",
+   "kind": "tool",
+   "summary": "Phone checklist of official download links for the USB-stick startup kit (laptop base, Android build, travel router, Win8 clients), with RENDEZ.cmd to sort the stick on the laptop.",
+   "purpose": "Fill a USB stick over OTG from the phone while away from the home desktop.",
+   "context": [
+    "GO REMOTE, 2026-12-07",
+    "72 hours without the home desktop"
+   ],
+   "tags": [],
+   "file": "files/vrg-utravalo.html",
+   "url": "https://claude.ai/artifact/7YPiydyHB3W2MqkwdkQegQ"
+  },
+  {
    "id": "matter-hub-placement",
    "title": "Matter Hub Placement",
    "created": "2026-12-06",

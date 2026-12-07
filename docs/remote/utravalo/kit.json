@@ -1,0 +1,376 @@
+{
+  "format": "vrg-utravalo",
+  "version": 1,
+  "title": "VRG Útravaló",
+  "resolved": "2026-12-07",
+  "about": "The startup kit for GO REMOTE: what the phone downloads onto a USB stick (OTG), and where RENDEZ.cmd puts each file on the laptop. dir = the place in the H: layout under VRG\\Full. Links are official sources; 'page' means the phone opens the download page and the Founder taps the named file. sha256 where the source publishes one (checked by RENDEZ).",
+  "groups": [
+    {
+      "id": "base",
+      "hu": "1 · Az első óra a laptopon",
+      "en": "The laptop's first hour"
+    },
+    {
+      "id": "mobile",
+      "hu": "2 · VRG Mobile és az Android build",
+      "en": "VRG Mobile and the Android build"
+    },
+    {
+      "id": "net",
+      "hu": "3 · Útirouter, OpenWrt, hálózat",
+      "en": "Travel router, OpenWrt, network"
+    },
+    {
+      "id": "win8",
+      "hu": "4 · A két Windows 8 laptop",
+      "en": "The two Windows 8 laptops"
+    },
+    {
+      "id": "boards",
+      "hu": "5 · Panelek (ha vannak a táskában)",
+      "en": "Boards (if packed)"
+    },
+    {
+      "id": "extra",
+      "hu": "6 · Hasznos még",
+      "en": "Also useful"
+    }
+  ],
+  "items": [
+    {
+      "id": "repo-bundle",
+      "group": "base",
+      "prio": 1,
+      "name": "A repó (git bundle, a teljes történettel)",
+      "how": "OneDrive app → VRG-offsite → a Planner_VRG_U100 legújabb .bundle fájlja (és az offsite.json) → Letöltés. Ebben van a desktop utolsó BACKUP 6 óta minden commitja, a GitHubon nem lévők is.",
+      "page": "https://onedrive.live.com/",
+      "match": [
+        "*.bundle",
+        "offsite.json"
+      ],
+      "dir": "_repo",
+      "sizeMB": 0,
+      "for": "laptop"
+    },
+    {
+      "id": "repo-zip",
+      "group": "base",
+      "prio": 3,
+      "name": "Tartalék: a repó zipje a GitHubról (történet nélkül)",
+      "how": "Csak ha a bundle nem jön le. Bejelentkezve a GitHubon a telefon böngészőjében.",
+      "url": "https://github.com/webagoly-work/vrg-toolset/archive/refs/heads/main.zip",
+      "match": [
+        "vrg-toolset-*.zip",
+        "main.zip"
+      ],
+      "dir": "_repo",
+      "sizeMB": 300,
+      "for": "laptop"
+    },
+    {
+      "id": "git",
+      "group": "base",
+      "prio": 1,
+      "name": "Git for Windows (64 bit telepítő)",
+      "how": "Az oldalon: „Click here to download” (Git-…-64-bit.exe).",
+      "page": "https://git-scm.com/downloads/win",
+      "match": [
+        "Git-*-64-bit.exe",
+        "PortableGit-*.7z.exe"
+      ],
+      "dir": "tools\\git",
+      "sizeMB": 70,
+      "for": "laptop"
+    },
+    {
+      "id": "node",
+      "group": "base",
+      "prio": 1,
+      "name": "Node.js 24 LTS (zip, mint a H:\\…\\tools\\node)",
+      "url": "https://nodejs.org/dist/v24.23.0/node-v24.23.0-win-x64.zip",
+      "file": "node-v24.23.0-win-x64.zip",
+      "sha256": "7f8cb5585b380e593928948c25f94dedea987f5f5a8d51fbbf3b2a1511cc8772",
+      "match": [
+        "node-v*-win-x64.zip"
+      ],
+      "dir": "tools\\node",
+      "unzip": true,
+      "sizeMB": 35,
+      "for": "laptop",
+      "flatten": true
+    },
+    {
+      "id": "claude",
+      "group": "base",
+      "prio": 1,
+      "name": "Claude Code (natív, 2.1.332)",
+      "how": "Telepítés a laptopon: claude.exe install (a RENDEZ kiírja). Első induláskor belépés kell, net kell.",
+      "url": "https://downloads.claude.ai/claude-code-releases/2.1.332/win32-x64/claude.exe",
+      "file": "claude.exe",
+      "sha256": "e6652f9170a07df45f1db3e0520f1df0f7b385181ff74f70f49398a67b5fd320",
+      "match": [
+        "claude.exe",
+        "claude-*.exe"
+      ],
+      "dir": "tools\\claude",
+      "sizeMB": 385,
+      "for": "laptop"
+    },
+    {
+      "id": "vscode",
+      "group": "base",
+      "prio": 2,
+      "name": "VS Code (hordozható zip)",
+      "url": "https://update.code.visualstudio.com/latest/win32-x64-archive/stable",
+      "match": [
+        "VSCode-win32-x64-*.zip"
+      ],
+      "dir": "tools\\vscode",
+      "unzip": true,
+      "sizeMB": 150,
+      "for": "laptop"
+    },
+    {
+      "id": "apk",
+      "group": "mobile",
+      "prio": 1,
+      "name": "VRG Mobile APK (aláírt kiadás, mobile-v1047)",
+      "how": "Előbb ezt: a telefon telepíti, a pendrive-ra is kerüljön egy példány. Bejelentkezve a GitHubon.",
+      "url": "https://github.com/webagoly-work/vrg-toolset/releases/latest/download/vrg-mobile.apk",
+      "file": "vrg-mobile.apk",
+      "sha256": "59874a22ec6dd7ce795b3e394dfd5a588d55929336ec30cc7a90ed55d6f0206b",
+      "match": [
+        "vrg-mobile*.apk"
+      ],
+      "dir": "_phone",
+      "sizeMB": 53,
+      "for": "phone"
+    },
+    {
+      "id": "jdk17",
+      "group": "mobile",
+      "prio": 1,
+      "name": "JDK 17 (Temurin, .msi) — az APK buildhez",
+      "url": "https://api.adoptium.net/v3/installer/latest/17/ga/windows/x64/jdk/hotspot/normal/eclipse",
+      "match": [
+        "OpenJDK17U-jdk_x64_windows_hotspot_*.msi"
+      ],
+      "dir": "tools\\jdk-17",
+      "sizeMB": 170,
+      "for": "laptop"
+    },
+    {
+      "id": "android-cmdline",
+      "group": "mobile",
+      "prio": 1,
+      "name": "Android SDK command-line tools",
+      "how": "A Gradle és az SDK platformok az első buildnél töltődnek (net kell).",
+      "url": "https://dl.google.com/android/repository/commandlinetools-win-17093898_latest.zip",
+      "file": "commandlinetools-win-17093898_latest.zip",
+      "sha1": "967ec3b35648fec8bb5720e2745b04073767a1ce",
+      "match": [
+        "commandlinetools-win-*_latest.zip"
+      ],
+      "dir": "tools\\android-sdk",
+      "unzip": true,
+      "sizeMB": 142,
+      "for": "laptop",
+      "flatten": true,
+      "unzipSub": "cmdline-tools\\latest"
+    },
+    {
+      "id": "platform-tools",
+      "group": "mobile",
+      "prio": 1,
+      "name": "Android platform-tools (adb)",
+      "url": "https://dl.google.com/android/repository/platform-tools-latest-windows.zip",
+      "match": [
+        "platform-tools*windows*.zip"
+      ],
+      "dir": "tools\\android-sdk",
+      "unzip": true,
+      "sizeMB": 7,
+      "for": "laptop"
+    },
+    {
+      "id": "openwrt",
+      "group": "net",
+      "prio": 2,
+      "name": "OpenWrt image az útirouterhez — CSAK a modell ismeretében",
+      "how": "Előbb a címke fotója (R1). Sok útirouter eleve OpenWrt-alapú: akkor nem kell flash. A factory és a sysupgrade image a pontos hardververzióhoz, sha256-tal.",
+      "page": "https://firmware-selector.openwrt.org/",
+      "match": [
+        "openwrt-*.bin",
+        "openwrt-*.img*",
+        "openwrt-*.itb"
+      ],
+      "dir": "_openwrt",
+      "sizeMB": 15,
+      "for": "router"
+    },
+    {
+      "id": "putty",
+      "group": "net",
+      "prio": 2,
+      "name": "PuTTY 64 bit (a laptopon a beépített ssh is jó)",
+      "url": "https://the.earth.li/~sgtatham/putty/latest/w64/putty.exe",
+      "file": "putty.exe",
+      "match": [
+        "putty.exe"
+      ],
+      "dir": "programs\\putty",
+      "sizeMB": 4,
+      "for": "laptop"
+    },
+    {
+      "id": "winscp",
+      "group": "net",
+      "prio": 3,
+      "name": "WinSCP hordozható (fájlok a routerre)",
+      "how": "Az oldalon a WinSCP-…-Portable.zip.",
+      "page": "https://winscp.net/eng/downloads.php",
+      "match": [
+        "WinSCP-*-Portable.zip"
+      ],
+      "dir": "programs\\winscp",
+      "unzip": true,
+      "sizeMB": 12,
+      "for": "laptop"
+    },
+    {
+      "id": "firefox-esr-64",
+      "group": "win8",
+      "prio": 1,
+      "name": "Firefox ESR 115 (64 bit) — az utolsó Windows 8-ra",
+      "how": "A modern Chrome / Edge már nem fut Win8-on. Ha a laptop 32 bites, a következő sor.",
+      "url": "https://download.mozilla.org/?product=firefox-esr115-latest-ssl&os=win64&lang=hu",
+      "match": [
+        "Firefox Setup 115*.exe"
+      ],
+      "dir": "_win8",
+      "sizeMB": 60,
+      "for": "win8",
+      "all": true
+    },
+    {
+      "id": "firefox-esr-32",
+      "group": "win8",
+      "prio": 2,
+      "name": "Firefox ESR 115 (32 bit)",
+      "url": "https://download.mozilla.org/?product=firefox-esr115-latest-ssl&os=win&lang=hu",
+      "match": [
+        "Firefox Setup 115*(1).exe"
+      ],
+      "dir": "_win8",
+      "sizeMB": 55,
+      "for": "win8",
+      "how": "Ha mindkettőt letöltöd, a telefon a másodikat „(1)” végű névvel menti; a RENDEZ mindkettőt átmásolja."
+    },
+    {
+      "id": "putty32",
+      "group": "win8",
+      "prio": 2,
+      "name": "PuTTY 32 bit (Win8-on nincs beépített ssh)",
+      "url": "https://the.earth.li/~sgtatham/putty/latest/w32/putty.exe",
+      "file": "putty32.exe",
+      "match": [
+        "putty32.exe"
+      ],
+      "dir": "_win8",
+      "sizeMB": 2,
+      "for": "win8",
+      "how": "Mentéskor nevezd át putty32.exe-re, különben összeakad a 64 bitessel."
+    },
+    {
+      "id": "arduino-cli",
+      "group": "boards",
+      "prio": 2,
+      "name": "arduino-cli",
+      "url": "https://downloads.arduino.cc/arduino-cli/arduino-cli_latest_Windows_64bit.zip",
+      "match": [
+        "arduino-cli_*_Windows_64bit.zip"
+      ],
+      "dir": "tools\\arduino-cli",
+      "unzip": true,
+      "sizeMB": 20,
+      "for": "laptop"
+    },
+    {
+      "id": "esptool",
+      "group": "boards",
+      "prio": 3,
+      "name": "esptool (Windows build)",
+      "how": "A legújabb kiadásnál: esptool-v…-windows-amd64.zip.",
+      "page": "https://github.com/espressif/esptool/releases/latest",
+      "match": [
+        "esptool-v*-windows-amd64.zip"
+      ],
+      "dir": "tools\\esptool",
+      "unzip": true,
+      "sizeMB": 20,
+      "for": "laptop",
+      "flatten": true
+    },
+    {
+      "id": "sevenzip",
+      "group": "extra",
+      "prio": 2,
+      "name": "7-Zip (Win8-on is fut)",
+      "how": "Az oldalon a 64-bit x64 .exe.",
+      "page": "https://www.7-zip.org/download.html",
+      "match": [
+        "7z*-x64.exe",
+        "7z*.exe"
+      ],
+      "dir": "programs\\7zip",
+      "sizeMB": 2,
+      "for": "both"
+    },
+    {
+      "id": "terminal",
+      "group": "extra",
+      "prio": 3,
+      "name": "Windows Terminal (hordozható zip, mint a H:-n)",
+      "how": "A legújabb kiadásnál: Microsoft.WindowsTerminal_…_x64.zip.",
+      "page": "https://github.com/microsoft/terminal/releases/latest",
+      "match": [
+        "Microsoft.WindowsTerminal_*_x64.zip"
+      ],
+      "dir": "tools\\terminal",
+      "unzip": true,
+      "sizeMB": 15,
+      "for": "laptop",
+      "flatten": true
+    },
+    {
+      "id": "python",
+      "group": "extra",
+      "prio": 3,
+      "name": "Python 3.13 (a Kocka fetch-chunk.py-hoz)",
+      "url": "https://www.python.org/ftp/python/3.13.17/python-3.13.17-amd64.exe",
+      "file": "python-3.13.17-amd64.exe",
+      "match": [
+        "python-3.*-amd64.exe"
+      ],
+      "dir": "tools\\python",
+      "sizeMB": 28,
+      "for": "laptop"
+    },
+    {
+      "id": "sysinternals",
+      "group": "extra",
+      "prio": 3,
+      "name": "Sysinternals Suite (diagnosztika)",
+      "how": "A ServiceKit többi 70 eszközét a laptop maga tölti le: ServiceKit\\SETUP.cmd a repóból.",
+      "url": "https://download.sysinternals.com/files/SysinternalsSuite.zip",
+      "file": "SysinternalsSuite.zip",
+      "match": [
+        "SysinternalsSuite.zip"
+      ],
+      "dir": "programs\\sysinternals",
+      "unzip": true,
+      "sizeMB": 70,
+      "for": "both"
+    }
+  ]
+}
