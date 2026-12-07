@@ -166,6 +166,10 @@ What changes locally compared with the cloud:
   kit-core `Driver.kt` (`DriverTest`), `Mobile/tests/relay-driver.js`, fixtures `driver-*.json`. Phone checks: M74 steps 10–14.
   `docs/mobile/WP/M74.md` → "Telefonon ellenőrizni".
 
+- **Independence rehaul** (planned 2026-12-07, cloud session): `docs/mobile/INDEPENDENCE.md`. Every feature phone-first,
+  the PC relay and GitHub as optional layers. Ask D-192 … D-199 (its §6), then build M76 → M77 → M79 → M78 → M80 → M81 → M84
+  → M82 → M83.
+
 ## 3. What the user asked for, mapped to WPs
 
 | The user's words (2026-10-29) | WP |

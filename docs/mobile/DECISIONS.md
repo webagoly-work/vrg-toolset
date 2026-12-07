@@ -1196,4 +1196,5 @@ options as well (the user answers like "A, A, B"), and the answer is recorded he
 
 ## Open (to ask when the WP that needs them starts)
 
-None.
+- **D-192 … D-199**: the independence rehaul (M76–M84). The questions, options and recommendations are in
+  [INDEPENDENCE.md](INDEPENDENCE.md) §6. Ask them before M76 starts.

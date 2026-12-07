@@ -10,6 +10,8 @@ The base framework is built (M0). This pack is what the sessions build from (clo
 
 - [CLOUD.md](CLOUD.md): what a cloud session can and cannot do, and how the WPs are shaped around it.
 - [DECISIONS.md](DECISIONS.md): decisions taken and open (answer the open ones in the session, with A/B/C).
+- [INDEPENDENCE.md](INDEPENDENCE.md): the independence rehaul (2026-12-07, plan): every feature phone-first, the PC
+  and GitHub as optional layers; WPs M76–M84, open decisions D-192 … D-199.
 - [WP/](WP/): one file per work package. The ids match `Catalogue` in
   `Mobile/android/kit-core/.../Feature.kt`, and the app's planned tiles link to them.
 
