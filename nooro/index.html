@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nooro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,500;1,300&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE  quiet, vast, a little eerie: the world speaks, the interface whispers
+   IDEA   a window onto a realm; the page is a viewport, its chrome a traveller's instruments
+   PICTURE one live raymarched scene: silver dunes, fractal Access Points, mind-storms, knots, mirages
+   COLOUR  night ink #05070d, starlight silver #dfe4ee, horizon ember #f0a56e; fear #d2557a, passion #f2a14a, dream #8fd3ff
+   TYPE   Cormorant Garamond for the name and the laws, Jost for instruments
+   LAYOUT  full-bleed canvas; name top-left, instruments bottom-left, actions bottom-right, codex as a side leaf */
+:root{color-scheme:dark;--ink:#dfe4ee;--dim:#9aa3b5;--line:rgba(205,215,235,.16);--glass:rgba(7,9,17,.46);
+--fear:#d2557a;--passion:#f2a14a;--dream:#8fd3ff;--weave:#b9c8ff;--ember:#f0a56e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#05070d;color:var(--ink);overflow:hidden}
+body{font:15px/1.5 Jost,system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none;cursor:grab}
+#ov{pointer-events:none}
+#found{position:absolute;left:50%;top:62%;transform:translateX(-50%);font-size:13px;letter-spacing:.04em;color:#e9e4d8;text-shadow:0 1px 8px #000;pointer-events:none;opacity:0;transition:opacity 1.2s;white-space:nowrap}
+#found.on{opacity:.92}
+#journal h3{margin:12px 0 2px;font-size:13px;letter-spacing:.06em}#journal>p{margin:0 0 8px;font-size:12px;color:var(--dim)}#journal ol{list-style:none;margin:0;padding:0}#journal li{padding:7px 0;border-top:1px solid var(--line);font-size:12.5px;line-height:1.45}#journal li b{display:block;font-weight:600}#journal li small{color:var(--dim)}
+canvas:active{cursor:grabbing}
+#ui{position:fixed;inset:0;pointer-events:none;transition:opacity .9s}
+#ui.idle{opacity:.12}#ui.off{opacity:0}
+#ui>*{pointer-events:auto}
+.ttl{position:absolute;left:clamp(16px,3.2vw,44px);top:clamp(14px,3vw,40px);max-width:420px;pointer-events:none}
+h1{font:300 clamp(46px,6vw,76px)/1 "Cormorant Garamond",serif;margin:0;letter-spacing:.01em;text-shadow:0 0 28px rgba(160,190,255,.25)}
+.ttl p{margin:8px 0 0;font:italic 300 clamp(16px,1.6vw,19px)/1.35 "Cormorant Garamond",serif;color:var(--dim);text-wrap:balance}
+.panel{background:var(--glass);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.read{position:absolute;left:clamp(12px,2.6vw,36px);bottom:clamp(12px,2.6vw,32px);width:min(340px,calc(100vw - 24px));padding:14px 16px;display:grid;gap:9px;font-size:13px}
+.row{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;align-items:baseline}
+.row b{font-weight:400;color:var(--dim)}
+.meter{position:relative;height:6px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:6px;overflow:hidden}
+.meter i{position:absolute;top:0;bottom:0;left:0;background:linear-gradient(90deg,#7f8cff,#dfe4ee);border-radius:3px;transition:width .25s}
+.meter::after{content:"";position:absolute;left:33.3%;top:-2px;bottom:-2px;width:1px;background:rgba(255,255,255,.5)}
+#gv{font-variant-numeric:tabular-nums;white-space:nowrap}
+.wx span{display:inline-block;margin-right:8px}
+.act{position:absolute;right:clamp(12px,2.6vw,36px);bottom:clamp(12px,2.6vw,32px);padding:12px;display:grid;gap:10px;width:min(372px,calc(100vw - 24px))}
+.grp{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grp>em{flex:1 0 100%;font-style:normal;font-size:12px;color:var(--dim)}
+button{font:400 14px Jost,sans-serif;color:var(--ink);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:22px;min-height:44px;padding:0 15px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background .2s,border-color .2s}
+button:hover{background:rgba(255,255,255,.1);border-color:rgba(220,230,255,.35)}
+button:focus-visible{outline:2px solid var(--weave);outline-offset:2px}
+button i{width:9px;height:9px;border-radius:50%;background:var(--c,#fff);box-shadow:0 0 10px var(--c,#fff)}
+.top{position:absolute;right:clamp(12px,2.6vw,36px);top:clamp(12px,2.6vw,32px);display:flex;gap:8px}
+#codex{position:absolute;right:clamp(12px,2.6vw,36px);top:calc(clamp(12px,2.6vw,32px) + 56px);width:min(400px,calc(100vw - 24px));max-height:calc(100vh - 390px);overflow:auto;padding:6px 18px 14px}
+#codex[hidden],#ideas[hidden],[hidden]{display:none!important}
+#ideas,#journal{position:absolute;right:clamp(12px,2.6vw,36px);top:calc(clamp(12px,2.6vw,32px) + 56px);width:min(400px,calc(100vw - 24px));max-height:calc(100vh - 390px);overflow:auto;padding:4px 18px 12px}
+.idea{padding:11px 0;border-bottom:1px solid var(--line)}
+.idea:last-child{border:0}
+.ih{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sw{display:flex;align-items:center;gap:11px;cursor:pointer;min-height:36px;font:500 20px/1.1 "Cormorant Garamond",serif}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.knob{flex:none;width:34px;height:20px;border-radius:10px;background:rgba(255,255,255,.1);border:1px solid var(--line);position:relative;transition:background .2s}
+.knob::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--dim);transition:transform .2s,background .2s}
+.sw input:checked+.knob{background:rgba(143,211,255,.3)}
+.sw input:checked+.knob::after{transform:translateX(14px);background:var(--ink)}
+.sw input:focus-visible+.knob{outline:2px solid var(--weave);outline-offset:2px}
+.ih small{font-size:11px;color:var(--dim);white-space:nowrap}
+.op{display:grid;grid-template-columns:auto minmax(0,1fr) 40px;align-items:center;gap:10px;margin:4px 0 5px;font-size:12px;color:var(--dim)}
+.op input{width:100%;accent-color:var(--weave);min-height:28px}
+.op output{text-align:right;font-variant-numeric:tabular-nums}
+.idea.off .op,.idea.off p{opacity:.38}
+.idea p{margin:0;font:300 15px/1.4 "Cormorant Garamond",serif;color:#c9cfdb}
+.meter.strain::after{display:none}
+.meter.strain i{background:linear-gradient(90deg,#8fd3ff,#f0a56e 70%,#d2557a)}
+button[aria-pressed="true"].dr{background:rgba(143,211,255,.16);border-color:rgba(143,211,255,.5)}
+.law{padding:12px 0;border-bottom:1px solid var(--line);opacity:.62;transition:opacity .6s}
+.law:last-child{border:0}
+.law.on{opacity:1}
+.law h3{font:500 21px/1.15 "Cormorant Garamond",serif;margin:0 0 4px;display:flex;align-items:center;gap:9px}
+.law h3::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--dim);transition:background .6s,box-shadow .6s}
+.law.on h3::before{background:var(--weave);box-shadow:0 0 10px var(--weave)}
+.law p{margin:0;font:300 16px/1.4 "Cormorant Garamond",serif;color:#c9cfdb}
+.hint{position:absolute;left:50%;top:clamp(14px,3vw,40px);transform:translateX(-50%);font-size:12px;color:var(--dim);white-space:nowrap;pointer-events:none}
+#err{position:fixed;inset:auto 16px 16px 16px;color:#ffb3b3;font:12px/1.4 monospace;white-space:pre-wrap;z-index:9}
+@media(max-width:860px){.hint{display:none}#codex,#ideas,#journal{max-height:calc(100vh - 380px)}}
+@media(max-width:600px){
+ .read{top:auto;bottom:auto;left:12px;right:12px;width:auto;top:118px;padding:10px 12px;gap:6px;font-size:12px}
+ .read .wx,.read .mem{display:none}
+ .act{left:12px;right:12px;width:auto}
+ button{padding:0 12px;font-size:13px}
+ #codex,#ideas,#journal{top:118px;max-height:calc(100vh - 330px)}
+}
+@media(prefers-reduced-motion:reduce){#ui{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="A live rendering of Nooro: silver dunes under drifting nebulae, with pillars and wisps of thought and storms of feeling"></canvas>
+<canvas id="ov" aria-hidden="true"></canvas>
+<div id="ui">
+  <div id="found" aria-live="polite"></div>
+  <header class="ttl">
+    <h1>Nooro</h1>
+    <p>A realm past the edge of what exists, where what could be, and what can be thought, takes ground.</p>
+  </header>
+  <div class="hint" id="hint">Drag to look · click the sky or sand to create · D to dream · H hides the instruments</div>
+  <div class="top">
+    <button id="bJournal" aria-expanded="false" title="J">Journal</button>
+    <button id="bIdeas" aria-expanded="false">Ideas</button>
+    <button id="bCodex" aria-expanded="false">Codex</button>
+    <button id="bHide" title="H">Hide</button>
+  </div>
+  <section id="codex" class="panel" hidden aria-label="The laws of Nooro"></section>
+  <section id="journal" class="panel" hidden aria-label="Field journal: small things you found"></section>
+  <section id="ideas" class="panel" hidden aria-label="Ideas: switch each on or off and set how strongly it shows"></section>
+  <aside class="read panel" aria-live="off">
+    <div class="row"><b>Gravity</b><div><span id="gv">1.00 g</span><div class="meter"><i id="gm"></i></div></div></div>
+    <div class="row"><b>Time</b><span id="tv">flowing</span></div>
+    <div class="row"><b>Moments</b><span id="mv">world 00:00 · yours 00:00</span></div>
+    <div class="row"><b>Region</b><span id="rv">open dunes</span></div>
+    <div class="row wx"><b>Weather</b><span id="wv">the air is clear</span></div>
+    <div class="row mem"><b>Memory</b><span id="memv">none yet</span></div>
+    <div class="row" id="whRow" hidden><b>Above</b><span id="whv"></span></div>
+    <div class="row" id="plRow" hidden><b>Pretend</b><span id="plv"></span></div>
+    <div class="row" id="ufRow" hidden><b>Field</b><span id="ufv"></span></div>
+    <div class="row" id="f5Row" hidden><b>Shadow</b><span id="f5v"></span></div>
+    <div class="row" id="drRow"><b>Dream</b><div><span id="dv">awake</span><div class="meter strain" title="Strain: every act of creation adds to it"><i id="dmt"></i></div></div></div>
+  </aside>
+  <nav class="act panel" aria-label="Act in Nooro">
+    <div class="grp"><em>Project a thought</em>
+      <button data-th="0" style="--c:var(--fear)"><i></i>Fear</button>
+      <button data-th="1" style="--c:var(--passion)"><i></i>Passion</button>
+      <button data-th="2" style="--c:var(--dream)"><i></i>Dream</button>
+    </div>
+    <div class="grp"><em>Shape the realm</em>
+      <button id="bKnot" style="--c:var(--weave)"><i></i>Create</button>
+      <button id="bEddy" style="--c:#dfe4ee"><i></i>Eddy</button>
+      <button id="bMem" style="--c:var(--ember)"><i></i>Remember</button>
+      <button id="bDream" class="dr" aria-pressed="false" style="--c:var(--dream)" title="D"><i></i>Dream</button>
+      <button id="bAmp" hidden style="--c:#ffffff" title="A"><i></i>Amplify</button>
+      <button id="bDrift" aria-pressed="true">Pause drift</button>
+    </div>
+  </nav>
+</div>
+<div id="err"></div>
+
+<script id="vs" type="x-shader">#version 300 es
+void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}
+</script>
+
+<script id="fsScene" type="x-shader">#version 300 es
+precision highp float;
+out vec4 O;
+uniform vec2 uRes;uniform float uT;uniform vec3 uCam;uniform mat3 uRot;uniform float uFov;uniform float uG;
+uniform vec4 uSt[3];uniform vec4 uSk[3];uniform vec4 uKn[2];uniform vec2 uKp[2];uniform float uWeave;
+uniform float uI[15];uniform vec4 uWh[3];uniform mat3 uWm[3];uniform vec4 uWo[3];uniform float uWp[3];uniform vec4 uWf; /* giants: centre+length, frame, (body, bones, colonies, swim), tail phase | whale-fall ground x,z,R,amount */uniform vec4 uGh[4];uniform vec2 uLv; /* grief hollows x,z,r,depth | daydream game (1 lava, 2 sea), amount */uniform vec4 uUf;uniform vec2 uUh; /* the Unwatched Field: centre xz, radius, presence | hostility, ground y */
+float gGh,gSh;
+float fieldF(vec2 xz){return uUf.w<.002?0.:smoothstep(uUf.z,uUf.z*.7,length(xz-uUf.xy));}uniform vec4 uFv;uniform vec4 uFs;uniform vec4 uFb;uniform vec3 uFe;uniform vec4 uFm; /* the Fifth: ground anchor xz, size, presence | sky dir, sky visibility | beam start, strength | beam end */uniform float uDr;uniform vec4 uDf[4];uniform vec4 uDc[4]; /* ideas 0 dream,1 wisps,2 antimemes,3 seepage,4 arms,5 nebula; dream amount; dream forms */
+#define CELL 170.
+const vec3 L=vec3(-.3289,.0940,-.9397);
+const vec3 SUNC=vec3(1.,.74,.56);
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+vec3 h33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+float n2(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
+            mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fbm3(vec3 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*n3(p);p=p*2.03+1.7;a*=.5;}return s;}
+mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+/* five-fold absence (Five Five Five Five Five / SCP-3125) */
+float star5(vec2 q,float tw){float r=length(q),an=atan(q.y,q.x)+tw;float arm=pow(.5+.5*cos(5.*an+r*2.6),1.6);float R=.26+.74*arm;return smoothstep(R,R-.12,r);}
+float f5d(vec2 xz){if(uFv.w<.002)return 0.;return uFv.w*smoothstep(1.5,.55,length(xz-uFv.xy)/uFv.z);}
+float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
+float pathX(float z){return 60.*sin(z*.0021)+25.*sin(z*.0057+1.);}
+float dunes0(vec2 p){
+ vec2 q=p*.011;
+ q+=.55*vec2(sin(q.y*1.3+1.7),sin(q.x*1.1+.4));
+ float a=1.-abs(sin(q.x*.9+q.y*.42));
+ float b=1.-abs(sin(q.x*1.7-q.y*.95+2.1));
+ float c=sin(q.x*.37+q.y*.21+.5);
+ return 18.*pow(a,1.6)+7.*pow(b,1.6)+10.*c;
+}
+/* grief: a hollow shaped like a form that is gone; the sand never refills it */
+float hol(vec2 p){float h=0.;for(int i=0;i<4;i++){vec4 g=uGh[i];if(g.w<.01)continue;vec2 d=p-g.xy;float l=length(d);if(l>g.z*1.8)continue;
+ float an=atan(d.y,d.x);float r=g.z*(1.+.13*sin(5.*an+g.x)+.07*sin(3.*an-g.y));h+=g.w*(smoothstep(r,r*.3,l)-.22*exp(-(l-r)*(l-r)*.25));}return h;}
+float dunes(vec2 p){return dunes0(p)-hol(p);}
+float rip(vec2 p){float ph=dot(p,vec2(.93,.37))*5.2+1.8*sin(p.x*.045+p.y*.07)+.9*sin(p.y*.13-p.x*.05)+1.2*n2(p*.08);float s=.5+.5*sin(ph);return s*s*s;}
+#define CW 46.
+float clusterF(vec2 p){
+ float v=sin(p.x*.0029+1.3)*sin(p.y*.0024+.4)+.6*sin(p.x*.0061-p.y*.0049+2.2);
+ return smoothstep(.5,1.05,v);
+}
+struct Pil{vec2 c;float H,sd,coh;bool on;};
+Pil pinfo(vec2 id){
+ Pil P;
+ vec2 hh=vec2(h21(id+.13),h21(id+5.71));
+ P.c=(id+.5)*CELL+(hh-.5)*CELL*.3;
+ P.sd=h21(id+11.9);
+ float cf=clusterF(P.c);
+ P.coh=clamp(mix(.3,.92,cf)+(fract(P.sd*13.7)-.5)*.22,0.,1.);
+ P.H=mix(40.,120.,P.coh)*(.7+.6*fract(P.sd*7.13))*(1.+cf*1.3);
+ P.on=fract(P.sd*3.71)<mix(.06,.7,cf)&&abs(P.c.x-pathX(P.c.y))>70.;
+ return P;
+}
+vec2 axOff(Pil P,float y){
+ float t=clamp(y/P.H,0.,1.);
+ vec2 bd=vec2(cos(P.sd*40.),sin(P.sd*40.));
+ return bd*(22.*(1.-P.coh*.6)*fract(P.sd*5.3))*t*t+vec2(sin(y*.05+P.sd*9.),cos(y*.043+P.sd*3.))*(1.-P.coh)*5.;
+}
+float radAt(Pil P,float y){float t=clamp(y/P.H,0.,1.);return mix(6.,16.,P.coh)*(.75+.5*fract(P.sd*17.3))*mix(1.,.08,pow(t,mix(.45,1.4,fract(P.sd*29.1))));}
+float sdBox(vec3 p,vec3 b){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.);}
+float sdCap(vec3 p,vec3 a,vec3 b,float ra,float rb){vec3 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h)-mix(ra,rb,h);}
+float gOct;
+/* one grammar for every thought-form: cohesion runs from fleeting-individual (0) to grounded-collective (1) */
+float thought(vec3 p,Pil P,out float part){
+ vec3 q=p-vec3(P.c.x,-14.,P.c.y);
+ part=0.;
+ float bnd=max(length(q.xz)-78.,q.y-P.H-40.);if(bnd>4.)return bnd;
+ float H=P.H,y=q.y,coh=P.coh,sd=P.sd;
+ float h1=fract(sd*17.3),h2=fract(sd*29.1),h3=fract(sd*41.7),h4=fract(sd*53.9),h5=fract(sd*67.3);
+ vec2 xz=q.xz-axOff(P,y);
+ float R=radAt(P,y);
+ float segL=mix(8.,28.,h3);float sf=fract(y/segL);
+ if(h4>.45)R*=.74+.26*smoothstep(0.,.14,sf)*smoothstep(1.,.8,sf);   /* stacked modules of reasoning */
+ float tw=y*(h5-.5)*.09+sd*30.;
+ vec2 r2=rot(tw)*xz;
+ float lobes=1.+floor(h1*5.);
+ float an=atan(r2.y,r2.x),rr=length(r2);
+ float nn=max(lobes+1.,3.),pa=6.2832/nn;
+ float lob=R*(.72+.2*cos(lobes*an));
+ float poly=R*.8*cos(pa*.5)/cos(mod(an,pa)-pa*.5);
+ float d=rr-(h3>.5?poly:lob);
+ d+=(1.-coh)*R*.35*sin(an+y*.07+sd*7.);                              /* asymmetry of the individual */
+ float ns=floor(h2*4.);
+ if(ns>.5){
+  float sec=6.2832/ns;vec2 s2=rot(tw*1.8+y*.02)*xz;
+  float a2=mod(atan(s2.y,s2.x)+sec*.5,sec)-sec*.5;
+  vec2 d2=vec2(cos(a2),sin(a2))*length(s2)-vec2(R,0.);
+  float st=length(d2)-R*.2;
+  if(coh>.7){vec2 s3=rot(tw*3.3+y*.05)*d2;float a3=mod(atan(s3.y,s3.x)+1.0472,2.0944)-1.0472;
+   st=min(st,length(vec2(cos(a3),sin(a3))*length(s3)-vec2(R*.34,0.))-R*.06);}
+  if(st<d)part=1.;
+  d=smin(d,st,R*.12);
+ }
+ float gap=1.-coh;
+ if(gap>.35){float L2=segL*2.3;float gy=fract(y/L2+sd);float w=(gap-.35)*.5;d=max(d,-(abs(gy-w*.5)-w*.5)*L2);} /* missing links */
+ d+=gap*1.1*sin(q.x*.9)*sin(q.y*.7)*sin(q.z*.8);
+ d=max(d,y-H);
+ /* seepage: tradition, emotion, judgement grown into the logic */
+ float ks=uI[3],kz=.3+.7*ks;float nseep=ks<.02?0.:1.+gap*2.5;
+ for(int i=0;i<3;i++){
+  if(float(i)>=nseep)break;
+  float hi=fract(sd*(7.1+float(i)*13.3));
+  float yy=H*mix(.12,.8,fract(hi*5.7));
+  float Ry=radAt(P,yy);vec2 ay=axOff(P,yy);
+  vec3 o=vec3(q.x-ay.x,y-yy,q.z-ay.y);
+  float ang=hi*40.,ty=fract(hi*11.3),di;
+  if(ty<.34){di=length(o-vec3(cos(ang),0.,sin(ang))*Ry*.85)-mix(3.5,8.,fract(hi*3.1))*(1.25-coh*.5)*kz;
+   float m=smin(d,di,3.);if(di<d)part=3.;d=m;}
+  else if(ty<.67){vec3 oo=o;oo.xy=rot(.5*(hi-.5))*oo.xy;di=length(vec2(length(oo.xz)-Ry*mix(1.,1.55,ks),oo.y))-1.1*kz;if(di<d){d=di;part=4.;}}
+  else{vec3 oo=o-vec3(cos(ang),.25,sin(ang))*Ry*.8;oo.xz=rot(ang)*oo.xz;oo.xy=rot(.6+hi)*oo.xy;
+   di=sdBox(oo,vec3(9.*(1.15-coh*.4),1.5,2.3)*kz);if(di<d){d=di;part=5.;}}
+ }
+ d*=.5;
+ if(coh>.72){vec2 at=axOff(P,H);vec3 o=q-vec3(at.x,H+20.+3.*sin(uT*.7+sd*9.),at.y);
+  o.xz=rot(uT*.3+sd*5.)*o.xz;o.xy=rot(.6)*o.xy;
+  float cr=h1>.5?(abs(o.x)+abs(o.y)+abs(o.z)-6.)*.577:length(vec2(length(o.xz)-6.,o.y))-.8;
+  gOct=min(gOct,cr);if(cr<d){d=cr;part=2.;}}
+ return d;
+}
+/* an arm reaching from one collective form toward a neighbour; some arrive, some do not yet */
+float arm(vec3 p,Pil A,Pil B,vec2 ida,float dir){
+ if(!A.on||!B.on||min(A.coh,B.coh)<.6)return 1e5;
+ float e=h21(ida*1.37+dir*7.1+2.3);
+ if(e<.5)return 1e5;
+ float reach=(e>.78?1.:mix(.3,.75,(e-.5)/.28))*uI[4];if(reach<.03)return 1e5;
+ float ya=A.H*mix(.25,.6,fract(e*7.)),yb=B.H*mix(.25,.6,fract(e*11.));
+ vec2 oa=axOff(A,ya),ob=axOff(B,yb);
+ vec3 a=vec3(A.c.x+oa.x,ya-14.,A.c.y+oa.y),b=vec3(B.c.x+ob.x,yb-14.,B.c.y+ob.y);
+ vec3 m=(a+b)*.5+vec3(0.,(fract(e*5.)-.35)*35.,0.);
+ float bb=length(p-m)-length(b-a)*.6-25.;if(bb>2.)return bb;
+ float s1=reach*.5,s2=reach;
+ vec3 p1=mix(mix(a,m,s1),mix(m,b,s1),s1),p2=mix(mix(a,m,s2),mix(m,b,s2),s2);
+ float kw=.4+.6*uI[4],r2=(reach<.999?.5:2.2)*kw,r0=2.8*kw,rm=mix(r0,r2,.5);
+ return min(sdCap(p,a,p1,r0,rm),sdCap(p,p1,p2,rm,r2))*.8;
+}
+float sdSp(vec3 p,out float part){
+ part=0.;
+ if(p.y>420.)return p.y-410.;
+ vec2 id=floor(p.xz/CELL);vec2 lc=p.xz-(id+.5)*CELL;
+ float d=CELL*.5-max(abs(lc.x),abs(lc.y))+4.;
+ Pil P=pinfo(id);
+ if(P.on){float pt;float dt=thought(p,P,pt);if(dt<d){d=dt;part=pt;}}
+ if(uI[4]>.02&&clusterF(p.xz)>.04){
+  Pil X1=pinfo(id+vec2(1,0)),X0=pinfo(id-vec2(1,0)),Z1=pinfo(id+vec2(0,1)),Z0=pinfo(id-vec2(0,1));
+  float da=min(min(arm(p,P,X1,id,0.),arm(p,X0,P,id-vec2(1,0),0.)),min(arm(p,P,Z1,id,1.),arm(p,Z0,P,id-vec2(0,1),1.)));
+  if(da<d){d=da;part=6.;}
+ }
+ return d;
+}
+/* forms shaped in the dream (Ra): built there, pulled into reality on waking */
+float sdDream(vec3 p,out float part,out float coh){
+ part=0.;coh=.5;
+ int bi=-1;float b1=1e5,b2=1e5;
+ for(int i=0;i<4;i++){if(uDf[i].w<.01)continue;float dd=length(p.xz-uDf[i].xy);if(dd<b1){b2=b1;b1=dd;bi=i;}else if(dd<b2)b2=dd;}
+ if(bi<0)return 1e5;
+ vec4 f=uDf[bi],fc=uDc[bi];gGh=fc.z;
+ Pil P;P.c=f.xy;P.sd=f.z;P.coh=fc.x;P.H=mix(26.,105.,P.coh)*f.w;P.on=true;coh=P.coh;
+ float d=thought(p-vec3(0.,fc.y+8.,0.),P,part);
+ return min(d,max(b2-82.,2.));   /* forms are kept >90 apart, so only the nearest needs evaluating */
+}
+vec3 nrmS(vec3 p,bool dm){
+ vec3 n=vec3(0);float pt,cq;
+ for(int i=min(int(uT),0);i<4;i++){
+  vec3 e=.5773*(2.*vec3(float(((i+3)>>1)&1),float((i>>1)&1),float(i&1))-1.);
+  n+=e*(dm?sdDream(p+e*.08,pt,cq):sdSp(p+e*.08,pt));}
+ return normalize(n);
+}
+/* fleeting thoughts: dim, small, asymmetric, coming and going; a few slip away when looked at directly */
+float gWisp,gWispS;
+float wisp(vec3 p,out float ws){
+ vec2 id=floor(p.xz/CW);vec2 lc=p.xz-(id+.5)*CW;float bd=CW*.5-max(abs(lc.x),abs(lc.y))+1.5;
+ float s=h21(id+71.3);ws=s;
+ if(s>.34)return bd;
+ vec2 c=(id+.5)*CW+(vec2(fract(s*7.7),fract(s*3.3))-.5)*CW*.4;
+ if(abs(c.x-pathX(c.y))<14.)return bd;
+ float life=.5+.5*sin(uT*(.12+.25*fract(s*9.1))+s*60.);
+ float sc=smoothstep(.3,.85,life)*uI[1];
+ if(fract(s*23.7)<.25){vec3 dc=normalize(vec3(c.x,uCam.y,c.y)-uCam);sc*=mix(1.,smoothstep(.992,.95,dot(dc,uRot[2])),uI[2]);}
+ sc*=1.-f5d(c);
+ {float ff=fieldF(c);if(ff>.01)sc*=1.-ff*step(.55-.4*uUh.x,fract(uT*.31+s*17.));}
+ if(sc<.03)return bd;
+ vec3 q=p-vec3(c.x,dunes(c)-1.5,c.y);
+ if(q.y>28.)return min(q.y-25.,bd);
+ float H=(5.+18.*fract(s*5.9))*sc;
+ float t=clamp(q.y/max(H,.1),0.,1.);
+ vec2 ax=vec2(cos(s*50.),sin(s*50.))*H*.55*t*t;
+ vec2 xz=rot(q.y*.3*(fract(s*4.)-.5)+s*9.)*(q.xz-ax);
+ vec2 dm=vec2(2.4,.5)*(1.-t*.75)*sc*(.6+.9*fract(s*2.3));
+ vec2 b=abs(xz)-dm;float d=length(max(b,0.))+min(max(b.x,b.y),0.);
+ d=max(d,abs(q.y-H*.5)-H*.5);
+ d+=.45*sin(q.x*1.3+uT*.8)*sin(q.y*1.1-uT*.5)*sin(q.z*1.7);
+ d*=.6;
+ if(d<gWisp){gWisp=d;gWispS=s;}
+ return min(d,bd);
+}
+float gMat,gPart,gDc;
+/* the Unwatched Field (SCP-3930): a grove that is not there; it leans toward whoever keeps watching */
+float grove(vec3 p,out float hs,out float th){
+ hs=0.;th=0.;
+ float dc=length(p.xz-uUf.xy)-uUf.z;float top=uUh.y+70.;
+ if(dc>4.)return max(dc,p.y-top)+2.;
+ const float GC=13.;vec2 id=floor(p.xz/GC);vec2 lc=p.xz-(id+.5)*GC;float bd=GC*.5-max(abs(lc.x),abs(lc.y))+1.;
+ float s=h21(id+311.7);hs=s;
+ if(s>.42+.4*uUh.x)return bd;
+ vec2 c=(id+.5)*GC+(vec2(fract(s*5.3),fract(s*8.9))-.5)*GC*.5;
+ float in_=fieldF(c);if(in_<.05)return bd;
+ float H=(20.+46.*fract(s*3.7))*uUf.w*in_*(.75+.45*uUh.x);
+ vec3 q=p-vec3(c.x,uUh.y-1.,c.y);
+ if(q.y>H+4.)return min(q.y-H,bd);
+ vec2 tc=normalize(uCam.xz-c+1e-3);float t=clamp(q.y/max(H,.1),0.,1.);
+ q.xz-=tc*t*t*H*.32*uUh.x;                                    /* they lean toward you */
+ float r=(1.1+1.2*fract(s*6.1))*(1.-.6*t);
+ float d=max(length(q.xz)-r,abs(q.y-H*.5)-H*.5);th=t;
+ return min(d*.7,bd);
+}
+float map(vec3 p){
+ float d=(p.y-dunes(p.xz))*.55;gMat=0.;
+ float part;float ds=sdSp(p,part);
+ float ws;float dw=wisp(p,ws);
+ if(ds<d){d=ds;gMat=1.;gPart=part;}
+ if(dw<d){d=dw;gMat=2.;gPart=ws;}
+ float dp,dc;float dd=sdDream(p,dp,dc);
+ if(dd<d){d=dd;gMat=3.;gPart=dp;gDc=dc;}
+ if(uUf.w>.002&&gSh<.5){float gs,gt;float dg=grove(p,gs,gt);if(dg<d){d=dg;gMat=4.;gPart=gs;gDc=gt;}}
+ return d;
+}
+float shadow(vec3 ro){
+ gSh=1.;float res=1.,t=.8;
+ for(int i=0;i<40;i++){float d=map(ro+L*t);res=min(res,10.*d/t);if(res<.01)break;t+=clamp(d,.6,45.);if(t>900.)break;}
+ gSh=0.;return clamp(res,0.,1.);
+}
+vec3 skyCol(vec3 rd){
+ float y=max(rd.y,0.);
+ vec3 col=mix(vec3(.07,.08,.115),vec3(.004,.006,.016),pow(y,.38));
+ vec2 hd=normalize(rd.xz+1e-5);float w=pow(max(dot(hd,normalize(L.xz)),0.),2.);
+ col+=vec3(1.,.52,.34)*exp(-y*9.)*(.06+.5*w);
+ col+=vec3(.85,.42,.5)*exp(-y*26.)*w*.35;
+ return col;
+}
+vec3 sky(vec3 rd){
+ vec3 col=skyCol(rd);
+ if(rd.y<-.05)return col;
+ vec3 w=rd*2.1+vec3(uT*.004,0.,uT*.002);
+ float f1=fbm3(w);
+ vec3 w2=rd*3.4+f1*1.6+vec3(0.,uT*.003,0.);
+ float f2=fbm3(w2);
+ float f3=fbm3(w2*2.6+7.);
+ float fil=pow(1.-abs(f3*2.-1.),14.)*smoothstep(.4,.7,f2);
+ float up=smoothstep(-.03,.18,rd.y);
+ vec3 neb=vec3(.5,.55,.65)*smoothstep(.45,.8,f2)*fil*.05;
+ for(int i=0;i<5;i++){
+  float fi=float(i);
+  float az=fi*1.31+uT*.006*(1.+fi*.25)*(mod(fi,2.)<.5?1.:-1.);
+  float el=.22+.2*sin(fi*2.3+uT*.004);
+  vec3 cd=normalize(vec3(sin(az)*cos(el),sin(el),-cos(az)*cos(el)));
+  float m=smoothstep(.55,.95,dot(rd,cd));
+  if(m<=0.)continue;
+  vec3 hc=i==0?vec3(.2,.7,.75):i==1?vec3(.78,.28,.62):i==2?vec3(.92,.62,.3):i==3?vec3(.45,.38,.95):vec3(.75,.8,.9);
+  neb+=hc*smoothstep(.38,.78,f2)*m*.38+vec3(.85,.88,.95)*fil*m*.1;
+ }
+ col+=neb*up*uI[5]*(1.+uDr*.9);
+ if(rd.y>.03){
+  vec2 pp=rd.xz/(rd.y+.12)*2.2+vec2(uT*.015,uT*.008);
+  vec2 ip=floor(pp),fp=fract(pp);float F1=9.,F2=9.;
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+   vec2 g=vec2(i,j);vec2 o=vec2(h21(ip+g),h21(ip+g+3.7));o=.5+.4*sin(uT*.1+6.28*o);
+   float dd=length(g+o-fp);if(dd<F1){F2=F1;F1=dd;}else if(dd<F2)F2=dd;}
+  float line=smoothstep(.05,0.,F2-F1),node=smoothstep(.1,0.,F1);
+  float pulse=.6+.4*sin(length(pp)*1.5-uT*.8);
+  float fade=smoothstep(.03,.3,rd.y)*(1.-smoothstep(.55,.95,rd.y));
+  col+=vec3(.45,.62,1.)*(line*pulse+node*1.5)*fade*uWeave*.05;
+ }
+ return col;
+}
+vec3 wHue(float s){float k=fract(s*13.1);return k<.25?vec3(.9,.45,.55):k<.5?vec3(.95,.78,.45):k<.75?vec3(.4,.85,.8):vec3(.62,.5,1.);}
+vec3 stEm(float ty){return ty<.5?vec3(.55,.05,.18):(ty<1.5?vec3(1.2,.42,.1):vec3(.45,.8,1.05));}
+vec4 storms(vec3 ro,vec3 rd,float tMax){
+ vec3 acc=vec3(0);float T=1.;
+ float jit=h21(gl_FragCoord.xy+fract(uT)*61.);
+ for(int k=0;k<3;k++){
+  float I=uSk[k].y;if(I<.01)continue;
+  vec3 c=uSt[k].xyz;float R=uSt[k].w*1.25;float Hh=uSk[k].z;float ty=uSk[k].x;float sdd=uSk[k].w;
+  vec2 oc=ro.xz-c.xz;float a=dot(rd.xz,rd.xz)+1e-6;float b=dot(oc,rd.xz);float cc=dot(oc,oc)-R*R;float disc=b*b-a*cc;
+  if(disc<0.)continue;
+  disc=sqrt(disc);float t0=max((-b-disc)/a,0.),t1=min((-b+disc)/a,tMax);
+  if(t1<=t0)continue;
+  float dt=(t1-t0)/22.;
+  vec3 em=stEm(ty);
+  float flash=ty<.5?step(.93,h21(vec2(floor(uT*9.),sdd))):0.;
+  for(int i=0;i<22;i++){
+   float t=t0+dt*(float(i)+jit);
+   vec3 lp=ro+rd*t-c;
+   float y=lp.y;if(y<-3.||y>Hh)continue;
+   float rr=length(lp.xz),an=atan(lp.z,lp.x);
+   float yn=clamp(y/Hh,0.,1.);
+   float fr=ty>1.5?uSt[k].w*(.55+.35*sin(y*.04+uT*.4+sdd)):uSt[k].w*(.18+.82*pow(yn,.8));
+   float spin=(ty<1.5?1.4:.5)*uT*(14./(rr+10.));
+   float an2=an+spin+y*.025;
+   vec3 np=vec3(cos(an2)*rr,y*.55-uT*(ty>1.5?1.:4.),sin(an2)*rr)*.05+sdd*7.;
+   float nz=n3(np)*.62+n3(np*2.4)*.38;
+   float den=max(nz-.42,0.)*smoothstep(fr,fr*.25,rr)*smoothstep(Hh,Hh*.6,y)*smoothstep(-3.,8.,y)*I;
+   if(den<=0.)continue;
+   vec3 e=em;
+   if(ty>.5&&ty<1.5)e*=1.+2.5*exp(-rr*.08);
+   if(ty>1.5)e+=vec3(1.)*smoothstep(.975,1.,h31(floor(lp*.32+vec3(0,uT*.6,0))))*1.6;
+   e+=flash*vec3(.9,.6,1.2)*3.;
+   float dd=den*dt*.09;
+   acc+=T*e*dd*2.2;
+   T*=exp(-dd*(ty<.5?4.8:1.8));
+  }
+ }
+ return vec4(acc,T);
+}
+/* ---------- the giants above: whales of shared belief, and what is left when one falls ---------- */
+float sdEl(vec3 p,vec3 r){float k0=length(p/r),k1=length(p/(r*r));return k0*(k0-1.)/max(k1,1e-5);}
+float whB(vec3 q,float ph,float sw){
+ q.y-=sw*.05*sin(ph-q.x*4.)*smoothstep(.2,-.55,q.x);
+ float h=clamp((q.x+.5)/.97,0.,1.),r=.012+.106*smoothstep(0.,.62,h);if(h>.62){float u=(h-.62)/.38;r*=sqrt(max(1.-u*u,0.))*.85+.15;}  /* full in the head, long taper to the tail */
+ vec3 bq=vec3(q.x-clamp(q.x,-.5,.47),(q.y+.012*smoothstep(.3,.8,h))*1.12,q.z*.94);float d=(length(bq)-r)*.8;
+ d=smin(d,sdEl(q-vec3(-.2,.085,0),vec3(.045,.022,.01)),.02);                                                   /* small dorsal hump */
+ vec3 fl=q-vec3(-.53,0,0);fl.x+=abs(fl.z)*.5;fl.y-=sw*.025*sin(ph-2.2);d=smin(d,sdEl(fl,vec3(.05,.008,.22)),.02);    /* flukes */
+ vec3 fq=vec3(q.x-.13+(abs(q.z)-.1)*.55,q.y+.055+(abs(q.z)-.1)*.3,abs(q.z)-.24);d=smin(d,sdEl(fq,vec3(.045,.008,.17)),.015); /* long pale pectorals */
+ return d;}
+float whS(vec3 q){
+ float d=sdCap(q,vec3(-.5,.02,0),vec3(.3,.02,0),.012,.009);
+ d=min(d,sdEl(q-vec3(.4,0,0),vec3(.11,.035,.065)));
+ vec3 jq=vec3(q.x,q.y,abs(q.z));d=min(d,sdCap(jq,vec3(.31,-.03,.05),vec3(.53,-.045,.035),.009,.006));
+ float cx=clamp(floor(q.x/.042+.5),-4.,5.)*.042;vec3 rq=vec3(q.x-cx,q.y+.04,q.z);
+ float rib=length(vec2(length(rq.yz)-.075*(1.-.25*smoothstep(.1,.22,q.x)),rq.x))-.0055;rib=max(rib,-(rq.y+.05));   /* open at the belly */
+ return min(d,rib);}
+vec3 nWB(vec3 q,float ph,float sw){vec2 e=vec2(.0015,-.0015);return normalize(e.xyy*whB(q+e.xyy,ph,sw)+e.yyx*whB(q+e.yyx,ph,sw)+e.yxy*whB(q+e.yxy,ph,sw)+e.xxx*whB(q+e.xxx,ph,sw));}
+vec3 nWS(vec3 q){vec2 e=vec2(.001,-.001);return normalize(e.xyy*whS(q+e.xyy)+e.yyx*whS(q+e.yyx)+e.yxy*whS(q+e.yxy)+e.xxx*whS(q+e.xxx));}
+vec3 rotAx(vec3 v,vec3 a,float g){float c=cos(g),s=sin(g);return v*c+cross(a,v)*s+a*dot(a,v)*(1.-c);}
+void main(){
+ vec2 uv=(2.*gl_FragCoord.xy-uRes)/uRes.y;
+ vec3 ro=uCam;vec3 rd=normalize(uRot*vec3(uv,uFov));
+ vec3 kg=vec3(0);
+ for(int k=0;k<2;k++){
+  float s=uKn[k].w;if(s<.005)continue;
+  vec3 oc=uKn[k].xyz-ro;float tc=dot(oc,rd);if(tc<=0.)continue;
+  vec3 b=oc-rd*tc;float bl=length(b);float R=uKp[k].y;float ph=uKp[k].x;
+  vec3 ax=normalize(oc);float q=bl/R;
+  vec3 u=normalize(cross(ax,vec3(0,1,0)));vec3 v=cross(u,ax);
+  float an=atan(dot(b,v),dot(b,u));
+  float amp=.22*(1.+ph*2.2);
+  float r1=R*(.6+amp*sin(3.*an+uT*1.5)),r2=R*(.6+amp*sin(3.*an+uT*1.5+3.1416));
+  float wd=R*.022*(1.+ph*3.);
+  float g=exp(-abs(bl-r1)/wd)+exp(-abs(bl-r2)/wd);
+  float brk=smoothstep(ph-.15,ph+.15,n2(vec2(an*4.,ph*3.+float(k)*9.)));
+  kg+=vec3(.82,.88,1.)*g*s*brk*1.3+vec3(.55,.68,1.)*exp(-q*1.6)*s*.22;
+  rd=normalize(rd+(b/max(bl,1e-3))*s*.35*q*exp(-q*q));
+  rd=rotAx(rd,ax,s*2.2*exp(-q*q*.7)*(1.+ph*2.));
+ }
+ gOct=1e5;gWisp=1e5;gWispS=0.;gSh=0.;gGh=0.;
+ float t=.5;bool hit=false;
+ for(int i=0;i<170;i++){vec3 p=ro+rd*t;float d=map(p);if(d<.0015*t+.02){hit=true;break;}t+=d;if(t>3200.)break;}
+ float oct=gOct,wd=gWisp,wS=gWispS;float mat=gMat,part=gPart,dco=gDc;
+ vec3 col;
+ if(hit){
+  vec3 p=ro+rd*t;vec3 n;
+  if(mat<.5){
+   float e=.6;vec2 xz=p.xz;
+   n=normalize(vec3(dunes(xz-vec2(e,0))-dunes(xz+vec2(e,0)),2.*e,dunes(xz-vec2(0,e))-dunes(xz+vec2(0,e))));
+   float fl=smoothstep(.5,.92,n.y);
+   float A=.05*clamp(uG,.3,1.8)*fl*exp(-t*.02);
+   float ee=.03;vec2 g=vec2(rip(xz+vec2(ee,0))-rip(xz-vec2(ee,0)),rip(xz+vec2(0,ee))-rip(xz-vec2(0,ee)))/(2.*ee);
+   n=normalize(n-vec3(g.x,0,g.y)*A);
+   vec3 alb=mix(vec3(.95,.8,.62),vec3(.8,.82,.88),n2(xz*.015)*.55);
+   float sh=shadow(p+n*.3);
+   float dif=max(dot(n,L),0.)*sh;
+   col=alb*(SUNC*dif*1.7+vec3(.075,.08,.11)*(.6+.4*n.y)+vec3(.4,.36,.36)*max(dot(n,vec3(.27,.66,.7)),0.)*.3);
+   vec2 gc=mod(floor(xz*7.),4096.);float hv=h21(gc);
+   float tw=fract(hv*91.7+dot(rd,vec3(23.,11.,17.))*.12+uT*.03*hv);
+   col+=vec3(.85,.92,1.1)*smoothstep(.975,1.,tw)*step(.55,hv)*exp(-t*.025)*(.6+2.5*dif);
+   float fr=pow(1.-max(dot(n,-rd),0.),5.);col+=skyCol(reflect(rd,n))*fr*.25;
+   for(int k=0;k<3;k++){float I=uSk[k].y;if(I<.01)continue;
+    col+=alb*stEm(uSk[k].x)*I*exp(-length(p.xz-uSt[k].xz)/(uSt[k].w*1.3))*.3;}
+   {float hg=hol(xz);if(hg>.01)col=mix(col,col*vec3(.66,.7,.86),clamp(hg/3.,0.,1.)*.6);}
+   if(uWf.w>.002){float dl=length(xz-uWf.xy)/uWf.z;if(dl<1.){float m=smoothstep(1.,.25,dl)*uWf.w;
+    col=mix(col,col*vec3(.5,.47,.44)+vec3(.05,.05,.04),m*.55);                                       /* where it lay */
+    vec2 cq=xz*1.4;float hv=h21(floor(cq)+17.3);float sp=step(1.-.16*m,hv)*smoothstep(.45,.15,length(fract(cq)-.5));
+    vec3 cl=hv>.986?vec3(1.4,.2,.18):hv>.965?vec3(1.3,.62,.22):vec3(.9,.97,1.05);
+    col+=cl*sp*m*(.55+.45*sin(uT*1.3+hv*70.))*.9;}}                                                 /* the small ones, feeding */
+   if(uLv.y>.002){
+    if(uLv.x<1.5){float lw=smoothstep(5.5,2.5,p.y),cr=n2(xz*.18+uT*.05),cr2=n2(xz*.5-uT*.08);float crust=smoothstep(.45,.62,cr*.7+cr2*.3);
+     vec3 lv=mix(vec3(1.35,.2,.03),vec3(2.,.62,.1),cr2)*(1.-.85*crust)+vec3(.08,.03,.03)*crust;
+     col=mix(col,lv,lw*uLv.y);col+=vec3(.9,.25,.05)*smoothstep(10.,4.,p.y)*(1.-lw)*.2*uLv.y;}   /* the floor is lava */
+    else{float lw=smoothstep(9.,6.,p.y),fo=smoothstep(.82,1.,sin(dot(xz,vec2(.12,.07))+uT*1.1+n2(xz*.05)*4.));
+     vec3 sea=mix(vec3(.05,.2,.32),vec3(.12,.42,.55),n2(xz*.04+uT*.03))*(.6+.6*dif)+vec3(.85,.95,1.)*fo*.35;
+     col=mix(col,sea,lw*uLv.y);}}                                                                     /* the dunes are a sea */
+   if(uDr>.002){
+    float ct=smoothstep(.86,1.,abs(fract(p.y*.4)*2.-1.));
+    vec2 gq=abs(fract(xz/16.+.5)-.5);float gl=smoothstep(.93,1.,1.-min(gq.x,gq.y)*2.);
+    float pl=.6+.4*sin(length(xz-uCam.xz)*.05-uT*1.2);
+    col=mix(col,col*vec3(.22,.25,.5)+vec3(.32,.52,1.05)*(ct*.55+gl*.35)*pl*exp(-t*.005),uDr);}
+   {float ff=fieldF(xz)*uUf.w;if(ff>.002){float sn=h21(floor(xz*3.)+floor(uT*(6.+18.*uUh.x))*vec2(3.1,7.7));
+    col=mix(col,vec3(.62,.62,.66)*(.55+.6*sn)*(.4+.6*dif),ff*(.22+.45*uUh.x));}}
+   if(uFv.w>.002){vec2 fq=(xz-uFv.xy)/uFv.z;float tw=uT*.02;float m=star5(fq,tw),m2=star5(fq*.93,tw);
+    col*=1.-.82*m*uFv.w;col+=vec3(.42,.38,.52)*max(m2-m,0.)*uFv.w*.22*(.7+.3*sin(uT*7.+length(fq)*9.));}
+  }else if(mat>3.5){
+   float e=.3,gs,gt;vec3 ex=vec3(e,0,0);
+   n=normalize(vec3(grove(p+ex,gs,gt)-grove(p-ex,gs,gt),grove(p+ex.yxz,gs,gt)-grove(p-ex.yxz,gs,gt),grove(p+ex.yzx,gs,gt)-grove(p-ex.yzx,gs,gt)));
+   float dif=max(dot(n,L),0.);float sn=h21(floor(gl_FragCoord.xy*.5)+floor(uT*24.)*vec2(5.3,1.7));
+   col=vec3(.74,.74,.78)*(SUNC*dif*.9+vec3(.12,.12,.15));      /* flat, unshadowed: nothing real stands here */
+   col=mix(col,vec3(sn*.8),.12+.5*uUh.x);
+   float hostile=step(part,uUh.x*.9)*smoothstep(.55,.95,uUh.x+.3);
+   float eye=smoothstep(.035,0.,abs(dco-.84))*smoothstep(.55,.9,max(dot(n,-rd),0.));
+   col=mix(col,vec3(2.2,.15,.18)*(.6+.4*sin(uT*3.+part*40.)),eye*hostile);
+   col*=.55+.45*uUf.w;
+  }else if(mat<1.5||mat>2.5){
+   bool dm=mat>2.5;float gh=dm?gGh:0.;
+   n=nrmS(p,dm);
+   Pil P=pinfo(floor(p.xz/CELL));float coh=dm?dco:(P.on?P.coh:.8);
+   vec3 alb=mix(vec3(.6,.57,.55),vec3(.74,.76,.82),coh)*(.8+.35*n3(p*1.3));
+   float sp=mix(15.,70.,coh),rf=mix(.25,.75,coh);
+   float ks=uI[3];
+   if(part>2.5&&part<3.5){alb=mix(alb,vec3(.72,.36,.42),ks);sp=8.;rf=.15;}      // emotion
+   else if(part>3.5&&part<4.5){alb=mix(alb,vec3(.82,.62,.3),ks);sp=40.;rf=.5;}  // tradition
+   else if(part>4.5&&part<5.5){alb=mix(alb,vec3(.2,.22,.28),ks);sp=120.;rf=.9;} // judgement
+   float sh=shadow(p+n*.4);float dif=max(dot(n,L),0.)*sh;
+   vec3 hv=normalize(L-rd);float spc=pow(max(dot(n,hv),0.),sp)*sh;
+   float fr=.04+.96*pow(1.-max(dot(n,-rd),0.),5.);
+   col=alb*(SUNC*dif*1.2+vec3(.07,.09,.14)*(.6+.4*n.y)+vec3(.36,.42,.58)*max(dot(n,vec3(.27,.66,.7)),0.)*.45)+SUNC*spc*.9*rf+skyCol(reflect(rd,n))*fr*rf;
+   float g3=h31(floor(p*3.));col+=vec3(.9,.95,1.1)*step(.985,fract(g3*57.+dot(rd,vec3(9.,13.,7.))*.1))*exp(-t*.01)*.8*coh;
+   if(part>.5&&part<1.5){float pulse=pow(.5+.5*sin(p.y*.09-uT*1.8+P.sd*20.),12.);col+=vec3(.5,.72,1.2)*(.05+pulse*1.1)*coh;}
+   if(part>2.5&&part<3.5)col+=vec3(.9,.3,.4)*.12*(.6+.4*sin(uT*1.3+P.sd*9.));
+   if(part>5.5){float fl=pow(.5+.5*sin(dot(p,vec3(.08,.05,.08))-uT*2.),10.);col+=vec3(.55,.75,1.2)*(.06+fl*.9);}
+   if(part>1.5&&part<2.5){col=vec3(.65,.8,1.2)*1.3+vec3(.8,.9,1.)*fr;}
+   col*=mix(.55,1.,coh);
+   float ct=smoothstep(.84,1.,abs(fract(p.y*.25)*2.-1.));
+   if(dm)col+=vec3(.42,.6,1.15)*(.1+.55*fr+ct*.35)*(.35+.65*uDr)*uI[0];  /* a dreamt form keeps a glow of where it came from */
+   col=mix(col,col*.35+vec3(.35,.55,1.05)*(fr*.9+ct*.5*exp(-t*.004)),uDr*(dm?.5:1.));
+   float dr5=f5d(p.xz);col=mix(col,vec3(dot(col,vec3(.3,.59,.11)))*.32+vec3(.02),dr5*.88);
+   if(gh>.002){float sn=h21(floor(gl_FragCoord.xy*.5)+floor(uT*30.)*vec2(2.9,6.1));col=mix(col,vec3(.55+.35*sn),gh*.85);}  /* gone, still seen */
+  }else{
+   vec3 hue=wHue(part);
+   float fl=.55+.45*sin(uT*3.1+part*80.)*sin(uT*1.7+part*30.);
+   col=(hue*(.18+.4*fl)+vec3(.05,.05,.07))*(1.+uDr*1.3);
+   col=mix(col,vec3(.3),fieldF(p.xz)*uUf.w*.8);
+  }
+  col=mix(col,skyCol(rd),1.-exp(-t*.00042));
+ }else{col=sky(rd);t=4000.;col=mix(col,col*vec3(.7,.62,1.3)*1.35,uDr);
+  if(uFs.w>.002){vec3 fd=uFs.xyz;float dd=dot(rd,fd);
+   if(dd>.2){vec3 fu=normalize(cross(fd,vec3(0,1,0))),fv=cross(fu,fd);vec2 q=(vec2(dot(rd,fu),dot(rd,fv))/dd/.42-uFm.xy)/uFm.w;float tw=uFm.z;
+    float m=star5(q,tw),m2=star5(q*.84,tw),an=atan(q.y,q.x)+tw;float stc=h21(floor(q*70.)+floor(uT*14.)*vec2(7.1,3.3));
+    col=mix(col,vec3(.012,.012,.02)+vec3(.13,.12,.16)*stc*stc+vec3(.16,.04,.08)*pow(.5+.5*cos(5.*an+length(q)*9.-uT*.7),10.),m*uFs.w);
+    col+=vec3(.78,.74,.9)*max(m2-m,0.)*uFs.w*1.1*(.6+.4*sin(uT*9.+an*5.));
+    float hl=smoothstep(1.8,.85,length(q))*(1.-m2);col+=vec3(.5,.45,.62)*hl*hl*uFs.w*.3;}}}
+ {float tS=t;
+  for(int k=0;k<3;k++){vec4 W=uWh[k],O=uWo[k];if(W.w<1.||O.x+O.y<.005)continue;
+   vec3 oc=ro-W.xyz;float Rb=W.w*.72,bb=dot(oc,rd),cc=dot(oc,oc)-Rb*Rb,hh=bb*bb-cc;if(hh<0.)continue;hh=sqrt(hh);
+   float t0=max(-bb-hh,0.),t1=min(-bb+hh,tS);if(t0>=t1)continue;
+   mat3 M=uWm[k];float Lw=W.w,ph=uWp[k];
+   if(O.y>.005){float tt=t0;bool ht=false;vec3 q;
+    for(int i=0;i<60;i++){vec3 dv=ro+rd*tt-W.xyz;q=vec3(dot(dv,M[0]),dot(dv,M[1]),dot(dv,M[2]))/Lw;float ds=whS(q)*Lw;if(ds<.0015*tt+.04){ht=true;break;}tt+=ds*.85;if(tt>t1)break;}
+    if(ht){vec3 n=normalize(M*nWS(q));float dif=max(dot(n,L),0.);
+     vec3 bc=vec3(.86,.83,.76)*(SUNC*dif*1.2+vec3(.12,.13,.17)*(.6+.4*n.y)+vec3(.35,.38,.5)*max(dot(n,vec3(.27,.66,.7)),0.)*.35);
+     float hv=h31(floor(q*190.)+float(k)*7.);float cs=step(1.-.3*O.z,hv);
+     bc+=(hv>.97?vec3(1.5,.22,.2):hv>.9?vec3(1.3,.6,.2):vec3(.95,1.,1.1))*cs*O.z*(.6+.4*sin(uT*1.6+hv*50.));
+     bc=mix(bc,skyCol(rd),1.-exp(-tt*.00042));col=mix(col,bc,O.y);if(O.y>.5){t=min(t,tt);tS=tt;}}}
+   if(O.x>.005){float tt=t0;bool ht=false;vec3 q;float sw=O.w;
+    for(int i=0;i<52;i++){vec3 dv=ro+rd*tt-W.xyz;q=vec3(dot(dv,M[0]),dot(dv,M[1]),dot(dv,M[2]))/Lw;float ds=whB(q,ph,sw)*Lw;if(ds<.0015*tt+.05){ht=true;break;}tt+=ds*.75;if(tt>tS)break;}
+    if(ht&&tt<tS){vec3 nl=nWB(q,ph,sw),n=normalize(M*nl);float dif=max(dot(n,L),0.),fr=pow(1.-max(dot(n,-rd),0.),3.);
+     float belly=smoothstep(.0,-.065,q.y),sd=fract(float(k)*.37+uWh[k].w*.013);
+     vec3 alb=mix(vec3(.15,.18,.25),vec3(.56,.58,.64),belly);
+     alb*=1.-.3*belly*smoothstep(.55,1.,sin(q.z*170.))*step(-.05,q.x);                                     /* ventral grooves */
+     alb=mix(alb,vec3(.78,.77,.72),step(.94,h21(floor(q.xz*95.)+sd*31.))*.55*(1.-belly));                    /* old scars */
+     vec3 wc=alb*(SUNC*dif*1.25+vec3(.08,.1,.16)*(.6+.4*n.y)+vec3(.35,.42,.6)*max(dot(n,vec3(.27,.66,.7)),0.)*.45)+vec3(.42,.58,1.)*fr*.55;
+     float band=smoothstep(.016,.004,abs(q.y-.012-.018*sin(q.x*9.+sd*20.)))*step(-.38,q.x)*step(q.x,.36);
+     float gx=floor(q.x*85.),gy=floor((q.y+.004)*260.),gl=step(.5,h21(vec2(gx,gy+sign(q.z)*9.)+sd*13.))*step(.2,fract(q.x*85.));
+     wc+=vec3(1.1,.8,.42)*band*gl*(.45+.4*sin(uT*.6-q.x*14.+sd*6.));                                   /* a script no one living reads */
+     wc=mix(wc,skyCol(rd),1.-exp(-tt*.00042));
+     float a=O.x*(.5+.45*(1.-fr));col=mix(col,wc,a);if(a>.45)t=min(t,tt);}}
+  }}
+ col+=vec3(.55,.75,1.1)*exp(-max(oct,0.)*.09)*.3;
+ col+=wHue(wS)*exp(-max(wd,0.)*.5)*.12*uI[1]*(1.+uDr);
+ float haze=clamp(1.15-uG,0.,.7);
+ col+=vec3(.5,.55,.62)*haze*.035*(1.-exp(-t*.004))*exp(-max(rd.y,0.)*6.);
+ vec4 st=storms(ro,rd,t);col=col*st.a+st.rgb;
+ col+=kg;
+ if(uFb.w>.002){vec3 ba=uFe-uFb.xyz,w0=ro-uFb.xyz;float B=dot(rd,ba),C=dot(ba,ba),D=dot(rd,w0),E=dot(ba,w0);float den=max(C-B*B,1e-4);
+  float ts=clamp((B*E-C*D)/den,0.,t),tb=clamp((E-B*D)/den,0.,1.);ts=clamp(dot(uFb.xyz+ba*tb-ro,rd),0.,t);
+  float bd=length(ro+rd*ts-(uFb.xyz+ba*tb));
+  col+=(vec3(1.,.97,.9)*exp(-bd*.9)*1.6+vec3(.55,.7,1.1)*exp(-bd*.12)*.35)*uFb.w*(.8+.2*sin(uT*20.-tb*40.));}
+ col=1.-exp(-col*1.55);
+ col=pow(col,vec3(.4545));
+ O=vec4(col,t/(t+20.));
+}
+</script>
+
+<script id="fsComp" type="x-shader">#version 300 es
+precision highp float;out vec4 O;
+uniform sampler2D uS,uM;uniform vec2 uRes;uniform float uT,uHz,uMA,uEd,uDr,uFl,uNo,uHs,uLh;
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+void main(){
+ vec2 uv=gl_FragCoord.xy/uRes;
+ vec2 c=uv-.5;float asp=uRes.x/uRes.y;c.x*=asp;
+ float sw=uEd*2.2*exp(-dot(c,c)*2.5);
+ float cs=cos(sw),sn=sin(sw);vec2 cr=mat2(cs,-sn,sn,cs)*c;cr.x/=asp;vec2 su=cr+.5+uDr*.0028*vec2(sin(uv.y*17.+uT*1.3),cos(uv.x*13.+uT*1.1));
+ su.x+=uLh*.0045*sin(uv.y*70.+uT*7.)*smoothstep(.65,0.,uv.y);
+ float ab=uEd*.012;
+ vec3 col=vec3(texture(uS,su+vec2(ab,0)).r,texture(uS,su).g,texture(uS,su-vec2(ab,0)).b);
+ float a=texture(uS,su).a;float t=20.*a/max(1.-a,1e-3);
+ if(uMA>.01){
+  float far=smoothstep(250.,1200.,t);
+  float v=(uv.y-uHz)/.14;
+  if(v>0.&&v<1.){
+   float shim=sin(uv.y*220.+uT*5.)*.0018+sin(uv.x*40.+uT*2.)*.001;
+   vec3 m=texture(uM,vec2(.12+uv.x*.76+shim,mix(.36,.66,v)+shim*2.)).rgb;
+   float mk=smoothstep(0.,.3,v)*smoothstep(1.,.45,v)*uMA*far;
+   col+=m*vec3(1.,.9,.82)*.75*mk;
+  }
+  float v2=(uHz-uv.y)/.05;
+  if(v2>0.&&v2<1.){
+   vec3 m=texture(uM,vec2(.12+uv.x*.76+sin(uv.y*400.+uT*6.)*.003,mix(.36,.30,v2))).rgb;
+   col+=m*.22*uMA*(1.-v2)*smoothstep(120.,600.,t);
+  }
+ }
+ col+=vec3(.6,.65,.75)*uEd*.16*(.5+.5*sin(atan(c.y,c.x)*3.+length(c)*12.-uT*3.));
+ col=mix(col,col*vec3(.9,.93,1.12),uDr*.6);
+ col*=1.-(.32+.45*uDr)*dot(c,c);
+ col+=vec3(.7,.8,1.)*uFl*.55*(1.-.6*dot(c,c));
+ if(uNo>.002){float rr=length(c)*(1.+.28*cos(5.*atan(c.y,c.x)+uT*.4));col*=1.-uNo*smoothstep(.95-uNo*.6,1.25-uNo*.5,rr);}
+ if(uHs>.002){float ln=h21(vec2(floor(gl_FragCoord.y*.5),floor(uT*30.)));float sn=h21(gl_FragCoord.xy*.7+fract(uT*13.)*91.);
+  col=mix(col,vec3(dot(col,vec3(.3,.59,.11))),uHs*.5);col+=(sn-.5)*uHs*.32+step(.996,ln)*uHs*.1;}
+ col+=(h21(gl_FragCoord.xy+fract(uT*7.)*100.)-.5)*.022;
+ O=vec4(col,1);
+}
+</script>
+
+<script id="vsDust" type="x-shader">#version 300 es
+in vec3 aP;uniform vec3 uCam;uniform mat3 uRot;uniform float uFov,uAsp,uT,uLift,uPx;out float vA;out float vD;
+void main(){
+ float B=70.;
+ vec3 w=aP*B;w.y+=uLift*(.6+.8*aP.x);w.x+=uT*1.2*(.5+aP.z);w.z+=sin(uT*.3+aP.y*20.)*2.;
+ vec3 p=mod(w-uCam+B*.5,B)-B*.5;
+ vec3 v=vec3(dot(p,uRot[0]),dot(p,uRot[1]),dot(p,uRot[2]));
+ vD=length(p);
+ if(v.z<.3){gl_Position=vec4(2,2,2,1);gl_PointSize=1.;vA=0.;return;}
+ vec2 s=v.xy/v.z*uFov;gl_Position=vec4(s.x/uAsp,s.y,0,1);
+ gl_PointSize=clamp(9.*uPx/v.z,1.,3.*uPx);
+ vA=smoothstep(B*.5,B*.22,vD)*(.45+.55*sin(uT*3.+aP.x*60.));
+}
+</script>
+<script id="fsDust" type="x-shader">#version 300 es
+precision highp float;in float vA;in float vD;uniform sampler2D uS;uniform vec2 uRes;uniform float uAmt;out vec4 O;
+void main(){vec2 pc=gl_PointCoord-.5;float r=length(pc);if(r>.5)discard;
+ float a=texture(uS,gl_FragCoord.xy/uRes).a;float t=20.*a/max(1.-a,1e-3);if(t<vD)discard;
+ O=vec4(vec3(.85,.9,1.)*smoothstep(.5,0.,r)*max(vA,0.)*uAmt,1);}
+</script>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const ov=document.getElementById('ov'),ox=ov.getContext('2d');
+const cv=$('c'),errEl=$('err');
+const gl=cv.getContext('webgl2',{antialias:false,alpha:false});
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(!gl){errEl.textContent='This view of Nooro needs WebGL2, which this browser does not offer.';throw 0;}
+
+/* ---------- lore (the codex) ---------- */
+const LAWS=[
+ ['The weave','Nooro is a realm of immeasurable depth and breadth, both majestic and eerie: not a plane but an infinite spatial weave at the edge of conceptual space, where the laws of logic and physics meet a broader reading of existence.'],
+ ['The ground','The air is crystal clear and untouched; the ground a continuous sea of dunes, bright soft sand mingled with shimmering silver dust.'],
+ ['Mind-weather','Weather is the projection of the minds inhabiting it. Half-formed thoughts cross the land as storms: fears spring to life, passions sweep through as whirlwinds, desires and dreams take tangible form.'],
+ ['Gravity','Its direction stays constant; its strength never does. Each act of creation or transformation knots space and time, and the knots unravel along the lines of their own paradoxes, restoring balance.'],
+ ['Time','Time eddies and pools, slipping sideways through perception. One might walk for hours and return to the moment they left, or watch a memory unfold across the horizon like a mirage. Time bends to meaning, not chronology.'],
+ ['Access Points','Pillars of compressed silver sand: knowledge, chains of thought held together in their own shape. They are robust and grounded, and most human thought only reaches this state as a collective, around certain things. So they stand far apart across most of the dunes and gather in a few regions as clusters, where close neighbours reach toward each other with arms, some arriving, some not yet.'],
+ ['The dream','From qntm\'s Ra: a mage can step into their own dream, a private space where forms are worked out before they are spoken into the world. There the realm shows its blueprint. Whatever is shaped there grows more exact the longer the dream is held, and is pulled into reality on waking. But the power is finite: every act of creation strains the one who makes it, and whoever overreaches is pulled into the dream, or thrown out of it, whether they will or not.'],
+ ['The Fifth','From qntm\'s Five Five Five Five Five (SCP-3125): some ideas come from an ecology of thought far more violent than ours, where the strong eat the weak. One seeps into Nooro as a five-fold absence, never seen directly, only by the shadow it casts on the dunes and the hole it leaves in the sky. Near it, thoughts are eaten: wisps vanish and pillars are left as hollow grey shells. Look straight at it for too long and it notices you; then you forget, and time folds back. An idea can only be killed by a better idea: shape one in the dream until it is crowned, then amplify it.'],
+ ['The Unwatched Field','From SCP-3930, the Pattern Screamer: a place that is safe only while nobody watches it. Now and then (or press U) a grove that should not be there stands off the path. Unwatched it is quiet. Every second you watch it, it grows more hostile: static fills your sight, its pillars lean toward you and half-formed things look back. Whatever crosses into it stops existing, though you go on seeing it for a while. Knowing this makes it worse.'],
+ ['Underfoot','Not everything here is grand. Between the dunes lie the small, common human things, found only by looking closely: phone numbers no one remembers, words never said, promises and vows tied between lone forms, hollows where someone used to stand. Each one is new; no one has seen it before you. The Journal (J) keeps what you find.'],
+ ['Daydreams','Sometimes the traveller drifts into a game (or press L): the floor is lava, and you hop from crest to crest; the dunes are a sea, and the crests are islands. Nothing changes but how it is seen, which in Nooro is no small thing.'],
+ ['The giants above','Some thoughts never touch the sand. The great shared ones, faiths, nations, myths, the stories a people tell about themselves, drift far above human reasoning like whales: vast and slow, half seen through, their flanks written in a script no one living reads. Now and then (or press W) one passes, and its song runs through the weave and through you. When one dies it does not vanish. It comes down, slowly (or press F), and lands as a whale-fall: for a long time afterwards, a whole small world of lesser thoughts lives on what it was.'],
+ ['Between the poles','Every form is built from one shared grammar (stacked modules of reasoning, twisting strands, simplifications), but no two are the same. Traditions, emotions and judgements seep into the logic as rings, swellings and shards, whatever their use. From the grounded collective pillar down to the dim, half-formed, asymmetric wisps of private plans and desires that come and go, and the few that slip away when you look straight at them, every thought sits somewhere on that line.']];
+$('codex').innerHTML=LAWS.map((l,i)=>`<div class="law" id="law${i}"><h3>${l[0]}</h3><p>${l[1]}</p></div>`).join('');
+
+/* ---------- ideas: each new idea gets a switch and an opacity (how strongly it manifests) ---------- */
+const IDEAS=[
+ ['dream','Dream entry','qntm, Ra','Step into your own dream (D or the Dream button). The realm shows its blueprint; click the sand to shape a thought-form that grows more cohesive the longer you hold the dream, and stays in reality when you wake. Every act of creation adds strain; overreach and the dream takes you, or throws you out.'],
+ ['wisps','Fleeting wisps','individual mind','Dim, asymmetric private plans and desires that come and go between the pillars.'],
+ ['anti','Antimemetic slip','SCP, antimemetics','Some wisps fade when you look straight at them. Opacity sets how completely they slip away.'],
+ ['seep','Seepage','general vs individual','Emotion swellings, tradition rings and judgement shards grown into the logic of a form.'],
+ ['arms','Reaching arms','noosphere ecology','Collective forms in a cluster reaching toward a neighbour; some arrive, some not yet.'],
+ ['neb','Nebula fleets','the sky','Drifting fleets of coloured and silver nebula in place of stars.'],
+ ['fifth','The Fifth','qntm, Five Five Five Five Five','A five-fold predator idea (SCP-3125) that seeps in now and then (or press 5). Seen only by its shadow, faint, creeping up the sky; now and then, at no fixed time, it moves, and more so the longer you look its way; it eats nearby thoughts; looking straight at it gets you noticed, and you forget. Amplify a crowned dream form (A) to unravel it. Opacity sets how strongly it manifests.']];
+IDEAS.push(['field','The Unwatched Field','SCP-3930, the Pattern Screamer','A false grove off the path (now and then, or press U), quiet while unwatched; watching it makes it hostile: static, leaning pillars, things looking back. What crosses it ceases but is still seen for a while. Opacity sets how strongly it manifests.']);
+IDEAS.push(['phone','Forgotten numbers','underfoot','Phone numbers half-buried in the sand, one or two digits always blurred. Rarely one rings once. Opacity sets how clearly they show.'],
+ ['word','Words left unsaid','underfoot','Glassy bubbles under the sand, each holding a word you can almost read. Rarely one rises: said too late.'],
+ ['prom','Promises and vows','underfoot','Threads tied between lone stakes. A promise runs sideways; a broken one frays. A vow is braided, and one strand rises to something larger.'],
+ ['grief','Grief hollows','underfoot','A hollow shaped like a form that is gone. The sand never refills it. Opacity sets how deep.'],
+ ['play','Daydreams','imaginative perception','Now and then (or press L) you drift into a game: the floor is lava, or the dunes are a sea. Opacity sets how fully you believe it.']);
+IDEAS.push(['whales','Giants above','the collective, aloft','Whales of shared belief drifting high over the dunes (now and then, or press W), half seen through, written over in an unread script. Now and then one sings, and the song passes through you. Opacity sets how solid they seem.'],
+ ['fall','Whale-fall','what a great idea leaves','When a giant dies it comes down slowly (or press F) and lands belly-up; the flesh goes, the ribs stay, and a small world of lesser thoughts feeds on it for a long time. Opacity sets how strongly it shows.']);
+const IS=IDEAS.map(()=>({on:true,op:1}));
+try{const j=JSON.parse(localStorage.getItem('nooro.ideas')||'null');
+ if(j&&j.format==='nooro-ideas'&&j.version===1)IDEAS.forEach((d,i)=>{const v=j.ideas&&j.ideas[d[0]];if(v){IS[i].on=!!v.on;IS[i].op=Math.max(0,Math.min(1,+v.op||0));}});}catch(e){}
+const iv=i=>IS[i].on?IS[i].op:0;
+function saveIdeas(){try{localStorage.setItem('nooro.ideas',JSON.stringify({format:'nooro-ideas',version:1,ideas:Object.fromEntries(IDEAS.map((d,i)=>[d[0],IS[i]]))}));}catch(e){}}
+$('ideas').innerHTML=IDEAS.map((d,i)=>`<div class="idea${IS[i].on?'':' off'}" id="idea${i}"><div class="ih"><label class="sw"><input type="checkbox" data-i="${i}"${IS[i].on?' checked':''}><span class="knob"></span>${d[1]}</label><small>${d[2]}</small></div>
+<div class="op"><span>Opacity</span><input type="range" min="0" max="100" step="1" value="${Math.round(IS[i].op*100)}" data-o="${i}" aria-label="${d[1]}: opacity"${IS[i].on?'':' disabled'}><output id="io${i}">${Math.round(IS[i].op*100)}%</output></div><p>${d[3]}</p></div>`).join('');
+$('ideas').addEventListener('input',e=>{const t=e.target;
+ if(t.dataset.i!==undefined){const i=+t.dataset.i;IS[i].on=t.checked;$('idea'+i).classList.toggle('off',!t.checked);$('ideas').querySelector(`[data-o="${i}"]`).disabled=!t.checked;}
+ if(t.dataset.o!==undefined){const i=+t.dataset.o;IS[i].op=t.value/100;$('io'+i).textContent=t.value+'%';}
+ saveIdeas();});
+
+/* ---------- GL setup ---------- */
+function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){errEl.textContent=gl.getShaderInfoLog(s);throw 0;}return s;}
+function prog(vs,fs){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,$(vs).text));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,$(fs).text));
+ gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS)){errEl.textContent=gl.getProgramInfoLog(p);throw 0;}
+ const u={};const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name.replace('[0]','')]=gl.getUniformLocation(p,a.name);}return{p,u};}
+const PS=prog('vs','fsScene'),PC=prog('vs','fsComp'),PD=prog('vsDust','fsDust');
+const vao=gl.createVertexArray();
+const NDUST=RM?600:1500,dvao=gl.createVertexArray();gl.bindVertexArray(dvao);
+{const a=new Float32Array(NDUST*3);for(let i=0;i<a.length;i++)a[i]=Math.random();const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);
+ const loc=gl.getAttribLocation(PD.p,'aP');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,0,0);}
+gl.bindVertexArray(null);
+function mkTarget(w,h){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return{t,f,w,h};}
+let W=0,H=0,dpr=1,scale=RM?.5:.62,scn=null,mem=null,memValid=false;
+function resize(){dpr=Math.min(devicePixelRatio||1,1.5);W=Math.round(innerWidth*dpr);H=Math.round(innerHeight*dpr);cv.width=W;cv.height=H;ov.width=W;ov.height=H;buildTargets();}
+function buildTargets(){const w=Math.max(160,Math.round(W*scale)),h=Math.max(100,Math.round(H*scale));
+ if(scn&&scn.w===w&&scn.h===h)return;
+ for(const o of [scn,mem])if(o){gl.deleteTexture(o.t);gl.deleteFramebuffer(o.f);}
+ scn=mkTarget(w,h);mem=mkTarget(w,h);memValid=false;}
+addEventListener('resize',resize);resize();
+
+/* ---------- world (mirrors the shader) ---------- */
+const S=Math.sin,A=Math.abs;
+const pathX=z=>60*S(z*.0021)+25*S(z*.0057+1);
+function dunes0(x,z){const qx=x*.011,qz=z*.011;const wx=qx+.55*S(qz*1.3+1.7),wz=qz+.55*S(qx*1.1+.4);
+ const a=1-A(S(wx*.9+wz*.42)),b=1-A(S(wx*1.7-wz*.95+2.1)),c=S(wx*.37+wz*.21+.5);return 18*a**1.6+7*b**1.6+10*c;}
+const GH=[];  /* active grief hollows: {x,z,r,d} */
+function dunes(x,z){let h=0;for(const g of GH){if(g.d<.01)continue;const dx=x-g.x,dz=z-g.z,l=Math.hypot(dx,dz);if(l>g.r*1.8)continue;
+ const an=Math.atan2(dz,dx),r=g.r*(1+.13*Math.sin(5*an+g.x)+.07*Math.sin(3*an-g.z)),t=Math.min(1,Math.max(0,(l-r)/(r*.3-r)));h+=g.d*(t*t*(3-2*t)-.22*Math.exp(-(l-r)*(l-r)*.25));}
+ return dunes0(x,z)-h;}
+const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
+const clusterF=(x,z)=>sm(.5,1.05,S(x*.0029+1.3)*S(z*.0024+.4)+.6*S(x*.0061-z*.0049+2.2));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const fmt=s=>{s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
+
+const S0=1550;let T=0,s=S0,drift=true,camY=dunes(pathX(-S0),-S0)+6,yawS=0,uYaw=0,uPitch=0,lift=0,g=1;
+const cam={p:[0,0,0],R:[1,0,0],U:[0,1,0],F:[0,0,-1]};
+const storms=[0,1,2].map(()=>({I:0,life:0,age:0,on:false}));
+const knots=[0,1].map(()=>({s:0,age:0,on:false,life:9}));
+const THN=['a fear','a passion','a dream'],THV=['takes shape','whirls','drifts'];
+const eddy={on:false,t0:0,from:0,to:0,anchor:S0,anchorAt:6};
+const memo={next:14,showFrom:-1,showTo:-1,stamp:0,A:0};
+let nextStorm=4,nextKnot=9,nextEddy=RM?1e9:72;
+const dream={on:false,D:0,strain:0,forms:[],cur:null,msg:'',msgT:-99,flash:0};
+function say(m){dream.msg=m;dream.msgT=T;}
+function enterDream(forced){if(dream.on||iv(0)<.01)return;dream.on=true;dream.flash=forced?1:.35;
+ if(forced){dream.strain=.72;say('you overreached: the dream takes you');}else say('you step into your dream');}
+function wakeDream(forced){if(!dream.on)return;dream.on=false;dream.flash=forced?1:.3;
+ if(forced){if(dream.cur&&dream.cur.grow<1)dream.cur.collapse=true;dream.strain=.55;dream.kick=1;say('the dream throws you out; the unfinished form collapses');}
+ else say(dream.forms.length?'you wake; what you shaped stays in Nooro':'you wake');
+ dream.cur=null;}
+function toggleDream(){dream.on?wakeDream(false):enterDream(false);}
+function strain(v){if(iv(0)>.01)dream.strain=Math.min(1.05,dream.strain+v);}
+function groundHit(dir){for(let t=3;t<320;t+=1.5){const p=[cam.p[0]+dir[0]*t,cam.p[1]+dir[1]*t,cam.p[2]+dir[2]*t];if(p[1]<dunes(p[0],p[2]))return p;}return null;}
+function shapeForm(dir){
+ let p=dir&&groundHit(dir);if(!p)p=fwd(rnd(60,110),rnd(-45,45),0);
+ const px=pathX(p[2]);if(Math.abs(p[0]-px)<24)p[0]=px+(p[0]<px?-24:24);
+ dream.forms=dream.forms.filter(o=>Math.hypot(o.x-p[0],o.z-p[2])>92);
+ if(dream.forms.length>=4)dream.forms.shift();
+ const f={x:p[0],z:p[2],gy:dunes(p[0],p[2]),seed:Math.random(),grow:0,coh:.16};
+ dream.forms.push(f);dream.cur=f;strain(.24);say('a thought takes shape in the dream');
+}
+
+function fwd(dist,lat,up){return[cam.p[0]+cam.F[0]*dist+cam.R[0]*lat,cam.p[1]+up,cam.p[2]+cam.F[2]*dist+cam.R[2]*lat];}
+function spawnStorm(type,near){
+ let st=storms.find(o=>!o.on)||storms.reduce((a,b)=>a.age/a.life>b.age/b.life?a:b);
+ const d=near?rnd(110,170):rnd(170,380),lat=near?rnd(-50,50):rnd(-200,200);
+ const p=fwd(d,lat,0);p[1]=dunes(p[0],p[2])-4;
+ const ang=Math.random()*6.283,sp=rnd(3,7);
+ Object.assign(st,{on:true,age:0,life:rnd(32,46),type,p,v:[Math.cos(ang)*sp,Math.sin(ang)*sp],r:rnd(26,44),h:type===2?rnd(80,140):rnd(120,220),seed:Math.random()*10,I:0});
+}
+function spawnKnot(dir){
+ let k=knots.find(o=>!o.on)||knots.reduce((a,b)=>a.age>b.age?a:b);
+ let p;if(dir){const d=rnd(60,90);p=[cam.p[0]+dir[0]*d,cam.p[1]+dir[1]*d,cam.p[2]+dir[2]*d];const gy=dunes(p[0],p[2])+6;if(p[1]<gy)p[1]=gy;}
+ else{p=fwd(rnd(70,130),rnd(-45,45),rnd(16,38));}
+ Object.assign(k,{on:true,age:0,life:9,p,R:rnd(10,16),sign:Math.random()<.5?1:-1});
+}
+/* ---------- underfoot: the small things ---------- */
+const UK={phone:8,word:9,prom:10,grief:11};
+const WORDS=['sorry','stay','thank you','goodbye','I love you','I was wrong','don\'t go','me too','I\'m proud of you','I forgive you','wait','I miss you','help me','I\'m scared','you were right','come home','I\'m listening','it\'s not your fault','I remember','please'];
+const under={items:[],next:{phone:S0+40,word:S0+90,prom:S0+140,grief:S0+60},gap:{phone:[90,200],word:[120,260],prom:[150,300],grief:[220,420]}};
+const hex=()=>Math.floor(Math.random()*0xffffff).toString(16).padStart(6,'0');
+function spawnUnder(k,near){const cz=-s-(near?rnd(45,70):rnd(130,190)),side=Math.random()<.5?-1:1,x=pathX(cz)+side*(k==='grief'?rnd(18,34):rnd(9,26));
+ const o={k,x,z:cz,seed:Math.random(),id:hex(),found:false,born:T};
+ if(k==='phone'){const n=Math.random()<.5?9:10;o.d=Array.from({length:n},(_,i)=>i===0?0:Math.floor(Math.random()*10));o.bl=[1+Math.floor(Math.random()*(n-1))];if(Math.random()<.5)o.bl.push(1+Math.floor(Math.random()*(n-1)));o.g=n===9?[2,3,4]:[3,3,4];}
+ if(k==='word'){o.w=WORDS[Math.floor(Math.random()*WORDS.length)];o.late=Math.random()<.14;o.rise=0;}
+ if(k==='prom'){o.vow=Math.random()<.45;o.broken=!o.vow&&Math.random()<.3;o.gone=o.vow&&Math.random()<.25;const L=rnd(7,13),a=rnd(-.5,.5);o.b=[x+Math.sin(a)*L,cz-Math.cos(a)*L];}
+ if(k==='grief'){o.r=rnd(6,11);o.dep=rnd(2.6,4);o.d=0;}
+ under.items.push(o);}
+const JR={entries:[]};
+try{const j=JSON.parse(localStorage.getItem('nooro.journal')||'null');if(j&&j.format==='nooro-journal'&&j.version===1&&Array.isArray(j.entries))JR.entries=j.entries.slice(-200);}catch(e){}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function renderJournal(){const L=JR.entries.slice().reverse().slice(0,80);
+ $('journal').innerHTML='<h3>Field journal</h3><p>Small things, each one seen by no one before you.</p>'+(L.length?'<ol>'+L.map(e=>'<li><b>'+esc(e.t)+'</b>'+esc(e.x||'')+'<br><small>№ '+esc(e.id)+' · '+esc(e.d)+' · world '+esc(e.w)+'</small></li>').join('')+'</ol>':'<p>Nothing yet. Look closely along the way.</p>');}
+let toastT=0;function toast(m){$('found').textContent=m;$('found').classList.add('on');toastT=T;}
+function mask(w,seed){let r=seed*997;return w.split('').map(c=>{r=(r*9301+49297)%233280;return c!==' '&&r/233280<.4?'·':c;}).join('');}
+function logFound(o){o.found=true;let t,x='';
+ if(o.k==='phone'){o.ring=Math.random()<.15?T:0;const str=o.g.reduce((a,g,gi)=>{const st=o.g.slice(0,gi).reduce((p,q)=>p+q,0);return a+(gi?' ':'')+o.d.slice(st,st+g).map((d,i)=>o.bl.includes(st+i)?'?':d).join('');},'');
+  t='a forgotten number';x=' '+str+(o.ring?' · it rang once; the missing digit never came back':'');}
+ if(o.k==='word'){t=o.late?'said too late':'a word left unsaid';x=' “'+(o.late?o.w:mask(o.w,o.seed))+'”';if(o.late)o.rise=T;}
+ if(o.k==='prom'){t=o.vow?(o.gone?'a vow wound around someone no longer there':'a vow, braided, one strand rising to something larger'):(o.broken?'a broken promise, its end adrift':'a promise, kept, between two lone forms');}
+ if(o.k==='grief')t='a hollow where a form once stood; the sand will not fill it';
+ if(o.k==='fall')t='a whale-fall: a great shared idea came down here, and the small ones live on what it was';
+ JR.entries.push({k:o.k,t,x,id:o.id,d:new Date().toISOString().slice(0,10),w:fmt(T)});if(JR.entries.length>200)JR.entries.shift();
+ try{localStorage.setItem('nooro.journal',JSON.stringify({format:'nooro-journal',version:1,entries:JR.entries}));}catch(e){}
+ toast('found · '+t);if(!$('journal').hidden)renderJournal();}
+function proj(p){const v=[p[0]-cam.p[0],p[1]-cam.p[1],p[2]-cam.p[2]];const z=v[0]*cam.F[0]+v[1]*cam.F[1]+v[2]*cam.F[2];if(z<1)return null;
+ const x=v[0]*cam.R[0]+v[1]*cam.R[1]+v[2]*cam.R[2],y=v[0]*cam.U[0]+v[1]*cam.U[1]+v[2]*cam.U[2],h=ov.height;return[ov.width/2+x/z*FOV*h/2,h/2-y/z*FOV*h/2,z];}
+function seenP(p){const dx=p[0]-cam.p[0],dy=p[1]-cam.p[1],dz=p[2]-cam.p[2];for(let i=1;i<14;i++){const t=i/14;if(dunes(cam.p[0]+dx*t,cam.p[2]+dz*t)>cam.p[1]+dy*t+.2)return false;}return true;}
+function stepUnder(dt){
+ for(const k in UK){if(iv(UK[k])<.01)continue;if(s>under.next[k]){spawnUnder(k,false);under.next[k]=s+rnd(...under.gap[k]);}}
+ under.items=under.items.filter(o=>o.z<-s+70&&iv(UK[o.k])>=.01);
+ GH.length=0;
+ for(const o of under.items){
+  if(o.k==='grief'){o.d=Math.min(o.dep,o.d+dt*1.2);GH.push({x:o.x,z:o.z,r:o.r,d:o.d*iv(11)});}
+  if(o.found)continue;
+  const gy=dunes(o.x,o.z),dist=Math.hypot(o.x-cam.p[0],o.z-cam.p[2]);
+  if(dist>(o.k==='grief'?34:26))continue;
+  const pp=proj([o.x,gy+.5,o.z]);if(!pp||pp[0]<0||pp[0]>ov.width||pp[1]<0||pp[1]>ov.height)continue;
+  if(o.k==='grief'||seenP([o.x,gy+.6,o.z]))logFound(o);}
+ while(GH.length>4)GH.shift();}
+/* ---------- daydreams: imaginative perception ---------- */
+const play={on:false,game:1,A:0,end:0,idleNext:90};
+/* ---------- the giants above ---------- */
+const WI=13,FI=14;
+const whales=[0,1].map(()=>({on:false,A:0}));
+const wfall={on:false,A:0,L:200};
+let nextWhale=18;
+function wBasis(yaw,pitch,roll){const cp=Math.cos(pitch),F=[S(yaw)*cp,S(pitch),-Math.cos(yaw)*cp],R=[Math.cos(yaw),0,S(yaw)];
+ const U=[R[1]*F[2]-R[2]*F[1],R[2]*F[0]-R[0]*F[2],R[0]*F[1]-R[1]*F[0]];const c=Math.cos(roll),sn=Math.sin(roll);
+ return[...F,...U.map((v,i)=>v*c-R[i]*sn),...R.map((v,i)=>v*c+U[i]*sn)];}
+function spawnWhale(near){if(iv(WI)<.01)return null;const w=whales.find(o=>!o.on);if(!w)return null;
+ const cz=-s-(near?rnd(380,520):rnd(650,950)),side=Math.random()<.5?-1:1,x=pathX(cz)+side*rnd(70,240),cross=Math.random()<.4;
+ Object.assign(w,{on:true,A:0,x,z:cz,y:dunes(x,cz)+rnd(105,190),L:rnd(150,240),yaw:cross?-side*rnd(1.1,1.9):rnd(-.35,.35),v:rnd(3,5.2),ph:rnd(0,6.3),
+  age:0,life:rnd(110,200),seed:Math.random(),song:-99,songNext:T+rnd(6,20),heard:false,dying:false});return w;}
+function startFall(w){if(wfall.on||iv(FI)<.01)return false;
+ Object.assign(wfall,{on:true,A:w.A,x:w.x,y:w.y,z:w.z,y0:w.y,L:w.L,yaw:w.yaw,v:w.v,ph:w.ph,age:0,gy:dunes(w.x,w.z),seed:w.seed,logged:false});w.on=false;w.A=0;
+ toast('a giant is coming down');return true;}
+function letFall(){if(wfall.on)return;let best=null,bd=-1;
+ for(const w of whales){if(!w.on)continue;const p=proj([w.x,w.y,w.z]);const ah=(w.x-cam.p[0])*cam.F[0]+(w.z-cam.p[2])*cam.F[2];if(ah>120&&(!best||(p?1:0)>bd)){best=w;bd=p?1:0;}}
+ if(!best){best=spawnWhale(true);if(!best)return;best.A=1;}
+ startFall(best);}
+function stepWhales(dt){
+ const wOp=iv(WI);
+ if(wOp>.01&&T>nextWhale){spawnWhale(false);nextWhale=T+rnd(45,95);}
+ for(const w of whales){if(!w.on)continue;w.age+=dt;
+  w.x+=S(w.yaw)*w.v*dt;w.z-=Math.cos(w.yaw)*w.v*dt;w.y+=S(T*.07+w.seed*9)*.6*dt;w.yaw+=S(T*.023+w.seed*17)*.012*dt;w.ph+=dt*.55;
+  const ah=(w.x-cam.p[0])*cam.F[0]+(w.z-cam.p[2])*cam.F[2],far=Math.hypot(w.x-cam.p[0],w.z-cam.p[2]);
+  if(w.age>w.life&&!w.dying){if(ah>220&&ah<1100&&iv(FI)>.01&&!wfall.on){startFall(w);continue;}w.dying=true;}
+  if(ah<-260||far>1700)w.dying=true;
+  w.A=w.dying?Math.max(0,w.A-dt*.08):Math.min(1,w.A+dt*.1);if(w.dying&&w.A<=0){w.on=false;continue;}
+  if(wOp<.01){w.on=false;w.A=0;continue;}
+  if(T>w.songNext){w.song=T;w.heard=false;w.songNext=T+rnd(22,45);}
+  const sr=(T-w.song)*55;if(!w.heard&&w.song>0&&sr>Math.hypot(w.x-cam.p[0],w.z-cam.p[2])){w.heard=true;if(w.A>.5&&sr<900){toast('a song passes through you');lift+=.6;}}}
+ if(wfall.on){const F=wfall;F.age+=dt;const sk=45,p=Math.min(1,F.age/sk),e=p*p*(3-2*p);
+  if(p<1){F.x+=S(F.yaw)*F.v*(1-p)*dt;F.z-=Math.cos(F.yaw)*F.v*(1-p)*dt;F.gy=dunes(F.x,F.z);F.ph+=dt*.55*(1-p);}
+  F.y=F.y0+(F.gy+F.L*.02-F.y0)*e;
+  const ah=(F.x-cam.p[0])*cam.F[0]+(F.z-cam.p[2])*cam.F[2],dist=Math.hypot(F.x-cam.p[0],F.z-cam.p[2]);
+  if(F.age>sk+60&&!F.logged&&dist<F.L*.9+50){F.logged=true;logFound({k:'fall',id:hex()});}
+  if(ah<-F.L-120||iv(FI)<.01)F.A=Math.max(0,F.A-dt*.25);else F.A=Math.min(1,F.A+dt*.3);
+  if(F.A<=0&&(ah<-F.L-120||iv(FI)<.01))F.on=false;}}
+function fallState(){const F=wfall,a=F.age,sk=45;return{body:1-sm(sk,sk+45,a),bones:sm(sk-10,sk+25,a),col:sm(sk+40,sk+90,a),swim:1-sm(0,sk*.6,a),
+ roll:Math.PI*sm(4,sk*.9,a),pitch:-.22*Math.sin(Math.PI*Math.min(1,a/sk))};}
+function startPlay(game){if(iv(12)<.01)return;play.on=true;play.game=game||(Math.random()<.55?1:2);play.end=T+rnd(45,70);
+ toast(play.game===1?'the floor is lava':'the dunes are a sea');}
+function stopPlay(){if(!play.on)return;play.on=false;play.idleNext=T+rnd(120,240);toast('you come back to yourself');}
+function togglePlay(){play.on?stopPlay():startPlay();}
+const field={on:false,I:0,c:[0,0],R:70,R0:70,gy:0,hos:0,inV:0,inside:false,told:false,nextS:0};
+function placeField(near){if(iv(7)<.01)return;const R=rnd(55,80),cz=-s-(near?rnd(220,300):rnd(380,520)),side=Math.random()<.5?-1:1;
+ const c=[pathX(cz)+side*(R+rnd(35,110)),cz];Object.assign(field,{on:true,I:field.on?field.I:0,c,R,R0:R,gy:dunes(c[0],c[1]),hos:0,told:false});}
+const fifth={mv:{x:0,y:0,r:0,s:1,tx:0,ty:0,ts:1,next:12,gaze:0,hy:210,creep:0},I:0,on:false,age:0,life:110,P:[0,0],gy:0,sz:240,noticed:0,amp:null,next:45,sky:0,dir:[0,0,-1]};
+function summonFifth(){if(iv(6)<.01||fifth.on)return;const cz=-s-rnd(520,760),c=[pathX(cz)+(Math.random()<.5?-1:1)*rnd(90,280),0,cz];
+ Object.assign(fifth,{on:true,age:0,life:rnd(95,125),P:[c[0],c[2]],gy:dunes(c[0],c[2]),sz:rnd(200,280),noticed:0,amp:null});Object.assign(fifth.mv,{x:0,y:0,tx:0,ty:0,s:1,ts:1,r:rnd(0,6.3),next:rnd(8,30),gaze:0,creep:0});}
+function amplify(){
+ if(!fifth.on||fifth.amp)return;
+ const f=dream.forms.filter(o=>!o.collapse&&!o.ghost&&o.grow>=1&&o.coh>=.72).pop();
+ if(!f){say('only a better idea can kill an idea: shape one in the dream until it is crowned');return;}
+ const H=26+(105-26)*f.coh;fifth.amp={t:0,a:[f.x,f.gy-6+H+20,f.z]};strain(.3);say('a better idea, amplified');}
+function userKnot(dir){spawnKnot(dir);strain(.17);}
+function userStorm(t){spawnStorm(t,true);strain(.09);}
+function startEddy(){if(eddy.on)return;Object.assign(eddy,{on:true,t0:T,from:s,to:eddy.anchor});if(Math.abs(eddy.from-eddy.to)<40)eddy.to=Math.max(S0,s-260);}
+function remember(){if(!memValid){memo.next=T;memo.showFrom=T+.3;memo.showTo=T+11;return;}memo.showFrom=T;memo.showTo=T+11;}
+
+/* ---------- input ---------- */
+let drag=null,lastMove=performance.now();
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw:uYaw,pitch:uPitch,moved:0};cv.setPointerCapture(e.pointerId);});
+cv.addEventListener('pointermove',e=>{wake();if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved=Math.max(drag.moved,Math.hypot(dx,dy));
+ uYaw=drag.yaw+dx*.0045;uPitch=Math.max(-.45,Math.min(.85,drag.pitch-dy*.0045));});
+cv.addEventListener('pointerup',e=>{if(drag&&drag.moved<6){const uvx=(2*e.clientX-innerWidth)/innerHeight,uvy=-(2*e.clientY-innerHeight)/innerHeight;
+ const d=[0,1,2].map(i=>cam.R[i]*uvx+cam.U[i]*uvy+cam.F[i]*FOV),l=Math.hypot(...d),dn=d.map(v=>v/l);if(dream.on)shapeForm(dn);else userKnot(dn);}drag=null;});
+cv.addEventListener('dblclick',()=>{uYaw=0;uPitch=0;});
+const ui=$('ui');let hidden=false;
+function wake(){lastMove=performance.now();ui.classList.remove('idle');}
+addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;const k=e.key.toLowerCase();
+ if(k==='h')toggleHide();else if(k==='1'||k==='2'||k==='3')userStorm(+k-1);else if(k==='c')userKnot();else if(k==='d')toggleDream();else if(k==='5')summonFifth();else if(k==='u')placeField(true);else if(k==='l')togglePlay();else if(k==='w')spawnWhale(true);else if(k==='f')letFall();else if(k==='j'){leaf('journal');renderJournal();}else if(k==='a')amplify();else if(k==='e')startEddy();
+ else if(k==='m')remember();else if(k===' '){e.preventDefault();toggleDrift();}wake();});
+function toggleHide(){hidden=!hidden;ui.classList.toggle('off',hidden);$('bHide').textContent=hidden?'Show':'Hide';}
+function toggleDrift(){drift=!drift;$('bDrift').textContent=drift?'Pause drift':'Resume drift';$('bDrift').setAttribute('aria-pressed',String(drift));}
+document.querySelectorAll('[data-th]').forEach(b=>b.addEventListener('click',()=>userStorm(+b.dataset.th)));
+$('bKnot').onclick=()=>userKnot();$('bDream').onclick=toggleDream;$('bAmp').onclick=amplify;$('bEddy').onclick=startEddy;$('bMem').onclick=remember;$('bDrift').onclick=toggleDrift;$('bHide').onclick=toggleHide;
+function leaf(id){for(const [p,b] of [['codex','bCodex'],['ideas','bIdeas'],['journal','bJournal']]){const show=p===id&&$(p).hidden;$(p).hidden=!show;$(b).setAttribute('aria-expanded',String(show));}}
+$('bCodex').onclick=()=>leaf('codex');$('bJournal').onclick=()=>{leaf('journal');renderJournal();};$('bIdeas').onclick=()=>leaf('ideas');
+ui.addEventListener('pointermove',wake);
+
+/* ---------- simulation ---------- */
+const FOV=1.35,smooth=x=>x*x*x*(x*(x*6-15)+10);
+function step(dt){
+ T+=dt;
+ // gravity: constant direction, restless strength; knots kick it
+ g=1+.3*S(T*.11)*S(T*.043+1.3)+.08*S(T*.53+2);
+ for(const k of knots)if(k.on)g+=k.sign*.6*k.str;
+ g=Math.max(.3,Math.min(1.8,g));
+ // the dream: lighter, slower; strain builds with every act and bleeds away when idle
+ const dOp=iv(0);
+ if(dOp<.01&&dream.on){dream.on=false;dream.cur=null;}
+ dream.D+=((dream.on?1:0)-dream.D)*Math.min(1,dt*1.1);
+ g+=(.55+.08*S(T*.3)-g)*dream.D*dOp;g=Math.min(1.8,g+(dream.kick||0)*.75);dream.kick=Math.max(0,(dream.kick||0)-dt*.4);
+ dream.strain=Math.max(0,dream.strain+(dream.on?.011:-.022)*dt);
+ if(dOp>.01&&dream.strain>=1){dream.on?wakeDream(true):enterDream(true);}
+ for(const f of dream.forms){
+  if(f.collapse)f.grow-=dt*.45;else if(f.grow<1)f.grow=Math.min(1,f.grow+dt/5);
+  if(dream.on&&f===dream.cur&&!f.collapse&&!f.ghost)f.coh=Math.min(.84,f.coh+dt*.032);
+  if(!f.ghost&&field.on&&field.I*iv(7)>.2&&Math.hypot(f.x-field.c[0],f.z-field.c[1])<field.R){f.ghost=T;if(dream.cur===f)dream.cur=null;say('what you dreamt crossed into the field: it is gone, though you still see it');}}
+ dream.forms=dream.forms.filter(f=>!f.ghost||T-f.ghost<7);
+ dream.forms=dream.forms.filter(f=>f.grow>0||!f.collapse);
+ dream.flash=Math.max(0,dream.flash-dt*.7);
+ stepUnder(dt);
+ stepWhales(dt);
+ if(iv(12)<.01)play.on=false;
+ if(play.on&&T>play.end)stopPlay();
+ if(!play.on&&iv(12)>.01&&drift&&T>play.idleNext&&performance.now()-lastMove>45000)startPlay();
+ play.A+=((play.on?1:0)-play.A)*Math.min(1,dt*.6);
+ if(toastT&&T-toastT>4.5){$('found').classList.remove('on');toastT=0;}
+ // the Unwatched Field: quiet while unwatched, hostile while watched; knowing makes it worse
+ const uOp=iv(7);
+ if(uOp>.01){if(!field.on&&s>field.nextS)placeField(false);}else if(field.on){field.on=false;field.nextS=s+rnd(300,600);}
+ if(field.on){
+  const passed=field.c[1]>-s+160;field.I+=((passed?0:1)-field.I)*Math.min(1,dt*(passed?.5:.22));
+  if(passed&&field.I<.02){field.on=false;field.nextS=s+rnd(500,1000);}
+  const dx=field.c[0]-cam.p[0],dy=field.gy+12-cam.p[1],dz=field.c[1]-cam.p[2],dl=Math.hypot(dx,dy,dz);
+  const look=(dx*cam.F[0]+dy*cam.F[1]+dz*cam.F[2])/dl,half=Math.atan(field.R/Math.max(dl,1));
+  field.inV=sm(Math.cos(half+.6),Math.cos(Math.max(.05,half-.1)),look)*field.I;
+  field.inside=Math.hypot(cam.p[0]-field.c[0],cam.p[2]-field.c[1])<field.R;
+  if(field.inV>.05||field.inside)field.hos=Math.min(1,field.hos+dt*.05*Math.max(field.inV,field.inside?1:0)*(field.told?1.6:1)*(.4+.6*uOp));
+  else field.hos=Math.max(0,field.hos-dt*.03);
+  if(field.hos>.25)field.told=true;
+  field.R+=((field.R0*(1+.7*sm(.75,1,field.hos)))-field.R)*Math.min(1,dt*.2);   /* fully woken, it spreads toward the watcher */
+ }else{field.I=0;field.hos=Math.max(0,field.hos-dt*.1);field.inV=0;field.inside=false;}
+ // the Fifth: seeps in, eats, notices, is unravelled only by a better idea
+ const fOp=iv(6);
+ if(!fifth.on&&fOp>.01&&T>fifth.next)summonFifth();
+ if(fifth.on){
+  fifth.age+=dt;
+  let target=fifth.age<fifth.life?1:0;
+  if(fifth.amp){fifth.amp.t+=dt;target=0;fifth.I=Math.max(0,fifth.I-dt*.3);if(fifth.amp.t>5)fifth.amp=null;}
+  fifth.I+=(target-fifth.I)*Math.min(1,dt*(target?.18:.25));
+  const mv=fifth.mv;mv.creep=sm(0,fifth.life*.7,fifth.age);mv.hy=55+155*mv.creep;
+  const cx=fifth.P[0]-cam.p[0],cy=fifth.gy+mv.hy-cam.p[1],cz=fifth.P[1]-cam.p[2],cl=Math.hypot(cx,cy,cz);
+  fifth.dir=[cx/cl,cy/cl,cz/cl];
+  const look=fifth.dir[0]*cam.F[0]+fifth.dir[1]*cam.F[1]+fifth.dir[2]*cam.F[2];
+  fifth.sky=fifth.I*(1-.92*sm(.972,.996,look));
+  // it creeps, and now and then it moves: rarely, at no period; more often, and toward you, the longer you look its way
+  if(look>.9)mv.gaze+=dt;else mv.gaze=Math.max(0,mv.gaze-dt*.4);
+  const aw=sm(4,24,mv.gaze);
+  mv.r+=dt*.02*(1-.97*aw); // under a long gaze its slow turning stops dead
+  mv.next-=dt;
+  if(mv.next<=0){const m=.015+.05*aw,d=fifth.dir,F=cam.F;
+   let tx=rnd(-m,m),ty=rnd(-m,m);
+   if(aw>.25&&Math.random()<.4+.5*aw){ // lean toward where you are looking
+    const ul=Math.hypot(d[0],d[2])||1,fu=[-d[2]/ul,0,d[0]/ul],fv=[fu[1]*d[2]-fu[2]*d[1],fu[2]*d[0]-fu[0]*d[2],fu[0]*d[1]-fu[1]*d[0]];
+    const fd=Math.max(.2,F[0]*d[0]+F[1]*d[1]+F[2]*d[2]);let cu=(F[0]*fu[0]+F[2]*fu[2])/fd/.42,cv=(F[0]*fv[0]+F[1]*fv[1]+F[2]*fv[2])/fd/.42;const cl=Math.hypot(cu,cv)||1;
+    const k=Math.min(cl,.04+.1*aw);tx=mv.x+cu/cl*k;ty=mv.y+cv/cl*k;}
+   mv.tx=Math.max(-.25,Math.min(.25,tx));mv.ty=Math.max(-.25,Math.min(.25,ty));
+   mv.r+=rnd(-1,1)*(.02+.1*aw);mv.ts=1+rnd(-.02,.04)*(1+2*aw);
+   mv.next=Math.random()<.25?rnd(.12,.45):(.4+(-Math.log(1-Math.random()))*.8)*(26-21*aw);}
+  const sn=Math.min(1,dt*10);mv.x+=(mv.tx-mv.x)*sn;mv.y+=(mv.ty-mv.y)*sn;mv.s+=(mv.ts-mv.s)*sn;
+  const back=1-Math.min(1,dt*.04*(1-aw));mv.tx*=back;mv.ty*=back;mv.ts=1+(mv.ts-1)*back;
+  if(look>.972&&fifth.I>.2&&!fifth.amp)fifth.noticed=Math.min(1,fifth.noticed+dt*.2*fifth.I);else fifth.noticed=Math.max(0,fifth.noticed-dt*.12);
+  if(fifth.noticed>=1){ // eye contact: you forget, and time folds back
+   memValid=false;memo.showTo=-1;memo.A=0;eddy.anchor=Math.max(S0,s-420);startEddy();
+   fifth.on=false;fifth.I=0;fifth.noticed=0;fifth.next=T+rnd(70,110);dream.flash=0;say('you forgot something; there is nothing here');}
+  else if(fifth.I<.01&&(fifth.age>fifth.life||fifth.banished)){fifth.on=false;fifth.next=T+rnd(150,220);}
+  if(fifth.amp&&fifth.I<.03){fifth.banished=true;}
+ }
+ if(!fifth.on){fifth.I=0;fifth.sky=0;fifth.banished=false;fifth.noticed=Math.max(0,fifth.noticed-dt*.5);}
+ lift+=(1.02-g)*dt*2.4;
+ // the traveller: time pools (slows), eddies (returns)
+ const pool=.5+.5*S(T*.037);
+ if(eddy.on){const p=Math.min(1,(T-eddy.t0)/6);s=eddy.from+(eddy.to-eddy.from)*smooth(p);if(p>=1){eddy.on=false;eddy.anchorAt=T+12;}}
+ else if(drift)s+=dt*(RM?2.5:6.5)*(.3+.7*pool)*(1-.65*dream.D*iv(0));
+ if(!eddy.on&&eddy.anchorAt&&T>=eddy.anchorAt){eddy.anchor=s;eddy.anchorAt=0;}
+ if(T>nextEddy){startEddy();nextEddy=T+rnd(70,95);}
+ const z=-s,x=pathX(z);
+ const ty=Math.max(dunes(x,z),dunes(pathX(z-10),z-10),dunes(pathX(z-22),z-22))+4.2+1.4/g+.6*S(T*.6);
+ camY+=(ty-camY)*Math.min(1,dt*2.2);
+ const pyaw=Math.atan2(pathX(z-8)-x,8);yawS+=(pyaw-yawS)*Math.min(1,dt*1.5);
+ const ed=eddy.on?Math.sin(Math.PI*Math.min(1,(T-eddy.t0)/6)):0;
+ const yaw=yawS+uYaw+ed*.25,pitch=.07+uPitch+.015*S(T*.21);
+ const F=[S(yaw)*Math.cos(pitch),S(pitch),-Math.cos(yaw)*Math.cos(pitch)];
+ let R=[-F[2],0,F[0]];const rl=Math.hypot(...R);R=R.map(v=>v/rl);
+ let U=[R[1]*F[2]-R[2]*F[1],R[2]*F[0]-R[0]*F[2],R[0]*F[1]-R[1]*F[0]];
+ const roll=ed*.18*S(T*1.3)+.01*S(T*.17),cr=Math.cos(roll),sr=Math.sin(roll);
+ const R2=R.map((v,i)=>v*cr+U[i]*sr),U2=U.map((v,i)=>U[i]*cr-R[i]*sr);
+ const pa=play.A*iv(12),hopY=pa*(play.game===1?2.6*Math.abs(Math.sin(T*2.4)):1.1*Math.sin(T*.8));
+ Object.assign(cam,{p:[x,camY+hopY,z],R:R2,U:U2,F,ed});
+ // weather of minds
+ if(T>nextStorm){if(storms.some(o=>!o.on))spawnStorm(Math.floor(Math.random()*3),false);nextStorm=T+rnd(11,20);}
+ for(const o of storms){if(!o.on)continue;o.age+=dt;o.p[0]+=o.v[0]*dt;o.p[2]+=o.v[1]*dt;
+  o.I=Math.min(1,o.age/5)*Math.min(1,Math.max(0,(o.life-o.age)/7));if(o.age>o.life){o.on=false;o.I=0;}
+  const dx=o.p[0]-x,dz=o.p[2]-z;if(dx*cam.F[0]+dz*cam.F[2]<-120)o.life=Math.min(o.life,o.age+3);}
+ // knots of creation, unravelling
+ if(T>nextKnot){spawnKnot();nextKnot=T+rnd(16,30);}
+ for(const k of knots){if(!k.on){k.str=0;continue;}k.age+=dt;const p=k.age/k.life;k.ph=Math.min(1,Math.max(0,(k.age-.8)/(k.life-.8)));
+  k.str=Math.min(1,k.age/.8)*(1-k.ph)**1.4;if(k.age>k.life){k.on=false;k.str=0;}}
+ // memory: snapshot now, show it later on the horizon
+ const showing=T>=memo.showFrom&&T<=memo.showTo;
+ memo.A=showing?Math.sin(Math.PI*(T-memo.showFrom)/(memo.showTo-memo.showFrom))**.8:0;
+}
+
+/* ---------- render ---------- */
+const stA=new Float32Array(12),skA=new Float32Array(12),knA=new Float32Array(8),kpA=new Float32Array(4),iA=new Float32Array(15),ghA=new Float32Array(16),dfA=new Float32Array(16),dcA=new Float32Array(16),whH=new Float32Array(12),whM=new Float32Array(27),whO=new Float32Array(12),whP=new Float32Array(3);
+let frames=0,acc=0,last=performance.now(),hudAt=0;
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ step(dt);
+ storms.forEach((o,i)=>{stA.set(o.on?[o.p[0],o.p[1],o.p[2],o.r]:[0,-999,0,1],i*4);skA.set(o.on?[o.type,o.I,o.h,o.seed]:[0,0,1,0],i*4);});
+ knots.forEach((k,i)=>{knA.set(k.on?[...k.p,k.str]:[0,0,0,0],i*4);kpA.set(k.on?[k.ph,k.R]:[0,1],i*2);});
+ const dOp=iv(0),dr=dream.D*dOp;
+ const weave=.3+knots.reduce((a,k)=>a+(k.str||0),0)*1.2+dr*2.6;
+ IDEAS.forEach((_,i)=>iA[i]=iv(i));dfA.fill(0);dcA.fill(0);
+ dream.forms.forEach((f,i)=>{dfA.set([f.x,f.z,f.seed,dOp>.01?Math.max(0,f.grow):0],i*4);dcA.set([f.coh,f.gy,f.ghost?Math.min(1,(T-f.ghost)*1.5):0,0],i*4);});
+ const rot=new Float32Array([...cam.R,...cam.U,...cam.F]);
+ // scene pass
+ gl.bindFramebuffer(gl.FRAMEBUFFER,scn.f);gl.viewport(0,0,scn.w,scn.h);gl.disable(gl.BLEND);
+ gl.useProgram(PS.p);gl.bindVertexArray(vao);const u=PS.u;
+ gl.uniform2f(u.uRes,scn.w,scn.h);gl.uniform1f(u.uT,T);gl.uniform3fv(u.uCam,cam.p);gl.uniformMatrix3fv(u.uRot,false,rot);
+ gl.uniform1f(u.uFov,FOV);gl.uniform1f(u.uG,g);gl.uniform4fv(u.uSt,stA);gl.uniform4fv(u.uSk,skA);gl.uniform4fv(u.uKn,knA);gl.uniform2fv(u.uKp,kpA);gl.uniform1f(u.uWeave,weave);
+ const fOp=iv(6),fI=fifth.on?fifth.I*fOp:0,amp=fifth.amp?Math.sin(Math.PI*Math.min(1,fifth.amp.t/5))*Math.max(fOp,.3):0;
+ gl.uniform4f(u.uFv,fifth.P[0],fifth.P[1],fifth.sz,fI);gl.uniform4f(u.uFs,...fifth.dir,fifth.on?fifth.sky*fOp:0);gl.uniform4f(u.uFm,fifth.mv.x,fifth.mv.y,fifth.mv.r,fifth.mv.s*(.5+.5*fifth.mv.creep));
+ gl.uniform4f(u.uFb,...(fifth.amp?fifth.amp.a:[0,0,0]),amp);gl.uniform3f(u.uFe,fifth.P[0],fifth.gy+fifth.mv.hy,fifth.P[1]);
+ gl.uniform1fv(u.uI,iA);ghA.fill(0);GH.forEach((g,i)=>ghA.set([g.x,g.z,g.r,g.d],i*4));gl.uniform4fv(u.uGh,ghA);gl.uniform2f(u.uLv,play.game,play.A*iv(12));gl.uniform4f(u.uUf,field.c[0],field.c[1],field.R,field.on?field.I*iv(7):0);gl.uniform2f(u.uUh,field.hos,field.gy);gl.uniform1f(u.uDr,dr);gl.uniform4fv(u.uDf,dfA);gl.uniform4fv(u.uDc,dcA);
+ whH.fill(0);whO.fill(0);whP.fill(0);
+ whales.forEach((w,i)=>{if(!w.on)return;whH.set([w.x,w.y,w.z,w.L],i*4);whM.set(wBasis(w.yaw,.04*S(w.ph*.5),.05*S(T*.05+w.seed*7)),i*9);whO.set([w.A*iv(WI),0,0,1],i*4);whP[i]=w.ph;});
+ if(wfall.on){const fs=fallState(),a=wfall.A*iv(FI);whH.set([wfall.x,wfall.y,wfall.z,wfall.L],8);whM.set(wBasis(wfall.yaw,fs.pitch,fs.roll),18);whO.set([fs.body*a,fs.bones*a,fs.col,fs.swim],8);whP[2]=wfall.ph;
+  gl.uniform4f(u.uWf,wfall.x,wfall.z,wfall.L*.75,fs.col*a);}else gl.uniform4f(u.uWf,0,0,1,0);
+ gl.uniform4fv(u.uWh,whH);gl.uniformMatrix3fv(u.uWm,false,whM);gl.uniform4fv(u.uWo,whO);gl.uniform1fv(u.uWp,whP);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+ if(T>=memo.next&&!eddy.on){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,scn.f);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,mem.f);
+  gl.blitFramebuffer(0,0,scn.w,scn.h,0,0,mem.w,mem.h,gl.COLOR_BUFFER_BIT,gl.NEAREST);memValid=true;memo.stamp=s;
+  if(memo.showTo<T){memo.showFrom=T+9;memo.showTo=T+21;}memo.next=T+30;}
+ // composite
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);gl.useProgram(PC.p);const c=PC.u;
+ gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,scn.t);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,mem.t);
+ gl.uniform1i(c.uS,0);gl.uniform1i(c.uM,1);gl.uniform2f(c.uRes,W,H);gl.uniform1f(c.uT,T);
+ const fh=Math.hypot(cam.F[0],cam.F[2]),hx=cam.F[0]/fh,hz=cam.F[2]/fh;
+ const hy=(hx*cam.U[0]+hz*cam.U[2])/(hx*cam.F[0]+hz*cam.F[2])*FOV;
+ gl.uniform1f(c.uHz,.5+.5*hy);gl.uniform1f(c.uMA,memValid?memo.A:0);gl.uniform1f(c.uEd,cam.ed);gl.uniform1f(c.uDr,dr);gl.uniform1f(c.uFl,dream.flash*Math.max(dOp,.3));gl.uniform1f(c.uNo,fifth.noticed*.85);gl.uniform1f(c.uLh,play.game===1?play.A*iv(12):0);gl.uniform1f(c.uHs,field.on?Math.min(1,(field.inV*field.hos*.9+(field.inside?.55+.45*field.hos:0))*iv(7)):0);
+ gl.drawArrays(gl.TRIANGLES,0,3);
+ // silver dust, lifted and dropped by gravity
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(PD.p);gl.bindVertexArray(dvao);const d=PD.u;
+ gl.uniform3fv(d.uCam,cam.p);gl.uniformMatrix3fv(d.uRot,false,rot);gl.uniform1f(d.uFov,FOV);gl.uniform1f(d.uAsp,W/H);
+ gl.uniform1f(d.uT,T);gl.uniform1f(d.uLift,lift);gl.uniform1f(d.uPx,dpr);gl.uniform1i(d.uS,0);gl.uniform2f(d.uRes,W,H);
+ gl.uniform1f(d.uAmt,.12+.7*Math.max(0,Math.min(1,1.2-g))+dr*.3);
+ gl.drawArrays(gl.POINTS,0,NDUST);gl.bindVertexArray(null);
+ drawUnder();
+ drawSongs();
+ // adapt resolution to the machine
+ frames++;acc+=dt;if(acc>1.2){const ms=acc/frames*1000;const old=scale;
+  if(ms>26)scale=Math.max(.32,scale*.86);else if(ms<15)scale=Math.min(RM?.6:.95,scale*1.06);
+  if(Math.abs(old-scale)/old>.04)buildTargets();frames=0;acc=0;}
+ if(now-hudAt>250){hudAt=now;hud();}
+ if(!hidden&&now-lastMove>7000)ui.classList.add('idle');
+ requestAnimationFrame(frame);
+}
+function drawUnder(){
+ ox.clearRect(0,0,ov.width,ov.height);const k=ov.height/900;
+ for(const o of under.items){if(o.k==='grief')continue;const op=iv(UK[o.k]);
+  const gy=dunes(o.x,o.z),dist=Math.hypot(o.x-cam.p[0],o.z-cam.p[2]);if(dist>95)continue;
+  const fade=sm(95,40,dist)*Math.min(1,(T-o.born)/2)*op;if(fade<.01)continue;
+  if(o.k==='phone'||o.k==='word'){
+   let y0=gy+.35;if(o.k==='word'&&o.rise)y0+=sm(0,3,T-o.rise)*2.2;
+   const pp=proj([o.x,y0,o.z]);if(!pp||!seenP([o.x,y0+.3,o.z]))continue;
+   const fs=Math.max(4,520*k/pp[2]);ox.save();ox.translate(pp[0],pp[1]);ox.scale(1,o.k==='word'&&o.rise?.8:.45);
+   ox.font=(o.k==='word'?'italic ':'')+fs+'px Georgia,serif';ox.textAlign='left';ox.textBaseline='middle';
+   if(o.k==='phone'){const parts=[];o.g.forEach((g,gi)=>{const st=o.g.slice(0,gi).reduce((p,q)=>p+q,0);for(let i=0;i<g;i++)parts.push(st+i);parts.push(-1);});parts.pop();
+    const ch=parts.map(i=>i<0?' ':String(o.bl.includes(i)?Math.floor((T*3+i*7)%10):o.d[i]));let w=0;const ws=ch.map(c=>ox.measureText(c).width);w=ws.reduce((a,b)=>a+b,0);let xx=-w/2;
+    ch.forEach((c,j)=>{const bl=parts[j]>=0&&o.bl.includes(parts[j]);ox.filter=bl?'blur('+(fs*.16).toFixed(1)+'px)':'none';ox.fillStyle='rgba(228,232,246,'+(fade*(bl?.5:.72)).toFixed(3)+')';ox.fillText(c,xx,0);xx+=ws[j];});
+    ox.filter='none';
+    if(o.ring&&T-o.ring<3){const q=(T-o.ring)/3;ox.strokeStyle='rgba(240,244,255,'+(fade*(1-q)*.7).toFixed(3)+')';ox.lineWidth=Math.max(1,fs*.08);ox.beginPath();ox.ellipse(0,0,w*.6+q*w*1.4,fs*(1+q*3),0,0,6.283);ox.stroke();}}
+   else{const w=ox.measureText(o.w).width,R=w*.62+fs*.6,pop=o.rise?sm(2.6,3.2,T-o.rise):0;
+    if(pop<1){const gr=ox.createRadialGradient(-R*.3,-fs*.4,0,0,0,R);gr.addColorStop(0,'rgba(220,235,255,'+(fade*.16).toFixed(3)+')');gr.addColorStop(.8,'rgba(150,175,215,'+(fade*.06).toFixed(3)+')');gr.addColorStop(1,'rgba(220,235,255,'+(fade*.22).toFixed(3)+')');
+     ox.fillStyle=gr;ox.beginPath();ox.ellipse(0,0,R,fs*1.25,0,0,6.283);ox.fill();
+     const bl=o.rise?Math.max(0,1-sm(0,2.4,T-o.rise))*fs*.25:Math.max(fs*.09,dist*.06*k*3);ox.filter='blur('+bl.toFixed(1)+'px)';
+     ox.fillStyle='rgba(236,240,250,'+(fade*.62*(1-pop)).toFixed(3)+')';ox.textAlign='center';ox.fillText(o.w,0,0);ox.filter='none';}
+    if(o.rise&&T-o.rise>2.6&&T-o.rise<4.2){const q=(T-o.rise-2.6)/1.6;ox.strokeStyle='rgba(235,242,255,'+(fade*(1-q)*.6).toFixed(3)+')';ox.lineWidth=1;ox.beginPath();ox.ellipse(0,0,R*(1+q*1.5),fs*1.25*(1+q*1.5),0,0,6.283);ox.stroke();}}
+   ox.restore();continue;}
+  if(o.k==='prom'){
+   const A=[o.x,gy,o.z],gb=dunes(o.b[0],o.b[1]),B=[o.b[0],gb,o.b[1]];
+   if(!seenP([A[0],A[1]+1,A[2]])&&!seenP([B[0],B[1]+1,B[2]]))continue;
+   const col=o.vow?'255,236,200':'255,226,175',a=fade*(o.broken?.45:.7);ox.lineCap='round';
+   const stake=(P)=>{const p0=proj(P),p1=proj([P[0],P[1]+1.7,P[2]]);if(!p0||!p1)return;ox.strokeStyle='rgba(200,190,170,'+(fade*.8).toFixed(3)+')';ox.lineWidth=Math.max(1,5*k*2/p0[2]*10);ox.beginPath();ox.moveTo(p0[0],p0[1]);ox.lineTo(p1[0],p1[1]);ox.stroke();};
+   stake(A);if(!o.gone)stake(B);
+   const pt=(t,j)=>{const x=A[0]+(B[0]-A[0])*t,z=A[2]+(B[2]-A[2])*t,y=A[1]+(B[1]-A[1])*t+1.55-Math.sin(Math.PI*t)*.7;
+    const tw=j===undefined?0:t*22+j*2.09;return[x+Math.cos(tw)*.09*(j===undefined?0:1),y+Math.sin(tw)*.09*(j===undefined?0:1),z];};
+   const strand=(j,t1)=>{ox.beginPath();let st=false;for(let i=0;i<=24;i++){const t=i/24*t1;let P=pt(t,j);
+     if(o.broken&&t>.5){const u=(t-.5)/.5;P=[P[0]+Math.sin(T*1.7+u*4)*u*1.2,P[1]-u*.6+Math.sin(T*2.3+u*6)*u*.5,P[2]+Math.cos(T*1.3+u*3)*u*.8];}
+     const q=proj(P);if(!q){st=false;continue;}st?ox.lineTo(q[0],q[1]):ox.moveTo(q[0],q[1]);st=true;}ox.stroke();};
+   ox.strokeStyle='rgba('+col+','+a.toFixed(3)+')';ox.lineWidth=Math.max(.8,1.3*k);
+   if(o.vow&&!o.gone){for(let j=0;j<3;j++)strand(j,1);}
+   else if(o.vow&&o.gone){for(let j=0;j<3;j++)strand(j,.82);
+    for(let i=0;i<6;i++){const cy=B[1]+.3+i*.22,c=[];for(let m=0;m<=16;m++){const an=m/16*6.283;const q=proj([B[0]+Math.cos(an)*.45,cy,B[2]+Math.sin(an)*.45]);if(q)c.push(q);}
+     ox.beginPath();c.forEach((q,m)=>m?ox.lineTo(q[0],q[1]):ox.moveTo(q[0],q[1]));ox.stroke();}}
+   else strand(undefined,o.broken?.9:1);
+   if(o.vow){const M=pt(.5);ox.beginPath();let st=false;for(let i=0;i<=30;i++){const h=i*7;const q=proj([M[0]+Math.sin(T*.4+i*.3)*i*.08,M[1]+h,M[2]+Math.cos(T*.3+i*.2)*i*.08]);if(!q){st=false;continue;}st?ox.lineTo(q[0],q[1]):ox.moveTo(q[0],q[1]);st=true;}
+    const g2=ox.createLinearGradient(0,ov.height,0,0);ox.strokeStyle='rgba('+col+','+(a*.55).toFixed(3)+')';ox.stroke();}}}}
+function drawSongs(){const wOp=iv(WI);if(wOp<.01)return;ox.lineWidth=Math.max(1,1.2*ov.height/900);
+ for(const w of whales){if(!w.on||w.song<0)continue;const q=T-w.song;if(q>14)continue;const r=q*55,a=w.A*wOp*(1-q/14)*.32;
+  for(let j=0;j<2;j++){const rr=r-j*28;if(rr<5)continue;ox.strokeStyle='rgba('+(j?'255,220,170':'190,215,255')+','+(a*(j?.6:1)).toFixed(3)+')';ox.beginPath();let st=false;
+   for(let m=0;m<=72;m++){const an=m/72*6.2832,p=proj([w.x+Math.cos(an)*rr,w.y+Math.sin(an*3+q)*2,w.z+Math.sin(an)*rr]);if(!p||p[2]<4){st=false;continue;}st?ox.lineTo(p[0],p[1]):ox.moveTo(p[0],p[1]);st=true;}ox.stroke();}}}
+function dirWord(p){const dx=p[0]-cam.p[0],dz=p[2]-cam.p[2],f=dx*cam.F[0]+dz*cam.F[2],r=dx*cam.R[0]+dz*cam.R[2];
+ if(f<0)return'behind you';if(Math.abs(r)<f*.35)return'ahead';return r>0?'to the right':'to the left';}
+function hud(){
+ $('gv').textContent=g.toFixed(2)+' g';$('gm').style.width=((g-.3)/1.5*100).toFixed(1)+'%';
+ const cfh=clusterF(cam.p[0],cam.p[2]),cfa=clusterF(cam.p[0]+cam.F[0]*300,cam.p[2]+cam.F[2]*300);
+ $('rv').textContent=cfh>.3?'inside a cluster of collective thought':cfa>.3?'a cluster of collective thought ahead':'open dunes, lone individual forms';
+ const pool=.5+.5*S(T*.037);
+ $('tv').textContent=eddy.on?'eddying back to an earlier moment':memo.A>.05?'a memory is unfolding on the horizon':drift?(pool<.3?'pooling, slow and thick':'flowing'):'held still';
+ $('mv').textContent='world '+fmt(T)+' · yours '+fmt((s-S0)/6.5);
+ const ws=storms.filter(o=>o.on&&o.I>.05).map(o=>`<span style="color:var(--${['fear','passion','dream'][o.type]})">${THN[o.type]} ${THV[o.type]} ${dirWord(o.p)}</span>`);
+ $('wv').innerHTML=ws.length?ws.join(''):'the air is clear';
+ $('memv').textContent=memValid?(memo.A>.05?'your moment '+fmt((memo.stamp-S0)/6.5)+', shimmering ahead':'kept from '+fmt((memo.stamp-S0)/6.5)):'none yet';
+ const dOn=iv(0)>.01;$('drRow').hidden=!dOn;$('bDream').hidden=!dOn;
+ $('bDream').setAttribute('aria-pressed',String(dream.on));$('bDream').lastChild.textContent=dream.on?'Wake':'Dream';
+ $('dmt').style.width=(Math.min(1,dream.strain)*100).toFixed(1)+'%';
+ $('dv').textContent=T-dream.msgT<5?dream.msg:dream.on?(dream.cur&&!dream.cur.collapse?'shaping a thought, cohesion '+Math.round(dream.cur.coh*100)+'%':'dreaming: click the sand to shape a thought'):'awake'+(dream.forms.length?' · '+dream.forms.length+' dreamt form'+(dream.forms.length>1?'s':'')+' in the world':'');
+ $('hint').textContent=dream.on?'Dreaming · click the sand to shape a thought · D to wake':'Drag to look · click the sky or sand to create · D to dream · W a giant · H hides the instruments';
+ const fOn=fifth.on&&fifth.I*iv(6)>.04;$('f5Row').hidden=!fOn;$('bAmp').hidden=!(fOn&&iv(0)>.01);
+ if(fOn)$('f5v').textContent=fifth.amp?'a better idea, amplified: it unravels':fifth.noticed>.05?'do not look at it · it has noticed you '+Math.round(fifth.noticed*100)+'%':'there is nothing '+dirWord([fifth.P[0],0,fifth.P[1]]);
+ const plOn=play.A*iv(12)>.05;$('plRow').hidden=!plOn;if(plOn)$('plv').textContent=play.game===1?'the floor is lava · crest to crest':'the dunes are a sea · the crests are islands';
+ const uOn=field.on&&field.I*iv(7)>.05;$('ufRow').hidden=!uOn;
+ if(uOn)$('ufv').textContent=field.inside?'you have stopped existing · you are still seen':field.hos>.75?'it knows you are watching · it is spreading':field.hos>.25?'stop watching it · it is waking ('+Math.round(field.hos*100)+'%)':field.inV>.2?'a grove that should not be there · it is quiet while unwatched':'a grove that should not be there, '+dirWord([field.c[0],0,field.c[1]]);
+ const wv=whales.filter(w=>w.on&&w.A*iv(WI)>.1),fOnW=wfall.on&&wfall.A*iv(FI)>.05,whOn=wv.length>0||fOnW;$('whRow').hidden=!whOn;
+ if(whOn){const fs=wfall.on?fallState():null;$('whv').textContent=fOnW?(wfall.age<45?'a giant is coming down, '+dirWord([wfall.x,0,wfall.z]):fs.col<.3?'a whale-fall, '+dirWord([wfall.x,0,wfall.z])+': the flesh is going':'a whale-fall, '+dirWord([wfall.x,0,wfall.z])+': the small ones live on what it was'):
+  (wv.some(w=>T-w.song<10)?'a giant is singing':wv.length>1?'two giants drift overhead':'a giant drifts overhead, '+dirWord([wv[0].x,0,wv[0].z]));}
+ const on=[true,true,ws.length>0,Math.abs(g-1)>.18||knots.some(k=>k.on),eddy.on||memo.A>.05,cfh>.3||cfa>.3,dream.on||dream.forms.length>0,fOn,uOn,JR.entries.length>0||under.items.some(o=>o.found&&Math.hypot(o.x-cam.p[0],o.z-cam.p[2])<60),plOn,whOn,true];
+ on.forEach((v,i)=>{const el=$('law'+i);if(el)el.classList.toggle('on',v);});
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
