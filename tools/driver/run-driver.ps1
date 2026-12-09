@@ -104,7 +104,10 @@ function Invoke-Run($item, [int]$attempt) {
   if ($Smoke) { $a += '--smoke' }
   Invoke-Driver $a
 
-  $claudeArgs = $plan.claudeArgs + ' -n "' + $item.sessionName + '"'
+  # a run may carry its own model / effort (a part's or a run's effort, model); otherwise the role's
+  $baseArgs = if ($item.claudeArgs) { [string]$item.claudeArgs } else { [string]$plan.claudeArgs }
+  if ($item.effort) { Write-Log ("run " + $item.id + ": model " + $item.model + ", effort " + $item.effort) 'DarkGray' }
+  $claudeArgs = $baseArgs + ' -n "' + $item.sessionName + '"'
   $cmdLine = '/d /s /c "claude ' + $claudeArgs + ' < "' + $promptFile + '" > "' + $outFile + '" 2> "' + $errFile + '""'
   if ($DryRun) { Write-Log ("DRY  cmd.exe $cmdLine") 'DarkGray'; return @{ ok = $true; limit = $false; wait = 0; text = ''; note = 'dry run' } }
 

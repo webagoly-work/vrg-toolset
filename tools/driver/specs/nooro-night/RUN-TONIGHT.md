@@ -23,15 +23,16 @@ Nothing is pushed or merged at night. A bad night is one `git branch -D` away fr
 | 03 | chroma-water | Chroma sand's water-like phase to form, re-form and reset (the Solaris direction), in the four bundle-1 events plus its own key | records check |
 | 04 | creation-grammar | `nooro/creation/`: $P-style stroke recogniser, word lexicon, seeded generator, results as data; Tlön and Infinite Craft rules tested | `node nooro/creation/test.js` |
 | 05 | creation-page | Draw on the sand, say a word: stage 1 inside the page (only if 04 passed) | both |
-| 06 | ghost-vocabulary | Ghosts teach gestures: design and data stub (Sky 6/10, Journey only abstractly) | — |
-| 07 | unreal-plan | SETUP.md phases for porting tonight's work; the editor is not touched | — |
+| 06 | ghost-vocabulary | Ghosts teach gestures: design and data stub (Sky 6/10, Journey only abstractly). **Medium effort, 60 min** | — |
+| 07 | unreal-plan | SETUP.md phases for porting tonight's work; the editor is not touched. **Medium effort, 60 min** | — |
 | 00 | summary | The morning briefing for the phone: per-part status, tests, what to open, doubtful spots, decisions, questions | all |
 
 Each part ends with the Akashic Records rebuilt (`node nooro/records/build.js`), so the page always holds its own
 history. The exact instructions per part are in `parts.json` (`focus`) and the `prompt-*.md` / `task-*.md` files.
 
 **Expected run time:** parts 01–05 are the heavy ones (45–100 min each). With usage-limit waits the night may not reach
-06 and 07 before 07:00. That is acceptable: they are documents, and the order puts the work that matters first.
+06 and 07 before 07:00. That is acceptable: they are documents, and the order puts the work that matters first. They
+also run at medium effort with a 60-minute limit (`effort` / `timeoutMin` in `parts.json`); everything else runs at high.
 Opus at high effort for a whole night will hit the plan's usage limits. The driver waits for the reset and never counts
 a limit as a failure.
 

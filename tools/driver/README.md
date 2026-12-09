@@ -67,7 +67,7 @@ Any other `format` or `version` is refused.
 | `templates` | Folder of the header and task files, relative to the spec file. |
 | `vars` | Path tokens: `{main}`, `{wtRoot}`, … Built in: `{repo}` `{driver}` `{specDir}` `{templates}` `{name}`, per role `{role}` `{worktree}` `{branch}`. |
 | `placeholders` | `{{NAME}}` values for the templates (UPPER_CASE; may use path tokens). Also usable as `{NAME}` in paths. |
-| `parts` | `{ file, formats?, testDefault? }`: a `vrg-driver-parts` (or `vrg-night-parts`) file: `{ id, title, paths[], test, … }`. |
+| `parts` | `{ file, formats?, testDefault? }`: a `vrg-driver-parts` (or `vrg-night-parts`) file: `{ id, title, paths[], test, … }`. A part may set its own `effort` (low, medium, high, xhigh, max), `model` and `timeoutMin`, e.g. to run cheap document parts at lower effort. |
 | `sentinel`, `smokePrompt` | The last-line word; the `-Smoke` prompt. |
 | `deadline` | `{ until: "HH:mm" }` (the `-Until` switch overrides). |
 | `retry` | `{ maxFailures, failWaitMin, limitWaitMin, finalGraceMin, limitPattern }`. A usage limit is detected by `tools\night\night-lib.ps1` (the 429 fields, "hit your … limit"; `limitPattern` only for a run that did not end normally); the driver waits until just past the named reset (`limitWaitMin` when none is named), never counts a refusal as an attempt, and stops the parts when the reset falls after their time. |
@@ -75,7 +75,7 @@ Any other `format` or `version` is refused.
 | `guard` | `{ shells, denyCommands, denyEditPaths, fence }`; a role may add `denyCommands` / `denyEditPaths`. |
 | `env` | Environment variables for the runs (path tokens allowed). |
 | `roles.<r>` | `worktree`, `branch`, `header`, `writable[]` (the fence), `addDirs[]`, `ensureDirs[]`, `signalsDone`, `waitFor`, `partsDeadlineOffsetMin`, `queue`. |
-| `roles.<r>.queue` | `{ open: [run], parts: { task, kokpit?, timeoutMin? }, close: [run] }`; a run is `{ id, nn, task, once?, final?, timeoutMin?, skipWhenOnly?, kokpit? }`. `final` only in `close`. |
+| `roles.<r>.queue` | `{ open: [run], parts: { task, kokpit?, timeoutMin? }, close: [run] }`; a run is `{ id, nn, task, once?, final?, timeoutMin?, skipWhenOnly?, kokpit?, effort?, model? }` (its own effort and model override the role's for that run only). `final` only in `close`. |
 
 Built-in placeholders: `{{TASK}}` (header only) `{{WORKTREE}}` `{{ROLE}}` `{{SENTINEL}}` `{{PART_ID}}` `{{NN}}`
 `{{TOTAL}}` `{{ATTEMPT}}` `{{PART_TITLE}}` `{{PATHS}}` `{{TEST}}`, and `{{PART_<FIELD>}}` for a part's other text
