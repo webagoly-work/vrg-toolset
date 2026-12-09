@@ -13,7 +13,7 @@ not `[x]`. `[ ]` to do · `[~]` started · `[x]` done · `[!]` blocked (say why)
 | N3 R2 wiring UI | [ ] | | | | |
 | N4 R4 Electrical | [ ] | | | | |
 | N5 R6 command surface + links | [ ] | | | | |
-| N6 R5 render + editors | [ ] | | | | |
+| N6 R5 render + editors | [x] | see git log | 00:40 | 00:46 | 0 blocker · 11 major · 13 minor · 0 withdrawn · red-teamed: 2026-12-10, 17 confirmed, 1 refuted, 0 plausible |
 | N7 R7 stack, cinema, sketch | [ ] | | | | |
 | N8 D1 account-B dig | [ ] | | | | |
 | N9 P1 synthesis | [ ] | | | | |
@@ -31,3 +31,4 @@ One line per start and per stage: date and time, what happened, anything odd.
   merged `origin/remote/2026-12` (817d87b2) cleanly as 60b65b5b instead of the Nooro branch (D-1).
 - 2026-12-10 00:35 N0 done: `npm ci`, build (92 modules), tests all green (4039 assertions, 122 suites, golden 70/70),
   census regenerated (only its commit and date changed).
+- 2026-12-10 00:46 N6 done: R5-render-editors.md + R5-redteam.md; 0 blocker · 11 major · 13 minor · 0 withdrawn; red-teamed: 2026-12-10, 17 confirmed, 1 refuted, 0 plausible. Reviews ran in parallel (all seven launched 00:40); commits follow completion order.
