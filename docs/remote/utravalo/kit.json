@@ -23,7 +23,7 @@
       "how": "Kicsomagolás a tools\\node-ba, majd a felhasználói PATH-ba." },
     { "id": "claude", "group": "base", "prio": 1, "kind": "claude", "name": "Claude Code (a legújabb stabil)",
       "url": "https://claude.ai/install.ps1", "page": "https://docs.anthropic.com/en/docs/claude-code/setup", "dir": "tools\\claude", "sizeMB": 385,
-      "how": "A szkript a hivatalos manifestből veszi a verziót és a sha256-ot, majd: claude.exe install. Első indításkor belépés." },
+      "how": "A szkript a hivatalos manifestből veszi a verziót és a sha256-ot, majd: claude.exe install. Utána a %USERPROFILE%\\.local\\bin-t a felhasználói PATH-ba teszi, és megírja a Full\\tools\\node\\claude.cmd továbbítót, mert a START menü ott keresi. Első indításkor belépés." },
     { "id": "repo", "group": "base", "prio": 1, "kind": "bundle", "name": "A repó a OneDrive VRG-offsite bundle-ből",
       "page": "https://onedrive.live.com/", "dir": "Planner_VRG_U100", "sizeMB": 0,
       "how": "A laptopon jelentkezz be a OneDrive-ba, hogy a VRG-offsite mappa leszinkronizáljon. A szkript a legújabb Planner_VRG_U100 bundle-t klónozza, majd origin = GitHub, fetch, remote/2026-12 ág." },

@@ -220,6 +220,21 @@ function Link-Git {
   & cmd.exe /c mklink /J $link $src | Out-Host
   if ($LASTEXITCODE -ne 0) { throw ('mklink /J ' + $link + ' failed') }
 }
+# "claude install" puts claude.exe in %USERPROFILE%\.local\bin without adding it to PATH, and the START menu
+# expects {full}\tools\node\claude.cmd: add the folder to the user PATH and write a 3-line shim (never overwritten).
+function Link-Claude {
+  $bin = Join-Path $env:USERPROFILE '.local\bin'
+  if (-not (Test-Path -LiteralPath (Join-Path $bin 'claude.exe'))) { Write-Host ('    no claude.exe in ' + $bin + ' yet: run "claude install", then this again'); return }
+  Add-UserPath $bin
+  $shim = Join-Path $full 'tools\node\claude.cmd'
+  if (Test-Path -LiteralPath $shim) { Write-Host ('    ' + $shim + ' is already there, left as it is'); return }
+  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $shim) | Out-Null
+  $lines = @('@echo off',
+    'rem Utravalo shim: the START menu expects {full}\tools\node\claude.cmd; "claude install" puts claude.exe in %USERPROFILE%\.local\bin.',
+    '"%USERPROFILE%\.local\bin\claude.exe" %*')
+  [IO.File]::WriteAllText($shim, (($lines -join "`r`n") + "`r`n"), [Text.Encoding]::ASCII)
+  Write-Host ('    shim written: ' + $shim)
+}
 
 function Resolve-Source($it) {
   if ($it.gh) {
@@ -360,6 +375,7 @@ foreach ($it in $items) {
         $exe = Join-Path $dest 'claude.exe'
         Copy-Item -LiteralPath $f -Destination $exe -Force
         if (Ask 'Run "claude install" now?') { & $exe install }
+        Link-Claude
       }
     }
     Refresh-Path
