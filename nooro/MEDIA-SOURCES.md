@@ -14,20 +14,74 @@ SCP antimemetics; the noosphere as a word; whale-fall as a natural fact; *Founda
 Sample (*The Matrix Awakens*). The home PC's `IDEAS-LAYERS.md` was not readable here, so a source below may
 already be in it.
 
-## Shortlist: the ten closest fits
+## Shortlist: the ten closest fits, with the Founder's influence weights
 
-| # | Source | Medium | Nooro element it feeds |
-|---|--------|--------|------------------------|
-| 1 | Michael Ende, *The Neverending Story* (1979) | novel | the whole realm; the Fifth; Painted pillars; Ashfields |
-| 2 | Stanisław Lem, *Solaris* (1961) / Tarkovsky (1972) | novel, film | chroma scenes, ghosts, memory upload |
-| 3 | *Journey* (thatgamecompany, 2012) | game | the Other walker; the dunes; wordless meeting |
-| 4 | *Sky: Children of the Light* (thatgamecompany, 2019) | game | ghosts replaying a life as gestures |
-| 5 | Ursula K. Le Guin, *The Lathe of Heaven* (1971) | novel | the creation engine; will; unintended results |
-| 6 | Philip Pullman, *His Dark Materials* (Dust) | novels | chroma sand as conscious matter |
-| 7 | *Coco* (Pixar, 2017): the "final death" | film | Hearths (go out when the last one forgets) |
-| 8 | Borges, "Tlön, Uqbar, Orbis Tertius" (1940) | story | Forward shadows; ideas that become objects (hrön) |
-| 9 | *Infinite Craft* (Neal Agarwal, 2024) | web game | combinatory creation without a fixed catalogue |
-| 10 | Falling-sand lineage: *Noita*, Sandspiel | games, tech | the sand as a real simulation |
+**Influence** (the Founder, 2026-12-09) is not how much the idea is liked but how much weight the source should have on
+Nooro's presence overall, out of 10. The Founder's notes are kept in their words; the longer entries below are written
+to follow them.
+
+| # | Source | Medium | Influence | Founder's note |
+|---|--------|--------|:---:|----------------|
+| 8 | Borges, "Tlön, Uqbar, Orbis Tertius" (1940) | story | **9** | awesome fit for creation |
+| 9 | *Infinite Craft* (Neal Agarwal, 2024) | web game | **9** | amazing fit; keep the language side too: words should become as much part of the engine as gestures and movements (secondary for now); a sophisticated seeded generator that connects to words and meaning could link the two |
+| 2 | Lem, *Solaris* (1961) / Tarkovsky (1972) | novel, film | **8** | chroma sand malleable, on the edge between dunes of sand and a slowly waving ocean; a changing chroma often becomes more water-like to form, re-form or reset |
+| 6 | Pullman, *His Dark Materials* (Dust) | novels | **8** | great mechanics inspiration |
+| 10 | Falling-sand lineage, *Noita*, Sandspiel, and cellular automata | games, tech | **8** | great base, also for a simpler representation of the whole land beside the Unreal build; deeper research done: `docs/research/2026-12-09_cellular-automata.md` |
+| 1 | Ende, *The Neverending Story* (1979) | novel | **7** | generally cool mash |
+| 4 | *Sky: Children of the Light* (2019) | game | **6** | especially the focus on vocabulary for the creation engine |
+| 3 | *Journey* (2012) | game | **5** | good elements; a more abstract, indirect inclusion preferred |
+| 5 | Le Guin, *The Lathe of Heaven* (1971) | novel | **4** | the best part would be a revised version of its mechanics |
+| 7 | *Coco* (Pixar, 2017) | film | **3** | keep it vague, ours is original enough |
+
+## The ten in depth (ordered by influence)
+
+**Borges, "Tlön, Uqbar, Orbis Tertius" (9/10).** An invented world whose philosophy is pure idealism: things exist as
+perceived. One of its languages has no nouns, only verbs ("it moons"); lost objects are duplicated by expectation
+(*hrönir*); things fade when no one attends to them (a doorway lasted as long as a beggar visited it); at the end Tlön's
+objects enter our world. *For Nooro's creation:* the citable foundation of the engine's rule that patterns, shapes and
+motions are the vocabulary, not nouns; expectation as a creative force (Hope cairns, Forward shadows); attention as
+existence (the Attended Garden). Leave out the ending: Nooro does not leak into the world.
+
+**Infinite Craft (9/10).** Two items combine; an unseen pair is invented by a language model once, then fixed for
+everyone; a first find is announced. *For Nooro:* "invent once, fix for good" and the first-discovery mark in the sand.
+**Words join gestures (the Founder's note):** a traveller can draw, move *and* say or write a word; all three feed one
+seeded generator. Sketch: each input becomes a feature vector (a gesture's curvature, speed and closure; a word's
+meaning as a small embedding or a hand-made semantic tag set; a movement's path); the vectors are combined and hashed
+into a seed; the seed picks primitives, forming order and motion from the result grammar. Same inputs, same result;
+near inputs, related results; meaning keeps words that mean alike close in result space. Secondary in order, but the
+generator should be built with the word input in mind from the start.
+
+**Solaris (8/10).** An ocean that reads minds and builds forms from memory: visitors, and vast short-lived structures
+catalogued and never understood. **The Founder's direction:** chroma sand lives on the edge between dune and ocean. At
+rest it is sand; when it changes it turns water-like, flowing and waving, to form, re-form or reset, then settles back
+into grains. Technique: MLS-MPM with a sand law that slides to a fluid law (see the CA note, 2.6), or a grid fluid for
+the colour flow. Also from Solaris: the catalogue tone for the Journal, and the weight of a memory given a body.
+
+**Pullman's Dust (8/10).** Particles of consciousness that gather where understanding grows and drain away where it is
+lost; visible only through the amber spyglass; angels are condensed Dust. *Mechanics to take:* chroma grains drawn to
+attention and understanding (an attention layer in the land CA steers them); a "lens" that shows the grain flows the
+eye does not see; the whales as condensed sand; a slow loss of grains through wounds in the realm (the Fifth's work).
+
+**Falling sand and cellular automata (8/10).** The sand as a rule-driven system instead of scripts, and the base of the
+simple whole-land view. See `docs/research/2026-12-09_cellular-automata.md` for the families, a layered land-CA sketch
+and 25 codebases (now also collected in the Data Vault).
+
+**The Neverending Story (7/10).** A realm that exists because people imagine; the Nothing; lies as hollow things; a
+world regrown from a single grain of sand; Goab, the Desert of Colours; each wish costing a memory; the City of the Old
+Emperors, where those who wished away all memory can no longer want. Taken as a mash of motifs, not a structure.
+
+**Sky: Children of the Light (6/10).** Relive a ghost's memory, learn its gesture. **The weight is on vocabulary:** the
+gestures a traveller learns from ghosts become strokes in the creation engine's vocabulary, so meeting ghosts is how the
+vocabulary grows.
+
+**Journey (5/10).** Taken abstractly and indirectly: presence without a channel, company that is felt rather than
+shown, a story told by walls. No robed figure, no summit, no chirp; the Other walker's footprints are enough.
+
+**The Lathe of Heaven (4/10).** A revised version of its mechanics only: intention shapes the sand, and forcing it gives
+a literal, sideways answer, while an unforced, confident stroke gives a cohesive one. The novel's world and catastrophes
+stay out.
+
+**Coco (3/10).** Kept vague. Hearths stand on their own; the overlap is noted only so that nothing in Nooro imitates it.
 
 ## Literature and philosophy
 
