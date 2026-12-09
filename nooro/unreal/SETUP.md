@@ -94,6 +94,8 @@ Then, one session each, roughly:
 | P4 | whales and whale-fall | a whale model from Fab, plus my script material; the ribs built from code |
 | P5 | the Fifth, the Unwatched Field, time eddies, the dream | post-process, plus logic that tracks where you look |
 | P6 | underfoot finds, daydreams, the Journal | text and splines in the sand; switching material looks |
+| P7 | the city in RAM (qntm), laid over Epic's City Sample | task in `RAM-CITY.md`; needs a strong machine (64 GB RAM) |
+| P8 | the creation engine: casting by gesture, combinatory creation | direction in `nooro/CREATION-ENGINE.md`; the "will" session comes first |
 
 ## Low-end settings (set through the editor once connected)
 

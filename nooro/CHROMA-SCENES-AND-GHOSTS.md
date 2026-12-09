@@ -57,16 +57,18 @@ the next. No words, no sound: everything is in movement and gesture.
 - **Rules.** Silent; they never look at you directly; they walk through pillars; a crossing that ends in an
   embrace leaves a hearth's spark.
 
-## The reference scene: two ghosts at a lake (Founder, 2026-12-09)
+## An example: two ghosts at a lake (Founder, 2026-12-09)
 
-Bundles 2 and 3 meet here, and this scene is how every scene forms.
+**Only an example.** The Founder's word (2026-12-09): do not build the engine around this one scene. What carries over
+is the *order of forming* (steps 2–5) and the two rules below; the lake, the ghosts and the meeting are one
+illustration of them. The engine that matters is the creation engine: `nooro/CREATION-ENGINE.md`.
 
 1. **Approach.** Two ghosts appear some way apart and walk toward each other.
 2. **The big movement.** As the distance closes, the sand between them starts to swirl like chroma. First the
    largest shape: the lake's hollow sinks and deepens.
 3. **Soft surroundings.** Soft environmental shapes rise around it: the banks, low mounds, a shore line.
 4. **Casting moulds (kiöntőformák).** A wind moves sand into invisible moulds and slowly fills them, so each detail
-   appears by filling up its own form. This is the general rule for how any visual detail takes shape in a scene.
+   appears by filling up its own form. This is how any visual detail takes shape in any scene.
 5. **The moving things.** Near the end, worm- or tentacle-like strands (the Edge of Tomorrow bundles) dig quickly
    across the sand to where the scene's moving parts belong, and morph into them: ripples on the water, reeds, a
    bird.
