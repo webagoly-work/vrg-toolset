@@ -94,4 +94,4 @@ wanders.
 
 The Founder wants a way for people to upload memories of any kind (a photo, a voice note, a text, a place) into
 Nooro, where each is kept and expressed in some form: a chroma scene, a ghost's gesture, an underfoot find.
-That is developed in its own session; its design lands in `nooro/MEMORY-UPLOAD.md`.
+That is developed in its own session; its design is in `nooro/MEMORY-UPLOAD.md` (drafted 2026-12-09, awaiting approval).
