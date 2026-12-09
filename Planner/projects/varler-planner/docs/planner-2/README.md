@@ -189,3 +189,36 @@ It also lists the tests that pin its behaviour, so the rebuild can prove parity.
 
 **Next:** P1, family 1 (Core & model), then family 2 (Workflow & wiring). Each family review is filed as
 `docs/planner-2/review/R<n>-<family>.md`, and its red-team answer as `R<n>-redteam.md` in the same folder.
+
+## 7. The P1 fork map (parallel local windows, 2026-12-09)
+
+The Founder runs P1 as parallel windows in the local H: checkout. **W0 coordinates and goes first.** It merges this
+work into `main`, builds once and regenerates the census. The review windows then run side by side. Each one writes
+only its own two files, and none builds or changes code.
+
+| Window | Scope (census families) | Source lines | Files |
+|---|---|---:|---|
+| W0 | coordinator: merge, baseline, census, status table below, later P3 | — | this README §7 |
+| R1 | Core & model + Interaction (`00*`, `01`, `02`, `03`, `11b`, `08-interaction`) | 2 732 | `review/R1-core-model.md` |
+| R2 | Workflow & wiring, the in-app half (`08c`…`08oh`) | 2 854 | `review/R2-wiring-ui.md` |
+| R3 | The wiring engine `tools/baseline/` (25 files), bundled into the Planner | 3 859 | `review/R3-wiring-engine.md` |
+| R4 | Electrical domain (`05-totals`, `05h`…`05x`, `06a`, `06b`, `10`, `10b`) | 4 831 | `review/R4-electrical.md` |
+| R5 | Rendering & views + Surface editors (`04`, `05z*`, `06c`…`06e`, `05b`, `06-`, `06f`, `07-`) | 4 206 | `review/R5-render-editors.md` |
+| R6 | The command surface: Actions, shell & UI chrome + Links & devices (`05c`…`05e`, `09`, `11*`, `12`, `13`, `05f`, `05g`, `07a`…`07e`, `08b`) | 4 756 | `review/R6-command-surface.md` |
+| R7 | BRIDGE stack & layers + Cinema & villany + Sketch import, slab, req, preview (`05l`…`05o`, `08r*`, `08s`, `08ca`, `08cb`, `08p`, `08q`, `05y`) | 3 549 | `review/R7-stack-cinema-sketch.md` |
+| D1 | the dig: account B's local transcripts and worktrees, for the three passes and the PCB router (§2a) | — | `review/D1-account-b-dig.md` |
+
+Each R window also writes `R<n>-redteam.md` (template in `review/TEMPLATE.md`).
+
+**Status:**
+
+| Window | Review | Red team | Notes |
+|---|---|---|---|
+| R1 | | | |
+| R2 | | | |
+| R3 | | | |
+| R4 | | | |
+| R5 | | | |
+| R6 | | | |
+| R7 | | | |
+| D1 | | — | |
