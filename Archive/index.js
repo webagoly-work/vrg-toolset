@@ -4,6 +4,33 @@ window.VRG_ARCHIVE = {
  "about": "The VRG Artifact Archive: every one-shot interactive HTML page Claude made (published claude.ai artifacts and local one-off pages). Edit here or use node Archive/archive.js add; then node Archive/archive.js build. files/<id>.html = the saved copy; url = the live artifact; localPath = a page kept where it is.",
  "items": [
   {
+   "id": "vrg-mobile-tokenek-gyorspanel",
+   "title": "Tokenek és Gyorspanel (VRG Mobile M76, M77)",
+   "created": "2026-12-09",
+   "updated": "2026-12-09",
+   "lang": "hu",
+   "vrg": true,
+   "group": "VRG Mobile",
+   "kind": "tool",
+   "summary": "A preview of two VRG Mobile features: Tokenek (Claude Code token use on the paired PC, live: today's total, hourly bars, session cards with context fill), the home-screen widget, and the Gyorspanel (every feature, web app and PC START tool on one panel; search and pins work). Sample figures.",
+   "purpose": "To show what M76 Tokenek and M77 Gyorspanel look like before the phone check.",
+   "context": [
+    "The Founder asked for live token usage on the phone, as an app feature or a home-screen widget, and for all the tools on one panel",
+    "Built in a cloud session on branch ccr-aeafc096-b5o3me (commit 534d320); the Actions APK build passed; the phone check is still open"
+   ],
+   "tags": [
+    "mobile",
+    "tokens",
+    "widget",
+    "quick-panel",
+    "claude-code",
+    "preview",
+    "interactive"
+   ],
+   "file": "files/vrg-mobile-tokenek-gyorspanel.html",
+   "url": "https://claude.ai/artifact/JbkBYPsHtCfZsLyabhPoo9"
+  },
+  {
    "id": "matter-hub-placement",
    "title": "Matter Hub Placement",
    "created": "2026-12-06",

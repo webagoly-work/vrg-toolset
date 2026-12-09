@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tokenek és Gyorspanel</title>
+<meta name="claude:search" content="A preview of two VRG Mobile phone features: Tokenek, a live view of Claude Code token use with hourly bars and session cards, and Gyorspanel, a quick-access panel with pins and one search, plus the home-screen widget that joins them. Three phone mock-ups in a deep-water teal palette; the panel's search and pins work. Also called a token meter, usage widget or app launcher panel.">
+<style>
+/* VOICE: a shipped-product preview, calm and exact, Hungarian like the app.
+   IDEA: the phone itself on the desk: three handsets showing the screens as they ship.
+   PICTURE: three phone frames side by side: Tokenek screen, home screen with the widget, Gyorspanel (search and pins work).
+   COLOUR and TYPE: Mélyviz, the app's own palette: abyss ground, glow teal, sand and coral for warnings; Barlow + JetBrains Mono.
+   LAYOUT: title band, the three phones in a row (stacked on a phone), then a short how-it-works and the limits. */
+:root{color-scheme:light dark;--bg:light-dark(#e6eef1,#020b11);--ink:light-dark(#08202b,#e6eef3);--muted:light-dark(#4c6370,#a9b7c4);
+ --abyss:#041019;--deep:#071c28;--surface:#0c2230;--line:#1d3a4a;--glow:#3fe0d0;--glowdim:#1f7d78;--sand:#f5b94a;--coral:#ff7a6a;--pink:#ff7a9a;--sink:#e6eef3;--smut:#a9b7c4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Barlow",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(32px,4.4vw,50px)/1.05 "Barlow Condensed","Barlow",sans-serif;margin:0 0 10px;text-wrap:balance}
+h2{font:700 24px/1.2 "Barlow Condensed","Barlow",sans-serif;margin:0 0 10px}
+.lede{max-width:68ch;color:var(--muted);margin:0}
+.phones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2.4vw,32px);align-items:start;margin-top:28px}
+@media(max-width:900px){.phones{grid-template-columns:minmax(0,1fr)}.phone{max-width:380px;margin:0 auto;width:100%}}
+.cap{font-weight:600;margin:0 0 8px;text-align:center}
+.phone{background:#000;border-radius:34px;padding:10px;box-shadow:0 18px 40px -18px #0009,inset 0 0 0 2px #26323a}
+.scr{background:linear-gradient(#0a2a36,var(--deep) 30%,var(--abyss));border-radius:26px;height:640px;overflow:hidden;position:relative;color:var(--sink);font-size:14px;display:flex;flex-direction:column}
+.bar{display:flex;justify-content:space-between;padding:8px 18px 4px;font:12px "JetBrains Mono",monospace;color:var(--smut)}
+.top{display:flex;align-items:center;gap:8px;padding:6px 14px 10px}
+.top b{font:700 20px "Barlow Condensed",sans-serif;flex:1}
+.chip{border:1px solid var(--line);border-radius:99px;padding:4px 10px;font-size:11px;color:var(--sink);background:none}
+.body{padding:0 14px 14px;overflow-y:auto;flex:1}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+.ro{font:11px "JetBrains Mono",monospace;color:var(--smut)}
+.big{font:700 34px/1.05 "Barlow Condensed",sans-serif;color:var(--glow)}
+.kinds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));text-align:center;margin-top:10px;font-size:12px}
+.kinds small{display:block;color:var(--smut);font-size:10px}
+.hours{display:flex;align-items:flex-end;gap:2px;height:56px;margin-top:12px}
+.hours i{flex:1;background:var(--glowdim);border-radius:1px}.hours i.now{background:var(--glow)}
+.ticks{display:flex;justify-content:space-between;font:9px "JetBrains Mono",monospace;color:var(--smut)}
+.note{font-size:11px;color:#6f8796;margin:6px 0 0}
+.sec{font-size:11px;letter-spacing:.04em;color:var(--glowdim);margin:16px 0 6px}
+.sess{margin-bottom:8px;padding:10px}
+.meter{height:6px;background:var(--line);border-radius:3px;flex:1;overflow:hidden}.meter i{display:block;height:100%;border-radius:3px}
+.mrow{display:flex;align-items:center;gap:8px;margin-top:6px}
+.home{background:radial-gradient(120% 70% at 30% 10%,#123d52,#05141d 70%)}
+.widget{margin:18px 12px;background:#041019f0;border:1px solid #3fe0d055;border-radius:14px;padding:10px}
+.wtop{display:flex;align-items:center;gap:6px}
+.wtop .h{color:var(--glow);font-weight:700;font-size:15px}.wtop .d{color:var(--smut);font-size:11px}
+.bolt{width:44px;height:44px;border-radius:8px;background:var(--surface);display:grid;place-items:center;font-size:20px;flex:none;border:0;color:var(--sink);cursor:pointer}
+.slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:8px}
+.slots span{background:var(--surface);border-radius:8px;text-align:center;padding:6px 2px;font-size:10px;line-height:1.3}
+.slots span b{display:block;font-size:16px;font-weight:400}
+.apps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 6px;padding:10px 18px;text-align:center;font-size:11px;color:var(--smut)}
+.apps i{display:block;width:46px;height:46px;margin:0 auto 4px;border-radius:14px;background:#ffffff14}
+.search{width:100%;font:16px "Barlow",sans-serif;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--abyss);color:var(--sink);margin-top:8px}
+.search:focus{outline:2px solid var(--glow);outline-offset:1px}
+.strip{display:flex;align-items:center;gap:10px;margin-top:4px;padding:8px 10px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+.tile{background:none;border:0;color:var(--sink);border-radius:10px;padding:8px 2px;min-height:64px;font:11px/1.25 "Barlow",sans-serif;cursor:pointer}
+.tile:hover,.tile:focus-visible{background:#ffffff10;outline:none}
+.tile b{display:block;font-size:20px;font-weight:400;margin-bottom:3px}
+.tile.pin b::after{content:"★";font-size:9px;color:var(--sand);vertical-align:top;margin-left:2px}
+.toast{position:absolute;left:12px;right:12px;bottom:12px;background:#000c;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:12px;opacity:0;transition:opacity .25s}
+.toast.on{opacity:1}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,36px)}
+@media(max-width:800px){.how{grid-template-columns:minmax(0,1fr)}}
+.how p,.how li{color:var(--muted);margin:0 0 8px}.how ul{padding-left:18px;margin:0}
+.sample{font-size:13px;color:var(--muted);text-align:center;margin:14px 0 0}
+code{font:13px "JetBrains Mono",monospace;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700&family=Barlow+Condensed:wght@700&family=JetBrains+Mono&display=swap">
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Tokenek és Gyorspanel a VRG Mobile-ban</h1>
+<p class="lede">Két új funkció (M76, M77, 2026-12-09): a Claude Code tokenhasználata a párosított PC-ről élőben, egy kezdőképernyő-widget, és egy panel, amelyen minden eszköz egy koppintásra van. A jobb oldali telefonon a kereső és a rögzítés (hosszú nyomás, vagy jobb klikk) működik.</p>
+
+<div class="phones">
+ <section><p class="cap">Tokenek</p><div class="phone"><div class="scr">
+  <div class="bar"><span>14:32</span><span>▲ 82%</span></div>
+  <div class="top"><b>Tokenek</b><button class="chip" type="button">⟳ Frissítés</button></div>
+  <div class="body">
+   <div class="ro">VRG-LAPTOP · élő, 5 másodpercenként</div>
+   <div class="card" style="margin-top:8px">
+    <div class="ro">MA · 2026-12-09</div>
+    <div class="big">12,4 M token</div>
+    <div>~3 250 Ft · $8.91</div>
+    <div class="ro" style="margin-top:2px">3 munkamenet · cache 87% · opus-5-5, sonnet-5-5</div>
+    <div class="kinds" id="kinds"></div>
+    <div class="hours" id="hours" role="img" aria-label="Óránként; a legtöbb 11 órakor: 2,1 M."></div>
+    <div class="ticks"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+   </div>
+   <p class="note">Becslés API-listaáron; az előfizetés nem tokenenként fizet.</p>
+   <div class="sec">FUTÓ MUNKAMENETEK (2)</div>
+   <div id="sess"></div>
+  </div>
+ </div></div></section>
+
+ <section><p class="cap">Kezdőképernyő-widget</p><div class="phone"><div class="scr home">
+  <div class="bar"><span>14:32</span><span>▲ 82%</span></div>
+  <div class="widget">
+   <div class="wtop"><div style="flex:1"><div class="h">Ma: 12,4 M token · ~3 250 Ft</div><div class="d">2 fut · kontextus 71% · 1 perce</div></div>
+    <button class="bolt" type="button" aria-label="Gyorspanel" id="wbolt">⚡</button></div>
+   <div class="slots" id="slots"></div>
+  </div>
+  <div class="apps"><span><i></i>Telefon</span><span><i></i>Üzenetek</span><span><i></i>Kamera</span><span><i></i>Térkép</span>
+   <span><i></i>Naptár</span><span><i></i>Fotók</span><span><i></i>Claude</span><span><i style="background:#3fe0d033"></i>VRG Mobile</span></div>
+ </div></div></section>
+
+ <section><p class="cap">Gyorspanel</p><div class="phone"><div class="scr">
+  <div class="bar"><span>14:32</span><span>▲ 82%</span></div>
+  <div class="top"><b>Gyorspanel</b></div>
+  <div class="body">
+   <div class="card strip"><span style="font-size:18px">🪙</span><div style="flex:1"><div>Ma: 12,4 M token · ~3 250 Ft</div><div class="ro">2 fut · kontextus 71% · 1 perce</div></div><span>›</span></div>
+   <input class="search" id="q" type="search" placeholder="Keresés: funkció, alkalmazás, PC eszköz…" aria-label="Keresés a Gyorspanelen">
+   <div id="panel"></div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+ </div></div></section>
+</div>
+<p class="sample">Minta adatok: a számok és a munkamenetek kitaláltak, a képernyők felépítése a megépített appé.</p>
+</div></header>
+
+<section class="band" style="background:light-dark(#d8e4e8,#041019)"><div class="wrap how">
+ <div><h2>Honnan jönnek a számok</h2>
+  <p>A PC reléje (<code>relay-tokens.js</code>) a <code>tokens.list</code> kérésre válaszol: a mai napot minden Claude Code naplóból (az alügynökökét is) összeszámolja, minden üzenetet egyszer, modellenként és óránként, a futó munkameneteket pedig a Munkamenet-figyelő számaival adja.</p>
+  <p>Csak párosított telefonnak, csak olvasva; útvonal, válasz és prompt nem megy át, csak a munkamenet címe.</p></div>
+ <div><h2>Mikor frissül</h2>
+  <ul><li>Nyitott Tokenek képernyőn 5 másodpercenként.</li><li>Egyébként percenként, amíg a relé kapcsolódik.</li>
+  <li>A widget minden új összegzésnél és rögzítésnél újrarajzol; csukott appal megáll, és a kor („12 perce”) mutatja, mennyire régi. 5 perc után szürke.</li></ul></div>
+ <div><h2>Amit nem lát</h2>
+  <ul><li>Felhős munkamenetek (claude.ai/code) és a Claude app csevegései: nem a PC-re írnak.</li>
+  <li>Az előfizetés saját keretének százaléka.</li><li>A költség becslés API-listaáron.</li></ul>
+  <p style="margin-top:8px">Állapot: BETA, a telefonos ellenőrzés hátravan (<code>docs/mobile/WP/M76.md</code>, <code>M77.md</code>).</p></div>
+</div></section>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kinds=[['bemenet','41,2 e'],['kimenet','612 e'],['cache írás','1,1 M'],['cache olvasás','10,6 M']];
+document.getElementById('kinds').innerHTML=kinds.map(([l,v])=>`<div>${v}<small>${l}</small></div>`).join('');
+const hrs=[0,0,0,0,0,0,0,0,.18,.55,.8,1,.62,.3,.74,.4,0,0,0,0,0,0,0,0];
+document.getElementById('hours').innerHTML=hrs.map((f,i)=>`<i class="${i===14?'now':''}" style="height:${Math.max(f,.03)*100}%"></i>`).join('');
+const sess=[{t:'Tokenfigyelő widget a telefonra',m:'opus-5-5 · vrg-toolset · ccr-aeafc096 · A:534d320a',k:'8,9 M token · ~2 410 Ft · 14 kérés · vár: Bash',p:71},
+ {t:'Planner nézetek javítása',m:'sonnet-5-5 · Planner_VRG_U100 · main · B:1f2e3d4c',k:'3,1 M token · ~690 Ft · 6 kérés',p:38}];
+const col=p=>p>=80?'var(--coral)':p>=60?'var(--sand)':'var(--glow)';
+document.getElementById('sess').innerHTML=sess.map(s=>`<div class="card sess"><div style="display:flex;gap:6px"><span style="color:var(--glow)">●</span><b style="flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.t)}</b><span class="ro">fut</span></div>
+ <div class="ro" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.m)}</div><div style="font-size:12px;color:var(--smut)">${esc(s.k)}</div>
+ <div class="mrow"><div class="meter"><i style="width:${s.p}%;background:${col(s.p)}"></i></div><span class="ro" style="font-size:10px">kontextus ${s.p}%</span></div></div>`).join('');
+
+const F=[['Vezérlés',[['launch','▶','Indítópult'],['drop','⇅','Átadás'],['screen','▣','Képernyő'],['airdeck','🖱','Légegér'],['mezo','◈','Mező'],['review','⚖','Átnézés'],['pcwin','🗁','PC ablak']]],
+ ['Kapcsolat',[['pair','▣','Párosítás'],['net','📶','Hálózat'],['claude','✶','Claude'],['tokens','🪙','Tokenek'],['pager','📟','Csipogó'],['radar','◎','Radar']]],
+ ['Munka',[['sketch','📐','Sketcher'],['notebook','📓','Füzet'],['weather','⛅','Időjárás'],['map','🗺','Térkép'],['ports','⌘','Localhost'],['notes','✎','Jegyzetek'],['archive','🗂','Archívum'],['pulse','📈','Haladás']]],
+ ['Webalkalmazások',[['a:planner','▤','Planner'],['a:calc-general','▤','Általános'],['a:calc-led','▤','LED'],['a:inventory','▤','Készlet']]],
+ ['A PC: Eszközök',[['pc:1','▶','Kódváros'],['pc:2','▶','Kapu'],['pc:3','▶','MindMap']]]];
+const all={};F.forEach(([g,it])=>it.forEach(([k,gl,l])=>{const key=k.includes(':')?k:'f:'+k;all[key]={key,gl,l,g}}));
+let pins=['f:sketch','f:notebook','f:tokens','f:claude','f:launch','f:drop','f:weather','a:calc-general'];
+try{const s=JSON.parse(localStorage.getItem('vrg-preview-pins'));if(Array.isArray(s))pins=s.filter(k=>all[k])}catch(e){}
+const fold=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+const tile=it=>`<button class="tile${pins.includes(it.key)?' pin':''}" type="button" data-k="${esc(it.key)}" title="Hosszú nyomás: rögzítés"><b>${it.gl}</b>${esc(it.l)}${it.key.startsWith('pc:')?' ⇢':''}</button>`;
+const sec=(t,items)=>`<div class="sec">${esc(t.toUpperCase())}</div><div class="grid">${items.map(tile).join('')||'<span class="ro">Nincs találat.</span>'}</div>`;
+const q=document.getElementById('q');
+function render(){
+ const w=fold(q.value.trim()).split(/\s+/).filter(Boolean);let h='';
+ if(w.length){const hit=[...pins.map(k=>all[k]),...Object.values(all).filter(i=>!pins.includes(i.key))].filter(i=>w.every(x=>fold(i.l+' '+i.g+' '+i.key).includes(x)));h=sec(`Találatok (${hit.length})`,hit)}
+ else{h=sec('Rögzített',pins.map(k=>all[k]));F.forEach(([g,it])=>h+=sec(g,it.map(([k])=>all[k.includes(':')?k:'f:'+k])))}
+ document.getElementById('panel').innerHTML=h;
+ document.getElementById('slots').innerHTML=pins.filter(k=>!k.startsWith('pc:')).slice(0,5).map(k=>`<span><b>${all[k].gl}</b>${esc(all[k].l)}</span>`).join('');
+}
+const toast=document.getElementById('toast');let tt;
+const say=m=>{toast.textContent=m;toast.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toast.classList.remove('on'),1800)};
+function togglePin(k){pins=pins.includes(k)?pins.filter(x=>x!==k):pins.length<16?[...pins,k]:pins;try{localStorage.setItem('vrg-preview-pins',JSON.stringify(pins))}catch(e){}render();say(pins.includes(k)?'Rögzítve: '+all[k].l:'Levéve: '+all[k].l)}
+const panel=document.getElementById('panel');let press,long=false;
+panel.addEventListener('pointerdown',e=>{const b=e.target.closest('.tile');if(!b)return;long=false;press=setTimeout(()=>{long=true;togglePin(b.dataset.k)},550)});
+['pointerup','pointerleave','pointercancel'].forEach(t=>panel.addEventListener(t,()=>clearTimeout(press)));
+panel.addEventListener('click',e=>{const b=e.target.closest('.tile');if(!b||long)return;const it=all[b.dataset.k];say(it.key.startsWith('pc:')?'Indítás a PC-n: '+it.l+'…':'Megnyitás: '+it.l)});
+panel.addEventListener('contextmenu',e=>{const b=e.target.closest('.tile');if(!b)return;e.preventDefault();clearTimeout(press);if(!long)togglePin(b.dataset.k);long=true});
+q.addEventListener('input',render);
+document.getElementById('wbolt').addEventListener('click',()=>{q.focus();say('A widget ⚡ gombja a Gyorspanelt nyitja')});
+render();
+}
+</script>
+</body>
+</html>
