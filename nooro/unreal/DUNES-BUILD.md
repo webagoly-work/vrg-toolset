@@ -26,14 +26,16 @@ Built 2026-12-09 on the travel laptop (UE 5.8.4, RTX 4050 Laptop 6 GB, 16 GB RAM
 | Sun | `Sun` (Directional Light) | pitch −5.4°, yaw 160.7°, 8 lux, warm tint, atmosphere sun light |
 | Sky and air | `SkyAtmosphere`, `SkyLight` (real-time capture), `HeightFog`, `Nooro_PostProcess` | fog in night ink (0.07, 0.08, 0.115) with coral directional inscattering (1, 0.52, 0.34); manual exposure, bias 1 |
 | The traveller | `BP_NooroWalk` (spline, 736 points, 3737 m), `BP_NooroTraveller` (DefaultPawn), `BP_NooroGameMode`, `NooroStart` | the walk is `walk_ueXY_m` sampled every 5 m, ground-traced, eye 1.7 m, smoothed over ~45 m. The pawn drifts at 1.4 m/s; **F** toggles free flight (DefaultPawn: WASD/QE + mouse, 60 m/s); on landing it rejoins the walk at the nearest point. **I** opens the Ideas panel with a mouse cursor |
-| Ideas | `NooroIdeas` (MPC, `<id>_On` and `<id>_Opacity` × 19 ideas), `WBP_NooroIdeas` | one switch and one opacity slider per idea of `index.html` (list in `build/nooro-ideas.json`); the panel writes them to `NooroIdeas` every frame. Nothing reads them yet |
+| Ideas | `NooroIdeas` (MPC, `<id>_On` and `<id>_Opacity` × 19 ideas), `WBP_NooroIdeas` | one switch and one opacity slider per idea of `index.html` (list in `build/nooro-ideas.json`); the panel writes them to `NooroIdeas` every frame while it is open (a collapsed widget does not tick; the values stay as last set). Layout (step5d): per idea a switch and the name on one line, the slider under it at full width; the panel runs the screen's full height, 380 px wide. Nothing reads the values yet |
 
 Checked in Play-In-Editor: the traveller spawns and moves along the walk; the panel is created (collapsed);
 `NooroIdeas.dream_On` reads 1. **F and I checked 2026-12-09** (SlateInspector: Click the viewport splitter `sp4`,
 then PressKey; `build/probe_keys.py` reads the pawn's `Flying` / `PanelOpen` and the panel's visibility): the walk
 moves at 1.4 m/s; F sets Flying and the pawn holds still in the air; F again lands it and it walks on from the
-nearest walk point; I shows the panel (19 ideas) with the cursor, I again hides it. **Flaw seen:** in the panel each
-slider is drawn across its idea's name; give the names and the sliders separate columns.
+nearest walk point; I shows the panel (19 ideas) with the cursor, I again hides it. The panel's sliders first ran
+across the idea names; `step5d_layout.py` fixed that the same day (in place: widgets moved, not recreated, so the
+variables and the step5c graph stay). `build/probe_panel.py set|read` checks the panel in PIE with it open: setting
+Dream entry's slider to 0.3 and its switch off gives `dream_Opacity` 0.3, `dream_On` 0, other ideas untouched.
 
 ## Frame rate after the AMD driver (2026-12-09)
 
@@ -92,13 +94,13 @@ Lumen and VSM on despite "ray tracing off". `r.RayTracing=False` recompiles shad
 1. `step1_level.py` (new level) → Landscape import by hand (Landscape mode → Import from File →
    `Import/nooro-dunes-4033.r16`, 2×2 sections, 32×32 components, Import) → `step2_env.py`.
 2. `step3_material.py`, `step4c_traveller.py`, `step5a_ideas.py`, `step5b_widget.py`, `step5c_logic.py`,
-   `step6_save.py`. `view.py x y h yaw pitch` places the editor camera; `fps.py <preset>` measures in PIE.
+   `step5d_layout.py`, `step6_save.py`. (`step5b` deletes and recreates the widget: rerun `step5c` and `step5d` after
+   it.) `view.py x y h yaw pitch` places the editor camera; `fps.py <preset>` measures in PIE.
 
 The `.r16` importer in UE 5.8 reads a same-named `.json` beside it and needs `width`, `height` and `bpp`;
 `make-heightmap.js` now writes them.
 
 ## Next
 
-- Fix the Ideas panel layout (names and sliders overlap).
 - Tune `Ripple` (stripes are strong under a 5° sun) and the fog.
 - Then P2 (Access Point pillars).
