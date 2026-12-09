@@ -60,6 +60,41 @@ Provisional on them: `review/R5-render-editors.md` §4–§6 and everything N9�
    - B: keep today's behaviour: autosave writes the live edits, so a crash commits them.
    - C: pause autosave while a session is open; a crash loses the session's edits.
 
+### N7 · R7 (`review/R7-stack-cinema-sketch.md`): its §7 questions, all assumed A
+
+Provisional on them: `review/R7-stack-cinema-sketch.md` §4–§6 and everything N9–N12 builds on this family. Final D-numbers are given in N13.
+
+1. **How should the cinema be routed in 2.0?**
+   - **A (recommended):** fold it into the one engine as a constraint profile (Mozi fal faces, the AV circuit group,
+     separation from Erősáram).
+   - **B:** keep the cinema router as a separate pass, registered as an engine step with its own run log.
+   - **C:** drop cinema auto-routing and keep only the spots and the cable list.
+2. **Where do the facts that roles carry today live (Meglévő / bontás, cable-only, the cinema setup)?**
+   - **A (recommended):** on the records and in `data`. A layer role is only a grouping, so dissolving a stack or moving an
+     item between layers never changes the BOM without a report.
+   - **B:** keep them on roles, but block dissolve and adopt when they would change facts, and list what would change.
+   - **C:** keep as is.
+3. **What happens to a `vrg-sketch` package with an unknown `v`?**
+   - **A (recommended):** refuse it with a message naming the version and asking for a Planner update. Accept v1 up to the
+     known maximum, as the client preview does.
+   - **B:** open it best-effort with a warning.
+   - **C:** keep as is (no check).
+4. **What happens to the phone solver's report (conflicting and inferred sizes, warnings)?**
+   - **A (recommended):** store it with the project on `B.survey` and show it on the survey sheet as open items until
+     checked.
+   - **B:** show the full list once on import, then discard it.
+   - **C:** keep the one-line HUD count.
+5. **Are the BRIDGE-only features (movement traces, the portal graph, the cinema) part of the 2.0 core?**
+   - **A (recommended):** no: they become extensions on the named registry (seam 1), outside the core model, and the core
+     rebuild does not wait for them.
+   - **B:** yes, they are rebuilt with the core.
+   - **C:** park them until the wiring workline is done.
+6. **What does the client preview show of existing (Meglévő) work and hidden layers?** (R7-F22)
+   - **A (recommended):** only what the finished work will contain: *bontandó* points and hidden layers are left out, kept
+     and replaced items show as the plan shows them, and the endpoint count follows.
+   - **B:** show everything, with *bontandó* points marked as removed.
+   - **C:** keep as is (every device on every kept level).
+
 ## Answer form
 
 `D-1 A, D-2 A, …` (write a letter per question, or a sentence where none fits)
