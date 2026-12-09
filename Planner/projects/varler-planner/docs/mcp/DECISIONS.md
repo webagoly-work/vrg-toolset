@@ -140,3 +140,8 @@ What the Planner holds today:
   and the same tool shows the playback order.
 - **B.** No wiring surface until GO ROUTE §2 is answered. The MCP stays generic (actions + `inspect_plan`).
 - **C.** The wiring gets its own server (`planner-wiring`), next to `planner`.
+
+**Q-19, answered 2026-12-09 (the Founder):** decided inside the dual-source-of-truth wiring workline of Planner 2.0.
+The agent reads that model and its autowork run log, the same data the pass viewports show, not `BL_LAST` as it is
+today (`docs/planner-2/README.md` §5). **Q-04 / Q-05:** deferred to the 2.0 command surface (census: 110 of 317
+actions start a pointer tool).

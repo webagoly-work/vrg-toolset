@@ -136,7 +136,7 @@ after MCP-1 batch jobs work; MCP-2 and MCP-3 add the live view and the disk.
 
 | WP | Title | Status |
 |---|---|---|
-| MCP-0 | `window.planner` + agent methods in the tab | todo |
+| MCP-0 | `window.planner` + agent methods in the tab | **on hold** for Planner 2.0 (`docs/planner-2/README.md` §5, 2026-12-09) |
 | MCP-1 | Headless stdio server | todo |
 | MCP-2 | Bridged mode, render, undo / redo, batch, set_device | todo |
 | MCP-3 | File tools, `.mcp.json`, skill, launcher | todo |
@@ -165,3 +165,8 @@ after MCP-1 batch jobs work; MCP-2 and MCP-3 add the live view and the disk.
 pathway, wiring, and conduits and containers. It also plans a pass Viewer and the D11/D12 generator, which read
 one export, and asks that its format be agreed once. The MCP is that export's third reader, and the one an agent
 uses to check a routing change. See `DECISIONS.md` Q-19.
+
+**2026-12-09, later the same day: the pack is on hold.** The Founder's answer to Q-04 / Q-05 was a direction, not an
+option. The Planner is to be examined part by part, red-teamed and rebuilt as 2.0 before an agent surface is built on
+it (`docs/planner-2/`). The pack's shape carries into 2.0 as principle P-4: one command surface, with actions and
+dialogs as the agent's verbs. Q-04 and Q-05 are re-asked against the 2.0 command surface.
