@@ -55,7 +55,6 @@ if ($plan.format -ne 'vrg-driver-plan') { throw "driver.js plan: unknown format 
 $Work = $plan.worktree
 $LogDir = $plan.logDir
 $dirs = @($plan.stateDir, $LogDir)
-if (-not $TestMode) { $dirs += @($plan.ensureDirs) }
 foreach ($d in $dirs) { if ($d) { New-Item -ItemType Directory -Force -Path $d | Out-Null } }
 $DriverLog = Join-Path $LogDir 'driver.log'
 
@@ -69,6 +68,9 @@ if (-not $TestMode) {
   if (-not (Test-Path (Join-Path $Work '.git'))) { throw "Worktree missing: $Work (the spec's start .cmd creates it)" }
   $branch = (& git -C $Work branch --show-current).Trim()
   if ($branch -ne $plan.branch) { throw "Worktree $Work is on '$branch', expected '$($plan.branch)'" }
+  # the role's ensureDirs lie inside the worktree: made only once it exists, or a -DryRun before start.cmd leaves a
+  # non-empty folder where start.cmd's git worktree add then fails (2026-12-10, nooro-night)
+  foreach ($d in @($plan.ensureDirs)) { if ($d) { New-Item -ItemType Directory -Force -Path $d | Out-Null } }
 }
 
 # ---- deadline -------------------------------------------------------------------------------
