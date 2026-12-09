@@ -89,6 +89,8 @@ Then, one session each, roughly:
 |-------|------|-------|
 | P2 | Access Point pillars, clusters, reaching arms | the hardest: shapes built from code, scattered with PCG |
 | P3 | wisps, mind-weather storms, gravity knots | particle effects (Niagara) |
+| P3b | chroma sand and strands (v9: drift, ascension, fulgurite, sandfall) | Niagara GPU particles with per-grain target positions; strands as a Niagara ribbon or spline mesh driven by the same root/tip/whip controls as `strand()` in `index.html`; see `nooro/CHROMA-SCENES-AND-GHOSTS.md` |
+| P3c | chroma scenes and ghosts (planned) | scenes as data (primitives + keyframes); ghosts as a simple skeletal mesh dissolved into Niagara grains |
 | P4 | whales and whale-fall | a whale model from Fab, plus my script material; the ribs built from code |
 | P5 | the Fifth, the Unwatched Field, time eddies, the dream | post-process, plus logic that tracks where you look |
 | P6 | underfoot finds, daydreams, the Journal | text and splines in the sand; switching material looks |
