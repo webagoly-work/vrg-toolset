@@ -249,6 +249,10 @@ async function main() {
     const inside = b => b[0] >= 0 && b[2] <= 390 && b[1] >= 0 && b[3] <= 844 && b[3] > b[1];
     check('390 px: no sideways scroll; search, close, tabs, list and view all inside the window', nr.sw <= 390 &&
       inside(nr.close) && inside(nr.q) && inside(nr.tabs) && inside(nr.list) && inside(nr.view) && nr.view[3] - nr.view[1] > 150, nr);
+    const room = await ev(`(()=>{const t=document.getElementById('akTabs'),v=document.getElementById('akV').getBoundingClientRect();
+      return {view:Math.round(v.height),tabsFit:t.scrollWidth<=t.clientWidth+1,tabs:t.scrollWidth+' of '+t.clientWidth+' px',closeBesideSearch:Math.abs(document.getElementById('akX').getBoundingClientRect().top-document.getElementById('akQ').getBoundingClientRect().top)<8}})()`);
+    check('390 px: the reading view gets at least 40% of the height, the tabs fit one row, Close sits beside the search',
+      room.view >= 0.4 * 844 && room.tabsFit && room.closeBesideSearch, room);
     await shot('12-narrow-open');
     await click(`#akTabs [data-t="write"]`);
     await click(`#akL [data-id="f:nooro/MEDIA-SOURCES.md"]`);
