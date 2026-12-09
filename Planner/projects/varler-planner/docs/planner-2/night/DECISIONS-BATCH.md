@@ -219,6 +219,53 @@ Provisional on them: `review/R6-command-surface.md` §4–§6 and everything N9�
 - B Wait for the MCP Q-07 C pack (Origin check, `via` stamp) and leave plain control open until then.
 - C Leave plain control open: the LAN is trusted.
 
+### N2 · R3 (`review/R3-wiring-engine.md`): its §7 questions, all assumed A
+
+Provisional on them: `review/R3-wiring-engine.md` §4–§6 and everything N9–N12 builds on this family. Final D-numbers are given in N13.
+
+**R3-Q1: How the three passes come out of the engine.**
+- **A** Strangle `tools/baseline`: lift pass 1 (the graph block `plan.js:56-91`: service points, anchors, `network.build`
+  and the crossing edges, fed by the step-1 drop groups), pass 2 (`plan()` §3–7, ending with the trunk choice) and
+  pass 3 (§8–9, with the riser and prepared-route bypasses folded in) out behind one versioned pass contract, adding the
+  run log first. The PCB-style router (G8) comes later as a second implementation of
+  pass 2 under the same contract, and parity is proven against today's output.
+- B Write the three passes new, as the ruling's "rebuild" reads, with the baseline kept only as the parity oracle.
+- C Keep `plan()` whole; add only the run log and per-step viewports around it.
+
+**R3-Q2: The CLA job's code inside the bundled engine** (the CLA answers branches in F10: worktop, island, lighting zones,
+socketPlan, shutterSwitch, prepared, risers, floorLinks, adoptSwitches, ctlPin, the kind-106 pairing).
+- **A** Move them out of the core into a CLI job adapter. The core reads only the Planner model; `to-planner` keeps the
+  CLA acceptance possible.
+- B Leave them in the core as they are.
+- C Delete them together with the CLA CLI, since the job is delivered.
+
+**R3-Q3: The parity bar for the engine.**
+- **A** Add an engine golden: the practice flat plus spec-100's synthetic plans, with leg, box, checks and takeoff hashes
+  committed and run on every machine. Any change is accepted by the Founder, as with the render goldens.
+- B Keep relying on the client-data-gated spec-98 §6.
+- C Both.
+
+**R3-Q4: One export for the three passes.**
+- **A** One `{format: 'vrg-wiring-run', version: 1}` file holding the three passes and the run log. The pass Viewer, the
+  Rajztár D11/D12 generator, the Workflow Kit takeoff and MCP Q-19 all read it. `_takeoff.json`, and the Sketcher's
+  existing `vrg-sketch-takeoff` (`tests/spec-112-sketch-survey.js:27`), become views of it. The BRIDGE Tuner packs keep
+  the Tuner's own format.
+- B One format per consumer.
+- C Version only `_takeoff.json` now; decide the rest in P4.
+
+**R3-Q5: Where the trunk is chosen** (F2, RT3-4). GO ROUTE puts the trunk pathway first; the code can choose it only
+after the room runs, because it needs their service points and cable counts.
+- **A** Pass 1 is the candidate graph only; the trunk choice closes pass 2, as the code does today, and gets its own
+  viewport there.
+- B Choose the trunk in pass 1 without the congestion term (`congest` 0), accepting that home runs no longer spread.
+- C A provisional trunk in pass 1, re-optimised after pass 2.
+
+**R3-Q6: Is the szobadoboz itself the service-point box?** (F14)
+- **A** Yes: the engine's fill check already says so; the glue draws no extra box for a `szoba` service point, and
+  the szobadoboz's size takes the runs.
+- B Keep a separate 2-gang distribution box per used room face beside it, and fix the fill check to match.
+- C One extra box per szobadoboz, not per face.
+
 ## Answer form
 
 `D-1 A, D-2 A, …` (write a letter per question, or a sentence where none fits)

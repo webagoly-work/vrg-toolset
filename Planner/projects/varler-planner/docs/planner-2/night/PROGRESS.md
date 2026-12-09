@@ -9,7 +9,7 @@ not `[x]`. `[ ]` to do · `[~]` started · `[x]` done · `[!]` blocked (say why)
 |---|---|---|---|---|---|
 | N0 setup, baseline, census | [x] | see git log | 2026-12-10 00:20 | 00:35 | machine travel laptop (Win10, Node v26.14.0) · BASE C:\VRG-laptop · BASEBR ccr-2466c7e9-llfitq (remote/2026-12 not checked out here; merged origin/remote/2026-12 @817d87b2 instead, D-1) · baseline: suites 122 · assertions 4039 · golden 70/70 · census 92 modules / 22 928 lines / 317 actions / 122 specs at 60b65b5b |
 | N1 R1 Core & model + Interaction | [x] | see git log | 00:40 | 00:48 | 3 blocker · 12 major · 12 minor · 0 withdrawn · red-teamed: 2026-12-10, 17 confirmed, 0 refuted, 1 plausible |
-| N2 R3 wiring engine | [ ] | | | | |
+| N2 R3 wiring engine | [x] | see git log | 00:40 | 00:52 | 0 blocker · 8 major · 12 minor · 0 withdrawn · red-teamed: 2026-12-10, 19 confirmed, 1 refuted, 0 plausible |
 | N3 R2 wiring UI | [ ] | | | | |
 | N4 R4 Electrical | [x] | see git log | 00:40 | 00:48 | 2 blocker · 13 major · 7 minor · 0 withdrawn · red-teamed: 2026-12-10, 18 confirmed, 0 refuted, 0 plausible |
 | N5 R6 command surface + links | [x] | see git log | 00:40 | 00:51 | 2 blocker · 15 major · 9 minor · 0 withdrawn · red-teamed: 2026-12-10, 19 confirmed, 0 refuted, 1 plausible |
@@ -36,3 +36,4 @@ One line per start and per stage: date and time, what happened, anything odd.
 - 2026-12-10 00:48 N4 done: R4-electrical.md + R4-redteam.md; 2 blocker · 13 major · 7 minor · 0 withdrawn; red-teamed: 2026-12-10, 18 confirmed, 0 refuted, 0 plausible. Blocker counts settled by the verifier: 2 stored circuit models, 5 identity keys across 14 tables.
 - 2026-12-10 00:48 N1 done: R1-core-model.md + R1-redteam.md; 3 blocker · 12 major · 12 minor · 0 withdrawn; red-teamed: 2026-12-10, 17 confirmed, 0 refuted, 1 plausible. Live data-loss bugs reproduced in jsdom against dist/ (RT1-1, RT1-3, storey height, RT1-4); new blocker R1-F24.
 - 2026-12-10 00:51 N5 done: R6-command-surface.md + R6-redteam.md; 2 blocker · 15 major · 9 minor · 0 withdrawn; red-teamed: 2026-12-10, 19 confirmed, 0 refuted, 1 plausible. QR regression confirmed: the working 05f was never committed; phone control is ungated (R6-Q7).
+- 2026-12-10 00:52 N2 done: R3-wiring-engine.md + R3-redteam.md; 0 blocker · 8 major · 12 minor · 0 withdrawn; red-teamed: 2026-12-10, 19 confirmed, 1 refuted, 0 plausible. Reviewer hit its turn limit after writing a complete file; 24 citations corrected by the verifier; pass 1 is plan.js:56-91, not network.build alone.
