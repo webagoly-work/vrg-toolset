@@ -137,18 +137,38 @@ function Invoke-Run($item, [int]$attempt) {
   $err = if (Test-Path $errFile) { [IO.File]::ReadAllText($errFile) } else { '' }
   $text = if ($result) { [string]$result.result } else { '' }
   $ok = ($code -eq 0) -and $result -and (-not $result.is_error) -and ($text -match ([regex]::Escape($Sentinel) + '\s+' + [regex]::Escape($item.id)))
-  $limit = (-not $ok) -and (Test-NightLimit $result $text $err)
+  # a network outage first (2026-12-09: the uplink went, ENOTFOUND): neither a limit nor a failure, see Wait-Network
+  $net = (-not $ok) -and (Test-NightNetwork $result $text $err)
+  $limit = (-not $ok) -and (-not $net) -and (Test-NightLimit $result $text $err)
   # the spec's own pattern still counts, but only for a run that did not end normally (its text may discuss limits)
-  if ((-not $ok) -and (-not $limit) -and ((-not $result) -or $result.is_error) -and (($text + ' ' + $err) -match $LimitRx)) { $limit = $true }
+  if ((-not $ok) -and (-not $net) -and (-not $limit) -and ((-not $result) -or $result.is_error) -and (($text + ' ' + $err) -match $LimitRx)) { $limit = $true }
   # no result line within 5 minutes: the usage window is almost always exhausted, whatever the wording
-  if ((-not $ok) -and (-not $result) -and ((Get-Date) - $started).TotalMinutes -lt 5) { $limit = $true }
+  if ((-not $ok) -and (-not $net) -and (-not $result) -and ((Get-Date) - $started).TotalMinutes -lt 5) { $limit = $true }
   # a refused run is not an attempt: its prompt log must not look like one
   if ($limit -and (Test-Path -LiteralPath $promptFile)) { Move-Item -LiteralPath $promptFile -Destination "$base.limit.md" -Force }
+  if ($net -and (Test-Path -LiteralPath $promptFile)) { Move-Item -LiteralPath $promptFile -Destination "$base.net.md" -Force }
   $wait = if ($limit) { Get-NightLimitWait ($text + ' ' + $err) (Get-Date) ([int]$Retry.limitWaitMin) } else { 0 }
   $note = "exit=$code"
   if ($result) { $note += (" turns={0} cost=`${1:N2} {2}" -f $result.num_turns, $result.total_cost_usd, $result.subtype) }
   if (-not $ok -and $err) { $e1 = ($err.Trim() -replace '\s+', ' '); $note += ' err=' + $e1.Substring(0, [Math]::Min(200, $e1.Length)) }
-  return @{ ok = $ok; limit = $limit; wait = $wait; text = ($text + ' ' + $err); note = $note }
+  return @{ ok = $ok; limit = $limit; net = $net; wait = $wait; text = ($text + ' ' + $err); note = $note }
+}
+
+# After a network outage: wait (keeping the PC awake) until the API host resolves again, then one more minute for the
+# link to settle. $true = the network is back; $false = $hardStop came first.
+function Wait-Network([datetime]$hardStop) {
+  $since = Get-Date
+  while ((Get-Date) -lt $hardStop) {
+    for ($s = 0; $s -lt 2; $s++) { Stay-Awake; Start-Sleep -Seconds 60 }
+    if (Test-NightNetworkUp) {
+      Stay-Awake; Start-Sleep -Seconds 60
+      Write-Log ("network back after {0} min" -f [int]((Get-Date) - $since).TotalMinutes) 'Green'
+      return $true
+    }
+    Write-Host ("`r  no network since {0} ... {1}" -f $since.ToString('HH:mm'), (Get-Date -Format 'HH:mm')) -NoNewline -ForegroundColor DarkYellow
+  }
+  Write-Host ''
+  return $false
 }
 
 # ---- main loop ------------------------------------------------------------------------------
@@ -195,6 +215,15 @@ foreach ($item in @($plan.queue)) {
       break
     }
     $hardStop = if ($item.final) { $Deadline.AddMinutes([int]$Retry.finalGraceMin) } else { $PartsDeadline }
+    if ($r.net) {
+      # not a failure: the next run is told to continue (the attempt number stays), and waits for the network first
+      Write-Log ("NET {0}  {1}  -> waiting for the network" -f $item.id, $r.note) 'Yellow'
+      Step 'part-limit' @{ part = $item.id; note = ('network: ' + $r.note) }
+      if ($DryRun -or (Wait-Network $hardStop)) { continue }
+      Write-Log ("no network before " + $hardStop.ToString('HH:mm') + ": skipping " + $item.id) 'Yellow'
+      Step 'part-skip' @{ part = $item.id; reason = 'no network' }
+      break
+    }
     if ($r.limit) {
       if (-not $item.final -and (Test-NightLimitOutlasts $r.text (Get-Date) $hardStop)) {
         $LimitStop = (Get-NightLimitReset $r.text (Get-Date)).ToString('HH:mm')

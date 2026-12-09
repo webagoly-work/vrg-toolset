@@ -1,5 +1,6 @@
 # night-selftest.ps1 - offline checks of night-lib.ps1: the usage-limit detection (fed with the real result line
-# that stopped night 1, 2026-11-30 23:50), the wait until the reset, when a limit outlasts the night and which logged
+# that stopped night 1, 2026-11-30 23:50), the network-outage detection (the GO REMOTE night's ENOTFOUND line,
+# 2026-12-09), the wait until the reset, when a limit outlasts the night and which logged
 # runs were real attempts (VM-17), the heartbeat lock (VM-16), and the path finding. ASCII only.
 # The night's spending rules have their own Node test: node tools\night\test\economy.test.js
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\night\test\night-selftest.ps1
@@ -22,6 +23,18 @@ Check 'the night-1 text alone is enough' (Test-NightLimit $null "You've hit your
 Check 'an ordinary failure is not a limit' (Test-NightLimit ([pscustomobject]@{ api_error_status = $null }) 'Tests failed: 3' 'exit 1') $false
 Check 'no result, no text: not a limit' (Test-NightLimit $null '' '') $false
 Check 'a normal end that talks about rate limits is not one' (Test-NightLimit ([pscustomobject]@{ is_error = $false }) 'fixed the rate limit retry; resets at 3' '') $false
+
+Write-Host 'network outage (GO REMOTE night, 2026-12-09)'
+$nline = Get-Content -LiteralPath (Join-Path $Here 'net-result-2026-12-09.jsonl') -Encoding UTF8 | Select-Object -First 1
+$nr = $nline | ConvertFrom-Json
+$trust = 'Ignoring 33 permissions.allow entries from .claude/settings.json: this workspace has not been trusted.'
+Check 'the 2026-12-09 result line is an outage' (Test-NightNetwork $nr ([string]$nr.result) $trust) $true
+Check 'the 2026-12-09 result line is not a limit' (Test-NightLimit $nr ([string]$nr.result) $trust) $false
+Check 'ENOTFOUND in stderr alone is enough' (Test-NightNetwork $null '' 'getaddrinfo ENOTFOUND api.anthropic.com') $true
+Check 'the trust warning alone is not an outage' (Test-NightNetwork $null '' $trust) $false
+Check 'an ordinary failure is not an outage' (Test-NightNetwork ([pscustomobject]@{ is_error = $true }) 'API Error: 500' 'exit 1') $false
+Check 'a normal end that mentions ENOTFOUND is not one' (Test-NightNetwork ([pscustomobject]@{ is_error = $false }) 'handled ENOTFOUND in fetch.js' '') $false
+Check 'a host that cannot exist does not resolve' (Test-NightNetworkUp 'no-such-host.invalid') $false
 
 Write-Host 'wait until the reset'
 $at2350 = Get-Date -Year 2026 -Month 11 -Day 30 -Hour 23 -Minute 50 -Second 0
@@ -70,7 +83,11 @@ Put '14-x-a5-1203-0600.limit.md' 'p' $t0.AddHours(4)
 # an error result that is not a limit -> counts
 Put '15-y-a1-1203-0200.prompt.md' 'p' $t0
 Put '15-y-a1-1203-0200.jsonl' '{"type":"result","is_error":true,"result":"API Error: 500"}' $t0.AddMinutes(2)
+# a network outage result line (2026-12-09, before the driver renamed them to *.net.md) -> does not count
+Put '16-z-a1-1209-0441.prompt.md' 'p' $t0
+Put '16-z-a1-1209-0441.jsonl' $nline $t0.AddMinutes(3)
 Check 'part x: 2 real attempts of 5 logs' (Get-NightAttempts $tmp '14-x-a*.prompt.md') 2
+Check 'part z: a network outage is not an attempt' (Get-NightAttempts $tmp '16-z-a*.prompt.md') 0
 Check 'part y: an error that is not a limit counts' (Get-NightAttempts $tmp '15-y-a*.prompt.md') 1
 Check 'no folder -> 0' (Get-NightAttempts (Join-Path $tmp 'nope') '*.prompt.md') 0
 

@@ -1,0 +1,39 @@
+{
+  "format": "vrg-driver-parts",
+  "version": 1,
+  "note": "GO REMOTE laptop night, 2026-12-09. Composed from the laptop-setup chat. One fresh headless Claude run per part, in this order. paths are repo-relative; test is a hint.",
+  "parts": [
+    {
+      "id": "openwrt-p1",
+      "title": "GO-OPENWRT P1 for the travel router: research, then docs/openwrt/PLAN.md",
+      "paths": [
+        "GO-OPENWRT.md",
+        "GO-REMOTE.md",
+        "docs/openwrt/"
+      ],
+      "test": "",
+      "focus": "R-Q2 = A: the travel router is the OpenWrt line's target for now (the TP-Link 1043ND waits for home). Facts from the router's own label (2026-12-09): Cudy TR1200, AC1200 Wireless Mini VPN Router, hardware version 1.0 (label 'UN1.0'), stock admin 192.168.10.1 / http://cudy.net/, power USB-C 5V 2A, ports 2x 10/100 + USB-A, default SSIDs Cudy-E245 / Cudy-E245-5G. Stock firmware version: NOT yet known (the Founder will read it from the admin page) - list it as an open P0 fact. Known from a first web search (verify, do not trust): OpenWrt ToH page https://openwrt.org/toh/cudy/tr1200 ; target ramips/mt76x8, MT7628AN, 16 MB flash, 128 MB RAM, MT7613 for 5 GHz; supported from 23.05.4; installation goes through an intermediate image from Cudy and/or TFTP; no DFS. GO-OPENWRT.md was written for the 1043ND (8 MB / 64 MB): its P1 checklist still applies, but the size checks change to 16 MB. Do: (1) research with WebFetch/WebSearch on openwrt.org, downloads.openwrt.org, git.openwrt.org, forum.openwrt.org and cudy.com only: the newest stable release with a TR1200 v1 image, the exact factory vs sysupgrade image names and their sha256 from the release's sha256sums, the Cudy intermediate firmware (name, where it is officially published, its checksum if published), the TFTP recovery steps (server IP, file name, button), the stock Cudy firmware for going back, known problems (5 GHz, DFS, USB, LEDs, the VPN switch), and which packages fit (luci, ksmbd or samba for a USB stick, etherwake/wol, wireguard). (2) Write docs/openwrt/PLAN.md for THIS router: the steps, go / no-go checks before each step, the rollback, what is offline when (the laptop's internet goes through this router on the trip), and a short P0 block with the facts above plus what is still open. Add a one-line pointer to the TR1200 in GO-OPENWRT.md where it names the target, do not rewrite that file. Never download or flash anything, never touch the router (no requests to 192.168.10.x); this part is reading and writing only. No passwords, MAC or serial numbers in the repo."
+    },
+    {
+      "id": "utravalo-fixes",
+      "title": "Utravalo kit: fix what broke on the real laptop setup",
+      "paths": [
+        "docs/remote/utravalo/",
+        "GO-REMOTE.md"
+      ],
+      "test": "node docs/remote/utravalo/build.js",
+      "focus": "The kit (kit.json + utravalo.template.ps1 -> build.js -> utravalo.html -> UTRAVALO.cmd) was run on the laptop on 2026-12-08/09. What went wrong, each fixed by hand that night; fix the kit so the next laptop needs none of it: (1) The downloaded UTRAVALO.cmd would not run: Windows marked it Zone.Identifier ZoneId=4 (Restricted, HostUrl=file:///) and blocked it. Add a clear note to the page and to the cmd's header: if blocked, right-click > Properties > Unblock, or copy the bytes to a new file; do not change what the script does. (2) git is a 'setup' item: its installer goes to C:\\Program Files\\Git, but launcher/vrg-menu.json expects {full}\\tools\\git\\cmd\\git.exe and {full}\\tools\\git\\git-bash.exe. The laptop fix was a junction: mklink /J {full}\\tools\\git \"C:\\Program Files\\Git\". Make the script create that junction after the installer when tools\\git does not exist (no admin needed for /J). (3) claude: 'claude install' put claude.exe in %USERPROFILE%\\.local\\bin but did not add it to the user PATH, and the menu expects {full}\\tools\\node\\claude.cmd. Laptop fix: Add-UserPath %USERPROFILE%\\.local\\bin, and a 3-line ASCII CRLF shim tools\\node\\claude.cmd that calls \"%USERPROFILE%\\.local\\bin\\claude.exe\" %*. Make the script do both. (4) The repo step failed: no Planner_VRG_U100 bundle in OneDrive\\VRG-offsite (that laptop's OneDrive was another person's account). Laptop fix: git clone https://github.com/webagoly-work/vrg-toolset.git, then git switch -c remote/2026-12. Add a fallback: when no bundle is found, ask 'Clone from GitHub instead? [I/n]' and do that, then still print the 'merge origin/main and the GO REMOTE branch' note. Keep the bundle as the first choice (R-Q1). (5) {vrg}\\START.cmd, BACKUP.cmd, OTG.cmd did not exist above Full. Laptop fix: three ASCII CRLF forwarders, each: @echo off / :: comment / set \"VRG_LAUNCH=%~dp0Full\\Planner_VRG_U100\\launcher\\vrg-launch.cmd\" / call \"%VRG_LAUNCH%\" <start|backup|otg> %*. tools/check-start.js checks that exact shape and CRLF. Make the script write them when missing (never overwrite). (6) Note in GO-REMOTE.md section 0 or R0 that C:\\VRG-master is a laptop stand-in (vrg-master.ps1 is not in the repo) - one line, no rewrite. Edit kit.json and utravalo.template.ps1, then rebuild with build.js so utravalo.html and UTRAVALO.sample.cmd match (commit the built files too). The template is PowerShell 5.1 inside a cmd polyglot: keep it ASCII where it already is, keep cmd files CRLF. Run node docs/remote/utravalo/build.js before and after; if it has tests, run them; parse-check the built PowerShell with [Management.Automation.PSParser]::Tokenize. Do not run UTRAVALO.cmd itself."
+    },
+    {
+      "id": "launcher-selftest",
+      "title": "Launcher selftest: the two failing items",
+      "paths": [
+        "launcher/vrg-menu.json",
+        "launcher/vrg-ui.ps1",
+        "launcher/test/selftest.ps1"
+      ],
+      "test": "powershell -NoProfile -ExecutionPolicy Bypass -File launcher\\test\\selftest.ps1",
+      "focus": "On the laptop (2026-12-09) launcher\\test\\selftest.ps1 gave 112 ok and 2 HIBA, the same from C:\\VRG-H\\VRG\\Full and from H:\\VRG\\Full, so not a path-length effect: (a) 'minden elem pontosan egyszer (26) : D Hajtomu - az ejszakai futasok allapota, inditas es leallitas (csak helyben)' - the servers screen (O) renders that name cut at 80 columns ('...leall\\u2026'), so the test's ' D <name>' match fails. (b) 'minden elem pontosan egyszer (36) : F VRG Desktop .exe epitese' - the item exists in vrg-menu.json (key F, steps node Dashboard\\tools\\package.js) but did not show on any -Screen A..Z / 0..9 rendering; it is probably on a -Menu screen, so find which screen the test checks it on and why it is missing there. Find the real cause of each, in vrg-ui.ps1 rendering or in the data. Prefer the smallest fix that keeps the 80-column rule and the Founder's wording: e.g. a shorter menu name for the Hajtomu server (keep its meaning, Hungarian), or the test matching a truncated name only if vrg-ui.ps1 truncates by design. Do not weaken the test to hide a real rendering bug. Also run node tools/check-start.js and node --test launcher/test/terminals.test.js before and after; check-start has 10 known laptop-only errors (Zen, Chrome, wifi-heatmapper, Backup, OTG folders) - they must not grow. The file names and texts in vrg-menu.json are UTF-8 Hungarian; edit with the Edit tool, never with inline node -e (PROTOCOLS P9)."
+    }
+  ]
+}
