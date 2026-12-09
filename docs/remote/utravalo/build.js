@@ -114,7 +114,7 @@ textarea{position:fixed;left:-9999px;top:0}
       <span class="stat" id="sel"></span>
     </div>
     <div id="msg" role="status"></div>
-    <div class="note">Ha az Avast „hozzáférés megtagadva” hibát ad, futtasd újra pár perc múlva. A repóhoz a OneDrive-nak le kell szinkronizálnia a <code>VRG-offsite</code> mappát. Ügyféladat nem kerül pendrive-ra.</div>
+    <div class="note">Ha az Avast „hozzáférés megtagadva” hibát ad, futtasd újra pár perc múlva. A repóhoz a OneDrive-nak le kell szinkronizálnia a <code>VRG-offsite</code> mappát; ha ott nincs bundle, a szkript felajánlja a GitHubról klónozást. Ügyféladat nem kerül pendrive-ra.</div>
   </div>
 
   <div id="list"></div>

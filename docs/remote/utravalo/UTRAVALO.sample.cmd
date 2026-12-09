@@ -12,7 +12,7 @@ goto :eof
 # VRG Utravalo - laptop setup. Written by utravalo.html (built by docs/remote/utravalo/build.js from kit.json).
 # Downloads the ticked items from their official sources, checks sha256 / sha1 where the source gives one,
 # unpacks the zips, asks before every installer, sets PATH / ANDROID_HOME for this user, clones the repo
-# from the OneDrive VRG-offsite bundle. Nothing is deleted. A log goes next to the downloads.
+# from the OneDrive VRG-offsite bundle (or from GitHub when there is none). Nothing is deleted. A log goes next to the downloads.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -306,15 +306,35 @@ function Clone-Repo($it) {
       if ($b) { break }
     }
   }
-  if (-not $b) { throw 'no Planner_VRG_U100 bundle in OneDrive\VRG-offsite (sign in to OneDrive and let it sync, or mark the folder "Always keep on this device")' }
-  Write-Host ('    bundle: ' + $b.FullName + '  (' + $b.LastWriteTime + ')')
-  & $git clone $b.FullName $target
-  if ($LASTEXITCODE -ne 0) { throw 'git clone failed' }
-  & $git -C $target remote set-url origin 'https://github.com/webagoly-work/vrg-toolset.git'
-  Write-Host '    git fetch origin (a GitHub sign-in window may open)'
-  & $git -C $target fetch origin
-  & $git -C $target switch -c 'remote/2026-12'
-  Write-Host '    branch remote/2026-12 created. Next: merge origin/main and the GO REMOTE branch, as GO-REMOTE.md R0 says.'
+  $gh = 'https://github.com/webagoly-work/vrg-toolset.git'
+  if ($b) {
+    # First choice (R-Q1): the bundle carries the desktop's commits that never reached GitHub.
+    Write-Host ('    bundle: ' + $b.FullName + '  (' + $b.LastWriteTime + ')')
+    & $git clone $b.FullName $target
+    if ($LASTEXITCODE -ne 0) { throw 'git clone failed' }
+    & $git -C $target remote set-url origin $gh
+    Write-Host '    git fetch origin (a GitHub sign-in window may open)'
+    & $git -C $target fetch origin
+  } else {
+    # Fallback: OneDrive may be someone else's account on this laptop, or not synced yet.
+    Write-Host '    no Planner_VRG_U100 bundle in OneDrive\VRG-offsite (sign in to OneDrive and let it sync, or mark the folder "Always keep on this device")' -ForegroundColor Yellow
+    if (-not (Ask 'Clone from GitHub instead?')) { throw 'no Planner_VRG_U100 bundle in OneDrive\VRG-offsite, and the GitHub clone was declined' }
+    Write-Host ('    git clone ' + $gh + ' (a GitHub sign-in window may open)')
+    & $git clone $gh $target
+    if ($LASTEXITCODE -ne 0) { throw 'git clone from GitHub failed' }
+    Write-Host '    cloned from GitHub: desktop commits that were only bundled, never pushed, are not in it.'
+  }
+  # Take the GO REMOTE branch from origin when it is there already, so this laptop continues it instead of forking it.
+  $br = 'remote/2026-12'
+  & $git -C $target rev-parse --verify --quiet ('refs/remotes/origin/' + $br) | Out-Null
+  if ($LASTEXITCODE -eq 0) {
+    & $git -C $target switch $br
+    Write-Host ('    branch ' + $br + ' checked out, tracking origin/' + $br + '.')
+  } else {
+    & $git -C $target switch -c $br
+    Write-Host ('    branch ' + $br + ' created.')
+  }
+  Write-Host '    Next: merge origin/main and the GO REMOTE branch, as GO-REMOTE.md R0 says.'
 }
 
 # ---------------------------------------------------------------- run
