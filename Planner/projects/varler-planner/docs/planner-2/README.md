@@ -192,6 +192,11 @@ It also lists the tests that pin its behaviour, so the rebuild can prove parity.
 
 ## 7. The P1 fork map (parallel local windows, 2026-12-09)
 
+> **Superseded as the default by the night run (2026-12-09).** The Founder chose one continuous, unattended run from
+> one terminal: `GO PLANNER2 NIGHT` (`GO-PLANNER2-NIGHT.md`) does W0, R1–R7 and D1 in sequence on its own worktree,
+> then the synthesis, the god's view, the P4 draft and the wave-1 build pack, and collects every question in
+> `night/DECISIONS-BATCH.md`. The windows below stay valid as the parallel alternative; the module scopes are shared.
+
 The Founder runs P1 as parallel windows in the local H: checkout. **W0 coordinates and goes first.** It merges this
 work into `main`, builds once and regenerates the census. The review windows then run side by side. Each one writes
 only its own two files, and none builds or changes code.

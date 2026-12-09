@@ -301,6 +301,10 @@ file at the repo root and does what it says.
 - **`GO PLANNER2`** — `GO-PLANNER2.md`: Varler Planner 2.0. Examine the Planner part by part (census → review →
   red team → god's view), then rebuild the core by strangling 1.x; the dual-source-of-truth wiring editor is the first
   build wave. The program and the Founder's ruling of 2026-12-09: `Planner/projects/varler-planner/docs/planner-2/`.
+- **`GO PLANNER2 NIGHT`** — `GO-PLANNER2-NIGHT.md`: the same program as one unattended run from one terminal, on its own
+  worktree (`.claude/worktrees/planner2-night`, branch `planner2/night`): every review with its red team, the dig,
+  the synthesis, the god's view, the P4 draft and the wave-1 build pack, resumable from `night/PROGRESS.md`; all
+  questions collected in `night/DECISIONS-BATCH.md` at the end. Needs a terminal that may edit and commit (not Night).
 - **`GO ROUTE`** — `GO-ROUTE.md`: wiring features, the PCB-style router, the Topology View. Starts by asking the user.
 - **`GO CLA`** — `GO-CLA.md`: the CLA job thread. v1 and v2 delivered; open design questions only.
 - **`GO HUB`** — `GO-HUB.md`: VRG Kapu, the access page; setup steps, guest mode and shared folders (planned).

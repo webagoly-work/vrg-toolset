@@ -4,6 +4,12 @@
 `Planner/projects/varler-planner/docs/planner-2/README.md`. Read it whole first: the Founder's ruling (§0), the
 principles P-1…P-6 (§1), the phases (§3), the review order (§4) and the answers (§6).*
 
+## Night form
+
+For one unattended run that goes through every stage without stopping and asks all questions at the end, use
+**`GO PLANNER2 NIGHT`** (`GO-PLANNER2-NIGHT.md`). Its state is `docs/planner-2/night/PROGRESS.md`; a day session that
+follows it starts by reading `night/REPORT.md` and the answered `night/DECISIONS-BATCH.md`.
+
 ## Where
 
 - **Local:** the main checkout `H:\VRG\Full\Planner_VRG_U100`, branch `main`, project folder
