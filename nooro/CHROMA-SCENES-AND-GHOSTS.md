@@ -57,6 +57,37 @@ the next. No words, no sound: everything is in movement and gesture.
 - **Rules.** Silent; they never look at you directly; they walk through pillars; a crossing that ends in an
   embrace leaves a hearth's spark.
 
+## The reference scene: two ghosts at a lake (Founder, 2026-12-09)
+
+Bundles 2 and 3 meet here, and this scene is how every scene forms.
+
+1. **Approach.** Two ghosts appear some way apart and walk toward each other.
+2. **The big movement.** As the distance closes, the sand between them starts to swirl like chroma. First the
+   largest shape: the lake's hollow sinks and deepens.
+3. **Soft surroundings.** Soft environmental shapes rise around it: the banks, low mounds, a shore line.
+4. **Casting moulds (kiöntőformák).** A wind moves sand into invisible moulds and slowly fills them, so each detail
+   appears by filling up its own form. This is the general rule for how any visual detail takes shape in a scene.
+5. **The moving things.** Near the end, worm- or tentacle-like strands (the Edge of Tomorrow bundles) dig quickly
+   across the sand to where the scene's moving parts belong, and morph into them: ripples on the water, reeds, a
+   bird.
+6. **The meeting.** When they meet, the two stand at the lake that formed while they were closing the distance.
+
+### Rule: colour follows focus
+
+Only the few main parts get their true colour, and only briefly, while they are in focus. Everything else stays
+moderate to pale.
+
+### Rule: amorphous, incomplete, uneven
+
+A scene is amorphous and never complete. Integrity, cohesion and resolution vary chaotically and at random from
+part to part. For every aspect measured as a ratio (grains, parts, time, screen area, distance, colour), quality
+and detail concentrate in 25 per cent of it. The rest falls through varying levels of decay: lower resolution
+(fewer, coarser grains), looser cohesion (jitter, gaps, drift), paler colour.
+
+Implementation sketch: each part of a scene gets an importance score; per aspect, the top quarter is full quality,
+and the rest gets a random decay level (0.2–0.9) drawn per part and changed slowly over time, so the decay itself
+wanders.
+
 ## Fork: uploading memories into Nooro (open, separate session)
 
 The Founder wants a way for people to upload memories of any kind (a photo, a voice note, a text, a place) into
