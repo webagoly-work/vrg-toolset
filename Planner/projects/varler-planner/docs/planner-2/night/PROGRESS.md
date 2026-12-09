@@ -8,7 +8,7 @@ not `[x]`. `[ ]` to do · `[~]` started · `[x]` done · `[!]` blocked (say why)
 | Stage | State | Commit | Started | Done | Note |
 |---|---|---|---|---|---|
 | N0 setup, baseline, census | [x] | see git log | 2026-12-10 00:20 | 00:35 | machine travel laptop (Win10, Node v26.14.0) · BASE C:\VRG-laptop · BASEBR ccr-2466c7e9-llfitq (remote/2026-12 not checked out here; merged origin/remote/2026-12 @817d87b2 instead, D-1) · baseline: suites 122 · assertions 4039 · golden 70/70 · census 92 modules / 22 928 lines / 317 actions / 122 specs at 60b65b5b |
-| N1 R1 Core & model + Interaction | [ ] | | | | |
+| N1 R1 Core & model + Interaction | [x] | see git log | 00:40 | 00:48 | 3 blocker · 12 major · 12 minor · 0 withdrawn · red-teamed: 2026-12-10, 17 confirmed, 0 refuted, 1 plausible |
 | N2 R3 wiring engine | [ ] | | | | |
 | N3 R2 wiring UI | [ ] | | | | |
 | N4 R4 Electrical | [x] | see git log | 00:40 | 00:48 | 2 blocker · 13 major · 7 minor · 0 withdrawn · red-teamed: 2026-12-10, 18 confirmed, 0 refuted, 0 plausible |
@@ -34,3 +34,4 @@ One line per start and per stage: date and time, what happened, anything odd.
 - 2026-12-10 00:46 N6 done: R5-render-editors.md + R5-redteam.md; 0 blocker · 11 major · 13 minor · 0 withdrawn; red-teamed: 2026-12-10, 17 confirmed, 1 refuted, 0 plausible. Reviews ran in parallel (all seven launched 00:40); commits follow completion order.
 - 2026-12-10 00:47 N7 done: R7-stack-cinema-sketch.md + R7-redteam.md; 0 blocker · 10 major · 14 minor · 0 withdrawn; red-teamed: 2026-12-10, 19 confirmed, 1 refuted, 0 plausible.
 - 2026-12-10 00:48 N4 done: R4-electrical.md + R4-redteam.md; 2 blocker · 13 major · 7 minor · 0 withdrawn; red-teamed: 2026-12-10, 18 confirmed, 0 refuted, 0 plausible. Blocker counts settled by the verifier: 2 stored circuit models, 5 identity keys across 14 tables.
+- 2026-12-10 00:48 N1 done: R1-core-model.md + R1-redteam.md; 3 blocker · 12 major · 12 minor · 0 withdrawn; red-teamed: 2026-12-10, 17 confirmed, 0 refuted, 1 plausible. Live data-loss bugs reproduced in jsdom against dist/ (RT1-1, RT1-3, storey height, RT1-4); new blocker R1-F24.

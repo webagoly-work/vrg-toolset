@@ -122,6 +122,53 @@ Provisional on them: `review/R4-electrical.md` §4–§6 and everything N9–N12
    `epRef` comment intends), so it can shift when devices are added or deleted · C) keep today's per-tool rules.
    **A recommended:** a label written on a box on site must not change or repeat when the plan is edited later.
 
+### N1 · R1 (`review/R1-core-model.md`): its §7 questions, all assumed A
+
+Provisional on them: `review/R1-core-model.md` §4–§6 and everything N9–N12 builds on this family. Final D-numbers are given in N13.
+
+**R1-Q1 · What is the authority for a device↔conduit attachment (P-1)?**
+- **A (recommended):** an explicit, id'd link record is the only attachment. Geometry owns positions, topology
+  owns connections. A move on either side goes through one function that propagates along glued links or reports
+  what it could not keep. Coordinate coincidence is never a link.
+- B: keep today's mix (stored links plus coincidence matching), and add the missing propagation to the plan view.
+- C: topology owns node positions: a node always snaps to its device, and the device is the only coordinate.
+
+**R1-Q2 · The building geometry and the document.**
+- **A (recommended):** one document. Walls, building rooms, slabs, roofs and storey heights become id'd collections
+  of the document, with undo, save and migration like the rest. The two room models and the two roof models merge.
+- B: keep a separate building object, but give it its own ids, undo and migration.
+- C: keep as is and document the split.
+
+**R1-Q3 · Which circuit model survives?**
+- **A (recommended):** `data.circuits` (A ids, members) is the authority. The per-section wiring entries become
+  derived runs that reference circuit ids. The `num\|name` sidebar model and its palette go.
+- B: the section entries stay authoritative and `data.circuits` is derived from them.
+- C: keep both, with a sync step.
+
+**R1-Q4 · The legacy cable tool and the `cables` collection.**
+- **A (recommended):** retire the tool. Existing cables load read-only and are migrated into paths where possible,
+  and the rest are reported.
+- B: keep the tool as it is.
+- C: keep the data, remove the tool.
+
+**R1-Q5 · Storeys.**
+- **A (recommended):** levels become data: an ordered, id'd list of any length. The 3 levels of today become a
+  migration of `ORD`/`LH`/`DROPC`/`SLABS`.
+- B: keep exactly three fixed levels.
+- C: three fixed levels plus an optional attic or extra level.
+
+**R1-Q6 · The 2.0 undo model.**
+- **A (recommended):** a command log (`{do, undo, label, actor}`). It is also P-3's run log, so an automatic step and
+  a user edit are undone and played back the same way.
+- B: keep snapshots, scoped per command.
+- C: snapshots with structural sharing (immutable collections).
+
+**R1-Q7 · The live data-loss bugs this review found (F24, F6's duplicate walls, F7).**
+- **A (recommended):** fix them in 1.x now, as one small hotfix pack with a spec each, before any strangler wave:
+  they lose or corrupt work today, and the 2.0 document replaces this code only later.
+- B: leave 1.x as it is and fix them only in the 2.0 document.
+- C: fix only F24 (the one that loses work silently) now, the rest in 2.0.
+
 ## Answer form
 
 `D-1 A, D-2 A, …` (write a letter per question, or a sentence where none fits)
