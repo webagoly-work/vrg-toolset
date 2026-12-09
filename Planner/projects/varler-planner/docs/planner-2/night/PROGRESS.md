@@ -12,7 +12,7 @@ not `[x]`. `[ ]` to do · `[~]` started · `[x]` done · `[!]` blocked (say why)
 | N2 R3 wiring engine | [ ] | | | | |
 | N3 R2 wiring UI | [ ] | | | | |
 | N4 R4 Electrical | [x] | see git log | 00:40 | 00:48 | 2 blocker · 13 major · 7 minor · 0 withdrawn · red-teamed: 2026-12-10, 18 confirmed, 0 refuted, 0 plausible |
-| N5 R6 command surface + links | [ ] | | | | |
+| N5 R6 command surface + links | [x] | see git log | 00:40 | 00:51 | 2 blocker · 15 major · 9 minor · 0 withdrawn · red-teamed: 2026-12-10, 19 confirmed, 0 refuted, 1 plausible |
 | N6 R5 render + editors | [x] | see git log | 00:40 | 00:46 | 0 blocker · 11 major · 13 minor · 0 withdrawn · red-teamed: 2026-12-10, 17 confirmed, 1 refuted, 0 plausible |
 | N7 R7 stack, cinema, sketch | [x] | see git log | 00:40 | 00:47 | 0 blocker · 10 major · 14 minor · 0 withdrawn · red-teamed: 2026-12-10, 19 confirmed, 1 refuted, 0 plausible |
 | N8 D1 account-B dig | [ ] | | | | |
@@ -35,3 +35,4 @@ One line per start and per stage: date and time, what happened, anything odd.
 - 2026-12-10 00:47 N7 done: R7-stack-cinema-sketch.md + R7-redteam.md; 0 blocker · 10 major · 14 minor · 0 withdrawn; red-teamed: 2026-12-10, 19 confirmed, 1 refuted, 0 plausible.
 - 2026-12-10 00:48 N4 done: R4-electrical.md + R4-redteam.md; 2 blocker · 13 major · 7 minor · 0 withdrawn; red-teamed: 2026-12-10, 18 confirmed, 0 refuted, 0 plausible. Blocker counts settled by the verifier: 2 stored circuit models, 5 identity keys across 14 tables.
 - 2026-12-10 00:48 N1 done: R1-core-model.md + R1-redteam.md; 3 blocker · 12 major · 12 minor · 0 withdrawn; red-teamed: 2026-12-10, 17 confirmed, 0 refuted, 1 plausible. Live data-loss bugs reproduced in jsdom against dist/ (RT1-1, RT1-3, storey height, RT1-4); new blocker R1-F24.
+- 2026-12-10 00:51 N5 done: R6-command-surface.md + R6-redteam.md; 2 blocker · 15 major · 9 minor · 0 withdrawn; red-teamed: 2026-12-10, 19 confirmed, 0 refuted, 1 plausible. QR regression confirmed: the working 05f was never committed; phone control is ungated (R6-Q7).

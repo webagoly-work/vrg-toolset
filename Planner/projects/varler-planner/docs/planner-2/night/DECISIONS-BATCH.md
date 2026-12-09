@@ -169,6 +169,56 @@ Provisional on them: `review/R1-core-model.md` §4–§6 and everything N9–N12
 - B: leave 1.x as it is and fix them only in the 2.0 document.
 - C: fix only F24 (the one that loses work silently) now, the rest in 2.0.
 
+### N5 · R6 (`review/R6-command-surface.md`): its §7 questions, all assumed A
+
+Provisional on them: `review/R6-command-surface.md` §4–§6 and everything N9–N12 builds on this family. Final D-numbers are given in N13.
+
+**R6-Q1. Do verbs take arguments?**
+- **A (recommended)** Every action declares `args` and target kinds and runs as `exec(id, args)`. Menus, the phone,
+  the console board and agents pass the target and values explicitly. The selection stays a convenience default.
+- B Actions stay argument-free. A separate parameterised agent API sits beside them.
+- C As today: callers set the selection, then run.
+
+**R6-Q2. How are pointer tools driven by non-mouse callers? (MCP Q-04, with the evidence in R6-F8.)**
+- **A (recommended)** Each pointer tool becomes a verb with model coordinates, which the pointer adapter fills from
+  clicks. Agents, the phone and the console call the verb directly. It works headless.
+- B Synthetic pointer events at screen pixels, as the gamepad does (`plan.click`). This works only in a live tab
+  with layout.
+- C Pointer tools stay user-only. Agents get only the plain verbs.
+
+**R6-Q3. What happens to `confirm()` and `prompt()`? (MCP Q-05, with the evidence in R6-F9.)**
+- **A (recommended)** The question becomes data on the verb. The surface answers it: the UI shows its modal, an agent
+  gets `needs-confirm` unless it passes `confirm:true`, and the phone and console show their own prompt.
+- B Remote callers always answer yes.
+- C Confirm-guarded verbs are refused to every remote caller.
+
+**R6-Q4. Three UIs: one generated menu model?**
+- **A (recommended)** One menu model generated from the verbs, plus one curated ordering file. The classic frame, the
+  Simplified dial, the gamepad wheel, the phone pad and the CYD are presentations of it. Context menus are generated
+  from `on:` kinds.
+- B Keep the three UIs as they are. Add a reachability test so none names a missing verb.
+- C Retire the classic side panels and keep only the Simplified UI plus the palette.
+
+**R6-Q5. The device protocol for 2.0.**
+- **A (recommended)** One written spec in `docs/` with a `{format:'vrg-link', version:2}` envelope. It covers the
+  relay's `/whoami` contract (shared by the QR module, the link panel and the relay), `cmd {id,args}` routed only to
+  the verb executor, multi-peer addressing and Q-07 C trust. The old envelope stays readable for one version, and the
+  synthetic keys and the separate commands table are retired.
+- B Keep the v1 envelope and only document it as built.
+- C Defer the protocol until the console board is designed.
+
+**R6-Q6. The two QR codes that point at nothing (`qr.cmd`, `qr.dl`, R6-F6).**
+- **A (recommended)** Hide them until the 2.0 relay serves a verb endpoint, then rebuild them on it. (The lost 05f
+  did this: its test asserts that `cmd` and `dl` report as unserved, R6-F6.)
+- B Fix them now on the 1.x relay (add `/cmd` and `/dl` routes and align `/whoami`).
+- C Drop them.
+
+**R6-Q7. Gate phone control on pairing now? (R6-F7, RT6-5.)**
+- **A (recommended)** Yes, in the 1.x relay: forward `cmd` and `keys` only from a paired (trusted) phone or a local
+  app. An unpaired `phone-sender.html` then asks for pairing instead of driving the Planner.
+- B Wait for the MCP Q-07 C pack (Origin check, `via` stamp) and leave plain control open until then.
+- C Leave plain control open: the LAN is trusted.
+
 ## Answer form
 
 `D-1 A, D-2 A, …` (write a letter per question, or a sentence where none fits)
