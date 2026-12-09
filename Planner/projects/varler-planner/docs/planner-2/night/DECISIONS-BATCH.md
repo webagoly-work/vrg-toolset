@@ -16,7 +16,15 @@ Provisional on it: <files / sections>
 
 ## The questions
 
-*(The run fills this in, grouped by stage.)*
+### N0 · setup
+
+### D-1 · N0 · which base branch the night branch takes in
+On the laptop the base checkout `C:\VRG-laptop` was on `ccr-2466c7e9-llfitq` (16 Nooro commits, no Planner work),
+not on `remote/2026-12` as GO-PLANNER2-NIGHT §1 expects. The setup step merges the base branch in.
+- A (recommended, assumed): merge `origin/remote/2026-12` (817d87b2), the laptop's real base, and leave the Nooro branch out.
+- B: merge the checked-out Nooro branch as the letter of §1 says (brings 34 unrelated Nooro files into the night branch).
+- C: merge nothing; run on the program branch alone.
+Provisional on it: the merge commit 60b65b5b and the census at that commit (only its header changed).
 
 ## Answer form
 

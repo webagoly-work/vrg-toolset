@@ -1,6 +1,6 @@
 # Planner census (P0)
 
-*Made by `node tools/census.js` at commit `261f3a6e`, 2026-12-09. Facts and counts only; the
+*Made by `node tools/census.js` at commit `60b65b5b`, 2026-12-09. Facts and counts only; the
 heuristics are named where they are used. Regenerate it rather than editing it.*
 
 **92 modules · 22,928 lines · 1.87 MB of source · 2609 top-level names in one shared scope · 122 specs · 317 registered actions**

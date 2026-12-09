@@ -7,7 +7,7 @@ not `[x]`. `[ ]` to do · `[~]` started · `[x]` done · `[!]` blocked (say why)
 
 | Stage | State | Commit | Started | Done | Note |
 |---|---|---|---|---|---|
-| N0 setup, baseline, census | [ ] | | | | machine __ · BASE __ · BASEBR __ · baseline: suites __ · assertions __ · golden __/70 |
+| N0 setup, baseline, census | [x] | see git log | 2026-12-10 00:20 | 00:35 | machine travel laptop (Win10, Node v26.14.0) · BASE C:\VRG-laptop · BASEBR ccr-2466c7e9-llfitq (remote/2026-12 not checked out here; merged origin/remote/2026-12 @817d87b2 instead, D-1) · baseline: suites 122 · assertions 4039 · golden 70/70 · census 92 modules / 22 928 lines / 317 actions / 122 specs at 60b65b5b |
 | N1 R1 Core & model + Interaction | [ ] | | | | |
 | N2 R3 wiring engine | [ ] | | | | |
 | N3 R2 wiring UI | [ ] | | | | |
@@ -25,3 +25,9 @@ not `[x]`. `[ ]` to do · `[~]` started · `[x]` done · `[!]` blocked (say why)
 ## Run log
 
 One line per start and per stage: date and time, what happened, anything odd.
+
+- 2026-12-10 00:20 start (travel laptop). Worktree from `origin/claude/confident-thompson-3gsnlp` @d3cd5f71 (contains
+  107f5e52). The base checkout is on `ccr-2466c7e9-llfitq` (Nooro work, one uncommitted file), not `remote/2026-12`;
+  merged `origin/remote/2026-12` (817d87b2) cleanly as 60b65b5b instead of the Nooro branch (D-1).
+- 2026-12-10 00:35 N0 done: `npm ci`, build (92 modules), tests all green (4039 assertions, 122 suites, golden 70/70),
+  census regenerated (only its commit and date changed).
