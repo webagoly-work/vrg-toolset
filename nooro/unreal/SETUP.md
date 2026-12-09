@@ -72,8 +72,14 @@ After you confirm the path `C:\Nooro-UE\Nooro\Nooro.uproject`:
 2. Start a new Claude Code session with **`C:\Nooro-UE\Nooro`** as its folder, so it reads `.mcp.json`.
    Approve the `unreal-mcp` server when asked.
 3. The check: I list the toolsets and read the open level. If that answers, we're connected.
+   Laptop, 2026-12-09: connected; the MCP server has no free-Python tool, so editor Python runs by typing
+   `py "<script>"` into the editor's Cmd box through the SlateInspector toolset (details in `DUNES-BUILD.md`).
 
 ## D. First build session: walk and fly the dunes
+
+> **Built 2026-12-09 on the laptop**, all seven steps: see `DUNES-BUILD.md` (what exists, how it was driven, the
+> rebuild scripts in `build/`, and the frame-rate finding: the laptop's integrated GPU has no driver, which caps the
+> editor at ~4 fps).
 
 1. Save. Make a new empty level, `Nooro_Dunes`.
 2. **Landscape** from `nooro-dunes-4033.r16`, with the Scale and Location given in its `.json`.

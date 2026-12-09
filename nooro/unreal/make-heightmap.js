@@ -47,6 +47,8 @@ const walk = [];
 for (let z = -S0; z > -(ueX0 + span) + 50; z -= 25) walk.push([-z, pathX(z)]);
 fs.writeFileSync(base + '.json', JSON.stringify({
   format: 'nooro-heightmap', version: 1,
+  // UE 5.8's raw importer reads a same-named .json next to the .r16 and needs these three fields
+  width: N, height: N, bpp: 16,
   source: 'nooro/index.html dunes0()', unitsPerMetre: 1, size: N, metresPerQuad: M,
   axes: 'UE X = -z, UE Y = x, UE Z = y',
   import: { file: path.basename(base) + '.r16', scale: [M * 100, M * 100, ZS],
