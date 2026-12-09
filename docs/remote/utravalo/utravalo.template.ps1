@@ -170,6 +170,22 @@ function Clone-Repo($it) {
   Write-Host '    Next: merge origin/main and the GO REMOTE branch, as GO-REMOTE.md R0 says.'
 }
 
+# {vrg}\START.cmd, BACKUP.cmd, OTG.cmd (one level above Full) forward to the repo's launcher\vrg-launch.cmd, in
+# the shape tools/check-start.js checks. ASCII, CRLF; an existing file is never overwritten.
+function Write-Forwarders {
+  foreach ($m in @('start', 'backup', 'otg')) {
+    $n = $m.ToUpper() + '.cmd'
+    $p = Join-Path $Root $n
+    if (Test-Path -LiteralPath $p) { Write-Host ('  ' + $p + ' is already there, left as it is'); continue }
+    $lines = @('@echo off',
+      (':: ' + $n + ' - Utravalo laptop copy of the home H:\VRG\' + $n + ' shim: opens the ' + $m + ' menu through Full\Planner_VRG_U100\launcher\vrg-launch.cmd.'),
+      'set "VRG_LAUNCH=%~dp0Full\Planner_VRG_U100\launcher\vrg-launch.cmd"',
+      ('call "%VRG_LAUNCH%" ' + $m + ' %*'))
+    [IO.File]::WriteAllText($p, (($lines -join "`r`n") + "`r`n"), [Text.Encoding]::ASCII)
+    Write-Host ('  written: ' + $p)
+  }
+}
+
 # ---------------------------------------------------------------- run
 $items = @($kit.items | Where-Object { $Selected -contains $_.id -and $_.kind -ne 'page' })
 # git first, the repo last (it needs git)
@@ -248,6 +264,12 @@ if ($sdk) {
   $jh = [Environment]::GetEnvironmentVariable('JAVA_HOME', 'Machine')
   if ($jh) { $env:JAVA_HOME = $jh }
   if ((Test-Path -LiteralPath $sm) -and $env:JAVA_HOME -and (Ask 'Accept the Android SDK licences now (sdkmanager --licenses)?')) { & $sm --licenses }
+}
+
+Write-Host ''
+try { Write-Forwarders; $result += 'START/BACKUP/OTG.cmd: ok' } catch {
+  Write-Host ('  FAILED: ' + $_.Exception.Message) -ForegroundColor Red
+  $result += ('START/BACKUP/OTG.cmd: FAILED - ' + $_.Exception.Message)
 }
 
 Write-Host ''
