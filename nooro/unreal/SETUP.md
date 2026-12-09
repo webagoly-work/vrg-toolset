@@ -11,6 +11,10 @@ Unreal project is the port. Every idea keeps its on/off switch and opacity slide
 > **On the travel laptop (remote setup, until about 2026-12-10):** the same steps work there. Its GPU is stronger
 > than the 1050 Ti, so the Low-end settings below can be raised (Lumen and Nanite on) once the first level runs.
 > Install to the laptop's own drive, not a USB stick or memory card.
+>
+> **Laptop, measured 2026-12-09:** RTX 4050 Laptop GPU (6 GB), 16 GB RAM, C: about 830 GB free. The project there
+> (`C:\Nooro-UE\Nooro`) has no backup: before the laptop goes back, copy it home (without `Saved`, `Intermediate`
+> and `DerivedDataCache`) and add it to the BACKUP routine once it holds real work.
 
 **This PC:** GTX 1050 Ti 4 GB, i5-10400F, 16 GB RAM, C: 549 GB free. Enough for a stylised Nooro, not for
 photoreal city scale. So: the *Scalable* preset, Lumen and Nanite off to start, a 1080p target, around 30 fps.
