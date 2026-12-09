@@ -294,6 +294,8 @@ symbols grey while every class was correct and every test passed.
 All of them run in the **main checkout `H:\VRG\Full\Planner_VRG_U100`, branch `main`**. A session reads the named
 file at the repo root and does what it says.
 
+- **`GO REMOTE`** — `GO-REMOTE.md`: **temporary (2026-12-07 → ~12-10, or until the next home-desktop session)**: no
+  H:, the gaming laptop is the local base (branch `remote/2026-12`), plus phone, two Win8 laptops, sticks, a travel router.
 - **`GO MAIN`** — `GO-MAIN.md`: the overall entry point. State of every line of work, what can run now, the
   standing rules, the end-of-session routine that keeps work from scattering again.
 - **`GO PLANNER`** — `GO-PLANNER.md`: the open Planner work except wiring (Simple-UI S6 look, C6 pen feel, G2, the
