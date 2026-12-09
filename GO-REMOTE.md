@@ -18,6 +18,8 @@ comes first. After that this file is history: the session that sees it expired s
 (VRG Master terminal), the BACKUP menu, the TL-WR1043ND, any USB device left at home, and **every commit on the
 desktop's `main` that was not pushed** to GitHub or bundled to `%OneDrive%\VRG-offsite`.
 
+*Laptop note (2026-12-09):* a `C:\VRG-master` on the laptop is a stand-in made there by hand; `vrg-master.ps1` is not in the repo, so the real VRG Master stays on the desktop.
+
 ## 1. Rules for this window (on top of CLAUDE.md and GO MAIN §5)
 
 1. **One base, one branch.** The laptop clone is a temporary second checkout. Work on **`remote/2026-12`**, never on
