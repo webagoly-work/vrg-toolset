@@ -27,6 +27,10 @@ const tpl = fs.readFileSync(path.join(here, 'utravalo.template.ps1'), 'utf8').re
 const HEAD = [
   '<# : VRG Utravalo - cmd part (PowerShell reads this block as a comment)',
   '@echo off',
+  'rem IF WINDOWS BLOCKS THIS FILE (a download saved from a file:// page can be marked ZoneId=4, Restricted, and refused):',
+  'rem right-click UTRAVALO.cmd, Properties, tick Unblock, OK; or in PowerShell: Unblock-File .\\UTRAVALO.cmd;',
+  'rem or copy its text into a new file (utravalo.html, Copy script, Notepad, save as UTRAVALO.cmd). Then run it again.',
+  'rem This note changes nothing the script does.',
   'powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ([IO.File]::ReadAllText(\'%~f0\'))"',
   'echo.',
   'pause',
@@ -102,7 +106,7 @@ textarea{position:fixed;left:-9999px;top:0}
     <ol>
       <li>Lent pipáld ki, mi kell (a kötelező és az ajánlott eleve be van jelölve).</li>
       <li><button class="go" id="save">UTRAVALO.cmd mentése</button> → a Letöltések mappába kerül.</li>
-      <li>Dupla kattintás rá. Ha a SmartScreen megállítja: <b>További információ → Futtatás mindenképp</b>. Minden telepítő előtt rákérdez; a fájlok a <code>C:\\VRG-H\\VRG\\Full</code> alá kerülnek, a végén a <code>subst H: C:\\VRG-H</code> visszaadja a megszokott H:-utakat.</li>
+      <li>Dupla kattintás rá. Ha a SmartScreen megállítja: <b>További információ → Futtatás mindenképp</b>. Ha a Windows letiltja (el sem indul: a <code>file://</code> oldalról mentett fájlt „Restricted” zónásnak jelölheti): jobb klikk a fájlon → <b>Tulajdonságok</b> → alul <b>Tiltás feloldása (Unblock)</b> pipa → OK; vagy a <b>Szkript másolása</b> gombbal Jegyzettömbbe, és mentés új <code>UTRAVALO.cmd</code>-ként. Minden telepítő előtt rákérdez; a fájlok a <code>C:\\VRG-H\\VRG\\Full</code> alá kerülnek, a végén a <code>subst H: C:\\VRG-H</code> visszaadja a megszokott H:-utakat.</li>
       <li>A végén nyiss új terminált, és jöhet a GO REMOTE R0.</li>
     </ol>
     <div class="row">

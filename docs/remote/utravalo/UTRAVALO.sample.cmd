@@ -1,5 +1,9 @@
 <# : VRG Utravalo - cmd part (PowerShell reads this block as a comment)
 @echo off
+rem IF WINDOWS BLOCKS THIS FILE (a download saved from a file:// page can be marked ZoneId=4, Restricted, and refused):
+rem right-click UTRAVALO.cmd, Properties, tick Unblock, OK; or in PowerShell: Unblock-File .\UTRAVALO.cmd;
+rem or copy its text into a new file (utravalo.html, Copy script, Notepad, save as UTRAVALO.cmd). Then run it again.
+rem This note changes nothing the script does.
 powershell -NoProfile -ExecutionPolicy Bypass -Command "iex ([IO.File]::ReadAllText('%~f0'))"
 echo.
 pause
