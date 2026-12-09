@@ -15,7 +15,7 @@ not `[x]`. `[ ]` to do · `[~]` started · `[x]` done · `[!]` blocked (say why)
 | N5 R6 command surface + links | [x] | see git log | 00:40 | 00:51 | 2 blocker · 15 major · 9 minor · 0 withdrawn · red-teamed: 2026-12-10, 19 confirmed, 0 refuted, 1 plausible |
 | N6 R5 render + editors | [x] | see git log | 00:40 | 00:46 | 0 blocker · 11 major · 13 minor · 0 withdrawn · red-teamed: 2026-12-10, 17 confirmed, 1 refuted, 0 plausible |
 | N7 R7 stack, cinema, sketch | [x] | see git log | 00:40 | 00:47 | 0 blocker · 10 major · 14 minor · 0 withdrawn · red-teamed: 2026-12-10, 19 confirmed, 1 refuted, 0 plausible |
-| N8 D1 account-B dig | [ ] | | | | |
+| N8 D1 account-B dig | [-] waiting for home | see git log | 00:31 | 00:31 | H: exists on the laptop but has no VRG\Full\home\claude-account-b; nothing searched (review/D1-account-b-dig.md) |
 | N9 P1 synthesis | [ ] | | | | |
 | N10 P3 god's view | [ ] | | | | |
 | N11 P4 core design draft | [ ] | | | | |
@@ -38,3 +38,4 @@ One line per start and per stage: date and time, what happened, anything odd.
 - 2026-12-10 00:51 N5 done: R6-command-surface.md + R6-redteam.md; 2 blocker · 15 major · 9 minor · 0 withdrawn; red-teamed: 2026-12-10, 19 confirmed, 0 refuted, 1 plausible. QR regression confirmed: the working 05f was never committed; phone control is ungated (R6-Q7).
 - 2026-12-10 00:52 N2 done: R3-wiring-engine.md + R3-redteam.md; 0 blocker · 8 major · 12 minor · 0 withdrawn; red-teamed: 2026-12-10, 19 confirmed, 1 refuted, 0 plausible. Reviewer hit its turn limit after writing a complete file; 24 citations corrected by the verifier; pass 1 is plan.js:56-91, not network.build alone.
 - 2026-12-10 00:52 N3 done: R2-wiring-ui.md + R2-redteam.md; 2 blocker · 17 major · 12 minor · 0 withdrawn; red-teamed: 2026-12-10, 20 confirmed, 0 refuted, 0 plausible (R2-redteam.md; RT2-13, RT2-18 and RT2-20 hold in part, the parts that do not are noted there). MP-1 double count reproduced in jsdom (spec-98 fixture: 50.3 m 'undefined mm2' vs 27.8 m); F14 raised to blocker.
+- 2026-12-10 00:52 N8 marked [-] waiting for home: no account-B folder on this machine's H:. All of N1-N7 were red-teamed and verified; 130 of 134 red-team claims confirmed.
