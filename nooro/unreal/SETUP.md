@@ -49,7 +49,10 @@ binaries.
 After you confirm the path `C:\Nooro-UE\Nooro\Nooro.uproject`:
 
 - `Nooro.uproject`: make sure `ModelContextProtocol` and `AllToolsets` are enabled in the `Plugins` array.
-- `Saved\Config\WindowsEditor\EditorPerProjectUserSettings.ini`: start the MCP server with the editor:
+- `Config\DefaultEditorPerProjectUserSettings.ini`: start the MCP server with the editor. (Not the
+  `Saved\Config\WindowsEditor\` copy SETUP first named: the editor rewrites that one as a diff on exit and can drop
+  a line added while it runs. Done this way on the laptop, UE 5.8, 2026-12-09; there `PythonScriptPlugin` also had
+  to be added to the `.uproject` by hand.)
   ```ini
   [/Script/ModelContextProtocolEngine.ModelContextProtocolSettings]
   bAutoStartServer=True
