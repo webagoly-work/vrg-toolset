@@ -1085,6 +1085,30 @@ window.VRG_ARCHIVE = {
    "file": "files/client-look-directions.html"
   },
   {
+   "id": "limbo-lore",
+   "title": "Limbo Lore Compendium",
+   "created": "2026-12-09",
+   "updated": "2026-12-09",
+   "lang": "en",
+   "vrg": false,
+   "group": "Research",
+   "kind": "study",
+   "summary": "Everything the D&D sources say about Limbo, the chaos plane: cosmology by edition, the soup and how will shapes it, githzerai, slaadi and the Spawning Stone, gods and realms (Forgotten Realms included), travel, contested points, sources.",
+   "purpose": "Lore study for Nooro: what a world whose matter holds shape only while a mind holds it can teach the creation engine; the Nooro conclusions are in nooro/LIMBO-INSPIRATION.md.",
+   "context": [
+    "Nooro session on the travel laptop: the main session tuned the dunes (ripples, fog, sun) while this fork researched Limbo",
+    "Founder asked for the Forgotten Realms Limbo lore and which aspects Nooro could take"
+   ],
+   "tags": [
+    "nooro",
+    "lore",
+    "dnd",
+    "limbo"
+   ],
+   "file": "files/limbo-lore.html",
+   "url": "https://claude.ai/artifact/GBtbowh4dKXVxvk6A1Ks3L"
+  },
+  {
    "id": "wire-detectives",
    "title": "Wire Detectives",
    "created": "2026-11-11",

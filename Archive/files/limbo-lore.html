@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Limbo Lore Compendium</title>
+<meta name="claude:search" content="A reference page gathering what Dungeons and Dragons sources say about Limbo, the plane of chaos, from the 1977 Great Wheel to the 2024 rules and its place in the Forgotten Realms. It opens with a drawing of the elemental soup and one sphere of order held by will, then covers the plane's nature, the rules for shaping it by edition, the githzerai and slaadi, gods and realms, travel, contested points and sources. A planar field guide or lore wiki page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@600;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE reference document, a planewalker's field guide: calm text, every claim sourced
+   IDEA a plate from a travel guide to the planes: one large drawing of the soup, notes beside
+   PICTURE the chaos soup with drifting fire, water, earth and ice, one stabilised sphere of order in it
+   COLOUR chaos-stuff teal-green field; ember, water blue and ochre for the three working elements
+   TYPE Alegreya 800 display + Alegreya Sans
+   LAYOUT laptop: picture full width under a title band, facts in a row beneath; phone: title, picture, facts stacked */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#0d1717);--ink:light-dark(#14201f,#e4ece9);--soft:light-dark(#4b5a58,#9fb2ae);--rule:light-dark(#d9ddd8,#243433);--panel:light-dark(#eef3f0,#132322);--chaos:#163b39;--chaos2:#0b2523;--ember:#e0582a;--water:#2f7fd1;--earth:#b07d2b;--ice:#bfe3ef;--calm:#e9e2c8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Alegreya,Georgia,serif;line-height:1.08;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+h2{font-size:clamp(26px,3vw,34px);font-weight:800;margin-bottom:.4em}
+h3{font-size:21px;font-weight:600;margin:1.2em 0 .3em}
+p{margin:.5em 0 .8em;max-width:68ch}
+a{color:var(--water)}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--chaos);color:#eef4f1;padding-bottom:0}
+.top p{color:#cfe0db;font-size:18px;max-width:60ch}
+.lede{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(16px,3vw,48px);align-items:end}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:10px 18px;margin:0;font-size:15px}
+.facts div{border-top:1px solid #3c6662;padding-top:6px}
+.facts dt{color:#9fc2bb}.facts dd{margin:0;font-weight:700;color:#fff}
+.fig{position:relative;height:clamp(300px,46vw,520px);margin-top:clamp(18px,3vw,32px)}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.nav{display:flex;gap:6px 18px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--rule);background:var(--bg);font-size:15px}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:500;padding:6px 0}
+.nav a:hover,.nav a:focus-visible{color:var(--water);text-decoration:underline}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px)}
+.tl{display:grid;gap:8px;margin:18px 0 8px}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr);gap:12px;align-items:center;font-size:15px}
+.track{position:relative;height:30px;background:var(--panel);border-radius:3px}
+.seg{position:absolute;top:0;bottom:0;border-radius:3px;color:#fff;font-size:13px;font-weight:700;padding:5px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.axis{display:flex;justify-content:space-between;margin-left:calc(9.5em + 12px);color:var(--soft);font-size:13px}
+.note{color:var(--soft);font-size:14.5px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--rule)}
+th{font-weight:700;border-bottom:2px solid var(--ink)}
+td:first-child{font-weight:700;white-space:nowrap}
+.panel{background:var(--panel);padding:16px 18px;border-radius:4px}
+.ladder{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;padding:0;list-style:none}
+.ladder li{padding:5px 10px;border-radius:3px;color:#fff;font-weight:700;font-size:14px}
+.tag{display:inline-block;font-size:13px;color:var(--soft);border:1px solid var(--rule);border-radius:3px;padding:0 6px;margin-left:4px;white-space:nowrap}
+ul.plain{padding-left:1.1em;margin:.4em 0}ul.plain li{margin:.3em 0;max-width:68ch}
+.src li{margin:.35em 0}
+.alt{background:var(--panel)}
+footer{border-top:1px solid var(--rule);color:var(--soft);font-size:14.5px}
+@keyframes drift{from{transform:translate(0,0) rotate(0)}to{transform:translate(var(--dx),var(--dy)) rotate(var(--r))}}
+.d{animation:drift var(--t) ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@media(prefers-reduced-motion:reduce){.d{animation:none}}
+@media(max-width:820px){.lede,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13.5px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:block;border:0;padding:2px 0}.stack td::before{content:attr(data-l)": ";color:var(--soft);font-weight:400}.row{grid-template-columns:6.5em minmax(0,1fr)}.axis{margin-left:calc(6.5em + 12px)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band top">
+<div class="wrap">
+<div class="lede">
+<div>
+<h1>Limbo, the Ever-Changing Chaos</h1>
+<p>The plane of pure chaos in Dungeons &amp; Dragons: a soup of fire, water, earth and air with no gravity, no ground and no rest, where matter holds a shape only while a mind holds it. Its natives are the toad-like slaadi; its settlers are the githzerai, who build whole monasteries by discipline of thought.</p>
+</div>
+<dl class="facts">
+<div><dt>Alignment</dt><dd>Chaotic neutral</dd></div>
+<div><dt>Gravity</dt><dd>None, or by will</dd></div>
+<div><dt>Time</dt><dd>Erratic (3e)</dd></div>
+<div><dt>Matter</dt><dd>Highly morphic</dd></div>
+<div><dt>Natives</dt><dd>Slaadi</dd></div>
+<div><dt>Settlers</dt><dd>Githzerai</dd></div>
+</dl>
+</div>
+<div class="fig" id="soup" role="img" aria-label="The chaos soup of Limbo: fire globes, water blobs, earth chunks and ice drift in a dark green churn; in the middle a clear sphere of order holds a calm rock island with a small tower on it."></div>
+</div>
+</header>
+<nav class="nav" aria-label="Sections">
+<a href="#where">Where it sits</a><a href="#nature">Nature</a><a href="#shaping">Shaping chaos</a><a href="#gith">Githzerai</a><a href="#slaadi">Slaadi</a><a href="#gods">Gods and realms</a><a href="#travel">Travel</a><a href="#contested">Contested</a><a href="#sources">Sources</a>
+</nav>
+
+<section class="band" id="where"><div class="wrap">
+<h2>Limbo moved twice in fifty years of cosmology</h2>
+<p>It entered the game in 1977 as the plane of ultimate chaos on Gygax's Great Wheel, and stayed there through three editions. The Forgotten Realms kept a Limbo of its own in its World Tree. Fourth edition folded it into the Elemental Chaos; fifth edition put it back on the Wheel.</p>
+<div class="tl" id="tl"></div>
+<div class="axis" aria-hidden="true"><span>1977</span><span>1987</span><span>1994</span><span>2001</span><span>2008</span><span>2014</span><span>2024</span></div>
+<p class="note">Realms years: the Spellplague (1385 DR) ended the World Tree model in the setting's own history; in the Realms, Limbo was lost then and may have sunk into the Elemental Chaos. The 5e return to the Great Wheel is never explained in-world.</p>
+</div></section>
+
+<section class="band alt" id="nature"><div class="wrap cols">
+<div>
+<h2>A soup that remembers nothing</h2>
+<p>Every edition describes the same picture: chunks of rock, sheets of water, balls of fire, gusts of air and fragments of whole landscapes churning together and turning into one another. An island of stone may melt into a lake, the lake boil into steam, the steam condense into iron. Fragments of ordinary places drift through: a stand of trees, a frozen glacier, a cliff face.</p>
+<p>Unprepared arrival is deadly. The first Manual of the Planes rolled a traveller's fate on a table: a lucky air pocket, drowning, burial inside solid rock, a pocket of fire or cold, or landing near someone who can hold the chaos still.</p>
+</div>
+<div>
+<h3>Gravity and motion</h3>
+<ul class="plain">
+<li><b>1e:</b> solid bodies pull weakly on whatever touches them, so a traveller can walk up a wall; a thrown object flies on until it hits something; a still one hangs in space.</li>
+<li><b>3e:</b> subjective directional gravity: each creature chooses its own down. Normal gravity holds only on a few stable islands.</li>
+<li><b>5e (2014):</b> no gravity at all; a creature moves at walking speed by thinking of a direction.</li>
+</ul>
+<h3>Hazards named in play</h3>
+<ul class="plain">
+<li>Pockets of the raw soup that cannot be breathed and crackle with lightning.</li>
+<li>Fire pockets, and water that may be freezing, mild or boiling.</li>
+<li>Chaos storms when slaadi seize their Spawning Stone and its currents surge.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band" id="shaping"><div class="wrap">
+<h2>Order lasts only as long as a mind holds it</h2>
+<p>The constant across editions: a thinking creature can calm the chaos around itself. What changes is who can, how far, and for how long. The <b>anarchs</b>, githzerai and others trained in Limbo, hold chaos-matter in a shape without conscious effort, which is how cities stand.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Edition</th><th>Who and how</th><th>Reach</th><th>How long</th></tr></thead>
+<tbody>
+<tr><td>1e (1987)</td><td>Any sentient being; the safe zone grows with Intelligence, and lower-Intelligence companions add a little. It calms matter but cannot create or sculpt it; the holder must concentrate and cannot cast spells; fear or charm collapses it.</td><td>None at Int 0, up to a mile per point at 19+</td><td>While concentrating; matter made outside a safe zone lasts 1d10 hours</td></tr>
+<tr><td>2e Planescape (1994)</td><td>Shaping uses Wisdom: first knowing the shape, then pulling it out of chaos. The githzerai Anarchs' Guild teaches it to the talented; anarchs keep their work without thinking about it.</td><td>By skill</td><td>Anarch work persists; others must keep attention on it</td></tr>
+<tr><td>3e (2001)</td><td>Limbo is "highly morphic": any creature can stabilise and reshape its surroundings by force of will.</td><td>Local</td><td>While maintained</td></tr>
+<tr><td>5e (2014)</td><td>An action and an Intelligence check stabilise a sphere centred on the creature; further checks move an object by thought, or change a non-living object into another of the same size.</td><td>Sphere: DC 5 for 10 ft, +5 per further 10 ft. Change: DC 5 (tiny) to 25 (huge)</td><td>24 hours, or until it tries again</td></tr>
+<tr><td>5e (2024)</td><td>A Magic action and an Intelligence check, DC 20, stabilise a sphere around a point the creature can see.</td><td>30-ft radius</td><td>24 hours, or until it acts again</td></tr>
+</tbody></table></div>
+<p class="note">1e from a transcription of the Outer Planes text; 2e and 3e from secondary summaries (no wording checked against the books); 5e 2014 from the Dungeon Master's Guide as reproduced on DMDave; 2024 from the Roll20 compendium. A fan-written "Chaos Shaping" feat (Wisdom 11+, Anarchs' Guild members, Intelligence 15+ to make living things) is not official.</p>
+</div></section>
+
+<section class="band alt" id="gith"><div class="wrap cols">
+<div>
+<h2>The githzerai: order as a discipline</h2>
+<p>The gith were a people enslaved by the mind flayers until their leader, Gith, led a revolt that broke the illithid empire. Victory split them. <b>Zerthimon</b> argued that Gith's plan of endless war and conquest was only a new slavery. In the civil war that followed, Zerthimon was killed (some tellings spare him); his followers, the githzerai, "those who spurn Gith", withdrew to Limbo under <b>Zaerith Menyar-Ag-Gith</b>, the immortal sorcerer-king who still rules them. Their cousins the githyanki stayed in the Astral Plane, and the two peoples have hated each other ever since.</p>
+<p>In 4e, the same story ends in the Elemental Chaos instead of Limbo.</p>
+</div>
+<div>
+<h3>How they live</h3>
+<ul class="plain">
+<li><b>Monasteries.</b> Ascetic communities build stable ground and halls out of chaos by shared mental discipline. Monks who follow Zerthimon's teaching most closely are the <b>zerths</b>.</li>
+<li><b>Shra'kt'lor.</b> Their fortress capital and military seat, a city of disciplined thought adrift in the soup; one 5e supplement gives it seven walled rings.</li>
+<li><b>The Floating City</b> (Citadel of Gith in 1e). Seat of Menyar-Ag; later sources call it the religious centre.</li>
+<li><b>Rrakkma.</b> Hunting bands that leave Limbo to track down and kill mind flayers. Others, the gith-attala, hunt the githyanki.</li>
+<li><b>Allies.</b> The gormeel slaad, a lawful mutant from the Spawning Stone, serves some githzerai as ally and even mount against other slaadi (Dragon 306, 2003).</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band" id="slaadi"><div class="wrap cols">
+<div>
+<h2>The slaadi: chaos that breeds</h2>
+<p>Frog-like natives created by Charles Stross for the Fiend Folio (1981): devotees of pure chaos with a warped humour. Their life cycle runs through hosts, and through rank:</p>
+<ul class="ladder" aria-label="Slaad ranks, lowest to highest">
+<li style="background:#b23a2c">Red</li><li style="background:#2f6fb5">Blue</li><li style="background:#3f8a46">Green</li><li style="background:#6b6f73">Grey</li><li style="background:#2b2b2e">Death</li><li style="background:#8d9396">White (3e)</li><li style="background:#000">Black (3e)</li>
+</ul>
+<p>Reds implant eggs that hatch into blues inside a host; blues spread a disease that turns victims into reds. A host who was an arcane caster yields a green instead. After about a century a green withdraws for a year and returns as a grey; some greys become death slaadi. Later editions added mud, white and black.</p>
+<h3>The lords</h3>
+<p><b>Ygorl</b>, Lord of Entropy, the de facto ruler of Limbo. <b>Ssendam</b>, Lord of Insanity, a giant golden amoeba around a humanoid brain, the oldest. Later additions: <b>Chourst</b> (randomness) and <b>Rennbuu</b> (colours) in Dragon 221 (1995), and <b>Wartle</b> (1988).</p>
+</div>
+<div class="panel">
+<h3 style="margin-top:0">The Spawning Stone</h3>
+<p>A vast rock in a hidden corner of Limbo, the slaadi's birthplace. Currents of chaos-stuff always flow away from it, so a slaad can swim "upstream" to find it. In mating season each slaad race in turn seizes the Stone from the one before; fertilised eggs are traded and carried off to hosts. When the Stone changes hands, its currents swell into tidal waves and chaos storms. Dead slaadi float around it until the soup dissolves them.</p>
+<p>A death slaad of great power, the Guardian, keeps all outsiders away. Slaadi believe that whoever wrests the Stone from the Guardian is reborn a death slaad with an anarch's mastery, able to raise buildings, plants, animals, even a whole ecosystem.</p>
+<p><b>Origin.</b> The 5e Monster Manual says <b>Primus</b>, the overlord of the modrons, built the Stone as an engine to impose order on Limbo; the chaos corrupted its purpose and the slaadi were the result, a kind of immune reaction. Older lore credits Ygorl with making the Stone, and says Ssendam and Ygorl altered it so that no slaad greater than themselves could emerge.</p>
+</div>
+</div></section>
+
+<section class="band alt" id="gods"><div class="wrap cols">
+<div>
+<h2>Few gods build on ground that will not stay</h2>
+<p>Permanent realms are hard to keep on Limbo, so few deities live there. In the Forgotten Realms:</p>
+<ul class="plain">
+<li><b>Tempus</b>, god of war: his realm <b>Warrior's Rest</b> stood in Limbo, an endless battle more violent than Asgard. He let the fallen war god <b>Garagos</b> stay there; the <b>Red Knight</b>, goddess of strategy raised by Tempus, keeps the <b>Red Tower</b>, and within a mile of it only she or Tempus can change the ground. <span class="tag">2e, 3e</span></li>
+<li><b>Shaundakul</b>, god of travel and the wind, and <b>Fenmarel Mestarine</b>, the elven god of outcasts, are also given realms there. <span class="tag">Realms</span></li>
+<li><b>The Supreme Throne.</b> The batrachi, the ancient toad-like creator race, are said to have withdrawn to Limbo around −31,500 DR and founded a realm of that name. In the World Tree model it became a plane of its own, later Cyric's home. <span class="tag">fan-wiki summary</span></li>
+</ul>
+</div>
+<div>
+<h3>Other pantheons</h3>
+<ul class="plain">
+<li>1e placed <b>Susanoo</b>, <b>Agni</b> and <b>Indra</b> on layers of Limbo named after them, along with <b>Huan-Ti</b>, and a fifth layer of "lost gods". Travellers found gods on layers other than their own: in Limbo even the layers do not hold.</li>
+<li>Later lists add <b>Sirrion</b>, the flower-flame god.</li>
+</ul>
+<h3>Layers</h3>
+<p>Five, according to 1e and Greyhawk sources, all made of the same churn; the same realms drift from one to another.</p>
+</div>
+</div></section>
+
+<section class="band" id="travel"><div class="wrap cols">
+<div>
+<h2>Getting in is easy; arriving somewhere is not</h2>
+<ul class="plain">
+<li><b>Xaos</b>, the gate-town in the Outlands, keeps the one gate that always works; its Limbo side opens into one of the plane's most turbulent spots. The town itself mirrors the plane: its portal moves daily.</li>
+<li>Portals from neighbouring planes tend to open on the first layer, and in 1e sent travellers on to a random neighbour.</li>
+<li>Arches and portals form at random in the churn, so a gate rarely opens anywhere in particular. One 5e supplement makes Sigil's portals unstable and Astral arrival right only one time in five.</li>
+</ul>
+</div>
+<div>
+<h3>Surviving it</h3>
+<ul class="plain">
+<li>Stay near someone who can hold the chaos: a githzerai monastery, an anarch, a stable island.</li>
+<li>Magic misbehaves: spells that make matter linger; a fireball keeps burning (1e). Supplements make wild surges and illusions turning real part of the place.</li>
+<li>Training as an anarch takes long months; the githzerai guild seldom takes outsiders.</li>
+</ul>
+</div>
+</div></section>
+
+<section class="band alt" id="contested"><div class="wrap">
+<h2>Where the sources disagree</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Question</th><th>Accounts</th></tr></thead>
+<tbody>
+<tr><td>Which mind shapes it</td><td>Intelligence (1e, 5e) against Wisdom (2e Planescape, fan feats).</td></tr>
+<tr><td>Who made the Spawning Stone</td><td>Primus, to bring order (5e Monster Manual); Ygorl (older lore); some texts leave it open between them.</td></tr>
+<tr><td>Zerthimon's fate</td><td>Killed by Gith in the civil war, or spared by her; one fan legend makes him a lich.</td></tr>
+<tr><td>Largest githzerai city</td><td>The Floating City (1e) or Shra'kt'lor (later sources, Floating City as religious seat).</td></tr>
+<tr><td>Limbo in the Realms after 1385 DR</td><td>Lost in the Spellplague, possibly sunk into the Elemental Chaos; back on the Great Wheel in 5e without an in-world reason.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="sources"><div class="wrap cols">
+<div>
+<h2>Sources, by edition</h2>
+<ul class="plain src">
+<li><b>1977</b> Gygax, "Planes", The Dragon 8: Limbo as the plane of ultimate chaos.</li>
+<li><b>1978–80</b> Players Handbook appendix; Deities &amp; Demigods.</li>
+<li><b>1981</b> Fiend Folio (Charles Stross): slaadi, Ygorl, Ssendam; githzerai.</li>
+<li><b>1987</b> Manual of the Planes (Jeff Grubb). <b>1988</b> Tales of the Outer Planes (Wartle).</li>
+<li><b>1994</b> Planes of Chaos (Lester Smith, Wolfgang Baur), Planescape boxed set.</li>
+<li><b>1995</b> Dragon 221, "Lords of Chaos": Chourst, Rennbuu.</li>
+<li><b>2001</b> Manual of the Planes (Grubb, Noonan, Cordell): planar traits. <b>2003</b> Dragon 306: gormeel.</li>
+<li><b>2004–07</b> Player's Guide to Faerûn; Lost Empires of Faerûn; Grand History of the Realms (World Tree, batrachi).</li>
+<li><b>2008</b> 4e Manual of the Planes and Monster Manual: Limbo inside the Elemental Chaos.</li>
+<li><b>2014</b> 5e Monster Manual (Spawning Stone, Primus) and Dungeon Master's Guide (shaping rules).</li>
+<li><b>2024</b> Dungeon Master's Guide (DC 20 stabilising).</li>
+</ul>
+</div>
+<div>
+<h3>Pages read for this compendium</h3>
+<ul class="plain src">
+<li><a href="https://en.wikipedia.org/wiki/Outer_Plane">Wikipedia: Outer Plane</a> and <a href="https://en.wikipedia.org/wiki/Slaad">Slaad</a>, <a href="https://en.wikipedia.org/wiki/Planes_of_Chaos">Planes of Chaos</a></li>
+<li><a href="https://1eonline.info/11mp/limbo.htm">1eonline: Limbo (AD&amp;D Outer Planes text)</a></li>
+<li><a href="https://dmdave.com/the-randomness-of-limbo/">DMDave: The Randomness of Limbo (5e; mixes DMG rules and homebrew)</a></li>
+<li><a href="https://roll20.net/compendium/dnd5e/Rules%3ALimbo">Roll20 compendium: Limbo (2024 rules)</a></li>
+<li><a href="https://planewalker.com/encyclopedia/spawning-stone_.html">Planewalker: Spawning Stone</a>, <a href="https://planewalker.com/encyclopedia/limbo_.html">Limbo</a>, <a href="https://planewalker.com/encyclopedia/red-knight_.html">Red Knight</a></li>
+<li><a href="https://www.dndbeyond.com/posts/131-githyanki-and-githzerai-in-dungeons-dragons">D&amp;D Beyond: Githyanki and Githzerai (2017)</a>, <a href="https://bg3.wiki/wiki/Githzerai">bg3.wiki: Githzerai</a></li>
+<li><a href="https://www.aonprd.com/Rules.aspx?ID=823">Archives of Nethys: Limbo traits</a></li>
+</ul>
+<p class="note">The Forgotten Realms and Planescape wikis refused automated reading; their facts here come through search summaries and mirrors, marked where weak. Written in our own words; no text or art is reproduced.</p>
+</div>
+</div></section>
+
+<footer class="band"><div class="wrap">Compiled 9 December 2026 for the Nooro project. Which ideas Nooro could take from this, as original mechanics: <code>nooro/LIMBO-INSPIRATION.md</code>.</div></footer>
+
+<script>
+{
+const tl=document.getElementById('tl');
+const Y0=1977,Y1=2026,x=y=>((y-Y0)/(Y1-Y0)*100).toFixed(2);
+const rows=[
+ ['Great Wheel',[[1977,2008,'Outer Plane, chaotic neutral','#2f6f6a'],[2014,2026,'Outer Plane again','#2f6f6a']]],
+ ['Realms models',[[1987,2001,'Great Wheel','#7c5a2a'],[2001,2008,'World Tree','#b07d2b'],[2014,2026,'Great Wheel','#7c5a2a']]],
+ ['4e World Axis',[[2008,2014,'In the Elemental Chaos','#e0582a']]]
+];
+tl.innerHTML=rows.map(([n,segs])=>'<div class="row"><span>'+n+'</span><div class="track">'+segs.map(([a,b,t,c])=>'<span class="seg" style="left:'+x(a)+'%;width:calc('+(x(b)-x(a)).toFixed(2)+'% - 2px);background:'+c+'" title="'+t+' ('+a+'–'+b+')">'+t+'</span>').join('')+'</div></div>').join('');
+
+const s=document.getElementById('soup');
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const draw=()=>{
+ const W=s.clientWidth,H=s.clientHeight;seed=7;
+ const cx=W*.5,cy=H*.56,R=Math.min(W*.2,H*.36);
+ let g='<svg xmlns="http://www.w3.org/2000/svg" width="'+W+'" height="'+H+'"><defs>'+
+ '<radialGradient id="fire"><stop offset="0" stop-color="#ffd27a"/><stop offset=".55" stop-color="#e0582a"/><stop offset="1" stop-color="#7d1f10"/></radialGradient>'+
+ '<radialGradient id="wat" cx=".35" cy=".3"><stop offset="0" stop-color="#9fd0ff"/><stop offset="1" stop-color="#1f5ea8"/></radialGradient>'+
+ '<linearGradient id="earth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c79443"/><stop offset="1" stop-color="#5e3f17"/></linearGradient>'+
+ '<linearGradient id="ice" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2fbff"/><stop offset="1" stop-color="#7fb6c9"/></linearGradient>'+
+ '<radialGradient id="calm"><stop offset="0" stop-color="#2c5652"/><stop offset=".85" stop-color="#1d4744"/><stop offset="1" stop-color="#e9e2c8" stop-opacity=".9"/></radialGradient>'+
+ '<linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#163b39"/><stop offset="1" stop-color="#0b2523"/></linearGradient></defs>'+
+ '<rect width="'+W+'" height="'+H+'" fill="url(#sea)"/>';
+ for(let i=0;i<14;i++){const y=rnd()*H,a=20+rnd()*60;g+='<path d="M-20 '+y.toFixed(0)+' C '+(W*.3).toFixed(0)+' '+(y-a).toFixed(0)+', '+(W*.6).toFixed(0)+' '+(y+a).toFixed(0)+', '+(W+20)+' '+(y-a/2).toFixed(0)+'" fill="none" stroke="#2a5a55" stroke-width="'+(1+rnd()*3).toFixed(1)+'" opacity=".55"/>';}
+ const out=(px,py,r)=>Math.hypot(px-cx,py-cy)>R+r+14;
+ const kinds=['fire','wat','earth','ice','earth','wat','fire','earth'];
+ let n=0,tries=0;
+ while(n<Math.round(W*H/9000)&&tries<400){tries++;
+  const px=rnd()*W,py=rnd()*H,k=kinds[Math.floor(rnd()*kinds.length)],r=8+rnd()*Math.min(46,W*.05);
+  if(!out(px,py,r))continue;n++;
+  const st='style="--dx:'+((rnd()-.5)*30).toFixed(0)+'px;--dy:'+((rnd()-.5)*22).toFixed(0)+'px;--r:'+((rnd()-.5)*24).toFixed(0)+'deg;--t:'+(6+rnd()*8).toFixed(1)+'s"';
+  if(k==='fire')g+='<circle class="d" '+st+' cx="'+px.toFixed(0)+'" cy="'+py.toFixed(0)+'" r="'+(r*.6).toFixed(0)+'" fill="url(#fire)"/>';
+  else if(k==='wat')g+='<ellipse class="d" '+st+' cx="'+px.toFixed(0)+'" cy="'+py.toFixed(0)+'" rx="'+r.toFixed(0)+'" ry="'+(r*.55).toFixed(0)+'" fill="url(#wat)" opacity=".9"/>';
+  else if(k==='ice')g+='<path class="d" '+st+' d="M'+px.toFixed(0)+' '+(py-r).toFixed(0)+' l'+(r*.7).toFixed(0)+' '+(r*1.3).toFixed(0)+' l-'+(r*1.5).toFixed(0)+' '+(r*.3).toFixed(0)+'z" fill="url(#ice)"/>';
+  else g+='<path class="d" '+st+' d="M'+(px-r).toFixed(0)+' '+py.toFixed(0)+' q'+(r*.4).toFixed(0)+' -'+(r*.7).toFixed(0)+' '+(r).toFixed(0)+' -'+(r*.5).toFixed(0)+' q'+(r*.7).toFixed(0)+' -'+(r*.2).toFixed(0)+' '+(r).toFixed(0)+' '+(r*.45).toFixed(0)+' l-'+(r*.5).toFixed(0)+' '+(r*.9).toFixed(0)+' l-'+(r*.9).toFixed(0)+' -'+(r*.1).toFixed(0)+'z" fill="url(#earth)"/>';
+ }
+ g+='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="url(#calm)"/><circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="#e9e2c8" stroke-width="2" stroke-dasharray="2 7" opacity=".8"/>';
+ const iw=R*1.25,iy=cy+R*.25;
+ g+='<path d="M'+(cx-iw/2)+' '+iy+' h'+iw+' l-'+(iw*.12)+' '+(R*.22)+' q-'+(iw*.3)+' '+(R*.3)+' -'+(iw*.38)+' '+(R*.5)+' q-'+(iw*.1)+' -'+(R*.3)+' -'+(iw*.38)+' -'+(R*.5)+'z" fill="url(#earth)"/>';
+ g+='<rect x="'+(cx-iw/2)+'" y="'+(iy-3)+'" width="'+iw+'" height="6" fill="#e9e2c8" opacity=".85"/>';
+ const tw=R*.22,th=R*.62;
+ g+='<rect x="'+(cx-tw/2)+'" y="'+(iy-th)+'" width="'+tw+'" height="'+th+'" fill="#e9e2c8"/><rect x="'+(cx)+'" y="'+(iy-th)+'" width="'+(tw/2)+'" height="'+th+'" fill="#c9c0a0"/>';
+ g+='<path d="M'+(cx-tw*.8)+' '+(iy-th)+' L'+cx+' '+(iy-th-R*.28)+' L'+(cx+tw*.8)+' '+(iy-th)+'z" fill="#c1502a"/>';
+ g+='<rect x="'+(cx-tw*1.9)+'" y="'+(iy-th*.42)+'" width="'+(tw*1.1)+'" height="'+(th*.42)+'" fill="#e9e2c8"/><rect x="'+(cx+tw*.8)+'" y="'+(iy-th*.32)+'" width="'+(tw*1.1)+'" height="'+(th*.32)+'" fill="#c9c0a0"/>';
+ if(W>=520){
+  const lab=(tx,ty,t,anc)=>'<text x="'+tx+'" y="'+ty+'" fill="#eef4f1" font-size="14" font-family="Alegreya Sans,sans-serif" text-anchor="'+anc+'" style="paint-order:stroke;stroke:#0b2523;stroke-width:4px">'+t+'</text>';
+  g+='<line x1="'+(cx+R*.72)+'" y1="'+(cy-R*.72)+'" x2="'+(cx+R*1.08)+'" y2="'+(cy-R*1.02)+'" stroke="#e9e2c8" stroke-width="1"/>'+lab(cx+R*1.1,cy-R*1.06,'a sphere held stable by will','start');
+  g+=lab(cx,cy+R+20,'monastery on stabilised ground','middle');
+ }
+ s.innerHTML=g+'</svg>';
+};
+const ro=new ResizeObserver(draw);ro.observe(s);
+}
+</script>
+</body>
+</html>
