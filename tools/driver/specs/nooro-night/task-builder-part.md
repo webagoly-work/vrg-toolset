@@ -12,4 +12,4 @@ commit each. If the part depends on an earlier part that is not done, write that
 work about 15 minutes before this run's time is up and leave the part in a working, committed state.
 
 Write `{{BUILDER_DIR}}\{{NN}}-{{PART_ID}}.md`: what was built (with commit hashes), how it was tested (with the
-output), the observer actions done or skipped, what is left, the questions asked. Commit it.
+output), what is left, the questions asked. Commit it.

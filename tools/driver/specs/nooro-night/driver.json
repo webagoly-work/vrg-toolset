@@ -3,7 +3,7 @@
   "version": 1,
   "name": "nooro-night",
   "title": "Nooro night (travel laptop)",
-  "about": "Made by tools/driver/new-driver.js on 2026-12-09, then sharpened. Tonight's Nooro workline on the travel laptop (GO REMOTE window): BUILDER works the parts in its worktree, OBSERVER (read-only, the night session format) plans and reviews each part and writes the morning briefing after the builder has closed. Both worktrees start from the laptop line remote/2026-12, after the Nooro branch has been merged into it in the evening (RUN-TONIGHT.md); nothing is pushed or merged at night.",
+  "about": "Made by tools/driver/new-driver.js on 2026-12-09, then sharpened; the observer role was dropped the same day to save usage. Tonight's Nooro workline on the travel laptop (GO REMOTE window): one BUILDER works the parts in its worktree, then writes the morning briefing. The worktree starts from the laptop line remote/2026-12, after the Nooro branch has been merged into it in the evening (RUN-TONIGHT.md); nothing is pushed or merged at night.",
   "templates": ".",
   "vars": {
     "main": "H:\\VRG\\Full\\Planner_VRG_U100",
@@ -12,7 +12,6 @@
   "placeholders": {
     "GOAL": "Carry the Nooro workline forward overnight on the travel laptop: verify the Akashic Records, build the land cellular automaton, chroma sand's water-like phase and creation engine stage 1, write the ghost vocabulary and the Unreal port plan; every part ends with the Akashic Records rebuilt",
     "BUILDER_DIR": "{wtRoot}\\nooro-night-builder\\docs\\nooro-night\\builder",
-    "OBSERVER_DIR": "{wtRoot}\\nooro-night-observer\\docs\\nooro-night\\observer",
     "BASE": "remote/2026-12"
   },
   "parts": {
@@ -81,24 +80,14 @@
       "writable": [
         "{worktree}"
       ],
-      "addDirs": [
-        "{OBSERVER_DIR}"
-      ],
       "ensureDirs": [
         "{BUILDER_DIR}"
       ],
-      "signalsDone": true,
       "queue": {
         "parts": {
           "task": "task-builder-part.md"
         },
         "close": [
-          {
-            "id": "catchup",
-            "nn": "98",
-            "task": "task-builder-catchup.md",
-            "timeoutMin": 80
-          },
           {
             "id": "summary",
             "nn": "00",
@@ -107,37 +96,7 @@
           }
         ]
       },
-      "about": "Builds the Nooro parts one by one; picks up the observer's NIGHT-OK actions in a catch-up run; summary last."
-    },
-    "observer": {
-      "worktree": "{wtRoot}\\nooro-night-observer",
-      "branch": "wt/nooro-night-observer",
-      "header": "prompt-observer.md",
-      "writable": [
-        "{OBSERVER_DIR}"
-      ],
-      "addDirs": [
-        "{BUILDER_DIR}"
-      ],
-      "ensureDirs": [
-        "{OBSERVER_DIR}"
-      ],
-      "waitFor": "builder",
-      "partsDeadlineOffsetMin": -25,
-      "queue": {
-        "parts": {
-          "task": "task-observer-part.md"
-        },
-        "close": [
-          {
-            "id": "briefing",
-            "nn": "99",
-            "task": "task-observer-close.md",
-            "final": true
-          }
-        ]
-      },
-      "about": "Read-only: plans and reviews each part, then the morning briefing and the night questions after the builder has finished."
+      "about": "Builds the Nooro parts one by one; the summary last, written as the morning briefing."
     }
   },
   "smokePrompt": "Smoke test of the nooro-night driver. Run git branch --show-current, reply with that branch name on one line, and end with the line {{SENTINEL}} {{PART_ID}}"

@@ -13,8 +13,8 @@ The goal of the whole run: {{GOAL}}
   Founder's influence weights: follow them), `nooro/CREATION-ENGINE.md`, `nooro/CHROMA-SCENES-AND-GHOSTS.md`,
   `nooro/records/README.md`, and the part's own paths.
 - You may change files in your worktree. Your reports go to `{{BUILDER_DIR}}`.
-- The observer session (read-only) writes plans to `{{OBSERVER_DIR}}`. Before you start a part, read its file for this
-  part if there is one, and do the actions tagged `NIGHT-OK` that fit; say which you did.
+- You work alone tonight: no reviewer checks your work, so review your own diff before each commit (correctness, the
+  rules below, the tests).
 - Never: push, merge, rebase, switch branch, touch `main`, the main checkout or any other worktree; never open or drive
   the Unreal editor; never read secrets.
 - No long-running servers or GUIs. A short-lived local server or headless browser for a test is allowed if you stop it

@@ -3,12 +3,14 @@
 One continuous, unattended workline for the whole Nooro line of today: the media sources and the Founder's weights,
 the cellular-automata research, the Akashic Records, the creation engine, chroma sand, the ghosts, the Unreal port.
 It runs on the travel laptop (the local base of the GO REMOTE window) in the **night session format** of this repo:
-the `vrg-driver` protocol (`tools/driver/README.md`, `tools/night/PROTOCOLS.md`). There are two roles:
+the `vrg-driver` protocol (`tools/driver/README.md`, `tools/night/PROTOCOLS.md`), with **one role**: the **BUILDER**
+works the parts one by one in its own worktree and writes the morning briefing last.
 
-- **BUILDER** works the parts one by one, in its own worktree. It does the observer's safe actions in a catch-up run
-  and writes a summary last.
-- **OBSERVER** is read-only, like the VRG Night terminal. It plans and reviews each part, then writes the morning
-  briefing once the builder has finished.
+The read-only OBSERVER of the usual night format was dropped on 2026-12-09 to save usage, roughly halving the night's
+runs (8 instead of 17). In its place:
+- the builder reviews its own diff before each commit;
+- the summary run looks over the whole night's diff once more;
+- the morning look (M1, M2) is the independent review.
 
 Nothing is pushed or merged at night. A bad night is one `git branch -D` away from gone.
 
@@ -23,8 +25,7 @@ Nothing is pushed or merged at night. A bad night is one `git branch -D` away fr
 | 05 | creation-page | Draw on the sand, say a word: stage 1 inside the page (only if 04 passed) | both |
 | 06 | ghost-vocabulary | Ghosts teach gestures: design and data stub (Sky 6/10, Journey only abstractly) | — |
 | 07 | unreal-plan | SETUP.md phases for porting tonight's work; the editor is not touched | — |
-| 98 | catch-up | The observer's `NIGHT-OK` actions done | all |
-| 00 / 99 | summary / briefing | Builder summary; observer briefing for the phone | all |
+| 00 | summary | The morning briefing for the phone: per-part status, tests, what to open, doubtful spots, decisions, questions | all |
 
 Each part ends with the Akashic Records rebuilt (`node nooro/records/build.js`), so the page always holds its own
 history. The exact instructions per part are in `parts.json` (`focus`) and the `prompt-*.md` / `task-*.md` files.
@@ -81,15 +82,14 @@ git push origin remote/2026-12
 ```
 H:\VRG\Full\tools\node\node.exe tools\driver\driver.js validate --spec tools\driver\specs\nooro-night\driver.json
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\driver\run-driver.ps1 -Spec tools\driver\specs\nooro-night\driver.json -Role builder -DryRun
-powershell -NoProfile -ExecutionPolicy Bypass -File tools\driver\run-driver.ps1 -Spec tools\driver\specs\nooro-night\driver.json -Role observer -DryRun
 ```
 
-Then the same two commands with `-Smoke` in place of `-DryRun`. Each smoke run must answer with its branch name and
+Then the same command with `-Smoke` in place of `-DryRun`. The smoke run must answer with its branch name and
 `RUN-DONE`.
 
 **E6 · Start.**
-- Run `tools\driver\specs\nooro-night\start.cmd 07:00`. It creates the two worktrees from `remote/2026-12` and opens
-  one window per role.
+- Run `tools\driver\specs\nooro-night\start.cmd 07:00`. It creates the builder's worktree from `remote/2026-12` and
+  opens its window.
 - Watch the first builder part start, then leave it.
 - From the phone, the driver appears in the Hajtómű list as **Nooro éjszaka**, if the relay and
   `tools/driver/serve.js` run.
@@ -97,14 +97,12 @@ Then the same two commands with `-Smoke` in place of `-DryRun`. Each smoke run m
 **Stopping early:**
 - Gently: create `tools\driver\state\nooro-night\STOP`, or use the phone's stop. The current run finishes, then the
   closing runs still run.
-- Hard: Ctrl+C in both windows.
+- Hard: Ctrl+C in the window.
 
 ## Morning (about 20–30 minutes)
 
 **M1 · Read the briefing.**
-- The file is
-  `.claude\worktrees\nooro-night-observer\docs\nooro-night\observer\00-BRIEFING.md`, and the builder's
-  `00-SUMMARY.md` sits beside it in `...\nooro-night-builder\docs\nooro-night\builder\`.
+- The file is `.claude\worktrees\nooro-night-builder\docs\nooro-night\builder\00-SUMMARY.md`.
 - To talk it through read-only, open a VRG Night terminal (or `claude --permission-mode plan`) in the builder worktree.
 
 **M2 · See it.** From `nooro\`, serve the folder and open `http://localhost:8731/index.html`:
@@ -122,10 +120,10 @@ Check four things:
 **M3 · The night's questions.**
 
 ```
-node tools\review\nightq.js collect --driver nooro-night --dirs <builder report dir>,<observer report dir> --repo H:\VRG\Full\Planner_VRG_U100
+node tools\review\nightq.js collect --driver nooro-night --dirs <builder report dir> --repo H:\VRG\Full\Planner_VRG_U100
 ```
 
-- The report folders are the two named in M1.
+- The report folder is the one named in M1.
 - This writes NGT-Q rows into `docs/night-review/DECISIONS.md` on `remote/2026-12` and sends them to the phone.
 - Answer on the phone or in the file.
 
@@ -133,7 +131,6 @@ node tools\review\nightq.js collect --driver nooro-night --dirs <builder report 
 
 ```
 git merge --ff-only wt/nooro-night-builder
-git merge --no-edit wt/nooro-night-observer
 node nooro\records\build.js && node nooro\records\build.js --check
 node nooro\creation\test.js & node nooro\land\test.js
 git add nooro/index.html && git commit -m "Nooro: Akashic Records after the night"
@@ -143,11 +140,11 @@ git push origin remote/2026-12
 - If the fast-forward fails, use a plain merge.
 - If the records were already current, skip the `git add` / `git commit` line.
 - Then write the day's stick bundle (GO REMOTE rule 3).
-- If the night went wrong: `git worktree remove` both and `git branch -D wt/nooro-night-builder wt/nooro-night-observer`.
+- If the night went wrong: `git worktree remove` the worktree and `git branch -D wt/nooro-night-builder`.
   Nothing else was touched.
 
-**M5 · Clean up.** `git worktree remove .claude/worktrees/nooro-night-builder` (and the observer's), then delete the two
-`wt/` branches once merged.
+**M5 · Clean up.** `git worktree remove .claude/worktrees/nooro-night-builder`, then delete the `wt/` branch once
+merged.
 
 **Later, at home:** `remote/2026-12` goes into `main` (GO REMOTE §4). Then re-harvest the Data Vault, because its
 cellular-automata cells point at the Nooro branch.
