@@ -22,13 +22,15 @@ object FeatureIcons {
         // Tervezés (plan)
         "planner" to "planner", "sketch" to "sketch", "photo" to "photo", "map" to "map",
         // Anyag és pénz (stock)
-        "inventory" to "inventory", "calc" to "calc", "workflow" to "quote",
+        "inventory" to "inventory", "calc" to "calc", "workflow" to "quote", "tokens" to "tokens",   // M76 Tokenek
         // Jelzés (alert)
         "inbox" to "inbox", "pager" to "pager", "radar" to "radar", "tag" to "tag",
         // Környezet (env)
         "weather" to "weather",
         // Rendszer (sys)
         "settings" to "settings", "account" to "account", "update" to "update", "vault" to "vault",
+        // Kezelő (ui)
+        "quick" to "quick",   // M77 Gyorspanel
     )
 
     /**

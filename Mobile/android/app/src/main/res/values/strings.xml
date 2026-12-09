@@ -2,4 +2,10 @@
 <resources>
     <string name="app_name">VRG Mobile</string>
     <string name="share_to_pc">PC-re</string>
+    <!-- The home widget (WP M76 Tokenek, WP M77 Gyorspanel) -->
+    <string name="widget_label">VRG Tokenek és Gyorspanel</string>
+    <string name="widget_description">A mai Claude Code tokenek a párosított PC-ről, és a Gyorspanel rögzített elemei egy koppintásra.</string>
+    <string name="widget_tokens_none">Tokenek: nincs adat</string>
+    <string name="widget_tokens_hint">Nyisd meg a VRG Mobile-t párosított PC-vel</string>
+    <string name="widget_quick">Gyorspanel</string>
 </resources>

@@ -137,6 +137,8 @@ fun DeskScreen(
                         StripButton("⌕", "Kommand: keresés") { kommand = true }
                     }
                     UpdateMark { act.open(Catalogue.UPDATE.id) }
+                    // WP M77: the Gyorspanel, everything on one panel, first of the buttons
+                    StripButton(Catalogue.QUICK.glyph, Catalogue.QUICK.title, pixel = FeatureIcons.of(Catalogue.QUICK)) { act.open(Catalogue.QUICK.id) }
                     StripButton("▦", "QR beolvasás", onClick = act.scan)
                     if (wide) {
                         StripButton(Catalogue.CATALOG.glyph, Catalogue.CATALOG.title, pixel = FeatureIcons.of(Catalogue.CATALOG)) { act.open(Catalogue.CATALOG.id) }

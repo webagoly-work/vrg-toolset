@@ -137,6 +137,16 @@ object Catalogue {
         "review", "Átnézés", "A PC-ről küldött .md anyagok olvasása, és a bennük lévő A/B/C döntések megválaszolása; a válasz a PC-n megerősítve kerül a döntés alá.",
         "⚖", Group.CONTROL, Stage.BETA, "M74", setOf(Need.RELAY),
     )
+    // WP M76 (2026-12-09): Claude Code's token use on the paired PC, live, plus the home widget (docs/mobile/WP/M76.md).
+    val TOKENS = FeatureInfo(
+        "tokens", "Tokenek", "Claude Code tokenhasználata a párosított PC-n, élőben: a mai összesen, óránként, becsült költség, és a futó munkamenetek kontextusa. Kezdőképernyő-widgettel.",
+        "🪙", Group.WORK, Stage.BETA, "M76", setOf(Need.RELAY),
+    )
+    // WP M77 (2026-12-09): everything on one panel, one tap away: rögzített elemek, minden funkció, a webalkalmazások és a PC START eszközei.
+    val QUICK = FeatureInfo(
+        "quick", "Gyorspanel", "Minden egy panelen, egy koppintásra: a rögzített kedvencek, az összes funkció, a webalkalmazások és a PC START eszközei, egy keresővel.",
+        "⚡", Group.APP, Stage.BETA, "M77",
+    )
     val DEVLAP = FeatureInfo(
         "devlap", "DevLap", "A fejlesztés állása egy lapon: Haladás, Claude, Értesítések, Gyorsjegyzet és Archívum, hogy egy munkát gyorsan folytathass.",
         "⧉", Group.WORK, Stage.BETA, "M66", setOf(Need.INTERNET, Need.GITHUB),
@@ -237,11 +247,11 @@ object Catalogue {
     val ALL: List<FeatureInfo> = listOf(
         DESK, SHEETS,
         AIRDECK, LAUNCH, DROP, SCREEN, PCWIN,
-        PAIR, ACCOUNT, NET, PAGER, TAG, WATCH, RADAR, CLAUDE, MEZO, REVIEW, DEVLAP,
+        PAIR, ACCOUNT, NET, PAGER, TAG, WATCH, RADAR, CLAUDE, TOKENS, MEZO, REVIEW, DEVLAP,
         SKETCH, PHOTO, NOTEBOOK,
         PLANNER, CALC, INVENTORY, WORKFLOW, MAP, WEATHER, WEB,
         PULSE, SPHERE, CITY, STACK, ARCHIVE, APPS, NOTES, PORTS, INBOX,
-        UPDATE, DEVICES, VAULT, CATALOG, SETTINGS,
+        UPDATE, DEVICES, VAULT, QUICK, CATALOG, SETTINGS,
     )
 
     fun byId(id: String?): FeatureInfo? = ALL.firstOrNull { it.id == id }

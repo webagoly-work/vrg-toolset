@@ -146,6 +146,12 @@ What changes locally compared with the cloud:
   beside a faint mark); testers export a `vrg-postit/1` file, the developer calls it in and sees it on the same screens (DEV).
   Spec `docs/notes/POSTIT.md`; `docs/mobile/WP/M73.md` → "Telefonon ellenőrizni" and "PC-n ellenőrizni". Android modules not
   yet compiled (the first Actions run is their check).
+- **M76** Tokenek + **M77** Gyorspanel (BETA): built 2026-12-09 (cloud session, the Founder's ask for live token use on the
+  phone and "all the tools on one panel"). PC: `relay-tokens.js` answers `tokens.list` (today from every transcript, each message
+  once; the running sessions from SessionWatch), on by default, `--no-tokens` off; test `Mobile/tests/relay-tokens.js`. Phone:
+  kit-core `Tokens.kt` / `QuickPanel.kt` (`TokensTest`, `QuickPanelTest`), `feature-tokens`, `feature-quick`, the home widget
+  `app/VrgWidget.kt`, ⚡ in the top strip and the Fényjel dock. Android modules compiled only by Actions.
+  `docs/mobile/WP/M76.md`, `M77.md` → "Telefonon ellenőrizni".
 - **M75** Mező (BETA): **PC side built** 2026-12-03 (Vezérlőmező P7 E10), **phone side built** 2026-12-04 (cloud session,
   Vezérlőmező P9): the Vezérlőmező's mirror (triage band, top rows, the page's preflight, night, karantén) and its A/B/C decisions,
   over the relay's `mezo.*` behind `--mezo` (in `mobile.cmd relay`). Two kinds: a stuck linked session (A run on · B stop this

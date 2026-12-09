@@ -22,7 +22,7 @@ object HomeLayout {
         HomePage(5, "Archívum · Claude · DevLap", "Archívum", listOf(Catalogue.ARCHIVE, Catalogue.CLAUDE, Catalogue.DEVLAP)),
         HomePage(6, "Kapcsolat a PC-vel", "Kapcsolat", listOf(
             Catalogue.PAIR, Catalogue.NET, Catalogue.AIRDECK, Catalogue.SCREEN,
-            Catalogue.DROP, Catalogue.PCWIN, Catalogue.LAUNCH, Catalogue.PORTS,
+            Catalogue.DROP, Catalogue.PCWIN, Catalogue.LAUNCH, Catalogue.PORTS, Catalogue.TOKENS,
         )),
         HomePage(7, "Egyéb", "Egyéb", listOf(
             Catalogue.NOTES, Catalogue.INBOX, Catalogue.PULSE, Catalogue.MEZO, Catalogue.REVIEW, Catalogue.CITY,
@@ -34,8 +34,11 @@ object HomeLayout {
     /** A feature's plugins, drawn as chips on its card instead of tiles of their own (Fotópont on the Sketcher). */
     val PLUGINS: Map<String, List<FeatureInfo>> = mapOf(Catalogue.SKETCH.id to listOf(Catalogue.PHOTO))
 
-    /** On the home but not on a page: the home itself, and the Katalógus, which has its button in the top bar. */
-    val OFF_PAGES: Set<String> = setOf(Catalogue.DESK.id, Catalogue.CATALOG.id)
+    /**
+     * On the home but not on a page: the home itself, the Katalógus and the Gyorspanel (WP M77), which have their buttons
+     * in the top bar (the Gyorspanel's ⚡ is the first one, and the home widget opens it too).
+     */
+    val OFF_PAGES: Set<String> = setOf(Catalogue.DESK.id, Catalogue.CATALOG.id, Catalogue.QUICK.id)
 
     /**
      * Home tiles that open web apps of Alkalmazások (M21) by their app ids: one opens at once, several are offered

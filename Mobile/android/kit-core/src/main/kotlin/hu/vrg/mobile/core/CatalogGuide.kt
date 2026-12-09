@@ -318,6 +318,19 @@ object CatalogGuide {
             needs = "a PC reléje (párosítva)",
             pair = "PC: START → O (Helyi szerverek)",
         ),
+        GuidePage(
+            id = "tokens", title = "Tokenek", glyph = "🪙", side = GuideSide.PHONE,
+            what = "Claude Code tokenhasználata a párosított PC-n, élőben: mennyi ment el ma, óránként, mennyibe kerülne API-listaáron, és mennyire tele a futó munkamenetek kontextusa.",
+            how = listOf(
+                "Fent a mai összesen: token, becsült forint és dollár, a cache-találat aránya, alatta 24 órás oszlopsor.",
+                "Lent a futó munkamenetek kártyái: modell, mappa, ág, token, költség és a kontextus töltöttsége.",
+                "Nyitott képernyőn 5 másodpercenként frissül, egyébként percenként, amíg a relé kapcsolódik.",
+                "Kezdőképernyő-widget: a telefon kezdőképernyőjén hosszan nyomva → Widgetek → VRG Mobile. A gombjai a Gyorspanel első rögzített elemei.",
+                "A költség becslés API-listaáron: az előfizetés nem tokenenként fizet. A felhős munkamenetek és a claude.ai csevegés nem látszanak, csak a PC-n futók.",
+            ),
+            needs = "a PC reléje (párosítva)",
+            pair = "PC: Munkamenet-figyelő (START O → F), ugyanazokkal a számokkal",
+        ),
 
         // 7 · Egyéb
         GuidePage(
@@ -550,6 +563,17 @@ object CatalogGuide {
         ),
 
         // 9 · Katalógus (in the top bar, not on a page)
+        GuidePage(
+            id = "quick", title = "Gyorspanel", glyph = "⚡", side = GuideSide.PHONE,
+            what = "Minden, amit a VRG Mobile elér, egy panelen: a rögzített kedvencek, az összes funkció, a webalkalmazások és párosított PC-vel a START eszközei.",
+            how = listOf(
+                "A felső sáv ⚡ gombja nyitja, és a kezdőképernyő-widget ⚡ gombja is.",
+                "Koppintás: megnyílik. Hosszú nyomás: rögzítés vagy levétel; a rögzítettek a ‹ › gombokkal sorrendezhetők.",
+                "A kereső egyszerre szűr mindenben, ékezet nélkül is.",
+                "A PC sorai a START eszközei: koppintásra a PC-n indulnak (Indítópult).",
+            ),
+            needs = "a PC sorokhoz a PC reléje (párosítva)",
+        ),
         GuidePage(
             id = "catalog", title = "Katalógus", glyph = "📖", side = GuideSide.PHONE,
             what = "Ez az útmutató: minden program és funkció egy-egy lapon, előbb a telefoné a kezdőlap sorrendjében, aztán az Asztal saját programjai.",

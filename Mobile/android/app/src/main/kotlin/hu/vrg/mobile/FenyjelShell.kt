@@ -113,7 +113,7 @@ internal fun FenyjelShell(windows: List<String>, act: DeskActions, note: (String
                     FjTab.CONTROL -> FjController(act, note)
                 }
             }
-            Dock(tab, onTab = { tab = it }, onSearch = { kommand = true },
+            Dock(tab, onTab = { tab = it }, onSearch = { kommand = true }, onQuick = { act.open(Catalogue.QUICK.id) },
                 onInbox = { act.open(Catalogue.INBOX.id) }, onSettings = { act.open(Catalogue.SETTINGS.id) })
         }
         if (kommand) KommandPanel(windows, onClose = { kommand = false }) { id -> kommand = false; act.runKommand(id) }
@@ -392,7 +392,7 @@ private fun GaugeRow(glyphName: String, label: String, share: Float, warnAt: Flo
 // ---- the dock: icons only, the open tab lit, search in the middle ---------------------------------------------
 
 @Composable
-private fun Dock(tab: FjTab, onTab: (FjTab) -> Unit, onSearch: () -> Unit, onInbox: () -> Unit, onSettings: () -> Unit) {
+private fun Dock(tab: FjTab, onTab: (FjTab) -> Unit, onSearch: () -> Unit, onQuick: () -> Unit, onInbox: () -> Unit, onSettings: () -> Unit) {
     val inbox by InboxFeature.state.collectAsStateWithLifecycle()
     val p = Melyviz.palette
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp)
@@ -401,6 +401,7 @@ private fun Dock(tab: FjTab, onTab: (FjTab) -> Unit, onSearch: () -> Unit, onInb
         DockSlot("home", "Kezdőlap", on = tab == FjTab.HOME) { onTab(FjTab.HOME) }
         DockSlot("control", "Vezérlőpult", on = tab == FjTab.CONTROL) { onTab(FjTab.CONTROL) }
         DockSlot("search", "Keresés", on = false, main = true, onClick = onSearch)
+        DockSlot("quick", "Gyorspanel", on = false, onClick = onQuick)   // WP M77
         DockSlot("inbox", "Értesítések", on = false, badge = inbox.unread, onClick = onInbox)
         DockSlot("settings", "Beállítások", on = false, onClick = onSettings)
     }

@@ -151,6 +151,13 @@
 
 const http = require('http');
 const fs = require('fs');
+// CHANGED 9 Dec — Tokenek, Claude Code's token use on the phone (VRG Mobile, WP M76; rules in relay-tokens.js).
+//   * {type:'tokens.list', to:'relay'} from a trusted phone -> {type:'tokens', payload:{ok, on, at, day, rate,
+//     today:{tokens, usd, huf, sessions, hours[24], models}, sessions:[{id, account, model, project, worktree, branch,
+//     title, live, turns, tokens, cost, context, pending, updated}]}}: today's tokens from every transcript of account
+//     A and B (subagents included, each message once) and the running sessions as SessionWatch sees them. Read-only;
+//     no absolute path and no prompt but a session's title leaves the PC. On by default; --no-tokens (RELAY_TOKENS=0) turns it off.
+//
 // CHANGED 25 Nov — Vezérlőpult, the PC's vital signs on the phone (Fényjel R2; rules in relay-sys.js).
 //   * {type:'sys.stats', to:'relay'} from a trusted phone -> {type:'sys', payload:{ok, host, cpu, cores,
 //     mem:{used,total}, disk:{used,total,root}|null, uptime}}: CPU load (0…1) since the previous ask, memory and
@@ -170,6 +177,7 @@ const notify = require('./relay-notify');
 const claude = require('./relay-claude');
 const files = require('./relay-files');
 const sys = require('./relay-sys');
+const tokens = require('./relay-tokens');
 const mezo = require('./relay-mezo');
 const review = require('./relay-review');
 const driverRelay = require('./relay-driver');
@@ -183,6 +191,8 @@ const SHOTS = ARGS.includes('--shots') || process.env.RELAY_SHOTS === '1';
 const PORTS = ARGS.includes('--ports') || process.env.RELAY_PORTS === '1';
 // --claude: a paired phone may list, start and stop Claude Remote Control sessions on this PC (WP M22, relay-claude.js)
 const CLAUDE = ARGS.includes('--claude') || process.env.RELAY_CLAUDE === '1';
+// --no-tokens: a paired phone may NOT read today's Claude Code token use (WP M76, relay-tokens.js; on by default, read-only)
+const TOKENS = !(ARGS.includes('--no-tokens') || process.env.RELAY_TOKENS === '0');
 // --files: a paired phone may browse the PC's work folders read-only and copy a file onto the board (WP M23, relay-files.js)
 const FILES = ARGS.includes('--files') || process.env.RELAY_FILES === '1';
 // --mezo: a paired phone may read the Vezérlőmező's mirror and answer its A/B/C decisions (Vezérlőmező P7 E10, WP M75, relay-mezo.js)
@@ -899,6 +909,12 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
+    if (m && to === 'relay' && m.type === 'tokens.list') {
+      if (roleOf(ws) !== PHONE) return;
+      onTokensMessage(ws);
+      return;
+    }
+
     if (m && to === 'relay' && m.type === 'sys.stats') {
       if (roleOf(ws) !== PHONE) return;
       onSysMessage(ws);
@@ -1046,6 +1062,20 @@ function onSysMessage(ws) {
   const answer = payload => { if (ws.readyState === ws.OPEN) ws.send(fromRelay('sys', payload)); };
   if (!isTrusted(ws)) { answer({ ok: false, trusted: false, reason: 'Párosítás kell.' }); return; }
   SYS.sample().then(answer, err => answer({ ok: false, reason: 'Hiba: ' + err.message }));
+}
+
+/* ---- Tokenek: Claude Code's token use on this PC (relay-tokens.js has the counting) --------- */
+
+let TOKEN_WATCH = null;          // made on the first ask: it reads SessionWatch's prices and the transcript roots
+
+function onTokensMessage(ws) {
+  const answer = payload => { if (ws.readyState === ws.OPEN) ws.send(fromRelay('tokens', payload)); };
+  if (!isTrusted(ws)) { answer({ ok: false, trusted: false, reason: 'Párosítás kell.' }); return; }
+  if (!TOKENS) { answer({ ok: false, on: false, reason: 'A tokenfigyelés ki van kapcsolva ezen a PC-n (a relé --no-tokens kapcsolóval fut).' }); return; }
+  try {
+    if (!TOKEN_WATCH) TOKEN_WATCH = tokens.createTokens();
+    answer(TOKEN_WATCH.list());
+  } catch (e) { answer({ ok: false, on: true, reason: 'A tokenek nem olvashatók: ' + e.message }); }
 }
 
 /* ---- Indítópult: START from the phone (relay-launch.js has the rules) ---------- */
@@ -1395,6 +1425,7 @@ server.on('listening', () => {
   console.log(FILES ? '   A PC munkamappái a telefonon: BEKAPCSOLVA (--files, csak olvasva, párosított telefonnak)' : '   A PC munkamappái a telefonon: ki (indítás --files kapcsolóval)');
   console.log(MEZO ? '   Vezérlőmező tükör a telefonon: BEKAPCSOLVA (--mezo, A/B/C döntések, párosított telefonnak)' : '   Vezérlőmező tükör a telefonon: ki (indítás --mezo kapcsolóval)');
   console.log(DRIVERS ? '   Hajtómű (éjszakai munka) a telefonról: BEKAPCSOLVA (--drivers, indítás/leállítás, párosított telefonnak)' : '   Hajtómű a telefonon: csak olvasva (indítás/leállítás --drivers kapcsolóval)');
+  console.log(TOKENS ? '   Tokenek (Claude Code tokenhasznalat) a telefonon: BE (parositott telefonnak, csak olvasva)' : '   Tokenek a telefonon: ki (--no-tokens)');
   console.log(CLAUDE ? '   Claude Remote Control a telefonról: BEKAPCSOLVA (--claude, párosított telefonnak)' : '   Claude Remote Control a telefonról: ki (indítás --claude kapcsolóval)');
   console.log(`   VRG Mobile párosítás (ezen a PC-n): http://localhost:${port}/pair`);
   console.log(`   Átadás, fájltábla (ezen a PC-n): http://localhost:${port}/board`);

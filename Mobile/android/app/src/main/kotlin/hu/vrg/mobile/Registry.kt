@@ -39,6 +39,8 @@ import hu.vrg.mobile.radar.RadarFeature
 import hu.vrg.mobile.workflow.WorkflowFeature
 import hu.vrg.mobile.weather.app.WeatherFeature
 import hu.vrg.mobile.core.HomeLayout
+import hu.vrg.mobile.quick.QuickFeature
+import hu.vrg.mobile.tokens.TokensFeature
 
 // The features built into this APK. Adding one: a feature-<id> module with an object implementing
 // VrgFeature, its FeatureInfo in Catalogue (stage LIVE or BETA), a line here, and the module in
@@ -82,6 +84,8 @@ object Registry {
         RadarFeature,
         WebFeature,
         NotebookFeature,
+        TokensFeature,
+        QuickFeature,
     )
 
     fun feature(id: String?): VrgFeature? = built.firstOrNull { it.info.id == id }

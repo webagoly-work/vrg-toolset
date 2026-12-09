@@ -238,5 +238,18 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
         </activity-alias>
+
+        <!-- The home-screen widget (WP M76 Tokenek + WP M77 Gyorspanel): today's tokens, ⚡ and five pinned buttons. -->
+        <receiver
+            android:name=".VrgWidget"
+            android:exported="true"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_vrg_info" />
+        </receiver>
     </application>
 </manifest>
