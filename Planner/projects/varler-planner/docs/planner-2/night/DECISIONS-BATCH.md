@@ -95,6 +95,33 @@ Provisional on them: `review/R7-stack-cinema-sketch.md` §4–§6 and everything
    - **B:** show everything, with *bontandó* points marked as removed.
    - **C:** keep as is (every device on every kept level).
 
+### N4 · R4 (`review/R4-electrical.md`): its §7 questions, all assumed A
+
+Provisional on them: `review/R4-electrical.md` §4–§6 and everything N9–N12 builds on this family. Final D-numbers are given in N13.
+
+1. **What is a device's identity key?** A) the BRIDGE code + variant (`SOC`/`s04`), with the classic types folded in as
+   codes and `type` kept only as a legacy alias · B) a manufacturer `partId` (1.0 review §2.1) · C) keep `type` and add
+   `code` beside it. **A recommended:** codes already drive cables, fill and icons; a part number is the Inventory's
+   answer to a code, not the plan's fact.
+2. **Where does the one taxonomy live?** A) one versioned JSON in the repo (`{format:'vrg-device-taxonomy', version}`),
+   baked into the Planner build and read by the Inventory import · B) in Planner source, the Inventory keeps a copy ·
+   C) the Inventory catalogue owns it. **A recommended.**
+3. **Which circuit model survives?** A) `data.circuits` as the only record; `req` and the implicit room / dedicated /
+   lighting groups become what autowork writes into it · B) keep `req` for classic plans · C) keep both stored models. **A
+   recommended.**
+4. **Switch control:** A) `ctl` (which lamps) is the fact; terminals (`swMap`) are derived from the switch type · B)
+   `swMap` is the fact · C) keep both. **A recommended.**
+5. **Classic plans (no stack) in 2.0:** A) they open as a Villany Stack through a migration, one placement path · B)
+   keep the classic Device / Space tools beside the endpoint tool · C) drop classic plans. **A recommended.**
+6. **Does an endpoint's role move with its layer?** A) the role is stored on the device at placement; moving it to
+   another layer is an explicit re-role, reported · B) keep the role derived from the layer · C) forbid layer moves for
+   endpoints. **A recommended.**
+7. **What is a device's ref (the label on the schedule, cable list and site labels)?** (F20, F21, RT4-6/7) A) a stored
+   ref, unique per plan, issued once from a forward counter per prefix (never re-issued after a delete), a copy gets a
+   fresh one, renumbering is an explicit previewed step · B) derived at display time from room + running number (as the
+   `epRef` comment intends), so it can shift when devices are added or deleted · C) keep today's per-tool rules.
+   **A recommended:** a label written on a box on site must not change or repeat when the plan is edited later.
+
 ## Answer form
 
 `D-1 A, D-2 A, …` (write a letter per question, or a sentence where none fits)
