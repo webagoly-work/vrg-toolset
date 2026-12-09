@@ -13,28 +13,45 @@ phases §3, families §4, answers §6) and `review/TEMPLATE.md`. Then the Planne
 1. **Never ask, never wait.** Where the program says ⏸ or a question would come up, take the recommended option (A),
    write it into `docs/planner-2/night/DECISIONS-BATCH.md` as *assumed*, mark everything built on it
    *provisional on D-n*, and go on. The only interactive thing allowed is nothing.
-2. **One worktree, one branch.** All work happens in the worktree below, on branch `planner2/night`. The main checkout
-   and `main` are never edited, committed to, reset or checked out by this run. Another terminal may be working there.
+2. **One worktree, one branch.** All work happens in the worktree below, on branch `planner2/night`. The checkout it
+   starts from (the *base checkout*) and its branch (`main` on the desktop, `remote/2026-12` on the laptop) are never
+   edited, committed to, reset or checked out by this run. Another terminal may be working there.
 3. **Read-only on the product.** Nothing in `src/`, `tools/baseline/`, `tests/` or `dist/` changes (PL2-Q2 A, the
    strangler). New files go under `docs/planner-2/` and, for stage N10, `tools/godsview.js`.
 4. **Resumable.** `docs/planner-2/night/PROGRESS.md` is the run's state. At every start, continue at the first stage
    that is not `[x]`. Commit after every stage, so a crash, a closed window or an exhausted context loses at most one
    stage. When your own context gets long, the harness compacts it; PROGRESS.md is what you trust afterwards.
 
+## 0a. On the travel laptop
+
+- Keep it on mains power with sleep off for the night (Settings → Power, or the Founder's own `powercfg` choice), on a
+  trusted network (GO REMOTE §2). A sleeping laptop just pauses the run; a restart resumes from PROGRESS.md.
+- The two Windows 8 laptops cannot run it (no current Node or Claude Code).
+- H: paths written in the repo stay as they are (GO REMOTE rule 4): this run reads none of them except in N8.
+- Push `planner2/night` to origin at the end (it does anyway); the GO REMOTE stick bundle (`git bundle create … --all`)
+  then also carries it.
+
 ## 1. Setup (stage N0, once)
 
-Run from the main checkout `H:\VRG\Full\Planner_VRG_U100` (Git Bash, the harness's shell). Node is
-`H:/VRG/Full/tools/node/node.exe` if `node` is not on PATH.
+The run does not assume a drive. It starts in whichever checkout the terminal is in (Git Bash, the harness's shell):
+
+| Machine | Base checkout | Base branch | Node |
+|---|---|---|---|
+| home desktop | `H:\VRG\Full\Planner_VRG_U100` | `main` | `node` on PATH, else `H:/VRG/Full/tools/node/node.exe` |
+| travel laptop (GO REMOTE, until about 2026-12-10) | `C:\VRG-laptop` | `remote/2026-12` | `node` on PATH (Node LTS) |
 
 ```bash
-git -C /h/VRG/Full/Planner_VRG_U100 fetch origin claude/confident-thompson-3gsnlp
-# first run: create the worktree from the branch that carries the program (must contain c8ee9600)
-git -C /h/VRG/Full/Planner_VRG_U100 worktree add -b planner2/night .claude/worktrees/planner2-night FETCH_HEAD
+BASE=$(git rev-parse --show-toplevel); BASEBR=$(git -C "$BASE" branch --show-current)
+git -C "$BASE" fetch origin claude/confident-thompson-3gsnlp
+# first run: create the worktree from the branch that carries the program (must contain 107f5e52)
+git -C "$BASE" worktree add -b planner2/night .claude/worktrees/planner2-night FETCH_HEAD
 # a later run: the worktree exists already; just go there
-cd /h/VRG/Full/Planner_VRG_U100/.claude/worktrees/planner2-night
-git merge-base --is-ancestor c8ee9600 HEAD && echo program-present
-git merge --no-edit main     # bring in the local main's newer work; on a conflict: git merge --abort, note it, go on
+cd "$BASE/.claude/worktrees/planner2-night"
+git merge-base --is-ancestor 107f5e52 HEAD && echo program-present
+git merge --no-edit "$BASEBR"   # bring in the base branch's newer work; on a conflict: git merge --abort, note it, go on
 ```
+
+Write `BASE`, `BASEBR` and the machine into PROGRESS.md: on a restart (new shell) read them back from there.
 
 `.claude/worktrees/` is ignored by git, so the worktree never appears in the main checkout's status. Every later command
 runs inside the worktree; use absolute worktree paths with Edit and Write. If `.claude/worktrees/planner2-night` exists
@@ -44,8 +61,8 @@ lane).
 Baseline, in `Planner/projects/varler-planner` of the worktree:
 
 ```bash
-npm ci        # offline? junction the main checkout's node_modules instead:
-              # cmd //c mklink /J node_modules H:\VRG\Full\Planner_VRG_U100\Planner\projects\varler-planner\node_modules
+npm ci        # needs the uplink once. Offline? junction the base checkout's node_modules, if it has one:
+              # cmd //c mklink /J node_modules "<BASE>\Planner\projects\varler-planner\node_modules"
 node build.js && node tests/run.js      # must be all green, golden 70/70; record the counts in PROGRESS.md
 node tools/census.js                    # regenerates census/census.json + CENSUS.md at this commit
 ```
@@ -96,7 +113,9 @@ A stage that fails twice (a subagent returns nothing usable) is marked `[!] bloc
 
 ### N8: the dig
 
-Account B's local transcripts: `H:\VRG\Full\home\claude-account-b\` (its `.claude\projects\*\*.jsonl`), window
+**Home desktop only.** Account B's transcripts are on H:. On the laptop (or wherever `H:\VRG\Full\home\claude-account-b`
+does not exist, including a `subst H:` that lacks it) mark N8 `[-] waiting for home`, not blocked, and go on; the
+synthesis then says the dig is outstanding. Account B's local transcripts: `H:\VRG\Full\home\claude-account-b\` (its `.claude\projects\*\*.jsonl`), window
 2026-10-18 … 2026-11-25. Search with grep or a small node script, never by loading whole transcripts, for: three-pass,
 3-pass, pass viewer, pathway, conduits and containers, Specctra, FreeRouting, rip-up, PathFinder, negotiated,
 autorouter, PCB, Rajztár, GO WIRING, GO ROUTE. Also: `git worktree list`, the stale `.claude\worktrees\cloudflare-ecosystem`,
@@ -155,7 +174,7 @@ formats, tests first, parity gates, and what stays untouched. No code in `src/`.
 - Commit with **explicit paths**, never `git add -A` or `.`; commit messages end with the session's attribution lines.
 - Push only `planner2/night`: `git push -u origin planner2/night`, never `--force`. A failed push is retried twice,
   then noted and the run goes on (the commits are safe in the local branch).
-- Never touch `main`, never merge into it, never delete branches, never `git reset --hard`, never remove files outside
+- Never touch the base branch (`main` or `remote/2026-12`), never merge into it, never delete branches, never `git reset --hard`, never remove files outside
   the worktree. The morning merge is the Founder's call.
 - On `index.lock` (the other terminal's git): wait a few seconds and retry; never delete the lock.
 - Client data stays out of git: quote counts, metres and code locations only. No `*.pdf`, nothing from `Planner/data`.
@@ -167,7 +186,11 @@ The Founder reads `night/REPORT.md`, answers the batch in one line, and then eit
 a session applies the answers, re-marks what was provisional and continues at P4/P5) or merges the night branch:
 
 ```bash
-git -C /h/VRG/Full/Planner_VRG_U100 merge --no-ff planner2/night
+git merge --no-ff origin/planner2/night
 ```
+
+That merge is made **at home, into `main`**, in the same first desktop session that merges `remote/2026-12`
+(GO-REMOTE §4). On the laptop the night branch just stays pushed; if N8 was skipped there, a home session runs
+`GO PLANNER2 NIGHT` once more and it does only N8 and refreshes the synthesis.
 
 The worktree is removed only after the merge: `git worktree remove .claude/worktrees/planner2-night`.

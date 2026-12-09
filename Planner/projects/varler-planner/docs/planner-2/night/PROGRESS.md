@@ -1,13 +1,13 @@
 # Planner 2.0 night run: progress
 
 *The state of `GO PLANNER2 NIGHT` (`GO-PLANNER2-NIGHT.md` at the repo root). A run continues at the first stage that is
-not `[x]`. `[ ]` to do · `[~]` started · `[x]` done · `[!]` blocked (say why).*
+not `[x]`. `[ ]` to do · `[~]` started · `[x]` done · `[!]` blocked (say why) · `[-]` waiting for home (N8 off the desktop).*
 
-**Worktree:** `.claude/worktrees/planner2-night` · **Branch:** `planner2/night` · **Program commit:** must contain `c8ee9600`
+**Worktree:** `.claude/worktrees/planner2-night` · **Branch:** `planner2/night` · **Program commit:** must contain `107f5e52`
 
 | Stage | State | Commit | Started | Done | Note |
 |---|---|---|---|---|---|
-| N0 setup, baseline, census | [ ] | | | | baseline: suites __ · assertions __ · golden __/70 |
+| N0 setup, baseline, census | [ ] | | | | machine __ · BASE __ · BASEBR __ · baseline: suites __ · assertions __ · golden __/70 |
 | N1 R1 Core & model + Interaction | [ ] | | | | |
 | N2 R3 wiring engine | [ ] | | | | |
 | N3 R2 wiring UI | [ ] | | | | |
