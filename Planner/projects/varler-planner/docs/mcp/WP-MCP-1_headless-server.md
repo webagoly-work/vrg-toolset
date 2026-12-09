@@ -25,7 +25,12 @@ takeoffs.
 
 ## Build
 
-1. **`tools/mcp/jsonrpc.js`** — newline-delimited JSON-RPC 2.0 over stdin/stdout: requests and
+1. **The protocol core is now `shared/mcp-stdio.js` (repo root, 2026-12-09; README §6).** It is built and tested
+   (`node --test shared/test/mcp-stdio.test.js`) and already carries everything below, the Q-02 triggers included,
+   plus the argument check of step 4. This step therefore shrinks to: `tools.js` exports the table, and
+   `planner-mcp.js` hands it to `createServer(...)`. The original text follows for the record.
+
+   ~~`tools/mcp/jsonrpc.js`~~ — newline-delimited JSON-RPC 2.0 over stdin/stdout: requests and
    notifications. Batch arrays are **not** part of MCP 2025-06-18 — answer one with `-32600`. Parse errors →
    `-32700`, unknown method → `-32601`. Write with one `process.stdout.write(JSON.stringify(m)+'\n')`
    per message. Handle `notifications/cancelled` by ignoring it (calls are short).
