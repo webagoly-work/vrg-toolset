@@ -5,6 +5,8 @@ import unreal
 from nooro_common import run
 
 PATH, NAME = "/Game/Nooro/Materials", "M_NooroSand"
+# ripple strength and scale (2026-12-09 tuning; py step3_material.py <Ripple> <RippleScale> to try other values)
+RIPPLE, RIPPLE_SCALE = (float(sys.argv[1]), float(sys.argv[2])) if len(sys.argv) > 2 else (0.2, 4.0)
 mel = unreal.MaterialEditingLibrary
 
 LIB = r"""
@@ -26,10 +28,13 @@ return alb * Albedo;
 
 NORMAL = LIB + r"""
 float t = Depth * 0.01;                                   // metres
+float2 ps = p * RippleScale;                              // RippleScale 1 = the WebGL wavelength (~1.2 m)
 float fl = smoothstep(.5, .92, VN.z);                     // ripples only on the gentler slopes
-float A = .05 * Ripple * fl * exp(-t*.02);
+float fp = length(fwidth(ps)) * 5.2;                      // ripple phase per pixel (2*pi = one ripple)
+float aa = smoothstep(1.6, .5, fp);                       // fade before a ripple gets under ~4 pixels: no moire
+float A = .05 * Ripple * fl * aa * exp(-t*.01);
 float ee = .03;
-float2 g = float2(F.rip(p+float2(ee,0)) - F.rip(p-float2(ee,0)), F.rip(p+float2(0,ee)) - F.rip(p-float2(0,ee))) / (2.*ee);
+float2 g = float2(F.rip(ps+float2(ee,0)) - F.rip(ps-float2(ee,0)), F.rip(ps+float2(0,ee)) - F.rip(ps-float2(0,ee))) / (2.*ee);
 return normalize(float3(g.y*A, -g.x*A, 1.));              // gl (g.x,0,g.y) -> UE (-g.y, g.x, 0)
 """
 
@@ -76,14 +81,15 @@ def main():
     cv = mel.create_material_expression(mat, unreal.MaterialExpressionCameraVectorWS, -1200, 350)
     tm = mel.create_material_expression(mat, unreal.MaterialExpressionTime, -1200, 450)
     alb = scalar(mat, "Albedo", 0.75, -1200, -200)
-    rip = scalar(mat, "Ripple", 0.35, -1200, 550)
+    rip = scalar(mat, "Ripple", RIPPLE, -1200, 550)
+    rsc = scalar(mat, "RippleScale", RIPPLE_SCALE, -1200, 600)
     gl = scalar(mat, "Glint", 3.0, -1200, 650)
     rough = scalar(mat, "Roughness", 0.85, -400, 300)
 
     c = custom(mat, COLOR, ["WP", "Albedo"], -600, -100, "Sand colour")
     mel.connect_material_expressions(wp, "", c, "WP"); mel.connect_material_expressions(alb, "", c, "Albedo")
-    n = custom(mat, NORMAL, ["WP", "VN", "Depth", "Ripple"], -600, 150, "Ripples (normal)")
-    for src, pin in ((wp, "WP"), (vn, "VN"), (dp, "Depth"), (rip, "Ripple")):
+    n = custom(mat, NORMAL, ["WP", "VN", "Depth", "Ripple", "RippleScale"], -600, 150, "Ripples (normal)")
+    for src, pin in ((wp, "WP"), (vn, "VN"), (dp, "Depth"), (rip, "Ripple"), (rsc, "RippleScale")):
         mel.connect_material_expressions(src, "", n, pin)
     g = custom(mat, GLINT, ["WP", "VN", "Depth", "CamVec", "Time", "Glint"], -600, 450, "Silver glints")
     for src, pin in ((wp, "WP"), (vn, "VN"), (dp, "Depth"), (cv, "CamVec"), (tm, "Time"), (gl, "Glint")):

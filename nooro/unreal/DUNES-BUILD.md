@@ -22,9 +22,9 @@ Built 2026-12-09 on the travel laptop (UE 5.8.4, RTX 4050 Laptop 6 GB, 16 GB RAM
 |------|---------------|-------|
 | Level | `Nooro_Dunes` (not World Partition) | step1 |
 | Landscape | `Nooro_Dunes_Landscape`, 4033×4033, 2×2 sections of 63 quads, 32×32 = 1024 components | imported by hand-driven UI (Landscape mode → Import from File); Python cannot create a Landscape from a file. Placed by step2 at the `.json` location: X 1250…5282 m, Y −2016…2016 m, heights −10.0…34.9 m (checked) |
-| Sand | `M_NooroSand` | three Custom HLSL nodes ported from `index.html` v9: albedo (pale sand ↔ grey-blue by value noise), ripple normal (`rip()` gradient, faded on steep slopes and with distance), silver glints (hash per 1/7 m cell, view-dependent twinkle; drawn as a small point inside the cell). Parameters: `Albedo` 0.75, `Ripple` 0.35, `Glint` 3, `Roughness` 0.85. No textures |
-| Sun | `Sun` (Directional Light) | pitch −5.4°, yaw 160.7°, 8 lux, warm tint, atmosphere sun light |
-| Sky and air | `SkyAtmosphere`, `SkyLight` (real-time capture), `HeightFog`, `Nooro_PostProcess` | fog in night ink (0.07, 0.08, 0.115) with coral directional inscattering (1, 0.52, 0.34); manual exposure, bias 1 |
+| Sand | `M_NooroSand` | three Custom HLSL nodes ported from `index.html` v9: albedo (pale sand ↔ grey-blue by value noise), ripple normal (`rip()` gradient at `RippleScale` × the WebGL frequency, faded on steep slopes, with distance, and wherever a ripple would fall under ~4 pixels, which stops the moiré), silver glints (hash per 1/7 m cell, view-dependent twinkle; drawn as a small point inside the cell). Parameters: `Albedo` 0.75, `Ripple` 0.2 (was 0.35), `RippleScale` 4 (wavelength ~0.3 m, was ~1.2 m), `Glint` 3, `Roughness` 0.85. No textures |
+| Sun | `Sun` (Directional Light) | pitch −5.4°, yaw 160.7°, 8 lux, warm tint, atmosphere sun light. **No disc** (step7, 2026-12-09, the Founder: there is no Sun in that sense, only its light): `AtmosphereSunDiskColorScale` 0; its light and a soft glow on the sky remain |
+| Sky and air | `SkyAtmosphere`, `SkyLight` (real-time capture), `HeightFog`, `Nooro_PostProcess` | step7 look: height fog density 0.035, falloff 0.12 (reaches the ridges), start 2 m, max opacity 0.85, pale lilac-grey (0.30, 0.29, 0.36) like the horizon with a soft coral toward the sun (0.55, 0.30, 0.20, exponent 10); aerial perspective × 6; Mie 0.004, anisotropy 0.75. Distant dunes now fade into the horizon as in `index.html` (`mix(col, skyCol, 1-exp(-t*.00042))`) instead of turning into dark bands. Was: fog in night ink (0.07, 0.08, 0.115). Manual exposure, bias 1 |
 | The traveller | `BP_NooroWalk` (spline, 736 points, 3737 m), `BP_NooroTraveller` (DefaultPawn), `BP_NooroGameMode`, `NooroStart` | the walk is `walk_ueXY_m` sampled every 5 m, ground-traced, eye 1.7 m, smoothed over ~45 m. The pawn drifts at 1.4 m/s; **F** toggles free flight (DefaultPawn: WASD/QE + mouse, 60 m/s); on landing it rejoins the walk at the nearest point. **I** opens the Ideas panel with a mouse cursor |
 | Ideas | `NooroIdeas` (MPC, `<id>_On` and `<id>_Opacity` × 19 ideas), `WBP_NooroIdeas` | one switch and one opacity slider per idea of `index.html` (list in `build/nooro-ideas.json`); the panel writes them to `NooroIdeas` every frame while it is open (a collapsed widget does not tick; the values stay as last set). Layout (step5d): per idea a switch and the name on one line, the slider under it at full width; the panel runs the screen's full height, 380 px wide. Nothing reads the values yet |
 
@@ -94,7 +94,7 @@ Lumen and VSM on despite "ray tracing off". `r.RayTracing=False` recompiles shad
 1. `step1_level.py` (new level) → Landscape import by hand (Landscape mode → Import from File →
    `Import/nooro-dunes-4033.r16`, 2×2 sections, 32×32 components, Import) → `step2_env.py`.
 2. `step3_material.py`, `step4c_traveller.py`, `step5a_ideas.py`, `step5b_widget.py`, `step5c_logic.py`,
-   `step5d_layout.py`, `step6_save.py`. (`step5b` deletes and recreates the widget: rerun `step5c` and `step5d` after
+   `step5d_layout.py`, `step7_look.py`, `step6_save.py`. (`step5b` deletes and recreates the widget: rerun `step5c` and `step5d` after
    it.) `view.py x y h yaw pitch` places the editor camera; `fps.py <preset>` measures in PIE.
 
 The `.r16` importer in UE 5.8 reads a same-named `.json` beside it and needs `width`, `height` and `bpp`;
@@ -102,5 +102,5 @@ The `.r16` importer in UE 5.8 reads a same-named `.json` beside it and needs `wi
 
 ## Next
 
-- Tune `Ripple` (stripes are strong under a 5° sun) and the fog.
+- A faint straight seam shows in the sand toward the sun (bottom right of the sun view at 1550, −18.2 m): likely a Landscape component edge; look at it.
 - Then P2 (Access Point pillars).
