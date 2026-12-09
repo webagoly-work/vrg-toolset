@@ -29,10 +29,29 @@ Built 2026-12-09 on the travel laptop (UE 5.8.4, RTX 4050 Laptop 6 GB, 16 GB RAM
 | Ideas | `NooroIdeas` (MPC, `<id>_On` and `<id>_Opacity` × 19 ideas), `WBP_NooroIdeas` | one switch and one opacity slider per idea of `index.html` (list in `build/nooro-ideas.json`); the panel writes them to `NooroIdeas` every frame. Nothing reads them yet |
 
 Checked in Play-In-Editor: the traveller spawns and moves along the walk; the panel is created (collapsed);
-`NooroIdeas.dream_On` reads 1. **Not checked by hand:** pressing F and I in play (no way to send keys into the game
-viewport from here). Try them first next session.
+`NooroIdeas.dream_On` reads 1. **F and I checked 2026-12-09** (SlateInspector: Click the viewport splitter `sp4`,
+then PressKey; `build/probe_keys.py` reads the pawn's `Flying` / `PanelOpen` and the panel's visibility): the walk
+moves at 1.4 m/s; F sets Flying and the pawn holds still in the air; F again lands it and it walks on from the
+nearest walk point; I shows the panel (19 ideas) with the cursor, I again hides it. **Flaw seen:** in the panel each
+slider is drawn across its idea's name; give the names and the sliders separate columns.
 
-## Frame rate: the laptop's display driver is the limit
+## Frame rate after the AMD driver (2026-12-09)
+
+The Founder installed the integrated GPU's driver (AMD Radeon 740M, Adrenalin 26.11.2). The editor still renders on
+the RTX 4050 (`Chosen D3D12 Adapter Id = 0`). Measured with `fps.py` in PIE as before; the editor's background
+throttling was turned off first through ConfigSettingsToolset (`Editor / General / EditorPerformanceSettings`,
+`bThrottleCPUWhenNotForeground` false; Python cannot reach that property).
+
+| Preset | GPU ms | Render thread ms | Game thread ms | Shown fps |
+|--------|--------|------------------|----------------|-----------|
+| low | 3.52 | 3.72 | 7.56 | 59.99 |
+| lumen (software Lumen GI + reflections, VSM, Nanite) | 4.49 | 5.07 | 7.17 | 59.99 |
+
+The 4 fps wall is gone. Both presets sit on a 60 fps cap with the GPU far from its limit (a ceiling of roughly
+220–280 fps). The old 25–35 ms GPU times were inflated by the idle card clocking down. Lumen costs about 1 ms, so it
+fits easily. `lumen_hwrt` was not rerun: `r.RayTracing=False` in the project config needs an editor restart to change.
+
+## Frame rate before the driver: the laptop's display driver was the limit
 
 Every preset shows **~4 fps** in PIE, render-thread bound at ~250 ms per frame, even with the Landscape hidden. The
 FPS chart names the cause: the desktop runs on **"Általános Microsoft-videokártya" (Microsoft Basic Display Adapter)**.
@@ -60,7 +79,12 @@ changes nothing yet: nothing in the level is Nanite (Landscape Nanite is off).
 
 `Config/DefaultEngine.ini` now holds the low-end values (copy of the old file:
 `Saved/DefaultEngine.ini.before-lowend`): GI none, reflections screen space, virtual shadow maps off, TAA,
-`r.RayTracing=False`, `r.Lumen.HardwareRayTracing=False`. The project had been created with hardware ray tracing,
+`r.RayTracing=False`, `r.Lumen.HardwareRayTracing=False`.
+
+**Lumen on since 2026-12-09** (the Founder's call, after the driver measurement): `r.DynamicGlobalIlluminationMethod=1`,
+`r.ReflectionMethod=1`, `r.Shadow.Virtual.Enable=1` in `Config/DefaultEngine.ini` (software Lumen; hardware ray
+tracing stays off). Copy of the file before: `Saved/DefaultEngine.ini.before-lumen`. `build/lumen.py` applies the same
+values to a running editor; `build/lowend.py` still switches back for a comparison. The project had been created with hardware ray tracing,
 Lumen and VSM on despite "ray tracing off". `r.RayTracing=False` recompiles shaders on the next start.
 
 ## Rebuild order
@@ -75,6 +99,6 @@ The `.r16` importer in UE 5.8 reads a same-named `.json` beside it and needs `wi
 
 ## Next
 
-- Fix the display driver, then measure again and decide Lumen on or off.
-- Try F and I in play; tune `Ripple` (stripes are strong under a 5° sun) and the fog.
+- Fix the Ideas panel layout (names and sliders overlap).
+- Tune `Ripple` (stripes are strong under a 5° sun) and the fog.
 - Then P2 (Access Point pillars).
