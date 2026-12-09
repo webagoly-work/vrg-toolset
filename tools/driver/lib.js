@@ -198,12 +198,20 @@ function roleContext(spec, roleName, o = {}) {
   if (only.length) parts = parts.filter(p => only.includes(p.id));
   const queue = [];
   const add = (it, extra) => queue.push(Object.assign({ id: it.id, nn: it.nn, task: it.task, final: !!it.final, persist: !!it.once,
-    timeoutMin: it.timeoutMin || cl.partTimeoutMin, kokpit: it.kokpit, part: null }, extra));
+    timeoutMin: it.timeoutMin || cl.partTimeoutMin, kokpit: it.kokpit, part: null, over: runOver(it, roleName) }, extra));
   for (const it of r.queue.open || []) if (!(only.length && it.skipWhenOnly)) add(it);
   parts.forEach((p, i) => add({ id: p.id, nn: String(i + 1).padStart(2, '0'), task: r.queue.parts.task, kokpit: r.queue.parts.kokpit,
-    timeoutMin: p.timeoutMin || r.queue.parts.timeoutMin }, { persist: true, part: p }));
+    timeoutMin: p.timeoutMin || r.queue.parts.timeoutMin, effort: p.effort, model: p.model }, { persist: true, part: p }));
   for (const it of r.queue.close || []) if (!(only.length && it.skipWhenOnly)) add(it);
   return { role: roleName, r, worktree: tokens.worktree, branch: r.branch, tokens, placeholders, parts, total: parts.length, queue, claude: cl };
+}
+// a run or a part may lower (or raise) its own model and effort: { effort, model } on the run entry or the part
+const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
+function runOver(it, where) {
+  const o = pick(it, ['effort', 'model']);
+  if (o.effort !== undefined && !EFFORTS.includes(o.effort)) throw new Error(where + ' / ' + it.id + ': effort must be one of ' + EFFORTS.join(', '));
+  if (o.model !== undefined && (typeof o.model !== 'string' || !/^[\w.\[\]-]+$/.test(o.model))) throw new Error(where + ' / ' + it.id + ': model must be a model name');
+  return o;
 }
 const pick = (o, keys) => Object.fromEntries(keys.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
 
@@ -306,13 +314,18 @@ function plan(spec, roleName, o = {}) {
   const settingsFile = path.join(root, roleName + '-settings.json');
   const addDirs = (r.addDirs || []).map(d => expand(d, Object.assign({}, t, ctx.placeholders)));
   const q = s => '"' + s + '"';
-  const args = ['-p', '--permission-mode', cl.permissionMode];
-  if (cl.permissionMode === 'auto') args.push('--permission-prompts', 'none');
-  args.push('--model', cl.model, '--effort', cl.effort);
-  if (cl.fallbackModel) args.push('--fallback-model', cl.fallbackModel);
-  args.push('--output-format', 'stream-json', '--verbose', '--settings', q(settingsFile));
-  for (const d of addDirs) args.push('--add-dir', q(d));
-  args.push(...cl.extraArgs.map(String));
+  const argsFor = (over = {}) => {
+    const c = Object.assign({}, cl, over);
+    const args = ['-p', '--permission-mode', c.permissionMode];
+    if (c.permissionMode === 'auto') args.push('--permission-prompts', 'none');
+    args.push('--model', c.model, '--effort', c.effort);
+    if (c.fallbackModel) args.push('--fallback-model', c.fallbackModel);
+    args.push('--output-format', 'stream-json', '--verbose', '--settings', q(settingsFile));
+    for (const d of addDirs) args.push('--add-dir', q(d));
+    args.push(...c.extraArgs.map(String));
+    return args.join(' ');
+  };
+  const args = argsFor();
   const env = {};
   for (const [k, v] of Object.entries(isObj(spec.env) ? spec.env : {})) env[k] = expand(v, t);
   const retry = merged(spec, 'retry');
@@ -327,10 +340,11 @@ function plan(spec, roleName, o = {}) {
       limitPattern: String(retry.limitPattern) },
     sentinel: spec.sentinel || DEFAULTS.sentinel,
     allow: allowList(spec, roleName).join(';'), settingsFile, settings: settings(spec, roleName),
-    claudeArgs: args.join(' '), env,
+    claudeArgs: args, env,
     ensureDirs: (r.ensureDirs || []).map(d => expand(d, Object.assign({}, t, ctx.placeholders))),
     total: ctx.total,
     queue: ctx.queue.map(it => ({ id: it.id, nn: it.nn, final: it.final, persist: it.persist, timeoutMin: it.timeoutMin,
+      ...(Object.keys(it.over || {}).length ? { claudeArgs: argsFor(it.over), effort: it.over.effort || cl.effort, model: it.over.model || cl.model } : {}),
       sessionName: expand(cl.sessionName, Object.assign({}, t, { id: it.id })) })),
   };
 }

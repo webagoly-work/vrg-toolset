@@ -323,3 +323,25 @@ test('Kokpit link: a spec names a preset (built-in or from an exported presets f
   const out = D.buildPrompt(D.loadSpec(path.join(dir2, 'driver.json')), 'r', 'p1', 1);
   assert.match(out, /Part 01: p1/);
 });
+
+test('per-run effort and model: a part or a run lowers its own, the rest keep the role\'s; a bad value is refused', () => {
+  const dir = tmp('effort');
+  fs.writeFileSync(path.join(dir, 'h.md'), '{{TASK}}');
+  fs.writeFileSync(path.join(dir, 't.md'), 'Part {{PART_ID}}');
+  const parts = [{ id: 'big', title: 'B', paths: ['a'] }, { id: 'doc', title: 'D', paths: ['b'], effort: 'medium', timeoutMin: 60 }];
+  const write = (ps, close) => {
+    fs.writeFileSync(path.join(dir, 'parts.json'), JSON.stringify({ format: 'vrg-driver-parts', version: 1, parts: ps }));
+    fs.writeFileSync(path.join(dir, 'driver.json'), JSON.stringify({ format: 'vrg-driver', version: 1, name: 'e', templates: '.', parts: { file: 'parts.json' },
+      roles: { r: { worktree: dir, branch: 'b', header: 'h.md', writable: ['{worktree}'], queue: { parts: { task: 't.md' }, close: close || [] } } } }));
+    return D.loadSpec(path.join(dir, 'driver.json'));
+  };
+  const pl = D.plan(write(parts, [{ id: 'sum', nn: '00', task: 't.md', final: true, effort: 'low', model: 'sonnet' }]), 'r', { state: path.join(dir, 'state') });
+  const [big, doc, sum] = pl.queue;
+  assert.equal(big.claudeArgs, undefined, 'an unchanged run uses the role\'s arguments');
+  assert.match(pl.claudeArgs, /--model opus --effort high/);
+  assert.match(doc.claudeArgs, /--model opus --effort medium/);
+  assert.equal(doc.timeoutMin, 60);
+  assert.equal(doc.claudeArgs.replace('--effort medium', '--effort high'), pl.claudeArgs, 'only the effort differs');
+  assert.match(sum.claudeArgs, /--model sonnet --effort low/);
+  assert.throws(() => D.plan(write([{ id: 'x', title: 'X', paths: ['a'], effort: 'huge' }]), 'r', { state: path.join(dir, 'state') }), /effort must be one of/);
+});
