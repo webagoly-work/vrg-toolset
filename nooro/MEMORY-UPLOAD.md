@@ -48,9 +48,16 @@ turn it gets saved and expressed in a certain form in there."*
 7. **Placing.** The form gets a spot in the realm that suits it (hollows in low ground, hearths near clusters,
    scenes near hearths and grief hollows as Bundle 2 says, finds off the path), chosen from the id hash. It stays
    there.
-8. **Manifestation.** The first time, Nooro takes the traveller there. The grains rise silver, run through the
-   memory's own colours (the photo's palette tints the chroma) and form it. The Journal gets an entry: *remembered ·
-   <a short title>*.
+8. **Manifestation.** The first time, Nooro takes the traveller there. The grains rise silver and form the memory,
+   following the forming order in `CHROMA-SCENES-AND-GHOSTS.md`: the big movement, then the soft surroundings, then
+   the casting moulds filling, then strands for whatever moves.
+   - Two rules from that file apply as written: *colour follows focus*, and *amorphous, incomplete, uneven* (detail
+     concentrates in 25 per cent).
+   - The memory's own colours (the photo's palette) are the "true colour" its focused parts reach briefly.
+   - The Journal gets an entry: *remembered · <a short title>*.
+
+   A memory is given, not cast. It does not go through the creation engine's strokes (`CREATION-ENGINE.md`), though
+   it uses the same results grammar for its scene.
 9. **Saved.** The memory goes into IndexedDB at once. A banner reminds the Founder to export the file when there are
    memories not yet in an export (section 2).
 
@@ -163,6 +170,8 @@ appears.
   reaches 0, and fading never deletes.
 - A visit (playing it in the world or opening it from the Journal) adds 0.3, capped at 1.0, and resets
   `lastVisit`.
+- Fading drives the 25% rule's decay: as `vivid` drops, the decay levels of the parts outside the top quarter rise
+  toward their maximum, and the top quarter itself shrinks to fewer parts.
 - What fading looks like: fewer grains and a paler chroma. In reliving scenes each loop drifts further from exact,
   and details go first. A ghost becomes faded more often than corporeal. A hearth burns lower. The original is
   never changed.
@@ -205,7 +214,8 @@ A real person's memories are private data. The rules:
 ## 8. The Unreal port
 
 The JSON is the contract, so both versions read the same file. In `unreal/SETUP.md` this belongs after P6
-(underfoot finds and the Journal), once the chroma sand and the ghosts exist there.
+(underfoot finds and the Journal), once the chroma sand and the ghosts exist there. It would be a phase of its own,
+after P8 (the creation engine), and is not added to SETUP.md until this design is approved.
 
 - **Import:** a Blueprint-callable importer (Python Editor Script for the editor, a small C++ or JSON-Blueprint
   reader at runtime) with the same refusal rules: wrong `format` or unknown `version` → refused, nothing guessed.
