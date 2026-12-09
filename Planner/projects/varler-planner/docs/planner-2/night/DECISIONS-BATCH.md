@@ -266,6 +266,53 @@ after the room runs, because it needs their service points and cable counts.
 - B Keep a separate 2-gang distribution box per used room face beside it, and fix the fill check to match.
 - C One extra box per szobadoboz, not per face.
 
+### N3 · R2 (`review/R2-wiring-ui.md`): its §7 questions, all assumed A
+
+Provisional on them: `review/R2-wiring-ui.md` §4–§6 and everything N9–N12 builds on this family. Final D-numbers are given in N13.
+
+**Q-R2-1: which geometry is the authority, rooms or walls?** (F6, F2)
+- **A** Rooms. The clear outline the user measured is the authority. Walls are derived on demand from it, and a hand-drawn
+  wall is an exception stored as such. Marks anchor on a room face (room id + edge + offset), so a wall rebuild cannot move
+  them.
+- B Walls. Rooms are derived from the wall network, and marks stay on wall id + `u`.
+- C Both stay stored as today, with an explicit link table and a propagation step after every edit.
+
+**Q-R2-2: where does the topology live?** (F1, F5)
+- **A** In its own collection. Nodes are device and opening ids. Each link is typed: feed (`up`), control (`ctl` / `grp`),
+  meet, slot, via, member. Devices keep only geometry and kind. Derived facts (`swType`, `jbSize`, `c.rooms`) are computed
+  on read. A one-time migration moves today's fields over.
+- B Keep the fields on the devices, but declare a schema for them, migrate them and prune them like `link`.
+- C Per circuit (`c.topo`), as the Topology View r1 planned.
+
+**Q-R2-3: what is the engine's result in 2.0?** (F8, F14, P-6)
+- **A** A saved run record `{format:'vrg-wire-run', version:1}`. It holds the input `sig`, the passes, a step log (G7), the
+  legs, boxes and cables. Viewports play it back. "Felrajzolás" turns chosen parts into ordinary paths. Quantities read the
+  record, not display text.
+- B Keep writing `gen:'bl'` paths and boxes into the drawing, as today, plus a log.
+- C Store nothing. Recompute on every view.
+
+**Q-R2-4: what happens to a hand-drawn line or a slot when its end moves?** (F3, F4)
+- **A** The ends are references (a device id, an opening slot, a wall-face point), never copied coordinates. A moved end
+  re-attaches. A line that can no longer attach is listed for the user and kept.
+- B Keep the drawn coordinates and raise a check when an end has moved.
+- C Delete the line and ask for a redraw.
+
+**Q-R2-5: automatic writes that happen as a side effect today** (reseat, retype, box size, `up` refresh inside Pályák; F9)
+- **A** Each becomes a named autowork step. It has its own entry in the run log and its own undo step, and its result
+  message says what changed.
+- B Keep them silent, but write them to a log.
+- C Leave them as they are.
+
+**Q-R2-6: what happens to engine output already saved in the mixed shape?** (F14, F22, F23; from the red team)
+Saved plans, and `.vplan` files written by the CLI, carry engine pipes with a circuit id in `circuit`, refs in `circuits`
+and the cables as text; the CLI's files also lack `gen:'bl'`. Today they count double in the BOM.
+- **A** One migration on load: a section whose `circuits` holds strings (or that carries `leg` / `kind`) is recognised as
+  engine output, its circuits are resolved to the circuit ids once (no double entry), the path is marked as engine output,
+  and the load reports how many were converted.
+- B Leave old files as they are; only new runs write the fixed shape. Old quotes keep the doubled metres until the user
+  runs the engine again.
+- C Refuse to price such a file until the user re-runs Pályák + Vezetékek on it.
+
 ## Answer form
 
 `D-1 A, D-2 A, …` (write a letter per question, or a sentence where none fits)
