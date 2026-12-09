@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // VRG Stack — MCP server (stdio, JSON-RPC 2.0, one message per line). No dependencies.
 //
-// Tools (names follow the official memory server's style: <server>_<verb>):
+// Protocol: shared/mcp-stdio.js. Tools (names follow the official memory server's style: <server>_<verb>):
 //   stack_search    words + meaning search, with each hit's vertical neighbours
 //   stack_node      one node card, links read as sentences
 //   stack_path      shortest chain between two nodes (optionally forward in time)
@@ -21,6 +21,7 @@
 const fs = require('fs');
 const path = require('path');
 const CFG = require('../config');
+const { createServer } = require('../../shared/mcp-stdio');
 
 const TOOLS = [
   { name: 'stack_search', description: 'Search the VRG Stack (all layers: features, ideas, decisions, dev lines, agent memory, runs, commits, code, documents). Returns ranked nodes with their links to other layers. Ask this before reading files.',
@@ -45,60 +46,32 @@ const RESOURCES = [
   ['stack://health', 'Health of the last build', 'HEALTH.md'], ['stack://proposals', 'Proposals (nothing applied)', 'PROPOSALS.md'],
 ];
 
-async function callTool(name, a, Q) {
-  switch (name) {
-    case 'stack_search': return Q.ask(String(a.query || ''), { n: a.limit || 8, budget: a.budget || 900, layers: a.layers ? String(a.layers).split(',') : null });
-    case 'stack_node': return Q.node(String(a.id), { all: !!a.all });
-    case 'stack_path': return Q.chain(String(a.from), String(a.to), { time: !!a.time });
-    case 'stack_pillar': return Q.pillar(a.id);
-    case 'stack_string': return Q.string(String(a.id || ''), { per: a.per || 3, orphans: !!a.orphans });
-    case 'stack_session': return Q.session(a.sid, { steps: a.steps || 40 });
-    case 'stack_report': return REPORT[a.name] ? Q.report(REPORT[a.name]) : 'unknown report';
-    default: throw Object.assign(new Error('unknown tool ' + name), { code: -32602 });
-  }
-}
+// One handler per tool; Q is the query module (lib/query), injected so the tests can pass a fake.
+const CALL = {
+  stack_search: (a, Q) => Q.ask(String(a.query || ''), { n: a.limit || 8, budget: a.budget || 900, layers: a.layers ? String(a.layers).split(',') : null }),
+  stack_node: (a, Q) => Q.node(String(a.id), { all: !!a.all }),
+  stack_path: (a, Q) => Q.chain(String(a.from), String(a.to), { time: !!a.time }),
+  stack_pillar: (a, Q) => Q.pillar(a.id),
+  stack_string: (a, Q) => Q.string(String(a.id || ''), { per: a.per || 3, orphans: !!a.orphans }),
+  stack_session: (a, Q) => Q.session(a.sid, { steps: a.steps || 40 }),
+  stack_report: (a, Q) => REPORT[a.name] ? Q.report(REPORT[a.name]) : 'unknown report',
+};
 
-async function handle(msg, Q) {
-  const { id, method, params = {} } = msg;
-  switch (method) {
-    case 'initialize':
-      return { protocolVersion: params.protocolVersion || CFG.mcp.protocol, capabilities: { tools: {}, resources: {} },
-        serverInfo: { name: CFG.mcp.name, version: CFG.mcp.version },
-        instructions: 'The VRG Stack: every map of the VRG work as one multilayer graph. Read stack://codec/L0 first, then stack_search before opening files.' };
-    case 'ping': return {};
-    case 'tools/list': return { tools: TOOLS };
-    case 'tools/call': {
-      try { return { content: [{ type: 'text', text: String(await callTool(params.name, params.arguments || {}, Q)) }] }; }
-      catch (e) { if (e.code) throw e; return { content: [{ type: 'text', text: 'error: ' + e.message }], isError: true }; }
-    }
-    case 'resources/list': return { resources: RESOURCES.map(([uri, name]) => ({ uri, name, mimeType: 'text/plain' })) };
-    case 'resources/read': {
-      const r = RESOURCES.find(x => x[0] === params.uri); if (!r) throw Object.assign(new Error('unknown resource'), { code: -32602 });
-      let text; try { text = fs.readFileSync(path.join(CFG.out, r[2]), 'utf8'); } catch { text = 'not built yet: node stack.js build'; }
-      return { contents: [{ uri: r[0], mimeType: 'text/plain', text }] };
-    }
-    default:
-      if (id === undefined) return undefined; // a notification (notifications/initialized …): no answer
-      throw Object.assign(new Error('method not found: ' + method), { code: -32601 });
-  }
-}
+// The protocol lives in shared/mcp-stdio.js (one core for every VRG MCP server).
+const SERVER = createServer({
+  name: CFG.mcp.name, title: 'VRG Stack', version: CFG.mcp.version,
+  instructions: 'The VRG Stack: every map of the VRG work as one multilayer graph. Read stack://codec/L0 first, then stack_search before opening files.',
+  tools: TOOLS.map(t => ({ ...t, annotations: { readOnlyHint: true, openWorldHint: false }, call: async (a, Q) => String(await CALL[t.name](a, Q)) })),
+  resources: RESOURCES.map(([uri, name, file]) => ({ uri, name, mimeType: 'text/plain',
+    read: () => { try { return fs.readFileSync(path.join(CFG.out, file), 'utf8'); } catch { return 'not built yet: node stack.js build'; } } })),
+});
+
+const handle = (msg, Q) => SERVER.handle(msg, Q);
 
 function start({ input = process.stdin, output = process.stdout } = {}) {
   const Q = require('../lib/query');
   Q.readOnly(); // the MCP server must never build
-  const send = m => output.write(JSON.stringify(m) + '\n');
-  let buf = '';
-  input.setEncoding('utf8');
-  input.on('data', async chunk => {
-    buf += chunk; let i;
-    while ((i = buf.indexOf('\n')) >= 0) {
-      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
-      if (!line) continue;
-      let msg; try { msg = JSON.parse(line); } catch { send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'parse error' } }); continue; }
-      try { const result = await handle(msg, Q); if (msg.id !== undefined && result !== undefined) send({ jsonrpc: '2.0', id: msg.id, result }); }
-      catch (e) { if (msg.id !== undefined) send({ jsonrpc: '2.0', id: msg.id, error: { code: e.code || -32603, message: e.message } }); }
-    }
-  });
+  return SERVER.listen({ input, output, ctx: Q });
 }
 
 module.exports = { start, handle, TOOLS };

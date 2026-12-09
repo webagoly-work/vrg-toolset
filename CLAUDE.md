@@ -18,6 +18,12 @@ then `stack_node` / `stack_path` / `stack_pillar`; orientation = resource `stack
 Without the MCP: `H:\VRG\Full\tools\node\node.exe H:\VRG\Full\Planner_VRG_U100\Stack\stack.js q "<words>"`.
 Open source files only after that. Never load `Stack/out/stack.json` whole.
 
+**MCP servers** (2026-12-09): `.mcp.json` at the repo root registers `vrg-stack` and `kodvaros` for every session
+started in the repo, cloud included. In the cloud the Stack answers "not built" (its sources are on H:), and
+Kódváros needs `node tools/fetch-vendor.js three` first. Every VRG MCP server is built on `shared/mcp-stdio.js`
+(the protocol core: zero dependencies, argument checks, `node --test shared/test/mcp-stdio.test.js`). A server
+only hands it a table of tools; a new one gets its line in `.mcp.json` in the same change.
+
 ## Drive layout
 
 **One work root, one personal root** (re-rooted 2026-10-27; the plan and the

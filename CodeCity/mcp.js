@@ -5,7 +5,7 @@
 //
 //   claude mcp add kodvaros -- node <repo>/CodeCity/mcp.js [repo=the repo this file is in] [--dist <dir>]
 //
-// Tools: city_summary · city_query · city_file · city_hotspots · city_view_link (read-only) and
+// Protocol: shared/mcp-stdio.js. Tools: city_summary · city_query · city_file · city_hotspots · city_view_link (read-only) and
 // city_rescan, which runs scan.js and writes only <dist>/<name>.city.json and <dist>/<name>.html.
 // Never --sessions (CITY-D8a A): agent-session data is baked in only by a person running scan.js.
 // Answers are computed by the page's own query code (core.js), and every answer carries a
@@ -13,6 +13,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const { openCity } = require('./core.js');
+const { createServer } = require('../shared/mcp-stdio');
 
 const argv = process.argv.slice(2);
 const opt = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
@@ -20,7 +21,7 @@ const REPO = path.resolve(argv.find((a, i) => !a.startsWith('--') && argv[i - 1]
 const DIST = path.resolve(opt('--dist') || path.join(__dirname, 'dist'));
 const NAME = path.basename(REPO).replace(/[^\w.-]+/g, '_');
 const CITY_JSON = path.join(DIST, `${NAME}.city.json`), PAGE = path.join(DIST, `${NAME}.html`);
-const VERSION = '1.0.0', PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
+const VERSION = '1.0.0';
 const LENSES = ['alap', 'ho', 'kor', 'ugynok', 'tulaj', 'nyelv'];
 
 // ---- the city: scanned on first use, reloaded when the file changes
@@ -217,41 +218,11 @@ const TOOLS = [
   },
 ];
 
-// ---- JSON-RPC over stdio
-const send = msg => process.stdout.write(JSON.stringify(msg) + '\n');
-const reply = (id, result) => send({ jsonrpc: '2.0', id, result });
-const fail = (id, code, message) => send({ jsonrpc: '2.0', id, error: { code, message } });
-
-function handle(msg) {
-  const { id, method, params = {} } = msg, isRequest = id !== undefined && id !== null;
-  if (method === 'initialize') {
-    const v = PROTOCOLS.includes(params.protocolVersion) ? params.protocolVersion : PROTOCOLS[0];
-    return reply(id, { protocolVersion: v, capabilities: { tools: {} }, serverInfo: { name: 'kodvaros', title: 'VRG Kódváros', version: VERSION },
-      instructions: 'Kódváros is this repository as a 3D code city. Answer questions about where code, work, churn and AI-agent work are with these tools, and give the user the returned file:/// link: it opens the city on exactly that view.' });
-  }
-  if (method === 'ping') return reply(id, {});
-  if (method === 'tools/list') return reply(id, { tools: TOOLS.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })) });
-  if (method === 'tools/call') {
-    const t = TOOLS.find(x => x.name === params.name);
-    if (!t) return fail(id, -32602, `unknown tool ${params.name}`);
-    try { return reply(id, { content: [{ type: 'text', text: t.run(params.arguments || {}) }] }); }
-    catch (e) { return reply(id, { content: [{ type: 'text', text: 'Error: ' + (e.stderr ? String(e.stderr).trim() || e.message : e.message) }], isError: true }); }
-  }
-  if (isRequest) fail(id, -32601, `method not found: ${method}`);   // notifications (initialized, cancelled) need no answer
-}
-
-let buf = '';
-process.stdin.setEncoding('utf8');
-process.stdin.on('data', chunk => {
-  buf += chunk;
-  let nl;
-  while ((nl = buf.indexOf('\n')) >= 0) {
-    const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
-    if (!line) continue;
-    let msg;
-    try { msg = JSON.parse(line); } catch { fail(null, -32700, 'parse error'); continue; }
-    try { handle(msg); } catch (e) { if (msg.id !== undefined) fail(msg.id, -32603, e.message); process.stderr.write(e.stack + '\n'); }
-  }
-});
-// on stdin end the process exits by itself once pending replies are flushed (no process.exit: on
-// Windows a pipe write is asynchronous, and exiting early would cut the last answers off)
+// ---- the protocol: shared/mcp-stdio.js (one core for every VRG MCP server)
+createServer({
+  name: 'kodvaros', title: 'VRG Kódváros', version: VERSION,
+  instructions: 'Kódváros is this repository as a 3D code city. Answer questions about where code, work, churn and AI-agent work are with these tools, and give the user the returned file:/// link: it opens the city on exactly that view.',
+  tools: TOOLS.map(t => ({ name: t.name, description: t.description, inputSchema: t.inputSchema,
+    annotations: t.name === 'city_rescan' ? { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } : { readOnlyHint: true, openWorldHint: false },
+    call: a => { try { return t.run(a); } catch (e) { throw new Error(e.stderr ? String(e.stderr).trim() || e.message : e.message); } } })),
+}).listen();

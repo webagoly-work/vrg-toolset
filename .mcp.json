@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "vrg-stack": {
+      "command": "node",
+      "args": ["Stack/stack.js", "mcp"]
+    },
+    "kodvaros": {
+      "command": "node",
+      "args": ["CodeCity/mcp.js"]
+    }
+  }
+}
