@@ -16,7 +16,7 @@ not `[x]`. `[ ]` to do · `[~]` started · `[x]` done · `[!]` blocked (say why)
 | N6 R5 render + editors | [x] | see git log | 00:40 | 00:46 | 0 blocker · 11 major · 13 minor · 0 withdrawn · red-teamed: 2026-12-10, 17 confirmed, 1 refuted, 0 plausible |
 | N7 R7 stack, cinema, sketch | [x] | see git log | 00:40 | 00:47 | 0 blocker · 10 major · 14 minor · 0 withdrawn · red-teamed: 2026-12-10, 19 confirmed, 1 refuted, 0 plausible |
 | N8 D1 account-B dig | [-] waiting for home | see git log | 00:31 | 00:31 | H: exists on the laptop but has no VRG\Full\home\claude-account-b; nothing searched (review/D1-account-b-dig.md) |
-| N9 P1 synthesis | [ ] | | | | |
+| N9 P1 synthesis | [x] | see git log | 00:53 | 00:57 | 171 findings (9 blocker · 84 major · 78 minor), 13 themes, 45 live defects (10 proposed for a hotfix), 12 merged P4 decisions; README §7 table + §8 |
 | N10 P3 god's view | [x] | see git log | 00:45 | 00:54 | tools/godsview.js (+ test, 5 pass) → godsview/index.html, 196 KB, no network; published private https://claude.ai/artifact/SWf1xrgf7xFv8x545oorDY; Archive entry planner-god-s-view |
 | N11 P4 core design draft | [ ] | | | | |
 | N12 W1 wiring editor build pack | [ ] | | | | |
@@ -40,3 +40,4 @@ One line per start and per stage: date and time, what happened, anything odd.
 - 2026-12-10 00:52 N3 done: R2-wiring-ui.md + R2-redteam.md; 2 blocker · 17 major · 12 minor · 0 withdrawn; red-teamed: 2026-12-10, 20 confirmed, 0 refuted, 0 plausible (R2-redteam.md; RT2-13, RT2-18 and RT2-20 hold in part, the parts that do not are noted there). MP-1 double count reproduced in jsdom (spec-98 fixture: 50.3 m 'undefined mm2' vs 27.8 m); F14 raised to blocker.
 - 2026-12-10 00:52 N8 marked [-] waiting for home: no account-B folder on this machine's H:. All of N1-N7 were red-teamed and verified; 129 of 134 red-team claims confirmed, 3 refuted, 2 plausible.
 - 2026-12-10 00:54 N10 done ahead of N9's commit (independent of it): generator + node --test spec (5 pass), page checked in jsdom at every zoom (no errors) and published private; Archive entry added. Template lives at docs/planner-2/godsview/template.html (kept out of tools/ by rule 3). Findings tally on the page: 9 blocker / 84 major / 78 minor.
+- 2026-12-10 00:57 N9 done: review/SYNTHESIS.md, README §7 status + §8 P1 result.

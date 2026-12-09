@@ -219,11 +219,29 @@ Each R window also writes `R<n>-redteam.md` (template in `review/TEMPLATE.md`).
 
 | Window | Review | Red team | Notes |
 |---|---|---|---|
-| R1 | | | |
-| R2 | | | |
-| R3 | | | |
-| R4 | | | |
-| R5 | | | |
-| R6 | | | |
-| R7 | | | |
-| D1 | | — | |
+| R1 | done: 27 (3 blocker · 12 major · 12 minor) | 17 confirmed, 0 refuted, 1 plausible | blockers F1, F2, F24 |
+| R2 | done: 30 (2 blocker · 16 major · 12 minor) | 20 confirmed, 0 refuted, 0 plausible | blockers F1, F14 |
+| R3 | done: 19 (0 blocker · 7 major · 12 minor) | 19 confirmed, 1 refuted, 0 plausible | F7 counted minor (major for the 2.0 export) |
+| R4 | done: 22 (2 blocker · 13 major · 7 minor) | 18 confirmed, 0 refuted, 0 plausible | blockers F1, F3 |
+| R5 | done: 24 (0 blocker · 11 major · 13 minor) | 17 confirmed, 1 refuted, 0 plausible | |
+| R6 | done: 26 (2 blocker · 15 major · 9 minor) | 19 confirmed, 0 refuted, 1 plausible | blockers F1, F2 |
+| R7 | done: 23 (0 blocker · 10 major · 13 minor) | 19 confirmed, 1 refuted, 0 plausible | |
+| D1 | waiting for home | — | no account-B folder on the laptop; finish with `GO PLANNER2 NIGHT` (N8) at home |
+
+## 8. P1 result (night run, 2026-12-10)
+
+The full synthesis is `review/SYNTHESIS.md`: verdict, cross-family themes, live defects, the model ownership map, the
+blockers and the ranked P4 questions.
+
+- **Counts:** 171 findings, none withdrawn: **9 blocker · 84 major · 78 minor**. Red team: 134 claims, 129 confirmed,
+  3 refuted, 2 plausible. D1 (the dig) is waiting for home.
+- **Top 1, P-1 has no models:** geometry is split between the document and globals, and the link to topology is loose
+  fields, coordinate coincidence and three follow rules (R1-F1, R1-F2, R2-F1, R5-F6, R3-F3).
+- **Top 2, live data loss:** reloading an unsaved workspace wipes walls and devices and autosaves the wipe (R1-F24 =
+  R6-F25, reproduced), beside wall duplication (R1-F6) and the lost storey height (R1-F7), both reproduced.
+- **Top 3, MP-1 on quotes:** engine-wired cable is counted twice in the BOM, with an "undefined mm²" row (R2-F14 =
+  R4-F19, reproduced), and the same shape breaks every circuit reader (R2-F22) and the CLI output (R2-F23).
+- **Hotfix list (SYNTHESIS §3, H):** R1-F24 · R1-F6 · R1-F7 · R2-F14 + R2-F22 with the Q-R2-6 load migration · R3-F5 ·
+  R2-F23 · R5-F18 · R5-F4 · R5-F17 · R6-F7 (gate phone control on pairing).
+- **Next:** the Founder decides the hotfix pack (R1-Q7) and the eleven merged P4 questions (SYNTHESIS §6); P3, the
+  god's view, follows.
