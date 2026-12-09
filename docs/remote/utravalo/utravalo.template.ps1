@@ -41,6 +41,18 @@ function Find-Git {
   foreach ($c in @("$env:ProgramFiles\Git\cmd\git.exe", "$env:LOCALAPPDATA\Programs\Git\cmd\git.exe")) { if (Test-Path -LiteralPath $c) { return $c } }
   return $null
 }
+# The Git installer goes to Program Files, but launcher/vrg-menu.json expects {full}\tools\git\cmd\git.exe and
+# {full}\tools\git\git-bash.exe: link tools\git to the installed Git with a junction (no admin needed for /J).
+function Link-Git {
+  $link = Join-Path $full 'tools\git'
+  if (Test-Path -LiteralPath $link) { Write-Host ('    ' + $link + ' is already there, left as it is'); return }
+  $src = $null
+  foreach ($c in @("$env:ProgramFiles\Git", "$env:LOCALAPPDATA\Programs\Git")) { if (Test-Path -LiteralPath (Join-Path $c 'cmd\git.exe')) { $src = $c; break } }
+  if (-not $src) { Write-Host '    Git is not installed yet: after the installer, run this again to link tools\git'; return }
+  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $link) | Out-Null
+  & cmd.exe /c mklink /J $link $src | Out-Host
+  if ($LASTEXITCODE -ne 0) { throw ('mklink /J ' + $link + ' failed') }
+}
 
 function Resolve-Source($it) {
   if ($it.gh) {
@@ -164,6 +176,7 @@ foreach ($it in $items) {
           if ($argList) { $p = Start-Process -FilePath $f -ArgumentList $argList -Wait -PassThru } else { $p = Start-Process -FilePath $f -Wait -PassThru }
           Write-Host ('    installer exit ' + $p.ExitCode)
         } else { Write-Host ('    later: ' + $f) }
+        if ($it.id -eq 'git') { Link-Git }
       }
       'tool' {
         New-Item -ItemType Directory -Force -Path $dest | Out-Null

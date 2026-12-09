@@ -16,7 +16,7 @@
     { "id": "git", "group": "base", "prio": 1, "kind": "setup", "name": "Git for Windows",
       "gh": { "repo": "git-for-windows/git", "asset": "^Git-[\\d.]+-64-bit\\.exe$" },
       "page": "https://git-scm.com/downloads/win", "dir": "tools\\git", "sizeMB": 70,
-      "how": "Telepítő: az alapbeállítások jók. Ez kell a repóhoz, ezért az elején." },
+      "how": "Telepítő: az alapbeállítások jók. Ez kell a repóhoz, ezért az elején. A telepítő a C:\\Program Files\\Git-be tesz; utána a szkript a Full\\tools\\git helyére csomópontot (junction, mklink /J) köt rá, mert a START menü ott keresi." },
     { "id": "node", "group": "base", "prio": 1, "kind": "zip", "flatten": true, "path": true, "name": "Node.js 24 LTS (zip, mint a H:-n)",
       "url": "https://nodejs.org/dist/v24.23.0/node-v24.23.0-win-x64.zip", "file": "node-v24.23.0-win-x64.zip",
       "sha256": "7f8cb5585b380e593928948c25f94dedea987f5f5a8d51fbbf3b2a1511cc8772", "dir": "tools\\node", "sizeMB": 35,
