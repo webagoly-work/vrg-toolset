@@ -176,3 +176,16 @@ It also lists the tests that pin its behaviour, so the rebuild can prove parity.
 - C Built straight into the future console board.
 
 **PL2-Q5: the codephrase.** **A** `GO PLANNER2` → a `GO-PLANNER2.md` at the repo root that points here · B fold into `GO PLANNER` · C none.
+
+### Answers (the Founder, 2026-12-09)
+
+| Id | Answer | Effect |
+|---|---|---|
+| PL2-Q1 | **A**: examine first | P1–P3 run before any 2.0 build. The dual-source-of-truth (P-1) design is drafted alongside, inside P4, and the wiring editor is the first P5 wave |
+| PL2-Q2 | **A**: strangler | The 2.0 core grows inside the same single-file build and takes over one subsystem at a time. Every wave proves parity (70 golden renders, the specs) before 1.x code is removed |
+| PL2-Q3 | **A**: an independent agent | Each family review is attacked by an agent with no project knowledge, and every finding is verified against the code before it is recorded |
+| PL2-Q4 | **A**: one interactive page | Three zoom levels, regenerated from `census.json`, published, and entered in `Archive/` |
+| PL2-Q5 | **A**: `GO PLANNER2` | `GO-PLANNER2.md` at the repo root |
+
+**Next:** P1, family 1 (Core & model), then family 2 (Workflow & wiring). Each family review is filed as
+`docs/planner-2/review/R<n>-<family>.md`, and its red-team answer as `R<n>-redteam.md` in the same folder.

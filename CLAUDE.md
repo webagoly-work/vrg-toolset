@@ -298,6 +298,9 @@ file at the repo root and does what it says.
   standing rules, the end-of-session routine that keeps work from scattering again.
 - **`GO PLANNER`** — `GO-PLANNER.md`: the open Planner work except wiring (Simple-UI S6 look, C6 pen feel, G2, the
   CLA-ADD-001 extras, Views, E6).
+- **`GO PLANNER2`** — `GO-PLANNER2.md`: Varler Planner 2.0. Examine the Planner part by part (census → review →
+  red team → god's view), then rebuild the core by strangling 1.x; the dual-source-of-truth wiring editor is the first
+  build wave. The program and the Founder's ruling of 2026-12-09: `Planner/projects/varler-planner/docs/planner-2/`.
 - **`GO ROUTE`** — `GO-ROUTE.md`: wiring features, the PCB-style router, the Topology View. Starts by asking the user.
 - **`GO CLA`** — `GO-CLA.md`: the CLA job thread. v1 and v2 delivered; open design questions only.
 - **`GO HUB`** — `GO-HUB.md`: VRG Kapu, the access page; setup steps, guest mode and shared folders (planned).
