@@ -1,6 +1,6 @@
 # Nooro: ideas from the negative space
 
-Drafted 2026-12-08 in a cloud session; **all 19 kept by the Founder, none built yet.** Merge into
+Drafted 2026-12-08 in a cloud session; **all 19 kept by the Founder; 3–6 built in v9 (2026-12-09).** Merge into
 `IDEAS-LAYERS.md` at home (that file is still only on the home PC).
 
 How they were found: the existing ideas lie along a few axes. Vertical: underfoot, dunes, pillars, whales, nebulae.
@@ -13,10 +13,10 @@ science) were not repeated.
 |---|------|--------------|---------------|--------|
 | 1 | The Strata | below the sand | wind-cut dune faces show layers of dead ideas (ether, humours, flat earth) in their own sand colours, with fossils of old beliefs caught mid-thought | kept |
 | 2 | The Water Table | below the sand | what a culture forgot but still runs on (unspoken assumptions); where it surfaces, an oasis; drinking gives a sudden "of course" | kept |
-| 3 | Drift | lifecycle: wisp → pillar | a recurring wisp leaves ripples, the ripples pile into a soft ridge, the ridge hardens into a young pillar: an idea catching on | kept |
-| 4 | Ascension | lifecycle: pillar → whale | a pillar believed by enough people works loose and rises as a whale calf; its ring-shaped footprint stays | kept |
-| 5 | Fulgurite | lifecycle: paradigm shift | lightning strikes a pillar, the old sand bursts, a tube of clear glass stands in its place: clarity you can see through but not lean on | kept |
-| 6 | Sandfall | lifecycle: pillar death | disproven pillars wear away slowly; the wind carries their sand downwind, where it feeds new dunes | kept |
+| 3 | Drift | lifecycle: wisp → pillar | a recurring wisp leaves ripples, the ripples pile into a soft ridge, the ridge hardens into a young pillar: an idea catching on | built (v9, key R, chroma sand) |
+| 4 | Ascension | lifecycle: pillar → whale | a pillar believed by enough people works loose and rises as a whale calf; its ring-shaped footprint stays | built (v9, key T, chroma sand) |
+| 5 | Fulgurite | lifecycle: paradigm shift | lightning strikes a pillar, the old sand bursts, a tube of clear glass stands in its place: clarity you can see through but not lean on | built (v9, key B, chroma sand) |
+| 6 | Sandfall | lifecycle: pillar death | disproven pillars wear away slowly; the wind carries their sand downwind, where it feeds new dunes | built (v9, key S, chroma sand) |
 | 7 | The Attended Garden | opposite of the Unwatched Field | exists only while watched; blooms under steady attention, gone when you look away; goes into the Journal only if your gaze held to the end | kept |
 | 8 | The Keepers | opposite of the Fifth | slow eyeless figures packing crumbling pillars back together (teachers, librarians, translators); the realm's immune system; they never fight the Fifth, only repair after it | kept |
 | 9 | Hope cairns | opposite of the grief hollows | mounds that rise where something is awaited and grow while it is expected; if it never comes, they collapse into a hollow | kept |

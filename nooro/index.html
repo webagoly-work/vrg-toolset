@@ -152,6 +152,7 @@ uniform float uI[15];uniform vec4 uWh[3];uniform mat3 uWm[3];uniform vec4 uWo[3]
 float gGh,gSh;
 float fieldF(vec2 xz){return uUf.w<.002?0.:smoothstep(uUf.z,uUf.z*.7,length(xz-uUf.xy));}uniform vec4 uFv;uniform vec4 uFs;uniform vec4 uFb;uniform vec3 uFe;uniform vec4 uFm; /* the Fifth: ground anchor xz, size, presence | sky dir, sky visibility | beam start, strength | beam end */uniform float uDr;uniform vec4 uDf[4];uniform vec4 uDc[4]; /* ideas 0 dream,1 wisps,2 antimemes,3 seepage,4 arms,5 nebula; dream amount; dream forms */
 #define CELL 170.
+uniform vec4 uPa[3],uPb[3]; /* pillars living out a change (chroma sand): cell id, height scale, active | centre, seed, cohesion */
 const vec3 L=vec3(-.3289,.0940,-.9397);
 const vec3 SUNC=vec3(1.,.74,.56);
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -196,6 +197,8 @@ Pil pinfo(vec2 id){
  P.coh=clamp(mix(.3,.92,cf)+(fract(P.sd*13.7)-.5)*.22,0.,1.);
  P.H=mix(40.,120.,P.coh)*(.7+.6*fract(P.sd*7.13))*(1.+cf*1.3);
  P.on=fract(P.sd*3.71)<mix(.06,.7,cf)&&abs(P.c.x-pathX(P.c.y))>70.;
+ for(int i=0;i<3;i++){vec4 a=uPa[i];if(a.w<.5||any(notEqual(id,a.xy)))continue;vec4 b=uPb[i];
+  P.c=b.xy;P.sd=b.z;P.coh=b.w;float cf2=clusterF(P.c);P.H=mix(40.,120.,P.coh)*(.7+.6*fract(P.sd*7.13))*(1.+cf2*1.3)*a.z;P.on=a.z>.01;}
  return P;
 }
 vec2 axOff(Pil P,float y){
@@ -695,6 +698,131 @@ void main(){vec2 pc=gl_PointCoord-.5;float r=length(pc);if(r>.5)discard;
  float a=texture(uS,gl_FragCoord.xy/uRes).a;float t=20.*a/max(1.-a,1e-3);if(t<vD)discard;
  O=vec4(vec3(.85,.9,1.)*smoothstep(.5,0.,r)*max(vA,0.)*uAmt,1);}
 </script>
+<script id="vsChroma" type="x-shader">#version 300 es
+/* chroma sand: every grain of a thought's life drawn as one point. A grain in motion shows its colours,
+   at rest it is silver again. Kinds: 1 drift, 2 ascension, 3 fulgurite, 4 sandfall. */
+in vec4 aS;
+uniform vec3 uCam;uniform mat3 uRot;uniform float uFov,uAsp,uT,uPx,uVh;
+uniform int uK;uniform float uPh,uAge,uOp;uniform vec4 uC,uQ;uniform vec2 uWd;
+out vec3 vC;out float vA;out float vD;
+const float PI=3.14159265;
+float dunes0(vec2 p){vec2 q=p*.011;q+=.55*vec2(sin(q.y*1.3+1.7),sin(q.x*1.1+.4));
+ float a=1.-abs(sin(q.x*.9+q.y*.42)),b=1.-abs(sin(q.x*1.7-q.y*.95+2.1)),c=sin(q.x*.37+q.y*.21+.5);
+ return 18.*pow(a,1.6)+7.*pow(b,1.6)+10.*c;}
+struct Pil{vec2 c;float H,sd,coh;};
+vec2 axOff(Pil P,float y){float t=clamp(y/P.H,0.,1.);vec2 bd=vec2(cos(P.sd*40.),sin(P.sd*40.));
+ return bd*(22.*(1.-P.coh*.6)*fract(P.sd*5.3))*t*t+vec2(sin(y*.05+P.sd*9.),cos(y*.043+P.sd*3.))*(1.-P.coh)*5.;}
+float radAt(Pil P,float y){float t=clamp(y/P.H,0.,1.);return mix(6.,16.,P.coh)*(.75+.5*fract(P.sd*17.3))*mix(1.,.08,pow(t,mix(.45,1.4,fract(P.sd*29.1))));}
+vec3 onPil(Pil P,float u,float v,float k){float y=P.H*u;vec2 o=axOff(P,y);float r=radAt(P,y)*k,a=6.2832*v;
+ return vec3(P.c.x+o.x+cos(a)*r,y-14.,P.c.y+o.y+sin(a)*r);}
+vec3 wob(vec3 p,float t,float s){return vec3(sin(p.y*.11+t*1.3+s*40.),sin(p.x*.09-t*1.1+s*17.),cos(p.z*.1+t*.9+s*29.));}
+vec3 hue(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));}
+/* a strand of a procedural bundle, after the tentacle bundles built for the Mimics (Edge of Tomorrow):
+   strands twist round one axis, thin toward the tip, and a whip travels outward, growing as it goes */
+vec3 strand(vec3 root,vec3 tip,float s,float id,float t,float amp){
+ vec3 ax=tip-root;float len=length(ax);vec3 dir=ax/max(len,1e-3);
+ vec3 up=abs(dir.y)>.9?vec3(1,0,0):vec3(0,1,0);vec3 a=normalize(cross(dir,up)),b=cross(dir,a);
+ float ang=id*6.2832+s*(2.+3.*id),br=min(len*.05,4.)*(1.-s*.7),w=amp*len*.1*pow(s,1.4);
+ return root+ax*s+a*(cos(ang)*br+w*sin(s*7.-t*5.+id*9.))+b*(sin(ang)*br+w*.7*cos(s*5.-t*4.3+id*5.));}
+void main(){
+ vec3 P=vec3(0);float A=0.,ch=0.,glass=0.,sz=1.,br=1.;vec3 gcol=vec3(0);
+ float u=aS.x,v=aS.y,st=aS.z*.08;
+ vec2 X=normalize(uWd),Z=vec2(-X.y,X.x);
+ if(uK==1){ /* drift: a recurring wisp settles to ripples, heaps to a ridge, stands up as a young pillar */
+  vec2 c=uC.xz;float gy=dunes0(c);vec3 c3=vec3(c.x,gy,c.y);
+  float an=v*6.2832+uAge*(.5+.5*aS.z),rd=8.+12.*aS.w;
+  vec3 W=c3+vec3(cos(an)*rd,10.+12.*u+3.*sin(uAge*.7+v*12.),sin(an)*rd);
+  float lx=(u-.5)*50.,ln=floor(v*9.),lz=(ln-4.)*3.+.7*sin(lx*.2+ln);vec2 q=c+X*lx+Z*lz;
+  vec3 B=vec3(q.x,dunes0(q)+.12,q.y);
+  lx=(u-.5)*54.;lz=(v-.5)*24.;q=c+X*lx+Z*lz;
+  vec3 C=vec3(q.x,dunes0(q)+9.*max(0.,1.-lx*lx/729.)*exp(-lz*lz/40.)*(.8+.2*aS.w),q.y);
+  float r=(6.5-4.4*u)*(.75+.3*aS.w),a=v*6.2832;vec2 lean=X*(u*u*8.+u*2.5*sin(uAge*.5+u*2.));
+  vec3 D=vec3(c.x+lean.x+cos(a)*r,gy-1.+u*44.,c.y+lean.y+sin(a)*r);
+  float e1=smoothstep(.12+st,.3+st,uPh),e2=smoothstep(.42+st,.55+st,uPh),e3=smoothstep(.64+st,.84+st,uPh);
+  P=mix(mix(mix(W,B,e1),C,e2),D,e3);
+  float m=sin(PI*e1)+sin(PI*e2)+sin(PI*e3);
+  P.y+=4.*(sin(PI*e1)+sin(PI*e2))+2.*sin(PI*e3);P+=wob(P,uAge,aS.w)*(m*1.2+.12);
+  ch=.2+.8*min(1.,m+(1.-e1)*.7);A=smoothstep(0.,.05,uPh)*(.55+.45*e1);
+ }else if(uK>=2){
+  Pil Q;Q.c=uC.xz;Q.H=uC.w;Q.sd=uQ.x;Q.coh=uQ.y;
+  if(uK==2){ /* ascension: the pillar dissolves into its sand, tears free in whipping strands, rises as a calf */
+   float L=smoothstep(.2,.62,uPh),lift=L*L*70.;
+   vec3 body=onPil(Q,u,v,aS.w<.7?1.04:aS.w*1.3);body.y+=lift;
+   float m2=smoothstep(.5+st,.8+st,uPh),fly=max(0.,uPh-.8);
+   vec3 cc=vec3(Q.c.x,-14.+Q.H*.5+70.,Q.c.y)+vec3(X.x,0.,X.y)*fly*160.+vec3(0.,fly*fly*260.,0.);
+   float Lc=Q.H*.55,rr=Lc*.13*pow(sin(PI*min(u*1.05,1.)),.8)*(1.-.55*u),a=v*6.2832;
+   vec3 hd=vec3(X.x,0.,X.y),sd3=vec3(Z.x,0.,Z.y);
+   float lx=(.5-u)*Lc,ly=sin(a)*rr+sin(u*4.-uAge*1.6)*Lc*.04*u,lat=cos(a)*rr;
+   if(u>.86){float sp=(u-.86)/.14;lat=(v<.5?-1.:1.)*Lc*.2*sp*(.4+.6*fract(aS.w*7.));ly*=.25;}
+   vec3 calf=cc+hd*lx+sd3*lat+vec3(0.,ly,0.);
+   P=mix(body,calf,m2)+wob(body,uAge,aS.w)*(sin(PI*m2)*3.+.15);
+   ch=.25+.75*max(sin(PI*m2),smoothstep(.1,.25,uPh)*(1.-m2)*.6);
+   A=smoothstep(.02,.12,uPh)*(1.-smoothstep(1.,1.4,uPh));
+   if(aS.z<.28){ /* the roots */
+    vec3 root=vec3(Q.c.x+cos(v*6.2832)*radAt(Q,0.)*1.3,0.,Q.c.y+sin(v*6.2832)*radAt(Q,0.)*1.3);root.y=dunes0(root.xz);
+    vec3 att=onPil(Q,0.,v,.8);att.y+=lift;
+    float snap=smoothstep(.38,.5,uPh);root=mix(root,att,snap);
+    vec3 sp=strand(root,att,u,fract(aS.y*5.),uAge*1.6,.6+2.4*snap);
+    P=mix(P,sp,smoothstep(.16,.24,uPh)*(1.-smoothstep(.52,.62,uPh)));ch=max(ch,smoothstep(.16,.3,uPh)*(1.-smoothstep(.5,.62,uPh)));
+   }
+   if(aS.z>.92){ /* the ring it leaves */
+    float a2=v*6.2832,rg=radAt(Q,0.)*(1.05+.08*sin(a2*5.+Q.sd*20.))+(aS.w-.5)*1.2;vec2 q=Q.c+vec2(cos(a2),sin(a2))*rg;
+    P=vec3(q.x,dunes0(q)+.1,q.y);A=smoothstep(.3,.45,uPh);ch=.12;sz=.8;
+   }
+  }else if(uK==3){ /* fulgurite: lightning, the old sand bursts, a tube of glass stands where it was */
+   float tS=.4,tau=uAge-tS;
+   if(aS.z<.22){
+    float id=floor(aS.y*5.)/5.;vec3 top=onPil(Q,1.,0.,0.);vec3 sky=top+vec3(sin(Q.sd*50.)*60.,430.,cos(Q.sd*50.)*60.);
+    vec3 r0=sky,t0=top;if(id>.1){r0=mix(sky,top,.25+.5*id);t0=r0+vec3(sin(id*40.)*70.,-80.-60.*id,cos(id*40.)*70.);}
+    float grow=smoothstep(0.,.32,uAge);if(u>grow)A=0.;else A=(1.-smoothstep(.9,1.6,uAge))*(.5+.5*step(.35,fract(uAge*13.+id*3.)));
+    P=strand(r0,t0,u,id,uAge*3.,.3)+vec3(sin(u*47.+id*13.),sin(u*31.+id*7.),cos(u*41.))*3.5;
+    gcol=vec3(.85,.8,1.25)*2.2;glass=-1.;sz=1.8;
+   }else if(aS.z<.72){
+    vec3 p0=onPil(Q,u,v,1.02);vec2 o=axOff(Q,Q.H*u);vec3 rad=normalize(vec3(p0.x-Q.c.x-o.x,0.,p0.z-Q.c.y-o.y)+vec3(0.,.6,0.));
+    float spd=14.+26.*aS.w,t=max(tau,0.);vec3 vel=rad*spd;
+    P=p0+vec3(vel.x,0.,vel.z)*(1.-exp(-t*.6))/.6+vec3(0.,vel.y*t-4.9*t*t,0.);
+    P.y=max(P.y,dunes0(P.xz)+.1);
+    A=step(0.,tau)*(1.-.7*smoothstep(2.,25.,tau));ch=.3+.7*exp(-t*.35);
+   }else{
+    float Ht=Q.H*.55+10.,gy=dunes0(Q.c);float y=u*Ht;
+    vec2 o=Q.c+axOff(Q,y)*.3+vec2(sin(u*7.+Q.sd*20.),cos(u*6.+Q.sd*13.))*2.5*u;
+    float rt=(1.7-.6*u)*(1.+.3*fract(aS.y*13.)),a=v*6.2832;vec3 n=vec3(cos(a),0.,sin(a));
+    P=vec3(o.x,gy-2.+y,o.y)+n*rt;
+    if(aS.w>.75){float b=fract(aS.w*7.),u0=.25+.45*b;vec3 bo=vec3(Q.c.x,gy-2.+u0*Ht,Q.c.y);
+     vec3 bd=normalize(vec3(cos(b*40.),.7,sin(b*40.)));P=bo+bd*u*14.+n*rt*.6*(1.-u);}
+    float grow=clamp(tau/.6,0.,1.);A=u<grow?1.:0.;
+    float f=pow(1.-abs(dot(n,normalize(uCam-P))),3.);float hot=exp(-max(tau,0.)*.35);
+    gcol=mix(vec3(.55,.75,.9)*(.25+1.4*f),vec3(1.6,.75,.3),hot);glass=1.;sz=.9;
+   }
+  }else{ /* sandfall: a disproven form wears away; its sand streams downwind and settles as new ripples */
+   if(aS.z<.6){
+    float tau=fract(uAge/14.+aS.x);vec3 p0=onPil(Q,.72+.28*fract(aS.y*3.1),v,1.03);
+    float id=floor(aS.y*6.)/6.,d=tau*(70.+50.*aS.w);vec2 q=p0.xz+X*d+Z*((id-.42)*6.*(1.+d*.06)+sin(d*.15-uAge*2.+id*9.)*(1.5+d*.08));
+    P=vec3(q.x,mix(p0.y,dunes0(q)+.15,smoothstep(0.,.75,tau))+sin(d*.2-uAge*3.+id*5.)*tau*2.,q.y);
+    A=smoothstep(0.,.08,tau)*smoothstep(1.,.8,tau)*(1.-smoothstep(.85,1.,uPh))*smoothstep(0.,.04,uPh);ch=.35+.65*sin(PI*tau);
+   }else{
+    float lx=20.+100.*aS.x,lz=(aS.y-.5)*30.*(.4+lx/120.);lx=floor(lx/2.2)*2.2+.35*sin(lz*.4);
+    vec2 q=Q.c+X*(lx+radAt(Q,0.))+Z*lz;P=vec3(q.x,dunes0(q)+.1+1.6*uPh*exp(-lz*lz/(64.+lx*lx*.02)),q.y);
+    A=step(aS.w,uPh*1.1)*.8;ch=.15;sz=.8;
+   }
+  }
+ }
+ vec3 p=P-uCam,w=vec3(dot(p,uRot[0]),dot(p,uRot[1]),dot(p,uRot[2]));vD=length(p);
+ if(w.z<.5||A*uOp<.003){gl_Position=vec4(2,2,2,1);gl_PointSize=1.;vA=0.;vC=vec3(0);return;}
+ vec2 s=w.xy/w.z*uFov;gl_Position=vec4(s.x/uAsp,s.y,0,1);
+ gl_PointSize=clamp(sz*.55*uFov*uVh*.5/w.z,1.2*uPx,7.*uPx);
+ float tw=.6+.4*sin(uT*7.+aS.w*90.);
+ vec3 col=mix(vec3(.82,.86,.95),hue(fract(aS.w*.7+dot(normalize(p),vec3(.3,.5,.2))*.8+uT*.06+uPh*.5))*1.25,ch);
+ if(glass!=0.)col=gcol;
+ vC=col*tw*br;vA=A*uOp*smoothstep(1400.,700.,vD);
+}
+</script>
+<script id="fsChroma" type="x-shader">#version 300 es
+precision highp float;in vec3 vC;in float vA;in float vD;uniform sampler2D uS;uniform vec2 uRes;out vec4 O;
+void main(){vec2 pc=gl_PointCoord-.5;float r=length(pc);if(r>.5||vA<.003)discard;
+ float a=texture(uS,gl_FragCoord.xy/uRes).a;float t=20.*a/max(1.-a,1e-3);if(t<vD-1.5)discard;
+ O=vec4(vC*smoothstep(.5,.08,r)*vA*.7,1);}
+</script>
 
 <script>
 {
@@ -719,6 +847,7 @@ const LAWS=[
  ['Underfoot','Not everything here is grand. Between the dunes lie the small, common human things, found only by looking closely: phone numbers no one remembers, words never said, promises and vows tied between lone forms, hollows where someone used to stand. Each one is new; no one has seen it before you. The Journal (J) keeps what you find.'],
  ['Daydreams','Sometimes the traveller drifts into a game (or press L): the floor is lava, and you hop from crest to crest; the dunes are a sea, and the crests are islands. Nothing changes but how it is seen, which in Nooro is no small thing.'],
  ['The giants above','Some thoughts never touch the sand. The great shared ones, faiths, nations, myths, the stories a people tell about themselves, drift far above human reasoning like whales: vast and slow, half seen through, their flanks written in a script no one living reads. Now and then (or press W) one passes, and its song runs through the weave and through you. When one dies it does not vanish. It comes down, slowly (or press F), and lands as a whale-fall: for a long time afterwards, a whole small world of lesser thoughts lives on what it was.'],
+ ['Lives of a thought','Nothing here is made of anything but sand, and the sand remembers. A grain at rest is silver; a grain in motion shows its colours, chroma running through it like oil on water, the way magnetic sand climbs a wall and holds a picture. So the life of a thought can be watched. A wisp that keeps coming back settles into ripples, heaps into a ridge and stands up as a young pillar. A pillar believed by enough people lets go of the ground in whipping strands and rises as a calf of the giants, leaving a ring. Lightning, a paradigm shifting, bursts a pillar and leaves a tube of glass. A disproven one wears away, and its sand feeds the dunes downwind.'],
  ['Between the poles','Every form is built from one shared grammar (stacked modules of reasoning, twisting strands, simplifications), but no two are the same. Traditions, emotions and judgements seep into the logic as rings, swellings and shards, whatever their use. From the grounded collective pillar down to the dim, half-formed, asymmetric wisps of private plans and desires that come and go, and the few that slip away when you look straight at them, every thought sits somewhere on that line.']];
 $('codex').innerHTML=LAWS.map((l,i)=>`<div class="law" id="law${i}"><h3>${l[0]}</h3><p>${l[1]}</p></div>`).join('');
 
@@ -739,6 +868,11 @@ IDEAS.push(['phone','Forgotten numbers','underfoot','Phone numbers half-buried i
  ['play','Daydreams','imaginative perception','Now and then (or press L) you drift into a game: the floor is lava, or the dunes are a sea. Opacity sets how fully you believe it.']);
 IDEAS.push(['whales','Giants above','the collective, aloft','Whales of shared belief drifting high over the dunes (now and then, or press W), half seen through, written over in an unread script. Now and then one sings, and the song passes through you. Opacity sets how solid they seem.'],
  ['fall','Whale-fall','what a great idea leaves','When a giant dies it comes down slowly (or press F) and lands belly-up; the flesh goes, the ribs stay, and a small world of lesser thoughts feeds on it for a long time. Opacity sets how strongly it shows.']);
+IDEAS.push(['drift','Drift','a thought catching on','A wisp that keeps coming back (now and then, or press R): its sand circles, settles into ripples, heaps into a ridge, and stands up as a young, soft pillar. Opacity sets how strongly the sand shows.'],
+ ['asc','Ascension','belief, taking flight','A pillar believed by enough people works loose (now and then, or press T): it comes apart into its sand, tears free of the ground in whipping strands, and rises as a whale calf. A ring of sand stays where it stood.'],
+ ['fulg','Fulgurite','a paradigm shift','Lightning strikes a pillar (now and then, or press B): the old sand bursts outward and a tube of glass stands where it was, glowing as it cools: clarity you can see through, but not lean on.'],
+ ['sfall','Sandfall','how a disproven idea goes','A disproven pillar wears away (now and then, or press S): its sand streams off downwind in whipping strands and settles into new ripples. A stump stays.']);
+const DRI=15,ASI=16,FUI=17,SFI=18;
 const IS=IDEAS.map(()=>({on:true,op:1}));
 try{const j=JSON.parse(localStorage.getItem('nooro.ideas')||'null');
  if(j&&j.format==='nooro-ideas'&&j.version===1)IDEAS.forEach((d,i)=>{const v=j.ideas&&j.ideas[d[0]];if(v){IS[i].on=!!v.on;IS[i].op=Math.max(0,Math.min(1,+v.op||0));}});}catch(e){}
@@ -757,7 +891,10 @@ function sh(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.co
 function prog(vs,fs){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,$(vs).text));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,$(fs).text));
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS)){errEl.textContent=gl.getProgramInfoLog(p);throw 0;}
  const u={};const n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name.replace('[0]','')]=gl.getUniformLocation(p,a.name);}return{p,u};}
-const PS=prog('vs','fsScene'),PC=prog('vs','fsComp'),PD=prog('vsDust','fsDust');
+const PS=prog('vs','fsScene'),PC=prog('vs','fsComp'),PD=prog('vsDust','fsDust'),PCh=prog('vsChroma','fsChroma');
+const NCH=RM?5000:14000,cvao=gl.createVertexArray();gl.bindVertexArray(cvao);
+{const a=new Float32Array(NCH*4);for(let i=0;i<a.length;i++)a[i]=Math.random();const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);
+ const l=gl.getAttribLocation(PCh.p,'aS');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,4,gl.FLOAT,false,0,0);}gl.bindVertexArray(null);
 const vao=gl.createVertexArray();
 const NDUST=RM?600:1500,dvao=gl.createVertexArray();gl.bindVertexArray(dvao);
 {const a=new Float32Array(NDUST*3);for(let i=0;i<a.length;i++)a[i]=Math.random();const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);
@@ -856,6 +993,10 @@ function logFound(o){o.found=true;let t,x='';
  if(o.k==='word'){t=o.late?'said too late':'a word left unsaid';x=' “'+(o.late?o.w:mask(o.w,o.seed))+'”';if(o.late)o.rise=T;}
  if(o.k==='prom'){t=o.vow?(o.gone?'a vow wound around someone no longer there':'a vow, braided, one strand rising to something larger'):(o.broken?'a broken promise, its end adrift':'a promise, kept, between two lone forms');}
  if(o.k==='grief')t='a hollow where a form once stood; the sand will not fill it';
+ if(o.k==='drift')t='drift: a thought that kept coming back, standing up as a young pillar';
+ if(o.k==='asc')t='an ascension: a form believed enough rose as a calf of the giants; a ring stays';
+ if(o.k==='fulg')t='a fulgurite: lightning, a paradigm shifted, and glass stands where a pillar was';
+ if(o.k==='sfall')t='sandfall: a disproven form wearing away, its sand feeding the dunes downwind';
  if(o.k==='fall')t='a whale-fall: a great shared idea came down here, and the small ones live on what it was';
  JR.entries.push({k:o.k,t,x,id:o.id,d:new Date().toISOString().slice(0,10),w:fmt(T)});if(JR.entries.length>200)JR.entries.shift();
  try{localStorage.setItem('nooro.journal',JSON.stringify({format:'nooro-journal',version:1,entries:JR.entries}));}catch(e){}
@@ -937,6 +1078,58 @@ function userStorm(t){spawnStorm(t,true);strain(.09);}
 function startEddy(){if(eddy.on)return;Object.assign(eddy,{on:true,t0:T,from:s,to:eddy.anchor});if(Math.abs(eddy.from-eddy.to)<40)eddy.to=Math.max(S0,s-260);}
 function remember(){if(!memValid){memo.next=T;memo.showFrom=T+.3;memo.showTo=T+11;return;}memo.showFrom=T;memo.showTo=T+11;}
 
+/* ---------- chroma sand: the lives of a thought (drift, ascension, fulgurite, sandfall) ---------- */
+const f32=Math.fround,fr1=v=>v-Math.floor(v);
+function h21j(x,y){let a=f32(fr1(f32(x*f32(123.34)))),b=f32(fr1(f32(y*f32(456.21))));const d=f32(f32(a*f32(a+f32(45.32)))+f32(b*f32(b+f32(45.32))));a=f32(a+d);b=f32(b+d);return f32(fr1(f32(a*b)));}
+const CELL=170;
+function pinfoJ(ix,iz){const hx=h21j(ix+.13,iz+.13),hz=h21j(ix+5.71,iz+5.71);const c=[(ix+.5)*CELL+(hx-.5)*CELL*.3,(iz+.5)*CELL+(hz-.5)*CELL*.3];
+ const sd=h21j(ix+11.9,iz+11.9),cf=clusterF(c[0],c[1]),coh=Math.min(1,Math.max(0,.3+.62*cf+(fr1(sd*13.7)-.5)*.22));
+ return{id:[ix,iz],c,sd,coh,H:(40+80*coh)*(.7+.6*fr1(sd*7.13))*(1+cf*1.3),on:fr1(sd*3.71)<.06+.64*cf&&Math.abs(c[0]-pathX(c[1]))>70};}
+const WIND=[.83,-.56];
+const CHK={drift:{i:DRI,dur:70,say:'a thought keeps coming back; the sand begins to remember it'},
+ asc:{i:ASI,dur:60,say:'a form believed enough begins to let go of the ground'},
+ fulg:{i:FUI,dur:45,say:'lightning: a paradigm shifts'},
+ sfall:{i:SFI,dur:95,say:'a disproven form begins to wear away'}};
+const CH={ev:[],next:{drift:35,asc:100,fulg:160,sfall:65},flash:0};
+function findPillar(pred){const z0=-s;let best=null,bd=1e9;
+ for(let iz=Math.floor((z0-950)/CELL);iz<=Math.floor((z0-160)/CELL);iz++){const px=pathX((iz+.5)*CELL);
+  for(let ix=Math.floor((px-460)/CELL);ix<=Math.floor((px+460)/CELL);ix++){const P=pinfoJ(ix,iz);if(!P.on||!pred(P))continue;
+   if(CH.ev.some(e=>e.P&&e.P.id[0]===ix&&e.P.id[1]===iz))continue;const dz=z0-P.c[1];if(dz<160)continue;
+   const sc=Math.abs(dz-380)+Math.abs(P.c[0]-pathX(P.c[1]))*.6;if(sc<bd){bd=sc;best=P;}}}
+ return best;}
+function startChroma(k,user){const d=CHK[k];if(iv(d.i)<.01)return false;
+ if(CH.ev.some(e=>e.k===k&&e.age<e.dur)){if(user)toast('one is already under way');return false;}
+ CH.ev=CH.ev.filter(e=>e.k!==k);
+ const e={k,age:0,dur:d.dur,id:hex(),wd:WIND,found:false};
+ if(k==='drift'){const cz=-s-rnd(110,170),side=Math.random()<.5?-1:1;e.c=[pathX(cz)+side*rnd(30,55),cz];const a=rnd(0,6.283);e.wd=[Math.cos(a),Math.sin(a)];}
+ else{const P=findPillar(k==='asc'?P=>P.coh>.6:k==='sfall'?P=>P.coh<.62:()=>true);
+  if(!P){if(user)toast('no form stands near enough for that');return false;}e.P=P;e.c=P.c;
+  if(k==='asc'){const a=rnd(-.6,.6);e.wd=[Math.sin(a),-Math.cos(a)];}}
+ CH.ev.push(e);toast(d.say);return true;}
+function chPh(e){return e.age/e.dur;}
+function chScale(e){const p=chPh(e);return e.k==='asc'?1-sm(.14,.2,p):e.k==='fulg'?(e.age<.4?1:0):e.k==='sfall'?1-.82*sm(0,1,p):1;}
+function stepChroma(dt){
+ for(const k in CHK)if(T>CH.next[k]){startChroma(k,false);CH.next[k]=T+rnd(k==='drift'?110:170,k==='drift'?170:280);}
+ for(const e of CH.ev){const a0=e.age;e.age+=dt;
+  if(e.k==='fulg'&&a0<.4&&e.age>=.4&&iv(FUI)>.01)CH.flash=1;
+  const dist=Math.hypot(e.c[0]-cam.p[0],e.c[1]-cam.p[2]);
+  if(!e.found&&dist<320&&chPh(e)>(e.k==='fulg'?.05:.5))logFound(e);}
+ CH.flash=Math.max(0,CH.flash-dt*2.2);
+ CH.ev=CH.ev.filter(e=>iv(CHK[e.k].i)>.01&&!(e.age>e.dur&&e.c[1]>-s+260));}
+const paA=new Float32Array(12),pbA=new Float32Array(12);
+function chromaUniforms(u){paA.fill(0);pbA.fill(0);let i=0;
+ for(const e of CH.ev){if(!e.P||i>2)continue;paA.set([e.P.id[0],e.P.id[1],chScale(e),1],i*4);pbA.set([e.P.c[0],e.P.c[1],e.P.sd,e.P.coh],i*4);i++;}
+ gl.uniform4fv(u.uPa,paA);gl.uniform4fv(u.uPb,pbA);}
+const KIND={drift:1,asc:2,fulg:3,sfall:4};
+function drawChroma(rot){if(!CH.ev.length)return;
+ gl.useProgram(PCh.p);gl.bindVertexArray(cvao);const u=PCh.u;
+ gl.uniform3fv(u.uCam,cam.p);gl.uniformMatrix3fv(u.uRot,false,rot);gl.uniform1f(u.uFov,FOV);gl.uniform1f(u.uAsp,W/H);gl.uniform1f(u.uVh,H);
+ gl.uniform1f(u.uT,T);gl.uniform1f(u.uPx,dpr);gl.uniform1i(u.uS,0);gl.uniform2f(u.uRes,W,H);
+ for(const e of CH.ev){const P=e.P;gl.uniform1i(u.uK,KIND[e.k]);gl.uniform1f(u.uPh,chPh(e));gl.uniform1f(u.uAge,e.age);gl.uniform1f(u.uOp,iv(CHK[e.k].i));
+  gl.uniform4f(u.uC,e.c[0],0,e.c[1],P?P.H*(e.k==='sfall'?chScale(e):1):0);gl.uniform4f(u.uQ,P?P.sd:0,P?P.coh:0,0,0);gl.uniform2f(u.uWd,e.wd[0],e.wd[1]);
+  gl.drawArrays(gl.POINTS,0,NCH);}
+ gl.bindVertexArray(null);}
+
 /* ---------- input ---------- */
 let drag=null,lastMove=performance.now();
 cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw:uYaw,pitch:uPitch,moved:0};cv.setPointerCapture(e.pointerId);});
@@ -948,7 +1141,7 @@ cv.addEventListener('dblclick',()=>{uYaw=0;uPitch=0;});
 const ui=$('ui');let hidden=false;
 function wake(){lastMove=performance.now();ui.classList.remove('idle');}
 addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;const k=e.key.toLowerCase();
- if(k==='h')toggleHide();else if(k==='1'||k==='2'||k==='3')userStorm(+k-1);else if(k==='c')userKnot();else if(k==='d')toggleDream();else if(k==='5')summonFifth();else if(k==='u')placeField(true);else if(k==='l')togglePlay();else if(k==='w')spawnWhale(true);else if(k==='f')letFall();else if(k==='j'){leaf('journal');renderJournal();}else if(k==='a')amplify();else if(k==='e')startEddy();
+ if(k==='h')toggleHide();else if(k==='1'||k==='2'||k==='3')userStorm(+k-1);else if(k==='c')userKnot();else if(k==='d')toggleDream();else if(k==='5')summonFifth();else if(k==='u')placeField(true);else if(k==='l')togglePlay();else if(k==='w')spawnWhale(true);else if(k==='f')letFall();else if(k==='j'){leaf('journal');renderJournal();}else if(k==='a')amplify();else if(k==='e')startEddy();else if(k==='r')startChroma('drift',true);else if(k==='t')startChroma('asc',true);else if(k==='b')startChroma('fulg',true);else if(k==='s')startChroma('sfall',true);
  else if(k==='m')remember();else if(k===' '){e.preventDefault();toggleDrift();}wake();});
 function toggleHide(){hidden=!hidden;ui.classList.toggle('off',hidden);$('bHide').textContent=hidden?'Show':'Hide';}
 function toggleDrift(){drift=!drift;$('bDrift').textContent=drift?'Pause drift':'Resume drift';$('bDrift').setAttribute('aria-pressed',String(drift));}
@@ -1068,6 +1261,7 @@ function step(dt){
  if(T>nextKnot){spawnKnot();nextKnot=T+rnd(16,30);}
  for(const k of knots){if(!k.on){k.str=0;continue;}k.age+=dt;const p=k.age/k.life;k.ph=Math.min(1,Math.max(0,(k.age-.8)/(k.life-.8)));
   k.str=Math.min(1,k.age/.8)*(1-k.ph)**1.4;if(k.age>k.life){k.on=false;k.str=0;}}
+ stepChroma(dt);
  // memory: snapshot now, show it later on the horizon
  const showing=T>=memo.showFrom&&T<=memo.showTo;
  memo.A=showing?Math.sin(Math.PI*(T-memo.showFrom)/(memo.showTo-memo.showFrom))**.8:0;
@@ -1099,7 +1293,7 @@ function frame(now){
  whales.forEach((w,i)=>{if(!w.on)return;whH.set([w.x,w.y,w.z,w.L],i*4);whM.set(wBasis(w.yaw,.04*S(w.ph*.5),.05*S(T*.05+w.seed*7)),i*9);whO.set([w.A*iv(WI),0,0,1],i*4);whP[i]=w.ph;});
  if(wfall.on){const fs=fallState(),a=wfall.A*iv(FI);whH.set([wfall.x,wfall.y,wfall.z,wfall.L],8);whM.set(wBasis(wfall.yaw,fs.pitch,fs.roll),18);whO.set([fs.body*a,fs.bones*a,fs.col,fs.swim],8);whP[2]=wfall.ph;
   gl.uniform4f(u.uWf,wfall.x,wfall.z,wfall.L*.75,fs.col*a);}else gl.uniform4f(u.uWf,0,0,1,0);
- gl.uniform4fv(u.uWh,whH);gl.uniformMatrix3fv(u.uWm,false,whM);gl.uniform4fv(u.uWo,whO);gl.uniform1fv(u.uWp,whP);
+ chromaUniforms(u);gl.uniform4fv(u.uWh,whH);gl.uniformMatrix3fv(u.uWm,false,whM);gl.uniform4fv(u.uWo,whO);gl.uniform1fv(u.uWp,whP);
  gl.drawArrays(gl.TRIANGLES,0,3);
  if(T>=memo.next&&!eddy.on){gl.bindFramebuffer(gl.READ_FRAMEBUFFER,scn.f);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,mem.f);
   gl.blitFramebuffer(0,0,scn.w,scn.h,0,0,mem.w,mem.h,gl.COLOR_BUFFER_BIT,gl.NEAREST);memValid=true;memo.stamp=s;
@@ -1110,7 +1304,7 @@ function frame(now){
  gl.uniform1i(c.uS,0);gl.uniform1i(c.uM,1);gl.uniform2f(c.uRes,W,H);gl.uniform1f(c.uT,T);
  const fh=Math.hypot(cam.F[0],cam.F[2]),hx=cam.F[0]/fh,hz=cam.F[2]/fh;
  const hy=(hx*cam.U[0]+hz*cam.U[2])/(hx*cam.F[0]+hz*cam.F[2])*FOV;
- gl.uniform1f(c.uHz,.5+.5*hy);gl.uniform1f(c.uMA,memValid?memo.A:0);gl.uniform1f(c.uEd,cam.ed);gl.uniform1f(c.uDr,dr);gl.uniform1f(c.uFl,dream.flash*Math.max(dOp,.3));gl.uniform1f(c.uNo,fifth.noticed*.85);gl.uniform1f(c.uLh,play.game===1?play.A*iv(12):0);gl.uniform1f(c.uHs,field.on?Math.min(1,(field.inV*field.hos*.9+(field.inside?.55+.45*field.hos:0))*iv(7)):0);
+ gl.uniform1f(c.uHz,.5+.5*hy);gl.uniform1f(c.uMA,memValid?memo.A:0);gl.uniform1f(c.uEd,cam.ed);gl.uniform1f(c.uDr,dr);gl.uniform1f(c.uFl,dream.flash*Math.max(dOp,.3)+CH.flash*iv(FUI)*.9);gl.uniform1f(c.uNo,fifth.noticed*.85);gl.uniform1f(c.uLh,play.game===1?play.A*iv(12):0);gl.uniform1f(c.uHs,field.on?Math.min(1,(field.inV*field.hos*.9+(field.inside?.55+.45*field.hos:0))*iv(7)):0);
  gl.drawArrays(gl.TRIANGLES,0,3);
  // silver dust, lifted and dropped by gravity
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(PD.p);gl.bindVertexArray(dvao);const d=PD.u;
@@ -1118,6 +1312,7 @@ function frame(now){
  gl.uniform1f(d.uT,T);gl.uniform1f(d.uLift,lift);gl.uniform1f(d.uPx,dpr);gl.uniform1i(d.uS,0);gl.uniform2f(d.uRes,W,H);
  gl.uniform1f(d.uAmt,.12+.7*Math.max(0,Math.min(1,1.2-g))+dr*.3);
  gl.drawArrays(gl.POINTS,0,NDUST);gl.bindVertexArray(null);
+ drawChroma(rot);
  drawUnder();
  drawSongs();
  // adapt resolution to the machine
