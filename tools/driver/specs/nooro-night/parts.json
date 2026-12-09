@@ -1,0 +1,56 @@
+{
+  "format": "vrg-driver-parts",
+  "version": 1,
+  "note": "Nooro night, 2026-12-09 → 10, on the travel laptop. Most important first. One fresh headless run per part. paths are repo-relative; test is a hint, the run verifies it. Every part that touches nooro/ ends with node nooro/records/build.js (the Akashic Records) and its --check.",
+  "parts": [
+    {
+      "id": "akashic-verify",
+      "title": "Akashic Records: see it run in a real browser, fix what is broken",
+      "paths": ["nooro/index.html", "nooro/records"],
+      "test": "node nooro/records/build.js --check",
+      "focus": "The overlay (script id akCode, the AKASHIC RECORDS CSS block) was built in a cloud session that could not open a browser. Serve nooro/ on 127.0.0.1 with a few lines of Node, drive it with Playwright if it is installed (require('playwright')), otherwise with the installed Chrome headless (--screenshot, --dump-dom) or Edge. Check: the realm still renders and runs; K and the ⁂ button open the records; each tab lists items; a Writings file renders headings and tables; Code > main script shows numbered lines; a search for fulgurite lists hits and opening one highlights the line; Data > Census counts; Esc and K close; D and H still work afterwards; no console errors; a 390 px wide window works. Save screenshots under docs/night-review/nooro/shots/. Fix bugs in place; do not redesign."
+    },
+    {
+      "id": "land-ca",
+      "title": "The land as one cellular automaton: the simple whole-land view",
+      "paths": ["nooro/land", "docs/research/2026-12-09_cellular-automata.md"],
+      "test": "node nooro/land/test.js",
+      "focus": "Build the first stage of section 3 of docs/research/2026-12-09_cellular-automata.md as a new single offline file nooro/land/index.html (WebGL2 fragment-shader CA, ping-pong textures, no libraries; take ideas from gpu-io and the papers, copy no code): a 512x512 grid with the bedrock and sand layers, Werner slab transport downwind plus toppling to the angle of repose, drawn top-down in Nooro's palette (night ink, starlight silver, ember). Controls: wind direction and strength, sand supply, pause, step, reset, a seed. Put the CA rules in a small plain module (nooro/land/rules.js) that both the page and nooro/land/test.js use, and test the rules on the CPU in Node (mass is conserved; no slope steeper than the repose angle after settling; the same seed gives the same field). Leave the other layers (chroma, moisture, attention, ash, life) as named, documented stubs. Write nooro/land/README.md. Link it from nothing yet."
+    },
+    {
+      "id": "chroma-water",
+      "title": "Chroma sand on the edge of the ocean: the water-like mode to form, re-form and reset",
+      "paths": ["nooro/index.html", "nooro/CHROMA-SCENES-AND-GHOSTS.md"],
+      "test": "node nooro/records/build.js --check",
+      "focus": "The Founder's direction (nooro/MEDIA-SOURCES.md, Solaris 8/10): chroma sand is malleable, on the edge between dunes of sand and a slowly waving ocean; when it changes it often becomes water-like to form, re-form or reset, then settles back into grains. In the v9 chroma engine (vsChroma / fsChroma and its JavaScript), add a per-event material blend from grain to liquid: in liquid phase grains move as a coherent waving sheet (a cheap travelling-wave and curl-noise field, colour flowing like oil on water), in grain phase as now. Use it in the four bundle-1 events (Drift, Ascension, Fulgurite, Sandfall) where a form appears, re-forms or resets, and add one key that shows it on its own (pick a free key; the used ones are listed in the keydown handler; never K). Keep the grain count constant (mass conserved, Pullman/Flow-Lenia spirit). Respect prefers-reduced-motion. Write the rule into CHROMA-SCENES-AND-GHOSTS.md. MLS-MPM is for later (Unreal); do not attempt it here."
+    },
+    {
+      "id": "creation-grammar",
+      "title": "Creation engine stage 1: strokes, words and the seeded result generator (module and tests)",
+      "paths": ["nooro/creation", "nooro/CREATION-ENGINE.md"],
+      "test": "node nooro/creation/test.js",
+      "focus": "Stage 1 of nooro/CREATION-ENGINE.md, as a plain module with no page yet: nooro/creation/gesture.js, a $P-family point-cloud recogniser written from the published algorithm (Vatavu, Anthony, Wobbrock 2012; cite it, copy no code) with base templates in nooro/creation/gestures.json (line, arc, spiral, ring, zig-zag, wave, point) and stroke-quality features (length, speed, curvature, wobble, closure); nooro/creation/words.js, a word input with no network and no model: a small hand-made semantic tag table (nooro/creation/lexicon.json, a few hundred common words, each with a few meaning tags) so words that mean alike land close; nooro/creation/generator.js, the seeded generator that combines a sequence of strokes, words and their quality into one feature vector, hashes it to a seed, and picks a result from the result grammar (primitives + forming order + motion, as data in nooro/creation/results.json). Rules: no nouns as results, only patterns, shapes and motions (Borges's Tlön, 9/10); invent once, then fixed: a result is cached by its input key (Infinite Craft, 9/10); same input gives the same result, near inputs give related results, a close miss gives a hint. Tests prove each rule. Update CREATION-ENGINE.md with what now exists; every open question stays open."
+    },
+    {
+      "id": "creation-page",
+      "title": "Creation engine stage 1 in the page: draw on the sand, say a word",
+      "paths": ["nooro/index.html", "nooro/creation"],
+      "test": "node nooro/creation/test.js && node nooro/records/build.js --check",
+      "focus": "Only if creation-grammar is done (its tests pass): wire the module into nooro/index.html inline (the page stays one offline file: copy the module code into a script block, with a comment naming its source file, and make nooro/creation/test.js check that the inline copy matches the module). A Create mode (pick a free key; never K): while it is on, a drag on the screen is a stroke, grains of chroma sand follow it in the world, a small text field takes a word; on release the result forms through the chroma engine in the usual forming order. Results found go into the Journal as recipes. Keep it quiet and readable; keyboard and touch both work."
+    },
+    {
+      "id": "ghost-vocabulary",
+      "title": "Ghosts teach gestures: the vocabulary design (document and data only)",
+      "paths": ["nooro/CHROMA-SCENES-AND-GHOSTS.md", "nooro/creation"],
+      "test": "",
+      "focus": "From nooro/MEDIA-SOURCES.md (Sky, 6/10, the weight on vocabulary): write how Bundle 3 ghosts grow the creation engine's vocabulary: a ghost's snippet ends in a gesture, following it teaches that gesture as a new stroke template, which then appears in the recogniser's set. Add the section to CHROMA-SCENES-AND-GHOSTS.md and a data stub (gesture clips that map to stroke templates) beside nooro/creation/gestures.json. Journey (5/10) only abstractly: the other walker's tracks, no figure. Coco (3/10) is not mentioned. No page code."
+    },
+    {
+      "id": "unreal-plan",
+      "title": "How tonight's work ports to Unreal (plan only, no editor)",
+      "paths": ["nooro/unreal/SETUP.md", "nooro/unreal"],
+      "test": "",
+      "focus": "Read nooro/unreal/SETUP.md and DUNES-BUILD.md and what tonight's parts built. Add a phase to SETUP.md for each: the land CA as a Niagara Grid2D or compute-shader simulation feeding the Landscape (and the heightmap generator using Werner's model instead of the dunes0 formula), chroma sand's liquid phase (Niagara, later MLS-MPM), the gesture recogniser and the generator as C++ or Blueprint reading the same JSON files. Note the laptop facts already in SETUP.md (RTX 4050 6 GB, the integrated-GPU driver finding). Never open or drive the Unreal editor tonight."
+    }
+  ]
+}
