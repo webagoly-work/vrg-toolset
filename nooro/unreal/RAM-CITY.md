@@ -30,7 +30,7 @@ built from modular building kits, so it can be reshaped.
 4. **Make it RAM.** A look pass for "a city held in memory": addressable grid, regular blocks, data flowing along
    streets, buildings that are being written and read; tie it to Nooro through chroma sand (the city assembling
    from grains, and in the end sent away as a signal).
-5. **Bring it into Nooro:** as its own level reached from the dunes (a Access Point that opens onto it), or as a
+5. **Bring it into Nooro:** as its own level reached from the dunes (an Access Point that opens onto it), or as a
    distant mirage. Decide when we get there.
 
 ## Feasibility and limits
