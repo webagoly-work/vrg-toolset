@@ -49,6 +49,22 @@
       "default": "A",
       "at": "2026-12-10T00:48:31.636Z",
       "part": "land-ca"
+    },
+    {
+      "question": "Chroma water: the sand sea (the water-like mode on its own) now comes only when you press O, so the realm stays quiet. Should it also come by itself now and then, like Drift or Sandfall?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Only on O (built tonight)"
+        },
+        {
+          "key": "B",
+          "text": "Also now and then, rarely (every few minutes, near the path)"
+        }
+      ],
+      "default": "A",
+      "at": "2026-12-10T01:05:44.673Z",
+      "part": "chroma-water"
     }
   ]
 }
