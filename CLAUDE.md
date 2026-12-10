@@ -193,6 +193,23 @@ To add a tool: add an entry to `start.tools` with a free key. Paths use the
 tokens `{repo}`, `{full}`, `{vrg}` and the `paths` shortcuts (`{planner}`,
 `{node}`, ...). Keep existing keys stable — the user knows them by heart.
 
+**START2 — the same menu with two-letter codes.** `H:\VRG\START2.cmd` →
+`launcher\vrg-start2.cmd` → `vrg-launch.cmd start2` → `vrg-ui.ps1 -Keys2`. Both
+versions are always active and draw the same `vrg-menu.json` through the same
+code; only the keys differ (`VP` Varler Planner, `VI` Vissza on every list,
+`KL` Kilépés, Esc still goes back). A code comes from the item's `key2` field
+if it has one, else its pin in `launcher/vrg-keys2.json` (screen → original key
+→ code), else a mnemonic of its name. So a new item works in START2 at once;
+to make its code permanent, after any menu change run
+
+```bash
+powershell -File launcher\vrg-ui.ps1 -Menu start -PinKeys   # also backup / otg
+```
+
+`check-start.js` fails while an item has no pin (or a pin's item is gone);
+`launcher\test\keys2-selftest.ps1` tests START2. Pinned codes, like keys, never
+move: change one only on purpose (a `key2` field, or edit the pin).
+
 **The catalog says what exists; keep it current too.** `launcher/vrg-catalog.json`
 lists every unit the VRG Asztal (VRG Desktop) shows: its industry type, its
 level (`user` < `dev` < `all`), its parent (a dev item sits behind a user item

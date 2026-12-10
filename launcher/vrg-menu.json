@@ -54,6 +54,8 @@
     "guardCommit": "Commit + feltöltés, aztán kilépés", "guardLeave": "Kilépés így", "guardBack": "Vissza a menübe",
     "closeLocked": "Feltöltetlen munka: az ablak X gombja ki van kapcsolva, a Q rákérdez.",
     "yes": "Igen", "no": "Nem",
+    "keys2": "KÉTBETŰS MÓD · két betű választ, Esc: vissza",
+    "closeLocked2": "Feltöltetlen munka: az ablak X gombja ki van kapcsolva, a KL rákérdez.",
     "bkSyncTitle": "SZINKRON", "bkReportTitle": "UTOLSÓ SZINKRON", "bkIntTitle": "ÉPSÉG-ELLENŐRZÉS",
     "bkRestoreTitle": "VISSZAÁLLÍTÁS", "bkInstTitle": "TELEPÍTŐ-ELLENŐRZÉS",
     "bkWhen": "{when}  ·  {seconds} mp",
@@ -442,6 +444,7 @@
     "folder": "VRG",
     "items": [
       { "name": "1 START", "hint": "a főmenü", "exe": "{vrg}\\START.cmd" },
+      { "name": "1 START2 (kétbetűs)", "hint": "ugyanaz a főmenü, kétbetűs kódokkal (VP, VI, ...)", "exe": "{vrg}\\START2.cmd" },
       { "name": "2 BACKUP", "hint": "mentés, ellenőrzés, visszaállítás", "exe": "{vrg}\\BACKUP.cmd" },
       { "name": "3 OTG", "hint": "hordozható / bemutató", "exe": "{vrg}\\OTG.cmd" },
       { "name": "4 VRG Asztal", "hint": "VRG Desktop: Irányítópult és Asztal nézet", "exe": "{repo}\\Dashboard\\VRG Irányítópult.cmd", "icon": "{full}\\build\\vrg-desktop\\VRG Desktop.exe" },

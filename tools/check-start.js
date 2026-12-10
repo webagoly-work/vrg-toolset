@@ -17,6 +17,8 @@
 //      every server an item refers to exists
 //   3. the old launchers still forward to the new one
 //   4. no obvious tool page in the repo is missing from the registry
+//   5. the two-letter START (START2.cmd, vrg-ui.ps1 -Keys2) has a pinned code
+//      for every item: launcher/vrg-keys2.json (fix: vrg-ui.ps1 -Menu <m> -PinKeys)
 //
 //   node tools/check-start.js
 //
@@ -174,14 +176,25 @@ for (const f of SHIMS) {
 }
 // H:\VRG\START.cmd / BACKUP.cmd / OTG.cmd (one level above Full) open their menu through vrg-launch.cmd
 const VRG = path.dirname(path.dirname(REPO));
-for (const [f, m] of [['START', 'start'], ['BACKUP', 'backup'], ['OTG', 'otg']]) {
+for (const [f, m] of [['START', 'start'], ['START2', 'start2'], ['BACKUP', 'backup'], ['OTG', 'otg']]) {
   const p = path.join(VRG, f + '.cmd');
   if (!fs.existsSync(p)) { problems.push(p + ' hianyzik.'); continue; }
   const t = read(p);
   if (!new RegExp('launcher\\\\vrg-launch\\.cmd[\\s\\S]*call "%VRG_LAUNCH%" ' + m + ' %\\*', 'i').test(t)) problems.push(p + ' nem a launcher\\vrg-launch.cmd ' + m + ' menujet nyitja.');
   if (/[^\r]\n/.test(t)) problems.push(p + ': nem CRLF sorvegu (cmd.exe felreolvassa).');
 }
-for (const f of ['vrg-launch.cmd', 'vrg-start.cmd', 'desktop-shortcuts.cmd']) if (/[^\r]\n/.test(read(path.join(REPO, 'launcher', f)))) problems.push('launcher\\' + f + ': nem CRLF sorvegu.');
+for (const f of ['vrg-launch.cmd', 'vrg-start.cmd', 'vrg-start2.cmd', 'desktop-shortcuts.cmd']) if (/[^\r]\n/.test(read(path.join(REPO, 'launcher', f)))) problems.push('launcher\\' + f + ': nem CRLF sorvegu.');
+
+// --- 5: the two-letter START keeps up with the registry --------------------
+// START and START2 draw the same registry; START2 only needs a stable code for each item. A new item
+// already gets one at runtime, but it is pinned (and so cannot move later) only once -PinKeys has run.
+if (process.platform === 'win32') {
+  const ui = path.join(REPO, 'launcher', 'vrg-ui.ps1');
+  for (const m of ['start', 'backup', 'otg']) {
+    const r = require('child_process').spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ui, '-Menu', m, '-CheckKeys'], { encoding: 'utf8' });
+    if (r.status !== 0) problems.push('START2 ketbetus kodok (' + m + '): ' + String(r.stdout || r.stderr || r.error).trim().split(/\r?\n/).join('\n      '));
+  }
+}
 
 // --- 4: tools the registry has never heard of ------------------------------
 for (const g of TOOL_GLOBS) for (const f of listHtml(g.dir)) if (!registered.has(f)) notes.push(f);
