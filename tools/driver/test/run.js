@@ -43,6 +43,16 @@ function nightReference(role, only) {
   if (role === 'quality') { queue.push({ id: 'catchup', nn: '98', task: 'task-quality-catchup.md', part: null }); queue.push({ id: 'summary', nn: '00', task: 'task-quality-summary.md', part: null }); }
   else queue.push({ id: 'synthesis', nn: '99', task: 'task-observer-synthesis.md', part: null });
   const R = s => read(path.join(NIGHT, s));
+  // VM-19: each run's profile from the night economy (Get-RunProfile), its co-author (CoAuthor-Of) and its arguments
+  const E = require(path.join(NIGHT, 'economy.js')), ec = E.load();
+  const prof = (item) => E.profile(ec, role, item.id, { part: !!item.part, partProfile: item.part && item.part.profile });
+  const coAuthor = (m) => /sonnet/i.test(m) ? 'Claude Sonnet 5.5' : /haiku/i.test(m) ? 'Claude Haiku 5.5' : 'Claude Opus 5.5';
+  const args = (item, settingsFile) => {
+    const pr = prof(item);
+    return ['-p', '--permission-mode', 'auto', '--permission-prompts', 'none', '--model', pr.model, '--effort', pr.effort]
+      .concat(/sonnet/i.test(pr.model) ? [] : ['--fallback-model', 'sonnet'], pr.maxBudgetUsd ? ['--max-budget-usd', String(pr.maxBudgetUsd)] : [],
+        ['--output-format', 'stream-json', '--verbose', '--settings', '"' + settingsFile + '"', '--add-dir', '"' + (role === 'quality' ? ObsDir : QualDir) + '"']).join(' ');
+  };
   const build = (item, attempt) => {
     let text = R('prompt-' + role + '.md').split('{{TASK}}').join(R(item.task));
     const p = item.part;
@@ -53,9 +63,9 @@ function nightReference(role, only) {
       '{{PATHS}}': p ? p.paths.map(x => '`' + x + '`').join(', ') : '',
       '{{TEST}}': p && p.test ? p.test : '(none known: look for one)',
       // the work-root built-ins (run-night.ps1 since "runs from any work root"); the co-author follows the run's model,
-      // which run-night takes from economy.js per run and the driver spec from its claude.model (here the default, opus)
+      // which run-night (and the spec, through its economy) takes from economy.js per run
       '{{MAIN}}': Main, '{{FULL}}': path.win32.dirname(Main), '{{VRG}}': path.win32.dirname(path.win32.dirname(Main)),
-      '{{COAUTHOR}}': 'Claude Opus 5.5',
+      '{{COAUTHOR}}': coAuthor(prof(item).model),
     };
     for (const k of Object.keys(map)) text = text.split(k).join(map[k]);
     return text;
@@ -66,7 +76,7 @@ function nightReference(role, only) {
     'git remote*', 'git config*', 'gh *', 'git -C * push*', 'git -C * commit*', 'git -C * merge*']) deny.push(sh + '(' + c + ')');
   const w = Work + '\\.claude';
   deny.push('Edit(//' + w.substring(0, 1).toLowerCase() + w.substring(2).replace(/\\/g, '/') + '/**)');
-  return { queue, build, deny, allow: role === 'quality' ? Work : ObsDir, otherDocs: role === 'quality' ? ObsDir : QualDir, Work };
+  return { queue, build, args, prof, deny, allow: role === 'quality' ? Work : ObsDir, otherDocs: role === 'quality' ? ObsDir : QualDir, Work };
 }
 
 // ------------------------------------------------------------------ spec validation
@@ -177,6 +187,10 @@ test('night-review equivalence: queue flags, settings, allow-list and claude arg
       assert.equal(it.persist, isPart || it.id === 'driverkit', it.id + ' persist');
       assert.equal(it.final, ['summary', 'synthesis'].includes(it.id), it.id + ' final');
       assert.equal(it.timeoutMin, it.id === 'driverkit' ? 160 : 110, it.id + ' timeout');
+      // VM-19: the run's model, effort, fallback and cap as run-night.ps1 gives them
+      const refItem = ref.queue.find(x => x.id === it.id);
+      assert.equal(it.claudeArgs || p.claudeArgs, ref.args(refItem, p.settingsFile), it.id + ' arguments');
+      assert.equal(it.profile, ref.prof(refItem).name, it.id + ' profile');
     }
   }
 });

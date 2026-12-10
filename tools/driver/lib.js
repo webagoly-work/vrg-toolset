@@ -87,7 +87,7 @@ function validate(spec, file) {
   if (spec.version !== VERSION) e.push('unknown version ' + spec.version);
   if (!/^[a-z0-9][a-z0-9-]{0,40}$/.test(String(spec.name || ''))) e.push('name: lower-case letters, digits and dashes (got ' + JSON.stringify(spec.name) + ')');
   if (!fs.existsSync(templatesDir(spec))) e.push('templates folder missing: ' + templatesDir(spec));
-  for (const k of ['vars', 'placeholders', 'deadline', 'retry', 'claude', 'guard', 'env', 'parts'])
+  for (const k of ['vars', 'placeholders', 'deadline', 'retry', 'claude', 'guard', 'env', 'parts', 'economy'])
     if (spec[k] !== undefined && !isObj(spec[k])) e.push(k + ': must be an object');
   for (const k of Object.keys(isObj(spec.placeholders) ? spec.placeholders : {})) {
     if (!/^[A-Z][A-Z0-9_]*$/.test(k)) e.push('placeholder ' + k + ': UPPER_CASE names only');
@@ -156,6 +156,11 @@ function validate(spec, file) {
     }
   }
   if (usesParts && spec.parts === undefined) e.push('parts: a role queues parts but the spec names no parts file');
+  if (isObj(spec.economy)) {
+    let ec = null;
+    try { ec = economyRules(spec); } catch (x) { e.push('economy: ' + x.message); }
+    if (ec) for (const role of Object.keys(spec.roles)) if (!ec.assign[economyRole(spec, role)]) e.push('economy: role ' + role + ' has no assignment (' + economyRole(spec, role) + ') in ' + spec.economy.file);
+  }
   return e;
 }
 function checkTask(spec, it, w, e) {
@@ -185,6 +190,24 @@ function readParts(spec) {
   return doc.parts;
 }
 
+// ------------------------------------------------------------------ the night economy's model choice (VM-19)
+// A spec may hand each run's model, effort and spending cap to the night economy's rules: "economy": { "file": the
+// economy.json (vrg-night-economy v1, relative to the spec), "roles": { specRole: economyRole } when the names differ }.
+// tools/night/economy.js decides (its profile(): a part's own profile, then the item's, then the part's, then the role's
+// default), exactly as run-night.ps1 asks it. A model or effort written on the run or the part in the spec still wins.
+function economyRules(spec) {
+  if (!isObj(spec.economy) || typeof spec.economy.file !== 'string') throw new Error('economy.file: the economy.json to use');
+  return require(path.join(REPO, 'tools', 'night', 'economy.js')).load(path.resolve(specDir(spec), spec.economy.file));
+}
+function economyRole(spec, role) { return (isObj(spec.economy.roles) && spec.economy.roles[role]) || role; }
+function economyOver(spec, ec, role, it, part) {
+  const E = require(path.join(REPO, 'tools', 'night', 'economy.js'));
+  const pr = E.profile(ec, economyRole(spec, role), it.id, { part: !!part, partProfile: part && part.profile });
+  const o = { model: pr.model, effort: pr.effort, profile: pr.name };
+  if (pr.maxBudgetUsd != null) o.maxBudgetUsd = pr.maxBudgetUsd;
+  return o;
+}
+
 // ------------------------------------------------------------------ the queue of one role
 function roleContext(spec, roleName, o = {}) {
   const r = spec.roles[roleName];
@@ -197,8 +220,10 @@ function roleContext(spec, roleName, o = {}) {
   const only = String(o.only || '').split(',').map(s => s.trim()).filter(Boolean);
   if (only.length) parts = parts.filter(p => only.includes(p.id));
   const queue = [];
+  const ec = isObj(spec.economy) ? economyRules(spec) : null;
   const add = (it, extra) => queue.push(Object.assign({ id: it.id, nn: it.nn, task: it.task, final: !!it.final, persist: !!it.once,
-    timeoutMin: it.timeoutMin || cl.partTimeoutMin, kokpit: it.kokpit, part: null, over: runOver(it, roleName) }, extra));
+    timeoutMin: it.timeoutMin || cl.partTimeoutMin, kokpit: it.kokpit, part: null,
+    over: Object.assign(ec ? economyOver(spec, ec, roleName, it, extra && extra.part) : {}, runOver(it, roleName)) }, extra));
   for (const it of r.queue.open || []) if (!(only.length && it.skipWhenOnly)) add(it);
   parts.forEach((p, i) => add({ id: p.id, nn: String(i + 1).padStart(2, '0'), task: r.queue.parts.task, kokpit: r.queue.parts.kokpit,
     timeoutMin: p.timeoutMin || r.queue.parts.timeoutMin, effort: p.effort, model: p.model }, { persist: true, part: p }));
@@ -234,7 +259,7 @@ function placeholderMap(spec, ctx, item, attempt) {
   // the work-root built-ins run-night.ps1 fills (its Build-Prompt): the main checkout (the spec's `main` var, else this
   // checkout), Full and VRG above it, and the co-author line's model name for the model this run uses (CoAuthor-Of)
   const main = (ctx.tokens && ctx.tokens.main) || REPO;
-  const model = String(item.model || (ctx.claude && ctx.claude.model) || 'opus');
+  const model = String((item.over && item.over.model) || item.model || (ctx.claude && ctx.claude.model) || 'opus');
   map['{{MAIN}}'] = main;
   map['{{FULL}}'] = path.win32.dirname(main);
   map['{{VRG}}'] = path.win32.dirname(path.win32.dirname(main));
@@ -327,7 +352,9 @@ function plan(spec, roleName, o = {}) {
     const args = ['-p', '--permission-mode', c.permissionMode];
     if (c.permissionMode === 'auto') args.push('--permission-prompts', 'none');
     args.push('--model', c.model, '--effort', c.effort);
-    if (c.fallbackModel) args.push('--fallback-model', c.fallbackModel);
+    // a fallback must differ from the model itself: a run already on the fallback model gets none (run-night.ps1 does the same)
+    if (c.fallbackModel && !String(c.model).toLowerCase().includes(String(c.fallbackModel).toLowerCase())) args.push('--fallback-model', c.fallbackModel);
+    if (c.maxBudgetUsd != null) args.push('--max-budget-usd', String(c.maxBudgetUsd));   // the economy's cap a run
     args.push('--output-format', 'stream-json', '--verbose', '--settings', q(settingsFile));
     for (const d of addDirs) args.push('--add-dir', q(d));
     args.push(...c.extraArgs.map(String));
@@ -352,7 +379,8 @@ function plan(spec, roleName, o = {}) {
     ensureDirs: (r.ensureDirs || []).map(d => expand(d, Object.assign({}, t, ctx.placeholders))),
     total: ctx.total,
     queue: ctx.queue.map(it => ({ id: it.id, nn: it.nn, final: it.final, persist: it.persist, timeoutMin: it.timeoutMin,
-      ...(Object.keys(it.over || {}).length ? { claudeArgs: argsFor(it.over), effort: it.over.effort || cl.effort, model: it.over.model || cl.model } : {}),
+      ...(Object.keys(it.over || {}).length ? { claudeArgs: argsFor(it.over), effort: it.over.effort || cl.effort, model: it.over.model || cl.model,
+        ...(it.over.profile ? { profile: it.over.profile } : {}), ...(it.over.maxBudgetUsd != null ? { maxBudgetUsd: it.over.maxBudgetUsd } : {}) } : {}),
       sessionName: expand(cl.sessionName, Object.assign({}, t, { id: it.id })) })),
   };
 }

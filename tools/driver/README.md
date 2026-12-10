@@ -72,6 +72,7 @@ Any other `format` or `version` is refused.
 | `deadline` | `{ until: "HH:mm" }` (the `-Until` switch overrides). |
 | `retry` | `{ maxFailures, failWaitMin, limitWaitMin, finalGraceMin, limitPattern }`. A usage limit is detected by `tools\night\night-lib.ps1` (the 429 fields, "hit your … limit"; `limitPattern` only for a run that did not end normally); the driver waits until just past the named reset (`limitWaitMin` when none is named), never counts a refusal as an attempt, and stops the parts when the reset falls after their time. |
 | `claude` | `{ permissionMode, model, effort, fallbackModel, partTimeoutMin, sessionName, extraArgs }`; a role may override model, effort, fallbackModel, partTimeoutMin, permissionMode. |
+| `economy` | `{ file, roles? }`: hand each run's model, effort and spending cap to the night economy's rules (a `vrg-night-economy` file, e.g. `tools/night/economy.json`; `file` is relative to the spec). `tools/night/economy.js` picks the profile exactly as `run-night.ps1` asks it (a part's own `profile`, then the run's, then the part's, then the role's default); `roles` maps a spec role to the file's role when the names differ. The cap becomes `--max-budget-usd`; a run already on the fallback model gets no `--fallback-model`. A `model` or `effort` written on the run or the part still wins. The driver window logs each run's profile and cap. |
 | `guard` | `{ shells, denyCommands, denyEditPaths, fence }`; a role may add `denyCommands` / `denyEditPaths`. |
 | `env` | Environment variables for the runs (path tokens allowed). |
 | `roles.<r>` | `worktree`, `branch`, `header`, `writable[]` (the fence), `addDirs[]`, `ensureDirs[]`, `signalsDone`, `waitFor`, `partsDeadlineOffsetMin`, `queue`. |
@@ -79,7 +80,9 @@ Any other `format` or `version` is refused.
 
 Built-in placeholders: `{{TASK}}` (header only) `{{WORKTREE}}` `{{ROLE}}` `{{SENTINEL}}` `{{PART_ID}}` `{{NN}}`
 `{{TOTAL}}` `{{ATTEMPT}}` `{{PART_TITLE}}` `{{PATHS}}` `{{TEST}}`, and `{{PART_<FIELD>}}` for a part's other text
-fields (a `focus` field becomes `{{PART_FOCUS}}`).
+fields (a `focus` field becomes `{{PART_FOCUS}}`). The work-root ones, as `run-night.ps1` fills them: `{{MAIN}}` (the spec's `main`
+var, else the checkout the driver runs from), `{{FULL}}` and `{{VRG}}` above it, and `{{COAUTHOR}}` (the co-author name for
+the model the run uses: Claude Opus / Sonnet / Haiku 5.5); a spec's own placeholder of the same name wins.
 
 ### Kokpit presets
 
