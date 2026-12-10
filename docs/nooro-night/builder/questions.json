@@ -65,6 +65,22 @@
       "default": "A",
       "at": "2026-12-10T01:05:44.673Z",
       "part": "chroma-water"
+    },
+    {
+      "question": "Creation engine: a result is now found by a seeded hash, so a drawn spiral may give a dome and a line a ring (near casts stay related, but nothing leans toward its look). Should a gesture or word lean toward its look-alike result?",
+      "options": [
+        {
+          "key": "A",
+          "text": "No lean: results stay found, not chosen (as built tonight); a lean can be added later as data"
+        },
+        {
+          "key": "B",
+          "text": "A light lean: a spiral favours swirling forms and motions, a word like 'rise' favours rising ones, the seed still decides"
+        }
+      ],
+      "default": "A",
+      "at": "2026-12-10T01:27:54.056Z",
+      "part": "creation-grammar"
     }
   ]
 }
