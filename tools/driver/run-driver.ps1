@@ -28,6 +28,7 @@ $Here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Utf8 = New-Object System.Text.UTF8Encoding $false
 $Spec = (Resolve-Path -LiteralPath $Spec).Path
 $DriverJs = Join-Path $Here 'driver.js'
+$LiveJs = Join-Path (Split-Path -Parent $Here) 'living\driver-line.js'   # the living line in this window (VRG_DRIVER_LIVE=0: off)
 $Full = Split-Path -Parent (Split-Path -Parent (Split-Path -Parent $Here))
 $NodeExe = Join-Path $Full 'tools\node\node.exe'
 if (-not (Test-Path -LiteralPath $NodeExe)) { $NodeExe = 'node' }
@@ -116,7 +117,17 @@ function Invoke-Run($item, [int]$attempt) {
   $proc = Start-Process -FilePath 'cmd.exe' -ArgumentList $cmdLine -WorkingDirectory $Work -NoNewWindow -PassThru
   $null = $proc.Handle   # keeps ExitCode readable after exit
   $started = Get-Date; $lastTool = ''
-  while (-not $proc.WaitForExit(60000)) {
+  # the living line (tools\living\driver-line.js): one line redrawn every 5 s while the run works - its events as a fire
+  # strip, the time against the timeout, tool calls a minute, the last tool. Node writes it straight to this console
+  # (Start-Process -NoNewWindow: nothing is captured or re-encoded). VRG_DRIVER_LIVE=0 keeps the plain minute line.
+  $live = ($env:VRG_DRIVER_LIVE -ne '0') -and (Test-Path -LiteralPath $LiveJs)
+  $startMs = [long](($started.ToUniversalTime() - [datetime]'1970-01-01').TotalMilliseconds)
+  $liveArgs = '"' + $LiveJs + '" "' + $outFile + '" --part "' + $item.nn + ' ' + $item.id + '" --started ' + $startMs + ' --timeout ' + [int]$item.timeoutMin
+  $tick = 0
+  while (-not $proc.WaitForExit(5000)) {
+    if ($live) { try { Start-Process -FilePath $NodeExe -ArgumentList $liveArgs -NoNewWindow -Wait } catch { $live = $false } }
+    $tick++
+    if ($tick % 12 -ne 0) { continue }   # the rest once a minute, as before
     Stay-Awake
     $mins = [int]((Get-Date) - $started).TotalMinutes
     try {
@@ -124,7 +135,7 @@ function Invoke-Run($item, [int]$attempt) {
       $m = [regex]::Matches(($tail -join "`n"), '"type":"tool_use","id":"[^"]*","name":"([^"]+)"')
       if ($m.Count -gt 0) { $lastTool = $m[$m.Count - 1].Groups[1].Value }
     } catch {}
-    Write-Host ("`r  {0,3} min  last tool: {1,-28}" -f $mins, $lastTool) -NoNewline -ForegroundColor DarkGray
+    if (-not $live) { Write-Host ("`r  {0,3} min  last tool: {1,-28}" -f $mins, $lastTool) -NoNewline -ForegroundColor DarkGray }
     if ($mins -ge [int]$item.timeoutMin) {
       Write-Host ''
       Write-Log ("TIMEOUT after $mins min, killing the run") 'Yellow'
