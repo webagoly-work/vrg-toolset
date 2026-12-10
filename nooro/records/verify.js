@@ -318,6 +318,31 @@ async function main() {
     await key('Escape');
     await c.send('Emulation.setEmulatedMedia', { features: [] });
 
+    // --- chroma water: the four lives of a thought turn water-like and settle back; O calls the sand sea alone
+    await c.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+    const lq = await ev(`(()=>{const N=window.__nooro,r={};for(const k of ['drift','asc','fulg','sfall','tide']){const L=N.LIQ[k],at=f=>+N.liqEnv({k,age:f*100,dur:100}).toFixed(3);
+      r[k]=[at(0),at((L[1]+L[2])/2),at(1)];}return r})()`);
+    check('chroma water: Drift, Ascension, Fulgurite, Sandfall and the sand sea start as grains, turn to water, settle back',
+      Object.keys(lq).length === 5 && Object.values(lq).every(v => v[0] === 0 && v[1] === 1 && v[2] === 0), lq);
+    const vsc = await ev(`(()=>{const t=document.getElementById('vsChroma').text,i=t.indexOf('/* the liquid phase'),j=t.indexOf('vec3 p=P-uCam',i),b=t.slice(i,j);
+      return {found:i>0&&j>i,setsA:/[^\\w.]A\\s*[-+*\\/]?=(?!=)/.test(b)}})()`);
+    check('chroma water keeps the grain count: the liquid phase moves grains, never adds, drops or hides one', vsc.found && !vsc.setsA, vsc);
+    const n0 = await ev('window.__nooro.NCH');
+    await key('o'); await sleep(300);
+    const sea = await ev(`(()=>{const N=window.__nooro,e=N.CH.ev.find(e=>e.k==='tide');if(!e)return null;const c=N.cam;
+      e.c=[c.p[0]+c.F[0]*70,c.p[2]+c.F[2]*70];e.age=e.dur*.3;window.__sea=e;return {lq:+N.liqEnv(e).toFixed(2),records:!document.getElementById('ak').hidden}})()`);
+    await sleep(900); await shot('14-sand-sea-water');
+    await ev('window.__sea&&(window.__sea.age=window.__sea.dur*.9);1'); await sleep(900); await shot('15-sand-sea-grains');
+    const seaEnd = await ev(`({err:document.getElementById('err').textContent,n:window.__nooro.NCH,lq:window.__sea?+window.__nooro.liqEnv(window.__sea).toFixed(2):null})`);
+    check('O calls the sand sea: water at 30% of its life, grains again at 90%, same grain count, the records stay shut',
+      sea && sea.lq === 1 && !sea.records && seaEnd.lq < 0.1 && !seaEnd.err && seaEnd.n === n0, { water: sea && sea.lq, grains: seaEnd.lq, records: sea && sea.records, count: seaEnd.n, err: seaEnd.err, see: '14, 15' });
+    await c.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await p.goto(); await sleep(1500);
+    await key('o'); await sleep(300);
+    const rmw = await ev(`({grains:window.__nooro.NCH,waves:window.__nooro.WV,sea:!!window.__nooro.CH.ev.find(e=>e.k==='tide'),err:document.getElementById('err').textContent})`);
+    check('reduced motion: 5000 grains, the water waves at 30% strength, O still calls the sand sea', rmw.grains === 5000 && rmw.waves === 0.3 && rmw.sea && !rmw.err, rmw);
+    await c.send('Emulation.setEmulatedMedia', { features: [] });
+
     await sleep(300);
     check('no console errors or exceptions', errors.length === 0, errors.length ? errors : 'none');
   } finally { stop(); }

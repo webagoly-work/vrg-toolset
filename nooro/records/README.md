@@ -27,7 +27,7 @@ that carries the rebuilt page cannot record itself); the next build picks it up.
 `{ "format": "nooro-records", "version": 1, … }`; the page refuses a format it does not know. To record another file,
 put it under `nooro/` or add it to `EXTRA` in `build.js`.
 
-To see it run in a real browser (the realm and every part of the overlay, also at 390 px wide, 36 checks):
+To see it run in a real browser (the realm and every part of the overlay, also at 390 px wide, and the chroma water: 40 checks):
 
 ```
 node nooro/records/verify.js                 # exit 1 when a check fails; screenshots in docs/night-review/nooro/shots
