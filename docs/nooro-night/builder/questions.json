@@ -1,0 +1,38 @@
+{
+  "format": "vrg-night-questions",
+  "version": 1,
+  "questions": [
+    {
+      "question": "Akashic Records: opening with K put the cursor in the search box, so a second K typed 'k' instead of closing. What should opening focus?",
+      "options": [
+        {
+          "key": "A",
+          "text": "The current tab: K closes again, / jumps to the search (done tonight)"
+        },
+        {
+          "key": "B",
+          "text": "The search box as before: type at once, close with Esc only"
+        }
+      ],
+      "default": "A",
+      "at": "2026-12-10T00:27:58.147Z",
+      "part": "akashic-verify"
+    },
+    {
+      "question": "While the Akashic Records are open the realm keeps running, and the Unwatched Field counts you as watching it: after ~15 s in the records it wakes and turns hostile ('it knows you are watching'). Should the records' veil count as not watching?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Leave it: the realm runs on under the records, the Field included (unchanged tonight)"
+        },
+        {
+          "key": "B",
+          "text": "The veil counts as not watching: the Field stays quiet while the records are open"
+        }
+      ],
+      "default": "A",
+      "at": "2026-12-10T00:28:01.489Z",
+      "part": "akashic-verify"
+    }
+  ]
+}
