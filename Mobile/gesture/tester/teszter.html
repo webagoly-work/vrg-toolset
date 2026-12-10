@@ -5,93 +5,120 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Kézjel teszter</title>
 <meta name="claude:search" content="A single-page test bench for camera hand-gesture control: several hand trackers, pose recognisers, smoothing filters, cursor mappings and click methods run side by side on the same hand, each with its own coloured cursor and indicator, and a target practice scores each combination. Works with the phone camera, a video file or a synthetic demo hand. Also known as gesture method comparison, hand tracking A/B tester.">
-<meta name="theme-color" content="#041019">
+<meta name="theme-color" content="#161616">
 <style>
 /* VOICE: an instrument rack: every method is one channel, all listening to the same hand.
    IDEA: a mixing desk; each technique a strip with its own lamp, the active one lit.
-   PICTURE: the camera view with the hand in light on top, the simulated screen with one cursor per method below it.
-   COLOUR and TYPE: VRG Mélyvíz; each method keeps one colour everywhere (cursor, trace, lamp); Space Grotesk + Inter.
+   PICTURE: the camera view with the hand drawn in fine lines on top, the simulated screen with one cursor per method.
+   COLOUR and TYPE: VRG Grafit (shared/grafit.css): graphite surfaces, white phosphor accent, desaturated status
+   colours only where they mean something, mono titles, frames, rules and lamps as a fine dot matrix, no shadows.
    LAYOUT: stage on top (left in landscape), the channel strips in tabs beneath (right in landscape). */
-:root{color-scheme:dark;--abyss:#041019;--deep:#071A26;--surface:#0B2533;--raised:#103143;--line:#1D4C63;--ink:#DCEFF4;--muted:#86A9B8;
-  --glow:#3FE0D0;--current:#4FA8FF;--sand:#F2B33D;--coral:#FF5C7A;--kelp:#3FE08A;--violet:#A98BFF;--lamp:#779AA9;
-  --safe-b:env(safe-area-inset-bottom,0px)}
+:root{color-scheme:dark;--bg:#161616;--sunken:#0f0f0f;--surface:#1b1b1b;--raised:#212121;--hi:#292929;
+  --line:rgba(255,255,255,.075);--line2:rgba(255,255,255,.16);--ink:#e6e6e3;--muted:#a3a3a0;--faint:#7a7a77;
+  --accent:#f2f2ef;--warm:#d4b48f;--ok:#9fc8a6;--warn:#d6c28f;--crit:#e39d93;--info:#a9bad3;--idea:#bdb4d8;
+  --mono:"Cascadia Mono","Cascadia Code",Consolas,ui-monospace,monospace;
+  --dot:rgba(230,230,227,.36);--lamp:#7a7a77;--safe-b:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--abyss);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 button,select,input{font:inherit;color:inherit}
-#app{display:grid;grid-template-rows:auto minmax(0,1fr);height:100dvh}
-#bar{display:flex;gap:6px;align-items:center;padding:8px 10px;background:var(--deep);border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
-#bar h1{font:700 16px/1 "Space Grotesk",Inter,sans-serif;margin:0 6px 0 2px;white-space:nowrap}
+/* the dot matrix: a ring of dots for a box, a dotted rule, a 3x3 dot lamp */
+.dots{position:relative}
+.dots::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;padding:3px;
+  background:radial-gradient(circle at center,var(--gc,var(--dot)) .75px,transparent 1.3px) 0 0/3px 3px round;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.rule{height:3px;border:0;margin:0;background:radial-gradient(circle at center,var(--gc,var(--dot)) .75px,transparent 1.3px) 0 0/3px 3px;background-repeat:round no-repeat}
+.led{--gc:#3a3a38;display:inline-block;flex:none;vertical-align:middle;width:9px;height:9px;background:radial-gradient(circle at center,var(--gc) .95px,transparent 1.5px) 0 0/3px 3px}
+.led.lit{--gc:var(--accent)} .led.held{--gc:var(--warn)} .led.ok{--gc:var(--ok)} .led.run{--gc:var(--warm)}
+#app{display:grid;grid-template-rows:auto auto minmax(0,1fr);height:100dvh}
+#bar{display:flex;gap:6px;align-items:center;padding:8px 10px;background:var(--surface);overflow-x:auto;scrollbar-width:none}
+#bar h1{font:600 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;margin:0 8px 0 2px;white-space:nowrap;color:var(--muted)}
 #bar>*{flex:none}
 @media (max-width:480px){#bar h1{display:none}}
-.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
-.seg button{min-height:38px;padding:0 12px;border:0;background:transparent;cursor:pointer;white-space:nowrap}
-.seg button.on{background:var(--glow);color:#02201E;font-weight:600}
-.chip{flex:none;min-height:38px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}
+.seg{display:flex;border:1px solid var(--line2);border-radius:4px;overflow:hidden;flex:none}
+.seg button{min-height:36px;padding:0 12px;border:0;background:transparent;cursor:pointer;white-space:nowrap;color:var(--muted)}
+.seg button.on{background:var(--accent);color:#111;font-weight:600}
+.chip{flex:none;min-height:36px;padding:0 10px;border-radius:4px;border:1px solid var(--line2);background:var(--raised);display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;color:var(--muted)}
 #main{display:grid;grid-template-rows:minmax(220px,46%) minmax(0,1fr);min-height:0}
 @media (orientation:landscape) and (min-width:760px){#main{grid-template-rows:none;grid-template-columns:minmax(0,1.15fr) minmax(340px,1fr)}}
-#stage{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,#0B2533,#041019)}
+#stage{position:relative;overflow:hidden;background:var(--sunken)}
 #stage video,#stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#stage video{filter:grayscale(.85) brightness(.7) contrast(1.05)}
 #stage video.mirror{transform:scaleX(-1)}
-#frame{position:absolute;inset:0;border:10px solid var(--lamp);pointer-events:none;transition:border-color .15s;box-shadow:inset 0 0 36px -10px var(--lamp)}
-#frame.flash{box-shadow:inset 0 0 0 4px #fff,inset 0 0 70px 0 var(--lamp)}
-#pill{position:absolute;left:50%;top:18px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:5px 12px 5px 5px;border-radius:999px;background:rgba(4,16,25,.8);border:1px solid var(--line);white-space:nowrap}
-#pill i{width:30px;height:30px;border-radius:50%;background:var(--lamp);display:grid;place-items:center;color:#02201E;font-style:normal}
-#pill i svg{width:20px;height:20px}
-#pill b{font:600 15px/1 "Space Grotesk",Inter,sans-serif}
-#pill small{color:var(--muted)}
-#fpsBox{position:absolute;left:16px;bottom:14px;font-size:12px;color:var(--muted);background:rgba(4,16,25,.75);padding:4px 8px;border-radius:8px;border:1px solid var(--line)}
-#start{position:absolute;inset:0;display:grid;place-items:center;background:rgba(4,16,25,.88);padding:18px;z-index:3;text-align:center}
+/* the border lamp: a band of dots in the meaning's colour */
+#frame{position:absolute;inset:0;pointer-events:none;padding:9px;--gc:var(--lamp);
+  background:radial-gradient(circle at center,var(--gc) 1.1px,transparent 1.7px) 0 0/4px 4px round;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+#frame.flash{--gc:var(--accent);padding:14px}
+#pill{position:absolute;left:50%;top:18px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:4px 12px 4px 4px;border-radius:4px;background:rgba(15,15,15,.86);border:1px solid var(--line2);white-space:nowrap}
+#pill i{width:30px;height:30px;border-radius:3px;border:1px solid var(--lamp);color:var(--lamp);display:grid;place-items:center;font-style:normal}
+#pill i svg{width:19px;height:19px}
+#pill b{font:600 13px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase}
+#pill small{color:var(--faint);font-size:11.5px}
+#fpsBox,#sideBox{position:absolute;bottom:14px;font:11.5px/1.3 var(--mono);color:var(--muted);background:rgba(15,15,15,.82);padding:4px 8px;border-radius:3px;border:1px solid var(--line)}
+#fpsBox{left:16px} #sideBox{left:16px;bottom:44px;display:flex;gap:6px;align-items:center}
+#sideBox:empty{display:none}
+#sideBox i{width:10px;height:10px;border-radius:2px;display:inline-block}
+#start{position:absolute;inset:0;display:grid;place-items:center;background:rgba(15,15,15,.92);padding:18px;z-index:3;text-align:center}
 #start[hidden]{display:none}
-#start h2{font:700 28px/1.1 "Space Grotesk",Inter,sans-serif;margin:0 0 8px;text-wrap:balance}
+#start h2{font:600 19px/1.3 var(--mono);letter-spacing:.04em;margin:0 0 10px;text-wrap:balance}
 #start p{color:var(--muted);max-width:440px;margin:0 auto 14px}
-.btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--glow);background:var(--glow);color:#02201E;font-weight:600;cursor:pointer;margin:3px}
-.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
-.btn.sm{min-height:36px;padding:0 12px;font-weight:500}
-#err{color:#FFB3C1;margin-top:10px;font-size:13px}
-#side{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;background:var(--deep);border-top:1px solid var(--line)}
-@media (orientation:landscape) and (min-width:760px){#side{border-top:0;border-left:1px solid var(--line)}}
-#tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line);scrollbar-width:none}
-#tabs button{flex:none;min-height:42px;padding:0 14px;border:0;border-bottom:3px solid transparent;background:none;cursor:pointer;color:var(--muted)}
-#tabs button.on{color:var(--ink);border-bottom-color:var(--glow)}
+.btn{min-height:42px;padding:0 16px;border-radius:4px;border:1px solid var(--accent);background:var(--accent);color:#111;font-weight:600;cursor:pointer;margin:3px}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line2)}
+.btn.sm{min-height:34px;padding:0 12px;font-weight:500}
+#err{color:var(--crit);margin-top:10px;font-size:13px}
+#side{display:grid;grid-template-rows:auto auto minmax(0,1fr);min-height:0;background:var(--surface)}
+@media (orientation:landscape) and (min-width:760px){#side{border-left:1px solid var(--line)}}
+#tabs{display:flex;overflow-x:auto;scrollbar-width:none}
+#tabs button{flex:none;min-height:40px;padding:0 12px;border:0;background:none;cursor:pointer;color:var(--faint);font:600 11.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;position:relative}
+#tabs button.on{color:var(--accent)}
+#tabs button.on::after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:3px;--gc:var(--accent);background:radial-gradient(circle at center,var(--gc) .9px,transparent 1.4px) 0 0/3px 3px}
 .pane{overflow:auto;padding:10px 12px calc(14px + var(--safe-b));display:none}
 .pane.on{display:block}
-.pane h3{font:600 15px/1.2 "Space Grotesk",Inter,sans-serif;margin:14px 0 6px}
-.pane h3:first-child{margin-top:2px}
-.note{color:var(--muted);font-size:12.5px;margin:4px 0 8px}
-.strip{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:8px}
-.strip.on{background:var(--raised)}
-.strip .sw{width:14px;height:14px;border-radius:50%;border:2px solid #fff3}
+.pane h3{font:600 11.5px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:16px 0 6px}
+.pane h3:first-child{margin-top:4px}
+.note{color:var(--faint);font-size:12.5px;margin:4px 0 8px}
+.strip{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:3px}
+.strip.on{background:var(--raised);box-shadow:inset 2px 0 0 var(--accent)}
+.strip .sw{width:10px;height:10px;border-radius:2px}
 .strip b{display:block;font-weight:600}
-.strip small{display:block;color:var(--muted);font-size:12px}
+.strip small{display:block;color:var(--faint);font-size:12px}
 .strip .val{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.strip .val big{font:600 15px/1.1 "Space Grotesk",Inter,sans-serif;display:block}
-.lamp{display:inline-block;width:12px;height:12px;border-radius:50%;background:#16323D;vertical-align:middle;margin-right:6px;transition:background .1s}
-.lamp.hot{background:#fff;box-shadow:0 0 10px #fff}
-.lamp.held{background:var(--sand)}
-.meter{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:4px}
-.meter i{display:block;height:100%;background:var(--glow)}
-.card{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+.strip .val big{font:600 13px/1.2 var(--mono);display:block}
+.lamp{display:inline-block;width:9px;height:9px;vertical-align:middle;margin-right:6px;--gc:#3a3a38;background:radial-gradient(circle at center,var(--gc) .95px,transparent 1.5px) 0 0/3px 3px}
+.lamp.hot{--gc:var(--accent)} .lamp.held{--gc:var(--warn)}
+.meter{height:3px;margin-top:5px;background:radial-gradient(circle at center,#3a3a38 .7px,transparent 1.2px) 0 0/3px 3px;position:relative}
+.meter i{display:block;height:100%;background:radial-gradient(circle at center,var(--accent) .8px,transparent 1.3px) 0 0/3px 3px}
+.card{position:relative;border-radius:3px;background:var(--sunken);overflow:hidden}
 #scrCard{aspect-ratio:16/9}
 #chartCard{height:150px}
 .card canvas{position:absolute;inset:0;width:100%;height:100%}
-.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
-.row label{display:flex;gap:6px;align-items:center}
-select{background:var(--surface);border:1px solid var(--line);border-radius:8px;min-height:36px;padding:0 6px;font-size:16px}
-input[type=range]{accent-color:var(--glow);width:140px}
-input[type=checkbox]{width:20px;height:20px;accent-color:var(--glow)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.row label{display:flex;gap:6px;align-items:center;color:var(--muted)}
+select,input[type=text]{background:var(--raised);border:1px solid var(--line2);border-radius:4px;min-height:34px;padding:0 6px;font-size:16px}
+input[type=text]{width:150px}
+input[type=range]{accent-color:var(--accent);width:130px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
 table{width:100%;border-collapse:collapse;font-size:12.5px}
 th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-th{color:var(--muted);font-weight:500}
-td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-tr.best td{color:var(--kelp)}
+th{color:var(--faint);font:600 10.5px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+td.n{text-align:right;font:12.5px/1.3 var(--mono);white-space:nowrap}
+tr.best td{color:var(--ok)}
+tr.fresh td{background:var(--raised)}
 .teach{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.teach button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:13px}
-.teach button.rec{border-color:var(--coral);background:#3a1220}
-:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){#frame{transition:none}}
+.teach button{min-height:44px;border-radius:4px;border:1px solid var(--line2);background:var(--raised);cursor:pointer;font-size:13px}
+.teach button small{color:var(--faint)}
+.teach button.rec{border-color:var(--crit);color:var(--crit)}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
+.kv div{background:var(--raised);border-radius:3px;padding:6px 8px}
+.kv small{display:block;color:var(--faint);font:600 10px/1.2 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+.kv b{font:600 15px/1.3 var(--mono);font-variant-numeric:tabular-nums}
+#dialCard{height:210px}
+.tag{display:inline-block;font:600 10.5px/1 var(--mono);letter-spacing:.06em;padding:3px 5px;border-radius:2px;border:1px solid var(--line2);color:var(--muted);margin-right:4px}
+.x{border:0;background:none;color:var(--faint);cursor:pointer;min-height:30px;padding:0 6px}
+:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
 </style>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
 </head>
 <body>
 <div id="app">
@@ -102,15 +129,17 @@ tr.best td{color:var(--kelp)}
     </div>
     <button class="chip" id="bFacing" title="Elülső / hátsó kamera">elülső</button>
     <label class="chip"><input type="checkbox" id="cMirror" checked> tükör</label>
+    <button class="chip" id="bSide" title="Ha a tenyér és a kézfej színe fordítva jön ki, cseréld meg">oldal: auto</button>
     <input type="file" id="fVideo" accept="video/*" hidden>
   </header>
+  <hr class="rule">
   <div id="main">
     <section id="stage" aria-label="Kamera">
       <video id="vid" playsinline muted loop class="mirror"></video>
       <canvas id="ov"></canvas>
       <div id="frame"></div>
       <div id="pill"><i id="pillIc"></i><span><b id="pillTx">Nincs kéz</b> <small id="pillSub"></small></span></div>
-      <div id="fpsBox"></div>
+      <div id="sideBox"></div><div id="fpsBox"></div>
       <div id="start">
         <div>
           <h2>Ugyanaz a kéz, több módszer egyszerre</h2>
@@ -125,8 +154,10 @@ tr.best td{color:var(--kelp)}
     <section id="side">
       <nav id="tabs" role="tablist">
         <button data-tab="trk" class="on">Követők</button><button data-tab="pose">Pózok</button><button data-tab="flt">Simítás</button>
-        <button data-tab="map">Kurzor</button><button data-tab="clk">Kattintás</button><button data-tab="gym">Célgyakorlat</button>
+        <button data-tab="map">Kurzor</button><button data-tab="clk">Kattintás</button><button data-tab="knob">Tekerő</button>
+        <button data-tab="mot">Mozdulatok</button><button data-tab="gym">Célgyakorlat</button>
       </nav>
+      <hr class="rule">
       <div class="pane on" id="p-trk">
         <h3>Kéz-követők</h3>
         <p class="note">Ugyanaz a képkocka megy mindegyikbe. A pontokat az első bekapcsolt kézpont-követő adja; a gesztus-felismerő is ad pontokat, és mellé gépi tanulású címkét. Kettőnél több egyszerre lassíthat.</p>
@@ -148,13 +179,13 @@ tr.best td{color:var(--kelp)}
       <div class="pane" id="p-flt">
         <h3>Simítók</h3>
         <p class="note">A bütykök x-helyzete az utolsó 3 másodpercben, simítónként. „Zaj” = remegés (kisebb a jobb), „késés” = átlagos lemaradás a nyers jeltől (kisebb a jobb). A kettő ellentétben áll: ezt hangolod.</p>
-        <div class="card" id="chartCard"><canvas id="chart"></canvas></div>
+        <div class="card dots" id="chartCard"><canvas id="chart"></canvas></div>
         <div id="fltList"></div>
       </div>
       <div class="pane" id="p-map">
         <h3>Kurzor-módszerek</h3>
         <p class="note">Mind egyszerre mozog a szimulált képernyőn, mindegyik a saját színével; a kiválasztott a nagy.</p>
-        <div class="card" id="scrCard"><canvas id="scr"></canvas></div>
+        <div class="card dots" id="scrCard"><canvas id="scr"></canvas></div>
         <div id="mapList"></div>
         <div class="row"><button class="btn ghost sm" id="bCenter">Mind középre</button></div>
       </div>
@@ -163,10 +194,39 @@ tr.best td{color:var(--kelp)}
         <p class="note">A lámpa felvillan, ha a módszer kattintást lát; a kiválasztott kattint a célgyakorlatban.</p>
         <div id="clkList"></div>
       </div>
+      <div class="pane" id="p-knob">
+        <h3>Tekerő · fogd meg és csavard</h3>
+        <p class="note">Fogd meg a levegőben a gombot (ujjak félig behajlítva, hüvelyk szemben), és fordítsd el a csuklód, mint egy hangerőgombot. Elengedve megáll; visszafordítod, újra megfogod, és folytatod, mint egy igazi gombnál. Gyors csavarás = nagyobb lépés.</p>
+        <div class="card dots" id="dialCard"><canvas id="dial"></canvas></div>
+        <div class="kv"><div><small>érték</small><b id="kVal">50</b></div><div><small>szög</small><b id="kAng">0°</b></div><div><small>szögseb.</small><b id="kVel">0°/s</b></div><div><small>fogás</small><b id="kHold">—</b></div></div>
+        <h3>Fogás felismerése</h3>
+        <div id="gripList"></div>
+        <h3>Forgás mérése</h3>
+        <div id="rollList"></div>
+        <h3>Viselkedés</h3>
+        <div class="row"><label>Érzékenység <input type="range" id="kSens" min="0.1" max="1.5" step="0.05"></label><span id="kSensV" class="note"></span></div>
+        <div class="row"><label>Gyorsítás (jog) <input type="range" id="kAcc" min="0" max="4" step="0.25"></label><span id="kAccV" class="note"></span></div>
+        <div class="row"><label>Rovátkák <select id="kStep"><option value="0">nincs (folytonos)</option><option value="1">1-es lépés</option><option value="5">5-ös lépés</option><option value="10">10-es lépés</option></select></label></div>
+        <p class="note">Mire jó: hangerő, nagyítás, idővonal-léptetés, fényerő. Az érték itt 0–100; az alkalmazásban a Légegér kapja (pl. görgetés vagy hangerő-gomb).</p>
+      </div>
+      <div class="pane" id="p-mot">
+        <h3>Mozdulatok · alak, idő, sebesség</h3>
+        <p class="note">A felismerő magától vágja ki a mozdulatot (megmozdul → megáll), és összeveti a mintákkal. Minden találat mellé jár az időtartam, a méret és a sebesség, így ugyanaz a söprés lassan 1, gyorsan 3 lépést jelenthet.</p>
+        <div class="kv"><div><small>mozgás</small><b id="mEn">0</b></div><div><small>állapot</small><b id="mSt">vár</b></div><div><small>utolsó</small><b id="mLast">—</b></div><div><small>mennyiség</small><b id="mAmt">—</b></div></div>
+        <h3>Összevető módszerek</h3>
+        <div id="matchList"></div>
+        <h3>Felismert mozdulatok</h3>
+        <table><thead><tr><th>Mozdulat · módszer</th><th class="n">idő</th><th class="n">méret</th><th class="n">seb.</th><th class="n">eltérés</th></tr></thead><tbody id="mLog"></tbody></table>
+        <h3>Saját mozdulat tanítása</h3>
+        <p class="note">Írj nevet, nyomd meg a gombot, majd csináld meg a mozdulatot. 2–3 ismétlés mozdulatonként. Ha a sebesség számít, a gyors és a lassú változat két külön mozdulat lehet (pl. „lapozás” és „ugrás a végére”).</p>
+        <div class="row"><input type="text" id="mName" placeholder="pl. csavarás jobbra" maxlength="32"><label><input type="checkbox" id="mSpeed"> a sebesség számít</label><button class="btn sm" id="bMTeach">Tanítás</button></div>
+        <div id="mTpl"></div>
+        <div class="row"><label><input type="checkbox" id="mBuiltin"> beépített mozdulatok (söprés, tolás, kör, csavarás)</label></div>
+      </div>
       <div class="pane" id="p-gym">
         <h3>Célgyakorlat</h3>
         <p class="note">10 cél egymás után a kiválasztott kurzorral, kattintással, simítóval. Mérés: idő célonként és mellékattintások. Próbálj ki több párosítást.</p>
-        <div class="card" id="gymCard" style="aspect-ratio:16/9"><canvas id="gym"></canvas></div>
+        <div class="card dots" id="gymCard" style="aspect-ratio:16/9"><canvas id="gym"></canvas></div>
         <div class="row"><button class="btn" id="bGym">Indítás</button><span id="gymTx" class="note"></span></div>
         <table><thead><tr><th>Kurzor · kattintás · simító · póz</th><th class="n">ms / cél</th><th class="n">mellé</th></tr></thead><tbody id="res"></tbody></table>
         <div class="row"><button class="btn ghost sm" id="bCopy">Eredmények másolása</button><button class="btn ghost sm" id="bSave">Letöltés (.json)</button><button class="btn ghost sm" id="bResX">Törlés</button></div>

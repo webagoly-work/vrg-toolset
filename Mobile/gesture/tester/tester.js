@@ -13,16 +13,24 @@
   };
   const KEY = 'vrg.kezjel.tester.v1';
   const W = 1920, H = 1080;                      // the simulated screen
-  const INK = { NONE: '#779AA9', OPEN: '#3FE0D0', OTHER: '#3FE0D0', POINT: '#3FE08A', PINCH: '#F2B33D', PINCH2: '#F2B33D', TWO: '#A98BFF', FIST: '#36607A' };
-  const POSES = ['OPEN', 'POINT', 'PINCH', 'PINCH2', 'TWO', 'FIST'];
+  // Grafit: colour only where it means something, desaturated; white phosphor = the hand is yours and live
+  const INK = { NONE: '#7a7a77', OPEN: '#f2f2ef', OTHER: '#a3a3a0', POINT: '#9fc8a6', PINCH: '#d6c28f', PINCH2: '#d6c28f', TWO: '#bdb4d8', FIST: '#5e5e5b', KNOB: '#d4b48f' };
+  const SIDE = { palm: '#d4b48f', back: '#a9bad3' };      // which side of the hand faces the camera
+  const PAL = ['#f2f2ef', '#a9bad3', '#d6c28f', '#bdb4d8', '#e39d93', '#9fc8a6', '#d4b48f'];
+  const POSES = ['OPEN', 'POINT', 'PINCH', 'PINCH2', 'TWO', 'FIST', 'KNOB'];
+  const POSE_NAME = (l) => (l === 'KNOB' ? 'Tekerőfogás' : K.POSE_HU[l] || l);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const d2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const d3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
   // ---------------- settings ----------------
-  let cfg = { facing: 'user', mirror: true, ysrc: 'depth', speed: 1, clutch: 'point', trk: { hlg: true }, pose: 'k3d', flt: 'euro', map: 'relK', clk: 'p3d', knn: {}, results: [] };
-  try { cfg = Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* defaults */ }
+  let cfg = { facing: 'user', mirror: true, ysrc: 'depth', speed: 1, clutch: 'point', trk: { hlg: true }, pose: 'k3d', flt: 'euro', map: 'relK', clk: 'p3d', knn: {}, results: [],
+    side: 'auto', knob: { grip: 'claw', roll: 'r3d', sens: 0.5, acc: 1.5, step: 0, value: 50 }, mot: { match: 'dtw', builtin: true }, motions: [] };
+  try {
+    const st = JSON.parse(localStorage.getItem(KEY) || '{}');
+    cfg = Object.assign(cfg, st, { knob: Object.assign(cfg.knob, st.knob || {}), mot: Object.assign(cfg.mot, st.mot || {}) });
+  } catch (e) { /* defaults */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) { /* ignore */ } };
   function axes() {
     const sx = cfg.facing === 'user' ? -1 : 1;
@@ -149,11 +157,11 @@
   Euro.prototype.f = function (v, t) { return this.e.filter(v, t); };
   function Raw() {} Raw.prototype.f = (v) => v;
   const FILTERS = [
-    { id: 'raw', name: 'Nyers', desc: 'semmi simítás', color: '#86A9B8', make: () => new Raw() },
-    { id: 'ema', name: 'Mozgóátlag (EMA 0,35)', desc: 'egyszerű, de mindig késik', color: '#4FA8FF', make: () => new Ema(0.35) },
-    { id: 'euro', name: 'One Euro', desc: 'lassan simít, gyorsan követ (a motoré)', color: '#3FE0D0', make: (ch) => (ch === 's' ? new Euro(0.8, 4) : new Euro(1.2, 8)) },
-    { id: 'kal', name: 'Kálmán (állandó sebesség)', desc: 'előrejelez: kevés késés, néha túllő', color: '#F2B33D', make: (ch) => new Kalman(ch === 's' ? 4 : 2, 4e-6) },
-    { id: 'med', name: 'Medián (5 kocka)', desc: 'kiugrásokat vág, lépcsőzetes', color: '#FF5C7A', make: () => new Median(5) },
+    { id: 'raw', name: 'Nyers', desc: 'semmi simítás', color: '#7a7a77', make: () => new Raw() },
+    { id: 'ema', name: 'Mozgóátlag (EMA 0,35)', desc: 'egyszerű, de mindig késik', color: '#a9bad3', make: () => new Ema(0.35) },
+    { id: 'euro', name: 'One Euro', desc: 'lassan simít, gyorsan követ (a motoré)', color: '#f2f2ef', make: (ch) => (ch === 's' ? new Euro(0.8, 4) : new Euro(1.2, 8)) },
+    { id: 'kal', name: 'Kálmán (állandó sebesség)', desc: 'előrejelez: kevés késés, néha túllő', color: '#d6c28f', make: (ch) => new Kalman(ch === 's' ? 4 : 2, 4e-6) },
+    { id: 'med', name: 'Medián (5 kocka)', desc: 'kiugrásokat vág, lépcsőzetes', color: '#e39d93', make: () => new Median(5) },
   ];
   const CH = ['ax', 'ay', 's', 'tx', 'ty'];
   for (const f of FILTERS) { f.ch = {}; for (const c of CH) f.ch[c] = f.make(c); f.out = null; f.trace = []; f.noise = 0; f.lag = 0; }
@@ -161,12 +169,12 @@
 
   // ---------------- cursor mappings ----------------
   const MAPPINGS = [
-    { id: 'relK', name: 'Relatív · bütykök', desc: 'mint az egér: a bütykök elmozdulása; csippentéstől nem ugrik', color: '#3FE08A' },
-    { id: 'relT', name: 'Relatív · ujjhegy', desc: 'a mutatóujj hegye; pontosabbnak tűnik, de csippentéskor elugrik', color: '#4FA8FF' },
-    { id: 'abs', name: 'Abszolút doboz', desc: 'a kéz helye egy dobozban = a kurzor helye (mint egy érintőképernyő)', color: '#F2B33D' },
-    { id: 'joy', name: 'Joystick', desc: 'a középtől mért kitérés = a kurzor sebessége', color: '#A98BFF' },
-    { id: 'mot', name: 'Mozgáskövetés', desc: 'a mozgó képrész közepe, kézpontok nélkül (a mozgáskövető kell hozzá)', color: '#FF5C7A' },
-    { id: 'eng', name: 'Kézjel motor', desc: 'a teljes motor (bütykök, One Euro, gyorsítás), referencia', color: '#DCEFF4' },
+    { id: 'relK', name: 'Relatív · bütykök', desc: 'mint az egér: a bütykök elmozdulása; csippentéstől nem ugrik', color: '#9fc8a6' },
+    { id: 'relT', name: 'Relatív · ujjhegy', desc: 'a mutatóujj hegye; pontosabbnak tűnik, de csippentéskor elugrik', color: '#a9bad3' },
+    { id: 'abs', name: 'Abszolút doboz', desc: 'a kéz helye egy dobozban = a kurzor helye (mint egy érintőképernyő)', color: '#d6c28f' },
+    { id: 'joy', name: 'Joystick', desc: 'a középtől mért kitérés = a kurzor sebessége', color: '#bdb4d8' },
+    { id: 'mot', name: 'Mozgáskövetés', desc: 'a mozgó képrész közepe, kézpontok nélkül (a mozgáskövető kell hozzá)', color: '#e39d93' },
+    { id: 'eng', name: 'Kézjel motor', desc: 'a teljes motor (bütykök, One Euro, gyorsítás), referencia', color: '#f2f2ef' },
   ];
   for (const m of MAPPINGS) Object.assign(m, { x: W / 2, y: H / 2, prev: null, neutral: null, lastT: 0, path: 0 });
   const engine = new K.Engine(null, axes());
@@ -258,6 +266,229 @@
     return fired;
   }
 
+  // ---------------- hand geometry: roll, which side faces the camera ----------------
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1e-9; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const wrapPi = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  // The back-of-hand normal (world, camera axes). For the synthetic right hand index×pinky from the wrist points
+  // out of the back; a left hand mirrors it. MediaPipe's left/right label depends on mirroring, so 'oldal' can flip it.
+  function sideOf(h) {
+    const w = h.world, n = norm(cross(sub(w[5], w[0]), sub(w[17], w[0])));
+    let sg = h.handed === 'Left' ? -1 : 1; if (cfg.side === 'flip') sg = -sg;
+    const nz = n[2] * sg;                                  // the camera is at −z from the hand
+    return { back: nz < 0, facing: Math.abs(n[2]), n: [n[0] * sg, n[1] * sg, n[2] * sg] };
+  }
+  // Roll methods: the angle of the knuckle line, measured two ways. Both are unwrapped frame to frame.
+  const ROLLS = [
+    { id: 'r3d', name: 'Bütyökvonal 3D', desc: 'a mutató→kisujj bütyökvonal szöge a kéz saját előre-tengelye körül (világkoordináta); ujjhegy a kamerába is működik' },
+    { id: 'r2d', name: 'Bütyökvonal a képen', desc: 'ugyanez 2D-ben, a kép síkjában; egyszerűbb, de ha a kéz a kamerába mutat, összeugrik' },
+    { id: 'rpl', name: 'Tenyérsík dőlése', desc: 'a kézfej-normális oldalra dőlése; a bütyökvonaltól független második vélemény' },
+  ];
+  for (const r of ROLLS) Object.assign(r, { prev: null, acc: 0, ref: null });
+  function rollAngles(h) {
+    const w = h.world, im = h.image;
+    const fwd = norm(sub(w[9], w[0]));
+    const k = sub(w[17], w[5]), kp = sub(k, fwd.map((x) => x * dot(k, fwd)));
+    // a fixed reference perpendicular to fwd: camera "up" made perpendicular
+    let up = [0, -1, 0]; up = norm(sub(up, fwd.map((x) => x * dot(up, fwd))));
+    const right = cross(fwd, up);
+    const a3 = Math.atan2(dot(kp, up), dot(kp, right));
+    const a2 = Math.atan2(im[17][1] - im[5][1], im[17][0] - im[5][0]);
+    const n = sideOf(h).n, ap = Math.atan2(n[0], -n[1]);
+    return { r3d: a3, r2d: a2, rpl: ap };
+  }
+  function runRolls(h) {
+    if (!h) { for (const r of ROLLS) r.prev = null; return; }
+    // + = clockwise as the user sees it, looking along the arm towards the camera
+    const a = rollAngles(h), sx = cfg.facing === 'user' ? -1 : 1;
+    for (const r of ROLLS) {
+      if (r.prev != null) r.acc += sx * wrapPi(a[r.id] - r.prev);
+      r.prev = a[r.id];
+    }
+  }
+
+  // ---------------- the knob (tekerő): grab, twist, release ----------------
+  const GRIPS = [
+    { id: 'claw', name: 'Gombfogás (szabály)', desc: 'mind a négy ujj félig hajlítva, a hüvelyk szemben, nem ér össze: mint egy hangerőgombon',
+      test: (f) => Math.min(...f.straight) > 0.5 && Math.max(...f.straight) < 0.9 && f.pinchIndex > 0.2 && f.pinchIndex < 0.85 },
+    { id: 'knn', name: 'Saját tanított fogás (k-NN)', desc: 'a Pózok fülön „Tekerőfogás” néven tanított minta',
+      test: () => (CLASSIFIERS.find((c) => c.id === 'knn').last.label === 'KNOB') },
+    { id: 'pinch', name: 'Csippentés + csavarás', desc: 'csippents, és a csippentett kezet fordítsd el; egyszerű, de ütközik a kattintással' },
+    { id: 'fist', name: 'Ököl + csavarás', desc: 'zárt ököl és fordítás; erős jel, de az ököl máshol szünetet jelent' },
+  ];
+  const knob = { held: false, cand: 0, lost: 0, last: null, vel: 0, ang: 0, shown: null, tickAt: 0, euro: new K.OneEuro(1.5, 0.02), turn: null };
+  function gripNow(f, label) {
+    if (!f) return false;
+    const gm = GRIPS.find((x) => x.id === cfg.knob.grip) || GRIPS[0];
+    if (gm.id === 'pinch') return label === 'PINCH' || f.pinchIndex < 0.3;
+    if (gm.id === 'fist') return label === 'FIST';
+    return gm.test(f);
+  }
+  function runKnob(f, label, t) {
+    const g = gripNow(f, label);
+    if (g) { knob.lost = 0; if (!knob.held) { if (!knob.cand) knob.cand = t; if (t - knob.cand > 150) { knob.held = true; knob.last = null; knob.turn = { t0: t, deg: 0, peak: 0 }; } } }
+    else { knob.cand = 0; if (knob.held) { if (!knob.lost) knob.lost = t; if (t - knob.lost > 180) { knob.held = false; finishTurn(t); } } }
+    const r = ROLLS.find((x) => x.id === cfg.knob.roll) || ROLLS[0];
+    const a = knob.euro.filter(r.acc, t);
+    if (knob.held && f && g) {
+      if (knob.last) {
+        const dt = Math.max(1, t - knob.last.t) / 1000, dDeg = (a - knob.last.a) * 180 / Math.PI;
+        knob.vel += (dDeg / dt - knob.vel) * 0.35;
+        const jog = 1 + cfg.knob.acc * clamp((Math.abs(knob.vel) - 60) / 240, 0, 2);
+        cfg.knob.value = clamp(cfg.knob.value + dDeg * cfg.knob.sens * jog / 2, 0, 100);
+        knob.ang += dDeg; knob.turn.deg += dDeg; knob.turn.peak = Math.max(knob.turn.peak, Math.abs(knob.vel));
+      }
+      knob.last = { t, a };
+    } else { knob.last = null; knob.vel *= 0.8; }
+    const st = cfg.knob.step | 0, sh = st ? Math.round(cfg.knob.value / st) * st : Math.round(cfg.knob.value);
+    if (knob.shown != null && sh !== knob.shown) knob.tickAt = t;
+    knob.shown = sh;
+  }
+  function finishTurn(t) {
+    if (!knob.turn) return;
+    const tr = knob.turn; knob.turn = null; save();
+    if (Math.abs(tr.deg) < 8) return;
+    logMotion({ name: `Tekerés ${tr.deg > 0 ? 'jobbra' : 'balra'}`, how: 'tekerő', dur: t - tr.t0, size: `${Math.abs(tr.deg).toFixed(0)}°`, speed: `${tr.peak.toFixed(0)}°/s`, dist: null, amt: knob.shown });
+  }
+
+  // ---------------- motion gestures: cut out, compare, measure ----------------
+  // Each frame gives a 4-channel sample: x and y of the knuckles (screen-oriented, image widths), depth (log of the
+  // knuckle span: + = towards the camera) and roll (rad, weighted). A segmenter cuts a movement out between two
+  // stills; the matchers compare its SHAPE with the templates (size and speed normalised away), and the size, the
+  // duration and the speed are reported beside the match, so they can carry meaning of their own.
+  const RW = 0.15;                                         // 1 rad of roll weighs like 0.15 image width
+  const N = 32;
+  const seg = { on: false, buf: [], pre: [], still: 0, start: 0, en: 0, prev: null, teach: null, rf: new K.OneEuro(1.0, 0.5) };
+  function sampleOf(sig, t) {
+    const sx = cfg.facing === 'user' ? -1 : 1, r = ROLLS.find((x) => x.id === cfg.knob.roll) || ROLLS[0];
+    return [t, sx * sig.ax, sig.ay, sig.s, seg.rf.filter(r.acc, t) * RW];
+  }
+  function resample(pts, n) {                              // by time, so speed changes inside a movement survive
+    const t0 = pts[0][0], t1 = pts[pts.length - 1][0], out = [];
+    let j = 0;
+    for (let i = 0; i < n; i++) {
+      const tt = t0 + (t1 - t0) * i / (n - 1);
+      while (j < pts.length - 2 && pts[j + 1][0] < tt) j++;
+      const a = pts[j], b = pts[j + 1] || a, k = b[0] > a[0] ? clamp((tt - a[0]) / (b[0] - a[0]), 0, 1) : 0;
+      out.push([1, 2, 3, 4].map((c) => a[c] + (b[c] - a[c]) * k));
+    }
+    return out;
+  }
+  function shape(pts) {                                    // start at 0, the largest extent scaled to 1
+    const p0 = pts[0], rel = pts.map((p) => p.map((v, c) => v - p0[c]));
+    let ext = 1e-6; for (let c = 0; c < 4; c++) { const vs = rel.map((p) => p[c]); ext = Math.max(ext, Math.max(...vs) - Math.min(...vs)); }
+    return rel.map((p) => p.map((v) => v / ext));
+  }
+  const pd = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]);
+  function dtw(a, b) {
+    const n = a.length, m = b.length, w = Math.ceil(n / 4), D = new Float64Array((n + 1) * (m + 1)).fill(Infinity);
+    D[0] = 0;
+    for (let i = 1; i <= n; i++) for (let j = Math.max(1, i - w); j <= Math.min(m, i + w); j++) {
+      D[i * (m + 1) + j] = pd(a[i - 1], b[j - 1]) + Math.min(D[(i - 1) * (m + 1) + j], D[i * (m + 1) + j - 1], D[(i - 1) * (m + 1) + j - 1]);
+    }
+    return D[n * (m + 1) + m] / (n + m);
+  }
+  const MATCHERS = [
+    { id: 'dtw', name: 'Időhajlító összevetés (DTW)', desc: 'a két mozdulat idejét rugalmasan egymáshoz igazítja: egy lassabban kezdett kör is kör', dist: dtw },
+    { id: 'pt', name: 'Pontonkénti (egyszerű)', desc: 'újramintázás után pontról pontra; gyors, de a tempó egyenetlenségét hibának látja',
+      dist: (a, b) => a.reduce((s, p, i) => s + pd(p, b[i]), 0) / a.length },
+    { id: 'dir', name: 'Fő irány (szabály)', desc: 'csak az elmozdulás iránya és tengelye: söprés, tolás, csavarás; tanítás nélkül, alakot nem ismer' },
+  ];
+  for (const m of MATCHERS) m.last = null;
+  // Built-in templates, drawn as curves in the same 4 channels
+  function curve(fn) { const out = []; for (let i = 0; i < N; i++) { const k = i / (N - 1), e = k * k * (3 - 2 * k); out.push(fn(e, k)); } return shape(out); }
+  const BUILTIN = [
+    ['Söprés jobbra', (e) => [e, 0, 0, 0]], ['Söprés balra', (e) => [-e, 0, 0, 0]],
+    ['Söprés fel', (e) => [0, -e, 0, 0]], ['Söprés le', (e) => [0, e, 0, 0]],
+    ['Tolás a kamera felé', (e) => [0, 0, e, 0]], ['Húzás vissza', (e) => [0, 0, -e, 0]],
+    ['Kör (óramutató)', (e, k) => [Math.sin(k * 6.283), -(1 - Math.cos(k * 6.283)), 0, 0]],
+    ['Kör (ellentétes)', (e, k) => [-Math.sin(k * 6.283), -(1 - Math.cos(k * 6.283)), 0, 0]],
+    // the controller's natural plane: hand flat, drawing the circle over the desk (sideways and to/from the camera)
+    ['Kör az asztal fölött', (e, k) => [Math.sin(k * 6.283), 0, 1 - Math.cos(k * 6.283), 0]],
+    ['Kör az asztal fölött (ellentétes)', (e, k) => [-Math.sin(k * 6.283), 0, 1 - Math.cos(k * 6.283), 0]],
+    ['Csavarás jobbra', (e) => [0, 0, 0, e]], ['Csavarás balra', (e) => [0, 0, 0, -e]],
+  ].map(([name, fn]) => ({ name, builtin: true, speed: false, samples: [{ pts: curve(fn), dur: 500 }] }));
+  function templates() { return (cfg.mot.builtin ? BUILTIN : []).concat(cfg.motions); }
+  function dirRule(raw) {                                  // the rule matcher: dominant axis of the net movement
+    const a = raw[0], b = raw[raw.length - 1], d = [b[1] - a[1], b[2] - a[2], b[3] - a[3], b[4] - a[4]];
+    const ax = d.map(Math.abs), i = ax.indexOf(Math.max(...ax));
+    if (ax[i] < 0.03) return null;
+    return [['Söprés jobbra', 'Söprés balra'], ['Söprés le', 'Söprés fel'], ['Tolás a kamera felé', 'Húzás vissza'], ['Csavarás jobbra', 'Csavarás balra']][i][d[i] > 0 ? 0 : 1];
+  }
+  function measureMotion(raw) {
+    const dur = raw[raw.length - 1][0] - raw[0][0];
+    let path = 0, peak = 0;
+    for (let i = 1; i < raw.length; i++) {
+      const l = Math.hypot(raw[i][1] - raw[i - 1][1], raw[i][2] - raw[i - 1][2], raw[i][3] - raw[i - 1][3]);
+      path += l; peak = Math.max(peak, l / Math.max(0.001, (raw[i][0] - raw[i - 1][0]) / 1000));
+    }
+    const roll = (raw[raw.length - 1][4] - raw[0][4]) / RW * 180 / Math.PI;
+    return { dur, path, peak, mean: path / Math.max(0.05, dur / 1000), roll };
+  }
+  function classifyMotion(raw) {
+    const pts = shape(resample(raw, N)), dur = raw[raw.length - 1][0] - raw[0][0], tp = templates(), res = {};
+    for (const m of MATCHERS) {
+      if (m.id === 'dir') { const n = dirRule(raw); m.last = n ? { name: n, d: 0 } : null; res[m.id] = m.last; continue; }
+      let best = null;
+      for (const tpl of tp) for (const smp of tpl.samples) {
+        let d = m.dist(pts, smp.pts);
+        if (tpl.speed) d += 0.35 * Math.abs(Math.log(dur / smp.dur));
+        if (!best || d < best.d) best = { name: tpl.name, d };
+      }
+      m.last = best && best.d < 0.3 ? best : best ? { name: '?', d: best.d, near: best.name } : null;
+      res[m.id] = m.last;
+    }
+    return { pts, dur, res };
+  }
+  const motLog = [];
+  function logMotion(e) { motLog.unshift(Object.assign({ t: performance.now() }, e)); motLog.length = Math.min(motLog.length, 12); renderMotLog(); }
+  function runSegmenter(sig, t, blocked) {
+    if (!sig || blocked) { seg.on = false; seg.buf = []; seg.pre = []; seg.prev = null; seg.en = 0; seg.rf = new K.OneEuro(1.0, 0.5); return; }
+    const s = sampleOf(sig, t);
+    if (seg.prev) {
+      const dt = Math.max(1, t - seg.prev[0]) / 1000;
+      const v = Math.hypot(s[1] - seg.prev[1], s[2] - seg.prev[2], s[3] - seg.prev[3], s[4] - seg.prev[4]) / dt;
+      seg.en += (v - seg.en) * 0.4;
+    }
+    seg.prev = s;
+    if (!seg.on) {
+      seg.pre.push(s); while (seg.pre.length && t - seg.pre[0][0] > 120) seg.pre.shift();
+      if (seg.en > 0.28) { seg.on = true; seg.start = t; seg.buf = seg.pre.slice(); seg.still = 0; }
+      return;
+    }
+    seg.buf.push(s);
+    if (seg.en < 0.12) { if (!seg.still) seg.still = t; } else seg.still = 0;
+    const tooLong = t - seg.start > 3000;
+    if ((seg.still && t - seg.still > 160) || tooLong) {
+      seg.on = false;
+      const raw = seg.buf.filter((p) => !seg.still || p[0] <= seg.still); seg.buf = []; seg.pre = [];
+      const dur = raw.length > 1 ? raw[raw.length - 1][0] - raw[0][0] : 0;
+      if (tooLong || dur < 140 || raw.length < 5) return;
+      const mm = measureMotion(raw);
+      if (mm.path < 0.03 && Math.abs(mm.roll) < 15) return;
+      const { pts, res } = classifyMotion(raw);
+      if (seg.teach) { addTemplate(seg.teach, pts, mm.dur); return; }
+      const main = res[cfg.mot.match] || res.dtw;
+      const name = main ? (main.name === '?' ? `? (${main.near})` : main.name) : '—';
+      // the meaning of speed: a slow movement is one step, a fast one up to five
+      const amt = clamp(Math.round(mm.mean / 0.35), 1, 5);
+      logMotion({ name, how: (MATCHERS.find((m) => m.id === cfg.mot.match) || MATCHERS[0]).name, dur: mm.dur,
+        size: Math.abs(mm.roll) > 20 && mm.path < 0.08 ? `${Math.abs(mm.roll).toFixed(0)}°` : `${(mm.path * 100).toFixed(0)}%`,
+        speed: `${(mm.mean * 100).toFixed(0)}%/s`, dist: main && main.d, amt: `${amt}×`, others: MATCHERS.filter((m) => m.id !== cfg.mot.match).map((m) => m.last ? m.last.name : '—') });
+    }
+  }
+  function addTemplate(tc, pts, dur) {
+    let tpl = cfg.motions.find((m) => m.name === tc.name);
+    if (!tpl) { tpl = { name: tc.name, speed: tc.speed, samples: [] }; cfg.motions.push(tpl); }
+    tpl.speed = tc.speed;
+    tpl.samples.push({ pts: pts.map((p) => p.map((v) => +v.toFixed(3))), dur: Math.round(dur) });
+    if (tpl.samples.length > 6) tpl.samples.shift();
+    seg.teach = null; save(); renderMotUI();
+    logMotion({ name: `tanítva: ${tc.name}`, how: `${tpl.samples.length}. minta`, dur, size: '', speed: '', dist: null, amt: '' });
+  }
+
   // ---------------- per frame ----------------
   let mode = 'idle', stream = null, vw = 640, vh = 480, lastT = 0, fps = 0, lastHand = null, lastF = null, uiAt = 0, flashUntil = 0;
   const teach = { label: null, until: 0 };
@@ -304,16 +535,21 @@
       if (e.type === 'move') { em.x = clamp(em.x + e.dx, 0, W); em.y = clamp(em.y + e.dy, 0, H); }
       if (e.type === 'click' && !e.right) engClick = true;
     }
-    // cursors
-    const clutch = !!f && (cfg.clutch === 'always' ? true : cfg.clutch === 'fist' ? label !== 'FIST' : label === 'POINT' || label === 'PINCH');
+    // roll, the knob, motion gestures (the knob owns rotation while it is held)
+    runRolls(hand);
+    runKnob(f, label, t);
+    runSegmenter(sig, t, knob.held);
+    // cursors (frozen while the knob is held)
+    const clutch = !!f && !knob.held && (cfg.clutch === 'always' ? true : cfg.clutch === 'fist' ? label !== 'FIST' : label === 'POINT' || label === 'PINCH');
     moveMappings(sig, label, clutch, t, motRes);
     const active = MAPPINGS.find((m) => m.id === cfg.map) || MAPPINGS[0];
     // clicks
     const fired = runClicks(hand, f, t, active, engClick);
     if (fired.includes(cfg.clk)) { flashUntil = t + 200; gymClick(active, t); }
     // draw
-    drawStage(label, act, t);
+    drawStage(knob.held ? 'KNOB' : label, act, t);
     if (t - uiAt > 120) { uiAt = t; renderLive(); }
+    if ($('p-knob').classList.contains('on')) drawDial(t);
     if ($('p-map').classList.contains('on')) drawScreen($('scr'), false);
     if ($('p-gym').classList.contains('on')) drawScreen($('gym'), true);
     if ($('p-flt').classList.contains('on')) drawChart();
@@ -359,6 +595,7 @@
               tr.res = r.landmarks && r.landmarks.length ? {
                 image: r.landmarks[0].map((p) => [p.x, p.y, p.z]), world: r.worldLandmarks[0].map((p) => [p.x, p.y, p.z]),
                 score: r.handedness && r.handedness[0] && r.handedness[0][0] ? r.handedness[0][0].score : 1,
+                handed: r.handedness && r.handedness[0] && r.handedness[0][0] ? r.handedness[0][0].categoryName : 'Right',
                 gesture: r.gestures && r.gestures[0] && r.gestures[0][0] ? { name: r.gestures[0][0].categoryName, score: r.gestures[0][0].score } : null,
               } : null;
               if (tr.res && !hand) hand = Object.assign({}, tr.res);
@@ -388,6 +625,28 @@
     [700, 'point', () => circ(1)],
     [1600, 'point', (k) => at(HOME[0] - 0.05 * Math.sin(k * Math.PI), HOME[1], HOME[2] - 0.02)],
     [1200, 'fist', (k) => at(HOME[0] + 0.05 * Math.sin(k * Math.PI), HOME[1], HOME[2])],
+    [600, 'open', null],
+    // the knob: grab, twist right slowly, back left fast, let go
+    [500, 'knob', () => at(...HOME)],
+    [1500, 'knob', (k) => Object.assign(at(...HOME), { roll: -70 * (k * k * (3 - 2 * k)) })],
+    [400, 'knob', () => Object.assign(at(...HOME), { roll: -70 })],
+    [450, 'knob', (k) => Object.assign(at(...HOME), { roll: -70 + 100 * (k * k * (3 - 2 * k)) })],
+    [400, 'knob', () => Object.assign(at(...HOME), { roll: 30 })],
+    [700, 'open', null],
+    // the same swipe, slow then fast: same shape, different size of step
+    [900, 'open', (k) => at(HOME[0] - 0.05 + 0.1 * (k * k * (3 - 2 * k)), HOME[1], HOME[2])],
+    [700, 'open', () => at(HOME[0] + 0.05, HOME[1], HOME[2])],
+    [260, 'open', (k) => at(HOME[0] + 0.05 - 0.1 * (k * k * (3 - 2 * k)), HOME[1], HOME[2])],
+    [700, 'open', () => at(HOME[0] - 0.05, HOME[1], HOME[2])],
+    [500, 'open', (k) => at(HOME[0] - 0.05 + 0.05 * k, HOME[1], HOME[2])],
+    [600, 'open', null],
+    // a circle in the image plane
+    [1300, 'open', (k) => at(HOME[0] + 0.04 * Math.sin(k * 6.283), HOME[1] - 0.04 * (1 - Math.cos(k * 6.283)), HOME[2])],
+    [700, 'open', () => at(...HOME)],
+    // a push towards the camera
+    [450, 'open', (k) => at(HOME[0], HOME[1], HOME[2] - 0.07 * (k * k * (3 - 2 * k)))],
+    [600, 'open', () => at(HOME[0], HOME[1], HOME[2] - 0.07)],
+    [600, 'open', (k) => at(HOME[0], HOME[1], HOME[2] - 0.07 + 0.07 * k)],
     [800, null, null],
   ];
   const DEMO_MS = DEMO.reduce((a, s) => a + s[0], 0);
@@ -397,12 +656,12 @@
   function loopDemo() {
     if (mode !== 'demo') return;
     const t = Math.round(performance.now());
-    let r = (t - demoT0) % DEMO_MS, seg = DEMO[0];
-    for (const s of DEMO) { if (r < s[0]) { seg = s; break; } r -= s[0]; }
-    const k = Math.min(1, r / seg[0]);
+    let r = (t - demoT0) % DEMO_MS, ds = DEMO[0];
+    for (const s of DEMO) { if (r < s[0]) { ds = s; break; } r -= s[0]; }
+    const k = Math.min(1, r / ds[0]);
     let hand = null;
-    if (seg[1]) {
-      const h = S.hand(Object.assign({ pitch: 30, pos: HOME }, S.POSES[seg[1]], seg[2] ? seg[2](k) : {}));
+    if (ds[1]) {
+      const h = S.hand(Object.assign({ pitch: 30, pos: HOME }, S.POSES[ds[1]], ds[2] ? ds[2](k) : {}));
       const j = [gauss() * 0.0018, gauss() * 0.0018];          // the whole hand jitters, as a tracker's output does
       hand = { image: h.image.map((p) => [p[0] + j[0] + gauss() * 0.0008, p[1] + j[1] + gauss() * 0.0008, p[2]]),
         world: h.world.map((p) => [p[0] + gauss() * 0.0012, p[1] + gauss() * 0.0012, p[2] + gauss() * 0.0012]), score: 0.95 };
@@ -434,6 +693,7 @@
     TWO: '<path d="M8 13 6 4M13 13l2-9M6 13h11v3a6 6 0 0 1-6 6h0a5 5 0 0 1-5-5z"/>',
     FIST: '<rect x="5" y="7" width="14" height="11" rx="4"/><path d="M9 7v5M12.5 7v5M16 7v5M5 13h4"/>',
     NONE: '<path stroke-dasharray="2 3" d="M8 11V5a1.5 1.5 0 0 1 3 0v5M11 9V4a1.5 1.5 0 0 1 3 0v6M14 9.5V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h0a6 6 0 0 1-5-3l-2-4a1.5 1.5 0 0 1 2.5-1.5L8 15"/>',
+    KNOB: '<circle cx="12" cy="13" r="6.5"/><path d="M12 13 15.5 9.5M5 5.5a9.5 9.5 0 0 1 3-2M19 5.5a9.5 9.5 0 0 0-3-2"/>',
     OTHER: '<circle cx="12" cy="12" r="8"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h0"/>',
   };
   const svg = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k] || ICON.OTHER}</svg>`;
@@ -445,47 +705,132 @@
     const key = label + act.id;
     if (key !== shown) {
       shown = key; $('pillIc').innerHTML = svg(label);
-      $('pillTx').textContent = label === 'NONE' ? 'Nincs kéz' : (K.POSE_HU[label] || label);
-      $('pillSub').textContent = act.name;
+      $('pillTx').textContent = label === 'NONE' ? 'Nincs kéz' : POSE_NAME(label);
+      $('pillSub').textContent = label === 'KNOB' ? 'tekerő' : act.name;
     }
     const c = $('ov'), [Wc, Hc, d] = fit(c), g = c.getContext('2d');
     g.clearRect(0, 0, Wc, Hc);
-    if (mode === 'demo') { g.strokeStyle = 'rgba(63,224,208,.09)'; for (let r = 60; r < Wc; r += 60 * d) { g.beginPath(); g.arc(Wc / 2, Hc / 2, r, 0, 6.283); g.stroke(); } }
+    if (mode === 'demo') { g.fillStyle = 'rgba(230,230,227,.10)'; for (let x = 12 * d; x < Wc; x += 24 * d) for (let y = 12 * d; y < Hc; y += 24 * d) { g.beginPath(); g.arc(x, y, 0.9 * d, 0, 6.283); g.fill(); } }
     const s = Math.max(Wc / vw, Hc / vh), ox = (Wc - vw * s) / 2, oy = (Hc - vh * s) / 2;
     const mir = cfg.mirror && mode !== 'video';
     const px = (p) => { const x = ox + p[0] * vw * s; return [mir ? Wc - x : x, oy + p[1] * vh * s]; };
     // the motion tracker's blob
     const mt = TRACKERS.find((x) => x.id === 'mot');
-    if (cfg.trk.mot && mt.res) { const p = px([mt.res.x, mt.res.y]); g.strokeStyle = '#FF5C7A'; g.lineWidth = 2 * d; g.beginPath(); g.arc(p[0], p[1], (14 + 200 * mt.res.amt) * d, 0, 6.283); g.stroke(); }
-    // every landmark tracker's hand, the first one bold
+    if (cfg.trk.mot && mt.res) { const p = px([mt.res.x, mt.res.y]); g.strokeStyle = '#e39d93'; g.lineWidth = 1 * d; g.beginPath(); g.arc(p[0], p[1], (14 + 200 * mt.res.amt) * d, 0, 6.283); g.stroke(); }
+    // every landmark tracker's hand: the first in full, the others as faint hairlines (to compare them)
     let first = true;
-    for (const tr of TRACKERS) {
-      if (!tr.res || !tr.res.image) continue;
-      const pts = tr.res.image.map(px);
-      g.globalAlpha = first ? 1 : 0.45; g.lineCap = 'round';
-      for (const [a, b] of K.L.BONES) {
-        const k = clamp(1 - (tr.res.image[a][2] + tr.res.image[b][2]) * 3, 0.5, 2);
-        g.strokeStyle = first ? ink : '#fff'; g.lineWidth = (first ? 4.5 : 2) * k * d;
-        g.beginPath(); g.moveTo(...pts[a]); g.lineTo(...pts[b]); g.stroke();
-      }
-      if (first) pts.forEach((p, i) => { g.beginPath(); g.arc(p[0], p[1], (i % 4 === 0 && i ? 6 : 4) * d, 0, 6.283); g.fillStyle = i === 4 ? '#fff' : ink; g.fill(); });
-      g.globalAlpha = 1; first = false;
-    }
-    if (mode === 'demo' && lastHand) {   // the demo has no tracker list: draw its hand
-      const pts = lastHand.image.map(px);
-      g.lineCap = 'round'; g.strokeStyle = ink; g.lineWidth = 4.5 * d;
-      for (const [a, b] of K.L.BONES) { g.beginPath(); g.moveTo(...pts[a]); g.lineTo(...pts[b]); g.stroke(); }
-      pts.forEach((p, i) => { g.beginPath(); g.arc(p[0], p[1], (i % 4 === 0 && i ? 6 : 4) * d, 0, 6.283); g.fillStyle = i === 4 ? '#fff' : ink; g.fill(); });
-    }
+    const hands = mode === 'demo' ? (lastHand ? [lastHand] : []) : TRACKERS.filter((tr) => tr.res && tr.res.image).map((tr) => tr.res);
+    for (const h of hands) { drawHand(g, h, px, d, ink, first); first = false; }
+    // the knuckle centre's trail while a movement is being cut out
+    if (lastHand) {
+      const im = lastHand.image, cpt = px([(im[5][0] + im[9][0] + im[13][0] + im[17][0]) / 4, (im[5][1] + im[9][1] + im[13][1] + im[17][1]) / 4]);
+      if (seg.on) trail.push([t, cpt]);
+      while (trail.length && t - trail[0][0] > (seg.on ? 3000 : 700)) trail.shift();
+      trail.forEach(([tt, q], i) => { g.globalAlpha = (i + 1) / trail.length * (seg.on ? 0.9 : clamp(1 - (t - tt) / 700, 0, 1)); g.fillStyle = '#f2f2ef'; g.beginPath(); g.arc(q[0], q[1], 1.6 * d, 0, 6.283); g.fill(); });
+      g.globalAlpha = 1;
+      if (knob.held || $('p-knob').classList.contains('on')) drawKnobRing(g, cpt, d, t);
+    } else trail.length = 0;
+    const sd = lastHand && lastHand.world ? sideOf(lastHand) : null;
+    const sb = $('sideBox');
+    const sideTx = sd ? `<i style="background:${sd.back ? SIDE.back : SIDE.palm}"></i>${sd.back ? 'kézfej' : 'tenyér'} felől · ${Math.round(sd.facing * 100)}% szemből` : '';
+    if (sb.dataset.v !== sideTx) { sb.dataset.v = sideTx; sb.innerHTML = sideTx; }
     // click lamps along the bottom: one per method
-    let x0 = Wc - 12 * d;
+    let x0 = Wc - 22 * d;
     for (const c2 of CLICKS.slice().reverse()) {
-      g.beginPath(); g.arc(x0, Hc - 22 * d, 6 * d, 0, 6.283);
-      g.fillStyle = t < c2.hotUntil ? '#fff' : c2.on ? '#F2B33D' : '#16323D'; g.fill();
-      if (c2.id === cfg.clk) { g.strokeStyle = '#3FE0D0'; g.lineWidth = 2 * d; g.stroke(); }
+      g.beginPath(); g.arc(x0, Hc - 22 * d, 4.5 * d, 0, 6.283);
+      g.fillStyle = t < c2.hotUntil ? '#f2f2ef' : c2.on ? '#d6c28f' : '#3a3a38'; g.fill();
+      if (c2.id === cfg.clk) { g.strokeStyle = '#f2f2ef'; g.lineWidth = 1 * d; g.beginPath(); g.arc(x0, Hc - 22 * d, 9 * d, 0, 6.283); g.stroke(); }
       x0 -= 18 * d;
     }
     $('fpsBox').textContent = `${fps.toFixed(0)} fps` + TRACKERS.filter((x) => cfg.trk[x.id] && x.kind !== 'mot' && mode !== 'demo').map((x) => ` · ${x.id} ${x.ms.toFixed(0)} ms`).join('');
+  }
+
+  // The hand in fine lines. Depth comes from the world landmarks (metres around the hand, smaller z = nearer):
+  // a nearer bone is drawn wider and brighter, and bones are painted far to near. The palm is a thin tinted
+  // plate whose colour says which side faces the camera (warm = palm, cool = back of the hand); fingertips get a
+  // pad (palm side) or a nail ring (back side), and a halo when the finger points into the lens.
+  const trail = [];
+  function drawHand(g, h, px, d, ink, bold) {
+    const P = h.image.map(px), w = h.world || h.image, sd = h.world ? sideOf(h) : { back: true, facing: 0 };
+    const zs = w.map((p) => p[2]), zm = zs.reduce((a, b) => a + b, 0) / zs.length;
+    const near = (i) => clamp(-(zs[i] - zm) / 0.05, -1, 1);          // -1 far … +1 near
+    if (!bold) {
+      g.globalAlpha = 0.35; g.strokeStyle = '#a3a3a0'; g.lineWidth = 0.8 * d;
+      for (const [a, b] of K.L.BONES) { g.beginPath(); g.moveTo(...P[a]); g.lineTo(...P[b]); g.stroke(); }
+      g.globalAlpha = 1; return;
+    }
+    const sc = sd.back ? SIDE.back : SIDE.palm;
+    // the palm plate
+    const plate = [0, 1, 5, 9, 13, 17];
+    g.beginPath(); plate.forEach((i, k) => (k ? g.lineTo(...P[i]) : g.moveTo(...P[i]))); g.closePath();
+    g.globalAlpha = 0.10 + 0.14 * sd.facing; g.fillStyle = sc; g.fill();
+    g.globalAlpha = 0.7; g.strokeStyle = sc; g.lineWidth = 0.8 * d; g.setLineDash([1 * d, 2.5 * d]); g.stroke(); g.setLineDash([]);
+    // bones, far to near; a hairline dark under-stroke keeps them apart where they cross
+    const bones = K.L.BONES.slice().sort((p, q) => (zs[q[0]] + zs[q[1]]) - (zs[p[0]] + zs[p[1]]));
+    g.lineCap = 'round';
+    for (const [a, b] of bones) {
+      const k = (near(a) + near(b)) / 2, lw = (1.15 + 0.85 * k) * d;
+      g.globalAlpha = 0.85; g.strokeStyle = '#0f0f0f'; g.lineWidth = lw + 2 * d;
+      g.beginPath(); g.moveTo(...P[a]); g.lineTo(...P[b]); g.stroke();
+      g.globalAlpha = 0.5 + 0.5 * (k + 1) / 2; g.strokeStyle = ink; g.lineWidth = lw;
+      g.beginPath(); g.moveTo(...P[a]); g.lineTo(...P[b]); g.stroke();
+    }
+    // joints: small rings, a touch larger when near
+    for (let i = 0; i < 21; i++) {
+      if (i % 4 === 0 && i) continue;
+      const r = (1.6 + 0.8 * near(i)) * d;
+      g.globalAlpha = 0.6 + 0.3 * (near(i) + 1) / 2; g.fillStyle = '#0f0f0f'; g.strokeStyle = ink; g.lineWidth = 0.9 * d;
+      g.beginPath(); g.arc(P[i][0], P[i][1], r, 0, 6.283); g.fill(); g.stroke();
+    }
+    // fingertips: pad or nail, and the toward-the-lens halo
+    for (const tip of [4, 8, 12, 16, 20]) {
+      const dir = norm(sub(w[tip], w[tip - 1])), tow = clamp(-dir[2], 0, 1), r = (2.6 + 1.2 * near(tip)) * d;
+      g.globalAlpha = 1;
+      if (sd.back) { g.strokeStyle = SIDE.back; g.lineWidth = 1 * d; g.fillStyle = '#0f0f0f'; g.beginPath(); g.arc(P[tip][0], P[tip][1], r, 0, 6.283); g.fill(); g.stroke(); }
+      else { g.fillStyle = tip === 4 ? '#f2f2ef' : SIDE.palm; g.beginPath(); g.arc(P[tip][0], P[tip][1], r, 0, 6.283); g.fill(); }
+      if (tow > 0.45) {
+        g.globalAlpha = (tow - 0.45) / 0.55 * 0.8; g.strokeStyle = '#f2f2ef'; g.lineWidth = 0.8 * d;
+        g.beginPath(); g.arc(P[tip][0], P[tip][1], r + (4 + 7 * tow) * d, 0, 6.283); g.stroke();
+      }
+    }
+    g.globalAlpha = 1;
+  }
+  // the knob around the knuckles: a 270° scale of dots, the value lit, a pointer that turns with the hand
+  function drawKnobRing(g, c, d, t) {
+    const R = 46 * d, a0 = Math.PI * 0.75, span = Math.PI * 1.5, v = cfg.knob.value / 100;
+    for (let i = 0; i <= 40; i++) {
+      const a = a0 + span * i / 40, lit = i / 40 <= v + 1e-6;
+      g.fillStyle = lit ? (knob.held ? '#d4b48f' : '#a3a3a0') : 'rgba(230,230,227,.22)';
+      g.beginPath(); g.arc(c[0] + Math.cos(a) * R, c[1] + Math.sin(a) * R, (i % 10 ? 1.1 : 1.9) * d, 0, 6.283); g.fill();
+    }
+    const pa = a0 + span * v;
+    g.strokeStyle = knob.held ? '#f2f2ef' : '#7a7a77'; g.lineWidth = 1.2 * d;
+    g.beginPath(); g.moveTo(c[0] + Math.cos(pa) * (R - 9 * d), c[1] + Math.sin(pa) * (R - 9 * d)); g.lineTo(c[0] + Math.cos(pa) * (R + 6 * d), c[1] + Math.sin(pa) * (R + 6 * d)); g.stroke();
+    g.font = `600 ${12 * d}px "Cascadia Mono",Consolas,ui-monospace,monospace`; g.textAlign = 'center';
+    g.fillStyle = t - knob.tickAt < 120 ? '#f2f2ef' : knob.held ? '#d4b48f' : '#7a7a77';
+    g.fillText(String(knob.shown == null ? Math.round(cfg.knob.value) : knob.shown), c[0], c[1] + R + 20 * d);
+  }
+  function drawDial(t) {
+    const c = $('dial'), [Wc, Hc, d] = fit(c), g = c.getContext('2d');
+    g.clearRect(0, 0, Wc, Hc);
+    const cx = Wc / 2, cy = Hc * 0.52, R = Math.min(Wc, Hc) * 0.36, a0 = Math.PI * 0.75, span = Math.PI * 1.5, v = cfg.knob.value / 100;
+    const st = cfg.knob.step | 0, n = st ? 100 / st : 50;
+    for (let i = 0; i <= n; i++) {
+      const a = a0 + span * i / n, lit = i / n <= v + 1e-6, big = st ? true : i % 5 === 0;
+      g.fillStyle = lit ? '#d4b48f' : 'rgba(230,230,227,.24)';
+      g.beginPath(); g.arc(cx + Math.cos(a) * R, cy + Math.sin(a) * R, (big ? 2 : 1.2) * d, 0, 6.283); g.fill();
+    }
+    // the knob body: a ring of fine dots that turns with the hand's accumulated angle
+    const turn = knob.ang * Math.PI / 180;
+    for (let i = 0; i < 48; i++) { const a = turn + i * 6.283 / 48; g.fillStyle = 'rgba(230,230,227,.35)'; g.beginPath(); g.arc(cx + Math.cos(a) * R * 0.62, cy + Math.sin(a) * R * 0.62, 0.9 * d, 0, 6.283); g.fill(); }
+    const pa = a0 + span * v;
+    g.strokeStyle = knob.held ? '#f2f2ef' : '#7a7a77'; g.lineWidth = 1.5 * d;
+    g.beginPath(); g.moveTo(cx + Math.cos(pa) * R * 0.3, cy + Math.sin(pa) * R * 0.3); g.lineTo(cx + Math.cos(pa) * R * 0.86, cy + Math.sin(pa) * R * 0.86); g.stroke();
+    g.font = `600 ${22 * d}px "Cascadia Mono",Consolas,ui-monospace,monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = t - knob.tickAt < 120 ? '#ffffff' : knob.held ? '#d4b48f' : '#e6e6e3';
+    g.fillText(String(knob.shown == null ? Math.round(cfg.knob.value) : knob.shown), cx, cy);
+    g.font = `600 ${10 * d}px "Cascadia Mono",Consolas,ui-monospace,monospace`; g.fillStyle = '#7a7a77';
+    g.fillText(knob.held ? 'FOGVA' : 'ELENGEDVE', cx, cy + R * 0.32);
   }
 
   // ---------------- drawing: screen, targets, chart ----------------
@@ -511,14 +856,13 @@
   }
   function drawScreen(c, withTarget) {
     const [Wc, Hc, d] = fit(c), g = c.getContext('2d'), sx = Wc / W, sy = Hc / H;
-    g.fillStyle = '#0A2A3A'; g.fillRect(0, 0, Wc, Hc);
-    g.strokeStyle = '#143A4D'; g.lineWidth = 1;
-    for (let x = 0; x <= W; x += 240) { g.beginPath(); g.moveTo(x * sx, 0); g.lineTo(x * sx, Hc); g.stroke(); }
-    for (let y = 0; y <= H; y += 270) { g.beginPath(); g.moveTo(0, y * sy); g.lineTo(Wc, y * sy); g.stroke(); }
+    g.fillStyle = '#0f0f0f'; g.fillRect(0, 0, Wc, Hc);
+    g.fillStyle = 'rgba(230,230,227,.16)';                      // a dot grid instead of lines
+    for (let x = 0; x <= W; x += 240) for (let y = 0; y <= H; y += 270) { g.beginPath(); g.arc(x * sx, y * sy, 1.2 * d, 0, 6.283); g.fill(); }
     if (withTarget && gym.target) {
-      const tg = gym.target; g.beginPath(); g.arc(tg.x * sx, tg.y * sy, tg.r * sx, 0, 6.283); g.fillStyle = 'rgba(255,92,122,.25)'; g.fill();
-      g.strokeStyle = '#FF5C7A'; g.lineWidth = 2 * d; g.stroke();
-      g.beginPath(); g.arc(tg.x * sx, tg.y * sy, tg.r * sx * 0.3, 0, 6.283); g.fillStyle = '#FF5C7A'; g.fill();
+      const tg = gym.target; g.beginPath(); g.arc(tg.x * sx, tg.y * sy, tg.r * sx, 0, 6.283); g.fillStyle = 'rgba(227,157,147,.12)'; g.fill();
+      g.strokeStyle = '#e39d93'; g.lineWidth = 1.2 * d; g.setLineDash([1.5 * d, 3 * d]); g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.arc(tg.x * sx, tg.y * sy, tg.r * sx * 0.22, 0, 6.283); g.fillStyle = '#e39d93'; g.fill();
     }
     for (const m of MAPPINGS) {
       const on = m.id === cfg.map;
@@ -526,7 +870,7 @@
       const x = m.x * sx, y = m.y * sy, k = (on ? 1.25 : 0.75) * d;
       g.globalAlpha = on ? 1 : 0.75;
       g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 18 * k); g.lineTo(x + 5 * k, y + 13.5 * k); g.lineTo(x + 12 * k, y + 13 * k); g.closePath();
-      g.fillStyle = m.color; g.fill(); g.strokeStyle = '#041019'; g.lineWidth = 1.2 * d; g.stroke();
+      g.fillStyle = m.color; g.fill(); g.strokeStyle = '#0f0f0f'; g.lineWidth = 1.2 * d; g.stroke();
       g.globalAlpha = 1;
     }
   }
@@ -540,14 +884,14 @@
     const tEnd = rawTrace.length ? rawTrace[rawTrace.length - 1][0] : 0;
     const X = (t) => Wc - (tEnd - t) / 3000 * Wc, Y = (v) => Hc - (v - lo) / (hi - lo) * Hc;
     const line = (tr, col, w) => { if (tr.length < 2) return; g.strokeStyle = col; g.lineWidth = w * d; g.beginPath(); tr.forEach(([t, v], i) => (i ? g.lineTo(X(t), Y(v)) : g.moveTo(X(t), Y(v)))); g.stroke(); };
-    line(rawTrace, 'rgba(220,239,244,.35)', 1);
+    line(rawTrace, 'rgba(230,230,227,.3)', 1);
     for (const f of FILTERS) if (f.id !== 'raw') line(f.trace, f.color, f.id === cfg.flt ? 2.5 : 1.2);
   }
 
   // ---------------- the channel strips ----------------
   function strip(list, sel, val, key) {
     return list.map((m, i) => `<div class="strip${m.id === sel ? ' on' : ''}" data-k="${key}" data-id="${m.id}" role="button" tabindex="0">
-      <span class="sw" style="background:${m.color || ['#3FE0D0', '#4FA8FF', '#F2B33D', '#A98BFF', '#FF5C7A', '#3FE08A'][i % 6]}"></span>
+      <span class="sw" style="background:${m.color || PAL[i % PAL.length]}"></span>
       <span><b>${esc(m.name)}</b><small>${esc(m.desc)}</small></span><span class="val" id="v-${key}-${m.id}">${val ? val(m) : ''}</span></div>`).join('');
   }
   function renderTrk() {
@@ -560,17 +904,41 @@
     $('fltList').innerHTML = strip(FILTERS, cfg.flt, null, 'flt');
     $('mapList').innerHTML = strip(MAPPINGS, cfg.map, null, 'map');
     $('clkList').innerHTML = strip(CLICKS, cfg.clk, null, 'clk');
-    renderTeach(); renderRes();
+    $('gripList').innerHTML = strip(GRIPS, cfg.knob.grip, null, 'grip');
+    $('rollList').innerHTML = strip(ROLLS, cfg.knob.roll, null, 'roll');
+    $('matchList').innerHTML = strip(MATCHERS, cfg.mot.match, null, 'match');
+    renderTeach(); renderRes(); renderMotUI(); renderMotLog();
+  }
+  function renderMotUI() {
+    $('mTpl').innerHTML = cfg.motions.map((m, i) => `<div class="strip" style="cursor:default"><span class="sw" style="background:${PAL[(i + 1) % PAL.length]}"></span>
+      <span><b>${esc(m.name)}</b><small>${m.samples.length} minta · átlag ${Math.round(m.samples.reduce((a, x) => a + x.dur, 0) / m.samples.length)} ms${m.speed ? ' · a sebesség számít' : ''}</small></span>
+      <span class="val"><button class="x" data-mdel="${i}" aria-label="Törlés">törlés</button></span></div>`).join('') || '<p class="note">Még nincs saját mozdulat.</p>';
+    $('mBuiltin').checked = cfg.mot.builtin;
+    $('bMTeach').textContent = seg.teach ? 'Várom a mozdulatot…' : 'Tanítás';
+  }
+  function renderMotLog() {
+    const now = performance.now();
+    $('mLog').innerHTML = motLog.map((e) => `<tr class="${now - e.t < 1500 ? 'fresh' : ''}"><td><b>${esc(e.name)}</b><br><small style="color:var(--faint)">${esc(e.how)}${e.others ? ' · többiek: ' + e.others.map(esc).join(', ') : ''}</small></td>
+      <td class="n">${e.dur ? Math.round(e.dur) + ' ms' : ''}</td><td class="n">${esc(e.size)}</td><td class="n">${esc(e.speed)}${e.amt !== '' && e.amt != null ? '<br>' + esc(e.amt) : ''}</td><td class="n">${e.dist == null ? '' : e.dist.toFixed(2)}</td></tr>`).join('') ||
+      '<tr><td colspan="5" style="color:var(--faint)">Mozdíts a kezeden, majd állj meg.</td></tr>';
+    if (motLog[0]) { $('mLast').textContent = motLog[0].name.length > 14 ? motLog[0].name.slice(0, 13) + '…' : motLog[0].name; $('mAmt').textContent = motLog[0].amt || '—'; }
   }
   function renderLive() {
     const act = CLASSIFIERS.find((c) => c.id === cfg.pose);
     for (const c of CLASSIFIERS) {
       const el = $(`v-pose-${c.id}`); if (!el) continue;
       const lab = c.last.label, agree = lab === act.last.label;
-      el.innerHTML = `<big>${esc(K.POSE_HU[lab] || lab)}</big><small>${(c.hist.length / 5).toFixed(1)}/s villog · ${c.id === act.id ? 'kiválasztott' : agree ? 'egyetért' : 'eltér'}</small>`;
+      el.innerHTML = `<big>${esc(POSE_NAME(lab))}</big><small>${(c.hist.length / 5).toFixed(1)}/s villog · ${c.id === act.id ? 'kiválasztott' : agree ? 'egyetért' : 'eltér'}</small>`;
     }
     for (const f of FILTERS) { const el = $(`v-flt-${f.id}`); if (el) el.innerHTML = `<big>${f.noise.toFixed(2)}</big><small>zaj · késés ${f.lag.toFixed(1)}</small>`; }
     for (const m of MAPPINGS) { const el = $(`v-map-${m.id}`); if (el) el.innerHTML = `<small>${Math.round(m.x)}, ${Math.round(m.y)}</small>`; }
+    for (const r of ROLLS) { const el = $(`v-roll-${r.id}`); if (el) el.innerHTML = `<big>${(r.acc * 180 / Math.PI).toFixed(0)}°</big><small>összesen</small>`; }
+    for (const gm of GRIPS) { const el = $(`v-grip-${gm.id}`); if (el) { const on = lastF && (gm.id === cfg.knob.grip ? gripNow(lastF, CLASSIFIERS.find((c) => c.id === cfg.pose).last.label) : gm.test ? gm.test(lastF) : false); el.innerHTML = `<span class="lamp${on ? ' hot' : ''}"></span>`; } }
+    for (const m of MATCHERS) { const el = $(`v-match-${m.id}`); if (el) el.innerHTML = `<big>${esc(m.last ? (m.last.name === '?' ? '?' : m.last.name) : '—')}</big><small>${m.last && m.id !== 'dir' ? 'eltérés ' + m.last.d.toFixed(2) : ''}</small>`; }
+    $('kVal').textContent = knob.shown == null ? Math.round(cfg.knob.value) : knob.shown;
+    $('kAng').textContent = `${knob.ang.toFixed(0)}°`; $('kVel').textContent = `${knob.vel.toFixed(0)}°/s`; $('kHold').textContent = knob.held ? 'fogva' : knob.cand ? 'fog…' : '—';
+    $('mEn').textContent = seg.en.toFixed(2); $('mSt').textContent = seg.teach ? (seg.on ? 'tanul…' : 'tanítás') : seg.on ? 'mozdul' : 'vár';
+    if (performance.now() - (motLog[0] ? motLog[0].t : 0) < 1600) renderMotLog();
     const now = performance.now();
     for (const c of CLICKS) {
       const el = $(`v-clk-${c.id}`);
@@ -578,7 +946,7 @@
     }
   }
   function renderTeach() {
-    $('teach').innerHTML = POSES.map((p) => `<button data-teach="${p}" class="${teach.label === p ? 'rec' : ''}">${esc(K.POSE_HU[p])}<br><small>${(cfg.knn[p] || []).length} minta</small></button>`).join('');
+    $('teach').innerHTML = POSES.map((p) => `<button data-teach="${p}" class="${teach.label === p ? 'rec' : ''}">${esc(POSE_NAME(p))}<br><small>${(cfg.knn[p] || []).length} minta</small></button>`).join('');
     $('teachN').textContent = Object.values(cfg.knn).reduce((a, v) => a + v.length, 0) + ' minta összesen';
   }
   function renderRes() {
@@ -594,7 +962,13 @@
   }));
   document.addEventListener('click', (e) => {
     const s = e.target.closest('.strip[data-k]');
-    if (s) { cfg[s.dataset.k] = s.dataset.id; save(); renderStatic(); return; }
+    if (s) {
+      const k = s.dataset.k;
+      if (k === 'grip' || k === 'roll') cfg.knob[k] = s.dataset.id; else if (k === 'match') cfg.mot.match = s.dataset.id; else cfg[k] = s.dataset.id;
+      save(); renderStatic(); return;
+    }
+    const md = e.target.closest('[data-mdel]');
+    if (md) { cfg.motions.splice(+md.dataset.mdel, 1); save(); renderMotUI(); return; }
     const tb = e.target.closest('[data-teach]');
     if (tb) { if (!lastF) { $('teachN').textContent = 'Előbb legyen kéz a képen.'; return; } teach.label = tb.dataset.teach; teach.until = performance.now() + 1500; renderTeach(); return; }
     const go = e.target.closest('[data-go],[data-src]');
@@ -616,6 +990,20 @@
   $('sSpd').value = cfg.speed; spd(); $('sSpd').addEventListener('input', () => { cfg.speed = Number($('sSpd').value); spd(); save(); });
   $('bCenter').addEventListener('click', () => { for (const m of MAPPINGS) { m.x = W / 2; m.y = H / 2; m.neutral = null; } });
   $('bTeachX').addEventListener('click', () => { cfg.knn = {}; save(); renderTeach(); });
+  const sideTx = () => { $('bSide').textContent = cfg.side === 'flip' ? 'oldal: csere' : 'oldal: auto'; };
+  sideTx(); $('bSide').addEventListener('click', () => { cfg.side = cfg.side === 'flip' ? 'auto' : 'flip'; sideTx(); save(); });
+  const kUi = () => { $('kSensV').textContent = `${Number(cfg.knob.sens).toFixed(2)} / fok`; $('kAccV').textContent = cfg.knob.acc ? `${cfg.knob.acc}×` : 'ki'; };
+  $('kSens').value = cfg.knob.sens; $('kAcc').value = cfg.knob.acc; $('kStep').value = String(cfg.knob.step); kUi();
+  $('kSens').addEventListener('input', () => { cfg.knob.sens = Number($('kSens').value); kUi(); save(); });
+  $('kAcc').addEventListener('input', () => { cfg.knob.acc = Number($('kAcc').value); kUi(); save(); });
+  $('kStep').addEventListener('change', () => { cfg.knob.step = Number($('kStep').value); save(); });
+  $('mBuiltin').addEventListener('change', () => { cfg.mot.builtin = $('mBuiltin').checked; save(); });
+  $('bMTeach').addEventListener('click', () => {
+    if (seg.teach) { seg.teach = null; renderMotUI(); return; }
+    const name = $('mName').value.trim();
+    if (!name) { $('mName').focus(); $('mName').placeholder = 'előbb adj nevet'; return; }
+    seg.teach = { name, speed: $('mSpeed').checked }; renderMotUI();
+  });
   $('bGym').addEventListener('click', () => {
     if (gym.on) { gym.on = false; gym.target = null; $('bGym').textContent = 'Indítás'; $('gymTx').textContent = 'megszakítva'; return; }
     if (mode === 'idle') { $('gymTx').textContent = 'Előbb indíts egy forrást (kamera, videó vagy bemutató).'; return; }
@@ -631,5 +1019,6 @@
   window.addEventListener('resize', () => { if (mode === 'idle') { drawScreen($('scr'), false); } });
 
   renderStatic(); setSeg(); drawScreen($('scr'), false);
+  window.__kezjelTester = { knob, ROLLS, motLog, seg, cfg: () => cfg };   // for the headless checks
   if (location.hash === '#demo') startDemo();
 }

@@ -23,7 +23,8 @@ function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) 
  * opts.thumb: 'out' | 'tucked'; opts.pinch: 0..1 thumb tip to index tip; opts.pinch2: 0..1 to middle tip;
  * opts.thumbSide: 0..1 thumb tip onto the side of the index (a thumb tap).
  * opts.pos: hand centre in camera space (m), default [0, 0.05, 0.38]; opts.pitch: fingers' tilt (deg),
- * 0 = pointing straight at the camera.
+ * 0 = pointing straight at the camera; opts.roll: turn about the hand's own forward axis (deg), as when
+ * twisting a knob; positive = clockwise as the camera sees it.
  */
 function hand(opts = {}) {
   const curl = opts.curl || [10, 10, 10, 10];
@@ -56,7 +57,12 @@ function hand(opts = {}) {
   L[2] = lerp(cmc, tip, 0.4); L[2][0] -= 0.008;
   L[3] = lerp(cmc, tip, 0.72); L[3][0] -= 0.004;
   L[4] = tip;
-  // Pitch the whole hand about x, then centre on its mean.
+  // Roll about the forward axis (only when asked, so older fixtures stay bit-identical), pitch about x,
+  // then centre on its mean.
+  if (opts.roll) {
+    const r = (opts.roll * Math.PI) / 180, cr = Math.cos(r), sr = Math.sin(r);
+    for (let i = 0; i < 21; i++) { const [x, y, z] = L[i]; L[i] = [x * cr - y * sr, x * sr + y * cr, z]; }
+  }
   const c = Math.cos(pitch), s = Math.sin(pitch);
   const R = L.map(([x, y, z]) => [x, y * c - z * s, y * s + z * c]);
   const mean = R.reduce((a, p) => add(a, scale(p, 1 / 21)), [0, 0, 0]);
@@ -80,6 +86,7 @@ const POSES = {
   pinch: { curl: [28, 85, 85, 85], pinch: 1 },
   pinchRelaxed: { curl: [25, 12, 12, 12], pinch: 1 },
   pinch2: { curl: [10, 30, 85, 85], pinch2: 1 },
+  knob: { curl: [46, 50, 54, 58], pinch: 0.55 },     // grabbing a knob: fingers half bent, thumb opposed
 };
 
 const api = { hand, frame, POSES, FOCAL };
