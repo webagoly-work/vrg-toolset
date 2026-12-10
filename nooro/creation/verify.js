@@ -89,13 +89,23 @@ async function main() {
       [half(W.w2.slice(2)), '07-strands'], [0.62, '08-formed-spinning'], [0.9, '09-sifting-back']]) {
       await ev(`window.__cast.age=window.__cast.dur*${f};1`); await sleep(350); await shot(name);
     }
+    // a close miss: the meant stages run as far as the miss reaches, then the sand falls and the event ends early
+    const miss = await ev(`(()=>{const N=window.__nooro,e=window.__cast;N.crShape(e,{miss:true,key:'s:spiral~.-.cw.even.even;w:',
+      hint:{gestures:['spiral'],formsTo:.62,form:'spiral',motion:'rise',stages:['swirl','lift']}});e.age=e.dur*e.w3[2]*.9;return {w0:e.w0,w3:e.w3,end:e.end}})()`);
+    await sleep(350); await shot('09b-close-miss-forming');
+    await ev(`window.__cast.age=window.__cast.dur*(window.__cast.w3[2]+.05);1`); await sleep(350); await shot('09c-close-miss-falls');
+    check('a close miss forms part of what was meant (the lift is cut short), falls, and ends early', miss.w3[2] > miss.w0[2] && miss.w3[2] < miss.w0[3] && miss.end < 0.47 && miss.w3[0] === 9, miss);
+    await ev(`window.__cast.age=window.__cast.dur*(window.__cast.end+.01);1`); await sleep(300);
+    check('after its fall the miss is gone', (await state()).ev === 0);
+    await mouse(ring(640, 520, 120)); await sleep(1400);
+    await ev(`(()=>{const e=window.__nooro.CR.ev.find(e=>e.res);window.__cast=e;return 1})()`);
     await ev(`window.__cast.age=window.__cast.dur*1.01;1`); await sleep(300);
     check('at the end of its life the cast is gone (grains again)', (await state()).ev === 0);
 
     // --- the same ring again: the same result, known, not logged twice
     await mouse(ring(640, 520, 120)); await sleep(1400);
     const s3 = await state();
-    check('the same stroke again gives the same result, marked known, not logged twice', s3.last && s3.last.key === s2.last.key && !s3.last.first && s3.journal === 1, s3.last);
+    check('the same stroke again (a third time) gives the same result, marked known, not logged twice', s3.last && s3.last.key === s2.last.key && !s3.last.first && s3.journal === 1, s3.last);
 
     // --- two strokes in one cast
     await mouse(line(500, 600, 780, 600)); await sleep(400); await mouse(ring(640, 480, 90)); await sleep(1400);

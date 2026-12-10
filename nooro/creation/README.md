@@ -1,4 +1,4 @@
-# Nooro: the creation engine, stage 1 (module, no page yet)
+# Nooro: the creation engine, stage 1 (modules, and Cast in the realm)
 
 Stage 1 of `nooro/CREATION-ENGINE.md` as plain JavaScript modules that run in Node and, unchanged, in a page
 (each is a UMD-style module: `require` in Node, a global `NooroGesture` / `NooroWords` / `NooroGenerator` in the
@@ -13,10 +13,14 @@ browser). No network, no libraries, no model. A cast is a sequence of strokes an
 | `lexicon.json` | `{ format: "nooro-lexicon", version: 1 }`. 422 hand-tagged words over 65 meaning tags (motion, form, feel, realm). `thing` marks a concrete noun and weighs little. |
 | `generator.js` | The seeded generator. It reads the strokes into tokens and the words into meanings, builds a key and one feature vector, hashes the vector with SimHash (Charikar 2002), and picks each slot of the result from its own band of seed bits. Results are kept by key. |
 | `results.json` | `{ format: "nooro-results", version: 1 }`. The result grammar: form (shape), accent (pattern), arrangement, scale, forming order, motion and tint, each with its own seed bits. It also holds the canonical forming order and what each stage means. |
-| `test.js` | 64 checks: recognition, quality, words, and every rule of the generator. |
+| `inline.js` | Copies the three modules and three data files into `nooro/index.html` (between the `creation` markers); `--check` says whether the page's copy is current. Run it after changing a module. |
+| `verify.js` | Drives Cast mode (G) in the page in headless Edge/Chrome with mouse, keyboard and touch (24 checks, screenshots in `docs/night-review/nooro/shots-creation`). |
+| `test.js` | 66 checks: recognition, quality, words, every rule of the generator, and the page's inline copy. |
 
 ```
 node nooro/creation/test.js          # exit 1 when a check fails (about 4 s)
+node nooro/creation/inline.js        # after changing a module: copy it into the page
+node nooro/creation/verify.js        # the page in a headless browser (about a minute)
 ```
 
 ## Using it

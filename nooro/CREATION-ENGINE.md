@@ -49,10 +49,10 @@ Open before any building: the "will" session (what the traveller wants, how inte
 whether creation costs something (dream strain already exists). *(Still open. Stage 1 below was built as a module
 anyway, at a part's request, 2026-12-10: the gesture set is data and a starting set, so none of these is settled.)*
 
-## What exists now (stage 1, 2026-12-10, no page yet)
+## What exists now (stage 1, 2026-12-10)
 
 `nooro/creation/` (see its README): the recogniser, the words and the seeded generator, as plain modules with
-64 checks (`node nooro/creation/test.js`).
+66 checks (`node nooro/creation/test.js`), and **in the realm** as Cast mode (key **G**; see *In the page* below).
 
 - **Strokes.** `gesture.js` is a $P point-cloud recogniser (Vatavu, Anthony, Wobbrock 2012), written from the paper.
   It reads the seven base strokes from `gestures.json` (line, arc, ring, spiral, zigzag, wave, point), including
@@ -74,6 +74,28 @@ anyway, at a part's request, 2026-12-10: the gesture set is data and a starting 
   inputs give related results (about 78% of slots shared against about 20%). A close miss gives a hint: the sand
   forms the first stages of what was meant, then falls.
 
+### In the page: Cast (G)
+
+`nooro/index.html` carries the modules inline (copied by `nooro/creation/inline.js`; `test.js` checks the copy byte
+for byte and that it casts what the modules cast), so the realm stays one offline file. **G** (or the Cast button)
+turns Cast on and pauses the drift:
+
+- A drag on the screen is a **stroke**. Grains of chroma sand follow it on the dunes (a faint coloured ribbon; the
+  rest stir in the sand beneath it). A stroke over the sky lands on a wall ahead.
+- A small field takes **words**. Strokes cast on release, after a short pause (0.9 s) in which a further stroke joins
+  the same cast; Enter in the field casts the words (with any strokes picked with the seven small stroke buttons,
+  the keyboard way to cast a stroke).
+- A **find** forms where it was drawn, through its result's forming order laid on its life: the swirl (water-like,
+  the chroma water), the lift or the sink, soft shapes around it, the accent filled into moulds, strands from the
+  sand to the form. Then it moves as its motion says (at its tempo; small and slow under reduced motion) and sifts
+  back into grains, details first. Form, accent, arrangement, scale and tint all show.
+- A **close miss** forms as far as the miss reaches and falls; the hint names the form it began and the gesture the
+  stroke wanted to be.
+- A new find goes into the **Journal** as a recipe (*recipe: ring ↻ firm + "river"*); the finds are kept in
+  `localStorage` (`nooro.creations`, the `nooro-creations` format), so a cast comes back the same. A known cast is
+  marked known and not logged again.
+- Esc or G leaves. `node nooro/creation/verify.js` drives it in a headless browser with mouse, keyboard and touch.
+
 Open, from building it (none decided):
 - Whether a gesture or word should **lean** toward its look-alike result (a spiral toward swirling forms). As built,
   results are found, not chosen; the question is with the Founder (night questions, 2026-12-10).
@@ -83,3 +105,6 @@ Open, from building it (none decided):
 - **Whose cache:** one per traveller, or one shared like Infinite Craft's, with a first-discovery mark in the sand.
 - Words in **Hungarian** (or any language other than English), and spoken words.
 - Whether a close miss **costs** anything (it ties to the open cost question above).
+- From the page: whether a cast should add **dream strain** (the Create knots do); how long the pause before a cast
+  should be (0.9 s now); whether a find should stay in the world rather than sift back; the **name** (Cast, since the
+  realm already has a Create button for knots; asked, 2026-12-10).
