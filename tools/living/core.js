@@ -23,7 +23,7 @@
 //   ground, and through walls); an edit sends a pulse from the edited file to every file that imports it.
 // Reading aids (P5): sediment (every hour what lives leaves a faint layer, so a night has a visible history), and a
 //   reader shared by both screens: a seismograph (events a minute), captions in Hungarian, and what happened lately in
-//   a place (the phone's tap).
+//   a place (the phone's tap). The file in focus (tools/living/outline.js) gets a blinking frame around its building.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.LivingCore = factory();
@@ -109,7 +109,8 @@
     let Chan;                                   // P4: 1 on a channel cell
     let Sed;                                    // P5: sediment, 0..1
     const pulses = [];
-    let fileCell = [], importers = [];          // per island: building -> its centre cell, building -> who imports it
+    let fileCell = [], fileBox = [], importers = [];
+    let focus = null;                           // the framed building: [x0, y0, x1, y1] in cells          // per island: building -> its centre cell, building -> who imports it
     let frame = 0;
 
     f.resize = function (w2, h2) {
@@ -179,7 +180,8 @@
     }
     function channels(s, k, R0, box, cell) {
       const files = s.files || [], links = s.links || [];
-      fileCell[k] = files.map((fl) => { const [x0, y0, x1, y1] = box(fl); return [(x0 + x1) >> 1, (y0 + y1) >> 1]; });
+      fileBox[k] = files.map((fl) => box(fl));
+      fileCell[k] = fileBox[k].map(([x0, y0, x1, y1]) => [(x0 + x1) >> 1, (y0 + y1) >> 1]);
       importers[k] = new Map();
       for (const [a, b] of links) { if (!importers[k].has(b)) importers[k].set(b, []); importers[k].get(b).push(a); }
       if (!links.length) return;
@@ -216,6 +218,9 @@
       if (pulses.length > 200) pulses.splice(0, pulses.length - 200);
     }
     f.pulses = () => pulses;
+    // frame a building ({i, f}) or nothing (null)
+    f.setFocus = function (p) { const b = p && fileBox[p.i] && fileBox[p.i][p.f]; focus = b ? [b[0] - 1, b[1] - 1, b[2] + 1, b[3] + 1] : null; };
+    f.focus = () => focus;
 
     // ---- P5 ----
     f.settle = function () { for (let i = 0, n = f.W * f.H; i < n; i++) if (Live[i] || O[i]) Sed[i] = Math.min(1, Sed[i] + 0.3); };
@@ -425,6 +430,10 @@
       return walkAt.get(i);
     }
     f.colorAt = function (i) {
+      if (focus && (frame >> 3) % 2 === 0) {
+        const x = i % f.W, y = (i / f.W) | 0, [x0, y0, x1, y1] = focus;
+        if ((x === x0 || x === x1) && y >= y0 && y <= y1 || (y === y0 || y === y1) && x >= x0 && x <= x1) return [248, 248, 248];
+      }
       const wk = walkers.length || pulses.length ? walkerAt(i) : null;
       if (wk && wk.pulse) return [136, 232, 248];
       if (wk) { const v = wk.idle > IDLE_DIM ? 0.55 : 1; return [Math.round(Math.min(255, wk.rgb[0] * 0.5 + 128) * v) & 0xf8, Math.round(Math.min(255, wk.rgb[1] * 0.5 + 128) * v) & 0xf8, Math.round(Math.min(255, wk.rgb[2] * 0.5 + 128) * v) & 0xf8]; }

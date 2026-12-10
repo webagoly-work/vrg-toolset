@@ -22,7 +22,7 @@
 //                                                  no terminal picture, --no-labels: no source names, --token <t>,
 //                                                  --bind 127.0.0.1: this PC only, for a tunnel; docs/living/PHONE-STREAM.md)
 //   options: --window 120 (minutes a transcript stays watched), --repo <path> (extra repos), --fps 10, --ascii,
-//            --no-captions (start with captions off; the c key toggles them), --no-map (the plain field, no islands), --rebuild-map (rescan now; the map is cached in ~/.vrg-living)
+//            --no-captions (start with captions off; the c key toggles them), --no-outline (no file outline; key v), --no-map (the plain field, no islands), --rebuild-map (rescan now; the map is cached in ~/.vrg-living)
 // Reads only. Source is ASCII; block characters are written as \u escapes and only to a VT-capable terminal.
 'use strict';
 const fs = require('fs');
@@ -67,7 +67,8 @@ function lane(key, label) {
 const queue = [];             // events with t (ms), lane, kind, spot
 // where: the file or folder the event is about (a file for an edit or a read, the working folder otherwise): it decides
 // where the event lands on the map (map.js createLocator)
-function emit(t, laneK, label, kind, spot, where) { queue.push({ t, lane: lane(laneK, label), kind, spot: spot || '', where: where || '' }); }
+// extra: { needle } the new text of an edit, { line } where a read starts (the file outline finds the function by them)
+function emit(t, laneK, label, kind, spot, where, extra) { queue.push(Object.assign({ t, lane: lane(laneK, label), kind, spot: spot || '', where: where || '' }, extra)); }
 
 const tails = new Map();      // file -> { pos, parse, partial }
 function tailFile(file, parse, fromStart) {
@@ -108,9 +109,9 @@ function parseClaude(ln, file) {
       if (c.type === 'tool_use') {
         const n = c.name || ''; const inp = c.input || {};
         const fp = inp.file_path || inp.path || inp.notebook_path || '';
-        if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(n)) emit(t, key, label, 'edit', fp, fp || j.cwd);
+        if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(n)) emit(t, key, label, 'edit', fp, fp || j.cwd, { needle: String(inp.new_string || (inp.edits && inp.edits[0] && inp.edits[0].new_string) || inp.content || '').slice(0, 2000) });
         else if (/^(Bash|PowerShell)$/.test(n)) emit(t, key, label, /git\s+commit/.test(inp.command || '') ? 'commit' : 'cmd', String(inp.command || '').slice(0, 40), j.cwd);
-        else if (/^(Read|Grep|Glob)$/.test(n)) emit(t, key, label, 'read', fp || inp.pattern || '', fp || j.cwd);
+        else if (/^(Read|Grep|Glob)$/.test(n)) emit(t, key, label, 'read', fp || inp.pattern || '', fp || j.cwd, { line: +inp.offset || 0 });
         else if (/^(Agent|Task)$/.test(n)) emit(t, key, label, 'spawn', inp.description || '', j.cwd);
         else emit(t, key, label, 'tool', n, j.cwd);
       } else if (c.type === 'text' && c.text) emit(t, key, label, 'text', '', j.cwd);
@@ -226,6 +227,40 @@ function inject(ev) {
   ev.lane.last = Math.max(ev.lane.last, ev.t); ev.lane.lastKind = ev.kind; ev.lane.lastSpot = ev.spot; ev.lane.count++;
   broadcast(ev, spotHash, pos);
   reader.note(ev.t, ev.lane, ev.kind, shortWhere(ev.where), pos);
+  if (OUTLINE && focus.note(ev, pos)) { olDirty = true; if (field && !HEADLESS) field.setFocus(pos && pos.f != null ? pos : null); }
+}
+// ---------- the file outline (tools/living/outline.js): a hot file's functions, the edited one glowing ----------
+const Outline = require('./outline.js');
+const focus = Outline.createFocus();
+let OUTLINE = !opt('no-outline', false);           // the v key turns the panel on and off
+let olDirty = false, olShown = null;
+const PANEL_W = 38;
+// panel cells for the picture: index -> [char, level, fg, bg]
+function outlineCells(at, rows) {
+  const st = focus.state(simNow());
+  if (field && !HEADLESS && st !== olShown) { if (!st) field.setFocus(null); olShown = st; }
+  if (!st || !OUTLINE || W < PANEL_W + 20 || rows < 8) return;
+  const t = simNow(), x0 = W - PANEL_W - 1, bg = [16, 16, 22];
+  const put = (y, x, text, fg) => { for (let k = 0; k < text.length && x + k < W - 1; k++) at.set(y * W + x + k, [text[k], 2, fg, bg]); };
+  const blank = (y) => put(y, x0, ' '.repeat(PANEL_W), [0, 0, 0]);
+  const rowsAvail = rows - 3;
+  const ol = st.ol, max = Math.max(...ol.rows.map((r) => r.end - r.line + 1), 1);
+  let top = 0, hot = -1, hotT = 0;
+  ol.rows.forEach((_, k) => { const g = focus.glowOf(k, t); if (g > hotT) { hotT = g; hot = k; } });
+  if (ol.rows.length > rowsAvail) top = Math.max(0, Math.min(ol.rows.length - rowsAvail, (hot < 0 ? 0 : hot) - (rowsAvail >> 1)));
+  blank(1); put(1, x0 + 1, ('v\u00e1zlat \u00b7 ' + path.basename(st.file) + ' \u00b7 ' + ol.lines + ' sor').slice(0, PANEL_W - 2), [235, 235, 245]);
+  const shown = ol.rows.slice(top, top + rowsAvail);
+  shown.forEach((r, j) => {
+    const k = top + j, y = 2 + j, g = focus.glowOf(k, t), gl = st.glow.get(k);
+    blank(y);
+    const bar = Math.max(1, Math.round((r.end - r.line + 1) / max * 8));
+    const name = ('  '.repeat(r.depth) + r.name).slice(0, PANEL_W - 13).padEnd(PANEL_W - 13);
+    let fg = [120, 120, 135];
+    if (g > 0 && gl) { const c = hsv(gl.lane.hue, 0.75, 1); fg = c.map((v, n) => Math.round(fg[n] + (v - fg[n]) * g)); }
+    put(y, x0 + 1, name, fg);
+    put(y, x0 + PANEL_W - 12, (ASCII ? '='.repeat(bar) : '\u2584'.repeat(bar)).padEnd(9) + (g > 0 ? (ASCII ? '<' : '\u25c0') : ' '), fg);
+  });
+  blank(2 + shown.length);
 }
 // ---------- reading aids (P5): seismograph and captions in the footer, sediment every hour ----------
 const reader = Core.createReader();
@@ -288,6 +323,14 @@ function metaMsg() {
 // lets only paired phones through and marks what it forwards with x-vrg-via: relay. Such a request needs no token when it
 // comes from this PC itself and carries no Cloudflare header (a tunnel also connects from this PC, but adds cf-*): a
 // phone on the Wi-Fi cannot fake it, because it does not come from 127.0.0.1.
+// the outline for the phone: line spans, depths and (with labels) names; never the code
+function olMsg() {
+  const st = focus.state(simNow());
+  if (!st || !OUTLINE) return null;
+  return { p: st.pos && st.pos.f != null ? [st.pos.i, st.pos.f] : null, file: LABELS ? path.basename(st.file) : '', lines: st.ol.lines,
+    rows: st.ol.rows.map((r) => LABELS ? [r.line, r.end, r.depth, r.name] : [r.line, r.end, r.depth]),
+    glow: [...st.glow.entries()].map(([k, g]) => [k, laneId(g.lane), g.t]) };
+}
 function viaRelay(req) {
   const a = String(req.socket.remoteAddress || '');
   const local = a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
@@ -311,6 +354,7 @@ function startServer() {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache, no-transform', connection: 'keep-alive', 'x-accel-buffering': 'no' });
       res.write('retry: 3000\n\n');
       if (MAP) sse(res, { map: MapLib.forPhone(MAP, LABELS) });
+      sse(res, { ol: olMsg() });
       sse(res, Object.assign(metaMsg(), { warm: ring }));
       clients.add(res); req.on('close', () => clients.delete(res));
       return;
@@ -326,6 +370,13 @@ function startServer() {
     process.stderr.write('living: phone stream on\n' + urls.map((x) => '  ' + x + '\n').join(''));
   });
   setInterval(() => { const m = metaMsg(); for (const c of clients) sse(c, m); }, 3000);
+  let olSent = null;
+  setInterval(() => {                               // the outline: when it changed, or once it is gone
+    const st = focus.state(simNow());
+    if (!olDirty && st === olSent) return;
+    olDirty = false; olSent = st;
+    const m = { ol: olMsg() }; for (const c of clients) sse(c, m);
+  }, 1000);
 }
 
 // the legend (Hungarian): the signs, then the ground types
@@ -364,6 +415,7 @@ function footerRows(cols) {
 // the map's names (islands bright, districts dim) as characters over the picture: character cell -> [char, level]
 function labelCells(rows) {
   const at = new Map();
+  outlineCells(at, rows);
   if (!field || !MAP) return at;
   for (const l of field.labels()) {
     const row = Math.floor(l.y / 2); if (row < 0 || row >= rows) continue;
@@ -396,13 +448,13 @@ function render() {
     for (let x = 0; x < W; x++) {
       const top = colorAt(2 * y * W + x), bot = colorAt((2 * y + 1) * W + x);
       const lab = labels.get(y * W + x);
-      const key = (lab ? 'L' + lab[0] + lab[1] : '') + top.join(',') + ';' + bot.join(',');
+      const key = (lab ? 'L' + lab[0] + lab[1] + (lab[2] || '') : '') + top.join(',') + ';' + bot.join(',');
       cur[y * W + x] = key;
       if (prev && prev[y * W + x] === key) continue;
       if (lastPos !== x - 1) out += `\x1b[${y + 1};${x + 1}H`;
       if (lab) {
-        const bg = [(top[0] + bot[0]) >> 1, (top[1] + bot[1]) >> 1, (top[2] + bot[2]) >> 1];
-        const fg = lab[1] === 0 ? [235, 235, 245] : [150, 150, 165];
+        const bg = lab[3] || [(top[0] + bot[0]) >> 1, (top[1] + bot[1]) >> 1, (top[2] + bot[2]) >> 1];
+        const fg = lab[2] || (lab[1] === 0 ? [235, 235, 245] : [150, 150, 165]);
         out += `\x1b[38;2;${fg[0]};${fg[1]};${fg[2]}m\x1b[48;2;${bg[0]};${bg[1]};${bg[2]}m${lab[1] === 0 ? '\x1b[1m' : ''}${lab[0]}\x1b[22m`;
       } else out += `\x1b[38;2;${top[0]};${top[1]};${top[2]}m\x1b[48;2;${bot[0]};${bot[1]};${bot[2]}m\u2580`;
       lastPos = x;
@@ -447,7 +499,7 @@ function main() {
   w.write('\x1b[?1049h\x1b[?25l\x1b[2J');
   const bye = () => { w.write('\x1b[0m\x1b[?25h\x1b[?1049l'); process.exit(0); };
   process.on('SIGINT', bye); process.on('SIGTERM', bye);
-  if (process.stdin.isTTY) { process.stdin.setRawMode(true); process.stdin.on('data', (d) => { if (d[0] === 3 || d[0] === 113 || d[0] === 27) bye(); if (d[0] === 99) CAPTIONS = !CAPTIONS; }); }
+  if (process.stdin.isTTY) { process.stdin.setRawMode(true); process.stdin.on('data', (d) => { if (d[0] === 3 || d[0] === 113 || d[0] === 27) bye(); if (d[0] === 99) CAPTIONS = !CAPTIONS; if (d[0] === 118) { OUTLINE = !OUTLINE; prev = null; } }); }
   w.on('resize', () => { alloc(w.columns, (w.rows - FOOT) * 2); prev = null; w.write('\x1b[2J'); });
   setInterval(() => { pollAll(); }, 1000);
   setInterval(() => { discover(); }, 10000);

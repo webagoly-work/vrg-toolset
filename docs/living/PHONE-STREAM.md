@@ -147,3 +147,9 @@ Reading aids (P5): the footer gains a seismograph (one column a minute, coloured
 Hungarian (the newest notable event, its district and source; `?cap=0` in the link turns captions off). A tap on an island
 shows the district there and its last three events; a tap on the sea hides or shows the footer and the names; a double tap
 is full screen. The terminal has the same rows; its `c` key turns captions on and off.
+
+The file outline (2026-12-10): once a file has had three edits within ten minutes, an `{ ol }` message carries its outline:
+each function's (or heading's) line span and depth, the building to frame (`p`), and which rows the latest edits touched
+(`glow`: row, source id, time). Names (the file's and the functions') go only with labels on; the code itself never
+travels. `{ ol: null }` clears it after ten quiet minutes. `?ol=0` in the link hides the panel; the terminal's `v` key does
+the same there.

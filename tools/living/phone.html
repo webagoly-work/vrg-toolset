@@ -27,6 +27,11 @@
   #info { position: fixed; max-width: 70vw; padding: 6px 9px; font: 11px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; color: #ccc;
           background: rgba(10, 10, 14, .88); border: 1px solid #333; border-radius: 6px; pointer-events: none; transition: opacity .3s; }
   #info.off { opacity: 0; } #info b { color: #fff; font-weight: 600; }
+  #ol { position: fixed; top: calc(22px + env(safe-area-inset-top)); right: 8px; width: min(60vw, 260px); max-height: 55vh; overflow: hidden;
+        padding: 6px 8px; font: 10px/1.35 ui-monospace, "Cascadia Mono", Consolas, monospace; color: #888;
+        background: rgba(14, 14, 20, .9); border: 1px solid #2a2a33; border-radius: 6px; pointer-events: none; }
+  #ol.off { display: none; } #ol .h { color: #eee; margin-bottom: 3px; } #ol .r { white-space: nowrap; overflow: hidden; display: flex; gap: 6px; }
+  #ol .n { flex: 1; overflow: hidden; text-overflow: ellipsis; } #ol .b { flex: none; width: 52px; }
   #foot .leg { color: #777; } #foot .leg b { font-weight: normal; margin-right: 3px; }
   #dot { position: fixed; top: calc(8px + env(safe-area-inset-top)); right: 10px; width: 6px; height: 6px; border-radius: 3px; background: #444; }
   #dot.on { background: #22c55e; } #dot.err { background: #ef4444; }
@@ -38,6 +43,7 @@
 <div id="dot" title="kapcsolat"></div>
 <div id="foot"></div>
 <div id="info" class="off"></div>
+<div id="ol" class="off"></div>
 <script src="core.js"></script>
 <script>
 'use strict';
@@ -74,6 +80,28 @@ const now = () => srvNow ? srvNow + (Date.now() - srvAt) * speed : Date.now();
 const reader = LivingCore.createReader();
 const CAPS = new URLSearchParams(location.search).get('cap') !== '0';
 let lastHour = 0;
+// the file outline (sent by the server when a file is edited a lot): rows, the edited ones glowing for a minute; ?ol=0 hides it
+let ol = null;
+const OL_ON = new URLSearchParams(location.search).get('ol') !== '0';
+const olEl = document.getElementById('ol');
+function drawOutline() {
+  if (!ol || !OL_ON || !ol.rows.length) { olEl.className = 'off'; return; }
+  const t = now(), max = Math.max(...ol.rows.map((r) => r[1] - r[0] + 1), 1);
+  const glow = new Map(ol.glow.map(([k, id, gt]) => [k, { l: lanes.get(id), g: Math.max(0, 1 - (t - gt) / 60000) }]));
+  const room = Math.max(4, Math.floor(innerHeight * 0.55 / 13.5) - 1);
+  let hot = -1, best = 0; for (const [k, v] of glow) if (v.g > best) { best = v.g; hot = k; }
+  const top = ol.rows.length > room ? Math.max(0, Math.min(ol.rows.length - room, hot - (room >> 1))) : 0;
+  olEl.className = '';
+  olEl.innerHTML = '<div class="h">v\u00e1zlat' + (ol.file ? ' \u00b7 ' + esc(ol.file) : '') + ' \u00b7 ' + ol.lines + ' sor</div>' +
+    ol.rows.slice(top, top + room).map((r, j) => {
+      const k = top + j, gv = glow.get(k), g = gv && gv.l && gv.l.hue != null ? gv.g : 0;
+      let col = [120, 120, 135];
+      if (g > 0) { const c = LivingCore.hsv(gv.l.hue, 0.75, 1); col = col.map((v, n) => Math.round(v + (c[n] - v) * g)); }
+      const name = r[3] != null ? r[3] : 'sor ' + r[0] + '-' + r[1];
+      const w = Math.max(3, Math.round((r[1] - r[0] + 1) / max * 52));
+      return '<div class="r" style="color:rgb(' + col + ')"><span class="n">' + '&nbsp;'.repeat(2 * r[2]) + esc(name) + '</span><span class="b"><span style="display:inline-block;height:6px;width:' + w + 'px;background:currentColor"></span></span>' + (g > 0 ? '\u25c0' : '&nbsp;') + '</div>';
+    }).join('');
+}
 function placeName(pos) {                          // a district path (with labels) or the island's name, else ''
   const w = pos && field.whereAt(pos);
   return w ? (w.dir || w.island) : '';
@@ -97,6 +125,7 @@ function connect() {
   es.onmessage = (msg) => {
     let d; try { d = JSON.parse(msg.data); } catch (e) { return; }
     if (d.map && d.map.format === 'vrg-living-map' && d.map.version === 2) { field.setMap(d.map); drawLabels(); }
+    if ('ol' in d) { ol = d.ol; field.setFocus(ol && ol.p ? { i: ol.p[0], f: ol.p[1] } : null); }
     if (d.meta) meta(d.meta);
     if (d.warm) for (const e of d.warm) apply(e, true);
     if (d.ev) apply(d.ev);
@@ -161,7 +190,7 @@ setInterval(() => {
   if (lastHour && hr !== lastHour) field.settle();
   lastHour = hr;
   field.step(); field.paint(img.data); cx.putImageData(img, 0, 0);
-  if (++frames % 5 === 0) drawFoot();
+  if (++frames % 5 === 0) { drawFoot(); drawOutline(); }
 }, 100);
 </script>
 </body>

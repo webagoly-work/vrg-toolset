@@ -152,3 +152,51 @@ test('P5: the reader - seismograph, a caption held 3 s, what happened in a place
   const before = lit(f); f.settle(); for (let k = 0; k < 10; k++) f.step();
   assert.ok(lit(f) >= before, 'sediment keeps a trace');
 });
+
+// ---- the file outline ----
+const Outline = require('./outline.js');
+const SRC = [
+  "'use strict';",
+  'function alpha(a) {',
+  '  if (a) {',
+  '    return 1;',
+  '  }',
+  '  return 2;',
+  '}',
+  'const beta = (x) => x * 2;',
+  'class Gamma {',
+  '  delta(y) {',
+  '    const marker = 42;',
+  '    return y;',
+  '  }',
+  '}',
+].join('\n');
+
+test('outline: functions as rows, with their extents', () => {
+  const ol = Outline.outlineOf(SRC, 'x.js');
+  assert.deepStrictEqual(ol.rows.map((r) => [r.name, r.line, r.end, r.depth]),
+    [['alpha', 2, 7, 0], ['beta', 8, 8, 0], ['Gamma', 9, 14, 0], ['delta', 10, 13, 1]]);
+  const md = Outline.outlineOf('# A\ntext\n## B\nmore\n# C\n', 'x.md');
+  assert.deepStrictEqual(md.rows.map((r) => [r.name, r.line, r.end]), [['A', 1, 4], ['B', 3, 4], ['C', 5, 6]]);
+  assert.strictEqual(Outline.outlineOf('x', 'x.bin'), null, 'unknown language: no outline');
+  const line = Outline.lineOf(SRC, '\n    const marker = 42;\n');
+  assert.strictEqual(line, 11);
+  assert.strictEqual(ol.rows[Outline.rowAt(ol, line)].name, 'delta', 'the innermost row');
+});
+
+test('outline: a file edited three times in ten minutes gets the focus; the edited row glows, then fades', () => {
+  const tmp = require('path').join(require('os').tmpdir(), 'living-outline-test.js');
+  require('fs').writeFileSync(tmp, SRC);
+  const fo = Outline.createFocus();
+  const lane = { hue: 40 };
+  const ev = (t, needle) => ({ t, kind: 'edit', where: tmp, lane, needle });
+  assert.strictEqual(fo.note(ev(0, 'return 2;'), null), false);
+  fo.note(ev(60000, 'return 2;'), null);
+  assert.strictEqual(fo.state(60000), null, 'two edits: not yet');
+  assert.strictEqual(fo.note(ev(120000, 'const marker = 42;'), null), true);
+  const st = fo.state(120000);
+  assert.ok(st && st.ol.rows.length === 4);
+  assert.ok(fo.glowOf(3, 120000) === 1, 'delta glows');
+  assert.ok(fo.glowOf(3, 150000) > 0.4 && fo.glowOf(3, 190000) === 0, 'and fades within a minute');
+  assert.strictEqual(fo.state(120000 + Outline.WINDOW + 1), null, 'gone after ten quiet minutes');
+});
