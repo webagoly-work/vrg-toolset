@@ -108,6 +108,89 @@ the next. No words, no sound: everything is in movement and gesture.
 - **Rules.** Silent; they never look at you directly; they walk through pillars; a crossing that ends in an
   embrace leaves a hearth's spark.
 
+## Ghosts teach gestures: how the vocabulary grows (design, 2026-12-10)
+
+The Founder's weight (`MEDIA-SOURCES.md`): *Sky: Children of the Light*, 6/10, **on vocabulary**. In *Sky* you relive a
+spirit's memory and it teaches you a gesture. Here the gesture is a **stroke**: meeting ghosts is how the creation
+engine's vocabulary grows (`CREATION-ENGINE.md`). *Journey*, 5/10, comes in only abstractly: the other walker's tracks,
+with no figure. This is design and data only. Nothing in the page reads it yet, and the data is a stub:
+`nooro/creation/ghost-gestures.json` (`nooro-ghost-gestures` v1).
+
+**The loop, in one line.** A ghost plays a snippet. The snippet ends in a gesture that leaves a trace. The traveller
+follows the trace with a stroke. The gesture becomes a new stroke template, and from then on it is in the recogniser's
+set, so a cast can use it.
+
+1. **A snippet ends in a gesture.** Every snippet above (memory, moment, crossing) can close on one movement that
+   draws a shape: a hand writing in the sand, arms thrown up, a reach drawn back into a curl, feet dancing a few
+   steps. In the clip, this is the **teach window**. During it, one joint (`traces`: a hand or a foot) follows the
+   taught points by inverse kinematics, so the points are the gesture and the joint angles only pose the rest of the
+   body. The traced joint leaves the strand trail described above, laid on the ground or on the upright plane in front
+   of the ghost (`on`).
+2. **The trace stays a while.** The ghost fades as it always does, never looking at the traveller. Its trace stays
+   faintly in chroma for a time (`follow.traceLasts`, 14 s in the stub), then sifts back. The ghost teaches without
+   addressing anyone: the gesture is overheard, not given.
+3. **Following is a stroke over the trace.** In Cast mode (G) or a quiet follow of its own (a key is not chosen
+   here), the traveller draws over the trace. The stroke is scored against **the clip's own template alone**, not
+   the whole set, so a stroke that is nearly a wave cannot be stolen by the wave. It must also lie over the trace
+   (`overTrace`: centre and size). The same `accept` and `floor` as a cast apply:
+   - **Learnt** at `accept`. The trace brightens whole and the gesture joins the set.
+   - A **close follow** between `floor` and `accept`. The trace brightens as far as the stroke reached and stays,
+     like a close miss in a cast.
+   - Below `floor`, nothing happens. After `tries` follows (3), or once its time is up, the trace sifts back. The ghost
+     comes again another time, somewhere else.
+4. **A new stroke template.** A clip's `teaches` has exactly the shape of a `gestures.json` entry (name, `requires`,
+   variants with `rotate` / `mirror`). Learning it is `addGesture(set, clip.teaches)` in `gesture.js`: no new code, and
+   the existing names and their order do not move. In `generator.js` a new name takes the next one-hot slot. The first
+   twelve names have their own slots (7 base + the 5 in the stub); a thirteenth would share a hashed slot.
+5. **Kept and remembered.** What the traveller has learnt is kept with them (a store beside `nooro.creations`, its own
+   `{ format, version }`, not built), and the Journal gets an entry in the catalogue tone. For example: *learnt: the
+   eight, from two who danced where they met*. The panel still lists no recipes, and it does not list the gestures
+   that are left to learn.
+
+**Before and after.** A ghost's shape drawn before it is learnt is a close miss or unformed. That is the hint: the
+sand almost answers, and somewhere a ghost knows the rest. Measured tonight with the real recogniser on the stub
+templates (drawn at three angles):
+
+| Taught | From | Before learning it reads as | After |
+|--------|------|------------------------------|-------|
+| loop | *write-in-the-sand* (memory, kneeling at a hollow) | arc, a close miss (0.62) or unformed | loop, clean (0.81–1.00) |
+| vee | *throw-arms-up* (moment) | unformed (0.49–0.53) | vee, clean (0.81–1.00) |
+| hook | *reach-and-draw-back* (memory) | unformed, nearest line (0.47–0.54) | hook, clean (0.80–1.00) |
+| eight | *dance-a-few-steps* (crossing; the second ghost dances the mirror image) | wave, a close miss (0.57–0.65) | eight, clean (0.83–1.00) |
+| hairpin | *tracks-that-turn-back* (no figure) | unformed, nearest arc (0.57–0.58) | hairpin, clean (0.82–1.00) |
+
+The base strokes' own templates read as before after all five are learnt (90 of 90). On noisy strokes (jitter,
+mirror, reversal, any angle, 20 per shape) each learnt shape is read right 20/20. **The cost:** a larger set crowds
+the old one a little. Arc went from 59 to 57 of 60 and zigzag from 96 to 94 of 100, with hook taking a few. Wave stays
+48 of 100 either way (the known wave / zigzag pair, at this heavy noise). Every new gesture should be checked like
+this before it is added.
+
+**The tracks (no figure).** One clip has no ghost: a line of footprints, an unseen walker's, goes out, turns, and
+comes back beside itself. The footprints are the trace, and following them teaches the hairpin. There is no body,
+no sound and no sign of who walked. Company is felt through what was left behind, and that is all of it.
+
+**What a ghost teaches is a shape, not a word.** The taught names are shape names (loop, vee, hook, eight, hairpin),
+in keeping with *patterns, shapes and motions are the vocabulary* (`CREATION-ENGINE.md`). A clip's id names the
+movement (*dance-a-few-steps*), never what the gesture means. What the new stroke does in a cast is found the way
+every result is: by the seed, not by the ghost.
+
+**Open (kept, not decided).**
+- Which strokes a traveller has **from the start**: all seven base strokes, as written here, or only a few, with
+  ghosts teaching the rest (asked, night questions, 2026-12-10).
+- Whether a learnt gesture **fades** when it is not used (attention as existence, after Borges's Tlön), or is kept
+  for good.
+- Whether a ghost can teach a **variant** of a stroke already known (a deeper ring, a tighter spiral) rather than a
+  new one, and whether two ghosts can teach the same gesture.
+- Whether following must keep the trace's **direction** and turning sense, or only its shape (casts keep both as
+  tokens).
+- A **crossing** teaches from either ghost's trace in the stub. Should it instead need the traveller to follow both,
+  or to follow it together with another traveller?
+- **Whose vocabulary:** each traveller's own, or shared, so that a gesture once learnt by anyone shows a mark at the
+  place it was taught.
+- How many gestures in all. Past twelve the generator shares slots, and every new one crowds recognition (above).
+- The **follow key**: Cast mode (G) is enough for a stroke, but a quiet follow of its own is open. Read the keydown
+  handler first; K belongs to the Akashic Records.
+
 ## An example: two ghosts at a lake (Founder, 2026-12-09)
 
 **Only an example.** The Founder's word (2026-12-09): do not build the engine around this one scene. What carries over
