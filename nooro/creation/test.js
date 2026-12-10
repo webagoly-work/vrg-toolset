@@ -5,6 +5,8 @@
 const fs = require('fs'), path = require('path');
 const G = require('./gesture.js');
 const GESTURES = require('./gestures.json');
+const W = require('./words.js');
+const LEXICON = require('./lexicon.json');
 
 let fails = 0;
 function check(name, ok, detail) {
@@ -123,6 +125,36 @@ const set = G.loadTemplates(GESTURES);
   const t = slowClean.token;
   check('the token is the small quantised description: gesture, status, dir, sense, firm, pace',
     ['gesture', 'status', 'dir', 'sense', 'firm', 'pace'].every(k => typeof t[k] === 'string'), t);
+}
+
+// ---- words: a hand-made meaning table, no network, no model -----------------------------------------------------------------
+const lex = W.load(LEXICON);
+{
+  check('lexicon.json is { format: nooro-lexicon, version: 1 }, an unknown one is refused', LEXICON.format === 'nooro-lexicon' && LEXICON.version === 1 &&
+    throws(() => W.load({ format: 'x', version: 1 })) && throws(() => W.load({ format: 'nooro-lexicon', version: 9 })));
+  const raw = fs.readFileSync(path.join(__dirname, 'lexicon.json'), 'utf8').split('"words": {')[1].match(/^\s{4}"[^"]+":/gm).map(k => k.trim());
+  check('a few hundred words, every one listed once, every tag known (load checks the tags)', lex.words.size >= 250 && new Set(raw).size === raw.length,
+    { words: lex.words.size, tags: lex.tags.length });
+  check('a word with an unknown tag is refused', throws(() => W.load({ format: 'nooro-lexicon', version: 1, tags: { flow: 'motion' }, words: { x: 'flow nope' } })));
+  const ALIKE = [['river', 'stream', 'stone'], ['ocean', 'sea', 'fire'], ['flame', 'fire', 'ice'], ['sad', 'sorrow', 'joy'], ['spin', 'swirl', 'still'],
+    ['whisper', 'quiet', 'shout'], ['mountain', 'hill', 'river'], ['dawn', 'sun', 'night'], ['tiny', 'small', 'huge'], ['embrace', 'hug', 'break'],
+    ['fly', 'rise', 'sink'], ['mist', 'fog', 'stone'], ['grief', 'sorrow', 'laugh'], ['tornado', 'whirlpool', 'table']];
+  const wrong = ALIKE.filter(([a, b, c]) => !(W.similarity(lex, a, b) > W.similarity(lex, a, c)));
+  const mA = ALIKE.reduce((m, [a, b]) => m + W.similarity(lex, a, b), 0) / ALIKE.length;
+  const mU = ALIKE.reduce((m, [a, , c]) => m + W.similarity(lex, a, c), 0) / ALIKE.length;
+  check('words that mean alike land close: each pair closer than its odd one out, alike >= 0.5, unlike <= 0.2 on average',
+    !wrong.length && mA >= 0.5 && mU <= 0.2, { alike: mA.toFixed(2), unlike: mU.toFixed(2), wrong });
+  const ST = { rivers: 'river', drifting: 'drift', glowed: 'glow', softly: 'soft', spinning: 'spin', cried: 'cry', stones: 'stone', tears: 'tear' };
+  const bad = Object.entries(ST).filter(([w, l]) => W.lookup(lex, w).lemma !== l);
+  check('plain English endings come off: rivers, drifting, glowed, softly, spinning, cried, stones, tears', !bad.length, bad);
+  const u1 = W.lookup(lex, 'quixotic'), u2 = W.lookup(lex, 'quixotic'), norm = Math.hypot(...u1.vec);
+  check('an unknown word still counts, faintly and always the same', !u1.known && u1.tags.length === 2 && u1.tags.join() === u2.tags.join() &&
+    Math.abs(norm - W.FAINT) < 1e-9, { tags: u1.tags, norm: norm.toFixed(3) });
+  const ph = W.phrase(lex, 'The river, and a víz of the SEA!');
+  check('a phrase: stop words dropped, case folded, accented letters kept', ph.map(w => w.word).join() === 'river,víz,sea' && ph[0].known && !ph[1].known && ph[2].known,
+    ph.map(w => w.word));
+  const m1 = W.meaning(lex, W.phrase(lex, 'stone river')), m2 = W.meaning(lex, W.phrase(lex, 'river stone'));
+  check('a bag of words: order does not change the meaning', m1.every((v, i) => v === m2[i]));
 }
 
 // ---- offline: no network, no libraries ---------------------------------------------------------------------------------------
