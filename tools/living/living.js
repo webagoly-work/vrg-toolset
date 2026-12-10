@@ -49,10 +49,10 @@ const simNow = () => FRAMES ? T0sim + frameNo * (1000 / FPS) * (REPLAY ? SPEED :
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const laneKey = (p) => String(p || '?').replace(/\\/g, '/').toLowerCase().split('/').filter(Boolean).slice(-2).join('/');
 
-const lanes = new Map();      // key -> { key, label, hue, slot, last, lastKind, count }
+const lanes = new Map();      // key -> { key, label, hue, last, lastKind, count, meter }
 function lane(key, label) {
   let l = lanes.get(key);
-  if (!l) { l = { key, label: label || key, hue: (hash(key) % 360), slot: lanes.size, last: 0, lastKind: '', count: 0 }; lanes.set(key, l); }
+  if (!l) { l = { key, label: label || key, hue: (hash(key) % 360), last: 0, lastKind: '', count: 0 }; lanes.set(key, l); }
   return l;
 }
 
@@ -196,12 +196,24 @@ const KIND = {          // radius, energy, spores (share of the blob that is see
   edit: [3, 0.9, 0.5, 0], spawn: [3, 0.7, 0.4, 0], start: [4, 0.8, 0.6, 0], git: [3, 0.6, 0.4, 0],
   commit: [6, 1.0, 0.8, 0], pass: [6, 1.0, 0.8, 0], error: [2, 0.3, 0, 0.7], fail: [6, 0.2, 0, 1], wait: [3, 0.1, 0, 0.3],
 };
-function slotCount() { return Math.max(1, Math.min(6, lanes.size)); }
+// columns: a source gets a column of its own the first time it pours energy in (not when its old history is read).
+// With more than MAX_SLOTS sources the one silent longest gives its column up. Each column has its own hue, evenly
+// spaced, so two sources never share a column or look alike.
+const MAX_SLOTS = 6;
+const slots = [];
+function slotOf(l) {
+  let k = slots.indexOf(l); if (k >= 0) return k;
+  if (slots.length < MAX_SLOTS) k = slots.length;
+  else { k = 0; for (let i = 1; i < slots.length; i++) if (slots[i].last < slots[k].last) k = i; }
+  slots[k] = l; l.hue = (k * 360 / MAX_SLOTS + 20) % 360;
+  return k;
+}
+function slotCount() { return Math.max(1, slots.length); }
 const mutate = () => (Math.random() + Math.random() - 1) * 28;      // zero-mean (a biased mutation washes the colour out)
 const clampC = (v) => v < 45 ? 45 : v > 255 ? 255 : v;
 function inject(ev) {
   const [r, en, spore, sc] = KIND[ev.kind] || KIND.tool;
-  const n = slotCount(); const slot = ev.lane.slot % n; const lw = W / n;
+  const slot = slotOf(ev.lane); const n = slotCount(); const lw = W / n;
   const h = hash(ev.spot || String(Math.random()));
   const cx = Math.floor(slot * lw + lw * 0.15 + (h % 1000) / 1000 * lw * 0.7);
   const cy = Math.floor(((h >>> 10) % 1000) / 1000 * H);
