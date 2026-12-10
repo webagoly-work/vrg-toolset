@@ -284,6 +284,10 @@ ice, things floating on the sea.
 
 ### Other weathers (proposals)
 
+**Superseded by `WEATHER-WHEEL.md` (2026-12-10):** the weathers there form one wheel. These early proposals map onto
+its poles: sandstorm → the Scouring, haze → the Oblivion (or the Hush), static → the Revelation, heat stillness →
+the Shimmer, grain rain → a precipitation of the Kindling.
+
 | Weather | Fields | What it does to the land |
 |---------|--------|--------------------------|
 | **Sandstorm** | strong wind | moves dunes, buries vignettes, uncovers old ones; dust devils spawn; carriers walk on |
