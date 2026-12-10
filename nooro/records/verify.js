@@ -14,6 +14,7 @@
 // then draws about one frame in three seconds, too slow to drive the page.
 // Plain Node 22+ (built-in fetch and WebSocket), no dependencies. Server and browser stop when it ends.
 'use strict';
+module.exports = { open };
 const fs = require('fs'), path = require('path'), http = require('http'), os = require('os');
 const { spawn } = require('child_process');
 
@@ -67,10 +68,12 @@ function check(name, ok, detail) {
   console.log((ok ? 'PASS ' : 'FAIL ') + name + (detail !== undefined ? '  [' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) + ']' : ''));
 }
 
-async function main() {
+// Start the server and a headless browser on the page; returns the driver. Used by main() and by probes:
+//   const { open } = require('./verify.js'); const p = await open(); await p.ev('1+1'); p.stop();
+async function open({ shots = SHOTS } = {}) {
   const exe = findBrowser();
-  if (!exe) { console.error('no Chrome or Edge found (set NOORO_BROWSER)'); process.exit(2); }
-  fs.mkdirSync(SHOTS, { recursive: true });
+  if (!exe) throw new Error('no Chrome or Edge found (set NOORO_BROWSER)');
+  fs.mkdirSync(shots, { recursive: true });
   const srv = await serve(), url = 'http://127.0.0.1:' + srv.address().port + '/index.html';
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'nooro-verify-'));
   const br = spawn(exe, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + prof, '--no-first-run',
@@ -89,55 +92,76 @@ async function main() {
     const pg = list.find(t => t.type === 'page');
     ws = new WebSocket(pg.webSocketDebuggerUrl);
     await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
-    const c = cdp(ws), errors = [];
-    c.on(d => {
-      if (d.method === 'Runtime.exceptionThrown') errors.push('exception: ' + (d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text));
-      if (d.method === 'Runtime.consoleAPICalled' && (d.params.type === 'error' || d.params.type === 'assert'))
-        errors.push('console.' + d.params.type + ': ' + d.params.args.map(a => a.value ?? a.description).join(' '));
-      if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error' && !/fonts\.(googleapis|gstatic)/.test(d.params.entry.url || d.params.entry.text))
-        errors.push('log: ' + d.params.entry.text + (d.params.entry.url ? ' ' + d.params.entry.url : ''));
-    });
-    await c.send('Page.enable'); await c.send('Runtime.enable'); await c.send('Log.enable');
-    const ev = async expr => {
-      const r = await c.send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
-      if (r.exceptionDetails) throw new Error('evaluate: ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text) + '\n  in: ' + expr.slice(0, 200));
-      return r.result.value;
-    };
-    const KEYS = { Escape: ['Escape', 27], Tab: ['Tab', 9] };
-    const key = async k => {
-      const [code, vk] = KEYS[k] || ['Key' + k.toUpperCase(), k.toUpperCase().charCodeAt(0)];
-      const text = KEYS[k] ? undefined : k;
-      await c.send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: vk, text });
-      await c.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk });
-      await sleep(120);
-    };
-    const click = async sel => {
-      const r = await ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e)return null;e.scrollIntoView({block:'center'});const b=e.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2];})()`);
-      if (!r) throw new Error('nothing to click: ' + sel);
-      for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
-        await c.send('Input.dispatchMouseEvent', { type, x: r[0], y: r[1], button: 'left', clickCount: 1 });
-      await sleep(200);
-    };
-    const shot = async name => {
-      try {
-        const r = await c.send('Page.captureScreenshot', { format: 'jpeg', quality: 78 });
-        fs.writeFileSync(path.join(SHOTS, name + '.jpg'), Buffer.from(r.data, 'base64'));
-        return r.data.length;
-      } catch (e) { console.log('     (no screenshot ' + name + ': ' + e.message + ')'); return 0; }
-    };
+  } catch (e) { stop(); throw e; }
+  const c = cdp(ws), errors = [], events = [];
+  c.on(d => {
+    if (d.method === 'Page.frameNavigated' && !d.params.frame.parentId) events.push('navigated ' + d.params.frame.url);
+    if (d.method === 'Inspector.targetCrashed') events.push('renderer crashed');
+    if (d.method === 'Runtime.exceptionThrown') errors.push('exception: ' + (d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text));
+    if (d.method === 'Runtime.consoleAPICalled' && (d.params.type === 'error' || d.params.type === 'assert'))
+      errors.push('console.' + d.params.type + ': ' + d.params.args.map(a => a.value ?? a.description).join(' '));
+    if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error' && !/fonts\.(googleapis|gstatic)/.test(d.params.entry.url || d.params.entry.text))
+      errors.push('log: ' + d.params.entry.text + (d.params.entry.url ? ' ' + d.params.entry.url : ''));
+  });
+  await c.send('Page.enable'); await c.send('Runtime.enable'); await c.send('Log.enable'); await c.send('Inspector.enable');
+  const ev = async expr => {
+    const r = await c.send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
+    if (r.exceptionDetails) throw new Error('evaluate: ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text) + '\n  in: ' + expr.slice(0, 200));
+    return r.result.value;
+  };
+  const KEYS = { Escape: ['Escape', 27], Tab: ['Tab', 9] };
+  const key = async k => {
+    const [code, vk] = KEYS[k] || ['Key' + k.toUpperCase(), k.toUpperCase().charCodeAt(0)];
+    const text = KEYS[k] ? undefined : k;
+    await c.send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: vk, text });
+    await c.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk });
+    await sleep(120);
+  };
+  const click = async sel => {
+    const r = await ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e)return null;e.scrollIntoView({block:'center'});const b=e.getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2];})()`);
+    if (!r) throw new Error('nothing to click: ' + sel);
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
+      await c.send('Input.dispatchMouseEvent', { type, x: r[0], y: r[1], button: 'left', clickCount: 1 });
+    await sleep(200);
+  };
+  const shot = async name => {
+    try {
+      const r = await c.send('Page.captureScreenshot', { format: 'jpeg', quality: 78 });
+      fs.writeFileSync(path.join(shots, name + '.jpg'), Buffer.from(r.data, 'base64'));
+      return r.data.length;
+    } catch (e) { console.log('     (no screenshot ' + name + ': ' + e.message + ')'); return 0; }
+  };
+  // mean brightness (0-255) of what the window shows now, decoded by the page itself
+  const brightness = async () => {
+    const r = await c.send('Page.captureScreenshot', { format: 'jpeg', quality: 60 });
+    return ev(`new Promise(ok=>{const i=new Image();i.onload=()=>{const w=96,h=Math.round(96*i.height/i.width),k=document.createElement('canvas');k.width=w;k.height=h;
+      const x=k.getContext('2d');x.drawImage(i,0,0,w,h);const d=x.getImageData(0,0,w,h).data;let s=0;for(let j=0;j<d.length;j+=4)s+=.2126*d[j]+.7152*d[j+1]+.0722*d[j+2];
+      ok(Math.round(s/(w*h)))};i.src='data:image/jpeg;base64,${r.data}'})`);
+  };
+  const goto = async () => {
+    await c.send('Page.navigate', { url });
+    for (let i = 0; i < 60 && (await ev('document.readyState').catch(() => '')) !== 'complete'; i++) await sleep(100);
+  };
+  return { c, ev, key, click, shot, brightness, goto, errors, events, stop, url, sleep };
+}
+
+async function main() {
+  const p = await open(), { c, ev, key, click, shot, errors, stop, url } = p;
+  try {
     const akOpen = () => ev(`!document.getElementById('ak').hidden`);
 
     // --- the realm
     await c.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
     await c.send('Page.navigate', { url });
     for (let i = 0; i < 60 && (await ev('document.readyState').catch(() => '')) !== 'complete'; i++) await sleep(100);
-    await ev(`window.__frames=0;(function f(){window.__frames++;requestAnimationFrame(f);})();1`);
+    await ev(`window.__loaded=1;window.__frames=0;(function f(){window.__frames++;requestAnimationFrame(f);})();1`);
     await sleep(3000);
     const realm = await ev(`({err:document.getElementById('err').textContent,frames:window.__frames,
       gl:!!document.getElementById('c').getContext('webgl2'),lost:document.getElementById('c').getContext('webgl2')?.isContextLost(),
       ui:getComputedStyle(document.getElementById('ui')).opacity})`);
+    realm.bright = await p.brightness(); realm.clock = await ev(`document.getElementById('mv').textContent`);
     const s1 = await shot('01-realm'); await sleep(800); const s2 = await shot('01b-realm-later');
-    check('the realm renders: WebGL2, no error text', realm.gl && !realm.lost && !realm.err, realm);
+    check('the realm renders: WebGL2, no error text, lit, its clock running', realm.gl && !realm.lost && !realm.err && realm.bright > 50 && !/world 00:00/.test(realm.clock), realm);
     check('the realm runs: frames advance', realm.frames > 10, realm.frames + ' frames in 3 s');
     check('the realm moves: two screenshots differ', s1 !== s2, s1 + ' / ' + s2 + ' bytes (see 01, 01b)');
 
@@ -226,6 +250,9 @@ async function main() {
     // --- open with K and press Esc from inside the search box
     await key('k'); await key('Escape');
     check('Esc closes from the search box', !(await akOpen()));
+    await sleep(1600);
+    const lit = await p.brightness(), clock = await ev(`document.getElementById('mv').textContent+(window.__loaded?'':' · THE PAGE WAS RELOADED')`);
+    check('the realm is lit and running again after the records close', lit > 50, 'brightness ' + lit + ' (open: about 15, realm: about 100) · ' + clock + (p.events.length > 1 ? ' · ' + p.events.join('; ') : ''));
 
     // --- D and H still work afterwards
     const d0 = await ev(`[document.getElementById('dv').textContent,document.getElementById('bDream').getAttribute('aria-pressed')]`);
@@ -233,6 +260,8 @@ async function main() {
     const d1 = await ev(`[document.getElementById('dv').textContent,document.getElementById('bDream').getAttribute('aria-pressed')]`);
     check('D still dreams after the records', JSON.stringify(d0) !== JSON.stringify(d1), d0.join('/') + ' -> ' + d1.join('/'));
     await key('d'); await sleep(300);
+    const d2 = await ev(`[document.getElementById('dv').textContent,document.getElementById('bDream').getAttribute('aria-pressed')]`);
+    check('D again wakes', d2[1] === 'false', d2.join('/'));
     await key('h');
     const hOff = await ev(`document.getElementById('ui').classList.contains('off')`);
     await shot('10-after-h');
@@ -269,4 +298,4 @@ async function main() {
   console.log('\n' + (results.length - bad.length) + '/' + results.length + ' checks passed; screenshots in ' + path.relative(REPO, SHOTS).split(path.sep).join('/'));
   process.exitCode = bad.length ? 1 : 0;
 }
-main().catch(e => { console.error(e.stack || e); process.exitCode = 2; }).finally(() => setTimeout(() => process.exit(), 1200));
+if (require.main === module) main().catch(e => { console.error(e.stack || e); process.exitCode = 2; }).finally(() => setTimeout(() => process.exit(), 1200));
