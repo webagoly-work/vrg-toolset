@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kézjel labor (bemutató)</title>
+<meta name="claude:search" content="A phone camera lab for hand-gesture control: the front camera tracks one hand held flat in front of the phone, and the screen shows a 3D hand skeleton, a colour-coded border and simple icons for the recognised gesture, beside a simulated computer screen whose cursor the hand moves. A demo mode plays the gestures without a camera. Also known as hand tracking test bench, gesture recogniser, air mouse lab.">
+<meta name="theme-color" content="#041019">
+<style>
+/* VOICE: a measuring instrument on a dark bench, calm until a gesture lands, then one clear colour.
+   IDEA: the phone as a sonar screen: the hand is the echo, the border is the signal lamp.
+   PICTURE: the camera view with the hand drawn in light over it, framed by a lamp-coloured border.
+   COLOUR and TYPE: VRG Mélyvíz (abyss, glow, kelp, sand, coral); Space Grotesk for labels, Inter for text.
+   LAYOUT: camera on top, the simulated screen and the hand from above below it; side by side in landscape. */
+:root{color-scheme:dark;--abyss:#041019;--deep:#071A26;--surface:#0B2533;--raised:#103143;--line:#1D4C63;--ink:#DCEFF4;--muted:#86A9B8;
+  --glow:#3FE0D0;--current:#4FA8FF;--sand:#F2B33D;--coral:#FF5C7A;--kelp:#3FE08A;--violet:#A98BFF;--lamp:#779AA9;
+  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--abyss);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+#app{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100%;height:100dvh}
+@media (orientation:landscape) and (min-width:700px){#app{grid-template-rows:none;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr)}}
+#stage{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,#0B2533,#041019)}
+#stage video,#stage canvas.ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#stage video.mirror{transform:scaleX(-1)}
+#frame{position:absolute;inset:0;pointer-events:none;border:12px solid var(--lamp);border-radius:4px;transition:border-color .18s,box-shadow .18s;
+  box-shadow:inset 0 0 40px -10px var(--lamp)}
+#frame.flash{box-shadow:inset 0 0 0 4px #fff,inset 0 0 80px 0 var(--lamp)}
+#top{position:absolute;left:0;right:0;top:calc(var(--safe-t) + 22px);display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:0 64px;pointer-events:none}
+.pill{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:999px;background:rgba(4,16,25,.78);backdrop-filter:blur(6px);border:1px solid var(--line)}
+.pill .ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--lamp);color:#02201E;position:relative}
+.pill .ic svg{width:26px;height:26px}
+.pill .ic .ring{position:absolute;inset:-4px;width:auto;height:auto}
+.pill b{font:600 16px/1.1 "Space Grotesk",Inter,sans-serif;display:block}
+.pill small{color:var(--muted);font-size:13px}
+#hint{background:rgba(60,14,24,.85);border-color:var(--coral);color:#FFD6DE;padding:8px 14px;font-size:14px}
+#hint[hidden]{display:none}
+#burst{position:absolute;left:50%;top:50%;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(4,16,25,.7);border:3px solid #fff;opacity:0;transform:scale(.7);pointer-events:none}
+#burst svg{width:76px;height:76px;color:#fff}
+#burst.on{animation:burst .55s ease-out}
+@keyframes burst{0%{opacity:0;transform:scale(.6)}25%{opacity:1;transform:scale(1.05)}100%{opacity:0;transform:scale(1.2)}}
+#side{position:absolute;right:calc(12px + 12px);top:calc(var(--safe-t) + 22px);display:flex;flex-direction:column;gap:8px}
+.rb{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(4,16,25,.78);display:grid;place-items:center;cursor:pointer}
+.rb svg{width:22px;height:22px}
+.rb.rec{color:var(--coral)}
+.rb.rec.on{background:var(--coral);color:#fff}
+.rb:focus-visible,button:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+#caption{position:absolute;left:24px;right:24px;bottom:24px;text-align:center;pointer-events:none}
+#caption span{display:inline-block;padding:8px 14px;border-radius:10px;background:rgba(4,16,25,.82);border:1px solid var(--line);font-size:14px}
+#caption span:empty{display:none}
+#deck{background:var(--deep);border-top:1px solid var(--line);padding:12px 14px calc(12px + var(--safe-b));display:grid;gap:10px;
+  grid-template-columns:minmax(0,1fr) 128px;grid-template-areas:"scr top" "tick tick"}
+@media (orientation:landscape) and (min-width:700px){#deck{border-top:0;border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:auto}#deck>*{flex:none}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;position:relative;overflow:hidden}
+.card h3{position:absolute;left:8px;top:6px;margin:0;font:500 12px/1 "Space Grotesk",Inter,sans-serif;color:var(--muted);z-index:1}
+#scrCard{grid-area:scr;aspect-ratio:16/9}
+#topCard{grid-area:top;aspect-ratio:1/1;max-height:180px}
+@media (orientation:landscape) and (min-width:700px){#topCard{aspect-ratio:16/10;max-height:none}}
+.card canvas{position:absolute;inset:0;width:100%;height:100%}
+#tick{grid-area:tick;display:flex;gap:6px;overflow-x:auto;min-height:36px;scrollbar-width:none}
+.ev{flex:none;display:flex;align-items:center;gap:6px;padding:5px 10px 5px 6px;border-radius:8px;background:var(--raised);border:1px solid var(--line);font-size:13px;white-space:nowrap;animation:evin .25s}
+.ev svg{width:20px;height:20px}
+@keyframes evin{from{opacity:0;transform:translateY(6px)}}
+#start{position:absolute;inset:0;display:grid;place-items:center;background:rgba(4,16,25,.86);z-index:5;padding:24px}
+#start[hidden]{display:none}
+.panel{max-width:420px;text-align:center}
+.panel h1{font:700 34px/1.05 "Space Grotesk",Inter,sans-serif;margin:0 0 10px;text-wrap:balance}
+.panel p{color:var(--muted);margin:0 0 18px}
+.btn{min-height:48px;padding:0 22px;border-radius:12px;border:1px solid var(--glow);background:var(--glow);color:#02201E;font-weight:600;cursor:pointer;margin:4px}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+#err{color:#FFB3C1;margin-top:12px;font-size:14px}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:82vh;overflow:auto;background:var(--deep);border-top:1px solid var(--line);border-radius:16px 16px 0 0;
+  padding:18px 18px calc(18px + var(--safe-b));z-index:10;transform:translateY(105%);transition:transform .22s}
+.sheet.open{transform:none}
+.sheet h2{font:600 20px/1.2 "Space Grotesk",Inter,sans-serif;margin:0 0 12px}
+.sheet .x{position:absolute;right:12px;top:10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row label{flex:1}
+.row small{display:block;color:var(--muted)}
+select,input[type=range]{font-size:16px;accent-color:var(--glow)}
+select{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 8px}
+table{width:100%;border-collapse:collapse}
+td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+td:first-child{width:44px}
+td svg{width:30px;height:30px;color:var(--glow)}
+td b{display:block}
+td small{color:var(--muted)}
+#metrics{position:absolute;left:24px;bottom:72px;width:min(260px,60%);padding:10px;border-radius:10px;background:rgba(4,16,25,.82);border:1px solid var(--line);font-size:12px;pointer-events:none}
+#metrics[hidden]{display:none}
+.bar{display:grid;grid-template-columns:52px minmax(0,1fr) 34px;gap:6px;align-items:center;margin:2px 0}
+.bar i{display:block;height:8px;border-radius:4px;background:var(--line);position:relative;overflow:hidden}
+.bar i em{position:absolute;inset:0 auto 0 0;background:var(--glow)}
+.bar i s{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--sand)}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#calib{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:rgba(4,16,25,.55);pointer-events:none}
+#calib[hidden]{display:none}
+#calib .panel{background:rgba(4,16,25,.9);border:1px solid var(--glow);border-radius:14px;padding:18px}
+#calib .big{font:700 56px/1 "Space Grotesk",Inter,sans-serif;color:var(--glow)}
+@media (prefers-reduced-motion:reduce){#burst.on{animation:none;opacity:1}.sheet{transition:none}.ev{animation:none}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div id="app">
+  <section id="stage" aria-label="Kamera">
+    <video id="vid" playsinline muted class="mirror"></video>
+    <canvas id="ov" class="ov"></canvas>
+    <div id="frame"></div>
+    <div id="top">
+      <div class="pill" id="status" role="status" aria-live="polite">
+        <span class="ic" id="poseIc"></span><span><b id="poseTx">Nincs kéz</b><small id="poseSub">emeld a kezed a kamera elé</small></span>
+      </div>
+      <div class="pill" id="hint" hidden></div>
+    </div>
+    <div id="side">
+      <button class="rb" id="bSet" aria-label="Beállítások" title="Beállítások"></button>
+      <button class="rb" id="bHelp" aria-label="Kézjelek" title="Kézjelek"></button>
+      <button class="rb rec" id="bRec" aria-label="Felvétel" title="Felvétel (tesztadat)" hidden></button>
+      <button class="rb" id="bDemo" aria-label="Bemutató" title="Bemutató kamera nélkül"></button>
+    </div>
+    <div id="burst"></div>
+    <div id="metrics" hidden></div>
+    <div id="caption"><span id="capTx"></span></div>
+    <div id="calib" hidden><div class="panel"><div class="big" id="calBig"></div><p id="calTx"></p></div></div>
+    <div id="start">
+      <div class="panel">
+        <h1>Kézjel labor</h1>
+        <p>Állítsd a telefont oda, ahol az egér szokott lenni, a kijelzővel feléd. Emeld fel a kezed lapjával lefelé, az ujjaid a kamera felé: a telefon követi és jelzi, mit lát.</p>
+        <p style="font-size:13px">Ez az előnézet kamera nélkül fut (a claude.ai nem ad kamerát az oldalaknak). Az élő, kamerás változat: <code>…/vrg-toolset/mobile/kezjel/</code>.</p><button class="btn" id="bCam" hidden>Kamera indítása</button>
+        <button class="btn ghost" id="bDemo2">Bemutató kamera nélkül</button>
+        <div id="err"></div>
+      </div>
+    </div>
+  </section>
+  <section id="deck">
+    <div class="card" id="scrCard"><h3>PC képernyő (szimulált)</h3><canvas id="scr"></canvas></div>
+    <div class="card" id="topCard"><h3>A kéz felülről</h3><canvas id="topv"></canvas></div>
+    <div id="tick" aria-live="polite"></div>
+  </section>
+</div>
+
+<div class="sheet" id="setSheet" role="dialog" aria-label="Beállítások">
+  <button class="rb x" data-close aria-label="Bezár">✕</button>
+  <h2>Beállítások</h2>
+  <div class="row"><label for="sCam">Kamera<small>az elülső mutatja a visszajelzést</small></label>
+    <select id="sCam"><option value="user">elülső</option><option value="environment">hátsó</option></select></div>
+  <div class="row"><label for="sMir">Tükörkép<small>a kép úgy mozog, mint a tükörben</small></label><input type="checkbox" id="sMir" checked style="width:24px;height:24px"></div>
+  <div class="row"><label for="sSpd">Kurzor sebesség<small id="sSpdV"></small></label><input type="range" id="sSpd" min="0.4" max="2.5" step="0.1" value="1"></div>
+  <div class="row"><label>Irányok betanítása<small id="calState">alap: elülső kamera, a telefon a kéz előtt</small></label>
+    <span><button class="btn ghost" id="bCal">Betanít</button><button class="btn ghost" id="bCalX">Alap</button></span></div>
+  <div class="row"><label for="sMet">Mérőszámok<small>ujjak egyenessége, csippentés, méret</small></label><input type="checkbox" id="sMet" style="width:24px;height:24px"></div>
+  <p style="color:var(--muted);font-size:13px">A felvétel (●) a kéz pontjait menti (képet nem) egy <code>vrg-hand-recording</code> v1 fájlba, amelyből teszteset lesz: <code>node Mobile/gesture/build-fixture.js --add</code>.</p>
+</div>
+
+<div class="sheet" id="helpSheet" role="dialog" aria-label="Kézjelek">
+  <button class="rb x" data-close aria-label="Bezár">✕</button>
+  <h2>Kézjelek</h2>
+  <table id="legend"></table>
+  <p style="color:var(--muted);font-size:13px">Semmi sem történik, amíg a kéz 1/4 másodpercig nem látszik biztosan. Ha a kéz kilép a képből, a lenyomott gomb mindig felenged.</p>
+</div>
+
+<script>
+// GENERATED copy of Mobile/gesture/engine.js by Mobile/gesture/sync-web.js; edit the original.
+// Kézjel (WP M76): the JS twin of Mobile/android/gesture-core (hu.vrg.kezjel.core). Same measures,
+// same poses, same state machine, same constants. The lab page (vrg-kezjel-lab.html) runs it in the
+// browser; Mobile/gesture/test.js replays fixtures/hands-v1.json through it, and the Kotlin test replays
+// the same file, so the two cannot drift apart unnoticed. Change one, change the other.
+(function (root) {
+  'use strict';
+
+  const L = {
+    WRIST: 0, THUMB_CMC: 1, THUMB_MCP: 2, THUMB_IP: 3, THUMB_TIP: 4,
+    INDEX_MCP: 5, INDEX_TIP: 8, MIDDLE_MCP: 9, MIDDLE_TIP: 12, RING_MCP: 13, PINKY_MCP: 17,
+    FINGERS: [[5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]],
+    BONES: [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12],
+      [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]],
+  };
+
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const len = (a) => Math.hypot(a[0], a[1], a[2]);
+  const dist = (a, b) => len(sub(a, b));
+
+  function straightness(p, ids) {
+    let bones = 0;
+    for (let i = 0; i < ids.length - 1; i++) bones += dist(p[ids[i]], p[ids[i + 1]]);
+    return bones < 1e-6 ? 0 : dist(p[ids[0]], p[ids[ids.length - 1]]) / bones;
+  }
+
+  /** hand = { image: [[x,y,z]×21], world: [[x,y,z]×21], score } */
+  function measure(h) {
+    const w = h.world, im = h.image;
+    const palm = Math.max(dist(w[0], w[9]), 1e-4);
+    const straight = L.FINGERS.map((ids) => straightness(w, ids));
+    const thumb = straightness(w, [1, 2, 3, 4]);
+    const A = [0, 5, 9, 13, 17];
+    let ax = 0, ay = 0;
+    for (const i of A) { ax += im[i][0]; ay += im[i][1]; }
+    ax /= A.length; ay /= A.length;
+    const span = Math.max(Math.hypot(im[5][0] - im[17][0], im[5][1] - im[17][1]), 1e-4);
+    const d = sub(w[12], w[9]); const dl = len(d) || 1;
+    let margin = 0.5;
+    for (const p of im) margin = Math.min(margin, p[0], 1 - p[0], p[1], 1 - p[1]);
+    return {
+      straight, thumbStraight: thumb,
+      pinchIndex: dist(w[4], w[8]) / palm, pinchMiddle: dist(w[4], w[12]) / palm, palmM: palm,
+      anchorX: ax, anchorY: ay, logScale: Math.log(span), span, toward: -d[2] / dl, margin, score: h.score,
+    };
+  }
+
+  const POSE_HU = {
+    NONE: 'nincs kéz', OPEN: 'nyitott tenyér', POINT: 'mutatás', PINCH: 'csippentés',
+    PINCH2: 'csippentés középsővel', TWO: 'két ujj', FIST: 'ököl', OTHER: 'egyéb',
+  };
+  const POSE_TUNING = { outEnter: 0.86, outExit: 0.80, pinchEnter: 0.30, pinchExit: 0.45, pinch2Middle: 0.6 };
+
+  function PoseClassifier(tuning) {
+    this.t = Object.assign({}, POSE_TUNING, tuning || {});
+    this.reset();
+  }
+  PoseClassifier.prototype.reset = function () { this.out = [false, false, false, false]; this.pinch = false; this.pinch2 = false; };
+  PoseClassifier.prototype.classify = function (f) {
+    const t = this.t;
+    for (let i = 0; i < 4; i++) this.out[i] = this.out[i] ? f.straight[i] > t.outExit : f.straight[i] > t.outEnter;
+    this.pinch = this.pinch ? f.pinchIndex < t.pinchExit : f.pinchIndex < t.pinchEnter;
+    this.pinch2 = !this.pinch && (this.pinch2 ? f.pinchMiddle < t.pinchExit : f.pinchMiddle < t.pinchEnter) &&
+      f.pinchIndex > t.pinchExit && f.straight[1] > t.pinch2Middle;
+    if (this.pinch) return 'PINCH';
+    if (this.pinch2) return 'PINCH2';
+    const o = this.out, n = o.filter(Boolean).length;
+    if (n === 0) return 'FIST';
+    if (n >= 4) return 'OPEN';
+    if (o[0] && n === 1) return 'POINT';
+    if (o[0] && o[1] && n === 2) return 'TWO';
+    return 'OTHER';
+  };
+
+  function OneEuro(minCutoff = 1.2, beta = 8, dCutoff = 1) {
+    this.minCutoff = minCutoff; this.beta = beta; this.dCutoff = dCutoff; this.last = -1;
+  }
+  OneEuro.prototype.reset = function () { this.last = -1; };
+  OneEuro.prototype.alpha = function (cutoff, dt) { const tau = 1 / (2 * Math.PI * cutoff); return 1 / (1 + tau / dt); };
+  OneEuro.prototype.filter = function (v, t) {
+    if (this.last < 0) { this.x = v; this.dx = 0; this.last = t; return v; }
+    const dt = Math.max(t - this.last, 1) / 1000;
+    this.last = t;
+    const rawD = (v - this.x) / dt;
+    this.dx += this.alpha(this.dCutoff, dt) * (rawD - this.dx);
+    const cutoff = this.minCutoff + this.beta * Math.abs(this.dx);
+    this.x += this.alpha(cutoff, dt) * (v - this.x);
+    return this.x;
+  };
+
+  const FRONT_DEFAULT = [-1, 0, 0, 0, 0, -0.85];
+  function applyAxes(m, dx, dy, ds) { return [m[0] * dx + m[1] * dy + m[2] * ds, m[3] * dx + m[4] * dy + m[5] * ds]; }
+  /** r, f = the right and forward strokes, each [dx, dy, dLogScale]; see AxisMap.calibrated in Kotlin. */
+  function calibrate(r, f) {
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const l = len(r);
+    if (l < 0.03 || len(f) < 0.03) return null;
+    const a = dot(r, r), b = dot(r, f), d = dot(f, f), det = a * d - b * b;
+    if (Math.abs(det) < 1e-4 * a * d) return null;
+    const p0 = [0, 1, 2].map((i) => (r[i] * d - f[i] * b) / det);
+    const p1 = [0, 1, 2].map((i) => (f[i] * a - r[i] * b) / det);
+    return [p0[0] * l, p0[1] * l, p0[2] * l, -p1[0] * l, -p1[1] * l, -p1[2] * l];
+  }
+
+  const ENGINE_TUNING = {
+    armMs: 250, lostMs: 300, poseMs: 60, holdMs: 350, minScore: 0.5, speed: 2200, accel: 1.6, dragPx: 28,
+    scrollPx: 60, swipeDist: 0.12, swipeWindowMs: 220, swipeQuietMs: 600, edgeMargin: 0.015, nearSpan: 0.42, farSpan: 0.05,
+  };
+  const INK = { NONE: 'SEEN', OPEN: 'READY', OTHER: 'READY', POINT: 'POINTER', PINCH: 'PRESS', PINCH2: 'PRESS', TWO: 'SCROLL', FIST: 'PAUSE' };
+  const GLYPH = { NONE: 'HAND', OPEN: 'OPEN', POINT: 'POINT', PINCH: 'PINCH', PINCH2: 'PINCH2', TWO: 'TWO', FIST: 'FIST', OTHER: 'OTHER' };
+  const HINT_HU = { NONE: '', LOW_SCORE: 'bizonytalan kép: több fény', EDGE: 'a kéz kilóg a képből', TOO_NEAR: 'túl közel', TOO_FAR: 'túl messze' };
+
+  function Engine(tuning, axes) {
+    this.t = Object.assign({}, ENGINE_TUNING, tuning || {});
+    this.axes = axes || FRONT_DEFAULT.slice();
+    this.poses = new PoseClassifier();
+    this.fx = new OneEuro(); this.fy = new OneEuro(); this.fs = new OneEuro(0.8, 4);
+    this.reset();
+  }
+  Engine.prototype.reset = function () {
+    this.seenSince = -1; this.lastSeen = -1; this.armed = false;
+    this.pose = 'NONE'; this.candidate = 'NONE'; this.candidateSince = 0;
+    this.prev = null; this.prevMs = 0; this.speed = 0; this.pressed = false; this.scrollAcc = 0;
+    this.pinchSince = 0; this.pinchTravel = 0; this.heldDx = 0; this.heldDy = 0;
+    this.trail = []; this.trailX = 0; this.trailY = 0; this.quietUntil = 0;
+    this.fx.reset(); this.fy.reset(); this.fs.reset(); this.poses.reset();
+  };
+  Engine.prototype.hintOf = function (f) {
+    const t = this.t;
+    if (f.score < t.minScore + 0.15) return 'LOW_SCORE';
+    if (f.margin < t.edgeMargin) return 'EDGE';
+    if (f.span > t.nearSpan) return 'TOO_NEAR';
+    if (f.span < t.farSpan) return 'TOO_FAR';
+    return 'NONE';
+  };
+  /** One frame. hand = null when no hand was found. Returns { events, feedback, features }. */
+  Engine.prototype.step = function (hand, now) {
+    const t = this.t, ev = [];
+    let flash = null;
+    if (!hand || hand.score < t.minScore) {
+      if (this.lastSeen >= 0 && now - this.lastSeen > t.lostMs) {
+        if (this.pressed) { ev.push({ type: 'button', right: false, down: false }); this.pressed = false; }
+        if (this.armed || this.pose !== 'NONE') ev.push({ type: 'lost' });
+        this.reset();
+      }
+      const f = hand ? measure(hand) : null;
+      const hint = hand ? 'LOW_SCORE' : 'NONE';
+      const ink = this.lastSeen < 0 ? 'NONE' : INK[this.pose];
+      return {
+        events: ev, features: f,
+        feedback: { ink: hint !== 'NONE' && !this.armed ? 'WARN' : ink, glyph: this.lastSeen < 0 ? 'NO_HAND' : GLYPH[this.pose],
+          pose: this.pose, hint, flash: null, armed: this.armed ? 1 : 0 },
+      };
+    }
+    const f = measure(hand);
+    if (this.seenSince < 0) this.seenSince = now;
+    this.lastSeen = now;
+    const armP = Math.min(1, Math.max(0, (now - this.seenSince) / t.armMs));
+    const raw = this.poses.classify(f);
+
+    const cur = [this.fx.filter(f.anchorX, now), this.fy.filter(f.anchorY, now), this.fs.filter(f.logScale, now)];
+    let mx = 0, my = 0;
+    if (this.prev) {
+      const dtS = Math.max(now - this.prevMs, 1) / 1000;
+      [mx, my] = applyAxes(this.axes, cur[0] - this.prev[0], cur[1] - this.prev[1], cur[2] - this.prev[2]);
+      const v = Math.hypot(mx, my) / dtS;
+      this.speed += (v - this.speed) * (1 - Math.exp(-dtS / 0.08));
+    }
+    this.prev = cur; this.prevMs = now;
+
+    if (!this.armed) {
+      if (armP >= 1) { this.armed = true; ev.push({ type: 'armed' }); }
+      else return { events: ev, features: f, feedback: { ink: 'SEEN', glyph: 'HAND', pose: 'NONE', hint: this.hintOf(f), flash: null, armed: armP } };
+    }
+
+    if (raw !== this.candidate) { this.candidate = raw; this.candidateSince = now; }
+    const before = this.pose;
+    if (this.candidate !== this.pose && now - this.candidateSince >= t.poseMs) {
+      this.pose = this.candidate;
+      ev.push({ type: 'pose', pose: this.pose });
+      if (before === 'PINCH') {
+        if (this.pressed) { ev.push({ type: 'button', right: false, down: false }); this.pressed = false; }
+        else { ev.push({ type: 'click', right: false }); flash = 'CLICK'; }
+      }
+      if (before === 'OPEN') { this.trail = []; this.trailX = 0; this.trailY = 0; }
+      if (this.pose === 'PINCH') { this.pinchSince = now; this.pinchTravel = 0; this.heldDx = 0; this.heldDy = 0; this.pressed = false; }
+      else if (this.pose === 'PINCH2') { ev.push({ type: 'click', right: true }); flash = 'RCLICK'; }
+      else if (this.pose === 'TWO') this.scrollAcc = 0;
+    }
+
+    const gain = t.speed * (1 + t.accel * this.speed);
+    if (this.pose === 'POINT') {
+      if (mx !== 0 || my !== 0) ev.push({ type: 'move', dx: mx * gain, dy: my * gain });
+    } else if (this.pose === 'PINCH') {
+      const px = mx * gain, py = my * gain;
+      if (this.pressed) { if (px !== 0 || py !== 0) ev.push({ type: 'move', dx: px, dy: py }); }
+      else {
+        this.heldDx += px; this.heldDy += py; this.pinchTravel += Math.hypot(px, py);
+        if (now - this.pinchSince >= t.holdMs || this.pinchTravel >= t.dragPx) {
+          this.pressed = true;
+          ev.push({ type: 'button', right: false, down: true });
+          if (this.heldDx !== 0 || this.heldDy !== 0) ev.push({ type: 'move', dx: this.heldDx, dy: this.heldDy });
+          this.heldDx = 0; this.heldDy = 0;
+        }
+      }
+    } else if (this.pose === 'TWO') {
+      this.scrollAcc += my * t.speed;
+      let n = 0;
+      while (this.scrollAcc <= -t.scrollPx) { this.scrollAcc += t.scrollPx; n++; }
+      while (this.scrollAcc >= t.scrollPx) { this.scrollAcc -= t.scrollPx; n--; }
+      if (n !== 0) ev.push({ type: 'wheel', notches: n });
+    } else if (this.pose === 'OPEN') {
+      const d = this.swipe(now, mx, my);
+      if (d) { ev.push({ type: 'swipe', dir: d }); flash = 'SWIPE_' + d[0]; }
+    }
+    const glyph = this.pose === 'PINCH' && this.pressed ? 'DRAG' : GLYPH[this.pose];
+    return { events: ev, features: f, feedback: { ink: INK[this.pose], glyph, pose: this.pose, hint: this.hintOf(f), flash, armed: 1 } };
+  };
+  Engine.prototype.swipe = function (now, mx, my) {
+    const t = this.t;
+    this.trailX += mx; this.trailY += my;
+    this.trail.push([now, this.trailX, this.trailY]);
+    while (this.trail.length && now - this.trail[0][0] > t.swipeWindowMs) this.trail.shift();
+    if (now < this.quietUntil || this.trail.length < 2) return null;
+    const dx = this.trailX - this.trail[0][1], dy = this.trailY - this.trail[0][2];
+    const ax = Math.abs(dx), ay = Math.abs(dy);
+    let d = null;
+    if (ax >= t.swipeDist && ax > ay * 1.5) d = dx > 0 ? 'RIGHT' : 'LEFT';
+    else if (ay >= t.swipeDist && ay > ax * 1.5) d = dy > 0 ? 'DOWN' : 'UP';
+    if (d) { this.quietUntil = now + t.swipeQuietMs; this.trail = []; }
+    return d;
+  };
+
+  // ---- recordings and fixtures (vrg-hand-recording v1, vrg-hand-fixture v1) ----
+
+  /** A recorded frame {t, s, im:[63], w:[63]} or {t, none:true} → a hand for step(), or null. */
+  function fromRecorded(fr) {
+    if (!fr || fr.none) return null;
+    const pts = (a) => { const o = []; for (let i = 0; i < 63; i += 3) o.push([a[i], a[i + 1], a[i + 2]]); return o; };
+    return { image: pts(fr.im), world: pts(fr.w), score: fr.s };
+  }
+
+  /**
+   * The engine's events as the fixtures state them: discrete events as strings in order (wheel runs
+   * merged), and the summed cursor motion as one dominant direction ('none' under 5 px).
+   */
+  function summarise(events) {
+    const out = []; let mx = 0, my = 0;
+    for (const e of events) {
+      if (e.type === 'move') { mx += e.dx; my += e.dy; continue; }
+      let s;
+      if (e.type === 'armed') s = 'armed';
+      else if (e.type === 'lost') s = 'lost';
+      else if (e.type === 'pose') s = 'pose:' + e.pose;
+      else if (e.type === 'click') s = 'click:' + (e.right ? 'R' : 'L');
+      else if (e.type === 'button') s = (e.down ? 'down:' : 'up:') + (e.right ? 'R' : 'L');
+      else if (e.type === 'swipe') s = 'swipe:' + e.dir;
+      else if (e.type === 'wheel') {
+        const last = out[out.length - 1];
+        if (last && last.startsWith('wheel:') && Math.sign(+last.slice(6)) === Math.sign(e.notches)) { out[out.length - 1] = 'wheel:' + (+last.slice(6) + e.notches); continue; }
+        s = 'wheel:' + e.notches;
+      }
+      out.push(s);
+    }
+    let move = 'none';
+    if (Math.hypot(mx, my) >= 5) move = Math.abs(mx) >= Math.abs(my) ? (mx > 0 ? 'right' : 'left') : (my > 0 ? 'down' : 'up');
+    return { events: out, move };
+  }
+
+  /** Replay one fixture case; returns the summary. */
+  function replay(c, axes) {
+    const e = new Engine(null, axes || c.axes || null);
+    const all = [];
+    for (const fr of c.frames) all.push(...e.step(fromRecorded(fr), fr.t).events);
+    return summarise(all);
+  }
+
+  const api = { L, measure, PoseClassifier, OneEuro, Engine, applyAxes, calibrate, FRONT_DEFAULT, ENGINE_TUNING, POSE_TUNING,
+    POSE_HU, HINT_HU, fromRecorded, summarise, replay };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Kezjel = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+// GENERATED copy of Mobile/gesture/synth.js by Mobile/gesture/sync-web.js; edit the original.
+// Kézjel (WP M76): a synthetic hand, for tests. Builds the 21 MediaPipe landmarks of a right hand held
+// flat, palm down, fingertips towards the camera (the controller's set-up), with any finger curl and any
+// pinch, and projects it into a front camera. Real recordings from the lab page (vrg-hand-recording v1)
+// can sit beside these cases in the fixture; the synthetic ones make the expected outcome exact.
+//
+// Camera: at the origin, looking down +z; image x to the right, y down (MediaPipe's convention).
+// World landmarks are metres around the hand's centre, in the camera's axes, as MediaPipe reports them.
+(function (root) {
+'use strict';
+
+const SEG = [ // proximal, middle, distal (m) for index, middle, ring, pinky
+  [0.045, 0.026, 0.022], [0.049, 0.030, 0.023], [0.045, 0.028, 0.023], [0.035, 0.020, 0.020],
+];
+const MCP_X = [-0.027, -0.009, 0.009, 0.025];   // across the knuckles (right hand, palm down: index on the left of the image... seen from the camera it flips, which does not matter here)
+const FOCAL = 1.1;                                // normalised focal length (≈ 50° horizontal FOV)
+
+function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+function scale(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
+function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+
+/**
+ * opts.curl: [index, middle, ring, pinky] bend per joint in degrees (0 = straight, 85 = fist).
+ * opts.thumb: 'out' | 'tucked'; opts.pinch: 0..1 thumb tip to index tip; opts.pinch2: 0..1 to middle tip.
+ * opts.pos: hand centre in camera space (m), default [0, 0.05, 0.38]; opts.pitch: fingers' tilt (deg),
+ * 0 = pointing straight at the camera.
+ */
+function hand(opts = {}) {
+  const curl = opts.curl || [10, 10, 10, 10];
+  const pos = opts.pos || [0, 0.05, 0.38];
+  const pitch = ((opts.pitch == null ? 0 : opts.pitch) * Math.PI) / 180;
+  // Local frame: x across, y down (palm faces +y: palm down), z forward = towards the camera is −z.
+  const L = new Array(21);
+  L[0] = [0, 0.01, 0.085];                                 // wrist, behind the knuckles
+  for (let f = 0; f < 4; f++) {
+    const base = 5 + f * 4;
+    let p = [MCP_X[f], 0, f === 1 ? -0.004 : 0];
+    L[base] = p;
+    let ang = 0;
+    for (let j = 0; j < 3; j++) {
+      ang += (curl[f] * Math.PI) / 180;
+      // Curling bends the finger down (+y, under the palm) and back.
+      p = add(p, [0, Math.sin(ang) * SEG[f][j], -Math.cos(ang) * SEG[f][j]]);
+      L[base + 1 + j] = p;
+    }
+  }
+  // Thumb: from the wrist's index side, forward and out.
+  const cmc = [-0.03, 0.012, 0.06];
+  let tip;
+  if (opts.thumb === 'tucked') tip = [0.005, 0.035, 0.0];
+  else tip = [-0.07, 0.02, -0.01];
+  if (opts.pinch) tip = lerp(tip, L[8], opts.pinch);
+  if (opts.pinch2) tip = lerp(tip, L[12], opts.pinch2);
+  L[1] = cmc;
+  L[2] = lerp(cmc, tip, 0.4); L[2][0] -= 0.008;
+  L[3] = lerp(cmc, tip, 0.72); L[3][0] -= 0.004;
+  L[4] = tip;
+  // Pitch the whole hand about x, then centre on its mean.
+  const c = Math.cos(pitch), s = Math.sin(pitch);
+  const R = L.map(([x, y, z]) => [x, y * c - z * s, y * s + z * c]);
+  const mean = R.reduce((a, p) => add(a, scale(p, 1 / 21)), [0, 0, 0]);
+  const world = R.map((p) => add(p, scale(mean, -1)));
+  const cam = R.map((p) => add(p, pos));
+  const zw = cam[0][2];
+  const image = cam.map(([x, y, z]) => [0.5 + (FOCAL * x) / z, 0.5 + (FOCAL * y) / z, (z - zw) * FOCAL / zw]);
+  return { image, world };
+}
+
+const r4 = (v) => Math.round(v * 1e4) / 1e4;
+function frame(t, h, score = 0.95) {
+  return { t, s: score, im: h.image.flat().map(r4), w: h.world.flat().map(r4) };
+}
+
+const POSES = {
+  open: { curl: [8, 8, 8, 8] },
+  point: { curl: [6, 85, 85, 85], thumb: 'tucked' },
+  two: { curl: [6, 6, 85, 85], thumb: 'tucked' },
+  fist: { curl: [88, 88, 88, 88], thumb: 'tucked' },
+  pinch: { curl: [28, 85, 85, 85], pinch: 1 },
+  pinchRelaxed: { curl: [25, 12, 12, 12], pinch: 1 },
+  pinch2: { curl: [10, 30, 85, 85], pinch2: 1 },
+};
+
+const api = { hand, frame, POSES, FOCAL };
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+else root.KezjelSynth = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+// Kézjel labor (WP M76): the camera lab for the hand-gesture controller. MediaPipe Hand Landmarker finds the
+// hand; Kezjel.Engine (engine.js, the twin of gesture-core) turns it into controller events; this file only
+// draws: the border lamp, the pose icon, the hand in light, the hand from above, a simulated PC screen.
+// Without a camera, the demo plays synthetic hands (synth.js) through the very same engine.
+{
+  'use strict';
+  const K = window.Kezjel, S = window.KezjelSynth;
+  const $ = (id) => document.getElementById(id);
+  const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  const MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+  const KEY = 'vrg.kezjel.v1';
+
+  const INK = { NONE: '#779AA9', SEEN: '#4FA8FF', READY: '#3FE0D0', POINTER: '#3FE08A', PRESS: '#F2B33D', SCROLL: '#A98BFF', PAUSE: '#36607A', WARN: '#FF5C7A' };
+  const SUB = {
+    NONE: 'tartsd a kezed nyugodtan', OPEN: 'pihenő: söprés = parancs', POINT: 'a kurzor követi a kezed', PINCH: 'kattintás · tartva húzás',
+    PINCH2: 'jobb kattintás', TWO: 'előre-hátra = görgetés', FIST: 'kuplung: a kurzor áll', OTHER: 'nincs teendő',
+  };
+  // The GENERAL target's wrist-flick actions (airdeck-core Profiles.GENERAL.flicks): camera swipes reuse them.
+  const SWIPE_DO = { LEFT: 'Alt+← vissza', RIGHT: 'Alt+→ előre', UP: 'Win+Tab feladatnézet', DOWN: 'Win+D asztal' };
+
+  // ---- icons: simple line pictograms, 24×24, currentColor ----
+  const P = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const palm = '<path d="M7 13v-1a5 5 0 0 1 10 0v3a6 6 0 0 1-6 6h-1a5 5 0 0 1-4-2l-2-3"/>';
+  const ICON = {
+    NO_HAND: P('<path d="M8 11V5a1.5 1.5 0 0 1 3 0v5M11 9V4a1.5 1.5 0 0 1 3 0v6M14 9.5V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h0a6 6 0 0 1-5-3l-2-4a1.5 1.5 0 0 1 2.5-1.5L8 15"/><path d="M3 3l18 18"/>'),
+    HAND: P('<path stroke-dasharray="2 3" d="M8 11V5a1.5 1.5 0 0 1 3 0v5M11 9V4a1.5 1.5 0 0 1 3 0v6M14 9.5V6a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h0a6 6 0 0 1-5-3l-2-4a1.5 1.5 0 0 1 2.5-1.5L8 15"/>'),
+    OPEN: P('<path d="M8 11V5a1.5 1.5 0 0 1 3 0v5M11 9V3.5a1.5 1.5 0 0 1 3 0V10M14 9V5a1.5 1.5 0 0 1 3 0v5M17 10V8a1.5 1.5 0 0 1 3 0v6a8 8 0 0 1-8 8h-1a6 6 0 0 1-5-3l-2.5-4a1.5 1.5 0 0 1 2.5-1.5L8 15"/>'),
+    POINT: P('<path d="M10 13V4a1.5 1.5 0 0 1 3 0v8"/><path d="M13 11.5a1.5 1.5 0 0 1 3 0V13M16 12.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-3l-2-3.5a1.5 1.5 0 0 1 2.5-1.5L10 16"/>'),
+    PINCH: P('<circle cx="12" cy="7" r="3.2"/><path d="M8.8 7.5 6 18M15.2 7.5 18 18M6 18h12"/>'),
+    PINCH2: P('<circle cx="11" cy="7" r="3.2"/><path d="M7.8 7.5 5 18M14.2 7.5 15.5 12M5 18h7"/><path d="M16 15h4l-4 5h4"/>'),
+    TWO: P('<path d="M8 13 6 4M13 13l2-9"/>' + '<path d="M6 13h11v3a6 6 0 0 1-6 6h0a5 5 0 0 1-5-5z"/>'),
+    FIST: P('<rect x="5" y="7" width="14" height="11" rx="4"/><path d="M9 7v5M12.5 7v5M16 7v5M5 13h4"/>'),
+    OTHER: P('<circle cx="12" cy="12" r="8"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h0"/>'),
+    DRAG: P('<circle cx="12" cy="12" r="3"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4M10 5l2-2 2 2M10 19l2 2 2-2M5 10l-2 2 2 2M19 10l2 2-2 2"/>'),
+    CLICK: P('<path d="M9 9l10 4-4 1.5L13.5 19z"/><path d="M5.5 5.5 4 4M9 4V2M4 9H2"/>'),
+    RCLICK: P('<rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v7M6 10h12"/><path fill="currentColor" d="M12 3.5a5.5 5.5 0 0 1 5.5 5.5V10H12z"/>'),
+    SWIPE_L: P('<path d="M20 12H5M10 6l-6 6 6 6M20 7h-4M20 17h-4"/>'),
+    SWIPE_R: P('<path d="M4 12h15M14 6l6 6-6 6M4 7h4M4 17h4"/>'),
+    SWIPE_U: P('<path d="M12 20V5M6 10l6-6 6 6M7 20v-4M17 20v-4"/>'),
+    SWIPE_D: P('<path d="M12 4v15M6 14l6 6 6-6M7 4v4M17 4v4"/>'),
+    WHEEL: P('<rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v4"/>'),
+    SET: P('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'),
+    HELP: P('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17h0"/>'),
+    REC: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="currentColor"/></svg>',
+    PLAY: P('<path d="M7 4l13 8-13 8z"/>'),
+    STOP: P('<rect x="6" y="6" width="12" height="12" rx="2"/>'),
+  };
+  void palm;
+
+  // ---- settings ----
+  let cfg = { facing: 'user', mirror: true, speed: 1, axes: null, metrics: false };
+  try { cfg = Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* private mode: defaults */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) { /* ignore */ } };
+
+  const engine = new K.Engine({ speed: K.ENGINE_TUNING.speed * cfg.speed }, cfg.axes || K.FRONT_DEFAULT.slice());
+
+  // ---- state ----
+  let mode = 'idle';            // idle | camera | demo
+  let landmarker = null, stream = null;
+  let lastHand = null, lastStep = null, lastFlashAt = 0;
+  let fps = 0, lastT = 0;
+  const rec = { on: false, frames: [], t0: 0 };
+  const scr = { x: 960, y: 540, down: false, trail: [], ripples: [], scroll: 0, arrow: null };
+  let calib = null;
+
+  // ---- static UI ----
+  $('bSet').innerHTML = ICON.SET; $('bHelp').innerHTML = ICON.HELP; $('bRec').innerHTML = ICON.REC; $('bDemo').innerHTML = ICON.PLAY;
+  const LEG = [
+    ['OPEN', 'Nyitott tenyér', 'pihenő; gyors söprés balra / jobbra / előre / hátra = parancs (a célprogram csuklómozdulatai)'],
+    ['POINT', 'Mutatás', 'a kurzor a bütykökkel együtt mozog; jobbra-balra és előre-hátra'],
+    ['PINCH', 'Csippentés (hüvelyk + mutató)', 'röviden: kattintás; tartva vagy mozgatva: lenyom és húz'],
+    ['PINCH2', 'Csippentés középső ujjal', 'jobb kattintás'],
+    ['TWO', 'Két ujj (V)', 'előre tolva felfelé, hátra húzva lefelé görget'],
+    ['FIST', 'Ököl', 'kuplung: a kéz szabadon mozog, a kurzor áll (mint felemelni az egeret)'],
+  ];
+  $('legend').innerHTML = LEG.map(([g, t, d]) => `<tr><td>${ICON[g]}</td><td><b>${t}</b><small>${d}</small></td></tr>`).join('');
+  $('sCam').value = cfg.facing; $('sMir').checked = cfg.mirror; $('sSpd').value = cfg.speed; $('sMet').checked = cfg.metrics;
+  const showSpd = () => { $('sSpdV').textContent = `${Number(cfg.speed).toFixed(1)}×`; };
+  showSpd();
+  const showCal = () => { $('calState').textContent = cfg.axes ? 'betanítva erre a telefonállásra' : 'alap: elülső kamera, a telefon a kéz előtt'; };
+  showCal();
+
+  // ---- sheets ----
+  const openSheet = (id) => { document.querySelectorAll('.sheet').forEach((s) => s.classList.toggle('open', s.id === id)); };
+  document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => openSheet(null)));
+  $('bSet').addEventListener('click', () => openSheet('setSheet'));
+  $('bHelp').addEventListener('click', () => openSheet('helpSheet'));
+  $('sCam').addEventListener('change', () => { cfg.facing = $('sCam').value; cfg.mirror = cfg.facing === 'user'; $('sMir').checked = cfg.mirror; save(); if (mode === 'camera') startCamera(); });
+  $('sMir').addEventListener('change', () => { cfg.mirror = $('sMir').checked; save(); applyMirror(); });
+  $('sSpd').addEventListener('input', () => { cfg.speed = Number($('sSpd').value); engine.t.speed = K.ENGINE_TUNING.speed * cfg.speed; showSpd(); save(); });
+  $('sMet').addEventListener('change', () => { cfg.metrics = $('sMet').checked; save(); $('metrics').hidden = !cfg.metrics; });
+  $('metrics').hidden = !cfg.metrics;
+  $('bCalX').addEventListener('click', () => { cfg.axes = null; engine.axes = K.FRONT_DEFAULT.slice(); save(); showCal(); });
+  $('bCal').addEventListener('click', () => { openSheet(null); startCalib(); });
+  function applyMirror() { $('vid').classList.toggle('mirror', cfg.mirror && mode === 'camera'); }
+
+  // ---- camera + MediaPipe ----
+  async function loadLandmarker() {
+    if (landmarker) return landmarker;
+    $('err').textContent = 'A kézfelismerő modell töltődik (≈ 8 MB, először)…';
+    const { FilesetResolver, HandLandmarker } = await import(`${MP}/vision_bundle.mjs`);
+    const files = await FilesetResolver.forVisionTasks(`${MP}/wasm`);
+    const opts = (delegate) => ({ baseOptions: { modelAssetPath: MODEL, delegate }, runningMode: 'VIDEO', numHands: 1,
+      minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+    // GPU first; a phone whose WebGL refuses falls back to the CPU (slower, still works).
+    try { landmarker = await HandLandmarker.createFromOptions(files, opts('GPU')); }
+    catch (e) { landmarker = await HandLandmarker.createFromOptions(files, opts('CPU')); }
+    return landmarker;
+  }
+
+  async function startCamera() {
+    $('err').textContent = '';
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('Ez a böngésző nem ad kamerát (https vagy localhost kell).');
+      stopAll();
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: cfg.facing, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false });
+      const v = $('vid'); v.srcObject = stream; await v.play();
+      await loadLandmarker();
+      $('err').textContent = '';
+      mode = 'camera'; applyMirror(); engine.reset();
+      $('start').hidden = true; $('capTx').textContent = '';
+      loopCamera();
+    } catch (e) {
+      $('start').hidden = false;
+      $('err').textContent = (e && e.name === 'NotAllowedError') ? 'A kamera engedélye kell: a böngésző címsorában engedélyezd.' : `Nem indult: ${e && e.message || e}`;
+    }
+  }
+
+  function loopCamera() {
+    if (mode !== 'camera') return;
+    const v = $('vid');
+    const next = () => (v.requestVideoFrameCallback ? v.requestVideoFrameCallback(loopCamera) : requestAnimationFrame(loopCamera));
+    if (v.readyState >= 2) {
+      const now = Math.round(performance.now());
+      if (now > lastT) {
+        let hand = null;
+        try {
+          const r = landmarker.detectForVideo(v, now);
+          if (r.landmarks && r.landmarks.length) {
+            hand = { image: r.landmarks[0].map((p) => [p.x, p.y, p.z]), world: r.worldLandmarks[0].map((p) => [p.x, p.y, p.z]),
+              score: r.handedness && r.handedness[0] && r.handedness[0][0] ? r.handedness[0][0].score : 1 };
+          }
+        } catch (e) { /* a dropped frame */ }
+        frame(hand, now, v.videoWidth, v.videoHeight);
+      }
+    }
+    next();
+  }
+
+  function stopAll() {
+    if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+    mode = 'idle'; $('bDemo').innerHTML = ICON.PLAY;
+  }
+
+  // ---- demo: synthetic hands through the same engine ----
+  // The demo hand: 30 cm from the lens, seen a little from above (the phone usually stands higher than the hand).
+  const HOME = [0.03, 0.0, 0.30];
+  const at = (x, y, z) => ({ pos: [x, y, z] });
+  const circ = (k) => at(HOME[0] + 0.035 * Math.cos(k * Math.PI * 2) - 0.035, HOME[1], HOME[2] + 0.03 * Math.sin(k * Math.PI * 2));
+  const DEMO = [
+    [1200, 'open', null, 'Nyitott tenyér: pihenő. Előbb a telefon „felfegyverzi” a kezet.'],
+    [2600, 'point', circ, 'Mutatás: a kurzor követi a bütyköket (jobbra-balra, előre-hátra).'],
+    [500, 'point', () => circ(1), 'Csippentés jön: a kurzor a bütykökhöz kötött, így a kattintás nem csúszik el.'],
+    [200, 'pinch', () => circ(1), ''],
+    [700, 'point', () => circ(1), 'Rövid csippentés = kattintás.'],
+    [400, 'pinch', () => circ(1), 'Tartott csippentés = lenyomás…'],
+    [1300, 'pinch', (k) => at(HOME[0] - 0.05 * k, HOME[1], HOME[2] - 0.03 * k), '…és húzás.'],
+    [700, 'point', () => at(HOME[0] - 0.05, HOME[1], HOME[2] - 0.03), 'Elengedve felenged.'],
+    [250, 'pinch2', () => at(HOME[0] - 0.05, HOME[1], HOME[2] - 0.03), 'Középső ujj a hüvelykujjhoz = jobb kattintás.'],
+    [800, 'point', () => at(HOME[0] - 0.05, HOME[1], HOME[2] - 0.03), ''],
+    [1800, 'two', (k) => at(HOME[0], HOME[1], HOME[2] - 0.08 * Math.sin(k * Math.PI)), 'Két ujj: előre tolva fel, hátra húzva le görget.'],
+    [1500, 'fist', (k) => at(HOME[0] + 0.06 * Math.sin(k * Math.PI), HOME[1], HOME[2]), 'Ököl: kuplung. A kéz megy, a kurzor áll.'],
+    [700, 'open', null, 'Nyitott tenyér, gyors söprés…'],
+    [140, 'open', (k) => at(HOME[0] - 0.07 * k, HOME[1], HOME[2]), ''],
+    [900, 'open', () => at(HOME[0] - 0.07, HOME[1], HOME[2]), '…jobbra = a célprogram „előre” parancsa.'],
+    [140, 'open', (k) => at(HOME[0] - 0.07 + 0.07 * k, HOME[1], HOME[2]), ''],
+    [900, 'open', null, 'Balra = „vissza”.'],
+    [900, null, null, 'A kéz kilép a képből: minden felenged, a keret kialszik.'],
+  ];
+  const DEMO_MS = DEMO.reduce((a, s) => a + s[0], 0);
+  let demoT0 = 0;
+  function startDemo() {
+    stopAll(); mode = 'demo'; engine.reset(); demoT0 = performance.now();
+    $('start').hidden = true; $('bDemo').innerHTML = ICON.STOP; applyMirror();
+    loopDemo();
+  }
+  function loopDemo() {
+    if (mode !== 'demo') return;
+    const now = Math.round(performance.now());
+    let t = (now - demoT0) % DEMO_MS, seg = DEMO[0];
+    for (const s of DEMO) { if (t < s[0]) { seg = s; break; } t -= s[0]; }
+    const k = Math.min(1, t / seg[0]);
+    if (seg[3]) $('capTx').textContent = seg[3];
+    let hand = null;
+    if (seg[1]) {
+      const h = S.hand(Object.assign({ pitch: 30, pos: HOME }, S.POSES[seg[1]], seg[2] ? seg[2](k) : {}));
+      hand = { image: h.image, world: h.world, score: 0.95 };
+    }
+    frame(hand, now, 640, 480);
+    requestAnimationFrame(loopDemo);
+  }
+  $('bDemo').addEventListener('click', () => { if (mode === 'demo') { stopAll(); $('start').hidden = false; $('capTx').textContent = ''; } else startDemo(); });
+  $('bDemo2').addEventListener('click', startDemo);
+  $('bCam').addEventListener('click', startCamera);
+
+  // ---- one frame: engine, record, draw ----
+  let vw = 640, vh = 480;
+  function frame(hand, now, w, h) {
+    vw = w || vw; vh = h || vh;
+    if (lastT) fps += ((1000 / Math.max(1, now - lastT)) - fps) * 0.1;
+    lastT = now;
+    if (rec.on) rec.frames.push(hand ? { t: now, s: +hand.score.toFixed(3), im: hand.image.flat().map((v) => +v.toFixed(4)), w: hand.world.flat().map((v) => +v.toFixed(4)) } : { t: now, none: true });
+    const st = engine.step(hand, now);
+    lastHand = hand; lastStep = st;
+    if (calib) calibFeed(st, now);
+    for (const e of st.events) onEvent(e);
+    drawStatus(st, now);
+    drawOverlay();
+    drawScreen(now);
+    drawTop();
+    if (cfg.metrics) drawMetrics(st);
+  }
+
+  function onEvent(e) {
+    const W = 1920, H = 1080;
+    if (e.type === 'move') {
+      scr.x = Math.max(0, Math.min(W, scr.x + e.dx)); scr.y = Math.max(0, Math.min(H, scr.y + e.dy));
+      if (scr.down) scr.trail.push([scr.x, scr.y]);
+      return;
+    }
+    let icon = null, text = '';
+    if (e.type === 'click') { icon = e.right ? 'RCLICK' : 'CLICK'; text = e.right ? 'jobb kattintás' : 'kattintás'; scr.ripples.push({ x: scr.x, y: scr.y, t: performance.now(), right: e.right }); }
+    else if (e.type === 'button') { icon = 'DRAG'; text = e.down ? 'lenyom' : 'felenged'; scr.down = e.down; if (e.down) scr.trail = [[scr.x, scr.y]]; }
+    else if (e.type === 'wheel') {
+      scr.scroll += e.notches * 40;
+      // A run of notches in one direction stays one chip that counts up.
+      const first = $('tick').firstElementChild;
+      if (first && first.dataset.wheel && Math.sign(+first.dataset.wheel) === Math.sign(e.notches)) {
+        first.dataset.wheel = +first.dataset.wheel + e.notches;
+        first.lastChild.textContent = `görgetés ${e.notches > 0 ? '↑' : '↓'}${Math.abs(+first.dataset.wheel)}`;
+        return;
+      }
+      icon = 'WHEEL'; text = `görgetés ${e.notches > 0 ? '↑' : '↓'}${Math.abs(e.notches)}`;
+    }
+    else if (e.type === 'swipe') { icon = 'SWIPE_' + e.dir[0]; text = SWIPE_DO[e.dir]; scr.arrow = { dir: e.dir, t: performance.now() }; }
+    else if (e.type === 'lost') { icon = 'NO_HAND'; text = 'a kéz eltűnt'; scr.down = false; }
+    else if (e.type === 'armed') { icon = 'HAND'; text = 'élesítve'; }
+    if (!icon) return;
+    const tick = $('tick'), el = document.createElement('div');
+    el.className = 'ev'; el.innerHTML = ICON[icon];
+    if (e.type === 'wheel') el.dataset.wheel = e.notches;
+    const s = document.createElement('span'); s.textContent = text; el.appendChild(s);
+    tick.prepend(el);
+    while (tick.children.length > 8) tick.lastChild.remove();
+  }
+
+  let shownGlyph = '', shownInk = '';
+  function drawStatus(st, now) {
+    const f = st.feedback;
+    const ink = INK[f.ink] || INK.NONE;
+    if (ink !== shownInk) { $('frame').style.borderColor = ink; $('frame').style.setProperty('--lamp', ink); document.documentElement.style.setProperty('--lamp', ink); shownInk = ink; }
+    const g = f.glyph + (f.armed < 1 ? Math.round(f.armed * 8) : '');
+    if (g !== shownGlyph) {
+      const ring = f.armed < 1 && f.glyph === 'HAND'
+        ? `<svg class="ring" viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="${(f.armed * 138).toFixed(1)} 200" transform="rotate(-90 24 24)"/></svg>` : '';
+      $('poseIc').innerHTML = (ICON[f.glyph] || ICON.OTHER) + ring;
+      shownGlyph = g;
+    }
+    const label = f.glyph === 'NO_HAND' ? 'Nincs kéz' : f.glyph === 'DRAG' ? 'Húzás' : f.pose === 'NONE' ? 'Kéz a képen' : K.POSE_HU[f.pose];
+    $('poseTx').textContent = label.charAt(0).toUpperCase() + label.slice(1);
+    $('poseSub').textContent = f.glyph === 'NO_HAND' ? 'emeld a kezed a kamera elé' : f.glyph === 'DRAG' ? 'engedd el a csippentést' : SUB[f.pose] || '';
+    const hint = K.HINT_HU[f.hint] || '';
+    $('hint').hidden = !hint; $('hint').textContent = hint ? `⚠ ${hint}` : '';
+    if (f.flash) {
+      const b = $('burst'); b.innerHTML = ICON[f.flash] || ''; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on');
+      $('frame').classList.add('flash'); lastFlashAt = now;
+    } else if (now - lastFlashAt > 220) $('frame').classList.remove('flash');
+  }
+
+  // ---- the hand in light over the camera view ----
+  function fit(c) {
+    const r = c.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.round(r.width * d), h = Math.round(r.height * d);
+    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    return [w, h, d];
+  }
+  function drawOverlay() {
+    const c = $('ov'), [W, H, d] = fit(c), g = c.getContext('2d');
+    g.clearRect(0, 0, W, H);
+    const hand = lastHand;
+    if (mode === 'demo') {   // a faint "lens" so the demo reads as a camera view
+      g.strokeStyle = 'rgba(63,224,208,.10)'; g.lineWidth = 1 * d;
+      for (let r = 60; r < Math.max(W, H); r += 60 * d) { g.beginPath(); g.arc(W / 2, H / 2, r, 0, Math.PI * 2); g.stroke(); }
+    }
+    if (!hand) return;
+    const s = Math.max(W / vw, H / vh), ox = (W - vw * s) / 2, oy = (H - vh * s) / 2;
+    const mir = cfg.mirror && (mode === 'camera' || mode === 'demo');
+    const px = (p) => { const x = ox + p[0] * vw * s; return [mir ? W - x : x, oy + p[1] * vh * s]; };
+    const ink = INK[lastStep.feedback.ink];
+    const f = lastStep.features;
+    const pts = hand.image.map(px);
+    const near = (i) => Math.max(0.4, Math.min(2.2, 1 - hand.image[i][2] * 6));  // MediaPipe z: smaller = nearer
+    // bones, back to front
+    const bones = K.L.BONES.slice().sort((a, b) => (hand.image[b[0]][2] + hand.image[b[1]][2]) - (hand.image[a[0]][2] + hand.image[a[1]][2]));
+    g.lineCap = 'round';
+    for (const [a, b] of bones) {
+      const k = (near(a) + near(b)) / 2;
+      g.strokeStyle = 'rgba(2,32,30,.55)'; g.lineWidth = (7 * k + 4) * d;
+      g.beginPath(); g.moveTo(pts[a][0], pts[a][1]); g.lineTo(pts[b][0], pts[b][1]); g.stroke();
+      g.strokeStyle = ink; g.globalAlpha = Math.min(1, 0.45 + 0.35 * k); g.lineWidth = 5 * k * d;
+      g.beginPath(); g.moveTo(pts[a][0], pts[a][1]); g.lineTo(pts[b][0], pts[b][1]); g.stroke();
+      g.globalAlpha = 1;
+    }
+    // joints; the fingertips filled when the finger counts as out
+    const out = engine.poses.out;
+    pts.forEach((p, i) => {
+      const r = (i % 4 === 0 && i > 0 ? 7 : 4.5) * near(i) * d;
+      g.beginPath(); g.arc(p[0], p[1], r, 0, Math.PI * 2);
+      const tipOf = [8, 12, 16, 20].indexOf(i);
+      g.fillStyle = tipOf >= 0 && !out[tipOf] ? 'rgba(4,16,25,.9)' : i === 4 ? '#fff' : ink;
+      g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5 * d; g.stroke();
+    });
+    // the pinch gauge: thumb ↔ index, filling as it nears the click distance
+    if (f) {
+      const t = K.POSE_TUNING, q = Math.max(0, Math.min(1, (1.0 - f.pinchIndex) / (1.0 - t.pinchEnter)));
+      if (q > 0.25) {
+        const a = pts[4], b = pts[8], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        g.setLineDash([4 * d, 5 * d]); g.strokeStyle = q >= 1 ? '#F2B33D' : 'rgba(255,255,255,.7)'; g.lineWidth = 2 * d;
+        g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]);
+        g.beginPath(); g.arc(m[0], m[1], 14 * d, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * q);
+        g.strokeStyle = '#F2B33D'; g.lineWidth = 4 * d; g.stroke();
+      }
+      // the pointer anchor: the knuckles' centre, what the cursor follows
+      const an = px([f.anchorX, f.anchorY]);
+      g.beginPath(); g.arc(an[0], an[1], 10 * d, 0, Math.PI * 2); g.strokeStyle = ink; g.lineWidth = 2 * d; g.stroke();
+      g.beginPath(); g.moveTo(an[0] - 16 * d, an[1]); g.lineTo(an[0] + 16 * d, an[1]); g.moveTo(an[0], an[1] - 16 * d); g.lineTo(an[0], an[1] + 16 * d); g.stroke();
+    }
+  }
+
+  // ---- the hand from above (world landmarks): what the camera sees head-on, seen from the ceiling ----
+  function drawTop() {
+    const c = $('topv'), [W, H, d] = fit(c), g = c.getContext('2d');
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = '#4FA8FF'; g.font = `${11 * d}px Inter,sans-serif`; g.textAlign = 'center';
+    g.fillText('▲ kamera', W / 2, H - 8 * d);
+    if (!lastHand) return;
+    const w = lastHand.world, sc = Math.min(W, H) / 0.24;
+    // top view: x across, z towards the camera = down the card, so the camera sits at the bottom edge
+    const tilt = 0.45;
+    const pj = (p) => [W / 2 + (cfg.mirror ? -p[0] : p[0]) * sc, H * 0.45 - p[2] * sc + p[1] * sc * tilt];
+    const ink = INK[lastStep.feedback.ink];
+    g.lineCap = 'round';
+    for (const [a, b] of K.L.BONES) {
+      const A = pj(w[a]), B = pj(w[b]);
+      g.strokeStyle = ink; g.lineWidth = 3 * d; g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.stroke();
+    }
+    for (const p of w) { const A = pj(p); g.beginPath(); g.arc(A[0], A[1], 2.5 * d, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); }
+  }
+
+  // ---- the simulated PC screen ----
+  function drawScreen(now) {
+    const c = $('scr'), [W, H, d] = fit(c), g = c.getContext('2d');
+    const sx = W / 1920, sy = H / 1080;
+    g.fillStyle = '#0A2A3A'; g.fillRect(0, 0, W, H);
+    // a page that scrolls
+    g.save(); g.beginPath(); g.rect(W * 0.08, H * 0.16, W * 0.62, H * 0.76); g.clip();
+    for (let i = -2; i < 14; i++) {
+      const y = H * 0.18 + ((i * 110 * sy + scr.scroll * sy) % (H * 1.1) + H * 1.1) % (H * 1.1) - H * 0.1;
+      g.fillStyle = i % 3 === 0 ? '#1D4C63' : '#143A4D';
+      g.fillRect(W * 0.1, y, W * (i % 3 === 0 ? 0.4 : 0.56), 22 * sy);
+    }
+    g.restore();
+    // windows and buttons to aim at
+    g.strokeStyle = '#1D4C63'; g.lineWidth = 1 * d; g.strokeRect(W * 0.08, H * 0.16, W * 0.62, H * 0.76);
+    for (let i = 0; i < 4; i++) { g.fillStyle = '#103143'; g.fillRect(W * 0.76, H * (0.2 + i * 0.18), W * 0.18, H * 0.12); }
+    if (scr.trail.length > 1) {
+      g.strokeStyle = '#F2B33D'; g.lineWidth = 2 * d; g.beginPath();
+      scr.trail.forEach(([x, y], i) => (i ? g.lineTo(x * sx, y * sy) : g.moveTo(x * sx, y * sy))); g.stroke();
+    }
+    scr.ripples = scr.ripples.filter((r) => now - r.t < 600);
+    for (const r of scr.ripples) {
+      const k = (now - r.t) / 600;
+      g.beginPath(); g.arc(r.x * sx, r.y * sy, (6 + 30 * k) * d, 0, Math.PI * 2);
+      g.strokeStyle = r.right ? `rgba(169,139,255,${1 - k})` : `rgba(255,255,255,${1 - k})`; g.lineWidth = 2 * d; g.stroke();
+    }
+    if (scr.arrow && now - scr.arrow.t < 900) {
+      const k = (now - scr.arrow.t) / 900;
+      g.globalAlpha = 1 - k; g.fillStyle = '#3FE0D0'; g.font = `600 ${16 * d}px "Space Grotesk",Inter,sans-serif`; g.textAlign = 'center';
+      const ar = { LEFT: '◀', RIGHT: '▶', UP: '▲', DOWN: '▼' }[scr.arrow.dir];
+      g.fillText(`${ar}  ${SWIPE_DO[scr.arrow.dir]}`, W / 2, H * 0.55); g.globalAlpha = 1;
+    }
+    // the cursor
+    const x = scr.x * sx, y = scr.y * sy, k = 1.1 * d;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 18 * k); g.lineTo(x + 5 * k, y + 13.5 * k); g.lineTo(x + 12 * k, y + 13 * k); g.closePath();
+    g.fillStyle = scr.down ? '#F2B33D' : '#fff'; g.fill(); g.strokeStyle = '#041019'; g.lineWidth = 1.2 * d; g.stroke();
+  }
+
+  // ---- metrics (for tuning on a real phone) ----
+  function drawMetrics(st) {
+    const f = st.features, el = $('metrics');
+    if (!f) { el.textContent = `${fps.toFixed(0)} fps · nincs kéz`; return; }
+    const t = K.POSE_TUNING, names = ['mutató', 'középső', 'gyűrűs', 'kisujj'];
+    const bar = (n, v, lo, hi, mark) => `<div class="bar"><span>${n}</span><i><em style="width:${Math.max(0, Math.min(1, (v - lo) / (hi - lo))) * 100}%"></em><s style="left:${(mark - lo) / (hi - lo) * 100}%"></s></i><span>${v.toFixed(2)}</span></div>`;
+    el.innerHTML = names.map((n, i) => bar(n, f.straight[i], 0.3, 1, t.outEnter)).join('') +
+      bar('csipp.', f.pinchIndex, 0, 1.5, t.pinchEnter) + bar('csipp.2', f.pinchMiddle, 0, 1.5, t.pinchEnter) +
+      `<div>${fps.toFixed(0)} fps · méret ${f.span.toFixed(3)} · felé ${f.toward.toFixed(2)} · biztos ${f.score.toFixed(2)}</div>`;
+  }
+
+  // ---- calibration: two strokes, right then forward ----
+  function startCalib() {
+    if (mode !== 'camera' && mode !== 'demo') { $('err').textContent = 'Előbb indítsd a kamerát.'; return; }
+    calib = { step: 0, t0: performance.now(), r: null, f: null, first: null, last: null };
+    $('calib').hidden = false;
+  }
+  function calibFeed(st, now) {
+    const c = calib, el = now - c.t0, f = st.features;
+    const PH = [['Mutass', 'Tartsd a kezed mutató helyzetben, nyugodtan.'], ['→', 'Most húzd a kezed kb. 10 cm-t JOBBRA.'],
+      ['Mutass', 'Vissza középre, és tartsd.'], ['↑', 'Most told a kezed kb. 10 cm-t ELŐRE, a telefon felé.']];
+    const phase = Math.floor(el / 1600);
+    if (phase >= 4) {
+      const m = c.r && c.f ? K.calibrate(c.r, c.f) : null;
+      if (m) { cfg.axes = m; engine.axes = m; save(); $('calTx').textContent = 'Kész: az irányok erre a telefonállásra szólnak.'; }
+      else $('calTx').textContent = 'Nem sikerült (túl kicsi vagy egyforma mozdulat). Próbáld újra a beállításokban.';
+      $('calBig').textContent = m ? '✓' : '✕';
+      calib = null; showCal();
+      setTimeout(() => { $('calib').hidden = true; }, 1600);
+      return;
+    }
+    $('calBig').textContent = PH[phase][0]; $('calTx').textContent = PH[phase][1];
+    if ((phase === 1 || phase === 3) && f) {
+      const p = [f.anchorX, f.anchorY, f.logScale];
+      if (c.stroke !== phase) { c.stroke = phase; c.first = p; }
+      c.last = p;
+      const dlt = [c.last[0] - c.first[0], c.last[1] - c.first[1], c.last[2] - c.first[2]];
+      if (phase === 1) c.r = dlt; else c.f = dlt;
+    }
+  }
+
+  // ---- recording → vrg-hand-recording v1 ----
+  $('bRec').addEventListener('click', () => {
+    if (!rec.on) { rec.on = true; rec.frames = []; rec.t0 = Date.now(); $('bRec').classList.add('on'); return; }
+    rec.on = false; $('bRec').classList.remove('on');
+    const doc = { format: 'vrg-hand-recording', version: 1, meta: { at: new Date(rec.t0).toISOString(), mode, facing: cfg.facing, note: '' },
+      axes: cfg.axes, frames: rec.frames };
+    const blob = new Blob([JSON.stringify(doc)], { type: 'application/json' });
+    const a = document.createElement('a'); const d = new Date(rec.t0);
+    const p2 = (n) => String(n).padStart(2, '0');
+    a.download = `kezjel-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.json`;
+    a.href = URL.createObjectURL(blob); document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    onEvent({ type: 'armed' });
+    $('tick').firstChild.lastChild.textContent = `felvétel mentve: ${rec.frames.length} képkocka`;
+  });
+
+  window.addEventListener('resize', () => { if (lastStep) { drawOverlay(); drawTop(); drawScreen(performance.now()); } });
+  // first paint: an empty screen and the lamp at rest
+  drawScreen(performance.now()); drawTop();
+  startDemo();
+}
+
+</script>
+</body>
+</html>

@@ -4,6 +4,25 @@ window.VRG_ARCHIVE = {
  "about": "The VRG Artifact Archive: every one-shot interactive HTML page Claude made (published claude.ai artifacts and local one-off pages). Edit here or use node Archive/archive.js add; then node Archive/archive.js build. files/<id>.html = the saved copy; url = the live artifact; localPath = a page kept where it is.",
  "items": [
   {
+   "id": "kezjel-labor-bemutato",
+   "title": "Kézjel labor (bemutató)",
+   "created": "2026-12-10",
+   "updated": "2026-12-10",
+   "lang": "hu",
+   "vrg": true,
+   "group": "VRG Mobile",
+   "kind": "tool",
+   "summary": "The camera hand-gesture controller's lab in demo mode: a synthetic hand plays every gesture through the Kézjel engine; border lamp, pose icons, 3D hand overlay, hand from above, simulated PC screen.",
+   "purpose": "Show the Founder the feedback language of WP M76 before the phone build; the live camera version is Mobile/web/kezjel on GitHub Pages.",
+   "context": [
+    "WP M76 K1 built in a cloud session",
+    "claude.ai artifacts cannot open the camera, so this preview is demo-only"
+   ],
+   "tags": [],
+   "file": "files/kezjel-labor-bemutato.html",
+   "url": "https://claude.ai/artifact/TUYmbygV4pD173mN37ujD5"
+  },
+  {
    "id": "matter-hub-placement",
    "title": "Matter Hub Placement",
    "created": "2026-12-06",

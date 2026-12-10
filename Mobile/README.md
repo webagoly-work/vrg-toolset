@@ -72,7 +72,9 @@ Mobile/
     notebook-core/      VRG Füzet's pure Kotlin (WP M70): kits (Kit.kt), the one store (Store.kt), search, views,
                         open items, suggestions (Engine.kt), export / import merge (Transfer.kt) + tests
     feature-notebook/   VRG Füzet: home (search, kits, views, capture), editor, Nyitott, Kitek (load, request, export)
-    airdeck-core/       Légegér's pure Kotlin: protocol, HID reports, layouts, gyro maths, macros
+    airdeck-core/       Légegér's pure Kotlin: protocol, HID reports, layouts, gyro maths, macros, input sources (Sources.kt, WP M76)
+    gesture-core/       Kézjel's pure Kotlin (WP M76): hand landmarks → poses → controller events + feedback; its JS twin
+                        and the shared fixture are in Mobile/gesture/, the camera lab in Mobile/web/kezjel/
     feature-radar/      Radar (WP M67): every RadarHub layer on one radar (kit-core Radar.kt + RadarHub.kt, kit/ui/Radar.kt,
                         kit/Compass.kt); spec docs/radar/README.md
     tag-core/           Tárgykereső's pure Kotlin (WP M61, experimental): the Find My advertisement and key, the sound
