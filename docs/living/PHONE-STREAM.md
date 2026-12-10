@@ -153,3 +153,22 @@ each function's (or heading's) line span and depth, the building to frame (`p`),
 (`glow`: row, source id, time). Names (the file's and the functions') go only with labels on; the code itself never
 travels. `{ ol: null }` clears it after ten quiet minutes. `?ol=0` in the link hides the panel; the terminal's `v` key does
 the same there.
+
+## Switches (2026-12-10)
+
+Every ordering feature can be switched off and on, on each screen for itself (`TOGGLES` in `tools/living/core.js`):
+térkép (the map; off = the plain columns), táj (the ground's rules and walls), jelek (event signs), élet-minták (the
+Game-of-Life patterns), vándorok (walkers and trails), csatornák (import channels), impulzusok (pulses), üledék
+(sediment), vázlat (file outline), feliratok (captions), szeizmográf, nevek (names). With all of them off the console is
+the bare chaos it started as.
+
+- **Phone:** the ⚙ button top left lists them; the choice is kept on that phone. `?off=terrain,life` in the link starts with
+  those off (it wins over the kept choice).
+- **Terminal:** keys `1`-`9`, `0`, `s`, `n` (in the list's order; `c` and `v` still work); the footer's switches row shows
+  which are on. `--off map,walkers` starts with those off.
+
+## The driver window (step 3)
+
+`tools/driver/run-driver.ps1` redraws one living line every 5 s while a run works (`tools/living/driver-line.js`): the
+run's fire strip, minutes against the timeout, tool calls a minute as a sparkline, the last tool, age, other sessions,
+context size. `VRG_DRIVER_LIVE=0` keeps the old minute line.

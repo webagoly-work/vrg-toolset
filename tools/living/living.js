@@ -22,6 +22,8 @@
 //                                                  no terminal picture, --no-labels: no source names, --token <t>,
 //                                                  --bind 127.0.0.1: this PC only, for a tunnel; docs/living/PHONE-STREAM.md)
 //   options: --window 120 (minutes a transcript stays watched), --repo <path> (extra repos), --fps 10, --ascii,
+//            --off map,terrain,signs,life,walkers,channels,pulses,sediment,outline,captions,seismo,labels (start with
+//            these switched off; keys 1-9, 0, s, n switch them while it runs, the footer's switches row shows them),
 //            --no-captions (start with captions off; the c key toggles them), --no-outline (no file outline; key v), --no-map (the plain field, no islands), --rebuild-map (rescan now; the map is cached in ~/.vrg-living)
 // Reads only. Source is ASCII; block characters are written as \u escapes and only to a VT-capable terminal.
 'use strict';
@@ -194,11 +196,26 @@ function alloc(w, h) { W = w; H = h; if (field) field.resize(w, h); else field =
 // The cached map is used at once; a missing or stale one is rebuilt in the background (a repo scan takes ~30 s) and
 // swapped in when ready, also on the phones. Until then events land in the plain field's columns. --no-map: no map.
 const MapLib = require('./map.js');
+// ---------- the switches (core.js TOGGLES): keys 1-9, 0, s, n (and c, v as before); --off map,walkers,... at start ----------
+const SCREEN = { map: true, outline: true, captions: true, seismo: true, labels: true };
+function featOn(id) { return id in SCREEN ? SCREEN[id] : !field || field.feature(id); }
+function setFeat(id, on) {
+  if (id in SCREEN) {
+    SCREEN[id] = on;
+    if (id === 'map' && field) field.setMap(on ? MAP : null);
+    if (id === 'outline' && !on && field && !HEADLESS) field.setFocus(null);
+    if (id === 'outline') { OUTLINE = on; olDirty = true; }
+    if (id === 'captions') CAPTIONS = on;
+  } else if (field) field.setFeature(id, on);
+  prev = null;
+}
+const toggle = (id) => setFeat(id, !featOn(id));
+function applyOff(list) { for (const id of list) if (Core.TOGGLES.some((t) => t[1] === id)) setFeat(id, false); }
 const NOMAP = !!opt('no-map', false);
 let MAP = null, locate = null, mapNote = '';
 function useMap(m) {
   MAP = MapLib.hydrate(m); locate = MapLib.createLocator(MAP);
-  if (field) field.setMap(MAP);
+  if (field && SCREEN.map) field.setMap(MAP);
   prev = null; mapNote = '';
   if (SERVE) for (const c of clients) sse(c, { map: MapLib.forPhone(MAP, LABELS) });
 }
@@ -221,7 +238,7 @@ function place(ev) {
   return ev.lane.pos && ev.lane.pos.i === pos.i ? ev.lane.pos : pos;
 }
 function inject(ev) {
-  const pos = place(ev);
+  const pos = SCREEN.map ? place(ev) : null;
   const spotHash = hash(ev.spot || String(Math.random()));
   if (field && !HEADLESS) field.inject(ev.lane, ev.kind, pos || spotHash);
   ev.lane.last = Math.max(ev.lane.last, ev.t); ev.lane.lastKind = ev.kind; ev.lane.lastSpot = ev.spot; ev.lane.count++;
@@ -268,7 +285,13 @@ let lastHour = 0;
 let CAPTIONS = !opt('no-captions', false);        // the c key turns them on and off
 // the caption's place: the file and its folder, or the last two folders (this PC only; the phone names districts)
 function shortWhere(w) { const p = String(w || '').replace(/\\/g, '/').split('/').filter(Boolean); return p.slice(-2).join('/'); }
+// the switches row: each feature's key and name, bright when on, dim when off
+function togglesRow(cols) {
+  if (ASCII) return Core.TOGGLES.map(([k, id, name]) => k + (featOn(id) ? ':' : '-') + name).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').slice(0, cols);
+  return Core.TOGGLES.map(([k, id, name]) => featOn(id) ? `\x1b[38;2;200;200;210m${k}\x1b[38;2;120;200;140m\u25cf\x1b[38;2;150;150;160m${name}\x1b[0m` : `\x1b[38;2;90;90;100m${k}\u25cb${name}\x1b[0m`).join(' ');
+}
 function seismoRow(cols) {
+  if (!SCREEN.seismo) return '';
   const n = Math.max(10, cols - 14), cells = reader.seismo(simNow(), n);
   if (ASCII) return ('perc/esem. ' + cells.map((c) => ' .:-=+*#%@'[c.level]).join('')).slice(0, cols);
   return '\x1b[38;2;110;110;110mperc/esem.\x1b[0m ' + cells.map((c) => {
@@ -278,7 +301,7 @@ function seismoRow(cols) {
   }).join('') + '\x1b[0m';
 }
 function captionRow(cols) {
-  if (!CAPTIONS) return ASCII ? '(feliratok ki: c)' : '\x1b[2m(feliratok ki: c)\x1b[0m';
+  if (!CAPTIONS) return ASCII ? '(feliratok ki: 0 vagy c)' : '\x1b[2m(feliratok ki: 0 vagy c)\x1b[0m';
   const c = reader.caption(Date.now());
   if (!c) return '';
   const age = Math.max(0, simNow() - c.t);
@@ -391,12 +414,12 @@ function legendRow(cols) {
 // the footer: one row per active session, a meter after Freehand's (context size, output tokens, time up)
 const ago = (ms) => ms < 0 ? 'now' : ms < 60000 ? Math.round(ms / 1000) + 's' : ms < 3600000 ? Math.round(ms / 60000) + 'm' : Math.floor(ms / 3600000) + 'h' + String(Math.round(ms % 3600000 / 60000)).padStart(2, '0');
 const kfmt = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1000 ? Math.round(n / 1000) + 'k' : String(n);
-const FOOT = 7;
+const FOOT = 8;
 function footerRows(cols) {
   const t = simNow();
-  const ls = laneArr().filter((l) => l.last && l.last <= t).sort((a, b) => b.last - a.last).slice(0, FOOT - 4);
+  const ls = laneArr().filter((l) => l.last && l.last <= t).sort((a, b) => b.last - a.last).slice(0, FOOT - 5);
   const clock = new Date(t).toTimeString().slice(0, 8) + (REPLAY ? '  replay x' + SPEED : '  live') + '  ' + lanes.size + ' sources, ' + tails.size + ' files' + (phoneUrl ? '  phone: ' + phoneUrl + ' (' + clients.size + ')' : '');
-  const rows = [ASCII ? clock : `\x1b[38;2;140;140;140m${clock}\x1b[0m`, legendRow(cols), seismoRow(cols), captionRow(cols)];
+  const rows = [ASCII ? clock : `\x1b[38;2;140;140;140m${clock}\x1b[0m`, legendRow(cols), togglesRow(cols), seismoRow(cols), captionRow(cols)];
   for (const l of ls) {
     const age = t - l.last; const mood = age < 90000 ? 'alive' : age < 600000 ? 'quiet' : 'still';
     const meter = l.ctx ? `ctx ${kfmt(l.ctx)}  out ${kfmt(l.out)}` : '';
@@ -416,7 +439,7 @@ function footerRows(cols) {
 function labelCells(rows) {
   const at = new Map();
   outlineCells(at, rows);
-  if (!field || !MAP) return at;
+  if (!field || !MAP || !SCREEN.map || !SCREEN.labels) return at;
   for (const l of field.labels()) {
     const row = Math.floor(l.y / 2); if (row < 0 || row >= rows) continue;
     const text = l.text.slice(0, Math.max(0, l.w));
@@ -485,6 +508,10 @@ function main() {
   const cols = FRAMES ? +opt('cols', 100) : (process.stdout.columns || 100);
   const rows = FRAMES ? +opt('rows', 24) : (process.stdout.rows || 30);
   alloc(cols, (rows - FOOT) * 2);
+  applyOff([].concat(...optAll('off').map((v) => String(v).split(','))).map((s) => s.trim()).filter(Boolean));
+  if (NOMAP) SCREEN.map = false;
+  if (!CAPTIONS) SCREEN.captions = false;
+  if (!OUTLINE) SCREEN.outline = false;
   initMap();
   discover();
   if (SERVE) startServer();
@@ -499,7 +526,9 @@ function main() {
   w.write('\x1b[?1049h\x1b[?25l\x1b[2J');
   const bye = () => { w.write('\x1b[0m\x1b[?25h\x1b[?1049l'); process.exit(0); };
   process.on('SIGINT', bye); process.on('SIGTERM', bye);
-  if (process.stdin.isTTY) { process.stdin.setRawMode(true); process.stdin.on('data', (d) => { if (d[0] === 3 || d[0] === 113 || d[0] === 27) bye(); if (d[0] === 99) CAPTIONS = !CAPTIONS; if (d[0] === 118) { OUTLINE = !OUTLINE; prev = null; } }); }
+  if (process.stdin.isTTY) { process.stdin.setRawMode(true); process.stdin.on('data', (d) => { if (d[0] === 3 || d[0] === 113 || d[0] === 27) bye(); const ch = String.fromCharCode(d[0]).toLowerCase();
+    if (ch === 'c') toggle('captions'); else if (ch === 'v') toggle('outline');
+    else { const t = Core.TOGGLES.find((x) => x[0] === ch); if (t) toggle(t[1]); } }); }
   w.on('resize', () => { alloc(w.columns, (w.rows - FOOT) * 2); prev = null; w.write('\x1b[2J'); });
   setInterval(() => { pollAll(); }, 1000);
   setInterval(() => { discover(); }, 10000);

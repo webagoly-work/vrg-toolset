@@ -200,3 +200,29 @@ test('outline: a file edited three times in ten minutes gets the focus; the edit
   assert.ok(fo.glowOf(3, 150000) > 0.4 && fo.glowOf(3, 190000) === 0, 'and fades within a minute');
   assert.strictEqual(fo.state(120000 + Outline.WINDOW + 1), null, 'gone after ten quiet minutes');
 });
+
+test('switches: every field feature turns off and on', () => {
+  const f = Core.createField(80, 50, rng(10));
+  f.setMap(MapLib.hydrate(JSON.parse(JSON.stringify(MAP))));
+  const count = (ch) => { let n = 0; for (let i = 0; i < f.W * f.H; i++) if (f.asciiAt(i) === ch) n++; return n; };
+  assert.ok(count('|') > 50, 'walls with the ground on');
+  f.setFeature('terrain', false);
+  assert.strictEqual(count('|'), 0, 'no walls with the ground off');
+  f.setFeature('terrain', true);
+  assert.ok(count('|') > 50, 'walls back');
+  const lane = { last: 1 };
+  f.setFeature('life', false);
+  f.inject(lane, 'commit', { i: 0, u: 0.3, v: 0.5 });
+  assert.strictEqual(f.lifeCount(), 0, 'no Life pattern with life off');
+  f.setFeature('walkers', false);
+  f.inject(lane, 'edit', { i: 0, u: 0.5, v: 0.5 });
+  assert.strictEqual(f.walkers().length, 0, 'no walker with walkers off');
+  f.setFeature('walkers', true); f.setFeature('life', true);
+  f.inject(lane, 'commit', { i: 0, u: 0.7, v: 0.5 });
+  assert.strictEqual(f.lifeCount(), 6); assert.strictEqual(f.walkers().length, 1);
+  f.setFeature('life', false);
+  assert.strictEqual(f.lifeCount(), 0, 'what it left goes with it');
+  assert.ok(Core.TOGGLES.length === 12 && new Set(Core.TOGGLES.map((t) => t[0])).size === 12, 'twelve switches, twelve keys');
+  f.setMap(null);
+  f.inject(lane, 'edit', { i: 0, u: 0.5, v: 0.5 });           // a map place without a map lands by hash, not in one spot
+});

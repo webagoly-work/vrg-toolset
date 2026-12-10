@@ -23,7 +23,9 @@
 //   ground, and through walls); an edit sends a pulse from the edited file to every file that imports it.
 // Reading aids (P5): sediment (every hour what lives leaves a faint layer, so a night has a visible history), and a
 //   reader shared by both screens: a seismograph (events a minute), captions in Hungarian, and what happened lately in
-//   a place (the phone's tap). The file in focus (tools/living/outline.js) gets a blinking frame around its building.
+//   a place (the phone's tap).
+// Switches: every ordering feature above can be turned off and on (TOGGLES; f.setFeature for the field's own, the
+//   screens for theirs). With all of them off the console is the bare chaos it started as. The file in focus (tools/living/outline.js) gets a blinking frame around its building.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.LivingCore = factory();
@@ -33,6 +35,13 @@
   const MAX_SLOTS = 6;
   const LIFE_EVERY = 5;                       // the Life layer steps every 5th frame (2 Hz at 10 fps)
   const RAMP = ' .:-=+*#%@';
+  // the switches, in the order both screens list them: key, id, name (Hungarian), whose (field = core, screen = app)
+  const TOGGLES = [
+    ['1', 'map', 't\u00e9rk\u00e9p', 'screen'], ['2', 'terrain', 't\u00e1j', 'field'], ['3', 'signs', 'jelek', 'field'],
+    ['4', 'life', '\u00e9let-mint\u00e1k', 'field'], ['5', 'walkers', 'v\u00e1ndorok', 'field'], ['6', 'channels', 'csatorn\u00e1k', 'field'],
+    ['7', 'pulses', 'impulzusok', 'field'], ['8', 'sediment', '\u00fcled\u00e9k', 'field'], ['9', 'outline', 'v\u00e1zlat', 'screen'],
+    ['0', 'captions', 'feliratok', 'screen'], ['s', 'seismo', 'szeizmogr\u00e1f', 'screen'], ['n', 'labels', 'nevek', 'screen'],
+  ];
 
   const hash = (s) => { s = String(s); let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   function hsv(h, s, v) {
@@ -102,6 +111,8 @@
   function createField(w, h, rnd) {
     rnd = rnd || Math.random;
     const f = { W: 0, H: 0, slots: [], map: null, islands: [] };
+    const feat = { terrain: true, signs: true, life: true, walkers: true, channels: true, pulses: true, sediment: true };
+    let chanCells = [];
     let S, E, Scar, R, G, B, Live, O, S2, E2, R2, G2, B2, L2, O2;
     let Cond, Fert, Die, Leak, Base, Wall;
     let Trail, TrailC;                          // P3: trail strength and colour (packed rgb) per cell
@@ -132,7 +143,7 @@
     function wallCell(i, level) { Cond[i] = 0.08; Fert[i] = 0; Die[i] = 4; Leak[i] = 0.99; const c = WALL[level]; Base[i * 3] = c[0]; Base[i * 3 + 1] = c[1]; Base[i * 3 + 2] = c[2]; Wall[i] = level + 1; }
     function terrain() {
       const W = f.W, H = f.H, n = W * H;
-      f.islands = [];
+      f.islands = []; chanCells = []; if (Chan) Chan.fill(0);
       if (!f.map) { for (let i = 0; i < n; i++) { Cond[i] = 1; Fert[i] = 1; Die[i] = 1; Leak[i] = 0.993; Wall[i] = 0; } Base.fill(0); return; }
       for (let i = 0; i < n; i++) { Cond[i] = 0; Fert[i] = 0; Die[i] = 5; Leak[i] = 0.9; Wall[i] = 0; }   // the sea
       Base.fill(0);
@@ -172,6 +183,13 @@
         outline(R0.x - 1, R0.y - 1, R0.x + R0.w, R0.y + R0.h, 0, false);
         channels(s, k, R0, box, cell);
       });
+      // the ground switched off: islands stay (for placement), their rules and colours go; the channels are drawn after
+      if (!feat.terrain) { for (let i = 0; i < n; i++) { Cond[i] = 1; Fert[i] = 1; Die[i] = 1; Leak[i] = 0.993; Wall[i] = 0; } Base.fill(0); }
+      if (feat.channels) for (const i of chanCells) {
+        Chan[i] = 1;
+        if (Wall[i]) Cond[i] = 0.7; else Cond[i] = Math.max(Cond[i], 1.4);
+        Base[i * 3] = Math.max(Base[i * 3], 14); Base[i * 3 + 1] = Math.max(Base[i * 3 + 1], 30); Base[i * 3 + 2] = Math.max(Base[i * 3 + 2], 40);
+      }
     }
     // P4: per island, the 40 strongest district-to-district import links as straight channels between district centres
     function line(x0, y0, x1, y1, fn) {
@@ -200,10 +218,7 @@
         const c = (o) => [(o.b[0] + o.b[2]) >> 1, (o.b[1] + o.b[3]) >> 1];
         const [ax, ay] = c(ds[p]), [bx, by] = c(ds[q]);
         line(ax, ay, bx, by, (x, y) => {
-          const i = cell(x, y); if (i < 0 || Chan[i]) return;
-          Chan[i] = 1;
-          if (Wall[i]) Cond[i] = 0.7; else Cond[i] = Math.max(Cond[i], 1.4);
-          Base[i * 3] = Math.max(Base[i * 3], 14); Base[i * 3 + 1] = Math.max(Base[i * 3 + 1], 30); Base[i * 3 + 2] = Math.max(Base[i * 3 + 2], 40);
+          const i = cell(x, y); if (i >= 0) chanCells.push(i);
         });
       }
     }
@@ -223,7 +238,18 @@
     f.focus = () => focus;
 
     // ---- P5 ----
-    f.settle = function () { for (let i = 0, n = f.W * f.H; i < n; i++) if (Live[i] || O[i]) Sed[i] = Math.min(1, Sed[i] + 0.3); };
+    // switch a feature of the field on or off (ids in TOGGLES with whose 'field'); what it left behind goes with it
+    f.feature = (id) => feat[id] !== false;
+    f.setFeature = function (id, on) {
+      if (!(id in feat) || feat[id] === !!on) return;
+      feat[id] = !!on;
+      if (id === 'terrain' || id === 'channels') terrain();
+      if (id === 'life' && !on) O.fill(0);
+      if (id === 'walkers' && !on) { walkers.length = 0; Trail.fill(0); walkAt = null; }
+      if (id === 'pulses' && !on) pulses.length = 0;
+      if (id === 'sediment' && !on) Sed.fill(0);
+    };
+    f.settle = function () { if (!feat.sediment) return; for (let i = 0, n = f.W * f.H; i < n; i++) if (Live[i] || O[i]) Sed[i] = Math.min(1, Sed[i] + 0.3); };
     // a cell -> {i, u, v} on the map (null in the sea or without a map)
     f.posAt = function (x, y) {
       if (!f.map) return null;
@@ -277,7 +303,7 @@
         const R0 = f.islands[pos.i];
         return [R0.x + Math.min(R0.w - 1, Math.floor(pos.u * R0.w)), R0.y + Math.min(R0.h - 1, Math.floor(pos.v * R0.h))];
       }
-      const hh = (typeof pos === 'number' ? pos : hash(String(pos))) >>> 0;
+      const hh = (typeof pos === 'number' ? pos : pos && typeof pos === 'object' ? hash(pos.i + ',' + pos.u + ',' + pos.v) : hash(String(pos))) >>> 0;
       const n = Math.max(1, f.slots.length); const lw = W / n;
       return [Math.floor(slot * lw + lw * 0.15 + (hh % 1000) / 1000 * lw * 0.7), Math.floor(((hh >>> 10) % 1000) / 1000 * H)];
     }
@@ -299,7 +325,9 @@
     }
     f.inject = function (lane, kind, pos) {
       const W = f.W, H = f.H;
-      const [shape, en, spore, sc, hr, he, life] = KIND[kind] || KIND.tool;
+      let [shape, en, spore, sc, hr, he, life] = KIND[kind] || KIND.tool;
+      if (!feat.signs) { shape = 'dot'; hr = Math.max(1, Math.min(hr, 2)); he = he || 0.3; }    // no signs: every event a plain blot
+      if (!feat.life) life = 0;
       const [cx, cy] = spot(lane, pos);
       const [lr, lg, lb] = hsv(lane.hue, 0.75, 1);
       const touch = (x, y, e, sp, scar) => {
@@ -313,8 +341,8 @@
       if (hr) for (let dy = -hr; dy <= hr; dy++) for (let dx = -hr; dx <= hr; dx++) if (dx * dx + dy * dy <= hr * hr + 1) touch(cx + dx, cy + dy, he, life ? spore * 0.5 : 0, 0);
       for (const [dx, dy] of SHAPE[shape]) touch(cx + dx, cy + dy, en, spore, sc);
       if (life) plantLife(cx, cy, life);
-      walkTo(lane, cx, cy, [lr, lg, lb]);
-      if (kind === 'edit' && pos && typeof pos === 'object' && pos.f != null && f.map) pulseFrom(pos);
+      if (feat.walkers) walkTo(lane, cx, cy, [lr, lg, lb]);
+      if (feat.pulses && kind === 'edit' && pos && typeof pos === 'object' && pos.f != null && f.map) pulseFrom(pos);
     };
 
     // ---- P3: walkers ----
@@ -398,7 +426,7 @@
         }
       }
       [S, S2] = [S2, S]; [E, E2] = [E2, E]; [R, R2] = [R2, R]; [G, G2] = [G2, G]; [B, B2] = [B2, B]; [Live, L2] = [L2, Live];
-      if (++frame % LIFE_EVERY === 0) lifeStep();
+      if (++frame % LIFE_EVERY === 0 && feat.life) lifeStep();
       for (let i = 0, n = W * H; i < n; i++) if (Trail[i] > 0.004) Trail[i] *= 0.9985; else Trail[i] = 0;
       for (let k = walkers.length - 1; k >= 0; k--) {
         const w = walkers[k];
@@ -517,5 +545,5 @@
     };
   }
 
-  return { createReader, KIND_HU, SIGN, SEISMO, createField, hash, hsv, KIND, N_STATES, MAX_SLOTS, RAMP, LEGEND, GROUND, GROUND_NAMES, LIFE_RGB };
+  return { TOGGLES, createReader, KIND_HU, SIGN, SEISMO, createField, hash, hsv, KIND, N_STATES, MAX_SLOTS, RAMP, LEGEND, GROUND, GROUND_NAMES, LIFE_RGB };
 }));
