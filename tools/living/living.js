@@ -250,7 +250,7 @@ function sse(res, obj) { res.write('data: ' + JSON.stringify(obj) + '\n\n'); }
 function broadcast(ev, spotHash, pos) {
   if (!SERVE) return;
   const m = { t: ev.t, k: ev.kind, s: spotHash, l: laneId(ev.lane) };
-  if (pos) m.p = [pos.i, pos.u, pos.v];                       // where on the map: island, u, v (no path travels)
+  if (pos) m.p = pos.f != null ? [pos.i, pos.u, pos.v, pos.f] : [pos.i, pos.u, pos.v];                       // where on the map: island, u, v (no path travels)
   ring.push(m); if (ring.length > 400) ring.shift();
   for (const c of clients) sse(c, { ev: m });
 }
@@ -304,7 +304,7 @@ function startServer() {
 
 // the legend (Hungarian): the signs, then the ground types
 function legendRow(cols) {
-  const signs = Core.LEGEND.map(([c, t], k) => [ASCII ? ['+', 'o', '>', '#', 'O', '~', 'x', '@'][k] : c, t, k === 3 ? Core.LIFE_RGB[1] : k === 4 ? Core.LIFE_RGB[2] : k === 5 ? Core.LIFE_RGB[3] : k === 6 ? [220, 60, 60] : k === 7 ? [255, 255, 255] : [220, 220, 220]]);
+  const signs = Core.LEGEND.map(([c, t], k) => [ASCII ? ['+', 'o', '>', '#', 'O', '~', 'x', '@', '*'][k] : c, t, k === 3 ? Core.LIFE_RGB[1] : k === 4 ? Core.LIFE_RGB[2] : k === 5 ? Core.LIFE_RGB[3] : k === 6 ? [220, 60, 60] : k === 7 ? [255, 255, 255] : k === 8 ? [136, 232, 248] : [220, 220, 220]]);
   const ground = MAP ? Object.entries(Core.GROUND_NAMES).map(([g, t]) => [ASCII ? '.' : '\u2588', t, Core.GROUND[g][4].map((v) => Math.min(255, v * 4))]) : [];
   if (ASCII) return (signs.map(([c, t]) => c + ' ' + t).join('  ') + (ground.length ? '  | ' + ground.map(([, t]) => t).join(' ') : '') + (mapNote ? '  ' + mapNote : '')).slice(0, cols);
   const seg = ([c, t, rgb]) => `\x1b[38;2;${rgb[0]};${rgb[1]};${rgb[2]}m${c}\x1b[0m\x1b[38;2;130;130;130m ${t}\x1b[0m`;

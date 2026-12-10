@@ -19,6 +19,8 @@
 // Walkers (P3): each source is a walker (after Langton's ant: one cell, a few fixed rules) that walks to where its
 //   events land, one cell at a time, around walls when it can (through a door) and through them when it cannot, leaving
 //   a trail in its colour that fades over minutes: where a session has been, and whether it goes in circles.
+// Channels (P4): the strongest import links between districts are faint channels that conduct energy (better than open
+//   ground, and through walls); an edit sends a pulse from the edited file to every file that imports it.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.LivingCore = factory();
@@ -73,7 +75,7 @@
   // the legend, in Hungarian (the Founder's choice): sign, meaning
   const LEGEND = [['+', 'szerkeszt\u00e9s'], ['o', 'olvas\u00e1s'], ['>', 'parancs'], ['\u25aa', 'k\u00e9sz r\u00e9sz / teszt'],
     ['\u2b21', 'commit'], ['~', 'fut'], ['x', 'hiba'],
-    ['\u25cf', 'munkamenet \u00fatja']];
+    ['\u25cf', 'munkamenet \u00fatja'], ['\u2022', 'import-impulzus']];
   const GROUND_NAMES = { c: 'k\u00f3d', d: 'dokumentum', t: 'teszt', g: 'gener\u00e1lt', x: 'adat' };
 
   // Bruls/Huizing/van Wijk squarify (as Kodvaros's 02-layout.js), for fitting the islands to the screen
@@ -101,6 +103,9 @@
     let Cond, Fert, Die, Leak, Base, Wall;
     let Trail, TrailC;                          // P3: trail strength and colour (packed rgb) per cell
     const walkers = [];
+    let Chan;                                   // P4: 1 on a channel cell
+    const pulses = [];
+    let fileCell = [], importers = [];          // per island: building -> its centre cell, building -> who imports it
     let frame = 0;
 
     f.resize = function (w2, h2) {
@@ -111,7 +116,7 @@
       L2 = new Uint8Array(n); O2 = new Uint8Array(n);
       Cond = new Float32Array(n); Fert = new Float32Array(n); Die = new Float32Array(n); Leak = new Float32Array(n);
       Base = new Uint8Array(n * 3); Wall = new Uint8Array(n);
-      Trail = new Float32Array(n); TrailC = new Uint32Array(n);
+      Trail = new Float32Array(n); TrailC = new Uint32Array(n); Chan = new Uint8Array(n); pulses.length = 0;
       for (const w of walkers) { w.x = Math.min(w.x, w2 - 1); w.y = Math.min(w.y, h2 - 1); w.tx = Math.min(w.tx, w2 - 1); w.ty = Math.min(w.ty, h2 - 1); }
       for (let i = 0; i < n; i++) S[i] = (rnd() * N_STATES) | 0;
       terrain();
@@ -160,8 +165,53 @@
           outline(x0, y0, x1, y1, d.d, true);
         }
         outline(R0.x - 1, R0.y - 1, R0.x + R0.w, R0.y + R0.h, 0, false);
+        channels(s, k, R0, box, cell);
       });
     }
+    // P4: per island, the 40 strongest district-to-district import links as straight channels between district centres
+    function line(x0, y0, x1, y1, fn) {
+      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+      for (let t = 0; t <= n; t++) fn(Math.round(x0 + (x1 - x0) * t / n), Math.round(y0 + (y1 - y0) * t / n));
+    }
+    function channels(s, k, R0, box, cell) {
+      const files = s.files || [], links = s.links || [];
+      fileCell[k] = files.map((fl) => { const [x0, y0, x1, y1] = box(fl); return [(x0 + x1) >> 1, (y0 + y1) >> 1]; });
+      importers[k] = new Map();
+      for (const [a, b] of links) { if (!importers[k].has(b)) importers[k].set(b, []); importers[k].get(b).push(a); }
+      if (!links.length) return;
+      const ds = (s.dirs || []).filter((d) => d.d <= 2).map((d) => ({ d, b: box(d.r) }));
+      const home = (fi) => {                     // the deepest district (depth <= 2) around a building
+        const [x, y] = fileCell[k][fi]; let best = -1, bd = 0;
+        ds.forEach((o, j) => { const [x0, y0, x1, y1] = o.b; if (x >= x0 && x <= x1 && y >= y0 && y <= y1 && o.d.d > bd) { bd = o.d.d; best = j; } });
+        return best;
+      };
+      const homes = files.map((_, fi) => home(fi));
+      const pair = new Map();
+      for (const [a, b] of links) { const p = homes[a], q = homes[b]; if (p < 0 || q < 0 || p === q) continue; const key = p < q ? p + ',' + q : q + ',' + p; pair.set(key, (pair.get(key) || 0) + 1); }
+      const top = [...pair.entries()].sort((x, y) => y[1] - x[1]).slice(0, 40);
+      for (const [key] of top) {
+        const [p, q] = key.split(',').map(Number);
+        const c = (o) => [(o.b[0] + o.b[2]) >> 1, (o.b[1] + o.b[3]) >> 1];
+        const [ax, ay] = c(ds[p]), [bx, by] = c(ds[q]);
+        line(ax, ay, bx, by, (x, y) => {
+          const i = cell(x, y); if (i < 0 || Chan[i]) return;
+          Chan[i] = 1;
+          if (Wall[i]) Cond[i] = 0.7; else Cond[i] = Math.max(Cond[i], 1.4);
+          Base[i * 3] = Math.max(Base[i * 3], 14); Base[i * 3 + 1] = Math.max(Base[i * 3 + 1], 30); Base[i * 3 + 2] = Math.max(Base[i * 3 + 2], 40);
+        });
+      }
+    }
+    function pulseFrom(pos) {
+      const k = pos.i, users = importers[k] && importers[k].get(pos.f);
+      if (!users || !fileCell[k]) return;
+      const [sx, sy] = fileCell[k][pos.f];
+      for (const a of users.slice(0, 12)) {
+        const [tx, ty] = fileCell[k][a];
+        pulses.push({ sx, sy, tx, ty, t: 0, n: Math.max(Math.abs(tx - sx), Math.abs(ty - sy), 1) });
+      }
+      if (pulses.length > 200) pulses.splice(0, pulses.length - 200);
+    }
+    f.pulses = () => pulses;
     f.setMap = function (map) { f.map = map && Array.isArray(map.islands) && map.islands.length ? map : null; terrain(); O.fill(0); };
 
     // labels to draw on top: islands, then the districts big enough to carry their name
@@ -235,6 +285,7 @@
       for (const [dx, dy] of SHAPE[shape]) touch(cx + dx, cy + dy, en, spore, sc);
       if (life) plantLife(cx, cy, life);
       walkTo(lane, cx, cy, [lr, lg, lb]);
+      if (kind === 'edit' && pos && typeof pos === 'object' && pos.f != null && f.map) pulseFrom(pos);
     };
 
     // ---- P3: walkers ----
@@ -325,17 +376,33 @@
         if (++w.idle > IDLE_GONE) { walkers.splice(k, 1); continue; }
         if (frame % WALK_EVERY === 0) walkStep(w);
       }
+      for (let k = pulses.length - 1; k >= 0; k--) {          // a pulse runs a cell a frame and wakes what it reaches
+        const p = pulses[k];
+        p.t++;
+        const x = Math.round(p.sx + (p.tx - p.sx) * p.t / p.n), y = Math.round(p.sy + (p.ty - p.sy) * p.t / p.n);
+        if (x >= 0 && y >= 0 && x < W && y < H) { const i = y * W + x; E[i] += 0.12 * (1 - E[i]); }
+        if (p.t >= p.n) {
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = p.tx + dx, yy = p.ty + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < H) { const i = yy * W + xx; E[i] += 0.4 * (1 - E[i]); } }
+          pulses.splice(k, 1);
+        }
+      }
       walkAt = null;
     };
 
     // colour of pixel i as [r, g, b], quantised to 5 bits a channel (fewer redraws in a terminal)
-    let walkAt = null;                          // cell -> walker, rebuilt once a frame
+    let walkAt = null;
+    const PULSE = { pulse: true, idle: 0, rgb: [140, 230, 255] };                          // cell -> walker, rebuilt once a frame
     function walkerAt(i) {
-      if (!walkAt) { walkAt = new Map(); for (const w of walkers) walkAt.set(w.y * f.W + w.x, w); }
+      if (!walkAt) {
+        walkAt = new Map();
+        for (const p of pulses) walkAt.set(Math.round(p.sy + (p.ty - p.sy) * p.t / p.n) * f.W + Math.round(p.sx + (p.tx - p.sx) * p.t / p.n), PULSE);
+        for (const w of walkers) walkAt.set(w.y * f.W + w.x, w);
+      }
       return walkAt.get(i);
     }
     f.colorAt = function (i) {
-      const wk = walkers.length ? walkerAt(i) : null;
+      const wk = walkers.length || pulses.length ? walkerAt(i) : null;
+      if (wk && wk.pulse) return [136, 232, 248];
       if (wk) { const v = wk.idle > IDLE_DIM ? 0.55 : 1; return [Math.round(Math.min(255, wk.rgb[0] * 0.5 + 128) * v) & 0xf8, Math.round(Math.min(255, wk.rgb[1] * 0.5 + 128) * v) & 0xf8, Math.round(Math.min(255, wk.rgb[2] * 0.5 + 128) * v) & 0xf8]; }
       const e = E[i], sc = Scar[i];
       let r, g, b;
@@ -356,13 +423,14 @@
       for (let i = 0, n = f.W * f.H; i < n; i++) { const c = f.colorAt(i); rgba[i * 4] = c[0]; rgba[i * 4 + 1] = c[1]; rgba[i * 4 + 2] = c[2]; rgba[i * 4 + 3] = 255; }
     };
     f.asciiAt = function (i) {
-      if (walkers.length && walkerAt(i)) return '@';
+      if ((walkers.length || pulses.length) && walkerAt(i)) return walkerAt(i).pulse ? '*' : '@';
       if (O[i]) return O[i] === 2 ? 'O' : O[i] === 3 ? '~' : '#';
       if (Scar[i] > 0.2 && Scar[i] > E[i]) return 'x';
       if (Live[i]) return RAMP[Math.min(RAMP.length - 1, 2 + Math.floor(Math.min(1, E[i] * 1.5) * (RAMP.length - 3)))];
       if (Wall[i]) return Wall[i] === 1 ? '|' : ':';
       if (f.map && Cond[i] === 0) return ' ';
       if (Trail[i] > 0.15) return ',';
+      if (Chan[i]) return '=';
       return E[i] > 0.1 ? '.' : ' ';
     };
     f.lifeCount = function () { let n = 0; for (let i = 0; i < f.W * f.H; i++) if (O[i]) n++; return n; };

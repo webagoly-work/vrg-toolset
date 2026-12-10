@@ -7,7 +7,7 @@
 // sits in the 3D city. A plain folder is walked (sizes stand in for line counts) and laid out by the same code. One more
 // island, "Egyeb", takes whatever lies outside the work set (another drive, ~/.claude, a C: project).
 //
-// Everything is normalised to the island's unit square; core.js fits the islands into whatever screen it draws on.
+// Version 2 adds each island's import links (P4). Everything is normalised to the island's unit square; core.js fits the islands into whatever screen it draws on.
 // The map is cached in ~/.vrg-living/map.json (a repo scan takes ~30 s) and rebuilt in the background when older than
 // 12 hours. On this PC only: `roots` (the real paths) never leave it; the phone gets names, rectangles and ground types.
 //
@@ -156,6 +156,19 @@ function island(model, meta) {
   return Object.assign({ w: Math.max(1, model.root.inner || 1), dirs, files, index, dirIndex }, meta);
 }
 
+// P4: the import links Kodvaros's scanner found (files[].imp: relative imports, script tags, markdown links), as pairs of
+// building indices [importer, imported]; at most 6000 an island
+function links(city, isl) {
+  const out = [];
+  for (const cf of city.files) {
+    if (!cf.imp || cf.gone) continue;
+    const a = isl.index[cf.p.toLowerCase()]; if (a == null) continue;
+    for (const j of cf.imp) { const t = city.files[j]; const b = t && !t.gone ? isl.index[t.p.toLowerCase()] : null; if (b != null && b !== a) out.push([a, b]); }
+    if (out.length >= 6000) break;
+  }
+  return out;
+}
+
 async function buildMap(log) {
   const L = kodvaros();
   const islands = [];
@@ -168,11 +181,13 @@ async function buildMap(log) {
     if (!city.files.length) continue;
     const model = L(city);
     const name = r.git ? path.basename(r.path) : r.name;                     // a repo by its folder name (its top folders are districts)
-    islands.push(island(model, { id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name, kind: r.git ? 'repo' : r.session ? 'session' : 'folder', root: r.path }));
+    const isl = island(model, { id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name, kind: r.git ? 'repo' : r.session ? 'session' : 'folder', root: r.path });
+    isl.links = links(city, isl);
+    islands.push(isl);
     if (log) log(`map: ${r.name} ${city.files.length} files, ${Date.now() - t} ms`);
   }
   islands.push({ id: 'egyeb', name: 'Egy\u00e9b', kind: 'other', root: null, w: 0, dirs: [], files: [], index: {}, dirIndex: {} });
-  const map = { format: FORMAT, version: 1, built: new Date().toISOString(), islands };
+  const map = { format: FORMAT, version: 2, built: new Date().toISOString(), islands };
   try { fs.mkdirSync(CACHE_DIR, { recursive: true }); fs.writeFileSync(CACHE, JSON.stringify(map)); } catch (e) { /* in memory only */ }
   return map;
 }
@@ -180,7 +195,7 @@ async function buildMap(log) {
 function loadCached() {
   try {
     const m = JSON.parse(fs.readFileSync(CACHE, 'utf8'));
-    if (m.format !== FORMAT || m.version !== 1 || !Array.isArray(m.islands)) return null;
+    if (m.format !== FORMAT || m.version !== 2 || !Array.isArray(m.islands)) return null;
     return m;
   } catch (e) { return null; }
 }
@@ -189,9 +204,9 @@ const stale = (m) => !m || Date.now() - Date.parse(m.built || 0) > MAX_AGE;
 // what the phone gets: no real paths; with labels off, no names either
 function forPhone(map, labels) {
   return {
-    format: FORMAT, version: 1, built: map.built,
+    format: FORMAT, version: 2, built: map.built,
     islands: map.islands.map((s, k) => ({ name: labels ? s.name : '', kind: s.kind, w: s.w,
-      dirs: s.dirs.map((d) => ({ p: labels ? d.p : '', d: d.d, r: d.r, t: d.t })), files: s.files })),
+      dirs: s.dirs.map((d) => ({ p: labels ? d.p : '', d: d.d, r: d.r, t: d.t })), files: s.files, links: s.links || [] })),
   };
 }
 
@@ -224,7 +239,7 @@ function createLocator(map) {
     if (!hit) { const [u, v] = inRect([0, 0, 1, 1], h, 0.1); return { i: other, u, v }; }
     const isl = map.islands[hit.i];
     const rel = s.slice(hit.root.length + 1);
-    if (rel && isl.index[rel] != null) { const [u, v] = inRect(isl.files[isl.index[rel]], h, 0.3); return { i: hit.i, u, v }; }
+    if (rel && isl.index[rel] != null) { const [u, v] = inRect(isl.files[isl.index[rel]], h, 0.3); return { i: hit.i, u, v, f: isl.index[rel] }; }
     for (let p = rel; p; p = p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '') {
       if (isl.dirIndex[p] != null) { const [u, v] = inRect(isl.dirs[isl.dirIndex[p]].r, h, 0.15); return { i: hit.i, u, v }; }
     }

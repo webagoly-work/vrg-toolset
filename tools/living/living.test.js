@@ -112,3 +112,18 @@ test('P3: a walker walks to its events and leaves a fading trail', () => {
   for (let k = 0; k < 6100; k++) f.step();
   assert.strictEqual(f.walkers().length, 0, 'gone after ten quiet minutes');
 });
+
+test('P4: import links become channels; an edit pulses to its importers', () => {
+  const m = JSON.parse(JSON.stringify(MAP));
+  m.islands[0].links = [[1, 0]];                          // docs/b.md links to src/a.js
+  const f = Core.createField(80, 50, rng(8));
+  f.setMap(MapLib.hydrate(m));
+  let chan = 0; for (let i = 0; i < f.W * f.H; i++) if (f.asciiAt(i) === '=') chan++;
+  assert.ok(chan > 5, 'a channel between src and docs: ' + chan);
+  f.inject({ last: 1 }, 'edit', { i: 0, u: 0.3, v: 0.5, f: 0 });
+  assert.strictEqual(f.pulses().length, 1, 'one importer, one pulse');
+  for (let k = 0; k < 120; k++) f.step();
+  assert.strictEqual(f.pulses().length, 0, 'the pulse arrived');
+  const loc = MapLib.createLocator(MapLib.hydrate(JSON.parse(JSON.stringify(MAP))));
+  assert.strictEqual(loc('H:\\VRG\\Full\\Repo\\src\\a.js').f, 0, 'the locator names the building');
+});

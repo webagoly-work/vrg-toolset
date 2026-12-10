@@ -68,7 +68,7 @@ const now = () => srvNow ? srvNow + (Date.now() - srvAt) * speed : Date.now();
 function apply(e, quiet) {
   const l = laneOf(e.l); l.last = Math.max(l.last, e.t); l.kind = e.k;
   if (now() - e.t > 180000) return;                // older than three minutes: counts for the list only
-  field.inject(l, e.k, e.p && field.map ? { i: e.p[0], u: e.p[1], v: e.p[2] } : e.s);   // on the map where it happened, else by hash
+  field.inject(l, e.k, e.p && field.map ? { i: e.p[0], u: e.p[1], v: e.p[2], f: e.p[3] } : e.s);   // on the map where it happened, else by hash
 }
 function meta(m) {
   srvNow = m.now; srvAt = Date.now(); speed = m.speed || 1; replay = !!m.replay;
@@ -81,7 +81,7 @@ function connect() {
   es.onerror = () => { dot.className = 'err'; };
   es.onmessage = (msg) => {
     let d; try { d = JSON.parse(msg.data); } catch (e) { return; }
-    if (d.map && d.map.format === 'vrg-living-map' && d.map.version === 1) { field.setMap(d.map); drawLabels(); }
+    if (d.map && d.map.format === 'vrg-living-map' && d.map.version === 2) { field.setMap(d.map); drawLabels(); }
     if (d.meta) meta(d.meta);
     if (d.warm) for (const e of d.warm) apply(e, true);
     if (d.ev) apply(d.ev);
