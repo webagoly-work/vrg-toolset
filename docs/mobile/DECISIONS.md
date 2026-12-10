@@ -1216,6 +1216,16 @@ options as well (the user answers like "A, A, B"), and the answer is recorded he
 
 ## Open (to ask when the WP that needs them starts)
 
+- **D-202 · Képernyő 2 encoder (M77), open since 2026-12-10.** **A** our own helper on Desktop Duplication + Media
+  Foundation H.264; **B** ffmpeg as an external program (`ddagrab` → hardware H.264); **C** B first to prove the numbers,
+  then A if ffmpeg's size or start time hurts. Recommended **C**.
+- **D-203 · Képernyő 2 transport (M77), open since 2026-12-10.** **A** the existing `/screen` WebSocket with a version-2
+  frame header; **B** WebRTC. Recommended **A**.
+- **D-204 · Second-monitor driver (M77 K4), open since 2026-12-10.** **A** the MIT Virtual Display Driver, vendored,
+  pinned, installed on request; **B** our own IddCx driver; **C** no second-monitor mode. Recommended **A**.
+- **D-205 · Input in Képernyő (M77 K5), open since 2026-12-10.** **A** touch and pen injected on the displayed monitor,
+  off by default, its own right in the ticket; **B** steering only through Légegér's strip, as in M13. Recommended **A**
+  for the second-monitor mode, B for plain mirroring.
 - **D-199 · Önvezérlés signals (M76 K6), open since 2026-12-10.** **A** thin border only while engaged, plus one
   corner badge (the user picks the corner) that is the only touchable part. **B** a faint border always visible
   while the service runs, plus the badge. **C** a bar along one edge only (the one nearest the hand), plus the badge.
