@@ -20,7 +20,8 @@ function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) 
 
 /**
  * opts.curl: [index, middle, ring, pinky] bend per joint in degrees (0 = straight, 85 = fist).
- * opts.thumb: 'out' | 'tucked'; opts.pinch: 0..1 thumb tip to index tip; opts.pinch2: 0..1 to middle tip.
+ * opts.thumb: 'out' | 'tucked'; opts.pinch: 0..1 thumb tip to index tip; opts.pinch2: 0..1 to middle tip;
+ * opts.thumbSide: 0..1 thumb tip onto the side of the index (a thumb tap).
  * opts.pos: hand centre in camera space (m), default [0, 0.05, 0.38]; opts.pitch: fingers' tilt (deg),
  * 0 = pointing straight at the camera.
  */
@@ -50,6 +51,7 @@ function hand(opts = {}) {
   else tip = [-0.07, 0.02, -0.01];
   if (opts.pinch) tip = lerp(tip, L[8], opts.pinch);
   if (opts.pinch2) tip = lerp(tip, L[12], opts.pinch2);
+  if (opts.thumbSide) tip = lerp(tip, add(L[6], [-0.008, 0.004, 0]), opts.thumbSide);   // thumb tip onto the index's side (PIP)
   L[1] = cmc;
   L[2] = lerp(cmc, tip, 0.4); L[2][0] -= 0.008;
   L[3] = lerp(cmc, tip, 0.72); L[3][0] -= 0.004;
