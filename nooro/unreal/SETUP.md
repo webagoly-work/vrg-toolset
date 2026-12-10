@@ -295,7 +295,10 @@ reads **the same files**: `gestures.json` (`nooro-gestures` v1), `lexicon.json` 
      still a one-off on release.
    - `atan2` and `hypot` may round differently from V8, so a stroke right on a threshold may read differently. Kept
      finds do not depend on that: the key is built from tokens.
-5. **Proof, by fixtures.** A Node script in `nooro/unreal/` writes reference values from the real modules:
+5. **Proof, by fixtures** (made the same night): `node nooro/unreal/make-fixtures.js` writes
+   `nooro/unreal/creation-fixtures.json` (`{ format: "nooro-creation-fixtures", version: 1 }`) from the real
+   modules, and `--check` exits 1 when the file no longer matches what they answer. It covers 16 casts, 12 words and
+   7 strokes, and holds the SHA-256 of each source file. It records:
    - token casts → `key`, `seed` (hex) and every result slot. For example
      `[{gesture:'spiral',dir:'-',sense:'cw',firm:'firm',pace:'slow'},{words:'slow river'}]` →
      key `s:spiral.-.cw.firm.slow;w:river,slow`, seed `c46c4090730e10a7`, dome / rays / pair / vast / lifting /
