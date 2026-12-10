@@ -58,6 +58,13 @@ button,select,input{font:inherit;color:inherit}
 #fpsBox,#sideBox{position:absolute;bottom:14px;font:11.5px/1.3 var(--mono);color:var(--muted);background:rgba(15,15,15,.82);padding:4px 8px;border-radius:3px;border:1px solid var(--line)}
 #fpsBox{left:16px} #sideBox{left:16px;bottom:44px;display:flex;gap:6px;align-items:center}
 #sideBox:empty{display:none}
+#attBox{position:absolute;right:14px;top:18px;display:flex;gap:7px;align-items:center;padding:4px 10px 4px 5px;border-radius:4px;background:rgba(15,15,15,.86);border:1px solid var(--line2);font:11.5px/1.15 var(--mono)}
+#attBox:empty{display:none}
+#attBox i{width:24px;height:24px;display:grid;place-items:center}
+#attBox i svg{width:20px;height:20px}
+#attBox b{display:block;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+#attBox small{display:block;color:var(--faint)}
+@media (max-width:480px){#pill{left:12px;transform:none}}
 #sideBox i{width:10px;height:10px;border-radius:2px;display:inline-block}
 #start{position:absolute;inset:0;display:grid;place-items:center;background:rgba(15,15,15,.92);padding:18px;z-index:3;text-align:center}
 #start[hidden]{display:none}
@@ -139,7 +146,7 @@ tr.fresh td{background:var(--raised)}
       <canvas id="ov"></canvas>
       <div id="frame"></div>
       <div id="pill"><i id="pillIc"></i><span><b id="pillTx">Nincs kéz</b> <small id="pillSub"></small></span></div>
-      <div id="sideBox"></div><div id="fpsBox"></div>
+      <div id="attBox"></div><div id="sideBox"></div><div id="fpsBox"></div>
       <div id="start">
         <div>
           <h2>Ugyanaz a kéz, több módszer egyszerre</h2>
@@ -155,7 +162,7 @@ tr.fresh td{background:var(--raised)}
       <nav id="tabs" role="tablist">
         <button data-tab="trk" class="on">Követők</button><button data-tab="pose">Pózok</button><button data-tab="flt">Simítás</button>
         <button data-tab="map">Kurzor</button><button data-tab="clk">Kattintás</button><button data-tab="knob">Tekerő</button>
-        <button data-tab="mot">Mozdulatok</button><button data-tab="gym">Célgyakorlat</button>
+        <button data-tab="mot">Mozdulatok</button><button data-tab="att">Figyelem</button><button data-tab="gym">Célgyakorlat</button>
       </nav>
       <hr class="rule">
       <div class="pane on" id="p-trk">
@@ -222,6 +229,22 @@ tr.fresh td{background:var(--raised)}
         <div class="row"><input type="text" id="mName" placeholder="pl. csavarás jobbra" maxlength="32"><label><input type="checkbox" id="mSpeed"> a sebesség számít</label><button class="btn sm" id="bMTeach">Tanítás</button></div>
         <div id="mTpl"></div>
         <div class="row"><label><input type="checkbox" id="mBuiltin"> beépített mozdulatok (söprés, tolás, kör, csavarás)</label></div>
+      </div>
+      <div class="pane" id="p-att">
+        <h3>Figyelem · hova nézel</h3>
+        <p class="note">Egy arc-követő fut a kéz-követők mellett ugyanazon a képen. A fej iránya és a szem elmozdulása megmondja, hogy a telefonra, a monitorra vagy máshová nézel. A telefon képernyője és a lencséje között csak néhány fok van; ezt nem tudja szétválasztani, a „telefon” mindkettőt jelenti.</p>
+        <div class="row"><label><input type="checkbox" id="aOn"> arc-követő bekapcsolva</label><span class="note" id="aState"></span></div>
+        <div class="kv"><div><small>fej oldalra</small><b id="aYaw">—</b></div><div><small>fej fel-le</small><b id="aPitch">—</b></div><div><small>szem x y</small><b id="aEye">—</b></div><div><small>ütem</small><b id="aRate">—</b></div></div>
+        <h3>Módszerek</h3>
+        <div id="attList"></div>
+        <h3>Kalibrálás</h3>
+        <p class="note">Ülj a szokásos helyeden, nézz oda, és nyomd meg a gombját: 2 másodpercig gyűjt. Előbb a telefon és a monitor, aztán egy „máshová” (oldalra, le a billentyűzetre). Kalibrálás nélkül egy alapszabály dönt (arc a lencse felé 20°-on belül = telefon).</p>
+        <div class="teach" id="aCal"></div>
+        <div class="row"><button class="btn ghost sm" id="bACalX">Kalibrálás törlése</button></div>
+        <h3>Kapu</h3>
+        <div class="row"><label>A kéz csak akkor vezérel, ha <select id="aGate"><option value="off">mindig (nincs kapu)</option><option value="monitor">a monitorra nézek</option><option value="phone">a telefonra nézek</option><option value="either">a monitorra vagy a telefonra nézek</option></select></label></div>
+        <div class="row"><label>Arc-követés <select id="aEvery"><option value="1">minden képkockán</option><option value="2">minden 2. képkockán</option><option value="4">minden 4. képkockán</option></select></label></div>
+        <p class="note">Kapuzva a kurzor áll, a kattintás és a mozdulat nem számít, a keret elsötétül, a jobb felső sarok „kapuzva” jelzést mutat. Az alkalmazásban ebből lehet a váltás: monitorra nézel = a gép, telefonra nézel = a telefon (K6). Ha az arcod nincs a képen, a telefon dőlésén vagy egy kis állványon kell állítani.</p>
       </div>
       <div class="pane" id="p-gym">
         <h3>Célgyakorlat</h3>

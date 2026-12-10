@@ -26,10 +26,10 @@
 
   // ---------------- settings ----------------
   let cfg = { facing: 'user', mirror: true, ysrc: 'depth', speed: 1, clutch: 'point', trk: { hlg: true }, pose: 'k3d', flt: 'euro', map: 'relK', clk: 'p3d', knn: {}, results: [],
-    side: 'auto', knob: { grip: 'claw', roll: 'r3d', sens: 0.5, acc: 1.5, step: 0, value: 50 }, mot: { match: 'dtw', builtin: true }, motions: [] };
+    side: 'auto', att: { on: false, method: 'gaze', gate: 'off', every: 2, cal: {} }, knob: { grip: 'claw', roll: 'r3d', sens: 0.5, acc: 1.5, step: 0, value: 50 }, mot: { match: 'dtw', builtin: true }, motions: [] };
   try {
     const st = JSON.parse(localStorage.getItem(KEY) || '{}');
-    cfg = Object.assign(cfg, st, { knob: Object.assign(cfg.knob, st.knob || {}), mot: Object.assign(cfg.mot, st.mot || {}) });
+    cfg = Object.assign(cfg, st, { knob: Object.assign(cfg.knob, st.knob || {}), att: Object.assign(cfg.att, st.att || {}), mot: Object.assign(cfg.mot, st.mot || {}) });
   } catch (e) { /* defaults */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) { /* ignore */ } };
   function axes() {
@@ -489,7 +489,129 @@
     logMotion({ name: `tanítva: ${tc.name}`, how: `${tpl.samples.length}. minta`, dur, size: '', speed: '', dist: null, amt: '' });
   }
 
+  // ---------------- attention (figyelem): is the user looking at the phone, the monitor, or away ----------------
+  // MediaPipe Face Landmarker runs beside the hand trackers on the same frames (every Nth frame, to spare the
+  // battery). Head direction comes from its facial transformation matrix, eye direction from its blendshapes
+  // (eyeLookIn/Out/Up/Down). The phone's screen and its lens are a few degrees apart: below what this can resolve,
+  // so "phone" means either. The phone vs the monitor (30–60° apart) and "away" are within reach.
+  const FACE_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+  const ATT = ['PHONE', 'MONITOR', 'AWAY'];
+  const ATT_HU = { PHONE: 'telefon', MONITOR: 'monitor', AWAY: 'máshová', NOFACE: 'nincs arc', CLOSED: 'csukott szem', '—': '—' };
+  const ATT_INK = { PHONE: '#d4b48f', MONITOR: '#f2f2ef', AWAY: '#7a7a77', NOFACE: '#5e5e5b', CLOSED: '#bdb4d8', '—': '#5e5e5b' };
+  const face = { inst: null, loading: false, state: 'ki', ms: 0, n: 0, res: null, at: 0, fps: 0, lastAt: 0 };
+  async function loadFace() {
+    if (face.inst || face.loading) return;
+    face.loading = true; face.state = 'töltődik…'; renderAttStatus();
+    try {
+      if (!vision) { const mod = await import(`${MP}/vision_bundle.mjs`); vision = { mod, files: await mod.FilesetResolver.forVisionTasks(`${MP}/wasm`) }; }
+      const opt = (delegate) => ({ baseOptions: { modelAssetPath: FACE_MODEL, delegate }, runningMode: 'VIDEO', numFaces: 1,
+        outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true });
+      try { face.inst = await vision.mod.FaceLandmarker.createFromOptions(vision.files, opt('GPU')); }
+      catch (e) { face.inst = await vision.mod.FaceLandmarker.createFromOptions(vision.files, opt('CPU')); }
+      face.state = 'fut';
+    } catch (e) { face.state = 'hiba: ' + (e && e.message || e); cfg.att.on = false; }
+    face.loading = false; renderAttStatus();
+  }
+  // the features every attention method reads: head yaw / pitch (deg), eye x / y (−1..1), blink (0..1)
+  function faceFeatures(r) {
+    if (!r || !r.faceLandmarks || !r.faceLandmarks.length) return null;
+    const bs = {}; for (const c of (r.faceBlendshapes && r.faceBlendshapes[0] ? r.faceBlendshapes[0].categories : [])) bs[c.categoryName] = c.score;
+    const b = (k) => bs[k] || 0;
+    let yaw = 0, pitch = 0;
+    const m = r.facialTransformationMatrixes && r.facialTransformationMatrixes[0] && r.facialTransformationMatrixes[0].data;
+    if (m) {                                               // column-major 4x4; the face's forward axis is its third column
+      const fx = m[8], fy = m[9], fz = m[10];
+      yaw = Math.atan2(fx, fz) * 180 / Math.PI; pitch = Math.atan2(-fy, Math.hypot(fx, fz)) * 180 / Math.PI;
+    }
+    const eyeX = (b('eyeLookInLeft') + b('eyeLookOutRight')) / 2 - (b('eyeLookOutLeft') + b('eyeLookInRight')) / 2;
+    const eyeY = (b('eyeLookUpLeft') + b('eyeLookUpRight')) / 2 - (b('eyeLookDownLeft') + b('eyeLookDownRight')) / 2;
+    return { yaw, pitch, eyeX, eyeY, blink: (b('eyeBlinkLeft') + b('eyeBlinkRight')) / 2, pts: r.faceLandmarks[0].map((p) => [p.x, p.y]) };
+  }
+  const attVec = (q, eyes) => (eyes ? [q.yaw + 25 * q.eyeX, q.pitch + 25 * q.eyeY] : [q.yaw, q.pitch]);
+  function centroids(eyes) {
+    const out = {};
+    for (const k of ATT) { const s = (cfg.att.cal[k] || []); if (s.length) { const v = s.map((q) => attVec(q, eyes)); out[k] = [0, 1].map((i) => v.reduce((a, x) => a + x[i], 0) / v.length); } }
+    return out;
+  }
+  function nearest(v, cs) {
+    let best = null; for (const k of Object.keys(cs)) { const d = Math.hypot(v[0] - cs[k][0], v[1] - cs[k][1]); if (!best || d < best.d) best = { k, d }; }
+    return best;
+  }
+  // Uncalibrated, the default rule: a face turned towards the lens (within 20°) is looking at the phone; a face
+  // turned up or ahead but not far sideways is on the monitor; anything else is away.
+  function defaultRule(v) { const off = Math.hypot(v[0], v[1]); return off < 20 ? 'PHONE' : Math.abs(v[0]) < 35 && Math.abs(v[1]) < 60 ? 'MONITOR' : 'AWAY'; }
+  const ATTS = [
+    { id: 'face', name: 'Csak arc-jelenlét', desc: 'van-e arc a képen; irány nélkül (a legegyszerűbb őrszem)',
+      run: (q) => (q ? 'MONITOR' : 'NOFACE') },
+    { id: 'head', name: 'Fejtartás', desc: 'a fej elfordulása és bólintása; kalibrálva a legközelebbi rögzített helyzet nyer',
+      run(q) { if (!q) return 'NOFACE'; const v = attVec(q, false), cs = centroids(false); return Object.keys(cs).length >= 2 ? nearest(v, cs).k : defaultRule(v); } },
+    { id: 'gaze', name: 'Fej + szem', desc: 'a fej iránya, hozzáadva a szem elmozdulását (±25°); ha csak a szemed mozdul, ez veszi észre',
+      run(q) { if (!q) return 'NOFACE'; if (q.blink > 0.6) return 'CLOSED'; const v = attVec(q, true), cs = centroids(true); return Object.keys(cs).length >= 2 ? nearest(v, cs).k : defaultRule(v); } },
+    { id: 'knn', name: 'Saját minták (k-NN)', desc: 'a kalibráláskor gyűjtött mintákból az 5 legközelebbi szavaz (fej + szem, 4 jellemző)',
+      run(q) {
+        if (!q) return 'NOFACE';
+        const v = [q.yaw, q.pitch, q.eyeX * 25, q.eyeY * 25], all = [];
+        for (const k of ATT) for (const s of (cfg.att.cal[k] || [])) all.push([Math.hypot(s.yaw - v[0], s.pitch - v[1], s.eyeX * 25 - v[2], s.eyeY * 25 - v[3]), k]);
+        if (all.length < 5) return '—';
+        all.sort((a, b) => a[0] - b[0]); const votes = {}; for (const [, k] of all.slice(0, 5)) votes[k] = (votes[k] || 0) + 1;
+        return Object.entries(votes).sort((a, b) => b[1] - a[1])[0][0];
+      } },
+  ];
+  for (const a of ATTS) Object.assign(a, { raw: 'NOFACE', state: 'NOFACE', since: 0, flips: [] });
+  const att = { cal: null, until: 0, ok: true, q: null };
+  // each method's raw answer is debounced (250 ms stable) into its state; the chosen one gates the controls
+  function runAttention(t) {
+    const fresh = face.res && t - face.at < 600 ? face.res : null;
+    const q = cfg.att.on ? fresh : null;
+    att.q = q;
+    if (att.cal && q) (cfg.att.cal[att.cal] = cfg.att.cal[att.cal] || []).push({ yaw: +q.yaw.toFixed(1), pitch: +q.pitch.toFixed(1), eyeX: +q.eyeX.toFixed(3), eyeY: +q.eyeY.toFixed(3) });
+    if (att.cal && t > att.until) { const k = att.cal; att.cal = null; const all = cfg.att.cal[k] || [], st = Math.max(1, all.length / 60); cfg.att.cal[k] = all.length > 60 ? Array.from({ length: 60 }, (_, i) => all[Math.floor(i * st)]) : all; save(); renderAttStatus(); }
+    for (const a of ATTS) {
+      const r = cfg.att.on ? a.run(q) : '—';
+      if (r !== a.raw) { a.raw = r; a.since = t; }
+      if (a.raw !== a.state && t - a.since > 250) { a.state = a.raw; a.flips.push(t); }
+      while (a.flips.length && t - a.flips[0] > 10000) a.flips.shift();
+    }
+    const sel = ATTS.find((a) => a.id === cfg.att.method) || ATTS[2];
+    const g = cfg.att.gate, s = sel.state;
+    att.ok = !cfg.att.on || g === 'off' || (g === 'monitor' ? s === 'MONITOR' : g === 'phone' ? s === 'PHONE' : s === 'MONITOR' || s === 'PHONE');
+    return att.ok;
+  }
+  // a synthetic face for the demo: monitor for a while, a glance at the phone, a look away
+  function demoFace(t) {
+    const c = ((t - demoT0) / 1000) % 16, n = () => gauss() * 1.5;
+    let yaw = 2, pitch = 32, ex = 0, ey = 0.1;                       // the monitor: head up from the phone
+    if (c > 9 && c < 12) { yaw = 3; pitch = 6; ey = -0.25; }        // the phone (the lens is below, close to the gaze)
+    else if (c >= 12 && c < 14) { yaw = 55; pitch = 20; ex = 0.3; } // away (turned to the side)
+    return { yaw: yaw + n(), pitch: pitch + n(), eyeX: ex + gauss() * 0.03, eyeY: ey + gauss() * 0.03, blink: 0.05, pts: null };
+  }
+  function drawFace(g, px, d) {
+    const q = att.q; if (!q) return;
+    const sel = ATTS.find((a) => a.id === cfg.att.method) || ATTS[2], ink = ATT_INK[sel.state] || '#7a7a77';
+    if (q.pts) {
+      g.fillStyle = ink; g.globalAlpha = 0.45;
+      for (let i = 0; i < q.pts.length; i += 3) { const p = px(q.pts[i]); g.fillRect(p[0] - 0.5 * d, p[1] - 0.5 * d, 1 * d, 1 * d); }
+      g.globalAlpha = 1;
+      for (const i of [468, 473]) if (q.pts[i]) { const p = px(q.pts[i]); g.strokeStyle = ink; g.lineWidth = 1 * d; g.beginPath(); g.arc(p[0], p[1], 3 * d, 0, 6.283); g.stroke(); }
+      const nose = px(q.pts[1]), v = attVec(q, true);                 // the gaze, as a short line from the nose
+      g.strokeStyle = ink; g.lineWidth = 1.2 * d; g.beginPath(); g.moveTo(...nose);
+      g.lineTo(nose[0] + (cfg.mirror && mode !== 'video' ? -1 : 1) * v[0] * 1.6 * d, nose[1] - v[1] * 1.6 * d); g.stroke();
+    }
+  }
+  // the attention badge (the stage's top-right corner): an eye, the state, the gate
+  const EYE = '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/>';
+  function drawAttBadge() {
+    const el = $('attBox');
+    if (!cfg.att.on) { if (el.dataset.v !== '') { el.dataset.v = ''; el.innerHTML = ''; } return; }
+    const sel = ATTS.find((a) => a.id === cfg.att.method) || ATTS[2], s = sel.state, ink = ATT_INK[s] || '#7a7a77';
+    const v = s + att.ok + cfg.att.gate;
+    if (el.dataset.v === v) return;
+    el.dataset.v = v;
+    el.innerHTML = `<i style="color:${ink}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${EYE}</svg></i><span><b style="color:${ink}">${esc(ATT_HU[s] || s)}</b>${cfg.att.gate !== 'off' ? `<small>${att.ok ? 'vezérel' : 'kapuzva'}</small>` : ''}</span>`;
+  }
+
   // ---------------- per frame ----------------
+  let attUiAt = 0;
   let mode = 'idle', stream = null, vw = 640, vh = 480, lastT = 0, fps = 0, lastHand = null, lastF = null, uiAt = 0, flashUntil = 0;
   const teach = { label: null, until: 0 };
   function frame(hand, t, motRes) {
@@ -536,18 +658,24 @@
       if (e.type === 'click' && !e.right) engClick = true;
     }
     // roll, the knob, motion gestures (the knob owns rotation while it is held)
+    // attention first: when it gates, nothing below may act unless the user looks where the gate says
+    if (mode === 'demo' && cfg.att.on) { face.res = demoFace(t); face.at = t; }
+    const attOk = runAttention(t);
     runRolls(hand);
-    runKnob(f, label, t);
-    runSegmenter(sig, t, knob.held);
+    runKnob(attOk ? f : null, label, t);
+    runSegmenter(sig, t, knob.held || !attOk);
     // cursors (frozen while the knob is held)
-    const clutch = !!f && !knob.held && (cfg.clutch === 'always' ? true : cfg.clutch === 'fist' ? label !== 'FIST' : label === 'POINT' || label === 'PINCH');
+    const clutch = !!f && attOk && !knob.held && (cfg.clutch === 'always' ? true : cfg.clutch === 'fist' ? label !== 'FIST' : label === 'POINT' || label === 'PINCH');
     moveMappings(sig, label, clutch, t, motRes);
     const active = MAPPINGS.find((m) => m.id === cfg.map) || MAPPINGS[0];
     // clicks
     const fired = runClicks(hand, f, t, active, engClick);
-    if (fired.includes(cfg.clk)) { flashUntil = t + 200; gymClick(active, t); }
+    if (fired.includes(cfg.clk) && attOk) { flashUntil = t + 200; gymClick(active, t); }
     // draw
     drawStage(knob.held ? 'KNOB' : label, act, t);
+    if (cfg.att.on && !attOk) document.documentElement.style.setProperty('--lamp', '#3a3a38');   // gated: the border goes dark
+    drawAttBadge();
+    if ($('p-att').classList.contains('on') && t - attUiAt > 150) { attUiAt = t; renderAttLive(); }
     if (t - uiAt > 120) { uiAt = t; renderLive(); }
     if ($('p-knob').classList.contains('on')) drawDial(t);
     if ($('p-map').classList.contains('on')) drawScreen($('scr'), false);
@@ -574,7 +702,7 @@
     mode = m; $('start').hidden = true; setSeg(); applyMirror();
     engine.reset();
     if (!TRACKERS.some((t) => cfg.trk[t.id])) cfg.trk.hlg = true;
-    await Promise.all(TRACKERS.filter((t) => cfg.trk[t.id]).map(loadTracker));
+    await Promise.all(TRACKERS.filter((t) => cfg.trk[t.id]).map(loadTracker).concat(cfg.att.on ? [loadFace()] : []));
     loopVideo();
   }
   function loopVideo() {
@@ -603,6 +731,13 @@
             }
           } catch (e) { tr.res = null; }
           tr.ms += (performance.now() - t0 - tr.ms) * 0.1;
+        }
+        if (cfg.att.on && face.inst && (face.n++ % Math.max(1, cfg.att.every)) === 0) {
+          const t0 = performance.now();
+          try { face.res = faceFeatures(face.inst.detectForVideo(v, t)); face.at = t; } catch (e) { face.res = null; }
+          face.ms += (performance.now() - t0 - face.ms) * 0.1;
+          if (face.lastAt) face.fps += (1000 / Math.max(1, t - face.lastAt) - face.fps) * 0.2;
+          face.lastAt = t;
         }
         frame(hand, t, motRes);
       }
@@ -717,6 +852,7 @@
     // the motion tracker's blob
     const mt = TRACKERS.find((x) => x.id === 'mot');
     if (cfg.trk.mot && mt.res) { const p = px([mt.res.x, mt.res.y]); g.strokeStyle = '#e39d93'; g.lineWidth = 1 * d; g.beginPath(); g.arc(p[0], p[1], (14 + 200 * mt.res.amt) * d, 0, 6.283); g.stroke(); }
+    if (cfg.att.on) drawFace(g, px, d);
     // every landmark tracker's hand: the first in full, the others as faint hairlines (to compare them)
     let first = true;
     const hands = mode === 'demo' ? (lastHand ? [lastHand] : []) : TRACKERS.filter((tr) => tr.res && tr.res.image).map((tr) => tr.res);
@@ -742,7 +878,8 @@
       if (c2.id === cfg.clk) { g.strokeStyle = '#f2f2ef'; g.lineWidth = 1 * d; g.beginPath(); g.arc(x0, Hc - 22 * d, 9 * d, 0, 6.283); g.stroke(); }
       x0 -= 18 * d;
     }
-    $('fpsBox').textContent = `${fps.toFixed(0)} fps` + TRACKERS.filter((x) => cfg.trk[x.id] && x.kind !== 'mot' && mode !== 'demo').map((x) => ` · ${x.id} ${x.ms.toFixed(0)} ms`).join('');
+    $('fpsBox').textContent = `${fps.toFixed(0)} fps` + TRACKERS.filter((x) => cfg.trk[x.id] && x.kind !== 'mot' && mode !== 'demo').map((x) => ` · ${x.id} ${x.ms.toFixed(0)} ms`).join('') +
+      (cfg.att.on && face.inst && mode !== 'demo' ? ` · arc ${face.ms.toFixed(0)} ms` : '');
   }
 
   // The hand in fine lines. Depth comes from the world landmarks (metres around the hand, smaller z = nearer):
@@ -907,7 +1044,24 @@
     $('gripList').innerHTML = strip(GRIPS, cfg.knob.grip, null, 'grip');
     $('rollList').innerHTML = strip(ROLLS, cfg.knob.roll, null, 'roll');
     $('matchList').innerHTML = strip(MATCHERS, cfg.mot.match, null, 'match');
-    renderTeach(); renderRes(); renderMotUI(); renderMotLog();
+    $('attList').innerHTML = strip(ATTS, cfg.att.method, null, 'att');
+    renderTeach(); renderRes(); renderMotUI(); renderMotLog(); renderAttStatus();
+  }
+  function renderAttStatus() {
+    $('aOn').checked = cfg.att.on; $('aGate').value = cfg.att.gate; $('aEvery').value = String(cfg.att.every);
+    $('aState').textContent = cfg.att.on ? (mode === 'demo' ? 'bemutató arc' : face.state) : 'ki';
+    $('aCal').innerHTML = ATT.map((k) => `<button data-acal="${k}" class="${att.cal === k ? 'rec' : ''}">${esc(ATT_HU[k])}<br><small>${(cfg.att.cal[k] || []).length} minta</small></button>`).join('');
+  }
+  function renderAttLive() {
+    const q = att.q;
+    $('aYaw').textContent = q ? `${q.yaw.toFixed(0)}°` : '—'; $('aPitch').textContent = q ? `${q.pitch.toFixed(0)}°` : '—';
+    $('aEye').textContent = q ? `${q.eyeX.toFixed(2)} ${q.eyeY.toFixed(2)}` : '—';
+    $('aRate').textContent = cfg.att.on && mode !== 'demo' && face.inst ? `${face.fps.toFixed(0)}/s · ${face.ms.toFixed(0)} ms` : '—';
+    const sel = ATTS.find((a) => a.id === cfg.att.method) || ATTS[2];
+    for (const a of ATTS) {
+      const el = $(`v-att-${a.id}`); if (!el) continue;
+      el.innerHTML = `<big style="color:${ATT_INK[a.state] || '#e6e6e3'}">${esc(ATT_HU[a.state] || a.state)}</big><small>${(a.flips.length / 10).toFixed(1)}/s vált · ${a.id === sel.id ? 'kiválasztott' : a.state === sel.state ? 'egyetért' : 'eltér'}</small>`;
+    }
   }
   function renderMotUI() {
     $('mTpl').innerHTML = cfg.motions.map((m, i) => `<div class="strip" style="cursor:default"><span class="sw" style="background:${PAL[(i + 1) % PAL.length]}"></span>
@@ -964,8 +1118,14 @@
     const s = e.target.closest('.strip[data-k]');
     if (s) {
       const k = s.dataset.k;
-      if (k === 'grip' || k === 'roll') cfg.knob[k] = s.dataset.id; else if (k === 'match') cfg.mot.match = s.dataset.id; else cfg[k] = s.dataset.id;
+      if (k === 'att') cfg.att.method = s.dataset.id;
+      else if (k === 'grip' || k === 'roll') cfg.knob[k] = s.dataset.id; else if (k === 'match') cfg.mot.match = s.dataset.id; else cfg[k] = s.dataset.id;
       save(); renderStatic(); return;
+    }
+    const ac = e.target.closest('[data-acal]');
+    if (ac) {
+      if (!cfg.att.on) { $('aState').textContent = 'előbb kapcsold be'; return; }
+      att.cal = ac.dataset.acal; att.until = performance.now() + 2000; renderAttStatus(); return;
     }
     const md = e.target.closest('[data-mdel]');
     if (md) { cfg.motions.splice(+md.dataset.mdel, 1); save(); renderMotUI(); return; }
@@ -990,6 +1150,14 @@
   $('sSpd').value = cfg.speed; spd(); $('sSpd').addEventListener('input', () => { cfg.speed = Number($('sSpd').value); spd(); save(); });
   $('bCenter').addEventListener('click', () => { for (const m of MAPPINGS) { m.x = W / 2; m.y = H / 2; m.neutral = null; } });
   $('bTeachX').addEventListener('click', () => { cfg.knn = {}; save(); renderTeach(); });
+  $('aOn').addEventListener('change', () => {
+    cfg.att.on = $('aOn').checked; save();
+    if (cfg.att.on && (mode === 'camera' || mode === 'video')) loadFace();
+    renderAttStatus();
+  });
+  $('aGate').addEventListener('change', () => { cfg.att.gate = $('aGate').value; save(); });
+  $('aEvery').addEventListener('change', () => { cfg.att.every = Number($('aEvery').value); save(); });
+  $('bACalX').addEventListener('click', () => { cfg.att.cal = {}; save(); renderAttStatus(); });
   const sideTx = () => { $('bSide').textContent = cfg.side === 'flip' ? 'oldal: csere' : 'oldal: auto'; };
   sideTx(); $('bSide').addEventListener('click', () => { cfg.side = cfg.side === 'flip' ? 'auto' : 'flip'; sideTx(); save(); });
   const kUi = () => { $('kSensV').textContent = `${Number(cfg.knob.sens).toFixed(2)} / fok`; $('kAccV').textContent = cfg.knob.acc ? `${cfg.knob.acc}×` : 'ki'; };
@@ -1019,6 +1187,6 @@
   window.addEventListener('resize', () => { if (mode === 'idle') { drawScreen($('scr'), false); } });
 
   renderStatic(); setSeg(); drawScreen($('scr'), false);
-  window.__kezjelTester = { knob, ROLLS, motLog, seg, cfg: () => cfg };   // for the headless checks
+  window.__kezjelTester = { knob, ROLLS, motLog, seg, att, ATTS, cfg: () => cfg };   // for the headless checks
   if (location.hash === '#demo') startDemo();
 }
