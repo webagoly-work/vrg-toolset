@@ -43,6 +43,22 @@
     ['0', 'captions', 'feliratok', 'screen'], ['s', 'seismo', 'szeizmogr\u00e1f', 'screen'], ['n', 'labels', 'nevek', 'screen'],
   ];
 
+  // Braille rendering (terminal only): one character holds 2 x 4 cells, twice as fine as half-blocks across and down.
+  // A character has one foreground and one background colour, so the 8 cells are split in two by brightness: the
+  // brighter ones become the raised dots in their mean colour, the rest the background in theirs. When the 8 are
+  // close in brightness the character is a plain space on their mean colour. cells: 8 [r, g, b] in the order
+  // (0,0) (1,0) (0,1) (1,1) (0,2) (1,2) (0,3) (1,3) (x, y). Returns [char, fg, bg].
+  const BRAILLE_BIT = [0x01, 0x08, 0x02, 0x10, 0x04, 0x20, 0x40, 0x80];
+  function brailleCell(cells) {
+    const lum = cells.map((c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]);
+    let lo = Infinity, hi = -Infinity; for (const l of lum) { if (l < lo) lo = l; if (l > hi) hi = l; }
+    const mean = (list) => { if (!list.length) return [0, 0, 0]; const m = [0, 0, 0]; for (const c of list) { m[0] += c[0]; m[1] += c[1]; m[2] += c[2]; } return m.map((v) => Math.round(v / list.length)); };
+    if (hi - lo < 24) return [' ', mean(cells), mean(cells)];
+    const t = (lo + hi) / 2; let bits = 0; const on = [], off = [];
+    for (let k = 0; k < 8; k++) { if (lum[k] > t) { bits |= BRAILLE_BIT[k]; on.push(cells[k]); } else off.push(cells[k]); }
+    return [String.fromCharCode(0x2800 + bits), mean(on), mean(off)];
+  }
+
   const hash = (s) => { s = String(s); let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   function hsv(h, s, v) {
     const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
@@ -545,5 +561,5 @@
     };
   }
 
-  return { TOGGLES, createReader, KIND_HU, SIGN, SEISMO, createField, hash, hsv, KIND, N_STATES, MAX_SLOTS, RAMP, LEGEND, GROUND, GROUND_NAMES, LIFE_RGB };
+  return { TOGGLES, brailleCell, createReader, KIND_HU, SIGN, SEISMO, createField, hash, hsv, KIND, N_STATES, MAX_SLOTS, RAMP, LEGEND, GROUND, GROUND_NAMES, LIFE_RGB };
 }));

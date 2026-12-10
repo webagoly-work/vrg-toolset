@@ -21,7 +21,7 @@
 //   node tools/living/living.js --serve [8822]     also stream to a phone on the same Wi-Fi (prints the link; --headless:
 //                                                  no terminal picture, --no-labels: no source names, --token <t>,
 //                                                  --bind 127.0.0.1: this PC only, for a tunnel; docs/living/PHONE-STREAM.md)
-//   options: --window 120 (minutes a transcript stays watched), --repo <path> (extra repos), --fps 10, --ascii,
+//   options: --window 120 (minutes a transcript stays watched), --repo <path> (extra repos), --fps 10, --ascii, --braille (key b),
 //            --off map,terrain,signs,life,walkers,channels,pulses,sediment,outline,captions,seismo,labels (start with
 //            these switched off; keys 1-9, 0, s, n switch them while it runs, the footer's switches row shows them),
 //            --no-captions (start with captions off; the c key toggles them), --no-outline (no file outline; key v), --no-map (the plain field, no islands), --rebuild-map (rescan now; the map is cached in ~/.vrg-living)
@@ -190,8 +190,14 @@ function pollAll() { for (const f of tails.keys()) tailFile(f, null, false); }
 const Core = require('./core.js');
 const hsv = Core.hsv;
 const RAMP = Core.RAMP;
-let W = 0, H = 0, field = null;
+let W = 0, H = 0, field = null;          // the field, in cells
+let CW = 0, CR = 0;                       // the picture, in characters (columns, rows)
 function alloc(w, h) { W = w; H = h; if (field) field.resize(w, h); else field = Core.createField(w, h); }
+// braille (key b, --braille): 2 x 4 cells per character instead of half-blocks' 1 x 2. Finer dots, but one colour pair per
+// character, so the map's ground colours get coarser: good for sparks on dark, off by default. Never in ASCII.
+let BRAILLE = false;
+const SX = () => (BRAILLE ? 2 : 1), SY = () => (BRAILLE ? 4 : 2);
+function allocScreen(cols, rows) { CW = cols; CR = rows; alloc(cols * SX(), rows * SY()); }
 // ---------- the map (P1, tools/living/map.js): the work folders as islands, laid out like Kodvaros ----------
 // The cached map is used at once; a missing or stale one is rebuilt in the background (a repo scan takes ~30 s) and
 // swapped in when ready, also on the phones. Until then events land in the plain field's columns. --no-map: no map.
@@ -256,9 +262,9 @@ const PANEL_W = 38;
 function outlineCells(at, rows) {
   const st = focus.state(simNow());
   if (field && !HEADLESS && st !== olShown) { if (!st) field.setFocus(null); olShown = st; }
-  if (!st || !OUTLINE || W < PANEL_W + 20 || rows < 8) return;
-  const t = simNow(), x0 = W - PANEL_W - 1, bg = [16, 16, 22];
-  const put = (y, x, text, fg) => { for (let k = 0; k < text.length && x + k < W - 1; k++) at.set(y * W + x + k, [text[k], 2, fg, bg]); };
+  if (!st || !OUTLINE || CW < PANEL_W + 20 || rows < 8) return;
+  const t = simNow(), x0 = CW - PANEL_W - 1, bg = [16, 16, 22];
+  const put = (y, x, text, fg) => { for (let k = 0; k < text.length && x + k < CW - 1; k++) at.set(y * CW + x + k, [text[k], 2, fg, bg]); };
   const blank = (y) => put(y, x0, ' '.repeat(PANEL_W), [0, 0, 0]);
   const rowsAvail = rows - 3;
   const ol = st.ol, max = Math.max(...ol.rows.map((r) => r.end - r.line + 1), 1);
@@ -288,7 +294,8 @@ function shortWhere(w) { const p = String(w || '').replace(/\\/g, '/').split('/'
 // the switches row: each feature's key and name, bright when on, dim when off
 function togglesRow(cols) {
   if (ASCII) return Core.TOGGLES.map(([k, id, name]) => k + (featOn(id) ? ':' : '-') + name).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').slice(0, cols);
-  return Core.TOGGLES.map(([k, id, name]) => featOn(id) ? `\x1b[38;2;200;200;210m${k}\x1b[38;2;120;200;140m\u25cf\x1b[38;2;150;150;160m${name}\x1b[0m` : `\x1b[38;2;90;90;100m${k}\u25cb${name}\x1b[0m`).join(' ');
+  return Core.TOGGLES.map(([k, id, name]) => featOn(id) ? `\x1b[38;2;200;200;210m${k}\x1b[38;2;120;200;140m\u25cf\x1b[38;2;150;150;160m${name}\x1b[0m` : `\x1b[38;2;90;90;100m${k}\u25cb${name}\x1b[0m`).join(' ') +
+    (BRAILLE ? ' \x1b[38;2;200;200;210mb\x1b[38;2;120;200;140m\u25cfbraille\x1b[0m' : ' \x1b[38;2;90;90;100mb\u25cbbraille\x1b[0m');
 }
 function seismoRow(cols) {
   if (!SCREEN.seismo) return '';
@@ -441,16 +448,18 @@ function labelCells(rows) {
   outlineCells(at, rows);
   if (!field || !MAP || !SCREEN.map || !SCREEN.labels) return at;
   for (const l of field.labels()) {
-    const row = Math.floor(l.y / 2); if (row < 0 || row >= rows) continue;
-    const text = l.text.slice(0, Math.max(0, l.w));
-    for (let k = 0; k < text.length; k++) { const x = l.x + k; if (x >= 0 && x < W && !at.has(row * W + x)) at.set(row * W + x, [text[k], l.level]); }
+    const row = Math.floor(l.y / SY()); if (row < 0 || row >= rows) continue;
+    const room = Math.floor(l.w / SX());
+    if (l.level > 0 && l.text.length + 1 > room) continue;          // a district name that no longer fits is left out
+    const text = l.text.slice(0, Math.max(0, room)), x1 = Math.floor(l.x / SX());
+    for (let k = 0; k < text.length; k++) { const x = x1 + k; if (x >= 0 && x < CW && !at.has(row * CW + x)) at.set(row * CW + x, [text[k], l.level]); }
   }
   return at;
 }
 
 let prev = null;
 function render() {
-  const rows = H / 2;
+  const rows = CR;
   const labels = labelCells(rows);
   if (ASCII) {
     const order = ' .:-=+*#%@|';
@@ -463,9 +472,31 @@ function render() {
       }
       lines.push(s);
     }
-    return lines.concat(footerRows(W)).join('\n');
+    return lines.concat(footerRows(CW)).join('\n');
   }
-  let out = ''; const cur = new Array(W * rows);
+  let out = ''; const cur = new Array(CW * rows);
+  if (BRAILLE) {
+    const cells = new Array(8);
+    for (let y = 0; y < rows; y++) {
+      let lastPos = -2;
+      for (let x = 0; x < CW; x++) {
+        const lab = labels.get(y * CW + x);
+        for (let k = 0; k < 8; k++) cells[k] = colorAt((4 * y + (k >> 1)) * W + 2 * x + (k & 1));
+        const [ch, fg0, bg0] = Core.brailleCell(cells);
+        const key = (lab ? 'L' + lab[0] + lab[1] + (lab[2] || '') : '') + ch + fg0.join(',') + ';' + bg0.join(',');
+        cur[y * CW + x] = key;
+        if (prev && prev[y * CW + x] === key) continue;
+        if (lastPos !== x - 1) out += `\x1b[${y + 1};${x + 1}H`;
+        if (lab) {
+          const bg = lab[3] || bg0, fg = lab[2] || (lab[1] === 0 ? [235, 235, 245] : [150, 150, 165]);
+          out += `\x1b[38;2;${fg[0]};${fg[1]};${fg[2]}m\x1b[48;2;${bg[0]};${bg[1]};${bg[2]}m${lab[1] === 0 ? '\x1b[1m' : ''}${lab[0]}\x1b[22m`;
+        } else out += `\x1b[38;2;${fg0[0]};${fg0[1]};${fg0[2]}m\x1b[48;2;${bg0[0]};${bg0[1]};${bg0[2]}m${ch}`;
+        lastPos = x;
+      }
+    }
+    prev = cur;
+    return out + '\x1b[0m' + footerRows(CW).map((r, k) => `\x1b[${rows + 1 + k};1H\x1b[2K` + r).join('');
+  }
   for (let y = 0; y < rows; y++) {
     let lastPos = -2;
     for (let x = 0; x < W; x++) {
@@ -484,7 +515,7 @@ function render() {
     }
   }
   prev = cur;
-  return out + '\x1b[0m' + footerRows(W).map((r, k) => `\x1b[${rows + 1 + k};1H\x1b[2K` + r).join('');
+  return out + '\x1b[0m' + footerRows(CW).map((r, k) => `\x1b[${rows + 1 + k};1H\x1b[2K` + r).join('');
 }
 
 // ---------- main loop ----------
@@ -507,7 +538,8 @@ function tick() {
 function main() {
   const cols = FRAMES ? +opt('cols', 100) : (process.stdout.columns || 100);
   const rows = FRAMES ? +opt('rows', 24) : (process.stdout.rows || 30);
-  alloc(cols, (rows - FOOT) * 2);
+  BRAILLE = !ASCII && !HEADLESS && !!opt('braille', false);
+  allocScreen(cols, rows - FOOT);
   applyOff([].concat(...optAll('off').map((v) => String(v).split(','))).map((s) => s.trim()).filter(Boolean));
   if (NOMAP) SCREEN.map = false;
   if (!CAPTIONS) SCREEN.captions = false;
@@ -528,8 +560,9 @@ function main() {
   process.on('SIGINT', bye); process.on('SIGTERM', bye);
   if (process.stdin.isTTY) { process.stdin.setRawMode(true); process.stdin.on('data', (d) => { if (d[0] === 3 || d[0] === 113 || d[0] === 27) bye(); const ch = String.fromCharCode(d[0]).toLowerCase();
     if (ch === 'c') toggle('captions'); else if (ch === 'v') toggle('outline');
+    else if (ch === 'b' && !ASCII) { BRAILLE = !BRAILLE; allocScreen(CW, CR); prev = null; w.write('\x1b[2J'); }
     else { const t = Core.TOGGLES.find((x) => x[0] === ch); if (t) toggle(t[1]); } }); }
-  w.on('resize', () => { alloc(w.columns, (w.rows - FOOT) * 2); prev = null; w.write('\x1b[2J'); });
+  w.on('resize', () => { allocScreen(w.columns, w.rows - FOOT); prev = null; w.write('\x1b[2J'); });
   setInterval(() => { pollAll(); }, 1000);
   setInterval(() => { discover(); }, 10000);
   setInterval(() => { tick(); w.write('\x1b[?2026h' + render() + '\x1b[?2026l'); }, 1000 / FPS);   // synchronized output: no tearing in Windows Terminal

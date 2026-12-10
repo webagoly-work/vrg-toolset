@@ -382,7 +382,8 @@
                 ] } },
             { "key": "D", "name": "Saját driver készítése", "hint": "felügyelet nélküli, többfutásos munka: spec-mappa, tools\\driver", "cwd": "{repo}", "window": true,
               "steps": [{ "exe": "{node}", "args": ["tools\\driver\\new-driver.js"] }] },
-            { "key": "L", "name": "Élő konzol", "hint": "minden Claude munkamenet és commit élő sejtautomataként; ami megáll, elhalványul", "exe": "{repo}\\tools\\living\\living.cmd", "cwd": "{repo}" }
+            { "key": "L", "name": "Élő konzol", "hint": "minden Claude munkamenet és commit élő sejtautomataként; ami megáll, elhalványul", "exe": "{repo}\\tools\\living\\living.cmd", "cwd": "{repo}" },
+            { "key": "P", "name": "Élő prompt", "hint": "a PowerShell sor él: szikra gépeléskor, porrá hulló szó, izzó Tab, csóva, üstökös Enterre; az ablakban vrgfx: kapcsolók, vrgfx install: minden ablakban", "exe": "{repo}\\tools\\living\\prompt-try.cmd", "cwd": "{repo}" }
           ] } },
       { "key": "D", "name": "Irányítópult", "hint": "a teljes képernyős munkafelület", "exe": "{repo}\\Dashboard\\VRG Irányítópult.cmd" },
       { "key": "F", "name": "VRG Desktop .exe építése", "hint": "{full}\\build\\vrg-desktop", "cwd": "{repo}", "steps": [{ "exe": "{node}", "args": ["Dashboard\\tools\\package.js"] }] },

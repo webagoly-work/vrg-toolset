@@ -226,3 +226,49 @@ test('switches: every field feature turns off and on', () => {
   f.setMap(null);
   f.inject(lane, 'edit', { i: 0, u: 0.5, v: 0.5 });           // a map place without a map lands by hash, not in one spot
 });
+
+test('braille: 8 cells split by brightness into dots and background; even cells are a plain space', () => {
+  const Core = require('./core.js');
+  const dark = [10, 10, 20], lit = [240, 120, 40];
+  assert.deepEqual(Core.brailleCell(new Array(8).fill(dark)), [' ', dark, dark]);
+  // (0,0) and (1,3) lit: dots 1 and 8
+  const cells = new Array(8).fill(dark); cells[0] = lit; cells[7] = lit;
+  const [ch, fg, bg] = Core.brailleCell(cells);
+  assert.equal(ch, String.fromCharCode(0x2800 | 0x01 | 0x80));
+  assert.deepEqual(fg, lit); assert.deepEqual(bg, dark);
+  // every single cell maps to its own dot, all eight together are the full cell
+  const bits = [0x01, 0x08, 0x02, 0x10, 0x04, 0x20, 0x40, 0x80];
+  for (let k = 0; k < 8; k++) { const c = new Array(8).fill(dark); c[k] = lit; assert.equal(Core.brailleCell(c)[0].charCodeAt(0) - 0x2800, bits[k]); }
+});
+
+// ------------------------------------------------------------------ vrg-prompt.ps1 (the living prompt)
+const { spawnSync } = require('node:child_process');
+const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
+const hasPs = process.platform === 'win32' && spawnSync('powershell.exe', ['-NoProfile', '-Command', 'exit 0']).status === 0;
+test('prompt effects: never over the typed text, nothing left behind, switches kept (vrg-prompt.ps1)', { skip: !hasPs && 'no Windows PowerShell here' }, () => {
+  const src = fs.readFileSync(path.join(__dirname, 'vrg-prompt.ps1'), 'utf8');
+  assert.ok(!/[^\x00-\x7f]/.test(src), 'vrg-prompt.ps1 stays ASCII');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vrg-prompt-'));
+  const out = path.join(dir, 'frames.json');
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'prompt-selftest.ps1'), '-Out', out, '-Settings', path.join(dir, 'fx.json')], { encoding: 'utf8', timeout: 120000 });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const res = JSON.parse(fs.readFileSync(out, 'utf8'));
+  assert.equal(res.format, 'vrg-prompt-selftest');
+  const s = require('./test-vtpaint.js').screen(80, 5);
+  let shown = null, particles = 0, overlays = 0, braille = 0;
+  for (const f of res.frames) {
+    const m = /^\x1b\[3;1H\x1b\[0m(PS> [^\x1b]*)/.exec(f);
+    if (m) shown = m[1];
+    if (f.includes('\x1b[2K')) shown = null;                  // the demo's own clean-up at the end
+    s.write(f);
+    if (/\x1b7/.test(f)) { if (/\x1b\[48;2/.test(f)) overlays++; else particles++; }
+    braille += (f.match(/[\u2801-\u28ff]/g) || []).length;
+    if (shown) assert.equal(s.text(2).slice(0, shown.length), shown, 'the input text is intact after every frame');
+    assert.ok(!f.includes('\ufffd') && !/\?{2}/.test(f.replace(/\x1b\[\?25[lh]/g, '')), 'no unprintable glyphs');
+  }
+  assert.ok(particles > 30 && overlays > 5 && braille > 50, `particles ${particles}, overlays ${overlays}, braille ${braille}`);
+  assert.equal(s.text(2).trim(), '', 'the demo line is clean at the end');
+  assert.equal(res.offDrew, 0, 'a switched-off effect draws nothing');
+  assert.deepEqual(res.saved, { off: ['type'], glyphs: 'dots' }, 'the settings file keeps the switches');
+  assert.match(res.list, /\[x\] type/);
+});
