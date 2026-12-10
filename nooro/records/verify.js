@@ -249,6 +249,15 @@ async function main() {
       num(get('Laws')) > 0 && num(get('Ideas')) > 0 && num(get('Moments')) > 0, cs.map(r => r[0].split(' (')[0] + '=' + r[1]).join('; '));
     await shot('09-census');
 
+    // --- a Chronicle entry links to the files it changed
+    await click(`#akTabs [data-t="chron"]`);
+    const withLink = await ev(`(()=>{for(const b of document.querySelectorAll('#akL li>button')){b.click();const g=document.querySelector('#akV [data-go]');if(g)return [b.dataset.id,g.dataset.go];}return null})()`);
+    if (withLink) {
+      await click(`#akV [data-go="${withLink[1]}"]`);
+      const went = await ev(`({title:document.querySelector('#akV h2.t')?.textContent,tab:document.querySelector('#akTabs [aria-selected="true"]')?.dataset.t,cur:document.querySelector('#akL [aria-current="true"]')?.dataset.id})`);
+      check('a Chronicle entry opens a file it changed', went.title === withLink[1].split('/').pop() && went.tab && went.cur === withLink[1], Object.assign(went, { from: withLink[0] }));
+    } else check('a Chronicle entry opens a file it changed', false, 'no commit lists a recorded file');
+
     // --- Esc closes
     await key('Escape');
     check('Esc closes the records', !(await akOpen()));
@@ -300,6 +309,14 @@ async function main() {
     await shot('13-narrow-writing');
     await key('Escape');
     check('390 px: Esc closes', !(await akOpen()));
+
+    // --- reduced motion: the records rise without animating, the veil without a transition
+    await c.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await click('#bAk'); await sleep(200);
+    const rm = await ev(`({anim:getComputedStyle(document.getElementById('ak')).animationName,tr:getComputedStyle(document.getElementById('c')).transitionDuration})`);
+    check('reduced motion: no rise animation, no veil transition', rm.anim === 'none' && /^0s/.test(rm.tr), rm);
+    await key('Escape');
+    await c.send('Emulation.setEmulatedMedia', { features: [] });
 
     await sleep(300);
     check('no console errors or exceptions', errors.length === 0, errors.length ? errors : 'none');
