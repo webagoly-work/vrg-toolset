@@ -81,6 +81,22 @@
       "default": "A",
       "at": "2026-12-10T01:27:54.056Z",
       "part": "creation-grammar"
+    },
+    {
+      "question": "The realm already had a Create button (knots, key C), so the new gesture-and-word mode is called Cast (key G). Keep the names that way?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Keep: Cast (G) for gestures and words, Create (C) for knots"
+        },
+        {
+          "key": "B",
+          "text": "Rename: the new mode becomes Create, the knots get another name and key"
+        }
+      ],
+      "default": "A",
+      "at": "2026-12-10T01:53:50.336Z",
+      "part": "creation-page"
     }
   ]
 }
