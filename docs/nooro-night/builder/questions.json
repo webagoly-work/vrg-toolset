@@ -33,6 +33,22 @@
       "default": "A",
       "at": "2026-12-10T00:28:01.489Z",
       "part": "akashic-verify"
+    },
+    {
+      "question": "The land CA (nooro/land) has one steady wind, so it grows transverse and crescent dunes only; Werner's star and linear dunes need a wind that changes. What drives the wind next?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Wait: keep one steady wind until the attention layer wakes, then let attention steer it (sand drifts toward what is attended to)"
+        },
+        {
+          "key": "B",
+          "text": "Add a wind-variability control now (a second direction it swings to, and how often), for star and linear dunes"
+        }
+      ],
+      "default": "A",
+      "at": "2026-12-10T00:48:31.636Z",
+      "part": "land-ca"
     }
   ]
 }
