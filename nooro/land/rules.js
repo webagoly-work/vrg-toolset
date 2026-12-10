@@ -61,7 +61,7 @@
     windDeg: 0,        // the direction the wind blows toward, degrees clockwise from east on the map (y grows down)
     hop: 5,            // wind strength: cells a slab travels per hop (Werner used a few cells)
     supply: 12,        // sand supply: mean slabs of sand per cell at the start (applied at reset)
-    pErode: 0.08,      // chance per step that a sand cell outside the shadow lifts a slab
+    pErode: 0.2,       // chance per step that a sand cell outside the shadow lifts a slab (sets the pace only)
     pSand: 0.6,        // chance a carried slab drops on sand (Werner: 0.6)
     pBare: 0.4,        // chance it drops on bare bedrock (Werner: 0.4)
     shadowDeg: 15,     // the lee shadow angle below a crest (Werner: 15 degrees)

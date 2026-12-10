@@ -142,5 +142,20 @@ for (const windDeg of [0, 37, 90, 200, 315]) {
   check('every layer is documented (holds, rule, carries)', R.LAYERS.every(l => l.holds && l.rule && l.carries));
 }
 
+// ---- the page ---------------------------------------------------------------------------------------------------
+{
+  const fs = require('fs'), path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const rules = fs.readFileSync(path.join(__dirname, 'rules.js'), 'utf8').replace(/\r\n/g, '\n');
+  const b = html.indexOf('// <land-rules>'), e = html.indexOf('// </land-rules>');
+  const copy = b < 0 || e < b ? null : html.slice(html.indexOf('\n', b) + 1, e).replace(/\r\n/g, '\n');
+  check('the page carries the current rules.js (else: node nooro/land/build.js)', copy === rules);
+  const urls = [...html.matchAll(/https?:\/\/[^\s"'`)<>]+/g)].map(m => m[0]).filter(u => !/^https:\/\/fonts\.(googleapis|gstatic)\.com(\/|$)/.test(u));
+  check('the page asks the network for nothing but the realm\'s fonts', urls.length === 0, urls);
+  check('the page loads no other script file', !/<script[^>]+src=/i.test(html));
+  check('the page binds no K (it belongs to the Akashic Records)', !/k === '[kK]'/.test(html));
+  check('the page respects prefers-reduced-motion', /prefers-reduced-motion/.test(html) && /reduce \|\|/.test(html));
+}
+
 console.log(fails ? '\n' + fails + ' check(s) failed' : '\nall checks pass');
 process.exit(fails ? 1 : 0);
