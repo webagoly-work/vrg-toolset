@@ -1,7 +1,8 @@
 # Nooro: the middle of the ecology, the stage, the edifices, the weather
 
-Drafted 2026-12-10 in a cloud session from the Founder's notes of the same day. **Nothing here is decided yet**: every
-item waits for the Founder to keep or drop it, as `IDEAS-NEGATIVE-SPACE.md` did. Five parts:
+Drafted 2026-12-10 in a cloud session from the Founder's notes of the same day. **Decided the same day: all seven
+roles of part 1 are kept, and the glass cold is built first (v10, key G, below).** Parts 2–4 and the other weathers
+still wait for the Founder. Five parts:
 
 1. What lives between a wisp and a whale (without becoming a zoo).
 2. How that differs from the actors: the worm-strands of the creation engine.
@@ -214,6 +215,31 @@ After the dream in qntm's *Ra*, as the Founder remembers it: cold and harsh.
 - **Sound.** Everything is brittle and sharp: a step is a click, a distant edifice rings.
 - **The thaw.** When it lifts, the surface cracks in long lines that sing as they break (singing dunes), and loose
   sand returns from the edges inward.
+
+### Built: the glass cold in the WebGL page (v10, 2026-12-10)
+
+- **Runs by itself.** Two slow fields, temperature and wind, drift as sums of sines over the realm's clock; where cold
+  and still meet, the glass cold comes in (about 70 s) and leaves (about 40 s). The sketchbook runs in minutes what the
+  realm would run in hours. **G** calls one in; G again during one lets it thaw. Ideas → *The glass cold* switches it
+  off or sets how hard it bites.
+- **A front.** It grows from patches (two layers of large noise) and retreats back to them, so the edge of the cold
+  can be seen on the dunes.
+- **The look.** Sky and light go blue-white; shadows harden; the composite drains the colour; the sand takes a hard
+  glaze with a fine white fracture net (Voronoi edges).
+- **Glass downward.** Through the fractures and through clear patches you look down a refracted ray into the glass
+  layers (`deepGlass()`): each layer is a former surface with its ripples, greener and darker going down. Every glass
+  cold that reaches its peak lays down one layer (at most 12), kept between visits in `localStorage` as
+  `{ "format": "nooro-climate", "version": 1, "layers": n }`. Grief hollows keep a window onto the layers even after
+  the thaw.
+- **Life slows.** Chroma events and the silver dust run at a fifth of their speed and lose their colour; wisps fade;
+  no new mind-weather storms start. Whales still pass.
+- **The thaw.** Long fracture lines open a few at a time, glowing in pulses that run along them (the page has no
+  sound yet, so the singing is only seen). The glaze lifts from the edges of the front inward.
+- **Instruments.** A *Climate* row (mild, cold and still, a glass cold coming in, glass cold, thaw, and how many
+  layers lie below); a Codex law, *Climate*.
+
+Not yet: footprints that crack (the page has no footprints yet), sound, and cut dune faces. The dunes are too gentle
+to show the layers side-on, so they are only seen from above.
 
 ### Other weathers (proposals)
 
