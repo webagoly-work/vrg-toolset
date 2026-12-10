@@ -20,7 +20,7 @@ not `[x]`. `[ ]` to do · `[~]` started · `[x]` done · `[!]` blocked (say why)
 | N10 P3 god's view | [x] | see git log | 00:45 | 00:54 | tools/godsview.js (+ test, 5 pass) → godsview/index.html, 196 KB, no network; published private https://claude.ai/artifact/SWf1xrgf7xFv8x545oorDY; Archive entry planner-god-s-view |
 | N11 P4 core design draft | [x] | see git log | 00:56 | 01:07 | design/P4-core.md: dual model + link records, 10-step pipeline, vrg-run-log v1, command contract (Q-04/Q-05 proposals), waves W0–W7; P4-Q1…Q8 |
 | N12 W1 wiring editor build pack | [x] | see git log | 01:06 | 01:17 | design/W1-wiring-editor.md: 18 steps (0 = W0 prerequisites … 17 = retirement), 11 new src modules + 6 tools files proposed, tests first, parity gates; 10 departures from P4-core listed (X1–X10); W1-Q1…Q4 |
-| N13 batch + report | [ ] | | | | |
+| N13 batch + report | [x] | see git log | 01:17 | 01:22 | DECISIONS-BATCH.md: 58 questions D-1…D-58 (quick list, merged decisions, answer form); REPORT.md |
 
 ## Run log
 
@@ -43,3 +43,4 @@ One line per start and per stage: date and time, what happened, anything odd.
 - 2026-12-10 00:57 N9 done: review/SYNTHESIS.md, README §7 status + §8 P1 result.
 - 2026-12-10 01:07 N11 done: design/P4-core.md (draft, provisional on the batch).
 - 2026-12-10 01:17 N12 done: design/W1-wiring-editor.md.
+- 2026-12-10 01:22 N13 done: batch rebuilt (58 questions, every review §7 accounted for), REPORT.md written. Run complete except N8 (waiting for home).
