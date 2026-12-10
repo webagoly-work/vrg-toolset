@@ -1581,18 +1581,21 @@
       "vrg": true,
       "group": "VRG style",
       "kind": "design",
-      "summary": "A Design System artifact for the VRG spatial views: night and blueprint themes, tokens, isometric geometry, and ten live components (RoomBlock, FloorStack, CityDiorama, Callout, MetroLine, HexPanel, HudRail, Readout, FloorRail, StatusLamp).",
+      "summary": "A Design System artifact for VRG facility views as digital twins (v2, from the Founder's Pinterest board \"facilities\", mostly Chinese data-big-screen / digital-twin dashboards plus Samsung SmartThings): night, bigscreen and clay themes; solid models with glowing zone volumes, pin tags, bracket markers, stat cards, ControlScreen and BigScreen layouts, plus the v1 isometric, metro, hex and HUD parts.",
       "purpose": "To give the Facility, Kódváros and Stack views one coherent modern look drawn from the Founder's reference board (isometric floors, glowing blue city, metro wiring, hex panels, HUD rails).",
       "context": [
         "Screenshot of VRG Létesítmény (2026-12-10) showed overlapping labels on L-00",
-        "Extends the Mérőpult UI kit (shared/vrg-ui-kit)"
+        "Extends the Mérőpult UI kit (shared/vrg-ui-kit)",
+        "v2 the same day from the Pinterest board \"facilities\" (10 pins; sources traced in its Reference board section)"
       ],
       "tags": [
         "design-system",
         "facility",
         "isometric",
         "hud",
-        "tokens"
+        "tokens",
+        "digital-twin",
+        "big-screen"
       ],
       "url": "https://claude.ai/artifact/D9hjehi2XXum2qMNBPbd96"
     }
