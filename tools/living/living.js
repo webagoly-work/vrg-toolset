@@ -22,7 +22,7 @@
 //                                                  no terminal picture, --no-labels: no source names, --token <t>,
 //                                                  --bind 127.0.0.1: this PC only, for a tunnel; docs/living/PHONE-STREAM.md)
 //   options: --window 120 (minutes a transcript stays watched), --repo <path> (extra repos), --fps 10, --ascii,
-//            --no-map (the plain field, no islands), --rebuild-map (rescan now; the map is cached in ~/.vrg-living)
+//            --no-captions (start with captions off; the c key toggles them), --no-map (the plain field, no islands), --rebuild-map (rescan now; the map is cached in ~/.vrg-living)
 // Reads only. Source is ASCII; block characters are written as \u escapes and only to a VT-capable terminal.
 'use strict';
 const fs = require('fs');
@@ -225,6 +225,32 @@ function inject(ev) {
   if (field && !HEADLESS) field.inject(ev.lane, ev.kind, pos || spotHash);
   ev.lane.last = Math.max(ev.lane.last, ev.t); ev.lane.lastKind = ev.kind; ev.lane.lastSpot = ev.spot; ev.lane.count++;
   broadcast(ev, spotHash, pos);
+  reader.note(ev.t, ev.lane, ev.kind, shortWhere(ev.where), pos);
+}
+// ---------- reading aids (P5): seismograph and captions in the footer, sediment every hour ----------
+const reader = Core.createReader();
+let lastHour = 0;
+let CAPTIONS = !opt('no-captions', false);        // the c key turns them on and off
+// the caption's place: the file and its folder, or the last two folders (this PC only; the phone names districts)
+function shortWhere(w) { const p = String(w || '').replace(/\\/g, '/').split('/').filter(Boolean); return p.slice(-2).join('/'); }
+function seismoRow(cols) {
+  const n = Math.max(10, cols - 14), cells = reader.seismo(simNow(), n);
+  if (ASCII) return ('perc/esem. ' + cells.map((c) => ' .:-=+*#%@'[c.level]).join('')).slice(0, cols);
+  return '\x1b[38;2;110;110;110mperc/esem.\x1b[0m ' + cells.map((c) => {
+    if (!c.level) return ' ';
+    const [r, g, b] = c.hue == null ? [150, 150, 150] : hsv(c.hue, 0.6, 0.95);
+    return `\x1b[38;2;${r};${g};${b}m${Core.SEISMO[c.level]}`;
+  }).join('') + '\x1b[0m';
+}
+function captionRow(cols) {
+  if (!CAPTIONS) return ASCII ? '(feliratok ki: c)' : '\x1b[2m(feliratok ki: c)\x1b[0m';
+  const c = reader.caption(Date.now());
+  if (!c) return '';
+  const age = Math.max(0, simNow() - c.t);
+  const text = `${Core.SIGN[c.kind] || '.'} ${Core.KIND_HU[c.kind] || c.kind}  ${c.where}  \u00b7 ${c.lane.label}  \u00b7 ${ago(age)}`;
+  if (ASCII) return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u00b7/g, '-').replace(/[^\x00-\x7f]/g, '.').slice(0, cols);
+  const [r, g, b] = hsv(c.lane.hue || 0, 0.75, 1);
+  return `\x1b[38;2;${r};${g};${b}m${text.slice(0, cols)}\x1b[0m`;
 }
 const step = () => { if (!HEADLESS) field.step(); };
 const colorAt = (i) => field.colorAt(i);
@@ -314,12 +340,12 @@ function legendRow(cols) {
 // the footer: one row per active session, a meter after Freehand's (context size, output tokens, time up)
 const ago = (ms) => ms < 0 ? 'now' : ms < 60000 ? Math.round(ms / 1000) + 's' : ms < 3600000 ? Math.round(ms / 60000) + 'm' : Math.floor(ms / 3600000) + 'h' + String(Math.round(ms % 3600000 / 60000)).padStart(2, '0');
 const kfmt = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1000 ? Math.round(n / 1000) + 'k' : String(n);
-const FOOT = 5;
+const FOOT = 7;
 function footerRows(cols) {
   const t = simNow();
-  const ls = laneArr().filter((l) => l.last && l.last <= t).sort((a, b) => b.last - a.last).slice(0, FOOT - 2);
+  const ls = laneArr().filter((l) => l.last && l.last <= t).sort((a, b) => b.last - a.last).slice(0, FOOT - 4);
   const clock = new Date(t).toTimeString().slice(0, 8) + (REPLAY ? '  replay x' + SPEED : '  live') + '  ' + lanes.size + ' sources, ' + tails.size + ' files' + (phoneUrl ? '  phone: ' + phoneUrl + ' (' + clients.size + ')' : '');
-  const rows = [ASCII ? clock : `\x1b[38;2;140;140;140m${clock}\x1b[0m`, legendRow(cols)];
+  const rows = [ASCII ? clock : `\x1b[38;2;140;140;140m${clock}\x1b[0m`, legendRow(cols), seismoRow(cols), captionRow(cols)];
   for (const l of ls) {
     const age = t - l.last; const mood = age < 90000 ? 'alive' : age < 600000 ? 'quiet' : 'still';
     const meter = l.ctx ? `ctx ${kfmt(l.ctx)}  out ${kfmt(l.out)}` : '';
@@ -397,6 +423,9 @@ function tick() {
     if (t - ev.t > 180000) { ev.lane.last = Math.max(ev.lane.last, ev.t); ev.lane.lastKind = ev.kind; continue; }
     inject(ev);
   }
+  const hr = Math.floor(t / 3600000);              // sediment: what lives at the turn of each hour leaves a layer
+  if (lastHour && hr !== lastHour && field && !HEADLESS) field.settle();
+  lastHour = hr;
   step(); frameNo++;
 }
 
@@ -418,7 +447,7 @@ function main() {
   w.write('\x1b[?1049h\x1b[?25l\x1b[2J');
   const bye = () => { w.write('\x1b[0m\x1b[?25h\x1b[?1049l'); process.exit(0); };
   process.on('SIGINT', bye); process.on('SIGTERM', bye);
-  if (process.stdin.isTTY) { process.stdin.setRawMode(true); process.stdin.on('data', (d) => { if (d[0] === 3 || d[0] === 113 || d[0] === 27) bye(); }); }
+  if (process.stdin.isTTY) { process.stdin.setRawMode(true); process.stdin.on('data', (d) => { if (d[0] === 3 || d[0] === 113 || d[0] === 27) bye(); if (d[0] === 99) CAPTIONS = !CAPTIONS; }); }
   w.on('resize', () => { alloc(w.columns, (w.rows - FOOT) * 2); prev = null; w.write('\x1b[2J'); });
   setInterval(() => { pollAll(); }, 1000);
   setInterval(() => { discover(); }, 10000);

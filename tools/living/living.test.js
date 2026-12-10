@@ -127,3 +127,28 @@ test('P4: import links become channels; an edit pulses to its importers', () => 
   const loc = MapLib.createLocator(MapLib.hydrate(JSON.parse(JSON.stringify(MAP))));
   assert.strictEqual(loc('H:\\VRG\\Full\\Repo\\src\\a.js').f, 0, 'the locator names the building');
 });
+
+test('P5: the reader - seismograph, a caption held 3 s, what happened in a place; sediment', () => {
+  const r = Core.createReader();
+  const lane = { hue: 20, label: 'a' };
+  const t0 = 10 * 60000;
+  for (let k = 0; k < 7; k++) r.note(t0 + k * 1000, lane, 'edit', 'src/a.js', { i: 0, u: 0.3, v: 0.5 });
+  r.note(t0 + 61000, lane, 'think', '', null);
+  const s = r.seismo(t0 + 61000, 3);
+  assert.deepStrictEqual(s.map((c) => c.level > 0), [false, true, true]);
+  assert.ok(s[1].level > s[2].level, 'seven events outweigh one');
+  assert.strictEqual(r.caption(1000).kind, 'edit', 'a thought is no caption');
+  r.note(t0 + 62000, lane, 'commit', 'x', null);
+  assert.strictEqual(r.caption(2000).kind, 'edit', 'held for 3 s');
+  assert.strictEqual(r.caption(4500).kind, 'commit');
+  assert.strictEqual(r.near(0, [0, 0, 0.6, 1], 3).length, 3);
+  assert.strictEqual(r.near(0, [0.6, 0, 0.4, 1], 3).length, 0);
+  const f = Core.createField(80, 50, rng(9));
+  f.setMap(MapLib.hydrate(JSON.parse(JSON.stringify(MAP))));
+  const w = f.whereAt(f.posAt(f.islands[0].x + 2, f.islands[0].y + 5));
+  assert.strictEqual(w.island, 'Repo'); assert.strictEqual(w.dir, 'src');
+  assert.strictEqual(f.posAt(0, 0), null, 'the sea is nowhere');
+  f.inject({ last: 1 }, 'commit', { i: 0, u: 0.3, v: 0.5 });
+  const before = lit(f); f.settle(); for (let k = 0; k < 10; k++) f.step();
+  assert.ok(lit(f) >= before, 'sediment keeps a trace');
+});

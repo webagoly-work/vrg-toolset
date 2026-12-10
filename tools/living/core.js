@@ -21,6 +21,9 @@
 //   a trail in its colour that fades over minutes: where a session has been, and whether it goes in circles.
 // Channels (P4): the strongest import links between districts are faint channels that conduct energy (better than open
 //   ground, and through walls); an edit sends a pulse from the edited file to every file that imports it.
+// Reading aids (P5): sediment (every hour what lives leaves a faint layer, so a night has a visible history), and a
+//   reader shared by both screens: a seismograph (events a minute), captions in Hungarian, and what happened lately in
+//   a place (the phone's tap).
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.LivingCore = factory();
@@ -104,6 +107,7 @@
     let Trail, TrailC;                          // P3: trail strength and colour (packed rgb) per cell
     const walkers = [];
     let Chan;                                   // P4: 1 on a channel cell
+    let Sed;                                    // P5: sediment, 0..1
     const pulses = [];
     let fileCell = [], importers = [];          // per island: building -> its centre cell, building -> who imports it
     let frame = 0;
@@ -116,7 +120,7 @@
       L2 = new Uint8Array(n); O2 = new Uint8Array(n);
       Cond = new Float32Array(n); Fert = new Float32Array(n); Die = new Float32Array(n); Leak = new Float32Array(n);
       Base = new Uint8Array(n * 3); Wall = new Uint8Array(n);
-      Trail = new Float32Array(n); TrailC = new Uint32Array(n); Chan = new Uint8Array(n); pulses.length = 0;
+      Trail = new Float32Array(n); TrailC = new Uint32Array(n); Chan = new Uint8Array(n); pulses.length = 0; Sed = new Float32Array(n);
       for (const w of walkers) { w.x = Math.min(w.x, w2 - 1); w.y = Math.min(w.y, h2 - 1); w.tx = Math.min(w.tx, w2 - 1); w.ty = Math.min(w.ty, h2 - 1); }
       for (let i = 0; i < n; i++) S[i] = (rnd() * N_STATES) | 0;
       terrain();
@@ -212,6 +216,26 @@
       if (pulses.length > 200) pulses.splice(0, pulses.length - 200);
     }
     f.pulses = () => pulses;
+
+    // ---- P5 ----
+    f.settle = function () { for (let i = 0, n = f.W * f.H; i < n; i++) if (Live[i] || O[i]) Sed[i] = Math.min(1, Sed[i] + 0.3); };
+    // a cell -> {i, u, v} on the map (null in the sea or without a map)
+    f.posAt = function (x, y) {
+      if (!f.map) return null;
+      for (let k = 0; k < f.islands.length; k++) {
+        const R0 = f.islands[k];
+        if (R0 && x >= R0.x && y >= R0.y && x < R0.x + R0.w && y < R0.y + R0.h) return { i: k, u: (x - R0.x + 0.5) / R0.w, v: (y - R0.y + 0.5) / R0.h };
+      }
+      return null;
+    };
+    // the island's name and the deepest district around a place: {island, dir, r} (dir '' without names)
+    f.whereAt = function (pos) {
+      if (!f.map || !pos || !f.map.islands[pos.i]) return null;
+      const s = f.map.islands[pos.i];
+      let best = null;
+      for (const d of s.dirs || []) if (pos.u >= d.r[0] && pos.u <= d.r[0] + d.r[2] && pos.v >= d.r[1] && pos.v <= d.r[1] + d.r[3] && (!best || d.d > best.d)) best = d;
+      return { island: s.name || '', dir: best ? best.p : '', r: best ? best.r : [0, 0, 1, 1] };
+    };
     f.setMap = function (map) { f.map = map && Array.isArray(map.islands) && map.islands.length ? map : null; terrain(); O.fill(0); };
 
     // labels to draw on top: islands, then the districts big enough to carry their name
@@ -416,6 +440,8 @@
       }
       const tr = Trail[i];
       if (tr > 0.01 && !O[i] && !Live[i]) { const c = TrailC[i], a = Math.min(0.55, tr * 0.55); r = r * (1 - a) + ((c >> 16) & 255) * a; g = g * (1 - a) + ((c >> 8) & 255) * a; b = b * (1 - a) + (c & 255) * a; }
+      const sd = Sed[i];
+      if (sd > 0.01 && !Live[i] && !O[i]) { const v = sd * 14; r += v; g += v; b += v * 1.2; }
       if (sc > 0.02 && !O[i]) { r = r * (1 - sc) + 200 * sc; g = g * (1 - sc); b = b * (1 - sc) + 20 * sc; }
       return [Math.round(r) & 0xf8, Math.round(g) & 0xf8, Math.round(b) & 0xf8];
     };
@@ -438,5 +464,49 @@
     return f;
   }
 
-  return { createField, hash, hsv, KIND, N_STATES, MAX_SLOTS, RAMP, LEGEND, GROUND, GROUND_NAMES, LIFE_RGB };
+  // ---- the reader (P5): shared by the terminal and the phone ----
+  const KIND_HU = { edit: 'szerkeszt\u00e9s', read: 'olvas\u00e1s', cmd: 'parancs', spawn: 'seg\u00e9d indul', think: 'gondolkodik', text: 'v\u00e1laszol',
+    tool: 'eszk\u00f6z', start: 'r\u00e9sz indul', git: 'git', pass: 'r\u00e9sz k\u00e9sz', commit: 'commit', error: 'hiba', fail: 'r\u00e9sz elbukott', wait: 'v\u00e1r' };
+  const SIGN = { edit: '+', read: 'o', cmd: '>', spawn: 'o', start: '~', git: '~', pass: '\u25aa', commit: '\u2b21', error: 'x', fail: 'X', wait: 'o' };
+  const CAPTION = new Set(['edit', 'read', 'cmd', 'spawn', 'start', 'git', 'pass', 'commit', 'error', 'fail', 'wait']);
+  const SEISMO = ' \u2581\u2582\u2583\u2584\u2585\u2586\u2587\u2588';
+  function createReader() {
+    const mins = new Map(), recent = [];
+    let cap = null, pending = null, capAt = 0;
+    return {
+      // t: event time (ms); where: a short place name for the caption; pos: {i, u, v} or null
+      note(t, lane, kind, where, pos) {
+        const m = Math.floor(t / 60000);
+        let b = mins.get(m); if (!b) { b = { n: 0, by: {} }; mins.set(m, b); if (mins.size > 300) mins.delete(mins.keys().next().value); }
+        b.n++; b.by[lane.hue] = (b.by[lane.hue] || 0) + 1;
+        const e = { t, lane, kind, where: where || '', pos: pos || null };
+        recent.push(e); if (recent.length > 400) recent.shift();
+        if (CAPTION.has(kind)) pending = e;
+      },
+      // the caption: the newest notable event, held for at least 3 s (wall clock) so it can be read
+      caption(wall) { if (pending && (!cap || wall - capAt > 3000)) { cap = pending; pending = null; capAt = wall; } return cap; },
+      // the last n minutes up to t: [{level 0..8, hue}], oldest first
+      seismo(t, n) {
+        const m0 = Math.floor(t / 60000), out = [];
+        for (let m = m0 - n + 1; m <= m0; m++) {
+          const b = mins.get(m);
+          if (!b) { out.push({ level: 0, hue: null }); continue; }
+          let hue = null, best = 0; for (const h in b.by) if (b.by[h] > best) { best = b.by[h]; hue = +h; }
+          out.push({ level: Math.min(8, Math.ceil(Math.log2(b.n + 1) * 1.6)), hue });
+        }
+        return out;
+      },
+      // the newest k events inside a rectangle of island i
+      near(i, r, k) {
+        const out = [];
+        for (let j = recent.length - 1; j >= 0 && out.length < k; j--) {
+          const p = recent[j].pos;
+          if (p && p.i === i && p.u >= r[0] && p.u <= r[0] + r[2] && p.v >= r[1] && p.v <= r[1] + r[3]) out.push(recent[j]);
+        }
+        return out;
+      },
+    };
+  }
+
+  return { createReader, KIND_HU, SIGN, SEISMO, createField, hash, hsv, KIND, N_STATES, MAX_SLOTS, RAMP, LEGEND, GROUND, GROUND_NAMES, LIFE_RGB };
 }));

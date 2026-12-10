@@ -133,11 +133,17 @@ phone   browser: http://<pc>:47291/p/8822/?vrg_t=<pass>  ->  the relay's proxy (
 - [ ] Left open during a Claude session: the session's colour grows while it works and fades when it stops.
 - [ ] Without a relay (Wi-Fi off), the chip asks for a paired relay.
 
-## The map on the phone (P1 + P2, 2026-12-10)
+## The map on the phone (P1-P5, 2026-12-10)
 
-The stream now opens with a `{ map }` message (`vrg-living-map` v1, from `tools/living/map.js`): the islands, their districts
-(depth 1-3) and buildings as rectangles in each island's unit square, with a ground type per building. Each event carries
-`p: [island, u, v]`, where it happened on the map. **No real path travels:** the folder roots stay on the PC, and with
+The stream now opens with a `{ map }` message (`vrg-living-map` v2, from `tools/living/map.js`): the islands, their districts
+(depth 1-3) and buildings as rectangles in each island's unit square, with a ground type per building, and (v2, P4) each repo island's import links as pairs of building numbers. Each event carries
+`p: [island, u, v, building?]`, where it happened on the map. **No real path travels:** the folder roots stay on the PC, and with
 `--no-labels` the island and district names are left out too (the phone then draws the shapes without names). A page that
 gets no map (an older server) places events by hash, as before. The legend (Hungarian) is the footer's second row;
 a tap hides the footer and the names together.
+
+Walkers (P3) and pulses (P4) are worked out on the phone from the same events, so nothing more travels for them.
+Reading aids (P5): the footer gains a seismograph (one column a minute, coloured by the busiest source) and a caption in
+Hungarian (the newest notable event, its district and source; `?cap=0` in the link turns captions off). A tap on an island
+shows the district there and its last three events; a tap on the sea hides or shows the footer and the names; a double tap
+is full screen. The terminal has the same rows; its `c` key turns captions on and off.
