@@ -153,6 +153,7 @@ float gGh,gSh;
 float fieldF(vec2 xz){return uUf.w<.002?0.:smoothstep(uUf.z,uUf.z*.7,length(xz-uUf.xy));}uniform vec4 uFv;uniform vec4 uFs;uniform vec4 uFb;uniform vec3 uFe;uniform vec4 uFm; /* the Fifth: ground anchor xz, size, presence | sky dir, sky visibility | beam start, strength | beam end */uniform float uDr;uniform vec4 uDf[4];uniform vec4 uDc[4]; /* ideas 0 dream,1 wisps,2 antimemes,3 seepage,4 arms,5 nebula; dream amount; dream forms */
 #define CELL 170.
 uniform vec4 uPa[3],uPb[3]; /* pillars living out a change (chroma sand): cell id, height scale, active | centre, seed, cohesion */
+uniform vec4 uHc; /* the held circle: traveller xz, radius, how strongly it shows */
 const vec3 L=vec3(-.3289,.0940,-.9397);
 const vec3 SUNC=vec3(1.,.74,.56);
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -513,12 +514,17 @@ void main(){
    n=normalize(vec3(dunes(xz-vec2(e,0))-dunes(xz+vec2(e,0)),2.*e,dunes(xz-vec2(0,e))-dunes(xz+vec2(0,e))));
    float fl=smoothstep(.5,.92,n.y);
    float A=.05*clamp(uG,.3,1.8)*fl*exp(-t*.02);
-   float ee=.03;vec2 g=vec2(rip(xz+vec2(ee,0))-rip(xz-vec2(ee,0)),rip(xz+vec2(0,ee))-rip(xz-vec2(0,ee)))/(2.*ee);
+   /* holding: inside the held circle the ripples lie still; outside, unheld sand slowly crawls and churns */
+   float hD=length(xz-uHc.xy),hH=smoothstep(uHc.z,uHc.z*.8,hD),hU=(1.-hH)*uHc.w;
+   vec2 rx=xz+hU*vec2(uT*.45+1.5*sin(uT*.13+xz.y*.021),.9*sin(uT*.17+xz.x*.017));
+   A*=1.+hU*.35*sin(uT*.6+n2(xz*.04)*6.28);
+   float ee=.03;vec2 g=vec2(rip(rx+vec2(ee,0))-rip(rx-vec2(ee,0)),rip(rx+vec2(0,ee))-rip(rx-vec2(0,ee)))/(2.*ee);
    n=normalize(n-vec3(g.x,0,g.y)*A);
    vec3 alb=mix(vec3(.95,.8,.62),vec3(.8,.82,.88),n2(xz*.015)*.55);
    float sh=shadow(p+n*.3);
    float dif=max(dot(n,L),0.)*sh;
    col=alb*(SUNC*dif*1.7+vec3(.075,.08,.11)*(.6+.4*n.y)+vec3(.4,.36,.36)*max(dot(n,vec3(.27,.66,.7)),0.)*.3);
+   col+=vec3(.78,.84,.95)*exp(-abs(hD-uHc.z)*.7)*.045*uHc.w*exp(-t*.004);   /* a faint silver edge where the held circle ends */
    vec2 gc=mod(floor(xz*7.),4096.);float hv=h21(gc);
    float tw=fract(hv*91.7+dot(rd,vec3(23.,11.,17.))*.12+uT*.03*hv);
    col+=vec3(.85,.92,1.1)*smoothstep(.975,1.,tw)*step(.55,hv)*exp(-t*.025)*(.6+2.5*dif);
@@ -848,7 +854,9 @@ const LAWS=[
  ['Daydreams','Sometimes the traveller drifts into a game (or press L): the floor is lava, and you hop from crest to crest; the dunes are a sea, and the crests are islands. Nothing changes but how it is seen, which in Nooro is no small thing.'],
  ['The giants above','Some thoughts never touch the sand. The great shared ones, faiths, nations, myths, the stories a people tell about themselves, drift far above human reasoning like whales: vast and slow, half seen through, their flanks written in a script no one living reads. Now and then (or press W) one passes, and its song runs through the weave and through you. When one dies it does not vanish. It comes down, slowly (or press F), and lands as a whale-fall: for a long time afterwards, a whole small world of lesser thoughts lives on what it was.'],
  ['Lives of a thought','Nothing here is made of anything but sand, and the sand remembers. A grain at rest is silver; a grain in motion shows its colours, chroma running through it like oil on water, the way magnetic sand climbs a wall and holds a picture. So the life of a thought can be watched. A wisp that keeps coming back settles into ripples, heaps into a ridge and stands up as a young pillar. A pillar believed by enough people lets go of the ground in whipping strands and rises as a calf of the giants, leaving a ring. Lightning, a paradigm shifting, bursts a pillar and leaves a tube of glass. A disproven one wears away, and its sand feeds the dunes downwind.'],
- ['Between the poles','Every form is built from one shared grammar (stacked modules of reasoning, twisting strands, simplifications), but no two are the same. Traditions, emotions and judgements seep into the logic as rings, swellings and shards, whatever their use. From the grounded collective pillar down to the dim, half-formed, asymmetric wisps of private plans and desires that come and go, and the few that slip away when you look straight at them, every thought sits somewhere on that line.']];
+ ['Between the poles','Every form is built from one shared grammar (stacked modules of reasoning, twisting strands, simplifications), but no two are the same. Traditions, emotions and judgements seep into the logic as rings, swellings and shards, whatever their use. From the grounded collective pillar down to the dim, half-formed, asymmetric wisps of private plans and desires that come and go, and the few that slip away when you look straight at them, every thought sits somewhere on that line.'],
+ ['Holding','Sand keeps a shape only while something holds it: attention, habit, or agreement. Around the traveller lies a held circle where the sand is still; it widens while your attention is steady and narrows when it scatters. Beyond it the unheld sand slowly crawls. A form you shaped loses its hold while you are away and sifts back into the dunes if no one returns to it; bring it back from the edge often enough and it becomes habit, and stays for good.']
+];
 $('codex').innerHTML=LAWS.map((l,i)=>`<div class="law" id="law${i}"><h3>${l[0]}</h3><p>${l[1]}</p></div>`).join('');
 
 /* ---------- ideas: each new idea gets a switch and an opacity (how strongly it manifests) ---------- */
@@ -872,7 +880,8 @@ IDEAS.push(['drift','Drift','a thought catching on','A wisp that keeps coming ba
  ['asc','Ascension','belief, taking flight','A pillar believed by enough people works loose (now and then, or press T): it comes apart into its sand, tears free of the ground in whipping strands, and rises as a whale calf. A ring of sand stays where it stood.'],
  ['fulg','Fulgurite','a paradigm shift','Lightning strikes a pillar (now and then, or press B): the old sand bursts outward and a tube of glass stands where it was, glowing as it cools: clarity you can see through, but not lean on.'],
  ['sfall','Sandfall','how a disproven idea goes','A disproven pillar wears away (now and then, or press S): its sand streams off downwind in whipping strands and settles into new ripples. A stump stays.']);
-const DRI=15,ASI=16,FUI=17,SFI=18;
+IDEAS.push(['held','Holding','sand keeps a shape only while held','A held circle around you where the sand lies still; steady attention widens it, a restless view narrows it, and beyond it the sand crawls. Forms you shaped in the dream fade while unheld and sift back if never revisited; bring one back from the edge three times (G turns you round to walk back) and it settles for good. Opacity sets how strongly the circle and the crawl show.']);
+const DRI=15,ASI=16,FUI=17,SFI=18,HLI=19;
 const IS=IDEAS.map(()=>({on:true,op:1}));
 try{const j=JSON.parse(localStorage.getItem('nooro.ideas')||'null');
  if(j&&j.format==='nooro-ideas'&&j.version===1)IDEAS.forEach((d,i)=>{const v=j.ideas&&j.ideas[d[0]];if(v){IS[i].on=!!v.on;IS[i].op=Math.max(0,Math.min(1,+v.op||0));}});}catch(e){}
@@ -936,6 +945,9 @@ const memo={next:14,showFrom:-1,showTo:-1,stamp:0,A:0};
 let nextStorm=4,nextKnot=9,nextEddy=RM?1e9:72;
 const dream={on:false,D:0,strain:0,forms:[],cur:null,msg:'',msgT:-99,flash:0};
 function say(m){dream.msg=m;dream.msgT=T;}
+/* holding: attention a (0..1) sets the held circle's radius; dreamt forms keep a hold that fades while unheld */
+const hc={a:.5,R:34,yaw:0,pitch:0,HOLD:90,BACK:3,back:false,turn:0};
+function turnBack(){hc.back=!hc.back;say(hc.back?'you turn and walk back the way you came':'you turn forward again');}
 function enterDream(forced){if(dream.on||iv(0)<.01)return;dream.on=true;dream.flash=forced?1:.35;
  if(forced){dream.strain=.72;say('you overreached: the dream takes you');}else say('you step into your dream');}
 function wakeDream(forced){if(!dream.on)return;dream.on=false;dream.flash=forced?1:.3;
@@ -997,6 +1009,7 @@ function logFound(o){o.found=true;let t,x='';
  if(o.k==='asc')t='an ascension: a form believed enough rose as a calf of the giants; a ring stays';
  if(o.k==='fulg')t='a fulgurite: lightning, a paradigm shifted, and glass stands where a pillar was';
  if(o.k==='sfall')t='sandfall: a disproven form wearing away, its sand feeding the dunes downwind';
+ if(o.k==='held')t='a habit: a form you kept coming back to has settled, and no longer needs holding';
  if(o.k==='fall')t='a whale-fall: a great shared idea came down here, and the small ones live on what it was';
  JR.entries.push({k:o.k,t,x,id:o.id,d:new Date().toISOString().slice(0,10),w:fmt(T)});if(JR.entries.length>200)JR.entries.shift();
  try{localStorage.setItem('nooro.journal',JSON.stringify({format:'nooro-journal',version:1,entries:JR.entries}));}catch(e){}
@@ -1142,7 +1155,7 @@ const ui=$('ui');let hidden=false;
 function wake(){lastMove=performance.now();ui.classList.remove('idle');}
 addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;const k=e.key.toLowerCase();
  if(k==='h')toggleHide();else if(k==='1'||k==='2'||k==='3')userStorm(+k-1);else if(k==='c')userKnot();else if(k==='d')toggleDream();else if(k==='5')summonFifth();else if(k==='u')placeField(true);else if(k==='l')togglePlay();else if(k==='w')spawnWhale(true);else if(k==='f')letFall();else if(k==='j'){leaf('journal');renderJournal();}else if(k==='a')amplify();else if(k==='e')startEddy();else if(k==='r')startChroma('drift',true);else if(k==='t')startChroma('asc',true);else if(k==='b')startChroma('fulg',true);else if(k==='s')startChroma('sfall',true);
- else if(k==='m')remember();else if(k===' '){e.preventDefault();toggleDrift();}wake();});
+ else if(k==='m')remember();else if(k==='g')turnBack();else if(k===' '){e.preventDefault();toggleDrift();}wake();});
 function toggleHide(){hidden=!hidden;ui.classList.toggle('off',hidden);$('bHide').textContent=hidden?'Show':'Hide';}
 function toggleDrift(){drift=!drift;$('bDrift').textContent=drift?'Pause drift':'Resume drift';$('bDrift').setAttribute('aria-pressed',String(drift));}
 document.querySelectorAll('[data-th]').forEach(b=>b.addEventListener('click',()=>userStorm(+b.dataset.th)));
@@ -1173,6 +1186,21 @@ function step(dt){
  dream.forms=dream.forms.filter(f=>!f.ghost||T-f.ghost<7);
  dream.forms=dream.forms.filter(f=>f.grow>0||!f.collapse);
  dream.flash=Math.max(0,dream.flash-dt*.7);
+ // holding: a steady view widens the held circle, a restless one narrows it
+ const look=(Math.abs(uYaw-hc.yaw)+Math.abs(uPitch-hc.pitch))/Math.max(dt,1e-3);hc.yaw=uYaw;hc.pitch=uPitch;
+ hc.a=Math.max(0,Math.min(1,hc.a+(look<.12?dt/14*(drift?1:1.6):-Math.min(look,4)*dt*.35)));
+ hc.R+=(16+58*hc.a-hc.R)*Math.min(1,dt*.8);
+ if(iv(HLI)>.01)for(const f of dream.forms){
+  if(f.ghost||f.collapse||f.grow<1)continue;
+  if(f.hold===undefined){f.hold=1;f.back=0;f.low=false;}
+  if(f.settled)continue;
+  if(dream.on&&f===dream.cur){f.hold=1;continue;}
+  if(Math.hypot(f.x-cam.p[0],f.z-cam.p[2])<hc.R+22){f.hold=Math.min(1,f.hold+dt/3);
+   if(f.low&&f.hold>.95){f.low=false;f.back++;
+    if(f.back>=hc.BACK){f.settled=true;f.hold=1;say('a form you kept returning to has become habit: it holds itself now');logFound({k:'held',id:hex()});}
+    else say('you came back in time: the form holds again ('+f.back+' of '+hc.BACK+')');}}
+  else{f.hold-=dt/hc.HOLD;if(f.hold<.5&&!f.low){f.low=true;say('a form you shaped is losing its hold; go back to it');}
+   if(f.hold<=0){f.collapse=true;say('unheld, a form you shaped sifts back into the dunes');}}}
  stepUnder(dt);
  stepWhales(dt);
  if(iv(12)<.01)play.on=false;
@@ -1236,7 +1264,8 @@ function step(dt){
  // the traveller: time pools (slows), eddies (returns)
  const pool=.5+.5*S(T*.037);
  if(eddy.on){const p=Math.min(1,(T-eddy.t0)/6);s=eddy.from+(eddy.to-eddy.from)*smooth(p);if(p>=1){eddy.on=false;eddy.anchorAt=T+12;}}
- else if(drift)s+=dt*(RM?2.5:6.5)*(.3+.7*pool)*(1-.65*dream.D*iv(0));
+ else if(drift)s+=dt*(RM?2.5:6.5)*(.3+.7*pool)*(1-.65*dream.D*iv(0))*(hc.back?-.8:1);
+ hc.turn+=((hc.back?Math.PI:0)-hc.turn)*Math.min(1,dt*1.6);
  if(!eddy.on&&eddy.anchorAt&&T>=eddy.anchorAt){eddy.anchor=s;eddy.anchorAt=0;}
  if(T>nextEddy){startEddy();nextEddy=T+rnd(70,95);}
  const z=-s,x=pathX(z);
@@ -1244,7 +1273,7 @@ function step(dt){
  camY+=(ty-camY)*Math.min(1,dt*2.2);
  const pyaw=Math.atan2(pathX(z-8)-x,8);yawS+=(pyaw-yawS)*Math.min(1,dt*1.5);
  const ed=eddy.on?Math.sin(Math.PI*Math.min(1,(T-eddy.t0)/6)):0;
- const yaw=yawS+uYaw+ed*.25,pitch=.07+uPitch+.015*S(T*.21);
+ const yaw=yawS+uYaw+ed*.25+hc.turn,pitch=.07+uPitch+.015*S(T*.21);
  const F=[S(yaw)*Math.cos(pitch),S(pitch),-Math.cos(yaw)*Math.cos(pitch)];
  let R=[-F[2],0,F[0]];const rl=Math.hypot(...R);R=R.map(v=>v/rl);
  let U=[R[1]*F[2]-R[2]*F[1],R[2]*F[0]-R[0]*F[2],R[0]*F[1]-R[1]*F[0]];
@@ -1278,7 +1307,7 @@ function frame(now){
  const dOp=iv(0),dr=dream.D*dOp;
  const weave=.3+knots.reduce((a,k)=>a+(k.str||0),0)*1.2+dr*2.6;
  IDEAS.forEach((_,i)=>iA[i]=iv(i));dfA.fill(0);dcA.fill(0);
- dream.forms.forEach((f,i)=>{dfA.set([f.x,f.z,f.seed,dOp>.01?Math.max(0,f.grow):0],i*4);dcA.set([f.coh,f.gy,f.ghost?Math.min(1,(T-f.ghost)*1.5):0,0],i*4);});
+ dream.forms.forEach((f,i)=>{dfA.set([f.x,f.z,f.seed,dOp>.01?Math.max(0,f.grow):0],i*4);dcA.set([f.coh*(f.hold===undefined||iv(HLI)<.01?1:.45+.55*Math.max(0,f.hold)),f.gy,f.ghost?Math.min(1,(T-f.ghost)*1.5):0,0],i*4);});
  const rot=new Float32Array([...cam.R,...cam.U,...cam.F]);
  // scene pass
  gl.bindFramebuffer(gl.FRAMEBUFFER,scn.f);gl.viewport(0,0,scn.w,scn.h);gl.disable(gl.BLEND);
@@ -1288,7 +1317,7 @@ function frame(now){
  const fOp=iv(6),fI=fifth.on?fifth.I*fOp:0,amp=fifth.amp?Math.sin(Math.PI*Math.min(1,fifth.amp.t/5))*Math.max(fOp,.3):0;
  gl.uniform4f(u.uFv,fifth.P[0],fifth.P[1],fifth.sz,fI);gl.uniform4f(u.uFs,...fifth.dir,fifth.on?fifth.sky*fOp:0);gl.uniform4f(u.uFm,fifth.mv.x,fifth.mv.y,fifth.mv.r,fifth.mv.s*(.5+.5*fifth.mv.creep));
  gl.uniform4f(u.uFb,...(fifth.amp?fifth.amp.a:[0,0,0]),amp);gl.uniform3f(u.uFe,fifth.P[0],fifth.gy+fifth.mv.hy,fifth.P[1]);
- gl.uniform1fv(u.uI,iA);ghA.fill(0);GH.forEach((g,i)=>ghA.set([g.x,g.z,g.r,g.d],i*4));gl.uniform4fv(u.uGh,ghA);gl.uniform2f(u.uLv,play.game,play.A*iv(12));gl.uniform4f(u.uUf,field.c[0],field.c[1],field.R,field.on?field.I*iv(7):0);gl.uniform2f(u.uUh,field.hos,field.gy);gl.uniform1f(u.uDr,dr);gl.uniform4fv(u.uDf,dfA);gl.uniform4fv(u.uDc,dcA);
+ gl.uniform1fv(u.uI,iA);ghA.fill(0);GH.forEach((g,i)=>ghA.set([g.x,g.z,g.r,g.d],i*4));gl.uniform4fv(u.uGh,ghA);gl.uniform2f(u.uLv,play.game,play.A*iv(12));gl.uniform4f(u.uUf,field.c[0],field.c[1],field.R,field.on?field.I*iv(7):0);gl.uniform2f(u.uUh,field.hos,field.gy);gl.uniform1f(u.uDr,dr);gl.uniform4fv(u.uDf,dfA);gl.uniform4fv(u.uDc,dcA);gl.uniform4f(u.uHc,cam.p[0],cam.p[2],hc.R,iv(HLI));
  whH.fill(0);whO.fill(0);whP.fill(0);
  whales.forEach((w,i)=>{if(!w.on)return;whH.set([w.x,w.y,w.z,w.L],i*4);whM.set(wBasis(w.yaw,.04*S(w.ph*.5),.05*S(T*.05+w.seed*7)),i*9);whO.set([w.A*iv(WI),0,0,1],i*4);whP[i]=w.ph;});
  if(wfall.on){const fs=fallState(),a=wfall.A*iv(FI);whH.set([wfall.x,wfall.y,wfall.z,wfall.L],8);whM.set(wBasis(wfall.yaw,fs.pitch,fs.roll),18);whO.set([fs.body*a,fs.bones*a,fs.col,fs.swim],8);whP[2]=wfall.ph;
@@ -1384,7 +1413,7 @@ function hud(){
  $('bDream').setAttribute('aria-pressed',String(dream.on));$('bDream').lastChild.textContent=dream.on?'Wake':'Dream';
  $('dmt').style.width=(Math.min(1,dream.strain)*100).toFixed(1)+'%';
  $('dv').textContent=T-dream.msgT<5?dream.msg:dream.on?(dream.cur&&!dream.cur.collapse?'shaping a thought, cohesion '+Math.round(dream.cur.coh*100)+'%':'dreaming: click the sand to shape a thought'):'awake'+(dream.forms.length?' · '+dream.forms.length+' dreamt form'+(dream.forms.length>1?'s':'')+' in the world':'');
- $('hint').textContent=dream.on?'Dreaming · click the sand to shape a thought · D to wake':'Drag to look · click the sky or sand to create · D to dream · W a giant · H hides the instruments';
+ $('hint').textContent=dream.on?'Dreaming · click the sand to shape a thought · D to wake':(hc.back?'Walking back · G to face forward again · ':'')+'Drag to look · click the sky or sand to create · D to dream · G to turn back · W a giant · H hides the instruments';
  const fOn=fifth.on&&fifth.I*iv(6)>.04;$('f5Row').hidden=!fOn;$('bAmp').hidden=!(fOn&&iv(0)>.01);
  if(fOn)$('f5v').textContent=fifth.amp?'a better idea, amplified: it unravels':fifth.noticed>.05?'do not look at it · it has noticed you '+Math.round(fifth.noticed*100)+'%':'there is nothing '+dirWord([fifth.P[0],0,fifth.P[1]]);
  const plOn=play.A*iv(12)>.05;$('plRow').hidden=!plOn;if(plOn)$('plv').textContent=play.game===1?'the floor is lava · crest to crest':'the dunes are a sea · the crests are islands';
@@ -1394,7 +1423,7 @@ function hud(){
  if(whOn){const fs=wfall.on?fallState():null;$('whv').textContent=fOnW?(wfall.age<45?'a giant is coming down, '+dirWord([wfall.x,0,wfall.z]):fs.col<.3?'a whale-fall, '+dirWord([wfall.x,0,wfall.z])+': the flesh is going':'a whale-fall, '+dirWord([wfall.x,0,wfall.z])+': the small ones live on what it was'):
   (wv.some(w=>T-w.song<10)?'a giant is singing':wv.length>1?'two giants drift overhead':'a giant drifts overhead, '+dirWord([wv[0].x,0,wv[0].z]));}
  const on=[true,true,ws.length>0,Math.abs(g-1)>.18||knots.some(k=>k.on),eddy.on||memo.A>.05,cfh>.3||cfa>.3,dream.on||dream.forms.length>0,fOn,uOn,JR.entries.length>0||under.items.some(o=>o.found&&Math.hypot(o.x-cam.p[0],o.z-cam.p[2])<60),plOn,whOn,true];
- on.forEach((v,i)=>{const el=$('law'+i);if(el)el.classList.toggle('on',v);});
+ on[LAWS.length-1]=iv(HLI)>.01;on.forEach((v,i)=>{const el=$('law'+i);if(el)el.classList.toggle('on',v);});
 }
 requestAnimationFrame(frame);
 }
