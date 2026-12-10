@@ -4,6 +4,30 @@ window.VRG_ARCHIVE = {
  "about": "The VRG Artifact Archive: every one-shot interactive HTML page Claude made (published claude.ai artifacts and local one-off pages). Edit here or use node Archive/archive.js add; then node Archive/archive.js build. files/<id>.html = the saved copy; url = the live artifact; localPath = a page kept where it is.",
  "items": [
   {
+   "id": "vrg-facility-center-ds",
+   "title": "VRG Facility Center — design system",
+   "created": "2026-12-10",
+   "updated": "2026-12-10",
+   "lang": "en",
+   "vrg": true,
+   "group": "VRG style",
+   "kind": "design",
+   "summary": "A Design System artifact for the VRG spatial views: night and blueprint themes, tokens, isometric geometry, and ten live components (RoomBlock, FloorStack, CityDiorama, Callout, MetroLine, HexPanel, HudRail, Readout, FloorRail, StatusLamp).",
+   "purpose": "To give the Facility, Kódváros and Stack views one coherent modern look drawn from the Founder's reference board (isometric floors, glowing blue city, metro wiring, hex panels, HUD rails).",
+   "context": [
+    "Screenshot of VRG Létesítmény (2026-12-10) showed overlapping labels on L-00",
+    "Extends the Mérőpult UI kit (shared/vrg-ui-kit)"
+   ],
+   "tags": [
+    "design-system",
+    "facility",
+    "isometric",
+    "hud",
+    "tokens"
+   ],
+   "url": "https://claude.ai/artifact/D9hjehi2XXum2qMNBPbd96"
+  },
+  {
    "id": "matter-hub-placement",
    "title": "Matter Hub Placement",
    "created": "2026-12-06",

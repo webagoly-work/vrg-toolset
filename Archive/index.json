@@ -1571,6 +1571,30 @@
       ],
       "dateApprox": true,
       "file": "files/omnicomm-spectrum.html"
+    },
+    {
+      "id": "vrg-facility-center-ds",
+      "title": "VRG Facility Center — design system",
+      "created": "2026-12-10",
+      "updated": "2026-12-10",
+      "lang": "en",
+      "vrg": true,
+      "group": "VRG style",
+      "kind": "design",
+      "summary": "A Design System artifact for the VRG spatial views: night and blueprint themes, tokens, isometric geometry, and ten live components (RoomBlock, FloorStack, CityDiorama, Callout, MetroLine, HexPanel, HudRail, Readout, FloorRail, StatusLamp).",
+      "purpose": "To give the Facility, Kódváros and Stack views one coherent modern look drawn from the Founder's reference board (isometric floors, glowing blue city, metro wiring, hex panels, HUD rails).",
+      "context": [
+        "Screenshot of VRG Létesítmény (2026-12-10) showed overlapping labels on L-00",
+        "Extends the Mérőpult UI kit (shared/vrg-ui-kit)"
+      ],
+      "tags": [
+        "design-system",
+        "facility",
+        "isometric",
+        "hud",
+        "tokens"
+      ],
+      "url": "https://claude.ai/artifact/D9hjehi2XXum2qMNBPbd96"
     }
   ]
 }
