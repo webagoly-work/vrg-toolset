@@ -131,6 +131,7 @@
     { "key": "F", "id": "figyelo", "name": "Munkamenet-figyelő · futó Claude munkamenetek kártyán", "port": 8814, "js": "{repo}\\SessionWatch\\serve.js" },
     { "key": "P", "id": "kokpit", "name": "Kokpit · promptfelöltöztető vezérlőpult", "port": 8816, "js": "{repo}\\PromptHarness\\serve.js" },
     { "key": "Z", "id": "vezerlomezo", "name": "Vezérlőmező · hol, mit, hogyan, mi fut (AI-vezérlő mező)", "port": 8820, "js": "{repo}\\Vezerlomezo\\serve.js" },
+    { "key": "L", "id": "elo", "name": "Élő konzol · telefonra (ugyanazon a Wi-Fin, csak olvasó)", "port": 8822, "js": "{repo}\\tools\\living\\serve.js" },
     { "key": "D", "id": "hajtomu", "name": "Hajtómű · az éjszakai futások állapota, indítás és leállítás (csak helyben)", "port": 8817, "js": "{repo}\\tools\\driver\\serve.js" }
   ],
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// living.js - the living console (prototype). A read-only watcher that draws an energy-gated cyclic cellular automaton
+// living.js - the living console. A read-only watcher that draws an energy-gated cyclic cellular automaton
 // in the terminal. Cells are fed by what running processes write to disk:
 //   - every Claude Code transcript under ~/.claude/projects (interactive sessions, claude -p night parts, subagents):
 //     a tool call, an edit, an error, plain text;
@@ -13,6 +13,9 @@
 //   node tools/living/living.js                    live, Ctrl+C to quit
 //   node tools/living/living.js --replay 00:30     replay tonight from 00:30 (local time), --speed 60 (default)
 //   node tools/living/living.js --frames 40 --ascii --replay 00:30 --speed 600   test: print the last frame as text
+//   node tools/living/living.js --serve [8822]     also stream to a phone on the same Wi-Fi (prints the link; --headless:
+//                                                  no terminal picture, --no-labels: no source names, --token <t>,
+//                                                  --bind 127.0.0.1: this PC only, for a tunnel; docs/living/PHONE-STREAM.md)
 //   options: --window 120 (minutes a transcript stays watched), --repo <path> (extra repos), --fps 10, --ascii
 // Reads only. Source is ASCII; block characters are written as \u escapes and only to a VT-capable terminal.
 'use strict';
@@ -31,7 +34,6 @@ const WINDOW_MIN = +opt('window', 120);
 const FRAMES = +opt('frames', 0);
 const ASCII = !!opt('ascii', false) || process.env.VRG_ASCII === '1' || (!FRAMES && !process.stdout.isTTY);
 const REPLAY = opt('replay', null);
-const N_STATES = 8;
 
 // ---------- clock ----------
 function parseSince(s) {
@@ -173,105 +175,81 @@ function discover() {
 }
 function pollAll() { for (const f of tails.keys()) tailFile(f, null, false); }
 
-// ---------- the automaton ----------
-// Three layers per pixel, each with a near-empty rule:
-//   E  energy: spreads to the 8 neighbours and leaks away (half-life ~17 s at 10 fps). Only events pour it in.
-//   S  cyclic state (Griffeath): a cell with energy steps to the next state when a neighbour is one ahead -> swirl.
-//   C  colour as a heritable trait (after Phluxel's rule, r/cellular_automata): an empty cell with energy and a living
-//      neighbour comes alive (~9% a step, scaled by energy) with the MEAN colour of its living neighbours plus a
-//      zero-mean mutation; a living cell starved of energy dies back to black (Evochora's "a lineage lasts as long
-//      as it finds energy"). Each session seeds its own colour, so its lineage drifts and seams form where two meet.
-//   Scar: an error or a failed part marks red; it heals slowly.
-let W = 0, H = 0, S, E, Scar, R, G, B, Live, S2, E2, R2, G2, B2, L2;
-function alloc(w, h) {
-  W = w; H = h; const n = W * H;
-  S = new Uint8Array(n); E = new Float32Array(n); Scar = new Float32Array(n);
-  R = new Float32Array(n); G = new Float32Array(n); B = new Float32Array(n); Live = new Uint8Array(n);
-  S2 = new Uint8Array(n); E2 = new Float32Array(n); R2 = new Float32Array(n); G2 = new Float32Array(n); B2 = new Float32Array(n); L2 = new Uint8Array(n);
-  for (let i = 0; i < n; i++) S[i] = (Math.random() * N_STATES) | 0;
-}
-
-const KIND = {          // radius, energy, spores (share of the blob that is seeded alive with the lane colour), scar
-  read: [1, 0.25, 0.1, 0], think: [1, 0.15, 0, 0], text: [1, 0.3, 0.2, 0], tool: [2, 0.4, 0.2, 0], cmd: [2, 0.5, 0.3, 0],
-  edit: [3, 0.9, 0.5, 0], spawn: [3, 0.7, 0.4, 0], start: [4, 0.8, 0.6, 0], git: [3, 0.6, 0.4, 0],
-  commit: [6, 1.0, 0.8, 0], pass: [6, 1.0, 0.8, 0], error: [2, 0.3, 0, 0.7], fail: [6, 0.2, 0, 1], wait: [3, 0.1, 0, 0.3],
-};
-// columns: a source gets a column of its own the first time it pours energy in (not when its old history is read).
-// With more than MAX_SLOTS sources the one silent longest gives its column up. Each column has its own hue, evenly
-// spaced, so two sources never share a column or look alike.
-const MAX_SLOTS = 6;
-const slots = [];
-function slotOf(l) {
-  let k = slots.indexOf(l); if (k >= 0) return k;
-  if (slots.length < MAX_SLOTS) k = slots.length;
-  else { k = 0; for (let i = 1; i < slots.length; i++) if (slots[i].last < slots[k].last) k = i; }
-  slots[k] = l; l.hue = (k * 360 / MAX_SLOTS + 20) % 360;
-  return k;
-}
-function slotCount() { return Math.max(1, slots.length); }
-const mutate = () => (Math.random() + Math.random() - 1) * 28;      // zero-mean (a biased mutation washes the colour out)
-const clampC = (v) => v < 45 ? 45 : v > 255 ? 255 : v;
+// ---------- the automaton (tools/living/core.js, shared with the phone page) ----------
+const Core = require('./core.js');
+const hsv = Core.hsv;
+const RAMP = Core.RAMP;
+let W = 0, H = 0, field = null;
+function alloc(w, h) { W = w; H = h; if (field) field.resize(w, h); else field = Core.createField(w, h); }
 function inject(ev) {
-  const [r, en, spore, sc] = KIND[ev.kind] || KIND.tool;
-  const slot = slotOf(ev.lane); const n = slotCount(); const lw = W / n;
-  const h = hash(ev.spot || String(Math.random()));
-  const cx = Math.floor(slot * lw + lw * 0.15 + (h % 1000) / 1000 * lw * 0.7);
-  const cy = Math.floor(((h >>> 10) % 1000) / 1000 * H);
-  const [lr, lg, lb] = hsv(ev.lane.hue, 0.75, 1);
-  for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-    if (dx * dx + dy * dy > r * r + 1) continue;
-    const x = (cx + dx + W) % W, y = (cy + dy + H) % H, i = y * W + x;
-    E[i] += en * (1 - E[i]) * 0.6;                                   // saturating: a busy spot stays bright, not white
-    if (spore && Math.random() < spore) { Live[i] = 1; R[i] = clampC(lr + mutate()); G[i] = clampC(lg + mutate()); B[i] = clampC(lb + mutate()); S[i] = (Math.random() * N_STATES) | 0; }
-    if (sc) Scar[i] = Math.min(1, Scar[i] + sc);
-  }
+  const spotHash = hash(ev.spot || String(Math.random()));
+  if (field && !HEADLESS) field.inject(ev.lane, ev.kind, spotHash);
   ev.lane.last = Math.max(ev.lane.last, ev.t); ev.lane.lastKind = ev.kind; ev.lane.lastSpot = ev.spot; ev.lane.count++;
+  broadcast(ev, spotHash);
 }
-function step() {
-  for (let y = 0; y < H; y++) {
-    const ym = ((y - 1 + H) % H) * W, y0 = y * W, yp = ((y + 1) % H) * W;
-    for (let x = 0; x < W; x++) {
-      const xm = (x - 1 + W) % W, xp = (x + 1) % W, i = y0 + x;
-      const nb = [ym + xm, ym + x, ym + xp, y0 + xm, y0 + xp, yp + xm, yp + x, yp + xp];
-      let sum = 0, ahead = 0, live = 0, pr = 0, pg = 0, pb = 0; const nxt = (S[i] + 1) % N_STATES;
-      for (const k of nb) { sum += E[k]; if (S[k] === nxt) ahead++; if (Live[k]) { live++; pr += R[k]; pg += G[k]; pb += B[k]; } }
-      const e = E[i];
-      E2[i] = (e * 0.55 + (sum / 8) * 0.45) * 0.993;                // spread + leak (half-life ~10 s at 10 fps)
-      S2[i] = (e > 0.06 && ahead >= 1 && Math.random() < e * 1.6) ? nxt : S[i];
-      if (Live[i]) {                                                    // starve: dies when its energy is gone
-        const dies = e < 0.03 && Math.random() < 0.02;
-        L2[i] = dies ? 0 : 1; R2[i] = R[i]; G2[i] = G[i]; B2[i] = B[i];
-      } else if (live && e > 0.05 && Math.random() < 0.09 * Math.min(1, e * 2)) {   // colonise: inherit the mean + mutation
-        L2[i] = 1; R2[i] = clampC(pr / live + mutate()); G2[i] = clampC(pg / live + mutate()); B2[i] = clampC(pb / live + mutate());
-      } else { L2[i] = 0; }
-      Scar[i] *= 0.9993;
-    }
-  }
-  [S, S2] = [S2, S]; [E, E2] = [E2, E]; [R, R2] = [R2, R]; [G, G2] = [G2, G]; [B, B2] = [B2, B]; [Live, L2] = [L2, Live];
-}
-
-// ---------- rendering ----------
-function hsv(h, s, v) {
-  const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
-  return [f(5), f(3), f(1)].map((c) => Math.round(c * 255));
-}
+const step = () => { if (!HEADLESS) field.step(); };
+const colorAt = (i) => field.colorAt(i);
+const asciiAt = (i) => field.asciiAt(i);
 const laneArr = () => [...lanes.values()];
-function colorAt(i) {
-  const e = E[i], sc = Scar[i];
-  let r = 0, g = 0, b = 0;
-  if (Live[i]) {
-    // brightness: the energy, with the cyclic state as a shimmer that only moves while there is energy
-    const v = 0.18 + 0.82 * Math.pow(Math.min(1, e * 1.5), 0.5) * (0.8 + 0.2 * Math.sin(S[i] * Math.PI * 2 / N_STATES));
-    r = R[i] * v; g = G[i] * v; b = B[i] * v;
-  } else { const v = Math.min(40, e * 60); r = g = b = v; }        // energy with nothing living on it: a faint grey haze
-  if (sc > 0.02) { r = r * (1 - sc) + 200 * sc; g = g * (1 - sc); b = b * (1 - sc) + 20 * sc; }
-  return [Math.round(r) & 0xf8, Math.round(g) & 0xf8, Math.round(b) & 0xf8];
+
+// ---------- the phone stream (--serve) ----------
+// A small read-only HTTP server for a phone on the same Wi-Fi: / is phone.html (a black canvas running the same core),
+// /events is a Server-Sent Events stream. Only events travel, never file names or commands: the spot goes as its
+// hash, the source as a short id (its label too, unless --no-labels). Every request needs the token (?k=), which is
+// kept in ~/.vrg-living-token so a bookmark keeps working; --token sets it.
+const SERVE = opt('serve', null);
+const HEADLESS = !!SERVE && (!!opt('headless', false) || !process.stdout.isTTY);
+const LABELS = !opt('no-labels', false);
+const PORT = SERVE === true || SERVE == null ? 8822 : +SERVE;
+const BIND = typeof opt('bind', null) === 'string' ? opt('bind', null) : '0.0.0.0';   // 127.0.0.1 behind a tunnel (docs/living/PHONE-STREAM.md, C)
+const clients = new Set();
+const ring = [];
+let TOKEN = '';
+let phoneUrl = '';
+const laneId = (l) => l.id || (l.id = hash(l.key).toString(36));
+function sse(res, obj) { res.write('data: ' + JSON.stringify(obj) + '\n\n'); }
+function broadcast(ev, spotHash) {
+  if (!SERVE) return;
+  const m = { t: ev.t, k: ev.kind, s: spotHash, l: laneId(ev.lane) };
+  ring.push(m); if (ring.length > 400) ring.shift();
+  for (const c of clients) sse(c, { ev: m });
 }
-const RAMP = ' .:-=+*#%@';
-function asciiAt(i) {
-  if (Scar[i] > 0.2 && Scar[i] > E[i]) return 'x';
-  const v = Live[i] ? 0.2 + 0.8 * Math.min(1, E[i] * 1.5) : Math.min(0.15, E[i]);
-  return RAMP[Math.min(RAMP.length - 1, Math.floor(v * RAMP.length))];
+function metaMsg() {
+  const ls = laneArr().filter((l) => l.last).map((l) => ({ l: laneId(l), label: LABELS ? l.label : '', last: l.last, kind: l.lastKind, ctx: l.ctx || 0, out: l.out || 0, first: l.first || 0 }));
+  return { meta: { now: simNow(), speed: REPLAY ? SPEED : 1, replay: !!REPLAY, lanes: ls } };
+}
+function startServer() {
+  const http = require('http');
+  const crypto = require('crypto');
+  const tokFile = path.join(os.homedir(), '.vrg-living-token');
+  TOKEN = typeof opt('token', null) === 'string' ? opt('token', null) : '';
+  if (!TOKEN) { try { TOKEN = fs.readFileSync(tokFile, 'utf8').trim(); } catch (e) { /* first run */ } }
+  if (!TOKEN) { TOKEN = crypto.randomBytes(9).toString('base64url'); try { fs.writeFileSync(tokFile, TOKEN); } catch (e) { /* keep it in memory */ } }
+  const page = fs.readFileSync(path.join(__dirname, 'phone.html'));
+  const core = fs.readFileSync(path.join(__dirname, 'core.js'));
+  const srv = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    if (u.pathname === '/core.js') { res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }); return res.end(core); }
+    if (u.searchParams.get('k') !== TOKEN) { res.writeHead(403, { 'content-type': 'text/plain' }); return res.end('403: open the link with its ?k= token\n'); }
+    if (u.pathname === '/') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); return res.end(page); }
+    if (u.pathname === '/events') {
+      res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache, no-transform', connection: 'keep-alive', 'x-accel-buffering': 'no' });
+      res.write('retry: 3000\n\n');
+      sse(res, Object.assign(metaMsg(), { warm: ring }));
+      clients.add(res); req.on('close', () => clients.delete(res));
+      return;
+    }
+    res.writeHead(404); res.end();
+  });
+  srv.on('error', (e) => { process.stderr.write('living: cannot serve on :' + PORT + ' (' + e.code + ')\n'); process.exit(1); });
+  srv.listen(PORT, BIND, () => {
+    const ips = [];
+    for (const list of Object.values(os.networkInterfaces())) for (const a of list || []) if (a.family === 'IPv4' && !a.internal) ips.push(a.address);
+    const urls = (BIND === '0.0.0.0' && ips.length ? ips : [BIND === '0.0.0.0' ? 'localhost' : BIND]).map((ip) => `http://${ip}:${PORT}/?k=${TOKEN}`);
+    phoneUrl = urls[0];
+    process.stderr.write('living: phone stream on\n' + urls.map((x) => '  ' + x + '\n').join(''));
+  });
+  setInterval(() => { const m = metaMsg(); for (const c of clients) sse(c, m); }, 3000);
 }
 
 // the footer: one row per active session, a meter after Freehand's (context size, output tokens, time up)
@@ -281,7 +259,7 @@ const FOOT = 4;
 function footerRows(cols) {
   const t = simNow();
   const ls = laneArr().filter((l) => l.last && l.last <= t).sort((a, b) => b.last - a.last).slice(0, FOOT - 1);
-  const clock = new Date(t).toTimeString().slice(0, 8) + (REPLAY ? '  replay x' + SPEED : '  live') + '  ' + lanes.size + ' sources, ' + tails.size + ' files';
+  const clock = new Date(t).toTimeString().slice(0, 8) + (REPLAY ? '  replay x' + SPEED : '  live') + '  ' + lanes.size + ' sources, ' + tails.size + ' files' + (phoneUrl ? '  phone: ' + phoneUrl + ' (' + clients.size + ')' : '');
   const rows = [ASCII ? clock : `\x1b[38;2;140;140;140m${clock}\x1b[0m`];
   for (const l of ls) {
     const age = t - l.last; const mood = age < 90000 ? 'alive' : age < 600000 ? 'quiet' : 'still';
@@ -342,6 +320,13 @@ function main() {
   const rows = FRAMES ? +opt('rows', 24) : (process.stdout.rows || 30);
   alloc(cols, (rows - FOOT) * 2);
   discover();
+  if (SERVE) startServer();
+  if (HEADLESS) {
+    setInterval(() => { pollAll(); }, 1000);
+    setInterval(() => { discover(); }, 10000);
+    setInterval(() => { tick(); }, 1000 / FPS);
+    return;
+  }
   if (FRAMES) { for (let f = 0; f < FRAMES; f++) { if (f % 20 === 0) pollAll(); tick(); } process.stdout.write(render() + '\n'); return; }
   const w = process.stdout;
   w.write('\x1b[?1049h\x1b[?25l\x1b[2J');
