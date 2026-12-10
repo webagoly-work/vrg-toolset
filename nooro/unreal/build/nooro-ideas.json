@@ -97,6 +97,11 @@
    "id": "sfall",
    "name": "Sandfall",
    "source": "how a disproven idea goes"
+  },
+  {
+   "id": "held",
+   "name": "Holding",
+   "source": "sand keeps a shape only while held"
   }
  ]
 }
