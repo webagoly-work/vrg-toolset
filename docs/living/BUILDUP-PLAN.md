@@ -9,7 +9,8 @@
 > 4. then the **look of the CLI** overall: a custom font, display settings, colour themes, and a clean, smart **dashboard**;
 > 5. last, **back-end help with typing**: autocorrect, autofill, and the usual aids that make a shell friendlier.
 >
-> Section 9 is a red-team review of this plan, run by the protocol in section 8.
+> Section 9 is a red-team review of this plan, run by the protocol in section 8. **Its fixes are already folded into
+> the work packages below** (marked *RT-n*); section 9 lists every finding and where it went.
 > Work-package ids are **LT-*n*** (Living Terminal). Sizes: S = about one session, M = two or three, L = more.
 
 ---
@@ -113,11 +114,14 @@ Tracks, each a module with its own folder, tests and README:
 |---|---|---|---|
 | **LT-0.1** | Merge `remote/2026-12` into `main` at home, as the remote-work rule says. Re-run `living.test.js` there with Windows PowerShell (18/18 expected). | S | H: (or the laptop) |
 | **LT-0.2** | `tools/living/README.md`: what each file is, every switch, every port, the test commands. Missing today. | S | cloud |
-| **LT-0.3** | Move the prompt files into `tools/living/prompt/`; keep `prompt-try.cmd` where START points, or update `vrg-menu.json` in the same change; `check-start`. | S | cloud, checked on Windows |
-| **LT-0.4** | A latency probe: `prompt-bench.ps1` measures the time each handler adds to a key (no sleeps, with output captured), so every later WP has a number to hold. Baseline recorded in the README. | S | Windows |
-| **LT-0.5** | A Windows CI lane: a GitHub Actions job on `windows-latest` runs `living.test.js` with Windows PowerShell and pwsh, so the two skipped tests run on every push and not only on the laptop. | S | cloud |
+| **LT-0.3** | Move the prompt files into `tools/living/prompt/`. **A forwarding stub stays at the old path** (installed profile lines carry the old absolute path behind a silent `Test-Path`), and `vrgfx install` **repairs a stale marked line** instead of answering "már benne van" (*RT-6*). Keep `prompt-try.cmd` where START points, or update `vrg-menu.json` in the same change; `check-start`. | S | cloud, checked on Windows |
+| **LT-0.4** | A latency bench `prompt-bench.ps1`: the time each handler adds to a key **with real console writes** on conhost and on WT (not only captured output), a **paste of 50 lines**, and the **shell start-up** time the script adds (*RT-10, RT-17*). Budgets: ≤ 8 ms a key, 0 ms on Enter, ≤ 150 ms added at start-up. Baseline recorded in the README. | S | Windows |
+| **LT-0.5** | A Windows CI lane: a GitHub Actions job on `windows-latest` runs `living.test.js` with Windows PowerShell and pwsh, **only when `tools/living/**` changes** (Windows minutes cost more). It cannot exercise key binding or AltGr: those stay a manual laptop check (*RT-20*). | S | cloud |
+| **LT-0.6** | **Safety guards now, before new code:** the profile line does **not load in an elevated token** (an admin shell must not dot-source repo code a non-elevated session can edit; check that VRG Master starts with `-NoProfile`) (*RT-1*); a **VT gate**: no effects when the console does not process VT sequences (pre-Windows 10 conhost, the Windows 8 laptops) (*RT-11*); a **Hungarian AltGr chord audit**: AltGr is Ctrl+Alt, so `Ctrl+Alt+f` may swallow a character the layout puts there; move the toggle to a chord outside the AltGr map (e.g. `Ctrl+Shift+F12`) (*RT-5*). | S | Windows |
+| **LT-0.7** | **Spike: how can an animation run without blocking the key?** OnIdle fires only about every 300 ms, so it cannot carry an 18–22 ms glow; a writer on another thread races PSReadLine's rendering. Try (a) a background runspace writing only to the free cells right of the text, with a lock around PSReadLine's render, (b) "one frame per key + idle fade" (static overlays for Tab and jumps), (c) dropping motion for Tab, jump and Enter. Measured with LT-0.4. **Gate for LT-3/LT-4** (*RT-4*). | S | Windows |
 
-**Exit:** one branch, 18/18 green on Windows in CI, a latency baseline, a README.
+**Exit:** one branch, 18/18 green on Windows in CI, a real-console latency baseline, the three guards, a decided
+animation mechanism, a README.
 
 ---
 
@@ -139,14 +143,14 @@ until the user changes it.
 | WP | What | Size |
 |---|---|---|
 | **LT-1** | **The registry** `tools/living/fx/registry.json` (`vrg-fx-registry` v1): every prompt effect and every console feature (the 12 of `FEATURES`), with its parameters: type, range, default, unit, Hungarian label and hint. One validator in Node (`fx/registry.js`) and its PowerShell twin, tested against each other on the same fixtures. | M |
-| **LT-2** | **The settings file** `%USERPROFILE%\.vrg-fx.json` (`vrg-fx` v2): one file for prompt and console. Reads `vrg-prompt-fx` v1 and moves it over (the old file is kept, renamed `.bak`); refuses an unknown format; a value out of range falls back to its default with a note in `vrgfx check`. | S |
-| **LT-3** | **The recipe engine in the prompt**: `Invoke-VrgFxRecipe` plays any trigger × emitter × motion × look; today's five effects re-expressed as presets. The PS selftest proves the frames are byte-identical to today's for the same random seed. | M |
-| **LT-4** | **Non-blocking animation.** The handler starts the effect and returns at once; frames continue on PSReadLine's idle tick and on the next keys (as the sparks already do). Enter never waits: the comet plays on the *next* prompt's row, or is dropped. Target: Tab, jump and Enter within the 8 ms / 0 ms budget of LT-0.4. | M |
+| **LT-2** | **The settings file** `%USERPROFILE%\.vrg-fx.json` (`vrg-fx` v2): one file for prompt and console. Reads `vrg-prompt-fx` v1 and **leaves it in place** (an older copy on OTG or another checkout still reads it); refuses an unknown format; a value out of range falls back to its default with a note in `vrgfx check`. Writes **merge per key and keep keys they do not know**, atomically (temp file + rename), so several open windows and the console do not overwrite each other. Layering: preset < terminal-type default < the user's file (*RT-9*). | S |
+| **LT-3** | **The recipe engine in the prompt**: `Invoke-VrgFxRecipe` plays any trigger × emitter × motion × look; today's five effects re-expressed as presets. Acceptance in two steps: first the recipes reproduce today's frames **byte for byte** for the same seed (a pure refactor), then LT-4 changes the timing on purpose, with its own expected frames (*RT-4*). | M |
+| **LT-4** | **Non-blocking animation**, by the mechanism LT-0.7 chose. Enter never waits: the comet is **off by default** and replaced by the status mark on the next prompt (LT-23); a burst of keys (paste, typed-ahead input: `[Console]::KeyAvailable`) suppresses every effect (*RT-17*). Where a motion cannot meet the 8 ms / 0 ms budget it becomes a static overlay, or is dropped. | M |
 | **LT-5** | **Presets** (one key each): *Csendes* (only meaning: type and tab off, validation marks on, no motion), *Alap* (today), *Élénk* (more particles, longer trails), *Bemutató* (everything, for `vrgfx demo`), plus *Saját* (the user's). Per-terminal-type default: Night and Ops start Csendes. | S |
 | **LT-6** | **The settings screen** `vrgfx menu`: a full-screen TUI in the Mélyvíz style, the same key feel as START: list of effects left, its parameters right (←/→ change a value, the preview row above plays the effect live on a sample line), `R` reset, `P` preset, `S` save, `Esc` back. | M |
 | **LT-7** | **Console parameters**: the console's 12 features get the same registry entries (speed, decay, density, palette, life length, walker spring, pulse speed, caption hold time); keys stay, `Shift+key` opens that feature's options in a side panel; `--fx <file>` loads a profile. | M |
 | **LT-8** | **New triggers** from the research's idea 2 (paired inverse effects): **undo** plays the last dust backwards (the word re-forms), **paste** drops in from above, **Ctrl+C** cut-off flash. Bound only when PSReadLine has the function (checked at load, listed by `vrgfx`). | S |
-| **LT-9** | **Symbols without binding them.** Instead of binding each symbol key (the AltGr problem), the type trigger reads the buffer change on idle (length grew → a key was typed) so symbols spark too, and nothing is bound that could stop a character. Measured against LT-0.4 before it replaces the letter bindings. | S |
+| **LT-9** | **Symbols without binding them.** The letter bindings stay; symbols (the AltGr problem) spark from the buffer change seen on idle, which is late (about 300 ms) but binds nothing that could stop a character (*RT-18*). | S |
 
 **Exit:** every effect and feature can be switched and tuned from `vrgfx menu`, the console's side panel or the file;
 five presets; no key waits on an animation.
@@ -169,9 +173,10 @@ What the user should see, before pressing Enter, without reading anything:
 | WP | What | Size |
 |---|---|---|
 | **LT-10** | **Spike: where may a mark be drawn?** Three options tried on the laptop and compared on flicker, latency and correctness: (a) re-colour the token span over the text after each PSReadLine render; (b) marks only in the free cells right of the text (today's safe area), with a pointer; (c) PSReadLine's own hooks (`-PromptText` turning the prompt red on a parse error, its error colour). Outcome: one approach, written into the README. **Decision point D1.** | S |
-| **LT-11** | **The analyser** `check.ps1`: parse errors, command lookup (a cache of `Get-Command` names, aliases and functions, refreshed in the background when a module loads), path checks (local, at most 3, time-boxed), the danger rules (`fx/danger.json`, `vrg-danger-rules` v1). Runs on idle after **250 ms** of no typing, never on a key; budget 15 ms, abandons beyond it. | M |
-| **LT-12** | **The signals** as registry effects (so they too are switchable and tunable): state marks, the recoil comet, the danger band, the status flash. Reduced-motion versions: the same marks, no motion. | M |
-| **LT-13** | **The Enter gate** (option, default *off*): off / *warn* (the signal only) / *confirm on danger* (a one-key `I/N` prompt under the line) / *confirm on syntax error*. Never blocks a plain command. | S |
+| **LT-11** | **The analyser** `check.ps1`: parse errors; command lookup from a **cache only** (built from `Get-Command -ListImported`, the session's functions and aliases, and PATH executables; **never** a lookup that autoloads a module while typing); path checks only on drives whose `DriveInfo.DriveType` is Fixed, no provider paths (`HKLM:`, `Env:`), no reparse points, results cached; the danger rules (`fx/danger.json`, `vrg-danger-rules` v1, **shell grammar of its own**: the terminals' deny lists are Claude permission patterns, not shell rules). Runs on the idle tick (about every 300 ms, the real granularity), never on a key; work is split so that one tick stays under 15 ms (*RT-7*). **"Unknown command" is judged only once the first word is closed by a space, or at Enter**; a prefix of a known command is neutral (*RT-16*). | M |
+| **LT-12** | **The signals** as registry effects (so they too are switchable and tunable): state marks, the danger band, the status flash. The "recoil" on a rejected Enter is shown **on the next prompt's status mark**, not before the command runs (0 ms Enter) (*RT-18*). The danger band is **silent unless the gate is on**, so a routine command does not cry wolf daily (*RT-16*). Reduced-motion versions: the same marks, no motion; the Windows "show animations" setting is honoured. | M |
+| **LT-13** | **The Enter gate** (option, default *off*): off / *warn* (the signal only) / *confirm on danger* / *confirm on syntax error*. The confirm **drains queued input first and refuses while keys are waiting** (a paste must never answer it), and is answered with a **chord that cannot be typed as text**, never a letter (*RT-2*). Never blocks a plain command. | S |
+| **LT-14b** | **The Jelzőfény is advisory, never a safety net.** The README and `vrgfx` say so in plain words: a line not marked dangerous can still be dangerous. | S |
 | **LT-14** | **Tests:** a fixture list of 60+ command lines (good, unknown, broken, dangerous, paths, Hungarian accents, long and wrapped lines) with the state each must get; run by the PS selftest; the frames checked on the virtual screen that `living.test.js` already has. | S |
 
 **Exit:** a broken line is visibly red and recoils, an unknown command amber, a dangerous one striped, a good one quiet
@@ -183,10 +188,10 @@ green; nothing is ever slower to type; every signal is a switch.
 
 | WP | What | Size |
 |---|---|---|
-| **LT-15** | **The layout.** A Windows Terminal profile *VRG Élő* and a launcher `living-window.cmd`: `wt -w new` with the prompt pane (PowerShell with `vrg-prompt.ps1`) and the console pane (`living.js --compact`), split **right 40 %** or **bottom 12 rows** (a switch, remembered). Portable WT first (`H:\VRG\Full\tools\terminal`), installed WT second, plain console last (two windows). START C → W. | S |
+| **LT-15** | **The layout.** A Windows Terminal profile *VRG Élő* and a launcher `living-window.cmd`: `wt -w new` with the prompt pane (PowerShell with `vrg-prompt.ps1`) and the console pane (`living.js --compact`), split **right 40 %** or **bottom 12 rows** (a switch, remembered). Portable WT first (`H:\VRG\Full\tools\terminal`), installed WT second, plain console last (two windows). START **C → W** (free; C → L, C → P and O → L stay as they are). | S |
 | **LT-16** | **Compact console.** `living.js --compact`: the map scaled to a narrow or short pane; a "band" mode of 3–6 rows (strip + seismograph + captions) for the bottom layout; re-layout on resize. | M |
-| **LT-17** | **Prompt → console events.** The prompt appends to `%USERPROFILE%\.vrg-living\prompt.jsonl` (`vrg-prompt-events` v1): accepted / rejected / state change / effect played, with a hash of the command name, never its text (an opt-in `--show-commands` for the user's own screen only). `living.js` reads it as one more source: the prompt is an island; an accepted command is a pulse, a failed one a scar, a dangerous one a warning sign. The phone stream never carries it unless switched on. | M |
-| **LT-18** | **Console → prompt mood.** The console writes a tiny state file (`vrg-living-mood` v1: sessions alive, last failure, night run state); the prompt's palette can follow it (option): sparks run warm while a Claude session works, turn grey when everything has stalled, a red tint after a night part failed. | S |
+| **LT-17** | **Prompt → console events.** The prompt appends to `%USERPROFILE%\.vrg-living\prompt.jsonl` (`vrg-prompt-events` v1): accepted / rejected / state change / effect played, as **kinds only**: no command text and no hash of it (command names are a small vocabulary, a hash is reversible by dictionary) (*RT-8*). `living.js` reads it as one more source: the prompt is an island; an accepted command is a pulse, a failed one a scar. **The prompt lane is excluded from `broadcast()` in code**, with a test like "the phone map carries no paths"; the phone server's default bind becomes `127.0.0.1` unless `--lan` is given (*RT-8, RT-22*). | M |
+| **LT-18** | *(Low priority; first to cut.)* **Console → prompt mood.** The console writes a tiny state file (`vrg-living-mood` v1: sessions alive, last failure, night run state); the prompt's palette can follow it (option): sparks run warm while a Claude session works, turn grey when everything has stalled, a red tint after a night part failed. | S |
 | **LT-19** | **Focus and keys across panes.** One key to jump between panes (WT's own `moveFocus`), one key in the prompt (`Ctrl+Alt+L`) to show / hide the console pane; the console's keys work when it has focus. | S |
 
 **Exit:** START C → W opens one window, prompt and console together, each reacting to the other.
@@ -200,10 +205,10 @@ green; nothing is ever slower to type; every signal is a switch.
 | WP | What | Size |
 |---|---|---|
 | **LT-20** | **The theme file** `look/themes/<name>.json` (`vrg-theme` v1): 16 ANSI colours + background / foreground / cursor / selection, accent ramps, status colours (ok, warn, error, danger, info), the living palettes, glyph set, motion scale. Ships **Mélyvíz** (from `launcher/vrg-ui.ps1` and `shared/melyviz.css`), **Grafit** (`shared/grafit.css`), **Fényjel** (`shared/fenyjel`), and the seven terminal-type accents. Contrast checked by a script (WCAG AA for text on background). | M |
-| **LT-21** | **Generators** `look/apply.js <theme>`: writes the WT colour scheme + profile fragment (to the portable WT's `settings.json`, with a backup first), PSReadLine `-Colors`, the console's and band's palettes, the START UI's colours. `--dry-run` prints the diff. Nothing is written outside the user's profile and the portable WT. | M |
-| **LT-22** | **Display settings** per profile, as registry options: font size and weight, line height, cursor shape and blink, padding, opacity / acrylic, scrollbar, bell (visual), ligatures on/off, background image (dim), WT's retro effect, an optional pixel shader (marked *experimental*: WT may drop it). | S |
-| **LT-23** | **The themed prompt line**: our own `prompt` function: segments for the terminal type (its colour), path (shortened), git branch / worktree, dirty count, last exit status and duration (the Jelzőfény status flash lands here), time; ASCII fallback; one line or two (switch). Cached git calls, budget 30 ms. | M |
-| **LT-24** | **VRG Mono, the custom font.** Built from an **OFL** base (candidates: Cascadia Code, JetBrains Mono, Iosevka custom build; choice = decision **D3**), renamed as the OFL requires, with: full braille and block / sextant / octant coverage (for the console), box drawing, Hungarian ő ű checked, and a private-use set of **VRG signs** drawn as pixel art (commit hex, island, walker, the seven terminal-type signs, the Jelzőfény marks). Build with `fonttools` in a script; installed **per user** (no admin), so the non-elevated terminals can install it. Fallback chain in every profile. | L |
+| **LT-21** | **Generators** `look/apply.js <theme>`: the WT colour scheme + profile as a **fragment** or a clearly delimited managed block (WT's `settings.json` is JSONC, WT rewrites it itself, and it already holds the VRG profile and the Mélyvíz scheme: never round-trip the whole file), backup and diff first; PSReadLine `-Colors`; the console's and band's palettes; the START UI's colours **into the JSON `ui` block only, never into `vrg-ui.ps1`** (it must stay ASCII) (*RT-14*). `--dry-run` prints the diff. | M |
+| **LT-22** | **Display settings** per profile, as registry options: font size and weight, line height, cursor shape and blink, padding, opacity / acrylic, scrollbar, bell (visual), ligatures on/off, background image (dim), WT's retro effect. (A pixel shader is parked: experimental in WT, may vanish (*RT-21*).) | S |
+| **LT-23** | **The themed prompt line**: **one prompt provider** that `vrg-term.ps1` delegates to (it defines its own `global:prompt` today, and load order would decide which wins) (*RT-13*): segments for the terminal type (its colour), path (shortened), git branch / worktree, dirty count, last exit status and duration (the Jelzőfény status flash lands here), time; ASCII fallback; one line or two (switch). Cached git calls, budget 30 ms. | M |
+| **LT-24** | **The font, in two steps** (*RT-19*). **24a (S):** choose a stock **OFL** font (Cascadia Code, JetBrains Mono or Iosevka; decision **D3** from a sample sheet), check braille, block / sextant coverage and ő ű, set the fallback chain in every profile. **24b (L, parked):** *VRG Mono*, a renamed build of that base with a private-use set of VRG signs (commit hex, island, terminal-type signs). Parked because the result stays OFL, per-user install has limits in conhost, and private-use signs show as empty boxes everywhere the font is missing (the status band, transcripts, copy-paste, the phone); if built, those signs are used only on WT-only surfaces, always with an ASCII fallback. | S + L |
 | **LT-25** | **Headline font**: a Mélyvíz 8-bit block font for banners (the dashboard's titles, START), drawn with block characters, so it needs no install. | S |
 | **LT-26** | **Theme switcher**: `vrgtheme <name>` and a page in `vrgfx menu`; live preview of the palette on a sample screen (prompt + console + band). | S |
 
@@ -213,23 +218,24 @@ A terminal dashboard that answers, in one look: *what is running, what is wrong,
 
 | WP | What | Size |
 |---|---|---|
+| **LT-26b** | **Műszerfal vs the existing Irányítópult.** START's top-level **D** is already a dashboard (`Dashboard/`). Before LT-27: decide whether the Műszerfal is the *terminal view* of that Irányítópult (shared panels and data readers), or replaces a part of it; no second dashboard with its own rules (*RT-12*). | S |
 | **LT-27** | **Extract the renderer.** `living.js`'s cell buffer and changed-cells-only writer become `tools/living/screen.js` (layers with z-order, clipping, truecolor / 256 / ASCII, braille, resize). The console uses it unchanged (its tests prove it). | M |
 | **LT-28** | **Panels and layout**: a grid of panels that re-flows by width (3 columns wide, 2 medium, 1 narrow), each panel a small module with `title, refresh(ms), read(), draw(box)`; keyboard focus, `Enter` opens a panel full screen, `?` help, Hungarian labels. | M |
-| **LT-29** | **The first panels**, all from sources that already exist: *Munkamenetek* (live Claude sessions, from `shared/vrg-events`), *Élő* (the console's map, small), *Git* (each work repo: branch, dirty, unpushed; as `vrg-git.ps1` counts), *Éjszaka* (night driver parts, `driver.log`), *Szerverek* (`vrg-servers.ps1 status`: ports up / down), *Mentés* (newest `Backup\logs\sync-*.json`, its age; off-site age), *Prompt* (last commands' states from LT-17). Each degrades to "nincs adat" when its source is absent (e.g. no H: while away). | L |
+| **LT-29** | **The first panels**, all from sources that already exist, **read from files by one long-lived Node process** (no PowerShell spawned per refresh: Avast blocks freshly started script processes, and old laptops pay for each): *Munkamenetek* (live Claude sessions, from `shared/vrg-events`), *Élő* (the console's map, small), *Git* (each work repo: branch, dirty, unpushed; as `vrg-git.ps1` counts), *Éjszaka* (night driver parts, `driver.log`), *Szerverek* (`vrg-servers.ps1 status`: ports up / down), *Mentés* (newest `Backup\logs\sync-*.json`, its age; off-site age), *Prompt* (last commands' states from LT-17). Each degrades to "nincs adat" when its source is absent (e.g. no H: while away). | L |
 | **LT-30** | **Smart attention line** at the top: only what needs the Founder, ranked (a failed night part, a session waiting for permission, an unpushed branch older than a day, a backup older than 3 days, a server down that should be up). Rules in `dash/attention.json`, each switchable. | M |
-| **LT-31** | **Places it lives**: full screen (START C → D), the right pane of the shared window instead of the console (switch), and a 1-row summary in the status band. Optional graphics: Sixel sparklines where WT supports them (checked at start), text otherwise. | M |
+| **LT-31** | **Places it lives**: full screen (START **C → M**; C → D is already "Saját driver készítése"), the right pane of the shared window instead of the console (switch), and a 1-row summary in the status band. Text graphics only; Sixel is parked (*RT-12, RT-21*). | M |
 
 ### Phase 6: Súgó, back-end help with typing (track F)
 
 | WP | What | Size |
 |---|---|---|
 | **LT-32** | **Capability check and decision D2**: Windows PowerShell 5.1 has PSReadLine 2.0 (no prediction). Options: (a) install a newer PSReadLine for the current user (`Install-Module PSReadLine -Scope CurrentUser`; no admin, needs the PowerShell Gallery once, or an offline copy vendored and pinned); (b) make pwsh 7 the VRG terminals' shell (prediction, list view, plug-in predictors); (c) our own ghost text in 2.0. Recommended: **(b) for the terminals, (a) where 5.1 stays**, (c) never (it would fight PSReadLine's rendering). | S |
-| **LT-33** | **Autofill (prediction)**: history prediction in inline or list view, a switch; the list view styled by the theme; history de-duplicated, and **secret-looking lines kept out of history** (the token / password / key patterns `vrg-git.ps1` already uses), via `-AddToHistoryHandler`. | S |
-| **LT-34** | **VRG completers** (`Register-ArgumentCompleter`): `vrgfx`, `vrgtheme`, `vterm <type>`, the GO codephrases, worktree names, `jobs\` folders, server ids and ports, START keys, `git` branches of the repo, Stack node ids (from its index, offline). Accent-insensitive matching (`ekezet` → `ékezet`). | M |
-| **LT-35** | **Autocorrect, three modes** (default *suggest*): *off* / *suggest* (an unknown command gets a "did you mean `git status`?" hint at the line end and on `Tab` accepts it) / *fix on Enter* (a near-certain typo of a known command is replaced, the fixed line printed, and `Ctrl+Z` brings back what was typed). Distance: Damerau–Levenshtein ≤ 2 against commands, aliases, functions, plus a learned list of the user's own corrections (local file `vrg-assist-learned` v1). **Never** autocorrects into a command on the danger list, never touches arguments or paths. | M |
+| **LT-33** | **Autofill (prediction)**: history prediction in inline or list view, a switch; the list view styled by the theme; history de-duplicated, and **secret-looking lines kept out of history** (the token / password / key patterns `vrg-git.ps1` already uses), via `-AddToHistoryHandler` **chained to PSReadLine's own sensitive-command filter, never replacing it**; a one-time scrub of the existing history file, with a backup, before prediction is switched on (secrets already in it would surface as ghost text) (*RT-15*). | S |
+| **LT-34** | **VRG completers** (`Register-ArgumentCompleter`), **loaded lazily**: `vrgfx`, `vrgtheme`, `vterm <type>`, the GO codephrases, worktree names, `jobs\` folders, server ids and ports, START keys, `git` branches of the repo, Stack node ids from a **small prebuilt id list** (never `Stack/out/stack.json`) (*RT-10*). Accent-insensitive matching (`ekezet` → `ékezet`). | M |
+| **LT-35** | **Autocorrect, suggest only** (*RT-3*): *off* / *suggest*: an unknown command gets a "did you mean `git`?" hint at the line end, and **`Tab` puts it into the line, where it can still be read and changed before Enter**. There is **no fix-on-Enter**: a command that ran cannot be undone, and short names are one letter apart from destructive ones (`rn` → `rm`). Candidates: Damerau–Levenshtein distance 1 for names under 5 letters, ≤ 2 above; the whole corrected line goes through the analyser and the danger rules; **never suggests a verb that removes or changes things** (Remove, Clear, Stop, Set, Format, rm, del, mv, …). A learned list holds only corrections the user accepted (`vrg-assist-learned` v1). Never touches arguments or paths. | M |
 | **LT-36** | **Abbreviations** (as fish has): `gst` → `git status`, expanded on Space so the full command is visible before Enter; a small list in `assist/abbr.json`, editable in `vrgfx menu`. | S |
 | **LT-37** | **Danger preview**: for a command on the danger list, a one-line plain-Hungarian summary under the line of what it will do ("17 fájlt töröl a `jobs\…` alatt" when it can count, or the rule's text), tied to the Enter gate of LT-13. | M |
-| **LT-38** | **cmd.exe** (later, optional): the same effects and hints through Clink's Lua hooks; only if the Founder still uses cmd windows by then (question Q7). | L |
+| ~~LT-38~~ | **Parked:** cmd.exe effects through Clink (GPL-3.0, an extra runtime; only if Q7 says cmd is still used daily) (*RT-21*). | — |
 
 ---
 
@@ -237,14 +243,14 @@ A terminal dashboard that answers, in one look: *what is running, what is wrong,
 
 | WP | What | Size |
 |---|---|---|
-| **LT-39** | Performance pass on the laptop and the old Windows 8 laptops (conhost only, no WT): latency per key, CPU idle, the console's frame time; auto-degrade (fewer particles, no motion) when a frame or key misses its budget twice. | M |
-| **LT-40** | Compatibility matrix and its tests: WinPS 5.1 + PSReadLine 2.0 / 2.3, pwsh 7.4+, conhost / WT / VS Code's terminal, Vi mode, IME input, a screen reader on (all effects off, marks as text), Linux pwsh (for the cloud tests). | M |
-| **LT-41** | Docs, START, Asztal: README per module, `vrg-menu.json` (C → P, C → L, C → W, C → D), `vrg-catalog.json`, `check-start`, `check-catalog`, the Kapu rebuild, and the plan's own page in the Archive. | S |
+| **LT-39** | Performance pass on the laptop: latency per key, start-up, paste, CPU idle, the console's frame time; auto-degrade (fewer particles, no motion) when a frame or key misses its budget twice. **The Windows 8 laptops get text marks only** (no VT: no effects, no console, no dashboard), stated in the README (*RT-11*). | M |
+| **LT-40** | Compatibility matrix and its tests: WinPS 5.1 + PSReadLine 2.0 / 2.3, pwsh 7.4+, conhost / WT / VS Code's terminal, Vi mode, IME input, **every bound chord on the Hungarian layout** (*RT-5*), a screen reader on (all effects off, marks as text), an elevated shell (nothing loads), Linux pwsh (for the cloud tests). | M |
+| **LT-41** | Docs, START, Asztal: README per module, `vrg-menu.json` (C → P, C → L unchanged; new C → W, C → M), `vrg-catalog.json`, `check-start`, `check-catalog`, the Kapu rebuild, and the plan's own page in the Archive. | S |
 
 **Order and dependencies:**
 
 ```
-Phase 0 (LT-0.x) ─► Phase 1 (LT-1…9) ─► Phase 2 (LT-10…14) ─► Phase 3 (LT-15…19)
+Phase 0 (LT-0.x; LT-0.6 and LT-0.7 are gates) ─► Phase 1 (LT-1…9) ─► Phase 2 (LT-10…14) ─► Phase 3 (LT-15…19)
                          │                                        │
                          └──► Phase 4 (LT-20…26) can start after LT-2 ─► Phase 5 (LT-27…31)
                                                                   │
@@ -266,9 +272,9 @@ the cloud ones end with a copy-paste prompt for the local check.
 | D1 | Where may correctness marks draw: over the typed text, or only beside it? (decided by the LT-10 spike, the Founder sees the three side by side) | beside it, plus PSReadLine's own red prompt; over the text only if the spike shows no flicker |
 | D2 | pwsh 7 for the VRG terminals, or stay on Windows PowerShell 5.1 with a newer PSReadLine? | pwsh 7 for the terminals; 5.1 keeps working with fewer aids |
 | D3 | Font base: Cascadia Code, JetBrains Mono or an Iosevka custom build? | decided after a sample sheet of the three with the VRG signs |
-| Q4 | Autocorrect default: suggest, or fix on Enter? | suggest |
+| Q4 | Autocorrect: is *suggest + Tab to accept* enough? (fix-on-Enter was dropped after the red team, RT-3) | yes |
 | Q5 | May the prompt events ever carry command text (for your own screen only)? | no by default; an opt-in switch |
-| Q6 | The dashboard: a separate START item, or the shared window's right pane by default? | both; right pane by default |
+| Q6 | The Műszerfal: the terminal view of the existing Irányítópult (START D), or its own thing? And by default in the shared window's right pane? | terminal view of the Irányítópult; right pane by default |
 | Q7 | Do you still type in cmd.exe windows (decides LT-38)? | — |
 
 ---
@@ -294,4 +300,62 @@ reviewer given only this plan and the code (not the author's conclusions). Both 
 
 ## 9. Red-team findings
 
-*(filled in below)*
+Two passes: **A-n** by the author while writing (checked against the code), **RT-n** by an independent reviewer that got
+only the plan and the code. Where both found the same thing, the RT id is kept. Every claim that rests on the code was
+checked (`file:line` on branch `remote/2026-12`); the ones marked *(verify)* rest on general knowledge of PSReadLine,
+Windows Terminal or fonts and are checked in the WP that takes them. L/M/H = likelihood / impact.
+
+### 9.1 Severe (would lose input, run the wrong command, or leak)
+
+| Id | Lane | Attack | L/I | Fix | Taken by |
+|---|---|---|---|---|---|
+| RT-1 | R4 | `vrgfx install` writes the dot-source line into the per-user profiles, which also load in an **elevated** shell of the same user; a non-elevated Claude session that edits `tools/living/*.ps1` then runs code as admin. Every new module (analyser, prompt, assist) widens it. | M/H | profile line skips an elevated token; VRG Master with `-NoProfile` | LT-0.6 |
+| RT-2 | R1 | The Enter-gate's one-key `I/N` confirm reads the next queued key: a paste whose next line starts with "i" confirms `rm -rf`. | M/H | drain input, refuse while keys wait, a non-text chord | LT-13 |
+| RT-3 | R1 | Autocorrect "fix on Enter" runs a command that cannot be undone; distance ≤ 2 turns `rn x` into `rm x`; the danger check looked at the target name, not the whole line. | M/H | fix-on-Enter dropped; suggest + Tab only; no destructive verbs; whole line checked | LT-35, LT-11 |
+| RT-4 | R2 | The non-blocking promise had no mechanism: OnIdle ticks about every 300 ms (`vrg-prompt.ps1:20`), too slow for 18–22 ms frames; a second thread races PSReadLine. LT-3's "byte-identical" contradicted LT-4. | H/H | spike first, a gate; two-step acceptance; comet off by default | LT-0.7, LT-3, LT-4 |
+| A-1 | R1/R2 | **Today's Enter comet delays every command** by up to ~176 ms: it plays inside the Enter handler before `AcceptLine` (`vrg-prompt.ps1:346`, sleeps at `:296`). | H/M | Enter does nothing before the command runs | LT-4, LT-12 |
+| RT-8 | R4 | The phone server broadcasts every source's events (`living.js:359-365`), binds `0.0.0.0` by default (`:354`), labels on; a prompt source would stream the typing rhythm to any token holder. A hash of a command name is reversible. | M/H | kinds only; prompt lane excluded in code with a test; default bind 127.0.0.1 | LT-17 |
+| RT-15 | R4 | `-AddToHistoryHandler` can replace PSReadLine's own sensitive-line filter *(verify)*; secrets already in the history file would come back as ghost text on a shared screen. | M/H | chain, never replace; scrub with a backup first | LT-33 |
+
+### 9.2 Serious (breaks for some users or machines)
+
+| Id | Lane | Attack | L/I | Fix | Taken by |
+|---|---|---|---|---|---|
+| RT-5 | R3 | On the Hungarian layout AltGr = Ctrl+Alt; `Ctrl+Alt+f` (`vrg-prompt.ps1:349`) may swallow the character AltGr+F types *(verify)*; LT-19's `Ctrl+Alt+L` likewise. | M/H | chord audit; chords outside the AltGr map | LT-0.6, LT-19, LT-40 |
+| RT-6 | R7 | Moving the `.ps1` files breaks installed profile lines silently (`prompt-profile.ps1:9`, behind `Test-Path`); re-install says "már benne van" and does not repair it. | H/M | stub at the old path; install repairs a stale line | LT-0.3 |
+| RT-7 | R2 | The analyser on the idle tick blocks keys: `Test-Path` on a sleeping or vanished drive (the H: SSD has dropped off the bus before), provider paths, `Get-Command` autoloading modules; a background cache cannot see session functions. | M/H | Fixed drives only, cached; cache-only command lookup; work split per tick | LT-11 |
+| RT-9 | R1 | One settings file, many writers: each window saves its whole object (`vrg-prompt.ps1:72-75`), last writer wins, unknown keys dropped; renaming v1 to `.bak` strands older copies (OTG). | M/M | per-key merge, atomic write, v1 left in place, defined layering | LT-2, LT-5 |
+| RT-10 | R2 | The bench measured captured output, not conhost's real VT cost; nothing budgeted shell start-up as modules pile up. | H/M | real-console bench; ≤ 150 ms start-up; lazy loading | LT-0.4, LT-34 |
+| RT-11 / A-2 | R3 | Windows 8 conhost does not interpret VT *(verify)*: escape codes would print as garbage; `Enable-VrgFxKeys` checks PSReadLine, host and Vi mode, not VT (`vrg-prompt.ps1:313-316`). | M/M | VT gate; Win8 = text marks only | LT-0.6, LT-39 |
+| RT-12 | R6 | START clashes: **C → D is already "Saját driver készítése"** (`vrg-menu.json:383`) and top-level **D "Irányítópult"** is already a dashboard. | H/M | C → W and C → M (free); decide Műszerfal vs Irányítópult first | LT-15, LT-26b, LT-31 |
+| RT-13 | R3 | `vrg-term.ps1:206` defines its own `global:prompt`; a second one depends on load order. | M/M | one prompt provider, vrg-term delegates | LT-23 |
+| RT-14 | R4 | Writing WT's `settings.json`: JSONC, rewritten by WT itself, already holds the VRG profile; colours into `vrg-ui.ps1` would break its ASCII rule. | M/M | fragment or managed block; colours into the JSON `ui` block | LT-21 |
+| RT-16 / A-3 | R5 | Cry-wolf: a pause at `gi` turns amber; a danger band on every `git reset --hard` is ignored within a week. | H/M | judge after the first space; danger silent unless the gate is on; false-positive rate on the fixtures | LT-11, LT-12, LT-14 |
+| RT-17 | R1/R2 | A 50-line paste in conhost goes key by key through the handlers, the Enter comet on every line: about 9 s of stall. | M/M | burst detection suppresses effects; paste in the bench | LT-0.4, LT-4 |
+| A-4 | R5 | The marks can read as a safety guarantee; they are advice, and the terminals' deny lists guard Claude, not the shell. | M/M | said plainly in README and `vrgfx` | LT-14b |
+
+### 9.3 Moderate (scope, cost, polish)
+
+| Id | Lane | Attack | L/I | Fix | Taken by |
+|---|---|---|---|---|---|
+| RT-18 | R5 | Idle-diff sparks arrive ~300 ms late and never during fast typing; the red "recoil" on Enter breaks the 0 ms budget; continuation lines get no effect. | M/L | letters stay bound, idle only for symbols; recoil on the next prompt | LT-9, LT-12 |
+| RT-19 | R6/R4 | The custom font: stays OFL with whatever is drawn into it, Reserved Font Names differ per base *(verify)*, per-user fonts and conhost *(verify)*, private-use signs show as empty boxes outside our font. | M/M | stock font first (S); VRG Mono parked | LT-24 |
+| RT-20 | R7 | Windows CI costs more minutes, its PSReadLine is not 2.0, and the selftest runs unbound (`VRG_FX_NOBIND`): it cannot test chords. | M/L | path-filtered trigger; binding stays a laptop check | LT-0.5, LT-40 |
+| RT-21 | R6 | 41 WPs (first draft) for a feature that is partly decorative; least value: Clink (GPL-3.0), pixel shader, Sixel, mood link, new triggers. | H/M | parked or marked first-to-cut | LT-38, LT-22, LT-31, LT-18 |
+| RT-22 | R4 | The phone token travels in the query string and is printed; on travel Wi-Fi with `0.0.0.0` the exposure grows with every new source. | L/M | default 127.0.0.1, `--lan` to open, token rotation documented | LT-17 |
+| A-5 | R7 | The code lives on `remote/2026-12`, this plan on a `main`-based branch; building before the merge would fork the work again. | H/M | LT-0.1 first; build branches start from the merged `main` | LT-0.1 |
+
+### 9.4 What the review says to keep
+
+Principle 1 (the buffer is never touched, except a visible Tab-accepted suggestion); quiet by default, reduced motion,
+shape + colour; `{format, version}` on every file; read-don't-copy for GPL / AGPL sources; a latency baseline before
+features; the honest D2 (PSReadLine 2.0 has no prediction; no ghost text of our own); the phone sends events only.
+
+### 9.5 Verdict
+
+**Sound direction, and buildable once Phase 0 lands.** The first draft promised a timing it had no mechanism for and
+left four ways to lose input or leak; all four now have a WP and two of them are Phase 0 gates (LT-0.6 guards,
+LT-0.7 animation spike). Nothing in Phase 1 starts before those two are green. Seven items were cut or parked
+(fix-on-Enter, Clink, pixel shader, Sixel, VRG Mono, the mood link as first-to-cut, the second dashboard), The plan
+now holds **49 active WPs** (7 of them in Phase 0) over 8 phases (0–7) and 4 milestones; LT-18 is the first to cut if
+time runs short.
