@@ -26,3 +26,13 @@ Run the build after any change under `nooro/`, then commit. The newest commit is
 that carries the rebuilt page cannot record itself); the next build picks it up. The block is
 `{ "format": "nooro-records", "version": 1, … }`; the page refuses a format it does not know. To record another file,
 put it under `nooro/` or add it to `EXTRA` in `build.js`.
+
+To see it run in a real browser (the realm and every part of the overlay, also at 390 px wide, 36 checks):
+
+```
+node nooro/records/verify.js                 # exit 1 when a check fails; screenshots in docs/night-review/nooro/shots
+```
+
+It serves `nooro/` on 127.0.0.1 and drives an installed Chrome or Edge headless over the DevTools protocol (plain
+Node, no Playwright). It needs the GPU: on SwiftShader (`NOORO_GL=soft`) the realm draws about one frame in three
+seconds. `require('./verify.js').open()` gives the same driver to one-off probes (see `docs/night-review/nooro/tools`).
