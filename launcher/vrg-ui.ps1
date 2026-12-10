@@ -18,7 +18,10 @@ param(
   [Alias('NoGit')]
   [switch]$Offline,       # no git and no port probes (deterministic test output)
   [string]$Registry = (Join-Path $PSScriptRoot 'vrg-menu.json'),
-  [string]$Keys           # test only (test\git-e2e.ps1): the keys to press, in order, {enter} {esc} {bs}; used up = exit 1
+  [string]$Keys,          # test only (test\git-e2e.ps1): the keys to press, in order, {enter} {esc} {bs}; used up = exit 1
+  [switch]$Keys2,         # the two-letter version: every item is picked by a two-letter code (START2.cmd)
+  [switch]$PinKeys,       # write launcher\vrg-keys2.json: pin every item's two-letter code (new ones added, gone ones dropped)
+  [switch]$CheckKeys      # list items without a pinned code and pins of items that are gone; exit 1 if any
 )
 $ErrorActionPreference = 'Stop'
 
@@ -32,6 +35,61 @@ $M  = $R.$Menu
 if (-not $M) { throw "No menu '$Menu' in $Registry" }
 $PathTok = [ordered]@{}; if ($R.paths) { foreach ($p in $R.paths.PSObject.Properties) { $PathTok[$p.Name] = $p.Value } }
 $script:BranchName = $null
+
+# ------------------------------------------------------------------ two-letter codes (-Keys2)
+# The same menu, the same items, the same actions: only the keys differ. Each item's code comes from, in
+# order: a "key2" field on the item in the registry, its pin in vrg-keys2.json (so a code never moves once
+# the user learned it), or a mnemonic made from its name (Varler Planner -> VP) that is free on its screen.
+# A screen is named by the original keys that lead to it: start, start/P, start/W/I, servers, programs, ...
+# Reading a code returns the item's ORIGINAL key, so every screen keeps its single-key logic unchanged.
+$PinFile = Join-Path $PSScriptRoot 'vrg-keys2.json'
+$PinMap = @{}
+if (Test-Path -LiteralPath $PinFile) {
+  $pj = Get-Content -LiteralPath $PinFile -Raw -Encoding UTF8 | ConvertFrom-Json
+  foreach ($sp in $pj.screens.PSObject.Properties) { $h = @{}; foreach ($p in $sp.Value.PSObject.Properties) { $h[$p.Name] = [string]$p.Value }; $PinMap[$sp.Name] = $h }
+}
+function Words([string]$s) {                     # accents off, upper case, letters only
+  if (-not $s) { return @() }
+  $d = $s.Normalize([Text.NormalizationForm]::FormD)
+  $b = New-Object Text.StringBuilder
+  foreach ($c in $d.ToCharArray()) { if ([Globalization.CharUnicodeInfo]::GetUnicodeCategory($c) -ne 'NonSpacingMark') { [void]$b.Append($c) } }
+  @([regex]::Split($b.ToString().ToUpperInvariant(), '[^A-Z]+') | Where-Object { $_ })
+}
+function Candidates([string]$name) {             # mnemonics, best first (no full AA..ZZ sweep: Codes does that)
+  $main = @(Words ($(if ($name) { $name.Split([char]0x00B7)[0] } else { '' })))   # the part before " · "
+  $all = @(Words $name)
+  if (-not $main.Count) { $main = $all }
+  if (-not $main.Count) { return @() }
+  $w0 = $main[0]; $f = $w0[0]; $out = New-Object Collections.Generic.List[string]
+  if ($main.Count -ge 2) { $out.Add("$f$($main[1][0])") }
+  for ($i = 1; $i -lt $w0.Length; $i++) { $out.Add("$f$($w0[$i])") }
+  for ($j = 1; $j -lt $all.Count; $j++) { $out.Add("$f$($all[$j][0])") }
+  for ($j = 1; $j -lt $all.Count; $j++) { foreach ($c in $all[$j].ToCharArray()) { $out.Add("$f$c") } }
+  for ($i = 0; $i -lt $all.Count; $i++) { for ($j = $i + 1; $j -lt $all.Count; $j++) { $out.Add("$($all[$i][0])$($all[$j][0])") } }
+  foreach ($c in [char[]](65..90)) { $out.Add("$f$c") }
+  $out
+}
+# The codes of one screen: an ordered code -> original key map; each item also gets .code2 for drawing.
+function Codes($id, $items) {
+  $map = [ordered]@{}; $byKey = @{}
+  $pins = $PinMap[[string]$id]
+  $list = @($items | Where-Object { $_ })
+  foreach ($it in $list) {
+    $k = [string]$it.key; $c = $null
+    if ($it.key2) { $c = ([string]$it.key2).ToUpperInvariant() } elseif ($pins -and $pins.ContainsKey($k)) { $c = $pins[$k] }
+    if ($c -and $c -cmatch '^[A-Z]{2}$' -and -not $map.Contains($c) -and -not $byKey.ContainsKey($k)) { $map[$c] = $k; $byKey[$k] = $c }
+  }
+  $order = @($list | Where-Object { $_.name -eq $UI.back }) + @($list | Where-Object { $_.name -ne $UI.back })   # Back first: VI on every screen
+  foreach ($it in $order) {
+    $k = [string]$it.key; if ($byKey.ContainsKey($k)) { continue }
+    $got = $null
+    foreach ($c in Candidates $it.name) { if (-not $map.Contains($c)) { $got = $c; break } }
+    if (-not $got) { :sweep foreach ($a in [char[]](65..90)) { foreach ($b in [char[]](65..90)) { if (-not $map.Contains("$a$b")) { $got = "$a$b"; break sweep } } } }
+    $map[$got] = $k; $byKey[$k] = $got
+  }
+  foreach ($it in $list) { $it | Add-Member -NotePropertyName code2 -NotePropertyValue $byKey[[string]$it.key] -Force }
+  $map
+}
 function P([string]$s) {
   if (-not $s) { return $s }
   for ($i = 0; $i -lt 3 -and $s.Contains('{'); $i++) { foreach ($k in $PathTok.Keys) { $s = $s.Replace('{' + $k + '}', $PathTok[$k]) } }
@@ -177,22 +235,26 @@ function CommitScreen($states, $msg) {
   $lines += Row (' ' + (Paint (T $UI.commitTarget @{ collect = $VgCollect; date = (Get-Date -Format 'yyyy-MM-dd') }) 'faint'))
   foreach ($l in Wrap $UI.commitNote ($W - 2)) { $lines += Row (' ' + (Paint $l 'dim')) }
   $lines += Rule '' ''
-  foreach ($it in RepoItems $states) {
+  $ri = @(RepoItems $states); $fx = CommitFixed
+  if ($Keys2) { $null = Codes 'commit' ($ri + $fx) }
+  foreach ($it in $ri) {
     $lines += Row ((Item $it ($W - $TagW - 1)) + ' ' + (Fit (RepoTag $it.state) $TagW))
     $bl = @($it.state.blocked)
     foreach ($b in $bl | Select-Object -First 6) { $lines += Row ('     ' + (Crit $G.x) + ' ' + (Paint $b.path 'text') + '  ' + (Paint (Why $b) 'warn')) }
     if ($bl.Count -gt 6) { $lines += Row ('     ' + (Paint (T $UI.andMore @{ n = $bl.Count - 6 }) 'faint')) }
   }
   $lines += Rule '' ''
-  $lines += Row ((@([pscustomobject]@{ key = 'A'; name = $UI.commitAll; accent = $true }, $BackItem) | ForEach-Object { (Item $_ 30).TrimEnd() + '   ' }) -join '')
+  $lines += Row ((@($fx) | ForEach-Object { (Item $_ 30).TrimEnd() + '   ' }) -join '')
   $lines += Row $(if ($msg) { ' ' + $msg } else { '' })
   $lines += Bottom ''
   $lines
 }
+function CommitFixed { @([pscustomobject]@{ key = 'A'; name = $UI.commitAll; accent = $true }, $BackItem) }
 $GuardItems = @(
   [pscustomobject]@{ key = 'C'; name = $null; accent = $true }, [pscustomobject]@{ key = 'L'; name = $null }, [pscustomobject]@{ key = 'B'; name = $null; hint = 'Esc' })
 function GuardScreen($states) {
   $GuardItems[0].name = $UI.guardCommit; $GuardItems[1].name = $UI.guardLeave; $GuardItems[2].name = $UI.guardBack
+  if ($Keys2) { $null = Codes 'guard' $GuardItems }
   $lines = @()
   $lines += Top $UI.guardTitle
   $lines += Row (' ' + (Paint $UI.guardNote 'dim'))
@@ -229,18 +291,19 @@ function Tag($it) {
 
 # ------------------------------------------------------------------ screens
 function Header {
-  $titles = @((Paint $M.title 'ice'), (Paint $M.subtitle 'dim'), (Paint $Vrg 'faint'), (Paint (Get-Date -Format 'yyyy-MM-dd HH:mm') 'faint'), '', '')
+  $titles = @((Paint $M.title 'ice'), (Paint $M.subtitle 'dim'), (Paint $Vrg 'faint'), (Paint (Get-Date -Format 'yyyy-MM-dd HH:mm') 'faint'), $(if ($Keys2) { Paint $UI.keys2 'copper' } else { '' }), '')
   $i = 0
   foreach ($b in BulbRows) { Row ('  ' + $b + '   ' + $titles[$i]); $i++ }
 }
 function Item($it, $w) {
-  $s = ' ' + (Key $it.key $it.accent) + ' ' + (Paint $it.name 'text')
+  $s = ' ' + (Key $(if ($Keys2 -and $it.code2) { $it.code2 } else { $it.key }) $it.accent) + ' ' + (Paint $it.name 'text')
   $hint = $(if ($it.hint) { P $it.hint } elseif ($it.port) { "localhost:$($it.port)" })
   if ($hint -and (Vis $s) + 2 + $hint.Length -le $w) { $s += '  ' + (Paint $hint 'faint') }   # a hint that does not fit is dropped, not cut
   Fit $s $w
 }
 function StartScreen($msg, $states) {
-  if (-not $msg -and @($states | Where-Object { $_.dirty }).Count) { $msg = Paint $UI.closeLocked 'faint' }
+  if (-not $msg -and @($states | Where-Object { $_.dirty }).Count) { $msg = Paint $(if ($Keys2 -and $UI.closeLocked2) { $UI.closeLocked2 } else { $UI.closeLocked }) 'faint' }
+  if ($Keys2) { $null = Codes $Menu $Main }
   $lines = @()
   $lines += Top ''
   $lines += Header
@@ -271,7 +334,8 @@ function StartScreen($msg, $states) {
 # One screen for every submenu: title, where it works, an optional note, the items with a status column
 # (FUT / nem fut / nincs telepitve), the fixed keys at the bottom, and the last message.
 $TagW = 16
-function ListScreen($title, $subtitle, $note, $items, $fixed, $msg) {
+function ListScreen($title, $subtitle, $note, $items, $fixed, $msg, $id) {
+  if ($Keys2) { $null = Codes $id (@($items) + @($fixed)) }
   $lines = @()
   $lines += Top $title
   if ($subtitle) { $lines += Row (' ' + (Paint (P $subtitle) 'faint')) }
@@ -285,14 +349,17 @@ function ListScreen($title, $subtitle, $note, $items, $fixed, $msg) {
   $lines
 }
 $BackItem = [pscustomobject]@{ key = 'X'; name = $UI.back; hint = 'Esc' }
+$BrowserBack = [pscustomobject]@{ key = '0'; name = $UI.back; hint = 'Esc' }
+function BrowserItems($tool) { @(@($R.browsers) + @([pscustomobject]@{ key = 'M'; name = $UI.folder }) + @($tool.extras) | Where-Object { $_ }) }
+function BrowserId($tool) { if ($tool._id) { [string]$tool._id } else { 'browser' } }
 function BrowserScreen($tool, $msg) {
-  $items = @($R.browsers) + @([pscustomobject]@{ key = 'M'; name = $UI.folder }) + @($tool.extras)
-  ListScreen $UI.browser $tool.path $tool.name ($items | Where-Object { $_ }) ([pscustomobject]@{ key = '0'; name = $UI.back; hint = 'Esc' }) $msg
+  ListScreen $UI.browser $tool.path $tool.name (BrowserItems $tool) $BrowserBack $msg (BrowserId $tool)
 }
-function MenuScreen($menu, $msg) { ListScreen $menu.title $menu.subtitle $menu.note $menu.items $BackItem $msg }
-function ProgramsMenu($it) { [pscustomobject]@{ title = $it.name.ToUpper(); subtitle = '{full}\tools  ' + $G.dot + '  {full}\programs'; items = $R.programs } }
+function MenuScreen($menu, $msg) { ListScreen $menu.title $menu.subtitle $menu.note $menu.items $BackItem $msg $menu._id }
+function ProgramsMenu($it) { [pscustomobject]@{ title = $it.name.ToUpper(); subtitle = '{full}\tools  ' + $G.dot + '  {full}\programs'; items = $R.programs; _id = 'programs' } }
+function ServersFixed { @([pscustomobject]@{ key = 'A'; name = $UI.openAll }, $BackItem) }
 function ServersScreen($msg) {
-  ListScreen $UI.servers '' $UI.serversNote $R.servers @([pscustomobject]@{ key = 'A'; name = $UI.openAll }, $BackItem) $msg
+  ListScreen $UI.servers '' $UI.serversNote $R.servers (ServersFixed) $msg 'servers'
 }
 function PromptItems($dir) {
   $i = 0
@@ -300,7 +367,8 @@ function PromptItems($dir) {
     $i++; [pscustomobject]@{ key = [string]$i; name = $f.BaseName; file = $f.FullName }
   }
 }
-function PromptsScreen($dir, $msg) { ListScreen $UI.prompts $dir $UI.promptsNote @(PromptItems $dir) $BackItem $msg }
+function PromptsId($dir) { 'prompts:' + (Split-Path $dir -Leaf) }
+function PromptsScreen($dir, $msg) { ListScreen $UI.prompts $dir $UI.promptsNote @(PromptItems $dir) $BackItem $msg (PromptsId $dir) }
 
 function Show($lines) {
   if ($Render) { $lines | ForEach-Object { $_ }; return }
@@ -312,6 +380,7 @@ function Show($lines) {
 # ("items") under the same header.
 $UsesGit = -not $M.items
 function ListMainScreen($msg) {
+  if ($Keys2) { $null = Codes $Menu $Main }
   $lines = @()
   $lines += Top ''
   $lines += Header
@@ -326,6 +395,75 @@ function ListMainScreen($msg) {
 }
 function MainScreen($msg, $states) { if ($UsesGit) { StartScreen $msg $states } else { ListMainScreen $msg } }
 $Main = $(if ($UsesGit) { @($M.tools) + @($M.projects) + @($M.dev) + @($M.bottom) } else { @($M.items) + @($M.bottom) })
+# Screen names for the two-letter codes: an item's _id is the original keys that reach it (start/W/I).
+function SetIds($items, $prefix) {
+  foreach ($it in @($items)) {
+    if (-not $it) { continue }
+    $id = "$prefix/$($it.key)"
+    $it | Add-Member -NotePropertyName _id -NotePropertyValue $id -Force
+    if ($it.menu) { $it.menu | Add-Member -NotePropertyName _id -NotePropertyValue $id -Force; SetIds $it.menu.items $id }
+    if ($it.extras) { SetIds $it.extras $id }
+  }
+}
+SetIds $Main $Menu
+
+# -PinKeys / -CheckKeys: every screen this menu can show, with its items, read from the registry.
+if ($PinKeys -or $CheckKeys) {
+  $Keys2 = $true
+  $screens = [ordered]@{}
+  $screens[$Menu] = @($Main)
+  $todo = New-Object Collections.Generic.Queue[object]; foreach ($it in $Main) { if ($it) { $todo.Enqueue($it) } }
+  while ($todo.Count) {
+    $it = $todo.Dequeue()
+    if ($it.menu) { $screens[$it.menu._id] = @(@($it.menu.items) + $BackItem); foreach ($x in @($it.menu.items)) { if ($x) { $todo.Enqueue($x) } } }
+    if ($it.path) { $screens[(BrowserId $it)] = @((BrowserItems $it) + $BrowserBack); foreach ($x in @($it.extras)) { if ($x) { $todo.Enqueue($x) } } }
+    if ($it.servers) { $screens['servers'] = @(@($R.servers) + (ServersFixed)) }
+    if ($it.programs) { $screens['programs'] = @(@($R.programs) + $BackItem) }
+    if ($it.prompts) { $d = P $it.prompts; $screens[(PromptsId $d)] = @(@(PromptItems $d) + $BackItem) }
+    if ($it.action -eq 'commit') { $i = 0; $screens['commit'] = @(@($R.repos | ForEach-Object { $i++; [pscustomobject]@{ key = [string]$i; name = $_.name } }) + (CommitFixed)) }
+    if ($it.action -eq 'quit' -and $UsesGit) {
+      $GuardItems[0].name = $UI.guardCommit; $GuardItems[1].name = $UI.guardLeave; $GuardItems[2].name = $UI.guardBack
+      $screens['guard'] = @($GuardItems)
+    }
+  }
+  $problems = @(); $out = [ordered]@{}
+  foreach ($id in $screens.Keys) {
+    $map = Codes $id $screens[$id]
+    $pins = $PinMap[$id]; $now = [ordered]@{}
+    foreach ($c in $map.Keys) { $now[$map[$c]] = $c }
+    foreach ($k in $now.Keys) {
+      $it = $screens[$id] | Where-Object { [string]$_.key -eq $k } | Select-Object -First 1
+      if ($it.key2) { continue }
+      if (-not $pins -or -not $pins.ContainsKey($k)) { $problems += "new      $id  $k -> $($now[$k])  $($it.name)" }
+      elseif ($pins[$k] -ne $now[$k]) { $problems += "moved    $id  $k  $($pins[$k]) -> $($now[$k])  (pin taken)" }
+    }
+    if ($pins) { foreach ($k in $pins.Keys) { if (-not $now.Contains($k)) { $problems += "gone     $id  $k ($($pins[$k]))" } } }
+    $out[$id] = $now
+  }
+  foreach ($id in @($PinMap.Keys)) { if (-not $out.Contains($id) -and ($id -eq $Menu -or $id -like "$Menu/*")) { $problems += "gone     $id  (screen)" } }
+  if ($CheckKeys) {
+    if ($problems.Count) { Write-Output "vrg-keys2.json ($Menu): $($problems.Count) item(s) not pinned - run: powershell -File launcher\vrg-ui.ps1 -Menu $Menu -PinKeys"; $problems | ForEach-Object { "  $_" }; exit 1 }
+    Write-Output "vrg-keys2.json ($Menu): every item pinned, $($out.Count) screens."; exit 0
+  }
+  # write: other menus' screens are kept as they are, this menu's are replaced by what it shows now
+  $all = [ordered]@{}
+  foreach ($id in ($PinMap.Keys | Sort-Object)) { if (-not $out.Contains($id) -and -not ($id -eq $Menu -or $id -like "$Menu/*")) { $h = [ordered]@{}; foreach ($k in ($PinMap[$id].Keys | Sort-Object)) { $h[$k] = $PinMap[$id][$k] }; $all[$id] = $h } }
+  foreach ($id in $out.Keys) { $all[$id] = $out[$id] }
+  $q = { param($s) '"' + ([string]$s).Replace('\', '\\').Replace('"', '\"') + '"' }
+  $sb = New-Object Text.StringBuilder
+  [void]$sb.Append("{`n  `"about`": `"Pinned two-letter codes of the START2 menu (vrg-ui.ps1 -Keys2): screen -> original key -> code. Written by vrg-ui.ps1 -Menu <menu> -PinKeys; a code stays once pinned. An item's key2 field in vrg-menu.json overrides its pin.`",`n  `"screens`": {`n")
+  $n = 0
+  foreach ($id in $all.Keys) {
+    $n++
+    $pairs = @($all[$id].Keys | ForEach-Object { (& $q $_) + ': ' + (& $q $all[$id][$_]) }) -join ', '
+    [void]$sb.Append('    ' + (& $q $id) + ': { ' + $pairs + ' }' + $(if ($n -lt $all.Count) { ',' } else { '' }) + "`n")
+  }
+  [void]$sb.Append("  }`n}`n")
+  [IO.File]::WriteAllText($PinFile, $sb.ToString(), (New-Object Text.UTF8Encoding $false))
+  Write-Output "vrg-keys2.json: $($out.Count) screens of '$Menu' pinned."
+  $problems | ForEach-Object { "  $_" }
+  exit 0
+}
 if ($Render) {
   if (-not $Screen) { return MainScreen '' $(if ($UsesGit) { States }) }
   $it = $Main | Where-Object { $_.key -eq $Screen } | Select-Object -First 1
@@ -371,7 +509,7 @@ public static class VrgVt {
 }
 [VrgVt]::On()
 [Console]::OutputEncoding = New-Object Text.UTF8Encoding $false
-$Host.UI.RawUI.WindowTitle = 'VRG ' + $Menu.ToUpper()
+$Host.UI.RawUI.WindowTitle = 'VRG ' + $Menu.ToUpper() + $(if ($Keys2) { '2' } else { '' })
 try { [Console]::CursorVisible = $false } catch { }   # no real console (redirected): keep going
 # Whatever the launcher starts finds the portable Node and git first.
 $env:PATH = (Split-Path (P '{node}')) + ';' + (Split-Path $GitExe) + ';' + $env:PATH
@@ -391,7 +529,24 @@ function NextKey {                               # Ctrl+C comes in as a key (cha
   try { [Console]::TreatControlCAsInput = $true } catch { }
   try { [Console]::ReadKey($true) } finally { try { [Console]::TreatControlCAsInput = $false } catch { } }
 }
-function ReadKey { [string][char]::ToUpperInvariant((NextKey).KeyChar) }
+# ReadKey: one key. ReadKey <screen> <items> in the two-letter version: two letters, returned as the
+# picked item's original key ('' = no such code); Esc / Ctrl+C pass through, Backspace or Esc after the
+# first letter drops it. In the one-key version it is the plain one-key read.
+function ReadKey($id, $items) {
+  if (-not $Keys2 -or $null -eq $items) { return [string][char]::ToUpperInvariant((NextKey).KeyChar) }
+  $map = Codes $id $items
+  $firsts = @{}; foreach ($c in $map.Keys) { $firsts[[string]$c[0]] = $true }
+  while ($true) {
+    $a = [string][char]::ToUpperInvariant((NextKey).KeyChar)
+    if ($a -eq [string][char]27 -or $a -eq [string][char]3) { return $a }
+    if (-not $firsts.ContainsKey($a)) { continue }
+    [Console]::Write((Paint $a 'ice'))
+    $b = [string][char]::ToUpperInvariant((NextKey).KeyChar)
+    if ($b -eq [string][char]3) { return $b }
+    if ($map.Contains("$a$b")) { return [string]$map["$a$b"] }
+    [Console]::Write("`b `b")                    # Esc, Backspace or an unknown pair: back to the first letter
+  }
+}
 function IsBack($k) { $k -eq 'X' -or $k -eq [string][char]27 }
 function Q($a) { if ($a -match '\s' -and $a -notmatch '"') { '"' + $a + '"' } else { $a } }   # quote for a command line
 function ArgList($list) { @(@($list) | Where-Object { $null -ne $_ } | ForEach-Object { Q (P $_) }) }
@@ -518,7 +673,7 @@ function OpenTool($tool) {
   }
   while ($true) {
     Show (BrowserScreen $tool $msg)
-    $k = ReadKey
+    $k = ReadKey (BrowserId $tool) (@(BrowserItems $tool) + $BrowserBack)
     if ($k -eq '0' -or (IsBack $k)) { return '' }
     if ($k -eq 'M') { Start-Process explorer.exe "/select,`"$path`""; return Ok (T $UI.opened @{ name = $UI.folder }) }
     $x = @($tool.extras) | Where-Object { $_ -and $_.key -eq $k } | Select-Object -First 1
@@ -537,7 +692,7 @@ function SubMenu($menu) {
   $msg = ''
   while ($true) {
     Show (MenuScreen $menu $msg); $msg = ''
-    $k = ReadKey; if (IsBack $k) { return '' }
+    $k = ReadKey $menu._id (@($menu.items) + $BackItem); if (IsBack $k) { return '' }
     $it = $menu.items | Where-Object { $_.key -eq $k } | Select-Object -First 1
     if ($it) { $msg = Act $it }
   }
@@ -546,7 +701,7 @@ function ServersMenu {
   $msg = ''
   while ($true) {
     Show (ServersScreen $msg); $msg = ''
-    $k = ReadKey; if (IsBack $k) { return '' }
+    $k = ReadKey 'servers' (@($R.servers) + (ServersFixed)); if (IsBack $k) { return '' }
     if ($k -eq 'A') {
       $n = 0; foreach ($s in $R.servers) { if ((Up $s.port) -and (OpenUrl (ServerUrl $s))) { $n++ } }
       $msg = Ok (T $UI.opened @{ name = $n }); continue
@@ -560,7 +715,7 @@ function PromptsMenu($dir) {
   $msg = ''
   while ($true) {
     Show (PromptsScreen $dir $msg); $msg = ''
-    $k = ReadKey; if (IsBack $k) { return '' }
+    $k = ReadKey (PromptsId $dir) (@(PromptItems $dir) + $BackItem); if (IsBack $k) { return '' }
     $p = @(PromptItems $dir) | Where-Object { $_.key -eq $k } | Select-Object -First 1
     if (-not $p) { continue }
     $text = Get-Content -LiteralPath $p.file -Raw -Encoding UTF8
@@ -631,7 +786,7 @@ function CommitMenu {
   while ($true) {
     $st = @(States -Scan)
     Show (CommitScreen $st $msg); $msg = ''
-    $k = ReadKey
+    $k = ReadKey 'commit' (@(RepoItems $st) + (CommitFixed))
     if (IsBack $k) { return '' }
     if ($k -eq 'A') { $pick = @($st | Where-Object { $_.git -and $_.dirty -and -not $_.blocked.Count }) }
     elseif ($k -match '^[1-9]$' -and [int]$k -le $st.Count) { $pick = @($st[[int]$k - 1] | Where-Object { $_.git -and $_.dirty }) }
@@ -648,7 +803,7 @@ function ExitGuard {
     $st = @(States)
     if (-not @($st | Where-Object { $_.dirty }).Count) { return $true }
     Show (GuardScreen $st)
-    $k = ReadKey
+    $k = ReadKey 'guard' $GuardItems
     if ($k -eq 'L') { return $true }
     if ($k -eq 'B' -or (IsBack $k)) { return $false }
     if ($k -ne 'C') { continue }
@@ -738,13 +893,14 @@ function BackupRestore {
   if (-not $v.versions.Count) { return Warn (T $UI.bkNoVersion @{ path = $v.tail }) }
   $i = 0; $items = @($v.versions | Select-Object -First 9 | ForEach-Object { $i++; [pscustomobject]@{ key = [string]$i; name = (VersionName $_); v = $_ } })
   while ($true) {
+    if ($Keys2) { $null = Codes 'restore' (@($items) + $BackItem) }
     $lines = @((Top $UI.bkRestoreTitle), (Row (' ' + (Paint $v.target 'text'))))
     foreach ($l in Wrap $UI.bkRestoreNote ($W - 2)) { $lines += Row (' ' + (Paint $l 'dim')) }
     $lines += Rule '' ''
     foreach ($it in $items) { $lines += Row (Item $it $W) }
     $lines += Rule '' ''; $lines += Row (Item $BackItem $W); $lines += Bottom ''
     Show $lines
-    $k = ReadKey
+    $k = ReadKey 'restore' (@($items) + $BackItem)
     if (IsBack $k) { return '' }
     $pick = $items | Where-Object { $_.key -eq $k } | Select-Object -First 1
     if (-not $pick) { continue }
@@ -823,7 +979,7 @@ try {
     $st = $(if ($UsesGit) { @(States) } else { @() })
     try { [VrgVt]::Close(-not @($st | Where-Object { $_.dirty }).Count) } catch { }
     Show (MainScreen $msg $st); $msg = ''
-    $k = ReadKey
+    $k = ReadKey $Menu $Main
     $it = $Main | Where-Object { $_.key -eq $k } | Select-Object -First 1
     if ($k -eq [string][char]27 -or $k -eq [string][char]3 -or ($it -and $it.action -eq 'quit')) { if (-not $UsesGit -or (ExitGuard)) { break }; continue }
     if (-not $it) { continue }
