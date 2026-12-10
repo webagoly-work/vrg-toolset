@@ -33,6 +33,17 @@ function userLine(input) {
   return r.status === 0 && r.stdout ? r.stdout.replace(/\s+$/, '') : '';
 }
 
+// the living strip (tools/living/strip.js): this session's last 8 minutes as a fire, newest on the right; a cold right
+// end means the session has stalled. VRG_LIVE_BAND=0 turns it off; any failure leaves the band as it was.
+function liveStrip(input, ansi) {
+  if (process.env.VRG_LIVE_BAND === '0') return '';
+  try {
+    const j = JSON.parse(input || '{}');
+    const { strip } = require(path.join(__dirname, '..', '..', 'tools', 'living', 'strip.js'));
+    return '  ' + strip(j.transcript_path || '', { ansi, cols: +process.env.VRG_LIVE_COLS || 24 });
+  } catch (e) { return ''; }
+}
+
 function main() {
   const input = readStdin();
   const id = process.env.VRG_TYPE || '';
@@ -41,7 +52,7 @@ function main() {
     try { type = JSON.parse(fs.readFileSync(path.join(__dirname, 'types.json'), 'utf8')).types.find(t => t.id === id) || null; } catch (e) { type = null; }
   }
   const out = [];
-  if (type) out.push(bandLine(type, process.env.VRG_TERM_INFO || '', process.env.NO_COLOR ? false : true));
+  if (type) out.push(bandLine(type, process.env.VRG_TERM_INFO || '', process.env.NO_COLOR ? false : true) + liveStrip(input, !process.env.NO_COLOR));
   const u = userLine(input);
   if (u) out.push(u);
   process.stdout.write(out.join('\n') + '\n');
