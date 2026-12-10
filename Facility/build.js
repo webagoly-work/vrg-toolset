@@ -94,9 +94,30 @@ function model({ C, levels }) {
     levels: raw.levels, groups: Object.fromEntries(Object.entries(raw.groups || {}).map(([k, g]) => [k, { hu: g.hu, en: g.en }])) };
 }
 
+// the design system's fonts (shared/vrg-ui-kit/fonts, SIL OFL 1.1) go into the page as data: URLs, so it looks the same from
+// file://, a local server and the Asztal's vrg-app:// alike. A missing font file only falls back to the system stack.
+const FONTS = path.join(REPO, 'shared', 'vrg-ui-kit', 'fonts');
+const FONT_MARK = '/*__FACILITY_FONTS__*/';
+const FONT_FACES = [
+  ['VK Inter', 400, 'Inter-Regular'], ['VK Inter', 600, 'Inter-SemiBold'],
+  ['VK Barlow Condensed', 600, 'BarlowCondensed-SemiBold'], ['VK JetBrains Mono', 400, 'JetBrainsMono-Regular'],
+];
+const RANGES = { latin: 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD',
+  'latin-ext': 'U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF' };
+function fontCss() {
+  const out = [];
+  for (const [fam, w, base] of FONT_FACES) for (const sub of Object.keys(RANGES)) {
+    const f = path.join(FONTS, base + '-' + sub + '.woff2');
+    if (!fs.existsSync(f)) continue;
+    out.push('@font-face{font-family:"' + fam + '";font-style:normal;font-weight:' + w + ';font-display:swap;src:url(data:font/woff2;base64,' +
+      fs.readFileSync(f).toString('base64') + ') format("woff2");unicode-range:' + RANGES[sub] + '}');
+  }
+  return out.join('\n');
+}
+
 function render(data, tpl = fs.readFileSync(SRC, 'utf8')) {
   if (!tpl.includes(MARK)) throw new Error('facility.html: the data mark is missing');
-  return tpl.replace(MARK, () => JSON.stringify(data).replace(/</g, '\\u003c'));
+  return tpl.replace(FONT_MARK, () => fontCss()).replace(MARK, () => JSON.stringify(data).replace(/</g, '\\u003c'));
 }
 
 function build() {
