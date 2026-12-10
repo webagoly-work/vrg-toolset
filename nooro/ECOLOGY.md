@@ -1,8 +1,10 @@
 # Nooro: the middle of the ecology, the stage, the edifices, the weather
 
 Drafted 2026-12-10 in a cloud session from the Founder's notes of the same day. **Decided the same day: all seven
-roles of part 1 are kept, and the glass cold is built first (v10, key G, below).** Parts 2–4 and the other weathers
-still wait for the Founder. Five parts:
+roles of part 1 are kept, and the glass cold is built first (v10, key G, below).** Added the same day, also by the
+Founder: weather changes the land itself, so the sand becomes ice sheets and glaciers, and a violent storm turns the
+dunes into an ocean (both built in v11, keys I and O). Parts 2–4 and the other weathers still wait for the Founder.
+Five parts:
 
 1. What lives between a wisp and a whale (without becoming a zoo).
 2. How that differs from the actors: the worm-strands of the creation engine.
@@ -241,6 +243,45 @@ After the dream in qntm's *Ra*, as the Founder remembers it: cold and harsh.
 Not yet: footprints that crack (the page has no footprints yet), sound, and cut dune faces. The dunes are too gentle
 to show the layers side-on, so they are only seen from above.
 
+### The ice and the tempest: the land itself changes (Founder, 2026-12-10; built v11)
+
+As the climate changes the weather, it changes the sand. The dunes are only the land's resting shape.
+
+**The ice (cold + wind).** The sand turns to ice in place of dunes:
+- **Arctic sheets.** Broad plateaus well above the dune crests, with cliff edges where the sheet ends, spreading from
+  patches as the cold deepens.
+- **Blocks and crevasses.** The sheet breaks into blocks at their own levels, with deep blue crevasses between them.
+  Outside the sheets, lone blocks thrust straight up out of the dunes.
+- **What the ice carries.** Dark shapes caught inside it, seen through the top. They are the clues: later these
+  become real vignette objects (part 3) and whatever else the ice took.
+- **Moraine.** Grit and stones pushed out in a dark band where the ice meets the sand.
+- **The glacier melt.** When it goes it does not just vanish: the tops sink, the edges round off, the crevasses
+  widen, water pools on the flats, and the walls streak. Then the sand comes back.
+- Pillars stand up through the ice, and life slows as in the glass cold.
+
+**The tempest (wind + charge).** A dark, violent storm:
+- **Dark sky.** Low, fast, torn cloud, lit from inside.
+- **Sideways lightning.** The bolts run horizontally along the sky with forked branches, every few seconds. They are
+  placed where the traveller is looking, and they light the sea and the screen.
+- **The sand goes fluid.** The valleys flood first, then the dunes go under. At full strength it is one end-to-end
+  ocean of moving mountains, each swell a hundred units from trough to crest, foam on the crests. The traveller rides
+  it, rising and falling with the swells, as in a film.
+- **Dry again.** When it passes the sand is dry again: it was the sand itself that went fluid, so the Shore (idea 16)
+  keeps the only wet sand.
+
+**One weather at a time.** Each weather is a region of the fields (glass cold: cold + still; the ice: cold + wind;
+the tempest: wind + charge). The strongest one wins, and the next waits until the last has gone.
+
+**How it is built (v11).** The terrain is one function, `ground()`, in the shader: the dunes, then the ice (sheets,
+crevasses and blocks from a Voronoi cell pattern), then the sea (four travelling swells, sharpened at the crests).
+Normals, shadows and the raymarch all read it. The traveller's height comes from a JavaScript copy, `groundJ()`,
+that uses the same hash, so the camera stands on the ice and rides the waves. Keys **I** and **O** call a weather in
+and press it again to let it go. Both are switched and dimmed in the Ideas panel; the *Climate* row says which
+weather is on.
+
+Not yet: sound (thunder, the sea, the ice cracking), rain and spray, the vignette objects actually frozen into the
+ice, things floating on the sea.
+
 ### Other weathers (proposals)
 
 | Weather | Fields | What it does to the land |
@@ -249,7 +290,7 @@ to show the layers side-on, so they are only seen from above.
 | **Haze** | high haze | the horizon goes; edifices and whales vanish; only what is near is real; rumours surface more often |
 | **Static** | high charge | grains stand on end and glow at the tips; lightning; the fulgurite season (idea 5) |
 | **Heat stillness** | hot + still | air shimmers; memory mirages and forward shadows (idea 10) strengthen; salt crusts form faster (idea 18) |
-| **Grain rain** | wind + charge, falling | grains fall from the nebulae like rain and never wet anything (the Shore stays the only wet sand, idea 16); new wisps rise where it lands |
+| **Grain rain** | charge, light wind | grains fall from the nebulae like rain and never wet anything (the Shore stays the only wet sand, idea 16); new wisps rise where it lands |
 
 ### For the Unreal port
 
@@ -264,6 +305,8 @@ The WebGL page can carry the same fields as uniforms first.
 1. Which roles of part 1 to keep, and whether any should stay out of sight (only signs of them: a rumour's ridge, a
    carrier's path).
 2. The edifices: how many example forms to build, and whether you can ever reach one.
-3. The first weather to build: the glass cold alone, or the glass cold and its thaw together.
+3. ~~The first weather to build~~ (answered: the glass cold, then the ice and the tempest).
+6. What the ice should carry first (which objects, which clues), and whether anything is left floating after a
+   tempest.
 4. Whether weather and the creation engine meet (can a gesture call a wind, or only ride it?).
 5. The first five vignettes to build, from the list or your own.
