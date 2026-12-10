@@ -9,7 +9,8 @@ separate fork.
   through. A grain at rest is silver; in motion it runs through its colours like oil on water, the way the moving
   sand murals of *Foundation* (Apple TV+) shift and hold a picture. Each event is a list of target shapes; grains
   flow between them with a per-grain stagger, arcing and swirling in transit. 14 000 grains per event (5 000 with
-  reduced motion), depth-tested against the raymarched scene.
+  reduced motion), depth-tested against the raymarched scene. While it changes it turns water-like, then settles
+  back into grains (see *Chroma water* below).
 - **Strands.** `strand()` in the same shader: a procedural bundle of strands twisted round one axis, thinning to the
   tip, with a whip that travels outward and grows as it goes. After the tentacle bundles Sony Pictures Imageworks
   built for the Mimics in *Edge of Tomorrow* (SIGGRAPH 2014, "Procedural Tentacle Bundles"): animated by a few
@@ -27,6 +28,56 @@ separate fork.
 
 The raymarched pillar is changed through `uPa` / `uPb` (cell id, height scale, centre, seed, cohesion), so the
 grains and the solid pillar stay in step even if the JavaScript copy of the hash drifts from the GPU's.
+
+## Chroma water: the sand's water-like phase (built, 2026-12-10)
+
+The Founder's direction (`MEDIA-SOURCES.md`, *Solaris*, 8/10): chroma sand is malleable, on the edge between dunes of
+sand and a slowly waving ocean. When it changes it often becomes water-like to form, re-form or reset, then settles
+back into grains.
+
+**The rule.**
+
+1. **Water only while changing.** Sand is grains at rest and once a form holds. It turns water-like while a form
+   appears, re-forms or resets, and settles back into grains afterwards.
+2. **Each event has a liquid level** from 0 (grain) to 1 (water) over its life. It is written as four marks, as
+   fractions of the event's life: it starts to melt, it is fully liquid, it starts to settle, it is grain again
+   (`LIQ` in `index.html`):
+
+   | Event | Key | Marks | Where it is water |
+   |-------|-----|-------|-------------------|
+   | Drift | R | .10 .22 .70 .88 | the wisp melts into ripples, flows up into the ridge, stands up as a pillar and settles |
+   | Ascension | T | .10 .24 .74 .90 | the pillar comes apart as water, rises as a column, forms the calf and settles before it flies |
+   | Fulgurite | B | .06 .16 .42 .62 | the burst sand lands as a wash, flows out and settles (bolt and glass stay as they are) |
+   | Sandfall | S | .15 .35 .75 .95 | the worn sand streams off like water and settles into the new ripples |
+   | The sand sea | O | .04 .16 .80 .94 | the mode on its own: a patch of dunes melts, swells into a dome, re-forms as a ring, lies flat, is sand again |
+
+3. **A front, not a switch.** The liquid reaches a form from upwind first: a grain's own level is the event's level
+   pushed back by how far downwind of the centre it lies, so the change sweeps across like a wave reaching the shore.
+4. **Liquid grains move as one sheet.** One field moves every grain, so neighbours move together: three travelling
+   waves of the Gerstner form running downwind (Tessendorf, "Simulating Ocean Water", 2001) and a curl-noise swirl (Bridson,
+   Hourihan and Nordenstam, "Curl-Noise for Procedural Fluid Flow", SIGGRAPH 2007). The swirl is divergence-free, so
+   the sheet neither bunches nor tears. Each grain's own jitter fades to 15% while it is water.
+5. **Colour flows like oil on water.** In the liquid phase a grain's colour is no longer its own: it follows a
+   slowly drifting thin-film thickness field, so bands of colour run across the sheet. Back in grain phase each
+   grain has its own colour again (silver at rest).
+6. **What stays grain.** Strands (the ascension's roots, the lightning), the glass tube and the ring an ascension
+   leaves never turn to water.
+7. **Mass is conserved** (in the spirit of Pullman's Dust and Flow-Lenia): the liquid phase only moves the grains an
+   event already has. It never adds, drops or hides one. `nooro/records/verify.js` checks that the liquid block of
+   `vsChroma` leaves the visibility untouched and that the grain count stays the same through the sand sea.
+8. **Reduced motion.** 5 000 grains instead of 14 000; the waves run at 30% strength and 40% speed. The change of
+   phase and the colour stay.
+
+The sand sea is an idea with its own switch and opacity (Ideas panel). It comes only when called (O), so the realm
+stays quiet.
+
+**Later, not here.** The real thing is a material that slides from a sand law to a fluid law: MLS-MPM in Unreal
+(see the cellular-automata note, 2.6). This WebGL version is a look, not a simulation: the forms are still
+scripted target shapes, and the water is a field laid over them.
+
+**Open (kept, not decided).** Whether the liquid level should follow something in the world (a pillar's cohesion,
+dream strain, how close the traveller is); whether the sand sea should also come by itself now and then; how chroma
+water carries over to bundle 2's scenes (a scene that "resets" between loops is the obvious place).
 
 ## Bundle 2: chroma scenes (planned)
 
