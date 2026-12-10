@@ -272,6 +272,11 @@ async function main() {
     // --- 390 px window
     await c.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await sleep(600); await shot('11-narrow-realm');
+    const top = await ev(`(()=>{const r=document.createRange();r.selectNodeContents(document.querySelector('.ttl h1'));const t=r.getBoundingClientRect(),
+      rd=document.querySelector('.read').getBoundingClientRect(),hit=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
+      return [...document.querySelectorAll('.top button')].filter(b=>!b.hidden).map(b=>{const q=b.getBoundingClientRect();
+        return {id:b.id,title:hit(q,t),readout:hit(q,rd),out:q.left<0||q.right>innerWidth,at:[Math.round(q.left),Math.round(q.top),Math.round(q.right),Math.round(q.bottom)],h1:[Math.round(t.left),Math.round(t.top),Math.round(t.right),Math.round(t.bottom)]}}).filter(x=>x.title||x.readout||x.out)})()`);
+    check('390 px: the top buttons (⁂ too) keep clear of the title and the readout', top.length === 0, top.length ? top : 'clear');
     await click('#bAk'); await sleep(1300);
     const nr = await ev(`(()=>{const r=id=>{const b=document.getElementById(id).getBoundingClientRect();return [Math.round(b.left),Math.round(b.top),Math.round(b.right),Math.round(b.bottom)]};
       return {sw:document.documentElement.scrollWidth,ak:r('ak'),list:r('akL'),view:r('akV'),close:r('akX'),q:r('akQ'),tabs:r('akTabs')}})()`);
