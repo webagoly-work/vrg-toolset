@@ -96,3 +96,19 @@ test('the phone map carries no paths', () => {
   assert.ok(!/Full|Repo|src|docs/.test(s), s.slice(0, 200));
   assert.strictEqual(p.format, 'vrg-living-map');
 });
+
+test('P3: a walker walks to its events and leaves a fading trail', () => {
+  const f = Core.createField(80, 50, rng(7));
+  f.setMap(MapLib.hydrate(JSON.parse(JSON.stringify(MAP))));
+  const lane = { last: 1 };
+  f.inject(lane, 'edit', { i: 0, u: 0.1, v: 0.5 });       // src
+  const w = f.walkers()[0];
+  const start = [w.x, w.y];
+  f.inject(lane, 'edit', { i: 0, u: 0.85, v: 0.5 });      // docs, behind the district wall
+  for (let k = 0; k < 400 && (w.x !== w.tx || w.y !== w.ty); k++) f.step();
+  assert.deepStrictEqual([w.x, w.y], [w.tx, w.ty], 'arrived from ' + start);
+  let trail = 0; for (let i = 0; i < f.W * f.H; i++) if (f.asciiAt(i) === ',') trail++;
+  assert.ok(trail > 5, 'a trail behind it: ' + trail);
+  for (let k = 0; k < 6100; k++) f.step();
+  assert.strictEqual(f.walkers().length, 0, 'gone after ten quiet minutes');
+});

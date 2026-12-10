@@ -16,6 +16,9 @@
 // Signs (P2): each kind of event stamps its own shape (edit +, read o, command >, failure x), and a passed part, a commit
 //   or a start plants a Game-of-Life pattern (block, beehive, blinker) in a layer of its own (O), which Conway's rules keep
 //   alive by themselves until wear breaks it: what held stays visible.
+// Walkers (P3): each source is a walker (after Langton's ant: one cell, a few fixed rules) that walks to where its
+//   events land, one cell at a time, around walls when it can (through a door) and through them when it cannot, leaving
+//   a trail in its colour that fades over minutes: where a session has been, and whether it goes in circles.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.LivingCore = factory();
@@ -69,7 +72,8 @@
   };
   // the legend, in Hungarian (the Founder's choice): sign, meaning
   const LEGEND = [['+', 'szerkeszt\u00e9s'], ['o', 'olvas\u00e1s'], ['>', 'parancs'], ['\u25aa', 'k\u00e9sz r\u00e9sz / teszt'],
-    ['\u2b21', 'commit'], ['~', 'fut'], ['x', 'hiba']];
+    ['\u2b21', 'commit'], ['~', 'fut'], ['x', 'hiba'],
+    ['\u25cf', 'munkamenet \u00fatja']];
   const GROUND_NAMES = { c: 'k\u00f3d', d: 'dokumentum', t: 'teszt', g: 'gener\u00e1lt', x: 'adat' };
 
   // Bruls/Huizing/van Wijk squarify (as Kodvaros's 02-layout.js), for fitting the islands to the screen
@@ -95,6 +99,8 @@
     const f = { W: 0, H: 0, slots: [], map: null, islands: [] };
     let S, E, Scar, R, G, B, Live, O, S2, E2, R2, G2, B2, L2, O2;
     let Cond, Fert, Die, Leak, Base, Wall;
+    let Trail, TrailC;                          // P3: trail strength and colour (packed rgb) per cell
+    const walkers = [];
     let frame = 0;
 
     f.resize = function (w2, h2) {
@@ -105,6 +111,8 @@
       L2 = new Uint8Array(n); O2 = new Uint8Array(n);
       Cond = new Float32Array(n); Fert = new Float32Array(n); Die = new Float32Array(n); Leak = new Float32Array(n);
       Base = new Uint8Array(n * 3); Wall = new Uint8Array(n);
+      Trail = new Float32Array(n); TrailC = new Uint32Array(n);
+      for (const w of walkers) { w.x = Math.min(w.x, w2 - 1); w.y = Math.min(w.y, h2 - 1); w.tx = Math.min(w.tx, w2 - 1); w.ty = Math.min(w.ty, h2 - 1); }
       for (let i = 0; i < n; i++) S[i] = (rnd() * N_STATES) | 0;
       terrain();
     };
@@ -226,7 +234,45 @@
       if (hr) for (let dy = -hr; dy <= hr; dy++) for (let dx = -hr; dx <= hr; dx++) if (dx * dx + dy * dy <= hr * hr + 1) touch(cx + dx, cy + dy, he, life ? spore * 0.5 : 0, 0);
       for (const [dx, dy] of SHAPE[shape]) touch(cx + dx, cy + dy, en, spore, sc);
       if (life) plantLife(cx, cy, life);
+      walkTo(lane, cx, cy, [lr, lg, lb]);
     };
+
+    // ---- P3: walkers ----
+    const WALK_EVERY = 2;                       // a step every 2nd frame (5 cells a second at 10 fps)
+    const IDLE_DIM = 600, IDLE_GONE = 6000;     // frames: dims after a minute without events, leaves after ten
+    function walkTo(lane, x, y, rgb) {
+      let w = walkers.find((v) => v.lane === lane);
+      if (!w) { w = { lane, x, y, tx: x, ty: y, idle: 0, wait: 0 }; walkers.push(w); }
+      w.tx = x; w.ty = y; w.idle = 0; w.rgb = rgb;
+    }
+    const blocked = (i) => Wall[i] || (f.map && Cond[i] === 0);
+    function walkStep(w) {
+      const W = f.W, H = f.H;
+      if (w.wait > 0) { w.wait--; return; }
+      if (w.x === w.tx && w.y === w.ty) return;
+      const d0 = Math.abs(w.tx - w.x) + Math.abs(w.ty - w.y);
+      let best = null, bd = Infinity, wallBest = null, wd = Infinity;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const x = w.x + dx, y = w.y + dy; if (x < 0 || y < 0 || x >= W || y >= H) continue;
+        const d = Math.abs(w.tx - x) + Math.abs(w.ty - y) + (dx && dy ? 0.1 : 0) + rnd() * 0.2;
+        if (blocked(y * W + x) && !(x === w.tx && y === w.ty)) { if (d < wd) { wd = d; wallBest = [x, y]; } }
+        else if (d < bd) { bd = d; best = [x, y]; }
+      }
+      // rule: an open step that gets closer; else slide along the wall (an open step no farther) for a while, looking
+      // for a door; else go through the wall, slowly (the crossing costs time)
+      let step = best && bd < d0 ? best : null;
+      if (!step && best && bd <= d0 + 1.3 && (w.slide = (w.slide || 0) + 1) < 24) step = best;
+      if (!step && wallBest) { step = wallBest; w.wait = 3; w.slide = 0; }
+      if (!step) return;
+      if (best && step === best && bd < d0) w.slide = 0;
+      w.x = step[0]; w.y = step[1];
+      const i = w.y * W + w.x;
+      Trail[i] = Math.min(1, Trail[i] + 0.6);
+      TrailC[i] = (w.rgb[0] << 16) | (w.rgb[1] << 8) | w.rgb[2];
+      E[i] += 0.05 * (1 - E[i]);
+    }
+    f.walkers = () => walkers;
 
     function lifeStep() {
       const W = f.W, H = f.H;
@@ -273,10 +319,24 @@
       }
       [S, S2] = [S2, S]; [E, E2] = [E2, E]; [R, R2] = [R2, R]; [G, G2] = [G2, G]; [B, B2] = [B2, B]; [Live, L2] = [L2, Live];
       if (++frame % LIFE_EVERY === 0) lifeStep();
+      for (let i = 0, n = W * H; i < n; i++) if (Trail[i] > 0.004) Trail[i] *= 0.9985; else Trail[i] = 0;
+      for (let k = walkers.length - 1; k >= 0; k--) {
+        const w = walkers[k];
+        if (++w.idle > IDLE_GONE) { walkers.splice(k, 1); continue; }
+        if (frame % WALK_EVERY === 0) walkStep(w);
+      }
+      walkAt = null;
     };
 
     // colour of pixel i as [r, g, b], quantised to 5 bits a channel (fewer redraws in a terminal)
+    let walkAt = null;                          // cell -> walker, rebuilt once a frame
+    function walkerAt(i) {
+      if (!walkAt) { walkAt = new Map(); for (const w of walkers) walkAt.set(w.y * f.W + w.x, w); }
+      return walkAt.get(i);
+    }
     f.colorAt = function (i) {
+      const wk = walkers.length ? walkerAt(i) : null;
+      if (wk) { const v = wk.idle > IDLE_DIM ? 0.55 : 1; return [Math.round(Math.min(255, wk.rgb[0] * 0.5 + 128) * v) & 0xf8, Math.round(Math.min(255, wk.rgb[1] * 0.5 + 128) * v) & 0xf8, Math.round(Math.min(255, wk.rgb[2] * 0.5 + 128) * v) & 0xf8]; }
       const e = E[i], sc = Scar[i];
       let r, g, b;
       if (O[i]) { const c = LIFE_RGB[O[i]] || LIFE_RGB[1]; r = c[0]; g = c[1]; b = c[2]; }
@@ -287,6 +347,8 @@
         const v = Math.min(40, e * 60);                                // energy with nothing living on it: a faint haze
         r = Math.max(Base[i * 3], v); g = Math.max(Base[i * 3 + 1], v); b = Math.max(Base[i * 3 + 2], v);
       }
+      const tr = Trail[i];
+      if (tr > 0.01 && !O[i] && !Live[i]) { const c = TrailC[i], a = Math.min(0.55, tr * 0.55); r = r * (1 - a) + ((c >> 16) & 255) * a; g = g * (1 - a) + ((c >> 8) & 255) * a; b = b * (1 - a) + (c & 255) * a; }
       if (sc > 0.02 && !O[i]) { r = r * (1 - sc) + 200 * sc; g = g * (1 - sc); b = b * (1 - sc) + 20 * sc; }
       return [Math.round(r) & 0xf8, Math.round(g) & 0xf8, Math.round(b) & 0xf8];
     };
@@ -294,11 +356,13 @@
       for (let i = 0, n = f.W * f.H; i < n; i++) { const c = f.colorAt(i); rgba[i * 4] = c[0]; rgba[i * 4 + 1] = c[1]; rgba[i * 4 + 2] = c[2]; rgba[i * 4 + 3] = 255; }
     };
     f.asciiAt = function (i) {
+      if (walkers.length && walkerAt(i)) return '@';
       if (O[i]) return O[i] === 2 ? 'O' : O[i] === 3 ? '~' : '#';
       if (Scar[i] > 0.2 && Scar[i] > E[i]) return 'x';
       if (Live[i]) return RAMP[Math.min(RAMP.length - 1, 2 + Math.floor(Math.min(1, E[i] * 1.5) * (RAMP.length - 3)))];
       if (Wall[i]) return Wall[i] === 1 ? '|' : ':';
       if (f.map && Cond[i] === 0) return ' ';
+      if (Trail[i] > 0.15) return ',';
       return E[i] > 0.1 ? '.' : ' ';
     };
     f.lifeCount = function () { let n = 0; for (let i = 0; i < f.W * f.H; i++) if (O[i]) n++; return n; };
