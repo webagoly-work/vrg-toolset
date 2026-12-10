@@ -9,6 +9,11 @@
 // (Griffeath's cyclic CA) and energy spreads and leaks away. Events pour energy in where they land (the same file
 // lands on the same spot), so a working session swirls, a stalled one freezes, a dead one fades to black;
 // commits bloom, failures scar red.
+// Order on top (P1 + P2): the picture is a map. Every work folder (START's registry) and every folder a recent session
+// worked in is an island, laid out like Kodvaros (tools/living/map.js); events land on the file they touch. The ground
+// type (code, docs, tests, generated, data) sets the rules' parameters, folder walls hold life in, and each event kind
+// stamps its own sign; a passed part, a commit or a start plants a Game-of-Life pattern that stays (core.js). The
+// footer's second row is the legend, in Hungarian.
 //
 //   node tools/living/living.js                    live, Ctrl+C to quit
 //   node tools/living/living.js --replay 00:30     replay tonight from 00:30 (local time), --speed 60 (default)
@@ -16,7 +21,8 @@
 //   node tools/living/living.js --serve [8822]     also stream to a phone on the same Wi-Fi (prints the link; --headless:
 //                                                  no terminal picture, --no-labels: no source names, --token <t>,
 //                                                  --bind 127.0.0.1: this PC only, for a tunnel; docs/living/PHONE-STREAM.md)
-//   options: --window 120 (minutes a transcript stays watched), --repo <path> (extra repos), --fps 10, --ascii
+//   options: --window 120 (minutes a transcript stays watched), --repo <path> (extra repos), --fps 10, --ascii,
+//            --no-map (the plain field, no islands), --rebuild-map (rescan now; the map is cached in ~/.vrg-living)
 // Reads only. Source is ASCII; block characters are written as \u escapes and only to a VT-capable terminal.
 'use strict';
 const fs = require('fs');
@@ -59,7 +65,9 @@ function lane(key, label) {
 }
 
 const queue = [];             // events with t (ms), lane, kind, spot
-function emit(t, laneK, label, kind, spot) { queue.push({ t, lane: lane(laneK, label), kind, spot: spot || '' }); }
+// where: the file or folder the event is about (a file for an edit or a read, the working folder otherwise): it decides
+// where the event lands on the map (map.js createLocator)
+function emit(t, laneK, label, kind, spot, where) { queue.push({ t, lane: lane(laneK, label), kind, spot: spot || '', where: where || '' }); }
 
 const tails = new Map();      // file -> { pos, parse, partial }
 function tailFile(file, parse, fromStart) {
@@ -100,25 +108,25 @@ function parseClaude(ln, file) {
       if (c.type === 'tool_use') {
         const n = c.name || ''; const inp = c.input || {};
         const fp = inp.file_path || inp.path || inp.notebook_path || '';
-        if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(n)) emit(t, key, label, 'edit', fp);
-        else if (/^(Bash|PowerShell)$/.test(n)) emit(t, key, label, /git\s+commit/.test(inp.command || '') ? 'commit' : 'cmd', String(inp.command || '').slice(0, 40));
-        else if (/^(Read|Grep|Glob)$/.test(n)) emit(t, key, label, 'read', fp || inp.pattern || '');
-        else if (/^(Agent|Task)$/.test(n)) emit(t, key, label, 'spawn', inp.description || '');
-        else emit(t, key, label, 'tool', n);
-      } else if (c.type === 'text' && c.text) emit(t, key, label, 'text', '');
-      else if (c.type === 'thinking') emit(t, key, label, 'think', '');
+        if (/^(Edit|Write|MultiEdit|NotebookEdit)$/.test(n)) emit(t, key, label, 'edit', fp, fp || j.cwd);
+        else if (/^(Bash|PowerShell)$/.test(n)) emit(t, key, label, /git\s+commit/.test(inp.command || '') ? 'commit' : 'cmd', String(inp.command || '').slice(0, 40), j.cwd);
+        else if (/^(Read|Grep|Glob)$/.test(n)) emit(t, key, label, 'read', fp || inp.pattern || '', fp || j.cwd);
+        else if (/^(Agent|Task)$/.test(n)) emit(t, key, label, 'spawn', inp.description || '', j.cwd);
+        else emit(t, key, label, 'tool', n, j.cwd);
+      } else if (c.type === 'text' && c.text) emit(t, key, label, 'text', '', j.cwd);
+      else if (c.type === 'thinking') emit(t, key, label, 'think', '', j.cwd);
     }
   } else if (j.type === 'user') {
-    for (const c of content) if (c.type === 'tool_result' && c.is_error) emit(t, key, label, 'error', '');
+    for (const c of content) if (c.type === 'tool_result' && c.is_error) emit(t, key, label, 'error', '', j.cwd);
   }
 }
 
 // git reflog line: "<old> <new> <who> <unix> <tz>\t<action>: <msg>"
-function parseReflog(lanek, label) {
+function parseReflog(lanek, label, wt) {
   return (ln) => {
     const m = /^\S+ \S+ .*? (\d{9,11}) [+-]\d{4}\t([^:]+)/.exec(ln); if (!m) return;
     const act = m[2];
-    emit(+m[1] * 1000, lanek, label, /commit|merge/.test(act) ? 'commit' : 'git', act);
+    emit(+m[1] * 1000, lanek, label, /commit|merge/.test(act) ? 'commit' : 'git', act, wt);
   };
 }
 
@@ -130,7 +138,7 @@ function parseDriver(lanek, label, file) {
     if (d > mt.getTime() + 60000) d.setDate(d.getDate() - 1);
     const s = m[4];
     const kind = /^ok\b/.test(s) ? 'pass' : /FAIL/.test(s) ? 'fail' : /^-->/.test(s) ? 'start' : /limit|network|wait/i.test(s) ? 'wait' : null;
-    if (kind) emit(d.getTime(), lanek, label, kind, s.slice(0, 40));
+    if (kind) emit(d.getTime(), lanek, label, kind, s.slice(0, 40), path.join(REPO, 'tools', 'driver'));
   };
 }
 
@@ -164,7 +172,7 @@ function discover() {
       heads.push([path.join(gd, 'worktrees', w, 'logs', 'HEAD'), wt]);
     }
     for (const [h, wt] of heads) if (!tails.has(h) && fs.existsSync(h)) {
-      const k = laneKey(wt); tailFile(h, parseReflog(k, k.split('/').pop()), fromStart);
+      const k = laneKey(wt); tailFile(h, parseReflog(k, k.split("/").pop(), wt), fromStart);
     }
     for (const f of walk(path.join(r, 'tools', 'driver', 'state'), 4, [])) {
       if (path.basename(f) !== 'driver.log' || tails.has(f)) continue;
@@ -181,11 +189,42 @@ const hsv = Core.hsv;
 const RAMP = Core.RAMP;
 let W = 0, H = 0, field = null;
 function alloc(w, h) { W = w; H = h; if (field) field.resize(w, h); else field = Core.createField(w, h); }
+// ---------- the map (P1, tools/living/map.js): the work folders as islands, laid out like Kodvaros ----------
+// The cached map is used at once; a missing or stale one is rebuilt in the background (a repo scan takes ~30 s) and
+// swapped in when ready, also on the phones. Until then events land in the plain field's columns. --no-map: no map.
+const MapLib = require('./map.js');
+const NOMAP = !!opt('no-map', false);
+let MAP = null, locate = null, mapNote = '';
+function useMap(m) {
+  MAP = MapLib.hydrate(m); locate = MapLib.createLocator(MAP);
+  if (field) field.setMap(MAP);
+  prev = null; mapNote = '';
+  if (SERVE) for (const c of clients) sse(c, { map: MapLib.forPhone(MAP, LABELS) });
+}
+function initMap() {
+  if (NOMAP) return;
+  const log = (m) => { mapNote = m; if (HEADLESS) process.stderr.write('living: ' + m + '\n'); };
+  const cached = MapLib.loadCached();
+  if (cached) useMap(cached);
+  if (MapLib.stale(cached) || opt('rebuild-map', false)) { log('map: building (Kodvaros scan)...'); MapLib.buildMap(log).then(useMap, (e) => log('map: ' + e.message)); }
+}
+
+// an event about a file lands on that file; one that only knows its working folder (a thought, a reply, a command) lands
+// where its session last touched a file in that folder, so each session's work stays in one place on the map
+const FILE_KINDS = new Set(['edit', 'read']);
+function place(ev) {
+  if (!locate) return null;
+  const pos = locate(ev.where || '');
+  if (!pos) return ev.lane.pos || null;
+  if (FILE_KINDS.has(ev.kind) && ev.where && /\.[a-z0-9]+$/i.test(ev.where)) { ev.lane.pos = pos; return pos; }
+  return ev.lane.pos && ev.lane.pos.i === pos.i ? ev.lane.pos : pos;
+}
 function inject(ev) {
+  const pos = place(ev);
   const spotHash = hash(ev.spot || String(Math.random()));
-  if (field && !HEADLESS) field.inject(ev.lane, ev.kind, spotHash);
+  if (field && !HEADLESS) field.inject(ev.lane, ev.kind, pos || spotHash);
   ev.lane.last = Math.max(ev.lane.last, ev.t); ev.lane.lastKind = ev.kind; ev.lane.lastSpot = ev.spot; ev.lane.count++;
-  broadcast(ev, spotHash);
+  broadcast(ev, spotHash, pos);
 }
 const step = () => { if (!HEADLESS) field.step(); };
 const colorAt = (i) => field.colorAt(i);
@@ -195,7 +234,7 @@ const laneArr = () => [...lanes.values()];
 // ---------- the phone stream (--serve) ----------
 // A small read-only HTTP server for a phone on the same Wi-Fi: / is phone.html (a black canvas running the same core),
 // /events is a Server-Sent Events stream. Only events travel, never file names or commands: the spot goes as its
-// hash, the source as a short id (its label too, unless --no-labels). Every request needs the token (?k=), which is
+// hash and its place on the map, the source as a short id (its label too, unless --no-labels; so are the folder names). Every request needs the token (?k=), which is
 // kept in ~/.vrg-living-token so a bookmark keeps working; --token sets it.
 const SERVE = opt('serve', null);
 const HEADLESS = !!SERVE && (!!opt('headless', false) || !process.stdout.isTTY);
@@ -208,9 +247,10 @@ let TOKEN = '';
 let phoneUrl = '';
 const laneId = (l) => l.id || (l.id = hash(l.key).toString(36));
 function sse(res, obj) { res.write('data: ' + JSON.stringify(obj) + '\n\n'); }
-function broadcast(ev, spotHash) {
+function broadcast(ev, spotHash, pos) {
   if (!SERVE) return;
   const m = { t: ev.t, k: ev.kind, s: spotHash, l: laneId(ev.lane) };
+  if (pos) m.p = [pos.i, pos.u, pos.v];                       // where on the map: island, u, v (no path travels)
   ring.push(m); if (ring.length > 400) ring.shift();
   for (const c of clients) sse(c, { ev: m });
 }
@@ -244,6 +284,7 @@ function startServer() {
     if (u.pathname === '/events') {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache, no-transform', connection: 'keep-alive', 'x-accel-buffering': 'no' });
       res.write('retry: 3000\n\n');
+      if (MAP) sse(res, { map: MapLib.forPhone(MAP, LABELS) });
       sse(res, Object.assign(metaMsg(), { warm: ring }));
       clients.add(res); req.on('close', () => clients.delete(res));
       return;
@@ -261,15 +302,24 @@ function startServer() {
   setInterval(() => { const m = metaMsg(); for (const c of clients) sse(c, m); }, 3000);
 }
 
+// the legend (Hungarian): the signs, then the ground types
+function legendRow(cols) {
+  const signs = Core.LEGEND.map(([c, t], k) => [ASCII ? ['+', 'o', '>', '#', 'O', '~', 'x'][k] : c, t, k === 3 ? Core.LIFE_RGB[1] : k === 4 ? Core.LIFE_RGB[2] : k === 5 ? Core.LIFE_RGB[3] : k === 6 ? [220, 60, 60] : [220, 220, 220]]);
+  const ground = MAP ? Object.entries(Core.GROUND_NAMES).map(([g, t]) => [ASCII ? '.' : '\u2588', t, Core.GROUND[g][4].map((v) => Math.min(255, v * 4))]) : [];
+  if (ASCII) return (signs.map(([c, t]) => c + ' ' + t).join('  ') + (ground.length ? '  | ' + ground.map(([, t]) => t).join(' ') : '') + (mapNote ? '  ' + mapNote : '')).slice(0, cols);
+  const seg = ([c, t, rgb]) => `\x1b[38;2;${rgb[0]};${rgb[1]};${rgb[2]}m${c}\x1b[0m\x1b[38;2;130;130;130m ${t}\x1b[0m`;
+  return signs.map(seg).join('  ') + (ground.length ? '   ' + ground.map(seg).join(' ') : '') + (mapNote ? '   \x1b[33m' + mapNote + '\x1b[0m' : '');
+}
+
 // the footer: one row per active session, a meter after Freehand's (context size, output tokens, time up)
 const ago = (ms) => ms < 0 ? 'now' : ms < 60000 ? Math.round(ms / 1000) + 's' : ms < 3600000 ? Math.round(ms / 60000) + 'm' : Math.floor(ms / 3600000) + 'h' + String(Math.round(ms % 3600000 / 60000)).padStart(2, '0');
 const kfmt = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1000 ? Math.round(n / 1000) + 'k' : String(n);
-const FOOT = 4;
+const FOOT = 5;
 function footerRows(cols) {
   const t = simNow();
-  const ls = laneArr().filter((l) => l.last && l.last <= t).sort((a, b) => b.last - a.last).slice(0, FOOT - 1);
+  const ls = laneArr().filter((l) => l.last && l.last <= t).sort((a, b) => b.last - a.last).slice(0, FOOT - 2);
   const clock = new Date(t).toTimeString().slice(0, 8) + (REPLAY ? '  replay x' + SPEED : '  live') + '  ' + lanes.size + ' sources, ' + tails.size + ' files' + (phoneUrl ? '  phone: ' + phoneUrl + ' (' + clients.size + ')' : '');
-  const rows = [ASCII ? clock : `\x1b[38;2;140;140;140m${clock}\x1b[0m`];
+  const rows = [ASCII ? clock : `\x1b[38;2;140;140;140m${clock}\x1b[0m`, legendRow(cols)];
   for (const l of ls) {
     const age = t - l.last; const mood = age < 90000 ? 'alive' : age < 600000 ? 'quiet' : 'still';
     const meter = l.ctx ? `ctx ${kfmt(l.ctx)}  out ${kfmt(l.out)}` : '';
@@ -285,12 +335,33 @@ function footerRows(cols) {
   return rows;
 }
 
+// the map's names (islands bright, districts dim) as characters over the picture: character cell -> [char, level]
+function labelCells(rows) {
+  const at = new Map();
+  if (!field || !MAP) return at;
+  for (const l of field.labels()) {
+    const row = Math.floor(l.y / 2); if (row < 0 || row >= rows) continue;
+    const text = l.text.slice(0, Math.max(0, l.w));
+    for (let k = 0; k < text.length; k++) { const x = l.x + k; if (x >= 0 && x < W && !at.has(row * W + x)) at.set(row * W + x, [text[k], l.level]); }
+  }
+  return at;
+}
+
 let prev = null;
 function render() {
   const rows = H / 2;
+  const labels = labelCells(rows);
   if (ASCII) {
+    const order = ' .:-=+*#%@|';
     const lines = [];
-    for (let y = 0; y < H; y += 2) { let s = ''; for (let x = 0; x < W; x++) { const a = asciiAt(y * W + x), b = asciiAt((y + 1) * W + x); s += RAMP.indexOf(a) >= RAMP.indexOf(b) || a === 'x' ? a : b; } lines.push(s); }
+    for (let y = 0; y < H; y += 2) {
+      let s = '';
+      for (let x = 0; x < W; x++) {
+        const lab = labels.get((y / 2) * W + x); if (lab) { s += lab[0]; continue; }
+        const a = asciiAt(y * W + x), b = asciiAt((y + 1) * W + x); s += order.indexOf(a) >= order.indexOf(b) ? a : b;
+      }
+      lines.push(s);
+    }
     return lines.concat(footerRows(W)).join('\n');
   }
   let out = ''; const cur = new Array(W * rows);
@@ -298,11 +369,16 @@ function render() {
     let lastPos = -2;
     for (let x = 0; x < W; x++) {
       const top = colorAt(2 * y * W + x), bot = colorAt((2 * y + 1) * W + x);
-      const key = top.join(',') + ';' + bot.join(',');
+      const lab = labels.get(y * W + x);
+      const key = (lab ? 'L' + lab[0] + lab[1] : '') + top.join(',') + ';' + bot.join(',');
       cur[y * W + x] = key;
       if (prev && prev[y * W + x] === key) continue;
       if (lastPos !== x - 1) out += `\x1b[${y + 1};${x + 1}H`;
-      out += `\x1b[38;2;${top[0]};${top[1]};${top[2]}m\x1b[48;2;${bot[0]};${bot[1]};${bot[2]}m\u2580`;
+      if (lab) {
+        const bg = [(top[0] + bot[0]) >> 1, (top[1] + bot[1]) >> 1, (top[2] + bot[2]) >> 1];
+        const fg = lab[1] === 0 ? [235, 235, 245] : [150, 150, 165];
+        out += `\x1b[38;2;${fg[0]};${fg[1]};${fg[2]}m\x1b[48;2;${bg[0]};${bg[1]};${bg[2]}m${lab[1] === 0 ? '\x1b[1m' : ''}${lab[0]}\x1b[22m`;
+      } else out += `\x1b[38;2;${top[0]};${top[1]};${top[2]}m\x1b[48;2;${bot[0]};${bot[1]};${bot[2]}m\u2580`;
       lastPos = x;
     }
   }
@@ -328,6 +404,7 @@ function main() {
   const cols = FRAMES ? +opt('cols', 100) : (process.stdout.columns || 100);
   const rows = FRAMES ? +opt('rows', 24) : (process.stdout.rows || 30);
   alloc(cols, (rows - FOOT) * 2);
+  initMap();
   discover();
   if (SERVE) startServer();
   if (HEADLESS) {

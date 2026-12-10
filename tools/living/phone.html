@@ -19,21 +19,28 @@
   #foot .row { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #foot .sw { display: inline-block; width: 8px; height: 8px; margin-right: 6px; vertical-align: 0; }
   .alive { color: #4ade80; } .quiet { color: #facc15; } .still { color: #f87171; }
+  #labels { position: fixed; inset: 0; pointer-events: none; font: 10px/1 ui-monospace, "Cascadia Mono", Consolas, monospace; transition: opacity .4s; }
+  #labels.off { opacity: 0; }
+  #labels span { position: absolute; white-space: nowrap; overflow: hidden; color: rgba(150, 150, 165, .8); text-shadow: 0 0 3px #000; }
+  #labels span.i { color: #eee; font-weight: 600; font-size: 11px; }
+  #foot .leg { color: #777; } #foot .leg b { font-weight: normal; margin-right: 3px; }
   #dot { position: fixed; top: calc(8px + env(safe-area-inset-top)); right: 10px; width: 6px; height: 6px; border-radius: 3px; background: #444; }
   #dot.on { background: #22c55e; } #dot.err { background: #ef4444; }
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="labels"></div>
 <div id="dot" title="kapcsolat"></div>
 <div id="foot"></div>
 <script src="core.js"></script>
 <script>
 'use strict';
 const K = new URLSearchParams(location.search).get('k') || '';
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CELL = 6;                                   // css px per automaton cell
 const cv = document.getElementById('c'), cx = cv.getContext('2d');
-const foot = document.getElementById('foot'), dot = document.getElementById('dot');
+const foot = document.getElementById('foot'), dot = document.getElementById('dot'), labelsEl = document.getElementById('labels');
 let field, img;
 function size() {
   const w = Math.max(20, Math.floor(innerWidth / CELL)), h = Math.max(20, Math.floor(innerHeight / CELL));
@@ -41,6 +48,13 @@ function size() {
   cv.width = w; cv.height = h;
   if (field) field.resize(w, h); else field = LivingCore.createField(w, h);
   img = cx.createImageData(w, h);
+  drawLabels();
+}
+// the map's names over the canvas (islands bright, districts dim), in css px: cell * the canvas scale
+function drawLabels() {
+  if (!field || !labelsEl) return;
+  const sx = innerWidth / field.W, sy = innerHeight / field.H;
+  labelsEl.innerHTML = field.labels().map((l) => '<span class="' + (l.level ? 'd' : 'i') + '" style="left:' + Math.round(l.x * sx) + 'px;top:' + Math.round(l.y * sy) + 'px;max-width:' + Math.round(l.w * sx) + 'px">' + esc(l.text) + '</span>').join('');
 }
 size(); addEventListener('resize', size);
 
@@ -54,7 +68,7 @@ const now = () => srvNow ? srvNow + (Date.now() - srvAt) * speed : Date.now();
 function apply(e, quiet) {
   const l = laneOf(e.l); l.last = Math.max(l.last, e.t); l.kind = e.k;
   if (now() - e.t > 180000) return;                // older than three minutes: counts for the list only
-  field.inject(l, e.k, e.s);
+  field.inject(l, e.k, e.p && field.map ? { i: e.p[0], u: e.p[1], v: e.p[2] } : e.s);   // on the map where it happened, else by hash
 }
 function meta(m) {
   srvNow = m.now; srvAt = Date.now(); speed = m.speed || 1; replay = !!m.replay;
@@ -67,6 +81,7 @@ function connect() {
   es.onerror = () => { dot.className = 'err'; };
   es.onmessage = (msg) => {
     let d; try { d = JSON.parse(msg.data); } catch (e) { return; }
+    if (d.map && d.map.format === 'vrg-living-map' && d.map.version === 1) { field.setMap(d.map); drawLabels(); }
     if (d.meta) meta(d.meta);
     if (d.warm) for (const e of d.warm) apply(e, true);
     if (d.ev) apply(d.ev);
@@ -77,12 +92,12 @@ connect();
 // the footer: one row per source, newest first
 const ago = (ms) => ms < 60000 ? Math.round(ms / 1000) + 's' : ms < 3600000 ? Math.round(ms / 60000) + 'm' : Math.floor(ms / 3600000) + 'h' + String(Math.round(ms % 3600000 / 60000)).padStart(2, '0');
 const kfmt = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1000 ? Math.round(n / 1000) + 'k' : String(n || 0);
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function drawFoot() {
   const t = now();
   const ls = [...lanes.values()].filter((l) => l.last).sort((a, b) => b.last - a.last).slice(0, 5);
-  const clock = new Date(t).toTimeString().slice(0, 8) + (replay ? '  replay x' + speed : '  live') + '  ' + lanes.size + ' forras';
-  foot.innerHTML = '<div class="row">' + esc(clock) + '</div>' + ls.map((l) => {
+  const clock = new Date(t).toTimeString().slice(0, 8) + (replay ? '  replay x' + speed : '  live') + '  ' + lanes.size + ' forr\u00e1s';
+  const legend = '<div class="row leg">' + LivingCore.LEGEND.map(([c, t]) => '<b>' + esc(c) + '</b>' + esc(t)).join(' &nbsp;') + '</div>';
+  foot.innerHTML = '<div class="row">' + esc(clock) + '</div>' + legend + ls.map((l) => {
     const age = t - l.last, mood = age < 90000 ? 'alive' : age < 600000 ? 'quiet' : 'still';
     const [r, g, b] = l.hue == null ? [90, 90, 90] : LivingCore.hsv(l.hue, 0.75, 1);   // grey: no column yet
     const meter = l.ctx ? ' &middot; ctx ' + kfmt(l.ctx) + ' &middot; out ' + kfmt(l.out) : '';
@@ -96,7 +111,7 @@ let lastTap = 0;
 addEventListener('click', () => {
   const t = Date.now();
   if (t - lastTap < 350 && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
-  else foot.classList.toggle('off');
+  else { foot.classList.toggle('off'); labelsEl.classList.toggle('off', foot.classList.contains('off')); }
   lastTap = t;
 });
 // keep the screen on where the browser allows it (needs https on most phones; quietly skipped otherwise)

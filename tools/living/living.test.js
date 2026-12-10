@@ -41,5 +41,58 @@ test('a failure scars red', () => {
   const f = Core.createField(30, 30, rng(4));
   f.inject({ last: 0 }, 'fail', 12345);
   let red = 0; for (let i = 0; i < 900; i++) { const c = f.colorAt(i); if (c[0] > 120 && c[1] < 60) red++; }
-  assert.ok(red > 20, 'red pixels: ' + red);
+  assert.ok(red >= 5, 'red pixels: ' + red);         // the X sign (13 cells, part may fall off the edge)
+});
+
+// ---- P1 + P2: the map (terrain) and the signs ----
+const MapLib = require('./map.js');
+const MAP = {
+  format: 'vrg-living-map', version: 1, islands: [
+    { name: 'Repo', kind: 'repo', root: 'H:\\VRG\\Full\\Repo', w: 900,
+      dirs: [{ p: 'src', d: 1, r: [0, 0, 0.6, 1], t: 'c' }, { p: 'docs', d: 1, r: [0.6, 0, 0.4, 1], t: 'd' }],
+      files: [[0.05, 0.05, 0.5, 0.9, 'c'], [0.65, 0.05, 0.3, 0.9, 'd']], index: { 'src/a.js': 0, 'docs/b.md': 1 } },
+    { name: 'Egyeb', kind: 'other', root: null, w: 0, dirs: [], files: [], index: {} },
+  ],
+};
+
+test('the map: islands with walls in a sea; nothing lands in the sea', () => {
+  const f = Core.createField(80, 50, rng(5));
+  f.setMap(MapLib.hydrate(JSON.parse(JSON.stringify(MAP))));
+  assert.ok(f.islands[0] && f.islands[1], 'both islands placed');
+  assert.ok(f.islands[0].w * f.islands[0].h > f.islands[1].w * f.islands[1].h, 'the repo is the bigger island');
+  assert.strictEqual(f.asciiAt(0), ' ', 'the corner is sea');
+  let walls = 0; for (let i = 0; i < f.W * f.H; i++) if (f.asciiAt(i) === '|') walls++;
+  assert.ok(walls > 50, 'district and island walls: ' + walls);
+  const names = f.labels().map((l) => l.text);
+  assert.ok(names.includes('Repo') && names.includes('src'), 'labels: ' + names.join(','));
+});
+
+test('a commit plants a beehive that outlives the weather', () => {
+  const f = Core.createField(80, 50, rng(6));
+  f.setMap(MapLib.hydrate(JSON.parse(JSON.stringify(MAP))));
+  const lane = { last: 1 };
+  f.inject(lane, 'commit', { i: 0, u: 0.3, v: 0.5 });
+  assert.strictEqual(f.lifeCount(), 6, 'a beehive is six cells');
+  for (let k = 0; k < 400; k++) f.step();
+  assert.strictEqual(f.lifeCount(), 6, 'still life holds: ' + f.lifeCount());
+  f.inject(lane, 'pass', { i: 0, u: 0.7, v: 0.5 });
+  assert.strictEqual(f.lifeCount(), 10, 'plus a block');
+});
+
+test('the locator: file, folder, worktree, elsewhere', () => {
+  const loc = MapLib.createLocator(MapLib.hydrate(JSON.parse(JSON.stringify(MAP))));
+  const a = loc('H:\\VRG\\Full\\Repo\\src\\a.js');
+  assert.strictEqual(a.i, 0); assert.ok(a.u >= 0.05 && a.u <= 0.55, 'inside its building: ' + a.u);
+  const b = loc('h:/VRG/Full/Repo/.claude/worktrees/x/docs/b.md');
+  assert.strictEqual(b.i, 0); assert.ok(b.u >= 0.65, 'a worktree file lands on its repo file: ' + b.u);
+  const c = loc('/h/VRG/Full/Repo/docs');
+  assert.strictEqual(c.i, 0); assert.ok(c.u >= 0.6, 'a folder lands in its district: ' + c.u);
+  assert.strictEqual(loc('C:\\elsewhere\\x.txt').i, 1, 'outside the work set: Egyeb');
+});
+
+test('the phone map carries no paths', () => {
+  const p = MapLib.forPhone(MapLib.hydrate(JSON.parse(JSON.stringify(MAP))), false);
+  const s = JSON.stringify(p);
+  assert.ok(!/Full|Repo|src|docs/.test(s), s.slice(0, 200));
+  assert.strictEqual(p.format, 'vrg-living-map');
 });

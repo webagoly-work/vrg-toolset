@@ -1,16 +1,21 @@
 // core.js - the living console's automaton, shared by the terminal watcher (living.js) and the phone page (phone.html).
-// No I/O, no rendering target: a field of W x H pixels, events go in, colours come out. Runs in Node and in a browser
-// (window.LivingCore). Our own code; ASCII source.
+// No I/O, no rendering target: a field of W x H pixels, a map (optional), events in, colours and labels out. Runs in Node
+// and in a browser (window.LivingCore). Our own code; ASCII source (Hungarian text as \u escapes).
 //
-// Three layers per pixel, each with a near-empty rule:
-//   E  energy: spreads to the 8 neighbours and leaks away (half-life ~10 s at 10 fps). Only events pour it in.
+// Chaos (the weather), each layer with a near-empty rule:
+//   E  energy: spreads to the 8 neighbours and leaks away. Only events pour it in.
 //   S  cyclic state (Griffeath): a cell with energy steps to the next state when a neighbour is one ahead -> shimmer.
-//   C  colour as a heritable trait (after Phluxel's rule, r/cellular_automata): an empty cell with energy and a living
-//      neighbour comes alive (~9% a step, scaled by energy) with the MEAN colour of its living neighbours plus a
-//      zero-mean mutation; a living cell starved of energy dies back to black (Evochora's "a lineage lasts as long
-//      as it finds energy"). Each source seeds its own colour, so its lineage drifts and seams form where two meet.
+//   C  colour as a heritable trait (after Phluxel's rule): an empty cell with energy and a living neighbour comes alive
+//      with the MEAN colour of its living neighbours plus a zero-mean mutation; starved of energy it dies (Evochora).
 //   Scar: an error or a failed part marks red; it heals slowly.
-// Columns: a source gets a column of its own at its first event; past MAX_SLOTS the longest-silent one gives it up.
+// Order (the terrain, P1; tools/living/map.js): every work folder is an island laid out like Kodvaros. The rules stay the
+//   same everywhere, only their settings change with the ground: how well energy conducts (Cond), how readily life takes
+//   root (Fert), how fast it dies (Die), how fast energy leaks (Leak). Code is fertile, docs are sand (grows, crumbles),
+//   tests are firm, generated files are rock; folder walls (with a door in each side) block life, the sea between the
+//   islands holds nothing. The terrain is drawn faintly, so the map stays readable when everything is quiet.
+// Signs (P2): each kind of event stamps its own shape (edit +, read o, command >, failure x), and a passed part, a commit
+//   or a start plants a Game-of-Life pattern (block, beehive, blinker) in a layer of its own (O), which Conway's rules keep
+//   alive by themselves until wear breaks it: what held stays visible.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.LivingCore = factory();
@@ -18,33 +23,156 @@
   'use strict';
   const N_STATES = 8;
   const MAX_SLOTS = 6;
-  // radius, energy, spores (share of the blob seeded alive with the source colour), scar
-  const KIND = {
-    read: [1, 0.25, 0.1, 0], think: [1, 0.15, 0, 0], text: [1, 0.3, 0.2, 0], tool: [2, 0.4, 0.2, 0], cmd: [2, 0.5, 0.3, 0],
-    edit: [3, 0.9, 0.5, 0], spawn: [3, 0.7, 0.4, 0], start: [4, 0.8, 0.6, 0], git: [3, 0.6, 0.4, 0],
-    commit: [6, 1.0, 0.8, 0], pass: [6, 1.0, 0.8, 0], error: [2, 0.3, 0, 0.7], fail: [6, 0.2, 0, 1], wait: [3, 0.1, 0, 0.3],
-  };
+  const LIFE_EVERY = 5;                       // the Life layer steps every 5th frame (2 Hz at 10 fps)
+  const RAMP = ' .:-=+*#%@';
 
   const hash = (s) => { s = String(s); let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   function hsv(h, s, v) {
     const f = (n) => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
     return [f(5), f(3), f(1)].map((c) => Math.round(c * 255));
   }
-  const mutate = (rnd) => (rnd() + rnd() - 1) * 28;          // zero-mean (a biased mutation washes the colour out)
+  const mutate = (rnd) => (rnd() + rnd() - 1) * 28;
   const clampC = (v) => v < 45 ? 45 : v > 255 ? 255 : v;
 
-  // a field; lanes are plain objects ({ last, hue, ... }) owned by the caller, the field only assigns them a column + hue
+  // ---- ground types ----
+  //            Cond  Fert  Die   Leak    base colour (faint)
+  const GROUND = {
+    c: [1, 1.6, 1, 0.993, [26, 20, 6]],          // code: fertile
+    d: [1, 1.0, 3, 0.990, [6, 22, 19]],          // docs: sand, grows then crumbles
+    t: [1, 0.8, 0.25, 0.996, [9, 15, 30]],      // tests: firm, patterns hold
+    g: [0.5, 0.1, 2, 0.985, [17, 17, 17]],       // generated: rock
+    x: [1, 0.7, 1, 0.993, [18, 11, 23]],         // data / other
+    s: [1, 0.5, 1.2, 0.993, [10, 10, 13]],       // street (inside an island, between buildings)
+  };
+  const WALL = [[60, 60, 72], [44, 44, 54], [28, 28, 36]];   // island edge, district, sub-district
+
+  // ---- signs: shapes (cell offsets) ----
+  const ring = (r) => { const o = []; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (Math.round(Math.sqrt(x * x + y * y)) === r) o.push([x, y]); return o; };
+  const SHAPE = {
+    plus: [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2]],
+    ring2: ring(2), ring3: ring(3),
+    arrow: [[-2, 0], [-1, 0], [0, 0], [1, 0], [2, 0], [1, -1], [1, 1], [0, -2], [0, 2]],
+    xs: [[0, 0], [1, 1], [-1, -1], [1, -1], [-1, 1]],
+    xl: [[0, 0], [1, 1], [2, 2], [3, 3], [-1, -1], [-2, -2], [-3, -3], [1, -1], [2, -2], [3, -3], [-1, 1], [-2, 2], [-3, 3]],
+    dot: [[0, 0]],
+  };
+  // Life patterns (O layer): 1 block = a passed part / test, 2 beehive = a commit, 3 blinker = something started, running
+  const LIFE = { 1: [[0, 0], [1, 0], [0, 1], [1, 1]], 2: [[0, -1], [1, -1], [-1, 0], [2, 0], [0, 1], [1, 1]], 3: [[-1, 0], [0, 0], [1, 0]] };
+  const LIFE_RGB = { 1: [200, 255, 200], 2: [255, 210, 110], 3: [150, 220, 255] };
+  // kind -> shape, energy on the shape, spore chance on the shape, scar, halo radius, halo energy, life pattern
+  const KIND = {
+    edit: ['plus', 0.9, 1, 0, 2, 0.5, 0], read: ['ring2', 0.3, 0.4, 0, 0, 0, 0], cmd: ['arrow', 0.7, 0.8, 0, 1, 0.3, 0],
+    spawn: ['ring3', 0.7, 0.8, 0, 0, 0, 0], think: ['dot', 0.2, 0, 0, 1, 0.15, 0], text: ['dot', 0.4, 0.5, 0, 1, 0.3, 0],
+    tool: ['dot', 0.4, 0.5, 0, 1, 0.3, 0], start: ['dot', 0.6, 0.3, 0, 3, 0.6, 3], git: ['dot', 0.6, 0.3, 0, 3, 0.5, 3],
+    pass: ['dot', 0.9, 0.5, 0, 4, 0.9, 1], commit: ['dot', 1, 0.6, 0, 5, 1, 2], error: ['xs', 0.3, 0, 0.8, 0, 0, 0],
+    fail: ['xl', 0.1, 0, 1, 2, 0.1, 0], wait: ['ring2', 0.1, 0, 0.3, 0, 0, 0],
+  };
+  // the legend, in Hungarian (the Founder's choice): sign, meaning
+  const LEGEND = [['+', 'szerkeszt\u00e9s'], ['o', 'olvas\u00e1s'], ['>', 'parancs'], ['\u25aa', 'k\u00e9sz r\u00e9sz / teszt'],
+    ['\u2b21', 'commit'], ['~', 'fut'], ['x', 'hiba']];
+  const GROUND_NAMES = { c: 'k\u00f3d', d: 'dokumentum', t: 'teszt', g: 'gener\u00e1lt', x: 'adat' };
+
+  // Bruls/Huizing/van Wijk squarify (as Kodvaros's 02-layout.js), for fitting the islands to the screen
+  function squarify(items, x, y, w, h, place) {
+    const total = items.reduce((s, it) => s + it.w, 0);
+    if (!total || w <= 0 || h <= 0) return;
+    const k = (w * h) / total;
+    let rest = items.map((it) => ({ it, a: it.w * k }));
+    const worst = (row, s) => { let sum = 0, mx = 0, mn = Infinity; for (const r of row) { sum += r.a; mx = Math.max(mx, r.a); mn = Math.min(mn, r.a); } return Math.max((s * s * mx) / (sum * sum), (sum * sum) / (s * s * mn)); };
+    while (rest.length) {
+      const s = Math.min(w, h);
+      let n = 1, best = worst(rest.slice(0, 1), s);
+      while (n < rest.length) { const t = worst(rest.slice(0, n + 1), s); if (t > best) break; best = t; n++; }
+      const row = rest.slice(0, n), ra = row.reduce((a, r) => a + r.a, 0);
+      if (w >= h) { const cw = ra / h; let yy = y; for (const r of row) { const rh = r.a / cw; place(r.it, x, yy, cw, rh); yy += rh; } x += cw; w -= cw; }
+      else { const rh = ra / w; let xx = x; for (const r of row) { const rw = r.a / rh; place(r.it, xx, y, rw, rh); xx += rw; } y += rh; h -= rh; }
+      rest = rest.slice(n);
+    }
+  }
+
   function createField(w, h, rnd) {
     rnd = rnd || Math.random;
-    const f = { W: 0, H: 0, slots: [] };
-    let S, E, Scar, R, G, B, Live, S2, E2, R2, G2, B2, L2;
+    const f = { W: 0, H: 0, slots: [], map: null, islands: [] };
+    let S, E, Scar, R, G, B, Live, O, S2, E2, R2, G2, B2, L2, O2;
+    let Cond, Fert, Die, Leak, Base, Wall;
+    let frame = 0;
+
     f.resize = function (w2, h2) {
       f.W = w2; f.H = h2; const n = w2 * h2;
       S = new Uint8Array(n); E = new Float32Array(n); Scar = new Float32Array(n);
-      R = new Float32Array(n); G = new Float32Array(n); B = new Float32Array(n); Live = new Uint8Array(n);
-      S2 = new Uint8Array(n); E2 = new Float32Array(n); R2 = new Float32Array(n); G2 = new Float32Array(n); B2 = new Float32Array(n); L2 = new Uint8Array(n);
+      R = new Float32Array(n); G = new Float32Array(n); B = new Float32Array(n); Live = new Uint8Array(n); O = new Uint8Array(n);
+      S2 = new Uint8Array(n); E2 = new Float32Array(n); R2 = new Float32Array(n); G2 = new Float32Array(n); B2 = new Float32Array(n);
+      L2 = new Uint8Array(n); O2 = new Uint8Array(n);
+      Cond = new Float32Array(n); Fert = new Float32Array(n); Die = new Float32Array(n); Leak = new Float32Array(n);
+      Base = new Uint8Array(n * 3); Wall = new Uint8Array(n);
       for (let i = 0; i < n; i++) S[i] = (rnd() * N_STATES) | 0;
+      terrain();
     };
+
+    // ---- the terrain from the map (or a plain field without one) ----
+    function setCell(i, g) { Cond[i] = g[0]; Fert[i] = g[1]; Die[i] = g[2]; Leak[i] = g[3]; Base[i * 3] = g[4][0]; Base[i * 3 + 1] = g[4][1]; Base[i * 3 + 2] = g[4][2]; Wall[i] = 0; }
+    function wallCell(i, level) { Cond[i] = 0.08; Fert[i] = 0; Die[i] = 4; Leak[i] = 0.99; const c = WALL[level]; Base[i * 3] = c[0]; Base[i * 3 + 1] = c[1]; Base[i * 3 + 2] = c[2]; Wall[i] = level + 1; }
+    function terrain() {
+      const W = f.W, H = f.H, n = W * H;
+      f.islands = [];
+      if (!f.map) { for (let i = 0; i < n; i++) { Cond[i] = 1; Fert[i] = 1; Die[i] = 1; Leak[i] = 0.993; Wall[i] = 0; } Base.fill(0); return; }
+      for (let i = 0; i < n; i++) { Cond[i] = 0; Fert[i] = 0; Die[i] = 5; Leak[i] = 0.9; Wall[i] = 0; }   // the sea
+      Base.fill(0);
+      const isl = f.map.islands;
+      const raw = isl.map((s) => Math.sqrt(Math.max(0, s.w || 0)));
+      const total = raw.reduce((a, b) => a + b, 0) || 1;
+      const items = isl.map((s, k) => ({ k, w: Math.max(raw[k], total * (s.kind === 'other' ? 0.05 : 0.04)) }));
+      const rects = [];
+      squarify(items, 1, 1, W - 2, H - 2, (it, x, y, w2, h2) => { rects[it.k] = { x: Math.round(x), y: Math.round(y), w: Math.max(3, Math.round(x + w2) - Math.round(x)), h: Math.max(3, Math.round(y + h2) - Math.round(y)) }; });
+      isl.forEach((s, k) => {
+        const r0 = rects[k]; if (!r0) return;
+        const R0 = { x: r0.x + 1, y: r0.y + 1, w: Math.max(2, r0.w - 2), h: Math.max(2, r0.h - 2) };   // a cell of sea around each island
+        f.islands[k] = R0;
+        const cell = (x, y) => (x >= 0 && y >= 0 && x < W && y < H) ? y * W + x : -1;
+        for (let y = R0.y; y < R0.y + R0.h; y++) for (let x = R0.x; x < R0.x + R0.w; x++) { const i = cell(x, y); if (i >= 0) setCell(i, GROUND.s); }
+        const box = (r) => {
+          const x0 = R0.x + Math.floor(r[0] * R0.w), y0 = R0.y + Math.floor(r[1] * R0.h);
+          const x1 = Math.max(x0, R0.x + Math.ceil((r[0] + r[2]) * R0.w) - 1), y1 = Math.max(y0, R0.y + Math.ceil((r[1] + r[3]) * R0.h) - 1);
+          return [x0, y0, x1, y1];
+        };
+        for (const fl of s.files || []) {
+          const [x0, y0, x1, y1] = box(fl); const g = GROUND[fl[4]] || GROUND.x;
+          for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = cell(x, y); if (i >= 0) setCell(i, g); }
+        }
+        // walls: districts (depth 1) and sub-districts (depth 2), a door in the middle of each side; the island's own edge has none
+        const outline = (x0, y0, x1, y1, level, doors) => {
+          const mx = (x0 + x1) >> 1, my = (y0 + y1) >> 1;
+          for (let x = x0; x <= x1; x++) for (const y of [y0, y1]) { if (doors && Math.abs(x - mx) <= 1 && x1 - x0 > 4) continue; const i = cell(x, y); if (i >= 0) wallCell(i, level); }
+          for (let y = y0; y <= y1; y++) for (const x of [x0, x1]) { if (doors && Math.abs(y - my) <= 1 && y1 - y0 > 4) continue; const i = cell(x, y); if (i >= 0) wallCell(i, level); }
+        };
+        for (const d of s.dirs || []) {
+          if (d.d > 2) continue;
+          const [x0, y0, x1, y1] = box(d.r);
+          if (x1 - x0 < 3 || y1 - y0 < 3) continue;
+          outline(x0, y0, x1, y1, d.d, true);
+        }
+        outline(R0.x - 1, R0.y - 1, R0.x + R0.w, R0.y + R0.h, 0, false);
+      });
+    }
+    f.setMap = function (map) { f.map = map && Array.isArray(map.islands) && map.islands.length ? map : null; terrain(); O.fill(0); };
+
+    // labels to draw on top: islands, then the districts big enough to carry their name
+    f.labels = function () {
+      const out = [];
+      if (!f.map) return out;
+      f.map.islands.forEach((s, k) => {
+        const R0 = f.islands[k]; if (!R0 || !s.name) return;
+        out.push({ x: R0.x, y: R0.y, w: R0.w, text: s.name, level: 0 });
+        for (const d of s.dirs || []) {
+          if (d.d !== 1 || !d.p) continue;
+          const x0 = R0.x + Math.floor(d.r[0] * R0.w), y0 = R0.y + Math.floor(d.r[1] * R0.h), ww = Math.floor(d.r[2] * R0.w), hh = Math.floor(d.r[3] * R0.h);
+          const name = d.p.split('/').pop();
+          if (ww >= name.length + 2 && hh >= 6) out.push({ x: x0 + 1, y: y0 + 2, w: ww - 2, text: name, level: 1 });
+        }
+      });
+      return out;
+    };
+
     f.slotOf = function (l) {
       const slots = f.slots;
       let k = slots.indexOf(l); if (k >= 0) return k;
@@ -53,69 +181,130 @@
       slots[k] = l; l.hue = (k * 360 / MAX_SLOTS + 20) % 360;
       return k;
     };
-    // lane: the source object; kind: a KIND key; spotHash: a number (the same file always lands on the same spot)
-    f.inject = function (lane, kind, spotHash) {
+
+    // where an event lands: pos {i, u, v} on the map, or a number (a hash) for the plain field's columns
+    function spot(lane, pos) {
       const W = f.W, H = f.H;
-      const [r, en, spore, sc] = KIND[kind] || KIND.tool;
-      const slot = f.slotOf(lane); const n = Math.max(1, f.slots.length); const lw = W / n;
-      const hh = spotHash >>> 0;
-      const cx = Math.floor(slot * lw + lw * 0.15 + (hh % 1000) / 1000 * lw * 0.7);
-      const cy = Math.floor(((hh >>> 10) % 1000) / 1000 * H);
-      const [lr, lg, lb] = hsv(lane.hue, 0.75, 1);
-      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-        if (dx * dx + dy * dy > r * r + 1) continue;
-        const x = (cx + dx + W) % W, y = (cy + dy + H) % H, i = y * W + x;
-        E[i] += en * (1 - E[i]) * 0.6;                            // saturating: a busy spot stays bright, not white
-        if (spore && rnd() < spore) { Live[i] = 1; R[i] = clampC(lr + mutate(rnd)); G[i] = clampC(lg + mutate(rnd)); B[i] = clampC(lb + mutate(rnd)); S[i] = (rnd() * N_STATES) | 0; }
-        if (sc) Scar[i] = Math.min(1, Scar[i] + sc);
+      const slot = f.slotOf(lane);
+      if (pos && typeof pos === 'object' && f.map && f.islands[pos.i]) {
+        const R0 = f.islands[pos.i];
+        return [R0.x + Math.min(R0.w - 1, Math.floor(pos.u * R0.w)), R0.y + Math.min(R0.h - 1, Math.floor(pos.v * R0.h))];
       }
+      const hh = (typeof pos === 'number' ? pos : hash(String(pos))) >>> 0;
+      const n = Math.max(1, f.slots.length); const lw = W / n;
+      return [Math.floor(slot * lw + lw * 0.15 + (hh % 1000) / 1000 * lw * 0.7), Math.floor(((hh >>> 10) % 1000) / 1000 * H)];
+    }
+    function plantLife(cx, cy, code) {
+      const W = f.W, H = f.H, pat = LIFE[code];
+      const tries = [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [4, 4], [-4, -4], [4, -4], [-4, 4]];
+      for (const [ox, oy] of tries) {
+        const x = cx + ox, y = cy + oy;
+        let free = true;
+        for (let dy = -2; dy <= 3 && free; dy++) for (let dx = -2; dx <= 3 && free; dx++) {
+          const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) { free = false; break; }
+          const i = yy * W + xx; if (O[i] || Wall[i] || (f.map && Cond[i] === 0)) free = false;
+        }
+        if (!free) continue;
+        for (const [dx, dy] of pat) O[(y + dy) * W + (x + dx)] = code;
+        return true;
+      }
+      return false;
+    }
+    f.inject = function (lane, kind, pos) {
+      const W = f.W, H = f.H;
+      const [shape, en, spore, sc, hr, he, life] = KIND[kind] || KIND.tool;
+      const [cx, cy] = spot(lane, pos);
+      const [lr, lg, lb] = hsv(lane.hue, 0.75, 1);
+      const touch = (x, y, e, sp, scar) => {
+        if (x < 0 || y < 0 || x >= W || y >= H) return;
+        const i = y * W + x;
+        if (f.map && Cond[i] === 0) return;                         // nothing lands in the sea
+        E[i] += e * (1 - E[i]) * 0.6;
+        if (sp && !Wall[i] && rnd() < sp) { Live[i] = 1; R[i] = clampC(lr + mutate(rnd)); G[i] = clampC(lg + mutate(rnd)); B[i] = clampC(lb + mutate(rnd)); S[i] = (rnd() * N_STATES) | 0; }
+        if (scar) Scar[i] = Math.min(1, Scar[i] + scar);
+      };
+      if (hr) for (let dy = -hr; dy <= hr; dy++) for (let dx = -hr; dx <= hr; dx++) if (dx * dx + dy * dy <= hr * hr + 1) touch(cx + dx, cy + dy, he, life ? spore * 0.5 : 0, 0);
+      for (const [dx, dy] of SHAPE[shape]) touch(cx + dx, cy + dy, en, spore, sc);
+      if (life) plantLife(cx, cy, life);
     };
+
+    function lifeStep() {
+      const W = f.W, H = f.H;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const i = y * W + x;
+        let n = 0, code = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const xx = (x + dx + W) % W, yy = (y + dy + H) % H, k = yy * W + xx;
+          if (O[k]) { n++; code = code || O[k]; }
+        }
+        let o = O[i];
+        if (o) o = (n === 2 || n === 3) && rnd() > 0.0003 ? o : 0;      // Conway's survival, plus slow wear
+        else o = n === 3 && !Wall[i] && Fert[i] > 0 ? code : 0;           // a birth needs open ground
+        O2[i] = o;
+      }
+      [O, O2] = [O2, O];
+    }
+
     f.step = function () {
       const W = f.W, H = f.H;
       for (let y = 0; y < H; y++) {
         const ym = ((y - 1 + H) % H) * W, y0 = y * W, yp = ((y + 1) % H) * W;
         for (let x = 0; x < W; x++) {
           const xm = (x - 1 + W) % W, xp = (x + 1) % W, i = y0 + x;
-          const nb0 = ym + xm, nb1 = ym + x, nb2 = ym + xp, nb3 = y0 + xm, nb4 = y0 + xp, nb5 = yp + xm, nb6 = yp + x, nb7 = yp + xp;
-          let sum = 0, ahead = 0, live = 0, pr = 0, pg = 0, pb = 0; const nxt = (S[i] + 1) % N_STATES;
-          for (const k of [nb0, nb1, nb2, nb3, nb4, nb5, nb6, nb7]) { sum += E[k]; if (S[k] === nxt) ahead++; if (Live[k]) { live++; pr += R[k]; pg += G[k]; pb += B[k]; } }
-          const e = E[i];
-          E2[i] = (e * 0.55 + (sum / 8) * 0.45) * 0.993;
+          const nb = [ym + xm, ym + x, ym + xp, y0 + xm, y0 + xp, yp + xm, yp + x, yp + xp];
+          const e = E[i], ci = Cond[i];
+          let flow = 0, ahead = 0, live = 0, pr = 0, pg = 0, pb = 0; const nxt = (S[i] + 1) % N_STATES;
+          for (const k of nb) {
+            flow += Cond[k] * (E[k] - e);
+            if (S[k] === nxt) ahead++;
+            if (Live[k] && !Wall[k]) { live++; pr += R[k]; pg += G[k]; pb += B[k]; }
+          }
+          E2[i] = Math.max(0, (e + 0.45 * ci * flow / 8) * Leak[i]);
           S2[i] = (e > 0.06 && ahead >= 1 && rnd() < e * 1.6) ? nxt : S[i];
-          if (Live[i]) {                                              // starve: dies when its energy is gone
-            L2[i] = (e < 0.03 && rnd() < 0.02) ? 0 : 1; R2[i] = R[i]; G2[i] = G[i]; B2[i] = B[i];
-          } else if (live && e > 0.05 && rnd() < 0.09 * Math.min(1, e * 2)) {   // colonise: inherit the mean + mutation
+          if (Live[i]) {
+            const dies = (e < 0.03 && rnd() < 0.02 * Die[i]) || (Die[i] > 1 && rnd() < 0.0015 * (Die[i] - 1));
+            L2[i] = dies ? 0 : 1; R2[i] = R[i]; G2[i] = G[i]; B2[i] = B[i];
+          } else if (live && e > 0.05 && Fert[i] > 0 && rnd() < 0.09 * Math.min(1, e * 2) * Fert[i]) {
             L2[i] = 1; R2[i] = clampC(pr / live + mutate(rnd)); G2[i] = clampC(pg / live + mutate(rnd)); B2[i] = clampC(pb / live + mutate(rnd));
           } else { L2[i] = 0; }
           Scar[i] *= 0.9993;
         }
       }
       [S, S2] = [S2, S]; [E, E2] = [E2, E]; [R, R2] = [R2, R]; [G, G2] = [G2, G]; [B, B2] = [B2, B]; [Live, L2] = [L2, Live];
+      if (++frame % LIFE_EVERY === 0) lifeStep();
     };
+
     // colour of pixel i as [r, g, b], quantised to 5 bits a channel (fewer redraws in a terminal)
     f.colorAt = function (i) {
       const e = E[i], sc = Scar[i];
-      let r = 0, g = 0, b = 0;
-      if (Live[i]) {
+      let r, g, b;
+      if (O[i]) { const c = LIFE_RGB[O[i]] || LIFE_RGB[1]; r = c[0]; g = c[1]; b = c[2]; }
+      else if (Live[i]) {
         const v = 0.18 + 0.82 * Math.pow(Math.min(1, e * 1.5), 0.5) * (0.8 + 0.2 * Math.sin(S[i] * Math.PI * 2 / N_STATES));
         r = R[i] * v; g = G[i] * v; b = B[i] * v;
-      } else { const v = Math.min(40, e * 60); r = g = b = v; }    // energy with nothing living on it: a faint grey haze
-      if (sc > 0.02) { r = r * (1 - sc) + 200 * sc; g = g * (1 - sc); b = b * (1 - sc) + 20 * sc; }
+      } else {
+        const v = Math.min(40, e * 60);                                // energy with nothing living on it: a faint haze
+        r = Math.max(Base[i * 3], v); g = Math.max(Base[i * 3 + 1], v); b = Math.max(Base[i * 3 + 2], v);
+      }
+      if (sc > 0.02 && !O[i]) { r = r * (1 - sc) + 200 * sc; g = g * (1 - sc); b = b * (1 - sc) + 20 * sc; }
       return [Math.round(r) & 0xf8, Math.round(g) & 0xf8, Math.round(b) & 0xf8];
     };
-    // the whole field into an RGBA buffer (a canvas ImageData's data)
     f.paint = function (rgba) {
       for (let i = 0, n = f.W * f.H; i < n; i++) { const c = f.colorAt(i); rgba[i * 4] = c[0]; rgba[i * 4 + 1] = c[1]; rgba[i * 4 + 2] = c[2]; rgba[i * 4 + 3] = 255; }
     };
     f.asciiAt = function (i) {
+      if (O[i]) return O[i] === 2 ? 'O' : O[i] === 3 ? '~' : '#';
       if (Scar[i] > 0.2 && Scar[i] > E[i]) return 'x';
-      const v = Live[i] ? 0.2 + 0.8 * Math.min(1, E[i] * 1.5) : Math.min(0.15, E[i]);
-      return RAMP[Math.min(RAMP.length - 1, Math.floor(v * RAMP.length))];
+      if (Live[i]) return RAMP[Math.min(RAMP.length - 1, 2 + Math.floor(Math.min(1, E[i] * 1.5) * (RAMP.length - 3)))];
+      if (Wall[i]) return Wall[i] === 1 ? '|' : ':';
+      if (f.map && Cond[i] === 0) return ' ';
+      return E[i] > 0.1 ? '.' : ' ';
     };
+    f.lifeCount = function () { let n = 0; for (let i = 0; i < f.W * f.H; i++) if (O[i]) n++; return n; };
     f.resize(w, h);
     return f;
   }
-  const RAMP = ' .:-=+*#%@';
 
-  return { createField, hash, hsv, KIND, N_STATES, MAX_SLOTS, RAMP };
+  return { createField, hash, hsv, KIND, N_STATES, MAX_SLOTS, RAMP, LEGEND, GROUND, GROUND_NAMES, LIFE_RGB };
 }));

@@ -132,3 +132,12 @@ phone   browser: http://<pc>:47291/p/8822/?vrg_t=<pass>  ->  the relay's proxy (
 - [ ] With the relay started without `--ports`, the chip says why it cannot open.
 - [ ] Left open during a Claude session: the session's colour grows while it works and fades when it stops.
 - [ ] Without a relay (Wi-Fi off), the chip asks for a paired relay.
+
+## The map on the phone (P1 + P2, 2026-12-10)
+
+The stream now opens with a `{ map }` message (`vrg-living-map` v1, from `tools/living/map.js`): the islands, their districts
+(depth 1-3) and buildings as rectangles in each island's unit square, with a ground type per building. Each event carries
+`p: [island, u, v]`, where it happened on the map. **No real path travels:** the folder roots stay on the PC, and with
+`--no-labels` the island and district names are left out too (the phone then draws the shapes without names). A page that
+gets no map (an older server) places events by hash, as before. The legend (Hungarian) is the footer's second row;
+a tap hides the footer and the names together.
