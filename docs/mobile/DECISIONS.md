@@ -1216,6 +1216,16 @@ options as well (the user answers like "A, A, B"), and the answer is recorded he
 
 ## Open (to ask when the WP that needs them starts)
 
+- **D-199 · Önvezérlés signals (M76 K6), open since 2026-12-10.** **A** thin border only while engaged, plus one
+  corner badge (the user picks the corner) that is the only touchable part. **B** a faint border always visible
+  while the service runs, plus the badge. **C** a bar along one edge only (the one nearest the hand), plus the badge.
+  Recommended **A**: nothing on screen while dormant, and the corner is always in the same place.
+- **D-200 · Önvezérlés engage (M76 K6), open since 2026-12-10.** **A** hold an open palm 0.8 s to engage, dormant after
+  10 s without a hand, fist 1.5 s = pause. **B** always engaged while the service runs. **C** only while a volume key is
+  held. Recommended **A**, with C as an option in settings.
+- **D-201 · Önvezérlés pointing (M76 K6), open since 2026-12-10.** **A** an on-screen cursor plus pinch to tap (like a
+  mouse). **B** no cursor: swipes, scroll and system actions only (simpler and the most robust, but cannot tap a
+  button). **C** both, B by default and the cursor appearing on POINT. Recommended **C**.
 - **D-198 · Where the unified controller lives (M76 K2–K3), open since 2026-12-10.** **A** Légegér itself becomes the
   controller: its deck gets a source strip (Pad · Giro · Kamera) and the camera panel; the tile keeps its place, maybe
   renamed Vezérlő. **B** a new Kézjel tile with its own screen that drives Légegér's sinks through the kit (as Képernyő
