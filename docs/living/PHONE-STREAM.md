@@ -15,7 +15,7 @@ There are three ways to reach the phone. They share one server (`living.js --ser
 |---|---|---|---|
 | **B** | Same Wi-Fi, straight to the PC | Home / office network only | **Built** |
 | **C** | Cloudflare Tunnel + Access (fallback without the relay) | Anywhere, with a login | Written up below; needs one setup |
-| **A** | VRG Mobile relay, a screen next to the Hajtómű panel | Wherever the relay works | Next |
+| **A** | VRG Mobile relay: Átnézés → Hajtómű → **Élő konzol ›** | Wherever the relay works | **Built** (PC side tested; the APK from Actions) |
 
 ---
 
@@ -96,8 +96,39 @@ and the `?k=` token stays as a second lock.
 
 ---
 
-## A: through the VRG Mobile relay (next)
+## A: through the VRG Mobile relay (built)
 
-The relay already links the paired phone to the PC (`Mobile\mobile.cmd relay`, its trust and pairing in
-`Mobile/trust`). A: a `--living` relay channel that forwards the same event messages, and a read-only screen in the
-app next to the Hajtómű panel that runs `core.js` in a WebView. No new port, no account, the existing pairing.
+The paired relay is the way in: no new port, no account, no token to type.
+
+**On the PC:** run the relay as usual, `Mobile\mobile.cmd relay` (it passes `--ports`, which A needs). Nothing else: the
+relay starts the living console itself (`living.js --serve 8822 --headless --bind 127.0.0.1`) the first time the phone
+asks, and stops it when the relay stops. If the living console already runs (START O > L), the relay uses that one.
+
+**On the phone:** VRG Mobile, Átnézés, **Hajtómű ›**, then **Élő konzol ›**. The page opens full screen in the phone's
+browser, read-only: tap for the session list, double tap for full screen. It is also in the Localhost list as
+"Élő konzol".
+
+How it fits together:
+
+```
+phone   living.open  ->  relay (paired phones only); relay-living.js: is :8822 the living console? no -> start it on 127.0.0.1
+phone   <- living {ok, port, path, proxy:{token}}
+phone   browser: http://<pc>:47291/p/8822/?vrg_t=<pass>  ->  the relay's proxy (302: the pass becomes a cookie)
+        -> 127.0.0.1:8822 with x-vrg-via: relay  ->  living.js lets it in without ?k= (from 127.0.0.1, no cf-* header)
+        <- phone.html, core.js, the event stream (Server-Sent Events, streamed through the proxy)
+```
+
+| Part | Where |
+|---|---|
+| The relay channel | `Planner/projects/varler-planner/tools/relay-living.js`, wired in `phone-relay-server.js` |
+| The relay pass on the living server | `tools/living/living.js`, `viaRelay()` |
+| Phone message rules (+ JVM test) | kit-core `Living.kt`, `LivingTest.kt` |
+| Phone UI | `feature-review` `ReviewFeature`: the chip on the Hajtómű page |
+| Test (Node, real relay) | `node Mobile/tests/relay-living.js` (also in `Mobile\mobile.cmd test`) |
+
+**Phone checks (BETA until they pass):**
+
+- [ ] With the relay running, Hajtómű → Élő konzol opens the canvas, the dot turns green, the list shows tonight's sessions.
+- [ ] With the relay started without `--ports`, the chip says why it cannot open.
+- [ ] Left open during a Claude session: the session's colour grows while it works and fades when it stops.
+- [ ] Without a relay (Wi-Fi off), the chip asks for a paired relay.

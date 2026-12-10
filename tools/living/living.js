@@ -218,6 +218,15 @@ function metaMsg() {
   const ls = laneArr().filter((l) => l.last).map((l) => ({ l: laneId(l), label: LABELS ? l.label : '', last: l.last, kind: l.lastKind, ctx: l.ctx || 0, out: l.out || 0, first: l.first || 0 }));
   return { meta: { now: simNow(), speed: REPLAY ? SPEED : 1, replay: !!REPLAY, lanes: ls } };
 }
+// VRG Mobile reaches this server through its paired relay's /p/8822/ proxy (WP A in docs/living/PHONE-STREAM.md). The relay
+// lets only paired phones through and marks what it forwards with x-vrg-via: relay. Such a request needs no token when it
+// comes from this PC itself and carries no Cloudflare header (a tunnel also connects from this PC, but adds cf-*): a
+// phone on the Wi-Fi cannot fake it, because it does not come from 127.0.0.1.
+function viaRelay(req) {
+  const a = String(req.socket.remoteAddress || '');
+  const local = a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
+  return local && req.headers['x-vrg-via'] === 'relay' && !Object.keys(req.headers).some((h) => h.startsWith('cf-'));
+}
 function startServer() {
   const http = require('http');
   const crypto = require('crypto');
@@ -230,7 +239,7 @@ function startServer() {
   const srv = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://x');
     if (u.pathname === '/core.js') { res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }); return res.end(core); }
-    if (u.searchParams.get('k') !== TOKEN) { res.writeHead(403, { 'content-type': 'text/plain' }); return res.end('403: open the link with its ?k= token\n'); }
+    if (u.searchParams.get('k') !== TOKEN && !viaRelay(req)) { res.writeHead(403, { 'content-type': 'text/plain' }); return res.end('403: open the link with its ?k= token\n'); }
     if (u.pathname === '/') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); return res.end(page); }
     if (u.pathname === '/events') {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache, no-transform', connection: 'keep-alive', 'x-accel-buffering': 'no' });

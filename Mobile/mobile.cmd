@@ -198,6 +198,8 @@ rem Atnezes (WP M74): Node only, port 47388, a temporary review folder
 "%NODE_EXE%" "Mobile\tests\relay-review.js"
 rem Hajtomu (VZ-13): Node only, ports 47386 and 47385, temporary run records, nothing started
 "%NODE_EXE%" "Mobile\tests\relay-driver.js"
+rem Elo konzol (route A): Node only, ports 47384, 47383 and 18822, starts and stops a living server
+"%NODE_EXE%" "Mobile\tests\relay-living.js"
 rem Playwright: portable in Full\tools\playwright, its Chromium in .\browsers (no node_modules in the repo)
 set "PW_DIR=%REPO%\..\tools\playwright"
 if exist "%PW_DIR%\node_modules\playwright" set "NODE_PATH=%PW_DIR%\node_modules"

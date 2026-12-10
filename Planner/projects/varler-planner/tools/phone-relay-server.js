@@ -127,6 +127,9 @@
 //   driver.list -> driver {ok, control, drivers, runs}; driver.status {run} -> driver.status {ok, run}: the run records, read
 //   only, for trusted phones. driver.start {driver, until} -> driver.started; driver.stop {run} -> driver.stopped: OFF unless
 //   --drivers (RELAY_DRIVERS=1); only the drivers in Mobile/catalogue/drivers.json, through tools/driver/control.js.
+// CHANGED 10 Dec — Élő konzol, the living console on the phone (docs/living/PHONE-STREAM.md route A; rules in relay-living.js).
+//   living.open -> living {ok, port, path, started, proxy:{on, token}}: starts tools/living (this PC only) when it is not running
+//   and hands the phone its /p/<port>/ pass; the page then streams through the proxy. Trusted phones only; needs --ports.
 //
 // CHANGED 12 Nov — Claude, Remote Control sessions on this PC from the phone (VRG Mobile, WP M22; rules in relay-claude.js).
 //   * claude.list -> claude {ok, on, folders:[{key,name,hint}], accounts, sessions:[{id,name,folder,account,started,url,alive}]};
@@ -173,6 +176,7 @@ const sys = require('./relay-sys');
 const mezo = require('./relay-mezo');
 const review = require('./relay-review');
 const driverRelay = require('./relay-driver');
+const livingRelay = require('./relay-living');
 
 const DEFAULT_PORT = 47291;
 const MAX_TRIES = 8;                       // 47291..47298
@@ -917,6 +921,12 @@ wss.on('connection', (ws, req) => {
       return;
     }
 
+    if (m && to === 'relay' && m.type === 'living.open') {
+      if (roleOf(ws) !== PHONE) return;
+      onLivingOpen(ws, ip);
+      return;
+    }
+
     if (m && to === 'relay' && DRIVER_TYPES.has(m.type)) {
       if (roleOf(ws) !== PHONE) return;
       onDriverMessage(ws, ip, m.type, (m.payload && typeof m.payload === 'object') ? m.payload : {});
@@ -1213,6 +1223,23 @@ function onDriverMessage(ws, ip, type, p) {
   }
 }
 
+/* ---- Élő konzol: the living console through the proxy (relay-living.js) ---- */
+
+const LIVING = livingRelay.createLiving();
+
+function onLivingOpen(ws, ip) {
+  const answer = payload => { if (ws.readyState === ws.OPEN) ws.send(fromRelay('living', payload)); };
+  if (!isTrusted(ws)) {
+    answer({ ok: false, trusted: false,
+      reason: 'Párosítás kell: a PC-n nyisd meg a http://localhost:' + server.address().port + '/pair oldalt, és olvasd be a QR-t.' });
+    return;
+  }
+  LIVING.open(PORTS, PORTS ? GATE.issue(ws.__pairId) : null).then(r => {
+    console.log(`  [elo] living.open (${ip}): ${r.ok ? (r.started ? 'elinditva' : 'mar fut') : r.reason}`);
+    answer(r);
+  }, err => answer({ ok: false, reason: 'Hiba a relében: ' + err.message }));
+}
+
 /* ---- PC ablakok: the work folders, read-only (relay-files.js has the rules) ---------------- */
 
 const FILES_TYPES = new Set(['files.list', 'files.read', 'files.copy']);
@@ -1343,7 +1370,7 @@ function takeShot(ws, ip, mode) {
   });
 }
 
-process.on('exit', () => { try { fs.rmSync(SHOT_DIR, { recursive: true, force: true }); } catch (e) { } });
+process.on('exit', () => { try { fs.rmSync(SHOT_DIR, { recursive: true, force: true }); } catch (e) { } LIVING.stop(); });
 process.on('SIGINT', () => { SCREEN.close(); process.exit(0); });
 
 /* ---- binding, with a walk to the next free port ------------------------- */
