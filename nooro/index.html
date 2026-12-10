@@ -1300,7 +1300,7 @@ function step(dt){
 const stA=new Float32Array(12),skA=new Float32Array(12),knA=new Float32Array(8),kpA=new Float32Array(4),iA=new Float32Array(15),ghA=new Float32Array(16),dfA=new Float32Array(16),dcA=new Float32Array(16),whH=new Float32Array(12),whM=new Float32Array(27),whO=new Float32Array(12),whP=new Float32Array(3);
 let frames=0,acc=0,last=performance.now(),hudAt=0;
 function frame(now){
- const dt=Math.min(.05,(now-last)/1000);last=now;
+ const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
  step(dt);
  storms.forEach((o,i)=>{stA.set(o.on?[o.p[0],o.p[1],o.p[2],o.r]:[0,-999,0,1],i*4);skA.set(o.on?[o.type,o.I,o.h,o.seed]:[0,0,1,0],i*4);});
  knots.forEach((k,i)=>{knA.set(k.on?[...k.p,k.str]:[0,0,0,0],i*4);kpA.set(k.on?[k.ph,k.R]:[0,1],i*2);});
@@ -1413,7 +1413,7 @@ function hud(){
  $('bDream').setAttribute('aria-pressed',String(dream.on));$('bDream').lastChild.textContent=dream.on?'Wake':'Dream';
  $('dmt').style.width=(Math.min(1,dream.strain)*100).toFixed(1)+'%';
  $('dv').textContent=T-dream.msgT<5?dream.msg:dream.on?(dream.cur&&!dream.cur.collapse?'shaping a thought, cohesion '+Math.round(dream.cur.coh*100)+'%':'dreaming: click the sand to shape a thought'):'awake'+(dream.forms.length?' · '+dream.forms.length+' dreamt form'+(dream.forms.length>1?'s':'')+' in the world':'');
- $('hint').textContent=dream.on?'Dreaming · click the sand to shape a thought · D to wake':(hc.back?'Walking back · G to face forward again · ':'')+'Drag to look · click the sky or sand to create · D to dream · G to turn back · W a giant · H hides the instruments';
+ $('hint').textContent=dream.on?'Dreaming · click the sand to shape a thought · D to wake':(hc.back?'Walking back · G to face forward again · ':'')+'Drag to look · click the sky or sand to create · D to dream · '+(hc.back?'':'G to turn back · ')+'W a giant · H hides the instruments';
  const fOn=fifth.on&&fifth.I*iv(6)>.04;$('f5Row').hidden=!fOn;$('bAmp').hidden=!(fOn&&iv(0)>.01);
  if(fOn)$('f5v').textContent=fifth.amp?'a better idea, amplified: it unravels':fifth.noticed>.05?'do not look at it · it has noticed you '+Math.round(fifth.noticed*100)+'%':'there is nothing '+dirWord([fifth.P[0],0,fifth.P[1]]);
  const plOn=play.A*iv(12)>.05;$('plRow').hidden=!plOn;if(plOn)$('plv').textContent=play.game===1?'the floor is lava · crest to crest':'the dunes are a sea · the crests are islands';
@@ -1423,7 +1423,7 @@ function hud(){
  if(whOn){const fs=wfall.on?fallState():null;$('whv').textContent=fOnW?(wfall.age<45?'a giant is coming down, '+dirWord([wfall.x,0,wfall.z]):fs.col<.3?'a whale-fall, '+dirWord([wfall.x,0,wfall.z])+': the flesh is going':'a whale-fall, '+dirWord([wfall.x,0,wfall.z])+': the small ones live on what it was'):
   (wv.some(w=>T-w.song<10)?'a giant is singing':wv.length>1?'two giants drift overhead':'a giant drifts overhead, '+dirWord([wv[0].x,0,wv[0].z]));}
  const on=[true,true,ws.length>0,Math.abs(g-1)>.18||knots.some(k=>k.on),eddy.on||memo.A>.05,cfh>.3||cfa>.3,dream.on||dream.forms.length>0,fOn,uOn,JR.entries.length>0||under.items.some(o=>o.found&&Math.hypot(o.x-cam.p[0],o.z-cam.p[2])<60),plOn,whOn,true];
- on[LAWS.length-1]=iv(HLI)>.01;on.forEach((v,i)=>{const el=$('law'+i);if(el)el.classList.toggle('on',v);});
+ on[13]=true;on[14]=iv(HLI)>.01;on.forEach((v,i)=>{const el=$('law'+i);if(el)el.classList.toggle('on',v);});
 }
 requestAnimationFrame(frame);
 }
