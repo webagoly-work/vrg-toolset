@@ -114,6 +114,22 @@
       "at": "2026-12-10T02:00:32.428Z",
       "part": "ghost-vocabulary",
       "why": "Decides how much of the vocabulary is found rather than given; kept open in CHROMA-SCENES-AND-GHOSTS.md"
+    },
+    {
+      "question": "The Nooro Unreal project is Blueprint-only (no Visual Studio). C++ would make the creation engine's port exact and easy (unsigned 32-bit hashes) and is needed later for MLS-MPM chroma sand and a land compute shader. Install Visual Studio 2022 and add C++ to the project?",
+      "options": [
+        {
+          "key": "A",
+          "text": "Not yet: Blueprint + Niagara + editor Python first; decide C++ when MLS-MPM or the hashes need it (plan as written)"
+        },
+        {
+          "key": "B",
+          "text": "Yes: install Visual Studio 2022 (C++ game workload, ~20-40 GB) on the laptop/PC and add a C++ module next session"
+        }
+      ],
+      "default": "A",
+      "at": "2026-12-10T02:06:13.636Z",
+      "part": "unreal-plan"
     }
   ]
 }
