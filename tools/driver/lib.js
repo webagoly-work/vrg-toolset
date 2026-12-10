@@ -157,6 +157,8 @@ function validate(spec, file) {
   }
   if (usesParts && spec.parts === undefined) e.push('parts: a role queues parts but the spec names no parts file');
   if (isObj(spec.economy)) {
+    if (spec.economy.baselineRoles !== undefined && !(Array.isArray(spec.economy.baselineRoles) && spec.economy.baselineRoles.every(r => spec.roles[r])))
+      e.push('economy.baselineRoles: a list of this spec\'s roles');
     let ec = null;
     try { ec = economyRules(spec); } catch (x) { e.push('economy: ' + x.message); }
     if (ec) for (const role of Object.keys(spec.roles)) if (!ec.assign[economyRole(spec, role)]) e.push('economy: role ' + role + ' has no assignment (' + economyRole(spec, role) + ') in ' + spec.economy.file);
@@ -200,6 +202,22 @@ function economyRules(spec) {
   return require(path.join(REPO, 'tools', 'night', 'economy.js')).load(path.resolve(specDir(spec), spec.economy.file));
 }
 function economyRole(spec, role) { return (isObj(spec.economy.roles) && spec.economy.roles[role]) || role; }
+// The rest of the economy (VM-18, VM-20) for run-driver.ps1: the rules file and role to ask economy.js's gate with, the spend
+// ledger (the one run-night.ps1 writes, <Full>\night\state\spend.tsv, shared by every spec, as the usage window is the
+// account's; economy.ledger names another, a test's --state keeps its own), the role's
+// environment and PATH additions (only when the tool they point at is there), and the test baseline (for the roles in
+// economy.baselineRoles, default all). The allow-list goes into the settings (settings()).
+function economyPlan(spec, roleName, o, main) {
+  if (!isObj(spec.economy)) return null;
+  const E = require(path.join(REPO, 'tools', 'night', 'economy.js'));
+  const ec = economyRules(spec), role = economyRole(spec, roleName);
+  const c = E.config(ec, role, path.win32.dirname(main));
+  const ledger = spec.economy.ledger ? path.resolve(specDir(spec), spec.economy.ledger)
+    : o.state ? path.join(path.resolve(o.state), 'spend.tsv') : path.join(path.win32.dirname(main), 'night', 'state', 'spend.tsv');
+  const roles = Array.isArray(spec.economy.baselineRoles) ? spec.economy.baselineRoles : Object.keys(spec.roles);
+  return { file: path.resolve(specDir(spec), spec.economy.file), role, ledger, env: c.env, pathPrepend: c.pathPrepend, envSkipped: c.envSkipped || '',
+    baseline: Object.assign({}, c.baseline, { enabled: !!c.baseline.enabled && roles.includes(roleName) }), budget: c.budget };
+}
 function economyOver(spec, ec, role, it, part) {
   const E = require(path.join(REPO, 'tools', 'night', 'economy.js'));
   const pr = E.profile(ec, economyRole(spec, role), it.id, { part: !!part, partProfile: part && part.profile });
@@ -331,6 +349,7 @@ function settings(spec, roleName) {
   for (const sh of g.shells) for (const c of cmds) deny.push(sh + '(' + c + ')');
   for (const p of [...g.denyEditPaths, ...(r.denyEditPaths || [])]) deny.push('Edit(' + toRule(expand(p, t)) + '/**)');
   const out = { permissions: { deny } };
+  if (isObj(spec.economy)) out.permissions.allow = (economyRules(spec).allow || []).slice();   // VM-20: run without asking
   if (g.fence !== false) out.hooks = { PreToolUse: [{ matcher: 'Edit|Write|MultiEdit|NotebookEdit', hooks: [{ type: 'command', command: 'node "' + path.join(DRIVER_DIR, 'fence.js') + '"' }] }] };
   return out;
 }
@@ -361,7 +380,8 @@ function plan(spec, roleName, o = {}) {
     return args.join(' ');
   };
   const args = argsFor();
-  const env = {};
+  const eco = economyPlan(spec, roleName, o, (t && t.main) || REPO);
+  const env = Object.assign({}, eco ? eco.env : {});            // the economy's first, the spec's own win
   for (const [k, v] of Object.entries(isObj(spec.env) ? spec.env : {})) env[k] = expand(v, t);
   const retry = merged(spec, 'retry');
   return {
@@ -375,10 +395,12 @@ function plan(spec, roleName, o = {}) {
       limitPattern: String(retry.limitPattern) },
     sentinel: spec.sentinel || DEFAULTS.sentinel,
     allow: allowList(spec, roleName).join(';'), settingsFile, settings: settings(spec, roleName),
-    claudeArgs: args, env,
+    claudeArgs: args, env, pathPrepend: eco ? eco.pathPrepend : [],
+    economy: eco ? { file: eco.file, role: eco.role, ledger: eco.ledger, envSkipped: eco.envSkipped, baseline: eco.baseline } : null,
     ensureDirs: (r.ensureDirs || []).map(d => expand(d, Object.assign({}, t, ctx.placeholders))),
     total: ctx.total,
     queue: ctx.queue.map(it => ({ id: it.id, nn: it.nn, final: it.final, persist: it.persist, timeoutMin: it.timeoutMin,
+      ...(it.part && typeof it.part.test === 'string' && it.part.test ? { test: it.part.test } : {}),
       ...(Object.keys(it.over || {}).length ? { claudeArgs: argsFor(it.over), effort: it.over.effort || cl.effort, model: it.over.model || cl.model,
         ...(it.over.profile ? { profile: it.over.profile } : {}), ...(it.over.maxBudgetUsd != null ? { maxBudgetUsd: it.over.maxBudgetUsd } : {}) } : {}),
       sessionName: expand(cl.sessionName, Object.assign({}, t, { id: it.id })) })),

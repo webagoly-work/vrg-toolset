@@ -195,6 +195,25 @@ test('night-review equivalence: queue flags, settings, allow-list and claude arg
   }
 });
 
+test('economy: allow-list, environment, ledger, baseline roles and the test hints reach the plan (VM-18, VM-20)', () => {
+  const s = D.loadSpec(SPEC);
+  const E = require(path.join(NIGHT, 'economy.js')), ec = E.load();
+  for (const role of ['quality', 'observer']) {
+    const state = tmp('eco-' + role);
+    const p = D.plan(s, role, { state });
+    const c = E.config(ec, role, path.win32.dirname(REPO));
+    assert.deepEqual(p.settings.permissions.allow, ec.allow, role + ' allow-list');
+    for (const [k, v] of Object.entries(c.env)) assert.equal(p.env[k], v, role + ' env ' + k);
+    assert.deepEqual(p.pathPrepend, c.pathPrepend);
+    assert.equal(p.economy.role, role);
+    assert.equal(p.economy.ledger, path.join(path.resolve(state), 'spend.tsv'));
+    assert.equal(p.economy.baseline.enabled, role === 'quality' && !!c.baseline.enabled, role + ' baseline');
+    assert.ok(p.queue.filter(i => i.test).length > 0, 'parts carry their test hints');
+  }
+  const bad = JSON.parse(JSON.stringify(s)); bad.economy.baselineRoles = ['nobody'];
+  assert.ok(D.validate(bad).some(e => /baselineRoles/.test(e)));
+});
+
 // run-driver.ps1 itself, in -DryRun: the prompt files it writes must be the reference prompts
 const hasPs = process.platform === 'win32' && spawnSync('powershell.exe', ['-NoProfile', '-Command', 'exit 0']).status === 0;
 test('run-driver.ps1 -DryRun writes exactly the run-night prompts and runs nothing', { skip: !hasPs && 'no Windows PowerShell here' }, () => {
