@@ -157,6 +157,159 @@ const lex = W.load(LEXICON);
   check('a bag of words: order does not change the meaning', m1.every((v, i) => v === m2[i]));
 }
 
+// ---- the seeded generator and the result grammar ------------------------------------------------------------------------------
+const Gen = require('./generator.js');
+const RESULTS = require('./results.json');
+const SLOTS = Object.keys(RESULTS.slots);
+const mk = (o = {}) => Gen.create(Object.assign({ results: RESULTS, gestures: GESTURES, lexicon: LEXICON }, o));
+const strip = r => { const c = Object.assign({}, r); delete c.first; return c; };
+const agree = (a, b) => SLOTS.filter(k => JSON.stringify(a[k]) === JSON.stringify(b[k])).length / SLOTS.length;
+const DIRS8 = ['e', 'se', 's', 'sw', 'w', 'nw', 'n', 'ne'];
+const pickr = (r, a) => a[Math.floor(r() * a.length)];
+const tok = r => ({ gesture: pickr(r, BASE), dir: pickr(r, DIRS8), sense: pickr(r, ['cw', 'ccw', '-']), firm: pickr(r, ['loose', 'even', 'firm']), pace: pickr(r, ['slow', 'even', 'fast']) });
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+{
+  check('results.json is { format: nooro-results, version: 1 }, an unknown one is refused', RESULTS.format === 'nooro-results' && RESULTS.version === 1 &&
+    throws(() => mk({ results: Object.assign({}, RESULTS, { format: 'x' }) })) && throws(() => mk({ results: Object.assign({}, RESULTS, { version: 3 }) })));
+  const used = new Set(); let overlap = false;
+  for (const s of Object.values(RESULTS.slots)) for (let b = s.bits[0]; b < s.bits[0] + s.bits[1]; b++) { if (used.has(b)) overlap = true; used.add(b); }
+  check('every slot reads its own band of seed bits, inside the 64', !overlap && Math.max(...used) < 64, [...used].length + ' bits');
+  const KINDS = ['shape', 'pattern', 'order', 'motion'];
+  check('every slot is a shape, a pattern, an order or a motion', Object.values(RESULTS.slots).every(s => KINDS.includes(s.kind)));
+  const orders = RESULTS.slots.order.options, canon = RESULTS.canon;
+  const kept = orders.every(o => o.stages.every(st => st in RESULTS.stages && canon.includes(st)) &&
+    o.stages.every((st, i) => i === 0 || canon.indexOf(st) > canon.indexOf(o.stages[i - 1])));
+  check('every forming order keeps the canon (big movement, soft shapes, moulds, strands): steps left out, never reordered', kept, orders.map(o => o.id));
+}
+
+// No nouns as results (Borges's Tlön)
+{
+  const g = mk(), r = rng(11), seen = new Set();
+  const THINGS = [...g.read([{ words: Object.keys(LEXICON.words).join(' ') }]).words].filter(w => w.tags.includes('thing')).map(w => w.lemma);
+  const terms = new Set(); for (const s of Object.values(RESULTS.slots)) for (const o of s.options) terms.add(typeof o === 'string' ? o : o.id);
+  const nounTerms = [...terms].filter(t => THINGS.includes(t));
+  check('no grammar term is a thing: none of the lexicon\'s ' + THINGS.length + ' thing-words is a shape, pattern, order or motion', nounTerms.length === 0, nounTerms);
+  const allowed = new Set([...terms, ...Object.keys(RESULTS.stages), 'slow', 'even', 'quick', ...DIRS8, '-']);
+  const strays = [];
+  for (let i = 0; i < 200; i++) {
+    const steps = Array.from({ length: 1 + Math.floor(r() * 3) }, () => tok(r));
+    if (i % 2) steps.push({ word: pickr(r, THINGS) });
+    const res = g.cast(steps);
+    for (const k of [...SLOTS, 'tempo', 'dir']) {
+      const v = res[k]; if (v === null) continue;
+      const vals = k === 'order' ? [v.id, ...v.stages] : [v];
+      for (const x of vals) { seen.add(x); if (!allowed.has(x)) strays.push(x); }
+    }
+  }
+  check('200 casts, half of them naming a thing (tree, boat, sword ...): every result is made only of grammar terms', strays.length === 0, strays.slice(0, 5));
+  const tree = g.cast([{ word: 'tree' }]);
+  check('a word for a thing gives a shape and a motion, never the thing', tree.form !== 'tree' && terms.has(tree.form) && terms.has(tree.motion), [tree.form, tree.motion, tree.arrangement]);
+}
+
+// Same input, same result
+{
+  const steps = [{ gesture: 'spiral', dir: '-', sense: 'cw', firm: 'firm', pace: 'slow' }, { gesture: 'line', dir: 'n' }, { word: 'river' }];
+  const a = mk().cast(steps), b = mk().cast(steps);
+  check('same input, same result: two separate generators with empty caches agree field for field', JSON.stringify(strip(a)) === JSON.stringify(strip(b)), a.key);
+  const g = mk(), s1 = synth('ring', 21, { noise: 0.004, ms: 900 }), s2 = s1.map(p => [p[0] + 0.6, p[1] - 0.4, p[2]]);
+  const t1 = g.read([{ stroke: s1 }]).strokes[0], t2 = g.read([{ stroke: s2 }]).strokes[0];
+  const sameTok = ['gesture', 'status', 'dir', 'sense', 'firm', 'pace'].every(k => t1[k] === t2[k]);
+  const r1 = g.cast([{ stroke: s1 }, { word: 'Rivers' }]), r2 = g.cast([{ stroke: s2 }, { word: 'river' }]);
+  check('a stroke drawn again a little apart, and a word in another form, read the same: same key, same result', sameTok && r1.key === r2.key &&
+    JSON.stringify(strip(r1)) === JSON.stringify(strip(r2)), r1.key);
+  const fixed = mk().cast([{ gesture: 'spiral', dir: '-', sense: 'cw' }, { word: 'river' }]);
+  check('the seed hash is pinned: a fixed cast keeps its recorded seed (a change here re-deals every result not yet found)', fixed.seed === 'c46448a2531a1427', fixed.seed);
+}
+
+// Near inputs give related results
+{
+  const g = mk(), r = rng(5), near = { firm: [], dir: [], pace: [], word: [] }, far = [];
+  const SYN = [['river', 'stream'], ['ocean', 'sea'], ['sad', 'sorrow'], ['spin', 'swirl'], ['mist', 'fog'], ['hug', 'embrace'], ['tiny', 'small'], ['flame', 'fire']];
+  for (let i = 0; i < 200; i++) {
+    const n = 1 + Math.floor(r() * 3), a = Array.from({ length: n }, () => tok(r)), base = g.cast(a);
+    const b = a.map(t => Object.assign({}, t)); b[0].firm = b[0].firm === 'even' ? 'firm' : 'even'; near.firm.push(agree(base, g.cast(b)));
+    const c = a.map(t => Object.assign({}, t)); c[n - 1].dir = DIRS8[(DIRS8.indexOf(c[n - 1].dir) + 1) % 8]; near.dir.push(agree(base, g.cast(c)));
+    const d = a.map(t => Object.assign({}, t)); d[0].pace = d[0].pace === 'even' ? 'slow' : 'even'; near.pace.push(agree(base, g.cast(d)));
+    const [w1, w2] = SYN[i % SYN.length]; near.word.push(agree(g.cast([...a, { word: w1 }]), g.cast([...a, { word: w2 }])));
+    far.push(agree(base, g.cast(Array.from({ length: n }, () => tok(r)))));
+  }
+  const m = { firm: mean(near.firm), dir: mean(near.dir), pace: mean(near.pace), synonym: mean(near.word), unrelated: mean(far) };
+  check('near inputs give related results: one step of firmness, direction or pace, or a synonym, keeps >= 60% of the slots; unrelated casts share <= 35%',
+    m.firm >= 0.6 && m.dir >= 0.6 && m.pace >= 0.6 && m.synonym >= 0.6 && m.unrelated <= 0.35, Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v.toFixed(2)])));
+  const ws = SYN.map(([a, b]) => agree(g.cast([{ word: a }]), g.cast([{ word: b }])));
+  const wu = SYN.map(([a], i) => agree(g.cast([{ word: a }]), g.cast([{ word: SYN[(i + 3) % SYN.length][1] }])));
+  check('words alone: synonyms share more of the result than unrelated words', mean(ws) > mean(wu) + 0.2, [mean(ws).toFixed(2), mean(wu).toFixed(2)]);
+  const hug = g.cast([{ word: 'hug' }]), emb = g.cast([{ word: 'embrace' }]);
+  check('two words with the same meaning share the seed but not the key or the fine detail', hug.seed === emb.seed && hug.key !== emb.key && hug.variant !== emb.variant,
+    [hug.variant, emb.variant]);
+  const r2 = rng(17); let differ = 0;
+  for (let i = 0; i < 40; i++) { const a = tok(r2), b = tok(r2); if (a.gesture === b.gesture) continue; if (agree(g.cast([a, b]), g.cast([b, a])) < 1) differ++; }
+  const ab = g.cast([{ gesture: 'spiral' }, { gesture: 'line', dir: 'e' }]), ba = g.cast([{ gesture: 'line', dir: 'e' }, { gesture: 'spiral' }]);
+  check('order matters: spiral then line is another cast than line then spiral', ab.key !== ba.key && ab.seed !== ba.seed && differ >= 25, { differ });
+}
+
+// Invent once, then fixed
+{
+  const g = mk(), steps = [{ gesture: 'wave', dir: 'e', firm: 'firm' }, { word: 'tide' }];
+  const one = g.cast(steps), two = g.cast(steps);
+  check('the first cast of a key is a find (first), the next ones are not, and they are the same result', one.first && !two.first &&
+    JSON.stringify(strip(one)) === JSON.stringify(strip(two)) && g.cache.size === 1);
+  const saved = g.exportCache();
+  check('the cache exports as { format: nooro-creations, version: 1 }', saved.format === 'nooro-creations' && saved.version === 1 && saved.entries.length === 1);
+  const changed = JSON.parse(JSON.stringify(RESULTS)); changed.hashSeed = 777; changed.slots.form.options.reverse(); changed.slots.motion.options.reverse();
+  const later = mk({ results: changed, cache: JSON.parse(JSON.stringify(saved)) }).cast(steps), fresh = mk({ results: changed }).cast(steps);
+  check('once found it stays: after the grammar changes, the kept result comes back; without the cache the same cast would now be another',
+    JSON.stringify(strip(later)) === JSON.stringify(strip(one)) && !later.first && agree(fresh, one) < 1, [one.form, later.form, fresh.form]);
+  check('a cache of an unknown format is refused', throws(() => mk({ cache: { format: 'x', version: 1, entries: [] } })) &&
+    throws(() => mk({ cache: { format: 'nooro-creations', version: 2, entries: [] } })));
+  const kept = g.cache.get(one.key);
+  check('a kept result cannot be changed by whoever got it', Object.isFrozen(kept) && Object.isFrozen(kept.order) && (() => { one.form = 'x'; return g.cast(steps).form !== 'x'; })());
+}
+
+// A close miss gives a hint
+{
+  const g = mk(), clean = [{ gesture: 'spiral', dir: '-', sense: 'cw', firm: 'even' }, { word: 'rise' }];
+  const missing = [{ gesture: 'spiral', status: 'near', score: 0.68, dir: '-', sense: 'cw', firm: 'even' }, { word: 'rise' }];
+  const miss = g.cast(missing), again = g.cast(missing);
+  check('a close miss: the sand almost forms, then falls; the hint names the meant gesture, part of its forming order and its form',
+    miss.miss && miss.falls && miss.hint.gestures[0] === 'spiral' && miss.hint.formsTo > 0.3 && miss.hint.formsTo < 0.9 && miss.hint.stages.length >= 1,
+    miss.hint);
+  check('a miss is not a find: nothing is kept, and the same miss gives the same hint', g.cache.size === 0 && JSON.stringify(miss) === JSON.stringify(again));
+  const meant = g.cast(clean);
+  check('the hint points at what the clean cast gives: its form, its motion, the start of its forming order', miss.hint.form === meant.form &&
+    miss.hint.motion === meant.motion && meant.order.stages.slice(0, miss.hint.stages.length).join() === miss.hint.stages.join() && miss.hint.meantKey === meant.key);
+  const closer = g.cast([{ gesture: 'spiral', status: 'near', score: 0.74, dir: '-', sense: 'cw', firm: 'even' }, { word: 'rise' }]);
+  check('a closer miss forms further before it falls', closer.hint.formsTo > miss.hint.formsTo && g.cast(missing).hint.meantFound, [miss.hint.formsTo, closer.hint.formsTo]);
+  let found = null;
+  for (let i = 0; i < 400 && !found; i++) {
+    const s = synth('spiral', 500 + i, { noise: 0.05 + (i % 8) * 0.01 }), t = g.read([{ stroke: s }]).strokes[0];
+    if (t.status === 'near') found = { s, t };
+  }
+  const raw = found && g.cast([{ stroke: found.s }]);
+  check('a drawn stroke that is almost a gesture becomes a close miss with a hint', !!raw && raw.miss && raw.hint.gestures[0] === found.t.gesture,
+    found ? { g: found.t.gesture, score: found.t.score.toFixed(2), formsTo: raw.hint.formsTo } : 'no near stroke found');
+}
+
+// The sand answers every cast with something; the stroke's quality is part of the result
+{
+  const g = mk();
+  const scribble = Array.from({ length: 40 }, (_, i) => { const r = rng(99 + i); return [r() * 300, r() * 300, i * 10]; });
+  const s = g.cast([{ stroke: scribble }]);
+  check('an unformed scribble still gets a result (loose, marked ? in its key)', !s.miss && s.form && s.cohesion === 0.25 && /\?/.test(s.key), s.key);
+  const u = g.cast([{ words: 'zorblat quixotic' }]);
+  check('words the lexicon does not know still get a result', !u.miss && u.form && u.key === 's:;w:quixotic,zorblat', u.key);
+  check('an empty cast is refused (there is nothing to answer)', throws(() => g.cast([])) && throws(() => g.cast([{ words: 'the and of' }])));
+  const firm = g.cast([{ gesture: 'arc', firm: 'firm', pace: 'slow', dir: 'ne' }]), loose = g.cast([{ gesture: 'arc', firm: 'loose', pace: 'fast', dir: 'sw' }]);
+  check('quality: firm strokes give a cohesive result, loose ones a loose one; pace gives tempo; the last open stroke gives the direction',
+    firm.cohesion === 0.85 && loose.cohesion === 0.25 && firm.tempo === 'slow' && loose.tempo === 'quick' && firm.dir === 'ne' && loose.dir === 'sw');
+  const wq = g.cast([{ words: 'quick spark' }]), ws = g.cast([{ words: 'slow drift' }]);
+  check('words alone set the tempo from their meaning', wq.tempo === 'quick' && ws.tempo === 'slow', [wq.tempo, ws.tempo]);
+  const solo = g.cast([{ gesture: 'point' }]), pair = g.cast([{ gesture: 'point' }, { word: 'seed' }]);
+  check('one input gives one shape; two or more add a pattern on it', solo.accent === null && typeof pair.accent === 'string');
+  check('a fourth stroke folds into the third position and still changes the cast',
+    g.cast([{ gesture: 'line' }, { gesture: 'arc' }, { gesture: 'ring' }, { gesture: 'wave' }]).key !== g.cast([{ gesture: 'line' }, { gesture: 'arc' }, { gesture: 'ring' }]).key);
+}
+
 // ---- offline: no network, no libraries ---------------------------------------------------------------------------------------
 {
   const NET = /\bfetch\s*\(|XMLHttpRequest|WebSocket|require\(\s*['"](?:https?|net|dgram|tls)['"]\s*\)|navigator\.sendBeacon|import\s*\(/;
