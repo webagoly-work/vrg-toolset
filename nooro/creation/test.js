@@ -310,6 +310,33 @@ const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
     g.cast([{ gesture: 'line' }, { gesture: 'arc' }, { gesture: 'ring' }, { gesture: 'wave' }]).key !== g.cast([{ gesture: 'line' }, { gesture: 'arc' }, { gesture: 'ring' }]).key);
 }
 
+// ---- the page's copy: nooro/index.html carries the modules inline (nooro/creation/inline.js) ----------------------------------
+{
+  const IL = require('./inline.js');
+  const html = fs.readFileSync(IL.PAGE, 'utf8');
+  const have = IL.current(html);
+  check('the page carries the creation modules inline, and its copy matches the modules and data files byte for byte',
+    have !== null && have === IL.block(), have === null ? 'missing: run node nooro/creation/inline.js' : have === IL.block() ? 'current' : 'out of date: run node nooro/creation/inline.js');
+  if (have) {
+    // run the page's own copies, as the browser would, and cast with them
+    const vm = require('vm');
+    const box = { self: {} }; vm.createContext(box);
+    const scripts = {}, data = {};
+    for (const m of have.matchAll(/<script id="(\w+)">\n([\s\S]*?)<\/script>/g)) scripts[m[1]] = m[2];
+    for (const m of have.matchAll(/<script type="application\/json" id="(\w+)">([\s\S]*?)<\/script>/g)) data[m[1]] = JSON.parse(m[2]);
+    for (const id of ['crGesture', 'crWords', 'crGenerator']) vm.runInContext(scripts[id] || '', box);
+    const P = box.self;
+    let same = false, info = '';
+    try {
+      const pg = P.NooroGenerator.create({ results: data.crResults, gestures: data.crGestures, lexicon: data.crLexicon });
+      const steps = [{ stroke: Array.from({ length: 40 }, (_, i) => [100 + 80 * Math.cos(i / 6), 100 + 80 * Math.sin(i / 6), i * 16]) }, { words: 'slow river' }];
+      const a = pg.cast(steps), b = mk().cast(steps);
+      same = JSON.stringify(a) === JSON.stringify(b); info = a.key + ' ' + a.seed;
+    } catch (e) { info = String(e); }
+    check('the page\'s copies run on their own (no require) and cast exactly what the modules cast', same, info);
+  }
+}
+
 // ---- offline: no network, no libraries ---------------------------------------------------------------------------------------
 {
   const NET = /\bfetch\s*\(|XMLHttpRequest|WebSocket|require\(\s*['"](?:https?|net|dgram|tls)['"]\s*\)|navigator\.sendBeacon|import\s*\(/;
