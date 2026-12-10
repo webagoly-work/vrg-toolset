@@ -103,11 +103,17 @@ paradoxes. Each takes three alternating poles of the ring:
   passion toward Kindling, dream toward Shimmer. So a single mind can nudge a front, but cannot turn the wheel.
 - **Places differ.** Different parts of the realm sit at different points of the wheel at once; fronts can be
   walked through (already the rule in `ECOLOGY.md` part 5).
-- **The roles of `ECOLOGY.md` part 1 respond.** Murmurs gather in Shimmer; dust devils spin up in the Scouring;
-  rumours run under the Hush; carriers keep walking in the Ice; kites ride the Kindling's heat; remoras leave
-  whales in the Tempest; gleaners work after the Burning.
-- **The edifices respond.** Glass cold and Ice keep them standing; the Tempest and the Burning crack them; the
-  Shimmer makes them look whole when they are not.
+- **The creatures and the edifices are not tied to the weather** (the Founder, 2026-12-10). The seven roles of
+  `ECOLOGY.md` part 1 and the edifices of part 4 live in their region by their own rules: they are born, move,
+  change and end as those rules say. No weather spawns them, gathers them, removes them, raises an edifice or fells
+  one, and none of them belongs to a weather. Weather only changes **how they behave while it lasts**, and every one
+  of them goes on through every weather. Examples of reactions, not of presence:
+  - a carrier in the glass cold walks slower and leaves cracked prints; in the tempest it keeps to the swells'
+    backs; in the Hush its path is muffled and hard to follow;
+  - a kite flies low and close in wind, rides higher in heat, hangs still in the Becalming;
+  - a murmur in the Shimmer shows doubled, once true and once flattering;
+  - an edifice rings in the cold, shows its seams in the Revelation's light, and looks whole in the Shimmer whether
+    it is or not; its brittleness and its fall stay its own (its tethers, whether it is kept up).
 - **The sand changes, never the rules.** Every weather turns the sand into something else (glass, ice, sea, embers,
   salt mirror, ash-snow) and gives it back as sand. Only the Strata keep what happened.
 

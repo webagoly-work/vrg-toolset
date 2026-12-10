@@ -27,6 +27,9 @@ Five parts:
   else, so the whale's cycle (wisp → drift → pillar → ascension → whale → whale-fall) becomes a web, not a ladder.
 - **Few at a time.** At most two or three kinds in sight at once, and most of the time none. The realm is empty
   enough that each meeting matters.
+- **Their own rules, not the weather's** (the Founder, 2026-12-10). Each role lives in its region by its own rules.
+  The weather never brings one, takes one away or belongs to one; it only changes how a role behaves while it lasts
+  (`WEATHER-WHEEL.md`, "How it ties to the rest of Nooro"). The same holds for the edifices of part 4.
 
 ### The scale, with the gaps filled
 
@@ -212,8 +215,9 @@ After the dream in qntm's *Ra*, as the Founder remembers it: cold and harsh.
 - **Glass downward.** Where a dune face is cut (wind faces, wells, hollows), the section shows layers of glass going
   deep, each layer a little greener or darker than the one above. **Every glass cold lays down one layer**, so the
   strata (idea 1) become a record of the realm's weather as well as its dead ideas.
-- **Life slows.** Chroma grains move at a fraction of their speed and lose most of their colour; murmurs and dust
-  devils vanish; carriers stop on their paths and wait; kites stay grounded. Whales still pass, high and slow.
+- **Life slows.** Chroma grains move at a fraction of their speed and lose most of their colour; the creatures go on by
+  their own rules but slower: murmurs huddle tight, dust devils turn lazily, carriers walk at half pace, kites fly
+  low. Whales still pass, high and slow.
 - **Sound.** Everything is brittle and sharp: a step is a click, a distant edifice rings.
 - **The thaw.** When it lifts, the surface cracks in long lines that sing as they break (singing dunes), and loose
   sand returns from the edges inward.
@@ -290,8 +294,8 @@ the Shimmer, grain rain → a precipitation of the Kindling.
 
 | Weather | Fields | What it does to the land |
 |---------|--------|--------------------------|
-| **Sandstorm** | strong wind | moves dunes, buries vignettes, uncovers old ones; dust devils spawn; carriers walk on |
-| **Haze** | high haze | the horizon goes; edifices and whales vanish; only what is near is real; rumours surface more often |
+| **Sandstorm** | strong wind | moves dunes, buries vignettes, uncovers old ones; dust devils that are there are thrown faster; carriers walk on |
+| **Haze** | high haze | the horizon goes; edifices and whales are hidden in it; only what is near is real; rumours surface more often |
 | **Static** | high charge | grains stand on end and glow at the tips; lightning; the fulgurite season (idea 5) |
 | **Heat stillness** | hot + still | air shimmers; memory mirages and forward shadows (idea 10) strengthen; salt crusts form faster (idea 18) |
 | **Grain rain** | charge, light wind | grains fall from the nebulae like rain and never wet anything (the Shore stays the only wet sand, idea 16); new wisps rise where it lands |
