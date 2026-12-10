@@ -122,6 +122,9 @@ tr.fresh td{background:var(--raised)}
 .kv b{font:600 15px/1.3 var(--mono);font-variant-numeric:tabular-nums}
 #dialCard{height:210px}
 .tag{display:inline-block;font:600 10.5px/1 var(--mono);letter-spacing:.06em;padding:3px 5px;border-radius:2px;border:1px solid var(--line2);color:var(--muted);margin-right:4px}
+.lv3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}
+.lv3 div{background:var(--raised);border-radius:3px;padding:6px 8px;font-size:12.5px;color:var(--muted)}
+.lv3 b{color:var(--ink);font-family:var(--mono)}
 .x{border:0;background:none;color:var(--faint);cursor:pointer;min-height:30px;padding:0 6px}
 :focus-visible{outline:1px solid var(--accent);outline-offset:2px}
 </style>
@@ -162,7 +165,7 @@ tr.fresh td{background:var(--raised)}
       <nav id="tabs" role="tablist">
         <button data-tab="trk" class="on">Követők</button><button data-tab="pose">Pózok</button><button data-tab="flt">Simítás</button>
         <button data-tab="map">Kurzor</button><button data-tab="clk">Kattintás</button><button data-tab="knob">Tekerő</button>
-        <button data-tab="mot">Mozdulatok</button><button data-tab="att">Figyelem</button><button data-tab="gym">Célgyakorlat</button>
+        <button data-tab="mot">Mozdulatok</button><button data-tab="att">Figyelem</button><button data-tab="voc">Szókincs</button><button data-tab="gym">Célgyakorlat</button>
       </nav>
       <hr class="rule">
       <div class="pane on" id="p-trk">
@@ -245,6 +248,35 @@ tr.fresh td{background:var(--raised)}
         <div class="row"><label>A kéz csak akkor vezérel, ha <select id="aGate"><option value="off">mindig (nincs kapu)</option><option value="monitor">a monitorra nézek</option><option value="phone">a telefonra nézek</option><option value="either">a monitorra vagy a telefonra nézek</option></select></label></div>
         <div class="row"><label>Arc-követés <select id="aEvery"><option value="1">minden képkockán</option><option value="2">minden 2. képkockán</option><option value="4">minden 4. képkockán</option></select></label></div>
         <p class="note">Kapuzva a kurzor áll, a kattintás és a mozdulat nem számít, a keret elsötétül, a jobb felső sarok „kapuzva” jelzést mutat. Az alkalmazásban ebből lehet a váltás: monitorra nézel = a gép, telefonra nézel = a telefon (K6). Ha az arcod nincs a képen, a telefon dőlésén vagy egy kis állványon kell állítani.</p>
+      </div>
+      <div class="pane" id="p-voc">
+        <h3>Szókincs · több jel, egymás mellett</h3>
+        <p class="note">Minden felismerő ugyanazt a kezet nézi. Itt derül ki, mi téveszthető össze mivel a te kezeden. A bemutató ebben a fülben a saját forgatókönyvét játssza: csippentések, csettintés, ujjsor, két kombó, három rajz, oldalsáv és irányjelzés.</p>
+        <table><tbody id="vLog"></tbody></table>
+        <h3>Csippentések</h3>
+        <div id="vPinch"></div>
+        <p class="note" id="vAmb"></p>
+        <h3>Csettintés</h3>
+        <p class="note">A kamera a „előtte–utána” mintát látja (hüvelyk a középsőn, majd a középső a tenyérbe csapódik); maga a csettintés 10–20 ms, rövidebb egy képkockánál. A mikrofon a csattanást hallja. A kettő együtt a megbízható jel.</p>
+        <div class="lv3" id="vSnap"></div>
+        <div class="row"><label><input type="checkbox" id="vMic"> mikrofon (csak a hangerő-csúcsot nézi, semmit nem rögzít)</label><span class="note" id="vMicSt"></span></div>
+        <div class="meter" style="max-width:220px"><i id="vMicLv" style="width:0"></i></div>
+        <h3>Ujjhegyek sorban</h3>
+        <p class="note">Egyenes ujjak, a hegyek a lencse felé, egy vízszintes vonalban. Ötnél a hüvelyk is beáll a sorba.</p>
+        <div class="lv3" id="vRow"></div>
+        <h3>Pöccintés-kombók</h3>
+        <p class="note">Rövid, gyors pöccintés fel / le / balra / jobbra: <b>csuklóval</b> (az egész kéz) vagy csak a <b>mutatóujjal</b> (a bütykök állnak). Az első kinyitja a menüt, a második 1,6 s-on belül választ, mint a Rocket League gyorsüzenetei. A visszamozdulást nem veszi pöccintésnek.</p>
+        <div class="kv"><div style="grid-column:span 2"><small>jelek</small><b id="vTok">—</b></div><div style="grid-column:span 2"><small>menü / választás</small><b id="vMenu">—</b></div></div>
+        <div id="vCombo"></div>
+        <h3>Rajzolás a levegőben</h3>
+        <p class="note">Mutatóujj kint = toll lent; elengedve felemeled. Több vonás is lehet (kereszt, plusz): a rajz 0,7 s szünet után áll össze, és egy pontfelhő-felismerő ($P) veti össze az alakokkal; a sorrend és az irány nem számít.</p>
+        <div class="kv"><div style="grid-column:span 4"><small>rajz</small><b id="vDraw">—</b></div></div>
+        <div class="row"><label>Toll <select id="vPen"><option value="point">mutatóujj</option><option value="two">mutató + középső együtt</option></select></label></div>
+        <div id="vShapes" class="row"></div>
+        <div class="row"><input type="text" id="vShapeName" placeholder="pl. villám" maxlength="24"><button class="btn sm" id="bVTeach">Alak tanítása</button></div>
+        <h3>Tájolás: a kezdő tartás dönt</h3>
+        <p class="note">Amikor egy mozdulat kezdődik, a tenyér iránya rögzíti a jelentését. Karom + ujjhegyek a lencsébe = tekerő; ugyanaz a karom <b>oldalra fordított csuklóval</b> = oldalsáv: a széltől elhúzva nyílik. Nyitott tenyér a kamera felé, lassú mozgással = irányjelzés.</p>
+        <div class="kv"><div><small>tenyér</small><b id="vOri">—</b></div><div><small>mód</small><b id="vMode">—</b></div><div><small>oldalsáv</small><b id="vSide">0%</b></div><div><small>irány</small><b id="vDir">—</b></div></div>
       </div>
       <div class="pane" id="p-gym">
         <h3>Célgyakorlat</h3>

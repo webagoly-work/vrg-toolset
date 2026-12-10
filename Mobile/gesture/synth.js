@@ -21,7 +21,9 @@ function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) 
 /**
  * opts.curl: [index, middle, ring, pinky] bend per joint in degrees (0 = straight, 85 = fist).
  * opts.thumb: 'out' | 'tucked'; opts.pinch: 0..1 thumb tip to index tip; opts.pinch2: 0..1 to middle tip;
- * opts.thumbSide: 0..1 thumb tip onto the side of the index (a thumb tap).
+ * opts.thumbSide: 0..1 thumb tip onto the side of the index (a thumb tap); opts.pinch3: 0..1 thumb, index and
+ * middle tips together (a three-finger pinch); opts.thumb 'row': the thumb straight beside the index, its tip in
+ * the fingertips' row.
  * opts.pos: hand centre in camera space (m), default [0, 0.05, 0.38]; opts.pitch: fingers' tilt (deg),
  * 0 = pointing straight at the camera; opts.roll: turn about the hand's own forward axis (deg), as when
  * twisting a knob; positive = clockwise as the camera sees it.
@@ -49,9 +51,15 @@ function hand(opts = {}) {
   const cmc = [-0.03, 0.012, 0.06];
   let tip;
   if (opts.thumb === 'tucked') tip = [0.005, 0.035, 0.0];
+  else if (opts.thumb === 'row') tip = [-0.05, 0.0, -0.075];
   else tip = [-0.07, 0.02, -0.01];
   if (opts.pinch) tip = lerp(tip, L[8], opts.pinch);
   if (opts.pinch2) tip = lerp(tip, L[12], opts.pinch2);
+  if (opts.pinch3) {                                       // index and middle tips meet, the thumb joins them
+    const mid = lerp(L[8], L[12], 0.5);
+    L[8] = lerp(L[8], add(mid, [-0.006, 0, 0]), opts.pinch3); L[12] = lerp(L[12], add(mid, [0.006, 0, 0]), opts.pinch3);
+    tip = lerp(tip, add(mid, [0, 0.008, 0]), opts.pinch3);
+  }
   if (opts.thumbSide) tip = lerp(tip, add(L[6], [-0.008, 0.004, 0]), opts.thumbSide);   // thumb tip onto the index's side (PIP)
   L[1] = cmc;
   L[2] = lerp(cmc, tip, 0.4); L[2][0] -= 0.008;
@@ -86,7 +94,10 @@ const POSES = {
   pinch: { curl: [28, 85, 85, 85], pinch: 1 },
   pinchRelaxed: { curl: [25, 12, 12, 12], pinch: 1 },
   pinch2: { curl: [10, 30, 85, 85], pinch2: 1 },
-  knob: { curl: [46, 50, 54, 58], pinch: 0.55 },     // grabbing a knob: fingers half bent, thumb opposed
+  knob: { curl: [46, 50, 54, 58], pinch: 0.55 },
+  pinch3: { curl: [30, 30, 85, 85], pinch3: 1 },
+  row: { curl: [4, 4, 4, 4], thumb: 'row' },
+  snapped: { curl: [10, 95, 88, 88] },               // just after a snap: middle slammed into the palm, thumb out     // grabbing a knob: fingers half bent, thumb opposed
 };
 
 const api = { hand, frame, POSES, FOCAL };

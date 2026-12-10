@@ -123,6 +123,9 @@ tr.fresh td{background:var(--raised)}
 .kv b{font:600 15px/1.3 var(--mono);font-variant-numeric:tabular-nums}
 #dialCard{height:210px}
 .tag{display:inline-block;font:600 10.5px/1 var(--mono);letter-spacing:.06em;padding:3px 5px;border-radius:2px;border:1px solid var(--line2);color:var(--muted);margin-right:4px}
+.lv3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}
+.lv3 div{background:var(--raised);border-radius:3px;padding:6px 8px;font-size:12.5px;color:var(--muted)}
+.lv3 b{color:var(--ink);font-family:var(--mono)}
 .x{border:0;background:none;color:var(--faint);cursor:pointer;min-height:30px;padding:0 6px}
 :focus-visible{outline:1px solid var(--accent);outline-offset:2px}
 </style>
@@ -163,7 +166,7 @@ tr.fresh td{background:var(--raised)}
       <nav id="tabs" role="tablist">
         <button data-tab="trk" class="on">Követők</button><button data-tab="pose">Pózok</button><button data-tab="flt">Simítás</button>
         <button data-tab="map">Kurzor</button><button data-tab="clk">Kattintás</button><button data-tab="knob">Tekerő</button>
-        <button data-tab="mot">Mozdulatok</button><button data-tab="att">Figyelem</button><button data-tab="gym">Célgyakorlat</button>
+        <button data-tab="mot">Mozdulatok</button><button data-tab="att">Figyelem</button><button data-tab="voc">Szókincs</button><button data-tab="gym">Célgyakorlat</button>
       </nav>
       <hr class="rule">
       <div class="pane on" id="p-trk">
@@ -246,6 +249,35 @@ tr.fresh td{background:var(--raised)}
         <div class="row"><label>A kéz csak akkor vezérel, ha <select id="aGate"><option value="off">mindig (nincs kapu)</option><option value="monitor">a monitorra nézek</option><option value="phone">a telefonra nézek</option><option value="either">a monitorra vagy a telefonra nézek</option></select></label></div>
         <div class="row"><label>Arc-követés <select id="aEvery"><option value="1">minden képkockán</option><option value="2">minden 2. képkockán</option><option value="4">minden 4. képkockán</option></select></label></div>
         <p class="note">Kapuzva a kurzor áll, a kattintás és a mozdulat nem számít, a keret elsötétül, a jobb felső sarok „kapuzva” jelzést mutat. Az alkalmazásban ebből lehet a váltás: monitorra nézel = a gép, telefonra nézel = a telefon (K6). Ha az arcod nincs a képen, a telefon dőlésén vagy egy kis állványon kell állítani.</p>
+      </div>
+      <div class="pane" id="p-voc">
+        <h3>Szókincs · több jel, egymás mellett</h3>
+        <p class="note">Minden felismerő ugyanazt a kezet nézi. Itt derül ki, mi téveszthető össze mivel a te kezeden. A bemutató ebben a fülben a saját forgatókönyvét játssza: csippentések, csettintés, ujjsor, két kombó, három rajz, oldalsáv és irányjelzés.</p>
+        <table><tbody id="vLog"></tbody></table>
+        <h3>Csippentések</h3>
+        <div id="vPinch"></div>
+        <p class="note" id="vAmb"></p>
+        <h3>Csettintés</h3>
+        <p class="note">A kamera a „előtte–utána” mintát látja (hüvelyk a középsőn, majd a középső a tenyérbe csapódik); maga a csettintés 10–20 ms, rövidebb egy képkockánál. A mikrofon a csattanást hallja. A kettő együtt a megbízható jel.</p>
+        <div class="lv3" id="vSnap"></div>
+        <div class="row"><label><input type="checkbox" id="vMic"> mikrofon (csak a hangerő-csúcsot nézi, semmit nem rögzít)</label><span class="note" id="vMicSt"></span></div>
+        <div class="meter" style="max-width:220px"><i id="vMicLv" style="width:0"></i></div>
+        <h3>Ujjhegyek sorban</h3>
+        <p class="note">Egyenes ujjak, a hegyek a lencse felé, egy vízszintes vonalban. Ötnél a hüvelyk is beáll a sorba.</p>
+        <div class="lv3" id="vRow"></div>
+        <h3>Pöccintés-kombók</h3>
+        <p class="note">Rövid, gyors pöccintés fel / le / balra / jobbra: <b>csuklóval</b> (az egész kéz) vagy csak a <b>mutatóujjal</b> (a bütykök állnak). Az első kinyitja a menüt, a második 1,6 s-on belül választ, mint a Rocket League gyorsüzenetei. A visszamozdulást nem veszi pöccintésnek.</p>
+        <div class="kv"><div style="grid-column:span 2"><small>jelek</small><b id="vTok">—</b></div><div style="grid-column:span 2"><small>menü / választás</small><b id="vMenu">—</b></div></div>
+        <div id="vCombo"></div>
+        <h3>Rajzolás a levegőben</h3>
+        <p class="note">Mutatóujj kint = toll lent; elengedve felemeled. Több vonás is lehet (kereszt, plusz): a rajz 0,7 s szünet után áll össze, és egy pontfelhő-felismerő ($P) veti össze az alakokkal; a sorrend és az irány nem számít.</p>
+        <div class="kv"><div style="grid-column:span 4"><small>rajz</small><b id="vDraw">—</b></div></div>
+        <div class="row"><label>Toll <select id="vPen"><option value="point">mutatóujj</option><option value="two">mutató + középső együtt</option></select></label></div>
+        <div id="vShapes" class="row"></div>
+        <div class="row"><input type="text" id="vShapeName" placeholder="pl. villám" maxlength="24"><button class="btn sm" id="bVTeach">Alak tanítása</button></div>
+        <h3>Tájolás: a kezdő tartás dönt</h3>
+        <p class="note">Amikor egy mozdulat kezdődik, a tenyér iránya rögzíti a jelentését. Karom + ujjhegyek a lencsébe = tekerő; ugyanaz a karom <b>oldalra fordított csuklóval</b> = oldalsáv: a széltől elhúzva nyílik. Nyitott tenyér a kamera felé, lassú mozgással = irányjelzés.</p>
+        <div class="kv"><div><small>tenyér</small><b id="vOri">—</b></div><div><small>mód</small><b id="vMode">—</b></div><div><small>oldalsáv</small><b id="vSide">0%</b></div><div><small>irány</small><b id="vDir">—</b></div></div>
       </div>
       <div class="pane" id="p-gym">
         <h3>Célgyakorlat</h3>
@@ -566,7 +598,9 @@ function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) 
 /**
  * opts.curl: [index, middle, ring, pinky] bend per joint in degrees (0 = straight, 85 = fist).
  * opts.thumb: 'out' | 'tucked'; opts.pinch: 0..1 thumb tip to index tip; opts.pinch2: 0..1 to middle tip;
- * opts.thumbSide: 0..1 thumb tip onto the side of the index (a thumb tap).
+ * opts.thumbSide: 0..1 thumb tip onto the side of the index (a thumb tap); opts.pinch3: 0..1 thumb, index and
+ * middle tips together (a three-finger pinch); opts.thumb 'row': the thumb straight beside the index, its tip in
+ * the fingertips' row.
  * opts.pos: hand centre in camera space (m), default [0, 0.05, 0.38]; opts.pitch: fingers' tilt (deg),
  * 0 = pointing straight at the camera; opts.roll: turn about the hand's own forward axis (deg), as when
  * twisting a knob; positive = clockwise as the camera sees it.
@@ -594,9 +628,15 @@ function hand(opts = {}) {
   const cmc = [-0.03, 0.012, 0.06];
   let tip;
   if (opts.thumb === 'tucked') tip = [0.005, 0.035, 0.0];
+  else if (opts.thumb === 'row') tip = [-0.05, 0.0, -0.075];
   else tip = [-0.07, 0.02, -0.01];
   if (opts.pinch) tip = lerp(tip, L[8], opts.pinch);
   if (opts.pinch2) tip = lerp(tip, L[12], opts.pinch2);
+  if (opts.pinch3) {                                       // index and middle tips meet, the thumb joins them
+    const mid = lerp(L[8], L[12], 0.5);
+    L[8] = lerp(L[8], add(mid, [-0.006, 0, 0]), opts.pinch3); L[12] = lerp(L[12], add(mid, [0.006, 0, 0]), opts.pinch3);
+    tip = lerp(tip, add(mid, [0, 0.008, 0]), opts.pinch3);
+  }
   if (opts.thumbSide) tip = lerp(tip, add(L[6], [-0.008, 0.004, 0]), opts.thumbSide);   // thumb tip onto the index's side (PIP)
   L[1] = cmc;
   L[2] = lerp(cmc, tip, 0.4); L[2][0] -= 0.008;
@@ -631,7 +671,10 @@ const POSES = {
   pinch: { curl: [28, 85, 85, 85], pinch: 1 },
   pinchRelaxed: { curl: [25, 12, 12, 12], pinch: 1 },
   pinch2: { curl: [10, 30, 85, 85], pinch2: 1 },
-  knob: { curl: [46, 50, 54, 58], pinch: 0.55 },     // grabbing a knob: fingers half bent, thumb opposed
+  knob: { curl: [46, 50, 54, 58], pinch: 0.55 },
+  pinch3: { curl: [30, 30, 85, 85], pinch3: 1 },
+  row: { curl: [4, 4, 4, 4], thumb: 'row' },
+  snapped: { curl: [10, 95, 88, 88] },               // just after a snap: middle slammed into the palm, thumb out     // grabbing a knob: fingers half bent, thumb opposed
 };
 
 const api = { hand, frame, POSES, FOCAL };
@@ -668,7 +711,7 @@ else root.KezjelSynth = api;
   const d3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
   // ---------------- settings ----------------
-  let cfg = { facing: 'user', mirror: true, ysrc: 'depth', speed: 1, clutch: 'point', trk: { hlg: true }, pose: 'k3d', flt: 'euro', map: 'relK', clk: 'p3d', knn: {}, results: [],
+  let cfg = { vocPen: 'point', shapes: [], facing: 'user', mirror: true, ysrc: 'depth', speed: 1, clutch: 'point', trk: { hlg: true }, pose: 'k3d', flt: 'euro', map: 'relK', clk: 'p3d', knn: {}, results: [],
     side: 'auto', att: { on: false, method: 'gaze', gate: 'off', every: 2, cal: {} }, knob: { grip: 'claw', roll: 'r3d', sens: 0.5, acc: 1.5, step: 0, value: 50 }, mot: { match: 'dtw', builtin: true }, motions: [] };
   try {
     const st = JSON.parse(localStorage.getItem(KEY) || '{}');
@@ -1253,8 +1296,306 @@ else root.KezjelSynth = api;
     el.innerHTML = `<i style="color:${ink}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${EYE}</svg></i><span><b style="color:${ink}">${esc(ATT_HU[s] || s)}</b>${cfg.att.gate !== 'off' ? `<small>${att.ok ? 'vezérel' : 'kapuzva'}</small>` : ''}</span>`;
   }
 
+  // ---------------- szókincs (vocabulary): more gestures, side by side, to find the clashes ----------------
+  // Pinch variants, the snap (camera pattern + microphone click), the fingertip row, wrist / finger flick combos
+  // (a quick-chat menu), air drawing with a multi-stroke $P recogniser, and orientation modes: the palm's facing when
+  // a gesture starts decides what the same movement means. Everything here reads the same hand as the other tabs.
+  const voc = { pinchLast: 0, log: [], pinch: null, pinchSince: 0, pinchN: {}, amb: 0, ambOn: false,
+    snap: { armedAt: 0, camAt: 0, micAt: 0, both: 0, cam: 0, mic: 0, fusedAt: 0, lastFused: 0 },
+    row: { four: false, five: false, q: 0, n4: 0, n5: 0 },
+    flick: { hist: [], last: 0, lastDir: null, lastKind: null, first: null, firstAt: 0, menuAt: 0, pick: null, pickAt: 0, tokens: [] },
+    draw: { strokes: [], cur: null, upAt: 0, result: null, resultAt: 0, teach: null },
+    orient: { now: '—', mode: 'NONE', modeAt: 0, startX: 0, side0: 0, sidebar: 0, sideEdge: 'left', dir: [0, 0], lastK: null, lostAt: 0 },
+    mic: { on: false, ctx: null, an: null, buf: null, floor: 0.002, level: 0, stream: null } };
+  function vlog(kind, name, detail) { voc.log.unshift({ t: performance.now(), kind, name, detail: detail || '' }); voc.log.length = Math.min(voc.log.length, 40); }
+  const pd2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  // screen space as the user sees it: x mirrored for the front camera, isotropic (x scaled by the aspect)
+  const scr = (p) => [((cfg.facing === 'user' ? 1 - p[0] : p[0])) * (vw / vh), p[1]];
+
+  // --- pinches
+  const PINCHES = [
+    { id: 'p3', name: 'Három ujj', desc: 'hüvelyk + mutató + középső hegye egy pontban' },
+    { id: 'pi', name: 'Mutatóujj', desc: 'hüvelyk a mutató hegyén (bal kattintás)' },
+    { id: 'pm', name: 'Középső ujj', desc: 'hüvelyk a középső hegyén (jobb kattintás)' },
+    { id: 'pr', name: 'Gyűrűsujj', desc: 'hüvelyk a gyűrűs hegyén (szabad jel)' },
+  ];
+  function pinchOf(h, f) {
+    const w = h.world, P = f.palmM, r = (a, b) => d3(w[a], w[b]) / P;
+    const a = r(4, 8), b = r(4, 12), c = r(4, 16), im = r(8, 12);
+    const lv = { p3: clamp(1 - Math.max(a, b, im) / 0.6, 0, 1), pi: clamp(1 - a / 0.6, 0, 1), pm: clamp(1 - b / 0.6, 0, 1), pr: clamp(1 - c / 0.6, 0, 1) };
+    let id = null;
+    if (Math.max(a, b, im) < 0.38) id = 'p3';
+    else if (a < 0.3 && b > 0.45) id = 'pi';
+    else if (b < 0.3 && a > 0.45) id = 'pm';
+    else if (c < 0.3 && a > 0.45 && b > 0.45) id = 'pr';
+    const amb = !id && [a < 0.3, b < 0.3, c < 0.3].filter(Boolean).length >= 1;   // touching, but not cleanly one of them
+    return { id, lv, amb };
+  }
+  // --- the microphone: a sharp high-frequency transient over the running floor = a click
+  async function micStart() {
+    try {
+      const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = ctx.createMediaStreamSource(st), hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2000;
+      const an = ctx.createAnalyser(); an.fftSize = 1024; src.connect(hp); hp.connect(an);
+      Object.assign(voc.mic, { on: true, ctx, an, buf: new Float32Array(an.fftSize), stream: st });
+      $('vMicSt').textContent = 'mikrofon fut';
+    } catch (e) { voc.mic.on = false; $('vMic').checked = false; $('vMicSt').textContent = 'nincs mikrofon: ' + (e && e.message || e); }
+  }
+  function micStop() { const m = voc.mic; if (m.stream) m.stream.getTracks().forEach((x) => x.stop()); if (m.ctx) m.ctx.close(); Object.assign(m, { on: false, ctx: null, an: null, stream: null }); $('vMicSt').textContent = ''; }
+  function micTick(t) {
+    const m = voc.mic; if (!m.on || !m.an) return;
+    m.an.getFloatTimeDomainData(m.buf);
+    let pk = 0, sum = 0; for (const v of m.buf) { const a = Math.abs(v); pk = Math.max(pk, a); sum += a * a; }
+    const rms = Math.sqrt(sum / m.buf.length);
+    m.level = pk;
+    if (pk > Math.max(0.08, m.floor * 12) && pk / Math.max(rms, 1e-4) > 5 && t - voc.snap.micAt > 250) { voc.snap.micAt = t; voc.snap.mic++; }
+    m.floor += (rms - m.floor) * 0.02;
+  }
+  // --- the snap, from the camera: thumb on the middle finger (armed), then the middle finger slams into the palm
+  // and the thumb leaves it within 200 ms
+  function runSnap(h, f, t, pin) {
+    const s = voc.snap;
+    if (f) {
+      const b = d3(h.world[4], h.world[12]) / f.palmM;
+      if (pin.id === 'pm' || (b < 0.32 && f.straight[0] > 0.6)) s.armedAt = t;
+      else if (s.armedAt && t - s.armedAt < 200 && f.straight[1] < 0.5 && b > 0.6) { s.camAt = t; s.cam++; s.armedAt = 0; }
+    }
+    // fused: a camera snap with a click within ±250 ms, or a click while armed
+    const pair = Math.abs(s.camAt - s.micAt) < 250 && Math.max(s.camAt, s.micAt) > s.lastFused;
+    if (pair) { s.lastFused = Math.max(s.camAt, s.micAt); s.fusedAt = t; s.both++; vlog('csettintés', 'Csettintés', 'kamera + mikrofon'); }
+    else if (s.camAt === t) vlog('csettintés', 'Csettintés?', voc.mic.on ? 'csak kamera' : 'kamera (mikrofon ki)');
+  }
+  // --- the fingertip row: straight fingers pointing at the lens, tips on one horizontal line
+  function runRow(h, f) {
+    const w = h.world, im = h.image, r = voc.row;
+    const tow = [8, 12, 16, 20].map((tp) => { const dv = norm(sub(w[tp], w[tp - 3])); return -dv[2]; });
+    const st = Math.min(...f.straight), towm = Math.min(...tow);
+    // judged in world space: in the image, a shorter finger's tip is further from the lens and sits off the line
+    const line = (ids) => { const ys = ids.map((i) => w[i][1]), xs = ids.map((i) => w[i][0]); return (Math.max(...ys) - Math.min(...ys)) / Math.max(1e-3, Math.max(...xs) - Math.min(...xs)); };
+    void im;
+    const q4 = line([8, 12, 16, 20]), q5 = line([4, 8, 12, 16, 20]);
+    r.q = q4;
+    const four = st > 0.85 && towm > 0.6 && q4 < 0.2;
+    const five = four && f.thumbStraight > 0.85 && q5 < 0.3 && d3(w[4], w[8]) / f.palmM > 0.25;
+    if (five && !r.five) { r.n5++; vlog('sor', 'Öt ujjhegy sorban'); }
+    else if (four && !r.four && !five) { r.n4++; vlog('sor', 'Négy ujjhegy sorban'); }
+    r.four = four; r.five = five;
+  }
+  // --- flicks: short fast movements of the whole hand (wrist) or of the index tip against the knuckles (finger)
+  const DIRS = ['↑', '→', '↓', '←'];
+  const COMBO = {
+    W: { name: 'Csukló · Planner', cats: {
+      '↑': ['Nézet', { '↑': 'Nagyítás +', '↓': 'Nagyítás −', '←': 'Előző nézet', '→': 'Mindent mutat' }],
+      '→': ['Szerkesztés', { '↑': 'Újra', '↓': 'Visszavonás', '←': 'Másolás', '→': 'Beillesztés' }],
+      '↓': ['Rendszer', { '↑': 'Mentés', '↓': 'Mégse', '←': 'Keresés', '→': 'Parancspaletta' }],
+      '←': ['Eszköz', { '↑': 'Kijelölés', '↓': 'Fal', '←': 'Kábel', '→': 'Szimbólum' }] } },
+    F: { name: 'Ujj · gyorsüzenet', cats: {
+      '↑': ['Állapot', { '↑': 'Kész vagyok', '↓': 'Várj egy kicsit', '←': 'Nézd ezt', '→': 'Rendben' }],
+      '→': ['Média', { '↑': 'Hangosabb', '↓': 'Halkabb', '←': 'Előző', '→': 'Következő' }],
+      '↓': ['Ablak', { '↑': 'Teljes képernyő', '↓': 'Kis méret', '←': 'Bal felére', '→': 'Jobb felére' }],
+      '←': ['Jelölés', { '↑': 'Fontos', '↓': 'Később', '←': 'Kérdés', '→': 'Kész' }] } },
+  };
+  function runFlicks(h, t, blocked) {
+    const fl = voc.flick;
+    if (fl.first && t - fl.firstAt > 1600) { vlog('kombó', 'Kombó elmaradt', `${fl.first.kind}${fl.first.dir} után nem jött második`); fl.first = null; }
+    if (!h || blocked) { fl.hist.length = 0; return; }
+    const im = h.image, kc = scr([(im[5][0] + im[9][0] + im[13][0] + im[17][0]) / 4, (im[5][1] + im[9][1] + im[13][1] + im[17][1]) / 4]);
+    const tp = scr(im[8]), rel = [tp[0] - kc[0], tp[1] - kc[1]];
+    fl.hist.push([t, kc, rel]); while (fl.hist.length && t - fl.hist[0][0] > 90) fl.hist.shift();
+    if (fl.hist.length < 3 || t - fl.last < 150) return;
+    const o = fl.hist[0], dt = (t - o[0]) / 1000; if (dt < 0.04) return;
+    const vk = [(kc[0] - o[1][0]) / dt, (kc[1] - o[1][1]) / dt], vr = [(rel[0] - o[2][0]) / dt, (rel[1] - o[2][1]) / dt];
+    const sk = Math.hypot(...vk), sr = Math.hypot(...vr);
+    const steps = (ix) => { let tot = 0, mx = 0; for (let i = 1; i < fl.hist.length; i++) { const a = fl.hist[i - 1][ix], b2 = fl.hist[i][ix], st = Math.hypot(b2[0] - a[0], b2[1] - a[1]); tot += st; mx = Math.max(mx, st); } return mx / Math.max(1e-6, tot); };
+    let kind = null, v = null;
+    if (sk > 1.2 && steps(1) < 0.7) { kind = 'W'; v = vk; }
+    else if (sr > 1.0 && sk < 0.45 && steps(2) < 0.7 && t - voc.pinchLast > 350) { kind = 'F'; v = vr; }
+    if (!kind) return;
+    const ax = Math.abs(v[0]) > Math.abs(v[1]);
+    if (Math.max(Math.abs(v[0]), Math.abs(v[1])) < 1.6 * Math.min(Math.abs(v[0]), Math.abs(v[1]))) return;   // diagonal: no
+    const dir = ax ? (v[0] > 0 ? '→' : '←') : (v[1] > 0 ? '↓' : '↑');
+    const opp = { '↑': '↓', '↓': '↑', '←': '→', '→': '←' };
+    if (fl.lastDir && opp[fl.lastDir] === dir && fl.lastKind === kind && t - fl.last < 450) { fl.last = t; return; }   // the way back
+    fl.last = t; fl.lastDir = dir; fl.lastKind = kind; fl.hist.length = 0;
+    if (voc.draw.cur || voc.draw.strokes.length) { voc.draw.strokes = []; voc.draw.cur = null; voc.draw.upAt = 0; }   // a flick is not a drawing
+    fl.tokens.unshift(kind + dir); fl.tokens.length = Math.min(fl.tokens.length, 8);
+    if (!fl.first) { fl.first = { kind, dir }; fl.firstAt = t; vlog('pöccintés', `${kind === 'W' ? 'Csukló' : 'Ujj'} ${dir}`, `menü: ${COMBO[kind].cats[dir][0]}`); }
+    else {
+      const cat = COMBO[fl.first.kind].cats[fl.first.dir], item = cat[1][dir];
+      fl.pick = `${cat[0]} › ${item}`; fl.pickAt = t;
+      vlog('kombó', item, `${fl.first.kind}${fl.first.dir} ${kind}${dir} · ${COMBO[fl.first.kind].name}`);
+      fl.first = null;
+    }
+  }
+  // --- air drawing: pen down while pointing; strokes end on pen up, the drawing 700 ms after the last one
+  const NP = 32;
+  function pResample(strokes) {
+    const pts = []; strokes.forEach((s, si) => s.forEach((p) => pts.push([p[0], p[1], si])));
+    let L = 0; for (let i = 1; i < pts.length; i++) if (pts[i][2] === pts[i - 1][2]) L += pd2(pts[i], pts[i - 1]);
+    const I = L / (NP - 1), out = [pts[0].slice()]; let D = 0;
+    for (let i = 1; i < pts.length; i++) {
+      if (pts[i][2] !== pts[i - 1][2]) continue;
+      let d = pd2(pts[i - 1], pts[i]);
+      if (D + d >= I && d > 0) {
+        const k = (I - D) / d, q = [pts[i - 1][0] + k * (pts[i][0] - pts[i - 1][0]), pts[i - 1][1] + k * (pts[i][1] - pts[i - 1][1]), pts[i][2]];
+        out.push(q); pts.splice(i, 0, q); D = 0;
+      } else D += d;
+    }
+    while (out.length < NP) out.push(pts[pts.length - 1].slice());
+    return out.slice(0, NP);
+  }
+  function pNormal(strokes) {
+    const p = pResample(strokes);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const q of p) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }
+    const sz = Math.max(x1 - x0, y1 - y0) || 1e-6; let cx = 0, cy = 0;
+    const s = p.map((q) => [(q[0] - x0) / sz, (q[1] - y0) / sz]); for (const q of s) { cx += q[0] / NP; cy += q[1] / NP; }
+    return s.map((q) => [q[0] - cx, q[1] - cy]);
+  }
+  function cloudDist(a, b, st) {
+    const used = new Array(NP).fill(false); let sum = 0, i = st;
+    do {
+      let m = -1, md = Infinity; for (let j = 0; j < NP; j++) if (!used[j]) { const d = pd2(a[i], b[j]); if (d < md) { md = d; m = j; } }
+      used[m] = true; sum += (1 - ((i - st + NP) % NP) / NP) * md; i = (i + 1) % NP;
+    } while (i !== st);
+    return sum;
+  }
+  function pMatch(a, b) { let best = Infinity; const step = Math.floor(Math.sqrt(NP)); for (let i = 0; i < NP; i += step) best = Math.min(best, cloudDist(a, b, i), cloudDist(b, a, i)); return best; }
+  const arc = (n, f) => Array.from({ length: n }, (_, i) => f(i / (n - 1)));
+  const polyline = (pts, n) => { const out = []; for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < n; k++) out.push([pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k / n, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k / n]); out.push(pts[pts.length - 1]); return out; };
+  const SHAPES_BUILTIN = [
+    ['Kör', [arc(40, (k) => [Math.cos(k * 6.283), Math.sin(k * 6.283)])]],
+    ['Háromszög', [polyline([[0, -1], [0.9, 0.6], [-0.9, 0.6], [0, -1]], 12)]],
+    ['Kereszt (X)', [polyline([[-1, -1], [1, 1]], 16), polyline([[1, -1], [-1, 1]], 16)]],
+    ['Plusz (+)', [polyline([[0, -1], [0, 1]], 16), polyline([[-1, 0], [1, 0]], 16)]],
+    ['Négyzet', [polyline([[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]], 10)]],
+    ['Pipa', [polyline([[-1, 0], [-0.3, 0.8], [1, -1]], 14)]],
+  ].map(([name, st]) => ({ name, builtin: true, pts: pNormal(st) }));
+  const shapeTemplates = () => SHAPES_BUILTIN.concat((cfg.shapes || []).map((s) => ({ name: s.name, pts: s.pts })));
+  function runDraw(h, t, label, blocked) {
+    const dr = voc.draw, penLabel = cfg.vocPen === 'two' ? 'TWO' : 'POINT';
+    const down = !!h && !blocked && label === penLabel;
+    if (down) {
+      const tip = cfg.vocPen === 'two' ? [(h.image[8][0] + h.image[12][0]) / 2, (h.image[8][1] + h.image[12][1]) / 2] : h.image[8];
+      if (!dr.cur) { dr.cur = []; dr.strokes.push(dr.cur); }
+      const s = scr(tip), lp = dr.cur[dr.cur.length - 1];
+      if (!lp || pd2(lp, s) > 0.002) dr.cur.push([s[0], s[1], tip[0], tip[1]]);
+      dr.upAt = 0;
+    } else {
+      if (dr.cur) { if (dr.cur.length < 3) dr.strokes.pop(); dr.cur = null; dr.upAt = t; }
+      if (dr.upAt && t - dr.upAt > 700 && dr.strokes.length) {
+        const strokes = dr.strokes.map((s) => s.map((p) => [p[0], p[1]])); dr.strokes = []; dr.upAt = 0;
+        let L = 0; for (const s of strokes) for (let i = 1; i < s.length; i++) L += pd2(s[i], s[i - 1]);
+        if (L < 0.12) return;                                  // too small to be a drawing
+        const pts = pNormal(strokes);
+        if (dr.teach) {
+          cfg.shapes = cfg.shapes || []; cfg.shapes.push({ name: dr.teach, pts: pts.map((p) => p.map((v) => +v.toFixed(3))) });
+          vlog('rajz', `tanítva: ${dr.teach}`, `${strokes.length} vonás`); dr.teach = null; save(); renderVocStatic(); return;
+        }
+        const res = shapeTemplates().map((tp) => ({ name: tp.name, d: pMatch(pts, tp.pts) })).sort((a, b) => a.d - b.d);
+        const ok = res[0].d < 4.5, margin = res[1] ? res[1].d - res[0].d : 9;
+        dr.result = { name: ok ? res[0].name : '?', d: res[0].d, second: res[1] && res[1].name, n: strokes.length, shape: strokes }; dr.resultAt = t;
+        vlog('rajz', ok ? res[0].name : `? (${res[0].name}?)`, `${strokes.length} vonás · eltérés ${res[0].d.toFixed(2)} · második: ${res[1] ? res[1].name + ' ' + res[1].d.toFixed(2) : '—'}${margin < 0.6 ? ' · szoros' : ''}`);
+      }
+    }
+  }
+  // --- orientation: which way the palm faces, captured when a gesture starts, picks its meaning
+  const ORI_HU = { down: 'tenyér lefelé', up: 'tenyér felfelé', cam: 'tenyér a kamerának', side: 'élével (oldalt)', mid: 'átmenet', '—': '—' };
+  const MODE_HU = { NONE: '—', POINTER: 'Mutató', KNOB: 'Tekerő', SIDEBAR: 'Oldalsáv húzása', DIRECT: 'Irányjelzés' };
+  function orientOf(h) {
+    const n = sideOf(h).n;                                 // out of the back of the hand, camera axes (y down, z away)
+    if (n[2] > 0.6) return 'cam'; if (n[1] < -0.6) return 'down'; if (n[1] > 0.6) return 'up'; if (Math.abs(n[0]) > 0.6) return 'side'; return 'mid';
+  }
+  function runOrient(h, f, t, label) {
+    const o = voc.orient;
+    if (!h) { o.now = '—'; o.fam = null; if (o.mode !== 'NONE' && t - (o.lostAt || (o.lostAt = t)) > 300) o.mode = 'NONE'; return; }
+    o.lostAt = 0; o.now = orientOf(h);
+    const claw = GRIPS[0].test(f), im = h.image;
+    const kc = scr([(im[5][0] + im[9][0] + im[13][0] + im[17][0]) / 4, (im[5][1] + im[9][1] + im[13][1] + im[17][1]) / 4]);
+    // the family of the current pose: the mode lives while the family holds
+    const fam = claw ? 'claw' : label === 'OPEN' ? 'open' : label === 'POINT' ? 'point' : 'other';
+    if (o.fam !== fam) {                                   // a gesture starts: lock its meaning from the facing now
+      o.fam = fam; o.modeAt = t; o.startX = kc[0]; o.side0 = o.sidebar; o.sideEdge = kc[0] < 0.5 * vw / vh ? 'left' : 'right';
+      o.mode = fam === 'claw' ? (o.now === 'side' ? 'SIDEBAR' : 'KNOB') : fam === 'open' && o.now === 'cam' ? 'DIRECT' : fam === 'point' ? 'POINTER' : 'NONE';
+      if (o.mode !== 'NONE' && o.mode !== 'POINTER') vlog('tájolás', MODE_HU[o.mode], `${ORI_HU[o.now]} + ${fam === 'claw' ? 'karom' : fam === 'open' ? 'nyitott' : 'mutatás'}`);
+      if (o.prevMode === 'SIDEBAR') o.sidebar = o.sidebar > 0.5 ? 1 : 0;   // let go: snap open or closed
+      o.lastK = null;
+    }
+    o.prevMode = o.mode;
+    if (o.mode === 'SIDEBAR') {
+      const dx = (kc[0] - o.startX) * (o.sideEdge === 'left' ? 1 : -1);  // pulling away from the edge opens it
+      o.sidebar = clamp(o.side0 + dx * 3.5, 0, 1);
+    }
+    if (o.mode === 'DIRECT') {
+      if (o.lastK) { const dt = Math.max(1, t - o.lastK[0]) / 1000; const v = [(kc[0] - o.lastK[1]) / dt, (kc[1] - o.lastK[2]) / dt]; o.dir = [o.dir[0] + (v[0] - o.dir[0]) * 0.12, o.dir[1] + (v[1] - o.dir[1]) * 0.12]; }
+      o.lastK = [t, kc[0], kc[1]];
+    } else o.dir = [o.dir[0] * 0.9, o.dir[1] * 0.9];
+  }
+  function runVocab(h, f, t, label, attOk) {
+    micTick(t);
+    if (label !== voc.label) { voc.label = label; voc.labelAt = t; }
+    let pin = { id: null, lv: { p3: 0, pi: 0, pm: 0, pr: 0 }, amb: false };
+    if (h && f) {
+      pin = pinchOf(h, f);
+      if (pin.id !== voc.pinch) { if (pin.id) { voc.pinchN[pin.id] = (voc.pinchN[pin.id] || 0) + 1; vlog('csippentés', (PINCHES.find((p) => p.id === pin.id) || {}).name + ' csippentés'); } voc.pinch = pin.id; voc.pinchSince = t; }
+      if (pin.id || pin.amb || Math.max(pin.lv.pi, pin.lv.pm, pin.lv.p3) > 0.45) voc.pinchLast = t;   // a pinch let go moves the index tip: not a flick
+      if (pin.amb && !voc.ambOn) voc.amb++;
+      voc.ambOn = pin.amb;
+      runRow(h, f);
+    } else { voc.pinch = null; voc.row.four = voc.row.five = false; }
+    voc.lv = pin.lv;
+    runSnap(h, f, t, pin);
+    runOrient(h, f, t, label);
+    runFlicks(h, t, !attOk || knob.held || voc.orient.mode === 'SIDEBAR');
+    runDraw(h, t, label, !attOk || knob.held);
+  }
+  // --- drawing on the stage: the ink, the quick-chat menu, the sidebar, the direction arrow
+  function drawVocab(g, px, d, t, Wc, Hc) {
+    const dr = voc.draw, mono = (sz) => `600 ${sz * d}px "Cascadia Mono",Consolas,ui-monospace,monospace`;
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    for (const s of dr.strokes) { g.strokeStyle = '#f2f2ef'; g.lineWidth = 1.6 * d; g.beginPath(); s.forEach((p, i) => { const q = px([p[2], p[3]]); i ? g.lineTo(...q) : g.moveTo(...q); }); g.stroke(); }
+    if (dr.result && t - dr.resultAt < 1800) {
+      const a = 1 - (t - dr.resultAt) / 1800; g.globalAlpha = a; g.fillStyle = dr.result.name === '?' ? '#e39d93' : '#9fc8a6'; g.font = mono(15); g.textAlign = 'center';
+      g.fillText(dr.result.name.toUpperCase(), Wc / 2, Hc * 0.3); g.globalAlpha = 1;
+    }
+    const fl = voc.flick;
+    if (fl.first || (fl.pick && t - fl.pickAt < 1500)) {     // the quick-chat menu
+      const cx = Wc / 2, cy = Hc * 0.55, R = Math.min(Wc, Hc) * 0.24;
+      g.fillStyle = 'rgba(15,15,15,.78)'; g.beginPath(); g.arc(cx, cy, R * 1.45, 0, 6.283); g.fill();
+      g.strokeStyle = 'rgba(230,230,227,.3)'; g.setLineDash([1 * d, 3 * d]); g.lineWidth = 1 * d; g.stroke(); g.setLineDash([]);
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (fl.first) {
+        const cat = COMBO[fl.first.kind].cats[fl.first.dir];
+        g.font = mono(11); g.fillStyle = '#d4b48f'; g.fillText(cat[0].toUpperCase(), cx, cy);
+        const pos = { '↑': [0, -1], '→': [1, 0], '↓': [0, 1], '←': [-1, 0] };
+        for (const dd of DIRS) { g.font = mono(11); g.fillStyle = '#e6e6e3'; g.fillText(`${dd} ${cat[1][dd]}`, cx + pos[dd][0] * R, cy + pos[dd][1] * R * 0.8); }
+        const left = 1 - (t - fl.firstAt) / 1600; g.strokeStyle = '#d4b48f'; g.lineWidth = 1.5 * d; g.beginPath(); g.arc(cx, cy, R * 1.45, -Math.PI / 2, -Math.PI / 2 + 6.283 * clamp(left, 0, 1)); g.stroke();
+      } else { g.font = mono(13); g.fillStyle = '#9fc8a6'; g.fillText(fl.pick, cx, cy); }
+    }
+    const o = voc.orient;
+    if (o.sidebar > 0.01 || o.mode === 'SIDEBAR') {            // the sidebar being pulled in
+      const wbar = o.sidebar * Wc * 0.38, x = o.sideEdge === 'left' ? 0 : Wc - wbar;
+      g.fillStyle = 'rgba(212,180,143,.10)'; g.fillRect(x, 0, wbar, Hc);
+      g.fillStyle = '#d4b48f'; const ex = o.sideEdge === 'left' ? wbar : Wc - wbar;
+      for (let y = 4 * d; y < Hc; y += 4 * d) { g.beginPath(); g.arc(ex, y, 0.9 * d, 0, 6.283); g.fill(); }
+      g.font = mono(10); g.textAlign = o.sideEdge === 'left' ? 'left' : 'right'; g.fillText(`OLDALSÁV ${Math.round(o.sidebar * 100)}%`, o.sideEdge === 'left' ? 10 * d : Wc - 10 * d, Hc * 0.3);
+    }
+    const m = Math.hypot(...o.dir);
+    if (o.mode === 'DIRECT' || m > 0.02) {                     // the direction the open palm is drifting
+      const cx = Wc / 2, cy = Hc / 2, L = clamp(m / 0.4, 0, 1) * Math.min(Wc, Hc) * 0.35, a = Math.atan2(o.dir[1], o.dir[0]);
+      const ex = cx + Math.cos(a) * L, ey = cy + Math.sin(a) * L;
+      g.strokeStyle = '#a9bad3'; g.lineWidth = 1.5 * d; g.beginPath(); g.moveTo(cx, cy); g.lineTo(ex, ey); g.stroke();
+      if (L > 8 * d) { g.beginPath(); g.moveTo(ex, ey); g.lineTo(ex - Math.cos(a - 0.4) * 9 * d, ey - Math.sin(a - 0.4) * 9 * d); g.moveTo(ex, ey); g.lineTo(ex - Math.cos(a + 0.4) * 9 * d, ey - Math.sin(a + 0.4) * 9 * d); g.stroke(); }
+      g.beginPath(); g.arc(cx, cy, 2 * d, 0, 6.283); g.fillStyle = '#a9bad3'; g.fill();
+    }
+    if (t - voc.snap.fusedAt < 300 || t - voc.snap.camAt < 300) {   // a snap: a quick white ring
+      const k = (t - Math.max(voc.snap.fusedAt, voc.snap.camAt)) / 300; g.strokeStyle = '#f2f2ef'; g.globalAlpha = 1 - k; g.lineWidth = 2 * d;
+      g.beginPath(); g.arc(Wc / 2, Hc / 2, (20 + 80 * k) * d, 0, 6.283); g.stroke(); g.globalAlpha = 1;
+    }
+  }
+
   // ---------------- per frame ----------------
-  let attUiAt = 0;
+  let attUiAt = 0, vocUiAt = 0;
   let mode = 'idle', stream = null, vw = 640, vh = 480, lastT = 0, fps = 0, lastHand = null, lastF = null, uiAt = 0, flashUntil = 0;
   const teach = { label: null, until: 0 };
   function frame(hand, t, motRes) {
@@ -1305,7 +1646,8 @@ else root.KezjelSynth = api;
     if (mode === 'demo' && cfg.att.on) { face.res = demoFace(t); face.at = t; }
     const attOk = runAttention(t);
     runRolls(hand);
-    runKnob(attOk ? f : null, label, t);
+    runVocab(hand, f, t, label, attOk);
+    runKnob(attOk && voc.orient.mode !== 'SIDEBAR' ? f : null, label, t);   // a sideways claw pulls the sidebar, it does not turn the knob
     runSegmenter(sig, t, knob.held || !attOk);
     // cursors (frozen while the knob is held)
     const clutch = !!f && attOk && !knob.held && (cfg.clutch === 'always' ? true : cfg.clutch === 'fist' ? label !== 'FIST' : label === 'POINT' || label === 'PINCH');
@@ -1319,6 +1661,7 @@ else root.KezjelSynth = api;
     if (cfg.att.on && !attOk) document.documentElement.style.setProperty('--lamp', '#3a3a38');   // gated: the border goes dark
     drawAttBadge();
     if ($('p-att').classList.contains('on') && t - attUiAt > 150) { attUiAt = t; renderAttLive(); }
+    if ($('p-voc').classList.contains('on') && t - vocUiAt > 120) { vocUiAt = t; renderVocLive(t); }
     if (t - uiAt > 120) { uiAt = t; renderLive(); }
     if ($('p-knob').classList.contains('on')) drawDial(t);
     if ($('p-map').classList.contains('on')) drawScreen($('scr'), false);
@@ -1427,15 +1770,46 @@ else root.KezjelSynth = api;
     [600, 'open', (k) => at(HOME[0], HOME[1], HOME[2] - 0.07 + 0.07 * k)],
     [800, null, null],
   ];
-  const DEMO_MS = DEMO.reduce((a, s) => a + s[0], 0);
+  // the Szókincs tab's own demo: pinches, a snap, the rows, two combos, three drawings, the two orientation modes
+  const ss = (k) => k * k * (3 - 2 * k);
+  const P = (dx, dy, dz) => at(HOME[0] + dx, HOME[1] + dy, HOME[2] + (dz || 0));
+  const tri = (k) => { const V = [[0, -0.035], [-0.032, 0.02], [0.032, 0.02], [0, -0.035]], u = k * 3, i = Math.min(2, Math.floor(u)), f = u - i; return P(V[i][0] + (V[i + 1][0] - V[i][0]) * f, V[i][1] + (V[i + 1][1] - V[i][1]) * f); };
+  const VOC = [
+    [800, 'open', null],
+    [700, 'pinch', null], [500, 'open', null], [700, 'pinch2', null], [500, 'open', null], [700, 'pinch3', null], [600, 'open', null],
+    [500, 'pinch2', null], [60, 'snapped', null, 'mic'], [700, 'snapped', null], [500, 'open', null],
+    [900, 'open', () => ({ pitch: 4, curl: [4, 4, 4, 4], thumb: 'tucked' })], [900, 'row', () => ({ pitch: 4 })], [600, 'open', null],
+    // combo: wrist ↑ then wrist → (the way back is slower and ignored)
+    [70, 'open', (k) => P(0, -0.045 * ss(k))], [300, 'open', (k) => P(0, -0.045 + 0.045 * k)], [400, 'open', null],
+    [70, 'open', (k) => P(-0.045 * ss(k), 0)], [300, 'open', (k) => P(-0.045 + 0.045 * k, 0)], [900, 'open', null],
+    // combo: a finger flick (only the index moves, the knuckles stay; curling a lens-pointing finger reads as ↑ on screen) then wrist ←
+    [70, 'open', (k) => ({ curl: [6 + 60 * ss(k), 8, 8, 8] })], [300, 'open', (k) => ({ curl: [66 - 60 * k, 8, 8, 8] })], [400, 'open', null],
+    [70, 'open', (k) => P(0.045 * ss(k), 0)], [300, 'open', (k) => P(0.045 - 0.045 * k, 0)], [900, 'open', null],
+    // drawings: a triangle, a cross (two strokes), a circle
+    [400, 'point', () => tri(0)], [1500, 'point', tri], [900, 'open', () => tri(1)],
+    [400, 'point', () => P(-0.03, -0.03)], [500, 'point', (k) => P(-0.03 + 0.06 * k, -0.03 + 0.06 * k)], [300, 'open', (k) => P(0.03 - 0.0 * k, 0.03 - 0.06 * k)],
+    [500, 'point', (k) => P(0.03 - 0.06 * k, -0.03 + 0.06 * k)], [1000, 'open', () => P(-0.03, 0.03)],
+    [400, 'point', () => P(0.035, 0)], [1400, 'point', (k) => P(0.035 * Math.cos(k * 6.283), 0.035 * Math.sin(k * 6.283))], [1000, 'open', () => P(0.035, 0)],
+    // orientation: a sideways claw pulled from the edge = the sidebar; then an open palm facing the camera drifting = a direction
+    [400, 'fist', null], [600, 'knob', () => ({ roll: -90 })], [1300, 'knob', (k) => Object.assign(P(-0.06 * ss(k), 0), { roll: -90 })], [400, 'knob', () => Object.assign(P(-0.06, 0), { roll: -90 })],
+    [500, 'open', null], [400, 'fist', null],
+    [500, 'open', () => ({ pitch: -90 })], [1600, 'open', (k) => Object.assign(P(-0.04 * k, -0.03 * k), { pitch: -90 })], [600, 'open', () => Object.assign(P(-0.04, -0.03), { pitch: -90 })],
+    [800, null, null],
+  ];
+  const DEMO_MS = DEMO.reduce((a, s) => a + s[0], 0), VOC_MS = VOC.reduce((a, s) => a + s[0], 0);
+  let demoSet = null, micCycle = -1;
   let demoT0 = 0;
   const gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += Math.random(); return (u - 3) / 1.4; };
   function startDemo() { stopAll(); demoT0 = performance.now(); mode = 'demo'; $('start').hidden = true; setSeg(); applyMirror(); engine.reset(); loopDemo(); }
   function loopDemo() {
     if (mode !== 'demo') return;
     const t = Math.round(performance.now());
-    let r = (t - demoT0) % DEMO_MS, ds = DEMO[0];
-    for (const s of DEMO) { if (r < s[0]) { ds = s; break; } r -= s[0]; }
+    const set = $('p-voc').classList.contains('on') ? 'voc' : 'main';
+    if (set !== demoSet) { demoSet = set; demoT0 = t; }
+    const SET = set === 'voc' ? VOC : DEMO, MS = set === 'voc' ? VOC_MS : DEMO_MS, cyc = Math.floor((t - demoT0) / MS);
+    let r = (t - demoT0) % MS, ds = SET[0];
+    for (const s of SET) { if (r < s[0]) { ds = s; break; } r -= s[0]; }
+    if (ds[3] === 'mic' && micCycle !== cyc) { micCycle = cyc; voc.snap.micAt = t; voc.snap.mic++; }   // the demo's "microphone" hears the snap
     const k = Math.min(1, r / ds[0]);
     let hand = null;
     if (ds[1]) {
@@ -1496,6 +1870,7 @@ else root.KezjelSynth = api;
     const mt = TRACKERS.find((x) => x.id === 'mot');
     if (cfg.trk.mot && mt.res) { const p = px([mt.res.x, mt.res.y]); g.strokeStyle = '#e39d93'; g.lineWidth = 1 * d; g.beginPath(); g.arc(p[0], p[1], (14 + 200 * mt.res.amt) * d, 0, 6.283); g.stroke(); }
     if (cfg.att.on) drawFace(g, px, d);
+    if ($('p-voc').classList.contains('on')) drawVocab(g, px, d, t, Wc, Hc);
     // every landmark tracker's hand: the first in full, the others as faint hairlines (to compare them)
     let first = true;
     const hands = mode === 'demo' ? (lastHand ? [lastHand] : []) : TRACKERS.filter((tr) => tr.res && tr.res.image).map((tr) => tr.res);
@@ -1688,7 +2063,34 @@ else root.KezjelSynth = api;
     $('rollList').innerHTML = strip(ROLLS, cfg.knob.roll, null, 'roll');
     $('matchList').innerHTML = strip(MATCHERS, cfg.mot.match, null, 'match');
     $('attList').innerHTML = strip(ATTS, cfg.att.method, null, 'att');
-    renderTeach(); renderRes(); renderMotUI(); renderMotLog(); renderAttStatus();
+    renderTeach(); renderRes(); renderMotUI(); renderMotLog(); renderAttStatus(); renderVocStatic();
+  }
+  function renderVocStatic() {
+    $('vPinch').innerHTML = PINCHES.map((p, i) => `<div class="strip" style="cursor:default"><span class="sw" style="background:${PAL[i % PAL.length]}"></span><span><b>${esc(p.name)}</b><small>${esc(p.desc)}</small></span><span class="val" id="v-pin-${p.id}"></span></div>`).join('');
+    $('vCombo').innerHTML = Object.entries(COMBO).map(([k, c]) => `<p class="note" style="margin:8px 0 4px"><span class="tag">${k === 'W' ? 'CSUKLÓ' : 'UJJ'}</span>${esc(c.name)}</p><table><tbody>${DIRS.map((d1) => `<tr><td class="n" style="text-align:left;width:2.5em">${d1}</td><td><b>${esc(c.cats[d1][0])}</b><br><small style="color:var(--faint)">${DIRS.map((d2) => `${d2} ${esc(c.cats[d1][1][d2])}`).join(' · ')}</small></td></tr>`).join('')}</tbody></table>`).join('');
+    $('vShapes').innerHTML = shapeTemplates().map((s, i) => `<span class="tag">${esc(s.name)}${s.builtin ? '' : ` <button class="x" data-sdel="${i - SHAPES_BUILTIN.length}" aria-label="Törlés">×</button>`}</span>`).join(' ');
+    $('vPen').value = cfg.vocPen; $('bVTeach').textContent = voc.draw.teach ? 'Rajzold most…' : 'Alak tanítása';
+  }
+  function renderVocLive(t) {
+    const L = (on, cls) => `<span class="lamp${on ? ' ' + (cls || 'hot') : ''}"></span>`;
+    for (const p of PINCHES) { const el = $(`v-pin-${p.id}`); if (el) el.innerHTML = `${L(voc.pinch === p.id)}<big style="display:inline">${voc.pinchN[p.id] || 0}</big><div class="meter"><i style="width:${((voc.lv && voc.lv[p.id] || 0) * 100).toFixed(0)}%"></i></div>`; }
+    $('vAmb').textContent = `${voc.amb} kétértelmű érintés (összeért, de egyik mintára sem tisztán)`;
+    const s = voc.snap;
+    $('vSnap').innerHTML = `<div>${L(t - s.camAt < 400)} kamera <b>${s.cam}</b></div><div>${L(t - s.micAt < 400)} mikrofon <b>${s.mic}</b></div><div>${L(t - s.fusedAt < 400, 'hot')} együtt <b>${s.both}</b></div><div>${L(!!s.armedAt && t - s.armedAt < 200, 'held')} élesítve</div>`;
+    $('vMicLv').style.width = `${clamp(voc.mic.level / 0.3, 0, 1) * 100}%`;
+    const r = voc.row;
+    $('vRow').innerHTML = `<div>${L(r.four)} négy sorban <b>${r.n4}</b></div><div>${L(r.five)} öt sorban <b>${r.n5}</b></div><div>egyenesség <b>${r.q.toFixed(2)}</b></div>`;
+    const fl = voc.flick;
+    $('vTok').textContent = fl.tokens.join('  ') || '—';
+    $('vMenu').textContent = fl.first ? `${COMBO[fl.first.kind].cats[fl.first.dir][0]} · második pöccintés…` : fl.pick && t - fl.pickAt < 3000 ? fl.pick : '—';
+    const dr = voc.draw;
+    $('vDraw').textContent = dr.cur ? `rajzol (${dr.strokes.length}. vonás)` : dr.strokes.length ? 'vonás kész, vár…' : dr.result ? `${dr.result.name} · ${dr.result.n} vonás · ${dr.result.d.toFixed(2)}` : '—';
+    const o = voc.orient;
+    $('vOri').textContent = ORI_HU[o.now] || o.now; $('vMode').textContent = MODE_HU[o.mode] || o.mode;
+    $('vSide').textContent = `${Math.round(o.sidebar * 100)}%`; $('vDir').textContent = Math.hypot(...o.dir) > 0.02 ? `${(Math.atan2(-o.dir[1], o.dir[0]) * 180 / Math.PI).toFixed(0)}° · ${(Math.hypot(...o.dir) * 100).toFixed(0)}%/s` : '—';
+    const now = performance.now();
+    $('vLog').innerHTML = voc.log.map((e) => `<tr class="${now - e.t < 1500 ? 'fresh' : ''}"><td><span class="tag">${esc(e.kind)}</span></td><td><b>${esc(e.name)}</b><br><small style="color:var(--faint)">${esc(e.detail)}</small></td></tr>`).join('') ||
+      '<tr><td colspan="2" style="color:var(--faint)">Még semmi. Próbálj csippenteni, pöccinteni vagy rajzolni.</td></tr>';
   }
   function renderAttStatus() {
     $('aOn').checked = cfg.att.on; $('aGate').value = cfg.att.gate; $('aEvery').value = String(cfg.att.every);
@@ -1770,6 +2172,8 @@ else root.KezjelSynth = api;
       if (!cfg.att.on) { $('aState').textContent = 'előbb kapcsold be'; return; }
       att.cal = ac.dataset.acal; att.until = performance.now() + 2000; renderAttStatus(); return;
     }
+    const sd = e.target.closest('[data-sdel]');
+    if (sd) { cfg.shapes.splice(+sd.dataset.sdel, 1); save(); renderVocStatic(); return; }
     const md = e.target.closest('[data-mdel]');
     if (md) { cfg.motions.splice(+md.dataset.mdel, 1); save(); renderMotUI(); return; }
     const tb = e.target.closest('[data-teach]');
@@ -1801,6 +2205,13 @@ else root.KezjelSynth = api;
   $('aGate').addEventListener('change', () => { cfg.att.gate = $('aGate').value; save(); });
   $('aEvery').addEventListener('change', () => { cfg.att.every = Number($('aEvery').value); save(); });
   $('bACalX').addEventListener('click', () => { cfg.att.cal = {}; save(); renderAttStatus(); });
+  $('vMic').addEventListener('change', () => { if ($('vMic').checked) micStart(); else micStop(); });
+  $('vPen').addEventListener('change', () => { cfg.vocPen = $('vPen').value; save(); });
+  $('bVTeach').addEventListener('click', () => {
+    if (voc.draw.teach) { voc.draw.teach = null; renderVocStatic(); return; }
+    const n = $('vShapeName').value.trim(); if (!n) { $('vShapeName').focus(); $('vShapeName').placeholder = 'előbb adj nevet'; return; }
+    voc.draw.teach = n; renderVocStatic();
+  });
   const sideTx = () => { $('bSide').textContent = cfg.side === 'flip' ? 'oldal: csere' : 'oldal: auto'; };
   sideTx(); $('bSide').addEventListener('click', () => { cfg.side = cfg.side === 'flip' ? 'auto' : 'flip'; sideTx(); save(); });
   const kUi = () => { $('kSensV').textContent = `${Number(cfg.knob.sens).toFixed(2)} / fok`; $('kAccV').textContent = cfg.knob.acc ? `${cfg.knob.acc}×` : 'ki'; };
@@ -1830,7 +2241,7 @@ else root.KezjelSynth = api;
   window.addEventListener('resize', () => { if (mode === 'idle') { drawScreen($('scr'), false); } });
 
   renderStatic(); setSeg(); drawScreen($('scr'), false);
-  window.__kezjelTester = { knob, ROLLS, motLog, seg, att, ATTS, cfg: () => cfg };   // for the headless checks
+  window.__kezjelTester = { knob, ROLLS, motLog, seg, att, ATTS, voc, cfg: () => cfg };   // for the headless checks
   if (location.hash === '#demo') startDemo();
 }
 
