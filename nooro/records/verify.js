@@ -109,10 +109,10 @@ async function open({ shots = SHOTS } = {}) {
     if (r.exceptionDetails) throw new Error('evaluate: ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text) + '\n  in: ' + expr.slice(0, 200));
     return r.result.value;
   };
-  const KEYS = { Escape: ['Escape', 27], Tab: ['Tab', 9] };
+  const KEYS = { Escape: ['Escape', 27], Tab: ['Tab', 9], '/': ['Slash', 191, '/'] };
   const key = async k => {
     const [code, vk] = KEYS[k] || ['Key' + k.toUpperCase(), k.toUpperCase().charCodeAt(0)];
-    const text = KEYS[k] ? undefined : k;
+    const text = KEYS[k] ? KEYS[k][2] : k;
     await c.send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: vk, text });
     await c.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk });
     await sleep(120);
@@ -168,8 +168,11 @@ async function main() {
     // --- K opens
     await key('k');
     check('K opens the records', await akOpen());
-    const focus = await ev(`document.activeElement.id`);
-    check('opening focuses the search box', focus === 'akQ', focus);
+    const focus = await ev(`document.activeElement.dataset.t||document.activeElement.id`);
+    check('opening focuses the current tab (so K closes again)', focus === 'chron', focus);
+    await key('k');
+    check('K pressed again closes the records at once', !(await akOpen()));
+    await key('k');
     await sleep(1300); await shot('02-open-chronicle');
 
     // --- every tab lists items
@@ -207,6 +210,8 @@ async function main() {
     // --- the ⁂ button opens; a search for fulgurite
     await click('#bAk');
     check('the ⁂ button opens the records', await akOpen());
+    await key('/');
+    check('/ moves to the search box', (await ev(`document.activeElement.id`)) === 'akQ');
     await c.send('Input.insertText', { text: 'fulgurite' });
     await sleep(500);
     const s = await ev(`({head:document.querySelector('#akL .gh')?.textContent,hits:document.querySelectorAll('#akL li>button').length,
@@ -248,7 +253,7 @@ async function main() {
     await key('Escape');
     check('Esc closes the records', !(await akOpen()));
     // --- open with K and press Esc from inside the search box
-    await key('k'); await key('Escape');
+    await key('k'); await key('/'); await c.send('Input.insertText', { text: 'k' }); await key('Escape');
     check('Esc closes from the search box', !(await akOpen()));
     await sleep(1600);
     const lit = await p.brightness(), clock = await ev(`document.getElementById('mv').textContent+(window.__loaded?'':' · THE PAGE WAS RELOADED')`);
