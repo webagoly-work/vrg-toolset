@@ -366,10 +366,22 @@
     const IDLE_DIM = 600, IDLE_GONE = 6000;     // frames: dims after a minute without events, leaves after ten
     function walkTo(lane, x, y, rgb) {
       let w = walkers.find((v) => v.lane === lane);
-      if (!w) { w = { lane, x, y, tx: x, ty: y, idle: 0, wait: 0 }; walkers.push(w); }
+      if (!w) { w = { lane, x, y, tx: x, ty: y, idle: 0, wait: 0, v: 0, acc: 0 }; walkers.push(w); }
       w.tx = x; w.ty = y; w.idle = 0; w.rgb = rgb;
     }
     const blocked = (i) => Wall[i] || (f.map && Cond[i] === 0);
+    // spring-damper speed (idea from smear-cursor.nvim, own code): the speed is pulled towards one that grows with the
+    // distance left (far: up to 4 cells a tick, near: half a cell), damped, so a walker eases off, runs and eases in;
+    // at the target (the stop threshold) speed and carry are dropped. walkStep still picks each cell around the walls.
+    const SPRING = 0.35, VMAX = 4;
+    function walkSpring(w) {
+      const d = Math.abs(w.tx - w.x) + Math.abs(w.ty - w.y);
+      if (!d) { w.v = 0; w.acc = 0; return; }
+      w.v = (w.v || 0) + (Math.min(VMAX, 0.5 + d * 0.08) - (w.v || 0)) * SPRING;
+      w.acc = (w.acc || 0) + w.v;
+      while (w.acc >= 1) { w.acc -= 1; walkStep(w); if (w.wait > 0 || (w.x === w.tx && w.y === w.ty)) { w.acc = 0; break; } }
+    }
+    f.walkSpring = walkSpring;
     function walkStep(w) {
       const W = f.W, H = f.H;
       if (w.wait > 0) { w.wait--; return; }
@@ -447,7 +459,7 @@
       for (let k = walkers.length - 1; k >= 0; k--) {
         const w = walkers[k];
         if (++w.idle > IDLE_GONE) { walkers.splice(k, 1); continue; }
-        if (frame % WALK_EVERY === 0) walkStep(w);
+        if (frame % WALK_EVERY === 0) walkSpring(w);
       }
       for (let k = pulses.length - 1; k >= 0; k--) {          // a pulse runs a cell a frame and wakes what it reaches
         const p = pulses[k];

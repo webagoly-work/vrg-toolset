@@ -7,6 +7,7 @@
 #
 # Every effect is a switch:  vrgfx            the list, on or off
 #                            vrgfx off tab,enter / vrgfx on all
+#                            vrgfx limit trailMin=4 (restMs, maxParts, fastMs: see Limits below)
 #                            vrgfx glyphs braille|dots   (braille needs a font that has it: Windows Terminal's Cascadia does)
 #                            vrgfx demo       plays each effect on a sample line
 #                            vrgfx install / vrgfx uninstall   the line in your profiles (prompt-profile.ps1)
@@ -40,6 +41,9 @@ $global:VrgFx = @{
   Parts = New-Object System.Collections.ArrayList
   Drawn = @{}; DrawnRow = -1; Hue = 200.0; Rnd = New-Object System.Random
   Settings = Join-Path $env:USERPROFILE '.vrg-prompt-fx.json'
+  # limits (idea from Kitty's cursor_trail and vscode-power-mode): a trail only for a jump of trailMin cells or more and
+  # not again within restMs; at most maxParts sparks alive; fast typing (keys closer than fastMs) sparks every 2nd key
+  Limits = @{ trailMin = 4; restMs = 150; maxParts = 80; fastMs = 60 }; LastTrail = [DateTime]::MinValue; LastKey = [DateTime]::MinValue; KeyN = 0
   Orig = $keepOrig; Bound = $keepBound; Out = $null; Fake = $null; Rerender = $null; Sleep = $true
 }
 # braille needs a UTF-8 console: Windows PowerShell writes in the OEM code page (852 here), which has no braille, so
@@ -61,9 +65,12 @@ function global:Read-VrgFxSettings {
   foreach ($id in @($o.off)) { if ($id) { $global:VrgFx.Off[[string]$id] = $true } }
   if ($o.glyphs -in 'braille', 'dots') { $global:VrgFx.Glyphs = [string]$o.glyphs }
   if ($o.PSObject.Properties['on'] -and $o.on -eq $false) { $global:VrgFx.On = $false }
+  if ($o.PSObject.Properties['limits'] -and $o.limits) {
+    foreach ($k in @($global:VrgFx.Limits.Keys)) { if ($o.limits.PSObject.Properties[$k] -and [int]$o.limits.$k -ge 0) { $global:VrgFx.Limits[$k] = [int]$o.limits.$k } }
+  }
 }
 function global:Save-VrgFxSettings {
-  $o = [ordered]@{ format = 'vrg-prompt-fx'; version = 1; on = [bool]$global:VrgFx.On; off = @($global:VrgFx.Off.Keys | Sort-Object); glyphs = $global:VrgFx.Glyphs }
+  $o = [ordered]@{ format = 'vrg-prompt-fx'; version = 1; on = [bool]$global:VrgFx.On; off = @($global:VrgFx.Off.Keys | Sort-Object); glyphs = $global:VrgFx.Glyphs; limits = $global:VrgFx.Limits }
   try { [IO.File]::WriteAllText($global:VrgFx.Settings, ($o | ConvertTo-Json), (New-Object Text.UTF8Encoding $false)) } catch {}
 }
 function global:Test-VrgFx([string]$id) { return $global:VrgFx.On -and -not $global:VrgFx.Off.ContainsKey($id) }
@@ -94,7 +101,7 @@ function global:Get-VrgFxLine {
   return @{ ok = $ok; text = $text; cursor = $cursor; col = $col; row = $row; width = $width; endCol = $endCol }
 }
 function global:Add-VrgFxPart([double]$x, [double]$y, [double]$vx, [double]$vy, [int]$life, [double]$hue, [double]$sat) {
-  if ($global:VrgFx.Parts.Count -ge 160) { return }
+  if ($global:VrgFx.Parts.Count -ge $global:VrgFx.Limits.maxParts) { return }
   [void]$global:VrgFx.Parts.Add(@{ x = $x; y = $y; vx = $vx; vy = $vy; life = $life; max = $life; hue = $hue; sat = $sat })
 }
 function global:Step-VrgFxParts([int]$width) {
@@ -173,6 +180,9 @@ function global:Invoke-VrgFxRerender {
 # ---------------------------------------------------------------- the effects
 function global:Invoke-VrgFxType {
   if (-not (Test-VrgFx 'type')) { return }
+  $now = [DateTime]::UtcNow; $fast = ($now - $global:VrgFx.LastKey).TotalMilliseconds -lt $global:VrgFx.Limits.fastMs; $global:VrgFx.LastKey = $now
+  $global:VrgFx.KeyN++
+  if ($fast -and ($global:VrgFx.KeyN % 2) -and -not $global:VrgFx.Fake) { return }
   $line = Get-VrgFxLine
   if (-not $line.ok) { return }
   $R = $global:VrgFx.Rnd
@@ -224,13 +234,26 @@ function global:Invoke-VrgFxGlow($before, $after) {
   for ($i = 0; $i -lt 6; $i++) { Add-VrgFxPart ($x0 + $R.Next(0, 2)) ($R.NextDouble() * 3.9) (0.8 + $R.NextDouble() * 2) (($R.NextDouble() - 0.5) * 1.4) $R.Next(3, 7) (175 + $R.Next(0, 30)) 0.5 }
   Write-VrgFx (Get-VrgFxFrame $line)
 }
+# a damped spring from 0 to $to (idea from smear-cursor.nvim, own code): the positions frame by frame, until both the
+# distance and the speed are under the stop threshold (at most $max frames). Fast start, soft landing.
+function global:Get-VrgFxSpring([double]$to, [int]$max) {
+  $x = 0.0; $v = 0.0; $out = New-Object System.Collections.ArrayList
+  for ($i = 0; $i -lt $max; $i++) {
+    $v = ($v + 0.38 * ($to - $x)) * 0.52; $x += $v
+    [void]$out.Add($x)
+    if ([Math]::Abs($to - $x) -lt 0.4 -and [Math]::Abs($v) -lt 0.4) { break }
+  }
+  $out[$out.Count - 1] = $to
+  return , $out
+}
 function global:Invoke-VrgFxTrail($before, $after) {
   if (-not (Test-VrgFx 'move') -or -not $after.ok -or -not $before.ok) { return }
   $a = $before.cursor; $b = $after.cursor
-  if ([Math]::Abs($b - $a) -lt 2) { return }
+  if ([Math]::Abs($b - $a) -lt $global:VrgFx.Limits.trailMin) { return }
+  $now = [DateTime]::UtcNow
+  if (($now - $global:VrgFx.LastTrail).TotalMilliseconds -lt $global:VrgFx.Limits.restMs) { return }   # counted from the last trail's end
   $colA = $after.col + ($a - $b); $dir = [Math]::Sign($b - $a); $n = [Math]::Abs($b - $a)
-  for ($f = 1; $f -le 5; $f++) {
-    $head = $n * $f / 5
+  foreach ($head in (Get-VrgFxSpring $n 10)) {
     $cells = for ($i = 0; $i -lt $n; $i++) {
       $idx = $a + $dir * $i - $(if ($dir -lt 0) { 1 } else { 0 })
       if ($idx -lt 0 -or $idx -ge $after.text.Length) { continue }
@@ -242,15 +265,22 @@ function global:Invoke-VrgFxTrail($before, $after) {
     if ($global:VrgFx.Sleep) { Start-Sleep -Milliseconds 18 }
   }
   Invoke-VrgFxRerender
+  $global:VrgFx.LastTrail = [DateTime]::UtcNow
+  # sparks after the text, as many as the jump was long (smear-cursor: birth in proportion to travel), capped
+  $line = Get-VrgFxLine
+  if (-not $line.ok) { return }
+  $R = $global:VrgFx.Rnd; $x0 = 2 * ($line.endCol + 2)
+  for ($i = 0; $i -lt [Math]::Min(8, [int]($n / 3)); $i++) { Add-VrgFxPart ($x0 + $R.Next(0, 2)) ($R.NextDouble() * 3.9) (0.5 + $R.NextDouble() * 1.5) (($R.NextDouble() - 0.5) * 1.0) $R.Next(3, 6) (40 + $R.Next(0, 20)) 0.6 }
+  Write-VrgFx (Get-VrgFxFrame $line)
 }
 function global:Invoke-VrgFxComet($line) {
   if (-not (Test-VrgFx 'enter') -or -not $line.ok -or -not $line.text.Trim()) { return }
   $E = $global:VrgFxE; $r = $line.row + 1
   $from = $line.endCol + 2; $to = $line.width - 2
   if ($to - $from -lt 4) { return }
-  $prev = @(); $steps = 8
+  $prev = @(); $path = Get-VrgFxSpring ($to - $from) 10; $steps = $path.Count
   for ($f = 0; $f -le $steps; $f++) {
-    $head = [int]($from + ($to - $from) * $f / $steps)
+    $head = [Math]::Min($to, $(if ($f -lt $steps) { [int]($from + $path[$f]) } else { $to }))   # the overshoot stays inside the row
     $sb = New-Object Text.StringBuilder
     foreach ($c in $prev) { [void]$sb.Append("$E[$r;$($c + 1)H$E[0m ") }
     $prev = @()
@@ -331,15 +361,17 @@ function global:vrgfx {
     'on' { if (-not $list.Count) { $global:VrgFx.On = $true } else { foreach ($id in $list) { $global:VrgFx.Off.Remove($id) }; $global:VrgFx.On = $true } }
     'off' { if (-not $list.Count) { $global:VrgFx.On = $false } else { foreach ($id in $list) { if ($ids -contains $id) { $global:VrgFx.Off[$id] = $true } } } }
     'glyphs' { if ($What -in 'braille', 'dots') { $global:VrgFx.Glyphs = $What } }
+    'limit' { $kv = $What -split '='; if ($kv.Count -eq 2 -and $global:VrgFx.Limits.ContainsKey($kv[0]) -and [int]$kv[1] -ge 0) { $global:VrgFx.Limits[$kv[0]] = [int]$kv[1] } }
     'demo' { Invoke-VrgFxDemo; return }
     'install' { & (Join-Path $PSScriptRoot 'prompt-profile.ps1') -Do add; return }
     'uninstall' { & (Join-Path $PSScriptRoot 'prompt-profile.ps1') -Do remove; return }
     '' { }
-    default { 'vrgfx [on|off [id,id|all]] | glyphs braille|dots | demo | install | uninstall'; return }
+    default { 'vrgfx [on|off [id,id|all]] | glyphs braille|dots | limit trailMin=4 | demo | install | uninstall'; return }
   }
   if ($Do) { Save-VrgFxSettings }
   'vrg-prompt: ' + $(if ($global:VrgFx.On) { 'BE' } else { 'KI (Ctrl+Alt+f)' }) + ', jelek: ' + $global:VrgFx.Glyphs +
     $(if ($global:VrgFx.Glyphs -eq 'braille' -and -not (Test-VrgFxBraille)) { ' (a konzol nem UTF-8: pontok; [Console]::OutputEncoding = [Text.Encoding]::UTF8)' } else { '' })
+  '  hatarok: ' + (($global:VrgFx.Limits.GetEnumerator() | Sort-Object Name | ForEach-Object { $_.Name + '=' + $_.Value }) -join ' ') + '  (vrgfx limit trailMin=6)'
   foreach ($id in $ids) { '  ' + $(if (Test-VrgFx $id) { '[x] ' } else { '[ ] ' }) + $id.PadRight(7) + $global:VrgFxEffects[$id] }
 }
 # plays each effect on a sample line at the cursor, then leaves the console as it was (one blank line used)
@@ -362,6 +394,7 @@ function global:Invoke-VrgFxDemo([int]$Row = -1, [int]$Width = 0) {
     for ($i = 0; $i -lt 4; $i++) { Step-VrgFxIdle; if ($global:VrgFx.Sleep) { Start-Sleep -Milliseconds 120 } }
     Clear-VrgFx
     $b = Get-VrgFxLine; & $show 'git status tools/living/' 0; Invoke-VrgFxTrail $b (Get-VrgFxLine)
+    $global:VrgFx.LastTrail = [DateTime]::MinValue   # the demo's second jump comes at once: no rest wait
     $b = Get-VrgFxLine; & $show 'git status tools/living/' 24; Invoke-VrgFxTrail $b (Get-VrgFxLine)
     Invoke-VrgFxComet (Get-VrgFxLine)
   } finally {

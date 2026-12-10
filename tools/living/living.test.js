@@ -272,3 +272,38 @@ test('prompt effects: never over the typed text, nothing left behind, switches k
   assert.deepEqual(res.saved, { off: ['type'], glyphs: 'dots' }, 'the settings file keeps the switches');
   assert.match(res.list, /\[x\] type/);
 });
+
+test('walkers: spring-damped speed - eases off, runs, eases in, stops at the target', () => {
+  const f = Core.createField(200, 40);
+  const w = { lane: {}, x: 2, y: 20, tx: 170, ty: 20, idle: 0, wait: 0, v: 0, acc: 0, rgb: [200, 100, 50] };
+  const moved = [];
+  for (let k = 0; k < 200 && (w.x !== w.tx || w.y !== w.ty); k++) { const x0 = w.x; f.walkSpring(w); moved.push(Math.abs(w.x - x0)); }
+  assert.equal(w.x, w.tx, 'arrives');
+  assert.ok(moved[0] <= 1, 'starts slow: ' + moved.slice(0, 3));
+  assert.ok(Math.max(...moved) >= 3, 'runs when far: max ' + Math.max(...moved));
+  assert.ok(moved[moved.length - 1] <= 2, 'slows near the end: ' + moved.slice(-3));
+  f.walkSpring(w); assert.equal(w.v, 0, 'stops: no speed left at the target');
+});
+
+test('prompt limits and spring: short jumps leave no trail, the comet stays in the row, limits are kept', { skip: !hasPs && 'no Windows PowerShell here' }, () => {
+  const ps = [
+    "$env:VRG_FX_NOBIND = '1'; . '" + path.join(__dirname, 'vrg-prompt.ps1') + "'",
+    "$w = New-Object System.Collections.ArrayList; $global:VrgFx.Out = { param($s) [void]$w.Add($s) }; $global:VrgFx.Sleep = $false",
+    "$global:VrgFx.Settings = '" + path.join(os.tmpdir(), 'vrg-fx-limits-test.json') + "'",
+    "$b = @{ ok = $true; text = 'git status --short'; cursor = 18; col = 22; row = 1; width = 40; endCol = 21 }",
+    "$a = @{ ok = $true; text = 'git status --short'; cursor = 16; col = 20; row = 1; width = 40; endCol = 21 }",
+    "$global:VrgFx.Fake = $a; Invoke-VrgFxTrail $b $a; 'short=' + $w.Count",
+    "$a2 = @{ ok = $true; text = 'git status --short'; cursor = 0; col = 4; row = 1; width = 40; endCol = 21 }",
+    "$global:VrgFx.Fake = $a2; $global:VrgFx.Rerender = { }; Invoke-VrgFxTrail $b $a2; 'long=' + $w.Count",
+    "$n = $w.Count; Invoke-VrgFxTrail $b $a2; 'rest=' + ($w.Count - $n)",
+    "$w.Clear(); Invoke-VrgFxComet $b; $cols = foreach ($s in $w) { [regex]::Matches($s, '\\x1b\\[2;(\\d+)H') | % { [int]$_.Groups[1].Value } }; 'maxcol=' + ($cols | Measure-Object -Maximum).Maximum",
+    "vrgfx limit trailMin=7 | Out-Null; $global:VrgFx.Limits.trailMin = 4; Read-VrgFxSettings; 'trailMin=' + $global:VrgFx.Limits.trailMin",
+  ].join('; ');
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-Command', ps], { encoding: 'utf8', timeout: 60000 });
+  const o = r.stdout + r.stderr;
+  assert.match(o, /short=0/, 'a 2-cell jump draws nothing\n' + o);
+  assert.ok(+/long=(\d+)/.exec(o)[1] >= 3, 'an 18-cell jump draws its trail\n' + o);
+  assert.match(o, /rest=0/, 'a second jump within restMs draws nothing\n' + o);
+  assert.ok(+/maxcol=(\d+)/.exec(o)[1] <= 39, 'the comet stays inside the 40-column row\n' + o);
+  assert.match(o, /trailMin=7/, 'vrgfx limit is saved and read back\n' + o);
+});

@@ -21,7 +21,7 @@
 //   node tools/living/living.js --serve [8822]     also stream to a phone on the same Wi-Fi (prints the link; --headless:
 //                                                  no terminal picture, --no-labels: no source names, --token <t>,
 //                                                  --bind 127.0.0.1: this PC only, for a tunnel; docs/living/PHONE-STREAM.md)
-//   options: --window 120 (minutes a transcript stays watched), --repo <path> (extra repos), --fps 10, --ascii, --braille (key b),
+//   options: --window 120 (minutes a transcript stays watched), --repo <path> (extra repos), --fps 10, --ascii, --braille (key b), --gource <file> / --gource-export <file> (Gource log),
 //            --off map,terrain,signs,life,walkers,channels,pulses,sediment,outline,captions,seismo,labels (start with
 //            these switched off; keys 1-9, 0, s, n switch them while it runs, the footer's switches row shows them),
 //            --no-captions (start with captions off; the c key toggles them), --no-outline (no file outline; key v), --no-map (the plain field, no islands), --rebuild-map (rescan now; the map is cached in ~/.vrg-living)
@@ -243,7 +243,27 @@ function place(ev) {
   if (FILE_KINDS.has(ev.kind) && ev.where && /\.[a-z0-9]+$/i.test(ev.where)) { ev.lane.pos = pos; return pos; }
   return ev.lane.pos && ev.lane.pos.i === pos.i ? ev.lane.pos : pos;
 }
+// ---------- the Gource feed (idea from Gource's custom log): --gource <file> appends every edit as it happens,
+// --gource-export <file> writes the watched window (--window minutes) once and exits. A line is
+// unix-time|session|A or M|path|RRGGBB (Gource: gource --log-format custom <file>). Paths are relative to the work root
+// (the folder above the repo); a read counts only with --gource-reads. Local files; nothing leaves the PC.
+const GOURCE = opt('gource', null), GOURCE_EXPORT = opt('gource-export', null), GOURCE_READS = !!opt('gource-reads', false);
+const gourceSeen = new Set();
+function gourceLine(ev) {
+  if (!(ev.kind === 'edit' || (GOURCE_READS && ev.kind === 'read')) || !ev.where || !/\.[\w]+$/.test(ev.where)) return null;
+  const root = path.dirname(REPO), abs = path.resolve(String(ev.where));
+  let rel = path.relative(root, abs);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) rel = abs.replace(/^[A-Za-z]:/, '');
+  rel = '/' + rel.replace(/\\/g, '/').replace(/^\/+/, '');
+  const type = ev.kind === 'edit' && !gourceSeen.has(rel) ? 'A' : 'M'; gourceSeen.add(rel);
+  const hue = ev.lane.hue != null ? ev.lane.hue : hash(ev.lane.label || '') % 360;
+  const rgb = hsv(hue, 0.7, 1).map((v) => v.toString(16).padStart(2, '0')).join('');
+  const who = String(ev.lane.label || 'session').replace(/[|\r\n]/g, ' ');
+  return Math.floor(ev.t / 1000) + '|' + who + '|' + type + '|' + rel + '|' + rgb;
+}
+function gourceFeed(ev) { if (!GOURCE) return; const l = gourceLine(ev); if (l) try { fs.appendFileSync(GOURCE, l + '\n'); } catch (e) { /* the feed is best effort */ } }
 function inject(ev) {
+  gourceFeed(ev);
   const pos = SCREEN.map ? place(ev) : null;
   const spotHash = hash(ev.spot || String(Math.random()));
   if (field && !HEADLESS) field.inject(ev.lane, ev.kind, pos || spotHash);
@@ -552,6 +572,12 @@ function main() {
     setInterval(() => { discover(); }, 10000);
     setInterval(() => { tick(); }, 1000 / FPS);
     return;
+  }
+  if (GOURCE_EXPORT) {
+    pollAll(); queue.sort((a, b) => a.t - b.t);
+    const lines = queue.map(gourceLine).filter(Boolean);
+    fs.writeFileSync(GOURCE_EXPORT, lines.join('\n') + (lines.length ? '\n' : ''));
+    process.stderr.write('living: ' + lines.length + ' Gource lines -> ' + GOURCE_EXPORT + '\n'); process.exit(0);
   }
   if (FRAMES) { for (let f = 0; f < FRAMES; f++) { if (f % 20 === 0) pollAll(); tick(); } process.stdout.write(render() + '\n'); return; }
   const w = process.stdout;
