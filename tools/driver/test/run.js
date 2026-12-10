@@ -52,6 +52,10 @@ function nightReference(role, only) {
       '{{PART_TITLE}}': p ? p.title : '',
       '{{PATHS}}': p ? p.paths.map(x => '`' + x + '`').join(', ') : '',
       '{{TEST}}': p && p.test ? p.test : '(none known: look for one)',
+      // the work-root built-ins (run-night.ps1 since "runs from any work root"); the co-author follows the run's model,
+      // which run-night takes from economy.js per run and the driver spec from its claude.model (here the default, opus)
+      '{{MAIN}}': Main, '{{FULL}}': path.win32.dirname(Main), '{{VRG}}': path.win32.dirname(path.win32.dirname(Main)),
+      '{{COAUTHOR}}': 'Claude Opus 5.5',
     };
     for (const k of Object.keys(map)) text = text.split(k).join(map[k]);
     return text;
@@ -344,4 +348,20 @@ test('per-run effort and model: a part or a run lowers its own, the rest keep th
   assert.equal(doc.claudeArgs.replace('--effort medium', '--effort high'), pl.claudeArgs, 'only the effort differs');
   assert.match(sum.claudeArgs, /--model sonnet --effort low/);
   assert.throws(() => D.plan(write([{ id: 'x', title: 'X', paths: ['a'], effort: 'huge' }]), 'r', { state: path.join(dir, 'state') }), /effort must be one of/);
+});
+
+// every prompt of every spec in tools/driver/specs: no {{PLACEHOLDER}} left unfilled (2026-12-10: {{MAIN}}, {{FULL}},
+// {{VRG}} and {{COAUTHOR}} had reached the night-review prompts as literal text)
+test('prompts: no spec leaves a placeholder unfilled in any run', () => {
+  const dir = path.join(DRV, 'specs');
+  const specs = fs.readdirSync(dir, { withFileTypes: true }).map((e) => e.isDirectory() ? path.join(dir, e.name, 'driver.json') : e.name.endsWith('.json') ? path.join(dir, e.name) : null)
+    .filter((f) => f && fs.existsSync(f) && JSON.parse(read(f)).format === 'vrg-driver');
+  assert.ok(specs.length >= 1);
+  for (const f of specs) {
+    const s = D.loadSpec(f);
+    for (const role of Object.keys(s.roles)) for (const it of D.roleContext(s, role, {}).queue) {
+      const left = D.buildPrompt(s, role, it.id, 1, {}).replace(/`\{\{PLACEHOLDERS\}\}`/g, '').match(/\{\{[A-Z_]+\}\}/g);
+      assert.equal(left, null, path.relative(dir, f) + ' ' + role + ' ' + it.id + ': ' + (left || []).join(' '));
+    }
+  }
 });

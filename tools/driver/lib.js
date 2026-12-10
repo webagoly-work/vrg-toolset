@@ -231,6 +231,14 @@ function placeholderMap(spec, ctx, item, attempt) {
     '{{PATHS}}': p ? (Array.isArray(p.paths) ? p.paths : []).map(x => '`' + x + '`').join(', ') : '',
     '{{TEST}}': test,
   };
+  // the work-root built-ins run-night.ps1 fills (its Build-Prompt): the main checkout (the spec's `main` var, else this
+  // checkout), Full and VRG above it, and the co-author line's model name for the model this run uses (CoAuthor-Of)
+  const main = (ctx.tokens && ctx.tokens.main) || REPO;
+  const model = String(item.model || (ctx.claude && ctx.claude.model) || 'opus');
+  map['{{MAIN}}'] = main;
+  map['{{FULL}}'] = path.win32.dirname(main);
+  map['{{VRG}}'] = path.win32.dirname(path.win32.dirname(main));
+  map['{{COAUTHOR}}'] = /sonnet/i.test(model) ? 'Claude Sonnet 5.5' : /haiku/i.test(model) ? 'Claude Haiku 5.5' : 'Claude Opus 5.5';
   for (const [k, v] of Object.entries(ctx.placeholders)) map['{{' + k + '}}'] = v;
   // a part's other string fields: {{PART_<FIELD>}} (e.g. a "focus" field becomes {{PART_FOCUS}})
   if (p) for (const [k, v] of Object.entries(p)) {
