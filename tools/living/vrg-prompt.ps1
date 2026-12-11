@@ -9,7 +9,7 @@
 #                            vrgfx off tab,enter / vrgfx on all
 #                            vrgfx limit trailMin=4 (restMs, maxParts, fastMs: see Limits below)
 #                            vrgfx glyphs braille|dots   (braille needs a font that has it: Windows Terminal's Cascadia does)
-#                            vrgfx demo       plays each effect on a sample line
+#                            vrgfx demo       plays each effect on a sample line (undo/paste: Ctrl+z, Ctrl+y, Ctrl+v)
 #                            vrgfx install / vrgfx uninstall   the line in your profiles (prompt-profile.ps1)
 #                            Ctrl+Alt+f       all on / all off
 # The choice is kept in %USERPROFILE%\.vrg-prompt-fx.json: { "format": "vrg-prompt-fx", "version": 1, "off": [], "glyphs" }.
@@ -34,6 +34,7 @@ $global:VrgFxEffects = [ordered]@{
   tab    = 'Tab: a kiegeszites felizzik'
   move   = 'ugras (Home, End, Ctrl+nyil): csovat huz'
   enter  = 'Enter: ustokos indul'
+  undo   = 'visszavonas, beillesztes (Ctrl+z, Ctrl+y, Ctrl+v): a por visszaall betuve'
 }
 
 $global:VrgFx = @{
@@ -212,6 +213,40 @@ function global:Invoke-VrgFxDust($before, $after, [bool]$word) {
   Write-VrgFx (Get-VrgFxFrame $line)               # the word as a block of dots first
   if ($word) { Invoke-VrgFxFrames 6 25 }
 }
+# the inverse of the dust (idea from rsille spark's paired effects): text that comes back (undo, redo) or arrives (paste)
+# rises out of dust into its letters, from the bottom dots up, the first letter first; text an undo takes away from the
+# end of the line falls to dust as a deleted word does. Wherever the change is on the line, as long as it is one span.
+$global:VrgFxRise = @(0x40, 0x80, 0x04, 0x20, 0x02, 0x10, 0x01, 0x08)   # the braille dots from the bottom row up
+function global:Invoke-VrgFxRejoin($before, $after) {
+  if (-not (Test-VrgFx 'undo') -or -not $before.ok -or -not $after.ok -or $after.text -eq $before.text) { return }
+  $bt = $before.text; $at = $after.text
+  if ($at.Length -lt $bt.Length) { Invoke-VrgFxDust $before $after $true; return }
+  $p = 0; $m = $bt.Length
+  while ($p -lt $m -and $bt[$p] -eq $at[$p]) { $p++ }
+  $q = 0
+  while ($q -lt $m - $p -and $bt[$bt.Length - 1 - $q] -eq $at[$at.Length - 1 - $q]) { $q++ }
+  if ($p + $q -ne $bt.Length) { return }              # not one inserted span: a replacement, left alone
+  $len = [Math]::Min(40, $at.Length - $q - $p)
+  $start = $after.col - ($after.cursor - $p)
+  if ($len -le 0 -or $start -lt 0 -or $start + $len -ge $after.width - 1) { return }
+  $span = $at.Substring($p, $len); $braille = Test-VrgFxBraille; $R = $global:VrgFx.Rnd
+  $n = 6 + [int][Math]::Min(6, $len / 4)
+  for ($f = 0; $f -lt $n; $f++) {
+    $cells = for ($i = 0; $i -lt $len; $i++) {
+      if ($span[$i] -eq ' ') { continue }
+      $g = [Math]::Max(0, [Math]::Min(1, ($f + 1) / ($n - 2) - $i / ($len + 2) * 0.6))   # how far this letter has risen
+      if ($g -ge 1) { @{ col = $start + $i; ch = $span[$i]; v = 0.35 } ; continue }
+      $k = [int][Math]::Round(8 * $g); $bits = 0
+      for ($j = 0; $j -lt $k; $j++) { $bits = $bits -bor $global:VrgFxRise[$j] }
+      if ($k -gt 0 -and $k -lt 8 -and $R.Next(0, 3) -eq 0) { $bits = $bits -bor $global:VrgFxRise[$k] }   # a stray grain
+      $ch = $(if ($braille) { [char](0x2800 + $bits) } elseif ($k -ge 6) { '*' } elseif ($k -ge 3) { ':' } elseif ($k -ge 1) { '.' } else { ' ' })
+      @{ col = $start + $i; ch = $ch; v = 0.25 + 0.6 * $g }
+    }
+    Write-VrgFx (Get-VrgFxOverlay $after $cells 28)
+    if ($global:VrgFx.Sleep) { Start-Sleep -Milliseconds 24 }
+  }
+  Invoke-VrgFxRerender
+}
 function global:Invoke-VrgFxGlow($before, $after) {
   if (-not (Test-VrgFx 'tab') -or -not $after.ok -or $after.text -eq $before.text) { return }
   $p = 0; $m = [Math]::Min($before.text.Length, $after.text.Length)
@@ -342,6 +377,11 @@ function global:Enable-VrgFxKeys {
     if (-not $global:VrgFx.Orig[$c]) { $global:VrgFx.Orig[$c] = $moves[$c] }
     & $bind $c ([scriptblock]::Create("param(`$key, `$arg) `$b = Get-VrgFxLine; Invoke-VrgFxOrig '$c' `$key `$arg; Invoke-VrgFxTrail `$b (Get-VrgFxLine)"))
   }
+  $inverse = @{ 'Ctrl+z' = 'Undo'; 'Ctrl+y' = 'Redo'; 'Ctrl+v' = 'Paste'; 'Shift+Insert' = 'Paste' }
+  foreach ($c in $inverse.Keys) {
+    if (-not $global:VrgFx.Orig[$c]) { $global:VrgFx.Orig[$c] = $inverse[$c] }
+    & $bind $c ([scriptblock]::Create("param(`$key, `$arg) Clear-VrgFx; `$b = Get-VrgFxLine; Invoke-VrgFxOrig '$c' `$key `$arg; Invoke-VrgFxRejoin `$b (Get-VrgFxLine)"))
+  }
   if (-not $global:VrgFx.Orig['Enter']) { $global:VrgFx.Orig['Enter'] = 'AcceptLine' }
   & $bind 'Enter' { param($key, $arg) Clear-VrgFx; Invoke-VrgFxComet (Get-VrgFxLine); Invoke-VrgFxOrig 'Enter' $key $arg }
   if (-not $global:VrgFx.Orig['Ctrl+c']) { $global:VrgFx.Orig['Ctrl+c'] = 'CopyOrCancelLine' }
@@ -390,6 +430,9 @@ function global:Invoke-VrgFxDemo([int]$Row = -1, [int]$Width = 0) {
     $b = Get-VrgFxLine; & $show 'git status ' 11; Invoke-VrgFxDust $b (Get-VrgFxLine) $true
     for ($i = 0; $i -lt 4; $i++) { Step-VrgFxIdle; if ($global:VrgFx.Sleep) { Start-Sleep -Milliseconds 120 } }
     Clear-VrgFx
+    $b = Get-VrgFxLine; & $show 'git status --short' 18; Invoke-VrgFxRejoin $b (Get-VrgFxLine)    # Ctrl+z: it comes back
+    if ($global:VrgFx.Sleep) { Start-Sleep -Milliseconds 300 }
+    & $show 'git status ' 11
     & $show 'git status tools/li' 19; $b = Get-VrgFxLine; & $show 'git status tools/living/' 24; Invoke-VrgFxGlow $b (Get-VrgFxLine)
     for ($i = 0; $i -lt 4; $i++) { Step-VrgFxIdle; if ($global:VrgFx.Sleep) { Start-Sleep -Milliseconds 120 } }
     Clear-VrgFx

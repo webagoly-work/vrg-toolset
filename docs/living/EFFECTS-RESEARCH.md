@@ -5,6 +5,12 @@
 > - Idea 3 (diff-only output) is already in: `living.js` writes only the cells that changed since the last frame.
 > - The PS 5.1 timer worry (idea 8) is answered: `vrg-prompt.ps1` lets sparks fade between keystrokes on PSReadLine's
 >   `PowerShell.OnIdle` event (about 3 a second), checked in a real console.
+> - In since: ideas 1, 5 and 4 (limits, Gource feed, spring; 2026-12-10, d682783d), then 2, 4 and 7 (2026-12-11):
+>   idea 2 = `vrgfx` effect `undo`: Ctrl+z / Ctrl+y / Ctrl+v (PSReadLine 2.0 has Undo, Redo, Paste) make the text that
+>   comes back rise out of dust, and an undo that takes text off the end falls to dust; idea 4 = switch `r` (hullámok), a
+>   ring from every event over the finished picture, sized by the event, stopped by the sea; idea 7 = `living.js --record`
+>   / `--play` (START C > R, C > V), format `vrg-living-rec` v1, .gz compressed, in `<Full>\night\living`. Not done: replay
+>   in the band strip or on the phone (the recording is terminal output; the phone would need the events instead).
 > - Rule for every idea here: ideas and techniques only, our own code (smear-cursor.nvim is GPL-3.0, drawille AGPL-3.0).
 
 Read 2026-12-10. No code installed or run. Licence, "last push" and stars come from the GitHub REST API (`api.github.com/repos/<owner>/<repo>`, read 2026-12-10) unless a different link is given. READMEs were read with WebFetch or raw.githubusercontent.com. "Platform" is what a page states; "not stated" means I did not find it. Inference is marked **(my reading)**. The API rate limit ran out partway, so some repos have no API data and are marked UNVERIFIED.
