@@ -57,7 +57,7 @@ Copy-Item "$here\.cache\cdn" "$as\cdn" -Recurse
 # ---- compile, dex, package, sign ------------------------------------------------------------------------------
 & "$bt\aapt2.exe" compile --dir "$here\res" -o "$out\res\res.zip"; if ($LASTEXITCODE) { Fail 'aapt2 compile' }
 & "$bt\aapt2.exe" link -o "$out\unsigned.apk" -I $jar --manifest "$here\AndroidManifest.xml" `
-  --java "$out\gen" --min-sdk-version 21 --target-sdk-version 26 "$out\res\res.zip"; if ($LASTEXITCODE) { Fail 'aapt2 link' }
+  --java "$out\gen" --min-sdk-version 21 --target-sdk-version 34 "$out\res\res.zip"; if ($LASTEXITCODE) { Fail 'aapt2 link' }
 # the assets go in with jar, not aapt2 -A: aapt2 on Windows writes nested asset paths with backslashes, which Android cannot open
 & jar uf "$out\unsigned.apk" -C $out assets; if ($LASTEXITCODE) { Fail 'jar assets' }
 $srcs = Get-ChildItem "$here\src", "$out\gen" -Recurse -Filter *.java | ForEach-Object FullName
