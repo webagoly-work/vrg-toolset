@@ -3,6 +3,7 @@ package hu.vrg.mobile.review
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -46,6 +47,8 @@ import hu.vrg.mobile.core.DriverNote
 import hu.vrg.mobile.core.DriverRules
 import hu.vrg.mobile.core.RunDetail
 import hu.vrg.mobile.core.InboxEvent
+import hu.vrg.mobile.core.LivingMsgs
+import hu.vrg.mobile.core.LivingOpen
 import hu.vrg.mobile.core.InboxKind
 import hu.vrg.mobile.core.InboxLevel
 import hu.vrg.mobile.core.QueuedAnswer
@@ -143,7 +146,7 @@ object ReviewFeature : VrgFeature {
 
     override fun init(app: Application) {
         this.app = app
-        Relay.addCaps(listOf(ReviewMsgs.CAP, "driver"))
+        Relay.addCaps(listOf(ReviewMsgs.CAP, "driver", LivingMsgs.CAP))
         val p = prefs(app)
         settings.value = ReviewSettings.fromJson(p.getString("settings", null))
         queue.value = ReviewQueue.fromJson(p.getString("queue", null))
@@ -188,6 +191,7 @@ object ReviewFeature : VrgFeature {
 
     private fun onMessage(raw: String) {
         DriverMsgs.parse(raw)?.let { onDriver(it); return }
+        LivingMsgs.parse(raw)?.let { onLiving(it); return }
         val n = ReviewMsgs.parse(raw) ?: return
         val ctx = app ?: return
         when (n) {
@@ -283,6 +287,19 @@ object ReviewFeature : VrgFeature {
             }
         }
     }
+
+    // Élő konzol (docs/living/PHONE-STREAM.md, route A): the relay starts the PC's living console if needed and hands back this
+    // phone's proxy pass; the page opens full screen in the phone's browser, read-only, through /p/<port>/.
+    private fun onLiving(o: LivingOpen) {
+        val ctx = app ?: return
+        if (!o.ok) { notes.tryEmit(o.reason ?: "Az Élő konzol nem nyitható meg."); return }
+        val url = LivingMsgs.url(Relay.url, o)
+        if (url == null) { notes.tryEmit("Az Élő konzol a relé proxyján át nyílik: a relét --ports kapcsolóval kell indítani."); return }
+        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            .onFailure { notes.tryEmit("Nincs böngésző a telefonon az Élő konzolhoz.") }
+    }
+
+    fun openLiving(): Boolean = Relay.trust.value == Trust.TRUSTED && Relay.send(LivingMsgs.open())
 
     fun refreshDrivers() { if (Relay.trust.value == Trust.TRUSTED) Relay.send(DriverMsgs.list()) }
 
@@ -546,7 +563,10 @@ object ReviewFeature : VrgFeature {
         var armed by remember { mutableStateOf<String?>(null) }
         LaunchedEffect(trust) { while (trust == Trust.TRUSTED) { refreshDrivers(); delay(15_000) } }
         LaunchedEffect(armed) { if (armed != null) { delay(5_000); armed = null } }
-        Row(Modifier.padding(vertical = 6.dp)) { VrgChip("‹ Lista") { onBack() } }
+        Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            VrgChip("‹ Lista") { onBack() }
+            VrgChip("Élő konzol ›") { if (!openLiving()) host.note("Párosított relé kell az Élő konzolhoz.") }
+        }
         Text("Hajtómű", style = Melyviz.label.copy(fontSize = 17.sp), modifier = Modifier.semantics { heading() })
         Line("Az éjszakai munka futásai a PC futásnaplójából (night\\runs). Frissül 15 másodpercenként.")
         val list = l

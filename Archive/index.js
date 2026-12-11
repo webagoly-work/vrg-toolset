@@ -23,6 +23,25 @@ window.VRG_ARCHIVE = {
    "url": "https://claude.ai/artifact/TUYmbygV4pD173mN37ujD5"
   },
   {
+   "id": "vrg-utravalo",
+   "title": "VRG Útravaló",
+   "created": "2026-12-07",
+   "updated": "2026-12-07",
+   "lang": "hu",
+   "vrg": true,
+   "group": "VRG core",
+   "kind": "tool",
+   "summary": "One HTML file for the USB stick: on the new laptop it lists every official download and writes UTRAVALO.cmd, which downloads, checks and installs the ticked items (laptop base, Android build, travel router, Win8 clients).",
+   "purpose": "Set up the travel laptop from one file while away from the home desktop.",
+   "context": [
+    "GO REMOTE, 2026-12-07",
+    "72 hours without the home desktop"
+   ],
+   "tags": [],
+   "file": "files/vrg-utravalo.html",
+   "url": "https://claude.ai/artifact/7YPiydyHB3W2MqkwdkQegQ"
+  },
+  {
    "id": "matter-hub-placement",
    "title": "Matter Hub Placement",
    "created": "2026-12-06",

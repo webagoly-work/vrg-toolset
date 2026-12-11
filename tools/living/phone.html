@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>VRG Elo konzol</title>
+<!-- phone.html - the living console on a phone: a read-only black canvas running tools/living/core.js, fed by the
+     event stream of living.js --serve (Server-Sent Events). Tap: show/hide the sessions; double tap: full screen.
+     Our own code; ASCII source. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; image-rendering: pixelated; image-rendering: crisp-edges; }
+  #foot { position: fixed; left: 0; right: 0; bottom: 0; padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+          font: 11px/1.45 ui-monospace, "Cascadia Mono", Consolas, monospace; color: #9a9a9a;
+          background: linear-gradient(transparent, rgba(0, 0, 0, .75) 30%); transition: opacity .4s; pointer-events: none; }
+  #foot.off { opacity: 0; }
+  #foot .row { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #foot .sw { display: inline-block; width: 8px; height: 8px; margin-right: 6px; vertical-align: 0; }
+  .alive { color: #4ade80; } .quiet { color: #facc15; } .still { color: #f87171; }
+  #labels { position: fixed; inset: 0; pointer-events: none; font: 10px/1 ui-monospace, "Cascadia Mono", Consolas, monospace; transition: opacity .4s; }
+  #labels.off { opacity: 0; }
+  #labels span { position: absolute; white-space: nowrap; overflow: hidden; color: rgba(150, 150, 165, .8); text-shadow: 0 0 3px #000; }
+  #labels span.i { color: #eee; font-weight: 600; font-size: 11px; }
+  #foot .seis { letter-spacing: -1px; } #foot .cap { color: #ddd; }
+  #info { position: fixed; max-width: 70vw; padding: 6px 9px; font: 11px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; color: #ccc;
+          background: rgba(10, 10, 14, .88); border: 1px solid #333; border-radius: 6px; pointer-events: none; transition: opacity .3s; }
+  #info.off { opacity: 0; } #info b { color: #fff; font-weight: 600; }
+  #ol { position: fixed; top: calc(22px + env(safe-area-inset-top)); right: 8px; width: min(60vw, 260px); max-height: 55vh; overflow: hidden;
+        padding: 6px 8px; font: 10px/1.35 ui-monospace, "Cascadia Mono", Consolas, monospace; color: #888;
+        background: rgba(14, 14, 20, .9); border: 1px solid #2a2a33; border-radius: 6px; pointer-events: none; }
+  #ol.off { display: none; } #ol .h { color: #eee; margin-bottom: 3px; } #ol .r { white-space: nowrap; overflow: hidden; display: flex; gap: 6px; }
+  #ol .n { flex: 1; overflow: hidden; text-overflow: ellipsis; } #ol .b { flex: none; width: 52px; }
+  #gear { position: fixed; top: calc(4px + env(safe-area-inset-top)); left: 4px; width: 30px; height: 30px; border: 0; border-radius: 15px;
+          background: rgba(20, 20, 28, .7); color: #aaa; font: 16px/30px sans-serif; text-align: center; padding: 0; z-index: 3; }
+  #sw { position: fixed; top: calc(38px + env(safe-area-inset-top)); left: 6px; padding: 8px 10px; z-index: 3; border-radius: 8px;
+        background: rgba(14, 14, 20, .94); border: 1px solid #2a2a33; font: 13px/1.9 ui-monospace, "Cascadia Mono", Consolas, monospace; color: #ccc; }
+  #sw.off { display: none; } #sw label { display: block; } #sw input { margin-right: 8px; vertical-align: -2px; }
+  #foot .leg { color: #777; } #foot .leg b { font-weight: normal; margin-right: 3px; }
+  #dot { position: fixed; top: calc(8px + env(safe-area-inset-top)); right: 10px; width: 6px; height: 6px; border-radius: 3px; background: #444; }
+  #dot.on { background: #22c55e; } #dot.err { background: #ef4444; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="labels"></div>
+<div id="dot" title="kapcsolat"></div>
+<div id="foot"></div>
+<div id="info" class="off"></div>
+<div id="ol" class="off"></div>
+<button id="gear" aria-label="kapcsolók">⚙</button>
+<div id="sw" class="off"></div>
+<script src="core.js"></script>
+<script>
+'use strict';
+const K = new URLSearchParams(location.search).get('k') || '';
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const CELL = 6;                                   // css px per automaton cell
+const cv = document.getElementById('c'), cx = cv.getContext('2d');
+const foot = document.getElementById('foot'), dot = document.getElementById('dot'), labelsEl = document.getElementById('labels');
+let field, img;
+function size() {
+  const w = Math.max(20, Math.floor(innerWidth / CELL)), h = Math.max(20, Math.floor(innerHeight / CELL));
+  if (field && field.W === w && field.H === h) return;
+  cv.width = w; cv.height = h;
+  if (field) field.resize(w, h); else field = LivingCore.createField(w, h);
+  img = cx.createImageData(w, h);
+  drawLabels();
+}
+// the map's names over the canvas (islands bright, districts dim), in css px: cell * the canvas scale
+function drawLabels() {
+  if (!field || !labelsEl) return;
+  if (typeof SCREEN !== 'undefined' && !SCREEN.map) { labelsEl.innerHTML = ''; return; }
+  const sx = innerWidth / field.W, sy = innerHeight / field.H;
+  labelsEl.innerHTML = field.labels().map((l) => '<span class="' + (l.level ? 'd' : 'i') + '" style="left:' + Math.round(l.x * sx) + 'px;top:' + Math.round(l.y * sy) + 'px;max-width:' + Math.round(l.w * sx) + 'px">' + esc(l.text) + '</span>').join('');
+}
+size(); addEventListener('resize', size);
+
+// sources by id; the core gives each its column and hue at its first event
+const lanes = new Map();
+const laneOf = (id) => { let l = lanes.get(id); if (!l) { l = { id, last: 0, label: '' }; lanes.set(id, l); } return l; };
+// the server's clock (sim time in a replay): its last stamp plus the time since, times the replay speed
+let srvNow = 0, srvAt = 0, speed = 1, replay = false;
+const now = () => srvNow ? srvNow + (Date.now() - srvAt) * speed : Date.now();
+
+// reading aids (P5): the same reader as the terminal's; ?cap=0 starts without captions
+const reader = LivingCore.createReader();
+
+let lastHour = 0;
+// the switches (core.js TOGGLES): the gear lists them; the choice is kept on this phone (localStorage); ?off=a,b starts with
+// those off
+var SCREEN = { map: true, outline: true, captions: true, seismo: true, labels: true };
+let fullMap = null;
+const OFFKEY = 'vrg-living-off';
+const featOn = (id) => id in SCREEN ? SCREEN[id] : field.feature(id);
+function setFeat(id, on) {
+  if (id in SCREEN) {
+    SCREEN[id] = on;
+    if (id === 'map') { field.setMap(on ? fullMap : null); drawLabels(); }
+    if (id === 'labels') labelsEl.style.display = on ? '' : 'none';
+    if (id === 'outline' && !on) field.setFocus(null);
+  } else field.setFeature(id, on);
+}
+function saveOff() { try { localStorage.setItem(OFFKEY, LivingCore.TOGGLES.filter((t) => !featOn(t[1])).map((t) => t[1]).join(',')); } catch (e) { /* private mode */ } }
+function drawSwitches() {
+  const sw = document.getElementById('sw');
+  sw.innerHTML = LivingCore.TOGGLES.map(([k, id, name]) => '<label><input type="checkbox" data-id="' + id + '"' + (featOn(id) ? ' checked' : '') + '>' + esc(name) + '</label>').join('');
+  sw.querySelectorAll('input').forEach((el) => el.addEventListener('change', () => { setFeat(el.dataset.id, el.checked); saveOff(); }));
+}
+{
+  let off = new URLSearchParams(location.search).get('off');
+  if (off == null) { try { off = localStorage.getItem(OFFKEY) || ''; } catch (e) { off = ''; } }
+  for (const id of off.split(',').map((s) => s.trim()).filter(Boolean)) if (LivingCore.TOGGLES.some((t) => t[1] === id)) setFeat(id, false);
+  if (new URLSearchParams(location.search).get('cap') === '0') setFeat('captions', false);
+  if (new URLSearchParams(location.search).get('ol') === '0') setFeat('outline', false);
+}
+document.getElementById('gear').addEventListener('click', (ev) => { ev.stopPropagation(); drawSwitches(); document.getElementById('sw').classList.toggle('off'); });
+document.getElementById('sw').addEventListener('click', (ev) => ev.stopPropagation());
+// the file outline (sent by the server when a file is edited a lot): rows, the edited ones glowing for a minute; ?ol=0 hides it
+let ol = null;
+const OL_ON = new URLSearchParams(location.search).get('ol') !== '0';
+const olEl = document.getElementById('ol');
+function drawOutline() {
+  if (!ol || !SCREEN.outline || !ol.rows.length) { olEl.className = 'off'; return; }
+  const t = now(), max = Math.max(...ol.rows.map((r) => r[1] - r[0] + 1), 1);
+  const glow = new Map(ol.glow.map(([k, id, gt]) => [k, { l: lanes.get(id), g: Math.max(0, 1 - (t - gt) / 60000) }]));
+  const room = Math.max(4, Math.floor(innerHeight * 0.55 / 13.5) - 1);
+  let hot = -1, best = 0; for (const [k, v] of glow) if (v.g > best) { best = v.g; hot = k; }
+  const top = ol.rows.length > room ? Math.max(0, Math.min(ol.rows.length - room, hot - (room >> 1))) : 0;
+  olEl.className = '';
+  olEl.innerHTML = '<div class="h">v\u00e1zlat' + (ol.file ? ' \u00b7 ' + esc(ol.file) : '') + ' \u00b7 ' + ol.lines + ' sor</div>' +
+    ol.rows.slice(top, top + room).map((r, j) => {
+      const k = top + j, gv = glow.get(k), g = gv && gv.l && gv.l.hue != null ? gv.g : 0;
+      let col = [120, 120, 135];
+      if (g > 0) { const c = LivingCore.hsv(gv.l.hue, 0.75, 1); col = col.map((v, n) => Math.round(v + (c[n] - v) * g)); }
+      const name = r[3] != null ? r[3] : 'sor ' + r[0] + '-' + r[1];
+      const w = Math.max(3, Math.round((r[1] - r[0] + 1) / max * 52));
+      return '<div class="r" style="color:rgb(' + col + ')"><span class="n">' + '&nbsp;'.repeat(2 * r[2]) + esc(name) + '</span><span class="b"><span style="display:inline-block;height:6px;width:' + w + 'px;background:currentColor"></span></span>' + (g > 0 ? '\u25c0' : '&nbsp;') + '</div>';
+    }).join('');
+}
+function placeName(pos) {                          // a district path (with labels) or the island's name, else ''
+  const w = pos && field.whereAt(pos);
+  return w ? (w.dir || w.island) : '';
+}
+function apply(e, quiet) {
+  const l = laneOf(e.l); l.last = Math.max(l.last, e.t); l.kind = e.k;
+  if (now() - e.t > 180000) return;                // older than three minutes: counts for the list only
+  const pos = e.p && field.map ? { i: e.p[0], u: e.p[1], v: e.p[2], f: e.p[3] } : null;
+  field.inject(l, e.k, pos || e.s);                // on the map where it happened, else by hash
+  reader.note(e.t, l, e.k, placeName(pos), pos);
+}
+function meta(m) {
+  srvNow = m.now; srvAt = Date.now(); speed = m.speed || 1; replay = !!m.replay;
+  for (const x of m.lanes) { const l = laneOf(x.l); Object.assign(l, { label: x.label, ctx: x.ctx, out: x.out, first: x.first }); l.last = Math.max(l.last, x.last); l.kind = l.kind || x.kind; }
+}
+
+function connect() {
+  const es = new EventSource('events?k=' + encodeURIComponent(K));
+  es.onopen = () => { dot.className = 'on'; };
+  es.onerror = () => { dot.className = 'err'; };
+  es.onmessage = (msg) => {
+    let d; try { d = JSON.parse(msg.data); } catch (e) { return; }
+    if (d.map && d.map.format === 'vrg-living-map' && d.map.version === 2) { fullMap = d.map; if (SCREEN.map) field.setMap(d.map); drawLabels(); }
+    if ('ol' in d) { ol = d.ol; field.setFocus(ol && ol.p && SCREEN.outline ? { i: ol.p[0], f: ol.p[1] } : null); }
+    if (d.meta) meta(d.meta);
+    if (d.warm) for (const e of d.warm) apply(e, true);
+    if (d.ev) apply(d.ev);
+  };
+}
+connect();
+
+// the footer: one row per source, newest first
+const ago = (ms) => ms < 60000 ? Math.round(ms / 1000) + 's' : ms < 3600000 ? Math.round(ms / 60000) + 'm' : Math.floor(ms / 3600000) + 'h' + String(Math.round(ms % 3600000 / 60000)).padStart(2, '0');
+const kfmt = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1000 ? Math.round(n / 1000) + 'k' : String(n || 0);
+function drawFoot() {
+  const t = now();
+  const ls = [...lanes.values()].filter((l) => l.last).sort((a, b) => b.last - a.last).slice(0, 4);
+  const clock = new Date(t).toTimeString().slice(0, 8) + (replay ? '  replay x' + speed : '  live') + '  ' + lanes.size + ' forr\u00e1s';
+  const legend = '<div class="row leg">' + LivingCore.LEGEND.map(([c, t]) => '<b>' + esc(c) + '</b>' + esc(t)).join(' &nbsp;') + '</div>';
+  const cols = Math.max(10, Math.floor((innerWidth - 20) / 6.6));
+  const seis = !SCREEN.seismo ? '' : '<div class="row seis">' + reader.seismo(t, cols).map((c) => {
+    if (!c.level) return '&nbsp;';
+    const [r, g, b] = c.hue == null ? [150, 150, 150] : LivingCore.hsv(c.hue, 0.6, 0.95);
+    return '<span style="color:rgb(' + r + ',' + g + ',' + b + ')">' + LivingCore.SEISMO[c.level] + '</span>';
+  }).join('') + '</div>';
+  const c = SCREEN.captions ? reader.caption(Date.now()) : null;
+  const cap = c ? '<div class="row cap">' + esc((LivingCore.SIGN[c.kind] || '.') + ' ' + (LivingCore.KIND_HU[c.kind] || c.kind) + (c.where ? '  ' + c.where : '') +
+    '  \u00b7 ' + (c.lane.label || c.lane.id) + '  \u00b7 ' + ago(Math.max(0, t - c.t))) + '</div>' : '';
+  foot.innerHTML = '<div class="row">' + esc(clock) + '</div>' + legend + seis + cap + ls.map((l) => {
+    const age = t - l.last, mood = age < 90000 ? 'alive' : age < 600000 ? 'quiet' : 'still';
+    const [r, g, b] = l.hue == null ? [90, 90, 90] : LivingCore.hsv(l.hue, 0.75, 1);   // grey: no column yet
+    const meter = l.ctx ? ' &middot; ctx ' + kfmt(l.ctx) + ' &middot; out ' + kfmt(l.out) : '';
+    return '<div class="row"><span class="sw" style="background:rgb(' + r + ',' + g + ',' + b + ')"></span>' + esc(l.label || l.id) +
+      ' <span class="' + mood + '">' + mood + ' ' + ago(age) + '</span> ' + esc(l.kind || '') + meter + '</div>';
+  }).join('');
+}
+
+// read-only: a tap on an island says what the place is and what happened there lately; a tap on the sea shows or hides
+// the list and the names; a double tap asks for full screen
+let lastTap = 0, infoTimer = 0;
+const info = document.getElementById('info');
+addEventListener('click', (ev) => {
+  const t = Date.now();
+  if (t - lastTap < 350 && document.documentElement.requestFullscreen) { document.documentElement.requestFullscreen().catch(() => {}); lastTap = 0; return; }
+  lastTap = t;
+  const pos = field.posAt(Math.floor(ev.clientX / innerWidth * field.W), Math.floor(ev.clientY / innerHeight * field.H));
+  const w = pos && field.whereAt(pos);
+  if (!w) { foot.classList.toggle('off'); labelsEl.classList.toggle('off', foot.classList.contains('off')); return; }
+  const evs = reader.near(pos.i, w.r, 3);
+  info.innerHTML = '<b>' + esc(w.island || '?') + '</b>' + (w.dir ? ' / ' + esc(w.dir) : '') + '<br>' +
+    (evs.length ? evs.map((e) => esc((LivingCore.SIGN[e.kind] || '.') + ' ' + (LivingCore.KIND_HU[e.kind] || e.kind) + ' \u00b7 ' + (e.lane.label || e.lane.id) + ' \u00b7 ' + ago(Math.max(0, now() - e.t)))).join('<br>')
+      : 'mostan\u00e1ban csend');
+  info.style.left = Math.min(ev.clientX + 8, innerWidth - info.offsetWidth - 8) + 'px';
+  info.style.top = Math.max(8, ev.clientY - 60) + 'px';
+  info.classList.remove('off');
+  clearTimeout(infoTimer); infoTimer = setTimeout(() => info.classList.add('off'), 5000);
+});
+// keep the screen on where the browser allows it (needs https on most phones; quietly skipped otherwise)
+async function wake() { try { if (navigator.wakeLock && !document.hidden) await navigator.wakeLock.request('screen'); } catch (e) { /* not allowed here */ } }
+document.addEventListener('visibilitychange', wake); wake();
+
+let frames = 0;
+setInterval(() => {
+  if (document.hidden) return;
+  const hr = Math.floor(now() / 3600000);          // sediment at the turn of each hour
+  if (lastHour && hr !== lastHour) field.settle();
+  lastHour = hr;
+  field.step(); field.paint(img.data); cx.putImageData(img, 0, 0);
+  if (++frames % 5 === 0) { drawFoot(); drawOutline(); }
+}, 100);
+</script>
+</body>
+</html>

@@ -14,6 +14,7 @@
     "QUAL_DIR": "{wtRoot}\\night-quality\\docs\\night-review\\quality"
   },
   "parts": { "file": "parts.json", "testDefault": "(none known: look for one)" },
+  "economy": { "file": "../../night/economy.json", "baselineRoles": ["quality"], "note": "the whole night economy as run-night.ps1 uses it: each run's model, effort and cap (VM-19), the budget gate and spend ledger (VM-18), the allow-list, environment and the quality role's test baseline (VM-20)" },
   "sentinel": "NIGHT-DONE",
   "smokePrompt": "Smoke test of the night driver. Run git branch --show-current, reply with that branch name on one line, and end with the line {{SENTINEL}} {{PART_ID}}",
   "deadline": { "until": "07:00" },

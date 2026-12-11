@@ -11,6 +11,15 @@
       "stop": "{full}/night/state/STOP",
       "until": "07:00",
       "roles": ["quality", "observer"]
+    },
+    {
+      "id": "nooro-night",
+      "title": "Nooro éjszaka",
+      "hint": "BUILDER épít (Akasha-krónika, föld-CA, víz-fázis, teremtés); reggel eligazítás és kérdések",
+      "start": "tools/driver/specs/nooro-night/start.cmd",
+      "stop": "{repo}/tools/driver/state/nooro-night/STOP",
+      "until": "07:00",
+      "roles": ["builder"]
     }
   ]
 }

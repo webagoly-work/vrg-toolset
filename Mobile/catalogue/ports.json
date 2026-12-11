@@ -110,6 +110,54 @@
       "path": "/connectome.html"
     },
     {
+      "port": 8808,
+      "id": "idojaras",
+      "name": "VRG Időjárás · többforrású előrejelzés + ütemező",
+      "path": "/"
+    },
+    {
+      "port": 8810,
+      "id": "munkavaszon",
+      "name": "Munkavászon · Claude munkamenet élőben",
+      "path": "/"
+    },
+    {
+      "port": 8812,
+      "id": "bongeszo",
+      "name": "VRG Böngésző · olvasó, dokumentumkereső, javaslatok",
+      "path": "/"
+    },
+    {
+      "port": 8814,
+      "id": "figyelo",
+      "name": "Munkamenet-figyelő · futó Claude munkamenetek kártyán",
+      "path": "/"
+    },
+    {
+      "port": 8816,
+      "id": "kokpit",
+      "name": "Kokpit · promptfelöltöztető vezérlőpult",
+      "path": "/"
+    },
+    {
+      "port": 8817,
+      "id": "hajtomu",
+      "name": "Hajtómű · az éjszakai futások állapota, indítás és leállítás (csak helyben)",
+      "path": "/"
+    },
+    {
+      "port": 8820,
+      "id": "vezerlomezo",
+      "name": "Vezérlőmező · hol, mit, hogyan, mi fut (AI-vezérlő mező)",
+      "path": "/"
+    },
+    {
+      "port": 8822,
+      "id": "elo",
+      "name": "Élő konzol · telefonra (ugyanazon a Wi-Fin, csak olvasó)",
+      "path": "/"
+    },
+    {
       "port": 47291,
       "id": "gyro",
       "name": "Gyro relay · telefon",

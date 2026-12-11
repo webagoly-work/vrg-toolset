@@ -67,19 +67,22 @@ Any other `format` or `version` is refused.
 | `templates` | Folder of the header and task files, relative to the spec file. |
 | `vars` | Path tokens: `{main}`, `{wtRoot}`, … Built in: `{repo}` `{driver}` `{specDir}` `{templates}` `{name}`, per role `{role}` `{worktree}` `{branch}`. |
 | `placeholders` | `{{NAME}}` values for the templates (UPPER_CASE; may use path tokens). Also usable as `{NAME}` in paths. |
-| `parts` | `{ file, formats?, testDefault? }`: a `vrg-driver-parts` (or `vrg-night-parts`) file: `{ id, title, paths[], test, … }`. |
+| `parts` | `{ file, formats?, testDefault? }`: a `vrg-driver-parts` (or `vrg-night-parts`) file: `{ id, title, paths[], test, … }`. A part may set its own `effort` (low, medium, high, xhigh, max), `model` and `timeoutMin`, e.g. to run cheap document parts at lower effort. |
 | `sentinel`, `smokePrompt` | The last-line word; the `-Smoke` prompt. |
 | `deadline` | `{ until: "HH:mm" }` (the `-Until` switch overrides). |
 | `retry` | `{ maxFailures, failWaitMin, limitWaitMin, finalGraceMin, limitPattern }`. A usage limit is detected by `tools\night\night-lib.ps1` (the 429 fields, "hit your … limit"; `limitPattern` only for a run that did not end normally); the driver waits until just past the named reset (`limitWaitMin` when none is named), never counts a refusal as an attempt, and stops the parts when the reset falls after their time. |
 | `claude` | `{ permissionMode, model, effort, fallbackModel, partTimeoutMin, sessionName, extraArgs }`; a role may override model, effort, fallbackModel, partTimeoutMin, permissionMode. |
+| `economy` | `{ file, roles?, ledger?, baselineRoles? }`: hand each run's model, effort and spending cap to the night economy's rules (a `vrg-night-economy` file, e.g. `tools/night/economy.json`; `file` is relative to the spec). `tools/night/economy.js` picks the profile exactly as `run-night.ps1` asks it (a part's own `profile`, then the run's, then the part's, then the role's default); `roles` maps a spec role to the file's role when the names differ. The cap becomes `--max-budget-usd`; a run already on the fallback model gets no `--fallback-model`. A `model` or `effort` written on the run or the part still wins. The driver window logs each run's profile and cap. The rest of the economy comes along: the allow-list goes into the run settings (`permissions.allow`); the role's environment and PATH additions are set (only when the tool they point at, e.g. the JDK, is there; the spec's own `env` wins); before each part the **budget gate** (`economy.js gate`: the usage window's `perWindowUsd` and the hourly `perHourUsd`) holds the run until there is room, or skips it when the wait would pass the parts deadline (closing runs are never held); each finished run's cost goes into the **spend ledger** (`vrg-night-spend` v1; by default `<Full>\night\state\spend.tsv`, the one `run-night.ps1` writes, so every driver counts against one budget; `ledger` names another, a `-StateDir` keeps its own); a run stopped at its cap is marked `<id>.capped` and not retried; and for the roles in `baselineRoles` (default: all) a part's `test` hint that is a command line runs once per worktree state, its exit code and last lines appended to the prompt as a **test baseline** (cached in `<state>\baselines`). |
 | `guard` | `{ shells, denyCommands, denyEditPaths, fence }`; a role may add `denyCommands` / `denyEditPaths`. |
 | `env` | Environment variables for the runs (path tokens allowed). |
 | `roles.<r>` | `worktree`, `branch`, `header`, `writable[]` (the fence), `addDirs[]`, `ensureDirs[]`, `signalsDone`, `waitFor`, `partsDeadlineOffsetMin`, `queue`. |
-| `roles.<r>.queue` | `{ open: [run], parts: { task, kokpit?, timeoutMin? }, close: [run] }`; a run is `{ id, nn, task, once?, final?, timeoutMin?, skipWhenOnly?, kokpit? }`. `final` only in `close`. |
+| `roles.<r>.queue` | `{ open: [run], parts: { task, kokpit?, timeoutMin? }, close: [run] }`; a run is `{ id, nn, task, once?, final?, timeoutMin?, skipWhenOnly?, kokpit?, effort?, model? }` (its own effort and model override the role's for that run only). `final` only in `close`. |
 
 Built-in placeholders: `{{TASK}}` (header only) `{{WORKTREE}}` `{{ROLE}}` `{{SENTINEL}}` `{{PART_ID}}` `{{NN}}`
 `{{TOTAL}}` `{{ATTEMPT}}` `{{PART_TITLE}}` `{{PATHS}}` `{{TEST}}`, and `{{PART_<FIELD>}}` for a part's other text
-fields (a `focus` field becomes `{{PART_FOCUS}}`).
+fields (a `focus` field becomes `{{PART_FOCUS}}`). The work-root ones, as `run-night.ps1` fills them: `{{MAIN}}` (the spec's `main`
+var, else the checkout the driver runs from), `{{FULL}}` and `{{VRG}}` above it, and `{{COAUTHOR}}` (the co-author name for
+the model the run uses: Claude Opus / Sonnet / Haiku 5.5); a spec's own placeholder of the same name wins.
 
 ### Kokpit presets
 

@@ -19,7 +19,7 @@ push to main) plus the type's own `deny` / `ask`, and `disableBypassPermissionsM
 writes it; they are guard rails, not an OS sandbox. The real line is the Windows token.
 
 **Looks.** `/color <type colour>` is the first input of each new session; `band.js` is the status line: a coloured
-`■ VRG DEV · wt/name` band above your own status line (the claude-hud, run unchanged). Window title and banner carry the type.
+`■ VRG DEV · wt/name` band above your own status line (the claude-hud, run unchanged). After the band sits the living strip (`tools/living/strip.js`): this session's last 8 minutes as a fire, one 20 s column each, newest on the right, then the age of the last event and `+N` other live sessions; a cold right end means a stalled session. `VRG_LIVE_BAND=0` turns it off. Window title and banner carry the type.
 Icons: `node launcher/terminals/make-icons.js` draws `icons/<type>.ico` and `icons/preview.png` (32x32 pixel art: one shared
 frame, a per-type sign and accent). The Master's desktop shortcuts use a copy in `C:\VRG-master\icons`.
 

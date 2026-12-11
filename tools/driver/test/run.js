@@ -43,6 +43,16 @@ function nightReference(role, only) {
   if (role === 'quality') { queue.push({ id: 'catchup', nn: '98', task: 'task-quality-catchup.md', part: null }); queue.push({ id: 'summary', nn: '00', task: 'task-quality-summary.md', part: null }); }
   else queue.push({ id: 'synthesis', nn: '99', task: 'task-observer-synthesis.md', part: null });
   const R = s => read(path.join(NIGHT, s));
+  // VM-19: each run's profile from the night economy (Get-RunProfile), its co-author (CoAuthor-Of) and its arguments
+  const E = require(path.join(NIGHT, 'economy.js')), ec = E.load();
+  const prof = (item) => E.profile(ec, role, item.id, { part: !!item.part, partProfile: item.part && item.part.profile });
+  const coAuthor = (m) => /sonnet/i.test(m) ? 'Claude Sonnet 5.5' : /haiku/i.test(m) ? 'Claude Haiku 5.5' : 'Claude Opus 5.5';
+  const args = (item, settingsFile) => {
+    const pr = prof(item);
+    return ['-p', '--permission-mode', 'auto', '--permission-prompts', 'none', '--model', pr.model, '--effort', pr.effort]
+      .concat(/sonnet/i.test(pr.model) ? [] : ['--fallback-model', 'sonnet'], pr.maxBudgetUsd ? ['--max-budget-usd', String(pr.maxBudgetUsd)] : [],
+        ['--output-format', 'stream-json', '--verbose', '--settings', '"' + settingsFile + '"', '--add-dir', '"' + (role === 'quality' ? ObsDir : QualDir) + '"']).join(' ');
+  };
   const build = (item, attempt) => {
     let text = R('prompt-' + role + '.md').split('{{TASK}}').join(R(item.task));
     const p = item.part;
@@ -52,6 +62,10 @@ function nightReference(role, only) {
       '{{PART_TITLE}}': p ? p.title : '',
       '{{PATHS}}': p ? p.paths.map(x => '`' + x + '`').join(', ') : '',
       '{{TEST}}': p && p.test ? p.test : '(none known: look for one)',
+      // the work-root built-ins (run-night.ps1 since "runs from any work root"); the co-author follows the run's model,
+      // which run-night (and the spec, through its economy) takes from economy.js per run
+      '{{MAIN}}': Main, '{{FULL}}': path.win32.dirname(Main), '{{VRG}}': path.win32.dirname(path.win32.dirname(Main)),
+      '{{COAUTHOR}}': coAuthor(prof(item).model),
     };
     for (const k of Object.keys(map)) text = text.split(k).join(map[k]);
     return text;
@@ -62,7 +76,7 @@ function nightReference(role, only) {
     'git remote*', 'git config*', 'gh *', 'git -C * push*', 'git -C * commit*', 'git -C * merge*']) deny.push(sh + '(' + c + ')');
   const w = Work + '\\.claude';
   deny.push('Edit(//' + w.substring(0, 1).toLowerCase() + w.substring(2).replace(/\\/g, '/') + '/**)');
-  return { queue, build, deny, allow: role === 'quality' ? Work : ObsDir, otherDocs: role === 'quality' ? ObsDir : QualDir, Work };
+  return { queue, build, args, prof, deny, allow: role === 'quality' ? Work : ObsDir, otherDocs: role === 'quality' ? ObsDir : QualDir, Work };
 }
 
 // ------------------------------------------------------------------ spec validation
@@ -173,8 +187,31 @@ test('night-review equivalence: queue flags, settings, allow-list and claude arg
       assert.equal(it.persist, isPart || it.id === 'driverkit', it.id + ' persist');
       assert.equal(it.final, ['summary', 'synthesis'].includes(it.id), it.id + ' final');
       assert.equal(it.timeoutMin, it.id === 'driverkit' ? 160 : 110, it.id + ' timeout');
+      // VM-19: the run's model, effort, fallback and cap as run-night.ps1 gives them
+      const refItem = ref.queue.find(x => x.id === it.id);
+      assert.equal(it.claudeArgs || p.claudeArgs, ref.args(refItem, p.settingsFile), it.id + ' arguments');
+      assert.equal(it.profile, ref.prof(refItem).name, it.id + ' profile');
     }
   }
+});
+
+test('economy: allow-list, environment, ledger, baseline roles and the test hints reach the plan (VM-18, VM-20)', () => {
+  const s = D.loadSpec(SPEC);
+  const E = require(path.join(NIGHT, 'economy.js')), ec = E.load();
+  for (const role of ['quality', 'observer']) {
+    const state = tmp('eco-' + role);
+    const p = D.plan(s, role, { state });
+    const c = E.config(ec, role, path.win32.dirname(REPO));
+    assert.deepEqual(p.settings.permissions.allow, ec.allow, role + ' allow-list');
+    for (const [k, v] of Object.entries(c.env)) assert.equal(p.env[k], v, role + ' env ' + k);
+    assert.deepEqual(p.pathPrepend, c.pathPrepend);
+    assert.equal(p.economy.role, role);
+    assert.equal(p.economy.ledger, path.join(path.resolve(state), 'spend.tsv'));
+    assert.equal(p.economy.baseline.enabled, role === 'quality' && !!c.baseline.enabled, role + ' baseline');
+    assert.ok(p.queue.filter(i => i.test).length > 0, 'parts carry their test hints');
+  }
+  const bad = JSON.parse(JSON.stringify(s)); bad.economy.baselineRoles = ['nobody'];
+  assert.ok(D.validate(bad).some(e => /baselineRoles/.test(e)));
 });
 
 // run-driver.ps1 itself, in -DryRun: the prompt files it writes must be the reference prompts
@@ -322,4 +359,42 @@ test('Kokpit link: a spec names a preset (built-in or from an exported presets f
     roles: { r: { worktree: dir2, branch: 'b', header: 'h.md', writable: ['{worktree}'], queue: { parts: { task: 'task.md' } } } } }));
   const out = D.buildPrompt(D.loadSpec(path.join(dir2, 'driver.json')), 'r', 'p1', 1);
   assert.match(out, /Part 01: p1/);
+});
+
+test('per-run effort and model: a part or a run lowers its own, the rest keep the role\'s; a bad value is refused', () => {
+  const dir = tmp('effort');
+  fs.writeFileSync(path.join(dir, 'h.md'), '{{TASK}}');
+  fs.writeFileSync(path.join(dir, 't.md'), 'Part {{PART_ID}}');
+  const parts = [{ id: 'big', title: 'B', paths: ['a'] }, { id: 'doc', title: 'D', paths: ['b'], effort: 'medium', timeoutMin: 60 }];
+  const write = (ps, close) => {
+    fs.writeFileSync(path.join(dir, 'parts.json'), JSON.stringify({ format: 'vrg-driver-parts', version: 1, parts: ps }));
+    fs.writeFileSync(path.join(dir, 'driver.json'), JSON.stringify({ format: 'vrg-driver', version: 1, name: 'e', templates: '.', parts: { file: 'parts.json' },
+      roles: { r: { worktree: dir, branch: 'b', header: 'h.md', writable: ['{worktree}'], queue: { parts: { task: 't.md' }, close: close || [] } } } }));
+    return D.loadSpec(path.join(dir, 'driver.json'));
+  };
+  const pl = D.plan(write(parts, [{ id: 'sum', nn: '00', task: 't.md', final: true, effort: 'low', model: 'sonnet' }]), 'r', { state: path.join(dir, 'state') });
+  const [big, doc, sum] = pl.queue;
+  assert.equal(big.claudeArgs, undefined, 'an unchanged run uses the role\'s arguments');
+  assert.match(pl.claudeArgs, /--model opus --effort high/);
+  assert.match(doc.claudeArgs, /--model opus --effort medium/);
+  assert.equal(doc.timeoutMin, 60);
+  assert.equal(doc.claudeArgs.replace('--effort medium', '--effort high'), pl.claudeArgs, 'only the effort differs');
+  assert.match(sum.claudeArgs, /--model sonnet --effort low/);
+  assert.throws(() => D.plan(write([{ id: 'x', title: 'X', paths: ['a'], effort: 'huge' }]), 'r', { state: path.join(dir, 'state') }), /effort must be one of/);
+});
+
+// every prompt of every spec in tools/driver/specs: no {{PLACEHOLDER}} left unfilled (2026-12-10: {{MAIN}}, {{FULL}},
+// {{VRG}} and {{COAUTHOR}} had reached the night-review prompts as literal text)
+test('prompts: no spec leaves a placeholder unfilled in any run', () => {
+  const dir = path.join(DRV, 'specs');
+  const specs = fs.readdirSync(dir, { withFileTypes: true }).map((e) => e.isDirectory() ? path.join(dir, e.name, 'driver.json') : e.name.endsWith('.json') ? path.join(dir, e.name) : null)
+    .filter((f) => f && fs.existsSync(f) && JSON.parse(read(f)).format === 'vrg-driver');
+  assert.ok(specs.length >= 1);
+  for (const f of specs) {
+    const s = D.loadSpec(f);
+    for (const role of Object.keys(s.roles)) for (const it of D.roleContext(s, role, {}).queue) {
+      const left = D.buildPrompt(s, role, it.id, 1, {}).replace(/`\{\{PLACEHOLDERS\}\}`/g, '').match(/\{\{[A-Z_]+\}\}/g);
+      assert.equal(left, null, path.relative(dir, f) + ' ' + role + ' ' + it.id + ': ' + (left || []).join(' '));
+    }
+  }
 });
