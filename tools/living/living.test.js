@@ -222,7 +222,8 @@ test('switches: every field feature turns off and on', () => {
   assert.strictEqual(f.lifeCount(), 6); assert.strictEqual(f.walkers().length, 1);
   f.setFeature('life', false);
   assert.strictEqual(f.lifeCount(), 0, 'what it left goes with it');
-  assert.ok(Core.TOGGLES.length === 12 && new Set(Core.TOGGLES.map((t) => t[0])).size === 12, 'twelve switches, twelve keys');
+  assert.ok(Core.TOGGLES.length === 13 && new Set(Core.TOGGLES.map((t) => t[0])).size === 13, 'thirteen switches, thirteen keys');
+  for (const k of 'cvbq') assert.ok(!Core.TOGGLES.some((t) => t[0] === k), 'key ' + k + ' stays the screen\'s own');
   f.setMap(null);
   f.inject(lane, 'edit', { i: 0, u: 0.5, v: 0.5 });           // a map place without a map lands by hash, not in one spot
 });
@@ -255,7 +256,7 @@ test('prompt effects: never over the typed text, nothing left behind, switches k
   const res = JSON.parse(fs.readFileSync(out, 'utf8'));
   assert.equal(res.format, 'vrg-prompt-selftest');
   const s = require('./test-vtpaint.js').screen(80, 5);
-  let shown = null, particles = 0, overlays = 0, braille = 0;
+  let shown = null, particles = 0, overlays = 0, braille = 0, rises = 0;
   for (const f of res.frames) {
     const m = /^\x1b\[3;1H\x1b\[0m(PS> [^\x1b]*)/.exec(f);
     if (m) shown = m[1];
@@ -263,10 +264,16 @@ test('prompt effects: never over the typed text, nothing left behind, switches k
     s.write(f);
     if (/\x1b7/.test(f)) { if (/\x1b\[48;2/.test(f)) overlays++; else particles++; }
     braille += (f.match(/[\u2801-\u28ff]/g) || []).length;
-    if (shown) assert.equal(s.text(2).slice(0, shown.length), shown, 'the input text is intact after every frame');
+    if (shown) {
+      const now = s.text(2).slice(0, shown.length);
+      // the undo's rise draws dust where letters come back (and only there); every other frame leaves the text as it is
+      const dust = /\x1b\[48;2/.test(f) && [...now].every((c, i) => c === shown[i] || /[\u2800-\u28ff.:* ]/.test(c));
+      if (!dust) assert.equal(now, shown, 'the input text is intact after every frame');
+      else rises++;
+    }
     assert.ok(!f.includes('\ufffd') && !/\?{2}/.test(f.replace(/\x1b\[\?25[lh]/g, '')), 'no unprintable glyphs');
   }
-  assert.ok(particles > 30 && overlays > 5 && braille > 50, `particles ${particles}, overlays ${overlays}, braille ${braille}`);
+  assert.ok(particles > 30 && overlays > 5 && braille > 50 && rises >= 4, `particles ${particles}, overlays ${overlays}, braille ${braille}, rises ${rises}`);
   assert.equal(s.text(2).trim(), '', 'the demo line is clean at the end');
   assert.equal(res.offDrew, 0, 'a switched-off effect draws nothing');
   assert.deepEqual(res.saved, { off: ['type'], glyphs: 'dots' }, 'the settings file keeps the switches');
@@ -306,4 +313,79 @@ test('prompt limits and spring: short jumps leave no trail, the comet stays in t
   assert.match(o, /rest=0/, 'a second jump within restMs draws nothing\n' + o);
   assert.ok(+/maxcol=(\d+)/.exec(o)[1] <= 39, 'the comet stays inside the 40-column row\n' + o);
   assert.match(o, /trailMin=7/, 'vrgfx limit is saved and read back\n' + o);
+});
+
+test('prompt inverse: an undo or a paste rises out of dust where the text came back; a replacement draws nothing', { skip: !hasPs && 'no Windows PowerShell here' }, () => {
+  const ps = [
+    "$env:VRG_FX_NOBIND = '1'; . '" + path.join(__dirname, 'vrg-prompt.ps1') + "'",
+    "$w = New-Object System.Collections.ArrayList; $global:VrgFx.Out = { param($s) [void]$w.Add($s) }; $global:VrgFx.Sleep = $false; $global:VrgFx.Rerender = { [void]$w.Add('RERENDER') }",
+    "$global:VrgFx.Settings = '" + path.join(os.tmpdir(), 'vrg-fx-inverse-test.json').replace(/'/g, "''") + "'",
+    // a paste in the middle: 'git status' -> 'git --short status', cursor after the pasted '--short '
+    "$b = @{ ok = $true; text = 'git status'; cursor = 4; col = 8; row = 1; width = 40; endCol = 13 }",
+    "$a = @{ ok = $true; text = 'git --short status'; cursor = 12; col = 16; row = 1; width = 40; endCol = 21 }",
+    "$global:VrgFx.Fake = $a; Invoke-VrgFxRejoin $b $a",
+    "$cols = foreach ($s in $w) { [regex]::Matches($s, '\\x1b\\[2;(\\d+)H') | % { [int]$_.Groups[1].Value } }",
+    "'mid=' + (($cols | Measure-Object -Minimum).Minimum) + '-' + (($cols | Measure-Object -Maximum).Maximum) + ' frames=' + $w.Count + ' last=' + $w[$w.Count - 1]",
+    "$w.Clear(); $r = @{ ok = $true; text = 'git stash'; cursor = 9; col = 13; row = 1; width = 40; endCol = 12 }; $global:VrgFx.Fake = $r; Invoke-VrgFxRejoin $b $r; 'replace=' + $w.Count",
+    "$w.Clear(); $c = @{ ok = $true; text = 'git'; cursor = 3; col = 7; row = 1; width = 40; endCol = 6 }; $b2 = @{ ok = $true; text = 'git status'; cursor = 10; col = 14; row = 1; width = 40; endCol = 13 }; $global:VrgFx.Fake = $c; Invoke-VrgFxRejoin $b2 $c; 'undoshrink=' + $w.Count",
+    "$w.Clear(); vrgfx off undo | Out-Null; $global:VrgFx.Fake = $a; Invoke-VrgFxRejoin $b $a; 'off=' + $w.Count",
+  ].join('; ');
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-Command', ps], { encoding: 'utf8', timeout: 60000 });
+  const o = r.stdout + r.stderr;
+  const m = /mid=(\d+)-(\d+) frames=(\d+) last=(\S+)/.exec(o);
+  assert.ok(m, o);
+  assert.deepEqual([+m[1], +m[2]], [9, 15], 'only the pasted --short cells (columns 9-15; the space is skipped)\n' + o);
+  assert.ok(+m[3] >= 7 && m[4] === 'RERENDER', 'frames, then PSReadLine draws the line again\n' + o);
+  assert.match(o, /replace=0/, 'a replaced word is not one inserted span: nothing\n' + o);
+  assert.ok(+/undoshrink=(\d+)/.exec(o)[1] > 0, 'an undo that takes text off the end falls to dust\n' + o);
+  assert.match(o, /off=0/, 'switched off: nothing\n' + o);
+});
+
+test('ripples: an event sends a ring out that grows, fades and goes; a commit rings wider than an edit; off means none', () => {
+  const f = Core.createField(120, 60, rng(4));
+  const lane = { last: 1, hue: 200 };
+  for (let k = 0; k < 3; k++) f.step();
+  f.inject(lane, 'commit', 'a.js');
+  const ring = () => { let n = 0, far = 0; const [p] = f.ripples(); for (let i = 0; i < f.W * f.H; i++) if (f.rippleAt(i) > 0.01) { n++; if (p) far = Math.max(far, Math.hypot(i % f.W - p.x, ((i / f.W) | 0) - p.y)); } return [n, far]; };
+  f.step(); const [n1, r1] = ring();
+  for (let k = 0; k < 9; k++) f.step();
+  const [n10, r10] = ring();
+  assert.ok(n1 > 0 && n10 > n1 && r10 > r1 + 5, `the ring grows: ${n1}/${r1.toFixed(1)} -> ${n10}/${r10.toFixed(1)}`);
+  let commit = r10; for (let k = 0; k < 40; k++) { f.step(); commit = Math.max(commit, ring()[1]); }
+  assert.strictEqual(f.ripples().length, 0, 'and goes');
+  assert.strictEqual(ring()[0], 0, 'leaving nothing behind');
+  f.inject(lane, 'edit', 'b.js');
+  let edit = 0; for (let k = 0; k < 40; k++) { f.step(); edit = Math.max(edit, ring()[1]); }
+  assert.ok(edit < commit * 0.6, 'an edit rings smaller than a commit: ' + edit.toFixed(1) + ' / ' + commit.toFixed(1));
+  f.inject(lane, 'commit', 'a.js'); f.step(); f.step();
+  f.setFeature('ripples', false);
+  assert.strictEqual(f.ripples().length, 0); assert.strictEqual(ring()[0], 0, 'off: gone at once');
+  f.inject(lane, 'commit', 'a.js'); f.step();
+  assert.strictEqual(f.ripples().length, 0, 'off: no new rings');
+});
+
+test('record and replay: a recording opens with its format, starts with a full picture, plays back what was shown', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vrg-rec-'));
+  const file = path.join(dir, 'night.rec.gz');
+  const args = [path.join(__dirname, 'living.js'), '--frames', '40', '--cols', '60', '--rows', '20', '--replay', '00:00', '--speed', '600', '--no-map', '--record', file];
+  const r = spawnSync(process.execPath, args, { encoding: 'utf8', timeout: 120000 });
+  assert.equal(r.status, 0, r.stderr);
+  const raw = require('node:zlib').gunzipSync(fs.readFileSync(file)).toString('utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  assert.equal(raw[0].format, 'vrg-living-rec'); assert.equal(raw[0].version, 1);
+  assert.deepEqual([raw[0].cols, raw[0].rows], [60, 20]);
+  assert.deepEqual(raw[1].size, [60, 20], 'a size line before the first frame');
+  const frames = raw.slice(2);
+  assert.equal(frames.length, 40, 'a line a frame');
+  assert.ok(frames.every((f, k) => k === 0 || f.t > frames[k - 1].t), 'time runs forward');
+  // the first frame alone paints the whole picture (12 rows x 60 half-blocks), and the footer below it
+  const s1 = require('./test-vtpaint.js').screen(60, 20); s1.write(frames[0].d);
+  for (let y = 0; y < 12; y++) assert.equal(s1.text(y), '▀'.repeat(60), 'row ' + y + ' painted by the first frame');
+  // played back piped, the console writes exactly what was recorded
+  const p = spawnSync(process.execPath, [path.join(__dirname, 'living.js'), '--play', file], { encoding: 'utf8', timeout: 60000 });
+  assert.equal(p.status, 0, p.stderr);
+  assert.equal(p.stdout, frames.map((f) => f.d).join(''));
+  // a file of another format is refused
+  const bad = path.join(dir, 'bad.json'); fs.writeFileSync(bad, JSON.stringify({ format: 'vrg-prompt-fx', version: 1 }) + '\n');
+  const b = spawnSync(process.execPath, [path.join(__dirname, 'living.js'), '--play', bad], { encoding: 'utf8', timeout: 60000 });
+  assert.equal(b.status, 1); assert.match(b.stderr, /not a living-console recording/);
 });

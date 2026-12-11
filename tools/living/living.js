@@ -24,10 +24,14 @@
 //   options: --window 120 (minutes a transcript stays watched), --repo <path> (extra repos), --fps 10, --ascii, --braille (key b), --gource <file> / --gource-export <file> (Gource log),
 //            --off map,terrain,signs,life,walkers,channels,pulses,sediment,outline,captions,seismo,labels (start with
 //            these switched off; keys 1-9, 0, s, n switch them while it runs, the footer's switches row shows them),
+//            --record [file] (every frame into a recording; a name ending in .gz is compressed, --record-max 300 MB;
+//            without a name: <Full>\night\living\<date>_<time>.rec.gz), --play [file] (replay one, by default the newest
+//            there: space pause, + / - speed, r from the start, q quit; --speed 4 to start faster),
 //            --no-captions (start with captions off; the c key toggles them), --no-outline (no file outline; key v), --no-map (the plain field, no islands), --rebuild-map (rescan now; the map is cached in ~/.vrg-living)
 // Reads only. Source is ASCII; block characters are written as \u escapes and only to a VT-capable terminal.
 'use strict';
 const fs = require('fs');
+const zlib = require('zlib');
 const path = require('path');
 const os = require('os');
 
@@ -445,7 +449,7 @@ const FOOT = 8;
 function footerRows(cols) {
   const t = simNow();
   const ls = laneArr().filter((l) => l.last && l.last <= t).sort((a, b) => b.last - a.last).slice(0, FOOT - 5);
-  const clock = new Date(t).toTimeString().slice(0, 8) + (REPLAY ? '  replay x' + SPEED : '  live') + '  ' + lanes.size + ' sources, ' + tails.size + ' files' + (phoneUrl ? '  phone: ' + phoneUrl + ' (' + clients.size + ')' : '');
+  const clock = new Date(t).toTimeString().slice(0, 8) + (REPLAY ? '  replay x' + SPEED : '  live') + (rec ? '  \u25cf rec' : '') + '  ' + lanes.size + ' sources, ' + tails.size + ' files' + (phoneUrl ? '  phone: ' + phoneUrl + ' (' + clients.size + ')' : '');
   const rows = [ASCII ? clock : `\x1b[38;2;140;140;140m${clock}\x1b[0m`, legendRow(cols), togglesRow(cols), seismoRow(cols), captionRow(cols)];
   for (const l of ls) {
     const age = t - l.last; const mood = age < 90000 ? 'alive' : age < 600000 ? 'quiet' : 'still';
@@ -538,6 +542,100 @@ function render() {
   return out + '\x1b[0m' + footerRows(CW).map((r, k) => `\x1b[${rows + 1 + k};1H\x1b[2K` + r).join('');
 }
 
+// ---------- record and replay (idea from terminaltexteffects; own code) ----------
+// A recording is JSON lines: a header { format: 'vrg-living-rec', version: 1, cols, rows, fps, braille, t0, started },
+// then a line a frame { t: ms since the start, s: the picture's own clock, d: what was written }. Frames are written
+// as the screen got them (only what changed), so a full frame starts the recording and follows every { t, size }.
+const REC_DIR = path.join(path.dirname(REPO), 'night', 'living');
+const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()); };
+const REC_FILE = opt('record', null) === true ? path.join(REC_DIR, stamp() + '.rec.gz') : typeof opt('record', null) === 'string' ? opt('record', null) : null;
+const REC_MAX = (+opt('record-max', 300) || 300) * 1048576;
+let rec = null;
+function recOpen(cols, rows) {
+  fs.mkdirSync(path.dirname(path.resolve(REC_FILE)), { recursive: true });
+  const out = fs.createWriteStream(REC_FILE);
+  const z = /\.gz$/i.test(REC_FILE) ? zlib.createGzip() : null;
+  if (z) z.pipe(out);
+  rec = { out, z, t0: Date.now() };
+  prev = null;
+  recWrite({ format: 'vrg-living-rec', version: 1, cols, rows, fps: FPS, braille: BRAILLE, t0: simNow(), started: new Date().toISOString() });
+  recWrite({ t: 0, size: [cols, rows] });
+}
+const recNow = () => FRAMES ? Math.round(frameNo * 1000 / FPS) : Date.now() - rec.t0;
+function recWrite(o) {
+  if (!rec) return;
+  (rec.z || rec.out).write(JSON.stringify(o) + '\n');
+  if (rec.out.bytesWritten > REC_MAX) { recClose(); mapNote = 'rec: ' + Math.round(REC_MAX / 1048576) + ' MB, stopped'; }
+}
+const recFrame = (d) => { if (rec && d) recWrite({ t: recNow(), s: simNow(), d }); };
+function recClose(done) {
+  const r = rec; rec = null;
+  if (!r) { if (done) done(); return; }
+  r.out.on('finish', () => { if (done) done(); });
+  (r.z || r.out).end();
+}
+
+function readRecording(file) {
+  let buf = fs.readFileSync(file);
+  if (buf[0] === 0x1f && buf[1] === 0x8b) buf = zlib.gunzipSync(buf);
+  const lines = buf.toString('utf8').split('\n').filter(Boolean);
+  let head = null; try { head = JSON.parse(lines[0]); } catch (e) { /* not JSON */ }
+  if (!head || head.format !== 'vrg-living-rec') throw new Error(file + ': not a living-console recording');
+  if (!(head.version <= 1)) throw new Error(file + ': recording version ' + head.version + ' is newer than this console');
+  const frames = [];
+  for (const l of lines.slice(1)) { try { frames.push(JSON.parse(l)); } catch (e) { break; } }   // a cut-off last line ends it
+  return { head, frames };
+}
+// a message that stays readable in a window of its own (START opens one): it waits for a key there
+function stop(msg) {
+  process.stderr.write('living: ' + msg + '\n');
+  if (!process.stdin.isTTY || !process.stdout.isTTY) process.exit(1);
+  process.stderr.write('(a key closes this window)\n');
+  process.stdin.setRawMode(true); process.stdin.once('data', () => process.exit(1));
+}
+function newestRecording() {
+  let names = []; try { names = fs.readdirSync(REC_DIR).filter((n) => /\.rec(\.gz)?$/i.test(n)); } catch (e) { /* no folder yet */ }
+  names.sort((a, b) => fs.statSync(path.join(REC_DIR, b)).mtimeMs - fs.statSync(path.join(REC_DIR, a)).mtimeMs);
+  return names.length ? path.join(REC_DIR, names[0]) : null;
+}
+function play(file) {
+  if (file === true) { file = newestRecording(); if (!file) return stop('no recording in ' + REC_DIR + ' yet (START C > R makes one)'); }
+  let r; try { r = readRecording(file); } catch (e) { return stop(e.message); }
+  const { head, frames } = r, w = process.stdout;
+  if (!w.isTTY) { for (const fr of frames) if (fr.d) w.write(fr.d); return; }   // piped: the frames as they are
+  let speed = argv.includes('--speed') ? SPEED : 1, k = 0, clock = 0, paused = false, last = Date.now(), ended = false;
+  const total = frames.length ? frames[frames.length - 1].t : 0;
+  const small = (w.columns || 0) < head.cols || (w.rows || 0) < head.rows ? '  (window smaller than the recording: ' + head.cols + 'x' + head.rows + ')' : '';
+  const hhmm = (ms) => new Date(ms).toTimeString().slice(0, 8);
+  const title = () => { const fr = frames[Math.max(0, k - 1)] || {}; w.write('\x1b]0;VRG living replay ' + (paused ? 'paused' : 'x' + speed) + '  ' + (fr.s ? hhmm(fr.s) : '') +
+    '  ' + Math.round(100 * clock / Math.max(1, total)) + '%' + (ended ? '  end - r again, q quit' : '') + small + '\x07'); };
+  w.write('\x1b[?1049h\x1b[?25l\x1b[2J');
+  const bye = () => { w.write('\x1b[0m\x1b[?25h\x1b[?1049l\x1b]0;\x07'); process.exit(0); };
+  process.on('SIGINT', bye); process.on('SIGTERM', bye);
+  if (process.stdin.isTTY) {
+    process.stdin.setRawMode(true);
+    process.stdin.on('data', (d) => {
+      const ch = String.fromCharCode(d[0]);
+      if (d[0] === 3 || d[0] === 27 || ch === 'q') bye();
+      else if (ch === ' ') paused = !paused;
+      else if (ch === '+' || ch === '=') speed = Math.min(256, speed * 2);
+      else if (ch === '-') speed = Math.max(0.25, speed / 2);
+      else if (ch === 'r') { k = 0; clock = 0; ended = false; w.write('\x1b[2J'); }
+      title();
+    });
+  }
+  let n = 0;
+  setInterval(() => {
+    const now = Date.now(); if (!paused && !ended) clock += (now - last) * speed; last = now;
+    let out = '';
+    while (k < frames.length && frames[k].t <= clock) { const fr = frames[k++]; out += fr.size ? '\x1b[2J' : (fr.d || ''); }
+    if (out) w.write('\x1b[?2026h' + out + '\x1b[?2026l');
+    if (k >= frames.length && !ended) { ended = true; title(); }
+    if (++n % 15 === 0) title();
+  }, 1000 / 60);
+  title();
+}
+
 // ---------- main loop ----------
 function tick() {
   const t = simNow();
@@ -556,6 +654,8 @@ function tick() {
 }
 
 function main() {
+  const PLAY = opt('play', null);
+  if (PLAY) return play(PLAY);
   const cols = FRAMES ? +opt('cols', 100) : (process.stdout.columns || 100);
   const rows = FRAMES ? +opt('rows', 24) : (process.stdout.rows || 30);
   BRAILLE = !ASCII && !HEADLESS && !!opt('braille', false);
@@ -579,18 +679,23 @@ function main() {
     fs.writeFileSync(GOURCE_EXPORT, lines.join('\n') + (lines.length ? '\n' : ''));
     process.stderr.write('living: ' + lines.length + ' Gource lines -> ' + GOURCE_EXPORT + '\n'); process.exit(0);
   }
-  if (FRAMES) { for (let f = 0; f < FRAMES; f++) { if (f % 20 === 0) pollAll(); tick(); } process.stdout.write(render() + '\n'); return; }
+  if (REC_FILE && ASCII) { process.stderr.write('living: --record needs a colour terminal (not --ascii)\n'); process.exit(1); }
+  if (REC_FILE) { recOpen(CW, CR + FOOT); mapNote = 'rec: ' + path.basename(REC_FILE); }
+  if (FRAMES) {
+    for (let f = 0; f < FRAMES; f++) { if (f % 20 === 0) pollAll(); tick(); if (rec) recFrame(render()); }
+    process.stdout.write(render() + '\n'); recClose(); return;
+  }
   const w = process.stdout;
   w.write('\x1b[?1049h\x1b[?25l\x1b[2J');
-  const bye = () => { w.write('\x1b[0m\x1b[?25h\x1b[?1049l'); process.exit(0); };
+  const bye = () => { w.write('\x1b[0m\x1b[?25h\x1b[?1049l'); recClose(() => process.exit(0)); setTimeout(() => process.exit(0), 3000); };
   process.on('SIGINT', bye); process.on('SIGTERM', bye);
-  if (process.stdin.isTTY) { process.stdin.setRawMode(true); process.stdin.on('data', (d) => { if (d[0] === 3 || d[0] === 113 || d[0] === 27) bye(); const ch = String.fromCharCode(d[0]).toLowerCase();
+  if (process.stdin.isTTY) { process.stdin.setRawMode(true); process.stdin.on('data', (d) => { if (d[0] === 3 || d[0] === 113 || d[0] === 27) return bye(); const ch = String.fromCharCode(d[0]).toLowerCase();
     if (ch === 'c') toggle('captions'); else if (ch === 'v') toggle('outline');
-    else if (ch === 'b' && !ASCII) { BRAILLE = !BRAILLE; allocScreen(CW, CR); prev = null; w.write('\x1b[2J'); }
+    else if (ch === 'b' && !ASCII) { BRAILLE = !BRAILLE; allocScreen(CW, CR); prev = null; w.write('\x1b[2J'); if (rec) recWrite({ t: recNow(), size: [CW, CR + FOOT], braille: BRAILLE }); }
     else { const t = Core.TOGGLES.find((x) => x[0] === ch); if (t) toggle(t[1]); } }); }
-  w.on('resize', () => { allocScreen(w.columns, w.rows - FOOT); prev = null; w.write('\x1b[2J'); });
+  w.on('resize', () => { allocScreen(w.columns, w.rows - FOOT); prev = null; w.write('\x1b[2J'); if (rec) recWrite({ t: recNow(), size: [w.columns, w.rows] }); });
   setInterval(() => { pollAll(); }, 1000);
   setInterval(() => { discover(); }, 10000);
-  setInterval(() => { tick(); w.write('\x1b[?2026h' + render() + '\x1b[?2026l'); }, 1000 / FPS);   // synchronized output: no tearing in Windows Terminal
+  setInterval(() => { tick(); const fr = render(); if (rec) recFrame(fr); w.write('\x1b[?2026h' + fr + '\x1b[?2026l'); }, 1000 / FPS);   // synchronized output: no tearing in Windows Terminal
 }
 main();

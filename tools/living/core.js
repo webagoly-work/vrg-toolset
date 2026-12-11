@@ -25,7 +25,10 @@
 //   reader shared by both screens: a seismograph (events a minute), captions in Hungarian, and what happened lately in
 //   a place (the phone's tap).
 // Switches: every ordering feature above can be turned off and on (TOGGLES; f.setFeature for the field's own, the
-//   screens for theirs). With all of them off the console is the bare chaos it started as. The file in focus (tools/living/outline.js) gets a blinking frame around its building.
+//   screens for theirs).
+// Ripples (idea from tachyonfx's spatial delay patterns, own code): an event sends a ring out from where it landed, a
+//   pass over the finished picture only (it lights the cells it crosses, it does not touch energy or life). Big events
+//   make big rings: a commit or a passed part a wide slow one, an edit a small one, a failure a red one; the sea stops them. With all of them off the console is the bare chaos it started as. The file in focus (tools/living/outline.js) gets a blinking frame around its building.
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.LivingCore = factory();
@@ -41,6 +44,7 @@
     ['4', 'life', '\u00e9let-mint\u00e1k', 'field'], ['5', 'walkers', 'v\u00e1ndorok', 'field'], ['6', 'channels', 'csatorn\u00e1k', 'field'],
     ['7', 'pulses', 'impulzusok', 'field'], ['8', 'sediment', '\u00fcled\u00e9k', 'field'], ['9', 'outline', 'v\u00e1zlat', 'screen'],
     ['0', 'captions', 'feliratok', 'screen'], ['s', 'seismo', 'szeizmogr\u00e1f', 'screen'], ['n', 'labels', 'nevek', 'screen'],
+    ['r', 'ripples', 'hull\u00e1mok', 'field'],
   ];
 
   // Braille rendering (terminal only): one character holds 2 x 4 cells, twice as fine as half-blocks across and down.
@@ -127,7 +131,7 @@
   function createField(w, h, rnd) {
     rnd = rnd || Math.random;
     const f = { W: 0, H: 0, slots: [], map: null, islands: [] };
-    const feat = { terrain: true, signs: true, life: true, walkers: true, channels: true, pulses: true, sediment: true };
+    const feat = { terrain: true, signs: true, life: true, walkers: true, channels: true, pulses: true, sediment: true, ripples: true };
     let chanCells = [];
     let S, E, Scar, R, G, B, Live, O, S2, E2, R2, G2, B2, L2, O2;
     let Cond, Fert, Die, Leak, Base, Wall;
@@ -135,6 +139,8 @@
     const walkers = [];
     let Chan;                                   // P4: 1 on a channel cell
     let Sed;                                    // P5: sediment, 0..1
+    let Rip, RipC;                              // ripples: strength 0..1 and colour (packed rgb) this frame
+    const ripples = []; let ripLit = [];
     const pulses = [];
     let fileCell = [], fileBox = [], importers = [];
     let focus = null;                           // the framed building: [x0, y0, x1, y1] in cells          // per island: building -> its centre cell, building -> who imports it
@@ -149,6 +155,7 @@
       Cond = new Float32Array(n); Fert = new Float32Array(n); Die = new Float32Array(n); Leak = new Float32Array(n);
       Base = new Uint8Array(n * 3); Wall = new Uint8Array(n);
       Trail = new Float32Array(n); TrailC = new Uint32Array(n); Chan = new Uint8Array(n); pulses.length = 0; Sed = new Float32Array(n);
+      Rip = new Float32Array(n); RipC = new Uint32Array(n); ripples.length = 0; ripLit = [];
       for (const w of walkers) { w.x = Math.min(w.x, w2 - 1); w.y = Math.min(w.y, h2 - 1); w.tx = Math.min(w.tx, w2 - 1); w.ty = Math.min(w.ty, h2 - 1); }
       for (let i = 0; i < n; i++) S[i] = (rnd() * N_STATES) | 0;
       terrain();
@@ -264,6 +271,7 @@
       if (id === 'walkers' && !on) { walkers.length = 0; Trail.fill(0); walkAt = null; }
       if (id === 'pulses' && !on) pulses.length = 0;
       if (id === 'sediment' && !on) Sed.fill(0);
+      if (id === 'ripples' && !on) { ripples.length = 0; Rip.fill(0); ripLit = []; }
     };
     f.settle = function () { if (!feat.sediment) return; for (let i = 0, n = f.W * f.H; i < n; i++) if (Live[i] || O[i]) Sed[i] = Math.min(1, Sed[i] + 0.3); };
     // a cell -> {i, u, v} on the map (null in the sea or without a map)
@@ -358,8 +366,43 @@
       for (const [dx, dy] of SHAPE[shape]) touch(cx + dx, cy + dy, en, spore, sc);
       if (life) plantLife(cx, cy, life);
       if (feat.walkers) walkTo(lane, cx, cy, [lr, lg, lb]);
+      if (feat.ripples) {
+        const big = RIPPLE[kind] || RIPPLE.tool;
+        const rgb = kind === 'fail' || kind === 'error' ? [230, 50, 40] : kind === 'commit' || kind === 'pass' ? [240, 230, 170] : [lr, lg, lb];
+        ripples.push({ x: cx, y: cy, t: 0, max: big[0], amp: big[1], c: (rgb[0] << 16) | (rgb[1] << 8) | rgb[2] });
+        if (ripples.length > 24) ripples.splice(0, ripples.length - 24);
+      }
       if (feat.pulses && kind === 'edit' && pos && typeof pos === 'object' && pos.f != null && f.map) pulseFrom(pos);
     };
+
+    // ---- ripples: frames a ring lives, its strength ----
+    const RIPPLE = { commit: [34, 0.7], pass: [28, 0.6], start: [22, 0.45], git: [22, 0.45], fail: [26, 0.75], error: [14, 0.5], edit: [14, 0.4],
+      cmd: [10, 0.3], spawn: [12, 0.35], tool: [7, 0.22], text: [7, 0.2], read: [5, 0.15], think: [4, 0.12], wait: [6, 0.15] };
+    const RIP_SPEED = 0.8;                      // cells a frame
+    function rippleStep() {
+      for (const i of ripLit) Rip[i] = 0;
+      ripLit = [];
+      const W = f.W, H = f.H;
+      for (let k = ripples.length - 1; k >= 0; k--) {
+        const p = ripples[k];
+        if (++p.t > p.max) { ripples.splice(k, 1); continue; }
+        const r = p.t * RIP_SPEED, a = p.amp * Math.pow(1 - p.t / p.max, 1.5);
+        const n = Math.max(8, Math.ceil(2 * Math.PI * r * 1.6));
+        for (let j = 0; j < n; j++) {
+          const th = j * 2 * Math.PI / n;
+          for (const dr of [0, -1]) {                                      // a ring two cells wide, the outer edge brighter
+            const x = Math.round(p.x + (r + dr) * Math.cos(th)), y = Math.round(p.y + (r + dr) * Math.sin(th));
+            if (x < 0 || y < 0 || x >= W || y >= H) continue;
+            const i = y * W + x;
+            if (f.map && Cond[i] === 0) continue;                           // the sea stops it
+            const v = dr ? a * 0.5 : a;
+            if (v > Rip[i]) { if (!Rip[i]) ripLit.push(i); Rip[i] = v; RipC[i] = p.c; }
+          }
+        }
+      }
+    }
+    f.ripples = () => ripples;
+    f.rippleAt = (i) => Rip[i];
 
     // ---- P3: walkers ----
     const WALK_EVERY = 2;                       // a step every 2nd frame (5 cells a second at 10 fps)
@@ -471,6 +514,7 @@
           pulses.splice(k, 1);
         }
       }
+      if (feat.ripples || ripLit.length) rippleStep();
       walkAt = null;
     };
 
@@ -508,6 +552,8 @@
       const sd = Sed[i];
       if (sd > 0.01 && !Live[i] && !O[i]) { const v = sd * 14; r += v; g += v; b += v * 1.2; }
       if (sc > 0.02 && !O[i]) { r = r * (1 - sc) + 200 * sc; g = g * (1 - sc); b = b * (1 - sc) + 20 * sc; }
+      const rp = Rip[i];
+      if (rp > 0.01) { const c = RipC[i]; r = r * (1 - rp) + ((c >> 16) & 255) * rp; g = g * (1 - rp) + ((c >> 8) & 255) * rp; b = b * (1 - rp) + (c & 255) * rp; }
       return [Math.round(r) & 0xf8, Math.round(g) & 0xf8, Math.round(b) & 0xf8];
     };
     f.paint = function (rgba) {
