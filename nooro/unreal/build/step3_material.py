@@ -12,8 +12,13 @@ mel = unreal.MaterialEditingLibrary
 LIB = r"""
 struct NooroSandLib {
   float h21(float2 p){ p = frac(p*float2(123.34,456.21)); p += dot(p, p+45.32); return frac(p.x*p.y); }
+  // n2's lattice hash in integers (2026-12-11): the float h21 above, fed lattice points in the hundreds, gave one
+  // point two values in neighbouring cells (the compiler folds h21(i+1) as i*k+k and rounds otherwise), so the ripple
+  // phase stepped along every 3.125 m lattice line: the faint straight seams in the sand. Integer maths is exact.
+  float h21i(float2 p){ uint2 q = asuint(int2(p)); uint h = q.x*1597334677u ^ q.y*3812015801u;
+    h ^= h>>16; h *= 0x7feb352du; h ^= h>>15; h *= 0x846ca68bu; h ^= h>>16; return float(h>>8) * (1./16777216.); }
   float n2(float2 x){ float2 i=floor(x), f=frac(x); f=f*f*(3.-2.*f);
-    return lerp(lerp(h21(i),h21(i+float2(1,0)),f.x), lerp(h21(i+float2(0,1)),h21(i+float2(1,1)),f.x), f.y); }
+    return lerp(lerp(h21i(i),h21i(i+float2(1,0)),f.x), lerp(h21i(i+float2(0,1)),h21i(i+float2(1,1)),f.x), f.y); }
   float rip(float2 p){ float ph = dot(p,float2(.93,.37))*5.2 + 1.8*sin(p.x*.045+p.y*.07) + .9*sin(p.y*.13-p.x*.05) + 1.2*n2(p*.08);
     float s = .5+.5*sin(ph); return s*s*s; }
 };

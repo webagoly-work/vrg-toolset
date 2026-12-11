@@ -22,11 +22,11 @@ Built 2026-12-09 on the travel laptop (UE 5.8.4, RTX 4050 Laptop 6 GB, 16 GB RAM
 |------|---------------|-------|
 | Level | `Nooro_Dunes` (not World Partition) | step1 |
 | Landscape | `Nooro_Dunes_Landscape`, 4033×4033, 2×2 sections of 63 quads, 32×32 = 1024 components | imported by hand-driven UI (Landscape mode → Import from File); Python cannot create a Landscape from a file. Placed by step2 at the `.json` location: X 1250…5282 m, Y −2016…2016 m, heights −10.0…34.9 m (checked) |
-| Sand | `M_NooroSand` | three Custom HLSL nodes ported from `index.html` v9: albedo (pale sand ↔ grey-blue by value noise), ripple normal (`rip()` gradient at `RippleScale` × the WebGL frequency, faded on steep slopes, with distance, and wherever a ripple would fall under ~4 pixels, which stops the moiré), silver glints (hash per 1/7 m cell, view-dependent twinkle; drawn as a small point inside the cell). Parameters: `Albedo` 0.75, `Ripple` 0.2 (was 0.35), `RippleScale` 4 (wavelength ~0.3 m, was ~1.2 m), `Glint` 3, `Roughness` 0.85. No textures |
+| Sand | `M_NooroSand` | three Custom HLSL nodes ported from `index.html` v9: albedo (pale sand ↔ grey-blue by value noise), ripple normal (`rip()` gradient at `RippleScale` × the WebGL frequency, faded on steep slopes, with distance, and wherever a ripple would fall under ~4 pixels, which stops the moiré), silver glints (hash per 1/7 m cell, view-dependent twinkle; drawn as a small point inside the cell). `n2` hashes its lattice in integers since 2026-12-11 (see "The seam" below). Parameters: `Albedo` 0.75, `Ripple` 0.2 (was 0.35), `RippleScale` 4 (wavelength ~0.3 m, was ~1.2 m), `Glint` 3, `Roughness` 0.85. No textures |
 | Sun | `Sun` (Directional Light) | pitch −5.4°, yaw 160.7°, 8 lux, warm tint, atmosphere sun light. **No disc** (step7, 2026-12-09, the Founder: there is no Sun in that sense, only its light): `AtmosphereSunDiskColorScale` 0; its light and a soft glow on the sky remain |
 | Sky and air | `SkyAtmosphere`, `SkyLight` (real-time capture), `HeightFog`, `Nooro_PostProcess` | step7 look: height fog density 0.035, falloff 0.12 (reaches the ridges), start 2 m, max opacity 0.85, pale lilac-grey (0.30, 0.29, 0.36) like the horizon with a soft coral toward the sun (0.55, 0.30, 0.20, exponent 10); aerial perspective × 6; Mie 0.004, anisotropy 0.75. Distant dunes now fade into the horizon as in `index.html` (`mix(col, skyCol, 1-exp(-t*.00042))`) instead of turning into dark bands. Was: fog in night ink (0.07, 0.08, 0.115). Manual exposure, bias 1 |
 | The traveller | `BP_NooroWalk` (spline, 736 points, 3737 m), `BP_NooroTraveller` (DefaultPawn), `BP_NooroGameMode`, `NooroStart` | the walk is `walk_ueXY_m` sampled every 5 m, ground-traced, eye 1.7 m, smoothed over ~45 m. The pawn drifts at 1.4 m/s; **F** toggles free flight (DefaultPawn: WASD/QE + mouse, 60 m/s); on landing it rejoins the walk at the nearest point. **I** opens the Ideas panel with a mouse cursor |
-| Ideas | `NooroIdeas` (MPC, `<id>_On` and `<id>_Opacity` × 20 ideas (Holding added 2026-12-10; rerun step5a, step5b, step5c, step5d, step6 to take it in)), `WBP_NooroIdeas` | one switch and one opacity slider per idea of `index.html` (list in `build/nooro-ideas.json`); the panel writes them to `NooroIdeas` every frame while it is open (a collapsed widget does not tick; the values stay as last set). Layout (step5d): per idea a switch and the name on one line, the slider under it at full width; the panel runs the screen's full height, 380 px wide. Nothing reads the values yet |
+| Ideas | `NooroIdeas` (MPC, `<id>_On` and `<id>_Opacity` × 20 ideas, 40 scalars; Holding (`held`) taken in 2026-12-11), `WBP_NooroIdeas` | one switch and one opacity slider per idea of `index.html` (list in `build/nooro-ideas.json`); the panel writes them to `NooroIdeas` every frame while it is open (a collapsed widget does not tick; the values stay as last set). Layout (step5d): per idea a switch and the name on one line, the slider under it at full width; the panel runs the screen's full height, 380 px wide. Nothing reads the values yet |
 
 Checked in Play-In-Editor: the traveller spawns and moves along the walk; the panel is created (collapsed);
 `NooroIdeas.dream_On` reads 1. **F and I checked 2026-12-09** (SlateInspector: Click the viewport splitter `sp4`,
@@ -36,6 +36,34 @@ nearest walk point; I shows the panel (19 ideas) with the cursor, I again hides 
 across the idea names; `step5d_layout.py` fixed that the same day (in place: widgets moved, not recreated, so the
 variables and the step5c graph stay). `build/probe_panel.py set|read` checks the panel in PIE with it open: setting
 Dream entry's slider to 0.3 and its switch off gives `dream_Opacity` 0.3, `dream_On` 0, other ideas untouched.
+
+**20 ideas, 2026-12-11.** step5a (40 scalars), step5b, step5c, step5d (20 items), step6 rerun for Holding.
+`probe_panel.py set|read <id>` now takes the idea's id and also counts the panel's ideas: in PIE with the panel
+open, `set held` then `read held` gives `held_Opacity` 0.3, `held_On` 0, `wisps_On` 1, `panel_ideas` 20, none
+missing; a screenshot shows Holding last in the panel.
+- **step5c fixed:** after step5b recreates `WBP_NooroIdeas`, the traveller's existing `Panel` variable still had the
+  deleted class as its type ("Could not connect pin ReturnValue to Panel"). step5c now clears the graph, removes
+  `Panel` and adds it again with the current class on every run. `build/probe_compile.py` compiles both Blueprints
+  and reports errors; `build/probe_wbp.py` shows the traveller's variables and graph.
+- The editor had opened on its startup template (`/Temp/Untitled_1`), not `Nooro_Dunes`: load the level first
+  (`SceneTools.load_level /Game/Nooro/Maps/Nooro_Dunes`), since step6 saves the current level.
+- If the laptop goes to sleep mid-step, the MCP call simply waits; the step finishes after wake (the log shows the gap).
+
+## The seam in the sand (found and fixed 2026-12-11)
+
+The faint straight line toward the sun (sun view: `view.py 1550 -18.2 1.7 -19.3 -2`, lower right) was **not a
+Landscape edge** but the sand material. Tracing screen pixels to the ground (`build/probe_ray.py`) put it at
+X = 1553.1 m; component edges there are at 1502 and 1628 m, section edges at 1565 m. A top-down shot
+(`view.py 1553 -18 12 0 -89.9`) showed the ripple stripes **stepping**, not bending, along that line and along a
+perpendicular one at Y ≈ −18.7 m. Both are lattice lines of the noise that bends the ripples (`1.2*n2(ps*.08)` in
+`rip()`, cells of 3.125 m): 497 × 3.125 = 1553.125, −6 × 3.125 = −18.75.
+
+Cause: `n2` hashed its lattice points with the float `h21` (`frac(p*float2(123.34,456.21))…`). With lattice
+coordinates in the hundreds, the shader compiler's folding of `h21(i+float2(1,0))` (as `i*k+k`) rounds differently
+from the next cell's `h21(i)`, so one lattice point had two values and the ripple phase jumped along some lattice
+lines. Fix (`step3_material.py`): `n2` now uses `h21i`, an integer hash of the lattice point (exact), and the
+material was rebuilt and reassigned. The same two views show no seam afterwards. The glints keep the float `h21`
+(they need no continuity). The ripples' random pattern differs from before and from `index.html`; the look does not.
 
 ## Frame rate after the AMD driver (2026-12-09)
 
@@ -102,5 +130,18 @@ The `.r16` importer in UE 5.8 reads a same-named `.json` beside it and needs `wi
 
 ## Next
 
-- A faint straight seam shows in the sand toward the sun (bottom right of the sun view at 1550, −18.2 m): likely a Landscape component edge; look at it.
-- Then P2 (Access Point pillars).
+- ~~Seam in the sand~~: fixed 2026-12-11, see above.
+- Dark specks on the shaded slope right of the sun view (the far dune face): not looked at yet. Not the glints
+  (those are emissive, they cannot darken); likely shadow or Lumen noise on the slope.
+- **P2, planned 2026-12-11, waiting for the Founder's go** (Access Point pillars, clusters, reaching arms):
+  1. `make-pillars.js` (beside `make-heightmap.js`) ports `clusterF`, `pinfo`, `thought` and `arm` from
+     `index.html` and lays the pillars out over the Landscape exactly as the page does (CELL 170 m; by its count
+     84 pillars, 45 in clusters, 39 crowned, 15 arms). Each pillar's distance field is sampled at ~0.5 m and turned
+     into a mesh (marching cubes), with the part (body, strands, crown) in the vertex colour; written as glTF plus a
+     manifest (UE position, ground height, cohesion, seed).
+  2. `step8_pillars.py` imports the meshes (Nanite on), places one actor per manifest entry with a PCG graph or a
+     plain script, and gives them `M_NooroPillar` (silver compressed sand: the sand's albedo and glints, darker in
+     the strands). Crowns are separate small meshes that turn slowly.
+  3. Arms as spline meshes along the page's curve (a → m → b), so how far they reach can follow
+     `NooroIdeas.arms_Opacity`: the first idea the panel really drives.
+  4. Seepage (rings, swellings, shards) and the chroma-sand life stages stay out of P2.

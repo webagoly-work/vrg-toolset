@@ -82,12 +82,19 @@ def main():
     unreal.EditorAssetLibrary.save_loaded_asset(wbp)
 
     trav = unreal.load_asset("/Game/Nooro/Blueprints/BP_NooroTraveller")
-    names = [str(v) for v in BT.list_variables(trav)]
-    if not any("PanelOpen" in n for n in names):
-        BT.add_object_variable(trav, "Panel", wbp.generated_class())
-        BT.add_variable(trav, "PanelOpen", "bool")
-        BT.compile_blueprint(trav)
     g = BT.get_graph(trav, "EventGraph"); clear(g)
+    names = [str(v) for v in BT.list_variables(trav)]
+    # step5b deletes and recreates WBP_NooroIdeas, which leaves an existing Panel variable typed to the old,
+    # deleted class ("Could not connect pin ReturnValue to Panel"): re-add it with the current class every run.
+    if any("PanelOpen" not in n and "Panel" in n for n in names):
+        BT.remove_variable(trav, "Panel")
+    BT.add_object_variable(trav, "Panel", wbp.generated_class())
+    if not any("PanelOpen" in n for n in names):
+        BT.add_variable(trav, "PanelOpen", "bool")
+    try:
+        BT.compile_blueprint(trav)  # may complain about half-cleared nodes; write_graph_dsl compiles again below
+    except Exception:
+        pass
     BT.write_graph_dsl(g, TRAVELLER_DSL)
     unreal.EditorAssetLibrary.save_loaded_asset(trav)
     r["traveller"] = BT.read_graph_dsl(g)[:600]
