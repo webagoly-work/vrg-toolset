@@ -10,7 +10,7 @@ android {
     namespace = "hu.vrg.legeger"
     compileSdk = 35
     defaultConfig {
-        minSdk = 28            // BluetoothHidDevice arrived in Android 9
+        minSdk = 26            // Android 8.0; BluetoothHidDevice (Android 9) is gated in HidPeripheral.start()
         consumerProguardFiles("consumer-rules.pro")
     }
     compileOptions {

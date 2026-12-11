@@ -258,7 +258,7 @@ object Tags {
         ringtone?.stop()
         ringtone = uri?.let { RingtoneManager.getRingtone(ctx, it) }?.apply {
             audioAttributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
-            isLooping = true
+            if (Build.VERSION.SDK_INT >= 28) isLooping = true   // Android 8: plays once (the vibration still repeats)
             runCatching { play() }
         }
         vibrator(ctx)?.let { v -> runCatching { v.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 600, 400), 0)) } }

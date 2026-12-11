@@ -10,7 +10,7 @@ android {
     namespace = "hu.vrg.mobile.kit"
     compileSdk = 35
     defaultConfig {
-        minSdk = 28
+        minSdk = 26
         // The temporary access switches (Mobile/access.json, kit-core Access.kt), baked in at build time
         val access = groovy.json.JsonSlurper().parse(rootProject.file("../access.json")) as Map<*, *>
         val devices = access["trustedDevices"] as Map<*, *>

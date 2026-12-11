@@ -22,6 +22,9 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
 
 // The phone as a Bluetooth mouse + keyboard + media remote (Android 9+, BluetoothHidDevice).
+// The app itself runs from Android 8.0 (minSdk 26): below Android 9 start() stops at UNSUPPORTED, so
+// `hid` stays null and no BluetoothHidDevice call is ever reached; the relay half of Légegér still works.
+// The callback is lazy, so this class also loads on Android 8, where BluetoothHidDevice.Callback is missing.
 //
 // Flow: getProfileProxy(HID_DEVICE) -> registerApp(SDP record) -> the PC pairs with the phone ->
 // the PC (or we) connect -> sendReport(). The app must be REGISTERED before the PC pairs, otherwise
@@ -31,7 +34,7 @@ import java.util.concurrent.Executors
 // Some phone builds remove the HID Device profile entirely. getProfileProxy then returns false or
 // never calls back, and the phase stays UNSUPPORTED: the relay half of the app still works.
 
-@SuppressLint("MissingPermission")   // every entry point is gated by hasPermission()
+@SuppressLint("MissingPermission", "NewApi")   // every entry point is gated by hasPermission(); HID by the API 28 check in start()
 class HidPeripheral(private val ctx: Context, private val scope: CoroutineScope) {
 
     enum class Phase { OFF, NO_PERMISSION, UNSUPPORTED, STARTING, READY, CONNECTING, CONNECTED }
@@ -62,6 +65,7 @@ class HidPeripheral(private val ctx: Context, private val scope: CoroutineScope)
 
     fun start() {
         if (hid != null) return
+        if (Build.VERSION.SDK_INT < 28) { _phase.value = Phase.UNSUPPORTED; return }   // no BluetoothHidDevice before Android 9
         if (!hasPermission()) { _phase.value = Phase.NO_PERMISSION; return }
         val a = adapter ?: run { _phase.value = Phase.UNSUPPORTED; return }
         if (!a.isEnabled) { _phase.value = Phase.OFF; return }
@@ -179,7 +183,7 @@ class HidPeripheral(private val ctx: Context, private val scope: CoroutineScope)
         if (!ok) _phase.value = Phase.UNSUPPORTED
     }
 
-    private val callback = object : BluetoothHidDevice.Callback() {
+    private val callback by lazy { object : BluetoothHidDevice.Callback() {
         override fun onAppStatusChanged(pluggedDevice: BluetoothDevice?, registered: Boolean) {
             if (!registered) { _phase.value = Phase.OFF; _host.value = null; return }
             if (_host.value == null) _phase.value = Phase.READY
@@ -219,5 +223,5 @@ class HidPeripheral(private val ctx: Context, private val scope: CoroutineScope)
         override fun onSetReport(device: BluetoothDevice, type: Byte, id: Byte, data: ByteArray) {
             hid?.reportError(device, BluetoothHidDevice.ERROR_RSP_SUCCESS)
         }
-    }
+    } }
 }

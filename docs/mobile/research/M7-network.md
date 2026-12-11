@@ -1,7 +1,7 @@
 # M7 research: what an ordinary app can do with the phone's links (Android 9–15)
 
 *Written 2026-11-07 for WP M7 (Hálózat), before the build. "Ordinary app" = installed from an APK or a store,
-no system signature, no root, no device-owner role. VRG Mobile is `minSdk 28` (Android 9), `targetSdk 35`
+no system signature, no root, no device-owner role. VRG Mobile is `minSdk 26` (Android 8.0; Légegér's Bluetooth HID needs 9), `targetSdk 35`
 (Android 15). The user's phones: **Redmi Note 13 Pro 5G** (Xiaomi, HyperOS, Android 14), and the test targets
 the WP names, **Pixel** (stock Android) and **Sony** (near-stock Xperia UI).*
 

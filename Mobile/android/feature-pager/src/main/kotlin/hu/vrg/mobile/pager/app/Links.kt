@@ -71,6 +71,7 @@ class Links(
 
     /** Dial a crew member heard in a beacon, if it is our turn (lower unit dials) and no link or attempt is open. */
     fun maybeDial(unit: Int, peerPsm: Int, device: BluetoothDevice, now: Long) {
+        if (Build.VERSION.SDK_INT < 29) return   // L2CAP channels arrived in Android 10 (same as `supported`)
         if (!running || peerPsm == 0 || links.containsKey(unit)) return
         if (me().first >= unit) return
         val last = dialling[unit]

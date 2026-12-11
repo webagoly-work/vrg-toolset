@@ -189,7 +189,7 @@ Android Studio's bundled JDK, and if `local.properties` is missing it writes it 
 
 ## Build and install
 
-Requires Android Studio (or a JDK 17+ and the Android SDK 35) and a phone with Android 9+ and a gyro.
+Requires Android Studio (or a JDK 17+ and the Android SDK 35) and a phone with a gyro: Android 9+ for the Bluetooth mouse and keyboard (VRG Mobile itself installs from Android 8.0, where Légegér works over the relay only).
 
 ```bash
 cd Mobile/android

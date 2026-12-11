@@ -251,7 +251,14 @@ internal fun videoDuration(f: File): Long = try {
 internal fun loadAny(f: File, max: Int): Bitmap? = when {
     f.name.endsWith(".mp4", true) -> try {
         val r = MediaMetadataRetriever()
-        try { r.setDataSource(f.path); r.getScaledFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, max, max) } finally { r.release() }
+        try {
+            r.setDataSource(f.path)
+            if (android.os.Build.VERSION.SDK_INT >= 27) r.getScaledFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, max, max)
+            else r.getFrameAtTime(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)?.let { b ->   // Android 8.0: scale by hand
+                val k = max.toFloat() / maxOf(b.width, b.height)
+                if (k >= 1f) b else Bitmap.createScaledBitmap(b, (b.width * k).toInt().coerceAtLeast(1), (b.height * k).toInt().coerceAtLeast(1), true)
+            }
+        } finally { r.release() }
     } catch (e: Exception) { null }
     f.name.endsWith(".png", true) -> try { BitmapFactory.decodeFile(f.path) } catch (e: Exception) { null }
     else -> loadPhoto(f, max)

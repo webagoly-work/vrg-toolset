@@ -253,7 +253,7 @@ object InboxFeature : VrgFeature {
     }
 
     private val installed: Long get() = try {
-        @Suppress("DEPRECATION") app.packageManager.getPackageInfo(app.packageName, 0).longVersionCode
+        androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(app.packageManager.getPackageInfo(app.packageName, 0))
     } catch (e: Exception) { Long.MAX_VALUE }
 
     /** One round over the sources. False when it had to stop (offline, signed out, rate limited). */
