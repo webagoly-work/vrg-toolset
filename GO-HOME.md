@@ -59,7 +59,13 @@ the Founder's decisions on the night branches, and the Remote Control finding.
   - living 20/22 and driver 17/18. The failures come from this PC's setup, not the code: PowerShell's execution policy blocks dot-sourcing `vrg-prompt.ps1`, and PATH still has `H:\VRG\Full\tools\jdk-21\bin`.
 - **Step 6:** `main` pushed: e61f1961 -> ae49d851 -> 7198df77.
 - **Step 7:** the Founder merged `wt/nooro-night-builder`, `wt/remote-night-builder` and `planner2/night` (Archive/index.js regenerated). `ccr-2466c7e9-llfitq` (Nooro Unreal) was closed out on the laptop at 6f27f7e7 and NOT merged (conflicts in Archive/index.* and nooro/index.html). The Founder decides later; the Unreal source zip is in `_handoff\laptop-packup`.
-- **Step 8:** open. It waits for the Founder's cable copy of `_handoff` (425 MB).
+- **Step 8:** done by two USB-stick trips (the laptop's OneDrive is not signed in, and the desktop cannot reach the laptop over the LAN). All files were checked by sha256 against the laptop's values, and nothing on the desktop was overwritten:
+  - `_handoff` (8 files, 423,731,928 bytes) -> `C:\VRG-rescue\VRG\Full\_handoff`;
+  - Nooro Unreal unpacked -> `C:\Nooro-UE\Nooro` (321 files, 501,094,027 bytes);
+  - `night` (3 files) -> `Full\night`;
+  - driver state (143 files, 26.7 MB) -> `tools\driver\state`;
+  - the trip's session transcripts (264 files, 307.9 MB) -> `_handoff\laptop-claude-projects`, for rereading only.
+  The installers (`_downloads`, `_win8`) were not copied; they can be fetched again.
 - **Step 9:** BACKUP run, items 1, 2, 3, 5 and 6. Item 4 (restore) has nothing to restore.
   - The work folders are synced; fsck is ok, and 3921 files match.
   - The git repos were skipped: their `backup` remote still points at `H:\VRG\Backup\code`, while the launcher now expects `C:\VRG-rescue\VRG\Backup\code`. Decide this in Phase 4 of the H: plan.

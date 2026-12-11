@@ -311,7 +311,7 @@ symbols grey while every class was correct and every test passed.
 All of them run in the **main checkout `H:\VRG\Full\Planner_VRG_U100`, branch `main`**. A session reads the named
 file at the repo root and does what it says.
 
-- **`GO HOME`** — `GO-HOME.md`: ✅ **done 2026-12-11 except step 8** (the pack-up check waits for the `_handoff` copy; outcome in the file's "Done" section). **The first home-desktop session after the laptop trip** (2026-12-11): take the
+- **`GO HOME`** — `GO-HOME.md`: ✅ **done 2026-12-11** (outcome in the file's "Done" section). **The first home-desktop session after the laptop trip** (2026-12-11): take the
   laptop's unpushed merge of `remote/2026-12` into `main` from the bundle in `H:\VRG\Full\_handoff\to-desktop-2026-12-11`, run
   anonymise and the checks, push after asking, lay out the night branches, end GO REMOTE.
 - **`GO REMOTE`** — `GO-REMOTE.md`: ✅ **done 2026-12-11** (trip merged into `main` by GO HOME; the file stays as a record). **Temporary (2026-12-07 → ~12-10, or until the next home-desktop session)**: no
