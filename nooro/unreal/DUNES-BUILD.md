@@ -317,7 +317,9 @@ Fixed on the way:
   90, so it lies side-on to the walk.
 - *The sea sinking into the dunes:* a new sheet type, `drape`, lies on the dunes. The boat's dune-sea now uses it.
 
-The swing's mound still reads as a flat oval from the walk's eye height.
+The swing's mound read as a flat oval from the walk's eye height: a dome only 0.45 m high (0.68 m at scene scale),
+rimmed by a bright ring where the grains on its edge pile up. It is now a hill behind the swing, with the tree on it: twice as
+high, its rim 0.2 m under the sand, clear of the seat's arc. Seen from the walk it reads as a hump against the dunes.
 
 The doorway, looked at last:
 - *Remembered (10..12 s):* the walls, the lintel and the step read, the door swung open, and the figure stood in the
