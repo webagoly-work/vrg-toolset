@@ -1,4 +1,8 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vault Futures</title>
+<meta name="claude:search" content="A long-read research report on building a personal software vault that lasts: round 3 on keeping code as specs, test vectors and portable implementations, typed glue between units, an off-grid toolkit and an error ledger, plus a plan for editing software in place; round 2 on six future-proof build paths. Dark technical report with a contents rail, tables and decision cards; also called a study, roadmap or architecture review.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -177,19 +181,63 @@ td { color: var(--dim); }
 .reading .grp::before { content: none; }
 footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line); display: grid; gap: 6px; }
 footer p { font-size: 13.5px; color: var(--faint); max-width: 84ch; }
+
+/* Round 3 additions: round dividers, the error-class bars, stacked tables on phones */
+.round { border-top: 2px solid var(--accent); padding-top: 18px; display: grid; gap: 8px; scroll-margin-top: 24px; }
+.round h2 { font-size: clamp(32px, 5vw, 48px); font-weight: 700; }
+.round p { max-width: 72ch; }
+.rail .grp { font-family: var(--mono); font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); padding: 14px 8px 4px; }
+.bars { display: grid; gap: 10px; border: 1px solid var(--line); background: var(--panel); padding: 16px 18px; }
+.bar { display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr) 4.5em; gap: 12px; align-items: center; font-size: 14.5px; }
+.bar .nm b { display: block; color: var(--fg); font-weight: 500; }
+.bar .nm span { color: var(--faint); font-size: 13px; }
+.bar .tr { height: 14px; background: var(--raised); border: 1px solid var(--line); display: flex; }
+.bar .tr i { display: block; height: 100%; background: var(--accent); }
+.bar .tr i.doc { background: var(--warm); opacity: .75; }
+.bar .v { font-family: var(--mono); font-size: 13px; color: var(--dim); text-align: right; white-space: nowrap; }
+.bkey { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--faint); }
+.bkey i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; background: var(--accent); }
+.bkey i.doc { background: var(--warm); opacity: .75; }
+@media (max-width: 600px) {
+  .bar { grid-template-columns: minmax(0, 1fr) 4em; } .bar .tr { grid-column: 1 / -1; grid-row: 2; }
+  table.stack { min-width: 0; font-size: 13px; } .stack thead { display: none; } .stack tr { display: grid; padding-block: 10px; border-bottom: 1px solid var(--line); }
+  .stack td { display: flow-root; border: 0; padding: 3px 14px; padding-inline-start: calc(14px + 7.5em); }
+  .stack td::before { content: attr(data-l); float: inline-start; width: 7em; margin-inline-start: -7.5em; font-family: var(--mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--faint); padding-top: 3px; }
+  .stack td:empty { display: none; }
+}
+section > .risk { border-left: 3px solid var(--crit); padding: 10px 14px; background: var(--raised); font-size: 14.5px; color: var(--dim); max-width: 80ch; }
+section > .risk b { color: var(--fg); font-weight: 600; }
+@media (prefers-reduced-motion: no-preference) { .bar .tr i { transition: width .6s ease; } }
 </style>
+</head><body>
 
 <div class="wrap">
   <header class="mast">
-    <div class="label">VRG research report · round 2 · 2026-11-21</div>
+    <div class="label">VRG research report · rounds 2 and 3 · updated 2026-12-11</div>
     <h1>Vault <span>futures</span></h1>
-    <p class="lede">What to build on the Data Vault so that it still works in 2036: six paths, in build order. The rule behind all of them: keep the seams boring and standard, and let the clever parts plug in behind them, where they can be swapped out.</p>
-    <div class="meta"><span>4 scouts, about 45 sources, read 2026-11-21</span><span>Builds on: Software for One · Personal App v1</span><span>Repo: data-vault/docs/research</span></div>
+    <p class="lede">What to build on the Data Vault so that it still works in 2036. Round 3: the code itself as the core value, glue as typed units, a kit that works off grid, and a workshop where the vault is changed where it is used. Round 2: six paths, in build order. The rule behind all of them: keep the seams boring and standard, and let the clever parts plug in behind them, where they can be swapped out.</p>
+    <div class="meta"><span>Round 3: 4 scouts, an independent engineer, our own git history, read 2026-12-11</span><span>Round 2: 4 scouts, about 45 sources, read 2026-11-21</span><span>Builds on: Software for One · Personal App v1</span><span>Repo: data-vault/docs/research</span></div>
   </header>
 
   <div class="body">
     <aside class="rail" aria-label="Contents">
       <nav>
+        <div class="grp">Round 3 · 2026-12-11</div>
+        <a href="#r3-short"><span>R3</span>The short answer</a>
+        <a href="#r3-floors"><span>R3</span>Three floors</a>
+        <a href="#r3-evidence"><span>R3</span>Keeping code twice</a>
+        <a href="#r3-ledger"><span>R3</span>Where first runs fail</a>
+        <a href="#r3-unit"><span>R3</span>The unit</a>
+        <a href="#r3-tissue"><span>R3</span>Tissue and assembly</a>
+        <a href="#r3-blanks"><span>R3</span>Building without code</a>
+        <a href="#r3-kit"><span>R3</span>The off-grid kit</a>
+        <a href="#r3-lineage"><span>R3</span>Modify in place</a>
+        <a href="#r3-p6"><span>R3</span>The principle-6 layer</a>
+        <a href="#r3-phases"><span>R3</span>Build order</a>
+        <a href="#r3-engineer"><span>R3</span>The engineer's view</a>
+        <a href="#r3-questions"><span>R3</span>Your decisions</a>
+        <a href="#r3-read"><span>R3</span>Sources</a>
+        <div class="grp">Round 2 · 2026-11-21</div>
         <a href="#short"><span>01</span>The short answer</a>
         <a href="#layers"><span>02</span>The layer map</a>
         <a href="#paths"><span>03</span>Six paths</a>
@@ -201,6 +249,241 @@ footer p { font-size: 13.5px; color: var(--faint); max-width: 84ch; }
     </aside>
 
     <article>
+      <div class="round" id="round-3"><span class="label">Round 3 · 2026-12-11</span><h2>Bedrock and principle 6</h2><p class="muted">The Founder asked to go further than recipes: keep the code itself, in several languages and variants, with the glue between units, editors and software blanks, as a survival tool that works off grid, built on time-tested methods. Agents come as a layer on top, and principle 6 of malleable software is that layer. Four scouts, a meta-review of our own fix history, and an independent principal engineer's proposal, reconciled.</p></div>
+
+      <div class="trust"><b>How far to trust it.</b> The Ink &amp; Switch essay and the malleable.systems mission page were read whole this time, so their quotes are exact. Knight &amp; Leveson's result, WASI 0.3's date, the Termux README, the Kiwix sizes, JSON-RPC, RFC 9413, Cockburn and McIlroy were read directly. Randell, Avizienis, Littlewood &amp; Miller, McKeeman, Rothenberg, the Morphic halo, Nardi and Blackwell come from background knowledge and are marked unverified in the notes. arXiv 2606.20158 is a preprint. The error counts come from commit subjects: a lower bound, because most second runs happen before the commit.</div>
+
+      <section id="r3-short">
+        <h2><span class="n">R3·01</span>The short answer</h2>
+        <div class="findings">
+          <div class="finding key">
+            <div class="label">The core value</div>
+            <h3>The spec and its vectors are the seed; the code is the plant.</h3>
+            <p>Keep the contract and its test vectors, made by an independent oracle, as the thing that lasts. Implementations are derived from it and judged by it. A port can be regenerated in an afternoon if the vectors exist; without them every port is a guess.</p>
+          </div>
+          <div class="finding key">
+            <div class="label">Redundancy</div>
+            <h3>Pay for it against the substrate, not the logic.</h3>
+            <p>Independent versions fail together on the hard parts of a spec (Knight &amp; Leveson 1986; 48 AI-agent versions in a 2026 preprint). A second implementation pays when the runtime, API, platform or toolchain fails, like our own Térkép decoder (<code>d6ef0e6</code>): a named failure, an independent oracle, a forced fallback.</p>
+          </div>
+          <div class="finding">
+            <div class="label">Our own history</div>
+            <h3>The second run fixes seams, not logic.</h3>
+            <p>Of 880 toolset commits, 48 are fixes; 38 repair a build from the previous 72 hours. They are language rules across modules, formats between programs, environment differences, escaping. A check at build time catches them; a second language would catch none. So the second run becomes a ledger of guards.</p>
+          </div>
+          <div class="finding">
+            <div class="label">Principle 6</div>
+            <h3>A workshop first, agents as the second door.</h3>
+            <p>Inspect anything by pointing, edit in place whatever is data, on explicit levels, as reversible overlays. That works off grid with no model. Agents answer "change this here" with proposals that go through the same checks.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="r3-floors">
+        <h2><span class="n">R3·02</span>Three floors</h2>
+        <div class="prose"><p class="muted">A lower floor never imports, calls or waits for a higher one. Agents only write files; files become bedrock only by passing <code>check.js</code>, the vectors and the owner's signed merge. If every model vanished tomorrow the vault would still build, test, assemble, back up, restore and drill.</p></div>
+        <div class="strata">
+          <div class="strata-head"><div class="label">Floor</div><div class="label">What lives there</div><div class="label">Never needs</div></div>
+          <div class="stratum"><div class="name"><b>2 · Agents</b><span>principle 6, assisted</span></div><div class="seam"><span class="label">door</span>"Change this here" becomes a request with its context; agents write units, ports, adapters, screens, plans and ledger drafts; answers return as proposals.</div><div class="organ"><span class="label">swappable</span>any model, any session; nothing below depends on it.</div></div>
+          <div class="stratum"><div class="name"><b>1 · Workshop</b><span>principle 6, deterministic</span></div><div class="seam"><span class="label">in place</span>Lens (inspect anything), the level ladder, the journal of overlays with undo and proposals, editors that look like the thing in use.</div><div class="organ"><span class="label">never needs</span>network or AI.</div></div>
+          <div class="stratum"><div class="name"><b>0 · Bedrock</b><span>no AI, no network</span></div><div class="seam"><span class="label">stable</span>Units (spec, vectors, implementations), typed adapters, closed-verb plans, blanks and decision tables, the error ledger, the kit and the drill, <code>check.js</code>, the shell and broker.</div><div class="organ"><span class="label">never needs</span>network, AI, GitHub, the phone.</div></div>
+        </div>
+      </section>
+
+      <section id="r3-evidence">
+        <h2><span class="n">R3·03</span>What history says about keeping code twice</h2>
+        <div class="tbl"><table class="stack">
+          <thead><tr><th>When</th><th>Work</th><th>Finding</th><th>For the vault</th></tr></thead>
+          <tbody>
+            <tr><td>1968</td><td>McIlroy, "Mass produced software components"</td><td>catalogued families of components, varying in precision, robustness and generality, used as black boxes</td><td>the market came as package registries; the idea of a catalogue of parts is the vault</td></tr>
+            <tr><td>1975 · 1977</td><td>Randell's recovery blocks; Chen &amp; Avizienis' N-version programming</td><td>alternates with an acceptance test; several versions with a voter</td><td>an acceptance test is an executable spec</td></tr>
+            <tr><td>1986</td><td>Knight &amp; Leveson, 27 versions from one spec</td><td>coincident failures far more frequent than independence predicts, on hard or ambiguous inputs</td><td>the spec is the shared risk: care goes there</td></tr>
+            <tr><td>1989</td><td>Littlewood &amp; Miller, forced diversity</td><td>diversity helps when it is different in kind (unverified)</td><td>variants must differ in failure class</td></tr>
+            <tr><td>1998 · 2000</td><td>McKeeman's differential testing; QuickCheck</td><td>two implementations as each other's oracle; properties with random inputs</td><td>several implementations give a free oracle</td></tr>
+            <tr><td>1995–2001</td><td>Rothenberg (emulation), Lorie's Universal Virtual Computer</td><td>a bare object loses its context; preserve the machine or a tiny VM (unverified)</td><td>keep the toolchain and the "why" beside the code</td></tr>
+            <tr><td>2015 →</td><td>Software Heritage</td><td>an archive of public source code (9.1 billion files by 2020)</td><td>a free second copy of what we take from public repos</td></tr>
+            <tr><td>2020s</td><td>uxn / Varvara; Collapse OS, Dusk OS</td><td>a small specified VM runs on many machines; survivable computing in Forth</td><td>take the lesson (small, specified, portable), not the VM</td></tr>
+            <tr><td>2025–26</td><td>LLM C → Rust studies; 48 AI-agent versions (arXiv 2606.20158)</td><td>80–90 % test pass rates, "a pragmatic proxy" for equivalence; agents fail together too, voting over three still cuts failures by about two thirds</td><td>translated code is cheap; its tests and its review are the cost</td></tr>
+            <tr><td>June 2026</td><td>WASI 0.3</td><td>async in the component model; 0.2's I/O model replaced</td><td>WASI imports are not yet a decades-stable boundary; stdin/stdout preview 1 is</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <section id="r3-ledger">
+        <h2><span class="n">R3·04</span>The meta-review: where our first runs fail</h2>
+        <div class="prose"><p class="muted">Fix commits in <code>vrg-toolset</code> (880 commits, 2026-09-17 → 2026-12-11), classified by hand, plus the traps already written into the CLAUDE.md files. The data-vault, with a test per plugin and <code>check.js</code> before every push, had one escaped fix in 55 commits.</p></div>
+        <div class="bars" id="bars"></div>
+        <div class="prose"><p><b>The rule that turns it into an asset:</b> a ledger entry closes only when it has a guard that would have failed on the first attempt: a vector, a <code>check.js</code> rule, a blank's default, a profile fact, or a variant rule. An unguarded entry is a diary line. Before writing code, people and agents read <code>ledger/DIGEST.md</code> for their language and target.</p></div>
+      </section>
+
+      <section id="r3-unit">
+        <h2><span class="n">R3·05</span>The unit: one contract, tiers, a narrow waist</h2>
+        <div class="tbl"><table class="stack">
+          <thead><tr><th>Tier</th><th>What</th><th>Why</th></tr></thead>
+          <tbody>
+            <tr><td>T0</td><td><code>spec.md</code> + vectors (JSON Lines) + <code>oracle.json</code>: how the vectors were made, never by the model that wrote the code</td><td>language-free, readable in 50 years; every tier is judged by it</td></tr>
+            <tr><td>T1 · reference</td><td>a JavaScript ES module, no dependencies</td><td>runs in the shell, Node and the WebView: today's plugins</td></tr>
+            <tr><td>T2 · durable</td><td>one C99 source, compiled natively and to <code>wasm32-wasi</code> with zig</td><td>only for pure cores and readers of our formats (inflate, SHA-256, capsule, <code>dv-sealed</code>), so the data opens with no browser in 2045</td></tr>
+            <tr><td>optional</td><td>Rust for one unit; POSIX sh for text tools</td><td>never a standing obligation; UI is never ported</td></tr>
+          </tbody>
+        </table></div>
+        <div class="path"><div class="step"><b>↔</b><span>waist</span></div><div class="main">
+          <p class="lead">Every unit is JSON in, JSON out: <code>run(input)</code> in JS, a stdin/stdout filter in C and WebAssembly. So one runner checks every tier against the same vectors, and <code>diff</code> runs them against each other on random inputs.</p>
+<pre class="snip">{ "format": "dv-unit", "version": 1, "id": "dv.codec.inflate", "kind": "core",
+  "contract": { "call": "json-filter@1", "in": { "type": "bytes.zlib" }, "out": { "type": "bytes" } },
+  "impls": [ { "id": "js", "role": "reference" },
+             { "id": "js-native", "role": "variant", "guards": "speed: the platform decoder",
+               "requires": ["web:DecompressionStream"], "fallback": "js" },
+             { "id": "c", "role": "durable", "targets": ["native", "wasm32-wasi"] } ],
+  "select": { "build": { "android-webview": ["js-native", "js"], "cli": ["c"] } } }</pre>
+          <div class="risk"><b>The variant bar.</b> A variant names what it guards against, what it requires, and a fallback chain that ends at the reference; it passes the current vectors or is quarantined; its fallback is forced in the tests. At most two per tier. Fallback at run time on a capability error only, never on a wrong answer, and no voting.</div>
+        </div></div>
+      </section>
+
+      <section id="r3-tissue">
+        <h2><span class="n">R3·06</span>Connective tissue and assembly</h2>
+        <div class="findings">
+          <div class="finding"><div class="label">Adapters are typed units</div><h3>Two named ports, loss and tolerance written down.</h3><p>An adapter's <code>in</code> is one unit's <code>out</code>, its <code>out</code> another's <code>in</code>, with types in <code>genome/types</code>. Example pairs are its test. Direction and loss are declared; every tolerance of bad input is dated debt (RFC 9413). The assembler refuses an untyped join. <code>TISSUE.md</code>, generated, is the addendum: every adapter by the pair it joins, and every missing one.</p></div>
+          <div class="finding"><div class="label">Plans a dumb script can run</div><h3>A closed verb list, two executors, identical bytes.</h3><p><code>dv-plan</code> v1 is generated from a recipe plus a device profile: <code>verify, select, connect, copy, compile, render, test, hash, sign</code>, nothing else. <code>assemble.js</code> and a POSIX-sh subset run the same file; inputs are hash-pinned, nothing comes from the host, and two builds must be byte-identical.</p></div>
+        </div>
+      </section>
+
+      <section id="r3-blanks">
+        <h2><span class="n">R3·07</span>Building without writing code: the old methods that lasted</h2>
+        <div class="tbl"><table class="stack">
+          <thead><tr><th>Old method</th><th>Why it lasted or died</th><th>In the bedrock</th></tr></thead>
+          <tbody>
+            <tr><td>Form designers, 4GLs (Delphi, VB, Access)</td><td>lasted for line-of-business work; died where tied to a vendor runtime</td><td><b>blanks (űrlap)</b>: a JSON Schema of questions + plain-text templates + a saved answers file; on the phone they are screens with form blocks</td></tr>
+            <tr><td>Decision tables</td><td>a table can be checked for gaps and overlaps</td><td>tables with a checker, generating JS and C whose vectors are the table's own rows</td></tr>
+            <tr><td>Spreadsheets, table-driven programs</td><td>data and logic in one visible place</td><td>a CSV/JSON table and a small evaluator, itself a unit</td></tr>
+            <tr><td>yacc, protobuf codegen</td><td>a spec generates the code deterministically</td><td><code>new-unit.js</code>: stubs per tier from <code>unit.json</code>, failing until implemented</td></tr>
+            <tr><td>Unix pipes, Make</td><td>text in, text out, for fifty years</td><td>the plan's steps; JSON-filter units; <code>make</code> as a third executor</td></tr>
+            <tr><td>HyperCard, OpenDoc, Yahoo Pipes</td><td>died with their owner's interest</td><td>formats we own, interpreters of about a hundred lines</td></tr>
+          </tbody>
+        </table></div>
+        <div class="prose"><p class="muted">The blanks are where the ledger pays out: each template already contains the guards for its known error classes (a Kotlin blank reads a cross-module nullable into a local; a plugin blank ships a round-trip test, a visible error line and a <code>ResizeObserver</code>).</p></div>
+      </section>
+
+      <section id="r3-kit">
+        <h2><span class="n">R3·08</span>The off-grid kit, proven by a drill</h2>
+        <div class="tbl"><table class="stack">
+          <thead><tr><th>Need</th><th>Carry</th><th>Note</th></tr></thead>
+          <tbody>
+            <tr><td>JS runtime</td><td>Node LTS for Windows, Linux x64 and arm64</td><td>arm64 covers a Pi and Termux</td></tr>
+            <tr><td>C to native and wasm</td><td>zig; w64devkit; tcc source</td><td>diversity of toolchain is where diversity is real</td></tr>
+            <tr><td>WebAssembly</td><td>wasm3 (rebuildable from source) + wasmtime</td><td></td></tr>
+            <tr><td>Android</td><td>signed APKs + JDK, SDK, a primed Gradle cache; Termux from F-Droid or GitHub, never Play</td><td>the weakest link; drilled yearly</td></tr>
+            <tr><td>Editors</td><td>open question R3-Q5</td><td>one snippet library in VS Code JSON feeds them all; <code>.editorconfig</code> in every blank</td></tr>
+            <tr><td>Docs</td><td>man pages, docsets, the C standard draft, the RFCs our specs cite, Kiwix Wikipedia mini (13 GB) or nopic (49 GB)</td><td>maxi is 119 GB</td></tr>
+          </tbody>
+        </table></div>
+        <div class="risk"><b>A kit that is never opened is not a kit.</b> <code>docs/DRILLS.md</code> defines a yearly restore drill and has no rows yet. The new drill runs in a container with no network, from the kit and a git bundle only: every unit's vectors on every tier, each edition assembled twice and compared, a sealed backup opened by the C reader, the APK built offline. Quarterly for the core, yearly for the APK.</div>
+      </section>
+
+      <section id="r3-lineage">
+        <h2><span class="n">R3·09</span>Malleable software, deeper: modifying in the context of use</h2>
+        <div class="prose"><p>Principle 6 in full: <i>"Modifying a system should happen in the context of use, rather than through some separate development toolchain and skill set,"</i> using <i>"interfaces and techniques that are consistent with using the same system."</i> The essay's later sections, now read whole, add the community and the prototypes.</p></div>
+        <div class="tbl"><table class="stack">
+          <thead><tr><th>System</th><th>What the user did in place</th><th>Lesson for the layer</th></tr></thead>
+          <tbody>
+            <tr><td>Smalltalk, Self, Morphic</td><td>examined or changed any object "by pointing at their graphical representations"</td><td>inspect by pointing (Lens)</td></tr>
+            <tr><td>HyperCard (1987)</td><td>five user levels, from read-only to HyperTalk; "guardrails, allowing users to safely explore"</td><td>explicit, lockable levels (Ladder)</td></tr>
+            <tr><td>Spreadsheets</td><td>"everyone using a spreadsheet is running the full editor"</td><td>no separate editor app</td></tr>
+            <tr><td>Boxer (diSessa)</td><td>naive realism: users "see the system itself in the display"</td><td>what you see is what you edit</td></tr>
+            <tr><td>Buttons (MacLean et al., 1990)</td><td>each step up needs "only a small incremental investment"</td><td>a gentle slope</td></tr>
+            <tr><td>Nardi &amp; Miller, spreadsheets at work</td><td>"local developers" guided their teams up the slope</td><td>one local maker; the agent explains its changes</td></tr>
+            <tr><td>PushPin, Farm</td><td>tools as synced JSON documents; but "no mechanism to reach into an existing component", and editing a tool broke it for others</td><td>overlays on a fixed base; branches</td></tr>
+            <tr><td>Cambria</td><td>lenses translating between schemas; "not yet built a production-ready version"</td><td>format changes go through adapters</td></tr>
+            <tr><td>Patchwork</td><td>history and branching for data and code; a word counter added mid-writing, "no need to rebuild or redeploy", shared by link, ignored and uninstalled when unused</td><td>the Journal and proposals</td></tr>
+            <tr><td>Potluck, Embark</td><td>AI drafts detectors while "preserving the user's ability to see and edit the generated logic"; embedded maps and calendars sharing context</td><td>generated logic stays visible and editable</td></tr>
+            <tr><td>MCP Apps (stable 2026-01-26)</td><td>generated UI in sandboxed iframes; hosts "can require explicit approval"</td><td>agent output previewed and approved, never applied blind</td></tr>
+            <tr><td>Ink &amp; Switch, 2026</td><td>Patchwork "collaborative, version-controlled, local-first, malleable"; an AI turning ideas into tools "in the moment"</td><td>the agent as a door inside a malleable base</td></tr>
+          </tbody>
+        </table></div>
+        <div class="prose"><p>The essay's open problems stay ours: <i>"When untrusted strangers are sharing modifications to existing software that can access sensitive data, dangerous things can happen,"</i> and "there's a difference between sharing a tool 'as-is' and committing to ongoing maintenance". Its hope fits a personal vault: malleable software "develops the kind of charm of an old house."</p></div>
+      </section>
+
+      <section id="r3-p6">
+        <h2><span class="n">R3·10</span>The principle-6 layer: eight parts</h2>
+        <div class="paths">
+          <div class="path"><div class="step"><b>1</b><span>Lens</span></div><div class="main"><div class="top"><h3>Inspect anything</h3><div class="chips"><span class="chip cost">P0–P1</span><span class="chip ok">off grid</span></div></div><p class="lead">Every element carries its source address (edition, page, tile, cell, screen block, plugin, the unit and the implementation that ran). A long press or ⌕ puts a halo on it; its card shows what it is, where it came from, its labels, its ledger, the edits allowed at this level, and "why is this shown".</p></div></div>
+          <div class="path"><div class="step"><b>2</b><span>Ladder</span></div><div class="main"><div class="top"><h3>Explicit, lockable levels</h3><div class="chips"><span class="chip cost">P3</span></div></div><p class="lead">L0 Use · L1 Tune · L2 Arrange · L3 Compose · L4 Ask · L5 Code. A visible switch; each edition sets a ceiling (General L2, Founder L5); every card names the next step up.</p></div></div>
+          <div class="path"><div class="step"><b>3</b><span>Journal</span></div><div class="main"><div class="top"><h3>Overlays, undo, proposals</h3><div class="chips"><span class="chip cost">P2</span><span class="chip ok">off grid</span></div></div><p class="lead">The base never changes on the device. Each edit is a hash-pinned JSON Patch overlay; undo, redo and "back to base" step through them; a named set of edits is a proposal, exported sealed and merged on the PC after <code>check.js</code>. When the base updates, a stale overlay is shown for a look, never re-applied silently.</p></div></div>
+          <div class="path"><div class="step"><b>4</b><span>Editors</span></div><div class="main"><div class="top"><h3>In the idiom of use</h3><div class="chips"><span class="chip cost">P3–P6</span></div></div><p class="lead">A screen is edited as the screen, the home page as the recipe, a decision table as a table, a blank as its form, a plan as units with their adapter gaps; raw JSON and <code>sandbox@1</code> code last, with vectors run on save. One set of validators, shared with <code>check.js</code>: an invalid edit stays a draft.</p></div></div>
+          <div class="path"><div class="step"><b>5</b><span>Labels</span></div><div class="main"><div class="top"><h3>Provenance and quality</h3><div class="chips"><span class="chip cost">P1</span></div></div><p class="lead">Base, mine, agent or shared; tested, untested, quarantined or needs a look, on every object, with filters for "everything I changed" and "everything an agent made".</p></div></div>
+          <div class="path"><div class="step"><b>6</b><span>Ask</span></div><div class="main"><div class="top"><h3>The request composer</h3><div class="chips"><span class="chip cost">P5</span><span class="chip part">needs a session</span></div></div><p class="lead">"Change this here" fills a request with the target, its current JSON, the level, the ledger digest for its language, and the owner's words. Off grid it waits in an outbox. The answer returns as a proposal with a side-by-side preview and an editable diff; catalogue-checked screens may be applied, code waits for its test and the merge.</p></div></div>
+          <div class="path"><div class="step"><b>7</b><span>Share</span></div><div class="main"><div class="top"><h3>Proposals between devices</h3><div class="chips"><span class="chip cost">P6</span></div></div><p class="lead">One sealed, self-describing file. On import it is untrusted: data validated, code only as <code>sandbox@1</code>, permissions shown before anything runs. The crew as local developers.</p></div></div>
+          <div class="path"><div class="step"><b>8</b><span>Nudge</span></div><div class="main"><div class="top"><h3>Suggestions, later</h3><div class="chips"><span class="chip part">optional</span></div></div><p class="lead">After a repeated action, offer the matching tweak, and show its likely cost before an edit. Only after the other parts prove themselves.</p></div></div>
+        </div>
+      </section>
+
+      <section id="r3-phases">
+        <h2><span class="n">R3·11</span>Build order</h2>
+        <div class="tbl"><table class="stack">
+          <thead><tr><th>Phase</th><th>Work</th><th>Done when</th></tr></thead>
+          <tbody>
+            <tr><td>B0 · The waist</td><td><code>dv-unit</code> v1, one runner, three units: capsule-codec, the escaper, the Térkép inflate</td><td>all pass; vectors from an independent oracle, hashed</td></tr>
+            <tr><td>B1 · The ledger</td><td>classes, <code>ledger.js mine / digest</code>, commit trailers, back-fill</td><td>≥ 80 % of back-filled entries guarded</td></tr>
+            <tr><td>P0–P2 · Addresses, Lens, Journal</td><td>source addresses, the halo and card, overlays with undo</td><td>any element's sources in two taps; 1,000 random edit/undo runs return to base</td></tr>
+            <tr><td>B2 · The durable tier</td><td>C99 readers to native and wasm</td><td>the same vectors pass on JS, C, wasm; a phone backup opens with the C reader</td></tr>
+            <tr><td>B3 · Kit and drill</td><td>kit list, signed manifest, <code>drill.sh</code></td><td>a network-less rebuild matches the release hashes</td></tr>
+            <tr><td>P3–P4 · Arrange, Compose</td><td>edit screens and the home page in place; blanks, tables, plans on the phone</td><td>a screen, a table and a form app made on the phone with no network</td></tr>
+            <tr><td>B4–B5 · Plans, adapters, blanks</td><td><code>dv-plan</code>, types, profiles, the seam adapters, <code>TISSUE.md</code>, the nine blanks</td><td>an edition built twice, byte-identical; a new unit from a form with no hand-written JSON</td></tr>
+            <tr><td>P5–P6 · Ask, Code, Share</td><td>the composer and proposals; the in-shell code editor; sealed sharing</td><td>phone → request → agent → proposal → applied, with the digest in the request</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <section id="r3-engineer">
+        <h2><span class="n">R3·12</span>The independent engineer's view</h2>
+        <div class="prose"><p class="muted">An agent briefed as an outside principal engineer got your request and the repository, not this session's draft. Where it differed, and how it was settled:</p></div>
+        <div class="tbl"><table class="stack">
+          <thead><tr><th>Point</th><th>Engineer</th><th>Settled as</th></tr></thead>
+          <tbody>
+            <tr><td>The idea itself</td><td>"the instinct is right and the mechanism is wrong": 45 plugins × 3 languages × 2 variants is 270 implementations on one person's attention</td><td>spec + vectors as the seed; ports only where they guard a named failure</td></tr>
+            <tr><td>Durable tier</td><td>one C99 source, native and <code>wasm32-wasi</code> via zig</td><td>adopted, replacing a separate C89 and core-wasm tier</td></tr>
+            <tr><td>Calling convention</td><td>JSON in, JSON out for every tier</td><td>adopted: the narrow waist</td></tr>
+            <tr><td>Run-time fallback</td><td>on a capability error only</td><td>adopted; a failed acceptance check becomes a ledger entry</td></tr>
+            <tr><td>Glue</td><td>adapters as ordinary typed units</td><td>adopted, keeping direction, loss and dated tolerance, with the generated <code>TISSUE.md</code></td></tr>
+            <tr><td>Editors</td><td>"a collection of code editors is gold plating": one per platform, plus forms</td><td><b>open: your call, R3-Q5</b></td></tr>
+            <tr><td>Refuses</td><td>full ports (above all of UI), run-time voting, a standing Rust tier, a build language with logic, any bedrock step that needs a model or the network</td><td>all adopted</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <section id="r3-questions">
+        <h2><span class="n">R3·13</span>Your decisions</h2>
+        <div class="qs" id="r3qs"></div>
+      </section>
+
+      <section id="r3-read">
+        <h2><span class="n">R3·14</span>Sources and files</h2>
+        <ol class="reading">
+          <li class="grp">Read whole this round</li>
+          <li><a href="https://www.inkandswitch.com/essay/malleable-software/">Ink &amp; Switch, Malleable Software (June 2025)</a><span>Communal creation, the six prototypes, Towards a better future: quoted exactly.</span></li>
+          <li><a href="https://malleable.systems/mission/">malleable.systems, mission</a><span>The seven principles; principle 6 in full.</span></li>
+          <li class="grp">Redundancy and longevity</li>
+          <li><a href="https://ntrs.nasa.gov/api/citations/19870002808/downloads/19870002808.pdf">Knight &amp; Leveson, multiversion independence (1986)</a><span>27 versions, correlated failures. Via abstract and snippets.</span></li>
+          <li><a href="https://arxiv.org/abs/2606.20158">48 AI-agent versions of the same program (arXiv 2606.20158, 2026)</a><span>Common-mode failure again; voting over triples. A preprint.</span></li>
+          <li><a href="https://wasi.dev/releases">wasi.dev, releases</a><span>WASI 0.3 on 2026-06-11.</span></li>
+          <li><a href="https://100r.co/site/uxn.html">Hundred Rabbits, uxn</a><span>A small specified VM on many machines.</span></li>
+          <li class="grp">Glue and assembly</li>
+          <li><a href="https://mcilroy.cs.dartmouth.edu/components.txt">McIlroy, Mass produced software components (1968)</a><span>The catalogue of parts.</span></li>
+          <li><a href="https://alistair.cockburn.us/hexagonal-architecture/">Cockburn, Hexagonal architecture (2005)</a><span>"A port identifies a purposeful conversation."</span></li>
+          <li><a href="https://www.jsonrpc.org/specification">JSON-RPC 2.0</a><span>Unchanged since 2013.</span></li>
+          <li><a href="https://www.rfc-editor.org/rfc/rfc9413.html">RFC 9413, Maintaining Robust Protocols (2023)</a><span>Tolerance as dated debt.</span></li>
+          <li class="grp">Off grid</li>
+          <li><a href="https://github.com/termux/termux-app">Termux</a><span>F-Droid or GitHub builds; Play's is experimental.</span></li>
+          <li><a href="https://code.visualstudio.com/docs/editing/userdefinedsnippets">VS Code snippet format</a><span>The one snippet library.</span></li>
+          <li><a href="https://editorconfig.org/">EditorConfig</a><span>Native in vim, neovim, Emacs, Helix, Kakoune.</span></li>
+          <li class="grp">In the repository</li>
+          <li><a href="https://github.com/webagoly-work/data-vault/tree/claude/malleable-software-data-vault-3z2aip/docs/plans">data-vault, docs/plans: BEDROCK.md and P6-LAYER.md</a><span>The two plans in full, with phases, risks and the open questions.</span></li>
+          <li><a href="https://github.com/webagoly-work/data-vault/tree/claude/malleable-software-data-vault-3z2aip/docs/research/2026-12-11_bedrock">data-vault, docs/research/2026-12-11_bedrock</a><span>The four scouts' notes, the engineer's proposal, the error ledger.</span></li>
+        </ol>
+      </section>
+
+      <div class="round" id="round-2"><span class="label">Round 2 · 2026-11-21</span><h2>Six paths, in build order</h2><p class="muted">The round this page first held, unchanged below.</p></div>
+
       <div class="trust"><b>How far to trust it.</b> The cloud sandbox could not open most primary pages (modelcontextprotocol.io, sqlite.org, loc.gov, slsa.dev, docs.github.com, inkandswitch.com and others are blocked). Versions, dates and licences of libraries come from the npm registry, which is primary. Most other points come from search summaries of the cited pages. Three claims everything rests on were re-checked against the official pages' search entries: the MCP 2026-07-28 revision, Android developer verification in 2027, and WASI 0.3.0. Points marked <i>unconfirmed</i> need a second look before a work package depends on them.</div>
 
       <section id="short">
@@ -434,8 +717,64 @@ footer p { font-size: 13.5px; color: var(--faint); max-width: 84ch; }
       </section>
 
       <footer>
-        <p>VRG research, round 2, 2026-11-21. The scouts' full notes, with a dated source or an <i>unconfirmed</i> mark for every claim, are in <code>data-vault/docs/research/2026-11-21_vault-futures/</code>. The six paths are seed cells <code>dv.path.*</code> in the Data Vault catalogue, under Core platform, Identity, Data and Agents.</p>
+        <p>VRG research, round 3 added 2026-12-11 (notes in <code>data-vault/docs/research/2026-12-11_bedrock/</code>, plans in <code>data-vault/docs/plans/</code>); round 2, 2026-11-21. The scouts' full notes, with a dated source or an <i>unconfirmed</i> mark for every claim, are in <code>data-vault/docs/research/2026-11-21_vault-futures/</code>. The six paths are seed cells <code>dv.path.*</code> in the Data Vault catalogue, under Core platform, Identity, Data and Agents.</p>
       </footer>
     </article>
   </div>
 </div>
+
+<script>
+{
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const classes = [
+    ['Language rule at a module seam', 'Kotlin smart cast ×4, named vs positional arguments ×3', 8, 0],
+    ['Format or contract at a seam', 'backup without its format key; an array where an id map was read', 5, 0],
+    ['Layout and cascade', 'an overlay shifted by a later stylesheet; phone UI audits', 5, 0],
+    ['Environment assumption', 'org.json on Android; POSIX paths on Windows; a fixed H: path', 4, 3],
+    ['Unhandled failure path', 'the relay died on a failing handler or corrupt state', 4, 0],
+    ['Found only by a second reader', 'verify rounds before merge', 4, 0],
+    ['Text escaping and encoding', 'a heredoc ate backslashes; \\t in a path; CRLF; BOMs', 2, 5],
+    ['Shell-language quirk', 'an answer read inside a parsed cmd block', 1, 3],
+    ['Dead reference', 'setActive undefined, so level up/down always failed', 2, 0]
+  ];
+  const max = Math.max(...classes.map(c => c[2] + c[3]));
+  const bars = document.getElementById('bars');
+  if (bars) {
+    bars.innerHTML = '<div class="bkey"><span><i></i>escaped fixes in git</span><span><i class="doc"></i>traps written into CLAUDE.md</span></div>' +
+      classes.map(([n, ex, a, d]) => '<div class="bar"><div class="nm"><b>' + esc(n) + '</b><span>' + esc(ex) + '</span></div>' +
+        '<div class="tr" role="img" aria-label="' + esc(a + ' escaped fixes, ' + d + ' documented traps') + '"><i style="width:' + (a / max * 100) + '%"></i><i class="doc" style="width:' + (d / max * 100) + '%"></i></div>' +
+        '<div class="v">' + a + (d ? ' + ' + d : '') + '</div></div>').join('');
+  }
+  const qs = [
+    ['R3-Q1', 'Which tiers are mandatory?', ['Spec + vectors and the JS reference for every unit; one C99 source (native + wasm) only for format readers and pure cores', 'All three tiers for every unit', 'JS only, ports on demand']],
+    ['R3-Q2', 'When may a unit fall back at run time?', ['On a capability error only, with the fallback forced in tests', 'Also when an acceptance check fails', 'Never: build time only']],
+    ['R3-Q3', 'Where does the kit live?', ['A list and signed manifest in the repo; the files on two media, BACKUP and off-site', 'The files in the repo (Git LFS)', 'A separate kit repository']],
+    ['R3-Q4', 'How is the error ledger fed?', ['Commit trailers, a miner over fix commits and the test runner\'s local inbox, committed after review', 'Hand-written only', 'Everything committed at once']],
+    ['R3-Q5', 'Which editors to carry?', ['One main editor per platform (VSCodium portable, vim everywhere), forms on the phone, one shared snippet library, micro and Helix as small extras', 'The engineer\'s minimum: VSCodium, vim and forms', 'A full set: vim, neovim, Emacs, micro, Helix, VSCodium, Termux editors']],
+    ['R3-Q6', 'The first three units', ['capsule-codec, the safe-markdown escaper, the Térkép inflate', 'The seal and capsule-codec', 'You pick']],
+    ['R3-Q7', 'Offline encyclopaedia', ['Wikipedia mini (13 GB) + docsets', 'Wikipedia nopic (49 GB)', 'None']],
+    ['R3-Q8', 'Where does the bedrock live?', ['In the data-vault repository', 'A new repository the vault reads']],
+    ['R3-Q9', 'The first drill', ['Run the yearly restore drill now (never run yet), the cold-rebuild drill after B3', 'Only after B3']],
+    ['R3-Q10', 'Where do in-place edits live?', ['Overlays on the device + sealed proposals merged on the PC', 'Written straight into the base files on the device', 'Only on the PC']],
+    ['R3-Q11', 'Level ceilings', ['General L2, Founder L5', 'Everyone L5', 'L3 for both until the Ask phase has proven itself']],
+    ['R3-Q12', 'How does Lens open on the phone?', ['A long press and a ⌕ button', 'Only the button', 'A shake']],
+    ['R3-Q13', 'May agent screens be applied without the PC?', ['Yes, when they pass the catalogue check (as DV-Q13 allows)', 'Always through the PC merge']],
+    ['R3-Q14', 'Sharing between people', ['Later, crew devices only, sealed files', 'Not at all', 'From the Ask phase on']]
+  ];
+  const box = document.getElementById('r3qs');
+  if (box) {
+    box.innerHTML = qs.map(([id, h, opts]) => '<div class="q"><div class="q-h"><span class="id">' + esc(id) + '</span><h3>' + esc(h) + '</h3></div><ul class="opts">' +
+      opts.map((o, i) => '<li' + (i === 0 ? ' class="r"' : '') + '><span class="k">' + 'ABC'[i] + '</span><span>' + esc(o) + (i === 0 ? '<span class="tag">recommended</span>' : '') + '</span></li>').join('') + '</ul></div>').join('');
+  }
+  const label = () => {
+    for (const c of document.querySelectorAll('table.stack td:not([data-l])')) {
+      let i = 0, p = c; while ((p = p.previousElementSibling)) i += p.colSpan;
+      const th = c.closest('table').querySelector('thead tr');
+      c.dataset.l = th && th.cells[i] ? th.cells[i].textContent : '';
+    }
+  };
+  label();
+}
+
+</script>
+</body></html>

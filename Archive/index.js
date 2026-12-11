@@ -316,21 +316,25 @@ window.VRG_ARCHIVE = {
    "id": "vault-futures",
    "title": "Vault Futures",
    "created": "2026-11-21",
-   "updated": "2026-11-21",
+   "updated": "2026-12-11",
    "lang": "en",
    "vrg": true,
    "group": "Research",
    "kind": "study",
-   "summary": "Research round 2: six future-proof paths to build out the Data Vault, in build order, what to watch but not adopt, and decisions R2-Q1 to R2-Q5.",
+   "summary": "Research rounds 2 and 3 on building out the Data Vault. Round 3 (2026-12-11): the code itself as the core value (spec + vectors, a JS reference, a C99 tier for format readers), typed adapters as connective tissue, closed-verb build plans, blanks and decision tables, an error ledger from a meta-review of our own fix history, an off-grid kit and drill, and the principle-6 layer (Lens, Ladder, Journal, in-place editors, request composer); decisions R3-Q1 to R3-Q14. Round 2 (2026-11-21): six future-proof paths and R2-Q1 to R2-Q5.",
    "purpose": "Shows what to build on the Data Vault so it still works in ten years: stable seams (JSON in git, ES modules, custom elements, JSON-RPC, signatures) with new technology behind them as optional tiers.",
    "context": [
     "the Data Vault was just merged into webagoly-work/data-vault (500 cells, Proton Vault archived)",
-    "the Founder asked for a second research round on future-proof methods to build from the foundation"
+    "the Founder asked for a second research round on future-proof methods to build from the foundation",
+    "round 3 added 2026-12-11: the Founder asked to go further than recipes (code in several languages, glue, editors, blanks, an off-grid survival tool, agents as a layer on top); plans in data-vault docs/plans/BEDROCK.md and P6-LAYER.md"
    ],
    "tags": [
     "data-vault",
+    "future-proof",
+    "malleable-software",
+    "off-grid",
     "research",
-    "future-proof"
+    "round-3"
    ],
    "file": "files/vault-futures.html",
    "url": "https://claude.ai/artifact/SYvumponvSi33YR4FNiu2H"
