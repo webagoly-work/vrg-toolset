@@ -136,7 +136,7 @@ after MCP-1 batch jobs work; MCP-2 and MCP-3 add the live view and the disk.
 
 | WP | Title | Status |
 |---|---|---|
-| MCP-0 | `window.planner` + agent methods in the tab | todo |
+| MCP-0 | `window.planner` + agent methods in the tab | **on hold** for Planner 2.0 (`docs/planner-2/README.md` §5, 2026-12-09) |
 | MCP-1 | Headless stdio server | todo |
 | MCP-2 | Bridged mode, render, undo / redo, batch, set_device | todo |
 | MCP-3 | File tools, `.mcp.json`, skill, launcher | todo |
@@ -145,3 +145,28 @@ after MCP-1 batch jobs work; MCP-2 and MCP-3 add the live view and the disk.
 
 2026-10-22: **Q-02 C**, **Q-03 B**, **Q-07 C**, **Q-09 C** — recorded with their effects in `DECISIONS.md`
 "Answers". All others still A.
+
+## 6. Addendum 2026-12-09 (cloud session, branch `claude/confident-thompson-3gsnlp`)
+
+**What changed around the pack:**
+
+- **The protocol core exists.** `shared/mcp-stdio.js` (repo root) replaces the planned `tools/mcp/jsonrpc.js`. It is one
+  core for every VRG MCP server; `vrg-stack` and `kodvaros` already run on it. Q-02 C stands: our own code, the SDK
+  triggers are written at its top. It also does the WP-MCP-1 step 4 argument check, so `-32602` comes before a tool
+  runs. CONTRACT §3 and WP-MCP-1 step 1 are marked.
+- **`.mcp.json` exists at the repo root** with `vrg-stack` and `kodvaros`. MCP-3 adds `planner` (and `planner-live`)
+  to it, so the MCP-3 ⏸ shows a diff of that file, not a new one.
+- **The suite runs in the cloud.** `npm ci` then `node tests/run.js`: 122 suites, 4 039 checks, golden 70/70
+  identical (2026-12-09). Specs 120–127 are still free. `Calculator/CLA-teszt_v2.vplan.json` is in git, so specs
+  120 and 122 run as written. MCP-0 and MCP-1 can be built and accepted from a cloud session; MCP-2's live check
+  (phone, CYD) and MCP-3's paths on H: cannot.
+
+**The wiring passes need the MCP, and the MCP should read them (Q-19, new).** GO ROUTE §0.5 plans three passes:
+pathway, wiring, and conduits and containers. It also plans a pass Viewer and the D11/D12 generator, which read
+one export, and asks that its format be agreed once. The MCP is that export's third reader, and the one an agent
+uses to check a routing change. See `DECISIONS.md` Q-19.
+
+**2026-12-09, later the same day: the pack is on hold.** The Founder's answer to Q-04 / Q-05 was a direction, not an
+option. The Planner is to be examined part by part, red-teamed and rebuilt as 2.0 before an agent surface is built on
+it (`docs/planner-2/`). The pack's shape carries into 2.0 as principle P-4: one command surface, with actions and
+dialogs as the agent's verbs. Q-04 and Q-05 are re-asked against the 2.0 command surface.

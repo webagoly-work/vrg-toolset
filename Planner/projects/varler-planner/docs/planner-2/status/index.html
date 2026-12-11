@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planner 2.0 status</title>
+<meta name="claude:search" content="A research report on the Planner 2.0 examination: which lines of work are truly done, what the seven family reviews, the red team and the synthesis found, and what the core design and wave-1 build pack propose. A switch shows the 58 open decisions inside the topics they belong to, lets you pick A, B or C with notes, and exports the choices as Markdown. A ruled planning-office report with a progress track.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap">
+<style>
+/* VOICE work: a status report and decision sheet for the Founder, read in the morning
+   IDEA the planning office's job file: a ruled report, a progress track of the work lines, decision slips clipped to their topic
+   PICTURE the work-line track: ten stations from census to merge, each marked done, draft, waiting or not started
+   COLOUR stone ground, black ink, brick for open decisions and blockers, moss for truly done, white panels; night #171513
+   TYPE Schibsted Grotesk throughout, heavy titles, tabular figures
+   LAYOUT title and the track across the top; a sticky bar with the decisions switch; chapters in one reading column with slips inline */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#111,#ece8e2);--mute:light-dark(#57534d,#a8a197);--panel:light-dark(#fff,#221f1c);--rule:light-dark(#c9c4bc,#3a3632);--brick:light-dark(#c8371e,#ff6b4f);--moss:light-dark(#3d6b35,#8cc47f);--ochre:light-dark(#a86e12,#e0a440);--slip:light-dark(#fff8f2,#2a1f1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Schibsted Grotesk",ui-sans-serif,system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.4vw,48px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;font-weight:800;text-wrap:balance;max-width:22ch}
+h2{font-size:clamp(24px,2.6vw,30px);line-height:1.15;letter-spacing:-.01em;margin:0 0 10px;font-weight:800;text-wrap:balance}
+h3{font-size:18px;margin:22px 0 6px}
+p{margin:0 0 12px;max-width:72ch}
+.lede{font-size:18px;max-width:64ch}
+.meta{font-size:14px;color:var(--mute)}
+code{font-size:.9em;overflow-wrap:anywhere;background:color-mix(in srgb,var(--rule) 35%,transparent);padding:0 3px;border-radius:2px}
+.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:8px max(5vw,16px)}
+.bar b{font-weight:700}
+.bar nav{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:14px}
+.bar nav a{color:inherit;text-decoration:none;opacity:.8;white-space:nowrap}
+.bar nav a:hover{opacity:1;text-decoration:underline}
+.sw{margin-left:auto;display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px;font-weight:600}
+.sw input{appearance:none;width:48px;height:26px;border-radius:13px;background:#6b665f;position:relative;cursor:pointer;margin:0;flex:none}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.sw input:checked{background:var(--brick)}
+.sw input:checked::after{left:25px}
+.sw input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.count{font-variant-numeric:tabular-nums;font-size:14px}
+body:not(.on) .dec,body:not(.on) .count,body:not(.on) #export,body:not(.on) .navx{display:none!important}
+.track{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10.5em),1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin-top:24px}
+.st{background:var(--panel);padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px}
+.st .k{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.st b{font-size:16px;line-height:1.25}
+.st .s{font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.st .s::before{content:"";width:12px;height:12px;border-radius:50%;border:2px solid currentColor;flex:none}
+.st.done .s{color:var(--moss)}.st.done .s::before{background:currentColor}
+.st.half .s{color:var(--ochre)}.st.half .s::before{background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+.st.open .s{color:var(--mute)}
+.st.hold .s{color:var(--mute)}.st.hold .s::before{border-style:dashed}
+.st p{font-size:14px;margin:0;color:var(--mute)}
+.st.done{box-shadow:inset 0 4px 0 var(--moss)}.st.half{box-shadow:inset 0 4px 0 var(--ochre)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:18px;margin-top:22px}
+.figs div{border-top:2px solid var(--ink);padding-top:8px}
+.figs b{display:block;font-size:clamp(26px,3vw,34px);line-height:1.1;font-variant-numeric:tabular-nums}
+.figs span{font-size:14px;color:var(--mute)}
+.ch{border-top:1px solid var(--rule)}
+.ch .wrap{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:clamp(16px,3vw,40px)}
+.ch .side{font-size:14px;color:var(--mute)}
+.ch .side b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+.ids{font-size:13px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--panel);margin:8px 0 14px}
+th,td{border-bottom:1px solid var(--rule);padding:8px 10px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{font-size:12px;font-weight:700;padding:1px 7px;border-radius:2px;white-space:nowrap;border:1px solid currentColor}
+.pill.d{color:var(--moss)}.pill.h{color:var(--ochre)}.pill.o{color:var(--mute)}.pill.b{color:var(--brick)}
+.dec{background:var(--slip);border:1px solid color-mix(in srgb,var(--brick) 45%,var(--rule));border-left:4px solid var(--brick);padding:14px 16px;margin:14px 0}
+.dec h4{margin:0 0 4px;font-size:16px;line-height:1.3}
+.dec .q{font-size:15px;margin:4px 0 10px;max-width:none}
+.opts{display:grid;gap:6px}
+.opt{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:start;padding:8px 10px;border:1px solid var(--rule);background:var(--panel);cursor:pointer;font-size:15px;line-height:1.45}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt .L{width:36px;height:36px;border:2px solid var(--ink);display:grid;place-items:center;font-weight:800;border-radius:2px}
+.opt:has(input:checked){border-color:var(--brick);background:color-mix(in srgb,var(--brick) 10%,var(--panel))}
+.opt:has(input:checked) .L{background:var(--brick);border-color:var(--brick);color:#fff}
+.opt:has(input:focus-visible){outline:3px solid var(--brick);outline-offset:1px}
+.opt .rec{font-size:12px;font-weight:700;color:var(--moss);margin-left:6px;white-space:nowrap}
+.note{width:100%;margin-top:8px;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--rule);background:var(--panel);color:var(--ink);min-height:44px;resize:vertical}
+.dec .prov{font-size:13px;color:var(--mute);margin:8px 0 0;max-width:none}
+.dec .clr{font:inherit;font-size:13px;background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;padding:6px 0;min-height:32px}
+#export{background:var(--panel);border-top:4px solid var(--brick)}
+#md{width:100%;min-height:360px;font:13.5px/1.5 ui-monospace,Consolas,monospace;padding:12px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.btn{font:inherit;font-weight:700;min-height:44px;padding:0 18px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;border-radius:2px}
+.btn.alt{background:transparent;color:var(--ink)}
+.btn:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+#copied{font-size:14px;color:var(--moss);align-self:center}
+footer{font-size:13px;color:var(--mute)}
+@media(max-width:820px){.ch .wrap{grid-template-columns:minmax(0,1fr)}.bar nav{display:none}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{border:0;padding:2px 0;display:flex;gap:10px}.stack td::before{content:attr(data-l);color:var(--mute);font-size:12px;min-width:6.5em;flex:none}.stack td.n{text-align:left}}
+@media(prefers-reduced-motion:reduce){.sw input::after{transition:none}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>Planner 2.0</b>
+  <nav aria-label="Sections">
+    <a href="#lines">Work lines</a><a href="#run">The run</a><a href="#defects">Defects</a><a href="#p1">Model</a><a href="#elec">Electrical</a><a href="#auto">Autowork</a><a href="#cmd">Commands</a><a href="#engine">Wiring</a><a href="#rest">Views &amp; scope</a><a href="#next">Next</a><a class="navx" href="#export">Export</a>
+  </nav>
+  <span class="count" id="count"></span>
+  <label class="sw"><input type="checkbox" id="tog" role="switch" aria-describedby="togd"> <span id="togd">Show decisions</span></label>
+</div>
+
+<header class="band" id="lines">
+  <div class="wrap">
+    <p class="meta">Varler Planner · Planner 2.0 program · status on 2026-12-11 · branch <code>planner2/night</code> at <code>0d08de07</code></p>
+    <h1>The examination is done; the rebuild has not started</h1>
+    <p class="lede">Census, family reviews, red team and god's view are complete and verified against the code. The core design and the wave-1 build pack exist as drafts that wait on 58 answers. Not one line of the product has changed: the baseline is still green at 4 039 assertions and 70 of 70 golden renders.</p>
+    <div class="track" id="track"></div>
+    <div class="figs">
+      <div><b>4 of 10</b><span>work lines truly done</span></div>
+      <div><b>171</b><span>findings: 9 blocker · 84 major · 78 minor</span></div>
+      <div><b>129 / 134</b><span>red-team claims confirmed</span></div>
+      <div><b>45</b><span>live defects in 1.x, 9 reproduced</span></div>
+      <div><b>58</b><span>decisions open, all assumed A</span></div>
+    </div>
+  </div>
+</header>
+
+<section class="band ch" id="run">
+  <div class="wrap">
+    <div class="side"><b>How it ran</b>Ruling of 2026-12-09 · night run 2026-12-10, 00:20–01:25, travel laptop · <code>GO-PLANNER2-NIGHT.md</code></div>
+    <div>
+      <h2>Every finding was attacked by an outsider and checked against the code</h2>
+      <p>On 2026-12-09 the Founder ruled that the Planner is taken apart and rebuilt as 2.0 before anything new is built on it. Two standing rules came with it: every process step gets its own viewport, and every editor gets autowork with a visible trail. The program's five setup questions (PL2-Q1…Q5) were all answered A: examine first, strangler rebuild inside the same single-file build, an independent red team, one interactive god's view, and the <code>GO PLANNER2</code> codephrase.</p>
+      <p>The night run did the examination in one unattended pass on its own worktree. Seven families were reviewed in parallel by fresh agents. Each review was then attacked by a red-team agent that knew nothing about the project, and a third agent checked every red-team claim against the code, running it in jsdom where it could. The review was corrected with what held.</p>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Family</th><th>Review</th><th class="n">Lines</th><th class="n">Blk · Maj · Min</th><th class="n">Red team</th></tr></thead>
+        <tbody id="fams"></tbody>
+      </table></div>
+      <p class="meta">Red team: confirmed / refuted / plausible. The R3 reviewer hit its turn limit after writing a complete file; its verifier corrected 24 line citations.</p>
+      <div class="dec" data-ids="D-1"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band ch" id="defects">
+  <div class="wrap">
+    <div class="side"><b>Live defects</b>SYNTHESIS §3 · 45 defects, 13 touch money, 31 touch data</div>
+    <div>
+      <h2>Today's Planner loses data on reload and counts cable twice on quotes</h2>
+      <p>The examination was read-only, but the red team reproduced real faults in the product as it ships. Ten are proposed for a 1.x hotfix pack before any 2.0 wave, because they hurt saved work or quotes now.</p>
+      <div class="scroll"><table class="stack">
+        <thead><tr><th>Finding</th><th>Defect</th><th>Checked</th><th>Hits</th></tr></thead>
+        <tbody id="defs"></tbody>
+      </table></div>
+      <div class="dec" data-ids="D-8,D-20,D-34,D-33"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band ch" id="p1">
+  <div class="wrap">
+    <div class="side"><b>P-1, the dual model</b>Themes T1–T4 · R1, R2, R5 · design P4-core §1</div>
+    <div>
+      <h2>Geometry and topology do not yet exist as two models</h2>
+      <p>The ruling asks for two sources of truth: geometry (walls, rooms, openings, storeys, placed devices) and topology (conduits, boxes, circuits, cable runs, the feed tree), each owning its own facts, joined by an explicit link. Today half the geometry lives in globals outside the saved document (walls, building rooms, slabs, roofs, storey heights, layers, stacks: R1-F1), the same fact is stored in two places with nothing keeping them in step (circuits, switch control, glued box positions: theme T2), and the link to topology is loose fields, coordinate coincidence and three follow rules that disagree (R1-F2, R2-F1, R5-F6).</p>
+      <p>The P4 draft answers with id'd link records of eight kinds (feed, control, meet, member, board, serve, reach, tap) whose ends are references, one move function that propagates or reports, and a staged move of the building geometry into the document.</p>
+      <h3>The link between the two sides</h3>
+      <div class="dec" data-ids="D-2,D-16,D-18,D-36"></div>
+      <h3>One document for the geometry</h3>
+      <div class="dec" data-ids="D-3,D-6,D-42,D-53,D-55"></div>
+      <h3>Which geometry is the authority</h3>
+      <div class="dec" data-ids="D-15,D-37"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band ch" id="elec">
+  <div class="wrap">
+    <div class="side"><b>Electrical domain</b>Theme T7 · R4 (4 831 lines, 105 actions) · wave 3</div>
+    <div>
+      <h2>A device has five identity keys and a plan has two circuit models</h2>
+      <p>The electrical family is the largest. Its red team corrected the review's counts: there are two stored circuit models (<code>D.req</code> and <code>data.circuits</code>), not three, and five identity keys (<code>type</code>, <code>kind</code>, <code>swType</code>, <code>code</code> × role, <code>devDef</code>) spread over fourteen tables, not fourteen taxonomies. Switch control is stored twice, auto-numbering re-issues labels, and the material list misses every new endpoint type, the same gap the Inventory's import has.</p>
+      <h3>Circuits and switch control</h3>
+      <div class="dec" data-ids="D-4,D-23,D-24"></div>
+      <h3>Device identity and the one taxonomy</h3>
+      <div class="dec" data-ids="D-21,D-22,D-25,D-26,D-27"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band ch" id="auto">
+  <div class="wrap">
+    <div class="side"><b>P-3, autowork</b>Themes T5, T11 · R1, R2, R5 · design P4-core §3 · W1 steps 2, 7, 13</div>
+    <div>
+      <h2>Automatic results leave no trail, and undo misses whole collections</h2>
+      <p>Every automatic result today is a table or a count on screen: there is no run log, no command journal and no stable output id to compare two runs. Undo is a set of snapshots that leaves out whole collections, saves whitelist fields and drop new ones, and an open editor session is autosaved before it is committed. The P4 draft proposes one <code>vrg-run-log</code> v1 that records user commands and autowork steps alike, so replay, scrub, stop and override work the same way for both.</p>
+      <h3>Undo, side effects and the editor session</h3>
+      <div class="dec" data-ids="D-7,D-19,D-38,D-39,D-40,D-49"></div>
+      <h3>The run log and corrections to automatic work</h3>
+      <div class="dec" data-ids="D-47,D-50,D-56,D-58"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band ch" id="cmd">
+  <div class="wrap">
+    <div class="side"><b>P-4, one command surface</b>Theme T9 · R6 (4 756 lines) · design P4-core §4 · wave 4</div>
+    <div>
+      <h2>Agents, the phone and the menus all use different doors</h2>
+      <p>317 actions are registered, but none takes an argument, 110 of them start a pointer tool, and 233 context-menu items act directly without going through the registry. About 350 raw DOM handlers, a four-command phone engine that sends synthetic keystrokes, 14 <code>confirm()</code> and 6 <code>prompt()</code> calls complete the picture. Phone control over the relay is not gated by pairing. The P4 draft answers the on-hold MCP pack's pointer-tool (Q-04) and confirm (Q-05) questions with verbs that take model coordinates and confirmations carried as data.</p>
+      <div class="dec" data-ids="D-28,D-29,D-30,D-31,D-32,D-54,D-57"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band ch" id="engine">
+  <div class="wrap">
+    <div class="side"><b>The wiring workline</b>R2, R3 · design W1-wiring-editor.md · 18 steps, 11 new modules proposed</div>
+    <div>
+      <h2>The three passes have to be cut out of one 821-line function</h2>
+      <p>The wiring engine (<code>tools/baseline</code>, 3 859 lines) already does pathway, conduits and wiring, but inside one <code>plan()</code>: pass 1 is not self-contained, because the cross, floor and over edges are added afterwards (<code>plan.js:56-91</code>). It has no committed golden of its own, writes the mixed section shape behind MP-1, and draws an extra junction box at every room box. The three lost passes and the PCB-style router are a rebuild either way; the dig on the home desktop may still turn up account-B material as input.</p>
+      <p>The wave-1 build pack is written as tests-first steps: a collection registry and command journal, topology read accessors, an engine adapter, the topology store with migration, trace hooks, the run-log format, the three passes split out, accept by product key, overrides, the pass viewports, the Topology View, the MCP read tool, and the retirement of 1.x code after its gates.</p>
+      <div class="dec" data-ids="D-9,D-48,D-13,D-14,D-17,D-12,D-11,D-51,D-41"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band ch" id="rest">
+  <div class="wrap">
+    <div class="side"><b>Viewports, imports and scope</b>Themes T8, T10, T12 · R5, R7 · waves 5–6</div>
+    <div>
+      <h2>One canvas paints every step, and no reader refuses an unknown format</h2>
+      <p>A single <code>draw()</code> paints all steps on one surface, and projection reads global view state; the view core (<code>06c</code>–<code>06e</code>) and the editors' data/SVG split are the seeds of one viewport per step.</p>
+      <h3>Viewports</h3>
+      <div class="dec" data-ids="D-35,D-52"></div>
+      <p>No export carries <code>{format, version}</code> consistently and no reader refuses an unknown one: not the project file, not the sketch package, not the phone envelope. The sketch import ignores its version and drops the phone solver's warnings, and the client preview exports work marked for removal.</p>
+      <h3>Imports and client-facing output</h3>
+      <div class="dec" data-ids="D-43,D-44,D-46"></div>
+      <p>Several programs exist twice: five graph routers, two surface editors, a cinema router beside the engine, a CLI writer beside the app's.</p>
+      <h3>What belongs in the core</h3>
+      <div class="dec" data-ids="D-5,D-45,D-10"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band ch" id="next">
+  <div class="wrap">
+    <div class="side"><b>What comes next</b>GO-PLANNER2.md · night/REPORT.md</div>
+    <div>
+      <h2>Answer, hotfix, dig, merge, then wave 1</h2>
+      <p><b>1. Answer the batch.</b> Your 58 answers turn the P4 draft and the build pack from provisional into decided.</p>
+      <p><b>2. The 1.x hotfix pack</b>, if D-8 stays A: the reproduced data-loss and money faults first, each with its own spec.</p>
+      <p><b>3. At home:</b> run <code>GO PLANNER2 NIGHT</code> once more for the account-B dig, merge <code>origin/planner2/night</code> into <code>main</code> with <code>--no-ff</code> in the same session that merges <code>remote/2026-12</code>, then <code>GO PLANNER2</code> applies the answers.</p>
+      <p><b>4. Wave 1</b>, the dual-source-of-truth wiring editor, step 0 first.</p>
+      <p class="meta">Documents: <code>docs/planner-2/review/R1…R7</code> and their red teams, <code>SYNTHESIS.md</code>, <code>design/P4-core.md</code>, <code>design/W1-wiring-editor.md</code>, <code>night/DECISIONS-BATCH.md</code>, <code>night/REPORT.md</code>. God's view: claude.ai/artifact/SWf1xrgf7xFv8x545oorDY.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="export">
+  <div class="wrap">
+    <h2>Export my decisions</h2>
+    <p>Your choices are kept in this browser while you work. The Markdown below updates as you choose; copy it into the session that applies the answers. Questions you leave open are listed as <b>A (assumed)</b>, as the night run took them.</p>
+    <div class="btns">
+      <button class="btn" id="copy" type="button">Copy Markdown</button>
+      <button class="btn alt" id="fillA" type="button">Mark every open question A</button>
+      <button class="btn alt" id="reset" type="button">Clear all choices</button>
+      <span id="copied" aria-live="polite"></span>
+    </div>
+    <textarea id="md" readonly aria-label="Markdown export"></textarea>
+  </div>
+</section>
+
+<footer class="band"><div class="wrap">Made from the night run's documents on branch <code>planner2/night</code>. Figures are the verified counts of <code>SYNTHESIS.md</code> §1; option texts are copied from <code>DECISIONS-BATCH.md</code>.</div></footer>
+
+<script>
+{
+const DEC = [{"id":"D-1","stage":"N0","origin":"N0 setup","title":"which base branch the night branch takes in","q":"On the laptop the base checkout `C:\\VRG-laptop` was on `ccr-2466c7e9-llfitq` (16 Nooro commits, no Planner work), not on `remote/2026-12` as GO-PLANNER2-NIGHT §1 expects. The setup step merges the base branch in.","A":"merge `origin/remote/2026-12` (817d87b2), the laptop's real base, and leave the Nooro branch out.","B":"merge the checked-out Nooro branch as the letter of §1 says (brings 34 unrelated Nooro files into the night branch).","C":"merge nothing; run on the program branch alone.","prov":"the merge commit 60b65b5b and the census at that commit (only its header changed)."},{"id":"D-2","stage":"N1","origin":"R1-Q1","title":"the authority for a device↔conduit attachment","q":"What is the authority for a device↔conduit attachment (P-1)?","A":"an explicit, id'd link record is the only attachment. Geometry owns positions, topology owns connections. A move on either side goes through one function that propagates along glued links or reports what it could not keep. Coordinate coincidence is never a link.","B":"keep today's mix (stored links plus coincidence matching), and add the missing propagation to the plan view.","C":"topology owns node positions: a node always snaps to its device, and the device is the only coordinate.","prov":"R1 §4–§6; SYNTHESIS §4; P4 §1.1."},{"id":"D-3","stage":"N1","origin":"R1-Q2","title":"the building geometry and the document","q":"The building geometry and the document.","A":"one document. Walls, building rooms, slabs, roofs and storey heights become id'd collections of the document, with undo, save and migration like the rest. The two room models and the two roof models merge.","B":"keep a separate building object, but give it its own ids, undo and migration.","C":"keep as is and document the split.","prov":"R1 §4–§6; SYNTHESIS §4; P4 §1.1, §1.2; P4 §5 Wave 2 (the geometry document)."},{"id":"D-4","stage":"N1","origin":"R1-Q3","title":"which circuit model survives","q":"Which circuit model survives?","A":"`data.circuits` (A ids, members) is the authority. The per-section wiring entries become derived runs that reference circuit ids. The `num|name` sidebar model and its palette go.","B":"the section entries stay authoritative and `data.circuits` is derived from them.","C":"keep both, with a sync step.","prov":"R1 §4–§6; SYNTHESIS §4; P4 §1.2; W1 §2.1."},{"id":"D-5","stage":"N1","origin":"R1-Q4","title":"the legacy cable tool and the `cables` collection","q":"The legacy cable tool and the `cables` collection.","A":"retire the tool. Existing cables load read-only and are migrated into paths where possible, and the rest are reported.","B":"keep the tool as it is.","C":"keep the data, remove the tool.","prov":"R1 §4–§6; SYNTHESIS §4; P4 §1.2, §1.6, §5 Wave 7."},{"id":"D-6","stage":"N1","origin":"R1-Q5","title":"storeys","q":"Storeys.","A":"levels become data: an ordered, id'd list of any length. The 3 levels of today become a migration of `ORD`/`LH`/`DROPC`/`SLABS`.","B":"keep exactly three fixed levels.","C":"three fixed levels plus an optional attic or extra level.","prov":"R1 §4–§6; SYNTHESIS §4; P4 §1.2."},{"id":"D-7","stage":"N1","origin":"R1-Q6","title":"the 2.0 undo model","q":"The 2.0 undo model.","A":"a command log (`{do, undo, label, actor}`). It is also P-3's run log, so an automatic step and a user edit are undone and played back the same way.","B":"keep snapshots, scoped per command.","C":"snapshots with structural sharing (immutable collections).","prov":"R1 §4–§6; SYNTHESIS §5; P4 §3.3; W1 Step 2 (`exec`, the journal)."},{"id":"D-8","stage":"N1","origin":"R1-Q7","title":"the live data-loss bugs (F24, F6's duplicate walls, F7)","q":"The live data-loss bugs this review found (F24, F6's duplicate walls, F7).","A":"fix them in 1.x now, as one small hotfix pack with a spec each, before any strangler wave: they lose or corrupt work today, and the 2.0 document replaces this code only later.","B":"leave 1.x as it is and fix them only in the 2.0 document.","C":"fix only F24 (the one that loses work silently) now, the rest in 2.0.","prov":"R1 §4–§6; SYNTHESIS §3, §5; P4 §5 Wave 0."},{"id":"D-9","stage":"N2","origin":"R3-Q1","title":"how the three passes come out of the engine","q":"How the three passes come out of the engine.","A":"strangle `tools/baseline`: lift pass 1 (the graph block `plan.js:56-91`: service points, anchors, `network.build` and the crossing edges, fed by the step-1 drop groups), pass 2 (`plan()` §3–7, ending with the trunk choice) and pass 3 (§8–9, with the riser and prepared-route bypasses folded in) out behind one versioned pass contract, adding the run log first. The PCB-style router (G8) comes later as a second implementation of pass 2 under the same contract, and parity is proven against today's output.","B":"write the three passes new, as the ruling's \"rebuild\" reads, with the baseline kept only as the parity oracle.","C":"keep `plan()` whole; add only the run log and per-step viewports around it.","prov":"R3 §4–§6; P4 §2.1; W1 §1.7 and W1 Steps 8–10 (the passes lifted along R3's seams)."},{"id":"D-10","stage":"N2","origin":"R3-Q2","title":"the CLA job's code inside the bundled engine","q":"The CLA job's code inside the bundled engine (the CLA answers branches in F10: worktop, island, lighting zones, socketPlan, shutterSwitch, prepared, risers, floorLinks, adoptSwitches, ctlPin, the kind-106 pairing).","A":"move them out of the core into a CLI job adapter. The core reads only the Planner model; `to-planner` keeps the CLA acceptance possible.","B":"leave them in the core as they are.","C":"delete them together with the CLA CLI, since the job is delivered.","prov":"R3 §4–§6; P4 §5 Wave 7."},{"id":"D-11","stage":"N2","origin":"R3-Q3","title":"the parity bar for the engine","q":"The parity bar for the engine.","A":"add an engine golden: the practice flat plus spec-100's synthetic plans, with leg, box, checks and takeoff hashes committed and run on every machine. Any change is accepted by the Founder, as with the render goldens.","B":"keep relying on the client-data-gated spec-98 §6.","C":"both.","prov":"R3 §4–§6; SYNTHESIS §5; P4 §5 Wave 0; W1 §4 (the parity gates of every step)."},{"id":"D-12","stage":"N2","origin":"R3-Q4","title":"one export for the three passes","q":"One export for the three passes.","A":"one `{format: 'vrg-wiring-run', version: 1}` file holding the three passes and the run log. The pass Viewer, the Rajztár D11/D12 generator, the Workflow Kit takeoff and MCP Q-19 all read it. `_takeoff.json`, and the Sketcher's existing `vrg-sketch-takeoff` (`tests/spec-112-sketch-survey.js:27`), become views of it. The BRIDGE Tuner packs keep the Tuner's own format.","B":"one format per consumer.","C":"version only `_takeoff.json` now; decide the rest in P4.","prov":"R3 §4–§6; SYNTHESIS §4; P4 §1.2, §3.1 (the format name is folded into P4-Q1, D-47); W1 §2.3."},{"id":"D-13","stage":"N2","origin":"R3-Q5","title":"where the trunk is chosen","q":"Where the trunk is chosen (F2, RT3-4). GO ROUTE puts the trunk pathway first; the code can choose it only after the room runs, because it needs their service points and cable counts.","A":"pass 1 is the candidate graph only; the trunk choice closes pass 2, as the code does today, and gets its own viewport there.","B":"choose the trunk in pass 1 without the congestion term (`congest` 0), accepting that home runs no longer spread.","C":"a provisional trunk in pass 1, re-optimised after pass 2.","prov":"R3 §4–§6; P4 §2.1; W1 §1.2, Step 10."},{"id":"D-14","stage":"N2","origin":"R3-Q6","title":"is the szobadoboz the service-point box","q":"Is the szobadoboz itself the service-point box? (F14)","A":"yes: the engine's fill check already says so; the glue draws no extra box for a `szoba` service point, and the szobadoboz's size takes the runs.","B":"keep a separate 2-gang distribution box per used room face beside it, and fix the fill check to match.","C":"one extra box per szobadoboz, not per face.","prov":"R3 §4–§6; P4 §2.1; W1 §1.2."},{"id":"D-15","stage":"N3","origin":"Q-R2-1","title":"rooms or walls as the geometric authority","q":"Which geometry is the authority, rooms or walls? (F6, F2)","A":"rooms. The clear outline the user measured is the authority. Walls are derived on demand from it, and a hand-drawn wall is an exception stored as such. Marks anchor on a room face (room id + edge + offset), so a wall rebuild cannot move them.","B":"walls. Rooms are derived from the wall network, and marks stay on wall id + `u`.","C":"both stay stored as today, with an explicit link table and a propagation step after every edit.","prov":"R2 §4–§6; SYNTHESIS §4; P4 §1.2."},{"id":"D-16","stage":"N3","origin":"Q-R2-2","title":"where the topology lives","q":"Where does the topology live? (F1, F5)","A":"in its own collection. Nodes are device and opening ids. Each link is typed: feed (`up`), control (`ctl` / `grp`), meet, slot, via, member. Devices keep only geometry and kind. Derived facts (`swType`, `jbSize`, `c.rooms`) are computed on read. A one-time migration moves today's fields over.","B":"keep the fields on the devices, but declare a schema for them, migrate them and prune them like `link`.","C":"per circuit (`c.topo`), as the Topology View r1 planned.","prov":"R2 §4–§6; SYNTHESIS §4; P4 §1.1, §1.2; W1 §2.1 and §2.5 (the store and its migration; W1 §6.2 lists"},{"id":"D-17","stage":"N3","origin":"Q-R2-3","title":"the engine's result in 2.0","q":"What is the engine's result in 2.0? (F8, F14, P-6)","A":"a saved run record `{format:'vrg-wire-run', version:1}`. It holds the input `sig`, the passes, a step log (G7), the legs, boxes and cables. Viewports play it back. \"Felrajzolás\" turns chosen parts into ordinary paths. Quantities read the record, not display text.","B":"keep writing `gen:'bl'` paths and boxes into the drawing, as today, plus a log.","C":"store nothing. Recompute on every view.","prov":"R2 §4–§6; SYNTHESIS §4; P4 §1.2, §3.1 (the format name is folded into P4-Q1, D-47); W1 §2.2–§2.3"},{"id":"D-18","stage":"N3","origin":"Q-R2-4","title":"a hand-drawn line or slot whose end moves","q":"What happens to a hand-drawn line or a slot when its end moves? (F3, F4)","A":"the ends are references (a device id, an opening slot, a wall-face point), never copied coordinates. A moved end re-attaches. A line that can no longer attach is listed for the user and kept.","B":"keep the drawn coordinates and raise a check when an end has moved.","C":"delete the line and ask for a redraw.","prov":"R2 §4–§6; SYNTHESIS §4; P4 §1.2, §1.3 (listed in W1 §6.2 as a basis)."},{"id":"D-19","stage":"N3","origin":"Q-R2-5","title":"automatic side-effect writes","q":"Automatic writes that happen as a side effect today (reseat, retype, box size, `up` refresh inside Pályák; F9).","A":"each becomes a named autowork step. It has its own entry in the run log and its own undo step, and its result message says what changed.","B":"keep them silent, but write them to a log.","C":"leave them as they are.","prov":"R2 §4–§6; P4 §1.4, §3.3, §5 Wave 1; W1 §3.1, §3.3, Step 12."},{"id":"D-20","stage":"N3","origin":"Q-R2-6","title":"engine output already saved in the mixed shape","q":"What happens to engine output already saved in the mixed shape? (F14, F22, F23; from the red team) Saved plans, and `.vplan` files written by the CLI, carry engine pipes with a circuit id in `circuit`, refs in `circuits` and the cables as text; the CLI's files also lack `gen:'bl'`. Today they count double in the BOM.","A":"one migration on load: a section whose `circuits` holds strings (or that carries `leg` / `kind`) is recognised as engine output, its circuits are resolved to the circuit ids once (no double entry), the path is marked as engine output, and the load reports how many were converted.","B":"leave old files as they are; only new runs write the fixed shape. Old quotes keep the doubled metres until the user runs the engine again.","C":"refuse to price such a file until the user re-runs Pályák + Vezetékek on it.","prov":"R2 §4–§6; SYNTHESIS §3, §5; P4 §1.6, §5 Wave 0; W1 §2.5, Step 0."},{"id":"D-21","stage":"N4","origin":"R4-Q1","title":"a device's identity key","q":"What is a device's identity key? (A recommended: codes already drive cables, fill and icons; a part number is the Inventory's answer to a code, not the plan's fact.)","A":"the BRIDGE code + variant (`SOC`/`s04`), with the classic types folded in as codes and `type` kept only as a legacy alias.","B":"a manufacturer `partId` (1.0 review §2.1).","C":"keep `type` and add `code` beside it.","prov":"R4 §4–§6; P4 §1.2, §5 Wave 3."},{"id":"D-22","stage":"N4","origin":"R4-Q2","title":"where the one taxonomy lives","q":"Where does the one taxonomy live?","A":"one versioned JSON in the repo (`{format:'vrg-device-taxonomy', version}`), baked into the Planner build and read by the Inventory import.","B":"in Planner source, the Inventory keeps a copy.","C":"the Inventory catalogue owns it.","prov":"R4 §4–§6; P4 §5 Wave 3."},{"id":"D-23","stage":"N4","origin":"R4-Q3","title":"which circuit model survives","q":"Which circuit model survives?","A":"`data.circuits` as the only record; `req` and the implicit room / dedicated / lighting groups become what autowork writes into it.","B":"keep `req` for classic plans.","C":"keep both stored models.","prov":"R4 §4–§6; SYNTHESIS §4; P4 §1.2, §5 Wave 3; W1 §0."},{"id":"D-24","stage":"N4","origin":"R4-Q4","title":"switch control","q":"Switch control.","A":"`ctl` (which lamps) is the fact; terminals (`swMap`) are derived from the switch type.","B":"`swMap` is the fact.","C":"keep both.","prov":"R4 §4–§6; P4 §1.2, §1.3."},{"id":"D-25","stage":"N4","origin":"R4-Q5","title":"classic plans (no stack) in 2.0","q":"Classic plans (no stack) in 2.0.","A":"they open as a Villany Stack through a migration, one placement path.","B":"keep the classic Device / Space tools beside the endpoint tool.","C":"drop classic plans.","prov":"R4 §4–§6; P4 §5 Wave 3."},{"id":"D-26","stage":"N4","origin":"R4-Q6","title":"does an endpoint's role move with its layer","q":"Does an endpoint's role move with its layer?","A":"the role is stored on the device at placement; moving it to another layer is an explicit re-role, reported.","B":"keep the role derived from the layer.","C":"forbid layer moves for endpoints.","prov":"R4 §4–§6; P4 §1.2."},{"id":"D-27","stage":"N4","origin":"R4-Q7","title":"a device's ref","q":"What is a device's ref (the label on the schedule, cable list and site labels)? (F20, F21, RT4-6/7) (A recommended: a label written on a box on site must not change or repeat when the plan is edited later.)","A":"a stored ref, unique per plan, issued once from a forward counter per prefix (never re-issued after a delete), a copy gets a fresh one, renumbering is an explicit previewed step.","B":"derived at display time from room + running number (as the `epRef` comment intends), so it can shift when devices are added or deleted.","C":"keep today's per-tool rules.","prov":"R4 §4–§6; SYNTHESIS §4; P4 §1.2, §5 Wave 3."},{"id":"D-28","stage":"N5","origin":"R6-Q1","title":"do verbs take arguments","q":"Do verbs take arguments?","A":"every action declares `args` and target kinds and runs as `exec(id, args)`. Menus, the phone, the console board and agents pass the target and values explicitly. The selection stays a convenience default.","B":"actions stay argument-free. A separate parameterised agent API sits beside them.","C":"as today: callers set the selection, then run.","prov":"R6 §4–§6; P4 §4.1; W1 Step 2 (`exec`)."},{"id":"D-29","stage":"N5","origin":"R6-Q2","title":"pointer tools for non-mouse callers","q":"How are pointer tools driven by non-mouse callers? (MCP Q-04, with the evidence in R6-F8.)","A":"each pointer tool becomes a verb with model coordinates, which the pointer adapter fills from clicks. Agents, the phone and the console call the verb directly. It works headless.","B":"synthetic pointer events at screen pixels, as the gamepad does (`plan.click`). This works only in a live tab with layout.","C":"pointer tools stay user-only. Agents get only the plain verbs.","prov":"R6 §4–§6; P4 §4.2."},{"id":"D-30","stage":"N5","origin":"R6-Q3","title":"`confirm()` and `prompt()`","q":"What happens to `confirm()` and `prompt()`? (MCP Q-05, with the evidence in R6-F9.)","A":"the question becomes data on the verb. The surface answers it: the UI shows its modal, an agent gets `needs-confirm` unless it passes `confirm:true`, and the phone and console show their own prompt.","B":"remote callers always answer yes.","C":"confirm-guarded verbs are refused to every remote caller.","prov":"R6 §4–§6; P4 §4.3."},{"id":"D-31","stage":"N5","origin":"R6-Q4","title":"one generated menu model","q":"Three UIs: one generated menu model?","A":"one menu model generated from the verbs, plus one curated ordering file. The classic frame, the Simplified dial, the gamepad wheel, the phone pad and the CYD are presentations of it. Context menus are generated from `on:` kinds.","B":"keep the three UIs as they are. Add a reachability test so none names a missing verb.","C":"retire the classic side panels and keep only the Simplified UI plus the palette.","prov":"R6 §4–§6; P4 §4.4."},{"id":"D-32","stage":"N5","origin":"R6-Q5","title":"the device protocol for 2.0","q":"The device protocol for 2.0.","A":"one written spec in `docs/` with a `{format:'vrg-link', version:2}` envelope. It covers the relay's `/whoami` contract (shared by the QR module, the link panel and the relay), `cmd {id,args}` routed only to the verb executor, multi-peer addressing and Q-07 C trust. The old envelope stays readable for one version, and the synthetic keys and the separate commands table are retired.","B":"keep the v1 envelope and only document it as built.","C":"defer the protocol until the console board is designed.","prov":"R6 §4–§6; P4 §4.5, §5 Wave 4."},{"id":"D-33","stage":"N5","origin":"R6-Q6","title":"the two QR codes that point at nothing","q":"The two QR codes that point at nothing (`qr.cmd`, `qr.dl`, R6-F6).","A":"hide them until the 2.0 relay serves a verb endpoint, then rebuild them on it. (The lost 05f did this: its test asserts that `cmd` and `dl` report as unserved, R6-F6.)","B":"fix them now on the 1.x relay (add `/cmd` and `/dl` routes and align `/whoami`).","C":"drop them.","prov":"R6 §4–§6; P4 §5 Wave 4."},{"id":"D-34","stage":"N5","origin":"R6-Q7","title":"gate phone control on pairing now","q":"Gate phone control on pairing now? (R6-F7, RT6-5.)","A":"yes, in the 1.x relay: forward `cmd` and `keys` only from a paired (trusted) phone or a local app. An unpaired `phone-sender.html` then asks for pairing instead of driving the Planner.","B":"wait for the MCP Q-07 C pack (Origin check, `via` stamp) and leave plain control open until then.","C":"leave plain control open: the LAN is trusted.","prov":"R6 §4–§6; SYNTHESIS §3; P4 §4.5; W1 Step 0 (the relay gate, #41)."},{"id":"D-35","stage":"N6","origin":"R5-Q1","title":"what the first P-2 viewports render from","q":"What do the first P-2 viewports render from?","A":"the view core: `viewRender(def)` plus the lifted elevation and plane builders. Each step is a view def and opens in its own window or panel.","B":"the live `draw()` with a per-step style flag.","C":"none until the console board is designed.","prov":"R5 §4–§6; P4 §2.2, §5 Wave 5."},{"id":"D-36","stage":"N6","origin":"R5-Q2","title":"who owns the position of a glued box","q":"Who owns the position of a box that a path is glued to?","A":"geometry does. The device holds the position, and the topology node references the device and derives its position.","B":"keep both copies, with a central sync and a check that reports disagreement.","C":"the node owns it.","prov":"R5 §4–§6; SYNTHESIS §4; P4 §1.1, §1.2, §1.6."},{"id":"D-37","stage":"N6","origin":"R5-Q3","title":"wall and room notes when the geometry changes","q":"Wall and room notes when a wall moves or a room changes shape.","A":"key them to the wall or room id, migrate the old keys, and report any note that cannot be placed.","B":"keep coordinate keys and only report orphans.","C":"fold them into the plan notes.","prov":"R5 §4–§6; SYNTHESIS §4; P4 §1.2, §1.6."},{"id":"D-38","stage":"N6","origin":"R5-Q4","title":"the editor session in 2.0","q":"The editor session in 2.0.","A":"keep \"edit live, then Mentés/Elvetés\" as one undoable group of commands.","B":"drop the session. Every edit is a normal global undo step.","C":"make each editor a separate document that is merged on save.","prov":"R5 §4–§6; P4 §3.3, §5 Wave 5."},{"id":"D-39","stage":"N6","origin":"R5-Q5","title":"what autowork means for the wall and plane editors","q":"What \"autowork\" means for the wall and plane editors.","A":"the computer places endpoints at standard heights and routes chases by the rules, step by step on the surface, with a run log you can scrub.","B":"only auto-tidy (snap, align, space evenly).","C":"the surface editors stay manual, and autowork lives only in the topology and wiring editors.","prov":"R5 §4–§6; P4 §2.1, §5 Wave 5."},{"id":"D-40","stage":"N6","origin":"R5-Q6","title":"autosave during an editor session (F20)","q":"What autosave keeps while an editor session is open (F20).","A":"autosave the committed state plus the open session as a separate draft; after a reload or crash the Planner offers \"restore the editor session\" or \"discard it\".","B":"keep today's behaviour: autosave writes the live edits, so a crash commits them.","C":"pause autosave while a session is open; a crash loses the session's edits.","prov":"R5 §4–§6; P4 §1.5, §3.3, §5 Wave 5."},{"id":"D-41","stage":"N7","origin":"R7-Q1","title":"how the cinema is routed in 2.0","q":"How should the cinema be routed in 2.0?","A":"fold it into the one engine as a constraint profile (Mozi fal faces, the AV circuit group, separation from Erősáram).","B":"keep the cinema router as a separate pass, registered as an engine step with its own run log.","C":"drop cinema auto-routing and keep only the spots and the cable list.","prov":"R7 §4–§6; P4 §5 Wave 6."},{"id":"D-42","stage":"N7","origin":"R7-Q2","title":"where the facts carried by roles live","q":"Where do the facts that roles carry today live (Meglévő / bontás, cable-only, the cinema setup)?","A":"on the records and in `data`. A layer role is only a grouping, so dissolving a stack or moving an item between layers never changes the BOM without a report.","B":"keep them on roles, but block dissolve and adopt when they would change facts, and list what would change.","C":"keep as is.","prov":"R7 §4–§6; SYNTHESIS §4; P4 §1.2, §5 Wave 6."},{"id":"D-43","stage":"N7","origin":"R7-Q3","title":"a `vrg-sketch` package with an unknown `v`","q":"What happens to a `vrg-sketch` package with an unknown `v`?","A":"refuse it with a message naming the version and asking for a Planner update. Accept v1 up to the known maximum, as the client preview does.","B":"open it best-effort with a warning.","C":"keep as is (no check).","prov":"R7 §4–§6; P4 §1.5, §2.1."},{"id":"D-44","stage":"N7","origin":"R7-Q4","title":"the phone solver's report","q":"What happens to the phone solver's report (conflicting and inferred sizes, warnings)?","A":"store it with the project on `B.survey` and show it on the survey sheet as open items until checked.","B":"show the full list once on import, then discard it.","C":"keep the one-line HUD count.","prov":"R7 §4–§6; SYNTHESIS §4; P4 §1.2, §2.1."},{"id":"D-45","stage":"N7","origin":"R7-Q5","title":"BRIDGE-only features and the 2.0 core","q":"Are the BRIDGE-only features (movement traces, the portal graph, the cinema) part of the 2.0 core?","A":"no: they become extensions on the named registry (seam 1), outside the core model, and the core rebuild does not wait for them.","B":"yes, they are rebuilt with the core.","C":"park them until the wiring workline is done.","prov":"R7 §4–§6; SYNTHESIS §4; P4 §1.2, §5 Wave 6."},{"id":"D-46","stage":"N7","origin":"R7-Q6","title":"the client preview: Meglévő work and hidden layers","q":"What does the client preview show of existing (Meglévő) work and hidden layers? (R7-F22)","A":"only what the finished work will contain: *bontandó* points and hidden layers are left out, kept and replaced items show as the plan shows them, and the endpoint count follows.","B":"show everything, with *bontandó* points marked as removed.","C":"keep as is (every device on every kept level).","prov":"R7 §4–§6; P4 §2.1, §5 Wave 6."},{"id":"D-47","stage":"N11","origin":"P4-Q1","title":"one trail format for all autowork, the wiring export included","q":"R3-Q4, Q-R2-3 and MCP Q-19 name three formats for the wiring result (`vrg-wiring-run`, `vrg-wire-run`, `vrg-wiring-passes`).","A":"one `{format:'vrg-run-log', version:1}` for every step. The wiring export is the run records of `pathway`, `wiring` and `conduits`; the pass Viewer, the Rajztár D11/D12 generator, the takeoff and MCP Q-19 read it.","B":"`vrg-run-log` for the trail, plus a separate `vrg-wiring-run` file that wraps the three wiring runs for outside readers.","C":"one format per consumer.","prov":"P4 §3.1; W1 §1.4, §2.2, §2.3, Step 7."},{"id":"D-48","stage":"N11","origin":"P4-Q2","title":"wiring before conduits & containers","q":"The brief lists conduits before wiring; README P-2 and the engine put wiring first (RT3-6, R3-F2).","A":"pathway → wiring → conduits & containers. The user's box intent (preferred and mandatory points, G4) is entered in the topology step, before any pass runs.","B":"conduits & containers before wiring, sized provisionally and re-sized after wiring.","C":"one combined \"wiring & conduits\" step with two viewports.","prov":"P4 §2.1; W1 §1.2."},{"id":"D-49","stage":"N11","origin":"P4-Q3","title":"is the undo history saved with the project","q":"Is the undo history saved with the project?","A":"no. The project saves the model and the newest run record per step; the journal lives in the session (and the open editor session as a draft). A reopened plan starts with an empty undo list, as today.","B":"save the whole journal, so undo and \"how was this made\" survive a reopen (the file grows with every edit).","C":"save the last N entries.","prov":"P4 §3.3; W1 Step 2 (the journal)."},{"id":"D-50","stage":"N11","origin":"P4-Q4","title":"an override in the middle of an automatic run","q":"What an override in the middle of an automatic run does to the steps after it.","A":"the pin is kept and the step re-runs at once. The entries before the pin must come out identical; the entries after it are recomputed, and the viewport shows what changed.","B":"the pin is kept, the rest of the run stays as it was and is marked stale until the user re-runs it.","C":"no overrides during a run; only after it ends.","prov":"P4 §3.3; W1 §0, §1.4, Step 13."},{"id":"D-51","stage":"N11","origin":"P4-Q5","title":"what a quote prices when the wiring run is stale","q":"A run becomes stale when its inputs change (P4 §1.4). What does a quote price then?","A":"it is priced, and the BOM rows it supplies and the sheet header say \"elavult futás\" with the number of changes since. Accepted records are never affected.","B":"stale wiring is not priced until the run is repeated; the BOM lists those circuits as missing.","C":"price only accepted records; a run that was never accepted is never priced.","prov":"P4 §1.4."},{"id":"D-52","stage":"N11","origin":"P4-Q6","title":"what a step viewport is until the console board exists","q":"What a step viewport is, until the console board exists.","A":"a separate live window of the same Planner file (`#view=\u003cstep>`), kept in step with the main window over the shared event bus, plus the same def rendered to an SVG file by a Node tool for headless use.","B":"static SVG snapshots only, written by a Node tool on demand.","C":"panels inside the main page only.","prov":"P4 §2.2; W1 §0, §1.3, Step 14, §6.1 (the fallback)."},{"id":"D-53","stage":"N11","origin":"P4-Q7","title":"when saved files change shape","q":"Other readers depend on today's `.vplan.json`: the Inventory import, the CLI `to-planner`, the client preview, VRG Mobile.","A":"staged. Wave 1 adds the new collections inside the version-1 envelope (old readers ignore them). Version 2 comes with wave 2, and the Inventory import and the CLI are updated in the same change.","B":"keep writing version 1 until wave 7, then switch once.","C":"version 2 from wave 1, with an \"Export as 1.x\" (lossy, reported) for the other readers.","prov":"P4 §1.5, §5 Wave 2; W1 §0, §1.7, and W1-Q1 (D-55)."},{"id":"D-54","stage":"N11","origin":"P4-Q8","title":"destructive verbs from a paired phone","q":"Destructive verbs from a paired phone.","A":"allowed, but each needs a confirm token answered on the phone, and the journal stamps it `via:'phone'`.","B":"allowed only when confirmed on the Planner's own screen.","C":"refused from the phone; the phone gets `read`, `view` and `edit` verbs only.","prov":"P4 §4.5."},{"id":"D-55","stage":"N12","origin":"W1-Q1","title":"what older builds see in a file saved by W1","q":"An older Planner build loads only its known collections (`11-controls.js:252`), so it would drop `data.topology` and, once the fields are migrated off the devices, lose the betáp-fa, switching and boxes without a word.","A":"on save, W1 also writes the 1.x topology fields as a derived shadow of the store (`d.up`, `d.ctl`, `d.meet`, …). A W1 reader ignores the shadow when `data.topology` exists; a spec keeps the two equal. The shadow ends with file version 2 (W2, P4-Q7 A).","B":"write the store only. An older build opening a W1 file loses the topology.","C":"bump the file version now, so an older build refuses W1 files (P4-Q7 C's direction, a wave early).","prov":"W1 §0 (X10), §2.5, §3.1 (`01e-topo-migrate.js`), Step 5, §5, §6.1."},{"id":"D-56","stage":"N12","origin":"W1-Q2","title":"what a hand edit to an automatically made box or pipe means","q":"What a hand edit to an automatically made box or pipe means.","A":"every edit to a record that came from a run (move, resize, delete) is recorded as an override at once, shown with a \"kézi\" mark and listed per step; a re-run keeps it; one click drops it.","B":"only the explicit correction tools make overrides; a plain edit is undone by the next re-run, with a report naming it.","C":"the first edit detaches the record from the run; re-runs never touch it again (and never update it).","prov":"W1 §2.4, §3.1 (`08tf-tpo-override.js`), Step 13."},{"id":"D-57","stage":"N12","origin":"W1-Q3","title":"how far the agent's wiring read reaches in W1","q":"How far the agent's wiring read reaches in W1.","A":"the in-page verb `plan.wiring` and the MCP tool `inspect_wiring` over a saved project file now; reading the live open tab comes with W4's `vrg-link` v2.","B":"the in-page verb only; no MCP tool until W4.","C":"the live tab now, through the 1.x relay (needs W0's relay gate; built on the `commands` table that W4 retires).","prov":"W1 §1.6, Step 0, Step 16."},{"id":"D-58","stage":"N12","origin":"W1-Q4","title":"when a correction and a re-run disagree","q":"When a correction and a re-run disagree (a pinned pipe size the new cables no longer fit, a suppressed box a new circuit now needs).","A":"the correction wins; the run reports `override.conflict` as an error, and accepting needs an explicit confirm that shows the conflict.","B":"the run wins; the correction is set aside as orphaned, with a report.","C":"the run is refused until the user resolves the conflict.","prov":"W1 §2.4, Step 13."}];
+const LINES = [
+  ['P0', 'Census', 'done', 'Done', 'tools/census.js; regenerated at 60b65b5b'],
+  ['P1', 'Family reviews', 'done', 'Done', 'seven reviews, 171 findings'],
+  ['P2', 'Red team', 'done', 'Done', '134 claims checked against the code'],
+  ['P3', "God's view", 'done', 'Done', 'generator, 5 tests, published, archived'],
+  ['D1', 'The dig', 'half', 'Half', 'account A and git: nothing; account B waits for home'],
+  ['P4', 'Core design', 'half', 'Draft', 'P4-core.md, provisional on the answers'],
+  ['P5', 'Wave 1 pack', 'half', 'Written, not built', '18 steps; no code yet'],
+  ['W0', '1.x hotfixes', 'open', 'Not started', 'waits on D-8'],
+  ['M', 'Merge to main', 'open', 'Not done', 'night branch pushed; merge at home'],
+  ['MCP', 'Planner MCP pack', 'hold', 'On hold', 'since the ruling; resumes as P-4']
+];
+const FAMS = [
+  ['R1', 'Core & model + Interaction', 'R1-core-model', 2732, '3 · 12 · 12', '17 / 0 / 1'],
+  ['R3', 'Wiring engine tools/baseline', 'R3-wiring-engine', 3859, '0 · 7 · 12', '19 / 1 / 0'],
+  ['R2', 'Workflow & wiring, in-app', 'R2-wiring-ui', 2854, '2 · 16 · 12', '20 / 0 / 0'],
+  ['R4', 'Electrical domain', 'R4-electrical', 4831, '2 · 13 · 7', '18 / 0 / 0'],
+  ['R6', 'Command surface + links', 'R6-command-surface', 4756, '2 · 15 · 9', '19 / 0 / 1'],
+  ['R5', 'Rendering, views, editors', 'R5-render-editors', 4206, '0 · 11 · 13', '17 / 1 / 0'],
+  ['R7', 'Stack, cinema, sketch import', 'R7-stack-cinema-sketch', 3549, '0 · 10 · 13', '19 / 1 / 0']
+];
+const DEFS = [
+  ['R1-F24', 'Reloading a workspace never saved as a project wipes walls, devices, notes and openings; the wipe is autosaved', 'reproduced', 'data'],
+  ['R1-F6', 'The wall generator duplicates its walls after undo or reload (5 → 10)', 'reproduced', 'data'],
+  ['R1-F7', 'An edited storey height is lost on reload (3100 saved, 2700 loaded)', 'reproduced', 'data'],
+  ['R2-F14', 'MP-1: engine-wired cable counted twice on the BOM (50.3 m against 27.8 m) plus an "undefined mm²" row', 'reproduced', 'money'],
+  ['R2-F22', 'The same mixed shape empties the circuits sidebar and blanks labels and QR text', 'reproduced', 'data'],
+  ['R3-F5', 'The CLI hand-over writes switch codes that load turns into the wrong switch types', 'reproduced', 'money, data'],
+  ['R2-F23', 'CLI engine output lacks its engine mark: never replaced by a re-run, doubled on the BOM', 'read', 'money'],
+  ['R5-F17', 'Both link commands in the plane editor crash', 'read', 'data'],
+  ['R5-F18', 'A click on the modal backdrop closes the editor but leaves its session open', 'read', 'data'],
+  ['R6-F7', 'Phone control over the relay is not gated by pairing', 'read', 'security']
+];
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rich = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+const byId = Object.fromEntries(DEC.map(d => [d.id, d]));
+const KEY = 'pl2-decisions-v1';
+let S = { on: false, pick: {} };
+try { const raw = localStorage.getItem(KEY); if (raw) { const v = JSON.parse(raw); if (v && typeof v === 'object') S = { on: !!v.on, pick: v.pick || {} }; } } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+$('track').innerHTML = LINES.map(([k, n, c, s, p]) => `<div class="st ${c}"><span class="k">${esc(k)}</span><b>${esc(n)}</b><span class="s">${esc(s)}</span><p>${esc(p)}</p></div>`).join('');
+$('fams').innerHTML = FAMS.map(([id, n, f, l, sev, rt]) => `<tr><td data-l="Family">${esc(id)} · ${esc(n)}</td><td data-l="Review"><code>${esc(f)}.md</code></td><td class="n" data-l="Lines">${l.toLocaleString('en-US').replace(',', ' ')}</td><td class="n" data-l="Blk · Maj · Min">${esc(sev)}</td><td class="n" data-l="Red team">${esc(rt)}</td></tr>`).join('');
+$('defs').innerHTML = DEFS.map(([id, t, v, h]) => `<tr><td data-l="Finding"><b>${esc(id)}</b></td><td data-l="Defect">${esc(t)}</td><td data-l="Checked"><span class="pill ${v === 'reproduced' ? 'b' : 'o'}">${esc(v)}</span></td><td data-l="Hits">${esc(h)}</td></tr>`).join('');
+
+// the chapters, in the order the page presents them, with the decisions placed in each
+const CHAPTERS = [...document.querySelectorAll('section.ch')].map(sec => ({
+  id: sec.id, title: sec.querySelector('h2').textContent,
+  ids: [...sec.querySelectorAll('.dec')].flatMap(d => d.dataset.ids.split(','))
+})).filter(c => c.ids.length);
+
+function card(d) {
+  const p = S.pick[d.id] || {};
+  const opts = ['A', 'B', 'C'].filter(k => d[k]).map(k => `<label class="opt"><input type="radio" name="r-${esc(d.id)}" value="${k}" ${p.c === k ? 'checked' : ''}><span class="L" aria-hidden="true">${k}</span><span>${rich(d[k])}${k === 'A' ? '<span class="rec">recommended</span>' : ''}</span></label>`).join('');
+  return `<div class="one" data-id="${esc(d.id)}" id="dec-${esc(d.id)}"><h4>${esc(d.id)} · ${esc(d.origin)} · ${esc(d.title)}</h4><p class="q">${rich(d.q)}</p><div class="opts" role="radiogroup" aria-label="${esc(d.id)}">${opts}</div><textarea class="note" rows="1" placeholder="Your own sentence, if none of these fits (optional)" aria-label="Note for ${esc(d.id)}">${esc(p.note || '')}</textarea>${d.prov ? `<p class="prov">Provisional on it: ${rich(d.prov)}</p>` : ''}<button class="clr" type="button">Clear this choice</button></div>`;
+}
+document.querySelectorAll('.dec').forEach(box => {
+  box.innerHTML = box.dataset.ids.split(',').map(id => byId[id] ? card(byId[id]) : '').join('<hr style="border:0;border-top:1px solid var(--rule);margin:16px 0">');
+});
+document.addEventListener('change', e => {
+  const one = e.target.closest('.one'); if (!one || e.target.type !== 'radio') return;
+  const id = one.dataset.id; S.pick[id] = { ...(S.pick[id] || {}), c: e.target.value }; save(); refresh();
+});
+document.addEventListener('input', e => {
+  const one = e.target.closest('.one'); if (!one || !e.target.classList.contains('note')) return;
+  const id = one.dataset.id; S.pick[id] = { ...(S.pick[id] || {}), note: e.target.value }; save(); refresh();
+});
+document.addEventListener('click', e => {
+  if (!e.target.classList.contains('clr')) return;
+  const one = e.target.closest('.one'), id = one.dataset.id;
+  delete S.pick[id]; one.querySelectorAll('input').forEach(i => { i.checked = false; }); one.querySelector('.note').value = ''; save(); refresh();
+});
+
+function letter(id) { const p = S.pick[id]; return p && p.c ? p.c : null; }
+function markdown() {
+  const today = new Date(), ds = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const chosen = DEC.filter(d => letter(d.id)).length;
+  const line = DEC.map(d => `${d.id} ${letter(d.id) || 'A'}${letter(d.id) ? '' : '*'}`).join(', ');
+  let out = `# Planner 2.0: my decisions (${ds})\n\nChosen ${chosen} of ${DEC.length}; * = not chosen, A assumed as in the night run.\n\n**Answer line:** ${line}\n`;
+  for (const ch of CHAPTERS) {
+    out += `\n## ${ch.title}\n\n`;
+    for (const id of ch.ids) {
+      const d = byId[id]; if (!d) continue;
+      const c = letter(id), note = (S.pick[id] && S.pick[id].note || '').trim();
+      out += `- **${d.id}** (${d.origin}) ${d.title}: **${c || 'A'}**${c ? '' : ' (assumed)'}: ${d[c || 'A']}\n`;
+      if (note) out += `  - Note: ${note.replace(/\n+/g, ' ')}\n`;
+    }
+  }
+  return out;
+}
+function refresh() {
+  const n = DEC.filter(d => letter(d.id)).length;
+  $('count').textContent = `${n} of ${DEC.length} chosen`;
+  $('md').value = markdown();
+}
+function setOn(on) { S.on = on; $('tog').checked = on; document.body.classList.toggle('on', on); save(); }
+$('tog').addEventListener('change', e => setOn(e.target.checked));
+$('copy').addEventListener('click', async () => {
+  const t = $('md').value;
+  try { await navigator.clipboard.writeText(t); $('copied').textContent = 'Copied.'; }
+  catch (e) { $('md').focus(); $('md').select(); $('copied').textContent = 'Selected: press Ctrl+C to copy.'; }
+});
+$('fillA').addEventListener('click', () => {
+  for (const d of DEC) if (!letter(d.id)) { S.pick[d.id] = { ...(S.pick[d.id] || {}), c: 'A' }; const r = document.querySelector(`input[name="r-${d.id}"][value="A"]`); if (r) r.checked = true; }
+  save(); refresh();
+});
+$('reset').addEventListener('click', () => {
+  S.pick = {}; document.querySelectorAll('.one input').forEach(i => { i.checked = false; }); document.querySelectorAll('.one .note').forEach(t => { t.value = ''; }); save(); refresh();
+});
+setOn(S.on); refresh();
+}
+</script>
+</body>
+</html>

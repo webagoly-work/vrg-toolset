@@ -115,3 +115,33 @@ Facts that shape the answer: the CYD bridge connects from this PC (`ws://127.0.0
 | Q-09 | **C** — resvg in the server for both modes (the wasm build, no native binary) | WP-MCP-2 step 14, spec-124 test 3 (ő / ű fonts, determinism), spec-123 test 7 (live = headless pixels) · CONTRACT §3 (the one npm exception) · README F5 |
 
 The rest still default to A.
+
+## Added 2026-12-09
+
+**Q-19: the wiring read surface (GO ROUTE §0.5, the three passes).**
+
+What the Planner holds today:
+- the betáp-fa (`d.up`);
+- the circuits (`05j`);
+- the last engine run `BL_LAST` (`08ob-wf-engine.js`: `R.legs`, `R.spans`, `R.unreached`, `R.report.drops`, `notes`,
+  `sig`);
+- the drawn `gen:'bl'` paths, with their staleness (`blStale`).
+
+- **A.** A method `plan.wiring {level?, circuit?, pass?, limit?}` and its tool `inspect_wiring` (WP-MCP-1 grows by
+  one row). It reads only what exists. Its answer has the shape of the future pass export, so the MCP, the pass
+  Viewer and the D11/D12 generator share one format from the start:
+  - the export opens `{format:'vrg-wiring-passes', version:1}` (repo `CLAUDE.md`, "File formats");
+  - `passes.pathway` holds the wall graph, the service points and the trunk;
+  - `passes.wiring` holds each circuit's legs on the paths, from `BL_LAST`;
+  - `passes.conduits` holds the pipes and boxes from the run's report.
+
+  A pass the engine does not produce yet is `{state:'not-built'}`, never invented. Running the engine stays the
+  registry action the user already presses, through `run_action`. Then G7, the run log, adds `passes.*.steps`,
+  and the same tool shows the playback order.
+- **B.** No wiring surface until GO ROUTE §2 is answered. The MCP stays generic (actions + `inspect_plan`).
+- **C.** The wiring gets its own server (`planner-wiring`), next to `planner`.
+
+**Q-19, answered 2026-12-09 (the Founder):** decided inside the dual-source-of-truth wiring workline of Planner 2.0.
+The agent reads that model and its autowork run log, the same data the pass viewports show, not `BL_LAST` as it is
+today (`docs/planner-2/README.md` §5). **Q-04 / Q-05:** deferred to the 2.0 command surface (census: 110 of 317
+actions start a pointer tool).

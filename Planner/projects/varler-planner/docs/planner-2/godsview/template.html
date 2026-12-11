@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planner god's view</title>
+<meta name="claude:search" content="An interactive map of the Varler Planner for its 2.0 rebuild. Zoom from the tools around the Planner to its seven subsystem families and the data flows between them, then into each family's modules with the review findings and keep, merge or drop verdicts. A ruled planning-office sheet with a network diagram, also called a system map or architecture atlas.">
+<style>
+/* VOICE work: an engineering review sheet read by the Founder and the next session
+   IDEA the planning office's system sheet: a ruled board, families as stations, flows as runs between them
+   PICTURE the network at the chosen zoom, drawn at real pixel size, findings coloured where they live
+   COLOUR stone ground, black ink, brick for blockers, ochre for major, white panels; night #171513
+   TYPE the system sans (no network), heavy titles, tabular figures
+   LAYOUT title and tally across the top, picture left with the detail panel right; stacked on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#111,#ece8e2);--mute:light-dark(#5c5852,#a49e95);--panel:light-dark(#fff,#221f1c);--rule:light-dark(#c9c4bc,#3a3632);--brick:light-dark(#c8371e,#ff6b4f);--ochre:light-dark(#b7791f,#e0a440);--ok:light-dark(#6d6a64,#8c877f);--line:light-dark(#2b2926,#cfc9c0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 ui-sans-serif,system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;font-weight:800;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;margin:0 0 10px}
+.lede{max-width:70ch;margin:0;color:var(--mute)}
+.tally{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);margin-top:18px}
+.tally div{background:var(--panel);padding:10px 14px}
+.tally b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.tally span{font-size:13px;color:var(--mute)}
+.tally .bl b{color:var(--brick)}.tally .mj b{color:var(--ochre)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+nav button,nav select{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:2px;cursor:pointer}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+nav button:focus-visible,nav select:focus-visible,.mod:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+.board{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+.fig{position:relative;min-height:520px;background:var(--panel);border:1px solid var(--rule)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--panel);stroke-width:4px;fill:var(--ink);font-size:13px}
+.panel{background:var(--panel);border:1px solid var(--rule);padding:16px 18px}
+.panel h3{margin:0 0 4px;font-size:18px}
+.panel p{margin:6px 0}
+.meta{font-size:13px;color:var(--mute)}
+.chip{display:inline-block;font-size:13px;padding:1px 7px;margin:2px 4px 2px 0;border:1px solid var(--rule);border-radius:2px;white-space:nowrap}
+.chip.blocker{border-color:var(--brick);color:var(--brick)}.chip.major{border-color:var(--ochre);color:var(--ochre)}
+.mods{display:grid;gap:4px;margin-top:4px}
+.mod{display:grid;grid-template-columns:minmax(9em,13em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 8px;background:var(--panel);border:1px solid var(--rule);cursor:pointer;text-align:left;font:inherit;color:inherit}
+.mod code{font-size:13px;overflow-wrap:anywhere}
+.bar{height:12px;background:var(--line);opacity:.8}
+.mod.hasF .bar{background:var(--ochre)}.mod.hasB .bar{background:var(--brick)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--panel)}
+th,td{border-bottom:1px solid var(--rule);padding:7px 8px;text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td code{font-size:12.5px;overflow-wrap:anywhere}
+.empty{color:var(--mute);font-style:italic}
+footer{font-size:13px;color:var(--mute)}
+@media(max-width:860px){.board{grid-template-columns:minmax(0,1fr)}.fig{min-height:420px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{border:0;padding:2px 0}.stack td::before{content:attr(data-l) ": ";color:var(--mute);font-size:12px}.mod{grid-template-columns:minmax(0,1fr) auto}.mod .bar{grid-column:1/-1;order:3}}
+@media(prefers-reduced-motion:no-preference){.flow{transition:opacity .2s}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1 id="title">Planner god's view</h1>
+  <p class="lede" id="lede">The Varler Planner from the outside in: the tools around it, its seven subsystem families and their data flows, and every module with its review findings.</p>
+  <div class="tally" id="tally"></div>
+  <nav aria-label="Zoom level">
+    <button id="z1" data-z="tools">1 · Tools around the Planner</button>
+    <button id="z2" data-z="families">2 · Families and flows</button>
+    <button id="z3" data-z="fam">3 · Modules of</button>
+    <select id="famSel" aria-label="Family"></select>
+  </nav>
+</header>
+<main class="band" style="padding-top:0">
+  <div class="board">
+    <div class="fig" id="fig"><svg id="svg" role="img" aria-label="System map"></svg></div>
+    <aside class="panel" id="panel" aria-live="polite"></aside>
+  </div>
+  <section id="detail" style="margin-top:28px"></section>
+</main>
+<footer class="band" id="foot"></footer>
+<script>
+{
+const M = /*__MODEL__*/null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fam = id => M.families.find(f => f.id === id);
+const worst = f => f.findings.some(x => x.severity === 'blocker') ? 'blocker' : f.findings.some(x => x.severity === 'major') ? 'major' : f.findings.length ? 'minor' : 'none';
+const sevColor = s => s === 'blocker' ? 'var(--brick)' : s === 'major' ? 'var(--ochre)' : 'var(--ok)';
+const nf = n => Number(n).toLocaleString('en-US').replace(/,/g, ' ');
+let view = 'families', cur = 'R2', sel = null;
+
+const reviewed = M.families.filter(f => f.reviewed).length;
+const total = M.tally.blocker + M.tally.major + M.tally.minor;
+$('title').textContent = total
+  ? `${M.tally.blocker} blockers and ${M.tally.major} major findings across ${reviewed} of ${M.families.length} families`
+  : 'Planner god’s view: no reviews yet';
+$('tally').innerHTML = [
+  ['bl', M.tally.blocker, 'blocker findings'], ['mj', M.tally.major, 'major'], ['', M.tally.minor, 'minor'],
+  ['', nf(M.totals.modules), 'modules in src'], ['', nf(M.totals.lines + M.engineLines), 'source lines with the engine'],
+  ['', nf(M.totals.actions), 'registered actions'], ['', nf(M.totals.specs), 'spec suites']
+].map(([c, b, s]) => `<div class="${c}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+$('famSel').innerHTML = M.families.map(f => `<option value="${esc(f.id)}">${esc(f.id + ' ' + f.name)}</option>`).join('');
+$('foot').innerHTML = `Generated by <code>node tools/godsview.js</code> from <code>census.json</code> (commit <code>${esc(M.commit)}</code>, ${esc(M.made)}) and the reviews in <code>docs/planner-2/review/</code>. A flow A → B means modules of A read globals declared in B; its weight is the number of names read. Regenerate rather than edit.`;
+
+const svg = $('svg');
+function draw() {
+  const W = svg.clientWidth, H = svg.clientHeight;
+  if (!W || !H) return;
+  if (view === 'tools') drawTools(W, H); else if (view === 'families') drawFamilies(W, H); else drawFamilies(W, H, cur);
+}
+function ringPos(n, i, cx, cy, r) { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; }
+
+function drawTools(W, H) {
+  const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 70, r0 = Math.max(46, Math.min(W, H) * .16);
+  let s = `<circle cx="${cx}" cy="${cy}" r="${r0}" fill="var(--ink)"/>`
+    + `<text x="${cx}" y="${cy - 4}" text-anchor="middle" style="fill:var(--bg);stroke:none;font-weight:700;font-size:15px">Planner</text>`
+    + `<text x="${cx}" y="${cy + 14}" text-anchor="middle" style="fill:var(--bg);stroke:none">${esc(nf(M.totals.lines + M.engineLines))} lines</text>`;
+  M.tools.forEach((t, i) => {
+    const [x, y] = ringPos(M.tools.length, i, cx, cy, R), f = fam(t.fam);
+    const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy), ex = cx + dx / d * (r0 + 4), ey = cy + dy / d * (r0 + 4);
+    const col = sevColor(worst(f));
+    s += `<line x1="${x}" y1="${y}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="2" ${t.dir === 'in' ? '' : 'stroke-dasharray="6 4"'}/>`
+      + `<g data-tool="${esc(t.id)}" style="cursor:pointer"><rect x="${x - 7}" y="${y - 7}" width="14" height="14" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>`
+      + `<text x="${x}" y="${y + (dy > 0 ? 26 : -14)}" text-anchor="middle">${esc(W < 520 ? t.name.split(/[ ,(]/)[0] : t.name)}</text></g>`;
+  });
+  svg.innerHTML = s;
+  svg.querySelectorAll('[data-tool]').forEach(g => g.addEventListener('click', () => { sel = g.dataset.tool; panel(); }));
+}
+
+function drawFamilies(W, H, focus) {
+  const cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 64;
+  const max = Math.max(...M.families.map(f => f.lines));
+  const pos = {}; M.families.forEach((f, i) => { pos[f.id] = ringPos(M.families.length, i, cx, cy, R); });
+  const wmax = Math.max(1, ...M.flows.map(x => x.w));
+  let s = '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--line)"/></marker></defs>';
+  for (const fl of M.flows) {
+    const [x1, y1] = pos[fl.from], [x2, y2] = pos[fl.to];
+    const on = !focus || fl.from === focus || fl.to === focus;
+    const mx = (x1 + x2) / 2 + (cy - (y1 + y2) / 2) * .25, my = (y1 + y2) / 2 + ((x1 + x2) / 2 - cx) * .25;
+    s += `<path class="flow" d="M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}" fill="none" stroke="var(--line)" stroke-width="${(1 + 5 * Math.sqrt(fl.w / wmax)).toFixed(1)}" opacity="${on ? .55 : .08}" marker-end="url(#ah)"><title>${esc(fl.from + ' reads ' + fl.to + ': ' + fl.w + ' names')}</title></path>`;
+  }
+  M.families.forEach(f => {
+    const [x, y] = pos[f.id], r = 16 + 30 * Math.sqrt(f.lines / max), w = worst(f);
+    const dim = focus && focus !== f.id ? .35 : 1;
+    s += `<g data-fam="${esc(f.id)}" style="cursor:pointer" opacity="${dim}"><circle cx="${x}" cy="${y}" r="${r}" fill="${f.reviewed ? sevColor(w) : 'var(--panel)'}" stroke="var(--ink)" stroke-width="${focus === f.id ? 4 : 1.5}"/>`
+      + `<text x="${x}" y="${y + 5}" text-anchor="middle" style="font-weight:700">${esc(f.id)}</text>`
+      + `<text x="${x}" y="${y + r + 17}" text-anchor="middle">${esc(W < 520 ? nf(f.lines) : f.name)}</text></g>`;
+  });
+  svg.innerHTML = s;
+  svg.querySelectorAll('[data-fam]').forEach(g => g.addEventListener('click', () => go('fam-' + g.dataset.fam)));
+}
+
+function chips(ids, f) {
+  return ids.map(id => { const x = f.findings.find(q => q.id === id); return `<span class="chip ${x ? esc(x.severity) : ''}">${esc(id)}</span>`; }).join('');
+}
+
+function panel() {
+  const P = $('panel');
+  if (view === 'tools') {
+    const t = M.tools.find(x => x.id === sel);
+    if (!t) { P.innerHTML = `<h3>Around the Planner</h3><p>${M.tools.length} tools meet the Planner. A solid line feeds it; a dashed line reads from it or works both ways. The line takes the colour of the worst finding in the family it meets.</p><p class="meta">Pick a square for its seam.</p>`; return; }
+    const f = fam(t.fam);
+    P.innerHTML = `<h3>${esc(t.name)}</h3><p>${esc(t.what)}.</p><p class="meta">Meets family ${esc(f.id)} (${esc(f.name)}) · ${t.dir === 'in' ? 'feeds the Planner' : t.dir === 'out' ? 'reads from the Planner' : 'both ways'}</p><p>${f.findings.length} findings in that family.</p><button class="chip" id="toFam">Open ${esc(f.id)}</button>`;
+    $('toFam').onclick = () => go('fam-' + f.id);
+    return;
+  }
+  const f = fam(view === 'fam' ? cur : (sel || cur));
+  const out = M.flows.filter(x => x.from === f.id).sort((a, b) => b.w - a.w), inn = M.flows.filter(x => x.to === f.id).sort((a, b) => b.w - a.w);
+  P.innerHTML = `<h3>${esc(f.id)} · ${esc(f.name)}</h3>
+    <p class="meta">${f.modules.length} modules · ${nf(f.lines)} lines · ${f.actions} actions${f.redteam ? ' · red-teamed ' + esc(f.redteam) : ''}</p>
+    <p>${f.reviewed ? SEVS.map(s => `<span class="chip ${s}">${f.findings.filter(x => x.severity === s).length} ${s}</span>`).join('') : '<span class="empty">Review not written yet.</span>'}</p>
+    <p><b>Writes</b> ${f.writes.length ? f.writes.map(c => `<span class="chip">${esc(c)}</span>`).join('') : '<span class="empty">no model collection</span>'}</p>
+    <p><b>Reads from</b> ${out.map(x => `${esc(x.to)} <span class="num">${x.w}</span>`).join(' · ') || '—'}</p>
+    <p><b>Read by</b> ${inn.map(x => `${esc(x.from)} <span class="num">${x.w}</span>`).join(' · ') || '—'}</p>`;
+}
+const SEVS = ['blocker', 'major', 'minor'];
+
+function detail() {
+  const D = $('detail');
+  if (view !== 'fam') {
+    const shared = Object.entries(M.writers).filter(([, w]) => w.length > 1).sort((a, b) => b[1].length - a[1].length);
+    D.innerHTML = `<h2>Who writes the model</h2><p class="lede">A collection written from many modules has no single owner (P-1). Each row is one collection and the families whose modules write it.</p>
+      <div class="scroll"><table class="stack"><thead><tr><th>collection</th><th>writers</th><th>families</th></tr></thead><tbody>${shared.map(([c, w]) => {
+        const fs = [...new Set(w.map(file => (M.families.find(f => f.modules.some(m => m.file === file)) || {}).id).filter(Boolean))];
+        return `<tr><td><code>${esc(c)}</code></td><td class="num">${w.length}</td><td>${fs.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</td></tr>`; }).join('')}</tbody></table></div>`;
+    return;
+  }
+  const f = fam(cur), max = Math.max(...f.modules.map(m => m.lines));
+  D.innerHTML = `<h2>${esc(f.id)} modules, largest first</h2>
+    <div class="mods">${[...f.modules].sort((a, b) => b.lines - a.lines).map(m => {
+      const fs = m.findings.map(id => f.findings.find(x => x.id === id)).filter(Boolean);
+      const cls = fs.some(x => x.severity === 'blocker') ? 'hasB' : fs.length ? 'hasF' : '';
+      return `<button class="mod ${cls}" data-m="${esc(m.file)}"><code>${esc(m.file)}</code><span class="bar" style="width:${(100 * m.lines / max).toFixed(1)}%"></span><span class="num">${nf(m.lines)} lines${fs.length ? ' · ' + fs.length + ' findings' : ''}</span></button>`; }).join('')}</div>
+    <h2 style="margin-top:28px">Findings</h2>${f.findings.length ? `<div class="scroll"><table class="stack"><thead><tr><th>id</th><th>principle</th><th>severity</th><th>finding</th><th>evidence</th></tr></thead><tbody>${f.findings.map(x =>
+      `<tr id="f-${esc(x.id)}"><td>${esc(x.id)}</td><td>${esc(x.principle)}</td><td><span class="chip ${esc(x.severity)}">${esc(x.severity)}</span></td><td>${esc(x.text)}</td><td><code>${esc(x.evidence)}</code></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">No review yet.</p>'}
+    <h2 style="margin-top:28px">Keep, merge or drop</h2>${f.verdicts.length ? `<div class="scroll"><table class="stack"><thead><tr><th>part</th><th>verdict</th><th>why</th><th>where in 2.0</th></tr></thead><tbody>${f.verdicts.map(v =>
+      `<tr><td>${esc(v.part)}</td><td><b>${esc(v.verdict)}</b></td><td>${esc(v.why)}</td><td>${esc(v.where)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">No verdicts yet.</p>'}`;
+  D.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => {
+    const m = f.modules.find(x => x.file === b.dataset.m);
+    $('panel').innerHTML = `<h3><code>${esc(m.file)}</code></h3><p>${esc(m.purpose)}</p><p class="meta">${nf(m.lines)} lines · read by ${m.fanIn} modules · reads ${m.fanOut} · ${m.actions} actions · ${m.specs} specs name it</p><p><b>Writes</b> ${m.writes.map(c => `<span class="chip">${esc(c)}</span>`).join('') || '—'}</p><p><b>Findings</b> ${chips(m.findings, f) || '—'}</p>`;
+  }));
+}
+
+function go(h) { if (location.hash !== '#' + h) location.hash = h; else route(); }
+function route() {
+  const h = location.hash.slice(1) || 'families';
+  if (h.startsWith('fam-') && fam(h.slice(4))) { view = 'fam'; cur = h.slice(4); }
+  else if (h === 'tools') view = 'tools'; else view = 'families';
+  sel = null;
+  $('z1').setAttribute('aria-pressed', view === 'tools'); $('z2').setAttribute('aria-pressed', view === 'families'); $('z3').setAttribute('aria-pressed', view === 'fam');
+  $('famSel').value = cur;
+  draw(); panel(); detail();
+}
+$('z1').onclick = () => go('tools'); $('z2').onclick = () => go('families'); $('z3').onclick = () => go('fam-' + $('famSel').value);
+$('famSel').onchange = () => go('fam-' + $('famSel').value);
+window.addEventListener('hashchange', route);
+const ro = new ResizeObserver(draw); ro.observe(svg);
+route();
+}
+</script>
+</body>
+</html>

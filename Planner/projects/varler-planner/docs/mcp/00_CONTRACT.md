@@ -52,7 +52,7 @@ status bar — chrome, outside the scene string. If a golden moves, you changed 
 | Small helpers the API needs in the registry | `src/05c-actions.js` | `actionExec(id, ctx)` (MCP-0 step 2). Keep `runAction`'s boolean contract. |
 | Link changes | `src/07a-link.js` | peers by role, `to`-addressed sends (MCP-2). |
 | MCP server entry | `tools/planner-mcp.js` (new) | CommonJS, Node ≥ 18 (the machine runs v24.18.0). |
-| Server modules | `tools/mcp/*.js` (new folder) | `jsonrpc.js`, `engine-headless.js`, `engine-bridged.js`, `tools.js`, `render.js`, `paths.js` (MCP-3). |
+| Server modules | `tools/mcp/*.js` (new folder) | ~~`jsonrpc.js`~~ → the repo's shared core `shared/mcp-stdio.js` (2026-12-09, README §6), `engine-headless.js`, `engine-bridged.js`, `tools.js`, `render.js`, `paths.js` (MCP-3). |
 | Relay changes | `tools/phone-relay-server.js` | `to` routing + agent gate (MCP-2). Keep its banner, ports and `/whoami` unchanged. |
 | Client config | `.mcp.json` at the **repo root** (MCP-3) | |
 | Agent skill | `.claude/skills/planner-drive/SKILL.md` (MCP-3, Q-17) | |
