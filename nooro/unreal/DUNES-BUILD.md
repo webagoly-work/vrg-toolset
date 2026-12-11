@@ -303,7 +303,7 @@ Not done:
   at run time). Placed by the walk instead.
 - No panel rows for scenes and ghosts.
 - The page has none of this yet: a port back to `index.html` would read the same two JSON files.
-- Not looked at yet: most gesture clips on their own.
+- Every scene and every gesture clip has been looked at (below).
 
 The swing, the boat and the bed and window, looked at the same day (live phase):
 - The swing: the frame, the ropes, the seat in its red, and the tree all read.
@@ -326,6 +326,16 @@ The doorway, looked at last:
 - *One change, in the data:* the figure was lost against the light sheet behind it, because both were top parts
   (whole and dense). The light's importance went from 0.9 to 0.5, so it now decays and the door takes its place
   among the top parts.
+
+The gesture clips, each looked at on a test ghost with `build/probe_clip.py <clip> <seconds> [wander|cross] [facing]`:
+- *How it works:* the probe makes `Ghost_Test` (folder `Nooro/Scenes/Test`; `place` removes it) and sets two
+  extra overrides in `M_NooroGhost`, `ClipO` (clip index + 1) and `DirO` (facing). Placed ghosts leave both at 0.
+- *Lag:* the editor's clock runs on between a pose and a screenshot (about 4 s apart in separate turns), so the
+  camera is set first, then the pose, then the screenshot at once.
+- *Result:* search (a hand shading the eyes), kneel, write, reach, arms up, sit, wave, embrace, nod and dance all read
+  as meant. The nod is small at this size.
+- *turn back* did not read: only the spine, chest and head turned, which a grain body does not show. It now turns the
+  whole body 70 degrees, with less twist above it, and reads as a turn to the side.
 
 ## Rebuild order
 

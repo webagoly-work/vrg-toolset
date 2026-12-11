@@ -233,7 +233,7 @@ float3 N_draw(float3 P, float A, float ch, float sz, float3 pc, float pk, float3
 
 GHOST = r"""
 float3 NGhostMain(float3 LP, float3 AP, float3 Cam, float3 Fwd, float Time, float2 S1, float2 S2, float Kind, float Seed, float Phase,
-                  float Scale, float Op, out float3 Col, out float Alp){
+                  float Scale, float ClipO, float DirO, float Op, out float3 Col, out float Alp){
   Col = 0; Alp = 0;
   float3 camG = float3(Cam.y, Cam.z, -Cam.x)/100.;
   float2 cc = float2(AP.y, -AP.x)/100.;
@@ -242,6 +242,8 @@ float3 NGhostMain(float3 LP, float3 AP, float3 Cam, float3 Fwd, float Time, floa
   float sc = max(Scale, .2), v = .9*sc;
   float Pd = 80. + 40.*frac(Seed*7.3), T = Time + Phase, n = floor(T/Pd), age = T - n*Pd;
   float r1 = N_hc(n, Seed, 1.), r2 = N_hc(n, Seed, 2.), r3 = N_hc(n, Seed, 3.), r4 = N_hc(n, Seed, 4.);
+  int forced = (int)(ClipO + .5) - 1;          /* for checking: a chosen clip (index + 1) and direction (degrees) */
+  if (forced >= 0) r1 = frac(DirO/360.);
   float2 D = float2(sin(r1*6.2832), cos(r1*6.2832)), Nn = float2(D.y, -D.x);
   bool crossing = Kind > 1.5;
   float gi = (crossing && aS.x >= .5) ? 1. : 0.;
@@ -250,17 +252,17 @@ float3 NGhostMain(float3 LP, float3 AP, float3 Cam, float3 Fwd, float Time, floa
   int clip = -1; float spark = 0., tEnd = 0.;
   float lagS = aS.y*3.*v;
   if (!crossing) {   /* a wanderer: walks, stops for a personal snippet, walks on */
-    float L = 34.*sc, h = L*.5; int ci = PERS[min((int)floor(r3*NPERS), NPERS - 1)]; float cd = CLIP[ci].z;
+    float L = 34.*sc, h = L*.5; int ci = forced >= 0 ? forced : PERS[min((int)floor(r3*NPERS), NPERS - 1)]; float cd = CLIP[ci].z;
     float t1 = h/v, t2 = t1 + cd, t3 = t2 + h/v; tEnd = t3;
     if (age < t1) { sw = age*v; walking = 1.; } else if (age < t2) { sw = h; clip = ci; ct = age - t1; cw = 1.; } else { sw = h + (age - t2)*v; walking = 1.; }
     ga = age < t1 ? smoothstep(0., .7, t1 - age) : (age < t2 ? 0. : smoothstep(0., .7, age - t2));
-    float m = 1.6*sc, kf = .17/sc;
+    float m = forced >= 0 ? 0. : 1.6*sc, kf = .17/sc;
     pos = cc - D*h + D*sw + Nn*(m*sin(sw*kf + r2*6.));
     head = D + Nn*(m*kf*cos(sw*kf + r2*6.));
     float sp = sw - lagS; trailOk = sp > 0. ? walking : 0.; trailP = cc - D*h + D*sp + Nn*(m*sin(sp*kf + r2*6.));
     vis = smoothstep(0., 2.5, age)*(1. - smoothstep(t3 - 3., t3, age));
   } else {           /* a crossing: two come toward each other, share one gesture, and part */
-    int ci = CROSS[min((int)floor(r3*NCROSS), NCROSS - 1)]; float cd = CLIP[ci].z;
+    int ci = forced >= 0 ? forced : CROSS[min((int)floor(r3*NCROSS), NCROSS - 1)]; float cd = CLIP[ci].z;
     float gap = (ci == C_EMBRACE ? .3 : (ci == C_WAVE ? 2.5 : .75))*sc, Dd = 20.*sc;
     float t1 = (Dd - gap)/v, t2 = t1 + cd, dep = 22.*sc, t3 = t2 + dep/v; tEnd = t3;
     float sg = gi < .5 ? -1. : 1.;
@@ -545,8 +547,8 @@ def materials():
     r = {"ideas_added": ideas_switches()}
     # the main functions live with the tables (global); the grain node only calls them
     r["ghost"] = grain_material("M_NooroGhost", btab + LIB + GHOST,
-                                "float _t = Tbl;\nreturn NGhostMain(LP, AP, Cam, Fwd, Time, S1, S2, Kind, Seed, Phase, Scale, Op, Col, Alp);",
-                                [("Kind", 1), ("Seed", .5), ("Phase", 0), ("Scale", 1)], "ghosts", .14)
+                                "float _t = Tbl;\nreturn NGhostMain(LP, AP, Cam, Fwd, Time, S1, S2, Kind, Seed, Phase, Scale, ClipO, DirO, Op, Col, Alp);",
+                                [("Kind", 1), ("Seed", .5), ("Phase", 0), ("Scale", 1), ("ClipO", 0), ("DirO", 0)], "ghosts", .14)
     r["scene"] = grain_material("M_NooroScene", btab + stab + LIB + SCENE,
                                 "float _t = Tbl;\nreturn NSceneMain(LP, AP, Cam, Fwd, Time, S1, S2, Scene, Mode, Seed, Phase, Scale, Yaw, Op, Col, Alp);",
                                 [("Scene", 0), ("Mode", 1), ("Seed", .5), ("Phase", 0), ("Scale", 1.5), ("Yaw", 0)], "scenes", .18)
