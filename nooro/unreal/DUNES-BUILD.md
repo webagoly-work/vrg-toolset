@@ -117,6 +117,34 @@ tracing stays off). Copy of the file before: `Saved/DefaultEngine.ini.before-lum
 values to a running editor; `build/lowend.py` still switches back for a comparison. The project had been created with hardware ray tracing,
 Lumen and VSM on despite "ray tracing off". `r.RayTracing=False` recompiles shaders on the next start.
 
+## P2: Access Points (pillars, clusters, reaching arms), built 2026-12-11
+
+The Founder's go, on the plan in "Next" (meshes from the page's own distance fields).
+
+| Part | Asset / actor | Notes |
+|------|---------------|-------|
+| Layout and shapes | `nooro/unreal/make-pillars.js` → `C:\Nooro-UE\Nooro\Import\pillars\` (`pillars.json` + one `.bin` per mesh, ~310 MB, not in git: rerun it) | ports `clusterF`, `pinfo`, `axOff`, `radAt`, `thought`, `arm` from `index.html`; `h21` in float32 steps like the GPU, so the layout is the page's. Pillars whose centre lies on the Landscape: **81** (47 in clusters, 39 crowned), **9 arms** between them (arms to a pillar off the Landscape are dropped). Each distance field is meshed by surface nets on a 0.5 m grid (coarse 2 m pass first, fine only near the surface), closed 3 m under the lowest sand around it; 9.1 M triangles in all (largest 481 k). The vertex colour holds strand (R), cohesion (G), seed (B). ~80 s |
+| Pillar meshes | `/Game/Nooro/AccessPoints/SM_AP_000…080` | `step8_pillars.py meshes <from> <to>` (batches of ~1.2 M triangles, ~40 s each): Geometry Script buffers → DynamicMesh → static mesh, **Nanite**, complex-as-simple collision, 198 MB |
+| Arms | `SM_APArm_00…08`, `M_NooroArm` | a tube along the page's curve a → m → b up to the arm's own reach (3 arrive, 6 not yet); uv = (t along it, radius). The material's World Position Offset closes the tube beyond `arms_On × arms_Opacity` and thins it as the page's `kw`: **the first idea the Ideas panel really drives** (checked: 0.4 reaches 40 % with a tapered tip, 1 arrives) |
+| Crowns | `SM_APCrown_octa`, `SM_APCrown_torus`, `BP_NooroCrown`, `M_NooroCrown` | above every pillar with cohesion > .72, 20 m over its top, tilted .6 rad as on the page; the Blueprint turns at .3 rad/s (RotatingMovement, in play), the material bobs it 3 m. Glowing blue-white with a fresnel rim |
+| Materials | `M_NooroPillar` | the page's pillar shading: albedo from grey-warm to silver-blue with cohesion × a 3D noise, darker for low cohesion, smoother when cohesive; glints per ⅓ m cell; light pulsing up the strands. Hashes are integer (the seam lesson). `Glow` 2, `Albedo` 1 |
+| Placement | level folder `Nooro/AccessPoints/{Pillars,Arms,Crowns}` | `step8_pillars.py place` (replaces what is there). Order: `materials`, `meshes` in batches, `parts`, `crownbp`, `place`, then `step6_save.py` |
+
+Found on the way:
+- Geometry Script's DynamicMesh refuses triangles that would make an edge non-manifold (131 holes in the first
+  pillar). `make-pillars.js` now gives such triangles their own vertex copies (0.7 % of them), and none is refused.
+- Winding: Unreal shows a triangle's front when (v1−v0)×(v2−v0), in UE axes, points **into** the form. With the
+  other order the pillars rendered inside out (dark, the far wall's inside showing).
+- The normals passed in the buffers came out wrong (lit faces dark); the meshes are built with Unreal recomputing
+  the normals (`fieldnormals` on the command line goes back to the buffers').
+- Rebuilding a mesh asset (delete + create) leaves placed actors without a mesh: run `place` after `meshes`.
+- `build/probe_arms.py <on> <opacity>` sets the arms' values in the editor world, to look at the reach.
+
+Frame rate with all of it (`fps.py lumen`, PIE, the walk's start, same as 2026-12-09): GPU **6.08 ms** (was 4.49),
+render thread 5.53, game thread 6.80, shown 59.99 fps (the cap). The 9 M Nanite triangles cost about 1.6 ms.
+
+Views: a cluster `view.py 3950 -1000 30 180 18`; arm 05 arriving between two pillars `view.py 3650 -1300 105 117 3`.
+
 ## Rebuild order
 
 1. `step1_level.py` (new level) → Landscape import by hand (Landscape mode → Import from File →
@@ -124,6 +152,8 @@ Lumen and VSM on despite "ray tracing off". `r.RayTracing=False` recompiles shad
 2. `step3_material.py`, `step4c_traveller.py`, `step5a_ideas.py`, `step5b_widget.py`, `step5c_logic.py`,
    `step5d_layout.py`, `step7_look.py`, `step6_save.py`. (`step5b` deletes and recreates the widget: rerun `step5c` and `step5d` after
    it.) `view.py x y h yaw pitch` places the editor camera; `fps.py <preset>` measures in PIE.
+3. P2: `node nooro/unreal/make-pillars.js C:/Nooro-UE/Nooro/Import/pillars`, then `step8_pillars.py materials`,
+   `meshes 0 12`, `12 25`, `25 36`, `36 41`, `41 61`, `61 67`, `67 81`, `parts`, `crownbp`, `place`, and `step6_save.py`.
 
 The `.r16` importer in UE 5.8 reads a same-named `.json` beside it and needs `width`, `height` and `bpp`;
 `make-heightmap.js` now writes them.
@@ -133,15 +163,6 @@ The `.r16` importer in UE 5.8 reads a same-named `.json` beside it and needs `wi
 - ~~Seam in the sand~~: fixed 2026-12-11, see above.
 - Dark specks on the shaded slope right of the sun view (the far dune face): not looked at yet. Not the glints
   (those are emissive, they cannot darken); likely shadow or Lumen noise on the slope.
-- **P2, planned 2026-12-11, waiting for the Founder's go** (Access Point pillars, clusters, reaching arms):
-  1. `make-pillars.js` (beside `make-heightmap.js`) ports `clusterF`, `pinfo`, `thought` and `arm` from
-     `index.html` and lays the pillars out over the Landscape exactly as the page does (CELL 170 m; by its count
-     84 pillars, 45 in clusters, 39 crowned, 15 arms). Each pillar's distance field is sampled at ~0.5 m and turned
-     into a mesh (marching cubes), with the part (body, strands, crown) in the vertex colour; written as glTF plus a
-     manifest (UE position, ground height, cohesion, seed).
-  2. `step8_pillars.py` imports the meshes (Nanite on), places one actor per manifest entry with a PCG graph or a
-     plain script, and gives them `M_NooroPillar` (silver compressed sand: the sand's albedo and glints, darker in
-     the strands). Crowns are separate small meshes that turn slowly.
-  3. Arms as spline meshes along the page's curve (a → m → b), so how far they reach can follow
-     `NooroIdeas.arms_Opacity`: the first idea the panel really drives.
-  4. Seepage (rings, swellings, shards) and the chroma-sand life stages stay out of P2.
+- ~~P2~~: built 2026-12-11, see "P2: Access Points" above.
+- P2 left-overs: seepage (rings, swellings, shards: the `seep` idea) and the chroma-sand life stages (P3b); the
+  Unwatched Field's false grove; pillars under the Fifth turning to hollow shells.

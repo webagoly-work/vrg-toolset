@@ -102,7 +102,7 @@ Then, one session each, roughly:
 
 | Phase | What | Notes |
 |-------|------|-------|
-| P2 | Access Point pillars, clusters, reaching arms | the hardest: shapes built from code, scattered with PCG |
+| P2 | Access Point pillars, clusters, reaching arms | **built 2026-12-11** (laptop): meshes from the page's distance fields by `make-pillars.js`, Nanite; arms follow the panel; see `DUNES-BUILD.md` |
 | P3 | wisps, mind-weather storms, gravity knots | particle effects (Niagara) |
 | P3b | chroma sand and strands (v9: drift, ascension, fulgurite, sandfall) | Niagara GPU particles with per-grain target positions; strands as a Niagara ribbon or spline mesh driven by the same root/tip/whip controls as `strand()` in `index.html`; see `nooro/CHROMA-SCENES-AND-GHOSTS.md` |
 | P3c | chroma scenes and ghosts (planned) | scenes as data (primitives + keyframes); ghosts as a simple skeletal mesh dissolved into Niagara grains |
