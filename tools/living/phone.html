@@ -81,7 +81,7 @@ size(); addEventListener('resize', size);
 const lanes = new Map();
 const laneOf = (id) => { let l = lanes.get(id); if (!l) { l = { id, last: 0, label: '' }; lanes.set(id, l); } return l; };
 // the server's clock (sim time in a replay): its last stamp plus the time since, times the replay speed
-let srvNow = 0, srvAt = 0, speed = 1, replay = false;
+let srvNow = 0, srvAt = 0, speed = 1, replay = false, paused = false;   // a recording played back (living.js --play --serve) can pause
 const now = () => srvNow ? srvNow + (Date.now() - srvAt) * speed : Date.now();
 
 // reading aids (P5): the same reader as the terminal's; ?cap=0 starts without captions
@@ -151,7 +151,7 @@ function apply(e, quiet) {
   reader.note(e.t, l, e.k, placeName(pos), pos);
 }
 function meta(m) {
-  srvNow = m.now; srvAt = Date.now(); speed = m.speed || 1; replay = !!m.replay;
+  srvNow = m.now; srvAt = Date.now(); speed = m.speed != null ? m.speed : 1; replay = !!m.replay; paused = !!m.paused;
   for (const x of m.lanes) { const l = laneOf(x.l); Object.assign(l, { label: x.label, ctx: x.ctx, out: x.out, first: x.first }); l.last = Math.max(l.last, x.last); l.kind = l.kind || x.kind; }
 }
 
@@ -161,6 +161,7 @@ function connect() {
   es.onerror = () => { dot.className = 'err'; };
   es.onmessage = (msg) => {
     let d; try { d = JSON.parse(msg.data); } catch (e) { return; }
+    if (d.reset) { es.close(); location.reload(); return; }          // the replay started over
     if (d.map && d.map.format === 'vrg-living-map' && d.map.version === 2) { fullMap = d.map; if (SCREEN.map) field.setMap(d.map); drawLabels(); }
     if ('ol' in d) { ol = d.ol; field.setFocus(ol && ol.p && SCREEN.outline ? { i: ol.p[0], f: ol.p[1] } : null); }
     if (d.meta) meta(d.meta);
@@ -176,7 +177,7 @@ const kfmt = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1000 ? Math.rou
 function drawFoot() {
   const t = now();
   const ls = [...lanes.values()].filter((l) => l.last).sort((a, b) => b.last - a.last).slice(0, 4);
-  const clock = new Date(t).toTimeString().slice(0, 8) + (replay ? '  replay x' + speed : '  live') + '  ' + lanes.size + ' forr\u00e1s';
+  const clock = new Date(t).toTimeString().slice(0, 8) + (replay ? (paused ? '  visszaj\u00e1tsz\u00e1s \u00b7 sz\u00fcnet' : '  visszaj\u00e1tsz\u00e1s x' + speed) : '  live') + '  ' + lanes.size + ' forr\u00e1s';
   const legend = '<div class="row leg">' + LivingCore.LEGEND.map(([c, t]) => '<b>' + esc(c) + '</b>' + esc(t)).join(' &nbsp;') + '</div>';
   const cols = Math.max(10, Math.floor((innerWidth - 20) / 6.6));
   const seis = !SCREEN.seismo ? '' : '<div class="row seis">' + reader.seismo(t, cols).map((c) => {

@@ -26,7 +26,8 @@
 //            these switched off; keys 1-9, 0, s, n switch them while it runs, the footer's switches row shows them),
 //            --record [file] (every frame into a recording; a name ending in .gz is compressed, --record-max 300 MB;
 //            without a name: <Full>\night\living\<date>_<time>.rec.gz), --play [file] (replay one, by default the newest
-//            there: space pause, + / - speed, r from the start, q quit; --speed 4 to start faster),
+//            there: space pause, + / - speed, r from the start, q quit; --speed 4 to start faster; with --serve the
+//            phone plays it too, --headless: the phone only),
 //            --no-captions (start with captions off; the c key toggles them), --no-outline (no file outline; key v), --no-map (the plain field, no islands), --rebuild-map (rescan now; the map is cached in ~/.vrg-living)
 // Reads only. Source is ASCII; block characters are written as \u escapes and only to a VT-capable terminal.
 'use strict';
@@ -214,7 +215,7 @@ function setFeat(id, on) {
     SCREEN[id] = on;
     if (id === 'map' && field) field.setMap(on ? MAP : null);
     if (id === 'outline' && !on && field && !HEADLESS) field.setFocus(null);
-    if (id === 'outline') { OUTLINE = on; olDirty = true; }
+    if (id === 'outline') { OUTLINE = on; olDirty = true; recOl = true; }
     if (id === 'captions') CAPTIONS = on;
   } else if (field) field.setFeature(id, on);
   prev = null;
@@ -228,6 +229,7 @@ function useMap(m) {
   if (field && SCREEN.map) field.setMap(MAP);
   prev = null; mapNote = '';
   if (SERVE) for (const c of clients) sse(c, { map: MapLib.forPhone(MAP, LABELS) });
+  if (rec) recWrite({ t: recNow(), x: { map: MapLib.forPhone(MAP, LABELS) } });
 }
 function initMap() {
   if (NOMAP) return;
@@ -274,7 +276,7 @@ function inject(ev) {
   ev.lane.last = Math.max(ev.lane.last, ev.t); ev.lane.lastKind = ev.kind; ev.lane.lastSpot = ev.spot; ev.lane.count++;
   broadcast(ev, spotHash, pos);
   reader.note(ev.t, ev.lane, ev.kind, shortWhere(ev.where), pos);
-  if (OUTLINE && focus.note(ev, pos)) { olDirty = true; if (field && !HEADLESS) field.setFocus(pos && pos.f != null ? pos : null); }
+  if (OUTLINE && focus.note(ev, pos)) { olDirty = true; recOl = true; if (field && !HEADLESS) field.setFocus(pos && pos.f != null ? pos : null); }
 }
 // ---------- the file outline (tools/living/outline.js): a hot file's functions, the edited one glowing ----------
 const Outline = require('./outline.js');
@@ -363,9 +365,11 @@ let phoneUrl = '';
 const laneId = (l) => l.id || (l.id = hash(l.key).toString(36));
 function sse(res, obj) { res.write('data: ' + JSON.stringify(obj) + '\n\n'); }
 function broadcast(ev, spotHash, pos) {
-  if (!SERVE) return;
+  if (!SERVE && !rec) return;
   const m = { t: ev.t, k: ev.kind, s: spotHash, l: laneId(ev.lane) };
   if (pos) m.p = pos.f != null ? [pos.i, pos.u, pos.v, pos.f] : [pos.i, pos.u, pos.v];                       // where on the map: island, u, v (no path travels)
+  if (rec) recWrite({ t: recNow(), x: { ev: m } });
+  if (!SERVE) return;
   ring.push(m); if (ring.length > 400) ring.shift();
   for (const c of clients) sse(c, { ev: m });
 }
@@ -390,7 +394,7 @@ function viaRelay(req) {
   const local = a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
   return local && req.headers['x-vrg-via'] === 'relay' && !Object.keys(req.headers).some((h) => h.startsWith('cf-'));
 }
-function startServer() {
+function startServer(play) {
   const http = require('http');
   const crypto = require('crypto');
   const tokFile = path.join(os.homedir(), '.vrg-living-token');
@@ -407,9 +411,12 @@ function startServer() {
     if (u.pathname === '/events') {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache, no-transform', connection: 'keep-alive', 'x-accel-buffering': 'no' });
       res.write('retry: 3000\n\n');
-      if (MAP) sse(res, { map: MapLib.forPhone(MAP, LABELS) });
-      sse(res, { ol: olMsg() });
-      sse(res, Object.assign(metaMsg(), { warm: ring }));
+      if (play) play.hello(res);
+      else {
+        if (MAP) sse(res, { map: MapLib.forPhone(MAP, LABELS) });
+        sse(res, { ol: olMsg() });
+        sse(res, Object.assign(metaMsg(), { warm: ring }));
+      }
       clients.add(res); req.on('close', () => clients.delete(res));
       return;
     }
@@ -423,6 +430,7 @@ function startServer() {
     phoneUrl = urls[0];
     process.stderr.write('living: phone stream on\n' + urls.map((x) => '  ' + x + '\n').join(''));
   });
+  if (play) return;                                 // a replay sends its own
   setInterval(() => { const m = metaMsg(); for (const c of clients) sse(c, m); }, 3000);
   let olSent = null;
   setInterval(() => {                               // the outline: when it changed, or once it is gone
@@ -546,11 +554,13 @@ function render() {
 // A recording is JSON lines: a header { format: 'vrg-living-rec', version: 1, cols, rows, fps, braille, t0, started },
 // then a line a frame { t: ms since the start, s: the picture's own clock, d: what was written }. Frames are written
 // as the screen got them (only what changed), so a full frame starts the recording and follows every { t, size }.
+// Lines { t, x } carry what the phone stream sends (x = { map } / { ev } / { meta } every 3 s / { ol }), so --play
+// --serve can replay it on the phone, which runs its own automaton from the events. A headless --serve records only these.
 const REC_DIR = path.join(path.dirname(REPO), 'night', 'living');
 const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()); };
 const REC_FILE = opt('record', null) === true ? path.join(REC_DIR, stamp() + '.rec.gz') : typeof opt('record', null) === 'string' ? opt('record', null) : null;
 const REC_MAX = (+opt('record-max', 300) || 300) * 1048576;
-let rec = null;
+let rec = null, recOl = true;
 function recOpen(cols, rows) {
   fs.mkdirSync(path.dirname(path.resolve(REC_FILE)), { recursive: true });
   const out = fs.createWriteStream(REC_FILE);
@@ -560,6 +570,14 @@ function recOpen(cols, rows) {
   prev = null;
   recWrite({ format: 'vrg-living-rec', version: 1, cols, rows, fps: FPS, braille: BRAILLE, t0: simNow(), started: new Date().toISOString() });
   recWrite({ t: 0, size: [cols, rows] });
+  if (MAP) recWrite({ t: 0, x: { map: MapLib.forPhone(MAP, LABELS) } });
+  recOl = true;
+}
+function recTick() {                              // the phone stream's clock and outline, into the recording
+  if (!rec) return;
+  const t = recNow();
+  if (rec.meta == null || t - rec.meta >= 3000) { rec.meta = t; recWrite({ t, x: metaMsg() }); }
+  if (recOl) { recOl = false; recWrite({ t, x: { ol: olMsg() } }); }
 }
 const recNow = () => FRAMES ? Math.round(frameNo * 1000 / FPS) : Date.now() - rec.t0;
 function recWrite(o) {
@@ -567,7 +585,7 @@ function recWrite(o) {
   (rec.z || rec.out).write(JSON.stringify(o) + '\n');
   if (rec.out.bytesWritten > REC_MAX) { recClose(); mapNote = 'rec: ' + Math.round(REC_MAX / 1048576) + ' MB, stopped'; }
 }
-const recFrame = (d) => { if (rec && d) recWrite({ t: recNow(), s: simNow(), d }); };
+const recFrame = (d) => { if (!rec) return; recTick(); if (rec && d) recWrite({ t: recNow(), s: simNow(), d }); };
 function recClose(done) {
   const r = rec; rec = null;
   if (!r) { if (done) done(); return; }
@@ -602,15 +620,33 @@ function play(file) {
   if (file === true) { file = newestRecording(); if (!file) return stop('no recording in ' + REC_DIR + ' yet (START C > R makes one)'); }
   let r; try { r = readRecording(file); } catch (e) { return stop(e.message); }
   const { head, frames } = r, w = process.stdout;
-  if (!w.isTTY) { for (const fr of frames) if (fr.d) w.write(fr.d); return; }   // piped: the frames as they are
-  let speed = argv.includes('--speed') ? SPEED : 1, k = 0, clock = 0, paused = false, last = Date.now(), ended = false;
+  const screen = !!w.isTTY && !HEADLESS;
+  if (!screen && !SERVE) { for (const fr of frames) if (fr.d) w.write(fr.d); return; }   // piped: the frames as they are
+  let speed = argv.includes('--speed') ? SPEED : 1, k = 0, clock = 0, paused = false, last = Date.now(), ended = false, curS = head.t0 || 0;
   const total = frames.length ? frames[frames.length - 1].t : 0;
-  const small = (w.columns || 0) < head.cols || (w.rows || 0) < head.rows ? '  (window smaller than the recording: ' + head.cols + 'x' + head.rows + ')' : '';
+  // the phone: what it would have been sent up to here (map, outline, clock and lanes, the last 400 events)
+  const ph = { map: null, ol: null, meta: null, ring: [] };
+  const metaNow = () => ({ meta: Object.assign({ lanes: [] }, ph.meta, { now: curS, replay: true, paused: paused || ended,
+    speed: paused || ended ? 0 : ((ph.meta && ph.meta.speed) || 1) * speed }) });
+  const toPhones = (o) => { for (const c of clients) sse(c, o); };
+  if (SERVE) startServer({ hello(res) { if (ph.map) sse(res, { map: ph.map }); sse(res, { ol: ph.ol }); sse(res, Object.assign(metaNow(), { warm: ph.ring })); } });
+  const take = (fr) => {
+    if (fr.s) curS = fr.s;
+    const x = fr.x; if (!x) return;
+    if (x.meta) { ph.meta = x.meta; if (x.meta.now) curS = x.meta.now; if (SERVE) toPhones(metaNow()); return; }
+    if (x.map) ph.map = x.map;
+    if ('ol' in x) ph.ol = x.ol;
+    if (x.ev) { ph.ring.push(x.ev); if (ph.ring.length > 400) ph.ring.shift(); }
+    if (SERVE) toPhones(x);
+  };
+  const small = screen && ((w.columns || 0) < head.cols || (w.rows || 0) < head.rows) ? '  (window smaller than the recording: ' + head.cols + 'x' + head.rows + ')' : '';
   const hhmm = (ms) => new Date(ms).toTimeString().slice(0, 8);
-  const title = () => { const fr = frames[Math.max(0, k - 1)] || {}; w.write('\x1b]0;VRG living replay ' + (paused ? 'paused' : 'x' + speed) + '  ' + (fr.s ? hhmm(fr.s) : '') +
-    '  ' + Math.round(100 * clock / Math.max(1, total)) + '%' + (ended ? '  end - r again, q quit' : '') + small + '\x07'); };
-  w.write('\x1b[?1049h\x1b[?25l\x1b[2J');
-  const bye = () => { w.write('\x1b[0m\x1b[?25h\x1b[?1049l\x1b]0;\x07'); process.exit(0); };
+  const title = () => { if (!screen) return; w.write('\x1b]0;VRG living replay ' + (paused ? 'paused' : 'x' + speed) + '  ' + (curS ? hhmm(curS) : '') +
+    '  ' + Math.round(100 * clock / Math.max(1, total)) + '%' + (ended ? '  end - r again, q quit' : '') + (phoneUrl ? '  phone (' + clients.size + '): ' + phoneUrl : '') + small + '\x07'); };
+  const changed = () => { title(); if (SERVE) toPhones(metaNow()); };
+  if (screen) w.write('\x1b[?1049h\x1b[?25l\x1b[2J');
+  else process.stderr.write('living: replaying ' + path.basename(file) + ' to the phone (Ctrl+C stops)\n');
+  const bye = () => { if (screen) w.write('\x1b[0m\x1b[?25h\x1b[?1049l\x1b]0;\x07'); process.exit(0); };
   process.on('SIGINT', bye); process.on('SIGTERM', bye);
   if (process.stdin.isTTY) {
     process.stdin.setRawMode(true);
@@ -620,18 +656,23 @@ function play(file) {
       else if (ch === ' ') paused = !paused;
       else if (ch === '+' || ch === '=') speed = Math.min(256, speed * 2);
       else if (ch === '-') speed = Math.max(0.25, speed / 2);
-      else if (ch === 'r') { k = 0; clock = 0; ended = false; w.write('\x1b[2J'); }
-      title();
+      else if (ch === 'r') {                        // from the start: the phones start over too (they reload)
+        k = 0; clock = 0; ended = false; curS = head.t0 || 0; Object.assign(ph, { map: null, ol: null, meta: null, ring: [] });
+        if (screen) w.write('\x1b[2J');
+        if (SERVE) toPhones({ reset: true });
+      }
+      changed();
     });
   }
   let n = 0;
   setInterval(() => {
     const now = Date.now(); if (!paused && !ended) clock += (now - last) * speed; last = now;
     let out = '';
-    while (k < frames.length && frames[k].t <= clock) { const fr = frames[k++]; out += fr.size ? '\x1b[2J' : (fr.d || ''); }
-    if (out) w.write('\x1b[?2026h' + out + '\x1b[?2026l');
-    if (k >= frames.length && !ended) { ended = true; title(); }
+    while (k < frames.length && frames[k].t <= clock) { const fr = frames[k++]; take(fr); out += fr.size ? '\x1b[2J' : (fr.d || ''); }
+    if (screen && out) w.write('\x1b[?2026h' + out + '\x1b[?2026l');
+    if (k >= frames.length && !ended) { ended = true; changed(); if (!screen) process.stderr.write('living: end of the recording\n'); }
     if (++n % 15 === 0) title();
+    if (SERVE && n % 180 === 0) toPhones(metaNow());
   }, 1000 / 60);
   title();
 }
@@ -667,10 +708,13 @@ function main() {
   initMap();
   discover();
   if (SERVE) startServer();
+  if (REC_FILE && ASCII && !HEADLESS) { process.stderr.write('living: --record needs a colour terminal (not --ascii)\n'); process.exit(1); }
+  if (REC_FILE) { recOpen(CW, CR + FOOT); mapNote = 'rec: ' + path.basename(REC_FILE); }
   if (HEADLESS) {
     setInterval(() => { pollAll(); }, 1000);
     setInterval(() => { discover(); }, 10000);
-    setInterval(() => { tick(); }, 1000 / FPS);
+    setInterval(() => { tick(); recTick(); }, 1000 / FPS);
+    if (rec) { const end = () => recClose(() => process.exit(0)); process.on('SIGINT', end); process.on('SIGTERM', end); }
     return;
   }
   if (GOURCE_EXPORT) {
@@ -679,8 +723,6 @@ function main() {
     fs.writeFileSync(GOURCE_EXPORT, lines.join('\n') + (lines.length ? '\n' : ''));
     process.stderr.write('living: ' + lines.length + ' Gource lines -> ' + GOURCE_EXPORT + '\n'); process.exit(0);
   }
-  if (REC_FILE && ASCII) { process.stderr.write('living: --record needs a colour terminal (not --ascii)\n'); process.exit(1); }
-  if (REC_FILE) { recOpen(CW, CR + FOOT); mapNote = 'rec: ' + path.basename(REC_FILE); }
   if (FRAMES) {
     for (let f = 0; f < FRAMES; f++) { if (f % 20 === 0) pollAll(); tick(); if (rec) recFrame(render()); }
     process.stdout.write(render() + '\n'); recClose(); return;
