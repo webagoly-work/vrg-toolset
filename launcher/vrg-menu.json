@@ -385,7 +385,7 @@
             { "key": "L", "name": "Élő konzol", "hint": "minden Claude munkamenet és commit élő sejtautomataként; ami megáll, elhalványul", "exe": "{repo}\\tools\\living\\living.cmd", "cwd": "{repo}" },
             { "key": "P", "name": "Élő prompt", "hint": "a PowerShell sor él: szikra gépeléskor, porrá hulló szó, izzó Tab, csóva, üstökös Enterre; az ablakban vrgfx: kapcsolók, vrgfx install: minden ablakban", "exe": "{repo}\\tools\\living\\prompt-try.cmd", "cwd": "{repo}" },
             { "key": "R", "name": "Élő konzol · felvétellel", "hint": "minden képkocka egy fájlba: Full\\night\\living\\<dátum>.rec.gz; az alsó sorban ● rec", "exe": "{repo}\\tools\\living\\living.cmd", "args": ["--record"], "cwd": "{repo}" },
-            { "key": "V", "name": "Élő konzol · visszajátszás", "hint": "a legutóbbi felvétel: szóköz szünet, + / - sebesség, r elölről, q kilép", "exe": "{repo}\\tools\\living\\living.cmd", "args": ["--play"], "cwd": "{repo}" },
+            { "key": "V", "name": "Élő konzol · visszajátszás", "hint": "a legutóbbi felvétel: szóköz szünet, + / - sebesség, r elölről, q kilép; közben a terminálok sávja is ezt mutatja", "exe": "{repo}\\tools\\living\\living.cmd", "args": ["--play"], "cwd": "{repo}" },
             { "key": "T", "name": "Élő konzol · visszajátszás a telefonra is", "hint": "a legutóbbi felvétel itt és a telefonon (port 8822, a link az ablak címsorában; az O > L ne fusson közben)", "exe": "{repo}\\tools\\living\\living.cmd", "args": ["--play", "--serve"], "cwd": "{repo}" }
           ] } },
       { "key": "D", "name": "Irányítópult", "hint": "a teljes képernyős munkafelület", "exe": "{repo}\\Dashboard\\VRG Irányítópult.cmd" },

@@ -91,3 +91,23 @@ test('living strip: fuel lands in its 20 s column, a silent session is cold on t
   assert.match(strip('', { cols: 4, ansi: false, now, others: 2 }), /^ {4} - \+2$/, 'no transcript: dark strip, other sessions counted');
   assert.match(strip(f, { cols: 4, ansi: true, now, rand: () => 0, others: 0 }), /\x1b\[48;2;\d+;\d+;\d+m▀/);
 });
+
+test('living strip in a replay: the recording\'s events on its own clock, with a play sign; a stopped player is ignored', () => {
+  const os = require('os');
+  const { strip, replayNow, SLICE } = require(path.join(REPO, 'tools', 'living', 'strip.js'));
+  const t0 = Date.parse('2026-12-10T02:50:00Z');
+  const rp = { format: 'vrg-living-replay-now', version: 1, now: t0, speed: 240, paused: false, ended: false, written: 1000,
+    events: [[t0 - 3 * SLICE + 10, 'commit'], [t0 - 3 * SLICE + 20, 'edit'], [t0 - 99 * SLICE, 'edit'], [t0 + 5000, 'edit']] };
+  const s = strip('', { cols: 6, ansi: false, rand: () => 0, replay: rp });
+  assert.ok(s[3] !== ' ' && s[5] === ' ', 'the commit 1 min before the replay clock burns, the right end is cold: [' + s + ']');
+  assert.match(s, new RegExp('^.{6} > x240 ' + new Date(t0).toTimeString().slice(0, 5) + ' (60s|1m)$'), 'play sign, speed, clock, age: ' + s);
+  assert.match(strip('', { cols: 6, ansi: false, rand: () => 0, replay: Object.assign({}, rp, { paused: true }) }), / > \|\| /, 'paused');
+  assert.doesNotMatch(s, /\+\d/, 'no live-session count in a replay');
+  assert.match(strip('', { cols: 3, ansi: true, rand: () => 0, replay: rp }), /▶ x240/);
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'vrg-rnow-')), 'replay-now.json');
+  fs.writeFileSync(f, JSON.stringify(rp));
+  assert.ok(replayNow(f, 3000), 'written 2 s ago: playing');
+  assert.strictEqual(replayNow(f, 9000), null, 'written 8 s ago: the player has stopped');
+  fs.writeFileSync(f, JSON.stringify(Object.assign({}, rp, { format: 'other' })));
+  assert.strictEqual(replayNow(f, 3000), null, 'another format is ignored');
+});

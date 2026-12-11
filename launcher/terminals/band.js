@@ -34,13 +34,14 @@ function userLine(input) {
 }
 
 // the living strip (tools/living/strip.js): this session's last 8 minutes as a fire, newest on the right; a cold right
-// end means the session has stalled. VRG_LIVE_BAND=0 turns it off; any failure leaves the band as it was.
+// end means the session has stalled. While a living-console recording plays (START C > V), the strip shows the replay.
+// VRG_LIVE_BAND=0 turns it off; any failure leaves the band as it was.
 function liveStrip(input, ansi) {
   if (process.env.VRG_LIVE_BAND === '0') return '';
   try {
     const j = JSON.parse(input || '{}');
-    const { strip } = require(path.join(__dirname, '..', '..', 'tools', 'living', 'strip.js'));
-    return '  ' + strip(j.transcript_path || '', { ansi, cols: +process.env.VRG_LIVE_COLS || 24 });
+    const { strip, replayNow } = require(path.join(__dirname, '..', '..', 'tools', 'living', 'strip.js'));
+    return '  ' + strip(j.transcript_path || '', { ansi, cols: +process.env.VRG_LIVE_COLS || 24, replay: replayNow() });
   } catch (e) { return ''; }
 }
 

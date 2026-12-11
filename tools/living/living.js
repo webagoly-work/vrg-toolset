@@ -27,7 +27,7 @@
 //            --record [file] (every frame into a recording; a name ending in .gz is compressed, --record-max 300 MB;
 //            without a name: <Full>\night\living\<date>_<time>.rec.gz), --play [file] (replay one, by default the newest
 //            there: space pause, + / - speed, r from the start, q quit; --speed 4 to start faster; with --serve the
-//            phone plays it too, --headless: the phone only),
+//            phone plays it too, --headless: the phone only; the status bands follow it, see strip.js),
 //            --no-captions (start with captions off; the c key toggles them), --no-outline (no file outline; key v), --no-map (the plain field, no islands), --rebuild-map (rescan now; the map is cached in ~/.vrg-living)
 // Reads only. Source is ASCII; block characters are written as \u escapes and only to a VT-capable terminal.
 'use strict';
@@ -643,10 +643,22 @@ function play(file) {
   const hhmm = (ms) => new Date(ms).toTimeString().slice(0, 8);
   const title = () => { if (!screen) return; w.write('\x1b]0;VRG living replay ' + (paused ? 'paused' : 'x' + speed) + '  ' + (curS ? hhmm(curS) : '') +
     '  ' + Math.round(100 * clock / Math.max(1, total)) + '%' + (ended ? '  end - r again, q quit' : '') + (phoneUrl ? '  phone (' + clients.size + '): ' + phoneUrl : '') + small + '\x07'); };
-  const changed = () => { title(); if (SERVE) toPhones(metaNow()); };
+  // the status bands follow the replay (strip.js): its clock and last 20 minutes of events, twice a second
+  const { REPLAY_NOW } = require('./strip.js');
+  const bandFile = REPLAY_NOW(); let bandAt = 0;
+  const band = (force) => {
+    if (process.env.VRG_LIVE_BAND === '0') return;
+    const t = Date.now(); if (!force && t - bandAt < 500) return; bandAt = t;
+    const evs = []; for (let i = ph.ring.length - 1; i >= 0 && ph.ring[i].t >= curS - 1200000; i--) evs.push([ph.ring[i].t, ph.ring[i].k]);
+    const o = { format: 'vrg-living-replay-now', version: 1, file: path.basename(file), now: curS, pid: process.pid, written: t,
+      speed: Math.round(((ph.meta && ph.meta.speed) || 1) * speed * 100) / 100, paused, ended, events: evs.reverse() };
+    try { fs.mkdirSync(path.dirname(bandFile), { recursive: true }); fs.writeFileSync(bandFile + '.tmp', JSON.stringify(o)); fs.renameSync(bandFile + '.tmp', bandFile); } catch (e) { /* the band is best effort */ }
+  };
+  const bandGone = () => { try { if (JSON.parse(fs.readFileSync(bandFile, 'utf8')).pid === process.pid) fs.unlinkSync(bandFile); } catch (e) { /* not ours or gone */ } };
+  const changed = () => { title(); if (SERVE) toPhones(metaNow()); band(true); };
   if (screen) w.write('\x1b[?1049h\x1b[?25l\x1b[2J');
   else process.stderr.write('living: replaying ' + path.basename(file) + ' to the phone (Ctrl+C stops)\n');
-  const bye = () => { if (screen) w.write('\x1b[0m\x1b[?25h\x1b[?1049l\x1b]0;\x07'); process.exit(0); };
+  const bye = () => { bandGone(); if (screen) w.write('\x1b[0m\x1b[?25h\x1b[?1049l\x1b]0;\x07'); process.exit(0); };
   process.on('SIGINT', bye); process.on('SIGTERM', bye);
   if (process.stdin.isTTY) {
     process.stdin.setRawMode(true);
@@ -673,6 +685,7 @@ function play(file) {
     if (k >= frames.length && !ended) { ended = true; changed(); if (!screen) process.stderr.write('living: end of the recording\n'); }
     if (++n % 15 === 0) title();
     if (SERVE && n % 180 === 0) toPhones(metaNow());
+    band(false);
   }, 1000 / 60);
   title();
 }
