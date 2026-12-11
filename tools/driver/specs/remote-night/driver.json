@@ -1,0 +1,101 @@
+{
+  "format": "vrg-driver",
+  "version": 1,
+  "name": "remote-night",
+  "title": "REMOTE-NIGHT 2026-12-09",
+  "about": "Made by tools/driver/new-driver.js on 2026-12-09. Goal: GO REMOTE laptop night: OpenWrt P1 plan for the Cudy TR1200 v1, the Utravalo kit fixes learned on the laptop, the two launcher selftest failures",
+  "templates": ".",
+  "vars": {
+    "main": "C:\\VRG-H\\VRG\\Full\\Planner_VRG_U100",
+    "wtRoot": "{main}\\.claude\\worktrees"
+  },
+  "placeholders": {
+    "GOAL": "GO REMOTE laptop night: OpenWrt P1 plan for the Cudy TR1200 v1, the Utravalo kit fixes learned on the laptop, the two launcher selftest failures",
+    "BUILDER_DIR": "{wtRoot}\\remote-night-builder\\docs\\remote-night\\builder"
+  },
+  "parts": {
+    "file": "parts.json"
+  },
+  "sentinel": "RUN-DONE",
+  "deadline": {
+    "until": "07:00"
+  },
+  "retry": {
+    "maxFailures": 3,
+    "failWaitMin": 3,
+    "limitWaitMin": 20,
+    "finalGraceMin": 90,
+    "limitPattern": "(?i)usage limit|rate.?limit|limit reached|hit your [^.]*limit|\\b429\\b|overloaded|resets|quota"
+  },
+  "claude": {
+    "permissionMode": "auto",
+    "model": "opus",
+    "effort": "high",
+    "fallbackModel": "sonnet",
+    "partTimeoutMin": 110,
+    "sessionName": "remote-night-{role}-{id}",
+    "extraArgs": ["--max-budget-usd", "9"]
+  },
+  "guard": {
+    "shells": [
+      "Bash",
+      "PowerShell"
+    ],
+    "denyCommands": [
+      "git push*",
+      "git merge*",
+      "git rebase*",
+      "git checkout*",
+      "git switch*",
+      "git worktree*",
+      "git reset*",
+      "git branch -d*",
+      "git branch -D*",
+      "git branch -m*",
+      "git tag*",
+      "git stash*",
+      "git remote*",
+      "git config*",
+      "gh *",
+      "git -C * push*",
+      "git -C * commit*",
+      "git -C * merge*"
+    ],
+    "denyEditPaths": [
+      "{worktree}\\.claude"
+    ],
+    "fence": true
+  },
+  "env": {
+    "VRG_DRIVER_ROLE": "{role}",
+    "VRG_DRIVER_NAME": "remote-night"
+  },
+  "roles": {
+    "builder": {
+      "worktree": "{wtRoot}\\remote-night-builder",
+      "branch": "wt/remote-night-builder",
+      "header": "prompt-builder.md",
+      "writable": [
+        "{worktree}"
+      ],
+      "addDirs": [],
+      "ensureDirs": [
+        "{BUILDER_DIR}"
+      ],
+      "signalsDone": true,
+      "queue": {
+        "parts": {
+          "task": "task-builder-part.md"
+        },
+        "close": [
+          {
+            "id": "summary",
+            "nn": "00",
+            "task": "task-builder-close.md",
+            "final": true
+          }
+        ]
+      }
+    }
+  }
+}

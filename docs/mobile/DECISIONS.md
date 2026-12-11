@@ -1194,6 +1194,53 @@ options as well (the user answers like "A, A, B"), and the answer is recorded he
   `stack-pages` is now `Stack/viewer.html` with the layer text as byte classes only (16 bytes a particle, Normál; no
   text leaves the PC), and stays the old graph view while the PC has no `out/layertext` yet. No app change.
 
+- **D-192 … D-197 · Kézjel (M76, camera hand gestures), 2026-12-10.** Taken for the Founder while building K1 (cloud
+  session); each can be revisited.
+  - **D-192 · Tracker.** Chosen **A**: MediaPipe Hand Landmarker (21 points, image + world 3D, on-device, free), behind
+    our own `HandFrame` so any tracker with the same 21 points plugs in. Rejected: **B** ML Kit (no hand landmarks);
+    **C** our own model (months, for what MediaPipe already does well).
+  - **D-193 · What the cursor follows.** Chosen **A**: the knuckles' centre (wrist + four MCPs), which a pinch does not
+    move, so clicks land where aimed. Rejected: **B** the index fingertip (jumps on every pinch, and is foreshortened to
+    a dot when it points at the lens).
+  - **D-194 · The clutch.** Chosen **A**: only POINT moves the cursor (and a pinch once it drags); OPEN and FIST are rest
+    poses, FIST the "lifted mouse". Rejected: **B** every visible hand moves the cursor (clicks by accident, the "Midas
+    touch"); **C** a held button on the phone as clutch (needs the other hand).
+  - **D-195 · Camera commands.** Chosen **A**: swipes reuse the target's wrist-flick actions (`Profile.flicks`); no new
+    tables. Rejected: **B** a separate camera action table per target (one more table to keep in step).
+  - **D-196 · Who owns the pointer.** Chosen **A**: pad > gyro > camera, a lower source waits 400 ms of quiet. Rejected:
+    **B** all sources add up (they fight).
+  - **D-197 · Where the lab runs.** Chosen **A**: in the web app on GitHub Pages (`/mobile/kezjel/`), because a
+    claude.ai artifact may not open the camera nor load the model; a camera-free demo of it may still be published as an
+    artifact. Rejected: **B** only inside the APK (no quick loop for tuning on real hands).
+  Details: `WP/M76.md`.
+
 ## Open (to ask when the WP that needs them starts)
+
+- **D-202 · Képernyő 2 encoder (M77), open since 2026-12-10.** **A** our own helper on Desktop Duplication + Media
+  Foundation H.264; **B** ffmpeg as an external program (`ddagrab` → hardware H.264); **C** B first to prove the numbers,
+  then A if ffmpeg's size or start time hurts. Recommended **C**.
+- **D-203 · Képernyő 2 transport (M77), open since 2026-12-10.** **A** the existing `/screen` WebSocket with a version-2
+  frame header; **B** WebRTC. Recommended **A**.
+- **D-204 · Second-monitor driver (M77 K4), open since 2026-12-10.** **A** the MIT Virtual Display Driver, vendored,
+  pinned, installed on request; **B** our own IddCx driver; **C** no second-monitor mode. Recommended **A**.
+- **D-205 · Input in Képernyő (M77 K5), open since 2026-12-10.** **A** touch and pen injected on the displayed monitor,
+  off by default, its own right in the ticket; **B** steering only through Légegér's strip, as in M13. Recommended **A**
+  for the second-monitor mode, B for plain mirroring.
+- **D-199 · Önvezérlés signals (M76 K6), open since 2026-12-10.** **A** thin border only while engaged, plus one
+  corner badge (the user picks the corner) that is the only touchable part. **B** a faint border always visible
+  while the service runs, plus the badge. **C** a bar along one edge only (the one nearest the hand), plus the badge.
+  Recommended **A**: nothing on screen while dormant, and the corner is always in the same place.
+- **D-200 · Önvezérlés engage (M76 K6), open since 2026-12-10.** **A** hold an open palm 0.8 s to engage, dormant after
+  10 s without a hand, fist 1.5 s = pause. **B** always engaged while the service runs. **C** only while a volume key is
+  held. Recommended **A**, with C as an option in settings.
+- **D-201 · Önvezérlés pointing (M76 K6), open since 2026-12-10.** **A** an on-screen cursor plus pinch to tap (like a
+  mouse). **B** no cursor: swipes, scroll and system actions only (simpler and the most robust, but cannot tap a
+  button). **C** both, B by default and the cursor appearing on POINT. Recommended **C**.
+- **D-198 · Where the unified controller lives (M76 K2–K3), open since 2026-12-10.** **A** Légegér itself becomes the
+  controller: its deck gets a source strip (Pad · Giro · Kamera) and the camera panel; the tile keeps its place, maybe
+  renamed Vezérlő. **B** a new Kézjel tile with its own screen that drives Légegér's sinks through the kit (as Képernyő
+  does with `Pointer`). **C** both: the camera inside Légegér, plus a Kézjel tile that opens Légegér straight on the
+  camera panel. Recommended **A**: the request was to fold the controllers into one, and A is the only option where
+  the arbiter sees every source in one place.
 
 None.

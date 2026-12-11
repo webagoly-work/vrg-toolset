@@ -74,3 +74,20 @@ test('band.js: a coloured band on top, plain without colour', () => {
   assert.match(bandLine(dev, 'wt/x', true), /\x1b\[48;2;70;224;122m/);
   assert.strictEqual(bandLine(dev, 'wt/x', false), '■ VRG DEV · wt/x');
 });
+
+test('living strip: fuel lands in its 20 s column, a silent session is cold on the right', () => {
+  const os = require('os');
+  const { strip, SLICE } = require(path.join(REPO, 'tools', 'living', 'strip.js'));
+  const now = Date.parse('2026-12-10T01:00:00Z');
+  const line = (t, c) => JSON.stringify({ type: 'assistant', timestamp: new Date(t).toISOString(), message: { content: c } });
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'vrg-strip-')), 't.jsonl');
+  const edit = [{ type: 'tool_use', name: 'Edit', input: { file_path: 'a.js' } }];
+  // busy 2 minutes ago, nothing since: hot in the middle, dark at the right end
+  fs.writeFileSync(f, [line(now - 6 * SLICE + 1000, edit), line(now - 6 * SLICE + 2000, edit), 'torn {'].join('\n') + '\n');
+  const s = strip(f, { cols: 10, ansi: false, now, rand: () => 0, others: 0 });
+  assert.strictEqual(s.slice(0, 10).trim().length > 0, true, 'the busy slice burns');
+  assert.strictEqual(s[9], ' ', 'the newest column is cold');
+  assert.match(s, / 2m$/, 'the age of the last event');
+  assert.match(strip('', { cols: 4, ansi: false, now, others: 2 }), /^ {4} - \+2$/, 'no transcript: dark strip, other sessions counted');
+  assert.match(strip(f, { cols: 4, ansi: true, now, rand: () => 0, others: 0 }), /\x1b\[48;2;\d+;\d+;\d+m▀/);
+});

@@ -133,6 +133,7 @@
     { "key": "F", "id": "figyelo", "name": "Munkamenet-figyelő · futó Claude munkamenetek kártyán", "port": 8814, "js": "{repo}\\SessionWatch\\serve.js" },
     { "key": "P", "id": "kokpit", "name": "Kokpit · promptfelöltöztető vezérlőpult", "port": 8816, "js": "{repo}\\PromptHarness\\serve.js" },
     { "key": "Z", "id": "vezerlomezo", "name": "Vezérlőmező · hol, mit, hogyan, mi fut (AI-vezérlő mező)", "port": 8820, "js": "{repo}\\Vezerlomezo\\serve.js" },
+    { "key": "L", "id": "elo", "name": "Élő konzol · telefonra (ugyanazon a Wi-Fin, csak olvasó)", "port": 8822, "js": "{repo}\\tools\\living\\serve.js" },
     { "key": "D", "id": "hajtomu", "name": "Hajtómű · az éjszakai futások állapota, indítás és leállítás (csak helyben)", "port": 8817, "js": "{repo}\\tools\\driver\\serve.js" }
   ],
 
@@ -294,6 +295,8 @@
             { "key": "A", "name": "Android Studio", "hint": "a projekt megnyitása", "exe": "{repo}\\Mobile\\mobile.cmd", "args": ["studio"] },
             { "key": "R", "name": "Leírás", "hint": "README.md", "exe": "{repo}\\Mobile\\mobile.cmd", "args": ["readme"] },
             { "key": "P", "name": "Alkalmazás archiválása", "hint": "a telefon appja (APK + manifest) a Backup\\installers\\android mappába", "exe": "{repo}\\Mobile\\mobile.cmd", "args": ["apps"] },
+            { "key": "K", "name": "Kézjel teszter", "hint": "kéz-követők, pózok, simítók, kurzor- és kattintásmódszerek egymás mellett (WP M76)", "path": "{repo}\\Mobile\\web\\kezjel\\teszter.html" },
+            { "key": "J", "name": "Kézjel labor", "hint": "a kamerás kézjel-vezérlő visszajelzése és felvétel (WP M76)", "path": "{repo}\\Mobile\\web\\kezjel\\index.html" },
             { "key": "O", "name": "Mappa megnyitása", "folder": "{repo}\\Mobile" }
           ] } },
       { "key": "W", "name": "Varler Console", "hint": "terepi konzol, :8133 · I időjárás · B böngésző · K kocka", "menu": {
@@ -382,7 +385,9 @@
                       { "exe": "{node}", "args": ["{repo}\\tools\\review\\apply.js", "--all"] } ] }
                 ] } },
             { "key": "D", "name": "Saját driver készítése", "hint": "felügyelet nélküli, többfutásos munka: spec-mappa, tools\\driver", "cwd": "{repo}", "window": true,
-              "steps": [{ "exe": "{node}", "args": ["tools\\driver\\new-driver.js"] }] }
+              "steps": [{ "exe": "{node}", "args": ["tools\\driver\\new-driver.js"] }] },
+            { "key": "L", "name": "Élő konzol", "hint": "minden Claude munkamenet és commit élő sejtautomataként; ami megáll, elhalványul", "exe": "{repo}\\tools\\living\\living.cmd", "cwd": "{repo}" },
+            { "key": "P", "name": "Élő prompt", "hint": "a PowerShell sor él: szikra gépeléskor, porrá hulló szó, izzó Tab, csóva, üstökös Enterre; az ablakban vrgfx: kapcsolók, vrgfx install: minden ablakban", "exe": "{repo}\\tools\\living\\prompt-try.cmd", "cwd": "{repo}" }
           ] } },
       { "key": "D", "name": "Irányítópult", "hint": "a teljes képernyős munkafelület", "exe": "{repo}\\Dashboard\\VRG Irányítópult.cmd" },
       { "key": "F", "name": "VRG Desktop .exe építése", "hint": "{full}\\build\\vrg-desktop", "cwd": "{repo}", "steps": [{ "exe": "{node}", "args": ["Dashboard\\tools\\package.js"] }] },

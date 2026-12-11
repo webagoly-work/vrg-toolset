@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kézjel labor</title>
+<meta name="claude:search" content="A phone camera lab for hand-gesture control: the front camera tracks one hand held flat in front of the phone, and the screen shows a 3D hand skeleton, a colour-coded border and simple icons for the recognised gesture, beside a simulated computer screen whose cursor the hand moves. A demo mode plays the gestures without a camera. Also known as hand tracking test bench, gesture recogniser, air mouse lab.">
+<meta name="theme-color" content="#041019">
+<style>
+/* VOICE: a measuring instrument on a dark bench, calm until a gesture lands, then one clear colour.
+   IDEA: the phone as a sonar screen: the hand is the echo, the border is the signal lamp.
+   PICTURE: the camera view with the hand drawn in light over it, framed by a lamp-coloured border.
+   COLOUR and TYPE: VRG Mélyvíz (abyss, glow, kelp, sand, coral); Space Grotesk for labels, Inter for text.
+   LAYOUT: camera on top, the simulated screen and the hand from above below it; side by side in landscape. */
+:root{color-scheme:dark;--abyss:#041019;--deep:#071A26;--surface:#0B2533;--raised:#103143;--line:#1D4C63;--ink:#DCEFF4;--muted:#86A9B8;
+  --glow:#3FE0D0;--current:#4FA8FF;--sand:#F2B33D;--coral:#FF5C7A;--kelp:#3FE08A;--violet:#A98BFF;--lamp:#779AA9;
+  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--abyss);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+#app{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100%;height:100dvh}
+@media (orientation:landscape) and (min-width:700px){#app{grid-template-rows:none;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr)}}
+#stage{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 50% 40%,#0B2533,#041019)}
+#stage video,#stage canvas.ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#stage video.mirror{transform:scaleX(-1)}
+#frame{position:absolute;inset:0;pointer-events:none;border:12px solid var(--lamp);border-radius:4px;transition:border-color .18s,box-shadow .18s;
+  box-shadow:inset 0 0 40px -10px var(--lamp)}
+#frame.flash{box-shadow:inset 0 0 0 4px #fff,inset 0 0 80px 0 var(--lamp)}
+#top{position:absolute;left:0;right:0;top:calc(var(--safe-t) + 22px);display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:0 64px;pointer-events:none}
+.pill{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:999px;background:rgba(4,16,25,.78);backdrop-filter:blur(6px);border:1px solid var(--line)}
+.pill .ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--lamp);color:#02201E;position:relative}
+.pill .ic svg{width:26px;height:26px}
+.pill .ic .ring{position:absolute;inset:-4px;width:auto;height:auto}
+.pill b{font:600 16px/1.1 "Space Grotesk",Inter,sans-serif;display:block}
+.pill small{color:var(--muted);font-size:13px}
+#hint{background:rgba(60,14,24,.85);border-color:var(--coral);color:#FFD6DE;padding:8px 14px;font-size:14px}
+#hint[hidden]{display:none}
+#burst{position:absolute;left:50%;top:50%;width:132px;height:132px;margin:-66px 0 0 -66px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(4,16,25,.7);border:3px solid #fff;opacity:0;transform:scale(.7);pointer-events:none}
+#burst svg{width:76px;height:76px;color:#fff}
+#burst.on{animation:burst .55s ease-out}
+@keyframes burst{0%{opacity:0;transform:scale(.6)}25%{opacity:1;transform:scale(1.05)}100%{opacity:0;transform:scale(1.2)}}
+#side{position:absolute;right:calc(12px + 12px);top:calc(var(--safe-t) + 22px);display:flex;flex-direction:column;gap:8px}
+.rb{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(4,16,25,.78);display:grid;place-items:center;cursor:pointer}
+.rb svg{width:22px;height:22px}
+.rb.rec{color:var(--coral)}
+.rb.rec.on{background:var(--coral);color:#fff}
+.rb:focus-visible,button:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+#caption{position:absolute;left:24px;right:24px;bottom:24px;text-align:center;pointer-events:none}
+#caption span{display:inline-block;padding:8px 14px;border-radius:10px;background:rgba(4,16,25,.82);border:1px solid var(--line);font-size:14px}
+#caption span:empty{display:none}
+#deck{background:var(--deep);border-top:1px solid var(--line);padding:12px 14px calc(12px + var(--safe-b));display:grid;gap:10px;
+  grid-template-columns:minmax(0,1fr) 128px;grid-template-areas:"scr top" "tick tick"}
+@media (orientation:landscape) and (min-width:700px){#deck{border-top:0;border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:auto}#deck>*{flex:none}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;position:relative;overflow:hidden}
+.card h3{position:absolute;left:8px;top:6px;margin:0;font:500 12px/1 "Space Grotesk",Inter,sans-serif;color:var(--muted);z-index:1}
+#scrCard{grid-area:scr;aspect-ratio:16/9}
+#topCard{grid-area:top;aspect-ratio:1/1;max-height:180px}
+@media (orientation:landscape) and (min-width:700px){#topCard{aspect-ratio:16/10;max-height:none}}
+.card canvas{position:absolute;inset:0;width:100%;height:100%}
+#tick{grid-area:tick;display:flex;gap:6px;overflow-x:auto;min-height:36px;scrollbar-width:none}
+.ev{flex:none;display:flex;align-items:center;gap:6px;padding:5px 10px 5px 6px;border-radius:8px;background:var(--raised);border:1px solid var(--line);font-size:13px;white-space:nowrap;animation:evin .25s}
+.ev svg{width:20px;height:20px}
+@keyframes evin{from{opacity:0;transform:translateY(6px)}}
+#start{position:absolute;inset:0;display:grid;place-items:center;background:rgba(4,16,25,.86);z-index:5;padding:24px}
+#start[hidden]{display:none}
+.panel{max-width:420px;text-align:center}
+.panel h1{font:700 34px/1.05 "Space Grotesk",Inter,sans-serif;margin:0 0 10px;text-wrap:balance}
+.panel p{color:var(--muted);margin:0 0 18px}
+.btn{min-height:48px;padding:0 22px;border-radius:12px;border:1px solid var(--glow);background:var(--glow);color:#02201E;font-weight:600;cursor:pointer;margin:4px}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+#err{color:#FFB3C1;margin-top:12px;font-size:14px}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:82vh;overflow:auto;background:var(--deep);border-top:1px solid var(--line);border-radius:16px 16px 0 0;
+  padding:18px 18px calc(18px + var(--safe-b));z-index:10;transform:translateY(105%);transition:transform .22s}
+.sheet.open{transform:none}
+.sheet h2{font:600 20px/1.2 "Space Grotesk",Inter,sans-serif;margin:0 0 12px}
+.sheet .x{position:absolute;right:12px;top:10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row label{flex:1}
+.row small{display:block;color:var(--muted)}
+select,input[type=range]{font-size:16px;accent-color:var(--glow)}
+select{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 8px}
+table{width:100%;border-collapse:collapse}
+td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+td:first-child{width:44px}
+td svg{width:30px;height:30px;color:var(--glow)}
+td b{display:block}
+td small{color:var(--muted)}
+#metrics{position:absolute;left:24px;bottom:72px;width:min(260px,60%);padding:10px;border-radius:10px;background:rgba(4,16,25,.82);border:1px solid var(--line);font-size:12px;pointer-events:none}
+#metrics[hidden]{display:none}
+.bar{display:grid;grid-template-columns:52px minmax(0,1fr) 34px;gap:6px;align-items:center;margin:2px 0}
+.bar i{display:block;height:8px;border-radius:4px;background:var(--line);position:relative;overflow:hidden}
+.bar i em{position:absolute;inset:0 auto 0 0;background:var(--glow)}
+.bar i s{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--sand)}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#calib{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:rgba(4,16,25,.55);pointer-events:none}
+#calib[hidden]{display:none}
+#calib .panel{background:rgba(4,16,25,.9);border:1px solid var(--glow);border-radius:14px;padding:18px}
+#calib .big{font:700 56px/1 "Space Grotesk",Inter,sans-serif;color:var(--glow)}
+@media (prefers-reduced-motion:reduce){#burst.on{animation:none;opacity:1}.sheet{transition:none}.ev{animation:none}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<div id="app">
+  <section id="stage" aria-label="Kamera">
+    <video id="vid" playsinline muted class="mirror"></video>
+    <canvas id="ov" class="ov"></canvas>
+    <div id="frame"></div>
+    <div id="top">
+      <div class="pill" id="status" role="status" aria-live="polite">
+        <span class="ic" id="poseIc"></span><span><b id="poseTx">Nincs kéz</b><small id="poseSub">emeld a kezed a kamera elé</small></span>
+      </div>
+      <div class="pill" id="hint" hidden></div>
+    </div>
+    <div id="side">
+      <button class="rb" id="bSet" aria-label="Beállítások" title="Beállítások"></button>
+      <button class="rb" id="bHelp" aria-label="Kézjelek" title="Kézjelek"></button>
+      <button class="rb rec" id="bRec" aria-label="Felvétel" title="Felvétel (tesztadat)"></button>
+      <button class="rb" id="bDemo" aria-label="Bemutató" title="Bemutató kamera nélkül"></button>
+    </div>
+    <div id="burst"></div>
+    <div id="metrics" hidden></div>
+    <div id="caption"><span id="capTx"></span></div>
+    <div id="calib" hidden><div class="panel"><div class="big" id="calBig"></div><p id="calTx"></p></div></div>
+    <div id="start">
+      <div class="panel">
+        <h1>Kézjel labor</h1>
+        <p>Állítsd a telefont oda, ahol az egér szokott lenni, a kijelzővel feléd. Emeld fel a kezed lapjával lefelé, az ujjaid a kamera felé: a telefon követi és jelzi, mit lát.</p>
+        <button class="btn" id="bCam">Kamera indítása</button>
+        <button class="btn ghost" id="bDemo2">Bemutató kamera nélkül</button>
+        <div id="err"></div>
+      </div>
+    </div>
+  </section>
+  <section id="deck">
+    <div class="card" id="scrCard"><h3>PC képernyő (szimulált)</h3><canvas id="scr"></canvas></div>
+    <div class="card" id="topCard"><h3>A kéz felülről</h3><canvas id="topv"></canvas></div>
+    <div id="tick" aria-live="polite"></div>
+  </section>
+</div>
+
+<div class="sheet" id="setSheet" role="dialog" aria-label="Beállítások">
+  <button class="rb x" data-close aria-label="Bezár">✕</button>
+  <h2>Beállítások</h2>
+  <div class="row"><label for="sCam">Kamera<small>az elülső mutatja a visszajelzést</small></label>
+    <select id="sCam"><option value="user">elülső</option><option value="environment">hátsó</option></select></div>
+  <div class="row"><label for="sMir">Tükörkép<small>a kép úgy mozog, mint a tükörben</small></label><input type="checkbox" id="sMir" checked style="width:24px;height:24px"></div>
+  <div class="row"><label for="sSpd">Kurzor sebesség<small id="sSpdV"></small></label><input type="range" id="sSpd" min="0.4" max="2.5" step="0.1" value="1"></div>
+  <div class="row"><label>Irányok betanítása<small id="calState">alap: elülső kamera, a telefon a kéz előtt</small></label>
+    <span><button class="btn ghost" id="bCal">Betanít</button><button class="btn ghost" id="bCalX">Alap</button></span></div>
+  <div class="row"><label for="sMet">Mérőszámok<small>ujjak egyenessége, csippentés, méret</small></label><input type="checkbox" id="sMet" style="width:24px;height:24px"></div>
+  <p style="color:var(--muted);font-size:13px">A felvétel (●) a kéz pontjait menti (képet nem) egy <code>vrg-hand-recording</code> v1 fájlba, amelyből teszteset lesz: <code>node Mobile/gesture/build-fixture.js --add</code>.</p>
+</div>
+
+<div class="sheet" id="helpSheet" role="dialog" aria-label="Kézjelek">
+  <button class="rb x" data-close aria-label="Bezár">✕</button>
+  <h2>Kézjelek</h2>
+  <table id="legend"></table>
+  <p style="color:var(--muted);font-size:13px">Semmi sem történik, amíg a kéz 1/4 másodpercig nem látszik biztosan. Ha a kéz kilép a képből, a lenyomott gomb mindig felenged.</p>
+</div>
+
+<script src="engine.js"></script>
+<script src="synth.js"></script>
+<script src="lab.js"></script>
+</body>
+</html>

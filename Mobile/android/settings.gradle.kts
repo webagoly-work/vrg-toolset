@@ -26,6 +26,7 @@ include(":kit-core", ":airdeck-core", ":relay-core", ":sketch-core", ":pager-cor
 include(":kct-core")                       // WP M65 Óra: the Q71 watch codec (RC4 frames, KCT commands)
 include(":weather-core")                    // WP M44 VRG Időjárás: fusion + field rules
 include(":notebook-core")                   // WP M70 VRG Füzet: kits, store, search, views, open items
+include(":gesture-core")                    // WP M76 Kézjel: camera hand gestures as a controller (engine only)
 if (!jvmOnly) include(":kit", ":feature-airdeck", ":feature-settings", ":feature-pair", ":feature-account", ":feature-notes", ":feature-update", ":feature-pulse", ":feature-sphere", ":feature-ports", ":feature-launch", ":feature-drop", ":feature-screen", ":feature-city", ":feature-inbox", ":feature-net", ":app")
 if (!jvmOnly) include(":feature-stack")   // WP M17 Rétegverem
 if (!jvmOnly) include(":feature-archive") // WP M18 Archívum

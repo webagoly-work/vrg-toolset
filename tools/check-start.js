@@ -165,6 +165,12 @@ if (menu) {
     const srv = !t.path && t.server ? (menu.servers || []).find(s => s.id === t.server) : null;
     const shown = t.path || (srv ? srv.js + '  (:' + srv.port + ')' : t.exe || '');
     const file = t.path || (srv ? srv.js : t.exe) || '';
+    if (!file && t.menu) {
+      // a tool that is a submenu of pages (B Galeriak): each page it opens must be there
+      const pages = (t.menu.items || []).map(i => i.path).filter(Boolean), gone = pages.filter(p => !exists(p));
+      toolLines.push('  ' + (pages.length && !gone.length ? 'ok     ' : 'HIANYZIK') + ' ' + String(t.key).padEnd(4) + String(t.name).slice(0, 44).padEnd(46) + pages.length + ' oldal (almenu)' + (gone.length ? ', hianyzik: ' + gone.join(', ') : ''));
+      continue;
+    }
     toolLines.push('  ' + (file && exists(file) ? 'ok     ' : 'HIANYZIK') + ' ' + String(t.key).padEnd(4) + String(t.name).slice(0, 44).padEnd(46) + shown);
   }
 }

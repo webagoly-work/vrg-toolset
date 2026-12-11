@@ -41,6 +41,7 @@ jobs:
         run: |
           (cd Planner/projects/varler-planner && npm ci --no-audit --no-fund)
           node Mobile/tests/relay-pair.js
+          node Mobile/gesture/test.js
           node Mobile/tests/relay-sys.js
           node Mobile/catalogue/icon-gen.js --check
           node shared/fenyjel/tools/kotlin-icons.js --check
@@ -59,7 +60,7 @@ jobs:
         working-directory: .
         run: node Sketcher/test/run.js
       - name: Tests (pure Kotlin)
-        run: ./gradlew --no-daemon :kit-core:test :airdeck-core:test :sketch-core:test :pager-core:test :weather-core:test :tag-core:test :notebook-core:test
+        run: ./gradlew --no-daemon :kit-core:test :airdeck-core:test :sketch-core:test :pager-core:test :weather-core:test :tag-core:test :notebook-core:test :gesture-core:test
       - name: Debug APK
         run: ./gradlew --no-daemon assembleDebug
       - uses: actions/upload-artifact@v4

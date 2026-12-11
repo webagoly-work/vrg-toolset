@@ -41,6 +41,20 @@ function Test-NightLimit($result, [string]$text, [string]$err) {
   return (($text + ' ' + $err) -match '(?i)usage limit|rate.?limit|limit reached|hit your [^.]*limit|\b429\b|overloaded|resets|quota')
 }
 
+# Is this failed run a network outage (wait for the network; neither a limit nor a failed attempt)? The GO REMOTE
+# laptop night (2026-12-09 04:28): the travel router lost its uplink, and every run ended at once with an error result
+# "API Error: Can't reach the API server - check your internet or DNS (ENOTFOUND)": 12 runs, every attempt burnt in
+# an hour. A run that ended normally may talk about such errors in its own text: not an outage.
+function Test-NightNetwork($result, [string]$text, [string]$err) {
+  if ($result -and $result.PSObject.Properties['is_error'] -and -not $result.is_error) { return $false }
+  return (($text + ' ' + $err) -match "(?i)can.t reach the API server|\bENOTFOUND\b|\bEAI_AGAIN\b|\bECONNREFUSED\b|\bECONNRESET\b|\bETIMEDOUT\b|getaddrinfo|network is unreachable")
+}
+
+# Can the API host be found by name right now? A DNS lookup only, no request; $false on any error.
+function Test-NightNetworkUp([string]$hostName = 'api.anthropic.com') {
+  try { return (@([Net.Dns]::GetHostAddresses($hostName)).Count -gt 0) } catch { return $false }
+}
+
 # Minutes to wait after a limit: until 2 minutes past the reset time the message names ("resets 1:30am",
 # "resets 1am", "resets 13:30"), at least 3. No readable time of day (a weekly limit names a date), or more than
 # 5 hours away: 20, so the driver polls instead of sleeping through the night on a misread.
@@ -92,7 +106,7 @@ function Get-NightAttempts([string]$dir, [string]$pattern) {
     }
     if ($result) {
       if (-not $result.is_error) { $n++; continue }
-      if (-not (Test-NightLimit $result ([string]$result.result) $err)) { $n++ }
+      if (-not (Test-NightLimit $result ([string]$result.result) $err) -and -not (Test-NightNetwork $result ([string]$result.result) $err)) { $n++ }
       continue
     }
     $end = if (Test-Path -LiteralPath $out) { (Get-Item -LiteralPath $out).LastWriteTime } else { $p.LastWriteTime }
@@ -165,7 +179,9 @@ function Write-NightRun([string]$Event, [string]$Driver, [string]$Role, [DateTim
     if ($More) {
       foreach ($k in $More.Keys) {
         $v = [string]$More[$k]
-        if ($v -ne '') { $a += @(('--' + $k), ($v -replace '^-+', '')) }
+        # no double quotes: PowerShell 5.1 passes an embedded " to node badly and the arguments after it shift
+        # (2026-12-09: a note quoting the CLI's projects["C:/..."] warning lost --part: "runrec: --part missing")
+        if ($v -ne '') { $a += @(('--' + $k), (($v -replace '^-+', '') -replace '"', "'")) }
       }
     }
     $out = & $node @a 2>&1
