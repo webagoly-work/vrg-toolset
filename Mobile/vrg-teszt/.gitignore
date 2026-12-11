@@ -1,0 +1,4 @@
+# build output, the MediaPipe cache (≈39 MB, downloaded by build.ps1) and keystores stay out of git
+out/
+.cache/
+*.keystore
