@@ -10,7 +10,7 @@ Samples (open in a browser, print = PDF):
 - `shared/varler-doc/minta-tervezet.html`: a Költségvetési Tervezet in the new style (2 A4 pages, made-up data, same
   structure as DM1 v2). Print it from Chrome (A4, margins: none) for the PDF.
 - `docs/research/doc-style/finom-lap.html` + `refine-plan.js` + `finom-plan.svg`: the A3 plan sheet, with the real
-  CLA/P33 Planner export re-inked. Preview: `docs/research/doc-style/finom-lap.png`
+  CLA/CLA Planner export re-inked. Preview: `docs/research/doc-style/finom-lap.png`
 
 ## 1. What the posts show
 

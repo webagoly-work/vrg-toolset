@@ -14,7 +14,7 @@
 //     features (F) and the agentic layer (A): that is what a question blocks, and the open ones are
 //     ranked by it (STK-P27). Links to the other layers are listed as mentions.
 //   · the join's unresolved `q:` mentions: decision ids that no DECISIONS file holds (OMCT-Q…, REA-Q…,
-//     MW-Q…, CH-Q…), grouped as "nincs fájlja" with every node that names them (STK-P33).
+//     MW-Q…, CH-Q…), grouped as "nincs fájlja" with every node that names them (STK-CLA).
 // Writes out/decisions-data.js only (fsx.writeAtomic). Runs as the optional stage `decisions`, or alone
 // with `stack.js decisions` (then it re-reads the layers and the join itself, ≈ 2 s).
 'use strict';

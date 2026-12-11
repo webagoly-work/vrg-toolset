@@ -764,7 +764,7 @@ window.VRG_ARCHIVE = {
    "vrg": true,
    "group": "Planner",
    "kind": "mockup",
-   "summary": "A small static sample sheet in a refined document style: a P33 ground-floor electrical layout header with its symbol key.",
+   "summary": "A small static sample sheet in a refined document style: a CLA ground-floor electrical layout header with its symbol key.",
    "purpose": "To try a cleaner document style for Planner print output.",
    "context": [
     "Planner Views and print sheets",
@@ -1287,7 +1287,7 @@ window.VRG_ARCHIVE = {
    "summary": "A Claude Docs design review of the OmniComm hub devices, with proposed upgrades.",
    "purpose": "To review the OmniComm wireless hub hardware and plan its next revision.",
    "context": [
-    "Planner stack: P33 test plans and routing workshop",
+    "Planner stack: CLA test plans and routing workshop",
     "Planner WP-A1–A3 layer model",
     "Client preview WebGL viewer"
    ],
@@ -1336,7 +1336,7 @@ window.VRG_ARCHIVE = {
    "vrg": false,
    "group": "BRIDGE",
    "kind": "explainer",
-   "summary": "The P33 reference layout from meter to endpoint: three RoomBoxes and ten layers. Tapping a layer shows only its route, the conduit it needs and what runs inside.",
+   "summary": "The CLA reference layout from meter to endpoint: three RoomBoxes and ten layers. Tapping a layer shows only its route, the conduit it needs and what runs inside.",
    "purpose": "To explain how the BRIDGE smart-home layers travel through a three-box home.",
    "context": [
     "BRIDGE smart-home design documentation",
@@ -1347,7 +1347,7 @@ window.VRG_ARCHIVE = {
     "bridge",
     "smart-home",
     "topology",
-    "p33",
+    "cla",
     "interactive"
    ],
    "sessionTitle": "BRIDGE project documentation catalogue",

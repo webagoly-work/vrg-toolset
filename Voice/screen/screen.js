@@ -280,7 +280,7 @@ function createScreen({ spawn, powershell, capture, ocr, policy, ownPids, log = 
   return { describe, close: () => host.close(), running: () => host.running() };
 }
 
-// the client job folders as title rules: Explorer, VS Code and most editors show a folder's NAME, not its path ("P33_ajanlat").
+// the client job folders as title rules: Explorer, VS Code and most editors show a folder's NAME, not its path ("CLA_ajanlat").
 // Names under 3 characters and those starting with _ are skipped; each name is matched literally.
 function jobTitleRules(dirNames) {
   const esc = x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

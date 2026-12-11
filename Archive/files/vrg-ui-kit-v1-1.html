@@ -20817,7 +20817,7 @@ if(document.body)go();else document.addEventListener("DOMContentLoaded",go);})()
     [2, 9, 14, 30].forEach(function (d) { q.appendChild(VK.mark.quiet(d)); q.appendChild(document.createTextNode(' ')); });
     var names = ['Bemenet', 'Kérdések', 'Terv', 'Árazás', 'Tervezet', 'Átadás'];
     var jobs = document.getElementById('f11-jobs');
-    [['BK2', 1, 'Bemenet · 2026-10-27'], ['DM1', 6, 'Tervezet → következő: Átadás'], ['P33', 7, 'Átadva · 2026-10-12'], ['NV4', 4, 'Árazás folyamatban']].forEach(function (j) {
+    [['BK2', 1, 'Bemenet · 2026-10-27'], ['DM1', 6, 'Tervezet → következő: Átadás'], ['CLA', 7, 'Átadva · 2026-10-12'], ['CLANV4', 4, 'Árazás folyamatban']].forEach(function (j) {
       var r = VK.el('div.f11-job'); var c = VK.el('code'); c.textContent = j[0];
       var t = VK.el('span'); t.textContent = j[2];
       r.appendChild(c); r.appendChild(VK.mark.steps(6, j[1], names, { size: 'lg' })); r.appendChild(t); jobs.appendChild(r);

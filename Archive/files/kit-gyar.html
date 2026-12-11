@@ -771,12 +771,12 @@ EZ9EUC212  Easy9 EU 2×12 doboz  készlet: ✓
       <thead><tr><th>Modul</th><th>Ma a Kitben</th><th>Állapot</th></tr></thead>
       <tbody>
         <tr><td>Bemenet: szöveg → scope</td><td>DM1-ben kézzel; L-20 javaslat</td><td><span class="pill part">részben</span></td></tr>
-        <tr><td>Bemenet: Planner terv → take-off</td><td>NV4 pipeline, DM1 blueprint; L-21</td><td><span class="pill part">részben</span></td></tr>
+        <tr><td>Bemenet: Planner terv → take-off</td><td>CLANV4 pipeline, DM1 blueprint; L-21</td><td><span class="pill part">részben</span></td></tr>
         <tr><td>Bemenet: dokumentum, fotó, térkép, e-mail</td><td>—</td><td><span class="pill new">új</span></td></tr>
         <tr><td>Recept-szavazó</td><td>—</td><td><span class="pill new">új</span></td></tr>
-        <tr><td>Kérdés-tölcsér → megálló-szűrő</td><td><span class="mono">funnel.js</span> v1.2, NV4 28/28</td><td><span class="pill have">megvan</span></td></tr>
+        <tr><td>Kérdés-tölcsér → megálló-szűrő</td><td><span class="mono">funnel.js</span> v1.2, CLANV4 28/28</td><td><span class="pill have">megvan</span></td></tr>
         <tr><td>Kötelező 5</td><td>one-pass javaslat §2</td><td><span class="pill part">részben</span></td></tr>
-        <tr><td>Mennyiség: mért vagy arány-sáv</td><td>P33 + DM1 arányszámok</td><td><span class="pill part">részben</span></td></tr>
+        <tr><td>Mennyiség: mért vagy arány-sáv</td><td>CLA + DM1 arányszámok</td><td><span class="pill part">részben</span></td></tr>
         <tr><td>Közös árazó motor</td><td>ma munkánként <span class="mono">pXX_price.js</span>; L-23</td><td><span class="pill new">új</span></td></tr>
         <tr><td>Dokumentum-sablon slotokkal</td><td>ma sortartomány-másolás; L-24</td><td><span class="pill new">új</span></td></tr>
         <tr><td>Normák + anyagok katalógusa</td><td>L-22</td><td><span class="pill new">új</span></td></tr>
@@ -890,7 +890,7 @@ EZ9EUC212  Easy9 EU 2×12 doboz  készlet: ✓
   /* ---------- starter dashboard mock ---------- */
   const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
   const recipes=[
-    {id:'lakas',name:'Lakásfelújítás',cal:'kalibrált · NV4, P33',k:['lakas','felujit','panel','szoba','konyha','furdo','dugalj','kapcsolo','veses','nappali','m2'],need:[0,1,2,3,4],extra:2},
+    {id:'lakas',name:'Lakásfelújítás',cal:'kalibrált · CLANV4, CLA',k:['lakas','felujit','panel','szoba','konyha','furdo','dugalj','kapcsolo','veses','nappali','m2'],need:[0,1,2,3,4],extra:2},
     {id:'eloszto',name:'Elosztó / alelosztó',cal:'1 munka · DM1 v04',k:['eloszto','betap','vedelem','szakaszolo','aramvedo','avk','kismegszakito','modul','nyy','tulfesz','sin'],need:[0,2,4],extra:3},
     {id:'ideiglenes',name:'Ideiglenes betáp',cal:'1 munka · DM1 v03',k:['ideiglenes','epitkezes','felvonulas','betap','meroora','merohely','aramellatas'],need:[0,4],extra:3},
     {id:'reszleges',name:'Részleges, pár pont',cal:'még nincs munka',k:['lampa','vilagitas','led','csere','nehany','klima','tolto','fozolap','mennyezeti'],need:[1,2],extra:2},
