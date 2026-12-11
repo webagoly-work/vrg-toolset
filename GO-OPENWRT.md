@@ -6,6 +6,8 @@ thread that starts up the process of flashing OpenWrt — I wanted to do it anyw
 
 ## 0. What this is, and what it is not
 
+- **GO REMOTE (2026-12, R-Q2 = A): the target is the travel router, Cudy TR1200 v1** (16 MB / 128 MB, no factory
+  image, intermediate Cudy image + forced sysupgrade); its P0–P4 plan is `docs/openwrt/PLAN.md`. The 1043ND waits for home.
 - The router is the **TP-Link TL-WR1043ND** at `192.168.0.1`. It sits behind the ISP's Huawei ONT (double NAT),
   and this PC is wired to it. Facts and sources are in `docs/research/2026-10-26_router-usb-phone-wake.md` (if it is
   not on `main` yet, it is an uncommitted file of the primary account; read it, do not commit it).

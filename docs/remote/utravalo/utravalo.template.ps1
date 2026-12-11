@@ -1,7 +1,7 @@
 # VRG Utravalo - laptop setup. Written by utravalo.html (built by docs/remote/utravalo/build.js from kit.json).
 # Downloads the ticked items from their official sources, checks sha256 / sha1 where the source gives one,
 # unpacks the zips, asks before every installer, sets PATH / ANDROID_HOME for this user, clones the repo
-# from the OneDrive VRG-offsite bundle. Nothing is deleted. A log goes next to the downloads.
+# from the OneDrive VRG-offsite bundle (or from GitHub when there is none). Nothing is deleted. A log goes next to the downloads.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -40,6 +40,33 @@ function Find-Git {
   if ($g) { return $g.Source }
   foreach ($c in @("$env:ProgramFiles\Git\cmd\git.exe", "$env:LOCALAPPDATA\Programs\Git\cmd\git.exe")) { if (Test-Path -LiteralPath $c) { return $c } }
   return $null
+}
+# The Git installer goes to Program Files, but launcher/vrg-menu.json expects {full}\tools\git\cmd\git.exe and
+# {full}\tools\git\git-bash.exe: link tools\git to the installed Git with a junction (no admin needed for /J).
+function Link-Git {
+  $link = Join-Path $full 'tools\git'
+  if (Test-Path -LiteralPath $link) { Write-Host ('    ' + $link + ' is already there, left as it is'); return }
+  $src = $null
+  foreach ($c in @("$env:ProgramFiles\Git", "$env:LOCALAPPDATA\Programs\Git")) { if (Test-Path -LiteralPath (Join-Path $c 'cmd\git.exe')) { $src = $c; break } }
+  if (-not $src) { Write-Host '    Git is not installed yet: after the installer, run this again to link tools\git'; return }
+  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $link) | Out-Null
+  & cmd.exe /c mklink /J $link $src | Out-Host
+  if ($LASTEXITCODE -ne 0) { throw ('mklink /J ' + $link + ' failed') }
+}
+# "claude install" puts claude.exe in %USERPROFILE%\.local\bin without adding it to PATH, and the START menu
+# expects {full}\tools\node\claude.cmd: add the folder to the user PATH and write a 3-line shim (never overwritten).
+function Link-Claude {
+  $bin = Join-Path $env:USERPROFILE '.local\bin'
+  if (-not (Test-Path -LiteralPath (Join-Path $bin 'claude.exe'))) { Write-Host ('    no claude.exe in ' + $bin + ' yet: run "claude install", then this again'); return }
+  Add-UserPath $bin
+  $shim = Join-Path $full 'tools\node\claude.cmd'
+  if (Test-Path -LiteralPath $shim) { Write-Host ('    ' + $shim + ' is already there, left as it is'); return }
+  New-Item -ItemType Directory -Force -Path (Split-Path -Parent $shim) | Out-Null
+  $lines = @('@echo off',
+    'rem Utravalo shim: the START menu expects {full}\tools\node\claude.cmd; "claude install" puts claude.exe in %USERPROFILE%\.local\bin.',
+    '"%USERPROFILE%\.local\bin\claude.exe" %*')
+  [IO.File]::WriteAllText($shim, (($lines -join "`r`n") + "`r`n"), [Text.Encoding]::ASCII)
+  Write-Host ('    shim written: ' + $shim)
 }
 
 function Resolve-Source($it) {
@@ -112,15 +139,51 @@ function Clone-Repo($it) {
       if ($b) { break }
     }
   }
-  if (-not $b) { throw 'no Planner_VRG_U100 bundle in OneDrive\VRG-offsite (sign in to OneDrive and let it sync, or mark the folder "Always keep on this device")' }
-  Write-Host ('    bundle: ' + $b.FullName + '  (' + $b.LastWriteTime + ')')
-  & $git clone $b.FullName $target
-  if ($LASTEXITCODE -ne 0) { throw 'git clone failed' }
-  & $git -C $target remote set-url origin 'https://github.com/webagoly-work/vrg-toolset.git'
-  Write-Host '    git fetch origin (a GitHub sign-in window may open)'
-  & $git -C $target fetch origin
-  & $git -C $target switch -c 'remote/2026-12'
-  Write-Host '    branch remote/2026-12 created. Next: merge origin/main and the GO REMOTE branch, as GO-REMOTE.md R0 says.'
+  $gh = 'https://github.com/webagoly-work/vrg-toolset.git'
+  if ($b) {
+    # First choice (R-Q1): the bundle carries the desktop's commits that never reached GitHub.
+    Write-Host ('    bundle: ' + $b.FullName + '  (' + $b.LastWriteTime + ')')
+    & $git clone $b.FullName $target
+    if ($LASTEXITCODE -ne 0) { throw 'git clone failed' }
+    & $git -C $target remote set-url origin $gh
+    Write-Host '    git fetch origin (a GitHub sign-in window may open)'
+    & $git -C $target fetch origin
+  } else {
+    # Fallback: OneDrive may be someone else's account on this laptop, or not synced yet.
+    Write-Host '    no Planner_VRG_U100 bundle in OneDrive\VRG-offsite (sign in to OneDrive and let it sync, or mark the folder "Always keep on this device")' -ForegroundColor Yellow
+    if (-not (Ask 'Clone from GitHub instead?')) { throw 'no Planner_VRG_U100 bundle in OneDrive\VRG-offsite, and the GitHub clone was declined' }
+    Write-Host ('    git clone ' + $gh + ' (a GitHub sign-in window may open)')
+    & $git clone $gh $target
+    if ($LASTEXITCODE -ne 0) { throw 'git clone from GitHub failed' }
+    Write-Host '    cloned from GitHub: desktop commits that were only bundled, never pushed, are not in it.'
+  }
+  # Take the GO REMOTE branch from origin when it is there already, so this laptop continues it instead of forking it.
+  $br = 'remote/2026-12'
+  & $git -C $target rev-parse --verify --quiet ('refs/remotes/origin/' + $br) | Out-Null
+  if ($LASTEXITCODE -eq 0) {
+    & $git -C $target switch $br
+    Write-Host ('    branch ' + $br + ' checked out, tracking origin/' + $br + '.')
+  } else {
+    & $git -C $target switch -c $br
+    Write-Host ('    branch ' + $br + ' created.')
+  }
+  Write-Host '    Next: merge origin/main and the GO REMOTE branch, as GO-REMOTE.md R0 says.'
+}
+
+# {vrg}\START.cmd, BACKUP.cmd, OTG.cmd (one level above Full) forward to the repo's launcher\vrg-launch.cmd, in
+# the shape tools/check-start.js checks. ASCII, CRLF; an existing file is never overwritten.
+function Write-Forwarders {
+  foreach ($m in @('start', 'backup', 'otg')) {
+    $n = $m.ToUpper() + '.cmd'
+    $p = Join-Path $Root $n
+    if (Test-Path -LiteralPath $p) { Write-Host ('  ' + $p + ' is already there, left as it is'); continue }
+    $lines = @('@echo off',
+      (':: ' + $n + ' - Utravalo laptop copy of the home H:\VRG\' + $n + ' shim: opens the ' + $m + ' menu through Full\Planner_VRG_U100\launcher\vrg-launch.cmd.'),
+      'set "VRG_LAUNCH=%~dp0Full\Planner_VRG_U100\launcher\vrg-launch.cmd"',
+      ('call "%VRG_LAUNCH%" ' + $m + ' %*'))
+    [IO.File]::WriteAllText($p, (($lines -join "`r`n") + "`r`n"), [Text.Encoding]::ASCII)
+    Write-Host ('  written: ' + $p)
+  }
 }
 
 # ---------------------------------------------------------------- run
@@ -164,6 +227,7 @@ foreach ($it in $items) {
           if ($argList) { $p = Start-Process -FilePath $f -ArgumentList $argList -Wait -PassThru } else { $p = Start-Process -FilePath $f -Wait -PassThru }
           Write-Host ('    installer exit ' + $p.ExitCode)
         } else { Write-Host ('    later: ' + $f) }
+        if ($it.id -eq 'git') { Link-Git }
       }
       'tool' {
         New-Item -ItemType Directory -Force -Path $dest | Out-Null
@@ -180,6 +244,7 @@ foreach ($it in $items) {
         $exe = Join-Path $dest 'claude.exe'
         Copy-Item -LiteralPath $f -Destination $exe -Force
         if (Ask 'Run "claude install" now?') { & $exe install }
+        Link-Claude
       }
     }
     Refresh-Path
@@ -199,6 +264,12 @@ if ($sdk) {
   $jh = [Environment]::GetEnvironmentVariable('JAVA_HOME', 'Machine')
   if ($jh) { $env:JAVA_HOME = $jh }
   if ((Test-Path -LiteralPath $sm) -and $env:JAVA_HOME -and (Ask 'Accept the Android SDK licences now (sdkmanager --licenses)?')) { & $sm --licenses }
+}
+
+Write-Host ''
+try { Write-Forwarders; $result += 'START/BACKUP/OTG.cmd: ok' } catch {
+  Write-Host ('  FAILED: ' + $_.Exception.Message) -ForegroundColor Red
+  $result += ('START/BACKUP/OTG.cmd: FAILED - ' + $_.Exception.Message)
 }
 
 Write-Host ''
