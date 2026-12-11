@@ -127,6 +127,35 @@ tr.fresh td{background:var(--raised)}
 .lv3 b{color:var(--ink);font-family:var(--mono)}
 .x{border:0;background:none;color:var(--faint);cursor:pointer;min-height:30px;padding:0 6px}
 :focus-visible{outline:1px solid var(--accent);outline-offset:2px}
+/* modules: the training prompt, the recorder, the corner badge, the binding toast */
+#packOv{position:absolute;left:50%;top:62px;transform:translateX(-50%);width:min(92%,520px);padding:10px 14px 12px;border-radius:4px;background:rgba(15,15,15,.9);border:1px solid var(--line2);text-align:center;z-index:2}
+#packOv[hidden],#recBox[hidden],#wakeBadge[hidden],#toast[hidden]{display:none}
+#packOv small{display:block;color:var(--faint);font:600 10.5px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+#packOv b{display:block;font:600 17px/1.3 var(--mono);letter-spacing:.03em;margin:4px 0}
+#packOv p{margin:0;color:var(--muted);font-size:13px}
+#packOv .meter{margin-top:8px}
+#packOv.go{border-color:var(--accent)} #packOv.hit{border-color:var(--ok)} #packOv.hit b{color:var(--ok)} #packOv.ready b{color:var(--warm)}
+#recBox{position:absolute;left:16px;top:18px;font:600 11.5px/1 var(--mono);letter-spacing:.06em;color:var(--crit);background:rgba(15,15,15,.86);padding:6px 8px;border-radius:3px;border:1px solid var(--crit)}
+#wakeBadge{position:absolute;width:62px;height:62px;border-radius:50%;background:rgba(15,15,15,.88);border:1px solid var(--line2);display:grid;place-items:center;font:600 9.5px/1.15 var(--mono);text-align:center;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);z-index:2}
+#wakeBadge.tl{left:14px;top:62px} #wakeBadge.tr{right:14px;top:62px} #wakeBadge.bl{left:14px;bottom:76px} #wakeBadge.br{right:14px;bottom:44px}
+#wakeBadge svg{position:absolute;inset:-1px;width:64px;height:64px;transform:rotate(-90deg)}
+#toast{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);padding:6px 12px;border-radius:3px;background:rgba(15,15,15,.9);border:1px solid var(--line2);font:600 12px/1.2 var(--mono);white-space:nowrap}
+#toast small{color:var(--faint);font-weight:400;margin-right:6px}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) 130px 64px 24px;gap:8px;align-items:center;padding:5px 2px;border-bottom:1px solid var(--line);font-size:13px}
+.trow small{display:block;color:var(--faint);font:11px/1.2 var(--mono)}
+.trow .v{font:12.5px/1 var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.trow.ov .v{color:var(--warm)} .trow.ch .v{color:var(--info)}
+@media (max-width:420px){.trow{grid-template-columns:minmax(0,1fr) 96px 54px 22px}}
+.mrow{display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;align-items:start;padding:6px 2px;border-bottom:1px solid var(--line)}
+.mrow b{display:block;font-weight:600}.mrow small{display:block;color:var(--faint);font-size:12px}
+.pk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line)}
+.pk b{display:block}.pk small{display:block;color:var(--faint);font-size:12px}
+.steps{margin:4px 0 8px;padding-left:20px;color:var(--muted);font-size:12.5px}
+.steps li{margin:2px 0}
+textarea{width:100%;min-height:90px;background:var(--raised);border:1px solid var(--line2);border-radius:4px;color:var(--ink);font:12px/1.4 var(--mono);padding:6px}
+#v3dCard{height:220px}
+td.ok{color:var(--ok)} td.bad{color:var(--crit)} td.mid{color:var(--warn)}
+
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
 </head>
@@ -140,6 +169,7 @@ tr.fresh td{background:var(--raised)}
     <button class="chip" id="bFacing" title="Elülső / hátsó kamera">elülső</button>
     <label class="chip"><input type="checkbox" id="cMirror" checked> tükör</label>
     <button class="chip" id="bSide" title="Ha a tenyér és a kézfej színe fordítva jön ki, cseréld meg">oldal: auto</button>
+    <button class="chip" id="bRec" title="Klip: a kézváz felvétele (nem a kamerakép)"><i class="led" id="recLed"></i> klip</button>
     <input type="file" id="fVideo" accept="video/*" hidden>
   </header>
   <hr class="rule">
@@ -150,6 +180,7 @@ tr.fresh td{background:var(--raised)}
       <div id="frame"></div>
       <div id="pill"><i id="pillIc"></i><span><b id="pillTx">Nincs kéz</b> <small id="pillSub"></small></span></div>
       <div id="attBox"></div><div id="sideBox"></div><div id="fpsBox"></div>
+      <div id="packOv" hidden></div><div id="recBox" hidden></div><div id="wakeBadge" hidden></div><div id="toast" hidden></div>
       <div id="start">
         <div>
           <h2>Ugyanaz a kéz, több módszer egyszerre</h2>
@@ -165,7 +196,8 @@ tr.fresh td{background:var(--raised)}
       <nav id="tabs" role="tablist">
         <button data-tab="trk" class="on">Követők</button><button data-tab="pose">Pózok</button><button data-tab="flt">Simítás</button>
         <button data-tab="map">Kurzor</button><button data-tab="clk">Kattintás</button><button data-tab="knob">Tekerő</button>
-        <button data-tab="mot">Mozdulatok</button><button data-tab="att">Figyelem</button><button data-tab="voc">Szókincs</button><button data-tab="gym">Célgyakorlat</button>
+        <button data-tab="mot">Mozdulatok</button><button data-tab="att">Figyelem</button><button data-tab="voc">Szókincs</button><button data-tab="mr">Minority</button><button data-tab="gym">Célgyakorlat</button>
+        <button data-tab="pack">Edzés</button><button data-tab="clip">Felvétel</button><button data-tab="set">Beállítások</button>
       </nav>
       <hr class="rule">
       <div class="pane on" id="p-trk">
@@ -278,6 +310,64 @@ tr.fresh td{background:var(--raised)}
         <p class="note">Amikor egy mozdulat kezdődik, a tenyér iránya rögzíti a jelentését. Karom + ujjhegyek a lencsébe = tekerő; ugyanaz a karom <b>oldalra fordított csuklóval</b> = oldalsáv: a széltől elhúzva nyílik. Nyitott tenyér a kamera felé, lassú mozgással = irányjelzés.</p>
         <div class="kv"><div><small>tenyér</small><b id="vOri">—</b></div><div><small>mód</small><b id="vMode">—</b></div><div><small>oldalsáv</small><b id="vSide">0%</b></div><div><small>irány</small><b id="vDir">—</b></div></div>
       </div>
+      <div class="pane" id="p-mr">
+        <h3>Minority Report · a film gesztusai, mérhetően</h3>
+        <p class="note">A 2002-es film nyitójelenetének mozdulatai (John Underkoffler tervezte, később a g-speak rendszerben valóban megépült) újraépítve: amit kesztyű nélkül, egy kamerával is jól lehet mérni. A részletes elemzés: <b>docs/mobile/WP/M76-minority-report.md</b>. A bemutató ebben a fülben a saját forgatókönyvét játssza.</p>
+        <div id="mrLive"></div>
+        <h3>A szókincs</h3>
+        <div id="mrVocab"></div>
+        <h3>Két kéz</h3>
+        <p class="note">A keret és a két kezes nagyítás két kezet kér: kapcsold be a <b>Beállítások → Két kéz</b> modult (a követő ilyenkor lassabb). A bemutató két kezet szintetizál.</p>
+        <div class="kv"><div><small>keret</small><b id="mrFrame">—</b></div><div><small>nagyítás</small><b id="mrZoom">1,00×</b></div><div><small>idővonal</small><b id="mrScrub">0</b></div><div><small>utolsó</small><b id="mrLast">—</b></div></div>
+      </div>
+      <div class="pane" id="p-pack">
+        <h3>Edzés · tesztcsomagok, körökben</h3>
+        <ol class="steps">
+          <li>Válassz csomagot, és indítsd. A csomag a saját beállításait rakja a tieidre (a végén visszaállnak).</li>
+          <li>A színpadon sorban jönnek a feladatok: <b>készülj</b> (visszaszámlálás), <b>most</b> (ekkor csináld), pipa ha felismerte. Közben a kézváz felvétel fut.</li>
+          <li>A végén töltsd le a <b>munkamenetet</b> (.json: felvétel + események + eredmények), és küldd el.</li>
+          <li>Az elemzés (Mobile/gesture/analyze.js) visszajátssza ugyanezekkel a felismerőkkel, végigpróbálja a küszöböket, és egy <b>2. kör</b> csomagot ír. Töltsd be itt, és kezdd újra.</li>
+        </ol>
+        <div id="pkList"></div>
+        <div class="row"><button class="btn ghost sm" id="bPkImp">Csomag betöltése (.json)</button><input type="file" id="fPack" accept=".json,application/json" hidden>
+          <label><input type="checkbox" id="pkWebm"> videó is (WebM a kézvázról)</label></div>
+        <h3>Futás</h3>
+        <p class="note" id="pkRun">Nincs futó csomag.</p>
+        <table><thead><tr><th>Feladat</th><th class="n">talált</th><th class="n">ms</th><th class="n">téves</th></tr></thead><tbody id="pkRes"></tbody></table>
+        <div class="row"><button class="btn sm" id="bPkSess" disabled>Munkamenet letöltése</button><button class="btn ghost sm" id="bPkResD" disabled>Csak az eredmények</button><button class="btn ghost sm" id="bPkCopy" disabled>Összefoglaló másolása</button></div>
+        <h3>Korábbi futások</h3>
+        <table><thead><tr><th>Csomag · kör</th><th class="n">talált</th><th class="n">téves</th><th class="n">mikor</th></tr></thead><tbody id="pkHist"></tbody></table>
+      </div>
+      <div class="pane" id="p-clip">
+        <h3>Felvétel · csak a kézváz</h3>
+        <p class="note">A kamerakép nem kerül bele: a kéz 21 pontja (kép + 3D), a felismert események és a beállítások. Két formában menthető: <b>.json</b> (visszajátszható itt, és a fixture-ök közé tehető: build-fixture.js --add) és <b>.webm</b> videó a vonalas kézről, a mellé forgatott 3D nézettel.</p>
+        <div class="row"><button class="btn" id="bRec2">Felvétel</button>
+          <label>hossz <select id="cLen"><option value="5">5 s</option><option value="10" selected>10 s</option><option value="20">20 s</option><option value="60">60 s</option><option value="0">amíg leállítom</option></select></label>
+          <label><input type="checkbox" id="cWebm" checked> videó (WebM)</label><label><input type="checkbox" id="c3d" checked> 3D nézet</label></div>
+        <div class="row"><button class="btn ghost sm" id="bLast">Az utolsó 10 s mentése</button><button class="btn ghost sm" id="bClipImp">Klip betöltése (.json)</button><input type="file" id="fClip" accept=".json,application/json" hidden></div>
+        <div class="card dots" id="v3dCard"><canvas id="v3d"></canvas></div>
+        <div class="row"><label>forgatás <input type="range" id="c3dYaw" min="-180" max="180" step="1" value="35"></label><label><input type="checkbox" id="c3dSpin"> forog</label></div>
+        <h3>Klipek</h3>
+        <table><thead><tr><th>Név</th><th class="n">hossz</th><th class="n">jel</th><th></th></tr></thead><tbody id="clList"></tbody></table>
+      </div>
+      <div class="pane" id="p-set">
+        <h3>Modulok</h3>
+        <p class="note">Ami ki van kapcsolva, nem fut és nem jelez. Egy edzéscsomag a futása idejére átállíthatja (narancs).</p>
+        <div id="setMods"></div>
+        <h3>Küszöbök</h3>
+        <p class="note">Minden szám, amivel egy felismerő dönt. <span style="color:var(--info)">Kék</span> = te állítottad, <span style="color:var(--warm)">narancs</span> = egy futó csomag állítja.</p>
+        <div id="setT"></div>
+        <div class="row"><button class="btn ghost sm" id="bSetExp">Beállítások letöltése</button><button class="btn ghost sm" id="bSetImp">Betöltés</button><input type="file" id="fSet" accept=".json,application/json" hidden><button class="btn ghost sm" id="bSetRst">Küszöbök alapra</button></div>
+        <h3>Telefon-átfedés (előnézet)</h3>
+        <p class="note">Így viselkedne a telefon saját vezérlése (K6): alvó állapotban semmi sem hat; tartott nyitott tenyér ébreszt, ököl szünetel, kéz nélkül elalszik. A sarokjelvény mutatja az állapotot, a keret csak ébren világít.</p>
+        <div class="row"><label><input type="checkbox" id="wOn"> bekapcsolva</label><label>sarok <select id="wCorner"><option value="tr">jobb fent</option><option value="tl">bal fent</option><option value="br">jobb lent</option><option value="bl">bal lent</option></select></label><span class="note" id="wState"></span></div>
+        <h3>Kiosztás: esemény → művelet</h3>
+        <p class="note">Mit csinálna a vezérlő egy felismert jelre. Minta: <b>combo:*</b>, <b>shape:Kör</b>, <b>mr:throw*</b>. Az első egyező sor nyer; a színpadon felvillan.</p>
+        <div id="setBind"></div>
+        <div class="row"><button class="btn ghost sm" id="bBindAdd">Sor hozzáadása</button><button class="btn ghost sm" id="bBindRst">Alap kiosztás</button></div>
+        <h3>Esemény-napló (a busz)</h3>
+        <table><tbody id="busLog"></tbody></table>
+      </div>
       <div class="pane" id="p-gym">
         <h3>Célgyakorlat</h3>
         <p class="note">10 cél egymás után a kiválasztott kurzorral, kattintással, simítóval. Mérés: idő célonként és mellékattintások. Próbálj ki több párosítást.</p>
@@ -291,6 +381,11 @@ tr.fresh td{background:var(--raised)}
 </div>
 <!--INLINE engine.js-->
 <!--INLINE synth.js-->
+<!--INLINE core.js-->
 <!--INLINE tester.js-->
+<!--INLINE settings.js-->
+<!--INLINE mr.js-->
+<!--INLINE clips.js-->
+<!--INLINE packs.js-->
 </body>
 </html>

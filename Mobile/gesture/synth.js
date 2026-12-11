@@ -23,7 +23,7 @@ function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) 
  * opts.thumb: 'out' | 'tucked'; opts.pinch: 0..1 thumb tip to index tip; opts.pinch2: 0..1 to middle tip;
  * opts.thumbSide: 0..1 thumb tip onto the side of the index (a thumb tap); opts.pinch3: 0..1 thumb, index and
  * middle tips together (a three-finger pinch); opts.thumb 'row': the thumb straight beside the index, its tip in
- * the fingertips' row.
+ * the fingertips' row. opts.ring3: 0..1 thumb, index and middle tips spread on a ring (gripping a dial).
  * opts.pos: hand centre in camera space (m), default [0, 0.05, 0.38]; opts.pitch: fingers' tilt (deg),
  * 0 = pointing straight at the camera; opts.roll: turn about the hand's own forward axis (deg), as when
  * twisting a knob; positive = clockwise as the camera sees it.
@@ -59,6 +59,11 @@ function hand(opts = {}) {
     const mid = lerp(L[8], L[12], 0.5);
     L[8] = lerp(L[8], add(mid, [-0.006, 0, 0]), opts.pinch3); L[12] = lerp(L[12], add(mid, [0.006, 0, 0]), opts.pinch3);
     tip = lerp(tip, add(mid, [0, 0.008, 0]), opts.pinch3);
+  }
+  if (opts.ring3) {                                        // three outstretched fingertips holding a ring (the film's knob)
+    const mid = lerp(L[8], L[12], 0.5), sp = 0.011 * opts.ring3;
+    L[8] = add(L[8], [-sp, 0, 0]); L[12] = add(L[12], [sp, 0, 0]);
+    tip = lerp(tip, add(mid, [0, 0.032, 0.004]), opts.ring3);
   }
   if (opts.thumbSide) tip = lerp(tip, add(L[6], [-0.008, 0.004, 0]), opts.thumbSide);   // thumb tip onto the index's side (PIP)
   L[1] = cmc;
@@ -97,6 +102,9 @@ const POSES = {
   knob: { curl: [46, 50, 54, 58], pinch: 0.55 },
   pinch3: { curl: [30, 30, 85, 85], pinch3: 1 },
   row: { curl: [4, 4, 4, 4], thumb: 'row' },
+  ring3: { curl: [24, 24, 82, 82], ring3: 1 },        // the Minority Report dial: three fingertips round a ring
+  pistol: { curl: [4, 88, 88, 88], thumb: 'out' },   // index out, thumb up (also one hand of the two-hand frame)
+  pistolDown: { curl: [4, 88, 88, 88], thumb: 'out', thumbSide: 1 },   // the thumb hammer drops onto the index
   snapped: { curl: [10, 95, 88, 88] },               // just after a snap: middle slammed into the palm, thumb out     // grabbing a knob: fingers half bent, thumb opposed
 };
 
