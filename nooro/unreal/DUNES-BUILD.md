@@ -241,6 +241,70 @@ Not done: the page's flash of light on the land when lightning strikes (`CH.flas
 the keys that start an event by hand (R, T, B, S), and grains being hidden behind the solid pillar exactly as the
 page's depth test does (here the usual depth test against the scene).
 
+## P3c: chroma scenes and ghosts, built 2026-12-11
+
+Bundles 2 and 3 of `nooro/CHROMA-SCENES-AND-GHOSTS.md`. The page has not built them yet, so Unreal goes first, but
+the data is shared and lives outside the Unreal folder, as the spec asks (scenes as data, so the memory-upload fork
+can add more):
+- `nooro/data/chroma-scenes.json`: five scenes (a kitchen table with two chairs, a doorway with a figure in it, a
+  swing, a boat on the dune-sea, a bed and a window). Each is built from boxes, cylinders, spheres, sheets and figures,
+  with each part's group in the forming order, its importance, its colour, and the keyframes of the motion it replays.
+- `nooro/data/ghost-motion.json`: a body of 15 joints with a capsule on each, and 14 clips as joint-angle keyframes
+  (search, kneel, write, reach, arms up, embrace, nod, wave, turn back, sit, dance, and three poses for scene figures).
+  The walk is made in the shader.
+
+`build/step11_scenes.py materials` turns both files into HLSL tables inside two materials that draw on the P3b grain
+mesh (`SM_ChromaGrains`), so nothing new is meshed: `M_NooroScene` and `M_NooroGhost`. The tables and functions
+have to be global. A first Custom node closes its own function, defines them (guarded with `#ifndef`), and opens a
+dummy one; the grain node takes that node as an input, so it is emitted first, and only calls `NSceneMain` or
+`NGhostMain`.
+
+**Scenes** follow the order of forming from the lake example, for any scene: the big shape swirls in, the soft
+surroundings rise, each detail fills its own invisible mould from the bottom up on the wind, and strands dig across the
+sand to the moving things and turn into them.
+- *Imagined:* the parts come in the order you would think of them; one is first something else, then replaced (the
+  round table becomes square, the swing's seat a sheet at first); one is put down elsewhere, then moved. Colours run
+  strong. The motion plays twice, then the scene falls apart downwind.
+- *Remembered:* the scene stands whole in about 8 s and replays its motion three times, each loop a little less exact
+  (timing and place drift apart). The least important parts fade first, then all of it sifts back into the dunes.
+- *Colour follows focus:* only the top quarter of the parts by importance ever take their true colour, and only while
+  in focus (while forming, then one at a time, 5 s each). Everything else is moderate to pale.
+- *The 25% rule:* those top parts stay whole. Every other part decays by its own amount, 0.2..0.9, wandering slowly
+  (`N_vn` over time): fewer grains, coarser ones, looser and paler.
+
+**Ghosts** are grains on the capsules of the 15-joint body, posed by forward kinematics in the vertex shader.
+- *Wanderers* walk 34 m on a meandering line, stop for a personal snippet (kneel, write in the sand, search, arms
+  up, sit and wait, reach, turn back, wave), walk on, and fade.
+- *Crossings:* two come toward each other from 20 m, share one gesture (an embrace, more often than a nod, a few
+  dance steps or a wave), and part at an angle. An embrace leaves a warm flickering spark on the sand for a minute
+  (the hearth's spark).
+- They pass between corporeal (dense, silver) and faded (sparse, chroma-tinted) on a slow cycle; a faint strand trail
+  follows a walking ghost. They are silent, and never look at you: a head that would turn to the traveller turns
+  aside. They walk through pillars.
+
+Placing (`place`, folder `Nooro/Scenes`): 10 scene sites, each library scene once imagined and once remembered,
+every ~400 m of the walk, 22..40 m to the side, turned to face it, scale 1.5. 12 ghost sites: 8 wanderers and 4
+crossings, 15..45 m to the side, life size. Scenes and ghosts each follow `scenes_On × scenes_Opacity` and
+`ghosts_On × ghosts_Opacity`. These are new in `NooroIdeas`, appended by step11; the panel has no rows for them yet.
+
+Checked with `build/probe_p3c.py <site> <age> [distance] [eye]`:
+- the kitchen imagined: at 37 s, live, with the table warm in focus and the lamp swaying; at 45 s+, falling apart in
+  oil-on-water colours downwind;
+- a wanderer kneeling at 21 s;
+- a crossing embracing at 25 s, one ghost silver and one faded, the spark starting.
+
+Grains are smaller than the P3b events (0.17 and 0.2 against 1), with `Glow` 0.18 (scenes) and 0.14 (ghosts). At
+first the dense surfaces saturated to white and hid every colour.
+
+Frame rate (`fps.py lumen`, PIE, the walk's start): GPU **6.49 ms** (6.29 before P3c), game thread 7.77, 58 fps.
+
+Not done:
+- The scenes are not tied to hearths and grief hollows (neither exists in the level yet: the page makes grief hollows
+  at run time). Placed by the walk instead.
+- No panel rows for scenes and ghosts.
+- The page has none of this yet: a port back to `index.html` would read the same two JSON files.
+- Not looked at yet: the swing, boat and bed scenes, and each gesture clip on its own.
+
 ## Rebuild order
 
 1. `step1_level.py` (new level) → Landscape import by hand (Landscape mode → Import from File →
@@ -255,6 +319,9 @@ page's depth test does (here the usual depth test against the scene).
    without one), then `step6_save.py`. Needs `Import/pillar-layout.json` (copy of `nooro/unreal/pillar-layout.json`).
 5. P3b: `step10_chroma.py materials` (after step8's, it copies `M_NooroPillar`), `mesh` (~2 min), `place` (again
    after any `step8_pillars.py place`), then `step6_save.py`.
+6. P3c: copy `nooro/data/*.json` to `Import/`, then `step11_scenes.py materials` (after step10's mesh, and again after
+   any `step5a_ideas.py`, which drops the scenes and ghosts switches), `place` (again after `materials`, which
+   replaces the materials), then `step6_save.py`.
 
 The `.r16` importer in UE 5.8 reads a same-named `.json` beside it and needs `width`, `height` and `bpp`;
 `make-heightmap.js` now writes them.
@@ -268,8 +335,9 @@ The `.r16` importer in UE 5.8 reads a same-named `.json` beside it and needs `wi
   its cell gets under ~2 pixels (`fwidth`, as the ripples do), and the near glints are unchanged.
 - ~~P2~~: built 2026-12-11, see "P2: Access Points" above.
 - ~~P3~~: built 2026-12-11, see "P3" above (materials, not Niagara).
-- ~~P3b~~ (bundle 1, the lives of a thought): built 2026-12-11, see "P3b" above. Next: P3c, chroma scenes and ghosts
-  (bundles 2 and 3 in `nooro/CHROMA-SCENES-AND-GHOSTS.md`).
+- ~~P3b~~ (bundle 1, the lives of a thought): built 2026-12-11, see "P3b" above.
+- ~~P3c~~ (bundles 2 and 3, chroma scenes and ghosts): built 2026-12-11, see "P3c" above. Next: P4, whales and
+  whale-fall (needs a Fab whale model, chosen by the Founder).
 - A pillar near the walk's start (in the sun view, left) has a gap halfway up and loose pieces at its foot: check
   its distance field against the page (thin necks lost on the 0.5 m grid?).
 - P2 left-overs: seepage (rings, swellings, shards: the `seep` idea) and the chroma-sand life stages (P3b); the

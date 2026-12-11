@@ -1,7 +1,7 @@
 # Nooro: chroma sand, strands, scenes and ghosts
 
-Direction set by the Founder on 2026-12-09. Bundle 1 is built; bundles 2 and 3 are planned; the memory upload is a
-separate fork.
+Direction set by the Founder on 2026-12-09. Bundle 1 is built; bundles 2 and 3 are built in Unreal (P3c, 2026-12-11,
+data in `nooro/data/`, see `unreal/DUNES-BUILD.md`), not yet on the page; the memory upload is a separate fork.
 
 ## The two techniques (built in v9)
 
@@ -28,7 +28,7 @@ separate fork.
 The raymarched pillar is changed through `uPa` / `uPb` (cell id, height scale, centre, seed, cohesion), so the
 grains and the solid pillar stay in step even if the JavaScript copy of the hash drifts from the GPU's.
 
-## Bundle 2: chroma scenes (planned)
+## Bundle 2: chroma scenes (built in Unreal, P3c; not on the page yet)
 
 Chroma sand forms small 3D scenes that play out and fall apart: imagination building something in a head, or a
 memory being relived.
@@ -42,7 +42,7 @@ memory being relived.
   the dune-sea; a bed and a window. Each is data (a JSON of primitives and keyframes), so the memory fork can add more.
 - **Where they happen:** near hearths and grief hollows (remembered), around the dream and wisps (imagined).
 
-## Bundle 3: ghosts (planned)
+## Bundle 3: ghosts (built in Unreal, P3c; not on the page yet)
 
 After the phantoms of *Dark Souls*: vague human shapes walking and searching the land, solid for a moment, fading
 the next. No words, no sound: everything is in movement and gesture.
