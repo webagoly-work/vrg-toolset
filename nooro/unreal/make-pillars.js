@@ -8,15 +8,26 @@
  * Left out, as in the plan: seepage (rings, swellings, shards: uI[3] = 0), the chroma-sand life stages (uPa/uPb).
  * The crowns (cohesion > .72) are not in the pillar meshes: they are two shared shapes, written here as well.
  *
- * Usage: node make-pillars.js [outDir=out/pillars] [step_m=0.5] [only=<index>]
+ * Usage: node make-pillars.js [outDir=out/pillars] [step_m=0.5] [only=<index>] [--layout pillar-layout.json]
+ *   --layout: the hashes as a browser's GPU computes them (pillar-layout.html); without it, float32 emulation,
+ *   which differs from any GPU on part of the cells (see h21 below).
  * Writes <outDir>/pillars.json (manifest) and one .bin per mesh:
  *   uint32 nv, uint32 nt, float32 pos[nv*3] (UE cm, local to the actor), float32 nrm[nv*3],
  *   float32 col[nv*4] (RGBA), float32 uv[nv*2], uint32 tri[nt*3]
  */
 const fs = require('fs'), path = require('path');
-const outDir = path.resolve(process.argv[2] || path.join(__dirname, 'out', 'pillars'));
-const H_STEP = +(process.argv[3] || 0.5);
-const ONLY = process.argv[4] !== undefined ? +process.argv[4] : -1;
+const li = process.argv.indexOf('--layout');
+const LAYOUT_FILE = li > 0 ? process.argv[li + 1] : null;
+const args = process.argv.slice(2).filter((a, i, all) => a !== '--layout' && all[i - 1] !== '--layout');
+const outDir = path.resolve(args[0] || path.join(__dirname, 'out', 'pillars'));
+const H_STEP = +(args[1] || 0.5);
+const ONLY = args[2] !== undefined ? +args[2] : -1;
+let LAYOUT = null;
+if (LAYOUT_FILE) {   // a clean JSON, or Edge's --dump-dom output with "LAYOUT {...}" in it
+  const t = fs.readFileSync(LAYOUT_FILE, 'utf8'), m = t.match(/LAYOUT (\{.*?\})<\/pre>/s);
+  const L = JSON.parse(m ? m[1].replace(/&quot;/g, '"') : t);
+  LAYOUT = { renderer: L.renderer, cell: new Map(L.cells.map(c => [c[0] + ',' + c[1], c])) };
+}
 
 /* ---------- the page's helpers ---------- */
 const f32 = Math.fround, S = Math.sin, C = Math.cos, A = Math.abs, sqrt = Math.sqrt;
@@ -24,8 +35,13 @@ const fract = x => x - Math.floor(x);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const mix = (a, b, t) => a + (b - a) * t;
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-// h21 in float32 steps, as the GPU computes it, so the layout matches the page
+// h21 in IEEE float32 steps, so the layout matches the page. Its argument must be formed in float32 too (fa below):
+// checked 2026-12-11 against the page's own GLSL run in headless Edge: SwiftShader (strict IEEE) agrees on all
+// 900 cells; the laptop's AMD 740M differs on 164 hashes but moves about one pillar. h21 is chaotic: forming
+// id + .13 in double and rounding after gave another layout on 50 of the Landscape's cells.
 const ff = x => f32(x - Math.floor(x));
+const fa = (a, b) => f32(f32(a) + f32(b));             // a float32 addition (GLSL id + const)
+const fm = (a, b) => f32(f32(a) * f32(b));
 function h21(x, y) {
   let px = ff(f32(f32(x) * f32(123.34))), py = ff(f32(f32(y) * f32(456.21)));
   const d = f32(f32(px * f32(px + f32(45.32))) + f32(py * f32(py + f32(45.32))));
@@ -48,10 +64,12 @@ function clusterF(x, z) {
   return sstep(.5, 1.05, v);
 }
 function pinfo(ix, iz) {
-  const hx = h21(ix + .13, iz + .13), hy = h21(ix + 5.71, iz + 5.71);
+  const G = LAYOUT && LAYOUT.cell.get(ix + ',' + iz);
+  const hx = G ? G[3] : h21(fa(ix, .13), fa(iz, .13)), hy = G ? G[4] : h21(fa(ix, 5.71), fa(iz, 5.71));
   const P = { ix, iz };
   P.cx = (ix + .5) * CELL + (hx - .5) * CELL * .3; P.cz = (iz + .5) * CELL + (hy - .5) * CELL * .3;
-  P.sd = h21(ix + 11.9, iz + 11.9);
+  P.sd = G ? G[2] : h21(fa(ix, 11.9), fa(iz, 11.9));
+  P.e = G ? [G[5], G[6]] : null;
   P.cf = clusterF(P.cx, P.cz);
   P.coh = clamp(mix(.3, .92, P.cf) + (fract(P.sd * 13.7) - .5) * .22, 0, 1);
   P.H = mix(40, 120, P.coh) * (.7 + .6 * fract(P.sd * 7.13)) * (1 + P.cf * 1.3);
@@ -217,7 +235,7 @@ function armsFor(A0) {
   for (const [dx, dz, dir] of [[1, 0, 0], [0, 1, 1]]) {
     const B0 = cells[(A0.ix + dx) + ',' + (A0.iz + dz)];
     if (!B0 || !A0.on || !B0.on || Math.min(A0.coh, B0.coh) < .6) continue;
-    const e = h21(A0.ix * 1.37 + dir * 7.1 + 2.3, A0.iz * 1.37 + dir * 7.1 + 2.3);
+    const k = fm(dir, 7.1), e = A0.e ? A0.e[dir] : h21(fa(fa(fm(A0.ix, 1.37), k), 2.3), fa(fa(fm(A0.iz, 1.37), k), 2.3));
     if (e < .5) continue;
     const reach = e > .78 ? 1 : mix(.3, .75, (e - .5) / .28);
     const ya = A0.H * mix(.25, .6, fract(e * 7)), yb = B0.H * mix(.25, .6, fract(e * 11));
@@ -332,6 +350,7 @@ function writeBin(file, m) {
 const ue = (x, y, z) => [+(-z * 100).toFixed(1), +(x * 100).toFixed(1), +(y * 100).toFixed(1)];
 fs.mkdirSync(outDir, { recursive: true });
 const man = { format: 'nooro-pillars', version: 1, source: 'nooro/index.html pinfo/thought/arm', stepMetres: H_STEP,
+  hashes: LAYOUT ? 'GPU: ' + LAYOUT.renderer : 'float32 emulation',
   axes: 'UE X = -z, UE Y = x, UE Z = y; mesh positions are local to location_cm, in cm',
   vertexColour: 'R strand (1) or body (0), G cohesion, B seed', armUV: 'u = t along the arm (0..1 of its own reach), v = radius cm',
   pillars: [], arms: [], crowns: [] };

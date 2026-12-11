@@ -123,10 +123,10 @@ The Founder's go, on the plan in "Next" (meshes from the page's own distance fie
 
 | Part | Asset / actor | Notes |
 |------|---------------|-------|
-| Layout and shapes | `nooro/unreal/make-pillars.js` → `C:\Nooro-UE\Nooro\Import\pillars\` (`pillars.json` + one `.bin` per mesh, ~310 MB, not in git: rerun it) | ports `clusterF`, `pinfo`, `axOff`, `radAt`, `thought`, `arm` from `index.html`; `h21` in float32 steps like the GPU, so the layout is the page's. Pillars whose centre lies on the Landscape: **81** (47 in clusters, 39 crowned), **9 arms** between them (arms to a pillar off the Landscape are dropped). Each distance field is meshed by surface nets on a 0.5 m grid (coarse 2 m pass first, fine only near the surface), closed 3 m under the lowest sand around it; 9.1 M triangles in all (largest 481 k). The vertex colour holds strand (R), cohesion (G), seed (B). ~80 s |
-| Pillar meshes | `/Game/Nooro/AccessPoints/SM_AP_000…080` | `step8_pillars.py meshes <from> <to>` (batches of ~1.2 M triangles, ~40 s each): Geometry Script buffers → DynamicMesh → static mesh, **Nanite**, complex-as-simple collision, 198 MB |
-| Arms | `SM_APArm_00…08`, `M_NooroArm` | a tube along the page's curve a → m → b up to the arm's own reach (3 arrive, 6 not yet); uv = (t along it, radius). The material's World Position Offset closes the tube beyond `arms_On × arms_Opacity` and thins it as the page's `kw`: **the first idea the Ideas panel really drives** (checked: 0.4 reaches 40 % with a tapered tip, 1 arrives) |
-| Crowns | `SM_APCrown_octa`, `SM_APCrown_torus`, `BP_NooroCrown`, `M_NooroCrown` | above every pillar with cohesion > .72, 20 m over its top, tilted .6 rad as on the page; the Blueprint turns at .3 rad/s (RotatingMovement, in play), the material bobs it 3 m. Glowing blue-white with a fresnel rim |
+| Layout and shapes | `nooro/unreal/make-pillars.js` → `C:\Nooro-UE\Nooro\Import\pillars\` (`pillars.json` + one `.bin` per mesh, ~310 MB, not in git: rerun it) | ports `clusterF`, `pinfo`, `axOff`, `radAt`, `thought`, `arm` from `index.html`; the hashes come from `pillar-layout.json` (the page's GLSL run on a GPU, see "Layout parity" below), so the layout is the page's. Pillars whose centre lies on the Landscape: **76** (43 in clusters, 37 crowned), **10 arms** between them (arms to a pillar off the Landscape are dropped). Each distance field is meshed by surface nets on a 0.5 m grid (coarse 2 m pass first, fine only near the surface), closed 3 m under the lowest sand around it; 6.5 M triangles in all. The vertex colour holds strand (R), cohesion (G), seed (B). ~80 s |
+| Pillar meshes | `/Game/Nooro/AccessPoints/SM_AP_000…075` | `step8_pillars.py meshes <from> <to>` (batches of ~1.2 M triangles, ~40 s each): Geometry Script buffers → DynamicMesh → static mesh, **Nanite**, complex-as-simple collision, 198 MB |
+| Arms | `SM_APArm_00…09`, `M_NooroArm` | a tube along the page's curve a → m → b up to the arm's own reach; uv = (t along it, radius). The material's World Position Offset closes the tube beyond `arms_On × arms_Opacity` and thins it as the page's `kw`: **the first idea the Ideas panel really drives** (checked: 0.4 reaches 40 % with a tapered tip, 1 arrives, **On = 0 leaves no trace**) |
+| Crowns | `SM_APCrown_octa`, `SM_APCrown_torus`, `BP_NooroCrown`, `M_NooroCrown` | above every pillar with cohesion > .72, 20 m over its top, tilted .6 rad as on the page; the Blueprint turns at .3 rad/s (RotatingMovement; **checked in PIE**: all 37 turn, +5.2° in 0.30 s = 17.4°/s), the material bobs it 3 m. Glowing blue-white with a fresnel rim |
 | Materials | `M_NooroPillar` | the page's pillar shading: albedo from grey-warm to silver-blue with cohesion × a 3D noise, darker for low cohesion, smoother when cohesive; glints per ⅓ m cell; light pulsing up the strands. Hashes are integer (the seam lesson). `Glow` 2, `Albedo` 1 |
 | Placement | level folder `Nooro/AccessPoints/{Pillars,Arms,Crowns}` | `step8_pillars.py place` (replaces what is there). Order: `materials`, `meshes` in batches, `parts`, `crownbp`, `place`, then `step6_save.py` |
 
@@ -139,6 +139,23 @@ Found on the way:
   the normals (`fieldnormals` on the command line goes back to the buffers').
 - Rebuilding a mesh asset (delete + create) leaves placed actors without a mesh: run `place` after `meshes`.
 - `build/probe_arms.py <on> <opacity>` sets the arms' values in the editor world, to look at the reach.
+- `build/probe_crowns.py` (in PIE) appends the first crowns' yaw to `Saved/nooro_build/probe_crowns.json`.
+
+### Layout parity with the page (2026-12-11)
+
+`h21` is chaotic (it multiplies by 123.34 and 456.21 and keeps the fraction), so the last bit of rounding
+picks another pillar. Checked by running the page's own GLSL in headless Edge over the 900 cells around the
+Landscape and reading the hashes back:
+- The first build (float32 emulation, but `id + .13` formed in double) put 50 cells' pillars differently.
+- Forming the arguments in float32 too matches SwiftShader (strict IEEE) on the seed hash of all 900 cells, but
+  not the centre offsets (~20 % of the cells): the shader compilers fold `(id + c) * k` differently.
+- The laptop's AMD 740M (ANGLE/D3D11) differs from SwiftShader on 141 hashes. There is no one "page layout":
+  each GPU lays the pillars out a little differently (here one pillar of 76).
+So the layout now comes from a GPU: `pillar-layout.html` runs the page's hash lines and writes the cells'
+hashes; `pillar-layout.json` (in git) is the laptop's, and `make-pillars.js --layout pillar-layout.json` uses
+it. The build matches it exactly (no pillar missing or extra). Remake it with
+`msedge --headless=new --dump-dom --virtual-time-budget=5000 file:///…/pillar-layout.html > layout.txt`
+(`--layout` also reads that output). `step8_pillars.py prune` deletes assets the manifest no longer lists.
 
 Frame rate with all of it (`fps.py lumen`, PIE, the walk's start, same as 2026-12-09): GPU **6.08 ms** (was 4.49),
 render thread 5.53, game thread 6.80, shown 59.99 fps (the cap). The 9 M Nanite triangles cost about 1.6 ms.
@@ -152,8 +169,9 @@ Views: a cluster `view.py 3950 -1000 30 180 18`; arm 05 arriving between two pil
 2. `step3_material.py`, `step4c_traveller.py`, `step5a_ideas.py`, `step5b_widget.py`, `step5c_logic.py`,
    `step5d_layout.py`, `step7_look.py`, `step6_save.py`. (`step5b` deletes and recreates the widget: rerun `step5c` and `step5d` after
    it.) `view.py x y h yaw pitch` places the editor camera; `fps.py <preset>` measures in PIE.
-3. P2: `node nooro/unreal/make-pillars.js C:/Nooro-UE/Nooro/Import/pillars`, then `step8_pillars.py materials`,
-   `meshes 0 12`, `12 25`, `25 36`, `36 41`, `41 61`, `61 67`, `67 81`, `parts`, `crownbp`, `place`, and `step6_save.py`.
+3. P2: `node nooro/unreal/make-pillars.js C:/Nooro-UE/Nooro/Import/pillars 0.5 --layout nooro/unreal/pillar-layout.json`,
+   then `step8_pillars.py materials`, `meshes 0 17`, `17 34`, `34 47`, `47 68`, `68 76`, `parts`, `crownbp`, `prune`,
+   `place`, and `step6_save.py`.
 
 The `.r16` importer in UE 5.8 reads a same-named `.json` beside it and needs `width`, `height` and `bpp`;
 `make-heightmap.js` now writes them.

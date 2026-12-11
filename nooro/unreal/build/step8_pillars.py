@@ -4,6 +4,7 @@
 #   py step8_pillars.py parts              arm meshes and the two crown shapes
 #   py step8_pillars.py crownbp            BP_NooroCrown (turns slowly)
 #   py step8_pillars.py place              actors in the level, folder Nooro/AccessPoints (replaces what is there)
+#   py step8_pillars.py prune              delete SM_AP / SM_APArm assets the manifest no longer lists
 # Ported from nooro/index.html (thought(), arm(), the pillar branch of the main shader). Seepage is left out.
 import sys, json, array, math; sys.path.insert(0, "C:/Nooro-UE/Nooro/Scripts")
 import unreal
@@ -249,6 +250,14 @@ def main():
     if MODE == "parts": return parts()
     if MODE == "crownbp": return crownbp()
     if MODE == "place": return place()
+    if MODE == "prune":
+        keep = {p["name"] for p in MAN["pillars"]} | {a["name"] for a in MAN["arms"]}
+        gone = []
+        for path in eal.list_assets(DST, recursive=False):
+            n = path.split("/")[-1].split(".")[0]
+            if (n.startswith("SM_AP_") or n.startswith("SM_APArm_")) and n not in keep:
+                eal.delete_asset(f"{DST}/{n}"); gone.append(n)
+        return {"deleted": gone}
     if MODE == "one":                                       # one pillar alone, to look at it (place replaces it)
         p = MAN["pillars"][int(sys.argv[2])]
         eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
