@@ -1,0 +1,34 @@
+{
+  "format": "nooro-results",
+  "version": 1,
+  "about": "The result grammar of the creation engine (nooro/CREATION-ENGINE.md, stage 2's data, read by stage 1's generator). A result is never a thing: it is a shape, a pattern on it, an arrangement, a scale, a forming order and a motion (Borges's Tlön: no nouns). Each slot reads its own band of the 64-bit seed ('bits': [first, count]); near inputs share most seed bits, so they share most slots. The kinds say what a term is. 'canon' is the forming order every scene keeps (CHROMA-SCENES-AND-GHOSTS.md: the big movement, soft shapes, moulds filled, strands for the moving parts); an order may leave steps out, never reorder them. hashSeed fixes the hyperplanes of the seed hash: changing it re-deals every result not yet found.",
+  "hashSeed": 20261210,
+  "canon": ["whole", "swirl", "lift", "sink", "soft", "moulds", "strands", "sift"],
+  "stages": {
+    "whole": "the form stands at once, as a memory does",
+    "swirl": "the big movement: the sand turns chroma and starts to turn",
+    "lift": "the largest mass lifts out of the dune",
+    "sink": "the largest hollow sinks and deepens",
+    "soft": "soft surrounding shapes rise around it",
+    "moulds": "a wind fills invisible moulds, each detail filling its own form",
+    "strands": "strands dig across the sand to the moving parts and become them",
+    "sift": "the details fade first, the form sifts back into grains"
+  },
+  "slots": {
+    "form": { "kind": "shape", "bits": [0, 5], "options": ["ring", "spiral", "column", "dome", "sheet", "bundle", "fan", "lattice", "shell", "braid", "cone", "arch", "disc", "ridge", "hollow", "knot"] },
+    "accent": { "kind": "pattern", "bits": [5, 5], "options": ["ripples", "rays", "concentric", "scatter", "seams", "scales", "threads", "beads", "cells", "folds", "bands", "stipple"] },
+    "arrangement": { "kind": "pattern", "bits": [10, 5], "options": ["alone", "pair", "three", "row", "circle", "nested", "scattered", "stacked", "mirrored", "spiralled"] },
+    "scale": { "kind": "pattern", "bits": [15, 4], "options": ["hand", "body", "tall", "vast"] },
+    "order": { "kind": "order", "bits": [19, 5], "options": [
+      { "id": "lifting", "stages": ["swirl", "lift", "soft", "moulds", "strands"] },
+      { "id": "sinking", "stages": ["swirl", "sink", "soft", "moulds", "strands"] },
+      { "id": "still-lifting", "stages": ["swirl", "lift", "soft", "moulds"] },
+      { "id": "still-sinking", "stages": ["swirl", "sink", "soft", "moulds"] },
+      { "id": "bare", "stages": ["swirl", "lift", "moulds"] },
+      { "id": "threaded", "stages": ["swirl", "soft", "strands"] },
+      { "id": "cast", "stages": ["swirl", "moulds"] },
+      { "id": "remembered", "stages": ["whole", "sift"] }] },
+    "motion": { "kind": "motion", "bits": [24, 5], "options": ["drift", "spin", "pulse", "breathe", "rise", "sink", "sway", "unfold", "coil", "scatter", "orbit", "flow", "hold", "ripple", "tremble", "wander"] },
+    "tint": { "kind": "pattern", "bits": [29, 5], "options": ["one-hue", "two-hues", "bands", "rising-gradient", "outward-gradient", "silver", "oil-film", "fading-edges"] }
+  }
+}

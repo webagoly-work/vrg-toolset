@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nooro · the land</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,500;1,300&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<!--
+  Nooro, the land as one cellular automaton (stage 1: bedrock and sand), seen from above.
+  One offline file: the rules (nooro/land/rules.js) are copied in below by nooro/land/build.js; WebGL2 fragment shaders
+  step a 512 x 512 grid in ping-pong integer textures. No libraries. See nooro/land/README.md.
+  COLOUR  night ink #05070d, starlight silver #dfe4ee, horizon ember #f0a56e (the realm's palette)
+  KEYS    Space run/pause · S one step · R reset · N new seed · Left/Right turn the wind · Up/Down wind strength
+-->
+<style>
+:root{color-scheme:dark;--ink:#dfe4ee;--dim:#9aa3b5;--line:rgba(205,215,235,.16);--glass:rgba(7,9,17,.56);--ember:#f0a56e}
+html,body{margin:0;height:100%;background:#05070d;color:var(--ink);overflow:hidden;font:300 14px Jost,system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1{position:fixed;left:22px;top:14px;margin:0;font:300 30px/1.1 "Cormorant Garamond",Georgia,serif;letter-spacing:.03em;color:#f3e7d3;text-shadow:0 0 22px rgba(240,165,110,.22);pointer-events:none}
+h1 small{display:block;font:300 12px Jost,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-top:4px}
+#panel{position:fixed;left:16px;bottom:16px;width:min(340px,calc(100vw - 32px));box-sizing:border-box;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:12px 14px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#panel .row{display:flex;align-items:center;gap:10px;min-height:34px}
+#panel label{flex:0 0 74px;color:var(--dim);font-size:12px;letter-spacing:.06em}
+#panel input[type=range]{flex:1;accent-color:var(--ember);min-width:0}
+#panel output{flex:0 0 38px;text-align:right;font-size:12px;color:var(--ink)}
+#arrow{display:inline-block;flex:0 0 18px;text-align:center;color:var(--ember);transition:transform .2s}
+#seed{flex:1;min-width:0;min-height:32px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);font:400 13px Jost,system-ui,sans-serif;padding:0 12px}
+button{font:400 13px Jost,system-ui,sans-serif;color:var(--ink);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:18px;min-height:34px;padding:0 13px;cursor:pointer}
+button:hover{background:rgba(255,255,255,.09)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+.btns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+#status{margin-top:8px;font-size:12px;color:var(--dim);letter-spacing:.03em;min-height:16px}
+#layers{margin-top:4px;font:italic 300 14px/1.35 "Cormorant Garamond",Georgia,serif;color:#9aa3b5}
+#layers b{font-weight:500;font-style:normal;color:#c9cfdb}
+#msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);max-width:30em;text-align:center;font:300 20px/1.4 "Cormorant Garamond",Georgia,serif;color:#c9cfdb}
+@media (max-width:600px){h1{font-size:24px}#panel{padding:10px 12px}}
+@media (prefers-reduced-motion:reduce){#arrow{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="land" aria-label="The land seen from above: bedrock and dunes of sand"></canvas>
+<h1>The land<small>Nooro · one cellular automaton</small></h1>
+<div id="panel" role="group" aria-label="The wind and the sand">
+  <div class="row"><label for="wind">wind</label><span id="arrow" aria-hidden="true">→</span><input id="wind" type="range" min="0" max="359" step="1" value="0"><output id="windO">0°</output></div>
+  <div class="row"><label for="hop">strength</label><input id="hop" type="range" min="1" max="10" step="1" value="5"><output id="hopO">5</output></div>
+  <div class="row"><label for="supply">sand supply</label><input id="supply" type="range" min="0" max="40" step="1" value="12" title="slabs of sand per cell; starts the land again"><output id="supplyO">12</output></div>
+  <div class="row"><label for="pace">pace</label><input id="pace" type="range" min="1" max="16" step="1" value="4" title="steps per frame"><output id="paceO">4</output></div>
+  <div class="row"><label for="seed">seed</label><input id="seed" type="number" min="0" max="4294967295" step="1" value="1"><button id="bNew" title="N">new</button></div>
+  <div class="btns"><button id="bRun" title="Space">pause</button><button id="bStep" title="S">step</button><button id="bReset" title="R">reset</button></div>
+  <div id="status" aria-live="off"></div>
+  <div id="layers"></div>
+</div>
+<div id="msg" hidden></div>
+<script>
+// <land-rules> copied from nooro/land/rules.js by nooro/land/build.js; edit rules.js, then run the build
+// Nooro, the land as one cellular automaton: the rules (stage 1, bedrock + sand).
+//
+// One module for both sides: nooro/land/index.html runs the rules on the GPU (the GLSL below, WebGL2 fragment
+// shaders over ping-pong integer textures) and nooro/land/test.js runs the same rules on the CPU in Node. Both use the
+// same integer state, the same integer hash and the same integer thresholds, so a GPU field and a CPU field of the same
+// seed, parameters and step count are equal cell for cell (the page's parity probe checks that).
+//
+// The page cannot load a second file (it stays one offline file), so nooro/land/build.js copies this module into
+// index.html between its markers; test.js fails when the copy is stale.
+//
+// Written from the papers, no code copied:
+//   Werner, B. T. (1995). Eolian dunes: computer simulations and attractor interpretation. Geology 23, 1107-1110.
+//     (slabs picked up, carried a fixed hop downwind, dropped with a higher probability on sand than on bare ground,
+//      always dropped in the lee shadow of a crest, then avalanched to the angle of repose)
+//   Paris, A., Peytavie, A., Guerin, E., Argudo, O., Galin, E. (2019). Desertscapes Simulation. CGF 38(7).
+//     (the layered cell: bedrock under sand, more layers above them)
+//   Toffoli, T., Margolus, N. (1987). Cellular Automata Machines. (partitioning the grid into disjoint blocks so a
+//     parallel update never lets two cells claim the same sand; here the blocks are pairs of neighbours)
+//   Wellons, C. (2018). "Prospecting for hash functions" (nullprogram.com): the lowbias32 integer mixer constants.
+//   gpu-io (A. Ghassaei) for the shape of a WebGL GPGPU loop (ping-pong textures, one pass per rule); no code taken.
+//
+// The parallel form of Werner's rule. Werner moves one random slab at a time; a fragment shader updates every cell at
+// once, so the rule is restated as a gather that cannot lose or invent sand:
+//   - Sand in flight is a per-cell count (carry). Every step all carried slabs move by the same integer hop vector,
+//     a translation of the torus, so each cell receives exactly the carry of one upwind cell: no two senders collide.
+//   - A cell that receives carry drops all of it when it lies in the lee shadow, else drops one slab with probability
+//     pSand (on sand) or pBare (on bare bedrock); the rest flies on next step.
+//   - A cell with sand, outside the shadow, lifts one slab with probability pErode into its carry.
+//   - Avalanching works on disjoint pairs of neighbours (a Margolus-style partition): in each sub-pass every cell
+//     belongs to exactly one pair along one direction; if the pair's drop is steeper than the angle of repose, sand
+//     moves from the high cell to the low one, just enough to bring it back. Eight sub-passes (4 directions x 2
+//     phases) make one cycle. Each move lowers the sum of squared heights, so settling always ends.
+// Mass (sand + carry) is conserved exactly; bedrock never changes in stage 1.
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.LandRules = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  // ---- the cell -------------------------------------------------------------------------------------------------
+  // One RGBA32I texel per cell, the same four ints in the CPU array: [bedrock, sand, carry, reserved].
+  // Heights are in slabs; one slab is SLAB cell widths tall (cell ~ 1 m, slab ~ 10 cm).
+  const CH = { bedrock: 0, sand: 1, carry: 2, reserved: 3 };
+
+  // The layers of section 3 of docs/research/2026-12-09_cellular-automata.md. Stage 1 runs bedrock and sand; the
+  // others are named stubs: documented, no state yet, their rule is "leave everything as it is".
+  const LAYERS = [
+    { id: 'bedrock', status: 'live', holds: 'height of old, settled ideas (slabs)', rule: 'fixed in stage 1; later slow wind abrasion (Desertscapes)', carries: 'the Strata' },
+    { id: 'sand', status: 'live', holds: 'height of current ideas (slabs), plus the slabs in flight (carry)', rule: 'Werner slabs downwind + angle of repose', carries: 'dunes, Drift, Sandfall' },
+    { id: 'chroma', status: 'stub', holds: 'colour state and cohesion of grains', rule: 'mass-conserving flow (Flow-Lenia); the water-like phase', carries: 'chroma sand, focus colour' },
+    { id: 'moisture', status: 'stub', holds: 'the forgotten-but-running layer', rule: 'slow upward diffusion (reaction-diffusion)', carries: 'Water Table, oases, the Shore' },
+    { id: 'attention', status: 'stub', holds: 'where the traveller has looked, decaying', rule: 'diffusion + decay; later steers the wind', carries: 'Attended Garden, Unwatched Field' },
+    { id: 'ash', status: 'stub', holds: 'burned ground and its recovery (heat / ash)', rule: 'forest-fire CA: burn, then regrow richer', carries: 'Ashfields, Fulgurite' },
+    { id: 'life', status: 'stub', holds: 'wisps, keepers, creatures as patterns', rule: 'Lenia / particle life', carries: 'wisps, the Keepers, Burrs' }
+  ];
+  // A stub's step: it takes the layer's state (none yet) and the land, and changes nothing.
+  const STUBS = {};
+  for (const l of LAYERS) if (l.status === 'stub') STUBS[l.id] = function stubStep(layerState) { return layerState; };
+
+  const DEFAULTS = {
+    windDeg: 0,        // the direction the wind blows toward, degrees clockwise from east on the map (y grows down)
+    hop: 5,            // wind strength: cells a slab travels per hop (Werner used a few cells)
+    supply: 12,        // sand supply: mean slabs of sand per cell at the start (applied at reset)
+    pErode: 0.2,       // chance per step that a sand cell outside the shadow lifts a slab (sets the pace only)
+    pSand: 0.6,        // chance a carried slab drops on sand (Werner: 0.6)
+    pBare: 0.4,        // chance it drops on bare bedrock (Werner: 0.4)
+    shadowDeg: 15,     // the lee shadow angle below a crest (Werner: 15 degrees)
+    shadowReach: 12,   // how many cells upwind the shadow test looks
+    reposeDeg: 33,     // the angle of repose of dry sand (30-34 degrees)
+    slab: 0.1,         // slab height in cell widths
+    cycles: 2          // avalanche cycles (8 sub-passes each) after every wind step
+  };
+  const MAX_REACH = 16; // the GLSL shadow arrays have this many entries
+
+  // ---- the hash: one integer mixer, the same in JS and GLSL -----------------------------------------------------
+  function mix32(x) {
+    x = x >>> 0;
+    x ^= x >>> 16; x = Math.imul(x, 0x7feb352d) >>> 0;
+    x ^= x >>> 15; x = Math.imul(x, 0x846ca68b) >>> 0;
+    x ^= x >>> 16;
+    return x >>> 0;
+  }
+  // salt: 1 = drop, 2 = lift, 3 = init
+  function hash(seed, step, idx, salt) {
+    return mix32((idx >>> 0) ^ mix32((step >>> 0) ^ mix32((seed >>> 0) ^ (Math.imul(salt, 0x9e3779b9) >>> 0))));
+  }
+  const threshold = p => p <= 0 ? 0 : p >= 1 ? 0xffffffff : Math.floor(p * 4294967296) >>> 0;
+
+  // ---- derived integers: everything a step needs, computed once in JS and handed to the GPU as uniforms ----------
+  function derive(params) {
+    const P = Object.assign({}, DEFAULTS, params || {});
+    const a = P.windDeg * Math.PI / 180, cx = Math.cos(a), cy = Math.sin(a);
+    const hop = Math.max(1, Math.round(P.hop));
+    let dx = Math.round(hop * cx), dy = Math.round(hop * cy);
+    if (dx === 0 && dy === 0) dx = cx >= 0 ? 1 : -1;
+    const reach = Math.max(1, Math.min(MAX_REACH, Math.round(P.shadowReach)));
+    const shadowSlope = Math.tan(P.shadowDeg * Math.PI / 180) / P.slab;   // slabs per cell of distance
+    const shadowOff = [], shadowThr = [];
+    for (let k = 1; k <= reach; k++) {
+      const ox = Math.round(k * cx), oy = Math.round(k * cy);
+      shadowOff.push([ox, oy]);
+      // in shadow when (upwind height - my height) > thr; the upwind cell is |off| cells away
+      shadowThr.push(Math.floor(Math.hypot(ox, oy) * shadowSlope));
+    }
+    const repose = Math.tan(P.reposeDeg * Math.PI / 180) / P.slab;
+    return {
+      P, hop: [dx, dy], reach, shadowOff, shadowThr,
+      thrOrth: Math.max(1, Math.floor(repose)),   // the steepest allowed drop to an edge neighbour, slabs (>= 1, or a pair could swap forever)
+      thrDiag: Math.max(1, Math.floor(repose * Math.SQRT2)), // to a corner neighbour
+      tErode: threshold(P.pErode), tSand: threshold(P.pSand), tBare: threshold(P.pBare),
+      cycles: Math.max(0, Math.round(P.cycles))
+    };
+  }
+  // the eight avalanche sub-passes of one cycle: [ex, ey, axis, phase]; axis 0 = parity of x, 1 = parity of y
+  const SUBPASSES = [];
+  for (const [ex, ey, axis] of [[1, 0, 0], [0, 1, 1], [1, 1, 0], [1, -1, 0]]) for (const ph of [0, 1]) SUBPASSES.push([ex, ey, axis, ph]);
+
+  // ---- the state ------------------------------------------------------------------------------------------------
+  function createState(w, h, seed) {
+    if (w % 2 || h % 2) throw new Error('the land needs an even width and height (the avalanche pairs wrap around)');
+    return { w, h, seed: seed >>> 0, step: 0, cells: new Int32Array(w * h * 4) };
+  }
+  const wrap = (v, n) => ((v % n) + n) % n;
+
+  // smooth value noise from the hash: lattice values every `scale` cells, smoothstep between them, wrapping at w/h
+  function valueNoise(seed, salt, x, y, scale, w, h) {
+    const gw = Math.max(1, Math.round(w / scale)), gh = Math.max(1, Math.round(h / scale));
+    const fx = x * gw / w, fy = y * gh / h, x0 = Math.floor(fx), y0 = Math.floor(fy);
+    const tx = fx - x0, ty = fy - y0, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+    const v = (i, j) => hash(seed, salt, wrap(j, gh) * gw + wrap(i, gw), 3) / 4294967296;
+    const a = v(x0, y0), b = v(x0 + 1, y0), c = v(x0, y0 + 1), d = v(x0 + 1, y0 + 1);
+    return (a + (b - a) * sx) + ((c + (d - c) * sx) - (a + (b - a) * sx)) * sy;
+  }
+
+  // The starting land of a seed: low bedrock relief and a patchy sand sheet with mean `supply` slabs.
+  // Only basic arithmetic (no Math.sin and the like), so every JS engine gives the same integers.
+  function init(w, h, seed, params) {
+    const P = Object.assign({}, DEFAULTS, params || {});
+    const s = createState(w, h, seed), c = s.cells, supply = Math.max(0, P.supply);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const rock = 26 * valueNoise(seed, 11, x, y, 128, w, h) + 10 * valueNoise(seed, 12, x, y, 40, w, h)
+        + 3 * valueNoise(seed, 13, x, y, 12, w, h);
+      const patch = valueNoise(seed, 21, x, y, 64, w, h) * 0.75 + valueNoise(seed, 22, x, y, 20, w, h) * 0.25;
+      const u = hash(seed, 23, y * w + x, 3) / 4294967296;
+      c[i] = Math.floor(rock);
+      c[i + 1] = Math.floor(supply * 2 * patch * (0.75 + 0.5 * u));
+      c[i + 2] = 0; c[i + 3] = 0;
+    }
+    return s;
+  }
+
+  // ---- the CPU step ---------------------------------------------------------------------------------------------
+  function inShadow(c, w, h, x, y, H, D) {
+    for (let k = 0; k < D.reach; k++) {
+      const j = (wrap(y - D.shadowOff[k][1], h) * w + wrap(x - D.shadowOff[k][0], w)) * 4;
+      if (c[j] + c[j + 1] - H > D.shadowThr[k]) return true;
+    }
+    return false;
+  }
+
+  // the wind pass: carry moves one hop, drops, lifts; a gather from the old field into a new one
+  function windPass(s, D) {
+    const { w, h } = s, c = s.cells, n = new Int32Array(c.length), [hx, hy] = D.hop;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4, idx = y * w + x;
+      const rock = c[i], sand = c[i + 1], H = rock + sand;
+      const cin = c[(wrap(y - hy, h) * w + wrap(x - hx, w)) * 4 + 2];
+      const shadow = inShadow(c, w, h, x, y, H, D);
+      let drop = 0;
+      if (cin > 0) {
+        if (shadow) drop = cin;
+        else if (hash(s.seed, s.step, idx, 1) < (sand > 0 ? D.tSand : D.tBare)) drop = 1;
+      }
+      let lift = 0;
+      if (sand > 0 && !shadow && hash(s.seed, s.step, idx, 2) < D.tErode) lift = 1;
+      n[i] = rock; n[i + 1] = sand - lift + drop; n[i + 2] = cin - drop + lift; n[i + 3] = c[i + 3];
+    }
+    s.cells = n;
+  }
+
+  // one avalanche sub-pass over disjoint pairs; returns how many slabs moved
+  function topplePass(s, D, sp) {
+    const { w, h } = s, c = s.cells, [ex, ey, axis, ph] = sp;
+    const T = ex !== 0 && ey !== 0 ? D.thrDiag : D.thrOrth;
+    let moved = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if ((((axis ? y : x) + ph) & 1) !== 0) continue;   // only the "a" cell of each pair acts
+      const a = (y * w + x) * 4, b = (wrap(y + ey, h) * w + wrap(x + ex, w)) * 4;
+      const m = pairMove(c[a], c[a + 1], c[b], c[b + 1], T);
+      if (m !== 0) { c[a + 1] -= m; c[b + 1] += m; moved += Math.abs(m); }
+    }
+    return moved;
+  }
+  // slabs moving from a to b (negative: from b to a); the GLSL below is the same function
+  function pairMove(ra, sa, rb, sb, T) {
+    const d = (ra + sa) - (rb + sb);
+    if (d > T && sa > 0) return Math.min((d - T + 1) >> 1, sa);
+    if (-d > T && sb > 0) return -Math.min((-d - T + 1) >> 1, sb);
+    return 0;
+  }
+
+  function avalanche(s, D, cycles) {
+    let moved = 0;
+    for (let k = 0; k < cycles; k++) for (const sp of SUBPASSES) moved += topplePass(s, D, sp);
+    return moved;
+  }
+
+  // one full step: wind, then the avalanche cycles; the step counter feeds the hash
+  function step(s, params, D) {
+    D = D || derive(params);
+    windPass(s, D);
+    avalanche(s, D, D.cycles);
+    s.step++;
+    return s;
+  }
+  // avalanche until nothing moves (or maxCycles); returns the cycles used
+  function settle(s, params, maxCycles) {
+    const D = derive(params);
+    for (let k = 1; k <= (maxCycles || 10000); k++) if (avalanche(s, D, 1) === 0) return k;
+    return -1;
+  }
+
+  // ---- measures -------------------------------------------------------------------------------------------------
+  function census(s) {
+    const c = s.cells; let rock = 0, sand = 0, carry = 0, bare = 0, maxSand = 0;
+    for (let i = 0; i < c.length; i += 4) {
+      rock += c[i]; sand += c[i + 1]; carry += c[i + 2];
+      if (c[i + 1] === 0) bare++;
+      if (c[i + 1] > maxSand) maxSand = c[i + 1];
+    }
+    return { rock, sand, carry, mass: sand + carry, bare, maxSand, cells: c.length / 4 };
+  }
+  // the worst excess over the angle of repose among neighbour pairs whose high cell still has sand (0 = settled)
+  function reposeExcess(s, params) {
+    const D = derive(params), { w, h } = s, c = s.cells; let worst = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (const [ex, ey] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+      const a = (y * w + x) * 4, b = (wrap(y + ey, h) * w + wrap(x + ex, w)) * 4;
+      const T = ex && ey ? D.thrDiag : D.thrOrth, d = c[a] + c[a + 1] - c[b] - c[b + 1];
+      if (d > T && c[a + 1] > 0) worst = Math.max(worst, d - T);
+      if (-d > T && c[b + 1] > 0) worst = Math.max(worst, -d - T);
+    }
+    return worst;
+  }
+
+  // ---- the GPU side: GLSL ES 3.00 for WebGL2 ----------------------------------------------------------------------
+  const GLSL_HASH = `
+uint mix32(uint x){ x^=x>>16u; x*=0x7feb352du; x^=x>>15u; x*=0x846ca68bu; x^=x>>16u; return x; }
+uint hash4(uint seed,uint stp,uint idx,uint salt){ return mix32(idx^mix32(stp^mix32(seed^(salt*0x9e3779b9u)))); }`;
+  const GLSL_FETCH = `
+uniform highp isampler2D uS; uniform ivec2 uN;
+ivec4 cell(ivec2 p){ return texelFetch(uS,(p+uN*8)%uN,0); }`;
+  const VERT = `#version 300 es
+in vec2 aP; void main(){ gl_Position=vec4(aP,0.,1.); }`;
+  const FRAG_WIND = `#version 300 es
+precision highp float; precision highp int;
+${GLSL_FETCH}${GLSL_HASH}
+uniform uint uSeed, uStep, uTErode, uTSand, uTBare;
+uniform ivec2 uHop; uniform int uReach;
+uniform ivec2 uShOff[${MAX_REACH}]; uniform int uShThr[${MAX_REACH}];
+out ivec4 o;
+void main(){
+  ivec2 p=ivec2(gl_FragCoord.xy); ivec4 c=cell(p); int H=c.x+c.y;
+  uint idx=uint(p.y*uN.x+p.x);
+  int cin=cell(p-uHop).z;
+  bool shadow=false;
+  for(int k=0;k<${MAX_REACH};k++){ if(k>=uReach) break; ivec4 u=cell(p-uShOff[k]); if(u.x+u.y-H>uShThr[k]){ shadow=true; break; } }
+  int drop=0;
+  if(cin>0){ if(shadow) drop=cin; else if(hash4(uSeed,uStep,idx,1u)<(c.y>0?uTSand:uTBare)) drop=1; }
+  int lift=0;
+  if(c.y>0 && !shadow && hash4(uSeed,uStep,idx,2u)<uTErode) lift=1;
+  o=ivec4(c.x, c.y-lift+drop, cin-drop+lift, c.w);
+}`;
+  const FRAG_TOPPLE = `#version 300 es
+precision highp float; precision highp int;
+${GLSL_FETCH}
+uniform ivec2 uE; uniform int uAxis, uPhase, uT;
+out ivec4 o;
+int pairMove(ivec4 a, ivec4 b){
+  int d=(a.x+a.y)-(b.x+b.y);
+  if(d>uT && a.y>0) return min((d-uT+1)>>1, a.y);
+  if(-d>uT && b.y>0) return -min((-d-uT+1)>>1, b.y);
+  return 0;
+}
+void main(){
+  ivec2 p=ivec2(gl_FragCoord.xy); ivec4 c=cell(p);
+  int q=(uAxis==0?p.x:p.y)+uPhase;
+  if((q&1)==0){ int m=pairMove(c,cell(p+uE)); c.y-=m; }
+  else        { int m=pairMove(cell(p-uE),c); c.y+=m; }
+  o=c;
+}`;
+
+  return {
+    CH, LAYERS, STUBS, DEFAULTS, MAX_REACH, SUBPASSES,
+    mix32, hash, threshold, derive, createState, init, valueNoise,
+    windPass, topplePass, pairMove, avalanche, step, settle, census, reposeExcess,
+    GLSL: { VERT, FRAG_WIND, FRAG_TOPPLE, HASH: GLSL_HASH, FETCH: GLSL_FETCH }
+  };
+});
+// </land-rules>
+</script>
+<script>
+'use strict';
+(function () {
+  const R = self.LandRules, N = 512;
+  const $ = id => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const ui = { wind: $('wind'), hop: $('hop'), supply: $('supply'), pace: $('pace'), seed: $('seed') };
+  for (const k of ['wind', 'hop', 'supply', 'pace', 'seed']) if (q.has(k)) ui[k].value = q.get(k);
+  let running = !(reduce || q.has('paused'));
+
+  $('layers').innerHTML = R.LAYERS.map(l => l.status === 'live' ? '<b>' + l.id + '</b>' : l.id).join(' · ') +
+    '<br>the last five are asleep: named, not yet running';
+
+  const fail = t => { const m = $('msg'); m.textContent = t; m.hidden = false; $('panel').hidden = true; };
+  const cv = $('land'), gl = cv.getContext('webgl2', { antialias: false, alpha: false });
+  if (!gl) { fail('The land needs WebGL2, which this browser does not offer.'); return; }
+
+  // ---- programs ------------------------------------------------------------------------------------------------
+  function program(fs) {
+    const p = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, R.GLSL.VERT], [gl.FRAGMENT_SHADER, fs]]) {
+      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      gl.attachShader(p, s);
+    }
+    gl.bindAttribLocation(p, 0, 'aP'); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) { const name = gl.getActiveUniform(p, i).name.replace(/\[0\]$/, ''); u[name] = gl.getUniformLocation(p, name); }
+    return { p, u };
+  }
+  // the view: bedrock and sand lit by a low ember sun, carried sand as faint sparks
+  const FRAG_DRAW = `#version 300 es
+precision highp float; precision highp int;
+${R.GLSL.FETCH}
+uniform vec4 uRect; uniform float uSlab, uSparks;
+out vec4 o;
+const vec3 INK=vec3(.020,.027,.051), SILVER=vec3(.875,.894,.933), EMBER=vec3(.941,.647,.431);
+vec4 bil(vec2 g){ vec2 f=g-.5, i=floor(f), t=f-i; ivec2 a=ivec2(i);
+  vec4 c00=vec4(cell(a)), c10=vec4(cell(a+ivec2(1,0))), c01=vec4(cell(a+ivec2(0,1))), c11=vec4(cell(a+ivec2(1,1)));
+  return mix(mix(c00,c10,t.x),mix(c01,c11,t.x),t.y); }
+float H(vec2 g){ vec4 c=bil(g); return (c.x+c.y)*uSlab; }
+void main(){
+  vec2 uv=(gl_FragCoord.xy-uRect.xy)/uRect.zw;
+  vec2 e=min(uv,1.-uv); float edge=smoothstep(0.,.035,min(e.x,e.y));
+  if(edge<=0.){ o=vec4(INK,1.); return; }
+  vec2 g=vec2(uv.x,1.-uv.y)*vec2(uN);                        // grid y grows down the screen
+  vec4 c=bil(g);
+  float hx=H(g+vec2(1,0))-H(g-vec2(1,0)), hy=H(g+vec2(0,1))-H(g-vec2(0,1));
+  vec3 n=normalize(vec3(-hx*.75,-hy*.75,1.));
+  vec3 L=normalize(vec3(-.62,-.48,.42));                     // the sun low in the upper left, grid coordinates
+  float lit=max(dot(n,L),0.);
+  float band=fract(c.x/7.);
+  vec3 rock=mix(vec3(.085,.095,.135),vec3(.15,.14,.19),smoothstep(.35,.65,band)*.6);
+  vec3 sand=mix(vec3(.55,.57,.64),SILVER*.86,smoothstep(4.,40.,c.y));
+  float cover=smoothstep(.2,2.5,c.y);
+  vec3 alb=mix(rock,sand,cover);
+  float glance=pow(lit,3.);                                   // faces turned full to the sun take the ember
+  vec3 col=alb*(vec3(.15,.17,.26)+lit*mix(SILVER,EMBER,.3+.4*glance)*1.08);
+  col=mix(INK,col,.92);
+  col+=EMBER*uSparks*smoothstep(0.,3.,c.z)*.30;
+  o=vec4(mix(INK,col,edge),1.);
+}`;
+  let P;
+  try { P = { wind: program(R.GLSL.FRAG_WIND), topple: program(R.GLSL.FRAG_TOPPLE), draw: program(FRAG_DRAW) }; }
+  catch (e) { fail('The land could not start its shaders: ' + e.message); return; }
+  const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+  // ---- state: two RGBA32I textures, ping-pong ----------------------------------------------------------------------
+  const tex = [], fb = [];
+  for (let i = 0; i < 2; i++) {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32I, N, N);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+    const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { fail('This GPU cannot draw into integer textures, which the land needs.'); return; }
+    tex.push(t); fb.push(f);
+  }
+  let cur = 0, stepN = 0, seed = 0, D = null, census = null;
+
+  const params = () => ({ windDeg: +ui.wind.value, hop: +ui.hop.value, supply: +ui.supply.value });
+  function upload(state) {
+    gl.bindTexture(gl.TEXTURE_2D, tex[cur]);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, N, N, gl.RGBA_INTEGER, gl.INT, state.cells);
+  }
+  function reset() {
+    seed = (Math.floor(+ui.seed.value) || 0) >>> 0; ui.seed.value = seed;
+    D = R.derive(params()); stepN = 0;
+    const s = R.init(N, N, seed, params()); upload(s); census = R.census(s);
+    show();
+  }
+  function pass(prog, set) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb[1 - cur]); gl.viewport(0, 0, N, N);
+    gl.useProgram(prog.p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[cur]);
+    gl.uniform1i(prog.u.uS, 0); gl.uniform2i(prog.u.uN, N, N);
+    set(prog.u);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    cur = 1 - cur;
+  }
+  // one step on the GPU: the same order as R.step (wind, then the avalanche cycles), the same integers
+  function gpuStep() {
+    const shOff = new Int32Array(R.MAX_REACH * 2), shThr = new Int32Array(R.MAX_REACH);
+    D.shadowOff.forEach((o, k) => { shOff[2 * k] = o[0]; shOff[2 * k + 1] = o[1]; shThr[k] = D.shadowThr[k]; });
+    pass(P.wind, u => {
+      gl.uniform1ui(u.uSeed, seed); gl.uniform1ui(u.uStep, stepN >>> 0);
+      gl.uniform1ui(u.uTErode, D.tErode); gl.uniform1ui(u.uTSand, D.tSand); gl.uniform1ui(u.uTBare, D.tBare);
+      gl.uniform2i(u.uHop, D.hop[0], D.hop[1]); gl.uniform1i(u.uReach, D.reach);
+      gl.uniform2iv(u.uShOff, shOff); gl.uniform1iv(u.uShThr, shThr);
+    });
+    for (let k = 0; k < D.cycles; k++) for (const [ex, ey, axis, ph] of R.SUBPASSES) pass(P.topple, u => {
+      gl.uniform2i(u.uE, ex, ey); gl.uniform1i(u.uAxis, axis); gl.uniform1i(u.uPhase, ph);
+      gl.uniform1i(u.uT, ex && ey ? D.thrDiag : D.thrOrth);
+    });
+    stepN++;
+  }
+  function readback() {
+    const a = new Int32Array(N * N * 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb[cur]);
+    gl.readPixels(0, 0, N, N, gl.RGBA_INTEGER, gl.INT, a);
+    return a;
+  }
+  function measure() { census = R.census({ cells: readback() }); }
+
+  // ---- drawing ---------------------------------------------------------------------------------------------------
+  function size() {
+    const d = Math.min(devicePixelRatio || 1, 2), w = Math.round(innerWidth * d), h = Math.round(innerHeight * d);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  }
+  // where the land square goes: beside the panel, above it, or (when both are cramped) the middle of the window
+  function place() {
+    const W = innerWidth, H = innerHeight, pr = $('panel').getBoundingClientRect(), tb = document.querySelector('h1').getBoundingClientRect().bottom;
+    const box = (x0, y0, x1, y1) => { const s = Math.max(0, Math.min(x1 - x0, y1 - y0)) * .96; return { s, x: (x0 + x1 - s) / 2, y: (y0 + y1 - s) / 2 }; };
+    const whole = box(0, 0, W, H), beside = box(pr.right + 8, 8, W - 8, H - 8), above = box(8, tb + 8, W - 8, pr.top - 8);
+    const best = beside.s >= above.s ? beside : above;
+    return best.s >= whole.s * .6 ? best : whole;
+  }
+  function draw() {
+    size();
+    const w = cv.width, h = cv.height, d = w / innerWidth, r = place();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
+    gl.useProgram(P.draw.p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[cur]);
+    gl.uniform1i(P.draw.u.uS, 0); gl.uniform2i(P.draw.u.uN, N, N);
+    gl.uniform4f(P.draw.u.uRect, r.x * d, h - (r.y + r.s) * d, r.s * d, r.s * d);   // GL counts y from the bottom
+    gl.uniform1f(P.draw.u.uSlab, R.DEFAULTS.slab * 1.6);
+    gl.uniform1f(P.draw.u.uSparks, reduce ? 0 : 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  function show() {
+    $('windO').value = ui.wind.value + '°'; $('hopO').value = ui.hop.value;
+    $('supplyO').value = ui.supply.value; $('paceO').value = ui.pace.value;
+    $('arrow').style.transform = 'rotate(' + ui.wind.value + 'deg)';
+    $('bRun').textContent = running ? 'pause' : 'run';
+    const k = census;
+    $('status').textContent = 'step ' + stepN + (k ? ' · sand ' + k.mass.toLocaleString('en') + ' slabs, ' +
+      (100 * k.carry / Math.max(1, k.mass)).toFixed(1) + '% in flight · ' + Math.round(100 * k.bare / k.cells) + '% bare' : '') +
+      (running ? '' : ' · paused, Space to run');
+  }
+
+  // ---- the loop ----------------------------------------------------------------------------------------------------
+  let lastMeasure = 0;
+  function frame(t) {
+    if (running) {
+      for (let i = 0; i < +ui.pace.value; i++) gpuStep();
+      if (t - lastMeasure > 2000) { measure(); lastMeasure = t; }
+      show();
+    }
+    draw();
+    requestAnimationFrame(frame);
+  }
+
+  // ---- controls ----------------------------------------------------------------------------------------------------
+  const setWind = () => { D = R.derive(params()); show(); };
+  ui.wind.addEventListener('input', setWind); ui.hop.addEventListener('input', setWind);
+  ui.pace.addEventListener('input', show);
+  ui.supply.addEventListener('change', reset); ui.supply.addEventListener('input', show);
+  ui.seed.addEventListener('change', reset);
+  const newSeed = () => { ui.seed.value = (Math.random() * 4294967296) >>> 0; reset(); };
+  const toggle = () => { running = !running; show(); };
+  const one = () => { running = false; gpuStep(); measure(); show(); };
+  $('bNew').onclick = newSeed; $('bRun').onclick = toggle; $('bStep').onclick = one; $('bReset').onclick = reset;
+  // keys: K is the Akashic Records' in the realm, so it is left alone here too
+  addEventListener('keydown', e => {
+    const k = e.key, t = e.target || {};
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (t.tagName === 'INPUT' && t.type !== 'range') return;                       // typing a seed
+    if (t.type === 'range' && /^Arrow/.test(k)) return;                           // a focused slider moves itself
+    if (t.tagName === 'BUTTON' && (k === ' ' || k === 'Enter')) return;           // a focused button clicks itself
+    if (k === ' ') toggle();
+    else if (k === 's' || k === 'S') one();
+    else if (k === 'r' || k === 'R') reset();
+    else if (k === 'n' || k === 'N') newSeed();
+    else if (k === 'ArrowLeft' || k === 'ArrowRight') { ui.wind.value = (+ui.wind.value + (k === 'ArrowLeft' ? 345 : 15)) % 360; setWind(); }
+    else if (k === 'ArrowUp' || k === 'ArrowDown') { ui.hop.value = Math.max(1, Math.min(10, +ui.hop.value + (k === 'ArrowUp' ? 1 : -1))); setWind(); }
+    else return;
+    e.preventDefault();
+  });
+
+  // ---- a probe for tests: the GPU field against the CPU rules -------------------------------------------------------
+  self.__land = {
+    N, get step() { return stepN; }, readback, census: () => (measure(), census), rect: () => place(),
+    pause() { running = false; show(); },
+    // reset to a seed, run n steps on the GPU and on the CPU, compare every int of every cell
+    parity(n, s) {
+      running = false;
+      if (s !== undefined) ui.seed.value = s;
+      reset();
+      for (let i = 0; i < n; i++) gpuStep();
+      const g = readback(), c = R.init(N, N, seed, params());
+      for (let i = 0; i < n; i++) R.step(c, params(), D);
+      let diff = 0, first = -1;
+      for (let i = 0; i < g.length; i++) if (g[i] !== c.cells[i]) { diff++; if (first < 0) first = i; }
+      draw(); show();
+      return { steps: n, seed, cells: N * N, diff, first, gpu: R.census({ cells: g }), cpu: R.census(c) };
+    }
+  };
+
+  reset();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

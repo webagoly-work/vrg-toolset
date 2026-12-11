@@ -1,0 +1,2593 @@
+{
+ "format": "nooro-creation-fixtures",
+ "version": 1,
+ "about": "Reference values from nooro/creation for the Unreal port (nooro/unreal/SETUP.md, E4). Made by nooro/unreal/make-fixtures.js; do not edit by hand.",
+ "sources": {
+  "gestures.json": "d9131ceb48fe7d2612e282d3e11b18540d8b5b37b893ebe5be9ef178ba0c066a",
+  "lexicon.json": "2bf288538029b197141d74cff2a6b7f6a677be7ddada4312966811584dcf4a3e",
+  "results.json": "5faf220d5301886d28445cc0e7b37dd5efd856a09db8a3cfe9bcbd6690b37bbc",
+  "gesture.js": "4fdc080479c4dc2a3b8efd29ed4a669f836c67293a8aeb9d7b7a1fda3d70e52f",
+  "words.js": "1ae67813613d4ce88e27345e7acc827c2d09292fd755dc394da1accbf9f31b4e",
+  "generator.js": "25b9e12697d6eff1da7e55bd296903cf58429df519e0bbbcf135b451a08b86e8"
+ },
+ "tolerance": {
+  "score": 1e-9,
+  "note": "seeds, keys and slots must match exactly; recognition scores within this"
+ },
+ "casts": [
+  {
+   "steps": [
+    {
+     "gesture": "spiral",
+     "dir": "-",
+     "sense": "cw",
+     "firm": "firm",
+     "pace": "slow"
+    },
+    {
+     "words": "slow river"
+    }
+   ],
+   "result": {
+    "key": "s:spiral.-.cw.firm.slow;w:river,slow",
+    "seed": "c46c4090730e10a7",
+    "grammar": 1,
+    "form": "dome",
+    "accent": "rays",
+    "arrangement": "pair",
+    "scale": "vast",
+    "order": {
+     "id": "lifting",
+     "stages": [
+      "swirl",
+      "lift",
+      "soft",
+      "moulds",
+      "strands"
+     ]
+    },
+    "motion": "scatter",
+    "tint": "one-hue",
+    "cohesion": 0.85,
+    "tempo": "slow",
+    "dir": "-",
+    "variant": 268,
+    "miss": false
+   }
+  },
+  {
+   "steps": [
+    {
+     "gesture": "line",
+     "dir": "e",
+     "sense": "-",
+     "firm": "even",
+     "pace": "even"
+    }
+   ],
+   "result": {
+    "key": "s:line.e.-.even.even;w:",
+    "seed": "0720afb2f656bde3",
+    "grammar": 1,
+    "form": "spiral",
+    "accent": null,
+    "arrangement": "circle",
+    "scale": "vast",
+    "order": {
+     "id": "still-lifting",
+     "stages": [
+      "swirl",
+      "lift",
+      "soft",
+      "moulds"
+     ]
+    },
+    "motion": "flow",
+    "tint": "silver",
+    "cohesion": 0.55,
+    "tempo": "even",
+    "dir": "e",
+    "variant": 370,
+    "miss": false
+   }
+  },
+  {
+   "steps": [
+    {
+     "gesture": "arc",
+     "dir": "n",
+     "sense": "ccw",
+     "firm": "loose",
+     "pace": "fast"
+    }
+   ],
+   "result": {
+    "key": "s:arc.n.ccw.loose.fast;w:",
+    "seed": "b2bdb7edf16fbd7e",
+    "grammar": 1,
+    "form": "knot",
+    "accent": null,
+    "arrangement": "circle",
+    "scale": "vast",
+    "order": {
+     "id": "still-sinking",
+     "stages": [
+      "swirl",
+      "sink",
+      "soft",
+      "moulds"
+     ]
+    },
+    "motion": "coil",
+    "tint": "rising-gradient",
+    "cohesion": 0.25,
+    "tempo": "quick",
+    "dir": "n",
+    "variant": 889,
+    "miss": false
+   }
+  },
+  {
+   "steps": [
+    {
+     "gesture": "ring",
+     "dir": "-",
+     "sense": "cw",
+     "firm": "firm",
+     "pace": "even"
+    }
+   ],
+   "result": {
+    "key": "s:ring.-.cw.firm.even;w:",
+    "seed": "0da459026e7a25b6",
+    "grammar": 1,
+    "form": "arch",
+    "accent": null,
+    "arrangement": "three",
+    "scale": "body",
+    "order": {
+     "id": "still-sinking",
+     "stages": [
+      "swirl",
+      "sink",
+      "soft",
+      "moulds"
+     ]
+    },
+    "motion": "unfold",
+    "tint": "outward-gradient",
+    "cohesion": 0.85,
+    "tempo": "even",
+    "dir": "-",
+    "variant": 467,
+    "miss": false
+   }
+  },
+  {
+   "steps": [
+    {
+     "gesture": "ring",
+     "dir": "-",
+     "sense": "ccw",
+     "firm": "firm",
+     "pace": "even"
+    }
+   ],
+   "result": {
+    "key": "s:ring.-.ccw.firm.even;w:",
+    "seed": "0da459026e7a25b6",
+    "grammar": 1,
+    "form": "arch",
+    "accent": null,
+    "arrangement": "three",
+    "scale": "body",
+    "order": {
+     "id": "still-sinking",
+     "stages": [
+      "swirl",
+      "sink",
+      "soft",
+      "moulds"
+     ]
+    },
+    "motion": "unfold",
+    "tint": "outward-gradient",
+    "cohesion": 0.85,
+    "tempo": "even",
+    "dir": "-",
+    "variant": 970,
+    "miss": false
+   }
+  },
+  {
+   "steps": [
+    {
+     "gesture": "zigzag",
+     "dir": "ne",
+     "sense": "-",
+     "firm": "even",
+     "pace": "fast"
+    }
+   ],
+   "result": {
+    "key": "s:zigzag.ne.-.even.fast;w:",
+    "seed": "1bb12deada52886d",
+    "grammar": 1,
+    "form": "fan",
+    "accent": null,
+    "arrangement": "alone",
+    "scale": "body",
+    "order": {
+     "id": "still-lifting",
+     "stages": [
+      "swirl",
+      "lift",
+      "soft",
+      "moulds"
+     ]
+    },
+    "motion": "ripple",
+    "tint": "silver",
+    "cohesion": 0.55,
+    "tempo": "quick",
+    "dir": "ne",
+    "variant": 4,
+    "miss": false
+   }
+  },
+  {
+   "steps": [
+    {
+     "gesture": "wave",
+     "dir": "w",
+     "sense": "-",
+     "firm": "loose",
+     "pace": "slow"
+    }
+   ],
+   "result": {
+    "key": "s:wave.w.-.loose.slow;w:",
+    "seed": "bcbc3e6c7cb0d68f",
+    "grammar": 1,
+    "form": "lattice",
+    "accent": null,
+    "arrangement": "scattered",
+    "scale": "hand",
+    "order": {
+     "id": "threaded",
+     "stages": [
+      "swirl",
+      "soft",
+      "strands"
+     ]
+    },
+    "motion": "tremble",
+    "tint": "one-hue",
+    "cohesion": 0.25,
+    "tempo": "slow",
+    "dir": "w",
+    "variant": 618,
+    "miss": false
+   }
+  },
+  {
+   "steps": [
+    {
+     "gesture": "point",
+     "dir": "-",
+     "sense": "-",
+     "firm": "firm",
+     "pace": "even"
+    }
+   ],
+   "result": {
+    "key": "s:point.-.-.firm.even;w:",
+    "seed": "ee0f2ba4a9a5cd9f",
+    "grammar": 1,
+    "form": "knot",
+    "accent": null,
+    "arrangement": "nested",
+    "scale": "tall",
+    "order": {
+     "id": "threaded",
+     "stages": [
+      "swirl",
+      "soft",
+      "strands"
+     ]
+    },
+    "motion": "rise",
+    "tint": "two-hues",
+    "cohesion": 0.85,
+    "tempo": "even",
+    "dir": "-",
+    "variant": 302,
+    "miss": false
+   }
+  },
+  {
+   "steps": [
+    {
+     "gesture": "line",
+     "dir": "e",
+     "sense": "-",
+     "firm": "even",
+     "pace": "even"
+    },
+    {
+     "gesture": "ring",
+     "dir": "-",
+     "sense": "cw",
+     "firm": "firm",
+     "pace": "even"
+    }
+   ],
+   "result": {
+    "key": "s:line.e.-.even.even|ring.-.cw.firm.even;w:",
+    "seed": "233b3fb28626ab67",
+    "grammar": 1,
+    "form": "dome",
+    "accent": "bands",
+    "arrangement": "row",
+    "scale": "vast",
+    "order": {
+     "id": "sinking",
+     "stages": [
+      "swirl",
+      "sink",
+      "soft",
+      "moulds",
+      "strands"
+     ]
+    },
+    "motion": "breathe",
+    "tint": "silver",
+    "cohesion": 0.7,
+    "tempo": "even",
+    "dir": "e",
+    "variant": 493,
+    "miss": false
+   }
+  },
+  {
+   "steps": [
+    {
+     "gesture": "ring",
+     "dir": "-",
+     "sense": "cw",
+     "firm": "firm",
+     "pace": "even"
+    },
+    {
+     "gesture": "line",
+     "dir": "e",
+     "sense": "-",
+     "firm": "even",
+     "pace": "even"
+    }
+   ],
+   "result": {
+    "key": "s:ring.-.cw.firm.even|line.e.-.even.even;w:",
+    "seed": "08a269806ef643b3",
+    "grammar": 1,
+    "form": "braid",
+    "accent": "bands",
+    "arrangement": "nested",
+    "scale": "vast",
+    "order": {
+     "id": "remembered",
+     "stages": [
+      "whole",
+      "sift"
+     ]
+    },
+    "motion": "unfold",
+    "tint": "one-hue",
+    "cohesion": 0.7,
+    "tempo": "even",
+    "dir": "e",
+    "variant": 859,
+    "miss": false
+   }
+  },
+  {
+   "steps": [
+    {
+     "words": "river"
+    }
+   ],
+   "result": {
+    "key": "s:;w:river",
+    "seed": "ec74f6f3537af467",
+    "grammar": 1,
+    "form": "dome",
+    "accent": null,
+    "arrangement": "spiralled",
+    "scale": "body",
+    "order": {
+     "id": "still-sinking",
+     "stages": [
+      "swirl",
+      "sink",
+      "soft",
+      "moulds"
+     ]
+    },
+    "motion": "scatter",
+    "tint": "oil-film",
+    "cohesion": 0.55,
+    "tempo": "even",
+    "dir": "-",
+    "variant": 762,
+    "miss": false
+   }
+  },
+  {
+   "steps": [
+    {
+     "words": "Rivers"
+    }
+   ],
+   "result": {
+    "key": "s:;w:river",
+    "seed": "ec74f6f3537af467",
+    "grammar": 1,
+    "form": "dome",
+    "accent": null,
+    "arrangement": "spiralled",
+    "scale": "body",
+    "order": {
+     "id": "still-sinking",
+     "stages": [
+      "swirl",
+      "sink",
+      "soft",
+      "moulds"
+     ]
+    },
+    "motion": "scatter",
+    "tint": "oil-film",
+    "cohesion": 0.55,
+    "tempo": "even",
+    "dir": "-",
+    "variant": 762,
+    "miss": false
+   }
+  },
+  {
+   "steps": [
+    {
+     "words": "quiet stone"
+    }
+   ],
+   "result": {
+    "key": "s:;w:quiet,stone",
+    "seed": "b1938962bff17030",
+    "grammar": 1,
+    "form": "shell",
+    "accent": "ripples",
+    "arrangement": "mirrored",
+    "scale": "hand",
+    "order": {
+     "id": "remembered",
+     "stages": [
+      "whole",
+      "sift"
+     ]
+    },
+    "motion": "wander",
+    "tint": "silver",
+    "cohesion": 0.55,
+    "tempo": "even",
+    "dir": "-",
+    "variant": 569,
+    "miss": false
+   }
+  },
+  {
+   "steps": [
+    {
+     "words": "stone quiet"
+    }
+   ],
+   "result": {
+    "key": "s:;w:quiet,stone",
+    "seed": "b1938962bff17030",
+    "grammar": 1,
+    "form": "shell",
+    "accent": "ripples",
+    "arrangement": "mirrored",
+    "scale": "hand",
+    "order": {
+     "id": "remembered",
+     "stages": [
+      "whole",
+      "sift"
+     ]
+    },
+    "motion": "wander",
+    "tint": "silver",
+    "cohesion": 0.55,
+    "tempo": "even",
+    "dir": "-",
+    "variant": 569,
+    "miss": false
+   }
+  },
+  {
+   "steps": [
+    {
+     "words": "glimmerwick"
+    }
+   ],
+   "result": {
+    "key": "s:;w:glimmerwick",
+    "seed": "26ff1cdd73ef68fd",
+    "grammar": 1,
+    "form": "hollow",
+    "accent": null,
+    "arrangement": "mirrored",
+    "scale": "vast",
+    "order": {
+     "id": "remembered",
+     "stages": [
+      "whole",
+      "sift"
+     ]
+    },
+    "motion": "scatter",
+    "tint": "bands",
+    "cohesion": 0.55,
+    "tempo": "even",
+    "dir": "-",
+    "variant": 181,
+    "miss": false
+   }
+  },
+  {
+   "steps": [
+    {
+     "gesture": "wave",
+     "dir": "s",
+     "sense": "-",
+     "firm": "even",
+     "pace": "slow"
+    },
+    {
+     "words": "the sea remembers"
+    }
+   ],
+   "result": {
+    "key": "s:wave.s.-.even.slow;w:remember,sea",
+    "seed": "ce78326d3490d287",
+    "grammar": 1,
+    "form": "dome",
+    "accent": "beads",
+    "arrangement": "scattered",
+    "scale": "hand",
+    "order": {
+     "id": "bare",
+     "stages": [
+      "swirl",
+      "lift",
+      "moulds"
+     ]
+    },
+    "motion": "orbit",
+    "tint": "bands",
+    "cohesion": 0.55,
+    "tempo": "slow",
+    "dir": "s",
+    "variant": 6,
+    "miss": false
+   }
+  }
+ ],
+ "words": [
+  {
+   "input": "river",
+   "lemma": "river",
+   "known": true,
+   "tags": [
+    "water",
+    "flow",
+    "line",
+    "wander"
+   ],
+   "vec": [
+    0,
+    0,
+    0,
+    0.5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.5,
+    0,
+    0,
+    0,
+    0.5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "input": "Rivers",
+   "lemma": "river",
+   "known": true,
+   "tags": [
+    "water",
+    "flow",
+    "line",
+    "wander"
+   ],
+   "vec": [
+    0,
+    0,
+    0,
+    0.5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.5,
+    0,
+    0,
+    0,
+    0.5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "input": "stone",
+   "lemma": "stone",
+   "known": true,
+   "tags": [
+    "earth",
+    "hard",
+    "heavy",
+    "still",
+    "thing"
+   ],
+   "vec": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.49446817643414875,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.49446817643414875,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.49446817643414875,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.49446817643414875,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.14834045293024462
+   ]
+  },
+  {
+   "input": "quiet",
+   "lemma": "quiet",
+   "known": true,
+   "tags": [
+    "quiet"
+   ],
+   "vec": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "input": "slowly",
+   "lemma": "slow",
+   "known": true,
+   "tags": [
+    "slow"
+   ],
+   "vec": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "input": "light",
+   "lemma": "light",
+   "known": true,
+   "tags": [
+    "bright",
+    "spread",
+    "sky"
+   ],
+   "vec": [
+    0,
+    0,
+    0,
+    0,
+    0.5773502691896258,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.5773502691896258,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.5773502691896258,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "input": "falling",
+   "lemma": "fall",
+   "known": true,
+   "tags": [
+    "fall"
+   ],
+   "vec": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "input": "glimmerwick",
+   "lemma": "glimmerwick",
+   "known": false,
+   "tags": [
+    "join",
+    "fall"
+   ],
+   "vec": [
+    0,
+    0.2357022603955158,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.2357022603955158,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "input": "tree",
+   "lemma": "tree",
+   "known": true,
+   "tags": [
+    "life",
+    "grow",
+    "tall",
+    "branch",
+    "thing"
+   ],
+   "vec": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.49446817643414875,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.49446817643414875,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.49446817643414875,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.49446817643414875,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.14834045293024462
+   ]
+  },
+  {
+   "input": "whisper",
+   "lemma": "whisper",
+   "known": true,
+   "tags": [
+    "sound",
+    "quiet",
+    "soft"
+   ],
+   "vec": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.5773502691896258,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.5773502691896258,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.5773502691896258,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "input": "ocean",
+   "lemma": "ocean",
+   "known": true,
+   "tags": [
+    "water",
+    "wave",
+    "deep",
+    "big"
+   ],
+   "vec": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.5,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "input": "árnyék",
+   "lemma": "árnyék",
+   "known": false,
+   "tags": [
+    "life",
+    "warm"
+   ],
+   "vec": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.2357022603955158,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0.2357022603955158,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  }
+ ],
+ "strokes": [
+  {
+   "gesture": "line",
+   "variant": "straight",
+   "points": [
+    [
+     0,
+     50,
+     0
+    ],
+    [
+     14.3,
+     50,
+     20
+    ],
+    [
+     28.6,
+     50,
+     40
+    ],
+    [
+     42.9,
+     50,
+     60
+    ],
+    [
+     57.1,
+     50,
+     80
+    ],
+    [
+     71.4,
+     50,
+     100
+    ],
+    [
+     85.7,
+     50,
+     120
+    ],
+    [
+     100,
+     50,
+     140
+    ]
+   ],
+   "recognised": {
+    "gesture": "line",
+    "status": "clean",
+    "score": 1,
+    "firm": "firm",
+    "token": {
+     "gesture": "line",
+     "status": "clean",
+     "dir": "e",
+     "sense": "-",
+     "firm": "firm",
+     "pace": "even",
+     "score": 1
+    }
+   },
+   "cast": {
+    "key": "s:line.e.-.firm.even;w:",
+    "seed": "0720afb2f656bde3",
+    "grammar": 1,
+    "form": "spiral",
+    "accent": null,
+    "arrangement": "circle",
+    "scale": "vast",
+    "order": {
+     "id": "still-lifting",
+     "stages": [
+      "swirl",
+      "lift",
+      "soft",
+      "moulds"
+     ]
+    },
+    "motion": "flow",
+    "tint": "silver",
+    "cohesion": 0.85,
+    "tempo": "even",
+    "dir": "e",
+    "variant": 834,
+    "miss": false
+   }
+  },
+  {
+   "gesture": "arc",
+   "variant": "half",
+   "points": [
+    [
+     0,
+     50,
+     0
+    ],
+    [
+     0.5,
+     43.2,
+     20
+    ],
+    [
+     1.9,
+     36.5,
+     40
+    ],
+    [
+     4.1,
+     30.1,
+     60
+    ],
+    [
+     7.3,
+     24,
+     80
+    ],
+    [
+     11.2,
+     18.4,
+     100
+    ],
+    [
+     15.9,
+     13.5,
+     120
+    ],
+    [
+     21.2,
+     9.2,
+     140
+    ],
+    [
+     27,
+     5.6,
+     160
+    ],
+    [
+     33.3,
+     2.9,
+     180
+    ],
+    [
+     39.8,
+     1,
+     200
+    ],
+    [
+     46.6,
+     0.1,
+     220
+    ],
+    [
+     53.4,
+     0.1,
+     240
+    ],
+    [
+     60.2,
+     1,
+     260
+    ],
+    [
+     66.7,
+     2.9,
+     280
+    ],
+    [
+     73,
+     5.6,
+     300
+    ],
+    [
+     78.8,
+     9.2,
+     320
+    ],
+    [
+     84.1,
+     13.5,
+     340
+    ],
+    [
+     88.8,
+     18.4,
+     360
+    ],
+    [
+     92.7,
+     24,
+     380
+    ],
+    [
+     95.9,
+     30.1,
+     400
+    ],
+    [
+     98.1,
+     36.5,
+     420
+    ],
+    [
+     99.5,
+     43.2,
+     440
+    ],
+    [
+     100,
+     50,
+     460
+    ]
+   ],
+   "recognised": {
+    "gesture": "arc",
+    "status": "clean",
+    "score": 1,
+    "firm": "firm",
+    "token": {
+     "gesture": "arc",
+     "status": "clean",
+     "dir": "e",
+     "sense": "cw",
+     "firm": "firm",
+     "pace": "slow",
+     "score": 1
+    }
+   },
+   "cast": {
+    "key": "s:arc.e.cw.firm.slow;w:",
+    "seed": "a2f32395b1ecb3f7",
+    "grammar": 1,
+    "form": "arch",
+    "accent": null,
+    "arrangement": "row",
+    "scale": "tall",
+    "order": {
+     "id": "remembered",
+     "stages": [
+      "whole",
+      "sift"
+     ]
+    },
+    "motion": "coil",
+    "tint": "rising-gradient",
+    "cohesion": 0.85,
+    "tempo": "slow",
+    "dir": "e",
+    "variant": 966,
+    "miss": false
+   }
+  },
+  {
+   "gesture": "ring",
+   "variant": "round",
+   "points": [
+    [
+     0,
+     50,
+     0
+    ],
+    [
+     1.9,
+     36.5,
+     20
+    ],
+    [
+     7.3,
+     24,
+     40
+    ],
+    [
+     15.9,
+     13.5,
+     60
+    ],
+    [
+     27,
+     5.6,
+     80
+    ],
+    [
+     39.8,
+     1,
+     100
+    ],
+    [
+     53.4,
+     0.1,
+     120
+    ],
+    [
+     66.7,
+     2.9,
+     140
+    ],
+    [
+     78.8,
+     9.2,
+     160
+    ],
+    [
+     88.8,
+     18.4,
+     180
+    ],
+    [
+     95.9,
+     30.1,
+     200
+    ],
+    [
+     99.5,
+     43.2,
+     220
+    ],
+    [
+     99.5,
+     56.8,
+     240
+    ],
+    [
+     95.9,
+     69.9,
+     260
+    ],
+    [
+     88.8,
+     81.6,
+     280
+    ],
+    [
+     78.8,
+     90.8,
+     300
+    ],
+    [
+     66.7,
+     97.1,
+     320
+    ],
+    [
+     53.4,
+     99.9,
+     340
+    ],
+    [
+     39.8,
+     99,
+     360
+    ],
+    [
+     27,
+     94.4,
+     380
+    ],
+    [
+     15.9,
+     86.5,
+     400
+    ],
+    [
+     7.3,
+     76,
+     420
+    ],
+    [
+     1.9,
+     63.5,
+     440
+    ],
+    [
+     0,
+     50,
+     460
+    ]
+   ],
+   "recognised": {
+    "gesture": "ring",
+    "status": "clean",
+    "score": 1,
+    "firm": "firm",
+    "token": {
+     "gesture": "ring",
+     "status": "clean",
+     "dir": "-",
+     "sense": "cw",
+     "firm": "firm",
+     "pace": "even",
+     "score": 1
+    }
+   },
+   "cast": {
+    "key": "s:ring.-.cw.firm.even;w:",
+    "seed": "0da459026e7a25b6",
+    "grammar": 1,
+    "form": "arch",
+    "accent": null,
+    "arrangement": "three",
+    "scale": "body",
+    "order": {
+     "id": "still-sinking",
+     "stages": [
+      "swirl",
+      "sink",
+      "soft",
+      "moulds"
+     ]
+    },
+    "motion": "unfold",
+    "tint": "outward-gradient",
+    "cohesion": 0.85,
+    "tempo": "even",
+    "dir": "-",
+    "variant": 467,
+    "miss": false
+   }
+  },
+  {
+   "gesture": "spiral",
+   "variant": "two-turns",
+   "points": [
+    [
+     100,
+     50,
+     0
+    ],
+    [
+     96.9,
+     64.2,
+     20
+    ],
+    [
+     90,
+     76.7,
+     40
+    ],
+    [
+     79.9,
+     86.4,
+     60
+    ],
+    [
+     67.7,
+     92.6,
+     80
+    ],
+    [
+     54.5,
+     95,
+     100
+    ],
+    [
+     41.5,
+     93.4,
+     120
+    ],
+    [
+     29.7,
+     88.2,
+     140
+    ],
+    [
+     20.2,
+     80,
+     160
+    ],
+    [
+     13.6,
+     69.6,
+     180
+    ],
+    [
+     10.4,
+     58.1,
+     200
+    ],
+    [
+     10.7,
+     46.3,
+     220
+    ],
+    [
+     14.3,
+     35.4,
+     240
+    ],
+    [
+     20.8,
+     26.3,
+     260
+    ],
+    [
+     29.5,
+     19.7,
+     280
+    ],
+    [
+     39.4,
+     16,
+     300
+    ],
+    [
+     49.8,
+     15.3,
+     320
+    ],
+    [
+     59.6,
+     17.7,
+     340
+    ],
+    [
+     68,
+     22.6,
+     360
+    ],
+    [
+     74.4,
+     29.6,
+     380
+    ],
+    [
+     78.4,
+     38,
+     400
+    ],
+    [
+     79.7,
+     46.8,
+     420
+    ],
+    [
+     78.4,
+     55.4,
+     440
+    ],
+    [
+     74.8,
+     63,
+     460
+    ],
+    [
+     69.3,
+     68.9,
+     480
+    ],
+    [
+     62.5,
+     72.9,
+     500
+    ],
+    [
+     55.2,
+     74.6,
+     520
+    ],
+    [
+     47.9,
+     74.1,
+     540
+    ],
+    [
+     41.4,
+     71.5,
+     560
+    ],
+    [
+     36.1,
+     67.4,
+     580
+    ],
+    [
+     32.5,
+     62,
+     600
+    ],
+    [
+     30.6,
+     56.1,
+     620
+    ],
+    [
+     30.6,
+     50.3,
+     640
+    ],
+    [
+     32.3,
+     44.9,
+     660
+    ],
+    [
+     35.4,
+     40.5,
+     680
+    ],
+    [
+     39.4,
+     37.4,
+     700
+    ],
+    [
+     43.8,
+     35.7,
+     720
+    ],
+    [
+     48.3,
+     35.5,
+     740
+    ],
+    [
+     52.4,
+     36.6,
+     760
+    ],
+    [
+     55.8,
+     38.7,
+     780
+    ],
+    [
+     58.1,
+     41.6,
+     800
+    ],
+    [
+     59.4,
+     44.8,
+     820
+    ],
+    [
+     59.6,
+     47.9,
+     840
+    ],
+    [
+     58.8,
+     50.7,
+     860
+    ],
+    [
+     57.3,
+     52.9,
+     880
+    ],
+    [
+     55.4,
+     54.3,
+     900
+    ],
+    [
+     53.4,
+     54.9,
+     920
+    ],
+    [
+     51.5,
+     54.8,
+     940
+    ]
+   ],
+   "recognised": {
+    "gesture": "spiral",
+    "status": "clean",
+    "score": 1,
+    "firm": "firm",
+    "token": {
+     "gesture": "spiral",
+     "status": "clean",
+     "dir": "w",
+     "sense": "cw",
+     "firm": "firm",
+     "pace": "slow",
+     "score": 1
+    }
+   },
+   "cast": {
+    "key": "s:spiral.w.cw.firm.slow;w:",
+    "seed": "4c6c48807f8a1417",
+    "grammar": 1,
+    "form": "arch",
+    "accent": null,
+    "arrangement": "pair",
+    "scale": "body",
+    "order": {
+     "id": "bare",
+     "stages": [
+      "swirl",
+      "lift",
+      "moulds"
+     ]
+    },
+    "motion": "wander",
+    "tint": "one-hue",
+    "cohesion": 0.85,
+    "tempo": "slow",
+    "dir": "w",
+    "variant": 221,
+    "miss": false
+   }
+  },
+  {
+   "gesture": "zigzag",
+   "variant": "three",
+   "points": [
+    [
+     0,
+     40,
+     0
+    ],
+    [
+     33.3,
+     0,
+     20
+    ],
+    [
+     66.7,
+     40,
+     40
+    ],
+    [
+     100,
+     0,
+     60
+    ]
+   ],
+   "recognised": {
+    "gesture": "zigzag",
+    "status": "clean",
+    "score": 1,
+    "firm": "firm",
+    "token": {
+     "gesture": "zigzag",
+     "status": "clean",
+     "dir": "e",
+     "sense": "-",
+     "firm": "firm",
+     "pace": "fast",
+     "score": 1
+    }
+   },
+   "cast": {
+    "key": "s:zigzag.e.-.firm.fast;w:",
+    "seed": "5bf12ceaced2086d",
+    "grammar": 1,
+    "form": "fan",
+    "accent": null,
+    "arrangement": "alone",
+    "scale": "body",
+    "order": {
+     "id": "cast",
+     "stages": [
+      "swirl",
+      "moulds"
+     ]
+    },
+    "motion": "unfold",
+    "tint": "silver",
+    "cohesion": 0.85,
+    "tempo": "quick",
+    "dir": "e",
+    "variant": 2,
+    "miss": false
+   }
+  },
+  {
+   "gesture": "wave",
+   "variant": "one-and-half",
+   "points": [
+    [
+     0,
+     50,
+     0
+    ],
+    [
+     2.6,
+     54.8,
+     20
+    ],
+    [
+     5.1,
+     59.3,
+     40
+    ],
+    [
+     7.7,
+     63.3,
+     60
+    ],
+    [
+     10.3,
+     66.5,
+     80
+    ],
+    [
+     12.8,
+     68.7,
+     100
+    ],
+    [
+     15.4,
+     69.9,
+     120
+    ],
+    [
+     17.9,
+     69.9,
+     140
+    ],
+    [
+     20.5,
+     68.7,
+     160
+    ],
+    [
+     23.1,
+     66.5,
+     180
+    ],
+    [
+     25.6,
+     63.3,
+     200
+    ],
+    [
+     28.2,
+     59.3,
+     220
+    ],
+    [
+     30.8,
+     54.8,
+     240
+    ],
+    [
+     33.3,
+     50,
+     260
+    ],
+    [
+     35.9,
+     45.2,
+     280
+    ],
+    [
+     38.5,
+     40.7,
+     300
+    ],
+    [
+     41,
+     36.7,
+     320
+    ],
+    [
+     43.6,
+     33.5,
+     340
+    ],
+    [
+     46.2,
+     31.3,
+     360
+    ],
+    [
+     48.7,
+     30.1,
+     380
+    ],
+    [
+     51.3,
+     30.1,
+     400
+    ],
+    [
+     53.8,
+     31.3,
+     420
+    ],
+    [
+     56.4,
+     33.5,
+     440
+    ],
+    [
+     59,
+     36.7,
+     460
+    ],
+    [
+     61.5,
+     40.7,
+     480
+    ],
+    [
+     64.1,
+     45.2,
+     500
+    ],
+    [
+     66.7,
+     50,
+     520
+    ],
+    [
+     69.2,
+     54.8,
+     540
+    ],
+    [
+     71.8,
+     59.3,
+     560
+    ],
+    [
+     74.4,
+     63.3,
+     580
+    ],
+    [
+     76.9,
+     66.5,
+     600
+    ],
+    [
+     79.5,
+     68.7,
+     620
+    ],
+    [
+     82.1,
+     69.9,
+     640
+    ],
+    [
+     84.6,
+     69.9,
+     660
+    ],
+    [
+     87.2,
+     68.7,
+     680
+    ],
+    [
+     89.7,
+     66.5,
+     700
+    ],
+    [
+     92.3,
+     63.3,
+     720
+    ],
+    [
+     94.9,
+     59.3,
+     740
+    ],
+    [
+     97.4,
+     54.8,
+     760
+    ],
+    [
+     100,
+     50,
+     780
+    ]
+   ],
+   "recognised": {
+    "gesture": "wave",
+    "status": "clean",
+    "score": 1,
+    "firm": "firm",
+    "token": {
+     "gesture": "wave",
+     "status": "clean",
+     "dir": "e",
+     "sense": "ccw",
+     "firm": "firm",
+     "pace": "slow",
+     "score": 1
+    }
+   },
+   "cast": {
+    "key": "s:wave.e.ccw.firm.slow;w:",
+    "seed": "babc36e87c9bb68f",
+    "grammar": 1,
+    "form": "lattice",
+    "accent": null,
+    "arrangement": "circle",
+    "scale": "body",
+    "order": {
+     "id": "bare",
+     "stages": [
+      "swirl",
+      "lift",
+      "moulds"
+     ]
+    },
+    "motion": "tremble",
+    "tint": "one-hue",
+    "cohesion": 0.85,
+    "tempo": "slow",
+    "dir": "e",
+    "variant": 268,
+    "miss": false
+   }
+  },
+  {
+   "gesture": "point",
+   "variant": "rule",
+   "points": [
+    [
+     50,
+     50,
+     0
+    ],
+    [
+     51.5,
+     50,
+     20
+    ],
+    [
+     51.5,
+     51.5,
+     40
+    ],
+    [
+     50,
+     51.5,
+     60
+    ],
+    [
+     50,
+     50,
+     80
+    ]
+   ],
+   "recognised": {
+    "gesture": "point",
+    "status": "clean",
+    "score": 1,
+    "firm": "firm",
+    "token": {
+     "gesture": "point",
+     "status": "clean",
+     "dir": "-",
+     "sense": "cw",
+     "firm": "firm",
+     "pace": "slow",
+     "score": 1
+    }
+   },
+   "cast": {
+    "key": "s:point.-.cw.firm.slow;w:",
+    "seed": "ee4f2a84a9a5c397",
+    "grammar": 1,
+    "form": "arch",
+    "accent": null,
+    "arrangement": "nested",
+    "scale": "tall",
+    "order": {
+     "id": "threaded",
+     "stages": [
+      "swirl",
+      "soft",
+      "strands"
+     ]
+    },
+    "motion": "rise",
+    "tint": "two-hues",
+    "cohesion": 0.85,
+    "tempo": "slow",
+    "dir": "-",
+    "variant": 132,
+    "miss": false
+   }
+  }
+ ]
+}

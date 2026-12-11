@@ -188,6 +188,8 @@ write our own), **Reference** (copyleft, non-commercial or no licence: read only
 
 1. **Land CA prototype in the WebGL page:** sand + bedrock layers, Werner slabs and toppling, drawn top-down. Base:
    `gpu-io` patterns, our own rules (from the paper and Desertscapes). One session.
+   *Stage 1 built 2026-12-10:* `nooro/land/` (512 × 512, bedrock + sand, Werner slabs as a parallel gather, pair-wise
+   avalanche; the other five layers named stubs; GPU and CPU give the same field). See `nooro/land/README.md`.
 2. **Chroma sand mass-conservation:** port the Flow-Lenia idea to the chroma layer so grains flow into forms without
    appearing or vanishing.
 3. **Sand ⇄ water switch:** a Taichi experiment on the PC with MLS-MPM, then a WebGPU or Niagara version.

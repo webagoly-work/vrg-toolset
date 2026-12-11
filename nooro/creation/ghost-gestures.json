@@ -1,0 +1,242 @@
+{
+  "format": "nooro-ghost-gestures",
+  "version": 1,
+  "about": "Bundle 3 ghosts grow the creation engine's vocabulary (nooro/CHROMA-SCENES-AND-GHOSTS.md, \"Ghosts teach gestures\"). Each clip is a ghost's snippet that ends in a gesture, or the tracks of an unseen walker; following its trace teaches the gesture in \"teaches\", which has the same shape as a nooro/creation/gestures.json entry, so gesture.js addGesture(set, clip.teaches) adds it to the recogniser's set unchanged. A STUB for the design: no page reads it yet, the poses are rough, and the five gestures are a start, not a decision. Poses are joint angles in degrees [pitch, yaw, roll], local to the parent joint; a key names only the joints that change, the others hold their angles from the key before, and \"rest\": true puts every joint back to rest; t is seconds from the clip's start. During the teach window the traced joint follows the taught points (inverse kinematics), so the points, not the angles, are the gesture. Points are [x, y] on the 0..100 grid of gestures.json, y down; for a trace \"on\": \"ground\", y down is away from the ghost; for \"on\": \"front\", the upright plane in front of the ghost, y down is down.",
+  "status": "stub",
+  "skeleton": {
+    "joints": ["hips", "spine", "chest", "head", "shoulderL", "elbowL", "handL", "shoulderR", "elbowR", "handR", "hipL", "kneeL", "footL", "hipR", "kneeR", "footR"],
+    "parents": {
+      "spine": "hips",
+      "chest": "spine",
+      "head": "chest",
+      "shoulderL": "chest",
+      "elbowL": "shoulderL",
+      "handL": "elbowL",
+      "shoulderR": "chest",
+      "elbowR": "shoulderR",
+      "handR": "elbowR",
+      "hipL": "hips",
+      "kneeL": "hipL",
+      "footL": "kneeL",
+      "hipR": "hips",
+      "kneeR": "hipR",
+      "footR": "kneeR"
+    },
+    "rest": "standing, arms down, facing +y"
+  },
+  "follow": {
+    "traceLasts": 14,
+    "againstOwnTemplate": true,
+    "accept": 0.75,
+    "near": 0.6,
+    "overTrace": {
+      "centreWithin": 0.5,
+      "sizeBetween": [0.6, 1.6]
+    },
+    "tries": 3,
+    "slotsInGenerator": 12,
+    "about": "Following: the traveller draws over the trace while it lasts (seconds). The stroke is scored against the clip's own template alone (with its requires), so the rest of the set cannot steal it; at accept it is learnt, from near to accept the trace brightens as far as the stroke reached and stays, under that nothing happens. overTrace: the stroke's centre lies within this share of the trace's size from the trace's centre, and its size is within these multiples. tries: how many follows the trace waits for before it sifts back; the ghost comes again another time. slotsInGenerator: generator.js gives the first 12 gesture names their own slot (7 base + 5 here); a thirteenth would share a hashed slot."
+  },
+  "clips": [
+    {
+      "id": "write-in-the-sand",
+      "from": "ghost",
+      "snippet": "memory",
+      "where": "grief hollows, hearths",
+      "duration": 7,
+      "keys": [
+        {
+          "t": 0,
+          "rest": true
+        },
+        {
+          "t": 1.6,
+          "pose": { "spine": [35, 0, 0], "chest": [20, 0, 0], "kneeL": [-110, 0, 0], "kneeR": [-80, 0, 0], "hipL": [70, 0, 0], "hipR": [85, 0, 0] }
+        },
+        {
+          "t": 2.4,
+          "pose": { "shoulderR": [-55, 10, 0], "elbowR": [-30, 0, 0], "head": [25, 0, 0] }
+        },
+        {
+          "t": 6,
+          "pose": { "shoulderR": [-55, -10, 0] }
+        },
+        {
+          "t": 7,
+          "rest": true
+        }
+      ],
+      "teach": {
+        "window": [2.4, 6],
+        "traces": "handR",
+        "on": "ground"
+      },
+      "teaches": {
+        "name": "loop",
+        "variants": [
+          {
+            "id": "ghost",
+            "rotate": 16,
+            "mirror": true,
+            "points": [[0, 68], [5.5, 67.8], [10.9, 67.4], [16.1, 66.6], [21.3, 65.5], [26.1, 64.1], [30.7, 62.5], [35, 60.7], [38.9, 58.7], [42.5, 56.5], [45.6, 54.2], [48.3, 51.8], [50.5, 49.4], [52.3, 47], [53.7, 44.7], [54.6, 42.4], [55.1, 40.3], [55.3, 38.4], [55.1, 36.7], [54.6, 35.2], [53.8, 33.9], [52.9, 33], [51.8, 32.4], [50.6, 32], [49.4, 32], [48.2, 32.4], [47.1, 33], [46.2, 33.9], [45.4, 35.2], [44.9, 36.7], [44.7, 38.4], [44.9, 40.3], [45.4, 42.4], [46.3, 44.7], [47.7, 47], [49.5, 49.4], [51.7, 51.8], [54.4, 54.2], [57.5, 56.5], [61.1, 58.7], [65, 60.7], [69.3, 62.5], [73.9, 64.1], [78.7, 65.5], [83.9, 66.6], [89.1, 67.4], [94.5, 67.8], [100, 68]]
+          }
+        ]
+      }
+    },
+    {
+      "id": "throw-arms-up",
+      "from": "ghost",
+      "snippet": "moment",
+      "where": "pillar tops, the dream",
+      "duration": 4,
+      "keys": [
+        {
+          "t": 0,
+          "rest": true
+        },
+        {
+          "t": 0.8,
+          "pose": { "spine": [15, 0, 0], "shoulderL": [20, 0, -20], "shoulderR": [20, 0, 20] }
+        },
+        {
+          "t": 2.2,
+          "pose": { "spine": [-10, 0, 0], "head": [-25, 0, 0], "shoulderL": [-170, 0, -25], "shoulderR": [-170, 0, 25] }
+        },
+        {
+          "t": 4,
+          "rest": true
+        }
+      ],
+      "teach": {
+        "window": [0.8, 2.2],
+        "traces": "handR",
+        "on": "front"
+      },
+      "teaches": {
+        "name": "vee",
+        "variants": [
+          {
+            "id": "ghost",
+            "rotate": 16,
+            "mirror": true,
+            "points": [[0, 0], [6.3, 12.5], [12.5, 25], [18.8, 37.5], [25, 50], [31.3, 62.5], [37.5, 75], [43.8, 87.5], [50, 100], [56.3, 87.5], [62.5, 75], [68.8, 62.5], [75, 50], [81.3, 37.5], [87.5, 25], [93.8, 12.5], [100, 0]]
+          }
+        ]
+      }
+    },
+    {
+      "id": "reach-and-draw-back",
+      "from": "ghost",
+      "snippet": "memory",
+      "where": "the shore, question wells",
+      "duration": 5,
+      "keys": [
+        {
+          "t": 0,
+          "rest": true
+        },
+        {
+          "t": 1.8,
+          "pose": { "spine": [25, 0, 0], "shoulderR": [-80, 0, 0], "elbowR": [0, 0, 0], "hipR": [20, 0, 0] }
+        },
+        {
+          "t": 3.6,
+          "pose": { "spine": [5, 0, 0], "shoulderR": [-40, 0, 0], "elbowR": [-110, 0, 0], "head": [10, 0, 0] }
+        },
+        {
+          "t": 5,
+          "rest": true
+        }
+      ],
+      "teach": {
+        "window": [1, 3.6],
+        "traces": "handR",
+        "on": "front"
+      },
+      "teaches": {
+        "name": "hook",
+        "variants": [
+          {
+            "id": "ghost",
+            "rotate": 16,
+            "mirror": true,
+            "points": [[0, 65.2], [4.6, 65.2], [9.2, 65.2], [13.7, 65.2], [18.2, 65.2], [22.8, 65.2], [27.4, 65.2], [31.9, 65.2], [36.5, 65.2], [41.1, 65.2], [45.6, 65.2], [50.1, 65.2], [54.7, 65.2], [59.3, 65.2], [63.9, 65.2], [68.4, 65.2], [72.9, 65.2], [77.5, 65.2], [82.1, 65.2], [87.1, 34.8], [92.5, 36.8], [96.9, 40.6], [99.5, 45.7], [100, 51.4], [98.4, 57], [94.7, 61.5], [89.7, 64.3], [84.1, 65.2], [78.5, 63.8], [73.8, 60.4], [70.7, 55.6], [69.6, 49.9]]
+          }
+        ]
+      }
+    },
+    {
+      "id": "dance-a-few-steps",
+      "from": "ghost",
+      "snippet": "crossing",
+      "where": "where two ghosts meet",
+      "duration": 8,
+      "with": "a second ghost dances the mirror image; either trace teaches",
+      "keys": [
+        {
+          "t": 0,
+          "rest": true
+        },
+        {
+          "t": 1.5,
+          "pose": { "shoulderL": [-30, 0, -60], "shoulderR": [-30, 0, 60] }
+        },
+        {
+          "t": 3,
+          "pose": { "hips": [0, 40, 0], "hipR": [30, 0, 10], "kneeR": [-30, 0, 0] }
+        },
+        {
+          "t": 4.5,
+          "pose": { "hips": [0, -40, 0], "hipL": [30, 0, -10], "kneeL": [-30, 0, 0] }
+        },
+        {
+          "t": 6.5,
+          "pose": { "hips": [0, 40, 0], "hipR": [30, 0, 10], "kneeR": [-30, 0, 0] }
+        },
+        {
+          "t": 8,
+          "rest": true
+        }
+      ],
+      "teach": {
+        "window": [2, 7],
+        "traces": "footR",
+        "on": "ground"
+      },
+      "teaches": {
+        "name": "eight",
+        "variants": [
+          {
+            "id": "ghost",
+            "rotate": 16,
+            "mirror": true,
+            "points": [[50, 50], [56.7, 57.4], [63.2, 64.3], [69.5, 70.1], [75.5, 74.6], [81, 77.2], [85.9, 78], [90.3, 76.7], [93.8, 73.6], [96.7, 68.8], [98.6, 62.6], [99.7, 55.6], [100, 48.1], [99.3, 40.8], [97.8, 34.2], [95.4, 28.6], [92.1, 24.6], [88.2, 22.4], [83.5, 22.1], [78.3, 23.9], [72.6, 27.5], [66.4, 32.6], [60, 39.1], [53.3, 46.3], [46.7, 53.7], [40, 60.9], [33.6, 67.4], [27.4, 72.5], [21.7, 76.1], [16.5, 77.9], [11.8, 77.6], [7.9, 75.4], [4.6, 71.4], [2.2, 65.8], [0.7, 59.2], [0, 51.9], [0.3, 44.4], [1.4, 37.4], [3.3, 31.2], [6.2, 26.4], [9.7, 23.3], [14.1, 22], [19, 22.8], [24.5, 25.4], [30.5, 29.9], [36.8, 35.7], [43.3, 42.6], [50, 50]]
+          }
+        ]
+      }
+    },
+    {
+      "id": "tracks-that-turn-back",
+      "from": "tracks",
+      "snippet": "tracks",
+      "where": "anywhere the traveller has not been yet",
+      "about": "No figure, no sound: a line of footprints in the sand, an unseen walker's, goes out, turns and comes back beside itself. The footprints are the trace; following them teaches. No keys and no skeleton.",
+      "teach": {
+        "traces": "footprints",
+        "on": "ground",
+        "stepEvery": 3.5
+      },
+      "teaches": {
+        "name": "hairpin",
+        "variants": [
+          {
+            "id": "tracks",
+            "rotate": 16,
+            "mirror": true,
+            "points": [[100, 30.8], [93.4, 30.8], [86.9, 30.8], [80.3, 30.8], [73.8, 30.8], [67.1, 30.8], [60.6, 30.8], [54, 30.8], [47.5, 30.8], [40.9, 30.8], [34.4, 30.8], [27.8, 30.8], [21.2, 30.8], [12.8, 31.7], [4.7, 36.8], [0, 45.2], [0, 54.8], [4.7, 63.2], [12.8, 68.3], [21.2, 69.2], [27.8, 69.2], [34.4, 69.2], [40.9, 69.2], [47.5, 69.2], [54, 69.2], [60.6, 69.2], [67.1, 69.2], [73.8, 69.2], [80.3, 69.2], [86.9, 69.2], [93.4, 69.2], [100, 69.2]]
+          }
+        ]
+      }
+    }
+  ]
+}

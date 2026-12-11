@@ -46,4 +46,65 @@ Yes, in both places, in stages:
 3. **Unreal:** the same recogniser (C++ or Blueprint; the algorithm is small), results through Niagara and PCG.
 
 Open before any building: the "will" session (what the traveller wants, how intention shows); the base gesture set;
-whether creation costs something (dream strain already exists).
+whether creation costs something (dream strain already exists). *(Still open. Stage 1 below was built as a module
+anyway, at a part's request, 2026-12-10: the gesture set is data and a starting set, so none of these is settled.)*
+
+## What exists now (stage 1, 2026-12-10)
+
+`nooro/creation/` (see its README): the recogniser, the words and the seeded generator, as plain modules with
+66 checks (`node nooro/creation/test.js`), and **in the realm** as Cast mode (key **G**; see *In the page* below).
+
+- **Strokes.** `gesture.js` is a $P point-cloud recogniser (Vatavu, Anthony, Wobbrock 2012), written from the paper.
+  It reads the seven base strokes from `gestures.json` (line, arc, ring, spiral, zigzag, wave, point), including
+  each variant's rotated and mirrored copies and the measured features it needs (net turns, closure, corners, bend,
+  one-way turning). On seeded synthetic strokes of any size, place, rotation and direction it names about 98% right;
+  the weak pair is wave and zigzag. It also measures quality: length, speed, curvature, wobble, closure and more,
+  folded into cohesion (firm / even / loose). A stroke is **clean**, a **close miss** or **unformed**.
+- **Words** (the Founder's Infinite Craft note). `words.js` turns each word into a meaning vector over the 65 tags of
+  `lexicon.json` (422 hand-tagged English words). Words that mean alike share tags and land close. An unknown word
+  counts faintly. There is no network and no model.
+- **The generator.** `generator.js` turns a sequence of strokes and words into a key and one feature vector (strokes
+  in order, words as a bag). It hashes the vector to a 64-bit seed with SimHash (Charikar 2002), and each slot of the
+  **result grammar** in `results.json` reads its own band of seed bits: form (a shape), accent (a pattern on it),
+  arrangement, scale, forming order, motion and tint. The quality goes straight in: cohesion, tempo, direction.
+  Every forming order keeps the scene canon (big movement, soft shapes, moulds, strands) and may only leave steps
+  out.
+- **The rules, each proved by a test.** No nouns as results (Tlön). Invent once, then fixed: the cache keeps a find
+  even after the grammar changes (Infinite Craft); the first cast is marked `first`. Same input, same result. Near
+  inputs give related results (about 78% of slots shared against about 20%). A close miss gives a hint: the sand
+  forms the first stages of what was meant, then falls.
+
+### In the page: Cast (G)
+
+`nooro/index.html` carries the modules inline (copied by `nooro/creation/inline.js`; `test.js` checks the copy byte
+for byte and that it casts what the modules cast), so the realm stays one offline file. **G** (or the Cast button)
+turns Cast on and pauses the drift:
+
+- A drag on the screen is a **stroke**. Grains of chroma sand follow it on the dunes (a faint coloured ribbon; the
+  rest stir in the sand beneath it). A stroke over the sky lands on a wall ahead.
+- A small field takes **words**. Strokes cast on release, after a short pause (0.9 s) in which a further stroke joins
+  the same cast; Enter in the field casts the words (with any strokes picked with the seven small stroke buttons,
+  the keyboard way to cast a stroke).
+- A **find** forms where it was drawn, through its result's forming order laid on its life: the swirl (water-like,
+  the chroma water), the lift or the sink, soft shapes around it, the accent filled into moulds, strands from the
+  sand to the form. Then it moves as its motion says (at its tempo; small and slow under reduced motion) and sifts
+  back into grains, details first. Form, accent, arrangement, scale and tint all show.
+- A **close miss** forms as far as the miss reaches and falls; the hint names the form it began and the gesture the
+  stroke wanted to be.
+- A new find goes into the **Journal** as a recipe (*recipe: ring ↻ firm + "river"*); the finds are kept in
+  `localStorage` (`nooro.creations`, the `nooro-creations` format), so a cast comes back the same. A known cast is
+  marked known and not logged again.
+- Esc or G leaves. `node nooro/creation/verify.js` drives it in a headless browser with mouse, keyboard and touch.
+
+Open, from building it (none decided):
+- Whether a gesture or word should **lean** toward its look-alike result (a spiral toward swirling forms). As built,
+  results are found, not chosen; the question is with the Founder (night questions, 2026-12-10).
+- The recogniser's thresholds were tuned on synthetic strokes; **real strokes** (mouse, touch, pen) should retune
+  them.
+- **Overlap** (strokes drawn over each other, "sequence + overlap" above) is not yet a feature, only order is.
+- **Whose cache:** one per traveller, or one shared like Infinite Craft's, with a first-discovery mark in the sand.
+- Words in **Hungarian** (or any language other than English), and spoken words.
+- Whether a close miss **costs** anything (it ties to the open cost question above).
+- From the page: whether a cast should add **dream strain** (the Create knots do); how long the pause before a cast
+  should be (0.9 s now); whether a find should stay in the world rather than sift back; the **name** (Cast, since the
+  realm already has a Create button for knots; asked, 2026-12-10).
