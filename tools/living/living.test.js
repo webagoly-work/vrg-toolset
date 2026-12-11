@@ -407,7 +407,7 @@ test('replay on the phone: --play --serve streams the recorded phone lines in or
   ].join('\n') + '\n');
   const port = 18900 + Math.floor(Math.random() * 90);
   const { spawn } = require('node:child_process');
-  const p = spawn(process.execPath, [path.join(__dirname, 'living.js'), '--play', file, '--serve', String(port), '--headless', '--token', 'tk', '--speed', '2', '--bind', '127.0.0.1']);
+  const p = spawn(process.execPath, [path.join(__dirname, 'living.js'), '--play', file, '--serve', String(port), '--headless', '--token', 'tk', '--speed', '2', '--bind', '127.0.0.1'], { env: Object.assign({}, process.env, { VRG_LIVE_REPLAY_FILE: path.join(dir, 'replay-now.json') }) });
   let err = ''; p.stderr.on('data', (d) => { err += d; });
   try {
     for (let i = 0; i < 100 && !/phone stream on/.test(err); i++) await new Promise((r) => setTimeout(r, 50));
@@ -430,5 +430,10 @@ test('replay on the phone: --play --serve streams the recorded phone lines in or
     assert.ok(metas[metas.length - 1].meta.lanes[0].label === 'A', 'the lanes travel');
     const no = await new Promise((resolve) => require('node:http').get('http://127.0.0.1:' + port + '/events', (res) => { resolve(res.statusCode); res.destroy(); }));
     assert.equal(no, 403, 'still needs the token');
+    const band = JSON.parse(fs.readFileSync(path.join(dir, 'replay-now.json'), 'utf8'));
+    assert.equal(band.format, 'vrg-living-replay-now');
+    assert.deepEqual(band.events.map((e) => e[1]), ['edit', 'commit'], 'the status bands get the events');
+    assert.ok(band.ended && band.pid === p.pid, 'ended, and whose');
   } finally { p.kill(); }
+  if (process.platform !== 'win32') { await new Promise((r) => setTimeout(r, 300)); assert.ok(!fs.existsSync(path.join(dir, 'replay-now.json')), 'gone when the player stops'); }
 });
