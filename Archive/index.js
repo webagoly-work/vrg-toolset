@@ -4,6 +4,25 @@ window.VRG_ARCHIVE = {
  "about": "The VRG Artifact Archive: every one-shot interactive HTML page Claude made (published claude.ai artifacts and local one-off pages). Edit here or use node Archive/archive.js add; then node Archive/archive.js build. files/<id>.html = the saved copy; url = the live artifact; localPath = a page kept where it is.",
  "items": [
   {
+   "id": "planner-2-0-status",
+   "title": "Planner 2.0 status",
+   "created": "2026-12-11",
+   "updated": "2026-12-11",
+   "lang": "hu",
+   "vrg": true,
+   "group": "VRG core",
+   "kind": "study",
+   "summary": "Where Planner 2.0 stands after the night run: which work lines are truly done, what the reviews, red team and synthesis found, and the 58 open decisions placed in their topics, with a switch and a Markdown export of the Founder's choices.",
+   "purpose": "Read the examination's results and answer the decision batch topic by topic.",
+   "context": [
+    "Planner 2.0 night run finished 2026-12-10 on the travel laptop",
+    "asked for on 2026-12-11 as a research artifact"
+   ],
+   "tags": [],
+   "file": "files/planner-2-0-status.html",
+   "url": "https://claude.ai/artifact/CH8Czvsm4vC3JALtCrQ1Jj"
+  },
+  {
    "id": "planner-god-s-view",
    "title": "Planner god's view",
    "created": "2026-12-09",
