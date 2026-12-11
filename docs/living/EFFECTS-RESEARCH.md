@@ -9,8 +9,9 @@
 >   idea 2 = `vrgfx` effect `undo`: Ctrl+z / Ctrl+y / Ctrl+v (PSReadLine 2.0 has Undo, Redo, Paste) make the text that
 >   comes back rise out of dust, and an undo that takes text off the end falls to dust; idea 4 = switch `r` (hullámok), a
 >   ring from every event over the finished picture, sized by the event, stopped by the sea; idea 7 = `living.js --record`
->   / `--play` (START C > R, C > V), format `vrg-living-rec` v1, .gz compressed, in `<Full>\night\living`. Not done: replay
->   in the band strip or on the phone (the recording is terminal output; the phone would need the events instead).
+>   / `--play` (START C > R, C > V), format `vrg-living-rec` v1, .gz compressed, in `<Full>\night\living`. The recording also
+>   keeps the phone stream (map, events, clock, outline), so `--play --serve` replays it on the phone too (START C > T).
+>   Not done: replay in the band strip.
 > - Rule for every idea here: ideas and techniques only, our own code (smear-cursor.nvim is GPL-3.0, drawille AGPL-3.0).
 
 Read 2026-12-10. No code installed or run. Licence, "last push" and stars come from the GitHub REST API (`api.github.com/repos/<owner>/<repo>`, read 2026-12-10) unless a different link is given. READMEs were read with WebFetch or raw.githubusercontent.com. "Platform" is what a page states; "not stated" means I did not find it. Inference is marked **(my reading)**. The API rate limit ran out partway, so some repos have no API data and are marked UNVERIFIED.

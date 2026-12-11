@@ -374,8 +374,11 @@ test('record and replay: a recording opens with its format, starts with a full p
   assert.equal(raw[0].format, 'vrg-living-rec'); assert.equal(raw[0].version, 1);
   assert.deepEqual([raw[0].cols, raw[0].rows], [60, 20]);
   assert.deepEqual(raw[1].size, [60, 20], 'a size line before the first frame');
-  const frames = raw.slice(2);
+  const frames = raw.slice(2).filter((l) => l.d);
   assert.equal(frames.length, 40, 'a line a frame');
+  const metas = raw.filter((l) => l.x && l.x.meta);
+  assert.ok(metas.length >= 2 && metas[0].x.meta.now > 0, 'the phone stream\'s clock every 3 s: ' + metas.length);
+  assert.ok(raw.some((l) => l.x && 'ol' in l.x), 'and its outline');
   assert.ok(frames.every((f, k) => k === 0 || f.t > frames[k - 1].t), 'time runs forward');
   // the first frame alone paints the whole picture (12 rows x 60 half-blocks), and the footer below it
   const s1 = require('./test-vtpaint.js').screen(60, 20); s1.write(frames[0].d);
@@ -388,4 +391,44 @@ test('record and replay: a recording opens with its format, starts with a full p
   const bad = path.join(dir, 'bad.json'); fs.writeFileSync(bad, JSON.stringify({ format: 'vrg-prompt-fx', version: 1 }) + '\n');
   const b = spawnSync(process.execPath, [path.join(__dirname, 'living.js'), '--play', bad], { encoding: 'utf8', timeout: 60000 });
   assert.equal(b.status, 1); assert.match(b.stderr, /not a living-console recording/);
+});
+
+test('replay on the phone: --play --serve streams the recorded phone lines in order, as a replay, at the play speed', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vrg-recphone-'));
+  const file = path.join(dir, 'p.rec');
+  const L = (o) => JSON.stringify(o);
+  fs.writeFileSync(file, [
+    L({ format: 'vrg-living-rec', version: 1, cols: 40, rows: 12, fps: 10, braille: false, t0: 1e12, started: 'x' }),
+    L({ t: 0, size: [40, 12] }),
+    L({ t: 0, x: { meta: { now: 1e12, speed: 1, replay: false, lanes: [{ l: 'a', label: 'A', last: 1e12, kind: 'edit' }] } } }),
+    L({ t: 0, x: { ol: null } }),
+    L({ t: 100, x: { ev: { t: 1e12 + 100, k: 'edit', s: 7, l: 'a' } } }), L({ t: 100, s: 1e12 + 100, d: 'x' }),
+    L({ t: 400, x: { ev: { t: 1e12 + 400, k: 'commit', s: 8, l: 'a' } } }), L({ t: 400, s: 1e12 + 400, d: 'y' }),
+  ].join('\n') + '\n');
+  const port = 18900 + Math.floor(Math.random() * 90);
+  const { spawn } = require('node:child_process');
+  const p = spawn(process.execPath, [path.join(__dirname, 'living.js'), '--play', file, '--serve', String(port), '--headless', '--token', 'tk', '--speed', '2', '--bind', '127.0.0.1']);
+  let err = ''; p.stderr.on('data', (d) => { err += d; });
+  try {
+    for (let i = 0; i < 100 && !/phone stream on/.test(err); i++) await new Promise((r) => setTimeout(r, 50));
+    assert.match(err, /phone stream on/);
+    const got = await new Promise((resolve, reject) => {
+      const out = [];
+      require('node:http').get('http://127.0.0.1:' + port + '/events?k=tk', (res) => {
+        let buf = '';
+        res.on('data', (c) => { buf += c; let i; while ((i = buf.indexOf('\n\n')) >= 0) { const m = /^data: (.*)$/m.exec(buf.slice(0, i)); buf = buf.slice(i + 2); if (m) out.push(JSON.parse(m[1])); } });
+        setTimeout(() => { res.destroy(); resolve(out); }, 1500);
+      }).on('error', reject);
+    });
+    const evs = got.filter((m) => m.ev || m.warm).flatMap((m) => m.ev ? [m.ev] : m.warm).map((e) => e.k);
+    assert.deepEqual(evs, ['edit', 'commit'], 'both events, in order (warm or live): ' + JSON.stringify(got));
+    const metas = got.filter((m) => m.meta);
+    assert.ok(metas.length && metas.every((m) => m.meta.replay === true), 'marked as a replay');
+    const last = metas[metas.length - 1].meta;
+    assert.ok(last.paused && last.speed === 0, 'paused at the end: ' + JSON.stringify(last));
+    assert.ok(metas.some((m) => m.meta.speed === 2), 'the play speed times the recorded one');
+    assert.ok(metas[metas.length - 1].meta.lanes[0].label === 'A', 'the lanes travel');
+    const no = await new Promise((resolve) => require('node:http').get('http://127.0.0.1:' + port + '/events', (res) => { resolve(res.statusCode); res.destroy(); }));
+    assert.equal(no, 403, 'still needs the token');
+  } finally { p.kill(); }
 });

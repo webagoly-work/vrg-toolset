@@ -25,7 +25,7 @@
     "start/L": { "S": "GR", "B": "AE", "I": "TA", "T": "CT", "W": "RE", "A": "AS", "R": "LE", "P": "AA", "K": "KT", "J": "KL", "O": "MM", "X": "VI" },
     "start/W": { "S": "IN", "R": "UK", "T": "TE", "V": "VC", "O": "MM", "I": "VR", "B": "VB", "K": "VK", "X": "VI" },
     "start/V": { "L": "KL", "D": "KO", "Y": "OS", "O": "VV", "X": "VI" },
-    "start/C": { "1": "AR", "2": "PP", "3": "IP", "B": "BE", "N": "HE", "D": "SD", "L": "EK", "P": "EP", "X": "VI", "R": "EL", "V": "EO" },
+    "start/C": { "1": "AR", "2": "PP", "3": "IP", "B": "BE", "N": "HE", "D": "SD", "L": "EK", "P": "EP", "R": "EL", "V": "EO", "X": "VI", "T": "EV" },
     "start/E": { "1": "AT", "2": "PP", "3": "IP", "X": "VI" },
     "start/G": { "1": "RA", "2": "PR", "3": "PU", "4": "GB", "X": "VI" },
     "servers": { "1": "VP", "2": "KI", "3": "VM", "4": "VK", "5": "PC", "6": "BC", "7": "GR", "8": "KP", "9": "OM", "0": "VR", "K": "KO", "M": "VG", "C": "VC", "R": "UG", "T": "SG", "J": "DI", "H": "VT", "W": "VE", "V": "RE", "N": "MU", "B": "VB", "F": "MF", "P": "KK", "Z": "VZ", "L": "EK", "D": "HA", "A": "MI", "X": "VI" },
