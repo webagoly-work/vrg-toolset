@@ -303,7 +303,7 @@ Not done:
   at run time). Placed by the walk instead.
 - No panel rows for scenes and ghosts.
 - The page has none of this yet: a port back to `index.html` would read the same two JSON files.
-- Not looked at yet: the doorway scene, and most gesture clips on their own.
+- Not looked at yet: most gesture clips on their own.
 
 The swing, the boat and the bed and window, looked at the same day (live phase):
 - The swing: the frame, the ropes, the seat in its red, and the tree all read.
@@ -318,6 +318,14 @@ Fixed on the way:
 - *The sea sinking into the dunes:* a new sheet type, `drape`, lies on the dunes. The boat's dune-sea now uses it.
 
 The swing's mound still reads as a flat oval from the walk's eye height.
+
+The doorway, looked at last:
+- *Remembered (10..12 s):* the walls, the lintel and the step read, the door swung open, and the figure stood in the
+  opening waving.
+- *Imagined (36 s):* the door imagined first at an angle settled closed into the opening.
+- *One change, in the data:* the figure was lost against the light sheet behind it, because both were top parts
+  (whole and dense). The light's importance went from 0.9 to 0.5, so it now decays and the door takes its place
+  among the top parts.
 
 ## Rebuild order
 

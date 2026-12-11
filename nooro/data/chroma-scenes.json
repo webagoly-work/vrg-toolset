@@ -41,7 +41,7 @@
    {"name": "wall left", "type": "box", "at": [-1.35, 1.2, 0], "size": [1.6, 2.4, 0.2], "colour": [0.82, 0.78, 0.7], "importance": 0.4, "group": "soft"},
    {"name": "wall right", "type": "box", "at": [1.35, 1.2, 0], "size": [1.6, 2.4, 0.2], "colour": [0.82, 0.78, 0.7], "importance": 0.4, "group": "soft"},
    {"name": "lintel", "type": "box", "at": [0, 2.2, 0], "size": [1.1, 0.4, 0.2], "colour": [0.82, 0.78, 0.7], "importance": 0.35, "group": "soft"},
-   {"name": "light inside", "type": "plane", "at": [0, 1.0, -0.12], "size": [1.1, 0, 2.0], "rot": [90, 0, 0], "colour": [1.0, 0.8, 0.5], "importance": 0.9, "group": "soft"},
+   {"name": "light inside", "type": "plane", "at": [0, 1.0, -0.12], "size": [1.1, 0, 2.0], "rot": [90, 0, 0], "colour": [1.0, 0.8, 0.5], "importance": 0.5, "group": "soft"},
    {"name": "step", "type": "box", "at": [0, 0.08, 0.35], "size": [1.2, 0.15, 0.5], "colour": [0.7, 0.68, 0.64], "importance": 0.2, "group": "mould", "order": 1},
    {"name": "figure", "type": "figure", "at": [0, 0, -0.35], "size": [0.5, 1.75, 0.3], "clip": "wave_loop", "colour": [0.86, 0.74, 0.7], "importance": 1.0, "group": "mould", "order": 2},
    {"name": "door", "type": "box", "at": [-0.02, 1.0, 0.12], "size": [0.9, 2.0, 0.05], "colour": [0.52, 0.32, 0.2], "importance": 0.7, "group": "moving",
