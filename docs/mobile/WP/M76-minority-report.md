@@ -63,6 +63,34 @@ gaps are wide.
 **Tester:** `GRIPS` has **Gyűrűfogás (Minority Report)** on the Tekerő tab; the Minority tab counts `mr:ring3` when
 the grip starts. Thresholds `mr.ring.min / max / eq / out / curl`.
 
+### 2.1b Turn the big one: the outer dial round the hand (from a still the Founder sent, 2026-12-11)
+
+**Film:** in the still, the left hand faces the screen with the **thumb, index and middle outstretched**, index and
+middle opened into a V, ring and little finger curled. A large **segmented ring** (a thick band broken into arcs,
+with a thin inner circle) is centred on the palm and encloses the whole hand; the three fingertips are lit where
+they meet it. The hand turns like a steering wheel and the ring turns with it.
+
+**How it differs from 2.1:** there the fingertips *hold* a small ring in front of the hand; here the open hand
+*is inside* a big ring. The hand shape is different (fingers straight and spread, not bent round a rim) and so is
+the axis: the palm faces the screen and the hand turns about the camera's axis, not the forearm's.
+
+**Proxy:** index, middle and thumb straight (> `mr.dial.out`), ring and little curled (< `mr.dial.curl`), the thumb
+tip far from the index tip (> `mr.dial.thumb` × palm, which keeps it apart from the ring grip and the pinches),
+and index and middle fanned apart by more than `mr.dial.spread` degrees. On the synthetic hand it is never
+confused with the ring grip.
+
+**Measure:** the knuckle line shrinks to a point when the palm faces the camera, so the dial uses a new roll
+measure, **Ujjhegyek a tenyér körül** (`rtip`): the image angle of the index + middle fingertips round the palm
+centre. On the synthetic hand it follows the turn 1:1 (twist 0 → 40 → 75° reads 0 → 40 → 74°). It is also listed
+on the Tekerő tab beside the other measures.
+
+**Tester:** its own controller in the Minority module (grab = the shape held for `knob.grab`, release = lost for
+`knob.release`), turning the same value as the Tekerő tab's knob; while it holds, that knob stands aside. Events:
+`mr:dial` (grab), `mr:dial+` / `mr:dial-` (release, with degrees, peak speed, duration and value). The stage draws
+the film's ring: a dashed outline while the shape is only seen, then a four-arc band that grows in, turns with the
+hand and fades on release, a fixed inner scale with the value arc, and lit fingertips with spokes to the band.
+Edzés → Minority has two tasks for it (right, left).
+
 ### 2.2 Point and fire: the hammer
 
 **Film:** selection follows where the index points. Committing is a small, separate movement, not a lunge at the
@@ -164,7 +192,7 @@ What the film's vocabulary teaches, stated as rules for ours:
 
 - **Tester → Minority:** live lamps and counts for every `mr:*` verb; the tab plays its own demo, including the two
   synthetic hands.
-- **Tester → Edzés → Minority Report szókincs:** 12 tasks (ring grip, ring turn, pistol, push, pull, halt, throw, scrub
+- **Tester → Edzés → Minority Report szókincs:** 14 tasks (ring grip, ring turn, the outer dial right and left, pistol, push, pull, halt, throw, scrub
   both ways, frame, zoom, and a "talk with your hands" rest). Download the session and run
   `node Mobile/gesture/analyze.js <session.json>`; it sweeps the `mr.*` thresholds and writes round 2.
 - **Bindings (Beállítások → Kiosztás):** the defaults map `mr:throw*` = dismiss, `mr:push` = zoom in, `mr:halt` = pause,

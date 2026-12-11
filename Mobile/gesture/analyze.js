@@ -31,7 +31,7 @@ const FAMILY = {
   pinch: ['pinch.on', 'pinch.apart', 'pinch.p3'], snap: ['snap.arm', 'snap.win', 'snap.open'], row: ['row.straight', 'row.toward', 'row.q4', 'row.q5'],
   flick: ['flick.W', 'flick.F', 'flick.still', 'flick.jump', 'flick.diag'], combo: ['flick.W', 'flick.combo'], shape: ['draw.ok', 'draw.rest', 'draw.min'],
   motion: ['seg.start', 'seg.stop', 'seg.hold', 'mot.ok'], knob: ['claw.min', 'claw.max', 'knob.grab', 'knob.min'], mode: ['ori.n'], sidebar: ['ori.n', 'ori.sidebar'],
-  click: ['clk.p3d.on', 'clk.thumb.on', 'clk.tap.drop'], mr: ['mr.ring.min', 'mr.ring.eq', 'mr.pistol.up', 'mr.pistol.down', 'mr.push', 'mr.halt', 'mr.throw', 'mr.scrub.step'],
+  click: ['clk.p3d.on', 'clk.thumb.on', 'clk.tap.drop'], mr: ['mr.ring.min', 'mr.ring.eq', 'mr.pistol.up', 'mr.pistol.down', 'mr.push', 'mr.halt', 'mr.throw', 'mr.scrub.step', 'mr.dial.thumb', 'mr.dial.spread'],
 };
 const score = (s) => s.hits - 1.5 * s.wrong;
 

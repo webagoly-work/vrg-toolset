@@ -13,7 +13,7 @@
   'use strict';
   const A = window.__kezjelTester, { T, mods, bus, C } = A, $ = (id) => document.getElementById(id), esc = A.esc;
   const PACK = 'vrg-kezjel-pack', SESS = 'vrg-kezjel-session', RES = 'vrg-kezjel-pack-results';
-  const QUIET = ['pose:*', 'att:*', 'knob:grab', 'knob:release', 'mode:POINTER', 'mode:NONE', 'motion:?', 'shape:?', 'pinch:amb', 'combo:timeout', 'wake:*', 'mr:place', 'mr:ring3'];
+  const QUIET = ['pose:*', 'att:*', 'knob:grab', 'knob:release', 'mode:POINTER', 'mode:NONE', 'motion:?', 'shape:?', 'pinch:amb', 'combo:timeout', 'wake:*', 'mr:place', 'mr:ring3', 'mr:dial'];
   const t_ = (id, title, prompt, expect, o) => Object.assign({ id, title, prompt, kind: 'event', expect, reps: 3, dur: 3000 }, o || {});
   const st_ = (id, title, prompt, expect, o) => t_(id, title, prompt, expect, Object.assign({ kind: 'state', reps: 2, dur: 2500 }, o));
   const rest = (id, title, prompt, dur) => ({ id, title, prompt, kind: 'none', expect: [], reps: 1, dur });
@@ -87,6 +87,8 @@
       tasks: [
         t_('ring', 'Gyűrűfogás', 'Három kinyújtott ujj hegye egy képzeletbeli gyűrűn, aztán engedd el.', ['mr:ring3'], { avoid: ['pinch:p3'], tune: ['mr.ring.min', 'mr.ring.max', 'mr.ring.eq', 'mr.ring.out', 'mr.ring.curl'] }),
         t_('ringT', 'Gyűrű tekerése', 'Fogd meg a gyűrűt és tekerd jobbra.', ['knob:turn+'], { cfg: { knob: { grip: 'ring3' } }, dur: 3500, tune: ['mr.ring.min', 'mr.ring.eq'] }),
+        t_('dialR', 'Filmgyűrű jobbra', 'Tenyér a képernyő felé; hüvelyk, mutató, középső kinyújtva és szétnyitva, a másik kettő behajlítva. Fordítsd a kezet jobbra, mint egy nagy kereket.', ['mr:dial+'], { avoid: ['mr:dial-', 'knob:turn*'], dur: 4000, tune: ['mr.dial.out', 'mr.dial.curl', 'mr.dial.thumb', 'mr.dial.spread'] }),
+        t_('dialL', 'Filmgyűrű balra', 'Ugyanaz, balra fordítva.', ['mr:dial-'], { avoid: ['mr:dial+', 'knob:turn*'], dur: 4000, tune: ['mr.dial.out', 'mr.dial.curl', 'mr.dial.thumb', 'mr.dial.spread'] }),
         t_('pistol', 'Pisztoly-kattintás', 'Mutató kint, hüvelyk fent; csapd le a hüvelyket a mutatóra.', ['mr:pistol'], { reps: 4, tune: ['mr.pistol.up', 'mr.pistol.down'] }),
         t_('push', 'Tolás', 'Nyitott tenyér a képernyő felé, told előre.', ['mr:push'], { avoid: ['mr:pull'], tune: ['mr.push', 'mr.push.win'] }),
         t_('pull', 'Húzás', 'Nyitott tenyér a képernyő felé, húzd vissza.', ['mr:pull'], { avoid: ['mr:push'], tune: ['mr.push', 'mr.push.win'] }),

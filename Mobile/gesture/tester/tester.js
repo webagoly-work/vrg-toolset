@@ -349,7 +349,9 @@
     const a3 = Math.atan2(dot(kp, up), dot(kp, right));
     const a2 = Math.atan2(im[17][1] - im[5][1], im[17][0] - im[5][0]);
     const n = sideOf(h).n, ap = Math.atan2(n[0], -n[1]);
-    return { r3d: a3, r2d: a2, rpl: ap };
+    const out = { r3d: a3, r2d: a2, rpl: ap };
+    for (const r of ROLLS) if (r.fn) out[r.id] = r.fn(h);  // modules can add measures (Minority: the fingertip angle)
+    return out;
   }
   function runRolls(h) {
     if (!h) { for (const r of ROLLS) r.prev = null; return; }
@@ -972,7 +974,7 @@
   // HOOKS: the modules after this file (settings, clips, packs, mr) plug in here. HEADLESS: analyze.js replays a
   // recording through the very same detectors with nothing drawn, as fast as it can.
   let HEADLESS = false, curT = 0, lastLabel = null, lastHand2 = null;
-  const HOOKS = { frame: [], draw: [], source: [], blockers: [], blockFlick: () => HOOKS.blockers.some((f) => f()) };
+  const HOOKS = { frame: [], draw: [], source: [], blockers: [], blockFlick: () => HOOKS.blockers.some((f) => f()), knobBlock: () => false };
   bus.clock(() => curT);
   let attUiAt = 0, vocUiAt = 0;
   let mode = 'idle', stream = null, vw = 640, vh = 480, lastT = 0, fps = 0, lastHand = null, lastF = null, uiAt = 0, flashUntil = 0;
@@ -1027,7 +1029,7 @@
     const attOk = runAttention(t) && !HOOKS.blockFlick();   // a module (the phone overlay's sleep) can hold all control
     runRolls(hand);
     runVocab(hand, f, t, label, attOk);
-    runKnob(mods.on('knob') && attOk && voc.orient.mode !== 'SIDEBAR' ? f : null, label, t);   // a sideways claw pulls the sidebar, it does not turn the knob
+    runKnob(mods.on('knob') && attOk && voc.orient.mode !== 'SIDEBAR' && !HOOKS.knobBlock() ? f : null, label, t);   // a sideways claw pulls the sidebar, it does not turn the knob
     runSegmenter(mods.on('motion') ? sig : null, t, knob.held || !attOk || HOOKS.blockFlick());
     // cursors (frozen while the knob is held)
     const clutch = !!f && attOk && !knob.held && (cfg.clutch === 'always' ? true : cfg.clutch === 'fist' ? label !== 'FIST' : label === 'POINT' || label === 'PINCH');
@@ -1276,7 +1278,7 @@
       while (trail.length && t - trail[0][0] > (seg.on ? 3000 : 700)) trail.shift();
       trail.forEach(([tt, q], i) => { g.globalAlpha = (i + 1) / trail.length * (seg.on ? 0.9 : clamp(1 - (t - tt) / 700, 0, 1)); g.fillStyle = '#f2f2ef'; g.beginPath(); g.arc(q[0], q[1], 1.6 * d, 0, 6.283); g.fill(); });
       g.globalAlpha = 1;
-      if (knob.held || $('p-knob').classList.contains('on')) drawKnobRing(g, cpt, d, t);
+      if ((knob.held || $('p-knob').classList.contains('on')) && !HOOKS.knobBlock()) drawKnobRing(g, cpt, d, t);
     } else trail.length = 0;
     const sd = lastHand && lastHand.world ? sideOf(lastHand) : null;
     const sb = $('sideBox');
@@ -1526,7 +1528,7 @@
     for (const f of FILTERS) { const el = $(`v-flt-${f.id}`); if (el) el.innerHTML = `<big>${f.noise.toFixed(2)}</big><small>zaj · késés ${f.lag.toFixed(1)}</small>`; }
     for (const m of MAPPINGS) { const el = $(`v-map-${m.id}`); if (el) el.innerHTML = `<small>${Math.round(m.x)}, ${Math.round(m.y)}</small>`; }
     for (const r of ROLLS) { const el = $(`v-roll-${r.id}`); if (el) el.innerHTML = `<big>${(r.acc * 180 / Math.PI).toFixed(0)}°</big><small>összesen</small>`; }
-    for (const gm of GRIPS) { const el = $(`v-grip-${gm.id}`); if (el) { const on = lastF && (gm.id === cfg.knob.grip ? gripNow(lastF, CLASSIFIERS.find((c) => c.id === cfg.pose).last.label) : gm.test ? gm.test(lastF) : false); el.innerHTML = `<span class="lamp${on ? ' hot' : ''}"></span>`; } }
+    for (const gm of GRIPS) { const el = $(`v-grip-${gm.id}`); if (el) { const on = lastF && (gm.id === cfg.knob.grip ? gripNow(lastF, CLASSIFIERS.find((c) => c.id === cfg.pose).last.label) : gm.test ? gm.test(lastF) : gm.hand && lastHand ? gm.hand(lastHand, lastF) : false); el.innerHTML = `<span class="lamp${on ? ' hot' : ''}"></span>`; } }
     for (const m of MATCHERS) { const el = $(`v-match-${m.id}`); if (el) el.innerHTML = `<big>${esc(m.last ? (m.last.name === '?' ? '?' : m.last.name) : '—')}</big><small>${m.last && m.id !== 'dir' ? 'eltérés ' + m.last.d.toFixed(2) : ''}</small>`; }
     $('kVal').textContent = knob.shown == null ? Math.round(cfg.knob.value) : knob.shown;
     $('kAng').textContent = `${knob.ang.toFixed(0)}°`; $('kVel').textContent = `${knob.vel.toFixed(0)}°/s`; $('kHold').textContent = knob.held ? 'fogva' : knob.cand ? 'fog…' : '—';

@@ -17,6 +17,7 @@ const FOCAL = 1.1;                                // normalised focal length (â‰
 
 function add(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
 function scale(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
+function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
 function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
 
 /**
@@ -27,7 +28,8 @@ function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) 
  * the fingertips' row. opts.ring3: 0..1 thumb, index and middle tips spread on a ring (gripping a dial).
  * opts.pos: hand centre in camera space (m), default [0, 0.05, 0.38]; opts.pitch: fingers' tilt (deg),
  * 0 = pointing straight at the camera; opts.roll: turn about the hand's own forward axis (deg), as when
- * twisting a knob; positive = clockwise as the camera sees it.
+ * twisting a knob; positive = clockwise as the camera sees it. opts.spread: index and middle fanned apart (deg
+ * each); opts.twist: turn about the camera axis after the pitch (deg), as when turning a dial facing the lens.
  */
 function hand(opts = {}) {
   const curl = opts.curl || [10, 10, 10, 10];
@@ -66,6 +68,12 @@ function hand(opts = {}) {
     L[8] = add(L[8], [-sp, 0, 0]); L[12] = add(L[12], [sp, 0, 0]);
     tip = lerp(tip, add(mid, [0, 0.032, 0.004]), opts.ring3);
   }
+  if (opts.spread) {                                       // index and middle fan apart about their knuckles (a V)
+    for (const [f, sgn] of [[0, -1], [1, 1]]) {
+      const base = 5 + f * 4, o = L[base], a = (sgn * opts.spread * Math.PI) / 180, ca = Math.cos(a), sa = Math.sin(a);
+      for (let j = 1; j <= 3; j++) { const v = sub(L[base + j], o); L[base + j] = add(o, [v[0] * ca - v[2] * sa, v[1], v[0] * sa + v[2] * ca]); }
+    }
+  }
   if (opts.thumbSide) tip = lerp(tip, add(L[6], [-0.008, 0.004, 0]), opts.thumbSide);   // thumb tip onto the index's side (PIP)
   L[1] = cmc;
   L[2] = lerp(cmc, tip, 0.4); L[2][0] -= 0.008;
@@ -78,7 +86,11 @@ function hand(opts = {}) {
     for (let i = 0; i < 21; i++) { const [x, y, z] = L[i]; L[i] = [x * cr - y * sr, x * sr + y * cr, z]; }
   }
   const c = Math.cos(pitch), s = Math.sin(pitch);
-  const R = L.map(([x, y, z]) => [x, y * c - z * s, y * s + z * c]);
+  let R = L.map(([x, y, z]) => [x, y * c - z * s, y * s + z * c]);
+  if (opts.twist) {                                        // turn about the camera's axis (after pitch), as when turning a dial that faces the lens
+    const r = (opts.twist * Math.PI) / 180, cr = Math.cos(r), sr = Math.sin(r);
+    R = R.map(([x, y, z]) => [x * cr - y * sr, x * sr + y * cr, z]);
+  }
   const mean = R.reduce((a, p) => add(a, scale(p, 1 / 21)), [0, 0, 0]);
   const world = R.map((p) => add(p, scale(mean, -1)));
   const cam = R.map((p) => add(p, pos));
@@ -105,6 +117,7 @@ const POSES = {
   row: { curl: [4, 4, 4, 4], thumb: 'row' },
   ring3: { curl: [24, 24, 82, 82], ring3: 1 },        // the Minority Report dial: three fingertips round a ring
   pistol: { curl: [4, 88, 88, 88], thumb: 'out' },   // index out, thumb up (also one hand of the two-hand frame)
+  dial3: { curl: [3, 3, 85, 85], thumb: 'out', spread: 16 },   // the film's outer dial: thumb, index, middle outstretched and spread
   pistolDown: { curl: [4, 88, 88, 88], thumb: 'out', thumbSide: 1 },   // the thumb hammer drops onto the index
   snapped: { curl: [10, 95, 88, 88] },               // just after a snap: middle slammed into the palm, thumb out     // grabbing a knob: fingers half bent, thumb opposed
 };
