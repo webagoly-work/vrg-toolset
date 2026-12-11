@@ -188,8 +188,58 @@ Frame rate (`fps.py lumen`, PIE, the walk's start): GPU **5.97 ms**, game thread
 
 Views: storms from the start `view.py 1560 -17 30 15 -4`; a knot `view.py 1520 -11 25 0 12` (they come and go).
 
+Later the same day: the storms' `Glow` went from 3 to 1 (only the emission was scaled, not the absorption, so a fear
+storm read as a bright pink column), and the wisps lost their shadows (see P3b, "found on the way").
+
 Still to tune by eye: the fear storm reads pink rather than crimson against the pale sky (it lacks the page's
 darkening); storms show vertical streaks up close (22 samples); the storms' glow on the sand (page line 533) is left out.
+
+## P3b: chroma sand and strands, the lives of a thought, built 2026-12-11
+
+The page draws every grain of an event as a point placed by its vertex shader (`vsChroma`), from four random numbers
+and the event's phase. Unreal has no point primitive, so `build/step10_chroma.py` builds one mesh of 14 000 tiny
+squares (`SM_ChromaGrains`: the four numbers in UV0/UV1, full precision, the corner in the local position), and
+`M_NooroChroma` (additive, unlit) runs the page's vertex shader line for line, `strand()` included, then turns each
+square to the camera at the page's point size (1.2..7 pixels) and draws the round soft dot of `fsChroma`. Colour and
+strength travel to the pixel shader through vertex interpolators. Not Niagara, again: the page's grains have no
+state, only a formula.
+
+| Event | Sites | What it does (as on the page) |
+|-------|-------|-------------------------------|
+| Drift (`drift`) | **8**, every ~500 m of the walk, 30..55 m to the side | a wisp's grains circle, settle into ripples, heap into a ridge, stand up as a young soft pillar (70 s) |
+| Ascension (`asc`) | **4** pillars with cohesion > .6 | the pillar comes apart into grains, its roots tear free as whipping strands, the column lifts and becomes a calf; a ring of grains stays (60 s) |
+| Fulgurite (`fulg`) | **4** pillars | a branching bolt, the sand bursts out and falls, a tube of glass grows, orange cooling to clear (45 s) |
+| Sandfall (`sfall`) | **2** pillars with cohesion < .62 (only two stand near the walk) | the pillar wears down to a stump; its sand streams downwind and settles as new ripples (95 s) |
+
+Each site runs a cycle: the event, 40 s in which what it left stays, 20 s in which a lost pillar grows back out of the
+sand, then a pause like the page's gap between events (50..110 s for drift, 110..220 s for the others). Pillar sites
+are chosen like the page's `findPillar`: 70..460 m from the walk, at most one every 200 m. The pillar itself gets
+`M_NooroPillarLife` (a copy of `M_NooroPillar` plus a World Position Offset that scales its height by the page's
+`chScale`, from the same cycle), so the solid pillar goes as its grains take over. Each event follows its idea's
+`On × Opacity` in `NooroIdeas`.
+
+Checked in the editor with `build/probe_chroma.py <site> <age>` (sets the site and its pillar so the event is
+<age> seconds old, and prints a `view.py` line from the walk): ascension at 25 s (the pillar gone, a cone of
+shimmering grains) and 46 s (the calf in the air), fulgurite at 20 s (the glass tube, the burst sand), sandfall at
+50 s (streams over the dune), drift at 50 s (the young pillar).
+
+Found on the way:
+- `set_custom_primitive_data_float` from Python changes only the component's runtime copy: drawn in the editor,
+  lost on save and in PIE. Sites (and the P3 storms and knots, placed again) now also set the saved
+  `custom_primitive_data` property (`set_cpd`).
+- Building a 56 000-vertex mesh through Python structs takes about 2 minutes (the MCP call times out and finishes in
+  the background).
+- The dark specks round the wisps' feet were the wisps' own shadows: animated ribbons in the virtual shadow maps.
+  They no longer cast shadows. Distance fields are off for all these meshes too
+  (`distance_field_resolution_scale` 0): a distance field cannot follow a mesh the material reshapes.
+- `build/probe_param.py <material> <param> <value>` sets a parameter's default; `build/probe_fields.py <type>`
+  lists the editor properties Python can reach; `build/probe_wisps.py` reads or sets the wisps' rendering flags.
+
+Frame rate (`fps.py lumen`, PIE, the walk's start): GPU **6.29 ms** (5.97 before P3b), game thread 7.47, 59.98 fps.
+
+Not done: the page's flash of light on the land when lightning strikes (`CH.flash`), the Journal's "found" entries,
+the keys that start an event by hand (R, T, B, S), and grains being hidden behind the solid pillar exactly as the
+page's depth test does (here the usual depth test against the scene).
 
 ## Rebuild order
 
@@ -203,6 +253,8 @@ darkening); storms show vertical streaks up close (22 samples); the storms' glow
    `place`, and `step6_save.py`.
 4. P3: `step9_weather.py materials`, `meshes`, `place` (in that order: rebuilt meshes leave placed actors
    without one), then `step6_save.py`. Needs `Import/pillar-layout.json` (copy of `nooro/unreal/pillar-layout.json`).
+5. P3b: `step10_chroma.py materials` (after step8's, it copies `M_NooroPillar`), `mesh` (~2 min), `place` (again
+   after any `step8_pillars.py place`), then `step6_save.py`.
 
 The `.r16` importer in UE 5.8 reads a same-named `.json` beside it and needs `width`, `height` and `bpp`;
 `make-heightmap.js` now writes them.
@@ -216,6 +268,8 @@ The `.r16` importer in UE 5.8 reads a same-named `.json` beside it and needs `wi
   its cell gets under ~2 pixels (`fwidth`, as the ripples do), and the near glints are unchanged.
 - ~~P2~~: built 2026-12-11, see "P2: Access Points" above.
 - ~~P3~~: built 2026-12-11, see "P3" above (materials, not Niagara).
+- ~~P3b~~ (bundle 1, the lives of a thought): built 2026-12-11, see "P3b" above. Next: P3c, chroma scenes and ghosts
+  (bundles 2 and 3 in `nooro/CHROMA-SCENES-AND-GHOSTS.md`).
 - A pillar near the walk's start (in the sun view, left) has a gap halfway up and loose pieces at its foot: check
   its distance field against the page (thin necks lost on the 0.5 m grid?).
 - P2 left-overs: seepage (rings, swellings, shards: the `seep` idea) and the chroma-sand life stages (P3b); the

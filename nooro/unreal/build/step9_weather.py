@@ -237,7 +237,7 @@ def materials():
     st = custom(m, STORM, ["WP", "Cam", "OP", "SD", "PD", "SV", "Time", "Seed", "Phase", "Glow", "Dens"], -800, 200, "Storm", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
     wire(m, st, {"WP": wp, "Cam": cam, "OP": op, "SD": sd, "PD": pd, "SV": sv, "Time": tm,
                  "Seed": scalar(m, "Seed", .5, -1400, 800, 0), "Phase": scalar(m, "Phase", 0, -1400, 900, 1),
-                 "Glow": scalar(m, "Glow", 3.0, -1400, 1000), "Dens": scalar(m, "Density", 1.0, -1400, 1100)})
+                 "Glow": scalar(m, "Glow", 1.0, -1400, 1000), "Dens": scalar(m, "Density", 1.0, -1400, 1100)})
     rgb = expr(m, unreal.MaterialExpressionComponentMask, -400, 100, r=True, g=True, b=True, a=False)
     al = expr(m, unreal.MaterialExpressionComponentMask, -400, 300, r=False, g=False, b=False, a=True)
     mel.connect_material_expressions(st, "", rgb, ""); mel.connect_material_expressions(st, "", al, "")
@@ -297,11 +297,20 @@ def make_mesh(name, verts, tris, material, ext=None):
     sm, outcome = unreal.GeometryScript_NewAssetUtils.create_new_static_mesh_asset_from_mesh(dm, full, o)
     if sm is None: raise RuntimeError(f"{name}: {outcome}")
     sm.set_material(0, unreal.load_asset(f"{MAT}/{material}"))
+    no_df(sm)
     if ext:   # the material moves the vertices far beyond the mesh: widen the bounds so it is not culled
         sm.set_editor_property("positive_bounds_extension", unreal.Vector(*ext[0]))
         sm.set_editor_property("negative_bounds_extension", unreal.Vector(*ext[1]))
     eal.save_loaded_asset(sm)
     return {"name": name, "verts": len(verts), "tris": len(tris)}
+
+def no_df(sm):
+    """No mesh distance field: the material reshapes these meshes, the field cannot follow, and Lumen and distance-field
+    occlusion would darken the sand around the rest shape (noisy dark specks round every wisp's foot, 2026-12-11)."""
+    sub = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    bs = sub.get_lod_build_settings(sm, 0)
+    bs.set_editor_property("distance_field_resolution_scale", 0.0); bs.set_editor_property("max_lumen_mesh_cards", 0)
+    sub.set_lod_build_settings(sm, 0, bs)
 
 def meshes():
     out = []
@@ -353,6 +362,13 @@ class Ground:
 def pathX(z): return 60 * math.sin(z * .0021) + 25 * math.sin(z * .0057 + 1)
 fr = lambda x: x - math.floor(x)
 
+def set_cpd(c, values):
+    """Custom primitive data that is saved with the level: set_custom_primitive_data_float alone only changes the
+    component's runtime copy (drawn in the editor, but lost on save and in PIE)."""
+    cpd = unreal.CustomPrimitiveData(); cpd.set_editor_property("data", [float(v) for v in values])
+    c.set_editor_property("custom_primitive_data", cpd)
+    for i, v in enumerate(values): c.set_custom_primitive_data_float(i, float(v))
+
 def place():
     eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
     old = [a for a in eas.get_all_level_actors() if str(a.get_folder_path()).startswith(FOLDER)]
@@ -383,6 +399,9 @@ def place():
     ism.set_editor_property("num_custom_data_floats", 1)
     ism.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
     # bright emissive in Lumen's scene made noisy dark crosses on the sand around them: keep them out of it
+    # and no shadows: the animated ribbons cast a noisy speckled shadow in the virtual shadow maps (the dark specks
+    # round every wisp's foot, found 2026-12-11 by switching it off)
+    ism.set_editor_property("cast_shadow", False)
     for p in ("affect_dynamic_indirect_lighting", "affect_distance_field_lighting"):
         try: ism.set_editor_property(p, False)
         except Exception: pass
@@ -397,7 +416,7 @@ def place():
         c = b.static_mesh_component
         c.set_static_mesh(unreal.load_asset(f"{DST}/{mesh}")); c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
         c.set_editor_property("cast_shadow", False)
-        c.set_custom_primitive_data_float(0, rnd.random()); c.set_custom_primitive_data_float(1, rnd.uniform(0, 60))
+        set_cpd(c, [rnd.random(), rnd.uniform(0, 60)])
         b.set_actor_label(label); b.set_folder_path(f"{FOLDER}/{sub}")
         return b
     walk = G.walk; ns = nk = 0
@@ -415,5 +434,11 @@ def main():
     if MODE == "materials": return materials()
     if MODE == "meshes": return meshes()
     if MODE == "place": return place()
+    if MODE == "nodf":
+        out = []
+        for n in (f"{DST}/SM_Wisp", f"{DST}/SM_StormVolume", f"{DST}/SM_KnotQuad", "/Game/Nooro/Chroma/SM_ChromaGrains"):
+            sm = unreal.load_asset(n)
+            if sm: no_df(sm); eal.save_loaded_asset(sm); out.append(n)
+        return {"no_distance_field": out}
     raise ValueError(MODE)
 run("step9_weather", main)
