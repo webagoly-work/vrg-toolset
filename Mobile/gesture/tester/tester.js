@@ -1607,6 +1607,32 @@
     voc.draw.teach = n; renderVocStatic();
   });
   const sideTx = () => { $('bSide').textContent = cfg.side === 'flip' ? 'oldal: csere' : 'oldal: auto'; };
+  // the camera picture on / off: the video keeps running (the trackers read it), it is only not shown
+  const camUi = () => { $('stage').classList.toggle('nocam', !!cfg.hideCam); $('bCam').textContent = cfg.hideCam ? 'kép: rejtve' : 'kép: látszik'; $('fsCam').classList.toggle('off', !!cfg.hideCam); };
+  const camToggle = () => { cfg.hideCam = !cfg.hideCam; save(); camUi(); };
+  camUi(); $('bCam').addEventListener('click', camToggle); $('fsCam').addEventListener('click', camToggle);
+  // full screen: the real Fullscreen API on the stage where the browser allows it (Android Chrome), else the stage
+  // fixed over the whole viewport (iPhone Safari has no element full screen); the screen is kept awake meanwhile
+  let wakeLock = null;
+  const isFull = () => document.fullscreenElement === $('stage') || $('stage').classList.contains('max');
+  const fullUi = () => { $('bFull').textContent = isFull() ? '⛶ kilép' : '⛶ teljes'; };
+  async function enterFull() {
+    const st = $('stage');
+    try { if (st.requestFullscreen) await st.requestFullscreen({ navigationUI: 'hide' }); else throw new Error('no api'); }
+    catch (e) { st.classList.add('max'); }
+    try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { /* not granted: fine */ }
+    fullUi();
+  }
+  async function exitFull() {
+    $('stage').classList.remove('max');
+    if (document.fullscreenElement) try { await document.exitFullscreen(); } catch (e) { /* ignore */ }
+    if (wakeLock) { try { wakeLock.release(); } catch (e) { /* ignore */ } wakeLock = null; }
+    fullUi();
+  }
+  $('bFull').addEventListener('click', () => (isFull() ? exitFull() : enterFull()));
+  $('fsExit').addEventListener('click', exitFull);
+  document.addEventListener('fullscreenchange', fullUi);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('stage').classList.contains('max')) exitFull(); });
   sideTx(); $('bSide').addEventListener('click', () => { cfg.side = cfg.side === 'flip' ? 'auto' : 'flip'; sideTx(); save(); });
   const kUi = () => { $('kSensV').textContent = `${Number(cfg.knob.sens).toFixed(2)} / fok`; $('kAccV').textContent = cfg.knob.acc ? `${cfg.knob.acc}×` : 'ki'; };
   $('kSens').value = cfg.knob.sens; $('kAcc').value = cfg.knob.acc; $('kStep').value = String(cfg.knob.step); kUi();
