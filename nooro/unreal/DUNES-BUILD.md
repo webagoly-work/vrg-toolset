@@ -303,7 +303,21 @@ Not done:
   at run time). Placed by the walk instead.
 - No panel rows for scenes and ghosts.
 - The page has none of this yet: a port back to `index.html` would read the same two JSON files.
-- Not looked at yet: the swing, boat and bed scenes, and each gesture clip on its own.
+- Not looked at yet: the doorway scene, and most gesture clips on their own.
+
+The swing, the boat and the bed and window, looked at the same day (live phase):
+- The swing: the frame, the ropes, the seat in its red, and the tree all read.
+- The boat: the hull, the mast, the sail and the seated figure read.
+- The bed: the wall, the window frame, the bed and the figure on its edge read.
+
+Fixed on the way:
+- *Moving parts read as always in transit:* their morph never quite finished for most grains, so ropes and curtains
+  kept the rainbow colours of grains in transit. The morph now ends.
+- *The boat seen down its length:* the sail was edge-on. A scene can now carry `facing` in the data; the boat's is
+  90, so it lies side-on to the walk.
+- *The sea sinking into the dunes:* a new sheet type, `drape`, lies on the dunes. The boat's dune-sea now uses it.
+
+The swing's mound still reads as a flat oval from the walk's eye height.
 
 ## Rebuild order
 

@@ -4,7 +4,8 @@
  "notes": [
   "A chroma scene: a few primitives placed in a small space, each sampled as a target shape for grains (CHROMA-SCENES-AND-GHOSTS.md, bundle 2).",
   "Metres; the scene's origin is the sand at its centre, y up, +z toward the one watching (the build turns +z to the walk).",
-  "type: box (size = full extents), cyl (size = [diameter, height, diameter], along y), sphere (size = diameters; hemi 1 keeps the upper half, -1 the lower), plane (size = [x, 0, z], a sheet in x-z), figure (a ghost's body, size[1] its height, posed by clip from ghost-motion.json).",
+  "type: box (size = full extents), drape (a plane that lies on the dunes, at[1] above them), cyl (size = [diameter, height, diameter], along y), sphere (size = diameters; hemi 1 keeps the upper half, -1 the lower), plane (size = [x, 0, z], a sheet in x-z), figure (a ghost's body, size[1] its height, posed by clip from ghost-motion.json).",
+  "facing (per scene): degrees added to the turn toward the walk (the boat lies side-on, so its sail shows).",
   "rot: degrees [rx, ry, rz], the ghost convention (roll, then pitch, then yaw).",
   "group, the forming order (the lake example): big (the largest shape, swirled in first), soft (soft surroundings rising), mould (each detail filled into its own invisible form from the bottom up, carried by the wind; imagined scenes fill them in 'order'), moving (strands dig across the sand to it and morph into it, last).",
   "importance 0..1: the top quarter of a scene's parts are kept whole and take their true colour while in focus; the rest decay (fewer, coarser, looser, paler grains), each by its own wandering amount.",
@@ -62,8 +63,8 @@
     "keys": [[0, 0, 0, 0, 38, 0, 0], [2, 0, 0, 0, -38, 0, 0], [4, 0, 0, 0, 38, 0, 0]], "pivot": [0, 2.55, 0],
     "draft": {"type": "plane", "at": [0, 0.64, 0], "size": [0.9, 0, 0.5], "until": 24}}
   ]},
-  {"name": "boat", "loop": 6, "parts": [
-   {"name": "dune-sea", "type": "plane", "at": [0, 0.3, 0], "size": [12, 0, 8], "colour": [0.36, 0.5, 0.7], "importance": 0.5, "group": "big", "ripple": 0.25},
+  {"name": "boat", "loop": 6, "facing": 90, "parts": [
+   {"name": "dune-sea", "type": "drape", "at": [0, 0.3, 0], "size": [12, 0, 8], "colour": [0.36, 0.5, 0.7], "importance": 0.5, "group": "big", "ripple": 0.25},
    {"name": "hull", "type": "sphere", "at": [0, 0.7, 0], "size": [1.0, 0.8, 2.8], "hemi": -1, "colour": [0.56, 0.35, 0.22], "importance": 0.95, "group": "mould", "order": 1,
     "keys": [[0, 0, 0, 0, 0, 0, 0], [1.5, 0, 0.12, 0, 2, 0, 4], [3, 0, 0, 0, 0, 0, 0], [4.5, 0, 0.1, 0, -2, 0, -4], [6, 0, 0, 0, 0, 0, 0]], "pivot": [0, 0.6, 0]},
    {"name": "mast", "type": "cyl", "at": [0, 1.95, 0.25], "size": [0.07, 2.6, 0.07], "colour": [0.5, 0.4, 0.3], "importance": 0.4, "group": "mould", "order": 2,

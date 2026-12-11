@@ -17,7 +17,7 @@ mel, eal = unreal.MaterialEditingLibrary, unreal.EditorAssetLibrary
 FL1, FL2, FL3 = (unreal.CustomMaterialOutputType.CMOT_FLOAT1, unreal.CustomMaterialOutputType.CMOT_FLOAT2,
                  unreal.CustomMaterialOutputType.CMOT_FLOAT3)
 GROUPS = {"big": 0, "soft": 1, "mould": 2, "moving": 3}
-TYPES = {"box": 1, "cyl": 2, "sphere": 3, "plane": 4, "figure": 5}
+TYPES = {"box": 1, "cyl": 2, "sphere": 3, "plane": 4, "figure": 5, "drape": 6}   # drape: a plane lying on the dunes
 LIVE_LOOPS = {1: 2, 2: 3}          # imagined scenes play their motion twice, remembered ones three times
 DISSOLVE = {1: 12.0, 2: 18.0}      # falling apart (imagined); details fading, then sifting back (remembered)
 
@@ -71,7 +71,7 @@ def area(p):
     elif t == "sphere":
         a = 4 * math.pi * ((((s[0] * s[1]) ** 1.6 + (s[1] * s[2]) ** 1.6 + (s[0] * s[2]) ** 1.6) / 3) ** (1 / 1.6)) / 4
         if p.get("hemi"): a /= 2
-    elif t == "plane": a = s[0] * s[2] * .5
+    elif t in ("plane", "drape"): a = s[0] * s[2] * .5
     else: a = 1.8 * (s[1] / 1.8) ** 2
     return a
 
@@ -312,7 +312,7 @@ SCENE = r"""
 float3 N_shape(int ri, float gl, float u, float v, float t, out float fy){
   float4 R0 = PR[ri*9], R1 = PR[ri*9 + 1], R2 = PR[ri*9 + 2], R3 = PR[ri*9 + 3];
   float ty = R0.x; float3 s = R2.xyz; float3 p = 0; fy = u;
-  if (ty > 4.5) {   /* a figure: a ghost's body, posed */
+  if (ty > 4.5 && ty < 5.5) {   /* a figure: a ghost's body, posed */
     float sc = s.y/1.8;
     return N_bodyGrain(gl, u, v, frac(gl*7.31 + u), R1.xyz, R3.y, sc, (int)R3.w, t, 1., 0., 0., 0., fy); }
   if (ty < 1.5) {   /* box */
@@ -382,6 +382,7 @@ float3 NSceneMain(float3 LP, float3 AP, float3 Cam, float3 Fwd, float Time, floa
   float cy = cos(Yaw*.01745329), sy = sin(Yaw*.01745329);
   float y0 = N_d0(cc);
   float3 q = p*sc; float3 Tw = float3(cc.x + q.x*cy + q.z*sy, y0 + q.y, cc.y - q.x*sy + q.z*cy);
+  if (R0.x > 5.5) Tw.y = N_d0(Tw.xz) + q.y;   /* a draped sheet follows the dunes */
   float3 C = float3(cc.x, y0, cc.y);
   float2 Wd = normalize(float2(.83, -.56)), Wz = float2(-Wd.y, Wd.x);
   Tw += N_wob(Tw*1.7, Time*.6, psd)*(decay*.12 + err*.25)*sc + float3(sin(Time*.13 + psd*20.), 0, cos(Time*.11 + psd*7.))*decay*.15*sc;
@@ -410,11 +411,11 @@ float3 NSceneMain(float3 LP, float3 AP, float3 Cam, float3 Fwd, float Time, floa
     float2 b2 = float2(cc.x + R5.x*sc*cy + R5.z*sc*sy, cc.y - R5.x*sc*sy + R5.z*sc*cy); float3 tb = float3(b2.x, N_d0(b2) + .15, b2.y);
     float spos = frac(aS.w*5.)*saturate(pr/.65), id = floor(aS.z*4.)/4.;
     float3 Ps = N_strand(root, tb, spos, id, Time*1.4, .4); Ps.y = max(Ps.y, N_d0(Ps.xz) + .1);
-    float m = smoothstep(.65, 1., pr - aS.y*.05);
+    float m = smoothstep(.65, .95, pr - aS.y*.05);
     P = lerp(Ps, Tw, m) + N_wob(Tw, Time, aS.w)*sin(3.14159*m)*.3*sc;
-    e = pr < .001 ? 0. : (m > .999 ? 1. : .5); ch = max(ch, .55*(1. - m)*step(.001, pr));
+    e = m; ch = max(ch, .55*(1. - m)*step(.001, pr));
   }
-  A = age < st ? 0. : smoothstep(0., .06, e + (grp > 2.5 ? .5 : 0.));
+  A = age < st ? 0. : smoothstep(0., .06, e + (grp > 2.5 ? .5*step(.001, (age - st)/du) : 0.));
   ch = max(ch, sin(3.14159*e)*(im ? 1. : .7));
   ch = max(ch, trans*.9);
   /* colour follows focus: only the top parts take their true colour, and only while in focus */
@@ -590,6 +591,7 @@ def place():
         # the scene's +z toward the walk, in the page's x, z (x = UE Y, z = -UE X)
         dpx, dpz = wy - Y, -(wx - X); yaw = math.degrees(math.atan2(dpx, dpz))
         label = f"Scene_{j:02d}_{cs['scenes'][si]['name'].replace(' ', '_')}_{'imagined' if mode == 1 else 'remembered'}"
+        yaw += cs["scenes"][si].get("facing", 0)
         spawn(X, Y, label, mscene, [si, mode, rnd.random(), rnd.uniform(0, 300), 1.5, yaw], "Scenes"); sites.append(label); k += 1
     # ghosts: wanderers and crossings between the scenes, 15..45 m to the side
     nw = nx = 0
