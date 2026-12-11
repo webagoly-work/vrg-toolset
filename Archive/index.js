@@ -1161,6 +1161,30 @@ window.VRG_ARCHIVE = {
    "file": "files/client-look-directions.html"
   },
   {
+   "id": "elosztoszekreny-bekotes",
+   "title": "Elosztószekrény bekötési rajz",
+   "created": "2026-12-11",
+   "updated": "2026-12-11",
+   "lang": "hu",
+   "vrg": false,
+   "group": "Field work",
+   "kind": "tool",
+   "summary": "Interactive wiring diagram of a four-row distribution board (16 mm² feed, main switch, 4P MCB, one 63 A/30 mA RCD, three-phase comb busbars on rows 2-4, SPD, PE and N rails): click a device to see its terminals, conductors, cross-sections and where each goes; phase balance, wire list and a check list.",
+   "purpose": "The Founder asked for a wiring diagram of a cabinet built on the workbench, from a photo, with every device's connection points shown on click.",
+   "context": [
+    "Cloud session from a photo of the assembled cabinet",
+    "Some device labels unreadable: assumptions marked with ?"
+   ],
+   "tags": [
+    "distribution-board",
+    "wiring",
+    "interactive",
+    "field"
+   ],
+   "file": "files/elosztoszekreny-bekotes.html",
+   "url": "https://claude.ai/artifact/YQLqtFJXR9HWMLthjnefAs"
+  },
+  {
    "id": "alonne-git-backup-guide",
    "title": "Alonne-git backup guide",
    "created": "2026-12-06",

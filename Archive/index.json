@@ -22,6 +22,25 @@
       "url": "https://claude.ai/artifact/CH8Czvsm4vC3JALtCrQ1Jj"
     },
     {
+      "id": "kezjel-labor-bemutato",
+      "title": "Kézjel labor (bemutató)",
+      "created": "2026-12-10",
+      "updated": "2026-12-10",
+      "lang": "hu",
+      "vrg": true,
+      "group": "VRG Mobile",
+      "kind": "tool",
+      "summary": "The camera hand-gesture controller's lab in demo mode: a synthetic hand plays every gesture through the Kézjel engine; border lamp, pose icons, 3D hand overlay, hand from above, simulated PC screen.",
+      "purpose": "Show the Founder the feedback language of WP M76 before the phone build; the live camera version is Mobile/web/kezjel on GitHub Pages.",
+      "context": [
+        "WP M76 K1 built in a cloud session",
+        "claude.ai artifacts cannot open the camera, so this preview is demo-only"
+      ],
+      "tags": [],
+      "file": "files/kezjel-labor-bemutato.html",
+      "url": "https://claude.ai/artifact/TUYmbygV4pD173mN37ujD5"
+    },
+    {
       "id": "planner-god-s-view",
       "title": "Planner god's view",
       "created": "2026-12-09",
@@ -58,25 +77,6 @@
       "tags": [],
       "file": "files/vrg-utravalo.html",
       "url": "https://claude.ai/artifact/7YPiydyHB3W2MqkwdkQegQ"
-    },
-    {
-      "id": "kezjel-labor-bemutato",
-      "title": "Kézjel labor (bemutató)",
-      "created": "2026-12-10",
-      "updated": "2026-12-10",
-      "lang": "hu",
-      "vrg": true,
-      "group": "VRG Mobile",
-      "kind": "tool",
-      "summary": "The camera hand-gesture controller's lab in demo mode: a synthetic hand plays every gesture through the Kézjel engine; border lamp, pose icons, 3D hand overlay, hand from above, simulated PC screen.",
-      "purpose": "Show the Founder the feedback language of WP M76 before the phone build; the live camera version is Mobile/web/kezjel on GitHub Pages.",
-      "context": [
-        "WP M76 K1 built in a cloud session",
-        "claude.ai artifacts cannot open the camera, so this preview is demo-only"
-      ],
-      "tags": [],
-      "file": "files/kezjel-labor-bemutato.html",
-      "url": "https://claude.ai/artifact/TUYmbygV4pD173mN37ujD5"
     },
     {
       "id": "matter-hub-placement",
@@ -1158,6 +1158,30 @@
       ],
       "dateApprox": true,
       "file": "files/client-look-directions.html"
+    },
+    {
+      "id": "elosztoszekreny-bekotes",
+      "title": "Elosztószekrény bekötési rajz",
+      "created": "2026-12-11",
+      "updated": "2026-12-11",
+      "lang": "hu",
+      "vrg": false,
+      "group": "Field work",
+      "kind": "tool",
+      "summary": "Interactive wiring diagram of a four-row distribution board (16 mm² feed, main switch, 4P MCB, one 63 A/30 mA RCD, three-phase comb busbars on rows 2-4, SPD, PE and N rails): click a device to see its terminals, conductors, cross-sections and where each goes; phase balance, wire list and a check list.",
+      "purpose": "The Founder asked for a wiring diagram of a cabinet built on the workbench, from a photo, with every device's connection points shown on click.",
+      "context": [
+        "Cloud session from a photo of the assembled cabinet",
+        "Some device labels unreadable: assumptions marked with ?"
+      ],
+      "tags": [
+        "distribution-board",
+        "wiring",
+        "interactive",
+        "field"
+      ],
+      "file": "files/elosztoszekreny-bekotes.html",
+      "url": "https://claude.ai/artifact/YQLqtFJXR9HWMLthjnefAs"
     },
     {
       "id": "alonne-git-backup-guide",
