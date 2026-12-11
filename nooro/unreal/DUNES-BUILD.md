@@ -179,8 +179,10 @@ The `.r16` importer in UE 5.8 reads a same-named `.json` beside it and needs `wi
 ## Next
 
 - ~~Seam in the sand~~: fixed 2026-12-11, see above.
-- Dark specks on the shaded slope right of the sun view (the far dune face): not looked at yet. Not the glints
-  (those are emissive, they cannot darken); likely shadow or Lumen noise on the slope.
+- ~~Dark specks on the shaded slope~~: fixed 2026-12-11. They were the glints after all: with `Glint` 0
+  (`build/probe_sand.py Glint 0`) they vanished. Far off a glint is smaller than a pixel; its HDR value
+  flickers from frame to frame and the temporal anti-aliasing leaves a dark dot. The glint now fades out once
+  its cell gets under ~2 pixels (`fwidth`, as the ripples do), and the near glints are unchanged.
 - ~~P2~~: built 2026-12-11, see "P2: Access Points" above.
 - P2 left-overs: seepage (rings, swellings, shards: the `seep` idea) and the chroma-sand life stages (P3b); the
   Unwatched Field's false grove; pillars under the Fifth turning to hollow shells.

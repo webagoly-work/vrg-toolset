@@ -49,11 +49,15 @@ float2 q = p*7.; float2 c = floor(q); c = c - 4096.*floor(c/4096.);
 float hv = F.h21(c);
 float2 off = float2(F.h21(c+17.3), F.h21(c+41.9)) - .5;           // a grain somewhere in its cell
 float dot_ = smoothstep(.16, .04, length(frac(q) - .5 - off*.6));  // small point, not the whole cell
+// fade a grain out before it gets under a pixel (2026-12-11): sub-pixel HDR glints flickered and the temporal
+// anti-aliasing turned them into dark specks on the far, shaded slopes
+float fq = length(fwidth(q));                             // cells per pixel
+float px = smoothstep(.5, .2, fq);
 float3 rdU = -CamVec; float3 rd = float3(rdU.y, rdU.z, -rdU.x);
 float tw = frac(hv*91.7 + dot(rd, float3(23.,11.,17.))*.12 + Time*.03*hv);
 float3 Lsun = float3(.9397, -.3289, .0940);               // toward the low sun, UE axes
 float dif = saturate(dot(VN, Lsun));
-return float3(.85,.92,1.1) * smoothstep(.975,1.,tw) * step(.55,hv) * dot_ * exp(-t*.025) * (.6+2.5*dif) * Glint;
+return max(0., float3(.85,.92,1.1) * smoothstep(.975,1.,tw) * step(.55,hv) * dot_ * px * exp(-t*.025) * (.6+2.5*dif) * Glint);
 """
 
 def custom(mat, code, inputs, x, y, desc):
