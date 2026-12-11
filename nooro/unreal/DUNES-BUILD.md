@@ -162,6 +162,35 @@ render thread 5.53, game thread 6.80, shown 59.99 fps (the cap). The 9 M Nanite 
 
 Views: a cluster `view.py 3950 -1000 30 180 18`; arm 05 arriving between two pillars `view.py 3650 -1300 105 117 3`.
 
+## P3: wisps, mind-weather storms, gravity knots, built 2026-12-11
+
+The page draws all three as fields inside its raymarcher, not as particles, so they are built as small meshes whose
+materials run the page's own formulas (`build/step9_weather.py`), not with Niagara as SETUP.md had it. Nothing ticks:
+each is driven by time and a seed, so the cost is a few hundred triangles and the storms' pixels.
+
+| Part | Asset / actor | Notes |
+|------|---------------|-------|
+| Wisps | `SM_Wisp` (a 24-ring box ribbon), `M_NooroWisp` (unlit), actor `Wisps`: one instanced component, **2581** instances | where the page puts them: `h21(id + 71.3)` on the 46 m wisp grid, read from `pillar-layout.json` (version 2 adds these seeds), minus the walk's lane; the seed is per-instance custom data. The vertex shader makes the page's `wisp()`: height 5..23 m, flat 2.4 × 0.5 m section tapering, twisting, leaning out with height, coming and going on their own clocks, plus a sway. Colour from `wHue`, flickering. Follow `wisps_On × wisps_Opacity` (checked in PIE: 0 removes them) and `anti` (a quarter fade when looked at straight) |
+| Storms | `SM_StormVolume` (a capped cylinder, 500 m × 335 m), `M_NooroStorm` (translucent, premultiplied), **12** sites along the walk, every 300 m, 100..220 m to the side | the page's `storms()`: a 22-step march through two octaves of noise in a spinning column; fear (crimson, absorbing, flashes), passion (orange, glowing core), dream (blue, wider, sparks). Each site runs a 54 s cycle: a new storm of random kind, place, drift (3..7 m/s), radius and height lives 32..46 s, fading in 5 s and out 7 s. The volume is drawn two-sided and the shader keeps the face where the view ray leaves it, so it marches once a pixel |
+| Knots | `SM_KnotQuad`, `M_NooroKnot`, **15** sites every 250 m along the walk | the lens at the top of the page's `main()`: a square turned to the camera 22..44 m up, two rings wobbling three-fold that break apart as the knot unravels over 9 s, every 16..30 s per site; the view behind is bent and swirled through 2D-offset refraction (`LensScale`) |
+
+Found on the way:
+- A static mesh with no UV channel crashes the editor (assertion `NumUVs > 0` in the build). `make_mesh` gives every
+  mesh UVs. The editor was restarted; the level had been saved just before.
+- `Object Position` in a material is the centre of the mesh's bounds, not the actor's pivot: the storms first floated
+  150 m up. Storms and knots use `Actor Position`.
+- Bright emissive wisps made noisy dark crosses on the sand around them (Lumen's scene picking them up): the instances
+  do not affect indirect lighting, and their `Glow` is 0.7.
+- `probe_panel.py set wisps` changed the panel's widgets but not `NooroIdeas` this time (the panel was closed?);
+  `build/probe_mpc.py <name> <value>…` sets the collection directly, in PIE or the editor.
+
+Frame rate (`fps.py lumen`, PIE, the walk's start): GPU **5.97 ms**, game thread 7.35, 59.99 fps (the cap).
+
+Views: storms from the start `view.py 1560 -17 30 15 -4`; a knot `view.py 1520 -11 25 0 12` (they come and go).
+
+Still to tune by eye: the fear storm reads pink rather than crimson against the pale sky (it lacks the page's
+darkening); storms show vertical streaks up close (22 samples); the storms' glow on the sand (page line 533) is left out.
+
 ## Rebuild order
 
 1. `step1_level.py` (new level) → Landscape import by hand (Landscape mode → Import from File →
@@ -172,6 +201,8 @@ Views: a cluster `view.py 3950 -1000 30 180 18`; arm 05 arriving between two pil
 3. P2: `node nooro/unreal/make-pillars.js C:/Nooro-UE/Nooro/Import/pillars 0.5 --layout nooro/unreal/pillar-layout.json`,
    then `step8_pillars.py materials`, `meshes 0 17`, `17 34`, `34 47`, `47 68`, `68 76`, `parts`, `crownbp`, `prune`,
    `place`, and `step6_save.py`.
+4. P3: `step9_weather.py materials`, `meshes`, `place` (in that order: rebuilt meshes leave placed actors
+   without one), then `step6_save.py`. Needs `Import/pillar-layout.json` (copy of `nooro/unreal/pillar-layout.json`).
 
 The `.r16` importer in UE 5.8 reads a same-named `.json` beside it and needs `width`, `height` and `bpp`;
 `make-heightmap.js` now writes them.
@@ -184,5 +215,8 @@ The `.r16` importer in UE 5.8 reads a same-named `.json` beside it and needs `wi
   flickers from frame to frame and the temporal anti-aliasing leaves a dark dot. The glint now fades out once
   its cell gets under ~2 pixels (`fwidth`, as the ripples do), and the near glints are unchanged.
 - ~~P2~~: built 2026-12-11, see "P2: Access Points" above.
+- ~~P3~~: built 2026-12-11, see "P3" above (materials, not Niagara).
+- A pillar near the walk's start (in the sun view, left) has a gap halfway up and loose pieces at its foot: check
+  its distance field against the page (thin necks lost on the 0.5 m grid?).
 - P2 left-overs: seepage (rings, swellings, shards: the `seep` idea) and the chroma-sand life stages (P3b); the
   Unwatched Field's false grove; pillars under the Fifth turning to hollow shells.

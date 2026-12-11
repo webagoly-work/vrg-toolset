@@ -7,8 +7,10 @@
  * (and differently per GPU), so it cannot be emulated in JavaScript.
  * Run: msedge --headless=new --dump-dom --virtual-time-budget=5000 file:///.../pillar-layout.html > layout.txt
  * then: node make-pillars.js <outDir> 0.5 --layout layout.txt
- * Output per cell: [ix, iz, sd, hx, hy, e0, e1]: the seed, the centre offsets, the arm hashes toward +x and +z. */
+ * Output per cell: [ix, iz, sd, hx, hy, e0, e1]: the seed, the centre offsets, the arm hashes toward +x and +z.
+ * Version 2 adds "wisps": the wisp seeds h21(id + 71.3) on the page's 46 m wisp grid (CW) over the Landscape. */
 const IX0 = -14, IZ0 = -33, W = 30, H = 30;           // the cells over the Landscape, with a margin
+const WX0 = -44, WZ0 = -115, WW = 88, WH = 88;          // wisp cells (CW = 46 m) over the Landscape
 const out = document.getElementById('out');
 try {
   const c = document.createElement('canvas'); c.width = W; c.height = H;
@@ -18,26 +20,28 @@ in vec2 p;void main(){gl_Position=vec4(p,0,1);}`;
   const fs = pass => `#version 300 es
 precision highp float;out vec4 o;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-void main(){vec2 id=floor(gl_FragCoord.xy)+vec2(${IX0}.,${IZ0}.);
- ${pass === 0
+void main(){vec2 id=floor(gl_FragCoord.xy)+${pass === 2 ? `vec2(${WX0}.,${WZ0}.)` : `vec2(${IX0}.,${IZ0}.)`};
+ ${pass === 2 ? `o=vec4(h21(id+71.3),0.,0.,0.);` : pass === 0
    ? `vec2 hh=vec2(h21(id+.13),h21(id+5.71));float sd=h21(id+11.9);o=vec4(sd,hh,0.);`
    : `float dir=0.;float e0=h21(id*1.37+dir*7.1+2.3);dir=1.;float e1=h21(id*1.37+dir*7.1+2.3);o=vec4(e0,e1,0.,0.);`}}`;
   const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x);
     if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(x); return x; };
   const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const run = pass => {
+  const run = (pass, w = W, h = H) => {
     const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs(pass)));
     gl.linkProgram(pr); gl.useProgram(pr);
-    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, W, H, 0, gl.RGBA, gl.FLOAT, null);
+    const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, w, h, 0, gl.RGBA, gl.FLOAT, null);
     const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
-    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.viewport(0, 0, W, H); gl.drawArrays(gl.TRIANGLES, 0, 3);
-    const px = new Float32Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.FLOAT, px); return px;
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.viewport(0, 0, w, h); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const px = new Float32Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.FLOAT, px); return px;
   };
-  const a = run(0), e = run(1), cells = [];
+  const a = run(0), e = run(1), wv = run(2, WW, WH), cells = [], wisps = [];
+  for (let i = 0; i < WW * WH; i++) wisps.push(wv[4 * i]);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = 4 * (y * W + x); cells.push([x + IX0, y + IZ0, a[i], a[i + 1], a[i + 2], e[i], e[i + 1]]); }
   const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-  out.textContent = 'LAYOUT ' + JSON.stringify({ format: 'nooro-pillar-layout', version: 1,
-    renderer: gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER), cells });
+  out.textContent = 'LAYOUT ' + JSON.stringify({ format: 'nooro-pillar-layout', version: 2,
+    renderer: gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER), cells,
+    wisps: { ix0: WX0, iz0: WZ0, w: WW, h: WH, cell: 46, seeds: wisps } });   // seeds row by row: iz, then ix
 } catch (err) { out.textContent = 'ERR ' + err; }
 </script></body></html>
