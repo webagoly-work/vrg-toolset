@@ -40,7 +40,7 @@ note, so it works from any Claude account on this PC. Written 2026-10-30 at the 
 | CLA job | `H:\VRG\Full\jobs`, `tools/baseline` | v1, v2 delivered; questions open | CLA |
 | VRG Kapu | `Hub/`, `tools/hub-admin` | built; colleague not invited yet; guest + shared folders planned | HUB |
 | Kódváros | `CodeCity/`, `docs/city` | C1–C10, KV-01…27 done; tuning parked | CITY |
-| VRG Mobile, Légegér | `Mobile/`, `docs/mobile` | M0–M2 built; next M3; START key L | MOBILE |
+| VRG Mobile, Légegér | `Mobile/`, `docs/mobile` | M0–M16 and the later WPs built (latest: M76 Kézjel K1, camera hand gestures, 2026-12-10); state per WP in `docs/mobile/README.md`, entry `GO-MOBILE.md`; START key L | MOBILE |
 | START launcher | `launcher/` | built, all self-tests green | — |
 | ServiceKit, CYD, Phone | `ServiceKit*/` | merged 2026-10-30; not in the START registry yet; also in `H:\Personal\ServiceKit` | — |
 | Firmware | `Firmware/` | planner-cyd, board-console, knobpad | — |
