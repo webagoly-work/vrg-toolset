@@ -339,6 +339,38 @@ The gesture clips, each looked at on a test ghost with `build/probe_clip.py <cli
 - *turn back* did not read: only the spine, chest and head turned, which a grain body does not show. It now turns the
   whole body 70 degrees, with less twist above it, and reads as a turn to the side.
 
+## The POV demo, built 2026-12-12 (laptop)
+
+A ~96 s first-person walkthrough for showing Nooro: fullscreen standalone game, eye height 1.7 m, walking pace
+(1.35 m/s, a 2 cm head bob), smooth head turns and pauses at each scene, short fades between four parts. It loops by
+reloading the level. Start it with `build/NooroDemo.cmd` (copy it to `C:\Nooro-UE\Nooro\`): R restarts, Esc quits.
+Close the editor first: on the 16 GB laptop the editor (7.4 GB) and the game do not both fit.
+
+| Time | Part | Why then |
+|------|------|----------|
+| 0-20 s | `Scene_00_kitchen_imagined`: walk in from 17 m to 8 m while it comes apart in colour, then turn up to the pillar that stands tallest from there (`AP_071`) | the only scene alive at game time 0..20 s: whole at the start, gone by ~19.5 s |
+| 22-42 s | `Scene_01_doorway_remembered` | alive at 29..57 s |
+| 44-66 s | `Scene_03_boat_remembered` | alive at 47..73 s |
+| 68-96 s | `Scene_05_kitchen_remembered`, held at the end | alive at 70..101 s |
+
+- Assets, all under `/Game/Demo`: `LS_POV_Demo` (a Level Sequence, one CineCamera per part, 18 mm on a 16:9 sensor =
+  the game's 90 degrees, depth of field off; camera cut and fade tracks) and `BP_POV_GameMode` (a child of
+  `BP_NooroGameMode`, so the traveller and the panel spawn as usual; it plays the sequence on BeginPlay with
+  `bPauseAtEnd`, and at 96 s, or on R, runs `RestartLevel`). It is switched on only by the map URL
+  `Nooro_Dunes?game=/Game/Demo/BP_POV_GameMode.BP_POV_GameMode_C`: `Nooro_Dunes` itself is unchanged.
+- *Timing follows world time.* The scenes run on material Time plus each site's phase, and each is alive for only
+  40..60 s of a 125..190 s cycle. Reloading the level each pass resets world time, so every pass meets the
+  scenes the same way. The windows come from each site's custom data (`build/demo_probe2.py`) and `p3c_tables.json`.
+  If a site's phase changes (`step11_scenes.py place`, `probe_p3c.py`), redo the table above and the part times in
+  `demo_pov.py`.
+- *Where it stands.* Each scene's stopping place (9..17 m, on its walk side) is picked by a line-of-sight test over
+  the Landscape and kept level with the scene, after the first try stopped in a dune trough facing a slope. The eye
+  follows the Landscape (traces that skip every non-Landscape hit), smoothed over ~1 s. A 25 cm sphere swept between
+  all camera keys hits nothing.
+- Build: `demo_gamemode.py` (once), then `demo_pov.py` (the path; rebuilds `LS_POV_Demo`), then `demo_save.py`.
+  `demo_probe.py` dumps the layout, and `demo_dirty.py` lists unsaved packages.
+- Checked by two full passes, with a screenshot every 5 s (and every 2 s over the opening).
+
 ## Rebuild order
 
 1. `step1_level.py` (new level) → Landscape import by hand (Landscape mode → Import from File →
@@ -372,7 +404,14 @@ The `.r16` importer in UE 5.8 reads a same-named `.json` beside it and needs `wi
 - ~~P3b~~ (bundle 1, the lives of a thought): built 2026-12-11, see "P3b" above.
 - ~~P3c~~ (bundles 2 and 3, chroma scenes and ghosts): built 2026-12-11, see "P3c" above. Next: P4, whales and
   whale-fall (needs a Fab whale model, chosen by the Founder).
-- A pillar near the walk's start (in the sun view, left) has a gap halfway up and loose pieces at its foot: check
-  its distance field against the page (thin necks lost on the 0.5 m grid?).
+- ~~A pillar near the walk's start with a gap halfway up and loose pieces at its foot~~: checked 2026-12-12, as
+  the page meant it. It is `SM_AP_075`, cohesion 0.35. The page's `thought()` cuts "missing links" into every pillar
+  with cohesion under 0.65 (`if(gap>.35)`), and adds a noise term that grows as cohesion falls. Meshed again at
+  0.25 m, it falls into the same 5 pieces with the same breaks (24.5..28.2 m and 57.1..60.8 m) as at 0.5 m, so the
+  grid loses nothing. Count a mesh's pieces with `node nooro/unreal/pillar-pieces.js <SM_AP_nnn.bin>`.
+- P4 whale candidates (Fab, searched 2026-12-12; prices and licences need a Fab sign-in in the editor: `FabSignIn`):
+  Etherion Designs' Humpback, Blue and Sperm Whale (native UE 5.8 packs, rated 5 stars), Existence's "Whale and Whale
+  Calf" (UE 5.8, and has the calf the ascension makes), Crownest Games' Angola Whale (free, rated 3 stars, no 5.8
+  build listed). The Founder chooses.
 - P2 left-overs: seepage (rings, swellings, shards: the `seep` idea) and the chroma-sand life stages (P3b); the
   Unwatched Field's false grove; pillars under the Fifth turning to hollow shells.
