@@ -100,6 +100,9 @@ button,select,input{font:inherit;color:inherit}
 .strip{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:3px}
 .strip.on{background:var(--raised);box-shadow:inset 2px 0 0 var(--accent)}
 .strip .sw{width:10px;height:10px;border-radius:2px}
+#paintSw .sw{width:22px;height:22px;border-radius:3px;border:1px solid var(--line);cursor:pointer;padding:0}
+#paintSw .sw.on{outline:2px solid var(--accent);outline-offset:2px}
+#paintSw .btn.on{border-color:var(--crit);color:var(--crit)}
 .strip b{display:block;font-weight:600}
 .strip small{display:block;color:var(--faint);font-size:12px}
 .strip .val{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -212,7 +215,7 @@ td.ok{color:var(--ok)} td.bad{color:var(--crit)} td.mid{color:var(--warn)}
       <nav id="tabs" role="tablist">
         <button data-tab="trk" class="on">Követők</button><button data-tab="pose">Pózok</button><button data-tab="flt">Simítás</button>
         <button data-tab="map">Kurzor</button><button data-tab="clk">Kattintás</button><button data-tab="knob">Tekerő</button>
-        <button data-tab="mot">Mozdulatok</button><button data-tab="att">Figyelem</button><button data-tab="voc">Szókincs</button><button data-tab="mr">Minority</button><button data-tab="gym">Célgyakorlat</button>
+        <button data-tab="mot">Mozdulatok</button><button data-tab="att">Figyelem</button><button data-tab="voc">Szókincs</button><button data-tab="mr">Minority</button><button data-tab="cam">Kamera</button><button data-tab="two">Két kéz</button><button data-tab="paint">Rajz</button><button data-tab="gym">Célgyakorlat</button>
         <button data-tab="pack">Edzés</button><button data-tab="clip">Felvétel</button><button data-tab="set">Beállítások</button>
       </nav>
       <hr class="rule">
@@ -336,6 +339,49 @@ td.ok{color:var(--ok)} td.bad{color:var(--crit)} td.mid{color:var(--warn)}
         <p class="note">A keret és a két kezes nagyítás két kezet kér: kapcsold be a <b>Beállítások → Két kéz</b> modult (a követő ilyenkor lassabb). A bemutató két kezet szintetizál.</p>
         <div class="kv"><div><small>keret</small><b id="mrFrame">—</b></div><div><small>nagyítás</small><b id="mrZoom">1,00×</b></div><div><small>idővonal</small><b id="mrScrub">0</b></div><div><small>utolsó</small><b id="mrLast">—</b></div></div>
       </div>
+      <div class="pane" id="p-cam">
+        <h3>Kamera helyzete</h3>
+        <p class="note">Hol áll a telefon: ettől függ, hogyan olvassuk a kezet. Felülről és ferdén az asztal érintőpad lesz: a kéz pihen, csúszik, az ujjak koppintanak. A bemutató ebben a fülben a felülről nézett kezet játssza (szemből válassz előbb másik helyzetet).</p>
+        <div id="camList"></div>
+        <p class="note" id="camHow"></p>
+        <div id="deskBox">
+          <h3>Asztal-érintőpad</h3>
+          <ol class="steps">
+            <li>Tedd mindkét kezed laposan az asztalra, tenyérrel lefelé, és nyomd meg a <b>Kalibrálás</b> gombot (2 s).</li>
+            <li>A kéz csúsztatása mozgatja a kurzort. Egy ujj felemelése és visszaengedése = koppintás: <b>mutató = bal</b>, <b>középső = jobb kattintás</b>.</li>
+            <li>Mutató + középső kint, a kéz előre-hátra = <b>görgetés</b>. Az egész kéz felemelve = <b>kuplung</b> (a kurzor áll, áthelyezheted a kezed).</li>
+          </ol>
+          <div class="row"><button class="btn sm" id="bDeskCal">Kalibrálás (2 s)</button><button class="btn ghost sm" id="bDeskRst">Kalibráció törlése</button></div>
+          <p class="note" id="deskCal"></p>
+          <div id="deskLive"></div>
+          <div class="kv"><div><small>állapot</small><b id="deskState">—</b></div><div><small>kéz fel</small><b id="deskLift">0</b></div><div><small>görgetés</small><b id="deskScroll">0</b></div><div><small>utolsó</small><b id="deskLast">—</b></div></div>
+        </div>
+      </div>
+      <div class="pane" id="p-two">
+        <h3>Két kéz · munka + módosító</h3>
+        <p class="note">Az egyik kéz dolgozik (kurzor, kattintás, toll), a másik a helyzetet adja, mint amikor egyik kezed a papírt fogja, a másik ír. A követő két kézzel lassabb; a képkockaszám a színpad sarkában.</p>
+        <div class="row"><button class="btn sm" id="twoOn">Két kéz bekapcsolása</button><label>Munkakéz <select id="twoWork"><option value="Right">jobb</option><option value="Left">bal</option></select></label><button class="btn ghost sm" id="twoRst">Tábla alaphelyzetbe</button></div>
+        <h3>A módosító kéz</h3>
+        <div id="twoLive"></div>
+        <h3>Két csippentés = a tábla</h3>
+        <p class="note">Mindkét kéz csippent: a tábla együtt mozog, nagyít és forog a két kéz között, mint két ujj az érintőképernyőn.</p>
+        <div class="kv"><div><small>módosító</small><b id="twoMod">—</b></div><div><small>eszköz</small><b id="twoTool">—</b></div><div><small>görgetés</small><b id="twoScroll">0</b></div><div><small>utolsó</small><b id="twoLast">—</b></div></div>
+        <p class="note">Tábla: <b id="twoBoard">—</b></p>
+      </div>
+      <div class="pane" id="p-paint">
+        <h3>Rajz · ami megmarad</h3>
+        <p class="note">A toll lenyomására négy módszer fut egyszerre, mindegyik saját lámpával; koppints arra, amelyikkel rajzolni akarsz. Csuklópöccintés balra = vissza, jobbra = újra; megfog és eldob (Minority) = törlés. A tekerő vagy a filmgyűrű forgatása állítja a vastagságot.</p>
+        <div id="paintPens"></div>
+        <div class="row"><label>Hegy <select id="paintPos"><option value="tip">az ujjhegy a színpadon</option><option value="cursor">a kurzor (relatív, asztalhoz)</option></select></label>
+          <button class="btn ghost sm" id="bPaintPlane">Papír itt</button></div>
+        <div class="row"><label>Vastagság <input type="range" id="paintSize" min="1" max="16" step="1"></label><b id="paintSizeV"></b>
+          <label>Simítás <input type="range" id="paintStab" min="0" max="1" step="0.05"></label></div>
+        <div class="row" id="paintSw"></div>
+        <div class="row"><label><input type="checkbox" id="paintSnap"> igazítás (egyenes, kör, ellipszis, háromszög, négyszög, pipa, tört vonal)</label><label><input type="checkbox" id="paintDial"> a tekerő a vastagság</label><label><input type="checkbox" id="paintAll"> mindenhol (más fülön is)</label></div>
+        <div class="row"><button class="btn ghost sm" id="bPaintUndo">Vissza</button><button class="btn ghost sm" id="bPaintRedo">Újra</button><button class="btn ghost sm" id="bPaintClear">Törlés</button>
+          <button class="btn sm" id="bPaintPng">PNG</button><button class="btn sm" id="bPaintSvg">SVG</button></div>
+        <div class="kv"><div><small>vonás</small><b id="paintN">0</b></div><div><small>nyomás</small><b id="paintPress">—</b></div><div><small>utolsó</small><b id="paintLast">—</b></div><div><small></small><b></b></div></div>
+      </div>
       <div class="pane" id="p-pack">
         <h3>Edzés · tesztcsomagok, körökben</h3>
         <ol class="steps">
@@ -403,6 +449,9 @@ td.ok{color:var(--ok)} td.bad{color:var(--crit)} td.mid{color:var(--warn)}
 <!--INLINE mr.js-->
 <!--INLINE glove.js-->
 <!--INLINE clips.js-->
+<!--INLINE setup.js-->
+<!--INLINE two.js-->
+<!--INLINE paint.js-->
 <!--INLINE packs.js-->
 </body>
 </html>

@@ -101,6 +101,9 @@ button,select,input{font:inherit;color:inherit}
 .strip{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:3px}
 .strip.on{background:var(--raised);box-shadow:inset 2px 0 0 var(--accent)}
 .strip .sw{width:10px;height:10px;border-radius:2px}
+#paintSw .sw{width:22px;height:22px;border-radius:3px;border:1px solid var(--line);cursor:pointer;padding:0}
+#paintSw .sw.on{outline:2px solid var(--accent);outline-offset:2px}
+#paintSw .btn.on{border-color:var(--crit);color:var(--crit)}
 .strip b{display:block;font-weight:600}
 .strip small{display:block;color:var(--faint);font-size:12px}
 .strip .val{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -213,7 +216,7 @@ td.ok{color:var(--ok)} td.bad{color:var(--crit)} td.mid{color:var(--warn)}
       <nav id="tabs" role="tablist">
         <button data-tab="trk" class="on">Követők</button><button data-tab="pose">Pózok</button><button data-tab="flt">Simítás</button>
         <button data-tab="map">Kurzor</button><button data-tab="clk">Kattintás</button><button data-tab="knob">Tekerő</button>
-        <button data-tab="mot">Mozdulatok</button><button data-tab="att">Figyelem</button><button data-tab="voc">Szókincs</button><button data-tab="mr">Minority</button><button data-tab="gym">Célgyakorlat</button>
+        <button data-tab="mot">Mozdulatok</button><button data-tab="att">Figyelem</button><button data-tab="voc">Szókincs</button><button data-tab="mr">Minority</button><button data-tab="cam">Kamera</button><button data-tab="two">Két kéz</button><button data-tab="paint">Rajz</button><button data-tab="gym">Célgyakorlat</button>
         <button data-tab="pack">Edzés</button><button data-tab="clip">Felvétel</button><button data-tab="set">Beállítások</button>
       </nav>
       <hr class="rule">
@@ -336,6 +339,49 @@ td.ok{color:var(--ok)} td.bad{color:var(--crit)} td.mid{color:var(--warn)}
         <h3>Két kéz</h3>
         <p class="note">A keret és a két kezes nagyítás két kezet kér: kapcsold be a <b>Beállítások → Két kéz</b> modult (a követő ilyenkor lassabb). A bemutató két kezet szintetizál.</p>
         <div class="kv"><div><small>keret</small><b id="mrFrame">—</b></div><div><small>nagyítás</small><b id="mrZoom">1,00×</b></div><div><small>idővonal</small><b id="mrScrub">0</b></div><div><small>utolsó</small><b id="mrLast">—</b></div></div>
+      </div>
+      <div class="pane" id="p-cam">
+        <h3>Kamera helyzete</h3>
+        <p class="note">Hol áll a telefon: ettől függ, hogyan olvassuk a kezet. Felülről és ferdén az asztal érintőpad lesz: a kéz pihen, csúszik, az ujjak koppintanak. A bemutató ebben a fülben a felülről nézett kezet játssza (szemből válassz előbb másik helyzetet).</p>
+        <div id="camList"></div>
+        <p class="note" id="camHow"></p>
+        <div id="deskBox">
+          <h3>Asztal-érintőpad</h3>
+          <ol class="steps">
+            <li>Tedd mindkét kezed laposan az asztalra, tenyérrel lefelé, és nyomd meg a <b>Kalibrálás</b> gombot (2 s).</li>
+            <li>A kéz csúsztatása mozgatja a kurzort. Egy ujj felemelése és visszaengedése = koppintás: <b>mutató = bal</b>, <b>középső = jobb kattintás</b>.</li>
+            <li>Mutató + középső kint, a kéz előre-hátra = <b>görgetés</b>. Az egész kéz felemelve = <b>kuplung</b> (a kurzor áll, áthelyezheted a kezed).</li>
+          </ol>
+          <div class="row"><button class="btn sm" id="bDeskCal">Kalibrálás (2 s)</button><button class="btn ghost sm" id="bDeskRst">Kalibráció törlése</button></div>
+          <p class="note" id="deskCal"></p>
+          <div id="deskLive"></div>
+          <div class="kv"><div><small>állapot</small><b id="deskState">—</b></div><div><small>kéz fel</small><b id="deskLift">0</b></div><div><small>görgetés</small><b id="deskScroll">0</b></div><div><small>utolsó</small><b id="deskLast">—</b></div></div>
+        </div>
+      </div>
+      <div class="pane" id="p-two">
+        <h3>Két kéz · munka + módosító</h3>
+        <p class="note">Az egyik kéz dolgozik (kurzor, kattintás, toll), a másik a helyzetet adja, mint amikor egyik kezed a papírt fogja, a másik ír. A követő két kézzel lassabb; a képkockaszám a színpad sarkában.</p>
+        <div class="row"><button class="btn sm" id="twoOn">Két kéz bekapcsolása</button><label>Munkakéz <select id="twoWork"><option value="Right">jobb</option><option value="Left">bal</option></select></label><button class="btn ghost sm" id="twoRst">Tábla alaphelyzetbe</button></div>
+        <h3>A módosító kéz</h3>
+        <div id="twoLive"></div>
+        <h3>Két csippentés = a tábla</h3>
+        <p class="note">Mindkét kéz csippent: a tábla együtt mozog, nagyít és forog a két kéz között, mint két ujj az érintőképernyőn.</p>
+        <div class="kv"><div><small>módosító</small><b id="twoMod">—</b></div><div><small>eszköz</small><b id="twoTool">—</b></div><div><small>görgetés</small><b id="twoScroll">0</b></div><div><small>utolsó</small><b id="twoLast">—</b></div></div>
+        <p class="note">Tábla: <b id="twoBoard">—</b></p>
+      </div>
+      <div class="pane" id="p-paint">
+        <h3>Rajz · ami megmarad</h3>
+        <p class="note">A toll lenyomására négy módszer fut egyszerre, mindegyik saját lámpával; koppints arra, amelyikkel rajzolni akarsz. Csuklópöccintés balra = vissza, jobbra = újra; megfog és eldob (Minority) = törlés. A tekerő vagy a filmgyűrű forgatása állítja a vastagságot.</p>
+        <div id="paintPens"></div>
+        <div class="row"><label>Hegy <select id="paintPos"><option value="tip">az ujjhegy a színpadon</option><option value="cursor">a kurzor (relatív, asztalhoz)</option></select></label>
+          <button class="btn ghost sm" id="bPaintPlane">Papír itt</button></div>
+        <div class="row"><label>Vastagság <input type="range" id="paintSize" min="1" max="16" step="1"></label><b id="paintSizeV"></b>
+          <label>Simítás <input type="range" id="paintStab" min="0" max="1" step="0.05"></label></div>
+        <div class="row" id="paintSw"></div>
+        <div class="row"><label><input type="checkbox" id="paintSnap"> igazítás (egyenes, kör, ellipszis, háromszög, négyszög, pipa, tört vonal)</label><label><input type="checkbox" id="paintDial"> a tekerő a vastagság</label><label><input type="checkbox" id="paintAll"> mindenhol (más fülön is)</label></div>
+        <div class="row"><button class="btn ghost sm" id="bPaintUndo">Vissza</button><button class="btn ghost sm" id="bPaintRedo">Újra</button><button class="btn ghost sm" id="bPaintClear">Törlés</button>
+          <button class="btn sm" id="bPaintPng">PNG</button><button class="btn sm" id="bPaintSvg">SVG</button></div>
+        <div class="kv"><div><small>vonás</small><b id="paintN">0</b></div><div><small>nyomás</small><b id="paintPress">—</b></div><div><small>utolsó</small><b id="paintLast">—</b></div><div><small></small><b></b></div></div>
       </div>
       <div class="pane" id="p-pack">
         <h3>Edzés · tesztcsomagok, körökben</h3>
@@ -985,7 +1031,8 @@ else root.KezjelSynth = api;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) { /* ignore */ } };
   function axes() {
     const sx = cfg.facing === 'user' ? -1 : 1;
-    return cfg.ysrc === 'depth' ? [sx, 0, 0, 0, 0, -0.85] : [sx, 0, 0, 0, 1, 0];
+    // yflip: the camera looks down at the desk from in front, so "away from you" is down in the picture (Kamera helyzete)
+    return cfg.ysrc === 'depth' ? [sx, 0, 0, 0, 0, -0.85] : [sx, 0, 0, 0, cfg.yflip ? -1 : 1, 0];
   }
 
   // ---------------- trackers ----------------
@@ -1746,6 +1793,8 @@ else root.KezjelSynth = api;
     ['Négyzet', [polyline([[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]], 10)]],
     ['Pipa', [polyline([[-1, 0], [-0.3, 0.8], [1, -1]], 14)]],
   ].map(([name, st]) => ({ name, builtin: true, pts: pNormal(st) }));
+  // the recogniser, for other modules (Rajz snaps a finished stroke with it): strokes in any 2D space -> ranked names
+  const matchShapes = (strokes) => { const pts = pNormal(strokes); return shapeTemplates().map((tp) => ({ name: tp.name, d: pMatch(pts, tp.pts) })).sort((a, b) => a.d - b.d); };
   const shapeTemplates = () => SHAPES_BUILTIN.concat((cfg.shapes || []).map((s) => ({ name: s.name, pts: s.pts })));
   function runDraw(h, t, label, blocked) {
     const dr = voc.draw, penLabel = cfg.vocPen === 'two' ? 'TWO' : 'POINT';
@@ -1822,7 +1871,7 @@ else root.KezjelSynth = api;
     voc.lv = pin.lv;
     if (mods.on('snap')) runSnap(h, f, t, pin);
     if (mods.on('orient')) runOrient(h, f, t, label); else voc.orient.mode = 'NONE';
-    if (mods.on('flick')) runFlicks(h, t, !attOk || knob.held || voc.orient.mode === 'SIDEBAR' || HOOKS.blockFlick());
+    if (mods.on('flick')) runFlicks(h, t, !attOk || knob.held || voc.orient.mode === 'SIDEBAR' || HOOKS.blockFlick() || HOOKS.noFlick());
     if (mods.on('draw')) runDraw(h, t, label, !attOk || knob.held);
   }
   // --- drawing on the stage: the ink, the quick-chat menu, the sidebar, the direction arrow
@@ -1874,12 +1923,14 @@ else root.KezjelSynth = api;
   // HOOKS: the modules after this file (settings, clips, packs, mr) plug in here. HEADLESS: analyze.js replays a
   // recording through the very same detectors with nothing drawn, as fast as it can.
   let HEADLESS = false, curT = 0, lastLabel = null, lastHand2 = null;
-  const HOOKS = { frame: [], draw: [], source: [], blockers: [], blockFlick: () => HOOKS.blockers.some((f) => f()), knobBlock: () => false };
+  const HOOKS = { frame: [], draw: [], source: [], blockers: [], blockFlick: () => HOOKS.blockers.some((f) => f()), knobBlock: () => false, hold: () => false, noFlick: () => false, pick: null };
+  // pick(hand, hand2) -> [working, other]: the two-hand module decides which hand drives; hold(): a module freezes the cursors
   bus.clock(() => curT);
   let attUiAt = 0, vocUiAt = 0;
   let mode = 'idle', stream = null, vw = 640, vh = 480, lastT = 0, fps = 0, lastHand = null, lastF = null, uiAt = 0, flashUntil = 0;
   const teach = { label: null, until: 0 };
   function frame(hand, t, motRes, hand2) {
+    if (HOOKS.pick) [hand, hand2] = HOOKS.pick(hand, hand2 || null);
     if (lastT) fps += (1000 / Math.max(1, t - lastT) - fps) * 0.1;
     lastT = t; curT = t;
     const f = hand ? K.measure(hand) : null;
@@ -1932,7 +1983,7 @@ else root.KezjelSynth = api;
     runKnob(mods.on('knob') && attOk && voc.orient.mode !== 'SIDEBAR' && !HOOKS.knobBlock() ? f : null, label, t);   // a sideways claw pulls the sidebar, it does not turn the knob
     runSegmenter(mods.on('motion') ? sig : null, t, knob.held || !attOk || HOOKS.blockFlick());
     // cursors (frozen while the knob is held)
-    const clutch = !!f && attOk && !knob.held && (cfg.clutch === 'always' ? true : cfg.clutch === 'fist' ? label !== 'FIST' : label === 'POINT' || label === 'PINCH');
+    const clutch = !!f && attOk && !knob.held && !HOOKS.hold() && (cfg.clutch === 'always' ? true : cfg.clutch === 'fist' ? label !== 'FIST' : label === 'POINT' || label === 'PINCH');
     moveMappings(sig, label, clutch, t, motRes);
     const active = MAPPINGS.find((m) => m.id === cfg.map) || MAPPINGS[0];
     // clicks
@@ -2569,7 +2620,7 @@ else root.KezjelSynth = api;
   const api = {
     K, S, T, mods, bus, C, HOOKS, cfg: () => cfg, save, W, H, INK, SIDE, GRIPS, CLASSIFIERS, CLICKS, ROLLS, knob, voc, seg, att, ATTS, motLog,
     mode: () => mode, setMode: (m) => { mode = m; setSeg(); }, startDemo, stopAll, frame, synthHand, DEMOS, HOME, P: (dx, dy, dz) => at(HOME[0] + dx, HOME[1] + dy, HOME[2] + (dz || 0)),
-    lastHand: () => lastHand, lastHand2: () => lastHand2, lastF: () => lastF, sideOf, orientOf, fit, esc, clamp, d3, d2, sub, dot, cross, norm, knnVec, logMotion, vlog,
+    matchShapes, axes, headless: () => HEADLESS, lastHand: () => lastHand, lastHand2: () => lastHand2, lastF: () => lastF, sideOf, orientOf, fit, esc, clamp, d3, d2, sub, dot, cross, norm, knnVec, logMotion, vlog,
     hideStart: () => { $('start').hidden = true; }, applyMirror, renderStatic,
     // a recorded frame <-> a hand
     toFrame: (t, h, h2) => h ? Object.assign({ t: Math.round(t), s: +(h.score || 1).toFixed(3), hd: h.handed === 'Left' ? 'L' : 'R', im: flat(h.image), w: flat(h.world) },
@@ -3415,6 +3466,662 @@ else root.KezjelSynth = api;
 
 </script>
 <script>
+// Kézjel teszter · Kamera helyzete (WP M76): where the phone stands decides how the hand is read.
+//   front  the phone in front of the hands, palm or fingertips towards it (the set-up so far)
+//   top    the phone on a stand in front of you and above, looking down at the hands resting on the desk
+//   tilt   about 45° between the two: the fingertips' lift shows best here
+// From above the desk becomes a touchpad: the resting hand slides = the cursor, a finger lifted and put down = a
+// tap (index = left click, middle = right click), the index + middle out and slid = scroll, the whole hand lifted =
+// the clutch (move the hand without moving the cursor, like lifting a mouse). A finger's lift is its angle out of
+// the palm plane, towards the back of the hand, measured on the world points; a 2 s calibration with both hands flat
+// on the desk learns each finger's resting angle and the hand's resting size (the lift of the whole hand).
+{
+  'use strict';
+  const A = window.__kezjelTester, { T, mods, bus } = A, $ = (id) => document.getElementById(id), esc = A.esc, clamp = A.clamp;
+  const td = (key, label, def, min, max, step, unit) => T.def(key, { group: 'Asztal (felülről)', label, def, min, max, step, unit: unit || '' });
+  td('desk.up', 'Koppintás: ujj felemelve', 14, 4, 40, 1, '°');
+  td('desk.down', 'Koppintás: ujj vissza', 6, 1, 20, 1, '°');
+  td('desk.tap', 'Koppintás: legfeljebb', 450, 150, 1200, 10, 'ms');
+  td('desk.lift', 'Kéz felemelve (kuplung)', 0.07, 0.02, 0.25, 0.005, 'log');
+  td('desk.scroll', 'Görgetés: lépésköz', 0.025, 0.005, 0.08, 0.001, 'képsz.');
+  td('desk.auto', 'Nyugalmi szög követése', 0.02, 0, 0.1, 0.005, '/képkocka');
+  mods.def('desk', { label: 'Asztal-érintőpad', desc: 'felülről: ujjemelés = koppintás, két ujj = görgetés, kézemelés = kuplung', group: 'Felismerők' });
+
+  const PRESETS = [
+    { id: 'front', name: 'Szemből', desc: 'a telefon a kezek előtt, tenyér vagy ujjhegyek felé; a kurzor függőlegese a mélységből (előre-hátra)', ysrc: 'depth', yflip: false,
+      how: 'Állítsd a telefont az egér helyére, a képernyővel feléd. A kéz a lencse előtt lebeg.' },
+    { id: 'top', name: 'Felülről', desc: 'állványon, előtted és fölötted, lefelé néz a pihenő kezekre; az asztal érintőpad', ysrc: 'img', yflip: true,
+      how: 'Állvány vagy hajlítható kar: a telefon kb. 30–40 cm-rel az asztal fölött, előtted, a képernyő feléd, a kamera lefelé a kezekre. A kezek az asztalon pihennek, tenyérrel lefelé.' },
+    { id: 'tilt', name: 'Ferdén (45°)', desc: 'a kettő között: az ujjemelés itt látszik a legjobban; az asztal érintőpad', ysrc: 'img', yflip: true,
+      how: 'A telefon kb. 45°-ban, 20–25 cm magasan, a kezek előtt. A koppintáshoz ez a legmegbízhatóbb, mert az ujj emelése oldalról is látszik.' },
+  ];
+  const cfg = () => A.cfg();
+  if (!cfg().cam) cfg().cam = 'front';
+  if (!cfg().desk) cfg().desk = { cal: null };
+  const preset = () => PRESETS.find((p) => p.id === cfg().cam) || PRESETS[0];
+  const onDesk = () => cfg().cam !== 'front' && mods.on('desk');
+  function applyPreset(id) {
+    const p = PRESETS.find((x) => x.id === id) || PRESETS[0];
+    cfg().cam = p.id; cfg().ysrc = p.ysrc; cfg().yflip = p.yflip;
+    if ($('sY')) $('sY').value = p.ysrc;
+    A.save(); bus.emit('cam:' + p.id); renderStatic();
+  }
+
+  // ---- measures
+  const FN = ['Mutató', 'Középső', 'Gyűrűs', 'Kisujj'];
+  const vsub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const vnorm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  // each finger's lift: the angle of MCP -> tip out of the palm plane, + = towards the back of the hand (up off the desk)
+  function lifts(h) {
+    // sideOf's n points out of the back of the hand, but its sign rests on the handedness label, which a camera can get
+    // wrong; palm down under a camera above, the back is the side facing the camera (−z), so take that one
+    const w = h.world, n = A.sideOf(h).n, back = n[2] < 0 ? n : n.map((v) => -v);
+    return [0, 1, 2, 3].map((i) => { const dv = vnorm(vsub(w[8 + 4 * i], w[5 + 4 * i])); return Math.asin(clamp(dv[0] * back[0] + dv[1] * back[1] + dv[2] * back[2], -1, 1)) * 180 / Math.PI; });
+  }
+  const knc = (h) => { const im = h.image; return [(im[5][0] + im[9][0] + im[13][0] + im[17][0]) / 4, (im[5][1] + im[9][1] + im[13][1] + im[17][1]) / 4]; };
+
+  // ---- state
+  const st = { base: [0, 0, 0, 0], up: [0, 0, 0, 0], lift: [0, 0, 0, 0], taps: [0, 0, 0, 0], tapAt: [0, 0, 0, 0], tapPt: [null, null, null, null],
+    scale0: null, lifted: false, liftN: 0, scroll: 0, scrollRef: null, scrollOn: false, cal: null, last: '—' };
+  if (cfg().desk.cal) { st.base = cfg().desk.cal.base.slice(); st.scale0 = cfg().desk.cal.scale; }
+  const prevHold = A.HOOKS.hold;
+  A.HOOKS.hold = () => prevHold() || (onDesk() && (st.lifted || st.scrollOn));
+  const prevNoFlick = A.HOOKS.noFlick;
+  A.HOOKS.noFlick = () => prevNoFlick() || onDesk();          // from above, a finger lifted to tap would read as a finger flick
+
+  A.HOOKS.frame.push(({ hand, f, t, label, attOk }) => {
+    if (!onDesk() || !hand || !f) { st.up = [0, 0, 0, 0]; st.scrollRef = null; st.scrollOn = false; return; }
+    const L = lifts(hand); st.lift = L;
+    // calibration: average the lifts and the size while the hands lie flat
+    if (st.cal) {
+      if (t < st.cal.until) { st.cal.n++; L.forEach((v, i) => { st.cal.sum[i] += v; }); st.cal.s += f.logScale; return; }
+      if (st.cal.n > 5) {
+        st.base = st.cal.sum.map((v) => v / st.cal.n); st.scale0 = st.cal.s / st.cal.n;
+        cfg().desk.cal = { base: st.base.map((v) => +v.toFixed(1)), scale: +st.scale0.toFixed(3), at: new Date().toISOString() }; A.save();
+        bus.emit('desk:cal', { base: cfg().desk.cal.base });
+      }
+      st.cal = null; renderStatic();
+    }
+    if (st.scale0 == null) st.scale0 = f.logScale;
+    if (!st.baseSet) { st.baseSet = true; if (!cfg().desk.cal) st.base = L.slice(); }   // uncalibrated: the first resting angles
+    if (!attOk) return;
+    // the whole hand lifted off the desk (towards the camera above) = clutch
+    const lifted = f.logScale - st.scale0 > T.v('desk.lift');
+    if (lifted !== st.lifted) { st.lifted = lifted; if (lifted) st.liftN++; bus.emit(lifted ? 'desk:lift' : 'desk:land'); st.last = lifted ? 'kéz fel' : 'kéz le'; }
+    if (lifted) { st.up = [0, 0, 0, 0]; return; }
+    // the resting size drifts with the hand's place on the desk: follow it slowly while the hand rests
+    st.scale0 += (f.logScale - st.scale0) * 0.01;
+    // two fingers out and slid = scroll
+    const two = label === 'TWO';
+    if (two) {
+      const y = knc(hand)[1];
+      if (st.scrollRef == null) st.scrollRef = y;
+      const stp = T.v('desk.scroll'), dy = (y - st.scrollRef) * (cfg().yflip ? -1 : 1);
+      if (Math.abs(dy) > stp) { const n = Math.trunc(dy / stp); st.scroll += n; st.scrollRef += n * stp * (cfg().yflip ? -1 : 1); bus.emit(n > 0 ? 'desk:scroll+' : 'desk:scroll-', { n: Math.abs(n), at: st.scroll }); st.last = `görgetés ${st.scroll}`; }
+      st.scrollOn = true; st.up = [0, 0, 0, 0]; return;
+    }
+    st.scrollRef = null; st.scrollOn = false;
+    // finger taps: up past base + up, back under base + down inside the window
+    const auto = T.v('desk.auto');
+    for (let i = 0; i < 4; i++) {
+      const rel = L[i] - st.base[i];
+      if (!st.up[i] && rel > T.v('desk.up')) { st.up[i] = t; }
+      else if (st.up[i] && rel < T.v('desk.down')) {
+        const dur = t - st.up[i]; st.up[i] = 0;
+        if (dur <= T.v('desk.tap')) {
+          st.taps[i]++; st.tapAt[i] = t; st.tapPt[i] = hand.image[8 + 4 * i].slice(0, 2);
+          bus.emit('desk:tap' + (i + 1), { dur, button: i === 0 ? 'left' : i === 1 ? 'right' : null }); st.last = `${FN[i]} koppint`;
+        }
+      }
+      if (!st.up[i] && rel < T.v('desk.up') / 2) st.base[i] += rel * (rel < 0 ? auto * 4 : auto);   // the resting angle follows slowly (faster downwards: the desk is the floor)
+    }
+  });
+
+  // ---- the stage: a lift gauge at each fingertip, a ripple on a tap, the clutch and scroll state
+  A.HOOKS.draw.push((g, px, d, t) => {
+    if (!onDesk()) return;
+    const h = A.lastHand(); if (!h) return;
+    const mono = (sz) => `600 ${sz * d}px "Cascadia Mono",Consolas,ui-monospace,monospace`;
+    for (let i = 0; i < 4; i++) {
+      const p = px(h.image[8 + 4 * i]), rel = st.lift[i] - st.base[i], k = clamp(rel / T.v('desk.up'), 0, 1.4);
+      g.strokeStyle = 'rgba(230,230,227,.25)'; g.lineWidth = 1 * d; g.beginPath(); g.arc(p[0], p[1], 9 * d, -Math.PI / 2, Math.PI * 1.5); g.stroke();
+      g.strokeStyle = st.up[i] ? '#d6c28f' : k >= 1 ? '#d6c28f' : '#a9bad3'; g.lineWidth = 2 * d;
+      g.beginPath(); g.arc(p[0], p[1], 9 * d, -Math.PI / 2, -Math.PI / 2 + 6.283 * Math.min(k, 1)); g.stroke();
+      const age = t - st.tapAt[i];
+      if (st.tapPt[i] && age < 500) {
+        const q = px(st.tapPt[i]); g.globalAlpha = 1 - age / 500; g.strokeStyle = i === 0 ? '#9fc8a6' : i === 1 ? '#e39d93' : '#f2f2ef';
+        g.lineWidth = 1.6 * d; g.beginPath(); g.arc(q[0], q[1], (10 + age / 12) * d, 0, 6.283); g.stroke(); g.globalAlpha = 1;
+      }
+    }
+    if (st.lifted || st.scrollOn) {
+      const c = px(knc(h)); g.font = mono(11); g.textAlign = 'center'; g.fillStyle = st.lifted ? '#d6c28f' : '#a9bad3';
+      g.fillText(st.lifted ? 'KUPLUNG · a kurzor áll' : `GÖRGETÉS ${st.scroll}`, c[0], c[1] - 70 * d);
+    }
+    if (st.cal) { g.font = mono(13); g.textAlign = 'center'; g.fillStyle = '#f2f2ef'; const W0 = g.canvas.width; g.fillText(`Kezek laposan az asztalon… ${Math.max(0, (st.cal.until - t) / 1000).toFixed(1)} s`, W0 / 2, 60 * d); }
+  });
+
+  // ---- the panel
+  function renderStatic() {
+    $('camList').innerHTML = PRESETS.map((p) => `<div class="strip${p.id === cfg().cam ? ' on' : ''}" data-cam="${p.id}"><i class="lamp${p.id === cfg().cam ? ' hot' : ''}"></i>
+      <span><b>${esc(p.name)}</b><small>${esc(p.desc)}</small></span><span class="val"><small>${p.id === cfg().cam ? 'kiválasztva' : ''}</small></span></div>`).join('');
+    $('camHow').textContent = preset().how;
+    const c = cfg().desk.cal;
+    $('deskCal').textContent = c ? `kalibrálva ${c.at.slice(0, 16).replace('T', ' ')} · nyugalmi szögek ${c.base.map((v) => Math.round(v) + '°').join(' / ')}` : 'még nincs kalibrálva (addig a nyugalmi szög menet közben áll be)';
+    $('deskBox').style.opacity = cfg().cam === 'front' ? 0.45 : 1;
+  }
+  function renderLive() {
+    $('deskLive').innerHTML = FN.map((n, i) => {
+      const rel = st.lift[i] - st.base[i], k = clamp(rel / T.v('desk.up'), 0, 1);
+      return `<div class="strip" style="cursor:default"><i class="lamp${performance.now() - st.tapAt[i] < 400 ? ' hot' : st.up[i] ? ' held' : ''}"></i>
+        <span><b>${n}</b><small>${i === 0 ? 'koppintás = bal kattintás' : i === 1 ? 'koppintás = jobb kattintás' : 'koppintás (szabadon kiosztható)'}</small></span>
+        <span class="val"><big>${st.taps[i]}</big><small>${rel >= 0 ? '+' : ''}${rel.toFixed(0)}° · ${'▮'.repeat(Math.round(k * 6)).padEnd(6, '·')}</small></span></div>`;
+    }).join('');
+    $('deskState').textContent = !onDesk() ? (cfg().cam === 'front' ? 'szemből: az asztal-érintőpad nem fut' : 'az Asztal-érintőpad modul ki van kapcsolva') : st.lifted ? 'kéz felemelve (kuplung)' : st.scrollOn ? `görgetés (${st.scroll})` : 'pihen / csúszik';
+    $('deskLast').textContent = st.last; $('deskLift').textContent = String(st.liftN); $('deskScroll').textContent = String(st.scroll);
+  }
+  document.addEventListener('click', (e) => { const r = e.target.closest('[data-cam]'); if (r) applyPreset(r.dataset.cam); });
+  $('bDeskCal').addEventListener('click', () => { st.cal = { until: performance.now() + 2000, n: 0, sum: [0, 0, 0, 0], s: 0 }; });
+  $('bDeskRst').addEventListener('click', () => { cfg().desk.cal = null; st.base = [0, 0, 0, 0]; st.baseSet = false; st.scale0 = null; A.save(); renderStatic(); });
+  setInterval(() => { if ($('p-cam').classList.contains('on')) renderLive(); }, 150);
+  renderStatic(); renderLive();
+
+  // ---- the tab's demo, from above: rest, index tap, middle tap, a slide, the hand lifted and moved, two fingers scrolling
+  const { P } = A, ss = (k) => k * k * (3 - 2 * k), REST = [18, 18, 20, 22];
+  // seen from above the hand is near the lens: push it back and up so it fits the stage
+  const top = (o) => { const r = Object.assign({ curl: REST.slice(), thumb: 'out', pitch: 52 }, o), p = r.pos || P(0, 0).pos; r.pos = [p[0], p[1] - 0.06, p[2] + 0.12]; return r; };
+  const cv = (i, v) => { const c = REST.slice(); c[i] = v; return c; };
+  const lift1 = (i) => (k) => top({ curl: cv(i, REST[i] - 40 * Math.sin(k * Math.PI)) });
+  A.DEMOS.desk = [
+    [900, 'open', () => top({})],
+    [260, 'open', lift1(0)], [500, 'open', () => top({})], [260, 'open', lift1(0)], [600, 'open', () => top({})],
+    [260, 'open', lift1(1)], [700, 'open', () => top({})],
+    [1200, 'open', (k) => top(P(0.06 * Math.sin(k * Math.PI), -0.03 * Math.sin(k * Math.PI * 2)))],
+    [300, 'open', (k) => top(P(0, 0, -0.07 * ss(k)))], [800, 'open', (k) => top(P(0.05 * ss(k), 0, -0.07))], [300, 'open', (k) => top(P(0.05, 0, -0.07 + 0.07 * ss(k)))], [400, 'open', () => top(P(0.05, 0))],
+    [400, 'two', () => top({ curl: [8, 8, 85, 85], thumb: 'tucked' })], [1400, 'two', (k) => top(Object.assign(P(0, 0.07 * Math.sin(k * Math.PI)), { curl: [8, 8, 85, 85], thumb: 'tucked' }))],
+    [600, 'open', () => top({})],
+  ];
+  const prevPick = A.HOOKS.demoPick;
+  A.HOOKS.demoPick = () => (prevPick && prevPick()) || ($('p-cam').classList.contains('on') && cfg().cam !== 'front' ? 'desk' : null);
+  A.setup = { PRESETS, st, lifts, applyPreset };
+}
+
+</script>
+<script>
+// Kézjel teszter · Két kéz (WP M76): one hand works, the other sets the context (as one hand holds the paper and the
+// other writes). The working hand (right by default) drives the cursor, the clicks and the pen; the other hand's pose
+// is a modifier:
+//   open      normal
+//   fist      clutch: the cursor stands still while the working hand moves (like lifting the mouse)
+//   two       scroll: the working hand's up / down is scrolling, the cursor stands
+//   1 / 3 / 4 fingers   a tool number (Rajz: the colour), shown on the stage
+//   pinch     the other hand pinched: Rajz can take it as "pen down"
+// Both hands pinched = grab the board: move (midpoint), zoom (distance) and rotate (angle) at once, as two fingers
+// on a touchscreen. The tracker reads two hands only with Beállítások → Két kéz (hands2) on.
+{
+  'use strict';
+  const A = window.__kezjelTester, { T, mods, bus, K } = A, $ = (id) => document.getElementById(id), esc = A.esc, clamp = A.clamp;
+  const td = (key, label, def, min, max, step, unit) => T.def(key, { group: 'Két kéz', label, def, min, max, step, unit: unit || '' });
+  td('two.open', 'Módosító: nyújtott ujj', 0.75, 0.5, 0.95, 0.01);
+  td('two.pinch', 'Csippentés (mindkét kéz)', 0.3, 0.15, 0.5, 0.01, '× tenyér');
+  td('two.hold', 'Módosító: tartás, mielőtt érvényes', 160, 0, 600, 10, 'ms');
+  td('two.scroll', 'Görgetés: lépésköz', 0.025, 0.005, 0.08, 0.001, 'képsz.');
+  mods.def('two', { label: 'Két kéz: munka + módosító', desc: 'a munkakéz mutat és kattint, a másik keze módot vált (kuplung, görgetés, eszköz), két csippentés = mozgatás, nagyítás, forgatás', group: 'Felismerők', on: false });
+  const cfg = () => A.cfg();
+  if (!cfg().two) cfg().two = { work: 'Right' };
+  const on = () => mods.on('two');
+
+  // which hand works: the handedness label (with the 'oldal' flip), else the one on the working side of the picture
+  function isWork(h) {
+    let hd = h.handed || 'Right'; if (cfg().side === 'flip') hd = hd === 'Left' ? 'Right' : 'Left';
+    return hd === cfg().two.work;
+  }
+  const prevPick = A.HOOKS.pick;
+  A.HOOKS.pick = (h1, h2) => {
+    if (prevPick) [h1, h2] = prevPick(h1, h2);
+    if (!on() || !h1 || !h2) return [h1, h2];
+    if (!isWork(h1) && isWork(h2)) return [h2, h1];
+    return [h1, h2];
+  };
+
+  const MODS = {
+    open: { name: 'nyitott', how: 'normál', col: '#e6e6e3' },
+    fist: { name: 'ököl', how: 'kuplung: a kurzor áll', col: '#d6c28f' },
+    two: { name: 'két ujj', how: 'görgetés a munkakézzel', col: '#a9bad3' },
+    pinch: { name: 'csippent', how: 'Rajz: toll le (ha így választod)', col: '#9fc8a6' },
+    n1: { name: '1 ujj', how: 'eszköz 1', col: '#bdb4d8' }, n3: { name: '3 ujj', how: 'eszköz 3', col: '#bdb4d8' }, n4: { name: '4 ujj', how: 'eszköz 4', col: '#bdb4d8' },
+    none: { name: '—', how: 'nincs második kéz', col: '#7a7a77' },
+  };
+  function modOf(h) {
+    const f = K.measure(h), q = T.v('two.open'), s = f.straight.map((v) => v > q), th = f.thumbStraight > 0.8;
+    if (f.pinchIndex < T.v('two.pinch')) return { id: 'pinch', f };
+    const n = s.filter(Boolean).length;
+    if (n === 0) return { id: 'fist', f };
+    if (n === 4) return { id: 'open', f };
+    if (n === 2 && s[0] && s[1]) return { id: 'two', f };
+    if (n === 1 && s[0]) return { id: 'n1', f };
+    if (n === 3 && s[0] && s[1] && s[2]) return { id: 'n3', f };
+    return { id: th && n >= 3 ? 'n4' : 'open', f };
+  }
+
+  const st = { mod: 'none', cand: null, candAt: 0, scroll: 0, scrollRef: null, board: { x: 0.5, y: 0.5, s: 1, r: 0 }, grab: null, n: {}, last: '—', tool: 0 };
+  const prevHold = A.HOOKS.hold;
+  A.HOOKS.hold = () => prevHold() || (on() && (st.mod === 'fist' || st.mod === 'two' || !!st.grab));
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const pinchPt = (h) => mid(h.image[4], h.image[8]);
+
+  A.HOOKS.frame.push(({ hand, hand2, f, t, attOk }) => {
+    if (!on()) { st.mod = 'none'; st.grab = null; return; }
+    // the modifier, debounced: a pose counts once it has held for two.hold ms
+    const m = hand2 && attOk ? modOf(hand2) : { id: 'none' };
+    if (m.id !== st.cand) { st.cand = m.id; st.candAt = t; }
+    if (st.cand !== st.mod && t - st.candAt >= T.v('two.hold')) {
+      st.mod = st.cand; st.n[st.mod] = (st.n[st.mod] || 0) + 1;
+      if (st.mod === 'n1') st.tool = 1; else if (st.mod === 'n3') st.tool = 3; else if (st.mod === 'n4') st.tool = 4;
+      if (st.mod !== 'none') { bus.emit('two:' + st.mod, { tool: st.tool }); st.last = MODS[st.mod].name; }
+      st.scrollRef = null;
+    }
+    // scroll: the working hand's knuckle height, in steps
+    if (st.mod === 'two' && hand) {
+      const im = hand.image, y = (im[5][1] + im[9][1] + im[13][1] + im[17][1]) / 4, sg = cfg().yflip ? -1 : 1;
+      if (st.scrollRef == null) st.scrollRef = y;
+      const stp = T.v('two.scroll'), dy = (st.scrollRef - y) * sg;   // hand up = scroll up (+)
+      if (Math.abs(dy) > stp) { const n = Math.trunc(dy / stp); st.scroll += n; st.scrollRef -= n * stp * sg; bus.emit(n > 0 ? 'two:scroll+' : 'two:scroll-', { n: Math.abs(n), at: st.scroll }); st.last = `görgetés ${st.scroll}`; }
+    }
+    // both hands pinched: grab the board; move, zoom, rotate together
+    const both = hand && hand2 && f && attOk && f.pinchIndex < T.v('two.pinch') && st.cand === 'pinch';
+    if (both) {
+      const a = pinchPt(hand), b = pinchPt(hand2), c = mid(a, b), dist = Math.hypot(a[0] - b[0], a[1] - b[1]), ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+      if (!st.grab) { st.grab = { c, dist, ang, b0: Object.assign({}, st.board), t0: t }; bus.emit('two:grab'); st.last = 'megfogva'; }
+      const g = st.grab, mx = cfg().facing === 'user' ? -1 : 1;
+      let da = ang - g.ang; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+      st.board = { x: clamp(g.b0.x + (c[0] - g.c[0]) * mx, 0.05, 0.95), y: clamp(g.b0.y + (c[1] - g.c[1]), 0.05, 0.95), s: clamp(g.b0.s * dist / Math.max(g.dist, 1e-3), 0.25, 4), r: g.b0.r + da * mx };
+    } else if (st.grab) {
+      const g = st.grab; st.grab = null;
+      bus.emit('two:release', { zoom: +(st.board.s / g.b0.s).toFixed(2), rot: Math.round((st.board.r - g.b0.r) * 180 / Math.PI), dx: +(st.board.x - g.b0.x).toFixed(3), dy: +(st.board.y - g.b0.y).toFixed(3), dur: Math.round(t - g.t0) });
+      st.last = `elengedve · ${(st.board.s / g.b0.s).toFixed(2)}× · ${Math.round((st.board.r - g.b0.r) * 180 / Math.PI)}°`;
+    }
+  });
+
+  // ---- the stage: who is who, the modifier chip, the board
+  A.HOOKS.draw.push((g, px, d, t, Wc, Hc) => {
+    if (!on()) return;
+    const mono = (sz) => `600 ${sz * d}px "Cascadia Mono",Consolas,ui-monospace,monospace`;
+    const h = A.lastHand(), h2 = A.lastHand2();
+    g.textAlign = 'center'; g.font = mono(10);
+    if (h) { const p = px(h.image[0]); g.fillStyle = '#f2f2ef'; g.fillText('MUNKA', p[0], p[1] + 18 * d); }
+    if (h2) {
+      const p = px(h2.image[0]), m = MODS[st.mod] || MODS.none;
+      g.fillStyle = m.col; g.fillText(`MÓDOSÍTÓ · ${m.name.toUpperCase()}`, p[0], p[1] + 18 * d);
+      g.fillStyle = '#7a7a77'; g.fillText(m.how, p[0], p[1] + 31 * d);
+    }
+    if ($('p-two').classList.contains('on') || st.grab) {
+      const b = st.board, c = [b.x * Wc, b.y * Hc], R = Math.min(Wc, Hc) * 0.12 * b.s;
+      g.save(); g.translate(c[0], c[1]); g.rotate(b.r);
+      g.strokeStyle = st.grab ? '#9fc8a6' : 'rgba(230,230,227,.4)'; g.lineWidth = (st.grab ? 1.6 : 1) * d; g.setLineDash(st.grab ? [] : [3 * d, 4 * d]);
+      g.strokeRect(-R, -R * 0.7, 2 * R, 1.4 * R); g.setLineDash([]);
+      g.fillStyle = st.grab ? 'rgba(159,200,166,.5)' : 'rgba(230,230,227,.25)';
+      for (let i = -3; i <= 3; i++) for (let j = -2; j <= 2; j++) { g.beginPath(); g.arc(i * R / 3.5, j * R / 3.5, 0.9 * d, 0, 6.283); g.fill(); }
+      g.fillStyle = '#d4b48f'; g.fillRect(-R, -R * 0.7, 6 * d, 6 * d);   // a corner mark, so rotation reads
+      g.restore();
+      if (st.grab && h && h2) { const a = px(pinchPt(h)), bb = px(pinchPt(h2)); g.strokeStyle = 'rgba(159,200,166,.6)'; g.lineWidth = 1 * d; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(bb[0], bb[1]); g.stroke(); }
+    }
+    if (st.mod === 'two') { g.fillStyle = '#a9bad3'; g.font = mono(12); g.fillText(`GÖRGETÉS ${st.scroll}`, Wc / 2, Hc - 40 * d); }
+  });
+
+  // ---- the panel
+  function renderStatic() {
+    $('twoWork').value = cfg().two.work;
+    $('twoOn').textContent = on() && mods.on('hands2') ? 'Két kéz: be' : 'Két kéz bekapcsolása';
+    $('twoOn').classList.toggle('ghost', !(on() && mods.on('hands2')));
+  }
+  function renderLive() {
+    $('twoLive').innerHTML = Object.entries(MODS).filter(([k]) => k !== 'none').map(([k, m]) => `<div class="strip" style="cursor:default"><i class="lamp${st.mod === k ? ' hot' : ''}"></i>
+      <span><b>${esc(m.name)}</b><small>${esc(m.how)}</small></span><span class="val"><big>${st.n[k] || 0}</big></span></div>`).join('');
+    const b = st.board;
+    $('twoBoard').textContent = `${b.s.toFixed(2).replace('.', ',')}× · ${Math.round(b.r * 180 / Math.PI)}° · ${Math.round(b.x * 100)}, ${Math.round(b.y * 100)}`;
+    $('twoMod').textContent = (MODS[st.mod] || MODS.none).name; $('twoLast').textContent = st.last; $('twoScroll').textContent = String(st.scroll);
+    $('twoTool').textContent = st.tool ? String(st.tool) : '—';
+  }
+  $('twoWork').addEventListener('change', () => { cfg().two.work = $('twoWork').value; A.save(); });
+  $('twoOn').addEventListener('click', () => { const v = !(on() && mods.on('hands2')); mods.set('two', v); mods.set('hands2', v); renderStatic(); });
+  $('twoRst').addEventListener('click', () => { st.board = { x: 0.5, y: 0.5, s: 1, r: 0 }; });
+  setInterval(() => { if ($('p-two').classList.contains('on')) { renderLive(); renderStatic(); } }, 150);
+  renderStatic(); renderLive();
+
+  // ---- the tab's demo: the working hand moves; the other hand: fist (clutch), two (scroll), 3 fingers (a tool),
+  // then both pinch and the board is moved, zoomed and turned
+  const { P } = A, ss = (k) => k * k * (3 - 2 * k);
+  const H2 = (pose, o) => () => Object.assign({ pose, pos: [0.075, 0.03, 0.46], pitch: 20 }, o || {});
+  const W = (k, o) => Object.assign(P(-0.035 + 0.04 * Math.sin(k * 6.283), 0.01 * Math.cos(k * 6.283), 0.06), o || {});
+  A.DEMOS.two = [
+    [900, 'point', (k) => W(k), null, H2('open')],
+    [1300, 'point', (k) => W(k), null, H2('fist')],
+    [400, 'point', () => W(0), null, H2('open')],
+    [300, 'point', () => W(0), null, H2('two')], [1400, 'point', (k) => W(0, { pos: [-0.035, 0.01 - 0.06 * Math.sin(k * Math.PI), 0.44] }), null, H2('two')],
+    [700, 'point', () => W(0), null, () => ({ pose: 'open', curl: [5, 5, 5, 85], thumb: 'tucked', pos: [0.075, 0.03, 0.46], pitch: 20 })],
+    [500, 'open', () => W(0), null, H2('open')],
+    [400, 'pinch', () => ({ pos: [-0.02, 0.02, 0.44], pitch: 30 }), null, H2('pinch', { pos: [0.06, 0.02, 0.44], pitch: 30 })],
+    [1500, 'pinch', (k) => ({ pos: [-0.02 - 0.03 * ss(k), 0.02 + 0.02 * ss(k), 0.44], pitch: 30 }), null, (k) => ({ pose: 'pinch', pos: [0.06 + 0.03 * ss(k), 0.02 - 0.02 * ss(k), 0.44], pitch: 30 })],
+    [500, 'open', null, null, H2('open')], [500, null, null],
+  ];
+  const prevDemo = A.HOOKS.demoPick;
+  A.HOOKS.demoPick = () => (prevDemo && prevDemo()) || ($('p-two').classList.contains('on') ? 'two' : null);
+  A.two = { st, MODS, modOf };
+}
+
+</script>
+<script>
+// Kézjel teszter · Rajz (WP M76): a drawing layer that keeps what you draw (the Szókincs tab only recognises a shape
+// and forgets the ink). The pen is a choice of parallel methods, each with its own lamp:
+//   pinch   thumb on the index tip; how firmly = pressure (line width)
+//   plane   the index pushed forward through a "paper" depth set once (Papír itt); the deeper, the firmer
+//   tap     the thumb tapped on the side of the index toggles the pen, so the index draws undisturbed
+//   mod     the other hand pinched (Két kéz): one hand holds the pen down, the other draws
+// The point is the index tip (where the finger is on the stage) or the chosen cursor (relative, for the desk).
+// A string stabiliser (lazy brush) smooths the line; the finished stroke can snap to a clean line, circle, square,
+// triangle or tick. Tools without touching the phone: a wrist flick left = undo, right = redo, grab and throw =
+// clear (it can be undone), the knob / the film dial = the brush size, the other hand's finger count = the colour and
+// its fist = the eraser. Export as PNG or SVG.
+{
+  'use strict';
+  const A = window.__kezjelTester, { T, mods, bus, K } = A, $ = (id) => document.getElementById(id), esc = A.esc, clamp = A.clamp;
+  const td = (key, label, def, min, max, step, unit) => T.def(key, { group: 'Rajz', label, def, min, max, step, unit: unit || '' });
+  td('paint.on', 'Csippentés: toll le', 0.28, 0.12, 0.5, 0.01, '× tenyér');
+  td('paint.off', 'Csippentés: toll fel', 0.42, 0.2, 0.7, 0.01, '× tenyér');
+  td('paint.plane', 'Papírsík: mélység', 0.07, 0.02, 0.25, 0.005, 'log');
+  td('paint.tap', 'Hüvelyk az oldalán', 0.38, 0.15, 0.7, 0.01, '× tenyér');
+  td('paint.settle', 'Toll le: várakozás a tinta előtt', 90, 0, 300, 10, 'ms');
+  td('paint.min', 'Legrövidebb vonás', 0.02, 0.005, 0.1, 0.005, 'képsz.');
+    td('paint.line', 'Egyenes: egyenesség', 0.95, 0.8, 0.995, 0.005);
+  mods.def('paint', { label: 'Rajzmód', desc: 'megmaradó rajz a színpadon: toll le csippentéssel, papírsíkkal, hüvelykkoppintással vagy a másik kézzel; simítás, igazítás, export', group: 'Felismerők' });
+  const cfg = () => A.cfg();
+  const DEF = { pen: 'pinch', pos: 'tip', size: 4, color: 0, tool: 'pen', stab: 0.5, snap: true, dial: true, show: true, everywhere: false };
+  cfg().paint = Object.assign({}, DEF, cfg().paint || {});
+  const P_ = () => cfg().paint;
+  const PAL = ['#f2f2ef', '#d4b48f', '#a9bad3', '#9fc8a6', '#e39d93', '#bdb4d8'];
+  const PENS = [
+    { id: 'pinch', name: 'Csippentés', desc: 'hüvelyk a mutató hegyén; minél szorosabb, annál vastagabb' },
+    { id: 'plane', name: 'Papírsík', desc: 'a mutató előretolva egy egyszer beállított mélység mögé (Papír itt)' },
+    { id: 'tap', name: 'Hüvelykkoppintás', desc: 'a hüvelyk a mutató oldalára koppint: toll le / fel, a mutató közben nyugodtan rajzol' },
+    { id: 'mod', name: 'A másik kéz', desc: 'a másik kéz csippent = toll le (Két kéz kell hozzá)' },
+  ];
+  // the ink is for the Rajz tab: it runs there, in a training pack, in a replay, or everywhere if asked (Mindenhol)
+  let packOn = false;
+  bus.on((e) => { if (e.key === 'sys:packs') packOn = !!(e.detail && e.detail.on); });
+  const on = () => mods.on('paint') && (P_().everywhere || packOn || A.headless() || $('p-paint').classList.contains('on'));
+
+  // ---- state: strokes live in the picture's coordinates (0..1, as the tracker gives them), so they stay on the hand
+  const st = { strokes: [], redo: [], cur: null, down: false, lamps: {}, tapOn: false, tapPrev: false, plane: null, lazy: null, euro: [new K.OneEuro(1.5, 30), new K.OneEuro(1.5, 30)],
+    pen: null, press: 0, snapMsg: null, n: 0, erased: 0, last: '—' };
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+  function penState(hand, f, t) {
+    const L = {};
+    const pi = f.pinchIndex;
+    L.pinch = st.lamps.pinch ? pi < T.v('paint.off') : pi < T.v('paint.on');
+    if (st.plane == null) st.plane = f.logScale;
+    L.plane = f.logScale - st.plane > T.v('paint.plane');
+    const side = A.d3(hand.world[4], hand.world[6]) / f.palmM < T.v('paint.tap');
+    if (side && !st.tapPrev) st.tapOn = !st.tapOn;
+    st.tapPrev = side; L.tap = st.tapOn;
+    const tw = A.two && A.two.st;
+    L.mod = !!(tw && mods.on('two') && tw.mod === 'pinch');
+    st.lamps = L;
+    // pressure, 0.3..1
+    const pen = P_().pen;
+    st.press = pen === 'pinch' ? clamp(1 - (pi - 0.04) / Math.max(T.v('paint.on') - 0.04, 0.01), 0.3, 1)
+      : pen === 'plane' ? clamp(0.3 + (f.logScale - st.plane - T.v('paint.plane')) * 6, 0.3, 1) : 1;
+    return !!L[pen];
+  }
+  function penPoint(hand, active) {
+    if (P_().pos === 'cursor' && active) {
+      const fx = active.x / A.W, fy = active.y / A.H;
+      return [cfg().facing === 'user' ? 1 - fx : fx, fy];
+    }
+    // pinching moves the index tip; the midpoint of thumb and index tip is what the pinch "holds"
+    const im = hand.image;
+    return P_().pen === 'pinch' ? [(im[4][0] + im[8][0]) / 2, (im[4][1] + im[8][1]) / 2] : [im[8][0], im[8][1]];
+  }
+  function lazyStep(p, t) {
+    const q = [st.euro[0].filter(p[0], t), st.euro[1].filter(p[1], t)];
+    if (!st.lazy) { st.lazy = q.slice(); return st.lazy; }
+    const R = P_().stab * 0.025, dd = dist(q, st.lazy);
+    if (dd > R) { const k = 1 - R / dd; st.lazy = [st.lazy[0] + (q[0] - st.lazy[0]) * k, st.lazy[1] + (q[1] - st.lazy[1]) * k]; }
+    return st.lazy;
+  }
+  function size() {
+    const dialHeld = (A.mr && A.mr.dial && A.mr.dial.held) || A.knob.held;
+    if (P_().dial && dialHeld) P_().size = Math.round(1 + cfg().knob.value / 100 * 15);
+    return P_().size;
+  }
+  function eraseAt(p) {
+    const r = 0.03, before = st.strokes.length;
+    const keep = st.strokes.filter((s) => !s.pts.some((q) => dist(q, p) < r));
+    if (keep.length !== before) { st.redo = []; st.undoStack.push({ kind: 'erase', removed: st.strokes.filter((s) => !keep.includes(s)) }); st.strokes = keep; st.erased += before - keep.length; bus.emit('paint:erase', { n: before - keep.length }); }
+  }
+  st.undoStack = [];
+
+  // ---- snapping a finished stroke, by geometry (the corners keep the shape's own rotation):
+  //   straight: no point strays from the chord by more than paint.line × its length
+  //   closed + no corner + round enough = ellipse; closed + 3 corners = triangle; closed + 4 = quadrilateral;
+  //   open + 1 corner = a tick (two straight legs); open + 2..4 corners = a polyline through them
+  function resample(pts, n) {
+    const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + dist(pts[i], pts[i - 1]));
+    const tot = L[L.length - 1] || 1, out = []; let j = 1;
+    for (let k = 0; k < n; k++) {
+      const s = tot * k / (n - 1); while (j < pts.length - 1 && L[j] < s) j++;
+      const u = (s - L[j - 1]) / Math.max(L[j] - L[j - 1], 1e-9); out.push([pts[j - 1][0] + (pts[j][0] - pts[j - 1][0]) * u, pts[j - 1][1] + (pts[j][1] - pts[j - 1][1]) * u]);
+    }
+    return out;
+  }
+  const asp = (p) => [p[0] * 4 / 3, p[1]], unasp = (p) => [p[0] * 3 / 4, p[1]];   // measure angles in true proportions (4:3 picture)
+  // Ramer–Douglas–Peucker: the fewest points that keep the stroke within eps; a polygon drawn by hand comes out as
+  // its corners, a round shape needs many points at any useful eps
+  function rdp(q, eps) {
+    if (q.length < 3) return q.slice();
+    const a = q[0], z = q[q.length - 1], L = dist(a, z) || 1e-9;
+    let m = -1, md = 0;
+    for (let i = 1; i < q.length - 1; i++) { const dd = Math.abs((q[i][0] - a[0]) * (z[1] - a[1]) - (q[i][1] - a[1]) * (z[0] - a[0])) / L; if (dd > md) { md = dd; m = i; } }
+    if (md <= eps) return [a, z];
+    return rdp(q.slice(0, m + 1), eps).slice(0, -1).concat(rdp(q.slice(m), eps));
+  }
+  function rdpClosed(q, eps) {                             // split at the point farthest from the start, simplify both halves
+    let m = 0, md = 0; q.forEach((p, i) => { const dd = dist(p, q[0]); if (dd > md) { md = dd; m = i; } });
+    const v = rdp(q.slice(0, m + 1), eps).slice(0, -1).concat(rdp(q.slice(m).concat([q[0]]), eps).slice(0, -1));
+    // merge vertices closer than eps (the seam can leave two)
+    return v.filter((p, i) => dist(p, v[(i + 1) % v.length]) > eps);
+  }
+  function snapStroke(s) {
+    const raw = s.pts; if (raw.length < 6) return null;
+    // trim the ends (closing and opening a pinch hooks the line) and smooth lightly before looking for corners
+    const q0 = resample(raw.map(asp), 80), bx = q0.map((p) => p[0]), by = q0.map((p) => p[1]);
+    const diag0 = Math.hypot(Math.max(...bx) - Math.min(...bx), Math.max(...by) - Math.min(...by)) || 1;
+    const shut = dist(q0[0], q0[79]) < 0.22 * diag0;       // closed is judged on the whole stroke, before any trimming
+    let q = q0.slice(3, 77);
+    if (shut) {                                            // a closed stroke often runs past its start: cut it where it comes back nearest
+      let j = 79, best = 9; for (let i = 48; i < 80; i++) { const dd = dist(q0[i], q0[0]); if (dd < best) { best = dd; j = i; } }
+      q = q0.slice(0, j + 1);
+    }
+    q = q.map((p, i) => { const w = []; for (let d = -2; d <= 2; d++) { const j = shut ? (i + d + q.length) % q.length : i + d; if (j >= 0 && j < q.length) w.push(q[j]); } return [w.reduce((m, v) => m + v[0], 0) / w.length, w.reduce((m, v) => m + v[1], 0) / w.length]; });
+    q = resample(q, 64);
+    const a = q[0], z = q[q.length - 1], chord = dist(a, z);
+    const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]), diag = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) || 1;
+    // straight: the largest distance from the chord, against the chord's length
+    if (!shut && chord > 0.5 * diag) {
+      const ux = (z[0] - a[0]) / chord, uy = (z[1] - a[1]) / chord;
+      const dev = Math.max(...q.map((p) => Math.abs((p[0] - a[0]) * uy - (p[1] - a[1]) * ux)));
+      if (dev / chord < 1 - T.v('paint.line') + 0.02) return { name: 'Egyenes', pts: [unasp(a), unasp(z)] };
+    }
+    const eps = 0.07 * diag;
+    if (shut) {
+      const v = rdpClosed(q, eps);
+      if (v.length === 3 || v.length === 4) return { name: v.length === 3 ? 'Háromszög' : 'Négyszög', pts: v.concat([v[0]]).map(unasp) };
+      if (v.length < 5) return null;
+      // round: an axis-aligned ellipse through the centre and the spread; accept it if the stroke stays near it
+      const cx = xs.reduce((m, x) => m + x, 0) / xs.length, cy = ys.reduce((m, y) => m + y, 0) / ys.length;
+      const RX = Math.sqrt(2 * xs.reduce((m, x) => m + (x - cx) * (x - cx), 0) / xs.length), RY = Math.sqrt(2 * ys.reduce((m, y) => m + (y - cy) * (y - cy), 0) / ys.length);
+      const res = q.reduce((m, p) => m + Math.abs(Math.hypot((p[0] - cx) / RX, (p[1] - cy) / RY) - 1), 0) / q.length;
+      if (res > 0.14) return null;
+      const round = Math.abs(RX - RY) / Math.max(RX, RY) < 0.18, R0 = (RX + RY) / 2;
+      return { name: round ? 'Kör' : 'Ellipszis', pts: Array.from({ length: 49 }, (_, i) => unasp([cx + Math.cos(i / 48 * 6.283) * (round ? R0 : RX), cy + Math.sin(i / 48 * 6.283) * (round ? R0 : RY)])) };
+    }
+    const v = rdp(q, eps);
+    if (v.length === 3) return { name: 'Pipa', pts: v.map(unasp) };
+    if (v.length >= 4 && v.length <= 6) return { name: 'Tört vonal', pts: v.map(unasp) };
+    return null;
+  }
+  function endStroke(t) {
+    const s = st.cur; st.cur = null; if (!s) return;
+    let len = 0; for (let i = 1; i < s.pts.length; i++) len += dist(s.pts[i], s.pts[i - 1]);
+    if (len < T.v('paint.min')) { st.strokes.pop(); return; }
+    if (P_().snap) {
+      const sn = snapStroke(s);
+      if (sn) { s.raw = s.pts; s.pts = sn.pts; s.snap = sn.name; st.snapMsg = { name: sn.name, t }; bus.emit('paint:snap:' + sn.name); st.last = `igazítva: ${sn.name}`; }
+    }
+    st.undoStack.push({ kind: 'add', stroke: s }); st.redo = [];
+    bus.emit('paint:up', { n: s.pts.length, snap: s.snap || null });
+  }
+  function undo() {
+    const u = st.undoStack.pop(); if (!u) return;
+    if (u.kind === 'add') st.strokes = st.strokes.filter((s) => s !== u.stroke);
+    else st.strokes = st.strokes.concat(u.removed);
+    st.redo.push(u); bus.emit('paint:undo'); st.last = 'vissza';
+  }
+  function redo() {
+    const u = st.redo.pop(); if (!u) return;
+    if (u.kind === 'add') st.strokes.push(u.stroke); else st.strokes = st.strokes.filter((s) => !u.removed.includes(s));
+    st.undoStack.push(u); bus.emit('paint:redo'); st.last = 'újra';
+  }
+  function clear() {
+    if (!st.strokes.length) return;
+    st.undoStack.push({ kind: 'erase', removed: st.strokes.slice() }); st.strokes = []; st.redo = []; bus.emit('paint:clear'); st.last = 'törölve (visszavonható)';
+  }
+  bus.on((e) => {
+    if (!on()) return;
+    if (e.key === 'flick:W←') undo(); else if (e.key === 'flick:W→') redo();
+    else if (e.key.startsWith('mr:throw')) clear();
+  });
+
+  A.HOOKS.frame.push(({ hand, f, t, attOk, active }) => {
+    if (!on()) return;
+    // the other hand chooses: its finger count = colour, its fist = eraser (Két kéz)
+    const tw = A.two && mods.on('two') ? A.two.st : null;
+    if (tw && tw.tool && tw.tool !== st.modTool) { st.modTool = tw.tool; P_().color = (tw.tool - 1) % PAL.length; }
+    st.erasing = P_().tool === 'erase' || !!(tw && tw.mod === 'fist');
+    if (!hand || !f || !attOk) { if (st.down) { st.down = false; endStroke(t); } st.pen = null; st.lazy = null; return; }
+    const down = penState(hand, f, t);
+    // closing a pinch moves the point it holds: the ink waits until the pen has settled, and starts there (not where
+    // the string trailed)
+    if (down && !st.down && !st.settle) st.settle = t + T.v('paint.settle');
+    if (!down) st.settle = 0;
+    if (st.settle && t < st.settle) { st.lazy = null; st.pen = penPoint(hand, active); return; }
+    const p = lazyStep(penPoint(hand, active), t);
+    st.pen = p;
+    if (st.erasing) { if (down) eraseAt(p); if (st.down) { st.down = false; endStroke(t); } return; }
+    if (down && !st.down) {
+      st.down = true; st.settle = 0; st.cur = { c: P_().color, w: size(), pts: [p.slice()], pr: [st.press] }; st.strokes.push(st.cur); st.n++;
+      bus.emit('paint:down', { pen: P_().pen }); st.last = 'toll le';
+    } else if (down && st.cur) {
+      const lp = st.cur.pts[st.cur.pts.length - 1];
+      if (dist(lp, p) > 0.002) { st.cur.pts.push(p.slice()); st.cur.pr.push(st.press); }
+      st.cur.w = size();
+    } else if (!down && st.down) { st.down = false; endStroke(t); }
+  });
+
+  // ---- drawing
+  function strokePath(g, s, map, scale) {
+    const pts = s.pts.map(map);
+    g.strokeStyle = PAL[s.c] || PAL[0]; g.lineCap = 'round'; g.lineJoin = 'round';
+    if (s.snap || !s.pr) { g.lineWidth = s.w * scale; g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.stroke(); return; }
+    for (let i = 1; i < pts.length; i++) {                 // pressure: each segment its own width
+      g.lineWidth = s.w * scale * (s.pr[i] || 1); g.beginPath(); g.moveTo(pts[i - 1][0], pts[i - 1][1]); g.lineTo(pts[i][0], pts[i][1]); g.stroke();
+    }
+  }
+  A.HOOKS.draw.push((g, px, d, t, Wc, Hc) => {
+    if (!on() || !P_().show) return;
+    const tabOn = $('p-paint').classList.contains('on');
+    if (!tabOn && !st.strokes.length) return;
+    g.save();
+    for (const s of st.strokes) strokePath(g, s, px, d * 0.9);
+    if (st.pen && (tabOn || st.down)) {
+      const q = px(st.pen), er = st.erasing;
+      g.strokeStyle = er ? '#e39d93' : st.down ? PAL[P_().color] : 'rgba(230,230,227,.6)'; g.lineWidth = 1.2 * d;
+      g.beginPath(); g.arc(q[0], q[1], er ? 0.03 * Math.min(Wc, Hc) * 1.3 : (size() * 0.9 * d) / 2 + 5 * d, 0, 6.283); g.stroke();
+      if (st.down && !er) { g.fillStyle = PAL[P_().color]; g.beginPath(); g.arc(q[0], q[1], 2 * d, 0, 6.283); g.fill(); }
+    }
+    if (st.snapMsg && t - st.snapMsg.t < 900) {
+      g.globalAlpha = 1 - (t - st.snapMsg.t) / 900; g.fillStyle = '#d4b48f'; g.textAlign = 'center';
+      g.font = `600 ${12 * d}px "Cascadia Mono",Consolas,ui-monospace,monospace`; g.fillText(`IGAZÍTVA · ${st.snapMsg.name.toUpperCase()}`, Wc / 2, 40 * d); g.globalAlpha = 1;
+    }
+    g.restore();
+  });
+
+  // ---- export: the strokes as they look on the stage (mirrored like the stage when it is mirrored)
+  function exportView() {
+    const W0 = 1280, H0 = 960, mir = cfg().mirror && A.mode() !== 'video';
+    return { W0, H0, map: (p) => [mir ? W0 - p[0] * W0 : p[0] * W0, p[1] * H0] };
+  }
+  function toPNG() {
+    const { W0, H0, map } = exportView(), c = document.createElement('canvas'); c.width = W0; c.height = H0;
+    const g = c.getContext('2d'); g.fillStyle = '#161616'; g.fillRect(0, 0, W0, H0);
+    for (const s of st.strokes) strokePath(g, s, map, 1.6);
+    c.toBlob((b) => A.download(`rajz-${A.stamp()}.png`, b), 'image/png');
+  }
+  function toSVG() {
+    const { W0, H0, map } = exportView();
+    const paths = st.strokes.map((s) => `<path d="${s.pts.map(map).map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ')}" stroke="${PAL[s.c] || PAL[0]}" stroke-width="${(s.w * 1.6).toFixed(1)}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`).join('\n');
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W0} ${H0}" width="${W0}" height="${H0}">\n<rect width="100%" height="100%" fill="#161616"/>\n${paths}\n</svg>\n`;
+    A.download(`rajz-${A.stamp()}.svg`, new Blob([svg], { type: 'image/svg+xml' }));
+  }
+
+  // ---- the panel
+  function renderStatic() {
+    const c = P_();
+    $('paintPens').innerHTML = PENS.map((p) => `<div class="strip${p.id === c.pen ? ' on' : ''}" data-ppen="${p.id}"><i class="lamp" id="pl-${p.id}"></i>
+      <span><b>${esc(p.name)}</b><small>${esc(p.desc)}</small></span><span class="val"><small>${p.id === c.pen ? 'ez rajzol' : ''}</small></span></div>`).join('');
+    $('paintSw').innerHTML = PAL.map((col, i) => `<button class="sw${c.tool === 'pen' && c.color === i ? ' on' : ''}" data-pcol="${i}" style="background:${col}" title="szín ${i + 1}"></button>`).join('') +
+      `<button class="btn ghost sm${c.tool === 'erase' ? ' on' : ''}" data-pcol="erase">radír</button>`;
+    $('paintPos').value = c.pos; $('paintSize').value = c.size; $('paintStab').value = c.stab; $('paintSnap').checked = c.snap; $('paintDial').checked = c.dial; $('paintAll').checked = c.everywhere;
+  }
+  function renderLive() {
+    for (const p of PENS) { const el = $(`pl-${p.id}`); if (el) el.className = 'lamp' + (st.lamps[p.id] ? ' hot' : ''); }
+    $('paintN').textContent = String(st.strokes.length); $('paintLast').textContent = st.last; $('paintPress').textContent = st.down ? `${Math.round(st.press * 100)}%` : '—';
+    $('paintSizeV').textContent = `${P_().size}`;
+  }
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-ppen]'); if (a) { P_().pen = a.dataset.ppen; A.save(); renderStatic(); return; }
+    const b = e.target.closest('[data-pcol]'); if (b) { if (b.dataset.pcol === 'erase') P_().tool = P_().tool === 'erase' ? 'pen' : 'erase'; else { P_().tool = 'pen'; P_().color = +b.dataset.pcol; } A.save(); renderStatic(); }
+  });
+  $('paintPos').addEventListener('change', () => { P_().pos = $('paintPos').value; st.lazy = null; A.save(); });
+  $('paintSize').addEventListener('input', () => { P_().size = +$('paintSize').value; A.save(); renderLive(); });
+  $('paintStab').addEventListener('input', () => { P_().stab = +$('paintStab').value; A.save(); });
+  $('paintSnap').addEventListener('change', () => { P_().snap = $('paintSnap').checked; A.save(); });
+  $('paintDial').addEventListener('change', () => { P_().dial = $('paintDial').checked; A.save(); });
+  $('paintAll').addEventListener('change', () => { P_().everywhere = $('paintAll').checked; A.save(); });
+  $('bPaintPlane').addEventListener('click', () => { const f = A.lastF(); st.plane = f ? f.logScale : null; st.last = 'papírsík beállítva'; });
+  $('bPaintUndo').addEventListener('click', undo); $('bPaintRedo').addEventListener('click', redo); $('bPaintClear').addEventListener('click', clear);
+  $('bPaintPng').addEventListener('click', toPNG); $('bPaintSvg').addEventListener('click', toSVG);
+  setInterval(() => { if ($('p-paint').classList.contains('on')) renderLive(); }, 120);
+  renderStatic(); renderLive();
+
+  // ---- the tab's demo: pinch and draw a wobbly circle (it snaps), a line, a square; a flick left undoes the square
+  const { P } = A, ss = (k) => k * k * (3 - 2 * k);
+  const at = (x, y, o) => Object.assign(P(x, y - 0.05, 0.05), { pitch: 25 }, o || {});   // a little higher: the ink stays clear of the bottom edge
+  const circ = (k) => at(0.045 * Math.cos(k * 6.4) + 0.004 * Math.sin(k * 37), 0.04 * Math.sin(k * 6.4));
+  const sq = (k) => { const c = [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]], i = Math.min(3, Math.floor(k * 4)), u = k * 4 - i; return at(0.035 * (c[i][0] + (c[i + 1][0] - c[i][0]) * u), 0.03 * (c[i][1] + (c[i + 1][1] - c[i][1]) * u)); };
+  A.DEMOS.paint = [
+    [700, 'open', () => at(0.045, 0)], [250, 'pinch', () => circ(0)], [2200, 'pinch', (k) => circ(k)], [300, 'open', () => circ(1)], [600, 'open', () => at(-0.05, 0.06)],
+    [250, 'pinch', () => at(-0.05, 0.06)], [900, 'pinch', (k) => at(-0.05 + 0.1 * ss(k), 0.06 - 0.01 * k)], [600, 'open', () => at(0.05, 0.05)],
+    [400, 'open', (k) => at(0.05 - 0.085 * ss(k), 0.05 - 0.08 * ss(k))], [250, 'pinch', () => sq(0)], [2000, 'pinch', (k) => sq(k)], [400, 'open', () => sq(1)], [800, 'open', () => at(0, 0)],
+    [120, 'open', (k) => at(0.05 * ss(k), 0)], [140, 'open', (k) => at(0.05 - 0.17 * ss(k), 0)], [700, 'open', () => at(-0.12, 0)], [500, 'open', (k) => at(-0.12 + 0.12 * k, 0)], [800, 'open', () => at(0, 0)],
+  ];
+  const prevDemo = A.HOOKS.demoPick;
+  A.HOOKS.demoPick = () => (prevDemo && prevDemo()) || ($('p-paint').classList.contains('on') ? 'paint' : null);
+  A.paint = { st, PENS, PAL, undo, redo, clear, snapStroke };
+}
+
+</script>
+<script>
 // Kézjel teszter · Edzés (WP M76): training packs, the fine-tuning loop.
 //   1. pick a pack (built-in, or a round-N pack analyze.js wrote) and start it: its settings go on top of yours
 //   2. the stage prompts each task (get ready -> now -> tick); the hand skeleton is recorded the whole time
@@ -3517,6 +4224,39 @@ else root.KezjelSynth = api;
         t_('zoom', 'Két kezes nagyítás', 'Mindkét kézzel csippents, és húzd szét őket.', ['mr:zoom+'], { reps: 2, dur: 4000, tune: ['mr.zoom', 'pinch.on'] }),
         rest('rest', 'Nyugalom', 'Beszélj a kezeddel, mintha magyaráznál valamit (ez a legnehezebb).', 10000),
       ] },
+    { id: 'asztal', title: 'Felülről: az asztal mint érintőpad', demo: 'desk', round: 1,
+      about: 'A telefon állványon, fölötted és előtted, lefelé néz a pihenő kezekre. Előbb a Kamera fülön kalibrálj (kezek laposan, 2 s).',
+      cfg: { cam: 'top', ysrc: 'img', yflip: true },
+      settings: { mods: { desk: true, pose: true } },
+      tasks: [
+        t_('tapI', 'Mutató koppint', 'A kéz pihen. Emeld fel a mutatóujjad, és engedd vissza az asztalra.', ['desk:tap1'], { avoid: ['desk:tap2', 'desk:tap3', 'desk:tap4'], reps: 5, tune: ['desk.up', 'desk.down', 'desk.tap'] }),
+        t_('tapM', 'Középső koppint', 'Ugyanez a középső ujjal (jobb kattintás).', ['desk:tap2'], { avoid: ['desk:tap1', 'desk:tap3'], reps: 4, tune: ['desk.up', 'desk.down', 'desk.tap'] }),
+        t_('lift', 'Kéz fel (kuplung)', 'Emeld fel az egész kezed pár centire, tedd le arrébb.', ['desk:lift'], { reps: 3, tune: ['desk.lift'] }),
+        t_('scrollD', 'Görgetés', 'Mutató + középső kint, a többi behajlítva; csúsztasd a kezed előre.', ['desk:scroll*'], { reps: 2, dur: 3500, tune: ['desk.scroll'] }),
+        rest('slide', 'Csúsztatás', 'Csúsztasd a kezed az asztalon, mint egy egeret, ujjemelés nélkül. Itt minden koppintás téves.', 8000),
+        rest('type', 'Gépelés', 'Gépelj 10 másodpercig. Itt is minden koppintás téves.', 10000),
+      ] },
+    { id: 'ketkez', title: 'Két kéz: munka + módosító', demo: 'two', round: 1,
+      about: 'A jobb kéz dolgozik, a bal módot vált. Két kéz bekapcsolva (a követő lassabb).',
+      settings: { mods: { two: true, hands2: true, pose: true } },
+      tasks: [
+        st_('clutch', 'Kuplung', 'Bal kéz ökölben, közben a jobb mozog: a kurzor álljon.', ['two:fist'], { tune: ['two.open', 'two.hold'] }),
+        t_('scroll2', 'Görgetés', 'Bal kézzel két ujj; a jobb kezed emeld és engedd le.', ['two:scroll*'], { reps: 2, dur: 3500, tune: ['two.scroll', 'two.open'] }),
+        t_('tool3', 'Eszköz 3', 'Bal kézzel három ujj (mutató, középső, gyűrűs).', ['two:n3'], { avoid: ['two:n4', 'two:n1'], reps: 2, tune: ['two.open', 'two.hold'] }),
+        t_('board', 'Tábla: megfog, forgat', 'Mindkét kézzel csippents, húzd szét és fordítsd el, aztán engedd el.', ['two:release'], { reps: 2, dur: 4500, tune: ['two.pinch'] }),
+        rest('rest2', 'Nyugalom', 'Két kéz a képben, beszélj velük, mintha magyaráznál.', 8000),
+      ] },
+    { id: 'rajz2', title: 'Rajz: toll, igazítás, visszavonás', demo: 'paint', round: 1,
+      about: 'A Rajz fül tolla csippentéssel. A végén a rajz PNG-ként is letölthető a Rajz fülön.',
+      cfg: { paint: { pen: 'pinch', snap: true } },
+      settings: { mods: { paint: true, flick: true } },
+      tasks: [
+        t_('line', 'Egyenes', 'Csippents, húzz egy egyenes vonalat, engedd el.', ['paint:snap:Egyenes'], { reps: 2, dur: 3500, tune: ['paint.on', 'paint.off', 'paint.line', 'paint.settle'] }),
+        t_('circle', 'Kör', 'Csippentve rajzolj egy kört, és zárd be.', ['paint:snap:Kör', 'paint:snap:Ellipszis'], { reps: 2, dur: 4500, tune: ['paint.on', 'paint.off', 'paint.settle'] }),
+        t_('tri', 'Háromszög', 'Egy vonással egy háromszög.', ['paint:snap:Háromszög'], { reps: 2, dur: 5000, tune: ['paint.on', 'paint.off'] }),
+        t_('undo', 'Visszavonás', 'Pöccints a csuklóddal balra.', ['paint:undo'], { reps: 2, tune: ['flick.W', 'flick.diag'] }),
+        rest('hover', 'Lebegés', 'Mozgasd a kezed csippentés nélkül: itt egy vonás sem jöhet.', 8000),
+      ] },
     { id: 'nyugi', title: 'Nyugalmi próba: téves jelzések', demo: 'main', round: 1,
       about: 'Csak pihenő feladatok. Megmutatja, mi szólal meg magától a mindennapi kézmozgásban.',
       settings: {},
@@ -3568,6 +4308,9 @@ else root.KezjelSynth = api;
     const s = ['pose:' + label];
     const am = A.ATTS && A.ATTS.find((a) => a.id === cfg().att.method); if (cfg().att.on && am) s.push('att:' + am.state);
     s.push('mode:' + A.voc.orient.mode); if (A.knob.held) s.push('knob:held'); if (A.voc.pinch) s.push('pinch:' + A.voc.pinch);
+    if (A.two && A.mods.on('two') && A.two.st.mod !== 'none') s.push('two:' + A.two.st.mod);   // the modifier hand's pose, held
+    if (A.setup && A.setup.st.lifted) s.push('desk:lifted');
+    if (A.paint && A.paint.st.down) s.push('paint:down');
     return s;
   };
   let capture = null;

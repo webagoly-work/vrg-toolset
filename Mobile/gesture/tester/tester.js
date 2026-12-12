@@ -85,7 +85,8 @@
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) { /* ignore */ } };
   function axes() {
     const sx = cfg.facing === 'user' ? -1 : 1;
-    return cfg.ysrc === 'depth' ? [sx, 0, 0, 0, 0, -0.85] : [sx, 0, 0, 0, 1, 0];
+    // yflip: the camera looks down at the desk from in front, so "away from you" is down in the picture (Kamera helyzete)
+    return cfg.ysrc === 'depth' ? [sx, 0, 0, 0, 0, -0.85] : [sx, 0, 0, 0, cfg.yflip ? -1 : 1, 0];
   }
 
   // ---------------- trackers ----------------
@@ -846,6 +847,8 @@
     ['Négyzet', [polyline([[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]], 10)]],
     ['Pipa', [polyline([[-1, 0], [-0.3, 0.8], [1, -1]], 14)]],
   ].map(([name, st]) => ({ name, builtin: true, pts: pNormal(st) }));
+  // the recogniser, for other modules (Rajz snaps a finished stroke with it): strokes in any 2D space -> ranked names
+  const matchShapes = (strokes) => { const pts = pNormal(strokes); return shapeTemplates().map((tp) => ({ name: tp.name, d: pMatch(pts, tp.pts) })).sort((a, b) => a.d - b.d); };
   const shapeTemplates = () => SHAPES_BUILTIN.concat((cfg.shapes || []).map((s) => ({ name: s.name, pts: s.pts })));
   function runDraw(h, t, label, blocked) {
     const dr = voc.draw, penLabel = cfg.vocPen === 'two' ? 'TWO' : 'POINT';
@@ -922,7 +925,7 @@
     voc.lv = pin.lv;
     if (mods.on('snap')) runSnap(h, f, t, pin);
     if (mods.on('orient')) runOrient(h, f, t, label); else voc.orient.mode = 'NONE';
-    if (mods.on('flick')) runFlicks(h, t, !attOk || knob.held || voc.orient.mode === 'SIDEBAR' || HOOKS.blockFlick());
+    if (mods.on('flick')) runFlicks(h, t, !attOk || knob.held || voc.orient.mode === 'SIDEBAR' || HOOKS.blockFlick() || HOOKS.noFlick());
     if (mods.on('draw')) runDraw(h, t, label, !attOk || knob.held);
   }
   // --- drawing on the stage: the ink, the quick-chat menu, the sidebar, the direction arrow
@@ -974,12 +977,14 @@
   // HOOKS: the modules after this file (settings, clips, packs, mr) plug in here. HEADLESS: analyze.js replays a
   // recording through the very same detectors with nothing drawn, as fast as it can.
   let HEADLESS = false, curT = 0, lastLabel = null, lastHand2 = null;
-  const HOOKS = { frame: [], draw: [], source: [], blockers: [], blockFlick: () => HOOKS.blockers.some((f) => f()), knobBlock: () => false };
+  const HOOKS = { frame: [], draw: [], source: [], blockers: [], blockFlick: () => HOOKS.blockers.some((f) => f()), knobBlock: () => false, hold: () => false, noFlick: () => false, pick: null };
+  // pick(hand, hand2) -> [working, other]: the two-hand module decides which hand drives; hold(): a module freezes the cursors
   bus.clock(() => curT);
   let attUiAt = 0, vocUiAt = 0;
   let mode = 'idle', stream = null, vw = 640, vh = 480, lastT = 0, fps = 0, lastHand = null, lastF = null, uiAt = 0, flashUntil = 0;
   const teach = { label: null, until: 0 };
   function frame(hand, t, motRes, hand2) {
+    if (HOOKS.pick) [hand, hand2] = HOOKS.pick(hand, hand2 || null);
     if (lastT) fps += (1000 / Math.max(1, t - lastT) - fps) * 0.1;
     lastT = t; curT = t;
     const f = hand ? K.measure(hand) : null;
@@ -1032,7 +1037,7 @@
     runKnob(mods.on('knob') && attOk && voc.orient.mode !== 'SIDEBAR' && !HOOKS.knobBlock() ? f : null, label, t);   // a sideways claw pulls the sidebar, it does not turn the knob
     runSegmenter(mods.on('motion') ? sig : null, t, knob.held || !attOk || HOOKS.blockFlick());
     // cursors (frozen while the knob is held)
-    const clutch = !!f && attOk && !knob.held && (cfg.clutch === 'always' ? true : cfg.clutch === 'fist' ? label !== 'FIST' : label === 'POINT' || label === 'PINCH');
+    const clutch = !!f && attOk && !knob.held && !HOOKS.hold() && (cfg.clutch === 'always' ? true : cfg.clutch === 'fist' ? label !== 'FIST' : label === 'POINT' || label === 'PINCH');
     moveMappings(sig, label, clutch, t, motRes);
     const active = MAPPINGS.find((m) => m.id === cfg.map) || MAPPINGS[0];
     // clicks
@@ -1669,7 +1674,7 @@
   const api = {
     K, S, T, mods, bus, C, HOOKS, cfg: () => cfg, save, W, H, INK, SIDE, GRIPS, CLASSIFIERS, CLICKS, ROLLS, knob, voc, seg, att, ATTS, motLog,
     mode: () => mode, setMode: (m) => { mode = m; setSeg(); }, startDemo, stopAll, frame, synthHand, DEMOS, HOME, P: (dx, dy, dz) => at(HOME[0] + dx, HOME[1] + dy, HOME[2] + (dz || 0)),
-    lastHand: () => lastHand, lastHand2: () => lastHand2, lastF: () => lastF, sideOf, orientOf, fit, esc, clamp, d3, d2, sub, dot, cross, norm, knnVec, logMotion, vlog,
+    matchShapes, axes, headless: () => HEADLESS, lastHand: () => lastHand, lastHand2: () => lastHand2, lastF: () => lastF, sideOf, orientOf, fit, esc, clamp, d3, d2, sub, dot, cross, norm, knnVec, logMotion, vlog,
     hideStart: () => { $('start').hidden = true; }, applyMirror, renderStatic,
     // a recorded frame <-> a hand
     toFrame: (t, h, h2) => h ? Object.assign({ t: Math.round(t), s: +(h.score || 1).toFixed(3), hd: h.handed === 'Left' ? 'L' : 'R', im: flat(h.image), w: flat(h.world) },

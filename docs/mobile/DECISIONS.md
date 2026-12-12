@@ -1226,6 +1226,12 @@ options as well (the user answers like "A, A, B"), and the answer is recorded he
 - **D-205 · Input in Képernyő (M77 K5), open since 2026-12-10.** **A** touch and pen injected on the displayed monitor,
   off by default, its own right in the ticket; **B** steering only through Légegér's strip, as in M13. Recommended **A**
   for the second-monitor mode, B for plain mirroring.
+- **D-206 · The hand as a HID pen (M76 K7), open since 2026-12-12.** Légegér is already a Bluetooth HID device (mouse,
+  keyboard, media keys, touchscreen), and K2 routes the camera hand into it, so the hand works as a mouse on any PC
+  with no software. For drawing: **A** add a pen digitizer report (id 5: tip, in range, x, y, pressure) to the same
+  HID descriptor, so the Rajz pen reaches Windows Ink, Krita or OneNote with pressure from the pinch; **B** mouse only
+  (pen down = left button held, no pressure); **C** an ESP32-S3 USB dongle (ESP_lab) as a wired HID receiver, for PCs
+  without Bluetooth or for the BIOS. Recommended **A**, C only if a PC needs it.
 - **D-199 · Önvezérlés signals (M76 K6), open since 2026-12-10.** **A** thin border only while engaged, plus one
   corner badge (the user picks the corner) that is the only touchable part. **B** a faint border always visible
   while the service runs, plus the badge. **C** a bar along one edge only (the one nearest the hand), plus the badge.
