@@ -43,7 +43,8 @@ import java.util.Map;
  */
 public class MainActivity extends Activity {
   private static final String HOST = "appassets.androidplatform.net";
-  private static final String HOME = "https://" + HOST + "/index.html";
+  private static final String ROOT = "https://" + HOST + "/";
+  private final String HOME = ROOT + startPage();
   private static final String[] CDN = { "cdn.jsdelivr.net", "storage.googleapis.com" };
   private static final int REQ_PERMS = 1, REQ_FILE = 2;
 
@@ -56,6 +57,14 @@ public class MainActivity extends Activity {
       + "var c=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){"
       + "if(this.download&&/^blob:/.test(this.href)){var n=this.download;fetch(this.href).then(function(r){return r.text()})"
       + ".then(function(t){VrgTeszt.save(n,t)});return}return c.apply(this,arguments)}})();";
+
+  /** The page this activity opens on (and returns to on Back); KezjelActivity opens on the tester. */
+  protected String startPage() { return "index.html"; }
+
+  /** The home-screen shortcut this activity offers: id, label, icon. */
+  protected String pinId() { return "teszt"; }
+  protected String pinLabel() { return "VRG Teszt"; }
+  protected int pinIcon() { return R.mipmap.ic_launcher; }
 
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
@@ -73,7 +82,7 @@ public class MainActivity extends Activity {
     setContentView(web);
     if (state != null) web.restoreState(state); else web.loadUrl(HOME);
     askPermissionsOnce();
-    askPinOnce();
+    askPinOnce(getIntent().getBooleanExtra("pin", false));
   }
 
   // ---- serving -------------------------------------------------------------------------------------------------
@@ -189,16 +198,17 @@ public class MainActivity extends Activity {
 
   // ---- shell --------------------------------------------------------------------------------------------------
 
-  /** On first start, offer the launcher a home-screen shortcut (Android 8+). */
-  private void askPinOnce() {
+  /** On first start, offer the launcher a home-screen shortcut (Android 8+); `--ez pin true` asks again. */
+  private void askPinOnce(boolean force) {
     SharedPreferences p = getSharedPreferences("vrg", MODE_PRIVATE);
-    if (p.getBoolean("pinAsked", false) || Build.VERSION.SDK_INT < 26) return;
-    p.edit().putBoolean("pinAsked", true).apply();
+    String key = pinId().equals("teszt") ? "pinAsked" : "pinAsked." + pinId();
+    if ((!force && p.getBoolean(key, false)) || Build.VERSION.SDK_INT < 26) return;
+    p.edit().putBoolean(key, true).apply();
     ShortcutManager sm = getSystemService(ShortcutManager.class);
     if (sm == null || !sm.isRequestPinShortcutSupported()) return;
-    Intent open = new Intent(Intent.ACTION_MAIN).setClass(this, MainActivity.class);
-    ShortcutInfo info = new ShortcutInfo.Builder(this, "teszt")
-        .setShortLabel("VRG Teszt").setIcon(Icon.createWithResource(this, R.mipmap.ic_launcher))
+    Intent open = new Intent(Intent.ACTION_MAIN).setClass(this, getClass());
+    ShortcutInfo info = new ShortcutInfo.Builder(this, pinId())
+        .setShortLabel(pinLabel()).setIcon(Icon.createWithResource(this, pinIcon()))
         .setIntent(open).build();
     sm.requestPinShortcut(info, null);
   }

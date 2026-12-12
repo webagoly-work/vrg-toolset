@@ -61,7 +61,7 @@ Copy-Item "$here\.cache\cdn" "$as\cdn" -Recurse
 # the assets go in with jar, not aapt2 -A: aapt2 on Windows writes nested asset paths with backslashes, which Android cannot open
 & jar uf "$out\unsigned.apk" -C $out assets; if ($LASTEXITCODE) { Fail 'jar assets' }
 $srcs = Get-ChildItem "$here\src", "$out\gen" -Recurse -Filter *.java | ForEach-Object FullName
-& javac --release 8 -nowarn -Xlint:-options -classpath $jar -d "$out\obj" @srcs 2>&1 | Where-Object { $_ -notmatch '^Note:' }; if ($LASTEXITCODE) { Fail 'javac' }
+& javac --release 8 -encoding UTF-8 -nowarn -Xlint:-options -classpath $jar -d "$out\obj" @srcs 2>&1 | Where-Object { $_ -notmatch '^Note:' }; if ($LASTEXITCODE) { Fail 'javac' }
 $classes = Get-ChildItem "$out\obj" -Recurse -Filter *.class | ForEach-Object FullName
 & "$bt\d8.bat" --min-api 21 --lib $jar --output "$out\dex" @classes; if ($LASTEXITCODE) { Fail 'd8' }
 Push-Location "$out\dex"; & jar uf "$out\unsigned.apk" classes.dex; $j = $LASTEXITCODE; Pop-Location; if ($j) { Fail 'jar' }

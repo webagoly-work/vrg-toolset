@@ -17,6 +17,10 @@ the pages download (● recordings, tester results) are written to `Android/data
 `adb pull /sdcard/Android/data/hu.vrg.teszt/files/Download`. The screen stays on while the app is open; the first
 start asks for camera + microphone and offers a home-screen shortcut.
 
+**Two icons.** *VRG Teszt* opens the start page; *Kézjel* (the hand icon, `KezjelActivity`) opens straight on the
+Kézjel teszter in a task of its own and offers its own home-screen shortcut on first start. To ask for a shortcut
+again from the PC: `adb shell am start -n hu.vrg.teszt/.KezjelActivity --ez pin true` (or `/.MainActivity`).
+
 **Build and install** (Windows, the Android SDK and a JDK 17; no Gradle):
 
 ```
