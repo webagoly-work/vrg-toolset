@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/nooro-media-sources-research-lop5xg",
+ "key": "claude~2fnooro-media-sources-research-lop5xg",
+ "sha": "149f3d65cf2543ec0f4de8dc4b4cbaeea354c75b",
+ "head": "149f3d65",
+ "scannedAt": "2026-12-10T14:35:56.917Z",
+ "commits": 897,
+ "files": 3619,
+ "htmlBytes": 1939016,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/48569702258"
+}

@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "planner2/night",
+ "key": "planner2~2fnight",
+ "sha": "82ce3fca014fc435734d7cc4ed3b89160199080a",
+ "head": "82ce3fca",
+ "scannedAt": "2026-12-11T03:09:00.914Z",
+ "commits": 900,
+ "files": 3626,
+ "htmlBytes": 1941637,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/48703586734"
+}

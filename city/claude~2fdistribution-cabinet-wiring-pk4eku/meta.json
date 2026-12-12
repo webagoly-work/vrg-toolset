@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/distribution-cabinet-wiring-pk4eku",
+ "key": "claude~2fdistribution-cabinet-wiring-pk4eku",
+ "sha": "60f40c3cef9ac83fb0a8c0594424c6edd077172e",
+ "head": "60f40c3c",
+ "scannedAt": "2026-12-11T16:44:40.916Z",
+ "commits": 999,
+ "files": 3761,
+ "htmlBytes": 1976488,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/48828355275"
+}

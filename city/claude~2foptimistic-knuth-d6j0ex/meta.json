@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/optimistic-knuth-d6j0ex",
+ "key": "claude~2foptimistic-knuth-d6j0ex",
+ "sha": "91c1100ddeeb01eb496c13e713efe0f5f6da7aef",
+ "head": "91c1100d",
+ "scannedAt": "2026-11-28T15:49:52.625Z",
+ "commits": 723,
+ "files": 3150,
+ "htmlBytes": 1840443,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/46161899729"
+}

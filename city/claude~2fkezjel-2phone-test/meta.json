@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/kezjel-2phone-test",
+ "key": "claude~2fkezjel-2phone-test",
+ "sha": "098fcf0b9da40c2ee7ba0e25c8c57e4430d03f1d",
+ "head": "098fcf0b",
+ "scannedAt": "2026-12-12T09:54:13.460Z",
+ "commits": 999,
+ "files": 3767,
+ "htmlBytes": 1977320,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/48960184482"
+}

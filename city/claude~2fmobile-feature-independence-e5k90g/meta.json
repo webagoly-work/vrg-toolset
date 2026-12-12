@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/mobile-feature-independence-e5k90g",
+ "key": "claude~2fmobile-feature-independence-e5k90g",
+ "sha": "352a7a6bb30982681949acf77b81b7b4e6e8aec3",
+ "head": "352a7a6b",
+ "scannedAt": "2026-12-07T12:40:11.818Z",
+ "commits": 875,
+ "files": 3581,
+ "htmlBytes": 1930264,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/47822410903"
+}

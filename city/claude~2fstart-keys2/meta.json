@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/start-keys2",
+ "key": "claude~2fstart-keys2",
+ "sha": "445e40d45fa4fad7fa06324dd060f41ddd4d1f64",
+ "head": "445e40d4",
+ "scannedAt": "2026-12-10T21:52:34.374Z",
+ "commits": 876,
+ "files": 3584,
+ "htmlBytes": 1930722,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/48656181448"
+}

@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/remote-setup-config-b2glza",
+ "key": "claude~2fremote-setup-config-b2glza",
+ "sha": "817d87b22a06a6d3261e267ab41490dc341bc6bd",
+ "head": "817d87b2",
+ "scannedAt": "2026-12-07T17:30:44.029Z",
+ "commits": 878,
+ "files": 3587,
+ "htmlBytes": 1932243,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/47879584026"
+}

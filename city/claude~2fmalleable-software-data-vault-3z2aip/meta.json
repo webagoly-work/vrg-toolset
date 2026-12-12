@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/malleable-software-data-vault-3z2aip",
+ "key": "claude~2fmalleable-software-data-vault-3z2aip",
+ "sha": "50b2bc883d1ee3d25cbfcc4030bdfe40a9da0fe1",
+ "head": "50b2bc88",
+ "scannedAt": "2026-12-11T02:44:28.348Z",
+ "commits": 880,
+ "files": 3605,
+ "htmlBytes": 1934745,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/48700437370"
+}

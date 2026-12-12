@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/nooro-memory-upload",
+ "key": "claude~2fnooro-memory-upload",
+ "sha": "50f57ea40ac626f3108b379928cd329300eb3d0d",
+ "head": "50f57ea4",
+ "scannedAt": "2026-12-09T16:26:57.417Z",
+ "commits": 888,
+ "files": 3591,
+ "htmlBytes": 1932951,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/48349095980"
+}
