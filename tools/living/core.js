@@ -26,9 +26,18 @@
 //   a place (the phone's tap).
 // Switches: every ordering feature above can be turned off and on (TOGGLES; f.setFeature for the field's own, the
 //   screens for theirs).
-// Ripples (idea from tachyonfx's spatial delay patterns, own code): an event sends a ring out from where it landed, a
-//   pass over the finished picture only (it lights the cells it crosses, it does not touch energy or life). Big events
-//   make big rings: a commit or a passed part a wide slow one, an edit a small one, a failure a red one; the sea stops them. With all of them off the console is the bare chaos it started as. The file in focus (tools/living/outline.js) gets a blinking frame around its building.
+// The effect pass (idea from tachyonfx, own code): effects run over the finished picture as its last step, each cell
+//   starting when a spatial pattern (radial, wave, spiral, diagonal) reaches it; effects nest as par / seq / delay lists.
+//   Ripples (switch r): an event sends a ring out from where it landed (it lights the cells it crosses, it does not touch
+//   energy or life). Big events make big rings: a commit or a passed part a wide slow one, an edit a small one, a failure
+//   a red one; the sea stops them. Effects (switch e): a commit winds a golden spiral, a passed part sweeps a green wave,
+//   a start a blue one, a failure crumbles red.
+// Combo (switch m): each source's events build a streak that halves every 3 s; a fast streak swells its rings, and at
+//   5, 10, 20 and 40 it bursts in a chain of effects, each started by the last one's completion event. Limits kept
+//   whatever the switch: at most 4 effects of one source at once, every 2nd effect only in a fast streak. With all of them off the console is the bare chaos it started as. The file in focus (tools/living/outline.js) gets a blinking frame around its building.
+// Code as the seed (switch k, tools/living/seed.js): in the outline panel the hot file's own characters are an automaton's
+//   starting state; an edit dissolves the edited function, which regrows from the edited line and settles (terminal only;
+//   the phone, which never gets file text, lets the edited row's bar crumble and settle instead).
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.LivingCore = factory();
@@ -44,7 +53,7 @@
     ['4', 'life', '\u00e9let-mint\u00e1k', 'field'], ['5', 'walkers', 'v\u00e1ndorok', 'field'], ['6', 'channels', 'csatorn\u00e1k', 'field'],
     ['7', 'pulses', 'impulzusok', 'field'], ['8', 'sediment', '\u00fcled\u00e9k', 'field'], ['9', 'outline', 'v\u00e1zlat', 'screen'],
     ['0', 'captions', 'feliratok', 'screen'], ['s', 'seismo', 'szeizmogr\u00e1f', 'screen'], ['n', 'labels', 'nevek', 'screen'],
-    ['r', 'ripples', 'hull\u00e1mok', 'field'],
+    ['r', 'ripples', 'hull\u00e1mok', 'field'], ['e', 'effects', 'effektek', 'field'], ['m', 'combo', 'komb\u00f3', 'field'], ['k', 'seed', 'k\u00f3dmag', 'screen'],
   ];
 
   // Braille rendering (terminal only): one character holds 2 x 4 cells, twice as fine as half-blocks across and down.
@@ -128,10 +137,67 @@
     }
   }
 
+  // ---- effects: spatial patterns (a cell's start frame from its offset to the origin), shades (strength over a cell's
+  // own run, p 0..1), the compiler, and the patterned effect each event kind plays (switch e) ----
+  const hash01 = (i) => (Math.imul(i ^ 0x5bd1e995, 2654435761) >>> 0) / 4294967296;
+  const FX_PATTERN = {
+    radial: (dx, dy, o) => Math.hypot(dx, dy) / o.speed,                                             // rings out from the origin
+    wave: (dx, dy, o) => {                                                                            // a wavy front sweeping across
+      const a = (o.angle || 0) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+      return (dx * ca + dy * sa + o.reach) / o.speed + (o.wobble == null ? 2 : o.wobble) * (1 + Math.sin((-dx * sa + dy * ca) / 2.5));
+    },
+    spiral: (dx, dy, o) => (Math.hypot(dx, dy) + (o.pitch || 8) * (Math.atan2(dy, dx) + Math.PI) / (2 * Math.PI)) / o.speed,   // one arm winding out
+    diagonal: (dx, dy, o) => (dx + dy + 2 * o.reach) / o.speed,                                       // top-left to bottom-right
+  };
+  const FX_SHADE = {
+    ring: (p) => p < 0.5 ? 1 : 0.5,                    // the front bright, a dimmer edge behind it
+    glow: (p) => Math.sin(Math.PI * p),                // swells and ebbs
+    fade: (p) => 1 - p,                                // flashes, then fades
+    sparkle: (p, i) => hash01(i) < 1 - p ? 1 : 0,      // cells drop out one by one
+  };
+  function fxMaxDelay(o) {
+    const sp = o.speed;
+    return o.pattern === 'wave' ? 2 * o.reach / sp + 2 * (o.wobble == null ? 2 : o.wobble) : o.pattern === 'spiral' ? (o.reach * 1.42 + (o.pitch || 8)) / sp :
+      o.pattern === 'diagonal' ? 4 * o.reach / sp : o.reach * 1.42 / sp;
+  }
+  // a spec into leaves with start frames; returns the frame it ends on
+  function fxCompile(spec, at, out) {
+    if (!spec) return at;
+    if (Array.isArray(spec)) spec = { seq: spec };
+    if (spec.par) { let end = at; for (const sp of spec.par) end = Math.max(end, fxCompile(sp, at, out)); return end; }
+    if (spec.seq) { let t = at; for (const sp of spec.seq) t = fxCompile(sp, t, out); return t; }
+    const start = at + (spec.delay || 0);
+    if (!spec.fx) return start;
+    const o = Object.assign({ pattern: 'radial', speed: 1, dur: 4, reach: 8, amp: 0.5, rgb: [255, 255, 255] }, spec);
+    o.at = start; o.len = o.life || Math.ceil(fxMaxDelay(o) + o.dur);
+    o.c = (o.rgb[0] << 16) | (o.rgb[1] << 8) | o.rgb[2];
+    out.push(o);
+    return start + o.len;
+  }
+  const FX_KIND = {
+    commit: { par: [{ delay: 4, fx: 'glow', pattern: 'spiral', reach: 9, speed: 0.9, dur: 6, pitch: 10, amp: 0.55, rgb: [255, 214, 120] }] },
+    pass: { fx: 'glow', pattern: 'wave', reach: 10, speed: 1.2, dur: 5, angle: 0, amp: 0.45, rgb: [170, 255, 180] },
+    start: { fx: 'fade', pattern: 'wave', reach: 12, speed: 1.5, dur: 4, angle: 90, amp: 0.35, rgb: [150, 220, 255] },
+    fail: { seq: [{ fx: 'sparkle', pattern: 'diagonal', reach: 5, speed: 1.5, dur: 8, amp: 0.8, rgb: [255, 60, 40] }, { delay: 3 },
+      { fx: 'fade', pattern: 'radial', reach: 4, speed: 0.6, dur: 5, amp: 0.5, rgb: [255, 90, 60] }] },
+  };
+
+  // the combo: frames for the streak to halve, the burst levels, and the limits kept whatever the switch
+  const COMBO = { half: 30, burst: [5, 10, 20, 40], fastAt: 6, everyNth: 2, maxConcurrent: 4 };
+  // a combo burst: a ring, and on its completion a spiral, then (from the second level up) a wave, then a last ring
+  // - each starting the next through its completion event; higher levels go wider
+  function comboBurst(level, rgb) {
+    const w = 1 + level * 0.5, hot = [Math.min(255, rgb[0] + 60), Math.min(255, rgb[1] + 60), Math.min(255, rgb[2] + 60)];
+    const last = { fx: 'ring', pattern: 'radial', reach: 10 * w, speed: 1.4, dur: 1.5, amp: 0.8, rgb: hot };
+    const wave = { fx: 'glow', pattern: 'wave', reach: 7 * w, speed: 1.6, dur: 4, angle: 45, amp: 0.5, rgb, then: last };
+    const spiral = { fx: 'glow', pattern: 'spiral', reach: 6 * w, speed: 1.2, dur: 4, pitch: 9, amp: 0.6, rgb: hot, then: level ? wave : null };
+    return { fx: 'fade', pattern: 'radial', reach: 4 * w, speed: 1, dur: 3, amp: 0.9, rgb: hot, then: spiral };
+  }
+
   function createField(w, h, rnd) {
     rnd = rnd || Math.random;
     const f = { W: 0, H: 0, slots: [], map: null, islands: [] };
-    const feat = { terrain: true, signs: true, life: true, walkers: true, channels: true, pulses: true, sediment: true, ripples: true };
+    const feat = { terrain: true, signs: true, life: true, walkers: true, channels: true, pulses: true, sediment: true, ripples: true, effects: true, combo: true };
     let chanCells = [];
     let S, E, Scar, R, G, B, Live, O, S2, E2, R2, G2, B2, L2, O2;
     let Cond, Fert, Die, Leak, Base, Wall;
@@ -139,8 +205,8 @@
     const walkers = [];
     let Chan;                                   // P4: 1 on a channel cell
     let Sed;                                    // P5: sediment, 0..1
-    let Rip, RipC;                              // ripples: strength 0..1 and colour (packed rgb) this frame
-    const ripples = []; let ripLit = [];
+    let Fx, FxC;                                // the effect pass: strength 0..1 and colour (packed rgb) this frame
+    const runs = []; let fxLit = [];            // running effects (f.play), the cells they lit this frame
     const pulses = [];
     let fileCell = [], fileBox = [], importers = [];
     let focus = null;                           // the framed building: [x0, y0, x1, y1] in cells          // per island: building -> its centre cell, building -> who imports it
@@ -155,7 +221,7 @@
       Cond = new Float32Array(n); Fert = new Float32Array(n); Die = new Float32Array(n); Leak = new Float32Array(n);
       Base = new Uint8Array(n * 3); Wall = new Uint8Array(n);
       Trail = new Float32Array(n); TrailC = new Uint32Array(n); Chan = new Uint8Array(n); pulses.length = 0; Sed = new Float32Array(n);
-      Rip = new Float32Array(n); RipC = new Uint32Array(n); ripples.length = 0; ripLit = [];
+      Fx = new Float32Array(n); FxC = new Uint32Array(n); runs.length = 0; fxLit = [];
       for (const w of walkers) { w.x = Math.min(w.x, w2 - 1); w.y = Math.min(w.y, h2 - 1); w.tx = Math.min(w.tx, w2 - 1); w.ty = Math.min(w.ty, h2 - 1); }
       for (let i = 0; i < n; i++) S[i] = (rnd() * N_STATES) | 0;
       terrain();
@@ -271,7 +337,10 @@
       if (id === 'walkers' && !on) { walkers.length = 0; Trail.fill(0); walkAt = null; }
       if (id === 'pulses' && !on) pulses.length = 0;
       if (id === 'sediment' && !on) Sed.fill(0);
-      if (id === 'ripples' && !on) { ripples.length = 0; Rip.fill(0); ripLit = []; }
+      if ((id === 'ripples' || id === 'effects' || id === 'combo') && !on) {
+        for (let k = runs.length - 1; k >= 0; k--) { const t = runs[k].tag; if (id === 'ripples' ? t === 'ripple' : id === 'combo' ? t === 'combo' : t !== 'ripple' && t !== 'combo') runs.splice(k, 1); }
+        Fx.fill(0); fxLit = []; fxStep(false);
+      }
     };
     f.settle = function () { if (!feat.sediment) return; for (let i = 0, n = f.W * f.H; i < n; i++) if (Live[i] || O[i]) Sed[i] = Math.min(1, Sed[i] + 0.3); };
     // a cell -> {i, u, v} on the map (null in the sea or without a map)
@@ -366,43 +435,98 @@
       for (const [dx, dy] of SHAPE[shape]) touch(cx + dx, cy + dy, en, spore, sc);
       if (life) plantLife(cx, cy, life);
       if (feat.walkers) walkTo(lane, cx, cy, [lr, lg, lb]);
-      if (feat.ripples) {
+      // the combo streak (idea from power-mode's combo counter, own code): every event adds 1, the streak halves every
+      // COMBO.half frames without one. The limits hold whatever the switch: at most maxConcurrent effects of one source
+      // run at once, and in a fast streak only every everyNth event plays its effect.
+      const was = comboOf(lane);
+      lane.combo = was + 1; lane.comboAt = frame; lane.comboN = (lane.comboN || 0) + 1;
+      const mine = runs.reduce((n, r) => n + (r.lane === lane && !r.chain ? 1 : 0), 0);
+      const quiet = mine >= COMBO.maxConcurrent || (lane.combo >= COMBO.fastAt && lane.comboN % COMBO.everyNth !== 0);
+      const boost = feat.combo ? 1 + Math.min(0.6, Math.log2(lane.combo) / 8) : 1;
+      if (feat.combo) {
+        const lvl = COMBO.burst.findIndex((m) => was < m && lane.combo >= m);
+        if (lvl >= 0) f.play(comboBurst(lvl, [lr, lg, lb]), cx, cy, 'combo', lane);
+      }
+      if (quiet) { /* the sign and the energy above still land */ }
+      else if (feat.ripples) {
         const big = RIPPLE[kind] || RIPPLE.tool;
         const rgb = kind === 'fail' || kind === 'error' ? [230, 50, 40] : kind === 'commit' || kind === 'pass' ? [240, 230, 170] : [lr, lg, lb];
-        ripples.push({ x: cx, y: cy, t: 0, max: big[0], amp: big[1], c: (rgb[0] << 16) | (rgb[1] << 8) | rgb[2] });
-        if (ripples.length > 24) ripples.splice(0, ripples.length - 24);
+        f.play({ fx: 'ring', pattern: 'radial', speed: RIP_SPEED, dur: 2 / RIP_SPEED, reach: big[0] * RIP_SPEED, life: big[0], amp: Math.min(1, big[1] * boost), rgb }, cx, cy, 'ripple', lane);
       }
+      if (!quiet && feat.effects && FX_KIND[kind]) f.play(FX_KIND[kind], cx, cy, kind, lane);
       if (feat.pulses && kind === 'edit' && pos && typeof pos === 'object' && pos.f != null && f.map) pulseFrom(pos);
     };
 
-    // ---- ripples: frames a ring lives, its strength ----
+    // ---- the effect pass (idea from tachyonfx: effects run over the finished picture, a spatial pattern decides when
+    // each cell starts; own code). An effect is a spec: a leaf { fx, pattern, reach, speed, dur, life, amp, rgb } or a
+    // list { par: [...] } (together), { seq: [...] } (one after another), { delay: n } (wait n frames; with fx: then run).
+    // f.play compiles it into leaves with start frames; every frame each running leaf lights the cells its pattern has
+    // reached (a cell is lit for dur frames from its start), the strongest wins a cell, and frame() blends them over the
+    // picture as its last step. The sea stops them. They only colour: energy and life are never touched.
+    // Ripples (switch r) are radial rings on it; the patterned effects of FX_KIND (switch e) ride on it too.
     const RIPPLE = { commit: [34, 0.7], pass: [28, 0.6], start: [22, 0.45], git: [22, 0.45], fail: [26, 0.75], error: [14, 0.5], edit: [14, 0.4],
       cmd: [10, 0.3], spawn: [12, 0.35], tool: [7, 0.22], text: [7, 0.2], read: [5, 0.15], think: [4, 0.12], wait: [6, 0.15] };
     const RIP_SPEED = 0.8;                      // cells a frame
-    function rippleStep() {
-      for (const i of ripLit) Rip[i] = 0;
-      ripLit = [];
+    const MAX_RUNS = 48, MAX_RIPPLES = 24;
+    f.play = function (spec, x, y, tag, lane) {
+      const leaves = [], len = fxCompile(spec, 0, leaves);
+      if (!leaves.length && !len) return null;
+      const r = { x, y, t: 0, len, leaves, tag: tag || '', spec, lane: lane || null, depth: 0 };
+      runs.push(r);
+      if (tag === 'ripple') { const rp = runs.filter((q) => q.tag === 'ripple'); if (rp.length > MAX_RIPPLES) runs.splice(runs.indexOf(rp[0]), 1); }
+      if (runs.length > MAX_RUNS) runs.splice(0, runs.length - MAX_RUNS);
+      return r;
+    };
+    // chains: a run that ends fires its completion event (f.onFxDone listeners); a spec with then starts the next
+    // effect from it - a spec (same place), or a function (run) -> spec or { spec, x, y } - at most CHAIN_MAX deep
+    const CHAIN_MAX = 8, doneFns = [];
+    f.onFxDone = (fn) => { doneFns.push(fn); };
+    function fxDone(list) {
+      for (const r of list) {
+        for (const fn of doneFns) fn(r);
+        let nx = r.spec && r.spec.then;
+        if (typeof nx === 'function') nx = nx(r);
+        if (!nx || r.depth >= CHAIN_MAX) continue;
+        const o = nx.spec ? nx : { spec: nx };
+        if (!feat.effects && r.tag !== 'ripple' && r.tag !== 'combo') continue;
+        if (r.tag === 'combo' && !feat.combo) continue;
+        const q = f.play(o.spec, o.x == null ? r.x : Math.max(0, Math.min(f.W - 1, o.x)), o.y == null ? r.y : Math.max(0, Math.min(f.H - 1, o.y)), r.tag, r.lane);
+        if (q) { q.depth = r.depth + 1; q.chain = true; }
+      }
+    }
+    function fxStep(advance) {
+      for (const i of fxLit) Fx[i] = 0;
+      fxLit = [];
+      const done = [];
       const W = f.W, H = f.H;
-      for (let k = ripples.length - 1; k >= 0; k--) {
-        const p = ripples[k];
-        if (++p.t > p.max) { ripples.splice(k, 1); continue; }
-        const r = p.t * RIP_SPEED, a = p.amp * Math.pow(1 - p.t / p.max, 1.5);
-        const n = Math.max(8, Math.ceil(2 * Math.PI * r * 1.6));
-        for (let j = 0; j < n; j++) {
-          const th = j * 2 * Math.PI / n;
-          for (const dr of [0, -1]) {                                      // a ring two cells wide, the outer edge brighter
-            const x = Math.round(p.x + (r + dr) * Math.cos(th)), y = Math.round(p.y + (r + dr) * Math.sin(th));
-            if (x < 0 || y < 0 || x >= W || y >= H) continue;
+      for (let k = runs.length - 1; k >= 0; k--) {
+        const r = runs[k];
+        if (advance !== false && ++r.t > r.len) { runs.splice(k, 1); done.push(r); continue; }
+        for (const lf of r.leaves) {
+          const lt = r.t - 1 - lf.at; if (lt < 0 || lt >= lf.len) continue;     // the leaf's own frame, 0 on its first
+          const a0 = lf.amp * Math.pow(1 - lt / lf.len, 1.5); if (a0 < 0.01) continue;
+          const delay = FX_PATTERN[lf.pattern] || FX_PATTERN.radial, shade = FX_SHADE[lf.fx] || FX_SHADE.glow;
+          const R = Math.ceil(lf.pattern === 'radial' ? Math.min(lf.reach, lt * lf.speed + 1) : lf.reach);
+          for (let y = Math.max(0, r.y - R); y <= Math.min(H - 1, r.y + R); y++) for (let x = Math.max(0, r.x - R); x <= Math.min(W - 1, r.x + R); x++) {
             const i = y * W + x;
             if (f.map && Cond[i] === 0) continue;                           // the sea stops it
-            const v = dr ? a * 0.5 : a;
-            if (v > Rip[i]) { if (!Rip[i]) ripLit.push(i); Rip[i] = v; RipC[i] = p.c; }
+            const p = (lt - delay(x - r.x, y - r.y, lf)) / lf.dur;
+            if (p < 0 || p >= 1) continue;
+            const v = shade(p, i) * a0;
+            if (v > Fx[i]) { if (!Fx[i]) fxLit.push(i); Fx[i] = v; FxC[i] = lf.c; }
           }
         }
       }
+      if (done.length) fxDone(done);
     }
-    f.ripples = () => ripples;
-    f.rippleAt = (i) => Rip[i];
+    f.runs = () => runs;
+    // a source's streak now (decayed to this frame), 0 below the first burst level
+    f.combo = (lane) => { const c = comboOf(lane); return c >= COMBO.burst[0] ? c : 0; };
+    function comboOf(lane) { return lane && lane.combo ? lane.combo * Math.pow(0.5, (frame - (lane.comboAt || 0)) / COMBO.half) : 0; }
+    f.ripples = () => runs.filter((r) => r.tag === 'ripple');
+    f.rippleAt = (i) => Fx[i];
+    f.fxAt = (i) => Fx[i];
+    f.fxLit = () => fxLit;
 
     // ---- P3: walkers ----
     const WALK_EVERY = 2;                       // a step every 2nd frame (5 cells a second at 10 fps)
@@ -514,7 +638,7 @@
           pulses.splice(k, 1);
         }
       }
-      if (feat.ripples || ripLit.length) rippleStep();
+      if (runs.length || fxLit.length) fxStep();
       walkAt = null;
     };
 
@@ -529,14 +653,16 @@
       }
       return walkAt.get(i);
     }
-    f.colorAt = function (i) {
+    // the picture before the effect pass; the focus frame, walkers and pulses stay on top (marked over)
+    const OVER = (c) => { c.over = true; return c; };
+    function baseAt(i) {
       if (focus && (frame >> 3) % 2 === 0) {
         const x = i % f.W, y = (i / f.W) | 0, [x0, y0, x1, y1] = focus;
-        if ((x === x0 || x === x1) && y >= y0 && y <= y1 || (y === y0 || y === y1) && x >= x0 && x <= x1) return [248, 248, 248];
+        if ((x === x0 || x === x1) && y >= y0 && y <= y1 || (y === y0 || y === y1) && x >= x0 && x <= x1) return OVER([248, 248, 248]);
       }
       const wk = walkers.length || pulses.length ? walkerAt(i) : null;
-      if (wk && wk.pulse) return [136, 232, 248];
-      if (wk) { const v = wk.idle > IDLE_DIM ? 0.55 : 1; return [Math.round(Math.min(255, wk.rgb[0] * 0.5 + 128) * v) & 0xf8, Math.round(Math.min(255, wk.rgb[1] * 0.5 + 128) * v) & 0xf8, Math.round(Math.min(255, wk.rgb[2] * 0.5 + 128) * v) & 0xf8]; }
+      if (wk && wk.pulse) return OVER([136, 232, 248]);
+      if (wk) { const v = wk.idle > IDLE_DIM ? 0.55 : 1; return OVER([Math.round(Math.min(255, wk.rgb[0] * 0.5 + 128) * v) & 0xf8, Math.round(Math.min(255, wk.rgb[1] * 0.5 + 128) * v) & 0xf8, Math.round(Math.min(255, wk.rgb[2] * 0.5 + 128) * v) & 0xf8]); }
       const e = E[i], sc = Scar[i];
       let r, g, b;
       if (O[i]) { const c = LIFE_RGB[O[i]] || LIFE_RGB[1]; r = c[0]; g = c[1]; b = c[2]; }
@@ -552,12 +678,33 @@
       const sd = Sed[i];
       if (sd > 0.01 && !Live[i] && !O[i]) { const v = sd * 14; r += v; g += v; b += v * 1.2; }
       if (sc > 0.02 && !O[i]) { r = r * (1 - sc) + 200 * sc; g = g * (1 - sc); b = b * (1 - sc) + 20 * sc; }
-      const rp = Rip[i];
-      if (rp > 0.01) { const c = RipC[i]; r = r * (1 - rp) + ((c >> 16) & 255) * rp; g = g * (1 - rp) + ((c >> 8) & 255) * rp; b = b * (1 - rp) + (c & 255) * rp; }
       return [Math.round(r) & 0xf8, Math.round(g) & 0xf8, Math.round(b) & 0xf8];
+    }
+    // one cell of the effect pass: blend the cell's effect colour over it
+    function fxBlend(c, i) {
+      const a = Fx[i]; if (a <= 0.01 || c.over) return c;
+      const k = FxC[i];
+      return [Math.round(c[0] * (1 - a) + ((k >> 16) & 255) * a) & 0xf8, Math.round(c[1] * (1 - a) + ((k >> 8) & 255) * a) & 0xf8, Math.round(c[2] * (1 - a) + (k & 255) * a) & 0xf8];
+    }
+    f.colorAt = (i) => fxBlend(baseAt(i), i);
+    // the finished picture into buf (W x H x 3 bytes): the cells, then the effect pass over the cells it lit, as the last
+    // step before a screen diffs and flushes it
+    let overBits = new Uint8Array(0);
+    f.frame = function (buf) {
+      const n = f.W * f.H;
+      if (!buf || buf.length !== n * 3) buf = new Uint8Array(n * 3);
+      if (overBits.length !== n) overBits = new Uint8Array(n);
+      for (let i = 0; i < n; i++) { const c = baseAt(i); buf[i * 3] = c[0]; buf[i * 3 + 1] = c[1]; buf[i * 3 + 2] = c[2]; overBits[i] = c.over ? 1 : 0; }
+      for (const i of fxLit) {
+        if (overBits[i]) continue;
+        const c = fxBlend([buf[i * 3], buf[i * 3 + 1], buf[i * 3 + 2]], i); buf[i * 3] = c[0]; buf[i * 3 + 1] = c[1]; buf[i * 3 + 2] = c[2];
+      }
+      return buf;
     };
+    let pbuf = null;
     f.paint = function (rgba) {
-      for (let i = 0, n = f.W * f.H; i < n; i++) { const c = f.colorAt(i); rgba[i * 4] = c[0]; rgba[i * 4 + 1] = c[1]; rgba[i * 4 + 2] = c[2]; rgba[i * 4 + 3] = 255; }
+      pbuf = f.frame(pbuf);
+      for (let i = 0, n = f.W * f.H; i < n; i++) { rgba[i * 4] = pbuf[i * 3]; rgba[i * 4 + 1] = pbuf[i * 3 + 1]; rgba[i * 4 + 2] = pbuf[i * 3 + 2]; rgba[i * 4 + 3] = 255; }
     };
     f.asciiAt = function (i) {
       if ((walkers.length || pulses.length) && walkerAt(i)) return walkerAt(i).pulse ? '*' : '@';
@@ -619,5 +766,5 @@
     };
   }
 
-  return { TOGGLES, brailleCell, createReader, KIND_HU, SIGN, SEISMO, createField, hash, hsv, KIND, N_STATES, MAX_SLOTS, RAMP, LEGEND, GROUND, GROUND_NAMES, LIFE_RGB };
+  return { COMBO, comboBurst, FX_PATTERN, FX_SHADE, FX_KIND, fxCompile, TOGGLES, brailleCell, createReader, KIND_HU, SIGN, SEISMO, createField, hash, hsv, KIND, N_STATES, MAX_SLOTS, RAMP, LEGEND, GROUND, GROUND_NAMES, LIFE_RGB };
 }));

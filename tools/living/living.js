@@ -22,12 +22,14 @@
 //                                                  no terminal picture, --no-labels: no source names, --token <t>,
 //                                                  --bind 127.0.0.1: this PC only, for a tunnel; docs/living/PHONE-STREAM.md)
 //   options: --window 120 (minutes a transcript stays watched), --repo <path> (extra repos), --fps 10, --ascii, --braille (key b), --gource <file> / --gource-export <file> (Gource log),
-//            --off map,terrain,signs,life,walkers,channels,pulses,sediment,outline,captions,seismo,labels (start with
-//            these switched off; keys 1-9, 0, s, n switch them while it runs, the footer's switches row shows them),
+//            --off map,terrain,signs,life,walkers,channels,pulses,sediment,outline,captions,seismo,labels,ripples,effects,combo,seed
+//            (start with these switched off; keys 1-9, 0, s, n, r, e, m, k switch them while it runs, the footer's switches
+//            row shows them; g cycles the code seed's rendering),
 //            --record [file] (every frame into a recording; a name ending in .gz is compressed, --record-max 300 MB;
 //            without a name: <Full>\night\living\<date>_<time>.rec.gz), --play [file] (replay one, by default the newest
 //            there: space pause, + / - speed, r from the start, q quit; --speed 4 to start faster; with --serve the
 //            phone plays it too, --headless: the phone only; the status bands follow it, see strip.js),
+//            --seed-render text|half|braille (the code seed's rendering, switch k, key g cycles it),
 //            --no-captions (start with captions off; the c key toggles them), --no-outline (no file outline; key v), --no-map (the plain field, no islands), --rebuild-map (rescan now; the map is cached in ~/.vrg-living)
 // Reads only. Source is ASCII; block characters are written as \u escapes and only to a VT-capable terminal.
 'use strict';
@@ -208,7 +210,7 @@ function allocScreen(cols, rows) { CW = cols; CR = rows; alloc(cols * SX(), rows
 // swapped in when ready, also on the phones. Until then events land in the plain field's columns. --no-map: no map.
 const MapLib = require('./map.js');
 // ---------- the switches (core.js TOGGLES): keys 1-9, 0, s, n (and c, v as before); --off map,walkers,... at start ----------
-const SCREEN = { map: true, outline: true, captions: true, seismo: true, labels: true };
+const SCREEN = { map: true, outline: true, captions: true, seismo: true, labels: true, seed: true };
 function featOn(id) { return id in SCREEN ? SCREEN[id] : !field || field.feature(id); }
 function setFeat(id, on) {
   if (id in SCREEN) {
@@ -217,6 +219,7 @@ function setFeat(id, on) {
     if (id === 'outline' && !on && field && !HEADLESS) field.setFocus(null);
     if (id === 'outline') { OUTLINE = on; olDirty = true; recOl = true; }
     if (id === 'captions') CAPTIONS = on;
+    if (id === 'seed') olDirty = true;
   } else if (field) field.setFeature(id, on);
   prev = null;
 }
@@ -284,6 +287,40 @@ const focus = Outline.createFocus();
 let OUTLINE = !opt('no-outline', false);           // the v key turns the panel on and off
 let olDirty = false, olShown = null;
 const PANEL_W = 38;
+// code as the seed (seed.js, switch k): the lower part of the panel shows the file around the edit as an automaton; key g
+// cycles its rendering text / half-block / braille (--seed-render <mode>; an ASCII console always shows text)
+const Seed = require('./seed.js');
+const seed = Seed.createSeed();
+let SEED_MODE = Seed.MODES.includes(opt('seed-render', 'text')) ? opt('seed-render', 'text') : 'text';
+// the panel's rows: the outline list, and the seed's glyph rows below it (0 when off or too small)
+function panelLayout(rows, st) {
+  let list = rows - 3;
+  const sr = SCREEN.seed && st && st.text && list >= 10 ? Math.max(4, Math.floor(list / 2)) : 0;
+  if (sr) list -= sr + 1;
+  return { list, seedRows: sr ? sr - 1 : 0 };
+}
+// the seed follows the focus every tick (not only when drawn, so --frames runs it too)
+function seedSync() {
+  const st = focus.state(simNow());
+  if (!st || !OUTLINE || !SCREEN.seed || CW < PANEL_W + 20) return null;
+  const L = panelLayout(CR, st); if (!L.seedRows) return null;
+  const mode = ASCII ? 'text' : SEED_MODE, [sx, sy] = Seed.SCALE[mode];
+  const e = st.edit, line = e && e.line ? e.line : (e && e.span ? e.span[0] : 1);
+  seed.set({ text: st.text, line, seq: e ? e.seq : null, span: e && e.span }, (PANEL_W - 2) * sx, L.seedRows * sy);
+  return { st, mode, line };
+}
+function seedCells(at, st, x0, y0, cols, rows, bg) {
+  const sy0 = seedSync(); if (!sy0) return;
+  const { mode, line } = sy0, e = st.edit;
+  const rgb = e && e.lane && e.lane.hue != null ? hsv(e.lane.hue, 0.75, 1) : [230, 200, 120];
+  const head = ('k\u00f3dmag \u00b7 ' + (line ? line + '. sor' : '') + (mode !== 'text' ? ' \u00b7 ' + (mode === 'half' ? 'f\u00e9lblokk' : 'braille') : '') + (seed.busy() ? ' \u00b7 \u00fajran\u0151' : '')).slice(0, cols);
+  for (let k = 0; k < cols + 2; k++) at.set((y0 - 1) * CW + x0 - 1 + k, [k > 0 && k <= head.length ? head[k - 1] : ' ', 2, [170, 170, 185], bg]);
+  const g = Seed.render(seed, mode, cols, rows, rgb, ASCII);
+  for (let y = 0; y < rows; y++) {
+    at.set((y0 + y) * CW + x0 - 1, [' ', 2, bg, bg]); at.set((y0 + y) * CW + x0 + cols, [' ', 2, bg, bg]);
+    for (let x = 0; x < cols; x++) { const [ch, fg, b] = g[y * cols + x]; at.set((y0 + y) * CW + x0 + x, [ch, 2, fg, b]); }
+  }
+}
 // panel cells for the picture: index -> [char, level, fg, bg]
 function outlineCells(at, rows) {
   const st = focus.state(simNow());
@@ -292,7 +329,7 @@ function outlineCells(at, rows) {
   const t = simNow(), x0 = CW - PANEL_W - 1, bg = [16, 16, 22];
   const put = (y, x, text, fg) => { for (let k = 0; k < text.length && x + k < CW - 1; k++) at.set(y * CW + x + k, [text[k], 2, fg, bg]); };
   const blank = (y) => put(y, x0, ' '.repeat(PANEL_W), [0, 0, 0]);
-  const rowsAvail = rows - 3;
+  const lay = panelLayout(rows, st), rowsAvail = lay.list, seedRows = lay.seedRows;
   const ol = st.ol, max = Math.max(...ol.rows.map((r) => r.end - r.line + 1), 1);
   let top = 0, hot = -1, hotT = 0;
   ol.rows.forEach((_, k) => { const g = focus.glowOf(k, t); if (g > hotT) { hotT = g; hot = k; } });
@@ -310,6 +347,7 @@ function outlineCells(at, rows) {
     put(y, x0 + PANEL_W - 12, (ASCII ? '='.repeat(bar) : '\u2584'.repeat(bar)).padEnd(9) + (g > 0 ? (ASCII ? '<' : '\u25c0') : ' '), fg);
   });
   blank(2 + shown.length);
+  if (seedRows) seedCells(at, st, x0 + 1, 2 + rowsAvail + 2, PANEL_W - 2, seedRows, bg);
 }
 // ---------- reading aids (P5): seismograph and captions in the footer, sediment every hour ----------
 const reader = Core.createReader();
@@ -344,7 +382,9 @@ function captionRow(cols) {
   return `\x1b[38;2;${r};${g};${b}m${text.slice(0, cols)}\x1b[0m`;
 }
 const step = () => { if (!HEADLESS) field.step(); };
-const colorAt = (i) => field.colorAt(i);
+// the finished picture of this frame (core.js frame(): the cells, then the effect pass), read by the renderers
+let fbuf = null;
+const colorAt = (i) => [fbuf[i * 3], fbuf[i * 3 + 1], fbuf[i * 3 + 2]];
 const asciiAt = (i) => field.asciiAt(i);
 const laneArr = () => [...lanes.values()];
 
@@ -462,13 +502,15 @@ function footerRows(cols) {
   for (const l of ls) {
     const age = t - l.last; const mood = age < 90000 ? 'alive' : age < 600000 ? 'quiet' : 'still';
     const meter = l.ctx ? `ctx ${kfmt(l.ctx)}  out ${kfmt(l.out)}` : '';
+    const cb = field && !HEADLESS && featOn('combo') ? Math.round(field.combo(l)) : 0;      // the streak (switch m)
     const up = l.first ? 'up ' + ago(t - l.first) : '';
     const spot = String(l.lastSpot || '').replace(/\s+/g, ' ').split(/[\\/]/).pop().slice(0, 28);
-    const plain = `${l.label.slice(0, 26).padEnd(26)} ${mood.padEnd(5)} ${ago(age).padStart(5)}  ${(l.lastKind || '-').padEnd(6)} ${meter.padEnd(20)} ${up.padEnd(9)} ${spot}`;
-    if (ASCII) { rows.push(('# ' + plain).slice(0, cols)); continue; }
+    const combo = cb ? 'komb\u00f3 x' + cb + ' ' : '';
+    const plain = `${l.label.slice(0, 26).padEnd(26)} ${mood.padEnd(5)} ${ago(age).padStart(5)}  ${(l.lastKind || '-').padEnd(6)} ${meter.padEnd(20)} ${up.padEnd(9)} ${combo}${spot}`;
+    if (ASCII) { rows.push(('# ' + plain).normalize('NFD').replace(/[\u0300-\u036f]/g, '').slice(0, cols)); continue; }
     const [r, g, b] = hsv(l.hue, 0.75, 1); const mc = mood === 'alive' ? '32' : mood === 'quiet' ? '33' : '31';
     rows.push((`\x1b[38;2;${r};${g};${b}m\u25a0\x1b[0m ${l.label.slice(0, 26).padEnd(26)} \x1b[${mc}m${mood.padEnd(5)} ${ago(age).padStart(5)}\x1b[0m  ` +
-      `${(l.lastKind || '-').padEnd(6)} \x1b[2m${meter.padEnd(20)} ${up.padEnd(9)} ${spot}\x1b[0m`));
+      `${(l.lastKind || '-').padEnd(6)} \x1b[2m${meter.padEnd(20)} ${up.padEnd(9)}\x1b[0m ${combo ? `\x1b[1;38;2;${r};${g};${b}m${combo}\x1b[0m` : ''}\x1b[2m${spot}\x1b[0m`));
   }
   while (rows.length < FOOT) rows.push('');
   return rows;
@@ -506,6 +548,7 @@ function render() {
     }
     return lines.concat(footerRows(CW)).join('\n');
   }
+  fbuf = field.frame(fbuf);                      // the effect pass runs here, before the diff below decides what to flush
   let out = ''; const cur = new Array(CW * rows);
   if (BRAILLE) {
     const cells = new Array(8);
@@ -515,7 +558,7 @@ function render() {
         const lab = labels.get(y * CW + x);
         for (let k = 0; k < 8; k++) cells[k] = colorAt((4 * y + (k >> 1)) * W + 2 * x + (k & 1));
         const [ch, fg0, bg0] = Core.brailleCell(cells);
-        const key = (lab ? 'L' + lab[0] + lab[1] + (lab[2] || '') : '') + ch + fg0.join(',') + ';' + bg0.join(',');
+        const key = (lab ? 'L' + lab[0] + lab[1] + (lab[2] || '') + ';' + (lab[3] || '') : '') + ch + fg0.join(',') + ';' + bg0.join(',');
         cur[y * CW + x] = key;
         if (prev && prev[y * CW + x] === key) continue;
         if (lastPos !== x - 1) out += `\x1b[${y + 1};${x + 1}H`;
@@ -534,7 +577,7 @@ function render() {
     for (let x = 0; x < W; x++) {
       const top = colorAt(2 * y * W + x), bot = colorAt((2 * y + 1) * W + x);
       const lab = labels.get(y * W + x);
-      const key = (lab ? 'L' + lab[0] + lab[1] + (lab[2] || '') : '') + top.join(',') + ';' + bot.join(',');
+      const key = (lab ? 'L' + lab[0] + lab[1] + (lab[2] || '') + ';' + (lab[3] || '') : '') + top.join(',') + ';' + bot.join(',');
       cur[y * W + x] = key;
       if (prev && prev[y * W + x] === key) continue;
       if (lastPos !== x - 1) out += `\x1b[${y + 1};${x + 1}H`;
@@ -704,6 +747,7 @@ function tick() {
   const hr = Math.floor(t / 3600000);              // sediment: what lives at the turn of each hour leaves a layer
   if (lastHour && hr !== lastHour && field && !HEADLESS) field.settle();
   lastHour = hr;
+  if (SCREEN.seed && OUTLINE && !HEADLESS && seedSync()) seed.step();
   step(); frameNo++;
 }
 
@@ -746,6 +790,7 @@ function main() {
   process.on('SIGINT', bye); process.on('SIGTERM', bye);
   if (process.stdin.isTTY) { process.stdin.setRawMode(true); process.stdin.on('data', (d) => { if (d[0] === 3 || d[0] === 113 || d[0] === 27) return bye(); const ch = String.fromCharCode(d[0]).toLowerCase();
     if (ch === 'c') toggle('captions'); else if (ch === 'v') toggle('outline');
+    else if (ch === 'g' && !ASCII) { SEED_MODE = Seed.MODES[(Seed.MODES.indexOf(SEED_MODE) + 1) % Seed.MODES.length]; prev = null; }
     else if (ch === 'b' && !ASCII) { BRAILLE = !BRAILLE; allocScreen(CW, CR); prev = null; w.write('\x1b[2J'); if (rec) recWrite({ t: recNow(), size: [CW, CR + FOOT], braille: BRAILLE }); }
     else { const t = Core.TOGGLES.find((x) => x[0] === ch); if (t) toggle(t[1]); } }); }
   w.on('resize', () => { allocScreen(w.columns, w.rows - FOOT); prev = null; w.write('\x1b[2J'); if (rec) recWrite({ t: recNow(), size: [w.columns, w.rows] }); });

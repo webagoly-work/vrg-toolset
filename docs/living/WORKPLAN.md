@@ -30,6 +30,12 @@
 
 ### Devline 1 (UR): render side
 
+> **Built 2026-12-13 on `dn/amber` (Amber), waiting for Tower's merge.** 1 = `tools/living/seed.js`, switch **k** (kódmag),
+> key **g** cycles text / half-block / braille. 2 = the effect engine in `core.js` (`f.play`, `f.frame`), switch **e**
+> (effektek); ripples (switch r) run on it. 3 = combo streak + chains (`f.onFxDone`, `then`), switch **m** (kombó); the
+> prompt's `combo` effect and its `comboMs` / `everyNth` limits. Tests 31/31. Not done: the outline's brace estimate
+> over-spans a function that holds a regex with `{` (the seed then dissolves the whole window).
+
 1. **Code as the seed.** In the outline panel (`outline.js`), the hot file's real characters are the automaton's starting
    state (the idea from cellular-automaton.nvim, written as our own code). An edited function's text dissolves, regrows
    from the edit, and settles back into readable text. It is a switch, with braille, half-block and ASCII renderings. It
