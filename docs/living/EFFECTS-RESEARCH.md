@@ -12,6 +12,11 @@
 >   / `--play` (START C > R, C > V), format `vrg-living-rec` v1, .gz compressed, in `<Full>\night\living`. The recording also
 >   keeps the phone stream (map, events, clock, outline), so `--play --serve` replays it on the phone too (START C > T), and
 >   while it plays every terminal's status band shows the replay instead of its own session (strip.js, replay-now.json).
+> - In since (2026-12-13, LIVING-CODE devline Amber, branch `dn/amber`): idea 4 in full = one effect pass in `core.js`
+>   (`f.play` / `f.frame`) with spatial patterns radial, wave, spiral and diagonal and par / seq / delay lists (switch e;
+>   the ripples run on it); the honourable mentions combo counter (switch m, and `vrgfx` effect `combo` on the prompt),
+>   completion events that chain effects (`f.onFxDone`, a spec's `then`), and the text-as-seed idea from
+>   cellular-automaton.nvim (`tools/living/seed.js`, switch k) with the braille / block / text triple (key g).
 > - Rule for every idea here: ideas and techniques only, our own code (smear-cursor.nvim is GPL-3.0, drawille AGPL-3.0).
 
 Read 2026-12-10. No code installed or run. Licence, "last push" and stars come from the GitHub REST API (`api.github.com/repos/<owner>/<repo>`, read 2026-12-10) unless a different link is given. READMEs were read with WebFetch or raw.githubusercontent.com. "Platform" is what a page states; "not stated" means I did not find it. Inference is marked **(my reading)**. The API rate limit ran out partway, so some repos have no API data and are marked UNVERIFIED.
