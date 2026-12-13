@@ -21,6 +21,7 @@
 //   node tools/living/living.js --serve [8822]     also stream to a phone on the same Wi-Fi (prints the link; --headless:
 //                                                  no terminal picture, --no-labels: no source names, --token <t>,
 //                                                  --bind 127.0.0.1: this PC only, for a tunnel; docs/living/PHONE-STREAM.md)
+//                                                  /chronicle: the devline chronicle as a page (chronicle.html; this PC needs no token)
 //   options: --window 120 (minutes a transcript stays watched), --repo <path> (extra repos), --fps 10, --ascii, --braille (key b), --gource <file> / --gource-export <file> (Gource log),
 //            --off map,terrain,signs,life,walkers,channels,pulses,sediment,outline,captions,seismo,labels,ripples,effects,combo,seed,growth
 //            (start with these switched off; keys 1-9, 0, s, n, r, e, m, k, f switch them while it runs, the footer's switches
@@ -446,6 +447,31 @@ function viaRelay(req) {
   const local = a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
   return local && req.headers['x-vrg-via'] === 'relay' && !Object.keys(req.headers).some((h) => h.startsWith('cf-'));
 }
+// A plain browser on this PC: loopback and no proxy header at all (a tunnel adds cf-*, the relay x-vrg-via, a proxy
+// x-forwarded-for). Only the chronicle page lets it in without the token, so START can open that page directly.
+function localBrowser(req) {
+  const a = String(req.socket.remoteAddress || '');
+  const local = a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
+  return local && !Object.keys(req.headers).some((h) => h.startsWith('cf-') || h === 'x-vrg-via' || h === 'x-forwarded-for' || h === 'forwarded');
+}
+// the devline chronicle as a page (/chronicle, chronicle.html) and its model (/chronicle.json, chronicle.js --json),
+// read-only; the model is rebuilt at most every 3 s (it runs git). --no-labels: no commit subjects or log lines.
+// --chronicle-state <dir> reads another dev-night state root (tests).
+let chronCache = null;
+function chronicleJson() {
+  const now = Date.now();
+  if (chronCache && now - chronCache.at < 3000) return chronCache.body;
+  let m = null, err = '';
+  try {
+    const Chron = require('./chronicle.js');
+    const st = opt('chronicle-state', null);
+    m = Chron.loadNight({ state: typeof st === 'string' ? st : undefined });
+    if (m && !LABELS) m = Chron.stripText(m);
+  } catch (e) { err = String(e && e.message || e); }
+  const body = JSON.stringify(m || { format: 'vrg-chronicle', version: 1, none: true, err });
+  chronCache = { at: now, body };
+  return body;
+}
 function startServer(play) {
   const http = require('http');
   const crypto = require('crypto');
@@ -458,6 +484,10 @@ function startServer(play) {
   const srv = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://x');
     if (u.pathname === '/core.js') { res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' }); return res.end(core); }
+    if ((u.pathname === '/chronicle' || u.pathname === '/chronicle.json') && (u.searchParams.get('k') === TOKEN || viaRelay(req) || localBrowser(req))) {
+      if (u.pathname === '/chronicle') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); return res.end(fs.readFileSync(path.join(__dirname, 'chronicle.html'))); }
+      res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-cache' }); return res.end(chronicleJson());
+    }
     if (u.searchParams.get('k') !== TOKEN && !viaRelay(req)) { res.writeHead(403, { 'content-type': 'text/plain' }); return res.end('403: open the link with its ?k= token\n'); }
     if (u.pathname === '/') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); return res.end(page); }
     if (u.pathname === '/events') {
@@ -481,7 +511,7 @@ function startServer(play) {
     for (const list of Object.values(os.networkInterfaces())) for (const a of list || []) if (a.family === 'IPv4' && !a.internal) ips.push(a.address);
     const urls = (BIND === '0.0.0.0' && ips.length ? ips : [BIND === '0.0.0.0' ? 'localhost' : BIND]).map((ip) => `http://${ip}:${PORT}/?k=${TOKEN}`);
     phoneUrl = urls[0];
-    process.stderr.write('living: phone stream on\n' + urls.map((x) => '  ' + x + '\n').join(''));
+    process.stderr.write('living: phone stream on\n' + urls.map((x) => '  ' + x + '\n').join('') + 'living: devline chronicle page: http://localhost:' + PORT + '/chronicle\n');
   });
   if (play) return;                                 // a replay sends its own
   setInterval(() => { const m = metaMsg(); for (const c of clients) sse(c, m); }, 3000);

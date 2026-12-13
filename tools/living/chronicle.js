@@ -318,18 +318,34 @@ function footer(ch, cols, extra) {
 }
 
 // ---------- main ----------
+// the model of a night as the page view and --json give it: { state, night, now } (all optional) -> model, or null when
+// there is no registry. The registry is read again each call (a devline opened meanwhile appears).
+function loadNight(o) {
+  o = o || {};
+  const nightDir = findNight(o.state || stateRoot(), o.night || null);
+  if (!nightDir) return null;
+  const reg = readRegistry(path.join(nightDir, 'devlines.json'));
+  for (const d of reg) if (!d.state) d.state = path.join(nightDir, d.code);
+  const m = buildModel(reg, { now: o.now || Date.now(), git: o.git });
+  m.night = path.basename(nightDir);
+  return m;
+}
+// the model without any text (commit subjects, log lines, merge messages): for a viewer that gets no labels
+function stripText(m) {
+  const n = (x) => Object.assign({}, x, { s: '' });
+  return Object.assign({}, m, {
+    bases: m.bases.map((b) => Object.assign({}, b, { nodes: b.nodes.map(n) })),
+    lanes: m.lanes.map((l) => Object.assign({}, l, { nodes: l.nodes.map(n), joins: l.joins.map(n) })),
+  });
+}
+
 function main(argv) {
   const opt = (k, d) => { const i = argv.indexOf('--' + k); return i < 0 ? d : (argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : true); };
   const root = typeof opt('state', null) === 'string' ? opt('state') : stateRoot();
   const nightDir = findNight(root, typeof opt('night', null) === 'string' ? opt('night') : null);
   if (!nightDir) { process.stderr.write('no Dev Night registry under ' + root + '\n'); return 1; }
-  const regFile = path.join(nightDir, 'devlines.json');
   const fixedNow = typeof opt('now', null) === 'string' ? Date.parse(opt('now')) : null;
-  const load = () => {
-    const reg = readRegistry(regFile);
-    for (const d of reg) if (!d.state) d.state = path.join(nightDir, d.code);
-    return buildModel(reg, { now: fixedNow || Date.now() });
-  };
+  const load = () => loadNight({ state: root, night: path.basename(nightDir), now: fixedNow || Date.now() });
   if (opt('json', false)) { process.stdout.write(JSON.stringify(load(), null, 1) + '\n'); return 0; }
 
   const FRAMES = +opt('frames', 0), ASCII = !!opt('ascii', false) || (!FRAMES && !process.stdout.isTTY);
@@ -380,5 +396,5 @@ function main(argv) {
   return null;
 }
 
-module.exports = { TOGGLES, LEGEND, readRegistry, parseLog, buildModel, layout, createChronicle, renderAscii, findNight, firstParent, gitRun };
+module.exports = { TOGGLES, LEGEND, KIND_HU, loadNight, stripText, stateRoot, readRegistry, parseLog, buildModel, layout, createChronicle, renderAscii, findNight, firstParent, gitRun };
 if (require.main === module) { const code = main(process.argv.slice(2)); if (code != null) process.exitCode = code; }

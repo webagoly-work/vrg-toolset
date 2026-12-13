@@ -136,3 +136,65 @@ test('chronicle: the CLI reads a night folder and prints a frame', { skip: !hasG
   const js = JSON.parse(cp.execFileSync(process.execPath, [path.join(__dirname, 'chronicle.js'), '--state', root, '--json', '--now', new Date(T('07:00')).toISOString()], { encoding: 'utf8' }));
   assert.strictEqual(js.lanes.find((l) => l.code === 'Birch').nodes.filter((n) => n.kind === 'batch').length, 1, 'the log is read from the state folder');
 });
+
+// ---- the page view (Cedar, Dev Night 2026-12-12 batch 3): /chronicle and /chronicle.json on the living server ----
+test('chronicle: loadNight reads the newest night, stripText leaves no text', { skip: !hasGit && 'no git here' }, () => {
+  const dir = makeRepo();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vrg-chron-state-'));
+  const night = path.join(root, '2026-12-12'); fs.mkdirSync(path.join(night, 'Birch'), { recursive: true });
+  fs.writeFileSync(path.join(night, 'devlines.json'), JSON.stringify(reg(dir).map((d) => Object.assign({}, d, { created: new Date(d.created).toISOString() }))));
+  fs.writeFileSync(path.join(night, 'Birch', 'log.md'), '- 05:45 batch 1 secret words\n');
+  const m = C.loadNight({ state: root, now: T('07:00') });
+  assert.strictEqual(m.night, '2026-12-12');
+  assert.deepStrictEqual(m.lanes.map((l) => l.code), ['Amber', 'Birch', 'Cedar']);
+  assert.strictEqual(C.loadNight({ state: path.join(root, 'nothing') }), null, 'no registry: null');
+  const s = JSON.stringify(C.stripText(m));
+  assert.ok(!/secret words|amber 1|Merge branch/.test(s), 'no subjects, log lines or merge messages');
+  assert.ok(JSON.stringify(m).includes('secret words'), 'the full model has them');
+});
+
+async function servePage(args, root) {
+  const port = 19000 + Math.floor(Math.random() * 900);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vrg-chron-page-'));
+  const file = path.join(dir, 'p.rec');
+  fs.writeFileSync(file, [JSON.stringify({ format: 'vrg-living-rec', version: 1, cols: 40, rows: 12, fps: 10, braille: false, t0: 1e12, started: 'x' }),
+    JSON.stringify({ t: 0, size: [40, 12] }), JSON.stringify({ t: 5000, s: 1e12 + 5000, d: 'x' })].join('\n') + '\n');
+  const p = cp.spawn(process.execPath, [path.join(__dirname, 'living.js'), '--play', file, '--serve', String(port), '--headless', '--token', 'tk', '--bind', '127.0.0.1', '--chronicle-state', root].concat(args),
+    { env: Object.assign({}, process.env, { VRG_LIVE_REPLAY_FILE: path.join(dir, 'replay-now.json') }) });
+  let err = ''; p.stderr.on('data', (d) => { err += d; });
+  for (let i = 0; i < 100 && !/chronicle page/.test(err); i++) await new Promise((r) => setTimeout(r, 50));
+  const get = (u, headers) => new Promise((resolve, reject) => require('http').get({ host: '127.0.0.1', port, path: u, headers: headers || {} }, (res) => {
+    let b = ''; res.on('data', (c) => { b += c; }); res.on('end', () => resolve({ code: res.statusCode, type: res.headers['content-type'], body: b }));
+  }).on('error', reject));
+  return { p, err: () => err, get };
+}
+test('chronicle page: the living server serves /chronicle and its model; this PC without the token, a proxy only with it', { skip: !hasGit && 'no git here' }, async () => {
+  const dir = makeRepo();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vrg-chron-state-'));
+  const night = path.join(root, '2026-12-12'); fs.mkdirSync(path.join(night, 'Birch'), { recursive: true });
+  fs.writeFileSync(path.join(night, 'devlines.json'), JSON.stringify(reg(dir).map((d) => Object.assign({}, d, { created: new Date(d.created).toISOString() }))));
+  fs.writeFileSync(path.join(night, 'Birch', 'log.md'), '- 05:45 batch 1 words\n');
+  let s = await servePage([], root);
+  try {
+    assert.match(s.err(), /devline chronicle page: http:\/\/localhost:\d+\/chronicle/);
+    const page = await s.get('/chronicle');
+    assert.strictEqual(page.code, 200); assert.match(page.type, /text\/html/);
+    assert.match(page.body, /Dev Night krónika/); assert.match(page.body, /chronicle\.json/);
+    const j = await s.get('/chronicle.json');
+    assert.strictEqual(j.code, 200);
+    const m = JSON.parse(j.body);
+    assert.strictEqual(m.format, 'vrg-chronicle');
+    assert.deepStrictEqual(m.lanes.map((l) => l.code), ['Amber', 'Birch', 'Cedar']);
+    assert.ok(m.lanes[0].joins.length && m.bases[0].nodes.some((n) => n.kind === 'merge' && n.from === 'Amber'), 'forks, joins and merges travel');
+    assert.ok(m.lanes.find((l) => l.code === 'Birch').nodes.some((n) => n.kind === 'batch'), 'log.md batches travel');
+    assert.strictEqual((await s.get('/chronicle.json', { 'x-forwarded-for': '10.0.0.9' })).code, 403, 'through a proxy: token needed');
+    assert.strictEqual((await s.get('/chronicle.json', { 'cf-connecting-ip': '1.2.3.4' })).code, 403, 'through a tunnel: token needed');
+    assert.strictEqual((await s.get('/chronicle.json?k=tk', { 'x-forwarded-for': '10.0.0.9' })).code, 200, 'with the token: fine');
+    assert.strictEqual((await s.get('/')).code, 403, 'the phone page keeps its token');
+  } finally { s.p.kill(); }
+  s = await servePage(['--no-labels'], root);
+  try {
+    const m = JSON.parse((await s.get('/chronicle.json')).body);
+    assert.ok(m.lanes.length === 3 && !/words|amber 1|Merge branch/.test(JSON.stringify(m)), '--no-labels: no text');
+  } finally { s.p.kill(); }
+});

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<!-- chronicle.html - the devline chronicle as a page (Dev Night 2026-12-12, devline Cedar, batch 3). Served by the
+     living server (tools/living/serve.js, START O > L, port 8822) at /chronicle; its data is /chronicle.json, the same
+     model as `node tools/living/chronicle.js --json`. Read-only. Time runs left to right: a base line per repo, a lane
+     per dn/<code> that forks off it, its commits and log.md batches as nodes, and the merges back. It refreshes every
+     5 s; the slider replays the night. Our own code. -->
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dev Night krónika</title>
+<style>
+  :root { --bg: #0b0c10; --panel: #13151c; --line: #2a2d38; --text: #c9ccd6; --dim: #7a7f8e; --base: #d6d9e4; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  h1 { margin: 0; font-size: 15px; font-weight: 600; color: #eef0f6; }
+  #state { color: var(--dim); }
+  #state .live { color: #7fd88f; }
+  #state .stale { color: #e0a060; }
+  .legend { display: flex; gap: 14px; color: var(--dim); }
+  .legend svg { vertical-align: -3px; margin-right: 4px; }
+  label { color: var(--dim); cursor: pointer; user-select: none; }
+  #bar { display: flex; align-items: center; gap: 10px; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+  #bar input[type=range] { flex: 1; accent-color: #c8a060; }
+  #bar button { background: #1c1f29; color: var(--text); border: 1px solid var(--line); border-radius: 4px; padding: 3px 10px; font: inherit; cursor: pointer; }
+  #bar button:hover { border-color: #555b6e; }
+  #cursor { min-width: 7ch; color: #e8d2a8; }
+  #wrap { padding: 8px 0 16px; overflow-x: auto; }
+  svg#chart { display: block; }
+  #tip { position: fixed; pointer-events: none; max-width: 46ch; padding: 6px 9px; background: rgba(16, 18, 24, .95); border: 1px solid #3a3e4c;
+         border-radius: 5px; opacity: 0; transition: opacity .12s; white-space: pre-wrap; }
+  #tip.on { opacity: 1; }
+  #tip b { color: #fff; }
+  #empty { padding: 40px 16px; color: var(--dim); }
+  .t-label { fill: var(--text); font-size: 12px; }
+  .t-base { fill: var(--base); font-weight: 600; }
+  .t-axis { fill: var(--dim); font-size: 11px; }
+  .node { cursor: default; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Dev Night krónika <span id="night"></span></h1>
+  <span id="state">betöltés…</span>
+  <span class="legend">
+    <span><svg width="12" height="12"><circle cx="6" cy="6" r="4" fill="#9ab"/></svg>commit</span>
+    <span><svg width="12" height="12"><rect x="5" y="0" width="2" height="12" fill="#9ab"/></svg>köteg (napló)</span>
+    <span><svg width="12" height="12"><rect x="2" y="2" width="8" height="8" transform="rotate(45 6 6)" fill="#9ab"/></svg>összefésülés</span>
+    <span><svg width="14" height="12"><path d="M1 11 C7 11 7 1 13 1" stroke="#9ab" fill="none" stroke-width="1.5"/></svg>elágazás</span>
+  </span>
+  <label><input type="checkbox" id="swBatch" checked> kötegek (b)</label>
+  <label><input type="checkbox" id="swNames" checked> feliratok (n)</label>
+</header>
+<div id="bar">
+  <button id="play" title="az éjszaka egy percben (szóköz)">▶ visszajátszás</button>
+  <input type="range" id="slider" min="0" max="1000" value="1000" title="idő: húzd vissza a visszajátszáshoz">
+  <span id="cursor"></span>
+  <button id="live" title="vissza az élő nézetre">élő</button>
+</div>
+<div id="wrap"><svg id="chart" xmlns="http://www.w3.org/2000/svg"></svg><div id="empty" hidden></div></div>
+<div id="tip"></div>
+<script>
+'use strict';
+const KIND = { commit: 'commit', batch: 'köteg', merge: 'összefésülés', fork: 'elágazás', join: 'összefésülés' };
+const NS = 'http://www.w3.org/2000/svg';
+const $ = (id) => document.getElementById(id);
+const svg = $('chart'), tip = $('tip');
+let model = null, cursor = null, playing = null, lastOk = 0;
+const sw = { batches: true, names: true };
+
+const hue = (k) => (32 + k * 137.508) % 360;
+const col = (k, l) => 'hsl(' + hue(k).toFixed(0) + ',70%,' + (l || 62) + '%)';
+const hm = (t) => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+function el(name, attrs, parent) {
+  const e = document.createElementNS(NS, name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  (parent || svg).appendChild(e); return e;
+}
+function text(x, y, s, cls, parent, anchor) { const t = el('text', { x, y, class: cls || 't-label', 'text-anchor': anchor || 'start' }, parent); t.textContent = s; return t; }
+function hover(node, lines) {
+  node.addEventListener('mousemove', (e) => {
+    tip.textContent = '';
+    lines.forEach((s, i) => { if (!s) return; if (i) tip.appendChild(document.createTextNode('\n')); const b = document.createElement(i ? 'span' : 'b'); b.textContent = s; tip.appendChild(b); });
+    tip.style.left = Math.min(innerWidth - tip.offsetWidth - 8, e.clientX + 14) + 'px';
+    tip.style.top = Math.min(innerHeight - tip.offsetHeight - 8, e.clientY + 14) + 'px';
+    tip.classList.add('on');
+  });
+  node.addEventListener('mouseleave', () => tip.classList.remove('on'));
+}
+
+// ---------- drawing ----------
+function draw() {
+  svg.textContent = '';
+  if (!model || model.none) {
+    $('empty').hidden = false; svg.style.display = 'none';
+    $('empty').textContent = model && model.err ? 'Hiba: ' + model.err : 'Nincs Dev Night regiszter (state/<éjszaka>/devlines.json).';
+    return;
+  }
+  $('empty').hidden = true; svg.style.display = '';
+  const W = Math.max(720, $('wrap').clientWidth), labelW = 150, x0 = labelW, x1 = W - 24;
+  const top = 30, gap = 46;
+  const tracks = [];
+  model.bases.forEach((b) => { tracks.push({ kind: 'base', b }); model.lanes.forEach((l, k) => { if (l.base === b.id) tracks.push({ kind: 'lane', l, k }); }); });
+  const H = top + tracks.length * gap + 34;
+  svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  const t0 = model.t0, t1 = model.t1, span = Math.max(1, t1 - t0);
+  const X = (t) => x0 + Math.max(0, Math.min(1, (t - t0) / span)) * (x1 - x0);
+  const cur = cursor == null ? t1 : cursor;
+  const shown = (t) => t <= cur;
+  const laneK = new Map(model.lanes.map((l, k) => [l.code, k]));
+  const baseY = new Map();
+  tracks.forEach((tr, i) => { tr.y = top + i * gap; if (tr.kind === 'base') baseY.set(tr.b.id, tr.y); });
+
+  // the time axis: a tick per hour (or per 15 minutes on a short night) and the cursor
+  const axisY = H - 16, step = span > 4 * 3600e3 ? 3600e3 : span > 90 * 60e3 ? 1800e3 : 900e3;
+  el('line', { x1: x0, x2: x1, y1: axisY - 10, y2: axisY - 10, stroke: '#2a2d38' });
+  for (let t = Math.ceil(t0 / step) * step; t <= t1; t += step) {
+    el('line', { x1: X(t), x2: X(t), y1: top - 18, y2: axisY - 10, stroke: '#1b1d25' });
+    text(X(t), axisY + 2, hm(t), 't-axis', null, 'middle');
+  }
+  const nowX = X(Math.min(cur, t1));
+  el('line', { x1: nowX, x2: nowX, y1: top - 18, y2: axisY - 10, stroke: cursor == null ? '#4a7a55' : '#c8a060', 'stroke-dasharray': '3 3' });
+  text(nowX, top - 22, cursor == null ? 'most ' + hm(model.now) : hm(cur), 't-axis', null, nowX > x1 - 40 ? 'end' : nowX < x0 + 40 ? 'start' : 'middle');
+
+  // lanes first (under the base line): fork curve, lane line, joins, nodes
+  for (const tr of tracks) {
+    if (tr.kind !== 'lane') continue;
+    const l = tr.l, c = col(tr.k), by = baseY.get(l.base), y = tr.y;
+    const g = el('g', {});
+    if (sw.names) { const t = text(12, y + 4, l.code, 't-label', g); t.setAttribute('fill', c); const st = text(12, y + 17, l.branch + (l.status ? ' · ' + l.status : ''), 't-axis', g); st.setAttribute('font-size', '10'); }
+    if (!shown(l.fork.t)) continue;
+    const fx = X(l.fork.t), end = Math.min(l.end, cur), ex = X(end), bend = Math.min(28, Math.max(10, (y - by) * 0.6));
+    const fork = el('path', { d: 'M' + fx + ' ' + by + ' C' + (fx + bend) + ' ' + by + ' ' + fx + ' ' + y + ' ' + (fx + bend) + ' ' + y, stroke: c, 'stroke-width': 1.6, fill: 'none', opacity: 0.8 }, g);
+    hover(fork, [KIND.fork + ' · ' + l.code, hm(l.fork.t), l.fork.h ? l.fork.h.slice(0, 8) : '']);
+    const open = !(l.joins.length && /closed|merged|done/i.test(l.status)) || l.end > cur;
+    const lineEnd = open ? ex : X(l.joins[l.joins.length - 1].t) - bend;      // a merged lane ends where its join curve starts
+    el('line', { x1: fx + bend, x2: Math.max(fx + bend, lineEnd), y1: y, y2: y, stroke: c, 'stroke-width': 2.2, opacity: 0.9 }, g);
+    if (open) el('circle', { cx: Math.max(fx + bend, ex), cy: y, r: 3, fill: c, opacity: 0.6 }, g);
+    for (const j of l.joins) {
+      if (!shown(j.t)) continue;
+      const jx = X(j.t);
+      const p = el('path', { d: 'M' + (jx - bend) + ' ' + y + ' C' + jx + ' ' + y + ' ' + (jx - bend) + ' ' + by + ' ' + jx + ' ' + by, stroke: c, 'stroke-width': 1.6, fill: 'none', opacity: 0.8 }, g);
+      hover(p, [KIND.join + ' · ' + l.code + ' → ' + l.base, hm(j.t), j.s || '', j.h ? j.h.slice(0, 8) : '']);
+    }
+    for (const n of l.nodes) {
+      if (!shown(n.t)) continue;
+      if (n.kind === 'batch' && !sw.batches) continue;
+      const nx = X(n.t);
+      const node = n.kind === 'batch'
+        ? el('rect', { x: nx - 1.5, y: y - 9, width: 3, height: 18, fill: c, opacity: 0.75, class: 'node' }, g)
+        : el('circle', { cx: nx, cy: y, r: 5, fill: 'var(--bg)', stroke: c, 'stroke-width': 2.2, class: 'node' }, g);
+      hover(node, [KIND[n.kind] + ' · ' + l.code, hm(n.t), n.s || '', n.h ? n.h.slice(0, 8) : '']);
+    }
+  }
+  // base lines on top: the line, its own commits, the merges in the colour of the lane they bring
+  for (const tr of tracks) {
+    if (tr.kind !== 'base') continue;
+    const b = tr.b, y = tr.y, g = el('g', {});
+    if (sw.names) { text(12, y + 4, b.repo, 't-label t-base', g); text(12, y + 17, b.base, 't-axis', g).setAttribute('font-size', '10'); }
+    el('line', { x1: x0, x2: X(Math.min(cur, t1)), y1: y, y2: y, stroke: 'var(--base)', 'stroke-width': 3 }, g);
+    for (const n of b.nodes) {
+      if (!shown(n.t)) continue;
+      const nx = X(n.t);
+      let node;
+      if (n.kind === 'merge') {
+        const k = laneK.has(n.from) ? laneK.get(n.from) : -1;
+        node = el('rect', { x: nx - 6, y: y - 6, width: 12, height: 12, transform: 'rotate(45 ' + nx + ' ' + y + ')', fill: k < 0 ? '#bbb' : col(k, 66), stroke: 'var(--bg)', 'stroke-width': 1.5, class: 'node' }, g);
+      } else node = el('circle', { cx: nx, cy: y, r: 3.2, fill: 'var(--base)', class: 'node' }, g);
+      hover(node, [KIND[n.kind] + (n.from ? ' · ' + n.from : '') + ' · ' + b.repo + '/' + b.base, hm(n.t), n.s || '', n.h ? n.h.slice(0, 8) : '']);
+    }
+  }
+  $('cursor').textContent = cursor == null ? 'élő' : hm(cur);
+}
+
+// ---------- data: refresh every 5 s; the query (?k=token) goes along ----------
+async function refresh() {
+  try {
+    const r = await fetch('chronicle.json' + location.search, { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    model = await r.json(); lastOk = Date.now();
+    $('night').textContent = model.night ? '· ' + model.night : '';
+    draw();
+  } catch (e) { /* keep the last picture; the state line says it is stale */ }
+  state();
+}
+function state() {
+  const s = $('state');
+  if (!lastOk) { s.innerHTML = '<span class="stale">nincs adat</span>'; return; }
+  const age = Math.round((Date.now() - lastOk) / 1000);
+  const n = model && model.lanes ? model.lanes.length : 0;
+  s.innerHTML = '';
+  const live = document.createElement('span'); live.className = age < 15 ? 'live' : 'stale';
+  live.textContent = age < 15 ? '● élő' : '● ' + age + ' mp óta nincs friss adat';
+  s.appendChild(live); s.appendChild(document.createTextNode(' · ' + n + ' devline'));
+}
+
+// ---------- replay ----------
+const slider = $('slider');
+function setCursorFrac(f) {
+  if (!model || model.none) return;
+  if (f >= 1) { cursor = null; slider.value = 1000; } else { cursor = model.t0 + f * (model.t1 - model.t0); slider.value = Math.round(f * 1000); }
+  draw();
+}
+slider.addEventListener('input', () => { stopPlay(); setCursorFrac(slider.value / 1000); });
+function stopPlay() { if (playing) { cancelAnimationFrame(playing.raf); playing = null; $('play').textContent = '▶ visszajátszás'; } }
+function play() {
+  if (playing) return stopPlay();
+  const from = cursor == null ? 0 : slider.value / 1000, start = performance.now(), secs = 60;
+  playing = { raf: 0 }; $('play').textContent = '❚❚ szünet';
+  const tick = (now) => {
+    const f = from + (now - start) / 1000 / secs;
+    if (f >= 1) { stopPlay(); setCursorFrac(1); return; }
+    setCursorFrac(f); playing.raf = requestAnimationFrame(tick);
+  };
+  playing.raf = requestAnimationFrame(tick);
+}
+$('play').addEventListener('click', play);
+$('live').addEventListener('click', () => { stopPlay(); setCursorFrac(1); });
+$('swBatch').addEventListener('change', (e) => { sw.batches = e.target.checked; draw(); });
+$('swNames').addEventListener('change', (e) => { sw.names = e.target.checked; draw(); });
+addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'range' && e.key.startsWith('Arrow')) return;
+  if (e.key === ' ') { e.preventDefault(); play(); }
+  else if (e.key === 'b') $('swBatch').click();
+  else if (e.key === 'n') $('swNames').click();
+  else if (e.key === 'Escape') $('live').click();
+});
+addEventListener('resize', draw);
+refresh();
+setInterval(refresh, 5000);
+setInterval(state, 1000);
+</script>
+</body>
+</html>

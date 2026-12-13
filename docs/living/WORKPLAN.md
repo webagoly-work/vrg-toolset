@@ -69,7 +69,12 @@ branch. Tower merges into `main` after the Founder approves.
    (`braceScanner`, a small line-by-line lexer; PowerShell here-strings and `<# #>`, C char literals too). A function
    holding `/\{+/` no longer runs to the end of the file, so the code seed (switch k) dissolves only that function.
 2. **Self-contained prompt tests.** The PowerShell children of `living.test.js` start with `-ExecutionPolicy Bypass`
-   (process scope), so the suite is green with no environment variable; the START living prompt launcher likewise.
-3. **Chronicle page view.** A read-only page of the devline chronicle (the `chronicle.js --json` model) with a time axis,
-   lanes, forks, nodes and merges, refreshing live.
+   (process scope), so the suite is green with no environment variable. The START living prompt launcher (C > P,
+   `prompt-try.cmd`) already had it and runs under the default policy. Tests 45/45.
+3. **Chronicle page view.** Option (a): `tools/living/chronicle.html`, served by the living server at `/chronicle`
+   (model at `/chronicle.json`, built by `chronicle.js` `loadNight`, cached 3 s). Time axis left to right, a base line
+   per repo, a lane per `dn/<code>` with fork and join curves, commit circles, batch ticks, merge diamonds in the lane's
+   colour, hover details; refreshes every 5 s; a slider and a one-minute replay (space). A plain browser on this PC needs
+   no token (loopback, no proxy header); a proxy, tunnel or phone needs `?k=` as before; `--no-labels` sends no text.
+   START: C > W (START2 `DE`), catalog `devnight-kronika-web`.
 
