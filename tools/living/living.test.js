@@ -247,13 +247,27 @@ test('braille: 8 cells split by brightness into dots and background; even cells 
 // ------------------------------------------------------------------ vrg-prompt.ps1 (the living prompt)
 const { spawnSync } = require('node:child_process');
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
-const hasPs = process.platform === 'win32' && spawnSync('powershell.exe', ['-NoProfile', '-Command', 'exit 0']).status === 0;
+// Every PowerShell child runs through runPs: -ExecutionPolicy Bypass for that process only (never the machine or user
+// policy) and without an inherited PSExecutionPolicyPreference, so the suite gives the same result on a PC left at the
+// default policy as in a shell that has Bypass set.
+const psEnv = Object.assign({}, process.env);
+for (const k of Object.keys(psEnv)) if (k.toLowerCase() === 'psexecutionpolicypreference') delete psEnv[k];
+const runPs = (args, timeout) => spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', ...args], { encoding: 'utf8', timeout: timeout || 60000, env: psEnv });
+const hasPs = process.platform === 'win32' && runPs(['-Command', 'exit 0']).status === 0;
+test('prompt tests are self-contained: every PowerShell child and the START C > P launcher run with -ExecutionPolicy Bypass', () => {
+  const src = fs.readFileSync(__filename, 'utf8');
+  assert.equal((src.match(/spawnSync\('powershell\.exe'/g) || []).length, 1, 'one spawn site: runPs');
+  assert.ok(!Object.keys(psEnv).some((k) => /^psexecutionpolicypreference$/i.test(k)), 'no inherited policy variable');
+  const tryCmd = fs.readFileSync(path.join(__dirname, 'prompt-try.cmd'), 'utf8');
+  assert.match(tryCmd, /powershell\.exe [^\r\n]*-ExecutionPolicy Bypass -File "%HERE%vrg-prompt\.ps1"/, 'prompt-try.cmd: process scope Bypass');
+  assert.ok(!/Set-ExecutionPolicy/i.test(tryCmd + fs.readFileSync(path.join(__dirname, 'vrg-prompt.ps1'), 'utf8')), 'no policy change anywhere');
+});
 test('prompt effects: never over the typed text, nothing left behind, switches kept (vrg-prompt.ps1)', { skip: !hasPs && 'no Windows PowerShell here' }, () => {
   const src = fs.readFileSync(path.join(__dirname, 'vrg-prompt.ps1'), 'utf8');
   assert.ok(!/[^\x00-\x7f]/.test(src), 'vrg-prompt.ps1 stays ASCII');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vrg-prompt-'));
   const out = path.join(dir, 'frames.json');
-  const r = spawnSync('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, 'prompt-selftest.ps1'), '-Out', out, '-Settings', path.join(dir, 'fx.json')], { encoding: 'utf8', timeout: 120000 });
+  const r = runPs(['-File', path.join(__dirname, 'prompt-selftest.ps1'), '-Out', out, '-Settings', path.join(dir, 'fx.json')], 120000);
   assert.equal(r.status, 0, r.stdout + r.stderr);
   const res = JSON.parse(fs.readFileSync(out, 'utf8'));
   assert.equal(res.format, 'vrg-prompt-selftest');
@@ -308,7 +322,7 @@ test('prompt limits and spring: short jumps leave no trail, the comet stays in t
     "$w.Clear(); Invoke-VrgFxComet $b; $cols = foreach ($s in $w) { [regex]::Matches($s, '\\x1b\\[2;(\\d+)H') | % { [int]$_.Groups[1].Value } }; 'maxcol=' + ($cols | Measure-Object -Maximum).Maximum",
     "vrgfx limit trailMin=7 | Out-Null; $global:VrgFx.Limits.trailMin = 4; Read-VrgFxSettings; 'trailMin=' + $global:VrgFx.Limits.trailMin",
   ].join('; ');
-  const r = spawnSync('powershell.exe', ['-NoProfile', '-Command', ps], { encoding: 'utf8', timeout: 60000 });
+  const r = runPs(['-Command', ps]);
   const o = r.stdout + r.stderr;
   assert.match(o, /short=0/, 'a 2-cell jump draws nothing\n' + o);
   assert.ok(+/long=(\d+)/.exec(o)[1] >= 3, 'an 18-cell jump draws its trail\n' + o);
@@ -332,7 +346,7 @@ test('prompt inverse: an undo or a paste rises out of dust where the text came b
     "$w.Clear(); $c = @{ ok = $true; text = 'git'; cursor = 3; col = 7; row = 1; width = 40; endCol = 6 }; $b2 = @{ ok = $true; text = 'git status'; cursor = 10; col = 14; row = 1; width = 40; endCol = 13 }; $global:VrgFx.Fake = $c; Invoke-VrgFxRejoin $b2 $c; 'undoshrink=' + $w.Count",
     "$w.Clear(); vrgfx off undo | Out-Null; $global:VrgFx.Fake = $a; Invoke-VrgFxRejoin $b $a; 'off=' + $w.Count",
   ].join('; ');
-  const r = spawnSync('powershell.exe', ['-NoProfile', '-Command', ps], { encoding: 'utf8', timeout: 60000 });
+  const r = runPs(['-Command', ps]);
   const o = r.stdout + r.stderr;
   const m = /mid=(\d+)-(\d+) frames=(\d+) last=(\S+)/.exec(o);
   assert.ok(m, o);
@@ -669,7 +683,7 @@ test('prompt combo: the streak builds with fast keys, bursts at 10 / 20 / 40 ins
     "$global:VrgFx.Limits.fastMs = 100; $global:VrgFx.Limits.everyNth = 3; $global:VrgFx.KeyN = 0; $w.Clear(); for ($i = 0; $i -lt 9; $i++) { Invoke-VrgFxType -Dt 50 }; 'nth=' + $w.Count",
     "$global:VrgFx.Limits.fastMs = 10; vrgfx off combo | Out-Null; $global:VrgFx.Combo = 0; $b0 = $global:VrgFx.Bursts; for ($i = 0; $i -lt 30; $i++) { Invoke-VrgFxType -Dt 80 }; 'off=' + ($global:VrgFx.Bursts - $b0) + ' parts=' + $global:VrgFx.Parts.Count",
   ].join('; ');
-  const r = spawnSync('powershell.exe', ['-NoProfile', '-Command', ps], { encoding: 'utf8', timeout: 60000 });
+  const r = runPs(['-Command', ps]);
   const o = r.stdout + r.stderr;
   const m = /combo=(\d+) bursts=(\d+) maxparts=(\d+)/.exec(o); assert.ok(m, o);
   assert.ok(+m[1] >= 20 && +m[2] === 2 && +m[3] <= 80, 'streak, bursts at 10 and 20, inside maxParts\n' + o);
