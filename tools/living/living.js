@@ -22,8 +22,8 @@
 //                                                  no terminal picture, --no-labels: no source names, --token <t>,
 //                                                  --bind 127.0.0.1: this PC only, for a tunnel; docs/living/PHONE-STREAM.md)
 //   options: --window 120 (minutes a transcript stays watched), --repo <path> (extra repos), --fps 10, --ascii, --braille (key b), --gource <file> / --gource-export <file> (Gource log),
-//            --off map,terrain,signs,life,walkers,channels,pulses,sediment,outline,captions,seismo,labels (start with
-//            these switched off; keys 1-9, 0, s, n switch them while it runs, the footer's switches row shows them),
+//            --off map,terrain,signs,life,walkers,channels,pulses,sediment,outline,captions,seismo,labels,growth (start with
+//            these switched off; keys 1-9, 0, s, n, r, g switch them while it runs, the footer's switches row shows them),
 //            --record [file] (every frame into a recording; a name ending in .gz is compressed, --record-max 300 MB;
 //            without a name: <Full>\night\living\<date>_<time>.rec.gz), --play [file] (replay one, by default the newest
 //            there: space pause, + / - speed, r from the start, q quit; --speed 4 to start faster; with --serve the
@@ -134,7 +134,7 @@ function parseReflog(lanek, label, wt) {
   return (ln) => {
     const m = /^\S+ \S+ .*? (\d{9,11}) [+-]\d{4}\t([^:]+)/.exec(ln); if (!m) return;
     const act = m[2];
-    emit(+m[1] * 1000, lanek, label, /commit|merge/.test(act) ? 'commit' : 'git', act, wt);
+    emit(+m[1] * 1000, lanek, label, /commit|merge/.test(act) ? 'commit' : 'git', act, wt, { src: 'git' });
   };
 }
 
@@ -415,6 +415,7 @@ function startServer(play) {
       else {
         if (MAP) sse(res, { map: MapLib.forPhone(MAP, LABELS) });
         sse(res, { ol: olMsg() });
+        if (field && field.growItems().length) sse(res, { grow: field.growItems() });
         sse(res, Object.assign(metaMsg(), { warm: ring }));
       }
       clients.add(res); req.on('close', () => clients.delete(res));
@@ -454,10 +455,15 @@ function legendRow(cols) {
 const ago = (ms) => ms < 0 ? 'now' : ms < 60000 ? Math.round(ms / 1000) + 's' : ms < 3600000 ? Math.round(ms / 60000) + 'm' : Math.floor(ms / 3600000) + 'h' + String(Math.round(ms % 3600000 / 60000)).padStart(2, '0');
 const kfmt = (n) => n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1000 ? Math.round(n / 1000) + 'k' : String(n);
 const FOOT = 8;
+function growNote() {
+  if (!field || !featOn('growth')) return '';
+  const g = field.growStats();
+  return g.day ? '  \u00b7 ma: ' + g.commits + ' commit, ' + g.hours + ' akt\u00edv \u00f3ra' : '';
+}
 function footerRows(cols) {
   const t = simNow();
   const ls = laneArr().filter((l) => l.last && l.last <= t).sort((a, b) => b.last - a.last).slice(0, FOOT - 5);
-  const clock = new Date(t).toTimeString().slice(0, 8) + (REPLAY ? '  replay x' + SPEED : '  live') + (rec ? '  \u25cf rec' : '') + '  ' + lanes.size + ' sources, ' + tails.size + ' files' + (phoneUrl ? '  phone: ' + phoneUrl + ' (' + clients.size + ')' : '');
+  const clock = new Date(t).toTimeString().slice(0, 8) + (REPLAY ? '  replay x' + SPEED : '  live') + (rec ? '  \u25cf rec' : '') + '  ' + lanes.size + ' sources, ' + tails.size + ' files' + (phoneUrl ? '  phone: ' + phoneUrl + ' (' + clients.size + ')' : '') + growNote();
   const rows = [ASCII ? clock : `\x1b[38;2;140;140;140m${clock}\x1b[0m`, legendRow(cols), togglesRow(cols), seismoRow(cols), captionRow(cols)];
   for (const l of ls) {
     const age = t - l.last; const mood = age < 90000 ? 'alive' : age < 600000 ? 'quiet' : 'still';
@@ -556,6 +562,8 @@ function render() {
 // as the screen got them (only what changed), so a full frame starts the recording and follows every { t, size }.
 // Lines { t, x } carry what the phone stream sends (x = { map } / { ev } / { meta } every 3 s / { ol }), so --play
 // --serve can replay it on the phone, which runs its own automaton from the events. A headless --serve records only these.
+// Version 2 (2026-12-13, the day's tree): adds { t, x: { grow: [[t, source id, 'c' | 'h'], ...] } } lines, the growth
+// items as they come (the first one after the map holds the day so far). This console reads versions 1 and 2.
 const REC_DIR = path.join(path.dirname(REPO), 'night', 'living');
 const stamp = () => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()); };
 const REC_FILE = opt('record', null) === true ? path.join(REC_DIR, stamp() + '.rec.gz') : typeof opt('record', null) === 'string' ? opt('record', null) : null;
@@ -568,9 +576,10 @@ function recOpen(cols, rows) {
   if (z) z.pipe(out);
   rec = { out, z, t0: Date.now() };
   prev = null;
-  recWrite({ format: 'vrg-living-rec', version: 1, cols, rows, fps: FPS, braille: BRAILLE, t0: simNow(), started: new Date().toISOString() });
+  recWrite({ format: 'vrg-living-rec', version: 2, cols, rows, fps: FPS, braille: BRAILLE, t0: simNow(), started: new Date().toISOString() });
   recWrite({ t: 0, size: [cols, rows] });
   if (MAP) recWrite({ t: 0, x: { map: MapLib.forPhone(MAP, LABELS) } });
+  if (field && field.growItems().length) recWrite({ t: 0, x: { grow: field.growItems() } });
   recOl = true;
 }
 function recTick() {                              // the phone stream's clock and outline, into the recording
@@ -599,7 +608,7 @@ function readRecording(file) {
   const lines = buf.toString('utf8').split('\n').filter(Boolean);
   let head = null; try { head = JSON.parse(lines[0]); } catch (e) { /* not JSON */ }
   if (!head || head.format !== 'vrg-living-rec') throw new Error(file + ': not a living-console recording');
-  if (!(head.version <= 1)) throw new Error(file + ': recording version ' + head.version + ' is newer than this console');
+  if (!(head.version <= 2)) throw new Error(file + ': recording version ' + head.version + ' is newer than this console');
   const frames = [];
   for (const l of lines.slice(1)) { try { frames.push(JSON.parse(l)); } catch (e) { break; } }   // a cut-off last line ends it
   return { head, frames };
@@ -625,11 +634,11 @@ function play(file) {
   let speed = argv.includes('--speed') ? SPEED : 1, k = 0, clock = 0, paused = false, last = Date.now(), ended = false, curS = head.t0 || 0;
   const total = frames.length ? frames[frames.length - 1].t : 0;
   // the phone: what it would have been sent up to here (map, outline, clock and lanes, the last 400 events)
-  const ph = { map: null, ol: null, meta: null, ring: [] };
+  const ph = { map: null, ol: null, meta: null, ring: [], grow: [] };
   const metaNow = () => ({ meta: Object.assign({ lanes: [] }, ph.meta, { now: curS, replay: true, paused: paused || ended,
     speed: paused || ended ? 0 : ((ph.meta && ph.meta.speed) || 1) * speed }) });
   const toPhones = (o) => { for (const c of clients) sse(c, o); };
-  if (SERVE) startServer({ hello(res) { if (ph.map) sse(res, { map: ph.map }); sse(res, { ol: ph.ol }); sse(res, Object.assign(metaNow(), { warm: ph.ring })); } });
+  if (SERVE) startServer({ hello(res) { if (ph.map) sse(res, { map: ph.map }); sse(res, { ol: ph.ol }); if (ph.grow.length) sse(res, { grow: ph.grow }); sse(res, Object.assign(metaNow(), { warm: ph.ring })); } });
   const take = (fr) => {
     if (fr.s) curS = fr.s;
     const x = fr.x; if (!x) return;
@@ -637,6 +646,7 @@ function play(file) {
     if (x.map) ph.map = x.map;
     if ('ol' in x) ph.ol = x.ol;
     if (x.ev) { ph.ring.push(x.ev); if (ph.ring.length > 400) ph.ring.shift(); }
+    if (Array.isArray(x.grow)) ph.grow.push(...x.grow);
     if (SERVE) toPhones(x);
   };
   const small = screen && ((w.columns || 0) < head.cols || (w.rows || 0) < head.rows) ? '  (window smaller than the recording: ' + head.cols + 'x' + head.rows + ')' : '';
@@ -669,7 +679,7 @@ function play(file) {
       else if (ch === '+' || ch === '=') speed = Math.min(256, speed * 2);
       else if (ch === '-') speed = Math.max(0.25, speed / 2);
       else if (ch === 'r') {                        // from the start: the phones start over too (they reload)
-        k = 0; clock = 0; ended = false; curS = head.t0 || 0; Object.assign(ph, { map: null, ol: null, meta: null, ring: [] });
+        k = 0; clock = 0; ended = false; curS = head.t0 || 0; Object.assign(ph, { map: null, ol: null, meta: null, ring: [], grow: [] });
         if (screen) w.write('\x1b[2J');
         if (SERVE) toPhones({ reset: true });
       }
@@ -690,6 +700,23 @@ function play(file) {
   title();
 }
 
+// ---------- growth (core.js, key g): the day's tree ----------
+// Every source that did anything in an hour grows a twig for that hour; a commit in a git reflog (not a 'git commit'
+// typed in a session, which the reflog also sees) grows a branch. Only today and yesterday count (yesterday's tree
+// goes into the sediment when today's starts). New items go to the phones and into the recording ({ x: { grow } }).
+function growFrom(ev, now) {
+  if (!field || !ev.t) return;
+  const day0 = new Date(now); day0.setHours(0, 0, 0, 0);
+  if (ev.t < day0.getTime() - 86400000) return;
+  const id = laneId(ev.lane), its = [[ev.t, id, 'h']];
+  if (ev.kind === 'commit' && ev.src === 'git') its.push([ev.t, id, 'c']);
+  const added = field.addGrowth(its);
+  if (!added.length) return;
+  if (rec) recWrite({ t: recNow(), x: { grow: added } });
+  if (SERVE) for (const c of clients) sse(c, { grow: added });
+  prev = null;
+}
+
 // ---------- main loop ----------
 function tick() {
   const t = simNow();
@@ -698,6 +725,7 @@ function tick() {
   const due = queue.splice(0, k);
   // in live mode history older than the window start counts only towards the footer, faded in at reduced strength
   for (const ev of due) {
+    growFrom(ev, t);
     if (t - ev.t > 180000) { ev.lane.last = Math.max(ev.lane.last, ev.t); ev.lane.lastKind = ev.kind; continue; }
     inject(ev);
   }
