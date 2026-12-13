@@ -4,6 +4,8 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const Core = require('./core.js');
+require('./chronicle.test.js');           // the devline chronicle (Birch, Dev Night 2026-12-13)
+require('./growth.test.js');              // the day's tree (Birch, Dev Night 2026-12-13)
 
 function rng(seed) { let s = seed >>> 0; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9 >>> 0) / 4294967296); }
 const lit = (f) => { let n = 0; for (let i = 0; i < f.W * f.H; i++) { const c = f.colorAt(i); if (c[0] + c[1] + c[2] > 60) n++; } return n; };
@@ -222,7 +224,7 @@ test('switches: every field feature turns off and on', () => {
   assert.strictEqual(f.lifeCount(), 6); assert.strictEqual(f.walkers().length, 1);
   f.setFeature('life', false);
   assert.strictEqual(f.lifeCount(), 0, 'what it left goes with it');
-  assert.ok(Core.TOGGLES.length >= 14 && new Set(Core.TOGGLES.map((t) => t[0])).size === Core.TOGGLES.length, 'one key a switch: ' + Core.TOGGLES.length);
+  assert.ok(Core.TOGGLES.length >= 15 && new Set(Core.TOGGLES.map((t) => t[0])).size === Core.TOGGLES.length, 'one key a switch: ' + Core.TOGGLES.length);
   for (const k of 'cvbqg') assert.ok(!Core.TOGGLES.some((t) => t[0] === k), 'key ' + k + ' stays the screen\'s own');
   f.setMap(null);
   f.inject(lane, 'edit', { i: 0, u: 0.5, v: 0.5 });           // a map place without a map lands by hash, not in one spot
@@ -371,7 +373,7 @@ test('record and replay: a recording opens with its format, starts with a full p
   const r = spawnSync(process.execPath, args, { encoding: 'utf8', timeout: 120000 });
   assert.equal(r.status, 0, r.stderr);
   const raw = require('node:zlib').gunzipSync(fs.readFileSync(file)).toString('utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
-  assert.equal(raw[0].format, 'vrg-living-rec'); assert.equal(raw[0].version, 1);
+  assert.equal(raw[0].format, 'vrg-living-rec'); assert.equal(raw[0].version, 2, 'version 2: grow lines for the tree of the day');
   assert.deepEqual([raw[0].cols, raw[0].rows], [60, 20]);
   assert.deepEqual(raw[1].size, [60, 20], 'a size line before the first frame');
   const frames = raw.slice(2).filter((l) => l.d);

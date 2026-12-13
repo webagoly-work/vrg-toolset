@@ -170,6 +170,7 @@ function connect() {
     if (d.map && d.map.format === 'vrg-living-map' && d.map.version === 2) { fullMap = d.map; if (SCREEN.map) field.setMap(d.map); drawLabels(); }
     if ('ol' in d) { ol = d.ol; field.setFocus(ol && ol.p && SCREEN.outline ? { i: ol.p[0], f: ol.p[1] } : null); }
     if (d.meta) meta(d.meta);
+    if (Array.isArray(d.grow)) field.addGrowth(d.grow);          // the day's tree (core.js growth): items, the same tree as the console
     if (d.warm) for (const e of d.warm) apply(e, true);
     if (d.ev) apply(d.ev);
   };

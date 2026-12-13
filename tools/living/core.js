@@ -24,6 +24,8 @@
 // Reading aids (P5): sediment (every hour what lives leaves a faint layer, so a night has a visible history), and a
 //   reader shared by both screens: a seismograph (events a minute), captions in Hungarian, and what happened lately in
 //   a place (the phone's tap).
+// Growth (LIVING-CODE): the day's bonsai at the bottom middle, a branch per commit and a twig per active hour of a source,
+//   grown only from its items so every screen and a replay grow the same tree; a new day presses it into the sediment.
 // Switches: every ordering feature above can be turned off and on (TOGGLES; f.setFeature for the field's own, the
 //   screens for theirs).
 // The effect pass (idea from tachyonfx, own code): effects run over the finished picture as its last step, each cell
@@ -54,6 +56,7 @@
     ['7', 'pulses', 'impulzusok', 'field'], ['8', 'sediment', '\u00fcled\u00e9k', 'field'], ['9', 'outline', 'v\u00e1zlat', 'screen'],
     ['0', 'captions', 'feliratok', 'screen'], ['s', 'seismo', 'szeizmogr\u00e1f', 'screen'], ['n', 'labels', 'nevek', 'screen'],
     ['r', 'ripples', 'hull\u00e1mok', 'field'], ['e', 'effects', 'effektek', 'field'], ['m', 'combo', 'komb\u00f3', 'field'], ['k', 'seed', 'k\u00f3dmag', 'screen'],
+    ['f', 'growth', 'n\u00f6veked\u00e9s', 'field'],
   ];
 
   // Braille rendering (terminal only): one character holds 2 x 4 cells, twice as fine as half-blocks across and down.
@@ -197,7 +200,7 @@
   function createField(w, h, rnd) {
     rnd = rnd || Math.random;
     const f = { W: 0, H: 0, slots: [], map: null, islands: [] };
-    const feat = { terrain: true, signs: true, life: true, walkers: true, channels: true, pulses: true, sediment: true, ripples: true, effects: true, combo: true };
+    const feat = { terrain: true, signs: true, life: true, walkers: true, channels: true, pulses: true, sediment: true, ripples: true, effects: true, combo: true, growth: true };
     let chanCells = [];
     let S, E, Scar, R, G, B, Live, O, S2, E2, R2, G2, B2, L2, O2;
     let Cond, Fert, Die, Leak, Base, Wall;
@@ -207,6 +210,7 @@
     let Sed;                                    // P5: sediment, 0..1
     let Fx, FxC;                                // the effect pass: strength 0..1 and colour (packed rgb) this frame
     const runs = []; let fxLit = [];            // running effects (f.play), the cells they lit this frame
+    let Gro, GroC;                              // growth: the day's tree, strength 0..1 and colour (packed rgb)
     const pulses = [];
     let fileCell = [], fileBox = [], importers = [];
     let focus = null;                           // the framed building: [x0, y0, x1, y1] in cells          // per island: building -> its centre cell, building -> who imports it
@@ -222,10 +226,94 @@
       Base = new Uint8Array(n * 3); Wall = new Uint8Array(n);
       Trail = new Float32Array(n); TrailC = new Uint32Array(n); Chan = new Uint8Array(n); pulses.length = 0; Sed = new Float32Array(n);
       Fx = new Float32Array(n); FxC = new Uint32Array(n); runs.length = 0; fxLit = [];
+      Gro = new Float32Array(n); GroC = new Uint32Array(n);
       for (const w of walkers) { w.x = Math.min(w.x, w2 - 1); w.y = Math.min(w.y, h2 - 1); w.tx = Math.min(w.tx, w2 - 1); w.ty = Math.min(w.ty, h2 - 1); }
       for (let i = 0; i < n; i++) S[i] = (rnd() * N_STATES) | 0;
       terrain();
+      growRaster();
     };
+
+    // ---- growth (LIVING-CODE): the day's bonsai. One branch grows for every commit, one twig for every hour a source
+    // was active, so the picture of a day shows how much was done. The tree is built only from its items
+    // ([t, source id, 'c' commit | 'h' active hour], each counted once), in time order and from hashes, so the console,
+    // the phone and a replay grow the same tree from the same items. A new day presses the old tree into the sediment.
+    const grow = { items: [], keys: new Set(), day: null, commits: 0, hours: 0 };
+    const dayOf = (t) => { const d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+    function growPress() {
+      if (feat.sediment && Gro) for (let i = 0, n = f.W * f.H; i < n; i++) if (Gro[i] > 0) Sed[i] = Math.min(1, Sed[i] + 0.5 * Gro[i]);
+      grow.items = []; grow.keys.clear(); grow.commits = 0; grow.hours = 0;
+    }
+    // add items; returns those that were new (an item of a day already pressed is dropped)
+    f.addGrowth = function (items) {
+      const out = [];
+      const list = (items || []).filter((it) => Array.isArray(it) && isFinite(it[0]) && (it[2] === 'c' || it[2] === 'h')).slice().sort((a, b) => a[0] - b[0]);
+      for (const it of list) {
+        const key = it[2] === 'h' ? 'h|' + it[1] + '|' + Math.floor(it[0] / 3600000) : 'c|' + it[1] + '|' + it[0];
+        if (grow.keys.has(key)) continue;
+        const d = dayOf(it[0]);
+        if (grow.day != null && d < grow.day) continue;
+        if (grow.day != null && d > grow.day) growPress();
+        grow.day = d; grow.keys.add(key);
+        const item = [it[0], String(it[1]), it[2]]; grow.items.push(item); out.push(item);
+        if (it[2] === 'c') grow.commits++; else grow.hours++;
+      }
+      if (out.length) growRaster();
+      return out;
+    };
+    f.growItems = () => grow.items.map((it) => it.slice());
+    f.growStats = () => ({ day: grow.day, commits: grow.commits, hours: grow.hours });
+    f.growAt = (i) => Gro[i];
+    function growRaster() {
+      if (!Gro) return;
+      Gro.fill(0);
+      if (!feat.growth || !grow.items.length) return;
+      const its = grow.items.slice().sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0) || (a[2] < b[2] ? -1 : a[2] > b[2] ? 1 : 0));
+      // the tree in its own units, y up from the root: the trunk grows with the day, branches and twigs hang on it
+      const trunkH = 3 + grow.commits * 1.1 + grow.hours * 0.35;
+      const trunkX = (y) => 0.7 * Math.sin(y * 0.33);
+      const segs = [], tips = [], leaves = [];
+      for (let y = 0; y < trunkH; y += 1) segs.push([trunkX(y), y, trunkX(Math.min(trunkH, y + 1)), Math.min(trunkH, y + 1), 0, 0]);
+      const clampA = (a) => Math.max(0.12 * Math.PI, Math.min(0.88 * Math.PI, a));
+      its.forEach((it, k) => {
+        const h = hash(it[1] + '|' + it[0] + '|' + it[2]);
+        const r1 = (h & 1023) / 1023, r2 = ((h >>> 10) & 1023) / 1023, r3 = ((h >>> 20) & 1023) / 1023;
+        const hue = hash(it[1]) % 360, side = k % 2 ? 1 : -1;
+        let ax, ay, base, parent = null;
+        if (it[2] === 'c') {
+          if (tips.length && r3 < 0.33) parent = tips[Math.floor(r1 * tips.length) % tips.length];
+          if (parent) { ax = parent[0]; ay = parent[1]; base = parent[2]; }
+          else { ay = trunkH * (0.3 + 0.62 * (k + 1) / its.length); ax = trunkX(ay); base = Math.PI / 2; }
+          const ang = clampA(base + side * (0.45 + 0.5 * r2)), len = (parent ? 2.5 : 4.5) + 3 * r1;
+          const x1 = ax + Math.cos(ang) * len, y1 = ay + Math.sin(ang) * len;
+          segs.push([ax, ay, x1, y1, 1, hue]); tips.push([x1, y1, ang]); leaves.push([x1, y1, hue]);
+        } else {
+          if (tips.length) parent = tips[Math.floor(r1 * tips.length) % tips.length];
+          if (parent) { ax = parent[0]; ay = parent[1]; base = parent[2]; }
+          else { ay = trunkH * (0.4 + 0.55 * r1); ax = trunkX(ay); base = Math.PI / 2; }
+          const ang = clampA(base + side * (0.6 + 0.6 * r3)), len = 1.5 + 1.5 * r2;
+          segs.push([ax, ay, ax + Math.cos(ang) * len, ay + Math.sin(ang) * len, 2, hue]);
+        }
+      });
+      // fit: at most 60 % of the height and 40 % of the width, root at the bottom middle
+      let x0 = 0, x1 = 0, y1 = 1;
+      for (const s of segs) { x0 = Math.min(x0, s[0], s[2]); x1 = Math.max(x1, s[0], s[2]); y1 = Math.max(y1, s[1], s[3]); }
+      const W = f.W, H = f.H;
+      const sc = Math.max(0.2, Math.min(1.4, (H * 0.6) / y1, (W * 0.4) / Math.max(1, x1 - x0)));
+      const rx = Math.round(W / 2 - (x0 + x1) / 2 * sc), ry = H - 2;
+      const put = (x, y, v, rgb) => {
+        x = Math.round(x); y = Math.round(y); if (x < 0 || y < 0 || x >= W || y >= H) return;
+        const i = y * W + x; if (v >= Gro[i]) { Gro[i] = v; GroC[i] = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2]; }
+      };
+      const BARK = [124, 88, 54];
+      for (const [ax, ay, bx, by, lv, hue] of segs) {
+        const v = lv === 0 ? 1 : lv === 1 ? 0.85 : 0.6;
+        const rgb = lv === 0 ? BARK : hsv(hue, lv === 1 ? 0.5 : 0.4, lv === 1 ? 0.72 : 0.55);
+        line(Math.round(rx + ax * sc), Math.round(ry - ay * sc), Math.round(rx + bx * sc), Math.round(ry - by * sc), (x, y) => {
+          put(x, y, v, rgb); if (lv === 0 && sc >= 0.6) put(x + 1, y, v, BARK);
+        });
+      }
+      for (const [lx, ly, hue] of leaves) { const c = hsv(hue, 0.75, 1); put(rx + lx * sc, ry - ly * sc, 1, c); }
+    }
 
     // ---- the terrain from the map (or a plain field without one) ----
     function setCell(i, g) { Cond[i] = g[0]; Fert[i] = g[1]; Die[i] = g[2]; Leak[i] = g[3]; Base[i * 3] = g[4][0]; Base[i * 3 + 1] = g[4][1]; Base[i * 3 + 2] = g[4][2]; Wall[i] = 0; }
@@ -341,6 +429,7 @@
         for (let k = runs.length - 1; k >= 0; k--) { const t = runs[k].tag; if (id === 'ripples' ? t === 'ripple' : id === 'combo' ? t === 'combo' : t !== 'ripple' && t !== 'combo') runs.splice(k, 1); }
         Fx.fill(0); fxLit = []; fxStep(false);
       }
+      if (id === 'growth') growRaster();
     };
     f.settle = function () { if (!feat.sediment) return; for (let i = 0, n = f.W * f.H; i < n; i++) if (Live[i] || O[i]) Sed[i] = Math.min(1, Sed[i] + 0.3); };
     // a cell -> {i, u, v} on the map (null in the sea or without a map)
@@ -392,6 +481,8 @@
     function spot(lane, pos) {
       const W = f.W, H = f.H;
       const slot = f.slotOf(lane);
+      // an exact cell {x, y} (the devline chronicle, chronicle.js, places its own nodes)
+      if (pos && typeof pos === 'object' && typeof pos.x === 'number') return [Math.max(0, Math.min(W - 1, Math.round(pos.x))), Math.max(0, Math.min(H - 1, Math.round(pos.y)))];
       if (pos && typeof pos === 'object' && f.map && f.islands[pos.i]) {
         const R0 = f.islands[pos.i];
         return [R0.x + Math.min(R0.w - 1, Math.floor(pos.u * R0.w)), R0.y + Math.min(R0.h - 1, Math.floor(pos.v * R0.h))];
@@ -677,6 +768,8 @@
       if (tr > 0.01 && !O[i] && !Live[i]) { const c = TrailC[i], a = Math.min(0.55, tr * 0.55); r = r * (1 - a) + ((c >> 16) & 255) * a; g = g * (1 - a) + ((c >> 8) & 255) * a; b = b * (1 - a) + (c & 255) * a; }
       const sd = Sed[i];
       if (sd > 0.01 && !Live[i] && !O[i]) { const v = sd * 14; r += v; g += v; b += v * 1.2; }
+      const gr = Gro[i];
+      if (gr > 0 && !Live[i] && !O[i]) { const c = GroC[i], a = 0.8 * gr; r = r * (1 - a) + ((c >> 16) & 255) * a; g = g * (1 - a) + ((c >> 8) & 255) * a; b = b * (1 - a) + (c & 255) * a; }
       if (sc > 0.02 && !O[i]) { r = r * (1 - sc) + 200 * sc; g = g * (1 - sc); b = b * (1 - sc) + 20 * sc; }
       return [Math.round(r) & 0xf8, Math.round(g) & 0xf8, Math.round(b) & 0xf8];
     }
@@ -711,6 +804,7 @@
       if (O[i]) return O[i] === 2 ? 'O' : O[i] === 3 ? '~' : '#';
       if (Scar[i] > 0.2 && Scar[i] > E[i]) return 'x';
       if (Live[i]) return RAMP[Math.min(RAMP.length - 1, 2 + Math.floor(Math.min(1, E[i] * 1.5) * (RAMP.length - 3)))];
+      if (Gro[i] > 0) return Gro[i] >= 1 ? 'Y' : 'y';
       if (Wall[i]) return Wall[i] === 1 ? '|' : ':';
       if (f.map && Cond[i] === 0) return ' ';
       if (Trail[i] > 0.15) return ',';
