@@ -381,7 +381,9 @@ function captionRow(cols) {
   return `\x1b[38;2;${r};${g};${b}m${text.slice(0, cols)}\x1b[0m`;
 }
 const step = () => { if (!HEADLESS) field.step(); };
-const colorAt = (i) => field.colorAt(i);
+// the finished picture of this frame (core.js frame(): the cells, then the effect pass), read by the renderers
+let fbuf = null;
+const colorAt = (i) => [fbuf[i * 3], fbuf[i * 3 + 1], fbuf[i * 3 + 2]];
 const asciiAt = (i) => field.asciiAt(i);
 const laneArr = () => [...lanes.values()];
 
@@ -543,6 +545,7 @@ function render() {
     }
     return lines.concat(footerRows(CW)).join('\n');
   }
+  fbuf = field.frame(fbuf);                      // the effect pass runs here, before the diff below decides what to flush
   let out = ''; const cur = new Array(CW * rows);
   if (BRAILLE) {
     const cells = new Array(8);
