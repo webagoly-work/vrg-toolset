@@ -38,6 +38,83 @@ const EXT = { js: 'js', mjs: 'js', cjs: 'js', jsx: 'js', ts: 'js', tsx: 'js', vu
   cc: 'c', ino: 'c', md: 'md', sh: 'sh', cmd: 'bat', bat: 'bat' };
 const MAX_ROWS = 60;
 
+// A line-by-line brace counter that skips what is not code: strings, comments and (in JS) regex literals and template
+// literal text (a template's ${ ... } is code again). It keeps its state across lines (block comments, templates,
+// PowerShell here-strings and <# #> blocks span lines). scan(line) -> { opens, closes }. Our own code, not a parser:
+// a regex is told from a division by the token before the slash, as the usual lexer heuristic does.
+const REGEX_BEFORE = new Set(['return', 'typeof', 'case', 'in', 'of', 'new', 'delete', 'void', 'throw', 'yield', 'await', 'else', 'do', 'instanceof']);
+function braceScanner(lang) {
+  const js = lang === 'js', hash = lang === 'ps1' || lang === 'sh', cLike = !hash && lang !== 'bat' && lang !== 'py';
+  // mode: null (code), 'block' (/* */), 'tpl' (`...`), 'psblock' (<# #>), 'here' (PS here-string, ends on a line
+  // starting with '@ or "@), 'raw' (Go `...`), 'triple' (Kotlin """...""")
+  let mode = null, hereEnd = '';
+  const tplDepth = [];                 // for each open ${ inside a template: its brace depth
+  let prev = '';                       // the last significant token (a punctuation char or a word), for the regex rule
+  const regexOk = () => !prev || /^[(,=:[!&|?{};+\-*%<>~^]$/.test(prev) || REGEX_BEFORE.has(prev);
+  return function scan(s) {
+    let opens = 0, closes = 0, i = 0;
+    const n = s.length;
+    if (mode === 'here') { if (s.startsWith(hereEnd)) { mode = null; i = 2; } else return { opens, closes }; }
+    while (i < n) {
+      const c = s[i], c2 = s[i + 1];
+      if (mode === 'block') { if (c === '*' && c2 === '/') { mode = null; i += 2; } else i++; continue; }
+      if (mode === 'psblock') { if (c === '#' && c2 === '>') { mode = null; i += 2; } else i++; continue; }
+      if (mode === 'raw') { if (c === '`') mode = null; i++; continue; }
+      if (mode === 'triple') { if (s.startsWith('"""', i)) { mode = null; i += 3; } else i++; continue; }
+      if (mode === 'tpl') {
+        if (c === '\\') { i += 2; continue; }
+        if (c === '`') { mode = null; prev = ')'; i++; continue; }
+        if (c === '$' && c2 === '{') { tplDepth.push(0); mode = null; prev = '{'; i += 2; continue; }
+        i++; continue;
+      }
+      // code
+      if (c === ' ' || c === '\t') { i++; continue; }
+      if (cLike && c === '/' && c2 === '/') break;
+      if (cLike && c === '/' && c2 === '*') { mode = 'block'; i += 2; continue; }
+      if (lang === 'ps1' && c === '<' && c2 === '#') { mode = 'psblock'; i += 2; continue; }
+      if (lang === 'ps1' && c === '@' && (c2 === "'" || c2 === '"') && s.slice(i + 2).trim() === '') { mode = 'here'; hereEnd = c2 + '@'; break; }
+      if (hash && c === '#' && (i === 0 || /[\s;({]/.test(s[i - 1])) && !(lang === 'sh' && s[i - 1] === '{')) break;
+      if (js && c === '`') { mode = 'tpl'; i++; continue; }
+      if (lang === 'go' && c === '`') { mode = 'raw'; i++; continue; }
+      if (lang === 'kt' && s.startsWith('"""', i)) { mode = 'triple'; i += 3; continue; }
+      if (c === '"' || (c === "'" && lang !== 'rs' && lang !== 'kt' && lang !== 'cs' && lang !== 'c' && lang !== 'go')) {
+        // a string to its closing quote on this line (PowerShell escapes with a backtick, the rest with a backslash)
+        const esc = lang === 'ps1' ? '`' : '\\';
+        let j = i + 1;
+        while (j < n && s[j] !== c) j += s[j] === esc ? 2 : 1;
+        i = j + 1; prev = ')'; continue;
+      }
+      if (c === "'") {
+        // a char literal in the C family ('x', '\n', '{'); a Rust lifetime ('a) is not one
+        const m = /^'(?:\\.[^']*|[^\\'])'/.exec(s.slice(i, i + 12));
+        if (m) { i += m[0].length; prev = ')'; continue; }
+        i++; prev = "'"; continue;
+      }
+      if (js && c === '/' && regexOk()) {
+        // a regex literal: to the closing slash outside a [class], then its flags
+        let j = i + 1, cls = false, ok = false;
+        while (j < n) {
+          const d = s[j];
+          if (d === '\\') { j += 2; continue; }
+          if (d === '[') cls = true; else if (d === ']') cls = false;
+          else if (d === '/' && !cls) { ok = true; break; }
+          j++;
+        }
+        if (ok) { j++; while (j < n && /[a-z]/i.test(s[j])) j++; i = j; prev = ')'; continue; }
+        // no closing slash on the line: not a regex after all
+      }
+      if (/[\w$]/.test(c)) { let j = i; while (j < n && /[\w$]/.test(s[j])) j++; prev = s.slice(i, j); i = j; continue; }
+      if (c === '{') { opens++; if (tplDepth.length) tplDepth[tplDepth.length - 1]++; }
+      else if (c === '}') {
+        if (tplDepth.length && tplDepth[tplDepth.length - 1] === 0) { tplDepth.pop(); mode = 'tpl'; i++; continue; }
+        closes++; if (tplDepth.length) tplDepth[tplDepth.length - 1]--;
+      }
+      prev = c; i++;
+    }
+    return { opens, closes };
+  };
+}
+
 // the outline of a text: [{ name, line, end, depth }] (lines 1-based, end inclusive), or null when the language is unknown
 function outlineOf(text, file) {
   const lang = EXT[(path.extname(file).slice(1) || '').toLowerCase()];
@@ -56,7 +133,8 @@ function outlineOf(text, file) {
     }
   }
   // where a row ends: a heading runs to the next heading of its level or higher; a Python block to the next line indented
-  // no deeper; a braced block to its closing brace (strings and comments are not understood: an estimate); a row whose
+  // no deeper; a braced block to its closing brace (braces in strings, comments and regex literals do not count, see
+  // braceScanner; still an estimate, not a parser); a row whose
   // first lines open no brace is one statement and ends on its own line
   const ind = (s) => s.replace(/\t/g, '    ').match(/^\s*/)[0].length;
   for (let k = 0; k < rows.length; k++) {
@@ -69,9 +147,12 @@ function outlineOf(text, file) {
       for (let n = start + 1; n < lines.length; n++) { if (!lines[n].trim()) continue; if (ind(lines[n]) <= i0) break; end = n + 1; }
     } else {
       let open = 0, seen = false; end = start + 1;
+      const scan = braceScanner(lang);
       for (let n = start; n < lines.length && n < start + 5000; n++) {
         if (!seen && n > start && !(n === start + 1 && /^\s*\{/.test(lines[n]))) break;   // no block opened: a one-statement row
-        for (const ch of lines[n]) { if (ch === '{') { open++; seen = true; } else if (ch === '}') open--; }
+        const d = scan(lines[n]);
+        if (d.opens) seen = true;
+        open += d.opens - d.closes;
         if (seen && open <= 0) { end = n + 1; break; }
         end = n + 1;
       }
@@ -159,4 +240,4 @@ function createFocus(read) {
   };
 }
 
-module.exports = { outlineOf, lineOf, rowAt, createFocus, HOT_EDITS, WINDOW, GLOW };
+module.exports = { outlineOf, lineOf, rowAt, createFocus, braceScanner, HOT_EDITS, WINDOW, GLOW };

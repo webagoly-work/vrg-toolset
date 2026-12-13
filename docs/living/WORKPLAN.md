@@ -30,11 +30,11 @@
 
 ### Devline 1 (UR): render side
 
-> **Built 2026-12-13 on `dn/amber` (Amber), waiting for Tower's merge.** 1 = `tools/living/seed.js`, switch **k** (kódmag),
+> **Merged into `main` 2026-12-13 (b89d18e7), built on `dn/amber` (Amber).** 1 = `tools/living/seed.js`, switch **k** (kódmag),
 > key **g** cycles text / half-block / braille. 2 = the effect engine in `core.js` (`f.play`, `f.frame`), switch **e**
 > (effektek); ripples (switch r) run on it. 3 = combo streak + chains (`f.onFxDone`, `then`), switch **m** (kombó); the
 > prompt's `combo` effect and its `comboMs` / `everyNth` limits. Tests 31/31. Not done: the outline's brace estimate
-> over-spans a function that holds a regex with `{` (the seed then dissolves the whole window).
+> over-spans a function that holds a regex with `{` (the seed then dissolves the whole window); fixed by Cedar, batch 1.
 
 1. **Code as the seed.** In the outline panel (`outline.js`), the hot file's real characters are the automaton's starting
    state (the idea from cellular-automaton.nvim, written as our own code). An edited function's text dissolves, regrows
@@ -48,6 +48,9 @@
 
 ### Devline 2 (LL): history side
 
+> **Merged into `main` 2026-12-13 (b89d18e7), built on `dn/birch` (Birch).** 1 = `tools/living/chronicle.js` (terminal view,
+> `--json` model). 2 = the growth layer, switch **f**.
+
 1. **Devline chronicle.** A living view of Dev Night itself. The base line runs left to right, with one lane per
    `dn/<code>` branch from the dev-night registry (`state/<night>/devlines.json`) and `git log --graph`. Forks come at
    worktree creation, nodes are commits and log.md batches, and joins come when Tower merges. It runs in the terminal
@@ -59,3 +62,14 @@
 
 Each batch ends with tests in `living.test.js` (or a sibling), a `log.md` line, and a commit on its own `dn/<code>`
 branch. Tower merges into `main` after the Founder approves.
+
+## Dev Night 2026-12-12/13, devline Cedar (`dn/cedar`): follow-ups after the Amber/Birch merge
+
+1. **Outline brace fix.** `outline.js`'s brace estimate now skips strings, template text, comments and (JS) regex literals
+   (`braceScanner`, a small line-by-line lexer; PowerShell here-strings and `<# #>`, C char literals too). A function
+   holding `/\{+/` no longer runs to the end of the file, so the code seed (switch k) dissolves only that function.
+2. **Self-contained prompt tests.** The PowerShell children of `living.test.js` start with `-ExecutionPolicy Bypass`
+   (process scope), so the suite is green with no environment variable; the START living prompt launcher likewise.
+3. **Chronicle page view.** A read-only page of the devline chronicle (the `chronicle.js --json` model) with a time axis,
+   lanes, forks, nodes and merges, refreshing live.
+

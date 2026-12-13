@@ -504,6 +504,61 @@ test('seed: the focus hands the edit to the seed; the phone gets no text', () =>
   assert.ok(Core.TOGGLES.some((x) => x[0] === 'k' && x[1] === 'seed'), 'switch k');
 });
 
+// ---- Cedar batch 1: braces in strings, comments, regex and template literals do not count ----
+const TRICKY = [
+  "'use strict';",                                            // 1
+  'function tidy(s) {',                                       // 2
+  "  const a = s.replace(/\\{+/g, '{').replace(/[}{]/g, \"{\");",  // 3  regex with { and }, strings with {
+  '  // a stray { in a comment',                              // 4
+  '  /* and { in a block',                                    // 5
+  '     comment { */',                                        // 6
+  '  return a / 2 / 1;',                                      // 7  division, not a regex
+  '}',                                                        // 8
+  'function tpl(x) {',                                        // 9
+  '  return `{ ${x ? `{${x}` : "{"} {`;',                     // 10 template text with {, a nested template in ${}
+  '}',                                                        // 11
+  ...Array.from({ length: 12 }, (_, n) => 'const pad' + n + ' = ' + n + ';'),  // 12-23
+  'function last() {',                                        // 24
+  '  return 1;',                                              // 25
+  '}',                                                        // 26
+].join('\n');
+test('outline: braces inside regex literals, strings, comments and templates do not stretch a function', () => {
+  const ol = Outline.outlineOf(TRICKY, 'x.js');
+  const at = (name) => { const r = ol.rows.find((x) => x.name === name); return [r.line, r.end]; };
+  assert.deepEqual(at('tidy'), [2, 8], 'tidy ends on its own brace');
+  assert.deepEqual(at('tpl'), [9, 11], 'tpl ends on its own brace');
+  assert.deepEqual(at('last'), [24, 26]);
+  const sc = Outline.braceScanner('js');
+  assert.deepEqual(sc('x = a / b; if (y) {'), { opens: 1, closes: 0 }, 'a division is no regex');
+  assert.deepEqual(Outline.braceScanner('ps1')("  $h = @{ a = '{' } # }"), { opens: 1, closes: 1 }, 'PowerShell: strings and # comments');
+  const ps = Outline.outlineOf(['function A {', "  $x = @'", '  { {', "'@", '}', 'function B { 1 }'].join('\n'), 'x.ps1');
+  assert.deepEqual(ps.rows.map((r) => [r.name, r.line, r.end]), [['A', 1, 5], ['B', 6, 6]], 'here-strings are text');
+  const c = Outline.outlineOf(['void f(void) {', "  char k = '{';", '  puts("}{");', '}', 'int g(int a) {', '  return a;', '}'].join('\n'), 'x.c');
+  assert.deepEqual(c.rows.map((r) => [r.name, r.line, r.end]), [['f', 1, 4], ['g', 5, 7]], 'C: char and string literals');
+});
+
+test('seed: an edit in a function with a regex brace dissolves only that function, not the window', () => {
+  const tmp = path.join(os.tmpdir(), 'living-seed-regex-test.js');
+  fs.writeFileSync(tmp, TRICKY);
+  const fo = Outline.createFocus();
+  const lane = { hue: 200 };
+  for (const t of [0, 1000, 2000]) fo.note({ t, kind: 'edit', where: tmp, lane, needle: 'return a / 2 / 1;' }, null);
+  const st = fo.state(2000);
+  assert.deepEqual([st.edit.line, st.edit.span], [7, [2, 8]], 'the edit and its function only');
+  const sd = Seed.createSeed(rng(21));
+  sd.set({ text: st.text, line: st.edit.line, seq: null }, 40, 24);
+  const clean = settledText(sd);
+  sd.set({ text: st.text, line: st.edit.line, seq: st.edit.seq, span: st.edit.span }, 40, 24);
+  const r0 = 2 - 1 - sd.top, r1 = 8 - 1 - sd.top, moved = new Set();
+  for (let k = 0; k < Seed.MAX_STEPS && sd.busy(); k++) {
+    sd.step();
+    for (let y = 0; y < sd.h; y++) if (sd.textAt(y) !== clean[y]) moved.add(y);
+  }
+  assert.ok(moved.size > 0 && [...moved].every((y) => y >= r0 && y <= r1), 'only rows ' + r0 + '..' + r1 + ' moved: ' + [...moved]);
+  assert.ok(sd.h - (r1 - r0 + 1) >= 10, 'most of the window stayed still');
+  assert.deepEqual(settledText(sd), clean);
+});
+
 // ---- LIVING-CODE: the effect pass (core.js f.play / f.frame) ----
 test('effects: par, seq and delay compile into leaves with start frames', () => {
   const A = { fx: 'glow', life: 5 }, B = { fx: 'fade', life: 4 };
