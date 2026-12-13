@@ -195,6 +195,18 @@
       this.box.dataset.view = view;
       this.drawAll();
     },
+    // a tab group (lib/tabgroups.js): every tab of it in this pane, in order; the last one stays in front
+    async openGroup(id, b) {
+      if (b) { b.disabled = true; b.dataset.busy = '1'; }
+      let r = null;
+      try { r = this.vrg.web.group ? await this.vrg.web.group(id) : null; } catch (e) {}
+      if (b) { b.disabled = false; delete b.dataset.busy; }
+      const urls = r && Array.isArray(r.urls) ? r.urls : [];
+      let last = '';
+      for (const u of urls) last = (await this.openTarget(u, false)) || last;
+      if (last) this.activate(last);
+      return urls.length;
+    },
     newTab() { this.openTarget('https://www.google.com/').then(v => { if (v) this.omni.focus(); }); },
     // the Lapok focus a window through this (WP-46): the address / search box, so typing searches at once
     focusInput() { if (this.omni) { this.omni.focus(); this.omni.select(); } },
@@ -311,6 +323,16 @@
       try { up = (await this.vrg.ports()) || {}; } catch (e) {}
       if (this.panelKind !== 'servers' || !this.root) return;
       p.innerHTML = '';
+      // tab groups (Dev Night: Munkavászon + the chronicle / living console): main starts what is down, the tabs open in order
+      if ((list.groups || []).length) {
+        p.append(el('h3', 'web-panel-title', 'Lapcsoportok'));
+        for (const g of list.groups) {
+          const b = btn('web-group', '▶ ' + g.hu, 'Lapcsoport: ' + g.id + ' (a leállt szervereket elindítja)');
+          b.dataset.group = g.id;
+          b.addEventListener('click', () => this.openGroup(g.id, b));
+          p.append(b);
+        }
+      }
       p.append(el('h3', 'web-panel-title', 'Helyi szerverek'));
       for (const s of list.servers || []) {
         const b = btn('web-server', s.name, 'srv:' + s.id + ' · ' + s.port);

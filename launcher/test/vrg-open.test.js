@@ -153,3 +153,17 @@ test('vrg-open: a stale door file (nothing listening) falls back', async () => {
     assert.equal(r.ok, false); assert.equal(r.fallback, true); assert.equal(r.err, 'no-answer');
   } finally { fs.rmSync(home, { recursive: true, force: true }); }
 });
+
+test('tab groups: devnight = Munkavaszon, then the chronicle when registered, else the living console', () => {
+  const G = require('../../Dashboard/shell/lib/tabgroups.js');
+  assert.ok(G.list().some(g => g.id === 'devnight'));
+  const menu = require('../vrg-menu.json');
+  const has = id => menu.servers.some(s => s.id === id);
+  assert.deepEqual(G.resolve('devnight', has), ['munkavaszon', 'elo']);
+  assert.deepEqual(G.resolve('devnight', id => ['munkavaszon', 'kronika', 'elo'].includes(id)), ['munkavaszon', 'kronika']);
+  assert.deepEqual(G.resolve('devnight', id => id === 'elo'), ['elo']);
+  assert.deepEqual(G.resolve('nincsilyen', has), []);
+  assert.deepEqual(G.resolve('toString', () => true), []);
+  const ports = Object.fromEntries(menu.servers.map(s => [s.id, s.port]));
+  assert.equal(ports.munkavaszon, 8810);
+});

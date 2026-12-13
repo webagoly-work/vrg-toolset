@@ -699,6 +699,12 @@
     if (vrg && vrg.on) {
       vrg.on('desktop', 'toggle', () => { if (S.ready) toggle(); });
       vrg.on('desktop', 'link', m => { if (m && typeof m.url === 'string' && window.VRGFrame) { setView('desktop'); showWindows(true); window.VRGFrame.openUrl(m.url); } });
+      // a tab group from the link door (vrg-open --group): its tabs in order, the last one focused
+      vrg.on('desktop', 'links', async m => {
+        if (!m || !Array.isArray(m.urls) || !window.VRGFrame) return;
+        setView('desktop'); showWindows(true);
+        for (const u of m.urls.slice(0, 10)) if (typeof u === 'string') await window.VRGFrame.openUrl(u);
+      });
       // WP-48: an HTML page that START would open in the outside browser is a catalog app: it opens as that app, in an inner window
       vrg.on('desktop', 'item', m => { if (m && typeof m.id === 'string' && /^[\w.:-]{1,80}$/.test(m.id)) openItem(m.id); });
       vrg.on('desktop', 'cmd', m => {

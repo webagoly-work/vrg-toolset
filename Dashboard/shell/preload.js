@@ -77,6 +77,7 @@ contextBridge.exposeInMainWorld('vrg', {
     find: (view, q, dir) => call('web', 'find', dir === undefined ? { view, q } : { view, q, dir }),
     zoom: (view, z) => call('web', 'zoom', { view, z }),
     external: view => call('web', 'external', { view }),
+    group: id => call('web', 'group', { id }),                                   // a tab group's URLs (servers started), lib/tabgroups.js
     bookmarks: () => call('web', 'bookmarks', {}),
     bookmark: view => call('web', 'bookmark', { view }),
     history: q => call('web', 'history', q === undefined ? {} : { q }),

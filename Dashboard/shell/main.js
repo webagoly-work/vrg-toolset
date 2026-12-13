@@ -79,7 +79,7 @@ const acts = createActs({ R, run, ports, log, claudeterm: { open: o => claudeTer
 // else (modes, sizes) is the real window. win.desk hands the frame and the views to the WP-07 probe.
 const selftestWin = () => new Proxy(win, {
   get(t, k) {
-    if (k === 'desk') return { frame: t, home: homeWc(), views, palette, jobs, selMenu, web: webHost, webOps, webBm, innerSearch, mail: { lib: mailLib, providers: mailProviders, secrets, test: mailTest } };
+    if (k === 'desk') return { frame: t, home: homeWc(), views, palette, jobs, selMenu, web: webHost, webOps, webBm, innerSearch, groupUrls, openDoor, mail: { lib: mailLib, providers: mailProviders, secrets, test: mailTest } };
     if (k === 'webContents') {
       const wc = homeWc() || t.webContents;
       return new Proxy(wc, { get(w, p) {
@@ -563,8 +563,20 @@ const webOps = {
     servers: webServers().map(s => ({ id: s.id, name: s.name, port: s.port })),
     presets: readJsonList('web.json').filter(p => p && typeof p.id === 'string').map(p => ({ id: p.id, hu: String(p.hu || p.id) })),
     providers: search.loadProviders().map(p => ({ id: p.id, hu: String(p.hu || p.id) })),
+    groups: tabGroups.list(),                                                // the pane's tab groups (lib/tabgroups.js)
   }),
 };
+// a tab group (Dev Night, Delta): its servers started when down (deskServer, defined below), their URLs in order; the pane or the
+// frame opens them as tabs. { urls, missed: [server ids that did not come up] }
+const tabGroups = require('./lib/tabgroups.js');
+async function groupUrls(id) {
+  const urls = [], missed = [];
+  for (const sid of tabGroups.resolve(id, x => !!R.server(x))) {
+    const r = await deskServer(sid);
+    if (r && r.url) urls.push(r.url); else missed.push(sid);
+  }
+  return { urls, missed };
+}
 webHost.on((type, d) => { if (type === 'state' && d && !d.loading && d.title !== 'Hiba' && webHost.webContents(d.view)) webBm.visit(d.url, d.title); });
 app.on('before-quit', () => webBm.flush());
 ipc.register('web', 'open', { target: isTarget, newTab: types.bool }, async ({ target }) => webOps.open(target), { optional: ['newTab'] });
@@ -577,6 +589,7 @@ ipc.register('web', 'bookmark', { view: types.id }, async ({ view }) => webOps.b
 ipc.register('web', 'history', { q: types.text(200) }, async ({ q }) => webOps.history(q), { optional: ['q'] });
 ipc.register('web', 'clearHistory', {}, async () => webOps.clearHistory());
 ipc.register('web', 'servers', {}, async () => webOps.servers());
+ipc.register('web', 'group', { id: types.id }, async ({ id }) => groupUrls(id));
 ipc.register('web', 'nav', { view: types.id, cmd: types.enum('back', 'fwd', 'reload', 'stop', 'home') }, async ({ view, cmd }) => webHost.nav(view, cmd));
 ipc.register('web', 'close', { view: types.id }, async ({ view }) => webHost.close(view));
 ipc.register('web', 'answer', { ask: types.id, allow: types.bool }, async ({ ask, allow }) => webHost.answer(ask, allow));
@@ -1283,7 +1296,10 @@ const openDoor = require('./lib/opendoor.js').createOpenDoor({
       focusWin(); ipc.emit(win, 'desktop', 'item', { id });
       return { opened: 'app', id };
     }
-    return { ok: false, err: 'not-found', hu: 'Nincs ilyen lapcsoport.' };
+    const g = await groupUrls(value);                                         // kind 'group': every tab of it, in the pane
+    if (!g.urls.length) return { ok: false, err: 'not-found', hu: 'Nincs ilyen lapcsoport, vagy egy szervere sem indult el.' };
+    focusWin(); ipc.emit(win, 'desktop', 'links', { urls: g.urls });
+    return { opened: 'group', urls: g.urls, missed: g.missed };
   },
 });
 app.on('will-quit', () => openDoor.stop());
