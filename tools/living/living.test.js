@@ -4,6 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const Core = require('./core.js');
+require('./chronicle.test.js');           // the devline chronicle (Birch, Dev Night 2026-12-13)
 
 function rng(seed) { let s = seed >>> 0; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9 >>> 0) / 4294967296); }
 const lit = (f) => { let n = 0; for (let i = 0; i < f.W * f.H; i++) { const c = f.colorAt(i); if (c[0] + c[1] + c[2] > 60) n++; } return n; };

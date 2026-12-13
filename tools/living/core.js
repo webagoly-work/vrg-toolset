@@ -323,6 +323,8 @@
     function spot(lane, pos) {
       const W = f.W, H = f.H;
       const slot = f.slotOf(lane);
+      // an exact cell {x, y} (the devline chronicle, chronicle.js, places its own nodes)
+      if (pos && typeof pos === 'object' && typeof pos.x === 'number') return [Math.max(0, Math.min(W - 1, Math.round(pos.x))), Math.max(0, Math.min(H - 1, Math.round(pos.y)))];
       if (pos && typeof pos === 'object' && f.map && f.islands[pos.i]) {
         const R0 = f.islands[pos.i];
         return [R0.x + Math.min(R0.w - 1, Math.floor(pos.u * R0.w)), R0.y + Math.min(R0.h - 1, Math.floor(pos.v * R0.h))];
