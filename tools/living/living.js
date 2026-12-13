@@ -163,6 +163,18 @@ function walk(dir, depth, out) {
 const repos = [REPO].concat(optAll('repo').map((r) => path.resolve(r)));
 const PROJECTS = path.join(process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude'), 'projects');
 
+// the repo's .git folder; in a worktree .git is a file (gitdir: <main>/.git/worktrees/<name>) and the reflogs of every
+// worktree are under the main checkout's .git, so follow it there (commondir)
+function gitCommonDir(r) {
+  const gd = path.join(r, '.git');
+  try {
+    if (!fs.statSync(gd).isFile()) return gd;
+    const m = /gitdir:\s*(.+)/.exec(fs.readFileSync(gd, 'utf8')); if (!m) return gd;
+    const wd = path.resolve(r, m[1].trim());
+    let common = wd; try { common = path.resolve(wd, fs.readFileSync(path.join(wd, 'commondir'), 'utf8').trim()); } catch (e) { /* not a linked worktree */ }
+    return common;
+  } catch (e) { return gd; }
+}
 function discover() {
   const horizon = (REPLAY ? T0sim : Date.now()) - WINDOW_MIN * 60000;
   const fromStart = !!REPLAY;
@@ -172,7 +184,7 @@ function discover() {
     if (st.mtimeMs >= horizon) tailFile(f, parseClaude, fromStart);
   }
   for (const r of repos) {
-    const gd = path.join(r, '.git');
+    const gd = gitCommonDir(r);
     const heads = [[path.join(gd, 'logs', 'HEAD'), r]];
     const wtDir = path.join(gd, 'worktrees');
     for (const w of fs.existsSync(wtDir) ? fs.readdirSync(wtDir) : []) {
