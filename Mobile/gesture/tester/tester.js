@@ -4,7 +4,58 @@
 // and the target practice scores the chosen combination. Built into one file by Mobile/gesture/sync-web.js.
 {
   'use strict';
-  const K = window.Kezjel, S = window.KezjelSynth;
+  const K = window.Kezjel, S = window.KezjelSynth, C = window.KezjelCore, { T, mods, bus } = C;
+  // ---- every threshold a detector decides with (the Beállítások tab draws these; packs and analyze.js tune them)
+  const td = (g, key, label, def, min, max, step, unit) => T.def(key, { group: g, label, def, min, max, step, unit: unit || '' });
+  td('Kattintás', 'clk.p3d.on', 'Csippentés 3D: zár', 0.30, 0.1, 0.6, 0.01, '× tenyér');
+  td('Kattintás', 'clk.p3d.off', 'Csippentés 3D: enged', 0.45, 0.2, 0.9, 0.01, '× tenyér');
+  td('Kattintás', 'clk.p2d.on', 'Csippentés 2D: zár', 0.45, 0.2, 0.9, 0.01, '× bütyök');
+  td('Kattintás', 'clk.thumb.on', 'Hüvelyk az oldalon: zár', 0.33, 0.15, 0.7, 0.01, '× tenyér');
+  td('Kattintás', 'clk.tap.drop', 'Ujjkoppintás: bicsaklás', 0.12, 0.04, 0.4, 0.01);
+  td('Kattintás', 'clk.dwell.ms', 'Megállás: idő', 700, 300, 2000, 50, 'ms');
+  td('Kattintás', 'clk.dwell.px', 'Megállás: tűrés', 14, 4, 60, 1, 'px');
+  td('Tekerő', 'knob.grab', 'Megfogás ideje', 150, 40, 600, 10, 'ms');
+  td('Tekerő', 'knob.release', 'Elengedés ideje', 180, 40, 600, 10, 'ms');
+  td('Tekerő', 'knob.min', 'Legkisebb tekerés', 8, 2, 40, 1, '°');
+  td('Tekerő', 'claw.min', 'Karom: legalább hajlított', 0.5, 0.2, 0.8, 0.01);
+  td('Tekerő', 'claw.max', 'Karom: legfeljebb nyújtott', 0.9, 0.6, 1, 0.01);
+  td('Mozdulat', 'seg.start', 'Mozdulat kezdete (energia)', 0.28, 0.1, 1, 0.01);
+  td('Mozdulat', 'seg.stop', 'Mozdulat vége (energia)', 0.12, 0.03, 0.5, 0.01);
+  td('Mozdulat', 'seg.hold', 'Megállás a végén', 160, 60, 600, 10, 'ms');
+  td('Mozdulat', 'mot.ok', 'Egyezés határa', 0.3, 0.1, 0.8, 0.01);
+  td('Csippentés', 'pinch.p3', 'Három ujj: hegyek közel', 0.38, 0.2, 0.7, 0.01, '× tenyér');
+  td('Csippentés', 'pinch.on', 'Egy ujj: hegyek közel', 0.30, 0.15, 0.6, 0.01, '× tenyér');
+  td('Csippentés', 'pinch.apart', 'A többi ujj távol', 0.45, 0.25, 0.9, 0.01, '× tenyér');
+  td('Csettintés', 'snap.arm', 'Élesítés: hüvelyk a középsőn', 0.32, 0.15, 0.6, 0.01, '× tenyér');
+  td('Csettintés', 'snap.win', 'Csattanás ideje', 200, 80, 500, 10, 'ms');
+  td('Csettintés', 'snap.open', 'Hüvelyk elválik', 0.6, 0.3, 1.2, 0.01, '× tenyér');
+  td('Csettintés', 'snap.fuse', 'Kamera + mikrofon egyezés', 250, 60, 600, 10, 'ms');
+  td('Csettintés', 'snap.mic', 'Mikrofon csúcs', 0.08, 0.02, 0.5, 0.01);
+  td('Ujjsor', 'row.straight', 'Ujjak nyújtva', 0.85, 0.6, 1, 0.01);
+  td('Ujjsor', 'row.toward', 'Ujjak a kamerába', 0.6, 0.2, 0.95, 0.01);
+  td('Ujjsor', 'row.q4', 'Négy hegy egy vonalban', 0.2, 0.05, 0.5, 0.01);
+  td('Ujjsor', 'row.q5', 'Öt hegy egy vonalban', 0.3, 0.05, 0.6, 0.01);
+  td('Pöccintés', 'flick.W', 'Csukló: sebesség', 1.2, 0.5, 3, 0.05, 'képszélesség/s');
+  td('Pöccintés', 'flick.F', 'Ujj: sebesség', 1.0, 0.4, 3, 0.05, 'képszélesség/s');
+  td('Pöccintés', 'flick.still', 'Ujj: a kéz közben áll', 0.45, 0.1, 1.2, 0.05);
+  td('Pöccintés', 'flick.jump', 'Ugrásszűrő (egy lépés aránya)', 0.7, 0.4, 1, 0.01);
+  td('Pöccintés', 'flick.win', 'Mérési ablak', 90, 50, 200, 5, 'ms');
+  td('Pöccintés', 'flick.diag', 'Átló elutasítása', 1.6, 1, 3, 0.05, '×');
+  td('Pöccintés', 'flick.back', 'Visszaút figyelmen kívül', 450, 150, 900, 10, 'ms');
+  td('Pöccintés', 'flick.pinch', 'Csippentés után szünet', 350, 0, 800, 10, 'ms');
+  td('Pöccintés', 'flick.combo', 'Kombó: második lépés ideje', 1600, 600, 4000, 50, 'ms');
+  td('Rajz', 'draw.rest', 'Rajz vége (szünet)', 700, 300, 2000, 50, 'ms');
+  td('Rajz', 'draw.min', 'Legkisebb rajz', 0.12, 0.04, 0.5, 0.01);
+  td('Rajz', 'draw.ok', 'Egyezés határa', 4.5, 1.5, 9, 0.1);
+  td('Tájolás', 'ori.n', 'Tájolás biztos (normális)', 0.6, 0.3, 0.95, 0.01);
+  td('Tájolás', 'ori.sidebar', 'Oldalsáv érzékenysége', 3.5, 1, 8, 0.1, '×');
+  // ---- module switches: off = not run, nothing fired
+  [['pose', 'Pózok', 'a pózfelismerők'], ['clicks', 'Kattintások', 'mind a hat kattintásmódszer'], ['knob', 'Tekerő', 'megfogás + csavarás'],
+    ['motion', 'Mozdulatok', 'kivágás + összevetés (DTW)'], ['pinch', 'Csippentések', 'mutató / középső / gyűrűs / három ujj'],
+    ['snap', 'Csettintés', 'kamera (+ mikrofon)'], ['row', 'Ujjsor', 'négy / öt ujjhegy egy vonalban'], ['flick', 'Pöccintések', 'csukló / ujj, kombók'],
+    ['draw', 'Rajzolás', 'alakzatok a levegőbe'], ['orient', 'Tájolás', 'tenyér iránya a gesztus elején'],
+  ].forEach(([id, label, desc]) => mods.def(id, { label, desc, group: 'Felismerők' }));
+  mods.def('hands2', { label: 'Két kéz', desc: 'a követő két kezet keres (két kezes Minority Report gesztusokhoz); lassabb', group: 'Követés', on: false });
   const $ = (id) => document.getElementById(id);
   const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   const MODEL = {
@@ -56,7 +107,7 @@
         vision = { mod, files: await mod.FilesetResolver.forVisionTasks(`${MP}/wasm`) };
       }
       const Cls = t.kind === 'hl' ? vision.mod.HandLandmarker : vision.mod.GestureRecognizer;
-      const opt = (delegate) => ({ baseOptions: { modelAssetPath: MODEL[t.kind], delegate }, runningMode: 'VIDEO', numHands: 1,
+      const opt = (delegate) => ({ baseOptions: { modelAssetPath: MODEL[t.kind], delegate }, runningMode: 'VIDEO', numHands: mods.on('hands2') ? 2 : 1,
         minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
       try { t.inst = await Cls.createFromOptions(vision.files, opt(t.delegate)); }
       catch (e) { if (t.delegate === 'GPU') { t.inst = await Cls.createFromOptions(vision.files, opt('CPU')); t.fellBack = true; } else throw e; }
@@ -226,39 +277,40 @@
   for (const c of CLICKS) Object.assign(c, { on: false, armed: true, n: 0, hotUntil: 0, level: 0, hist: [], since: 0 });
   function runClicks(h, f, t, active, engClicks) {
     const fired = [];
-    const hit = (c) => { c.n++; c.hotUntil = t + 220; fired.push(c.id); };
+    const hit = (c) => { c.n++; c.hotUntil = t + 220; fired.push(c.id); bus.emit('click:' + c.id); };
     for (const c of CLICKS) {
       if (c.id === 'eng') { if (engClicks) hit(c); c.on = engine.pressed; continue; }
       if (c.id === 'dwell') {
         c.hist.push([t, active.x, active.y]);
-        while (c.hist.length && t - c.hist[0][0] > 700) c.hist.shift();
+        const dms = T.v('clk.dwell.ms'), dpx = T.v('clk.dwell.px');
+        while (c.hist.length && t - c.hist[0][0] > dms) c.hist.shift();
         const span = c.hist.length ? Math.max(...c.hist.map((p) => Math.hypot(p[1] - active.x, p[2] - active.y))) : 999;
-        const full = c.hist.length > 3 && t - c.hist[0][0] > 650;
+        const full = c.hist.length > 3 && t - c.hist[0][0] > dms - 50;
         if (!h) { c.level = 0; c.armed = true; continue; }
-        if (span > 60) c.armed = true;
-        c.level = c.armed && span < 14 ? clamp((t - c.since) / 700, 0, 1) : 0;
-        if (span >= 14) c.since = t;
-        if (c.armed && full && span < 14) { hit(c); c.armed = false; }
+        if (span > dpx * 4) c.armed = true;
+        c.level = c.armed && span < dpx ? clamp((t - c.since) / dms, 0, 1) : 0;
+        if (span >= dpx) c.since = t;
+        if (c.armed && full && span < dpx) { hit(c); c.armed = false; }
         continue;
       }
       if (!h) { c.on = false; c.level = 0; c.hist = []; continue; }
       if (c.id === 'p3d') {
-        const was = c.on; c.on = was ? f.pinchIndex < 0.45 : f.pinchIndex < 0.30;
+        const was = c.on; c.on = was ? f.pinchIndex < T.v('clk.p3d.off') : f.pinchIndex < T.v('clk.p3d.on');
         c.level = clamp((1 - f.pinchIndex) / 0.7, 0, 1); if (c.on && !was) hit(c);
       } else if (c.id === 'p2d') {
         const im = h.image, r = d2(im[4], im[8]) / (d2(im[5], im[17]) || 1e-3);
-        const was = c.on; c.on = was ? r < 0.65 : r < 0.45;
+        const was = c.on, on2 = T.v('clk.p2d.on'); c.on = was ? r < on2 + 0.2 : r < on2;
         c.level = clamp((1.5 - r) / 1.05, 0, 1); if (c.on && !was) hit(c);
       } else if (c.id === 'thumb') {
         const r = d3(h.world[4], h.world[6]) / f.palmM;
-        const was = c.on; c.on = was ? r < 0.5 : r < 0.33;
+        const was = c.on, on3 = T.v('clk.thumb.on'); c.on = was ? r < on3 + 0.17 : r < on3;
         c.level = clamp((1.2 - r) / 0.87, 0, 1); if (c.on && !was && f.pinchIndex > 0.45) hit(c);
       } else if (c.id === 'tap') {
         const s0 = f.straight[0];
         c.hist.push([t, s0]); while (c.hist.length && t - c.hist[0][0] > 300) c.hist.shift();
         const top = Math.max(...c.hist.map((p) => p[1])), drop = top - s0;
-        c.level = clamp(drop / 0.12, 0, 1);
-        if (c.armed && drop > 0.12) { hit(c); c.armed = false; }
+        const dropT = T.v('clk.tap.drop'); c.level = clamp(drop / dropT, 0, 1);
+        if (c.armed && drop > dropT) { hit(c); c.armed = false; }
         if (!c.armed && drop < 0.04) c.armed = true;
         c.on = !c.armed;
       }
@@ -297,7 +349,9 @@
     const a3 = Math.atan2(dot(kp, up), dot(kp, right));
     const a2 = Math.atan2(im[17][1] - im[5][1], im[17][0] - im[5][0]);
     const n = sideOf(h).n, ap = Math.atan2(n[0], -n[1]);
-    return { r3d: a3, r2d: a2, rpl: ap };
+    const out = { r3d: a3, r2d: a2, rpl: ap };
+    for (const r of ROLLS) if (r.fn) out[r.id] = r.fn(h);  // modules can add measures (Minority: the fingertip angle)
+    return out;
   }
   function runRolls(h) {
     if (!h) { for (const r of ROLLS) r.prev = null; return; }
@@ -312,7 +366,7 @@
   // ---------------- the knob (tekerő): grab, twist, release ----------------
   const GRIPS = [
     { id: 'claw', name: 'Gombfogás (szabály)', desc: 'mind a négy ujj félig hajlítva, a hüvelyk szemben, nem ér össze: mint egy hangerőgombon',
-      test: (f) => Math.min(...f.straight) > 0.5 && Math.max(...f.straight) < 0.9 && f.pinchIndex > 0.2 && f.pinchIndex < 0.85 },
+      test: (f) => Math.min(...f.straight) > T.v('claw.min') && Math.max(...f.straight) < T.v('claw.max') && f.pinchIndex > 0.2 && f.pinchIndex < 0.85 },
     { id: 'knn', name: 'Saját tanított fogás (k-NN)', desc: 'a Pózok fülön „Tekerőfogás” néven tanított minta',
       test: () => (CLASSIFIERS.find((c) => c.id === 'knn').last.label === 'KNOB') },
     { id: 'pinch', name: 'Csippentés + csavarás', desc: 'csippents, és a csippentett kezet fordítsd el; egyszerű, de ütközik a kattintással' },
@@ -324,12 +378,13 @@
     const gm = GRIPS.find((x) => x.id === cfg.knob.grip) || GRIPS[0];
     if (gm.id === 'pinch') return label === 'PINCH' || f.pinchIndex < 0.3;
     if (gm.id === 'fist') return label === 'FIST';
+    if (gm.hand) return !!lastHand && gm.hand(lastHand, f);
     return gm.test(f);
   }
   function runKnob(f, label, t) {
     const g = gripNow(f, label);
-    if (g) { knob.lost = 0; if (!knob.held) { if (!knob.cand) knob.cand = t; if (t - knob.cand > 150) { knob.held = true; knob.last = null; knob.turn = { t0: t, deg: 0, peak: 0 }; } } }
-    else { knob.cand = 0; if (knob.held) { if (!knob.lost) knob.lost = t; if (t - knob.lost > 180) { knob.held = false; finishTurn(t); } } }
+    if (g) { knob.lost = 0; if (!knob.held) { if (!knob.cand) knob.cand = t; if (t - knob.cand > T.v('knob.grab')) { knob.held = true; knob.last = null; knob.turn = { t0: t, deg: 0, peak: 0 }; bus.emit('knob:grab', { grip: cfg.knob.grip }); } } }
+    else { knob.cand = 0; if (knob.held) { if (!knob.lost) knob.lost = t; if (t - knob.lost > T.v('knob.release')) { knob.held = false; finishTurn(t); } } }
     const r = ROLLS.find((x) => x.id === cfg.knob.roll) || ROLLS[0];
     const a = knob.euro.filter(r.acc, t);
     if (knob.held && f && g) {
@@ -349,7 +404,8 @@
   function finishTurn(t) {
     if (!knob.turn) return;
     const tr = knob.turn; knob.turn = null; save();
-    if (Math.abs(tr.deg) < 8) return;
+    if (Math.abs(tr.deg) < T.v('knob.min')) { bus.emit('knob:release', { deg: Math.round(tr.deg) }); return; }
+    bus.emit(tr.deg > 0 ? 'knob:turn+' : 'knob:turn-', { deg: Math.round(tr.deg), peak: Math.round(tr.peak), dur: Math.round(t - tr.t0), value: knob.shown, grip: cfg.knob.grip });
     logMotion({ name: `Tekerés ${tr.deg > 0 ? 'jobbra' : 'balra'}`, how: 'tekerő', dur: t - tr.t0, size: `${Math.abs(tr.deg).toFixed(0)}°`, speed: `${tr.peak.toFixed(0)}°/s`, dist: null, amt: knob.shown });
   }
 
@@ -437,13 +493,13 @@
         if (tpl.speed) d += 0.35 * Math.abs(Math.log(dur / smp.dur));
         if (!best || d < best.d) best = { name: tpl.name, d };
       }
-      m.last = best && best.d < 0.3 ? best : best ? { name: '?', d: best.d, near: best.name } : null;
+      m.last = best && best.d < T.v('mot.ok') ? best : best ? { name: '?', d: best.d, near: best.name } : null;
       res[m.id] = m.last;
     }
     return { pts, dur, res };
   }
   const motLog = [];
-  function logMotion(e) { motLog.unshift(Object.assign({ t: performance.now() }, e)); motLog.length = Math.min(motLog.length, 12); renderMotLog(); }
+  function logMotion(e) { motLog.unshift(Object.assign({ t: performance.now() }, e)); motLog.length = Math.min(motLog.length, 12); if (!HEADLESS) renderMotLog(); }
   function runSegmenter(sig, t, blocked) {
     if (!sig || blocked) { seg.on = false; seg.buf = []; seg.pre = []; seg.prev = null; seg.en = 0; seg.rf = new K.OneEuro(1.0, 0.5); return; }
     const s = sampleOf(sig, t);
@@ -455,13 +511,13 @@
     seg.prev = s;
     if (!seg.on) {
       seg.pre.push(s); while (seg.pre.length && t - seg.pre[0][0] > 120) seg.pre.shift();
-      if (seg.en > 0.28) { seg.on = true; seg.start = t; seg.buf = seg.pre.slice(); seg.still = 0; }
+      if (seg.en > T.v('seg.start')) { seg.on = true; seg.start = t; seg.buf = seg.pre.slice(); seg.still = 0; }
       return;
     }
     seg.buf.push(s);
-    if (seg.en < 0.12) { if (!seg.still) seg.still = t; } else seg.still = 0;
+    if (seg.en < T.v('seg.stop')) { if (!seg.still) seg.still = t; } else seg.still = 0;
     const tooLong = t - seg.start > 3000;
-    if ((seg.still && t - seg.still > 160) || tooLong) {
+    if ((seg.still && t - seg.still > T.v('seg.hold')) || tooLong) {
       seg.on = false;
       const raw = seg.buf.filter((p) => !seg.still || p[0] <= seg.still); seg.buf = []; seg.pre = [];
       const dur = raw.length > 1 ? raw[raw.length - 1][0] - raw[0][0] : 0;
@@ -474,6 +530,7 @@
       const name = main ? (main.name === '?' ? `? (${main.near})` : main.name) : '—';
       // the meaning of speed: a slow movement is one step, a fast one up to five
       const amt = clamp(Math.round(mm.mean / 0.35), 1, 5);
+      bus.emit('motion:' + (main && main.name !== '?' ? main.name : '?'), { dur: Math.round(mm.dur), speed: +mm.mean.toFixed(3), amt, d: main && +main.d.toFixed(3), near: main && main.near });
       logMotion({ name, how: (MATCHERS.find((m) => m.id === cfg.mot.match) || MATCHERS[0]).name, dur: mm.dur,
         size: Math.abs(mm.roll) > 20 && mm.path < 0.08 ? `${Math.abs(mm.roll).toFixed(0)}°` : `${(mm.path * 100).toFixed(0)}%`,
         speed: `${(mm.mean * 100).toFixed(0)}%/s`, dist: main && main.d, amt: `${amt}×`, others: MATCHERS.filter((m) => m.id !== cfg.mot.match).map((m) => m.last ? m.last.name : '—') });
@@ -569,7 +626,7 @@
     for (const a of ATTS) {
       const r = cfg.att.on ? a.run(q) : '—';
       if (r !== a.raw) { a.raw = r; a.since = t; }
-      if (a.raw !== a.state && t - a.since > 250) { a.state = a.raw; a.flips.push(t); }
+      if (a.raw !== a.state && t - a.since > 250) { a.state = a.raw; a.flips.push(t); if (a.id === cfg.att.method && cfg.att.on) bus.emit('att:' + a.state); }
       while (a.flips.length && t - a.flips[0] > 10000) a.flips.shift();
     }
     const sel = ATTS.find((a) => a.id === cfg.att.method) || ATTS[2];
@@ -621,7 +678,7 @@
     draw: { strokes: [], cur: null, upAt: 0, result: null, resultAt: 0, teach: null },
     orient: { now: '—', mode: 'NONE', modeAt: 0, startX: 0, side0: 0, sidebar: 0, sideEdge: 'left', dir: [0, 0], lastK: null, lostAt: 0 },
     mic: { on: false, ctx: null, an: null, buf: null, floor: 0.002, level: 0, stream: null } };
-  function vlog(kind, name, detail) { voc.log.unshift({ t: performance.now(), kind, name, detail: detail || '' }); voc.log.length = Math.min(voc.log.length, 40); }
+  function vlog(kind, name, detail) { voc.log.unshift({ t: curT, kind, name, detail: detail || '' }); voc.log.length = Math.min(voc.log.length, 40); }
   const pd2 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   // screen space as the user sees it: x mirrored for the front camera, isotropic (x scaled by the aspect)
   const scr = (p) => [((cfg.facing === 'user' ? 1 - p[0] : p[0])) * (vw / vh), p[1]];
@@ -638,11 +695,12 @@
     const a = r(4, 8), b = r(4, 12), c = r(4, 16), im = r(8, 12);
     const lv = { p3: clamp(1 - Math.max(a, b, im) / 0.6, 0, 1), pi: clamp(1 - a / 0.6, 0, 1), pm: clamp(1 - b / 0.6, 0, 1), pr: clamp(1 - c / 0.6, 0, 1) };
     let id = null;
-    if (Math.max(a, b, im) < 0.38) id = 'p3';
-    else if (a < 0.3 && b > 0.45) id = 'pi';
-    else if (b < 0.3 && a > 0.45) id = 'pm';
-    else if (c < 0.3 && a > 0.45 && b > 0.45) id = 'pr';
-    const amb = !id && [a < 0.3, b < 0.3, c < 0.3].filter(Boolean).length >= 1;   // touching, but not cleanly one of them
+    const on = T.v('pinch.on'), ap = T.v('pinch.apart');
+    if (Math.max(a, b, im) < T.v('pinch.p3')) id = 'p3';
+    else if (a < on && b > ap) id = 'pi';
+    else if (b < on && a > ap) id = 'pm';
+    else if (c < on && a > ap && b > ap) id = 'pr';
+    const amb = !id && [a < on, b < on, c < on].filter(Boolean).length >= 1;   // touching, but not cleanly one of them
     return { id, lv, amb };
   }
   // --- the microphone: a sharp high-frequency transient over the running floor = a click
@@ -663,7 +721,7 @@
     let pk = 0, sum = 0; for (const v of m.buf) { const a = Math.abs(v); pk = Math.max(pk, a); sum += a * a; }
     const rms = Math.sqrt(sum / m.buf.length);
     m.level = pk;
-    if (pk > Math.max(0.08, m.floor * 12) && pk / Math.max(rms, 1e-4) > 5 && t - voc.snap.micAt > 250) { voc.snap.micAt = t; voc.snap.mic++; }
+    if (pk > Math.max(T.v('snap.mic'), m.floor * 12) && pk / Math.max(rms, 1e-4) > 5 && t - voc.snap.micAt > 250) { voc.snap.micAt = t; voc.snap.mic++; bus.emit('snap:mic', { pk: +pk.toFixed(3) }); }
     m.floor += (rms - m.floor) * 0.02;
   }
   // --- the snap, from the camera: thumb on the middle finger (armed), then the middle finger slams into the palm
@@ -672,13 +730,13 @@
     const s = voc.snap;
     if (f) {
       const b = d3(h.world[4], h.world[12]) / f.palmM;
-      if (pin.id === 'pm' || (b < 0.32 && f.straight[0] > 0.6)) s.armedAt = t;
-      else if (s.armedAt && t - s.armedAt < 200 && f.straight[1] < 0.5 && b > 0.6) { s.camAt = t; s.cam++; s.armedAt = 0; }
+      if (pin.id === 'pm' || (b < T.v('snap.arm') && f.straight[0] > 0.6)) s.armedAt = t;
+      else if (s.armedAt && t - s.armedAt < T.v('snap.win') && f.straight[1] < 0.5 && b > T.v('snap.open')) { s.camAt = t; s.cam++; s.armedAt = 0; }
     }
     // fused: a camera snap with a click within ±250 ms, or a click while armed
-    const pair = Math.abs(s.camAt - s.micAt) < 250 && Math.max(s.camAt, s.micAt) > s.lastFused;
-    if (pair) { s.lastFused = Math.max(s.camAt, s.micAt); s.fusedAt = t; s.both++; vlog('csettintés', 'Csettintés', 'kamera + mikrofon'); }
-    else if (s.camAt === t) vlog('csettintés', 'Csettintés?', voc.mic.on ? 'csak kamera' : 'kamera (mikrofon ki)');
+    const pair = Math.abs(s.camAt - s.micAt) < T.v('snap.fuse') && Math.max(s.camAt, s.micAt) > s.lastFused;
+    if (pair) { s.lastFused = Math.max(s.camAt, s.micAt); s.fusedAt = t; s.both++; vlog('csettintés', 'Csettintés', 'kamera + mikrofon'); bus.emit('snap:fused'); }
+    else if (s.camAt === t) { vlog('csettintés', 'Csettintés?', voc.mic.on ? 'csak kamera' : 'kamera (mikrofon ki)'); bus.emit('snap:cam'); }
   }
   // --- the fingertip row: straight fingers pointing at the lens, tips on one horizontal line
   function runRow(h, f) {
@@ -690,10 +748,10 @@
     void im;
     const q4 = line([8, 12, 16, 20]), q5 = line([4, 8, 12, 16, 20]);
     r.q = q4;
-    const four = st > 0.85 && towm > 0.6 && q4 < 0.2;
-    const five = four && f.thumbStraight > 0.85 && q5 < 0.3 && d3(w[4], w[8]) / f.palmM > 0.25;
-    if (five && !r.five) { r.n5++; vlog('sor', 'Öt ujjhegy sorban'); }
-    else if (four && !r.four && !five) { r.n4++; vlog('sor', 'Négy ujjhegy sorban'); }
+    const four = st > T.v('row.straight') && towm > T.v('row.toward') && q4 < T.v('row.q4');
+    const five = four && f.thumbStraight > T.v('row.straight') && q5 < T.v('row.q5') && d3(w[4], w[8]) / f.palmM > 0.25;
+    if (five && !r.five) { r.n5++; vlog('sor', 'Öt ujjhegy sorban'); bus.emit('row:5', { q: +q5.toFixed(3) }); }
+    else if (four && !r.four && !five) { r.n4++; vlog('sor', 'Négy ujjhegy sorban'); bus.emit('row:4', { q: +q4.toFixed(3) }); }
     r.four = four; r.five = five;
   }
   // --- flicks: short fast movements of the whole hand (wrist) or of the index tip against the knuckles (finger)
@@ -712,33 +770,36 @@
   };
   function runFlicks(h, t, blocked) {
     const fl = voc.flick;
-    if (fl.first && t - fl.firstAt > 1600) { vlog('kombó', 'Kombó elmaradt', `${fl.first.kind}${fl.first.dir} után nem jött második`); fl.first = null; }
+    if (fl.first && t - fl.firstAt > T.v('flick.combo')) { vlog('kombó', 'Kombó elmaradt', `${fl.first.kind}${fl.first.dir} után nem jött második`); bus.emit('combo:timeout', { first: fl.first.kind + fl.first.dir }); fl.first = null; }
     if (!h || blocked) { fl.hist.length = 0; return; }
     const im = h.image, kc = scr([(im[5][0] + im[9][0] + im[13][0] + im[17][0]) / 4, (im[5][1] + im[9][1] + im[13][1] + im[17][1]) / 4]);
     const tp = scr(im[8]), rel = [tp[0] - kc[0], tp[1] - kc[1]];
-    fl.hist.push([t, kc, rel]); while (fl.hist.length && t - fl.hist[0][0] > 90) fl.hist.shift();
+    fl.hist.push([t, kc, rel]); while (fl.hist.length && t - fl.hist[0][0] > T.v('flick.win')) fl.hist.shift();
     if (fl.hist.length < 3 || t - fl.last < 150) return;
     const o = fl.hist[0], dt = (t - o[0]) / 1000; if (dt < 0.04) return;
     const vk = [(kc[0] - o[1][0]) / dt, (kc[1] - o[1][1]) / dt], vr = [(rel[0] - o[2][0]) / dt, (rel[1] - o[2][1]) / dt];
     const sk = Math.hypot(...vk), sr = Math.hypot(...vr);
     const steps = (ix) => { let tot = 0, mx = 0; for (let i = 1; i < fl.hist.length; i++) { const a = fl.hist[i - 1][ix], b2 = fl.hist[i][ix], st = Math.hypot(b2[0] - a[0], b2[1] - a[1]); tot += st; mx = Math.max(mx, st); } return mx / Math.max(1e-6, tot); };
     let kind = null, v = null;
-    if (sk > 1.2 && steps(1) < 0.7) { kind = 'W'; v = vk; }
-    else if (sr > 1.0 && sk < 0.45 && steps(2) < 0.7 && t - voc.pinchLast > 350) { kind = 'F'; v = vr; }
+    const jmp = T.v('flick.jump');
+    if (sk > T.v('flick.W') && steps(1) < jmp) { kind = 'W'; v = vk; }
+    else if (sr > T.v('flick.F') && sk < T.v('flick.still') && steps(2) < jmp && t - voc.pinchLast > T.v('flick.pinch')) { kind = 'F'; v = vr; }
     if (!kind) return;
     const ax = Math.abs(v[0]) > Math.abs(v[1]);
-    if (Math.max(Math.abs(v[0]), Math.abs(v[1])) < 1.6 * Math.min(Math.abs(v[0]), Math.abs(v[1]))) return;   // diagonal: no
+    if (Math.max(Math.abs(v[0]), Math.abs(v[1])) < T.v('flick.diag') * Math.min(Math.abs(v[0]), Math.abs(v[1]))) return;   // diagonal: no
     const dir = ax ? (v[0] > 0 ? '→' : '←') : (v[1] > 0 ? '↓' : '↑');
     const opp = { '↑': '↓', '↓': '↑', '←': '→', '→': '←' };
-    if (fl.lastDir && opp[fl.lastDir] === dir && fl.lastKind === kind && t - fl.last < 450) { fl.last = t; return; }   // the way back
+    if (fl.lastDir && opp[fl.lastDir] === dir && fl.lastKind === kind && t - fl.last < T.v('flick.back')) { fl.last = t; return; }   // the way back
     fl.last = t; fl.lastDir = dir; fl.lastKind = kind; fl.hist.length = 0;
     if (voc.draw.cur || voc.draw.strokes.length) { voc.draw.strokes = []; voc.draw.cur = null; voc.draw.upAt = 0; }   // a flick is not a drawing
     fl.tokens.unshift(kind + dir); fl.tokens.length = Math.min(fl.tokens.length, 8);
+    bus.emit('flick:' + kind + dir, { v: +Math.hypot(v[0], v[1]).toFixed(2) });
     if (!fl.first) { fl.first = { kind, dir }; fl.firstAt = t; vlog('pöccintés', `${kind === 'W' ? 'Csukló' : 'Ujj'} ${dir}`, `menü: ${COMBO[kind].cats[dir][0]}`); }
     else {
       const cat = COMBO[fl.first.kind].cats[fl.first.dir], item = cat[1][dir];
       fl.pick = `${cat[0]} › ${item}`; fl.pickAt = t;
       vlog('kombó', item, `${fl.first.kind}${fl.first.dir} ${kind}${dir} · ${COMBO[fl.first.kind].name}`);
+      bus.emit('combo:' + fl.first.kind + fl.first.dir + kind + dir, { item, menu: cat[0] });
       fl.first = null;
     }
   }
@@ -797,17 +858,18 @@
       dr.upAt = 0;
     } else {
       if (dr.cur) { if (dr.cur.length < 3) dr.strokes.pop(); dr.cur = null; dr.upAt = t; }
-      if (dr.upAt && t - dr.upAt > 700 && dr.strokes.length) {
+      if (dr.upAt && t - dr.upAt > T.v('draw.rest') && dr.strokes.length) {
         const strokes = dr.strokes.map((s) => s.map((p) => [p[0], p[1]])); dr.strokes = []; dr.upAt = 0;
         let L = 0; for (const s of strokes) for (let i = 1; i < s.length; i++) L += pd2(s[i], s[i - 1]);
-        if (L < 0.12) return;                                  // too small to be a drawing
+        if (L < T.v('draw.min')) return;                      // too small to be a drawing
         const pts = pNormal(strokes);
         if (dr.teach) {
           cfg.shapes = cfg.shapes || []; cfg.shapes.push({ name: dr.teach, pts: pts.map((p) => p.map((v) => +v.toFixed(3))) });
-          vlog('rajz', `tanítva: ${dr.teach}`, `${strokes.length} vonás`); dr.teach = null; save(); renderVocStatic(); return;
+          vlog('rajz', `tanítva: ${dr.teach}`, `${strokes.length} vonás`); dr.teach = null; save(); if (!HEADLESS) renderVocStatic(); return;
         }
         const res = shapeTemplates().map((tp) => ({ name: tp.name, d: pMatch(pts, tp.pts) })).sort((a, b) => a.d - b.d);
-        const ok = res[0].d < 4.5, margin = res[1] ? res[1].d - res[0].d : 9;
+        const ok = res[0].d < T.v('draw.ok'), margin = res[1] ? res[1].d - res[0].d : 9;
+        bus.emit('shape:' + (ok ? res[0].name : '?'), { d: +res[0].d.toFixed(2), second: res[1] && res[1].name, d2: res[1] && +res[1].d.toFixed(2), n: strokes.length, near: res[0].name });
         dr.result = { name: ok ? res[0].name : '?', d: res[0].d, second: res[1] && res[1].name, n: strokes.length, shape: strokes }; dr.resultAt = t;
         vlog('rajz', ok ? res[0].name : `? (${res[0].name}?)`, `${strokes.length} vonás · eltérés ${res[0].d.toFixed(2)} · második: ${res[1] ? res[1].name + ' ' + res[1].d.toFixed(2) : '—'}${margin < 0.6 ? ' · szoros' : ''}`);
       }
@@ -817,8 +879,8 @@
   const ORI_HU = { down: 'tenyér lefelé', up: 'tenyér felfelé', cam: 'tenyér a kamerának', side: 'élével (oldalt)', mid: 'átmenet', '—': '—' };
   const MODE_HU = { NONE: '—', POINTER: 'Mutató', KNOB: 'Tekerő', SIDEBAR: 'Oldalsáv húzása', DIRECT: 'Irányjelzés' };
   function orientOf(h) {
-    const n = sideOf(h).n;                                 // out of the back of the hand, camera axes (y down, z away)
-    if (n[2] > 0.6) return 'cam'; if (n[1] < -0.6) return 'down'; if (n[1] > 0.6) return 'up'; if (Math.abs(n[0]) > 0.6) return 'side'; return 'mid';
+    const n = sideOf(h).n, q = T.v('ori.n');               // out of the back of the hand, camera axes (y down, z away)
+    if (n[2] > q) return 'cam'; if (n[1] < -q) return 'down'; if (n[1] > q) return 'up'; if (Math.abs(n[0]) > q) return 'side'; return 'mid';
   }
   function runOrient(h, f, t, label) {
     const o = voc.orient;
@@ -831,14 +893,14 @@
     if (o.fam !== fam) {                                   // a gesture starts: lock its meaning from the facing now
       o.fam = fam; o.modeAt = t; o.startX = kc[0]; o.side0 = o.sidebar; o.sideEdge = kc[0] < 0.5 * vw / vh ? 'left' : 'right';
       o.mode = fam === 'claw' ? (o.now === 'side' ? 'SIDEBAR' : 'KNOB') : fam === 'open' && o.now === 'cam' ? 'DIRECT' : fam === 'point' ? 'POINTER' : 'NONE';
-      if (o.mode !== 'NONE' && o.mode !== 'POINTER') vlog('tájolás', MODE_HU[o.mode], `${ORI_HU[o.now]} + ${fam === 'claw' ? 'karom' : fam === 'open' ? 'nyitott' : 'mutatás'}`);
-      if (o.prevMode === 'SIDEBAR') o.sidebar = o.sidebar > 0.5 ? 1 : 0;   // let go: snap open or closed
+      if (o.mode !== 'NONE' && o.mode !== 'POINTER') { vlog('tájolás', MODE_HU[o.mode], `${ORI_HU[o.now]} + ${fam === 'claw' ? 'karom' : fam === 'open' ? 'nyitott' : 'mutatás'}`); bus.emit('mode:' + o.mode, { facing: o.now }); }
+      if (o.prevMode === 'SIDEBAR') { o.sidebar = o.sidebar > 0.5 ? 1 : 0; bus.emit(o.sidebar ? 'sidebar:open' : 'sidebar:closed'); }   // let go: snap open or closed
       o.lastK = null;
     }
     o.prevMode = o.mode;
     if (o.mode === 'SIDEBAR') {
       const dx = (kc[0] - o.startX) * (o.sideEdge === 'left' ? 1 : -1);  // pulling away from the edge opens it
-      o.sidebar = clamp(o.side0 + dx * 3.5, 0, 1);
+      o.sidebar = clamp(o.side0 + dx * T.v('ori.sidebar'), 0, 1);
     }
     if (o.mode === 'DIRECT') {
       if (o.lastK) { const dt = Math.max(1, t - o.lastK[0]) / 1000; const v = [(kc[0] - o.lastK[1]) / dt, (kc[1] - o.lastK[2]) / dt]; o.dir = [o.dir[0] + (v[0] - o.dir[0]) * 0.12, o.dir[1] + (v[1] - o.dir[1]) * 0.12]; }
@@ -849,19 +911,19 @@
     micTick(t);
     if (label !== voc.label) { voc.label = label; voc.labelAt = t; }
     let pin = { id: null, lv: { p3: 0, pi: 0, pm: 0, pr: 0 }, amb: false };
-    if (h && f) {
+    if (h && f && mods.on('pinch')) {
       pin = pinchOf(h, f);
-      if (pin.id !== voc.pinch) { if (pin.id) { voc.pinchN[pin.id] = (voc.pinchN[pin.id] || 0) + 1; vlog('csippentés', (PINCHES.find((p) => p.id === pin.id) || {}).name + ' csippentés'); } voc.pinch = pin.id; voc.pinchSince = t; }
+      if (pin.id !== voc.pinch) { if (pin.id) { voc.pinchN[pin.id] = (voc.pinchN[pin.id] || 0) + 1; vlog('csippentés', (PINCHES.find((p) => p.id === pin.id) || {}).name + ' csippentés'); bus.emit('pinch:' + pin.id); } voc.pinch = pin.id; voc.pinchSince = t; }
       if (pin.id || pin.amb || Math.max(pin.lv.pi, pin.lv.pm, pin.lv.p3) > 0.45) voc.pinchLast = t;   // a pinch let go moves the index tip: not a flick
-      if (pin.amb && !voc.ambOn) voc.amb++;
+      if (pin.amb && !voc.ambOn) { voc.amb++; bus.emit('pinch:amb'); }
       voc.ambOn = pin.amb;
-      runRow(h, f);
-    } else { voc.pinch = null; voc.row.four = voc.row.five = false; }
+    } else voc.pinch = null;
+    if (h && f && mods.on('row')) runRow(h, f); else voc.row.four = voc.row.five = false;
     voc.lv = pin.lv;
-    runSnap(h, f, t, pin);
-    runOrient(h, f, t, label);
-    runFlicks(h, t, !attOk || knob.held || voc.orient.mode === 'SIDEBAR');
-    runDraw(h, t, label, !attOk || knob.held);
+    if (mods.on('snap')) runSnap(h, f, t, pin);
+    if (mods.on('orient')) runOrient(h, f, t, label); else voc.orient.mode = 'NONE';
+    if (mods.on('flick')) runFlicks(h, t, !attOk || knob.held || voc.orient.mode === 'SIDEBAR' || HOOKS.blockFlick());
+    if (mods.on('draw')) runDraw(h, t, label, !attOk || knob.held);
   }
   // --- drawing on the stage: the ink, the quick-chat menu, the sidebar, the direction arrow
   function drawVocab(g, px, d, t, Wc, Hc) {
@@ -909,26 +971,32 @@
   }
 
   // ---------------- per frame ----------------
+  // HOOKS: the modules after this file (settings, clips, packs, mr) plug in here. HEADLESS: analyze.js replays a
+  // recording through the very same detectors with nothing drawn, as fast as it can.
+  let HEADLESS = false, curT = 0, lastLabel = null, lastHand2 = null;
+  const HOOKS = { frame: [], draw: [], source: [], blockers: [], blockFlick: () => HOOKS.blockers.some((f) => f()), knobBlock: () => false };
+  bus.clock(() => curT);
   let attUiAt = 0, vocUiAt = 0;
   let mode = 'idle', stream = null, vw = 640, vh = 480, lastT = 0, fps = 0, lastHand = null, lastF = null, uiAt = 0, flashUntil = 0;
   const teach = { label: null, until: 0 };
-  function frame(hand, t, motRes) {
+  function frame(hand, t, motRes, hand2) {
     if (lastT) fps += (1000 / Math.max(1, t - lastT) - fps) * 0.1;
-    lastT = t;
+    lastT = t; curT = t;
     const f = hand ? K.measure(hand) : null;
-    lastHand = hand; lastF = f;
+    lastHand = hand; lastF = f; lastHand2 = hand2 || null;
     // classifiers
-    for (const c of CLASSIFIERS) {
+    if (mods.on('pose')) for (const c of CLASSIFIERS) {
       const r = hand ? c.run(hand, f) : { label: 'NONE', conf: 0 };
       if (r.label !== c.last.label) c.hist.push(t);
       while (c.hist.length && t - c.hist[0] > 5000) c.hist.shift();
       c.last = r;
     }
     const act = CLASSIFIERS.find((c) => c.id === cfg.pose) || CLASSIFIERS[0];
-    const label = act.last.label;
+    const label = mods.on('pose') ? act.last.label : (hand ? 'OTHER' : 'NONE');
+    if (label !== lastLabel) { if (lastLabel !== null || label !== 'NONE') bus.emit('pose:' + label); lastLabel = label; }
     // k-NN teaching
     if (teach.label && f) { (cfg.knn[teach.label] = cfg.knn[teach.label] || []).push(knnVec(f).map((v) => +v.toFixed(3))); }
-    if (teach.label && t > teach.until) { teach.label = null; save(); renderTeach(); }
+    if (teach.label && t > teach.until) { teach.label = null; save(); if (!HEADLESS) renderTeach(); }
     // filters
     let sig = null;
     if (f) {
@@ -957,19 +1025,22 @@
     }
     // roll, the knob, motion gestures (the knob owns rotation while it is held)
     // attention first: when it gates, nothing below may act unless the user looks where the gate says
-    if (mode === 'demo' && cfg.att.on) { face.res = demoFace(t); face.at = t; }
-    const attOk = runAttention(t);
+    if (mode === 'demo' && cfg.att.on && !HEADLESS) { face.res = demoFace(t); face.at = t; }
+    const attOk = runAttention(t) && !HOOKS.blockFlick();   // a module (the phone overlay's sleep) can hold all control
     runRolls(hand);
     runVocab(hand, f, t, label, attOk);
-    runKnob(attOk && voc.orient.mode !== 'SIDEBAR' ? f : null, label, t);   // a sideways claw pulls the sidebar, it does not turn the knob
-    runSegmenter(sig, t, knob.held || !attOk);
+    runKnob(mods.on('knob') && attOk && voc.orient.mode !== 'SIDEBAR' && !HOOKS.knobBlock() ? f : null, label, t);   // a sideways claw pulls the sidebar, it does not turn the knob
+    runSegmenter(mods.on('motion') ? sig : null, t, knob.held || !attOk || HOOKS.blockFlick());
     // cursors (frozen while the knob is held)
     const clutch = !!f && attOk && !knob.held && (cfg.clutch === 'always' ? true : cfg.clutch === 'fist' ? label !== 'FIST' : label === 'POINT' || label === 'PINCH');
     moveMappings(sig, label, clutch, t, motRes);
     const active = MAPPINGS.find((m) => m.id === cfg.map) || MAPPINGS[0];
     // clicks
-    const fired = runClicks(hand, f, t, active, engClick);
-    if (fired.includes(cfg.clk) && attOk) { flashUntil = t + 200; gymClick(active, t); }
+    const fired = mods.on('clicks') ? runClicks(hand, f, t, active, engClick) : [];
+    if (fired.includes(cfg.clk) && attOk) { flashUntil = t + 200; if (!HEADLESS) gymClick(active, t); }
+    const ctx = { hand, hand2: lastHand2, f, t, label, attOk, fired, active, sig };
+    for (const fn of HOOKS.frame) { try { fn(ctx); } catch (e) { console.error(e); } }
+    if (HEADLESS) return;
     // draw
     drawStage(knob.held ? 'KNOB' : label, act, t);
     if (cfg.att.on && !attOk) document.documentElement.style.setProperty('--lamp', '#3a3a38');   // gated: the border goes dark
@@ -998,6 +1069,8 @@
     const v = $('vid'); v.srcObject = null; v.src = URL.createObjectURL(file); v.loop = true;
     v.play().then(() => begin('video')).catch((e) => showErr('A videó nem indult: ' + e.message));
   }
+  function reloadTrackers() { for (const t of TRACKERS) { if (t.inst && t.inst.close) try { t.inst.close(); } catch (e) { /* ignore */ } t.inst = null; t.state = 'ki'; } if (mode === 'camera' || mode === 'video') TRACKERS.filter((t) => cfg.trk[t.id]).forEach(loadTracker); }
+  bus.on((e) => { if (e.key === 'sys:mods' && e.detail.id === 'hands2') reloadTrackers(); });
   async function begin(m) {
     mode = m; $('start').hidden = true; setSeg(); applyMirror();
     engine.reset();
@@ -1012,7 +1085,7 @@
       const t = Math.round(performance.now());
       if (t > lastT) {
         vw = v.videoWidth || vw; vh = v.videoHeight || vh;
-        let hand = null, motRes = null;
+        let hand = null, hand2 = null, motRes = null;
         for (const tr of TRACKERS) {
           if (!cfg.trk[tr.id]) { tr.res = null; continue; }
           const t0 = performance.now();
@@ -1020,13 +1093,15 @@
             if (tr.kind === 'mot') motRes = tr.res = runMotion(v, vw, vh);
             else if (tr.inst) {
               const r = tr.kind === 'hl' ? tr.inst.detectForVideo(v, t) : tr.inst.recognizeForVideo(v, t);
-              tr.res = r.landmarks && r.landmarks.length ? {
-                image: r.landmarks[0].map((p) => [p.x, p.y, p.z]), world: r.worldLandmarks[0].map((p) => [p.x, p.y, p.z]),
-                score: r.handedness && r.handedness[0] && r.handedness[0][0] ? r.handedness[0][0].score : 1,
-                handed: r.handedness && r.handedness[0] && r.handedness[0][0] ? r.handedness[0][0].categoryName : 'Right',
-                gesture: r.gestures && r.gestures[0] && r.gestures[0][0] ? { name: r.gestures[0][0].categoryName, score: r.gestures[0][0].score } : null,
-              } : null;
-              if (tr.res && !hand) hand = Object.assign({}, tr.res);
+              const one = (i) => ({
+                image: r.landmarks[i].map((p) => [p.x, p.y, p.z]), world: r.worldLandmarks[i].map((p) => [p.x, p.y, p.z]),
+                score: r.handedness && r.handedness[i] && r.handedness[i][0] ? r.handedness[i][0].score : 1,
+                handed: r.handedness && r.handedness[i] && r.handedness[i][0] ? r.handedness[i][0].categoryName : 'Right',
+                gesture: r.gestures && r.gestures[i] && r.gestures[i][0] ? { name: r.gestures[i][0].categoryName, score: r.gestures[i][0].score } : null,
+              });
+              tr.res = r.landmarks && r.landmarks.length ? one(0) : null;
+              tr.res2 = r.landmarks && r.landmarks.length > 1 ? one(1) : null;
+              if (tr.res && !hand) { hand = Object.assign({}, tr.res); hand2 = tr.res2; }
               if (tr.res && tr.kind === 'gr' && hand) hand.gesture = tr.res.gesture;
             }
           } catch (e) { tr.res = null; }
@@ -1039,7 +1114,7 @@
           if (face.lastAt) face.fps += (1000 / Math.max(1, t - face.lastAt) - face.fps) * 0.2;
           face.lastAt = t;
         }
-        frame(hand, t, motRes);
+        frame(hand, t, motRes, hand2);
       }
     }
     if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(loopVideo); else requestAnimationFrame(loopVideo);
@@ -1110,7 +1185,15 @@
     [500, 'open', () => ({ pitch: -90 })], [1600, 'open', (k) => Object.assign(P(-0.04 * k, -0.03 * k), { pitch: -90 })], [600, 'open', () => Object.assign(P(-0.04, -0.03), { pitch: -90 })],
     [800, null, null],
   ];
-  const DEMO_MS = DEMO.reduce((a, s) => a + s[0], 0), VOC_MS = VOC.reduce((a, s) => a + s[0], 0);
+  const DEMOS = { main: DEMO, voc: VOC };                 // modules add their own scripts (mr, packs)
+  // one synthetic hand with tracker-like noise; a left hand is the right one mirrored
+  function synthHand(opts, left) {
+    const h = S.hand(Object.assign({ pitch: 30, pos: HOME }, opts));
+    const j = [gauss() * 0.0018, gauss() * 0.0018];          // the whole hand jitters, as a tracker's output does
+    const mx = (x) => (left ? 1 - x : x), mw = (x) => (left ? -x : x);
+    return { image: h.image.map((p) => [mx(p[0] + j[0] + gauss() * 0.0008), p[1] + j[1] + gauss() * 0.0008, p[2]]),
+      world: h.world.map((p) => [mw(p[0] + gauss() * 0.0012), p[1] + gauss() * 0.0012, p[2] + gauss() * 0.0012]), score: 0.95, handed: left ? 'Left' : 'Right' };
+  }
   let demoSet = null, micCycle = -1;
   let demoT0 = 0;
   const gauss = () => { let u = 0; for (let i = 0; i < 6; i++) u += Math.random(); return (u - 3) / 1.4; };
@@ -1118,22 +1201,19 @@
   function loopDemo() {
     if (mode !== 'demo') return;
     const t = Math.round(performance.now());
-    const set = $('p-voc').classList.contains('on') ? 'voc' : 'main';
+    const set = HOOKS.demoPick ? HOOKS.demoPick() || ($('p-voc').classList.contains('on') ? 'voc' : 'main') : $('p-voc').classList.contains('on') ? 'voc' : 'main';
     if (set !== demoSet) { demoSet = set; demoT0 = t; }
-    const SET = set === 'voc' ? VOC : DEMO, MS = set === 'voc' ? VOC_MS : DEMO_MS, cyc = Math.floor((t - demoT0) / MS);
+    const SET = DEMOS[set] || DEMO, MS = SET.reduce((q, x) => q + x[0], 0), cyc = Math.floor((t - demoT0) / MS);
     let r = (t - demoT0) % MS, ds = SET[0];
     for (const s of SET) { if (r < s[0]) { ds = s; break; } r -= s[0]; }
     if (ds[3] === 'mic' && micCycle !== cyc) { micCycle = cyc; voc.snap.micAt = t; voc.snap.mic++; }   // the demo's "microphone" hears the snap
     const k = Math.min(1, r / ds[0]);
-    let hand = null;
-    if (ds[1]) {
-      const h = S.hand(Object.assign({ pitch: 30, pos: HOME }, S.POSES[ds[1]], ds[2] ? ds[2](k) : {}));
-      const j = [gauss() * 0.0018, gauss() * 0.0018];          // the whole hand jitters, as a tracker's output does
-      hand = { image: h.image.map((p) => [p[0] + j[0] + gauss() * 0.0008, p[1] + j[1] + gauss() * 0.0008, p[2]]),
-        world: h.world.map((p) => [p[0] + gauss() * 0.0012, p[1] + gauss() * 0.0012, p[2] + gauss() * 0.0012]), score: 0.95 };
-    }
+    let hand = null, hand2 = null;
+    if (ds[1]) hand = synthHand(Object.assign({}, S.POSES[ds[1]], ds[2] ? ds[2](k) : {}));
+    if (ds[4]) { const o = ds[4](k); hand2 = synthHand(Object.assign({}, S.POSES[o.pose || 'open'], o), true); }
     vw = 640; vh = 480;
-    frame(hand, t, null);
+    if (HOOKS.source.length) { const o = HOOKS.source[0](t); if (o) { hand = o.hand; hand2 = o.hand2 || null; } }
+    frame(hand, t, null, hand2);
     requestAnimationFrame(loopDemo);
   }
   function stopAll() {
@@ -1189,6 +1269,8 @@
     let first = true;
     const hands = mode === 'demo' ? (lastHand ? [lastHand] : []) : TRACKERS.filter((tr) => tr.res && tr.res.image).map((tr) => tr.res);
     for (const h of hands) { drawHand(g, h, px, d, ink, first); first = false; }
+    if (lastHand2 && mode === 'demo') drawHand(g, lastHand2, px, d, ink, true);
+    for (const fn of HOOKS.draw) { try { fn(g, px, d, t, Wc, Hc); } catch (e) { console.error(e); } }
     // the knuckle centre's trail while a movement is being cut out
     if (lastHand) {
       const im = lastHand.image, cpt = px([(im[5][0] + im[9][0] + im[13][0] + im[17][0]) / 4, (im[5][1] + im[9][1] + im[13][1] + im[17][1]) / 4]);
@@ -1196,7 +1278,7 @@
       while (trail.length && t - trail[0][0] > (seg.on ? 3000 : 700)) trail.shift();
       trail.forEach(([tt, q], i) => { g.globalAlpha = (i + 1) / trail.length * (seg.on ? 0.9 : clamp(1 - (t - tt) / 700, 0, 1)); g.fillStyle = '#f2f2ef'; g.beginPath(); g.arc(q[0], q[1], 1.6 * d, 0, 6.283); g.fill(); });
       g.globalAlpha = 1;
-      if (knob.held || $('p-knob').classList.contains('on')) drawKnobRing(g, cpt, d, t);
+      if ((knob.held || $('p-knob').classList.contains('on')) && !HOOKS.knobBlock()) drawKnobRing(g, cpt, d, t);
     } else trail.length = 0;
     const sd = lastHand && lastHand.world ? sideOf(lastHand) : null;
     const sb = $('sideBox');
@@ -1446,7 +1528,7 @@
     for (const f of FILTERS) { const el = $(`v-flt-${f.id}`); if (el) el.innerHTML = `<big>${f.noise.toFixed(2)}</big><small>zaj · késés ${f.lag.toFixed(1)}</small>`; }
     for (const m of MAPPINGS) { const el = $(`v-map-${m.id}`); if (el) el.innerHTML = `<small>${Math.round(m.x)}, ${Math.round(m.y)}</small>`; }
     for (const r of ROLLS) { const el = $(`v-roll-${r.id}`); if (el) el.innerHTML = `<big>${(r.acc * 180 / Math.PI).toFixed(0)}°</big><small>összesen</small>`; }
-    for (const gm of GRIPS) { const el = $(`v-grip-${gm.id}`); if (el) { const on = lastF && (gm.id === cfg.knob.grip ? gripNow(lastF, CLASSIFIERS.find((c) => c.id === cfg.pose).last.label) : gm.test ? gm.test(lastF) : false); el.innerHTML = `<span class="lamp${on ? ' hot' : ''}"></span>`; } }
+    for (const gm of GRIPS) { const el = $(`v-grip-${gm.id}`); if (el) { const on = lastF && (gm.id === cfg.knob.grip ? gripNow(lastF, CLASSIFIERS.find((c) => c.id === cfg.pose).last.label) : gm.test ? gm.test(lastF) : gm.hand && lastHand ? gm.hand(lastHand, lastF) : false); el.innerHTML = `<span class="lamp${on ? ' hot' : ''}"></span>`; } }
     for (const m of MATCHERS) { const el = $(`v-match-${m.id}`); if (el) el.innerHTML = `<big>${esc(m.last ? (m.last.name === '?' ? '?' : m.last.name) : '—')}</big><small>${m.last && m.id !== 'dir' ? 'eltérés ' + m.last.d.toFixed(2) : ''}</small>`; }
     $('kVal').textContent = knob.shown == null ? Math.round(cfg.knob.value) : knob.shown;
     $('kAng').textContent = `${knob.ang.toFixed(0)}°`; $('kVel').textContent = `${knob.vel.toFixed(0)}°/s`; $('kHold').textContent = knob.held ? 'fogva' : knob.cand ? 'fog…' : '—';
@@ -1527,6 +1609,32 @@
     voc.draw.teach = n; renderVocStatic();
   });
   const sideTx = () => { $('bSide').textContent = cfg.side === 'flip' ? 'oldal: csere' : 'oldal: auto'; };
+  // the camera picture on / off: the video keeps running (the trackers read it), it is only not shown
+  const camUi = () => { $('stage').classList.toggle('nocam', !!cfg.hideCam); $('bCam').textContent = cfg.hideCam ? 'kép: rejtve' : 'kép: látszik'; $('fsCam').classList.toggle('off', !!cfg.hideCam); };
+  const camToggle = () => { cfg.hideCam = !cfg.hideCam; save(); camUi(); };
+  camUi(); $('bCam').addEventListener('click', camToggle); $('fsCam').addEventListener('click', camToggle);
+  // full screen: the real Fullscreen API on the stage where the browser allows it (Android Chrome), else the stage
+  // fixed over the whole viewport (iPhone Safari has no element full screen); the screen is kept awake meanwhile
+  let wakeLock = null;
+  const isFull = () => document.fullscreenElement === $('stage') || $('stage').classList.contains('max');
+  const fullUi = () => { $('bFull').textContent = isFull() ? '⛶ kilép' : '⛶ teljes'; };
+  async function enterFull() {
+    const st = $('stage');
+    try { if (st.requestFullscreen) await st.requestFullscreen({ navigationUI: 'hide' }); else throw new Error('no api'); }
+    catch (e) { st.classList.add('max'); }
+    try { if (navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { /* not granted: fine */ }
+    fullUi();
+  }
+  async function exitFull() {
+    $('stage').classList.remove('max');
+    if (document.fullscreenElement) try { await document.exitFullscreen(); } catch (e) { /* ignore */ }
+    if (wakeLock) { try { wakeLock.release(); } catch (e) { /* ignore */ } wakeLock = null; }
+    fullUi();
+  }
+  $('bFull').addEventListener('click', () => (isFull() ? exitFull() : enterFull()));
+  $('fsExit').addEventListener('click', exitFull);
+  document.addEventListener('fullscreenchange', fullUi);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('stage').classList.contains('max')) exitFull(); });
   sideTx(); $('bSide').addEventListener('click', () => { cfg.side = cfg.side === 'flip' ? 'auto' : 'flip'; sideTx(); save(); });
   const kUi = () => { $('kSensV').textContent = `${Number(cfg.knob.sens).toFixed(2)} / fok`; $('kAccV').textContent = cfg.knob.acc ? `${cfg.knob.acc}×` : 'ki'; };
   $('kSens').value = cfg.knob.sens; $('kAcc').value = cfg.knob.acc; $('kStep').value = String(cfg.knob.step); kUi();
@@ -1555,6 +1663,33 @@
   window.addEventListener('resize', () => { if (mode === 'idle') { drawScreen($('scr'), false); } });
 
   renderStatic(); setSeg(); drawScreen($('scr'), false);
-  window.__kezjelTester = { knob, ROLLS, motLog, seg, att, ATTS, voc, cfg: () => cfg };   // for the headless checks
-  if (location.hash === '#demo') startDemo();
+  // ---- the API the modules (and analyze.js, the headless checks) use
+  const pts21 = (a) => { const o = []; for (let i = 0; i < 63; i += 3) o.push([a[i], a[i + 1], a[i + 2]]); return o; };
+  const flat = (h) => h.map((p) => p.map((v) => +v.toFixed(4))).flat();
+  const api = {
+    K, S, T, mods, bus, C, HOOKS, cfg: () => cfg, save, W, H, INK, SIDE, GRIPS, CLASSIFIERS, CLICKS, ROLLS, knob, voc, seg, att, ATTS, motLog,
+    mode: () => mode, setMode: (m) => { mode = m; setSeg(); }, startDemo, stopAll, frame, synthHand, DEMOS, HOME, P: (dx, dy, dz) => at(HOME[0] + dx, HOME[1] + dy, HOME[2] + (dz || 0)),
+    lastHand: () => lastHand, lastHand2: () => lastHand2, lastF: () => lastF, sideOf, orientOf, fit, esc, clamp, d3, d2, sub, dot, cross, norm, knnVec, logMotion, vlog,
+    hideStart: () => { $('start').hidden = true; }, applyMirror, renderStatic,
+    // a recorded frame <-> a hand
+    toFrame: (t, h, h2) => h ? Object.assign({ t: Math.round(t), s: +(h.score || 1).toFixed(3), hd: h.handed === 'Left' ? 'L' : 'R', im: flat(h.image), w: flat(h.world) },
+      h2 ? { h2: { hd: h2.handed === 'Left' ? 'L' : 'R', im: flat(h2.image), w: flat(h2.world) } } : {}) : { t: Math.round(t), none: true },
+    fromFrame: (fr) => fr && !fr.none ? { hand: { image: pts21(fr.im), world: pts21(fr.w), score: fr.s, handed: fr.hd === 'L' ? 'Left' : 'Right' },
+      hand2: fr.h2 ? { image: pts21(fr.h2.im), world: pts21(fr.h2.w), score: 1, handed: fr.h2.hd === 'L' ? 'Left' : 'Right' } : null } : { hand: null, hand2: null },
+    // replay frames through every detector with nothing drawn; returns the bus events they raised
+    replay(frames, opts) {
+      opts = opts || {};
+      HEADLESS = true; const was = mode; mode = 'replay';
+      if (opts.settings) C.over.push(opts.settings);
+      if (opts.cfg) Object.assign(cfg, opts.cfg);
+      const out = [], off = bus.on((e) => { if (!e.key.startsWith('sys:')) out.push(e); });
+      try { for (const fr of frames) { const o = api.fromFrame(fr); vw = fr.vw || 640; vh = fr.vh || 480; frame(o.hand, fr.t, null, o.hand2); } }
+      finally { off(); if (opts.settings) C.over.pop(); HEADLESS = false; mode = was; }
+      return out;
+    },
+    setVideoSize: (w, h) => { vw = w; vh = h; },
+  };
+  window.__kezjelTester = api;
+  window.__kezjelReady = [];                               // modules register here; the hash runs after them
+  setTimeout(() => { if (location.hash === '#demo') startDemo(); for (const f of window.__kezjelReady) try { f(); } catch (e) { console.error(e); } }, 0);
 }
