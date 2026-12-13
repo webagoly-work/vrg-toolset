@@ -610,7 +610,18 @@ function ServerUrl($s) { 'http://localhost:' + $s.port + $(if ($s.open) { $s.ope
 # A web address in a browser. Windows may have no browser registered for http: Start-Process then fails
 # with 'Application not found' and the error closed the whole menu (2026-11-06). Fall back to the
 # portable Chrome in Full\tools\chrome. Returns $true when something opened.
+# Since Dev Night 2026-12-12 (Delta) every link goes through vrg-open first (launcher\vrg-open.js): the running VRG Asztal's
+# Boengeszo pane, else Opera GX, Zen, the system default. Exit 0 opened, 2 refused (credentials in the link), else not opened.
+function VrgOpen($target) {
+  $js = Join-Path $PSScriptRoot 'vrg-open.js'
+  if (-not (Test-Path -LiteralPath $js)) { return 1 }
+  $node = P '{node}'; if (-not (Test-Path -LiteralPath $node)) { $node = 'node' }
+  try { & { $ErrorActionPreference = 'Continue'; & $node $js $target *> $null }; return $LASTEXITCODE } catch { return 1 }
+}
 function OpenUrl($u) {
+  $code = VrgOpen $u
+  if ($code -eq 0) { return $true }
+  if ($code -eq 2) { return $false }
   try { Start-Process $u -ErrorAction Stop; return $true } catch { }
   $chrome = P '{full}\tools\chrome\chrome.exe'
   if (Test-Path -LiteralPath $chrome) {
@@ -680,6 +691,11 @@ function OpenTool($tool) {
     if ($x) { return Act $x }
     $b = $R.browsers | Where-Object { $_.key -eq $k } | Select-Object -First 1
     if (-not $b) { continue }
+    if ($b.vrgOpen) {                                   # the Asztal opens the page as its catalog app; else the vrg-open browsers
+      $code = VrgOpen $path
+      if ($code -eq 0) { return Ok (T $UI.opened @{ name = $tool.name }) }
+      $msg = Warn (T $UI.noBrowser @{ url = $path; path = $path }); continue
+    }
     if (-not $b.exe) { Start-Process -FilePath $path; return Ok (T $UI.opened @{ name = $tool.name }) }
     $exe = P $b.exe
     if (-not (Test-Path -LiteralPath $exe)) { $msg = Crit (T $UI.noBrowser @{ path = $exe }); continue }

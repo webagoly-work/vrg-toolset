@@ -100,7 +100,8 @@
     { "key": "1", "name": "Chrome", "exe": "{full}\\tools\\chrome\\chrome.exe", "args": ["--new-window"] },
     { "key": "2", "name": "Opera GX", "exe": "{full}\\programs\\opera-gx\\opera.exe" },
     { "key": "3", "name": "Zen", "exe": "{zen}" },
-    { "key": "4", "name": "Rendszer alapértelmezett", "exe": "" }
+    { "key": "4", "name": "Rendszer alapértelmezett", "exe": "" },
+    { "key": "5", "name": "VRG Asztal (vrg-open)", "vrgOpen": true }
   ],
 
   "repos": [
