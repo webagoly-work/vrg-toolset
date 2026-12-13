@@ -31,7 +31,10 @@
 //   Ripples (switch r): an event sends a ring out from where it landed (it lights the cells it crosses, it does not touch
 //   energy or life). Big events make big rings: a commit or a passed part a wide slow one, an edit a small one, a failure
 //   a red one; the sea stops them. Effects (switch e): a commit winds a golden spiral, a passed part sweeps a green wave,
-//   a start a blue one, a failure crumbles red. With all of them off the console is the bare chaos it started as. The file in focus (tools/living/outline.js) gets a blinking frame around its building.
+//   a start a blue one, a failure crumbles red.
+// Combo (switch m): each source's events build a streak that halves every 3 s; a fast streak swells its rings, and at
+//   5, 10, 20 and 40 it bursts in a chain of effects, each started by the last one's completion event. Limits kept
+//   whatever the switch: at most 4 effects of one source at once, every 2nd effect only in a fast streak. With all of them off the console is the bare chaos it started as. The file in focus (tools/living/outline.js) gets a blinking frame around its building.
 // Code as the seed (switch k, tools/living/seed.js): in the outline panel the hot file's own characters are an automaton's
 //   starting state; an edit dissolves the edited function, which regrows from the edited line and settles (terminal only;
 //   the phone, which never gets file text, lets the edited row's bar crumble and settle instead).
@@ -50,7 +53,7 @@
     ['4', 'life', '\u00e9let-mint\u00e1k', 'field'], ['5', 'walkers', 'v\u00e1ndorok', 'field'], ['6', 'channels', 'csatorn\u00e1k', 'field'],
     ['7', 'pulses', 'impulzusok', 'field'], ['8', 'sediment', '\u00fcled\u00e9k', 'field'], ['9', 'outline', 'v\u00e1zlat', 'screen'],
     ['0', 'captions', 'feliratok', 'screen'], ['s', 'seismo', 'szeizmogr\u00e1f', 'screen'], ['n', 'labels', 'nevek', 'screen'],
-    ['r', 'ripples', 'hull\u00e1mok', 'field'], ['e', 'effects', 'effektek', 'field'], ['k', 'seed', 'k\u00f3dmag', 'screen'],
+    ['r', 'ripples', 'hull\u00e1mok', 'field'], ['e', 'effects', 'effektek', 'field'], ['m', 'combo', 'komb\u00f3', 'field'], ['k', 'seed', 'k\u00f3dmag', 'screen'],
   ];
 
   // Braille rendering (terminal only): one character holds 2 x 4 cells, twice as fine as half-blocks across and down.
@@ -179,10 +182,22 @@
       { fx: 'fade', pattern: 'radial', reach: 4, speed: 0.6, dur: 5, amp: 0.5, rgb: [255, 90, 60] }] },
   };
 
+  // the combo: frames for the streak to halve, the burst levels, and the limits kept whatever the switch
+  const COMBO = { half: 30, burst: [5, 10, 20, 40], fastAt: 6, everyNth: 2, maxConcurrent: 4 };
+  // a combo burst: a ring, and on its completion a spiral, then (from the second level up) a wave, then a last ring
+  // - each starting the next through its completion event; higher levels go wider
+  function comboBurst(level, rgb) {
+    const w = 1 + level * 0.5, hot = [Math.min(255, rgb[0] + 60), Math.min(255, rgb[1] + 60), Math.min(255, rgb[2] + 60)];
+    const last = { fx: 'ring', pattern: 'radial', reach: 10 * w, speed: 1.4, dur: 1.5, amp: 0.8, rgb: hot };
+    const wave = { fx: 'glow', pattern: 'wave', reach: 7 * w, speed: 1.6, dur: 4, angle: 45, amp: 0.5, rgb, then: last };
+    const spiral = { fx: 'glow', pattern: 'spiral', reach: 6 * w, speed: 1.2, dur: 4, pitch: 9, amp: 0.6, rgb: hot, then: level ? wave : null };
+    return { fx: 'fade', pattern: 'radial', reach: 4 * w, speed: 1, dur: 3, amp: 0.9, rgb: hot, then: spiral };
+  }
+
   function createField(w, h, rnd) {
     rnd = rnd || Math.random;
     const f = { W: 0, H: 0, slots: [], map: null, islands: [] };
-    const feat = { terrain: true, signs: true, life: true, walkers: true, channels: true, pulses: true, sediment: true, ripples: true, effects: true };
+    const feat = { terrain: true, signs: true, life: true, walkers: true, channels: true, pulses: true, sediment: true, ripples: true, effects: true, combo: true };
     let chanCells = [];
     let S, E, Scar, R, G, B, Live, O, S2, E2, R2, G2, B2, L2, O2;
     let Cond, Fert, Die, Leak, Base, Wall;
@@ -322,8 +337,8 @@
       if (id === 'walkers' && !on) { walkers.length = 0; Trail.fill(0); walkAt = null; }
       if (id === 'pulses' && !on) pulses.length = 0;
       if (id === 'sediment' && !on) Sed.fill(0);
-      if ((id === 'ripples' || id === 'effects') && !on) {
-        for (let k = runs.length - 1; k >= 0; k--) if ((runs[k].tag === 'ripple') === (id === 'ripples')) runs.splice(k, 1);
+      if ((id === 'ripples' || id === 'effects' || id === 'combo') && !on) {
+        for (let k = runs.length - 1; k >= 0; k--) { const t = runs[k].tag; if (id === 'ripples' ? t === 'ripple' : id === 'combo' ? t === 'combo' : t !== 'ripple' && t !== 'combo') runs.splice(k, 1); }
         Fx.fill(0); fxLit = []; fxStep(false);
       }
     };
@@ -420,12 +435,25 @@
       for (const [dx, dy] of SHAPE[shape]) touch(cx + dx, cy + dy, en, spore, sc);
       if (life) plantLife(cx, cy, life);
       if (feat.walkers) walkTo(lane, cx, cy, [lr, lg, lb]);
-      if (feat.ripples) {
+      // the combo streak (idea from power-mode's combo counter, own code): every event adds 1, the streak halves every
+      // COMBO.half frames without one. The limits hold whatever the switch: at most maxConcurrent effects of one source
+      // run at once, and in a fast streak only every everyNth event plays its effect.
+      const was = comboOf(lane);
+      lane.combo = was + 1; lane.comboAt = frame; lane.comboN = (lane.comboN || 0) + 1;
+      const mine = runs.reduce((n, r) => n + (r.lane === lane && !r.chain ? 1 : 0), 0);
+      const quiet = mine >= COMBO.maxConcurrent || (lane.combo >= COMBO.fastAt && lane.comboN % COMBO.everyNth !== 0);
+      const boost = feat.combo ? 1 + Math.min(0.6, Math.log2(lane.combo) / 8) : 1;
+      if (feat.combo) {
+        const lvl = COMBO.burst.findIndex((m) => was < m && lane.combo >= m);
+        if (lvl >= 0) f.play(comboBurst(lvl, [lr, lg, lb]), cx, cy, 'combo', lane);
+      }
+      if (quiet) { /* the sign and the energy above still land */ }
+      else if (feat.ripples) {
         const big = RIPPLE[kind] || RIPPLE.tool;
         const rgb = kind === 'fail' || kind === 'error' ? [230, 50, 40] : kind === 'commit' || kind === 'pass' ? [240, 230, 170] : [lr, lg, lb];
-        f.play({ fx: 'ring', pattern: 'radial', speed: RIP_SPEED, dur: 2 / RIP_SPEED, reach: big[0] * RIP_SPEED, life: big[0], amp: big[1], rgb }, cx, cy, 'ripple');
+        f.play({ fx: 'ring', pattern: 'radial', speed: RIP_SPEED, dur: 2 / RIP_SPEED, reach: big[0] * RIP_SPEED, life: big[0], amp: Math.min(1, big[1] * boost), rgb }, cx, cy, 'ripple', lane);
       }
-      if (feat.effects && FX_KIND[kind]) f.play(FX_KIND[kind], cx, cy, kind);
+      if (!quiet && feat.effects && FX_KIND[kind]) f.play(FX_KIND[kind], cx, cy, kind, lane);
       if (feat.pulses && kind === 'edit' && pos && typeof pos === 'object' && pos.f != null && f.map) pulseFrom(pos);
     };
 
@@ -440,22 +468,40 @@
       cmd: [10, 0.3], spawn: [12, 0.35], tool: [7, 0.22], text: [7, 0.2], read: [5, 0.15], think: [4, 0.12], wait: [6, 0.15] };
     const RIP_SPEED = 0.8;                      // cells a frame
     const MAX_RUNS = 48, MAX_RIPPLES = 24;
-    f.play = function (spec, x, y, tag) {
+    f.play = function (spec, x, y, tag, lane) {
       const leaves = [], len = fxCompile(spec, 0, leaves);
       if (!leaves.length && !len) return null;
-      const r = { x, y, t: 0, len, leaves, tag: tag || '', spec };
+      const r = { x, y, t: 0, len, leaves, tag: tag || '', spec, lane: lane || null, depth: 0 };
       runs.push(r);
       if (tag === 'ripple') { const rp = runs.filter((q) => q.tag === 'ripple'); if (rp.length > MAX_RIPPLES) runs.splice(runs.indexOf(rp[0]), 1); }
       if (runs.length > MAX_RUNS) runs.splice(0, runs.length - MAX_RUNS);
       return r;
     };
+    // chains: a run that ends fires its completion event (f.onFxDone listeners); a spec with then starts the next
+    // effect from it - a spec (same place), or a function (run) -> spec or { spec, x, y } - at most CHAIN_MAX deep
+    const CHAIN_MAX = 8, doneFns = [];
+    f.onFxDone = (fn) => { doneFns.push(fn); };
+    function fxDone(list) {
+      for (const r of list) {
+        for (const fn of doneFns) fn(r);
+        let nx = r.spec && r.spec.then;
+        if (typeof nx === 'function') nx = nx(r);
+        if (!nx || r.depth >= CHAIN_MAX) continue;
+        const o = nx.spec ? nx : { spec: nx };
+        if (!feat.effects && r.tag !== 'ripple' && r.tag !== 'combo') continue;
+        if (r.tag === 'combo' && !feat.combo) continue;
+        const q = f.play(o.spec, o.x == null ? r.x : Math.max(0, Math.min(f.W - 1, o.x)), o.y == null ? r.y : Math.max(0, Math.min(f.H - 1, o.y)), r.tag, r.lane);
+        if (q) { q.depth = r.depth + 1; q.chain = true; }
+      }
+    }
     function fxStep(advance) {
       for (const i of fxLit) Fx[i] = 0;
       fxLit = [];
+      const done = [];
       const W = f.W, H = f.H;
       for (let k = runs.length - 1; k >= 0; k--) {
         const r = runs[k];
-        if (advance !== false && ++r.t > r.len) { runs.splice(k, 1); continue; }
+        if (advance !== false && ++r.t > r.len) { runs.splice(k, 1); done.push(r); continue; }
         for (const lf of r.leaves) {
           const lt = r.t - 1 - lf.at; if (lt < 0 || lt >= lf.len) continue;     // the leaf's own frame, 0 on its first
           const a0 = lf.amp * Math.pow(1 - lt / lf.len, 1.5); if (a0 < 0.01) continue;
@@ -471,8 +517,12 @@
           }
         }
       }
+      if (done.length) fxDone(done);
     }
     f.runs = () => runs;
+    // a source's streak now (decayed to this frame), 0 below the first burst level
+    f.combo = (lane) => { const c = comboOf(lane); return c >= COMBO.burst[0] ? c : 0; };
+    function comboOf(lane) { return lane && lane.combo ? lane.combo * Math.pow(0.5, (frame - (lane.comboAt || 0)) / COMBO.half) : 0; }
     f.ripples = () => runs.filter((r) => r.tag === 'ripple');
     f.rippleAt = (i) => Fx[i];
     f.fxAt = (i) => Fx[i];
@@ -716,5 +766,5 @@
     };
   }
 
-  return { FX_PATTERN, FX_SHADE, FX_KIND, fxCompile, TOGGLES, brailleCell, createReader, KIND_HU, SIGN, SEISMO, createField, hash, hsv, KIND, N_STATES, MAX_SLOTS, RAMP, LEGEND, GROUND, GROUND_NAMES, LIFE_RGB };
+  return { COMBO, comboBurst, FX_PATTERN, FX_SHADE, FX_KIND, fxCompile, TOGGLES, brailleCell, createReader, KIND_HU, SIGN, SEISMO, createField, hash, hsv, KIND, N_STATES, MAX_SLOTS, RAMP, LEGEND, GROUND, GROUND_NAMES, LIFE_RGB };
 }));

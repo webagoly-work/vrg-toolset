@@ -22,8 +22,9 @@
 //                                                  no terminal picture, --no-labels: no source names, --token <t>,
 //                                                  --bind 127.0.0.1: this PC only, for a tunnel; docs/living/PHONE-STREAM.md)
 //   options: --window 120 (minutes a transcript stays watched), --repo <path> (extra repos), --fps 10, --ascii, --braille (key b), --gource <file> / --gource-export <file> (Gource log),
-//            --off map,terrain,signs,life,walkers,channels,pulses,sediment,outline,captions,seismo,labels (start with
-//            these switched off; keys 1-9, 0, s, n switch them while it runs, the footer's switches row shows them),
+//            --off map,terrain,signs,life,walkers,channels,pulses,sediment,outline,captions,seismo,labels,ripples,effects,combo,seed
+//            (start with these switched off; keys 1-9, 0, s, n, r, e, m, k switch them while it runs, the footer's switches
+//            row shows them; g cycles the code seed's rendering),
 //            --record [file] (every frame into a recording; a name ending in .gz is compressed, --record-max 300 MB;
 //            without a name: <Full>\night\living\<date>_<time>.rec.gz), --play [file] (replay one, by default the newest
 //            there: space pause, + / - speed, r from the start, q quit; --speed 4 to start faster; with --serve the
@@ -501,13 +502,15 @@ function footerRows(cols) {
   for (const l of ls) {
     const age = t - l.last; const mood = age < 90000 ? 'alive' : age < 600000 ? 'quiet' : 'still';
     const meter = l.ctx ? `ctx ${kfmt(l.ctx)}  out ${kfmt(l.out)}` : '';
+    const cb = field && !HEADLESS && featOn('combo') ? Math.round(field.combo(l)) : 0;      // the streak (switch m)
     const up = l.first ? 'up ' + ago(t - l.first) : '';
     const spot = String(l.lastSpot || '').replace(/\s+/g, ' ').split(/[\\/]/).pop().slice(0, 28);
-    const plain = `${l.label.slice(0, 26).padEnd(26)} ${mood.padEnd(5)} ${ago(age).padStart(5)}  ${(l.lastKind || '-').padEnd(6)} ${meter.padEnd(20)} ${up.padEnd(9)} ${spot}`;
-    if (ASCII) { rows.push(('# ' + plain).slice(0, cols)); continue; }
+    const combo = cb ? 'komb\u00f3 x' + cb + ' ' : '';
+    const plain = `${l.label.slice(0, 26).padEnd(26)} ${mood.padEnd(5)} ${ago(age).padStart(5)}  ${(l.lastKind || '-').padEnd(6)} ${meter.padEnd(20)} ${up.padEnd(9)} ${combo}${spot}`;
+    if (ASCII) { rows.push(('# ' + plain).normalize('NFD').replace(/[\u0300-\u036f]/g, '').slice(0, cols)); continue; }
     const [r, g, b] = hsv(l.hue, 0.75, 1); const mc = mood === 'alive' ? '32' : mood === 'quiet' ? '33' : '31';
     rows.push((`\x1b[38;2;${r};${g};${b}m\u25a0\x1b[0m ${l.label.slice(0, 26).padEnd(26)} \x1b[${mc}m${mood.padEnd(5)} ${ago(age).padStart(5)}\x1b[0m  ` +
-      `${(l.lastKind || '-').padEnd(6)} \x1b[2m${meter.padEnd(20)} ${up.padEnd(9)} ${spot}\x1b[0m`));
+      `${(l.lastKind || '-').padEnd(6)} \x1b[2m${meter.padEnd(20)} ${up.padEnd(9)}\x1b[0m ${combo ? `\x1b[1;38;2;${r};${g};${b}m${combo}\x1b[0m` : ''}\x1b[2m${spot}\x1b[0m`));
   }
   while (rows.length < FOOT) rows.push('');
   return rows;

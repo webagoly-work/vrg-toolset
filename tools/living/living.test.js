@@ -561,3 +561,63 @@ test('effects: frame() is the cells plus one pass over the lit ones, the same as
   assert.equal(f.runs().length, 0, 'every run ends');
   assert.ok(Core.TOGGLES.some((x) => x[0] === 'e' && x[1] === 'effects' && x[3] === 'field'), 'switch e, a field switch (the phone gets it)');
 });
+
+// ---- LIVING-CODE: combos and chains ----
+test('combo: a streak per source that builds, halves without events, and bursts in a chain of completion events', () => {
+  const f = Core.createField(80, 50, rng(15));
+  const a = { last: 1, hue: 10 }, b = { last: 2, hue: 200 };
+  const done = []; f.onFxDone((r) => done.push(r));
+  const played = []; const play = f.play; f.play = (...x) => { played.push(x[3]); return play(...x); };
+  for (let k = 0; k < 12; k++) f.inject(a, 'read', 4242);
+  f.inject(b, 'read', 99);
+  assert.ok(f.combo(a) >= 11.9 && f.combo(b) === 0, 'per source: ' + f.combo(a) + ' / ' + f.combo(b));
+  assert.equal(played.filter((t) => t === 'combo').length, 2, 'bursts at 5 and 10');
+  for (let k = 0; k < Core.COMBO.half; k++) f.step();
+  assert.ok(Math.abs(f.combo(a) - 6) < 0.2, 'halved after ' + Core.COMBO.half + ' quiet frames: ' + f.combo(a));
+  for (let k = 0; k < 400 && f.runs().length; k++) f.step();
+  const chain = done.filter((r) => r.tag === 'combo');
+  assert.ok(chain.some((r) => r.depth === 3), 'the level-2 burst ran fade > spiral > wave > ring: ' + chain.map((r) => r.depth));
+  assert.ok(chain.filter((r) => r.depth > 0).every((r) => r.chain), 'each next one started by a completion');
+  assert.equal(f.runs().length, 0, 'and the chain ends');
+});
+
+test('combo limits: at most maxConcurrent effects of a source at once, every Nth in a fast streak; switch m', () => {
+  const f = Core.createField(80, 50, rng(16));
+  const a = { last: 1, hue: 10 };
+  for (let k = 0; k < 20; k++) f.inject(a, 'commit', 4242);
+  const mine = f.runs().filter((r) => r.lane === a && (r.tag === 'ripple' || r.tag === 'commit')).length;
+  assert.ok(mine <= Core.COMBO.maxConcurrent, 'maxConcurrent: ' + mine);
+  const g = Core.createField(80, 50, rng(17));
+  const c = { last: 1, hue: 50 }; let rip = 0;
+  const play = g.play; g.play = (...x) => { if (x[3] === 'ripple') rip++; return play(...x); };
+  for (let k = 0; k < 40; k++) { g.inject(c, 'read', 777); for (let j = 0; j < 3; j++) g.step(); }
+  assert.ok(rip >= 15 && rip <= 30, 'a fast streak plays every 2nd ripple: ' + rip + ' of 40');
+  g.setFeature('combo', false);
+  assert.equal(g.runs().filter((r) => r.tag === 'combo').length, 0, 'off: the bursts go at once');
+  const before = rip; let bursts = 0; g.play = (...x) => { if (x[3] === 'combo') bursts++; return play(...x); };
+  for (let k = 0; k < 30; k++) g.inject(c, 'read', 777);
+  assert.equal(bursts, 0, 'off: no bursts'); assert.ok(g.combo(c) > 10, 'the streak still counts (the limits need it)');
+  assert.ok(Core.TOGGLES.some((x) => x[0] === 'm' && x[1] === 'combo') && before > 0);
+});
+
+test('prompt combo: the streak builds with fast keys, bursts at 10 / 20 / 40 inside maxParts, everyNth, switch combo', { skip: !hasPs && 'no Windows PowerShell here' }, () => {
+  const ps = [
+    "$env:VRG_FX_NOBIND = '1'; . '" + path.join(__dirname, 'vrg-prompt.ps1') + "'",
+    "$w = New-Object System.Collections.ArrayList; $global:VrgFx.Out = { param($s) [void]$w.Add($s) }; $global:VrgFx.Sleep = $false",
+    "$global:VrgFx.Settings = '" + path.join(os.tmpdir(), 'vrg-fx-combo-test.json').replace(/'/g, "''") + "'",
+    "$global:VrgFx.Fake = @{ text = 'abc'; cursor = 3; col = 7; row = 2; width = 80 }",
+    "$global:VrgFx.Limits.fastMs = 10; $mx = 0; for ($i = 0; $i -lt 60; $i++) { Invoke-VrgFxType -Dt 80; $mx = [Math]::Max($mx, $global:VrgFx.Parts.Count) }",
+    "'combo=' + [int]$global:VrgFx.Combo + ' bursts=' + $global:VrgFx.Bursts + ' maxparts=' + $mx",
+    "Invoke-VrgFxType -Dt 60000; 'reset=' + [Math]::Round($global:VrgFx.Combo, 2)",
+    "$global:VrgFx.Limits.fastMs = 100; $global:VrgFx.Limits.everyNth = 3; $global:VrgFx.KeyN = 0; $w.Clear(); for ($i = 0; $i -lt 9; $i++) { Invoke-VrgFxType -Dt 50 }; 'nth=' + $w.Count",
+    "$global:VrgFx.Limits.fastMs = 10; vrgfx off combo | Out-Null; $global:VrgFx.Combo = 0; $b0 = $global:VrgFx.Bursts; for ($i = 0; $i -lt 30; $i++) { Invoke-VrgFxType -Dt 80 }; 'off=' + ($global:VrgFx.Bursts - $b0) + ' parts=' + $global:VrgFx.Parts.Count",
+  ].join('; ');
+  const r = spawnSync('powershell.exe', ['-NoProfile', '-Command', ps], { encoding: 'utf8', timeout: 60000 });
+  const o = r.stdout + r.stderr;
+  const m = /combo=(\d+) bursts=(\d+) maxparts=(\d+)/.exec(o); assert.ok(m, o);
+  assert.ok(+m[1] >= 20 && +m[2] === 2 && +m[3] <= 80, 'streak, bursts at 10 and 20, inside maxParts\n' + o);
+  assert.match(o, /reset=1(\s|$)/, 'a long pause: the streak starts over\n' + o);
+  assert.match(o, /nth=3\b/, 'fast keys: every 3rd draws\n' + o);
+  const off = /off=(\d+) parts=(\d+)/.exec(o); assert.ok(off && +off[1] === 0 && +off[2] <= 14, 'off: no bursts, two sparks a key\n' + o);
+  assert.ok(!/[^\x00-\x7f]/.test(fs.readFileSync(path.join(__dirname, 'vrg-prompt.ps1'), 'utf8')), 'still ASCII');
+});

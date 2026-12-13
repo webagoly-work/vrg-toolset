@@ -198,7 +198,8 @@ function drawFoot() {
     const [r, g, b] = l.hue == null ? [90, 90, 90] : LivingCore.hsv(l.hue, 0.75, 1);   // grey: no column yet
     const meter = l.ctx ? ' &middot; ctx ' + kfmt(l.ctx) + ' &middot; out ' + kfmt(l.out) : '';
     return '<div class="row"><span class="sw" style="background:rgb(' + r + ',' + g + ',' + b + ')"></span>' + esc(l.label || l.id) +
-      ' <span class="' + mood + '">' + mood + ' ' + ago(age) + '</span> ' + esc(l.kind || '') + meter + '</div>';
+      ' <span class="' + mood + '">' + mood + ' ' + ago(age) + '</span> ' + esc(l.kind || '') + meter +
+      (field.feature('combo') && field.combo(l) ? ' <b>komb\u00f3 x' + Math.round(field.combo(l)) + '</b>' : '') + '</div>';
   }).join('');
 }
 

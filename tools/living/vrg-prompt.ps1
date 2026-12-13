@@ -7,7 +7,7 @@
 #
 # Every effect is a switch:  vrgfx            the list, on or off
 #                            vrgfx off tab,enter / vrgfx on all
-#                            vrgfx limit trailMin=4 (restMs, maxParts, fastMs: see Limits below)
+#                            vrgfx limit trailMin=4 (restMs, maxParts, fastMs, everyNth, comboMs: see Limits below)
 #                            vrgfx glyphs braille|dots   (braille needs a font that has it: Windows Terminal's Cascadia does)
 #                            vrgfx demo       plays each effect on a sample line (undo/paste: Ctrl+z, Ctrl+y, Ctrl+v)
 #                            vrgfx install / vrgfx uninstall   the line in your profiles (prompt-profile.ps1)
@@ -35,6 +35,7 @@ $global:VrgFxEffects = [ordered]@{
   move   = 'ugras (Home, End, Ctrl+nyil): csovat huz'
   enter  = 'Enter: ustokos indul'
   undo   = 'visszavonas, beillesztes (Ctrl+z, Ctrl+y, Ctrl+v): a por visszaall betuve'
+  combo  = 'kombo: gyors gepelesnel tobb szikra, 10 / 20 / 40-nel kitores'
 }
 
 $global:VrgFx = @{
@@ -43,8 +44,11 @@ $global:VrgFx = @{
   Drawn = @{}; DrawnRow = -1; Hue = 200.0; Rnd = New-Object System.Random
   Settings = Join-Path $env:USERPROFILE '.vrg-prompt-fx.json'
   # limits (idea from Kitty's cursor_trail and vscode-power-mode): a trail only for a jump of trailMin cells or more and
-  # not again within restMs; at most maxParts sparks alive; fast typing (keys closer than fastMs) sparks every 2nd key
-  Limits = @{ trailMin = 4; restMs = 150; maxParts = 80; fastMs = 60 }; LastTrail = [DateTime]::MinValue; LastKey = [DateTime]::MinValue; KeyN = 0
+  # not again within restMs; at most maxParts sparks alive; fast typing (keys closer than fastMs) sparks every everyNth key.
+  # The combo streak (effect combo): every key adds 1, the streak halves every comboMs; it adds sparks and bursts at
+  # 10, 20 and 40, inside the same limits.
+  Limits = @{ trailMin = 4; restMs = 150; maxParts = 80; fastMs = 60; everyNth = 2; comboMs = 1500 }; LastTrail = [DateTime]::MinValue; LastKey = [DateTime]::MinValue; KeyN = 0
+  Combo = 0.0; Bursts = 0
   Orig = $keepOrig; Bound = $keepBound; Out = $null; Fake = $null; Rerender = $null; Sleep = $true
 }
 # braille needs a UTF-8 console: Windows PowerShell writes in the OEM code page (852 here), which has no braille, so
@@ -179,17 +183,33 @@ function global:Invoke-VrgFxRerender {
 }
 
 # ---------------------------------------------------------------- the effects
-function global:Invoke-VrgFxType {
+# -Dt: the milliseconds since the last key (tests; by default the clock's)
+function global:Invoke-VrgFxType([double]$Dt = -1) {
   if (-not (Test-VrgFx 'type')) { return }
-  $now = [DateTime]::UtcNow; $fast = ($now - $global:VrgFx.LastKey).TotalMilliseconds -lt $global:VrgFx.Limits.fastMs; $global:VrgFx.LastKey = $now
+  $now = [DateTime]::UtcNow; $dt = $(if ($Dt -ge 0) { $Dt } else { ($now - $global:VrgFx.LastKey).TotalMilliseconds }); $global:VrgFx.LastKey = $now
+  $fast = $dt -lt $global:VrgFx.Limits.fastMs
   $global:VrgFx.KeyN++
-  if ($fast -and ($global:VrgFx.KeyN % 2) -and -not $global:VrgFx.Fake) { return }
+  # the streak counts every key, also the ones the limit below leaves dark
+  $was = $global:VrgFx.Combo
+  $global:VrgFx.Combo = $was * [Math]::Pow(0.5, $dt / [Math]::Max(1, $global:VrgFx.Limits.comboMs)) + 1
+  $nth = [Math]::Max(1, $global:VrgFx.Limits.everyNth)
+  if ($fast -and ($global:VrgFx.KeyN % $nth) -and ($Dt -ge 0 -or -not $global:VrgFx.Fake)) { return }
   $line = Get-VrgFxLine
   if (-not $line.ok) { return }
   $R = $global:VrgFx.Rnd
   $global:VrgFx.Hue = ($global:VrgFx.Hue + 9) % 360
   $x0 = 2 * ($line.endCol + 2)
-  for ($i = 0; $i -lt 2; $i++) {
+  $n = 2; $c = $global:VrgFx.Combo
+  if (Test-VrgFx 'combo') {
+    $n += [int][Math]::Min(4, [Math]::Floor($c / 6))
+    foreach ($m in 10, 20, 40) {
+      if ($was -lt $m -and $c -ge $m) {                  # a burst: a fan of bright sparks, as far as maxParts lets it
+        $global:VrgFx.Bursts++; $global:VrgFx.Hue = ($global:VrgFx.Hue + 120) % 360
+        for ($i = 0; $i -lt 6 + $m / 4; $i++) { Add-VrgFxPart ($x0 + $R.Next(0, 3)) ($R.NextDouble() * 3.9) (0.4 + $R.NextDouble() * 2.6) (($R.NextDouble() - 0.5) * 2.4) $R.Next(6, 11) ($global:VrgFx.Hue + $R.Next(-40, 41)) 0.9 }
+      }
+    }
+  }
+  for ($i = 0; $i -lt $n; $i++) {
     Add-VrgFxPart ($x0 + $R.Next(0, 2)) ($R.NextDouble() * 3.9) (0.7 + $R.NextDouble() * 1.8) (($R.NextDouble() - 0.5) * 1.2) $R.Next(4, 7) ($global:VrgFx.Hue + $R.Next(-25, 26)) 0.7
   }
   Step-VrgFxParts $line.width
