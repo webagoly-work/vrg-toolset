@@ -1261,7 +1261,33 @@ run.inner = {
   url: u => { if (!innerOn()) return false; ipc.emit(win, 'desktop', 'link', { url: u }); return true; },
   doc: p => { if (!innerOn()) return false; const id = appForFile(p); if (!id) return false; ipc.emit(win, 'desktop', 'item', { id }); return true; },
 };
-ipc.register('desktop', 'cover', { on: types.bool }, async ({ on }) => { if (on) views.hideAll('cover'); else views.showAll('cover'); return {}; });
+// the link door (Dev Night 2026-12-12, Delta): `vrg-open <url>` (launcher/vrg-open.js) reaches the running Asztal through a token-guarded
+// 127.0.0.1 endpoint (lib/opendoor.js; port + token in <userDir>/open-door.json). A URL lands as a new, focused tab of the Böngésző pane
+// (Tiszta link applied, a credentials link refused by search.decide); an HTML page opens as its catalog app. With web.inner off, or a
+// page that is no app, the answer tells vrg-open to fall back to an outside browser. Never started in a selftest.
+const focusWin = () => { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } };
+const openDoor = require('./lib/opendoor.js').createOpenDoor({
+  http: require('http'), fs: require('fs'), crypto: require('crypto'), log,
+  file: path.join(paths.userDir(), require('./lib/opendoor.js').DOOR_FILE),
+  onOpen: async ({ kind, value }) => {
+    if (!innerOn()) return { ok: false, err: 'inner-off', hu: 'A belső böngésző ki van kapcsolva (web.inner).' };
+    if (kind === 'url') {
+      const d = search.decide(value, { servers: webServers() });
+      if (!d.url) return { ok: false, err: 'credentials', hu: d.hu || 'Üres cím.' };
+      focusWin(); ipc.emit(win, 'desktop', 'link', { url: d.url });
+      return { opened: 'pane', url: d.url };
+    }
+    if (kind === 'file') {
+      const id = appForFile(value);
+      if (!id) return { ok: false, err: 'not-app', hu: 'Ez az oldal nem a katalógus alkalmazása.' };
+      focusWin(); ipc.emit(win, 'desktop', 'item', { id });
+      return { opened: 'app', id };
+    }
+    return { ok: false, err: 'not-found', hu: 'Nincs ilyen lapcsoport.' };
+  },
+});
+app.on('will-quit', () => openDoor.stop());
+ipc.register('desktop', 'cover',{ on: types.bool }, async ({ on }) => { if (on) views.hideAll('cover'); else views.showAll('cover'); return {}; });
 
 // double Tab (configurable in config/keymap.json: desktopToggleKey, desktopToggleMs). The frame page watches its own keys (it knows the
 // focused element before Tab moves it, page/desk.js); every other webContents (web tabs, in-shell apps, the Kezdőlap) is watched here,
@@ -1336,6 +1362,7 @@ app.whenReady().then(async () => {
   framePerms.install(session.defaultSession);
   createWindow();
   setupShell();
+  if (!SELFTEST) openDoor.start().catch(e => log('open door', e.message));   // vrg-open's way in (lib/opendoor.js)
   await ports.pollPorts();
   pollTimer = setInterval(ports.pollPorts, 4000);
   setTimeout(() => phoneAutoStart().catch(e => log('phone auto', e.message)), 3000);   // WP-49: after the window, never in a selftest
