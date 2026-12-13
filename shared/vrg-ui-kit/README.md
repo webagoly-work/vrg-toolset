@@ -131,6 +131,8 @@ the second input.
 | Mélyvíz | `melyviz` | `shared/melyviz.css` mapped onto kit tokens: slate-water ground, square corners, no shadows, Bahnschrift / Cascadia first. Dev-side apps opt in per app, as they do today with `html.mv`. |
 | Grafit | `grafit` | Blackish neutral greys, soft white ink, white phosphor accent, desaturated status colours, grey heat ramp, mono titles; frames, rules and indicators as a fine dot matrix (`--vk-frame: dots`). Opt-in: `--themes dark,grafit` plus the `dotmatrix` component. |
 | Technikus | `technician` | The Technician Pack look (`docs/technician-pack/UI-BRIEF.md` §3): every colour role computed from two slider colours + intensity, hairlines, square corners, two cut corners, transitions capped at 200 ms. Opt-in: `--themes dark,technician` **plus the `tp-theme` component** (the engine); add `hexnav` / `ladder` for the honeycomb and the rung ladder. |
+| Gép | `machine` | The surveillance AI's point of view from *Person of Interest*: CCTV near-black, faintly cold greys; "you" (selection, focus) is the admin's yellow box, an error the threat's red box, activity a pale scan cyan, warnings orange so they never read as the admin; frames as corner brackets (`--vk-frame: brackets`), mono wide titles, square corners, no shadows. Opt-in: `--themes dark,machine` plus the `scanframe` component. |
+| Mesa | `mesa` | A mash-up of Westworld's control-room tablets (blue-black glass, thin wide capitals, hairlines, a running cyan, 18 px glass blur), Gép (admin yellow for "you", lit corner brackets on selection and focus) and Technikus (flat-top hexagons, chamfer ticks on the corners: `--vk-frame: cut`). Opt-in: `--themes dark,mesa` plus `scanframe`; add `hexnav` for the honeycomb and `hexradar` for the attribute matrix. |
 
 **Grafit and the dot matrix (2026-11-24).** A calm, low-clutter dark look (in the manner of Claude's and Obsidian's dark
 themes) crossed with a modern black-and-white terminal. `tokens/theme-grafit.css` is hand-written; it also sets the
@@ -153,6 +155,18 @@ light variant. A page that ships the theme file alone gets those fixed greys and
 included) and sets `data-tp-mode` / `data-tp-motion` (`reduced` drops every `--vk-dur-*` to 1 ms, as the OS switch
 does). The stored form is the `vrg-tp-theme` v1 file (`parse` / `serialize`; a newer version is read-only). First user:
 `ServiceKit/launcher/core.html` (`hexnav tp-theme readout toast --themes dark,technician`).
+
+**Gép and Mesa (2026-12-13).** Two hand-written dark looks from two series, as working looks, not replicas of any screen.
+`components/scanframe.css` (family 14, gallery section 14) draws their frames from the new base tokens
+`--vk-bracket-len`, `--vk-bracket-w`, `--vk-bracket`, `--vk-bracket-lit` and `--vk-scanline`: `.vk-bracket` (four
+corner brackets on any box; `data-bracket="known|admin|threat|asset"`, `data-label` hangs a POV tag), `.vk-scan`
+(scan-line wells) and `.vk-pov` (mono overlay captions). Under Gép the brackets go on `.vk-panel`, `.vk-card` and
+`.vk-tile` by themselves (idle "known", selected or floating lit, running activity, error crit); under Mesa those get
+chamfer ticks on two corners, a hexagon pip before the title and lit brackets on selection and keyboard focus.
+`.vk-noframe` opts one element out. `components/hexradar` is the attribute matrix (`VK.hexradar.mount(el, {label,
+max, axes, ref})`): six spokes make a flat-top hexagon that sits with `hexnav`; every value is in the `aria-label`.
+Both themes pass the contrast check (72 pairs, lowest 4.06:1 Gép, 4.05:1 Mesa). Not yet in `tools/kotlin-tokens.js`
+(VRG Mobile) nor in the Asztal's `ui.look`.
 
 **Mélyvíz mapping (decision 3A).** `shared/melyviz.css` stays the one source. `tokens/theme-melyviz.css` is
 **generated** from it by `tokens/melyviz-map.js`, and `node tools/melyviz-sync.js` now writes it along with the app

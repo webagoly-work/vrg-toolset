@@ -13,6 +13,8 @@
 <link rel="stylesheet" href="tokens/theme-melyviz.css">
 <link rel="stylesheet" href="tokens/theme-grafit.css">
 <link rel="stylesheet" href="tokens/theme-technician.css">
+<link rel="stylesheet" href="tokens/theme-machine.css">
+<link rel="stylesheet" href="tokens/theme-mesa.css">
 <link rel="stylesheet" href="tokens/density.css">
 <link rel="stylesheet" href="components/base.css">
 <link rel="stylesheet" href="components/button.css">
@@ -71,6 +73,8 @@
 <link rel="stylesheet" href="components/dotmatrix.css">
 <link rel="stylesheet" href="components/hexnav.css">
 <link rel="stylesheet" href="components/ladder.css">
+<link rel="stylesheet" href="components/scanframe.css">
+<link rel="stylesheet" href="components/hexradar.css">
 <link rel="stylesheet" href="gallery/gallery.css">
 </head>
 <body>
@@ -89,6 +93,8 @@
       <button class="vk-btn vk-btn--sm" role="radio" aria-checked="false" data-v="melyviz">Mélyvíz</button>
       <button class="vk-btn vk-btn--sm" role="radio" aria-checked="false" data-v="grafit">Grafit</button>
       <button class="vk-btn vk-btn--sm" role="radio" aria-checked="false" data-v="technician">Technikus</button>
+      <button class="vk-btn vk-btn--sm" role="radio" aria-checked="false" data-v="machine">Gép</button>
+      <button class="vk-btn vk-btn--sm" role="radio" aria-checked="false" data-v="mesa">Mesa</button>
     </div>
     <span class="vk-label" id="g-dens-l">Sűrűség</span>
     <div class="vk-btn-group" role="radiogroup" aria-labelledby="g-dens-l" id="g-density">
@@ -103,7 +109,7 @@
 </header>
 <div class="g-body">
   <nav class="g-nav" aria-label="Családok" data-vk-hop>
-    <ol id="g-toc"><li><a href="#f01"><span class="vk-num">01</span> Munkafelület és keret</a></li><li><a href="#f02"><span class="vk-num">02</span> Parancsréteg</a></li><li><a href="#f03"><span class="vk-num">03</span> Gráf és topológia</a></li><li><a href="#f04"><span class="vk-num">04</span> Idő nézetek</a></li><li><a href="#f05"><span class="vk-num">05</span> Adatnézetek</a></li><li><a href="#f06"><span class="vk-num">06</span> Állapot és jelzések</a></li><li><a href="#f07"><span class="vk-num">07</span> Döntések és bevitel</a></li><li><a href="#f08"><span class="vk-num">08</span> Ügynök és MI felületek</a></li><li><a href="#f09"><span class="vk-num">09</span> Kis képernyők</a></li><li><a href="#f10"><span class="vk-num">10</span> Programarculat és városkép</a></li><li><a href="#f11"><span class="vk-num">11</span> Jelölések</a></li><li><a href="#f12"><span class="vk-num">12</span> Pontmátrix</a></li><li><a href="#f13"><span class="vk-num">13</span> Technikus csomag</a></li></ol>
+    <ol id="g-toc"><li><a href="#f01"><span class="vk-num">01</span> Munkafelület és keret</a></li><li><a href="#f02"><span class="vk-num">02</span> Parancsréteg</a></li><li><a href="#f03"><span class="vk-num">03</span> Gráf és topológia</a></li><li><a href="#f04"><span class="vk-num">04</span> Idő nézetek</a></li><li><a href="#f05"><span class="vk-num">05</span> Adatnézetek</a></li><li><a href="#f06"><span class="vk-num">06</span> Állapot és jelzések</a></li><li><a href="#f07"><span class="vk-num">07</span> Döntések és bevitel</a></li><li><a href="#f08"><span class="vk-num">08</span> Ügynök és MI felületek</a></li><li><a href="#f09"><span class="vk-num">09</span> Kis képernyők</a></li><li><a href="#f10"><span class="vk-num">10</span> Programarculat és városkép</a></li><li><a href="#f11"><span class="vk-num">11</span> Jelölések</a></li><li><a href="#f12"><span class="vk-num">12</span> Pontmátrix</a></li><li><a href="#f13"><span class="vk-num">13</span> Technikus csomag</a></li><li><a href="#f14"><span class="vk-num">14</span> Gép és Mesa</a></li></ol>
     <p class="g-nav__hint vk-label">Shift + nyilak: ugrás a régiók között</p>
   </nav>
   <main id="g-main" class="g-main" tabindex="-1">
@@ -1722,6 +1728,74 @@
 </section>
 
 
+<!-- ===== 14-looks.html ===== -->
+<section class="g-sec" id="f14" data-vk-hop aria-labelledby="f14-h">
+  <header class="g-sec__head">
+    <span class="g-sec__num">14</span>
+    <h2 id="f14-h" class="vk-title">Gép és Mesa</h2>
+    <p class="g-sec__lead">Két sorozat ihlette téma. A <b>Gép</b> a Person of Interest megfigyelő gépének nézete: térfigyelő-kamera szürke, a keretek sarokjelek, „te” az admin sárga doboza, a hiba a fenyegetés vörös doboza. A <b>Mesa</b> keverék: a Westworld irányítótermi tabletjeinek kék-fekete üvege, vékony, ritkított nagybetűi és ciánja, a Gép sárga sarokjelei kijelöléskor, és a Technikus csomag hatszögei. A két tábla saját témát kap; a fejléc gombjai az egész galériát váltják. <code>tokens/theme-machine</code> · <code>tokens/theme-mesa</code> · <code>components/scanframe</code> · <code>components/hexradar</code></p>
+  </header>
+
+  <style>
+    .f14-grid { display: grid; gap: var(--vk-space-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); align-items: start; }
+    .f14-board { display: grid; gap: var(--vk-space-4); padding: var(--vk-space-4); background: var(--vk-bg); color: var(--vk-text); font-family: var(--vk-font-sans);
+      border: var(--vk-border-w) solid var(--vk-line-strong); min-width: 0; }
+    .f14-board > h3 { margin: 0; font: var(--vk-fw-strong) var(--vk-fs-xl)/1.1 var(--vk-font-voice); letter-spacing: var(--vk-tracking-title); text-transform: uppercase; }
+    .f14-pov { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--vk-space-5); align-items: end;
+      padding: calc(var(--vk-space-6) + var(--vk-space-3)) var(--vk-space-5) var(--vk-space-4); background-color: var(--vk-bg-sunken); border: var(--vk-border-w) solid var(--vk-line); }
+    .f14-pov .vk-pov:first-child { position: absolute; top: var(--vk-space-3); left: var(--vk-space-4); right: var(--vk-space-4); display: flex; justify-content: space-between; gap: var(--vk-space-3); flex-wrap: wrap; }
+    .f14-fig { display: grid; gap: var(--vk-space-2); justify-items: center; min-width: 0; }
+    .f14-fig .vk-bracket { width: 100%; max-width: 92px; aspect-ratio: 3 / 4; display: grid; place-items: end center; }
+    .f14-fig .vk-bracket span { width: 46%; aspect-ratio: 1; margin-bottom: 52%; border-radius: 50%; background: var(--vk-surface-3); }
+    .f14-fig .vk-bracket::after { max-width: none; }
+    .f14-fig .vk-pov { text-align: center; overflow-wrap: anywhere; }
+    .f14-row { display: flex; flex-wrap: wrap; gap: var(--vk-space-3); align-items: center; }
+    .f14-tiles { display: grid; gap: var(--vk-space-3); grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+    .f14-pair { display: grid; gap: var(--vk-space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); align-items: center; }
+    .f14-note { margin: 0; font-size: var(--vk-fs-sm); color: var(--vk-text-muted); }
+  </style>
+
+  <div class="f14-grid">
+    <article class="g-demo f14-board" data-vk-theme="machine" id="f14-machine" data-vk-hop aria-labelledby="f14-m-h">
+      <h3 id="f14-m-h">Gép</h3>
+      <div class="f14-pov vk-scan" role="img" aria-label="Kameranézet három jelölt alakkal: ismert, admin, fenyegetés">
+        <p class="vk-pov"><span>Kam 14 · 06:42:17</span><span>Előrejelzés 98,4 %</span></p>
+        <div class="f14-fig"><div class="vk-bracket" data-bracket="known" data-label="Ismert"><span></span></div><p class="vk-pov">Irreleváns</p></div>
+        <div class="f14-fig"><div class="vk-bracket" data-bracket="admin" data-label="Admin"><span></span></div><p class="vk-pov">Te</p></div>
+        <div class="f14-fig"><div class="vk-bracket" data-bracket="threat" data-label="Fenyegetés"><span></span></div><p class="vk-pov">Releváns</p></div>
+      </div>
+      <section class="vk-panel" id="f14-m-panel">
+        <div class="vk-panel__body"><div class="f14-tiles" id="f14-m-tiles" role="listbox" aria-label="Gép: modulok"></div></div>
+      </section>
+      <div class="f14-row">
+        <button class="vk-btn" data-variant="primary" type="button">Szám kiadása</button>
+        <button class="vk-btn" type="button">Visszajátszás</button>
+        <span class="vk-badge" data-state="active">figyel</span>
+        <span class="vk-badge" data-state="waiting">vár</span>
+      </div>
+    </article>
+
+    <article class="g-demo f14-board" data-vk-theme="mesa" id="f14-mesa" data-vk-hop aria-labelledby="f14-s-h">
+      <h3 id="f14-s-h">Mesa</h3>
+      <div class="f14-pair">
+        <div id="f14-s-radar"></div>
+        <div id="f14-s-comb"></div>
+      </div>
+      <p class="f14-note">Attribútum-mátrix: hat küllő lapos tetejű hatszöget ad, a szaggatott alak a referencia. Az értékek az <code>aria-label</code>-ben is ott vannak.</p>
+      <section class="vk-panel vk-glass" id="f14-s-panel">
+        <div class="vk-panel__body"><div class="f14-tiles" id="f14-s-tiles" role="listbox" aria-label="Mesa: modulok"></div></div>
+      </section>
+      <div class="f14-row">
+        <button class="vk-btn" data-variant="primary" type="button">Diagnosztika</button>
+        <button class="vk-btn" type="button">Leállít</button>
+        <span class="vk-badge" data-state="active">fut</span>
+        <span class="vk-badge" data-state="planned">tervezett</span>
+      </div>
+    </article>
+  </div>
+</section>
+
+
   </main>
 </div>
 <script src="icons/sprite.js"></script>
@@ -1782,6 +1856,7 @@
 <script src="tokens/tp-theme.js"></script>
 <script src="components/hexnav.js"></script>
 <script src="components/ladder.js"></script>
+<script src="components/hexradar.js"></script>
 <script src="gallery/gallery.js"></script>
 <script>
 /* 00-foundation.html */
@@ -4147,6 +4222,41 @@
   render();
 
 }catch(e){console.error("[gallery 13-technician.html]",e);}})();
+</script>
+<script>
+/* 14-looks.html */
+(function(){try{
+
+  VK.panel.mount(document.getElementById('f14-m-panel'), { title: 'Megfigyelés', label: '[G1]', icon: 'eye', level: 4 });
+  VK.panel.mount(document.getElementById('f14-s-panel'), { title: 'Gazdatest', label: '[M1]', icon: 'inspector', level: 4 });
+  function tiles(id, list, sel) {
+    var host = document.getElementById(id);
+    list.forEach(function (t) { host.appendChild(VK.card.tile(t)); });
+    var inst = VK.card.tiles(host, {});
+    if (sel) inst.select([sel]);
+    return inst;
+  }
+  var mt = tiles('f14-m-tiles', [
+    { id: 'f14-m-1', icon: 'eye', title: 'Kamerák', sub: 'élő', value: '2 314', status: 'ok' },
+    { id: 'f14-m-2', icon: 'terminal', title: 'Elemzés', sub: 'fut', value: '62', unit: '%', status: 'active' },
+    { id: 'f14-m-3', icon: 'history', title: 'Számok', sub: 'ma', value: '3', status: 'warn' }
+  ], 'f14-m-1');
+  mt.setState('f14-m-2', { state: 'running', progress: 0.62 });
+  tiles('f14-s-tiles', [
+    { id: 'f14-s-1', icon: 'layers', title: 'Narratíva', sub: 'hurok 14', value: '07', status: 'active' },
+    { id: 'f14-s-2', icon: 'inspector', title: 'Viselkedés', sub: 'eltérés', value: '0,4', unit: '%', status: 'ok' },
+    { id: 'f14-s-3', icon: 'history', title: 'Emlék', sub: 'törlés', value: '1', status: 'crit' }
+  ], 'f14-s-1');
+  VK.hexradar.mount(document.getElementById('f14-s-radar'), { label: 'Attribútum-mátrix', max: 20,
+    axes: [{ label: 'Kitartás', value: 14 }, { label: 'Kíváncsiság', value: 18 }, { label: 'Türelem', value: 9 },
+      { label: 'Határozottság', value: 16 }, { label: 'Képzelet', value: 12 }, { label: 'Önvédelem', value: 7 }],
+    ref: [10, 10, 10, 10, 10, 10] });
+  VK.hexnav.mount(document.getElementById('f14-s-comb'), { label: 'Előnézet: kijelölt, fut, blokkolt', layout: 'comb', static: true, cells: [
+    { id: 'a', label: 'Mesa', key: 1, icon: 'station', state: 'selected' },
+    { id: 'b', label: 'Hurok', key: 2, icon: 'monitor', state: 'running', sub: '62 %', progress: 0.62 },
+    { id: 'c', label: 'Mag', key: 3, icon: 'snippets', state: 'blocked', sub: 'zárolva' }] });
+
+}catch(e){console.error("[gallery 14-looks.html]",e);}})();
 </script>
 
 </body>

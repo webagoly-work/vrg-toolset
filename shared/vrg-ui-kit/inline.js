@@ -16,6 +16,8 @@
                                            grafit is opt-in: --themes dark,grafit, with the dotmatrix component
                                            technician is opt-in: --themes dark,technician, with the tp-theme
                                            component (the engine; the theme file alone is a fixed fallback)
+                                           machine and mesa are opt-in: --themes dark,machine (or mesa), with the
+                                           scanframe component (mesa: add hexnav, hexradar)
      --density / --no-density               include tokens/density.css (default on)
      --no-fonts                             leave the vendored fonts out (default: inlined as data: URIs, ~130 kB;
                                             decision 6B — every app carries the kit's type)

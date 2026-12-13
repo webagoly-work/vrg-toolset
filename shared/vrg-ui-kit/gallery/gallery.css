@@ -13,6 +13,8 @@ body { background: var(--vk-bg); color: var(--vk-text); }
 .g-mark { width: 26px; height: 26px; fill: none; stroke: var(--vk-accent); stroke-width: 1.6; }
 .g-mark circle { fill: var(--vk-accent); stroke: none; }
 .g-top__ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: var(--vk-space-3); }
+.g-top__ctrl, .g-top__ctrl .vk-btn-group { min-width: 0; max-width: 100%; }
+.g-top__ctrl .vk-btn-group { flex-wrap: wrap; }   /* eight themes: the switch wraps on a phone */
 .g-kbd { font: var(--vk-fs-2xs)/1 var(--vk-font-mono); color: var(--vk-text-muted); border: var(--vk-border-w) solid var(--vk-line-strong);
   border-radius: var(--vk-radius-sm); padding: 2px 4px; margin-left: var(--vk-space-2); }
 

@@ -136,6 +136,13 @@
   --vk-dot-r: .85px;              /* dot radius */
   --vk-dot: color-mix(in srgb, var(--vk-text) 30%, transparent);   /* an unlit dot */
   --vk-dot-lit: var(--vk-accent);                                    /* a lit dot */
+  /* ---------- scan frames (components/scanframe.css; themes Gép and Mesa draw their frames with it) ---------- */
+  /* --vk-frame also takes "brackets" (corner brackets, Gép) and "cut" (chamfer ticks, lit brackets on selection, Mesa) */
+  --vk-bracket-len: 10px;         /* arm length of a corner bracket */
+  --vk-bracket-w: 1.5px;          /* arm thickness */
+  --vk-bracket: color-mix(in srgb, var(--vk-text) 55%, transparent);   /* an idle bracket ("known") */
+  --vk-bracket-lit: var(--vk-accent);                                    /* selection, "admin" */
+  --vk-scanline: transparent;     /* the line colour of .vk-scan wells (themes set it) */
   /* ---------- type ---------- */
   --vk-font-sans: "VK Inter", "Inter", "Segoe UI", system-ui, sans-serif;
   --vk-font-voice: "VK Barlow Condensed", "Barlow Condensed", Bahnschrift, "DIN Alternate", "Arial Narrow", sans-serif;

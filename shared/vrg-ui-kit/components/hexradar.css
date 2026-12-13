@@ -1,0 +1,18 @@
+/* VRG UI Kit — components/hexradar.css — the attribute matrix: values on spokes, drawn by components/hexradar.js.
+   Six spokes make a flat-top hexagon (the Technician hex); more spokes make the round matrix of a control-room
+   tablet. Rings every quarter of the scale, the value shape in activity, an optional reference shape dashed.
+   Tokens only. Depends on: tokens, base. */
+.vk-hexradar { display: block; min-width: 0; color: var(--vk-text); }
+.vk-hexradar__svg { display: block; width: 100%; height: auto; max-width: 420px; margin-inline: auto; overflow: hidden; }
+.vk-hexradar__ring { fill: none; stroke: var(--vk-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.vk-hexradar__ring--outer { stroke: var(--vk-line-strong); }
+.vk-hexradar__spoke { stroke: var(--vk-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.vk-hexradar__ref { fill: none; stroke: var(--vk-text-muted); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.vk-hexradar__area { fill: var(--vk-activity-soft); stroke: var(--vk-activity); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.vk-hexradar__pt { fill: var(--vk-activity); }
+.vk-hexradar__label { fill: var(--vk-text-muted); font-family: var(--vk-font-voice); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; }
+.vk-hexradar__val { fill: var(--vk-text); font-family: var(--vk-font-mono); font-size: 9.5px; }
+@media (forced-colors: active) {
+  .vk-hexradar__area { fill: none; stroke: CanvasText; }
+  .vk-hexradar__pt, .vk-hexradar__label, .vk-hexradar__val { fill: CanvasText; }
+}

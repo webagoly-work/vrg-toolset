@@ -1,0 +1,78 @@
+/* VRG UI Kit — components/scanframe.css — scan frames: corner brackets, POV tags, chamfer ticks and scan-line wells
+   (the frame half of themes Gép and Mesa; the utilities work in every theme).
+   <div class="vk-bracket" data-bracket="known|admin|threat|asset" data-label="ADMIN">…</div>
+       any box: four corner brackets instead of a border; data-label hangs a tag above the top-left bracket
+       known = the idle white box · admin = "you" (accent) · threat = crit · asset = activity
+   <div class="vk-scan">…</div>                      a well with faint horizontal scan lines (--vk-scanline)
+   <p class="vk-pov">06:42:17 · CAM 14 · 98.4 %</p>   a mono overlay caption (timestamps, feeds, percentages)
+   Theme Gép (--vk-frame: brackets) puts the brackets on .vk-panel, .vk-card and .vk-tile: idle "known", selected or
+   floating lit (admin), running in activity, error crit. Theme Mesa (--vk-frame: cut) draws chamfer ticks on their
+   top-left and bottom-right corners, a small hexagon before panel and card titles, and lights the brackets on
+   selection and keyboard focus. Opt one element out with .vk-noframe. No markup change in the apps.
+   Tokens: --vk-bracket-len, --vk-bracket-w, --vk-bracket, --vk-bracket-lit, --vk-scanline, --vk-cut.
+   Depends on: tokens, base. */
+.vk-bracket, :is([data-vk-theme="machine"], [data-vk-theme="mesa"]) :is(.vk-panel, .vk-card, .vk-tile):not(.vk-noframe) {
+  --_bc: var(--vk-bracket);
+  --_l: var(--vk-bracket-len); --_w: var(--vk-bracket-w);
+  --_brk:
+    linear-gradient(var(--_bc) 0 0) left top / var(--_l) var(--_w) no-repeat,
+    linear-gradient(var(--_bc) 0 0) left top / var(--_w) var(--_l) no-repeat,
+    linear-gradient(var(--_bc) 0 0) right top / var(--_l) var(--_w) no-repeat,
+    linear-gradient(var(--_bc) 0 0) right top / var(--_w) var(--_l) no-repeat,
+    linear-gradient(var(--_bc) 0 0) left bottom / var(--_l) var(--_w) no-repeat,
+    linear-gradient(var(--_bc) 0 0) left bottom / var(--_w) var(--_l) no-repeat,
+    linear-gradient(var(--_bc) 0 0) right bottom / var(--_l) var(--_w) no-repeat,
+    linear-gradient(var(--_bc) 0 0) right bottom / var(--_w) var(--_l) no-repeat;
+}
+
+/* ---------- the utility ---------- */
+.vk-bracket { position: relative; --_tag: var(--vk-text-muted); }
+.vk-bracket::before { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; background: var(--_brk); }
+.vk-bracket[data-bracket="admin"] { --_bc: var(--vk-bracket-lit); --_tag: var(--vk-accent); }
+.vk-bracket[data-bracket="threat"] { --_bc: var(--vk-crit); --_tag: var(--vk-crit); }
+.vk-bracket[data-bracket="asset"] { --_bc: var(--vk-activity); --_tag: var(--vk-activity); }
+.vk-bracket[data-label]::after {
+  content: attr(data-label); position: absolute; left: 0; bottom: 100%; margin-bottom: 3px; z-index: 1; pointer-events: none;
+  padding: 1px 5px; background: var(--_tag); color: var(--vk-text-on-solid);
+  font: var(--vk-fw-strong) var(--vk-fs-2xs)/1.4 var(--vk-font-mono); letter-spacing: var(--vk-tracking-label);
+  text-transform: uppercase; white-space: nowrap; }
+
+.vk-scan { background-image: repeating-linear-gradient(to bottom, var(--vk-scanline) 0 1px, transparent 1px 3px); }
+.vk-pov { margin: 0; font: var(--vk-fs-xs)/1.4 var(--vk-font-mono); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--vk-text-muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- theme Gép: the kit's shells wear brackets ---------- */
+[data-vk-theme="machine"] :is(.vk-panel, .vk-card, .vk-tile):not(.vk-noframe) { border-color: var(--vk-line); }
+[data-vk-theme="machine"] :is(.vk-panel, .vk-card, .vk-tile):not(.vk-noframe)::before {
+  content: ""; position: absolute; inset: -1px; pointer-events: none; z-index: 1; background: var(--_brk); }
+[data-vk-theme="machine"] .vk-tile:hover:not([aria-disabled="true"]):not(.vk-noframe) { --_bc: var(--vk-text); }
+[data-vk-theme="machine"] :is(.vk-tile[aria-selected="true"], .vk-panel[data-floating], .vk-card:focus-within):not(.vk-noframe) { --_bc: var(--vk-bracket-lit); }
+[data-vk-theme="machine"] :is(.vk-panel, .vk-tile)[data-state="running"]:not(.vk-noframe) { --_bc: var(--vk-activity); }
+[data-vk-theme="machine"] :is(.vk-panel, .vk-tile)[data-state="error"]:not(.vk-noframe) { --_bc: var(--vk-crit); }
+[data-vk-theme="machine"] :is(.vk-panel__title, .vk-card__title) { text-transform: uppercase; }
+
+/* ---------- theme Mesa: chamfer ticks, a hexagon pip, brackets only when it matters ---------- */
+[data-vk-theme="mesa"] :is(.vk-panel, .vk-card, .vk-tile):not(.vk-noframe) {
+  --_tick: var(--vk-bracket);
+  --_ticks:
+    linear-gradient(to bottom right, transparent 50%, var(--_tick) 50%, var(--_tick) calc(50% + 1.2px), transparent calc(50% + 1.2px)) left top / var(--vk-cut) var(--vk-cut) no-repeat,
+    linear-gradient(to top left, transparent 50%, var(--_tick) 50%, var(--_tick) calc(50% + 1.2px), transparent calc(50% + 1.2px)) right bottom / var(--vk-cut) var(--vk-cut) no-repeat; }
+[data-vk-theme="mesa"] :is(.vk-panel, .vk-card, .vk-tile):not(.vk-noframe)::before {
+  content: ""; position: absolute; inset: -1px; pointer-events: none; z-index: 1; background: var(--_ticks); }
+[data-vk-theme="mesa"] :is(.vk-tile[aria-selected="true"], .vk-panel[data-floating], .vk-card:focus-within, .vk-tile:focus-visible):not(.vk-noframe) {
+  --_bc: var(--vk-bracket-lit); --_tick: var(--vk-bracket-lit); }
+[data-vk-theme="mesa"] :is(.vk-tile[aria-selected="true"], .vk-panel[data-floating], .vk-card:focus-within, .vk-tile:focus-visible):not(.vk-noframe)::before {
+  inset: -4px; background: var(--_brk); }
+[data-vk-theme="mesa"] :is(.vk-panel, .vk-tile)[data-state="error"]:not(.vk-noframe) { --_tick: var(--vk-crit); }
+[data-vk-theme="mesa"] :is(.vk-panel__title, .vk-card__title) { text-transform: uppercase; font-weight: var(--vk-fw-regular); }
+[data-vk-theme="mesa"] :is(.vk-panel__title, .vk-card__title)::before {
+  content: ""; display: inline-block; width: .62em; height: .54em; margin-inline-end: .55em; vertical-align: .05em;
+  background: var(--vk-activity); clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+
+@media (forced-colors: active) {
+  .vk-bracket, :is([data-vk-theme="machine"], [data-vk-theme="mesa"]) :is(.vk-panel, .vk-card, .vk-tile) { --_bc: CanvasText; --_tick: CanvasText; --_tag: CanvasText; }
+  .vk-bracket[data-label]::after { color: Canvas; forced-color-adjust: none; }
+}
+@media print {
+  .vk-scan { background-image: none; }
+}

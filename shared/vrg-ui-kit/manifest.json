@@ -14,7 +14,8 @@
     "10": "Program identity (emblem, city map, micrographics, textures)",
     "11": "Marks (stage, line state, lamps, levels, steps, monograms, quiet, counts)",
     "12": "Dot matrix (frames, rules, LEDs, meter, display text; theme Grafit)",
-    "13": "Technician Pack (hex navigation, rung ladder, slider theme)"
+    "13": "Technician Pack (hex navigation, rung ladder, slider theme)",
+    "14": "Show looks (scan frames, POV tags, attribute matrix; themes Gép and Mesa)"
   },
   "tokens": [
     "tokens/base.css",
@@ -24,6 +25,8 @@
     "tokens/theme-melyviz.css",
     "tokens/theme-grafit.css",
     "tokens/theme-technician.css",
+    "tokens/theme-machine.css",
+    "tokens/theme-mesa.css",
     "tokens/density.css"
   ],
   "fonts": "fonts/fonts.css",
@@ -3326,6 +3329,68 @@
       ],
       "summary": "Rung ladder L0-L8: flat-top hexes stacked on shared horizontal edges, per-rung state ok/here/blocked/untried (+ running dash) and a one-line reason; markup reads without JS.",
       "api": "VK.ladder.mount(el, {rungs:[{id,state,reason,running}], label}) -> {update, set(id,state,reason), rungs, destroy} · VK.ladder.SCOUT · STATES"
+    },
+    {
+      "name": "scanframe",
+      "files": [
+        "components/scanframe.css"
+      ],
+      "deps": [
+        "base"
+      ],
+      "families": [
+        14
+      ],
+      "icons": [],
+      "tokens": [
+        "--vk-accent",
+        "--vk-activity",
+        "--vk-bracket",
+        "--vk-bracket-len",
+        "--vk-bracket-lit",
+        "--vk-bracket-w",
+        "--vk-crit",
+        "--vk-cut",
+        "--vk-font-mono",
+        "--vk-fs-2xs",
+        "--vk-fs-xs",
+        "--vk-fw-regular",
+        "--vk-fw-strong",
+        "--vk-line",
+        "--vk-scanline",
+        "--vk-text",
+        "--vk-text-muted",
+        "--vk-text-on-solid",
+        "--vk-tracking-label"
+      ],
+      "summary": "Scan frames: four corner brackets on any box (.vk-bracket, known/admin/threat/asset, a POV tag from data-label), scan-line wells (.vk-scan) and mono overlay captions (.vk-pov). Theme Gép puts the brackets on .vk-panel, .vk-card and .vk-tile; theme Mesa draws chamfer ticks, a hexagon pip before titles and lit brackets on selection and focus (opt out: .vk-noframe).",
+      "api": "<div class=\"vk-bracket\" data-bracket=\"known|admin|threat|asset\" data-label=\"ADMIN\">, <div class=\"vk-scan\">, <p class=\"vk-pov\">; CSS only"
+    },
+    {
+      "name": "hexradar",
+      "files": [
+        "components/hexradar.css",
+        "components/hexradar.js"
+      ],
+      "deps": [
+        "base"
+      ],
+      "families": [
+        14
+      ],
+      "icons": [],
+      "tokens": [
+        "--vk-activity",
+        "--vk-activity-soft",
+        "--vk-font-mono",
+        "--vk-font-voice",
+        "--vk-line",
+        "--vk-line-strong",
+        "--vk-text",
+        "--vk-text-muted"
+      ],
+      "summary": "The attribute matrix: values on 3–n spokes with quarter rings, an optional dashed reference shape and every value in the aria-label; six spokes make a flat-top hexagon that sits with hexnav.",
+      "api": "VK.hexradar.mount(el, {label, max, axes:[{id, label, value}], ref, flat}) → {update(axes, ref), destroy()}; VK.hexradar.points(n, r, flat)"
     }
   ]
 }

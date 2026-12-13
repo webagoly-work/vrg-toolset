@@ -1,0 +1,59 @@
+/* VRG UI Kit — theme "Gép" (the Machine). The point of view of the surveillance AI in Person of Interest
+   (CBS 2011–2016), as a working look, not a replica of any screen:
+   - CCTV ground: near-black, faintly cold greys, no hue in the chrome;
+   - "you" (selection, focus, the admin) is the Machine's yellow box; the threat is its red box; the system at work
+     is a pale scan cyan; a warning is orange so it never reads as the admin's yellow;
+   - frames are corner brackets, not boxes (--vk-frame: brackets, components/scanframe.css): idle brackets are the
+     white "known" box, a selected one lights yellow, an error red; heads and titles go mono and wide, like the
+     overlay's timestamps; square corners, no drop shadows;
+   - the heat scale runs from grey to the admin yellow; wells can carry faint scan lines (.vk-scan).
+   Hand-written (not generated). Dark only. */
+:root[data-vk-theme="machine"], [data-vk-theme="machine"] {
+  color-scheme: dark;
+  --vk-bg: #0d0f10;
+  --vk-bg-sunken: #08090a;
+  --vk-surface-1: #131617;
+  --vk-surface-2: #191d1f;
+  --vk-surface-3: #22272a;
+  --vk-overlay: rgba(19, 22, 23, .93);
+  --vk-scrim: rgba(0, 0, 0, .66);
+  --vk-line: rgba(232, 238, 240, .10);
+  --vk-line-strong: rgba(232, 238, 240, .26);
+  --vk-border-control: #7c868c;
+  --vk-text: #eceff0;
+  --vk-text-muted: #a9b1b5;
+  --vk-text-faint: #7d868b;
+  --vk-text-on-accent: #111213;
+  --vk-text-on-solid: #0d0f10;
+  --vk-accent: #f5d547;           /* the admin's yellow box: selection, focus, "you are here" */
+  --vk-accent-hover: #ffe37a;
+  --vk-activity: #7fdbe4;         /* the scan: running, recent work */
+  --vk-focus: #f5d547;
+  --vk-ok: #82d69c;
+  --vk-warn: #f2a250;             /* orange, never the admin's yellow */
+  --vk-crit: #ff5d50;             /* the threat's red box */
+  --vk-info: #a6b4ff;
+  --vk-idea: #c9a9ff;
+  --vk-layer-1: #fd9976; --vk-layer-2: #cfb656; --vk-layer-3: #85baff; --vk-layer-4: #c1a6fa;
+  --vk-layer-5: #7ccd8e; --vk-layer-6: #63ccc0; --vk-layer-7: #f197c2; --vk-layer-8: #afb9c0;
+  --vk-heat-0: #191d1f; --vk-heat-1: #3a382a; --vk-heat-2: #6b6230; --vk-heat-3: #a8942f; --vk-heat-4: #f5d547;
+  --vk-term-bg: #08090a;
+  --vk-term-text: #dfe5e7;
+  --vk-term-ok: #82d69c; --vk-term-warn: #f2a250; --vk-term-crit: #ff6a5e; --vk-term-info: #a6b4ff; --vk-term-muted: #9aa3a8;
+  --vk-shadow-1: none;
+  --vk-shadow-overlay: 0 10px 28px rgba(0, 0, 0, .55), 0 0 0 1px rgba(236, 239, 240, .07);
+  --vk-glow: 0 0 6px rgba(245, 213, 71, .35);
+  --vk-blur: 8px;
+  --vk-accent-soft: color-mix(in srgb, var(--vk-accent) 13%, transparent);
+  --vk-select-bg: color-mix(in srgb, var(--vk-accent) 12%, transparent);
+  --vk-radius-sm: 0; --vk-radius: 0; --vk-radius-lg: 0;
+  --vk-font-voice: "VK JetBrains Mono", "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --vk-tracking-title: .14em;
+  --vk-tracking-label: .16em;
+  --vk-frame: brackets;
+  --vk-bracket-len: 11px;
+  --vk-bracket-w: 1.5px;
+  --vk-bracket: color-mix(in srgb, var(--vk-text) 62%, transparent);
+  --vk-bracket-lit: var(--vk-accent);
+  --vk-scanline: color-mix(in srgb, var(--vk-text) 4%, transparent);
+}

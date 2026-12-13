@@ -1,0 +1,59 @@
+/* VRG UI Kit — theme "Mesa". A mash-up of three looks, as a working look, not a replica of any screen:
+   - Westworld's control-room tablets (HBO 2016–2022): deep blue-black glass, thin wide capitals, hairlines, a cyan
+     that means "the system is running", blurred translucent overlays, the attribute matrix (components/hexradar);
+   - Person of Interest's Machine (theme Gép): the admin's yellow is "you" (selection, focus), the threat red is the
+     error, and a selected or focused frame lights up as yellow corner brackets;
+   - the Technician Pack's hex (theme Technikus, components/hexnav): flat-top hexagons for navigation and status,
+     chamfer ticks on the corners of panels, cards and tiles (--vk-frame: cut), square corners.
+   Hand-written (not generated). Dark only. */
+:root[data-vk-theme="mesa"], [data-vk-theme="mesa"] {
+  color-scheme: dark;
+  --vk-bg: #0a1116;
+  --vk-bg-sunken: #060b0f;
+  --vk-surface-1: #0f181e;
+  --vk-surface-2: #142028;
+  --vk-surface-3: #1b2a33;
+  --vk-overlay: rgba(15, 24, 30, .80);
+  --vk-scrim: rgba(2, 6, 9, .6);
+  --vk-line: rgba(214, 236, 244, .10);
+  --vk-line-strong: rgba(214, 236, 244, .26);
+  --vk-border-control: #73899a;
+  --vk-text: #e8f2f5;
+  --vk-text-muted: #a3b6be;
+  --vk-text-faint: #74878f;
+  --vk-text-on-accent: #071015;
+  --vk-text-on-solid: #0a1116;
+  --vk-accent: #f2d36b;           /* the Machine's admin yellow, softened for glass: selection, focus */
+  --vk-accent-hover: #ffe596;
+  --vk-activity: #63d3df;         /* the Mesa's cyan: running, the attribute matrix, heat */
+  --vk-focus: #f2d36b;
+  --vk-ok: #7fd6a6;
+  --vk-warn: #f0a85a;
+  --vk-crit: #ff6b5e;
+  --vk-info: #93b2ff;
+  --vk-idea: #c2a8ff;
+  --vk-layer-1: #fd9976; --vk-layer-2: #cfb656; --vk-layer-3: #85baff; --vk-layer-4: #c1a6fa;
+  --vk-layer-5: #7ccd8e; --vk-layer-6: #63ccc0; --vk-layer-7: #f197c2; --vk-layer-8: #afb9c0;
+  --vk-heat-0: #142028; --vk-heat-1: #16343c; --vk-heat-2: #1d5660; --vk-heat-3: #2f8c97; --vk-heat-4: #63d3df;
+  --vk-term-bg: #060b0f;
+  --vk-term-text: #d6e6ec;
+  --vk-term-ok: #7fd6a6; --vk-term-warn: #f0a85a; --vk-term-crit: #ff7366; --vk-term-info: #93b2ff; --vk-term-muted: #93a8b1;
+  --vk-shadow-1: none;
+  --vk-shadow-overlay: 0 16px 40px rgba(0, 0, 0, .5), 0 0 0 1px rgba(214, 236, 244, .08);
+  --vk-glow: 0 0 8px rgba(99, 211, 223, .35);
+  --vk-tp-glow-filter: drop-shadow(0 0 2px rgba(99, 211, 223, .45));
+  --vk-blur: 18px;
+  --vk-accent-soft: color-mix(in srgb, var(--vk-accent) 12%, transparent);
+  --vk-select-bg: color-mix(in srgb, var(--vk-accent) 11%, transparent);
+  --vk-radius-sm: 0; --vk-radius: 0; --vk-radius-lg: 0;
+  --vk-cut: 9px;
+  --vk-font-voice: "VK Inter", "Inter", "Segoe UI", system-ui, sans-serif;
+  --vk-tracking-title: .2em;
+  --vk-tracking-label: .18em;
+  --vk-frame: cut;
+  --vk-bracket-len: 9px;
+  --vk-bracket-w: 1.5px;
+  --vk-bracket: color-mix(in srgb, var(--vk-activity) 60%, transparent);
+  --vk-bracket-lit: var(--vk-accent);
+  --vk-scanline: color-mix(in srgb, var(--vk-activity) 5%, transparent);
+}
