@@ -29,6 +29,9 @@
 // Ripples (idea from tachyonfx's spatial delay patterns, own code): an event sends a ring out from where it landed, a
 //   pass over the finished picture only (it lights the cells it crosses, it does not touch energy or life). Big events
 //   make big rings: a commit or a passed part a wide slow one, an edit a small one, a failure a red one; the sea stops them. With all of them off the console is the bare chaos it started as. The file in focus (tools/living/outline.js) gets a blinking frame around its building.
+// Code as the seed (switch k, tools/living/seed.js): in the outline panel the hot file's own characters are an automaton's
+//   starting state; an edit dissolves the edited function, which regrows from the edited line and settles (terminal only;
+//   the phone, which never gets file text, lets the edited row's bar crumble and settle instead).
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.LivingCore = factory();
@@ -44,7 +47,7 @@
     ['4', 'life', '\u00e9let-mint\u00e1k', 'field'], ['5', 'walkers', 'v\u00e1ndorok', 'field'], ['6', 'channels', 'csatorn\u00e1k', 'field'],
     ['7', 'pulses', 'impulzusok', 'field'], ['8', 'sediment', '\u00fcled\u00e9k', 'field'], ['9', 'outline', 'v\u00e1zlat', 'screen'],
     ['0', 'captions', 'feliratok', 'screen'], ['s', 'seismo', 'szeizmogr\u00e1f', 'screen'], ['n', 'labels', 'nevek', 'screen'],
-    ['r', 'ripples', 'hull\u00e1mok', 'field'],
+    ['r', 'ripples', 'hull\u00e1mok', 'field'], ['k', 'seed', 'k\u00f3dmag', 'screen'],
   ];
 
   // Braille rendering (terminal only): one character holds 2 x 4 cells, twice as fine as half-blocks across and down.

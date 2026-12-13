@@ -90,7 +90,7 @@ const reader = LivingCore.createReader();
 let lastHour = 0;
 // the switches (core.js TOGGLES): the gear lists them; the choice is kept on this phone (localStorage); ?off=a,b starts with
 // those off
-var SCREEN = { map: true, outline: true, captions: true, seismo: true, labels: true };
+var SCREEN = { map: true, outline: true, captions: true, seismo: true, labels: true, seed: true };
 let fullMap = null;
 const OFFKEY = 'vrg-living-off';
 const featOn = (id) => id in SCREEN ? SCREEN[id] : field.feature(id);
@@ -136,7 +136,12 @@ function drawOutline() {
       if (g > 0) { const c = LivingCore.hsv(gv.l.hue, 0.75, 1); col = col.map((v, n) => Math.round(v + (c[n] - v) * g)); }
       const name = r[3] != null ? r[3] : 'sor ' + r[0] + '-' + r[1];
       const w = Math.max(3, Math.round((r[1] - r[0] + 1) / max * 52));
-      return '<div class="r" style="color:rgb(' + col + ')"><span class="n">' + '&nbsp;'.repeat(2 * r[2]) + esc(name) + '</span><span class="b"><span style="display:inline-block;height:6px;width:' + w + 'px;background:currentColor"></span></span>' + (g > 0 ? '\u25c0' : '&nbsp;') + '</div>';
+      // code as the seed (switch k): the phone has no file text, so a freshly edited row's bar crumbles to dust and settles
+      const age = gv ? (1 - gv.g) * 60000 : Infinity;
+      const bar = SCREEN.seed && age < 4000 ? '<span style="display:inline-block;width:' + w + 'px;overflow:hidden;white-space:nowrap;font-size:9px;line-height:6px">' +
+        Array.from({ length: Math.ceil(w / 5) }, () => Math.random() < age / 4000 ? '\u2588' : ' .:*'[(Math.random() * 4) | 0]).join('') + '</span>'
+        : '<span style="display:inline-block;height:6px;width:' + w + 'px;background:currentColor"></span>';
+      return '<div class="r" style="color:rgb(' + col + ')"><span class="n">' + '&nbsp;'.repeat(2 * r[2]) + esc(name) + '</span><span class="b">' + bar + '</span>' + (g > 0 ? '\u25c0' : '&nbsp;') + '</div>';
     }).join('');
 }
 function placeName(pos) {                          // a district path (with labels) or the island's name, else ''

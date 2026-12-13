@@ -222,8 +222,8 @@ test('switches: every field feature turns off and on', () => {
   assert.strictEqual(f.lifeCount(), 6); assert.strictEqual(f.walkers().length, 1);
   f.setFeature('life', false);
   assert.strictEqual(f.lifeCount(), 0, 'what it left goes with it');
-  assert.ok(Core.TOGGLES.length === 13 && new Set(Core.TOGGLES.map((t) => t[0])).size === 13, 'thirteen switches, thirteen keys');
-  for (const k of 'cvbq') assert.ok(!Core.TOGGLES.some((t) => t[0] === k), 'key ' + k + ' stays the screen\'s own');
+  assert.ok(Core.TOGGLES.length >= 14 && new Set(Core.TOGGLES.map((t) => t[0])).size === Core.TOGGLES.length, 'one key a switch: ' + Core.TOGGLES.length);
+  for (const k of 'cvbqg') assert.ok(!Core.TOGGLES.some((t) => t[0] === k), 'key ' + k + ' stays the screen\'s own');
   f.setMap(null);
   f.inject(lane, 'edit', { i: 0, u: 0.5, v: 0.5 });           // a map place without a map lands by hash, not in one spot
 });
@@ -436,4 +436,68 @@ test('replay on the phone: --play --serve streams the recorded phone lines in or
     assert.ok(band.ended && band.pid === p.pid, 'ended, and whose');
   } finally { p.kill(); }
   if (process.platform !== 'win32') { await new Promise((r) => setTimeout(r, 300)); assert.ok(!fs.existsSync(path.join(dir, 'replay-now.json')), 'gone when the player stops'); }
+});
+
+// ---- LIVING-CODE: code as the seed (seed.js) ----
+const Seed = require('./seed.js');
+const FILE = Array.from({ length: 40 }, (_, n) => n === 19 ? '  const edited = here(42);' : '  line' + n + ' = value(' + n + ');').join('\n');
+const settledText = (sd) => Array.from({ length: sd.h }, (_, y) => sd.textAt(y));
+test('seed: an edit dissolves only the edited function, regrows from the edited line, settles back to the text', () => {
+  const sd = Seed.createSeed(rng(11));
+  sd.set({ text: FILE, line: 20, seq: null }, 30, 12);
+  const clean = settledText(sd);
+  assert.ok(!sd.busy() && clean.some((l) => l.startsWith('const edited = here(42);')), 'first shown settled, common indent cut: ' + clean[6]);
+  sd.set({ text: FILE, line: 20, seq: 1, span: [18, 22] }, 30, 12);
+  const c = sd.cells(), r0 = 18 - 1 - sd.top, r1 = 22 - 1 - sd.top;
+  assert.ok(sd.busy() && c.editRow === 20 - 1 - sd.top, 'busy, the edited line in the window');
+  const settledAt = new Array(sd.h).fill(-1);
+  let dust = false;
+  for (let k = 0; k < Seed.MAX_STEPS && sd.busy(); k++) {
+    sd.step();
+    for (let y = 0; y < sd.h; y++) {
+      const t = sd.textAt(y);
+      if (y < r0 || y > r1) assert.equal(t, clean[y], 'outside the function nothing moves (row ' + y + ')');
+      else { if (t !== clean[y]) { settledAt[y] = -1; if (/[.:*]/.test(t) && t.trim() !== clean[y].trim()) dust = true; } else if (settledAt[y] < 0) settledAt[y] = k; }
+    }
+  }
+  assert.ok(!sd.busy(), 'it settles');
+  assert.deepEqual(settledText(sd), clean, 'back to the readable text');
+  assert.ok(dust, 'it went through dust');
+  const er = c.editRow, far = settledAt[r0] > settledAt[r1] ? r0 : r1;
+  assert.ok(settledAt[er] >= 0 && settledAt[er] < settledAt[far], 'the edited line settles before the far edge: ' + settledAt.join(','));
+});
+
+test('seed: three renderings (text, half-block, braille); ASCII keeps to ASCII; a resize is no edit', () => {
+  const sd = Seed.createSeed(rng(12));
+  sd.set({ text: FILE.replace('here', 'h\u00e9re'), line: 20, seq: null }, 8, 8);
+  const t = Seed.render(sd, 'text', 8, 8, null, true);
+  assert.equal(t.length, 64);
+  assert.ok(t.every(([ch]) => ch.charCodeAt(0) < 127), 'ascii only');
+  sd.set({ text: FILE, line: 20, seq: null }, 8, 16);
+  assert.ok(!sd.busy(), 'a new size redraws settled');
+  const h = Seed.render(sd, 'half', 8, 8, null, false);
+  assert.ok(h.every(([ch]) => ch === '\u2580') && h.some(([, fg, bg]) => fg.join() !== bg.join()), 'half-blocks, two lines a glyph');
+  sd.set({ text: FILE, line: 20, seq: null }, 16, 32);
+  const b = Seed.render(sd, 'braille', 8, 8, null, false);
+  assert.ok(b.some(([ch]) => ch.charCodeAt(0) > 0x2800 && ch.charCodeAt(0) <= 0x28ff), 'braille dots');
+  assert.deepEqual(Seed.SCALE.braille, [2, 4]);
+});
+
+test('seed: the focus hands the edit to the seed; the phone gets no text', () => {
+  const tmp = path.join(os.tmpdir(), 'living-seed-test.js');
+  fs.writeFileSync(tmp, SRC);
+  const fo = Outline.createFocus();
+  const lane = { hue: 40 };
+  for (const t of [0, 1000, 2000]) fo.note({ t, kind: 'edit', where: tmp, lane, needle: 'const marker = 42;' }, null);
+  const st = fo.state(2000);
+  assert.equal(st.text, SRC);
+  assert.deepEqual([st.edit.line, st.edit.span], [11, [10, 13]], 'the edited line and its row');
+  const seq = st.edit.seq;
+  fo.note({ t: 3000, kind: 'edit', where: tmp, lane, needle: 'return 2;' }, null);
+  assert.ok(fo.state(3000).edit.seq > seq, 'each edit a new seq');
+  const src = fs.readFileSync(path.join(__dirname, 'living.js'), 'utf8');
+  const olMsg = /function olMsg\(\) \{[\s\S]*?\n\}/.exec(src)[0];
+  assert.ok(!/\.text\b|\.edit\b|seed/.test(olMsg), 'the phone outline message carries no text');
+  assert.ok(!/seed\.js/.test(fs.readFileSync(path.join(__dirname, 'phone.html'), 'utf8')), 'the phone never loads the seed');
+  assert.ok(Core.TOGGLES.some((x) => x[0] === 'k' && x[1] === 'seed'), 'switch k');
 });

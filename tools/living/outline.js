@@ -109,7 +109,8 @@ function createFocus(read) {
   read = read || ((f) => fs.readFileSync(f, 'utf8'));
   const heat = new Map();               // file -> [edit times]
   const cache = new Map();              // file -> { mtime, ol, text }
-  let cur = null;                       // { file, ol, glow: Map(row -> { t, lane }), last, pos }
+  let cur = null;                       // { file, ol, glow: Map(row -> { t, lane }), last, pos, text, edit }
+  let editSeq = 0;
   function load(file) {
     let st; try { st = fs.statSync(file); } catch (e) { return null; }
     if (st.size > 2 * 1024 * 1024) return null;
@@ -131,7 +132,7 @@ function createFocus(read) {
         if (heat.size > 200) heat.delete(heat.keys().next().value);
         if (ts.length >= HOT_EDITS && (!cur || cur.key !== key)) {
           const v = load(file);
-          if (v && v.ol && v.ol.rows.length) cur = { key, file, ol: v.ol, glow: new Map(), last: ev.t, pos };
+          if (v && v.ol && v.ol.rows.length) cur = { key, file, ol: v.ol, glow: new Map(), last: ev.t, pos, text: v.text, edit: null };
         }
       }
       if (!cur || cur.key !== key) return false;
@@ -139,7 +140,12 @@ function createFocus(read) {
       const line = ev.kind === 'edit' ? lineOf(v ? v.text : '', ev.needle) : (ev.line || 0);
       const row = rowAt(cur.ol, line);
       if (row >= 0) cur.glow.set(row, { t: ev.t, lane: ev.lane, kind: ev.kind });
-      if (ev.kind === 'edit') cur.last = ev.t;
+      if (ev.kind === 'edit') {
+        cur.last = ev.t;
+        // for the code seed (seed.js): the text as it is now, the edited line and its row's span; local only
+        cur.text = v ? v.text : cur.text;
+        cur.edit = { seq: ++editSeq, t: ev.t, line, span: row >= 0 ? [cur.ol.rows[row].line, cur.ol.rows[row].end] : null, lane: ev.lane };
+      }
       if (pos) cur.pos = pos;
       return true;
     },
