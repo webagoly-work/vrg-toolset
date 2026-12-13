@@ -127,6 +127,9 @@ The pure core also runs inside the VRG Asztal itself:
   modules switch themselves off there.
 - **Browser**: a new tab (`noopener,noreferrer`).
 
+From outside the apps, **`launcher\vrg-open.cmd <url>`** opens a link in the running Asztal's Böngésző pane as a new, focused
+tab (else Opera GX, Zen, the system default); START uses it for every link. See `docs/browser/VRG-OPEN.md`.
+
 ## Safety (serve.js)
 
 - Bound to `127.0.0.1`. The Host header must name the server (this stops DNS rebinding). An Origin, when sent, must

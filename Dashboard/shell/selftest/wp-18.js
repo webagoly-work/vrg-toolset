@@ -87,6 +87,23 @@ module.exports = async function probe({ win }) {
     // un-bookmark: leave nothing behind in the temp home
     const b2 = webOps.bookmark(view);
     if (!b2 || b2.bookmarked !== false || webOps.bookmarks().bookmarks.length) errors.push('un-bookmark: ' + JSON.stringify(b2));
+
+    // Dev Night (Delta): the devnight tab group is listed and resolves to Munkavaszon + the chronicle / living console (the selftest
+    // starts no server); the link door answers vrg-open's knock (inner-off in a selftest: vrg-open would fall back) and refuses a bad token
+    const groups = webOps.servers().groups || [];
+    if (!groups.some(x => x.id === 'devnight')) errors.push('no devnight tab group: ' + JSON.stringify(groups));
+    const gu = await win.desk.groupUrls('devnight');
+    if (!gu.urls.length || !/:8810\//.test(gu.urls[0])) errors.push('devnight group urls: ' + JSON.stringify(gu));
+    if ((await win.desk.groupUrls('nincsilyen')).urls.length) errors.push('an unknown group had urls');
+    const door = win.desk.openDoor;
+    await door.start();
+    try {
+      const vo = require(require('path').join(__dirname, '..', '..', '..', 'launcher', 'vrg-open.js'));
+      const k = await vo.knock({ kind: 'url', value: 'https://example.com/' });
+      if (k.ok || k.err !== 'inner-off' || k.fallback !== true) errors.push('door knock: ' + JSON.stringify(k));
+      const bad = await vo.knock({ kind: 'url', value: 'https://a:b@example.com/' });
+      if (bad.ok || bad.err !== 'credentials' || bad.fallback !== false) errors.push('door credentials: ' + JSON.stringify(bad));
+    } finally { door.stop(); }
   } catch (e) { errors.push('probe error: ' + e.stack); }
   finally {
     try { if (view) web.close(view); } catch (e) {}
