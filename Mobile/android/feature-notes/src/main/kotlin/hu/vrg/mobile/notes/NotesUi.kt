@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import hu.vrg.mobile.core.Catalogue
 import hu.vrg.mobile.core.DeviceTrust
 import hu.vrg.mobile.core.NoteFilter
+import hu.vrg.mobile.core.NoteList as ListRules
 import hu.vrg.mobile.core.NoteSeal
 import hu.vrg.mobile.core.NoteSync
 import hu.vrg.mobile.core.NoteView
@@ -89,8 +90,14 @@ import hu.vrg.mobile.kit.ui.rememberDictation
 private sealed interface Page {
     data object List : Page
     data class Edit(val id: String) : Page
+    /** The Listák view of a note (WP M78, ListUi.kt). */
+    data class Shop(val id: String) : Page
     data object Settings : Page
 }
+
+/** A note whose body is a list opens in the Listák view while that module is on (WP M78). */
+private fun pageFor(id: String, body: String): Page =
+    if ("listak" in Notes.enabled() && ListRules.isList(body)) Page.Shop(id) else Page.Edit(id)
 
 private fun color(hex: String?, fallback: Color): Color =
     try { if (hex.isNullOrBlank()) fallback else Color(android.graphics.Color.parseColor(hex)) } catch (e: Exception) { fallback }
@@ -106,13 +113,15 @@ fun NotesApp(host: FeatureHost) {
     var page by remember { mutableStateOf<Page>(Page.List) }
     val pending by NotesFeature.openNote.collectAsStateWithLifecycle()
     LaunchedEffect(pending) {
-        pending?.let { id -> if (Notes.note(id) != null) page = Page.Edit(id); NotesFeature.openNote.value = null }
+        pending?.let { id -> Notes.note(id)?.let { page = pageFor(it.id, it.body) }; NotesFeature.openNote.value = null }
     }
     BackHandler(page != Page.List) { page = Page.List }
     Column(Modifier.fillMaxSize().background(Melyviz.water)) {
         when (val p = page) {
-            Page.List -> NoteList(host, onOpen = { page = Page.Edit(it) }, onSettings = { page = Page.Settings })
-            is Page.Edit -> NoteEditor(host, p.id, onBack = { page = Page.List })
+            Page.List -> NoteList(host, onOpen = { id -> page = pageFor(id, Notes.note(id)?.body ?: "") },
+                onList = { page = Page.Shop(it) }, onSettings = { page = Page.Settings })
+            is Page.Edit -> NoteEditor(host, p.id, onBack = { page = Page.List }, onList = { page = Page.Shop(p.id) })
+            is Page.Shop -> ListScreen(host, p.id, onBack = { page = Page.List }, onText = { page = Page.Edit(p.id) })
             Page.Settings -> NotesSettings(host, onBack = { page = Page.List })
         }
     }
@@ -122,7 +131,7 @@ fun NotesApp(host: FeatureHost) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NoteList(host: FeatureHost, onOpen: (String) -> Unit, onSettings: () -> Unit) {
+private fun NoteList(host: FeatureHost, onOpen: (String) -> Unit, onList: (String) -> Unit, onSettings: () -> Unit) {
     val all by Notes.all.collectAsStateWithLifecycle()
     val profileId by Notes.profile.collectAsStateWithLifecycle()
     val overrides by Notes.overrides.collectAsStateWithLifecycle()
@@ -135,6 +144,7 @@ private fun NoteList(host: FeatureHost, onOpen: (String) -> Unit, onSettings: ()
     val zone = ZoneId.systemDefault()
 
     var filter by remember { mutableStateOf(NoteFilter()) }
+    var listsOnly by rememberSaveable { mutableStateOf(false) }
     var quick by rememberSaveable { mutableStateOf("") }
     var quickFrom by rememberSaveable { mutableStateOf("gyors") }
     LaunchedEffect(pre) {
@@ -142,7 +152,7 @@ private fun NoteList(host: FeatureHost, onOpen: (String) -> Unit, onSettings: ()
     }
     val dictate = rememberDictation { said -> quick = if (quick.isBlank()) said else "$quick $said" }
 
-    val shown = remember(all, filter) { Notebook.list(all, filter) }
+    val shown = remember(all, filter, listsOnly) { Notebook.list(all, filter).filter { !listsOnly || ListRules.isList(it.body) } }
     val waiting = all.count { it.dirty }
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -189,6 +199,7 @@ private fun NoteList(host: FeatureHost, onOpen: (String) -> Unit, onSettings: ()
                     if ("beerkezo" in on) NoteView.INBOX to ("⇣ Beérkező" + if (unread > 0) " · $unread" else "") else null,
                     NoteView.ARCHIVE to "Archívum", NoteView.TRASH to "Kuka",
                 ).forEach { (v, label) -> VrgChip(label, filter.view == v) { filter = filter.copy(view = v) } }
+                if ("listak" in on) VrgChip("🛒 Listák", listsOnly) { listsOnly = !listsOnly }
             }
 
             val origins = Notebook.origins(all).filter { it.first != Notebook.HERE }
@@ -218,6 +229,12 @@ private fun NoteList(host: FeatureHost, onOpen: (String) -> Unit, onSettings: ()
                         tags = listOfNotNull(filter.tag)).also { id = it.second.id }.first }
                     onOpen(id)
                 }
+                if ("listak" in on) VrgChip("🛒 Új lista", selected = listsOnly) {
+                    var id = ""
+                    Notes.change { ns -> Notebook.create(ns, System.currentTimeMillis(), Notes.device, book = filter.book,
+                        tags = listOfNotNull(filter.tag)).also { id = it.second.id }.first }
+                    onList(id)
+                }
                 if ("napi" in on) VrgChip("☀ Mai jegyzet") {
                     var id = ""
                     Notes.change { ns -> Notebook.daily(ns, System.currentTimeMillis(), zone, Notes.device).also { id = it.second.id }.first }
@@ -243,7 +260,7 @@ private fun NoteList(host: FeatureHost, onOpen: (String) -> Unit, onSettings: ()
                 }, style = Melyviz.small, modifier = Modifier.padding(vertical = 12.dp),
             )
         }
-        items(shown, key = { it.id }) { n -> NoteRow(n, cards = profile.list == "kartyak", showTasks = "lista" in on) { onOpen(n.id) } }
+        items(shown, key = { it.id }) { n -> NoteRow(n, cards = profile.list == "kartyak", showTasks = "lista" in on, asList = "listak" in on) { onOpen(n.id) } }
         item { Spacer(Modifier.height(32.dp)) }
     }
 }
@@ -263,7 +280,7 @@ private fun OriginBadge(n: VNote) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NoteRow(n: VNote, cards: Boolean, showTasks: Boolean, onClick: () -> Unit) {
+private fun NoteRow(n: VNote, cards: Boolean, showTasks: Boolean, asList: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(Melyviz.radiusSmall)
     Column(
         Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(shape).background(Melyviz.surface)
@@ -281,10 +298,12 @@ private fun NoteRow(n: VNote, cards: Boolean, showTasks: Boolean, onClick: () ->
             if (preview.isNotBlank()) Text(preview, style = Melyviz.small.copy(color = Melyviz.muted), maxLines = 3, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 3.dp))
         }
-        val tasks = if (showTasks) Notebook.tasks(n.body) else emptyList()
-        if (n.origin != null || n.tags.isNotEmpty() || tasks.isNotEmpty() || n.book != null) {
+        val isList = asList && ListRules.isList(n.body)
+        val tasks = if (showTasks && !isList) Notebook.tasks(n.body) else emptyList()
+        if (n.origin != null || n.tags.isNotEmpty() || tasks.isNotEmpty() || n.book != null || isList) {
             FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 OriginBadge(n)
+                if (isList) ListBadge(n.body)
                 if (tasks.isNotEmpty()) Text("☑ ${tasks.count { it.done }}/${tasks.size}", style = Melyviz.small.copy(fontSize = 10.sp))
                 n.book?.let { Text("▤ $it", style = Melyviz.small.copy(fontSize = 10.sp)) }
                 n.tags.take(4).forEach { Text("#$it", style = Melyviz.small.copy(fontSize = 10.sp, color = Melyviz.glowDim)) }
@@ -297,7 +316,7 @@ private fun NoteRow(n: VNote, cards: Boolean, showTasks: Boolean, onClick: () ->
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NoteEditor(host: FeatureHost, id: String, onBack: () -> Unit) {
+private fun NoteEditor(host: FeatureHost, id: String, onBack: () -> Unit, onList: () -> Unit) {
     val all by Notes.all.collectAsStateWithLifecycle()
     val profileId by Notes.profile.collectAsStateWithLifecycle()
     val overrides by Notes.overrides.collectAsStateWithLifecycle()
@@ -332,6 +351,7 @@ private fun NoteEditor(host: FeatureHost, id: String, onBack: () -> Unit) {
                 VrgChip(if (n.archived) "Vissza az archívumból" else "Archiválás") { Notes.change { Notebook.archive(it, id, !n.archived, now()) } }
                 VrgChip("Kukába") { Notes.change { Notebook.trash(it, id, true, now()) }; host.note("A jegyzet a kukában."); onBack() }
             }
+            if ("listak" in on && !n.trashed && (body.isBlank() || Notebook.tasks(body).isNotEmpty())) VrgChip("🛒 Lista nézet") { onList() }
             if ("formazas" in on) VrgChip(if (reading) "✎ Szerkesztés" else "¶ Olvasó", reading) { reading = !reading }
             if ("kod" in on) VrgChip("⌨ Kód", n.mono) { Notes.change { Notebook.setMono(it, id, !n.mono, now()) } }
             // D-180: a client origin's note is always sealed; any other note can be sealed by hand

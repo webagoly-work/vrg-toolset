@@ -17,7 +17,7 @@
     "start/T": { "1": "CH", "2": "OG", "3": "ZE", "4": "RA", "M": "MM", "0": "VI", "5": "VA" },
     "start/B": { "1": "VU", "2": "FG", "3": "VL", "X": "VI" },
     "start/K": { "1": "CH", "2": "OG", "3": "ZE", "4": "RA", "M": "MM", "S": "EM", "G": "GE", "F": "FE", "0": "VI", "5": "VA" },
-    "start/P": { "B": "BU", "W": "BM", "E": "CE", "T": "TE", "G": "GR", "V": "VC", "M": "MI", "J": "RS", "K": "RK", "R": "RB", "S": "VS", "H": "SB", "3": "HD", "O": "MM", "X": "VI" },
+    "start/P": { "B": "BU", "W": "BM", "E": "CE", "T": "TE", "G": "GR", "V": "VC", "M": "MI", "J": "RS", "K": "RK", "R": "RB", "S": "VS", "H": "SB", "3": "HD", "L": "VL", "N": "LB", "O": "MM", "X": "VI" },
     "start/I": { "B": "BU", "T": "TE", "S": "HS", "P": "AR", "V": "VC", "O": "MM", "X": "VI" },
     "start/Y": { "1": "IA", "2": "DE", "3": "CF", "4": "MA", "5": "MB", "O": "MM", "X": "VI" },
     "start/U": { "S": "IN", "V": "VC", "O": "MM", "X": "VI" },

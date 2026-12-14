@@ -25,5 +25,6 @@ tasks.test {
     systemProperty("vrg.repo", repo.path)
     inputs.dir(repo.resolve("shared/vrg-ui-kit/tokens"))
     inputs.dir(repo.resolve("Notes/catalog"))   // NoteHubTest (WP M69) checks the real notes kit
+    inputs.dir(repo.resolve("Notes/test"))      // NoteListTest (WP M78): the list cases the Desktop page passes too
     inputs.dir(rootProject.projectDir.resolve("kit/src/main/kotlin/hu/vrg/mobile/kit/theme"))
 }

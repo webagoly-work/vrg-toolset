@@ -1,0 +1,1061 @@
+<!doctype html>
+<html lang="hu" data-vk-theme="melyviz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VRG Listák</title>
+<style>
+/* VRG UI Kit v1 — tokens/base.css
+   Every value a component may use. Components read ONLY var(--vk-*) and never write a literal colour.
+   Load order: tokens/base.css → one or more theme-*.css → density.css → components.
+   base.css alone already renders the dark theme (the colour values here equal theme-dark.css),
+   so an app that inlines only base.css still gets a complete, legible palette.
+
+   Naming: --vk-<group>-<role>. Colour roles, not hues: "accent" is the instrument and you
+   (selection, focus, "you are here"), "activity" is the system working (running, heat, recent
+   work). The two never swap (Mélyvíz rule M1). */
+
+:root {
+  /* ---------- colour: ground and surfaces (dark default) ---------- */
+  --vk-bg: #0b0d0f;               /* the ground: app background */
+  --vk-bg-sunken: #070809;        /* wells: canvas, terminal, inputs on a panel */
+  --vk-surface-1: #111417;        /* panels, docks, cards */
+  --vk-surface-2: #171b1f;        /* raised: headers, toolbars, hovered card */
+  --vk-surface-3: #1f2429;        /* menus, popovers, pressed */
+  --vk-overlay: rgba(17, 20, 23, .9);  /* glass base for palette, menus, HUD (with backdrop blur) */
+  --vk-scrim: rgba(3, 4, 5, .62);      /* behind modal layers */
+
+  /* ---------- colour: lines ---------- */
+  --vk-line: rgba(235, 240, 245, .11);         /* decorative hairline (dividers, grid) */
+  --vk-line-strong: rgba(235, 240, 245, .24);  /* panel edges, frames */
+  --vk-border-control: #69737c;                /* control boundaries: ≥3:1 on every surface */
+
+  /* ---------- colour: text ---------- */
+  --vk-text: #eef2f5;
+  --vk-text-muted: #a5aeb6;       /* secondary text: ≥4.5:1 on surface-3 */
+  --vk-text-faint: #7b848c;       /* disabled and decorative only — never information */
+  --vk-text-on-accent: #061418;
+  --vk-text-on-solid: #0b0d0f;    /* text on a filled status colour */
+
+  /* ---------- colour: the two temperatures ---------- */
+  --vk-accent: #9fd8ea;           /* ice: selection, focus, playhead, "you are here" */
+  --vk-accent-hover: #c2e7f3;
+  --vk-activity: #eaa46f;         /* warm: running, heat, recent work */
+  --vk-focus: #9fd8ea;            /* the focus ring */
+
+  /* ---------- colour: meaning ---------- */
+  --vk-ok: #84d0a0;
+  --vk-warn: #e7c27a;
+  --vk-crit: #f08479;
+  --vk-info: #98b8f4;
+  --vk-idea: #bba9f2;
+
+  /* ---------- colour: categorical layers (wires, graph layers, series) ---------- */
+  --vk-layer-1: #f08f6c;  /* erősáram / power */
+  --vk-layer-2: #e6cd62;  /* világítás / lighting */
+  --vk-layer-3: #7db3f2;  /* adat / data */
+  --vk-layer-4: #b69bf2;  /* vezérlés / control */
+  --vk-layer-5: #84d19a;  /* védőföld / earth */
+  --vk-layer-6: #5fd0c3;  /* busz / bus */
+  --vk-layer-7: #f08fbf;  /* jel / signal */
+  --vk-layer-8: #aab4bd;  /* egyéb / other */
+
+  /* ---------- colour: heat scale (contribution grid, intensity) — warm = activity ---------- */
+  --vk-heat-0: #171b1f;
+  --vk-heat-1: #3d2c20;
+  --vk-heat-2: #6f4628;
+  --vk-heat-3: #ad6c3c;
+  --vk-heat-4: #eaa46f;
+
+  /* ---------- colour: terminal ---------- */
+  --vk-term-bg: #070809;
+  --vk-term-text: #d9e3ea;
+  /* terminal tones: the well can stay dark in a light theme, so it has its own status colours */
+  --vk-term-ok: var(--vk-ok);
+  --vk-term-warn: var(--vk-warn);
+  --vk-term-crit: var(--vk-crit);
+  --vk-term-info: var(--vk-info);
+  --vk-term-muted: #9ba7b1;
+
+  /* ---------- elevation (themes may set these to none: Mélyvíz has no drop shadows) ---------- */
+  --vk-shadow-1: 0 1px 0 rgba(0, 0, 0, .35);
+  --vk-shadow-overlay: 0 12px 32px rgba(0, 0, 0, .55), 0 0 0 1px rgba(0, 0, 0, .5);
+  --vk-glow: 0 0 6px rgba(159, 216, 234, .35);   /* emission around an "on" control */
+  --vk-blur: 14px;                                /* backdrop blur of glass layers */
+
+  /* ---------- derived colour (color-mix keeps themes short; themes may override any) ---------- */
+  --vk-accent-soft: color-mix(in srgb, var(--vk-accent) 15%, transparent);
+  --vk-accent-line: color-mix(in srgb, var(--vk-accent) 55%, transparent);
+  --vk-activity-soft: color-mix(in srgb, var(--vk-activity) 15%, transparent);
+  --vk-ok-soft: color-mix(in srgb, var(--vk-ok) 15%, transparent);
+  --vk-warn-soft: color-mix(in srgb, var(--vk-warn) 15%, transparent);
+  --vk-crit-soft: color-mix(in srgb, var(--vk-crit) 15%, transparent);
+  --vk-info-soft: color-mix(in srgb, var(--vk-info) 15%, transparent);
+  --vk-idea-soft: color-mix(in srgb, var(--vk-idea) 15%, transparent);
+  --vk-hover-bg: color-mix(in srgb, var(--vk-text) 6%, transparent);
+  --vk-press-bg: color-mix(in srgb, var(--vk-text) 10%, transparent);
+  --vk-select-bg: color-mix(in srgb, var(--vk-accent) 18%, transparent);
+  --vk-select-line: var(--vk-accent);
+
+  /* ---------- status vocabulary (aliases: change the meaning map here, not in components) ---------- */
+  /* lifecycle: használatban / kész / fejlesztés alatt / tervezett / ötlet */
+  --vk-st-inuse: var(--vk-ok);
+  --vk-st-built: var(--vk-accent);
+  --vk-st-dev: var(--vk-activity);
+  --vk-st-planned: var(--vk-info);
+  --vk-st-idea: var(--vk-idea);
+  /* run state: aktív / várakozik / parkolva / lezárva */
+  --vk-st-active: var(--vk-activity);
+  --vk-st-waiting: var(--vk-warn);
+  --vk-st-parked: var(--vk-text-muted);
+  --vk-st-ended: var(--vk-text-muted);
+  /* v1.1 — catalog stages (live = inuse, beta, retire) and the extra dev-line states */
+  --vk-st-beta: var(--vk-warn);
+  --vk-st-retire: var(--vk-text-muted);
+  --vk-st-recurring: var(--vk-info);
+  --vk-st-overruled: var(--vk-text-muted);
+  --vk-st-absorbed: var(--vk-text-muted);
+  --vk-st-personal: var(--vk-idea);
+  /* v1.1 — lamps (health, one shape per tone) and marks */
+  --vk-lamp-ok: var(--vk-ok);
+  --vk-lamp-warn: var(--vk-warn);
+  --vk-lamp-crit: var(--vk-crit);
+  --vk-lamp-off: var(--vk-text-muted);
+  --vk-lamp-run: var(--vk-activity);
+  /* signals: ellentmondás / hiány / fagyott */
+  --vk-sig-contradiction: var(--vk-crit);
+  --vk-sig-gap: var(--vk-warn);
+  --vk-sig-frozen: var(--vk-info);
+
+  /* wire aliases for electrical work (job-neutral) */
+  --vk-wire-power: var(--vk-layer-1);
+  --vk-wire-light: var(--vk-layer-2);
+  --vk-wire-data: var(--vk-layer-3);
+  --vk-wire-control: var(--vk-layer-4);
+  --vk-wire-earth: var(--vk-layer-5);
+  --vk-wire-bus: var(--vk-layer-6);
+  --vk-wire-signal: var(--vk-layer-7);
+  --vk-wire-other: var(--vk-layer-8);
+
+  /* ---------- dot matrix (components/dotmatrix.css; theme Grafit draws its frames with it) ---------- */
+  --vk-frame: line;               /* line | dots: how the theme draws panel and card frames */
+  --vk-dot-pitch: 4px;            /* centre-to-centre distance of the matrix */
+  --vk-dot-r: .85px;              /* dot radius */
+  --vk-dot: color-mix(in srgb, var(--vk-text) 30%, transparent);   /* an unlit dot */
+  --vk-dot-lit: var(--vk-accent);                                    /* a lit dot */
+  /* ---------- type ---------- */
+  --vk-font-sans: "VK Inter", "Inter", "Segoe UI", system-ui, sans-serif;
+  --vk-font-voice: "VK Barlow Condensed", "Barlow Condensed", Bahnschrift, "DIN Alternate", "Arial Narrow", sans-serif;
+  --vk-font-mono: "VK JetBrains Mono", "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --vk-fs-2xs: 10px;
+  --vk-fs-xs: 11px;
+  --vk-fs-sm: 12px;
+  --vk-fs-md: 13px;      /* body; density.css rescales */
+  --vk-fs-lg: 15px;
+  --vk-fs-xl: 18px;
+  --vk-fs-2xl: 24px;
+  --vk-fs-3xl: 32px;
+  --vk-lh-tight: 1.2;
+  --vk-lh: 1.45;
+  --vk-fw-regular: 400;
+  --vk-fw-strong: 600;
+  --vk-tracking-label: .12em;   /* small uppercase labels */
+  --vk-tracking-title: .06em;   /* condensed titles */
+
+  /* ---------- space and size (density.css overrides) ---------- */
+  --vk-space-1: 2px;
+  --vk-space-2: 4px;
+  --vk-space-3: 8px;
+  --vk-space-4: 12px;
+  --vk-space-5: 16px;
+  --vk-space-6: 24px;
+  --vk-space-7: 32px;
+  --vk-control-h: 28px;   /* buttons, inputs, tabs */
+  --vk-row-h: 28px;       /* table rows, list items, menu items */
+  --vk-icon-size: 16px;
+  --vk-icon-stroke: 1.5;
+  --vk-target-min: 24px;  /* smallest hit area (WCAG 2.5.8); 40px in touch density */
+  --vk-pad-panel: 12px;
+  --vk-gutter: 16px;
+
+  /* ---------- shape ---------- */
+  --vk-radius-sm: 2px;
+  --vk-radius: 3px;
+  --vk-radius-lg: 5px;
+  --vk-radius-pill: 999px;
+  --vk-cut: 6px;           /* chamfer on .vk-cut panels (two opposite corners) */
+  --vk-border-w: 1px;
+  --vk-focus-w: 2px;
+  --vk-focus-offset: 2px;
+
+  /* ---------- motion ---------- */
+  --vk-dur-1: 80ms;
+  --vk-dur-2: 150ms;
+  --vk-dur-3: 240ms;
+  --vk-dur-4: 420ms;
+  --vk-ease: cubic-bezier(.2, .7, .2, 1);
+  --vk-ease-in-out: cubic-bezier(.6, 0, .3, 1);
+
+  /* ---------- layering ---------- */
+  --vk-z-panel: 10;
+  --vk-z-sticky: 20;
+  --vk-z-hud: 100;
+  --vk-z-popover: 200;
+  --vk-z-modal: 300;
+  --vk-z-toast: 400;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --vk-dur-1: 1ms; --vk-dur-2: 1ms; --vk-dur-3: 1ms; --vk-dur-4: 1ms; }
+}
+
+/* VRG UI Kit — theme "Mélyvíz", the VRG dev-side style mapped onto kit tokens.
+   GENERATED from shared/melyviz.css by tokens/melyviz-map.js (run: node tools/melyviz-sync.js). Do not edit by hand:
+   change melyviz.css (the source) or the mapping in melyviz-map.js, then sync. --check fails on drift.
+   M1 ice = instrument / you, warm = activity · M5 smoked glass, 1 px hairlines, square controls, two cut
+   corners, no drop shadows · M6 mono readouts, condensed titles. */
+:root[data-vk-theme="melyviz"], [data-vk-theme="melyviz"] {
+  color-scheme: dark;
+  --vk-bg: #0a141c;
+  --vk-bg-sunken: #071017;
+  --vk-surface-1: #121c24;
+  --vk-surface-2: #17232c;
+  --vk-surface-3: #1d2a34;
+  --vk-overlay: rgba(20, 30, 38, .74);
+  --vk-scrim: rgba(4, 9, 13, .6);
+  --vk-line: rgba(232, 240, 246, .15);
+  --vk-line-strong: rgba(232, 240, 246, .34);
+  --vk-border-control: #6c7880;
+  --vk-text: #e8f0f6;
+  --vk-text-muted: #a6afb7;
+  --vk-text-faint: #818a91;       /* kit-owned: --mv-faint blended toward --mv-dim to reach AA 4.5:1 */
+  --vk-text-on-accent: #071318;
+  --vk-text-on-solid: #0a141c;
+  --vk-accent: #93d3e6;
+  --vk-accent-hover: #b9e3f0;
+  --vk-activity: #e8a873;
+  --vk-focus: #93d3e6;
+  --vk-ok: #8bcca1;
+  --vk-warn: #e3be7b;
+  --vk-crit: #e4877d;
+  --vk-info: #9db8e8;
+  --vk-idea: #b4a7e6;             /* MindMap THEMES.melyviz.violet */
+  --vk-heat-0: #17232c; --vk-heat-1: #3a2e25; --vk-heat-2: #6a4a30; --vk-heat-3: #a87048; --vk-heat-4: #e8a873;
+  --vk-term-bg: #071017;
+  --vk-term-text: #d8e4ec;
+  --vk-term-ok: #8bcca1; --vk-term-warn: #e3be7b; --vk-term-crit: #e4877d; --vk-term-info: #9db8e8; --vk-term-muted: #a6afb7;
+  --vk-shadow-1: none;
+  --vk-shadow-overlay: none;      /* M5: no drop shadows — glass + hairline carry the layer */
+  --vk-glow: 0 0 3px rgba(147, 211, 230, .5);
+  --vk-blur: 12px;
+  --vk-radius-sm: 0; --vk-radius: 0; --vk-radius-lg: 0;   /* M5: square controls (dots excepted) */
+  --vk-cut: 6px;
+  --vk-font-voice: Bahnschrift, "DIN Alternate", "Arial Narrow", "VK Barlow Condensed", sans-serif;
+  --vk-font-mono: "Cascadia Mono", "Cascadia Code", Consolas, "VK JetBrains Mono", ui-monospace, monospace;
+  --vk-font-sans: "Segoe UI", "VK Inter", system-ui, sans-serif;
+}
+
+/* VRG Listák (WP M78): the Desktop page of the Jegyzetek list view, on the VRG UI Kit's Mélyvíz tokens. */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }   /* .sheet, #toast and #sugg set display: the attribute must still win */
+html, body { margin: 0; height: 100%; background: var(--vk-bg); color: var(--vk-text); font: 14px/1.4 system-ui, "Segoe UI", sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: var(--vk-surface-2); border: 1px solid var(--vk-line-strong); border-radius: 4px; padding: 5px 10px; cursor: pointer; }
+button:hover { background: var(--vk-surface-3); }
+button.primary, button.on { background: var(--vk-accent); color: var(--vk-text-on-accent); border-color: var(--vk-accent); }
+button.danger { border-color: var(--vk-crit); color: var(--vk-crit); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--vk-focus); outline-offset: 1px; }
+input, select, textarea { background: var(--vk-bg-sunken); border: 1px solid var(--vk-border-control); border-radius: 4px; padding: 6px 8px; }
+.muted { color: var(--vk-text-muted); }
+.row { display: flex; gap: 6px; align-items: center; }
+.row.end { margin-top: 14px; }
+.grow { flex: 1; }
+#app { display: grid; grid-template-columns: 290px 1fr; height: 100vh; }
+#side { background: var(--vk-surface-1); border-right: 1px solid var(--vk-line-strong); display: flex; flex-direction: column; padding: 12px; gap: 10px; min-height: 0; }
+.brand { font-size: 18px; letter-spacing: .5px; }
+.brand small { display: block; font-size: 11px; color: var(--vk-text-muted); }
+#findList { flex: 1; min-width: 0; }
+#lists { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 4px; }
+.li { padding: 8px 10px; border: 1px solid var(--vk-line); border-radius: 6px; cursor: pointer; background: var(--vk-surface-2); }
+.li.sel { border-color: var(--vk-accent); }
+.li b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.li .meta { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--vk-text-muted); }
+.mini { flex: 1; height: 4px; background: var(--vk-line-strong); border-radius: 2px; overflow: hidden; }
+.mini i, .bar i { display: block; height: 100%; background: var(--vk-accent); }
+.side-foot { display: flex; flex-wrap: wrap; gap: 6px; }
+.side-foot p { flex-basis: 100%; margin: 0; font-size: 11px; }
+#main { overflow: auto; padding: 16px 24px 60px; }
+#list { max-width: 760px; }
+.head { display: flex; gap: 8px; }
+#title { flex: 1; font-size: 18px; font-weight: 600; }
+.headbtns { display: flex; gap: 4px; }
+.progress { display: flex; align-items: center; gap: 10px; margin: 10px 0; font-size: 12px; font-family: ui-monospace, monospace; }
+.bar { flex: 1; height: 6px; background: var(--vk-line-strong); border-radius: 3px; overflow: hidden; }
+.adder { position: relative; }
+#add { width: 100%; font-size: 15px; padding: 9px 10px; }
+#preview { min-height: 18px; font-size: 12px; margin-top: 3px; }
+#sugg { position: absolute; z-index: 5; left: 0; right: 0; top: 42px; margin: 0; padding: 4px; list-style: none; background: var(--vk-surface-3); border: 1px solid var(--vk-line-strong); border-radius: 6px; }
+#sugg li { padding: 5px 8px; border-radius: 4px; cursor: pointer; display: flex; gap: 8px; }
+#sugg li.act, #sugg li:hover { background: var(--vk-surface-2); outline: 1px solid var(--vk-accent); }
+#sugg .tag { margin-left: auto; font-size: 11px; color: var(--vk-text-muted); }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px; }
+.seg { display: inline-flex; }
+.seg button { border-radius: 0; }
+.seg button:first-child { border-radius: 4px 0 0 4px; }
+.seg button:last-child { border-radius: 0 4px 4px 0; }
+.sec { margin: 14px 0 4px; display: flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: 1.2px; font-weight: 600; text-transform: uppercase; }
+.sec i { width: 4px; height: 16px; border-radius: 2px; display: inline-block; }
+.sec .n { color: var(--vk-text-muted); font-weight: 400; }
+.it { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 10px; margin: 3px 0; background: var(--vk-surface-1); border: 1px solid var(--vk-line); border-radius: 8px; cursor: pointer; user-select: none; }
+.it:hover { border-color: var(--vk-line-strong); }
+.it.focus { outline: 2px solid var(--vk-focus); }
+.it.drag { opacity: .4; }
+.it.over { border-top: 2px solid var(--vk-accent); }
+.ring { width: 20px; height: 20px; border-radius: 50%; border: 2px solid; flex: none; display: grid; place-items: center; font-size: 12px; }
+.it.done .ring { background: var(--vk-text-faint); border-color: var(--vk-text-faint) !important; color: var(--vk-bg); }
+.it .txt { flex: 1; min-width: 0; }
+.it .nm { font-size: 15px; }
+.it.done .nm { text-decoration: line-through; color: var(--vk-text-faint); }
+.it .sub { font-size: 11px; color: var(--vk-text-muted); }
+.it .q { font-family: ui-monospace, monospace; min-width: 56px; text-align: center; }
+.it .st { width: 30px; height: 30px; padding: 0; border-radius: 50%; }
+.it .ed { opacity: .5; }
+.it:hover .ed { opacity: 1; }
+#raw { width: 100%; min-height: 360px; font-family: ui-monospace, monospace; }
+.hint { font-size: 11px; margin-top: 18px; }
+.sheet { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: grid; place-items: center; z-index: 10; }
+.card { background: var(--vk-surface-2); border: 1px solid var(--vk-line-strong); border-radius: 10px; padding: 16px 18px; width: min(560px, 94vw); max-height: 90vh; overflow: auto; }
+.card h3 { margin: 0 0 10px; }
+.card label { display: block; margin-top: 8px; font-size: 12px; color: var(--vk-text-muted); }
+.card label input, .card label select { display: block; width: 100%; margin-top: 3px; color: var(--vk-text); }
+.grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
+.qty { display: flex; gap: 4px; margin-top: 3px; }
+.qty input { margin: 0 !important; text-align: center; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.chips button { font-size: 12px; padding: 3px 8px; border-radius: 12px; }
+#orderList { padding: 0; list-style: none; }
+#orderList li { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border: 1px solid var(--vk-line); border-radius: 6px; margin: 3px 0; cursor: grab; background: var(--vk-surface-1); }
+#orderList li i { width: 4px; height: 16px; border-radius: 2px; }
+#orderList li span { flex: 1; }
+#toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--vk-surface-3); border: 1px solid var(--vk-accent); border-radius: 8px; padding: 8px 10px 8px 14px; display: flex; gap: 12px; align-items: center; z-index: 20; }
+
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <header class="brand"><b>VRG</b> Listák <small>a Jegyzetek lista nézete</small></header>
+    <div class="row"><button id="newList" class="primary">+ Új lista</button><input id="findList" placeholder="⌕ Keresés"></div>
+    <nav id="lists" aria-label="Listák"></nav>
+    <footer class="side-foot">
+      <button id="importBtn" title="A telefon jegyzetei (hub.json), egy jegyzet (.json) vagy Markdown">⇣ Behozás</button>
+      <button id="exportAll" title="Minden lista egy vrg-notes fájlban">⇪ Mind ki</button>
+      <input id="importFile" type="file" accept=".json,.md,.txt" hidden>
+      <p id="storeNote" class="muted"></p>
+    </footer>
+  </aside>
+  <main id="main">
+    <div id="empty" class="muted">Válassz egy listát, vagy kezdj egy újat.</div>
+    <section id="list" hidden>
+      <div class="head">
+        <input id="title" placeholder="Lista neve (pl. Kovács fürdő anyag, Bolt)">
+        <div class="headbtns">
+          <button id="textMode" title="A jegyzet szövege (Markdown)">✎ Szöveg</button>
+          <button id="copyText" title="A még meg nem vett tételek szövegként">⧉ Másolás</button>
+          <button id="exportOne" title="Ez a lista vrg-note fájlként (a telefon be tudja hozni)">⇪ Fájl</button>
+          <button id="trashList" title="A lista a kukába">🗑</button>
+        </div>
+      </div>
+      <div class="progress"><div class="bar"><i id="bar"></i></div><span id="count"></span><span id="sum"></span></div>
+      <div class="adder">
+        <input id="add" autocomplete="off" placeholder="+ Tétel: 20 db Wago 221-413, 2 kg alma, Kábel 50m · 180 Ft …  (Enter)">
+        <div id="preview" class="muted"></div>
+        <ul id="sugg" role="listbox" hidden></ul>
+      </div>
+      <div class="tools">
+        <span class="seg" id="sortSeg">
+          <button data-sort="category">▦ Kategória</button><button data-sort="alpha">A–Z</button><button data-sort="manual">↕ Saját sorrend</button>
+        </span>
+        <button id="orderBtn">⇅ Kategóriák</button>
+        <button id="hideDone"></button>
+        <button id="clearDone"></button>
+        <button id="allDone"></button>
+      </div>
+      <div id="items"></div>
+      <textarea id="raw" hidden spellcheck="false"></textarea>
+      <p class="hint muted">Kattintás: a kosárba / vissza · − + a mennyiség · dupla kattintás vagy ✎: szerkesztés · Del: törlés · Ctrl+Z: visszavonás · Saját sorrendben húzással rendezhető</p>
+    </section>
+  </main>
+  <div id="sheet" class="sheet" hidden>
+    <form id="edit" class="card">
+      <h3>Tétel</h3>
+      <label>Megnevezés <input name="name" required></label>
+      <div class="grid">
+        <label>Mennyiség <span class="qty"><button type="button" data-step="-1">−</button><input name="qty" inputmode="decimal"><button type="button" data-step="1">+</button></span></label>
+        <label>Egység <select name="unit"></select></label>
+        <label>Egységár, Ft <input name="price" inputmode="decimal"></label>
+      </div>
+      <label>Kategória</label>
+      <div id="catChips" class="chips"></div>
+      <label>Megjegyzés <input name="note" placeholder="márka, szín, hol kapható…"></label>
+      <div class="row end"><button type="button" id="delItem" class="danger">🗑 Törlés</button><span class="grow"></span><button type="button" id="cancelEdit">Mégse</button><button class="primary">Kész</button></div>
+    </form>
+  </div>
+  <div id="orderSheet" class="sheet" hidden>
+    <div class="card">
+      <h3>Kategóriák sorrendje</h3>
+      <p class="muted">Ahogy a boltban vagy a raktárban végigmész. Húzd a sorokat, vagy ▲ ▼.</p>
+      <ol id="orderList"></ol>
+      <div class="row end"><button id="orderReset">Alapsorrend</button><span class="grow"></span><button id="orderClose" class="primary">Kész</button></div>
+    </div>
+  </div>
+  <div id="toast" hidden><span id="toastText"></span><button id="undoBtn">Visszavonás</button></div>
+</div>
+<script>window.VRG_LISTKIT = {"format":"vrg-listkit","version":1,"about":"VRG Jegyzetek · Listák (WP M78): the units, categories and suggested items of the list view, a Listonic-style shopping / material list on top of ordinary notes. A list is a note whose body is task lines ('- [ ] Wago 221-413 · 20 db · @doboz'); this file only says how such a line is read, grouped and suggested. Data only; one source for the phone (feature-notes copies it into the APK) and the Desktop page (Notes/dist/vrg-listak.html). Contract: Notes/README.md §5. Validate: node Notes/tools/check.js","units":[{"id":"db","aliases":["db","db.","darab","drb","pcs","x"]},{"id":"m","aliases":["m","méter","meter","fm"]},{"id":"cm","aliases":["cm"]},{"id":"mm","aliases":["mm"],"dim":true},{"id":"kg","aliases":["kg","kiló","kilo"],"step":0.5},{"id":"dkg","aliases":["dkg","deka"],"step":10},{"id":"g","aliases":["g","gr","gramm"],"step":50},{"id":"l","aliases":["l","liter"]},{"id":"dl","aliases":["dl"]},{"id":"ml","aliases":["ml"],"step":50},{"id":"csomag","aliases":["csomag","cs","csom","cs.","pack"]},{"id":"doboz","aliases":["doboz","dob"]},{"id":"tekercs","aliases":["tekercs","tek"]},{"id":"pár","aliases":["pár","par"]},{"id":"szál","aliases":["szál","szal"]},{"id":"zsák","aliases":["zsák","zsak"]},{"id":"tubus","aliases":["tubus"]},{"id":"készlet","aliases":["készlet","keszlet","klt","szett"]},{"id":"üveg","aliases":["üveg","uveg"]},{"id":"karton","aliases":["karton"]}],"categories":[{"id":"kabel","label":"Kábel, vezeték","sym":"〰","color":"#e0b020","domain":"munka","words":["kábel","vezeték","nym","nyy","myk","mt ","mkh","h07","sodrat","földelő","fmkh","cyky","lmy","hosszabbító"]},{"id":"doboz","label":"Doboz, kötés","sym":"▣","color":"#d98a2b","domain":"munka","words":["doboz","kötődoboz","wago","sorkapocs","kötő","érvéghüvely","hüvely","szigetelőszalag","zsugorcső","csatlakozókapocs"]},{"id":"szerelveny","label":"Szerelvény","sym":"◉","color":"#27c2b0","domain":"munka","words":["kapcsoló","konnektor","aljzat","dugalj","keret","dimmer","fényerő","nyomógomb","csengő","termosztát","fedlap","billentyű"]},{"id":"vedelem","label":"Elosztó, védelem","sym":"⚡","color":"#d64545","domain":"munka","words":["kismegszakító","megszakító","fi-relé","fi relé","áramvédő","túlfeszültség","elosztó","sín","fázissín","mérő","biztosító","din","relé","kontaktor","főkapcsoló","lakáselosztó"]},{"id":"vilagitas","label":"Világítás","sym":"☀","color":"#f2d16b","domain":"munka","words":["lámpa","led","izzó","spot","szalag","tápegység","fénycső","armatúra","mozgásérzékelő","lámpatest","foglalat","e27","gu10","reflektor"]},{"id":"cso","label":"Cső, rögzítés","sym":"⌇","color":"#8a9bb0","domain":"munka","words":["cső","gégecső","flexi","védőcső","csatorna","kábelcsatorna","bilincs","tipli","dübel","csavar","kötegelő","gipsz","rögzítő","szeg","ragasztó","szilikon","habarcs"]},{"id":"gyenge","label":"Gyengeáram, hálózat","sym":"⇄","color":"#2a8cdb","domain":"munka","words":["utp","ftp","cat5","cat6","cat7","rj45","rj11","keystone","koax","antenna","kamera","router","switch","wifi","patch","optika","riasztó","kaputelefon"]},{"id":"szerszam","label":"Szerszám, eszköz","sym":"⚒","color":"#8a5cd6","domain":"munka","words":["fúró","fúrófej","bit","csavarhúzó","fogó","multiméter","műszer","létra","kés","csupaszító","akku","mérőszalag","vízmérték","fűrész","korona","véső","kesztyű","szemüveg","elem"]},{"id":"zoldseg","label":"Zöldség, gyümölcs","sym":"❦","color":"#6e8b3d","domain":"otthon","words":["alma","banán","körte","szőlő","narancs","citrom","paradicsom","paprika","uborka","hagyma","fokhagyma","krumpli","burgonya","répa","sárgarépa","saláta","káposzta","gomba","cukkini","eper","dinnye","zöldség","gyümölcs"]},{"id":"tejtermek","label":"Tejtermék, tojás","sym":"◌","color":"#c9d6e3","domain":"otthon","words":["tej","joghurt","kefir","tejföl","túró","sajt","vaj","margarin","tejszín","tojás","mascarpone","mozzarella"]},{"id":"pekaru","label":"Pékáru","sym":"◖","color":"#c79a5b","domain":"otthon","words":["kenyér","kifli","zsemle","bucira","bagett","kalács","pékáru","toast","tortilla","croissant","pogácsa"]},{"id":"hus","label":"Hús, hal, felvágott","sym":"◆","color":"#b8524a","domain":"otthon","words":["hús","csirke","sertés","marha","darált","kolbász","szalámi","sonka","virsli","felvágott","hal","lazac","tonhal","szalonna","pulyka"]},{"id":"kamra","label":"Kamra, fűszer","sym":"▤","color":"#a88b5a","domain":"otthon","words":["liszt","cukor","rizs","tészta","olaj","só","bors","fűszer","paprika őrölt","ecet","konzerv","méz","lekvár","kávé","tea","kakaó","zabpehely","müzli","szósz","ketchup","mustár","majonéz"]},{"id":"ital","label":"Ital","sym":"◍","color":"#4aa3c9","domain":"otthon","words":["víz","ásványvíz","üdítő","sör","bor","gyümölcslé","juice","szóda","cola","pálinka","szörp"]},{"id":"haztartas","label":"Háztartás, tisztítás","sym":"✧","color":"#7fb3a8","domain":"otthon","words":["mosogatószer","mosószer","öblítő","szivacs","wc-papír","wc papír","papírtörlő","zsák","szemeteszsák","tisztító","fertőtlenítő","alufólia","fólia","zacskó","szalvéta"]},{"id":"testapolas","label":"Testápolás","sym":"❀","color":"#d68ab8","domain":"otthon","words":["fogkrém","fogkefe","sampon","tusfürdő","szappan","dezodor","krém","borotva","pelenka","papír zsebkendő","zsebkendő"]},{"id":"egyeb","label":"Egyéb","sym":"•","color":"#6b7a8c","domain":"mind","fallback":true,"words":[]}],"items":[{"name":"NYM-J 3x1,5","unit":"m","cat":"kabel"},{"name":"NYM-J 3x2,5","unit":"m","cat":"kabel"},{"name":"NYM-J 5x2,5","unit":"m","cat":"kabel"},{"name":"MKH 1,5 sodrat","unit":"m","cat":"kabel"},{"name":"Földelő vezeték 6 mm²","unit":"m","cat":"kabel"},{"name":"Wago 221-412","unit":"db","cat":"doboz"},{"name":"Wago 221-413","unit":"db","cat":"doboz"},{"name":"Wago 221-415","unit":"db","cat":"doboz"},{"name":"Kötődoboz","unit":"db","cat":"doboz"},{"name":"Szerelvénydoboz","unit":"db","cat":"doboz"},{"name":"Érvéghüvely 1,5","unit":"csomag","cat":"doboz"},{"name":"Szigetelőszalag","unit":"tekercs","cat":"doboz"},{"name":"Kapcsoló","unit":"db","cat":"szerelveny"},{"name":"Konnektor","unit":"db","cat":"szerelveny"},{"name":"Keret","unit":"db","cat":"szerelveny"},{"name":"Kismegszakító B16","unit":"db","cat":"vedelem"},{"name":"Kismegszakító B10","unit":"db","cat":"vedelem"},{"name":"Fi-relé 40A 30mA","unit":"db","cat":"vedelem"},{"name":"Túlfeszültség-levezető","unit":"db","cat":"vedelem"},{"name":"Fázissín","unit":"db","cat":"vedelem"},{"name":"LED izzó E27","unit":"db","cat":"vilagitas"},{"name":"LED szalag","unit":"m","cat":"vilagitas"},{"name":"LED tápegység","unit":"db","cat":"vilagitas"},{"name":"Mozgásérzékelő","unit":"db","cat":"vilagitas"},{"name":"Védőcső 16","unit":"m","cat":"cso"},{"name":"Védőcső 20","unit":"m","cat":"cso"},{"name":"Gégecső 20","unit":"m","cat":"cso"},{"name":"Kábelcsatorna","unit":"m","cat":"cso"},{"name":"Kábelkötegelő","unit":"csomag","cat":"cso"},{"name":"Tipli 6","unit":"csomag","cat":"cso"},{"name":"Gipsz","unit":"zsák","cat":"cso"},{"name":"UTP Cat6","unit":"m","cat":"gyenge"},{"name":"RJ45 dugó","unit":"db","cat":"gyenge"},{"name":"Keystone aljzat","unit":"db","cat":"gyenge"},{"name":"Fúrófej 6","unit":"db","cat":"szerszam"},{"name":"Elem AA","unit":"csomag","cat":"szerszam"},{"name":"Tej","unit":"l","cat":"tejtermek"},{"name":"Tojás","unit":"db","cat":"tejtermek"},{"name":"Vaj","unit":"db","cat":"tejtermek"},{"name":"Kenyér","unit":"db","cat":"pekaru"},{"name":"Kifli","unit":"db","cat":"pekaru"},{"name":"Alma","unit":"kg","cat":"zoldseg"},{"name":"Banán","unit":"kg","cat":"zoldseg"},{"name":"Paradicsom","unit":"kg","cat":"zoldseg"},{"name":"Hagyma","unit":"kg","cat":"zoldseg"},{"name":"Csirkemell","unit":"kg","cat":"hus"},{"name":"Kávé","unit":"csomag","cat":"kamra"},{"name":"Ásványvíz","unit":"üveg","cat":"ital"},{"name":"Mosogatószer","unit":"db","cat":"haztartas"},{"name":"WC-papír","unit":"csomag","cat":"haztartas"},{"name":"Fogkrém","unit":"db","cat":"testapolas"}]};</script>
+<script>
+// VRG Jegyzetek · Listák (WP M78): the list rules for the Desktop page. The same rules as the phone's
+// kit-core NoteList.kt, tested against the same cases (Notes/test/list-cases.json). A list is a note whose body is
+// task lines, one item each:
+//
+//   - [ ] Wago 221-413 · 20 db · 85 Ft · @doboz // a szürke
+//
+// Works in the browser (window.VrgNoteList) and in Node (module.exports).
+(function (root) {
+  'use strict';
+  const TASK = /^(\s*[-*] )\[( |x|X)\] ?(.*)$/;
+  const NUM = /^\d+(?:[.,]\d+)?$/;
+  const NUM_UNIT = /^(\d+(?:[.,]\d+)?)(\D.*)$/;
+  const PRICE = /^(\d+(?:[.,]\d+)?)\s*(?:ft|huf)\.?$/i;
+  const TAIL_PRICE = /^(.*\S)\s+(\d+(?:[.,]\d+)?)\s*(?:ft|huf)\.?$/i;
+  const CAT = /^@([a-z0-9-]+)$/;
+  const SEP = ' · ';
+
+  const fold = s => String(s).toLowerCase().normalize('NFD').replace(/\p{M}+/gu, '');
+  const num = s => Number(String(s).replace(',', '.'));
+  const round3 = d => Math.round(d * 1000) / 1000;
+  const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+  function fmt(d) {
+    const r = round3(d);
+    return Math.abs(r - Math.round(r)) < 1e-9 ? String(Math.round(r)) : String(r).replace('.', ',');
+  }
+
+  // ---- the kit -----------------------------------------------------------------------------------------------------
+  function kitFrom(o) {
+    if (!o || o.format !== 'vrg-listkit') throw new Error('not a vrg-listkit file');
+    if (o.version !== 1) throw new Error('vrg-listkit version ' + o.version + ' is not known');
+    const units = (o.units || []).map(u => ({ id: u.id, aliases: u.aliases || [], step: u.step || 1, dim: !!u.dim }));
+    const categories = (o.categories || []).map(c => ({ id: c.id, label: c.label || '', sym: c.sym || '•', color: c.color || '#6b7a8c',
+      domain: c.domain || 'mind', words: c.words || [], fallback: !!c.fallback }));
+    const items = (o.items || []).map(i => ({ name: i.name, unit: i.unit || null, cat: i.cat || null }));
+    const byAlias = new Map();
+    units.forEach(u => u.aliases.concat([u.id]).forEach(a => byAlias.set(fold(a), u)));
+    const kit = { units, categories, items };
+    kit.unit = t => (t == null ? null : byAlias.get(fold(String(t).trim())) || null);
+    kit.category = id => categories.find(c => c.id === id) || null;
+    kit.fallback = categories.find(c => c.fallback) || { id: 'egyeb', label: 'Egyéb', sym: '•', color: '#6b7a8c', domain: 'mind', words: [], fallback: true };
+    kit.categorize = (name, learned) => {
+      const f = fold(String(name).trim());
+      const l = learned && learned[f];
+      if (l && kit.category(l)) return l;
+      const it = items.find(i => fold(i.name) === f);
+      if (it && it.cat && kit.category(it.cat)) return it.cat;
+      let best = null, len = 0;
+      for (const c of categories) for (const w of c.words) {
+        const k = fold(w);
+        if (k.length > len && wordAt(f, k)) { best = c.id; len = k.length; }
+      }
+      return best || kit.fallback.id;
+    };
+    return kit;
+  }
+  function wordAt(text, word) {
+    let i = text.indexOf(word);
+    while (i >= 0) {
+      if (i === 0 || !/[\p{L}\p{N}]/u.test(text[i - 1])) return true;
+      i = text.indexOf(word, i + 1);
+    }
+    return false;
+  }
+
+  // ---- one line ----------------------------------------------------------------------------------------------------
+  function item(o) {
+    return { line: -1, done: false, name: '', qty: null, unit: null, price: null, cat: null, note: '', ...o };
+  }
+
+  function quantity(s, kit) {
+    const toks = s.trim().split(/\s+/);
+    if (toks.length === 1) {
+      if (NUM.test(toks[0])) return [num(toks[0]), null];
+      const m = NUM_UNIT.exec(toks[0]);
+      if (m) { const u = kit.unit(m[2]); if (u) return [num(m[1]), u.id]; }
+      return null;
+    }
+    if (toks.length === 2 && NUM.test(toks[0])) { const u = kit.unit(toks[1]); if (u) return [num(toks[0]), u.id]; }
+    return null;
+  }
+
+  function inline(name, kit) {
+    const toks = name.trim().split(/\s+/).filter(Boolean);
+    if (toks.length < 2) return null;
+    const t0 = toks[0];
+    if (NUM.test(t0)) {
+      const u = kit.unit(toks[1]);
+      return u && toks.length >= 3 ? [num(t0), u.id, toks.slice(2).join(' ')] : [num(t0), null, toks.slice(1).join(' ')];
+    }
+    let m = NUM_UNIT.exec(t0);
+    if (m) { const u = kit.unit(m[2]); if (u) return [num(m[1]), u.id, toks.slice(1).join(' ')]; }
+    const last = toks[toks.length - 1];
+    m = NUM_UNIT.exec(last);
+    if (m) { const u = kit.unit(m[2]); if (u && !u.dim) return [num(m[1]), u.id, toks.slice(0, -1).join(' ')]; }
+    if (toks.length >= 3 && NUM.test(toks[toks.length - 2])) {
+      const u = kit.unit(last);
+      if (u && !u.dim) return [num(toks[toks.length - 2]), u.id, toks.slice(0, -2).join(' ')];
+    }
+    return null;
+  }
+
+  function parse(text, kit, line = -1, done = false) {
+    let t = String(text).trim(), note = '';
+    const ni = t.indexOf(' // ');
+    if (ni >= 0) { note = t.slice(ni + 4).trim(); t = t.slice(0, ni).trim(); }
+    if (t.endsWith(' //')) t = t.slice(0, -3).trim();
+    let qty = null, unit = null, price = null, cat = null;
+    const segs = t.split(SEP);
+    let name = segs[0].trim();
+    for (const raw of segs.slice(1)) {
+      const s = raw.trim();
+      const c = CAT.exec(s), pr = PRICE.exec(s), q = qty == null ? quantity(s, kit) : null;
+      if (c) cat = c[1];
+      else if (pr) price = num(pr[1]);
+      else if (q) { qty = q[0]; unit = q[1]; }
+      else name = name + SEP + s;
+    }
+    if (price == null) { const m = TAIL_PRICE.exec(name); if (m) { price = num(m[2]); name = m[1].trim(); } }
+    if (qty == null) { const r = inline(name, kit); if (r) { [qty, unit, name] = r; } }
+    return item({ line, done, name, qty, unit, price, cat, note });
+  }
+
+  function line(i) {
+    let s = '- [' + (i.done ? 'x' : ' ') + '] ' + String(i.name).trim();
+    if (i.qty != null || i.unit != null) s += SEP + fmt(i.qty == null ? 1 : i.qty) + (i.unit ? ' ' + i.unit : '');
+    if (i.price != null) s += SEP + fmt(i.price) + ' Ft';
+    if (i.cat) s += SEP + '@' + i.cat;
+    if (i.note && i.note.trim()) s += ' // ' + i.note.trim();
+    return s;
+  }
+
+  // ---- the body ----------------------------------------------------------------------------------------------------
+  const lines = body => (body === '' ? [] : String(body).split('\n'));
+
+  function items(body, kit) {
+    const out = [];
+    lines(body).forEach((l, i) => {
+      const m = TASK.exec(l);
+      if (m && m[3].trim()) out.push(parse(m[3], kit, i, m[2] !== ' '));
+    });
+    return out;
+  }
+
+  function isList(body) {
+    let any = false;
+    for (const l of String(body).split('\n')) {
+      if (!l.trim() || l.trimStart().startsWith('#')) continue;
+      const m = TASK.exec(l);
+      if (!m) return false;
+      if (m[3].trim()) any = true;
+    }
+    return any;
+  }
+
+  function set(body, ln, f, kit) {
+    const ls = lines(body);
+    if (ln < 0 || ln >= ls.length) return body;
+    const m = TASK.exec(ls[ln]);
+    if (!m) return body;
+    const n = f(parse(m[3], kit, ln, m[2] !== ' '));
+    if (n == null) ls.splice(ln, 1); else ls[ln] = line(n);
+    return ls.join('\n');
+  }
+
+  const upFirst = s => (s ? s[0].toUpperCase() + s.slice(1) : s);
+
+  function add(body, text, kit, learned) {
+    let p = parse(text, kit);
+    if (!p.name.trim()) return null;
+    p.name = upFirst(p.name);
+    if (p.cat == null && learned) { const c = learned[fold(p.name)]; if (c && kit.categorize(p.name) !== c) p.cat = c; }
+    const key = fold(p.name);
+    const same = items(body, kit).filter(i => fold(i.name) === key && (i.unit == null || p.unit == null || i.unit === p.unit))
+      .sort((a, b) => a.done - b.done)[0];
+    if (same) {
+      const merged = same.done ? { ...same, done: false, qty: p.qty != null ? p.qty : same.qty }
+        : { ...same, qty: (same.qty == null ? 1 : same.qty) + (p.qty == null ? 1 : p.qty) };
+      const out = { ...merged, unit: same.unit || p.unit, price: p.price != null ? p.price : same.price,
+        cat: p.cat || same.cat, note: p.note.trim() ? p.note : same.note };
+      return { body: set(body, same.line, () => out, kit), line: same.line, merged: true, item: out };
+    }
+    const ls = lines(body);
+    const empty = ls.findIndex(l => { const m = TASK.exec(l); return !!m && !m[3].trim(); });
+    let at;
+    if (empty >= 0) { ls[empty] = line(p); at = empty; }
+    else {
+      let lastItem = -1;
+      ls.forEach((l, i) => { if (TASK.test(l)) lastItem = i; });
+      if (lastItem >= 0) at = lastItem + 1;
+      else { while (ls.length && !ls[ls.length - 1].trim()) ls.pop(); at = ls.length; }
+      ls.splice(at, 0, line(p));
+    }
+    return { body: ls.join('\n'), line: at, merged: false, item: { ...p, line: at } };
+  }
+
+  const toggle = (body, ln, kit) => set(body, ln, i => ({ ...i, done: !i.done }), kit);
+  const update = (body, it, kit) => set(body, it.line, () => it, kit);
+  const remove = (body, ln, kit) => set(body, ln, () => null, kit);
+  function step(body, ln, dir, kit) {
+    return set(body, ln, i => {
+      const u = kit.unit(i.unit), s = u ? u.step : 1;
+      const q = round3((i.qty == null ? 1 : i.qty) + dir * s);
+      return q < s ? i : { ...i, qty: q };
+    }, kit);
+  }
+  function clearDone(body, kit) {
+    const gone = new Set(items(body, kit).filter(i => i.done).map(i => i.line));
+    return String(body).split('\n').filter((_, i) => !gone.has(i)).join('\n');
+  }
+  function setAll(body, done, kit) {
+    let b = body;
+    items(body, kit).filter(i => i.done !== done).forEach(i => { b = set(b, i.line, x => ({ ...x, done }), kit); });
+    return b;
+  }
+  function move(body, from, to) {
+    const ls = lines(body);
+    if (from < 0 || to < 0 || from >= ls.length || to >= ls.length || from === to) return body;
+    const [l] = ls.splice(from, 1);
+    ls.splice(to, 0, l);
+    return ls.join('\n');
+  }
+  function plain(title, body, kit) {
+    let s = title && title.trim() ? title.trim() + '\n' : '';
+    items(body, kit).filter(i => !i.done).forEach(i => {
+      s += '☐ ' + i.name;
+      if (i.qty != null || i.unit != null) s += ' – ' + fmt(i.qty == null ? 1 : i.qty) + (i.unit ? ' ' + i.unit : '');
+      if (i.note && i.note.trim()) s += ' (' + i.note + ')';
+      s += '\n';
+    });
+    return s.trimEnd();
+  }
+
+  // ---- the view ----------------------------------------------------------------------------------------------------
+  const categoryOf = (i, kit, learned) => kit.category(i.cat) || kit.category(kit.categorize(i.name, learned)) || kit.fallback;
+
+  function sections(list, kit, sort = 'category', order = [], learned = {}, hideDone = false) {
+    const open = list.filter(i => !i.done), out = [];
+    if (sort === 'category') {
+      const ids = [...new Set(order.concat(kit.categories.map(c => c.id)))];
+      const rank = new Map(ids.map((id, i) => [id, i]));
+      const groups = new Map();
+      open.forEach(i => { const c = categoryOf(i, kit, learned); if (!groups.has(c.id)) groups.set(c.id, { cat: c, items: [] }); groups.get(c.id).items.push(i); });
+      [...groups.values()].sort((a, b) => (rank.has(a.cat.id) ? rank.get(a.cat.id) : Infinity) - (rank.has(b.cat.id) ? rank.get(b.cat.id) : Infinity) || cmp(a.cat.label, b.cat.label))
+        .forEach(g => out.push({ cat: g.cat, items: g.items, done: false }));
+    } else if (open.length) {
+      out.push({ cat: null, items: sort === 'alpha' ? open.slice().sort((a, b) => cmp(fold(a.name), fold(b.name))) : open, done: false });
+    }
+    const done = list.filter(i => i.done);
+    if (done.length && !hideDone) out.push({ cat: null, items: done, done: true });
+    return out;
+  }
+
+  function totals(list) {
+    const priced = list.filter(i => i.price != null);
+    const cost = i => i.price * (i.qty == null ? 1 : i.qty);
+    return { open: list.filter(i => !i.done).length, done: list.filter(i => i.done).length, total: list.length,
+      sum: priced.reduce((s, i) => s + cost(i), 0), sumOpen: priced.filter(i => !i.done).length, priced: priced.length,
+      openSum: priced.filter(i => !i.done).reduce((s, i) => s + cost(i), 0) };
+  }
+
+  function learned(bodies, kit) {
+    const m = {};
+    bodies.forEach(b => items(b, kit).forEach(i => { if (i.cat) m[fold(i.name)] = i.cat; }));
+    return m;
+  }
+
+  function suggest(query, bodies, current, kit, limit = 8) {
+    const hist = new Map();
+    bodies.forEach(b => {
+      if (!isList(b)) return;
+      items(b, kit).forEach(i => {
+        const k = fold(i.name);
+        if (!hist.has(k)) hist.set(k, { name: i.name, unit: i.unit, cat: i.cat, uses: 0 });
+        const h = hist.get(k);
+        h.uses++; h.name = i.name; if (i.unit != null) h.unit = i.unit; if (i.cat != null) h.cat = i.cat;
+      });
+    });
+    kit.items.forEach(x => { const k = fold(x.name); if (!hist.has(k)) hist.set(k, { name: x.name, unit: x.unit, cat: x.cat, uses: 0 }); });
+    const open = new Map(current.filter(i => !i.done).map(i => [fold(i.name), i]));
+    const q = fold(query.trim());
+    const score = k => (!q ? 1 : k === q ? 4 : k.startsWith(q) ? 3 : k.split(/[^\p{L}\p{N}]+/u).some(w => w.startsWith(q)) ? 2 : q.length >= 3 && k.includes(q) ? 1 : 0);
+    return [...hist.entries()]
+      .filter(([k, h]) => (!q ? h.uses > 0 && !open.has(k) : score(k) > 0))
+      .sort((a, b) => score(b[0]) - score(a[0]) || b[1].uses - a[1].uses || cmp(a[0], b[0]))
+      .slice(0, limit)
+      .map(([k, h]) => ({ name: h.name, unit: h.unit || null, cat: h.cat || null, uses: h.uses, onList: open.has(k), qty: open.has(k) ? open.get(k).qty : null }));
+  }
+
+  const api = { SEP, fold, fmt, kitFrom, parse, line, items, isList, add, toggle, update, remove, step, clearDone, setAll, move, plain,
+    categoryOf, sections, totals, learned, suggest };
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.VrgNoteList = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+// VRG Listák (WP M78): the Desktop page of the Jegyzetek list view. The same notes as the phone (`vrg-note` v1, a
+// list = a note whose body is task lines) and the same rules (Notes/lib/notelist.js = kit-core NoteList.kt).
+// Storage: this browser (localStorage, the phone hub's own shape `vrg-notes` v1); Behozás reads the phone's
+// hub.json, one note or a Markdown list; ⇪ writes them back. The sync to the `vrg-notes` branch comes later.
+(function () {
+  'use strict';
+  const L = window.VrgNoteList;
+  const kit = L.kitFrom(window.VRG_LISTKIT);
+  const $ = id => document.getElementById(id);
+  const KEY = 'vrg-listak', PREFS = 'vrg-listak-prefs';
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const money = d => Math.round(d).toLocaleString('hu-HU') + ' Ft';
+  const qtyText = i => (i.qty == null && i.unit == null ? null : L.fmt(i.qty == null ? 1 : i.qty) + (i.unit ? ' ' + i.unit : ''));
+
+  // ---- storage -------------------------------------------------------------------------------------------------
+  let store = null, persistent = true;
+  try { store = window.localStorage; store.setItem('vrg-probe', '1'); store.removeItem('vrg-probe'); } catch (e) { persistent = false; }
+  function load(k, d) { try { const v = persistent && store.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function save(k, v) { if (persistent) try { store.setItem(k, JSON.stringify(v)); } catch (e) { persistent = false; showStore(); } }
+
+  const hub = load(KEY, { kind: 'vrg-notes', v: 1, notes: [], made: [] });
+  if (hub.kind !== 'vrg-notes') { hub.kind = 'vrg-notes'; hub.notes = []; }
+  hub.made = hub.made || [];
+  const prefs = Object.assign({ sort: 'category', hideDone: false, order: [], open: null }, load(PREFS, {}));
+  const persist = () => save(KEY, hub), persistPrefs = () => save(PREFS, prefs);
+
+  const live = n => !n.trashed && !n.purged;
+  const isListNote = n => live(n) && (L.isList(n.body) || (!n.body.trim() && hub.made.includes(n.id)));
+  const lists = () => hub.notes.filter(isListNote).sort((a, b) => (b.pinned - a.pinned) || b.updated - a.updated);
+  const cur = () => hub.notes.find(n => n.id === prefs.open && live(n)) || null;
+  const shown = n => (n.title || '').trim() || (L.items(n.body, kit)[0] || {}).name || 'Névtelen lista';
+
+  // ---- undo ----------------------------------------------------------------------------------------------------
+  let undo = null, toastTimer = 0;
+  function toast(text, before) {
+    undo = before == null ? null : { id: prefs.open, body: before };
+    $('toastText').textContent = text;
+    $('undoBtn').hidden = !undo;
+    $('toast').hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { $('toast').hidden = true; undo = null; }, 6000);
+  }
+  function doUndo() {
+    if (!undo) return;
+    const n = hub.notes.find(x => x.id === undo.id);
+    if (n) { n.body = undo.body; touch(n); }
+    undo = null; $('toast').hidden = true; render();
+  }
+
+  function touch(n) { n.updated = Date.now(); n.dirty = true; persist(); }
+  function commit(body, said) {
+    const n = cur(); if (!n || body === n.body) return;
+    const before = n.body;
+    n.body = body; touch(n);
+    if (said) toast(said, before);
+    render();
+  }
+
+  // ---- the lists -----------------------------------------------------------------------------------------------
+  function renderSide() {
+    const q = L.fold($('findList').value.trim());
+    $('lists').innerHTML = lists().filter(n => !q || L.fold(shown(n) + '\n' + n.body).includes(q)).map(n => {
+      const t = L.totals(L.items(n.body, kit));
+      return '<div class="li' + (n.id === prefs.open ? ' sel' : '') + '" data-id="' + esc(n.id) + '"><b>' + (n.pinned ? '📌 ' : '') + esc(shown(n)) + '</b>' +
+        '<div class="meta"><span>' + t.done + '/' + t.total + '</span><span class="mini"><i style="width:' + (t.total ? 100 * t.done / t.total : 0) + '%"></i></span>' +
+        (t.priced ? '<span>' + money(t.sum) + '</span>' : '') + '</div></div>';
+    }).join('') || '<p class="muted">Még nincs lista.</p>';
+  }
+
+  function newList() {
+    const now = Date.now();
+    const n = { kind: 'vrg-note', v: 1, id: 'n' + now.toString(36), title: '', body: '', tags: [], created: now, updated: now, device: 'Desktop', dirty: true };
+    hub.notes.push(n); hub.made.push(n.id); prefs.open = n.id; persist(); persistPrefs(); render();
+    $('title').focus();
+  }
+
+  // ---- one list ------------------------------------------------------------------------------------------------
+  let focusLine = null, rawMode = false;
+  const bodies = () => hub.notes.filter(n => live(n) && L.isList(n.body)).map(n => n.body);
+
+  function render() {
+    renderSide();
+    const n = cur();
+    $('empty').hidden = !!n; $('list').hidden = !n;
+    if (!n) return;
+    if (document.activeElement !== $('title')) $('title').value = n.title || '';
+    const items = L.items(n.body, kit), t = L.totals(items);
+    $('bar').style.width = (t.total ? 100 * t.done / t.total : 0) + '%';
+    $('count').textContent = t.done + ' / ' + t.total + ' kész';
+    $('sum').textContent = t.priced ? 'Összesen ' + money(t.sum) + (t.openSum && t.openSum !== t.sum ? ' · hátra ' + money(t.openSum) : '') : '';
+    document.querySelectorAll('#sortSeg button').forEach(b => b.classList.toggle('on', b.dataset.sort === prefs.sort));
+    $('orderBtn').hidden = prefs.sort !== 'category';
+    $('hideDone').hidden = $('clearDone').hidden = !t.done;
+    $('hideDone').textContent = prefs.hideDone ? 'Kész mutatása (' + t.done + ')' : 'Kész elrejtése';
+    $('hideDone').classList.toggle('on', prefs.hideDone);
+    $('clearDone').textContent = 'Kész törlése (' + t.done + ')';
+    $('allDone').hidden = !t.total;
+    $('allDone').textContent = t.open ? 'Mind kész' : 'Mind vissza';
+    $('textMode').classList.toggle('on', rawMode);
+    $('raw').hidden = !rawMode; $('items').hidden = rawMode;
+    if (rawMode) { if (document.activeElement !== $('raw')) $('raw').value = n.body; return; }
+
+    const learned = L.learned(bodies(), kit);
+    const secs = L.sections(items, kit, prefs.sort, prefs.order, learned, prefs.hideDone);
+    let html = '';
+    for (const s of secs) {
+      if (s.done) html += '<div class="sec" style="color:var(--vk-text-faint)"><i style="background:var(--vk-text-faint)"></i>✓ A kosárban <span class="n">' + s.items.length + '</span></div>';
+      else if (s.cat) html += '<div class="sec" style="color:' + s.cat.color + '"><i style="background:' + s.cat.color + '"></i>' + esc(s.cat.sym + ' ' + s.cat.label) + ' <span class="n">' + s.items.length + '</span></div>';
+      for (const i of s.items) {
+        const c = L.categoryOf(i, kit, learned), q = qtyText(i);
+        const sub = [prefs.sort !== 'category' && !i.done ? c.sym + ' ' + c.label : null,
+          i.price != null ? money(i.price * (i.qty == null ? 1 : i.qty)) + ((i.qty == null ? 1 : i.qty) !== 1 ? ' (' + L.fmt(i.price) + ' Ft/' + (i.unit || 'db') + ')' : '') : null,
+          i.note || null].filter(Boolean).join(' · ');
+        html += '<div class="it' + (i.done ? ' done' : '') + (focusLine === i.line ? ' focus' : '') + '" data-line="' + i.line + '" tabindex="0"' +
+          (prefs.sort === 'manual' && !i.done ? ' draggable="true"' : '') + '>' +
+          '<span class="ring" style="border-color:' + c.color + '">' + (i.done ? '✓' : '') + '</span>' +
+          '<span class="txt"><div class="nm">' + esc(i.name) + '</div>' + (sub ? '<div class="sub">' + esc(sub) + '</div>' : '') + '</span>' +
+          (i.done ? (q ? '<span class="q muted">' + esc(q) + '</span>' : '')
+            : '<button class="st" data-step="-1" title="Kevesebb">−</button><span class="q">' + esc(q || '1') + '</span><button class="st" data-step="1" title="Több">+</button>') +
+          '<button class="st ed" data-edit title="Szerkesztés">✎</button></div>';
+      }
+    }
+    $('items').innerHTML = html || '<p class="muted">Üres lista. Írd be fent, mi kell — vagy válassz a javaslatokból (↓).</p>';
+  }
+
+  function addText(text) {
+    const n = cur(); if (!n) return;
+    const r = L.add(n.body, text, kit, L.learned(bodies(), kit));
+    if (!r) return;
+    hub.made = hub.made.filter(x => x !== n.id);   // a body with items is a list by itself now
+    commit(r.body);
+    focusLine = r.line;
+    if (r.merged) toast(r.item.name + ': ' + (qtyText(r.item) || '1') + ' (már a listán volt)');
+    render();
+  }
+
+  // ---- the add bar: preview and suggestions ----------------------------------------------------------------
+  let sugg = [], act = -1;
+  function renderAdd() {
+    const n = cur(), v = $('add').value;
+    if (v.trim()) {
+      const p = L.parse(v, kit), c = L.categoryOf(p, kit, L.learned(bodies(), kit));
+      $('preview').textContent = '→ ' + p.name.charAt(0).toUpperCase() + p.name.slice(1) + (qtyText(p) ? ' · ' + qtyText(p) : '') +
+        (p.price != null ? ' · ' + L.fmt(p.price) + ' Ft' : '') + ' · ' + c.sym + ' ' + c.label;
+    } else $('preview').textContent = '';
+    sugg = n && document.activeElement === $('add') ? L.suggest(v, bodies(), L.items(n.body, kit), kit, 8) : [];
+    if (act >= sugg.length) act = sugg.length - 1;
+    $('sugg').hidden = !sugg.length;
+    $('sugg').innerHTML = (v.trim() ? '' : '<li class="muted" style="cursor:default">Gyakori tételeid</li>') + sugg.map((s, i) => {
+      const c = kit.category(s.cat) || L.categoryOf({ name: s.name }, kit);
+      return '<li data-i="' + i + '"' + (i === act ? ' class="act"' : '') + '><span>' + (s.onList ? '＋ ' : '') + esc(s.name) + (s.unit ? ' <span class="muted">(' + esc(s.unit) + ')</span>' : '') + '</span>' +
+        '<span class="tag">' + (s.onList ? '✓ listán: ' + L.fmt(s.qty == null ? 1 : s.qty) + ' · ' : '') + esc(c.sym + ' ' + c.label) + '</span></li>';
+    }).join('');
+  }
+  function pick(s) { addText(s.name + (s.unit ? ' · 1 ' + s.unit : '') + (s.cat ? ' · @' + s.cat : '')); $('add').value = ''; act = -1; renderAdd(); }
+
+  $('add').addEventListener('input', () => { act = -1; renderAdd(); });
+  $('add').addEventListener('focus', renderAdd);
+  $('add').addEventListener('blur', () => setTimeout(() => { $('sugg').hidden = true; }, 150));
+  $('add').addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' && sugg.length) { act = (act + 1) % sugg.length; renderAdd(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp' && sugg.length) { act = act <= 0 ? sugg.length - 1 : act - 1; renderAdd(); e.preventDefault(); }
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (act >= 0 && sugg[act]) pick(sugg[act]);
+      else if ($('add').value.trim()) { addText($('add').value); $('add').value = ''; renderAdd(); }
+    } else if (e.key === 'Escape') { $('add').value = ''; act = -1; renderAdd(); }
+  });
+  $('sugg').addEventListener('mousedown', e => { const li = e.target.closest('li[data-i]'); if (li) { e.preventDefault(); pick(sugg[+li.dataset.i]); } });
+
+  // ---- item rows -------------------------------------------------------------------------------------------
+  const lineOf = el => { const it = el.closest('.it'); return it ? +it.dataset.line : null; };
+  $('items').addEventListener('click', e => {
+    const ln = lineOf(e.target); if (ln == null) return;
+    const n = cur();
+    focusLine = ln;
+    const st = e.target.closest('[data-step]');
+    if (st) return commit(L.step(n.body, ln, +st.dataset.step, kit));
+    if (e.target.closest('[data-edit]')) return openEdit(ln);
+    commit(L.toggle(n.body, ln, kit));
+  });
+  $('items').addEventListener('dblclick', e => { const ln = lineOf(e.target); if (ln != null && !e.target.closest('button')) { commit(L.toggle(cur().body, ln, kit)); openEdit(ln); } });
+  $('items').addEventListener('keydown', e => {
+    const ln = lineOf(e.target); if (ln == null) return;
+    const n = cur(), it = L.items(n.body, kit).find(i => i.line === ln);
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); commit(L.toggle(n.body, ln, kit)); }
+    else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); commit(L.remove(n.body, ln, kit), it.name + ' törölve'); }
+    else if (e.key === '+' || e.key === '-') commit(L.step(n.body, ln, e.key === '+' ? 1 : -1, kit));
+    else if (e.key === 'F2' || e.key === 'e') openEdit(ln);
+    else return;
+    focusLine = ln;
+    const el = document.querySelector('.it[data-line="' + ln + '"]'); if (el) el.focus();
+  });
+  // drag to reorder (Saját sorrend)
+  let dragLine = null;
+  $('items').addEventListener('dragstart', e => { dragLine = lineOf(e.target); e.target.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; });
+  $('items').addEventListener('dragover', e => {
+    const it = e.target.closest('.it'); if (dragLine == null || !it) return;
+    e.preventDefault(); document.querySelectorAll('.it.over').forEach(x => x.classList.remove('over')); it.classList.add('over');
+  });
+  $('items').addEventListener('drop', e => {
+    const to = lineOf(e.target); e.preventDefault();
+    if (dragLine != null && to != null) commit(L.move(cur().body, dragLine, to));
+    dragLine = null;
+  });
+  $('items').addEventListener('dragend', () => { dragLine = null; render(); });
+
+  // ---- the edit sheet ----------------------------------------------------------------------------------------
+  let editLine = null, editCat = null;
+  const f = $('edit');
+  f.unit.innerHTML = '<option value="">—</option>' + kit.units.map(u => '<option>' + esc(u.id) + '</option>').join('');
+  function catChips() {
+    const auto = kit.categorize(f.name.value, L.learned(bodies(), kit));
+    $('catChips').innerHTML = kit.categories.map(c => '<button type="button" data-cat="' + c.id + '" class="' + ((editCat || auto) === c.id ? 'on' : '') +
+      '" style="border-color:' + c.color + '">' + esc(c.sym + ' ' + c.label) + (editCat == null && c.id === auto ? ' (auto)' : '') + '</button>').join('');
+  }
+  function openEdit(ln) {
+    const i = L.items(cur().body, kit).find(x => x.line === ln); if (!i) return;
+    editLine = ln; editCat = i.cat;
+    f.name.value = i.name; f.qty.value = i.qty == null ? '' : L.fmt(i.qty); f.unit.value = i.unit || '';
+    f.price.value = i.price == null ? '' : L.fmt(i.price); f.note.value = i.note || '';
+    catChips(); $('sheet').hidden = false; f.name.focus();
+  }
+  const numOf = s => { const v = Number(String(s).trim().replace(',', '.')); return String(s).trim() && isFinite(v) ? v : null; };
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    const n = cur(), i = L.items(n.body, kit).find(x => x.line === editLine);
+    if (i) commit(L.update(n.body, { ...i, name: f.name.value.trim() || i.name, qty: numOf(f.qty.value), unit: f.unit.value || null,
+      price: numOf(f.price.value), cat: editCat, note: f.note.value.trim() }, kit));
+    $('sheet').hidden = true;
+  });
+  f.name.addEventListener('input', catChips);
+  $('catChips').addEventListener('click', e => {
+    const b = e.target.closest('[data-cat]'); if (!b) return;
+    editCat = b.dataset.cat === kit.categorize(f.name.value, L.learned(bodies(), kit)) ? null : b.dataset.cat; catChips();
+  });
+  f.addEventListener('click', e => {
+    const b = e.target.closest('[data-step]'); if (!b) return;
+    const u = kit.unit(f.unit.value), s = u ? u.step : 1, q = (numOf(f.qty.value) == null ? 1 : numOf(f.qty.value)) + s * +b.dataset.step;
+    if (q >= s) f.qty.value = L.fmt(q);
+  });
+  $('cancelEdit').onclick = () => { $('sheet').hidden = true; };
+  $('delItem').onclick = () => { const i = L.items(cur().body, kit).find(x => x.line === editLine); $('sheet').hidden = true; if (i) commit(L.remove(cur().body, editLine, kit), i.name + ' törölve'); };
+  $('sheet').addEventListener('mousedown', e => { if (e.target === $('sheet')) $('sheet').hidden = true; });
+
+  // ---- category order ----------------------------------------------------------------------------------------
+  const orderIds = () => [...new Set(prefs.order.concat(kit.categories.map(c => c.id)))].filter(id => kit.category(id));
+  function renderOrder() {
+    $('orderList').innerHTML = orderIds().map((id, i, a) => { const c = kit.category(id); return '<li draggable="true" data-id="' + id + '"><i style="background:' + c.color + '"></i><span>' +
+      esc(c.sym + ' ' + c.label) + '</span>' + (i ? '<button data-mv="-1">▲</button>' : '') + (i < a.length - 1 ? '<button data-mv="1">▼</button>' : '') + '</li>'; }).join('');
+  }
+  function setOrder(ids) { prefs.order = ids; persistPrefs(); renderOrder(); render(); }
+  $('orderBtn').onclick = () => { renderOrder(); $('orderSheet').hidden = false; };
+  $('orderClose').onclick = () => { $('orderSheet').hidden = true; };
+  $('orderReset').onclick = () => setOrder([]);
+  $('orderList').addEventListener('click', e => {
+    const b = e.target.closest('[data-mv]'); if (!b) return;
+    const ids = orderIds(), i = ids.indexOf(b.closest('li').dataset.id), j = i + +b.dataset.mv;
+    ids.splice(j, 0, ids.splice(i, 1)[0]); setOrder(ids);
+  });
+  let dragCat = null;
+  $('orderList').addEventListener('dragstart', e => { dragCat = e.target.closest('li').dataset.id; });
+  $('orderList').addEventListener('dragover', e => e.preventDefault());
+  $('orderList').addEventListener('drop', e => {
+    const li = e.target.closest('li'); if (!li || !dragCat) return;
+    const ids = orderIds(); ids.splice(ids.indexOf(dragCat), 1); ids.splice(ids.indexOf(li.dataset.id), 0, dragCat); dragCat = null; setOrder(ids);
+  });
+
+  // ---- list-level actions ----------------------------------------------------------------------------------------
+  $('sortSeg').addEventListener('click', e => { const b = e.target.closest('[data-sort]'); if (b) { prefs.sort = b.dataset.sort; persistPrefs(); render(); } });
+  $('hideDone').onclick = () => { prefs.hideDone = !prefs.hideDone; persistPrefs(); render(); };
+  $('clearDone').onclick = () => { const t = L.totals(L.items(cur().body, kit)); commit(L.clearDone(cur().body, kit), t.done + ' kész tétel törölve'); };
+  $('allDone').onclick = () => { const t = L.totals(L.items(cur().body, kit)); commit(L.setAll(cur().body, !!t.open, kit), t.open ? 'Minden tétel kész' : 'Minden tétel vissza a listára'); };
+  $('title').addEventListener('input', () => { const n = cur(); if (n) { n.title = $('title').value; touch(n); renderSide(); } });
+  $('textMode').onclick = () => { rawMode = !rawMode; render(); };
+  $('raw').addEventListener('input', () => { const n = cur(); if (n) { n.body = $('raw').value; touch(n); renderSide(); } });
+  $('copyText').onclick = async () => {
+    const n = cur();
+    // Markdown: pasted into the phone's Gyorsjegyzet (or shared to VRG Mobile) it is a list there too
+    const md = (n.title ? '# ' + n.title.trim() + '\n' : '') + L.items(n.body, kit).filter(i => !i.done).map(i => L.line(i)).join('\n');
+    try { await navigator.clipboard.writeText(md); toast('Vágólapon (Markdown): a telefon Jegyzetekbe beillesztve is lista.'); }
+    catch (e) { toast('A vágólap nem érhető el.'); }
+  };
+  $('trashList').onclick = () => { const n = cur(); if (!n) return; n.trashed = true; touch(n); prefs.open = null; persistPrefs(); toast('A lista a kukában.'); render(); };
+  $('newList').onclick = newList;
+  $('findList').addEventListener('input', renderSide);
+  $('lists').addEventListener('click', e => { const li = e.target.closest('.li'); if (li) { prefs.open = li.dataset.id; rawMode = false; focusLine = null; persistPrefs(); render(); } });
+  $('undoBtn').onclick = doUndo;
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && undo && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); doUndo(); }
+    if (e.key === 'Escape') { $('sheet').hidden = true; $('orderSheet').hidden = true; }
+  });
+
+  // ---- import / export -----------------------------------------------------------------------------------------
+  function download(name, text) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  const clean = n => { const o = { ...n }; delete o.dirty; delete o.sha; delete o.unread; return o; };
+  $('exportOne').onclick = () => { const n = cur(); if (n) download((shown(n).replace(/[^\p{L}\p{N}]+/gu, '-') || 'lista') + '.vnote.json', JSON.stringify(clean(n), null, 1)); };
+  $('exportAll').onclick = () => download('vrg-listak.json', JSON.stringify({ kind: 'vrg-notes', v: 1, notes: hub.notes.filter(live).map(clean) }, null, 1));
+  $('importBtn').onclick = () => $('importFile').click();
+  $('importFile').addEventListener('change', async () => {
+    const file = $('importFile').files[0]; if (!file) return;
+    const text = await file.text(); $('importFile').value = '';
+    let got = [];
+    try {
+      const o = JSON.parse(text);
+      if (o.kind === 'vrg-notes') got = o.notes || [];
+      else if (o.kind === 'vrg-note') got = [o];
+      else return toast('Ismeretlen fájl: ' + (o.kind || o.format || '?') + ' (vrg-notes vagy vrg-note kell).');
+    } catch (e) {
+      // a Markdown list: "# Cím" + task lines
+      const lines = text.replace(/\r/g, '').split('\n');
+      const title = (lines.find(l => /^#\s/.test(l)) || '').replace(/^#+\s*/, '') || file.name.replace(/\.\w+$/, '');
+      const body = lines.filter(l => !/^#\s/.test(l)).join('\n').trim();
+      if (!L.isList(body)) return toast('A fájlban nincs lista (- [ ] sorok).');
+      const now = Date.now();
+      got = [{ kind: 'vrg-note', v: 1, id: 'n' + now.toString(36), title, body, tags: [], created: now, updated: now, device: 'Desktop' }];
+    }
+    let added = 0, newer = 0;
+    for (const n of got) {
+      if (!n || !n.id || n.kind && n.kind !== 'vrg-note') continue;
+      const have = hub.notes.find(x => x.id === n.id);
+      if (!have) { hub.notes.push({ ...n, dirty: true }); added++; }
+      else if ((n.updated || 0) > (have.updated || 0)) { Object.assign(have, n, { dirty: true }); newer++; }
+    }
+    persist(); render();
+    toast(added + ' új, ' + newer + ' frissebb jegyzet behozva' + (got.length ? ' (' + got.filter(n => n && L.isList(n.body || '')).length + ' lista).' : '.'));
+  });
+
+  function showStore() {
+    $('storeNote').textContent = persistent ? 'A listák ebben a böngészőben vannak (localStorage). Telefonra: ⧉ Másolás vagy ⇪ Fájl.'
+      : '⚠ Ez a böngésző nem ment (file:// oldal?). Nyisd meg kiszolgálva, vagy mentsd ki: ⇪ Mind ki.';
+  }
+  showStore();
+  if (!lists().length && !hub.notes.length) {
+    // a first look: one example list, so the controls are visible at once
+    const now = Date.now();
+    hub.notes.push({ kind: 'vrg-note', v: 1, id: 'n' + now.toString(36), title: 'Példa: anyaglista', tags: [], created: now, updated: now, device: 'Desktop', dirty: true,
+      body: ['- [ ] NYM-J 3x1,5 · 50 m · 180 Ft', '- [ ] Wago 221-413 · 20 db · 85 Ft', '- [ ] Szerelvénydoboz · 6 db', '- [x] Kismegszakító B16 · 2 db · 1890 Ft', '- [ ] Kábelkötegelő · 1 csomag // fekete, 200 mm', '- [ ] Kávé'].join('\n') });
+    prefs.open = hub.notes[0].id; persist(); persistPrefs();
+  }
+  render();
+})();
+
+</script>
+</body>
+</html>

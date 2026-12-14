@@ -1214,6 +1214,26 @@ options as well (the user answers like "A, A, B"), and the answer is recorded he
     artifact. Rejected: **B** only inside the APK (no quick loop for tuning on real hands).
   Details: `WP/M76.md`.
 
+- **D-206 … D-209 · Listák (M78, a Listonic-style list view in Jegyzetek), 2026-12-14.** Taken for the Founder while
+  building it (cloud session, asked as "inspect Listonic, make something similar in function and control"); each can be
+  revisited.
+  - **D-206 · Where a list lives.** Chosen **A**: a list is an ordinary note whose body is task lines
+    (`- [ ] Wago 221-413 · 20 db · 85 Ft · @doboz // megjegyzés`); `vrg-note` v1 is unchanged, so sync, Lezárás, the
+    mirror and the Markdown export work as they are and the text editor still reads it. Rejected: **B** a new
+    `items[]` field on the note (a v2 format; an older APK would strip it on its next sync); **C** a separate list store
+    (a second hub, against M69's "one place for notes").
+  - **D-207 · Categories.** Chosen **A**: work and home categories in one kit (`Notes/catalog/listkit.json`: kábel,
+    doboz, szerelvény, védelem, világítás, cső, gyengeáram, szerszám + the shop's aisles), automatic by keyword, a
+    category set by hand is written as `@id` and learnt for the next list. Rejected: **B** only shop aisles (the VRG use
+    is material lists); **C** categories from the Inventory (later: a listkit item can name an Inventory code).
+  - **D-208 · Checked items.** Chosen **A**: they leave the flow for an "A kosárban" section at the bottom, can be hidden,
+    cleared (with Visszavonás) or all brought back. Rejected: **B** stay in place, crossed out (a long list is then
+    scrolled past what is done).
+  - **D-209 · The Desktop page.** Chosen **A**: `Notes/dist/vrg-listak.html` now, on this browser's storage, with
+    Behozás / ⇪ of the phone's `vrg-notes` files and Markdown copy; the `vrg-notes` branch sync is the next step.
+    Rejected: **B** wait for the Desktop Jegyzetek page (the lists would have no desktop at all until then).
+  Details: `WP/M78.md`.
+
 ## Open (to ask when the WP that needs them starts)
 
 - **D-202 · Képernyő 2 encoder (M77), open since 2026-12-10.** **A** our own helper on Desktop Duplication + Media

@@ -11,6 +11,7 @@
   { "id": "fuzetek", "label": "Füzetek", "sym": "▤", "about": "Jegyzetfüzetek (mappák) a jegyzeteknek." },
   { "id": "formazas", "label": "Formázás", "sym": "¶", "about": "Markdown: címsor, félkövér, lista; olvasó nézet." },
   { "id": "lista", "label": "Teendőlista", "sym": "☑", "about": "Kipipálható sorok (- [ ] …) a jegyzetben, kész/összes számláló." },
+  { "id": "listak", "label": "Listák", "sym": "🛒", "about": "Bevásárló- és anyaglista nézet: egy mezőbe írod (20 db Wago, 2 kg alma), javaslatok a korábbi listáidból, mennyiség −/+, kategóriák szerint csoportosítva, koppintás = a kosárban, húzás = kész vagy törlés, végösszeg (Notes/catalog/listkit.json)." },
   { "id": "diktalas", "label": "Diktálás", "sym": "🎤", "about": "Beszédből szöveg (hu-HU)." },
   { "id": "gyors", "label": "Gyorsjegyzet", "sym": "⚡", "about": "Egy mező a lista tetején: beírod, kész jegyzet; megosztás más appból is ide jön." },
   { "id": "sablonok", "label": "Jegyzetsablonok", "sym": "❏", "about": "Új jegyzet kész vázból (helyszíni bejárás, ügyfélhívás, anyaglista…)." },
@@ -34,8 +35,8 @@
   },
   {
    "id": "terepi", "name": "Terepi", "sym": "⛑", "color": "#e0b020", "default": true,
-   "premise": "Helyszínre: gyors beírás vagy diktálás egy kézzel, teendőlista, a Sketcher jegyzetei egy helyen.",
-   "modules": ["gyors", "diktalas", "lista", "beerkezo", "sablonok", "export"],
+   "premise": "Helyszínre: gyors beírás vagy diktálás egy kézzel, teendőlista, anyaglista a boltba, a Sketcher jegyzetei egy helyen.",
+   "modules": ["gyors", "diktalas", "lista", "listak", "beerkezo", "sablonok", "export"],
    "list": "kartyak",
    "templates": ["bejaras", "ugyfelhivas", "anyaglista", "hibalista"],
    "newNote": "ures"
@@ -43,7 +44,7 @@
   {
    "id": "iroda", "name": "Iroda", "sym": "▤", "color": "#2a8cdb",
    "premise": "Asztalnál: füzetek, formázott szöveg, sablonok, megosztás.",
-   "modules": ["fuzetek", "formazas", "lista", "sablonok", "export", "beerkezo"],
+   "modules": ["fuzetek", "formazas", "lista", "listak", "sablonok", "export", "beerkezo"],
    "list": "lista",
    "templates": ["ugyfelhivas", "anyaglista", "megbeszeles"],
    "newNote": "ures"

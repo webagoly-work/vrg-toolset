@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="hu" data-vk-theme="melyviz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VRG Listák</title>
+<!--BUILD:css-->
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <header class="brand"><b>VRG</b> Listák <small>a Jegyzetek lista nézete</small></header>
+    <div class="row"><button id="newList" class="primary">+ Új lista</button><input id="findList" placeholder="⌕ Keresés"></div>
+    <nav id="lists" aria-label="Listák"></nav>
+    <footer class="side-foot">
+      <button id="importBtn" title="A telefon jegyzetei (hub.json), egy jegyzet (.json) vagy Markdown">⇣ Behozás</button>
+      <button id="exportAll" title="Minden lista egy vrg-notes fájlban">⇪ Mind ki</button>
+      <input id="importFile" type="file" accept=".json,.md,.txt" hidden>
+      <p id="storeNote" class="muted"></p>
+    </footer>
+  </aside>
+  <main id="main">
+    <div id="empty" class="muted">Válassz egy listát, vagy kezdj egy újat.</div>
+    <section id="list" hidden>
+      <div class="head">
+        <input id="title" placeholder="Lista neve (pl. Kovács fürdő anyag, Bolt)">
+        <div class="headbtns">
+          <button id="textMode" title="A jegyzet szövege (Markdown)">✎ Szöveg</button>
+          <button id="copyText" title="A még meg nem vett tételek szövegként">⧉ Másolás</button>
+          <button id="exportOne" title="Ez a lista vrg-note fájlként (a telefon be tudja hozni)">⇪ Fájl</button>
+          <button id="trashList" title="A lista a kukába">🗑</button>
+        </div>
+      </div>
+      <div class="progress"><div class="bar"><i id="bar"></i></div><span id="count"></span><span id="sum"></span></div>
+      <div class="adder">
+        <input id="add" autocomplete="off" placeholder="+ Tétel: 20 db Wago 221-413, 2 kg alma, Kábel 50m · 180 Ft …  (Enter)">
+        <div id="preview" class="muted"></div>
+        <ul id="sugg" role="listbox" hidden></ul>
+      </div>
+      <div class="tools">
+        <span class="seg" id="sortSeg">
+          <button data-sort="category">▦ Kategória</button><button data-sort="alpha">A–Z</button><button data-sort="manual">↕ Saját sorrend</button>
+        </span>
+        <button id="orderBtn">⇅ Kategóriák</button>
+        <button id="hideDone"></button>
+        <button id="clearDone"></button>
+        <button id="allDone"></button>
+      </div>
+      <div id="items"></div>
+      <textarea id="raw" hidden spellcheck="false"></textarea>
+      <p class="hint muted">Kattintás: a kosárba / vissza · − + a mennyiség · dupla kattintás vagy ✎: szerkesztés · Del: törlés · Ctrl+Z: visszavonás · Saját sorrendben húzással rendezhető</p>
+    </section>
+  </main>
+  <div id="sheet" class="sheet" hidden>
+    <form id="edit" class="card">
+      <h3>Tétel</h3>
+      <label>Megnevezés <input name="name" required></label>
+      <div class="grid">
+        <label>Mennyiség <span class="qty"><button type="button" data-step="-1">−</button><input name="qty" inputmode="decimal"><button type="button" data-step="1">+</button></span></label>
+        <label>Egység <select name="unit"></select></label>
+        <label>Egységár, Ft <input name="price" inputmode="decimal"></label>
+      </div>
+      <label>Kategória</label>
+      <div id="catChips" class="chips"></div>
+      <label>Megjegyzés <input name="note" placeholder="márka, szín, hol kapható…"></label>
+      <div class="row end"><button type="button" id="delItem" class="danger">🗑 Törlés</button><span class="grow"></span><button type="button" id="cancelEdit">Mégse</button><button class="primary">Kész</button></div>
+    </form>
+  </div>
+  <div id="orderSheet" class="sheet" hidden>
+    <div class="card">
+      <h3>Kategóriák sorrendje</h3>
+      <p class="muted">Ahogy a boltban vagy a raktárban végigmész. Húzd a sorokat, vagy ▲ ▼.</p>
+      <ol id="orderList"></ol>
+      <div class="row end"><button id="orderReset">Alapsorrend</button><span class="grow"></span><button id="orderClose" class="primary">Kész</button></div>
+    </div>
+  </div>
+  <div id="toast" hidden><span id="toastText"></span><button id="undoBtn">Visszavonás</button></div>
+</div>
+<!--BUILD:js-->
+</body>
+</html>

@@ -20,7 +20,7 @@ android {
     buildFeatures { compose = true }
 }
 
-// The notes kit (modules, versions, templates, origins) comes from the repo's Notes/catalog/, the one source the
+// The notes kit (modules, versions, templates, origins) and the list kit (units, categories, items: WP M78) come from the repo's Notes/catalog/, the one source the
 // Desktop page will read too; copied into the APK's assets (notes/noteskit.json), where kit's Notes hub reads it.
 abstract class NotesKitAssets : DefaultTask() {
     @get:InputDirectory abstract val catalog: DirectoryProperty
@@ -31,6 +31,7 @@ abstract class NotesKitAssets : DefaultTask() {
         o.deleteRecursively()
         File(o, "notes").mkdirs()
         catalog.get().file("noteskit.json").asFile.copyTo(File(o, "notes/noteskit.json"), true)
+        catalog.get().file("listkit.json").asFile.copyTo(File(o, "notes/listkit.json"), true)   // WP M78: the Listák view
     }
 }
 

@@ -1,0 +1,99 @@
+{
+ "format": "vrg-list-cases",
+ "version": 1,
+ "about": "The list rules (WP M78) as cases; the phone (kit-core NoteListTest) and the Desktop page (Notes/test/notelist.test.js) both must pass every one. A parse output lists only the fields that are set.",
+ "parse": [
+  { "in": "Wago 221-413 · 20 db · 85 Ft · @doboz // a szürke", "out": { "name": "Wago 221-413", "qty": 20, "unit": "db", "price": 85, "cat": "doboz", "note": "a szürke" } },
+  { "in": "2 kg alma", "out": { "name": "alma", "qty": 2, "unit": "kg" } },
+  { "in": "2,5 m LED szalag", "out": { "name": "LED szalag", "qty": 2.5, "unit": "m" } },
+  { "in": "2 tej", "out": { "name": "tej", "qty": 2 } },
+  { "in": "2 piros alma", "out": { "name": "piros alma", "qty": 2 } },
+  { "in": "3x kenyér", "out": { "name": "kenyér", "qty": 3, "unit": "db" } },
+  { "in": "20db Wago 221-412", "out": { "name": "Wago 221-412", "qty": 20, "unit": "db" } },
+  { "in": "NYM-J 3x1,5 50m", "out": { "name": "NYM-J 3x1,5", "qty": 50, "unit": "m" } },
+  { "in": "NYM-J 3x1,5 50 méter", "out": { "name": "NYM-J 3x1,5", "qty": 50, "unit": "m" } },
+  { "in": "3x1,5 NYM", "out": { "name": "3x1,5 NYM" } },
+  { "in": "16A kismegszakító", "out": { "name": "16A kismegszakító" } },
+  { "in": "Védőcső 20", "out": { "name": "Védőcső 20" } },
+  { "in": "Tipli 6 mm", "out": { "name": "Tipli 6 mm" } },
+  { "in": "Kismegszakító B16", "out": { "name": "Kismegszakító B16" } },
+  { "in": "Kávé 1290 Ft", "out": { "name": "Kávé", "price": 1290 } },
+  { "in": "Tej · 2 l · 389 Ft", "out": { "name": "Tej", "qty": 2, "unit": "l", "price": 389 } },
+  { "in": "Kábel · piros · 10 m", "out": { "name": "Kábel · piros", "qty": 10, "unit": "m" } },
+  { "in": "Tojás · 10", "out": { "name": "Tojás", "qty": 10 } },
+  { "in": "5", "out": { "name": "5" } },
+  { "in": "Csavar 4x40 · 2 csomag //", "out": { "name": "Csavar 4x40", "qty": 2, "unit": "csomag" } }
+ ],
+ "line": [
+  { "in": { "name": "Wago 221-413", "qty": 20, "unit": "db", "price": 85, "cat": "doboz", "note": "a szürke" }, "out": "- [ ] Wago 221-413 · 20 db · 85 Ft · @doboz // a szürke" },
+  { "in": { "name": "Alma", "qty": 1.5, "unit": "kg", "done": true }, "out": "- [x] Alma · 1,5 kg" },
+  { "in": { "name": "Kenyér" }, "out": "- [ ] Kenyér" },
+  { "in": { "name": "Tej", "unit": "l" }, "out": "- [ ] Tej · 1 l" }
+ ],
+ "categorize": [
+  { "in": "Wago 221-413", "out": "doboz" },
+  { "in": "NYM-J 3x2,5", "out": "kabel" },
+  { "in": "Kábelcsatorna 40x25", "out": "cso" },
+  { "in": "UTP Cat6", "out": "gyenge" },
+  { "in": "Fi-relé 40A 30mA", "out": "vedelem" },
+  { "in": "LED izzó E27", "out": "vilagitas" },
+  { "in": "Konnektor Legrand Valena", "out": "szerelveny" },
+  { "in": "Tej", "out": "tejtermek" },
+  { "in": "Tejföl 20%", "out": "tejtermek" },
+  { "in": "Paprika őrölt", "out": "kamra" },
+  { "in": "Paprika", "out": "zoldseg" },
+  { "in": "Teljesen ismeretlen dolog", "out": "egyeb" },
+  { "in": "Csirkemell", "out": "hus", "learned": {} },
+  { "in": "Csirkemell", "out": "kamra", "learned": { "csirkemell": "kamra" } }
+ ],
+ "isList": [
+  { "in": "- [ ] Tej\n- [x] Kenyér", "out": true },
+  { "in": "# Bevásárlás\n\n- [ ] Tej\n", "out": true },
+  { "in": "- [ ] \n- [ ] \n", "out": false },
+  { "in": "Cím:\n- [ ] Tej", "out": false },
+  { "in": "", "out": false }
+ ],
+ "add": [
+  { "body": "", "text": "2 kg alma", "out": "- [ ] Alma · 2 kg", "merged": false },
+  { "body": "- [ ] Tej · 1 l", "text": "tej 2 l", "out": "- [ ] Tej · 3 l", "merged": true },
+  { "body": "- [ ] Tej", "text": "TEJ", "out": "- [ ] Tej · 2", "merged": true },
+  { "body": "- [x] Kenyér · 2 db\n- [ ] Tej", "text": "kenyér", "out": "- [ ] Kenyér · 2 db\n- [ ] Tej", "merged": true },
+  { "body": "- [ ] Tej · 1 l", "text": "Tej 2 kg", "out": "- [ ] Tej · 1 l\n- [ ] Tej · 2 kg", "merged": false },
+  { "body": "- [ ] \n- [ ] \n- [ ] \n", "text": "Wago 221-413 20 db", "out": "- [ ] Wago 221-413 · 20 db\n- [ ] \n- [ ] \n", "merged": false },
+  { "body": "# Anyag\n- [ ] Tipli 6\n\nMegjegyzés: holnap", "text": "gipsz", "out": "# Anyag\n- [ ] Tipli 6\n- [ ] Gipsz\n\nMegjegyzés: holnap", "merged": false },
+  { "body": "Hívás\n\n", "text": "csavar", "out": "Hívás\n- [ ] Csavar", "merged": false },
+  { "body": "", "text": "csirkemell", "learned": { "csirkemell": "kamra" }, "out": "- [ ] Csirkemell · @kamra", "merged": false },
+  { "body": "", "text": "   ", "out": null }
+ ],
+ "step": [
+  { "body": "- [ ] Tej · 1 l", "line": 0, "dir": 1, "out": "- [ ] Tej · 2 l" },
+  { "body": "- [ ] Alma · 1 kg", "line": 0, "dir": 1, "out": "- [ ] Alma · 1,5 kg" },
+  { "body": "- [ ] Kenyér", "line": 0, "dir": -1, "out": "- [ ] Kenyér" },
+  { "body": "- [ ] Kenyér", "line": 0, "dir": 1, "out": "- [ ] Kenyér · 2" },
+  { "body": "- [ ] Liszt · 100 g", "line": 0, "dir": -1, "out": "- [ ] Liszt · 50 g" },
+  { "body": "- [ ] Liszt · 50 g", "line": 0, "dir": -1, "out": "- [ ] Liszt · 50 g" }
+ ],
+ "clearDone": [
+  { "body": "# Lista\n- [x] Tej\n- [ ] Kenyér\n- [X] Vaj", "out": "# Lista\n- [ ] Kenyér" }
+ ],
+ "sections": [
+  { "body": "- [ ] Tej\n- [ ] Wago 221-413\n- [x] Kenyér\n- [ ] NYM-J 3x1,5\n- [ ] Alma", "sort": "category", "order": [],
+    "out": [["kabel", "NYM-J 3x1,5"], ["doboz", "Wago 221-413"], ["zoldseg", "Alma"], ["tejtermek", "Tej"], ["kesz", "Kenyér"]] },
+  { "body": "- [ ] Tej\n- [ ] Wago 221-413\n- [x] Kenyér\n- [ ] NYM-J 3x1,5\n- [ ] Alma", "sort": "category", "order": ["tejtermek", "zoldseg"],
+    "out": [["tejtermek", "Tej"], ["zoldseg", "Alma"], ["kabel", "NYM-J 3x1,5"], ["doboz", "Wago 221-413"], ["kesz", "Kenyér"]] },
+  { "body": "- [ ] Tej\n- [ ] Ásványvíz\n- [x] Kenyér\n- [ ] alma", "sort": "alpha", "order": [],
+    "out": [["", "alma", "Ásványvíz", "Tej"], ["kesz", "Kenyér"]] },
+  { "body": "- [ ] Tej\n- [ ] Ásványvíz\n- [x] Kenyér", "sort": "manual", "order": [], "hideDone": true,
+    "out": [["", "Tej", "Ásványvíz"]] }
+ ],
+ "totals": [
+  { "body": "- [ ] Tej · 2 l · 400 Ft\n- [x] Kenyér · 650 Ft\n- [ ] Alma", "out": { "open": 2, "done": 1, "sum": 1450, "priced": 2, "openSum": 800 } }
+ ],
+ "suggest": [
+  { "query": "", "bodies": ["- [ ] Tej\n- [x] Kenyér", "- [x] Tej · 2 l\n- [ ] Vaj"], "current": "- [ ] Vaj", "out": ["Tej", "Kenyér"] },
+  { "query": "wago", "bodies": [], "current": "", "out": ["Wago 221-412", "Wago 221-413", "Wago 221-415"] },
+  { "query": "413", "bodies": [], "current": "- [ ] Wago 221-413 · 5 db", "out": ["Wago 221-413"], "onList": [true] },
+  { "query": "te", "bodies": ["- [ ] Teflon szalag\n- [x] Teflon szalag", "- [ ] Tej"], "current": "", "out": ["Teflon szalag", "Tej"] },
+  { "query": "szalag", "bodies": [], "current": "", "out": ["LED szalag", "Szigetelőszalag"] }
+ ]
+}

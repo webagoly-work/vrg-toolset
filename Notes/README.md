@@ -8,7 +8,11 @@ same files. Decisions: D-177 (phone first), D-178 (the private `vrg-notes` branc
 ```
 Notes/
   catalog/noteskit.json   modules, versions (profiles), note templates, origins: data only, one source
-  tools/check.js          validates it (exit 1 on a problem): node Notes/tools/check.js
+  catalog/listkit.json    the Listák view (WP M78): units, categories, suggested items (vrg-listkit v1)
+  lib/notelist.js         the list rules in JS (= kit-core NoteList.kt), for the Desktop page
+  src/lists.*             the Desktop Listák page; tools/build.js → dist/vrg-listak.html (START P → L)
+  test/list-cases.json    the list rules as cases: the phone and the Desktop pass the same file
+  tools/check.js          validates both kits (exit 1 on a problem): node Notes/tools/check.js
 ```
 
 ## 1. The note (`vrg-note` v1)
@@ -69,3 +73,23 @@ note from a template with `"seal": true` and any note locked with 🔒 is on the
 devices whose 6-character code was typed in ⚙ → Lezárás (pinned on the device, never in Git); each device publishes
 its public key as `keys/<ID>.json`. A new origin that can carry client data sets `"client": true` and is sealed
 from then on. Rules and tests: `kit-core/.../NoteSeal.kt`, `NoteSealTest`.
+
+## 5. Lists (WP M78)
+
+A **list** is an ordinary note whose body is task lines, nothing more (D-206): `vrg-note` v1 is unchanged, so a list
+syncs, seals, mirrors and exports like any note. One line is one item:
+
+```
+- [ ] Wago 221-413 · 20 db · 85 Ft · @doboz // a szürke
+      name           qty unit  unit price  category set by hand  note
+```
+
+Every part after the name is optional; `@id` is written only when the user chose the category (otherwise it comes from
+`listkit.json`'s keywords, or from the same name set by hand on another list). A note is shown as a list when it has at
+least one item and every other non-blank line is an empty item or a `#` heading (`NoteList.isList`). A feature that
+writes a list into the hub (a takeoff, a Sketcher material list) just writes such lines with `Notes.add`.
+
+Rules: kit-core `NoteList.kt` and `Notes/lib/notelist.js`, both tested on `Notes/test/list-cases.json`:
+`cd Mobile/android && VRG_JVM_ONLY=1 ./gradlew :kit-core:test --tests '*NoteListTest'` and
+`node --test Notes/test/notelist.test.js Notes/test/lists-page.test.js`. A change to the rules changes both and the
+cases in one commit.

@@ -218,6 +218,8 @@
             { "key": "S", "name": "VRG Sketcher", "hint": "helyszíni felmérés: vázlat, jegyzet, kérdések, fotók", "path": "{repo}\\Sketcher\\dist\\vrg-sketcher.html" },
             { "key": "H", "name": "Sketcher build + teszt", "hint": "dist, ellenőrzések, oldal-teszt", "cwd": "{repo}", "steps": [ { "exe": "{node}", "args": ["Sketcher\\tools\\build.js"] }, { "exe": "{node}", "args": ["Sketcher\\test\\run.js"] } ] },
             { "key": "3", "name": "Ház 3D feldolgozás", "hint": "inbox\\haz3d\\<ház> fotóiból pontfelhő (COLMAP); a Sketcher Helyszín → 🏠 nyitja", "cwd": "{repo}", "steps": [ { "exe": "{node}", "args": ["Sketcher\\tools\\house3d.js"] } ] },
+            { "key": "L", "name": "VRG Listák", "hint": "a Jegyzetek lista nézete asztalon: anyag- és bevásárlólista, kategóriák, javaslatok", "path": "{repo}\\Notes\\dist\\vrg-listak.html" },
+            { "key": "N", "name": "Listák build + teszt", "hint": "dist, jegyzetkészlet-ellenőrzés, lista-szabályok, oldal-teszt", "cwd": "{repo}", "steps": [ { "exe": "{node}", "args": ["Notes\\tools\\build.js"] }, { "exe": "{node}", "args": ["Notes\\tools\\check.js"] }, { "exe": "{node}", "args": ["--test", "Notes\\test\\notelist.test.js", "Notes\\test\\lists-page.test.js"] } ] },
             { "key": "O", "name": "Mappa megnyitása", "folder": "{planner}" }
           ] } },
       { "key": "I", "name": "Készlet", "hint": "build · szerver · ár", "was": "I N S P", "menu": {
