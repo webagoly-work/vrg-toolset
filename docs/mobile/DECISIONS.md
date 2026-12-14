@@ -1226,6 +1226,13 @@ options as well (the user answers like "A, A, B"), and the answer is recorded he
 - **D-205 · Input in Képernyő (M77 K5), open since 2026-12-10.** **A** touch and pen injected on the displayed monitor,
   off by default, its own right in the ticket; **B** steering only through Légegér's strip, as in M13. Recommended **A**
   for the second-monitor mode, B for plain mirroring.
+- **D-206 · Encryption before input in Képernyő (M77 K5), open since 2026-12-14.** **A** K5's touch, pen and keyboard
+  input only on an encrypted stream (a session key from the M2 pairing), as spacedesk requires for network keyboard
+  input; **B** input on plain HTTP too, private only through USB or the hotspot. Recommended **A**. Details:
+  `research/M77-spacedesk.md`.
+- **D-207 · Browser viewer and more than one viewer (M77 Later), open since 2026-12-14.** **A** a WebCodecs browser
+  viewer (any PC, the Win 8 laptops) plus per-viewer tickets and a list in the notice window; **B** phone app only, one
+  viewer, as now. Recommended: decide after K0.
 - **D-199 · Önvezérlés signals (M76 K6), open since 2026-12-10.** **A** thin border only while engaged, plus one
   corner badge (the user picks the corner) that is the only touchable part. **B** a faint border always visible
   while the service runs, plus the badge. **C** a bar along one edge only (the one nearest the hand), plus the badge.
