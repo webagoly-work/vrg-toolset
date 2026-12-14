@@ -10,5 +10,7 @@ the next session reads them.
 |---|---|---|---|---|---|
 | H-001 | R0 | Identify the old mouse | Photograph the mouse (top, bottom label), the receiver (label, and the chip if it opens), the battery bay. Put the photos in `Kapocs/research/D3-photos/` | model numbers readable | |
 | H-002 | R0 | Name the test set | List the phones and PCs available for tests (KD-16) in `Kapocs/research/R0-testset.md` | — | |
+| H-003 | R0 | Laptop base | On the desktop: merge the Kapocs setup into `main` and push. On the laptop: `git fetch origin`, fast-forward `main`, `git worktree add .claude\worktrees\kapocs-main -b kapocs/main main`; turn Remote Control on for all sessions (`/config`); start the Tower with the line in `GO-KAPOCS.md` | the Tower answers as `Kapocs-Tower` in the session list on the phone and the desktop | |
+| H-004 | before P4 | Desktop ↔ laptop on the LAN | Both on the Private profile; from the desktop `ping 192.168.0.101`, from the laptop `ping` the desktop; if blocked, allow ICMP and the Kapocs test ports on the laptop's Private profile (exact command from the Tower) | both pings answer | |
 
 ## Done

@@ -17,12 +17,14 @@ Shared blocks are written once and referred to by name:
 
 ### [COMMON-PERMISSIONS]
 
-> You may: read anything in the repo, the Data Vault (`C:\VRG-rescue\VRG\Full\data-vault-tp`) and
-> `C:\VRG-rescue\VRG\Full\ESP_lab`; create and edit files inside your workline's paths; create worktrees and branches
+> You run **on the laptop** (`LAPTOP-EN4C019T`); never work on Kapocs from the desktop (`setup/LAPTOP.md`).
+> You may: read anything in the repo, the Data Vault (the laptop's clone of `webagoly-work/data-vault`) and an ESP_lab
+> copy if one was carried over (`setup/LAPTOP.md` §1); create and edit files inside your workline's paths; create worktrees and branches
 > `kapocs/*`; commit on them; push `kapocs/*` to origin (never `--force`); start subagents and, for a line of its own,
 > new sessions (forks) as `setup/WORKLINES.md` allows; search the web.
-> You may not: merge into `main`; push any other branch; install drivers or run anything elevated; flash or touch
-> hardware (write a hands-on item instead); buy anything; use the shared git stash; commit secrets, PDFs or
+> You may not: merge into `main`; push any other branch; install drivers or run anything elevated; change Windows
+> settings, the firewall or power plans (hands-on items); flash a board unless the Founder has plugged it in for a
+> queued hands-on item; buy anything; use the shared git stash; commit secrets, PDFs or
 > `Vendor/` content.
 
 ### [COMMON-RULES]

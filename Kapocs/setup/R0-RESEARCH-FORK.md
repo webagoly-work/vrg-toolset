@@ -25,14 +25,15 @@ checkpoint (Fable) reads `R0-SUMMARY.md` against the decisions, and P1 starts.
 | **Q11** | Licences of candidate parts: HID Remapper (licence not yet confirmed), esp_tinyusb, NimBLE, the MIT Virtual Display Driver, CH9329 docs, Noise libraries | KD-14 | Haiku |
 | **Q12** | Regulatory: EU RED for a self-built device using certified ESP32 modules for personal use, and the line where giving it to others changes things | R5, KF-3 | Sonnet |
 | **Q13** | Kokpit presets: can the Kokpit (and Gear Up on `wt/gearup`) save and load a whole preset? If not, the smallest addition that lets `setup/PROMPTS.md` become presets | PROMPTS.md | Sonnet |
-| **Q14** | The rescue situation: which checkout is current (H: or `C:\VRG-rescue`), where the Kapocs worktrees should live, and whether H: is safe to work on (memory note: H: SSD dropouts) | WORKLINES | Tower + Founder |
+| **Q14** | The laptop base: confirm the laptop checkout's path and that its `main` holds the Kapocs pack, run preflight L0 (`LAPTOP.md` §3), and list what the Founder must fix (Remote Control, toolchains, firewall, desktop ↔ laptop reachability) | LAPTOP, WORKLINES | Tower + Founder |
 | **Q15** | Prior art scan (reference only, R4/KD-14): KDE Connect, Barrier/Input Leap, scrcpy, Deskreen, Unified Remote, HID Remapper, spacedesk. What each does better, what to take as an idea, what to avoid | the whole design | Sonnet |
 
 ## Questions for the Founder (bundled into one message at R0's start)
 
 1. Photos or model numbers of the old mouse and its receiver (Q1).
 2. Which phones and PCs are in the test set (KD-16)?
-3. Which checkout is current, H: or the rescue copy (Q14)?
+3. The laptop preflight's failed steps (Q14): Remote Control for all sessions, missing toolchains to install, the
+   firewall rule, the desktop ↔ laptop ping.
 4. May hardware be ordered (KF-2), and is a name other than "Kapocs" wanted (KF-1)?
 
 The fork does not wait for the answers: it researches everything else, uses the defaults in `setup/DECISIONS.md`, and

@@ -23,11 +23,13 @@
 - **`main`:** only the Founder decides when `kapocs/main` goes into `main`. The Tower prepares a summary and the
   merge command. (CLAUDE.md: never work in the backup remote; confirm `git rev-parse --show-toplevel`.)
 - **Pushing:** `kapocs/*` branches may be pushed to origin (KD-13) after each green merge, never forced.
-- **Worktrees:** made with `git worktree add` from the main checkout. On the rescue machine the checkout is
-  `C:\VRG-rescue\VRG\Full\Planner_VRG_U100` (the memory note says: ask which copy is current before the first run).
+- **Machine: the laptop, every line** (`LAPTOP.md`). Worktrees are made with `git worktree add` from the **laptop's**
+  checkout (`C:\VRG-H\VRG\Full\Planner_VRG_U100`, G-0011) under `.claude\worktrees\kapocs-<line>`. The desktop's
+  checkouts (`C:\VRG-rescue\...`, H:) are never used for Kapocs work.
 - **The shared stash is off limits** (other sessions use it): use WIP commits.
-- **Sessions:** each line may run as its own Claude Code session (`start_session`, fresh context, its brief from
-  `PROMPTS.md`) or as a subagent of the Tower. Rule of thumb: a line that will run for hours and end in its own branch
+- **Sessions:** each line may run as its own Claude Code session **on the laptop** (`start_session` from the laptop's
+  Tower, or `claude "<brief>" -n Kapocs-<Line> --remote-control Kapocs-<Line> --permission-mode auto` with the guard
+  settings of `LAPTOP.md` §4; fresh context, its brief from `PROMPTS.md`) or as a subagent of the Tower. Rule of thumb: a line that will run for hours and end in its own branch
   is a session; a package of under an hour is a subagent.
 
 ## Why these lines run in parallel

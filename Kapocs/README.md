@@ -24,6 +24,7 @@ Codephrase: **`GO KAPOCS`** ([`../GO-KAPOCS.md`](../GO-KAPOCS.md)).
 | [`setup/WORKLINES.md`](setup/WORKLINES.md) | Branches, worktrees, who runs in parallel and why, merge rules |
 | [`setup/PROMPTS.md`](setup/PROMPTS.md) | Kokpit-dressed prompts per role (Tower, Architect, Builder, Checker, Fixer, Red team, Researcher) |
 | [`setup/GUESSES.md`](setup/GUESSES.md) | The guess-flag protocol: every guess-based solution is marked for later review |
+| [`setup/LAPTOP.md`](setup/LAPTOP.md) | **Where it all runs: the gaming laptop on the home LAN**: paths, preflight, sessions, git, hardware |
 | [`setup/R0-RESEARCH-FORK.md`](setup/R0-RESEARCH-FORK.md) | The first fork: side research that firms up this setup before any code |
 | [`ops/`](ops/) | Living files: guess register, error knowledge base, hands-on queue, progress |
 
