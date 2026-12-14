@@ -342,7 +342,7 @@ file at the repo root and does what it says.
 - **`GO KAPOCS`** — `GO-KAPOCS.md`: Kapocs, the phone ↔ desktop connector side project (`Kapocs/`): the PC program +
   phone app + own ESP32-S3 dongles, Level 1 (USB HID) to Level 4 (encrypted multi-link). Autonomous build by its setup
   pack (models, worklines, Kokpit prompts, guess flags); started 2026-12-14, next phase R0 (research fork).
-  **Runs only on the gaming laptop** (`LAPTOP-EN4C019T`, `Kapocs/setup/LAPTOP.md`); a desktop session does not work on it.
+  **Runs only on the gaming laptop** (`DESKTOP-3D1P26O`, `Kapocs/setup/LAPTOP.md`); a desktop session does not work on it.
 - **`GO OPENWRT`** — `GO-OPENWRT.md`: OpenWrt on the TP-Link TL-WR1043ND (the user flashes; Claude never touches
   the router). Phases P0–P5, the first is the sticker's hardware version.
 
