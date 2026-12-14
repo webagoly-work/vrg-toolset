@@ -8,8 +8,8 @@ place to watch from.
 
 | Machine | Name / address | Role in Kapocs |
 |---|---|---|
-| **Gaming laptop** | `LAPTOP-EN4C019T`, `192.168.0.101` on the home LAN (from the Dev Night config) | **The dev base.** The checkout, every worktree, the Tower and every workline session, all toolchains, flashing, the Android build, the first "radio PC" target (it has Bluetooth and WiFi) |
-| Home desktop | `DESKTOP-EE24ALH` | **A target PC only** (the "big PC" in the test set) and the Founder's second screen. No Kapocs code is written, built or committed here |
+| **Gaming laptop** | `DESKTOP-3D1P26O` (ASUS TUF Gaming A16), `192.168.0.102` on the home LAN by Ethernet, DHCP (preflight 2026-12-14, G-0012; the Dev Night config's `LAPTOP-EN4C019T` / `.101` were wrong) | **The dev base.** The checkout, every worktree, the Tower and every workline session, all toolchains, flashing, the Android build, the first "radio PC" target (it has Bluetooth and WiFi) |
+| Home desktop | `DESKTOP-EE24ALH`, `192.168.0.100` | **A target PC only** (the "big PC" in the test set) and the Founder's second screen. No Kapocs code is written, built or committed here |
 | Windows 8 laptop(s) | (from GO REMOTE: secondary clients) | The **"no radio" target** (radios disabled in Device Manager), for Level 1–3 tests |
 | Phone(s) | the daily phone + the Xperia | Phone side of every test, on the home WiFi |
 
@@ -20,7 +20,7 @@ that layout:
 
 | What | Path on the laptop |
 |---|---|
-| The checkout (vrg-toolset) | `C:\VRG-H\VRG\Full\Planner_VRG_U100` (G-0011: confirm in step L0.1; if the laptop's clone lives elsewhere, write the real path here and in `ops/PROGRESS.md`) |
+| The checkout (vrg-toolset) | `C:\VRG-H\VRG\Full\Planner_VRG_U100` (verified by preflight L0.1, 2026-12-14, G-0011. An older clone `C:\VRG-laptop` also exists on the laptop; Kapocs does not use it) |
 | Kapocs worktrees | `<checkout>\.claude\worktrees\kapocs-<line>` (`kapocs-main`, `kapocs-proto`, `kapocs-fw` …) |
 | Toolchains | `C:\VRG-H\VRG\Full\tools\...` (Node, git, JDK, Android SDK as the Útravaló put them), plus Go and PlatformIO from L0.3 |
 | The Data Vault | clone `webagoly-work/data-vault` next to the checkout (`C:\VRG-H\VRG\Full\data-vault`) when R0 or P1 needs it |
@@ -49,7 +49,7 @@ The laptop gets Kapocs through **GitHub origin**, never through the desktop's di
 | L0.4 | Power: plugged in; sleep off for the run's length (the desktop app's keep-awake, or Windows power settings by the Founder) | The run does not start a long phase on battery |
 | L0.5 | Network: on the home WiFi `192.168.0.x`, network profile **Private** | Founder sets it |
 | L0.6 | Firewall: inbound allowed on the laptop for the test ports (relay `47291`, Kapocs LAN ports chosen in P1) for the Private profile only | A rule needs elevation, so it is a hands-on item with the exact command; the run never adds it itself |
-| L0.7 | Desktop ↔ laptop reachability: `ping 192.168.0.101` from the desktop and the reverse. On 2026-12-11 the desktop could not reach the laptop | Not a blocker for building; it blocks only the cross-PC tests in P4 and later. Hands-on H-004 fixes it before P4 |
+| L0.7 | Desktop ↔ laptop reachability: `ping 192.168.0.102` (or `ping DESKTOP-3D1P26O`) from the desktop and the reverse. On 2026-12-11 the desktop could not reach the laptop | Not a blocker for building; it blocks only the cross-PC tests in P4 and later. Hands-on H-004 fixes it before P4 |
 | L0.8 | USB: an ESP32-S3 board in BOOT mode shows up as a COM port / USB JTAG device; the phone shows up in `adb devices` | Cable, driver or USB debugging on the phone, as hands-on items |
 | L0.9 | Backup path: a USB stick or memory card for the daily bundle | Founder plugs one in |
 
