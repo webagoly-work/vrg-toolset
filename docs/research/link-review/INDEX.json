@@ -1,0 +1,1053 @@
+{
+ "format": "vrg-link-review",
+ "version": 1,
+ "about": "Dev Night 2026-12-13, devline Ember. Every link or source reviewed, tagged by the products it touches. Query: node find.js <tag or words>.",
+ "batches": [
+  {
+   "n": 1,
+   "date": "2026-12-14",
+   "title": "Independent research (four topics)",
+   "file": "2026-12-14-1-independent.md"
+  }
+ ],
+ "items": [
+  {
+   "id": "LR-001",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "GitHub merge queue docs",
+   "url": "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue",
+   "what": "Merge-queue pattern: test main + PR on a temp branch, merge only if green",
+   "area": "work",
+   "product": "Dev Night · Tower",
+   "touches": [
+    "dev-night"
+   ],
+   "value": 5,
+   "effort": "M",
+   "verdict": "BORROW",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "Local merge queue in Tower: merge-tree pre-check, main+devline on a throwaway branch, merge only if green. Next: devnight.ps1 merge-check."
+  },
+  {
+   "id": "LR-002",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "max-sixty/worktrunk",
+   "url": "https://github.com/max-sixty/worktrunk",
+   "what": "Worktree CLI for parallel agents; status table, pre-/post-merge hooks; MIT OR Apache-2.0; Windows (winget)",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 4,
+   "effort": "S",
+   "verdict": "BORROW",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "Per-worktree ahead/behind/dirty/unpushed table; pre-merge hooks. Next: devnight.ps1 status."
+  },
+  {
+   "id": "LR-003",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "Claude Code agent view",
+   "url": "https://code.claude.com/docs/en/agent-view",
+   "what": "`claude agents`, session states, `--json`",
+   "area": "work",
+   "product": "Dev Night, Console trace",
+   "touches": [
+    "dev-night",
+    "agents",
+    "console"
+   ],
+   "value": 4,
+   "effort": "S",
+   "verdict": "BORROW",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "Session state JSON (claude agents --json) to feed Console/tools/agent-notify.js and the canvas."
+  },
+  {
+   "id": "LR-004",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "Claude Code worktrees",
+   "url": "https://code.claude.com/docs/en/worktrees",
+   "what": "`.worktreeinclude`, baseRef, stale sweep",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 3,
+   "effort": "S",
+   "verdict": "ADOPT",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-005",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "Claude Code cross-session messaging",
+   "url": "https://code.claude.com/docs/en/cross-session-messaging",
+   "what": "SendMessage between sessions, `notify_when_idle`, named pipe on Windows",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 3,
+   "effort": "S",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-006",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "Claude Code agent teams",
+   "url": "https://code.claude.com/docs/en/agent-teams",
+   "what": "Experimental lead + teammates; TaskCompleted gate",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 1,
+   "effort": "–",
+   "verdict": "SKIP (gate idea: BORROW)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-007",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "kbwo/ccmanager",
+   "url": "https://github.com/kbwo/ccmanager",
+   "what": "Session manager; Idle/Busy/Waiting detection, status hooks, crash restore; MIT",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 4,
+   "effort": "S",
+   "verdict": "BORROW",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-008",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "nimbalyst/nimbalyst",
+   "url": "https://github.com/nimbalyst/nimbalyst",
+   "what": "Desktop agent board, session ↔ files, per-hunk review; MIT; Windows; Crystal's successor",
+   "area": "work",
+   "product": "Dev Night, Kódváros",
+   "touches": [
+    "dev-night",
+    "kodvaros",
+    "agents"
+   ],
+   "value": 3,
+   "effort": "M",
+   "verdict": "BORROW",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-009",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "stravu/crystal",
+   "url": "https://github.com/stravu/crystal",
+   "what": "Deprecated Feb 2026, replaced by Nimbalyst; MIT",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 0,
+   "effort": "–",
+   "verdict": "SKIP",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-010",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "BloopAI/vibe-kanban",
+   "url": "https://github.com/BloopAI/vibe-kanban",
+   "what": "Kanban of agent tasks, inline diff comments; Apache-2.0; sunsetting",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 3,
+   "effort": "L",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-011",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "smtg-ai/claude-squad",
+   "url": "https://github.com/smtg-ai/claude-squad",
+   "what": "tmux + worktree agent runner; AGPL-3.0",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 1,
+   "effort": "S",
+   "verdict": "SKIP",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-012",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "dagger/container-use",
+   "url": "https://github.com/dagger/container-use",
+   "what": "Container per agent; Apache-2.0; archived per README",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 2,
+   "effort": "L",
+   "verdict": "SKIP",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-013",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "imbue-ai/sculptor",
+   "url": "https://github.com/imbue-ai/sculptor",
+   "what": "Parallel agent desktop app; MIT; no Windows build",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 2,
+   "effort": "S",
+   "verdict": "SKIP (failing-test-first idea: BORROW)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-014",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "conductor.build",
+   "url": "https://www.conductor.build",
+   "what": "Mac-only agent app; licence not stated",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 1,
+   "effort": "–",
+   "verdict": "SKIP",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-015",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "npm @tarikjabiri/dxf",
+   "url": "https://www.npmjs.com/package/@tarikjabiri/dxf",
+   "what": "DXF writer, JS; MIT; 2.10.1 (2026-11-14)",
+   "area": "work",
+   "product": "Planner",
+   "touches": [
+    "planner"
+   ],
+   "value": 5,
+   "effort": "S",
+   "verdict": "ADOPT",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "DXF out of the Planner. Next: pin in vendor-manifest.json; export a test plan from 06d-view-export.js."
+  },
+  {
+   "id": "LR-016",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "gdsestimating/dxf-parser",
+   "url": "https://github.com/gdsestimating/dxf-parser",
+   "what": "DXF reader, JS; MIT; stale (npm 2021)",
+   "area": "work",
+   "product": "Planner",
+   "touches": [
+    "planner"
+   ],
+   "value": 4,
+   "effort": "M",
+   "verdict": "ADOPT (pinned, patched)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "DXF in (architect plan as background); stale, pin and patch; test on 3 real DXFs."
+  },
+  {
+   "id": "LR-017",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "mozman/ezdxf",
+   "url": "https://github.com/mozman/ezdxf",
+   "what": "Python DXF library; MIT; active; test oracle",
+   "area": "work",
+   "product": "Planner",
+   "touches": [
+    "planner"
+   ],
+   "value": 3,
+   "effort": "S",
+   "verdict": "BORROW",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-018",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "vagran/dxf-viewer",
+   "url": "https://github.com/vagran/dxf-viewer",
+   "what": "three.js DXF viewer; MPL-2.0",
+   "area": "work",
+   "product": "Planner",
+   "touches": [
+    "planner"
+   ],
+   "value": 2,
+   "effort": "S",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-019",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "LibreDWG",
+   "url": "https://github.com/LibreDWG/libredwg",
+   "what": "DWG reading, C / WASM; GPL-3.0",
+   "area": "work",
+   "product": "Planner",
+   "touches": [
+    "planner"
+   ],
+   "value": 3,
+   "effort": "M",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-020",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "qelectrotech-source-mirror",
+   "url": "https://github.com/qelectrotech/qelectrotech-source-mirror",
+   "what": "Electrical schematic CAD, 8,200+ symbols; GPL-2.0; 0.100",
+   "area": "work",
+   "product": "Planner, board builder",
+   "touches": [
+    "planner"
+   ],
+   "value": 3,
+   "effort": "S",
+   "verdict": "BORROW (ideas)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-021",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "ThatOpen/engine_web-ifc",
+   "url": "https://github.com/ThatOpen/engine_web-ifc",
+   "what": "IFC read/write in WASM; MPL-2.0; 0.81",
+   "area": "work",
+   "product": "Planner",
+   "touches": [
+    "planner"
+   ],
+   "value": 2,
+   "effort": "L",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-022",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "ThatOpen/engine_components",
+   "url": "https://github.com/ThatOpen/engine_components",
+   "what": "BIM components on three.js; MIT",
+   "area": "work",
+   "product": "Planner",
+   "touches": [
+    "planner"
+   ],
+   "value": 1,
+   "effort": "L",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-023",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "IfcOpenShell",
+   "url": "https://github.com/IfcOpenShell/IfcOpenShell",
+   "what": "IFC toolkit; LGPL-3.0; desktop validator",
+   "area": "work",
+   "product": "Planner",
+   "touches": [
+    "planner"
+   ],
+   "value": 2,
+   "effort": "M",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-024",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "xeokit/xeokit-sdk",
+   "url": "https://github.com/xeokit/xeokit-sdk",
+   "what": "WebGL BIM viewer; AGPL-3.0",
+   "area": "work",
+   "product": "Planner",
+   "touches": [
+    "planner"
+   ],
+   "value": 1,
+   "effort": "L",
+   "verdict": "SKIP",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-025",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "sjaajke/MijnKabelberekening",
+   "url": "https://github.com/sjaajke/MijnKabelberekening",
+   "what": "IEC 60364 cable-sizing app; \"private use\", not open",
+   "area": "work",
+   "product": "Calculators",
+   "touches": [
+    "calculators",
+    "planner"
+   ],
+   "value": 2,
+   "effort": "–",
+   "verdict": "SKIP (behaviour reference only)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "No open IEC 60364 sizing library exists: write shared/cable-sizing/ from Console/www/js/core/calc.js."
+  },
+  {
+   "id": "LR-026",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "masarray/cable-advisor",
+   "url": "https://github.com/masarray/cable-advisor",
+   "what": "Cable-sizing PWA; no licence file",
+   "area": "work",
+   "product": "Calculators",
+   "touches": [
+    "calculators",
+    "planner"
+   ],
+   "value": 2,
+   "effort": "–",
+   "verdict": "SKIP (behaviour reference only)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-027",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "holg/eulumdat-rs",
+   "url": "https://github.com/holg/eulumdat-rs",
+   "what": "LDT/IES photometry, UGR; AGPL-3.0",
+   "area": "work",
+   "product": "Planner lighting",
+   "touches": [
+    "planner",
+    "calculators"
+   ],
+   "value": 2,
+   "effort": "M",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-028",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "ETIM International",
+   "url": "https://www.etim-international.com/?p=1811",
+   "what": "Open product-classification model; ODC-BY 1.0",
+   "area": "work",
+   "product": "Inventory, money path",
+   "touches": [
+    "inventory",
+    "money-path"
+   ],
+   "value": 4,
+   "effort": "M",
+   "verdict": "BORROW",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "ETIM class code as optional Inventory key (Inventory/src/core/schema.js), English master only."
+  },
+  {
+   "id": "LR-029",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "GAEB DA XML",
+   "url": "https://www.gaeb.de/en/products/gaeb-datenaustausch/",
+   "what": "German tender / bill-of-quantities exchange; 3.4",
+   "area": "work",
+   "product": "Money path",
+   "touches": [
+    "money-path"
+   ],
+   "value": 1,
+   "effort": "M",
+   "verdict": "SKIP",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-030",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "dolibarr/dolibarr",
+   "url": "https://github.com/dolibarr/dolibarr",
+   "what": "ERP with proposals and e-signature; GPL-3.0",
+   "area": "work",
+   "product": "Workflow Kit",
+   "touches": [
+    "money-path"
+   ],
+   "value": 3,
+   "effort": "S",
+   "verdict": "BORROW (ideas)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-031",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "ML Kit GenAI",
+   "url": "https://developers.google.com/ml-kit/genai",
+   "what": "Gemini Nano APIs; speech recognition **without Hungarian**; Google terms",
+   "area": "work",
+   "product": "VRG Mobile",
+   "touches": [
+    "mobile",
+    "local-ai",
+    "voice"
+   ],
+   "value": 2,
+   "effort": "S",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "ML Kit GenAI speech has NO Hungarian; Gemini Nano only on S25/S26 class."
+  },
+  {
+   "id": "LR-032",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "google-ai-edge/LiteRT-LM",
+   "url": "https://github.com/google-ai-edge/LiteRT-LM",
+   "what": "On-device LLM runtime, Kotlin; Apache-2.0 (model terms separate)",
+   "area": "work",
+   "product": "VRG Mobile",
+   "touches": [
+    "mobile",
+    "local-ai"
+   ],
+   "value": 4,
+   "effort": "L",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-033",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "Gemma 3n",
+   "url": "https://gemma.ai/models/gemma-3n/",
+   "what": "Small multimodal model (image + audio); Gemma Terms of Use",
+   "area": "work",
+   "product": "VRG Mobile",
+   "touches": [
+    "mobile",
+    "local-ai"
+   ],
+   "value": 4,
+   "effort": "L",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-034",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "k2-fsa/sherpa-onnx",
+   "url": "https://github.com/k2-fsa/sherpa-onnx",
+   "what": "Offline ASR/TTS/VAD runtime, Android, Kotlin; Apache-2.0",
+   "area": "work",
+   "product": "VRG Mobile",
+   "touches": [
+    "mobile",
+    "local-ai",
+    "voice"
+   ],
+   "value": 5,
+   "effort": "M",
+   "verdict": "BORROW (prototype)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "Offline Hungarian dictation: sherpa-onnx + Whisper small/medium; measure WER on the phone."
+  },
+  {
+   "id": "LR-035",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "ggml-org/whisper.cpp",
+   "url": "https://github.com/ggml-org/whisper.cpp",
+   "what": "Whisper in C/C++, Android example; MIT; v1.9.6",
+   "area": "work",
+   "product": "VRG Mobile",
+   "touches": [
+    "mobile",
+    "local-ai",
+    "voice"
+   ],
+   "value": 4,
+   "effort": "M",
+   "verdict": "WATCH (sherpa-onnx first)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-036",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "ggml-org/llama.cpp",
+   "url": "https://github.com/ggml-org/llama.cpp",
+   "what": "LLM runtime; MIT; our own JNI needed",
+   "area": "work",
+   "product": "VRG Mobile",
+   "touches": [
+    "mobile",
+    "local-ai"
+   ],
+   "value": 2,
+   "effort": "L",
+   "verdict": "SKIP",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-037",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "alphacep/vosk-api",
+   "url": "https://github.com/alphacep/vosk-api",
+   "what": "Offline ASR; no Hungarian model; last release 2024",
+   "area": "work",
+   "product": "VRG Mobile",
+   "touches": [
+    "mobile",
+    "local-ai",
+    "voice"
+   ],
+   "value": 0,
+   "effort": "–",
+   "verdict": "SKIP",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-038",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "ML Kit text recognition v2",
+   "url": "https://developers.google.com/ml-kit/vision/text-recognition/v2",
+   "what": "On-device OCR, already in the app (TextReader)",
+   "area": "work",
+   "product": "VRG Mobile, Inventory",
+   "touches": [
+    "inventory",
+    "mobile",
+    "sketcher",
+    "local-ai"
+   ],
+   "value": 4,
+   "effort": "S",
+   "verdict": "BORROW (extend ours)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "OCR already in the app (sketch-vision TextReader + TypePlate.kt); extend to an Inventory item draft."
+  },
+  {
+   "id": "LR-039",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "PaddlePaddle/PaddleOCR",
+   "url": "https://github.com/PaddlePaddle/PaddleOCR",
+   "what": "OCR, PP-OCRv6; Apache-2.0; plan B",
+   "area": "work",
+   "product": "VRG Mobile",
+   "touches": [
+    "mobile",
+    "local-ai"
+   ],
+   "value": 3,
+   "effort": "L",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-040",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "huggingface/smollm",
+   "url": "https://github.com/huggingface/smollm",
+   "what": "SmolVLM small VLMs; Apache-2.0 repo; details unread",
+   "area": "work",
+   "product": "VRG Mobile",
+   "touches": [
+    "mobile",
+    "local-ai"
+   ],
+   "value": 2,
+   "effort": "L",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-041",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "Gadgetbridge",
+   "url": "https://codeberg.org/Freeyourgadget/Gadgetbridge",
+   "what": "Cloudless watch app, exports to Health Connect; AGPL-3.0",
+   "area": "personal",
+   "product": "Vault · Devices, Health",
+   "touches": [
+    "data-vault",
+    "personal"
+   ],
+   "value": 4,
+   "effort": "S",
+   "verdict": "ADOPT (separate app, if Q71 listed)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-042",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "Health Connect",
+   "url": "https://developer.android.com/health-and-fitness/health-connect",
+   "what": "Android on-device health store",
+   "area": "personal",
+   "product": "Vault · Health, Devices",
+   "touches": [
+    "data-vault",
+    "personal"
+   ],
+   "value": 5,
+   "effort": "M",
+   "verdict": "ADOPT",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "Health Connect as the one door for watch/phone/scale data; one JSON cell per day."
+  },
+  {
+   "id": "LR-043",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "karlicoss/HPI",
+   "url": "https://github.com/karlicoss/HPI",
+   "what": "Personal-data readers over local exports; MIT",
+   "area": "personal",
+   "product": "Vault · all pages",
+   "touches": [
+    "data-vault",
+    "personal"
+   ],
+   "value": 4,
+   "effort": "S",
+   "verdict": "BORROW",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "Rule: exporter -> local files -> thin typed readers."
+  },
+  {
+   "id": "LR-044",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "actualbudget/actual",
+   "url": "https://github.com/actualbudget/actual",
+   "what": "Local-first budgeting; MIT; v26.12.0",
+   "area": "personal",
+   "product": "Vault · Money",
+   "touches": [
+    "data-vault",
+    "personal"
+   ],
+   "value": 3,
+   "effort": "M",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-045",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "firefly-iii/firefly-iii",
+   "url": "https://github.com/firefly-iii/firefly-iii",
+   "what": "Self-hosted finance manager; AGPL-3.0",
+   "area": "personal",
+   "product": "Vault · Money",
+   "touches": [
+    "data-vault",
+    "personal"
+   ],
+   "value": 3,
+   "effort": "S",
+   "verdict": "BORROW (ideas)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-046",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "monicahq/monica",
+   "url": "https://github.com/monicahq/monica",
+   "what": "Personal CRM; AGPL-3.0",
+   "area": "personal",
+   "product": "Vault · Family",
+   "touches": [
+    "data-vault",
+    "personal"
+   ],
+   "value": 3,
+   "effort": "S",
+   "verdict": "BORROW (ideas)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-047",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "seemoo-lab/openhaystack",
+   "url": "https://github.com/seemoo-lab/openhaystack",
+   "what": "Own Find-My tags; AGPL-3.0; needs a Mac",
+   "area": "personal",
+   "product": "Vault · dog tag",
+   "touches": [
+    "data-vault",
+    "personal"
+   ],
+   "value": 1,
+   "effort": "L",
+   "verdict": "SKIP",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-048",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "dchristl/macless-haystack",
+   "url": "https://github.com/dchristl/macless-haystack",
+   "what": "Find-My tags without a Mac; AGPL-3.0; Apple ID + Docker",
+   "area": "personal",
+   "product": "Vault · dog tag",
+   "touches": [
+    "data-vault",
+    "personal"
+   ],
+   "value": 2,
+   "effort": "L",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-049",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "leonboe1/GoogleFindMyTools",
+   "url": "https://github.com/leonboe1/GoogleFindMyTools",
+   "what": "Find Hub tracker tools; GPL-3.0; experimental",
+   "area": "personal",
+   "product": "Vault · dog tag",
+   "touches": [
+    "data-vault",
+    "personal"
+   ],
+   "value": 2,
+   "effort": "L",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-050",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "HA REST API",
+   "url": "https://contributors.home-assistant.io/core/internals/rest-api/",
+   "what": "Home Assistant REST, long-lived token",
+   "area": "personal",
+   "product": "Vault · home",
+   "touches": [
+    "data-vault",
+    "personal",
+    "bridge-esp"
+   ],
+   "value": 3,
+   "effort": "S",
+   "verdict": "ADOPT (when HA is up)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-051",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "HA MQTT discovery",
+   "url": "https://www.home-assistant.io/integrations/mqtt/#mqtt-discovery",
+   "what": "Self-describing sensor config JSON",
+   "area": "personal",
+   "product": "Vault, BRIDGE/ESP",
+   "touches": [
+    "data-vault",
+    "personal",
+    "bridge-esp",
+    "network"
+   ],
+   "value": 4,
+   "effort": "S",
+   "verdict": "BORROW",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "Sensor cell shaped like HA MQTT discovery config (unique_id, device, unit, device_class)."
+  },
+  {
+   "id": "LR-052",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "ESPHome native API",
+   "url": "https://esphome.io/components/api/",
+   "what": "Protobuf TCP API to ESP32",
+   "area": "personal",
+   "product": "Vault · sensors",
+   "touches": [
+    "data-vault",
+    "bridge-esp"
+   ],
+   "value": 2,
+   "effort": "L",
+   "verdict": "SKIP",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-053",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "open-spaced-repetition (FSRS)",
+   "url": "https://github.com/open-spaced-repetition/fsrs4anki",
+   "what": "FSRS scheduler; ts-fsrs MIT, fsrs-rs BSD-3",
+   "area": "personal",
+   "product": "Vault · Learning",
+   "touches": [
+    "data-vault",
+    "personal"
+   ],
+   "value": 4,
+   "effort": "M",
+   "verdict": "ADOPT",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "FSRS (ts-fsrs, MIT) with a review log for the Learning page."
+  },
+  {
+   "id": "LR-054",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "Anki exporting docs",
+   "url": "https://docs.ankiweb.net/exporting.html",
+   "what": ".apkg / .colpkg / text export",
+   "area": "personal",
+   "product": "Vault · Learning",
+   "touches": [
+    "data-vault",
+    "personal"
+   ],
+   "value": 3,
+   "effort": "M",
+   "verdict": "BORROW",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  }
+ ]
+}
