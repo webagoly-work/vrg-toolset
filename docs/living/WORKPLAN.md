@@ -174,7 +174,7 @@ wrapper, no screen scraping, our own code, loaded with `claude --plugin-dir <fol
 | A different font in the block | - | not possible in a terminal: one font, one size per window | substitutes, see question 2 |
 | Code smaller, a toggle unfolds it | `ToolUse`, `ToolResult`, `CodeBlock` + `Button` | folded to one dim line + `[ kibont ]`, unfolded on press | real smaller size not possible (one size) |
 | TL;DR line at the bottom of the card | `Ask` (`tool`, `input`, `reason`) | a one-line, type-first summary | must not claim more than the input shows |
-| Yes / No visually distinct | - (engine) | only a legend in the card above; the WT colour scheme | see question 1 |
+| Yes / No visually distinct | - (engine) | a legend in the card above; the engine's own dialog colours come from a Claude Code **theme** (`~/.claude/themes/<slug>.json`, token `permission` and others) | layout and font stay the engine's; see question 1 |
 | VRG words boxed as chips | `AssistantMessage`, `Markdown` | text rewrite in the drawing only (the stored message stays) | - |
 | Dark gradient ground | `Underlay` (fullscreen mode), WT `backgroundImage` | a generated gradient | WT image is a terminal setting |
 
@@ -199,7 +199,9 @@ borders on boxes. No font family, no size.
 - ↑ What to do: `tools/living/typo.json` (`{ "format": "vrg-typo", "version": 1 }`): roles (running, type colours per
   activity, step, ask card, chip, used vs mentioned, superseded, accent, technical, prose), each with its colour, weight,
   slant, border; the palette in the qntm spirit (black-to-dark ground, white text, one orange accent, a secondary hue per
-  tool type). A reader in Node and in the mod. Hungarian captions.
+  tool type). A reader in Node and in the mod. Hungarian captions. From it, one Claude Code theme JSON per terminal type
+  (`claude` accent, `permission`, `userMessageBackground`, subagent colours; scout idea 2), generated, so the windows of
+  the terminal family differ at a glance.
 - → What comes back: the JSON, its reader, a `docs/living/TYPO.md` legend page (one line per role, drawn in its own style
   by `node tools/living/typo.js --legend`).
 - ↓ What it may do: `tools/living/`, `docs/living/`.
@@ -266,6 +268,12 @@ borders on boxes. No font family, no size.
 - ← How hard: Medium.
 - Tests: `node tools/check-start.js`, `node tools/check-catalog.js`, `launcher/test/terminals.test.js`,
   `-DryRun` shows the flag. Acceptance: a fresh Dev terminal opens with the layer on.
+
+**Scout findings folded in** (`docs/living/TYPOGRAPHY-RESEARCH.md`, 2026-12-14): Windows Terminal renders strikethrough,
+overline and underline styles with their own colour (extra channels for L3.1); it has one font per profile and no text
+sizing (OSC 66 is kitty-only); `$PSStyle` needs PowerShell 7.2+, so the 5.1 prompt keeps raw escapes; OSC 133 command
+marks from the living prompt give WT scrollbar marks by exit code (a later prompt batch); tonsky's rule: four or five
+highlighted roles per window, the rest plain.
 
 **Open questions (round 2).**
 1. Yes / No and the command text are drawn by Claude Code itself and no mod may restyle them. Recommended: accept it;
