@@ -57,11 +57,33 @@
   ].forEach(([id, label, desc]) => mods.def(id, { label, desc, group: 'Felismerők' }));
   mods.def('hands2', { label: 'Két kéz', desc: 'a követő két kezet keres (két kezes Minority Report gesztusokhoz); lassabb', group: 'Követés', on: false });
   const $ = (id) => document.getElementById(id);
-  const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  // MediaPipe: from the site's own mp/ folder when it has one (the Pages deploy puts it there, the service worker
+  // caches it: the tester then works offline), else from the CDN (a mailed copy, a local server without mp/).
+  let MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   const MODEL = {
     hl: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
     gr: 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task',
+    face: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
   };
+  const mpLocal = (async () => {
+    if (typeof location === 'undefined' || !/^https?:$/.test(location.protocol)) return false;
+    try {
+      const r = await fetch('mp/mp.json', { cache: 'no-cache' });
+      const doc = r.ok ? await r.json() : null;
+      if (!doc || doc.format !== 'vrg-kezjel-mp' || doc.version !== 1 || doc.tasksVision !== '0.10.14') return false;
+      const at = (p) => new URL('mp/' + p, location.href).href;
+      MP = at('tasks-vision');
+      for (const f of doc.files) if (f.id && MODEL[f.id]) MODEL[f.id] = at(f.path);
+      return true;
+    } catch (e) { return false; }
+  })();
+  async function loadVision() {
+    if (vision) return vision;
+    await mpLocal;
+    const mod = await import(`${MP}/vision_bundle.mjs`);
+    vision = { mod, files: await mod.FilesetResolver.forVisionTasks(`${MP}/wasm`) };
+    return vision;
+  }
   const KEY = 'vrg.kezjel.tester.v1';
   const W = 1920, H = 1080;                      // the simulated screen
   // Grafit: colour only where it means something, desaturated; white phosphor = the hand is yours and live
@@ -102,10 +124,7 @@
     if (t.inst || t.loading) return;
     t.loading = true; t.state = 'töltődik…'; renderTrk();
     try {
-      if (!vision) {
-        const mod = await import(`${MP}/vision_bundle.mjs`);
-        vision = { mod, files: await mod.FilesetResolver.forVisionTasks(`${MP}/wasm`) };
-      }
+      await loadVision();
       const Cls = t.kind === 'hl' ? vision.mod.HandLandmarker : vision.mod.GestureRecognizer;
       const opt = (delegate) => ({ baseOptions: { modelAssetPath: MODEL[t.kind], delegate }, runningMode: 'VIDEO', numHands: mods.on('hands2') ? 2 : 1,
         minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
@@ -551,7 +570,6 @@
   // battery). Head direction comes from its facial transformation matrix, eye direction from its blendshapes
   // (eyeLookIn/Out/Up/Down). The phone's screen and its lens are a few degrees apart: below what this can resolve,
   // so "phone" means either. The phone vs the monitor (30–60° apart) and "away" are within reach.
-  const FACE_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
   const ATT = ['PHONE', 'MONITOR', 'AWAY'];
   const ATT_HU = { PHONE: 'telefon', MONITOR: 'monitor', AWAY: 'máshová', NOFACE: 'nincs arc', CLOSED: 'csukott szem', '—': '—' };
   const ATT_INK = { PHONE: '#d4b48f', MONITOR: '#f2f2ef', AWAY: '#7a7a77', NOFACE: '#5e5e5b', CLOSED: '#bdb4d8', '—': '#5e5e5b' };
@@ -560,8 +578,8 @@
     if (face.inst || face.loading) return;
     face.loading = true; face.state = 'töltődik…'; renderAttStatus();
     try {
-      if (!vision) { const mod = await import(`${MP}/vision_bundle.mjs`); vision = { mod, files: await mod.FilesetResolver.forVisionTasks(`${MP}/wasm`) }; }
-      const opt = (delegate) => ({ baseOptions: { modelAssetPath: FACE_MODEL, delegate }, runningMode: 'VIDEO', numFaces: 1,
+      await loadVision();
+      const opt = (delegate) => ({ baseOptions: { modelAssetPath: MODEL.face, delegate }, runningMode: 'VIDEO', numFaces: 1,
         outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true });
       try { face.inst = await vision.mod.FaceLandmarker.createFromOptions(vision.files, opt('GPU')); }
       catch (e) { face.inst = await vision.mod.FaceLandmarker.createFromOptions(vision.files, opt('CPU')); }

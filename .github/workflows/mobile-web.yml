@@ -6,7 +6,8 @@ name: VRG Mobile web (iPhone)
 on:
   push:
     branches: [main]
-    paths: ['Mobile/web/**', 'Mobile/tests/web-app.js', 'Mobile/catalogue/icon-gen.js', '.github/workflows/mobile-web.yml']
+    paths: ['Mobile/web/**', 'Mobile/tests/web-app.js', 'Mobile/catalogue/icon-gen.js', 'Mobile/gesture/mp-files.json',
+      'Mobile/gesture/fetch-mp.js', '.github/workflows/mobile-web.yml']
   workflow_dispatch:
 
 permissions:
@@ -50,6 +51,8 @@ jobs:
           mkdir -p _site/mobile
           cp -r Mobile/web/. _site/mobile/
           rm -rf _site/mobile/tools
+          # the Kézjel tester's MediaPipe (pinned, hash-checked), so the tester works offline once opened
+          node Mobile/gesture/fetch-mp.js _site/mobile/kezjel/mp
           n=$(git rev-list --count HEAD)
           printf '{"v":"m36-%s","at":"%s","sha":"%s"}\n' "$n" "$(date -u +%Y-%m-%d)" "${GITHUB_SHA::7}" > _site/mobile/version.json
           printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=mobile/"><a href="mobile/">VRG Mobile</a>\n' > _site/index.html
