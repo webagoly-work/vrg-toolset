@@ -1,6 +1,6 @@
 {
- "generated": "2026-11-23",
- "commit": "367aa56d",
+ "generated": "2026-12-14",
+ "commit": "aa980eec",
  "sections": [
   {
    "id": "bridge-std",
@@ -34,15 +34,15 @@
    "id": "inventory",
    "n": "Készlet",
    "docs": 4,
-   "reviewed": null,
-   "summary": null
+   "reviewed": "2026-11-30",
+   "summary": "No candidates from the scan. Read README, AI-CONTEXT and DEV-PLAN: AI-CONTEXT:39 says the HTML app is not built yet while AI-CONTEXT:192 and README:7/14 describe it as built and delivered; reported. DEV-PLAN is a dated 2026-09-19 plan, read as history, no clash."
   },
   {
    "id": "firmware",
    "n": "Firmware",
    "docs": 11,
-   "reviewed": null,
-   "summary": null
+   "reviewed": "2026-12-14",
+   "summary": "0 candidates from the scan. Read the 3 most-cited docs (ServiceKitPhone/rooted/README.md, CoreRef/README.md, CoreRef/docs/COREREF-PLAN-001_Scope-and-Work-Packages.md). No clash found between them: versions (ESPHome 2026.9.1, HA 2026.10.0) agree, and the licence routing is consistent. Section signal: 11 frozen documents."
   },
   {
    "id": "council",
@@ -68,14 +68,14 @@
   {
    "id": "mobile",
    "n": "Mobil",
-   "docs": 75,
+   "docs": 90,
    "reviewed": null,
    "summary": null
   },
   {
    "id": "docs",
    "n": "Kutatás, egyéb",
-   "docs": 67,
+   "docs": 101,
    "reviewed": null,
    "summary": null
   }
@@ -218,7 +218,7 @@
    "p": "BRIDGE/01_architecture/CLA_BRIDGE_Inline_Architecture.md",
    "s": "bridge-arch",
    "t": "CLA — BRIDGE Inline Network Architecture",
-   "d": "2026-11-23",
+   "d": "2026-12-14",
    "i": 0
   },
   {
@@ -267,7 +267,7 @@
    "p": "BRIDGE/04_related-hardware/VRG_MASTERPLAN.md",
    "s": "bridge-arch",
    "t": "CHECKPOINT: REFORM 2026-09-05 (rev. B — Claude Code handoff)",
-   "d": "2026-10-05",
+   "d": "2026-11-25",
    "i": 0
   },
   {
@@ -505,7 +505,7 @@
    "p": "CLAUDE.md",
    "s": "hub",
    "t": "VRG toolset — working rules",
-   "d": "2026-11-21",
+   "d": "2026-11-29",
    "i": 0
   },
   {
@@ -575,14 +575,14 @@
    "p": "GO-CLA.md",
    "s": "hub",
    "t": "GO CLA — the CLA job thread (base layer, data layer, v1 + v2 budget plans)",
-   "d": "2026-11-23",
+   "d": "2026-12-14",
    "i": 0
   },
   {
    "p": "GO-HUB.md",
    "s": "hub",
    "t": "GO HUB — VRG Kapu (the access page)",
-   "d": "2026-11-04",
+   "d": "2026-11-29",
    "i": 0
   },
   {
@@ -596,14 +596,14 @@
    "p": "GO-MAIN.md",
    "s": "hub",
    "t": "GO MAIN — the overall entry point",
-   "d": "2026-11-20",
+   "d": "2026-11-29",
    "i": 0
   },
   {
    "p": "GO-MOBILE.md",
    "s": "hub",
    "t": "GO MOBILE — build VRG Mobile, the companion app, one work package at a time",
-   "d": "2026-11-22",
+   "d": "2026-11-25",
    "i": 1
   },
   {
@@ -617,14 +617,14 @@
    "p": "GO-PLANNER.md",
    "s": "hub",
    "t": "GO PLANNER — the open Planner work (everything except wiring)",
-   "d": "2026-11-23",
+   "d": "2026-12-14",
    "i": 0
   },
   {
    "p": "GO-ROUTE.md",
    "s": "hub",
    "t": "GO ROUTE — new wiring features, with the Budakalász job as the basis and a PCB-style autorouter as the model",
-   "d": "2026-11-17",
+   "d": "2026-11-25",
    "i": 0
   },
   {
@@ -645,7 +645,7 @@
    "p": "Inventory/docs/AI-CONTEXT.md",
    "s": "inventory",
    "t": "AI-CONTEXT — vrg-inventory",
-   "d": "2026-09-20",
+   "d": "2026-11-25",
    "i": 0
   },
   {
@@ -659,14 +659,14 @@
    "p": "Inventory/docs/SOURCES.md",
    "s": "inventory",
    "t": "Sources and extraction rules",
-   "d": "2026-09-20",
+   "d": "2026-11-28",
    "i": 0
   },
   {
    "p": "Mobile/README.md",
    "s": "mobile",
    "t": "VRG Mobile: the companion app",
-   "d": "2026-11-22",
+   "d": "2026-11-25",
    "i": 0
   },
   {
@@ -677,24 +677,31 @@
    "i": 1
   },
   {
+   "p": "Mobile/notebook/PROTOCOL.md",
+   "s": "mobile",
+   "t": "VRG Füzet kits: the format, and how an agent writes one",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
    "p": "Planner/README.md",
    "s": "planner",
    "t": "VARLER — hordozható munkakörnyezet",
-   "d": "2026-09-17",
+   "d": "2026-11-25",
    "i": 0
   },
   {
    "p": "Planner/SETUP.md",
    "s": "planner",
    "t": "VARLER — setup from zero",
-   "d": "2026-09-17",
+   "d": "2026-11-25",
    "i": 0
   },
   {
    "p": "Planner/STATE.md",
    "s": "planner",
    "t": "Varler Planner — State of the Project",
-   "d": "2026-09-17",
+   "d": "2026-11-25",
    "i": 0
   },
   {
@@ -715,7 +722,7 @@
    "p": "Planner/projects/varler-planner/CLAUDE.md",
    "s": "planner",
    "t": "CLAUDE.md",
-   "d": "2026-10-14",
+   "d": "2026-11-26",
    "i": 0
   },
   {
@@ -757,7 +764,7 @@
    "p": "Planner/projects/varler-planner/docs/MANIFEST.md",
    "s": "planner",
    "t": "Varler pendrive — állapot",
-   "d": "2026-09-17",
+   "d": "2026-11-25",
    "i": 0
   },
   {
@@ -771,7 +778,7 @@
    "p": "Planner/projects/varler-planner/docs/browser_verification_checklist.md",
    "s": "planner",
    "t": "Browser verification checklist — everything jsdom could not confirm",
-   "d": "2026-09-26",
+   "d": "2026-11-25",
    "i": 0
   },
   {
@@ -840,8 +847,8 @@
   {
    "p": "Planner/projects/varler-planner/docs/planner_1.0_review.md",
    "s": "planner",
-   "t": "Domoszló Planner — architecture, UI and workflow review",
-   "d": "2026-09-17",
+   "t": "Mintafalu Planner — architecture, UI and workflow review",
+   "d": "2026-11-25",
    "i": 0
   },
   {
@@ -869,14 +876,14 @@
    "p": "Planner/projects/varler-planner/docs/round-2026-10-10/NEXT-CLA-ADD-001-SF_smartframe-brief.md",
    "s": "planner",
    "t": "NEXT — CLA-ADD-001 · SF: the SmartFrame (BSF), a second BRIDGE box type at every portal",
-   "d": "2026-11-23",
+   "d": "2026-12-14",
    "i": 1
   },
   {
    "p": "Planner/projects/varler-planner/docs/round-2026-10-10/NEXT-CLA-ADD-001_cla-extras.md",
    "s": "planner",
    "t": "NEXT — CLA-ADD-001: CLA extras to add to the layer stack (after round 2026-10-10)",
-   "d": "2026-11-23",
+   "d": "2026-12-14",
    "i": 8
   },
   {
@@ -1611,7 +1618,7 @@
    "p": "Planner/projects/varler-planner/docs/workflow/MONEY-PATH-AUDIT_2026-10.md",
    "s": "planner",
    "t": "Money-path audit — sketch → wireways → quantities → price (2026-10-28)",
-   "d": "2026-10-29",
+   "d": "2026-11-25",
    "i": 0
   },
   {
@@ -1632,7 +1639,7 @@
    "p": "Planner/projects/varler-planner/docs/workflow/WIREWAY_AUDIT_2026-10-18.md",
    "s": "planner",
    "t": "Wireway subsystem audit — 2026-10-18",
-   "d": "2026-10-19",
+   "d": "2026-11-25",
    "i": 0
   },
   {
@@ -1814,14 +1821,14 @@
    "p": "docs/brief/BRIEF-A.md",
    "s": "docs",
    "t": "Design brief — KESTREL desktop + mobile (version A)",
-   "d": "2026-11-23",
+   "d": "2026-12-14",
    "i": 0
   },
   {
    "p": "docs/brief/BRIEF-B.md",
    "s": "docs",
    "t": "Design brief — HALCYON desktop + mobile (version B)",
-   "d": "2026-11-23",
+   "d": "2026-12-14",
    "i": 0
   },
   {
@@ -1857,6 +1864,13 @@
    "s": "docs",
    "t": "HALCYON — system overview (version B)",
    "d": "2026-11-21",
+   "i": 0
+  },
+  {
+   "p": "docs/browser/TRAJECTORIES.md",
+   "s": "docs",
+   "t": "VRG Böngésző — the trajectories (the T line)",
+   "d": "2026-11-25",
    "i": 0
   },
   {
@@ -1968,7 +1982,7 @@
    "p": "docs/city/v2/README.md",
    "s": "city",
    "t": "Kódváros 2.0 — the city that grew",
-   "d": "2026-11-09",
+   "d": "2026-11-25",
    "i": 0
   },
   {
@@ -2136,7 +2150,7 @@
    "p": "docs/council/ROSTER.md",
    "s": "council",
    "t": "Call sheet",
-   "d": "2026-11-01",
+   "d": "2026-11-27",
    "i": 1
   },
   {
@@ -2234,21 +2248,21 @@
    "p": "docs/desktop/ARCHITECTURE.md",
    "s": "docs",
    "t": "VRG Asztal (VRG Desktop) — the architecture",
-   "d": "2026-11-10",
+   "d": "2026-11-20",
    "i": 0
   },
   {
    "p": "docs/desktop/CLASSIFICATION.md",
    "s": "docs",
    "t": "VRG classification",
-   "d": "2026-11-22",
+   "d": "2026-11-30",
    "i": 0
   },
   {
    "p": "docs/desktop/DECISIONS.md",
    "s": "docs",
    "t": "VRG Desktop unify — decisions (DESKU-Qnn)",
-   "d": "2026-11-11",
+   "d": "2026-11-25",
    "i": 0
   },
   {
@@ -2262,14 +2276,14 @@
    "p": "docs/desktop/INVENTORY.md",
    "s": "docs",
    "t": "VRG inventory",
-   "d": "2026-11-20",
+   "d": "2026-11-30",
    "i": 0
   },
   {
    "p": "docs/desktop/LOG.md",
    "s": "docs",
    "t": "VRG Desktop unify — work log",
-   "d": "2026-11-15",
+   "d": "2026-11-29",
    "i": 0
   },
   {
@@ -2277,6 +2291,13 @@
    "s": "docs",
    "t": "VRG Desktop (VRG Asztal) — report, 2026-11-10",
    "d": "2026-11-10",
+   "i": 0
+  },
+  {
+   "p": "docs/desktop/WORKLINE-KOKPIT-PATH.md",
+   "s": "docs",
+   "t": "Workline: the Kokpit's Path view (prompt path builder)",
+   "d": "2026-11-29",
    "i": 0
   },
   {
@@ -2308,6 +2329,34 @@
    "i": 0
   },
   {
+   "p": "docs/handoff/2026-11-24_munkamenetek-H.md",
+   "s": "docs",
+   "t": "Prompt for the local H: session: Munkamenetek, the session board, the Vezérlő, the Előszűrő and voice (WP-50 … WP-59), the local half",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
+   "p": "docs/handoff/2026-11-28_stack-layers-H.md",
+   "s": "docs",
+   "t": "Prompt for the local H: session: finish the VRG Stack layers line (PR #29)",
+   "d": "2026-11-28",
+   "i": 0
+  },
+  {
+   "p": "docs/handoff/2026-11-28_standalone-desktop-H.md",
+   "s": "docs",
+   "t": "Prompt for the local H: session: one standalone desktop program (ServiceKit + Containment), installer redundancy, environment detection",
+   "d": "2026-11-28",
+   "i": 0
+  },
+  {
+   "p": "docs/handoff/2026-11-28_technician-pack-H.md",
+   "s": "docs",
+   "t": "Prompt for a local H: session on a new fork: the Technician Pack",
+   "d": "2026-11-28",
+   "i": 0
+  },
+  {
    "p": "docs/handoff/objart-V8/return/05zc-objart-konyha.NOTES.md",
    "s": "docs",
    "t": "V8b · Konyha: notes for the main session",
@@ -2318,7 +2367,7 @@
    "p": "docs/housekeeping/AUDIT-2026-10-30.md",
    "s": "docs",
    "t": "Housekeeping audit — 2026-10-30",
-   "d": "2026-10-30",
+   "d": "2026-11-25",
    "i": 0
   },
   {
@@ -2339,7 +2388,7 @@
    "p": "docs/hub/02_BUSINESS-TOPOLOGY.md",
    "s": "hub",
    "t": "Business Topology — VRG as a developing business",
-   "d": "2026-10-21",
+   "d": "2026-11-21",
    "i": 0
   },
   {
@@ -2731,7 +2780,28 @@
    "p": "docs/hub/wp/WP-HA_pre-share-audit.md",
    "s": "hub",
    "t": "WP-HA — Pre-share audit (before the colleague is invited)",
-   "d": "2026-10-21",
+   "d": "2026-11-28",
+   "i": 0
+  },
+  {
+   "p": "docs/kisokos/README.md",
+   "s": "docs",
+   "t": "VRG Kisokos — idea (2026-11-21)",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
+   "p": "docs/kisokos/tankonyv.md",
+   "s": "docs",
+   "t": "Tankönyv — Kisokos volume tk (started 2026-11-22)",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
+   "p": "docs/kisokos/vilagitotestek.md",
+   "s": "docs",
+   "t": "Lámpák és világítótestek — Kisokos catalogue (idea, 2026-11-22)",
+   "d": "2026-11-22",
    "i": 0
   },
   {
@@ -2801,7 +2871,7 @@
    "p": "docs/mobile/DECISIONS.md",
    "s": "mobile",
    "t": "VRG Mobile: decisions",
-   "d": "2026-11-22",
+   "d": "2026-11-26",
    "i": 2
   },
   {
@@ -2829,15 +2899,29 @@
    "p": "docs/mobile/PARITY.md",
    "s": "mobile",
    "t": "PARITY — the VRG Desktop, unit by unit, on VRG Mobile",
-   "d": "2026-11-20",
+   "d": "2026-11-26",
+   "i": 2
+  },
+  {
+   "p": "docs/mobile/PERSONAL-APP.md",
+   "s": "mobile",
+   "t": "Personal App v1: what we already own, and two editions",
+   "d": "2026-11-25",
    "i": 2
   },
   {
    "p": "docs/mobile/README.md",
    "s": "mobile",
    "t": "VRG Mobile build pack",
-   "d": "2026-11-22",
+   "d": "2026-11-26",
    "i": 1
+  },
+  {
+   "p": "docs/mobile/UI-CHECKLIST.md",
+   "s": "mobile",
+   "t": "VRG Mobile - UI findability and clarity checklist (Compose)",
+   "d": "2026-11-23",
+   "i": 0
   },
   {
    "p": "docs/mobile/WP/M0.md",
@@ -2899,7 +2983,7 @@
    "p": "docs/mobile/WP/M17.md",
    "s": "mobile",
    "t": "M17 · Rétegverem (`stack`): the VRG Stack's 3D pages on the phone",
-   "d": "2026-11-07",
+   "d": "2026-11-26",
    "i": 0
   },
   {
@@ -3025,7 +3109,7 @@
    "p": "docs/mobile/WP/M33.md",
    "s": "mobile",
    "t": "M33 · Csipogó (`pager`): the Site Pager on the crew's phones",
-   "d": "2026-11-23",
+   "d": "2026-12-14",
    "i": 0
   },
   {
@@ -3207,7 +3291,7 @@
    "p": "docs/mobile/WP/M57.md",
    "s": "mobile",
    "t": "M57 · Szobadoboz (in `sketch`, Desktop first): the room in 3D with its Fotópont photos",
-   "d": "2026-11-21",
+   "d": "2026-11-26",
    "i": 0
   },
   {
@@ -3221,7 +3305,7 @@
    "p": "docs/mobile/WP/M59.md",
    "s": "mobile",
    "t": "M59 · Szobadoboz a telefonon (in `sketch`): the room box on the phone, the lens per Fotópont shot",
-   "d": "2026-11-22",
+   "d": "2026-11-26",
    "i": 0
   },
   {
@@ -3235,7 +3319,7 @@
    "p": "docs/mobile/WP/M60.md",
    "s": "mobile",
    "t": "M60 · Síkmérés (in `sketch`, phone and Desktop): measuring on a plane in one photo",
-   "d": "2026-11-22",
+   "d": "2026-11-26",
    "i": 0
   },
   {
@@ -3270,7 +3354,35 @@
    "p": "docs/mobile/WP/M65.md",
    "s": "mobile",
    "t": "M65 · Óra (`watch`): a Q71 okosóra a FunDo nélkül / the Q71 watch without FunDo",
-   "d": "2026-11-22",
+   "d": "2026-11-23",
+   "i": 0
+  },
+  {
+   "p": "docs/mobile/WP/M66.md",
+   "s": "mobile",
+   "t": "M66 · DevLap on the home",
+   "d": "2026-11-24",
+   "i": 0
+  },
+  {
+   "p": "docs/mobile/WP/M67.md",
+   "s": "mobile",
+   "t": "M67 · Radar (`radar`): one display for everything around",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
+   "p": "docs/mobile/WP/M68.md",
+   "s": "mobile",
+   "t": "M68 · Böngésző (`web`): munkához böngészés a telefonon / real browsing on the phone",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
+   "p": "docs/mobile/WP/M69.md",
+   "s": "mobile",
+   "t": "M69 · Jegyzetek (`notes`): the central Notes app, with versions and origins",
+   "d": "2026-11-25",
    "i": 0
   },
   {
@@ -3278,6 +3390,34 @@
    "s": "mobile",
    "t": "M7 · Hálózat (`net`): Bluetooth, WiFi relay, hotspot, tethering",
    "d": "2026-11-09",
+   "i": 0
+  },
+  {
+   "p": "docs/mobile/WP/M70.md",
+   "s": "mobile",
+   "t": "M70 · VRG Füzet (`notebook`): the malleable notebook, forked from the Sketcher",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
+   "p": "docs/mobile/WP/M71.md",
+   "s": "mobile",
+   "t": "M71 · Sarok (in `sketch`, phone and Desktop): a photo's direction and lens from the room's corners",
+   "d": "2026-11-26",
+   "i": 0
+  },
+  {
+   "p": "docs/mobile/WP/M72.md",
+   "s": "mobile",
+   "t": "M72 · VRG mérőkártya (in `sketch`, phone and Desktop): the Síkmérés's reference found in the photo",
+   "d": "2026-11-26",
+   "i": 0
+  },
+  {
+   "p": "docs/mobile/WP/M73.md",
+   "s": "mobile",
+   "t": "M73 · Post-it (`postit`): notes pinned to a point of any screen — with the Desktop's WP-62",
+   "d": "2026-12-14",
    "i": 0
   },
   {
@@ -3291,7 +3431,7 @@
    "p": "docs/mobile/WP/M9.md",
    "s": "mobile",
    "t": "M9 · Frissítés (`update`): the app updates itself from GitHub Releases",
-   "d": "2026-10-31",
+   "d": "2026-11-29",
    "i": 0
   },
   {
@@ -3299,6 +3439,34 @@
    "s": "mobile",
    "t": "M7 research: what an ordinary app can do with the phone's links (Android 9–15)",
    "d": "2026-11-09",
+   "i": 0
+  },
+  {
+   "p": "docs/mobile/ui-audit/2026-11-23-field.md",
+   "s": "mobile",
+   "t": "VRG Mobile UI audit: field features (static, read-only)",
+   "d": "2026-11-23",
+   "i": 0
+  },
+  {
+   "p": "docs/mobile/ui-audit/2026-11-23-pc-link.md",
+   "s": "mobile",
+   "t": "VRG Mobile UI audit (link/PC/GitHub features): static Compose review against docs/mobile/UI-CHECKLIST.md",
+   "d": "2026-11-23",
+   "i": 0
+  },
+  {
+   "p": "docs/mobile/ui-audit/2026-11-23-shell.md",
+   "s": "mobile",
+   "t": "VRG Mobile UI audit: app shell and shared UI (static, read-only)",
+   "d": "2026-11-23",
+   "i": 0
+  },
+  {
+   "p": "docs/mobile/ui-audit/README.md",
+   "s": "mobile",
+   "t": "VRG Mobile UI audit, 2026-11-23",
+   "d": "2026-11-23",
    "i": 0
   },
   {
@@ -3330,18 +3498,39 @@
    "i": 2
   },
   {
+   "p": "docs/notes/POSTIT.hu.md",
+   "s": "docs",
+   "t": "VRG Post-it — jegyzet bármelyik képernyő egy pontjára (N-POSTIT)",
+   "d": "2026-11-25",
+   "i": 2
+  },
+  {
+   "p": "docs/notes/POSTIT.md",
+   "s": "docs",
+   "t": "VRG Post-it — notes pinned to a point of any screen (N-POSTIT)",
+   "d": "2026-11-25",
+   "i": 3
+  },
+  {
    "p": "docs/notes/SIMPLE.hu.md",
    "s": "docs",
    "t": "VRG Jegyzetek — Felszín és gépház",
-   "d": "2026-11-11",
-   "i": 3
+   "d": "2026-11-25",
+   "i": 4
   },
   {
    "p": "docs/notes/SIMPLE.md",
    "s": "docs",
    "t": "VRG Jegyzetek — Felszín és gépház (Surface and engine room)",
-   "d": "2026-11-11",
-   "i": 3
+   "d": "2026-11-25",
+   "i": 4
+  },
+  {
+   "p": "docs/radar/README.md",
+   "s": "docs",
+   "t": "Radar — the universal locator, proximity and connection display (WP M67)",
+   "d": "2026-11-25",
+   "i": 1
   },
   {
    "p": "docs/research/2026-10-19_cad-sources-and-mcp.md",
@@ -3421,6 +3610,118 @@
    "i": 0
   },
   {
+   "p": "docs/research/2026-11-24_elosszuro-roadmap.md",
+   "s": "docs",
+   "t": "Munkamenet-tábla, Vezérlő, Előszűrő: the choices made and where to take them",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
+   "p": "docs/research/2026-11-24_prompt-prefilter-research.md",
+   "s": "docs",
+   "t": "Local pre-prompt filter: prior art and directions",
+   "d": "2026-11-24",
+   "i": 0
+  },
+  {
+   "p": "docs/research/2026-11-25_kisokos-emergency-lighting.md",
+   "s": "docs",
+   "t": "Kisokos biztonsági világítás: ellenőrzés (2026-11-25)",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
+   "p": "docs/research/2026-11-25_kisokos-hungarian-editions.md",
+   "s": "docs",
+   "t": "Hungarian editions of the key standards (MSZT) and HD 60364-7-701:2024 vs 2007",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
+   "p": "docs/research/2026-11-25_kisokos-lamp-types.md",
+   "s": "docs",
+   "t": "Kisokos lamp-type cards (families 1, 2, 3, 4, 6, 7): public-source check",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
+   "p": "docs/research/2026-11-25_kisokos-lines-2.md",
+   "s": "docs",
+   "t": "Kisokos communication lines: second check of the unverified claims (read 2026-11-25)",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
+   "p": "docs/research/2026-11-25_kisokos-lines.md",
+   "s": "docs",
+   "t": "Kisokos communication-line cards: technical value check (2026-11-25)",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
+   "p": "docs/research/2026-11-25_kisokos-product-standards.md",
+   "s": "docs",
+   "t": "Kisokos product and lighting standards: web verification (2026-11-25)",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
+   "p": "docs/research/2026-11-25_kisokos-protection-values-2.md",
+   "s": "docs",
+   "t": "Kisokos: remaining claims (RCD types, ampacity, body current, EN 50110-1, colours, CAT, cable codes)",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
+   "p": "docs/research/2026-11-25_kisokos-protection-values.md",
+   "s": "docs",
+   "t": "Kisokos: protection, sizing and test values checked against public sources",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
+   "p": "docs/research/2026-11-25_kisokos-rogzitestechnika.md",
+   "s": "docs",
+   "t": "Kisokos Rogzitestechnika: verification against maker guides (2026-11-25)",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
+   "p": "docs/research/2026-11-25_kisokos-special-locations.md",
+   "s": "docs",
+   "t": "Kisokos special locations (7-701, 7-702, 7-703, 7-714): claim check",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
+   "p": "docs/research/2026-11-25_kisokos-tk1-followup.md",
+   "s": "docs",
+   "t": "TK1 follow-up: current KKK/PTT, Szakmajegyzék and Erősáramú elektrotechnikus",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
+   "p": "docs/research/2026-11-25_kisokos-tk1-villanyszerelo-kkk.md",
+   "s": "docs",
+   "t": "TK1 — Villanyszerelő KKK / PTT vs. our Tankönyv (research notes)",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
+   "p": "docs/research/2026-11-25_voice-phases-research.md",
+   "s": "docs",
+   "t": "Voice phases 3 and 4: research notes",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
+   "p": "docs/research/2026-11-25_voice-roadmap.md",
+   "s": "docs",
+   "t": "Voice in the VRG Asztal: four phases",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
    "p": "docs/research/konnektom-labor/README.md",
    "s": "docs",
    "t": "Konnektóm-labor: sources",
@@ -3431,14 +3732,35 @@
    "p": "docs/research/reports/Kódváros live workspace and GitWorld.md",
    "s": "docs",
    "t": "Wire Kódváros into a living GitWorld",
-   "d": "2026-11-23",
+   "d": "2026-12-14",
    "i": 0
+  },
+  {
+   "p": "docs/research/reports/Personal apps - software for one.md",
+   "s": "docs",
+   "t": "Personal apps: software for one person, and what it means for VRG Mobile",
+   "d": "2026-11-20",
+   "i": 1
   },
   {
    "p": "docs/research/reports/VRG Map - detailed maps, 3D city and field layers.md",
    "s": "docs",
    "t": "VRG Map — detailed maps, a 3D city and field layers (research)",
    "d": "2026-11-21",
+   "i": 0
+  },
+  {
+   "p": "docs/research/reports/VRG Stack - open errors and loose ends.md",
+   "s": "docs",
+   "t": "VRG Stack: open errors and loose ends (brief)",
+   "d": "2026-11-28",
+   "i": 0
+  },
+  {
+   "p": "docs/research/reports/VRG Stack - the layered work graph, review and outlook.md",
+   "s": "docs",
+   "t": "VRG Stack: the layered work graph, a review and an outlook",
+   "d": "2026-11-27",
    "i": 0
   },
   {
@@ -3452,43 +3774,50 @@
    "p": "docs/research/research_notes/Kódváros live workspace and GitWorld/01_our_assets.md",
    "s": "docs",
    "t": "Our assets on this computer for a live Kódváros workspace / GitWorld",
-   "d": "2026-11-23",
+   "d": "2026-12-14",
    "i": 0
   },
   {
    "p": "docs/research/research_notes/Kódváros live workspace and GitWorld/02_workspace_architecture.md",
    "s": "docs",
    "t": "Kódváros as a live local workspace: architectures and building blocks",
-   "d": "2026-11-23",
+   "d": "2026-12-14",
    "i": 0
   },
   {
    "p": "docs/research/research_notes/Kódváros live workspace and GitWorld/03_windows_live_telemetry.md",
    "s": "docs",
    "t": "03 · Windows live telemetry for the Land (Kódváros live workspace)",
-   "d": "2026-11-23",
+   "d": "2026-12-14",
    "i": 0
   },
   {
    "p": "docs/research/research_notes/Kódváros live workspace and GitWorld/04_overlay_os_layer.md",
    "s": "docs",
    "t": "04 — The overlay \"OS\" layer on Windows 10 Pro",
-   "d": "2026-11-23",
+   "d": "2026-12-14",
    "i": 0
   },
   {
    "p": "docs/research/research_notes/Kódváros live workspace and GitWorld/05_gitworld_map_and_repos.md",
    "s": "docs",
    "t": "05 — GitWorld map, implementation methods for §7.1/§7.2, and the repo map",
-   "d": "2026-11-23",
+   "d": "2026-12-14",
    "i": 0
   },
   {
    "p": "docs/research/research_notes/Kódváros live workspace and GitWorld/06_media_rea_candidates.md",
    "s": "docs",
    "t": "06 — Media REA candidates for the Kódváros live workspace / overlay OS",
-   "d": "2026-11-23",
+   "d": "2026-12-14",
    "i": 0
+  },
+  {
+   "p": "docs/research/research_notes/Personal apps - software for one/notes.md",
+   "s": "docs",
+   "t": "Personal apps and AI coding: research notes (read 2026-11-20)",
+   "d": "2026-11-20",
+   "i": 1
   },
   {
    "p": "docs/research/research_notes/weather/01_official-hu-eu-sources.md",
@@ -3529,7 +3858,7 @@
    "p": "docs/sketcher/CAMERA-LINE.md",
    "s": "docs",
    "t": "Dev line: Sketcher Kamera+ — room box, measuring, house 3D (`skcam`)",
-   "d": "2026-11-22",
+   "d": "2026-11-26",
    "i": 0
   },
   {
@@ -3543,7 +3872,7 @@
    "p": "docs/sketcher/README.md",
    "s": "docs",
    "t": "VRG Sketcher — the field instrument",
-   "d": "2026-11-22",
+   "d": "2026-11-26",
    "i": 0
   },
   {
@@ -3557,7 +3886,7 @@
    "p": "docs/sketcher/TEST-2PHONES.md",
    "s": "docs",
    "t": "VRG Sketcher — kéttelefonos teszt",
-   "d": "2026-11-22",
+   "d": "2026-11-26",
    "i": 0
   },
   {
@@ -3565,6 +3894,20 @@
    "s": "docs",
    "t": "VRG Látótér: the visual layer, sorted and placed",
    "d": "2026-11-20",
+   "i": 0
+  },
+  {
+   "p": "docs/visual/stack-lens/README.md",
+   "s": "docs",
+   "t": "Rétegfény: the Stack, lit by the work that touches it",
+   "d": "2026-11-25",
+   "i": 0
+  },
+  {
+   "p": "docs/voice/DICTATION.md",
+   "s": "docs",
+   "t": "Dictation (Diktálás) — user manual",
+   "d": "2026-11-29",
    "i": 0
   }
  ],
@@ -3626,8 +3969,8 @@
     "text": "| B5 | Portal graph: line of sight, 500 mm encoding, heatmap | B4 | M | built — 2026-10-07 — f40abfe |"
    },
    "note": "Wrong match: IDEA-002 line 252 asks about the portal box (wall junction box size, 107/116 mm); README line 59 is the portal graph in movement traces (line of sight, 500 mm encoding). Different subjects.",
-   "ai": 161,
-   "bi": 164
+   "ai": 162,
+   "bi": 165
   },
   {
    "id": "3565ec2f",
@@ -3675,7 +4018,7 @@
     "line": 142,
     "text": "- Still open: the Cloudflare outer ring CITY-D29–D33 and CITY-D21 option D (report §8, prompt CF-01)."
    },
-   "ai": 257
+   "ai": 259
   },
   {
    "id": "df4ea238",
@@ -3689,7 +4032,7 @@
     "line": 68,
     "text": "finished things only: a User item that is still `dev` or `planned` appears from Dev on (DESKU-Q21). Only things you can open have a"
    },
-   "ai": 307
+   "ai": 309
   },
   {
    "id": "1b07c391",
@@ -3703,7 +4046,7 @@
     "line": 62,
     "text": "## DESKU-Q08 — How HTML apps open inside the shell"
    },
-   "ai": 309
+   "ai": 311
   },
   {
    "id": "61b74b07",
@@ -3717,7 +4060,7 @@
     "line": 143,
     "text": "## DESKU-Q20 — Only things you can open have a level"
    },
-   "ai": 309
+   "ai": 311
   },
   {
    "id": "df586a1f",
@@ -3731,7 +4074,7 @@
     "line": 225,
     "text": "## 9. Open MCT — inside or beside? (HUB-Q12)"
    },
-   "ai": 321
+   "ai": 328
   },
   {
    "id": "e7e24076",
@@ -3745,7 +4088,7 @@
     "line": 7,
     "text": "H3. **HUB-Q08** (A = companion), **HUB-Q05** (A = open tools like START.cmd does)."
    },
-   "ai": 365
+   "ai": 372
   },
   {
    "id": "0ceab8cf",
@@ -3759,7 +4102,7 @@
     "line": 7,
     "text": "H3. **HUB-Q08** (A = companion), **HUB-Q05** (A = open tools like START.cmd does)."
    },
-   "ai": 365
+   "ai": 372
   },
   {
    "id": "d6687794",
@@ -3773,7 +4116,7 @@
     "line": 479,
     "text": "page keeps its own device key and its own QR approval (PV-D11 / PV-D12); an Eszközök approval does not open the vault"
    },
-   "ai": 388
+   "ai": 398
   },
   {
    "id": "09c7a64b",
@@ -3787,7 +4130,7 @@
     "line": 347,
     "text": "- **OMCT-Q5 · Dictionary delivery.** A: Planner exports `vrg-bridge-dict.json` **and** an Open MCT"
    },
-   "ai": 467
+   "ai": 494
   },
   {
    "id": "79ce533a",
@@ -3801,7 +4144,21 @@
     "line": 70,
     "text": "| **Open-Meteo** (ICON-D2, ICON-EU, ECMWF IFS, GFS) | forecast | **key only** (free tier is non-commercial) | core *with key* | four models in one call, lightning potential, CAPE; ICON-D2 ends around 20.3° E |"
    },
-   "ai": 480
+   "ai": 526
+  },
+  {
+   "id": "32fe6ab3",
+   "type": "dark",
+   "kind": "kérdés",
+   "stage": "candidate",
+   "sec": "docs",
+   "title": "Nyitott kérdés: VIS-Q7",
+   "a": {
+    "p": "docs/visual/README.md",
+    "line": 261,
+    "text": "| **VIS-Q7** | Where the board lives on the Desktop | **Three places:** a content you can open as a page in a Lap's windows (the picker), the Desktop view's ground at Dev, and overlay mode |"
+   },
+   "ai": 544
   },
   {
    "id": "bff38ee9",
@@ -3984,94 +4341,934 @@
    }
   },
   {
-   "id": "48b54ed4",
+   "id": "2a26e2cd",
    "type": "frozen",
    "kind": "alvó",
-   "sec": "inventory",
-   "title": "64 napja érintetlen: VRG Inventory — core item database",
+   "sec": "council",
+   "title": "49 napja érintetlen: VRG piaci mérő — utólagos piaci mérés a Varler Workflow Kitben",
    "a": {
-    "p": "Inventory/README.md",
+    "p": ".claude/agents/vrg-piacmero.md",
     "line": 1,
-    "text": "VRG Inventory — core item database"
+    "text": "VRG piaci mérő — utólagos piaci mérés a Varler Workflow Kitben"
    },
-   "age": 64,
+   "age": 49,
    "keystone": false,
-   "ai": 79
+   "ai": 13
   },
   {
-   "id": "6f4b14ff",
+   "id": "36c5d2ce",
    "type": "frozen",
    "kind": "alvó",
-   "sec": "inventory",
-   "title": "64 napja érintetlen: AI-CONTEXT — vrg-inventory",
+   "sec": "city",
+   "title": "49 napja érintetlen: From Kapu — the parked features, waiting for Kódváros",
    "a": {
-    "p": "Inventory/docs/AI-CONTEXT.md",
+    "p": "CodeCity/from-kapu/README.md",
     "line": 1,
-    "text": "AI-CONTEXT — vrg-inventory"
+    "text": "From Kapu — the parked features, waiting for Kódváros"
    },
-   "age": 64,
+   "age": 49,
    "keystone": false,
-   "ai": 80
+   "ai": 61
   },
   {
-   "id": "0164e04d",
+   "id": "edb9f738",
    "type": "frozen",
    "kind": "alvó",
-   "sec": "inventory",
-   "title": "64 napja érintetlen: VRG Inventory — development plan",
+   "sec": "city",
+   "title": "49 napja érintetlen: Munkanapló — 2026-10-21 — webagoly-work",
    "a": {
-    "p": "Inventory/docs/DEV-PLAN.md",
+    "p": "CodeCity/from-kapu/test/fixtures/log-expected.md",
     "line": 1,
-    "text": "VRG Inventory — development plan"
+    "text": "Munkanapló — 2026-10-21 — webagoly-work"
    },
-   "age": 64,
+   "age": 49,
    "keystone": false,
-   "ai": 81
+   "ai": 62
   },
   {
-   "id": "0aae7997",
+   "id": "5c7b49c2",
    "type": "frozen",
    "kind": "alvó",
-   "sec": "inventory",
-   "title": "64 napja érintetlen: Sources and extraction rules",
+   "sec": "hub",
+   "title": "45 napja érintetlen: GO OPENWRT — put OpenWrt on the TP-Link TL-WR1043ND",
    "a": {
-    "p": "Inventory/docs/SOURCES.md",
+    "p": "GO-OPENWRT.md",
     "line": 1,
-    "text": "Sources and extraction rules"
+    "text": "GO OPENWRT — put OpenWrt on the TP-Link TL-WR1043ND"
    },
-   "age": 64,
+   "age": 45,
    "keystone": false,
-   "ai": 82
+   "ai": 75
+  },
+  {
+   "id": "4ec7008c",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "mobile",
+   "title": "46 napja érintetlen: VRG Légegér (AirDeck), the first feature of VRG Mobile: the phone as a gyro air mouse and app controller",
+   "a": {
+    "p": "Mobile/docs/legeger.md",
+    "line": 1,
+    "text": "VRG Légegér (AirDeck), the first feature of VRG Mobile: the phone as a gyro air mouse and app controller"
+   },
+   "age": 46,
+   "keystone": false,
+   "ai": 84
+  },
+  {
+   "id": "7fc84b45",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "city",
+   "title": "53 napja érintetlen: Ideas from God's Eye View — for Kódváros and the VRG Dashboard",
+   "a": {
+    "p": "docs/city/IDEAS-GEV.md",
+    "line": 1,
+    "text": "Ideas from God's Eye View — for Kódváros and the VRG Dashboard"
+   },
+   "age": 53,
+   "keystone": false,
+   "ai": 257
+  },
+  {
+   "id": "7dba2bc6",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "city",
+   "title": "49 napja érintetlen: Kódváros live workspace: prompt series",
+   "a": {
+    "p": "docs/city/PROMPTS-WORKSPACE.md",
+    "line": 1,
+    "text": "Kódváros live workspace: prompt series"
+   },
+   "age": 49,
+   "keystone": false,
+   "ai": 258
+  },
+  {
+   "id": "f583f93b",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "city",
+   "title": "48 napja érintetlen: Kódváros — Claude Design batch pack",
+   "a": {
+    "p": "docs/city/design-pack/README.md",
+    "line": 1,
+    "text": "Kódváros — Claude Design batch pack"
+   },
+   "age": 48,
+   "keystone": false,
+   "ai": 260
+  },
+  {
+   "id": "49c58c88",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "city",
+   "title": "45 napja érintetlen: Mélyvíz rollout — the dev-side apps (2026-10-27)",
+   "a": {
+    "p": "docs/city/melyviz-rollout.md",
+    "line": 1,
+    "text": "Mélyvíz rollout — the dev-side apps (2026-10-27)"
+   },
+   "age": 45,
+   "keystone": false,
+   "ai": 269
+  },
+  {
+   "id": "96f7de15",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "city",
+   "title": "48 napja érintetlen: Mélyvíz — the Kódváros skin (CITY-D26)",
+   "a": {
+    "p": "docs/city/melyviz.md",
+    "line": 1,
+    "text": "Mélyvíz — the Kódváros skin (CITY-D26)"
+   },
+   "age": 48,
+   "keystone": false,
+   "ai": 270
+  },
+  {
+   "id": "36f5266b",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "city",
+   "title": "49 napja érintetlen: P0 · Decisions and plan",
+   "a": {
+    "p": "docs/city/wp/p00-decisions.md",
+    "line": 1,
+    "text": "P0 · Decisions and plan"
+   },
+   "age": 49,
+   "keystone": false,
+   "ai": 272
+  },
+  {
+   "id": "930f86f3",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "city",
+   "title": "49 napja érintetlen: P1 · Companion server",
+   "a": {
+    "p": "docs/city/wp/p01-companion.md",
+    "line": 1,
+    "text": "P1 · Companion server"
+   },
+   "age": 49,
+   "keystone": false,
+   "ai": 273
+  },
+  {
+   "id": "4449de3e",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "city",
+   "title": "49 napja érintetlen: P2 · Actions, Ctrl+K, multi-select, terminal",
+   "a": {
+    "p": "docs/city/wp/p02-actions.md",
+    "line": 1,
+    "text": "P2 · Actions, Ctrl+K, multi-select, terminal"
+   },
+   "age": 49,
+   "keystone": false,
+   "ai": 274
+  },
+  {
+   "id": "9b441a74",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "city",
+   "title": "49 napja érintetlen: P3 · Live repo stream",
+   "a": {
+    "p": "docs/city/wp/p03-live-repo.md",
+    "line": 1,
+    "text": "P3 · Live repo stream"
+   },
+   "age": 49,
+   "keystone": false,
+   "ai": 275
+  },
+  {
+   "id": "d89b3d2b",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "city",
+   "title": "49 napja érintetlen: P3b · VS Code extension (CITY-D9 D)",
+   "a": {
+    "p": "docs/city/wp/p03b-vscode.md",
+    "line": 1,
+    "text": "P3b · VS Code extension (CITY-D9 D)"
+   },
+   "age": 49,
+   "keystone": false,
+   "ai": 276
+  },
+  {
+   "id": "b9fcd390",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "city",
+   "title": "49 napja érintetlen: P4 · Live Claude",
+   "a": {
+    "p": "docs/city/wp/p04-live-claude.md",
+    "line": 1,
+    "text": "P4 · Live Claude"
+   },
+   "age": 49,
+   "keystone": false,
+   "ai": 277
+  },
+  {
+   "id": "e2ecb727",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "city",
+   "title": "49 napja érintetlen: P5 · Panels: editor and terminal",
+   "a": {
+    "p": "docs/city/wp/p05-panels.md",
+    "line": 1,
+    "text": "P5 · Panels: editor and terminal"
+   },
+   "age": 49,
+   "keystone": false,
+   "ai": 278
+  },
+  {
+   "id": "5288300b",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "city",
+   "title": "49 napja érintetlen: P6 · Process supervisor",
+   "a": {
+    "p": "docs/city/wp/p06-processes.md",
+    "line": 1,
+    "text": "P6 · Process supervisor"
+   },
+   "age": 49,
+   "keystone": false,
+   "ai": 279
+  },
+  {
+   "id": "8627205a",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "city",
+   "title": "49 napja érintetlen: P7 · Git made visible",
+   "a": {
+    "p": "docs/city/wp/p07-git.md",
+    "line": 1,
+    "text": "P7 · Git made visible"
+   },
+   "age": 49,
+   "keystone": false,
+   "ai": 280
+  },
+  {
+   "id": "414cda68",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "city",
+   "title": "49 napja érintetlen: P8 · The Land",
+   "a": {
+    "p": "docs/city/wp/p08-land.md",
+    "line": 1,
+    "text": "P8 · The Land"
+   },
+   "age": 49,
+   "keystone": false,
+   "ai": 281
+  },
+  {
+   "id": "beb9a132",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "city",
+   "title": "49 napja érintetlen: P9 · GitWorld planet",
+   "a": {
+    "p": "docs/city/wp/p09-planet.md",
+    "line": 1,
+    "text": "P9 · GitWorld planet"
+   },
+   "age": 49,
+   "keystone": false,
+   "ai": 282
+  },
+  {
+   "id": "b7b8591f",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "city",
+   "title": "49 napja érintetlen: P10 · Probe sidecar (Tier A)",
+   "a": {
+    "p": "docs/city/wp/p10-probe.md",
+    "line": 1,
+    "text": "P10 · Probe sidecar (Tier A)"
+   },
+   "age": 49,
+   "keystone": false,
+   "ai": 283
+  },
+  {
+   "id": "0db6f708",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "city",
+   "title": "48 napja érintetlen: P11 · Elevated ETW (Tier B, optional)",
+   "a": {
+    "p": "docs/city/wp/p11-etw.md",
+    "line": 1,
+    "text": "P11 · Elevated ETW (Tier B, optional)"
+   },
+   "age": 48,
+   "keystone": false,
+   "ai": 284
+  },
+  {
+   "id": "ea25790a",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "city",
+   "title": "48 napja érintetlen: P12 prerequisite · Windows 10 21H2 → 22H2 (CITY-D19 A: the user does it, from these steps)",
+   "a": {
+    "p": "docs/city/wp/p12-22h2.md",
+    "line": 1,
+    "text": "P12 prerequisite · Windows 10 21H2 → 22H2 (CITY-D19 A: the user does it, from these steps)"
+   },
+   "age": 48,
+   "keystone": false,
+   "ai": 285
+  },
+  {
+   "id": "d92ccbfd",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "city",
+   "title": "48 napja érintetlen: P12 · Overlay OS",
+   "a": {
+    "p": "docs/city/wp/p12-overlay.md",
+    "line": 1,
+    "text": "P12 · Overlay OS"
+   },
+   "age": 48,
+   "keystone": false,
+   "ai": 286
+  },
+  {
+   "id": "733f7556",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "city",
+   "title": "48 napja érintetlen: P13 · Live-first polish",
+   "a": {
+    "p": "docs/city/wp/p13-polish.md",
+    "line": 1,
+    "text": "P13 · Live-first polish"
+   },
+   "age": 48,
+   "keystone": false,
+   "ai": 287
   },
   {
    "id": "2477e910",
    "type": "frozen",
    "kind": "alvó",
    "sec": "docs",
-   "title": "64 napja érintetlen: Components — single-file / offline, and local tooling",
+   "title": "85 napja érintetlen: Components — single-file / offline, and local tooling",
    "a": {
     "p": "docs/components-offline.md",
     "line": 1,
     "text": "Components — single-file / offline, and local tooling"
    },
-   "age": 64,
+   "age": 85,
    "keystone": false,
-   "ai": 286
+   "ai": 288
+  },
+  {
+   "id": "7387ae41",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "docs",
+   "title": "61 napja érintetlen: V8b · Konyha: notes for the main session",
+   "a": {
+    "p": "docs/handoff/objart-V8/return/05zc-objart-konyha.NOTES.md",
+    "line": 1,
+    "text": "V8b · Konyha: notes for the main session"
+   },
+   "age": 61,
+   "keystone": false,
+   "ai": 325
+  },
+  {
+   "id": "11699b28",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "45 napja érintetlen: Contract — building VRG Kapu",
+   "a": {
+    "p": "docs/hub/00_CONTRACT.md",
+    "line": 1,
+    "text": "Contract — building VRG Kapu"
+   },
+   "age": 45,
+   "keystone": false,
+   "ai": 327
+  },
+  {
+   "id": "78ea0a6f",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "45 napja érintetlen: VRG Kapu — architecture (how the Homepage works)",
+   "a": {
+    "p": "docs/hub/01_ARCHITECTURE.md",
+    "line": 1,
+    "text": "VRG Kapu — architecture (how the Homepage works)"
+   },
+   "age": 45,
+   "keystone": false,
+   "ai": 328
+  },
+  {
+   "id": "695960bb",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "54 napja érintetlen: VRG Kapu — UI specification",
+   "a": {
+    "p": "docs/hub/03_UI.md",
+    "line": 1,
+    "text": "VRG Kapu — UI specification"
+   },
+   "age": 54,
+   "keystone": false,
+   "ai": 330
+  },
+  {
+   "id": "76bc4323",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "45 napja érintetlen: Setup checklist — opening the work to the colleague",
+   "a": {
+    "p": "docs/hub/04_SETUP-CHECKLIST.md",
+    "line": 1,
+    "text": "Setup checklist — opening the work to the colleague"
+   },
+   "age": 45,
+   "keystone": false,
+   "ai": 331
+  },
+  {
+   "id": "7a9e78b1",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "54 napja érintetlen: Pre-share audit — 2026-10-21 (WP-HA)",
+   "a": {
+    "p": "docs/hub/AUDIT-2026-10-21.md",
+    "line": 1,
+    "text": "Pre-share audit — 2026-10-21 (WP-HA)"
+   },
+   "age": 54,
+   "keystone": false,
+   "ai": 332
+  },
+  {
+   "id": "3869e456",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "53 napja érintetlen: VRG Kapu — decisions (A = recommended default)",
+   "a": {
+    "p": "docs/hub/DECISIONS.md",
+    "line": 1,
+    "text": "VRG Kapu — decisions (A = recommended default)"
+   },
+   "age": 53,
+   "keystone": false,
+   "ai": 333
+  },
+  {
+   "id": "05458650",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "45 napja érintetlen: Az első órád a VRG Kapuval",
+   "a": {
+    "p": "docs/hub/KOLLEGA-INDULAS.md",
+    "line": 1,
+    "text": "Az első órád a VRG Kapuval"
+   },
+   "age": 45,
+   "keystone": false,
+   "ai": 334
+  },
+  {
+   "id": "e81d8486",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "45 napja érintetlen: Prompts — VRG Kapu build pack",
+   "a": {
+    "p": "docs/hub/PROMPTS.md",
+    "line": 1,
+    "text": "Prompts — VRG Kapu build pack"
+   },
+   "age": 45,
+   "keystone": false,
+   "ai": 335
+  },
+  {
+   "id": "4421c0d8",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "45 napja érintetlen: VRG Kapu — the Homepage build pack",
+   "a": {
+    "p": "docs/hub/README.md",
+    "line": 1,
+    "text": "VRG Kapu — the Homepage build pack"
+   },
+   "age": 45,
+   "keystone": false,
+   "ai": 336
+  },
+  {
+   "id": "95bd9c62",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "54 napja érintetlen: WP-H0 — Scaffold, build, test runner, launcher entry",
+   "a": {
+    "p": "docs/hub/wp/WP-H0_scaffold.md",
+    "line": 1,
+    "text": "WP-H0 — Scaffold, build, test runner, launcher entry"
+   },
+   "age": 54,
+   "keystone": false,
+   "ai": 371
+  },
+  {
+   "id": "90dee242",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "54 napja érintetlen: WP-H10 — Kapu segéd (local companion): serve the hub, open tools, terminal, Claude Code",
+   "a": {
+    "p": "docs/hub/wp/WP-H10_companion.md",
+    "line": 1,
+    "text": "WP-H10 — Kapu segéd (local companion): serve the hub, open tools, terminal, Claude Code"
+   },
+   "age": 54,
+   "keystone": false,
+   "ai": 372
+  },
+  {
+   "id": "608df3cc",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "54 napja érintetlen: WP-H11 — Help, glossary, installers, Open MCT slot, export, link check ⏸ look",
+   "a": {
+    "p": "docs/hub/wp/WP-H11_extras.md",
+    "line": 1,
+    "text": "WP-H11 — Help, glossary, installers, Open MCT slot, export, link check ⏸ look"
+   },
+   "age": 54,
+   "keystone": false,
+   "ai": 373
+  },
+  {
+   "id": "c241cc02",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "54 napja érintetlen: WP-H12 — Layer 3: AI init docs per program + the colleague's agent on-ramp",
+   "a": {
+    "p": "docs/hub/wp/WP-H12_agent-docs.md",
+    "line": 1,
+    "text": "WP-H12 — Layer 3: AI init docs per program + the colleague's agent on-ramp"
+   },
+   "age": 54,
+   "keystone": false,
+   "ai": 374
+  },
+  {
+   "id": "4e1795d4",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "54 napja érintetlen: WP-H13 — OneDrive links, START_HERE copy, colleague guide, clean-profile verify",
+   "a": {
+    "p": "docs/hub/wp/WP-H13_distribution.md",
+    "line": 1,
+    "text": "WP-H13 — OneDrive links, START_HERE copy, colleague guide, clean-profile verify"
+   },
+   "age": 54,
+   "keystone": false,
+   "ai": 375
+  },
+  {
+   "id": "13d69b16",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "54 napja érintetlen: WP-H1 — Topology data model, validator, seed import",
+   "a": {
+    "p": "docs/hub/wp/WP-H1_data-model.md",
+    "line": 1,
+    "text": "WP-H1 — Topology data model, validator, seed import"
+   },
+   "age": 54,
+   "keystone": false,
+   "ai": 376
+  },
+  {
+   "id": "949c2ad9",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "54 napja érintetlen: WP-H2 — The board: origin, departments, programs, layers, roadmap ⏸ look",
+   "a": {
+    "p": "docs/hub/wp/WP-H2_board-render.md",
+    "line": 1,
+    "text": "WP-H2 — The board: origin, departments, programs, layers, roadmap ⏸ look"
+   },
+   "age": 54,
+   "keystone": false,
+   "ai": 377
+  },
+  {
+   "id": "43e746af",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "54 napja érintetlen: WP-H3 — Click, right-click menu, info drawer, search, favourites",
+   "a": {
+    "p": "docs/hub/wp/WP-H3_interaction.md",
+    "line": 1,
+    "text": "WP-H3 — Click, right-click menu, info drawer, search, favourites"
+   },
+   "age": 54,
+   "keystone": false,
+   "ai": 378
+  },
+  {
+   "id": "cf02b89c",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "54 napja érintetlen: WP-H4 — Belépések panel + GitHub identity",
+   "a": {
+    "p": "docs/hub/wp/WP-H4_github-connect.md",
+    "line": 1,
+    "text": "WP-H4 — Belépések panel + GitHub identity"
+   },
+   "age": 54,
+   "keystone": false,
+   "ai": 379
+  },
+  {
+   "id": "d77cfde7",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "45 napja érintetlen: WP-H5 — Signed allowed list + top-layer gate",
+   "a": {
+    "p": "docs/hub/wp/WP-H5_signed-access-list.md",
+    "line": 1,
+    "text": "WP-H5 — Signed allowed list + top-layer gate"
+   },
+   "age": 45,
+   "keystone": false,
+   "ai": 380
+  },
+  {
+   "id": "39ef40b8",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "54 napja érintetlen: WP-H6 — Frissítés: live topology, roadmap commits, branches, open questions, \"Mi változott?\"",
+   "a": {
+    "p": "docs/hub/wp/WP-H6_refresh.md",
+    "line": 1,
+    "text": "WP-H6 — Frissítés: live topology, roadmap commits, branches, open questions, \"Mi változott?\""
+   },
+   "age": 54,
+   "keystone": false,
+   "ai": 381
+  },
+  {
+   "id": "01554621",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "54 napja érintetlen: WP-H7 — Editor, saving to GitHub (two users), claims",
+   "a": {
+    "p": "docs/hub/wp/WP-H7_editor-save.md",
+    "line": 1,
+    "text": "WP-H7 — Editor, saving to GitHub (two users), claims"
+   },
+   "age": 54,
+   "keystone": false,
+   "ai": 382
+  },
+  {
+   "id": "79a94e20",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "54 napja érintetlen: WP-H8 — Personal layers: Saját linkek (L5) and Helyi célmappa (L6)",
+   "a": {
+    "p": "docs/hub/wp/WP-H8_personal-layers.md",
+    "line": 1,
+    "text": "WP-H8 — Personal layers: Saját linkek (L5) and Helyi célmappa (L6)"
+   },
+   "age": 54,
+   "keystone": false,
+   "ai": 383
+  },
+  {
+   "id": "a9aa4383",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "hub",
+   "title": "54 napja érintetlen: WP-H9 — Munkanapló (markdown progress document)",
+   "a": {
+    "p": "docs/hub/wp/WP-H9_work-log.md",
+    "line": 1,
+    "text": "WP-H9 — Munkanapló (markdown progress document)"
+   },
+   "age": 54,
+   "keystone": false,
+   "ai": 384
+  },
+  {
+   "id": "7ca59caa",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "mobile",
+   "title": "46 napja érintetlen: VRG Mobile in a cloud session: what works there and what does not",
+   "a": {
+    "p": "docs/mobile/CLOUD.md",
+    "line": 1,
+    "text": "VRG Mobile in a cloud session: what works there and what does not"
+   },
+   "age": 46,
+   "keystone": false,
+   "ai": 397
+  },
+  {
+   "id": "b5f25c5f",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "mobile",
+   "title": "46 napja érintetlen: M0 · The shell + Légegér as a feature (done 2026-10-29)",
+   "a": {
+    "p": "docs/mobile/WP/M0.md",
+    "line": 1,
+    "text": "M0 · The shell + Légegér as a feature (done 2026-10-29)"
+   },
+   "age": 46,
+   "keystone": false,
+   "ai": 406
+  },
+  {
+   "id": "18e9e993",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "mobile",
+   "title": "45 napja érintetlen: M1 · Beállítások (`settings`): the shell's own settings",
+   "a": {
+    "p": "docs/mobile/WP/M1.md",
+    "line": 1,
+    "text": "M1 · Beállítások (`settings`): the shell's own settings"
+   },
+   "age": 45,
+   "keystone": false,
+   "ai": 407
+  },
+  {
+   "id": "a5eaa7e8",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "mobile",
+   "title": "45 napja érintetlen: M2 · QR párosítás (`pair`): scan the PC's QR, become a trusted phone",
+   "a": {
+    "p": "docs/mobile/WP/M2.md",
+    "line": 1,
+    "text": "M2 · QR párosítás (`pair`): scan the PC's QR, become a trusted phone"
+   },
+   "age": 45,
+   "keystone": false,
+   "ai": 417
+  },
+  {
+   "id": "eb3071b2",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "docs",
+   "title": "53 napja érintetlen: CAD sources + a Planner MCP — research note, 2026-10-19",
+   "a": {
+    "p": "docs/research/2026-10-19_cad-sources-and-mcp.md",
+    "line": 1,
+    "text": "CAD sources + a Planner MCP — research note, 2026-10-19"
+   },
+   "age": 53,
+   "keystone": false,
+   "ai": 493
+  },
+  {
+   "id": "527db60a",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "docs",
+   "title": "53 napja érintetlen: Open MCT × Planner × BRIDGE — research note, 2026-10-20",
+   "a": {
+    "p": "docs/research/2026-10-20_openmct-planner-bridge.md",
+    "line": 1,
+    "text": "Open MCT × Planner × BRIDGE — research note, 2026-10-20"
+   },
+   "age": 53,
+   "keystone": false,
+   "ai": 494
+  },
+  {
+   "id": "871906f5",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "docs",
+   "title": "53 napja érintetlen: REA (Reverse Engineer Anything) — what it could do for VRG, research note, 2026-10-20",
+   "a": {
+    "p": "docs/research/2026-10-20_rea-reverse-engineer-anything.md",
+    "line": 1,
+    "text": "REA (Reverse Engineer Anything) — what it could do for VRG, research note, 2026-10-20"
+   },
+   "age": 53,
+   "keystone": false,
+   "ai": 495
+  },
+  {
+   "id": "da5dcfc5",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "docs",
+   "title": "52 napja érintetlen: Véset as a swept 3D cut (the Fusion 360 \"sweep → cut\" frame). Research note, 2026-10-23",
+   "a": {
+    "p": "docs/research/2026-10-23_chase-sweep-cut-3d.md",
+    "line": 1,
+    "text": "Véset as a swept 3D cut (the Fusion 360 \"sweep → cut\" frame). Research note, 2026-10-23"
+   },
+   "age": 52,
+   "keystone": false,
+   "ai": 496
+  },
+  {
+   "id": "8c29937f",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "docs",
+   "title": "45 napja érintetlen: FLIP (Fluid Implicit Particle): how it works and where VRG could use it. Research note, 2026-10-23",
+   "a": {
+    "p": "docs/research/2026-10-23_flip-fluid-simulation.md",
+    "line": 1,
+    "text": "FLIP (Fluid Implicit Particle): how it works and where VRG could use it. Research note, 2026-10-23"
+   },
+   "age": 45,
+   "keystone": false,
+   "ai": 497
+  },
+  {
+   "id": "ac04ce7e",
+   "type": "frozen",
+   "kind": "alvó",
+   "sec": "docs",
+   "title": "45 napja érintetlen: Router USB ports, Wake-on-LAN and an old phone as a dev box",
+   "a": {
+    "p": "docs/research/2026-10-26_router-usb-phone-wake.md",
+    "line": 1,
+    "text": "Router USB ports, Wake-on-LAN and an old phone as a dev box"
+   },
+   "age": 45,
+   "keystone": false,
+   "ai": 498
   },
   {
    "id": "6e2b6d09",
    "type": "frozen",
    "kind": "alvó",
    "sec": "docs",
-   "title": "64 napja érintetlen: Services — server builds, and what running them actually costs",
+   "title": "85 napja érintetlen: Services — server builds, and what running them actually costs",
    "a": {
     "p": "docs/services-server.md",
     "line": 1,
     "text": "Services — server builds, and what running them actually costs"
    },
-   "age": 64,
+   "age": 85,
    "keystone": false,
-   "ai": 491
+   "ai": 538
   },
   {
    "id": "963f0125",
@@ -4112,6 +5309,26 @@
    "by": "caleb",
    "ai": 15,
    "bi": 31
+  },
+  {
+   "id": "e96561f9",
+   "type": "contradiction",
+   "stage": "confirmed",
+   "sec": "inventory",
+   "title": "AI-CONTEXT says the standalone HTML app is 'not built yet' (39) but later describes the built offline dist/vrg-inventory.html (192); README says Phase 10 is complete and the HTML is the deliverable",
+   "a": {
+    "p": "Inventory/docs/AI-CONTEXT.md",
+    "line": 39,
+    "text": "1. the standalone interactive HTML app (`vrg-inventory.html`, not built yet),"
+   },
+   "b": {
+    "p": "Inventory/docs/AI-CONTEXT.md",
+    "line": 192,
+    "text": "one offline `dist/vrg-inventory.html`. Modules an agent will care about:"
+   },
+   "by": "caleb",
+   "ai": 80,
+   "bi": 80
   }
  ]
 }
