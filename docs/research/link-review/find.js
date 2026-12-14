@@ -105,7 +105,7 @@ function main(argv) {
   const json = args.includes('--json');
   const words = args.filter(a => !a.startsWith('--')).map(fold);
   const hits = doc.items.filter(it => {
-    const hay = fold([it.title, it.what, it.note, it.product, it.touches.join(' '), it.url].join(' '));
+    const hay = fold([it.id, it.title, it.what, it.note, it.product, it.touches.join(' '), it.url].join(' '));
     return words.every(w => it.touches.includes(w) || hay.includes(w));
   }).sort(rank).slice(0, top);
   if (json) { console.log(JSON.stringify(hits, null, 1)); return 0; }
@@ -114,6 +114,7 @@ function main(argv) {
     console.log(`${it.id}  ${it.verdict.padEnd(7)} v${it.value} ${it.effort}  ${it.title}  [${it.touches.join(' ')}]`);
     if (it.note) console.log(`        ${it.note}`);
     console.log(`        ${it.file}${it.url ? '  ' + it.url : ''}`);
+    if (it.screens && it.screens.length) console.log(`        screens: ${it.screens.join(' ')}`);
   }
   console.log(`${hits.length} item(s).`);
   return 0;

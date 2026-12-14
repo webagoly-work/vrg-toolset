@@ -16,6 +16,8 @@ What the independent research of 2026-12-14 changes or adds, path by path:
 | 1 · The vault speaks to agents | `dv.path.agent-seam` | No change. Note: Claude Code now has `claude agents --json` (session states) and cross-session messaging on Windows. A Vault MCP server would be read by sessions that already coordinate this way. | T1 |
 | 2 · Signed, mirrored, restorable | `dv.path.trust` | No change. **New risk to decide:** health and family data in a git repo, even a private one. Options: (A) keep health cells out of git, in a local encrypted store with only summaries in git; (B) encrypt those cells in git; (C) accept a private repo. | T4 (my reading) |
 
+**Batch 2 (2026-12-15, the screenshots) adds:** Parakeet-TDT-0.6B-v3 (CC-BY-4.0) as a second Hungarian speech candidate beside Whisper for path 6 (LR-059); for path 4, PhoneBox's widget = small HTML + a JSON endpoint (LR-067), which is the shape a generated screen could take; for path 1, the "goldfish pass" (LR-060): a fresh agent that reads only the plan, never the conversation, as a check on any agent-written cell.
+
 **Licence pattern seen across the personal tools:** the best of them (Gadgetbridge, Firefly III, Monica, OpenHaystack,
 macless-haystack) are AGPL. The Vault takes their fields and ideas, runs Gadgetbridge as a separate app, and never
 copies their code.

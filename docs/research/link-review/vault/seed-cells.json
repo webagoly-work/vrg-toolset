@@ -2,13 +2,19 @@
   {
     "id": "research.link-review-2026-12",
     "name": "Link review, December 2026: horizon research",
-    "summary": "Research paper from Dev Night 2026-12-13 (devline Ember): sourced reviews of outside software, ranked by value for the VRG toolset (Work) and the Data Vault (Personal). Batch 1 (2026-12-14), independent research on four topics: running parallel agents (a local merge queue for Tower, a worktree status table, an agent state feed), electrical CAD and estimating (DXF out with an MIT writer, an own cable-sizing core, ETIM codes), on-device AI on Android (no Hungarian in ML Kit speech: Whisper through sherpa-onnx), and personal data doors (Health Connect, MQTT discovery, FSRS). Later batches: the Founder's screenshots of 2026-12-07 to 2026-12-14.",
+    "summary": "Research paper from Dev Night 2026-12-13 (devline Ember): sourced reviews of outside software, ranked by value for the VRG toolset (Work) and the Data Vault (Personal). Batch 1 (2026-12-14), independent research on four topics: running parallel agents (a local merge queue for Tower, a worktree status table, an agent state feed), electrical CAD and estimating (DXF out with an MIT writer, an own cable-sizing core, ETIM codes), on-device AI on Android (no Hungarian in ML Kit speech: Whisper through sherpa-onnx), and personal data doors (Health Connect, MQTT discovery, FSRS). Batch 2 (2026-12-15), the Founder's 89 phone screenshots of 2026-12-09 to 12-14: Claude Code features to use first, the goldfish pass and checked/not-checked handoffs for Dev Night, WAGO Matter relays in Home Assistant and ESP32-C6 recipes for BRIDGE, Parakeet v3 for Hungarian speech, Nooro concepts. 106 items, each tagged by product; ask with node docs/research/link-review/find.js <tag>.",
     "category": "knowledge",
     "form": "document",
     "potency": "reference",
     "state": "built",
     "privacy": "private",
-    "tags": ["research", "link-review", "dev-night", "horizon"],
+    "tags": [
+      "research",
+      "link-review",
+      "dev-night",
+      "horizon",
+      "screenshots"
+    ],
     "origin": [
       {
         "repo": "webagoly-work/vrg-toolset",
