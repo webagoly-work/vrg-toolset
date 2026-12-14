@@ -1,0 +1,62 @@
+# Link review · index
+
+*One row for every link reviewed in `docs/research/link-review/`. Started by Dev Night 2026-12-13, devline Ember.
+Columns: date read · link · what it is · Work/Personal · product · value 0-5 · effort · verdict · file. Batch 1 has no
+Founder-sent links: it is independent research, one row per source. GPL/AGPL = ideas only.*
+
+| Date | Link | What it is | W/P | Product | Value | Effort | Verdict | File |
+|---|---|---|---|---|---|---|---|---|
+| 2026-12-14 | [GitHub merge queue docs](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue) | Merge-queue pattern: test main + PR on a temp branch, merge only if green | W | Dev Night · Tower | 5 | M | BORROW | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [max-sixty/worktrunk](https://github.com/max-sixty/worktrunk) | Worktree CLI for parallel agents; status table, pre-/post-merge hooks; MIT OR Apache-2.0; Windows (winget) | W | Dev Night | 4 | S | BORROW | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [Claude Code agent view](https://code.claude.com/docs/en/agent-view) | `claude agents`, session states, `--json` | W | Dev Night, Console trace | 4 | S | BORROW | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [Claude Code worktrees](https://code.claude.com/docs/en/worktrees) | `.worktreeinclude`, baseRef, stale sweep | W | Dev Night | 3 | S | ADOPT | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [Claude Code cross-session messaging](https://code.claude.com/docs/en/cross-session-messaging) | SendMessage between sessions, `notify_when_idle`, named pipe on Windows | W | Dev Night | 3 | S | WATCH | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [Claude Code agent teams](https://code.claude.com/docs/en/agent-teams) | Experimental lead + teammates; TaskCompleted gate | W | Dev Night | 1 | – | SKIP (gate idea: BORROW) | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [kbwo/ccmanager](https://github.com/kbwo/ccmanager) | Session manager; Idle/Busy/Waiting detection, status hooks, crash restore; MIT | W | Dev Night | 4 | S | BORROW | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [nimbalyst/nimbalyst](https://github.com/nimbalyst/nimbalyst) | Desktop agent board, session ↔ files, per-hunk review; MIT; Windows; Crystal's successor | W | Dev Night, Kódváros | 3 | M | BORROW | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [stravu/crystal](https://github.com/stravu/crystal) | Deprecated Feb 2026, replaced by Nimbalyst; MIT | W | Dev Night | 0 | – | SKIP | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [BloopAI/vibe-kanban](https://github.com/BloopAI/vibe-kanban) | Kanban of agent tasks, inline diff comments; Apache-2.0; sunsetting | W | Dev Night | 3 | L | WATCH | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [smtg-ai/claude-squad](https://github.com/smtg-ai/claude-squad) | tmux + worktree agent runner; AGPL-3.0 | W | Dev Night | 1 | S | SKIP | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [dagger/container-use](https://github.com/dagger/container-use) | Container per agent; Apache-2.0; archived per README | W | Dev Night | 2 | L | SKIP | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [imbue-ai/sculptor](https://github.com/imbue-ai/sculptor) | Parallel agent desktop app; MIT; no Windows build | W | Dev Night | 2 | S | SKIP (failing-test-first idea: BORROW) | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [conductor.build](https://www.conductor.build) | Mac-only agent app; licence not stated | W | Dev Night | 1 | – | SKIP | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [npm @tarikjabiri/dxf](https://www.npmjs.com/package/@tarikjabiri/dxf) | DXF writer, JS; MIT; 2.10.1 (2026-11-14) | W | Planner | 5 | S | ADOPT | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [gdsestimating/dxf-parser](https://github.com/gdsestimating/dxf-parser) | DXF reader, JS; MIT; stale (npm 2021) | W | Planner | 4 | M | ADOPT (pinned, patched) | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [mozman/ezdxf](https://github.com/mozman/ezdxf) | Python DXF library; MIT; active; test oracle | W | Planner | 3 | S | BORROW | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [vagran/dxf-viewer](https://github.com/vagran/dxf-viewer) | three.js DXF viewer; MPL-2.0 | W | Planner | 2 | S | WATCH | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [LibreDWG](https://github.com/LibreDWG/libredwg) · [libredwg-web](https://github.com/mlightcad/libredwg-web) | DWG reading, C / WASM; GPL-3.0 | W | Planner | 3 | M | WATCH | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [qelectrotech-source-mirror](https://github.com/qelectrotech/qelectrotech-source-mirror) | Electrical schematic CAD, 8,200+ symbols; GPL-2.0; 0.100 | W | Planner, board builder | 3 | S | BORROW (ideas) | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [ThatOpen/engine_web-ifc](https://github.com/ThatOpen/engine_web-ifc) | IFC read/write in WASM; MPL-2.0; 0.81 | W | Planner | 2 | L | WATCH | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [ThatOpen/engine_components](https://github.com/ThatOpen/engine_components) | BIM components on three.js; MIT | W | Planner | 1 | L | WATCH | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [IfcOpenShell](https://github.com/IfcOpenShell/IfcOpenShell) | IFC toolkit; LGPL-3.0; desktop validator | W | Planner | 2 | M | WATCH | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [xeokit/xeokit-sdk](https://github.com/xeokit/xeokit-sdk) | WebGL BIM viewer; AGPL-3.0 | W | Planner | 1 | L | SKIP | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [sjaajke/MijnKabelberekening](https://github.com/sjaajke/MijnKabelberekening) | IEC 60364 cable-sizing app; "private use", not open | W | Calculators | 2 | – | SKIP (behaviour reference only) | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [masarray/cable-advisor](https://github.com/masarray/cable-advisor) | Cable-sizing PWA; no licence file | W | Calculators | 2 | – | SKIP (behaviour reference only) | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [holg/eulumdat-rs](https://github.com/holg/eulumdat-rs) | LDT/IES photometry, UGR; AGPL-3.0 | W | Planner lighting | 2 | M | WATCH | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [ETIM International](https://www.etim-international.com/?p=1811) | Open product-classification model; ODC-BY 1.0 | W | Inventory, money path | 4 | M | BORROW | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [GAEB DA XML](https://www.gaeb.de/en/products/gaeb-datenaustausch/) | German tender / bill-of-quantities exchange; 3.4 | W | Money path | 1 | M | SKIP | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [dolibarr/dolibarr](https://github.com/dolibarr/dolibarr) | ERP with proposals and e-signature; GPL-3.0 | W | Workflow Kit | 3 | S | BORROW (ideas) | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [ML Kit GenAI](https://developers.google.com/ml-kit/genai) · [speech](https://developers.google.com/ml-kit/genai/speech-recognition/android) | Gemini Nano APIs; speech recognition **without Hungarian**; Google terms | W | VRG Mobile | 2 | S | WATCH | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [google-ai-edge/LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) | On-device LLM runtime, Kotlin; Apache-2.0 (model terms separate) | W | VRG Mobile | 4 | L | WATCH | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [Gemma 3n](https://gemma.ai/models/gemma-3n/) | Small multimodal model (image + audio); Gemma Terms of Use | W | VRG Mobile | 4 | L | WATCH | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [k2-fsa/sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | Offline ASR/TTS/VAD runtime, Android, Kotlin; Apache-2.0 | W | VRG Mobile | 5 | M | BORROW (prototype) | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [ggml-org/whisper.cpp](https://github.com/ggml-org/whisper.cpp) | Whisper in C/C++, Android example; MIT; v1.9.6 | W | VRG Mobile | 4 | M | WATCH (sherpa-onnx first) | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp) | LLM runtime; MIT; our own JNI needed | W | VRG Mobile | 2 | L | SKIP | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [alphacep/vosk-api](https://github.com/alphacep/vosk-api) | Offline ASR; no Hungarian model; last release 2024 | W | VRG Mobile | 0 | – | SKIP | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [ML Kit text recognition v2](https://developers.google.com/ml-kit/vision/text-recognition/v2) | On-device OCR, already in the app (TextReader) | W | VRG Mobile, Inventory | 4 | S | BORROW (extend ours) | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [PaddlePaddle/PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) | OCR, PP-OCRv6; Apache-2.0; plan B | W | VRG Mobile | 3 | L | WATCH | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [huggingface/smollm](https://github.com/huggingface/smollm) | SmolVLM small VLMs; Apache-2.0 repo; details unread | W | VRG Mobile | 2 | L | WATCH | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [Gadgetbridge](https://codeberg.org/Freeyourgadget/Gadgetbridge) | Cloudless watch app, exports to Health Connect; AGPL-3.0 | P | Vault · Devices, Health | 4 | S | ADOPT (separate app, if Q71 listed) | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [Health Connect](https://developer.android.com/health-and-fitness/health-connect) | Android on-device health store | P | Vault · Health, Devices | 5 | M | ADOPT | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [karlicoss/HPI](https://github.com/karlicoss/HPI) | Personal-data readers over local exports; MIT | P | Vault · all pages | 4 | S | BORROW | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [actualbudget/actual](https://github.com/actualbudget/actual) | Local-first budgeting; MIT; v26.12.0 | P | Vault · Money | 3 | M | WATCH | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [firefly-iii/firefly-iii](https://github.com/firefly-iii/firefly-iii) | Self-hosted finance manager; AGPL-3.0 | P | Vault · Money | 3 | S | BORROW (ideas) | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [monicahq/monica](https://github.com/monicahq/monica) | Personal CRM; AGPL-3.0 | P | Vault · Family | 3 | S | BORROW (ideas) | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [seemoo-lab/openhaystack](https://github.com/seemoo-lab/openhaystack) | Own Find-My tags; AGPL-3.0; needs a Mac | P | Vault · dog tag | 1 | L | SKIP | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [dchristl/macless-haystack](https://github.com/dchristl/macless-haystack) | Find-My tags without a Mac; AGPL-3.0; Apple ID + Docker | P | Vault · dog tag | 2 | L | WATCH | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [leonboe1/GoogleFindMyTools](https://github.com/leonboe1/GoogleFindMyTools) | Find Hub tracker tools; GPL-3.0; experimental | P | Vault · dog tag | 2 | L | WATCH | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [HA REST API](https://contributors.home-assistant.io/core/internals/rest-api/) | Home Assistant REST, long-lived token | P | Vault · home | 3 | S | ADOPT (when HA is up) | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [HA MQTT discovery](https://www.home-assistant.io/integrations/mqtt/#mqtt-discovery) | Self-describing sensor config JSON | P | Vault, BRIDGE/ESP | 4 | S | BORROW | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [ESPHome native API](https://esphome.io/components/api/) | Protobuf TCP API to ESP32 | P | Vault · sensors | 2 | L | SKIP | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [open-spaced-repetition (FSRS)](https://github.com/open-spaced-repetition/fsrs4anki) | FSRS scheduler; ts-fsrs MIT, fsrs-rs BSD-3 | P | Vault · Learning | 4 | M | ADOPT | [2026-12-14-1](2026-12-14-1-independent.md) |
+| 2026-12-14 | [Anki exporting docs](https://docs.ankiweb.net/exporting.html) | .apkg / .colpkg / text export | P | Vault · Learning | 3 | M | BORROW | [2026-12-14-1](2026-12-14-1-independent.md) |

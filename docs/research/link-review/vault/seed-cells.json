@@ -1,0 +1,26 @@
+[
+  {
+    "id": "research.link-review-2026-12",
+    "name": "Link review, December 2026: horizon research",
+    "summary": "Research paper from Dev Night 2026-12-13 (devline Ember): sourced reviews of outside software, ranked by value for the VRG toolset (Work) and the Data Vault (Personal). Batch 1 (2026-12-14), independent research on four topics: running parallel agents (a local merge queue for Tower, a worktree status table, an agent state feed), electrical CAD and estimating (DXF out with an MIT writer, an own cable-sizing core, ETIM codes), on-device AI on Android (no Hungarian in ML Kit speech: Whisper through sherpa-onnx), and personal data doors (Health Connect, MQTT discovery, FSRS). Later batches: the Founder's screenshots of 2026-12-07 to 2026-12-14.",
+    "category": "knowledge",
+    "form": "document",
+    "potency": "reference",
+    "state": "built",
+    "privacy": "private",
+    "tags": ["research", "link-review", "dev-night", "horizon"],
+    "origin": [
+      {
+        "repo": "webagoly-work/vrg-toolset",
+        "path": "docs/research/link-review/INDEX.md"
+      }
+    ],
+    "links": [
+      "research.vault-futures",
+      "dv.path.semantic",
+      "dv.path.sync",
+      "dv.path.broker",
+      "dv.path.request-loop"
+    ]
+  }
+]
