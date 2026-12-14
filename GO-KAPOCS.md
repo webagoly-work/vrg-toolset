@@ -4,7 +4,7 @@
 control surface for any desktop, from plain USB HID (Level 1) to the full session (Level 4). Everything is in
 [`Kapocs/`](Kapocs/README.md).
 
-**Where: the gaming laptop on the home LAN (`LAPTOP-EN4C019T`, 192.168.0.101), never the desktop** (the Founder's rule,
+**Where: the gaming laptop on the home LAN (`DESKTOP-3D1P26O`, ASUS TUF A16, 192.168.0.102 by Ethernet, DHCP), never the desktop** (the Founder's rule,
 2026-12-14). The laptop checkout of the vrg-toolset repo (`C:\VRG-H\VRG\Full\Planner_VRG_U100`, with `subst H: C:\VRG-H`),
 folder `Kapocs/`, branches `kapocs/*` (integration: `kapocs/main`), worktrees `.claude\worktrees\kapocs-<line>`. The
 runbook is [`Kapocs/setup/LAPTOP.md`](Kapocs/setup/LAPTOP.md).

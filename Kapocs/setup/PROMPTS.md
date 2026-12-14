@@ -17,7 +17,7 @@ Shared blocks are written once and referred to by name:
 
 ### [COMMON-PERMISSIONS]
 
-> You run **on the laptop** (`LAPTOP-EN4C019T`); never work on Kapocs from the desktop (`setup/LAPTOP.md`).
+> You run **on the laptop** (`DESKTOP-3D1P26O`); never work on Kapocs from the desktop (`setup/LAPTOP.md`).
 > You may: read anything in the repo, the Data Vault (the laptop's clone of `webagoly-work/data-vault`) and an ESP_lab
 > copy if one was carried over (`setup/LAPTOP.md` §1); create and edit files inside your workline's paths; create worktrees and branches
 > `kapocs/*`; commit on them; push `kapocs/*` to origin (never `--force`); start subagents and, for a line of its own,

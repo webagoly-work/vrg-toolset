@@ -24,7 +24,7 @@ date. **Founder-only** items at the end are the few that are genuinely not ours 
 | **KD-13** | Branches `kapocs/<line>`, integration branch `kapocs/main`. **Pushing `kapocs/*` to origin is allowed; merging into `main` needs the Founder** | The Founder allowed GitHub use; `main` stays the Founder's | high | — |
 | **KD-14** | Licences: MIT/BSD/Apache/ISC/zlib may be vendored (pinned, notice kept); LGPL only as separate programs; GPL/AGPL reference only | VRG rule (P5) | high | — |
 | **KD-15** | Formats: `kapocs-module`, `kapocs-syscheck`, `kapocs-audit`, `kapocs-devices`, `kapocs-guesses`, each `{format, version}` | House rule | high | — |
-| **KD-17** | **All Kapocs work runs on the gaming laptop** (`LAPTOP-EN4C019T`): checkout, worktrees, sessions, toolchains, builds, flashing. The desktop is a test target only. Runbook: `LAPTOP.md` | The Founder's rule, 2026-12-14 | high | the Founder says otherwise |
+| **KD-17** | **All Kapocs work runs on the gaming laptop** (`DESKTOP-3D1P26O`): checkout, worktrees, sessions, toolchains, builds, flashing. The desktop is a test target only. Runbook: `LAPTOP.md` | The Founder's rule, 2026-12-14 | high | the Founder says otherwise |
 | **KD-16** | Test PCs: the desktop (Win 10, target only, KD-17), the gaming laptop (dev base and first target), one Win 8 laptop with its radios disabled in Device Manager (the "no radio" PC). Test phones: the daily phone + the Xperia | What exists (memory: the two Win 8 laptops, the Xperia from 2026-12-11) | medium (the Founder confirms in R0) | — |
 
 ## Founder-only (open)

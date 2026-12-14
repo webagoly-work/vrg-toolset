@@ -8,7 +8,7 @@ place to watch from.
 
 | Machine | Name / address | Role in Kapocs |
 |---|---|---|
-| **Gaming laptop** | `DESKTOP-3D1P26O` (ASUS TUF Gaming A16), `192.168.0.102` on the home LAN by Ethernet, DHCP (preflight 2026-12-14, G-0012; the Dev Night config's `LAPTOP-EN4C019T` / `.101` were wrong) | **The dev base.** The checkout, every worktree, the Tower and every workline session, all toolchains, flashing, the Android build, the first "radio PC" target (it has Bluetooth and WiFi) |
+| **Gaming laptop** | `DESKTOP-3D1P26O` (ASUS TUF Gaming A16), `192.168.0.102` on the home LAN by Ethernet, DHCP (preflight 2026-12-14, G-0012; the Dev Night config's older name and `.101` were wrong) | **The dev base.** The checkout, every worktree, the Tower and every workline session, all toolchains, flashing, the Android build, the first "radio PC" target (it has Bluetooth and WiFi) |
 | Home desktop | `DESKTOP-EE24ALH`, `192.168.0.100` | **A target PC only** (the "big PC" in the test set) and the Founder's second screen. No Kapocs code is written, built or committed here |
 | Windows 8 laptop(s) | (from GO REMOTE: secondary clients) | The **"no radio" target** (radios disabled in Device Manager), for Level 1–3 tests |
 | Phone(s) | the daily phone + the Xperia | Phone side of every test, on the home WiFi |
