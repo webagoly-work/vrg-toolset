@@ -15,6 +15,43 @@
 - Rule unchanged: ideas and techniques only, our own code (smear-cursor GPL-3.0, drawille AGPL-3.0 are read-only).
   A new ordering feature gets a `core.js` TOGGLES entry, a key and a phone switch. Captions in Hungarian. `.ps1` ASCII.
 
+## Guidelines (Founder)
+
+Rules for all later LIVING-CODE work, in the Founder's words, each with a one-line reading. Set in the Fjord planning
+session (Dev Night 2026-12-13/14).
+
+**G1. A typographic layer on the Living line.**
+> "I want to add another layer towards the overall Living line of Terminal project on top of utilizing colour coding
+> certtain thing combined with simple animations, and with clever use of using different fonts and typographical
+> tricks to visually help users in quickly understanding the processes happening in Terminal windows."
+
+Reading: next to colour and animation, typography (font, weight, slant, case, rules, chips, alignment) becomes a
+first-class way to show what is happening in a terminal window.
+
+**G2. The base look is qntm.org.**
+> "for the overall or base look, I like this design [three qntm.org screenshots] as a base, with simple clear fonts,
+> clever use of formatting for differencial meaning/context, as well as word specific formatting to embed meaning."
+
+Reading: black ground, one plain clear font, white text, a single accent colour (orange) for what is live or actionable,
+bold headings over a thin dotted rule, italic for voice and quotation, strikethrough for what is no longer true (kept
+visible), indented italic for set-apart passages. Formatting marks *context* (block level) and *meaning* (word level).
+
+**G3. Meaning over formatting, the Ra convention.**
+> "take a look for inspiration to recreate something in its meaning and form as it states on these pictures, given
+> this text its form within the creation of visual formatting of text [three pages on the language of magic in Ra]
+> (obviously not directly anything, just the spirit of meaning-over-formatting over text phylosophy behind that."
+
+Reading: each format means exactly one thing, and the reader can learn the code. Ra's own example: a word that is
+**used** (takes effect) sits in a monospace chip, a word only **mentioned** sits in quotes, a bound name is in
+CAPITALS. In a terminal that maps to, for example, a command that ran vs a command talked about. Spirit only, no copy.
+
+**G4. The aim.**
+> "transform how these terminal windows visually from blocky piles of text blurring together with every formatted
+> almost the same as everything else into a visually appealing, easy to visually tell apart text layout."
+
+Reading: the test of every batch in this layer is whether two kinds of output can be told apart at a glance, without
+reading them.
+
 ## Open, carried over (not tonight)
 
 | Item | Why it waits |
