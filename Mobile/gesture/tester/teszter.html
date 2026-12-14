@@ -6,6 +6,9 @@
 <title>Kézjel teszter</title>
 <meta name="claude:search" content="A single-page test bench for camera hand-gesture control: several hand trackers, pose recognisers, smoothing filters, cursor mappings and click methods run side by side on the same hand, each with its own coloured cursor and indicator, and a target practice scores each combination. Works with the phone camera, a video file or a synthetic demo hand. Also known as gesture method comparison, hand tracking A/B tester.">
 <meta name="theme-color" content="#161616">
+<link rel="manifest" href="teszter.webmanifest">
+<link rel="apple-touch-icon" href="../icons/touch-melyviz.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 /* VOICE: an instrument rack: every method is one channel, all listening to the same hand.
    IDEA: a mixing desk; each technique a strip with its own lamp, the active one lit.
@@ -175,6 +178,7 @@ td.ok{color:var(--ok)} td.bad{color:var(--crit)} td.mid{color:var(--warn)}
 <div id="app">
   <header id="bar">
     <h1>Kézjel teszter</h1>
+    <button class="chip" id="bOff" hidden><i class="led" id="offLed"></i> <span id="offTx">offline</span></button>
     <div class="seg" id="srcSeg" role="group" aria-label="Forrás">
       <button data-src="camera">Kamera</button><button data-src="video">Videó</button><button data-src="demo">Bemutató</button>
     </div>
@@ -404,5 +408,6 @@ td.ok{color:var(--ok)} td.bad{color:var(--crit)} td.mid{color:var(--warn)}
 <!--INLINE glove.js-->
 <!--INLINE clips.js-->
 <!--INLINE packs.js-->
+<!--INLINE offline.js-->
 </body>
 </html>

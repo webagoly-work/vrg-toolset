@@ -7,6 +7,9 @@
 <title>Kézjel teszter</title>
 <meta name="claude:search" content="A single-page test bench for camera hand-gesture control: several hand trackers, pose recognisers, smoothing filters, cursor mappings and click methods run side by side on the same hand, each with its own coloured cursor and indicator, and a target practice scores each combination. Works with the phone camera, a video file or a synthetic demo hand. Also known as gesture method comparison, hand tracking A/B tester.">
 <meta name="theme-color" content="#161616">
+<link rel="manifest" href="teszter.webmanifest">
+<link rel="apple-touch-icon" href="../icons/touch-melyviz.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 /* VOICE: an instrument rack: every method is one channel, all listening to the same hand.
    IDEA: a mixing desk; each technique a strip with its own lamp, the active one lit.
@@ -176,6 +179,7 @@ td.ok{color:var(--ok)} td.bad{color:var(--crit)} td.mid{color:var(--warn)}
 <div id="app">
   <header id="bar">
     <h1>Kézjel teszter</h1>
+    <button class="chip" id="bOff" hidden><i class="led" id="offLed"></i> <span id="offTx">offline</span></button>
     <div class="seg" id="srcSeg" role="group" aria-label="Forrás">
       <button data-src="camera">Kamera</button><button data-src="video">Videó</button><button data-src="demo">Bemutató</button>
     </div>
@@ -957,11 +961,33 @@ else root.KezjelSynth = api;
   ].forEach(([id, label, desc]) => mods.def(id, { label, desc, group: 'Felismerők' }));
   mods.def('hands2', { label: 'Két kéz', desc: 'a követő két kezet keres (két kezes Minority Report gesztusokhoz); lassabb', group: 'Követés', on: false });
   const $ = (id) => document.getElementById(id);
-  const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  // MediaPipe: from the site's own mp/ folder when it has one (the Pages deploy puts it there, the service worker
+  // caches it: the tester then works offline), else from the CDN (a mailed copy, a local server without mp/).
+  let MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
   const MODEL = {
     hl: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
     gr: 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task',
+    face: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
   };
+  const mpLocal = (async () => {
+    if (typeof location === 'undefined' || !/^https?:$/.test(location.protocol)) return false;
+    try {
+      const r = await fetch('mp/mp.json', { cache: 'no-cache' });
+      const doc = r.ok ? await r.json() : null;
+      if (!doc || doc.format !== 'vrg-kezjel-mp' || doc.version !== 1 || doc.tasksVision !== '0.10.14') return false;
+      const at = (p) => new URL('mp/' + p, location.href).href;
+      MP = at('tasks-vision');
+      for (const f of doc.files) if (f.id && MODEL[f.id]) MODEL[f.id] = at(f.path);
+      return true;
+    } catch (e) { return false; }
+  })();
+  async function loadVision() {
+    if (vision) return vision;
+    await mpLocal;
+    const mod = await import(`${MP}/vision_bundle.mjs`);
+    vision = { mod, files: await mod.FilesetResolver.forVisionTasks(`${MP}/wasm`) };
+    return vision;
+  }
   const KEY = 'vrg.kezjel.tester.v1';
   const W = 1920, H = 1080;                      // the simulated screen
   // Grafit: colour only where it means something, desaturated; white phosphor = the hand is yours and live
@@ -1002,10 +1028,7 @@ else root.KezjelSynth = api;
     if (t.inst || t.loading) return;
     t.loading = true; t.state = 'töltődik…'; renderTrk();
     try {
-      if (!vision) {
-        const mod = await import(`${MP}/vision_bundle.mjs`);
-        vision = { mod, files: await mod.FilesetResolver.forVisionTasks(`${MP}/wasm`) };
-      }
+      await loadVision();
       const Cls = t.kind === 'hl' ? vision.mod.HandLandmarker : vision.mod.GestureRecognizer;
       const opt = (delegate) => ({ baseOptions: { modelAssetPath: MODEL[t.kind], delegate }, runningMode: 'VIDEO', numHands: mods.on('hands2') ? 2 : 1,
         minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
@@ -1451,7 +1474,6 @@ else root.KezjelSynth = api;
   // battery). Head direction comes from its facial transformation matrix, eye direction from its blendshapes
   // (eyeLookIn/Out/Up/Down). The phone's screen and its lens are a few degrees apart: below what this can resolve,
   // so "phone" means either. The phone vs the monitor (30–60° apart) and "away" are within reach.
-  const FACE_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
   const ATT = ['PHONE', 'MONITOR', 'AWAY'];
   const ATT_HU = { PHONE: 'telefon', MONITOR: 'monitor', AWAY: 'máshová', NOFACE: 'nincs arc', CLOSED: 'csukott szem', '—': '—' };
   const ATT_INK = { PHONE: '#d4b48f', MONITOR: '#f2f2ef', AWAY: '#7a7a77', NOFACE: '#5e5e5b', CLOSED: '#bdb4d8', '—': '#5e5e5b' };
@@ -1460,8 +1482,8 @@ else root.KezjelSynth = api;
     if (face.inst || face.loading) return;
     face.loading = true; face.state = 'töltődik…'; renderAttStatus();
     try {
-      if (!vision) { const mod = await import(`${MP}/vision_bundle.mjs`); vision = { mod, files: await mod.FilesetResolver.forVisionTasks(`${MP}/wasm`) }; }
-      const opt = (delegate) => ({ baseOptions: { modelAssetPath: FACE_MODEL, delegate }, runningMode: 'VIDEO', numFaces: 1,
+      await loadVision();
+      const opt = (delegate) => ({ baseOptions: { modelAssetPath: MODEL.face, delegate }, runningMode: 'VIDEO', numFaces: 1,
         outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true });
       try { face.inst = await vision.mod.FaceLandmarker.createFromOptions(vision.files, opt('GPU')); }
       catch (e) { face.inst = await vision.mod.FaceLandmarker.createFromOptions(vision.files, opt('CPU')); }
@@ -3743,6 +3765,45 @@ else root.KezjelSynth = api;
   A.HOOKS.demoPick = () => (run && run.pack.demo) || (prevPick && prevPick());
   renderList(); renderHist();
   A.packs = { BUILTIN, allPacks, start, abort, evalTask, summarise, replayEval, stripPack, last: () => last, running: () => !!run, PACK, SESS };
+}
+
+</script>
+<script>
+// Kézjel teszter · offline: registers mobile/kezjel/sw-teszter.js, which caches this page and MediaPipe (mp/), and
+// shows how far that got on the header's "offline" chip. Opened once online, the tester then runs on another phone
+// with no network, camera tracking included. Opened from a file (mailed, file manager) there is no service worker
+// and the chip stays hidden: MediaPipe then comes from the CDN, and the demo needs none.
+{
+  'use strict';
+  const chip = document.getElementById('bOff'), led = document.getElementById('offLed'), tx = document.getElementById('offTx');
+  const mb = (n) => (n / 1048576).toFixed(0) + ' MB';
+  const show = (cls, text, title) => { chip.hidden = false; led.className = 'led ' + cls; tx.textContent = text; chip.title = title; chip.dataset.state = cls; };
+  const on = (m) => {
+    if (!m || m.kz !== 'offline') return;
+    if (m.state === 'fill') show('run', `offline ${m.done}/${m.n}`, `Letöltés offline használatra: ${mb(m.bytes)} / ${mb(m.total)}`);
+    else if (m.state === 'ready') {
+      show('ok', 'offline kész', `A teszter és a MediaPipe (${mb(m.total)}) a telefonon van: internet nélkül is indul, kamerával is.`);
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    } else if (m.state === 'error') show('held', 'offline: újra', `Nem jött le minden (${m.done}/${m.n}). Koppints az újrapróbáláshoz.`);
+    else show('', 'offline: bemutató', 'Az oldal megvan offline, a MediaPipe nincs ezen a szerveren: internet nélkül csak a bemutató megy.');
+  };
+  if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator && window.isSecureContext) {
+    show('', 'offline…', 'Az offline másolat ellenőrzése');
+    navigator.serviceWorker.addEventListener('message', (e) => on(e.data));
+    navigator.serviceWorker.startMessages();
+    // talk to this registration's worker (serviceWorker.ready could name the VRG Mobile app's wider one at /mobile/)
+    let reg = null;
+    const ask = () => {
+      const w = reg && (reg.active || reg.waiting || reg.installing);
+      if (!w) return;
+      if (w.state === 'activated') w.postMessage('kz-fill');
+      else w.addEventListener('statechange', function go() { if (w.state === 'activated') { w.removeEventListener('statechange', go); w.postMessage('kz-fill'); } });
+    };
+    chip.addEventListener('click', ask);
+    navigator.serviceWorker.register('sw-teszter.js', { scope: './' })
+      .then((r) => { reg = r; ask(); })
+      .catch((e) => show('held', 'offline: nincs', 'A service worker nem indult: ' + (e && e.message || e)));
+  }
 }
 
 </script>
