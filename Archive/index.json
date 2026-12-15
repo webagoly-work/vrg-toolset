@@ -3,6 +3,24 @@
   "about": "The VRG Artifact Archive: every one-shot interactive HTML page Claude made (published claude.ai artifacts and local one-off pages). Edit here or use node Archive/archive.js add; then node Archive/archive.js build. files/<id>.html = the saved copy; url = the live artifact; localPath = a page kept where it is.",
   "items": [
     {
+      "id": "foldelesmeres-geometriaja",
+      "title": "Földelésmérés geometriája",
+      "created": "2026-12-15",
+      "updated": "2026-12-15",
+      "lang": "hu",
+      "vrg": true,
+      "group": "VRG core",
+      "kind": "explainer",
+      "summary": "Háromszondás (E–P–C) földelési ellenállás mérés térbeli metszete, ekvipotenciális héjak, mért görbe, a 61,8 %-os szabály levezetése és a mérés lépései.",
+      "purpose": "Megmutatni, milyen geometriai és matematikai szabályok szerint kell a földelési ellenállást mérni egy DY4100 földelésmérővel.",
+      "context": [
+        "A Founder fotót küldött a DUOYI DY4100 földelésmérőről, bekötött E/P/C vezetékekkel"
+      ],
+      "tags": [],
+      "file": "files/foldelesmeres-geometriaja.html",
+      "url": "https://claude.ai/artifact/VtLJNhH81zJzvyLCiHsoFR"
+    },
+    {
       "id": "planner-2-0-status",
       "title": "Planner 2.0 status",
       "created": "2026-12-11",
@@ -20,6 +38,25 @@
       "tags": [],
       "file": "files/planner-2-0-status.html",
       "url": "https://claude.ai/artifact/CH8Czvsm4vC3JALtCrQ1Jj"
+    },
+    {
+      "id": "kezjel-labor-bemutato",
+      "title": "Kézjel labor (bemutató)",
+      "created": "2026-12-10",
+      "updated": "2026-12-10",
+      "lang": "hu",
+      "vrg": true,
+      "group": "VRG Mobile",
+      "kind": "tool",
+      "summary": "The camera hand-gesture controller's lab in demo mode: a synthetic hand plays every gesture through the Kézjel engine; border lamp, pose icons, 3D hand overlay, hand from above, simulated PC screen.",
+      "purpose": "Show the Founder the feedback language of WP M76 before the phone build; the live camera version is Mobile/web/kezjel on GitHub Pages.",
+      "context": [
+        "WP M76 K1 built in a cloud session",
+        "claude.ai artifacts cannot open the camera, so this preview is demo-only"
+      ],
+      "tags": [],
+      "file": "files/kezjel-labor-bemutato.html",
+      "url": "https://claude.ai/artifact/TUYmbygV4pD173mN37ujD5"
     },
     {
       "id": "planner-god-s-view",
@@ -58,25 +95,6 @@
       "tags": [],
       "file": "files/vrg-utravalo.html",
       "url": "https://claude.ai/artifact/7YPiydyHB3W2MqkwdkQegQ"
-    },
-    {
-      "id": "kezjel-labor-bemutato",
-      "title": "Kézjel labor (bemutató)",
-      "created": "2026-12-10",
-      "updated": "2026-12-10",
-      "lang": "hu",
-      "vrg": true,
-      "group": "VRG Mobile",
-      "kind": "tool",
-      "summary": "The camera hand-gesture controller's lab in demo mode: a synthetic hand plays every gesture through the Kézjel engine; border lamp, pose icons, 3D hand overlay, hand from above, simulated PC screen.",
-      "purpose": "Show the Founder the feedback language of WP M76 before the phone build; the live camera version is Mobile/web/kezjel on GitHub Pages.",
-      "context": [
-        "WP M76 K1 built in a cloud session",
-        "claude.ai artifacts cannot open the camera, so this preview is demo-only"
-      ],
-      "tags": [],
-      "file": "files/kezjel-labor-bemutato.html",
-      "url": "https://claude.ai/artifact/TUYmbygV4pD173mN37ujD5"
     },
     {
       "id": "matter-hub-placement",

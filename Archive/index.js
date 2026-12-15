@@ -4,6 +4,24 @@ window.VRG_ARCHIVE = {
  "about": "The VRG Artifact Archive: every one-shot interactive HTML page Claude made (published claude.ai artifacts and local one-off pages). Edit here or use node Archive/archive.js add; then node Archive/archive.js build. files/<id>.html = the saved copy; url = the live artifact; localPath = a page kept where it is.",
  "items": [
   {
+   "id": "foldelesmeres-geometriaja",
+   "title": "Földelésmérés geometriája",
+   "created": "2026-12-15",
+   "updated": "2026-12-15",
+   "lang": "hu",
+   "vrg": true,
+   "group": "VRG core",
+   "kind": "explainer",
+   "summary": "Háromszondás (E–P–C) földelési ellenállás mérés térbeli metszete, ekvipotenciális héjak, mért görbe, a 61,8 %-os szabály levezetése és a mérés lépései.",
+   "purpose": "Megmutatni, milyen geometriai és matematikai szabályok szerint kell a földelési ellenállást mérni egy DY4100 földelésmérővel.",
+   "context": [
+    "A Founder fotót küldött a DUOYI DY4100 földelésmérőről, bekötött E/P/C vezetékekkel"
+   ],
+   "tags": [],
+   "file": "files/foldelesmeres-geometriaja.html",
+   "url": "https://claude.ai/artifact/VtLJNhH81zJzvyLCiHsoFR"
+  },
+  {
    "id": "planner-2-0-status",
    "title": "Planner 2.0 status",
    "created": "2026-12-11",

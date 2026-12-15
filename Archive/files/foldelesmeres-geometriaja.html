@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Földelésmérés geometriája</title>
+<meta name="claude:search" content="Interaktív magyarázó a háromszondás (E–P–C) földelési ellenállás mérés geometriájáról. A talaj térbeli metszetén a földelő, a potenciál- és az áramszonda, az ekvipotenciális héjak és a mért ellenállás görbéje látszik; csúszkákkal állítható a szondatávolság, a P szonda helye, a rúd hossza és a talaj fajlagos ellenállása. Levezeti a 61,8 %-os szabályt, és lépésenként leírja a mérést egy kézi földelésmérővel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f4ef,#17120e);--ink:light-dark(#1d1712,#efe7dc);--mute:light-dark(#6b5d50,#b3a594);
+--card:light-dark(#fff,#221a14);--rule:light-dark(#e2d8cb,#3a2e24);
+--soil:#2b1f16;--soil2:#5a3f2a;--soilIn:#efe4d4;
+--E:#1f9e5a;--P:#e8b422;--C:#e03a2c;--acc:#e03a2c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,38px)}h3{font-size:22px}
+p{margin:0 0 .9em;max-width:68ch}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.hero{background:var(--soil);color:var(--soilIn)}
+.hero .lead{color:#d2c2ad;font-size:18px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start;margin-top:18px}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+svg{display:block;width:100%;height:auto}
+.panel{background:#1f1610;border:1px solid #4a3626;border-radius:14px;padding:16px}
+.lcd{background:#c9cfae;color:#1c2214;border-radius:8px;padding:8px 14px;font:700 44px/1 "Barlow Condensed",monospace;text-align:right;box-shadow:inset 0 2px 6px #0006}
+.lcd small{font-size:18px;margin-left:4px}
+.ctl{margin-top:14px}
+.ctl label{display:flex;justify-content:space-between;font-size:15px;color:#e6d8c4}
+.ctl output{font-weight:600;color:#fff}
+input[type=range]{width:100%;height:44px;accent-color:var(--P);font-size:16px}
+input[type=range]:focus-visible{outline:2px solid var(--P);outline-offset:2px}
+.state{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:15px;line-height:1.4}
+.ok{background:#1f9e5a33;color:#bff0d2}.bad{background:#e03a2c33;color:#ffd2cc}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #6a4e38;background:#2f2218;color:#f3e7d6;cursor:pointer}
+button:focus-visible{outline:2px solid var(--P);outline-offset:2px}
+button:hover{background:#3d2c1f}
+figcaption{font-size:14px;color:#bfae98;margin-top:8px;max-width:80ch}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:20px}
+.eq{font:600 19px/1.5 "Barlow",serif;background:light-dark(#f1ebe2,#2a2019);border-radius:10px;padding:12px 16px;margin:10px 0 14px;overflow-x:auto;white-space:nowrap}
+.eq .big{font-size:24px;color:var(--acc)}
+.mute{color:var(--mute);font-size:15px}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.steps li{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:16px 18px;position:relative;padding-left:58px}
+.steps li b.n{position:absolute;left:16px;top:14px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--soil);color:#fff;font:700 16px "Barlow Condensed"}
+.steps h3{font-size:20px;margin-bottom:.25em}
+.steps p{margin:0;font-size:15.5px}
+.tag{display:inline-block;padding:1px 8px;border-radius:6px;font-weight:600;font-size:14px;color:#111}
+.tE{background:var(--E);color:#fff}.tP{background:var(--P)}.tC{background:var(--C);color:#fff}
+.bars{display:grid;gap:8px;margin-top:10px}
+.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 70px;gap:10px;align-items:center;font-size:15px}
+.bar i{display:block;height:16px;border-radius:4px;background:var(--soil2)}
+.bar span:last-child{text-align:right;font-weight:600}
+@media(max-width:520px){.bar{grid-template-columns:110px minmax(0,1fr) 60px}}
+.nav{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;margin-top:14px}
+.nav a{color:#f3d27a}
+a{color:light-dark(#9a3a1d,#f3a27a)}
+.chartwrap{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:14px}
+.note{border-left:4px solid var(--P);padding:6px 0 6px 14px;margin:14px 0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+<div class="in">
+<h1>A szondák egy egyenesen: P a C-távolság 61,8 %-ánál</h1>
+<p class="lead">A háromszondás földelésmérés (E – P – C) geometriai feladat. Az áramszonda (C) olyan messze legyen, hogy a földelő és a szonda „ellenállás-zónái” ne érjenek össze; a potenciálszonda (P) pedig ott álljon, ahol a két zóna hatása pontosan kiegyenlíti egymást. Homogén talajban ez az E–C távolság 0,618-szorosa.</p>
+<nav class="nav" aria-label="Fejezetek"><a href="#ter">Térbeli kép</a><a href="#gorbe">Mért görbe</a><a href="#levezetes">Levezetés</a><a href="#szabalyok">Szabályok</a><a href="#dy4100">A te műszereddel</a></nav>
+
+<div class="stage" id="ter">
+<figure style="margin:0">
+<svg id="scene" viewBox="0 0 1000 560" role="img" aria-label="Talajtömb térbeli metszete: a földelőrúd (E), a potenciálszonda (P) és az áramszonda (C) egy egyenesben, körülöttük az ekvipotenciális héjak."></svg>
+<figcaption>Talajtömb kivágva a mérési egyenes mentén. A félkörszerű vonalak az ekvipotenciális héjak (azonos feszültségű felületek); a sűrűn árnyalt terület az a zóna, amelyben a földelő ellenállásának 90 %-a „lakik”. A P szonda akkor mér jól, ha egyik sűrű zónába sem lóg bele.</figcaption>
+</figure>
+<div class="panel">
+<div class="lcd" aria-live="polite"><span id="lcd">00.0</span><small>Ω</small></div>
+<div class="mute" style="color:#bfae98;margin-top:6px">Mért érték · valódi: <b id="rt" style="color:#fff"></b> · hiba: <b id="err" style="color:#fff"></b></div>
+<div class="ctl"><label for="d">E–C távolság (D)<output id="dO"></output></label><input type="range" id="d" min="4" max="60" step="1" value="20"></div>
+<div class="ctl"><label for="p">P helye (E–C arányában)<output id="pO"></output></label><input type="range" id="p" min="5" max="95" step="1" value="50"></div>
+<div class="ctl"><label for="l">Földelőrúd hossza (L)<output id="lO"></output></label><input type="range" id="l" min="0.5" max="6" step="0.5" value="1.5"></div>
+<div class="ctl"><label for="r">Talaj fajlagos ellenállása (ρ)<output id="rO"></output></label><input type="range" id="r" min="10" max="1000" step="10" value="100"></div>
+<div class="btns"><button id="b62">P a 61,8 %-ra</button><button id="bkit">Gyári vezetékek (10/20 m)</button></div>
+<div id="st" class="state"></div>
+</div>
+</div>
+</div>
+</header>
+
+<section class="band" id="gorbe">
+<div class="in">
+<h2>A mért érték a P helyétől függ – a lapos szakasz a jó mérés</h2>
+<p>Ha a P szondát E-től C felé lépésenként áthelyezed és minden ponton mérsz, ezt a görbét kapod. E közelében túl kicsit mutat (P még a földelő zónájában van), C közelében túl nagyot (P már az áramszonda zónájában). Középen egy <b>plató</b>: itt a mért érték alig változik, és homogén talajban a 61,8 %-os pont pontosan a valódi értéket adja. Ha C túl közel van, a plató eltűnik – állítsd a D csúszkát 6 m-re és nézd meg.</p>
+<div class="chartwrap"><svg id="chart" viewBox="0 0 1000 340" role="img" aria-label="A mért ellenállás a P szonda helyének függvényében: alacsony E mellett, lapos középen, meredeken nő C felé."></svg></div>
+<div class="grid2" style="margin-top:22px">
+<div>
+<h3>Platópróba: három mérés, ugyanaz az eredmény</h3>
+<p>Mérj a 61,8 % mellett P-vel 10 %-kal közelebb és távolabb is (52 % és 72 %). Ha a három érték 5 %-on belül egyezik, a C elég messze van, és a 61,8 %-os érték elfogadható.</p>
+<div class="bars" id="bars"></div>
+</div>
+<div class="card">
+<h3>Mi kerül a modellbe</h3>
+<p class="mute" style="margin:0">A rudat egy azonos ellenállású félgömbbel helyettesítjük (sugara a<sub>eq</sub>), a talaj homogén, a szondák egy egyenesben a felszínen vannak. Valódi talajban a rétegzettség eltolja az ideális pontot – ezért kell a platópróba, nem elég egyetlen mérés.</p>
+<div class="eq">R<sub>rúd</sub> = ρ / (2πL) · [ ln(4L/d) − 1 ] &nbsp;&nbsp;→&nbsp;&nbsp; a<sub>eq</sub> = L / [ ln(4L/d) − 1 ]</div>
+<p class="mute" style="margin:0">d = 16 mm rúdátmérővel számolva. Ugyanebből visszafelé a talaj fajlagos ellenállása is becsülhető: ρ ≈ 2πL·R / [ln(4L/d) − 1].</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="levezetes" style="background:light-dark(#efe7db,#1d1611)">
+<div class="in">
+<h2>Honnan jön a 61,8 %: két pontforrás potenciálja</h2>
+<div class="grid2">
+<div>
+<p>Az I áram az E földelőn lép be a talajba és a C szondán jön ki. Egy félgömb alakú elektróda körül a talaj potenciálja a távolsággal fordítottan arányos:</p>
+<div class="eq">V(r) = ρ I / (2π r)</div>
+<p>E-ből (+I) és C-ből (−I) együtt, az egyenes mentén, x távolságra E-től (D = E–C távolság):</p>
+<div class="eq">V(x) = ρI/2π · ( 1/x − 1/(D − x) )</div>
+<p>A műszer az E és P közötti feszültséget osztja az árammal. E-n (x = a) és P-n (x) a potenciálok különbsége:</p>
+<div class="eq">R<sub>mért</sub> = ρ/2π · ( 1/a − 1/D − 1/x + 1/(D − x) )</div>
+<p>A valódi földelési ellenállás csak az első tag: R = ρ/(2πa). A mért érték akkor helyes, ha a többi tag kioltja egymást:</p>
+<div class="eq">1/(D − x) = 1/x + 1/D &nbsp;⇒&nbsp; x² + Dx − D² = 0</div>
+<div class="eq"><span class="big">x = D · (√5 − 1)/2 ≈ 0,618 · D</span></div>
+<p>Ez az aranymetszés aránya. Pl. D = 20 m-nél P a 12,4 m-nél; D = 40 m-nél 24,7 m-nél.</p>
+</div>
+<figure style="margin:0">
+<svg viewBox="0 0 520 330" role="img" aria-label="Felülnézet: E, P és C egy egyenesben; P az E-től D·0,618-ra, a platópróba pontjai 0,52·D és 0,72·D-nél.">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" opacity=".25"><circle cx="50" cy="150" r="34"/><circle cx="50" cy="150" r="60"/><circle cx="470" cy="150" r="34"/><circle cx="470" cy="150" r="60"/></g>
+<line x1="50" y1="150" x2="470" y2="150" stroke="currentColor" stroke-dasharray="4 5" opacity=".6"/>
+<rect x="268" y="136" width="84" height="28" rx="6" fill="#e8b42233"/>
+<circle cx="50" cy="150" r="11" fill="#1f9e5a"/><text x="50" y="155" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">E</text>
+<circle cx="310" cy="150" r="11" fill="#e8b422"/><text x="310" y="155" text-anchor="middle" font-size="13" font-weight="700" fill="#111">P</text>
+<circle cx="268" cy="150" r="5" fill="#e8b422" opacity=".7"/><circle cx="352" cy="150" r="5" fill="#e8b422" opacity=".7"/>
+<circle cx="470" cy="150" r="11" fill="#e03a2c"/><text x="470" y="155" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">C</text>
+<g stroke="currentColor" fill="currentColor" font-size="13">
+<line x1="50" y1="230" x2="470" y2="230" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="260" y="250" text-anchor="middle" stroke="none">D ≥ 5–10 × L (rúdhossz), ill. ≥ 5 × a rács átlója</text>
+<line x1="50" y1="200" x2="310" y2="200" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="180" y="193" text-anchor="middle" stroke="none">0,618 · D</text>
+<text x="310" y="122" text-anchor="middle" stroke="none">platópróba: 0,52 · D … 0,72 · D</text>
+</g>
+<text x="260" y="300" text-anchor="middle" font-size="13" fill="currentColor" opacity=".75">Felülnézet · a körök a zónák felszíni nyomai</text>
+</svg>
+<figcaption style="color:var(--mute)">Felülnézetben a szabály: egy egyenes, rajta E, P, C. A sárga sáv a platópróba tartománya.</figcaption>
+</figure>
+</div>
+</div>
+</section>
+
+<section class="band" id="szabalyok">
+<div class="in">
+<h2>A mérés szabályai, sorrendben</h2>
+<ol class="steps">
+<li><b class="n">1</b><h3>Bontsd le a földelőt a rendszerről</h3><p>A mérni kívánt földelőről vedd le a védővezetőt (bontókapocs, EPH). Különben a hálózat többi földelése párhuzamosan mérődik, és túl kis értéket kapsz. Mérés után kösd vissza.</p></li>
+<li><b class="n">2</b><h3>Egy egyenes, földelőtől távolodva</h3><p>A <span class="tag tP">P</span> és a <span class="tag tC">C</span> szondát egy egyenes mentén verd le, el a földelőtől, föld alatti fémszerkezetektől, csövektől, kábelnyomvonaltól és más földelőktől.</p></li>
+<li><b class="n">3</b><h3>C elég messze</h3><p>Egy rúdnál D legalább a rúdhossz 5-szöröse, inkább 10-szerese; földelőhálónál vagy rácsnál a legnagyobb átló 5-szöröse. Itt dől el, hogy lesz-e plató.</p></li>
+<li><b class="n">4</b><h3>P a 61,8 %-nál</h3><p>A potenciálszonda helye 0,618 · D. A jelölt pontba ne a ránézésre közepet tedd: mérőszalaggal mérd ki.</p></li>
+<li><b class="n">5</b><h3>Előbb a földfeszültség</h3><p>Az „EARTH VOLTAGE” állásban nézd meg a zavarfeszültséget. Ha jelentős (néhány volt fölött), a mérés pontatlan lesz: keresd az okát, mielőtt ellenállást mérsz.</p></li>
+<li><b class="n">6</b><h3>Méréshatár, Test, OK lámpa</h3><p>Kezdd a legnagyobb (2000 Ω) határon, és lépj lejjebb, amíg értelmes felbontást kapsz. Nyomd meg a Test gombot; ha a segédszondák ellenállása túl nagy, a mérés nem érvényes – locsold meg a szondák környékét, vagy verd mélyebbre őket.</p></li>
+<li><b class="n">7</b><h3>Platópróba</h3><p>Ismételd a mérést P-vel 0,52 · D és 0,72 · D helyen. Ha 5 %-on belül egyezik a három, jó az eredmény. Ha nem, vidd messzebb C-t, és ismételd.</p></li>
+<li><b class="n">8</b><h3>Más irányban is</h3><p>Fontos földelőnél ismételd az egész elrendezést egy másik (pl. 90°-kal elforgatott) egyenes mentén. Rétegzett vagy zavart talaj így derül ki.</p></li>
+<li><b class="n">9</b><h3>Jegyezd fel a körülményeket</h3><p>Dátum, talajnedvesség, időjárás, D, P helye, a három mért érték. A talaj ellenállása évszakonként akár kétszeresére is változhat; a legrosszabb (száraz vagy fagyott) állapotra kell megfelelni.</p></li>
+</ol>
+<div class="grid2" style="margin-top:26px">
+<div class="card">
+<h3>Mihez mérsz – tájékoztató határértékek</h3>
+<p style="margin-bottom:.4em"><b>TT-rendszer, érintésvédelem:</b> R<sub>A</sub> · I<sub>Δn</sub> ≤ 50 V. 30 mA-es áram-védőkapcsolónál ebből R<sub>A</sub> ≤ 1667 Ω adódik; a gyakorlatban jóval kisebbre törekszünk, hogy száraz időben is megfeleljen.</p>
+<p style="margin:0"><b>Villámvédelem (MSZ EN 62305-3):</b> lehetőleg 10 Ω alatt, kis frekvencián mérve.</p>
+<p class="mute" style="margin:.6em 0 0">Az adott munkára mindig az érvényes szabvány és a terv előírása dönt.</p>
+</div>
+<div class="card">
+<h3>Egyszerűsített (kétszondás) mérés</h3>
+<p style="margin:0">Ha nincs hely a szondáknak, a P és a C kapcsot egy ismert, nagyon kis ellenállású földelésre (pl. fémes vízvezeték) kötve a műszer a két földelés összegét méri: R<sub>mért</sub> = R<sub>x</sub> + R<sub>másik</sub>. Csak akkor használható, ha a másik földelés ellenállása biztosan elhanyagolható – ezért ez becslés, nem ellenőrző mérés.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="dy4100" style="background:var(--soil);color:var(--soilIn)">
+<div class="in">
+<h2>A te műszereddel (DY4100) – mit látok a fotón</h2>
+<div class="grid2">
+<div>
+<p><b>A gomb a 200 Ω-os határon áll, a kijelző 00.0.</b> Ez nem mért érték: a Test gomb nincs lenyomva (az OK lámpa sem világít). A mérés eredménye csak a Test lenyomása közben, illetve Hold után érvényes.</p>
+<p><b>A bekötés rendben van:</b> zöld → <span class="tag tE">E</span> (a mért földelő), sárga → <span class="tag tP">P</span>, piros → <span class="tag tC">C</span>.</p>
+<p><b>A gyári vezetékekkel</b> (jellemzően 5 m zöld, 10 m sárga, 20 m piros) a kézenfekvő elrendezés P = 10 m, C = 20 m, vagyis P az 50 %-nál. Rövid rúdnál ez kis hibát ad – a „Gyári vezetékek” gombbal kipróbálhatod fent. Pontosabb, ha a sárga vezetéket toldod, és P-t 12,4 m-re teszed (61,8 % · 20 m).</p>
+<p><b>A szondákat földbe kell verni,</b> nem a burkolatra fektetni. Ahol csak burkolat van, a szondák elhelyezése adja a mérés nehezét: keress gyepet, fugát vagy földsávot az egyenes mentén.</p>
+</div>
+<div class="panel">
+<h3 style="color:#fff">Gyors terv 20 m-es piros vezetékkel</h3>
+<div class="bars" id="kit"></div>
+<p class="mute" style="color:#bfae98;margin:.8em 0 0">Értékek az E földelőtől mérve, méterben.</p>
+</div>
+</div>
+</div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const S={D:20,p:.5,L:1.5,rho:100};
+const dRod=.016;
+const aEq=L=>L/(Math.log(4*L/dRod)-1);
+const Rtrue=()=>S.rho/(2*Math.PI*S.L)*(Math.log(4*S.L/dRod)-1);
+const ratio=(x,D,a)=>{x=Math.min(Math.max(x,a),D-a);return 1-a/(D-a)-a/x+a/(D-x)};
+const fmt=(v,n=1)=>v.toLocaleString('hu-HU',{maximumFractionDigits:n,minimumFractionDigits:n});
+const lcdFmt=v=>v<20?v.toFixed(2):v<200?v.toFixed(1):v<2000?v.toFixed(0):'1   ';
+const NS='http://www.w3.org/2000/svg';
+
+/* ---- térbeli jelenet ---- */
+function scene(){
+ const svg=$('scene'),D=S.D,a=aEq(S.L),m=Math.max(2,D*.12);
+ const W=1000,x0=40,top=190,k=(W-260)/(D+2*m),dep=320;
+ const bx=150,by=-110; /* a tömb mélységi irányú eltolása */
+ const X=x=>x0+(x+m)*k, Z=z=>top-z*k;
+ const pr=(x,y,z)=>[X(x)+bx*y,Z(z)+by*y];
+ const pt=(x,y,z)=>pr(x,y,z).map(v=>v.toFixed(1)).join(',');
+ const xmin=-m,xmax=D+m,zmin=-dep/k;
+ let h='';
+ h+=`<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a5536"/><stop offset="1" stop-color="#3a2618"/></linearGradient>
+ <linearGradient id="tg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#6f7f3a"/><stop offset="1" stop-color="#4b5a26"/></linearGradient>
+ <clipPath id="cf"><rect x="${X(xmin)}" y="${top}" width="${(xmax-xmin)*k}" height="${dep}"/></clipPath>
+ <radialGradient id="zE"><stop offset="0" stop-color="#1f9e5a" stop-opacity=".55"/><stop offset="1" stop-color="#1f9e5a" stop-opacity="0"/></radialGradient>
+ <radialGradient id="zC"><stop offset="0" stop-color="#e03a2c" stop-opacity=".55"/><stop offset="1" stop-color="#e03a2c" stop-opacity="0"/></radialGradient></defs>`;
+ /* árnyék */
+ h+=`<polygon points="${pt(xmin,0,zmin)} ${pt(xmax,0,zmin)} ${pt(xmax,1,zmin)}" fill="#000" opacity=".25" transform="translate(12,10)"/>`;
+ /* tetőlap (gyep), oldallap, metszet */
+ h+=`<polygon points="${pt(xmin,0,0)} ${pt(xmax,0,0)} ${pt(xmax,1,0)} ${pt(xmin,1,0)}" fill="url(#tg)"/>`;
+ h+=`<polygon points="${pt(xmax,0,0)} ${pt(xmax,1,0)} ${pt(xmax,1,zmin)} ${pt(xmax,0,zmin)}" fill="#2e1e13"/>`;
+ h+=`<rect x="${X(xmin)}" y="${top}" width="${(xmax-xmin)*k}" height="${dep}" fill="url(#sg)"/>`;
+ /* zónák (90 % sugár = 10a) */
+ const z90=10*a*k;
+ h+=`<g clip-path="url(#cf)"><circle cx="${X(0)}" cy="${top}" r="${z90}" fill="url(#zE)"/><circle cx="${X(D)}" cy="${top}" r="${z90}" fill="url(#zC)"/>`;
+ /* ekvipotenciális vonalak sugarak mentén, felezéssel */
+ const V=(x,z)=>a/Math.hypot(x,z)-a/Math.hypot(x-D,z);
+ const lv=[.2,.1,.05,.025,.0125];
+ for(const sgn of [1,-1]){for(const c0 of lv){const c=c0*sgn,cx=sgn>0?0:D;let d='';
+  for(let i=0;i<=60;i++){const t=Math.PI*i/60,ux=Math.cos(t),uz=-Math.sin(t);
+   let lo=a*.5,hi=D*3,f=r=>sgn*(V(cx+ux*r,uz*r)-c);
+   if(f(lo)<0||f(hi)>0){continue}
+   for(let j=0;j<40;j++){const mid=(lo+hi)/2;f(mid)>0?lo=mid:hi=mid}
+   const r=(lo+hi)/2;d+=(d?'L':'M')+X(cx+ux*r).toFixed(1)+','+Z(uz*r).toFixed(1)}
+  if(d)h+=`<path d="${d}" fill="none" stroke="${sgn>0?'#9ff0c4':'#ffb4ab'}" stroke-width="${c0===.1?2:1.1}" stroke-dasharray="${c0===.1?'':'4 4'}" opacity=".8"/>`}}
+ h+=`<line x1="${X(D/2)}" y1="${top}" x2="${X(D/2)}" y2="${top+dep}" stroke="#fff" stroke-dasharray="2 6" opacity=".45"/>`;
+ /* áramvonalak jelzése */
+ h+='</g>';
+ /* rudak */
+ const rod=(x,len,col,lab,dark)=>{const [sx,sy]=pr(x,0,0);const L2=Math.max(len*k,14);
+  return `<rect x="${sx-3}" y="${sy-22}" width="6" height="${L2+22}" fill="#c9c9c9" stroke="#555" stroke-width=".8"/><rect x="${sx-3}" y="${sy-22}" width="6" height="${L2+22}" fill="${col}" opacity=".25"/>
+  <circle cx="${sx}" cy="${sy-34}" r="13" fill="${col}"/><text x="${sx}" y="${sy-29}" text-anchor="middle" font-size="14" font-weight="700" fill="${dark?'#111':'#fff'}" font-family="Barlow Condensed">${lab}</text>`};
+ const xp=S.p*D;
+ /* műszer a gyepen */
+ const [mx,my]=pr(D*.08+m*.2,.75,0);
+ const lead=(x,col,o)=>{const [sx,sy]=pr(x,0,0);return `<path d="M${mx+o},${my+8} C${mx+o+30},${my+40} ${sx-20},${sy-60} ${sx},${sy-22}" fill="none" stroke="${col}" stroke-width="3"/>`};
+ h+=lead(0,'#1f9e5a',-14)+lead(xp,'#e8b422',0)+lead(D,'#e03a2c',14);
+ h+=`<g transform="translate(${mx-30},${my-26})"><rect width="60" height="40" rx="6" fill="#16a07c" stroke="#0c5"/><rect x="4" y="4" width="52" height="32" rx="4" fill="#3b4148"/><rect x="9" y="8" width="30" height="13" rx="2" fill="#c9cfae"/><circle cx="47" cy="15" r="5" fill="#e03a2c"/></g>`;
+ h+=rod(0,S.L,'#1f9e5a','E')+rod(xp,.5,'#e8b422','P',1)+rod(D,.5,'#e03a2c','C');
+ /* méretvonalak */
+ const yA=top+dep+28;
+ h+=`<g fill="#e9dcc8" stroke="#e9dcc8" font-family="Barlow" font-size="15">
+ <line x1="${X(0)}" y1="${yA}" x2="${X(D)}" y2="${yA}"/><line x1="${X(0)}" y1="${yA-6}" x2="${X(0)}" y2="${yA+6}"/><line x1="${X(D)}" y1="${yA-6}" x2="${X(D)}" y2="${yA+6}"/><line x1="${X(xp)}" y1="${yA-6}" x2="${X(xp)}" y2="${yA+6}" stroke="#e8b422" stroke-width="3"/>
+ <text x="${X(D/2)}" y="${yA+22}" text-anchor="middle" stroke="none">D = ${fmt(D,0)} m</text>
+ <text x="${X(xp)}" y="${yA-10}" text-anchor="middle" stroke="none" fill="#f3d27a">${fmt(xp,1)} m</text>
+ <text x="${X(0)+8}" y="${top+Math.max(S.L*k,14)+18}" stroke="none" font-size="13">L = ${fmt(S.L,1)} m</text>
+ <text x="${X(0)}" y="${top+z90+16}" text-anchor="middle" stroke="none" font-size="13" fill="#bff0d2">90 %-os zóna (≈${fmt(10*a,1)} m)</text>
+ <text x="${X(D/2)+6}" y="${top+dep-10}" stroke="none" font-size="13" opacity=".8">V = 0 sík</text></g>`;
+ svg.innerHTML=h;
+}
+
+/* ---- görbe ---- */
+function chart(){
+ const svg=$('chart'),D=S.D,a=aEq(S.L),Rt=Rtrue();
+ const w=1000,h=340,l=70,r=24,t=20,b=46,iw=w-l-r,ih=h-t-b;
+ const ys=[.6,1.4];const X=f=>l+f*iw,Y=v=>t+ih-(Math.min(Math.max(v,ys[0]),ys[1])-ys[0])/(ys[1]-ys[0])*ih;
+ let p='';for(let i=1;i<200;i++){const f=i/200;p+=(i>1?'L':'M')+X(f).toFixed(1)+','+Y(ratio(f*D,D,a)).toFixed(1)}
+ const ink=getComputedStyle(svg).color;
+ let g=`<rect x="${X(.52)}" y="${t}" width="${X(.72)-X(.52)}" height="${ih}" fill="#e8b422" opacity=".18"/>`;
+ for(const v of [.6,.8,1,1.2,1.4]){g+=`<line x1="${l}" x2="${w-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity="${v===1?.5:.12}"/><text x="${l-8}" y="${Y(v)+5}" text-anchor="end" font-size="14" fill="currentColor">${fmt(Rt*v,v*Rt<20?2:1)}</text>`}
+ for(const f of [0,.2,.4,.6,.8,1]){g+=`<text x="${X(f)}" y="${h-20}" text-anchor="middle" font-size="14" fill="currentColor">${Math.round(f*100)} %</text>`}
+ g+=`<text x="${X(.5)}" y="${h-2}" text-anchor="middle" font-size="14" fill="currentColor" opacity=".7">P helye az E–C távolság arányában</text>`;
+ g+=`<text x="${l+6}" y="${Y(1)-8}" font-size="14" fill="currentColor" opacity=".75">valódi érték ${fmt(Rt,1)} Ω</text>`;
+ g+=`<path d="${p}" fill="none" stroke="#9a3a1d" stroke-width="3"/>`;
+ g+=`<line x1="${X(.618)}" x2="${X(.618)}" y1="${t}" y2="${t+ih}" stroke="#1f9e5a" stroke-dasharray="5 5" stroke-width="2"/><text x="${X(.618)+6}" y="${t+16}" font-size="14" fill="#1f9e5a" font-weight="600">61,8 %</text>`;
+ const v=ratio(S.p*D,D,a);g+=`<circle cx="${X(S.p)}" cy="${Y(v)}" r="9" fill="#e8b422" stroke="#111" stroke-width="1.5"/>`;
+ svg.innerHTML=g;
+}
+
+function bars(el,rows,max){el.innerHTML=rows.map(r=>`<div class="bar"><span>${r[0]}</span><i style="width:${Math.max(2,r[1]/max*100)}%;background:${r[2]}"></i><span>${r[3]}</span></div>`).join('')}
+
+function update(){
+ $('dO').textContent=fmt(S.D,0)+' m';$('pO').textContent=Math.round(S.p*100)+' %  ('+fmt(S.p*S.D,1)+' m)';
+ $('lO').textContent=fmt(S.L,1)+' m';$('rO').textContent=fmt(S.rho,0)+' Ωm';
+ $('d').value=S.D;$('p').value=Math.round(S.p*100);$('l').value=S.L;$('r').value=S.rho;
+ const a=aEq(S.L),Rt=Rtrue(),Rm=Rt*ratio(S.p*S.D,S.D,a),e=(Rm/Rt-1)*100;
+ $('lcd').textContent=lcdFmt(Rm);$('rt').textContent=fmt(Rt,1)+' Ω';$('err').textContent=(e>0?'+':'')+fmt(e,1)+' %';
+ const q=[.52,.618,.72].map(f=>Rt*ratio(f*S.D,S.D,a)),spread=(Math.max(...q)-Math.min(...q))/q[1]*100;
+ const st=$('st');const near=S.D<5*S.L;
+ st.className='state '+(spread<=5&&Math.abs(e)<=5?'ok':'bad');
+ st.textContent=spread>5?`Nincs plató: a platópróba szórása ${fmt(spread,1)} %. Vidd messzebb a C szondát (legalább ${fmt(10*S.L,0)} m).`
+  :Math.abs(e)>5?`Van plató (szórás ${fmt(spread,1)} %), de P rossz helyen áll: a hiba ${fmt(e,1)} %.`
+  :`Jó elrendezés: hiba ${fmt(Math.abs(e),1)} %, platópróba szórása ${fmt(spread,1)} %.`+(near?' (D mégis kevesebb 5 × L-nél – valódi talajban óvatosan.)':'');
+ const mx=Math.max(...q)*1.05;
+ bars($('bars'),[['P = 52 %',q[0],'#c9a24a',fmt(q[0],1)+' Ω'],['P = 61,8 %',q[1],'#1f9e5a',fmt(q[1],1)+' Ω'],['P = 72 %',q[2],'#c9a24a',fmt(q[2],1)+' Ω']],mx);
+ scene();chart();
+}
+bars($('kit'),[['E – földelő',.4,'#1f9e5a','0 m'],['P – 52 %',10.4,'#c9a24a','10,4 m'],['P – 61,8 %',12.4,'#e8b422','12,4 m'],['P – 72 %',14.4,'#c9a24a','14,4 m'],['C – áramszonda',20,'#e03a2c','20 m']],20);
+
+for(const [id,key,f] of [['d','D',v=>+v],['p','p',v=>v/100],['l','L',v=>+v],['r','rho',v=>+v]])$(id).addEventListener('input',e=>{S[key]=f(e.target.value);update()});
+$('b62').addEventListener('click',()=>{S.p=.618;update()});
+$('bkit').addEventListener('click',()=>{S.D=20;S.p=.5;update()});
+const ro=new ResizeObserver(()=>chart());ro.observe($('chart'));
+update();
+}
+</script>
+</body>
+</html>
