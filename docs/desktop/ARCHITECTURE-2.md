@@ -217,9 +217,10 @@ Taken (each `DECIDED` in Heron's log, for the Founder to reverse):
 
 Open, for the Founder:
 
-- **A2-Q1** Faces: Tablet · Overview · Session view, as named here? (Names: K7; Hungarian names proposed: *Tábla*,
-  *Áttekintés*, *Munkamenet*.)
-- **A2-Q2** The first Session view tiles (A2-3): Changes, Files, Environment, or another three?
+- ~~**A2-Q1** Faces~~ **answered 2026-12-15 (Founder: "Faces names fine")**: Tablet · Overview · Session view; Hungarian
+  *Tábla*, *Áttekintés*, *Munkamenet*.
+- ~~**A2-Q2** The first Session view tiles~~ **answered 2026-12-15 (Founder: "start with Changes, Files, Environment")**:
+  A2-3 builds exactly these three around the terminal.
 - **A2-Q3** Where a Tablet launch lands: the current sheet (proposed), always the Overview, or a new free sheet?
 - **A2-Q4** Overview members: cards (cheap, proposed first) or live mini terminals?
 - **A2-Q5** "Invisible outline": no border, a hairline on hover, or text-character frames?

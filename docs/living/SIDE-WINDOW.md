@@ -119,6 +119,12 @@ dashboards for this round: `docs/living/research/DASHBOARD-SCOUT.md`.
 Reading: answers round-2 Q1 (a mode of the Asztal) and widens it: not a new mode bolted on, but a 2.0 of the whole Asztal
 that takes in what was learnt since 1.x (Lapok, the Tablet, the Vezérlőmező, ModKit, the living line, the scouts).
 
+**S7. Faces and the first tiles.** (Founder, 2026-12-15.)
+> "Faces names fine, start with Changes, Files, Environment"
+
+Reading: the three faces are Tablet · Overview · Session view (*Tábla*, *Áttekintés*, *Munkamenet*); the first Session
+view has the terminal and three tiles: Changes, Files, Environment (`ARCHITECTURE-2.md` A2-Q1, A2-Q2 answered).
+
 ## Round 3: four ideas of one shell, and where they clash
 
 Read 2026-12-15 (read only): `docs/desktop/ARCHITECTURE.md` (Asztal 1.x), `docs/tablet/DESIGN.md` on branch
