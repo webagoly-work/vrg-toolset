@@ -2,13 +2,22 @@
 
 > A custom **side window** that lives beside a modded terminal (a Claude Code session in Windows Terminal on this PC) and
 > shows what the terminal itself cannot. Planning line opened by devline **Heron** (Dev Night 2026-12-14, `dn/heron`).
-> Starts from Fjord's L3 draft (`WORKPLAN.md`, G1-G9) and `TYPOGRAPHY-RESEARCH.md`. Status: **batch 0, no Founder
-> guidelines yet.** Nothing installed, enabled or changed in any setting.
+> Starts from Fjord's L3 draft (`WORKPLAN.md`, G1-G9) and `TYPOGRAPHY-RESEARCH.md`. Status: **round 1, guideline S1 in.** Nothing installed, enabled or changed in any setting.
 
 ## Founder guidelines
 
-*(none yet: S1, S2, ... are added round by round, in the Founder's words, each with a one-line reading, as G1-G9 are in
-`WORKPLAN.md`. G1-G9 apply here too.)*
+Added round by round, each with a one-line reading, as G1-G9 are in `WORKPLAN.md`. G1-G9 apply here too.
+
+**S1. One shared Munkamenet window for all running sessions.** (Relayed by Tower for the Founder, 2026-12-15.)
+> "treat 'one shared Munkamenet for all running sessions' as a Founder requirement (one window, sessions as lanes/tabs
+> inside it, no new instance per session)." Also: "One shared canvas is already running at http://localhost:8810/
+> (SessionCanvas/serve.js, one server) ... Do not start another serve.js and do not open the page again; if you need a
+> session's view, tell the Founder the #s=<uuid> link instead."
+
+Reading: exactly **one** side window and **one** server, whatever the number of sessions; each session is a lane or tab
+inside it. The side window does not start its own transcript reader: it is a client of the running SessionCanvas server
+(`GET /api/sessions`, SSE `GET /api/stream?f=<id>`, loopback only). A devline never opens the canvas page or starts
+`serve.js` itself; it names a session by its `#s=<uuid>` link.
 
 ## Why a side window at all (batch 0 reading)
 
@@ -59,11 +68,13 @@ plugin-authoring skill, `types/claude-code.d.ts`, read only) and `devnight.ps1 s
   on the terminal's window (or a 150 ms `GetWindowRect` poll) re-places the side window at the terminal's right edge;
   making the terminal its **owner** (`GWLP_HWNDPARENT`) keeps it above the terminal, minimises it with it, and keeps it
   off the taskbar. Same Win32 calls as the snap code, in a C# `Add-Type` or in Electron's main process.
-- **Feed**, three options, cheapest first: (1) tail the session transcript (as `living.js` does: read-only, nothing to
+- **Feed**, cheapest first: (0) **after S1: the SessionCanvas server already running on 8810** (`/api/sessions`, SSE
+  `/api/stream`; it tails every session's transcript and its subagents, both accounts' config dirs): no new reader at all;
+  (1) tail the session transcript (as `living.js` does: read-only, nothing to
   install, a few hundred ms late, no live permission ask); (2) a **mod as feeder**: route (a)'s events posted by
   `$.http.fetch` to the side window's 127.0.0.1 server: exact and live, and `$.process.spawn` could start the side window
   with the session and end it with it; (3) Claude Code hooks in settings (a user setting change: not ours to make).
-- Session ↔ window: walk from the `claude` process up to its `WindowsTerminal` window. WT hosts many tabs in **one**
+- Session ↔ window (S1 makes this a lane question, not a window question): walk from the `claude` process up to its `WindowsTerminal` window. WT hosts many tabs in **one**
   window, so "which tab" is not known from the window: one side window per WT window, showing the tab's session that
   was last active (or one per session, labelled).
 
@@ -92,18 +103,25 @@ plugin-authoring skill, `types/claude-code.d.ts`, read only) and `devnight.ps1 s
 | Size of a first working version | S | M (the follower is the new part) | S |
 | Main risk | the dock needs fullscreen layout and a wide window | Avast blocking a fresh helper script (run it in-process); DPI on two screens; fighting the user's own moves | one font; feed is late |
 
-### Batch-0 recommendation (for the Founder to overrule)
+### Recommendation after S1 (for the Founder to overrule)
 
 A **hybrid of (b) and (a)**: the side window is a page (b), because the reason to have it is what a terminal cannot
 draw; its exact live feed comes from a small mod (a) that only posts events to 127.0.0.1 and draws nothing in the
-terminal. The first prototype would skip the mod and tail the transcript (b1), so it needs nothing loaded. (c) is the
+terminal. After S1 it is **one** window for all sessions, a client of the SessionCanvas server on 8810, one lane or tab per
+session. The first prototype skips the mod and reads 8810 (b0), so it needs nothing loaded and no new server. S1 also
+weighs against (a) and (c): both are one instance per terminal or per session. (c) is the
 fallback if the Founder wants the side view inside the same window, and (a) alone if it should travel to every surface.
 
 ## Open questions (round 1, for the Founder)
 
 1. **What it shows first** (the table above, # 1-8): which two or three, in what order top to bottom?
 2. **Route:** a real separate window with real fonts (b), inside Claude Code (a), or a WT pane (c)?
-3. **One side window per terminal, or one shared** for all open sessions (with a lane per session)?
+3. ~~One side window per terminal, or one shared~~: **answered by S1**, one shared window, sessions as lanes/tabs.
+3b. **Docked to which terminal**, now that there is one window for many sessions: beside the terminal that has the
+   focus (it moves when you switch windows), beside Tower's window, or at a fixed screen place (e.g. lower-right
+   quarter) with the lane of the focused session brought forward?
+3c. **Is the side window a new view of the Munkavaszon page** (e.g. a narrow "side" layout of `vrg-munkavaszon.html`
+   served by the same server, `/?side`), or its own small page that only reads the same API?
 4. **Where and how big:** right edge of the terminal, full height? Fixed width (e.g. 360 px) or a share? When the
    terminal is snapped to a quarter (Dev Night), does the side window take part of that quarter or stick out of it?
 5. **Look:** the qntm base (G2) on a dark gradient (G9) as in the L3 draft, or its own look?
@@ -113,7 +131,7 @@ fallback if the Founder wants the side view inside the same window, and (a) alon
 
 | Phase | What | Size | Depends on |
 |---|---|---|---|
-| SW0 | Prototype on the Founder's word: the smallest side window, docked lower-right next to its terminal (route per Q2), showing one item (Q1), fed by the transcript tail; follower + launcher script under `tools/living/side-window/`; servers on 127.0.0.1, stopped by id | S-M | Q1, Q2 |
+| SW0 | Prototype on the Founder's word: the smallest side window (one, shared: S1), docked lower-right next to its terminal (route per Q2), showing one item (Q1), fed by the running SessionCanvas server (8810); follower + launcher script under `tools/living/side-window/`; servers on 127.0.0.1, stopped by id | S-M | Q1, Q2 |
 | SW1 | The follower made solid: owner window, minimise / restore with the terminal, two screens + DPI, a Dev Night quarter, the user's own move respected | M | SW0 |
 | SW2 | Content: the chosen items laid out in the qntm register; the typo vocabulary of L3.1 (`typo.json`) shared with the terminal side | M | L3.1 |
 | SW3 | The live feed: a feeder mod (`--plugin-dir`, draws nothing) posting `tool.call`, ask and prompt events; the permission card of L3.3 in a real font | M | SW0, L3.0 spike |
