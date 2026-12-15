@@ -201,7 +201,7 @@ function createSessions({ roots = [], claudeterm, server, repo, fs = nodeFs, now
 //   m.tick() recompute the time-based states (waiting / stale / ended); m.start(ms = 1000) / m.stop() run tick on an unref'd timer
 // ===================================================================================================================================
 const MODEL_KEEP = 60, WAIT_MS = 8000, END_MS = 30 * 60 * 1000, STALE_MS = 10 * 60 * 1000, RECENT_MS = 30 * 1000;
-const FILES_KEEP = 40, LINES_KEEP = 3, SOURCE_STEP_MS = 5000;
+const FILES_KEEP = 40, LINES_KEEP = 3, SOURCE_STEP_MS = 5000, LINK_FRESH_MS = 30000;
 const STATES = ['running', 'waiting', 'idle', 'ended'];
 const SOURCES = ['link', 'canvas', 'statusline', 'shell'];
 const CHANNELS = ['sessions', 'session', 'session.state', 'session.activity', 'session.usage', 'session.files', 'session.lines', 'session.who'];
@@ -281,9 +281,10 @@ function createSessionModel({ now = () => Date.now(), machine = '', alive = () =
   function derive(r) {
     const t = now();
     const a = alive(r.id);
+    const live = r.live === true && t - r.sources.link < LINK_FRESH_MS;   // a feed's liveness counts only while that feed still talks
     if (r.endedAt && r.endedAt >= r.lastAt) return ['ended', 'end'];
-    if (a === false && r.lastAt && t - r.lastAt > LIVE_MS && r.live !== true) return ['ended', 'gone'];
-    if (a !== true && r.live !== true && r.lastAt && t - r.lastAt > endMs) return ['ended', 'old'];
+    if (a === false && r.lastAt && t - r.lastAt > LIVE_MS && !live) return ['ended', 'gone'];
+    if (a !== true && !live && r.lastAt && t - r.lastAt > endMs) return ['ended', 'old'];
     if (r.ask) return ['waiting', r.ask.kind];
     if (r.turn.open) {
       if (r.pending) {
@@ -292,7 +293,7 @@ function createSessionModel({ now = () => Date.now(), machine = '', alive = () =
         if (!LONG_TOOLS.test(r.pending.tool) && t - r.pending.at > waitMs) return ['waiting', 'permission?'];
         return ['running', 'tool'];
       }
-      if (r.lastAt && t - r.lastAt > staleMs && r.live !== true) return ['idle', 'stale'];
+      if (r.lastAt && t - r.lastAt > staleMs && !live) return ['idle', 'stale'];
       return ['running', 'turn'];
     }
     if (!r.turn.at && r.lastAt && t - r.lastAt < RECENT_MS && r.activity.at) return ['running', 'recent'];
