@@ -299,7 +299,7 @@ ipc.register('layout', 'bounds', { viewId: types.id, rect: types.obj({ x: coord,
       const url = base + (appHash.has(id) ? '#' + appHash.get(id) : '');           // a deep link asked before the view existed (archive.show)
       appHash.delete(id);
       views.createApp(viewId, url, { sameApp: u => appScheme.sameApp(id, u), onLink: u => ipc.emit(win, 'desktop', 'link', { url: u }),
-        onItem: id === 'facility' ? facilityItem : null });
+        onItem: id === 'facility' || id === 'tablet' ? facilityItem : null });   // the Tablet speaks the Facility's vrg-item: protocol
     }
     return { ok: views.setBounds(viewId, rect) };
   }

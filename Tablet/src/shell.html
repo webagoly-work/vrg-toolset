@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="hu" data-skin="suit" data-theme="dark" data-color="narrow" data-corner="left" data-layout="scroll">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VRG Tablet</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div id="stage">
+  <div id="card">
+    <!-- ======================================================= face A: the Tablet (every function, by themed page) -->
+    <section id="face-tablet" class="face" aria-label="VRG Tablet">
+      <header class="tbar">
+        <button class="flip fk-focus" data-flip title="Átfordítás az Asztalra (F)" aria-label="Átfordítás az Asztalra">
+          <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="11" height="14" rx="1"/><path d="M9.5 5V3.5h11V17.5H14.5"/></svg>
+        </button>
+        <div class="brand"><b>VRG</b><span>TABLET</span><i>TT · Terminál-tábla</i></div>
+        <nav id="pnav" class="pnav" aria-label="Oldalak"></nav>
+        <div class="tright">
+          <span id="runchip" class="chip" title="Futó egységek"><i class="dot"></i><b>0</b> FUT</span>
+          <span id="clock" class="clock">--:--</span>
+          <button class="fk-btn ghost" data-go="settings" title="Beállítások">⚙</button>
+        </div>
+      </header>
+      <main id="pages" tabindex="-1"></main>
+    </section>
+
+    <!-- ======================================================= face B: the Desktop side (an empty canvas, filled by use) -->
+    <section id="face-desk" class="face back" aria-label="VRG Asztal">
+      <header class="tbar">
+        <button class="flip fk-focus" data-flip title="Átfordítás a Tablethez (F)" aria-label="Átfordítás a Tablethez">
+          <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="11" height="14" rx="1"/><path d="M9.5 5V3.5h11V17.5H14.5"/></svg>
+        </button>
+        <div class="brand"><b>VRG</b><span>ASZTAL</span><i>a kártya másik oldala</i></div>
+        <nav id="ctabs" class="ctabs" aria-label="Vásznak"></nav>
+        <div class="tright">
+          <button class="fk-btn ghost" id="desk-new" title="Új üres vászon">+ VÁSZON</button>
+          <button class="fk-btn ghost" id="desk-save" title="Munkamenet mentése">MENTÉS</button>
+        </div>
+      </header>
+      <div id="desk" class="desk"><div id="desk-empty" class="desk-empty"><span class="fk-cap">Üres vászon</span><p>A Tablet felől indított egységek itt nyílnak, 1×1 ablakban.<br>Fordíts át a sarokgombbal vagy az <kbd>F</kbd> billentyűvel.</p></div></div>
+    </section>
+  </div>
+</div>
+
+<div id="radial" class="radial" hidden></div>
+<div id="callout" class="callout" hidden></div>
+<svg id="leader" class="leader"><line id="leader-l" x1="0" y1="0" x2="0" y2="0"/><circle id="leader-c" r="3"/></svg>
+<div id="toast" class="toast" role="status"></div>
+<input id="file-in" type="file" accept=".json,application/json" hidden>
+
+<script id="tablet-data" type="application/json">/*__TABLET_DATA__*/null</script>
+<script type="module">/*__SCRIPT__*/</script>
+</body>
+</html>
