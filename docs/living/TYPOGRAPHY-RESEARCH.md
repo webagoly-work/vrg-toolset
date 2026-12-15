@@ -143,3 +143,90 @@ Honourable mentions: OSC 8 file links in the Chronicle and console; `unfocusedAp
 - Whether a filter wrapping Claude Code's process can restyle body text safely on Windows: no supported route found; hooks guide not read.
 - Tufte, kinetic typography: no source opened.
 - Licence of Cascadia Code's repo by API is NOASSERTION; the Learn page says SIL OFL. Same for Nerd Fonts (mixed).
+
+---
+
+## 6. Two faces in one WT window (added 2026-12-15)
+
+> Scout for one question: a "conversational" register (most natural, Hungarian accents, copyable) and a "technical" register (monospace as now) in the same Windows Terminal window, plus a secondary attribute that backs it up. Nothing installed or run from the web. Read 2026-12-15. Same conventions as above: inference is **(my reading)**, what I could not confirm is **UNVERIFIED**.
+> The prompt-injection note (section 0) still holds: no page I read here carried instructions for an agent.
+
+### 6.1 What I measured myself on this PC (the files, not a web page)
+I parsed the font files' `cmap` and `GSUB` tables with a small Node script (kept in the session scratchpad, not in the repo). Files: the portable WT folder `Full\tools\terminal` (`WindowsTerminal.exe` product version **1.25.260930003**) and `C:\Windows\Fonts`.
+
+| File | ő ű Ő Ű and the other Hungarian letters | Math Alphanumeric (U+1D400-1D7FF, 1018 code points) | Fullwidth forms | Features found in GSUB |
+|---|---|---|---|---|
+| `CascadiaCode.ttf`, `CascadiaMono.ttf` (upright, variable) | all present | **0** | 0 | `calt`, `ss02`, `ss19`, `ss20` |
+| `CascadiaCodeItalic.ttf`, `CascadiaMonoItalic.ttf` (variable) | all present | **0** | 0 | `calt`, `salt`, **`ss01`**, `ss02`, `ss03`, `ss19`, `ss20` |
+| `consola.ttf`, `consolai.ttf` (Consolas, Win 10) | all present | 0 | 0 | `calt`, `salt`, `ss01`-`ss08` (more not listed by my filter) |
+| `cambria.ttc` (first font in the collection) | all present | 995 | 0 | `calt`, `liga`, `salt`, `ss01`-`ss03` |
+| `seguisym.ttf` (Segoe UI Symbol) | **missing ő ű Ő Ű** | 998 | 0 | `ss01`-`ss05`, `ss07`, `ss18`, `ss20` |
+| `lucon.ttf`, `l_10646.ttf` | all present | 0 | 0 | none |
+
+Readings from the table:
+- **The italic in the bundled WT is a real second face.** The Italic files exist in the portable folder, and `ss01` exists **only** in the italic files, not in the upright ones. So `"features": {"ss01": 1}` set for the whole profile changes nothing upright and turns on the cursive forms in italic. **(my reading)** That is the clean way to make "upright = technical, italic = conversational" with no install.
+- All four Cascadia files carry every Hungarian accent, upper and lower case, so ő ű are safe in both faces.
+- Windows 10 has Math Alphanumeric glyphs only in Cambria (Cambria Math, per the file name list; I read font 0 of the collection) and Segoe UI Symbol. Neither is a monospace font, and Segoe UI Symbol lacks ő ű. Fullwidth forms are in none of these files, so they fall to some CJK font **(my reading; not looked up)**.
+
+### 6.2 Faces inside one profile (WT)
+- **Cascadia italic history** (https://github.com/microsoft/cascadia-code/releases, read 2026-12-15): **2105.24** (25 May 2021) is "the first release of Cascadia 'Curve', the Italic variant"; **2106.17** (13 Jul 2021) "toned-down" the italic by dropping some cursive forms; the original cursive forms of f, l, s, r come back with `salt` or `ss01`. Latest release listed: **2407.24**; the page shows day and month only, so the year is from the tag. The README (https://github.com/microsoft/cascadia-code, read 2026-12-15) says: "a standard `italic` and a `cursive` variant accessible via `ss01`", turned on with `'calt', 'ss01'`. It names Windows Terminal once: Cascadia "comes bundled". Licence: README links a LICENSE file and OFL FAQ; API field NOASSERTION (as in section 2); the Learn page says SIL OFL. Repo last push 2025-03-06.
+- **Which Cascadia release the portable WT bundles: UNVERIFIED.** The WT release notes page says nothing about the font files. The files have `ss01` and `salt`, which matches a post-2106 build **(my reading)**; I did not read the file's version string.
+- **`features` and `axes` are per profile, so `ss01` hits the whole window** (profile-appearance page, section 1.1). Because upright Cascadia has no `ss01`, this costs nothing. `ss02` and `ss19`/`ss20` (the VS Code example in the README names ss01, ss02, ss03, ss19, ss20) would change both faces; I did not read what they do.
+- **Does WT really pick the Italic file for SGR 3?** UNVERIFIED by test. The WT table (issue #6879) says italic is rendered since v1.9; the font docs show `axes: {"ital":1}` for Cascadia. **(my reading)** DirectWrite asks the family for an italic style and gets the Italic file; to be tested once in the portable WT.
+- **Bold / weight**: `font.weight` and `intenseTextStyle` (`none`, `bold`, `bright`, `all`, default `bright`) are per profile. Setting `intenseTextStyle: "bold"` makes SGR 1 a true bold, "bright" a colour change. Per-attribute faces do not exist in WT (section 1.1). **(my reading)** So only **upright / italic / bold / bold-italic / faint** of one family are available as "faces".
+- **Blocker for the plan, not for the font:** nothing here lets *us* make Claude Code print its replies in italic. Section 3.1 found theme tokens and the model's own markdown only. Whether Claude Code turns a markdown `*word*` into SGR 3, and whether it can colour whole prose differently, I **did not read**: UNVERIFIED. If it cannot, the italic face has to come from a filter we write (risky, section 5) or from the model being told to write whole paragraphs in italics (**my reading**: ugly and fragile).
+
+### 6.3 Monospace fonts whose italic reads as a second font
+Licences by GitHub API `spdx_id` and last push (read 2026-12-15) unless noted. "ő ű" = Hungarian double-acute coverage. I did **not** open the font files of the candidates, so every coverage cell below is UNVERIFIED unless a page said it. A one-line check: run the same Node cmap script on the downloaded `.ttf` before installing.
+
+| Font | Licence | Last push | Italic character (what a page said) | ő ű | Prose feel (my reading) |
+|---|---|---|---|---|---|
+| Cascadia Mono / Code (bundled) | OFL per Learn page | 2025-03-06 | Own italic file; cursive f l s r by `ss01`; 2106.17 toned it down | **yes, measured 6.1** | Tidy, a little techy; the italic is a mild slant even with ss01 (not read, assumed) |
+| Victor Mono https://github.com/rubjo/victor-mono | OFL-1.1 | 2026-07-18 | README: "cursive italics and ligatures"; styles Regular, Italic, Bold, Bold Italic; `ss01`-`ss08` (ss01 = single-storey a per the page, not tied to italic) | page silent: UNVERIFIED | Strongest "handwriting vs code" contrast of the list; narrow letters; the most natural for prose among monospace italics (my reading) |
+| Monaspace https://github.com/githubnext/monaspace | OFL-1.1 | 2026-03-27 | Five families, each with an "italic" stop on the axis; page does not describe each italic; "Languages supported: >220", >6,000 glyphs; texture healing by `calt` | page names no Hungarian: UNVERIFIED | Texture healing evens out narrow letters, helps prose; the README gives no per-family italic notes |
+| Recursive https://github.com/arrowtype/recursive | OFL-1.1 | 2025-10-02 | `CASL` Linear 0 to Casual 1 ("Casual suits shorter text where a warm, friendly tone helps"); `slnt` 0 to -15; `CRSV` cursive letters appear past about -14 or when forced; static names are short: "Recursive Mn Csl St" (Casual), "Recursive Mn Lnr St" (Linear) | **Hungarian is on its supported list** (page) | Casual is the warmest of the list, but one family has one casualness per profile in a static build |
+| Intel One Mono https://github.com/intel/intel-one-mono | OFL-1.1 | 2026-11-04 | Light, Regular, Medium, Bold, each with an italic; italic design not described | "over 200 languages using the Latin script"; Hungarian not named: UNVERIFIED | Made with low-vision feedback; reads easily |
+| Commit Mono https://github.com/eigilnikolajsen/commit-mono | OFL-1.1 (page); API says MIT (likely the site code) | 2025-09-24 | Not stated | not stated: UNVERIFIED | "neutral" by design: poor as a contrast face |
+| Atkinson Hyperlegible Mono (googlefonts/atkinson-hyperlegible-next-mono) | OFL-1.1 | repo **archived 2026-08-13**; first release 2.001 (2024-11-20) | Not stated | not stated: UNVERIFIED | Legibility-first; italic not described; archived upstream |
+| IBM Plex Mono https://github.com/IBM/plex | OFL-1.1 | 2026-12-03 | "true italics" in Roman and Italic; cursive or not: not stated | page only names extended Latin for Plex Sans: UNVERIFIED | Familiar, warm; italic likely distinct **(my reading, UNVERIFIED)** |
+| JetBrains Mono https://github.com/JetBrains/JetBrainsMono | OFL-1.1 | 2025-01-31 | I did not open the page | UNVERIFIED | Not read |
+| iA Writer Mono https://github.com/iaolo/iA-Fonts | API gave no licence; README says "read the license file", names it a modified IBM Plex, and allows only iA Writer to bundle it | 2026-10-02 | Page silent on italic | page silent | **Licence unclear: do not plan on it** until the LICENSE file is read |
+| Operator-like | no real "Operator Mono" is open; I did not look for a free lookalike | | | | skipped |
+
+Only **Victor Mono** and **Recursive** are, from their own pages, designed so that italic/casual is a clearly different hand. Monaspace is promising but its page does not tell. **(my reading)**
+
+### 6.4 Unicode "font" styles (labels only)
+Sources read 2026-12-15: a web search digest (below) and https://www.unicode.org/reports/tr11/ (East Asian Width). I found no WT issue about Mathematical Alphanumeric rendering; the search digest said so; the claim that WT falls back to Segoe UI Symbol or Cambria Math for them is **UNVERIFIED** (the Wine bug names `seguisym.ttf` as the only Windows font with them; my file read shows Cambria also has 995 of 1018).
+
+- **Mathematical Alphanumeric Symbols (sans, sans bold, sans italic, monospace, script, double-struck, fraktur):**
+  - **No Hungarian accents**: the block holds plain A-Z, a-z, Greek and digits only **(my reading from the Unicode block; I did not open the chart)**. ő, ű, á ... must stay plain letters, so any Hungarian word loses its look at the accents. This alone excludes it for conversational text.
+  - Some code points of the script, fraktur, double-struck and italic sets are holes filled from other blocks (for example italic h is U+210E) **(my reading from memory, not opened)**.
+  - Neither Cascadia nor Consolas contains them (measured 6.1), so each character is drawn by a fallback font (Cambria Math or Segoe UI Symbol) that is not monospace: glyph widths are not the cell width; it may clip or float. Cell width: they are class N (narrow) in East Asian Width by my reading (UAX 11 says W and F are wide, N narrow; I did not look up the block's class), so one cell, but the fallback glyph may not fit it.
+  - They are outside the BMP (surrogate pairs). Windows PowerShell 5.1 `.Length` and `[char]` handling counts two units each **(my reading)**; a filter in Node must use code points.
+  - Costs, from https://axbom.com/dont-fake-bold-and-italic-text-with-unicode, https://adrianroselli.com/2025/03/dont-use-fake-bold-or-italic-in-social-media.html and the digest: the characters are distinct code points (U+1D5EE = "MATHEMATICAL SANS-SERIF BOLD SMALL A"); MathML 3.0 says they "should not be used for styled prose" because of problems for searching and restyling; screen readers differ: in one 2025 test JAWS read each letter with its style name, NVDA skipped them, TalkBack read them as plain text. For a terminal **(my reading)**: copy gives the fancy code points, so a pasted command breaks and `grep` for the word fails; WT's own search likely does not fold them (UNVERIFIED).
+- **Small capitals (U+1D00 block and friends):** both Cascadia and Consolas have only a part of the range (measured: 1 and 44 of 44 in U+1D00-1D2B; the single number for Cascadia is probably the same coverage of the few letters, not a full alphabet). Unicode has no small-cap Q or X, and no accented small caps **(my reading from memory)**. Labels like ᴄᴏᴍᴍᴀɴᴅ are possible in Consolas only. UNVERIFIED which letters.
+- **Fullwidth forms (U+FF21...):** class F, two cells wide (UAX 11). Not in Cascadia, Consolas, Segoe files. A fullwidth letter takes 2 cells and a CJK font, so a word spreads wide and misaligns the grid with the status band **(my reading)**. No accents either.
+- **Superscripts / subscripts:** Cascadia has 18 and Consolas 34 of the 2070-209F block; but only a few letters exist as superscript, so it is for digits and a few markers, not for words.
+- **Where usable (my reading):** short non-Hungarian **labels** and titles that nobody copies (a tab title, a band tag such as "NOTE", a status chip); never body text, never anything that is a command, path or Hungarian word. Prefer **real attributes** (bold, italic, underline style, colour), which WT supports (section 1.1), over look-alike code points.
+
+### 6.5 Recommended pairing
+Assumes Claude Code can be made to emit SGR 3 (italic) on conversational text, or that a filter we own does it. That assumption is UNVERIFIED (6.2).
+
+| Register | Face | Secondary feature | Why |
+|---|---|---|---|
+| **A. No install (Cascadia as bundled).** Conversational | `Cascadia Mono` **italic** (`CascadiaMonoItalic.ttf`), profile `font.features: {"ss01": 1}` | Warm light colour (lightness step, not hue, section 4); optional left margin bar glyph `▏` (U+258F) in a dim colour; no bold | Italic is a real second file; `ss01` exists only in the italic file, so the profile-wide setting touches nothing else; ő ű present (measured); copy is plain text |
+| A. Technical | `Cascadia Mono` upright, regular weight | Normal foreground; commands as reverse/chip (section 1, idea 1); paths and tool output unchanged | Same as now; `Mono` has no ligatures, so `->` and `!=` stay literal when copied |
+| **B. Install Victor Mono into the portable WT** (OFL-1.1) Conversational | Victor Mono **Italic** | Same colour step; underline style (dotted, SGR 4:4) for mentioned commands | Cursive italics are the most distinct "hand" against an upright mono; needs a check of ő ű in the file first (UNVERIFIED) |
+| B. Technical | Victor Mono Regular | as A | One family, so metrics match and no alignment surprise |
+| **C. Install Recursive Mono Casual or Linear** (OFL-1.1) | Casual static, upright for technical, italic for conversational | `CRSV` cursive forms appear only at strong slant (page), so the contrast in a static build is smaller than in B | Hungarian is listed as supported (page); warmest letterforms; **the static names are the short ones** ("Recursive Mn Csl St"), which WT's `font.face` must match exactly (UNVERIFIED) |
+
+Notes on the installs: "portable" WT is the folder with the `.portable` marker; whether it can load a font file from its own folder (as it does the Cascadia TTFs) or only from the system font list is **UNVERIFIED**, and the task said not to vendor anything. Record the pin (tag or release, SHA-256, licence file) in `vendor-manifest.json` terms per `CLAUDE.md` before use. `intenseTextStyle: "bold"` is advised so bold is a true weight and does not eat the colour channel.
+
+### 6.6 Could not confirm (this section)
+- That Claude Code emits SGR 3 for markdown emphasis, and that anything can restyle whole replies (Section 3.1 stands: themes and statusline only).
+- That WT selects `CascadiaMonoItalic.ttf` for SGR 3 with `ss01` taking effect; the Cascadia release built into this portable WT.
+- ő ű coverage of Victor Mono, Monaspace, Intel One Mono, Commit Mono, Atkinson, IBM Plex Mono, JetBrains Mono, iA Writer Mono (Recursive: stated by its page).
+- How Cascadia's italic with `ss01` looks (no render viewed); italic character of Plex Mono, Monaspace families, Intel One Mono.
+- Licence text of iA Writer Mono, Cascadia (API NOASSERTION), Commit Mono (page OFL, API MIT).
+- Which font WT falls back to for U+1D400 on this PC; East Asian Width class of U+1D400 (assumed narrow); search and copy behaviour of fancy code points in WT (reasoned only).
+- Whether the portable WT may load a font from its own folder.
