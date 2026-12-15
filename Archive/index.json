@@ -3,6 +3,25 @@
   "about": "The VRG Artifact Archive: every one-shot interactive HTML page Claude made (published claude.ai artifacts and local one-off pages). Edit here or use node Archive/archive.js add; then node Archive/archive.js build. files/<id>.html = the saved copy; url = the live artifact; localPath = a page kept where it is.",
   "items": [
     {
+      "id": "metrel-mi-3102-bt-kalauz",
+      "title": "Metrel MI 3102 BT kalauz",
+      "created": "2026-12-15",
+      "updated": "2026-12-15",
+      "lang": "hu",
+      "vrg": true,
+      "group": "VRG core",
+      "kind": "study",
+      "summary": "Buyer's guide for the Metrel MI 3102 BT EurotestXE installation tester: functions and ranges, the measuring order, accessories with HUF prices, where to buy in Hungary, the Metrel family, a filterable comparison with Sonel, Fluke, Megger, Kyoritsu and others, and the two-person measurement-point workflow for the Sketcher.",
+      "purpose": "Choose a multifunction tester for érintésvédelmi / szabványossági measurements and plan the Sketcher Mérés front.",
+      "context": [
+        "the Founder asked for a phone-friendly (iPhone 15) research artifact on 2026-12-15",
+        "the Metrel XD floor-plan idea recorded in docs/sketcher/MERES-IDEA.md"
+      ],
+      "tags": [],
+      "file": "files/metrel-mi-3102-bt-kalauz.html",
+      "url": "https://claude.ai/artifact/RqcGpMtMyEDTdJaWKS83jZ"
+    },
+    {
       "id": "planner-2-0-status",
       "title": "Planner 2.0 status",
       "created": "2026-12-11",
@@ -20,6 +39,25 @@
       "tags": [],
       "file": "files/planner-2-0-status.html",
       "url": "https://claude.ai/artifact/CH8Czvsm4vC3JALtCrQ1Jj"
+    },
+    {
+      "id": "kezjel-labor-bemutato",
+      "title": "Kézjel labor (bemutató)",
+      "created": "2026-12-10",
+      "updated": "2026-12-10",
+      "lang": "hu",
+      "vrg": true,
+      "group": "VRG Mobile",
+      "kind": "tool",
+      "summary": "The camera hand-gesture controller's lab in demo mode: a synthetic hand plays every gesture through the Kézjel engine; border lamp, pose icons, 3D hand overlay, hand from above, simulated PC screen.",
+      "purpose": "Show the Founder the feedback language of WP M76 before the phone build; the live camera version is Mobile/web/kezjel on GitHub Pages.",
+      "context": [
+        "WP M76 K1 built in a cloud session",
+        "claude.ai artifacts cannot open the camera, so this preview is demo-only"
+      ],
+      "tags": [],
+      "file": "files/kezjel-labor-bemutato.html",
+      "url": "https://claude.ai/artifact/TUYmbygV4pD173mN37ujD5"
     },
     {
       "id": "planner-god-s-view",
@@ -58,25 +96,6 @@
       "tags": [],
       "file": "files/vrg-utravalo.html",
       "url": "https://claude.ai/artifact/7YPiydyHB3W2MqkwdkQegQ"
-    },
-    {
-      "id": "kezjel-labor-bemutato",
-      "title": "Kézjel labor (bemutató)",
-      "created": "2026-12-10",
-      "updated": "2026-12-10",
-      "lang": "hu",
-      "vrg": true,
-      "group": "VRG Mobile",
-      "kind": "tool",
-      "summary": "The camera hand-gesture controller's lab in demo mode: a synthetic hand plays every gesture through the Kézjel engine; border lamp, pose icons, 3D hand overlay, hand from above, simulated PC screen.",
-      "purpose": "Show the Founder the feedback language of WP M76 before the phone build; the live camera version is Mobile/web/kezjel on GitHub Pages.",
-      "context": [
-        "WP M76 K1 built in a cloud session",
-        "claude.ai artifacts cannot open the camera, so this preview is demo-only"
-      ],
-      "tags": [],
-      "file": "files/kezjel-labor-bemutato.html",
-      "url": "https://claude.ai/artifact/TUYmbygV4pD173mN37ujD5"
     },
     {
       "id": "matter-hub-placement",

@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Metrel MI 3102 BT kalauz</title>
+<meta name="claude:search" content="Magyar nyelvű vásárlói kalauz egy multifunkciós érintésvédelmi műszerhez (Metrel MI 3102 BT EurotestXE): mérési funkciók, méréstartományok, tartozékok rendelési kóddal és forintárral, hol vehető, a Metrel család és a konkurens márkák (Fluke, Megger, Sonel, Kyoritsu és mások) összevetése szűrhető táblában, végül egy kétfős, telefonos mérésipont-jelölési munkamenet terve. Telefonra méretezett műszaki infografika.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1317);--ink:light-dark(#15191d,#e9edf0);--mute:light-dark(#59626b,#9aa6b0);
+--panel:light-dark(#f1f4f6,#182027);--line:light-dark(#d9dfe4,#2a343d);
+--red:light-dark(#cf1f2b,#ff5a62);--blue:light-dark(#1b5cbf,#6aa3ff);--pe:light-dark(#2a9443,#5cd27a);--ye:#f2c200;--brown:light-dark(#7a4a24,#c38b5a);
+--dev:light-dark(#2b3036,#232a31);--screen:#cfe3c4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;line-height:1.05;margin:0 0 .4em;font-weight:700}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(28px,4.4vw,40px)}h3{font-size:22px;font-weight:600}
+p{margin:0 0 .8em;max-width:70ch}a{color:var(--blue)}small,.mute{color:var(--mute)}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:1240px;margin:0 auto}
+.alt{background:var(--panel)}
+.stripe{height:10px;background:repeating-linear-gradient(135deg,var(--ye) 0 14px,var(--pe) 14px 28px)}
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center;padding-top:max(28px,env(safe-area-inset-top,0px))}
+.hero svg{width:100%;height:auto;display:block}
+.lead{font-size:18px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0 6px}
+.kpi{border-left:4px solid var(--red);padding:6px 10px;background:var(--panel)}
+.kpi b{display:block;font:700 28px/1.05 "Barlow Condensed",sans-serif}
+.kpi span{font-size:14px;color:var(--mute)}
+.verdict{background:var(--red);color:#fff;padding:14px 16px;margin-top:14px}
+.verdict b{font-weight:600}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.hero .pic{order:-1;max-width:420px;margin:0 auto;width:100%}}
+/* nav */
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+nav .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;scrollbar-width:none}
+nav a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 12px;text-decoration:none;color:var(--ink);font-weight:600;font-size:15px;border-bottom:3px solid transparent}
+nav a:hover,nav a:focus-visible{border-color:var(--red)}
+/* functions grid */
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px;margin-top:18px}
+.fn{background:var(--bg);border:1px solid var(--line);padding:14px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 12px;align-items:start}
+.fn svg{width:44px;height:44px;grid-row:span 3}
+.fn h3{margin:0;font-size:20px}
+.fn .r{font-weight:600}
+.fn .s{font-size:14px;color:var(--mute)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 7px;border-radius:3px;background:var(--ye);color:#1a1a1a;margin-left:6px;vertical-align:2px}
+/* steps */
+.seqs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px;margin-top:10px}
+.seq h3{font-size:19px;margin-bottom:8px}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chain i{font-style:normal;background:var(--dev);color:#fff;padding:6px 10px;font-weight:600;font-size:15px}
+.chain i+i::before{content:"";}
+.chain em{font-style:normal;color:var(--mute)}
+.flow{list-style:none;padding:0;margin:16px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;counter-reset:s}
+.flow li{counter-increment:s;background:var(--bg);border-top:4px solid var(--blue);padding:10px 12px}
+.flow li::before{content:counter(s);font:700 26px/1 "Barlow Condensed",sans-serif;color:var(--blue);display:block;margin-bottom:4px}
+.flow b{display:block}
+.flow span{font-size:14px;color:var(--mute)}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;background:var(--panel)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.tw{overflow-x:auto;margin-top:10px;-webkit-overflow-scrolling:touch}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}.stack td.n{white-space:normal}}
+/* two columns */
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:clamp(16px,3vw,36px)}
+ul.kit{padding-left:18px;margin:6px 0}
+ul.kit li{margin:3px 0}
+/* bars */
+.bars{display:grid;gap:10px;margin-top:14px}
+.bar{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:10px;align-items:center}
+.bar .t{font-weight:600;font-size:15px;line-height:1.2}
+.bar .t small{display:block;font-weight:400}
+.bar .track{background:var(--panel);height:30px;position:relative}
+.bar .fill{height:100%;background:var(--blue);display:flex;align-items:center;justify-content:flex-end;padding-right:6px;color:#fff;font-weight:600;font-size:14px;white-space:nowrap;min-width:fit-content}
+.bar.hi .fill{background:var(--red)}
+.bar.est .fill{background:repeating-linear-gradient(135deg,var(--blue) 0 8px,color-mix(in srgb,var(--blue) 70%,#fff) 8px 16px)}
+@media(max-width:560px){.bar{grid-template-columns:minmax(0,1fr)}}
+.rate{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:12px}
+label{font-size:14px;color:var(--mute);display:grid;gap:3px}
+input[type=number]{font:16px Barlow,sans-serif;width:7.5em;min-height:44px;padding:6px 8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+/* shops */
+.shops{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px;margin-top:14px}
+.shop{background:var(--bg);border:1px solid var(--line);padding:14px}
+.shop.top{border:2px solid var(--red)}
+.shop h3{font-size:20px;margin-bottom:2px}
+.shop .p{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:6px 0}
+.shop a{display:inline-flex;align-items:center;min-height:44px}
+/* matrix */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.filters button{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;border-radius:22px}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mx td,.mx th{text-align:center;white-space:nowrap}
+.mx td:first-child,.mx th:first-child{text-align:left;white-space:normal;min-width:9em}
+.mx tr.dim{opacity:.3}
+.y{color:var(--pe);font-weight:700}.no{color:var(--mute)}.q{color:var(--ye);font-weight:700}
+.mx .ref td{background:color-mix(in srgb,var(--red) 10%,transparent)}
+.legend{font-size:14px;color:var(--mute);margin-top:8px}
+/* workflow */
+.wf svg{width:100%;height:auto;display:block;margin-top:10px}
+.gap{border-left:4px solid var(--pe);padding:4px 0 4px 14px;margin-top:14px}
+footer{font-size:14px}
+footer ol{padding-left:20px}
+footer li{margin:4px 0;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="stripe"></div>
+<header class="band">
+ <div class="in hero">
+  <div>
+   <p class="mute" style="margin:0 0 6px">Vásárlói kalauz · érintésvédelmi és szabványossági mérésekhez · 2026. december 15.</p>
+   <h1>Metrel MI 3102 BT EurotestXE: a teljes készlet egy műszerben, itthon raktárról</h1>
+   <p class="lead">Ez egy gombos kezelésű multifunkciós műszer, és minden MSZ EN 61557 szerinti mérést elvégez, amire érintésvédelmi és szabványossági felülvizsgálatnál szükség van. Kezeli a B és B+ típusú áram-védőkapcsolókat (ÁVK, RCD), hurokimpedanciát mér az ÁVK kioldása nélkül, és IT rendszereket is vizsgál. Érintőképernyője és mérési fastruktúrája nincs, ezek a drágább XC és XD modellek tudásai.</p>
+   <div class="kpis">
+    <div class="kpi"><b>406 800 Ft</b><span>nettó, a meter.hu-n, raktáron</span></div>
+    <div class="kpi"><b>50–1000 V</b><span>szigetelésvizsgáló feszültség</span></div>
+    <div class="kpi"><b>AC·A·F·B·B+</b><span>ÁVK-típusok, automatikus sorozattal</span></div>
+    <div class="kpi"><b>1,3 kg</b><span>CAT IV 300 V / CAT III 600 V</span></div>
+   </div>
+   <div class="verdict"><b>Ajánlás:</b> MI 3102 BT magyar készlet, S 2027 földelésmérő készlet és A 1018 lakatfogó. Ez összesen kb. <b>600 300 Ft + áfa</b>, kalibrálással kb. 627 600 Ft + áfa. A földelésmérő készlet nincs benne a magyar alapkészletben.</div>
+  </div>
+  <div class="pic" aria-label="A műszer rajza a három mérővezetékkel">
+   <svg viewBox="0 0 420 400" role="img" aria-labelledby="ht"><title id="ht">Multifunkciós érintésvédelmi műszer barna, kék és zöld-sárga mérővezetékkel</title>
+    <ellipse cx="200" cy="372" rx="170" ry="16" fill="#000" opacity=".12"/>
+    <path d="M86 300 C40 330 30 360 70 380" stroke="var(--brown)" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M200 312 C200 350 220 370 250 386" stroke="var(--blue)" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M300 300 C350 320 380 350 360 384" stroke="var(--pe)" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="16 10"/>
+    <path d="M300 300 C350 320 380 350 360 384" stroke="var(--ye)" stroke-width="7" fill="none" stroke-linecap="round" stroke-dasharray="10 16" stroke-dashoffset="-16"/>
+    <rect x="58" y="34" width="290" height="290" rx="34" fill="var(--dev)"/>
+    <path d="M58 200 h290 v90 a34 34 0 0 1 -34 34 h-222 a34 34 0 0 1 -34 -34z" fill="#000" opacity=".18"/>
+    <rect x="62" y="38" width="282" height="12" rx="6" fill="#fff" opacity=".10"/>
+    <rect x="86" y="62" width="234" height="122" rx="6" fill="#1d2329"/>
+    <rect x="94" y="70" width="218" height="106" rx="3" fill="var(--screen)"/>
+    <text x="104" y="92" font-family="Barlow Condensed,sans-serif" font-size="15" fill="#2a3a24">Zs (rcd)   TN</text>
+    <text x="104" y="140" font-family="Barlow Condensed,sans-serif" font-size="46" font-weight="700" fill="#16220f">0.41 Ω</text>
+    <text x="104" y="164" font-family="Barlow Condensed,sans-serif" font-size="14" fill="#2a3a24">Isc 561 A · Ulpe 231 V · ✓</text>
+    <g fill="#3a424a">
+     <rect x="88" y="206" width="52" height="30" rx="6"/><rect x="150" y="206" width="52" height="30" rx="6"/><rect x="212" y="206" width="52" height="30" rx="6"/><rect x="274" y="206" width="48" height="30" rx="6"/>
+    </g>
+    <circle cx="205" cy="276" r="30" fill="#3a424a"/><circle cx="205" cy="276" r="14" fill="var(--red)"/>
+    <text x="205" y="281" text-anchor="middle" font-family="Barlow,sans-serif" font-size="12" font-weight="600" fill="#fff">TEST</text>
+    <rect x="96" y="262" width="56" height="28" rx="6" fill="#3a424a"/><rect x="258" y="262" width="56" height="28" rx="6" fill="#3a424a"/>
+    <text x="203" y="56" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-size="13" fill="#c9d1d8" letter-spacing=".5">MI 3102 BT</text>
+    <circle cx="86" cy="300" r="9" fill="var(--brown)"/><circle cx="200" cy="312" r="9" fill="var(--blue)"/><circle cx="300" cy="300" r="9" fill="var(--pe)"/>
+    <text x="24" y="390" font-family="Barlow,sans-serif" font-size="14" fill="var(--mute)">L</text>
+    <text x="226" y="398" font-family="Barlow,sans-serif" font-size="14" fill="var(--mute)">N</text>
+    <text x="378" y="372" font-family="Barlow,sans-serif" font-size="14" fill="var(--mute)">PE</text>
+   </svg>
+  </div>
+ </div>
+</header>
+
+<nav aria-label="Szakaszok"><div class="scroll">
+ <a href="#funkciok">Funkciók</a><a href="#menet">Mérési menet</a><a href="#tartozekok">Tartozékok</a><a href="#hol">Hol vehető</a><a href="#csalad">Metrel család</a><a href="#marka">Más márkák</a><a href="#ketfos">Kétfős mérés</a><a href="#forras">Források</a>
+</div></nav>
+
+<section class="band" id="funkciok">
+ <div class="in">
+  <h2>Mit mér? Tizenkét funkció, a 61557-es szabvány minden részére jut egy</h2>
+  <p>A <span class="tag">opció</span> jelű funkciókhoz külön tartozék kell. A tartományokat és pontosságokat a magyar adatlap (2025. 11. 26.) és a gyártói ismertető adja.</p>
+  <div class="fgrid" id="fgrid"></div>
+ </div>
+</section>
+
+<section class="band alt" id="menet">
+ <div class="in">
+  <h2>Szakszerű sorrend: előbb feszültségmentesen, aztán feszültség alatt</h2>
+  <p>Az MSZ HD 60364-6 szerinti első és időszakos ellenőrzés szokásos menete. A műszer gyorsbillentyűi is erre épülnek. Az 1–3. lépés feszültségmentes állapotban megy, a többi feszültség alatt.</p>
+  <ol class="flow" id="flow"></ol>
+  <h3 style="margin-top:28px">Beépített mini automatikus sorozatok (AUTO SEQUENCE®)</h3>
+  <p>Egy gombnyomásra több mérés fut le egymás után, és a műszer mindegyiket JÓ/ROSSZ minősítéssel menti a tárolt biztosító- és ÁVK-táblázatok alapján.</p>
+  <div class="seqs" id="seqs"></div>
+ </div>
+</section>
+
+<section class="band" id="tartozekok">
+ <div class="in">
+  <h2>Tartozékok: földelésmérő készlet nélkül érkezik</h2>
+  <div class="two">
+   <div>
+    <h3>Magyar alapkészlet („HU set”)</h3>
+    <ul class="kit">
+     <li>Eurotest XE műszer</li>
+     <li>Dugvillás (Schuko) távvezérlő, 1,5 m</li>
+     <li>Mérővezeték, 3 × 1,5 m</li>
+     <li>Hálózati adapter/töltő és 6 db NiMH AA akku</li>
+     <li>3 tapintócsúcs és 3 krokodilcsipesz (kék, fekete, zöld)</li>
+     <li>RS232–PS/2 kábel és USB-kábel</li>
+     <li>Nyakszíj és puha hordtáska</li>
+     <li>Rövid magyar/angol útmutató, gyári végbemérési jegyzőkönyv</li>
+     <li>EuroLink PRO PC-szoftver (regisztráció után ingyen letölthető)</li>
+    </ul>
+    <p class="mute">A gyári nemzetközi készletben van egy 20 m-es, 3 vezetékes földelésmérő készlet is, a magyarban nincs („Földelésmérő készletet nem tartalmaz!”).</p>
+   </div>
+   <div>
+    <h3>Választható tartozékok</h3>
+    <div class="tw"><table class="stack" id="acc"><thead><tr><th>Kód</th><th>Mire való</th><th class="n">Nettó Ft</th></tr></thead><tbody></tbody></table></div>
+    <p class="mute" style="margin-top:8px">A forintárak a meter.hu oldaláról valók (2026. 12. 15.), az ár nélküli sorok kódjai a gyártó 2018-as ismertetőjéből. A meter.hu tartozéklistája több műszerre közös, ezért rendelés előtt kérdezz rá, melyik illik az MI 3102 BT-hez.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band alt" id="hol">
+ <div class="in">
+  <h2>Hol vehető? Itthon a C+D Automatika (meter.hu) adja a legjobb árat</h2>
+  <p>Hivatalos magyar Metrel-leányvállalat nincs: a gyártó Szlovéniában, Németországban és az Egyesült Királyságban van jelen. A meter.hu magyar adatlapot és kalibrálást is kínál, de a „hivatalos képviselő” megnevezést az oldalon nem találtam. A magyar ár jóval az uniós boltok alatt van, ezért ajánlatkéréskor érdemes rákérdezni, hogy friss-e.</p>
+  <div class="shops" id="shops"></div>
+  <h3 style="margin-top:28px">Árak egy skálán (nettó, forintra átszámítva)</h3>
+  <div class="rate">
+   <label for="eur">1 € = ? Ft<input id="eur" type="number" inputmode="decimal" min="200" max="600" step="1" value="390"></label>
+   <label for="gbp">1 £ = ? Ft<input id="gbp" type="number" inputmode="decimal" min="200" max="700" step="1" value="455"></label>
+   <label for="usd">1 $ = ? Ft<input id="usd" type="number" inputmode="decimal" min="150" max="600" step="1" value="335"></label>
+   <span class="mute" style="font-size:14px">A beírt árfolyam ebben a böngészőben megmarad.</span>
+  </div>
+  <div class="bars" id="pbars"></div>
+  <p class="legend">Csíkos sáv: bruttó árból vagy használtpiaci hirdetésből számolt érték, csak tájékoztató.</p>
+ </div>
+</section>
+
+<section class="band" id="csalad">
+ <div class="in">
+  <h2>A Metrel család: az XE a gombos csúcsmodell, fölötte jön az érintőképernyő</h2>
+  <p>Az XC (MI 3152) és az XD (MI 3155) 4,3 hüvelykes érintőképernyőt, mérési fastruktúrát (Memory Organizer) és programozható méréssorozatokat ad. 2026-ban két új belépő modell is megjelent a magyar kínálatban: az MI 3107 EASI Touch és az MI 3136 COMBO XC. Ezek részletes adatait nem ellenőriztem.</p>
+  <div class="bars" id="fam"></div>
+  <p class="legend">Kék: magyar nettó ár (meter.hu). Csíkos: német vagy brit bolti ár, a fenti árfolyamon számolva.</p>
+ </div>
+</section>
+
+<section class="band alt" id="marka">
+ <div class="in">
+  <h2>Más márkák: a Sonel MPI-540 és a Fluke 1664 FC a valódi vetélytárs</h2>
+  <p>Mindegyik csúcsmodell 1000 V-os szigetelésvizsgálót, 200 mA-es folytonosságmérést és kioldásmentes hurokmérést ad. A különbség az ÁVK-típusokban, a földelésmérési módszerekben, a kijelzőben és a telefonos kapcsolatban van. Koppints egy szűrőre: a táblázat elhalványítja a modelleket, amelyek nem tudják.</p>
+  <div class="filters" id="flt"></div>
+  <div class="tw"><table class="mx" id="mx"></table></div>
+  <p class="legend"><span class="y">●</span> tudja · <span class="no">–</span> nem tudja vagy nincs · <span class="q">?</span> nem sikerült ellenőrizni. A Gossen, HT, Chauvin Arnoux, Beha és Benning sorok forrásai hiányosak. Vásárlás előtt nézd meg a gyártói adatlapot.</p>
+  <div class="two" style="margin-top:18px" id="notes"></div>
+ </div>
+</section>
+
+<section class="band" id="ketfos">
+ <div class="in wf">
+  <h2>Kétfős mérés: a Metrel fát épít, a VRG Sketcher tervrajzra tűzi a pontot</h2>
+  <p>Az XD és az XC a méréseket hierarchiába rendezi: objektum, elosztó, áramkör, csatlakozás. Tervrajzra vagy fotóra tűzést nem találtam se a kézikönyvekben, se a termékoldalakon. A fához csatolt fájlt a műszer meg sem tudja nyitni („Operation with attachments is not supported in the instrument”). Ezt a rést tölti ki a saját alkalmazás.</p>
+  <svg viewBox="0 0 1000 380" role="img" aria-labelledby="wt"><title id="wt">Kétfős mérési munkamenet: A mér a műszerrel, B a telefonon a tervrajzra jelöli a pontot és az eredményt, a végén mérési jegyzőkönyv készül</title>
+   <rect x="10" y="20" width="280" height="300" rx="14" fill="var(--panel)"/>
+   <text x="30" y="56" font-family="Barlow Condensed,sans-serif" font-size="26" font-weight="700" fill="var(--ink)">A · a műszeres</text>
+   <rect x="40" y="80" width="110" height="130" rx="14" fill="var(--dev)"/><rect x="52" y="94" width="86" height="50" rx="3" fill="var(--screen)"/>
+   <text x="95" y="126" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-size="22" font-weight="700" fill="#16220f">0.41 Ω</text>
+   <circle cx="95" cy="180" r="14" fill="var(--red)"/>
+   <text x="170" y="110" font-family="Barlow,sans-serif" font-size="16" fill="var(--ink)">mér a ponton</text>
+   <text x="170" y="134" font-family="Barlow,sans-serif" font-size="16" fill="var(--ink)">bemondja:</text>
+   <text x="170" y="158" font-family="Barlow,sans-serif" font-size="16" font-weight="600" fill="var(--red)">„K3, Zs 0,41”</text>
+   <text x="30" y="250" font-family="Barlow,sans-serif" font-size="15" fill="var(--mute)">műszer memóriája:</text>
+   <text x="30" y="272" font-family="Barlow,sans-serif" font-size="15" fill="var(--mute)">sorszám + időbélyeg</text>
+   <text x="30" y="298" font-family="Barlow,sans-serif" font-size="15" fill="var(--mute)">(Bluetooth-letöltés utólag)</text>
+   <path d="M290 150 H360" stroke="var(--red)" stroke-width="4" marker-end="url(#ar)"/>
+   <text x="296" y="138" font-family="Barlow,sans-serif" font-size="14" fill="var(--mute)">hang</text>
+   <path d="M290 280 C330 280 330 330 380 340 H640" stroke="var(--blue)" stroke-width="3" stroke-dasharray="8 6" fill="none" marker-end="url(#ab)"/>
+   <text x="420" y="330" font-family="Barlow,sans-serif" font-size="14" fill="var(--blue)">BT-export → párosítás sorrend és idő szerint</text>
+   <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--red)"/></marker><marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--blue)"/></marker><marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--pe)"/></marker></defs>
+   <rect x="365" y="20" width="300" height="300" rx="14" fill="var(--panel)"/>
+   <text x="385" y="56" font-family="Barlow Condensed,sans-serif" font-size="26" font-weight="700" fill="var(--ink)">B · a telefonos</text>
+   <rect x="400" y="72" width="140" height="232" rx="20" fill="var(--dev)"/><rect x="410" y="86" width="120" height="204" rx="8" fill="var(--bg)"/>
+   <g stroke="var(--mute)" stroke-width="2" fill="none"><rect x="420" y="100" width="100" height="80"/><path d="M470 100 V180 M420 140 H470"/><rect x="420" y="180" width="100" height="70"/></g>
+   <circle cx="440" cy="120" r="7" fill="var(--pe)"/><circle cx="500" cy="125" r="7" fill="var(--pe)"/><circle cx="455" cy="160" r="7" fill="var(--red)"/><circle cx="440" cy="215" r="7" fill="var(--pe)"/><circle cx="505" cy="230" r="7" fill="none" stroke="var(--ye)" stroke-width="3"/>
+   <rect x="418" y="258" width="104" height="24" rx="4" fill="var(--red)"/><text x="470" y="275" text-anchor="middle" font-family="Barlow,sans-serif" font-size="13" font-weight="600" fill="#fff">K3 · Zs 0,41 Ω ✓</text>
+   <text x="552" y="110" font-family="Barlow,sans-serif" font-size="15" fill="var(--ink)">pont a</text>
+   <text x="552" y="130" font-family="Barlow,sans-serif" font-size="15" fill="var(--ink)">rajzon</text>
+   <text x="552" y="168" font-family="Barlow,sans-serif" font-size="15" fill="var(--ink)">érték,</text>
+   <text x="552" y="188" font-family="Barlow,sans-serif" font-size="15" fill="var(--ink)">határérték,</text>
+   <text x="552" y="208" font-family="Barlow,sans-serif" font-size="15" fill="var(--ink)">minősítés</text>
+   <text x="552" y="246" font-family="Barlow,sans-serif" font-size="15" fill="var(--mute)">○ = még</text>
+   <text x="552" y="266" font-family="Barlow,sans-serif" font-size="15" fill="var(--mute)">nincs mérve</text>
+   <path d="M665 170 H735" stroke="var(--pe)" stroke-width="4" marker-end="url(#ag)"/>
+   <rect x="740" y="20" width="250" height="300" rx="14" fill="var(--panel)"/>
+   <text x="760" y="56" font-family="Barlow Condensed,sans-serif" font-size="26" font-weight="700" fill="var(--ink)">Jegyzőkönyv</text>
+   <rect x="770" y="76" width="190" height="226" fill="var(--bg)" stroke="var(--line)"/>
+   <g stroke="var(--mute)" stroke-width="1.5"><rect x="784" y="90" width="80" height="60" fill="none"/><path d="M784 170 H946 M784 190 H946 M784 210 H946 M784 230 H946 M784 250 H946 M784 270 H946"/></g>
+   <circle cx="800" cy="105" r="4" fill="var(--pe)"/><circle cx="840" cy="130" r="4" fill="var(--red)"/>
+   <text x="874" y="104" font-family="Barlow,sans-serif" font-size="13" fill="var(--ink)">tervrajz</text>
+   <text x="874" y="122" font-family="Barlow,sans-serif" font-size="13" fill="var(--ink)">színezve</text>
+   <text x="874" y="140" font-family="Barlow,sans-serif" font-size="13" fill="var(--ink)">minősítés</text>
+   <text x="784" y="292" font-family="Barlow,sans-serif" font-size="13" fill="var(--mute)">MSZ HD 60364-6 tábla</text>
+  </svg>
+  <div class="two" style="margin-top:14px">
+   <div>
+    <h3>Mit tud a Metrel, és mit tenne hozzá a Sketcher</h3>
+    <div class="tw"><table class="stack" id="cmp"><thead><tr><th>Képesség</th><th>Metrel XC/XD + aMESM</th><th>VRG Sketcher „Mérés” nézet</th></tr></thead><tbody></tbody></table></div>
+   </div>
+   <div>
+    <h3>A terv a VRG tárolóban</h3>
+    <p>Az ötlet a <code>docs/sketcher/MERES-IDEA.md</code> fájlban van. Új „Mérés” nézet a Sketcherben, saját kapcsolóval. Minden mérés önálló rekord (fajta, érték, határérték, minősítés), a ponthoz, szobához, áramkörhöz vagy elosztóhoz kötés utólag is jöhet. A „Nyitott szálak” lista mutatja a még nem mért pontokat és a határérték fölötti eredményeket.</p>
+    <p class="gap"><b>Nyitott kérdések:</b> (1) csak beírás vagy diktálás legyen, vagy jöjjön import is a műszerből (EuroLink vagy ES Manager export)? (2) Melyik jegyzőkönyv-formátum a cél? (3) A két telefon élőben szerkessze ugyanazt a felmérést, vagy utólag fésüljük össze?</p>
+    <p class="mute">Az MI 3102 BT-nek nincs fastruktúrája: a méréseket sorszámmal tárolja, és EuroLink PRO-val vagy az A 1431-es EuroLink Android-appal tölthetők le. Ehhez a műszerhez a telefonos pontjelölés adja a helyet.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<footer class="band alt" id="forras">
+ <div class="in">
+  <h2>Források</h2>
+  <p>Gyűjtve 2026. december 15-én. Ahol egy adat csak keresőösszefoglalóból jött, a táblázat <span class="q">?</span> jellel jelöli.</p>
+  <ol id="src"></ol>
+ </div>
+</footer>
+<div class="stripe"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ft=n=>Math.round(n).toLocaleString('hu-HU').replace(/ /g,' ')+' Ft';
+const ic={
+ ins:'<rect x="6" y="14" width="32" height="16" rx="3" fill="none" stroke="var(--blue)" stroke-width="3"/><path d="M14 22h16" stroke="var(--red)" stroke-width="3"/><text x="22" y="42" text-anchor="middle" font-size="9" fill="var(--mute)">MΩ</text>',
+ cont:'<path d="M4 22h10l4-8 8 16 4-8h10" fill="none" stroke="var(--pe)" stroke-width="3"/>',
+ loop:'<circle cx="22" cy="22" r="14" fill="none" stroke="var(--brown)" stroke-width="3"/><path d="M22 8l5 4-5 4" fill="none" stroke="var(--brown)" stroke-width="3"/>',
+ rcd:'<rect x="10" y="6" width="24" height="32" rx="3" fill="none" stroke="var(--ink)" stroke-width="3"/><rect x="17" y="12" width="10" height="9" fill="var(--ye)"/><text x="22" y="34" text-anchor="middle" font-size="9" font-weight="700" fill="var(--ink)">T</text>',
+ earth:'<path d="M22 4v20M8 24h28M13 30h18M18 36h8" stroke="var(--pe)" stroke-width="3"/>',
+ rho:'<path d="M4 30q9-10 18 0t18 0" fill="none" stroke="var(--brown)" stroke-width="3"/><path d="M10 8v16M22 8v16M34 8v16" stroke="var(--mute)" stroke-width="3"/>',
+ volt:'<path d="M4 22q5-14 9 0t9 0 9 0 9 0" fill="none" stroke="var(--blue)" stroke-width="3"/>',
+ rot:'<path d="M22 6a16 16 0 1 1-14 8" fill="none" stroke="var(--ink)" stroke-width="3"/><path d="M4 8l4 6 6-3" fill="none" stroke="var(--ink)" stroke-width="3"/><text x="22" y="27" text-anchor="middle" font-size="10" font-weight="700" fill="var(--red)">L123</text>',
+ pow:'<path d="M6 36V26M14 36V14M22 36V20M30 36V8M38 36V28" stroke="var(--red)" stroke-width="4"/>',
+ clamp:'<path d="M12 30a12 12 0 1 1 20 0" fill="none" stroke="var(--ye)" stroke-width="5"/><path d="M22 10v28" stroke="var(--brown)" stroke-width="3"/>',
+ it:'<path d="M6 10h32M6 18h32" stroke="var(--brown)" stroke-width="3"/><rect x="14" y="24" width="16" height="12" fill="none" stroke="var(--blue)" stroke-width="3"/><text x="22" y="33" text-anchor="middle" font-size="8" font-weight="700" fill="var(--blue)">IMD</text>',
+ lux:'<circle cx="22" cy="18" r="8" fill="var(--ye)"/><path d="M22 2v5M22 29v5M6 18h5M33 18h5M11 7l3 3M30 26l3 3M33 7l-3 3M14 26l-3 3" stroke="var(--ye)" stroke-width="3"/>'
+};
+const F=[
+ ['ins','Szigetelési ellenállás','50 / 100 / 250 / 500 / 1000 V DC','0–999 MΩ, ±(5 % + 3 digit) 20 MΩ-ig'],
+ ['cont','Folytonosság (R_PE)','200 mA, automatikus polaritásváltással · 7 mA','0,00–1999 Ω, ±(3 % + 3 digit) 20 Ω-ig. A 7 mA-es mérés nem oldja ki az ÁVK-t'],
+ ['loop','Vonal- és hurokimpedancia','Z_LN, Z_LPE, zárlati áram','0,00–9,99 kΩ. Trip Lock: hurokmérés ÁVK-kioldás nélkül. Biztosítótáblázattal minősít'],
+ ['rcd','ÁVK (RCD) vizsgálat','AC · A · F · B · B+ · általános és szelektív','t_Δ ±1 ms 40 ms-ig, rámpa 0,2–2,2 × I_ΔN, U_c 0–99,9 V, automatikus ÁVK-teszt'],
+ ['earth','Földelési ellenállás','3 vezetékes és 2 lakatfogós módszer','3 vezetékes: ±(5 % + 5 digit). 2 lakatfogós: ±10–30 %','opció'],
+ ['rho','Fajlagos talajellenállás','Ro-adapterrel (A 1199)','100 Ωm – 99,9 kΩm','opció'],
+ ['volt','Feszültség és frekvencia','TRMS, mindhárom feszültség folyamatosan','0–550 V ±(2 % + 2 digit), frekvencia ±(0,2 % + 1 digit)'],
+ ['rot','Fázissorrend','háromfázisú forgásirány','háromfázisú adapterrel kényelmes (A 1110 / A 1111)'],
+ ['pow','Teljesítmény, felharmonikusok','P, S, Q, THD','a gyártói ismertető szerint'],
+ ['clamp','Áram és szivárgó áram','TRMS lakatfogóval','A 1018 / A 1019: 0,0 mA – 19,99 A. A 1391 AC/DC: 40 A','opció'],
+ ['it','IT rendszer: ISFL és IMD','első hibaáram, szigetelésfigyelő teszt','I_SFL 0–19,9 mA ±(5 % + 3 digit). IMD 5–640 kΩ, tájékoztató érték. Kórházi hálózatokhoz'],
+ ['lux','Megvilágítás','luxmérő szondával (A 1172 / A 1173)','B típusú szonda ±(5 % + 2 digit), 19,99 klux-ig','opció']
+];
+$('#fgrid').innerHTML=F.map(f=>`<div class="fn"><svg viewBox="0 0 44 44" aria-hidden="true">${ic[f[0]]}</svg><h3>${f[1]}${f[4]?'<span class="tag">opció</span>':''}</h3><div class="r">${f[2]}</div><div class="s">${f[3]}</div></div>`).join('');
+
+const FL=[
+ ['Szemrevételezés','feszültségmentesen, a 60364-6 szerinti ellenőrzőlista'],
+ ['Folytonosság','R_PE védővezetők, EPH, 200 mA'],
+ ['Szigetelési ellenállás','500 V / ≥1 MΩ a 230/400 V-os köröknél'],
+ ['Polaritás, feszültség','bekapcsolás után U, f a dugaljaknál'],
+ ['Hurokimpedancia, Z_s','Trip Lock az ÁVK-s körökön, I_k a biztosítóhoz'],
+ ['ÁVK','t_Δ, I_Δ, U_c, típus szerint (A, F, B)'],
+ ['Földelés','R_E 3 vezetékes vagy 2 lakatfogós módszerrel'],
+ ['Fázissorrend, működés','forgásirány, funkcionális próbák, jegyzőkönyv']
+];
+$('#flow').innerHTML=FL.map(s=>`<li><b>${s[0]}</b><span>${s[1]}</span></li>`).join('');
+const SQ=[['Auto TT',['U','Z_LN','Z_s','U_c']],['Auto TN/RCD',['U','Z_LN','Z_s','R_PE']],['Auto TN',['U','Z_LN','Z_LPE','R_PE']],['Auto IT',['U','Z_LN','I_sc','I_SFL','IMD']]];
+$('#seqs').innerHTML=SQ.map(s=>`<div class="seq"><h3>${s[0]}</h3><div class="chain">${s[1].map(x=>`<i>${x}</i>`).join('<em>→</em>')}</div></div>`).join('');
+
+const AC=[
+ ['A 1314','Dugvillás távvezérlő (a készletben benne van)',65400],
+ ['A 1401','Háromérintkezős távvezérlő',68800],
+ ['S 2026','Földelésmérő készlet, 3 vezetékes (20 m)',46000],
+ ['S 2027','Földelésmérő készlet, 3 vezetékes (50 m)',87400],
+ ['A 1018','Lakatfogó: szivárgó áram, 2 lakatfogós földelésmérés',106100],
+ ['A 1019','Lakatfogó: generátoros (2 lakatfogós földelésmérés)',88500],
+ ['A 1942','AC/DC lakatfogó, 25 mm',93900],
+ ['A 1436','Bluetooth-adapter',31900],
+ ['A 1391','AC/DC lakatfogó, 40 A / 300 A',null],
+ ['A 1110 / A 1111','Háromfázisú adapter (az 1111 kapcsolóval)',null],
+ ['A 1172 / A 1173','Luxmérő szonda, B és C típus',null],
+ ['A 1199','Ro-adapter a fajlagos talajellenálláshoz',null],
+ ['A 1201 / A 1202','Szigetelt rúd folytonosságméréshez, toldó',null],
+ ['A 1214','EASI Switch',null],
+ ['A 1456','Barna mérővezeték, 20 m',null],
+ ['A 1431','EuroLink Android-app',null],
+ ['A 1292','EuroLink PRO → PRO Plus frissítés',null],
+ ['A 1160','Gyorstöltő AA NiMH akkukhoz',null]
+];
+$('#acc tbody').innerHTML=AC.map(a=>`<tr><td><b>${a[0]}</b></td><td>${a[1]}</td><td class="n">${a[2]?ft(a[2]):'ajánlatra'}</td></tr>`).join('');
+
+const SH=[
+ {n:'meter.hu (C+D Automatika Kft.)',w:'1191 Budapest, Földváry u. 2. · +36 1 282 9896',p:'406 800 Ft + áfa',d:'Bruttó 516 636 Ft. Kalibrálva 434 100 Ft + áfa (bruttó 551 307 Ft). Raktáron. Magyar adatlap, kalibrálás.',u:'https://meter.hu/erintesvedelmi-muszerek',top:1},
+ {n:'RS Components Magyarország',w:'hu.rs-online.com',p:'forintár az oldalon',d:'Árul Metrel műszereket nettó forintáron, ezt az árat nem láttam.',u:'https://hu.rs-online.com/web/b/metrel'},
+ {n:'TME',w:'tme.eu, van magyar nyelvű oldala',p:'ajánlatra',d:'A MI3102BT+ szerepel a kínálatban.',u:'https://www.tme.com/us/en-us/details/metr-mi3102/multimeters-for-electrical-installations/metrel/mi3102bt/'},
+ {n:'eleshop.eu',w:'uniós webbolt',p:'1 515 € + áfa',d:'Keresőösszefoglalóban látott ár (2026. 12. 15.).',u:'https://eleshop.eu/metrel-mi3102bt.html'},
+ {n:'Rapid Online (UK)',w:'MESM PC- és Android-szoftverrel',p:'958 £ + áfa',d:'Brit készlet (UK dugvilla). Brexit után vám és áfa jön rá.',u:'https://rapidonline.com/metrel-mi3102bt-installation-tester-w-advanced-mesm-pc-android-s-w-65-2905'},
+ {n:'Használt (Jófogás, eBay)',w:'magánhirdetések',p:'változó',d:'Csak friss kalibrálási bizonyítvánnyal érdemes, kalibrálás itthon a meter.hu-nál. Új eBay-hirdetés: 2 049 $.',u:'https://www.jofogas.hu/magyarorszag?q=metrel'}
+];
+$('#shops').innerHTML=SH.map(s=>`<div class="shop${s.top?' top':''}"><h3>${s.n}</h3><div class="mute" style="font-size:14px">${s.w}</div><div class="p">${s.p}</div><div style="font-size:15px">${s.d}</div><a href="${s.u}" target="_blank" rel="noopener">Megnyitás ↗</a></div>`).join('');
+
+const R={eur:390,gbp:455,usd:335};
+try{const sv=JSON.parse(localStorage.getItem('mi3102-rates')||'{}');for(const k in R)if(sv[k]>0)R[k]=sv[k]}catch(e){}
+for(const k in R){const el=$('#'+k);el.value=R[k];el.addEventListener('input',()=>{const v=parseFloat(el.value);if(v>0){R[k]=v;try{localStorage.setItem('mi3102-rates',JSON.stringify(R))}catch(e){}draw()}})}
+const P=[
+ ['MI 3102 BT · meter.hu','Magyarország, nettó',406800,'huf',1],
+ ['MI 3102 BT · eleshop.eu','EU, nettó',1515,'eur'],
+ ['MI 3102 BT · Rapid','UK, nettó, MESM-mel',958,'gbp'],
+ ['MI 3102 BT · eBay','új, áfa nélkül nem egyértelmű',2049,'usd',0,1],
+ ['Fluke 1664 FC · Farnell HU','Magyarország, nettó',1055430,'huf'],
+ ['Sonel MPI-540 · El12','Lengyelország, bruttó 15 553 zł ≈ 3 000 € nettó',3000,'eur',0,1]
+];
+const FM=[
+ ['MI 3100 SE EurotestEASI','belépő, gombos',334400,'huf'],
+ ['MI 3136 EurotestCOMBO XC','2026-os modell',388500,'huf'],
+ ['MI 3102 BT EurotestXE','gombos csúcsmodell',406800,'huf',1],
+ ['MI 3107 EurotestEASI Touch','2026, érintőképernyő',461900,'huf'],
+ ['MI 3152 EurotestXC (ST)','4,3″ érintő, Bürklin DE, bruttó 2 499 € ≈ 2 100 € nettó',2100,'eur',0,1],
+ ['MI 3155 EurotestXD (ST)','4,3″ érintő, Rapid UK, nettó',2160,'gbp']
+];
+const toHuf=(v,c)=>c==='huf'?v:v*R[c];
+const bars=(el,rows)=>{const m=Math.max(...rows.map(r=>toHuf(r[2],r[3])));el.innerHTML=rows.map(r=>{const h=toHuf(r[2],r[3]);return `<div class="bar${r[4]?' hi':''}${r[5]?' est':''}"><div class="t">${esc(r[0])}<small class="mute">${esc(r[1])}</small></div><div class="track"><div class="fill" style="width:${Math.max(8,h/m*100).toFixed(1)}%">${ft(h)}</div></div></div>`}).join('')};
+const draw=()=>{bars($('#pbars'),P);bars($('#fam'),FM)};
+draw();
+
+const COLS=[['ins','Szig. max'],['b','ÁVK B'],['dc','6 mA DC / EV'],['e4','Földelés 4 pólus / lakatfogós'],['touch','Érintő-képernyő'],['app','Telefonos app'],['hu','Magyar ár látva']];
+const Y='●',N='–',Q='?';
+const M=[
+ {m:'Metrel MI 3102 BT',ins:'1 kV',b:Y,dc:'30 mA EV',e4:'2 lakatfogós',touch:N,app:'EuroLink (opció)',hu:'406 800 Ft',ref:1,
+  k:{b:1,dc:0,touch:0,app:1,hu:1,e4:1}},
+ {m:'Metrel MI 3152 XC',ins:'1 kV (H: 2,5 kV)',b:Y,dc:'EV RCD',e4:'2 lakatfogós',touch:Y,app:'aMESM',hu:N,k:{b:1,dc:1,touch:1,app:1,hu:0,e4:1}},
+ {m:'Metrel MI 3155 XD',ins:'1 kV',b:Y,dc:'EVSE-sorozat',e4:'2 lakatfogós',touch:Y,app:'aMESM',hu:N,k:{b:1,dc:1,touch:1,app:1,hu:0,e4:1}},
+ {m:'Sonel MPI-540',ins:'1 kV',b:Y,dc:'EVSE-01 (opció)',e4:'4 pólus, lakatfogós',touch:'7″',app:'csak PC / régi app',hu:Q,k:{b:1,dc:1,touch:1,app:0,hu:0,e4:1}},
+ {m:'Fluke 1664 FC',ins:'1 kV',b:Y,dc:'6 mA DC',e4:Q,touch:N,app:'Fluke Connect',hu:'1 055 430 Ft',k:{b:1,dc:1,touch:0,app:1,hu:1,e4:0}},
+ {m:'Megger MFT-X1',ins:'1 kV',b:Q,dc:'EV (1741+)',e4:'3 pólus, ART opció',touch:Q,app:'CertSuite (előfizetés)',hu:N,k:{b:0,dc:1,touch:0,app:1,hu:0,e4:1}},
+ {m:'Kyoritsu KEW 6516BT',ins:'1 kV',b:Y,dc:'EV',e4:Q,touch:N,app:'KEW Smart ?',hu:Q,k:{b:1,dc:1,touch:0,app:1,hu:0,e4:0}},
+ {m:'Gossen PROFITEST MTECH+',ins:Q,b:'B, B+',dc:'EV-szimuláció',e4:Q,touch:Q,app:N,hu:N,k:{b:1,dc:1,touch:0,app:0,hu:0,e4:0}},
+ {m:'HT MACROTESTG3',ins:Q,b:'B, B+',dc:Q,e4:Q,touch:Y,app:Q,hu:N,k:{b:1,dc:0,touch:1,app:0,hu:0,e4:0}},
+ {m:'Chauvin Arnoux C.A 6117',ins:'1 kV ?',b:Q,dc:'EVSE-készlet',e4:'3 pólus',touch:N,app:'PC (DataView)',hu:N,k:{b:0,dc:1,touch:0,app:0,hu:0,e4:0}},
+ {m:'Beha-Amprobe ProInstall-200',ins:'1 kV',b:Y,dc:Q,e4:Y,touch:N,app:'IR/PC',hu:N,k:{b:1,dc:0,touch:0,app:0,hu:0,e4:0}},
+ {m:'Benning IT 130',ins:Q,b:'B, B+',dc:Q,e4:Q,touch:N,app:'PC',hu:N,k:{b:1,dc:0,touch:0,app:0,hu:0,e4:0}}
+];
+const cell=v=>v===Y?`<span class="y">${Y}</span>`:v===N?`<span class="no">${N}</span>`:v===Q?`<span class="q">${Q}</span>`:esc(v).replace(/ \?$/,' <span class="q">?</span>');
+$('#mx').innerHTML=`<thead><tr><th>Modell</th>${COLS.map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${M.map((r,i)=>`<tr data-i="${i}"${r.ref?' class="ref"':''}><td><b>${esc(r.m)}</b></td>${COLS.map(c=>`<td>${cell(r[c[0]])}</td>`).join('')}</tr>`).join('')}</tbody>`;
+const FK=[['b','B típusú ÁVK'],['dc','EV / 6 mA DC'],['e4','Lakatfogós földelés'],['touch','Érintőképernyő'],['app','Telefonos app'],['hu','Magyar ár ismert']];
+const on=new Set();
+try{for(const k of JSON.parse(localStorage.getItem('mi3102-flt')||'[]'))on.add(k)}catch(e){}
+const fl=$('#flt');
+fl.innerHTML=FK.map(f=>`<button type="button" id="f-${f[0]}" data-k="${f[0]}" aria-pressed="${on.has(f[0])}">${f[1]}</button>`).join('');
+const apply=()=>{document.querySelectorAll('#mx tbody tr').forEach(tr=>{const r=M[tr.dataset.i];tr.classList.toggle('dim',[...on].some(k=>!r.k[k]))})};
+fl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;on.has(k)?on.delete(k):on.add(k);b.setAttribute('aria-pressed',on.has(k));try{localStorage.setItem('mi3102-flt',JSON.stringify([...on]))}catch(e){}apply()});
+apply();
+const NT=[
+ ['Sonel MPI-540','7 hüvelykes érintőképernyő, Wi-Fi és Bluetooth. Négypólusú és lakatfogós földelésmérés, fajlagos talajellenállás, PV-változat. A B+ és F típusú ÁVK nem szerepel a termékoldalon. Lengyel ár bruttó kb. 15 550 zł.'],
+ ['Fluke 1664 FC','Egyedüli igazolt magyar bolti ár (Farnell HU). 6 mA DC (RDC-DD) vizsgálat, Fluke Connect app. Kijelzője egyszerű LCD, és a forrásaim nem egyeznek abban, hogy tudja-e az F és B+ típust.'],
+ ['Megger MFT-X1','Az MFT1741+ utódja. A CertSuite app Bluetooth-on veszi át az eredményeket és bizonylatot készít belőlük, de előfizetéses és brit tanúsítványokra van szabva.'],
+ ['Kyoritsu KEW 6516BT','AC, A, F, B és EV típusú ÁVK-teszt, Bluetooth. A TME-nél elérhető. Az app neve ellentmondásos a forrásokban.']
+];
+$('#notes').innerHTML=NT.map(n=>`<div><h3>${n[0]}</h3><p>${n[1]}</p></div>`).join('');
+
+const CM=[
+ ['Rendezés','fa: objektum › elosztó › áramkör › csatlakozás','tervrajz: szoba, pont, áramkör, elosztó'],
+ ['Hely','nincs, csak a fában elfoglalt hely','a pont helye a rajzon, fotó, GPS'],
+ ['Csatolmány','PC-n vagy appban, a műszer nem nyitja meg','fotó, hangjegyzet, jegyzet a pontnál'],
+ ['Hiányzó mérés','a fában kézzel keresendő','Nyitott szálak: mérés nélküli pontok'],
+ ['Minősítés','a műszerben (biztosító- és ÁVK-táblázat)','a műszeré, ellenőrizve a kör adataival'],
+ ['Jegyzőkönyv','ES Manager (PC)','tervrajzzal, a pontok színe a minősítés']
+];
+$('#cmp tbody').innerHTML=CM.map(c=>`<tr><td><b>${c[0]}</b></td><td>${c[1]}</td><td>${c[2]}</td></tr>`).join('');
+
+const S=[
+ ['Metrel MI 3102 BT termékoldal','https://www.metrel.si/en/shop/EIS/multifunctional-testers/mi-3102-bt.html'],
+ ['MI 3102 BT magyar adatlap, C+D Automatika, 2025. 11. 26.','https://meter.hu/ocs_files/1/540_MI_3102_Eurotest_XE_BT_HUN_2025.11.26.pdf'],
+ ['meter.hu, érintésvédelmi műszerek (árak, tartozékok)','https://meter.hu/erintesvedelmi-muszerek'],
+ ['MI 3102 BT ismertető 2018 (tartományok, rendelési kódok)','https://cdn.shopify.com/s/files/1/0562/0924/4337/files/Single_MI3102BT_EurotestXE_UK_2018.pdf'],
+ ['MI 3102H BT (2,5 kV-os változat)','https://www.metrel.si/en/shop/EIS/multifunctional-testers/mi-3102h-bt.html'],
+ ['MI 3152 EurotestXC','https://metrel.si/en/shop/EIS/multifunctional-testers/mi-3152.html'],
+ ['MI 3155 EurotestXD','https://www.metrel.si/en/shop/EIS/multifunctional-testers/mi-3155-eurotestxd.html'],
+ ['MI 3152 XC kézikönyv v1.12.19 (Memory Organizer, csatolmányok)','https://www.metrel.si/assets/Metrel/Navodila_instrumentov/Instruments/MI_3152_EurotestXC/Ang/MI_3152_EurotestXC,_MI_3152H_EurotestXC_2,5_kV_ANG_Ver_1.12.19_20752411.pdf'],
+ ['aMESM tippek (Basic és Pro)','https://metrel.si/support/confluence/mpd/en/applications-and-tips/amesm/amesm-tips'],
+ ['Metrel cégstruktúra','https://www.metrel.si/en/content/about-en/company-structure.html'],
+ ['RS Magyarország, Metrel','https://hu.rs-online.com/web/b/metrel'],
+ ['eleshop.eu MI 3102 BT','https://eleshop.eu/metrel-mi3102bt.html'],
+ ['Rapid Online MI3102BT','https://rapidonline.com/metrel-mi3102bt-installation-tester-w-advanced-mesm-pc-android-s-w-65-2905'],
+ ['Bürklin MI 3152 ST','https://buerklin.com/en/p/metrel/electric-installation-and-insulation-testers/mi-3152-st/27K1320'],
+ ['Fluke 1664 FC','https://www.fluke.com/en-gb/product/electrical-testing/installation-testers/fluke-1664-fc'],
+ ['Farnell HU, Fluke 1664 FC','https://hu.farnell.com/fluke/fluke-1664-fc-eu/installation-tester-20mohm-1gohm/dp/2563259'],
+ ['Sonel MPI-540','https://sonel.pl/en/product/multifunction-electrical-instalations-meter-sonel-mpi-540'],
+ ['El12, Sonel MPI-540','https://el12.com/en/measuring-devices/mpi-540-multifunctional-meter-of-electrical-installation-parameters-wmplmpi540,i343208'],
+ ['Sonel MPI Mobile','https://sonel.pl/en/product/android-app-sonel-mpi-mobile'],
+ ['Megger MFT-X1','https://www.megger.com/en/products/mft-x1-multifunction-tester'],
+ ['Megger CertSuite Installation','https://megger.com/en-gb/products/certsuite-installation'],
+ ['Kyoritsu KEW 6516BT (TME)','https://www.tme.com/us/en-us/details/kew6516bt/multimeters-for-electrical-installations/kyoritsu/'],
+ ['HT MACROTESTG3','https://www.ht-instruments.com/en/products/installation-testers/multifunction/macrotestg3/'],
+ ['Benning IT 130','https://www.benning.de/benning-it-130-en.html']
+];
+$('#src').innerHTML=S.map(s=>`<li><a href="${s[1]}" target="_blank" rel="noopener">${esc(s[0])}</a></li>`).join('');
+}
+</script>
+</body>
+</html>
