@@ -1,0 +1,35 @@
+/* a2-session.css — the Session view spike (Asztal 2.0, A2-3): grey ground, borderless tiles, the terminal a black box,
+   "invisible outlines" (A2-Q5 default: no border, a hairline on hover), and the Environment tile (shell/lib/envtile.js).
+   Scope: only a Lap whose shown windows include the Environment tile; every other Lap and the Munkapad look as before.
+   L's sheet.face replaces this :has() scope when the proper Session view comes. */
+
+body [data-role="sh-layer"]:has(> [data-role="sh-win"]:not([hidden]) .env-tile) { --a2-ground: #6f7276; --a2-tile: #15171a; --a2-hair: rgba(255, 255, 255, .22);
+  --sh-gap: 10px; background: var(--a2-ground); }
+html body [data-role="sh-layer"]:has(> [data-role="sh-win"]:not([hidden]) .env-tile) [data-role="sh-cell"] { border-color: transparent; }
+html body [data-role="sh-layer"]:has(> [data-role="sh-win"]:not([hidden]) .env-tile) [data-role="sh-win"] { border: 1px solid transparent; box-shadow: none; background: var(--a2-tile); }
+html body [data-role="sh-layer"]:has(> [data-role="sh-win"]:not([hidden]) .env-tile) [data-role="sh-win"]::after { content: none; }
+html body [data-role="sh-layer"]:has(> [data-role="sh-win"]:not([hidden]) .env-tile) [data-role="sh-win"]:hover { border-color: var(--a2-hair); }
+html body [data-role="sh-layer"]:has(> [data-role="sh-win"]:not([hidden]) .env-tile) [data-role="sh-win"][data-kind="term"],
+html body [data-role="sh-layer"]:has(> [data-role="sh-win"]:not([hidden]) .env-tile) [data-role="sh-win"][data-kind="term"] [data-role="sh-body"] { background: #000; }
+
+/* xterm paints its own ground (from the look's tokens): the black box covers it too */
+html body [data-role="sh-layer"]:has(> [data-role="sh-win"]:not([hidden]) .env-tile) [data-role="sh-win"][data-kind="term"] :is([data-pane], .xterm, .xterm-viewport, .xterm-scrollable-element) { background-color: #000 !important; }
+
+/* tile names: the Lap's header says what the tile is for */
+[data-role="sh-layer"]:has(> [data-role="sh-win"]:not([hidden]) .env-tile) [data-role="sh-win"]:is([data-kind="git"], [data-kind="empty"]) [data-role="sh-head"] .tab b { font-size: 0; }
+[data-role="sh-layer"]:has(> [data-role="sh-win"]:not([hidden]) .env-tile) [data-role="sh-win"][data-kind="git"] [data-role="sh-head"] .tab b::after { content: "Változások"; font-size: 12px; }
+[data-role="sh-win"]:has(.env-tile) [data-role="sh-head"] .tab b::after { content: "Környezet"; font-size: 12px; }
+
+/* the narrow columns: Changes keeps files, diff and commit (branches and worktrees are in Environment / the Git pane);
+   Files shows the active side only */
+[data-role="sh-layer"]:has(> [data-role="sh-win"]:not([hidden]) .env-tile) [data-pane][data-kind="git"] :is(h2, [data-role="git-branches"], [data-role="git-worktrees"]) { display: none; }
+[data-role="sh-layer"]:has(> [data-role="sh-win"]:not([hidden]) .env-tile) [data-role="sh-win"][data-size="1x4"] [data-pane][data-kind="files"] [data-role="side"]:not([data-active="1"]) { display: none; }
+
+/* the Environment tile */
+.env-tile { position: relative; height: 100%; box-sizing: border-box; overflow: auto; padding: 6px 10px; font: 11.5px/1.45 var(--mv-mono); color: var(--mv-dim); }
+.env-tile .env-parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px 14px; }
+.env-tile .env-part { min-width: 0; }
+.env-tile h4 { margin: 0 0 2px; font: 600 11.5px var(--mv-sans); color: var(--mv-text); }
+.env-tile p { margin: 0; overflow-wrap: anywhere; }
+html body .env-tile .env-refresh { position: absolute; top: 2px; right: 4px; z-index: 1; width: auto; min-width: 0; height: auto; min-height: 0; margin: 0; padding: 0 4px; border: 0; box-shadow: none; background: none; color: var(--mv-dim); cursor: pointer; font-size: 14px; }
+html body .env-tile .env-refresh:hover { color: var(--mv-text); }
