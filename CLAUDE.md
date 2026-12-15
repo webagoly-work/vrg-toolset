@@ -318,6 +318,9 @@ file at the repo root and does what it says.
   H:, the gaming laptop is the local base (branch `remote/2026-12`), plus phone, two Win8 laptops, sticks, a travel router.
 - **`GO MAIN`** — `GO-MAIN.md`: the overall entry point. State of every line of work, what can run now, the
   standing rules, the end-of-session routine that keeps work from scattering again.
+- **`GO TOWER`** — `GO-TOWER.md`: the Dev Night Tower's handover. Reads the newest `docs/tower/TOWER-SNAPSHOT-<date>.md`
+  (timeline, every devline and its branch/state, rule changes, open items, JSON block), checks `devnight.ps1 list`, and
+  gives the Founder the state.
 - **`GO PLANNER`** — `GO-PLANNER.md`: the open Planner work except wiring (Simple-UI S6 look, C6 pen feel, G2, the
   CLA-ADD-001 extras, Views, E6).
 - **`GO PLANNER2`** — `GO-PLANNER2.md`: Varler Planner 2.0. Examine the Planner part by part (census → review →
