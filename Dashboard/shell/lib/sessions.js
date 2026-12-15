@@ -201,7 +201,7 @@ function createSessions({ roots = [], claudeterm, server, repo, fs = nodeFs, now
 //   m.tick() recompute the time-based states (waiting / stale / ended); m.start(ms = 1000) / m.stop() run tick on an unref'd timer
 // ===================================================================================================================================
 const MODEL_KEEP = 60, WAIT_MS = 8000, END_MS = 30 * 60 * 1000, STALE_MS = 10 * 60 * 1000, RECENT_MS = 30 * 1000;
-const FILES_KEEP = 40, LINES_KEEP = 3;
+const FILES_KEEP = 40, LINES_KEEP = 3, SOURCE_STEP_MS = 5000;
 const STATES = ['running', 'waiting', 'idle', 'ended'];
 const SOURCES = ['link', 'canvas', 'statusline', 'shell'];
 const CHANNELS = ['sessions', 'session', 'session.state', 'session.activity', 'session.usage', 'session.files', 'session.lines', 'session.who'];
@@ -356,8 +356,8 @@ function createSessionModel({ now = () => Date.now(), machine = '', alive = () =
     const before = JSON.stringify(viewOf(r));
     const t = now();
     const at = v => (num(v) != null && v > 0 ? v : t);
-    r.sources[source] = t;
-    let act = 0;                                                  // the newest moment a fact of real activity names
+    if (t - r.sources[source] >= SOURCE_STEP_MS) r.sources[source] = t;   // stepped: a feed's pings must not push a change each time
+    let act = 0;                                                 // the newest moment a fact of real activity names
 
     if (facts.who && typeof facts.who === 'object') {
       for (const k of ['account', 'devline', 'pack', 'ticket', 'model']) {
@@ -405,6 +405,7 @@ function createSessionModel({ now = () => Date.now(), machine = '', alive = () =
     if (num(facts.helpers) != null) r.helpers = Math.max(0, Math.min(99, Math.round(facts.helpers)));
     if (facts.usage && typeof facts.usage === 'object') {
       const u = facts.usage, ru = r.usage;
+      const usageBefore = JSON.stringify((({ at, ...rest }) => rest)(ru));
       if (u.context) for (const k of ['used', 'window', 'pct']) if (num(u.context[k]) != null) ru.context[k] = u.context[k];
       if (ru.context.used != null && ru.context.window && (!u.context || num(u.context.pct) == null)) ru.context.pct = Math.round(1000 * ru.context.used / ru.context.window) / 10;
       if (u.cost && num(u.cost.usd) != null) ru.cost.usd = u.cost.usd;
@@ -414,7 +415,8 @@ function createSessionModel({ now = () => Date.now(), machine = '', alive = () =
         const w = u.limits[k];
         ru.limits[k] = w && num(w.pct) != null ? { pct: w.pct, resetsAt: num(w.resetsAt) } : null;
       }
-      ru.at = t;
+      const { at: _old, ...rest } = ru;
+      if (JSON.stringify(rest) !== usageBefore) ru.at = t;
     }
     if (facts.file && typeof facts.file === 'object') {
       const p = fileFor(facts.file.path, r.where.cwd);

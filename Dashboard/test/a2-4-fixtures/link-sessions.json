@@ -1,0 +1,19 @@
+{
+  "note": "A2-4 fixture: GET /api/link of the Vezerlomezo board (Vezerlomezo/lib/link.js view), times relative to NOW = 2026-12-15T22:00:00Z (1797372000000)",
+  "sessions": [
+    { "id": "aaaaaaaa-1111-4111-8111-111111111111", "cwd": "C:\\VRG\\Full\\Planner_VRG_U100\\.claude\\worktrees\\maple", "ticket": "T-20261215-1", "pack": "night-m",
+      "model": "claude-opus-5-5", "startedAt": 1797371400000, "lastAt": 1797371998000, "live": true, "working": true, "turns": 4, "tools": 31, "refusals": 1,
+      "lastTool": "Edit", "lastPrompt": "M1 store", "lastEnd": "end_turn", "stopPending": false, "stops": 0, "turnAt": 1797371950000, "actAt": 1797371997000,
+      "turnTools": 6, "turnRefusals": 0, "fired": [], "refusalsByTool": { "Bash": 1 }, "firedCount": {} },
+    { "id": "bbbbbbbb-2222-4222-8222-222222222222", "cwd": "C:\\VRG\\Full\\Planner_VRG_U100", "ticket": "", "pack": "",
+      "model": "claude-sonnet-5-5", "startedAt": 1797370000000, "lastAt": 1797371996000, "live": true, "working": false, "turns": 2, "tools": 9, "refusals": 0,
+      "lastTool": "Bash", "lastPrompt": "status?", "lastEnd": "end_turn", "stopPending": false, "stops": 0, "turnAt": null, "actAt": 1797371900000,
+      "turnTools": 0, "turnRefusals": 0, "fired": [], "refusalsByTool": {}, "firedCount": {} },
+    { "id": "cccccccc-3333-4333-8333-333333333333", "cwd": "C:\\VRG\\Full\\Planner_VRG_U100\\.claude\\worktrees\\pike", "ticket": "", "pack": "",
+      "model": "claude-sonnet-5-5", "startedAt": 1797369000000, "lastAt": 1797371990000, "live": false, "working": false, "turns": 7, "tools": 40, "refusals": 0,
+      "lastTool": "Read", "lastPrompt": "", "lastEnd": "end_turn", "stopPending": false, "stops": 0, "turnAt": null, "actAt": 1797371990000,
+      "turnTools": 0, "turnRefusals": 0, "fired": [], "refusalsByTool": {}, "firedCount": {} },
+    { "id": "short-id-not-a-uuid", "cwd": "", "ticket": "", "pack": "", "model": "", "startedAt": 1797371000000, "lastAt": 1797371999000, "live": true,
+      "working": true, "turns": 0, "tools": 0, "refusals": 0, "lastTool": "", "lastPrompt": "", "lastEnd": "", "turnAt": 1797371999000, "actAt": 1797371999000 }
+  ]
+}
