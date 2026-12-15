@@ -145,8 +145,10 @@ private fun CameraStage(host: FeatureHost, s: MirrorSettings) {
     key(cam, camTry) {
         DisposableEffect(owner) {
             st.reset()
+            var gone = false   // a fast camera switch: this bind must not land after its effect has left
             val future = ProcessCameraProvider.getInstance(ctx)
             future.addListener({
+                if (gone) return@addListener
                 val provider = future.get()
                 val selector = if (cam == Cam.FRONT) CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
                 try {
@@ -164,7 +166,8 @@ private fun CameraStage(host: FeatureHost, s: MirrorSettings) {
             }, ContextCompat.getMainExecutor(ctx))
             onDispose {
                 // unbinding also puts the torch out: leaving the view or switching camera never leaves it lit
-                runCatching { future.get().unbindAll() }
+                gone = true
+                if (future.isDone) runCatching { future.get().unbindAll() }
                 st.detach(owner)
             }
         }
