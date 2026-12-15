@@ -88,6 +88,15 @@ renderer; a listed word in to-user prose is drawn as a chip, automatically.
 Reading: colour works on three scales (a word, a part, a whole block) and as text, outline or background. The window
 ground is a quiet dark gradient, not flat black and not busy.
 
+**G10. One shared Munkamenet canvas for all sessions.** (Relayed by Tower for the Founder, 2026-12-15; the Founder's own
+words were not passed on.)
+> "do not open new VRG Munkavaszon / Munkamenet browser tabs or start another SessionCanvas server. One shared canvas
+> runs at http://localhost:8810/ and lists every running session. [...] one shared Munkamenet for all running sessions,
+> never a new instance per session."
+
+Reading: no Living Code batch opens its own canvas tab or starts a SessionCanvas server; anything that shows sessions
+feeds or links to the one canvas on port 8810.
+
 ## Open, carried over (not tonight)
 
 | Item | Why it waits |
