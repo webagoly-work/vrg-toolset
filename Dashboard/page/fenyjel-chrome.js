@@ -77,8 +77,21 @@
     if (!on()) return;
     const dock = document.querySelector('[data-role="dock"]');
     if (dock) {
-      for (const b of dock.querySelectorAll(':scope > button[data-id]')) swap(b, iconFor(byId(b.dataset.id), glyphOf));
-      for (const b of dock.querySelectorAll(':scope > button.win[data-pane]')) lead(b, paneIcon(b.dataset.pane));
+      // a Talca button (desk.js .tlc) already wears its VRG Mobile icon and its word: only the family colour is set, and a
+      // program without a Mobile icon gets the Fényjel glyph in its icon slot (the word stays)
+      for (const b of dock.querySelectorAll(':scope > button[data-id]')) {
+        const ic = iconFor(byId(b.dataset.id), glyphOf);
+        if (!b.classList.contains('tlc')) { swap(b, ic); continue; }
+        const slot = b.querySelector(':scope > .tlc-ic');
+        const fam = slot && slot.dataset.family ? slot.dataset.family : ic && ic.family;
+        if (fam) b.setAttribute('data-fj-family', fam);
+        if (slot && slot.dataset.fallback !== undefined) swap(slot, ic);
+      }
+      for (const b of dock.querySelectorAll(':scope > button.win[data-pane]')) {
+        const own = b.querySelector(':scope > .tlc-ic > svg[data-family]');
+        if (own) { b.setAttribute('data-fj-family', own.dataset.family); continue; }
+        lead(b, paneIcon(b.dataset.pane));
+      }
       const sd = dock.querySelector(':scope > button[data-role="show-desktop"]'); if (sd) swap(sd, { glyph: 'desk', family: 'ui' });
     }
     for (const w of document.querySelectorAll('[data-role="sh-win"]')) {

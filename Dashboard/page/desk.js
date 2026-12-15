@@ -559,18 +559,38 @@
     const F = window.VRGFrame, run = running();
     const dk = D.dock(S.items, S.level, S.dock, run);
     const runIds = new Set(run.map(r => r.app).filter(Boolean));
-    const btn = id => { const i = byId(id); return i ? h('button', { type: 'button', 'data-id': id, 'data-level': i.level, 'data-running': runIds.has(id) ? '1' : '', title: i.hu + ' / ' + i.en, onclick: () => openItem(id) }, i.icon || i.hu.slice(0, 2)) : null; };
+    const btn = id => { const i = byId(id); return i ? h('button', { type: 'button', class: 'tlc', 'data-id': id, 'data-level': i.level, 'data-running': runIds.has(id) ? '1' : '', title: i.hu + ' / ' + i.en, onclick: () => openItem(id) }, ...talca(i, i.icon || i.hu.slice(0, 2))) : null; };
     dockEl.textContent = '';
     dk.pinned.forEach(id => dockEl.append(btn(id)));
     if (dk.dev.length) { dockEl.append(h('span', { class: 'div' })); dk.dev.forEach(id => dockEl.append(btn(id))); }
     if (dk.running.length) {
       dockEl.append(h('span', { class: 'div' }));
       const foc = F && F.focused ? F.focused() : '';
-      for (const r of dk.running) dockEl.append(h('button', { type: 'button', class: 'win', 'data-pane': r.pane, 'data-focus': S.wsShown && r.pane === foc ? '1' : '', title: r.label, onclick: () => { setView('desktop'); showWindows(true); F.focus(r.pane); drawDock(); } }, h('span', { class: 'sh' }, monogram(r.label)), h('span', { class: 'lbl' }, r.label)));
+      for (const r of dk.running) {
+        const it = r.app ? Object.assign({ kind: 'app' }, byId(r.app) || { id: r.app, hu: r.label }) : { kind: r.kind, hu: r.label };
+        const ic = winIcon(it);
+        dockEl.append(h('button', { type: 'button', class: 'win' + (ic ? ' tlc-has' : ''), 'data-pane': r.pane, 'data-focus': S.wsShown && r.pane === foc ? '1' : '', title: r.label, onclick: () => { setView('desktop'); showWindows(true); F.focus(r.pane); drawDock(); } },
+          ic, h('span', { class: 'sh' }, monogram(r.label)), h('span', { class: 'lbl' }, r.app ? talcaWord(it) : r.label)));
+      }
     }
     if (window.VRGSheets) { const before = dockEl.firstChild; window.VRGSheets.barInto(dockEl, 'bottom'); if (dockEl.firstChild !== before) dockEl.firstChild.after(h('span', { class: 'div' })); }
     dockEl.append(h('span', { class: 'div' }), h('button', { type: 'button', 'data-role': 'show-desktop', title: S.wsShown ? 'Asztal megjelenítése / Show desktop' : 'Ablakok / Show windows', onclick: () => showWindows(!S.wsShown) }, S.wsShown ? '▁' : '▣'));
     requestAnimationFrame(fitDock);          // after the Fényjel chrome has put its glyphs in (a microtask)
+  }
+  // Talca (Iris, 2026-12-15): a pinned program shows the icon it has in VRG Mobile (page/talca-icons.js) over its one word;
+  // without a Mobile icon the icon slot keeps the program's current glyph (data-fallback). A window gets the icon in front.
+  const TI = () => window.VRGTalcaIcons;
+  const talcaWord = it => (TI() ? TI().wordOf(it) : String(it.hu || it.id || '').split(/\s+/).pop());
+  function talca(it, fallback) {
+    const svg = TI() ? TI().svgOf(it) : '';
+    const ic = h('i', { class: 'tlc-ic', 'aria-hidden': 'true' });
+    if (svg) { ic.innerHTML = svg; ic.dataset.family = TI().iconOf(it).family; } else { ic.textContent = fallback; ic.dataset.fallback = '1'; }
+    return [ic, h('span', { class: 'tlc-w' }, talcaWord(it))];
+  }
+  function winIcon(it) {
+    const svg = TI() ? TI().svgOf(it) : '';
+    if (!svg) return null;
+    const ic = h('i', { class: 'tlc-ic', 'aria-hidden': 'true' }); ic.innerHTML = svg; return ic;
   }
   const monogram = s => { const w = String(s || '').trim().split(/\s+/); return (w.length > 1 ? w[0][0] + w[1][0] : String(s || '?').slice(0, 2)).toUpperCase(); };
   // WP-61: the dock fits between the corner dials. First it tightens (data-fit="1": an open window shows its glyph or

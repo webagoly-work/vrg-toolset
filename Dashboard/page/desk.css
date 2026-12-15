@@ -183,6 +183,23 @@ body[data-sh-drag] { cursor: grabbing; user-select: none; }
 /* a button box centres its content and ignores text-overflow, so a squeezed label lost both ends: the span carries the ellipsis */
 [data-role="dock"] button.win > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 [data-role="dock"] button.win[data-focus="1"] { border-color: var(--mv-accent); background: var(--mv-accent-soft); }
+/* Talca (Iris, 2026-12-15): a pinned program = its VRG Mobile icon over its one word, on a wider button of the same height.
+   No Mobile icon: the icon slot keeps the old glyph. data-fit="1" (a crowded dock) drops the words before anything goes into ⋯. */
+[data-role="dock"] button.tlc { width: auto; min-width: 52px; max-width: 96px; flex: 0 0 auto; padding: 3px 7px 2px; flex-direction: column; gap: 2px; }
+[data-role="dock"] .tlc-ic { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex: none; font-style: normal; line-height: 1; }
+[data-role="dock"] .tlc-ic .fj-ic { width: 20px; height: 20px; display: block; }
+[data-role="dock"] .tlc-ic[data-fallback] { width: auto; font: 600 12px var(--mv-mono); letter-spacing: .04em; }
+[data-role="dock"] .tlc-w { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 500 10px/1.1 var(--mv-sans); letter-spacing: .01em; color: var(--mv-dim); }
+[data-role="dock"] button.tlc:hover .tlc-w, [data-role="dock"] button.tlc:focus-visible .tlc-w, [data-role="dock"] button.tlc[data-running="1"] .tlc-w { color: var(--mv-text); }
+[data-role="dock"] button.tlc[data-level="dev"] .tlc-ic .fj-ic { opacity: .75; }
+[data-role="dock"] button.win.tlc-has { display: flex; align-items: center; gap: 6px; padding: 0 10px 0 8px; }
+[data-role="dock"] button.win > .tlc-ic { width: 18px; height: 18px; display: flex; }
+[data-role="dock"] button.win > .tlc-ic .fj-ic { width: 18px; height: 18px; }
+[data-role="dock"] button.win.tlc-has > .sh { display: none !important; }
+[data-role="dock"][data-fit="1"] button.tlc { width: 44px; min-width: 44px; padding: 0; }
+[data-role="dock"][data-fit="1"] button.tlc > .tlc-w { display: none; }
+[data-role="dock"][data-fit="1"] button.win.tlc-has { padding: 0; gap: 0; }
 
 /* the corner toggle (both views) and the level control */
 [data-role="view-toggle"] { position: absolute; top: 0; right: 0; z-index: 40; width: 44px; height: var(--dk-top); border: 0; border-left: 1px solid var(--mv-line);
