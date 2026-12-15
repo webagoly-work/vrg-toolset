@@ -2,7 +2,6 @@ package hu.vrg.mobile.mirror
 
 import android.os.SystemClock
 import android.view.KeyEvent
-import hu.vrg.mobile.mirror.core.MirrorToggles
 import hu.vrg.mobile.mirror.core.TouchLock
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,10 +47,8 @@ object MirrorKeys {
         val now = SystemClock.uptimeMillis()
         taking = when (lock.volume(now)) {
             TouchLock.Volume.ARMED, TouchLock.Volume.UNLOCKED -> { changed(); true }
-            TouchLock.Volume.PASS -> {
-                val s = MirrorFeature.settings.value
-                if (s.isOn(MirrorToggles.VOLUME) && s.isOn(MirrorToggles.FREEZE)) { _freeze.tryEmit(Unit); true } else false
-            }
+            TouchLock.Volume.PASS ->
+                if (MirrorFeature.settings.value.volumeFreezes()) { _freeze.tryEmit(Unit); true } else false
         }
         return taking
     }

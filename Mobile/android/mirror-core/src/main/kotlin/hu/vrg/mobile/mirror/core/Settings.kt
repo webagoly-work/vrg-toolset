@@ -22,6 +22,9 @@ data class MirrorSettings(
     /** On and meaningful for the camera in use: whether the control is shown. */
     fun active(t: ToggleDef): Boolean = isOn(t) && t.appliesTo(cam)
 
+    /** An unlocked volume press freezes / releases the picture (D-214); otherwise it is the system's. */
+    fun volumeFreezes(): Boolean = isOn(MirrorToggles.VOLUME) && isOn(MirrorToggles.FREEZE)
+
     fun with(t: ToggleDef, on: Boolean): MirrorSettings = copy(toggles = toggles + (t.id to on))
 
     fun withCam(c: Cam): MirrorSettings = copy(cam = c)

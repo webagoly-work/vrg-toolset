@@ -233,6 +233,9 @@ internal fun MirrorControls(s: MirrorSettings, st: StageState, view: PreviewView
             VrgChip(if (s.turns != 0) "⟳ ${s.turns * 90}°" else "⟳", s.turns != 0) { MirrorFeature.update { it.turned() } }
             VrgChip("⇋", s.flip) { MirrorFeature.update { it.flipped() } }
         }
+        if (s.active(MirrorToggles.LOCK)) {
+            VrgChip("🔒 Zár") { MirrorKeys.lockNow() }
+        }
     }
 }
 

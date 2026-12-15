@@ -217,6 +217,9 @@ private fun CameraStage(host: FeatureHost, s: MirrorSettings) {
         MirrorControls(s, st, view, Modifier.align(Alignment.BottomCenter))
 
         if (sheet) SettingsSheet(s, Modifier.align(Alignment.TopEnd).padding(top = 56.dp, end = 8.dp)) { sheet = false }
+
+        // over everything: while locked nothing underneath gets a touch (D-213)
+        LockLayer(s)
     }
     StageEffects(host, s, st, view)
 }

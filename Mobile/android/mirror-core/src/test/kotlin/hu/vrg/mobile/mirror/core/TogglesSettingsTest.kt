@@ -48,6 +48,13 @@ class TogglesSettingsTest {
         assertFalse(s.with(MirrorToggles.TORCH, false).withCam(Cam.REAR).active(MirrorToggles.TORCH))
     }
 
+    @Test fun volumeKeyFreezesOnlyWithBothToggles() {
+        val s = MirrorSettings.DEFAULT
+        assertTrue(s.volumeFreezes(), "default: the volume key is the shutter for the overhead hold")
+        assertFalse(s.with(MirrorToggles.VOLUME, false).volumeFreezes())
+        assertFalse(s.with(MirrorToggles.FREEZE, false).volumeFreezes(), "no freeze, nothing to freeze with")
+    }
+
     @Test fun manualTurnAndFlip() {
         var s = MirrorSettings.DEFAULT
         repeat(5) { s = s.turned() }
