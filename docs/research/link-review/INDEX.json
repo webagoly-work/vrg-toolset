@@ -1,0 +1,2220 @@
+{
+ "format": "vrg-link-review",
+ "version": 1,
+ "about": "Dev Night 2026-12-13, devline Ember. Every link or source reviewed, tagged by the products it touches. Query: node find.js <tag or words>.",
+ "batches": [
+  {
+   "n": 1,
+   "date": "2026-12-14",
+   "title": "Independent research (four topics)",
+   "file": "2026-12-14-1-independent.md"
+  },
+  {
+   "n": 2,
+   "date": "2026-12-15",
+   "title": "The Founder's phone screenshots, 2026-12-09 to 12-14",
+   "file": "2026-12-15-2-screenshots.md"
+  }
+ ],
+ "items": [
+  {
+   "id": "LR-001",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "GitHub merge queue docs",
+   "url": "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue",
+   "what": "Merge-queue pattern: test main + PR on a temp branch, merge only if green",
+   "area": "work",
+   "product": "Dev Night · Tower",
+   "touches": [
+    "dev-night"
+   ],
+   "value": 5,
+   "effort": "M",
+   "verdict": "BORROW",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "Local merge queue in Tower: merge-tree pre-check, main+devline on a throwaway branch, merge only if green. Next: devnight.ps1 merge-check."
+  },
+  {
+   "id": "LR-002",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "max-sixty/worktrunk",
+   "url": "https://github.com/max-sixty/worktrunk",
+   "what": "Worktree CLI for parallel agents; status table, pre-/post-merge hooks; MIT OR Apache-2.0; Windows (winget)",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 4,
+   "effort": "S",
+   "verdict": "BORROW",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "Per-worktree ahead/behind/dirty/unpushed table; pre-merge hooks. Next: devnight.ps1 status."
+  },
+  {
+   "id": "LR-003",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "Claude Code agent view",
+   "url": "https://code.claude.com/docs/en/agent-view",
+   "what": "`claude agents`, session states, `--json`",
+   "area": "work",
+   "product": "Dev Night, Console trace",
+   "touches": [
+    "dev-night",
+    "agents",
+    "console"
+   ],
+   "value": 4,
+   "effort": "S",
+   "verdict": "BORROW",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "Session state JSON (claude agents --json) to feed Console/tools/agent-notify.js and the canvas."
+  },
+  {
+   "id": "LR-004",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "Claude Code worktrees",
+   "url": "https://code.claude.com/docs/en/worktrees",
+   "what": "`.worktreeinclude`, baseRef, stale sweep",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 3,
+   "effort": "S",
+   "verdict": "ADOPT",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-005",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "Claude Code cross-session messaging",
+   "url": "https://code.claude.com/docs/en/cross-session-messaging",
+   "what": "SendMessage between sessions, `notify_when_idle`, named pipe on Windows",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 3,
+   "effort": "S",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-006",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "Claude Code agent teams",
+   "url": "https://code.claude.com/docs/en/agent-teams",
+   "what": "Experimental lead + teammates; TaskCompleted gate",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 1,
+   "effort": "–",
+   "verdict": "SKIP (gate idea: BORROW)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-007",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "kbwo/ccmanager",
+   "url": "https://github.com/kbwo/ccmanager",
+   "what": "Session manager; Idle/Busy/Waiting detection, status hooks, crash restore; MIT",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 4,
+   "effort": "S",
+   "verdict": "BORROW",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-008",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "nimbalyst/nimbalyst",
+   "url": "https://github.com/nimbalyst/nimbalyst",
+   "what": "Desktop agent board, session ↔ files, per-hunk review; MIT; Windows; Crystal's successor",
+   "area": "work",
+   "product": "Dev Night, Kódváros",
+   "touches": [
+    "dev-night",
+    "kodvaros",
+    "agents"
+   ],
+   "value": 3,
+   "effort": "M",
+   "verdict": "BORROW",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-009",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "stravu/crystal",
+   "url": "https://github.com/stravu/crystal",
+   "what": "Deprecated Feb 2026, replaced by Nimbalyst; MIT",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 0,
+   "effort": "–",
+   "verdict": "SKIP",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-010",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "BloopAI/vibe-kanban",
+   "url": "https://github.com/BloopAI/vibe-kanban",
+   "what": "Kanban of agent tasks, inline diff comments; Apache-2.0; sunsetting",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 3,
+   "effort": "L",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-011",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "smtg-ai/claude-squad",
+   "url": "https://github.com/smtg-ai/claude-squad",
+   "what": "tmux + worktree agent runner; AGPL-3.0",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 1,
+   "effort": "S",
+   "verdict": "SKIP",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-012",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "dagger/container-use",
+   "url": "https://github.com/dagger/container-use",
+   "what": "Container per agent; Apache-2.0; archived per README",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 2,
+   "effort": "L",
+   "verdict": "SKIP",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-013",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "imbue-ai/sculptor",
+   "url": "https://github.com/imbue-ai/sculptor",
+   "what": "Parallel agent desktop app; MIT; no Windows build",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 2,
+   "effort": "S",
+   "verdict": "SKIP (failing-test-first idea: BORROW)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-014",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "conductor.build",
+   "url": "https://www.conductor.build",
+   "what": "Mac-only agent app; licence not stated",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 1,
+   "effort": "–",
+   "verdict": "SKIP",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-015",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "npm @tarikjabiri/dxf",
+   "url": "https://www.npmjs.com/package/@tarikjabiri/dxf",
+   "what": "DXF writer, JS; MIT; 2.10.1 (2026-11-14)",
+   "area": "work",
+   "product": "Planner",
+   "touches": [
+    "planner"
+   ],
+   "value": 5,
+   "effort": "S",
+   "verdict": "ADOPT",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "DXF out of the Planner. Next: pin in vendor-manifest.json; export a test plan from 06d-view-export.js."
+  },
+  {
+   "id": "LR-016",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "gdsestimating/dxf-parser",
+   "url": "https://github.com/gdsestimating/dxf-parser",
+   "what": "DXF reader, JS; MIT; stale (npm 2021)",
+   "area": "work",
+   "product": "Planner",
+   "touches": [
+    "planner"
+   ],
+   "value": 4,
+   "effort": "M",
+   "verdict": "ADOPT (pinned, patched)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "DXF in (architect plan as background); stale, pin and patch; test on 3 real DXFs."
+  },
+  {
+   "id": "LR-017",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "mozman/ezdxf",
+   "url": "https://github.com/mozman/ezdxf",
+   "what": "Python DXF library; MIT; active; test oracle",
+   "area": "work",
+   "product": "Planner",
+   "touches": [
+    "planner"
+   ],
+   "value": 3,
+   "effort": "S",
+   "verdict": "BORROW",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-018",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "vagran/dxf-viewer",
+   "url": "https://github.com/vagran/dxf-viewer",
+   "what": "three.js DXF viewer; MPL-2.0",
+   "area": "work",
+   "product": "Planner",
+   "touches": [
+    "planner"
+   ],
+   "value": 2,
+   "effort": "S",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-019",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "LibreDWG",
+   "url": "https://github.com/LibreDWG/libredwg",
+   "what": "DWG reading, C / WASM; GPL-3.0",
+   "area": "work",
+   "product": "Planner",
+   "touches": [
+    "planner"
+   ],
+   "value": 3,
+   "effort": "M",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-020",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "qelectrotech-source-mirror",
+   "url": "https://github.com/qelectrotech/qelectrotech-source-mirror",
+   "what": "Electrical schematic CAD, 8,200+ symbols; GPL-2.0; 0.100",
+   "area": "work",
+   "product": "Planner, board builder",
+   "touches": [
+    "planner"
+   ],
+   "value": 3,
+   "effort": "S",
+   "verdict": "BORROW (ideas)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-021",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "ThatOpen/engine_web-ifc",
+   "url": "https://github.com/ThatOpen/engine_web-ifc",
+   "what": "IFC read/write in WASM; MPL-2.0; 0.81",
+   "area": "work",
+   "product": "Planner",
+   "touches": [
+    "planner"
+   ],
+   "value": 2,
+   "effort": "L",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-022",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "ThatOpen/engine_components",
+   "url": "https://github.com/ThatOpen/engine_components",
+   "what": "BIM components on three.js; MIT",
+   "area": "work",
+   "product": "Planner",
+   "touches": [
+    "planner"
+   ],
+   "value": 1,
+   "effort": "L",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-023",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "IfcOpenShell",
+   "url": "https://github.com/IfcOpenShell/IfcOpenShell",
+   "what": "IFC toolkit; LGPL-3.0; desktop validator",
+   "area": "work",
+   "product": "Planner",
+   "touches": [
+    "planner"
+   ],
+   "value": 2,
+   "effort": "M",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-024",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "xeokit/xeokit-sdk",
+   "url": "https://github.com/xeokit/xeokit-sdk",
+   "what": "WebGL BIM viewer; AGPL-3.0",
+   "area": "work",
+   "product": "Planner",
+   "touches": [
+    "planner"
+   ],
+   "value": 1,
+   "effort": "L",
+   "verdict": "SKIP",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-025",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "sjaajke/MijnKabelberekening",
+   "url": "https://github.com/sjaajke/MijnKabelberekening",
+   "what": "IEC 60364 cable-sizing app; \"private use\", not open",
+   "area": "work",
+   "product": "Calculators",
+   "touches": [
+    "calculators",
+    "planner"
+   ],
+   "value": 2,
+   "effort": "–",
+   "verdict": "SKIP (behaviour reference only)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "No open IEC 60364 sizing library exists: write shared/cable-sizing/ from Console/www/js/core/calc.js."
+  },
+  {
+   "id": "LR-026",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "masarray/cable-advisor",
+   "url": "https://github.com/masarray/cable-advisor",
+   "what": "Cable-sizing PWA; no licence file",
+   "area": "work",
+   "product": "Calculators",
+   "touches": [
+    "calculators",
+    "planner"
+   ],
+   "value": 2,
+   "effort": "–",
+   "verdict": "SKIP (behaviour reference only)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-027",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "holg/eulumdat-rs",
+   "url": "https://github.com/holg/eulumdat-rs",
+   "what": "LDT/IES photometry, UGR; AGPL-3.0",
+   "area": "work",
+   "product": "Planner lighting",
+   "touches": [
+    "planner",
+    "calculators"
+   ],
+   "value": 2,
+   "effort": "M",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-028",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "ETIM International",
+   "url": "https://www.etim-international.com/?p=1811",
+   "what": "Open product-classification model; ODC-BY 1.0",
+   "area": "work",
+   "product": "Inventory, money path",
+   "touches": [
+    "inventory",
+    "money-path"
+   ],
+   "value": 4,
+   "effort": "M",
+   "verdict": "BORROW",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "ETIM class code as optional Inventory key (Inventory/src/core/schema.js), English master only."
+  },
+  {
+   "id": "LR-029",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "GAEB DA XML",
+   "url": "https://www.gaeb.de/en/products/gaeb-datenaustausch/",
+   "what": "German tender / bill-of-quantities exchange; 3.4",
+   "area": "work",
+   "product": "Money path",
+   "touches": [
+    "money-path"
+   ],
+   "value": 1,
+   "effort": "M",
+   "verdict": "SKIP",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-030",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "dolibarr/dolibarr",
+   "url": "https://github.com/dolibarr/dolibarr",
+   "what": "ERP with proposals and e-signature; GPL-3.0",
+   "area": "work",
+   "product": "Workflow Kit",
+   "touches": [
+    "money-path"
+   ],
+   "value": 3,
+   "effort": "S",
+   "verdict": "BORROW (ideas)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-031",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "ML Kit GenAI",
+   "url": "https://developers.google.com/ml-kit/genai",
+   "what": "Gemini Nano APIs; speech recognition **without Hungarian**; Google terms",
+   "area": "work",
+   "product": "VRG Mobile",
+   "touches": [
+    "mobile",
+    "local-ai",
+    "voice"
+   ],
+   "value": 2,
+   "effort": "S",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "ML Kit GenAI speech has NO Hungarian; Gemini Nano only on S25/S26 class."
+  },
+  {
+   "id": "LR-032",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "google-ai-edge/LiteRT-LM",
+   "url": "https://github.com/google-ai-edge/LiteRT-LM",
+   "what": "On-device LLM runtime, Kotlin; Apache-2.0 (model terms separate)",
+   "area": "work",
+   "product": "VRG Mobile",
+   "touches": [
+    "mobile",
+    "local-ai"
+   ],
+   "value": 4,
+   "effort": "L",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-033",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "Gemma 3n",
+   "url": "https://gemma.ai/models/gemma-3n/",
+   "what": "Small multimodal model (image + audio); Gemma Terms of Use",
+   "area": "work",
+   "product": "VRG Mobile",
+   "touches": [
+    "mobile",
+    "local-ai"
+   ],
+   "value": 4,
+   "effort": "L",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-034",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "k2-fsa/sherpa-onnx",
+   "url": "https://github.com/k2-fsa/sherpa-onnx",
+   "what": "Offline ASR/TTS/VAD runtime, Android, Kotlin; Apache-2.0",
+   "area": "work",
+   "product": "VRG Mobile",
+   "touches": [
+    "mobile",
+    "local-ai",
+    "voice"
+   ],
+   "value": 5,
+   "effort": "M",
+   "verdict": "BORROW (prototype)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "Offline Hungarian dictation: sherpa-onnx + Whisper small/medium OR Parakeet v3 (LR-059); compare on the phone."
+  },
+  {
+   "id": "LR-035",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "ggml-org/whisper.cpp",
+   "url": "https://github.com/ggml-org/whisper.cpp",
+   "what": "Whisper in C/C++, Android example; MIT; v1.9.6",
+   "area": "work",
+   "product": "VRG Mobile",
+   "touches": [
+    "mobile",
+    "local-ai",
+    "voice"
+   ],
+   "value": 4,
+   "effort": "M",
+   "verdict": "WATCH (sherpa-onnx first)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-036",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "ggml-org/llama.cpp",
+   "url": "https://github.com/ggml-org/llama.cpp",
+   "what": "LLM runtime; MIT; our own JNI needed",
+   "area": "work",
+   "product": "VRG Mobile",
+   "touches": [
+    "mobile",
+    "local-ai"
+   ],
+   "value": 2,
+   "effort": "L",
+   "verdict": "SKIP",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-037",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "alphacep/vosk-api",
+   "url": "https://github.com/alphacep/vosk-api",
+   "what": "Offline ASR; no Hungarian model; last release 2024",
+   "area": "work",
+   "product": "VRG Mobile",
+   "touches": [
+    "mobile",
+    "local-ai",
+    "voice"
+   ],
+   "value": 0,
+   "effort": "–",
+   "verdict": "SKIP",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-038",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "ML Kit text recognition v2",
+   "url": "https://developers.google.com/ml-kit/vision/text-recognition/v2",
+   "what": "On-device OCR, already in the app (TextReader)",
+   "area": "work",
+   "product": "VRG Mobile, Inventory",
+   "touches": [
+    "inventory",
+    "mobile",
+    "sketcher",
+    "local-ai"
+   ],
+   "value": 4,
+   "effort": "S",
+   "verdict": "BORROW (extend ours)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "OCR already in the app (sketch-vision TextReader + TypePlate.kt); extend to an Inventory item draft."
+  },
+  {
+   "id": "LR-039",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "PaddlePaddle/PaddleOCR",
+   "url": "https://github.com/PaddlePaddle/PaddleOCR",
+   "what": "OCR, PP-OCRv6; Apache-2.0; plan B",
+   "area": "work",
+   "product": "VRG Mobile",
+   "touches": [
+    "mobile",
+    "local-ai"
+   ],
+   "value": 3,
+   "effort": "L",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-040",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "huggingface/smollm",
+   "url": "https://github.com/huggingface/smollm",
+   "what": "SmolVLM small VLMs; Apache-2.0 repo; details unread",
+   "area": "work",
+   "product": "VRG Mobile",
+   "touches": [
+    "mobile",
+    "local-ai"
+   ],
+   "value": 2,
+   "effort": "L",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-041",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "Gadgetbridge",
+   "url": "https://codeberg.org/Freeyourgadget/Gadgetbridge",
+   "what": "Cloudless watch app, exports to Health Connect; AGPL-3.0",
+   "area": "personal",
+   "product": "Vault · Devices, Health",
+   "touches": [
+    "data-vault",
+    "personal"
+   ],
+   "value": 4,
+   "effort": "S",
+   "verdict": "ADOPT (separate app, if Q71 listed)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-042",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "Health Connect",
+   "url": "https://developer.android.com/health-and-fitness/health-connect",
+   "what": "Android on-device health store",
+   "area": "personal",
+   "product": "Vault · Health, Devices",
+   "touches": [
+    "data-vault",
+    "personal"
+   ],
+   "value": 5,
+   "effort": "M",
+   "verdict": "ADOPT",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "Health Connect as the one door for watch/phone/scale data; one JSON cell per day."
+  },
+  {
+   "id": "LR-043",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "karlicoss/HPI",
+   "url": "https://github.com/karlicoss/HPI",
+   "what": "Personal-data readers over local exports; MIT",
+   "area": "personal",
+   "product": "Vault · all pages",
+   "touches": [
+    "data-vault",
+    "personal"
+   ],
+   "value": 4,
+   "effort": "S",
+   "verdict": "BORROW",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "Rule: exporter -> local files -> thin typed readers."
+  },
+  {
+   "id": "LR-044",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "actualbudget/actual",
+   "url": "https://github.com/actualbudget/actual",
+   "what": "Local-first budgeting; MIT; v26.12.0",
+   "area": "personal",
+   "product": "Vault · Money",
+   "touches": [
+    "data-vault",
+    "personal"
+   ],
+   "value": 3,
+   "effort": "M",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-045",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "firefly-iii/firefly-iii",
+   "url": "https://github.com/firefly-iii/firefly-iii",
+   "what": "Self-hosted finance manager; AGPL-3.0",
+   "area": "personal",
+   "product": "Vault · Money",
+   "touches": [
+    "data-vault",
+    "personal"
+   ],
+   "value": 3,
+   "effort": "S",
+   "verdict": "BORROW (ideas)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-046",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "monicahq/monica",
+   "url": "https://github.com/monicahq/monica",
+   "what": "Personal CRM; AGPL-3.0",
+   "area": "personal",
+   "product": "Vault · Family",
+   "touches": [
+    "data-vault",
+    "personal"
+   ],
+   "value": 3,
+   "effort": "S",
+   "verdict": "BORROW (ideas)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-047",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "seemoo-lab/openhaystack",
+   "url": "https://github.com/seemoo-lab/openhaystack",
+   "what": "Own Find-My tags; AGPL-3.0; needs a Mac",
+   "area": "personal",
+   "product": "Vault · dog tag",
+   "touches": [
+    "data-vault",
+    "personal"
+   ],
+   "value": 1,
+   "effort": "L",
+   "verdict": "SKIP",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-048",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "dchristl/macless-haystack",
+   "url": "https://github.com/dchristl/macless-haystack",
+   "what": "Find-My tags without a Mac; AGPL-3.0; Apple ID + Docker",
+   "area": "personal",
+   "product": "Vault · dog tag",
+   "touches": [
+    "data-vault",
+    "personal"
+   ],
+   "value": 2,
+   "effort": "L",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-049",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "leonboe1/GoogleFindMyTools",
+   "url": "https://github.com/leonboe1/GoogleFindMyTools",
+   "what": "Find Hub tracker tools; GPL-3.0; experimental",
+   "area": "personal",
+   "product": "Vault · dog tag",
+   "touches": [
+    "data-vault",
+    "personal"
+   ],
+   "value": 2,
+   "effort": "L",
+   "verdict": "WATCH",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-050",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "HA REST API",
+   "url": "https://contributors.home-assistant.io/core/internals/rest-api/",
+   "what": "Home Assistant REST, long-lived token",
+   "area": "personal",
+   "product": "Vault · home",
+   "touches": [
+    "data-vault",
+    "personal",
+    "bridge-esp"
+   ],
+   "value": 3,
+   "effort": "S",
+   "verdict": "ADOPT (when HA is up)",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-051",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "HA MQTT discovery",
+   "url": "https://www.home-assistant.io/integrations/mqtt/#mqtt-discovery",
+   "what": "Self-describing sensor config JSON",
+   "area": "personal",
+   "product": "Vault, BRIDGE/ESP",
+   "touches": [
+    "data-vault",
+    "personal",
+    "bridge-esp",
+    "network"
+   ],
+   "value": 4,
+   "effort": "S",
+   "verdict": "BORROW",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "Sensor cell shaped like HA MQTT discovery config (unique_id, device, unit, device_class)."
+  },
+  {
+   "id": "LR-052",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "ESPHome native API",
+   "url": "https://esphome.io/components/api/",
+   "what": "Protobuf TCP API to ESP32",
+   "area": "personal",
+   "product": "Vault · sensors",
+   "touches": [
+    "data-vault",
+    "bridge-esp"
+   ],
+   "value": 2,
+   "effort": "L",
+   "verdict": "SKIP",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-053",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "open-spaced-repetition (FSRS)",
+   "url": "https://github.com/open-spaced-repetition/fsrs4anki",
+   "what": "FSRS scheduler; ts-fsrs MIT, fsrs-rs BSD-3",
+   "area": "personal",
+   "product": "Vault · Learning",
+   "touches": [
+    "data-vault",
+    "personal"
+   ],
+   "value": 4,
+   "effort": "M",
+   "verdict": "ADOPT",
+   "file": "2026-12-14-1-independent.md",
+   "screens": [],
+   "note": "FSRS (ts-fsrs, MIT) with a review log for the Learning page."
+  },
+  {
+   "id": "LR-054",
+   "batch": 1,
+   "date": "2026-12-14",
+   "title": "Anki exporting docs",
+   "url": "https://docs.ankiweb.net/exporting.html",
+   "what": ".apkg / .colpkg / text export",
+   "area": "personal",
+   "product": "Vault · Learning",
+   "touches": [
+    "data-vault",
+    "personal"
+   ],
+   "value": 3,
+   "effort": "M",
+   "verdict": "BORROW",
+   "file": "2026-12-14-1-independent.md",
+   "screens": []
+  },
+  {
+   "id": "LR-055",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "Claude Code built-ins: /goal, /fork, /skill-doctor, plugin eval, @mentions",
+   "url": "https://code.claude.com/docs/en/commands",
+   "what": "Documented features from the \"little-known features\" post",
+   "area": "work",
+   "product": "Dev Night, daily sessions",
+   "touches": [
+    "dev-night",
+    "agents",
+    "terminal"
+   ],
+   "value": 4,
+   "effort": "S",
+   "verdict": "ADOPT",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-14-07-12-47-410_com.reddit.frontpage.jpg"
+   ],
+   "note": "All real. Check claude --version (>= 2.1.269); /goal and /fork for Dev Night; /skill-doctor to prune."
+  },
+  {
+   "id": "LR-056",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "WAGO Matter relays in Works with Home Assistant",
+   "url": "https://www.home-assistant.io/blog/2026/12/10/wago-joins-works-with-home-assistant/",
+   "what": "WAGO Home Relay 2DI/2DO 6 A, 1DI/1DO 16 A, Blind Control; Matter over Wi-Fi/Thread; VDE",
+   "area": "work",
+   "product": "BRIDGE, Planner, Inventory",
+   "touches": [
+    "bridge-esp",
+    "planner",
+    "inventory",
+    "money-path"
+   ],
+   "value": 4,
+   "effort": "S",
+   "verdict": "BORROW + WATCH",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-11-06-35-47-024_com.miui.home.jpg"
+   ],
+   "note": "Ask a distributor for price/stock; Planner symbols + Inventory items from the datasheet."
+  },
+  {
+   "id": "LR-057",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "ESPHome Bluetooth proxy + Thread/Zigbee router on ESP32-C6",
+   "url": "https://www.xda-developers.com/esp32-networking-projects-more-fun-than-wi-fi-analyzer/",
+   "what": "Stock ESPHome recipes that extend HA coverage",
+   "area": "work",
+   "product": "BRIDGE",
+   "touches": [
+    "bridge-esp",
+    "network"
+   ],
+   "value": 4,
+   "effort": "S",
+   "verdict": "ADOPT",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-14-11-56-54-628_com.android.chrome.jpg"
+   ],
+   "note": "Add the C6 board and BT proxy recipe to the BRIDGE BOM."
+  },
+  {
+   "id": "LR-058",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "tcpdump on OpenWrt into Wireshark over SSH",
+   "url": "https://www.wireshark.org/",
+   "what": "Packet-capture workflow (from the sniffer infographic)",
+   "area": "work",
+   "product": "OpenWrt, BRIDGE",
+   "touches": [
+    "network",
+    "bridge-esp"
+   ],
+   "value": 4,
+   "effort": "S",
+   "verdict": "ADOPT (workflow)",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-03-10-18-069_com.reddit.frontpage.jpg"
+   ],
+   "note": "One-page recipe in GO-OPENWRT docs; no code."
+  },
+  {
+   "id": "LR-059",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "Parakeet-TDT-0.6B-v3 (found while checking Cohere)",
+   "url": "https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3",
+   "what": "Multilingual ASR, 25 EU languages incl. Hungarian (FLEURS WER 15.7%); CC-BY-4.0; int8 in sherpa-onnx",
+   "area": "work",
+   "product": "VRG Mobile",
+   "touches": [
+    "mobile",
+    "voice",
+    "local-ai"
+   ],
+   "value": 4,
+   "effort": "S",
+   "verdict": "ADOPT (trial)",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-11-06-37-23-242_com.miui.home.jpg"
+   ],
+   "note": "Add to LR-034: compare with Whisper on 20 recorded Hungarian site sentences."
+  },
+  {
+   "id": "LR-060",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "EGM, Elephant-Goldfish Model",
+   "url": "https://egm.dev",
+   "what": "A reviewer who never saw the conversation checks the plan; drift-check guide; Apache-2.0 (Google)",
+   "area": "work",
+   "product": "Dev Night, Council",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 3,
+   "effort": "S",
+   "verdict": "BORROW",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-03-17-10-188_com.reddit.frontpage.jpg"
+   ],
+   "note": "\"Goldfish pass\": a fresh agent reads only the plan/handoff before plan end and before Tower merges."
+  },
+  {
+   "id": "LR-061",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "firstmate",
+   "url": "https://github.com/kunchenguid/firstmate",
+   "what": "A crew-of-agents rulebook (AGENTS.md); MIT; macOS/Linux",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 3,
+   "effort": "S",
+   "verdict": "BORROW",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-03-16-31-994_com.reddit.frontpage.jpg",
+    "Screenshot_2026-12-10-03-16-39-365_com.reddit.frontpage.jpg"
+   ],
+   "note": "Read its escalation/reconcile/ship-vs-scout rules; add the deltas to the Tower rules."
+  },
+  {
+   "id": "LR-062",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "herdr 0.9.5 and the comment workflow ideas",
+   "url": "https://github.com/herdrdev/herdr",
+   "what": "Agent multiplexer, Windows beta, socket \"wait until blocked\"; comment: usage readout, handoff at a token threshold, blocked-inbox, phone send-prompt",
+   "area": "work",
+   "product": "Dev Night, Console, Mobile",
+   "touches": [
+    "dev-night",
+    "agents",
+    "console",
+    "mobile",
+    "terminal"
+   ],
+   "value": 3,
+   "effort": "S-M",
+   "verdict": "BORROW",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-03-18-58-594_com.reddit.frontpage.jpg",
+    "Screenshot_2026-12-10-03-19-51-102_com.reddit.frontpage.jpg"
+   ],
+   "note": "Context-size check in the trace hook writing a handoff stub; Tower waits on a state file."
+  },
+  {
+   "id": "LR-063",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "codelegate",
+   "url": "https://github.com/aproli90/codelegate",
+   "what": "Agent hand-off MCP on Supabase; MIT",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents",
+    "stack"
+   ],
+   "value": 2,
+   "effort": "S",
+   "verdict": "BORROW (rule only)",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-03-09-08-284_com.reddit.frontpage.jpg"
+   ],
+   "note": "checked[] / not_checked[] in every devline handoff, refuse empty."
+  },
+  {
+   "id": "LR-064",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "infinitary-apps",
+   "url": "https://github.com/infinitary-labs/infinitary-apps",
+   "what": "Results as decision cards with evidence; MIT",
+   "area": "work",
+   "product": "Dev Night, Asztal",
+   "touches": [
+    "dev-night",
+    "asztal",
+    "agents"
+   ],
+   "value": 2,
+   "effort": "S",
+   "verdict": "BORROW",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-03-16-21-272_com.reddit.frontpage.jpg"
+   ],
+   "note": "A decision card (changed / evidence / one question) for report.md and the Tower merge."
+  },
+  {
+   "id": "LR-065",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "FreeHand (Microsoft)",
+   "url": "https://github.com/microsoft/FreeHand",
+   "what": "Minimal agent harness, one bash tool, per-turn cost/time meter; MIT; no sandbox",
+   "area": "work",
+   "product": "Dev Night, status band",
+   "touches": [
+    "agents",
+    "terminal",
+    "dev-night"
+   ],
+   "value": 2,
+   "effort": "S",
+   "verdict": "BORROW",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-01-41-19-187_com.reddit.frontpage.jpg",
+    "Screenshot_2026-12-10-01-41-23-828_com.reddit.frontpage.jpg",
+    "Screenshot_2026-12-10-01-41-27-757_com.reddit.frontpage.jpg"
+   ],
+   "note": "Per-turn cost and context in the status band (batch 1 found no cost meter)."
+  },
+  {
+   "id": "LR-066",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "Keep-warm Stop hook (asyncRewake)",
+   "url": "https://code.claude.com/docs/en/hooks",
+   "what": "Hook wakes an idle session to keep the 1 h prompt cache warm; 87% claim unverified",
+   "area": "work",
+   "product": "Daily sessions",
+   "touches": [
+    "dev-night",
+    "terminal",
+    "agents"
+   ],
+   "value": 3,
+   "effort": "S",
+   "verdict": "BORROW",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-03-30-38-173_com.reddit.frontpage.jpg"
+   ],
+   "note": "Daytime interactive sessions only, 2-3 h cap; not for unattended devlines. Free check first: SessionStart prompt_cache_likely_expired."
+  },
+  {
+   "id": "LR-067",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "PhoneBox",
+   "url": "https://github.com/ersinkoc/phonebox",
+   "what": "Old Android phone as a PC control panel; .NET agent on Windows 10, web widget editor; MIT",
+   "area": "work",
+   "product": "Console, Dev Night, Asztal",
+   "touches": [
+    "console",
+    "dev-night",
+    "asztal",
+    "mobile",
+    "bridge-esp"
+   ],
+   "value": 3,
+   "effort": "M",
+   "verdict": "BORROW",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-03-04-41-332_com.reddit.frontpage.jpg"
+   ],
+   "note": "A widget = small HTML + JSON endpoint; first one: agent state on a spare phone."
+  },
+  {
+   "id": "LR-068",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "vtracer (and Unraster)",
+   "url": "https://github.com/visioncortex/vtracer",
+   "what": "Raster to vector, MIT, WASM; Unraster wraps it with paid DXF export",
+   "area": "work",
+   "product": "Planner, Sketcher",
+   "touches": [
+    "planner",
+    "sketcher",
+    "mobile"
+   ],
+   "value": 3,
+   "effort": "M",
+   "verdict": "BORROW (vtracer after a test); Unraster WATCH",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-03-07-23-719_com.reddit.frontpage.jpg"
+   ],
+   "note": "Test vtracer on one anonymised plan; floor plans need line fitting after tracing."
+  },
+  {
+   "id": "LR-069",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "LampOff",
+   "url": "https://lampofflighting.com",
+   "what": "Stage-light shutter placement in 3D on the phone; closed, free",
+   "area": "work",
+   "product": "Planner lighting",
+   "touches": [
+    "planner",
+    "mobile",
+    "sketcher"
+   ],
+   "value": 3,
+   "effort": "M",
+   "verdict": "BORROW (UX idea)",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-02-59-45-532_com.reddit.frontpage.jpg",
+    "Screenshot_2026-12-10-02-59-49-759_com.reddit.frontpage.jpg"
+   ],
+   "note": "Tap-to-place fixture and one-tap 3D beam preview as a Planner design note."
+  },
+  {
+   "id": "LR-070",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "Anthropic open-source repos",
+   "url": "https://github.com/anthropics",
+   "what": "skills, claude-plugins-official, cookbooks, quickstarts, courses (archived)",
+   "area": "work",
+   "product": "Agents, skills",
+   "touches": [
+    "agents",
+    "dev-night"
+   ],
+   "value": 2,
+   "effort": "S",
+   "verdict": "BORROW (reference)",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-02-57-57-560_com.reddit.frontpage.jpg"
+   ],
+   "note": "Skim the skills README for SKILL.md conventions before the next skill audit."
+  },
+  {
+   "id": "LR-071",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "smixs/mentor",
+   "url": "https://github.com/smixs/mentor",
+   "what": "Session-review skill; MIT; small",
+   "area": "work",
+   "product": "Agents",
+   "touches": [
+    "agents",
+    "dev-night"
+   ],
+   "value": 2,
+   "effort": "S",
+   "verdict": "BORROW (idea)",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-14-15-40-19-789_com.github.android.jpg"
+   ],
+   "note": "We have ai-mentor; read its report sections only."
+  },
+  {
+   "id": "LR-072",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "XDA: 7 Claude Code plugins kept",
+   "url": "https://www.xda-developers.com/installed-dozens-of-claude-code-plugins-and-these-are-the-only-ones-worth-it/",
+   "what": "Superpowers, Frontend Design, Code Review, Context7, Security Guidance, TypeScript LSP, Caveman",
+   "area": "work",
+   "product": "Daily sessions",
+   "touches": [
+    "agents",
+    "dev-night"
+   ],
+   "value": 2,
+   "effort": "S",
+   "verdict": "BORROW",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-14-10-03-00-955_com.miui.home.jpg"
+   ],
+   "note": "Trial Security Guidance on one devline; prune with /skill-doctor."
+  },
+  {
+   "id": "LR-073",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "ESPectre (Wi-Fi CSI presence) and ESP-NOW mesh",
+   "url": "https://www.xda-developers.com/esp32-networking-projects-more-fun-than-wi-fi-analyzer/",
+   "what": "Presence without a sensor; mesh without Wi-Fi",
+   "area": "work",
+   "product": "BRIDGE",
+   "touches": [
+    "bridge-esp"
+   ],
+   "value": 3,
+   "effort": "M",
+   "verdict": "WATCH",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-14-11-56-54-628_com.android.chrome.jpg"
+   ],
+   "note": "Read the ESPectre licence and test data later."
+  },
+  {
+   "id": "LR-074",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "Phluxel heritable-colour rule",
+   "url": "https://erinwave.itch.io/phluxel",
+   "what": "Closed Windows CA editor; colour as a heritable trait",
+   "area": "personal",
+   "product": "Lab, Nooro",
+   "touches": [
+    "lab",
+    "nooro"
+   ],
+   "value": 2,
+   "effort": "S",
+   "verdict": "BORROW (rule)",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-01-42-22-449_com.reddit.frontpage.jpg",
+    "Screenshot_2026-12-10-01-42-35-722_com.reddit.frontpage.jpg"
+   ],
+   "note": "20-line rule in the CA lab page (continues 2026-12-09 research)."
+  },
+  {
+   "id": "LR-075",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "SCP \"Noosphere\" thread: Nooro concepts",
+   "url": "https://scp-wiki.wikidot.com/licensing-guide",
+   "what": "SCP wiki is CC BY-SA 3.0: ideas free, text/names need attribution + share-alike",
+   "area": "personal",
+   "product": "Nooro",
+   "touches": [
+    "nooro",
+    "lab"
+   ],
+   "value": 3,
+   "effort": "M",
+   "verdict": "BORROW (ideas only)",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-09-14-42-58-387_com.reddit.frontpage.jpg",
+    "Screenshot_2026-12-09-14-43-38-168_com.reddit.frontpage.jpg",
+    "Screenshot_2026-12-09-14-43-51-649_com.reddit.frontpage.jpg",
+    "Screenshot_2026-12-09-14-43-55-512_com.reddit.frontpage.jpg",
+    "Screenshot_2026-12-09-14-44-00-853_com.reddit.frontpage.jpg",
+    "Screenshot_2026-12-09-14-44-04-381_com.reddit.frontpage.jpg"
+   ],
+   "note": "Put 2-3 of the five concepts on the Nooro Ideas panel with toggle + opacity; no SCP text or designations."
+  },
+  {
+   "id": "LR-076",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "Inkrail wax-seal reveal",
+   "url": "https://opensourcealternatives.to",
+   "what": "Typewriter writing app, sealed letters unfold in the browser",
+   "area": "personal",
+   "product": "Nooro, UI",
+   "touches": [
+    "nooro"
+   ],
+   "value": 1,
+   "effort": "S",
+   "verdict": "BORROW (UI idea)",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-03-05-26-944_com.reddit.frontpage.jpg"
+   ],
+   "note": "Mock a sealed-letter reveal for Nooro."
+  },
+  {
+   "id": "LR-077",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "WLJS DOOM fire",
+   "url": "https://jerryi.github.io/wljs-docs",
+   "what": "DOOM fire in a Wolfram notebook; the algorithm is public",
+   "area": "personal",
+   "product": "Lab",
+   "touches": [
+    "lab",
+    "nooro"
+   ],
+   "value": 1,
+   "effort": "S",
+   "verdict": "BORROW (algorithm)",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-01-42-48-612_com.reddit.frontpage.jpg"
+   ],
+   "note": "30-line canvas fire."
+  },
+  {
+   "id": "LR-078",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "Flowlist",
+   "url": "https://github.com/Vulkan1125/flowlist",
+   "what": "Tasks in one JSON file; --json on every command",
+   "area": "work",
+   "product": "CLI rule",
+   "touches": [
+    "agents",
+    "terminal"
+   ],
+   "value": 1,
+   "effort": "S",
+   "verdict": "BORROW (idea)",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-03-03-52-009_com.reddit.frontpage.jpg"
+   ],
+   "note": "Check that our CLIs emit --json."
+  },
+  {
+   "id": "LR-079",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "Paseo",
+   "url": "https://paseo.sh",
+   "what": "Many agents controlled from desk or phone; remote-shell daemon",
+   "area": "work",
+   "product": "Dev Night, Mobile",
+   "touches": [
+    "mobile",
+    "agents",
+    "network",
+    "dev-night"
+   ],
+   "value": 3,
+   "effort": "M",
+   "verdict": "WATCH",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-03-18-10-706_com.reddit.frontpage.jpg"
+   ],
+   "note": "Protocol only; any send-prompt goes behind Kapu access control."
+  },
+  {
+   "id": "LR-080",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "Don't Be Michael",
+   "url": "https://dontbemichael.com",
+   "what": "\"AI office\" on a Claude Code subscription, pre-1.0",
+   "area": "work",
+   "product": "Console",
+   "touches": [
+    "agents",
+    "console",
+    "money-path"
+   ],
+   "value": 2,
+   "effort": "L",
+   "verdict": "WATCH",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-03-00-40-272_com.reddit.frontpage.jpg"
+   ],
+   "note": "Only the \"Needs you\" card with sources, in the Console inbox."
+  },
+  {
+   "id": "LR-081",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "OpenCLI",
+   "url": "https://github.com/jackwener/OpenCLI",
+   "what": "Drives your logged-in Chrome for agents, returns JSON; debugger+cookies permissions",
+   "area": "work",
+   "product": "Browser",
+   "touches": [
+    "browser",
+    "agents"
+   ],
+   "value": 2,
+   "effort": "M",
+   "verdict": "WATCH",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-03-03-30-436_com.reddit.frontpage.jpg"
+   ],
+   "note": "Never on the daily profile; throwaway profile only."
+  },
+  {
+   "id": "LR-082",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "ccusage (alternative to Ashy)",
+   "url": "https://github.com/ryoppippi/ccusage",
+   "what": "Local token-usage report; MIT",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 2,
+   "effort": "S",
+   "verdict": "WATCH",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-03-26-10-820_com.reddit.frontpage.jpg"
+   ],
+   "note": "DO_NOT_TRACK=1 npx ccusage --offline once, if needed."
+  },
+  {
+   "id": "LR-083",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "Claude + Autodesk Fusion (MCP)",
+   "url": "https://claude.com/connectors/autodesk-fusion",
+   "what": "Local and cloud Fusion MCP; PCB support not confirmed",
+   "area": "work",
+   "product": "Firmware enclosures",
+   "touches": [
+    "bridge-esp",
+    "agents"
+   ],
+   "value": 2,
+   "effort": "M",
+   "verdict": "WATCH",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-14-10-03-00-955_com.miui.home.jpg"
+   ],
+   "note": "Test the local connector on one enclosure when needed."
+  },
+  {
+   "id": "LR-084",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "Evochora",
+   "url": "https://github.com/evochora/evochora",
+   "what": "Program-in-cells artificial life; MIT; AI_POLICY.md (Assisted-by trailer)",
+   "area": "personal",
+   "product": "Lab",
+   "touches": [
+    "lab",
+    "nooro"
+   ],
+   "value": 2,
+   "effort": "M",
+   "verdict": "WATCH",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-01-43-24-412_com.reddit.frontpage.jpg",
+    "Screenshot_2026-12-10-01-43-35-268_com.reddit.frontpage.jpg",
+    "Screenshot_2026-12-10-01-43-42-183_com.reddit.frontpage.jpg"
+   ],
+   "note": "Run the web demo; read SCIENTIFIC_OVERVIEW."
+  },
+  {
+   "id": "LR-085",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "Arke",
+   "url": "https://github.com/Koimsurai/Arke",
+   "what": "Rust File Explorer replacement; Windows 10; AGPL (press)",
+   "area": "personal",
+   "product": "Personal, Asztal",
+   "touches": [
+    "personal",
+    "asztal"
+   ],
+   "value": 2,
+   "effort": "S",
+   "verdict": "WATCH",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-11-06-37-23-242_com.miui.home.jpg"
+   ],
+   "note": "Re-check after 2-3 releases."
+  },
+  {
+   "id": "LR-086",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "HedgeDoc",
+   "url": "https://github.com/hedgedoc/hedgedoc",
+   "what": "Live shared Markdown; AGPL; needs a server",
+   "area": "work",
+   "product": "Kapu, sharing",
+   "touches": [
+    "network",
+    "kapu",
+    "data-vault"
+   ],
+   "value": 2,
+   "effort": "L",
+   "verdict": "WATCH",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-03-23-49-954_com.reddit.frontpage.jpg"
+   ],
+   "note": "Only if live co-editing with the colleague is needed."
+  },
+  {
+   "id": "LR-087",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "wasmdroid",
+   "url": "https://wasmdroid.dev",
+   "what": "Android 17 in a browser tab via WASM; no camera/sensors",
+   "area": "work",
+   "product": "VRG Mobile",
+   "touches": [
+    "mobile"
+   ],
+   "value": 1,
+   "effort": "M",
+   "verdict": "WATCH",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-03-22-00-126_com.reddit.frontpage.jpg"
+   ],
+   "note": "Maybe an APK-install smoke check later."
+  },
+  {
+   "id": "LR-088",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "awesome-free-models",
+   "url": "https://github.com/12britz/awesome-free-models",
+   "what": "List of 55 models / 250 tools; CC0",
+   "area": "work",
+   "product": "Local AI",
+   "touches": [
+    "local-ai"
+   ],
+   "value": 1,
+   "effort": "S",
+   "verdict": "WATCH",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-01-40-46-022_com.reddit.frontpage.jpg",
+    "Screenshot_2026-12-10-01-40-50-233_com.reddit.frontpage.jpg",
+    "Screenshot_2026-12-10-01-40-54-697_com.reddit.frontpage.jpg"
+   ],
+   "note": "Bookmark."
+  },
+  {
+   "id": "LR-089",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "vita-core",
+   "url": "https://github.com/Nulllife-Lab/vita-core",
+   "what": "\"Self-healing circuits\" ALife; AGPL; claims unverified",
+   "area": "personal",
+   "product": "Lab",
+   "touches": [
+    "lab"
+   ],
+   "value": 1,
+   "effort": "M",
+   "verdict": "WATCH",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-01-42-48-612_com.reddit.frontpage.jpg",
+    "Screenshot_2026-12-10-01-43-00-999_com.reddit.frontpage.jpg"
+   ],
+   "note": "Idea only."
+  },
+  {
+   "id": "LR-090",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "landloops",
+   "url": "https://landloops.app",
+   "what": "Satellite time-lapses of any area",
+   "area": "personal",
+   "product": "Térkép",
+   "touches": [
+    "mapping"
+   ],
+   "value": 2,
+   "effort": "M",
+   "verdict": "WATCH",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-11-07-50-215_com.reddit.frontpage.jpg"
+   ],
+   "note": "Bookmark."
+  },
+  {
+   "id": "LR-091",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "ram, datarig",
+   "url": "https://github.com/cesarferreira/ram",
+   "what": "Memory per app TUI; Rust DB TUI; Windows unconfirmed",
+   "area": "work",
+   "product": "Terminal",
+   "touches": [
+    "terminal"
+   ],
+   "value": 1,
+   "effort": "S",
+   "verdict": "WATCH",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-02-58-40-635_com.reddit.frontpage.jpg",
+    "Screenshot_2026-12-10-03-26-20-847_com.reddit.frontpage.jpg"
+   ]
+  },
+  {
+   "id": "LR-092",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "Cohere Transcribe 2.0 / Nano",
+   "url": "https://huggingface.co/CohereLabs/cohere-transcribe-03-2026",
+   "what": "Open ASR, 14 languages, no Hungarian",
+   "area": "work",
+   "product": "VRG Mobile",
+   "touches": [
+    "voice",
+    "local-ai",
+    "mobile"
+   ],
+   "value": 1,
+   "effort": "S",
+   "verdict": "SKIP",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-11-06-37-23-242_com.miui.home.jpg"
+   ],
+   "note": "No Hungarian; see Parakeet v3."
+  },
+  {
+   "id": "LR-093",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "Strata",
+   "url": "https://github.com/ro99/strata",
+   "what": "Local MoE inference; 60k-star claim does not check out (11 stars)",
+   "area": "personal",
+   "product": "Local AI",
+   "touches": [
+    "local-ai"
+   ],
+   "value": 1,
+   "effort": "M",
+   "verdict": "SKIP",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-14-12-08-09-036_com.google.android.googlequicksearchbox.jpg"
+   ]
+  },
+  {
+   "id": "LR-094",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "Mimvox",
+   "url": "https://github.com/tarpetos/mimvox",
+   "what": "Local voice clone; PolyForm Noncommercial; 8 GB VRAM",
+   "area": "personal",
+   "product": "Voice",
+   "touches": [
+    "voice",
+    "local-ai"
+   ],
+   "value": 1,
+   "effort": "M",
+   "verdict": "SKIP",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-01-41-19-187_com.reddit.frontpage.jpg"
+   ]
+  },
+  {
+   "id": "LR-095",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "Ashy token dashboard",
+   "url": "https://ashyftw.pages.dev/",
+   "what": "Uploads usage aggregates to a leaderboard; no source link",
+   "area": "work",
+   "product": "Dev Night",
+   "touches": [
+    "dev-night",
+    "agents"
+   ],
+   "value": 1,
+   "effort": "S",
+   "verdict": "SKIP",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-03-26-10-820_com.reddit.frontpage.jpg"
+   ]
+  },
+  {
+   "id": "LR-096",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "mochi.nvim",
+   "url": "https://github.com/kawre/mochi.nvim",
+   "what": "Neovim UI toolkit as a Claude Code plugin; Apache-2.0",
+   "area": "work",
+   "product": "Terminal",
+   "touches": [
+    "terminal"
+   ],
+   "value": 1,
+   "effort": "M",
+   "verdict": "SKIP",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-02-57-25-681_com.reddit.frontpage.jpg",
+    "Screenshot_2026-12-10-02-57-34-599_com.reddit.frontpage.jpg"
+   ],
+   "note": "The review screen idea is covered by LR-008 / per-hunk review."
+  },
+  {
+   "id": "LR-097",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "Ashy Terminal (Ashyterm)",
+   "url": "https://github.com/big-comm/ashyterm",
+   "what": "SSH + SFTP + file manager; GTK4, Linux only; MIT",
+   "area": "work",
+   "product": "Terminal",
+   "touches": [
+    "terminal",
+    "network"
+   ],
+   "value": 1,
+   "effort": "S",
+   "verdict": "SKIP",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-09-10-31-08-117_com.android.chrome.jpg"
+   ]
+  },
+  {
+   "id": "LR-098",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "MapReach",
+   "url": "https://github.com/0xYurii/MapReach",
+   "what": "Google Maps lead scraper; no licence; Maps ToS + GDPR",
+   "area": "work",
+   "product": "Mapping",
+   "touches": [
+    "mapping"
+   ],
+   "value": 0,
+   "effort": "S",
+   "verdict": "SKIP",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-03-05-55-254_com.reddit.frontpage.jpg"
+   ]
+  },
+  {
+   "id": "LR-099",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "herdr-spec-kit",
+   "url": "https://github.com/craicoverflow/herdr-spec-kit",
+   "what": "Spec kit for herdr; 12 stars",
+   "area": "work",
+   "product": "Agents",
+   "touches": [
+    "agents"
+   ],
+   "value": 1,
+   "effort": "S",
+   "verdict": "SKIP",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-03-19-51-102_com.reddit.frontpage.jpg"
+   ]
+  },
+  {
+   "id": "LR-100",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "vibeOS",
+   "url": "https://osrepos.com",
+   "what": "OS written by Claude agents; viral claim exaggerated",
+   "area": "work",
+   "product": "Agents",
+   "touches": [
+    "agents"
+   ],
+   "value": 0,
+   "effort": "S",
+   "verdict": "SKIP",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-11-06-38-17-555_com.miui.home.jpg"
+   ]
+  },
+  {
+   "id": "LR-101",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "ESP32 DNS sinkhole",
+   "url": "https://www.xda-developers.com/esp32-networking-projects-more-fun-than-wi-fi-analyzer/",
+   "what": "Ad blocker on an ESP32; AGPL",
+   "area": "personal",
+   "product": "Network",
+   "touches": [
+    "network",
+    "personal"
+   ],
+   "value": 1,
+   "effort": "S",
+   "verdict": "SKIP",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-14-11-56-54-628_com.android.chrome.jpg"
+   ],
+   "note": "OpenWrt adblock does it better."
+  },
+  {
+   "id": "LR-102",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "INT8 net pinball on ESP32-S3",
+   "url": "https://github.com/espressif/esp-dl",
+   "what": "TinyML demo; post not found; ESP-DL / TFLite Micro are the tools",
+   "area": "personal",
+   "product": "BRIDGE, Lab",
+   "touches": [
+    "bridge-esp",
+    "lab"
+   ],
+   "value": 2,
+   "effort": "M",
+   "verdict": "WATCH",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-11-08-42-909_com.reddit.frontpage.jpg"
+   ]
+  },
+  {
+   "id": "LR-103",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "RTL-SDR direction finding",
+   "url": "https://hackaday.com/2026/12/13/radio-direction-finding-with-rtl-sdr-and-gps-timing/",
+   "what": "DF with GPS PPS + LoRa",
+   "area": "personal",
+   "product": "Lab",
+   "touches": [
+    "lab"
+   ],
+   "value": 1,
+   "effort": "L",
+   "verdict": "SKIP",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-14-10-03-00-955_com.miui.home.jpg"
+   ]
+  },
+  {
+   "id": "LR-104",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "Terminal toys: rsille spark, morsekit, flow, Tuimessenger, Windshift",
+   "url": "https://github.com/nidhoggfgg/rsille",
+   "what": "Shell animations, Morse keyer, net monitor, messenger TUI, Jira clone",
+   "area": "personal",
+   "product": "Terminal",
+   "touches": [
+    "terminal"
+   ],
+   "value": 0,
+   "effort": "S",
+   "verdict": "SKIP",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-01-43-59-517_com.reddit.frontpage.jpg",
+    "Screenshot_2026-12-10-03-00-19-188_com.reddit.frontpage.jpg",
+    "Screenshot_2026-12-10-03-03-12-301_com.reddit.frontpage.jpg",
+    "Screenshot_2026-12-10-03-25-14-581_com.reddit.frontpage.jpg",
+    "Screenshot_2026-12-10-10-14-04-116_com.miui.gallery.jpg",
+    "Screenshot_2026-12-14-11-57-45-261_com.google.android.googlequicksearchbox.jpg"
+   ]
+  },
+  {
+   "id": "LR-105",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "Tiny Hat Linux",
+   "url": "https://linuxiac.com/tiny-hat-is-a-new-retro-gaming-linux-distro-using-just-100-mb-of-ram/",
+   "what": "Retro distro ~100 MB RAM",
+   "area": "personal",
+   "product": "Old laptops",
+   "touches": [
+    "personal"
+   ],
+   "value": 1,
+   "effort": "S",
+   "verdict": "SKIP",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-14-11-57-14-471_com.android.chrome.jpg"
+   ]
+  },
+  {
+   "id": "LR-106",
+   "batch": 2,
+   "date": "2026-12-15",
+   "title": "iPhone \"mini Quest\" AR hand tracking",
+   "url": "",
+   "what": "AR with hand tracking in the browser; unidentified",
+   "area": "work",
+   "product": "VRG Mobile",
+   "touches": [
+    "mobile",
+    "sketcher"
+   ],
+   "value": 1,
+   "effort": "S",
+   "verdict": "WATCH",
+   "file": "2026-12-15-2-screenshots.md",
+   "screens": [
+    "Screenshot_2026-12-10-03-08-24-256_com.reddit.frontpage.jpg"
+   ],
+   "note": "M76 Kézjel already covers hand gestures."
+  }
+ ]
+}
