@@ -9,11 +9,22 @@ Dev Night 2026-12-14, branch `dn/maple`. Pack: `docs/desktop/ASZTAL2-NIGHT.md` Â
   events hello / data `{agent, lines}` / ready / `{reset}`), status line JSON fields (DASHBOARD-SCOUT.md:72),
   living.js tool -> kind map (edit/read/cmd/commit/spawn/think/text/tool/error), SessionWatch place() for worktrees.
 
-## Next
-- M1 store in sessions.js -> M2 vrg-link feed -> M3 SessionCanvas SSE client -> M4 status line reader -> M5 state/activity/step -> M6 tests on fixtures
+- M1 store (2638ab3e): createSessionModel in sessions.js; createSessions.running(id).
+- M2 vrg-link feed (80b6481c): feeds/link.js, feeds/sse.js, feeds/activity.js.
+- M3 canvas feed (4d0cb4a8): feeds/canvas.js, feeds/transcript.js; store: title ranks, files/lines arrays.
 
-## Contracts (the exact one goes to report.md)
-- Store: `createSessionModel()` exported from sessions.js; feeds in `lib/feeds/`; main.js wiring is S's (not mine).
+- M4 status line (d27e0ae1): feeds/statusline.js, feeds/statusline-post.js (vrg-statusline v1 drops).
+- M5 state (73635d29): derive() rules, feeds/index.js createSessionHub + describe + labels.
+
+- M6 e2e (ae0a30e6): a2-4-e2e.test.js; the status line's own context % wins for 60 s.
+
+## Next
+- Plan done. Clean exit when Tower says so.
+
+## Contracts
+- The exact contract is in the night state folder: `Maple/report.md` ("The contract"). In short: `createSessionHub({ sessions })`
+  from `lib/feeds/index.js` â†’ `{ model, link, canvas, statusline, start, stop, status, describe }`; the model's channels
+  `sessions`, `session`, `session.state|activity|usage|files|lines|who`; main.js wiring is S's.
 
 ## Gotchas
 - vrg-link's session id = Claude Code's `$.session.id()` (UUID), the same key as transcripts and the status line.
