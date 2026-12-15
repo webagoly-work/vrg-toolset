@@ -96,6 +96,22 @@ LR-002 worktrunk (worktree status table: the environment tile), LR-008 Nimbalyst
 per-hunk review: the Changes tile), LR-057 ESPHome BT proxy (later, the Bluetooth tile's far end). The scout on terminal
 dashboards for this round: `docs/living/research/DASHBOARD-SCOUT.md`.
 
+**5. What the dashboard scout adds** (`docs/living/research/DASHBOARD-SCOUT.md`, 2026-12-15, sourced; licences as found):
+- **Feed first-party, never parse the terminal.** The status line JSON (context %, cost, 5 h / 7 d limits, `session_id`,
+  `transcript_path`) and the hooks (which can POST to a URL) cover most tiles; the token tile reads them. The terminal stays
+  a real pty and no tile scrapes its screen. (Limits appear for subscribers only and after the first reply; cost is a
+  client-side estimate.)
+- **Tiles are data, the layout is separate.** Borrow VS Code's `contributes.views` + a `when` clause (which tile in which
+  view: our scope field), Home Assistant's card contract (`setConfig` once, state pushed often), Wave Terminal's
+  `widgets.json` (a tile's saved settings). Zellij's KDL layouts are a good model for the two presets.
+- **Layout engine:** the Asztal's Lapok first (it exists, tested). If free placement, floating and pop-out tiles are
+  wanted later, dockview's framework-free core (MIT; its enterprise package is proprietary, not used) is the candidate.
+- **Browser tile:** a WebContentsView ignores the page's z-index, so the frame reports each tile's rectangle and main calls
+  `setBounds`; the Asztal's `views.js` already does exactly that.
+- **Study targets:** Wave Terminal (Apache-2.0, the closest product: widgets beside terminals, `wsh` opens tiles from the
+  shell) and Nimbalyst (MIT, Electron: diff review, files, session board). Read-only for us (GPL family): opcode,
+  claudecodeui, Glance, Warp's client; Vibe Kanban is sunsetting.
+
 ## Why a side window at all (batch 0 reading)
 
 Fjord's L3 check found the hard walls of a terminal: **one font and one size per window** (no qntm-style prose font,
