@@ -22,6 +22,29 @@ window.VRG_ARCHIVE = {
    "url": "https://claude.ai/artifact/VtLJNhH81zJzvyLCiHsoFR"
   },
   {
+   "id": "foldelesmeres-helyszin",
+   "title": "Földelésmérés helyszíni dokumentáció",
+   "created": "2026-12-15",
+   "updated": "2026-12-15",
+   "lang": "hu",
+   "vrg": true,
+   "group": "VRG core",
+   "kind": "board",
+   "summary": "Helyszíni dokumentációs alap egy aggregátor földelőjének háromszondás méréséhez egy belső udvaron: műholdkép mérési egyenessel, helyszínrajz a szondákkal és a fotók nézőpontjaival, hat fotó, kitölthető jegyzőkönyv-mezők platópróbával, nyitott kérdések.",
+   "purpose": "A helyszíni fotók és a térkép összevetéséből kompozit helyszínrajzot és dokumentációs alapot adni a mérés jegyzőkönyvéhez.",
+   "context": [
+    "Ügyfélmunka: valós telephely és fotók, ezért csak a link van az archívumban, másolat nincs",
+    "A Földelésmérés geometriája oldal folytatása"
+   ],
+   "tags": [
+    "job",
+    "client",
+    "földelés",
+    "mérés"
+   ],
+   "url": "https://claude.ai/artifact/2A2kzoT5evV2avGpNQ5wuE"
+  },
+  {
    "id": "planner-2-0-status",
    "title": "Planner 2.0 status",
    "created": "2026-12-11",
