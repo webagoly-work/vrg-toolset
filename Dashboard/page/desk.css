@@ -194,8 +194,8 @@ body[data-sh-drag] { cursor: grabbing; user-select: none; }
 [data-role="dock"] button.tlc:hover .tlc-w, [data-role="dock"] button.tlc:focus-visible .tlc-w, [data-role="dock"] button.tlc[data-running="1"] .tlc-w { color: var(--mv-text); }
 [data-role="dock"] button.tlc[data-level="dev"] .tlc-ic .fj-ic { opacity: .75; }
 [data-role="dock"] button.win.tlc-has { display: flex; align-items: center; gap: 6px; padding: 0 10px 0 8px; }
-[data-role="dock"] button.win > .tlc-ic { width: 18px; height: 18px; display: flex; }
-[data-role="dock"] button.win > .tlc-ic .fj-ic { width: 18px; height: 18px; }
+[data-role="dock"] button.win > .tlc-ic { width: 20px; height: 20px; display: flex; }
+[data-role="dock"] button.win > .tlc-ic .fj-ic { width: 20px; height: 20px; }
 [data-role="dock"] button.win.tlc-has > .sh { display: none !important; }
 [data-role="dock"][data-fit="1"] button.tlc { width: 44px; min-width: 44px; padding: 0; }
 [data-role="dock"][data-fit="1"] button.tlc > .tlc-w { display: none; }

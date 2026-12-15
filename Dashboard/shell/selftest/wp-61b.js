@@ -40,7 +40,7 @@ module.exports = async function probe({ win }) {
 
   // ---- Mélyvíz: the pinned programs
   let s = await dockState(); info.melyviz = s;
-  if (s.h !== 60) errors.push('the dock is ' + s.h + 'px high, not 60');
+  if (s.h !== 61) errors.push('the dock is ' + s.h + 'px high, not 61 (60 + its top border, as before)');
   if (!s.pins.length) errors.push('no pinned programs in the dock');
   for (const p of s.pins) {
     if (!p.tlc) errors.push(p.id + ': not a Talca button');
@@ -54,7 +54,7 @@ module.exports = async function probe({ win }) {
     if (pl.word !== 'Planner') errors.push('Planner says "' + pl.word + '"');
     if (!(pl.w > 44)) errors.push('the Planner button is not wider than before (' + pl.w + 'px)');
   }
-  const colour = await fjs(`getComputedStyle(document.querySelector('[data-role="dock"] button[data-id="planner"] .fj-ic g')).fill`);
+  const colour = await fjs(`(() => { const g = document.querySelector('[data-role="dock"] button[data-id="planner"] .fj-ic g'); return g ? getComputedStyle(g).fill : 'no icon'; })()`);
   if (colour !== 'rgb(92, 200, 245)') errors.push('the Planner icon is not in the Tervezés colour: ' + colour);
   await shot('talca-melyviz.png');
 
@@ -78,6 +78,9 @@ module.exports = async function probe({ win }) {
     if (!b.word) errors.push('Fényjel: ' + b.id + ' lost its word');
     if (!b.svg) errors.push('Fényjel: ' + b.id + ' has no glyph');
   }
+  const fw = await fjs(`(() => { const s = document.querySelector('[data-role="dock"] > button.win .tlc-ic svg[data-icon="planner"]'); const l = s && s.closest('button').querySelector('.lbl'); return l ? { shown: l.offsetWidth > 0, cut: l.scrollWidth > l.clientWidth + 1, text: l.textContent } : null; })()`);
+  info.fenyjelWindow = fw;
+  if (!fw || !fw.shown || fw.cut) errors.push('Fényjel: the Planner window does not show its whole name: ' + JSON.stringify(fw));
   await shot('talca-fenyjel.png');
   await fjs(`window.VRGDesk.setLook('melyviz'); 1`);
   await sleep(400);
@@ -93,7 +96,7 @@ module.exports = async function probe({ win }) {
     s = await dockState();
     info['w' + width] = { fit: s.fit, more: s.more, over: s.over, words: s.pins.filter(p => p.wordShown).length };
     if (s.over) errors.push(width + 'px: the dock overflows its bar');
-    if (s.h !== 60) errors.push(width + 'px: the dock is ' + s.h + 'px high');
+    if (s.h !== 61) errors.push(width + 'px: the dock is ' + s.h + 'px high');
     if (s.more && !s.fit) errors.push(width + 'px: buttons went into ⋯ before the words were dropped');
     if (s.fit && s.pins.some(p => p.wordShown)) errors.push(width + 'px: a tight dock still shows words');
     for (const p of s.pins) if (p.wordShown && p.cut) errors.push(width + 'px: ' + p.id + ' word cut');
