@@ -1,8 +1,15 @@
 package hu.vrg.mobile.mirror
 
 import android.view.WindowManager
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import androidx.camera.core.Camera
+import androidx.camera.core.TorchState
 import androidx.camera.view.PreviewView
+import androidx.lifecycle.LifecycleOwner
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -40,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import hu.vrg.mobile.kit.FeatureHost
 import hu.vrg.mobile.kit.theme.Melyviz
 import hu.vrg.mobile.kit.ui.VrgChip
+import hu.vrg.mobile.mirror.core.GravityFilter
 import hu.vrg.mobile.mirror.core.MirrorSettings
 import hu.vrg.mobile.mirror.core.MirrorToggles
 import hu.vrg.mobile.mirror.core.Orient
@@ -72,22 +80,43 @@ internal class StageState {
     var stillOffset by mutableStateOf(Offset.Zero)
         private set
 
-    fun attach(c: Camera) {
+    /** The camera has a flash unit (the torch chip is offered), and whether it is lit (CameraX's own torch state). */
+    var hasTorch by mutableStateOf(false)
+        private set
+    var torch by mutableStateOf(false)
+        private set
+
+    /** The camera's zoom range and torch state arrive once it is open: they are observed, not read at bind time. */
+    fun attach(c: Camera, owner: LifecycleOwner) {
         camera = c
-        val z = c.cameraInfo.zoomState.value
-        zoomMin = z?.minZoomRatio ?: 1f
-        zoomMax = z?.maxZoomRatio ?: 1f
+        hasTorch = c.cameraInfo.hasFlashUnit()
+        c.cameraInfo.zoomState.observe(owner) { z ->
+            if (z != null && (z.minZoomRatio != zoomMin || z.maxZoomRatio != zoomMax)) {
+                zoomMin = z.minZoomRatio; zoomMax = z.maxZoomRatio
+                zoom = Zoom.clamp(zoom, zoomMin, zoomMax)
+            }
+        }
+        c.cameraInfo.torchState.observe(owner) { t -> torch = t == TorchState.ON }
         zoomTo(1f)
     }
 
-    fun detach() { camera = null }
+    fun detach(owner: LifecycleOwner) {
+        camera?.cameraInfo?.let { it.zoomState.removeObservers(owner); it.torchState.removeObservers(owner) }
+        camera = null; hasTorch = false; torch = false
+    }
 
     /** A camera change: live, 1×. */
-    fun reset() { release(); zoom = 1f }
+    fun reset() { release(); zoom = 1f; zoomMin = 1f; zoomMax = 1f }
 
     fun zoomTo(r: Float) {
         zoom = Zoom.clamp(r, zoomMin, zoomMax)
         camera?.cameraControl?.setZoomRatio(zoom)
+    }
+
+    /** The torch, through the camera (no flashlight permission, no second camera user). */
+    fun torchTo(on: Boolean) {
+        if (!hasTorch) return
+        camera?.cameraControl?.enableTorch(on)
     }
 
     /** Hold the picture as it is now, or let it go. */
@@ -194,8 +223,15 @@ internal fun MirrorControls(s: MirrorSettings, st: StageState, view: PreviewView
                 VrgChip(Zoom.label(r), abs(st.zoom - r) < 0.05f) { st.zoomTo(r) }
             }
         }
+        if (s.active(MirrorToggles.TORCH) && st.hasTorch) {
+            VrgChip(if (st.torch) "🔦 Lámpa ki" else "🔦 Lámpa", st.torch) { st.torchTo(!st.torch) }
+        }
         if (s.active(MirrorToggles.FREEZE)) {
             VrgChip(if (st.frozen != null) "▶ Élő kép" else "❚❚ Kimerevítés", st.frozen != null) { st.toggleFreeze(view) }
+        }
+        if (s.active(MirrorToggles.TURN)) {
+            VrgChip(if (s.turns != 0) "⟳ ${s.turns * 90}°" else "⟳", s.turns != 0) { MirrorFeature.update { it.turned() } }
+            VrgChip("⇋", s.flip) { MirrorFeature.update { it.flipped() } }
         }
     }
 }
@@ -214,4 +250,26 @@ internal fun StageEffects(host: FeatureHost, s: MirrorSettings, st: StageState, 
     }
     // a volume key asked to freeze / release (MirrorKeys, D-214)
     LaunchedEffect(st, view) { MirrorKeys.freeze.collect { st.toggleFreeze(view) } }
+    // the screen frame's turn in the world, for the still (toggle `rotate`): gravity, smoothed, snapped with hysteresis,
+    // kept while the phone lies flat (mirror-core Orient). Only while the view is open and the toggle is on.
+    val rotate = s.isOn(MirrorToggles.ROTATE)
+    DisposableEffect(rotate) {
+        val sm = host.activity.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        val acc = sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        if (!rotate || sm == null || acc == null) return@DisposableEffect onDispose { }
+        val filter = GravityFilter()
+        var physical = 0
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(e: SensorEvent) {
+                val g = filter.add(e.values[0], e.values[1], e.values[2])
+                physical = Orient.physicalTurns(g[0], g[1], g[2], physical)
+                @Suppress("DEPRECATION")
+                val display = host.activity.windowManager.defaultDisplay.rotation
+                st.screenTurns = Orient.screenTurns(physical, display)
+            }
+            override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+        }
+        sm.registerListener(listener, acc, SensorManager.SENSOR_DELAY_UI)
+        onDispose { sm.unregisterListener(listener) }
+    }
 }

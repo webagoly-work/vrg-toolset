@@ -156,7 +156,7 @@ private fun CameraStage(host: FeatureHost, s: MirrorSettings) {
                     }
                     val preview = Preview.Builder().build().also { it.setSurfaceProvider(view.surfaceProvider) }
                     provider.unbindAll()
-                    st.attach(provider.bindToLifecycle(owner, selector, preview))
+                    st.attach(provider.bindToLifecycle(owner, selector, preview), owner)
                 } catch (e: Exception) {
                     VrgLog.w(MirrorFeature.info.id, "Kamera hiba: ${e.message}")
                     camError = e.message ?: e.javaClass.simpleName
@@ -165,7 +165,7 @@ private fun CameraStage(host: FeatureHost, s: MirrorSettings) {
             onDispose {
                 // unbinding also puts the torch out: leaving the view or switching camera never leaves it lit
                 runCatching { future.get().unbindAll() }
-                st.detach()
+                st.detach(owner)
             }
         }
     }
