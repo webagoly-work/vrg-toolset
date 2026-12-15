@@ -97,6 +97,15 @@ words were not passed on.)
 Reading: no Living Code batch opens its own canvas tab or starts a SessionCanvas server; anything that shows sessions
 feeds or links to the one canvas on port 8810.
 
+**G11. Two faces: natural for conversation, technical for the machine.**
+> "try to find more font types that could still be used like powershell - and/or add text-features to add a secondary
+> differenciating element between these two differnet font types to further the visual distinction. the most natural
+> looking one sshould be the conversational texts"
+
+Reading: inside one terminal, sentences to the person and technical text use two visibly different faces, and a second
+text feature (colour, underline style, a margin bar, a tint) makes the difference unmistakable. The conversational face
+is the more natural one. (Decided with: Yes / No stay the engine's; the mod lives in the repo. See L3 decisions.)
+
 ## Open, carried over (not tonight)
 
 | Item | Why it waits |
@@ -284,17 +293,20 @@ sizing (OSC 66 is kitty-only); `$PSStyle` needs PowerShell 7.2+, so the 5.1 prom
 marks from the living prompt give WT scrollbar marks by exit code (a later prompt batch); tonsky's rule: four or five
 highlighted roles per window, the rest plain.
 
-**Open questions (round 2).**
-1. Yes / No and the command text are drawn by Claude Code itself and no mod may restyle them. Recommended: accept it;
-   the card above carries type, icon and TL;DR, and a legend line. (A PTY wrapper that repaints the dialog is possible
-   but large, brittle across updates, and touches the permission screen.)
-2. A different font or a smaller size cannot exist inside a terminal window. Recommended substitutes: the card title in
-   Unicode sans-serif letters (𝖯𝗈𝗐𝖾𝗋𝖲𝗁𝖾𝗅𝗅; ASCII letters only, no accents, not for copyable text), and dim + fold for
-   "small". A true second font only in the desktop app's surface.
-3. The mod's home. Recommended: source in the repo (`tools/living/mod/`), loaded by the terminal family's launcher with
-   `--plugin-dir`, so it travels with git and touches no user settings.
+**Decisions (Founder, round 3, 2026-12-15).**
+1. **Yes / No stay the engine's.** > "1, yes, let it." The card above carries type, icon, TL;DR and a legend; the
+   dialog's colour comes from the theme. No PTY wrapper.
+2. **Two faces in one window.** > "try to find more font types that could still be used like powershell - and/or add
+   text-features to add a secondary differenciating element between these two differnet font types to further the
+   visual distinction. the most natural looking one sshould be the conversational texts"
+   Reading (GUIDELINE G11): conversational text and technical text get two visibly different faces available inside a
+   terminal, each backed by a second text feature; the conversational face is the most natural-looking one. The pairing
+   is chosen from the font scout (TYPOGRAPHY-RESEARCH.md, section on the second face) and fixed in L3.1; any font install
+   goes into the portable WT folder as its own batch (L3.1b).
+3. **The mod lives in the repo.** > "3. sure" Source in `tools/living/mod/`, loaded by the terminal family's launcher
+   with `--plugin-dir`.
 
-**Paste-ready -Plan for a devline** (after the questions are answered): `L3.0 spike (2h box) -> L3.1 vocabulary ->
+**Paste-ready -Plan for a devline** (questions answered 2026-12-15; L3.1 waits on the face pairing): `L3.0 spike (2h box) -> L3.1 vocabulary ->
 L3.2 running/type/step -> L3.3 permission card -> L3.4 folding -> L3.5 lexicon + chips -> L3.6 prose register ->
 L3.7 ground + rollout. Per batch: tests in tools/living/mod (claude plugin validate/test) + node --test tools/living,
 log.md line, commit on dn/<code>. Never change the permission decision.`
