@@ -1,0 +1,31 @@
+{
+  "format": "vrg-sheet-presets",
+  "version": 1,
+  "about": "Lapok 2 (Asztal 2.0, A2-1): the shipped presets per face, modelled on Zellij's layouts. A preset is { id, hu, en, level, face, cols, rows, focus?, wins } and a window { open, state, c, r, w, h, own? } on the preset's cols x rows grid (c, r from 0; w, h in cells; tiles never overlap). face = 'session' (one terminal and its tiles) | 'overview' (every session as a member, plus overview tiles) | 'free'. open = 'pane:<kind>' or 'cat:<catalog id>' (an item of launcher/vrg-catalog.json that opens as a window). own = 'run' | 'view' (left out: a terminal runs, the rest view). focus = the index in wins of the window that gets the keyboard. The Environment tile is the 'empty' pane with state { tile: 'env' } until it has a pane kind of its own (A2-3). Read by sheets.js readShipped(); a different format is refused. The 1.x presets of the + menu stay in sheets.json.",
+  "presets": [
+    { "id": "session-default", "hu": "Munkamenet", "en": "Session view", "level": "dev", "face": "session", "cols": 4, "rows": 4, "focus": 0, "wins": [
+      { "open": "pane:term", "state": { "prof": "claude-a" }, "c": 1, "r": 1, "w": 2, "h": 2, "own": "run" },
+      { "open": "pane:git", "state": { "repo": "planner" }, "c": 0, "r": 0, "w": 1, "h": 4 },
+      { "open": "pane:files", "state": { "left": { "root": "repo", "names": [] }, "right": { "root": "repo", "names": [] }, "active": "left" }, "c": 3, "r": 0, "w": 1, "h": 4 },
+      { "open": "pane:empty", "state": { "tile": "env" }, "c": 1, "r": 3, "w": 2, "h": 1 }
+    ] },
+    { "id": "session-review", "hu": "Munkamenet: átnézés", "en": "Session review", "level": "dev", "face": "session", "cols": 4, "rows": 4, "focus": 1, "wins": [
+      { "open": "pane:git", "state": { "repo": "planner" }, "c": 0, "r": 0, "w": 2, "h": 4 },
+      { "open": "pane:term", "state": { "prof": "claude-a" }, "c": 2, "r": 0, "w": 2, "h": 2, "own": "run" },
+      { "open": "pane:files", "state": { "left": { "root": "repo", "names": [] }, "right": { "root": "repo", "names": [] }, "active": "left" }, "c": 2, "r": 2, "w": 1, "h": 2 },
+      { "open": "pane:empty", "state": { "tile": "env" }, "c": 3, "r": 2, "w": 1, "h": 2 }
+    ] },
+    { "id": "overview-default", "hu": "Áttekintés", "en": "Overview", "level": "dev", "face": "overview", "cols": 4, "rows": 4, "wins": [
+      { "open": "pane:sessions", "state": {}, "c": 0, "r": 0, "w": 3, "h": 3 },
+      { "open": "pane:feed", "state": {}, "c": 3, "r": 0, "w": 1, "h": 3 },
+      { "open": "pane:git", "state": {}, "c": 0, "r": 3, "w": 2, "h": 1 },
+      { "open": "pane:controller", "state": {}, "c": 2, "r": 3, "w": 2, "h": 1 }
+    ] },
+    { "id": "overview-night", "hu": "Áttekintés: éjszaka", "en": "Overview at night", "level": "dev", "face": "overview", "cols": 4, "rows": 4, "wins": [
+      { "open": "cat:munkavaszon", "state": {}, "c": 0, "r": 0, "w": 3, "h": 3 },
+      { "open": "pane:sessions", "state": {}, "c": 3, "r": 0, "w": 1, "h": 3 },
+      { "open": "pane:controller", "state": {}, "c": 0, "r": 3, "w": 2, "h": 1 },
+      { "open": "pane:git", "state": {}, "c": 2, "r": 3, "w": 2, "h": 1 }
+    ] }
+  ]
+}

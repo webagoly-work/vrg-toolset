@@ -458,7 +458,10 @@
   // a preset's windows as they are, with fresh pane ids; `resolve(open)` → { kind, open, state } | null (a cat: item the page could not
   // turn into a window is left out). The page resolves cat: items first (it asks main), so this stays pure. A window's own comes from
   // the preset when it names one, else from its kind.
-  function fromPreset(doc, preset, resolve, taken) {
+  // a preset as validPreset wants it: the keys it knows (a shipped preset also carries en and level for the menus)
+  const corePreset = p => { if (!plain(p)) return p; const o = {}; for (const k of ['id', 'name', 'wins', 'focus', 'face', 'cols', 'rows']) if (has(p, k)) o[k] = p[k]; return o; };
+  function fromPreset(doc, preset0, resolve, taken) {
+    const preset = corePreset(preset0);
     if (validPreset(preset)) return null;
     const out = [], used = new Set(taken || []);
     for (const pw of preset.wins) {
@@ -474,8 +477,9 @@
   const presetSheet = p => ({ face: plain(p) && FACES.includes(p.face) ? p.face : 'free', cols: dims(p).cols, rows: dims(p).rows });
   // a new sheet from a preset in one step (fromPreset + addSheet with the preset's grid and face, focus as the preset names it);
   // o = { name?, session?, taken? }. → the new doc, or the same doc when the preset is bad or the sheet cannot be added
-  function addFromPreset(doc, preset, resolve, o) {
+  function addFromPreset(doc, preset0, resolve, o) {
     const opt = plain(o) ? o : {};
+    const preset = corePreset(preset0);
     const ws = fromPreset(doc, preset, resolve, opt.taken);
     if (!ws) return doc;
     const so = presetSheet(preset);
@@ -509,9 +513,36 @@
   }
   const removePreset = (doc, id) => (doc.mine.some(p => p.id === id) ? { ...clone(doc), mine: doc.mine.filter(p => p.id !== id).map(clone) } : doc);
 
+  // ------------------------------------------------------------ the shipped presets (config/presets-2.json, `vrg-sheet-presets` v1)
+  const SHIPPED_FORMAT = 'vrg-sheet-presets', SHIPPED_VERSION = 1, LEVELS = ['user', 'dev', 'all'];
+  // the file's JSON → { ok:true, presets:[{ id, name, en, level, face, cols, rows, focus?, wins }], bad:[{ id, err }] } | { ok:false, err }.
+  // A preset is in the core shape addFromPreset takes (name = the Hungarian title) plus en and level; a bad one is listed, not thrown.
+  // A file of another format or a newer version is refused whole.
+  function readShipped(j) {
+    if (!plain(j)) return { ok: false, err: 'not-an-object' };
+    if (j.format !== SHIPPED_FORMAT) return { ok: false, err: 'format' };
+    if (j.version !== SHIPPED_VERSION) return { ok: false, err: 'version' };
+    if (!Array.isArray(j.presets)) return { ok: false, err: 'presets' };
+    const presets = [], bad = [], ids = new Set();
+    for (const p of j.presets) {
+      const id = plain(p) && typeof p.id === 'string' ? p.id : '?';
+      if (!plain(p)) { bad.push({ id, err: 'preset' }); continue; }
+      const core = { id: p.id, name: p.hu, wins: p.wins };
+      for (const k of ['focus', 'face', 'cols', 'rows']) if (has(p, k)) core[k] = p[k];
+      const e = validPreset(core) || (!FACES.includes(p.face) ? 'preset-face' : '') || (!LEVELS.includes(p.level) ? 'level' : '') ||
+        (has(p, 'en') && !okName(p.en) ? 'en' : '') || (ids.has(p.id) ? 'preset-id' : '');
+      if (e) { bad.push({ id, err: e }); continue; }
+      ids.add(p.id);
+      presets.push(Object.assign(clone(core), { cols: dims(core).cols, rows: dims(core).rows, en: p.en || '', level: p.level }));
+    }
+    return { ok: true, presets, bad };
+  }
+  // the shipped presets one face offers, at a level (user < dev < all; a preset shows from its own level up)
+  const shippedFor = (presets, face, level) => (presets || []).filter(p => p.face === face && LEVELS.indexOf(p.level) <= LEVELS.indexOf(level || 'user'));
+
   return {
     N, VERSION, MIN_DIM, MAX_DIM, KINDS, FACES, OWNS, EDGES, MAX_SHEETS, MAX_PRESETS, FULL,
-    validate, validPreset, migrate, empty, sheetOf, findWin, wins, occupancy, freeCell, fits, overlap, okTile, newPaneId,
+    validate, validPreset, corePreset, migrate, empty, sheetOf, findWin, wins, occupancy, freeCell, fits, overlap, okTile, newPaneId,
     dims, fullOf, ownOf, sessionSheet, presetSheet, closePlan,
     addSheet: up(addSheet), removeSheet: up(removeSheet), renameSheet: up(renameSheet), activate: up(activate), moveSheet: up(moveSheet), setBar: up(setBar),
     setFace: up(setFace), bindSession: up(bindSession), setGrid: up(setGrid),
@@ -519,6 +550,7 @@
     toggleMax: up(toggleMax), setState: up(setState), setKind: up(setKind), setOwn: up(setOwn),
     resizeTarget, resize: up(resize), moveTarget, move: up(move), moveToSheet: up(moveToSheet), view,
     fromPreset, presetFocus, addFromPreset: up(addFromPreset), savePreset: up(savePreset), removePreset: up(removePreset),
+    SHIPPED_FORMAT, SHIPPED_VERSION, readShipped, shippedFor,
     INFOS, ORIGINS, COLORS, ORIGIN_COLOR, validDeco, validBoard, setDeco: up(setDeco), setBoard: up(setBoard), boardOf, label,
   };
 });
