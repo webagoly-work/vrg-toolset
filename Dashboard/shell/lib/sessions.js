@@ -240,7 +240,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 //   activity: { type, step, agent?, at }                  helpers: n (subagents running)
 //   usage: { context: { used, window, pct }, cost: { usd }, tokens: { input, output }, limits: { fiveHour, sevenDay } }
 //          (limits' windows: { pct, resetsAt } | null; a missing key keeps the old value)
-//   file: { path, op: 'edit'|'read'|'write', at }         line: { text, at }          counts: { turns?, tools?, refusals? }
+//   file: { path, op: 'edit'|'read'|'write', at } (or files: [..])   line: { text, at } (or lines: [..])   counts: { turns?, tools?, refusals? }
+//   title (the person's /rename) > aiTitle (Claude Code's) > prompt (the first prompt, only while there is no title)
 //   ended: at (an explicit end: vrg-link 'end')           live: bool (a feed's own liveness: vrg-link's 20 s)
 function createSessionModel({ now = () => Date.now(), machine = '', alive = () => null, waitMs = WAIT_MS, endMs = END_MS, staleMs = STALE_MS,
   keep = MODEL_KEEP } = {}) {
@@ -252,7 +253,7 @@ function createSessionModel({ now = () => Date.now(), machine = '', alive = () =
   function blank(id) {
     const t = now();
     return {
-      id, who: { account: '', machine: txt(machine, 60), devline: '', pack: '', ticket: '', model: '' },
+      id, title: '', titleRank: 0, who: { account: '', machine: txt(machine, 60), devline: '', pack: '', ticket: '', model: '' },
       where: { cwd: '', project: '', worktree: '', branch: '' },
       state: 'idle', why: 'new', turn: { open: false, at: 0, since: null }, pending: null, ask: null,
       activity: { type: '', step: '', agent: '', at: 0 }, helpers: 0,
@@ -301,7 +302,7 @@ function createSessionModel({ now = () => Date.now(), machine = '', alive = () =
   function viewOf(r) {
     if (!r) return null;
     return {
-      id: r.id, who: Object.assign({}, r.who), where: { project: r.where.project, worktree: r.where.worktree, branch: r.where.branch },
+      id: r.id, title: r.title, who: Object.assign({}, r.who), where: { project: r.where.project, worktree: r.where.worktree, branch: r.where.branch },
       state: r.state, why: r.why, turn: { open: r.turn.open, since: r.turn.since },
       ask: r.ask ? Object.assign({}, r.ask) : null, pending: r.pending ? { tool: r.pending.tool, at: r.pending.at } : null,
       activity: Object.assign({}, r.activity), helpers: r.helpers,
@@ -319,7 +320,7 @@ function createSessionModel({ now = () => Date.now(), machine = '', alive = () =
     'session.usage': v => v.usage,
     'session.files': v => ({ files: v.files }),
     'session.lines': v => ({ lines: v.lines }),
-    'session.who': v => ({ who: v.who, where: v.where, outside: v.outside, term: v.term, sources: v.sources }),
+    'session.who': v => ({ title: v.title, who: v.who, where: v.where, outside: v.outside, term: v.term, sources: v.sources }),
   };
 
   function emitFor(id) {
@@ -418,28 +419,31 @@ function createSessionModel({ now = () => Date.now(), machine = '', alive = () =
       const { at: _old, ...rest } = ru;
       if (JSON.stringify(rest) !== usageBefore) ru.at = t;
     }
-    if (facts.file && typeof facts.file === 'object') {
-      const p = fileFor(facts.file.path, r.where.cwd);
-      if (p) {
-        const op = ['edit', 'read', 'write'].includes(facts.file.op) ? facts.file.op : 'read';
-        const fa = at(facts.file.at);
-        const old = r.files.find(f => f.path === p);
-        if (old) { if (fa >= old.at) { old.at = fa; if (op !== 'read') old.op = op; } }
-        else r.files.push({ path: p, op, at: fa });
-        r.files.sort((a, b) => b.at - a.at);
-        if (r.files.length > FILES_KEEP) r.files.length = FILES_KEEP;
-      }
+    const fileList = (Array.isArray(facts.files) ? facts.files : []).concat(facts.file ? [facts.file] : []);
+    for (const ff of fileList) {
+      if (!ff || typeof ff !== 'object') continue;
+      const p = fileFor(ff.path, r.where.cwd);
+      if (!p) continue;
+      const op = ['edit', 'read', 'write'].includes(ff.op) ? ff.op : 'read';
+      const fa = at(ff.at);
+      const old = r.files.find(f => f.path === p);
+      if (old) { if (fa >= old.at) old.at = fa; if (op !== 'read') old.op = op; }
+      else r.files.push({ path: p, op, at: fa });
     }
-    if (facts.line && typeof facts.line === 'object') {
-      const text = txt(facts.line.text, 240);
-      if (text) {
-        const la = at(facts.line.at);
-        if (!r.lines.some(l => l.at === la && l.text === text)) {
-          r.lines.push({ text, at: la }); r.lines.sort((a, b) => a.at - b.at);
-          if (r.lines.length > LINES_KEEP) r.lines.splice(0, r.lines.length - LINES_KEEP);
-        }
-        act = Math.max(act, la);
-      }
+    if (fileList.length) { r.files.sort((a, b) => b.at - a.at); if (r.files.length > FILES_KEEP) r.files.length = FILES_KEEP; }
+    const lineList = (Array.isArray(facts.lines) ? facts.lines : []).concat(facts.line ? [facts.line] : []);
+    for (const ll of lineList) {
+      const text = ll && typeof ll === 'object' ? txt(ll.text, 240) : '';
+      if (!text) continue;
+      const la = at(ll.at);
+      if (!r.lines.some(l => l.at === la && l.text === text)) r.lines.push({ text, at: la });
+      act = Math.max(act, la);
+    }
+    if (lineList.length) { r.lines.sort((a, b) => a.at - b.at); if (r.lines.length > LINES_KEEP) r.lines.splice(0, r.lines.length - LINES_KEEP); }
+    // the title: the person's own (/rename) over Claude Code's ai-title over the first prompt
+    for (const [k, rank] of [['title', 3], ['aiTitle', 2], ['prompt', 1]]) {
+      const v = txt(facts[k], 90);
+      if (v && rank >= r.titleRank && !(rank === 1 && r.title)) { r.title = v; r.titleRank = rank; }
     }
     if (facts.counts && typeof facts.counts === 'object') for (const k of ['turns', 'tools', 'refusals']) if (num(facts.counts[k]) != null) r.counts[k] = Math.max(0, facts.counts[k]);
     if (typeof facts.live === 'boolean') r.live = facts.live;
