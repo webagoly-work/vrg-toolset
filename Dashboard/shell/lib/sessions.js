@@ -201,7 +201,7 @@ function createSessions({ roots = [], claudeterm, server, repo, fs = nodeFs, now
 //   m.tick() recompute the time-based states (waiting / stale / ended); m.start(ms = 1000) / m.stop() run tick on an unref'd timer
 // ===================================================================================================================================
 const MODEL_KEEP = 60, WAIT_MS = 8000, END_MS = 30 * 60 * 1000, STALE_MS = 10 * 60 * 1000, RECENT_MS = 30 * 1000;
-const FILES_KEEP = 40, LINES_KEEP = 3, SOURCE_STEP_MS = 5000, LINK_FRESH_MS = 30000;
+const FILES_KEEP = 40, LINES_KEEP = 3, SOURCE_STEP_MS = 5000, LINK_FRESH_MS = 30000, PCT_FRESH_MS = 60000;
 const STATES = ['running', 'waiting', 'idle', 'ended'];
 const SOURCES = ['link', 'canvas', 'statusline', 'shell'];
 const CHANNELS = ['sessions', 'session', 'session.state', 'session.activity', 'session.usage', 'session.files', 'session.lines', 'session.who'];
@@ -239,7 +239,8 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 //   ask: { kind: 'question'|'plan'|'permission', text?, at } | null   an explicit wait for the person (a hook, a pty prompt)
 //   activity: { type, step, agent?, at }                  helpers: n (subagents running)
 //   usage: { context: { used, window, pct }, cost: { usd }, tokens: { input, output }, limits: { fiveHour, sevenDay } }
-//          (limits' windows: { pct, resetsAt } | null; a missing key keeps the old value)
+//          (limits' windows: { pct, resetsAt } | null; a missing key keeps the old value; the view's context.src says where the %
+//          came from: 'statusline' (Claude Code's own) | 'derived' (used / window) | another source that gave a pct)
 //   file: { path, op: 'edit'|'read'|'write', at } (or files: [..])   line: { text, at } (or lines: [..])   counts: { turns?, tools?, refusals? }
 //   title (the person's /rename) > aiTitle (Claude Code's) > prompt (the first prompt, only while there is no title)
 //   ended: at (an explicit end: vrg-link 'end')           live: bool (a feed's own liveness: vrg-link's 20 s)
@@ -257,7 +258,7 @@ function createSessionModel({ now = () => Date.now(), machine = '', alive = () =
       where: { cwd: '', project: '', worktree: '', branch: '' },
       state: 'idle', why: 'new', turn: { open: false, at: 0, since: null }, pending: null, ask: null,
       activity: { type: '', step: '', agent: '', at: 0 }, helpers: 0,
-      usage: { context: { used: null, window: null, pct: null }, cost: { usd: null }, tokens: { input: null, output: null },
+      pctAt: 0, usage: { context: { used: null, window: null, pct: null, src: '' }, cost: { usd: null }, tokens: { input: null, output: null },
         limits: { fiveHour: null, sevenDay: null }, at: 0 },
       files: [], lines: [], counts: { turns: 0, tools: 0, refusals: 0 },
       startedAt: t, lastAt: 0, endedAt: 0, live: null,
@@ -408,8 +409,12 @@ function createSessionModel({ now = () => Date.now(), machine = '', alive = () =
     if (facts.usage && typeof facts.usage === 'object') {
       const u = facts.usage, ru = r.usage;
       const usageBefore = JSON.stringify((({ at, ...rest }) => rest)(ru));
-      if (u.context) for (const k of ['used', 'window', 'pct']) if (num(u.context[k]) != null) ru.context[k] = u.context[k];
-      if (ru.context.used != null && ru.context.window && (!u.context || num(u.context.pct) == null)) ru.context.pct = Math.round(1000 * ru.context.used / ru.context.window) / 10;
+      if (u.context) for (const k of ['used', 'window']) if (num(u.context[k]) != null) ru.context[k] = u.context[k];
+      // the context %: Claude Code's own figure (the status line) wins; used / window only while no own figure came in the last minute
+      if (u.context && num(u.context.pct) != null) { ru.context.pct = u.context.pct; ru.context.src = source; r.pctAt = t; }
+      else if (ru.context.used != null && ru.context.window && t - (r.pctAt || 0) > PCT_FRESH_MS) {
+        ru.context.pct = Math.round(1000 * ru.context.used / ru.context.window) / 10; ru.context.src = 'derived';
+      }
       if (u.cost && num(u.cost.usd) != null) ru.cost.usd = u.cost.usd;
       if (u.tokens) for (const k of ['input', 'output']) if (num(u.tokens[k]) != null) ru.tokens[k] = u.tokens[k];
       if (u.limits) for (const k of ['fiveHour', 'sevenDay']) {
