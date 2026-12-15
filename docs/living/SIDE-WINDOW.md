@@ -2,7 +2,7 @@
 
 > A custom **side window** that lives beside a modded terminal (a Claude Code session in Windows Terminal on this PC) and
 > shows what the terminal itself cannot. Planning line opened by devline **Heron** (Dev Night 2026-12-14, `dn/heron`).
-> Starts from Fjord's L3 draft (`WORKPLAN.md`, G1-G9) and `TYPOGRAPHY-RESEARCH.md`. Status: **round 1, guideline S1 in.** Nothing installed, enabled or changed in any setting.
+> Starts from Fjord's L3 draft (`WORKPLAN.md`, G1-G9) and `TYPOGRAPHY-RESEARCH.md`. Status: **round 2, guidelines S1-S5 in; the side window grew into the Control canvas (below).** Nothing installed, enabled or changed in any setting.
 
 ## Founder guidelines
 
@@ -18,6 +18,83 @@ Reading: exactly **one** side window and **one** server, whatever the number of 
 inside it. The side window does not start its own transcript reader: it is a client of the running SessionCanvas server
 (`GET /api/sessions`, SSE `GET /api/stream?f=<id>`, loopback only). A devline never opens the canvas page or starts
 `serve.js` itself; it names a session by its `#s=<uuid>` link.
+
+**S2. Not one side window: a composed canvas around the terminal.** (Founder, 2026-12-15, with a hand sketch.)
+> "It wouldnt be just a single side window: for every new normal or Tower project, a dashboard activates, that shows the
+> Terminal window as a black starting textbox on a grey background canvas (in an Electron window, the Start a New Session
+> option should bring this up. Around that in invisible outline text or graphical windows open, so we will need multiple
+> side windows composed, each covering differenet aspects that come up during sessions, or for showing and embedding into
+> the same Control electron window tools we have created in other forms in a new, simplified manner."
+
+Reading: an Electron **Control** window; "Start a New Session" opens a grey canvas with the live terminal as a black box
+in the middle; thematic tiles with invisible (or barely visible) outlines fill the space around it. The sketch: three
+tiles on top, one left and one right of the terminal, a band under it and three tiles along the bottom.
+
+**S3. The tiles: what comes up in a session, plus our own tools simplified.** (Founder, 2026-12-15.) The list, in the
+Founder's order: user login and credentials; LIVING visualisations; Claude-app-like side panels (Changes, Browser (our
+own), Files, Side Chat); Wi-Fi and Bluetooth connector and indicator; token metadata (usage and stats); list of programs
+(click to open); third-party programs; a composite of Kokpit, Gear Up and everything adjacent, "in a simple, terminal text
+looking based quick setup menu"; agent and session environment (instructions, worktree, memory, remote control, outputs as
+files opened, deployable agents, skills, tools, artifacts of the session and overall); management meta assets (red team,
+observer, cross-examination: the one-word management commands); Munkavászon.
+
+Reading: each item is a tile type; many are not new tools but a simpler face of one we already have.
+
+**S4. Two views, one architecture.** (Founder, 2026-12-15.)
+> "two views will be built overall. First is everything like this built around a normal terminal window opened. The
+> second is the overview dashboard that the first will be a part of with others like it, sort of master view - with same
+> architecture, just with different sets of side box options available for each, grouped by overview or session focused
+> options."
+
+Reading: a **Session view** (one terminal + its tiles) and an **Overview** (several Session views as members + tiles of
+its own). Same tile engine, same tile catalogue; each tile is marked *session*, *overview* or *both*.
+
+**S5. The route of round 1 stands** ("I like your suggestion overall"): a page-drawn window with real fonts, one shared
+instance (S1), fed by what already runs.
+
+## Round 2: how S2-S5 change the picture
+
+**1. The docking problem goes away.** With the terminal *inside* the Electron window (a tile), nothing has to follow a
+Windows Terminal window: the canvas is the window. Route (b) becomes "the Control window", routes (a) and (c) drop to
+side notes (a mod still feeds it). A session in a plain Windows Terminal still works: it appears in the Overview as a
+member fed by its transcript, without its own canvas.
+
+**2. Most of it already exists in the VRG Asztal** (`Dashboard/shell`, Electron, read 2026-12-15). The Control window is
+best built as **a mode of the Asztal**, not a new app (one Electron, one set of secrets, one catalogue):
+
+| Needed | Already in the repo |
+|---|---|
+| A real terminal running Claude Code in a tile | `Dashboard/shell/lib/claudeterm.js` (WP-16, accounts A/B, first prompt as one argv item, `--session-id` / `--resume`), `pty.js` / `pty-host.js` (node-pty) |
+| A tile grid with presets | **Lapok** (`lib/sheets.js`, WP-46): a 4×4 grid, tiles never overlap, one may be maximised, presets, a `sessions` board mode with labels (WP-51); the split tree `lib/layout.js` |
+| Tile kinds | `layout.js` KINDS: home, files, term, web, mail, stack, chat, note, git, feed, app (in-shell HTML app on `vrg-app://`), sessions, controller |
+| Live session state, exact | `ModKit/vrg-link` mod: start, prompts, turns, tool calls to the Vezérlőmező board (127.0.0.1:8820) |
+| Live session state, any session | `SessionCanvas/serve.js` (8810, transcripts, SSE), `SessionWatch` (8814, session cards), `lib/sessions.js` |
+| Login and credentials | `lib/secrets.js` (safeStorage), `lib/oauth.js`, Kapu's GitHub sign-in |
+| Browser, Files, Changes, Side Chat, Notes | `lib/web.js` + `views.js` (WebContentsView), `Browser/` (VRG Böngésző), `fsview.js`, `git.js`, `chat.js`, `notes.js` |
+| Network indicator | `lib/netmeter.js`, `netgrade.js` (Wi-Fi; Bluetooth: nothing yet) |
+| Programs (click to open) | `lib/programs.js`, `acts.js` (only registry acts run), START's `vrg-menu.json` |
+| Kokpit, Gear Up, launch | `Vezerlomezo/` (Kokpit, Előszűrő, work lines, ModKit mods, session watcher), `PromptHarness/catalog.js` (`p.term.*`) |
+| Quick setup menu in terminal-text style | `lib/palette.js`, `quick.js`; the START look (`launcher/vrg-ui.ps1`, Mélyvíz 8-bit) |
+| LIVING visualisations | `tools/living` (living server 8822, `chronicle.html`, phone page) as an `app` tile |
+| Artifacts | `Archive/` (index, the Asztal's Archívum section) |
+| Munkavászon | `SessionCanvas/vrg-munkavaszon.html` (S1: the running one on 8810, embedded, never a second server) |
+| Token usage and stats | **nothing yet**: the status line JSON (context, cost) and transcripts' `usage` fields; ccusage as a reference (Ember LR-082) |
+| Management one-word commands | `tools/prompts/*.txt` (START's prompt library), the Delos agents; **no one list yet** |
+| Bluetooth connector | **nothing yet** (PowerShell `Get-PnpDevice -Class Bluetooth`, read-only first) |
+
+**3. One tile catalogue, two presets.** A tile type is declared once (a manifest, `{ "format": "vrg-tile", "version": 1 }`:
+id, Hungarian title, scope `session | overview | both`, the pane kind or catalogue id it opens, its feed, a preferred
+size in cells, a group). The **Session view** is a preset: the terminal in the 2×2 middle of the 4×4 grid, twelve cells
+around it, which is the sketch (three on top, left and right of the terminal, the bottom band and row). The
+**Overview** is a preset of a `sessions` board: each running session a member tile (live mini terminal or card), plus the
+overview-only tiles. Opening a member maximises its Session view (Lapok's `max`).
+
+**4. Ember's research (`docs/research/link-review/` on `dn/ember`, read 2026-12-15) already covers part of it:** LR-003
+`claude agents --json` (session states for the Overview), LR-007 ccmanager (Idle/Busy/Waiting detection), LR-062 herdr
+(usage readout, blocked inbox), LR-065 FreeHand (per-turn cost meter: the token tile), LR-082 ccusage (local token report),
+LR-002 worktrunk (worktree status table: the environment tile), LR-008 Nimbalyst (desktop agent board, session ↔ files,
+per-hunk review: the Changes tile), LR-057 ESPHome BT proxy (later, the Bluetooth tile's far end). The scout on terminal
+dashboards for this round: `docs/living/research/DASHBOARD-SCOUT.md`.
 
 ## Why a side window at all (batch 0 reading)
 
@@ -112,30 +189,47 @@ session. The first prototype skips the mod and reads 8810 (b0), so it needs noth
 weighs against (a) and (c): both are one instance per terminal or per session. (c) is the
 fallback if the Founder wants the side view inside the same window, and (a) alone if it should travel to every surface.
 
-## Open questions (round 1, for the Founder)
+## Open questions
 
-1. **What it shows first** (the table above, # 1-8): which two or three, in what order top to bottom?
-2. **Route:** a real separate window with real fonts (b), inside Claude Code (a), or a WT pane (c)?
-3. ~~One side window per terminal, or one shared~~: **answered by S1**, one shared window, sessions as lanes/tabs.
-3b. **Docked to which terminal**, now that there is one window for many sessions: beside the terminal that has the
-   focus (it moves when you switch windows), beside Tower's window, or at a fixed screen place (e.g. lower-right
-   quarter) with the lane of the focused session brought forward?
-3c. **Is the side window a new view of the Munkavaszon page** (e.g. a narrow "side" layout of `vrg-munkavaszon.html`
-   served by the same server, `/?side`), or its own small page that only reads the same API?
-4. **Where and how big:** right edge of the terminal, full height? Fixed width (e.g. 360 px) or a share? When the
-   terminal is snapped to a quarter (Dev Night), does the side window take part of that quarter or stick out of it?
-5. **Look:** the qntm base (G2) on a dark gradient (G9) as in the L3 draft, or its own look?
-6. **Read-only or interactive** (copy a prompt, write a note, press to unfold)?
+Round 1 (Q1-Q6) is folded in: S1 answered Q3, S2-S5 answered Q2 (the Control window) and most of Q1 (the tile list).
+Kept: Q5 (look: qntm on a dark gradient was the proposal; S2 now says a **grey** canvas and a black terminal box).
 
-## Draft phase plan (to be reshaped by the guidelines)
+**Round 2.**
+1. **Home:** a mode of the VRG Asztal (recommended: its Lapok, terminal, secrets, catalogue and browser exist), or a new
+   Electron app of its own?
+2. **"Start a New Session"**: from where? (the Asztal's own button, START, the terminal family's shortcuts, Tower). Does
+   the Session view open in a new window per session, or as a new sheet in one window (S1 leans to one window)?
+3. **The first six tiles** for the prototype, out of S3's list (recommended: Changes, Files, environment (instructions,
+   worktree, memory, skills), token usage, LIVING strip, quick setup menu).
+4. **Overview members:** live mini terminals (a real pty per member) or cards (state, current step, last line)?
+5. **"Invisible outline":** no border at all, a hairline that shows on hover, or the outline drawn in text characters
+   (the terminal-text look of the quick setup menu)?
+6. **Sessions started outside the Control window** (a plain Windows Terminal, Dev Night devlines): show them in the
+   Overview read-only, or offer to take them in (`--resume` in a tile)?
+
+## Draft phase plan (round 2)
 
 | Phase | What | Size | Depends on |
 |---|---|---|---|
-| SW0 | Prototype on the Founder's word: the smallest side window (one, shared: S1), docked lower-right next to its terminal (route per Q2), showing one item (Q1), fed by the running SessionCanvas server (8810); follower + launcher script under `tools/living/side-window/`; servers on 127.0.0.1, stopped by id | S-M | Q1, Q2 |
-| SW1 | The follower made solid: owner window, minimise / restore with the terminal, two screens + DPI, a Dev Night quarter, the user's own move respected | M | SW0 |
-| SW2 | Content: the chosen items laid out in the qntm register; the typo vocabulary of L3.1 (`typo.json`) shared with the terminal side | M | L3.1 |
-| SW3 | The live feed: a feeder mod (`--plugin-dir`, draws nothing) posting `tool.call`, ask and prompt events; the permission card of L3.3 in a real font | M | SW0, L3.0 spike |
-| SW4 | Rollout: the terminal family launcher (`launcher/terminals/vrg-term.ps1`) opens the side window with a session; a START entry + catalog entry; check-start, check-catalog | S | SW1-SW3 |
+| CV0 | Spike on the Founder's word: in the Asztal, a "Session view" preset: claudeterm in the 2×2 middle, three placeholder tiles around, grey ground, borderless tiles; one session; tests in `Dashboard/test` | S | Q1 |
+| CV1 | The tile catalogue: `vrg-tile` v1 manifest, reader + validator, scope session/overview/both, Hungarian titles; the existing panes registered as tiles | M | CV0 |
+| CV2 | Session tiles from what exists: Changes (`git.js`), Files (`fsview.js`), environment (CLAUDE.md, worktree, memory, skills, mods), LIVING strip (`app` tile on 8822), Munkavászon (8810, embedded) | M | CV1 |
+| CV3 | The live feed: `vrg-link` events + SessionCanvas SSE into a per-session store the tiles read; running / type / step (G6) | M | CV1 |
+| CV4 | New tiles: token usage (status line JSON, transcript `usage`), management commands list (one list from `tools/prompts` + agents), Wi-Fi / Bluetooth indicator (read-only first) | M | CV3 |
+| CV5 | The quick setup menu: Kokpit + Gear Up + launch pack in the START text look (Vezérlőmező as the engine, a terminal-text face) | M-L | CV1, Vezérlőmező |
+| CV6 | The Overview: a `sessions` board preset, member tiles, overview-only tiles (servers, devlines, chronicle, inbox), open a member = its Session view | M | CV2, CV3 |
+| CV7 | Rollout: START + catalogue entries, check-start / check-catalog, the Asztal selftest, the Archive entry if a page is published | S | CV0-CV6 |
+
+The round-1 plan (SW0-SW4, a separate window docked to Windows Terminal) stays below as the fallback for sessions that run
+outside the Control window.
+
+### Round-1 plan (fallback)
+
+| Phase | What | Size |
+|---|---|---|
+| SW0 | The smallest side window (one, shared: S1), docked lower-right beside a Windows Terminal, fed by SessionCanvas (8810) | S-M |
+| SW1 | The follower: owner window, minimise / restore with the terminal, two screens + DPI | M |
+| SW2-SW4 | Content in the qntm register, the feeder mod, rollout | M |
 
 **Install steps for Tower and the Founder** (Heron never runs them): none yet. When a route is chosen they go here
 (e.g. the `--plugin-dir` flag in `vrg-term.ps1`, an app-mode browser path in `vrg-menu.json`).
