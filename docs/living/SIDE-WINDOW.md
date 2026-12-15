@@ -2,7 +2,7 @@
 
 > A custom **side window** that lives beside a modded terminal (a Claude Code session in Windows Terminal on this PC) and
 > shows what the terminal itself cannot. Planning line opened by devline **Heron** (Dev Night 2026-12-14, `dn/heron`).
-> Starts from Fjord's L3 draft (`WORKPLAN.md`, G1-G9) and `TYPOGRAPHY-RESEARCH.md`. Status: **round 2, guidelines S1-S5 in; the side window grew into the Control canvas (below).** Nothing installed, enabled or changed in any setting.
+> Starts from Fjord's L3 draft (`WORKPLAN.md`, G1-G9) and `TYPOGRAPHY-RESEARCH.md`. Status: **round 3, guidelines S1-S6 in; the Control canvas becomes the core of VRG Asztal 2.0 (below).** Nothing installed, enabled or changed in any setting.
 
 ## Founder guidelines
 
@@ -111,6 +111,44 @@ dashboards for this round: `docs/living/research/DASHBOARD-SCOUT.md`.
 - **Study targets:** Wave Terminal (Apache-2.0, the closest product: widgets beside terminals, `wsh` opens tiles from the
   shell) and Nimbalyst (MIT, Electron: diff review, files, session board). Read-only for us (GPL family): opcode,
   claudecodeui, Glance, Warp's client; Vibe Kanban is sunsetting.
+
+**S6. Asztal 2.0.** (Founder, 2026-12-15.)
+> "build it as a mode of the Asztal, but make it a 2.0 overall armed with the since gained knowledge and plans. How much
+> does that clash conceptually with a similar idea we outlined with Tablet view or something?"
+
+Reading: answers round-2 Q1 (a mode of the Asztal) and widens it: not a new mode bolted on, but a 2.0 of the whole Asztal
+that takes in what was learnt since 1.x (Lapok, the Tablet, the Vezérlőmező, ModKit, the living line, the scouts).
+
+## Round 3: four ideas of one shell, and where they clash
+
+Read 2026-12-15 (read only): `docs/desktop/ARCHITECTURE.md` (Asztal 1.x), `docs/tablet/DESIGN.md` on branch
+`worktree-tablet-tt` (a3e444dd, 2026-12-06, **not merged into main**), `docs/control/VEZERLOMEZO.md` (P1-P4 built
+2026-12-03), and this file.
+
+| Idea | Where | Its centre | Its surfaces |
+|---|---|---|---|
+| **Asztal 1.x** | `main`, `Dashboard/` | the toolset: open things inside one shell | two primary views: *Irányítópult nézet* (a scrolling page of sections by level) ⇄ *Asztal nézet* (workspace: top strip, panes, bottom dock, corner dial, Stack dial); toggle by double Tab; Lapok (4×4 sheets) |
+| **Tablet** (TT) | `worktree-tablet-tt`, unmerged | **every function**, as a calm menu | one card, two faces: *Tablet* (themed pages, the 3D power-plant campus as the menu, launch deck, sessions page) ⟲ flip ⟲ *Desktop* (an empty canvas, launches open as 1×1 windows on a grid); the **Fekete Öltöny** design system (skins suit / ember / dot / glass × dark/light × full/narrow/mono) |
+| **Vezérlőmező** | `main`, `Vezerlomezo/` | **AI work**: where / what / how a session starts, what runs | one FUI page: Kokpit, Előszűrő, work lanes, launch tickets, `vrg-link` + andon, flight rules, run records |
+| **Control canvas** (this line) | `dn/heron`, plan | **one session at work**, and all of them | *Session view* (terminal in the middle, tiles around) and *Overview* (sessions as members + overview tiles); one tile catalogue |
+
+**How much it clashes: mostly overlap, little contradiction.** All four are faces of the same Electron shell, read from
+the same catalogue, and each fills a different question: *what can I open* (Tablet), *what is set up and steered*
+(Vezérlőmező), *what is happening now* (Control canvas), *where am I working* (1.x workspace). The real clashes:
+
+| # | Clash | Between | Proposed way out for 2.0 |
+|---|---|---|---|
+| K1 | **Three grids**: Lapok 4×4 tiles, the Tablet's Desktop face (1×1 windows on a grid), the split tree (`layout.js`) | 1.x, Tablet, Control | **one tile engine**: Lapok grown into it (variable grid, `vrg-tile` catalogue, presets); the split tree becomes a preset kind; the Tablet's Desktop face *is* a Lapok sheet |
+| K2 | **Which faces exist** and how you move between them: 1.x two views (double Tab), Tablet two faces (flip), Control two views (Session / Overview) | all | **one set of faces**: *Tablet* (menu: everything) · *Overview* (master: sessions + overview tiles; takes the Irányítópult view's sections) · *Session view* (work); one move between them (the flip and double Tab become the same gesture) |
+| K3 | **Five looks**: Mélyvíz (1.x ground, START), Fekete Öltöny skins (Tablet), Technician Pack (TP-Q01-Q13, waiting), qntm (G2), grey canvas + black terminal (S2) | Tablet, 1.x, living line | **two separate axes**: the *skin* (Fekete's axes, which every component already reads as `--fk-*`; the sketch is very close to its **dot** skin: mid-grey field, black tiles) and the *typography roles* of L3.1 (`typo.json`: one meaning, one format; qntm as the default role sheet). Mélyvíz stays START's |
+| K4 | **Quick setup menu + Overview vs Vezérlőmező**: both launch, steer and watch sessions | Control, Vezérlőmező | Vezérlőmező is the **engine** (launch packs, lanes, andon, flight rules, run records); 2.0 gives it two faces: the quick setup menu (terminal-text) and the Overview's control tiles. Its own FUI page stays as a tile until its parts are moved |
+| K5 | **Sessions page** in the Tablet, **sessions** pane + Munkamenet in 1.x, SessionWatch cards, Munkavászon | all | one **session model** (feed: status line + hooks + `vrg-link` + SessionCanvas SSE); the Overview draws it; the others become tiles of it |
+| K6 | **Launch semantics**: Tablet "closing the window stops the run", 1.x opens windows that stay | Tablet, 1.x | a tile has an owner: *run tiles* (a session, a server it started) stop with it; *view tiles* only close |
+| K7 | **Names**: Asztal, Irányítópult, Vezérlő, Vezérlőmező, Control, Tablet, Munkamenet, Munkavászon | all | one glossary entry per face in 2.0 (`docs/desktop/GLOSSARY.md`), old names as aliases (1.x's rename table DESKU-Q05 is still open) |
+
+**Branch state to settle before a 2.0 build:** the Tablet is unmerged since 2026-12-06 with TT-Q01-Q06 open; 1.x has
+open DESKU questions and the Technician Pack look (TP-Q01-Q13). A 2.0 that takes the Tablet in needs Tower to merge
+`worktree-tablet-tt` first (or 2.0 rebuilds its parts from the branch).
 
 ## Why a side window at all (batch 0 reading)
 
