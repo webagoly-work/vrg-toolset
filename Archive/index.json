@@ -1666,6 +1666,33 @@
       ],
       "dateApprox": true,
       "file": "files/omnicomm-spectrum.html"
+    },
+    {
+      "id": "kezjel-teszter",
+      "title": "Kézjel teszter (offline)",
+      "created": "2026-12-14",
+      "updated": "2026-12-15",
+      "lang": "hu",
+      "vrg": true,
+      "group": "VRG Mobile",
+      "kind": "tool",
+      "summary": "The camera hand-gesture test bench: every tracker, pose recogniser, filter, cursor mapping and click method runs side by side on the same hand, with target practice and training packs. Works offline on any phone once opened from https://webagoly-work.github.io/vrg-toolset/mobile/kezjel/teszter.html (the header chip shows offline kész).",
+      "purpose": "Let other phones run the tester without internet, camera included, to compare the methods on real hands before K2 fixes them in Kotlin.",
+      "context": [
+        "WP M76 tester; offline added in PR #33 (2026-12-14): MediaPipe and the models served from Pages, own service worker",
+        "a claude.ai artifact was ruled out: it cannot open the camera",
+        "lives in the repo (Mobile/web/kezjel/), generated from Mobile/gesture/tester/ by sync-web.js"
+      ],
+      "tags": [
+        "kezjel",
+        "gesture",
+        "camera",
+        "mediapipe",
+        "offline",
+        "pwa",
+        "pages"
+      ],
+      "localPath": "{repo}/Mobile/web/kezjel/teszter.html"
     }
   ]
 }
