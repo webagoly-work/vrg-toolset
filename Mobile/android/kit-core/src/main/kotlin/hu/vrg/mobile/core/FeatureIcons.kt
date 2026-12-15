@@ -21,6 +21,7 @@ object FeatureIcons {
         "catalog" to "catalog", "web" to "web", "review" to "review",   // M74 Átnézés
         // Tervezés (plan)
         "planner" to "planner", "sketch" to "sketch", "photo" to "photo", "map" to "map",
+        "mirror" to "mirror",   // M78 Tükör: the camera mirror and inspection view
         // Anyag és pénz (stock)
         "inventory" to "inventory", "calc" to "calc", "workflow" to "quote",
         // Jelzés (alert)

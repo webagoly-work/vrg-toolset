@@ -83,27 +83,41 @@ class OrientZoomTest {
         assertEquals(1, Orient.physicalTurns(0f, 0f, 0f, 5), "no reading: the previous, normalised")
     }
 
-    @Test fun autoTurnIsPhysicalMinusDisplay() {
-        assertEquals(0, Orient.autoTurns(1, 1), "the system rotated already")
-        assertEquals(2, Orient.autoTurns(2, 0), "upside down on a portrait-only screen")
-        assertEquals(1, Orient.autoTurns(1, 0))
-        assertEquals(3, Orient.autoTurns(0, 1))
+    @Test fun screenFrameIsPhysicalMinusDisplay() {
+        assertEquals(0, Orient.screenTurns(1, 1), "the system rotated with the phone: the screen frame is upright")
+        assertEquals(2, Orient.screenTurns(2, 0), "upside down on a portrait-only screen")
+        assertEquals(1, Orient.screenTurns(1, 0))
+        assertEquals(3, Orient.screenTurns(0, 1))
+    }
+
+    @Test fun theStillFollowsThePhone() {
+        assertEquals(2, Orient.stillTurns(then = 2, now = 0), "frozen upside down, read upright: half a turn")
+        assertEquals(0, Orient.stillTurns(1, 1), "not moved: nothing")
+        assertEquals(3, Orient.stillTurns(1, 0), "frozen top-left, brought upright: a quarter back")
+        assertEquals(1, Orient.stillTurns(3, 0))
+        // through the screen frame: a system that rotated the display in between is accounted for
+        val then = Orient.screenTurns(physical = 1, display = 1)
+        val now = Orient.screenTurns(physical = 0, display = 0)
+        assertEquals(0, Orient.stillTurns(then, now), "the display followed the phone both times: the still is already upright")
+        // and the still turned this way really is upright: content fixed to the screen turns with it, the pose undoes it
+        // (the screen turned t1 − t0 quarters counter-clockwise in the world; the pose turns the still back clockwise)
+        for (t0 in 0..3) for (t1 in 0..3) assertEquals(0, Orient.norm((t1 - t0) - Orient.stillTurns(t0, t1)), "$t0 → $t1")
     }
 
     @Test fun picturePose() {
         val front = MirrorSettings.DEFAULT
-        assertEquals(Pose.MIRROR, Orient.picture(front, 0), "a mirror by default")
-        assertEquals(Pose.IDENTITY, Orient.picture(front.with(MirrorToggles.FLIP, false), 0))
+        assertEquals(Pose.MIRROR, Orient.picture(front), "a mirror by default")
+        assertEquals(Pose.IDENTITY, Orient.picture(front.with(MirrorToggles.FLIP, false)))
         val rear = front.withCam(Cam.REAR)
-        assertEquals(Pose.IDENTITY, Orient.picture(rear, 0), "flip means nothing on the rear camera")
-        assertEquals(Pose(2), Orient.picture(rear, 2))
-        assertEquals(Pose.IDENTITY, Orient.picture(rear.with(MirrorToggles.ROTATE, false), 2), "auto off")
+        assertEquals(Pose.IDENTITY, Orient.picture(rear), "flip means nothing on the rear camera; the live picture never auto-turns")
+        assertEquals(Pose(2), Orient.picture(rear, 2), "a still frozen upside down")
+        assertEquals(Pose.IDENTITY, Orient.picture(rear.with(MirrorToggles.ROTATE, false), 2), "rotate off")
         val manual = rear.turned().flipped()
-        assertEquals(Pose(1, true), Orient.picture(manual, 0))
-        assertEquals(Pose(0, false), Orient.picture(manual.with(MirrorToggles.TURN, false), 0), "turn off hides the manual pose")
-        assertEquals(Pose(3, true), Orient.picture(manual, 2), "auto on top of manual")
+        assertEquals(Pose(1, true), Orient.picture(manual))
+        assertEquals(Pose(0, false), Orient.picture(manual.with(MirrorToggles.TURN, false)), "turn off hides the manual pose")
+        assertEquals(Pose(3, true), Orient.picture(manual, 2), "the still's turn on top of the manual one")
         // front: manual flip undoes the mirror
-        assertEquals(Pose.IDENTITY, Orient.picture(front.flipped(), 0))
+        assertEquals(Pose.IDENTITY, Orient.picture(front.flipped()))
     }
 
     @Test fun viewPoseAccountsForPreviewViewsOwnMirror() {
@@ -124,6 +138,9 @@ class OrientZoomTest {
         assertEquals(2400f / 1080f, Orient.coverScale(1080f, 2400f, 1), 0.0001f)
         assertEquals(2400f / 1080f, Orient.coverScale(2400f, 1080f, 3), 0.0001f)
         assertEquals(1f, Orient.coverScale(0f, 100f, 1))
+        assertEquals(1080f / 2400f, Orient.fitScale(1080f, 2400f, 1), 0.0001f)
+        assertEquals(1f, Orient.fitScale(1080f, 2400f, 2))
+        assertEquals(1f, Orient.fitScale(1080f, 0f, 3))
     }
 
     @Test fun gravityFilterSmooths() {

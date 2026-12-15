@@ -12,11 +12,16 @@ import kotlin.math.sqrt
 // rotation), so feature-mirror sets graphicsLayer { scaleX = if (mirror) -1 else 1; rotationZ = turns * 90 } and
 // nothing else.
 //
-// The automatic part comes from gravity: the accelerometer's x / y in the screen plane give the phone's physical
-// quarter turn, in the numbering of Surface.ROTATION_* (0 upright, 1 = top to the left, 2 upside down, 3 = top to
-// the right). The picture is turned by physical − display: a screen the system already rotated gets nothing extra,
-// a phone held upside down (which most phones never rotate to) gets 180°. Lying flat — overhead looking up into a
-// ceiling, or down into a floor box — gravity has no direction in the screen plane, so the last turn is kept.
+// The live picture needs no automatic turn: a camera preview is a window, upright to the eye however the phone is
+// held (CameraX's PreviewView keeps it so through every display rotation). The FROZEN still does: it was taken in the
+// screen's frame, and once the phone is brought down from overhead or turned back from upside down, the still turns
+// with the phone and shows the world on its side or upside down. So the still is turned by how much the screen's
+// frame turned in the world since the freeze (toggle `rotate`), and stays upright to the eye.
+//
+// The screen frame's turn in the world comes from gravity: the accelerometer's x / y in the screen plane give the
+// phone's physical quarter turn, in the numbering of Surface.ROTATION_* (0 upright, 1 = top to the left, 2 upside
+// down, 3 = top to the right), minus the display's own rotation. Lying flat — overhead looking up into a ceiling, or
+// down into a floor box — gravity has no direction in the screen plane, so the last turn is kept.
 
 data class Pose(val turns: Int = 0, val mirror: Boolean = false) {
     /** This after [first]: (this ∘ first)(p) = this(first(p)). */
@@ -61,18 +66,24 @@ object Orient {
         return norm(Math.round(angle / 90.0).toInt())
     }
 
-    /** Quarter turns clockwise the picture needs so that up is up again, given the display's own rotation. */
-    fun autoTurns(physical: Int, display: Int): Int = norm(physical - display)
+    /** The screen frame's quarter turn in the world (counter-clockwise): the phone's physical turn less the display's. */
+    fun screenTurns(physical: Int, display: Int): Int = norm(physical - display)
+
+    /**
+     * Quarter turns clockwise a still taken with the screen frame at [then] needs now that it is at [now] (both from
+     * [screenTurns]), so it stays upright to the eye. Upside down at the freeze and upright now = 2.
+     */
+    fun stillTurns(then: Int, now: Int): Int = norm(now - then)
 
     /**
      * The transform the user should see: the front camera's mirror (toggle `flip`) first, then the manual flip and
-     * turn, then the automatic turn (toggle `rotate`).
+     * turn (toggle `turn`), then, on a frozen still only, [stillTurns] (toggle `rotate`; 0 for the live picture).
      */
-    fun picture(s: MirrorSettings, autoTurns: Int): Pose {
+    fun picture(s: MirrorSettings, stillTurns: Int = 0): Pose {
         val camMirror = s.cam == Cam.FRONT && s.isOn(MirrorToggles.FLIP)
         var p = if (camMirror) Pose.MIRROR else Pose.IDENTITY
         if (s.isOn(MirrorToggles.TURN)) p = Pose(s.turns, s.flip).after(p)
-        if (s.isOn(MirrorToggles.ROTATE)) p = Pose(autoTurns, false).after(p)
+        if (s.isOn(MirrorToggles.ROTATE)) p = Pose(stillTurns, false).after(p)
         return p
     }
 
@@ -89,6 +100,12 @@ object Orient {
     fun coverScale(w: Float, h: Float, turns: Int): Float {
         if (norm(turns) % 2 == 0 || w <= 0f || h <= 0f) return 1f
         return max(w / h, h / w)
+    }
+
+    /** The other way round, for a still that must be seen whole: the scale that makes a turned w × h box fit inside w × h. */
+    fun fitScale(w: Float, h: Float, turns: Int): Float {
+        if (norm(turns) % 2 == 0 || w <= 0f || h <= 0f) return 1f
+        return kotlin.math.min(w / h, h / w)
     }
 
     private fun angularDistance(a: Double, b: Double): Double {

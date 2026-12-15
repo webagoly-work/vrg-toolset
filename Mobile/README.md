@@ -75,6 +75,10 @@ Mobile/
     airdeck-core/       Légegér's pure Kotlin: protocol, HID reports, layouts, gyro maths, macros, input sources (Sources.kt, WP M76)
     gesture-core/       Kézjel's pure Kotlin (WP M76): hand landmarks → poses → controller events + feedback; its JS twin
                         and the shared fixture are in Mobile/gesture/, the camera lab in Mobile/web/kezjel/
+    mirror-core/        Tükör's pure Kotlin (WP M78): the toggle registry (Toggles.kt), the stored settings (Settings.kt), the
+                        touch-lock machine (TouchLock.kt), the picture's flip / rotate rule (Orient.kt), zoom steps + tests
+    feature-mirror/     Tükör (WP M78): the front camera as a mirror, the rear camera as an inspection view (torch, zoom,
+                        freeze frame, flip / rotate), touch lock, keep awake; CameraX in TextureView mode, nothing saved
     feature-radar/      Radar (WP M67): every RadarHub layer on one radar (kit-core Radar.kt + RadarHub.kt, kit/ui/Radar.kt,
                         kit/Compass.kt); spec docs/radar/README.md
     tag-core/           Tárgykereső's pure Kotlin (WP M61, experimental): the Find My advertisement and key, the sound

@@ -492,6 +492,18 @@ object CatalogGuide {
             pair = "Asztal: a Böngésző panel és a VRG Böngésző (START W → B)",
         ),
         GuidePage(
+            id = "mirror", title = "Tükör", glyph = "🪞", side = GuideSide.PHONE,
+            what = "Kamera tükörnek és vizsgálókamerának: az elülső kamerával tükör, a hátsóval belátsz az álmennyezetbe, a kötődobozba, a szekrény mögé, ahová a szemed nem fér.",
+            how = listOf(
+                "Felül váltasz: Tükör (elülső kamera, tükrözve) vagy Vizsgálat (hátsó kamera, zseblámpa, nagyítás).",
+                "Koppintás a képre vagy a hangerő gomb: megáll a kép, leengeded a telefont, és nyugodtan elolvasod; újabb koppintás: élő kép.",
+                "Fejjel lefelé vagy fej fölött is jó állásban marad a kép; a ⟳ és ⇋ kézzel forgat és tükröz.",
+                "🔒 Érintészár: zárva semmi nem nyomódik meg. Feloldás: a lakat nyomva tartása, két ujj a képen, vagy kétszer a hangerő gomb.",
+                "⚙: minden funkció külön kapcsolható (rács, kitöltő fény, fényerő, ébren tartás és a többi).",
+            ),
+            needs = "kamera",
+        ),
+        GuidePage(
             id = "desk", title = "Asztal", glyph = "◧", side = GuideSide.PHONE,
             what = "Maga a kezdőlap: a VRG Asztal egyszerűsített változata a telefonon. Számozott lapok oldalra lapozva, felül a sáv, alul a dokk.",
             how = listOf(

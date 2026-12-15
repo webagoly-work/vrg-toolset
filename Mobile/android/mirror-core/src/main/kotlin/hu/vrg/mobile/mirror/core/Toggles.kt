@@ -36,12 +36,13 @@ object MirrorToggles {
     val TORCH = ToggleDef("torch", "Zseblámpa", "A vaku lámpája a kamerán keresztül; a nézet bezárásakor kikapcsol.", true, setOf(Cam.REAR))
     val FREEZE = ToggleDef("freeze", "Kimerevítés", "Koppintás a képre: megáll a kép, a telefon leengedhető, a kép nyugodtan elolvasható. Újabb koppintás: élő kép.", true)
     val FILL = ToggleDef("fill", "Kitöltő fény", "Fehér keret a kép körül, ami megvilágítja az arcot sötétben (a fényerő fokozással együtt a legjobb).", false, setOf(Cam.FRONT))
-    val ROTATE = ToggleDef("rotate", "Automatikus forgatás", "A kép negyedfordulatonként követi a gravitációt, fejjel lefelé is; fej fölött, vízszintesen tartva megtartja az utolsó állást.", true)
+    val ROTATE = ToggleDef("rotate", "Kimerevített kép forgatása", "A kimerevített kép negyedfordulatonként követi a telefont, így fejjel lefelé vagy fej fölül leengedve is egyenesen látszik. (Az élő kép magától is egyenes.)", true)
     val TURN = ToggleDef("turn", "Kép forgatása / tükrözése", "A ⟳ (negyed fordulat) és ⇋ (tükrözés) gombok; az állás megmarad a következő megnyitásig.", true)
     val BOOST = ToggleDef("boost", "Fényerő fokozás", "A képernyő teljes fényerőn, amíg a nézet nyitva van.", false)
     val AWAKE = ToggleDef("awake", "Ébren tartás", "A képernyő nem sötétül el, amíg a nézet nyitva van.", true)
     val LOCK = ToggleDef("lock", "Érintészár", "A 🔒 gomb: zárva semmilyen érintés nem hat. Feloldás: a lakat nyomva tartása, két ujj nyomva tartása, vagy kétszer a hangerő gomb.", true)
-    val VOLUME = ToggleDef("volume", "Hangerő gomb", "A hangerő gomb kimerevít / elenged; zárva kétszer gyorsan megnyomva felold.", true)
+    // the lock's volume-key unlock does not depend on this toggle: it is the fallback when the screen cannot be reached
+    val VOLUME = ToggleDef("volume", "Hangerő gomb", "A hangerő gomb kimerevít / elenged. (Zárva a kétszeri megnyomás mindig felold, ettől függetlenül.)", true)
 
     /** In the ⚙ sheet's order. */
     val ALL: List<ToggleDef> = listOf(FLIP, FILL, TORCH, ZOOM, FREEZE, ROTATE, TURN, GRID, BOOST, AWAKE, LOCK, VOLUME)
