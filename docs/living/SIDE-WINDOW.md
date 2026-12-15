@@ -2,7 +2,7 @@
 
 > A custom **side window** that lives beside a modded terminal (a Claude Code session in Windows Terminal on this PC) and
 > shows what the terminal itself cannot. Planning line opened by devline **Heron** (Dev Night 2026-12-14, `dn/heron`).
-> Starts from Fjord's L3 draft (`WORKPLAN.md`, G1-G9) and `TYPOGRAPHY-RESEARCH.md`. Status: **round 3, guidelines S1-S6 in; the Control canvas becomes the core of VRG Asztal 2.0 (below).** Nothing installed, enabled or changed in any setting.
+> Starts from Fjord's L3 draft (`WORKPLAN.md`, G1-G9) and `TYPOGRAPHY-RESEARCH.md`. Status: **round 3, guidelines S1-S6 in; the Control canvas becomes the core of VRG Asztal 2.0, written up in `docs/desktop/ARCHITECTURE-2.md`.** Nothing installed, enabled or changed in any setting.
 
 ## Founder guidelines
 
