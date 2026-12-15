@@ -52,6 +52,28 @@ if (fs.existsSync(invFile)) {
   } catch (e) {}
 }
 
+// the tile catalogue (A2-2, Dashboard/config/tiles.json, `vrg-tile` v1): every tile valid, its pane kind known, its cat: item in this
+// catalogue and openable as a window. A bad tile is an error; an unknown feed channel only a note.
+const tilesLib = require(path.join(REPO, 'Dashboard', 'shell', 'lib', 'tiles.js'));
+const tilesFile = process.env.VRG_TILES_FILE || path.join(REPO, 'Dashboard', 'config', 'tiles.json');   // the override is for the tests
+if (fs.existsSync(tilesFile)) {
+  let tj = null;
+  try { tj = JSON.parse(fs.readFileSync(tilesFile, 'utf8')); } catch (e) { errors.push('tiles.json: ' + e.message); }
+  if (tj) {
+    let list = null;
+    try { list = new Map(cat.listFor('all').map(i => [i.id, i])); } catch (e) { errors.push('tiles.json: the catalogue list failed: ' + e.message); }
+    const r = tilesLib.readTiles(tj, { kinds: KINDS, catalog: list || undefined });
+    if (!r.ok) errors.push('tiles.json: ' + r.err);
+    else {
+      for (const b of r.bad) errors.push('tiles.json: tile ' + b.id + ': ' + b.err);
+      const by = f => r.tiles.filter(t => t.faces.includes(f)).length;
+      console.log('');
+      console.log('Csempek (tiles.json): ' + r.tiles.length + ' (munkamenet ' + by('session') + ', attekintes ' + by('overview') + ', tabla ' + by('tablet') + ')');
+      for (const w of r.warn) console.log('   ? ' + ascii(w.id + ': ' + w.msg));
+    }
+  }
+}
+
 console.log('');
 if (errors.length) {
   console.log(errors.length + ' hiba:');

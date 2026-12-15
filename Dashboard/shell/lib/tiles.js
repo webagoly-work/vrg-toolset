@@ -102,12 +102,14 @@
   }
   const byId = (tiles, id) => (tiles || []).find(t => t.id === id) || null;
   // the tile a window is (for its title and feeds): the first tile with the same open whose state, if it declares one, the window's state
-  // contains (so pane:empty + { tile: 'env' } is the Environment tile, pane:empty + {} the blank one)
-  function tileOfWin(tiles, win) {
+  // contains (so pane:empty + { tile: 'env' } is the Environment tile, pane:empty + {} the blank one). `face` (the sheet's) prefers the
+  // tiles that face offers: pane:git is Changes on a session sheet and Repositories on the overview.
+  function tileOfWin(tiles, win, face) {
     if (!win || typeof win.open !== 'string') return null;
     const st = plain(win.state) ? win.state : {};
     const fit = t => t.open === win.open && Object.keys(t.state).every(k => JSON.stringify(st[k]) === JSON.stringify(t.state[k]));
-    const cands = (tiles || []).filter(fit);
+    let cands = (tiles || []).filter(fit);
+    if (face && cands.some(t => t.faces.includes(face))) cands = cands.filter(t => t.faces.includes(face));
     return cands.sort((a, b) => Object.keys(b.state).length - Object.keys(a.state).length)[0] || null;
   }
   // a tile as a Lapok 2 preset window at (c, r), at its preferred size or `size`: { open, state, c, r, w, h, own? }
