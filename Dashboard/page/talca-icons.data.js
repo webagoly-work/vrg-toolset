@@ -38,6 +38,7 @@
     "sketch": "sketch",
     "photo": "photo",
     "map": "map",
+    "mirror": "mirror",
     "inventory": "inventory",
     "calc": "calc",
     "workflow": "quote",
