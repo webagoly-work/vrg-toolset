@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VRG Napló</title>
+<style>
+/* the Munkavászon's Napló panel, its colours (SessionCanvas/vrg-munkavaszon.html) */
+:root { --bg:#0a141c; --panel:#121c24; --line:rgba(232,240,246,.15); --strong:rgba(232,240,246,.34); --text:#e8f0f6;
+  --dim:#a6afb7; --faint:#646d74; --accent:#93d3e6; --soft:rgba(147,211,230,.14); --talk:#8bcca1; --think:#b39cf0;
+  --bgnote:#e3be7b; --err:#f08a8a; --cmd:#e8a873; --mono:"Cascadia Mono",Consolas,ui-monospace,monospace; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font: 13px "Segoe UI",system-ui,sans-serif; height: 100vh; display: flex; flex-direction: column; }
+header { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--strong); }
+h1 { font: 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+label { font: 11px var(--mono); color: var(--dim); }
+#scrub { flex: 1; min-width: 160px; accent-color: var(--accent); }
+#clock, #info { font: 11px var(--mono); color: var(--dim); }
+#info.bad { color: var(--err); }
+#lanes { flex: 1; min-height: 0; display: flex; gap: 10px; padding: 10px; overflow-x: auto; }
+.lane { flex: 1 0 280px; min-height: 0; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--strong); padding: 8px; }
+.lane h2 { font: 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--dim); margin-bottom: 6px; }
+ol { list-style: none; overflow-y: auto; flex: 1; }
+li { padding: 6px 0 6px 9px; border-left: 2px solid var(--line); margin-bottom: 4px; font-size: 12.5px; line-height: 1.42; white-space: pre-wrap; word-break: break-word; cursor: pointer; }
+li:hover { background: var(--soft); }
+li .m { display: block; font: 10.5px var(--mono); color: var(--faint); margin-bottom: 2px; }
+li.prompt { border-color: var(--accent); color: var(--accent); }
+li.say { border-color: var(--talk); }
+li.think { border-left: 2px dotted var(--think); color: var(--dim); font-style: italic; }
+li.note, li.image { border-color: var(--bgnote); color: var(--dim); }
+li.cmd { border-color: var(--cmd); font-family: var(--mono); font-size: 12px; }
+li.error { border-color: var(--err); color: var(--err); }
+#empty { margin: auto; color: var(--dim); text-align: center; line-height: 2; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Napló</h1>
+  <label>fájl <input id="file" type="file" accept=".jsonl" multiple></label>
+  <label><input id="think" type="checkbox" checked> gondolkodás</label>
+  <input id="scrub" type="range" min="0" max="0" value="0" aria-label="idő">
+  <span id="clock"></span><span id="info"></span>
+</header>
+<main id="lanes"><p id="empty">Húzz ide egy vagy több naplo.jsonl fájlt<br>(vagy naplo-all.jsonl: villánként egy sáv)</p></main>
+<script>
+/* read:begin */
+/* the reader of the saved format; tools/naplo/naplo.test.js runs this block in Node */
+var NaploRead = function (text) {
+  var lines = String(text).replace(/^﻿/, '').split('\n'), head;
+  try { head = JSON.parse(lines[0]); } catch (e) { head = null; }
+  if (!head || head.format !== 'vrg-naplo') throw new Error('not a vrg-naplo file');
+  if (head.version !== 1) throw new Error('unknown vrg-naplo version ' + head.version);
+  var out = [], bad = 0;
+  for (var i = 1; i < lines.length; i++) {
+    if (!lines[i].trim()) continue;
+    try {
+      var e = JSON.parse(lines[i]);
+      if (isNaN(Date.parse(e.time)) || typeof e.kind !== 'string') bad++; else out.push(e);
+    } catch (x) { bad++; }
+  }
+  return { entries: out, bad: bad };
+};
+/* read:end */
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var files = new Map(), all = [];
+  var KINDS = ['prompt', 'say', 'think', 'note', 'cmd', 'image', 'error'];
+  var SHOWN = 300, LONG = 420;
+  var two = function (n) { return (n < 10 ? '0' : '') + n; };
+  var clock = function (t) { var d = new Date(t); return two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds()); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  function add(name, text) {
+    try {
+      var r = NaploRead(text);
+      files.set(name, r.entries.map(function (e) { e.lane = e.fork || name; return e; }));
+    } catch (x) { info(name + ': ' + x.message, true); return; }
+    var seen = {};
+    all = [];
+    files.forEach(function (list) {
+      list.forEach(function (e) { var k = e.lane + '|' + e.session + '|' + e.seq; if (!seen[k]) { seen[k] = 1; all.push(e); } });
+    });
+    all.forEach(function (e) { e.t = Date.parse(e.time); });
+    all.sort(function (a, b) { return a.t - b.t || a.seq - b.seq; });
+    var s = $('#scrub');
+    s.min = all.length ? all[0].t : 0; s.max = all.length ? all[all.length - 1].t : 0; s.value = s.max;
+    info(all.length + ' bejegyzés' + (r.bad ? ' · ' + r.bad + ' hibás sor' : ''));
+    draw();
+  }
+  function info(msg, bad) { $('#info').textContent = msg; $('#info').className = bad ? 'bad' : ''; }
+
+  function draw() {
+    if (!all.length) return;
+    var T = Number($('#scrub').value), think = $('#think').checked, lanes = new Map();
+    all.forEach(function (e) {
+      if (!lanes.has(e.lane)) lanes.set(e.lane, []);
+      if (e.t <= T && (think || e.kind !== 'think')) lanes.get(e.lane).push(e);
+    });
+    var main = $('#lanes');
+    main.textContent = '';
+    lanes.forEach(function (list, name) {
+      var sec = el('section', 'lane');
+      sec.appendChild(el('h2', '', name + ' · ' + list.length + (list.length > SHOWN ? ' (utolsó ' + SHOWN + ')' : '')));
+      var ol = el('ol');
+      list.slice(-SHOWN).reverse().forEach(function (e) {
+        var li = el('li', KINDS.indexOf(e.kind) >= 0 ? e.kind : 'note');
+        li.appendChild(el('span', 'm', clock(e.t) + ' · ' + e.kind + ' · ' + String(e.session).slice(0, 8)));
+        var full = String(e.text), body = document.createTextNode(full.length > LONG ? full.slice(0, LONG) + '…' : full);
+        li.appendChild(body);
+        li.onclick = function () { body.textContent = body.textContent === full ? full.slice(0, LONG) + '…' : full; };
+        ol.appendChild(li);
+      });
+      sec.appendChild(ol);
+      main.appendChild(sec);
+    });
+    $('#clock').textContent = new Date(T).toLocaleDateString('hu-HU') + ' ' + clock(T);
+  }
+
+  function open(list) { Array.prototype.forEach.call(list, function (f) { f.text().then(function (t) { add(f.name, t); }); }); }
+  $('#file').onchange = function () { open(this.files); };
+  $('#scrub').oninput = draw;
+  $('#think').onchange = draw;
+  document.addEventListener('dragover', function (e) { e.preventDefault(); });
+  document.addEventListener('drop', function (e) { e.preventDefault(); open(e.dataTransfer.files); });
+  /* ?f=<path>: over http only, a browser does not let a file:// page fetch */
+  var q = new URLSearchParams(location.search).getAll('f');
+  q.forEach(function (f) {
+    fetch(f).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (t) { add(f, t); })
+      .catch(function () { info(f + ': nem tölthető be (file:// alól húzd ide a fájlt)', true); });
+  });
+})();
+</script>
+</body>
+</html>
