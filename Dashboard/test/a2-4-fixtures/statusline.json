@@ -1,0 +1,20 @@
+{
+  "hook_event_name": "Status",
+  "session_id": "aaaaaaaa-1111-4111-8111-111111111111",
+  "transcript_path": "C:\\Users\\someone\\.claude\\projects\\C--VRG-maple\\aaaaaaaa-1111-4111-8111-111111111111.jsonl",
+  "cwd": "C:\\VRG\\Full\\Planner_VRG_U100\\.claude\\worktrees\\maple",
+  "model": { "id": "claude-opus-5-5", "display_name": "Opus 5.5" },
+  "workspace": { "current_dir": "C:\\VRG\\Full\\Planner_VRG_U100\\.claude\\worktrees\\maple", "project_dir": "C:\\VRG\\Full\\Planner_VRG_U100\\.claude\\worktrees\\maple" },
+  "version": "2.9.0",
+  "output_style": { "name": "default" },
+  "cost": { "total_cost_usd": 3.4567, "total_duration_ms": 1800000, "total_api_duration_ms": 600000, "total_lines_added": 900, "total_lines_removed": 40 },
+  "context_window": {
+    "total_input_tokens": 812000, "total_output_tokens": 41000, "context_window_size": 200000, "used_percentage": 27.4,
+    "current_usage": { "input_tokens": 5, "output_tokens": 120, "cache_creation_input_tokens": 400, "cache_read_input_tokens": 54395 }
+  },
+  "exceeds_200k_tokens": false,
+  "rate_limits": {
+    "five_hour": { "used_percentage": 41, "resets_at": "2026-12-16T01:00:00Z" },
+    "seven_day": { "used_percentage": 63.5, "resets_at": 1797811200 }
+  }
+}
