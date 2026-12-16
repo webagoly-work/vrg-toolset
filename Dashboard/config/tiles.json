@@ -1,0 +1,24 @@
+{
+  "format": "vrg-tile",
+  "version": 1,
+  "about": "The tile catalogue of the Asztal 2.0 (A2-2, docs/desktop/ARCHITECTURE-2.md §4). A tile type is declared once: { id, hu, en, scope, group, open, state?, feed?, size, level, when?, own?, from? }. scope = session | overview | both (= session + overview) | tablet, or a list of faces. open = 'pane:<kind>' or 'cat:<catalogue id>' (an item of launcher/vrg-catalog.json that opens as a window; the catalogue gains no field). feed = the session-model channels the tile reads (§5); a tile never reads a feed or the terminal's screen itself. size = its preferred tile in cells. level = user | dev | all. when = a context key that must hold for the tile to be offered. own = run | view (left out: a terminal runs, the rest view). Read by Dashboard/shell/lib/tiles.js readTiles(); checked by tools/check-catalog.js. The first set: the existing panes, plus the Environment tile of the A2-3 spike (the 'empty' pane with state { tile: 'env' }).",
+  "tiles": [
+    { "id": "terminal", "hu": "Terminál", "en": "Terminal", "scope": "session", "group": "munka", "open": "pane:term", "state": { "prof": "claude-a" }, "size": { "w": 2, "h": 2 }, "level": "dev", "own": "run", "from": "claudeterm.js, pty.js (the centre of the Session view)" },
+    { "id": "changes", "hu": "Változások", "en": "Changes", "scope": "session", "group": "munka", "open": "pane:git", "feed": ["session.files", "git.status"], "size": { "w": 1, "h": 2 }, "level": "dev", "when": "session.cwd", "from": "git.js" },
+    { "id": "files", "hu": "Fájlok", "en": "Files", "scope": "session", "group": "munka", "open": "pane:files", "feed": ["session.cwd", "fs.roots"], "size": { "w": 1, "h": 2 }, "level": "user", "from": "fsview.js" },
+    { "id": "env", "hu": "Környezet", "en": "Environment", "scope": "session", "group": "munka", "open": "pane:empty", "state": { "tile": "env" }, "feed": ["session.where"], "size": { "w": 2, "h": 1 }, "level": "dev", "when": "session.cwd", "from": "envtile.js (A2-3 spike): instructions, worktree, memory, skills, mods, tools, outputs; read-only" },
+    { "id": "side-chat", "hu": "Oldalsó csevegés", "en": "Side Chat", "scope": "session", "group": "munka", "open": "pane:chat", "size": { "w": 1, "h": 2 }, "level": "dev", "from": "chat.js" },
+    { "id": "browser", "hu": "Böngésző", "en": "Browser", "scope": "both", "group": "eszkoz", "open": "pane:web", "size": { "w": 2, "h": 2 }, "level": "user", "from": "web.js, views.js" },
+    { "id": "notes", "hu": "Jegyzetek", "en": "Notes", "scope": "both", "group": "eszkoz", "open": "pane:note", "size": { "w": 1, "h": 1 }, "level": "user", "from": "notes.js" },
+    { "id": "munkavaszon", "hu": "Munkavászon", "en": "Session Canvas", "scope": "both", "group": "figyeles", "open": "cat:munkavaszon", "feed": ["sessions.list"], "size": { "w": 2, "h": 2 }, "level": "dev", "from": "SessionCanvas (the one server on 8810, S1)" },
+    { "id": "members", "hu": "Munkamenetek", "en": "Sessions", "scope": "overview", "group": "figyeles", "open": "pane:sessions", "feed": ["sessions.list"], "size": { "w": 2, "h": 2 }, "level": "dev", "from": "sessions.js (WP-50): every running session as a member" },
+    { "id": "control", "hu": "Vezérlő", "en": "Prompt controller", "scope": "overview", "group": "figyeles", "open": "pane:controller", "feed": ["board.lanes"], "size": { "w": 2, "h": 1 }, "level": "dev", "from": "WP-52 controller pane" },
+    { "id": "vezerlomezo", "hu": "Vezérlőmező", "en": "AI control field", "scope": "overview", "group": "figyeles", "open": "cat:vezerlomezo", "size": { "w": 2, "h": 2 }, "level": "dev", "from": "Vezerlomezo (its FUI page as a tile until every part has a 2.0 face, §7)" },
+    { "id": "repos", "hu": "Repók", "en": "Repositories", "scope": "overview", "group": "figyeles", "open": "pane:git", "feed": ["git.status"], "size": { "w": 2, "h": 1 }, "level": "dev", "from": "git.js (every repo)" },
+    { "id": "feeds", "hu": "Hírfolyam", "en": "Feeds", "scope": "overview", "group": "figyeles", "open": "pane:feed", "feed": ["feeds.items"], "size": { "w": 1, "h": 2 }, "level": "user", "from": "presets.js (WP-29)" },
+    { "id": "mail", "hu": "Posta", "en": "Mail", "scope": "overview", "group": "kapcsolat", "open": "pane:mail", "size": { "w": 2, "h": 2 }, "level": "user", "from": "mail.js" },
+    { "id": "context-pack", "hu": "Kontextuscsomag", "en": "Context pack", "scope": "overview", "group": "eszkoz", "open": "pane:stack", "size": { "w": 2, "h": 2 }, "level": "dev", "from": "the stack pane" },
+    { "id": "home", "hu": "Részletes kezdőlap", "en": "Detailed home", "scope": "overview", "group": "alap", "open": "pane:home", "size": { "w": 3, "h": 3 }, "level": "user", "from": "the 1.x Irányítópult page as a tile (§8)" },
+    { "id": "blank", "hu": "Üres", "en": "Blank", "scope": "both", "group": "alap", "open": "pane:empty", "size": { "w": 1, "h": 1 }, "level": "user", "from": "the empty pane" }
+  ]
+}
