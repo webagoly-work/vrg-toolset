@@ -48,7 +48,7 @@ Export writes the same document; import reads it and refuses any other `format` 
 - DECIDED: at most 200 favourites, labels up to 60 characters; an empty rename goes back to the thing's own name - alternative: no limit.
 - DECIDED: import merges: new refs are appended in the file's order, existing ones keep their place and label - alternative: replace the list (an export is the backup for that).
 - DECIDED: the page never names a path: export / import go through main's native dialogs (in the selftest a fixed file in the temp folder) - CONTRACT §3.
-- DECIDED: only the Rövidkódok app may use the `/__vrg/fav` door, and only for `word:` refs (GET = the starred words, POST { word, on }) - the applinks.js pattern; other apps have no door.
+- DECIDED: only the Rövidkódok app may use the `/__vrg/fav` door, and only for `word:` refs (GET = the starred words, POST { word, on } as JSON) - the applinks.js pattern; other apps have no door. A same-origin fetch on vrg-app:// sends no Origin header (measured), a cross-origin one always does: so own-or-absent origin is accepted, any other refused - alternative: a per-view token.
 - DECIDED: opening a `word:` favourite copies it (the card's own click), it does not open the card - alternative: open the card filtered to it.
 - DECIDED: the Fényjel look's home (fenyjel-home.js) gets no Kedvencek section in this round; the ★ popover in the top strip works in every look - alternative: a Fényjel rail entry.
 - DECIDED: changes reach every open surface by an event (`fav.changed`), so a star on a tile, the list and the card stay in step.

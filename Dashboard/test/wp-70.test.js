@@ -92,28 +92,48 @@ test('export / import: the same document; import merges, keeps order and labels,
   assert.equal(b.importDoc({ format: 'vrg-favorites', version: 1, items: [{ ref: 'url:javascript:x' }, { ref: 'pane:git' }] }).added, 1, 'bad rows skipped');
 });
 
-test('the Rövidkódok door: words only, GET from anyone on its origin, POST only from vrg-app://powerwords', () => {
+test('the Rövidkódok door: words only, its own origin (or none: a same-origin fetch on vrg-app:// sends none), JSON writes only', () => {
   const fav = make(tmp());
   let changed = 0;
   const door = createFavDoor({ favorites: fav, onChange: () => changed++ });
-  const U = 'vrg-app://powerwords/__vrg/fav', O = 'vrg-app://powerwords';
+  const U = 'vrg-app://powerwords/__vrg/fav', O = 'vrg-app://powerwords', J = 'application/json';
   assert.ok(isFavRequest(U));
   assert.ok(!isFavRequest('vrg-app://browser/__vrg/fav'));
   assert.ok(!isFavRequest('vrg-app://powerwords/__vrg/links'));
   assert.deepEqual(door.handle({ method: 'GET', url: U, origin: '' }), { status: 200, json: { ok: true, words: [] } });
-  let r = door.handle({ method: 'POST', url: U, origin: O, body: JSON.stringify({ word: 'LAND', on: true }) });
+  let r = door.handle({ method: 'POST', url: U, origin: O, ctype: J, body: JSON.stringify({ word: 'LAND', on: true }) });
   assert.deepEqual(r, { status: 200, json: { ok: true, on: true, words: ['LAND'] } });
   assert.ok(fav.has('word:LAND'));
   assert.equal(changed, 1);
-  assert.equal(door.handle({ method: 'POST', url: U, origin: 'vrg-app://browser', body: JSON.stringify({ word: 'X', on: true }) }).status, 403);
-  assert.equal(door.handle({ method: 'POST', url: U, origin: '', body: JSON.stringify({ word: 'X', on: true }) }).status, 403, 'no origin, no write');
+  assert.equal(door.handle({ method: 'POST', url: U, origin: 'vrg-app://browser', ctype: J, body: JSON.stringify({ word: 'X', on: true }) }).status, 403);
+  assert.equal(door.handle({ method: 'POST', url: U, origin: '', ctype: J, body: JSON.stringify({ word: 'X', on: true }) }).status, 200, 'no Origin header = the card itself (same-origin)');
+  assert.equal(door.handle({ method: 'POST', url: U, origin: '', ctype: 'application/x-www-form-urlencoded', body: 'word=Y' }).status, 415, 'a form post cannot write');
+  assert.ok(fav.remove('word:X').ok);
   assert.equal(door.handle({ method: 'GET', url: U, origin: 'vrg-app://planner' }).status, 403);
-  assert.equal(door.handle({ method: 'POST', url: U, origin: O, body: '{' }).status, 400);
-  assert.equal(door.handle({ method: 'POST', url: U, origin: O, body: JSON.stringify({ word: 'a\nb', on: true }) }).status, 400);
-  assert.equal(door.handle({ method: 'POST', url: U, origin: O, body: JSON.stringify({ ref: 'cat:x', on: true }) }).status, 400, 'no other kind through the door');
+  assert.equal(door.handle({ method: 'POST', url: U, origin: O, ctype: J, body: '{' }).status, 400);
+  assert.equal(door.handle({ method: 'POST', url: U, origin: O, ctype: J, body: JSON.stringify({ word: 'a\nb', on: true }) }).status, 400);
+  assert.equal(door.handle({ method: 'POST', url: U, origin: O, ctype: J, body: JSON.stringify({ ref: 'cat:x', on: true }) }).status, 400, 'no other kind through the door');
   assert.equal(door.handle({ method: 'DELETE', url: U, origin: O }).status, 405);
-  r = door.handle({ method: 'POST', url: U, origin: O, body: JSON.stringify({ word: 'LAND', on: false }) });
+  r = door.handle({ method: 'POST', url: U, origin: O, ctype: J, body: JSON.stringify({ word: 'LAND', on: false }) });
   assert.deepEqual(r.json.words, []);
-  assert.equal(changed, 2);
+  assert.equal(changed, 3, 'LAND on, X on, LAND off');
   assert.ok(fav.has('cat:powerwords'), 'the door touches word: refs only');
+});
+
+test('wiring: fav.* in main, the door in the vrg-app handler, favorites.js before desk.js, the section first, the stars in desk.js', () => {
+  const main = fs.readFileSync(path.join(DASH, 'shell', 'main.js'), 'utf8'), html = fs.readFileSync(path.join(DASH, 'page', 'vrg-desktop.html'), 'utf8');
+  for (const fn of ['list', 'toggle', 'remove', 'rename', 'move', 'export', 'import']) assert.ok(main.includes("ipc.register('fav', '" + fn + "'"), 'fav.' + fn);
+  assert.ok(main.includes('isFavRequest(req.url)') && main.indexOf('isFavRequest(req.url)') < main.indexOf('appScheme.decide(req.url)'), 'the door is answered before the file scheme');
+  assert.ok(/SELFTEST[\s\S]{0,40}showSaveDialog|if \(!SELFTEST\)/.test(main), 'no dialog in a selftest');
+  const i = s => html.indexOf(s);
+  assert.ok(i('powerwords.data.js') > 0 && i('powerwords.data.js') < i('src="favorites.js"') && i('src="favorites.js"') < i('src="desk.js"'));
+  const desk = fs.readFileSync(path.join(DASH, 'page', 'desk.js'), 'utf8');
+  assert.ok(desk.includes("VRGFav.star('cat:' + it.id") && desk.includes("VRGFav.star('prog:' + p.id") && desk.includes("VRGFav.star('cat:' + i.id"), 'stars on tiles, programs, catalog rows');
+  assert.ok(desk.includes('kedvencek: () =>') && desk.includes('VRGFav.button()'));
+  const cat = JSON.parse(fs.readFileSync(path.join(DASH, '..', 'launcher', 'vrg-catalog.json'), 'utf8'));
+  assert.equal(Object.keys(cat.sections)[0], 'kedvencek', 'the Kedvencek section comes first');
+  assert.equal(cat.sections.kedvencek.level, 'user');
+  const page = fs.readFileSync(path.join(DASH, 'page', 'favorites.js'), 'utf8');
+  assert.ok(!/[A-Za-z]:\\\\|file:\/\//.test(page), 'the page names no path');
+  assert.ok(page.includes('Még nincs kedvenc'), 'the empty state has a hint');
 });

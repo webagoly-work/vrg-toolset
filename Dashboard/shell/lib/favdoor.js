@@ -1,5 +1,6 @@
 // favdoor.js — the Rövidkódok card's door to the Kedvencek (WP-70): vrg-app://powerwords/__vrg/fav. The card (catalog id
-// `powerwords`) reads which words are starred and stars or unstars one; it can touch only word: favourites. Every other app origin,
+// `powerwords`) reads which words are starred and stars or unstars one; it can touch only word: favourites, and writes only with a
+// JSON body from its own origin (see handle() on why no Origin header counts as its own). Every other app origin,
 // and every web page, is refused (web tabs run in persist:vrg-web, where vrg-app:// has no handler at all). The applinks.js pattern.
 //   GET  → { ok, words: [starred powerwords] }
 //   POST { word, on } → the word starred (on: true) or unstarred, then { ok, on, words }
@@ -14,12 +15,15 @@ const pathOf = url => { try { const u = new URL(url); return u.protocol === 'vrg
 const isFavRequest = url => pathOf(url) === PATH;
 
 function createFavDoor({ favorites, onChange = () => {} }) {
-  function handle({ method, url, origin, body }) {
+  // origin: Chromium sends no Origin header for a same-origin fetch on vrg-app:// (measured in the WP-70 probe: origin null, no
+  // referrer), and always sends one cross-origin; so absent = the card itself, any other origin is refused. A write must also be
+  // application/json, which no plain form post can send.
+  function handle({ method, url, origin, body, ctype = '' }) {
     if (!isFavRequest(url)) return { status: 404, json: { ok: false, hu: 'Nincs ilyen.' } };
     if (origin && origin !== 'vrg-app://' + APP) return { status: 403, json: { ok: false, hu: 'Csak a Rövidkódok kérheti.' } };
     if (method === 'GET') return { status: 200, json: { ok: true, words: favorites.words() } };
     if (method !== 'POST') return { status: 405, json: { ok: false, hu: 'GET vagy POST.' } };
-    if (origin !== 'vrg-app://' + APP) return { status: 403, json: { ok: false, hu: 'Írni csak a Rövidkódok írhat.' } };
+    if (!/^application\/json\b/i.test(String(ctype))) return { status: 415, json: { ok: false, hu: 'Írni csak JSON-nal lehet.' } };
     if (typeof body !== 'string' || body.length > MAX_BODY) return { status: 413, json: { ok: false, hu: 'Túl nagy kérés.' } };
     let j;
     try { j = JSON.parse(body); } catch (e) { return { status: 400, json: { ok: false, hu: 'Nem JSON.' } }; }
