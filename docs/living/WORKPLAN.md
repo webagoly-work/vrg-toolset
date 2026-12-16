@@ -97,6 +97,15 @@ words were not passed on.)
 Reading: no Living Code batch opens its own canvas tab or starts a SessionCanvas server; anything that shows sessions
 feeds or links to the one canvas on port 8810.
 
+**G11. Two faces: natural for conversation, technical for the machine.**
+> "try to find more font types that could still be used like powershell - and/or add text-features to add a secondary
+> differenciating element between these two differnet font types to further the visual distinction. the most natural
+> looking one sshould be the conversational texts"
+
+Reading: inside one terminal, sentences to the person and technical text use two visibly different faces, and a second
+text feature (colour, underline style, a margin bar, a tint) makes the difference unmistakable. The conversational face
+is the more natural one. (Decided with: Yes / No stay the engine's; the mod lives in the repo. See L3 decisions.)
+
 ## Open, carried over (not tonight)
 
 | Item | Why it waits |
@@ -218,6 +227,30 @@ borders on boxes. No font family, no size.
 - Tests: reader refuses an unknown `format`; every role has all fields; contrast check of each colour on the ground.
   Acceptance: the Founder approves the legend.
 
+**The two faces (G11), from the font scout (TYPOGRAPHY-RESEARCH.md section 6, 2026-12-15).** Fixed in L3.1:
+
+| Register | Face | Second feature | Why |
+|---|---|---|---|
+| Conversational (to the person) | Cascadia Mono **Italic** with `ss01` = its cursive forms (bundled with the portable WT; all Hungarian accents incl. ő ű) | a lighter text colour step and a thin `▏` margin bar in the accent | the cursive reads as handwriting next to the upright mono: the more natural face |
+| Technical (commands, paths, output) | Cascadia Mono upright, as now | the dimmer base colour; chips on a dark-grey ground for what ran | keeps the machine look |
+| Labels only (card titles, type names) | Unicode sans letters (𝖯𝗈𝗐𝖾𝗋𝖲𝗁𝖾𝗅𝗅) | small caps where it fits | no ő ű, breaks copy and search: never for sentences |
+
+How: the WT profile gets `font.features: {"ss01": 1}` (`ss01` exists only in the italic files, so the upright text is
+unchanged) and `intenseTextStyle: "bold"`; the mod draws conversational text with `italic: true` (a Text prop on the
+terminal surface, checked in the 2.1.346 types). L3.0 confirms on screen that WT picks the bundled italic and that the
+AssistantMessage rewrite keeps markdown intact.
+
+**L3.1b Optional second font.** Size S. Depends on: L3.1 approved, the Founder's yes.
+- ↑ What to do: try Victor Mono (the most distinct cursive italic) or Recursive Mono Casual, both OFL-1.1, from the portable
+  WT folder; check ő ű, cell widths and that WT loads a font from its own folder; keep Cascadia as the fallback.
+- → What comes back: a side-by-side screenshot of the three options and a recommendation; the font files only after the
+  Founder picks.
+- ↓ What it may do: download into a scratch folder; write `docs/living/`; no system font install, no settings change
+  before the pick.
+- ← How hard: Light.
+- Tests: an accent test line (`árvíztűrő tükörfúrógép ÁRVÍZTŰRŐ TÜKÖRFÚRÓGÉP`) renders in both faces. Acceptance: the
+  Founder picks one.
+
 **L3.2 Running, type, step.** Size M. Depends on: L3.1.
 - ↑ What to do: classify the current activity from tool calls (read-only scan, edit, build, test, run, research, agent,
   git) by rules; draw a type glyph + colour and a living pulse on the Spinner / AbovePrompt row, and the current step
@@ -284,17 +317,20 @@ sizing (OSC 66 is kitty-only); `$PSStyle` needs PowerShell 7.2+, so the 5.1 prom
 marks from the living prompt give WT scrollbar marks by exit code (a later prompt batch); tonsky's rule: four or five
 highlighted roles per window, the rest plain.
 
-**Open questions (round 2).**
-1. Yes / No and the command text are drawn by Claude Code itself and no mod may restyle them. Recommended: accept it;
-   the card above carries type, icon and TL;DR, and a legend line. (A PTY wrapper that repaints the dialog is possible
-   but large, brittle across updates, and touches the permission screen.)
-2. A different font or a smaller size cannot exist inside a terminal window. Recommended substitutes: the card title in
-   Unicode sans-serif letters (𝖯𝗈𝗐𝖾𝗋𝖲𝗁𝖾𝗅𝗅; ASCII letters only, no accents, not for copyable text), and dim + fold for
-   "small". A true second font only in the desktop app's surface.
-3. The mod's home. Recommended: source in the repo (`tools/living/mod/`), loaded by the terminal family's launcher with
-   `--plugin-dir`, so it travels with git and touches no user settings.
+**Decisions (Founder, round 3, 2026-12-15).**
+1. **Yes / No stay the engine's.** > "1, yes, let it." The card above carries type, icon, TL;DR and a legend; the
+   dialog's colour comes from the theme. No PTY wrapper.
+2. **Two faces in one window.** > "try to find more font types that could still be used like powershell - and/or add
+   text-features to add a secondary differenciating element between these two differnet font types to further the
+   visual distinction. the most natural looking one sshould be the conversational texts"
+   Reading (GUIDELINE G11): conversational text and technical text get two visibly different faces available inside a
+   terminal, each backed by a second text feature; the conversational face is the most natural-looking one. The pairing
+   is chosen from the font scout (TYPOGRAPHY-RESEARCH.md, section on the second face) and fixed in L3.1; any font install
+   goes into the portable WT folder as its own batch (L3.1b).
+3. **The mod lives in the repo.** > "3. sure" Source in `tools/living/mod/`, loaded by the terminal family's launcher
+   with `--plugin-dir`.
 
-**Paste-ready -Plan for a devline** (after the questions are answered): `L3.0 spike (2h box) -> L3.1 vocabulary ->
+**Paste-ready -Plan for a devline** (questions answered 2026-12-15): `L3.0 spike (2h box) -> L3.1 vocabulary + two faces -> [L3.1b second font, optional] ->
 L3.2 running/type/step -> L3.3 permission card -> L3.4 folding -> L3.5 lexicon + chips -> L3.6 prose register ->
 L3.7 ground + rollout. Per batch: tests in tools/living/mod (claude plugin validate/test) + node --test tools/living,
 log.md line, commit on dn/<code>. Never change the permission decision.`
