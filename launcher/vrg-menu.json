@@ -394,7 +394,8 @@
             { "key": "V", "name": "Élő konzol · visszajátszás", "hint": "a legutóbbi felvétel: szóköz szünet, + / - sebesség, r elölről, q kilép; közben a terminálok sávja is ezt mutatja", "exe": "{repo}\\tools\\living\\living.cmd", "args": ["--play"], "cwd": "{repo}" },
             { "key": "T", "name": "Élő konzol · visszajátszás a telefonra is", "hint": "a legutóbbi felvétel itt és a telefonon (port 8822, a link az ablak címsorában; az O > L ne fusson közben)", "exe": "{repo}\\tools\\living\\living.cmd", "args": ["--play", "--serve"], "cwd": "{repo}" },
             { "key": "K", "name": "Dev Night krónika", "hint": "az éjszaka devline-jai sávonként: elágazás, commitok, naplókötegek, összefésülés; alatta él az automata. --replay: az egész éj egy percben", "exe": "{repo}\\tools\\living\\chronicle.cmd", "cwd": "{repo}" },
-            { "key": "W", "name": "Dev Night krónika · weboldal", "hint": "ugyanez böngészőben: idővonal, sávok, elágazás, commitok, kötegek, összefésülés; 5 mp-enként frissül, csúszkával visszajátszható; az Élő konzol szerverén (:8822)", "server": "elo", "open": "/chronicle" }
+            { "key": "W", "name": "Dev Night krónika · weboldal", "hint": "ugyanez böngészőben: idővonal, sávok, elágazás, commitok, kötegek, összefésülés; 5 mp-enként frissül, csúszkával visszajátszható; az Élő konzol szerverén (:8822)", "server": "elo", "open": "/chronicle" },
+            { "key": "S", "name": "Rövidkódok", "hint": "powerwords: a parancsszavak listája, keresés, szűrés, kattintásra másol", "path": "{repo}\\docs\\research\\powerwords\\powerwords.html" }
           ] } },
       { "key": "D", "name": "Irányítópult", "hint": "a teljes képernyős munkafelület", "exe": "{repo}\\Dashboard\\VRG Irányítópult.cmd" },
       { "key": "F", "name": "VRG Desktop .exe építése", "hint": "{full}\\build\\vrg-desktop", "cwd": "{repo}", "steps": [{ "exe": "{node}", "args": ["Dashboard\\tools\\package.js"] }] },
