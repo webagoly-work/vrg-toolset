@@ -7,7 +7,8 @@ a client contract, or publishing a product, a Hungarian IP lawyer should confirm
 Scope: data we did not create ("second-hand"), meaning mathematics databases and datasets, and map/elevation data (Google Maps
 elevation, open DEMs, OSM, Hungarian state data), used in the VRG toolset, VRG Mobile, the Planner and the Data Vault.
 The primary sources, with the exact clauses, are in [sources.md](sources.md). Answers to the Founder's questions are in
-[answers/](answers/).
+[answers/](answers/). The Hungarian draft of VRG's own terms (Tervezet – ügyvédi ellenőrzés szükséges) is in
+[drafts/vrg-felhasznalasi-feltetelek-tervezet.md](drafts/vrg-felhasznalasi-feltetelek-tervezet.md).
 
 ## 1. The frame: EU/Hungary first, the US second
 
