@@ -94,7 +94,7 @@ test('fractional quantities survive the round trip', () => {
 
 test('a realistic order list fits in ONE code — chunking is not needed', () => {
   const { store, lists } = setup();
-  const items = store.query({ limit: 221 });
+  const items = store.query({ limit: 100000 });
   lists.create('Minden tétel');
   items.forEach(it => lists.setQty(it.vrg_id, 99));
 
@@ -103,7 +103,7 @@ test('a realistic order list fits in ONE code — chunking is not needed', () =>
     sorok: Object.entries(lists.active().sorok).map(([id, r]) => ({ vrg_id: id, mennyiseg: r.mennyiseg }))
   });
   const r = qrEncode(text, { ecc: 'L' });
-  assert.equal(r.ok, true, 'the entire 221-item catalogue fits in a single QR code');
+  assert.equal(r.ok, true, 'the entire catalogue (' + items.length + ' items) fits in a single QR code');
   assert.ok(qrBytes(text) < QRCAP.L);
 });
 

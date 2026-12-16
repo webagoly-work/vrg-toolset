@@ -26,7 +26,7 @@ test('every stored gross price equals net x 1.27', () => {
 });
 
 test('stored discounts match the list price they came from', () => {
-  const withList = doc.items.filter(i => i.vendors.daniella.listaar_netto_huf != null);
+  const withList = doc.items.filter(i => i.vendors.daniella && i.vendors.daniella.listaar_netto_huf != null);
   assert.ok(withList.length >= 40);
   for (const it of withList) {
     const d = it.vendors.daniella;

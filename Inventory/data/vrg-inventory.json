@@ -15197,6 +15197,513 @@
     "Érvéghüvely iker, szigetelt 6/18 fekete H6,0/29 ZH SW 9037330000 Weidmüller"
    ],
    "forras": "xlsx/mail:deseo2 másolata.xlsx"
+  },
+  {
+   "vrg_id": "VRG-0222",
+   "legacy_id": "CAT-LEGRAND-601988",
+   "megnevezes": "Plexo3 falon kívüli elosztószekrény 4 sor x 18 modul, ajtós, IP65 IK09, N/PE sorkapoccsal, Legrand 601988",
+   "marka_gyarto": "Legrand",
+   "gyartoi_cikkszam": "601988",
+   "gtin": null,
+   "kategoria": {
+    "fo": null,
+    "al": null,
+    "ut": null,
+    "forras": null
+   },
+   "kategoria_javaslat": {
+    "fo": "Elosztók és szekrények",
+    "al": "Kiselosztók",
+    "forras": "AI-javaslat"
+   },
+   "tomeg_kg": null,
+   "egyseg": "db",
+   "becsult_ar": {
+    "netto_huf": null,
+    "brutto_huf": null,
+    "datum": null,
+    "forras": null
+   },
+   "gyartoi_termek_link": null,
+   "felhasznalas": {
+    "rendelesek_szama": 0,
+    "osszes_rendelt_mennyiseg": 0,
+    "elso_rendeles": null,
+    "utolso_rendeles": null
+   },
+   "vendors": {},
+   "nev_valtozatok": [
+    "Plexo3 falon kívüli elosztószekrény 4 sor x 18 modul, ajtós, IP65 IK09, N/PE sorkapoccsal, Legrand 601988"
+   ],
+   "forras": "katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás)"
+  },
+  {
+   "vrg_id": "VRG-0223",
+   "legacy_id": "CAT-SCHNEIDER-A9F04440",
+   "megnevezes": "Kismegszakító 4P C40, Acti9 iC60N A9F04440 Schneider",
+   "marka_gyarto": "Schneider Electric",
+   "gyartoi_cikkszam": "A9F04440",
+   "gtin": null,
+   "kategoria": {
+    "fo": null,
+    "al": null,
+    "ut": null,
+    "forras": null
+   },
+   "kategoria_javaslat": {
+    "fo": "Kismegszakítók és védelmek",
+    "al": "Kismegszakítók",
+    "forras": "AI-javaslat"
+   },
+   "tomeg_kg": null,
+   "egyseg": "db",
+   "becsult_ar": {
+    "netto_huf": null,
+    "brutto_huf": null,
+    "datum": null,
+    "forras": null
+   },
+   "gyartoi_termek_link": null,
+   "felhasznalas": {
+    "rendelesek_szama": 0,
+    "osszes_rendelt_mennyiseg": 0,
+    "elso_rendeles": null,
+    "utolso_rendeles": null
+   },
+   "vendors": {},
+   "nev_valtozatok": [
+    "Kismegszakító 4P C40, Acti9 iC60N A9F04440 Schneider"
+   ],
+   "forras": "katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás); cikkszám ellenőrizendő (az iC60N 4P C40 szokásos jele A9F74440)"
+  },
+  {
+   "vrg_id": "VRG-0224",
+   "legacy_id": "CAT-SCHNEIDER-A9R21440",
+   "megnevezes": "Áram-védőkapcsoló (FI relé) 4P 40A 30mA A típus, Acti9 iID A9R21440 Schneider",
+   "marka_gyarto": "Schneider Electric",
+   "gyartoi_cikkszam": "A9R21440",
+   "gtin": null,
+   "kategoria": {
+    "fo": null,
+    "al": null,
+    "ut": null,
+    "forras": null
+   },
+   "kategoria_javaslat": {
+    "fo": "Kismegszakítók és védelmek",
+    "al": "Áram-védőkapcsolók (FI)",
+    "forras": "AI-javaslat"
+   },
+   "tomeg_kg": null,
+   "egyseg": "db",
+   "becsult_ar": {
+    "netto_huf": null,
+    "brutto_huf": null,
+    "datum": null,
+    "forras": null
+   },
+   "gyartoi_termek_link": null,
+   "felhasznalas": {
+    "rendelesek_szama": 0,
+    "osszes_rendelt_mennyiseg": 0,
+    "elso_rendeles": null,
+    "utolso_rendeles": null
+   },
+   "vendors": {},
+   "nev_valtozatok": [
+    "Áram-védőkapcsoló (FI relé) 4P 40A 30mA A típus, Acti9 iID A9R21440 Schneider"
+   ],
+   "forras": "katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás); cikkszám ellenőrizendő (a listán [E])"
+  },
+  {
+   "vrg_id": "VRG-0225",
+   "legacy_id": "CAT-SCHNEIDER-A9F74332",
+   "megnevezes": "Kismegszakító 3P C32, Acti9 iC60N A9F74332 Schneider",
+   "marka_gyarto": "Schneider Electric",
+   "gyartoi_cikkszam": "A9F74332",
+   "gtin": null,
+   "kategoria": {
+    "fo": null,
+    "al": null,
+    "ut": null,
+    "forras": null
+   },
+   "kategoria_javaslat": {
+    "fo": "Kismegszakítók és védelmek",
+    "al": "Kismegszakítók",
+    "forras": "AI-javaslat"
+   },
+   "tomeg_kg": null,
+   "egyseg": "db",
+   "becsult_ar": {
+    "netto_huf": null,
+    "brutto_huf": null,
+    "datum": null,
+    "forras": null
+   },
+   "gyartoi_termek_link": null,
+   "felhasznalas": {
+    "rendelesek_szama": 0,
+    "osszes_rendelt_mennyiseg": 0,
+    "elso_rendeles": null,
+    "utolso_rendeles": null
+   },
+   "vendors": {},
+   "nev_valtozatok": [
+    "Kismegszakító 3P C32, Acti9 iC60N A9F74332 Schneider"
+   ],
+   "forras": "katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás)"
+  },
+  {
+   "vrg_id": "VRG-0226",
+   "legacy_id": "CAT-SCHNEIDER-A9F74316",
+   "megnevezes": "Kismegszakító 3P C16, Acti9 iC60N A9F74316 Schneider",
+   "marka_gyarto": "Schneider Electric",
+   "gyartoi_cikkszam": "A9F74316",
+   "gtin": null,
+   "kategoria": {
+    "fo": null,
+    "al": null,
+    "ut": null,
+    "forras": null
+   },
+   "kategoria_javaslat": {
+    "fo": "Kismegszakítók és védelmek",
+    "al": "Kismegszakítók",
+    "forras": "AI-javaslat"
+   },
+   "tomeg_kg": null,
+   "egyseg": "db",
+   "becsult_ar": {
+    "netto_huf": null,
+    "brutto_huf": null,
+    "datum": null,
+    "forras": null
+   },
+   "gyartoi_termek_link": null,
+   "felhasznalas": {
+    "rendelesek_szama": 0,
+    "osszes_rendelt_mennyiseg": 0,
+    "elso_rendeles": null,
+    "utolso_rendeles": null
+   },
+   "vendors": {},
+   "nev_valtozatok": [
+    "Kismegszakító 3P C16, Acti9 iC60N A9F74316 Schneider"
+   ],
+   "forras": "katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás)"
+  },
+  {
+   "vrg_id": "VRG-0227",
+   "legacy_id": "CAT-SCHNEIDER-A9F74116",
+   "megnevezes": "Kismegszakító 1P C16, Acti9 iC60N A9F74116 Schneider",
+   "marka_gyarto": "Schneider Electric",
+   "gyartoi_cikkszam": "A9F74116",
+   "gtin": null,
+   "kategoria": {
+    "fo": null,
+    "al": null,
+    "ut": null,
+    "forras": null
+   },
+   "kategoria_javaslat": {
+    "fo": "Kismegszakítók és védelmek",
+    "al": "Kismegszakítók",
+    "forras": "AI-javaslat"
+   },
+   "tomeg_kg": null,
+   "egyseg": "db",
+   "becsult_ar": {
+    "netto_huf": null,
+    "brutto_huf": null,
+    "datum": null,
+    "forras": null
+   },
+   "gyartoi_termek_link": null,
+   "felhasznalas": {
+    "rendelesek_szama": 0,
+    "osszes_rendelt_mennyiseg": 0,
+    "elso_rendeles": null,
+    "utolso_rendeles": null
+   },
+   "vendors": {},
+   "nev_valtozatok": [
+    "Kismegszakító 1P C16, Acti9 iC60N A9F74116 Schneider"
+   ],
+   "forras": "katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás)"
+  },
+  {
+   "vrg_id": "VRG-0228",
+   "legacy_id": "CAT-SCHNEIDER-A9F74113",
+   "megnevezes": "Kismegszakító 1P C13, Acti9 iC60N A9F74113 Schneider",
+   "marka_gyarto": "Schneider Electric",
+   "gyartoi_cikkszam": "A9F74113",
+   "gtin": null,
+   "kategoria": {
+    "fo": null,
+    "al": null,
+    "ut": null,
+    "forras": null
+   },
+   "kategoria_javaslat": {
+    "fo": "Kismegszakítók és védelmek",
+    "al": "Kismegszakítók",
+    "forras": "AI-javaslat"
+   },
+   "tomeg_kg": null,
+   "egyseg": "db",
+   "becsult_ar": {
+    "netto_huf": null,
+    "brutto_huf": null,
+    "datum": null,
+    "forras": null
+   },
+   "gyartoi_termek_link": null,
+   "felhasznalas": {
+    "rendelesek_szama": 0,
+    "osszes_rendelt_mennyiseg": 0,
+    "elso_rendeles": null,
+    "utolso_rendeles": null
+   },
+   "vendors": {},
+   "nev_valtozatok": [
+    "Kismegszakító 1P C13, Acti9 iC60N A9F74113 Schneider"
+   ],
+   "forras": "katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás); cikkszám ellenőrizendő (a listán [E])"
+  },
+  {
+   "vrg_id": "VRG-0229",
+   "legacy_id": "CAT-SCHNEIDER-A9F74120",
+   "megnevezes": "Kismegszakító 1P C20, Acti9 iC60N A9F74120 Schneider",
+   "marka_gyarto": "Schneider Electric",
+   "gyartoi_cikkszam": "A9F74120",
+   "gtin": null,
+   "kategoria": {
+    "fo": null,
+    "al": null,
+    "ut": null,
+    "forras": null
+   },
+   "kategoria_javaslat": {
+    "fo": "Kismegszakítók és védelmek",
+    "al": "Kismegszakítók",
+    "forras": "AI-javaslat"
+   },
+   "tomeg_kg": null,
+   "egyseg": "db",
+   "becsult_ar": {
+    "netto_huf": null,
+    "brutto_huf": null,
+    "datum": null,
+    "forras": null
+   },
+   "gyartoi_termek_link": null,
+   "felhasznalas": {
+    "rendelesek_szama": 0,
+    "osszes_rendelt_mennyiseg": 0,
+    "elso_rendeles": null,
+    "utolso_rendeles": null
+   },
+   "vendors": {},
+   "nev_valtozatok": [
+    "Kismegszakító 1P C20, Acti9 iC60N A9F74120 Schneider"
+   ],
+   "forras": "katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás)"
+  },
+  {
+   "vrg_id": "VRG-0230",
+   "legacy_id": "CAT-TRACON-SLJL-AC230-SZP",
+   "megnevezes": "Moduláris háromlámpás jelzőlámpa sárga/zöld/piros, 3x230V AC, LED, 1 modul, Tracon SLJL-AC230-SZP",
+   "marka_gyarto": "Tracon",
+   "gyartoi_cikkszam": "SLJL-AC230-SZP",
+   "gtin": null,
+   "kategoria": {
+    "fo": null,
+    "al": null,
+    "ut": null,
+    "forras": null
+   },
+   "kategoria_javaslat": {
+    "fo": "Kismegszakítók és védelmek",
+    "al": "Moduláris készülékek",
+    "forras": "AI-javaslat"
+   },
+   "tomeg_kg": null,
+   "egyseg": "db",
+   "becsult_ar": {
+    "netto_huf": null,
+    "brutto_huf": null,
+    "datum": null,
+    "forras": null
+   },
+   "gyartoi_termek_link": null,
+   "felhasznalas": {
+    "rendelesek_szama": 0,
+    "osszes_rendelt_mennyiseg": 0,
+    "elso_rendeles": null,
+    "utolso_rendeles": null
+   },
+   "vendors": {},
+   "nev_valtozatok": [
+    "Moduláris háromlámpás jelzőlámpa sárga/zöld/piros, 3x230V AC, LED, 1 modul, Tracon SLJL-AC230-SZP"
+   ],
+   "forras": "katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás)"
+  },
+  {
+   "vrg_id": "VRG-0231",
+   "legacy_id": "CAT-TRACON-SLJL-AC230-Z",
+   "megnevezes": "Moduláris jelzőlámpa zöld, 230V, 1 modul, Tracon SLJL-AC230-Z",
+   "marka_gyarto": "Tracon",
+   "gyartoi_cikkszam": "SLJL-AC230-Z",
+   "gtin": null,
+   "kategoria": {
+    "fo": null,
+    "al": null,
+    "ut": null,
+    "forras": null
+   },
+   "kategoria_javaslat": {
+    "fo": "Kismegszakítók és védelmek",
+    "al": "Moduláris készülékek",
+    "forras": "AI-javaslat"
+   },
+   "tomeg_kg": null,
+   "egyseg": "db",
+   "becsult_ar": {
+    "netto_huf": null,
+    "brutto_huf": null,
+    "datum": null,
+    "forras": null
+   },
+   "gyartoi_termek_link": null,
+   "felhasznalas": {
+    "rendelesek_szama": 0,
+    "osszes_rendelt_mennyiseg": 0,
+    "elso_rendeles": null,
+    "utolso_rendeles": null
+   },
+   "vendors": {},
+   "nev_valtozatok": [
+    "Moduláris jelzőlámpa zöld, 230V, 1 modul, Tracon SLJL-AC230-Z"
+   ],
+   "forras": "katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás)"
+  },
+  {
+   "vrg_id": "VRG-0232",
+   "legacy_id": "CAT-LEGRAND-069744L",
+   "megnevezes": "Plexo 55 falon kívüli kettős Schuko (2x2P+F) csatlakozóaljzat, függőleges, szürke 069744L Legrand",
+   "marka_gyarto": "Legrand",
+   "gyartoi_cikkszam": "069744L",
+   "gtin": null,
+   "kategoria": {
+    "fo": null,
+    "al": null,
+    "ut": null,
+    "forras": null
+   },
+   "kategoria_javaslat": {
+    "fo": "Kapcsolók és csatlakozók",
+    "al": "Falon kívüli szerelvények",
+    "forras": "AI-javaslat"
+   },
+   "tomeg_kg": null,
+   "egyseg": "db",
+   "becsult_ar": {
+    "netto_huf": null,
+    "brutto_huf": null,
+    "datum": null,
+    "forras": null
+   },
+   "gyartoi_termek_link": null,
+   "felhasznalas": {
+    "rendelesek_szama": 0,
+    "osszes_rendelt_mennyiseg": 0,
+    "elso_rendeles": null,
+    "utolso_rendeles": null
+   },
+   "vendors": {},
+   "nev_valtozatok": [
+    "Plexo 55 falon kívüli kettős Schuko (2x2P+F) csatlakozóaljzat, függőleges, szürke 069744L Legrand"
+   ],
+   "forras": "katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás)"
+  },
+  {
+   "vrg_id": "VRG-0233",
+   "legacy_id": "CAT-LEGRAND-069733L",
+   "megnevezes": "Plexo 55 falon kívüli Schuko (2P+F) csatlakozóaljzat, szürke 069733L Legrand",
+   "marka_gyarto": "Legrand",
+   "gyartoi_cikkszam": "069733L",
+   "gtin": null,
+   "kategoria": {
+    "fo": null,
+    "al": null,
+    "ut": null,
+    "forras": null
+   },
+   "kategoria_javaslat": {
+    "fo": "Kapcsolók és csatlakozók",
+    "al": "Falon kívüli szerelvények",
+    "forras": "AI-javaslat"
+   },
+   "tomeg_kg": null,
+   "egyseg": "db",
+   "becsult_ar": {
+    "netto_huf": null,
+    "brutto_huf": null,
+    "datum": null,
+    "forras": null
+   },
+   "gyartoi_termek_link": null,
+   "felhasznalas": {
+    "rendelesek_szama": 0,
+    "osszes_rendelt_mennyiseg": 0,
+    "elso_rendeles": null,
+    "utolso_rendeles": null
+   },
+   "vendors": {},
+   "nev_valtozatok": [
+    "Plexo 55 falon kívüli Schuko (2P+F) csatlakozóaljzat, szürke 069733L Legrand"
+   ],
+   "forras": "katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás)"
+  },
+  {
+   "vrg_id": "VRG-0234",
+   "legacy_id": "CAT-WAGO-249-116",
+   "megnevezes": "Sín-véghatároló (végbak), WAGO 249-116",
+   "marka_gyarto": "WAGO",
+   "gyartoi_cikkszam": "249-116",
+   "gtin": null,
+   "kategoria": {
+    "fo": null,
+    "al": null,
+    "ut": null,
+    "forras": null
+   },
+   "kategoria_javaslat": {
+    "fo": "Kismegszakítók és védelmek",
+    "al": "Sínek és szerelési tartozékok",
+    "forras": "AI-javaslat"
+   },
+   "tomeg_kg": null,
+   "egyseg": "db",
+   "becsult_ar": {
+    "netto_huf": null,
+    "brutto_huf": null,
+    "datum": null,
+    "forras": null
+   },
+   "gyartoi_termek_link": null,
+   "felhasznalas": {
+    "rendelesek_szama": 0,
+    "osszes_rendelt_mennyiseg": 0,
+    "elso_rendeles": null,
+    "utolso_rendeles": null
+   },
+   "vendors": {},
+   "nev_valtozatok": [
+    "Sín-véghatároló (végbak), WAGO 249-116"
+   ],
+   "forras": "katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás)"
   }
  ]
 }

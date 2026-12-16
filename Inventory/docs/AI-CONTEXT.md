@@ -436,7 +436,13 @@ tools/build.js       merge all sources on the vendor article number
 tools/enrich.js      brand / manufacturer part no. / provisional category rules
 tools/export.js      → data/*.csv, data/vrg-inventory.json  (assigns vrg_id)
 tools/textexport.js  → EXPORT_vrg-inventory.txt (human layer + this AI layer)
+tools/catalogue-add.js  data/vrg-catalogue-additions.json → the three files above
+                     (catalogue entries from a material list: no price, no vendor
+                     block, no orders; key CAT-<MAKER>-<PART NO>; idempotent)
 ```
+
+An item whose `legacy_id` starts with `CAT-` was never ordered: `vendors` is `{}`,
+so code must not assume every item has a `vendors.daniella` block.
 
 ## Known gaps (2026-09-20, after Phase 6 enrichment)
 

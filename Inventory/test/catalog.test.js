@@ -143,6 +143,7 @@ test('no column shown in neutral mode can surface a vendor article number', () =
   // even with EVERY column switched on, neutral mode must not render one
   const shown = st.active(ctx);
   for (const it of store.items) {
+    if (!it.vendors.daniella) continue;            // a catalogue-only entry has no vendor code to leak
     const code = it.vendors.daniella.cikkszam;
     for (const c of shown) {
       const v = c.get(it, ctx);
@@ -235,7 +236,7 @@ test('searching any item by name finds it and nothing else drowns it', () => {
   }
 });
 
-test('filtering all 221 items stays far under the interactive budget', () => {
+test('filtering every item stays far under the interactive budget', () => {
   const store = createStore(raw());
   const terms = ['', 'a', 'kotodoboz', 'legrand keret', 'wago 221', 'VRG-0100', 'nincs ilyen'];
   const t0 = performance.now();

@@ -8,7 +8,8 @@
     "build": "node build/bundle.js",
     "test": "node --test \"test/*.test.js\"",
     "check": "node --test \"test/*.test.js\" && node build/bundle.js",
-    "data": "node tools/build.js && node tools/enrich.js && node tools/enrich-vendor.js && node tools/export.js . && node tools/textexport.js .",
+    "data": "node tools/build.js && node tools/enrich.js && node tools/enrich-vendor.js && node tools/export.js . && node tools/textexport.js . && node tools/catalogue-add.js .",
+    "catalogue": "node tools/catalogue-add.js .",
     "serve": "node build/serve.js",
     "vendor": "node tools/daniella-sitemap.js && node tools/daniella-fetch.js",
     "pricecheck": "node tools/pricecheck.js"

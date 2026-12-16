@@ -55,7 +55,8 @@ test('the embedded snapshot is intact and escaped', () => {
   const html = fs.readFileSync(DIST, 'utf8');
   const json = html.slice(html.indexOf('id="vrg-data">') + 14, html.indexOf('</script>', html.indexOf('id="vrg-data"')));
   const doc = JSON.parse(json);
-  assert.equal(doc.items.length, 221);
+  const published = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'vrg-inventory.json'), 'utf8'));
+  assert.equal(doc.items.length, published.items.length, 'the page embeds the whole published catalogue');
   assert.equal(doc.schema_version, SCHEMA_VERSION);
   assert.doesNotMatch(json, /</, 'every "<" must be escaped so it cannot close the script tag');
 });
