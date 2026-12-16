@@ -1213,6 +1213,27 @@ options as well (the user answers like "A, A, B"), and the answer is recorded he
     claude.ai artifact may not open the camera nor load the model; a camera-free demo of it may still be published as an
     artifact. Rejected: **B** only inside the APK (no quick loop for tuning on real hands).
   Details: `WP/M76.md`.
+- **D-210 … D-217 · Tükör (M78, camera mirror and inspection view), 2026-12-15.** Taken as defaults by Dev Night devline
+  Jade while building it (branch `dn/jade`); each can be revisited at the merge. (Numbered from D-210 because a cloud
+  branch not yet in `main`, Listák, uses D-206 … D-209 and also the number M78.)
+  - **D-210 · Where it lives.** Chosen **A**: its own tile `mirror` (group Munka, Fényjel family *plan*, home page 7).
+    Rejected: **B** a front of the VRG Sketcher; **C** a mode of Fotópont.
+  - **D-211 · Camera path.** Chosen **A**: CameraX 1.4.1 (already in the APK), PreviewView in COMPATIBLE (TextureView)
+    mode so the picture takes the rotation / mirror transform and gives a still. Rejected: **B** Camera2 directly;
+    **C** PERFORMANCE (SurfaceView) mode, which ignores view transforms.
+  - **D-212 · The frozen still.** Chosen **A**: a copy of the preview as shown, in memory only. Rejected: **B** a
+    full-resolution `ImageCapture`, savable (Later).
+  - **D-213 · Unlock.** Chosen **A**: the lock badge held 0.8 s, two fingers held 1.2 s, a volume key twice within 0.7 s
+    (always, whatever the `volume` toggle). Rejected: **B** a single volume press (pressed by the grip); **C** a slide.
+  - **D-214 · The volume key while unlocked.** Chosen **A**: freeze / release (toggle `volume`). Rejected: **B** zoom;
+    **C** the system's volume.
+  - **D-215 · What turns automatically.** Chosen **A**: only the frozen still, by how far the phone turned since the
+    freeze (a live preview is upright by itself); the controls stay. Rejected: **B** the whole UI too.
+  - **D-216 · Window brightness.** Chosen **A**: the feature sets the override and restores it on leave. Rejected: **B** a
+    new `FeatureHost.brightness()` in kit (when a second feature needs it).
+  - **D-217 · Settings storage.** Chosen **A**: SharedPreferences `mirror` with `v = 1`, an unknown version read as the
+    defaults. Rejected: **B** a `{ format, version }` JSON file (no other tool reads it).
+  Details: `WP/M78.md`.
 
 ## Open (to ask when the WP that needs them starts)
 

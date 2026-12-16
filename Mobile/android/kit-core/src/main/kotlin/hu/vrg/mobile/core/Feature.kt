@@ -155,6 +155,12 @@ object Catalogue {
         "photo", "Fotópont", "A Vázlat bővítménye: pont a szoba közepén, a kamera onnan fotóz, a húzás iránya a kép iránya (szobánként négy kép).",
         "📷", Group.WORK, Stage.BETA, "M25", setOf(Need.CAMERA),
     )
+    // WP M78 (2026-12-15): Tükör, the camera as a mirror (front) and an inspection camera (rear: ceilings, junction
+    // boxes, behind things) with torch, zoom, freeze frame, flip / rotate, touch lock; every function a toggle.
+    val MIRROR = FeatureInfo(
+        "mirror", "Tükör", "Tükör az elülső kamerával, vizsgálókamera a hátsóval: álmennyezet, kötődoboz, szekrény mögé. Zseblámpa, nagyítás, kimerevítés, forgatás, érintészár.",
+        "🪞", Group.WORK, Stage.BETA, "M78", setOf(Need.CAMERA),
+    )
     // WP M70: VRG Füzet, the malleable notebook forked from the Sketcher's engine (docs/mobile/WP/M70.md): one store of
     // entries, applications as kits (Mobile/notebook/kits), views, derived open items, one search, one export.
     val NOTEBOOK = FeatureInfo(
@@ -238,7 +244,7 @@ object Catalogue {
         DESK, SHEETS,
         AIRDECK, LAUNCH, DROP, SCREEN, PCWIN,
         PAIR, ACCOUNT, NET, PAGER, TAG, WATCH, RADAR, CLAUDE, MEZO, REVIEW, DEVLAP,
-        SKETCH, PHOTO, NOTEBOOK,
+        SKETCH, PHOTO, NOTEBOOK, MIRROR,
         PLANNER, CALC, INVENTORY, WORKFLOW, MAP, WEATHER, WEB,
         PULSE, SPHERE, CITY, STACK, ARCHIVE, APPS, NOTES, PORTS, INBOX,
         UPDATE, DEVICES, VAULT, CATALOG, SETTINGS,
