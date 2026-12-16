@@ -213,7 +213,8 @@ test('the Dev/Code preset: Notes 2x2, Thread Board 2x1, three 1x1 terminals (Cla
   assert.equal(web.length, 1);
   assert.deepEqual(web[0].state.tabs, ['https://www.google.com/']);
   assert.equal(p.wins[p.focus], web[0], 'the browser gets the keyboard');
-  assert.equal(p.wins.length, 6);
+  assert.deepEqual(by('cat:powerwords').map(size), ['1x1'], 'the Rövidkódok box (WP-69)');
+  assert.equal(p.wins.length, 7);
 });
 
 // DevLap (the Founder, 2026-11-23): one sheet to find where the dev work stands and pick a line up. Its browser's 127.0.0.1 tabs are

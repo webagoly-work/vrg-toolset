@@ -19,12 +19,13 @@
   }
   /** 'auto' | 'on' | 'off' for a window id */
   const mode = (switches, id) => (switches && (switches[id] === 'on' || switches[id] === 'off') ? switches[id] : 'auto');
-  /** the face shows: never on a full window; 'on' always; 'off' never; automatic at one cell */
-  function shows(win, switches) {
+  /** the face shows: never on a full window; 'on' always; 'off' never; automatic at one cell, except a widget (catalog type
+   *  `widget`, e.g. the Rövidkódok box, WP-69): it is built for one cell, so its page is its face. item = the window's catalog item */
+  function shows(win, switches, item) {
     if (!win || win.max) return false;
     const m = mode(switches, win.id);
     if (m !== 'auto') return m === 'on';
-    return win.w === 1 && win.h === 1;
+    return win.w === 1 && win.h === 1 && !(item && item.type === 'widget');
   }
   /** the next switches after choosing a mode for one window ('auto' removes the entry) */
   function setMode(switches, id, m) {
