@@ -19,7 +19,8 @@ test('drawDock fits the dock after the Fényjel chrome has run; a resize and the
 });
 
 test('an open window carries a monogram for the tight dock, and the overflow order keeps the window in front', () => {
-  assert.match(desk, /h\('span', \{ class: 'sh' \}, monogram\(r\.label\)\), h\('span', \{ class: 'lbl' \}, r\.label\)/);
+  // WP-61b: an app window's label is its one Talca word, and a window with a VRG Mobile icon shows that icon instead of the monogram
+  assert.match(desk, /ic, h\('span', \{ class: 'sh' \}, monogram\(r\.label\)\), h\('span', \{ class: 'lbl' \}, r\.app \? talcaWord\(it\) : r\.label\)/);
   assert.match(desk, /const rank = e => \(e\.dataset\.level === 'dev' \? 1 : e\.classList\.contains\('win'\) \? \(e\.dataset\.focus === '1' \? 9 : 2\) : 3\);/);
   assert.match(desk, /\.filter\(x => x\.k < 9\)/, 'the window in front never goes');
 });
