@@ -57,7 +57,7 @@ class SheetsTest {
         assertEquals("open", bad({ it.copy(open = "file:C:/x") }))
         assertEquals("win-id", bad({ it.copy(id = "../x") }))
         assertEquals("active", (L.validate(ok.copy(active = "s9")) as Valid.Bad).err)
-        assertEquals("doc", (L.validate(ok.copy(v = 2)) as Valid.Bad).err)
+        assertEquals("doc", (L.validate(ok.copy(v = 3)) as Valid.Bad).err, "v1 and v2 are read, nothing newer")
         assertEquals("state", bad({ it.copy(state = JSONObject().put("big", "x".repeat(9000)).toString()) }, 0))
         assertEquals("open", (Sheets.desktop.validate(sheetWith(win("a", 0, 0, 1, 1), rules = Sheets.phone).let { d ->
             d.copy(sheets = d.sheets.map { s -> s.copy(wins = s.wins.map { it.copy(open = "feat:notes", kind = "files") }) }) }) as Valid.Bad).err,
@@ -335,5 +335,77 @@ class SheetsTest {
         // a Desktop doc decodes, and the phone's rules say whether it fits
         val desk = SheetsCodec.decode(SheetsCodec.encode(sheetWith(win("a", 0, 0, 4, 1))))!!
         assertEquals("tile", (P.validate(desk) as Valid.Bad).err, "a 4-wide Desktop tile does not fit the phone")
+    }
+
+    // ------------------------------------------------------------ Lapok 2: the v2 doc (Asztal 2.0 A2-1, Raven F2, 2026-12-16)
+
+    /** A v2 doc as Dashboard/shell/lib/sheets.js writes it, on the phone's 2 × 4 grid. */
+    private val V2 = """{"v":2,"active":"s1","bar":"top","mine":[
+        {"id":"p1","name":"Minta","wins":[{"open":"pane:home","state":{},"c":0,"r":0,"w":1,"h":1,"own":"run"}],"face":"overview"}],
+      "sheets":[{"id":"s1","name":"Munka","focus":"w-feat-1","face":"session","cols":2,"rows":4,"session":"abc-123","wins":[
+        {"id":"w-feat-1","kind":"feat","open":"feat:notes","state":{},"c":0,"r":0,"w":2,"h":2,"max":false,"own":"view"},
+        {"id":"w-term-1","kind":"term","open":"pane:term","state":{},"c":0,"r":2,"w":1,"h":1,"max":false,"own":"run"}]}]}"""
+
+    @Test fun readsAndKeepsAV2Doc() {
+        val d = SheetsCodec.decode(V2)
+        assertNotNull(d)
+        assertEquals(Valid.Ok, P.validate(d))
+        val s = d.sheets[0]
+        assertEquals(listOf<Any?>("session", 2, 4, "abc-123"), listOf(s.face, s.cols, s.rows, s.session))
+        assertEquals(listOf<String?>("view", "run"), s.wins.map { it.own })
+        assertEquals("overview", d.mine[0].face)
+        assertEquals("run", d.mine[0].wins[0].own)
+        assertEquals(d, SheetsCodec.decode(SheetsCodec.encode(d)), "the codec keeps every v2 key")
+        // the ops keep the v2 fields and fill in what a new window or sheet needs, as sheets.js does
+        var n = P.openWin(d, "s1", "w-home-1", "home", "pane:home")
+        assertEquals(2, n.v)
+        assertEquals("view", P.findWin(n, "w-home-1")!!.second.own)
+        assertEquals("session", n.sheets[0].face)
+        n = P.setKind(n, "w-home-1", "term", "pane:term")
+        assertEquals("run", P.findWin(n, "w-home-1")!!.second.own, "setKind: own follows the kind")
+        n = P.addSheet(n, "Új")
+        assertEquals(listOf<Any?>("free", 2, 4, null), n.sheets[1].let { listOf(it.face, it.cols, it.rows, it.session) })
+        n = P.moveToSheet(n, "w-term-1", n.sheets[1].id)
+        assertEquals("run", P.findWin(n, "w-term-1")!!.second.own)
+        assertTrue(P.validate(n).ok)
+        assertEquals(listOf<String?>("run"), P.fromPreset(d, d.mine[0])!!.map { it.own }, "a preset window's own comes along")
+        // savePreset as sheets.js: face when not 'free', own only where it is not the kind's own
+        val sp = P.savePreset(d, "s1", "sajat", "Saját").mine.last()
+        assertEquals("session", sp.face)
+        assertEquals(listOf<String?>(null, null), sp.wins.map { it.own })
+    }
+
+    @Test fun v2Refusals() {
+        val d = SheetsCodec.decode(V2)!!
+        fun sheet(f: (Sheet) -> Sheet) = (P.validate(d.copy(sheets = d.sheets.map(f))) as Valid.Bad).err
+        fun win(f: (SheetWin) -> SheetWin) = sheet { s -> s.copy(wins = s.wins.map(f)) }
+        assertEquals("doc", (P.validate(d.copy(v = 3)) as Valid.Bad).err)
+        assertEquals("sheet-keys", sheet { it.copy(face = null) })
+        assertEquals("face", sheet { it.copy(face = "board") })
+        assertEquals("session", sheet { it.copy(face = "free") }, "only a session sheet carries a session")
+        assertEquals("session", sheet { it.copy(session = "bad id!") })
+        assertEquals("grid", sheet { it.copy(cols = 4, rows = 4) }, "a Desktop 4 × 4 sheet is not the phone's 2 × 4")
+        assertEquals("win-keys", win { it.copy(own = null) })
+        assertEquals("own", win { it.copy(own = "mine") })
+        val two = d.copy(sheets = d.sheets + d.sheets[0].copy(id = "s2", name = "Másik", wins = emptyList(), focus = ""))
+        assertEquals("duplicate-session", (P.validate(two) as Valid.Bad).err)
+        assertEquals("preset-face", (P.validate(d.copy(mine = d.mine.map { it.copy(face = "x") })) as Valid.Bad).err)
+        assertEquals("preset-grid", (P.validate(d.copy(mine = d.mine.map { it.copy(cols = 4) })) as Valid.Bad).err)
+        // v2 keys in a v1 doc are refused, as sheets.js refuses them
+        assertEquals("sheet-keys", (P.validate(d.copy(v = 1)) as Valid.Bad).err)
+        val v1 = P.addSheet(P.empty(), "Iroda", listOf(SheetWin("w-home-1", "home", "pane:home", "{}", 0, 0, 1, 1)))
+        assertEquals("win-keys", (P.validate(v1.copy(sheets = v1.sheets.map { s -> s.copy(wins = s.wins.map { it.copy(own = "view") }) })) as Valid.Bad).err)
+        assertEquals("preset-keys", (P.validate(v1.copy(mine = d.mine)) as Valid.Bad).err)
+    }
+
+    @Test fun aV1DocStaysV1() {
+        var d = P.addSheet(P.empty(), "Iroda")
+        d = P.openWin(d, "s1", "w-home-1", "home", "pane:home")
+        d = P.savePreset(d, "s1", "sajat", "Saját")
+        assertEquals(1, d.v)
+        assertNull(d.sheets[0].face)
+        assertNull(P.findWin(d, "w-home-1")!!.second.own)
+        val text = SheetsCodec.encode(d)
+        for (k in listOf("face", "cols", "rows", "session", "own")) assertTrue("\"$k\"" !in text, "$k is a v2 key: not in a v1 doc")
     }
 }

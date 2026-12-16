@@ -10,10 +10,16 @@ import org.json.JSONObject
 // screen shows the same sheet transposed (4 × 2): a tile (c, r, w, h) is drawn at (r, c, h, w), and a cell or a grabbed edge on the
 // screen is turned back before it reaches the model. A transposed layout of valid tiles is valid, so rotating never changes the doc.
 //
-//   doc   = { v:1, active, bar, sheets:[sheet], mine:[preset] }      active = a sheet id, '' = the Munkapad (the phone: the home window)
-//   sheet = { id, name, wins:[win], focus }
-//   win   = { id, kind, open, state, c, r, w, h, max }                 state = a JSON object, kept as its text
-//   preset= { id, name, wins:[{ open, state, c, r, w, h }], focus? }
+//   doc   = { v:1|2, active, bar, sheets:[sheet], mine:[preset] }    active = a sheet id, '' = the Munkapad (the phone: the home window)
+//   sheet = { id, name, wins:[win], focus }                            v2 adds face, cols, rows and an optional session
+//   win   = { id, kind, open, state, c, r, w, h, max }                 state = a JSON object, kept as its text; v2 adds own
+//   preset= { id, name, wins:[{ open, state, c, r, w, h, own? }], focus?, face?, cols?, rows? }   (the v2 keys only in a v2 doc)
+//
+// Lapok 2 (Asztal 2.0 A2-1, Raven F2, the Founder's ruling of 2026-12-16): the phone reads and keeps a v2 doc as sheets.js writes it.
+// face = 'overview' | 'session' | 'free' (a 'session' sheet may carry `session`, one sheet per session); own = 'run' | 'view'. The
+// phone's grid stays the rules' grid: a v2 sheet must say cols × rows = that grid (else 'grid'), as a too-wide tile is refused today.
+// A v1 doc stays v1 (the phone does not migrate); in a v2 doc a new window gets own = ownOf(kind) and a new sheet face 'free' and the
+// rules' grid, as sheets.js does. The v2 fields are null in a v1 doc.
 //
 // Every op returns a new valid doc, or the SAME doc object when it cannot apply (tests use assertSame, like the JS tests' equal()).
 
@@ -29,18 +35,27 @@ data class Cell(val c: Int, val r: Int) {
 data class SheetWin(
     val id: String, val kind: String, val open: String, val state: String = "{}",
     val c: Int, val r: Int, val w: Int, val h: Int, val max: Boolean = false,
+    /** v2: 'run' | 'view'; null in a v1 doc. */
+    val own: String? = null,
 ) {
     val tile: Tile get() = Tile(c, r, w, h)
     fun at(t: Tile) = copy(c = t.c, r = t.r, w = t.w, h = t.h)
 }
 
-data class Sheet(val id: String, val name: String, val wins: List<SheetWin> = emptyList(), val focus: String = "")
+/** face, cols, rows (and the optional session) are v2's: all null in a v1 doc, face, cols and rows set in a v2 doc. */
+data class Sheet(
+    val id: String, val name: String, val wins: List<SheetWin> = emptyList(), val focus: String = "",
+    val face: String? = null, val cols: Int? = null, val rows: Int? = null, val session: String? = null,
+)
 
-data class PresetWin(val open: String, val state: String = "{}", val c: Int, val r: Int, val w: Int, val h: Int) {
+data class PresetWin(val open: String, val state: String = "{}", val c: Int, val r: Int, val w: Int, val h: Int, val own: String? = null) {
     val tile: Tile get() = Tile(c, r, w, h)
 }
 
-data class SheetPreset(val id: String, val name: String, val wins: List<PresetWin>, val focus: Int? = null)
+data class SheetPreset(
+    val id: String, val name: String, val wins: List<PresetWin>, val focus: Int? = null,
+    val face: String? = null, val cols: Int? = null, val rows: Int? = null,
+)
 
 data class SheetsDoc(
     val v: Int = 1,
@@ -83,6 +98,14 @@ class Sheets(val g: SheetRules) {
         const val MAX_PRESETS = 24
         const val MAX_STATE = 8192
         const val MAX_NAME = 40
+        /** The newest doc version this port reads (sheets.js VERSION); v1 is read too. */
+        const val VERSION = 2
+        val FACES = listOf("overview", "session", "free")
+        val OWNS = listOf("run", "view")
+        /** Kinds whose window starts a process of its own (sheets.js RUN_KINDS). */
+        val RUN_KINDS = listOf("term")
+        private val SESSION_ID = Regex("^[A-Za-z0-9._-]{1,64}$")
+        fun ownOf(kind: String) = if (kind in RUN_KINDS) "run" else "view"
         val EDGES = listOf("n", "s", "e", "w", "ne", "nw", "se", "sw")
         private val SHEET_ID = Regex("^s[0-9]{1,4}$")
         private val PANE_ID = Regex("^[a-z0-9-]{1,40}$")
@@ -148,23 +171,31 @@ class Sheets(val g: SheetRules) {
     }
 
     // ------------------------------------------------------------ validation
-    private fun validWin(w: SheetWin, ids: MutableSet<String>): String {
+    private fun validWin(w: SheetWin, ids: MutableSet<String>, v1: Boolean): String {
+        if (v1 == (w.own != null)) return "win-keys"            // v1 has no own, v2 requires it
         if (!PANE_ID.matches(w.id)) return "win-id"
         if (!ids.add(w.id)) return "duplicate-id"
         if (w.kind !in g.kinds) return "kind"
         if (!g.open.matches(w.open)) return "open"
         if (!okState(w.state)) return "state"
         if (!okTile(w.tile)) return "tile"
+        if (!v1 && w.own !in OWNS) return "own"
         return ""
     }
 
-    fun validPreset(p: SheetPreset): String {
-        if (!PRESET_ID.matches(p.id) || !okName(p.name) || p.wins.size > g.cells) return "preset"
+    /** `v` = the doc's version: a v1 preset has none of face, cols, rows, own; a v2 preset may (its grid, if given, is the rules'). */
+    fun validPreset(p: SheetPreset, v: Int = VERSION): String {
+        if (v == 1 && (p.face != null || p.cols != null || p.rows != null)) return "preset-keys"
+        if (!PRESET_ID.matches(p.id) || !okName(p.name)) return "preset"
+        if ((p.cols != null && p.cols != g.cols) || (p.rows != null && p.rows != g.rows)) return "preset-grid"
+        if (p.face != null && p.face !in FACES) return "preset-face"
+        if (p.wins.size > g.cells) return "preset"
         val f = p.focus
         if (f != null && (f < 0 || f >= p.wins.size)) return "preset-focus"
         val placed = mutableListOf<Tile>()
         for (w in p.wins) {
             if (!g.open.matches(w.open) || !okState(w.state) || !okTile(w.tile)) return "preset-win"
+            if (w.own != null && (v == 1 || w.own !in OWNS)) return "preset-win"
             if (placed.any { overlap(it, w.tile) }) return "preset-overlap"
             placed += w.tile
         }
@@ -173,25 +204,37 @@ class Sheets(val g: SheetRules) {
 
     fun validate(doc: SheetsDoc): Valid {
         fun bad(e: String) = Valid.Bad(e)
-        if (doc.v != 1) return bad("doc")
+        if (doc.v != 1 && doc.v != VERSION) return bad("doc")
+        val v1 = doc.v == 1
         if (doc.bar != "top" && doc.bar != "bottom") return bad("bar")
         if (doc.sheets.size > MAX_SHEETS) return bad("sheets")
         if (doc.mine.size > MAX_PRESETS) return bad("mine")
         val sids = mutableSetOf<String>()
         val ids = mutableSetOf<String>()
+        val sessions = mutableSetOf<String>()
         for (s in doc.sheets) {
+            if (v1) { if (s.face != null || s.cols != null || s.rows != null || s.session != null) return bad("sheet-keys") }
+            else {
+                if (s.face == null || s.cols == null || s.rows == null) return bad("sheet-keys")
+                if (s.face !in FACES) return bad("face")
+                val ss = s.session
+                if (ss != null && (s.face != "session" || !SESSION_ID.matches(ss))) return bad("session")
+                if (s.cols != g.cols || s.rows != g.rows) return bad("grid")
+            }
             if (!SHEET_ID.matches(s.id) || !sids.add(s.id)) return bad("sheet-id")
             if (!okName(s.name)) return bad("name")
             if (s.wins.size > g.cells) return bad("wins")
-            for (w in s.wins) { val e = validWin(w, ids); if (e.isNotEmpty()) return bad(e) }
+            for (w in s.wins) { val e = validWin(w, ids, v1); if (e.isNotEmpty()) return bad(e) }
             for (i in s.wins.indices) for (j in i + 1 until s.wins.size) if (overlap(s.wins[i].tile, s.wins[j].tile)) return bad("overlap")
             if (s.wins.count { it.max } > 1) return bad("two-max")
             if (s.focus.isNotEmpty() && s.wins.none { it.id == s.focus }) return bad("focus")
+            val ss = s.session
+            if (ss != null && !sessions.add(ss)) return bad("duplicate-session")
         }
         if (doc.active.isNotEmpty() && doc.active !in sids) return bad("active")
         val pids = mutableSetOf<String>()
         for (p in doc.mine) {
-            val e = validPreset(p); if (e.isNotEmpty()) return bad(e)
+            val e = validPreset(p, doc.v); if (e.isNotEmpty()) return bad(e)
             if (!pids.add(p.id)) return bad("preset-id")
         }
         return Valid.Ok
@@ -221,6 +264,9 @@ class Sheets(val g: SheetRules) {
 
     private fun Sheet.put(w: SheetWin) = copy(wins = wins.map { if (it.id == w.id) w else it })
 
+    /** A window's own in this doc: none in v1, else the given one or ownOf(kind) (sheets.js). */
+    private fun ownIn(doc: SheetsDoc, kind: String, own: String? = null): String? = if (doc.v == 1) null else own ?: ownOf(kind)
+
     /** A pane id no window and no `taken` id uses: w-<kind>-<n>. */
     fun newPaneId(doc: SheetsDoc, kind: String, taken: Collection<String> = emptyList()): String {
         val used = wins(doc).map { it.id }.toSet() + taken
@@ -246,7 +292,9 @@ class Sheets(val g: SheetRules) {
     fun addSheet(doc: SheetsDoc, name: String?, wins0: List<SheetWin> = emptyList()): SheetsDoc {
         if (doc.sheets.size >= MAX_SHEETS) return doc
         val id = newSheetId(doc)
-        val d = doc.copy(sheets = doc.sheets + Sheet(id, uniqueName(doc, name), wins0, ""), active = id)
+        val s = if (doc.v == 1) Sheet(id, uniqueName(doc, name), wins0, "")
+            else Sheet(id, uniqueName(doc, name), wins0.map { it.copy(own = ownIn(doc, it.kind, it.own)) }, "", face = "free", cols = g.cols, rows = g.rows)
+        val d = doc.copy(sheets = doc.sheets + s, active = id)
         return if (validate(d).ok) d else doc
     }
 
@@ -286,7 +334,7 @@ class Sheets(val g: SheetRules) {
         val at = freeCell(s0, cell) ?: return doc
         return edit(doc, sid) { s ->
             val ws = if (max) s.wins.map { it.copy(max = false) } else s.wins
-            s.copy(wins = ws + SheetWin(id, kind, open, state ?: "{}", at.c, at.r, 1, 1, max), focus = id)
+            s.copy(wins = ws + SheetWin(id, kind, open, state ?: "{}", at.c, at.r, 1, 1, max, ownIn(doc, kind)), focus = id)
         }
     }
 
@@ -317,7 +365,7 @@ class Sheets(val g: SheetRules) {
         if (okState(state)) editWin(doc, wid) { w, s -> if (sameState(w.state, state)) null else s.put(w.copy(state = state)) } else doc
 
     fun setKind(doc: SheetsDoc, wid: String, kind: String, open: String): SheetsDoc =
-        if (kind in g.kinds && g.open.matches(open)) editWin(doc, wid) { w, s -> s.put(w.copy(kind = kind, open = open, state = "{}")) } else doc
+        if (kind in g.kinds && g.open.matches(open)) editWin(doc, wid) { w, s -> s.put(w.copy(kind = kind, open = open, state = "{}", own = ownIn(doc, kind))) } else doc
 
     /**
      * The tile a resize drag asks for: `edge` is the one grabbed, `cell` the cell under the pointer. The edges not grabbed stay put; a
@@ -429,7 +477,7 @@ class Sheets(val g: SheetRules) {
             if (r == null || r.kind !in g.kinds) continue
             val id = newPaneId(doc.copy(sheets = listOf(Sheet("s0", "x", out)) + doc.sheets), r.kind, used)
             used += id
-            out += SheetWin(id, r.kind, r.open ?: pw.open, r.state ?: pw.state, pw.c, pw.r, pw.w, pw.h, false)
+            out += SheetWin(id, r.kind, r.open ?: pw.open, r.state ?: pw.state, pw.c, pw.r, pw.w, pw.h, false, ownIn(doc, r.kind, pw.own))
         }
         return out
     }
@@ -439,7 +487,9 @@ class Sheets(val g: SheetRules) {
         val s = sheetOf(doc, sid) ?: return doc
         if (id == null || !PRESET_ID.matches(id) || !okName(name)) return doc
         val fi = s.wins.indexOfFirst { it.id == s.focus }
-        val p = SheetPreset(id, name!!.trim(), s.wins.map { PresetWin(it.open, it.state, it.c, it.r, it.w, it.h) }, if (fi >= 0) fi else null)
+        // v2, as sheets.js: own only when it is not the kind's own, face only when not 'free'; the grid is the rules', so not written
+        val p = SheetPreset(id, name!!.trim(), s.wins.map { PresetWin(it.open, it.state, it.c, it.r, it.w, it.h, it.own?.takeIf { o -> o != ownOf(it.kind) }) },
+            if (fi >= 0) fi else null, face = s.face?.takeIf { it != "free" })
         val i = doc.mine.indexOfFirst { it.id == id }
         val mine = if (i >= 0) doc.mine.mapIndexed { k, x -> if (k == i) p else x } else { if (doc.mine.size >= MAX_PRESETS) return doc; doc.mine + p }
         val d = doc.copy(mine = mine)
@@ -488,17 +538,18 @@ object SheetsCodec {
         .put("sheets", JSONArray(d.sheets.map { s ->
             JSONObject().put("id", s.id).put("name", s.name).put("focus", s.focus).put("wins", JSONArray(s.wins.map { w ->
                 JSONObject().put("id", w.id).put("kind", w.kind).put("open", w.open).put("state", JSONObject(w.state))
-                    .put("c", w.c).put("r", w.r).put("w", w.w).put("h", w.h).put("max", w.max)
-            }))
+                    .put("c", w.c).put("r", w.r).put("w", w.w).put("h", w.h).put("max", w.max).putV2("own", w.own)
+            })).putV2("face", s.face).putV2("cols", s.cols).putV2("rows", s.rows).putV2("session", s.session)
         }))
         .put("mine", JSONArray(d.mine.map(::presetJson)))
         .toString()
 
     fun presetJson(p: SheetPreset): JSONObject {
         val o = JSONObject().put("id", p.id).put("name", p.name).put("wins", JSONArray(p.wins.map { w ->
-            JSONObject().put("open", w.open).put("state", JSONObject(w.state)).put("c", w.c).put("r", w.r).put("w", w.w).put("h", w.h)
+            JSONObject().put("open", w.open).put("state", JSONObject(w.state)).put("c", w.c).put("r", w.r).put("w", w.w).put("h", w.h).putV2("own", w.own)
         }))
         p.focus?.let { o.put("focus", it) }
+        o.putV2("face", p.face).putV2("cols", p.cols).putV2("rows", p.rows)
         return o
     }
 
@@ -511,8 +562,8 @@ object SheetsCodec {
             sheets = o.getJSONArray("sheets").objects().map { s ->
                 Sheet(s.getString("id"), s.getString("name"), s.getJSONArray("wins").objects().map { w ->
                     SheetWin(w.getString("id"), w.getString("kind"), w.getString("open"), w.getJSONObject("state").toString(),
-                        w.getInt("c"), w.getInt("r"), w.getInt("w"), w.getInt("h"), w.getBoolean("max"))
-                }, s.getString("focus"))
+                        w.getInt("c"), w.getInt("r"), w.getInt("w"), w.getInt("h"), w.getBoolean("max"), w.str("own"))
+                }, s.getString("focus"), s.str("face"), s.num("cols"), s.num("rows"), s.str("session"))
             },
             mine = o.getJSONArray("mine").objects().map(::presetOf),
         )
@@ -521,12 +572,18 @@ object SheetsCodec {
     fun presetOf(p: JSONObject): SheetPreset = SheetPreset(
         p.getString("id"), p.getString("name"),
         p.getJSONArray("wins").objects().map { w ->
-            PresetWin(w.getString("open"), w.optJSONObject("state")?.toString() ?: "{}", w.getInt("c"), w.getInt("r"), w.getInt("w"), w.getInt("h"))
+            PresetWin(w.getString("open"), w.optJSONObject("state")?.toString() ?: "{}", w.getInt("c"), w.getInt("r"), w.getInt("w"), w.getInt("h"), w.str("own"))
         },
         if (p.has("focus")) p.getInt("focus") else null,
+        p.str("face"), p.num("cols"), p.num("rows"),
     )
 
     private fun JSONArray.objects(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
+
+    /** A v2 key: written only when it has a value, so a v1 doc keeps its v1 shape. */
+    private fun JSONObject.putV2(k: String, v: Any?): JSONObject = if (v == null) this else put(k, v)
+    private fun JSONObject.str(k: String): String? = if (has(k)) getString(k) else null
+    private fun JSONObject.num(k: String): Int? = if (has(k)) getInt(k) else null
 }
 
 /** The phone's side of Lapok: what a Desktop window becomes here, and the Desktop presets fitted to the 2 × 4 grid. */
