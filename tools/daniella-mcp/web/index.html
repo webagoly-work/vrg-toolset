@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="hu" data-skin="suit" data-theme="dark" data-color="narrow">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VRG Alkatrész-kereső</title>
+<link rel="stylesheet" href="/fekete.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fk-bg); color: var(--fk-text); font: 14px/1.45 var(--fk-font); }
+  main { max-width: 1080px; margin: 0 auto; padding: 36px 28px 60px; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; border-bottom: 1px solid var(--fk-line); padding-bottom: 18px; }
+  h1 { margin: 6px 0 0; font: 300 30px/1.1 var(--fk-font-thin); letter-spacing: .04em; }
+  .src { color: var(--fk-text-3); font-size: 12px; max-width: 420px; text-align: right; }
+  .tools { display: flex; gap: 8px; justify-content: flex-end; }
+  .search { margin: 28px 0 10px; position: relative; }
+  .search input { width: 100%; background: var(--fk-panel); color: var(--fk-text); border: 1px solid var(--fk-line-2); border-radius: var(--fk-radius);
+    padding: 16px 18px; font: 300 22px/1.2 var(--fk-font-thin); letter-spacing: .02em; outline: none; }
+  .search input:focus { border-color: var(--fk-text-2); }
+  .meta { display: flex; justify-content: space-between; color: var(--fk-text-3); font-size: 12px; min-height: 18px; }
+  .rows { margin-top: 14px; border-top: 1px solid var(--fk-line); }
+  .row { display: grid; grid-template-columns: 1fr 230px 92px; gap: 18px; padding: 14px 4px; border-bottom: 1px solid var(--fk-line); align-items: start; }
+  .row:hover { background: var(--fk-bg-2); }
+  .name { font-size: 15px; }
+  .name.guess { color: var(--fk-text-2); }
+  .ids { margin-top: 4px; color: var(--fk-text-2); font: 12px/1.4 var(--fk-mono); }
+  .ids b { color: var(--fk-text); font-weight: 500; }
+  .match { margin-left: 12px; color: var(--fk-text-3); }
+  .stock { font-size: 13px; }
+  .stock .n { font: 300 24px/1 var(--fk-font-thin); font-variant-numeric: tabular-nums; margin-right: 6px; }
+  .st { display: inline-block; margin-top: 4px; padding: 2px 7px; border: 1px solid currentColor; border-radius: var(--fk-radius); font-size: 11px; letter-spacing: .04em; }
+  .st.central, .st.ok { color: var(--fk-ok); }
+  .st.orderable, .st.short, .st.shops_only { color: var(--fk-warn); }
+  .st.ask_staff, .st.none, .st.not_found { color: var(--fk-err); }
+  .st.unknown, .st.stock_unknown, .st.need_part_number { color: var(--fk-info); }
+  .shops { color: var(--fk-text-3); font-size: 12px; margin-top: 4px; }
+  .link { text-align: right; }
+  .link a { color: var(--fk-text); text-decoration: none; border-bottom: 1px solid var(--fk-line-2); font-size: 12px; letter-spacing: .06em; }
+  .link a:hover { border-color: var(--fk-text); }
+  .empty { color: var(--fk-text-3); padding: 24px 4px; }
+  .loading { color: var(--fk-text-3); }
+  section.bom { margin-top: 44px; border-top: 1px solid var(--fk-line); padding-top: 22px; }
+  textarea { width: 100%; min-height: 120px; background: var(--fk-panel); color: var(--fk-text); border: 1px solid var(--fk-line-2);
+    border-radius: var(--fk-radius); padding: 12px 14px; font: 13px/1.5 var(--fk-mono); outline: none; resize: vertical; }
+  .bar { display: flex; gap: 10px; align-items: center; margin: 10px 0; color: var(--fk-text-3); font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 500; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid var(--fk-line); vertical-align: top; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  footer { margin-top: 40px; color: var(--fk-text-3); font-size: 11px; }
+  @media (max-width: 720px) { .row { grid-template-columns: 1fr; } .link { text-align: left; } header { flex-direction: column; align-items: flex-start; } .src { text-align: left; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <div class="fk-cap">VRG · helyi eszköz</div>
+      <h1>Alkatrész-kereső</h1>
+    </div>
+    <div>
+      <div class="tools"><button class="fk-btn" id="theme" title="Világos / sötét">Téma</button></div>
+      <p class="src">Az adatok forrása: <b>daniella.hu</b> (nyilvános termékoldalak, napi gyorsítótár). Nem a Daniella oldala:
+        saját, csak ezen a gépen futó kereső. Minden találat a valódi daniella.hu termékoldalra visz.</p>
+    </div>
+  </header>
+
+  <div class="search">
+    <input id="q" type="search" placeholder="Cikkszám vagy pár szó, pl. A9F74110 · fi relé 40A 30mA" autocomplete="off" autofocus>
+  </div>
+  <div class="meta"><span id="info"></span><span id="idx"></span></div>
+  <div class="rows" id="rows"></div>
+
+  <section class="bom">
+    <div class="fk-cap">Anyaglista ellenőrzése</div>
+    <p class="bar">Soronként: <code>mennyiség - megnevezés - (cikkszám)</code>. Cikkszám nélküli sor csak javaslatot kap.</p>
+    <textarea id="bom" spellcheck="false" placeholder="3 - Túlfeszültség-levezető T2 3P+N - (A9L15688)&#10;1 - FI-relé B 4P 40A 30mA - (A9Z51440)"></textarea>
+    <div class="bar">
+      <button class="fk-btn" id="bomRun">Lista ellenőrzése</button>
+      <label><input type="checkbox" id="bomAlt"> a hasonló termékek készletét is</label>
+      <span id="bomInfo"></span>
+    </div>
+    <div id="bomOut"></div>
+  </section>
+
+  <footer>Készletjelzés: „N db, 24 óra” = központi raktár · „0 db, X munkanap” = rendelhető · „Keresse kollégánkat!” = online nem rendelhető.
+    A készlet napon belül változik; az időpont a sor alatt látszik.</footer>
+</main>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = String(text); return e; };
+const STATUS = {
+  central: 'Központi raktár', orderable: 'Rendelhető', ask_staff: 'Online nem rendelhető', none: 'Nincs készleten',
+  unknown: 'Készlet ismeretlen', ok: 'Megvan', short: 'Kevés', shops_only: 'Csak boltokban', not_found: 'Nincs a Daniellán',
+  need_part_number: 'Cikkszám kell', stock_unknown: 'Készlet ismeretlen', skipped_budget: 'Kihagyva', error: 'Hiba',
+};
+const MATCH = { code: 'cikkszám', part: 'cikkszám a névben', words: 'szavak' };
+const safeUrl = u => /^https:\/\/www\.daniella\.hu\/[a-z0-9-]+$/.test(u || '') ? u : null;
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.status);
+  return j;
+}
+
+// ---- search: as you type (debounced), then the stock of the first rows, one at a time
+let gen = 0, timer = null;
+$('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(runSearch, 300); });
+$('q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(timer); runSearch(); } });
+
+async function runSearch() {
+  const q = $('q').value.trim(), my = ++gen;
+  if (!q) { $('rows').replaceChildren(); $('info').textContent = ''; return; }
+  $('info').textContent = 'keresés…';
+  let r;
+  try { r = await api('/api/search?limit=8&q=' + encodeURIComponent(q)); }
+  catch (e) { if (my === gen) $('info').textContent = 'Hiba: ' + e.message; return; }
+  if (my !== gen) return;
+  $('info').textContent = r.results.length ? `${r.results.length} találat` + (r.note ? ' · ' + r.note : '') : (r.hint || 'nincs találat');
+  $('idx').textContent = `index: ${r.index.products.toLocaleString('hu-HU')} termék · ${r.index.built}`;
+  const rows = r.results.map(renderRow);
+  $('rows').replaceChildren(...(rows.length ? rows.map(x => x.node) : [el('div', 'empty', 'Nincs találat. Próbáld a puszta cikkszámot, vagy 2-3 szót.')]));
+  await sleepMs(600);                                   // still typing? then do not fetch stock yet
+  for (const x of rows.slice(0, 3)) {
+    if (my !== gen) return;
+    if (!x.hasStock) await x.load();
+  }
+}
+const sleepMs = ms => new Promise(r => setTimeout(r, ms));
+
+function renderRow(h) {
+  const node = el('div', 'row');
+  const left = el('div');
+  const name = el('div', 'name' + (h.name ? '' : ' guess'), h.name || h.title);
+  const ids = el('div', 'ids');
+  ids.append('Daniella: ', el('b', null, h.code));
+  if (h.mpn) ids.append(' · cikkszám: ', el('b', null, h.mpn));
+  if (h.maker) ids.append(' · ', h.maker);
+  ids.append(el('span', 'fk-cap match', MATCH[h.match] || h.match));
+  left.append(name, ids);
+  const stock = el('div', 'stock');
+  const link = el('div', 'link');
+  const url = safeUrl(h.url);
+  if (url) { const a = el('a', null, 'daniella.hu ↗'); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; link.append(a); }
+  node.append(left, stock, link);
+
+  const show = rec => {
+    if (rec.found === false) { stock.replaceChildren(el('span', 'st not_found', 'Az oldal nem található')); return; }
+    if (rec.name) { name.textContent = rec.name; name.className = 'name'; }
+    if (rec.mpn && !h.mpn) { ids.insertBefore(document.createTextNode(' · cikkszám: '), ids.querySelector('.match')); ids.insertBefore(el('b', null, rec.mpn), ids.querySelector('.match')); }
+    if (rec.maker && !h.maker) ids.insertBefore(document.createTextNode(' · ' + rec.maker), ids.querySelector('.match'));
+    stock.replaceChildren(...stockNodes(rec.stock, rec));
+  };
+  const load = async () => {
+    stock.replaceChildren(el('span', 'loading', 'készlet…'));
+    try { show(await api('/api/product?code=' + encodeURIComponent(h.code))); }
+    catch (e) { stock.replaceChildren(el('span', 'st unknown', 'Hiba: ' + e.message)); }
+  };
+  const x = { node, load, hasStock: !!h.stock };
+  if (h.stock) show(h);
+  else { const b = el('button', 'fk-btn', 'Készlet'); b.onclick = load; stock.append(b); }
+  return x;
+}
+
+function stockNodes(s, rec) {
+  if (!s) return [el('span', 'st unknown', STATUS.unknown)];
+  const out = [];
+  const top = el('div');
+  if (s.central != null) top.append(el('span', 'n', s.central), 'db');
+  out.push(top);
+  let label = STATUS[s.status] || s.status;
+  if (s.status === 'central' || s.status === 'orderable') label += s.delivery ? ' · ' + s.delivery : '';
+  else if (s.status === 'ask_staff') label = s.delivery || label;
+  out.push(el('span', 'st ' + s.status, label));
+  if (s.shops_total) {
+    const names = (s.shops || []).slice(0, 3).map(x => `${x.shop} ${x.qty}`).join(', ');
+    out.push(el('div', 'shops', `boltokban ${s.shops_total} db` + (names ? ` (${names}${s.shops.length > 3 ? ', …' : ''})` : '')));
+  }
+  const when = rec.cached_min != null ? `${rec.cached_min} perce olvasva` : rec.checked ? `olvasva ${rec.checked}` : '';
+  if (when) out.push(el('div', 'shops', when));
+  return out;
+}
+
+// ---- material list
+$('bomRun').onclick = async () => {
+  const text = $('bom').value;
+  if (!text.trim()) return;
+  $('bomRun').disabled = true;
+  $('bomInfo').textContent = 'ellenőrzés… (soronként 1-3 mp, ha nincs gyorsítótárban)';
+  try {
+    const r = await api('/api/bom', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, alternatives: $('bomAlt').checked ? 'check' : 'list' }) });
+    $('bomInfo').textContent = `${r.summary.lines} sor · ${r.summary.ok} rendben · ${r.pages_fetched} oldal olvasva` + (r.truncated ? ' · ' + r.truncated : '');
+    renderBom(r);
+  } catch (e) { $('bomInfo').textContent = 'Hiba: ' + e.message; }
+  $('bomRun').disabled = false;
+};
+
+function renderBom(r) {
+  const t = el('table');
+  const head = el('tr');
+  for (const h of ['#', 'Db', 'Cikkszám', 'Megnevezés', 'Központ', 'Boltok', 'Szállítás', 'Eredmény', '']) head.append(el('th', null, h));
+  t.append(head);
+  for (const l of r.lines) {
+    const tr = el('tr');
+    tr.append(el('td', 'num', l.n), el('td', 'num', l.qty ?? ''), el('td', null, l.part || ''), el('td', null, l.name || ''),
+      el('td', 'num', l.central ?? ''), el('td', 'num', l.shops_total ?? ''), el('td', null, l.delivery || ''));
+    const v = el('td');
+    v.append(el('span', 'st ' + l.verdict, STATUS[l.verdict] || l.verdict));
+    const extra = (l.alt || []).concat(l.candidates || []);
+    for (const a of extra) {
+      const u = safeUrl(a.url); if (!u) continue;
+      const d = el('div', 'shops'); const link = el('a', null, a.code + (a.central != null ? ` · ${a.central} db` : '')); link.href = u; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      d.append(l.alt ? 'hasonló: ' : 'javaslat: ', link); v.append(d);
+    }
+    const lk = el('td', 'link'); const u = safeUrl(l.url);
+    if (u) { const a = el('a', null, '↗'); a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; lk.append(a); }
+    tr.append(v, lk);
+    t.append(tr);
+  }
+  $('bomOut').replaceChildren(t);
+}
+
+// ---- theme
+$('theme').onclick = () => {
+  const h = document.documentElement;
+  h.dataset.theme = h.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('vrg-alkatresz-theme', h.dataset.theme); } catch {}
+};
+try { const t = localStorage.getItem('vrg-alkatresz-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+
+// ?q= in the address bar runs a search at once (for links and screenshots)
+const pre = new URLSearchParams(location.search).get('q');
+if (pre) { $('q').value = pre; runSearch(); }
+</script>
+</body>
+</html>

@@ -53,6 +53,31 @@ The fixtures (`test/fixtures/*.html.gz`, `sitemap-sample.xml`) were fetched on 2
 numbers of that morning. When Daniella changes its page layout, fetch fresh pages and update `EXPECT` in
 `test/parse.test.js`.
 
+## The search page: VRG Alkatrész-kereső
+
+```bash
+node tools/daniella-mcp/web.js            # http://127.0.0.1:8141/   (--port <n> to change; Ctrl+C stops it)
+```
+
+One local page on **127.0.0.1 only** (requests with any other Host header get 421), in VRG's own look
+(`shared/fekete`, skin *suit*, dark/light toggle). It is not a copy of daniella.hu: no Daniella logo, colours,
+layout or text; it says the data comes from daniella.hu, and every row links out to the real product page.
+`web.js` calls the same `lib/service.js` as the MCP server, so the page and the tools give the same answers and
+share the same day cache.
+
+- Search bar: results as you type (300 ms debounce), from the local index, with no request to Daniella. Each row:
+  name (from the link until the page has been read), maker, part number, Daniella code, how it matched, link.
+- Stock: the first 3 rows are read one after another when typing stops (the polite queue keeps 1.2 s between
+  requests); the other rows have a *Készlet* button. Cached products show their stock at once, with how many
+  minutes ago they were read. Central stock + delivery text, shops, "Készlet ismeretlen" when the retry rule says so.
+- *Anyaglista ellenőrzése*: paste "qty - name - (part)" lines → the bom_check table with verdicts, Daniella's
+  similar products, and candidates for lines without a part number.
+- `?q=<text>` in the address runs a search at once (used for the screenshots).
+
+Routes: `GET /`, `GET /fekete.css`, `GET /api/search?q=&limit=`, `GET /api/product?code=|url=|part=[&fresh=1]`,
+`POST /api/bom {text, alternatives?, max_lines?}`. Tests: `test/web.test.js` (offline, on the fixtures).
+Port 8141 is free in `launcher/vrg-menu.json`; the page is not in the START menu yet (see the report).
+
 ## Registration (not done here — Tower does it after the Founder's yes)
 
 Project-wide, in the repo's `.mcp.json` (beside `vrg-stack` and `kodvaros`):
