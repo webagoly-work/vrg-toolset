@@ -123,6 +123,7 @@ function parseProductPage(html, url, opts = {}) {
     meaning: st.meaning,
     ...(st.days ? { days: st.days } : {}),
     shops_total: whs.length ? shops.reduce((a, s) => a + s.qty, 0) : null,
+    overall: ps && typeof ps.overallQuantity === 'number' ? ps.overallQuantity : null,   // Daniella's own total (may include warehouses not listed)
     shops_with_stock: whs.length ? shops.length : null,
     shops: shops.slice(0, keepShops),
   };

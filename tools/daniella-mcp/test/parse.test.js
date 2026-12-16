@@ -93,6 +93,8 @@ test('parseProductPage extras: docs, similar, price', () => {
   assert.deepEqual(s.similar, ['TRASLJLAC230P', 'TRASLJLAC230Z', 'TRASLJLAC230S']);
   assert.ok(s.docs.some(d => d.kind === 'certificate' && /\.pdf$/.test(d.url)));
   assert.equal(s.price.gross, 7149);
+  assert.equal(s.stock.overall, 13);
+  assert.equal(P.parseProductPage(page('a9l15688'), URLS.a9l15688).stock.overall, 20, "Daniella's own total, kept as given");
   assert.equal(s.stock.shops[0].qty >= s.stock.shops[s.stock.shops.length - 1].qty, true);
   const l = P.parseProductPage(page('069715l'), URLS['069715l']);
   assert.deepEqual(l.docs.map(d => d.kind), ['manual']);
