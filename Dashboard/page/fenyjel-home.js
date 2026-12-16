@@ -36,7 +36,7 @@
     term: ['terminal', 'run', 'Terminál'], git: ['git', 'run', 'Git'], vscode: ['devlap', 'run', 'VS Code'], github: ['git', 'run', 'GitHub'],
     commit: ['git', 'run', 'Commit'], gitlog: ['notes', 'run', 'Napló'], 'claude-code': ['claude', 'link', 'Claude'],
     chat: ['claude', 'link', 'Oldalchat'], context: ['stack', 'link', 'Kontextus'], council: ['account', 'link', 'Tanács'],
-    prompts: ['notes', 'link', 'Promptok'], go: ['launch', 'run', 'GO'], trace: ['pulse', 'link', 'Nyom'],
+    prompts: ['notes', 'link', 'Promptok'], go: ['launch', 'run', 'GO'], powerwords: ['tag', 'link', 'Rövidkód'], trace: ['pulse', 'link', 'Nyom'],
     sessions: ['sheets', 'link', 'Munkamenet'], controller: ['control', 'link', 'Vezérlő'], munkavaszon: ['desk', 'link', 'Munkavászon'], figyelo: ['sheets', 'link', 'Figyelő'], kokpit: ['control', 'link', 'Kokpit'], 'driver-creator': ['control', 'run', 'Driver'],
     vezerlomezo: ['mezo', 'link', 'Vezérlőmező'], hajtomu: ['launch', 'run', 'Hajtómű'],
     stack: ['stack', 'know', 'Rétegverem'], 'stack.connectome': ['net', 'know', 'Konnektóm'], 'stack.orb': ['sphere', 'know', 'Holo'],

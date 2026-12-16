@@ -1104,6 +1104,49 @@ ipc.register('programs', 'folder', { id: progId }, async ({ id }) => {
   return { ok: true };
 });
 
+// Kedvencek (WP-70, docs/desktop/FAVORITES.md): <userDir>/favorites.json (vrg-favorites v1, lib/favorites.js). The page names refs only;
+// export / import go through main's own dialogs (a selftest uses a fixed file in TMP). Every change → event fav.changed; the Rövidkódok
+// card stars its words through vrg-app://powerwords/__vrg/fav (lib/favdoor.js, answered in the vrg-app handler below).
+const favorites = require('./lib/favorites.js').createFavorites({ file: () => path.join(paths.userDir(), 'favorites.json'), kinds: layoutLib.KINDS });
+const favChanged = () => ipc.emit(win, 'fav', 'changed', { items: favorites.list() });
+const favDoor = require('./lib/favdoor.js').createFavDoor({ favorites, onChange: favChanged });
+const favRef = v => require('./lib/favorites.js').okRef(v, layoutLib.KINDS);
+const favLabel = types.text(200);
+const favDo = r => { if (r && r.ok !== false && !r.already) favChanged(); return r; };
+const FAV_TEST_FILE = path.join(TMP, 'desk-test-favorites-export.json');
+ipc.register('fav', 'list', {}, async () => ({ items: favorites.list() }));
+ipc.register('fav', 'toggle', { ref: favRef, label: favLabel }, async ({ ref, label }) => favDo(favorites.toggle(ref, label)), { optional: ['label'] });
+ipc.register('fav', 'remove', { ref: favRef }, async ({ ref }) => favDo(favorites.remove(ref)));
+ipc.register('fav', 'rename', { ref: favRef, label: favLabel }, async ({ ref, label }) => favDo(favorites.rename(ref, label)));
+ipc.register('fav', 'move', { ref: favRef, to: types.int(0, 1000) }, async ({ ref, to }) => favDo(favorites.move(ref, to)));
+ipc.register('fav', 'export', {}, async () => {
+  let file = FAV_TEST_FILE;
+  if (!SELFTEST) {
+    const { dialog } = require('electron');
+    const r = await dialog.showSaveDialog(win, { title: 'Kedvencek exportálása', defaultPath: 'vrg-kedvencek-' + new Date().toISOString().slice(0, 10) + '.json', filters: [{ name: 'VRG kedvencek', extensions: ['json'] }] });
+    if (r.canceled || !r.filePath) return { ok: false, err: 'cancelled' };
+    file = r.filePath;
+  }
+  require('fs').mkdirSync(path.dirname(file), { recursive: true });
+  require('fs').writeFileSync(file, JSON.stringify(favorites.exportDoc(), null, 1));
+  return { ok: true, count: favorites.list().length, file: path.basename(file) };
+});
+ipc.register('fav', 'import', {}, async () => {
+  let file = FAV_TEST_FILE;
+  if (!SELFTEST) {
+    const { dialog } = require('electron');
+    const r = await dialog.showOpenDialog(win, { title: 'Kedvencek behívása', properties: ['openFile'], filters: [{ name: 'VRG kedvencek', extensions: ['json'] }] });
+    if (r.canceled || !r.filePaths || !r.filePaths.length) return { ok: false, err: 'cancelled' };
+    file = r.filePaths[0];
+  }
+  let doc;
+  try { if (require('fs').statSync(file).size > 1e6) throw new Error('size'); doc = JSON.parse(require('fs').readFileSync(file, 'utf8').replace(/^\uFEFF/, '')); }
+  catch (e) { return { ok: false, err: 'bad-format', hu: 'A fájl nem olvasható kedvencek-fájlként.' }; }
+  const r = favorites.importDoc(doc);
+  if (r.ok && r.added) favChanged();
+  return r;
+});
+
 // Archívum (WP-47): the Artifact Archive, Archive/index.json + Archive/files/<id>.html (Archive/archive.js owns the format).
 // list = the light fields for the Dashboard section; show = open the archive app at one entry (#<id>, or #<id>/open to run it);
 // add = main asks for the page with its own file dialog (the page never names a path), copies it into Archive/files and indexes it.
@@ -1368,6 +1411,11 @@ app.whenReady().then(async () => {
     if (require('./lib/applinks.js').isLinksRequest(req.url)) {                          // T1: the browser app's links, nothing else
       const body = req.method === 'POST' ? await req.text() : '';
       const r = appLinks.handle({ method: req.method, url: req.url, origin: req.headers.get('origin') || '', body });
+      return new Response(JSON.stringify(r.json), { status: r.status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+    }
+    if (require('./lib/favdoor.js').isFavRequest(req.url)) {                           // WP-70: the Rövidkódok card's ★, word: refs only
+      const body = req.method === 'POST' ? await req.text() : '';
+      const r = favDoor.handle({ method: req.method, url: req.url, origin: req.headers.get('origin') || '', body, ctype: req.headers.get('content-type') || '' });
       return new Response(JSON.stringify(r.json), { status: r.status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
     }
     const d = appScheme.decide(req.url);

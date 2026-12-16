@@ -186,7 +186,7 @@
       rec.el.dataset.focus = s.focus === w.id ? '1' : '';
       rec.title.textContent = titleOf(w);
       paintLabel(s, w, rec);
-      if (face) face.paint(rec, w, FL.shows(w, S.face) && !v.covered);   // WP-67: the 1×1 face
+      if (face) face.paint(rec, w, FL.shows(w, S.face, catalogOf(w)) && !v.covered);   // WP-67: the 1×1 face (WP-69: not on a widget)
       rec.btnMax.textContent = w.max ? '⧉' : '▢';
       rec.btnMax.title = w.max ? 'Vissza a helyére / Restore' : 'Teljes / Full';
     }

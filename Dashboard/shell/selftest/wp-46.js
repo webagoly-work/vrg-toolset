@@ -182,7 +182,7 @@ module.exports = async function probe({ win }) {
       const P = JSON.parse(JSON.stringify(pre));
       for (const w of P.wins) if (w.open === 'pane:web') w.state.tabs = [local];
       await fjs(`window.VRGSheets.newSheet(${JSON.stringify(P)})`);
-      if (!(await wait(async () => (await st()).wins.length === 6))) errors.push('Dev/Code opens 6 windows: ' + JSON.stringify((await st()).wins.map(w => w.open)));
+      if (!(await wait(async () => (await st()).wins.length === 7))) errors.push('Dev/Code opens 7 windows (6 + the Rövidkódok box, WP-69): ' + JSON.stringify((await st()).wins.map(w => w.open)));
       const s = await fjs(`(() => { const d = window.VRGSheets.doc(); const x = d.sheets.find(q => q.id === d.active); return { focus: x.focus, wins: x.wins }; })()`);   // with pane state
       info.devcode = s.wins.map(w => (w.state && w.state.prof ? w.kind + ':' + w.state.prof : w.kind) + '@' + w.c + ',' + w.r + ' ' + w.w + 'x' + w.h);
       const want = ['note@0,0 2x2', 'web@2,0 2x3', 'app@0,2 2x1', 'term:claude-a@0,3 1x1', 'term:cmd@1,3 1x1', 'term:pwsh@2,3 1x1'];

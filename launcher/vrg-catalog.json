@@ -68,7 +68,8 @@
     "fejlesztes":  { "hu": "Fejlesztés",     "en": "Development",  "subs": { "dev:repo": "Repó & Git", "dev:ai": "Ügynökök & AI", "dev:knowledge": "Tudás", "dev:infra": "Infrastruktúra", "dev:hw": "Eszközök & hardver", "dev:look": "Megjelenés" } }
   },
   "sections": {
-    "ma":        { "hu": "Ma",                   "en": "Today",            "level": "user" },
+    "kedvencek": { "hu": "Kedvencek",            "en": "Favourites",       "level": "user" },
+    "ma":       { "hu": "Ma",                   "en": "Today",            "level": "user" },
     "apps":      { "hu": "Alkalmazások",         "en": "Applications",     "level": "user" },
     "programok": { "hu": "Programok",            "en": "Programs",         "level": "user" },
     "archivum":  { "hu": "Archívum",             "en": "Artifact archive", "level": "user" },
@@ -152,6 +153,7 @@
     { "id": "council", "title": { "hu": "VRG Tanács (ügynökök)", "en": "VRG Council (agents)" }, "type": "ai agent", "qualifier": "team", "level": "dev", "parent": "dev:ai", "group": "fejlesztes", "status": "dev", "launch": { "act": "s:C/B" }, "surfaces": { "dashboard": "ugynokok" }, "icon": "TA", "from": ["feat:k10", "doc:council"] },
     { "id": "prompts", "title": { "hu": "Promptok", "en": "Prompt library" }, "type": "prompt template", "qualifier": "library", "level": "dev", "parent": "dev:ai", "group": "fejlesztes", "status": "live", "launch": { "start": "J" }, "surfaces": {}, "icon": "J", "from": ["menu:dev:J", "feat:f6"] },
     { "id": "go", "title": { "hu": "GO kódszavak", "en": "GO codephrases" }, "type": "runbook", "qualifier": "session entry point", "level": "dev", "parent": "dev:ai", "group": "fejlesztes", "status": "live", "launch": { "view": "dashboard", "section": "vonalak" }, "surfaces": { "dashboard": "vonalak" }, "icon": "GO", "from": ["feat:k8"] },
+    { "id": "powerwords", "title": { "hu": "Rövidkódok", "en": "Powerwords" }, "type": "widget", "qualifier": "brevity codes: search, filter by set, click to copy", "level": "dev", "parent": "dev:ai", "group": "fejlesztes", "status": "beta", "launch": { "act": "s:C/S", "app": true }, "surfaces": { "dashboard": "ugynokok" }, "icon": "RK", "from": ["menu:dev:C/S", "dir:docs/research/powerwords"] },
     { "id": "trace", "title": { "hu": "Ügynöknyom", "en": "Agent trace" }, "type": "view", "qualifier": "observability", "level": "dev", "parent": "console", "group": "fejlesztes", "status": "beta", "launch": { "server": "console" }, "servers": ["trace-relay"], "surfaces": { "dashboard": "ugynokok" }, "icon": "NY", "from": ["console:trace", "console:tracemini"] },
     { "id": "sessions", "title": { "hu": "Munkamenetek", "en": "Claude sessions" }, "type": "panel", "qualifier": "session manager", "level": "dev", "parent": "dev:ai", "group": "fejlesztes", "status": "beta", "launch": { "pane": "sessions" }, "surfaces": { "dashboard": "ugynokok", "dock": true }, "icon": "MM", "from": ["pane:sessions"] },
     { "id": "controller", "title": { "hu": "Vezérlő", "en": "Prompt controller" }, "type": "panel", "qualifier": "prompt router", "level": "dev", "parent": "dev:ai", "group": "fejlesztes", "status": "beta", "launch": { "pane": "controller" }, "surfaces": { "dashboard": "ugynokok" }, "icon": "VZ", "from": ["pane:controller"] },

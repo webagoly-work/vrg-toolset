@@ -43,8 +43,8 @@ test('the editable probe names inputs, textareas, contenteditable and terminals'
 
 test('Dashboard sections: User = Ma · Alkalmazások · Programok · Archívum · Munkák · Állapot; Dev adds five; All adds Katalógus', () => {
   const ids = lv => D.sections(cat.listFor(lv), lv, cat.sections(), cat.groups()).map(s => s.id);
-  assert.deepEqual(ids('user'), ['ma', 'apps', 'programok', 'archivum', 'munkak', 'allapot']);
-  assert.deepEqual(ids('dev'), ['ma', 'apps', 'programok', 'archivum', 'munkak', 'allapot', 'vonalak', 'stack', 'ugynokok', 'szerverek', 'meroszamok']);
+  assert.deepEqual(ids('user'), ['kedvencek', 'ma', 'apps', 'programok', 'archivum', 'munkak', 'allapot']);
+  assert.deepEqual(ids('dev'), ['kedvencek', 'ma', 'apps', 'programok', 'archivum', 'munkak', 'allapot', 'vonalak', 'stack', 'ugynokok', 'szerverek', 'meroszamok']);
   assert.deepEqual(ids('all'), [...ids('dev'), 'katalogus']);
 });
 
