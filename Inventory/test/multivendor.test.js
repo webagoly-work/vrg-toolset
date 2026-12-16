@@ -47,7 +47,7 @@ test('both vendors are registered and selectable', () => {
 test('selecting one vendor never shows the other vendor values', () => {
   const store = createStore(twoVendorDoc());
   const ctx = { vendors: store.vendors };
-  const both = store.items.filter(i => i.vendors.masodik);
+  const both = store.items.filter(i => i.vendors.masodik && i.vendors.daniella);
   assert.ok(both.length > 50, 'fixture covers enough items');
 
   store.vendors.select('daniella');
@@ -100,7 +100,7 @@ test('neutral mode hides both vendors, including legacy_id', () => {
     for (const c of shown) {
       const v = c.get(it, ctx);
       if (v == null) continue;
-      assert.notEqual(String(v), it.vendors.daniella.cikkszam, `${c.id} leaked a DANIELLA code`);
+      if (it.vendors.daniella) assert.notEqual(String(v), it.vendors.daniella.cikkszam, `${c.id} leaked a DANIELLA code`);
       if (it.vendors.masodik) {
         assert.notEqual(String(v), it.vendors.masodik.cikkszam, `${c.id} leaked a second-vendor code`);
       }
@@ -114,7 +114,10 @@ test('the vendor filter narrows to what that vendor actually carries', () => {
   const second = store.query({ vendor: 'masodik' });
   assert.ok(second.length > 0 && second.length < all.length);
   assert.ok(second.every(i => i.vendors.masodik));
-  assert.equal(store.query({ vendor: 'daniella' }).length, all.length);
+  // catalogue entries taken from a material list are carried by no vendor yet
+  const daniella = store.query({ vendor: 'daniella' });
+  assert.equal(daniella.length, all.filter(i => i.vendors.daniella).length);
+  assert.ok(all.filter(i => !i.vendors.daniella).every(i => i.legacy_id.startsWith('CAT-')));
 });
 
 test('switching vendors changes the price shown without touching the neutral estimate', () => {

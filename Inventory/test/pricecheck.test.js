@@ -26,7 +26,8 @@ function checkFile(rows, extra) {
   }, extra);
 }
 
-const priced = store => store.items.filter(i => i.vendors.daniella.aktualis_brutto_ar_huf != null);
+// Catalogue entries taken from a material list carry no vendor block at all.
+const priced = store => store.items.filter(i => i.vendors.daniella && i.vendors.daniella.aktualis_brutto_ar_huf != null);
 
 // ------------------------------------------------------------------ parsing
 test('a check file must say which vendor it is about', () => {
@@ -60,7 +61,7 @@ test('parsing drops junk rows and says what it dropped', () => {
 test('a plan separates changes, first readings, unchanged and skipped', () => {
   const { store } = setup();
   const [a, b, c] = priced(store);
-  const noVendorPrice = store.items.find(i => i.vendors.daniella.aktualis_brutto_ar_huf == null);
+  const noVendorPrice = store.items.find(i => i.vendors.daniella && i.vendors.daniella.aktualis_brutto_ar_huf == null);
 
   const parsed = pc.parseCheck(checkFile([
     { vrg_id: a.vrg_id, brutto_ar_huf: a.vendors.daniella.aktualis_brutto_ar_huf + 100 },

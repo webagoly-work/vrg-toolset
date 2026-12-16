@@ -290,6 +290,7 @@ test('exports obey the vendor gate exactly like the table does', () => {
     ctx, dialect: 'standard'
   });
   for (const it of store.query({ limit: 30 })) {
+    if (!it.vendors.daniella) continue;            // catalogue-only entry: no vendor code exists
     assert.ok(!text.includes(it.vendors.daniella.cikkszam), 'a vendor code reached a neutral export');
   }
 

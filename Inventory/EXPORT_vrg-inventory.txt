@@ -1,6 +1,6 @@
 ==============================================================================
 VRG KÉSZLET-ADATBÁZIS — TÉTELLISTA
-Generálva: 2026-09-19   |   Séma: vrg-inventory v2.0.0   |   221 tétel
+Generálva: 2026-09-19   |   Séma: vrg-inventory v2.0.0   |   234 tétel
 ==============================================================================
 
 Az árak nettó egységárak forintban, a DANIELLA megrendelés-
@@ -1214,6 +1214,62 @@ VILLÁMVÉDELEM ÉS FÖLDELÉS / TÚLFESZÜLTSÉG-VÉDELEM   (2 tétel)
                                  eddig rendelve: 1 db / 1 rendelésben (2026.09.08 – 2026.09.08)
 
 
+>>> KATALÓGUS-TÉTELEK (anyaglistából, rendelés és készlet nélkül) — tools/catalogue-add.js
+
+  VRG-0222   CAT-LEGRAND-601988          Plexo3 falon kívüli elosztószekrény 4 sor x 18 modul, ajtós, IP65 IK09, N/PE sorkapoccsal, Legrand 601988
+                                         gyártó: Legrand  |  gyártói cikkszám: 601988  |  egység: db
+                                         ár: —  |  készlet: nincs  |  katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás)
+
+  VRG-0223   CAT-SCHNEIDER-A9F04440      Kismegszakító 4P C40, Acti9 iC60N A9F04440 Schneider
+                                         gyártó: Schneider Electric  |  gyártói cikkszám: A9F04440  |  egység: db
+                                         ár: —  |  készlet: nincs  |  katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás); cikkszám ellenőrizendő (az iC60N 4P C40 szokásos jele A9F74440)
+
+  VRG-0224   CAT-SCHNEIDER-A9R21440      Áram-védőkapcsoló (FI relé) 4P 40A 30mA A típus, Acti9 iID A9R21440 Schneider
+                                         gyártó: Schneider Electric  |  gyártói cikkszám: A9R21440  |  egység: db
+                                         ár: —  |  készlet: nincs  |  katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás); cikkszám ellenőrizendő (a listán [E])
+
+  VRG-0225   CAT-SCHNEIDER-A9F74332      Kismegszakító 3P C32, Acti9 iC60N A9F74332 Schneider
+                                         gyártó: Schneider Electric  |  gyártói cikkszám: A9F74332  |  egység: db
+                                         ár: —  |  készlet: nincs  |  katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás)
+
+  VRG-0226   CAT-SCHNEIDER-A9F74316      Kismegszakító 3P C16, Acti9 iC60N A9F74316 Schneider
+                                         gyártó: Schneider Electric  |  gyártói cikkszám: A9F74316  |  egység: db
+                                         ár: —  |  készlet: nincs  |  katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás)
+
+  VRG-0227   CAT-SCHNEIDER-A9F74116      Kismegszakító 1P C16, Acti9 iC60N A9F74116 Schneider
+                                         gyártó: Schneider Electric  |  gyártói cikkszám: A9F74116  |  egység: db
+                                         ár: —  |  készlet: nincs  |  katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás)
+
+  VRG-0228   CAT-SCHNEIDER-A9F74113      Kismegszakító 1P C13, Acti9 iC60N A9F74113 Schneider
+                                         gyártó: Schneider Electric  |  gyártói cikkszám: A9F74113  |  egység: db
+                                         ár: —  |  készlet: nincs  |  katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás); cikkszám ellenőrizendő (a listán [E])
+
+  VRG-0229   CAT-SCHNEIDER-A9F74120      Kismegszakító 1P C20, Acti9 iC60N A9F74120 Schneider
+                                         gyártó: Schneider Electric  |  gyártói cikkszám: A9F74120  |  egység: db
+                                         ár: —  |  készlet: nincs  |  katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás)
+
+  VRG-0230   CAT-TRACON-SLJL-AC230-SZP   Moduláris háromlámpás jelzőlámpa sárga/zöld/piros, 3x230V AC, LED, 1 modul, Tracon SLJL-AC230-SZP
+                                         gyártó: Tracon  |  gyártói cikkszám: SLJL-AC230-SZP  |  egység: db
+                                         ár: —  |  készlet: nincs  |  katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás)
+
+  VRG-0231   CAT-TRACON-SLJL-AC230-Z     Moduláris jelzőlámpa zöld, 230V, 1 modul, Tracon SLJL-AC230-Z
+                                         gyártó: Tracon  |  gyártói cikkszám: SLJL-AC230-Z  |  egység: db
+                                         ár: —  |  készlet: nincs  |  katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás)
+
+  VRG-0232   CAT-LEGRAND-069744L         Plexo 55 falon kívüli kettős Schuko (2x2P+F) csatlakozóaljzat, függőleges, szürke 069744L Legrand
+                                         gyártó: Legrand  |  gyártói cikkszám: 069744L  |  egység: db
+                                         ár: —  |  készlet: nincs  |  katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás)
+
+  VRG-0233   CAT-LEGRAND-069733L         Plexo 55 falon kívüli Schuko (2P+F) csatlakozóaljzat, szürke 069733L Legrand
+                                         gyártó: Legrand  |  gyártói cikkszám: 069733L  |  egység: db
+                                         ár: —  |  készlet: nincs  |  katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás)
+
+  VRG-0234   CAT-WAGO-249-116            Sín-véghatároló (végbak), WAGO 249-116
+                                         gyártó: WAGO  |  gyártói cikkszám: 249-116  |  egység: db
+                                         ár: —  |  készlet: nincs  |  katalógus-felvétel 2026-12-16: ipari elosztó anyaglista (Founder-javítás)
+
+<<< KATALÓGUS-TÉTELEK VÉGE
+
 ==============================================================================
 AI-CONTEXT BLOCK — MACHINE READABLE. Everything below this line is
 written for an AI agent / importer, not for a human reader.
@@ -1222,7 +1278,7 @@ written for an AI agent / importer, not for a human reader.
 @schema            vrg-inventory
 @schema_version    2.0.0
 @generated         2026-09-19
-@row_count         221
+@row_count         234
 @currency          HUF
 @vat_rate          0.27
 @primary_key       vrg_id   (neutral; the DANIELLA article number lives in the vendor block, and as legacy_id)
@@ -1529,4 +1585,17 @@ VRG-0218	WEI1560670000	Fővezeték sorkapocs 2x 25/2x16mm2 kék WPD101, 15606700
 VRG-0219	WEI1560730000	Fővezeték sorkapocs 2x 25/2x16mm2 szürke WPD101, 1560730000 Weidmüller	Weidmüller	1560730000	Kötéstechnika	Fővezetéki sorkapcsok	db	1004.4	1276	2026.08.24			1 db	4	10
 VRG-0220	WEI2657810000	Fésűs sín 1P villás, 12 modul, 63A, Weidmüller 2657810000 Készlet Erejéig!	Weidmüller	2657810000	Kismegszakítók és védelmek	Sínek és szerelési tartozékok	db	716.85	910	2026.07.31			1 db	1	1
 VRG-0221	WEI9037330000	Weidmüller 9037330000	Weidmüller	9037330000										0	0
+VRG-0222	CAT-LEGRAND-601988	Plexo3 falon kívüli elosztószekrény 4 sor x 18 modul, ajtós, IP65 IK09, N/PE sorkapoccsal, Legrand 601988	Legrand	601988	Elosztók és szekrények	Kiselosztók	db							0	0
+VRG-0223	CAT-SCHNEIDER-A9F04440	Kismegszakító 4P C40, Acti9 iC60N A9F04440 Schneider	Schneider Electric	A9F04440	Kismegszakítók és védelmek	Kismegszakítók	db							0	0
+VRG-0224	CAT-SCHNEIDER-A9R21440	Áram-védőkapcsoló (FI relé) 4P 40A 30mA A típus, Acti9 iID A9R21440 Schneider	Schneider Electric	A9R21440	Kismegszakítók és védelmek	Áram-védőkapcsolók (FI)	db							0	0
+VRG-0225	CAT-SCHNEIDER-A9F74332	Kismegszakító 3P C32, Acti9 iC60N A9F74332 Schneider	Schneider Electric	A9F74332	Kismegszakítók és védelmek	Kismegszakítók	db							0	0
+VRG-0226	CAT-SCHNEIDER-A9F74316	Kismegszakító 3P C16, Acti9 iC60N A9F74316 Schneider	Schneider Electric	A9F74316	Kismegszakítók és védelmek	Kismegszakítók	db							0	0
+VRG-0227	CAT-SCHNEIDER-A9F74116	Kismegszakító 1P C16, Acti9 iC60N A9F74116 Schneider	Schneider Electric	A9F74116	Kismegszakítók és védelmek	Kismegszakítók	db							0	0
+VRG-0228	CAT-SCHNEIDER-A9F74113	Kismegszakító 1P C13, Acti9 iC60N A9F74113 Schneider	Schneider Electric	A9F74113	Kismegszakítók és védelmek	Kismegszakítók	db							0	0
+VRG-0229	CAT-SCHNEIDER-A9F74120	Kismegszakító 1P C20, Acti9 iC60N A9F74120 Schneider	Schneider Electric	A9F74120	Kismegszakítók és védelmek	Kismegszakítók	db							0	0
+VRG-0230	CAT-TRACON-SLJL-AC230-SZP	Moduláris háromlámpás jelzőlámpa sárga/zöld/piros, 3x230V AC, LED, 1 modul, Tracon SLJL-AC230-SZP	Tracon	SLJL-AC230-SZP	Kismegszakítók és védelmek	Moduláris készülékek	db							0	0
+VRG-0231	CAT-TRACON-SLJL-AC230-Z	Moduláris jelzőlámpa zöld, 230V, 1 modul, Tracon SLJL-AC230-Z	Tracon	SLJL-AC230-Z	Kismegszakítók és védelmek	Moduláris készülékek	db							0	0
+VRG-0232	CAT-LEGRAND-069744L	Plexo 55 falon kívüli kettős Schuko (2x2P+F) csatlakozóaljzat, függőleges, szürke 069744L Legrand	Legrand	069744L	Kapcsolók és csatlakozók	Falon kívüli szerelvények	db							0	0
+VRG-0233	CAT-LEGRAND-069733L	Plexo 55 falon kívüli Schuko (2P+F) csatlakozóaljzat, szürke 069733L Legrand	Legrand	069733L	Kapcsolók és csatlakozók	Falon kívüli szerelvények	db							0	0
+VRG-0234	CAT-WAGO-249-116	Sín-véghatároló (végbak), WAGO 249-116	WAGO	249-116	Kismegszakítók és védelmek	Sínek és szerelési tartozékok	db							0	0
 @end_data_tsv

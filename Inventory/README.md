@@ -59,10 +59,10 @@ Inventory/
 
 | | |
 |---|---|
-| Items | **221** |
+| Items | **234** (221 from order documents + 13 catalogue entries from a material list) |
 | With an observed price | 210 |
 | With DANIELLA list price + discount % | 43 |
-| With a brand | 221 |
+| With a brand | 234 |
 | With a confirmed manufacturer part number | 169 |
 | With an official category | 216 |
 | With a weight | 214 |
@@ -80,6 +80,15 @@ Inventory/
 Assignment lives in `data/vrg-id-registry.json` and is append-only: rebuilding,
 reordering or adding items never changes an id that was already handed out,
 because user lists, project files and QR payloads reference it.
+
+**Catalogue entries without an order** (added 2026-12-16): a product we know we
+will use but have never ordered goes into `data/vrg-catalogue-additions.json`
+(`{ format: "vrg-catalogue-additions", version: 1 }`: manufacturer, manufacturer
+part number, name, unit, provisional category). `npm run catalogue` folds it into
+the JSON, the CSV and the text export; `npm run data` runs it last, so a rebuild
+keeps the entries. Their ids come from the same registry under the key
+`CAT-<MAKER>-<PART NO>`. Such an entry has no price, no vendor block, zero orders
+and nothing on hand; an unverified part number says `ellenőrizendő` in `forras`.
 
 `legacy_id` keeps the DANIELLA article number that was the key in the Phase 0
 snapshot, for traceability. Its *value* is a vendor code, so the UI hides it

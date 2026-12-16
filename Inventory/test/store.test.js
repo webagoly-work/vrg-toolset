@@ -12,7 +12,7 @@ const raw = () => JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'vrg-invent
 
 test('store loads the snapshot and indexes it', () => {
   const s = createStore(raw());
-  assert.equal(s.items.length, 221);
+  assert.equal(s.items.length, 234);
   assert.ok(s.get('VRG-0001'));
   assert.equal(s.get('VRG-0001').vrg_id, 'VRG-0001');
   assert.equal(s.get('nincs-ilyen'), null);
@@ -107,10 +107,10 @@ test('category tree covers every item exactly once', () => {
 
 test('stats match the enriched snapshot', () => {
   const st = createStore(raw()).stats();
-  assert.equal(st.items, 221);
+  assert.equal(st.items, 234, '221 from order documents + 13 catalogue entries from a material list');
   assert.equal(st.arral, 210, 'price observed in an order document');
   assert.equal(st.listaarral, 43, 'list price + discount, only from the PDF confirmation');
-  assert.equal(st.markaval, 221, 'brand: derived, or stated by the vendor');
+  assert.equal(st.markaval, 234, 'brand: derived, stated by the vendor, or named on the material list');
   // Phase 6 collected these from the vendor catalogue
   assert.equal(st.hivatalos_kategoria.done, 216, 'official category');
   assert.equal(st.tomeggel, 214, 'weight');
@@ -119,7 +119,7 @@ test('stats match the enriched snapshot', () => {
 
 test('the five items left without an official category are the promotional ones', () => {
   const store = createStore(raw());
-  const left = store.items.filter(i => !i.kategoria.al).map(i => i.legacy_id).sort();
+  const left = store.items.filter(i => !i.kategoria.al && !i.legacy_id.startsWith('CAT-')).map(i => i.legacy_id).sort();
   assert.deepEqual(left, ['DEL038', 'DEL1714', 'DEL1745', 'GIP00010', 'STI1628'],
     'a merchandising bucket is never recorded as a category');
   for (const it of store.items) {
