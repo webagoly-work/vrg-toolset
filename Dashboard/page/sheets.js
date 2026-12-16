@@ -697,6 +697,30 @@
     if (fid) { holdFocus(fid); focus(fid); }
     return S.doc.active;
   }
+  // `--open-claude` (frame.js adoptLaunch): the session Lap for a launched Claude session → the id of its idle centre terminal window, or ''.
+  // The Lap bound to `session` is reused (a reloaded page, a restarted shell); else a new one from the preset `pid`, its terminal idle
+  // (state {}: nothing starts by itself, main's running session is adopted into it), the Lap made a 'session' face bound to the session.
+  async function sessionView(pid, session, title) {
+    await ready;
+    let s = session ? lib.sessionSheet(S.doc, session) : null;
+    if (s) activate(s.id);
+    else {
+      const p = S.presets.find(x => x.id === pid);
+      if (!p || !p.wins.some(w => w.open === 'pane:term')) return '';
+      const sid = await newSheet({ ...p, name: typeof title === 'string' && title.trim() ? title.trim().slice(0, 40) : p.name,
+        wins: p.wins.map(w => (w.open === 'pane:term' ? { ...w, state: {} } : w)) });
+      if (!sid) return '';
+      if (!commit(lib.setFace(S.doc, sid, 'session', session || undefined))) commit(lib.setFace(S.doc, sid, 'session'));   // a duplicate binding: unbound
+      s = lib.sheetOf(S.doc, sid);
+    }
+    if (!s) return '';
+    const host = F() && F().host;
+    const busy = id => { const i = host && host.inst(id); return !!(i && i.id); };
+    const w = s.wins.find(x => x.id === s.focus && x.kind === 'term' && !busy(x.id)) || s.wins.find(x => x.kind === 'term' && !busy(x.id));
+    if (!w) return '';
+    for (let i = 0; i < 100 && !(host && host.has(w.id)); i++) await new Promise(r => setTimeout(r, 50));   // the window's pane is mounted
+    return host && host.has(w.id) ? w.id : '';
+  }
   function plusMenu(x, y) {
     const lv = RANK[level()] || 0;
     const pre = S.presets.filter(p => (RANK[p.level] || 0) <= lv);
@@ -797,7 +821,7 @@
 
   window.VRGSheets = {
     ready, on: () => !!S.doc.active, openKind, findKind, focus, close, closeSheet: sid => commit(lib.removeSheet(S.doc, sid)), holding: () => (hold && Date.now() <= hold.until ? hold.id : ''), stateOf, focused: () => (active() ? active().focus : ''), showTree, activate, sync,
-    barInto, pick, newSheet, menu, doc: () => S.doc, presets: () => S.presets, save, layer,
+    barInto, pick, newSheet, sessionView, menu, doc: () => S.doc, presets: () => S.presets, save, layer,
     decorate: (id, deco) => commit(lib.setDeco(S.doc, id, deco)), sessionBoard, labelOf: id => { const hit = lib.findWin(S.doc, id); return hit ? lib.label(hit.sheet, hit.win, autoOf(hit.win)) : null; },
     onBoard: () => !!(active() && active().board),
     face: id => (face ? face.info(id) : null), faceOpened: () => S.faceOpened, faceBack, faceOpen, faceTick: () => face && face.tick(true), faceMode: (id, m) => { S.face = FL.setMode(S.face, id, m); render(); },   // WP-67 (the probe reads these)

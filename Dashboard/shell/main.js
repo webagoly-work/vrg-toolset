@@ -1,6 +1,7 @@
 // main.js — the VRG Desktop Dashboard shell: bootstrap only. Electron from H:\VRG\Full\tools\electron, no npm install:
 //   ..\..\..\tools\electron\electron.exe Dashboard\shell            (or "VRG Irányítópult.cmd" next to the page)
 //   ... shell --selftest [--shot <out.png>] [--probe <wp>]   load, check the page, plan every act without running it, quit
+//   ... shell --open-claude <spec.json>   start with a Claude Code session in the centre terminal of the session view (lib/openclaude.js)
 // Rules (DASHBOARD-IDEA Q1 = B):
 // - one frameless window loading ../vrg-dashboard.html; contextIsolation on, nodeIntegration off, sandboxed preload;
 // - only this process starts programs, opens folders and starts servers, and only for an `act` id that collect()
@@ -79,7 +80,7 @@ const acts = createActs({ R, run, ports, log, claudeterm: { open: o => claudeTer
 // else (modes, sizes) is the real window. win.desk hands the frame and the views to the WP-07 probe.
 const selftestWin = () => new Proxy(win, {
   get(t, k) {
-    if (k === 'desk') return { frame: t, home: homeWc(), views, palette, jobs, selMenu, web: webHost, webOps, webBm, innerSearch, groupUrls, openDoor, mail: { lib: mailLib, providers: mailProviders, secrets, test: mailTest } };
+    if (k === 'desk') return { frame: t, home: homeWc(), views, palette, jobs, selMenu, web: webHost, webOps, webBm, innerSearch, groupUrls, openDoor, mail: { lib: mailLib, providers: mailProviders, secrets, test: mailTest }, launch };
     if (k === 'webContents') {
       const wc = homeWc() || t.webContents;
       return new Proxy(wc, { get(w, p) {
@@ -633,7 +634,16 @@ const { createCtx, validId: ctxId } = require('./lib/ctx.js');
 const { createClaudeTerm } = require('./lib/claudeterm.js');
 let claudeTerm = null;
 const claudeTermGet = () => { if (!claudeTerm) claudeTerm = createClaudeTerm({ pty: termMgr(), emit: (ns, type, d) => ipc.emit(win, ns, type, d), env: process.env, expand: s => R.expand(s), log, repo: path.resolve(REPO_DIR) }); return claudeTerm; };
-const claudeTermLazy = { open: o => claudeTermGet().open(o), resume: (account, session) => claudeTermGet().resume(account, session) };
+const claudeTermLazy = { open: o => claudeTermGet().open(o), resume: (account, session) => claudeTermGet().resume(account, session), show: (t, l) => claudeTermGet().show(t, l) };
+// --open-claude <spec.json> (Atelier, 2026-12-16): start with a Claude session in the centre terminal of the session view. Off unless given.
+// main reads the spec once; the frame asks for it when it has booted (layout.launch), so the session starts with a page to adopt it.
+const launch = require('./lib/openclaude.js').createLaunch({
+  claudeterm: claudeTermLazy, log,
+  readFile: f => require('fs').readFileSync(f, 'utf8'),
+  isDir: d => { try { return require('fs').statSync(d).isDirectory(); } catch (e) { return false; } },
+});
+if (!SELFTEST && argVal('--open-claude')) { const r = launch.load(path.resolve(argVal('--open-claude'))); if (!r.ok) log('open-claude', 'not started: ' + r.err); }
+ipc.register('layout', 'launch', {}, async () => launch.take());
 const ctxLib = createCtx({
   execFile: require('child_process').execFile, node: nodeExe(), stackDir: path.join(FULL_DIR, 'notes', 'stack'),
   paths, claudeterm: claudeTermLazy, repo: path.resolve(REPO_DIR),
