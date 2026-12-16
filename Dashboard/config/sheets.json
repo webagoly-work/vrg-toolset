@@ -20,6 +20,12 @@
       { "open": "cat:inventory", "state": {}, "c": 0, "r": 0, "w": 2, "h": 4 },
       { "open": "pane:web", "state": {}, "c": 2, "r": 0, "w": 2, "h": 4 }
     ] },
+    { "id": "session-default", "hu": "Munkamenet", "en": "Session view", "level": "dev", "focus": 0, "wins": [
+      { "open": "pane:term", "state": { "prof": "claude-a" }, "c": 1, "r": 1, "w": 2, "h": 2 },
+      { "open": "pane:git", "state": { "repo": "planner" }, "c": 0, "r": 0, "w": 1, "h": 4 },
+      { "open": "pane:files", "state": { "left": { "root": "root:repo", "names": [] }, "right": { "root": "root:repo", "names": [] }, "active": "left" }, "c": 3, "r": 0, "w": 1, "h": 4 },
+      { "open": "pane:empty", "state": { "tile": "env" }, "c": 1, "r": 3, "w": 2, "h": 1 }
+    ] },
     { "id": "devcode", "hu": "Dev/Code", "en": "Dev/Code", "level": "dev", "focus": 1, "wins": [
       { "open": "pane:note", "state": {}, "c": 0, "r": 0, "w": 2, "h": 2 },
       { "open": "pane:web", "state": { "tabs": ["https://www.google.com/"], "active": 0 }, "c": 2, "r": 0, "w": 2, "h": 3 },
