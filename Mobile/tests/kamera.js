@@ -291,6 +291,367 @@ T('papirgomb', async (page) => {
   await shot(page, '08-papirgomb');
 });
 
+// ---- C3: the other cards ----
+/** A JPEG with an EXIF block (Make "VRGTest", GPS 47.4979 N, 19.0402 E) put in after its SOI. */
+function exifJpeg(jpeg) {
+  const t = Buffer.alloc(148);
+  t.write('II', 0, 'latin1'); t.writeUInt16LE(42, 2); t.writeUInt32LE(8, 4);
+  const entry = (o, tag, type, n, v) => { t.writeUInt16LE(tag, o); t.writeUInt16LE(type, o + 2); t.writeUInt32LE(n, o + 4); if (typeof v === 'string') t.write(v, o + 8, 'latin1'); else t.writeUInt32LE(v, o + 8); };
+  t.writeUInt16LE(2, 8); entry(10, 0x010F, 2, 8, 38); entry(22, 0x8825, 4, 1, 46); t.writeUInt32LE(0, 34);
+  t.write('VRGTest\0', 38, 'latin1');
+  t.writeUInt16LE(4, 46); entry(48, 1, 2, 2, 'N\0'); entry(60, 2, 5, 3, 100); entry(72, 3, 2, 2, 'E\0'); entry(84, 4, 5, 3, 124); t.writeUInt32LE(0, 96);
+  [[47, 1], [29, 1], [5244, 100], [19, 1], [2, 1], [2472, 100]].forEach(([a, b], i) => { t.writeUInt32LE(a, 100 + i * 8); t.writeUInt32LE(b, 104 + i * 8); });
+  const head = Buffer.alloc(10); head.writeUInt16BE(0xFFE1, 0); head.writeUInt16BE(2 + 6 + t.length, 2); head.write('Exif\0\0', 4, 'latin1');
+  return Buffer.concat([jpeg.subarray(0, 2), head, t, jpeg.subarray(2)]);
+}
+const orient = (page, a, b, g) => page.evaluate(([a, b, g]) => { for (const type of ['deviceorientationabsolute', 'deviceorientation']) window.dispatchEvent(new DeviceOrientationEvent(type, { alpha: a, beta: b, gamma: g, absolute: true })); }, [a, b, g]);
+const needs = (t, rel, what) => { if (t.has(rel)) return true; skip(`${what}: no ${rel} (run Mobile/kamera/fetch-kamera.js)`); return false; };
+const OCR = 'kamera/vendor/tesseract/tesseract.min.js';
+
+T('kod', async (page, base, t) => {
+  if (!needs(t, 'kamera/vendor/zxing/zxing.min.js', 'kódolvasó')) return;
+  await runCard(page, 'kod');
+  const seen = () => page.evaluate(() => [...window.KC.defs.get('kod').seen.values()].map((x) => ({ text: x.text, format: x.format, gtin: x.gtin, n: x.n })));
+  const s = await until(page, () => window.KC.defs.get('kod').seen.size >= 2, null, 20000).then(seen, async () => seen());
+  const qr = s.find((x) => x.text === t.QR_TEXT), ean = s.find((x) => x.text === t.EAN);
+  check(!!qr, 'kódolvasó: the QR code (' + s.map((x) => x.format + ' ' + x.text).join(', ') + ')');
+  check(!!ean && ean.gtin === true, 'kódolvasó: the EAN-13 with a good check digit');
+  await shot(page, '09-kod');
+});
+T('ocr', async (page, base, t) => {
+  if (!needs(t, OCR, 'OCR')) return;
+  await runCard(page, 'ocr');
+  await card(page, 'ocr', (d) => { d.rect = [0.58, 0.45, 0.97, 0.92]; return d.read(); });
+  const txt = await outText(page, 'ocr');
+  check(/Konyha/.test(txt) && /Fürdő|Furdo|Fürd/.test(txt), 'OCR: the Hungarian list on the turned sheet (' + txt.replace(/\s+/g, ' ').slice(0, 90) + ')');
+  await shot(page, '10-ocr');
+});
+T('kor', async (page, base, t) => {
+  if (!needs(t, OCR, 'bekarikázott szöveg')) return;
+  await runCard(page, 'kor');
+  await card(page, 'kor', (d) => { const c = [0.775, 0.205], P = []; for (let i = 0; i <= 24; i++) { const a = i / 24 * 2 * Math.PI; P.push([c[0] + 0.21 * Math.cos(a), c[1] + 0.1 * Math.sin(a)]); } d.pointer('down', ...P[0]); P.slice(1).forEach((p) => d.pointer('move', ...p)); d.pointer('up', ...P[P.length - 1]); });
+  await waitOut(page, 'kor', /szó a karikán belül/, 60000);
+  const txt = await outText(page, 'kor');
+  check(/230V|16A|IP44|1P44/.test(txt), 'bekarikázott szöveg: the line inside the lasso (' + txt.replace(/\s+/g, ' ').slice(0, 60) + ')');
+});
+T('mero', async (page, base, t) => {
+  if (!needs(t, OCR, 'mérőóra')) return;
+  await runCard(page, 'mero');
+  const v = await card(page, 'mero', (d) => { d.rect = [0.03, 0.66, 0.35, 0.81]; return d.read(); });
+  check(/^0?12345$/.test(v), `mérőóra: the dark display read as digits (${v})`);
+  await shoot(page);
+  const ph = await until(page, () => window.KC.photos((p) => p.meter != null).then((r) => r.length && r[r.length - 1].meter));
+  check(/12345/.test(ph), 'mérőóra: the reading is saved with the photo');
+});
+T('muszer', async (page, base, t) => {
+  if (!needs(t, OCR, 'műszer')) return;
+  await runCard(page, 'muszer');
+  const r = await card(page, 'muszer', async (d) => { d.rect = [0.03, 0.66, 0.35, 0.81]; await d.read(); await d.add(); return (await d.rows()).map((x) => ({ v: x.value, u: x.unit })); });
+  check(r.length === 1 && r[0].v === 12345 && r[0].u === 'Ω', `műszer: the value went to the measurement log (${JSON.stringify(r)})`);
+});
+T('cimke', async (page) => {
+  await openCard(page, 'cimke');
+  const r = await card(page, 'cimke', async (d) => { d.name.value = 'Főelosztó'; d.place.value = 'pince'; const a = await d.make(); await d.onCode('VRG:ESZKOZ:' + a.code); return { code: a.code, sheet: d.sheet.textContent, svg: !!d.listEl.querySelector('svg') }; });
+  check(r.svg && /Főelosztó/.test(r.sheet) && /pince/.test(r.sheet), `QR címke: label made (${r.code}), its code opens the data sheet`);
+});
+T('alkatresz', async (page, base, t) => {
+  if (!needs(t, OCR, 'alkatrész')) return;
+  await runCard(page, 'alkatresz');
+  const p = await card(page, 'alkatresz', async (d) => { d.rect = [0.58, 0.45, 0.97, 0.92]; await d.read(); return d.found.map((x) => x.code); });
+  check(p.includes('C16') && p.includes('B10'), `alkatrész: breakers from the label (${p.join(', ')})`);
+});
+T('szovegmos', async (page, base, t) => {
+  if (!needs(t, OCR, 'szöveg elmosása')) return;
+  await runCard(page, 'szovegmos');
+  await shoot(page);
+  const n = await until(page, () => window.KC.defs.get('szovegmos').lastN, null, 90000).catch(() => 0);
+  check(n >= 2, `szöveg elmosása: ${n} numbers blurred on the copy`);
+});
+T('qrkuld', async (page) => {
+  if (!(await page.evaluate(() => window.KC.photos((p) => !p.of && !p.png).then((r) => r.length)))) { await runCard(page, 'foto'); await shoot(page); await page.waitForTimeout(300); }
+  const r = await page.evaluate(async () => {
+    const d = window.KC.defs.get('qrkuld'); window.KC.open('qrkuld', true);
+    const ph = await KC.photos((p) => !p.of && !p.png), rec = ph[ph.length - 1], fr = await d.frames(rec);
+    d.got = new Map(); let out = null;
+    for (const f of fr.slice().reverse()) out = (await d.feed(f)) || out;           // any order
+    const q = await KC.qr(), e = q.qrEncode(fr[0], { ecc: 'L', border: 3 }), c = document.createElement('canvas'), s = 5;
+    c.width = c.height = e.w * s; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+    for (let y = 0; y < e.n; y++) for (let x = 0; x < e.n; x++) if (e.get(x, y)) g.fillRect((x + e.border) * s, (y + e.border) * s, s, s);
+    const dec = await KC.codes.detect(c);
+    return { n: fr.length, ok: !!out, bytes: out && out.bytes, round: !!dec.length && dec[0].text === fr[0], version: e.version };
+  });
+  check(r.ok && r.n > 1, `QR-sorozat: ${r.n} QR frames back into one picture (${r.bytes} B)`);
+  check(r.round, `QR-sorozat: one frame through the encoder and the code reader (version ${r.version})`);
+});
+T('targy', async (page, base, t) => {
+  if (!needs(t, 'kamera/vendor/models/efficientdet_lite0.tflite', 'tárgyfelismerés')) return;
+  await runCard(page, 'targy');
+  await waitOut(page, 'targy', /tárgy|Nincs/, 30000);
+  check(true, 'tárgyfelismerés: the detector runs on the picture (' + (await outText(page, 'targy')).slice(0, 50) + ')');
+});
+T('osztaly', async (page, base, t) => {
+  if (!needs(t, 'kamera/vendor/models/efficientnet_lite0_int8.tflite', 'osztályozás')) return;
+  await runCard(page, 'osztaly');
+  const c = await card(page, 'osztaly', (d) => d.run().map((x) => x.categoryName));
+  check(c.length >= 3, 'osztályozás: top labels ' + c.slice(0, 3).join(', '));
+});
+T('dok', async (page) => {
+  await runCard(page, 'dok');
+  const r = await card(page, 'dok', async (d) => { const rec = await d.shoot(); if (!rec) return null; const img = await KC.imgOf(rec), c = KC.grab(200, img), px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let s = 0; for (let i = 0; i < px.length; i += 4) s += px[i + 1]; return { w: rec.w, h: rec.h, mean: s / (px.length / 4) }; });
+  check(!!r && Math.abs(r.w / r.h - 340 / 300) < 0.15 && r.mean > 180, `dokumentum: the sheet found, straightened, flattened (${r && r.w}×${r && r.h}, mean ${r && Math.round(r.mean)})`);
+  await shot(page, '11-dok');
+});
+T('vizszint', async (page) => {
+  await runCard(page, 'vizszint');
+  await orient(page, 0, 80, 10);
+  await waitOut(page, 'vizszint', /°/, 5000);
+  check(/nem vízszintes/.test(await outText(page, 'vizszint')), 'vízszintező: the tilt from orientation events');
+  await orient(page, 0, 90, 0);
+  await waitOut(page, 'vizszint', /✓ vízszintes/, 5000);
+  check(true, 'vízszintező: level when upright');
+});
+T('irany', async (page) => {
+  await runCard(page, 'irany');
+  await orient(page, 90, 90, 0);
+  await waitOut(page, 'irany', /270°/, 5000);
+  check(true, 'irány: heading 270° from an absolute orientation event');
+});
+T('kartya', async (page) => {
+  await runCard(page, 'kartya');
+  const m = await until(page, () => { const f = window.KC.defs.get('kartya').found; return f && f.length && f[0].mm; }, null, 15000);
+  check(m === 60, 'VRG kártya: the 60 mm card found live');
+});
+T('sik', async (page) => {
+  await runCard(page, 'sik');
+  await until(page, () => !!window.KC.defs.get('sik').ref, null, 15000);
+  const r = await card(page, 'sik', (d) => {
+    const P = d.ref.pts.map(([u, v]) => [u * 960, v * 720]), side = [0, 1, 2, 3].reduce((s, i) => s + Math.hypot(P[(i + 1) % 4][0] - P[i][0], P[(i + 1) % 4][1] - P[i][1]), 0) / 4;
+    return { mm: d.dist([30 / 960, 145 / 720], [260 / 960, 145 / 720]), want: 230 * 60 / side };
+  });
+  check(Math.abs(r.mm - r.want) / r.want < 0.04, `síkmérés: the QR card's width ${Math.round(r.mm)} mm (from pixels ${Math.round(r.want)} mm)`);
+  await card(page, 'sik', (d) => { d.pts = [[30 / 960, 145 / 720], [260 / 960, 145 / 720]]; d.show(); });
+  await shot(page, '12-sik');
+});
+T('magassag', async (page) => {
+  await runCard(page, 'magassag');
+  await orient(page, 0, 60, 0); await page.waitForTimeout(50);
+  const d = await card(page, 'magassag', (c) => c.base());
+  await orient(page, 0, 100, 0); await page.waitForTimeout(50);
+  const hh = await card(page, 'magassag', (c) => c.top());
+  check(Math.abs(d - 2.598) < 0.02 && Math.abs(hh - 1.958) < 0.02, `magasság: ${d && d.toFixed(2)} m away, ${hh && hh.toFixed(2)} m high (want 2.60 / 1.96)`);
+});
+T('egyenes', async (page) => {
+  await openCard(page, 'egyenes');
+  await until(page, () => !!window.KC.defs.get('egyenes').img, null, 10000);
+  const r = await card(page, 'egyenes', async (d) => { d.ang.value = '5'; d.ang.oninput(); const o = await d.save(); return { a: o.straighten, w: o.w, w0: d.rec.w }; });
+  check(r.a === 5 && r.w < r.w0, `egyenesítés: 5° turned, edges cut (${r.w0} → ${r.w} px)`);
+});
+T('korkep', async (page) => {
+  await runCard(page, 'korkep');
+  await orient(page, 0, 90, 0); await page.waitForTimeout(50);
+  await card(page, 'korkep', (d) => d.shoot());
+  await orient(page, 315, 90, 0); await page.waitForTimeout(300);
+  const st = await page.textContent('#pillSub');
+  await card(page, 'korkep', (d) => d.shoot());
+  const ph = await page.evaluate(() => window.KC.photos((p) => p.pano === window.KC.defs.get('korkep').sid).then((r) => r.map((p) => [p.k, p.heading, p.target])));
+  check(ph.length === 2 && ph[1][1] === 45 && ph[1][2] === 45 && /✓/.test(st), `körkép: 2 shots, the second at the 45° target (${JSON.stringify(ph)}, "${st}")`);
+});
+T('nap', async (page) => {
+  await runCard(page, 'nap');
+  await orient(page, 180, 100, 0);
+  const el = await card(page, 'nap', (d) => d.noonEl);
+  check(el > 18 && el < 67, `napút: noon elevation in Budapest ${el.toFixed(1)}°`);
+  await shot(page, '13-nap');
+});
+T('atfedes', async (page) => {
+  await runCard(page, 'atfedes');
+  await card(page, 'atfedes', (d) => d.shoot());
+  const s = await until(page, () => window.KC.defs.get('atfedes').ov && window.KC.defs.get('atfedes').ov.share, null, 5000);
+  check(s > 0.95, `átfedés: a still scene overlaps ${Math.round(s * 100)}%`);
+});
+T('terv', async (page) => {
+  await openCard(page, 'terv');
+  await page.waitForTimeout(300);
+  const n = await card(page, 'terv', async (d) => { await d.pin(0.3, 0.4); return (await d.pins()).length; });
+  check(n === 1, 'terv: a photo pinned on the sample plan');
+});
+T('szin', async (page) => {
+  await runCard(page, 'szin');
+  const w = await card(page, 'szin', (d) => [d.sample(0.135, 0.9).wire, d.sample(0.0625, 0.9).wire, d.sample(0.208, 0.9).wire, d.sample(0.281, 0.9).wire]);
+  check(w[0] === 'kék' && w[1] === 'barna' && w[2] === 'zöld-sárga' && w[3] === 'fekete', `színminta: wire colours ${w.join(', ')}`);
+  await shot(page, '14-szin');
+});
+T('hiszto', async (page) => {
+  await runCard(page, 'hiszto');
+  const s = await until(page, () => window.KC.defs.get('hiszto').stats, null, 5000);
+  check(s.mean > 50 && s.mean < 230, `hisztogram: mean ${Math.round(s.mean)}, clipped ${(s.hi * 100).toFixed(1)}%`);
+});
+T('elesseg', async (page) => {
+  await runCard(page, 'elesseg');
+  const s = await until(page, () => window.KC.defs.get('elesseg').s && window.KC.defs.get('elesseg').s.score, null, 5000);
+  check(s > 10, `élesség: Laplacian variance ${Math.round(s)}`);
+});
+T('vizsgalat', async (page) => {
+  await runCard(page, 'vizsgalat');
+  const r = await card(page, 'vizsgalat', async (d) => { await d.setZoom(2); return { opt: !!d.opt, tf: KC.$('vid').style.transform, z: KC.cam.settings().zoom }; });
+  check(r.opt ? r.z === 2 : /scale\(2\)/.test(r.tf), `vizsgálat: ${r.opt ? 'optical' : 'digital'} zoom 2×`);
+});
+T('gesztus', async (page) => {
+  await openCard(page, 'gesztus');
+  await page.check('[data-card="gesztus"] .ctl input[type=checkbox]');
+  await runCard(page, 'gesztus');
+  const n = await until(page, () => window.KC.defs.get('gesztus').count, null, 12000);
+  check(n >= 1, 'gesztus: an open palm held 1 s → countdown → photo (demo hand)');
+});
+T('sorozat', async (page) => {
+  await runCard(page, 'sorozat');
+  await shoot(page); await page.waitForTimeout(200); await shoot(page); await page.waitForTimeout(200);
+  const n = await card(page, 'sorozat', async (d) => { d.close(); await d.again(); return (await KC.photos((p) => p.series === d.closed)).length; });
+  check(n === 3, 'sorozat: 2 shots, ✓, + once more = 3 in the series');
+});
+T('video', async (page) => {
+  await runCard(page, 'video');
+  await card(page, 'video', (d) => d.rec());
+  await page.waitForTimeout(1600);
+  const v = await card(page, 'video', (d) => d.end().then((x) => x && { bytes: x.bytes, audio: x.audio, mime: x.mime, ms: x.ms }));
+  check(v && v.bytes > 1000 && v.audio, `séta videó: ${v && (v.ms / 1000).toFixed(1)} s, ${v && v.bytes} B, ${v && v.mime}, with sound`);
+});
+T('galeria', async (page) => {
+  await openCard(page, 'galeria');
+  const g = await until(page, () => window.KC.defs.get('galeria').groups, null, 10000);
+  check(g >= 3, `galéria: ${g} groups by day and purpose`);
+});
+T('kiad', async (page) => {
+  await openCard(page, 'kiad');
+  const [dl] = await Promise.all([page.waitForEvent('download'), card(page, 'kiad', (d) => d.zip().then((m) => m.files.length))]);
+  const z = fs.readFileSync(await dl.path());
+  check(z.includes('vrg-kamera-export') && z.includes('"gps": false') && !z.includes('"lat"') && z.includes('"sha256"'), `kiadás: ZIP ${(z.length / 1024).toFixed(0)} kB, manifest with SHA-256, no coordinates`);
+});
+T('jegyzet', async (page) => {
+  await openCard(page, 'jegyzet');
+  await until(page, () => !!window.KC.defs.get('jegyzet').rec, null, 10000);
+  const f = await card(page, 'jegyzet', async (d) => { d.note.value = 'veszély: laza bekötés'; const r = await d.save(); return r.flag; });
+  check(f && f.includes('veszély'), 'jegyzet: the watched word flags the photo');
+});
+T('lencse', async (page) => {
+  await runCard(page, 'lencse');
+  const n = await card(page, 'lencse', (d) => d.devs.length);
+  check(n >= 1, `lencse: ${n} camera(s) listed`);
+});
+T('zar', async (page) => {
+  await runCard(page, 'zar');
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
+  await page.keyboard.press('Enter');
+  const n = await until(page, () => window.KC.defs.get('zar').n, null, 5000);
+  check(n === 1, 'távkioldó: the Enter key took a photo');
+  await card(page, 'zar', (d) => d.lock(true));
+  const box = await page.locator('#lockLayer').boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.waitForTimeout(1150); await page.mouse.up();
+  check(await page.evaluate(() => document.getElementById('lockLayer').hidden), 'érintészár: locked, opened by a 1 s press');
+});
+T('tukor', async (page) => {
+  await runCard(page, 'tukor');
+  const r = await page.evaluate(() => { const f = document.getElementById('frame'); return { fill: f.classList.contains('fill'), pad: f.style.padding, mir: document.getElementById('vid').classList.contains('mirror') }; });
+  check(r.fill && r.pad === '60px' && r.mir, 'tükör: the front camera mirrored, with the fill light');
+});
+T('exif', async (page) => {
+  await openCard(page, 'exif');
+  const jpg = Buffer.from((await page.evaluate(() => window.KC.grab(320).toDataURL('image/jpeg', 0.8))).split(',')[1], 'base64');
+  await page.setInputFiles('[data-card="exif"] .ctl input[type=file]', { name: 'telefon.jpg', mimeType: 'image/jpeg', buffer: exifJpeg(jpg) });
+  const r = await until(page, () => { const x = window.KC.defs.get('exif').res; return x && { gps: x.ex.gps, lat: x.ex.tags.lat, lon: x.ex.tags.lon, make: x.ex.tags.make, gps2: x.ex2.gps, exif2: x.ex2.exif }; }, null, 10000);
+  check(r.gps && Math.abs(r.lat - 47.4979) < 1e-4 && Math.abs(r.lon - 19.0402) < 1e-4 && r.make === 'VRGTest', `EXIF: read Make and GPS (${r.lat && r.lat.toFixed(4)}, ${r.lon && r.lon.toFixed(4)})`);
+  check(!r.gps2 && !r.exif2, 'EXIF: the cleaned copy has none');
+});
+T('app', async (page) => {
+  await openCard(page, 'app');
+  const jpg = Buffer.from((await page.evaluate(() => window.KC.grab(320).toDataURL('image/jpeg', 0.8))).split(',')[1], 'base64');
+  await page.setInputFiles('[data-card="app"] .ctl input[type=file]', { name: 'kamera-app.jpg', mimeType: 'image/jpeg', buffer: exifJpeg(jpg) });
+  const r = await until(page, () => window.KC.photos((p) => p.card === 'app').then((x) => x.length && { n: x.length, gps: x[x.length - 1].exifGps }), null, 10000);
+  check(r.n >= 1 && r.gps === true, 'kamera-app: the picked photo imported, its GPS noted');
+});
+T('hash', async (page) => {
+  await openCard(page, 'hash');
+  const r = await card(page, 'hash', async (d) => { const m = await d.make(); const v = await d.verify(); return { n: m.files.length, v }; });
+  check(r.n >= 3 && r.v.ok === r.n && r.v.bad === 0, `SHA-256 jegyzék: ${r.n} files, all verified`);
+});
+T('kivag', async (page, base, t) => {
+  if (!needs(t, 'kamera/vendor/models/magic_touch.tflite', 'kivágás')) return;
+  await runCard(page, 'kivag');
+  const r = await card(page, 'kivag', async (d) => { await d.pointer('down', 0.78, 0.2); if (!d.seg) return { frac: 0 }; const rec = await d.save(); return { frac: d.seg.frac, png: rec && rec.png, w: rec && rec.w }; });
+  check(r.frac > 0.01 && r.png, `kivágás: the plate's outline (${(r.frac * 100).toFixed(1)}% of the picture) cut out as PNG (${r.w} px)`);
+  await shot(page, '15-kivag');
+});
+T('emberek', async (page, base, t) => {
+  if (!needs(t, 'kamera/vendor/models/selfie_segmenter.tflite', 'ember-elmosás')) return;
+  await runCard(page, 'emberek');
+  await page.waitForTimeout(800);
+  await card(page, 'emberek', (d) => d.shoot().then(() => 0));
+  check(/Másolat mentve/.test(await outText(page, 'emberek')), 'ember-elmosás: the segmenter runs, the copy is saved');
+});
+T('alair', async (page) => {
+  await openCard(page, 'alair');
+  const pad = page.locator('[data-card="alair"] .view canvas');
+  await pad.scrollIntoViewIfNeeded(); await page.waitForTimeout(200);
+  const b = await pad.boundingBox();
+  await page.mouse.move(b.x + 20, b.y + b.height * 0.6); await page.mouse.down(); await page.mouse.move(b.x + b.width * 0.4, b.y + b.height * 0.3, { steps: 8 }); await page.mouse.move(b.x + b.width * 0.8, b.y + b.height * 0.7, { steps: 8 }); await page.mouse.up();
+  const n = await card(page, 'alair', (d) => d.save().then((s) => s && s.png.length));
+  check(n > 1000, 'aláírás: drawn and saved (it ends the photo report)');
+});
+T('diktal', async (page) => {
+  await openCard(page, 'diktal');
+  await card(page, 'diktal', (d) => d.rec());
+  await page.waitForTimeout(1100);
+  const r = await card(page, 'diktal', (d) => d.end().then((x) => x && { ms: x.voiceMs, size: x.voice.size }));
+  check(r && r.size > 0, `hangjegyzet: ${r && (r.ms / 1000).toFixed(1)} s on the latest photo`);
+});
+T('kar', async (page, base, t) => {
+  if (!needs(t, 'kamera/vendor/models/pose_landmarker_lite.task', 'kar')) return;
+  await runCard(page, 'kar');
+  await waitOut(page, 'kar', /ember/i, 30000);
+  check(true, 'kar: the pose model runs (no one in the scene)');
+});
+T('kesztyu', async (page, base, t) => {
+  if (!t.has('kezjel/mp/mp.json')) return skip('kesztyűteszt: no kezjel/mp');
+  await runCard(page, 'kesztyu');
+  await card(page, 'kesztyu', (d) => { d.secs = 1; d.measure('csupasz'); });
+  const r = await until(page, () => window.KC.defs.get('kesztyu').res.csupasz, null, 8000);
+  check(r.n > 3 && r.rate === 0, `kesztyűteszt: ${r.n} frames measured, no hand in the scene (0%)`);
+});
+T('idozito', async (page) => {
+  await runCard(page, 'idozito');
+  await card(page, 'idozito', (d) => { d.dly.value = '1'; d.self(); });
+  const n = await until(page, () => window.KC.photos((p) => p.cap === 'önkioldó').then((r) => r.length), null, 5000);
+  check(n === 1, 'önkioldó: a photo after the countdown');
+});
+T('kockak', async (page) => {
+  await runCard(page, 'kockak');
+  const r = await card(page, 'kockak', (d) => { d.dur.value = '1'; return d.live().then((x) => x.map((p) => p.sharp)); });
+  check(r.length === 3 && r[0] >= r[2], `éles kockák: the 3 sharpest frames kept (${r.join(', ')})`);
+});
+T('duplak', async (page) => {
+  await openCard(page, 'duplak');
+  const r = await card(page, 'duplak', (d) => d.find());
+  check(r.groups >= 1 && r.extra >= 1, `ismétlődők: ${r.groups} groups, ${r.extra} to drop`);
+});
+T('arc3d', async (page, base, t) => {
+  if (!t.has('kezjel/mp/mp.json')) return skip('archáló: no kezjel/mp');
+  await runCard(page, 'arc3d');
+  await waitOut(page, 'arc3d', /arcok/, 30000);
+  check(true, 'archáló: the face mesh model runs on the front camera');
+});
+T('kettos', async (page) => {
+  await openCard(page, 'kettos');
+  const r = await card(page, 'kettos', (d) => d.test());
+  check(r && r.live >= 1 && /egyszerre élő/.test(await outText(page, 'kettos')), `két kamera: ${r.live} / 2 live (fake device: ${r.same ? 'the same camera twice' : 'two'})`);
+  await card(page, 'kettos', (d) => d.halt());
+});
+T('kezjel', async (page, base, t) => {
+  await openCard(page, 'kezjel');
+  const href = await page.getAttribute('[data-card="kezjel"] a[href*="teszter"]', 'href');
+  check(href === '../kezjel/teszter.html', 'Kézjel: the link to the Kézjel tester');
+  if (t.has('kezjel/mp/mp.json')) { await page.click('[data-card="kezjel"] .ctl button'); await waitOut(page, 'kezjel', /kész|Hiba|bad/, 60000); check(/kész/.test(await outText(page, 'kezjel')), 'Kézjel: the hub loads the same hand tracker'); }
+});
+
 async function kezjelSmoke(browser, base) {
   const ctx = await browser.newContext({ viewport: { width: 412, height: 860 }, permissions: ['camera', 'microphone'] });
   const page = await ctx.newPage();
@@ -325,12 +686,13 @@ async function main() {
   // 2. the hub on that camera
   const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${clip}`] });
   const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true,
-    permissions: ['camera', 'microphone', 'geolocation'], geolocation: { latitude: 47.4979, longitude: 19.0402, accuracy: 12 }, locale: 'hu-HU' });
+    // the motion sensors too: new Chromium asks for them (DeviceOrientationEvent.requestPermission), as iOS does
+    permissions: ['camera', 'microphone', 'geolocation', 'accelerometer', 'gyroscope', 'magnetometer'], geolocation: { latitude: 47.4979, longitude: 19.0402, accuracy: 12 }, locale: 'hu-HU' });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   // MediaPipe's WASM prints its INFO / warning lines through console.error: only real errors count
-  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|favicon|^INFO:|^W\d{4} |XNNPACK|OpenGL error checking is disabled/.test(m.text())) errors.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|favicon|^INFO:|^W\d{4} |XNNPACK|OpenGL error checking is disabled|Estimating resolution as/.test(m.text())) errors.push(m.text()); });
   await page.goto(base + 'kamera/teszter.html');
   await page.waitForSelector('.kc');
   const tctx = { base, EAN, QR_TEXT, has: (rel) => has(base, rel) };

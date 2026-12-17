@@ -5,7 +5,8 @@
 // A card:  { title, what, cam (false = no camera; 'user' / 'environment' = that camera; else the current one),
 //            ui(body)  once, when it is first opened: its controls (this.ctl) and result area (this.out) exist,
 //            start(ctx) / stop() / frame(ctx) every frame / draw(g, ctx) the overlay / pointer(type, u, v, e) on the stage,
-//            shot: true = the stage's ◉ button calls shoot(ctx) }
+//            shoot(ctx) = the stage's ◉ button, orient: true = asks for the motion sensors in the starting tap,
+//            camOpts() = extra camera wishes (audio, size) }
 // ctx:     { t, src (video or frozen frame), vw, vh, W, H (canvas px), d (device px per CSS px), g, map(u, v) → [x, y] in
 //            canvas px, len(n) CSS px → canvas px, mirror }.  u, v are 0…1 of the camera picture, as the sensor sees it.
 // Nothing here sends a picture anywhere: photos live in this phone's IndexedDB ('vrg-kamera') until the user exports them.
@@ -199,10 +200,12 @@
 
   // ---------------- sensors: orientation, location ----------------
   const orient = KC.orient = { on: false, last: null, err: null };
-  orient.start = async () => {
+  // iOS Safari and new Chrome ask for the motion sensors (requestPermission), only inside a tap: KC.run calls this
+  // first thing for cards with orient: true, before the camera prompt; one promise, so later calls wait for that one
+  orient.start = () => orient.p || (orient.p = (async () => {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
       const p = await DeviceOrientationEvent.requestPermission();
-      if (p !== 'granted') throw new Error('A mozgásérzékelő engedélye kell (iPhone: Beállítások).');
+      if (p !== 'granted') throw new Error('A mozgásérzékelő engedélye kell: a böngésző kérdezi (iPhone: Beállítások → Safari → Mozgás és tájolás).');
     }
     if (orient.on) return;
     orient.on = true;
@@ -211,7 +214,7 @@
       if (e.beta == null && e.alpha == null) return;
       orient.last = { alpha: e.alpha, beta: e.beta, gamma: e.gamma, absolute: abs || !!e.absolute, compass: e.webkitCompassHeading, t: performance.now() };
     });
-  };
+  })().catch((e) => { orient.p = null; throw e; }));
   /** roll: the horizon's tilt on the screen (0 = level); pitch: the rear camera's elevation (0 = level, + up);
    *  heading: where the rear camera looks, degrees from north (null without a compass). W3C Z-X'-Y'' angles. */
   orient.angles = () => {
@@ -371,16 +374,21 @@
       const r = await codes.native.detect(canvas);
       return r.map((c) => ({ text: c.rawValue, format: c.format, pts: (c.cornerPoints || []).map((p) => [p.x, p.y]), engine: 'BarcodeDetector' }));
     }
-    const Z = window.ZXing;
+    // ZXing gives one code per pass and tries the 1D formats first: a 2D pass and a 1D pass find a QR next to a bar code
+    const Z = window.ZXing, F = Z.BarcodeFormat;
     if (!codes.zr) {
-      codes.zr = new Z.MultiFormatReader();
-      const hints = new Map(); hints.set(Z.DecodeHintType.TRY_HARDER, true); codes.zr.setHints(hints);
+      const reader = (formats) => { const r = new Z.MultiFormatReader(), hints = new Map(); hints.set(Z.DecodeHintType.TRY_HARDER, true); hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, formats); r.setHints(hints); return r; };
+      codes.zr = [reader([F.QR_CODE, F.DATA_MATRIX, F.AZTEC, F.PDF_417]), reader([F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39, F.CODE_93, F.ITF, F.CODABAR])];
     }
-    try {
-      const bmp = new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(canvas)));
-      const r = codes.zr.decode(bmp);
-      return [{ text: r.getText(), format: String(Z.BarcodeFormat[r.getBarcodeFormat()] || r.getBarcodeFormat()).toLowerCase(), pts: (r.getResultPoints() || []).map((p) => [p.getX(), p.getY()]), engine: 'ZXing' }];
-    } catch (e) { return []; } finally { codes.zr.reset(); }
+    const out = [], bmp = new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(canvas)));
+    for (const zr of codes.zr) {
+      try {
+        const r = zr.decodeWithState(bmp);   // decode() would drop the format hints (ZXing resets them)
+        if (out.some((o) => o.text === r.getText())) continue;
+        out.push({ text: r.getText(), format: String(F[r.getBarcodeFormat()] || r.getBarcodeFormat()).toLowerCase(), pts: (r.getResultPoints() || []).map((p) => [p.getX(), p.getY()]), engine: 'ZXing' });
+      } catch (e) { /* none of this kind */ } finally { zr.reset(); }
+    }
+    return out;
   };
   /** EAN-13 / EAN-8 / UPC-A / GTIN-14 check digit. */
   KC.gtinOk = (s) => {
@@ -522,6 +530,7 @@
     if (a0 && a0.id === id) { KC.stopCard(); return; }
     if (a0) KC.stopCard();
     const def = KC.defs.get(id); toggleOpen(id, true);
+    if (def.orient) KC.orient.start().catch(() => {});   // still inside the tap: the sensor prompt comes before the camera's
     const a = KC.active = { id, def, t0: performance.now(), err: null };
     runUi(); KC.status('indul…'); $('err').textContent = '';
     try {

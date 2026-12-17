@@ -16,7 +16,8 @@ const F = doc.features;
 const cards = new Set();
 for (const f of fs.readdirSync(WEB)) {
   if (!/\.js$/.test(f)) continue;
-  for (const m of fs.readFileSync(path.join(WEB, f), 'utf8').matchAll(/KC\.card\('([\w-]+)'/g)) cards.add(m[1]);
+  // a card is KC.card('<id>', …), or made by a card maker such as shotList('<id>', …) in cards-top.js
+  for (const m of fs.readFileSync(path.join(WEB, f), 'utf8').matchAll(/(?:KC\.card|shotList)\('([\w-]+)'/g)) cards.add(m[1]);
 }
 const problems = [];
 const seen = new Set();

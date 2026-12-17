@@ -1,4 +1,4 @@
-﻿// VRG Kamera teszter · cards: the Onyx top 10 (purpose capture, shot list, DSO pack, type plate OCR, privacy, time and
+// VRG Kamera teszter · cards: the Onyx top 10 (purpose capture, shot list, DSO pack, type plate OCR, privacy, time and
 // place, before / after, walls before closing, report, markup) and the helpers other cards reuse: purposes, shot lists,
 // the photo editor (marks over the untouched original, pixel blur), the EXIF reader, stamped copies and the report.
 (function () {
@@ -308,7 +308,7 @@
 
   // ---------------- 6 · Idő és hely: in the data; a stamp only on the exported copy ----------------
   KC.card('hely', {
-    title: 'Idő és hely, bélyeg csak a másolaton', idle: 'hely keresése…',
+    orient: true, title: 'Idő és hely, bélyeg csak a másolaton', idle: 'hely keresése…',
     what: 'Az idő és a GPS-hely a fotó adataiba kerül (nem a képbe). A ◉ után két kép: az eredeti tiszta marad, a kiadott másolat alján bélyeg (dátum, idő, koordináta ± pontosság, cél). A hely engedélyt kér.',
     async start() {
       this.pos = null; KC.orient.start().catch(() => {});
@@ -384,7 +384,7 @@
 
   // ---------------- 8 · Falak zárás előtt; Fotópont (four directions from one point) ----------------
   KC.card('zaras', {
-    title: 'Falak zárás előtt · Fotópont', cam: 'environment', idle: '◉ a kijelölt falra',
+    orient: true, title: 'Falak zárás előtt · Fotópont', cam: 'environment', idle: '◉ a kijelölt falra',
     what: 'Helyiségenként minden fal és a mennyezet, vakolás / gipszkarton előtt: a dobozok és kábelek helye később is megtalálható. Minden fotóhoz irány és dőlés kerül; a következő falhoz az irányváltást mutatja. Fotópont módban egy pontból négy irány, 90°-onként.',
     ui(ctl) {
       this.mode = 'zaras'; this.room = 'Konyha'; this.cur = 0;
