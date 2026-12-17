@@ -158,6 +158,11 @@ T('hub', async (page) => {
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   check(bg === 'rgb(22, 22, 22)', 'Grafit background ' + bg);
   await shot(page, '01-hub');
+  await page.click('#fSeg [data-f="nat"]'); await page.waitForTimeout(1200);
+  const vis = await page.evaluate(() => { const s = document.getElementById('secPart').getBoundingClientRect(); return s.top >= 0 && s.top < innerHeight - 80; });
+  check(vis, 'hub: "Natív" jumps to the partly / native list');
+  await shot(page, '01b-nativ');
+  await page.evaluate(() => { document.getElementById('scroll').scrollTop = 0; });
 });
 T('foto', async (page) => {
   await runCard(page, 'foto');
@@ -658,6 +663,7 @@ async function kezjelSmoke(browser, base) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base + 'kezjel/teszter.html');
+  check(await page.$('#bar a[href="../kamera/teszter.html"]') !== null, 'Kézjel tester: links to the Kamera teszter');
   await page.click('[data-go="camera"]');
   if (!has(base, 'kezjel/mp/mp.json')) skip('Kézjel smoke: no kezjel/mp (run Mobile/gesture/fetch-mp.js)');
   else {

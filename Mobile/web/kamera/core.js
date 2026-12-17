@@ -596,7 +596,10 @@
       el.hidden = !ok;
     });
   }
-  $('fSeg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; filt = b.dataset.f; $('fSeg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); applyFilter(); });
+  $('fSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.f === 'nat') { $('secPart').scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }   // a jump, not a filter
+    filt = b.dataset.f; $('fSeg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); applyFilter(); });
   $('q').addEventListener('input', applyFilter);
   // the verdicts: a small file the Founder can send back (format vrg-kamera-results v1)
   function resUi() {
