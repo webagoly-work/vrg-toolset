@@ -660,6 +660,30 @@ T('kezjel', async (page, base, t) => {
   if (t.has('kezjel/mp/mp.json')) { await page.click('[data-card="kezjel"] .ctl button'); await waitOut(page, 'kezjel', /kész|Hiba|bad/, 60000); check(/kész/.test(await outText(page, 'kezjel')), 'Kézjel: the hub loads the same hand tracker'); }
 });
 
+/** Offline, for real: the test server is shut down, the hub reloads from its service worker, and cards whose engines
+ *  were used once (the code reader, OCR, the hand tracker) run from the cache. */
+async function offlineCheck(page) {
+  const ctl = await page.evaluate(() => navigator.serviceWorker.ready.then(() => !!navigator.serviceWorker.controller));
+  await new Promise((r) => { server.close(r); server.closeAllConnections(); });
+  await page.reload();
+  await page.waitForSelector('.kc', { timeout: 20000 });
+  const n = await page.$$eval('.kc', (els) => els.length), want = await page.evaluate(() => window.KC.defs.size);
+  check(ctl && n === want && n > 60, `offline: the hub opens with the server gone (${n} cards from the service worker)`);
+  await runCard(page, 'kod');
+  check(await until(page, () => window.KC.defs.get('kod').seen.size >= 2, null, 20000).then(() => true, () => false), 'offline: the code reader (ZXing) runs from the cache');
+  await page.evaluate(() => window.KC.stopCard());
+  if (has(null, OCR)) {
+    await runCard(page, 'tabla');
+    const txt = await card(page, 'tabla', (d) => { d.rect = [0.58, 0.04, 0.97, 0.38]; return d.read().then(() => d.out.textContent); }).catch((e) => 'ERR ' + e.message);
+    check(/230V/.test(txt), 'offline: OCR (Tesseract, Hungarian + English) runs from the cache (' + txt.replace(/\s+/g, ' ').slice(0, 50) + ')');
+    await page.evaluate(() => window.KC.stopCard());
+  }
+  if (has(null, 'kezjel/mp/mp.json')) {
+    const ok = await page.evaluate(() => window.KC.hands.load('hl').then(() => true, (e) => 'ERR ' + e.message));
+    check(ok === true, 'offline: the Kézjel hand tracker loads from the cache' + (ok === true ? '' : ` (${ok})`));
+  }
+}
+
 async function kezjelSmoke(browser, base) {
   const ctx = await browser.newContext({ viewport: { width: 412, height: 860 }, permissions: ['camera', 'microphone'] });
   const page = await ctx.newPage();
@@ -712,8 +736,11 @@ async function main() {
   }
   check(!errors.length, 'hub: no console errors' + (errors.length ? ': ' + [...new Set(errors)].slice(0, 6).join(' | ') : ''));
   await kezjelSmoke(browser, base);
+  if (!ONLY || ONLY.split(',').includes('offline-real')) {
+    try { await offlineCheck(page); } catch (e) { check(false, 'offline: ' + String(e.message || e).split('\n')[0]); }
+  }
   await browser.close();
-  server.close();
+  if (server.listening) server.close();
   fs.rmSync(tmp, { recursive: true, force: true });
   console.log(fails ? `kamera: ${fails} failed, ${skips} skipped` : `kamera: all passed${skips ? `, ${skips} skipped` : ''}`);
   process.exit(fails ? 1 : 0);
