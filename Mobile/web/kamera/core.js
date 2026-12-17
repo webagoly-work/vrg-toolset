@@ -179,7 +179,7 @@
     const ctx = KC.ctx(now);
     ctx.g.clearRect(0, 0, ctx.W, ctx.H);
     if (KC.grid) drawGrid(ctx);
-    if (a && !a.err) {
+    if (a && a.ready && !a.err) {
       try { if (a.def.frame) a.def.frame(ctx); if (a.def.draw) a.def.draw(ctx.g, ctx); } catch (e) { cardErr(a, e); }
     }
     if (now - fpsAt > 500) { fpsAt = now; $('fpsBox').textContent = cam.stream ? `${Math.round(fps)} fps · ${ctx.vw}×${ctx.vh}${KC.frozen ? ' · kimerevítve' : ''}` : ''; }
@@ -303,16 +303,20 @@
     } catch (e) { return false; }
   })();
   const tasks = new Map();
+  // the int8 classifier fails at run time on the GPU path ("Unsupported input tensor type"), and the interactive
+  // segmenter's mask is read on the CPU anyway: these two always run on the CPU
+  const CPU_ONLY = new Set(['ic', 'iseg']);
   KC.mp = {
     MODELS,
     /** a tasks-vision task by class name and model id, made once per (class, model, mode); GPU, else the CPU */
     task: (cls, id, opts, delegate) => {
+      delegate = delegate || (CPU_ONLY.has(id) ? 'CPU' : 'GPU');
       const key = cls + '|' + id + '|' + JSON.stringify(opts || {});
       if (!tasks.has(key)) tasks.set(key, (async () => {
         const H = window.KezjelHands; if (!H) throw new Error('A Kézjel kézkövető (../kezjel/hands.js) nem töltődött be.');
         await Promise.all([H.local, KC.vendor]);
         const url = H.MODEL[id] || MODELS[id];
-        const made = await H.task(cls, Object.assign({ baseOptions: { modelAssetPath: url } }, opts || {}), delegate || 'GPU');
+        const made = await H.task(cls, Object.assign({ baseOptions: { modelAssetPath: url } }, opts || {}), delegate);
         return made.inst;
       })().catch((e) => { tasks.delete(key); throw e; }));
       return tasks.get(key);
@@ -529,6 +533,7 @@
       if (KC.active !== a) return;
       if (def.start) await def.start(KC.ctx());
       if (KC.active !== a) return;
+      a.ready = true;   // frame / draw run only from here: a card's start() may still be loading a model
       KC.status(def.idle || 'fut'); runUi(); loopOn();
     } catch (e) {
       if (KC.active === a) {

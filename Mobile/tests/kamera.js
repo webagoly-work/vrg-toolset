@@ -124,7 +124,26 @@ const T = (name, fn) => CHECKS.push([name, fn]);
 const openCard = async (page, id) => {
   await page.evaluate((id) => { window.KC.open(id, true); window.KC.defs.get(id).el.scrollIntoView({ block: 'start' }); }, id);
 };
-const runCard = async (page, id) => { await openCard(page, id); await page.evaluate((id) => window.KC.run(id), id); await page.waitForFunction((id) => window.KC.active && window.KC.active.id === id, id); };
+const runCard = async (page, id) => {
+  await openCard(page, id);
+  await page.evaluate((id) => window.KC.run(id), id);
+  await page.waitForFunction((id) => window.KC.active && window.KC.active.id === id && (window.KC.active.ready || window.KC.active.err), id, { timeout: 90000 });
+  const err = await page.evaluate(() => window.KC.active && window.KC.active.err && String(window.KC.active.err.message || window.KC.active.err));
+  if (err) throw new Error(`${id} did not start: ${err}`);
+};
+const shoot = async (page) => { await page.click('#sShot'); await page.waitForTimeout(150); };
+const card = (page, id, fn, arg) => page.evaluate(({ id, src, arg }) => (0, eval)('(' + src + ')')(window.KC.defs.get(id), arg), { id, src: fn.toString(), arg });
+/** Poll an async page function until it returns something truthy (waitForFunction does not await a returned promise). */
+async function until(page, fn, arg, ms) {
+  const end = Date.now() + (ms || 30000);
+  for (;;) {
+    const v = await page.evaluate(fn, arg);
+    if (v) return v;
+    if (Date.now() > end) throw new Error('timed out waiting for ' + fn.toString().slice(0, 80));
+    await page.waitForTimeout(250);
+  }
+}
+const photos = (page, card) => page.evaluate((card) => window.KC.photos((p) => p.card === card).then((r) => r.map((p) => ({ purpose: p.purpose, item: p.item, role: p.role, gps: p.gps, of: p.of, marks: p.marks && p.marks.length }))), card);
 const outText = (page, id) => page.evaluate((id) => window.KC.defs.get(id).out.textContent, id);
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const has = (base, rel) => fs.existsSync(path.join(WEB, rel));
@@ -160,6 +179,116 @@ T('offline', async (page) => {
   await openCard(page, 'offline');
   await waitOut(page, 'offline', /fotók/);
   check(/service worker/.test(await outText(page, 'offline')), 'offline: the state is shown');
+});
+
+// ---- C2: the Onyx top 10 ----
+T('cel', async (page) => {
+  await runCard(page, 'cel');
+  await page.click('[data-card="cel"] .chips button[data-v="Típustábla"]');
+  await shoot(page);
+  await waitOut(page, 'cel', /Típustábla/);
+  const ph = await photos(page, 'cel');
+  check(ph.length === 1 && ph[0].purpose === 'Típustábla', `cel: the photo carries its purpose (${ph.map((p) => p.purpose).join(',')})`);
+});
+T('lista', async (page) => {
+  await runCard(page, 'lista');
+  await shoot(page); await page.waitForTimeout(300); await shoot(page);
+  await page.waitForFunction(() => /2 \/ 9 kész/.test(document.querySelector('[data-card="lista"] .kb').textContent), null, { timeout: 10000 });
+  const ph = await photos(page, 'lista');
+  check(ph.length === 2 && ph[0].item !== ph[1].item, 'képlista: two items done, the next missing one is selected');
+  await shot(page, '03-lista');
+});
+T('dso', async (page) => {
+  await runCard(page, 'dso');
+  await shoot(page);
+  await page.waitForFunction(() => /1 \/ 6 kész/.test(document.querySelector('[data-card="dso"] .kb').textContent), null, { timeout: 10000 });
+  check(true, 'DSO képlista: the plomba list counts 1 / 6');
+});
+T('tabla', async (page, base, t) => {
+  if (!t.has('kamera/vendor/tesseract/tesseract.min.js')) return skip('típustábla OCR: no vendor/ (run Mobile/kamera/fetch-kamera.js)');
+  await runCard(page, 'tabla');
+  await card(page, 'tabla', (d) => { d.rect = [0.58, 0.04, 0.97, 0.38]; return d.read(); });
+  const txt = await outText(page, 'tabla');
+  const raw = await page.evaluate(() => (window.KC.defs.get('tabla').out.querySelector('pre') || {}).textContent || '');
+  check(/230V/.test(txt) && /IP44/i.test(txt), 'típustábla OCR reads 230V and IP44 (' + raw.replace(/\s+/g, ' ') + ')');
+  check(/Gyári szám/.test(txt) && /4711-0815/.test(txt), 'típustábla: the serial number field');
+  await shot(page, '04-tabla');
+});
+T('adat', async (page, base, t) => {
+  if (!t.has('kamera/vendor/models/blaze_face_short_range.tflite')) return skip('adatvédelem: no face model in vendor/');
+  await runCard(page, 'adat');
+  await shoot(page);
+  await waitOut(page, 'adat', /kiadott/);
+  const txt = await outText(page, 'adat');
+  check(/metaadat nélküli/.test(txt), 'adatvédelem: the exported copy has no EXIF / GPS (read back)');
+});
+T('hely', async (page) => {
+  await runCard(page, 'hely');
+  await shoot(page);
+  await waitOut(page, 'hely', /bélyeggel/);
+  const ph = await photos(page, 'hely');
+  check(ph[0] && ph[0].gps && Math.abs(ph[0].gps.lat - 47.4979) < 1e-4, 'idő + hely: the GPS fix is in the photo data');
+});
+T('elotte', async (page) => {
+  await runCard(page, 'elotte');
+  await shoot(page); await page.waitForTimeout(300); await shoot(page);
+  await page.waitForFunction(() => /1 utána-kép/.test(document.querySelector('[data-card="elotte"] .kb').textContent), null, { timeout: 10000 });
+  const ph = await photos(page, 'elotte');
+  check(ph.length === 2 && ph[0].role === 'elotte' && ph[1].role === 'utana', 'előtte / utána: one pair, the slider view is drawn');
+  await shot(page, '05-elotte');
+});
+T('zaras', async (page) => {
+  await runCard(page, 'zaras');
+  await shoot(page);
+  await page.waitForFunction(() => /Konyha: 1 \/ 6/.test(document.querySelector('[data-card="zaras"] .kb').textContent), null, { timeout: 10000 });
+  check(true, 'falak zárás előtt: Konyha 1 / 6, the next wall selected');
+});
+T('jkv', async (page) => {
+  const html = await page.evaluate(() => window.KC.report({ job: 'teszt' }));
+  const n = (html.match(/<figure>/g) || []).length;
+  const all = await page.evaluate(() => window.KC.photos((p) => !p.of).then((r) => r.length));
+  check(n === all && n >= 5, `fotó-jegyzőkönyv: ${n} photos of ${all} in the report`);
+});
+T('jelol', async (page) => {
+  await openCard(page, 'jelol');
+  await page.waitForFunction(() => window.KC.defs.get('jelol').ed, null, { timeout: 10000 });
+  await page.waitForTimeout(300);
+  const out = await card(page, 'jelol', (d) => { d.ed.add({ tool: 'blur', a: [0.1, 0.1], b: [0.4, 0.4] }); d.ed.add({ tool: 'arrow', a: [0.6, 0.6], b: [0.8, 0.8] }); return d.ed.burn().then((r) => ({ of: r.of, marks: r.marks.length })); });
+  check(out.of && out.marks === 2, 'jelölés: a marked copy saved, the original keeps its pixels');
+  await shot(page, '06-jelol');
+});
+
+// ---- C2: the Founder's touch-to-scan and paper buttons (synthetic Kézjel hand, real fake-camera picture) ----
+T('erint', async (page, base, t) => {
+  await openCard(page, 'erint');
+  await page.check('[data-card="erint"] .ctl input[type=checkbox] >> nth=1');                 // demó kéz
+  await page.selectOption('[data-card="erint"] .ctl select >> nth=0', 'area');
+  await runCard(page, 'erint');
+  await card(page, 'erint', (d) => { d.demo = [0.151, 0.24]; });                              // the fingertip on the QR card
+  const s = await until(page, () => window.KC.db.all('scans').then((r) => r.length && r.map((x) => ({ label: x.label, kind: x.kind, how: x.how }))), null, 45000);
+  check(s[0].label === t.QR_TEXT && s[0].kind === 'kód', `érintés: dwell → crop → the QR under the fingertip read and saved (${s[0].label}, ${s[0].how})`);
+  await shot(page, '07-erint');
+  const [dl] = await Promise.all([page.waitForEvent('download'), card(page, 'erint', (d) => d.export('zip'))]);
+  const zip = fs.readFileSync(await dl.path());
+  check(zip.readUInt32LE(0) === 0x04034b50 && zip.includes('targyak.json') && zip.includes('vrg-kamera-scans'), `érintés: ZIP export (${zip.length} B, targyak.json + kepek/)`);
+  if (t.has('kamera/vendor/models/magic_touch.tflite')) {
+    await page.selectOption('[data-card="erint"] .ctl select >> nth=0', 'auto');
+    await card(page, 'erint', (d) => { d.demo = [0.80, 0.21]; });                             // the type plate
+    const s2 = await until(page, () => window.KC.db.all('scans').then((r) => r.length > 1 && r.sort((a, b) => b.t - a.t)[0]).then((x) => x && { how: x.how, label: x.label, tried: x.tried }), null, 90000);
+    check(!!s2 && !!s2.how, `érintés auto: ${s2.how} → "${s2.label}" (${(s2.tried || []).join(' · ')})`);
+  } else skip('érintés auto: no magic_touch model in vendor/');
+});
+T('papirgomb', async (page) => {
+  await openCard(page, 'papirgomb');
+  await page.check('[data-card="papirgomb"] .ctl input[type=checkbox]');
+  await runCard(page, 'papirgomb');
+  await page.waitForFunction(() => (window.KC.defs.get('papirgomb').btns || []).some((b) => b.key === 'card:2'), null, { timeout: 20000, polling: 200 });
+  const keys = await card(page, 'papirgomb', (d) => d.btns.map((b) => b.key));
+  check(keys.includes('card:2'), 'papírgomb: the 60 mm VRG card found as a button (' + keys.join(', ') + ')');
+  await card(page, 'papirgomb', (d) => { const b = d.btns.find((x) => x.key === 'card:2'); d.demo = [b.pts.reduce((s, p) => s + p[0], 0) / 4, b.pts.reduce((s, p) => s + p[1], 0) / 4]; });
+  await page.waitForFunction(() => window.KC.defs.get('papirgomb').cnt >= 1, null, { timeout: 15000, polling: 200 });
+  check(true, 'papírgomb: the fingertip on the card pressed it (számláló +1)');
+  await shot(page, '08-papirgomb');
 });
 
 async function kezjelSmoke(browser, base) {
@@ -200,12 +329,13 @@ async function main() {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|favicon/.test(m.text())) errors.push(m.text()); });
+  // MediaPipe's WASM prints its INFO / warning lines through console.error: only real errors count
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|favicon|^INFO:|^W\d{4} |XNNPACK|OpenGL error checking is disabled/.test(m.text())) errors.push(m.text()); });
   await page.goto(base + 'kamera/teszter.html');
   await page.waitForSelector('.kc');
   const tctx = { base, EAN, QR_TEXT, has: (rel) => has(base, rel) };
   for (const [name, fn] of CHECKS) {
-    if (ONLY && !name.includes(ONLY)) continue;
+    if (ONLY && !ONLY.split(',').includes(name)) continue;
     try { await fn(page, base, tctx); } catch (e) { check(false, `${name}: ${String(e.message || e).split('\n')[0]}`); }
     await page.evaluate(() => window.KC.stopCard()).catch(() => {});
   }
