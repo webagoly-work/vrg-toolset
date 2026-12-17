@@ -192,5 +192,6 @@ megy át.
   szoba-helyi mm-ben, a `baseline/geom.js`-re építve; jelenet-ellenőrzés; lapok közti tárgy-azonosság) és `lint.js`
   (rajz-lint, a `baseline/labels.js` szövegszélességére építve), `node --test tools/rajzmotor/rajzmotor.test.js`
   (11 teszt, kitalált szobával). A nap valódi lapjain helyben kipróbálva a lint ugyanazt találta, mint a kézi
-  áttekintés: a látvány-alaprajz „M 1:100” felirata A4-en mérve 1:52; a látványlapok egy HTML-be fűzve 160+
-  `id`-ütközést adnak; a műszaki és az egyvonalas lapokon 20, illetve 201 felirat 2,5 mm alatti.
+  áttekintés: a látvány-alaprajz „M 1:100” felirata A4-en mérve 1:52; a látványlapok egy HTML-be fűzve 168
+  `id`-ütközést adnak; a 3 műszaki lapon 130, az egyvonalason 201 felirat 2,5 mm alatti (teljes lapszélességre
+  nyomtatva); egy felirat lelóg a hangulatlapról.

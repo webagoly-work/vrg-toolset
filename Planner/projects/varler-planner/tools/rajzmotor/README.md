@@ -24,5 +24,6 @@ A `<style>`-ból csak az egyszerű `text{…}` és `.osztály{…}` szabályokat
 betáplálás, kötés kontra keresztezés) nem lát: arra az ellenőrzőlista való (`skills-draft/villamos-rajz/SKILL.md`).
 
 **A 2026-12-17-i lapokon kipróbálva (helyben, a kimenet nem került gitbe):** a látványterv alaprajzán a „M 1:100”
-felirat mért léptéke A4-en 1:52; a 7 látványlap egy HTML-be fűzve 160+ `id`-ütközést ad; a műszaki és az
-egyvonalas lapokon 20, illetve 201 felirat 2,5 mm alatti. Mind egyezik a kézi áttekintés leleteivel.
+felirat mért léptéke A4-en 1:52; a 7 látványlap egy HTML-be fűzve 168 `id`-ütközést ad; a 3 műszaki lapon 130, az
+egyvonalason 201 felirat 2,5 mm alatti (a lapot A4 fekvő, illetve A3 teljes szélességére nyomtatva); egy felirat
+lelóg a hangulatlapról. Ezek egyeznek a kézi áttekintés leleteivel, illetve azokon túlmennek.
