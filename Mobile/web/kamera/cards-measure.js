@@ -271,8 +271,15 @@
   KC.sunDay = (day, lat, lon) => {
     const t0 = new Date(day); t0.setHours(0, 0, 0, 0); const pts = [];
     for (let m = 0; m <= 1440; m += 10) { const t = t0.getTime() + m * 60000, s = KC.sun(t, lat, lon); pts.push(Object.assign({ t }, s)); }
-    const up = pts.filter((p) => p.el > 0), noon = pts.reduce((a, b) => (b.el > a.el ? b : a), pts[0]);
-    return { pts, rise: up[0] ? up[0].t : null, set: up.length ? up[up.length - 1].t : null, noon };
+    // rise and set where the sun's upper rim meets the horizon (-0.833°: refraction + the half disc), between grid points
+    const H0 = -0.833, noon = pts.reduce((a, b) => (b.el > a.el ? b : a), pts[0]);
+    let rise = null, set = null;
+    for (let i = 1; i < pts.length; i++) {
+      const a = pts[i - 1], b = pts[i];
+      if (rise == null && a.el < H0 && b.el >= H0) rise = a.t + (H0 - a.el) / (b.el - a.el) * (b.t - a.t);
+      if (a.el >= H0 && b.el < H0) set = a.t + (a.el - H0) / (a.el - b.el) * (b.t - a.t);
+    }
+    return { pts, rise, set, noon };
   };
   KC.card('nap', {
     orient: true, title: 'Árnyékolás: a nap útja a kamera képén', cam: 'environment', idle: 'hely és iránytű…',

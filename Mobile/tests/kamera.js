@@ -466,6 +466,9 @@ T('nap', async (page) => {
   await orient(page, 180, 100, 0);
   const el = await card(page, 'nap', (d) => d.noonEl);
   check(el > 18 && el < 67, `napút: noon elevation in Budapest ${el.toFixed(1)}°`);
+  // a fixed day against the almanac: Budapest, 2026-12-17, sunrise 07:26, sunset 15:54 CET (±3 min)
+  const rs = await page.evaluate(() => { const d = window.KC.sunDay(Date.UTC(2026, 11, 17, 12), 47.4979, 19.0402), m = (t) => Math.round(((t / 60000 + 60) % 1440 + 1440) % 1440); return [m(d.rise), m(d.set)]; });
+  check(Math.abs(rs[0] - (7 * 60 + 26)) <= 3 && Math.abs(rs[1] - (15 * 60 + 54)) <= 3, `napút: sunrise / sunset ${Math.floor(rs[0] / 60)}:${String(rs[0] % 60).padStart(2, '0')} / ${Math.floor(rs[1] / 60)}:${String(rs[1] % 60).padStart(2, '0')} CET (almanac 7:26 / 15:54)`);
   await shot(page, '13-nap');
 });
 T('atfedes', async (page) => {
