@@ -57,31 +57,13 @@
   ].forEach(([id, label, desc]) => mods.def(id, { label, desc, group: 'Felismerők' }));
   mods.def('hands2', { label: 'Két kéz', desc: 'a követő két kezet keres (két kezes Minority Report gesztusokhoz); lassabb', group: 'Követés', on: false });
   const $ = (id) => document.getElementById(id);
-  // MediaPipe: from the site's own mp/ folder when it has one (the Pages deploy puts it there, the service worker
-  // caches it: the tester then works offline), else from the CDN (a mailed copy, a local server without mp/).
-  let MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
-  const MODEL = {
-    hl: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
-    gr: 'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task',
-    face: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',
-  };
-  const mpLocal = (async () => {
-    if (typeof location === 'undefined' || !/^https?:$/.test(location.protocol)) return false;
-    try {
-      const r = await fetch('mp/mp.json', { cache: 'no-cache' });
-      const doc = r.ok ? await r.json() : null;
-      if (!doc || doc.format !== 'vrg-kezjel-mp' || doc.version !== 1 || doc.tasksVision !== '0.10.14') return false;
-      const at = (p) => new URL('mp/' + p, location.href).href;
-      MP = at('tasks-vision');
-      for (const f of doc.files) if (f.id && MODEL[f.id]) MODEL[f.id] = at(f.path);
-      return true;
-    } catch (e) { return false; }
-  })();
+  // MediaPipe and the hand trackers: hands.js (the Kézjel hand pipeline, shared with the VRG Kamera teszter), from the
+  // site's own mp/ folder when it has one (the Pages deploy puts it there, the service worker caches it: the tester then
+  // works offline), else from the CDN (a mailed copy, a local server without mp/).
+  const HP = window.KezjelHands;
   async function loadVision() {
     if (vision) return vision;
-    await mpLocal;
-    const mod = await import(`${MP}/vision_bundle.mjs`);
-    vision = { mod, files: await mod.FilesetResolver.forVisionTasks(`${MP}/wasm`) };
+    vision = await HP.vision();
     return vision;
   }
   const KEY = 'vrg.kezjel.tester.v1';
@@ -125,11 +107,8 @@
     t.loading = true; t.state = 'töltődik…'; renderTrk();
     try {
       await loadVision();
-      const Cls = t.kind === 'hl' ? vision.mod.HandLandmarker : vision.mod.GestureRecognizer;
-      const opt = (delegate) => ({ baseOptions: { modelAssetPath: MODEL[t.kind], delegate }, runningMode: 'VIDEO', numHands: mods.on('hands2') ? 2 : 1,
-        minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
-      try { t.inst = await Cls.createFromOptions(vision.files, opt(t.delegate)); }
-      catch (e) { if (t.delegate === 'GPU') { t.inst = await Cls.createFromOptions(vision.files, opt('CPU')); t.fellBack = true; } else throw e; }
+      const made = await HP.tracker(t.kind, { delegate: t.delegate, numHands: mods.on('hands2') ? 2 : 1 });
+      t.inst = made.inst; if (made.fellBack) t.fellBack = true;
       t.state = t.fellBack ? 'fut (CPU-ra váltott)' : 'fut';
     } catch (e) { t.state = 'hiba: ' + (e && e.message || e); cfg.trk[t.id] = false; }
     t.loading = false; renderTrk();
@@ -579,7 +558,7 @@
     face.loading = true; face.state = 'töltődik…'; renderAttStatus();
     try {
       await loadVision();
-      const opt = (delegate) => ({ baseOptions: { modelAssetPath: MODEL.face, delegate }, runningMode: 'VIDEO', numFaces: 1,
+      const opt = (delegate) => ({ baseOptions: { modelAssetPath: HP.MODEL.face, delegate }, runningMode: 'VIDEO', numFaces: 1,
         outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true });
       try { face.inst = await vision.mod.FaceLandmarker.createFromOptions(vision.files, opt('GPU')); }
       catch (e) { face.inst = await vision.mod.FaceLandmarker.createFromOptions(vision.files, opt('CPU')); }
@@ -1110,15 +1089,7 @@
           try {
             if (tr.kind === 'mot') motRes = tr.res = runMotion(v, vw, vh);
             else if (tr.inst) {
-              const r = tr.kind === 'hl' ? tr.inst.detectForVideo(v, t) : tr.inst.recognizeForVideo(v, t);
-              const one = (i) => ({
-                image: r.landmarks[i].map((p) => [p.x, p.y, p.z]), world: r.worldLandmarks[i].map((p) => [p.x, p.y, p.z]),
-                score: r.handedness && r.handedness[i] && r.handedness[i][0] ? r.handedness[i][0].score : 1,
-                handed: r.handedness && r.handedness[i] && r.handedness[i][0] ? r.handedness[i][0].categoryName : 'Right',
-                gesture: r.gestures && r.gestures[i] && r.gestures[i][0] ? { name: r.gestures[i][0].categoryName, score: r.gestures[i][0].score } : null,
-              });
-              tr.res = r.landmarks && r.landmarks.length ? one(0) : null;
-              tr.res2 = r.landmarks && r.landmarks.length > 1 ? one(1) : null;
+              [tr.res, tr.res2] = HP.hands(HP.detect(tr.inst, tr.kind, v, t));
               if (tr.res && !hand) { hand = Object.assign({}, tr.res); hand2 = tr.res2; }
               if (tr.res && tr.kind === 'gr' && hand) hand.gesture = tr.res.gesture;
             }
