@@ -113,6 +113,10 @@ olvashatta. Az átirat-export levágja a hosszú hívásokat (4000 / 2500 karakt
       dolgozik, nem a tervmentésből.
     - A Planner tárgy-vonalrajza (objart) — ortografikus, főleg más helyiségek tárgyai, a Planner közös hatókörében:
       mintának jó, közvetlenül alig használható.
+    - A Planner saját nézetei parancssorból: `tools/cla-plan.js` (metszeti alaprajz A3/A4 lapon, valódi léptékkel) és
+      `tools/cla-axo.js` (axonometria a Planner nézetmagjával, lapkerettel; bútor Planner-objektumként,
+      `tools/cla-furniture.js`). Perspektívát nem adnak, és a beépített Plannert jsdomban indítják (a jsdom a fő
+      checkout `node_modules`-ában van) — de alaprajz- és axonometria-lapra ezek a legközelebbiek.
 
 ### 2.4 Szakmai biztonság
 
