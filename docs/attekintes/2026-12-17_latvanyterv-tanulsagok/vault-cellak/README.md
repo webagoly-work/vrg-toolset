@@ -21,7 +21,7 @@ id-minta, minden `links` / `parent` létező cellára vagy egy itteni cellára m
 | `dv.idea.discovery-step` | agents | pattern | kötelező felderítés a brief-ben |
 | `dv.idea.design-session` | devops | pattern | saját munkamenet, engedélyezett render |
 | `dv.idea.render-chain` | work.design | tool | render-parancs tartalékszintekkel + kontaktlap |
-| `dv.idea.drawing-lint` | work.design | library | rajz-lint (vázlata az F5-ben) |
+| `dv.idea.drawing-lint` | work.design | library | rajz-lint (stub: `tools/rajzmotor/lint.js`) |
 | `dv.idea.scene-model` | work.design | data | egy jelenetmodell minden laphoz |
 | `dv.idea.room-visual-kit` | work.design | library | perspektíva, díszlet, díszvilágítás (második megrendeléskor) |
 | `dv.idea.rajztar-node-sheet` | work.design | module | Rajztár lapkeret Node-ból |

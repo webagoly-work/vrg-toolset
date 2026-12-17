@@ -19,6 +19,10 @@
       "repo": "webagoly-work/vrg-toolset",
       "path": "docs/attekintes/2026-12-17_latvanyterv-tanulsagok/ESZKOZTERV.md",
       "anchor": "E3, E6"
+    },
+    {
+      "repo": "webagoly-work/vrg-toolset",
+      "path": "Planner/projects/varler-planner/tools/rajzmotor/scene.js"
     }
   ],
   "links": [

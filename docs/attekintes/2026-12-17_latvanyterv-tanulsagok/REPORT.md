@@ -187,5 +187,10 @@ megy át.
 - `REPORT.md` — ez a jelentés
 - `ESZKOZTERV.md` — a modulok API-ja, fájlszerkezete, tesztjei, a kiemelés sorrendje és kiváltói
 - `skills-draft/latvanyterv/SKILL.md`, `skills-draft/villamos-rajz/SKILL.md` — tervezetek, telepítés nélkül
-- `vault-cellak/` — javasolt idea/seed cellák a Vault cellaformátumában (a Tower emeli át)
-- a működő modulvázlat helye és tesztje: lásd `ESZKOZTERV.md`
+- `vault-cellak/` — 12 javasolt cella a Vault cellaformátumában (a Tower emeli át a `genome/seeds.json`-ba)
+- **a működő modulvázlat:** `Planner/projects/varler-planner/tools/rajzmotor/` — `scene.js` (szoba a tervmentésből
+  szoba-helyi mm-ben, a `baseline/geom.js`-re építve; jelenet-ellenőrzés; lapok közti tárgy-azonosság) és `lint.js`
+  (rajz-lint, a `baseline/labels.js` szövegszélességére építve), `node --test tools/rajzmotor/rajzmotor.test.js`
+  (11 teszt, kitalált szobával). A nap valódi lapjain helyben kipróbálva a lint ugyanazt találta, mint a kézi
+  áttekintés: a látvány-alaprajz „M 1:100” felirata A4-en mérve 1:52; a látványlapok egy HTML-be fűzve 160+
+  `id`-ütközést adnak; a műszaki és az egyvonalas lapokon 20, illetve 201 felirat 2,5 mm alatti.
