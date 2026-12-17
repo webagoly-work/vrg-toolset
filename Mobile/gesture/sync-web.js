@@ -6,19 +6,20 @@
 const fs = require('fs');
 const path = require('path');
 const WEB = path.join(__dirname, '..', 'web', 'kezjel');
-const FILES = ['engine.js', 'synth.js'];
+// engine.js and synth.js for the lab page; tester/hands.js (the hand pipeline) for the VRG Kamera teszter's touch cards
+const FILES = ['engine.js', 'synth.js', 'tester/hands.js'];
 const head = '// GENERATED copy of Mobile/gesture/%s by Mobile/gesture/sync-web.js; edit the original.\n';
 const check = process.argv.includes('--check');
 let stale = 0;
 for (const f of FILES) {
   const want = head.replace('%s', f) + fs.readFileSync(path.join(__dirname, f), 'utf8');
-  const dst = path.join(WEB, f);
+  const name = path.basename(f), dst = path.join(WEB, name);
   const have = fs.existsSync(dst) ? fs.readFileSync(dst, 'utf8') : null;
   if (have === want) continue;
-  if (check) { console.log(`stale: Mobile/web/kezjel/${f} (run node Mobile/gesture/sync-web.js)`); stale++; continue; }
+  if (check) { console.log(`stale: Mobile/web/kezjel/${name} (run node Mobile/gesture/sync-web.js)`); stale++; continue; }
   fs.mkdirSync(WEB, { recursive: true });
   fs.writeFileSync(dst, want);
-  console.log(`wrote Mobile/web/kezjel/${f}`);
+  console.log(`wrote Mobile/web/kezjel/${name}`);
 }
 // The tester: ONE self-contained file (engine, synthetic hand and its logic inlined), so it can also be
 // opened straight from a phone's or PC's file manager, mailed, or dropped on any web server.

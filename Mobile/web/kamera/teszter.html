@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VRG Kamera teszter</title>
+<meta name="claude:search" content="A test bench for every collected VRG Camera feature: one card per feature (purpose capture, shot lists, type plate OCR, privacy blur, before/after, markup, codes, measuring, level, touch-to-scan with the hand tracker...), each with a start button, a live result and a pass / fail note, run live on a phone over https; what the browser cannot do is listed with the reason. Also known as VRG Kamera feature tester, camera module tester.">
+<meta name="theme-color" content="#161616">
+<link rel="manifest" href="teszter.webmanifest">
+<link rel="apple-touch-icon" href="../icons/touch-melyviz.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="kamera.css">
+</head>
+<body>
+<div id="app">
+  <header id="bar">
+    <h1>VRG Kamera teszter</h1>
+    <button class="chip" id="bOff" hidden><i class="led" id="offLed"></i> <span id="offTx">offline</span></button>
+    <button class="chip" id="bFacing" title="Elülső / hátsó kamera">hátsó</button>
+    <button class="chip" id="bCamOff" title="A kamera kikapcsolása (a futó kártya leáll)">kamera ki</button>
+    <button class="chip" id="bFull" title="Teljes képernyő: a színpad kitölti a kijelzőt">⛶ teljes</button>
+    <button class="chip" id="bRes" title="Az ítéleteid (működik / részben / nem) letöltése vagy másolása"><i class="led" id="resLed"></i> <span id="resTx">eredmények</span></button>
+    <a class="chip" href="../kezjel/teszter.html" title="A Kézjel teszter: a kézkövetés minden módszere egymás mellett">Kézjel ↗</a>
+  </header>
+  <hr class="rule">
+  <div id="main">
+    <section id="stage" aria-label="Kamera">
+      <video id="vid" playsinline muted></video>
+      <canvas id="frz" hidden></canvas>
+      <canvas id="ov"></canvas>
+      <div id="frame"></div>
+      <div id="pill"><b id="pillTx">Válassz kártyát</b> <small id="pillSub"></small></div>
+      <div id="fpsBox"></div>
+      <div id="stageCtl"><button id="sFreeze" title="Kimerevítés / élő kép" hidden>❚❚</button><button id="sShot" class="shut" title="Fotó" hidden>◉</button></div>
+      <div id="toast" hidden></div>
+      <div id="lockLayer" hidden><span>ZÁRVA · feloldás: két ujj nyomva 1 s, vagy a lakat 1 s</span></div>
+      <div id="start">
+        <div>
+          <h2>Minden VRG Kamera funkció, egyenként kipróbálva</h2>
+          <p>Lent minden kártya egy funkció: mit tesztel, egy indítógomb, élő eredmény, és a te ítéleted (működik / részben / nem). Ami a böngészőben nem megy, a lista végén van, az okával.</p>
+          <p>A kamera képe nem megy sehová: minden a telefonon fut, és a mentett képek is itt maradnak.</p>
+          <p class="err" id="err"></p>
+        </div>
+      </div>
+    </section>
+    <section id="side">
+      <div id="filters">
+        <div class="seg" id="fSeg" role="group" aria-label="Szűrő">
+          <button data-f="all" class="on">Mind</button><button data-f="top">Top 10</button><button data-f="todo">Ítélet nélkül</button><button data-f="ok">Működik</button><button data-f="bad">Gond</button>
+        </div>
+        <input type="text" id="q" placeholder="keresés" aria-label="Keresés a kártyák között">
+      </div>
+      <div id="scroll">
+        <div id="list"></div>
+        <div id="nativeBox"></div>
+        <div id="foot"></div>
+      </div>
+    </section>
+  </div>
+</div>
+<script src="features.js"></script>
+<script src="../kezjel/engine.js"></script>
+<script src="../kezjel/synth.js"></script>
+<script src="../kezjel/hands.js"></script>
+<script src="lib/marker.js"></script>
+<script src="lib/plane.js"></script>
+<script src="core.js"></script>
+<script src="cards-top.js"></script>
+<script src="cards-touch.js"></script>
+<script src="cards-read.js"></script>
+<script src="cards-measure.js"></script>
+<script src="cards-view.js"></script>
+<script src="cards-more.js"></script>
+<script src="offline.js"></script>
+</body>
+</html>
