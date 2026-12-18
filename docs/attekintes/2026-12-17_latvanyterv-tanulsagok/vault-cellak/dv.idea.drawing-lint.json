@@ -1,0 +1,37 @@
+{
+  "id": "dv.idea.drawing-lint",
+  "name": "Drawing lint for generated SVG sheets",
+  "name_hu": "Rajz-lint",
+  "summary": "A node:test-able checker for generated sheets: unescaped XML, duplicate ids across sheets bound into one HTML, text under the minimum height at print scale, a printed scale label that does not match the measured scale, text off the sheet, overlapping labels. Built on the label boxes of tools/baseline/labels.js where possible.",
+  "category": "work.design",
+  "form": "library",
+  "potency": "plugin",
+  "state": "stub",
+  "privacy": "private",
+  "tags": [
+    "lint",
+    "svg",
+    "quality"
+  ],
+  "origin": [
+    {
+      "repo": "webagoly-work/vrg-toolset",
+      "path": "Planner/projects/varler-planner/tools/rajzmotor/lint.js"
+    },
+    {
+      "repo": "webagoly-work/vrg-toolset",
+      "path": "docs/attekintes/2026-12-17_latvanyterv-tanulsagok/ESZKOZTERV.md",
+      "anchor": "E2"
+    }
+  ],
+  "links": [
+    "scout.starred.diagram-linter-validate-then-deliver",
+    "dv.idea.drawing-checklist"
+  ],
+  "harvest": {
+    "rule": "genome/seeds.json",
+    "sources": [
+      "seeds"
+    ]
+  }
+}

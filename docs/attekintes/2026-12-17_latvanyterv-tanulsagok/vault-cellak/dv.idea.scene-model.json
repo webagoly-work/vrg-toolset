@@ -1,0 +1,39 @@
+{
+  "id": "dv.idea.scene-model",
+  "name": "One scene model that every sheet draws from",
+  "name_hu": "Jelenetmodell",
+  "summary": "Each object of a room (furniture, device, light source, speaker, screen) described once with place, size, scene-mode state and an assumed flag; plan, elevation, detail and perspective all read it, so sheets cannot contradict each other. Read from the newest plan save; becomes the next version of the vrg-client-preview model, not a third room format. Build at the second room-visual order.",
+  "category": "work.design",
+  "form": "data",
+  "potency": "seed",
+  "state": "idea",
+  "privacy": "private",
+  "tags": [
+    "scene",
+    "room",
+    "model",
+    "format"
+  ],
+  "origin": [
+    {
+      "repo": "webagoly-work/vrg-toolset",
+      "path": "docs/attekintes/2026-12-17_latvanyterv-tanulsagok/ESZKOZTERV.md",
+      "anchor": "E3, E6"
+    },
+    {
+      "repo": "webagoly-work/vrg-toolset",
+      "path": "Planner/projects/varler-planner/tools/rajzmotor/scene.js"
+    }
+  ],
+  "links": [
+    "vrg.client-preview",
+    "feat.sketcher.vazlat-roombox",
+    "dv.idea.room-visual-kit"
+  ],
+  "harvest": {
+    "rule": "genome/seeds.json",
+    "sources": [
+      "seeds"
+    ]
+  }
+}

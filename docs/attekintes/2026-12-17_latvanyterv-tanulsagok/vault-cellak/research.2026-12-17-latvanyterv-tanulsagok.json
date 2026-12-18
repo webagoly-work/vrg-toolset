@@ -1,0 +1,43 @@
+{
+  "id": "research.2026-12-17-latvanyterv-tanulsagok",
+  "name": "Room visuals and electrical sheets in one day: lessons (2026-12-17)",
+  "name_hu": "Látványterv és villamos rajz egy nap alatt: tanulságok",
+  "summary": "Retrospective of a one-day room design for a client job (7 visual sheets, 4 lighting-technical sheets, a one-line diagram sample): ~90 active minutes, ~22 M tokens (94 % cache reads), ~3.6 h waiting on one-off permissions. Findings: existing tools (Planner tools/baseline, Rajztár, the Planner views) were never looked up; the newer plan save was never opened and its layout differed, so plan and offer went stale; sheets contradict each other; technical sheets carry safety-relevant drawing errors. Ranked proposals: drawing checklist, mandatory discovery step, own session with an allowlisted render command, electrical sheets from the Planner, drawing lint, Rajztár sheet frame in Node; visual modules only at the second such order. Anonymised; the client-level version stays in the job folder.",
+  "category": "knowledge",
+  "form": "document",
+  "potency": "reference",
+  "state": "built",
+  "privacy": "private",
+  "tags": [
+    "retrospective",
+    "latvanyterv",
+    "villamos-rajz",
+    "dev-night",
+    "ochre"
+  ],
+  "origin": [
+    {
+      "repo": "webagoly-work/vrg-toolset",
+      "path": "docs/attekintes/2026-12-17_latvanyterv-tanulsagok/REPORT.md"
+    }
+  ],
+  "links": [
+    "dv.idea.drawing-checklist",
+    "dv.idea.discovery-step",
+    "dv.idea.render-chain",
+    "dv.idea.drawing-lint",
+    "dv.idea.scene-model",
+    "dv.idea.offer-stale-check",
+    "dv.idea.rajztar-node-sheet",
+    "dv.idea.skill-latvanyterv",
+    "dv.idea.skill-villamos-rajz",
+    "dv.idea.design-session",
+    "dv.idea.room-visual-kit"
+  ],
+  "harvest": {
+    "rule": "genome/seeds.json",
+    "sources": [
+      "seeds"
+    ]
+  }
+}

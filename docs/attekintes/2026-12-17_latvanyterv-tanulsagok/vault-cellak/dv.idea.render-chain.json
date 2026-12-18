@@ -1,0 +1,34 @@
+{
+  "id": "dv.idea.render-chain",
+  "name": "One render command with fallbacks and a contact sheet",
+  "name_hu": "Render-lánc tartalékszintekkel",
+  "summary": "render-sheets <folder> [--pdf A3|A4] [--contact]: every SVG to a 2x PNG, optional PDF, and one contact-sheet image so a review reads one picture instead of seven. Tiers, all already on the PC: portable Playwright Chromium, portable chrome-headless-shell (what tools/baseline/sheet.js uses), Edge headless (to verify), the user's browser. Registered in START and the catalogue.",
+  "category": "work.design",
+  "form": "tool",
+  "potency": "seed",
+  "state": "idea",
+  "privacy": "private",
+  "tags": [
+    "render",
+    "svg",
+    "pdf",
+    "fallback"
+  ],
+  "origin": [
+    {
+      "repo": "webagoly-work/vrg-toolset",
+      "path": "docs/attekintes/2026-12-17_latvanyterv-tanulsagok/ESZKOZTERV.md",
+      "anchor": "E1"
+    }
+  ],
+  "links": [
+    "dv.idea.design-session",
+    "dv.idea.drawing-lint"
+  ],
+  "harvest": {
+    "rule": "genome/seeds.json",
+    "sources": [
+      "seeds"
+    ]
+  }
+}

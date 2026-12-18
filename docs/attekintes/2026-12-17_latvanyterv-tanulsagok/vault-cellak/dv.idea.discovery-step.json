@@ -1,0 +1,33 @@
+{
+  "id": "dv.idea.discovery-step",
+  "name": "Mandatory discovery step before building",
+  "name_hu": "Kötelező felderítés",
+  "summary": "First line of every build brief: search the Vault and the Stack, list the job folder's earlier generators and every plan save with its date and layers, and name the existing tools that fit. On 2026-12-17 neither session queried them although the data-vault skill and CLAUDE.md ask for it, and the brief sent the second session to draw from scratch.",
+  "category": "agents",
+  "form": "pattern",
+  "potency": "seed",
+  "state": "idea",
+  "privacy": "private",
+  "tags": [
+    "brief",
+    "reuse",
+    "agents"
+  ],
+  "origin": [
+    {
+      "repo": "webagoly-work/vrg-toolset",
+      "path": "docs/attekintes/2026-12-17_latvanyterv-tanulsagok/REPORT.md",
+      "anchor": "§2.1 pont 1"
+    }
+  ],
+  "links": [
+    "dv.path.agent-seam",
+    "research.2026-12-17-latvanyterv-tanulsagok"
+  ],
+  "harvest": {
+    "rule": "genome/seeds.json",
+    "sources": [
+      "seeds"
+    ]
+  }
+}

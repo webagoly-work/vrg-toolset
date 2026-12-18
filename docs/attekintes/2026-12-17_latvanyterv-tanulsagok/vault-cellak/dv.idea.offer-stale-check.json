@@ -1,0 +1,32 @@
+{
+  "id": "dv.idea.offer-stale-check",
+  "name": "Offer staleness check against the newest plan",
+  "name_hu": "Ajánlat-elavulás jelző",
+  "summary": "Records which plan save (date, hash) an offer layer was built from, and opens an item in the job folder when the newest plan or an accepted visual moves devices or changes the layout. On 2026-12-17 the room layout moved to another wall while the offer's affected quantities stayed on the old one, unnoticed except in a chat reply.",
+  "category": "work.pricing",
+  "form": "tool",
+  "potency": "seed",
+  "state": "idea",
+  "privacy": "private",
+  "tags": [
+    "offer",
+    "consistency",
+    "plan"
+  ],
+  "origin": [
+    {
+      "repo": "webagoly-work/vrg-toolset",
+      "path": "docs/attekintes/2026-12-17_latvanyterv-tanulsagok/ESZKOZTERV.md",
+      "anchor": "E10"
+    }
+  ],
+  "links": [
+    "dv.idea.scene-model"
+  ],
+  "harvest": {
+    "rule": "genome/seeds.json",
+    "sources": [
+      "seeds"
+    ]
+  }
+}

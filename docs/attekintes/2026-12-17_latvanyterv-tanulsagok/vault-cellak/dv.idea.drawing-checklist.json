@@ -1,0 +1,38 @@
+{
+  "id": "dv.idea.drawing-checklist",
+  "name": "Drawing checklist in every drawing brief",
+  "name_hu": "Rajz-ellenőrzőlista",
+  "summary": "A ten-line checklist carried by the brief template and the two drawing skills: true scale and scale bar (or \"not to scale\"), filled title block with \"Ellenőrizte\", every circuit fed, N/PE continuous, junction vs crossing marked, two switched outputs never meet, same object in the same place on every sheet, deviation from plan or offer becomes an open item, assumptions marked [E], send only after the final render was checked. Catches what a pixel lint cannot (2026-12-17: N/PE break, unfed lamp circuit, a phase merge that reads as a junction).",
+  "category": "work.design",
+  "form": "pattern",
+  "potency": "seed",
+  "state": "idea",
+  "privacy": "private",
+  "tags": [
+    "checklist",
+    "quality",
+    "safety"
+  ],
+  "origin": [
+    {
+      "repo": "webagoly-work/vrg-toolset",
+      "path": "docs/attekintes/2026-12-17_latvanyterv-tanulsagok/REPORT.md",
+      "anchor": "§3 javaslat 1"
+    },
+    {
+      "repo": "webagoly-work/vrg-toolset",
+      "path": "docs/attekintes/2026-12-17_latvanyterv-tanulsagok/skills-draft/villamos-rajz/SKILL.md",
+      "anchor": "§4"
+    }
+  ],
+  "links": [
+    "research.2026-12-17-latvanyterv-tanulsagok",
+    "dv.idea.drawing-lint"
+  ],
+  "harvest": {
+    "rule": "genome/seeds.json",
+    "sources": [
+      "seeds"
+    ]
+  }
+}
