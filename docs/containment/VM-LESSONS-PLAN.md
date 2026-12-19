@@ -300,3 +300,25 @@ session on 2026-12-19.
    If yes, where first (Tower snapshot, Clementine's ledger, night `PROGRESS.md`)?
 9. **Q9 · Order.** Is L1 → C1–C3 → B1–B2 → S1–S2 → K1 the right order, or should the sweep (§5) come before the kit
    work?
+
+## 10. Build status — 2026-12-19
+
+Built on branch `claude/happy-swirles-122ebf`, one commit per package, in the order of Q9:
+
+| WP | Commit | Note |
+|---|---|---|
+| (fix) | d5589786 | the Containment selftest made a folder with `<` `>` in its name and had never run on Windows |
+| L1 | c5dbbd9f | README section, OLVASS line, console line; the VEZERLOMEZO.md caveat left out (a record table) |
+| C1 | 98d49931 | `-Mode footprint [-Json]`, `vrg-containment-footprint` v1 |
+| C2 | fdf547db | watched runs, `vrg-containment-run` v1 reports |
+| C3 | 9c3dafbf | menu **M** |
+| B1 | 1479f96b | QMP readback; tested against a fake QMP server only |
+| B2 | 3f18c258 | `.wsb` read back; guest self-report `vrg-sandbox-self-report` v1, kept in the outbox, not a leftover |
+| S1 | 51099100 | `tools/sweep.js`, `vrg-sweep` v1 |
+| S2 | 2b395961 | no free top-level START key: **S on the O screen** (decision 2026-12-19, option A); act `s:O/S` registered in `Dashboard/build.js`; pin `servers S → SM` |
+| K1 | 8e995ea7 | `predict` / `mistake`; examples on k01, k02, s04 |
+| K2 | d97f20e5 | the trial section is described in `GO-TOWER.md` |
+
+Not tried on a real machine: a Windows Sandbox or QEMU run end to end (the readback and the watch are tested with fakes
+and dry runs). Still to run on `main` after the merge: `node tools/check-start.js`, `node tools/check-catalog.js`,
+`node tools/build-hub.js`, `launcher\test\selftest.ps1`, `launcher\test\keys2-selftest.ps1`.
