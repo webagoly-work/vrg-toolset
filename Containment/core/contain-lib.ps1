@@ -46,11 +46,18 @@ $GuestOutbox = 'C:\Containment\outbox'
 # vvfat (the stick's read-only inbox drive) is FAT16: about 500 MB at most.
 $StickInboxLimitMB = 480
 
+# What the last start asked for and what runs (filled by the readback, VM-LESSONS-PLAN B1/B2).
+$LastFacts = $null
+$LastQemuProc = $null
+
 # ------------------------------------------------------------------ small helpers
 function Say([string]$m) { Write-Host $m }
 function Note([string]$m) { Write-Host ('    ' + $m) -ForegroundColor DarkGray }
 function Warn([string]$m) { Write-Host ('[!] ' + $m) -ForegroundColor Yellow }
 function Good([string]$m) { Write-Host ('[OK] ' + $m) -ForegroundColor Green }
+# Said after every start: a quiet run proves nothing (README: "Mit bizonyit egy futas").
+$NoProofLine = 'Ha semmi gyanus nem tortent, az nem bizonyitja, hogy a fajl artalmatlan (README).'
+function Say-NoProof { Note $script:NoProofLine }
 
 function Ensure-Dir([string]$p) {
     if (-not (Test-Path -LiteralPath $p)) { New-Item -ItemType Directory -Path $p -Force | Out-Null }
@@ -192,7 +199,7 @@ function Get-SandboxMemoryMB($box, [int]$hostRamMB) {
     return $want
 }
 
-function New-WsbConfig($box, [string]$inboxDir, [string]$outboxDir, [string]$itemName, [bool]$open, [int]$memMB) {
+function New-WsbConfig($box, [string]$inboxDir, [string]$outboxDir, [string]$itemName, [bool]$open, [int]$memMB, [string]$selfReport = '') {
     $clip = Get-Flag $box 'clipboard' $false
     $L = @('<Configuration>')
     $L += '  <VGpu>' + (EnDis (Get-Flag $box 'vgpu' $false)) + '</VGpu>'
@@ -220,6 +227,11 @@ function New-WsbConfig($box, [string]$inboxDir, [string]$outboxDir, [string]$ite
         if ($open) { $cmd = 'cmd.exe /c start "" "' + $inGuest + '"' }
         else { $cmd = 'explorer.exe /select,"' + $inGuest + '"' }
     }
+    # B2: the user's command first (it returns at once), then the guest writes its own view into the outbox.
+    if ($selfReport -and $outboxDir) {
+        $first = $cmd; if ($first -like 'cmd.exe /c *') { $first = $first.Substring(11) }
+        $cmd = 'cmd.exe /c ' + $first + ' & ' + (Get-SelfReportCommand ($GuestOutbox + '\' + $selfReport))
+    }
     $L += '  <LogonCommand><Command>' + (Esc-Xml $cmd) + '</Command></LogonCommand>'
     $L += '</Configuration>'
     return (($L -join "`r`n") + "`r`n")
@@ -239,18 +251,168 @@ function Start-SandboxMode([string]$boxId, [string]$item, [bool]$open, [bool]$dr
     $outboxDir = ''
     if (Get-Flag $box 'outbox' $true) { Ensure-Dir $script:Outbox; $outboxDir = $script:Outbox }
     $mem = Get-SandboxMemoryMB $box $h.ramMB
-    $xml = New-WsbConfig $box $inboxDir $outboxDir $name $open $mem
+    $selfName = ''; if ($outboxDir) { $selfName = '_vrg-self-report-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.json' }
+    $xml = New-WsbConfig $box $inboxDir $outboxDir $name $open $mem $selfName
     $wsb = Join-Path $script:Sessions ('sandbox-' + $box.id + '.wsb')
     Write-TextFile $wsb $xml
+    # Read it back: what is on disk is what Windows Sandbox will get.
+    $check = Test-WsbConfig $box (Read-WsbConfig $wsb) $mem $inboxDir $outboxDir
+    $selfPath = ''; if ($selfName) { $selfPath = Join-Path $outboxDir $selfName }
+    $script:LastFacts = [pscustomobject]@{ asked = [pscustomobject]@{ memMB = $mem; network = (Get-Flag $box 'network' $false) }; wsb = $check; selfReport = $selfPath; guest = $null }
+    if ($check.match) { Good 'Config read back: the .wsb matches the profile.' } else { Warn 'Config read back: the .wsb differs from the profile:'; foreach ($x in @($check.notes)) { Note $x } }
     Say ('Windows Sandbox: ' + $box.name + ' (' + $box.id + ')')
     Note ('network ' + (EnDis (Get-Flag $box 'network' $false)) + ', clipboard ' + (EnDis (Get-Flag $box 'clipboard' $false)) + ', memory ' + $mem + ' MB')
+    $why = Get-MemoryReason $box $h.ramMB $mem; if ($why) { Note $why }
     if ($inboxDir) { Note ('inbox (read-only)  ' + $inboxDir + '  ->  ' + $GuestInbox) }
     if ($outboxDir) { Note ('outbox (writable) ' + $outboxDir + '  ->  ' + $GuestOutbox) }
     Note ('config ' + $wsb)
     if ($dryRun) { Say 'Dry run: not started.'; return $wsb }
     Start-Process -FilePath $h.wsbExe -ArgumentList (Join-Args @($wsb)) | Out-Null
     Good 'Started. Closing its window throws everything inside away.'
+    Say-NoProof
     return $wsb
+}
+
+# ------------------------------------------------------------------ readback (VM-LESSONS-PLAN B1/B2)
+# "Do not trust silence, read the settings back." What a start asked for, why
+# it differs from the profile (Q2: the RAM rule stays, but is said out loud),
+# and what the running machine reports.
+
+# Why the memory that runs differs from the profile's, or '' when it does not.
+function Get-MemoryReason($box, [int]$hostRamMB, [int]$memMB) {
+    $want = 4096; if ($box.memoryMB) { $want = [int]$box.memoryMB }
+    if ($memMB -eq $want) { return '' }
+    if ($memMB -lt $want) { return ('memory ' + $want + ' MB in the profile, ' + $memMB + ' MB here: at most half of this PC''s ' + $hostRamMB + ' MB') }
+    return ('memory ' + $want + ' MB in the profile, ' + $memMB + ' MB here: the kit gives at least 2048 MB')
+}
+
+function Get-FreeTcpPort {
+    $l = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, 0)
+    $l.Start(); $p = $l.LocalEndpoint.Port; $l.Stop()
+    return $p
+}
+
+# One QMP conversation on 127.0.0.1:<port>: capabilities, memory, CPUs, network.
+# Returns { memMB, cpus, backends[] } or throws. Events in between are skipped.
+function Read-QemuFacts([int]$port, [int]$timeoutMs) {
+    $c = New-Object Net.Sockets.TcpClient
+    try {
+        $c.ReceiveTimeout = $timeoutMs; $c.SendTimeout = $timeoutMs
+        if (-not $c.ConnectAsync('127.0.0.1', $port).Wait($timeoutMs)) { throw ('no QMP answer on port ' + $port) }
+        $s = $c.GetStream()
+        $r = New-Object IO.StreamReader($s, (New-Object Text.UTF8Encoding($false)))
+        $w = New-Object IO.StreamWriter($s, (New-Object Text.UTF8Encoding($false)))
+        $w.AutoFlush = $true; $w.NewLine = "`r`n"
+        $greet = $r.ReadLine()
+        if (-not $greet -or $greet -notlike '*QMP*') { throw 'not a QMP greeting' }
+        $ask = {
+            param([string]$json)
+            $w.WriteLine($json)
+            while ($true) {
+                $line = $r.ReadLine()
+                if ($null -eq $line) { throw 'QMP closed the connection' }
+                $o = $line | ConvertFrom-Json
+                if ($o.PSObject.Properties['event']) { continue }
+                if ($o.PSObject.Properties['error']) { throw ('QMP error: ' + $o.error.desc) }
+                return $o.return
+            }
+        }
+        & $ask '{"execute":"qmp_capabilities"}' | Out-Null
+        $mem = & $ask '{"execute":"query-memory-size-summary"}'
+        $cpus = @(& $ask '{"execute":"query-cpus-fast"}')
+        $net = [string](& $ask '{"execute":"human-monitor-command","arguments":{"command-line":"info network"}}')
+        $backends = @()
+        foreach ($m in [regex]::Matches($net, 'type=([a-z0-9_-]+)')) { if ($m.Groups[1].Value -ne 'nic') { $backends += $m.Groups[1].Value } }
+        return [pscustomobject]@{ memMB = [int]([int64]$mem.'base-memory' / 1MB); cpus = $cpus.Count; backends = $backends }
+    } finally { $c.Close() }
+}
+
+# asked = { memMB, cpus, network } -> { asked, runs, match, notes[] }
+function Compare-QemuFacts($asked, $runs) {
+    $notes = @(); $ok = $true
+    if ($runs.memMB -ne $asked.memMB) { $ok = $false; $notes += ('memory: asked ' + $asked.memMB + ' MB, runs ' + $runs.memMB + ' MB') }
+    if ($runs.cpus -ne $asked.cpus) { $ok = $false; $notes += ('CPUs: asked ' + $asked.cpus + ', runs ' + $runs.cpus) }
+    $hasUser = @($runs.backends | Where-Object { $_ -eq 'user' }).Count -gt 0
+    if ($asked.network -and -not $hasUser) { $ok = $false; $notes += 'network: asked on, no user-mode backend runs' }
+    if (-not $asked.network -and @($runs.backends).Count -gt 0) { $ok = $false; $notes += ('network: asked off, runs ' + (@($runs.backends) -join ', ')) }
+    return [pscustomobject]@{ asked = $asked; runs = $runs; match = $ok; notes = $notes }
+}
+
+function Show-Facts($f) {
+    $r = $f.runs; $a = $f.asked
+    $netRuns = 'none'; if (@($r.backends).Count -gt 0) { $netRuns = (@($r.backends) -join ', ') }
+    $netAsked = 'none'; if ($a.network) { $netAsked = 'user' }
+    $line = 'Read back: memory ' + $r.memMB + ' MB (asked ' + $a.memMB + '), CPUs ' + $r.cpus + ' (asked ' + $a.cpus + '), network ' + $netRuns + ' (asked ' + $netAsked + ')'
+    if ($f.match) { Good $line } else { Warn $line; foreach ($n in @($f.notes)) { Note $n } }
+}
+
+# --- Windows Sandbox readback (B2). No API reports a running sandbox's memory
+# or network on Windows 10, so two honest checks: the .wsb written to disk is
+# parsed back against the profile ("asked"), and, for profiles with an outbox,
+# the guest writes its own view at logon ("the guest says"). That file comes
+# from the untrusted machine: it is size-capped, parsed as data, never run.
+
+# The PowerShell the guest runs at logon (sent -EncodedCommand: no quoting
+# through cmd and XML). Writes vrg-sandbox-self-report v1 into the outbox.
+function Get-SelfReportScript([string]$guestFile) {
+    return ('$a = @(); try { $a = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction Stop | Where-Object { $_.IPAddress -ne ''127.0.0.1'' -and $_.IPAddress -notlike ''169.254.*'' } | ForEach-Object { $_.IPAddress }) } catch { }; ' +
+        '$m = 0; try { $m = [int]((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1MB) } catch { }; ' +
+        '$o = New-Object psobject -Property ([ordered]@{ format = ''vrg-sandbox-self-report''; version = 1; memMB = $m; cpus = [int]$env:NUMBER_OF_PROCESSORS; ipv4 = $a }); ' +
+        'Set-Content -LiteralPath ''' + $guestFile + ''' -Value ($o | ConvertTo-Json) -Encoding ASCII')
+}
+
+function Get-SelfReportCommand([string]$guestFile) {
+    $b64 = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes((Get-SelfReportScript $guestFile)))
+    return ('powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand ' + $b64)
+}
+
+# The .wsb on disk -> { networking, clipboard, protectedClient, memMB, maps[] }.
+function Read-WsbConfig([string]$path) {
+    [xml]$x = Read-TextFile $path
+    $c = $x.Configuration
+    $maps = @()
+    foreach ($m in @($c.MappedFolders.MappedFolder)) { if ($m) { $maps += [pscustomobject]@{ host = [string]$m.HostFolder; guest = [string]$m.SandboxFolder; readOnly = ([string]$m.ReadOnly -eq 'true') } } }
+    return [pscustomobject]@{ networking = [string]$c.Networking; clipboard = [string]$c.ClipboardRedirection; protectedClient = [string]$c.ProtectedClient; memMB = [int]$c.MemoryInMB; maps = $maps; logon = [string]$c.LogonCommand.Command }
+}
+
+# The .wsb read back against the profile and the folders the kit meant to map.
+function Test-WsbConfig($box, $w, [int]$memMB, [string]$inboxDir, [string]$outboxDir) {
+    $n = @()
+    if ($w.networking -ne (EnDis (Get-Flag $box 'network' $false))) { $n += ('networking ' + $w.networking + ', the profile says ' + (EnDis (Get-Flag $box 'network' $false))) }
+    if ($w.clipboard -ne (EnDis (Get-Flag $box 'clipboard' $false))) { $n += ('clipboard ' + $w.clipboard + ', the profile says ' + (EnDis (Get-Flag $box 'clipboard' $false))) }
+    if ($w.memMB -ne $memMB) { $n += ('memory ' + $w.memMB + ' MB, the kit chose ' + $memMB + ' MB') }
+    $want = @()
+    if ($inboxDir) { $want += [pscustomobject]@{ host = $inboxDir; guest = $GuestInbox; readOnly = $true } }
+    if ($outboxDir) { $want += [pscustomobject]@{ host = $outboxDir; guest = $GuestOutbox; readOnly = $false } }
+    if (@($w.maps).Count -ne $want.Count) { $n += ('' + @($w.maps).Count + ' mapped folder(s), expected ' + $want.Count) }
+    foreach ($m in $want) {
+        $hit = @($w.maps | Where-Object { $_.host -eq $m.host -and $_.guest -eq $m.guest -and $_.readOnly -eq $m.readOnly })
+        if ($hit.Count -ne 1) { $ro = 'writable'; if ($m.readOnly) { $ro = 'read-only' }; $n += ('missing: ' + $m.host + ' -> ' + $m.guest + ' (' + $ro + ')') }
+    }
+    return [pscustomobject]@{ match = ($n.Count -eq 0); notes = $n }
+}
+
+# The guest's own report, read as untrusted data. $null when absent or unusable.
+function Read-SandboxSelfReport([string]$path) {
+    if (-not $path -or -not (Test-Path -LiteralPath $path)) { return $null }
+    if ((Get-Item -LiteralPath $path).Length -gt 65536) { return $null }
+    try {
+        $o = Read-TextFile $path | ConvertFrom-Json
+        if ($o.format -ne 'vrg-sandbox-self-report' -or $o.version -ne 1) { return $null }
+        $ips = @(); foreach ($i in @($o.ipv4)) { $s = [string]$i; if ($s -match '^\d{1,3}(\.\d{1,3}){3}$') { $ips += $s } }
+        return [pscustomobject]@{ memMB = [int]$o.memMB; cpus = [int]$o.cpus; ipv4 = $ips }
+    } catch { return $null }
+}
+
+# The guest's view against what was asked. Memory is allowed 15% under the ask
+# (the guest sees what Windows reserves less), never over.
+function Compare-SandboxFacts($asked, $guest) {
+    $n = @()
+    if ($guest.memMB -gt $asked.memMB -or $guest.memMB -lt [int]($asked.memMB * 0.85)) { $n += ('memory: asked ' + $asked.memMB + ' MB, the guest says ' + $guest.memMB + ' MB') }
+    $net = @($guest.ipv4).Count -gt 0
+    if ($asked.network -and -not $net) { $n += 'network: asked on, the guest has no IPv4 address' }
+    if (-not $asked.network -and $net) { $n += ('network: asked off, the guest has ' + (@($guest.ipv4) -join ', ')) }
+    return [pscustomobject]@{ match = ($n.Count -eq 0); notes = $n; guest = $guest }
 }
 
 # ------------------------------------------------------------------ the stick VM (QEMU)
@@ -289,13 +451,15 @@ function Get-StickMemoryMB($box, [int]$hostRamMB) { return (Get-SandboxMemoryMB 
 # A comma inside a -drive value is written twice.
 function Esc-QemuOpt([string]$s) { return $s.Replace(',', ',,') }
 
-function Get-QemuArgs($box, [string]$iso, [string]$disk, [string]$inboxDir, [int]$memMB) {
+function Get-QemuArgs($box, [string]$iso, [string]$disk, [string]$inboxDir, [int]$memMB, [int]$qmpPort = 0) {
     $cpus = 2; if ($box.cpus) { $cpus = [int]$box.cpus }
     $a = @('-name', ('VRG-Containment-' + $box.id), '-machine', 'q35')
     # WHPX when Windows Hypervisor Platform is on; else QEMU falls back to TCG (slow, but works).
     $a += @('-accel', 'whpx,kernel-irqchip=off', '-accel', 'tcg')
     $a += @('-m', [string]$memMB, '-smp', [string]$cpus, '-vga', 'std', '-rtc', 'base=utc')
     $a += @('-device', 'qemu-xhci,id=xhci', '-device', 'usb-tablet,bus=xhci.0')
+    # QMP on loopback only, for the readback (B1). Random port; the kit disconnects after reading.
+    if ($qmpPort -gt 0) { $a += @('-qmp', ('tcp:127.0.0.1:' + $qmpPort + ',server=on,wait=off')) }
     if (Get-Flag $box 'network' $false) { $a += @('-nic', 'user,model=virtio-net-pci') }
     else { $a += @('-nic', 'none') }
     if ($disk) {
@@ -332,11 +496,13 @@ function Start-StickMode([string]$boxId, [string]$item, [string]$disk, [bool]$dr
         }
     } elseif ($item) { Warn ('Profile "' + $box.id + '" has no inbox: ' + $item + ' is not passed in.') }
     $mem = Get-StickMemoryMB $box $h.ramMB
-    $qa = Get-QemuArgs $box $iso $disk $inboxDir $mem
+    $qmp = 0; if (-not $dryRun) { $qmp = Get-FreeTcpPort }
+    $qa = Get-QemuArgs $box $iso $disk $inboxDir $mem $qmp
     $line = Join-Args $qa
     Write-TextFile (Join-Path $script:Sessions ('stick-' + $box.id + '.cmdline.txt')) ($qemu + ' ' + $line + "`r`n")
     Say ('Stick VM: ' + $box.name + ' (' + $box.id + ')')
     Note ('network ' + (EnDis (Get-Flag $box 'network' $false)) + ', clipboard off, memory ' + $mem + ' MB')
+    $why = Get-MemoryReason $box $h.ramMB $mem; if ($why) { Note $why }
     if ($iso) { Note ('guest ' + (Split-Path -Leaf $iso) + ' (live, runs from RAM, nothing kept)') }
     if ($disk) { Note ('disk ' + $disk + ' (snapshot: changes are dropped)') }
     if ($inboxDir) { Note ('inbox (read-only USB drive in the guest) ' + $inboxDir) }
@@ -345,6 +511,7 @@ function Start-StickMode([string]$boxId, [string]$item, [string]$disk, [bool]$dr
     if ($dryRun) { Say 'Dry run: not started.'; return $line }
     $bin = Split-Path -Parent $qemu
     $proc = Start-Process -FilePath $qemu -ArgumentList $line -WorkingDirectory $bin -PassThru
+    $script:LastQemuProc = $proc
     Start-Sleep -Seconds 3
     if ($proc.HasExited -and $proc.ExitCode -ne 0) {
         # The windowless build shows no errors: run the console one here to see why.
@@ -354,7 +521,15 @@ function Start-StickMode([string]$boxId, [string]$item, [string]$disk, [bool]$dr
         try { & $console @qa } finally { Pop-Location }
         return $line
     }
+    # Read the settings back from the running VM (B1). A failure is said, never fatal.
+    $cpus = 2; if ($box.cpus) { $cpus = [int]$box.cpus }
+    $asked = [pscustomobject]@{ memMB = $mem; cpus = $cpus; network = (Get-Flag $box 'network' $false) }
+    $runs = $null
+    for ($i = 0; $i -lt 5 -and -not $runs; $i++) { try { $runs = Read-QemuFacts $qmp 3000 } catch { Start-Sleep -Seconds 2 } }
+    if ($runs) { $script:LastFacts = Compare-QemuFacts $asked $runs; Show-Facts $script:LastFacts }
+    else { $script:LastFacts = [pscustomobject]@{ asked = $asked; runs = $null; match = $null; notes = @('QMP did not answer: settings not read back') }; Warn 'Could not read the settings back from QEMU (QMP did not answer).' }
     Good 'Started. At the Debian menu press Enter (Live system). Power off = everything inside is gone.'
+    Say-NoProof
     return $line
 }
 
@@ -561,6 +736,258 @@ function Invoke-Verify {
     }
     if ($bad -gt 0) { Warn ('' + $bad + ' problem(s). Run setup again (menu F) before trusting this runtime.') }
     return $bad
+}
+
+# ------------------------------------------------------------------ footprint (measure before and after)
+# What the kit leaves on this PC: free space of its drive and C:, its own
+# exchange and session folders (with their top-level entries), Containment
+# machines still running, and an own disk image's size and hash. Read-only.
+# Compare-Footprint turns two of them into a verdict: clean / left / unknown.
+# VM-LESSONS-PLAN C1. Q1 (2026-12-19): leftovers are reported, never deleted.
+
+function Get-DriveFree([string]$path) {
+    try {
+        $root = [IO.Path]::GetPathRoot((Resolve-Path -LiteralPath $path).ProviderPath)
+        $d = New-Object IO.DriveInfo($root)
+        return [pscustomobject]@{ name = $d.Name.TrimEnd('\'); freeMB = [Math]::Floor($d.AvailableFreeSpace / 1MB) }
+    } catch { return $null }
+}
+
+function Get-FolderStat([string]$name, [string]$p) {
+    $entries = @(); $files = 0; $bytes = [int64]0
+    if (Test-Path -LiteralPath $p) {
+        foreach ($e in @(Get-ChildItem -LiteralPath $p -Force -ErrorAction SilentlyContinue)) {
+            if ($e.Name -eq '.gitkeep') { continue }
+            $eb = [int64]0; $ef = 0
+            if ($e.PSIsContainer) {
+                foreach ($f in @(Get-ChildItem -LiteralPath $e.FullName -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { -not $_.PSIsContainer })) { $eb += $f.Length; $ef++ }
+            } else { $eb = $e.Length; $ef = 1 }
+            $files += $ef; $bytes += $eb
+            $entries += [pscustomobject]@{ name = $e.Name; dir = [bool]$e.PSIsContainer; files = $ef; bytes = $eb; modified = $e.LastWriteTime.ToString('s') }
+        }
+    }
+    return [pscustomobject]@{ name = $name; path = $p; files = $files; bytes = $bytes; entries = $entries }
+}
+
+# Containment machines still running: Windows Sandbox, and QEMU started by
+# this kit (its -name is VRG-Containment-<profile>).
+function Get-RunningMachines {
+    $qemu = @()
+    try {
+        foreach ($p in @(Get-CimInstance Win32_Process -Filter "Name LIKE 'qemu-system%'" -ErrorAction Stop)) {
+            $cl = [string]$p.CommandLine
+            if ($cl -match 'VRG-Containment-([A-Za-z0-9-]+)') { $qemu += ('VRG-Containment-' + $Matches[1] + ' (pid ' + $p.ProcessId + ')') }
+            elseif (-not $cl) { $qemu += ('qemu (pid ' + $p.ProcessId + ', command line not readable)') }
+        }
+    } catch {
+        foreach ($p in @(Get-Process -Name 'qemu-system-x86_64', 'qemu-system-x86_64w' -ErrorAction SilentlyContinue)) { $qemu += ('qemu (pid ' + $p.Id + ')') }
+    }
+    return [pscustomobject]@{ sandbox = (Test-SandboxRunning); qemu = $qemu }
+}
+
+function Get-KitFootprint([string]$byoDisk) {
+    $drives = @(); $seen = @{}
+    foreach ($p in @($script:Kit, $env:SystemDrive + '\')) {
+        $d = Get-DriveFree $p
+        if ($d -and -not $seen.ContainsKey($d.name)) { $seen[$d.name] = 1; $drives += $d }
+    }
+    $folders = @(
+        (Get-FolderStat 'inbox' $script:Inbox),
+        (Get-FolderStat 'outbox' $script:Outbox),
+        (Get-FolderStat 'sessions' $script:Sessions)
+    )
+    $disk = $null
+    if ($byoDisk -and (Test-Path -LiteralPath $byoDisk)) {
+        $fi = Get-Item -LiteralPath $byoDisk
+        $disk = [pscustomobject]@{ path = $fi.FullName; bytes = $fi.Length; modified = $fi.LastWriteTime.ToString('s'); sha256 = (Get-Hash $fi.FullName 'SHA256') }
+    }
+    return [pscustomobject]@{ time = (Get-Date).ToString('s'); drives = $drives; folders = $folders; running = (Get-RunningMachines); disk = $disk }
+}
+
+# Before + after -> { verdict, freeMB per drive, new / changed entries per folder, running, disk }.
+#   clean    the inbox and outbox are as before, nothing runs, an own disk image is unchanged
+#   left     anything else (each item says what); the sessions folder and the guest's
+#            _vrg-self-report-*.json in the outbox are the kit's own
+#            config (.wsb, command lines) and is listed, but does not make a run "left"
+#   unknown  no "before" (the run was not watched)
+function Compare-Footprint($before, $after) {
+    $notes = @()
+    if (-not $before -or -not $after) {
+        return [pscustomobject]@{ verdict = 'unknown'; drives = @(); folders = @(); running = $null; disk = $null; notes = @('the run was not watched: no before / after') }
+    }
+    $drives = @()
+    foreach ($a in @($after.drives)) {
+        $b = @($before.drives | Where-Object { $_.name -eq $a.name })
+        if ($b.Count -gt 0) { $drives += [pscustomobject]@{ name = $a.name; beforeMB = $b[0].freeMB; afterMB = $a.freeMB; diffMB = ($a.freeMB - $b[0].freeMB) } }
+    }
+    $folders = @(); $left = $false
+    foreach ($a in @($after.folders)) {
+        $b = @($before.folders | Where-Object { $_.name -eq $a.name })
+        $old = @{}; if ($b.Count -gt 0) { foreach ($e in @($b[0].entries)) { $old[$e.name] = $e } }
+        $new = @(); $changed = @()
+        foreach ($e in @($a.entries)) {
+            if (-not $old.ContainsKey($e.name)) { $new += $e }
+            elseif ($old[$e.name].bytes -ne $e.bytes -or $old[$e.name].files -ne $e.files) { $changed += $e }
+        }
+        $gone = @(); foreach ($k in $old.Keys) { if (-not (@($a.entries | Where-Object { $_.name -eq $k }).Count)) { $gone += $k } }
+        $bb = [int64]0; if ($b.Count -gt 0) { $bb = [int64]$b[0].bytes }
+        $folders += [pscustomobject]@{ name = $a.name; beforeBytes = $bb; afterBytes = [int64]$a.bytes; new = $new; changed = $changed; gone = $gone }
+        # The guest's self-report (B2) is the kit's own check: listed, not a leftover of the run.
+        $new = @($new | Where-Object { $a.name -ne 'outbox' -or $_.name -notlike '_vrg-self-report-*' })
+        if ($a.name -ne 'sessions' -and ($new.Count -gt 0 -or $changed.Count -gt 0)) {
+            $left = $true
+            foreach ($e in ($new + $changed)) { $notes += ($a.name + ': ' + $e.name + ' (' + $e.files + ' file(s), ' + $e.bytes + ' bytes)') }
+        }
+    }
+    $run = $after.running
+    if ($run -and ($run.sandbox -or @($run.qemu).Count -gt 0)) {
+        $left = $true
+        if ($run.sandbox) { $notes += 'Windows Sandbox is still running' }
+        foreach ($q in @($run.qemu)) { $notes += ('still running: ' + $q) }
+    }
+    $disk = $null
+    if ($before.disk -or $after.disk) {
+        $same = ($before.disk -and $after.disk -and $before.disk.sha256 -eq $after.disk.sha256 -and $before.disk.bytes -eq $after.disk.bytes)
+        $disk = [pscustomobject]@{ path = $(if ($after.disk) { $after.disk.path } else { $before.disk.path }); unchanged = [bool]$same }
+        if (-not $same) { $left = $true; $notes += ('own disk image changed: ' + $disk.path) }
+    }
+    $verdict = 'clean'; if ($left) { $verdict = 'left' }
+    return [pscustomobject]@{ verdict = $verdict; drives = $drives; folders = $folders; running = $run; disk = $disk; notes = $notes }
+}
+
+# The footprint as a file format, for other tools (tools/sweep.js reads it).
+function ConvertTo-FootprintJson($fp) {
+    $o = [ordered]@{ format = 'vrg-containment-footprint'; version = 1; kit = $script:Kit; footprint = $fp }
+    return (New-Object psobject -Property $o | ConvertTo-Json -Depth 8)
+}
+
+# A few ASCII lines for the console.
+function Show-FootprintDiff($diff) {
+    if ($diff.verdict -eq 'clean') { Good 'Cleanup proof: nothing of this run is left (inbox, outbox, running machines).' }
+    elseif ($diff.verdict -eq 'left') { Warn 'Cleanup proof: this run left something behind:' }
+    else { Warn 'Cleanup proof: unknown (the run was not watched).' }
+    foreach ($n in @($diff.notes)) { Note $n }
+    foreach ($d in @($diff.drives)) { Note ('free space ' + $d.name + ' ' + $d.beforeMB + ' MB -> ' + $d.afterMB + ' MB (' + $d.diffMB + ' MB; other programs move this too)') }
+}
+
+# The current footprint, for a person (ASCII) or for a tool (-Json).
+function Show-Footprint([bool]$asJson) {
+    $fp = Get-KitFootprint ''
+    if ($asJson) { Write-Output (ConvertTo-FootprintJson $fp); return }
+    foreach ($d in @($fp.drives)) { Say ('Free space ' + $d.name + '  ' + $d.freeMB + ' MB') }
+    foreach ($f in @($fp.folders)) {
+        Say ($f.name + ': ' + @($f.entries).Count + ' item(s), ' + $f.files + ' file(s), ' + [Math]::Ceiling($f.bytes / 1MB) + ' MB  (' + $f.path + ')')
+        foreach ($e in @($f.entries | Sort-Object modified)) {
+            $age = [int]((Get-Date) - [datetime]$e.modified).TotalDays
+            Note ($e.name + '  ' + $e.files + ' file(s), ' + [Math]::Ceiling($e.bytes / 1KB) + ' KB, ' + $age + ' day(s) old')
+        }
+    }
+    if ($fp.running.sandbox) { Warn 'Windows Sandbox is running.' }
+    foreach ($q in @($fp.running.qemu)) { Warn ('Running: ' + $q) }
+    if (-not $fp.running.sandbox -and @($fp.running.qemu).Count -eq 0) { Good 'No Containment machine is running.' }
+}
+
+# ------------------------------------------------------------------ watched runs (VM-LESSONS-PLAN C2)
+# A watched run measures the footprint, starts the machine, waits until it is
+# closed, measures again and writes runtime\reports\run-<stamp>-<mode>-<box>.json
+# (vrg-containment-run v1). An unwatched run writes the same report with
+# verdict "unknown". Handing over a file turns watching on (it is the case that
+# leaves a copy behind); -NoWatch turns it off.
+
+# Waits until $isRunning has been seen true and then false on two polls in a
+# row (Windows Sandbox hands over between its processes). Returns 'ended', or
+# 'never-started' when it was not seen within $appearSec.
+function Wait-MachineEnd([scriptblock]$isRunning, [int]$appearSec, [int]$pollMs) {
+    $t0 = Get-Date; $seen = $false
+    while (-not $seen) {
+        if (& $isRunning) { $seen = $true; break }
+        if (((Get-Date) - $t0).TotalSeconds -ge $appearSec) { return 'never-started' }
+        Start-Sleep -Milliseconds $pollMs
+    }
+    $quiet = 0
+    while ($quiet -lt 2) {
+        Start-Sleep -Milliseconds $pollMs
+        if (& $isRunning) { $quiet = 0 } else { $quiet++ }
+    }
+    return 'ended'
+}
+
+function Write-RunReport([string]$mode, $box, [bool]$watched, [string]$ended, $before, $after, $diff, $facts) {
+    $dir = Join-Path $script:Runtime 'reports'
+    Ensure-Dir $dir
+    $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+    $o = [ordered]@{
+        format = 'vrg-containment-run'; version = 1
+        time = (Get-Date).ToString('s'); mode = $mode; profile = $box.id
+        watched = $watched; ended = $ended; verdict = $diff.verdict; notes = @($diff.notes)
+        before = $before; after = $after; diff = $diff; facts = $facts
+    }
+    $p = Join-Path $dir ('run-' + $stamp + '-' + $mode + '-' + $box.id + '.json')
+    Write-TextFile $p ((New-Object psobject -Property $o | ConvertTo-Json -Depth 10) + "`r`n")
+    return $p
+}
+
+function Get-LatestRunReport {
+    $dir = Join-Path $script:Runtime 'reports'
+    $f = @(Get-ChildItem -LiteralPath $dir -Filter 'run-*.json' -ErrorAction SilentlyContinue | Sort-Object Name -Descending)
+    if ($f.Count -eq 0) { return $null }
+    return (Read-Format $f[0].FullName 'vrg-containment-run')
+}
+
+# mode = sandbox | stick. Returns the report's path.
+function Invoke-Run([string]$mode, [string]$boxId, [string]$item, [bool]$open, [string]$disk, [bool]$watch, [bool]$dryRun) {
+    $box = Get-Box $boxId
+    $before = $null
+    if ($watch) { $before = Get-KitFootprint $disk }
+    $script:LastQemuProc = $null; $script:LastFacts = $null
+    if ($mode -eq 'sandbox') { Start-SandboxMode $box.id $item $open $dryRun | Out-Null }
+    else { Start-StickMode $box.id $item $disk $dryRun | Out-Null }
+    $ended = 'not-watched'; $after = $null
+    if ($watch -and -not $dryRun) {
+        Say 'Waiting for the machine to close. Then this window shows what is left on this PC.'
+        if ($mode -eq 'sandbox') {
+            $ended = Wait-MachineEnd { Test-SandboxRunning } 120 2000
+        } elseif ($script:LastQemuProc) {
+            $script:LastQemuProc.WaitForExit(); $ended = 'ended'
+        } else { $ended = 'never-started' }
+        $after = Get-KitFootprint $disk
+        if ($mode -eq 'sandbox' -and $script:LastFacts -and $script:LastFacts.selfReport) {
+            $g = Read-SandboxSelfReport $script:LastFacts.selfReport
+            if ($g) {
+                $script:LastFacts.guest = Compare-SandboxFacts $script:LastFacts.asked $g
+                $ipText = 'none'; if (@($g.ipv4).Count -gt 0) { $ipText = (@($g.ipv4) -join ', ') }
+                $line = 'The guest says: memory ' + $g.memMB + ' MB (asked ' + $script:LastFacts.asked.memMB + '), CPUs ' + $g.cpus + ', IPv4 ' + $ipText
+                if ($script:LastFacts.guest.match) { Good $line } else { Warn $line; foreach ($x in @($script:LastFacts.guest.notes)) { Note $x } }
+            } else { Note 'The guest wrote no usable self-report (closed too early, or tampered with).' }
+        }
+    }
+    if ($dryRun) { $ended = 'dry-run' }
+    $diff = Compare-Footprint $before $after
+    $report = $null
+    if (-not $dryRun -or $watch) { $report = Write-RunReport $mode $box $watch $ended $before $after $diff $script:LastFacts }
+    if ($watch -and -not $dryRun) {
+        if ($ended -eq 'never-started') { Warn 'The machine was not seen running (it did not start, or closed at once).' }
+        Show-FootprintDiff $diff
+        if ($report) { Note ('report ' + $report) }
+        if (-not [Console]::IsInputRedirected) { Read-Host 'Enter to close' | Out-Null }
+    }
+    return $report
+}
+
+# Menu M: the newest run report, then what is on this PC now. Read-only (Q1).
+function Show-Leftovers {
+    $r = $null
+    try { $r = Get-LatestRunReport } catch { Warn ('The newest report is unreadable: ' + $_.Exception.Message) }
+    if ($r) {
+        Say ('Last run: ' + $r.time + '  ' + $r.mode + ' / ' + $r.profile + '  verdict: ' + $r.verdict + '  (' + $r.ended + ')')
+        foreach ($n in @($r.notes)) { Note $n }
+    } else { Say 'No run report yet.' }
+    Say ''
+    Say 'Now on this PC:'
+    Show-Footprint $false
+    Say ''
+    Note 'Inbox copies are copies of the files you handed over. The kit never deletes them: remove them yourself when done.'
+    Note 'Outbox files came from the untrusted machine: open them only as data, never run them.'
 }
 
 # ------------------------------------------------------------------ status

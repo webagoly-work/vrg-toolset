@@ -39,7 +39,7 @@ Check ($script:lastText.Contains($s.title)) "a cim latszik"
 $back = [pscustomobject]@{ key = 'X'; name = $reg.ui.back }
 foreach ($it in $main) {
   if ($it.menu)     { Screen "$($it.key) $($it.name)" @('-Screen', $it.key) (@($it.menu.items) + $back) }
-  if ($it.servers)  { Screen "$($it.key) $($it.name)" @('-Screen', $it.key) (@($reg.servers) + $back) }
+  if ($it.servers)  { Screen "$($it.key) $($it.name)" @('-Screen', $it.key) (@($reg.servers) + [pscustomobject]@{ key = 'A'; name = $reg.ui.openAll } + [pscustomobject]@{ key = 'S'; name = $reg.ui.sweep } + $back) }
   if ($it.programs) { Screen "$($it.key) $($it.name)" @('-Screen', $it.key) (@($reg.programs) + $back) }
   if ($it.prompts)  { Screen "$($it.key) $($it.name)" @('-Screen', $it.key) @($back) }
   if ($it.extras)   { Screen "$($it.key) $($it.name) (bongeszovalaszto)" @('-Screen', $it.key) (@($reg.browsers) + @($it.extras)) }

@@ -135,6 +135,8 @@ function check(K = load()) {
       if (!c.example || !c.example.task || !Array.isArray(c.example.steps) || !c.example.result) P.push(`${who}: example needs task, steps and result`);
       for (const e of c.exercises || []) if (!e.q || !e.a) P.push(`${who}: every exercise needs q and a (the answer)`);
       for (const f of c.formulas || []) if (!f.f || !f.mean) P.push(`${who}: every formula needs f and mean`);
+      if (c.predict !== undefined && !(c.predict && c.predict.q && c.predict.a)) P.push(`${who}: predict needs q and a (the answer)`);
+      if (c.mistake !== undefined && !(c.mistake && c.mistake.saw && c.mistake.meant && c.mistake.did)) P.push(`${who}: mistake needs saw, meant and did`);
     }
     if (c.kind === 'eloiras') {
       if (!c.source || !c.source.ref || !c.source.kind) P.push(`${who}: source needs kind and ref (a summary always names what it summarises)`);
@@ -233,9 +235,11 @@ function mdTk(K) {
       L.push(`<a id="${c.id}"></a>`, '', `### ${c.title}`, '');
       if (c.prereq && c.prereq.length) L.push(`*Előtte:* ${c.prereq.map(r => name(K, 'tk', r)).join(', ')}`, '');
       L.push('**Célok**', '', ...c.goals.map(g => `- ${g}`), '');
+      if (c.predict) L.push('**Előbb tippelj**', '', c.predict.q, '', `<details><summary>Megoldás</summary>${c.predict.a}</details>`, '');
       L.push(...c.body.flatMap(p => [p, '']));
       if (c.formulas && c.formulas.length) { L.push('**Képletek**', ''); for (const f of c.formulas) L.push(`- \`${f.f}\` — ${f.mean}`); L.push(''); }
       L.push('**Kidolgozott példa**', '', c.example.task, '', ...c.example.steps.map((s, i) => `${i + 1}. ${s}`), '', `→ ${c.example.result}`, '');
+      if (c.mistake) L.push('**Gyakori hiba**', '', `- *Mit láttam:* ${c.mistake.saw}`, `- *Mit jelentett:* ${c.mistake.meant}`, `- *Mit tettem:* ${c.mistake.did}`, '');
       L.push('**Gyakorló feladatok**', '');
       c.exercises.forEach((e, i) => L.push(`${i + 1}. ${e.q}`, `   <details><summary>Megoldás</summary>${e.a}</details>`));
       L.push('', '**Biztonság**', '', ...c.safety.map(s => `- ${s}`), '');

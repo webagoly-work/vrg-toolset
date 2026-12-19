@@ -357,7 +357,8 @@ function BrowserScreen($tool, $msg) {
 }
 function MenuScreen($menu, $msg) { ListScreen $menu.title $menu.subtitle $menu.note $menu.items $BackItem $msg $menu._id }
 function ProgramsMenu($it) { [pscustomobject]@{ title = $it.name.ToUpper(); subtitle = '{full}\tools  ' + $G.dot + '  {full}\programs'; items = $R.programs; _id = 'programs' } }
-function ServersFixed { @([pscustomobject]@{ key = 'A'; name = $UI.openAll }, $BackItem) }
+# S = the forgotten-machine sweep (tools\sweep.js, report only; VM-LESSONS-PLAN S2)
+function ServersFixed { @([pscustomobject]@{ key = 'A'; name = $UI.openAll }, [pscustomobject]@{ key = 'S'; name = $UI.sweep }, $BackItem) }
 function ServersScreen($msg) {
   ListScreen $UI.servers '' $UI.serversNote $R.servers (ServersFixed) $msg 'servers'
 }
@@ -721,6 +722,10 @@ function ServersMenu {
     if ($k -eq 'A') {
       $n = 0; foreach ($s in $R.servers) { if ((Up $s.port) -and (OpenUrl (ServerUrl $s))) { $n++ } }
       $msg = Ok (T $UI.opened @{ name = $n }); continue
+    }
+    if ($k -eq 'S') {
+      $null = RunSteps ([pscustomobject]@{ name = $UI.sweep; steps = @([pscustomobject]@{ exe = '{node}'; args = @('tools\sweep.js') }) })
+      $msg = $script:last; continue
     }
     $s = $R.servers | Where-Object { $_.key -eq $k } | Select-Object -First 1
     if ($s) { $msg = OpenServer $s }

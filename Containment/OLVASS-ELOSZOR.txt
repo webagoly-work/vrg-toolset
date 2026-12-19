@@ -20,5 +20,7 @@ HASZNALAT / USE
   Drop a suspicious file on SANDBOX.cmd (this PC's Windows Sandbox)
   or STICK.cmd (the portable VM, works on Home too).
   Bezaras = minden eltunik, ami benne volt. Closing it throws everything away.
+  Ha semmi gyanus nem tortent, az nem bizonyitja, hogy a fajl artalmatlan.
+  A quiet run is not proof that a file is safe (README.md: "Mit bizonyit egy futas").
 
 Reszletek / details: README.md
