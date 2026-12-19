@@ -59,6 +59,7 @@ The full list is in the file header and `Otletter/README.md`. What the app and t
 | `rerollBody(s, id, seed)` | "Új test". A `locked` body refuses. |
 | `removeIdea(s, id)` | **New (Glade).** Drops the idea and its links; children keep the id in `parents` (the card says "no longer here"). |
 | `mergeInto(s, other)` | **New (Glade).** Adds the ideas of `other` that `s` lacks and the links between known ids; returns the added ids. Capsules, rooms and inlets all merge this way. Private ideas of `other` are skipped. |
+| `setBody(s, id, {family, form, params, locked})` | **New (Glade).** The only way a feature changes a body: family and form are lower-case ids, `params` an object of at most 1 KB; any other key (`seed`, colours) is refused. A private idea refuses. |
 | `toCapsule` / `packCapsule` / `unpackCapsule` / `importCapsule` | The prototype's Időkapszula, byte-compatible. Private ideas never go in. |
 | `serialize(s)` | What the app saves (private ideas stay sealed). `exportStore(s)` is for handing over. |
 | `publicFeed(s)` | The only view a room, an inlet consumer or a provider may read. |
@@ -187,6 +188,22 @@ understands, and receive a result (a Pages URL over https, or an APK version). T
 isolated agent handler with online access, distinct from the Data Vault's inner agents. A request carries only
 `publicFeed`-level data.
 
+### 2.8 UI slots and the shell's hooks
+
+A feature never edits `index.html` or `ter.js`. It reaches the page through:
+
+| Hook | What it gives |
+|---|---|
+| `OtletterApp.ui.header` | The header's button row (before Csillagtérkép): a feature appends its own button (F3 "Kamera", F4 "Mikrofon"). |
+| `OtletterApp.events.on('card', ({idea, slot}) => …)` | Fired each time the card opens or refreshes; `slot` (= `OtletterApp.ui.card`) is emptied first, so a feature appends its controls for that idea every time. |
+| `OtletterApp.events.on('commit', store => …)` | Fired on every change, before the (debounced) save: redraw anything a feature shows. |
+| `OtletterApp.ter.apply(action)` | The one way to change the space from an input (§2.3). |
+| `OtletterApp.ter.commit()` / `.say(text)` | After a feature changed the store through a core call (e.g. `setBody`): drops the body and geometry caches, refreshes an open card, saves; `say` puts a short message in the status line. |
+| `OtletterApp.ter.store` / `.selected` / `.screenOf(id)` / `.camera` / `.pick(x, y)` | Read-only views for inputs and checks. |
+
+Styles a feature needs go in its own CSS file, loaded from its entry script, with class names prefixed by the feature
+(`.f3-…`). The browser check proves the card slot (filled by a listener, emptied on the next card).
+
 ## 3. File-ownership map
 
 One owner per path. A devline edits only what it owns; it may read everything.
@@ -220,8 +237,8 @@ devlines ever edit the same file.
 node --test "Otletter/core/test/*.test.js"     # the store: 18 pass
 node --test "Otletter/app/test/*.test.js"      # the shell: registries, offline engine, serve.js API, contracts: 10 pass
 node Otletter/app/serve.js                     # http://127.0.0.1:8127/app/  (127.0.0.1 only; --port, --store <file>)
-node Otletter/app/tools/browser-check.js       # headless Edge/Chrome over CDP, no dependency: 21 checks (drop, fuse,
-node Otletter/app/tools/browser-check.js --store   #   seeds, hatch, new body, stage, delete, capsule round trip,
+node Otletter/app/tools/browser-check.js       # headless Edge/Chrome over CDP, no dependency: 22 checks (drop, fuse,
+node Otletter/app/tools/browser-check.js --store   #   seeds, hatch, new body, stage, card slot, delete, capsule round trip,
                                                    #   reload keeps the store, mouse click + drag, star map, no page errors)
 ```
 

@@ -5,6 +5,7 @@
 //   readAny(obj)              store, prototype capsule, prototype localStorage array or MindMap map → store
 //   newStore / addIdea / updateIdea / link / setStage   editing, with the lifecycle rules
 //   removeIdea / mergeInto    delete one idea; merge another store (capsule, room, inlet) in, private ideas skipped
+//   setBody(store, id, {family, form, params, locked})   a body family for the page's bodies registry
 //   bodyOf(text, seed)        the prototype's offline body (helyiTest), the same for the same text and seed
 //   importTimeline / importMindMap / importPrototype / importCapsule
 //   toMindMap(store)          the idea-timeline layout (ported from Otletter/timeline/build.js)
@@ -163,6 +164,21 @@
     const i = need(s, id);
     if (i.body.locked) fail(`idea ${id}: the body is locked`);
     i.body.seed = seed; i.body.legacy = null; i.body.form = bodyOf(i.text, seed).forma;
+    return i;
+  }
+  // A body family (HARNESS §2.2): family, form, params (small JSON, ≤ 1 KB) and locked. The text still decides the
+  // prototype body; a family body is chosen by the page's bodies registry.
+  const BODY_KEYS = ['family', 'form', 'params', 'locked'];
+  function setBody(s, id, patch) {
+    const i = need(s, id);
+    if (i.private) fail(`idea ${id} is private`);
+    for (const k of Object.keys(patch || {})) {
+      if (!BODY_KEYS.includes(k)) fail('cannot set body.' + k);
+      if (k === 'family' && patch.family != null && !/^[a-z][a-z0-9-]{0,40}$/.test(patch.family)) fail('bad body family ' + patch.family);
+      if (k === 'form' && (typeof patch.form !== 'string' || !/^[a-z][a-z0-9-]{0,40}$/.test(patch.form))) fail('bad body form ' + patch.form);
+      if (k === 'params' && patch.params != null && (!isObj(patch.params) || JSON.stringify(patch.params).length > 1024)) fail('body params: an object of at most 1 KB');
+    }
+    for (const k of Object.keys(patch || {})) i.body[k] = k === 'locked' ? !!patch[k] : clone(patch[k]);
     return i;
   }
   function addEvidence(s, id, kind, ref) {
@@ -642,7 +658,7 @@
     FORMAT, VERSION, STAGES, NEXT, LINK_KINDS, EVIDENCE_KINDS, TYPE_TO_STAGE, STAGE_TO_TYPE, FORMAK, ITERATIONS,
     hash, bodyOf, hely, tisztTest,
     newStore, readStore, readAny, addIdea, updateIdea, rerollBody, addEvidence, setStage, canMove, link, fuse,
-    removeIdea, mergeInto,
+    removeIdea, mergeInto, setBody,
     parseEvidence, evidenceText, importTimeline, timelineFromSource, importPrototype, importCapsule, importMindMap,
     toMindMap, toTimeline, toCapsule, packCapsule, unpackCapsule,
     setPin, verifyPin, deriveKey, sealIdea, openIdea, unsealIdea, isPrivate,

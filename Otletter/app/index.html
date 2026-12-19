@@ -47,6 +47,7 @@ h1{font:800 clamp(30px,5vw,48px)/1.05 var(--head);margin:0;letter-spacing:-.01em
 #lap .allas{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--dim);margin:0 0 14px}
 #lap .allas select{min-height:36px;border-radius:10px;border:1px solid var(--line);background:#120f26;padding:0 8px}
 #lap .gombok{display:flex;gap:8px;flex-wrap:wrap}#lap .gombok[hidden]{display:none}
+#lPlug:empty{display:none}#lPlug{margin:0 0 14px;display:grid;gap:8px}
 #lap .gombok button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer}
 #lap .gombok button:hover{background:rgba(255,255,255,.1)}
 #fuz.aktiv{border-color:var(--acc);color:var(--acc)}
@@ -82,7 +83,7 @@ h1{font:800 clamp(30px,5vw,48px)/1.05 var(--head);margin:0;letter-spacing:-.01em
 </head>
 <body>
 <canvas id="ter" aria-label="Az ötlettér: lebegő, animált ötletek. Kattints egyre, hogy visszakapd a szövegét."></canvas>
-<header><h1>Ötlettér</h1><span id="szam">a tér még csendes</span><span id="tar"></span><div class="hg"><button id="terkepGomb" aria-expanded="false" aria-controls="terkep">Csillagtérkép</button><button id="kapszGomb">Időkapszula</button><button id="hang" aria-pressed="false">Hangtér: ki</button></div></header>
+<header><h1>Ötlettér</h1><span id="szam">a tér még csendes</span><span id="tar"></span><div class="hg"><span id="hgPlug" style="display:contents"></span><button id="terkepGomb" aria-expanded="false" aria-controls="terkep">Csillagtérkép</button><button id="kapszGomb">Időkapszula</button><button id="hang" aria-pressed="false">Hangtér: ki</button></div></header>
 <div id="ures"><b>Ez a dimenzió még üres.</b>Dobj be egy ötletet lent — testet kap, és itt fog lebegni. Húzással forgathatod a teret, görgővel közelítesz.</div>
 
 <div id="allapot" role="status" aria-live="polite"></div>
@@ -100,6 +101,7 @@ h1{font:800 clamp(30px,5vw,48px)/1.05 var(--head);margin:0;letter-spacing:-.01em
   <div class="szulok" id="lSzulo" hidden></div>
   <label class="allas" id="lAllas">Állapot: <select id="allasValaszt" aria-label="Az ötlet állapota"></select></label>
   <p class="datum" id="lDatum"></p>
+  <div id="lPlug"></div>
   <div class="gombok" id="gOtlet">
     <button id="masol">Szöveg másolása</button>
     <button id="fuz">Összeolvasztás…</button>

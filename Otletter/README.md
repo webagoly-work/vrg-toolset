@@ -20,7 +20,7 @@ outside `Otletter/`, and its home is moving to the tech-service repo (HARNESS §
 node Otletter/app/serve.js                      # http://127.0.0.1:8127/app/   (the store: this browser's localStorage)
 node Otletter/app/serve.js --store D:/my.store.json   # the store in a file on this machine (keep it outside the repo)
 node --test "Otletter/app/test/*.test.js"       # registries, offline engine, serve.js, the harness contracts
-node Otletter/app/tools/browser-check.js        # headless Edge/Chrome: 21 checks, from the first drop to a reload and a mouse click
+node Otletter/app/tools/browser-check.js        # headless Edge/Chrome: 22 checks, from the first drop to a reload and a mouse click
 ```
 
 What it does, all offline: drop an idea in the dock and it gets its body (the prototype's 12 forms, drawn by the same code);

@@ -237,6 +237,8 @@
     sel.value = i.stage; sel.disabled = i.private;
     $('lDatum').textContent = i.created ? 'Bedobva: ' + new Date(i.created).toLocaleString('hu-HU', { dateStyle: 'long', timeStyle: 'short' }) : (i.date ? 'Dátum: ' + i.date : '');
     for (const bid of ['masol', 'fuz', 'magok', 'ujra', 'kapsz1']) $(bid).disabled = i.private;
+    $('lPlug').replaceChildren();
+    App.events.emit('card', { idea: i, slot: $('lPlug') });   // features add their controls for this idea here
   }
   function fillSeedCard(i) {
     const m = (i.seeds || []).find(x => x.id === selectedSeed); if (!m) { selectedSeed = null; fillCard(); return; }
@@ -448,6 +450,8 @@
   App.ter = {
     get store() { return store; }, apply, pick, select, close, packAll, packOne, unpack, flush: () => commit(true),
     get selected() { return selected; }, get syncer() { return syncer && syncer.id; },
+    // after a feature changed the store through a core call: save, redraw the lists and the card
+    commit: () => { tCache.clear(); gCache.clear(); if (selected) fillCard(); return commit(); }, say,
     screenOf(id) { const v = shown.find(x => x.i.id === id); return v ? { x: v.p.x, y: v.p.y, r: v.r } : null; },
     get camera() { return { yaw: kam.yaw, pitch: kam.pitch, dist: kam.dist }; },
     setEngine(id) { if (App.engines.get(id)) engineId = id; return engineId; },

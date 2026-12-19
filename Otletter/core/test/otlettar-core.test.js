@@ -283,6 +283,18 @@ test('removeIdea: the idea and its links go; a child keeps the parent id', () =>
   assert.doesNotThrow(() => O.readStore(JSON.parse(O.serialize(s))));
 });
 
+test('setBody: family, form, params and locked only; checked and kept through save and read', () => {
+  const s = O.newStore();
+  const i = O.addIdea(s, 'mágneses folyadék tüskéi', { id: 'ffff1', now: 1 });
+  O.setBody(s, i.id, { family: 'living-ferro', form: 'rosensweig', params: { k: 3 } });
+  assert.deepEqual([i.body.family, i.body.form, i.body.params.k], ['living-ferro', 'rosensweig', 3]);
+  assert.throws(() => O.setBody(s, i.id, { seed: 5 }), /cannot set body.seed/);
+  assert.throws(() => O.setBody(s, i.id, { family: 'Rossz Család' }), /bad body family/);
+  assert.throws(() => O.setBody(s, i.id, { params: { big: 'x'.repeat(2000) } }), /1 KB/);
+  const back = O.readStore(JSON.parse(O.serialize(s))).ideas[0];
+  assert.deepEqual([back.body.family, back.body.form, back.body.params.k], ['living-ferro', 'rosensweig', 3]);
+});
+
 test('mergeInto: adds what is missing, keeps links between known ids, skips private ideas; a capsule round trip adds nothing', async () => {
   const s = O.newStore();
   const a = O.addIdea(s, 'közös ötlet', { id: 'aaaa1', now: 1 });

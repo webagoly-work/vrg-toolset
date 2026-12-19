@@ -89,6 +89,12 @@ async function main() {
     const stage = await js(`OtletterApp.ter.select(${JSON.stringify(ids[1])}); const s = document.getElementById('allasValaszt'); s.value = 'idea'; s.dispatchEvent(new Event('change')); return OtletterApp.ter.store.ideas.find(i => i.id === ${JSON.stringify(ids[1])}).stage`);
     check('the card moves the stage along the lifecycle (seed → idea)', stage === 'idea', stage);
 
+    // UI slots (HARNESS §2.8): a feature listens for 'card' and puts its controls into the slot
+    const slot = await js(`OtletterApp.events.on('card', ({ idea, slot }) => { const b = document.createElement('button'); b.className = 'gomb'; b.id = 'probaPlug'; b.textContent = 'próba ' + idea.id; slot.append(b); });
+      OtletterApp.ter.select(${JSON.stringify(ids[0])}); const b = document.getElementById('probaPlug');
+      const ok = !!b && b.parentElement === OtletterApp.ui.card && b.textContent === 'próba ' + ${JSON.stringify(ids[0])} && !!OtletterApp.ui.header;
+      OtletterApp.ter.select(${JSON.stringify(ids[1])}); const n = OtletterApp.ui.card.querySelectorAll('#probaPlug').length; return ok && n === 1`);
+    check('the card slot is filled by a feature and cleared on the next card', slot);
     // capsule round trip: pack, delete one idea through the card, unpack → it comes back, nothing doubles
     const cap = await js('return await OtletterApp.ter.packAll()');
     const before = await js('return OtletterApp.ter.store.ideas.map(i => i.id).sort().join()');

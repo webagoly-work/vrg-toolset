@@ -77,6 +77,8 @@
 
   root.OtletterApp = {
     appRoot, use, ready, newId, events,
+    // UI slots (HARNESS §2.8): the header's button row and the card's plug-in area (filled again on every 'card' event)
+    get ui() { return doc ? { header: doc.getElementById('hgPlug'), card: doc.getElementById('lPlug') } : {}; },
     bodies, engines,
     inputs: registry('inputs', ['start']),
     sync: registry('sync', ['load', 'save']),
