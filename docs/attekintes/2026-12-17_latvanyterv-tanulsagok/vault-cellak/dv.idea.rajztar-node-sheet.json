@@ -1,0 +1,33 @@
+{
+  "id": "dv.idea.rajztar-node-sheet",
+  "name": "Rajztár sheet frame callable from Node",
+  "name_hu": "Rajztár lapkeret Node-ból",
+  "summary": "Lift the Studio's sheetSvg (ISO 5457 frame, filing margin, centring marks on four sides, grid zones without I and O, title block, revision table, scale bar) into shared/rajztar/src/render.js as sheetToSvg, so generated electrical sheets stop redrawing frames and title blocks by hand.",
+  "category": "work.design",
+  "form": "module",
+  "potency": "seed",
+  "state": "idea",
+  "privacy": "private",
+  "tags": [
+    "rajztar",
+    "sheet",
+    "iso-5457"
+  ],
+  "parent": "vrg.lib-rajztar",
+  "origin": [
+    {
+      "repo": "webagoly-work/vrg-toolset",
+      "path": "docs/attekintes/2026-12-17_latvanyterv-tanulsagok/ESZKOZTERV.md",
+      "anchor": "E5"
+    }
+  ],
+  "links": [
+    "vrg.rajztar"
+  ],
+  "harvest": {
+    "rule": "genome/seeds.json",
+    "sources": [
+      "seeds"
+    ]
+  }
+}

@@ -101,6 +101,12 @@ for (const rel of ['core/contain-lib.ps1', 'core/contain.ps1', 'test/selftest.ps
   check(depth === 0 && min === 0, rel + ': braces balance');
 }
 
+// 6. the limits stay written down (VM-LESSONS-PLAN L1): a quiet run is not proof
+const readme = read('README.md').toString('utf8');
+check(readme.includes('## Mit bizonyít egy futás, és mit nem') && readme.includes('T1497'), 'README: the section on what a run does not prove (T1497)');
+check(read('OLVASS-ELOSZOR.txt').toString('latin1').includes('nem bizonyitja'), 'OLVASS-ELOSZOR.txt: the no-proof sentence');
+check(lib.includes('Say-NoProof') && (lib.match(/^\s+Say-NoProof\s*$/mg) || []).length >= 2, 'contain-lib.ps1: both modes say a quiet run proves nothing');
+
 // 5. .gitignore
 const gi = read('.gitignore').toString();
 check(/^runtime\/$/m.test(gi), '.gitignore: runtime/');

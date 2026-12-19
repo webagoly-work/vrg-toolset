@@ -6,6 +6,7 @@
     { "id": "k01-alapfogalmak", "title": "1. Feszültség, áram, ellenállás", "aka": ["Ohm törvénye", "U = R · I"], "level": 1, "chapter": 1,
       "place": { "core": "2B" },
       "goals": ["Megérteni, mi a feszültség, az áram és az ellenállás, és mi a mértékegységük.", "Ohm törvényével kiszámolni bármelyiket a másik kettőből.", "Kiszámolni egy rézvezeték ellenállását a hossza és a keresztmetszete alapján."],
+      "predict": {"q":"Tippelj, mielőtt számolsz: egy 20 m hosszú, 1,5 mm²-es rézvezeték ellenállása több vagy kevesebb mint 1 ohm?","a":"Jóval kevesebb: R = 0,0178 × 20 / 1,5 ≈ 0,24 Ω. Egy körben oda-vissza 40 m vezeték van, az kb. 0,47 Ω. Kicsinek tűnik, de 16 A-nél ez már kb. 7,6 V esés (lásd a Keresztmetszet és feszültségesés leckét)."},
       "body": [
         "A feszültség (U, volt, V) az a „nyomás”, amely a töltéseket mozgatja: két pont közötti különbség. Egy aljzat fázisa és nullája között kb. 230 V van.",
         "Az áram (I, amper, A) a vezetőn átfolyó töltés mennyisége másodpercenként. Az áram csak zárt körben folyik: a forrástól a fogyasztón át vissza a forrásig.",
@@ -32,6 +33,7 @@
     { "id": "k02-teljesitmeny", "title": "2. Teljesítmény, energia, melegedés", "aka": ["P = U · I", "kWh", "Joule-hő"], "level": 1, "chapter": 2,
       "place": { "core": "2B" },
       "goals": ["Kiszámolni egy fogyasztó teljesítményét és áramát.", "Megérteni a kWh-t és a villanyszámlát.", "Megérteni, miért ég le egy rossz kötés."],
+      "predict": {"q":"Tippelj: egy 2000 W-os vízforraló 230 V-on nagyjából mekkora áramot vesz fel: 2 A, 9 A vagy 20 A körül?","a":"Kb. 9 A: I = P / U = 2000 / 230 ≈ 8,7 A. Ezért melegszik a vékony hosszabbító, és ezért nem jó két ilyen fogyasztó egy 10 A-es körön egyszerre."},
       "body": [
         "A teljesítmény (P, watt, W) azt mutatja meg, mennyi energiát alakít át egy fogyasztó másodpercenként. Ohmos (fűtő) fogyasztónál P = U · I.",
         "Az energia (W, kilowattóra, kWh) a teljesítmény és az idő szorzata: 1 kW teljesítmény 1 órán át 1 kWh. A villanyszámla ezt méri.",

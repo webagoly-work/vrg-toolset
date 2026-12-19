@@ -129,7 +129,7 @@ test('catalog: listFor carries the START hint of an act item', () => {
 // ---------------------------------------------------------------- the wiring in the page and in main
 test('page: the Lapok paint the face per window, the menu has the switch, Esc goes back except in a terminal', () => {
   const s = src('page/sheets.js');
-  assert.match(s, /if \(face\) face\.paint\(rec, w, FL\.shows\(w, S\.face\) && !v\.covered\);/);
+  assert.match(s, /if \(face\) face\.paint\(rec, w, FL\.shows\(w, S\.face, catalogOf\(w\)\) && !v\.covered\);/);   // WP-69: the catalog item (a widget shows its page)
   assert.match(s, /\{ hu: 'Összefoglaló lap', en: [^}]+sub: faceModes\(id\) \}/);
   assert.match(s, /\['auto', 'Automatikus \(1×1-ben\)'\], \['on', 'Mindig'\], \['off', 'Soha'\]/);
   assert.match(s, /e\.target\.closest\('\.xterm, \[data-role="sheet"\], \[data-role="sh-pick"\]'\)\) return;/);

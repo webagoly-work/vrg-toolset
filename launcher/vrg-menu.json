@@ -24,7 +24,7 @@
     "notInstalled": "nincs telepítve", "running": "Fut: {name}", "done": "Kész.", "doneName": "Kész: {name}", "failed": "Hiba (kód {code}), a további lépések elmaradtak.",
     "anyKey": "Egy billentyű: vissza a menübe.", "window": "Külön ablakban fut: {name}", "started": "Elindítva: {name}",
     "up": "FUT", "down": "nem fut", "starting": "Indítás: {name} (port {port})…", "noAnswer": "A szerver 10 másodperc alatt sem válaszolt. Nézd meg a „VRG {port}” ablakot a tálcán.",
-    "openAll": "Minden futó megnyitása", "serversNote": "Ami nem fut, azt a billentyűje elindítja, aztán megnyitja.",
+    "openAll": "Minden futó megnyitása", "sweep": "Söprés (csak jelentés)", "serversNote": "Ami nem fut, azt a billentyűje elindítja, aztán megnyitja.",
     "copied": "a vágólapra másolva", "promptsNote": "A választott prompt megjelenik, és a vágólapra is kerül.", "noPrompts": "Nincs prompt itt: {path}",
     "ensure": "{note}", "servers": "HELYI SZERVEREK", "prompts": "PROMPTKÖNYVTÁR",
     "count": { "M": "mód.", "A": "új", "D": "törölt", "R": "átnev." },
@@ -299,6 +299,7 @@
             { "key": "P", "name": "Alkalmazás archiválása", "hint": "a telefon appja (APK + manifest) a Backup\\installers\\android mappába", "exe": "{repo}\\Mobile\\mobile.cmd", "args": ["apps"] },
             { "key": "K", "name": "Kézjel teszter", "hint": "kéz-követők, pózok, simítók, kurzor- és kattintásmódszerek egymás mellett (WP M76)", "path": "{repo}\\Mobile\\web\\kezjel\\teszter.html" },
             { "key": "J", "name": "Kézjel labor", "hint": "a kamerás kézjel-vezérlő visszajelzése és felvétel (WP M76)", "path": "{repo}\\Mobile\\web\\kezjel\\index.html" },
+            { "key": "C", "key2": "KA", "name": "Kamera teszter", "hint": "minden VRG Kamera funkció egy kártyán, élőben a telefonon (érintéses beolvasás is); a GitHub Pages-en /mobile/kamera/", "path": "{repo}\\Mobile\\web\\kamera\\teszter.html" },
             { "key": "O", "name": "Mappa megnyitása", "folder": "{repo}\\Mobile" }
           ] } },
       { "key": "W", "name": "Varler Console", "hint": "terepi konzol, :8133 · I időjárás · B böngésző · K kocka", "menu": {
@@ -394,7 +395,8 @@
             { "key": "V", "name": "Élő konzol · visszajátszás", "hint": "a legutóbbi felvétel: szóköz szünet, + / - sebesség, r elölről, q kilép; közben a terminálok sávja is ezt mutatja", "exe": "{repo}\\tools\\living\\living.cmd", "args": ["--play"], "cwd": "{repo}" },
             { "key": "T", "name": "Élő konzol · visszajátszás a telefonra is", "hint": "a legutóbbi felvétel itt és a telefonon (port 8822, a link az ablak címsorában; az O > L ne fusson közben)", "exe": "{repo}\\tools\\living\\living.cmd", "args": ["--play", "--serve"], "cwd": "{repo}" },
             { "key": "K", "name": "Dev Night krónika", "hint": "az éjszaka devline-jai sávonként: elágazás, commitok, naplókötegek, összefésülés; alatta él az automata. --replay: az egész éj egy percben", "exe": "{repo}\\tools\\living\\chronicle.cmd", "cwd": "{repo}" },
-            { "key": "W", "name": "Dev Night krónika · weboldal", "hint": "ugyanez böngészőben: idővonal, sávok, elágazás, commitok, kötegek, összefésülés; 5 mp-enként frissül, csúszkával visszajátszható; az Élő konzol szerverén (:8822)", "server": "elo", "open": "/chronicle" }
+            { "key": "W", "name": "Dev Night krónika · weboldal", "hint": "ugyanez böngészőben: idővonal, sávok, elágazás, commitok, kötegek, összefésülés; 5 mp-enként frissül, csúszkával visszajátszható; az Élő konzol szerverén (:8822)", "server": "elo", "open": "/chronicle" },
+            { "key": "S", "name": "Rövidkódok", "hint": "powerwords: a parancsszavak listája, keresés, szűrés, kattintásra másol", "path": "{repo}\\docs\\research\\powerwords\\powerwords.html" }
           ] } },
       { "key": "D", "name": "Irányítópult", "hint": "a teljes képernyős munkafelület", "exe": "{repo}\\Dashboard\\VRG Irányítópult.cmd" },
       { "key": "F", "name": "VRG Desktop .exe építése", "hint": "{full}\\build\\vrg-desktop", "cwd": "{repo}", "steps": [{ "exe": "{node}", "args": ["Dashboard\\tools\\package.js"] }] },

@@ -46,12 +46,55 @@ bent van, ugyanazon a meghajtóbetűn.
 ## Mi lép át a határon, és mi nem
 
 - **Be**: csak az, amit átadsz (inbox), csak olvasásra.
+- **Marad**: minden átadott fájl másolata az `exchange\inbox\<időbélyeg>\` mappában, amíg ki nem törlöd. A menü
+  **M** pontja megmutatja ezeket és az utolsó futás jelentését; a kit maga nem töröl semmit.
 - **Ki**: SANDBOX módban az `exchange\outbox`. Ami ott van, a gyanús gépből jött: **ne futtasd** a gazdagépen.
   STICK módban nincs kimenet.
 - **Hálózat**: a `browse` profil NAT-on át internetet kap. A vendég ilyenkor a helyi hálózatot (routert, NAS-t) is
   eléri, mindkét módban. Ügyfélhálózaton ezért a `quarantine` az alap.
 - **Vágólap**: csak az `offline` profilban, és csak SANDBOX módban. STICK módban soha.
 - A virtuális gép erős határ, de nem tökéletes: tartsd frissen a Windowst és a kitet (menü **F** újra).
+
+## Mi marad a gépen (mérés előtte és utána)
+
+`contain.ps1 -Mode footprint` megmutatja, mit hagy a kit ezen a gépen: a szabad helyet (a kit meghajtója és C:), az
+`exchange\inbox`, `exchange\outbox` és `runtime\sessions` tartalmát tételenként, korral, és a még futó Karantén
+gépeket. Csak olvas, semmit nem töröl. `-Json` ugyanezt `vrg-containment-footprint` v1 formában adja (a
+`tools/sweep.js` ezt olvassa). **Fontos:** minden átadott fájl másolata az `exchange\inbox\<időbélyeg>\` mappában
+marad, amíg kézzel ki nem törlöd; a kit ezt jelzi, de nem törli (döntés, 2026-12-19).
+
+**Figyelt futás.** Ha fájlt adsz át (ráhúzod a SANDBOX.cmd-re vagy a STICK.cmd-re), a kit előtte megméri a fentieket,
+elindítja a gépet, **megvárja, amíg bezárod**, újra mér, és kiírja, mi maradt (`clean`: semmi; `left`: tételesen).
+Az ablak addig nyitva marad. A jelentés a `runtime\reports\run-<időbélyeg>-<mód>-<profil>.json` fájlba kerül
+(`vrg-containment-run` v1). `-Watch` fájl nélkül is figyel, `-NoWatch` kikapcsolja; a menüből indított gép nem
+figyelt, a jelentése `unknown`.
+
+## Visszaolvasás ("ne bízz a csendben")
+
+A kit indítás után kiírja, mi fut valójában, nem csak azt, mit kért:
+
+- **STICK**: a QEMU saját vezérlőcsatornáján (QMP, csak `127.0.0.1`, véletlen port) lekérdezi a memóriát, a CPU-k számát
+  és a hálózatot, és egy sorban összeveti a kérttel. Ha a QMP nem felel, figyelmeztet, de a gép fut tovább.
+- **SANDBOX**: a lemezre írt `.wsb`-t visszaolvassa és összeveti a profillal. Outboxos profilnál a vendég belépéskor a
+  saját nézetét (memória, CPU, IPv4 címek) beírja az `outbox\_vrg-self-report-<időbélyeg>.json`-ba; figyelt futás végén
+  a kit ezt adatként, méretkorláttal olvassa ("a vendég szerint"), mert a gyanús gépből jön. Ez a fájl a kit saját
+  ellenőrzése, a takarítás-ellenőrzés nem számolja maradéknak.
+- Ha a memória eltér a profiltól (a kit legfeljebb a gép RAM-jának felét adja, legalább 2 GB-ot), azt is kiírja, okkal.
+
+## Mit bizonyít egy futás, és mit nem
+
+- **Egy csendes futás nem bizonyítja, hogy a fájl ártalmatlan.** Van kártevő, amely előbb megnézi, virtuális gépben
+  fut-e, és ha igen, ártatlannak tetteti magát. A MITRE ATT&CK ezt *Virtualization/Sandbox Evasion*-nek hívja
+  ([T1497](https://attack.mitre.org/techniques/T1497/)): rendszerjelek (T1497.001), felhasználói aktivitás (T1497.002),
+  időzítés, kivárás (T1497.003).
+- A két gépünk könnyen felismerhető: a Windows Sandbox mindig `WDAGUtilityAccount` néven lép be, a QEMU-n QEMU- és
+  virtio-eszközök látszanak. Egy egyperces futást a kivárós kártevő egyszerűen kivár.
+- A virtuális gépből kitörni ritka, de lehetséges: például a VENOM
+  ([CVE-2015-3456](https://www.cve.org/CVERecord?id=CVE-2015-3456)) a QEMU floppyvezérlőjén át a gazdagépen futtatott
+  kódot. A védekezés az unalmas rész: frissítés (menü **F**, Windows Update), a zárt profilok, és az outbox tartalmát
+  soha nem futtatjuk.
+- Az elszigetelés egy réteg, nem garancia. A Karantén arra jó, hogy egy fájlt kockázat nélkül **megnyiss**, nem arra,
+  hogy bizonyítsd: biztonságos.
 
 ## Ellenőrzés és források
 
@@ -99,6 +142,11 @@ Drop a file on `SANDBOX.cmd` or `STICK.cmd`: it is copied to `exchange\inbox\<st
 the machine, read-only. Menu **F** downloads the stick runtime and verifies it: the QEMU installer against its published
 SHA-512 and its Authenticode signature, the ISO against Debian's `SHA256SUMS`. **V** re-hashes it later. **P** copies
 the kit to a stick and verifies the copy. **A** opens a chosen sandbox at every sign-in.
+
+A quiet run is not proof that a file is safe: VM-aware malware acts normally in a sandbox (MITRE ATT&CK T1497:
+system checks, user-activity checks, time-based checks), and both our machines are easy to recognise. Escape from a VM
+is rare but real (VENOM, CVE-2015-3456). Containment lets you open a file without risk to the host; it does not tell you
+the file is harmless.
 
 Caveats: with the `browse` profile the guest can reach the local network as well as the internet. Files in the outbox
 came from the untrusted machine. A VM is a strong boundary but not a perfect one, so keep Windows and the runtime

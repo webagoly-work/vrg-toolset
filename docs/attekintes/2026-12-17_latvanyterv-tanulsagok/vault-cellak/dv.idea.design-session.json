@@ -1,0 +1,32 @@
+{
+  "id": "dv.idea.design-session",
+  "name": "Design work in its own session with an allowlisted render command",
+  "name_hu": "Tervezés saját munkamenetben",
+  "summary": "Drawing work runs in its own session (not the orchestration window), may read the job's input folder, keeps its sources in the job folder (never the scratchpad), and calls one pre-approved render command. Cuts the one-off permission waits (2026-12-17: five waits, 3.6 h) and the re-reads after compaction; saves tokens only modestly.",
+  "category": "devops",
+  "form": "pattern",
+  "potency": "seed",
+  "state": "idea",
+  "privacy": "private",
+  "tags": [
+    "dev-night",
+    "permissions",
+    "session"
+  ],
+  "origin": [
+    {
+      "repo": "webagoly-work/vrg-toolset",
+      "path": "docs/attekintes/2026-12-17_latvanyterv-tanulsagok/REPORT.md",
+      "anchor": "§3 javaslat 3"
+    }
+  ],
+  "links": [
+    "dv.idea.render-chain"
+  ],
+  "harvest": {
+    "rule": "genome/seeds.json",
+    "sources": [
+      "seeds"
+    ]
+  }
+}

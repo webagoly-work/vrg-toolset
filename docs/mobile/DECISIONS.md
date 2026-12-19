@@ -1235,6 +1235,12 @@ options as well (the user answers like "A, A, B"), and the answer is recorded he
     defaults. Rejected: **B** a `{ format, version }` JSON file (no other tool reads it).
   Details: `WP/M78.md`.
 
+- **D-198 · Where the unified controller lives (M76 K2–K3)** (2026-12-17: **A**). Légegér itself becomes the
+  controller: its deck gets a source strip (Pad · Giro · Kamera) and the camera panel; the tile keeps its place (maybe
+  renamed Vezérlő later). The camera source is built in `feature-airdeck`. Rejected: **B** a separate Kézjel tile driving
+  Légegér's sinks through the kit; **C** both. Reason: the request was to fold the controllers into one, and only A lets
+  the arbiter (D-196) see every source in one place.
+
 ## Open (to ask when the WP that needs them starts)
 
 - **D-202 · Képernyő 2 encoder (M77), open since 2026-12-10.** **A** our own helper on Desktop Duplication + Media
@@ -1264,11 +1270,5 @@ options as well (the user answers like "A, A, B"), and the answer is recorded he
 - **D-201 · Önvezérlés pointing (M76 K6), open since 2026-12-10.** **A** an on-screen cursor plus pinch to tap (like a
   mouse). **B** no cursor: swipes, scroll and system actions only (simpler and the most robust, but cannot tap a
   button). **C** both, B by default and the cursor appearing on POINT. Recommended **C**.
-- **D-198 · Where the unified controller lives (M76 K2–K3), open since 2026-12-10.** **A** Légegér itself becomes the
-  controller: its deck gets a source strip (Pad · Giro · Kamera) and the camera panel; the tile keeps its place, maybe
-  renamed Vezérlő. **B** a new Kézjel tile with its own screen that drives Légegér's sinks through the kit (as Képernyő
-  does with `Pointer`). **C** both: the camera inside Légegér, plus a Kézjel tile that opens Légegér straight on the
-  camera panel. Recommended **A**: the request was to fold the controllers into one, and A is the only option where
-  the arbiter sees every source in one place.
 
 None.

@@ -1,0 +1,15 @@
+{
+  "name": "VRG Kamera teszter",
+  "short_name": "Kamera teszt",
+  "description": "Minden VRG Kamera funkció egyenként kipróbálva, a telefonon, offline is.",
+  "lang": "hu",
+  "start_url": "teszter.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#161616",
+  "theme_color": "#161616",
+  "icons": [
+    { "src": "../icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

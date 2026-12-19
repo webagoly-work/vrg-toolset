@@ -1,0 +1,32 @@
+{
+  "id": "dv.idea.skill-villamos-rajz",
+  "name": "Skill: villamos-rajz (electrical sheets)",
+  "name_hu": "Skill: villamos rajz",
+  "summary": "Draft SKILL.md: never from scratch (tools/baseline for layout and routes, Rajztár for symbols and title block, the Studio for one-off sheets), sources reconciled before drawing, sample sheet first then stop, the sheet conventions table, and a ten-point safety checklist with a \"not for construction\" stamp until signed.",
+  "category": "agents",
+  "form": "prompt",
+  "potency": "seed",
+  "state": "idea",
+  "privacy": "private",
+  "tags": [
+    "skill",
+    "draft",
+    "msz-en-60617"
+  ],
+  "origin": [
+    {
+      "repo": "webagoly-work/vrg-toolset",
+      "path": "docs/attekintes/2026-12-17_latvanyterv-tanulsagok/skills-draft/villamos-rajz/SKILL.md"
+    }
+  ],
+  "links": [
+    "vrg.lib-rajztar",
+    "dv.idea.drawing-checklist"
+  ],
+  "harvest": {
+    "rule": "genome/seeds.json",
+    "sources": [
+      "seeds"
+    ]
+  }
+}

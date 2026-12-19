@@ -1,0 +1,31 @@
+{
+  "id": "dv.idea.skill-latvanyterv",
+  "name": "Skill: latvanyterv (room visuals)",
+  "name_hu": "Skill: látványterv",
+  "summary": "Draft SKILL.md: discovery first, sketch inventory with [E] assumptions, one scene data per job, one camera system, true scale or \"not to scale\", contact-sheet review, open items for any drift from plan or offer, client data stays in the job folder.",
+  "category": "agents",
+  "form": "prompt",
+  "potency": "seed",
+  "state": "idea",
+  "privacy": "private",
+  "tags": [
+    "skill",
+    "draft"
+  ],
+  "origin": [
+    {
+      "repo": "webagoly-work/vrg-toolset",
+      "path": "docs/attekintes/2026-12-17_latvanyterv-tanulsagok/skills-draft/latvanyterv/SKILL.md"
+    }
+  ],
+  "links": [
+    "dv.idea.discovery-step",
+    "dv.idea.drawing-checklist"
+  ],
+  "harvest": {
+    "rule": "genome/seeds.json",
+    "sources": [
+      "seeds"
+    ]
+  }
+}

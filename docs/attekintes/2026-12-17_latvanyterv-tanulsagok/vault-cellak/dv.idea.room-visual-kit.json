@@ -1,0 +1,35 @@
+{
+  "id": "dv.idea.room-visual-kit",
+  "name": "Room visual kit: perspective, decor, decorative light",
+  "name_hu": "Látvány-készlet",
+  "summary": "What was genuinely new on 2026-12-17, lifted from the job generators only when a second order needs it: one perspective camera on the Sketcher roombox maths with near-plane clipping and tested depth order, a parametric furniture and object library in the objart manner, and a decorative-light layer (shelf LED, spots, wall wash, floor pools, ring lamp) per scene mode.",
+  "category": "work.design",
+  "form": "library",
+  "potency": "seed",
+  "state": "idea",
+  "privacy": "private",
+  "tags": [
+    "perspective",
+    "decor",
+    "lighting",
+    "visual"
+  ],
+  "origin": [
+    {
+      "repo": "webagoly-work/vrg-toolset",
+      "path": "docs/attekintes/2026-12-17_latvanyterv-tanulsagok/ESZKOZTERV.md",
+      "anchor": "E7-E9"
+    }
+  ],
+  "links": [
+    "dv.idea.scene-model",
+    "feat.sketcher.vazlat-roombox",
+    "dv.iso-kit"
+  ],
+  "harvest": {
+    "rule": "genome/seeds.json",
+    "sources": [
+      "seeds"
+    ]
+  }
+}

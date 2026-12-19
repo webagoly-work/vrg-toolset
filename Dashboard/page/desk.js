@@ -176,6 +176,7 @@
     for (const a of att.acts) rows.push(h('button', { type: 'button', 'data-act': a.act, title: a.hint || '', onclick: () => runAct(a.act) }, a.hu, h('span', { class: 'k' }, a.act.replace(/^s:/, 'START '))));
     for (const s of att.servers) rows.push(h('button', { type: 'button', 'data-server': s.id, onclick: () => openServer(s.id) }, s.name, h('span', { class: 'k' + (S.ports[s.port] ? ' up' : '') }, ':' + s.port)));
     if (rows.length) t.append(h('div', { class: 'att', 'data-role': 'attached' }, rows));
+    if (window.VRGFav && it.opens) t.append(window.VRGFav.star('cat:' + it.id, it.hu));   // WP-70: ☆ Kedvencek
     return t;
   }
   const tiles = ids => h('div', { class: 'tiles' }, ids.map(byId).filter(Boolean).map(tile));
@@ -261,7 +262,7 @@
       const rows = q && window.VRGPaletteLib ? window.VRGPaletteLib.search(S.items.map(i => ({ ...i, hu: i.hu + ' ' + i.id + ' ' + i.type + ' ' + (i.qualifier || ''), en: i.en })), q).map(x => byId(x.id)) : S.items;
       tb.textContent = '';
       for (const i of rows) tb.append(h('tr', { 'data-id': i.id, 'data-open': i.opens ? '1' : '', onclick: () => i.opens && openItem(i.id) },
-        h('td', {}, i.hu), h('td', {}, i.label || i.type), h('td', { class: 'lv' }, i.level), h('td', { class: 'lv' }, i.parent), h('td', { class: 'lv' }, i.status), h('td', { class: 'lv' }, i.id)));
+        h('td', {}, window.VRGFav && i.opens ? window.VRGFav.star('cat:' + i.id, i.hu) : null, i.hu), h('td', {}, i.label || i.type), h('td', { class: 'lv' }, i.level), h('td', { class: 'lv' }, i.parent), h('td', { class: 'lv' }, i.status), h('td', { class: 'lv' }, i.id)));
     };
     inp.addEventListener('input', draw);
     draw();
@@ -324,6 +325,7 @@
       h('span', { class: 'ty' }, st === 'installed' ? 'indítás' : st === 'busy' ? (PG.prog[p.id].hu || '').replace(/^.*· /, '') : st === 'page' ? (p.hasPage ? 'letöltő oldal ↗' : 'kézi telepítés') : (sel ? '✓ kijelölve' : 'telepíthető') + (p.sizeMB ? ' · ' + p.sizeMB + ' MB' : '')))];
     if (st === 'busy') { const g = PG.prog[p.id]; kids.push(h('i', { class: 'bar', style: 'width:' + (g.total ? Math.round(100 * g.done / g.total) : 8) + '%' })); }
     if (st === 'installed') kids.push(h('button', { type: 'button', class: 'pf', title: 'Mappa megnyitása / Open folder', onclick: e => { e.stopPropagation(); progAction('folder', p.id); } }, '▤'));
+    if (st === 'installed' && window.VRGFav) kids.push(window.VRGFav.star('prog:' + p.id, p.name));   // WP-70
     return h('div', { class: 'prog', 'data-prog': p.id, 'data-state': st, 'data-level': p.level, 'data-selected': sel ? '1' : '' }, kids);
   }
   function drawPrograms() {
@@ -430,7 +432,7 @@
     return [AR.box];
   }
 
-  const SEC = { ma: secMa, apps: secApps, programok: secProgramok, archivum: secArchivum, munkak: secMunkak, allapot: secAllapot, vonalak: secVonalak, szerverek: secSzerverek, meroszamok: secMeroszamok, katalogus: secKatalogus };
+  const SEC = { kedvencek: () => (window.VRGFav ? window.VRGFav.section() : []), ma: secMa, apps: secApps, programok: secProgramok, archivum: secArchivum, munkak: secMunkak, allapot: secAllapot, vonalak: secVonalak, szerverek: secSzerverek, meroszamok: secMeroszamok, katalogus: secKatalogus };
 
   // Fényjel R4: the home is fenyjel-home.js's (rail, continue cards, glyph grid, the console column); it calls back for every action
   function fenyjelCtx() {
@@ -492,6 +494,7 @@
     if (window.VRGPhone) top.append(window.VRGPhone.button());                    // WP-49: first, always there (a saved strip cannot lack it, an overflow cannot hide it)
     for (const c of D.topStrip(S.items, S.top)) top.append(widget(c));
     if (window.VRGSheets) window.VRGSheets.barInto(top, 'top');                // the Lap tabs (WP-46), when the bar sits on top
+    if (window.VRGFav) top.append(window.VRGFav.button());                        // WP-70: ★ Kedvencek (Ctrl+Alt+F)
     top.append(h('span', { class: 'sp' }), h('button', { type: 'button', 'data-role': 'customize', title: 'Testreszabás / Customise the top strip', onclick: openCustomize }, '⚙', h('span', { class: 'lbl' }, ' Testreszabás')));
     fitTop();
   }

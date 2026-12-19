@@ -1,0 +1,61 @@
+{
+  "format": "vrg-kamera-files",
+  "version": 1,
+  "about": "What the VRG Kamera teszter (Mobile/web/kamera) loads besides MediaPipe tasks-vision and the hand / gesture / face models, which it reads from the Kézjel tester's pinned mp/ (Mobile/gesture/mp-files.json). fetch-kamera.js downloads these, checks every npm package's sha512 integrity before extracting and every model's sha256, and writes <out>/files.json; the deploy puts them in mobile/kamera/vendor/. Nothing here is cached at install: each is cached on first use, or all at once from the hub's offline chip.",
+  "packages": [
+    { "id": "tesseract", "name": "tesseract.js", "version": "7.0.0", "license": "Apache-2.0",
+      "tarball": "https://registry.npmjs.org/tesseract.js/-/tesseract.js-7.0.0.tgz",
+      "integrity": "sha512-exPBkd+z+wM1BuMkx/Bjv43OeLBxhL5kKWsz/9JY+DXcXdiBjiAch0V49QR3oAJqCaL5qURE0vx9Eo+G5YE7mA==",
+      "files": [
+        { "from": "dist/tesseract.min.js", "to": "tesseract/tesseract.min.js" },
+        { "from": "dist/worker.min.js", "to": "tesseract/worker.min.js" },
+        { "from": "LICENSE.md", "to": "tesseract/LICENSE.md" }
+      ] },
+    { "id": "tesseract-core", "name": "tesseract.js-core", "version": "7.0.0", "license": "Apache-2.0",
+      "tarball": "https://registry.npmjs.org/tesseract.js-core/-/tesseract.js-core-7.0.0.tgz",
+      "integrity": "sha512-WnNH518NzmbSq9zgTPeoF8c+xmilS8rFIl1YKbk/ptuuc7p6cLNELNuPAzcmsYw450ca6bLa8j3t0VAtq435Vw==",
+      "about": "only the LSTM builds: the worker picks relaxed SIMD, SIMD or plain by the phone",
+      "files": [
+        { "from": "tesseract-core-relaxedsimd-lstm.wasm.js", "to": "tesseract-core/tesseract-core-relaxedsimd-lstm.wasm.js" },
+        { "from": "tesseract-core-simd-lstm.wasm.js", "to": "tesseract-core/tesseract-core-simd-lstm.wasm.js" },
+        { "from": "tesseract-core-lstm.wasm.js", "to": "tesseract-core/tesseract-core-lstm.wasm.js" },
+        { "from": "LICENSE", "to": "tesseract-core/LICENSE" }
+      ] },
+    { "id": "tessdata-hun", "name": "@tesseract.js-data/hun", "version": "1.0.0", "license": "MIT (data: Apache-2.0, tesseract-ocr/tessdata_best)",
+      "tarball": "https://registry.npmjs.org/@tesseract.js-data/hun/-/hun-1.0.0.tgz",
+      "integrity": "sha512-HoMZ/9ULBzp6WBFLz8H3dBfeO9OK5E5kUL17oQp9wRbslXqpYdxeXMX2WLHrdZzeuGCGu+CByoMWKkDbX+BvqQ==",
+      "files": [ { "from": "4.0.0_best_int/hun.traineddata.gz", "to": "tessdata/hun.traineddata.gz" } ] },
+    { "id": "tessdata-eng", "name": "@tesseract.js-data/eng", "version": "1.0.0", "license": "MIT (data: Apache-2.0, tesseract-ocr/tessdata_best)",
+      "tarball": "https://registry.npmjs.org/@tesseract.js-data/eng/-/eng-1.0.0.tgz",
+      "integrity": "sha512-mbTumm6KQPUHyzTPQaF3ObXYnx0SqqfV2nabqFVQBwD6Kl7PhGSLSzOlfFTWy0P3BjghaSKA2W9GB19Jk+ZcTg==",
+      "files": [ { "from": "4.0.0_best_int/eng.traineddata.gz", "to": "tessdata/eng.traineddata.gz" } ] },
+    { "id": "zxing", "name": "@zxing/library", "version": "0.23.0", "license": "Apache-2.0",
+      "tarball": "https://registry.npmjs.org/@zxing/library/-/library-0.23.0.tgz",
+      "integrity": "sha512-6fkkoFwP8CHxl6ugnPsj74PLJgX2iRv5zczGAyt5OBzQgxFhuhF0NCEc4t4OvSr8xAv2MRLlI0Iu9ZGDZQ2urA==",
+      "about": "the code reader where the browser has no BarcodeDetector (iPhone, desktop Linux)",
+      "files": [
+        { "from": "umd/index.min.js", "to": "zxing/zxing.min.js" },
+        { "from": "LICENSE", "to": "zxing/LICENSE" }
+      ] }
+  ],
+  "models": [
+    { "id": "od", "about": "Object Detector, EfficientDet-Lite0 (COCO, 80 classes)", "license": "Apache-2.0",
+      "url": "https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/float16/1/efficientdet_lite0.tflite",
+      "to": "models/efficientdet_lite0.tflite", "sha256": "4b59100025bea1235a84c1038879a6cccc9f6c49f5e41144e91e74d99e780993" },
+    { "id": "ic", "about": "Image Classifier, EfficientNet-Lite0 int8 (ImageNet)", "license": "Apache-2.0",
+      "url": "https://storage.googleapis.com/mediapipe-models/image_classifier/efficientnet_lite0/int8/1/efficientnet_lite0.tflite",
+      "to": "models/efficientnet_lite0_int8.tflite", "sha256": "bc2ffe19c1118de0c0c2a9088992da5589722656e0fba81421385300a4a34b16" },
+    { "id": "seg", "about": "Image Segmenter, selfie segmenter (person / background)", "license": "Apache-2.0",
+      "url": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite",
+      "to": "models/selfie_segmenter.tflite", "sha256": "191ac9529ae506ee0beefa6b2c945a172dab9d07d1e802a290a4e4038226658b" },
+    { "id": "iseg", "about": "Interactive Segmenter, MagicTouch (the object under a point)", "license": "Apache-2.0",
+      "url": "https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite",
+      "to": "models/magic_touch.tflite", "sha256": "e24338a717c1b7ad8d159666677ef400babb7f33b8ad60c4d96db4ecf694cd25" },
+    { "id": "fd", "about": "Face Detector, BlazeFace short range", "license": "Apache-2.0",
+      "url": "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
+      "to": "models/blaze_face_short_range.tflite", "sha256": "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f" },
+    { "id": "pose", "about": "Pose Landmarker lite (33 body points: shoulders, elbows, wrists)", "license": "Apache-2.0",
+      "url": "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+      "to": "models/pose_landmarker_lite.task", "sha256": "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a" }
+  ]
+}
