@@ -273,6 +273,16 @@ test('private: never in a capsule, an export, a public feed, a MindMap map or ti
   assert.throws(() => O.fuse(s, 'priv1', 'r18'), /private/);
 });
 
+test('private: the PIN scheme seals data kept outside the store (the face vault, HARNESS §2.6)', async () => {
+  const vault = { format: 'otletter-face', version: 1 };            // any object: setPin puts its own salt in .privacy
+  const key = await O.setPin(vault, '4821', { iterations: 1000 });
+  const box = await O.encryptJSON(key, { points: [[0.1, 0.2, 0.3]] });
+  assert.ok(!JSON.stringify(box).includes('0.1'));
+  assert.deepEqual(await O.decryptJSON(await O.deriveKey(vault, '4821'), box), { points: [[0.1, 0.2, 0.3]] });
+  await assert.rejects(async () => O.decryptJSON(await O.deriveKey(vault, '0000'), box), /wrong PIN/);
+  assert.equal(await O.verifyPin(vault, '4821'), true);
+});
+
 // ------------------------------------------------------------------ removeIdea, mergeInto (Glade, the Tér on the store)
 test('removeIdea: the idea and its links go; a child keeps the parent id', () => {
   const s = O.newStore();

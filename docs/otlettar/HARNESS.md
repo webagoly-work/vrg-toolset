@@ -164,7 +164,7 @@ by `--store`; `GET /app/api/info` → `{ format: 'otletter-serve', version: 1, s
 
 Face landmarks are biometric data. They live **outside the store**, in their own file / localStorage key
 (`otletter.face`), format `{ format: 'otletter-face', version: 1, kdf, iterations, salt, check, sealed }`, encrypted with
-the store's PIN scheme (PBKDF2-SHA256 → AES-GCM-256, the same code path as `sealIdea`). Opt-in, deletable with one
+the store's PIN scheme (PBKDF2-SHA256 → AES-GCM-256, the same code path as `sealIdea`: `const key = await O.setPin(vault, pin)` puts a salt of its own in `vault.privacy`, then `O.encryptJSON(key, data)` / `O.decryptJSON(await O.deriveKey(vault, pin), box)`; tested in core). Opt-in, deletable with one
 button, never in a capsule, an export, a room, a provider request or the Stack. What it does and does not secure is
 written on the page (F3's spec).
 
@@ -234,7 +234,7 @@ devlines ever edit the same file.
 ## 4. Shared test commands
 
 ```
-node --test "Otletter/core/test/*.test.js"     # the store: 19 pass (16 + 3 skipped outside the Planner repo)
+node --test "Otletter/core/test/*.test.js"     # the store: 20 pass (17 + 3 skipped outside the Planner repo)
 node --test "Otletter/app/test/*.test.js"      # the shell: registries, offline engine, serve.js API, contracts: 10 pass
 node Otletter/app/serve.js                     # http://127.0.0.1:8127/app/  (127.0.0.1 only; --port, --store <file>)
 node Otletter/app/tools/browser-check.js       # headless Edge/Chrome over CDP, no dependency: 22 checks (drop, fuse,
@@ -313,7 +313,7 @@ document, the tests and the specs stays valid; it sits next to `TechPack/`).
    - **not** `Otletter/timeline/` (VRG content, §6): it stays in the Planner repo, and so does a stub `Otletter/README.md`
      pointing to tech-service.
    Before copying, `node Otletter/app/tools/rehearse-move.js` (in the Planner checkout) does exactly this copy into a
-   temporary folder and runs both suites there: core 16 pass + 3 skipped (the three that compare with VRG's real
+   temporary folder and runs both suites there: core 17 pass + 3 skipped (the three that compare with VRG's real
    timeline; the rest run on the neutral fixture `core/test/fixtures/garden-timeline.js`), app 10 pass.
 2. Run `node --test "Otletter/core/test/*.test.js"` and `node --test "Otletter/app/test/*.test.js"` there; both green
    (core with the 3 skips above).

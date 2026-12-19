@@ -661,7 +661,7 @@
     removeIdea, mergeInto, setBody,
     parseEvidence, evidenceText, importTimeline, timelineFromSource, importPrototype, importCapsule, importMindMap,
     toMindMap, toTimeline, toCapsule, packCapsule, unpackCapsule,
-    setPin, verifyPin, deriveKey, sealIdea, openIdea, unsealIdea, isPrivate,
+    setPin, verifyPin, deriveKey, encryptJSON, decryptJSON, sealIdea, openIdea, unsealIdea, isPrivate,
     serialize, exportStore, publicFeed,
   };
 });
