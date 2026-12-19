@@ -9,7 +9,7 @@
   const FORMS = [
     { id: 'hatszog', rank: 1, name: 'Hatszögmezők → Kristályhegység', model: 'Swift–Hohenberg + Rosensweig-küszöb + Laplace-mágnes',
       vault: ['dv.ferrocella.swift-hohenberg', 'dv.ferrocella.rosensweig-spikes', 'dv.ferrocella.laplace-field'],
-      shapes: 'terep', status: 'terv', pages: {} },
+      shapes: 'terep', status: 'kész', pages: { '2d': 'hatszog/index.html', '3d': 'hatszog/index.html?view=3d', 'oszlopok': 'hatszog/index.html?view=3d&cols' } },
     { id: 'orveny', rank: 2, name: 'Örvénytavak', model: 'Gross–Pitaevskii kondenzátum (GPE)', vault: ['page.orvenylabor-gpe'],
       shapes: 'víz', status: 'terv', pages: {} },
     { id: 'erdo', rank: 3, name: 'Növő erdő', model: 'sejtautomaták: Gray–Scott + erdőtűz-újranövés', vault: ['research.2026-12-09-cellular-automata'],

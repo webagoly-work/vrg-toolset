@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Materia: Hatszögmezők → Kristályhegység</title>
+<link rel="stylesheet" href="../materia.css">
+<style>
+  #cv { width: 100%; aspect-ratio: 4 / 3; cursor: crosshair; touch-action: none; image-rendering: auto; }
+  #cv.v3d { cursor: grab; }
+  .views { display: flex; gap: 6px; margin-bottom: 10px; }
+  .views button[aria-pressed=true] { background: var(--ember); color: #1a1208; border-color: var(--ember); }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
+  select { background: var(--line); color: var(--text); border: 1px solid #39415a; border-radius: 4px; padding: 3px 6px; font: inherit; }
+  .help { color: var(--muted); font-size: 12px; margin-top: 10px; }
+  kbd { font: 11px var(--mono); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <p><a href="../index.html">← Materia</a></p>
+  <h1>Hatszögmezők → Kristályhegység</h1>
+  <p class="lede">Swift–Hohenberg-talaj: ahol az ε hajtóerő pozitív, a sík föld hatszögrácsba rendeződik
+  (bazaltoszlop-síkság). A föld alá tett delejkő tere, ahol átlépi a ferrofolyadék Rosensweig-küszöbét
+  (B<sub>c</sub>, Ferrit kitje), megemeli ε-t, és a hatszögek kristálytüskék hegységévé nőnek.</p>
+  <div class="stage">
+    <div>
+      <canvas id="cv" width="960" height="720" aria-label="a hatszögmező élő szimulációja"></canvas>
+      <p id="msg" class="msg" hidden></p>
+    </div>
+    <div class="panel">
+      <div class="views" role="group" aria-label="nézet">
+        <button id="v2d" aria-pressed="true">2D térkép</button>
+        <button id="v3d" aria-pressed="false">3D hegység</button>
+      </div>
+      <label><span>alap-hajtás ε₀</span><output id="oEps"></output><input id="eps" type="range" min="-0.1" max="0.2" step="0.01"></label>
+      <label><span>delejkő ereje (mT)</span><output id="oMt"></output><input id="mt" type="range" min="0" max="80" step="1"></label>
+      <label><span>permeabilitás μr</span><output id="oMur"></output><input id="mur" type="range" min="1.2" max="5" step="0.1"></label>
+      <label><span>tempó (lépés / kép)</span><output id="oPace"></output><input id="pace" type="range" min="1" max="60" step="1"></label>
+      <label><span>ragasztás</span><span></span>
+        <select id="kind" style="grid-column:1/-1"><option value="torus">tórusz</option><option value="klein">Klein-palack</option><option value="projective">projektív sík</option></select></label>
+      <label><span>rács</span><span></span>
+        <select id="size" style="grid-column:1/-1"><option value="128">128 × 128</option><option value="256">256 × 256</option></select></label>
+      <label style="grid-template-columns:auto 1fr"><input id="cols" type="checkbox"><span>oszlopok (hatszög-hasábok a csúcsokon, 3D)</span></label>
+      <div class="row">
+        <button id="run">szünet</button><button id="step">lépés</button><button id="reset">újra</button><button id="seed">új mag</button>
+      </div>
+      <div id="status" class="status" aria-live="off"></div>
+      <p class="help">2D: kattintás = delejkő ide (legfeljebb 4), húzás = mozgatás, Shift+kattintás = törlés.
+      3D: húzás = forgatás, görgő = közelítés. Billentyűk: <kbd>Szóköz</kbd> futás, <kbd>S</kbd> lépés,
+      <kbd>R</kbd> újra, <kbd>N</kbd> új mag, <kbd>V</kbd> nézet, <kbd>C</kbd> oszlopok, <kbd>T</kbd> ragasztás,
+      nyilak és <kbd>+</kbd>/<kbd>−</kbd> a 3D kamerához.</p>
+    </div>
+  </div>
+</main>
+<script src="../core/grid.js"></script>
+<script src="../core/gl.js"></script>
+<script src="../core/view3d.js"></script>
+<script src="rules.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const S = {
+  n: +(Q.get('n') || 256), kind: Q.get('kind') || 'torus', seed: +(Q.get('seed') || 1),
+  eps0: Q.has('eps') ? +Q.get('eps') : HatszogRules.DEFAULTS.eps0, mT: Q.has('mT') ? +Q.get('mT') : 40, mur: +(Q.get('mur') || 2),
+  pace: +(Q.get('pace') || 20), view: Q.get('view') === '3d' ? '3d' : '2d', cols: Q.has('cols'),
+  running: !(Q.has('paused') || reduced), steps: 0, magnets: null
+};
+const KINDS = ['torus', 'klein', 'projective'];
+
+// the form's GLSL for the 3D view: height and colour from the field (r = u) and the drive (b = B / B_c)
+const FORM3D = `
+uniform highp sampler2D uSrc;
+uniform highp sampler2D uDrive;
+uniform float uHs, uLift;
+float driveAt(ivec2 p) { return clamp(texelFetch(uDrive, p, 0).b - 1.0, 0.0, 1.5); }
+ivec2 cellAt(vec2 uv) { return clamp(ivec2(uv * vec2(uSize)), ivec2(0), uSize - 1); }
+float heightAt(vec2 uv) {
+  ivec2 p = cellAt(uv);
+  float u = texelFetch(uSrc, p, 0).r, m = driveAt(p);
+  return uLift * m + uHs * u * (1.0 + 1.0 * m);
+}
+vec3 albedo(vec2 uv, float h, vec3 n) {
+  ivec2 p = cellAt(uv);
+  float u = texelFetch(uSrc, p, 0).r, m = driveAt(p);
+  vec3 basalt = mix(vec3(0.16, 0.15, 0.17), vec3(0.55, 0.47, 0.38), clamp(u * 1.3 + 0.35, 0.0, 1.0));
+  vec3 crystal = mix(vec3(0.30, 0.40, 0.62), vec3(0.86, 0.93, 1.0), clamp(u * 0.9, 0.0, 1.0));
+  vec3 c = mix(basalt, crystal, smoothstep(0.05, 0.6, m));
+  return c + vec3(0.9, 0.45, 0.2) * smoothstep(0.6, 1.2, u) * smoothstep(0.3, 1.0, m) * 0.35;
+}`;
+const VIEW2D = `
+uniform highp sampler2D uSrc;
+uniform highp sampler2D uDrive;
+uniform vec4 uMag[4];
+uniform int uMagN;
+uniform int uKind;
+in vec2 vUv;
+out vec4 o;
+void main() {
+  ivec2 p = clamp(ivec2(vUv * vec2(uSize)), ivec2(0), uSize - 1);
+  float u = texelFetch(uSrc, p, 0).r;
+  ivec4 n = nbOf(p);
+  float gx = fetchCell(uSrc, n.x).r - fetchCell(uSrc, n.y).r, gy = fetchCell(uSrc, n.z).r - fetchCell(uSrc, n.w).r;
+  vec3 N = normalize(vec3(-gx * 2.5, -gy * 2.5, 1.0));
+  float hs = clamp(dot(N, normalize(vec3(-0.6, 0.55, 0.6))), 0.0, 1.0);
+  vec4 d = texelFetch(uDrive, p, 0);
+  float s = d.b, m = clamp(s - 1.0, 0.0, 1.5);
+  vec3 low = vec3(0.06, 0.07, 0.12), mid = vec3(0.40, 0.34, 0.29), high = vec3(0.95, 0.90, 0.80);
+  vec3 c = u < 0.0 ? mix(mid * 0.55, low, clamp(-u * 2.5, 0.0, 1.0)) : mix(mid * 0.55, high, clamp(u * 1.4, 0.0, 1.0));
+  c = mix(c, c * vec3(0.62, 0.78, 1.15), smoothstep(0.0, 0.5, m));
+  c *= 0.40 + 0.80 * hs;
+  // the Rosensweig threshold B = B_c as an ember line
+  float e = abs(s - 1.0), fw = fwidth(s);
+  c = mix(c, vec3(0.91, 0.57, 0.35), (1.0 - smoothstep(fw * 0.8, fw * 1.8, e)) * step(0.001, fw));
+  // lodestones: a ring each (nearest image on the torus chart)
+  vec2 cell = vUv * vec2(uSize);
+  for (int k = 0; k < 4; k++) {
+    if (k >= uMagN) break;
+    vec2 dd = abs(cell - uMag[k].xy);
+    dd = min(dd, vec2(uSize) - dd);
+    float r = length(dd);
+    c = mix(c, vec3(0.56, 0.78, 0.91), 1.0 - smoothstep(0.6, 1.4, abs(r - 4.0)));
+  }
+  // seam marks: mirrored edges in ice, plain wraps in a faint line
+  vec2 px = vUv * vec2(textureSize(uSrc, 0));
+  float bx = min(px.x, float(uSize.x) - px.x), by = min(px.y, float(uSize.y) - px.y);
+  if (uKind >= 1 && bx < 1.0) c = mix(c, vec3(0.56, 0.78, 0.91), 0.8);
+  if (uKind == 2 && by < 1.0) c = mix(c, vec3(0.56, 0.78, 0.91), 0.8);
+  o = vec4(c, 1.0);
+}`;
+
+const views = {};
+let E, R = HatszogRules, grid, field, nbTex, driveTex, drv, BcmT, P = {}, LAP, UPD, V2, V3, C;
+const cv = $('cv');
+
+function params() {
+  return { eps0: S.eps0, mur: S.mur, magnets: S.magnets };
+}
+function rebuildDrive() {
+  const d = R.drive(grid, params());
+  drv = d.data; BcmT = d.BcmT;
+  if (driveTex) E.upload(driveTex, drv); else driveTex = E.still(grid.w, grid.h, drv);
+}
+function setup() {
+  grid = MateriaGrid.create(S.n, S.n, S.kind);
+  if (!S.magnets) S.magnets = [{ x: S.n * 0.5, y: S.n * 0.5, mT: S.mT, depth: S.n / 5 }];
+  for (const m of S.magnets) m.mT = S.mT;
+  field = E.field(grid.w, grid.h, R.init(grid, S.seed));
+  nbTex = E.nbTexture(grid);
+  driveTex = null; rebuildDrive();
+  C = R.constants();
+  S.steps = 0;
+  // one 3D view per mesh size, made and attached once; only the current one listens to the pointer
+  const M = Math.min(S.n, 256);
+  if (!views[M]) { views[M] = MateriaView3D.create(E, { form: FORM3D, mesh: M, half: [1, 1] }); views[M].attach(cv, draw); }
+  if (V3 && V3 !== views[M]) Object.assign(views[M].cam, V3.cam);
+  for (const k in views) views[k].controls.enabled = false;
+  V3 = views[M];
+  V3.controls.enabled = S.view === '3d';
+  lastPeaks = 0;
+}
+function step(k) {
+  const u = Object.assign({ uNb: nbTex, uSize: [grid.w, grid.h], uDrive: driveTex }, R.uniforms(C));
+  for (let s = 0; s < k; s++) {
+    E.pass(LAP, field, Object.assign({ uSrc: field }, u));
+    E.pass(UPD, field, Object.assign({ uSrc: field }, u));
+  }
+  S.steps += k;
+}
+let lastPeaks = 0, peakInfo = { count: 0 }, census = null;
+function refreshPeaks() {
+  const st = E.read(field);
+  const pk = R.peaks(grid, st, 0.08);
+  const inst = new Float32Array(pk.length * 4), H = heightParams();
+  for (let k = 0; k < pk.length; k++) {
+    const q = pk[k], m = Math.min(1.5, Math.max(0, drv[q.i * 4 + 2] - 1));
+    inst[k * 4] = (q.x + 0.5) / grid.w; inst[k * 4 + 1] = (q.y + 0.5) / grid.h;
+    inst[k * 4 + 2] = H.uLift * m + H.uHs * q.u * (1 + 1.0 * m);
+    // the Voronoi hexagon of a lattice of spacing a (one wavelength, 8 cells = 16/w world units) has circumradius a/sqrt 3
+    inst[k * 4 + 3] = 0.9 * ((2 * Math.PI / R.DEFAULTS.dx) * 2 / grid.w) / Math.sqrt(3);
+  }
+  V3.setPrisms(inst);
+  census = R.census(grid, st, drv);
+  peakInfo = { count: pk.length, psi6: pk.length > 6 && pk.length < 3000 ? R.psi6(grid, pk, 11) : null };
+}
+function heightParams() { return { uHs: 0.07, uLift: 0.10 }; }
+function draw() {
+  const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+  E.resize(Math.max(320, Math.round(r.width * dpr)), Math.max(240, Math.round(r.width * 0.75 * dpr)));
+  if (S.view === '2d') {
+    const mags = new Float32Array(16);
+    S.magnets.forEach((m, k) => { mags[k * 4] = m.x; mags[k * 4 + 1] = m.y; });
+    const gl = E.gl, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, s = Math.min(w, h);
+    gl.clearColor(0.05, 0.06, 0.08, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    map2d = [(w - s) / 2 / w, (h - s) / 2 / h, s / w, s / h];   // the square map inside the canvas, in canvas fractions
+    E.show(V2, { uSrc: field, uDrive: driveTex, uNb: nbTex, uSize: [grid.w, grid.h], uMag: mags, uMagN: S.magnets.length, uKind: KINDS.indexOf(S.kind) },
+      [Math.round((w - s) / 2), Math.round((h - s) / 2), s, s]);
+  } else {
+    // columns: re-read the peaks every ten frames' worth of steps (a readback is ~1 MB at 256 x 256)
+    if (S.cols && (lastPeaks < 0 || !peakInfo.count || (S.steps !== lastPeaks && Math.abs(S.steps - lastPeaks) >= S.pace * 10) || (!S.running && S.steps !== lastPeaks))) {
+      refreshPeaks(); lastPeaks = S.steps;
+    }
+    // with columns the ground is flattened into a floor and the prisms carry the height
+    const H = S.cols ? { uHs: 0.012, uLift: 0.02 } : heightParams();
+    V3.draw(Object.assign({ uSrc: field, uDrive: driveTex, uNb: nbTex, uSize: [grid.w, grid.h] }, H),
+      { prisms: S.cols, floor: -0.03 });
+  }
+}
+let frame = 0;
+function status() {
+  const t = (S.steps * R.DEFAULTS.dt).toFixed(1), rs = R.rosensweig({ mur: S.mur });
+  $('status').textContent =
+    `lépés ${S.steps} · idő t = ${t}\n` +
+    `Rosensweig: λc = ${(rs.lambdaC * 1000).toFixed(1)} mm, Bc = ${(rs.Bc * 1000).toFixed(1)} mT (σ 25 mN/m, ρ 1200, μr ${S.mur})\n` +
+    `Nooróban: egy hatszög = 8 cella; delejkő ${S.magnets.length} db, ${S.mT} mT\n` +
+    (census ? `küszöb fölött: ${(census.overShare * 100).toFixed(1)} % · max u ${census.max.toFixed(2)} · átlag |u| ${census.meanAbs.toFixed(3)}\n` : '') +
+    (peakInfo.count ? `csúcsok: ${peakInfo.count}` + (peakInfo.psi6 != null ? ` · hatszögrend ψ6 = ${peakInfo.psi6.toFixed(2)}` : '') : '') +
+    `\nragasztás: ${$('kind').selectedOptions[0].text}`;
+}
+function loop() {
+  if (S.running) step(S.pace);
+  draw();
+  if (++frame % 30 === 0) { if (!(S.view === '3d' && S.cols)) refreshPeaks(); status(); }
+  requestAnimationFrame(loop);
+}
+
+// controls
+function syncUi() {
+  $('eps').value = S.eps0; $('oEps').textContent = S.eps0.toFixed(2);
+  $('mt').value = S.mT; $('oMt').textContent = S.mT;
+  $('mur').value = S.mur; $('oMur').textContent = S.mur.toFixed(1);
+  $('pace').value = S.pace; $('oPace').textContent = S.pace;
+  $('kind').value = S.kind; $('size').value = String(S.n); $('cols').checked = S.cols;
+  $('run').textContent = S.running ? 'szünet' : 'futás';
+  $('v2d').setAttribute('aria-pressed', S.view === '2d'); $('v3d').setAttribute('aria-pressed', S.view === '3d');
+  cv.classList.toggle('v3d', S.view === '3d');
+  if (V3) V3.controls.enabled = S.view === '3d';
+}
+function setView(v) { S.view = v; syncUi(); draw(); }
+function restart() { S.magnets = S.magnets && S.magnets.map(m => Object.assign({}, m, { x: m.x / grid.w * S.n, y: m.y / grid.h * S.n, depth: S.n / 5 })); setup(); refreshPeaks(); status(); draw(); }
+$('eps').oninput = e => { S.eps0 = +e.target.value; rebuildDrive(); syncUi(); };
+$('mt').oninput = e => { S.mT = +e.target.value; for (const m of S.magnets) m.mT = S.mT; rebuildDrive(); syncUi(); };
+$('mur').oninput = e => { S.mur = +e.target.value; rebuildDrive(); syncUi(); };
+$('pace').oninput = e => { S.pace = +e.target.value; syncUi(); };
+$('kind').onchange = e => { S.kind = e.target.value; restart(); syncUi(); };
+$('size').onchange = e => { S.n = +e.target.value; restart(); syncUi(); };
+$('cols').onchange = e => { S.cols = e.target.checked; lastPeaks = -1; syncUi(); };
+$('run').onclick = () => { S.running = !S.running; syncUi(); };
+$('step').onclick = () => { S.running = false; step(1); syncUi(); draw(); };
+$('reset').onclick = () => { restart(); };
+$('seed').onclick = () => { S.seed = (S.seed * 1103515245 + 12345) >>> 0 & 0xffff; restart(); };
+$('v2d').onclick = () => setView('2d');
+$('v3d').onclick = () => setView('3d');
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type === 'range') return;
+  if (S.view === '3d' && V3.key(e.key)) { e.preventDefault(); return; }
+  const k = e.key.toLowerCase();
+  if (e.key === ' ') { S.running = !S.running; e.preventDefault(); }
+  else if (k === 's') { S.running = false; step(1); }
+  else if (k === 'r') restart();
+  else if (k === 'n') $('seed').onclick();
+  else if (k === 'v') S.view = S.view === '2d' ? '3d' : '2d';
+  else if (k === 'c') { S.cols = !S.cols; lastPeaks = -1; }
+  else if (k === 't') { S.kind = KINDS[(KINDS.indexOf(S.kind) + 1) % 3]; restart(); }
+  else return;
+  syncUi();
+});
+// lodestones in the 2D view
+let dragMag = null;
+let map2d = [0, 0, 1, 1];
+function cellOf(e) {
+  const r = cv.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = 1 - (e.clientY - r.top) / r.height;
+  return [(fx - map2d[0]) / map2d[2] * grid.w, (fy - map2d[1]) / map2d[3] * grid.h];
+}
+function nearest(x, y) {
+  let best = -1, bd = 1e9;
+  S.magnets.forEach((m, k) => { let dx = Math.abs(m.x - x), dy = Math.abs(m.y - y); dx = Math.min(dx, grid.w - dx); dy = Math.min(dy, grid.h - dy); const d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = k; } });
+  return bd < grid.w / 20 ? best : -1;
+}
+cv.addEventListener('pointerdown', e => {
+  if (S.view !== '2d') return;
+  const [x, y] = cellOf(e), k = nearest(x, y);
+  if (x < 0 || y < 0 || x >= grid.w || y >= grid.h) return;
+  if (e.shiftKey) { if (k >= 0) { S.magnets.splice(k, 1); rebuildDrive(); } return; }
+  if (k >= 0) dragMag = k;
+  else if (S.magnets.length < 4) { S.magnets.push({ x, y, mT: S.mT, depth: grid.w / 5 }); dragMag = S.magnets.length - 1; rebuildDrive(); }
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e => {
+  if (dragMag == null || S.view !== '2d') return;
+  const [x, y] = cellOf(e); S.magnets[dragMag].x = (x + grid.w) % grid.w; S.magnets[dragMag].y = (y + grid.h) % grid.h; rebuildDrive();
+});
+cv.addEventListener('pointerup', () => { dragMag = null; });
+
+// start
+try {
+  E = MateriaGL.create(cv);
+  LAP = E.program(R.PASS_LAP); UPD = E.program(R.PASS_UPDATE); V2 = E.program(VIEW2D);
+  setup(); syncUi();
+  if (Q.has('warm')) step(+Q.get('warm'));
+  refreshPeaks(); status(); requestAnimationFrame(loop);
+} catch (e) { const m = $('msg'); m.hidden = false; m.textContent = e.message; console.error(e); }
+
+// for verify.js: GPU = CPU on a small grid of any gluing, and the state of the page
+self.__hatszog = {
+  get steps() { return S.steps; }, get S() { return S; },
+  parity(steps, seed, kind) {
+    const g = MateriaGrid.create(48, 40, kind || 'torus'), d = R.drive(g, { magnets: [{ x: 24, y: 20, mT: 60, depth: 14 }] }).data;
+    const s0 = R.init(g, seed || 1), f = E.field(g.w, g.h, s0), nb = E.nbTexture(g), dt = E.still(g.w, g.h, d), Cc = R.constants();
+    const u = Object.assign({ uNb: nb, uSize: [g.w, g.h], uDrive: dt }, R.uniforms(Cc));
+    for (let s = 0; s < steps; s++) { E.pass(LAP, f, Object.assign({ uSrc: f }, u)); E.pass(UPD, f, Object.assign({ uSrc: f }, u)); }
+    const gpu = E.read(f), cpu = R.cpuRun(g, Float32Array.from(s0), d, Cc, steps);
+    let maxDiff = 0, maxAbs = 0;
+    for (let i = 0; i < g.n; i++) { maxDiff = Math.max(maxDiff, Math.abs(gpu[i * 4] - cpu[i * 4])); maxAbs = Math.max(maxAbs, Math.abs(cpu[i * 4])); }
+    return { maxDiff, maxAbs };
+  },
+  info() { refreshPeaks(); return { census, peaks: peakInfo, steps: S.steps, view: S.view, kind: S.kind }; },
+  setView, run(on) { S.running = on; syncUi(); }, step(k) { step(k); draw(); }
+};
+</script>
+</body>
+</html>

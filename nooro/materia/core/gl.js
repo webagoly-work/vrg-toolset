@@ -21,7 +21,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  const HEADER = '#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp isampler2D;\n';
+  const HEADER = '#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp isampler2D;\nprecision highp sampler2D;\n';
   const VERT = HEADER + 'out vec2 vUv;\nvoid main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vUv = p; gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }';
 
   function create(canvas, opts) {
@@ -86,8 +86,9 @@
       const t = [tex(w, h, gl.RGBA32F, gl.RGBA, gl.FLOAT, data), tex(w, h, gl.RGBA32F, gl.RGBA, gl.FLOAT, data)];
       return { kind: 'field', w, h, tex: t, fb: [fbo(t[0]), fbo(t[1])], cur: 0 };
     }
+    // new data into a field (both textures) or a still texture
     function upload(f, data) {
-      for (const t of f.tex) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, f.w, f.h, gl.RGBA, gl.FLOAT, data); }
+      for (const t of (f.kind === 'field' ? f.tex : [f.tex])) { gl.bindTexture(gl.TEXTURE_2D, t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, f.w, f.h, gl.RGBA, gl.FLOAT, data); }
     }
     // the neighbour table as an RGBA32I texture
     function nbTexture(g) {
@@ -138,12 +139,13 @@
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       out.cur = 1 - out.cur;
     }
-    // draw P full-screen on the canvas (a 2D view)
-    function show(P, u) {
+    // draw P full-screen on the canvas (a 2D view); vp = [x, y, w, h] limits it to a viewport
+    function show(P, u, vp) {
       gl.useProgram(P.p);
       bindUniforms(P, u || {});
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+      if (vp) gl.viewport(vp[0], vp[1], vp[2], vp[3]);
+      else gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.bindVertexArray(vao);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
