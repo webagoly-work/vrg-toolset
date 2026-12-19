@@ -25,6 +25,12 @@
 - Ohm törvényével kiszámolni bármelyiket a másik kettőből.
 - Kiszámolni egy rézvezeték ellenállását a hossza és a keresztmetszete alapján.
 
+**Előbb tippelj**
+
+Tippelj, mielőtt számolsz: egy 20 m hosszú, 1,5 mm²-es rézvezeték ellenállása több vagy kevesebb mint 1 ohm?
+
+<details><summary>Megoldás</summary>Jóval kevesebb: R = 0,0178 × 20 / 1,5 ≈ 0,24 Ω. Egy körben oda-vissza 40 m vezeték van, az kb. 0,47 Ω. Kicsinek tűnik, de 16 A-nél ez már kb. 7,6 V esés (lásd a Keresztmetszet és feszültségesés leckét).</details>
+
 A feszültség (U, volt, V) az a „nyomás”, amely a töltéseket mozgatja: két pont közötti különbség. Egy aljzat fázisa és nullája között kb. 230 V van.
 
 Az áram (I, amper, A) a vezetőn átfolyó töltés mennyisége másodpercenként. Az áram csak zárt körben folyik: a forrástól a fogyasztón át vissza a forrásig.
@@ -76,6 +82,12 @@ Mekkora egy 20 m hosszú, 1,5 mm²-es rézér ellenállása, és mennyi feszült
 - Kiszámolni egy fogyasztó teljesítményét és áramát.
 - Megérteni a kWh-t és a villanyszámlát.
 - Megérteni, miért ég le egy rossz kötés.
+
+**Előbb tippelj**
+
+Tippelj: egy 2000 W-os vízforraló 230 V-on nagyjából mekkora áramot vesz fel: 2 A, 9 A vagy 20 A körül?
+
+<details><summary>Megoldás</summary>Kb. 9 A: I = P / U = 2000 / 230 ≈ 8,7 A. Ezért melegszik a vékony hosszabbító, és ezért nem jó két ilyen fogyasztó egy 10 A-es körön egyszerre.</details>
 
 A teljesítmény (P, watt, W) azt mutatja meg, mennyi energiát alakít át egy fogyasztó másodpercenként. Ohmos (fűtő) fogyasztónál P = U · I.
 
@@ -711,6 +723,12 @@ Egy 25 m-es, 2,5 mm²-es aljzatkör 16 A-rel terhelve, és egy 30 m-es, 6 mm²-e
 2. Töltőkör: ΔU = 1,732 × 30 × 32 × 0,0178 / 6 ≈ 4,9 V; 4,9 / 400 ≈ 1,2 %.
 
 → Az aljzatkör 2,5 %-a egymagában rendben van, de a fővezeték esésével együtt a 5 %-ot kell tartani. A töltőkör 1,2 %-kal bőven belefér; a keresztmetszetet itt a terhelhetőség és a hurokimpedancia is meghatározza.
+
+**Gyakori hiba**
+
+- *Mit láttam:* Egy 40 m-re lévő műhely 1,5 mm²-es aljzatkörén a hősugárzó és a porszívó együtt (kb. 16 A) járt; a lámpa vibrált, és az aljzaton terhelés alatt 214 V-ot mértem 230 V helyett.
+- *Mit jelentett:* A hosszú, vékony vezeték feszültségesése túl nagy: ΔU = 2 × 40 × 16 × 0,0178 / 1,5 ≈ 15 V, kb. 6,6 %, a mérés is ezt mutatta. A keresztmetszetet csak a terhelhetőségre választottam, az esésre nem számoltam.
+- *Mit tettem:* Kiszámoltam 4 mm²-re: ≈ 5,7 V, 2,5 %, a fővezetékkel együtt is az 5 % alatt marad. Ezt húztam be, a kismegszakítót a kábel terhelhetőségéhez választottam, és a mérést terhelés alatt megismételtem.
 
 **Gyakorló feladatok**
 

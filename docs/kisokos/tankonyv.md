@@ -16,7 +16,10 @@ The rest is planned below; the plan was aligned on 2026-11-25 with the official 
 `level` (1–3) · `chapter` · `goals[]` · `body[]` (the explanation, paragraph by paragraph) · `formulas[]`
 `{ f, mean }` · `example { task, steps[], result }` (worked, with real numbers) · `exercises[] { q, a }` (the
 answer always given; the 3D page and the book hide it until opened) · `safety[]` · `links[]` (cards in other
-volumes, `<volume>.<id>`) · `prereq[]` (earlier lessons) · `terms` HU / EN / DE · planned: `kkk[]`, the official
+volumes, `<volume>.<id>`) · `prereq[]` (earlier lessons) · `terms` HU / EN / DE · optional, added 2026-12-19
+(VM-LESSONS-PLAN K1): `predict { q, a }`, *Előbb tippelj*, a question shown **before** the explanation, its answer
+hidden until opened, and `mistake { saw, meant, did }`, *Gyakori hiba*, a typical mistake told in three steps
+(mit láttam / mit jelentett / mit tettem) · planned: `kkk[]`, the official
 requirement points the lesson serves (TK1), so the coverage table can be regenerated.
 
 ## 2. The curriculum
