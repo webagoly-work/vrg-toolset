@@ -69,6 +69,18 @@ Az ablak addig nyitva marad. A jelentés a `runtime\reports\run-<időbélyeg>-<m
 (`vrg-containment-run` v1). `-Watch` fájl nélkül is figyel, `-NoWatch` kikapcsolja; a menüből indított gép nem
 figyelt, a jelentése `unknown`.
 
+## Visszaolvasás ("ne bízz a csendben")
+
+A kit indítás után kiírja, mi fut valójában, nem csak azt, mit kért:
+
+- **STICK**: a QEMU saját vezérlőcsatornáján (QMP, csak `127.0.0.1`, véletlen port) lekérdezi a memóriát, a CPU-k számát
+  és a hálózatot, és egy sorban összeveti a kérttel. Ha a QMP nem felel, figyelmeztet, de a gép fut tovább.
+- **SANDBOX**: a lemezre írt `.wsb`-t visszaolvassa és összeveti a profillal. Outboxos profilnál a vendég belépéskor a
+  saját nézetét (memória, CPU, IPv4 címek) beírja az `outbox\_vrg-self-report-<időbélyeg>.json`-ba; figyelt futás végén
+  a kit ezt adatként, méretkorláttal olvassa ("a vendég szerint"), mert a gyanús gépből jön. Ez a fájl a kit saját
+  ellenőrzése, a takarítás-ellenőrzés nem számolja maradéknak.
+- Ha a memória eltér a profiltól (a kit legfeljebb a gép RAM-jának felét adja, legalább 2 GB-ot), azt is kiírja, okkal.
+
 ## Mit bizonyít egy futás, és mit nem
 
 - **Egy csendes futás nem bizonyítja, hogy a fájl ártalmatlan.** Van kártevő, amely előbb megnézi, virtuális gépben

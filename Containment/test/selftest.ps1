@@ -182,6 +182,43 @@ Check (-not $c2.match -and @($c2.notes).Count -eq 3) 'a mismatch in memory, CPUs
 $threw = $false; try { Read-QemuFacts (Get-FreeTcpPort) 500 | Out-Null } catch { $threw = $true }
 Check $threw 'no QMP server = an error the caller can catch'
 
+Write-Host 'readback (Windows Sandbox)'
+$wsbQ = Start-SandboxMode 'quarantine' $probe $false $true
+$wq = Read-WsbConfig $wsbQ
+$mq = Get-SandboxMemoryMB $q 0
+Check ($script:LastFacts.wsb.match) 'the .wsb read back matches the profile'
+Check ($wq.logon -like '*-EncodedCommand *' -and $script:LastFacts.selfReport -like '*_vrg-self-report-*.json') 'a profile with an outbox asks the guest for a self-report'
+$enc = ($wq.logon -split '-EncodedCommand ')[1].Trim()
+$dec = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String($enc))
+Check ($dec -like ('*' + $GuestOutbox + '\_vrg-self-report-*') -and $dec -like '*vrg-sandbox-self-report*') 'the encoded guest script writes into the outbox'
+$parsed = $true; try { [void][ScriptBlock]::Create($dec) } catch { $parsed = $false }
+Check $parsed 'the guest script parses'
+Check ($wq.logon -like 'cmd.exe /c explorer.exe /select,*& powershell.exe*') "the user's command runs first"
+$bad = [pscustomobject]@{ networking = 'Enable'; clipboard = 'Disable'; protectedClient = 'Enable'; memMB = 1; maps = @(); logon = '' }
+$tb = Test-WsbConfig $q $bad 4096 'C:\in' 'C:\out'
+Check (-not $tb.match -and @($tb.notes).Count -ge 4) 'a .wsb that differs is reported item by item'
+$wsbB = Start-SandboxMode 'browse' '' $false $true
+Check ((Read-WsbConfig $wsbB).logon -like '*-EncodedCommand*') 'browse (outbox, no inbox) also gets the self-report'
+$sr = Join-Path $tmp 'self.json'
+Write-TextFile $sr '{ "format": "vrg-sandbox-self-report", "version": 1, "memMB": 3900, "cpus": 2, "ipv4": [] }'
+$g = Read-SandboxSelfReport $sr
+Check ($g.memMB -eq 3900 -and @($g.ipv4).Count -eq 0) 'the self-report reads'
+Check ((Compare-SandboxFacts ([pscustomobject]@{ memMB = 4096; network = $false }) $g).match) 'offline, 3900 of 4096 MB = match'
+Write-TextFile $sr '{ "format": "vrg-sandbox-self-report", "version": 1, "memMB": 9000, "cpus": 2, "ipv4": ["172.20.1.5", "not-an-ip; rm"] }'
+$g2 = Read-SandboxSelfReport $sr
+$cg2 = Compare-SandboxFacts ([pscustomobject]@{ memMB = 4096; network = $false }) $g2
+Check (@($g2.ipv4).Count -eq 1 -and -not $cg2.match -and @($cg2.notes).Count -eq 2) 'more memory than asked and a network when off are both reported; junk addresses dropped'
+Write-TextFile $sr '{ "format": "something-else", "version": 1 }'
+Check ($null -eq (Read-SandboxSelfReport $sr)) 'a stranger format is ignored'
+Write-TextFile $sr ('x' * 70000)
+Check ($null -eq (Read-SandboxSelfReport $sr)) 'an oversized self-report is ignored'
+Write-TextFile $sr '{{{ not json'
+Check ($null -eq (Read-SandboxSelfReport $sr)) 'broken JSON is ignored'
+$o0 = Get-KitFootprint ''; $o0.running = $idle
+Write-TextFile (Join-Path $script:Outbox '_vrg-self-report-20990101-000000.json') '{}'
+$o1 = Get-KitFootprint ''; $o1.running = $idle
+Check ((Compare-Footprint $o0 $o1).verdict -eq 'clean') "the guest's self-report alone does not make a run 'left'"
+
 Write-Host 'launchers'
 foreach ($n in @('CONTAIN.cmd', 'SANDBOX.cmd', 'STICK.cmd')) {
     $b = [IO.File]::ReadAllBytes((Join-Path $here $n))

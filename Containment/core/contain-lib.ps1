@@ -199,7 +199,7 @@ function Get-SandboxMemoryMB($box, [int]$hostRamMB) {
     return $want
 }
 
-function New-WsbConfig($box, [string]$inboxDir, [string]$outboxDir, [string]$itemName, [bool]$open, [int]$memMB) {
+function New-WsbConfig($box, [string]$inboxDir, [string]$outboxDir, [string]$itemName, [bool]$open, [int]$memMB, [string]$selfReport = '') {
     $clip = Get-Flag $box 'clipboard' $false
     $L = @('<Configuration>')
     $L += '  <VGpu>' + (EnDis (Get-Flag $box 'vgpu' $false)) + '</VGpu>'
@@ -227,6 +227,11 @@ function New-WsbConfig($box, [string]$inboxDir, [string]$outboxDir, [string]$ite
         if ($open) { $cmd = 'cmd.exe /c start "" "' + $inGuest + '"' }
         else { $cmd = 'explorer.exe /select,"' + $inGuest + '"' }
     }
+    # B2: the user's command first (it returns at once), then the guest writes its own view into the outbox.
+    if ($selfReport -and $outboxDir) {
+        $first = $cmd; if ($first -like 'cmd.exe /c *') { $first = $first.Substring(11) }
+        $cmd = 'cmd.exe /c ' + $first + ' & ' + (Get-SelfReportCommand ($GuestOutbox + '\' + $selfReport))
+    }
     $L += '  <LogonCommand><Command>' + (Esc-Xml $cmd) + '</Command></LogonCommand>'
     $L += '</Configuration>'
     return (($L -join "`r`n") + "`r`n")
@@ -246,9 +251,15 @@ function Start-SandboxMode([string]$boxId, [string]$item, [bool]$open, [bool]$dr
     $outboxDir = ''
     if (Get-Flag $box 'outbox' $true) { Ensure-Dir $script:Outbox; $outboxDir = $script:Outbox }
     $mem = Get-SandboxMemoryMB $box $h.ramMB
-    $xml = New-WsbConfig $box $inboxDir $outboxDir $name $open $mem
+    $selfName = ''; if ($outboxDir) { $selfName = '_vrg-self-report-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.json' }
+    $xml = New-WsbConfig $box $inboxDir $outboxDir $name $open $mem $selfName
     $wsb = Join-Path $script:Sessions ('sandbox-' + $box.id + '.wsb')
     Write-TextFile $wsb $xml
+    # Read it back: what is on disk is what Windows Sandbox will get.
+    $check = Test-WsbConfig $box (Read-WsbConfig $wsb) $mem $inboxDir $outboxDir
+    $selfPath = ''; if ($selfName) { $selfPath = Join-Path $outboxDir $selfName }
+    $script:LastFacts = [pscustomobject]@{ asked = [pscustomobject]@{ memMB = $mem; network = (Get-Flag $box 'network' $false) }; wsb = $check; selfReport = $selfPath; guest = $null }
+    if ($check.match) { Good 'Config read back: the .wsb matches the profile.' } else { Warn 'Config read back: the .wsb differs from the profile:'; foreach ($x in @($check.notes)) { Note $x } }
     Say ('Windows Sandbox: ' + $box.name + ' (' + $box.id + ')')
     Note ('network ' + (EnDis (Get-Flag $box 'network' $false)) + ', clipboard ' + (EnDis (Get-Flag $box 'clipboard' $false)) + ', memory ' + $mem + ' MB')
     $why = Get-MemoryReason $box $h.ramMB $mem; if ($why) { Note $why }
@@ -333,6 +344,75 @@ function Show-Facts($f) {
     $netAsked = 'none'; if ($a.network) { $netAsked = 'user' }
     $line = 'Read back: memory ' + $r.memMB + ' MB (asked ' + $a.memMB + '), CPUs ' + $r.cpus + ' (asked ' + $a.cpus + '), network ' + $netRuns + ' (asked ' + $netAsked + ')'
     if ($f.match) { Good $line } else { Warn $line; foreach ($n in @($f.notes)) { Note $n } }
+}
+
+# --- Windows Sandbox readback (B2). No API reports a running sandbox's memory
+# or network on Windows 10, so two honest checks: the .wsb written to disk is
+# parsed back against the profile ("asked"), and, for profiles with an outbox,
+# the guest writes its own view at logon ("the guest says"). That file comes
+# from the untrusted machine: it is size-capped, parsed as data, never run.
+
+# The PowerShell the guest runs at logon (sent -EncodedCommand: no quoting
+# through cmd and XML). Writes vrg-sandbox-self-report v1 into the outbox.
+function Get-SelfReportScript([string]$guestFile) {
+    return ('$a = @(); try { $a = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction Stop | Where-Object { $_.IPAddress -ne ''127.0.0.1'' -and $_.IPAddress -notlike ''169.254.*'' } | ForEach-Object { $_.IPAddress }) } catch { }; ' +
+        '$m = 0; try { $m = [int]((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1MB) } catch { }; ' +
+        '$o = New-Object psobject -Property ([ordered]@{ format = ''vrg-sandbox-self-report''; version = 1; memMB = $m; cpus = [int]$env:NUMBER_OF_PROCESSORS; ipv4 = $a }); ' +
+        'Set-Content -LiteralPath ''' + $guestFile + ''' -Value ($o | ConvertTo-Json) -Encoding ASCII')
+}
+
+function Get-SelfReportCommand([string]$guestFile) {
+    $b64 = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes((Get-SelfReportScript $guestFile)))
+    return ('powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand ' + $b64)
+}
+
+# The .wsb on disk -> { networking, clipboard, protectedClient, memMB, maps[] }.
+function Read-WsbConfig([string]$path) {
+    [xml]$x = Read-TextFile $path
+    $c = $x.Configuration
+    $maps = @()
+    foreach ($m in @($c.MappedFolders.MappedFolder)) { if ($m) { $maps += [pscustomobject]@{ host = [string]$m.HostFolder; guest = [string]$m.SandboxFolder; readOnly = ([string]$m.ReadOnly -eq 'true') } } }
+    return [pscustomobject]@{ networking = [string]$c.Networking; clipboard = [string]$c.ClipboardRedirection; protectedClient = [string]$c.ProtectedClient; memMB = [int]$c.MemoryInMB; maps = $maps; logon = [string]$c.LogonCommand.Command }
+}
+
+# The .wsb read back against the profile and the folders the kit meant to map.
+function Test-WsbConfig($box, $w, [int]$memMB, [string]$inboxDir, [string]$outboxDir) {
+    $n = @()
+    if ($w.networking -ne (EnDis (Get-Flag $box 'network' $false))) { $n += ('networking ' + $w.networking + ', the profile says ' + (EnDis (Get-Flag $box 'network' $false))) }
+    if ($w.clipboard -ne (EnDis (Get-Flag $box 'clipboard' $false))) { $n += ('clipboard ' + $w.clipboard + ', the profile says ' + (EnDis (Get-Flag $box 'clipboard' $false))) }
+    if ($w.memMB -ne $memMB) { $n += ('memory ' + $w.memMB + ' MB, the kit chose ' + $memMB + ' MB') }
+    $want = @()
+    if ($inboxDir) { $want += [pscustomobject]@{ host = $inboxDir; guest = $GuestInbox; readOnly = $true } }
+    if ($outboxDir) { $want += [pscustomobject]@{ host = $outboxDir; guest = $GuestOutbox; readOnly = $false } }
+    if (@($w.maps).Count -ne $want.Count) { $n += ('' + @($w.maps).Count + ' mapped folder(s), expected ' + $want.Count) }
+    foreach ($m in $want) {
+        $hit = @($w.maps | Where-Object { $_.host -eq $m.host -and $_.guest -eq $m.guest -and $_.readOnly -eq $m.readOnly })
+        if ($hit.Count -ne 1) { $ro = 'writable'; if ($m.readOnly) { $ro = 'read-only' }; $n += ('missing: ' + $m.host + ' -> ' + $m.guest + ' (' + $ro + ')') }
+    }
+    return [pscustomobject]@{ match = ($n.Count -eq 0); notes = $n }
+}
+
+# The guest's own report, read as untrusted data. $null when absent or unusable.
+function Read-SandboxSelfReport([string]$path) {
+    if (-not $path -or -not (Test-Path -LiteralPath $path)) { return $null }
+    if ((Get-Item -LiteralPath $path).Length -gt 65536) { return $null }
+    try {
+        $o = Read-TextFile $path | ConvertFrom-Json
+        if ($o.format -ne 'vrg-sandbox-self-report' -or $o.version -ne 1) { return $null }
+        $ips = @(); foreach ($i in @($o.ipv4)) { $s = [string]$i; if ($s -match '^\d{1,3}(\.\d{1,3}){3}$') { $ips += $s } }
+        return [pscustomobject]@{ memMB = [int]$o.memMB; cpus = [int]$o.cpus; ipv4 = $ips }
+    } catch { return $null }
+}
+
+# The guest's view against what was asked. Memory is allowed 15% under the ask
+# (the guest sees what Windows reserves less), never over.
+function Compare-SandboxFacts($asked, $guest) {
+    $n = @()
+    if ($guest.memMB -gt $asked.memMB -or $guest.memMB -lt [int]($asked.memMB * 0.85)) { $n += ('memory: asked ' + $asked.memMB + ' MB, the guest says ' + $guest.memMB + ' MB') }
+    $net = @($guest.ipv4).Count -gt 0
+    if ($asked.network -and -not $net) { $n += 'network: asked on, the guest has no IPv4 address' }
+    if (-not $asked.network -and $net) { $n += ('network: asked off, the guest has ' + (@($guest.ipv4) -join ', ')) }
+    return [pscustomobject]@{ match = ($n.Count -eq 0); notes = $n; guest = $guest }
 }
 
 # ------------------------------------------------------------------ the stick VM (QEMU)
@@ -726,7 +806,8 @@ function Get-KitFootprint([string]$byoDisk) {
 
 # Before + after -> { verdict, freeMB per drive, new / changed entries per folder, running, disk }.
 #   clean    the inbox and outbox are as before, nothing runs, an own disk image is unchanged
-#   left     anything else (each item says what); the sessions folder is the kit's own
+#   left     anything else (each item says what); the sessions folder and the guest's
+#            _vrg-self-report-*.json in the outbox are the kit's own
 #            config (.wsb, command lines) and is listed, but does not make a run "left"
 #   unknown  no "before" (the run was not watched)
 function Compare-Footprint($before, $after) {
@@ -751,6 +832,8 @@ function Compare-Footprint($before, $after) {
         $gone = @(); foreach ($k in $old.Keys) { if (-not (@($a.entries | Where-Object { $_.name -eq $k }).Count)) { $gone += $k } }
         $bb = [int64]0; if ($b.Count -gt 0) { $bb = [int64]$b[0].bytes }
         $folders += [pscustomobject]@{ name = $a.name; beforeBytes = $bb; afterBytes = [int64]$a.bytes; new = $new; changed = $changed; gone = $gone }
+        # The guest's self-report (B2) is the kit's own check: listed, not a leftover of the run.
+        $new = @($new | Where-Object { $a.name -ne 'outbox' -or $_.name -notlike '_vrg-self-report-*' })
         if ($a.name -ne 'sessions' -and ($new.Count -gt 0 -or $changed.Count -gt 0)) {
             $left = $true
             foreach ($e in ($new + $changed)) { $notes += ($a.name + ': ' + $e.name + ' (' + $e.files + ' file(s), ' + $e.bytes + ' bytes)') }
@@ -868,6 +951,15 @@ function Invoke-Run([string]$mode, [string]$boxId, [string]$item, [bool]$open, [
             $script:LastQemuProc.WaitForExit(); $ended = 'ended'
         } else { $ended = 'never-started' }
         $after = Get-KitFootprint $disk
+        if ($mode -eq 'sandbox' -and $script:LastFacts -and $script:LastFacts.selfReport) {
+            $g = Read-SandboxSelfReport $script:LastFacts.selfReport
+            if ($g) {
+                $script:LastFacts.guest = Compare-SandboxFacts $script:LastFacts.asked $g
+                $ipText = 'none'; if (@($g.ipv4).Count -gt 0) { $ipText = (@($g.ipv4) -join ', ') }
+                $line = 'The guest says: memory ' + $g.memMB + ' MB (asked ' + $script:LastFacts.asked.memMB + '), CPUs ' + $g.cpus + ', IPv4 ' + $ipText
+                if ($script:LastFacts.guest.match) { Good $line } else { Warn $line; foreach ($x in @($script:LastFacts.guest.notes)) { Note $x } }
+            } else { Note 'The guest wrote no usable self-report (closed too early, or tampered with).' }
+        }
     }
     if ($dryRun) { $ended = 'dry-run' }
     $diff = Compare-Footprint $before $after
