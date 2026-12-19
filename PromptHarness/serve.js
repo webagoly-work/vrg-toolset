@@ -2,6 +2,7 @@
 /* Kokpit (PromptHarness) — standalone server: the prompt-dressing control board.
      node PromptHarness/serve.js [--port 8816] [--no-open]          http://localhost:8816
    GET /            the page        GET /catalog.js, /engine.js, /cockpit.js, /cockpit.css
+   GET /szotar.html the Szótár (dictionary of prompt words), with /szotar.json and /szotar-lib.js
    GET /api/lists   { agents:[{ name, desc }], skills:[{ name, desc }] }   (names only; read from .claude/agents and .claude/skills)
    GET /api/env     the Path view's env in the Vezérlő's shape, all unknown here: the standalone page reads no settings files (WP-68)
    The page keeps its work and saved templates in this browser's localStorage (served over http, so it persists).
@@ -15,8 +16,10 @@ const argv = process.argv.slice(2);
 const arg = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : null; };
 const PORT = Number(arg('--port') || process.env.VRG_KOKPIT_PORT || 8816);
 const FILES = { '/': 'index.html', '/index.html': 'index.html', '/catalog.js': 'catalog.js', '/engine.js': 'engine.js', '/cockpit.js': 'cockpit.js', '/cockpit.css': 'cockpit.css',
-  '/path.js': 'path.js', '/pathview.js': 'pathview.js', '/instruments.js': 'instruments.js', '/icons.js': '../shared/fenyjel/icons.js' };
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+  '/path.js': 'path.js', '/pathview.js': 'pathview.js', '/instruments.js': 'instruments.js', '/icons.js': '../shared/fenyjel/icons.js',
+  // the Szótár (szotar/): the dictionary page, its data and its renderer
+  '/szotar.html': 'szotar/szotar.html', '/szotar.json': 'szotar/szotar.json', '/szotar-lib.js': 'szotar/szotar-lib.js' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8' };
 const HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`, `[::1]:${PORT}`]);
 
 const server = http.createServer((req, res) => {

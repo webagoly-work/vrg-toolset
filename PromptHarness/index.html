@@ -5,10 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kokpit · promptfelöltöztető</title>
 <link rel="stylesheet" href="cockpit.css">
-<style>html, body { margin: 0; height: 100%; background: #070d12; } #kp { height: 100vh; }</style>
+<style>html, body { margin: 0; height: 100%; background: #070d12; } #kp { height: 100vh; }
+  #kp-szotar { position: fixed; right: 12px; bottom: 10px; z-index: 50; font: 13px system-ui, sans-serif; color: #3fd0ff; background: #0d1720;
+    border: 1px solid #1c2b38; border-radius: 12px; padding: 3px 10px; text-decoration: none; }</style>
 </head>
 <body>
 <div id="kp"></div>
+<a id="kp-szotar" href="szotar.html" target="_blank" rel="noopener" title="A promptszavak, beállítások és erőszavak szótára">Szótár</a>
 <script src="catalog.js"></script>
 <script src="engine.js"></script>
 <script src="icons.js"></script>

@@ -155,6 +155,24 @@ Buttons:
 
 Later: an embedded Claude Code / cmd / PowerShell terminal next to the output.
 
+## Szótár (the dictionary)
+
+`szotar/` is the board's dictionary: every prompt word, setting and powerword with its working meaning (what it does, when, an
+example, its strength: powerword / strong / weak, side effects, what it pairs or clashes with, the Kokpit switch, the evidence
+and the sources), an insight chapter on why the words work (from the Torony analysis of the first Dev Nights) and a starter's
+guide from the first prompt to a full harness. Open it at http://localhost:8816/szotar.html (the **Szótár** link at the
+bottom right of the standalone board).
+
+| File | What it is |
+|---|---|
+| `szotar/szotar.json` | The entries (`{ format: "vrg-szotar", version: 1 }`): the source. |
+| `szotar/SZOTAR.md` | The readable form: guide and insight by hand, the entry chapter generated between the markers. |
+| `szotar/build.js` | Checks the JSON (every `kokpit` id against `catalog.js`) and writes the entry chapter; `--check` for CI. |
+| `szotar/szotar-lib.js` | Validate, search, render (Markdown and escaped HTML); shared by the page, the build and the test. |
+| `szotar/szotar.html` | The page: search and family filter. |
+
+After changing `szotar.json` or renaming a switch in `catalog.js`: `node PromptHarness/szotar/build.js`.
+
 | File | What it is |
 |---|---|
 | `catalog.js` | Every switch as data: the text it writes, where it goes, what it excludes or needs, the softer conflicts, the templates. |
@@ -164,5 +182,6 @@ Later: an embedded Claude Code / cmd / PowerShell terminal next to the output.
 | `serve.js`, `index.html` | The standalone page. |
 | `path.js`, `pathview.js`, `env.js` | The Path view (WP-68): its model, its drawing, and the settings reader main uses (names only). |
 
-Tests: `node --test PromptHarness/test/engine.test.js PromptHarness/test/path.test.js`, and `Dashboard/test/wp-64.test.js` /
+Tests: `node --test PromptHarness/test/engine.test.js PromptHarness/test/path.test.js PromptHarness/test/instruments.test.js
+PromptHarness/test/szotar.test.js`, and `Dashboard/test/wp-64.test.js` /
 `wp-68.test.js` for the Asztal side.

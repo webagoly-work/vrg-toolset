@@ -19,9 +19,165 @@ mennyire erős, mivel jár együtt és mivel ütközik, és honnan tudjuk. Az an
 Az erőszavak teljes listája (86 szó, forrásokkal) a [powerwords](../../docs/research/powerwords/README.md) kutatásban van
 (Sage, 2026-12-15); ide azok kerültek, amelyeknek a promptban működési jelentésük van.
 
-<!-- szotar:insight -->
+## Kezdő útmutató: az első prompttól a teljes harnessig
 
-<!-- szotar:guide -->
+Hat lépés. Mindegyik egy-két szót vagy beállítást tesz hozzá; az első kettő minden promptnak jár, a hatodik csak annak, amit
+felügyelet nélkül hagysz futni. A szavak a lenti szócikkekre mutatnak, a Kokpit-kapcsoló zárójelben.
+
+### 1. Mondd ki a feladatot és azt, miből látszik, hogy kész
+
+A legtöbb rossz munka nem rossz modelltől jön, hanem attól, hogy nincs kimondva, mikor kész (a 32 munkamenetből 16 hiányolta a
+mérhető kész-feltételt).
+
+| Előtte | Utána |
+|---|---|
+| `Javítsd meg a launchert.` | `A START menü P → B pontja „file not found” hibát ad. Keresd meg az okát, és javítsd. Kész, ha node tools/check-start.js zöld.` |
+
+Szavak: **DEFINITION OF DONE**, **Gyökérok / FIVE WHYS** (`meth.root`), feladattípus (`task.fix`).
+
+### 2. Húzd meg a határt (↓)
+
+Mihez nyúlhat, mihez nem. Ez a két legolcsóbb, legerősebb szó.
+
+| Előtte | Utána |
+|---|---|
+| `…és ha látsz mást is, javítsd.` | `Csak a launcher/vrg-ui.ps1-hez nyúlj; ha mást látsz, a végén sorold fel. Új függőséget ne adj hozzá.` |
+
+Szavak: **Csak a kért rész** (`rule.scope`), **Legkisebb változtatás** (`rule.minimal`), **Nincs új függőség** (`rule.nodeps`),
+**Titok nem kerül ki** (`rule.secrets`).
+
+### 3. Mondd meg, mit kérsz vissza (→)
+
+A kimenet formája a prompt végére kerül; az első sor a lényeg.
+
+| Előtte | Utána |
+|---|---|
+| `Mit gondolsz a tervről?` | `BLUF: az első mondatod a döntés legyen. Utána legfeljebb 5 pont, a végén a nyitott kérdések, mindegyikhez javasolt válasszal.` |
+
+Szavak: **BLUF** (`tech.first`), **Hossz** (`out.length`), **Nyitott döntések, javasolt válasszal** (`hand.decisions`).
+
+### 4. Kérd az ellenőrzést, és azt, ami kimaradt
+
+| Előtte | Utána |
+|---|---|
+| `Szólj, ha kész.` | `A végén futtasd a teszteket, írd le, hány zöld és hány bukott, és mondd ki, mit nem tudtál ellenőrizni.` |
+
+Szavak: **Tesztek futtatása** (`check.tests`), **Mi nincs ellenőrizve** (`check.unverified`), nagyobb munkánál **RED TEAM**
+(`agents.review`). Ne feledd: a zöld teszt nem jelent helyest (lent, 6. tanulság).
+
+### 5. Az erőt kapcsolóval add meg, ne szóval (←)
+
+A „gondold végig nagyon alaposan” lökés; a `--effort high` beállítás. A modellt és az al-ügynökök modelljét is nevezd meg.
+
+| Előtte | Utána |
+|---|---|
+| prompt: `Ez fontos, gondolkodj alaposan, használj al-ügynököket.` | indítás: `claude --model opus --effort high`; prompt: `A széles keresést egy Haiku al-ügynök végezze, csak a fájl:sor listát hozza vissza.` |
+
+Szavak: **--effort**, **--model**, **Al-ügynök csak modellnévvel**, **Keresés al-ügynökkel** (`agents.search`).
+
+### 6. Felügyelet nélkül: a teljes harness
+
+Ha senki nem figyel, minden kérdés órákig vár. Itt a beállítások dolgoznak, a prompt csak kimondja ugyanazt:
+
+1. **Engedélyezési mód: auto**, **allow / deny szabályok** szóhatárral, **push csak a saját ágra**.
+2. **Végig, kérdés nélkül** + **DECIDED** (mit, miért, mi a másik) + **BLOCKED** (nem próbálja más úton).
+3. **Egyszerű, egyetlen shell-parancs** (nincs `cd … &&`), szkript fájlként.
+4. **BASELINE és KNOWN-RED** az elején, **FAILED** három próba után.
+5. **Ismert tények blokk** a brief elején, **COMMANDER'S INTENT** a döntésekhez, **TIMEBOX**.
+6. **Idő az órából**, **report.md** kötött címsorokkal, **To confirm**, **DEVLINE DONE → clean exit**.
+
+Kész változat: a Dev Night / Torony briefje, illetve a Kokpit „VRG Night” sablonja (`p.term.night`) és a Gear Up négy karja.
+
+### Gyakori hibák (és amit helyettük)
+
+| Hiba | Miért gond | Helyette |
+|---|---|---|
+| Effort csak a brief szövegében | 8 devline high helyett medium-on futott | `--effort` kapcsoló, és visszaolvasás |
+| „Visszafordíthatatlan előtt kérdez” éjjel | a kérdés órákig vár (4874 perc a 28 leghosszabb várakozásban) | **Végig, kérdés nélkül** + **DECIDED** |
+| Név nélküli al-ügynökök | Opuson futnak: egy munkamenetben a költség 49 %-a | **Al-ügynök csak modellnévvel** |
+| Stop nyers tokenben | a cache-olvasás 96 %-ot ad, félrevezet | **Mérés dollárban** |
+| `cd <mappa> && …` | 84 % kérdezett, 39 % nélküle | **Egyszerű, egyetlen shell-parancs** |
+| Sok erőszó egyszerre | két szerkezet egy promptban egymás ellen húz | egy erőszó kérésenként vagy batchenként |
+| „Ellenőrizd magad” mint egyetlen ellenőrzés | ugyanaz a szem nézi | **RED TEAM**, csak a diffet adva |
+
+## Miért működnek ezek a szavak
+
+Ami alább áll, a Dev Night első öt éjszakájának elemzéséből jön: Vale meta-áttekintése (23 devline, mért), Sextant
+token-mérése, Lynx tanulmánya (3 munkamenet) és keresztvizsgálata (32 munkamenet, C-interjúk). Minden tanulság mellett ott a
+bizonyíték szintje. **Korlát:** n ≤ 32 munkamenet öt éjszakán, egy gépen, egy modellcsaládon, éjszakáról éjszakára változó
+szabályokkal: minden összevetés éjszakával és azzal keveredik, ki volt ébren. A korrelációk rangkorrelációk kis mintán.
+
+### 1. A legerősebb szó nem szó, hanem beállítás (mért)
+
+- Egy ember kb. 970-szer kattintott „igen”-t, és egyszer sem „nem”-et; mind a 9 elutasítás szabályból vagy beállításból jött.
+  A prompt soha nem állított meg semmit.
+- 8 devline briefje „high” effortot írt, mégis medium-on futott, mert a kapcsolót senki nem adta át.
+- A jogkör az induláskor rögzül: egy üzenetben küldött feloldás nem oldotta fel a technikai tiltást (Sextant: 5 BLOCKED sor).
+
+**Tanulság:** ami beállítással elérhető (engedélyezési mód, deny-szabály, `--model`, `--effort`, al-ügynök-modell), azt ne
+szóval kérd. A szó a beállítás mellé kerüljön, hogy a modell is tudja, mi a szabály, de a kényszer a beállításé.
+
+### 2. Egy szó ott működik, ahol a lépései betöltődnek (dokumentált)
+
+A nyilvános szakszó (RED TEAM, BLUF, PREMORTEM, STEELMAN) **szemantikus horgony**: a modell ismeri, egy szóval behívja a
+módszert. A saját szavunk (GO PLANNER, DEVLINE DONE, Gear Up) **rövidkód**: csak ott működik, ahol a playbookja le van írva
+és betöltődik (CLAUDE.md, skill-leírás, GO-fájl, brief). A GO-szavak ezért a legjobb példáink: a CLAUDE.md minden
+munkamenetben ott van. Az „Advisor” ellenpélda: a Founder szava, de sehol nincs leírva, csak a modell találgatása miatt
+működik. *A hatást senki nem mérte; ez a működési elv, nem mérési eredmény.*
+
+### 3. A konkrét erősebb, mint az általános (részben mért, részben anekdotikus)
+
+- „Gondold végig alaposan” vagy „ultrathink”: lökés. A web forrásai szerint egyetlen varázsszó sem működik mindig; az
+  ultrathink státusza a Claude Code-ban vitatott (*anekdotikus*).
+- Az effort a kimenet mennyiségét veszi meg, nem a sebességet: effort ↔ kimeneti token ρ 0,74; az aktív percekkel csak
+  ρ 0,43, ami csak utalás (*mért*, n kicsi). A költségnek kis tétele (2–4 %) (*mért*, Sextant).
+- Ezért a jó kérés azt mondja meg, **hogyan** gondolkodjon: „vess össze 2–3 megoldást”, „keresd meg a gyökérokot”,
+  „próbáld megcáfolni”.
+
+### 4. A forma a keretrendszernek szól, nem csak a modellnek (mért)
+
+Az auto mód akkor dönt ember nélkül, ha a parancs elemezhető. `cd` előtaggal a shell-hívások 84 %-a kérdezett, nélküle
+39 %, egyszerű parancsnál 11 %; a fájleszközök 647 hívása egyszer sem. Az „elemezhető parancs” szabály a megnevezett
+alakokat (heredoc, `node -e`, `$(`) 29 %-ról 4,5 %-ra vitte le, de a `cd`-t nem nevezte meg, és az a hívások ~75 %-ában
+maradt. **Egy szabály csak arra hat, amit megnevez.** A red team hozzáteszi: a forma a kattintások számát jósolja, nem a
+várakozást; egyetlen megválaszolatlan kérdés is megállít egy éjszakai munkát.
+
+### 5. Kérdés helyett naplósor (mért)
+
+A „Végig, kérdés nélkül” + DECIDED pár tartott: a 17 batch-devline egyike sem állt meg kérdezni; 117 DECIDED-sor született,
+csak 3 a hatókörről, és a DECIDED-sorok száma a To confirm tételekkel ρ 0,91. A harmadik rész (az alternatíva) teszi a
+döntést reggel visszafordíthatóvá. Ahol a protokoll nem kérte (az első éjszaka), ott a naplóban 0 sor van, a munkamenetek
+utólag mégis 3–6-ot „emlékeznek”: **ami nincs kimondva, az nem kerül a naplóba**.
+
+### 6. Zöld nem jelent helyest, és az önbevallás nem mérés (mért)
+
+- Egy független átnézés 4 zöld ágon 9 hibát talált (3 közepes vagy súlyosabb).
+- A régóta piros teszt két új regressziót takart el: ezért kell a BASELINE és a KNOWN-RED.
+- A munkamenetek 25 FAILED-et vallottak be, a naplókban 3 van; 27 / 32 nem tudta, beolvasztották-e a munkáját, pedig a 29
+  ágból 25 bent volt; a modell által írt időpontok több esetben kitaláltak voltak.
+
+**Tanulság:** a szó („teszteld”, „ellenőrizd magad”) mellé kell egy külső mérés: a tesztszám, egy független átnéző, idő az
+órából.
+
+### 7. A költséget a beállítások viszik, nem a gondolkodás (mért, n = 3 munkamenet egy napon)
+
+- Név nélküli al-ügynökök: Opuson futnak; Ochre munkamenetében a költség 49 %-a.
+- Tétlenség után a cache újraírása: a Tower $59,69-éből $18 (30 %).
+- A fázishatáros tömörítés Opus 5.5-ön 6–49 %-kal drágább volt, mint a nagy kontextus megtartása.
+- A legolcsóbb munkamenet (Nova, Sonnet / medium, $1,16) nem volt a leggyengébb (*önbevallás*).
+
+### 8. A Founder a javasolt opciót veszi (mért)
+
+A 28 kérdésből 22-nél az ajánlottat választotta, szabad szöveget soha nem írt, és a 48 kérésből egyik sem nevezett modellt
+vagy effortot. Ezért a javasolt válasz maga is erőszó: a harness-beállításoknál jó (gyorsít), a tartalmi kérdéseknél
+kockázatos (mind a 6 eltérés a munka irányáról szólt). Ajánlás: minden érdemes opciót kínálj fel, a másikat steelmanold.
+
+### Ami nem mért (anekdotikus vagy feltevés)
+
+A szerep (PERSONA) hatása, a „végén olvasott szabályt tartja be legjobban” elhelyezés, az XML-tagolás előnye, a „Ne bólogass”
+és az „Önátnézés” hatása: ezek a Kokpit tervezési feltevései vagy a webes gyakorlat, nálunk senki nem mérte. A szócikkekben
+*anekdotikus* jelölést kaptak, és *gyenge* erősséget, ahol van helyettük beállítás vagy erősebb szó. Opus és Sonnet
+összevetése túl kis mintán nyugszik ahhoz, hogy rangsoroljon.
 
 ## Szócikkek
 
