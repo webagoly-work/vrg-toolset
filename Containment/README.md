@@ -53,6 +53,14 @@ bent van, ugyanazon a meghajtóbetűn.
 - **Vágólap**: csak az `offline` profilban, és csak SANDBOX módban. STICK módban soha.
 - A virtuális gép erős határ, de nem tökéletes: tartsd frissen a Windowst és a kitet (menü **F** újra).
 
+## Mi marad a gépen (mérés előtte és utána)
+
+`contain.ps1 -Mode footprint` megmutatja, mit hagy a kit ezen a gépen: a szabad helyet (a kit meghajtója és C:), az
+`exchange\inbox`, `exchange\outbox` és `runtime\sessions` tartalmát tételenként, korral, és a még futó Karantén
+gépeket. Csak olvas, semmit nem töröl. `-Json` ugyanezt `vrg-containment-footprint` v1 formában adja (a
+`tools/sweep.js` ezt olvassa). **Fontos:** minden átadott fájl másolata az `exchange\inbox\<időbélyeg>\` mappában
+marad, amíg kézzel ki nem törlöd; a kit ezt jelzi, de nem törli (döntés, 2026-12-19).
+
 ## Mit bizonyít egy futás, és mit nem
 
 - **Egy csendes futás nem bizonyítja, hogy a fájl ártalmatlan.** Van kártevő, amely előbb megnézi, virtuális gépben

@@ -83,6 +83,37 @@ Check ($qd -like '*snapshot=on*' -and $qd -like '*order=c*') 'own disk image: sn
 $line2 = Start-StickMode 'quarantine' $file '' $true
 Check ($line2 -like '*fat:16:*') 'dry run of stick mode builds a command line'
 
+Write-Host 'footprint (cleanup proof)'
+$idle = [pscustomobject]@{ sandbox = $false; qemu = @() }
+$f0 = Get-KitFootprint ''
+Check (@($f0.folders).Count -eq 3 -and @($f0.drives).Count -ge 1) 'footprint: three kit folders and at least one drive'
+$f0.running = $idle
+$probe = Join-Path $tmp 'probe.txt'; Write-TextFile $probe 'suspicious'
+$staged = New-SessionInbox $probe
+$f1 = Get-KitFootprint ''; $f1.running = $idle
+$d1 = Compare-Footprint $f0 $f1
+Check ($d1.verdict -eq 'left') 'a staged inbox copy makes the run "left"'
+Check (@($d1.notes | Where-Object { $_ -like ('inbox: ' + (Split-Path -Leaf $staged.dir) + '*') }).Count -eq 1) 'the note names the inbox copy'
+Remove-Item -LiteralPath $staged.dir -Recurse -Force
+$f2 = Get-KitFootprint ''; $f2.running = $idle
+Check ((Compare-Footprint $f0 $f2).verdict -eq 'clean') 'inbox back to the start = "clean"'
+Write-TextFile (Join-Path $script:Sessions 'extra.wsb') '<Configuration />'
+$f3 = Get-KitFootprint ''; $f3.running = $idle
+Check ((Compare-Footprint $f0 $f3).verdict -eq 'clean') 'a new session config alone does not make a run "left"'
+$f4 = Get-KitFootprint ''; $f4.running = [pscustomobject]@{ sandbox = $false; qemu = @('VRG-Containment-quarantine (pid 1)') }
+$d4 = Compare-Footprint $f0 $f4
+Check ($d4.verdict -eq 'left' -and (@($d4.notes) -join ' ') -like '*still running*') 'a machine still running makes the run "left"'
+Check ((Compare-Footprint $null $f1).verdict -eq 'unknown') 'no "before" = "unknown"'
+$img = Join-Path $tmp 'own disk.img'; Write-TextFile $img 'aaaa'
+$g0 = Get-KitFootprint $img; $g0.running = $idle
+$g1 = Get-KitFootprint $img; $g1.running = $idle
+Check ((Compare-Footprint $g0 $g1).verdict -eq 'clean' -and (Compare-Footprint $g0 $g1).disk.unchanged) 'an untouched own disk image is "clean"'
+Write-TextFile $img 'bbbb'
+$g2 = Get-KitFootprint $img; $g2.running = $idle
+Check ((Compare-Footprint $g0 $g2).verdict -eq 'left') 'a changed own disk image (same size) is "left"'
+$j = ConvertTo-FootprintJson $f1 | ConvertFrom-Json
+Check ($j.format -eq 'vrg-containment-footprint' -and $j.version -eq 1 -and @($j.footprint.folders).Count -eq 3) 'footprint JSON has its format and version'
+
 Write-Host 'launchers'
 foreach ($n in @('CONTAIN.cmd', 'SANDBOX.cmd', 'STICK.cmd')) {
     $b = [IO.File]::ReadAllBytes((Join-Path $here $n))

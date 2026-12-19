@@ -8,6 +8,7 @@
 #   contain.ps1 -Mode verify | status | enable | enable-whpx
 #   contain.ps1 -Mode autostart [box] [-Off]   open a sandbox at every sign-in
 #   contain.ps1 -Mode pack -Target E:\VRG-Containment   copy the kit to a stick
+#   contain.ps1 -Mode footprint [-Json]   what the kit leaves on this PC (read-only)
 #
 # [box] is a profile id from profiles.json (quarantine, browse, offline);
 # [path] a file or folder to hand over read-only. Both can come in any order,
@@ -28,6 +29,7 @@ param(
     [switch]$Off,
     [switch]$AllowUnsigned,
     [switch]$Pause,
+    [switch]$Json,
     [Parameter(ValueFromRemainingArguments = $true)] [string[]]$Rest
 )
 
@@ -53,6 +55,7 @@ function Invoke-Mode([string]$m) {
         'enable-whpx' { Enable-Features $true }
         'autostart'   { Set-Autostart $Box ([bool]$Off) }
         'pack'        { Copy-Kit $Target }
+        'footprint'   { Show-Footprint ([bool]$Json) }
         'menu'        { Show-Menu }
         default       { throw ('Unknown mode: ' + $m) }
     }

@@ -568,6 +568,152 @@ function Invoke-Verify {
     return $bad
 }
 
+# ------------------------------------------------------------------ footprint (measure before and after)
+# What the kit leaves on this PC: free space of its drive and C:, its own
+# exchange and session folders (with their top-level entries), Containment
+# machines still running, and an own disk image's size and hash. Read-only.
+# Compare-Footprint turns two of them into a verdict: clean / left / unknown.
+# VM-LESSONS-PLAN C1. Q1 (2026-12-19): leftovers are reported, never deleted.
+
+function Get-DriveFree([string]$path) {
+    try {
+        $root = [IO.Path]::GetPathRoot((Resolve-Path -LiteralPath $path).ProviderPath)
+        $d = New-Object IO.DriveInfo($root)
+        return [pscustomobject]@{ name = $d.Name.TrimEnd('\'); freeMB = [Math]::Floor($d.AvailableFreeSpace / 1MB) }
+    } catch { return $null }
+}
+
+function Get-FolderStat([string]$name, [string]$p) {
+    $entries = @(); $files = 0; $bytes = [int64]0
+    if (Test-Path -LiteralPath $p) {
+        foreach ($e in @(Get-ChildItem -LiteralPath $p -Force -ErrorAction SilentlyContinue)) {
+            if ($e.Name -eq '.gitkeep') { continue }
+            $eb = [int64]0; $ef = 0
+            if ($e.PSIsContainer) {
+                foreach ($f in @(Get-ChildItem -LiteralPath $e.FullName -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { -not $_.PSIsContainer })) { $eb += $f.Length; $ef++ }
+            } else { $eb = $e.Length; $ef = 1 }
+            $files += $ef; $bytes += $eb
+            $entries += [pscustomobject]@{ name = $e.Name; dir = [bool]$e.PSIsContainer; files = $ef; bytes = $eb; modified = $e.LastWriteTime.ToString('s') }
+        }
+    }
+    return [pscustomobject]@{ name = $name; path = $p; files = $files; bytes = $bytes; entries = $entries }
+}
+
+# Containment machines still running: Windows Sandbox, and QEMU started by
+# this kit (its -name is VRG-Containment-<profile>).
+function Get-RunningMachines {
+    $qemu = @()
+    try {
+        foreach ($p in @(Get-CimInstance Win32_Process -Filter "Name LIKE 'qemu-system%'" -ErrorAction Stop)) {
+            $cl = [string]$p.CommandLine
+            if ($cl -match 'VRG-Containment-([A-Za-z0-9-]+)') { $qemu += ('VRG-Containment-' + $Matches[1] + ' (pid ' + $p.ProcessId + ')') }
+            elseif (-not $cl) { $qemu += ('qemu (pid ' + $p.ProcessId + ', command line not readable)') }
+        }
+    } catch {
+        foreach ($p in @(Get-Process -Name 'qemu-system-x86_64', 'qemu-system-x86_64w' -ErrorAction SilentlyContinue)) { $qemu += ('qemu (pid ' + $p.Id + ')') }
+    }
+    return [pscustomobject]@{ sandbox = (Test-SandboxRunning); qemu = $qemu }
+}
+
+function Get-KitFootprint([string]$byoDisk) {
+    $drives = @(); $seen = @{}
+    foreach ($p in @($script:Kit, $env:SystemDrive + '\')) {
+        $d = Get-DriveFree $p
+        if ($d -and -not $seen.ContainsKey($d.name)) { $seen[$d.name] = 1; $drives += $d }
+    }
+    $folders = @(
+        (Get-FolderStat 'inbox' $script:Inbox),
+        (Get-FolderStat 'outbox' $script:Outbox),
+        (Get-FolderStat 'sessions' $script:Sessions)
+    )
+    $disk = $null
+    if ($byoDisk -and (Test-Path -LiteralPath $byoDisk)) {
+        $fi = Get-Item -LiteralPath $byoDisk
+        $disk = [pscustomobject]@{ path = $fi.FullName; bytes = $fi.Length; modified = $fi.LastWriteTime.ToString('s'); sha256 = (Get-Hash $fi.FullName 'SHA256') }
+    }
+    return [pscustomobject]@{ time = (Get-Date).ToString('s'); drives = $drives; folders = $folders; running = (Get-RunningMachines); disk = $disk }
+}
+
+# Before + after -> { verdict, freeMB per drive, new / changed entries per folder, running, disk }.
+#   clean    the inbox and outbox are as before, nothing runs, an own disk image is unchanged
+#   left     anything else (each item says what); the sessions folder is the kit's own
+#            config (.wsb, command lines) and is listed, but does not make a run "left"
+#   unknown  no "before" (the run was not watched)
+function Compare-Footprint($before, $after) {
+    $notes = @()
+    if (-not $before -or -not $after) {
+        return [pscustomobject]@{ verdict = 'unknown'; drives = @(); folders = @(); running = $null; disk = $null; notes = @('the run was not watched: no before / after') }
+    }
+    $drives = @()
+    foreach ($a in @($after.drives)) {
+        $b = @($before.drives | Where-Object { $_.name -eq $a.name })
+        if ($b.Count -gt 0) { $drives += [pscustomobject]@{ name = $a.name; beforeMB = $b[0].freeMB; afterMB = $a.freeMB; diffMB = ($a.freeMB - $b[0].freeMB) } }
+    }
+    $folders = @(); $left = $false
+    foreach ($a in @($after.folders)) {
+        $b = @($before.folders | Where-Object { $_.name -eq $a.name })
+        $old = @{}; if ($b.Count -gt 0) { foreach ($e in @($b[0].entries)) { $old[$e.name] = $e } }
+        $new = @(); $changed = @()
+        foreach ($e in @($a.entries)) {
+            if (-not $old.ContainsKey($e.name)) { $new += $e }
+            elseif ($old[$e.name].bytes -ne $e.bytes -or $old[$e.name].files -ne $e.files) { $changed += $e }
+        }
+        $gone = @(); foreach ($k in $old.Keys) { if (-not (@($a.entries | Where-Object { $_.name -eq $k }).Count)) { $gone += $k } }
+        $bb = [int64]0; if ($b.Count -gt 0) { $bb = [int64]$b[0].bytes }
+        $folders += [pscustomobject]@{ name = $a.name; beforeBytes = $bb; afterBytes = [int64]$a.bytes; new = $new; changed = $changed; gone = $gone }
+        if ($a.name -ne 'sessions' -and ($new.Count -gt 0 -or $changed.Count -gt 0)) {
+            $left = $true
+            foreach ($e in ($new + $changed)) { $notes += ($a.name + ': ' + $e.name + ' (' + $e.files + ' file(s), ' + $e.bytes + ' bytes)') }
+        }
+    }
+    $run = $after.running
+    if ($run -and ($run.sandbox -or @($run.qemu).Count -gt 0)) {
+        $left = $true
+        if ($run.sandbox) { $notes += 'Windows Sandbox is still running' }
+        foreach ($q in @($run.qemu)) { $notes += ('still running: ' + $q) }
+    }
+    $disk = $null
+    if ($before.disk -or $after.disk) {
+        $same = ($before.disk -and $after.disk -and $before.disk.sha256 -eq $after.disk.sha256 -and $before.disk.bytes -eq $after.disk.bytes)
+        $disk = [pscustomobject]@{ path = $(if ($after.disk) { $after.disk.path } else { $before.disk.path }); unchanged = [bool]$same }
+        if (-not $same) { $left = $true; $notes += ('own disk image changed: ' + $disk.path) }
+    }
+    $verdict = 'clean'; if ($left) { $verdict = 'left' }
+    return [pscustomobject]@{ verdict = $verdict; drives = $drives; folders = $folders; running = $run; disk = $disk; notes = $notes }
+}
+
+# The footprint as a file format, for other tools (tools/sweep.js reads it).
+function ConvertTo-FootprintJson($fp) {
+    $o = [ordered]@{ format = 'vrg-containment-footprint'; version = 1; kit = $script:Kit; footprint = $fp }
+    return (New-Object psobject -Property $o | ConvertTo-Json -Depth 8)
+}
+
+# A few ASCII lines for the console.
+function Show-FootprintDiff($diff) {
+    if ($diff.verdict -eq 'clean') { Good 'Cleanup proof: nothing of this run is left (inbox, outbox, running machines).' }
+    elseif ($diff.verdict -eq 'left') { Warn 'Cleanup proof: this run left something behind:' }
+    else { Warn 'Cleanup proof: unknown (the run was not watched).' }
+    foreach ($n in @($diff.notes)) { Note $n }
+    foreach ($d in @($diff.drives)) { Note ('free space ' + $d.name + ' ' + $d.beforeMB + ' MB -> ' + $d.afterMB + ' MB (' + $d.diffMB + ' MB; other programs move this too)') }
+}
+
+# The current footprint, for a person (ASCII) or for a tool (-Json).
+function Show-Footprint([bool]$asJson) {
+    $fp = Get-KitFootprint ''
+    if ($asJson) { Write-Output (ConvertTo-FootprintJson $fp); return }
+    foreach ($d in @($fp.drives)) { Say ('Free space ' + $d.name + '  ' + $d.freeMB + ' MB') }
+    foreach ($f in @($fp.folders)) {
+        Say ($f.name + ': ' + @($f.entries).Count + ' item(s), ' + $f.files + ' file(s), ' + [Math]::Ceiling($f.bytes / 1MB) + ' MB  (' + $f.path + ')')
+        foreach ($e in @($f.entries | Sort-Object modified)) {
+            $age = [int]((Get-Date) - [datetime]$e.modified).TotalDays
+            Note ($e.name + '  ' + $e.files + ' file(s), ' + [Math]::Ceiling($e.bytes / 1KB) + ' KB, ' + $age + ' day(s) old')
+        }
+    }
+    if ($fp.running.sandbox) { Warn 'Windows Sandbox is running.' }
+    foreach ($q in @($fp.running.qemu)) { Warn ('Running: ' + $q) }
+    if (-not $fp.running.sandbox -and @($fp.running.qemu).Count -eq 0) { Good 'No Containment machine is running.' }
+}
+
 # ------------------------------------------------------------------ status
 function Show-Status {
     $h = Get-HostInfo
