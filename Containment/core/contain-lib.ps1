@@ -51,6 +51,9 @@ function Say([string]$m) { Write-Host $m }
 function Note([string]$m) { Write-Host ('    ' + $m) -ForegroundColor DarkGray }
 function Warn([string]$m) { Write-Host ('[!] ' + $m) -ForegroundColor Yellow }
 function Good([string]$m) { Write-Host ('[OK] ' + $m) -ForegroundColor Green }
+# Said after every start: a quiet run proves nothing (README: "Mit bizonyit egy futas").
+$NoProofLine = 'Ha semmi gyanus nem tortent, az nem bizonyitja, hogy a fajl artalmatlan (README).'
+function Say-NoProof { Note $script:NoProofLine }
 
 function Ensure-Dir([string]$p) {
     if (-not (Test-Path -LiteralPath $p)) { New-Item -ItemType Directory -Path $p -Force | Out-Null }
@@ -250,6 +253,7 @@ function Start-SandboxMode([string]$boxId, [string]$item, [bool]$open, [bool]$dr
     if ($dryRun) { Say 'Dry run: not started.'; return $wsb }
     Start-Process -FilePath $h.wsbExe -ArgumentList (Join-Args @($wsb)) | Out-Null
     Good 'Started. Closing its window throws everything inside away.'
+    Say-NoProof
     return $wsb
 }
 
@@ -355,6 +359,7 @@ function Start-StickMode([string]$boxId, [string]$item, [string]$disk, [bool]$dr
         return $line
     }
     Good 'Started. At the Debian menu press Enter (Live system). Power off = everything inside is gone.'
+    Say-NoProof
     return $line
 }
 

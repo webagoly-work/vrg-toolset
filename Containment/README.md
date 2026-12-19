@@ -53,6 +53,21 @@ bent van, ugyanazon a meghajtóbetűn.
 - **Vágólap**: csak az `offline` profilban, és csak SANDBOX módban. STICK módban soha.
 - A virtuális gép erős határ, de nem tökéletes: tartsd frissen a Windowst és a kitet (menü **F** újra).
 
+## Mit bizonyít egy futás, és mit nem
+
+- **Egy csendes futás nem bizonyítja, hogy a fájl ártalmatlan.** Van kártevő, amely előbb megnézi, virtuális gépben
+  fut-e, és ha igen, ártatlannak tetteti magát. A MITRE ATT&CK ezt *Virtualization/Sandbox Evasion*-nek hívja
+  ([T1497](https://attack.mitre.org/techniques/T1497/)): rendszerjelek (T1497.001), felhasználói aktivitás (T1497.002),
+  időzítés, kivárás (T1497.003).
+- A két gépünk könnyen felismerhető: a Windows Sandbox mindig `WDAGUtilityAccount` néven lép be, a QEMU-n QEMU- és
+  virtio-eszközök látszanak. Egy egyperces futást a kivárós kártevő egyszerűen kivár.
+- A virtuális gépből kitörni ritka, de lehetséges: például a VENOM
+  ([CVE-2015-3456](https://www.cve.org/CVERecord?id=CVE-2015-3456)) a QEMU floppyvezérlőjén át a gazdagépen futtatott
+  kódot. A védekezés az unalmas rész: frissítés (menü **F**, Windows Update), a zárt profilok, és az outbox tartalmát
+  soha nem futtatjuk.
+- Az elszigetelés egy réteg, nem garancia. A Karantén arra jó, hogy egy fájlt kockázat nélkül **megnyiss**, nem arra,
+  hogy bizonyítsd: biztonságos.
+
 ## Ellenőrzés és források
 
 - A letöltések forrása a `sources.json`: a QEMU for Windows (Stefan Weil buildje, `qemu.weilnetz.de`), és a
@@ -99,6 +114,11 @@ Drop a file on `SANDBOX.cmd` or `STICK.cmd`: it is copied to `exchange\inbox\<st
 the machine, read-only. Menu **F** downloads the stick runtime and verifies it: the QEMU installer against its published
 SHA-512 and its Authenticode signature, the ISO against Debian's `SHA256SUMS`. **V** re-hashes it later. **P** copies
 the kit to a stick and verifies the copy. **A** opens a chosen sandbox at every sign-in.
+
+A quiet run is not proof that a file is safe: VM-aware malware acts normally in a sandbox (MITRE ATT&CK T1497:
+system checks, user-activity checks, time-based checks), and both our machines are easy to recognise. Escape from a VM
+is rare but real (VENOM, CVE-2015-3456). Containment lets you open a file without risk to the host; it does not tell you
+the file is harmless.
 
 Caveats: with the `browse` profile the guest can reach the local network as well as the internet. Files in the outbox
 came from the untrusted machine. A VM is a strong boundary but not a perfect one, so keep Windows and the runtime
