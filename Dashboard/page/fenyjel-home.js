@@ -50,7 +50,7 @@
     'layer.c': ['city', 'know', 'Kódváros'], 'layer.g': ['sphere', 'know', 'Gömb'], codecity: ['city', 'run', 'Kódváros'],
     solomon: ['sphere', 'run', 'Solomon'], divergence: ['radar', 'alert', 'Divergencia'], devnote: ['fuzet', 'know', 'Jegyzet'],
     docs: ['archive', 'know', 'Dokumentum'], coreref: ['catalog', 'know', 'CoreRef'], start: ['launch', 'sys', 'START'],
-    backup: ['vault', 'sys', 'BACKUP'], servers: ['ports', 'sys', 'Szerverek'], check: ['pulse', 'alert', 'Ellenőrzés'],
+    backup: ['vault', 'sys', 'BACKUP'], servers: ['ports', 'sys', 'Szerverek'], check: ['pulse', 'alert', 'Ellenőrzés'], sweep: ['radar', 'alert', 'Söprés'],
     'desktop-exe': ['pcwin', 'sys', 'Desktop'], kapu: ['account', 'sys', 'Kapu'], vendor: ['drop', 'sys', 'Vendor'],
     toolbox: ['apps', 'sys', 'Toolbox'], zen: ['web', 'run', 'Zen'], 'planner-cyd': ['control', 'link', 'CYD'],
     'board-console': ['control', 'link', 'Board'], knobpad: ['mouse', 'link', 'Knob Pad'], 'esp-lab': ['devices', 'link', 'ESP labor'],

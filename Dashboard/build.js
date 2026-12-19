@@ -104,7 +104,11 @@ function collect({ localOptional = false } = {}) {
   function resolvePath(tok) {
     const t = tok.replace(/\(.*?\)/g, '').replace(/\*.*$/, '').trim().replace(/[\\/]+$/, '');
     if (!t || !/[\\/.]|^[A-Z]:/.test(t) && !/^[A-Za-z_][\w-]*$/.test(t)) return null;
-    const cands = /^[A-Za-z]:/.test(t) ? [t] : [path.join(REPO, t), path.join(FULL, t), path.join(FULL, 'notes', t), path.join(VRG, t)];
+    // an absolute <drive>:\VRG\... path (features.json says H:\VRG\...) is tried under this machine's VRG root first, so the
+    // rescue copy on C: and the laptop resolve it, and a failing H: (stat gives UNKNOWN) is not touched when the copy has it
+    const rebased = (t.match(/^[A-Za-z]:[\\/]VRG[\\/](.+)$/i) || [])[1];
+    const cands = /^[A-Za-z]:/.test(t) ? [...(rebased ? [path.join(VRG, rebased)] : []), t]
+      : [path.join(REPO, t), path.join(FULL, t), path.join(FULL, 'notes', t), path.join(VRG, t)];
     for (const c of cands) if (fs.existsSync(c)) return linkFor(c);
     return /^[A-Za-z]:/.test(t) ? { kind: 'missing', path: t } : null;
   }
