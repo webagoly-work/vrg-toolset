@@ -1234,6 +1234,32 @@ options as well (the user answers like "A, A, B"), and the answer is recorded he
   - **D-217 · Settings storage.** Chosen **A**: SharedPreferences `mirror` with `v = 1`, an unknown version read as the
     defaults. Rejected: **B** a `{ format, version }` JSON file (no other tool reads it).
   Details: `WP/M78.md`.
+- **D-220 … D-229 · Diktálás javítás + Hibanapló (M79), 2026-12-19.** Taken as defaults by Dev Night devline Juniper while
+  building it (branch `dn/juniper`); each can be revisited at the merge. (Numbered from D-220 to leave room for the other
+  devlines of the same night.)
+  - **D-220 · Dictation engine order.** Chosen **A**: the app's own SpeechRecognizer first (default service → on-device →
+    other services), the Google voice window last. Rejected: **B** the window first (kept as ⚙ "Google ablak először");
+    **C** in-app only.
+  - **D-221 · What falls back.** Chosen **A**: every error except "heard nothing / no match" moves to the next engine; those
+    two offer Újra. Rejected: **B** fall back on everything.
+  - **D-222 · Engine memory.** Chosen **A**: the last engine that worked first, a failed one last for 6 h, ⚙ Alaphelyzet
+    forgets. Rejected: **B** no memory.
+  - **D-223 · The PC whisper.cpp fallback.** Chosen **A**: not in M79 (a relay change outside Mobile/); under Later.
+    Rejected: **B** built now.
+  - **D-224 · Where the autolog lives.** Chosen **A**: kit-core `ErrorLog` + kit `errors/VrgErrors`, app-wide, no tile.
+    Rejected: **B** its own tile.
+  - **D-225 · Screenshot.** Chosen **A**: PixelCopy of the app's own window, before the question, private cache, deleted on
+    "Most nem"; none after a crash. Rejected: **B** MediaProjection; **C** a capture on every pause.
+  - **D-226 · Sending path.** Chosen **A**: a pre-filled github.com new-issue link (label `autolog`) in the user's own browser
+    + the share sheet for the report file and the screenshot; no token in the APK, no new network service. Rejected: **B**
+    the LAN relay → the PC opens a PR with its own git (Later); **C** the GitHub API with the app's OAuth login.
+  - **D-227 · Redaction.** Chosen **A**: automatic pattern replacement + a checkbox per line + a 6 × 10 cover grid + the
+    screenshot switch. Rejected: **B** free-hand drawing; **C** no screenshot at all.
+  - **D-228 · Repeat rule.** Chosen **A**: same signature ≥ 3 in 60 s (⚙ 2·3·5 / 30·60·120 s), 30 min quiet per signature,
+    mute per signature, one question at a time. Rejected: **B** all errors counted together.
+  - **D-229 · File formats.** Chosen **A**: `vrg-errlog` v1, `vrg-errlog-settings` v1, `vrg-error-report` v1, each
+    `{ format, version }`, unknown ones refused.
+  Details: `WP/M79.md`.
 
 - **D-198 · Where the unified controller lives (M76 K2–K3)** (2026-12-17: **A**). Légegér itself becomes the
   controller: its deck gets a source strip (Pad · Giro · Kamera) and the camera panel; the tile keeps its place (maybe

@@ -49,7 +49,10 @@ Mobile/
                         relay/ Relay (the app's one relay link + trust), PhoneKey (Keystore P-256), Discovery,
                         github/ GitHub (the shared client: device flow, ETag cache), SecretStore (Keystore AES),
                         GitHubNotes (contents + refs, mobile-log only),
-                        files/ FileStore (downloads, MediaStore, the FileProvider: Légegér's shots + Átadás)
+                        files/ FileStore (downloads, MediaStore, the FileProvider: Légegér's shots + Átadás),
+                        ui/Dictation.kt (every 🎤: rememberDictation runs kit-core DictationPlan, WP M79),
+                        errors/ VrgErrors (the Hibanapló: report / failure / permission / caught, the uncaught
+                        handler) + ErrorReportLayer (own-window screenshot, consent, preview, redaction; WP M79)
     app/                the shell and the APK (hu.vrg.mobile): ShellActivity · HomeScreen · Registry · FenyjelShell (the
                         Fényjel home + Vezérlőpult + dock, when the Fényjel palette is picked; shared/fenyjel/DESIGN.md)
     feature-airdeck/    Légegér (package hu.vrg.legeger): Deck engine, HID, relay client, deck UI
