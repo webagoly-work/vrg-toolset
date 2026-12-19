@@ -64,6 +64,7 @@ import hu.vrg.mobile.kit.Access
 import hu.vrg.mobile.kit.FeatureHost
 import hu.vrg.mobile.kit.ShellSettings
 import hu.vrg.mobile.kit.postit.PostItLayer
+import hu.vrg.mobile.kit.errors.ErrorReportLayer
 import hu.vrg.mobile.kit.postit.PostItStore
 import hu.vrg.mobile.core.PostIt
 import hu.vrg.mobile.kit.theme.Melyviz
@@ -152,6 +153,8 @@ class ShellActivity : ComponentActivity(), FeatureHost {
                     Note(message, Modifier.align(Alignment.BottomCenter))
                     // WP M73 Post-it: last in the root Box, so above every feature, the Asztal and the Katalógus (off = draws nothing)
                     PostItLayer(screen = postItScreen(look.home), onNote = ::note)
+                    // WP M79 Hibanapló: a repeated error → own-window screenshot → "Küldesz hibajelentést?" (draws nothing until then)
+                    ErrorReportLayer(this@ShellActivity, onNote = ::note)
                     // last of all: the power ON splash covers everything until it ends, then fades away
                     AnimatedVisibility(visible = splash, enter = EnterTransition.None, exit = fadeOut(tween(380))) { PowerSplash { splash = false } }
                 }

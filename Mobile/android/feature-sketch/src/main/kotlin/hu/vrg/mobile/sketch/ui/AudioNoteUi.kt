@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.os.Build
+import hu.vrg.mobile.kit.errors.VrgErrors
 import hu.vrg.mobile.kit.ui.Dictation
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -92,11 +93,14 @@ internal fun AudioRecorder(st: EditorState, room: String?, close: () -> Unit) {
             r.setOnInfoListener { _, what, _ -> if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) { release(true); close() } }
             r.prepare(); r.start()
             rec = r; file = f; started = System.currentTimeMillis(); elapsed = 0; error = null
-        } catch (e: Exception) { f.delete(); error = "A felvétel nem indult: ${e.message ?: "ismeretlen hiba"}" }
+        } catch (e: Exception) {
+            f.delete(); error = "A felvétel nem indult: ${e.message ?: "ismeretlen hiba"}"
+            VrgErrors.caught("sketch", e, "hangjegyzet: a felvétel nem indult")   // WP M79 Hibanapló
+        }
     }
 
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) start() else error = "A hangfelvételhez mikrofon-engedély kell."
+        if (ok) start() else { error = "A hangfelvételhez mikrofon-engedély kell."; VrgErrors.permission("sketch", Manifest.permission.RECORD_AUDIO) }
     }
     LaunchedEffect(rec) { while (rec != null) { elapsed = System.currentTimeMillis() - started; delay(250) } }
     DisposableEffect(Unit) { onDispose { release(false) } }

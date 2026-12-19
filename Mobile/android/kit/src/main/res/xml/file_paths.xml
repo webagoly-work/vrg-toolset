@@ -5,4 +5,6 @@
     <cache-path name="sketch" path="sketch/" />
     <files-path name="sketch-photos" path="sketch/photos/" />
     <cache-path name="postit" path="postit/" />
+    <!-- WP M79 Hibanapló: the error report and its own-window screenshot, shared only on the user's consent -->
+    <cache-path name="errlog" path="errlog/" />
 </paths>
