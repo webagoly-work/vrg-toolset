@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "dn/tundra",
+ "key": "dn~2ftundra",
+ "sha": "783faf5e721c0ff609da791ff4e21e4fd159049a",
+ "head": "783faf5e",
+ "scannedAt": "2026-12-16T21:28:03.723Z",
+ "commits": 1048,
+ "files": 3856,
+ "htmlBytes": 1997219,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/49909177212"
+}

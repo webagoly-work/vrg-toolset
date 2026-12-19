@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "dn/jade",
+ "key": "dn~2fjade",
+ "sha": "1f80d25ed4d2222434899e3823444517ebcf9002",
+ "head": "1f80d25e",
+ "scannedAt": "2026-12-15T23:11:30.713Z",
+ "commits": 1049,
+ "files": 3865,
+ "htmlBytes": 1999114,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/49671133469"
+}

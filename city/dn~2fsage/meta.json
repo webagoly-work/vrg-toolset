@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "dn/sage",
+ "key": "dn~2fsage",
+ "sha": "2af7cd3d6f487b6aa1e85c290cd82949b6f249dd",
+ "head": "2af7cd3d",
+ "scannedAt": "2026-12-15T21:35:28.063Z",
+ "commits": 1046,
+ "files": 3852,
+ "htmlBytes": 1996285,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/49653159896"
+}

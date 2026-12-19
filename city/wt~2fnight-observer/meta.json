@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "wt/night-observer",
+ "key": "wt~2fnight-observer",
+ "sha": "a5c6159451eb95b019966d59e6752c72463f80d1",
+ "head": "a5c61594",
+ "scannedAt": "2026-12-02T23:42:55.440Z",
+ "commits": 810,
+ "files": 3350,
+ "htmlBytes": 1885799,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/46997071949"
+}

@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "kapocs/main",
+ "key": "kapocs~2fmain",
+ "sha": "390adbb3f03527d085087f420d5bc5e3c9317a6b",
+ "head": "390adbb3",
+ "scannedAt": "2026-12-14T19:59:25.550Z",
+ "commits": 1026,
+ "files": 3801,
+ "htmlBytes": 1986090,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/49379191343"
+}

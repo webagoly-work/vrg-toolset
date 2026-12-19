@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "dn/fjord",
+ "key": "dn~2ffjord",
+ "sha": "8700fad82ec3caa784f111ab2c2f9c85a7ffc42a",
+ "head": "8700fad8",
+ "scannedAt": "2026-12-15T21:29:57.520Z",
+ "commits": 1026,
+ "files": 3782,
+ "htmlBytes": 1983523,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/49652047144"
+}

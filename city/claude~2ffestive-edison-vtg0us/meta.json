@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/festive-edison-vtg0us",
+ "key": "claude~2ffestive-edison-vtg0us",
+ "sha": "869d0ff7baa3c5ac22590275a966a5494e4a94c9",
+ "head": "869d0ff7",
+ "scannedAt": "2026-12-15T06:46:14.652Z",
+ "commits": 1044,
+ "files": 3848,
+ "htmlBytes": 1995389,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/49482034418"
+}

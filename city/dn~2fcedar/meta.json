@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "dn/cedar",
+ "key": "dn~2fcedar",
+ "sha": "7414517c0dfd373f733ab51fa35eb58e550e19d3",
+ "head": "7414517c",
+ "scannedAt": "2026-12-13T06:45:54.522Z",
+ "commits": 1015,
+ "files": 3775,
+ "htmlBytes": 1981077,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/49078278141"
+}

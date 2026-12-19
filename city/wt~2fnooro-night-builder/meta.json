@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "wt/nooro-night-builder",
+ "key": "wt~2fnooro-night-builder",
+ "sha": "5b89191a02fff7c757fdafb71acf69e5d3d67973",
+ "head": "5b89191a",
+ "scannedAt": "2026-12-10T09:48:33.194Z",
+ "commits": 930,
+ "files": 3666,
+ "htmlBytes": 1951776,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/48518339145"
+}

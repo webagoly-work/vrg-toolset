@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/jolly-fermi-tp1sqz",
+ "key": "claude~2fjolly-fermi-tp1sqz",
+ "sha": "1e8e99a8fd36319031a05f043b3183992a896943",
+ "head": "1e8e99a8",
+ "scannedAt": "2026-12-15T07:59:56.629Z",
+ "commits": 1045,
+ "files": 3849,
+ "htmlBytes": 1995695,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/49493033615"
+}

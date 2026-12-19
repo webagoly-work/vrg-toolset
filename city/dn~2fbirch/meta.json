@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "dn/birch",
+ "key": "dn~2fbirch",
+ "sha": "16932faa474c2161a73497b497b75f35f031dc02",
+ "head": "16932faa",
+ "scannedAt": "2026-12-13T04:56:01.333Z",
+ "commits": 1002,
+ "files": 3765,
+ "htmlBytes": 1977392,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/49069056551"
+}

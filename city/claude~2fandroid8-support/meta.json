@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/android8-support",
+ "key": "claude~2fandroid8-support",
+ "sha": "366bec119d9b44af6a61a23a43d80e7a6dc46776",
+ "head": "366bec11",
+ "scannedAt": "2026-12-11T05:01:42.929Z",
+ "commits": 882,
+ "files": 3606,
+ "htmlBytes": 1935610,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/48717561345"
+}

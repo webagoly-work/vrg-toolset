@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "dn/willow",
+ "key": "dn~2fwillow",
+ "sha": "c3f8ab925c0bd81a44832f7eaa0af6ac56e373da",
+ "head": "c3f8ab92",
+ "scannedAt": "2026-12-16T21:37:53.566Z",
+ "commits": 1051,
+ "files": 3865,
+ "htmlBytes": 1999154,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/49911115206"
+}

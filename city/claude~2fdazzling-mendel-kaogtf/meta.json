@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/dazzling-mendel-kaogtf",
+ "key": "claude~2fdazzling-mendel-kaogtf",
+ "sha": "d7b2cc01f2a707ccfe00a8d2234a020d3762b3f3",
+ "head": "d7b2cc01",
+ "scannedAt": "2026-12-15T10:53:50.117Z",
+ "commits": 1045,
+ "files": 3850,
+ "htmlBytes": 1995808,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/49523394849"
+}
