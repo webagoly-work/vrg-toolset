@@ -267,3 +267,42 @@ test('private: never in a capsule, an export, a public feed, a MindMap map or ti
   assert.ok(!O.toTimeline(s).LINKS.some(l => l[1] === 'priv1'));
   assert.throws(() => O.fuse(s, 'priv1', 'r18'), /private/);
 });
+
+// ------------------------------------------------------------------ removeIdea, mergeInto (Glade, the Tér on the store)
+test('removeIdea: the idea and its links go; a child keeps the parent id', () => {
+  const s = O.newStore();
+  const a = O.addIdea(s, 'első ötlet a térben', { id: 'aaaa1', now: 1 });
+  const b = O.addIdea(s, 'második ötlet a térben', { id: 'bbbb2', now: 2 });
+  const c = O.fuse(s, a.id, b.id, { id: 'cccc3', now: 3 });
+  assert.equal(s.links.length, 2);
+  O.removeIdea(s, a.id);
+  assert.deepEqual(s.ideas.map(i => i.id), ['bbbb2', 'cccc3']);
+  assert.deepEqual(s.links.map(l => l.from), ['bbbb2']);
+  assert.deepEqual(c.parents, ['aaaa1', 'bbbb2']);
+  assert.throws(() => O.removeIdea(s, 'aaaa1'), /no idea/);
+  assert.doesNotThrow(() => O.readStore(JSON.parse(O.serialize(s))));
+});
+
+test('mergeInto: adds what is missing, keeps links between known ids, skips private ideas; a capsule round trip adds nothing', async () => {
+  const s = O.newStore();
+  const a = O.addIdea(s, 'közös ötlet', { id: 'aaaa1', now: 1 });
+  const other = O.newStore();
+  O.addIdea(other, 'közös ötlet', { id: 'aaaa1', now: 1 });
+  O.addIdea(other, 'új ötlet a másik térből', { id: 'dddd4', now: 4 });
+  O.link(other, 'aaaa1', 'dddd4', 'feed');
+  assert.deepEqual(O.mergeInto(s, other), ['dddd4']);
+  assert.equal(s.links.length, 1);
+  assert.deepEqual(O.mergeInto(s, other), [], 'merging twice adds nothing');
+  assert.equal(s.links.length, 1);
+  // the app's ids survive a capsule round trip, so re-importing a capsule adds nothing
+  const back = O.importCapsule(await O.unpackCapsule(await O.packCapsule(O.toCapsule(s, { now: 0 }))));
+  assert.deepEqual(back.ideas.map(i => i.id).sort(), ['aaaa1', 'dddd4']);
+  assert.deepEqual(O.mergeInto(s, back), []);
+  // a private idea of another store is never merged
+  const { s: priv } = await privateStore();
+  const t = O.newStore(); O.addIdea(t, 'x ötlet', { id: 'r18', now: 1 });
+  const added = O.mergeInto(t, priv);
+  assert.ok(!added.includes('priv1'));
+  assert.ok(!t.links.some(l => l.to === 'priv1'));
+  assert.equal(a.id, 'aaaa1');
+});

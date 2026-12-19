@@ -4,6 +4,7 @@
 //   readStore(obj)            the vrg-otlettar reader; refuses any other format or version
 //   readAny(obj)              store, prototype capsule, prototype localStorage array or MindMap map → store
 //   newStore / addIdea / updateIdea / link / setStage   editing, with the lifecycle rules
+//   removeIdea / mergeInto    delete one idea; merge another store (capsule, room, inlet) in, private ideas skipped
 //   bodyOf(text, seed)        the prototype's offline body (helyiTest), the same for the same text and seed
 //   importTimeline / importMindMap / importPrototype / importCapsule
 //   toMindMap(store)          the idea-timeline layout (ported from Otletter/timeline/build.js)
@@ -200,6 +201,31 @@
     c.parents = [a, b];
     link(s, a, c.id, 'fuse'); link(s, b, c.id, 'fuse');
     return c;
+  }
+  // Törlés: the idea and every link touching it go; children keep its id in parents (the page says "no longer here").
+  function removeIdea(s, id) {
+    const i = need(s, id);
+    s.ideas = s.ideas.filter(x => x !== i);
+    s.links = s.links.filter(l => l.from !== id && l.to !== id);
+    return i;
+  }
+  // Merge another store (a capsule, a room, an inlet) into s: ideas s lacks, and links whose two ends s then knows.
+  // Private ideas of the other store are skipped (they are sealed with someone else's key). Returns the added ids.
+  function mergeInto(s, other) {
+    const o = readStore(other);
+    const have = new Set(s.ideas.map(i => i.id)), added = [];
+    for (const i of o.ideas) {
+      if (i.private || have.has(i.id)) continue;
+      s.ideas.push(i); have.add(i.id); added.push(i.id);
+    }
+    for (const l of o.links) {
+      if (!have.has(l.from) || !have.has(l.to)) continue;
+      if (isPrivate(o, l.from) || isPrivate(o, l.to)) continue;
+      if (s.links.some(x => x.from === l.from && x.to === l.to && x.kind === l.kind)) continue;
+      s.links.push(l);
+    }
+    for (const L of o.lanes) if (!s.lanes.some(x => x[0] === L[0])) s.lanes.push(L);
+    return added;
   }
 
   // ------------------------------------------------------------------ importers
@@ -616,6 +642,7 @@
     FORMAT, VERSION, STAGES, NEXT, LINK_KINDS, EVIDENCE_KINDS, TYPE_TO_STAGE, STAGE_TO_TYPE, FORMAK, ITERATIONS,
     hash, bodyOf, hely, tisztTest,
     newStore, readStore, readAny, addIdea, updateIdea, rerollBody, addEvidence, setStage, canMove, link, fuse,
+    removeIdea, mergeInto,
     parseEvidence, evidenceText, importTimeline, timelineFromSource, importPrototype, importCapsule, importMindMap,
     toMindMap, toTimeline, toCapsule, packCapsule, unpackCapsule,
     setPin, verifyPin, deriveKey, sealIdea, openIdea, unsealIdea, isPrivate,
