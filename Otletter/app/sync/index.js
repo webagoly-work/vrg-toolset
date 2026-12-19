@@ -17,7 +17,7 @@
     label: 'Fájl ezen a gépen (serve.js --store)',
     async probe() {
       if (!/^https?:$/.test(location.protocol)) return false;
-      try { const r = await fetch('api/store', { method: 'HEAD', cache: 'no-store' }); return r.ok; } catch (e) { return false; }
+      try { const r = await fetch('api/info', { cache: 'no-store' }); if (!r.ok) return false; const j = await r.json(); return j.format === 'otletter-serve' && j.store === true; } catch (e) { return false; }
     },
     async load() { const r = await fetch('api/store', { cache: 'no-store' }); if (r.status === 204) return null; if (!r.ok) throw new Error('store: ' + r.status); return r.text(); },
     async save(text) { const r = await fetch('api/store', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: text }); if (!r.ok) throw new Error('store: ' + r.status); },

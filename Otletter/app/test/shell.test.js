@@ -81,6 +81,7 @@ test('serve.js: static files from Otletter/, no way out, no store API without --
     if (path.sep === '\\') assert.equal(raw, 403);
     assert.equal((await req(port, 'GET', '/.gitignore')).status, 403);
     assert.equal((await req(port, 'HEAD', '/app/api/store')).status, 404);
+    assert.deepEqual(JSON.parse((await req(port, 'GET', '/app/api/info')).text), { format: 'otletter-serve', version: 1, store: false });
     assert.equal((await req(port, 'POST', '/app/')).status, 405);
   } finally { srv.close(); }
 });
@@ -90,6 +91,7 @@ test('serve.js --store: GET 204 before the first save, PUT checks the format, GE
   const srv = createServer({ store: file }); const port = await listen(srv);
   try {
     assert.equal((await req(port, 'HEAD', '/app/api/store')).status, 200);
+    assert.equal(JSON.parse((await req(port, 'GET', '/app/api/info')).text).store, true);
     assert.equal((await req(port, 'GET', '/app/api/store')).status, 204);
     assert.equal((await req(port, 'PUT', '/app/api/store', '{"format":"vrg-mindmap","version":1,"ideas":[],"links":[]}')).status, 400);
     assert.equal((await req(port, 'PUT', '/app/api/store', 'nem json')).status, 400);

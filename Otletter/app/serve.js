@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Ötlettér · a static server for the Tér, on 127.0.0.1 only (no dependencies).
 //   node Otletter/app/serve.js [--port 8127] [--store <file>]
-// It serves the Otletter/ folder (the page is /app/, the core /core/). With --store, GET / PUT /app/api/store keeps the
+// It serves the Otletter/ folder (the page is /app/, the core /core/). GET /app/api/info says whether a store file is
+// kept ({ format: 'otletter-serve', version: 1, store }). With --store, GET / PUT /app/api/store keeps the
 // vrg-otlettar store in that file (checked with the core reader before it is written; written atomically). Without
 // --store the page keeps the store in localStorage. Keep the store file outside the repo: it is personal data.
 'use strict';
@@ -22,6 +23,7 @@ function createServer(opts) {
     const send = (code, body, type) => { res.writeHead(code, { 'content-type': type || 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }); res.end(body); };
     if (url.pathname === '/' || url.pathname === '/app') { res.writeHead(302, { location: '/app/' }); return res.end(); }
 
+    if (url.pathname === '/app/api/info') return send(200, JSON.stringify({ format: 'otletter-serve', version: 1, store: !!storeFile }), TYPES['.json']);
     if (url.pathname === '/app/api/store') {
       if (!storeFile) return send(404, 'no --store: the page keeps the store in localStorage');
       if (req.method === 'HEAD') return send(200, '');

@@ -112,7 +112,7 @@ OtletterApp.inputs.register('pointer', {
 
 | Action | Meaning |
 |---|---|
-| `{type:'orbit', dx, dy}` / `{type:'zoom', factor}` / `{type:'pan', dx, dy}` | Camera. |
+| `{type:'orbit', dx, dy}` / `{type:'zoom', factor}` / `{type:'pan', dx, dy}` / `{type:'hold', on}` | Camera (`hold` stops the drift while a finger or hand holds the space). |
 | `{type:'hover', x, y}` / `{type:'tap', x, y}` | Screen point; the shell picks what is under it. |
 | `{type:'select', id}` / `{type:'close'}` | Open / close an idea's card. |
 | `{type:'drop', text, source}` | A new idea. `source`: `typed`, `voice`, `inlet:<name>`. Becomes `tags: ['src:<source>']`. |
@@ -155,8 +155,8 @@ OtletterApp.sync.register('local', {
 });
 ```
 
-Built: `local` (localStorage key `vrg.otlettar`) and `served` (`serve.js` keeps `GET/PUT /api/store` in a file named by
-`--store`). Stub: `room` (throws "not built: shared rooms are F5's design"). A room only ever receives `publicFeed` /
+Built: `local` (localStorage key `vrg.otlettar`) and `served` (`serve.js` keeps `GET/PUT /app/api/store` in a file named
+by `--store`; `GET /app/api/info` → `{ format: 'otletter-serve', version: 1, store }` tells the page which one to use). Stub: `room` (throws "not built: shared rooms are F5's design"). A room only ever receives `publicFeed` /
 `exportStore` data: private ideas never leave the machine (OT-5).
 
 ### 2.6 The face vault (F3)
@@ -194,7 +194,7 @@ One owner per path. A devline edits only what it owns; it may read everything.
 | Path | Owner | Notes |
 |---|---|---|
 | `Otletter/core/**` | **Tower** (frozen this wave) | Additive changes only, by a Tower-approved request; F1 may bump to v2 (§2.1) in `core/` with Tower's OK in its brief. |
-| `Otletter/app/index.html`, `app/js/**`, `app/serve.js`, `app/fonts/**`, `app/test/shell*.js` | shell (Glade; later Tower) | Not edited by feature devlines. |
+| `Otletter/app/index.html`, `app/js/**`, `app/serve.js`, `app/fonts/**`, `app/test/*.test.js`, `app/tools/**` | shell (Glade; later Tower) | Not edited by feature devlines. |
 | `Otletter/app/bodies/index.js`, `app/bodies/prototype.js` | shell | The loader and the 12 prototype forms. |
 | `Otletter/app/bodies/living/**`, `Otletter/bodies/**` | **F2** | Ferro patterns and automata as body families. |
 | `Otletter/app/engines/index.js`, `app/engines/offline.js` | shell | The loader and the offline engine. |
@@ -217,14 +217,17 @@ devlines ever edit the same file.
 ## 4. Shared test commands
 
 ```
-node --test Otletter/core/test/           # the store (18)
-node --test Otletter/app/test/            # the shell: registries, offline engine, serve.js API, contracts
-node Otletter/app/serve.js --port 8127    # serves the Tér on http://127.0.0.1:8127/ (127.0.0.1 only)
-node Otletter/app/test/browser-check.js   # headless Edge/Chrome over CDP (no dependency): drop, fuse, seed, hatch,
-                                          # capsule round trip, reload keeps the store
+node --test "Otletter/core/test/*.test.js"     # the store: 18 pass
+node --test "Otletter/app/test/*.test.js"      # the shell: registries, offline engine, serve.js API, contracts: 10 pass
+node Otletter/app/serve.js                     # http://127.0.0.1:8127/app/  (127.0.0.1 only; --port, --store <file>)
+node Otletter/app/tools/browser-check.js       # headless Edge/Chrome over CDP, no dependency: 19 checks (drop, fuse,
+node Otletter/app/tools/browser-check.js --store   #   seeds, hatch, new body, stage, delete, capsule round trip,
+                                                   #   reload keeps the store, star map, no page errors)
 ```
 
-Each feature adds `node --test Otletter/<its folder>/test/` and lists it in its report. **The suite of every merged
+(Node 24 takes a glob, not a folder, after `--test`. Helpers live in `tools/`, never in `test/`, so `--test` does not
+run them.) Each feature adds `node --test "Otletter/<its folder>/test/*.test.js"` and lists it in its report; a feature
+with a page part extends `browser-check.js` with a copy in its own folder (`app/<registry>/<feature>/check.js`). **The suite of every merged
 feature must stay green** in every later devline (baseline at start, compare at end, as the Torony protocol says).
 `app/test/contracts.test.js` loads every registry stub and checks the interfaces above; a feature that changes an
 interface without updating HARNESS.md fails it.

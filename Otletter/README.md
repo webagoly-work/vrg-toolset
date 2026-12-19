@@ -1,14 +1,39 @@
 # Ötlettér
 
 One idea store for the VRG work, seen through several views. The plan and the Founder's decisions (OT-1 … OT-5) are in
-[`docs/otlettar/PLAN.md`](../docs/otlettar/PLAN.md). This folder holds P0 and P1; the views (Tér, Vászon) come in P2 and P3.
+[`docs/otlettar/PLAN.md`](../docs/otlettar/PLAN.md). This folder holds P0, P1 and the core of P2 (the Tér on the store). The
+architecture for the feature wave, and the rules every feature devline follows, are in
+[`docs/otlettar/HARNESS.md`](../docs/otlettar/HARNESS.md). Ötlettér is not a VRG project: nothing here loads anything from
+outside `Otletter/`, and its home is moving to the tech-service repo (HARNESS §9).
 
 | Folder | What it is |
 |---|---|
+| `app/` | **The Tér** (P2 core): the prototype's look and offline features on the store. Open it with `node Otletter/app/serve.js` → http://127.0.0.1:8127/app/. Five registries (bodies, inputs, engines, sync, providers) with a stub per feature devline. |
 | `legacy/otletter.html` | The Ötlettér prototype as it arrived (P0). Not changed; the core reads its body code in a test. |
 | `timeline/` | The VRG idea timeline, copied from `notes/idea-timeline` and brought up to 2026-12-19: `data.js` (the rows), `build.js` (the MindMap layout), `heights.json` (measured bubble heights), `out/VRG_idea_timeline.mindmap.json` (open it in the VRG MindMap). |
 | `core/otlettar-core.js` | The store (Ötlettár): format `vrg-otlettar` v1. Pure JS, no DOM; a page gets `window.Otlettar`, Node gets `require()`. |
 | `core/test/` | `node --test Otletter/core/test/otlettar-core.test.js` |
+
+## The Tér (`app/`)
+
+```
+node Otletter/app/serve.js                      # http://127.0.0.1:8127/app/   (the store: this browser's localStorage)
+node Otletter/app/serve.js --store D:/my.store.json   # the store in a file on this machine (keep it outside the repo)
+node --test "Otletter/app/test/*.test.js"       # registries, offline engine, serve.js, the harness contracts
+node Otletter/app/tools/browser-check.js        # headless Edge/Chrome: 19 checks, from the first drop to a reload
+```
+
+What it does, all offline: drop an idea in the dock and it gets its body (the prototype's 12 forms, drawn by the same code);
+light threads join related ideas and strong ones show fusions and hatched seeds; **Összeolvasztás** fuses two ideas into
+a child; **Továbbgondolás** grows three seeds (start small, reverse it, who would miss it) that can be hatched or
+released; **Új test** re-rolls a body; the card moves an idea along the lifecycle (seed → idea → …); the **Csillagtérkép**
+searches everything; the **Időkapszula** packs the space (or one idea) in the prototype's own format and unpacks one into
+this space without doubling anything; the **Hangtér** is the prototype's soundscape. Private ideas float as veiled bodies;
+their PIN unlock in the page is a later step. A page served by the same origin imports the prototype's own `otletter`
+list once, if its store is empty.
+
+The headline font is Syne in the prototype; it is not on this machine and there is no network, so the heading falls back
+to the local Inter (HARNESS §6).
 
 ## The timeline
 
