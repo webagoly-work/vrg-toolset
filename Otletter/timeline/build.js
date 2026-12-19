@@ -26,6 +26,8 @@ function X(d) {
   return Math.round(X0 + slow / DAY * PX_SLOW + fast / DAY * PX_FAST);
 }
 
+// The map's "today": the last day the dataset covers (was 2026-11-02 when the timeline lived in notes/).
+const TODAY = '2026-12-19';
 const W = 252, HEAD_W = 400;
 const TYPE = {
   B: { kind: 'done', tag: 'built',    word: 'anchor · built' },
@@ -82,14 +84,13 @@ nodes.push(legend); byId.set('LEG', legend);
 
 const ticks = [];
 function tickRow(y, tag) {
-  for (let t = Date.UTC(2026, 7, 17); t <= Date.UTC(2026, 10, 2); t += 7 * DAY) {
+  for (let t = Date.UTC(2026, 7, 17); t <= ms(TODAY); t += 7 * DAY) {
     const d = new Date(t).toISOString().slice(0, 10);
     ticks.push({ id: `T${tag}${d.slice(5)}`, x: X(d) - 4, y, w: 92, h: 60, collapsed: true, kind: 'dim',
       title: '▏' + d.slice(5), tags: [], body: 'Monday ' + d });
   }
-  const today = '2026-11-02';
-  ticks.push({ id: `T${tag}today`, x: X(today) + 96, y, w: 112, h: 60, collapsed: true, kind: 'warn',
-    title: '▏today 11-02', tags: [], body: 'Map built ' + today });
+  ticks.push({ id: `T${tag}today`, x: X(TODAY) + 96, y, w: 112, h: 60, collapsed: true, kind: 'warn',
+    title: '▏today ' + TODAY.slice(5), tags: [], body: 'Map built ' + TODAY });
 }
 
 // ---- lanes
@@ -156,7 +157,7 @@ nodes.filter(n => n._lane && !linked.has(n.id)).forEach(n => warn.push('unlinked
 const clean = nodes.map(n => { const o = Object.assign({}, n); delete o._lane; delete o._date; delete o._track; return o; });
 const doc = { v: 1, seq: 5000, title: 'VRG idea timeline', nodes: clean, edges, layers,
   theme: { name: 'melyviz', L: 7.5 }, wire: 'curve', showWiki: false,
-  meta: { projekt: 'VRG idea timeline', datum: '2026-11-02', verzio: 'v1' },
+  meta: { projekt: 'VRG idea timeline', datum: TODAY, verzio: 'v2' },
   view: { x: 0, y: 0, k: 0.3 } };
 fs.writeFileSync(OUT, JSON.stringify(doc, null, 1));
 
