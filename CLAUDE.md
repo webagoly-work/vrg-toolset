@@ -133,10 +133,11 @@ archived copy; overwrites, never deletes, the current copy saved to
 `programs\` folder (`installerRules`). 6 off-site (added 2026-12-01, after the
 H: SSD dropped off the bus: `Backup\code` lives on that same disk) = a copy
 outside this PC in `%OneDrive%\VRG-offsite` (`backup.offsite`, token
-`{onedrive}`): one `git bundle` (branches + tags) per repo and one zip per work
+`{onedrive}`): one `git bundle` (branches, tags, HEAD) per repo and one zip per work
 folder, made only when it changed; built in `%TEMP%` and moved in whole, the
 newest `keep` copies kept, `offsite.json` (`vrg-offsite` v1) lists them with
-their SHA-256. Restore = `git clone <x>.bundle`, unzip. Tests: `test\backup-selftest.ps1`,
+their SHA-256. Restore = `git clone <x>.bundle <folder>` (bundles carry `HEAD` since 2026-12-19; an older one
+has none and needs `git clone -b main <x>.bundle <folder>`), unzip. Tests: `test\backup-selftest.ps1`,
 `test\backup-e2e.ps1` (throwaway folders only). PowerShell 5.1 traps met here:
 piping strings into git adds a BOM (pass lists through files), and a BOM-less
 test script misreads accented literals (match an ASCII part).
