@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nooro Materia: a modellek formái</title>
+<link rel="stylesheet" href="materia.css">
+</head>
+<body>
+<main class="wrap">
+  <h1>Nooro Materia</h1>
+  <p class="lede">A Data Vault matematikai modelljei anyagként Nooróban. Minden modell egy élő formát kap, amely a
+  terepet, a vizet, a növekedést vagy a fényt alakítja. Mindegyik a közös rácson fut: a GPU-n, és ugyanígy a
+  CPU-n is, amely a tesztek referenciája. A rács lehet tórusz, Klein-palack vagy projektív sík, a nem-euklideszi
+  tereppel közös szomszédtáblán át.</p>
+  <h2>Formák</h2>
+  <div class="grid" id="forms" aria-live="polite"></div>
+  <h2>A közös alap</h2>
+  <p class="lede"><a href="core/selftest.html">Motor-önteszt</a>: egy diffúziós lépés a GPU-n és a CPU-n,
+  három ragasztáson. A technológiai döntés a <code>TECH.md</code>-ben, a felmérés a <code>FELMERES.md</code>-ben van.</p>
+</main>
+<script src="core/forms.js"></script>
+<script>
+'use strict';
+const ST = { 'kész': 'st-kesz', 'épül': 'st-epul', 'terv': '' };
+const box = document.getElementById('forms');
+for (const f of MateriaForms.FORMS) {
+  const c = document.createElement('article');
+  c.className = 'card';
+  c.dataset.form = f.id;
+  const links = Object.entries(f.pages || {}).map(([k, href]) => `<a href="${href}">${k.toUpperCase()}</a>`).join('');
+  c.innerHTML = `<div class="rank">#${f.rank}</div><h3></h3><p class="model"></p>
+    <div class="meta"><span class="tag ${ST[f.status] || ''}">${f.status}</span><span class="tag">${f.shapes}</span></div>
+    ${links ? `<div class="links">${links}</div>` : ''}`;
+  c.querySelector('h3').textContent = f.name;
+  c.querySelector('.model').textContent = f.model;
+  box.appendChild(c);
+}
+self.__gallery = { count: MateriaForms.FORMS.length };
+</script>
+</body>
+</html>

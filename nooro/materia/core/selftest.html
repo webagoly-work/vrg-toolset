@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Materia: motor-önteszt</title>
+<link rel="stylesheet" href="../materia.css">
+</head>
+<body>
+<main class="wrap">
+  <h1>Materia: motor-önteszt</h1>
+  <p class="lede">A közös WebGL2-motor és a szomszédtábla próbája: egy hődiffúziós lépés a GPU-n és a CPU-n,
+  tóruszon, Klein-palackon és projektív síkon. Ha a kettő float32-pontosságon belül egyezik, a formák erre építhetnek.</p>
+  <canvas id="cv" width="384" height="128" aria-label="a három diffúziós mező: tórusz, Klein-palack, projektív sík"></canvas>
+  <pre id="out" aria-live="polite">fut…</pre>
+</main>
+<script src="grid.js"></script>
+<script src="gl.js"></script>
+<script>
+'use strict';
+// u' = u + D * lap(u), on the GPU through the neighbour table and on the CPU through grid.lap32, step for step.
+const W = 64, H = 64, D = 0.2, STEPS = 60;
+const FRAG = `
+uniform highp sampler2D uSrc;
+uniform float uD;
+out vec4 o;
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  vec4 u = texelFetch(uSrc, p, 0);
+  o = u + uD * lap4(uSrc, p);
+}`;
+const SHOW = `
+uniform highp sampler2D uSrc;
+in vec2 vUv;
+out vec4 o;
+void main() {
+  // three panels side by side; this program draws one of them into its viewport
+  float v = texture(uSrc, vUv).r;
+  o = vec4(v * 0.9, v * 0.75 + 0.05, 0.35 + v * 0.5, 1.0);
+}`;
+function seed(g) {
+  // an off-centre blob near the x edge, so diffusion crosses the seam
+  const u = new Float32Array(g.n);
+  for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) {
+    const dx = x - (g.w - 6), dy = y - g.h * 0.3;
+    u[y * g.w + x] = Math.fround(Math.exp(-(dx * dx + dy * dy) / 30));
+  }
+  return u;
+}
+function cpuRun(g, u, steps) {
+  let a = Float32Array.from(u), b = new Float32Array(g.n);
+  const d = Math.fround(D);
+  for (let s = 0; s < steps; s++) {
+    for (let i = 0; i < g.n; i++) b[i] = Math.fround(a[i] + Math.fround(d * MateriaGrid.lap32(g, a, i)));
+    const t = a; a = b; b = t;
+  }
+  return a;
+}
+const report = { kinds: {}, ok: false, error: null };
+try {
+  const cv = document.getElementById('cv');
+  const E = MateriaGL.create(cv);
+  const P = E.program(FRAG), S = E.program(SHOW);
+  let ok = true, panel = 0;
+  for (const kind of ['torus', 'klein', 'projective']) {
+    const g = MateriaGrid.create(W, H, kind), u0 = seed(g);
+    const f = E.field(W, H, MateriaGL.packR(u0, g.n)), nb = E.nbTexture(g);
+    for (let s = 0; s < STEPS; s++) E.pass(P, f, { uSrc: f, uNb: nb, uSize: [W, H], uD: D });
+    const gpu = MateriaGL.unpackR(E.read(f), g.n), cpu = cpuRun(g, u0, STEPS);
+    let maxDiff = 0, sumG = 0, sumC = 0, sum0 = 0;
+    for (let i = 0; i < g.n; i++) { maxDiff = Math.max(maxDiff, Math.abs(gpu[i] - cpu[i])); sumG += gpu[i]; sumC += cpu[i]; sum0 += u0[i]; }
+    const pass = maxDiff < 1e-5 && Math.abs(sumG - sum0) < 1e-3;
+    ok = ok && pass;
+    report.kinds[kind] = { maxDiff, massGpu: sumG, massCpu: sumC, mass0: sum0, pass };
+    E.gl.viewport(panel * 128, 0, 128, 128);
+    E.gl.useProgram(S.p); E.bindUniforms(S, { uSrc: f });
+    E.gl.drawArrays(E.gl.TRIANGLES, 0, 3);
+    panel++;
+  }
+  report.ok = ok;
+} catch (e) { report.error = String(e.message || e); }
+self.__selftest = report;
+document.getElementById('out').textContent = report.error ? 'HIBA: ' + report.error :
+  Object.entries(report.kinds).map(([k, r]) => (r.pass ? 'OK   ' : 'HIBA ') + k.padEnd(11) + ' max |GPU−CPU| = ' + r.maxDiff.toExponential(2) +
+    ', tömeg ' + r.mass0.toFixed(4) + ' → ' + r.massGpu.toFixed(4)).join('\n') + '\n' + (report.ok ? 'A motor rendben.' : 'Eltérés!');
+</script>
+</body>
+</html>
