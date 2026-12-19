@@ -1,0 +1,6839 @@
+{
+ "v": 1,
+ "seq": 5000,
+ "title": "VRG idea timeline",
+ "nodes": [
+  {
+   "id": "F_o",
+   "x": 40,
+   "y": 666,
+   "w": 16548,
+   "h": 1324,
+   "kind": "dim",
+   "title": "Origins + ways of working",
+   "tags": [],
+   "body": ""
+  },
+  {
+   "id": "F_p",
+   "x": 40,
+   "y": 2034,
+   "w": 18708,
+   "h": 1280,
+   "kind": "dim",
+   "title": "Planner — core",
+   "tags": [],
+   "body": ""
+  },
+  {
+   "id": "F_w",
+   "x": 40,
+   "y": 3358,
+   "w": 18528,
+   "h": 952,
+   "kind": "dim",
+   "title": "Planner — wiring + routing",
+   "tags": [],
+   "body": ""
+  },
+  {
+   "id": "F_m",
+   "x": 40,
+   "y": 4354,
+   "w": 19428,
+   "h": 830,
+   "kind": "dim",
+   "title": "Money path",
+   "tags": [],
+   "body": ""
+  },
+  {
+   "id": "F_s",
+   "x": 40,
+   "y": 5228,
+   "w": 19608,
+   "h": 674,
+   "kind": "dim",
+   "title": "Materials + stock",
+   "tags": [],
+   "body": ""
+  },
+  {
+   "id": "F_b",
+   "x": 40,
+   "y": 5946,
+   "w": 10428,
+   "h": 1280,
+   "kind": "dim",
+   "title": "BRIDGE smart home",
+   "tags": [],
+   "body": ""
+  },
+  {
+   "id": "F_h",
+   "x": 40,
+   "y": 7270,
+   "w": 19248,
+   "h": 674,
+   "kind": "dim",
+   "title": "Hardware + firmware",
+   "tags": [],
+   "body": ""
+  },
+  {
+   "id": "F_c",
+   "x": 40,
+   "y": 7988,
+   "w": 19788,
+   "h": 1192,
+   "kind": "dim",
+   "title": "Client-facing look",
+   "tags": [],
+   "body": ""
+  },
+  {
+   "id": "F_i",
+   "x": 40,
+   "y": 9224,
+   "w": 20148,
+   "h": 1330,
+   "kind": "dim",
+   "title": "Infrastructure + front doors",
+   "tags": [],
+   "body": ""
+  },
+  {
+   "id": "F_k",
+   "x": 40,
+   "y": 10598,
+   "w": 12408,
+   "h": 1342,
+   "kind": "dim",
+   "title": "Kódváros + Mélyvíz",
+   "tags": [],
+   "body": ""
+  },
+  {
+   "id": "F_r",
+   "x": 40,
+   "y": 11984,
+   "w": 20148,
+   "h": 908,
+   "kind": "dim",
+   "title": "Knowledge + research",
+   "tags": [],
+   "body": ""
+  },
+  {
+   "id": "F_f",
+   "x": 40,
+   "y": 12936,
+   "w": 19788,
+   "h": 1135,
+   "kind": "dim",
+   "title": "VRG Mobile + Sketcher (field)",
+   "tags": [],
+   "body": ""
+  },
+  {
+   "id": "F_a",
+   "x": 40,
+   "y": 14115,
+   "w": 20148,
+   "h": 764,
+   "kind": "dim",
+   "title": "VRG Asztal + control",
+   "tags": [],
+   "body": ""
+  },
+  {
+   "id": "F_n",
+   "x": 40,
+   "y": 14923,
+   "w": 19608,
+   "h": 747,
+   "kind": "dim",
+   "title": "Night runs + Dev Night",
+   "tags": [],
+   "body": ""
+  },
+  {
+   "id": "F_v",
+   "x": 40,
+   "y": 15714,
+   "w": 19968,
+   "h": 513,
+   "kind": "dim",
+   "title": "Data Vault",
+   "tags": [],
+   "body": ""
+  },
+  {
+   "id": "F_l",
+   "x": 40,
+   "y": 16271,
+   "w": 20148,
+   "h": 721,
+   "kind": "dim",
+   "title": "Living line",
+   "tags": [],
+   "body": ""
+  },
+  {
+   "id": "o1",
+   "x": 610,
+   "y": 726,
+   "w": 252,
+   "h": 204,
+   "kind": "dim",
+   "title": "≈ Electrical installation work",
+   "tags": [
+    "inferred"
+   ],
+   "body": "`2026-08-15` ≈ · inferred step\n\nDaily villanyszerelés planning and quoting done by hand → the need for your own tools.",
+   "in": "F_o"
+  },
+  {
+   "id": "o2",
+   "x": 2990,
+   "y": 726,
+   "w": 252,
+   "h": 276,
+   "kind": "info",
+   "title": "Decompose + checkpoint",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-09-16` · anchor · document\n\nRule: big requests are split into phases, with a check-in midway and a stop before design-heavy work.\n\n*mem:feedback-decompose-and-checkpoint*",
+   "in": "F_o"
+  },
+  {
+   "id": "o3",
+   "x": 6590,
+   "y": 726,
+   "w": 252,
+   "h": 304,
+   "kind": "info",
+   "title": "WP build-pack method",
+   "tags": [
+    "doc",
+    "fate"
+   ],
+   "body": "`2026-10-06` · anchor · document\n\nBig draft → contract + catalogues + work packages + decision pack, so cheap models build and a strong one verifies.\n\n**Fate:** Spread to almost every later round\n\n*0bb8138 docs/stack*",
+   "in": "F_o"
+  },
+  {
+   "id": "o4",
+   "x": 6770,
+   "y": 1054,
+   "w": 252,
+   "h": 304,
+   "kind": "dim",
+   "title": "≈ Cheap-builder loop dropped",
+   "tags": [
+    "inferred",
+    "fate"
+   ],
+   "body": "`2026-10-07` · inferred step\n\n\"Finish the job yourself\": C1–E5 are built in the main session. The pack stays as the spec.\n\n**Fate:** Method kept, builder loop abandoned\n\n*mem:feedback-wp-build-pack-method*",
+   "in": "F_o"
+  },
+  {
+   "id": "o5",
+   "x": 7310,
+   "y": 726,
+   "w": 252,
+   "h": 232,
+   "kind": "info",
+   "title": "GO codephrases",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-10` · anchor · document\n\nA session starts from a GO-*.md brief (R1010, FRAME …), so work can be handed between sessions.\n\n*266a31c, f2d349f*",
+   "in": "F_o"
+  },
+  {
+   "id": "o6",
+   "x": 8030,
+   "y": 726,
+   "w": 252,
+   "h": 232,
+   "kind": "info",
+   "title": "Second-account hand-off",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-14` · anchor · document\n\nThe object line-art kit is drawn by a second account outside the repo. Later: GO SUI and GO LIVE.\n\n*mem:project-objart-handoff-kit*",
+   "in": "F_o"
+  },
+  {
+   "id": "o7",
+   "x": 9650,
+   "y": 726,
+   "w": 252,
+   "h": 282,
+   "kind": "info",
+   "title": "GO MAIN — one main",
+   "tags": [
+    "doc",
+    "fate"
+   ],
+   "body": "`2026-10-23` · anchor · document\n\nRunbook that consolidates every line onto main; worktree lines retired 10-24.\n\n**Fate:** Absorbed the parallel worktree lines\n\n*0be1425, e09c7f1*",
+   "in": "F_o"
+  },
+  {
+   "id": "o8",
+   "x": 10910,
+   "y": 726,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "GO HK housekeeping",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-30` · anchor · built\n\nGO files consolidated: 8 live codephrases, old ones archived, main pushed.\n\n*e654103*",
+   "in": "F_o"
+  },
+  {
+   "id": "o9",
+   "x": 10910,
+   "y": 1054,
+   "w": 252,
+   "h": 232,
+   "kind": "dim",
+   "title": "≈ Need: usage window is the limit",
+   "tags": [
+    "inferred"
+   ],
+   "body": "`2026-10-30` ≈ · inferred step\n\nThe Pro plan's 5-hour window, not ideas, becomes the bottleneck → scripts before models.\n\n*mem:project-vrg-council*",
+   "in": "F_o"
+  },
+  {
+   "id": "o10",
+   "x": 11090,
+   "y": 1710,
+   "w": 252,
+   "h": 254,
+   "kind": "done",
+   "title": "VRG Council",
+   "tags": [
+    "built",
+    "fate"
+   ],
+   "body": "`2026-10-31` · anchor · built\n\nFounder + Bernard the Hand + persona seats, strong models plan, cheap ones construct; briefs + gate.\n\n**Fate:** Seats became the Delos staff (12-05); building moved to Dev Night devlines (12-12)\n\n*3db81b0*",
+   "in": "F_o"
+  },
+  {
+   "id": "oq1",
+   "x": 10910,
+   "y": 1382,
+   "w": 252,
+   "h": 204,
+   "kind": "dim",
+   "title": "≈ Need: on-ramp to agentic work",
+   "tags": [
+    "inferred"
+   ],
+   "body": "`2026-10-30` ≈ · inferred step\n\nYour answer (Q9 B): the build-pack method matured into an on-ramp to agentic, multi-agent workflows.",
+   "in": "F_o"
+  },
+  {
+   "id": "pi",
+   "x": 760,
+   "y": 2094,
+   "w": 252,
+   "h": 204,
+   "kind": "dim",
+   "title": "≈ Need: draw the Domoszló job",
+   "tags": [
+    "inferred"
+   ],
+   "body": "`2026-08-18` ≈ · inferred step\n\nA job needs a plan you can draw, count and price → a single-file planner.",
+   "in": "F_p"
+  },
+  {
+   "id": "pq1",
+   "x": 860,
+   "y": 2422,
+   "w": 252,
+   "h": 204,
+   "kind": "dim",
+   "title": "≈ Born for the DM1 house",
+   "tags": [
+    "inferred"
+   ],
+   "body": "`2026-08-20` ≈ · inferred step\n\nYour answer (Q1 A): the Domoszló Planner was made for the DM1 house, which returns as a job on 10-30.",
+   "in": "F_p"
+  },
+  {
+   "id": "p0",
+   "x": 1060,
+   "y": 2094,
+   "w": 252,
+   "h": 304,
+   "kind": "info",
+   "title": "Domoszló Planner 1.0",
+   "tags": [
+    "doc",
+    "fate"
+   ],
+   "body": "`2026-08-24` · anchor · document\n\nAlready shipped as one 410 KB HTML; the review counts 415 functions and 232 draw() calls.\n\n**Fate:** Renamed Varler Planner; the spaghetti it measured shaped every later tool\n\n*docs/planner_1.0_review.md*",
+   "in": "F_p"
+  },
+  {
+   "id": "p1",
+   "x": 1138,
+   "y": 2422,
+   "w": 252,
+   "h": 232,
+   "kind": "info",
+   "title": "Planner 2.0 architecture",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-08-25` · anchor · document\n\nTool taxonomy, tool pages and a phone protocol. Design only, \"to be argued with\".\n\n*docs/2_0_architecture.md*",
+   "in": "F_p"
+  },
+  {
+   "id": "p2",
+   "x": 1460,
+   "y": 2094,
+   "w": 252,
+   "h": 282,
+   "kind": "info",
+   "title": "QR subsystem",
+   "tags": [
+    "doc",
+    "fate"
+   ],
+   "body": "`2026-09-01` · anchor · document\n\nQR engine + relay-backed on-site targets: the first sketch of a phone link.\n\n**Fate:** Grew into PLANNER_LINK + the phone relay\n\n*docs/qr-subsystem.md*",
+   "in": "F_p"
+  },
+  {
+   "id": "p3",
+   "x": 2990,
+   "y": 2094,
+   "w": 252,
+   "h": 254,
+   "kind": "done",
+   "title": "Room numbering",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-09-16` · anchor · built\n\nDevices belong to rooms and get display refs from a template (1.02-D1); ids never change.\n\n*spec-20, mem:project-planner-room-numbering*",
+   "in": "F_p"
+  },
+  {
+   "id": "p4",
+   "x": 4790,
+   "y": 2094,
+   "w": 252,
+   "h": 282,
+   "kind": "done",
+   "title": "Xbox controller",
+   "tags": [
+    "built",
+    "fate"
+   ],
+   "body": "`2026-09-26` · anchor · built\n\nPlan control with a gamepad and an action wheel, built in a cloud session.\n\n**Fate:** Merged into planner-stack 10-11; the wheel reused in WF\n\n*a475317*",
+   "in": "F_p"
+  },
+  {
+   "id": "p5",
+   "x": 5510,
+   "y": 2094,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Duplicate-id repair",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-09-30` · anchor · built\n\ncopyRecord + repairDupIds, found because NV4 had device D131 three times.\n\n*37ac4b1*",
+   "in": "F_p"
+  },
+  {
+   "id": "p6",
+   "x": 6590,
+   "y": 2094,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Layer model v2",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-06` · anchor · built\n\nLayer panel and layer operations: the base the Stack needs.\n\n*58c3ecc, 552148c*",
+   "in": "F_p"
+  },
+  {
+   "id": "p7",
+   "x": 6770,
+   "y": 2422,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "BRIDGE Stack in the Planner",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-07` · anchor · built\n\n22 WPs: Szerkezet → Jelölés → Hardver → BASE → Csatorna, auto-fill, channel fill, cabinet.\n\n*d5cbf43 … 4862632*",
+   "in": "F_p"
+  },
+  {
+   "id": "p8",
+   "x": 7310,
+   "y": 2094,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Round R1010",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-10` · anchor · built\n\n18-item draft → U1–U7 + G1: keys, panels, select aura, hidden = untouchable.\n\n*da18f08*",
+   "in": "F_p"
+  },
+  {
+   "id": "p9",
+   "x": 7310,
+   "y": 2422,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Portals + Silver Rail",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-10` · anchor · built\n\nPortals, rails, cluster boxes, ideal spots and the Extrák layer, the same day as IDEA-003.\n\n*5eac354*",
+   "in": "F_p"
+  },
+  {
+   "id": "p10",
+   "x": 7490,
+   "y": 2750,
+   "w": 252,
+   "h": 304,
+   "kind": "done",
+   "title": "Branch consolidation",
+   "tags": [
+    "built",
+    "fate"
+   ],
+   "body": "`2026-10-11` · anchor · built\n\nEvery dev line, the Xbox controller included, merged into planner-stack.\n\n**Fate:** Later absorbed into one main (GO MAIN)\n\n*f485a1d, mem:project-branch-consolidation-1011*",
+   "in": "F_p"
+  },
+  {
+   "id": "p11",
+   "x": 7490,
+   "y": 3078,
+   "w": 252,
+   "h": 210,
+   "kind": "info",
+   "title": "Views plan V0–V16",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-11` · anchor · document\n\nFlat / 2.5D / client exploded families, prototyped on a P33 axo.\n\n*docs/views*",
+   "in": "F_p"
+  },
+  {
+   "id": "p12",
+   "x": 8030,
+   "y": 2094,
+   "w": 252,
+   "h": 254,
+   "kind": "done",
+   "title": "Views V1–V9c",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-14` · anchor · built\n\nCamera presets, cutaway, axo explode, object line-art, ISO plan sheet.\n\n*7c19c0a, 87aa5ba, 5ee8b1e, 14a7c2a*",
+   "in": "F_p"
+  },
+  {
+   "id": "p13",
+   "x": 8030,
+   "y": 2422,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Workflow round (WF)",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-14` · anchor · built\n\nThe fast P33 way woven into the standard workflow: room pen, Vezethető fal, workflow bar.\n\n*6a3a908*",
+   "in": "F_p"
+  },
+  {
+   "id": "p14",
+   "x": 8390,
+   "y": 2094,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "UI tidy T1–T8",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-16` · anchor · built\n\n\"Buttons work half the time\" = non-exclusive sub-tools → one tool controller, one navigator.\n\n*4508371*",
+   "in": "F_p"
+  },
+  {
+   "id": "p15",
+   "x": 8390,
+   "y": 2422,
+   "w": 252,
+   "h": 282,
+   "kind": "info",
+   "title": "Simplified UI pack",
+   "tags": [
+    "doc",
+    "fate"
+   ],
+   "body": "`2026-10-16` · anchor · document\n\nS0–S7 for a parallel session; S0–S6 built on planner-sui by the second account.\n\n**Fate:** Parked 10-24, merged into main 10-30\n\n*4508371, 751eb9f*",
+   "in": "F_p"
+  },
+  {
+   "id": "p16",
+   "x": 8750,
+   "y": 2094,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Födém · Igénylista · Házimozi",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-18` · anchor · built\n\n3D slab, a counted per-room needs list, and a home cinema layer.\n\n*2447365, 987b92a*",
+   "in": "F_p"
+  },
+  {
+   "id": "p17",
+   "x": 8570,
+   "y": 2750,
+   "w": 252,
+   "h": 254,
+   "kind": "done",
+   "title": "dash-link (CYD feed)",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-17` · anchor · built\n\nPlanner snapshot + dash commands over PLANNER_LINK, for the CYD desk dashboard (committed 10-22).\n\n*bf50e01*",
+   "in": "F_p"
+  },
+  {
+   "id": "p18",
+   "x": 9470,
+   "y": 2094,
+   "w": 252,
+   "h": 260,
+   "kind": "info",
+   "title": "Topology View pack",
+   "tags": [
+    "doc",
+    "fate"
+   ],
+   "body": "`2026-10-22` · anchor · document\n\n13 WPs for a topology view of the installation.\n\n**Fate:** Rebased onto the up-tree and filed under GO ROUTE 10-29\n\n*0424485*",
+   "in": "F_p"
+  },
+  {
+   "id": "p19",
+   "x": 9470,
+   "y": 2422,
+   "w": 252,
+   "h": 238,
+   "kind": "info",
+   "title": "Planner MCP pack",
+   "tags": [
+    "doc",
+    "fate"
+   ],
+   "body": "`2026-10-22` · anchor · document\n\nThe ACTIONS registry as an MCP command surface; analysis only.\n\n**Fate:** Dormant until 12-09: updated for the shared core and the wiring passes (261f3a6e)\n\n*75ebcc8*",
+   "in": "F_p"
+  },
+  {
+   "id": "p20",
+   "x": 9650,
+   "y": 2750,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Chase quantities",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-23` · anchor · built\n\nWall chases (véset) modelled in mm; priced metres come from the union of runs.\n\n*4647c37*",
+   "in": "F_p"
+  },
+  {
+   "id": "p21",
+   "x": 10190,
+   "y": 2094,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Villany Stack",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-26` · anchor · built\n\nThe Stack idea applied to plain mains: V1–V8, IP44, Veszélyérzékelők.\n\n*afd6d59, a5c684e*",
+   "in": "F_p"
+  },
+  {
+   "id": "p22",
+   "x": 10550,
+   "y": 2094,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Mélyvíz Planner chrome",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-28` · anchor · built\n\nShell skin + Megjelenés toggle; inline colours through shared tokens (P6b).\n\n*fb7c2c0, 34d41f1*",
+   "in": "F_p"
+  },
+  {
+   "id": "w1",
+   "x": 2990,
+   "y": 3418,
+   "w": 252,
+   "h": 304,
+   "kind": "info",
+   "title": "Wiring pipeline vision",
+   "tags": [
+    "doc",
+    "fate"
+   ],
+   "body": "`2026-09-16` · anchor · document\n\nGhost route tool, Path → Védőcső/Csatorna, staged Behúzás, sizing plugin.\n\n**Fate:** Workshop only; the ideas resurface in GO WIRE\n\n*mem:project-planner-wiring-pipeline*",
+   "in": "F_w"
+  },
+  {
+   "id": "w2",
+   "x": 4430,
+   "y": 3418,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Circuit endpoints + auto-snap",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-09-24` · anchor · built\n\nEndpoint marking, room auto-clip and auto-link, snapping while drawing.\n\n*ae66366*",
+   "in": "F_w"
+  },
+  {
+   "id": "w3",
+   "x": 7130,
+   "y": 3418,
+   "w": 252,
+   "h": 232,
+   "kind": "info",
+   "title": "Routing workshop",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-09` · anchor · document\n\nGolden / silver / bronze paths, wall zones, string circuits, P33 test plans v1/v2.\n\n*7764b36*",
+   "in": "F_w"
+  },
+  {
+   "id": "w4",
+   "x": 7670,
+   "y": 3418,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Erősáram baseline engine",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-12` · anchor · built\n\nThe P33 sketch → service points, trunk 2600 / distribution 2450, conduit sizing, takeoff.\n\n*mem:project-mains-baseline*",
+   "in": "F_w"
+  },
+  {
+   "id": "w5",
+   "x": 7670,
+   "y": 3746,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "SELV layer engine (v2)",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-12` · anchor · built\n\nEvery BRIDGE layer added on the baseline: 46 SELV endpoints, shared routes.\n\n*mem:project-p33-v2-prep*",
+   "in": "F_w"
+  },
+  {
+   "id": "w6",
+   "x": 8750,
+   "y": 3418,
+   "w": 252,
+   "h": 210,
+   "kind": "info",
+   "title": "Wireway audit",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-18` · anchor · document\n\nSubsystem audit + your dual routing model; top-10 fixes.\n\n*a3ce63c, f2d714a*",
+   "in": "F_w"
+  },
+  {
+   "id": "w7",
+   "x": 8930,
+   "y": 3746,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Wireway T0–T6",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-19` · anchor · built\n\nUp field (betáp-fa), engine fits your up-tree, socket chains, chain tool, drawn routes.\n\n*1c1510f … 7a99e0c*",
+   "in": "F_w"
+  },
+  {
+   "id": "w8",
+   "x": 10190,
+   "y": 3418,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Practice apartment",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-26` · anchor · built\n\nGyakorló lakás for wireway hand work, later fully stacked with Villany + BRIDGE.\n\n*99a55d6, 725f2cc*",
+   "in": "F_w"
+  },
+  {
+   "id": "w9",
+   "x": 10730,
+   "y": 4074,
+   "w": 252,
+   "h": 210,
+   "kind": "info",
+   "title": "Money-path audit",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-29` · anchor · document\n\nTraces the whole chain: sketch → wireways → quantities → price.\n\n*f20f312*",
+   "in": "F_w"
+  },
+  {
+   "id": "w10",
+   "x": 10730,
+   "y": 3746,
+   "w": 252,
+   "h": 210,
+   "kind": "info",
+   "title": "GO ROUTE",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-29` · anchor · document\n\nNew wiring features on a real job basis, with PCB-style autoroute.\n\n*51654da, f67895f*",
+   "in": "F_w"
+  },
+  {
+   "id": "wq1",
+   "x": 10550,
+   "y": 3418,
+   "w": 252,
+   "h": 204,
+   "kind": "dim",
+   "title": "≈ Need: the Budakalász job",
+   "tags": [
+    "inferred"
+   ],
+   "body": "`2026-10-28` ≈ · inferred step\n\nYour answer (Q7 B): the Budakalász job needed real routing, so PCB-style autoroute came in.",
+   "in": "F_w"
+  },
+  {
+   "id": "m0",
+   "x": 3170,
+   "y": 4414,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Calculators",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-09-17` · anchor · built\n\nLED and panel calculators were in the USB toolset from the first import.\n\n*35305ff*",
+   "in": "F_m"
+  },
+  {
+   "id": "m1",
+   "x": 3890,
+   "y": 4414,
+   "w": 252,
+   "h": 210,
+   "kind": "dim",
+   "title": "≈ Need: price a panel flat fast",
+   "tags": [
+    "inferred"
+   ],
+   "body": "`2026-09-21` ≈ · inferred step\n\nA real request: Névtelen 4, a lived-in 62 m² panel flat, full rewire.\n\n*mem:project-nv4-panel-pricing*",
+   "in": "F_m"
+  },
+  {
+   "id": "m2",
+   "x": 5150,
+   "y": 4414,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "NV4 cost estimate",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-09-28` · anchor · built\n\nNorm-hour engine, panelkocka tier zones; Offer A finalised 09-30.\n\n*mem:project-nv4-panel-pricing*",
+   "in": "F_m"
+  },
+  {
+   "id": "m3",
+   "x": 7490,
+   "y": 4414,
+   "w": 252,
+   "h": 232,
+   "kind": "info",
+   "title": "Varler Workflow Kit",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-11` · anchor · document\n\nThe NV4 workflow extracted into a portable, self-instructing kit: question funnel → golden PDFs.\n\n*mem:project-varler-workflow-kit*",
+   "in": "F_m"
+  },
+  {
+   "id": "m4",
+   "x": 7670,
+   "y": 4670,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "P33 Tervezet v1",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-12` · anchor · built\n\nFirst real kit job: 3 715 000 payable, 12 PDFs, 0 FAIL.\n\n*mem:project-p33-koltsegvetes-job*",
+   "in": "F_m"
+  },
+  {
+   "id": "m5",
+   "x": 7670,
+   "y": 4926,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "P33 v2 (+ BRIDGE layers)",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-12` · anchor · built\n\nThe same flat with every BRIDGE layer prepared: ≈ 5 175 000, security as an option.\n\n*mem:project-p33-v2-prep*",
+   "in": "F_m"
+  },
+  {
+   "id": "m6",
+   "x": 8030,
+   "y": 4414,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Kit funnel v1.2",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-14` · anchor · built\n\nP33 lessons L-1…L-18 answered and folded back; NV4 28/28.\n\n*mem:project-varler-workflow-kit*",
+   "in": "F_m"
+  },
+  {
+   "id": "m7",
+   "x": 10190,
+   "y": 4670,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Market preset + labour band",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-26` · anchor · built\n\nCalculator learns the market price band; vrg-piacmérő agent.\n\n*8060061*",
+   "in": "F_m"
+  },
+  {
+   "id": "mq1",
+   "x": 10010,
+   "y": 4414,
+   "w": 252,
+   "h": 204,
+   "kind": "dim",
+   "title": "≈ From the P33 + NV4 prices",
+   "tags": [
+    "inferred"
+   ],
+   "body": "`2026-10-25` ≈ · inferred step\n\nYour answer (Q10 A): the market band came from the P33 and NV4 pricing.",
+   "in": "F_m"
+  },
+  {
+   "id": "m8",
+   "x": 10910,
+   "y": 4414,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "DM1 temporary supply",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-30` · anchor · built\n\nDomoszló building-site supply Tervezet: ≈ 384 000, switch option +10 000.\n\n*mem:project-dm1-ideiglenes*",
+   "in": "F_m"
+  },
+  {
+   "id": "s0",
+   "x": 3170,
+   "y": 5288,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "BuildTree (Modder)",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-09-17` · anchor · built\n\nHobby-electronics stock list, already in the USB toolset.\n\n*35305ff*",
+   "in": "F_s"
+  },
+  {
+   "id": "s1",
+   "x": 3350,
+   "y": 5594,
+   "w": 252,
+   "h": 210,
+   "kind": "dim",
+   "title": "≈ Need: one material database",
+   "tags": [
+    "inferred"
+   ],
+   "body": "`2026-09-18` ≈ · inferred step\n\nMaterial facts are scattered over Daniella order emails and PDFs.\n\n*mem:project-vrg-inventory*",
+   "in": "F_s"
+  },
+  {
+   "id": "s2",
+   "x": 3710,
+   "y": 5288,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "VRG Inventory",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-09-20` · anchor · built\n\n221 items, vendor-neutral schema, modular source → single-file dist.\n\n*6a2ddc7*",
+   "in": "F_s"
+  },
+  {
+   "id": "s3",
+   "x": 3710,
+   "y": 5594,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Vendor manifest + fetch",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-09-20` · anchor · built\n\nThird-party code pinned and fetched with hashes, a VRG Vendor page.\n\n*9a92e57, f129fef*",
+   "in": "F_s"
+  },
+  {
+   "id": "s4",
+   "x": 4430,
+   "y": 5288,
+   "w": 252,
+   "h": 260,
+   "kind": "todo",
+   "title": "◌ Elosztó DIN-rail app",
+   "tags": [
+    "dormant",
+    "fate"
+   ],
+   "body": "`2026-09-24` · idea · not built\n\nDrag-drop DIN-rail board builder at true size, fed by Inventory + Planner MCB codes.\n\n**Fate:** Dormant idea\n\n*mem:project-eloszto-din-rail-app*",
+   "in": "F_s"
+  },
+  {
+   "id": "s5",
+   "x": 4610,
+   "y": 5594,
+   "w": 252,
+   "h": 282,
+   "kind": "info",
+   "title": "BuildTree ≠ Inventory",
+   "tags": [
+    "doc",
+    "fate"
+   ],
+   "body": "`2026-09-25` · anchor · document\n\nCorrection: Modulshop invoices go to BuildTree, Inventory stays installation material.\n\n**Fate:** Fork: two stock lists for two worlds\n\n*mem:project-vrg-buildtree*",
+   "in": "F_s"
+  },
+  {
+   "id": "s6",
+   "x": 7850,
+   "y": 5288,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "BuildTree idea variants",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-13` · anchor · built\n\nIdea variants, full stock export, EXPLORE-001/002.\n\n*698a695*",
+   "in": "F_s"
+  },
+  {
+   "id": "s7",
+   "x": 8930,
+   "y": 5288,
+   "w": 252,
+   "h": 254,
+   "kind": "done",
+   "title": "Vendor: CAD + Open MCT",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-19` · anchor · built\n\nCADCraft, SolidCraft, USD BRep and Open MCT vendored as research sources (committed 10-22).\n\n*50ec71b*",
+   "in": "F_s"
+  },
+  {
+   "id": "bq1",
+   "x": 1910,
+   "y": 6006,
+   "w": 252,
+   "h": 204,
+   "kind": "dim",
+   "title": "≈ From the hobby electronics",
+   "tags": [
+    "inferred"
+   ],
+   "body": "`2026-09-10` ≈ · inferred step\n\nYour answer (Q2 C): BRIDGE grew out of the hobby-electronics line, not a client request.",
+   "in": "F_b"
+  },
+  {
+   "id": "b0",
+   "x": 2270,
+   "y": 6006,
+   "w": 252,
+   "h": 232,
+   "kind": "dim",
+   "title": "≈ Idea: own smart-home system",
+   "tags": [
+    "inferred"
+   ],
+   "body": "`2026-09-12` ≈ · inferred step\n\nBRIDGE / OmniComm architecture written in chats (BRIDGE-ARCH-00N).\n\n*mem:project-bridge-smart-home*",
+   "in": "F_b"
+  },
+  {
+   "id": "b1",
+   "x": 3890,
+   "y": 6006,
+   "w": 252,
+   "h": 210,
+   "kind": "info",
+   "title": "BRIDGE sources collected",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-09-21` · anchor · document\n\nEvery known file gathered into one folder; five documents missing.\n\n*mem:project-bridge-smart-home*",
+   "in": "F_b"
+  },
+  {
+   "id": "b2",
+   "x": 6410,
+   "y": 6006,
+   "w": 252,
+   "h": 210,
+   "kind": "info",
+   "title": "BRIDGE docs in the repo",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-05` · anchor · document\n\nDesign documentation + session primer move into vrg-toolset.\n\n*858b218*",
+   "in": "F_b"
+  },
+  {
+   "id": "b3",
+   "x": 6590,
+   "y": 6334,
+   "w": 252,
+   "h": 232,
+   "kind": "info",
+   "title": "P33 = first BRIDGE site",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-06` · anchor · document\n\nViews T2/T8, cabinet + supply, RBX positions, Thread border router.\n\n*729b57a, 8e0c82d*",
+   "in": "F_b"
+  },
+  {
+   "id": "b4",
+   "x": 6770,
+   "y": 6006,
+   "w": 252,
+   "h": 304,
+   "kind": "todo",
+   "title": "◌ P33 questions parked",
+   "tags": [
+    "dormant",
+    "fate"
+   ],
+   "body": "`2026-10-07` · idea · not built\n\nFlush-mount BASE, health and accident sensing, home server minimum.\n\n**Fate:** Parked: \"we deal with these later\"\n\n*mem:project-bridge-p33-open-questions*",
+   "in": "F_b"
+  },
+  {
+   "id": "b5",
+   "x": 7310,
+   "y": 6006,
+   "w": 252,
+   "h": 232,
+   "kind": "info",
+   "title": "SmartFrame IDEA-003",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-10` · anchor · document\n\nAjtó / Portál / SmartFrame vocabulary, gold / silver / bronze node tiers.\n\n*df2a1b4*",
+   "in": "F_b"
+  },
+  {
+   "id": "b6",
+   "x": 7310,
+   "y": 6334,
+   "w": 252,
+   "h": 254,
+   "kind": "info",
+   "title": "Feature round K34–K43",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-10` · anchor · document\n\nWater guard, leaving check, energy, shading, notifications that find the person.\n\n*mem:project-bridge-feature-proposals*",
+   "in": "F_b"
+  },
+  {
+   "id": "b7",
+   "x": 8030,
+   "y": 6334,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Smart-home catalogue",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-14` · anchor · built\n\n09_catalogue JSON: devices, mono sensors, Tuya categories; HMI → CONTROL.\n\n*c0b0cd3*",
+   "in": "F_b"
+  },
+  {
+   "id": "b8",
+   "x": 8030,
+   "y": 6662,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "CoreRef",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-14` · anchor · built\n\nOffline ESPHome / HA reference at pinned releases; every VRG database can be checked against it.\n\n*c815fb0*",
+   "in": "F_b"
+  },
+  {
+   "id": "b9",
+   "x": 8030,
+   "y": 6990,
+   "w": 252,
+   "h": 210,
+   "kind": "info",
+   "title": "Standards STD-001-A2, STD-009",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-14` · anchor · document\n\nLayer wiring reference; shading + passive climate.\n\n*50ce586*",
+   "in": "F_b"
+  },
+  {
+   "id": "b10",
+   "x": 8030,
+   "y": 6006,
+   "w": 252,
+   "h": 210,
+   "kind": "info",
+   "title": "K33 media wall (P33)",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-14` · anchor · document\n\nA media wall on the P33 upper wall and bedroom face.\n\n*57a6785*",
+   "in": "F_b"
+  },
+  {
+   "id": "b11",
+   "x": 9110,
+   "y": 6006,
+   "w": 252,
+   "h": 282,
+   "kind": "info",
+   "title": "Open MCT console study",
+   "tags": [
+    "doc",
+    "fate"
+   ],
+   "body": "`2026-10-20` · anchor · document\n\nVerdict: a BRIDGE installer console; the Planner exports its dictionary.\n\n**Fate:** Dormant; kept as an empty Konzol slot in Kapu\n\n*mem:project-openmct-console*",
+   "in": "F_b"
+  },
+  {
+   "id": "b12",
+   "x": 9290,
+   "y": 6334,
+   "w": 252,
+   "h": 232,
+   "kind": "info",
+   "title": "Media Wall MW-001",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-21` · anchor · document\n\nOne carcass, three tiers (Classic / Ready / BRIDGE): a sellable product.\n\n*16347d0*",
+   "in": "F_b"
+  },
+  {
+   "id": "b13",
+   "x": 10190,
+   "y": 6006,
+   "w": 252,
+   "h": 210,
+   "kind": "info",
+   "title": "STD-010 ambiance + Effect Box",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-26` · anchor · document\n\nAmbiance lights and the Effect Box, outline.\n\n*0bd613b*",
+   "in": "F_b"
+  },
+  {
+   "id": "h1",
+   "x": 5690,
+   "y": 7330,
+   "w": 252,
+   "h": 260,
+   "kind": "info",
+   "title": "Site Pager",
+   "tags": [
+    "doc",
+    "fate"
+   ],
+   "body": "`2026-10-01` · anchor · document\n\nCarried ESP32-S3 + nRF905 pager with a relay module, two units.\n\n**Fate:** Kept adjacent to BRIDGE, not absorbed\n\n*mem:project-site-pager*",
+   "in": "F_h"
+  },
+  {
+   "id": "h2",
+   "x": 7130,
+   "y": 7330,
+   "w": 252,
+   "h": 232,
+   "kind": "info",
+   "title": "CYD program triage",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-09` · anchor · document\n\nDownloaded repos sorted by licence and source: Launcher + smartdisplay chosen.\n\n*mem:project-cyd-esp-collection*",
+   "in": "F_h"
+  },
+  {
+   "id": "h3",
+   "x": 7130,
+   "y": 7636,
+   "w": 252,
+   "h": 210,
+   "kind": "info",
+   "title": "S3 library shortlist",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-09` · anchor · document\n\nVetted shortlist; finds that RadioLib has no nRF905.\n\n*mem:project-s3-module-projects*",
+   "in": "F_h"
+  },
+  {
+   "id": "hq1",
+   "x": 7670,
+   "y": 7330,
+   "w": 252,
+   "h": 226,
+   "kind": "dim",
+   "title": "≈ Need: a general macro pad",
+   "tags": [
+    "inferred"
+   ],
+   "body": "`2026-10-12` ≈ · inferred step\n\nYour answer (Q3 B): the Knob Pad was meant as a general macro pad, not a Planner remote.",
+   "in": "F_h"
+  },
+  {
+   "id": "h4",
+   "x": 7850,
+   "y": 7636,
+   "w": 252,
+   "h": 282,
+   "kind": "done",
+   "title": "VRG Knob Pad",
+   "tags": [
+    "built",
+    "fate"
+   ],
+   "body": "`2026-10-13` · anchor · built\n\nS3-Zero, 3 encoders, USB HID + web config; compiles, never flashed.\n\n**Fate:** Dormant; the macro pad role went on in the CYD macro sets\n\n*4383d88*",
+   "in": "F_h"
+  },
+  {
+   "id": "h5",
+   "x": 8390,
+   "y": 7330,
+   "w": 252,
+   "h": 232,
+   "kind": "info",
+   "title": "Visual Base + Topology Starter",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-16` · anchor · document\n\nPhoto-faithful S3 IO-board SVG, 252 visuals, a dev-board module list.\n\n*mem:project-vrg-visual-base*",
+   "in": "F_h"
+  },
+  {
+   "id": "h6",
+   "x": 8570,
+   "y": 7636,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Planner CYD dashboard",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-17` · anchor · built\n\nTouch panel on the desk: phases, devices, clock, macro sets; joins the phone relay as role cyd.\n\n*dbb1eb9*",
+   "in": "F_h"
+  },
+  {
+   "id": "h7",
+   "x": 8750,
+   "y": 7330,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Board Console",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-18` · anchor · built\n\nControl page for the universal S3 dev board: connectors, conflicts, board_pins.h, live agent.\n\n*25e85b5, 3251b88*",
+   "in": "F_h"
+  },
+  {
+   "id": "h8",
+   "x": 10190,
+   "y": 7330,
+   "w": 252,
+   "h": 232,
+   "kind": "info",
+   "title": "GO OPENWRT",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-26` · anchor · document\n\nOpenWrt on the TL-WR1043ND; later a router USB phone-wake note.\n\n*93b98be, 12ff79d*",
+   "in": "F_h"
+  },
+  {
+   "id": "h9",
+   "x": 10730,
+   "y": 7330,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "ServiceKit + CYD + Phone",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-29` · anchor · built\n\nShare-drop kit, a CYD build, and the phone as a CYD controller + kit deployer.\n\n*8184854, 323008b*",
+   "in": "F_h"
+  },
+  {
+   "id": "c1",
+   "x": 6770,
+   "y": 8048,
+   "w": 252,
+   "h": 254,
+   "kind": "info",
+   "title": "Westworld look → Title Card",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-07` · anchor · document\n\nOwn wordmark and free fonts in a Mesa \"stack levelled\" feel: the VRG Title Card design system.\n\n*mem:project-client-preview-and-brochure*",
+   "in": "F_c"
+  },
+  {
+   "id": "c2",
+   "x": 6770,
+   "y": 8332,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Client preview (WebGL)",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-07` · anchor · built\n\nPreview model in the Planner + WebGL viewer shell: spin, room halo, circuit light-up, tour.\n\n*1d5569a*",
+   "in": "F_c"
+  },
+  {
+   "id": "c3",
+   "x": 6770,
+   "y": 8616,
+   "w": 252,
+   "h": 260,
+   "kind": "todo",
+   "title": "◌ BRIDGE brochure",
+   "tags": [
+    "dormant",
+    "fate"
+   ],
+   "body": "`2026-10-07` · idea · not built\n\nShort, light, philosophy not manual, explained through P33.\n\n**Fate:** Planned, not built\n\n*mem:project-client-preview-and-brochure*",
+   "in": "F_c"
+  },
+  {
+   "id": "c4",
+   "x": 6770,
+   "y": 8900,
+   "w": 252,
+   "h": 254,
+   "kind": "info",
+   "title": "Own illustrations rule",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-07` · anchor · document\n\nCollected photos are not yours → draw matching illustrations for client material.\n\n*mem:feedback-own-illustrations-not-collected-images*",
+   "in": "F_c"
+  },
+  {
+   "id": "c5",
+   "x": 10190,
+   "y": 8048,
+   "w": 252,
+   "h": 210,
+   "kind": "info",
+   "title": "Kit overview diagram",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-26` · anchor · document\n\nThe Workflow Kit drawn as one SVG.\n\n*2d0d20b*",
+   "in": "F_c"
+  },
+  {
+   "id": "i1",
+   "x": 3170,
+   "y": 9284,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "USB toolset → GitHub",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-09-17` · anchor · built\n\nThe portable toolset becomes the private vrg-toolset repo, so cloud sessions can work on it.\n\n*35305ff*",
+   "in": "F_i"
+  },
+  {
+   "id": "i2",
+   "x": 3890,
+   "y": 9284,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "START.cmd + VRG-DE",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-09-21` · anchor · built\n\nOne umbrella launcher over the environment, plus a rule and a checker to keep it current.\n\n*9996b60, 0e8c30a*",
+   "in": "F_i"
+  },
+  {
+   "id": "iq1",
+   "x": 9110,
+   "y": 9284,
+   "w": 252,
+   "h": 232,
+   "kind": "dim",
+   "title": "≈ Need: open the work to a colleague",
+   "tags": [
+    "inferred"
+   ],
+   "body": "`2026-10-20` ≈ · inferred step\n\nOne trusted colleague: GitHub for code, OneDrive for big files, one front door.\n\n*mem:project-vrg-kapu*",
+   "in": "F_i"
+  },
+  {
+   "id": "i3",
+   "x": 9290,
+   "y": 9612,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "VRG Kapu",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-21` · anchor · built\n\nBusiness Topology board, GitHub identity, signed allowed list, editor, work log, companion.\n\n*0d5cd62 … 712b9e8*",
+   "in": "F_i"
+  },
+  {
+   "id": "i4",
+   "x": 9290,
+   "y": 9940,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Anonymiser",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-21` · anchor · built\n\nClient job codes swapped for neutral ones before the invite.\n\n*b76cc45, 6b7eb03*",
+   "in": "F_i"
+  },
+  {
+   "id": "i5",
+   "x": 10190,
+   "y": 9612,
+   "w": 252,
+   "h": 304,
+   "kind": "done",
+   "title": "Kapu → access page only",
+   "tags": [
+    "built",
+    "fate"
+   ],
+   "body": "`2026-10-26` · anchor · built\n\nThe board shrinks to the access page; folders and localhost go to the START menu.\n\n**Fate:** Overshadowed: Kódváros took its see-everything role\n\n*87f2fca*",
+   "in": "F_i"
+  },
+  {
+   "id": "iq2",
+   "x": 10010,
+   "y": 9284,
+   "w": 252,
+   "h": 226,
+   "kind": "dim",
+   "title": "≈ Kódváros took see-everything",
+   "tags": [
+    "inferred"
+   ],
+   "body": "`2026-10-25` ≈ · inferred step\n\nYour answer (Q5 A): Kódváros took over the see-everything role, so Kapu shrank to an access page.",
+   "in": "F_i"
+  },
+  {
+   "id": "i6",
+   "x": 10370,
+   "y": 9284,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "H: re-root + one launcher",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-27` · anchor · built\n\nOne work root and one personal root; launcher/vrg-menu.json is the only registry.\n\n*3932351, aeca63a*",
+   "in": "F_i"
+  },
+  {
+   "id": "i7",
+   "x": 10730,
+   "y": 9284,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "BACKUP to a bare repo",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-29` · anchor · built\n\nSync, integrity check and restore; the old mirror retired.\n\n*mem:project-h-drive-reroot*",
+   "in": "F_i"
+  },
+  {
+   "id": "iq3",
+   "x": 10190,
+   "y": 9940,
+   "w": 252,
+   "h": 204,
+   "kind": "dim",
+   "title": "≈ Need: drive the PC from the sofa",
+   "tags": [
+    "inferred"
+   ],
+   "body": "`2026-10-26` ≈ · inferred step\n\nYour answer (Q6 C): a sofa-to-PC need, the phone as the remote.",
+   "in": "F_i"
+  },
+  {
+   "id": "i8",
+   "x": 10370,
+   "y": 10268,
+   "w": 252,
+   "h": 260,
+   "kind": "done",
+   "title": "Légegér (AirDeck)",
+   "tags": [
+    "built",
+    "fate"
+   ],
+   "body": "`2026-10-27` · anchor · built\n\nThe phone as a gyro air mouse and app controller.\n\n**Fate:** Became the first feature of VRG Mobile; D-198 (12-17): it becomes the unified controller\n\n*5366ba3, 7222dc8*",
+   "in": "F_i"
+  },
+  {
+   "id": "i9",
+   "x": 10730,
+   "y": 9612,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "VRG Mobile",
+   "tags": [
+    "built",
+    "fate"
+   ],
+   "body": "`2026-10-29` · anchor · built\n\nCompanion app shell: pairing, GitHub sign-in, notes, file board, Gömb.\n\n**Fate:** Grew into the field line: WPs M5 … M78 by 12-17\n\n*a898e89 … 5bfa6c0*",
+   "in": "F_i"
+  },
+  {
+   "id": "i9b",
+   "x": 11270,
+   "y": 9940,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Mobile M14: Gömb",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-01` · anchor · built\n\nThe Solomon sphere, one swipe right of the phone home screen.\n\n*5bfa6c0*",
+   "in": "F_i"
+  },
+  {
+   "id": "iq4",
+   "x": 11090,
+   "y": 9284,
+   "w": 252,
+   "h": 204,
+   "kind": "dim",
+   "title": "≈ Need: on site + dev on the go",
+   "tags": [
+    "inferred"
+   ],
+   "body": "`2026-10-31` ≈ · inferred step\n\nYour answer (Q8 A): a console for real jobs on site, plus dev work on the go.",
+   "in": "F_i"
+  },
+  {
+   "id": "i10",
+   "x": 11270,
+   "y": 9612,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Varler Console",
+   "tags": [
+    "built",
+    "fate"
+   ],
+   "body": "`2026-11-01` · anchor · built\n\nElectrician's field console PWA + pocket dashboard + live agent trace.\n\n**Fate:** PWA + APK scaffold 11-02, session pings 11-14 (ecf7edc2); no later commits\n\n*95c3e5d, 3b257be, 4567276*",
+   "in": "F_i"
+  },
+  {
+   "id": "kq1",
+   "x": 9290,
+   "y": 10658,
+   "w": 252,
+   "h": 204,
+   "kind": "dim",
+   "title": "≈ Need: lost track of the repo",
+   "tags": [
+    "inferred"
+   ],
+   "body": "`2026-10-21` ≈ · inferred step\n\nYour answer (Q4 C): the repo had grown too big to keep track of, so see the code as a city.",
+   "in": "F_k"
+  },
+  {
+   "id": "k1",
+   "x": 9470,
+   "y": 10914,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Kódváros city",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-22` · anchor · built\n\ngit → city.json: a treemap of buildings, night look, replay, lenses, roads, tours.\n\n*38ee8e5 … f9008e3*",
+   "in": "F_k"
+  },
+  {
+   "id": "k2",
+   "x": 9650,
+   "y": 10658,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Session replay + MCP server",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-23` · anchor · built\n\nReplays agent sessions in the city; the city answers over MCP.\n\n*50940d4, f76d9da*",
+   "in": "F_k"
+  },
+  {
+   "id": "k3",
+   "x": 10190,
+   "y": 10658,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Live workspace KV-01…16",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-26` · anchor · built\n\nCompanion server, menus, Claude tabs, hooks, fences, jobs, health, git as metro lines.\n\n*7b39857 … 5f1a07b*",
+   "in": "F_k"
+  },
+  {
+   "id": "k4",
+   "x": 10190,
+   "y": 10914,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Land + GitWorld",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-26` · anchor · built\n\nPlaces on hex slots, Erőmű, Pályaudvar, ships and trains, the GitWorld planet.\n\n*a3b7b5a, 1bec540*",
+   "in": "F_k"
+  },
+  {
+   "id": "k5",
+   "x": 10190,
+   "y": 11170,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Probe + ETW sidecar",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-26` · anchor · built\n\nOpen programs rise around Erőmű; exact cargo per process.\n\n*0ef5900, 84b255d*",
+   "in": "F_k"
+  },
+  {
+   "id": "k6",
+   "x": 10370,
+   "y": 11426,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Wallpaper + overlay",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-27` · anchor · built\n\nThe Land behind the desktop icons, an Electron overlay on Ctrl+Alt.\n\n*ad3b93a, 1419e33*",
+   "in": "F_k"
+  },
+  {
+   "id": "k7",
+   "x": 10370,
+   "y": 11682,
+   "w": 252,
+   "h": 232,
+   "kind": "info",
+   "title": "Mélyvíz style rollout",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-27` · anchor · document\n\nThe style born in Kódváros put on the dev-side apps through one shared file.\n\n*250b235, f058e6f, 4da1fe6*",
+   "in": "F_k"
+  },
+  {
+   "id": "k8",
+   "x": 11090,
+   "y": 10658,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Gépország",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-31` · anchor · built\n\nThe island as its git history; every drive as an estate; disk and traffic per program.\n\n*76114f4 … bb8b488*",
+   "in": "F_k"
+  },
+  {
+   "id": "k9",
+   "x": 11270,
+   "y": 10914,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Agent trace in the city",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-01` · anchor · built\n\nThe Console's live agent trace drawn in Kódváros too.\n\n*3b257be*",
+   "in": "F_k"
+  },
+  {
+   "id": "r0",
+   "x": 2090,
+   "y": 12044,
+   "w": 252,
+   "h": 282,
+   "kind": "done",
+   "title": "Varler MindMD",
+   "tags": [
+    "built",
+    "fate"
+   ],
+   "body": "`2026-09-11` · anchor · built\n\n\"Kapcsolt jegyzetvászon\": a linked note canvas, the MindMap's ancestor.\n\n**Fate:** Absorbed into the VRG MindMap\n\n*MindMap/varler_mindmd2.html*",
+   "in": "F_r"
+  },
+  {
+   "id": "r1",
+   "x": 2990,
+   "y": 12044,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "VRG MindMap A–E",
+   "tags": [
+    "built",
+    "fate"
+   ],
+   "body": "`2026-09-16` · anchor · built\n\nThemes, action registry, coloured layers, layer-bound items, the RNA helix model.\n\n**Fate:** Its idea log stalled at 11-01; folded into the Ötlettér plan 12-19\n\n*mem:project-vrg-mindmap*",
+   "in": "F_r"
+  },
+  {
+   "id": "r2",
+   "x": 3890,
+   "y": 12044,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Borrowed from jsMind + mind-elixir",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-09-21` · anchor · built\n\nIndexed lookups, bendable connections, edge styles.\n\n*10a57b6, 3c67af2, aa35f7e*",
+   "in": "F_r"
+  },
+  {
+   "id": "r3",
+   "x": 8930,
+   "y": 12044,
+   "w": 252,
+   "h": 254,
+   "kind": "info",
+   "title": "CAD sources study",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-19` · anchor · document\n\nCADCraft / SolidCraft / USD BRep: DXF, rooms from walls, snap; the Planner has no MCP.\n\n*mem:project-cad-sources-planner-mcp*",
+   "in": "F_r"
+  },
+  {
+   "id": "r4",
+   "x": 9110,
+   "y": 12350,
+   "w": 252,
+   "h": 232,
+   "kind": "info",
+   "title": "REA study",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-20` · anchor · document\n\nReverse Engineer Anything: no Xtensa support; its MCP contract is worth borrowing.\n\n*mem:project-rea-research*",
+   "in": "F_r"
+  },
+  {
+   "id": "r5",
+   "x": 9650,
+   "y": 12044,
+   "w": 252,
+   "h": 260,
+   "kind": "info",
+   "title": "FLIP fluid spike",
+   "tags": [
+    "doc",
+    "fate"
+   ],
+   "body": "`2026-10-23` · anchor · document\n\nA clean-room fluid sim; best idea for us is spatial-hash label de-collision.\n\n**Fate:** Dormant\n\n*mem:project-flip-fluid-research*",
+   "in": "F_r"
+  },
+  {
+   "id": "r6",
+   "x": 9650,
+   "y": 12350,
+   "w": 252,
+   "h": 210,
+   "kind": "info",
+   "title": "Sweep-cut chase note",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-10-23` · anchor · document\n\nA Fusion sweep → cut frame read as a wall chase + box pocket.\n\n*mem:project-chase-sweep-cut*",
+   "in": "F_r"
+  },
+  {
+   "id": "r8",
+   "x": 10370,
+   "y": 12044,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Mélyvíz in MindMap + BuildTree",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-10-27` · anchor · built\n\nThe new style becomes the default theme of both apps; colour stays owned by the shared palette.\n\n*250b235, f058e6f*",
+   "in": "F_r"
+  },
+  {
+   "id": "r7",
+   "x": 11270,
+   "y": 12044,
+   "w": 252,
+   "h": 232,
+   "kind": "done",
+   "title": "Solomon",
+   "tags": [
+    "built",
+    "fate"
+   ],
+   "body": "`2026-11-01` · anchor · built\n\nThree-signal check over the knowledge base, shown as the Gömb on the phone.\n\n**Fate:** One review round 11-16 (05aafe91); the VRG Stack became the main knowledge map\n\n*977c8f0*",
+   "in": "F_r"
+  },
+  {
+   "id": "o11",
+   "x": 13610,
+   "y": 726,
+   "w": 252,
+   "h": 193,
+   "kind": "info",
+   "title": "Council debate protocol",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-11-14` · anchor · document\n\nSeat debates with evidence tags, checked by a tool; the Founder approves each from a short request (Q9 B).\n\n*bca587f7, c2465cc5*",
+   "in": "F_o"
+  },
+  {
+   "id": "o12",
+   "x": 16310,
+   "y": 726,
+   "w": 252,
+   "h": 193,
+   "kind": "info",
+   "title": "Hand a workline over with a prompt",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-11-29` · anchor · document\n\nRule: work that moves between a cloud session and the H: desktop ends with a copy-paste-ready prompt.\n\n*7d03b510*",
+   "in": "F_o"
+  },
+  {
+   "id": "p23",
+   "x": 12170,
+   "y": 2094,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Finom alaprajz + Varler Papír",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-06` · anchor · built\n\nA classical-plan round (CE-1, CE-5, CE-7) and a paper document style.\n\n*ff881ccc*",
+   "in": "F_p"
+  },
+  {
+   "id": "p24",
+   "x": 14150,
+   "y": 2094,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Rajztár",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-17` · anchor · built\n\nElectrical document data store + Stúdió: package wizard, sheet editor, symbol editor.\n\n*2c448374*",
+   "in": "F_p"
+  },
+  {
+   "id": "p25",
+   "x": 16490,
+   "y": 2094,
+   "w": 252,
+   "h": 193,
+   "kind": "done",
+   "title": "Night fixes in the Planner",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-30` · anchor · built\n\nThe first night review: esc() covers attributes, readers refuse unknown model versions, tests build dist first.\n\n*77e29d69, 41a73abe, 994ef585*",
+   "in": "F_p"
+  },
+  {
+   "id": "p26",
+   "x": 18110,
+   "y": 2094,
+   "w": 252,
+   "h": 193,
+   "kind": "info",
+   "title": "Planner 2.0 program",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-12-09` · anchor · document\n\nExamine the Planner part by part (census, review, red team, god's view), then rebuild the core by strangling 1.x.\n\n*c23071b2, 56d460d4*",
+   "in": "F_p"
+  },
+  {
+   "id": "p27",
+   "x": 18290,
+   "y": 2422,
+   "w": 252,
+   "h": 210,
+   "kind": "info",
+   "title": "Planner 2.0 night",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-12-10` · anchor · document\n\nSeven reviews with red teams (171 findings, 45 live defects), the god's view, the P4 core draft, 58 decisions.\n\n*4c487d3b, 3b375a0d, 43d3f730, 0d08de07, 7198df77*",
+   "in": "F_p"
+  },
+  {
+   "id": "pq2",
+   "x": 18470,
+   "y": 2094,
+   "w": 252,
+   "h": 167,
+   "kind": "warn",
+   "title": "When does wave 1 start?",
+   "tags": [
+    "question"
+   ],
+   "body": "`2026-12-11` · open question\n\nThe wave-1 build pack is ready (12-10) and merged (12-11); the record shows no start date or devline for it.",
+   "in": "F_p"
+  },
+  {
+   "id": "w11",
+   "x": 18290,
+   "y": 3418,
+   "w": 252,
+   "h": 176,
+   "kind": "info",
+   "title": "Wave 1: dual-source wiring editor",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-12-10` · anchor · document\n\nThe first Planner 2.0 build wave: a wiring editor that keeps two sources of truth in step.\n\n*8e461552*",
+   "in": "F_w"
+  },
+  {
+   "id": "s8",
+   "x": 19370,
+   "y": 5288,
+   "w": 252,
+   "h": 193,
+   "kind": "done",
+   "title": "daniella-mcp",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-16` · anchor · built\n\nWholesaler stock and price through a local MCP server and index; whole material lists checked at once.\n\n*0f9f2dee, f9bc66ad, 7f89413a*",
+   "in": "F_s"
+  },
+  {
+   "id": "s9",
+   "x": 19370,
+   "y": 5594,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Inventory: industrial board entries",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-16` · anchor · built\n\n13 catalogue entries from an industrial distribution-board material list (no stock).\n\n*e2ec8e42, 799f18fd*",
+   "in": "F_s"
+  },
+  {
+   "id": "m9",
+   "x": 19190,
+   "y": 4414,
+   "w": 252,
+   "h": 193,
+   "kind": "info",
+   "title": "Legal data-use pack",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-12-15` · anchor · document\n\nEU/HU vs US frame, a fine-print toolkit, a Hungarian terms-of-use draft that needs a lawyer's review.\n\n*5f1d9bfa, 68885e98, 783faf5e*",
+   "in": "F_m"
+  },
+  {
+   "id": "c6",
+   "x": 11450,
+   "y": 8048,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Varler logo + divergence ring",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-02` · anchor · built\n\nThe animated mark and the ring as a notification board; the power ON / OFF studio logo on 12-06.\n\n*5b25d4a9, 07a2e4bf, d6f21e3e*",
+   "in": "F_c"
+  },
+  {
+   "id": "c8",
+   "x": 14150,
+   "y": 8048,
+   "w": 252,
+   "h": 176,
+   "kind": "info",
+   "title": "Feature Dioramas",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-11-17` · anchor · document\n\nEvery VRG feature as an isometric diorama in the Kapu emblem's language; later an iso-kit plugin.\n\n*cb2a431f, data-vault-lf 1796872*",
+   "in": "F_c"
+  },
+  {
+   "id": "c7",
+   "x": 19550,
+   "y": 8048,
+   "w": 252,
+   "h": 193,
+   "kind": "info",
+   "title": "Visualisation lessons review",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-12-17` · anchor · document\n\nLessons from a client visualisation job, anonymised: skill drafts, a tool plan, a drawing-engine sketch with 11 tests.\n\n*622d3431, c70eefa5, 614dbf60*",
+   "in": "F_c"
+  },
+  {
+   "id": "h10",
+   "x": 18110,
+   "y": 7330,
+   "w": 252,
+   "h": 193,
+   "kind": "info",
+   "title": "OpenWrt P1 plan",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-12-09` · anchor · document\n\nA flashing plan for a second router: pinned images with sha256, an intermediate path, TFTP rollback.\n\n*01814019*",
+   "in": "F_h"
+  },
+  {
+   "id": "h11",
+   "x": 19010,
+   "y": 7330,
+   "w": 252,
+   "h": 193,
+   "kind": "info",
+   "title": "Kapocs",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-12-14` · anchor · document\n\nPhone ↔ desktop connector: a PC program, a phone app and own ESP32-S3 dongles, Level 1 (USB HID) to Level 4.\n\n*802f8428, 26a96081*",
+   "in": "F_h"
+  },
+  {
+   "id": "i11",
+   "x": 16130,
+   "y": 9284,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Containment",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-28` · anchor · built\n\nA disposable, isolated VM on demand: Windows Sandbox or a portable QEMU on a stick.\n\n*b8b0a9f3, b286ea9a*",
+   "in": "F_i"
+  },
+  {
+   "id": "i12",
+   "x": 16670,
+   "y": 9284,
+   "w": 252,
+   "h": 193,
+   "kind": "done",
+   "title": "BACKUP 6: off-site copy",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-01` · anchor · built\n\nAfter the H: SSD dropped off the bus: git bundles and work-folder zips in OneDrive.\n\n*eaafadf6, mem:h-drive-failing-rescue*",
+   "in": "F_i"
+  },
+  {
+   "id": "i13",
+   "x": 17750,
+   "y": 9284,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "GO REMOTE + Útravaló",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-07` · anchor · built\n\nThree days on a laptop; a one-file startup kit downloads, checks and installs the toolchain.\n\n*bca6bdae, de3911ce, 0efe2c78*",
+   "in": "F_i"
+  },
+  {
+   "id": "i17",
+   "x": 18110,
+   "y": 9284,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Repo MCP servers",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-09` · anchor · built\n\n.mcp.json registers vrg-stack and kodvaros for every session, on one shared stdio core.\n\n*670e0520*",
+   "in": "F_i"
+  },
+  {
+   "id": "i14",
+   "x": 18290,
+   "y": 9612,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "START2",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-10` · anchor · built\n\nThe START menu with two-letter codes next to the one-key START; every code pinned.\n\n*445e40d4, 61f549cd*",
+   "in": "F_i"
+  },
+  {
+   "id": "i15",
+   "x": 18470,
+   "y": 9284,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "GO HOME + anonymise",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-11` · anchor · built\n\nThe trip merged back into main; client codes swapped for neutral ones.\n\n*0b794366, 74229ac1*",
+   "in": "F_i"
+  },
+  {
+   "id": "i18",
+   "x": 19370,
+   "y": 9284,
+   "w": 252,
+   "h": 193,
+   "kind": "info",
+   "title": "vrg-share protocol",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-12-16` · anchor · document\n\nSealed file sharing over a relay worker: contract, CLI, page, known-answer vectors.\n\n*vrg-share 5c30227, 68344e8, 4e6bc72*",
+   "in": "F_i"
+  },
+  {
+   "id": "i16",
+   "x": 19910,
+   "y": 9284,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Containment: VM lessons",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-19` · anchor · built\n\nWhat a run does not prove written down; run footprint and reports, settings read back, the forgotten-machine sweep.\n\n*c5dbbd9f, fdf547db, 51099100, ed9a5762*",
+   "in": "F_i"
+  },
+  {
+   "id": "k10",
+   "x": 12170,
+   "y": 10658,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Kódváros on the phone",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-06` · anchor · built\n\nEach branch's city from GitHub on the phone (M5), with a phone layout on 11-19.\n\n*39f02985, 9e5b9b91*",
+   "in": "F_k"
+  },
+  {
+   "id": "r9",
+   "x": 11450,
+   "y": 12350,
+   "w": 252,
+   "h": 159,
+   "kind": "done",
+   "title": "MindMap Board view",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-02` · anchor · built\n\nThe Varler SUI Story Board inside the MindMap.\n\n*2766cfa0*",
+   "in": "F_r"
+  },
+  {
+   "id": "r10",
+   "x": 12350,
+   "y": 12044,
+   "w": 252,
+   "h": 193,
+   "kind": "done",
+   "title": "VRG Stack",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-07` · anchor · built\n\nEvery map of the work as one layered graph: Holo shell, neuron codes, Rétegverem, the exploded layer stack.\n\n*47aa8f1d, 0e46f7ae*",
+   "in": "F_r"
+  },
+  {
+   "id": "r11",
+   "x": 12710,
+   "y": 12044,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Stack layer pages",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-09` · anchor · built\n\nÖtletfolyam (ideas as a lineage river), Vonaltérkép, Döntésnapló, Commit-pixel, Vezérlőterem, Futásnapló.\n\n*deff5764, 3c39f6de, 6ec32394, e2b31486, f01b219e*",
+   "in": "F_r"
+  },
+  {
+   "id": "r21",
+   "x": 13070,
+   "y": 12044,
+   "w": 252,
+   "h": 176,
+   "kind": "info",
+   "title": "VRG Jegyzetek study",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-11-11` · anchor · document\n\nMarket analysis, modular feature list and a Simple mode for a notes app (EN + HU).\n\n*bc5d4952, 29441610*",
+   "in": "F_r"
+  },
+  {
+   "id": "r12",
+   "x": 14690,
+   "y": 12044,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Érintésnyom",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-20` · anchor · built\n\nThe Stack's layers lit by the work that touches them; what a prompt will touch, before it runs.\n\n*fb1ecd75, 6a04ea58*",
+   "in": "F_r"
+  },
+  {
+   "id": "r13",
+   "x": 14870,
+   "y": 12350,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "VRG Kisokos",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-21` · anchor · built\n\nElectrical handbook: lamp types, Előírások cards, Tankönyv level 2, protection values checked against public sources.\n\n*d62dd6b9, 7793435a, 5406a2f6, aec457f9*",
+   "in": "F_r"
+  },
+  {
+   "id": "r14",
+   "x": 15590,
+   "y": 12044,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Stack S1–S19",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-25` · anchor · built\n\nStrings, live build, write gateway, page contract; the last layers (asks, signals, devices, people).\n\n*0f7eab8e, 1f18a331, d0982857, 1aad1d75, ef11f111*",
+   "in": "F_r"
+  },
+  {
+   "id": "r15",
+   "x": 15770,
+   "y": 12350,
+   "w": 252,
+   "h": 176,
+   "kind": "info",
+   "title": "Bicameral Examination rulings",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-11-26` · anchor · document\n\nThe Planner's suite count, and one { format, version } envelope for every new file format.\n\n*a4b4381c*",
+   "in": "F_r"
+  },
+  {
+   "id": "r16",
+   "x": 19010,
+   "y": 12044,
+   "w": 252,
+   "h": 176,
+   "kind": "info",
+   "title": "Link review",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-12-14` · anchor · document\n\nThe Founder's links and phone screenshots reviewed for work value; INDEX.json + find.js.\n\n*72144f7a, 1382a839, 88a732fb*",
+   "in": "F_r"
+  },
+  {
+   "id": "r17",
+   "x": 19190,
+   "y": 12350,
+   "w": 252,
+   "h": 176,
+   "kind": "info",
+   "title": "Powerwords research",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-12-15` · anchor · document\n\nWhat one-word command terms are called; set A from the web, set B counted from our own requests.\n\n*3976ea91, d52b475d, 2af7cd3d*",
+   "in": "F_r"
+  },
+  {
+   "id": "r20",
+   "x": 19910,
+   "y": 12656,
+   "w": 252,
+   "h": 210,
+   "kind": "info",
+   "title": "Ötlettér prototype",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-12-19` · anchor · document\n\nA one-page nebula space: an idea gets a body from its text, threads, fusion, seeds, a capsule; saved as legacy.\n\n*f5fa75fc, Otletter/legacy/otletter.html*",
+   "in": "F_r"
+  },
+  {
+   "id": "r18",
+   "x": 19910,
+   "y": 12044,
+   "w": 252,
+   "h": 193,
+   "kind": "info",
+   "title": "Ötlettér plan",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-12-19` · anchor · document\n\nMerge the MindMap idea log and the Ötlettér: one store (Ötlettár), several views; decisions OT-1 … OT-5.\n\n*f5fa75fc, docs/otlettar/PLAN.md*",
+   "in": "F_r"
+  },
+  {
+   "id": "r19",
+   "x": 19910,
+   "y": 12350,
+   "w": 252,
+   "h": 193,
+   "kind": "done",
+   "title": "Ötlettár store + timeline to today",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-19` · anchor · built\n\nThis timeline brought to 12-19, and the vrg-otlettar v1 store with importers, exporters and private ideas.\n\n*devline Dune (dn/dune), 2d8cd3f7*",
+   "in": "F_r"
+  },
+  {
+   "id": "f1",
+   "x": 12170,
+   "y": 12996,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Mobile BETA wave",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-06` · anchor · built\n\nKódváros online, Képernyő, Átadás, Indítópult, Értesítések, the UI Kit look: the phone as the PC's remote and inbox.\n\n*e3443c61, 770d70f9, 25497ac7, e8a933fe, 253a4bc2*",
+   "in": "F_f"
+  },
+  {
+   "id": "f2",
+   "x": 13250,
+   "y": 12996,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Mobile M21–M23",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-12` · anchor · built\n\nThe Desktop's apps, the PC's Claude sessions and its work folders on the phone, over the relay.\n\n*f7f78274, 6c9cc560, 0a77261b*",
+   "in": "F_f"
+  },
+  {
+   "id": "f14",
+   "x": 13970,
+   "y": 12996,
+   "w": 252,
+   "h": 193,
+   "kind": "done",
+   "title": "VRG Térkép job layer",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-16` · anchor · built\n\nJob pins by status with a precision ring, guest and embed guards, an offline geocoder, kill switch and access log.\n\n*e461b658, 96837e65, 3374d7a2*",
+   "in": "F_f"
+  },
+  {
+   "id": "fq1",
+   "x": 13970,
+   "y": 13290,
+   "w": 252,
+   "h": 167,
+   "kind": "dim",
+   "title": "≈ Need: survey the site on the phone",
+   "tags": [
+    "inferred"
+   ],
+   "body": "`2026-11-16` ≈ · inferred step\n\nA quote starts on site: rooms, photos and wants are best captured where the job is, then sent to the Planner.",
+   "in": "F_f"
+  },
+  {
+   "id": "f3",
+   "x": 14150,
+   "y": 13584,
+   "w": 252,
+   "h": 193,
+   "kind": "done",
+   "title": "Vázlat + Fotópont",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-17` · anchor · built\n\nField sketch screen (M24) and photo points (M25); the Planner imports the sketch package and marks inferred sizes ≈.\n\n*db27a647, a7238e8b, 64576383*",
+   "in": "F_f"
+  },
+  {
+   "id": "f4",
+   "x": 14330,
+   "y": 12996,
+   "w": 252,
+   "h": 193,
+   "kind": "done",
+   "title": "VRG Sketcher",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-18` · anchor · built\n\nField kit catalog, shadow engines in Kotlin and JS kept equal by one fixture, survey model v2, variants (GO VARIANT).\n\n*22f18dc4, e6572650, e73308b7*",
+   "in": "F_f"
+  },
+  {
+   "id": "f5",
+   "x": 14330,
+   "y": 13290,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Eszközök: phones approved by QR",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-18` · anchor · built\n\nThe owner's phone approves another by QR, the Proton Vault way; the iPhone web app the same way.\n\n*b22b4373, d47f73db*",
+   "in": "F_f"
+  },
+  {
+   "id": "f6",
+   "x": 14870,
+   "y": 13290,
+   "w": 252,
+   "h": 270,
+   "kind": "done",
+   "title": "Sketcher forks F1–F10",
+   "tags": [
+    "built",
+    "fate"
+   ],
+   "body": "`2026-11-21` · anchor · built\n\nTen parallel forks: site placement, takeoff engine, Kamera 2, room wants, survey report, e2e scenarios.\n\n**Fate:** All ten merged 11-21; their rule D-90 (modular, switchable, integrated) became general\n\n*ed576eda, f29ebd28, 38dbe472, d2fc7925, 15974558*",
+   "in": "F_f"
+  },
+  {
+   "id": "fq2",
+   "x": 15050,
+   "y": 13878,
+   "w": 252,
+   "h": 167,
+   "kind": "warn",
+   "title": "Does the takeoff feed Planner 2.0?",
+   "tags": [
+    "question"
+   ],
+   "body": "`2026-11-22` · open question\n\nThe Sketcher's takeoff engine and the Planner 2.0 dual model both exist; the record does not say whether one feeds the other.",
+   "in": "F_f"
+  },
+  {
+   "id": "f15",
+   "x": 14870,
+   "y": 12996,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Térkép feed, guidance, relief",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-21` · anchor · built\n\nThe nearest useful places, turn-by-turn guidance, measured building heights; the Kocka map cube on 11-25.\n\n*f2acf89f, 471747ab, f987a461, cc425494*",
+   "in": "F_f"
+  },
+  {
+   "id": "f7",
+   "x": 15050,
+   "y": 13584,
+   "w": 252,
+   "h": 193,
+   "kind": "done",
+   "title": "skcam K1–K6: measuring from photos",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-22` · anchor · built\n\nSzobadoboz, Síkmérés on a plane, Körkép 360°, Ház 3D point cloud, ARCore behind one switch.\n\n*34d40669, e025c3c5, 711b9e3e, 87a55842, 3b4f74a6*",
+   "in": "F_f"
+  },
+  {
+   "id": "f8",
+   "x": 15230,
+   "y": 12996,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Radar",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-23` · anchor · built\n\nOne radar for everything around, a plugin per program; its snapshot feeds the Data Vault's Radarom.\n\n*81e925fc, 5633e064*",
+   "in": "F_f"
+  },
+  {
+   "id": "f9",
+   "x": 15230,
+   "y": 13290,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Mobile UI audit",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-23` · anchor · built\n\nEvery long-press action also visible, 48 dp targets, faint text at 4.5:1 in every palette.\n\n*0bbd282b, 327468d6, 58398603*",
+   "in": "F_f"
+  },
+  {
+   "id": "f10",
+   "x": 18290,
+   "y": 12996,
+   "w": 252,
+   "h": 193,
+   "kind": "done",
+   "title": "Kézjel: hand gestures",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-10` · anchor · built\n\nCamera hand gestures as a controller source (M76); a tester with vocabulary, attention gate and a Minority Report tab.\n\n*7abd4a32, bbc18462, e61f1961*",
+   "in": "F_f"
+  },
+  {
+   "id": "f16",
+   "x": 18290,
+   "y": 13290,
+   "w": 252,
+   "h": 236,
+   "kind": "todo",
+   "title": "◌ Képernyő 2: phone as a monitor",
+   "tags": [
+    "dormant",
+    "fate"
+   ],
+   "body": "`2026-12-10` · idea · not built\n\nHardware video and a USB link make the phone a second monitor (M77, planned; D-202 … D-205 open).\n\n**Fate:** Rechecked against spacedesk 12-14; the connector idea went on in Kapocs\n\n*7e076261, c7a324e5*",
+   "in": "F_f"
+  },
+  {
+   "id": "f11",
+   "x": 19190,
+   "y": 12996,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Tükör",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-15` · anchor · built\n\nMirror and inspection camera (M78): torch, turn and flip, freeze, touch lock.\n\n*3ca0cd7e, 48bd4d08, 60e8f07a*",
+   "in": "F_f"
+  },
+  {
+   "id": "f12",
+   "x": 19550,
+   "y": 12996,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "VRG Kamera teszter",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-17` · anchor · built\n\nA kamera/ hub: 65 feature cards out of 114 inventoried camera ideas, offline, touch-to-scan.\n\n*f62c2a4c, 647a7dcd, 46b3c9e6*",
+   "in": "F_f"
+  },
+  {
+   "id": "f13",
+   "x": 19550,
+   "y": 13290,
+   "w": 252,
+   "h": 176,
+   "kind": "info",
+   "title": "D-198: Légegér is the controller",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-12-17` · anchor · document\n\nThe AirDeck itself becomes the unified controller; the Kézjel camera source goes into it.\n\n*36842507, d590a961*",
+   "in": "F_f"
+  },
+  {
+   "id": "aq1",
+   "x": 11630,
+   "y": 14175,
+   "w": 252,
+   "h": 150,
+   "kind": "dim",
+   "title": "≈ Need: one desk over every tool",
+   "tags": [
+    "inferred"
+   ],
+   "body": "`2026-11-03` ≈ · inferred step\n\nSTART lists dozens of pages; one shell should show finished things to the user and the rest to dev.",
+   "in": "F_a"
+  },
+  {
+   "id": "a0",
+   "x": 11810,
+   "y": 14409,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "VRG UI Kit",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-04` · anchor · built\n\nOne component kit: gallery, time views, density, themes; family 11 Jelölések in v1.1.\n\n*bd243116, cbe64470, d59f7566*",
+   "in": "F_a"
+  },
+  {
+   "id": "a1",
+   "x": 11810,
+   "y": 14643,
+   "w": 252,
+   "h": 193,
+   "kind": "done",
+   "title": "Dashboard WP-01 … 25",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-04` · anchor · built\n\nD0–D4 into the repo: viewer, open-with, a terminal pane, the Founder's answers DESK-Q40 … Q66.\n\n*97e05de1, f6ae1d55, e7ffacdf, 43bf8ac4*",
+   "in": "F_a"
+  },
+  {
+   "id": "a2",
+   "x": 12890,
+   "y": 14175,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "VRG Asztal U0–U9",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-10` · anchor · built\n\nInventory of 526 rows, a 91-item catalog with User / Dev / All levels, in-shell apps, VRG Desktop.exe.\n\n*825d4397, 956feeba, 616ac0d1, 5765a956, 9cc0a804*",
+   "in": "F_a"
+  },
+  {
+   "id": "a3",
+   "x": 13070,
+   "y": 14409,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Lapok + Archive in the Asztal",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-11` · anchor · built\n\nSheets on a 4×4 grid; the Artifact Archive on the Desktop and on the phone.\n\n*be81a686, 2f1b3f6c*",
+   "in": "F_a"
+  },
+  {
+   "id": "a17",
+   "x": 15230,
+   "y": 14175,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "VRG Böngésző",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-23` · anchor · built\n\nA standalone browser app: one links format, work context, datasheets, watching the web, sharing; vrg-open on 12-13.\n\n*8588a6c8, 51ddfd18, 2371939a, 58585590*",
+   "in": "F_a"
+  },
+  {
+   "id": "a4",
+   "x": 15410,
+   "y": 14409,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Munkamenetek, Vezérlő, Előszűrő",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-24` · anchor · built\n\nClaude Code sessions as a window, a controller and a prompt pre-filter (WP-50 … 53).\n\n*11250b03, 092d2e07, 295471e3*",
+   "in": "F_a"
+  },
+  {
+   "id": "a5",
+   "x": 15590,
+   "y": 14175,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Voice line WP-54 … 59",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-25` · anchor · built\n\nOffline dictation, a voice command overlay, a screen reader, spoken answers, hand and speaker check.\n\n*3a100b67, d8308891, a1d57854, 08b80265, 87dda23a*",
+   "in": "F_a"
+  },
+  {
+   "id": "a6",
+   "x": 15590,
+   "y": 14643,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Fényjel + Grafit",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-25` · anchor · built\n\nPixel icons and tokens for the shells (Fényjel); a graphite dot-matrix dark theme (Grafit).\n\n*a0c7e281, 0dc7722d, 461ba81c*",
+   "in": "F_a"
+  },
+  {
+   "id": "a7",
+   "x": 16130,
+   "y": 14175,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Kokpit + Munkamenet-figyelő",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-28` · anchor · built\n\nA prompt-dressing board (WP-64), running sessions as cards (WP-63), the hooks' Path view (WP-68).\n\n*c247de9b, 66aebea3, 31ea01e9*",
+   "in": "F_a"
+  },
+  {
+   "id": "a8",
+   "x": 16850,
+   "y": 14175,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "FUI design system",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-02` · anchor · built\n\nshared/fui: a control-room UI kit with mono / mixed / sans type modes.\n\n*6a687563, f647aeb3*",
+   "in": "F_a"
+  },
+  {
+   "id": "a9",
+   "x": 17030,
+   "y": 14643,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Vezérlőmező P1 … P11",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-03` · anchor · built\n\nOne control field for AI sessions: launch tickets, work lanes, measured packs, night economy, fences, the phone.\n\n*fd17c9ae, 41d01a23, e8f19232, 0ca6e83f, e7b36be2*",
+   "in": "F_a"
+  },
+  {
+   "id": "a10",
+   "x": 17030,
+   "y": 14409,
+   "w": 252,
+   "h": 159,
+   "kind": "done",
+   "title": "ModKit: vrg-guard + vrg-band",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-03` · anchor · built\n\nTwo Claude Code mods: a guard on tool calls and a status band.\n\n*866e8b13*",
+   "in": "F_a"
+  },
+  {
+   "id": "a11",
+   "x": 17390,
+   "y": 14175,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Terminals + VRG Létesítmény",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-05` · anchor · built\n\nSeven typed terminals (only Master elevated); every catalog unit as a room on six isometric floors.\n\n*fb4e449f, 4f6f278a*",
+   "in": "F_a"
+  },
+  {
+   "id": "a12",
+   "x": 17570,
+   "y": 14409,
+   "w": 252,
+   "h": 159,
+   "kind": "done",
+   "title": "Tablet (TT)",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-06` · anchor · built\n\nThe Desktop's other side: a 3D power-plant campus as the menu.\n\n*a3e444dd, 3de80ac1*",
+   "in": "F_a"
+  },
+  {
+   "id": "a13",
+   "x": 19190,
+   "y": 14175,
+   "w": 252,
+   "h": 176,
+   "kind": "info",
+   "title": "Asztal 2.0 architecture",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-12-15` · anchor · document\n\nThree faces, one tile engine (Lapok 2), the vrg-tile v1 catalogue, one session model; a night pack.\n\n*85c5b8ea, 0042a050, 9a8c6054*",
+   "in": "F_a"
+  },
+  {
+   "id": "a14",
+   "x": 19190,
+   "y": 14409,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Asztal 2.0 night",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-15` · anchor · built\n\nLapok 2, the tile catalogue, the session model and the Napló logger built by four devlines, reviewed by a fifth.\n\n*b008b56f, 00ac5368, 2638ab3e, 5c79bc34, a9b018d0*",
+   "in": "F_a"
+  },
+  {
+   "id": "a15",
+   "x": 19370,
+   "y": 14643,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Powerwords + Kedvencek",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-16` · anchor · built\n\nA Rövidkódok box of command words; a favourites store (vrg-favorites v1) and its door.\n\n*6097d20c, e4d78f35, a1763ed8*",
+   "in": "F_a"
+  },
+  {
+   "id": "a16",
+   "x": 19910,
+   "y": 14175,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Szótár",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-19` · anchor · built\n\nThe Kokpit's dictionary of prompt words beside it; then a one-file standalone build.\n\n*fbd54537, 196b44b3, 27fb5f93*",
+   "in": "F_a"
+  },
+  {
+   "id": "nq1",
+   "x": 16310,
+   "y": 14983,
+   "w": 252,
+   "h": 176,
+   "kind": "dim",
+   "title": "≈ Need: work while asleep",
+   "tags": [
+    "inferred"
+   ],
+   "body": "`2026-11-29` ≈ · inferred step\n\nThe usage window resets overnight; unattended runs turn idle hours into reviewed work.\n\n*mem:night-review-runs*",
+   "in": "F_n"
+  },
+  {
+   "id": "n1",
+   "x": 16490,
+   "y": 15217,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Night review driver",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-30` · anchor · built\n\ntools/night: overnight quality + observer review behind a write fence; the first night stopped on the usage limit.\n\n*518ca228, aa980eec, mem:night-review-runs*",
+   "in": "F_n"
+  },
+  {
+   "id": "n2",
+   "x": 16490,
+   "y": 15451,
+   "w": 252,
+   "h": 193,
+   "kind": "done",
+   "title": "vrg-driver spec",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-30` · anchor · built\n\nA generic driver format (vrg-driver v1) any night run can be written in; the Kokpit exports a driver task.\n\n*2e01ab93, c2b8a493*",
+   "in": "F_n"
+  },
+  {
+   "id": "n3",
+   "x": 17390,
+   "y": 14983,
+   "w": 252,
+   "h": 176,
+   "kind": "info",
+   "title": "Delos staff lineup",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-12-05` · anchor · document\n\nThe Council retired; heads, workers, a board and guests as personas.\n\n*mem:delos-staff-lineup*",
+   "in": "F_n"
+  },
+  {
+   "id": "n4",
+   "x": 18110,
+   "y": 14983,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Night runs on the road",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-09` · anchor · built\n\nRemote-night and the Planner 2.0 night as driver specs; a network outage waits for the uplink.\n\n*d3cd5f71, 6938a8db, 4db4172b*",
+   "in": "F_n"
+  },
+  {
+   "id": "n5",
+   "x": 18650,
+   "y": 14983,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Dev Night: Tower + devlines",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-12` · anchor · built\n\nA central window plans, opens one worktree and dn/ branch per devline, and alone merges; Amber, Birch, Cedar, Delta.\n\n*state/2026-12-12/devlines.json, 283cbfc7, 27957784*",
+   "in": "F_n"
+  },
+  {
+   "id": "nq2",
+   "x": 18650,
+   "y": 15217,
+   "w": 252,
+   "h": 167,
+   "kind": "warn",
+   "title": "What ended the Council?",
+   "tags": [
+    "question"
+   ],
+   "body": "`2026-12-12` · open question\n\nThe Council (10-31) and Delos (12-05) are on record, then Tower + devlines (12-12); no ruling says why building left the seats.",
+   "in": "F_n"
+  },
+  {
+   "id": "n6",
+   "x": 19190,
+   "y": 14983,
+   "w": 252,
+   "h": 210,
+   "kind": "info",
+   "title": "Tower snapshot + GO TOWER",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-12-15` · anchor · document\n\nTower writes its own handover; the rules learnt (DECIDED / BLOCKED / FAILED, no heredocs) go into the brief.\n\n*8013bb9e, docs/tower/TOWER-SNAPSHOT-2026-12-15.md*",
+   "in": "F_n"
+  },
+  {
+   "id": "n7",
+   "x": 19370,
+   "y": 15217,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Torony 2.0",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-16` · anchor · built\n\nThe second orchestrator: config detector, guard v2 with a permission relay, brief v2; built on an analysis of 734 asks.\n\n*torony 1637659, 3d78a77, 85938f4, 4b06262*",
+   "in": "F_n"
+  },
+  {
+   "id": "n8",
+   "x": 19370,
+   "y": 15451,
+   "w": 252,
+   "h": 193,
+   "kind": "done",
+   "title": "The merge morning",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-16` · anchor · built\n\nEleven devlines landed through Tower in one morning (Fjord … Lumen), each reviewed first.\n\n*6262b6f5, 23b132dd, 5e94d3f2, 629727ff*",
+   "in": "F_n"
+  },
+  {
+   "id": "v1",
+   "x": 13610,
+   "y": 15774,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Proton Vault v1",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-14` · anchor · built\n\nA library app: notes, sensor lab, board, crash reports, Android shell; Átjáró LAN sharing.\n\n*data-vault-lf e3a9ec6, 64d60af*",
+   "in": "F_v"
+  },
+  {
+   "id": "v2",
+   "x": 13610,
+   "y": 16008,
+   "w": 252,
+   "h": 193,
+   "kind": "done",
+   "title": "A kapszula útja",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-14` · anchor · built\n\nThe ferrocella capsule decoded step by step in 3D from its own characters (base64url, traced DEFLATE).\n\n*data-vault-lf 4f36758, 4deb5f0*",
+   "in": "F_v"
+  },
+  {
+   "id": "vq1",
+   "x": 14690,
+   "y": 15774,
+   "w": 252,
+   "h": 167,
+   "kind": "warn",
+   "title": "Why did Proton Vault become cells?",
+   "tags": [
+    "question"
+   ],
+   "body": "`2026-11-20` · open question\n\nProton Vault v1 (11-14) was archived a week later and its content harvested as cells; the reason is not written down.",
+   "in": "F_v"
+  },
+  {
+   "id": "v3",
+   "x": 14870,
+   "y": 16008,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Data Vault: 500 cells",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-21` · anchor · built\n\nProton Vault archived; 500 cells harvested from our own work; Vault Futures as seed cells.\n\n*data-vault-lf 0be5950, d697715*",
+   "in": "F_v"
+  },
+  {
+   "id": "v4",
+   "x": 15050,
+   "y": 15774,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Vault shell, MCP, request loop",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-22` · anchor · built\n\nReads the Stack's pillars; one host with editions as recipes; a read-only MCP server; ask in the shell, answer with a screen.\n\n*data-vault-lf 6bd1591, 7799074, 5dbba42, 974635f*",
+   "in": "F_v"
+  },
+  {
+   "id": "v5",
+   "x": 19010,
+   "y": 15774,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Link review into the Vault",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-14` · anchor · built\n\nThe reviewed links and their sources put into the vault by its protocol (Garnet).\n\n*88a732fb, data-vault-lf 337b0a8*",
+   "in": "F_v"
+  },
+  {
+   "id": "v6",
+   "x": 19730,
+   "y": 15774,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "Cells from devlines",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-18` · anchor · built\n\nA devline's proposed cells land in the vault; an offline Vega-Lite animation kit on 12-19.\n\n*data-vault-lf 3f6cde8, fa8e864*",
+   "in": "F_v"
+  },
+  {
+   "id": "l0",
+   "x": 14690,
+   "y": 16331,
+   "w": 252,
+   "h": 176,
+   "kind": "done",
+   "title": "VRG Munkavászon",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-11-20` · anchor · built\n\nA Claude Code session drawn live: commands, embedded images, parallel workflow lanes.\n\n*e05a097a, 537c3a46*",
+   "in": "F_l"
+  },
+  {
+   "id": "lq1",
+   "x": 18110,
+   "y": 16331,
+   "w": 252,
+   "h": 150,
+   "kind": "dim",
+   "title": "≈ Need: see the work alive",
+   "tags": [
+    "inferred"
+   ],
+   "body": "`2026-12-09` ≈ · inferred step\n\nSessions, commits and night parts are invisible while they run; show them as something that lives.",
+   "in": "F_l"
+  },
+  {
+   "id": "l1",
+   "x": 18290,
+   "y": 16565,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Living console",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-10` · anchor · built\n\nEvery Claude session, commit and night part as a cellular automaton: a map, trails, import links as channels; on the phone.\n\n*d311f94b, 0e7c59ec, 1c77418e, c42b3078*",
+   "in": "F_l"
+  },
+  {
+   "id": "l2",
+   "x": 18470,
+   "y": 16331,
+   "w": 252,
+   "h": 159,
+   "kind": "done",
+   "title": "Living console + prompt",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-11` · anchor · built\n\nInverse effects, ripples, record and replay.\n\n*01317571, d9c53678*",
+   "in": "F_l"
+  },
+  {
+   "id": "l3",
+   "x": 18830,
+   "y": 16331,
+   "w": 252,
+   "h": 193,
+   "kind": "done",
+   "title": "LIVING-CODE devlines",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-13` · anchor · built\n\nCode as the seed, an effect pass, combos and chains, the devline chronicle.\n\n*279d6c6b, 0fced0b5, 63a7a290, 73e2817d*",
+   "in": "F_l"
+  },
+  {
+   "id": "l4",
+   "x": 19190,
+   "y": 16331,
+   "w": 252,
+   "h": 176,
+   "kind": "info",
+   "title": "LIVING-CODE guidelines",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-12-15` · anchor · document\n\nThe Founder's guidelines G1–G10 and draft phase L3 (typography on Claude Code windows).\n\n*178077e8, 8c449b97, 9b25bf63*",
+   "in": "F_l"
+  },
+  {
+   "id": "l5",
+   "x": 19190,
+   "y": 16565,
+   "w": 252,
+   "h": 176,
+   "kind": "info",
+   "title": "Living side window",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-12-15` · anchor · document\n\nA window beside a modded terminal; it grew into the Control canvas and then Asztal 2.0.\n\n*c3a67c2e, 5f51fc51, e74429c7*",
+   "in": "F_l"
+  },
+  {
+   "id": "l6",
+   "x": 19910,
+   "y": 16331,
+   "w": 252,
+   "h": 210,
+   "kind": "done",
+   "title": "Living Space 3D",
+   "tags": [
+    "built"
+   ],
+   "body": "`2026-12-19` · anchor · built\n\nThe Living Console's types as a 3D sandbox: creature designer, ferrocell view modes, the world as a checksummed capsule link.\n\n*living-space3d 09c74dc, bc88ffe, aa1d07d*",
+   "in": "F_l"
+  },
+  {
+   "id": "l7",
+   "x": 19910,
+   "y": 16565,
+   "w": 252,
+   "h": 159,
+   "kind": "info",
+   "title": "Living Space idea box",
+   "tags": [
+    "doc"
+   ],
+   "body": "`2026-12-19` · anchor · document\n\nRanked continuations, and an idea box that commits each idea.\n\n*living-space3d 1f7af6e, ffcffc3*",
+   "in": "F_l"
+  },
+  {
+   "id": "lq2",
+   "x": 19910,
+   "y": 16799,
+   "w": 252,
+   "h": 167,
+   "kind": "warn",
+   "title": "What work does Living Space 3D serve?",
+   "tags": [
+    "question"
+   ],
+   "body": "`2026-12-19` · open question\n\nIt ports the Living Console into 3D with creature and ferrocell modes; no line says which work need it answers.",
+   "in": "F_l"
+  },
+  {
+   "id": "LEG",
+   "x": 40,
+   "y": 40,
+   "w": 470,
+   "h": 482,
+   "kind": "info",
+   "title": "VRG idea timeline — how to read",
+   "tags": [],
+   "body": "Time runs **left → right**. One framed lane per line of work; inside a lane, ideas that would collide drop to the next track.\n\n| bubble | meaning |\n|---|---|\n| green | anchor: built tool / feature |\n| blue | anchor: document, plan, pack |\n| grey ≈ | inferred step (motivation, need) |\n| ◌ | idea written down, not built |\n| amber ? | question: motivation unknown |\n\nWhite wires = develops into. Coloured wires are layers (toggle them in the layer panel): fork, merge / absorbed, triggered, feeds, method, look. **Dashed = inferred link.**\n\nBefore 09-10 the scale is compressed (50 px/day, then 180). A bubble may sit up to half a day right of its date to avoid a collision; the exact date is its first line."
+  },
+  {
+   "id": "H_o",
+   "x": 66,
+   "y": 726,
+   "w": 400,
+   "h": 162,
+   "kind": "info",
+   "title": "Origins + ways of working",
+   "tags": [],
+   "body": "Where the work comes from, and the working methods that spread across every lane.\n\n13 points · 2026-08-15 → 2026-11-29",
+   "in": "F_o"
+  },
+  {
+   "id": "H_p",
+   "x": 66,
+   "y": 2094,
+   "w": 400,
+   "h": 140,
+   "kind": "info",
+   "title": "Planner — core",
+   "tags": [],
+   "body": "The drawing tool: the trunk that most ideas grow out of.\n\n31 points · 2026-08-18 → 2026-12-11",
+   "in": "F_p"
+  },
+  {
+   "id": "H_w",
+   "x": 66,
+   "y": 3418,
+   "w": 400,
+   "h": 162,
+   "kind": "info",
+   "title": "Planner — wiring + routing",
+   "tags": [],
+   "body": "From hand-drawn paths to an engine that routes, sizes and counts.\n\n12 points · 2026-09-16 → 2026-12-10",
+   "in": "F_w"
+  },
+  {
+   "id": "H_m",
+   "x": 66,
+   "y": 4414,
+   "w": 400,
+   "h": 162,
+   "kind": "info",
+   "title": "Money path",
+   "tags": [],
+   "body": "Pricing real jobs: estimate → portable quote kit → delivered Tervezet documents.\n\n11 points · 2026-09-17 → 2026-12-15",
+   "in": "F_m"
+  },
+  {
+   "id": "H_s",
+   "x": 66,
+   "y": 5288,
+   "w": 400,
+   "h": 162,
+   "kind": "info",
+   "title": "Materials + stock",
+   "tags": [],
+   "body": "What gets bought: installation material, hobby electronics, third-party code.\n\n10 points · 2026-09-17 → 2026-12-16",
+   "in": "F_s"
+  },
+  {
+   "id": "H_b",
+   "x": 66,
+   "y": 6006,
+   "w": 400,
+   "h": 162,
+   "kind": "info",
+   "title": "BRIDGE smart home",
+   "tags": [],
+   "body": "The smart-home system: architecture, standards, catalogue, products.\n\n15 points · 2026-09-10 → 2026-10-26",
+   "in": "F_b"
+  },
+  {
+   "id": "H_h",
+   "x": 66,
+   "y": 7330,
+   "w": 400,
+   "h": 140,
+   "kind": "info",
+   "title": "Hardware + firmware",
+   "tags": [],
+   "body": "ESP32 / CYD devices that act as remotes, consoles and kits.\n\n12 points · 2026-10-01 → 2026-12-14",
+   "in": "F_h"
+  },
+  {
+   "id": "H_c",
+   "x": 66,
+   "y": 8048,
+   "w": 400,
+   "h": 140,
+   "kind": "info",
+   "title": "Client-facing look",
+   "tags": [],
+   "body": "How the work is shown to clients: look, preview, brochure.\n\n8 points · 2026-10-07 → 2026-12-17",
+   "in": "F_c"
+  },
+  {
+   "id": "H_i",
+   "x": 66,
+   "y": 9284,
+   "w": 400,
+   "h": 162,
+   "kind": "info",
+   "title": "Infrastructure + front doors",
+   "tags": [],
+   "body": "Repo, launcher, drive layout, sharing, the phone and the field console.\n\n23 points · 2026-09-17 → 2026-12-19",
+   "in": "F_i"
+  },
+  {
+   "id": "H_k",
+   "x": 66,
+   "y": 10658,
+   "w": 400,
+   "h": 162,
+   "kind": "info",
+   "title": "Kódváros + Mélyvíz",
+   "tags": [],
+   "body": "The repo seen as a city, then a live workspace; the style born there.\n\n11 points · 2026-10-21 → 2026-11-06",
+   "in": "F_k"
+  },
+  {
+   "id": "H_r",
+   "x": 66,
+   "y": 12044,
+   "w": 400,
+   "h": 162,
+   "kind": "info",
+   "title": "Knowledge + research",
+   "tags": [],
+   "body": "Notes, the MindMap itself, and \"understand it, then build our own\" studies.\n\n22 points · 2026-09-11 → 2026-12-19",
+   "in": "F_r"
+  },
+  {
+   "id": "H_f",
+   "x": 66,
+   "y": 12996,
+   "w": 400,
+   "h": 107,
+   "kind": "info",
+   "title": "VRG Mobile + Sketcher (field)",
+   "tags": [],
+   "body": "The phone grows from a remote into the field kit: survey, photos, measuring, maps, camera.\n\n18 points · 2026-11-06 → 2026-12-17",
+   "in": "F_f"
+  },
+  {
+   "id": "H_a",
+   "x": 66,
+   "y": 14175,
+   "w": 400,
+   "h": 107,
+   "kind": "info",
+   "title": "VRG Asztal + control",
+   "tags": [],
+   "body": "One desk over every tool, then a control field for many AI sessions at once.\n\n19 points · 2026-11-03 → 2026-12-19",
+   "in": "F_a"
+  },
+  {
+   "id": "H_n",
+   "x": 66,
+   "y": 14983,
+   "w": 400,
+   "h": 107,
+   "kind": "info",
+   "title": "Night runs + Dev Night",
+   "tags": [],
+   "body": "Work that runs while the Founder sleeps: night drivers, then Tower and its devlines.\n\n10 points · 2026-11-29 → 2026-12-16",
+   "in": "F_n"
+  },
+  {
+   "id": "H_v",
+   "x": 66,
+   "y": 15774,
+   "w": 400,
+   "h": 107,
+   "kind": "info",
+   "title": "Data Vault",
+   "tags": [],
+   "body": "Every unit of the work as a cell: a library that agents and the phone can read.\n\n7 points · 2026-11-14 → 2026-12-18",
+   "in": "F_v"
+  },
+  {
+   "id": "H_l",
+   "x": 66,
+   "y": 16331,
+   "w": 400,
+   "h": 107,
+   "kind": "info",
+   "title": "Living line",
+   "tags": [],
+   "body": "The work shown as something alive: sessions and commits as automata, then a 3D sandbox.\n\n10 points · 2026-11-20 → 2026-12-19",
+   "in": "F_l"
+  },
+  {
+   "id": "Ta08-17",
+   "x": 706,
+   "y": 592,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏08-17",
+   "tags": [],
+   "body": "Monday 2026-08-17"
+  },
+  {
+   "id": "Ta08-24",
+   "x": 1056,
+   "y": 592,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏08-24",
+   "tags": [],
+   "body": "Monday 2026-08-24"
+  },
+  {
+   "id": "Ta08-31",
+   "x": 1406,
+   "y": 592,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏08-31",
+   "tags": [],
+   "body": "Monday 2026-08-31"
+  },
+  {
+   "id": "Ta09-07",
+   "x": 1756,
+   "y": 592,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏09-07",
+   "tags": [],
+   "body": "Monday 2026-09-07"
+  },
+  {
+   "id": "Ta09-14",
+   "x": 2626,
+   "y": 592,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏09-14",
+   "tags": [],
+   "body": "Monday 2026-09-14"
+  },
+  {
+   "id": "Ta09-21",
+   "x": 3886,
+   "y": 592,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏09-21",
+   "tags": [],
+   "body": "Monday 2026-09-21"
+  },
+  {
+   "id": "Ta09-28",
+   "x": 5146,
+   "y": 592,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏09-28",
+   "tags": [],
+   "body": "Monday 2026-09-28"
+  },
+  {
+   "id": "Ta10-05",
+   "x": 6406,
+   "y": 592,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏10-05",
+   "tags": [],
+   "body": "Monday 2026-10-05"
+  },
+  {
+   "id": "Ta10-12",
+   "x": 7666,
+   "y": 592,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏10-12",
+   "tags": [],
+   "body": "Monday 2026-10-12"
+  },
+  {
+   "id": "Ta10-19",
+   "x": 8926,
+   "y": 592,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏10-19",
+   "tags": [],
+   "body": "Monday 2026-10-19"
+  },
+  {
+   "id": "Ta10-26",
+   "x": 10186,
+   "y": 592,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏10-26",
+   "tags": [],
+   "body": "Monday 2026-10-26"
+  },
+  {
+   "id": "Ta11-02",
+   "x": 11446,
+   "y": 592,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏11-02",
+   "tags": [],
+   "body": "Monday 2026-11-02"
+  },
+  {
+   "id": "Ta11-09",
+   "x": 12706,
+   "y": 592,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏11-09",
+   "tags": [],
+   "body": "Monday 2026-11-09"
+  },
+  {
+   "id": "Ta11-16",
+   "x": 13966,
+   "y": 592,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏11-16",
+   "tags": [],
+   "body": "Monday 2026-11-16"
+  },
+  {
+   "id": "Ta11-23",
+   "x": 15226,
+   "y": 592,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏11-23",
+   "tags": [],
+   "body": "Monday 2026-11-23"
+  },
+  {
+   "id": "Ta11-30",
+   "x": 16486,
+   "y": 592,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏11-30",
+   "tags": [],
+   "body": "Monday 2026-11-30"
+  },
+  {
+   "id": "Ta12-07",
+   "x": 17746,
+   "y": 592,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏12-07",
+   "tags": [],
+   "body": "Monday 2026-12-07"
+  },
+  {
+   "id": "Ta12-14",
+   "x": 19006,
+   "y": 592,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏12-14",
+   "tags": [],
+   "body": "Monday 2026-12-14"
+  },
+  {
+   "id": "Tatoday",
+   "x": 20006,
+   "y": 592,
+   "w": 112,
+   "h": 60,
+   "collapsed": true,
+   "kind": "warn",
+   "title": "▏today 12-19",
+   "tags": [],
+   "body": "Map built 2026-12-19"
+  },
+  {
+   "id": "Tz08-17",
+   "x": 706,
+   "y": 17036,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏08-17",
+   "tags": [],
+   "body": "Monday 2026-08-17"
+  },
+  {
+   "id": "Tz08-24",
+   "x": 1056,
+   "y": 17036,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏08-24",
+   "tags": [],
+   "body": "Monday 2026-08-24"
+  },
+  {
+   "id": "Tz08-31",
+   "x": 1406,
+   "y": 17036,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏08-31",
+   "tags": [],
+   "body": "Monday 2026-08-31"
+  },
+  {
+   "id": "Tz09-07",
+   "x": 1756,
+   "y": 17036,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏09-07",
+   "tags": [],
+   "body": "Monday 2026-09-07"
+  },
+  {
+   "id": "Tz09-14",
+   "x": 2626,
+   "y": 17036,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏09-14",
+   "tags": [],
+   "body": "Monday 2026-09-14"
+  },
+  {
+   "id": "Tz09-21",
+   "x": 3886,
+   "y": 17036,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏09-21",
+   "tags": [],
+   "body": "Monday 2026-09-21"
+  },
+  {
+   "id": "Tz09-28",
+   "x": 5146,
+   "y": 17036,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏09-28",
+   "tags": [],
+   "body": "Monday 2026-09-28"
+  },
+  {
+   "id": "Tz10-05",
+   "x": 6406,
+   "y": 17036,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏10-05",
+   "tags": [],
+   "body": "Monday 2026-10-05"
+  },
+  {
+   "id": "Tz10-12",
+   "x": 7666,
+   "y": 17036,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏10-12",
+   "tags": [],
+   "body": "Monday 2026-10-12"
+  },
+  {
+   "id": "Tz10-19",
+   "x": 8926,
+   "y": 17036,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏10-19",
+   "tags": [],
+   "body": "Monday 2026-10-19"
+  },
+  {
+   "id": "Tz10-26",
+   "x": 10186,
+   "y": 17036,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏10-26",
+   "tags": [],
+   "body": "Monday 2026-10-26"
+  },
+  {
+   "id": "Tz11-02",
+   "x": 11446,
+   "y": 17036,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏11-02",
+   "tags": [],
+   "body": "Monday 2026-11-02"
+  },
+  {
+   "id": "Tz11-09",
+   "x": 12706,
+   "y": 17036,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏11-09",
+   "tags": [],
+   "body": "Monday 2026-11-09"
+  },
+  {
+   "id": "Tz11-16",
+   "x": 13966,
+   "y": 17036,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏11-16",
+   "tags": [],
+   "body": "Monday 2026-11-16"
+  },
+  {
+   "id": "Tz11-23",
+   "x": 15226,
+   "y": 17036,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏11-23",
+   "tags": [],
+   "body": "Monday 2026-11-23"
+  },
+  {
+   "id": "Tz11-30",
+   "x": 16486,
+   "y": 17036,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏11-30",
+   "tags": [],
+   "body": "Monday 2026-11-30"
+  },
+  {
+   "id": "Tz12-07",
+   "x": 17746,
+   "y": 17036,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏12-07",
+   "tags": [],
+   "body": "Monday 2026-12-07"
+  },
+  {
+   "id": "Tz12-14",
+   "x": 19006,
+   "y": 17036,
+   "w": 92,
+   "h": 60,
+   "collapsed": true,
+   "kind": "dim",
+   "title": "▏12-14",
+   "tags": [],
+   "body": "Monday 2026-12-14"
+  },
+  {
+   "id": "Tztoday",
+   "x": 20006,
+   "y": 17036,
+   "w": 112,
+   "h": 60,
+   "collapsed": true,
+   "kind": "warn",
+   "title": "▏today 12-19",
+   "tags": [],
+   "body": "Map built 2026-12-19"
+  }
+ ],
+ "edges": [
+  {
+   "id": "e1",
+   "a": "o1",
+   "b": "pi",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e2",
+   "a": "o1",
+   "b": "m1",
+   "label": "",
+   "layer": "L_trig",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e3",
+   "a": "o1",
+   "b": "b0",
+   "label": "",
+   "layer": "L_trig",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e4",
+   "a": "o2",
+   "b": "o3",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e5",
+   "a": "o3",
+   "b": "o4",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e6",
+   "a": "o3",
+   "b": "o5",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e7",
+   "a": "o5",
+   "b": "o6",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e8",
+   "a": "o5",
+   "b": "o7",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e9",
+   "a": "o7",
+   "b": "o8",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e10",
+   "a": "o9",
+   "b": "o10",
+   "label": "",
+   "layer": "L_trig",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e11",
+   "a": "o3",
+   "b": "o10",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e12",
+   "a": "o6",
+   "b": "o10",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e13",
+   "a": "o3",
+   "b": "oq1",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e14",
+   "a": "oq1",
+   "b": "o10",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e15",
+   "a": "o10",
+   "b": "r7",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e16",
+   "a": "o3",
+   "b": "p7",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e17",
+   "a": "o4",
+   "b": "p7",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e18",
+   "a": "o3",
+   "b": "p8",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e19",
+   "a": "o3",
+   "b": "p11",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e20",
+   "a": "o3",
+   "b": "p13",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e21",
+   "a": "o3",
+   "b": "p16",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e22",
+   "a": "o3",
+   "b": "i3",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e23",
+   "a": "o3",
+   "b": "k3",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e24",
+   "a": "o6",
+   "b": "p15",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e25",
+   "a": "p12",
+   "b": "o6",
+   "label": "",
+   "layer": "L_fork"
+  },
+  {
+   "id": "e26",
+   "a": "p10",
+   "b": "o7",
+   "label": "",
+   "layer": "L_merge"
+  },
+  {
+   "id": "e27",
+   "a": "p15",
+   "b": "o8",
+   "label": "",
+   "layer": "L_merge"
+  },
+  {
+   "id": "e28",
+   "a": "pi",
+   "b": "p0",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e29",
+   "a": "pq1",
+   "b": "p0",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e30",
+   "a": "p0",
+   "b": "p1",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e31",
+   "a": "p1",
+   "b": "p2",
+   "label": "",
+   "layer": "L_fork"
+  },
+  {
+   "id": "e32",
+   "a": "p0",
+   "b": "p3",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e33",
+   "a": "p3",
+   "b": "w1",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e34",
+   "a": "i1",
+   "b": "p4",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e35",
+   "a": "m2",
+   "b": "p5",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e36",
+   "a": "p6",
+   "b": "p7",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e37",
+   "a": "p7",
+   "b": "p8",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e38",
+   "a": "p4",
+   "b": "p10",
+   "label": "",
+   "layer": "L_merge"
+  },
+  {
+   "id": "e39",
+   "a": "p7",
+   "b": "p10",
+   "label": "",
+   "layer": "L_merge"
+  },
+  {
+   "id": "e40",
+   "a": "p8",
+   "b": "p10",
+   "label": "",
+   "layer": "L_merge"
+  },
+  {
+   "id": "e41",
+   "a": "p9",
+   "b": "p10",
+   "label": "",
+   "layer": "L_merge"
+  },
+  {
+   "id": "e42",
+   "a": "p10",
+   "b": "p11",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e43",
+   "a": "p11",
+   "b": "p12",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e44",
+   "a": "p4",
+   "b": "p13",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e45",
+   "a": "p9",
+   "b": "p13",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e46",
+   "a": "p13",
+   "b": "p14",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e47",
+   "a": "p14",
+   "b": "p15",
+   "label": "",
+   "layer": "L_fork"
+  },
+  {
+   "id": "e48",
+   "a": "p13",
+   "b": "p16",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e49",
+   "a": "p2",
+   "b": "p17",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e50",
+   "a": "p17",
+   "b": "h6",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e51",
+   "a": "p18",
+   "b": "w10",
+   "label": "",
+   "layer": "L_merge"
+  },
+  {
+   "id": "e52",
+   "a": "r3",
+   "b": "p19",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e53",
+   "a": "r4",
+   "b": "p19",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e54",
+   "a": "p19",
+   "b": "k2",
+   "label": "",
+   "layer": "L_feed",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e55",
+   "a": "r6",
+   "b": "p20",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e56",
+   "a": "p7",
+   "b": "p21",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2,
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e57",
+   "a": "w8",
+   "b": "p21",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e58",
+   "a": "k7",
+   "b": "p22",
+   "label": "",
+   "layer": "L_look"
+  },
+  {
+   "id": "e59",
+   "a": "p0",
+   "b": "s2",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e60",
+   "a": "p0",
+   "b": "r1",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e61",
+   "a": "w1",
+   "b": "w2",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e62",
+   "a": "m1",
+   "b": "w2",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e63",
+   "a": "b3",
+   "b": "w3",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e64",
+   "a": "w3",
+   "b": "w4",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e65",
+   "a": "w4",
+   "b": "w5",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e66",
+   "a": "b3",
+   "b": "w5",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e67",
+   "a": "w4",
+   "b": "p13",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e68",
+   "a": "w3",
+   "b": "b5",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e69",
+   "a": "w1",
+   "b": "w7",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2,
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e70",
+   "a": "w6",
+   "b": "w7",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e71",
+   "a": "w7",
+   "b": "w8",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e72",
+   "a": "w7",
+   "b": "w9",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e73",
+   "a": "p20",
+   "b": "w9",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e74",
+   "a": "m4",
+   "b": "w9",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e75",
+   "a": "w9",
+   "b": "w10",
+   "label": "",
+   "layer": "L_trig",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e76",
+   "a": "wq1",
+   "b": "w10",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e77",
+   "a": "w2",
+   "b": "s4",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e78",
+   "a": "m1",
+   "b": "m2",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e79",
+   "a": "m2",
+   "b": "m3",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e80",
+   "a": "m3",
+   "b": "m4",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e81",
+   "a": "w4",
+   "b": "m4",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e82",
+   "a": "w5",
+   "b": "m5",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e83",
+   "a": "m4",
+   "b": "m5",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e84",
+   "a": "m4",
+   "b": "m6",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e85",
+   "a": "m3",
+   "b": "m6",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e86",
+   "a": "m6",
+   "b": "m8",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e87",
+   "a": "m0",
+   "b": "m7",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e88",
+   "a": "mq1",
+   "b": "m7",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e89",
+   "a": "m2",
+   "b": "mq1",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e90",
+   "a": "m4",
+   "b": "mq1",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e91",
+   "a": "pq1",
+   "b": "m8",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e92",
+   "a": "c1",
+   "b": "m3",
+   "label": "",
+   "layer": "L_look",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e93",
+   "a": "s1",
+   "b": "s2",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e94",
+   "a": "s2",
+   "b": "s4",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e95",
+   "a": "s0",
+   "b": "s5",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e96",
+   "a": "s2",
+   "b": "s5",
+   "label": "",
+   "layer": "L_fork"
+  },
+  {
+   "id": "e97",
+   "a": "s5",
+   "b": "s6",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e98",
+   "a": "s3",
+   "b": "s7",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e99",
+   "a": "s3",
+   "b": "r2",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e100",
+   "a": "s5",
+   "b": "h5",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e101",
+   "a": "s6",
+   "b": "h7",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e102",
+   "a": "s7",
+   "b": "r3",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e103",
+   "a": "s7",
+   "b": "b11",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e104",
+   "a": "bq1",
+   "b": "b0",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e105",
+   "a": "b0",
+   "b": "b1",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e106",
+   "a": "b1",
+   "b": "b2",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e107",
+   "a": "b2",
+   "b": "b3",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e108",
+   "a": "b3",
+   "b": "b4",
+   "label": "",
+   "layer": "L_fork"
+  },
+  {
+   "id": "e109",
+   "a": "b2",
+   "b": "p7",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e110",
+   "a": "b5",
+   "b": "p9",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e111",
+   "a": "b3",
+   "b": "b6",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e112",
+   "a": "b6",
+   "b": "b9",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e113",
+   "a": "b2",
+   "b": "b8",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e114",
+   "a": "b8",
+   "b": "b7",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e115",
+   "a": "b3",
+   "b": "b7",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e116",
+   "a": "b3",
+   "b": "b10",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e117",
+   "a": "b10",
+   "b": "b12",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e118",
+   "a": "b10",
+   "b": "p16",
+   "label": "",
+   "layer": "L_trig",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e119",
+   "a": "b9",
+   "b": "b11",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e120",
+   "a": "h7",
+   "b": "b11",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e121",
+   "a": "b11",
+   "b": "i3",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e122",
+   "a": "b6",
+   "b": "b13",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2,
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e123",
+   "a": "b0",
+   "b": "h1",
+   "label": "",
+   "layer": "L_fork"
+  },
+  {
+   "id": "e124",
+   "a": "h1",
+   "b": "h3",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e125",
+   "a": "h2",
+   "b": "h6",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e126",
+   "a": "hq1",
+   "b": "h4",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e127",
+   "a": "h5",
+   "b": "h7",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e128",
+   "a": "h6",
+   "b": "h9",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e129",
+   "a": "h2",
+   "b": "h3",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e130",
+   "a": "h4",
+   "b": "h6",
+   "label": "",
+   "layer": "L_merge",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e131",
+   "a": "k3",
+   "b": "h8",
+   "label": "",
+   "layer": "L_trig",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e132",
+   "a": "c1",
+   "b": "c2",
+   "label": "",
+   "layer": "L_look"
+  },
+  {
+   "id": "e133",
+   "a": "c1",
+   "b": "c3",
+   "label": "",
+   "layer": "L_look"
+  },
+  {
+   "id": "e134",
+   "a": "c4",
+   "b": "c3",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e135",
+   "a": "p7",
+   "b": "c2",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e136",
+   "a": "c1",
+   "b": "p11",
+   "label": "",
+   "layer": "L_look"
+  },
+  {
+   "id": "e137",
+   "a": "m3",
+   "b": "c5",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e138",
+   "a": "i1",
+   "b": "i2",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e139",
+   "a": "iq1",
+   "b": "i3",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e140",
+   "a": "i1",
+   "b": "i3",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e141",
+   "a": "i3",
+   "b": "i4",
+   "label": "",
+   "layer": "L_fork"
+  },
+  {
+   "id": "e142",
+   "a": "i3",
+   "b": "i5",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e143",
+   "a": "iq2",
+   "b": "i5",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e144",
+   "a": "k3",
+   "b": "i5",
+   "label": "",
+   "layer": "L_merge"
+  },
+  {
+   "id": "e145",
+   "a": "i2",
+   "b": "i6",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e146",
+   "a": "i2",
+   "b": "i5",
+   "label": "",
+   "layer": "L_merge",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e147",
+   "a": "i6",
+   "b": "i7",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e148",
+   "a": "iq3",
+   "b": "i8",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e149",
+   "a": "i8",
+   "b": "i9",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e150",
+   "a": "h9",
+   "b": "i9",
+   "label": "",
+   "layer": "L_feed",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e151",
+   "a": "i9",
+   "b": "i9b",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e152",
+   "a": "r7",
+   "b": "i9b",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e153",
+   "a": "iq4",
+   "b": "i10",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e154",
+   "a": "p15",
+   "b": "i10",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e155",
+   "a": "k7",
+   "b": "i6",
+   "label": "",
+   "layer": "L_look"
+  },
+  {
+   "id": "e156",
+   "a": "kq1",
+   "b": "k1",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e157",
+   "a": "k1",
+   "b": "k2",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e158",
+   "a": "k2",
+   "b": "k3",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e159",
+   "a": "k3",
+   "b": "k4",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e160",
+   "a": "k4",
+   "b": "k5",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e161",
+   "a": "k5",
+   "b": "k6",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e162",
+   "a": "k3",
+   "b": "k7",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e163",
+   "a": "k5",
+   "b": "k8",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e164",
+   "a": "i10",
+   "b": "k9",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e165",
+   "a": "k8",
+   "b": "k9",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2,
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e166",
+   "a": "r0",
+   "b": "r1",
+   "label": "",
+   "layer": "L_merge"
+  },
+  {
+   "id": "e167",
+   "a": "r1",
+   "b": "r2",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e168",
+   "a": "r1",
+   "b": "r8",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e169",
+   "a": "s6",
+   "b": "r8",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e170",
+   "a": "k7",
+   "b": "r8",
+   "label": "",
+   "layer": "L_look"
+  },
+  {
+   "id": "e171",
+   "a": "r4",
+   "b": "r5",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e172",
+   "a": "r5",
+   "b": "r6",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e173",
+   "a": "o10",
+   "b": "o11",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e174",
+   "a": "o5",
+   "b": "o12",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e175",
+   "a": "o12",
+   "b": "i13",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e176",
+   "a": "p22",
+   "b": "p23",
+   "label": "",
+   "layer": "L_look"
+  },
+  {
+   "id": "e177",
+   "a": "p23",
+   "b": "p24",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2,
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e178",
+   "a": "n1",
+   "b": "p25",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e179",
+   "a": "p25",
+   "b": "p26",
+   "label": "",
+   "layer": "L_trig",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e180",
+   "a": "p26",
+   "b": "p27",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e181",
+   "a": "p19",
+   "b": "p26",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e182",
+   "a": "p27",
+   "b": "w11",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e183",
+   "a": "w10",
+   "b": "w11",
+   "label": "",
+   "layer": "L_merge",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e184",
+   "a": "p27",
+   "b": "pq2",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e185",
+   "a": "s2",
+   "b": "s8",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e186",
+   "a": "i17",
+   "b": "s8",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e187",
+   "a": "s2",
+   "b": "s9",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e188",
+   "a": "m9",
+   "b": "i18",
+   "label": "",
+   "layer": "L_feed",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e189",
+   "a": "i4",
+   "b": "m9",
+   "label": "",
+   "layer": "L_meth",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e190",
+   "a": "c1",
+   "b": "c6",
+   "label": "",
+   "layer": "L_look"
+  },
+  {
+   "id": "e191",
+   "a": "c6",
+   "b": "a6",
+   "label": "",
+   "layer": "L_look",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e192",
+   "a": "i3",
+   "b": "c8",
+   "label": "",
+   "layer": "L_look"
+  },
+  {
+   "id": "e193",
+   "a": "c4",
+   "b": "c7",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e194",
+   "a": "c7",
+   "b": "v6",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e195",
+   "a": "h8",
+   "b": "h10",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e196",
+   "a": "i8",
+   "b": "h11",
+   "label": "",
+   "layer": "L_feed",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e197",
+   "a": "f16",
+   "b": "h11",
+   "label": "",
+   "layer": "L_merge",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e198",
+   "a": "i11",
+   "b": "i16",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e199",
+   "a": "i7",
+   "b": "i12",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e200",
+   "a": "i12",
+   "b": "i13",
+   "label": "",
+   "layer": "L_trig",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e201",
+   "a": "i13",
+   "b": "i15",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e202",
+   "a": "i6",
+   "b": "i14",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e203",
+   "a": "k2",
+   "b": "i17",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e204",
+   "a": "k1",
+   "b": "k10",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e205",
+   "a": "k10",
+   "b": "f1",
+   "label": "",
+   "layer": "L_merge"
+  },
+  {
+   "id": "e206",
+   "a": "r1",
+   "b": "r9",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e207",
+   "a": "r10",
+   "b": "r11",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e208",
+   "a": "r11",
+   "b": "r12",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e209",
+   "a": "r10",
+   "b": "r14",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e210",
+   "a": "r12",
+   "b": "r14",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e211",
+   "a": "r13",
+   "b": "r14",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e212",
+   "a": "r7",
+   "b": "r10",
+   "label": "",
+   "layer": "L_feed",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e213",
+   "a": "r0",
+   "b": "r21",
+   "label": "",
+   "layer": "L_meth",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e214",
+   "a": "o10",
+   "b": "r15",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e215",
+   "a": "r15",
+   "b": "r19",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e216",
+   "a": "r9",
+   "b": "r18",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e217",
+   "a": "r11",
+   "b": "r18",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e218",
+   "a": "r1",
+   "b": "r18",
+   "label": "",
+   "layer": "L_merge"
+  },
+  {
+   "id": "e219",
+   "a": "r20",
+   "b": "r18",
+   "label": "",
+   "layer": "L_merge"
+  },
+  {
+   "id": "e220",
+   "a": "r18",
+   "b": "r19",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e221",
+   "a": "n7",
+   "b": "r19",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e222",
+   "a": "r16",
+   "b": "v5",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e223",
+   "a": "r17",
+   "b": "a15",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e224",
+   "a": "r10",
+   "b": "v4",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e225",
+   "a": "i9",
+   "b": "f1",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e226",
+   "a": "f1",
+   "b": "f2",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e227",
+   "a": "f2",
+   "b": "f3",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e228",
+   "a": "fq1",
+   "b": "f3",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e229",
+   "a": "p0",
+   "b": "f3",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e230",
+   "a": "f3",
+   "b": "f4",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e231",
+   "a": "f4",
+   "b": "f6",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e232",
+   "a": "f6",
+   "b": "f7",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e233",
+   "a": "v1",
+   "b": "f5",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e234",
+   "a": "f1",
+   "b": "f8",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2,
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e235",
+   "a": "f8",
+   "b": "v6",
+   "label": "",
+   "layer": "L_feed",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e236",
+   "a": "f1",
+   "b": "f9",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e237",
+   "a": "a0",
+   "b": "f9",
+   "label": "",
+   "layer": "L_look"
+  },
+  {
+   "id": "e238",
+   "a": "f10",
+   "b": "f13",
+   "label": "",
+   "layer": "L_merge"
+  },
+  {
+   "id": "e239",
+   "a": "i8",
+   "b": "f13",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e240",
+   "a": "f10",
+   "b": "f12",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e241",
+   "a": "f11",
+   "b": "f12",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e242",
+   "a": "f7",
+   "b": "f12",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e243",
+   "a": "m3",
+   "b": "f14",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e244",
+   "a": "f14",
+   "b": "f15",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e245",
+   "a": "f4",
+   "b": "f15",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e246",
+   "a": "f1",
+   "b": "f16",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e247",
+   "a": "f6",
+   "b": "fq2",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e248",
+   "a": "fq2",
+   "b": "p27",
+   "label": "",
+   "layer": "L_feed",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e249",
+   "a": "aq1",
+   "b": "a1",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e250",
+   "a": "a0",
+   "b": "a1",
+   "label": "",
+   "layer": "L_look"
+  },
+  {
+   "id": "e251",
+   "a": "a1",
+   "b": "a2",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e252",
+   "a": "i6",
+   "b": "a2",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e253",
+   "a": "a2",
+   "b": "a3",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e254",
+   "a": "a3",
+   "b": "a4",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e255",
+   "a": "a4",
+   "b": "a5",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e256",
+   "a": "a0",
+   "b": "a6",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e257",
+   "a": "a4",
+   "b": "a7",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e258",
+   "a": "a6",
+   "b": "a8",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e259",
+   "a": "a7",
+   "b": "a9",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e260",
+   "a": "a8",
+   "b": "a9",
+   "label": "",
+   "layer": "L_look"
+  },
+  {
+   "id": "e261",
+   "a": "a9",
+   "b": "a10",
+   "label": "",
+   "layer": "L_fork"
+  },
+  {
+   "id": "e262",
+   "a": "a2",
+   "b": "a11",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e263",
+   "a": "a11",
+   "b": "a12",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e264",
+   "a": "l5",
+   "b": "a13",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e265",
+   "a": "a12",
+   "b": "a13",
+   "label": "",
+   "layer": "L_merge"
+  },
+  {
+   "id": "e266",
+   "a": "a13",
+   "b": "a14",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e267",
+   "a": "a14",
+   "b": "a15",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e268",
+   "a": "a15",
+   "b": "a16",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e269",
+   "a": "a7",
+   "b": "a16",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e270",
+   "a": "a2",
+   "b": "a17",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e271",
+   "a": "a17",
+   "b": "n5",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e272",
+   "a": "l0",
+   "b": "a4",
+   "label": "",
+   "layer": "L_feed",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e273",
+   "a": "o9",
+   "b": "nq1",
+   "label": "",
+   "layer": "L_trig",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e274",
+   "a": "nq1",
+   "b": "n1",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e275",
+   "a": "n1",
+   "b": "n2",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e276",
+   "a": "a7",
+   "b": "n2",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e277",
+   "a": "n2",
+   "b": "n4",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e278",
+   "a": "o10",
+   "b": "n3",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e279",
+   "a": "n3",
+   "b": "n5",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2,
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e280",
+   "a": "n4",
+   "b": "n5",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e281",
+   "a": "n5",
+   "b": "n6",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e282",
+   "a": "n6",
+   "b": "n7",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e283",
+   "a": "n5",
+   "b": "n8",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e284",
+   "a": "a14",
+   "b": "n8",
+   "label": "",
+   "layer": "L_merge"
+  },
+  {
+   "id": "e285",
+   "a": "a10",
+   "b": "n7",
+   "label": "",
+   "layer": "L_feed"
+  },
+  {
+   "id": "e286",
+   "a": "n3",
+   "b": "nq2",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e287",
+   "a": "nq2",
+   "b": "n5",
+   "label": "",
+   "layer": "L_trig",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e288",
+   "a": "i11",
+   "b": "n7",
+   "label": "",
+   "layer": "L_meth",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e289",
+   "a": "v1",
+   "b": "v2",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e290",
+   "a": "v1",
+   "b": "vq1",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e291",
+   "a": "vq1",
+   "b": "v3",
+   "label": "",
+   "layer": "L_trig",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e292",
+   "a": "v1",
+   "b": "v3",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e293",
+   "a": "v3",
+   "b": "v4",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e294",
+   "a": "v4",
+   "b": "v5",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e295",
+   "a": "v5",
+   "b": "v6",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e296",
+   "a": "v2",
+   "b": "l6",
+   "label": "",
+   "layer": "L_meth",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e297",
+   "a": "lq1",
+   "b": "l1",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e298",
+   "a": "k3",
+   "b": "l1",
+   "label": "",
+   "layer": "L_meth",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e299",
+   "a": "l0",
+   "b": "l1",
+   "label": "",
+   "layer": "L_feed",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  },
+  {
+   "id": "e300",
+   "a": "l1",
+   "b": "l2",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e301",
+   "a": "l2",
+   "b": "l3",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e302",
+   "a": "n5",
+   "b": "l3",
+   "label": "",
+   "layer": "L_meth"
+  },
+  {
+   "id": "e303",
+   "a": "l3",
+   "b": "l4",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e304",
+   "a": "l4",
+   "b": "l5",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e305",
+   "a": "l1",
+   "b": "l6",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e306",
+   "a": "l6",
+   "b": "l7",
+   "label": "",
+   "style": {
+    "stroke": "#dfe9ee",
+    "width": 2
+   }
+  },
+  {
+   "id": "e307",
+   "a": "l6",
+   "b": "lq2",
+   "label": "",
+   "layer": "L_trig"
+  },
+  {
+   "id": "e308",
+   "a": "l7",
+   "b": "r18",
+   "label": "",
+   "layer": "L_feed",
+   "style": {
+    "dash": "6 5",
+    "opacity": ".85"
+   }
+  }
+ ],
+ "layers": [
+  {
+   "id": "L_fork",
+   "name": "Fork — branches off",
+   "color": "#b4a7e6",
+   "on": true
+  },
+  {
+   "id": "L_merge",
+   "name": "Merge / absorbed into",
+   "color": "#e4877d",
+   "on": true
+  },
+  {
+   "id": "L_trig",
+   "name": "Triggered — need surfaced",
+   "color": "#e3be7b",
+   "on": true
+  },
+  {
+   "id": "L_feed",
+   "name": "Feeds — data or tech reused",
+   "color": "#6fa8dc",
+   "on": true
+  },
+  {
+   "id": "L_meth",
+   "name": "Method carried over",
+   "color": "#8bcca1",
+   "on": true
+  },
+  {
+   "id": "L_look",
+   "name": "Look carried over",
+   "color": "#d79ad0",
+   "on": true
+  }
+ ],
+ "theme": {
+  "name": "melyviz",
+  "L": 7.5
+ },
+ "wire": "curve",
+ "showWiki": false,
+ "meta": {
+  "projekt": "VRG idea timeline",
+  "datum": "2026-12-19",
+  "verzio": "v2"
+ },
+ "view": {
+  "x": 0,
+  "y": 0,
+  "k": 0.3
+ }
+}
