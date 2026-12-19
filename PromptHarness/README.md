@@ -185,3 +185,8 @@ After changing `szotar.json` or renaming a switch in `catalog.js`: `node PromptH
 Tests: `node --test PromptHarness/test/engine.test.js PromptHarness/test/path.test.js PromptHarness/test/instruments.test.js
 PromptHarness/test/szotar.test.js`, and `Dashboard/test/wp-64.test.js` /
 `wp-68.test.js` for the Asztal side.
+
+**Standalone Szótár.** `node PromptHarness/szotar/standalone.js` builds `PromptHarness/szotar/dist/szotar.html`: one file
+(about 120 KB) that opens from `file://` with no server. Tabs: Szócikkek (search and family chips, the same renderer as
+szotar.html), Kezdő útmutató and Miért működnek (SZOTAR.md's two chapters); a switch name in a chapter jumps to its entry.
+The output is not committed; rebuild after szotar.json or SZOTAR.md changes. Test: `PromptHarness/test/szotar-standalone.test.js`.
