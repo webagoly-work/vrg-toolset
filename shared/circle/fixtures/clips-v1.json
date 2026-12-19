@@ -1,0 +1,10 @@
+{
+  "format": "vrg-circle-clips",
+  "version": 1,
+  "platform": "desktop",
+  "at": "2026-12-05T10:00:00.000Z",
+  "clips": [
+    { "id": "cfx2", "at": "2026-12-05T09:30:00.000Z", "platform": "mobile", "source": "photo", "mode": "text", "text": "MT 3x2,5 mm2\nNYM-J 5x6", "conf": 88, "engine": "mlkit-latin", "w": 640, "h": 180 },
+    { "id": "cfx1", "at": "2026-12-05T09:00:00.000Z", "platform": "desktop", "source": "screen", "mode": "search", "text": "Schneider Resi9 kismegszakító", "conf": 91, "engine": "tesseract-js", "label": "Gyártói oldal" }
+  ]
+}

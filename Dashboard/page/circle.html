@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<!-- circle.html — Kör, the VRG Asztal's Circle to Search / Circle to Text overlay (lib/circle.js, circle-preload.js, docs/circle/CIRCLE.md).
+     The frozen screen (or a photo) fills the window; a stroke circles, underlines or taps; the circled part is masked, read by the
+     offline OCR, copied to the clipboard and kept as a clip. The page only talks through window.circle. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob:; connect-src 'none'">
+<title>Kör</title>
+<link rel="stylesheet" href="../../shared/melyviz.css">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #000; cursor: crosshair; user-select: none; font-family: var(--mv-sans, system-ui, sans-serif); }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  #hint { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); padding: 8px 16px; border-radius: 20px; z-index: 3;
+    background: rgba(8, 20, 28, .82); color: var(--mv-text, #dfeef3); font-size: 14px; border: 1px solid var(--mv-accent, #93d3e6); box-shadow: 0 0 18px rgba(147, 211, 230, .35); }
+  #hint b { color: var(--mv-accent, #93d3e6); font-weight: 600; }
+  #hint button { margin-left: 10px; }
+  #card { position: fixed; z-index: 4; width: min(520px, 92vw); display: none; cursor: default; user-select: text;
+    background: var(--mv-panel-solid, #0c1a22); color: var(--mv-text, #dfeef3); border: 1px solid var(--mv-line-strong, #2f5566);
+    border-radius: 12px; padding: 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, .6); }
+  #card .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  #card textarea { width: 100%; box-sizing: border-box; min-height: 90px; max-height: 40vh; resize: vertical; background: #06121a; color: inherit;
+    border: 1px solid var(--mv-line, #1d3a47); border-radius: 8px; padding: 8px; font: 14px/1.4 var(--mv-mono, ui-monospace, monospace); }
+  #card .meta { font-size: 12px; color: var(--mv-dim, #8fb0bd); }
+  #card .meta.ok { color: var(--mv-ok, #7fdc9a); } #card .meta.warn { color: var(--mv-warn, #f0c36a); }
+  button, select { font: inherit; font-size: 13px; color: var(--mv-text, #dfeef3); background: var(--mv-raised, #13303d); border: 1px solid var(--mv-line-strong, #2f5566);
+    border-radius: 7px; padding: 6px 10px; cursor: pointer; }
+  button.primary { background: var(--mv-accent, #93d3e6); color: #04222c; border-color: var(--mv-accent, #93d3e6); font-weight: 600; }
+  button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--mv-accent, #93d3e6); outline-offset: 1px; }
+  .spacer { flex: 1; }
+  #busy { display: none; } #busy.on { display: inline; }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<canvas id="ink"></canvas>
+<div id="hint" role="status"><b>Kör</b> · karikázd be, húzd alá vagy koppints rá · <b>Esc</b>: kilépés<button id="hintPhoto" type="button">Fotó…</button></div>
+<div id="card" role="dialog" aria-label="Bekarikázott szöveg">
+  <div class="meta" id="meta" aria-live="polite"></div>
+  <textarea id="txt" spellcheck="false" aria-label="A felismert szöveg (szerkeszthető)"></textarea>
+  <div class="row">
+    <button id="bCopy" class="primary" type="button">Másolás</button>
+    <button id="bSearch" type="button">Keresés</button>
+    <select id="eng" aria-label="Keresőmotor"></select>
+    <button id="bLens" type="button" title="A bekarikázott kép a vágólapra kerül, és megnyílik a Google Lens">Képkeresés</button>
+    <span class="spacer"></span>
+    <button id="bSave" type="button">Mentés</button>
+    <button id="bExport" type="button" title="Az összes klip exportja (vrg-circle-clips v1), a Data Vault circle-text bővítménye beolvassa">Export → Data Vault</button>
+    <button id="bAgain" type="button">Újra</button>
+    <button id="bClose" type="button" aria-label="Bezárás">✕</button>
+  </div>
+</div>
+<script src="../../shared/circle/circle-core.js"></script>
+<script src="circle.js"></script>
+</body>
+</html>

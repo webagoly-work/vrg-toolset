@@ -1,6 +1,7 @@
 {
   "palette": "Ctrl+Shift+P",
   "quick": "Control+Alt+K",
+  "circle": "Control+Alt+C",
   "closeTab": "Ctrl+W",
   "split": "Ctrl+\\",
   "splitStacked": "Ctrl+Shift+\\",
