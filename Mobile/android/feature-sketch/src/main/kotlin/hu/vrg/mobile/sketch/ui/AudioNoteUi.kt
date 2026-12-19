@@ -6,7 +6,7 @@ import android.content.pm.PackageManager
 import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.os.Build
-import android.speech.SpeechRecognizer
+import hu.vrg.mobile.kit.ui.Dictation
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -45,8 +45,9 @@ import java.io.File
 // "⏺ Hangjegyzet": a short recording (MediaRecorder, AAC .m4a, at most 3 minutes) kept as a capture of kind audio
 // (sketch-core AudioNotes.kt), played back here, exported with the package, listed on the Desktop page.
 
-/** Whether the phone has a speech recogniser (the manifest's <queries> lets Android 11+ answer truthfully). */
-internal fun hasRecognizer(ctx: Context): Boolean = try { SpeechRecognizer.isRecognitionAvailable(ctx) } catch (e: Exception) { false }
+/** Whether the shared dictation (kit, WP M79) has anything to dictate with: a recognition service, the on-device recogniser
+ *  or a voice window (the kit manifest's <queries> lets Android 11+ answer truthfully). */
+internal fun hasRecognizer(ctx: Context): Boolean = try { Dictation.available(ctx) } catch (e: Exception) { false }
 
 private fun newRecorder(ctx: Context): MediaRecorder =
     if (Build.VERSION.SDK_INT >= 31) MediaRecorder(ctx) else @Suppress("DEPRECATION") MediaRecorder()

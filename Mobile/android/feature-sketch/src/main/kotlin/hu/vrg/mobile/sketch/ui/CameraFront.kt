@@ -5,7 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas as ACanvas
 import android.graphics.Paint
 import android.graphics.Path as APath
-import android.speech.RecognizerIntent
+import hu.vrg.mobile.kit.ui.rememberDictation
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -218,10 +218,7 @@ internal fun CaptureViewer(st: EditorState, id: String, close: () -> Unit) {
     var textAt by remember { mutableStateOf<Pt?>(null) }
     var note by remember(c.note) { mutableStateOf(c.note) }
     LaunchedEffect(note) { kotlinx.coroutines.delay(600); if (note != st.sketch.capture(id)?.note) st.editCapture(id) { it.copy(note = note) } }
-    val dictate = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-        val said = r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-        if (!said.isNullOrBlank()) note = if (note.isBlank()) said else "$note $said"
-    }
+    val dictate = rememberDictation("Mi látszik a képen?", feature = "sketch") { said -> note = if (note.isBlank()) said else "$note $said" }
     Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.fillMaxSize().background(Melyviz.abyss).verticalScroll(rememberScrollState()).padding(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -296,7 +293,7 @@ internal fun CaptureViewer(st: EditorState, id: String, close: () -> Unit) {
             Field(note, { note = it }, "Felirat, megjegyzés", lines = 2)
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (feat("jegyzet.dictation")) Text("🎤 Diktálás", style = Melyviz.label.copy(color = Melyviz.current), modifier = Modifier.clickable {
-                    try { dictate.launch(dictationIntent("Mi látszik a képen?")) } catch (e: ActivityNotFoundException) { st.note = NO_RECOGNIZER }
+                    if (!dictate()) st.note = NO_RECOGNIZER
                 }.padding(vertical = 8.dp))
                 if (c.lat != null && c.lon != null) Text("⌖ %.5f, %.5f".format(c.lat, c.lon), style = Melyviz.readout, modifier = Modifier.padding(vertical = 8.dp))
                 Spacer(Modifier.weight(1f))

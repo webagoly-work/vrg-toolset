@@ -1,10 +1,6 @@
 package hu.vrg.mobile.sketch.ui
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.speech.RecognizerIntent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import hu.vrg.mobile.kit.ui.rememberDictation
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -150,10 +146,6 @@ internal fun ChipPill(c: KChip, on: Boolean, onClick: () -> Unit) {
 /** F4: no speech recogniser on the phone (no Google app, a de-Googled ROM): the keyboard's own mic still dictates. */
 internal const val NO_RECOGNIZER = "Nincs beszédfelismerő a telefonon: a billentyűzet 🎤 gombjával diktálhatsz a mezőbe."
 
-internal fun dictationIntent(prompt: String) = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-    .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hu-HU")
-    .putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
 
 /**
  * The quick note: text or dictation, the catalog's chips instead of typing, ⚑ Tisztázandó, and the room in focus.
@@ -173,9 +165,9 @@ internal fun QuickNote(st: EditorState) {
     var noRecognizer by remember { mutableStateOf(!hasRecognizer(ctx)) }
     var recording by remember { mutableStateOf(false) }
     LaunchedEffect(text) { delay(700); st.setDraft(text) }
-    val dictate = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-        val said = r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-        if (!said.isNullOrBlank()) { text = if (text.isBlank()) said else "$text $said"; voice = true }
+    // WP M79: the shared dictation; when every engine fails, the sound note (F5) is offered as before
+    val dictate = rememberDictation("Mondd a jegyzetet", feature = "sketch", onGiveUp = { noRecognizer = true }) { said ->
+        text = if (text.isBlank()) said else "$text $said"; voice = true
     }
     val close = { st.setDraft(text); st.noteOpen = false }
     AlertDialog(
@@ -187,7 +179,7 @@ internal fun QuickNote(st: EditorState) {
                 // UI audit 4.5: wraps (a Row squeezed ⚐ Tisztázandó to 0 dp at font 1.5 when ⏺ Hangjegyzet shows)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     if (feat("jegyzet.dictation")) Text("🎤 Diktálás", style = Melyviz.label.copy(color = Melyviz.current), modifier = Modifier.clickable {
-                        try { dictate.launch(dictationIntent("Mondd a jegyzetet")) } catch (e: ActivityNotFoundException) { st.note = NO_RECOGNIZER; noRecognizer = true }
+                        if (!dictate()) { st.note = NO_RECOGNIZER; noRecognizer = true }
                     }.padding(vertical = 6.dp))
                     if (noRecognizer && audioOn) Text("⏺ Hangjegyzet", style = Melyviz.label.copy(color = Color(0xFFD64545)),
                         modifier = Modifier.clickable { recording = true }.padding(vertical = 6.dp))

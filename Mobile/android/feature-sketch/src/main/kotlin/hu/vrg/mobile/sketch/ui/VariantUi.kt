@@ -4,7 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.speech.RecognizerIntent
+import hu.vrg.mobile.kit.ui.rememberDictation
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -85,10 +85,7 @@ internal fun VariantRequestDialog(st: EditorState, inlineNote: Boolean = false, 
     var premise by remember { mutableStateOf("") }
     var topics by remember { mutableStateOf(st.sketch.scope.filterValues { it > 0 }.keys.toList()) }
     var photos by remember { mutableStateOf(listOf<String>()) }
-    val dictate = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-        val said = r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-        if (!said.isNullOrBlank()) premise = if (premise.isBlank()) said else "$premise $said"
-    }
+    val dictate = rememberDictation("Mondd el a munkát", feature = "sketch") { said -> premise = if (premise.isBlank()) said else "$premise $said" }
     AlertDialog(
         onDismissRequest = close, containerColor = Melyviz.raised,
         title = { Text("◐ Új variáns kérése", style = Melyviz.label) },
@@ -97,7 +94,7 @@ internal fun VariantRequestDialog(st: EditorState, inlineNote: Boolean = false, 
                 Text("Egy-három mondat a munkáról: mi a feladat, milyen a hely, mire figyelj. Az ügynök ebből tervez, és visszakérdez.", style = Melyviz.small)
                 Field(premise, { premise = it }, "A munka lényege", lines = 3)
                 if (feat("jegyzet.dictation")) Text("🎤 Diktálás", style = Melyviz.label.copy(color = Melyviz.current), modifier = Modifier.clickable {
-                    try { dictate.launch(dictationIntent("Mondd el a munkát")) } catch (e: ActivityNotFoundException) { st.note = NO_RECOGNIZER }
+                    if (!dictate()) st.note = NO_RECOGNIZER
                 }.padding(vertical = 4.dp))
                 Text("Kulcsszavak", style = Melyviz.small.copy(color = Melyviz.faint), modifier = Modifier.padding(top = 6.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

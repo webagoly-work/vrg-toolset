@@ -2,7 +2,6 @@ package hu.vrg.mobile.notes
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.speech.RecognizerIntent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -140,7 +139,7 @@ private fun NoteList(host: FeatureHost, onOpen: (String) -> Unit, onSettings: ()
     LaunchedEffect(pre) {
         pre?.let { (t, from) -> quick = if (quick.isBlank()) t else "$quick\n$t"; quickFrom = from; NotesFeature.draft.value = null }
     }
-    val dictate = rememberDictation { said -> quick = if (quick.isBlank()) said else "$quick $said" }
+    val dictate = rememberDictation(feature = "notes") { said -> quick = if (quick.isBlank()) said else "$quick $said" }
 
     val shown = remember(all, filter) { Notebook.list(all, filter) }
     val waiting = all.count { it.dirty }
@@ -316,7 +315,7 @@ private fun NoteEditor(host: FeatureHost, id: String, onBack: () -> Unit) {
     var book by remember(id) { mutableStateOf(n.book ?: "") }
     val now = { System.currentTimeMillis() }
     fun commit(t: String = title, b: String = body) { title = t; body = b; Notes.change { Notebook.edit(it, id, t, b, now()) } }
-    val dictate = rememberDictation { said -> commit(b = if (body.isBlank()) said else body.trimEnd() + " " + said) }
+    val dictate = rememberDictation(feature = "notes") { said -> commit(b = if (body.isBlank()) said else body.trimEnd() + " " + said) }
     val src = n.origin?.let { Notes.kit.origin(it.app) }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
