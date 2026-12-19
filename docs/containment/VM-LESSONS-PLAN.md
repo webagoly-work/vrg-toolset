@@ -17,7 +17,7 @@ in [`VM-LESSONS-RESEARCH.md`](VM-LESSONS-RESEARCH.md); this file decides. **Noth
 | 7 | Teaching format: predict first, mistake of the day | **build the Kisokos part; ask for the rest** | one optional field each in the lesson card; the session-report rule is a house-rule change | 2 WPs |
 
 Order: **L1 → C1 → C2 → B1 → C3 → B2 → S1 → S2 → K1**, then the gated lines (closed room, Proxmox) when their gates
-open, and K2 only if the Founder makes it a rule. "Snapshot is not a backup" needs nothing: BACKUP 6 (off-site,
+open. K2 is a trial in the Tower snapshot only (Q8, answered 2026-12-19). "Snapshot is not a backup" needs nothing: BACKUP 6 (off-site,
 2026-12-01) already is the backup on another disk.
 
 **Standing rules for every WP** (from `CLAUDE.md` and the kit's README): `contain-lib.ps1` stays Windows PowerShell 5.1,
@@ -152,8 +152,8 @@ file; it reuses `Vezerlomezo/lib/worklines.js`'s parser rather than writing a se
   lives in one place.
 - **S2 · Wire it in.** A START entry (key per Q5) that runs it and pauses; a catalog entry (`type: utility`,
   `level: dev`, parent per Q5, `launch.act` to the START act); the START2 pin; `node tools/check-start.js`,
-  `node tools/check-catalog.js`, `node tools/build-hub.js`. Optionally (Q7) a line in GO MAIN's end-of-session routine:
-  "run the sweep, read it, decide".
+  `node tools/check-catalog.js`, `node tools/build-hub.js`. The sweep stays on demand (Q7): GO MAIN's routine is not
+  changed.
 
 **Tests (throwaway only).** `sweep.test.js` builds a temp git repo with two worktrees (one merged, one not), a fake
 registry with one port that listens (a test server on a random port) and one that doesn't, and a fake kit folder with
@@ -239,7 +239,8 @@ told in the lesson's three steps. Files: `tankonyv.md` (the format), `Kisokos/ki
 predict on voltage drop, a mistake on RCD type), the Kisokos tests. Existing cards stay valid (both fields optional).
 **START / catalog:** none.
 
-**K2 · "Hiba a napból" in session reports (Founder's call, Q8).** A three-line section *mit láttam / mit jelentett /
+**K2 · "Hiba a napból" in the Tower snapshot (trial, Q8 answered 2026-12-19).** *Decided: a trial in the Tower
+snapshot only; the rest of this paragraph is the original question.* A three-line section *mit láttam / mit jelentett /
 mit tettem* for real errors met during a session. Candidate homes: Clementine's ledger line, the night `PROGRESS.md`,
 the Tower snapshot, GO MAIN's end-of-session routine. It is a house-rule change, so it waits for the Founder; if yes,
 one place first (the Tower snapshot) and the others only if it proves useful.
@@ -257,7 +258,27 @@ one place first (the Tower snapshot) and the others only if it proves useful.
 
 This research and plan change none of them; `check-start.js` and `check-catalog.js` were run after writing it.
 
-## 9. Questions for the Founder
+## 9. Questions for the Founder — answered 2026-12-19
+
+The Founder: "go with the recommended answers for all nine". The plan marked a recommendation only for Q1 and Q2; for
+Q3–Q9 the coordinating session chose the cautious default that matches this plan's own verdicts. Relayed to this
+session on 2026-12-19.
+
+1. **Q1 · Inbox copies → (a) report only**, for the first version. C2/C3 list the copies; nothing deletes them.
+2. **Q2 · RAM rule → keep it, say it out loud.** B1/B2 print the reason whenever the running RAM differs from the
+   profile (e.g. the `agent` profile's 8192 MB becomes 8125 MB on a 16 GB host today, in silence).
+3. **Q3 · Closed room → no task needs it now; stays "later", no `pktmon`.** §2 is unchanged and not scheduled.
+4. **Q4 · Proxmox → stays "later".** No session reads `C:\VRG-lan\laptops`; the inventories wait until the Founder
+   gives the numbers. (b) and the LAN-link form are deferred with it. §6 is unchanged and not scheduled.
+5. **Q5 · The sweep's place → a dev item next to the server list in START**, catalog parent = the dev root that holds
+   the servers. Not in the BACKUP menu. (S2.)
+6. **Q6 · Sweep reach → this repo's worktrees only**, for now. (S1.)
+7. **Q7 · Sweep in the routine → on demand only**; GO MAIN's routine is not changed. (S2 drops the optional line.)
+8. **Q8 · Mistake of the day → yes, as a trial in the Tower snapshot only**; not a house rule elsewhere. K2 becomes:
+   one optional section *Hiba a napból (mit láttam / mit jelentett / mit tettem)* in the Tower snapshot's form.
+9. **Q9 · Order → as planned:** L1 → C1–C3 → B1–B2 → S1–S2 → K1, then K2 (the Tower trial).
+
+### The original questions
 
 1. **Q1 · Inbox copies.** Every dropped file stays as a copy in `Containment\exchange\inbox\<stamp>\`. After a watched
    run, should the kit (a) only report them (recommended for the first version), (b) offer to delete that run's copy
