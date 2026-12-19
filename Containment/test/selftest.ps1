@@ -37,7 +37,8 @@ Check ((Join-Args @('a', 'b c', 'd"e')) -eq 'a "b c" "d\"e"') 'Join-Args quotes 
 Check ((Join-Args @('C:\with space\')) -eq '"C:\with space\\"') 'Join-Args doubles a trailing backslash'
 
 Write-Host 'Windows Sandbox config, every profile'
-$weird = Join-Path $tmp 'R&D <x> folder'
+# '&' and a comma are legal in a Windows folder name; '<' and '>' are not, so the XML check below uses a path string only.
+$weird = Join-Path $tmp 'R&D, folder'
 New-Item -ItemType Directory -Path $weird -Force | Out-Null
 $file = Join-Path $weird 'client offer.docx'; Write-TextFile $file 'x'
 foreach ($p in @($cfg.profiles)) {
@@ -62,8 +63,9 @@ foreach ($p in @($cfg.profiles)) {
     if (Get-Flag $p 'outbox' $true) { Check ($out.Count -eq 1 -and $out[0].ReadOnly -eq 'false') ($p.id + ': outbox writable') }
 }
 $q = Get-Box 'quarantine'
-$x2 = [xml](New-WsbConfig $q $weird '' '' $false 4096)
-Check ($x2.Configuration.MappedFolders.MappedFolder.HostFolder -eq $weird) 'a path with & and < survives the XML'
+$xmlPath = 'C:\x\R&D <x> folder'
+$x2 = [xml](New-WsbConfig $q $xmlPath '' '' $false 4096)
+Check ($x2.Configuration.MappedFolders.MappedFolder.HostFolder -eq $xmlPath) 'a path with & and < survives the XML'
 
 Write-Host 'stick VM command line'
 $iso = Join-Path $tmp 'guest, test.iso'
