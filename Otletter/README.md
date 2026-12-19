@@ -12,7 +12,7 @@ outside `Otletter/`, and its home is moving to the tech-service repo (HARNESS §
 | `legacy/otletter.html` | The Ötlettér prototype as it arrived (P0). Not changed; the core reads its body code in a test. |
 | `timeline/` | The VRG idea timeline, copied from `notes/idea-timeline` and brought up to 2026-12-19: `data.js` (the rows), `build.js` (the MindMap layout), `heights.json` (measured bubble heights), `out/VRG_idea_timeline.mindmap.json` (open it in the VRG MindMap). |
 | `core/otlettar-core.js` | The store (Ötlettár): format `vrg-otlettar` v1. Pure JS, no DOM; a page gets `window.Otlettar`, Node gets `require()`. |
-| `core/test/` | `node --test Otletter/core/test/otlettar-core.test.js` |
+| `core/test/` | `node --test "Otletter/core/test/*.test.js"`: 20 tests. Without `timeline/` (in tech-service) the three that compare with the real VRG timeline skip, and the rest run on the neutral fixture `core/test/fixtures/garden-timeline.js`. |
 
 ## The Tér (`app/`)
 
@@ -21,6 +21,7 @@ node Otletter/app/serve.js                      # http://127.0.0.1:8127/app/   (
 node Otletter/app/serve.js --store D:/my.store.json   # the store in a file on this machine (keep it outside the repo)
 node --test "Otletter/app/test/*.test.js"       # registries, offline engine, serve.js, the harness contracts
 node Otletter/app/tools/browser-check.js        # headless Edge/Chrome: 22 checks, from the first drop to a reload and a mouse click
+node Otletter/app/tools/rehearse-move.js        # copies what moves to tech-service into a temp folder and runs both suites there
 ```
 
 What it does, all offline: drop an idea in the dock and it gets its body (the prototype's 12 forms, drawn by the same code);
