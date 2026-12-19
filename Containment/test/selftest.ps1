@@ -131,6 +131,12 @@ $threw = $false; try { Get-LatestRunReport | Out-Null } catch { $threw = $true }
 Check $threw 'a report in a stranger format is refused'
 Remove-Item -LiteralPath $badRep -Force
 
+Write-Host 'leftovers (menu M)'
+$threw = $false; try { Show-Leftovers *> $null } catch { $threw = $true }
+Check (-not $threw) 'menu M runs on a kit with reports and inbox copies'
+$menuSrc = Read-TextFile (Join-Path $here 'core\contain.ps1')
+Check ($menuSrc -like "*'M' { Show-Leftovers }*" -and $menuSrc -like '*M  Maradek*') 'the menu lists M and dispatches it'
+
 Write-Host 'launchers'
 foreach ($n in @('CONTAIN.cmd', 'SANDBOX.cmd', 'STICK.cmd')) {
     $b = [IO.File]::ReadAllBytes((Join-Path $here $n))

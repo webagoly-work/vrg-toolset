@@ -93,6 +93,7 @@ function Show-Menu {
         Say '    P  Masolas pendrive-ra'
         Say '    A  Inditas a Windows-szal (be / ki)'
         Say '    O  Csere mappa megnyitasa (inbox / outbox)'
+        Say '    M  Maradek: mi maradt a gepen (utolso futas + most)'
         Say '    Q  Kilepes'
         Say ''
         Say '  Fajl atadasa: huzd a fajlt a SANDBOX.cmd vagy a STICK.cmd ikonjara.'
@@ -120,6 +121,7 @@ function Show-Menu {
                             Set-Autostart $id $false
                         }
                     }
+                    'M' { Show-Leftovers }
                     'O' { Ensure-Dir $script:Inbox; Ensure-Dir $script:Outbox; Start-Process explorer.exe (Join-Args @($script:Exchange)) }
                     default { Warn ('Nincs ilyen: ' + $k) }
                 }

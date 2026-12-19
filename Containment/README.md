@@ -46,6 +46,8 @@ bent van, ugyanazon a meghajtóbetűn.
 ## Mi lép át a határon, és mi nem
 
 - **Be**: csak az, amit átadsz (inbox), csak olvasásra.
+- **Marad**: minden átadott fájl másolata az `exchange\inbox\<időbélyeg>\` mappában, amíg ki nem törlöd. A menü
+  **M** pontja megmutatja ezeket és az utolsó futás jelentését; a kit maga nem töröl semmit.
 - **Ki**: SANDBOX módban az `exchange\outbox`. Ami ott van, a gyanús gépből jött: **ne futtasd** a gazdagépen.
   STICK módban nincs kimenet.
 - **Hálózat**: a `browse` profil NAT-on át internetet kap. A vendég ilyenkor a helyi hálózatot (routert, NAS-t) is

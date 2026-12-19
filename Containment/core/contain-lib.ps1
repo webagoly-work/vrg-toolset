@@ -797,6 +797,22 @@ function Invoke-Run([string]$mode, [string]$boxId, [string]$item, [bool]$open, [
     return $report
 }
 
+# Menu M: the newest run report, then what is on this PC now. Read-only (Q1).
+function Show-Leftovers {
+    $r = $null
+    try { $r = Get-LatestRunReport } catch { Warn ('The newest report is unreadable: ' + $_.Exception.Message) }
+    if ($r) {
+        Say ('Last run: ' + $r.time + '  ' + $r.mode + ' / ' + $r.profile + '  verdict: ' + $r.verdict + '  (' + $r.ended + ')')
+        foreach ($n in @($r.notes)) { Note $n }
+    } else { Say 'No run report yet.' }
+    Say ''
+    Say 'Now on this PC:'
+    Show-Footprint $false
+    Say ''
+    Note 'Inbox copies are copies of the files you handed over. The kit never deletes them: remove them yourself when done.'
+    Note 'Outbox files came from the untrusted machine: open them only as data, never run them.'
+}
+
 # ------------------------------------------------------------------ status
 function Show-Status {
     $h = Get-HostInfo
