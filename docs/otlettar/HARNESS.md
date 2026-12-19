@@ -234,7 +234,7 @@ devlines ever edit the same file.
 ## 4. Shared test commands
 
 ```
-node --test "Otletter/core/test/*.test.js"     # the store: 18 pass
+node --test "Otletter/core/test/*.test.js"     # the store: 19 pass (16 + 3 skipped outside the Planner repo)
 node --test "Otletter/app/test/*.test.js"      # the shell: registries, offline engine, serve.js API, contracts: 10 pass
 node Otletter/app/serve.js                     # http://127.0.0.1:8127/app/  (127.0.0.1 only; --port, --store <file>)
 node Otletter/app/tools/browser-check.js       # headless Edge/Chrome over CDP, no dependency: 22 checks (drop, fuse,
@@ -312,7 +312,11 @@ document, the tests and the specs stays valid; it sits next to `TechPack/`).
    - `docs/otlettar/*.md` → `Otletter/docs/` (relative links fixed: `../docs/otlettar/X.md` → `docs/X.md`)
    - **not** `Otletter/timeline/` (VRG content, §6): it stays in the Planner repo, and so does a stub `Otletter/README.md`
      pointing to tech-service.
-2. Run `node --test Otletter/core/test/` and `node --test Otletter/app/test/` there; both green.
+   Before copying, `node Otletter/app/tools/rehearse-move.js` (in the Planner checkout) does exactly this copy into a
+   temporary folder and runs both suites there: core 16 pass + 3 skipped (the three that compare with VRG's real
+   timeline; the rest run on the neutral fixture `core/test/fixtures/garden-timeline.js`), app 10 pass.
+2. Run `node --test "Otletter/core/test/*.test.js"` and `node --test "Otletter/app/test/*.test.js"` there; both green
+   (core with the 3 skips above).
 3. Commit as one commit "Otletter: moved from vrg-toolset <commit>"; push F1's branch; Tower merges it to tech `main`.
 4. After that, Ötlettér changes land in tech-service only. The Planner copy is frozen (a later Tower step can delete it
    and leave the stub README).

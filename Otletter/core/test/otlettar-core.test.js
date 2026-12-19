@@ -6,9 +6,14 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const O = require('../otlettar-core.js');
 
 const ROOT = path.join(__dirname, '..', '..');
-const DATA = require(path.join(ROOT, 'timeline', 'data.js'));
-const HEIGHTS = JSON.parse(fs.readFileSync(path.join(ROOT, 'timeline', 'heights.json'), 'utf8'));
-const MAP = JSON.parse(fs.readFileSync(path.join(ROOT, 'timeline', 'out', 'VRG_idea_timeline.mindmap.json'), 'utf8'));
+// The real timeline is VRG content and stays in the Planner repo (HARNESS §6, §9). Where it is missing (the Ötlettér
+// home in tech-service) the tests run on a small neutral fixture, and the three that compare with the real MindMap
+// output are skipped.
+const HAS_TL = fs.existsSync(path.join(ROOT, 'timeline', 'data.js'));
+const NO_TL = !HAS_TL && 'Otletter/timeline/ is not here (VRG content, it stays in the Planner repo)';
+const DATA = HAS_TL ? require(path.join(ROOT, 'timeline', 'data.js')) : require('./fixtures/garden-timeline.js');
+const HEIGHTS = HAS_TL ? JSON.parse(fs.readFileSync(path.join(ROOT, 'timeline', 'heights.json'), 'utf8')) : {};
+const MAP = HAS_TL ? JSON.parse(fs.readFileSync(path.join(ROOT, 'timeline', 'out', 'VRG_idea_timeline.mindmap.json'), 'utf8')) : null;
 const LEGACY = fs.readFileSync(path.join(ROOT, 'legacy', 'otletter.html'), 'utf8');
 
 // The prototype's own offline body code, cut out of the legacy page and run as it is.
@@ -110,12 +115,12 @@ test('timeline: data.js → store → rows loses nothing (type, evidence, fate, 
   assert.deepEqual(O.readStore(s), s);
 });
 
-test('timeline: data.js source text reads the same as require()', () => {
+test('timeline: data.js source text reads the same as require()', { skip: NO_TL }, () => {
   const src = fs.readFileSync(path.join(ROOT, 'timeline', 'data.js'), 'utf8');
   assert.deepEqual(plain(O.timelineFromSource(src)), plain(DATA));
 });
 
-test('timeline → store → MindMap map equals build.js output (nodes, links, lanes, layout)', () => {
+test('timeline → store → MindMap map equals build.js output (nodes, links, lanes, layout)', { skip: NO_TL }, () => {
   const { doc, skipped } = O.toMindMap(O.importTimeline(DATA), { measured: HEIGHTS });
   assert.deepEqual(skipped, []);
   assert.equal(doc.nodes.length, MAP.nodes.length);
@@ -124,7 +129,7 @@ test('timeline → store → MindMap map equals build.js output (nodes, links, l
   assert.deepEqual(doc, MAP);
 });
 
-test('MindMap map → store: a timeline map gives back its ideas, lanes, stages and links, and lays out the same', () => {
+test('MindMap map → store: a timeline map gives back its ideas, lanes, stages and links, and lays out the same', { skip: NO_TL }, () => {
   const s = O.importMindMap(MAP);
   assert.equal(s.ideas.length, DATA.NODES.length);
   assert.equal(s.links.length, DATA.LINKS.length);
