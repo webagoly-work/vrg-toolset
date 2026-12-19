@@ -357,10 +357,11 @@ function BkOffsite([scriptblock]$progress) {
       $it = [pscustomobject]@{ kind = 'repo'; name = $r.name; state = 'same'; bytes = 0; why = '' }
       if (-not (Test-Path -LiteralPath (Join-Path $r.path '.git'))) { $it.state = 'fail'; $it.why = 'nogit'; $res.items += $it; $repos += $e; continue }
       $refs = BkGit $r.path @('for-each-ref', '--format=%(objectname) %(refname)', 'refs/heads', 'refs/tags')
-      $key = BkSha (($refs.out | Sort-Object) -join "`n")
+      $hd = BkGit $r.path @('symbolic-ref', '-q', 'HEAD')   # in the key, so bundles made before HEAD was added get remade once
+      $key = BkSha ((@($refs.out | Sort-Object) + @("HEAD $([string]$hd.out)")) -join "`n")
       if ($e.key -eq $key -and $e.copies.Count) { $res.items += $it; $repos += $e; continue }
       $f = Join-Path $tmp "$($r.name).bundle"
-      $b = BkGit $r.path @('bundle', 'create', '-q', $f.Replace('\', '/'), '--branches', '--tags')
+      $b = BkGit $r.path @('bundle', 'create', '-q', $f.Replace('\', '/'), '--branches', '--tags', 'HEAD')   # HEAD: a plain git clone checks it out
       if ($b.code -or -not (Test-Path -LiteralPath $f)) { $it.state = 'fail'; $it.why = 'bundle'; $res.items += $it; $repos += $e; continue }
       $v = BkGit $r.path @('bundle', 'verify', '-q', $f.Replace('\', '/'))
       if ($v.code) { $it.state = 'fail'; $it.why = 'verify'; $res.items += $it; $repos += $e; continue }
@@ -390,17 +391,22 @@ function BkOffsite([scriptblock]$progress) {
     $idx =[pscustomobject]@{ format = $BkOffFormat; version = 1; updated = (Get-Date).ToString('yyyy-MM-dd HH:mm:ss'); repos = @($repos); folders = @($folders) }
     [IO.File]::WriteAllText((Join-Path $c.offsite 'offsite.json'), ($idx | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding $false))
     $readme = Join-Path $c.offsite 'README.txt'
-    if (-not (Test-Path -LiteralPath $readme)) {
-      [IO.File]::WriteAllText($readme, (@(
+    $text = (@(
         'VRG off-site copy, written by START -> BACKUP -> 6. Do not edit by hand.',
         '',
-        'git\<repo>-<stamp>.bundle   every branch and tag of the repo in one file. Restore:',
+        'git\<repo>-<stamp>.bundle   every branch and tag of the repo (and its HEAD) in one file. Restore:',
         '                             git clone <file>.bundle <folder>   (then: git remote set-url origin <github url>)',
+        '                             (HEAD is a commit: if another branch has the same tip, git may check that one out; git switch main)',
+        '                             A bundle made before 2026-12-19 has no HEAD: a plain clone leaves an empty folder.',
+        '                             Name the branch instead (main for the VRG repos; git bundle list-heads <file> lists them):',
+        '                             git clone -b main <file>.bundle <folder>',
         'work\<folder>\<folder>-<stamp>.zip   one work folder (H:\VRG\Full\<folder>), node_modules/.git/caches left out.',
         'offsite.json                 every copy with its SHA-256 (format vrg-offsite, version 1).',
         '',
         'Only the newest copies are kept; older ones go to the OneDrive recycle bin.'
-      ) -join "`r`n"), (New-Object Text.UTF8Encoding $false))
+    ) -join "`r`n")
+    if (-not (Test-Path -LiteralPath $readme) -or [IO.File]::ReadAllText($readme) -ne $text) {   # rewritten when the notes change
+      [IO.File]::WriteAllText($readme, $text, (New-Object Text.UTF8Encoding $false))
     }
   }
   foreach ($it in $res.items) { if ($it.state -eq 'fail' -or ($it.kind -eq 'folder' -and @($it.unread).Count)) { $res.ok = $false } }

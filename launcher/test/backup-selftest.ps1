@@ -113,6 +113,7 @@ try {
   $bf = Join-Path $BkOverride.offsite $idx.repos[0].copies[0].file
   $cl = Join-Path $root 'fromBundle'; G $root clone -q $bf $cl | Out-Null
   Check 'the bundle clones, with every branch' ([string](G $cl rev-parse origin/main) -eq [string](G $repo rev-parse main) -and [string](G $cl rev-parse origin/side))
+  Check 'the bundle has HEAD: a plain clone checks out the files' (Has 'fromBundle\r.txt')
   Add-Type -AssemblyName System.IO.Compression.FileSystem
   $za = [IO.Compression.ZipFile]::OpenRead((Join-Path $BkOverride.offsite ($idx.folders | Where-Object name -eq 'A').copies[0].file))
   $names = @($za.Entries | ForEach-Object FullName); $za.Dispose()
