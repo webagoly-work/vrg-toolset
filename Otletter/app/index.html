@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ötlettér</title>
+<!-- Ötlettér · the Tér on the store (P2 core). The look and the offline features of Otletter/legacy/otletter.html,
+     reading and writing the vrg-otlettar store. Seams: bodies, inputs, engines, sync, providers (docs/otlettar/HARNESS.md).
+     No network: local fonts, no CDN. Serve it with `node Otletter/app/serve.js` (localStorage needs an http origin). -->
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{color-scheme:dark;--bg:#06050d;--ink:#ece9ff;--dim:#a39fc4;--acc:#7cf5d4;--glass:rgba(18,15,38,.72);--line:rgba(160,150,255,.22);--head:"Otl Syne","Otl Inter",system-ui,sans-serif;--text:"Otl Inter",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--text);overflow:hidden}
+button,textarea,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#ter{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#ter.huz{cursor:grabbing}#ter.mutat{cursor:pointer}
+header{position:fixed;top:0;left:0;right:0;padding:18px clamp(16px,3vw,32px);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;pointer-events:none}
+h1{font:800 clamp(30px,5vw,48px)/1.05 var(--head);margin:0;letter-spacing:-.01em;background:linear-gradient(90deg,#fff,#b9a8ff 60%,#7cf5d4);-webkit-background-clip:text;background-clip:text;color:transparent}
+#szam{color:var(--dim);font-size:14px}
+#tar{color:#8a86ad;font-size:12px}
+.hg{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;pointer-events:auto}
+.hg button{min-height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;font-size:14px}
+.hg button[aria-expanded=true]{border-color:var(--acc);color:var(--acc)}
+@media(max-width:600px){.hg{margin-left:0;width:100%}.hg button{flex:1;padding:0 8px;font-size:13px}}
+#hang[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+#ures{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);text-align:center;color:var(--dim);pointer-events:none;max-width:22em;padding:0 16px;transition:opacity .8s}
+#ures b{display:block;font:600 22px/1.2 var(--head);color:var(--ink);margin-bottom:6px}
+#dokk{position:fixed;left:50%;bottom:clamp(12px,3vh,28px);transform:translateX(-50%);width:min(680px,calc(100% - 24px));background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;padding:10px;display:flex;gap:8px;align-items:flex-end;box-shadow:0 10px 50px rgba(80,40,200,.25)}
+#uj{flex:1;background:transparent;border:0;resize:none;font-size:16px;padding:10px 12px;max-height:140px;min-height:44px;line-height:1.4}
+#uj::placeholder{color:#8a86ad}#uj:focus-visible{outline:none}
+#dob{min-height:44px;padding:0 20px;border:0;border-radius:15px;background:linear-gradient(135deg,#7cf5d4,#8f7bff);color:#0b0820;font-weight:600;cursor:pointer;white-space:nowrap}
+#dob:disabled{opacity:.5;cursor:wait}
+#allapot{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(clamp(12px,3vh,28px) + 76px);font-size:13px;color:var(--dim);text-align:center;width:min(680px,calc(100% - 24px));pointer-events:none;min-height:20px}
+#lap{position:fixed;right:clamp(12px,2vw,24px);top:clamp(80px,12vh,110px);width:min(400px,calc(100% - 24px));max-height:calc(100% - 220px);overflow:auto;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:20px 22px;transform:translateX(30px);opacity:0;pointer-events:none;transition:.35s}
+#lap.nyitva{transform:none;opacity:1;pointer-events:auto}
+#lap .forma{font-size:13px;color:var(--acc);margin:0 0 4px}
+#lap h2{font:600 24px/1.15 var(--head);margin:0 0 12px}
+#lap .szoveg{white-space:pre-wrap;font-size:17px;margin:0 0 14px;overflow-wrap:anywhere}
+#lap .test{color:var(--dim);font-size:14px;border-left:2px solid var(--line);padding-left:12px;margin:0 0 14px}
+#lap .datum{font-size:13px;color:#8a86ad;margin:0 0 14px}
+#lap .szulok{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--dim);margin:0 0 14px}
+#lap .szulok button{min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:rgba(124,245,212,.08);cursor:pointer;font-size:13px}
+#lap .allas{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--dim);margin:0 0 14px}
+#lap .allas select{min-height:36px;border-radius:10px;border:1px solid var(--line);background:#120f26;padding:0 8px}
+#lap .gombok{display:flex;gap:8px;flex-wrap:wrap}#lap .gombok[hidden]{display:none}
+#lap .gombok button{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer}
+#lap .gombok button:hover{background:rgba(255,255,255,.1)}
+#fuz.aktiv{border-color:var(--acc);color:var(--acc)}
+#torol.biztos{background:#6b1f3a;border-color:#ff7aa2}
+#zar{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--dim)}
+#cimke{position:fixed;pointer-events:none;font-size:13px;padding:4px 10px;border-radius:10px;background:rgba(10,8,25,.8);border:1px solid var(--line);opacity:0;transition:opacity .15s;white-space:nowrap;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){#lap{top:auto;bottom:96px;max-height:52vh}}
+#terkep{position:fixed;left:clamp(12px,2vw,24px);top:clamp(80px,12vh,110px);bottom:110px;width:min(360px,calc(100% - 24px));display:flex;flex-direction:column;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:16px;transform:translateX(-30px);opacity:0;pointer-events:none;transition:.35s}
+#terkep.nyitva{transform:none;opacity:1;pointer-events:auto}
+#terkep h2{font:600 20px/1.2 var(--head);margin:0 0 10px}
+#keres{width:100%;min-height:44px;font-size:16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);padding:0 12px;color:var(--ink)}
+#talalat{font-size:13px;color:var(--dim);margin:8px 2px}
+#lista{list-style:none;margin:0;padding:0;overflow:auto;flex:1}
+#lista button{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-radius:12px;padding:10px 8px;cursor:pointer;min-height:44px}
+#lista button:hover,#lista button.akt{background:rgba(255,255,255,.07)}
+#lista .pont{flex:none;width:12px;height:12px;border-radius:50%;margin-top:5px}
+#lista b{display:block;font-weight:600;font-size:15px}#lista small{display:block;color:var(--dim);font-size:13px;line-height:1.35}
+#lista .ures{color:var(--dim);font-size:14px;padding:10px 4px}
+#terkepZar{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;font-size:22px;color:var(--dim);cursor:pointer}
+@media(max-width:600px){#terkep{top:132px;bottom:96px}}
+#kapsz{position:fixed;inset:0;background:rgba(4,3,12,.7);display:grid;place-items:center;padding:16px}
+#kapsz[hidden]{display:none}
+#kapsz .kartya{width:min(560px,100%);max-height:100%;overflow:auto;background:#120f26;border:1px solid var(--line);border-radius:22px;padding:22px;position:relative}
+#kapsz h2{font:600 24px/1.15 var(--head);margin:0 0 6px}#kapsz h3{font:600 16px/1.3 var(--text);margin:18px 0 8px}
+#kapsz p{color:var(--dim);font-size:14px;margin:0 0 10px}
+#kapsz textarea{width:100%;min-height:90px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);padding:10px;resize:vertical;overflow-wrap:anywhere}
+#kapsz .sor{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#kapsz .sor button{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);cursor:pointer}
+#kapsz .sor button.fo{background:linear-gradient(135deg,#7cf5d4,#8f7bff);color:#0b0820;border:0;font-weight:600}
+#kInfo{color:var(--acc)!important;min-height:20px;margin-top:10px!important}
+#kZar{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;background:none;font-size:22px;color:var(--dim);cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="ter" aria-label="Az ötlettér: lebegő, animált ötletek. Kattints egyre, hogy visszakapd a szövegét."></canvas>
+<header><h1>Ötlettér</h1><span id="szam">a tér még csendes</span><span id="tar"></span><div class="hg"><button id="terkepGomb" aria-expanded="false" aria-controls="terkep">Csillagtérkép</button><button id="kapszGomb">Időkapszula</button><button id="hang" aria-pressed="false">Hangtér: ki</button></div></header>
+<div id="ures"><b>Ez a dimenzió még üres.</b>Dobj be egy ötletet lent — testet kap, és itt fog lebegni. Húzással forgathatod a teret, görgővel közelítesz.</div>
+
+<div id="allapot" role="status" aria-live="polite"></div>
+<form id="dokk" autocomplete="off">
+  <textarea id="uj" rows="1" maxlength="1200" placeholder="Írd ide az ötletet…" aria-label="Új ötlet"></textarea>
+  <button id="dob" type="submit">Bedobom</button>
+</form>
+
+<aside id="lap" aria-live="polite">
+  <button id="zar" aria-label="Bezárás">×</button>
+  <p class="forma" id="lForma"></p>
+  <h2 id="lNev"></h2>
+  <p class="szoveg" id="lSzoveg"></p>
+  <p class="test" id="lTest"></p>
+  <div class="szulok" id="lSzulo" hidden></div>
+  <label class="allas" id="lAllas">Állapot: <select id="allasValaszt" aria-label="Az ötlet állapota"></select></label>
+  <p class="datum" id="lDatum"></p>
+  <div class="gombok" id="gOtlet">
+    <button id="masol">Szöveg másolása</button>
+    <button id="fuz">Összeolvasztás…</button>
+    <button id="magok">Továbbgondolás</button>
+    <button id="ujra">Új test</button>
+    <button id="kapsz1">Kapszulába</button>
+    <button id="torol">Törlés</button>
+  </div>
+  <div class="gombok" id="gMag" hidden>
+    <button id="kikelt">Kikeltetem</button>
+    <button id="elenged">Elengedem</button>
+    <button id="vissza">Vissza a szülőhöz</button>
+  </div>
+</aside>
+<div id="cimke"></div>
+
+<aside id="terkep" aria-label="Csillagtérkép">
+  <button id="terkepZar" aria-label="Csillagtérkép bezárása">×</button>
+  <h2>Csillagtérkép</h2>
+  <input id="keres" type="search" placeholder="Keresés az ötletek között…" aria-label="Keresés az ötletek között">
+  <div id="talalat"></div>
+  <ul id="lista"></ul>
+</aside>
+<div id="kapsz" hidden role="dialog" aria-modal="true" aria-labelledby="kCim">
+  <div class="kartya">
+    <button id="kZar" aria-label="Bezárás">×</button>
+    <h2 id="kCim">Időkapszula</h2>
+    <p>JSON → zlib → base64url: az egész tér egyetlen szövegbe sűrítve. Bárhová elteheted, és bármikor visszaengedheted ide, egy másik Ötlettérbe vagy egy beszélgetésbe. A privát ötletek sosem kerülnek bele.</p>
+    <h3>Becsomagolás</h3>
+    <div class="sor"><button id="kCsomag" class="fo">A teljes tér becsomagolása</button><button id="kMasol">Másolás</button></div>
+    <textarea id="kKi" readonly aria-label="Kész kapszula" placeholder="Itt jelenik meg a kapszula."></textarea>
+    <h3>Kicsomagolás</h3>
+    <textarea id="kBe" aria-label="Beillesztett kapszula" placeholder="Illeszd be ide a kapszulát…"></textarea>
+    <div class="sor"><button id="kNyit" class="fo">Kicsomagolás</button></div>
+    <p id="kInfo" role="status"></p>
+  </div>
+</div>
+
+<script src="../core/otlettar-core.js"></script>
+<script src="js/registry.js"></script>
+<script src="js/draw-kit.js"></script>
+<script src="js/sound.js"></script>
+<script src="bodies/index.js"></script>
+<script src="engines/index.js"></script>
+<script src="inputs/index.js"></script>
+<script src="sync/index.js"></script>
+<script src="providers/index.js"></script>
+<script src="js/ter.js"></script>
+</body>
+</html>

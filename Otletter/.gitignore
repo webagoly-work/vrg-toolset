@@ -1,0 +1,4 @@
+# personal data: a served store (serve.js --store) or a face vault is never committed
+*.store.json
+*.store.json.tmp
+.data/
