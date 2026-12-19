@@ -46,6 +46,10 @@ $GuestOutbox = 'C:\Containment\outbox'
 # vvfat (the stick's read-only inbox drive) is FAT16: about 500 MB at most.
 $StickInboxLimitMB = 480
 
+# What the last start asked for and what runs (filled by the readback, VM-LESSONS-PLAN B1/B2).
+$LastFacts = $null
+$LastQemuProc = $null
+
 # ------------------------------------------------------------------ small helpers
 function Say([string]$m) { Write-Host $m }
 function Note([string]$m) { Write-Host ('    ' + $m) -ForegroundColor DarkGray }
@@ -349,6 +353,7 @@ function Start-StickMode([string]$boxId, [string]$item, [string]$disk, [bool]$dr
     if ($dryRun) { Say 'Dry run: not started.'; return $line }
     $bin = Split-Path -Parent $qemu
     $proc = Start-Process -FilePath $qemu -ArgumentList $line -WorkingDirectory $bin -PassThru
+    $script:LastQemuProc = $proc
     Start-Sleep -Seconds 3
     if ($proc.HasExited -and $proc.ExitCode -ne 0) {
         # The windowless build shows no errors: run the console one here to see why.
@@ -712,6 +717,84 @@ function Show-Footprint([bool]$asJson) {
     if ($fp.running.sandbox) { Warn 'Windows Sandbox is running.' }
     foreach ($q in @($fp.running.qemu)) { Warn ('Running: ' + $q) }
     if (-not $fp.running.sandbox -and @($fp.running.qemu).Count -eq 0) { Good 'No Containment machine is running.' }
+}
+
+# ------------------------------------------------------------------ watched runs (VM-LESSONS-PLAN C2)
+# A watched run measures the footprint, starts the machine, waits until it is
+# closed, measures again and writes runtime\reports\run-<stamp>-<mode>-<box>.json
+# (vrg-containment-run v1). An unwatched run writes the same report with
+# verdict "unknown". Handing over a file turns watching on (it is the case that
+# leaves a copy behind); -NoWatch turns it off.
+
+# Waits until $isRunning has been seen true and then false on two polls in a
+# row (Windows Sandbox hands over between its processes). Returns 'ended', or
+# 'never-started' when it was not seen within $appearSec.
+function Wait-MachineEnd([scriptblock]$isRunning, [int]$appearSec, [int]$pollMs) {
+    $t0 = Get-Date; $seen = $false
+    while (-not $seen) {
+        if (& $isRunning) { $seen = $true; break }
+        if (((Get-Date) - $t0).TotalSeconds -ge $appearSec) { return 'never-started' }
+        Start-Sleep -Milliseconds $pollMs
+    }
+    $quiet = 0
+    while ($quiet -lt 2) {
+        Start-Sleep -Milliseconds $pollMs
+        if (& $isRunning) { $quiet = 0 } else { $quiet++ }
+    }
+    return 'ended'
+}
+
+function Write-RunReport([string]$mode, $box, [bool]$watched, [string]$ended, $before, $after, $diff, $facts) {
+    $dir = Join-Path $script:Runtime 'reports'
+    Ensure-Dir $dir
+    $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+    $o = [ordered]@{
+        format = 'vrg-containment-run'; version = 1
+        time = (Get-Date).ToString('s'); mode = $mode; profile = $box.id
+        watched = $watched; ended = $ended; verdict = $diff.verdict; notes = @($diff.notes)
+        before = $before; after = $after; diff = $diff; facts = $facts
+    }
+    $p = Join-Path $dir ('run-' + $stamp + '-' + $mode + '-' + $box.id + '.json')
+    Write-TextFile $p ((New-Object psobject -Property $o | ConvertTo-Json -Depth 10) + "`r`n")
+    return $p
+}
+
+function Get-LatestRunReport {
+    $dir = Join-Path $script:Runtime 'reports'
+    $f = @(Get-ChildItem -LiteralPath $dir -Filter 'run-*.json' -ErrorAction SilentlyContinue | Sort-Object Name -Descending)
+    if ($f.Count -eq 0) { return $null }
+    return (Read-Format $f[0].FullName 'vrg-containment-run')
+}
+
+# mode = sandbox | stick. Returns the report's path.
+function Invoke-Run([string]$mode, [string]$boxId, [string]$item, [bool]$open, [string]$disk, [bool]$watch, [bool]$dryRun) {
+    $box = Get-Box $boxId
+    $before = $null
+    if ($watch) { $before = Get-KitFootprint $disk }
+    $script:LastQemuProc = $null
+    if ($mode -eq 'sandbox') { Start-SandboxMode $box.id $item $open $dryRun | Out-Null }
+    else { Start-StickMode $box.id $item $disk $dryRun | Out-Null }
+    $ended = 'not-watched'; $after = $null
+    if ($watch -and -not $dryRun) {
+        Say 'Waiting for the machine to close. Then this window shows what is left on this PC.'
+        if ($mode -eq 'sandbox') {
+            $ended = Wait-MachineEnd { Test-SandboxRunning } 120 2000
+        } elseif ($script:LastQemuProc) {
+            $script:LastQemuProc.WaitForExit(); $ended = 'ended'
+        } else { $ended = 'never-started' }
+        $after = Get-KitFootprint $disk
+    }
+    if ($dryRun) { $ended = 'dry-run' }
+    $diff = Compare-Footprint $before $after
+    $report = $null
+    if (-not $dryRun -or $watch) { $report = Write-RunReport $mode $box $watch $ended $before $after $diff $script:LastFacts }
+    if ($watch -and -not $dryRun) {
+        if ($ended -eq 'never-started') { Warn 'The machine was not seen running (it did not start, or closed at once).' }
+        Show-FootprintDiff $diff
+        if ($report) { Note ('report ' + $report) }
+        if (-not [Console]::IsInputRedirected) { Read-Host 'Enter to close' | Out-Null }
+    }
+    return $report
 }
 
 # ------------------------------------------------------------------ status

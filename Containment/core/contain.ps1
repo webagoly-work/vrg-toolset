@@ -14,6 +14,8 @@
 # [path] a file or folder to hand over read-only. Both can come in any order,
 # so dropping a file on SANDBOX.cmd or STICK.cmd just works.
 # -DryRun writes the config and prints it without starting anything.
+# -Watch / -NoWatch: wait until the machine is closed, then report what is left
+# (on by default when a file or folder is handed over). VM-LESSONS-PLAN C2.
 # ASCII only (Windows PowerShell 5.1).
 # ---------------------------------------------------------------------------
 # Positional words all land in -Rest and are sorted below (profile id or path).
@@ -30,6 +32,8 @@ param(
     [switch]$AllowUnsigned,
     [switch]$Pause,
     [switch]$Json,
+    [switch]$Watch,
+    [switch]$NoWatch,
     [Parameter(ValueFromRemainingArguments = $true)] [string[]]$Rest
 )
 
@@ -44,10 +48,17 @@ function Read-Rest {
     }
 }
 
+# A handed-over file leaves a copy behind, so it is watched unless -NoWatch; -Watch forces it.
+function Get-WatchWanted {
+    if ($NoWatch) { return $false }
+    if ($Watch) { return $true }
+    return [bool]$script:Item
+}
+
 function Invoke-Mode([string]$m) {
     switch ($m) {
-        'sandbox'     { Start-SandboxMode $Box $Item ([bool]$Open) ([bool]$DryRun) | Out-Null }
-        'stick'       { Start-StickMode $Box $Item $Disk ([bool]$DryRun) | Out-Null }
+        'sandbox'     { Invoke-Run 'sandbox' $Box $Item ([bool]$Open) '' (Get-WatchWanted) ([bool]$DryRun) | Out-Null }
+        'stick'       { Invoke-Run 'stick' $Box $Item $false $Disk (Get-WatchWanted) ([bool]$DryRun) | Out-Null }
         'setup'       { Invoke-Setup ([bool]$AllowUnsigned) }
         'verify'      { $n = Invoke-Verify; if ($n -gt 0) { exit 1 } }
         'status'      { Show-Status }
@@ -91,8 +102,8 @@ function Show-Menu {
         try {
             $n = 0
             if ([int]::TryParse($k, [ref]$n) -and $n -ge 1 -and $n -le 2 * $boxes.Count) {
-                if ($n -le $boxes.Count) { Start-SandboxMode $boxes[$n - 1].id '' $false $false | Out-Null }
-                else { Start-StickMode $boxes[$n - 1 - $boxes.Count].id '' '' $false | Out-Null }
+                if ($n -le $boxes.Count) { Invoke-Run 'sandbox' $boxes[$n - 1].id '' $false '' $false $false | Out-Null }
+                else { Invoke-Run 'stick' $boxes[$n - 1 - $boxes.Count].id '' $false '' $false $false | Out-Null }
             } else {
                 switch ($k) {
                     'S' { Show-Status }

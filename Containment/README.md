@@ -61,6 +61,12 @@ gépeket. Csak olvas, semmit nem töröl. `-Json` ugyanezt `vrg-containment-foot
 `tools/sweep.js` ezt olvassa). **Fontos:** minden átadott fájl másolata az `exchange\inbox\<időbélyeg>\` mappában
 marad, amíg kézzel ki nem törlöd; a kit ezt jelzi, de nem törli (döntés, 2026-12-19).
 
+**Figyelt futás.** Ha fájlt adsz át (ráhúzod a SANDBOX.cmd-re vagy a STICK.cmd-re), a kit előtte megméri a fentieket,
+elindítja a gépet, **megvárja, amíg bezárod**, újra mér, és kiírja, mi maradt (`clean`: semmi; `left`: tételesen).
+Az ablak addig nyitva marad. A jelentés a `runtime\reports\run-<időbélyeg>-<mód>-<profil>.json` fájlba kerül
+(`vrg-containment-run` v1). `-Watch` fájl nélkül is figyel, `-NoWatch` kikapcsolja; a menüből indított gép nem
+figyelt, a jelentése `unknown`.
+
 ## Mit bizonyít egy futás, és mit nem
 
 - **Egy csendes futás nem bizonyítja, hogy a fájl ártalmatlan.** Van kártevő, amely előbb megnézi, virtuális gépben

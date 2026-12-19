@@ -114,6 +114,23 @@ Check ((Compare-Footprint $g0 $g2).verdict -eq 'left') 'a changed own disk image
 $j = ConvertTo-FootprintJson $f1 | ConvertFrom-Json
 Check ($j.format -eq 'vrg-containment-footprint' -and $j.version -eq 1 -and @($j.footprint.folders).Count -eq 3) 'footprint JSON has its format and version'
 
+Write-Host 'watched runs'
+$script:seq = @($false, $true, $true, $false, $true, $false, $false, $true)
+$script:pos = 0
+$probe2 = { $v = $script:seq[$script:pos]; $script:pos++; return $v }
+Check ((Wait-MachineEnd $probe2 5 1) -eq 'ended' -and $script:pos -eq 7) 'the end needs two quiet polls in a row'
+Check ((Wait-MachineEnd { $false } 0 1) -eq 'never-started') 'a machine never seen = never-started'
+$rp = Invoke-Run 'sandbox' 'quarantine' $probe $false '' $true $true
+Check ([bool]$rp -and (Test-Path -LiteralPath $rp)) 'a watched dry run writes a report'
+$rr = Get-LatestRunReport
+Check ($rr.format -eq 'vrg-containment-run' -and $rr.version -eq 1 -and $rr.verdict -eq 'unknown' -and $rr.ended -eq 'dry-run' -and $rr.profile -eq 'quarantine') 'the report: format, verdict unknown, dry-run, profile'
+Check ($null -eq (Invoke-Run 'stick' 'quarantine' '' $false '' $false $true)) 'an unwatched dry run writes no report'
+$badRep = Join-Path $script:Runtime 'reports\run-99999999-999999-x-y.json'
+Write-TextFile $badRep '{ "format": "something-else", "version": 1 }'
+$threw = $false; try { Get-LatestRunReport | Out-Null } catch { $threw = $true }
+Check $threw 'a report in a stranger format is refused'
+Remove-Item -LiteralPath $badRep -Force
+
 Write-Host 'launchers'
 foreach ($n in @('CONTAIN.cmd', 'SANDBOX.cmd', 'STICK.cmd')) {
     $b = [IO.File]::ReadAllBytes((Join-Path $here $n))
