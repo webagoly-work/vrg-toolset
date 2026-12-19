@@ -102,3 +102,6 @@ Voice/.cache/
 # Kézjel tester: MediaPipe files fetched by Mobile/gesture/fetch-mp.js (the Pages deploy fetches its own)
 Mobile/web/kezjel/mp/
 Mobile/web/kamera/vendor/
+
+# Szotar standalone build output (node PromptHarness/szotar/standalone.js)
+PromptHarness/szotar/dist/
