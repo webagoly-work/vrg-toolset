@@ -50,3 +50,20 @@ No finding in: path fields typed `handle`/`name`/`url` (never reach a handler wi
 - Reply-path walk covers the fs replies on a temp root; mail and OAuth replies are checked for secrets, not for paths; git/notes/feed replies are left to wp-31 / wp-25 / wp-29.
 - The dynamic spawn audit sees only what this test file runs (nothing starts). The static scan is the real guard; executable names inside the sources are not extracted.
 - Permission handling beyond geolocation, downloads and certificate errors are WP-17 / WP-18 territory.
+
+## In-shell sign-in (Atelier A1 step 0, 2026-12-18)
+
+`shell/lib/login.js`, `shell/login-hook.cmd`. New surface and what holds it:
+
+- **`BROWSER` in the claude-a / claude-b terminals only** (not pwsh, cmd, bash, node, srv-*): a `.cmd` taken as `BROWSER` by a caller
+  that does not quote its argument (Python's `webbrowser` on Windows, say) would let cmd split on `&`. Claude Code quotes it (checked on
+  2.1.332 and 2.1.352), and the hook reads the URL only through delayed expansion, so `& | < > ^ !` in it stay text (`test/login.test.js`).
+- **The named pipe** `\\.\pipe\vrg-asztal-login-<pid>-<random>` takes one line `"<token> <url>"`; the token is 128 random bits, one per
+  terminal, dropped on exit; a line without a known token is dropped. Only a Claude sign-in URL (https on claude.ai / claude.com /
+  anthropic.com, `/oauth/authorize`, a loopback `redirect_uri` …`/callback`) opens a tab; any other http(s) URL goes to the system
+  browser, as it would have without the hook; anything else is dropped.
+- **The sign-in tab** has its own in-memory partition per sign-in (accounts A and B never share a cookie; cleared on close), no preload,
+  no permission, no download, no page events (the Böngésző pane never adopts it), and the page cannot steer it (`go`, `nav`,
+  `external`, `devtools` refuse it). It may go to https anywhere (Google, Apple, SSO providers) and over http only to its own callback.
+- Not covered: whether a given identity provider accepts the embedded browser. Google's refusal page is recognised and falls back to the
+  system browser; others show their own message, and the bar's Rendszerböngésző button is the way out.

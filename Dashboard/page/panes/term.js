@@ -5,6 +5,9 @@
 // Alt+Enter form Claude Code reads as "newline in the prompt"; xterm.js cannot tell Shift+Enter from Enter, so the CLI would submit).
 // xterm 6.0.0 and its fit addon are classic UMD scripts: the URLs come from app.info().libs; when main does not list them yet the
 // page falls back to the tools/js-libs path relative to this page (page/ → Dashboard/ → repo → Full).
+// Sign-in (Atelier A1 step 0, shell/lib/login.js): event term.login { term, phase:'open', view } puts that web view over the terminal (a box
+// with data-view at the xterm host's own rect, the frame reports it) and the bar shows Mégse / Rendszerböngésző; phase done | closed |
+// external drops it, shows the note it carries and gives the keyboard back to the terminal.
 (function () {
   'use strict';
   const W = typeof window !== 'undefined' ? window : {};
@@ -170,7 +173,8 @@
     },
     unmount() {
       this.gone = true;
-      clearTimeout(this.rt);
+      clearTimeout(this.rt); clearTimeout(this.noteT);
+      if (this.id && this.loginBox) { try { W.vrg.call('term', 'loginCancel', { term: this.id }); } catch (e) {} }
       for (const o of this.offs) { try { o(); } catch (e) {} }
       this.offs = [];
       if (this.ro) { try { this.ro.disconnect(); } catch (e) {} }
@@ -263,13 +267,44 @@
       const mine = m => m && this.id && m.term === this.id;
       this.offs.push(
         W.vrg.on('term', 'data', m => { if (mine(m) && this.term) this.term.write(m.data); }),
-        W.vrg.on('term', 'exit', m => { if (mine(m)) this.onExit(m.code); }),
+        W.vrg.on('term', 'exit', m => { if (mine(m)) { this.loginHide(); this.onExit(m.code); } }),
+        W.vrg.on('term', 'login', m => { if (mine(m)) this.onLogin(m); }),
       );
     },
     fit(force) {
       if (!this.term || !this.host || !this.host.clientWidth || !this.host.clientHeight) return;
       try { this.fitAddon.fit(); } catch (e) {}
       if (force && this.id) W.vrg.term.resize(this.id, Math.max(2, this.term.cols), Math.max(2, this.term.rows));
+    },
+    // ---------------------------------------------------------- sign-in over the terminal (A1 step 0)
+    onLogin(m) {
+      if (m.phase === 'open' && typeof m.view === 'string') { this.loginShow(m.view, typeof m.host === 'string' ? m.host : ''); return; }
+      this.loginHide();
+      if (typeof m.hu === 'string' && m.hu && this.note) { this.note.hidden = false; this.note.textContent = m.hu; clearTimeout(this.noteT); this.noteT = setTimeout(() => { if (this.note) this.note.hidden = true; }, 12000); }
+      if (this.term) { this.fit(true); this.term.focus(); }
+    },
+    loginShow(view, host) {
+      this.loginHide();
+      if (!this.host || !this.bar) return;
+      const box = this.loginBox = el('div', 'term-login-view');
+      box.dataset.view = view;
+      box.style.cssText = 'position:absolute;inset:0;z-index:5;background:var(--mv-panel-solid, #0a141c)';
+      this.host.style.position = 'relative';
+      this.host.append(box);
+      const strip = this.loginStrip = el('span', 'term-login');
+      const lbl = el('span', 'term-login-text', 'Bejelentkezés' + (host ? ' · ' + host : '')); lbl.title = 'Sign-in in the shell\'s own browser';
+      const ext = el('button', 'term-login-external', 'Rendszerböngésző'); ext.type = 'button'; ext.title = 'Open the sign-in in the system browser';
+      const no = el('button', 'term-login-cancel', 'Mégse'); no.type = 'button'; no.title = 'Cancel the sign-in';
+      ext.addEventListener('click', () => { if (this.id) W.vrg.call('term', 'loginExternal', { term: this.id }); });
+      no.addEventListener('click', () => { if (this.id) W.vrg.call('term', 'loginCancel', { term: this.id }); });
+      strip.append(lbl, ext, no);
+      this.bar.append(strip);
+      if (W.VRGFrame && typeof W.VRGFrame.bounds === 'function') W.VRGFrame.bounds();
+    },
+    loginHide() {
+      if (this.loginBox) { this.loginBox.remove(); this.loginBox = null; }
+      if (this.loginStrip) { this.loginStrip.remove(); this.loginStrip = null; }
+      if (W.VRGFrame && typeof W.VRGFrame.bounds === 'function') W.VRGFrame.bounds();
     },
     onExit(code) {
       this.exited = true; this.id = null;

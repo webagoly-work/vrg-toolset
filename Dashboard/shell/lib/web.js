@@ -1,6 +1,9 @@
 // web.js — the web tabs' engine (WP-17): isolated WebContentsViews, permission and download gates, navigation guards.
 //   const web = createWebHost({ getViews, getSession, settings, jobs, emit, downloadsDir, tmpDir, log });
 //   web.open({ url, partition? }) → { ok, view } · nav(view, cmd) · close(view) · answer(ask, allow) · bounds(view, rect) · sweep() · list()
+//   web.openLogin({ url, port }) → { view }: a sign-in tab over a terminal (A1 step 0, lib/login.js). Its own in-memory partition, no page
+//   events (the Böngésző pane never adopts it), no permissions, no downloads; it may go to https and to its own http callback only. It tells
+//   the in-process listeners login.placed / login.callback / login.loaded / login.refused / login.failed.
 // Events (emit(type, data)): 'state' {view,url,title,canBack,canFwd,loading,audible} · 'ask' {ask,view,origin,perm} · 'download' {ask,view,name,size}
 // Rules (CONTRACT §4.3): no preload (views.webPrefs), http/https only, certificate errors never overridden, permissions denied unless listed,
 // downloads only after the user said yes. Electron objects are passed in, so node --test can load this file with fakes.
@@ -8,6 +11,7 @@
 const nodeFs = require('fs'), nodePath = require('path');
 const { isSafeName } = require('./names.js');
 const webmail = require('./webmail.js');
+const { loginNavOk, isCallback, isRefusal } = require('./login.js');
 
 const PARTITIONS = ['persist:vrg-web', 'persist:vrg-mail'];
 const MAX_TABS = 20;
@@ -82,9 +86,10 @@ function createWebHost({
   const asks = new Map();                                          // ask id → { kind, view, ... }
   const listeners = [];                                            // in-process observers (the selftest)
   const prepared = new Set();                                      // partitions whose session is set up
-  let askSeq = 0;
+  let askSeq = 0, loginSeq = 0;
 
   const fire = (type, data) => { for (const l of listeners) { try { l(type, data); } catch (e) {} } try { emit(type, data); } catch (e) {} };
+  const tell = (type, data) => { for (const l of listeners) { try { l(type, data); } catch (e) {} } };   // in-process only (the sign-in tabs)
   const views = () => getViews();
   const wcOf = t => { const v = t.view; const wc = v && v.webContents; return wc && !wc.isDestroyed() ? wc : null; };
   const tabFor = wc => { for (const t of tabs.values()) if (t.view && t.view.webContents === wc) return t; return null; };
@@ -211,7 +216,7 @@ function createWebHost({
     if (t.acc) { s.acc = t.acc; s.unread = t.unread; }
     return s;
   }
-  const push = t => { if (tabs.get(t.id) === t) fire('state', state(t)); };
+  const push = t => { if (tabs.get(t.id) === t && !t.login) fire('state', state(t)); };
 
   function guard(ev, u) { if (!isAllowedNav(u)) ev.preventDefault(); }
 
@@ -269,6 +274,49 @@ function createWebHost({
     return { view: t.id };
   }
 
+  // ---- A1 step 0: the sign-in tab (lib/login.js decides when it opens and closes) ----
+  function prepareLogin(partition) {
+    const ses = getSession(partition);
+    try { ses.setUserAgent(cleanUA(ses.getUserAgent())); } catch (e) {}
+    ses.setPermissionRequestHandler((wc, perm, cb) => cb(false));
+    ses.setPermissionCheckHandler(() => false);
+    ses.setDevicePermissionHandler(() => false);
+    ses.on('will-download', (ev, item) => { try { item.cancel(); } catch (e) {} });
+  }
+  function attachLogin(t) {
+    const wc = wcOf(t);
+    if (!wc) return;
+    const L = t.login;
+    const ok = u => loginNavOk(u, L.port, L.extra);
+    const seen = u => {
+      if (!L.reached && isCallback(u, L.port)) { L.reached = true; tell('login.callback', { view: t.id }); }
+      else if (isRefusal(u)) tell('login.refused', { view: t.id });
+    };
+    const check = (ev, u) => { if (!ok(u)) ev.preventDefault(); else seen(u); };
+    wc.setWindowOpenHandler(d => { if (d && d.url !== 'about:blank' && ok(d.url)) load(t, d.url); return { action: 'deny' }; });   // a pop-up sign-in stays in this tab
+    wc.on('will-navigate', check);
+    wc.on('will-redirect', check);
+    wc.on('will-frame-navigate', ev => { if (ev && ev.url !== undefined && !ok(ev.url) && !/^about:(blank|srcdoc)$/.test(ev.url)) ev.preventDefault(); });
+    wc.on('did-start-navigation', (ev, u, inPlace, isMain) => { if (isMain) seen(u); });
+    wc.on('did-redirect-navigation', (ev, u, inPlace, isMain) => { if (isMain) seen(u); });
+    wc.on('did-finish-load', () => tell('login.loaded', { view: t.id, url: wc.getURL() }));
+    wc.on('did-fail-load', (ev, code, desc, u, isMain) => { if (isMain && code !== -3) tell('login.failed', { view: t.id, code }); });
+  }
+  function openLogin({ url, port, extraOrigins = [] } = {}) {
+    if (!Number.isInteger(port) || port <= 0 || port > 65535 || !loginNavOk(url, port, extraOrigins) || !/^https?:/i.test(String(url))) return { ok: false, err: 'bad-request', hu: 'Érvénytelen bejelentkezési cím.' };
+    if (tabs.size >= MAX_TABS) return { ok: false, err: 'limit', hu: 'Legfeljebb ' + MAX_TABS + ' lap lehet nyitva.' };
+    const partition = 'vrg-login-' + (++loginSeq);                 // in memory, one per sign-in: account A and B never share a cookie
+    prepareLogin(partition);
+    const made = views().createWeb({ partition });
+    if (!made) return { ok: false, err: 'error', hu: 'A lap nem hozható létre.' };
+    const t = { id: made.id, partition, url, home: url, title: '', view: made.view, discarded: false, hiddenSince: 0, failedUrl: '', acc: '', unread: null,
+      login: { port, extra: Array.isArray(extraOrigins) ? extraOrigins.slice() : [], reached: false } };
+    tabs.set(t.id, t);
+    attachLogin(t);
+    load(t, url);
+    return { view: t.id };
+  }
+
   function revive(t) {
     const made = views().createWeb({ partition: t.partition, id: t.id });
     if (!made) return false;
@@ -289,7 +337,7 @@ function createWebHost({
   // a tab hidden for 30 minutes is discarded: the view goes, {url,title} stay, bounds() recreates it
   function sweep() {
     let n = 0;
-    for (const t of tabs.values()) if (!t.discarded && t.hiddenSince && now() - t.hiddenSince >= DISCARD_MS) { discard(t); n++; }
+    for (const t of tabs.values()) if (!t.login && !t.discarded && t.hiddenSince && now() - t.hiddenSince >= DISCARD_MS) { discard(t); n++; }
     return n;
   }
 
@@ -297,14 +345,16 @@ function createWebHost({
     const t = tabs.get(id);
     if (!t) return false;
     const show = !!rect && rect.w > 0 && rect.h > 0;
+    if (t.login) { const r = views().setBounds(id, rect); if (show && r) tell('login.placed', { view: id }); return r; }
     if (show) { t.hiddenSince = 0; if (t.discarded && !revive(t)) return false; }
     else if (!t.hiddenSince) t.hiddenSince = now();
     if (t.discarded) return true;
     return views().setBounds(id, rect);
   }
 
+  const pub = id => { const t = tabs.get(id); return t && !t.login ? t : null; };   // the page never steers a sign-in tab
   function nav(id, cmd) {
-    const t = tabs.get(id);
+    const t = pub(id);
     if (!t) return { ...NO_VIEW };
     if (t.discarded && !revive(t)) return { ok: false, err: 'error', hu: 'A lap nem hozható létre.' };
     const wc = wcOf(t);
@@ -325,13 +375,14 @@ function createWebHost({
     dropAsks(id);
     tabs.delete(id);
     if (!t.discarded) views().destroy(id);
+    if (t.login) { try { getSession(t.partition).clearStorageData().catch(() => {}); } catch (e) {} }
     return {};
   }
   function closeAll() { for (const id of [...tabs.keys()]) close(id); }
 
   // ---- WP-18: omnibox navigation, find, zoom, mute, external browser, DevTools (localhost only) ----
   function go(id, url) {
-    const t = tabs.get(id);
+    const t = pub(id);
     if (!t) return { ...NO_VIEW };
     if (!isAllowedNav(url)) return { ok: false, err: 'bad-request', hu: 'Csak http és https cím nyitható meg.' };
     if (t.discarded) { t.url = url; t.failedUrl = ''; if (!revive(t)) return { ok: false, err: 'error', hu: 'A lap nem hozható létre.' }; return {}; }
@@ -384,7 +435,7 @@ function createWebHost({
 
   // the tab's page in the user's own browser (http / https only)
   function external(id, openExternal) {
-    const t = tabs.get(id);
+    const t = pub(id);
     if (!t) return { ...NO_VIEW };
     const u = state(t).url;
     if (!isAllowedNav(u)) return { ok: false, err: 'bad-request', hu: 'Csak http és https cím nyitható meg.' };
@@ -396,7 +447,7 @@ function createWebHost({
   // DevTools only for a localhost page (our own local servers)
   const isLocalUrl = u => { try { const h = new URL(u).hostname; return h === 'localhost' || h === '127.0.0.1' || h === '[::1]'; } catch (e) { return false; } };
   function devtools(id) {
-    const t = tabs.get(id);
+    const t = pub(id);
     const wc = t && wcOf(t);
     if (!wc) return { ...NO_VIEW };
     if (!isLocalUrl(state(t).url)) return { ok: false, err: 'forbidden', hu: 'A fejlesztői eszközök csak helyi oldalakon érhetők el.' };
@@ -408,9 +459,10 @@ function createWebHost({
   function certError(ev, wc, url, error, cert, cb) { if (ev && ev.preventDefault) ev.preventDefault(); cb(false); }
 
   return {
-    open, createTab: open, nav, go, find, zoom, mute, external, devtools, close, closeAll, answer, bounds, sweep, certError,
+    open, createTab: open, openLogin, nav, go, find, zoom, mute, external, devtools, close, closeAll, answer, bounds, sweep, certError,
     state: id => { const t = tabs.get(id); return t ? state(t) : null; },
-    has: id => tabs.has(id), ids: () => [...tabs.keys()], list: () => [...tabs.values()].map(state),
+    has: id => tabs.has(id), ids: () => [...tabs.keys()], list: () => [...tabs.values()].filter(t => !t.login).map(state),
+    isLogin: id => !!(tabs.get(id) || {}).login,
     webContents: id => { const t = tabs.get(id); return t ? wcOf(t) : null; },
     downloadsDir: () => downloadsDir(), on: cb => { listeners.push(cb); },
   };
