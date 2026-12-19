@@ -24,7 +24,7 @@
     "notInstalled": "nincs telepítve", "running": "Fut: {name}", "done": "Kész.", "doneName": "Kész: {name}", "failed": "Hiba (kód {code}), a további lépések elmaradtak.",
     "anyKey": "Egy billentyű: vissza a menübe.", "window": "Külön ablakban fut: {name}", "started": "Elindítva: {name}",
     "up": "FUT", "down": "nem fut", "starting": "Indítás: {name} (port {port})…", "noAnswer": "A szerver 10 másodperc alatt sem válaszolt. Nézd meg a „VRG {port}” ablakot a tálcán.",
-    "openAll": "Minden futó megnyitása", "serversNote": "Ami nem fut, azt a billentyűje elindítja, aztán megnyitja.",
+    "openAll": "Minden futó megnyitása", "sweep": "Söprés (csak jelentés)", "serversNote": "Ami nem fut, azt a billentyűje elindítja, aztán megnyitja.",
     "copied": "a vágólapra másolva", "promptsNote": "A választott prompt megjelenik, és a vágólapra is kerül.", "noPrompts": "Nincs prompt itt: {path}",
     "ensure": "{note}", "servers": "HELYI SZERVEREK", "prompts": "PROMPTKÖNYVTÁR",
     "count": { "M": "mód.", "A": "új", "D": "törölt", "R": "átnev." },

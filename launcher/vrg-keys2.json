@@ -28,7 +28,7 @@
     "start/C": { "1": "AR", "2": "PP", "3": "IP", "B": "BE", "N": "HE", "D": "SD", "L": "EK", "P": "EP", "R": "EL", "V": "EO", "T": "EV", "K": "DN", "X": "VI", "W": "DE", "S": "RO" },
     "start/E": { "1": "AT", "2": "PP", "3": "IP", "X": "VI" },
     "start/G": { "1": "RA", "2": "PR", "3": "PU", "4": "GB", "X": "VI" },
-    "servers": { "1": "VP", "2": "KI", "3": "VM", "4": "VK", "5": "PC", "6": "BC", "7": "GR", "8": "KP", "9": "OM", "0": "VR", "K": "KO", "M": "VG", "C": "VC", "R": "UG", "T": "SG", "J": "DI", "H": "VT", "W": "VE", "V": "RE", "N": "MU", "B": "VB", "F": "MF", "P": "KK", "Z": "VZ", "L": "EK", "D": "HA", "A": "MI", "X": "VI" },
+    "servers": { "1": "VP", "2": "KI", "3": "VM", "4": "VK", "5": "PC", "6": "BC", "7": "GR", "8": "KP", "9": "OM", "0": "VR", "K": "KO", "M": "VG", "C": "VC", "R": "UG", "T": "SG", "J": "DI", "H": "VT", "W": "VE", "V": "RE", "N": "MU", "B": "VB", "F": "MF", "P": "KK", "Z": "VZ", "L": "EK", "D": "HA", "A": "MI", "S": "SM", "X": "VI" },
     "prompts:prompts": { "1": "UF", "2": "HI", "3": "NF", "4": "KK", "5": "MI", "6": "AR", "7": "UE", "8": "AE", "X": "VI" },
     "start/Z": { "1": "OM", "2": "FE", "3": "FA", "4": "MA", "X": "VI" },
     "programs": { "1": "CH", "2": "OG", "3": "ZE", "4": "VC", "5": "GB", "6": "KE", "7": "ZI", "8": "VL", "9": "HW", "0": "WI", "C": "CR", "N": "NK", "D": "CO", "I": "TM", "W": "WH", "V": "KV", "X": "VI" },

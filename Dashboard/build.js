@@ -77,6 +77,8 @@ function collect({ localOptional = false } = {}) {
     if (RUNNABLE(t)) startActs['s:' + t.key] = t;
     if (t.menu) for (const m of t.menu.items || []) if (RUNNABLE(m)) startActs['s:' + t.key + '/' + m.key] = m;
     if (t.servers) for (const s of MENU.servers) startActs['s:' + t.key + '/' + s.key] = { server: s.id, name: s.name };
+    // the servers screen's fixed S (launcher/vrg-ui.ps1 ServersFixed): the forgotten-machine sweep, report only
+    if (t.servers) startActs['s:' + t.key + '/S'] = { key: 'S', name: (MENU.ui && MENU.ui.sweep) || 'sweep', cwd: '{repo}', steps: [{ exe: '{node}', args: ['tools\\sweep.js'] }] };
     if (t.programs) for (const p of MENU.programs) if (RUNNABLE(p)) startActs['s:' + t.key + '/' + p.key] = p;
   }
   function resolveStart(tok) {
