@@ -112,6 +112,25 @@ async function main() {
     await open();
     const again = await js('return JSON.stringify(OtletterApp.ter.store)');
     check('a reload gives back the same store', again === snapshot, JSON.parse(again).ideas.length + ' ideas');
+    // the pointer input with real mouse events: a click on a body opens its card, a drag turns the space
+    await js('OtletterApp.ter.close(); return true'); await sleep(2500);
+    const aim = await js(`const s = OtletterApp.ter.store.ideas.map(i => ({ id: i.id, p: OtletterApp.ter.screenOf(i.id) })).filter(x => x.p && x.p.x > 40 && x.p.x < innerWidth - 40 && x.p.y > 120 && x.p.y < innerHeight - 140); s.sort((a, b) => b.p.r - a.p.r); return s[0] || null`);
+    if (aim) {
+      const click = async (x, y) => { for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 }); };
+      // the camera drifts and bodies overlap: what counts is that the click opens whatever pick() finds under the cursor
+      const under = await js(`const h = OtletterApp.ter.pick(${aim.p.x}, ${aim.p.y}); return h && h.kind === 'idea' ? h.id : null`);
+      await click(aim.p.x, aim.p.y); await sleep(150);
+      const sel = await js('return OtletterApp.ter.selected');
+      check('a mouse click on a body opens its card (pointer input)', sel && sel === under && await js('return document.getElementById("lap").classList.contains("nyitva")'), sel + ' / under the cursor: ' + under);
+      await js('OtletterApp.ter.close(); return true');
+      const yaw0 = await js('return OtletterApp.ter.camera.yaw');
+      await cdp('Input.dispatchMouseEvent', { type: 'mousePressed', x: 300, y: 600, button: 'left', buttons: 1, clickCount: 1 });
+      for (let k = 1; k <= 8; k++) await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 300 + k * 30, y: 600, button: 'left', buttons: 1 });
+      await cdp('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 540, y: 600, button: 'left', buttons: 0, clickCount: 1 });
+      await sleep(300);
+      const yaw1 = await js('return OtletterApp.ter.camera.yaw');
+      check('a mouse drag turns the space (pointer input)', Math.abs(yaw1 - yaw0) > .2, (yaw1 - yaw0).toFixed(2) + ' rad');
+    } else check('a body is on screen for the click check', false);
     // star map
     const map = await js(`document.getElementById('terkepGomb').click(); const q = document.getElementById('keres'); q.value = 'napelem'; q.dispatchEvent(new Event('input')); return document.querySelectorAll('#lista button').length`);
     check('the star map finds ideas by text', map >= 1, map + ' hits for "napelem"');

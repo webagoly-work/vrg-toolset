@@ -220,9 +220,9 @@ devlines ever edit the same file.
 node --test "Otletter/core/test/*.test.js"     # the store: 18 pass
 node --test "Otletter/app/test/*.test.js"      # the shell: registries, offline engine, serve.js API, contracts: 10 pass
 node Otletter/app/serve.js                     # http://127.0.0.1:8127/app/  (127.0.0.1 only; --port, --store <file>)
-node Otletter/app/tools/browser-check.js       # headless Edge/Chrome over CDP, no dependency: 19 checks (drop, fuse,
+node Otletter/app/tools/browser-check.js       # headless Edge/Chrome over CDP, no dependency: 21 checks (drop, fuse,
 node Otletter/app/tools/browser-check.js --store   #   seeds, hatch, new body, stage, delete, capsule round trip,
-                                                   #   reload keeps the store, star map, no page errors)
+                                                   #   reload keeps the store, mouse click + drag, star map, no page errors)
 ```
 
 (Node 24 takes a glob, not a folder, after `--test`. Helpers live in `tools/`, never in `test/`, so `--test` does not

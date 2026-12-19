@@ -448,6 +448,8 @@
   App.ter = {
     get store() { return store; }, apply, pick, select, close, packAll, packOne, unpack, flush: () => commit(true),
     get selected() { return selected; }, get syncer() { return syncer && syncer.id; },
+    screenOf(id) { const v = shown.find(x => x.i.id === id); return v ? { x: v.p.x, y: v.p.y, r: v.r } : null; },
+    get camera() { return { yaw: kam.yaw, pitch: kam.pitch, dist: kam.dist }; },
     setEngine(id) { if (App.engines.get(id)) engineId = id; return engineId; },
   };
   App.started = start();
