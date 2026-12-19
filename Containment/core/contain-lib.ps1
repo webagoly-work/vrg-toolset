@@ -251,6 +251,7 @@ function Start-SandboxMode([string]$boxId, [string]$item, [bool]$open, [bool]$dr
     Write-TextFile $wsb $xml
     Say ('Windows Sandbox: ' + $box.name + ' (' + $box.id + ')')
     Note ('network ' + (EnDis (Get-Flag $box 'network' $false)) + ', clipboard ' + (EnDis (Get-Flag $box 'clipboard' $false)) + ', memory ' + $mem + ' MB')
+    $why = Get-MemoryReason $box $h.ramMB $mem; if ($why) { Note $why }
     if ($inboxDir) { Note ('inbox (read-only)  ' + $inboxDir + '  ->  ' + $GuestInbox) }
     if ($outboxDir) { Note ('outbox (writable) ' + $outboxDir + '  ->  ' + $GuestOutbox) }
     Note ('config ' + $wsb)
@@ -259,6 +260,79 @@ function Start-SandboxMode([string]$boxId, [string]$item, [bool]$open, [bool]$dr
     Good 'Started. Closing its window throws everything inside away.'
     Say-NoProof
     return $wsb
+}
+
+# ------------------------------------------------------------------ readback (VM-LESSONS-PLAN B1/B2)
+# "Do not trust silence, read the settings back." What a start asked for, why
+# it differs from the profile (Q2: the RAM rule stays, but is said out loud),
+# and what the running machine reports.
+
+# Why the memory that runs differs from the profile's, or '' when it does not.
+function Get-MemoryReason($box, [int]$hostRamMB, [int]$memMB) {
+    $want = 4096; if ($box.memoryMB) { $want = [int]$box.memoryMB }
+    if ($memMB -eq $want) { return '' }
+    if ($memMB -lt $want) { return ('memory ' + $want + ' MB in the profile, ' + $memMB + ' MB here: at most half of this PC''s ' + $hostRamMB + ' MB') }
+    return ('memory ' + $want + ' MB in the profile, ' + $memMB + ' MB here: the kit gives at least 2048 MB')
+}
+
+function Get-FreeTcpPort {
+    $l = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, 0)
+    $l.Start(); $p = $l.LocalEndpoint.Port; $l.Stop()
+    return $p
+}
+
+# One QMP conversation on 127.0.0.1:<port>: capabilities, memory, CPUs, network.
+# Returns { memMB, cpus, backends[] } or throws. Events in between are skipped.
+function Read-QemuFacts([int]$port, [int]$timeoutMs) {
+    $c = New-Object Net.Sockets.TcpClient
+    try {
+        $c.ReceiveTimeout = $timeoutMs; $c.SendTimeout = $timeoutMs
+        if (-not $c.ConnectAsync('127.0.0.1', $port).Wait($timeoutMs)) { throw ('no QMP answer on port ' + $port) }
+        $s = $c.GetStream()
+        $r = New-Object IO.StreamReader($s, (New-Object Text.UTF8Encoding($false)))
+        $w = New-Object IO.StreamWriter($s, (New-Object Text.UTF8Encoding($false)))
+        $w.AutoFlush = $true; $w.NewLine = "`r`n"
+        $greet = $r.ReadLine()
+        if (-not $greet -or $greet -notlike '*QMP*') { throw 'not a QMP greeting' }
+        $ask = {
+            param([string]$json)
+            $w.WriteLine($json)
+            while ($true) {
+                $line = $r.ReadLine()
+                if ($null -eq $line) { throw 'QMP closed the connection' }
+                $o = $line | ConvertFrom-Json
+                if ($o.PSObject.Properties['event']) { continue }
+                if ($o.PSObject.Properties['error']) { throw ('QMP error: ' + $o.error.desc) }
+                return $o.return
+            }
+        }
+        & $ask '{"execute":"qmp_capabilities"}' | Out-Null
+        $mem = & $ask '{"execute":"query-memory-size-summary"}'
+        $cpus = @(& $ask '{"execute":"query-cpus-fast"}')
+        $net = [string](& $ask '{"execute":"human-monitor-command","arguments":{"command-line":"info network"}}')
+        $backends = @()
+        foreach ($m in [regex]::Matches($net, 'type=([a-z0-9_-]+)')) { if ($m.Groups[1].Value -ne 'nic') { $backends += $m.Groups[1].Value } }
+        return [pscustomobject]@{ memMB = [int]([int64]$mem.'base-memory' / 1MB); cpus = $cpus.Count; backends = $backends }
+    } finally { $c.Close() }
+}
+
+# asked = { memMB, cpus, network } -> { asked, runs, match, notes[] }
+function Compare-QemuFacts($asked, $runs) {
+    $notes = @(); $ok = $true
+    if ($runs.memMB -ne $asked.memMB) { $ok = $false; $notes += ('memory: asked ' + $asked.memMB + ' MB, runs ' + $runs.memMB + ' MB') }
+    if ($runs.cpus -ne $asked.cpus) { $ok = $false; $notes += ('CPUs: asked ' + $asked.cpus + ', runs ' + $runs.cpus) }
+    $hasUser = @($runs.backends | Where-Object { $_ -eq 'user' }).Count -gt 0
+    if ($asked.network -and -not $hasUser) { $ok = $false; $notes += 'network: asked on, no user-mode backend runs' }
+    if (-not $asked.network -and @($runs.backends).Count -gt 0) { $ok = $false; $notes += ('network: asked off, runs ' + (@($runs.backends) -join ', ')) }
+    return [pscustomobject]@{ asked = $asked; runs = $runs; match = $ok; notes = $notes }
+}
+
+function Show-Facts($f) {
+    $r = $f.runs; $a = $f.asked
+    $netRuns = 'none'; if (@($r.backends).Count -gt 0) { $netRuns = (@($r.backends) -join ', ') }
+    $netAsked = 'none'; if ($a.network) { $netAsked = 'user' }
+    $line = 'Read back: memory ' + $r.memMB + ' MB (asked ' + $a.memMB + '), CPUs ' + $r.cpus + ' (asked ' + $a.cpus + '), network ' + $netRuns + ' (asked ' + $netAsked + ')'
+    if ($f.match) { Good $line } else { Warn $line; foreach ($n in @($f.notes)) { Note $n } }
 }
 
 # ------------------------------------------------------------------ the stick VM (QEMU)
@@ -297,13 +371,15 @@ function Get-StickMemoryMB($box, [int]$hostRamMB) { return (Get-SandboxMemoryMB 
 # A comma inside a -drive value is written twice.
 function Esc-QemuOpt([string]$s) { return $s.Replace(',', ',,') }
 
-function Get-QemuArgs($box, [string]$iso, [string]$disk, [string]$inboxDir, [int]$memMB) {
+function Get-QemuArgs($box, [string]$iso, [string]$disk, [string]$inboxDir, [int]$memMB, [int]$qmpPort = 0) {
     $cpus = 2; if ($box.cpus) { $cpus = [int]$box.cpus }
     $a = @('-name', ('VRG-Containment-' + $box.id), '-machine', 'q35')
     # WHPX when Windows Hypervisor Platform is on; else QEMU falls back to TCG (slow, but works).
     $a += @('-accel', 'whpx,kernel-irqchip=off', '-accel', 'tcg')
     $a += @('-m', [string]$memMB, '-smp', [string]$cpus, '-vga', 'std', '-rtc', 'base=utc')
     $a += @('-device', 'qemu-xhci,id=xhci', '-device', 'usb-tablet,bus=xhci.0')
+    # QMP on loopback only, for the readback (B1). Random port; the kit disconnects after reading.
+    if ($qmpPort -gt 0) { $a += @('-qmp', ('tcp:127.0.0.1:' + $qmpPort + ',server=on,wait=off')) }
     if (Get-Flag $box 'network' $false) { $a += @('-nic', 'user,model=virtio-net-pci') }
     else { $a += @('-nic', 'none') }
     if ($disk) {
@@ -340,11 +416,13 @@ function Start-StickMode([string]$boxId, [string]$item, [string]$disk, [bool]$dr
         }
     } elseif ($item) { Warn ('Profile "' + $box.id + '" has no inbox: ' + $item + ' is not passed in.') }
     $mem = Get-StickMemoryMB $box $h.ramMB
-    $qa = Get-QemuArgs $box $iso $disk $inboxDir $mem
+    $qmp = 0; if (-not $dryRun) { $qmp = Get-FreeTcpPort }
+    $qa = Get-QemuArgs $box $iso $disk $inboxDir $mem $qmp
     $line = Join-Args $qa
     Write-TextFile (Join-Path $script:Sessions ('stick-' + $box.id + '.cmdline.txt')) ($qemu + ' ' + $line + "`r`n")
     Say ('Stick VM: ' + $box.name + ' (' + $box.id + ')')
     Note ('network ' + (EnDis (Get-Flag $box 'network' $false)) + ', clipboard off, memory ' + $mem + ' MB')
+    $why = Get-MemoryReason $box $h.ramMB $mem; if ($why) { Note $why }
     if ($iso) { Note ('guest ' + (Split-Path -Leaf $iso) + ' (live, runs from RAM, nothing kept)') }
     if ($disk) { Note ('disk ' + $disk + ' (snapshot: changes are dropped)') }
     if ($inboxDir) { Note ('inbox (read-only USB drive in the guest) ' + $inboxDir) }
@@ -363,6 +441,13 @@ function Start-StickMode([string]$boxId, [string]$item, [string]$disk, [bool]$dr
         try { & $console @qa } finally { Pop-Location }
         return $line
     }
+    # Read the settings back from the running VM (B1). A failure is said, never fatal.
+    $cpus = 2; if ($box.cpus) { $cpus = [int]$box.cpus }
+    $asked = [pscustomobject]@{ memMB = $mem; cpus = $cpus; network = (Get-Flag $box 'network' $false) }
+    $runs = $null
+    for ($i = 0; $i -lt 5 -and -not $runs; $i++) { try { $runs = Read-QemuFacts $qmp 3000 } catch { Start-Sleep -Seconds 2 } }
+    if ($runs) { $script:LastFacts = Compare-QemuFacts $asked $runs; Show-Facts $script:LastFacts }
+    else { $script:LastFacts = [pscustomobject]@{ asked = $asked; runs = $null; match = $null; notes = @('QMP did not answer: settings not read back') }; Warn 'Could not read the settings back from QEMU (QMP did not answer).' }
     Good 'Started. At the Debian menu press Enter (Live system). Power off = everything inside is gone.'
     Say-NoProof
     return $line
@@ -771,7 +856,7 @@ function Invoke-Run([string]$mode, [string]$boxId, [string]$item, [bool]$open, [
     $box = Get-Box $boxId
     $before = $null
     if ($watch) { $before = Get-KitFootprint $disk }
-    $script:LastQemuProc = $null
+    $script:LastQemuProc = $null; $script:LastFacts = $null
     if ($mode -eq 'sandbox') { Start-SandboxMode $box.id $item $open $dryRun | Out-Null }
     else { Start-StickMode $box.id $item $disk $dryRun | Out-Null }
     $ended = 'not-watched'; $after = $null

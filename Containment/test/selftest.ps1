@@ -137,6 +137,51 @@ Check (-not $threw) 'menu M runs on a kit with reports and inbox copies'
 $menuSrc = Read-TextFile (Join-Path $here 'core\contain.ps1')
 Check ($menuSrc -like "*'M' { Show-Leftovers }*" -and $menuSrc -like '*M  Maradek*') 'the menu lists M and dispatches it'
 
+Write-Host 'readback (QMP, a fake server on loopback)'
+$why = Get-MemoryReason ([pscustomobject]@{ memoryMB = 8192 }) 16250 8125
+Check ($why -like '*8192 MB in the profile, 8125 MB here*half*') 'the RAM rule is said out loud'
+Check ((Get-MemoryReason ([pscustomobject]@{ memoryMB = 4096 }) 16000 4096) -eq '') 'no reason when nothing changed'
+$qArgs = Join-Args (Get-QemuArgs $q $iso '' '' 4096 4444)
+Check ($qArgs -like '*-qmp tcp:127.0.0.1:4444,server=on,wait=off*') 'QMP listens on loopback only'
+Check (-not ((Join-Args (Get-QemuArgs $q $iso '' '' 4096)) -like '*-qmp*')) 'no QMP without a port (dry runs)'
+function Start-FakeQmp([int]$port, [int64]$memBytes, [int]$cpuCount, [string]$netText) {
+    $ps = [powershell]::Create()
+    $null = $ps.AddScript({
+        param($port, $memBytes, $cpuCount, $netText)
+        $l = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, $port); $l.Start()
+        $c = $l.AcceptTcpClient(); $s = $c.GetStream()
+        $r = New-Object IO.StreamReader($s); $w = New-Object IO.StreamWriter($s); $w.AutoFlush = $true; $w.NewLine = "`r`n"
+        $w.WriteLine('{"QMP": {"version": {"qemu": {"micro": 0, "minor": 0, "major": 10}}, "capabilities": []}}')
+        while ($null -ne ($line = $r.ReadLine())) {
+            if ($line -like '*qmp_capabilities*') { $w.WriteLine('{"return": {}}') }
+            elseif ($line -like '*query-memory-size-summary*') { $w.WriteLine('{"timestamp": {"seconds": 1, "microseconds": 2}, "event": "RTC_CHANGE", "data": {"offset": 0}}'); $w.WriteLine('{"return": {"base-memory": ' + $memBytes + '}}') }
+            elseif ($line -like '*query-cpus-fast*') { $cs = @(); for ($i = 0; $i -lt $cpuCount; $i++) { $cs += ('{"cpu-index": ' + $i + ', "target": "x86_64"}') }; $w.WriteLine('{"return": [' + ($cs -join ', ') + ']}') }
+            elseif ($line -like '*info network*') { $w.WriteLine('{"return": ' + ($netText | ConvertTo-Json) + '}') }
+            else { $w.WriteLine('{"error": {"class": "CommandNotFound", "desc": "nope"}}') }
+        }
+        $c.Close(); $l.Stop()
+    }).AddArgument($port).AddArgument($memBytes).AddArgument($cpuCount).AddArgument($netText)
+    $h = $ps.BeginInvoke()
+    Start-Sleep -Milliseconds 400
+    return [pscustomobject]@{ ps = $ps; h = $h }
+}
+$p1 = Get-FreeTcpPort
+$srv = Start-FakeQmp $p1 4294967296 2 ''
+$f1 = Read-QemuFacts $p1 3000
+$null = $srv.ps.EndInvoke($srv.h); $srv.ps.Dispose()
+Check ($f1.memMB -eq 4096 -and $f1.cpus -eq 2 -and @($f1.backends).Count -eq 0) 'QMP: memory, CPUs and no network read back (an event in between is skipped)'
+$c1 = Compare-QemuFacts ([pscustomobject]@{ memMB = 4096; cpus = 2; network = $false }) $f1
+Check ($c1.match) 'quarantine as asked = match'
+$p2 = Get-FreeTcpPort
+$srv = Start-FakeQmp $p2 2147483648 1 "virtio-net-pci.0: index=0,type=nic,model=virtio-net-pci,macaddr=52:54:00:12:34:56`r`n \ net0: index=0,type=user,net=10.0.2.0,restrict=off`r`n"
+$f2 = Read-QemuFacts $p2 3000
+$null = $srv.ps.EndInvoke($srv.h); $srv.ps.Dispose()
+Check (@($f2.backends) -contains 'user' -and -not (@($f2.backends) -contains 'nic')) 'QMP: the user-mode backend is found in info network'
+$c2 = Compare-QemuFacts ([pscustomobject]@{ memMB = 4096; cpus = 2; network = $false }) $f2
+Check (-not $c2.match -and @($c2.notes).Count -eq 3) 'a mismatch in memory, CPUs and network is reported, each one'
+$threw = $false; try { Read-QemuFacts (Get-FreeTcpPort) 500 | Out-Null } catch { $threw = $true }
+Check $threw 'no QMP server = an error the caller can catch'
+
 Write-Host 'launchers'
 foreach ($n in @('CONTAIN.cmd', 'SANDBOX.cmd', 'STICK.cmd')) {
     $b = [IO.File]::ReadAllBytes((Join-Path $here $n))
