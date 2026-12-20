@@ -1,0 +1,16 @@
+/* Ötlettér · local fonts, no network. Inter (OFL, LICENSE-Inter.txt), Latin + Latin Extended-A subsets so ő ű are
+   covered. Syne (the prototype's headline font, OFL) is not on this machine: an installed copy is used if there is
+   one, otherwise the headline falls back to Inter 600 (HARNESS.md §6). */
+@font-face { font-family: "Otl Inter"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("Inter-Regular-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-2199, U+2212, U+2215; }
+@font-face { font-family: "Otl Inter"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("Inter-Regular-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-017F, U+1E9E; }
+@font-face { font-family: "Otl Inter"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url("Inter-SemiBold-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2190-2199, U+2212, U+2215; }
+@font-face { font-family: "Otl Inter"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url("Inter-SemiBold-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-0130, U+0132-0151, U+0154-017F, U+1E9E; }
+@font-face { font-family: "Otl Syne"; font-style: normal; font-weight: 600 800; src: local("Syne ExtraBold"), local("Syne-ExtraBold"), local("Syne"); }

@@ -6,9 +6,14 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const O = require('../otlettar-core.js');
 
 const ROOT = path.join(__dirname, '..', '..');
-const DATA = require(path.join(ROOT, 'timeline', 'data.js'));
-const HEIGHTS = JSON.parse(fs.readFileSync(path.join(ROOT, 'timeline', 'heights.json'), 'utf8'));
-const MAP = JSON.parse(fs.readFileSync(path.join(ROOT, 'timeline', 'out', 'VRG_idea_timeline.mindmap.json'), 'utf8'));
+// The real timeline is VRG content and stays in the Planner repo (HARNESS §6, §9). Where it is missing (the Ötlettér
+// home in tech-service) the tests run on a small neutral fixture, and the three that compare with the real MindMap
+// output are skipped.
+const HAS_TL = fs.existsSync(path.join(ROOT, 'timeline', 'data.js'));
+const NO_TL = !HAS_TL && 'Otletter/timeline/ is not here (VRG content, it stays in the Planner repo)';
+const DATA = HAS_TL ? require(path.join(ROOT, 'timeline', 'data.js')) : require('./fixtures/garden-timeline.js');
+const HEIGHTS = HAS_TL ? JSON.parse(fs.readFileSync(path.join(ROOT, 'timeline', 'heights.json'), 'utf8')) : {};
+const MAP = HAS_TL ? JSON.parse(fs.readFileSync(path.join(ROOT, 'timeline', 'out', 'VRG_idea_timeline.mindmap.json'), 'utf8')) : null;
 const LEGACY = fs.readFileSync(path.join(ROOT, 'legacy', 'otletter.html'), 'utf8');
 
 // The prototype's own offline body code, cut out of the legacy page and run as it is.
@@ -110,12 +115,12 @@ test('timeline: data.js → store → rows loses nothing (type, evidence, fate, 
   assert.deepEqual(O.readStore(s), s);
 });
 
-test('timeline: data.js source text reads the same as require()', () => {
+test('timeline: data.js source text reads the same as require()', { skip: NO_TL }, () => {
   const src = fs.readFileSync(path.join(ROOT, 'timeline', 'data.js'), 'utf8');
   assert.deepEqual(plain(O.timelineFromSource(src)), plain(DATA));
 });
 
-test('timeline → store → MindMap map equals build.js output (nodes, links, lanes, layout)', () => {
+test('timeline → store → MindMap map equals build.js output (nodes, links, lanes, layout)', { skip: NO_TL }, () => {
   const { doc, skipped } = O.toMindMap(O.importTimeline(DATA), { measured: HEIGHTS });
   assert.deepEqual(skipped, []);
   assert.equal(doc.nodes.length, MAP.nodes.length);
@@ -124,7 +129,7 @@ test('timeline → store → MindMap map equals build.js output (nodes, links, l
   assert.deepEqual(doc, MAP);
 });
 
-test('MindMap map → store: a timeline map gives back its ideas, lanes, stages and links, and lays out the same', () => {
+test('MindMap map → store: a timeline map gives back its ideas, lanes, stages and links, and lays out the same', { skip: NO_TL }, () => {
   const s = O.importMindMap(MAP);
   assert.equal(s.ideas.length, DATA.NODES.length);
   assert.equal(s.links.length, DATA.LINKS.length);
@@ -266,4 +271,65 @@ test('private: never in a capsule, an export, a public feed, a MindMap map or ti
   assert.ok(!O.toTimeline(s).NODES.some(r => r[0] === 'priv1'));
   assert.ok(!O.toTimeline(s).LINKS.some(l => l[1] === 'priv1'));
   assert.throws(() => O.fuse(s, 'priv1', 'r18'), /private/);
+});
+
+test('private: the PIN scheme seals data kept outside the store (the face vault, HARNESS §2.6)', async () => {
+  const vault = { format: 'otletter-face', version: 1 };            // any object: setPin puts its own salt in .privacy
+  const key = await O.setPin(vault, '4821', { iterations: 1000 });
+  const box = await O.encryptJSON(key, { points: [[0.1, 0.2, 0.3]] });
+  assert.ok(!JSON.stringify(box).includes('0.1'));
+  assert.deepEqual(await O.decryptJSON(await O.deriveKey(vault, '4821'), box), { points: [[0.1, 0.2, 0.3]] });
+  await assert.rejects(async () => O.decryptJSON(await O.deriveKey(vault, '0000'), box), /wrong PIN/);
+  assert.equal(await O.verifyPin(vault, '4821'), true);
+});
+
+// ------------------------------------------------------------------ removeIdea, mergeInto (Glade, the Tér on the store)
+test('removeIdea: the idea and its links go; a child keeps the parent id', () => {
+  const s = O.newStore();
+  const a = O.addIdea(s, 'első ötlet a térben', { id: 'aaaa1', now: 1 });
+  const b = O.addIdea(s, 'második ötlet a térben', { id: 'bbbb2', now: 2 });
+  const c = O.fuse(s, a.id, b.id, { id: 'cccc3', now: 3 });
+  assert.equal(s.links.length, 2);
+  O.removeIdea(s, a.id);
+  assert.deepEqual(s.ideas.map(i => i.id), ['bbbb2', 'cccc3']);
+  assert.deepEqual(s.links.map(l => l.from), ['bbbb2']);
+  assert.deepEqual(c.parents, ['aaaa1', 'bbbb2']);
+  assert.throws(() => O.removeIdea(s, 'aaaa1'), /no idea/);
+  assert.doesNotThrow(() => O.readStore(JSON.parse(O.serialize(s))));
+});
+
+test('setBody: family, form, params and locked only; checked and kept through save and read', () => {
+  const s = O.newStore();
+  const i = O.addIdea(s, 'mágneses folyadék tüskéi', { id: 'ffff1', now: 1 });
+  O.setBody(s, i.id, { family: 'living-ferro', form: 'rosensweig', params: { k: 3 } });
+  assert.deepEqual([i.body.family, i.body.form, i.body.params.k], ['living-ferro', 'rosensweig', 3]);
+  assert.throws(() => O.setBody(s, i.id, { seed: 5 }), /cannot set body.seed/);
+  assert.throws(() => O.setBody(s, i.id, { family: 'Rossz Család' }), /bad body family/);
+  assert.throws(() => O.setBody(s, i.id, { params: { big: 'x'.repeat(2000) } }), /1 KB/);
+  const back = O.readStore(JSON.parse(O.serialize(s))).ideas[0];
+  assert.deepEqual([back.body.family, back.body.form, back.body.params.k], ['living-ferro', 'rosensweig', 3]);
+});
+
+test('mergeInto: adds what is missing, keeps links between known ids, skips private ideas; a capsule round trip adds nothing', async () => {
+  const s = O.newStore();
+  const a = O.addIdea(s, 'közös ötlet', { id: 'aaaa1', now: 1 });
+  const other = O.newStore();
+  O.addIdea(other, 'közös ötlet', { id: 'aaaa1', now: 1 });
+  O.addIdea(other, 'új ötlet a másik térből', { id: 'dddd4', now: 4 });
+  O.link(other, 'aaaa1', 'dddd4', 'feed');
+  assert.deepEqual(O.mergeInto(s, other), ['dddd4']);
+  assert.equal(s.links.length, 1);
+  assert.deepEqual(O.mergeInto(s, other), [], 'merging twice adds nothing');
+  assert.equal(s.links.length, 1);
+  // the app's ids survive a capsule round trip, so re-importing a capsule adds nothing
+  const back = O.importCapsule(await O.unpackCapsule(await O.packCapsule(O.toCapsule(s, { now: 0 }))));
+  assert.deepEqual(back.ideas.map(i => i.id).sort(), ['aaaa1', 'dddd4']);
+  assert.deepEqual(O.mergeInto(s, back), []);
+  // a private idea of another store is never merged
+  const { s: priv } = await privateStore();
+  const t = O.newStore(); O.addIdea(t, 'x ötlet', { id: 'r18', now: 1 });
+  const added = O.mergeInto(t, priv);
+  assert.ok(!added.includes('priv1'));
+  assert.ok(!t.links.some(l => l.to === 'priv1'));
+  assert.equal(a.id, 'aaaa1');
 });
