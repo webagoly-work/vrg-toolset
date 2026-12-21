@@ -1,0 +1,41 @@
+{"format": "pb-taboo-set", "version": 1, "about": "Research 3 seed: made-up descriptions written by the Taboo rule (never a word of the name, varied each time). label = entity id (catalog id, or pillar:<id> from the Stack L0 pillar list) | none. kind = K1..K7 (TABOO-METHOD.md §2). prior = session anchors for K4."}
+{"id": "tb-01", "text": "a réteges térkép keresője üres eredményt ad a döntésekre", "label": "pillar:stack", "kind": "K1"}
+{"id": "tb-02", "text": "a gráf, amiben minden munka benne van, napok óta nem frissült", "label": "pillar:stack", "kind": "K5"}
+{"id": "tb-03", "text": "építsd újra azt a nagy összefésült adatbázist, amit a munkamenet elején kérdezni kell", "label": "pillar:stack", "kind": "K6"}
+{"id": "tb-04", "text": "az előbbi verem L2 csomagjai túl hosszúak", "label": "pillar:stack", "kind": "K4", "prior": ["pillar:stack"]}
+{"id": "tb-05", "text": "a fekete-zöld 8-bites menüben a P almenü nem nyílik meg", "label": "pillar:start", "kind": "K1"}
+{"id": "tb-06", "text": "a bejárati ajtó registry-jéből hiányzik az új eszköz", "label": "pillar:start", "kind": "K7"}
+{"id": "tb-07", "text": "a kétbetűs kódos változatban a VI nem visz vissza", "label": "pillar:start", "kind": "K6"}
+{"id": "tb-08", "text": "a kódból épült 3D városban a tornyok nem világítanak", "label": "pillar:city", "kind": "K7"}
+{"id": "tb-09", "text": "the town made of source files renders black after the last pull", "label": "pillar:city", "kind": "K7"}
+{"id": "tb-10", "text": "a GitHub-fiókkal beléptető oldalon a vendég nem jut be", "label": "pillar:kapu", "kind": "K5"}
+{"id": "tb-11", "text": "az aláírt engedélylistás belépőlap nem tölt be telefonon", "label": "pillar:kapu", "kind": "K1"}
+{"id": "tb-12", "text": "amivel a helyszínen a telefonon rajzolok, az lefagy a fotóknál", "label": "sketcher", "kind": "K5"}
+{"id": "tb-13", "text": "a felmérős rajzolóban a hatókör lap üres marad", "label": "sketcher", "kind": "K1"}
+{"id": "tb-14", "text": "az androidos társapp APK-ja nem települ", "label": "mobile", "kind": "K1"}
+{"id": "tb-15", "text": "a terepi PWA nem látja a szervert", "label": "console", "kind": "K1"}
+{"id": "tb-16", "text": "a nagy villamos tervezőben a vezetékek átlósan mennek", "label": "planner", "kind": "K1"}
+{"id": "tb-17", "text": "the wiring editor draws diagonal cables through the boxes again", "label": "planner", "kind": "K5"}
+{"id": "tb-18", "text": "az offline munkakézikönyvben a rögzítéstechnika fejezet hiányos", "label": "kisokos", "kind": "K1"}
+{"id": "tb-19", "text": "a raktárkészletes alkalmazás rossz árat mutat a kábelre", "label": "inventory", "kind": "K1"}
+{"id": "tb-20", "text": "a lap- és szimbólumszerkesztő stúdióban eltűnt a jelmagyarázat", "label": "rajztar", "kind": "K1"}
+{"id": "tb-21", "text": "az izometrikus létesítménytérképen nem kattintható a műhely", "label": "facility", "kind": "K1"}
+{"id": "tb-22", "text": "a 200 méteres holografikus pontfelhő-kocka lassú", "label": "kocka", "kind": "K1"}
+{"id": "tb-23", "text": "a többforrású időjárás-figyelő nem jelez esőablakot", "label": "weather", "kind": "K5"}
+{"id": "tb-24", "text": "az eldobható elszigetelt gép nem indul a pendrive-ról", "label": "containment", "kind": "K1"}
+{"id": "tb-25", "text": "a mentős menü 6-os pontja nem csinált új bundle-t", "label": "pillar:start", "kind": "K6", "note": "BACKUP screen of the launcher; accept pillar:start or a backup entity if one exists"}
+{"id": "tb-26", "text": "az éjszakai gépi futás reggelre megállt a limiten", "label": "pillar:devlog", "kind": "K5", "note": "Dev Night; no catalog id, check the pillar list"}
+{"id": "tb-27", "text": "a parancspalettás asztali felületen nem jön fel a gyorskereső", "label": "desktop", "kind": "K1"}
+{"id": "tb-28", "text": "a kártyás promptépítőben a modellválasztó rossz szintet ajánl", "label": "pillar:ctx", "kind": "K1", "note": "Kokpit (PromptHarness); fix the label once the pillar id is checked"}
+{"id": "tb-29", "text": "az előbbi oldalon a QR kód nem frissül", "label": "phone", "kind": "K4", "prior": ["phone"]}
+{"id": "tb-30", "text": "a második réteg a terven túl sűrű, ritkítsd a feliratokat", "label": "none", "kind": "neg", "note": "electrical: a plan layer, not the Stack"}
+{"id": "tb-31", "text": "a doboz a fal mögött van, a kör a konyhában megy tovább", "label": "none", "kind": "neg", "note": "electrical: junction box, circuit; 'Kör' is also a catalog item"}
+{"id": "tb-32", "text": "mennyi egy 3x2,5-ös kábel ára most?", "label": "none", "kind": "neg"}
+{"id": "tb-33", "text": "írj egy rövid verset a téli erdőről", "label": "none", "kind": "neg", "note": "independent; forest descriptions must not trigger anything"}
+{"id": "tb-34", "text": "a kapu motorját kell bekötni a kertben", "label": "none", "kind": "neg", "note": "electrical: a garden gate, not VRG Kapu"}
+{"id": "tb-35", "text": "a térkép, amin a projekt helyszínei vannak, rossz helyre teszi a jelölőt", "label": "map", "kind": "K5", "note": "VRG Térkép, not the Stack: the trap between two 'maps'"}
+{"id": "tb-36", "text": "the layered map of all the work answers 'not built' in the cloud", "label": "pillar:stack", "kind": "K1", "note": "the other side of tb-35"}
+{"id": "tb-37", "text": "a fejlesztői napló vonaltérképén két vonal egybefolyik", "label": "pillar:devlog", "kind": "K1"}
+{"id": "tb-38", "text": "a kiválasztó, ami a termékkonfigurációt adja, nem ismeri az új sorozatot", "label": "valena", "kind": "K5"}
+{"id": "tb-39", "text": "a lemezre égetett hordozható kiadás build lépése hibát dob", "label": "otg", "kind": "K1"}
+{"id": "tb-40", "text": "a gondolattérképes alkalmazásban a csomópontok elcsúsznak", "label": "mindmap", "kind": "K1"}
