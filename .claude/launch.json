@@ -165,6 +165,14 @@
       ],
       "port": 8162,
       "url": "http://localhost:8162"
+    },
+    {
+      "name": "mindspace",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "Otletter/app/serve.js"
+      ],
+      "port": 8127
     }
   ]
 }

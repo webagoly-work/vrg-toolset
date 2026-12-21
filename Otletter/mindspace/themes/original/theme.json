@@ -1,0 +1,140 @@
+{
+  "format": "mindspace-theme",
+  "version": 1,
+  "id": "original",
+  "name": "Original",
+  "default": true,
+  "source": "Otletter/legacy/otletter.html",
+  "about": "The look of the source page, kept as MindSpace's default. Every token says where it comes from: o = observed in the source (read from its CSS or drawing code), d = derived by MindSpace for something the source never decided, built from observed values. DESIGN.md explains each group.",
+  "tokens": {
+    "color": {
+      "bg":            { "v": "#06050d", "o": "o", "use": "page and canvas clear colour" },
+      "ink":           { "v": "#ece9ff", "o": "o", "use": "text" },
+      "dim":           { "v": "#a39fc4", "o": "o", "use": "secondary text, close buttons" },
+      "faint":         { "v": "#8a86ad", "o": "o", "use": "placeholder, dates" },
+      "acc":           { "v": "#7cf5d4", "o": "o", "use": "accent: focus ring, pressed state, selection ring, status in the capsule" },
+      "violet":        { "v": "#b9a8ff", "o": "o", "use": "title gradient middle, dust motes" },
+      "violet-strong": { "v": "#8f7bff", "o": "o", "use": "primary button gradient end" },
+      "on-acc":        { "v": "#0b0820", "o": "o", "use": "text on the primary gradient" },
+      "glass":         { "v": "rgba(18,15,38,.72)", "o": "o", "use": "panels, dock, header buttons" },
+      "line":          { "v": "rgba(160,150,255,.22)", "o": "o", "use": "every hairline border" },
+      "card":          { "v": "#120f26", "o": "o", "use": "modal card (opaque)" },
+      "scrim":         { "v": "rgba(4,3,12,.7)", "o": "o", "use": "behind a modal" },
+      "tooltip":       { "v": "rgba(10,8,25,.8)", "o": "o", "use": "hover label on the canvas" },
+      "danger":        { "v": "#ff7aa2", "o": "o", "use": "confirm-delete border" },
+      "danger-bg":     { "v": "#6b1f3a", "o": "o", "use": "confirm-delete fill" },
+      "fusion":        { "v": "#ffd27a", "o": "o", "use": "fusion ring and fusion sparks" },
+      "chip":          { "v": "rgba(124,245,212,.08)", "o": "o", "use": "parent chips on the card" },
+      "hover-1":       { "v": "rgba(255,255,255,.04)", "o": "o", "use": "button rest fill" },
+      "hover-2":       { "v": "rgba(255,255,255,.07)", "o": "o", "use": "list row hover" },
+      "hover-3":       { "v": "rgba(255,255,255,.1)", "o": "o", "use": "button hover" },
+      "glow-dock":     { "v": "rgba(80,40,200,.25)", "o": "o", "use": "the dock's shadow" },
+      "vignette":      { "v": "rgba(0,0,0,.72)", "o": "o", "use": "edge darkening over the canvas" },
+      "warning":       { "v": "#ffd27a", "o": "d", "use": "a warning: the source's fusion gold" },
+      "success":       { "v": "#7cf5d4", "o": "d", "use": "done / saved: the accent" },
+      "info":          { "v": "#b9a8ff", "o": "d", "use": "neutral notice: the title violet" },
+      "disabled-alpha":{ "v": ".5", "o": "o", "use": "a disabled button's opacity" },
+      "dormant":       { "v": "#55526a", "o": "d", "use": "a resting body's halo (the Tér's choice, kept)" }
+    },
+    "gradient": {
+      "title":   { "v": "linear-gradient(90deg,#fff,#b9a8ff 60%,#7cf5d4)", "o": "o", "use": "h1, clipped to the text" },
+      "primary": { "v": "linear-gradient(135deg,#7cf5d4,#8f7bff)", "o": "o", "use": "the one main action of a surface" }
+    },
+    "palette": {
+      "bodies": { "o": "o", "use": "a body's [bright, deep] pair, picked by the idea text's hash",
+        "v": [["#7cf5d4","#3b8cff"],["#ffb86b","#ff4f7b"],["#b9a8ff","#5b3cff"],["#ff7ae0","#7b2cff"],["#9dff7a","#11b08a"],["#ffe36b","#ff7a2c"],["#6be4ff","#a46bff"]] },
+      "stars":  { "o": "o", "use": "star colours, blue-white to amber", "v": ["#9bb0ff","#aabfff","#cad7ff","#f8f7ff","#fff4ea","#ffe7c4","#ffd2a1","#ffb56c"] },
+      "light":  { "o": "o", "use": "fixed lights inside bodies (flame, galaxy core, star core, lightning)", "v": ["#fff6d8","#ffd27a","#ffe3a0","#fff1d0","#ffd9a0","#ff7ab6","#fffef5","#e8f0ff"] },
+      "metal":  { "o": "o", "use": "gears and hardware: the cool greys", "v": ["#f4f1ff","#9a96a8","#2e2b3a","#14121c","#cfc8d8","#e8e0d0"] },
+      "spectrum": { "o": "d", "use": "the image prism and disc iridescence, picked from the body palette", "v": ["#ff4f7b","#ff7a2c","#ffe36b","#9dff7a","#6be4ff","#a46bff"] }
+    },
+    "font": {
+      "display": { "v": "Syne, Inter, system-ui, sans-serif", "o": "o", "weights": [600, 800], "use": "title, panel and card headings" },
+      "text":    { "v": "Inter, system-ui, sans-serif", "o": "o", "weights": [400, 500, 600], "use": "everything else" },
+      "mono":    { "v": "ui-monospace, Menlo, monospace", "o": "o", "use": "capsule text" }
+    },
+    "type": {
+      "body":     { "v": "16px/1.55", "o": "o" },
+      "title":    { "v": "800 clamp(30px,5vw,48px)/1.05", "o": "o", "tracking": "-.01em", "family": "display" },
+      "card-h":   { "v": "600 24px/1.15", "o": "o", "family": "display" },
+      "panel-h":  { "v": "600 20px/1.2", "o": "o", "family": "display" },
+      "empty-h":  { "v": "600 22px/1.2", "o": "o", "family": "display" },
+      "section-h":{ "v": "600 16px/1.3", "o": "o", "family": "text" },
+      "idea":     { "v": "17px", "o": "o", "use": "an idea's own text on its card" },
+      "list":     { "v": "600 15px", "o": "o" },
+      "small":    { "v": "14px", "o": "o" },
+      "caption":  { "v": "13px", "o": "o" },
+      "mono":     { "v": "13px/1.4", "o": "o" },
+      "micro":    { "v": "11px", "o": "d", "use": "an extension tag, the smallest text MindSpace allows" }
+    },
+    "radius": {
+      "panel":  { "v": "22px", "o": "o", "use": "dock, card, star map, modal" },
+      "primary":{ "v": "15px", "o": "o", "use": "the dock's main button" },
+      "header": { "v": "14px", "o": "o", "use": "header buttons" },
+      "control":{ "v": "12px", "o": "o", "use": "card buttons, inputs, list rows" },
+      "chip":   { "v": "10px", "o": "o", "use": "chips, the hover label" },
+      "dot":    { "v": "50%", "o": "o", "use": "colour dots" }
+    },
+    "space": {
+      "gap-xs": { "v": "6px", "o": "o" },
+      "gap-s":  { "v": "8px", "o": "o" },
+      "gap-m":  { "v": "10px", "o": "o" },
+      "gap-l":  { "v": "14px", "o": "o" },
+      "panel-pad":  { "v": "20px 22px", "o": "o" },
+      "side-pad":   { "v": "16px", "o": "o" },
+      "header-pad": { "v": "18px clamp(16px,3vw,32px)", "o": "o" },
+      "edge":       { "v": "clamp(12px,2vw,24px)", "o": "o", "use": "distance of side panels from the window edge" }
+    },
+    "size": {
+      "target":     { "v": "44px", "o": "o", "use": "minimum height of every control" },
+      "target-chip":{ "v": "36px", "o": "o" },
+      "dock":       { "v": "min(680px, calc(100% - 24px))", "o": "o" },
+      "card":       { "v": "min(400px, calc(100% - 24px))", "o": "o" },
+      "starmap":    { "v": "min(360px, calc(100% - 24px))", "o": "o" },
+      "modal":      { "v": "min(560px, 100%)", "o": "o" },
+      "dot":        { "v": "12px", "o": "o" }
+    },
+    "glass": {
+      "blur-button": { "v": "10px", "o": "o" },
+      "blur-dock":   { "v": "14px", "o": "o" },
+      "blur-panel":  { "v": "16px", "o": "o" },
+      "shadow-dock": { "v": "0 10px 50px rgba(80,40,200,.25)", "o": "o" }
+    },
+    "focus": { "ring": { "v": "2px solid #7cf5d4", "o": "o", "offset": "2px" } },
+    "breakpoint": {
+      "narrow": { "v": "600px", "o": "o", "use": "header buttons fill the row, panels move to the bottom" },
+      "focus":  { "v": "760px", "o": "o", "use": "below it the star map closes after a pick and does not take focus" }
+    },
+    "motion": {
+      "panel":     { "v": ".35s", "o": "o", "use": "card and star map slide 30px and fade" },
+      "tooltip":   { "v": ".15s", "o": "o" },
+      "empty":     { "v": ".8s", "o": "o" },
+      "birth":     { "v": "1600ms", "o": "o", "ease": "1-(1-k)^3", "use": "a body grows from a white flash" },
+      "fusion":    { "v": "900ms", "o": "o", "ease": "smoothstep", "use": "sparks travel from the parents; the child is born 850ms in" },
+      "card-after-birth": { "v": "1900ms", "o": "o" },
+      "status":    { "v": "5000ms", "o": "o", "use": "a status line clears itself" },
+      "camera":    { "v": { "angle": 0.12, "zoom": 0.07, "target": 0.05, "inertia-yaw": 0.94, "inertia-pitch": 0.9, "drift": 0.0005 }, "o": "o", "use": "per-frame easing factors" },
+      "reduced":   { "v": "time frozen at 0, CSS transitions off", "o": "o" }
+    },
+    "space3d": {
+      "idea-radius": { "v": [260, 680], "o": "o", "use": "ideas sit on a shell, y squashed to .55" },
+      "stars":       { "v": { "count": 900, "radius": [1900, 3300] }, "o": "o" },
+      "motes":       { "v": 110, "o": "o" },
+      "zoom":        { "v": [260, 2600], "o": "o" },
+      "focal":       { "v": "min(W,H) * 1.1 / Z", "o": "o" },
+      "fog":         { "v": "alpha *= 1 - .6 * clamp((z - 900) / 1700)", "o": "o" },
+      "dim-others":  { "v": 0.45, "o": "o", "use": "alpha of the other bodies while one is selected" },
+      "light":       { "v": [-0.5, -0.6, 0.62], "o": "o", "use": "the key light: upper left, in front; specular power 18-24" },
+      "body-radius": { "v": "(58 + energy * 34) * scale", "o": "o" },
+      "halo":        { "v": { "radius": 2.1, "radius-hi": 2.8, "alpha": 0.2, "alpha-hi": 0.4 }, "o": "o", "use": "every body's halo in its deep colour" },
+      "selection":   { "v": { "radius": 1.8, "dash": [4, 6], "color": "rgba(124,245,212,.7)" }, "o": "o" },
+      "fusion-ring": { "v": { "radius": 2, "dash": [2, 5], "color": "rgba(255,210,122,.85)" }, "o": "o" },
+      "thread":      { "v": { "width": "0.8 + min(3,n) * 0.45", "parent-width": 1.8, "max-per-idea": 4 }, "o": "o" },
+      "seed-orbit":  { "v": "r * 1.95 + 14, flattened .38", "o": "o" }
+    },
+    "sound": {
+      "drone": { "v": [55, 82.41, 110.3, 164.2], "o": "o", "use": "Hz, through a 380 Hz low-pass with a .05 Hz LFO" },
+      "bell":  { "v": { "partials": [1, 2.76, 5.4, 0.5], "scale": [0, 2, 4, 7, 9], "base": 220 }, "o": "o" }
+    }
+  }
+}

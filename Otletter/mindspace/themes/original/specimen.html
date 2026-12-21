@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MindSpace · Original</title>
+<!-- The Original theme's specimen (a workshop page, not the product): tokens, components and the node atlas, drawn by the
+     same code the space uses. Serve it: node Otletter/app/serve.js → http://127.0.0.1:8127/mindspace/themes/original/specimen.html -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../app/fonts/fonts.css">
+<link rel="stylesheet" href="theme.css">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Otl Inter",system-ui,sans-serif}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#ég{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+.syne{font-family:Syne,"Otl Syne","Otl Inter",Inter,sans-serif}
+header{padding:28px clamp(16px,3vw,32px) 8px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{font:800 clamp(30px,5vw,48px)/1.05 Syne,"Otl Syne","Otl Inter",sans-serif;margin:0;letter-spacing:-.01em;background:var(--ms-gradient-title);-webkit-background-clip:text;background-clip:text;color:transparent}
+header span{color:var(--dim);font-size:14px}
+main{padding:0 clamp(16px,3vw,32px) 80px;max-width:1280px;margin:0 auto}
+section{margin:36px 0}
+h2{font:600 24px/1.15 Syne,"Otl Syne","Otl Inter",sans-serif;margin:0 0 6px}
+h3{font:600 16px/1.3 Inter,"Otl Inter",sans-serif;margin:22px 0 8px}
+p.lead{color:var(--dim);font-size:14px;margin:0 0 16px;max-width:52em}
+.panel{background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:20px 22px}
+/* atlas */
+.atlas{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:10px}
+.cell{background:rgba(18,15,38,.45);border:1px solid var(--line);border-radius:22px;padding:8px 10px 12px;text-align:center}
+.cell canvas{display:block;width:100%;aspect-ratio:1;border-radius:16px}
+.cell b{display:block;font:600 16px/1.2 Syne,"Otl Syne","Otl Inter",sans-serif;margin-top:4px}
+.cell small{display:block;color:var(--dim);font-size:13px;line-height:1.35}
+.cell code{display:block;color:#8a86ad;font:11px/1.4 ui-monospace,Menlo,monospace;margin-top:4px;overflow-wrap:anywhere}
+/* try-out */
+.try{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:16px;align-items:start}
+@media(max-width:760px){.try{grid-template-columns:1fr}}
+.try canvas{width:100%;aspect-ratio:16/10;display:block;border-radius:22px;border:1px solid var(--line);background:var(--bg)}
+.dokk{background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;padding:10px;display:flex;gap:8px;align-items:center;box-shadow:var(--ms-glass-shadow-dock);margin-top:12px}
+.dokk input{flex:1;background:transparent;border:0;font:inherit;color:inherit;padding:10px 12px;min-height:44px}
+.dokk input::placeholder{color:#8a86ad}.dokk input:focus-visible{outline:none}
+.fo{min-height:44px;padding:0 20px;border:0;border-radius:15px;background:var(--ms-gradient-primary);color:#0b0820;font:600 16px Inter,"Otl Inter",sans-serif;cursor:pointer;white-space:nowrap}
+.lap .forma{font-size:13px;color:var(--acc);margin:0 0 4px}
+.lap h2{margin:0 0 12px}
+.lap .test{color:var(--dim);font-size:14px;border-left:2px solid var(--line);padding-left:12px;margin:0 0 14px}
+.lap .datum{font-size:13px;color:#8a86ad;margin:0}
+/* tokens */
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.sw{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:rgba(255,255,255,.04)}
+.sw i{display:block;height:46px}
+.sw div{padding:6px 10px 8px;font-size:13px}.sw code{display:block;color:var(--dim);font:11px ui-monospace,Menlo,monospace}
+.tag{display:inline-block;font:11px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:10px;padding:0 6px;margin-left:4px;color:var(--dim)}
+.tag.d{border-color:var(--ms-color-fusion);color:var(--ms-color-fusion)}
+.pairs{display:flex;gap:10px;flex-wrap:wrap}.pairs i{width:64px;height:28px;border-radius:10px;display:block}
+.typo p{margin:6px 0}
+/* components, as the source draws them */
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hgb{min-height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;font:14px Inter,"Otl Inter",sans-serif;color:var(--ink)}
+.hgb[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+.kb{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;font:inherit;color:inherit}
+.kb:hover{background:rgba(255,255,255,.1)}.kb.biztos{background:#6b1f3a;border-color:#ff7aa2}
+.chip{min-height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:rgba(124,245,212,.08);font:13px Inter,"Otl Inter",sans-serif;color:var(--ink)}
+.cimke{font-size:13px;padding:4px 10px;border-radius:10px;background:rgba(10,8,25,.8);border:1px solid var(--line);display:inline-block}
+.allapot{font-size:13px;color:var(--dim)}
+.lista button{display:flex;gap:10px;align-items:flex-start;width:100%;max-width:340px;text-align:left;background:none;border:0;border-radius:12px;padding:10px 8px;min-height:44px;color:inherit;font:inherit;cursor:pointer}
+.lista button:hover{background:rgba(255,255,255,.07)}
+.lista .pont{flex:none;width:12px;height:12px;border-radius:50%;margin-top:5px}
+.lista b{display:block;font-weight:600;font-size:15px}.lista small{display:block;color:var(--dim);font-size:13px;line-height:1.35}
+.toggle{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--glass);color:var(--ink);font:14px Inter,"Otl Inter",sans-serif;cursor:pointer}
+.toggle i{width:34px;height:20px;border-radius:10px;border:1px solid var(--line);position:relative;background:rgba(255,255,255,.05)}
+.toggle i::after{content:"";position:absolute;top:3px;left:3px;width:12px;height:12px;border-radius:50%;background:var(--dim);transition:.2s}
+.toggle[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}.toggle[aria-pressed=true] i::after{left:17px;background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.note{color:var(--dim);font-size:13px;margin:6px 0 0}
+</style>
+</head>
+<body>
+<canvas id="ég" aria-hidden="true"></canvas>
+<header><h1>MindSpace</h1><span>Original téma · a forrásoldal kinézete, és ami belőle következik</span></header>
+<main>
+  <section>
+    <h2>Próbáld ki</h2>
+    <p class="lead">Írj be egy fájlnevet, vagy ejts ide fájlokat: a felismerés a kiterjesztésből választ kategóriát, testet és színpárt. Ez a műhelylap; a térben mindez csak akkor jelenik meg, ha valaki bekapcsolja.</p>
+    <div class="try">
+      <div>
+        <canvas id="nagy" aria-label="A beírt fájl teste"></canvas>
+        <form class="dokk" id="probaForm" autocomplete="off">
+          <input id="proba" value="Ajánlat_2026.pdf" placeholder="Írj be egy fájlnevet…" aria-label="Fájlnév">
+          <button class="fo" type="submit">Megmutatom</button>
+        </form>
+      </div>
+      <aside class="panel lap" aria-live="polite">
+        <p class="forma" id="pForma"></p>
+        <h2 class="syne" id="pNev"></h2>
+        <p class="test" id="pTest"></p>
+        <p class="datum" id="pExt"></p>
+      </aside>
+    </div>
+  </section>
+
+  <section>
+    <h2>Fájltestek</h2>
+    <p class="lead" id="atlasLead"></p>
+    <div class="atlas" id="atlasF"></div>
+  </section>
+
+  <section>
+    <h2>Ötlet-testek</h2>
+    <p class="lead">A forrásoldal tizenkét formája, változatlanul: az ötletek ezekben lebegnek.</p>
+    <div class="atlas" id="atlasP"></div>
+  </section>
+
+  <section>
+    <h2>Színek</h2>
+    <p class="lead">A <span class="tag">o</span> a forrásban olvasható érték, a <span class="tag d">d</span> a MindSpace kiegészítése, a forrás értékeiből.</p>
+    <div class="swatches" id="szinek"></div>
+    <h3>Testszínpárok (világos, mély)</h3>
+    <div class="pairs" id="parok"></div>
+  </section>
+
+  <section class="typo">
+    <h2>Betűk</h2>
+    <p style="font:800 clamp(30px,5vw,48px)/1.05 Syne,'Otl Syne','Otl Inter',sans-serif;letter-spacing:-.01em">Címsor · Syne 800</p>
+    <p style="font:600 24px/1.15 Syne,'Otl Syne','Otl Inter',sans-serif">Kártyacím · Syne 600 24</p>
+    <p style="font:600 20px/1.2 Syne,'Otl Syne','Otl Inter',sans-serif">Panelcím · Syne 600 20</p>
+    <p style="font-size:17px">Az ötlet szövege · Inter 17</p>
+    <p>Kenyérszöveg · Inter 16 / 1.55</p>
+    <p style="font-size:14px;color:var(--dim)">Másodlagos · 14, halvány</p>
+    <p style="font-size:13px;color:#8a86ad">Felirat, dátum · 13</p>
+    <p style="font:13px/1.4 ui-monospace,Menlo,monospace">kapszula · eJyrVkrOz0nNTVWyUkpOLVLSUcrJTM0rSczJLEnVUSouSc0rUbICAJxCC2s</p>
+  </section>
+
+  <section>
+    <h2>Elemek</h2>
+    <p class="lead">Ahogy a forrás rajzolja őket. A kapcsoló (utolsó sor) a MindSpace kiegészítése: a forrás „Hangtér: be/ki” gombjának mintájára.</p>
+    <div class="row"><button class="hgb">Csillagtérkép</button><button class="hgb">Időkapszula</button><button class="hgb" aria-pressed="true">Hangtér: be</button></div>
+    <div class="row" style="margin-top:10px"><button class="fo">Bedobom</button><button class="kb">Összeolvasztás…</button><button class="kb">Továbbgondolás</button><button class="kb biztos">Biztosan törlöd?</button></div>
+    <div class="row" style="margin-top:10px"><span class="allapot">Ebből a magból kelt ki:</span><button class="chip">Kicsiben kezdve</button><span class="cimke">mag: Fordított irány</span></div>
+    <div class="lista" style="margin-top:10px"><button><span class="pont" style="background:#7cf5d4;box-shadow:0 0 10px #7cf5d4"></span><span><b>Közös kert a háztetőn</b><small>növekvő fa · 3 mag — Egy kert, ahol a szomszédok…</small></span></button></div>
+    <div class="row" style="margin-top:10px"><button class="toggle" id="kapcs" aria-pressed="false"><i></i>Fájlok saját testtel</button></div>
+    <p class="note">Az elemek alatt nincs ikon: a forrás egyetlen képjele a színes, fénylő pont.</p>
+  </section>
+</main>
+
+<script src="../../../app/js/registry.js"></script>
+<script src="../../../app/js/draw-kit.js"></script>
+<script src="../../../app/bodies/prototype.js"></script>
+<script src="../../nodes/filetypes.js"></script>
+<script src="../../nodes/bodies-filetype.js"></script>
+<script>
+'use strict';
+{
+  const App = OtletterApp, D = App.draw, F = MindSpaceFiletypes, $ = id => document.getElementById(id);
+  const lassu = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const theme = fetch('theme.json').then(r => r.json()).catch(() => null);
+  const PAL = [['#7cf5d4','#3b8cff'],['#ffb86b','#ff4f7b'],['#b9a8ff','#5b3cff'],['#ff7ae0','#7b2cff'],['#9dff7a','#11b08a'],['#ffe36b','#ff7a2c'],['#6be4ff','#a46bff']];
+  const FORMAK = {lang:'láng',hullam:'hullám',tuske:'tüskés ferrofolyadék',fa:'növekvő fa',kristaly:'kristály',spiral:'spirálgalaxis',atom:'atom',pulzus:'dobogó mag',felho:'álomfelhő',gyuru:'gyűrűs bolygó',fogaskerek:'fogaskerekek',csillag:'csillag'};
+
+  // ---- one drawing surface = one canvas, one body, drawn the way the space draws it (halo, then the body, lighter)
+  const tiles = [];
+  function tile(canvas, bodyId, T, seed) {
+    const b = App.bodies.get(bodyId), G = b.geometry ? b.geometry(D.rnd(F.hash(seed)), T, {}) : {};
+    const t = { canvas, ctx: canvas.getContext('2d'), b, T, G, ph: (F.hash(seed) % 1000) / 159, on: true, scale: .3 };
+    tiles.push(t); return t;
+  }
+  function draw(t, now) {
+    const c = t.canvas, DPR = Math.min(devicePixelRatio || 1, 2), w = c.clientWidth, h = c.clientHeight;
+    if (!w) return; if (c.width !== Math.round(w * DPR)) { c.width = Math.round(w * DPR); c.height = Math.round(h * DPR); }
+    const g = t.ctx, tt = (lassu ? 0 : now / 1000) + t.ph, r = Math.min(w, h) * t.scale;
+    g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = '#06050d'; g.fillRect(0, 0, w, h);
+    D.g = g; D.A = 1; g.globalCompositeOperation = 'lighter';
+    D.korong(w / 2, h / 2, r * 2.1, t.T.szin2, .2);
+    g.setTransform(DPR, 0, 0, DPR, w / 2 * DPR, h / 2 * DPR);
+    if (t.T.mozgas === 'forog') g.rotate(Math.sin(tt * .3) * .3);
+    try { t.b.draw(D, r, t.T.szin, t.T.szin2, tt * (t.T.mozgas === 'forog' ? 1.8 : 1), t.T.energia, t.G); } catch (e) { console.error(t.b.id, e); }
+    g.setTransform(DPR, 0, 0, DPR, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    const vg = g.createRadialGradient(w / 2, h / 2, Math.min(w, h) * .35, w / 2, h / 2, Math.hypot(w, h) * .62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.72)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);
+  }
+  const seen = new IntersectionObserver(es => es.forEach(e => { const t = tiles.find(x => x.canvas === e.target); if (t) t.on = e.isIntersecting; }));
+  function cell(host, bodyId, T, title, sub, exts) {
+    const d = document.createElement('div'), c = document.createElement('canvas'), b = document.createElement('b'), s = document.createElement('small');
+    d.className = 'cell'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', title + ' · ' + sub); b.textContent = title; s.textContent = sub; d.append(c, b, s);
+    if (exts) { const k = document.createElement('code'); k.textContent = exts; d.append(k); }
+    host.append(d); tile(c, bodyId, T, bodyId + title); seen.observe(c);
+  }
+
+  // ---- the file bodies: one cell per body, with the categories that use it
+  const byBody = new Map();
+  for (const c of F.CATEGORIES) { if (!byBody.has(c.body)) byBody.set(c.body, []); byBody.get(c.body).push(c); }
+  $('atlasLead').textContent = `${byBody.size} test ${F.CATEGORIES.length} kategóriára, ${F.extensions().length} kiterjesztés. Mindegyik ugyanazon a rajzkészleten áll, mint a forrás testei: mély színű glória, a bal felső fény, ráadó fények.`;
+  for (const [body, cats] of byBody) {
+    const c = cats[0], sample = c.ext[0] ? 'minta.' + c.ext[0] : (c.id === 'folder' ? 'mappa/' : 'ismeretlen'), T = F.bodyOf(sample);
+    const label = App.bodies.get(body).label, exts = cats.flatMap(x => x.ext);
+    cell($('atlasF'), body, T, label, cats.map(x => x.hu).join(' · '), exts.length ? exts.slice(0, 14).map(e => '.' + e).join(' ') + (exts.length > 14 ? ` +${exts.length - 14}` : '') : (c.id === 'folder' ? 'mappák' : 'minden, amit nem ismer'));
+  }
+  // ---- the source's twelve idea bodies
+  Object.keys(FORMAK).forEach((k, i) => { const p = PAL[i % PAL.length]; cell($('atlasP'), k, { forma: k, szin: p[0], szin2: p[1], mozgas: 'lebeg', energia: .65 }, FORMAK[k], 'ötlet-test'); });
+
+  // ---- the try-out
+  const big = tile($('nagy'), 'ft-kodex', F.bodyOf('x.pdf'), 'nagy'); big.scale = .27;
+  function show(name, opts) {
+    const c = F.classify(name, opts), T = F.bodyOf(name, opts), b = App.bodies.get(c.body);
+    big.b = b; big.T = T; big.G = b.geometry ? b.geometry(D.rnd(F.hash(c.name)), T, {}) : {};
+    $('pForma').textContent = b.label + ' · ' + T.mozgas + (c.known ? '' : ' · nem ismert típus');
+    $('pNev').textContent = c.name || '—'; $('pTest').textContent = c.hu + ' (' + c.en + ')';
+    $('pExt').textContent = (c.ext ? '.' + c.ext + ' · ' : '') + 'színpár ' + c.palette.join(' / ');
+  }
+  $('probaForm').addEventListener('submit', e => { e.preventDefault(); show($('proba').value.trim()); });
+  addEventListener('dragover', e => e.preventDefault());
+  addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) { $('proba').value = f.name; show(f.name); } });
+  show($('proba').value);
+
+  // ---- tokens from theme.json
+  theme.then(th => {
+    if (!th) return;
+    for (const [k, t] of Object.entries(th.tokens.color)) {
+      if (!/^(#|rgba)/.test(t.v)) continue;
+      const d = document.createElement('div'); d.className = 'sw';
+      d.innerHTML = `<i></i><div>${k}<span class="tag ${t.o === 'd' ? 'd' : ''}">${t.o}</span><code></code></div>`;
+      d.querySelector('i').style.background = t.v; d.querySelector('code').textContent = t.v + ' · ' + t.use; $('szinek').append(d);
+    }
+    for (const [a, b] of th.tokens.palette.bodies.v) { const i = document.createElement('i'); i.style.background = `linear-gradient(90deg,${a},${b})`; i.title = a + ' / ' + b; $('parok').append(i); }
+  });
+  $('kapcs').onclick = e => { const b = e.currentTarget; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); };
+
+  // ---- a quiet star field behind the page (the source's star colours)
+  const ég = $('ég'), eg = ég.getContext('2d'), HOM = ['#9bb0ff','#aabfff','#cad7ff','#f8f7ff','#fff4ea','#ffe7c4','#ffd2a1','#ffb56c'], rr = D.rnd(7), csill = Array.from({ length: 260 }, () => ({ x: rr(), y: rr(), m: .5 + Math.pow(rr(), 6) * 2.2, c: HOM[(rr() * rr() * 13 | 0) % 8], f: rr() * 6 }));
+  function eget(now) { const W = innerWidth, H = innerHeight; if (ég.width !== W) { ég.width = W; ég.height = H; } eg.fillStyle = '#06050d'; eg.fillRect(0, 0, W, H);
+    for (const s of csill) { eg.globalAlpha = .35 + .35 * Math.sin((lassu ? 0 : now / 1000) * (1 + s.f * .2) + s.f * 7); eg.fillStyle = s.c; eg.fillRect(s.x * W, s.y * H, s.m, s.m); } eg.globalAlpha = 1; }
+
+  function frame(now) { eget(now); for (const t of tiles) if (t.on) draw(t, now); requestAnimationFrame(frame); }
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
