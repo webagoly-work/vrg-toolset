@@ -16,7 +16,7 @@
   // status: built = works today; planned = the switch exists, the function is still to be written
   const FEATURES = [
     { id: 'theme', layer: 'frontend', kind: 'choice', default: 'original', choices: ['original', 'aurora', 'oltony-hex'], names: { original: 'Original', aurora: 'Aurora (Sarki fény)', 'oltony-hex': 'Öltöny Hex' }, status: 'built',
-      hu: 'Téma', leiras: "A kinézet. Original: a forrásoldal maga. Aurora: ugyanez a tér sarki éjszakában, északi fénnyel. Öltöny Hex: a saját témánk (a térben H is váltja). Kattintásra vált.", about: 'The look. Original = the source page. Aurora = the Original at a polar night (themes/aurora). Öltöny Hex = our own (themes/oltony-hex; H in the page, the same choice as gizmo.hex). Another theme is a choice a person makes.' },
+      hu: 'Téma', leiras: "A kinézet. Original: a forrásoldal maga. Aurora: ugyanez a tér sarki éjszakában, északi fénnyel. Öltöny Hex: a saját témánk (a térben H is váltja). Kattintásra vagy Shift+T-vel vált.", about: 'The look. Original = the source page. Aurora = the Original at a polar night (themes/aurora). Öltöny Hex = our own (themes/oltony-hex; H in the page, the same choice as gizmo.hex). Shift+T cycles the themes. Another theme is a choice a person makes.' },
     { id: 'switchboard', layer: 'frontend', kind: 'gesture', status: 'built',
       hu: 'Kapcsolótábla', leiras: "Ez a tábla. Csak szándékos mozdulatra nyílik: Alt+Shift+M.", about: 'The panel of these switches. Opens only on a deliberate gesture (Alt+Shift+M); nothing on screen points to it.' },
 

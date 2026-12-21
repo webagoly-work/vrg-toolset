@@ -391,8 +391,8 @@ second theme (§18) are built.
 ## 18. Themes to choose
 
 The **Original** is the default and stays the source page itself: with it chosen nothing is loaded and nothing is set.
-Every other theme is a person's choice on the switchboard: the *Téma* row cycles Original → Aurora → Öltöny Hex, and
-*Vissza az eredetihez* returns to the Original.
+Every other theme is a person's choice on the switchboard: the *Téma* row cycles Original → Aurora → Öltöny Hex, and so
+does **Shift+T** anywhere in the space (not while typing). *Vissza az eredetihez* returns to the Original.
 
 Two kinds of theme share that one choice:
 - **Built on the Original** (Aurora): a `theme.json` that `extends` the Original. `gizmos/temak.js` puts it on the page as

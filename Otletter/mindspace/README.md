@@ -16,7 +16,7 @@ The rule behind every change is in [DESIGN.md §1](DESIGN.md#1-the-original-rule
 | `themes/original/theme.json` | Its tokens (`mindspace-theme` v1), each tagged observed (`o`) or derived (`d`). `theme.css` is generated from it. |
 | `themes/original/specimen.html` | The specimen: tokens, components, the file and idea bodies, a file-name try-out, and *Kivitel*: the whole atlas as a ZIP of pictures with its description (`?theme=aurora` shows another theme). |
 | `themes/aurora/` | The second theme, *Sarki fény*: the Original turned 48° on the colour wheel, with northern-light curtains. It extends the Original and is chosen only on the switchboard. |
-| `gizmos/temak.js` | Puts a chosen theme on the page: its scoped CSS, the canvas turn and the curtains; nothing at all for the Original. |
+| `gizmos/temak.js` | Puts a chosen theme on the page: its scoped CSS, the canvas turn and the curtains; nothing at all for the Original. **Shift+T** cycles the themes. |
 | `features/switches.js` | The frontend / backend switches and `audit()` (`mindspace-switches` v1 in localStorage). The switchboard: Alt+Shift+M. |
 | `features/files-core.js` | The file panel's backend: `importFiles()`, `exportAs()` in seven formats (`mindspace-export` v1 is its own), `sceneSVG()` (a vector picture of the space). |
 | `features/handles.js` | File handles for re-reading: kept in IndexedDB under the idea, `reread()` with the browser's read permission. |
@@ -35,7 +35,7 @@ The rule behind every change is in [DESIGN.md §1](DESIGN.md#1-the-original-rule
 ```
 node Otletter/app/serve.js                       # http://127.0.0.1:8127/mindspace/mindspace.html
                                                  # http://127.0.0.1:8127/mindspace/themes/original/specimen.html
-node --test "Otletter/mindspace/test/*.test.js"  # 62 tests
+node --test "Otletter/mindspace/test/*.test.js"  # 64 tests
 node Otletter/mindspace/tools/build-theme.js     # after editing a theme.json
 ```
 

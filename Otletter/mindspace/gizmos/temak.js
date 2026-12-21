@@ -3,6 +3,7 @@
 //   its theme.css is linked (scoped to html[data-ms-theme], so it restyles only once the attribute is set),
 //   the canvas gets the theme's colour turn as a CSS filter, and its curtains drift above the space.
 //   The page's own code is untouched; choosing Original again removes every trace.
+// Shift+T: the next theme (Original → Aurora → Öltöny Hex → Original), a person's key like the Téma row.
 // API: window.MindSpaceTemak = { current(), look(), apply(id), paint(ctx, W, H) }. look() and paint() let the
 // pictures (PNG, SVG) carry the chosen theme as the eye sees it.
 (function () {
@@ -90,6 +91,22 @@
     const v = S.value('theme'); if (v !== want) apply(v);                 // a choice, a reset, another tab
   });
   if (S.value('theme') !== 'original') apply(S.value('theme'));
+
+  // ---- Shift+T: the next theme, the same act as a click on the Téma row
+  const choice = () => S.list().find(f => f.id === 'theme') || { choices: ['original'], names: {} };
+  let sayT = null;
+  function say(s) { const el = document.getElementById('allapot'); if (!el) return; el.textContent = s; clearTimeout(sayT); sayT = setTimeout(() => { if (el.textContent === s) el.textContent = ''; }, 3500); }
+  function next() {
+    const f = choice(), v = S.value('theme'), to = f.choices[(f.choices.indexOf(v) + 1) % f.choices.length];
+    const r = S.set('theme', to, { by: 'person' });
+    if (r.ok) say('Téma: ' + ((f.names && f.names[to]) || to) + ' · Shift+T: a következő');
+    return to;
+  }
+  addEventListener('keydown', e => {
+    const tg = e.target, typing = tg && (tg.tagName === 'TEXTAREA' || tg.tagName === 'INPUT' || tg.isContentEditable);
+    if (typing || e.repeat || !e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.code !== 'KeyT') return;
+    e.preventDefault(); next();
+  });
 
   window.MindSpaceTemak = { current: () => now, look, apply: id => S.set('theme', id, { by: 'person' }), paint };
 })();
