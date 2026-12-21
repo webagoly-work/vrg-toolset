@@ -28,6 +28,11 @@ h1{font:800 clamp(30px,5vw,48px)/1.05 Syne,"Otl Syne","Otl Inter",sans-serif;mar
 header span{color:var(--dim);font-size:14px}
 main{padding:0 clamp(16px,3vw,32px) 80px;max-width:1280px;margin:0 auto}
 section{margin:36px 0}
+.kivitel{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.masod{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:inherit;font:inherit;cursor:pointer}
+.masod:hover{background:rgba(255,255,255,.1)}
+.kivitel button:disabled{opacity:.5;cursor:progress}
+#kiAllapot{color:var(--dim);font-size:14px;min-height:1.5em;margin:10px 0 0}
 h2{font:600 24px/1.15 Syne,"Otl Syne","Otl Inter",sans-serif;margin:0 0 6px}
 h3{font:600 16px/1.3 Inter,"Otl Inter",sans-serif;margin:22px 0 8px}
 p.lead{color:var(--dim);font-size:14px;margin:0 0 16px;max-width:52em}
@@ -117,6 +122,20 @@ p.lead{color:var(--dim);font-size:14px;margin:0 0 16px;max-width:52em}
   </section>
 
   <section>
+    <h2>Kivitel</h2>
+    <p class="lead">A testek gyűjteménye eszközként, más programoknak és rajzoknak. Egy ZIP-ben: kategóriánként egy kép
+      (a test a kategória színeivel, átlátszó alapon, sötét háttérre szánva), a tizenkét ötlet-test, az atlaszlap, és egy leíró
+      (<code>mindspace-atlas</code> v1), amelyből egy program bármely fájlnévhez megtalálja a kategóriát, a színpárt és a képet.
+      A képek a most választott téma színeivel készülnek.</p>
+    <div class="kivitel">
+      <button class="fo" type="button" id="kiZip">Atlasz (ZIP)</button>
+      <button class="masod" type="button" id="kiLap">Atlaszlap (PNG)</button>
+      <button class="masod" type="button" id="kiJson">Leíró (JSON)</button>
+    </div>
+    <p id="kiAllapot" aria-live="polite"></p>
+  </section>
+
+  <section>
     <h2>Színek</h2>
     <p class="lead">A <span class="tag">o</span> a forrásban olvasható érték, a <span class="tag d">d</span> a MindSpace kiegészítése, a forrás értékeiből.</p>
     <div class="swatches" id="szinek"></div>
@@ -161,6 +180,7 @@ p.lead{color:var(--dim);font-size:14px;margin:0 0 16px;max-width:52em}
 <script src="../../../app/bodies/prototype.js"></script>
 <script src="../../nodes/filetypes.js"></script>
 <script src="../../nodes/bodies-filetype.js"></script>
+<script src="../../nodes/atlas.js"></script>
 <script>
 'use strict';
 {
@@ -223,6 +243,70 @@ p.lead{color:var(--dim);font-size:14px;margin:0 0 16px;max-width:52em}
   addEventListener('dragover', e => e.preventDefault());
   addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) { $('proba').value = f.name; show(f.name); } });
   show($('proba').value);
+
+  // ---- the export: every body drawn still, once, the way a tile draws it, then packed (nodes/atlas.js)
+  const AT = window.MindSpaceAtlas, SIZE = 256;
+  const themeId = () => document.documentElement.dataset.msTheme || 'original';
+  const turn = () => getComputedStyle(document.documentElement).getPropertyValue('--ms-canvas-filter').trim() || 'none';
+  const cssVar = (k, d) => getComputedStyle(document.documentElement).getPropertyValue(k).trim() || d;
+  const catT = c => ({ forma: c.body, mozgas: c.mozgas, szin: c.colours[0], szin2: c.colours[1], energia: c.energia });
+  const ideaT = (k, i) => { const p = PAL[i % PAL.length]; return { forma: k, szin: p[0], szin2: p[1], mozgas: 'lebeg', energia: .65 }; };
+  // raw = without the theme's turn (the sheet turns as a whole, ground and all)
+  function still(bodyId, T, seed, { size = SIZE, raw = false } = {}) {
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    const g = c.getContext('2d'), b = App.bodies.get(bodyId), G = b.geometry ? b.geometry(D.rnd(F.hash(seed)), T, {}) : {};
+    const r = size * .24, tt = (F.hash(seed) % 1000) / 159 + 1.2;
+    D.g = g; D.A = 1; g.globalCompositeOperation = 'lighter';
+    D.korong(size / 2, size / 2, r * 2.1, T.szin2, .2);
+    g.setTransform(1, 0, 0, 1, size / 2, size / 2);
+    try { b.draw(D, r, T.szin, T.szin2, tt, T.energia, G); } catch (e) { console.error(bodyId, e); }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+    const f = turn(); if (raw || f === 'none') return c;
+    const o = document.createElement('canvas'); o.width = o.height = size; const og = o.getContext('2d'); og.filter = f; og.drawImage(c, 0, 0); return o;
+  }
+  function sheet(m) {
+    const cols = 6, cw = 200, ch = 236, top = 74, rows = Math.ceil(m.categories.length / cols), W = cols * cw + 40, H = top + rows * ch + 24;
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    g.fillStyle = '#06050d'; g.fillRect(0, 0, W, H);
+    m.categories.forEach((k, i) => g.drawImage(still(k.body, catT(k), 'atlasz' + k.id, { size: 200, raw: true }), 20 + (i % cols) * cw, top + Math.floor(i / cols) * ch));
+    const f = turn(); let out = c;
+    if (f !== 'none') { out = document.createElement('canvas'); out.width = W; out.height = H; const og = out.getContext('2d'); og.filter = f; og.drawImage(c, 0, 0); }
+    const g2 = out.getContext('2d'), ink = cssVar('--ink', '#ece9ff'), dim = cssVar('--dim', '#a39fc4');
+    g2.fillStyle = ink; g2.font = '800 26px Syne, "Otl Syne", Inter, sans-serif'; g2.fillText('MindSpace · fájltestek', 20, 42);
+    g2.fillStyle = dim; g2.font = '14px Inter, "Otl Inter", sans-serif';
+    g2.fillText(m.categories.length + ' kategória · ' + m.source.extensions + ' kiterjesztés · téma: ' + m.theme.id, 20, 62);
+    m.categories.forEach((k, i) => {
+      const x = 20 + (i % cols) * cw + 12, y = top + Math.floor(i / cols) * ch + 204;
+      g2.fillStyle = ink; g2.font = '600 14px Inter, "Otl Inter", sans-serif'; g2.fillText(k.hu, x, y);
+      g2.fillStyle = dim; g2.font = '12px ui-monospace, Menlo, monospace';
+      // as many extensions as fit the cell, then how many more
+      let n = Math.min(4, k.ext.length), ex = '';
+      const line = n => k.ext.slice(0, n).map(e => '.' + e).join(' ') + (k.ext.length > n ? ' +' + (k.ext.length - n) : '');
+      if (!k.ext.length) ex = k.id === 'folder' ? 'mappák' : 'ismeretlen'; else { while (n > 1 && g2.measureText(line(n)).width > cw - 24) n--; ex = line(n); }
+      g2.fillText(ex, x, y + 18);
+    });
+    return out;
+  }
+  const bytes = cv => new Promise((ok, no) => cv.toBlob(b => (b ? b.arrayBuffer().then(a => ok(new Uint8Array(a))) : no(new Error('the picture failed'))), 'image/png'));
+  function atlasManifest() {
+    const bodies = [...new Set(F.CATEGORIES.map(c => c.body))].map(id => ({ id, label: App.bodies.get(id).label }));
+    return AT.manifest(F, { bodies, ideas: FORMAK, theme: { id: themeId(), canvasFilter: turn() }, sprite: { size: SIZE } });
+  }
+  function save(name, data, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+  const stamp = () => themeId() + '-' + new Date().toISOString().slice(0, 10);
+  async function atlasZip() {
+    const m = atlasManifest(), files = [{ name: 'atlas.json', data: JSON.stringify(m, null, 1) }];
+    for (const k of m.categories) files.push({ name: k.picture, data: await bytes(still(k.body, catT(k), 'atlasz' + k.id)) });
+    for (const [i, k] of m.ideaBodies.entries()) files.push({ name: k.picture, data: await bytes(still(k.forma, ideaT(k.forma, i), 'atlasz' + k.forma)) });
+    files.push({ name: m.sheet, data: await bytes(sheet(m)) });
+    return { m, zip: AT.zip(files), count: files.length };
+  }
+  const allapot = s => { $('kiAllapot').textContent = s; };
+  async function busy(btn, fn) { btn.disabled = true; try { await fn(); } catch (e) { allapot('Nem sikerült: ' + e.message); } finally { btn.disabled = false; } }
+  $('kiZip').onclick = e => busy(e.currentTarget, async () => { allapot('Rajzolom a testeket…'); const r = await atlasZip(); save('mindspace-atlasz-' + stamp() + '.zip', r.zip, 'application/zip'); allapot(r.count + ' fájl, ' + Math.round(r.zip.length / 1024) + ' kB: a ZIP elkészült.'); });
+  $('kiLap').onclick = e => busy(e.currentTarget, async () => { save('mindspace-atlaszlap-' + stamp() + '.png', await bytes(sheet(atlasManifest())), 'image/png'); allapot('Az atlaszlap elkészült.'); });
+  $('kiJson').onclick = e => busy(e.currentTarget, async () => { save('mindspace-atlasz-' + stamp() + '.json', JSON.stringify(atlasManifest(), null, 1), 'application/json'); allapot('A leíró elkészült.'); });
+  window.MindSpaceSpecimen = { atlasManifest, atlasZip, sheet, still };
 
   // ---- tokens from theme.json
   theme.then(th => {

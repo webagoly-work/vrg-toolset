@@ -299,6 +299,22 @@ To add a type, add its extension to a category, or add a category with a new bod
 body exists, that every body is used, that no extension appears twice, and that each body draws on the real draw kit
 without a non-finite coordinate.
 
+**The atlas as assets.** The specimen's *Kivitel* section hands the whole collection over for other programs and
+drawings. One ZIP holds:
+- `kategoriak/<category>.png`: one picture per category, 256 px, the body in its category's colours, on a transparent
+  ground and drawn additively (meant for a dark ground);
+- `otlet-testek/<forma>.png`: the source's twelve idea bodies;
+- `atlasz-lap.png`: the contact sheet, every category with its name and its first extensions;
+- `atlas.json` (`mindspace-atlas` v1): every category (body, motion, energy, palettes, the colours of a file with no
+  extension, extensions, picture), the whole-name and double-extension tables, and the colours each extension really
+  gets.
+
+From `atlas.json` alone, `lookup(manifest, name)` in `nodes/atlas.js` finds what `classify()` finds (category, colours,
+picture) for any file name; a test holds this for every extension. The pictures are drawn still, once, in the theme
+chosen on the specimen (`?theme=`), and `theme` in the description says which. The colours in the description stay the
+Original's, the values a program reads. The sheet and the description can also be saved on their own. The ZIP is
+stored, not compressed (PNGs are compressed already), and Windows' own tools open it.
+
 ## 16. Layers (how it stays modular)
 
 ```
@@ -367,7 +383,8 @@ As built:
   content too; `fajl.olvasva` records when). Deleting the idea drops its handle. Other browsers keep no handle, and
   the button never shows there.
 
-Still open: export of the file bodies' look into the specimen.
+Nothing from this list is still open: the picker, the file handle, the SVG picture, the atlas export (§15) and a
+second theme (§18) are built.
 
 ## 18. Themes to choose
 
