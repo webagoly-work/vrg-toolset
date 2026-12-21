@@ -16,8 +16,12 @@
     if (!r.ok) throw new Error(id + ': ' + r.status); return r.json();
   }).then(t => { if (t.format !== 'mindspace-theme' || t.version !== 1 || t.id !== id) throw new Error(id + ': not a mindspace-theme v1'); return t; })).get(id);
 
+  // a theme drawn by its own add-on: the choice and that add-on's switch are one (H and the Téma row agree)
+  const OWN = { 'oltony-hex': 'gizmo.hex' };
+
   function clear() {
-    delete html.dataset.msTheme; if (link) link.remove(); if (sky) sky.remove(); link = sky = theme = null; now = 'original';
+    if (theme && html.dataset.msTheme === theme.id) delete html.dataset.msTheme;   // never another add-on's mark
+    if (link) link.remove(); if (sky) sky.remove(); link = sky = theme = null; now = 'original';
   }
 
   function curtains(t) {
@@ -42,6 +46,7 @@
   async function apply(id) {
     want = id;
     if (id === 'original') { clear(); return; }
+    if (OWN[id]) { clear(); now = id; return; }               // its add-on puts it on the page
     let t; try { t = await load(id); } catch (e) { console.warn('MindSpace theme', e.message); if (want === id) { clear(); } return; }
     if (want !== id) return;                                  // another choice came while this one loaded
     clear();
@@ -73,7 +78,17 @@
     return out;
   }
 
-  S.on(() => { const v = S.value('theme'); if (v !== want) apply(v); });   // a choice, a reset, another tab
+  // Only a person changes a frontend switch, so when one of a pair changes, the other follows the same act.
+  let mirroring = false;
+  const mirror = (id, v) => { mirroring = true; try { S.set(id, v, { by: 'person' }); } finally { mirroring = false; } };
+  S.on(id => {
+    if (!mirroring && id === 'theme') { const v = S.value('theme'); for (const [th, sw] of Object.entries(OWN)) if ((v === th) !== S.isOn(sw)) mirror(sw, v === th); }
+    if (!mirroring && Object.values(OWN).includes(id)) {
+      const th = Object.keys(OWN).find(k => OWN[k] === id), v = S.value('theme');
+      if (S.isOn(id) && v !== th) mirror('theme', th); else if (!S.isOn(id) && v === th) mirror('theme', 'original');
+    }
+    const v = S.value('theme'); if (v !== want) apply(v);                 // a choice, a reset, another tab
+  });
   if (S.value('theme') !== 'original') apply(S.value('theme'));
 
   window.MindSpaceTemak = { current: () => now, look, apply: id => S.set('theme', id, { by: 'person' }), paint };

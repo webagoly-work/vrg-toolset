@@ -1,0 +1,77 @@
+{
+  "format": "mindspace-theme",
+  "version": 1,
+  "id": "oltony-hex",
+  "name": "Öltöny Hex",
+  "default": false,
+  "source": "VRG 2.0 · Öltöny Hex foundations board (claude.ai artifact YWPpeSLSAqfvR8e5BsVAun, Main.dc.html, 2026-12-19) + shared/fekete/fekete.css",
+  "about": "MindSpace's own theme: the Öltöny Hex language (Fekete Öltöny's black suit, Varler SUI's instruments, TechHex geometry) brought into the idea space as animation and effect. s = taken from the Öltöny Hex board, d = derived here for the space (the board never had bodies, a 3D field or a swarm). Switched on by hand only (H in the page). README.md explains each group.",
+  "tokens": {
+    "color": {
+      "bg":       { "v": "#040405", "o": "s", "use": "void: the field" },
+      "deep":     { "v": "#08080a", "o": "s", "use": "wells, sheets" },
+      "panel":    { "v": "#0b0b0d", "o": "s", "use": "tiles, panels, the card" },
+      "plate":    { "v": "#121215", "o": "s", "use": "raised plate, hover" },
+      "charcoal": { "v": "#33363a", "o": "s", "use": "formal chrome: the confirm step" },
+      "hair":     { "v": "#1f1f23", "o": "s", "use": "dividers, the hex field" },
+      "line":     { "v": "#2c2c32", "o": "s", "use": "panel outlines, cell frames" },
+      "trace":    { "v": "#5a5a60", "o": "s", "use": "routes, leader lines, ambient rings" },
+      "sheen":    { "v": "#8d9297", "o": "s", "use": "top edge of a cell, engraved caps" },
+      "ink":      { "v": "#e9e7e2", "o": "s", "use": "primary text and glyphs (fg)" },
+      "dim":      { "v": "#9a9893", "o": "s", "use": "secondary text, units (fg-2)" },
+      "faint":    { "v": "#7f7d78", "o": "s", "use": "captions, ids (fg-3)" },
+      "ivory":    { "v": "#d8d2c4", "o": "s", "use": "suit accent: formal, selected chrome" },
+      "acc":      { "v": "#7ed3df", "o": "s", "use": "live: interactive, focus, selected, data in motion" },
+      "ask":      { "v": "#f0c24b", "o": "s", "use": "waiting, approval; a fusion's traces" },
+      "stop":     { "v": "#ff5a3c", "o": "s", "use": "fault, delete; a deleted idea's collapsing cell" },
+      "pass":     { "v": "#8fd49a", "o": "s", "use": "passed checks only" },
+      "glass":    { "v": "rgba(11,11,13,.92)", "o": "d", "use": "panels over the space: the panel colour, nearly opaque (the suit has no blur)" },
+      "on-acc":   { "v": "#040405", "o": "d", "use": "text on a live-filled control" }
+    },
+    "face": {
+      "graphite": { "v": { "bg": "#1d1e22", "panel": "#2a2b30", "plate": "#313238", "ink": "#eceef2", "dim": "#a4a7b0", "mark": "#f4f1ea" }, "o": "s", "use": "Graphite hex (TechHex): soft depth tiles; live = the warm white mark" },
+      "crt":      { "v": { "bg": "#050806", "line": "#1d3a26", "ink": "#9cf2b0", "dim": "#6fbf83", "scan": "rgba(0,0,0,.38) 1px / 3px" }, "o": "s", "use": "CRT phosphor: mono, scanlines, bracket tracking" },
+      "paper":    { "v": { "bg": "#eceae5", "panel": "#fbfaf8", "line": "#c6c2b9", "ink": "#111110", "dim": "#55534e", "acc": "#276a9e" }, "o": "s", "use": "Paper hex: printouts and the specimen only; the space's additive light needs a dark field" }
+    },
+    "font": {
+      "caps":  { "v": "\"Barlow Condensed\",\"Arial Narrow\",sans-serif", "o": "s", "use": "every label and title, uppercase, wide tracked" },
+      "text":  { "v": "Barlow,system-ui,sans-serif", "o": "s", "use": "running text: only where a sentence is needed" },
+      "mono":  { "v": "\"JetBrains Mono\",ui-monospace,Consolas,monospace", "o": "s", "use": "data: ids, counts, units, the capsule" }
+    },
+    "type": {
+      "figure":      { "v": "200 64px/1 Barlow", "o": "s", "use": "a big number (64/40/28)" },
+      "engraved":    { "v": "300 34px Barlow Condensed · .26em", "o": "s", "use": "the title" },
+      "panel-title": { "v": "500 17px/20px Barlow Condensed · .14em", "o": "s", "use": "card and panel headings" },
+      "label":       { "v": "500 13px Barlow Condensed · .2em", "o": "s", "use": "buttons, chips, callouts (12px on the canvas)" },
+      "body":        { "v": "400 15px/22px Barlow", "o": "s", "use": "the idea's text, hints" },
+      "data":        { "v": "12-13px JetBrains Mono", "o": "s", "use": "numbers, ids" }
+    },
+    "geometry": {
+      "hex-r":     { "v": "24 · 42 · 64", "o": "s", "use": "flat-top hex radii; the space's field uses 42" },
+      "cut":       { "v": "14px × 8px", "o": "s", "use": "panel corner chamfer (30°)" },
+      "capsule":   { "v": "60° ends", "o": "s", "use": "buttons and chips" },
+      "fillet":    { "v": "2px", "o": "s", "use": "corners: never a pill" },
+      "trace":     { "v": "120° turns, 6px fillet, ends in a dot", "o": "s", "use": "every line that means something" },
+      "cell":      { "v": 1.45, "o": "d", "use": "a body's hex cell radius, × the body radius" },
+      "ring":      { "v": 1.75, "o": "d", "use": "a body's ambient ring radius, × the body radius" },
+      "reticle":   { "v": 2.1, "o": "d", "use": "the lock brackets' half size, × the body radius" },
+      "callout":   { "v": "60° leader 26px, then flat, two words", "o": "d", "use": "the label of a selected or hovered body" }
+    },
+    "motion": {
+      "ease":     { "v": "cubic-bezier(.2,.7,.1,1)", "o": "s", "use": "every transition" },
+      "draw-on":  { "v": "450ms", "o": "s", "use": "a leader or a trace appearing; a cell at a birth" },
+      "flow":     { "v": "1.2s linear, dash 6 18", "o": "s", "use": "data moving along a trace" },
+      "pulse":    { "v": "1.6s", "o": "s", "use": "the live dot, only on the live thing" },
+      "ambient":  { "v": "90s / turn", "o": "s", "use": "every body's ring" },
+      "settle":   { "v": "280ms", "o": "s", "use": "a face swap; the lock closing in" },
+      "scan":     { "v": "8s", "o": "s", "use": "the scan arc on a ring; the field's scan wave" },
+      "collapse": { "v": "600ms", "o": "d", "use": "a deleted idea's cell folding in, in stop red" },
+      "fusion":   { "v": "2.6s amber", "o": "d", "use": "the parents' and the child's traces ask for attention" }
+    },
+    "space": {
+      "wash":   { "v": ".8 (graphite .9)", "o": "d", "use": "the suit over the nebula: the sky sinks, the stars stay as pin lights" },
+      "mute":   { "v": ".55 toward ink, deep .5 toward line", "o": "d", "use": "a body's own colours, quietened into the suit" },
+      "raj":    { "v": "ink · ivory · sheen · live, data dashes on hex directions", "o": "d", "use": "the swarm in the suit (glow only on the crt face)" }
+    }
+  }
+}

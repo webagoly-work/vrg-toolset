@@ -1,0 +1,103 @@
+/* MindSpace · Öltöny Hex: the page's chrome in the suit. Loaded by gizmos/hexfx.js the first time the theme is switched
+   on, and active only while <html data-ms-theme="oltony-hex"> (so switching it off gives back the source page at once).
+   Panels: 14 × 8 chamfered corners with the cut drawn as a hairline. Buttons and chips: capsules with 60° ends, a sheen
+   top edge, live = cyan. Labels: thin wide-tracked caps; data: mono. Clip-paths hide outlines, so focus is an inset ring. */
+html[data-ms-theme="oltony-hex"] {
+  --hx-cut: polygon(14px 0, calc(100% - 14px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 8px), 0 8px);
+  --hx-cap: polygon(13px 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 13px 100%, 0 50%);
+  --hx-c: var(--ms-color-line);
+  --hx-corners:
+    linear-gradient(to bottom right, transparent calc(50% - .7px), var(--hx-c) 50%, transparent calc(50% + .7px)) top left / 14px 8px no-repeat border-box,
+    linear-gradient(to top right, transparent calc(50% - .7px), var(--hx-c) 50%, transparent calc(50% + .7px)) top right / 14px 8px no-repeat border-box,
+    linear-gradient(to bottom right, transparent calc(50% - .7px), var(--hx-c) 50%, transparent calc(50% + .7px)) bottom right / 14px 8px no-repeat border-box,
+    linear-gradient(to top right, transparent calc(50% - .7px), var(--hx-c) 50%, transparent calc(50% + .7px)) bottom left / 14px 8px no-repeat border-box;
+  --hx-ease: cubic-bezier(.2, .7, .1, 1);
+}
+html[data-ms-theme="oltony-hex"] body { font-family: Barlow, system-ui, sans-serif; background: var(--ms-color-bg); }
+
+/* title and count: engraved caps, no gradient */
+html[data-ms-theme="oltony-hex"] h1 {
+  font: 300 clamp(24px, 3.4vw, 34px)/1.05 "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: .26em; text-transform: uppercase;
+  background: none; -webkit-background-clip: border-box; background-clip: border-box; color: var(--ms-color-ink);
+}
+html[data-ms-theme="oltony-hex"] #szam { font: 12px "JetBrains Mono", ui-monospace, monospace; color: var(--ms-color-dim); }
+
+/* panels */
+html[data-ms-theme="oltony-hex"] :is(#lap, #terkep, #dokk, #kapsz .kartya) {
+  border: 1px solid var(--hx-c); border-radius: 0; clip-path: var(--hx-cut);
+  background: var(--hx-corners), var(--ms-color-glass); backdrop-filter: none; -webkit-backdrop-filter: none;
+  box-shadow: inset 0 1px 0 rgba(141, 146, 151, .35);
+}
+html[data-ms-theme="oltony-hex"] #dokk { box-shadow: inset 0 1px 0 rgba(141, 146, 151, .35), 0 0 0 0 transparent; }
+html[data-ms-theme="oltony-hex"] :is(#lap, #terkep) { transition: transform .28s var(--hx-ease), opacity .28s var(--hx-ease); }
+html[data-ms-theme="oltony-hex"] #kapsz { background: rgba(4, 4, 5, .78); }
+
+/* headings and labels */
+html[data-ms-theme="oltony-hex"] :is(#lap h2, #terkep h2, #kapsz h2) {
+  font: 500 17px/20px "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: .14em; text-transform: uppercase;
+}
+html[data-ms-theme="oltony-hex"] #kapsz h3 { font: 500 13px "Barlow Condensed", sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--ms-color-dim); }
+html[data-ms-theme="oltony-hex"] #lap .forma { font: 500 12px "Barlow Condensed", sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--ms-color-acc); }
+html[data-ms-theme="oltony-hex"] #lap .szoveg { font: 400 15px/22px Barlow, system-ui, sans-serif; }
+html[data-ms-theme="oltony-hex"] #lap .test { border-left: 1px solid var(--ms-color-trace); }
+html[data-ms-theme="oltony-hex"] :is(#lap .datum, #talalat, #allapot) { font: 12px "JetBrains Mono", ui-monospace, monospace; color: var(--ms-color-faint); }
+html[data-ms-theme="oltony-hex"] #ures b { font: 300 22px "Barlow Condensed", sans-serif; letter-spacing: .26em; text-transform: uppercase; }
+
+/* buttons: capsules */
+html[data-ms-theme="oltony-hex"] :is(.hg button, #lap .gombok button, #lap .szulok button, #kapsz .sor button, #dob) {
+  border: 0; border-radius: 0; clip-path: var(--hx-cap); padding: 0 22px;
+  background: var(--ms-color-plate); color: var(--ms-color-ink); backdrop-filter: none; -webkit-backdrop-filter: none;
+  box-shadow: inset 0 1px 0 var(--ms-color-sheen), inset 0 -1px 0 var(--ms-color-line);
+  font: 500 13px "Barlow Condensed", "Arial Narrow", sans-serif; letter-spacing: .2em; text-transform: uppercase;
+  transition: background .28s var(--hx-ease), color .28s var(--hx-ease), box-shadow .28s var(--hx-ease);
+}
+html[data-ms-theme="oltony-hex"] :is(.hg button, #lap .gombok button, #kapsz .sor button):hover { background: #1a1a1e; }
+html[data-ms-theme="oltony-hex"] :is(.hg button[aria-expanded=true], #hang[aria-pressed=true], #fuz.aktiv) {
+  color: var(--ms-color-acc); box-shadow: inset 0 1px 0 var(--ms-color-sheen), inset 0 -2px 0 var(--ms-color-acc);
+}
+html[data-ms-theme="oltony-hex"] :is(#dob, #kapsz .sor button.fo) { background: var(--ms-color-acc); color: var(--ms-color-on-acc); box-shadow: none; font-weight: 600; }
+html[data-ms-theme="oltony-hex"] #torol.biztos { background: #2a0f0a; color: var(--ms-color-stop); box-shadow: inset 0 -2px 0 var(--ms-color-stop); }
+html[data-ms-theme="oltony-hex"] :is(.hg button, #lap .gombok button, #lap .szulok button, #kapsz .sor button, #dob):focus-visible {
+  outline: none; box-shadow: inset 0 0 0 1.5px var(--ms-color-acc);
+}
+html[data-ms-theme="oltony-hex"] :is(#zar, #terkepZar, #kZar) { color: var(--ms-color-faint); font-family: "JetBrains Mono", monospace; font-size: 18px; }
+
+/* fields */
+html[data-ms-theme="oltony-hex"] #uj { font: 400 15px/22px Barlow, system-ui, sans-serif; }
+html[data-ms-theme="oltony-hex"] #uj::placeholder { color: var(--ms-color-faint); }
+html[data-ms-theme="oltony-hex"] :is(#keres, #kapsz textarea) {
+  border: 0; border-radius: 0; background: var(--ms-color-deep); box-shadow: inset 0 0 0 1px var(--ms-color-line); clip-path: var(--hx-cut);
+}
+html[data-ms-theme="oltony-hex"] #kapsz textarea { font: 12px/1.45 "JetBrains Mono", ui-monospace, monospace; }
+
+/* the star map list: hex markers, a live bar for the current row */
+html[data-ms-theme="oltony-hex"] #lista button { border-radius: 0; }
+html[data-ms-theme="oltony-hex"] :is(#lista button:hover, #lista button.akt) { background: var(--ms-color-plate); box-shadow: inset 2px 0 0 var(--ms-color-acc); }
+html[data-ms-theme="oltony-hex"] #lista .pont { border-radius: 0; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); box-shadow: none !important; width: 13px; height: 12px; }
+html[data-ms-theme="oltony-hex"] #lista b { font: 500 14px "Barlow Condensed", sans-serif; letter-spacing: .12em; text-transform: uppercase; }
+
+/* the hover label: a plate with a live tick */
+html[data-ms-theme="oltony-hex"] #cimke {
+  border: 0; border-radius: 0; clip-path: var(--hx-cut); background: var(--ms-color-panel); box-shadow: inset 2px 0 0 var(--ms-color-acc);
+  font: 500 12px "Barlow Condensed", sans-serif; letter-spacing: .18em; text-transform: uppercase;
+}
+
+/* faces */
+html[data-ms-theme="oltony-hex"][data-ms-face="graphite"] {
+  --ms-color-bg: #1d1e22; --ms-color-panel: #2a2b30; --ms-color-plate: #313238; --ms-color-deep: #18191c; --ms-color-line: #3a3b42;
+  --ms-color-ink: #eceef2; --ms-color-dim: #a4a7b0; --ms-color-acc: #f4f1ea; --ms-color-glass: rgba(42, 43, 48, .94);
+  --bg: #1d1e22; --ink: #eceef2; --dim: #a4a7b0; --acc: #f4f1ea; --glass: rgba(42, 43, 48, .94); --line: #3a3b42;
+}
+html[data-ms-theme="oltony-hex"][data-ms-face="crt"] {
+  --ms-color-bg: #050806; --ms-color-panel: #07100a; --ms-color-plate: #0b170f; --ms-color-deep: #040604; --ms-color-line: #1d3a26;
+  --ms-color-trace: #2f6a40; --ms-color-sheen: #6fbf83; --ms-color-ink: #9cf2b0; --ms-color-dim: #6fbf83; --ms-color-faint: #4f8f5f;
+  --ms-color-acc: #9cf2b0; --ms-color-glass: rgba(7, 16, 10, .94);
+  --bg: #050806; --ink: #9cf2b0; --dim: #6fbf83; --acc: #9cf2b0; --glass: rgba(7, 16, 10, .94); --line: #1d3a26;
+}
+html[data-ms-theme="oltony-hex"][data-ms-face="crt"] body,
+html[data-ms-theme="oltony-hex"][data-ms-face="crt"] :is(h1, #lap h2, .hg button, #dob, #uj, #lap .szoveg) { font-family: "JetBrains Mono", ui-monospace, monospace; }
+html[data-ms-theme="oltony-hex"][data-ms-face="crt"] :is(h1, #lap h2) { text-shadow: 0 0 6px rgba(120, 240, 150, .55); }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-ms-theme="oltony-hex"] * { transition: none !important; }
+}

@@ -323,11 +323,13 @@ features/switches.js     the Original rule: which frontend expressions a person 
 features/files-core.js   backend: import (text read, binaries as references with SHA-256) and the seven export formats (no DOM)
 nodes/filetypes.js       backend: name → category → body + palette (no DOM)
 nodes/bodies-filetype.js frontend: the bodies, registered into OtletterApp.bodies as family 'filetype'
-gizmos/hook.js           the hook bus (frame, event, body) and the one switch set the add-ons share (MindSpace.switches)
 gizmos/app-shim.js       a seat for the Tér's draw kit and body plugins inside the Original page
 gizmos/fajlok.js         frontend: files.nodes, files.tag, files.dropzone, files.exportMenu and the switchboard
 gizmos/raj.js            frontend: the Raj (dust flocks)
 app/ (the Tér)           the renderer, registries, inputs, engines, sync: shared with Ötlettér (HARNESS.md)
+gizmos/hooks.js          the hook bus: back, frame, event, body, hides, tint, place; and the shared switch set (MindSpace.switches)
+gizmos/*.js              additions in the space (hexfx = Öltöny Hex, sik = the 2D view, raj = the swarm); each off until a person turns it on
+themes/oltony-hex/       our own theme: tokens, chrome.css, hexkit.js, bodies-hex.js (family 'filetype-hex', hx-*)
 mindspace.html           the Original page itself: the source, renamed, its own storage keys, a few invisible hooks
 ```
 
@@ -389,8 +391,18 @@ second theme (§18) are built.
 ## 18. Themes to choose
 
 The **Original** is the default and stays the source page itself: with it chosen nothing is loaded and nothing is set.
-Every other theme is a person's choice on the switchboard: the *Téma* row cycles through the themes, and *Vissza az
-eredetihez* returns to the Original.
+Every other theme is a person's choice on the switchboard: the *Téma* row cycles Original → Aurora → Öltöny Hex, and
+*Vissza az eredetihez* returns to the Original.
+
+Two kinds of theme share that one choice:
+- **Built on the Original** (Aurora): a `theme.json` that `extends` the Original. `gizmos/temak.js` puts it on the page as
+  described below.
+- **With an add-on of its own** (Öltöny Hex, `themes/oltony-hex`): its add-on (`gizmos/hexfx.js`) draws and styles it,
+  and its key (**H**) is the same choice. Choosing Öltöny Hex on the board turns `gizmo.hex` on; pressing H selects it on
+  the board. Turning either off returns to the Original. Only a person can change a frontend switch, so when one of the
+  pair changes, `temak.js` mirrors that same act onto the other.
+
+Only one theme is on at a time, and neither kind removes the other's page mark.
 
 **How a theme reaches the page without touching it** (`gizmos/temak.js`):
 - **Inheritance:** `"extends": "original"` means the theme inherits every token it does not name, and

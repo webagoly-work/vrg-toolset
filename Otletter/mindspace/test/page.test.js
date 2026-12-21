@@ -20,9 +20,9 @@ test('every script the page loads stays inside Otletter/ and the layers load in 
     assert.ok(fs.existsSync(abs), s + ' is missing');
   }
   const at = s => src.indexOf(s);
-  assert.ok(at('features/switches.js') < at('gizmos/hook.js'), 'the switches before the hook bus');
+  assert.ok(at('features/switches.js') < at('gizmos/hooks.js'), 'the switches before the hook bus');
   assert.ok(at('gizmos/app-shim.js') < at('../app/js/draw-kit.js') && at('../app/js/draw-kit.js') < at('nodes/bodies-filetype.js'));
-  assert.ok(at('gizmos/hook.js') < at('gizmos/raj.js') && at('gizmos/hook.js') < at('gizmos/fajlok.js'));
+  assert.ok(at('gizmos/hooks.js') < at('gizmos/raj.js') && at('gizmos/hooks.js') < at('gizmos/fajlok.js'));
 });
 
 test('the page differs from the source only by name, storage keys and invisible hooks', () => {
@@ -32,10 +32,10 @@ test('the page differs from the source only by name, storage keys and invisible 
     .replace(/MindSpace|Ötlettér/g, 'X').replace(/mindspace-hang|otletter-hang/g, 'K-hang').replace(/'mindspace'|'otletter'/g, "'K'");
   const page = strip(HTML), src = strip(LEGACY);
   // what is left: lines that carry the name (X), the hook calls (each guarded, so a missing add-on changes nothing)
-  // and the file field kept on save
+  // and the file field kept on save; the bus's back / hides / tint / place calls (HK, HP) and the tinted colours (c1, c2)
   const added = page.split('\n').filter(l => !src.includes(l));
-  assert.ok(added.length < 25, added.length + ' changed lines');
-  for (const l of added) assert.match(l, /XHook|hookEv|fajl|\bX\b|X-|Xbe|<!--|^\s*$|let kesz|if\(!kesz\)/, 'unexpected change: ' + l.slice(0, 120));
+  assert.ok(added.length < 32, added.length + ' changed lines');
+  for (const l of added) assert.match(l, /XHook|hookEv|fajl|\bX\b|X-|Xbe|<!--|^\s*$|let kesz|if\(!kesz\)|\bH[KP]&&H[KP]\.(back|hides|tint|place)|HK&&HK\.hides|TC\?TC\[|,c2,kiem/, 'unexpected change: ' + l.slice(0, 120));
 });
 
 // a little browser: enough DOM for fajlok.js to run
@@ -53,7 +53,7 @@ function browser() {
   };
   win.window = win; win.globalThis = win;
   const ctx = vm.createContext(win);
-  for (const f of ['features/switches.js', 'gizmos/hook.js', 'nodes/filetypes.js', 'features/files-core.js', 'gizmos/app-shim.js']) vm.runInContext(read(f), ctx, { filename: f });
+  for (const f of ['features/switches.js', 'gizmos/hooks.js', 'nodes/filetypes.js', 'features/files-core.js', 'gizmos/app-shim.js']) vm.runInContext(read(f), ctx, { filename: f });
   // the draw kit stands in as a recorder; the bodies register into the shim
   const drawn = [];
   win.OtletterApp.draw = { rnd: () => Math.random, g: null, A: 1 };

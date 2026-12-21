@@ -56,6 +56,9 @@ test('theme.css is generated from theme.json and current (run tools/build-theme.
 const { resolve, read, canvasFilter } = require('../tools/build-theme.js');
 const SW = require('../features/switches.js');
 const others = fs.readdirSync(path.join(HERE, 'themes')).filter(d => d !== 'original' && fs.existsSync(path.join(HERE, 'themes', d, 'theme.json')));
+// the themes built on the Original (extends); one with its own add-on and its own tests (Öltöny Hex: hex.test.js) is only
+// held to being a choice
+const derived = others.filter(id => read(id).extends);
 
 test('the theme choice lists exactly the theme folders, the Original first', () => {
   const sw = SW.createSwitches(null), f = sw.list().find(x => x.id === 'theme');
@@ -64,7 +67,7 @@ test('the theme choice lists exactly the theme folders, the Original first', () 
   assert.ok(others.length >= 1, 'a second theme exists');
 });
 
-for (const id of others) test(`theme ${id}: derived from the Original, scoped, and its theme.css is current`, () => {
+for (const id of derived) test(`theme ${id}: derived from the Original, scoped, and its theme.css is current`, () => {
   const t = read(id), full = resolve(t);
   assert.strictEqual(t.format, 'mindspace-theme'); assert.strictEqual(t.version, 1); assert.strictEqual(t.id, id);
   assert.strictEqual(t.default, false, 'only the Original is the default');
@@ -87,8 +90,8 @@ for (const id of others) test(`theme ${id}: derived from the Original, scoped, a
 
 test('a theme cannot be chosen by code, and a reset goes back to the Original', () => {
   const sw = SW.createSwitches(null);
-  assert.strictEqual(sw.set('theme', others[0]).ok, false);
-  assert.strictEqual(sw.set('theme', others[0], { by: 'person' }).ok, true);
-  assert.strictEqual(sw.value('theme'), others[0]);
+  assert.strictEqual(sw.set('theme', derived[0]).ok, false);
+  assert.strictEqual(sw.set('theme', derived[0], { by: 'person' }).ok, true);
+  assert.strictEqual(sw.value('theme'), derived[0]);
   sw.reset(); assert.strictEqual(sw.value('theme'), 'original');
 });

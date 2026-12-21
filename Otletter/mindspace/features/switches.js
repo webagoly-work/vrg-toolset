@@ -15,8 +15,8 @@
 
   // status: built = works today; planned = the switch exists, the function is still to be written
   const FEATURES = [
-    { id: 'theme', layer: 'frontend', kind: 'choice', default: 'original', choices: ['original', 'aurora'], names: { original: 'Original', aurora: 'Aurora (Sarki fény)' }, status: 'built',
-      hu: 'Téma', leiras: "A kinézet. Original: a forrásoldal maga. Aurora: ugyanez a tér sarki éjszakában, északi fénnyel. Kattintásra vált.", about: 'The look. Original = the source page. Another theme is a choice a person makes.' },
+    { id: 'theme', layer: 'frontend', kind: 'choice', default: 'original', choices: ['original', 'aurora', 'oltony-hex'], names: { original: 'Original', aurora: 'Aurora (Sarki fény)', 'oltony-hex': 'Öltöny Hex' }, status: 'built',
+      hu: 'Téma', leiras: "A kinézet. Original: a forrásoldal maga. Aurora: ugyanez a tér sarki éjszakában, északi fénnyel. Öltöny Hex: a saját témánk (a térben H is váltja). Kattintásra vált.", about: 'The look. Original = the source page. Aurora = the Original at a polar night (themes/aurora). Öltöny Hex = our own (themes/oltony-hex; H in the page, the same choice as gizmo.hex). Another theme is a choice a person makes.' },
     { id: 'switchboard', layer: 'frontend', kind: 'gesture', status: 'built',
       hu: 'Kapcsolótábla', leiras: "Ez a tábla. Csak szándékos mozdulatra nyílik: Alt+Shift+M.", about: 'The panel of these switches. Opens only on a deliberate gesture (Alt+Shift+M); nothing on screen points to it.' },
 
@@ -24,6 +24,8 @@
       hu: 'Fájltípus felismerése', leiras: "A fájl nevéből a típusa, teste és színei (821 kiterjesztés).", about: 'A file name → its category, body and palette (nodes/filetypes.js, 821 extensions).' },
     { id: 'files.nodes', layer: 'frontend', status: 'built', needs: ['files.classify'],
       hu: 'Fájlok saját testtel', leiras: "A fájl a saját típusának testeként lebeg (31 forma).", about: 'A file floats as its type\'s body (nodes/bodies-filetype.js, 31 designs).' },
+    { id: 'files.hexNodes', layer: 'frontend', status: 'built', needs: ['files.classify'],
+      hu: 'Fájlok Hex testtel', leiras: "Az Öltöny Hex nézetben a fájl a típusa vonalas műszere (32 forma).", about: 'In the Öltöny Hex view a file is its category\'s line instrument (themes/oltony-hex/bodies-hex.js, 32 designs).' },
     { id: 'files.tag', layer: 'frontend', status: 'built', needs: ['files.classify'],
       hu: 'Kiterjesztés a címkén', leiras: "A címkén a kiterjesztés is: „.pdf · dokumentum”.", about: 'The hover label adds ".pdf · dokumentum".' },
 
@@ -45,6 +47,10 @@
       hu: 'Kivitel menü', leiras: "Kivitel gomb a fejlécben: minden formátum és egy kép a térről.", about: 'A Kivitel button in the header: the export formats and a picture of the space (PNG).' },
 
     // add-ons with no backend of their own: a frontend switch alone (gizmos/)
+    { id: 'gizmo.hex', layer: 'frontend', status: 'built',
+      hu: 'Öltöny Hex a térben', leiras: "Fekete öltöny, hatszögmező, nyomvonalak, célkereszt. H kapcsolja, Shift+H arcot vált.", about: 'gizmos/hexfx.js: the suit wash, hex field and scan, traces, cells, lock and callouts, the chrome. H toggles it, Shift+H = suit / graphite / crt.' },
+    { id: 'gizmo.sik', layer: 'frontend', status: 'built',
+      hu: '2D nézet', leiras: "Sík: balról jobbra az idő, fentről le az előzmény → következmény. D kapcsolja.", about: 'gizmos/sik.js: the space as a plane; time left → right, lineage top → bottom; a selected idea moves to the middle with its ancestors above, descendants below, context beside. D toggles it.' },
     { id: 'gizmo.raj', layer: 'frontend', status: 'built',
       hu: 'Raj', leiras: "Ezüstös porfelhők a testek és fonalak körül. R kapcsolja, Shift+R viselkedést vált.", about: 'Silvery dust flocks around the bodies and threads (gizmos/raj.js). R toggles it, Shift+R pins a behaviour.' },
   ];

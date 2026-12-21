@@ -7,7 +7,7 @@
 //   files.reread      an Újraolvasás button on the card of a file idea whose handle was kept (backend: features/handles.js)
 //   files.exportMenu  a Kivitel button in the header: every export format and a picture of the space
 //   switchboard       Alt+Shift+M opens the panel of switches; nothing on screen points to it
-// Needs, loaded before it: features/switches.js, gizmos/hook.js, nodes/filetypes.js, features/files-core.js,
+// Needs, loaded before it: features/switches.js, gizmos/hooks.js, nodes/filetypes.js, features/files-core.js,
 // gizmos/app-shim.js, ../app/js/draw-kit.js, nodes/bodies-filetype.js; ../core/otlettar-core.js for two export formats.
 // It reaches the page's own functions (otletek, ment, helyiTest, …) by name: they are the source's script globals.
 'use strict';

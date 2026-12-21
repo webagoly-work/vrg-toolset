@@ -32,6 +32,9 @@
     kering: { damp: .05, vmax: 4.5, a: 1 }, kod: { damp: 2.5, vmax: 2.5, a: .9 },
   };
   const SILVER = ['#e8f0ff', '#cad7ff', '#f8f7ff', '#b9a8ff'];
+  // a theme's look for the specks (MindSpaceRaj.skin): { cols: [4 colours], shape: 'dot' | 'dash', glow }; null = silver
+  let SKIN = null;
+  const HEXDIR = [0, 1, 2, 3, 4, 5].map(i => [Math.cos(i * Math.PI / 3), Math.sin(i * Math.PI / 3)]);
 
   // ------------------------------------------------------------------ small tools
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -307,13 +310,17 @@
     for (const p of F.P) {
       const X = F.sx + p.x * u, Y = F.sy + p.y * u;
       if (X < -20 || Y < -20 || X > ctx.W + 20 || Y > ctx.H + 20) continue;
-      const tw = .55 + .45 * Math.sin(t * (1.5 + p.s * 2) + p.ph), a = (.38 + .42 * p.sz / 2) * tw * al, c = F.cols[p.ci], s = p.sz * sz0;
-      g.globalAlpha = Math.min(1, a); g.fillStyle = c; g.fillRect(X - s / 2, Y - s / 2, s, s);
+      const tw = .55 + .45 * Math.sin(t * (1.5 + p.s * 2) + p.ph), a = (.38 + .42 * p.sz / 2) * tw * al, c = SKIN ? SKIN.cols[p.ci] : F.cols[p.ci], s = p.sz * sz0;
+      g.globalAlpha = Math.min(1, a); g.fillStyle = c;
+      if (SKIN && SKIN.shape === 'dash') {             // a data packet: a short stroke on the nearest hex direction
+        const d = HEXDIR[((Math.round(Math.atan2(p.vy, p.vx) / (Math.PI / 3)) % 6) + 6) % 6], l = s * 2.2;
+        g.strokeStyle = c; g.lineWidth = Math.max(1, s * .7); g.beginPath(); g.moveTo(X - d[0] * l, Y - d[1] * l); g.lineTo(X + d[0] * l, Y + d[1] * l); g.stroke();
+      } else g.fillRect(X - s / 2, Y - s / 2, s, s);
       if (fast > .3) {
         const sp = Math.hypot(p.vx, p.vy);
         if (sp > 1.8) { g.globalAlpha = Math.min(1, a * .5 * fast); g.strokeStyle = c; g.lineWidth = s * .6; g.beginPath(); g.moveTo(X, Y); g.lineTo(X - p.vx * u * .025, Y - p.vy * u * .025); g.stroke(); }
       }
-      if (p.i % 3 === 0) { const r = s * 4.5; g.globalAlpha = Math.min(1, a * .5); g.drawImage(sprite(c), X - r, Y - r, r * 2, r * 2); }
+      if (p.i % 3 === 0 && (!SKIN || SKIN.glow)) { const r = s * 4.5; g.globalAlpha = Math.min(1, a * .5); g.drawImage(sprite(c), X - r, Y - r, r * 2, r * 2); }
       if (wk > .2 && p.i % 5 === 0) { const r = u * .45; g.globalAlpha = Math.min(1, .07 * wk * al); g.drawImage(sprite(F.cols[0]), X - r, Y - r, r * 2, r * 2); }
       if (wq > .25 && p.ghost) { g.globalAlpha = Math.min(1, a * .35 * wq); g.fillRect(F.sx - p.x * u - s / 2, F.sy - p.y * u - s / 2, s, s); }
       if (p.flash > 0) { const r = s * 6 * p.flash; g.globalAlpha = Math.min(1, p.flash * .6 * al); g.drawImage(sprite('#ffffff'), X - r, Y - r, r * 2, r * 2); }
@@ -391,7 +398,7 @@
   // ------------------------------------------------------------------ switching it on, by hand only
   let sayT;
   function say(s) { const el = document.getElementById('allapot'); if (!el) return; el.textContent = s; clearTimeout(sayT); sayT = setTimeout(() => { if (el.textContent === s) el.textContent = ''; }, 3500); }
-  // the shared switch set (gizmos/hook.js), when the page has one: the switchboard and R are then the same switch
+  // the shared switch set (gizmos/hooks.js), when the page has one: the switchboard and R are then the same switch
   const SW = window.MindSpace && window.MindSpace.switches;
   // by: 'person' (a key, the switchboard) is remembered; 'code' (the console API) lasts this visit; 'sync' follows the switchboard
   function store(by) {
@@ -421,8 +428,9 @@
   if (want) setOn(true, true);
   if (SW) SW.on(id => { if (id !== 'gizmo.raj' && id !== '*') return; const v = SW.isOn('gizmo.raj'); if (v !== on) setOn(v, false, 'sync'); });
 
-  const H = window.MindSpaceHook;
-  if (H && H.add) { H.add('frame', frame); H.add('event', event); } else window.MindSpaceHook = { frame, event };
+  const H = window.MindSpaceHook;   // the bus (gizmos/hooks.js), when loaded
+  if (window.MindSpaceHooks) window.MindSpaceHooks.add('raj', { frame, event, order: 10 });
+  else if (H && H.add) { H.add('frame', frame); H.add('event', event); } else window.MindSpaceHook = { frame, event };
   window.MindSpaceRaj = {
     on: () => setOn(true), off: () => setOn(false), toggle: () => setOn(!on),
     lock(m) { lock = m && MODES.includes(m) ? m : null; return lock; },
@@ -430,6 +438,7 @@
     // a copy of one flock (positions in its own units), for checks and experiments; never the live objects
     peek(key) { const F = key ? flocks.get(key) : flocks.values().next().value; return F ? { key: F.key, kind: F.kind, mode: F.mode, prev: F.prev, mix: F.mix, unit: F.unit, P: F.P.map(p => ({ x: p.x, y: p.y, vx: p.vx, vy: p.vy, R: p.R })) } : null; },
     keys: () => [...flocks.keys()],
+    skin(sk) { SKIN = sk && Array.isArray(sk.cols) && sk.cols.length >= 4 ? sk : null; return SKIN; },
     stats: () => ({ on, lock, flocks: flocks.size, specks: total, strays: strays.length,
       modes: [...flocks.values()].reduce((m, F) => (m[F.mode] = (m[F.mode] || 0) + 1, m), {}) }),
   };
