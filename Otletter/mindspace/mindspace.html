@@ -146,6 +146,8 @@ h1{font:800 clamp(30px,5vw,48px)/1.05 Syne,sans-serif;margin:0;letter-spacing:-.
 {
 const cv=document.getElementById('ter'),g=cv.getContext('2d');
 const $=i=>document.getElementById(i);
+/* MindSpace hooks: hand the frame and the events to an optional add-on (gizmos/); nothing here draws or changes anything */
+const hookEv=(n,d)=>{try{window.MindSpaceHook&&window.MindSpaceHook.event(n,d)}catch(e){}};
 const FORMAK={lang:'láng',hullam:'hullám',tuske:'tüskés ferrofolyadék',fa:'növekvő fa',kristaly:'kristály',spiral:'spirálgalaxis',atom:'atom',pulzus:'dobogó mag',felho:'álomfelhő',gyuru:'gyűrűs bolygó',fogaskerek:'fogaskerekek',csillag:'csillag'};
 const MOZG=['kering','lebeg','forog','pulzal'];
 const KULCS=[[/tűz|láng|energ|erő|lelkes|szenved|nap\b/i,'lang'],[/víz|hullám|hang|zen|rezg|tenger|frekv/i,'hullam'],[/mágne|ferro|fluid|folyad|tüsk/i,'tuske'],[/fa\b|növ|kert|élet|gyök|termész|nő/i,'fa'],[/krist|kő|szerkez|rács|geometr|szimmetr/i,'kristaly'],[/univerz|galax|csillag|tér\b|kozm|dimenz|végtelen/i,'spiral'],[/atom|részecs|kvant|fizik|elektr/i,'atom'],[/szív|érzel|szeret|barát|család|közös/i,'pulzus'],[/álom|gondol|emlék|felhő|képzel|lélek/i,'felho'],[/bolyg|világ|föld|ország|utaz/i,'gyuru'],[/gép|automat|robot|app|program|kód|eszköz|szerkent|motor|játék/i,'fogaskerek']];
@@ -356,6 +358,7 @@ function keret(now){
     if(o===fuzioForras){SO();g.strokeStyle='rgba(255,210,122,.85)';g.lineWidth=2;g.setLineDash([2,5]);g.beginPath();g.arc(p.x,p.y,r*2,-t*1.5,-t*1.5+6.283);g.stroke();g.setLineDash([]);LI()}
     if(o===kijelolt){SO();g.strokeStyle='rgba(124,245,212,.7)';g.lineWidth=1.5;g.setLineDash([4,6]);g.beginPath();g.arc(p.x,p.y,r*1.8,t,t+6.283);g.stroke();g.setLineDash([]);LI()}
   }
+  if(window.MindSpaceHook){g.setTransform(DPR,0,0,DPR,0,0);try{window.MindSpaceHook.frame({g,t,now,W,H,DPR,nodes:vetitett,links:linkek,ideas:otletek,kijelolt,lassu})}catch(e){}g.setTransform(DPR,0,0,DPR,0,0);g.globalAlpha=1;LI()}
   A=1;motes.filter(o=>o.p.z<=1000).forEach(motDraw);
   SO();if(VIG)g.drawImage(VIG,0,0,W,H);
   if(hover){const v=vetitett.find(v=>v.o===hover);if(v){const c=$('cimke');c.style.left=(v.p.x+v.r+8)+'px';c.style.top=(v.p.y-12)+'px'}}
@@ -379,8 +382,8 @@ cv.addEventListener('wheel',e=>{e.preventDefault();kam.cel=Math.max(260,Math.min
 function talal(x,y){for(let i=vetitett.length-1;i>=0;i--){const v=vetitett[i];if(Math.hypot(v.p.x-x,v.p.y-y)<Math.max(v.r*1.3,22))return v.o}return null}
 
 /* ---------- lap ---------- */
-function valaszt(o){kijelolt=o;kijeloltMag=null;$('gOtlet').hidden=false;$('gMag').hidden=true;kam.tx=o.hely.x;kam.ty=o.hely.y;kam.tz=o.hely.z;kam.cel=Math.min(kam.cel,700);kitolt();listaRajz();$('lap').classList.add('nyitva');$('torol').classList.remove('biztos');$('torol').textContent='Törlés'}
-function bezar(){kijelolt=null;kijeloltMag=null;kam.tx=kam.ty=kam.tz=0;kam.cel=Math.max(kam.cel,1150);$('lap').classList.remove('nyitva')}
+function valaszt(o){hookEv('valaszt',{o});kijelolt=o;kijeloltMag=null;$('gOtlet').hidden=false;$('gMag').hidden=true;kam.tx=o.hely.x;kam.ty=o.hely.y;kam.tz=o.hely.z;kam.cel=Math.min(kam.cel,700);kitolt();listaRajz();$('lap').classList.add('nyitva');$('torol').classList.remove('biztos');$('torol').textContent='Törlés'}
+function bezar(){hookEv('bezar',{});kijelolt=null;kijeloltMag=null;kam.tx=kam.ty=kam.tz=0;kam.cel=Math.max(kam.cel,1150);$('lap').classList.remove('nyitva')}
 function kitolt(){const o=kijelolt;if(!o)return;if(kijeloltMag){magKitolt();return}$('gOtlet').hidden=false;$('gMag').hidden=true;const T=o.test||helyiTest(o.szoveg);
   $('lForma').textContent=(FORMAK[T.forma]||T.forma)+' · '+T.mozgas+(o.test?'':' · helyi test');
   $('lNev').textContent=T.nev||'Ötlet';$('lSzoveg').textContent=o.szoveg;$('lTest').textContent=T.megtestesules||'';
@@ -390,7 +393,7 @@ function kitolt(){const o=kijelolt;if(!o)return;if(kijeloltMag){magKitolt();retu
 $('zar').onclick=bezar;
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('kapsz').hidden)kapszZar();else if(fuzioForras)fuzioMegse();else if(kijelolt)bezar();else terkepZar()}});
 $('masol').onclick=async()=>{try{await navigator.clipboard.writeText(kijelolt.szoveg);jelez('Az ötlet szövege a vágólapon.')}catch{jelez('A másolás nem sikerült — jelöld ki a szöveget kézzel.')}};
-$('torol').onclick=async()=>{const b=$('torol');if(!b.classList.contains('biztos')){b.classList.add('biztos');b.textContent='Biztosan törlöd?';return}const o=kijelolt;bezar();otletek=otletek.filter(x=>x!==o);frissitSzam();try{if(db)await db.doc('otletek/'+o.id).delete();else mentHelyi()}catch{jelez('A törlés nem ment át.')}};
+$('torol').onclick=async()=>{const b=$('torol');if(!b.classList.contains('biztos')){b.classList.add('biztos');b.textContent='Biztosan törlöd?';return}const o=kijelolt;hookEv('torol',{o});bezar();otletek=otletek.filter(x=>x!==o);frissitSzam();try{if(db)await db.doc('otletek/'+o.id).delete();else mentHelyi()}catch{jelez('A törlés nem ment át.')}};
 $('ujra').onclick=async()=>{const o=kijelolt;if(!o)return;jelez('Új test formálódik…');const T=await megtestesit(o.szoveg,o.test?.forma);o.test=T;szuletes[o.id]=performance.now();kitolt();ment(o);jelez('')};
 
 
@@ -427,7 +430,7 @@ async function fuzional(a,b){fuzioForras=null;$('fuz').classList.remove('aktiv')
   if(sample){try{const j=await sample.json('A "MindSpace" nevű dimenzióban két ötlet összeolvad, és egy harmadik, új ötlet születik belőlük. Ne egyszerűen fűzd össze őket: keresd meg, mi jön létre, ha a kettő valóban egyesül — egy konkrét, új, használható ötletet.\nElső ötlet:\n<<<'+a.szoveg+'>>>\nMásodik ötlet:\n<<<'+b.szoveg+'>>>\nCsak JSON-t adj vissza: {"szoveg":"az új ötlet 2-4 magyar mondatban, úgy megfogalmazva, mintha valaki bedobta volna"}');if(j&&j.szoveg)szoveg=String(j.szoveg).slice(0,1200)}catch(err){if(err?.code==='not_granted')sample=null}}
   const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7),r=rnd(hash(id));
   const o={id,szoveg,ido:Date.now(),hely:{x:(a.hely.x+b.hely.x)/2+(r()-.5)*120,y:(a.hely.y+b.hely.y)/2-110-r()*70,z:(a.hely.z+b.hely.z)/2+(r()-.5)*120},test:null,szulok:[a.id,b.id]};
-  o.test=await megtestesit(szoveg);if(szoveg.startsWith(na+' × '))o.test.nev=(na+' × '+nb).slice(0,60);otletek.push(o);const now=performance.now();fuzioAnim[id]={a:a.id,b:b.id,t0:now};szuletes[id]=now+850;frissitSzam();
+  o.test=await megtestesit(szoveg);if(szoveg.startsWith(na+' × '))o.test.nev=(na+' × '+nb).slice(0,60);otletek.push(o);hookEv('fuzio',{a,b,o});const now=performance.now();fuzioAnim[id]={a:a.id,b:b.id,t0:now};szuletes[id]=now+850;frissitSzam();
   setTimeout(()=>csendul(o,'fuzio'),850);jelez('Megszületett a fúzióból: '+(o.test.nev||'új ötlet'));ment(o);setTimeout(()=>valaszt(o),1900)}
 
 /* ---------- 3. hangtér ---------- */
@@ -445,7 +448,7 @@ function hangIndit(){if(AC)return;try{AC=new(window.AudioContext||window.webkitA
 const SKALA=[0,2,4,7,9];
 function hangja(o){const T=o.test||helyiTest(o.szoveg),i=Object.keys(FORMAK).indexOf(T.forma),h=hash(o.id);return 220*Math.pow(2,(SKALA[(i<0?h:i)%5]+12*((h>>>3)%2))/12)}
 function harang(f,ido,hang=.18,hossz=2.6){const t=AC.currentTime+ido;[[1,1],[2.76,.35],[5.4,.12],[.5,.25]].forEach(([m,a])=>{const o=AC.createOscillator(),g2=AC.createGain();o.type='sine';o.frequency.value=f*m;g2.gain.setValueAtTime(0,t);g2.gain.linearRampToValueAtTime(hang*a,t+.008);g2.gain.exponentialRampToValueAtTime(.0001,t+hossz/(m>2?2.2:1));o.connect(g2).connect(busz);o.start(t);o.stop(t+hossz+.1)})}
-function csendul(o,mod){if(!hangBe||!AC||!o)return;const f=hangja(o);if(mod==='szul')[1,1.25,1.5,2].forEach((k,i)=>harang(f*k,i*.09,.12,2.2));else if(mod==='fuzio'){harang(f,0,.16,3.5);harang(f*1.5,.12,.12,3.5);harang(f*2,.3,.12,4)}else harang(f,0)}
+function csendul(o,mod){hookEv('csendul',{o,mod});if(!hangBe||!AC||!o)return;const f=hangja(o);if(mod==='szul')[1,1.25,1.5,2].forEach((k,i)=>harang(f*k,i*.09,.12,2.2));else if(mod==='fuzio'){harang(f,0,.16,3.5);harang(f*1.5,.12,.12,3.5);harang(f*2,.3,.12,4)}else harang(f,0)}
 function hangAllit(be){hangBe=be;$('hang').setAttribute('aria-pressed',be);$('hang').textContent='Hangtér: '+(be?'be':'ki');try{localStorage.setItem('mindspace-hang',be?'1':'0')}catch{}
   if(be){hangIndit();if(!AC){jelez('Ez a böngésző nem enged hangot lejátszani.');return}AC.resume().catch(()=>{});mester.gain.cancelScheduledValues(AC.currentTime);mester.gain.setTargetAtTime(.8,AC.currentTime,1.2)}else if(AC){mester.gain.cancelScheduledValues(AC.currentTime);mester.gain.setTargetAtTime(0,AC.currentTime,.35)}}
 $('hang').onclick=()=>hangAllit(!hangBe);
@@ -569,6 +572,7 @@ frissitSzam();
 })();
 }
 </script>
+<script src="gizmos/raj.js"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

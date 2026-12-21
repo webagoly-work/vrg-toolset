@@ -2,6 +2,17 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "mindspace",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "Otletter/app/serve.js",
+        "--port",
+        "8147"
+      ],
+      "port": 8147,
+      "url": "http://127.0.0.1:8147"
+    },
+    {
       "name": "mindmap",
       "runtimeExecutable": "node",
       "runtimeArgs": [

@@ -10,10 +10,24 @@ outside `Otletter/`, and its home is moving to the tech-service repo (HARNESS §
 |---|---|
 | `app/` | **The Tér** (P2 core): the prototype's look and offline features on the store. Open it with `node Otletter/app/serve.js` → http://127.0.0.1:8127/app/. Five registries (bodies, inputs, engines, sync, providers) with a stub per feature devline. |
 | `legacy/otletter.html` | The Ötlettér prototype as it arrived (P0): the original source creation. Not changed; the core reads its body code in a test. |
-| `mindspace/mindspace.html` | **MindSpace**: our own one-page copy of the prototype, the workline we change (named apart from the original on the Founder's word, 2026-12-21). It differs from the original only in its name and its browser storage keys (`mindspace`, `mindspace-hang`), so the two never share or overwrite each other's ideas. Capsules keep the original format (`tipus: 'otletter'`), so either page opens the other's. Serve it (`node Otletter/app/serve.js` → http://127.0.0.1:8127/mindspace/mindspace.html); from `file://` nothing is saved. |
+| `mindspace/mindspace.html` | **MindSpace**: our own one-page copy of the prototype, the workline we change (named apart from the original on the Founder's word, 2026-12-21). Apart from its additions (below, each off until switched on), it differs from the original only in its name and its browser storage keys (`mindspace`, `mindspace-hang`), so the two never share or overwrite each other's ideas. Capsules keep the original format (`tipus: 'otletter'`), so either page opens the other's. Serve it (`node Otletter/app/serve.js` → http://127.0.0.1:8127/mindspace/mindspace.html); from `file://` nothing is saved. |
 | `timeline/` | The VRG idea timeline, copied from `notes/idea-timeline` and brought up to 2026-12-19: `data.js` (the rows), `build.js` (the MindMap layout), `heights.json` (measured bubble heights), `out/VRG_idea_timeline.mindmap.json` (open it in the VRG MindMap). |
 | `core/otlettar-core.js` | The store (Ötlettár): format `vrg-otlettar` v1. Pure JS, no DOM; a page gets `window.Otlettar`, Node gets `require()`. |
+| `mindspace/gizmos/` | MindSpace additions, one file each, loaded after the page. They are off until switched on by hand, so the page looks exactly like the original until then. `raj.js` is the Raj (swarm). Tests: `node --test "Otletter/mindspace/test/*.test.js"`. |
 | `core/test/` | `node --test "Otletter/core/test/*.test.js"`: 20 tests. Without `timeline/` (in tech-service) the three that compare with the real VRG timeline skip, and the rest run on the neutral fixture `core/test/fixtures/garden-timeline.js`. |
+
+## MindSpace additions
+
+The page itself stays as it came, apart from a few invisible hooks: `window.MindSpaceHook.frame(ctx)` is called once a frame, after the bodies are drawn and before the front motes (screen coordinates, the projected bodies, the threads, the selection), and `window.MindSpaceHook.event(name, data)` on `csendul` (born or touched), `valaszt`, `bezar`, `torol` and `fuzio`. A hook that throws never stops the page. No addition draws anything or changes behaviour until it is switched on.
+
+**Raj (`gizmos/raj.js`)**: silvery dust that lives around every body and along every thread, as small flocks that behave on their own and answer the hand.
+
+- **R** switches it on and off (remembered in `mindspace-raj`); `?raj` or `#raj` in the address switches it on. **Shift+R** pins one behaviour for every flock, then the next, then back to free. Keys are ignored while typing.
+- One flock per idea (26–50 specks, by the idea's energy) and per thread (up to 30 threads, 14 specks, 22 for a fused one); 1500 specks at most.
+- Eight behaviours, and a free flock drifts from one to another by weighted rules, so it is never quite the same: `kacsa` ducklings in a line after a leader, `hal` a school of fish (boids), `meh` bees in figure eights, `legy` flies darting and landing, `magnes` dust on the field lines of a slowly turning dipole (the hand is a pole), `kvantum` a jittering orbital cloud that tunnels, leaves ghosts and calms when looked at, `kering` orbits under softened gravity, `kod` a mist that keeps re-forming its shape (along a thread, a ribbon).
+- Events: a new idea is born inside a forming mist; a fusion turns the parents' flocks into ducklings that follow the child; touching an idea sends a ripple; deleting one throws its dust off as fading strays; a tap on empty space swats everything near it; typing an idea lifts a few specks out of the dock.
+- Tuning without editing the file: `MindSpaceRaj.rules` (next-behaviour weights, durations, blend, chaos, counts) and `MindSpaceRaj.phys` (damping, top speed, brightness per behaviour). `MindSpaceRaj.stats()` and `peek(key)` read the state; `lock(name)` pins a behaviour.
+- Cost: about 0.6 ms a frame with 470 specks.
 
 ## The Tér (`app/`)
 
