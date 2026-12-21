@@ -2,6 +2,7 @@
 //   node Prefilter/indirect/eval.js                  the dev set (taboo.jsonl)
 //   node Prefilter/indirect/eval.js --set holdout    taboo-holdout.jsonl (written after the scorer was frozen)
 //   node Prefilter/indirect/eval.js --misses --json
+//   node Prefilter/indirect/eval.js --no-aka         profiles without indirect/aka.json (the hand-written descriptions)
 // Reports, for positives: top-1 (best-ranked entity is right), top-3, anchored-right (an anchor was emitted and it is right),
 // anchored-wrong; for negatives: false anchors. Also checks the Taboo rule itself: a positive must not contain a word of its
 // entity's own title (that would test the name matcher, not this layer) — such lines are listed as rule breaks and skipped.
@@ -84,10 +85,10 @@ module.exports = { run, loadSet, ruleBreak, learnFrom };
 if (require.main === module) {
   const a = process.argv.slice(2);
   const setName = a.includes('--set') ? a[a.indexOf('--set') + 1] : 'dev';
-  let profiles = ind.buildProfiles({}), learnNote = '';
+  let profiles = ind.buildProfiles(a.includes('--no-aka') ? { aka: 'none' } : {}), learnNote = a.includes('--no-aka') ? ' (no aka.json)' : '';
   if (a.includes('--learn-from')) {
     const l = learnFrom(a[a.indexOf('--learn-from') + 1], profiles);
-    profiles = l.profiles; learnNote = ` (after learning ${l.learned} corrections from '${a[a.indexOf('--learn-from') + 1]}')`;
+    profiles = l.profiles; learnNote += ` (after learning ${l.learned} corrections from '${a[a.indexOf('--learn-from') + 1]}')`;
   }
   const r = run(setName, { profiles });
   r.learned = learnNote;

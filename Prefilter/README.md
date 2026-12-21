@@ -154,3 +154,8 @@ node Prefilter/indirect/indirect.js "a réteges térkép keresője üres"
 node Prefilter/indirect/eval.js --set holdout --learn-from dev --misses
 node --test Prefilter/test/indirect.test.js
 ```
+
+`indirect/aka.json` (`pb-aka` v1) holds hand-written descriptions per entity. They are **drafts by Claude, `draft: true`, for the
+Founder to keep, rewrite or delete.** Each entry must not use a word of its entity's name; the tests check this. With the drafts,
+held-out top-1 is 70.8 %. That is an upper estimate, because the same author wrote the drafts and the test set; see RESULTS.md.
+`eval.js --no-aka` measures without them.

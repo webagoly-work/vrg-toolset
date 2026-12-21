@@ -1,6 +1,7 @@
 // indirect.js — Körülírás T1 (PromptBuilder Research 3): recognise a VRG thing from a DESCRIPTION of it, not its name.
 //   const ind = require('<repo>/Prefilter/indirect/indirect.js');
-//   const profiles = ind.buildProfiles({ repo })            // catalog items + Stack pillars, with README first paragraphs
+//   const profiles = ind.buildProfiles({ repo, aka? })      // catalog items + Stack pillars, README paragraphs, inventory notes and
+//                                                           // indirect/aka.json (hand-written descriptions); aka: 'none' leaves it out
 //   const r = ind.resolve(text, { profiles, prior: ['stack'] })
 //     → { anchor: { id, title, score, margin, evidence } | null, ranked: [...top 5], spans: [{ text, tokens, classes, kind }], ms }
 //   node Prefilter/indirect/indirect.js "a réteges térkép keresője üres"     (prints the ranking)

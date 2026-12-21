@@ -62,3 +62,57 @@ How to read the columns:
   making up for empty profiles.
 - Before I3 (wiring into `analyze()`), add the rule from the false anchor: a description anchor counts only in a prompt that
   already has some VRG signal, or when the description is a learned alias.
+
+## Addendum: drafted `aka.json` (2026-12-21, the Founder asked Claude to draft PB-Q12)
+
+`Prefilter/indirect/aka.json` (`pb-aka` v1) holds **46 drafted descriptions for 21 entities**, 2–3 each, Hungarian and English:
+planner, stack, start, kapu, codecity, mobile, sketcher, kisokos, inventory, kokpit, backup, desktop, rajztar, console,
+workflow-kit, calc-general, buildtree, mindmap, archive, ejszakai, map.
+
+- **Where the content comes from:** facts from the repo (CLAUDE.md, READMEs, catalog qualifiers, desktop inventory notes), phrased
+  the way the Founder might say them.
+- **Status:** every entry is marked `draft: true` until the Founder keeps, rewrites or deletes it.
+- **Choice of the 21:** by judgement, not measured usage. Research 2's frequency measurement was not available here.
+- **Taboo rule:** the eval's check caught 5 drafts that used a name word (sketch, backup, console, éjszakai, planner). They were
+  reworded.
+- **Dev tuning:** the two Planner drafts were sharpened on the **dev** set (wiring / cable routes / boxes / router), because the
+  first wording made the Planner and Rajztár look alike. Nothing was changed because of the held-out set.
+
+| Run | top-1 | top-3 | anchored right | anchored wrong | false anchors |
+|---|---|---|---|---|---|
+| dev, no aka | 42.9 % | 74.3 % | 22.9 % | 2.9 % | 0 / 5 |
+| dev, with aka | 71.4 % | 85.7 % | 54.3 % | 2.9 % | 0 / 5 |
+| held-out, no aka | 45.8 % | 66.7 % | 33.3 % | 0 % | 1 / 8 |
+| **held-out, with aka** | **70.8 %** | **87.5 %** | **54.2 %** | **4.2 % (1)** | **1 / 8** |
+| held-out, with aka + 16 corrections learnt from dev | 75.0 % | 87.5 % | 58.3 % | 4.2 % | 1 / 8 |
+
+On the held-out set, split by whether the entity has drafts:
+
+| Group | top-1 without → with aka | anchored right without → with aka |
+|---|---|---|
+| 19 lines whose entity has drafts | 7 → 13 | 6 → 11 |
+| 5 lines whose entity has none | 4 → 4 | 2 → 2 |
+
+So the gain comes from the drafted entities, and the drafts did no harm elsewhere.
+
+**The one new wrong anchor:** „az ötleteket ágakba rendező alkalmazás” → stack instead of mindmap. The Stack draft lists
+„ötletek”, and the mind-map drafts do not say „ötlet”. This is the cost of hand descriptions: a word in one entity's description
+pulls neighbouring descriptions towards it. A reject event (learning) or a Founder rewrite fixes it.
+
+**Contamination caveat (important).** The drafts and both test sets have the same author, and the drafts were written after the
+held-out set existed. Shared facts overlap naturally:
+
+| Held-out line | Words it shares with its entity's drafts |
+|---|---|
+| ho-18 | „electrical … sheet … symbol … editor”: the catalog qualifier, already in the profile without aka |
+| ho-23 | „döntések, gráf” |
+| ho-04 | „front … text … menu” |
+
+One near-copy (the Archive draft) was reworded before measuring. Read the 70.8 % as an **upper estimate** of what hand
+descriptions give.
+
+**The clean test** is two things together: the Founder's own rewrite of `aka.json`, and a few Founder-written test lines that
+Claude has not seen.
+
+**Test floors.** `Prefilter/test/indirect.test.js` keeps its floors on profiles **without** aka, so editing the drafts never breaks
+them. A separate test checks that every aka entry keeps the Taboo rule and does not add false anchors.

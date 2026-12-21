@@ -3,12 +3,14 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const path = require('path');
+const fs = require('fs'), path = require('path');
 const ind = require('../indirect/indirect.js');
 const ev = require('../indirect/eval.js');
 
 const REPO = path.resolve(__dirname, '..', '..');
-const P = ind.buildProfiles({ repo: REPO });
+// P: without aka.json, so the floors do not move when the Founder edits the drafts; PA: with it (the default)
+const P = ind.buildProfiles({ repo: REPO, aka: 'none' });
+const PA = ind.buildProfiles({ repo: REPO });
 
 test('profiles: catalog items and uncovered Stack pillars, merged by id or folder', () => {
   assert.ok(P.N > 100, 'entities: ' + P.N);
@@ -57,6 +59,18 @@ test('learning: one correction makes the same description anchor next time, and 
   const after = ev.run('holdout', { profiles: P3 });
   assert.ok(learned > 0 && after.top1 > before.top1, `top-1 ${before.top1} → ${after.top1}`);
   assert.ok(after.anchoredWrong <= 1 && after.falseAnchors <= 1);
+});
+
+test('aka.json: pb-aka v1, every entry keeps the Taboo rule, and it helps without adding false anchors', () => {
+  const A = JSON.parse(fs.readFileSync(path.join(REPO, 'Prefilter', 'indirect', 'aka.json'), 'utf8'));
+  assert.strictEqual(A.format, 'pb-aka');
+  for (const a of A.aliases) {
+    assert.ok(P.byId.has(a.entity), 'unknown entity ' + a.entity);
+    assert.deepStrictEqual(ev.ruleBreak({ text: a.text, label: a.entity }, P), [], a.entity + ': ' + a.text);
+  }
+  const without = ev.run('holdout', { profiles: P }), withAka = ev.run('holdout', { profiles: PA });
+  assert.ok(withAka.top1 >= without.top1, `top-1 ${without.top1} → ${withAka.top1}`);
+  assert.ok(withAka.falseAnchors <= without.falseAnchors && withAka.anchoredWrong <= 2, JSON.stringify(withAka.rates));
 });
 
 test('the Taboo-rule check catches a description that uses the name', () => {

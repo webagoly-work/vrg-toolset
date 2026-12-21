@@ -1,0 +1,73 @@
+{
+  "format": "pb-aka",
+  "version": 1,
+  "about": "Körülírás: hand-written descriptions per entity (Research 3, PB-Q12). Rule: never a word of the entity's own name (eval.js checks it). DRAFT 2026-12-21: written by Claude from the repo's own descriptions (CLAUDE.md, READMEs, catalog, desktop inventory), in the words the Founder might use. NOT the Founder's words: every entry carries draft: true until the Founder keeps, rewrites or deletes it. Edit freely; remove 'draft' from an entry you keep.",
+  "aliases": [
+    { "entity": "planner", "lang": "hu", "draft": true, "text": "a villanyszerelési tervrajzoló, ahol a szobákba eszközöket és áramköröket teszek" },
+    { "entity": "planner", "lang": "hu", "draft": true, "text": "a bekötési tervező, ahol a vezetékek és kábelek útvonalát a router húzza a dobozok között" },
+    { "entity": "planner", "lang": "en", "draft": true, "text": "the wiring designer that routes cables between boxes, with rooms, devices and circuits" },
+
+    { "entity": "stack", "lang": "hu", "draft": true, "text": "a sokrétegű munkatérkép, amiben ötletek, döntések, commitok és kód egy gráfban vannak" },
+    { "entity": "stack", "lang": "hu", "draft": true, "text": "amit minden munkamenet elején meg kell kérdezni, mielőtt fájlokat olvasol" },
+    { "entity": "stack", "lang": "en", "draft": true, "text": "the multilayer knowledge graph of all the work, with its codec packs and MCP search" },
+
+    { "entity": "start", "lang": "hu", "draft": true, "text": "a mélyvizes, nyolcbites szöveges főmenü, amiből minden eszköz indul" },
+    { "entity": "start", "lang": "hu", "draft": true, "text": "a regiszterben felsorolt eszközök billentyűs menüje, a bejárati ajtó" },
+    { "entity": "start", "lang": "en", "draft": true, "text": "the front door text menu with one key per tool and the registry behind it" },
+
+    { "entity": "kapu", "lang": "hu", "draft": true, "text": "a GitHub-azonosítós belépőoldal, aláírt engedélylistával és vendégmóddal" },
+    { "entity": "kapu", "lang": "en", "draft": true, "text": "the sign-in access page with a signed allowed list and guest mode" },
+
+    { "entity": "codecity", "lang": "hu", "draft": true, "text": "a repó 3D-s városként, ahol a mappák negyedek és a fájlok épületek" },
+    { "entity": "codecity", "lang": "en", "draft": true, "text": "the repository drawn as a 3D city with a live mode" },
+
+    { "entity": "mobile", "lang": "hu", "draft": true, "text": "a telefonos társapp, amit az APK build telepít, csempékkel a kezdőképernyőn" },
+    { "entity": "mobile", "lang": "en", "draft": true, "text": "the Android companion app with a tile per feature on its home screen" },
+
+    { "entity": "sketcher", "lang": "hu", "draft": true, "text": "a helyszíni felmérő: vázlat, jegyzet, kérdések és fotók a telefonon" },
+    { "entity": "sketcher", "lang": "hu", "draft": true, "text": "a felmérési rajzoló a variánsokkal, ahol a munka hatóköre is rögzül" },
+    { "entity": "sketcher", "lang": "en", "draft": true, "text": "the on-site survey drawing app for notes, scope, questions and photos" },
+
+    { "entity": "kisokos", "lang": "hu", "draft": true, "text": "a villanyszerelői munkakézikönyv offline, a rögzítéstechnikával kezdve" },
+    { "entity": "kisokos", "lang": "en", "draft": true, "text": "the offline work handbook of electrical installation knowledge" },
+
+    { "entity": "inventory", "lang": "hu", "draft": true, "text": "az anyagadatbázis árakkal és raktári mennyiségekkel" },
+    { "entity": "inventory", "lang": "en", "draft": true, "text": "the materials database with item prices and quantities on hand" },
+
+    { "entity": "kokpit", "lang": "hu", "draft": true, "text": "a promptépítő, ahol kapcsolókkal rakom össze a munkamenet első promptját és a harnesst" },
+    { "entity": "kokpit", "lang": "en", "draft": true, "text": "the prompt builder with switches for model, rules and harness" },
+
+    { "entity": "backup", "lang": "hu", "draft": true, "text": "a mentési menü: szinkron a csupasz tárolókba, integritás-ellenőrzés, visszaállítás" },
+    { "entity": "backup", "lang": "en", "draft": true, "text": "the safety-copy menu with sync, integrity check, restore and the off-site copy" },
+
+    { "entity": "desktop", "lang": "hu", "draft": true, "text": "a teljes képernyős munkafelület ablakok nélkül, a műszerfallal és a dokkal" },
+    { "entity": "desktop", "lang": "en", "draft": true, "text": "the full-screen workbench shell with the dashboard and dock" },
+
+    { "entity": "rajztar", "lang": "hu", "draft": true, "text": "a villamos dokumentációs csomag szerkesztője, lapokkal és jelképekkel" },
+    { "entity": "rajztar", "lang": "en", "draft": true, "text": "the electrical document package editor for sheets and symbols" },
+
+    { "entity": "console", "lang": "hu", "draft": true, "text": "a terepi konzol a telefonon, időjárással, böngészővel és térképpel" },
+    { "entity": "console", "lang": "en", "draft": true, "text": "the pocket field web app with its own small dashboard" },
+
+    { "entity": "workflow-kit", "lang": "hu", "draft": true, "text": "a hordozható ajánlatkészítő folyamat: kérdések, költségvetési tervezet, árajánlat" },
+    { "entity": "workflow-kit", "lang": "en", "draft": true, "text": "the portable quote process from questions to cost estimate and offer" },
+
+    { "entity": "calc-general", "lang": "hu", "draft": true, "text": "a villanyszerelői munkadíj- és anyagszámoló" },
+    { "entity": "calc-general", "lang": "en", "draft": true, "text": "the electrician job price calculator" },
+
+    { "entity": "buildtree", "lang": "hu", "draft": true, "text": "a hobbielektronikai alkatrészlista a modulboltból, számlákból felvezetve" },
+    { "entity": "buildtree", "lang": "en", "draft": true, "text": "the hobby electronics parts tree from the module shop invoices" },
+
+    { "entity": "mindmap", "lang": "hu", "draft": true, "text": "a gondolattérkép-szerkesztő keretekkel és táblanézettel" },
+    { "entity": "mindmap", "lang": "en", "draft": true, "text": "the mind map editor with frames and a board view" },
+
+    { "entity": "archive", "lang": "hu", "draft": true, "text": "a publikált artifactok és helyi magyarázó oldalak tára" },
+    { "entity": "archive", "lang": "en", "draft": true, "text": "the collection of one-shot artifact pages" },
+
+    { "entity": "ejszakai", "lang": "hu", "draft": true, "text": "a felügyelet nélkül, egész éjjel futó többmunkamenetes hajtás, minőségfigyelővel" },
+    { "entity": "ejszakai", "lang": "en", "draft": true, "text": "the unattended overnight multi-session driver with a quality observer" },
+
+    { "entity": "map", "lang": "hu", "draft": true, "text": "az offline országos domborzati nézet címkeresővel és 3D épületekkel" },
+    { "entity": "map", "lang": "en", "draft": true, "text": "the offline country map with address search, 3D buildings and hillshade" }
+  ]
+}
