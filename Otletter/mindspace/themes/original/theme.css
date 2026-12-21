@@ -1,0 +1,96 @@
+/* MindSpace theme "Original" — generated from theme.json by tools/build-theme.js; edit the JSON, not this file. */
+:root, [data-ms-theme="original"] {
+  color-scheme: dark;
+  --ms-color-bg: #06050d;
+  --ms-color-ink: #ece9ff;
+  --ms-color-dim: #a39fc4;
+  --ms-color-faint: #8a86ad;
+  --ms-color-acc: #7cf5d4;
+  --ms-color-violet: #b9a8ff;
+  --ms-color-violet-strong: #8f7bff;
+  --ms-color-on-acc: #0b0820;
+  --ms-color-glass: rgba(18,15,38,.72);
+  --ms-color-line: rgba(160,150,255,.22);
+  --ms-color-card: #120f26;
+  --ms-color-scrim: rgba(4,3,12,.7);
+  --ms-color-tooltip: rgba(10,8,25,.8);
+  --ms-color-danger: #ff7aa2;
+  --ms-color-danger-bg: #6b1f3a;
+  --ms-color-fusion: #ffd27a;
+  --ms-color-chip: rgba(124,245,212,.08);
+  --ms-color-hover-1: rgba(255,255,255,.04);
+  --ms-color-hover-2: rgba(255,255,255,.07);
+  --ms-color-hover-3: rgba(255,255,255,.1);
+  --ms-color-glow-dock: rgba(80,40,200,.25);
+  --ms-color-vignette: rgba(0,0,0,.72);
+  --ms-color-warning: #ffd27a; /* derived */
+  --ms-color-success: #7cf5d4; /* derived */
+  --ms-color-info: #b9a8ff; /* derived */
+  --ms-color-disabled-alpha: .5;
+  --ms-color-dormant: #55526a; /* derived */
+  --ms-gradient-title: linear-gradient(90deg,#fff,#b9a8ff 60%,#7cf5d4);
+  --ms-gradient-primary: linear-gradient(135deg,#7cf5d4,#8f7bff);
+  --ms-font-display: Syne, Inter, system-ui, sans-serif;
+  --ms-font-text: Inter, system-ui, sans-serif;
+  --ms-font-mono: ui-monospace, Menlo, monospace;
+  --ms-type-body: 16px/1.55;
+  --ms-type-title: 800 clamp(30px,5vw,48px)/1.05;
+  --ms-type-card-h: 600 24px/1.15;
+  --ms-type-panel-h: 600 20px/1.2;
+  --ms-type-empty-h: 600 22px/1.2;
+  --ms-type-section-h: 600 16px/1.3;
+  --ms-type-idea: 17px;
+  --ms-type-list: 600 15px;
+  --ms-type-small: 14px;
+  --ms-type-caption: 13px;
+  --ms-type-mono: 13px/1.4;
+  --ms-type-micro: 11px; /* derived */
+  --ms-radius-panel: 22px;
+  --ms-radius-primary: 15px;
+  --ms-radius-header: 14px;
+  --ms-radius-control: 12px;
+  --ms-radius-chip: 10px;
+  --ms-radius-dot: 50%;
+  --ms-space-gap-xs: 6px;
+  --ms-space-gap-s: 8px;
+  --ms-space-gap-m: 10px;
+  --ms-space-gap-l: 14px;
+  --ms-space-panel-pad: 20px 22px;
+  --ms-space-side-pad: 16px;
+  --ms-space-header-pad: 18px clamp(16px,3vw,32px);
+  --ms-space-edge: clamp(12px,2vw,24px);
+  --ms-size-target: 44px;
+  --ms-size-target-chip: 36px;
+  --ms-size-dock: min(680px, calc(100% - 24px));
+  --ms-size-card: min(400px, calc(100% - 24px));
+  --ms-size-starmap: min(360px, calc(100% - 24px));
+  --ms-size-modal: min(560px, 100%);
+  --ms-size-dot: 12px;
+  --ms-glass-blur-button: 10px;
+  --ms-glass-blur-dock: 14px;
+  --ms-glass-blur-panel: 16px;
+  --ms-glass-shadow-dock: 0 10px 50px rgba(80,40,200,.25);
+  --ms-focus-ring: 2px solid #7cf5d4;
+  --ms-breakpoint-narrow: 600px;
+  --ms-breakpoint-focus: 760px;
+  --ms-motion-panel: .35s;
+  --ms-motion-tooltip: .15s;
+  --ms-motion-empty: .8s;
+  --ms-motion-birth: 1600ms;
+  --ms-motion-fusion: 900ms;
+  --ms-motion-card-after-birth: 1900ms;
+  --ms-motion-status: 5000ms;
+  --ms-motion-reduced: time frozen at 0, CSS transitions off;
+  --ms-space3d-motes: 110;
+  --ms-space3d-focal: min(W,H) * 1.1 / Z;
+  --ms-space3d-fog: alpha *= 1 - .6 * clamp((z - 900) / 1700);
+  --ms-space3d-dim-others: 0.45;
+  --ms-space3d-body-radius: (58 + energy * 34) * scale;
+  --ms-space3d-seed-orbit: r * 1.95 + 14, flattened .38;
+  --bg: var(--ms-color-bg);
+  --ink: var(--ms-color-ink);
+  --dim: var(--ms-color-dim);
+  --acc: var(--ms-color-acc);
+  --glass: var(--ms-color-glass);
+  --line: var(--ms-color-line);
+}
