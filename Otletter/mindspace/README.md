@@ -17,7 +17,7 @@ The rule behind every change is in [DESIGN.md §1](DESIGN.md#1-the-original-rule
 | `themes/original/specimen.html` | The specimen: tokens, components, the file and idea bodies, a file-name try-out. |
 | `features/switches.js` | The frontend / backend switches and `audit()` (`mindspace-switches` v1 in localStorage). The switchboard: Alt+Shift+M. |
 | `features/files-core.js` | The file panel's backend: `importFiles()` and `exportAs()` in seven formats (`mindspace-export` v1 is its own). |
-| `gizmos/` | Add-ons the page loads: `hook.js` (the hook bus, the shared switches), `app-shim.js` (the Tér's draw kit in this page), `fajlok.js` (file bodies, extension tag, dropzone, export menu, switchboard), `raj.js` (the swarm). |
+| `gizmos/` | Add-ons the page loads: `hook.js` (the hook bus, the shared switches), `app-shim.js` (the Tér's draw kit in this page), `fajlok.js` (file bodies, extension tag, dropzone, pick-files button, export menu, switchboard), `raj.js` (the swarm). |
 | `nodes/filetypes.js` | 821 extensions → 32 categories → body and palette; `classify(name)`, `bodyOf(name)`. |
 | `nodes/bodies-filetype.js` | 31 file-type bodies, family `filetype` (`ft-*`), on the Tér's draw kit. |
 | `tools/build-theme.js` | `theme.json` → `theme.css`. |
@@ -26,7 +26,7 @@ The rule behind every change is in [DESIGN.md §1](DESIGN.md#1-the-original-rule
 ```
 node Otletter/app/serve.js                       # http://127.0.0.1:8127/mindspace/mindspace.html
                                                  # http://127.0.0.1:8127/mindspace/themes/original/specimen.html
-node --test "Otletter/mindspace/test/*.test.js"  # 39 tests
+node --test "Otletter/mindspace/test/*.test.js"  # 40 tests
 node Otletter/mindspace/tools/build-theme.js     # after editing a theme.json
 ```
 

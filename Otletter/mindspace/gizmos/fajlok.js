@@ -3,6 +3,7 @@
 //   files.nodes       a file idea is drawn as its type's body (nodes/bodies-filetype.js) instead of a text body
 //   files.tag         the hover label adds the extension tag (".pdf · dokumentum")
 //   files.dropzone    dropping files on the space brings them in (the backend: features/files-core.js)
+//   files.picker      a Fájlok… button in the dock, beside Bedobom: pick files to bring them in
 //   files.exportMenu  a Kivitel button in the header: every export format and a picture of the space
 //   switchboard       Alt+Shift+M opens the panel of switches; nothing on screen points to it
 // Needs, loaded before it: features/switches.js, gizmos/hook.js, nodes/filetypes.js, features/files-core.js,
@@ -28,6 +29,8 @@
 #msDrop .gyuru{position:absolute;inset:clamp(10px,2vw,22px);border:1.5px dashed rgba(124,245,212,.55);border-radius:22px;box-shadow:inset 0 0 80px rgba(124,245,212,.08)}
 #msDrop .kartya{background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:20px 22px;text-align:center;max-width:22em}
 #msDrop h2{font:600 24px/1.15 Syne,sans-serif;margin:0 0 6px}#msDrop p{color:var(--dim);font-size:14px;margin:0}
+#msValaszt{flex:none;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;font-size:15px}
+#msValaszt:hover{background:rgba(255,255,255,.1)}
 .ms-modal{position:fixed;inset:0;background:rgba(4,3,12,.7);display:grid;place-items:center;padding:16px;z-index:40}
 .ms-modal .kartya{width:min(560px,100%);max-height:100%;overflow:auto;background:#120f26;border:1px solid var(--line);border-radius:22px;padding:22px;position:relative}
 .ms-modal h2,#msTabla h2{font:600 24px/1.15 Syne,sans-serif;margin:0 0 6px}
@@ -131,6 +134,24 @@
     bringIn(e.dataTransfer.files).catch(err => tell('A behozás nem sikerült: ' + err.message));
   });
 
+  // ---------------------------------------------------------------- files.picker
+  let pickIn = null;
+  function pickerButton() {
+    const want = on('files.picker'), dob = $('dob');
+    let b = $('msValaszt');
+    if (want && !b && dob && dob.parentNode) {
+      if (!pickIn) {
+        pickIn = document.createElement('input'); pickIn.type = 'file'; pickIn.multiple = true; pickIn.hidden = true; pickIn.id = 'msFajlBe';
+        pickIn.addEventListener('change', () => { const L = pickIn.files; if (L && L.length) bringIn(L).catch(err => tell('A behozás nem sikerült: ' + err.message)).finally(() => { pickIn.value = ''; }); });
+        document.body.appendChild(pickIn);
+      }
+      b = document.createElement('button'); b.id = 'msValaszt'; b.type = 'button'; b.textContent = 'Fájlok…';
+      b.setAttribute('aria-label', 'Fájlok behozása tallózással'); b.onclick = () => pickIn.click();
+      dob.parentNode.insertBefore(b, dob);
+    }
+    if (!want && b) b.remove();
+  }
+
   // ---------------------------------------------------------------- files.exportMenu
   function exportButton() {
     const want = on('files.exportMenu'), hg = document.querySelector('header .hg');
@@ -206,8 +227,8 @@
     if (e.key === 'Escape') { if (modal) exportClose(); else if (tabla) tablaZar(); }
   });
 
-  S.on(() => { exportButton(); tablaRajz(); if (!on('files.exportMenu')) exportClose(); });
-  exportButton();
+  S.on(() => { exportButton(); pickerButton(); tablaRajz(); if (!on('files.exportMenu')) exportClose(); });
+  exportButton(); pickerButton();
 
   // the backend as a script API (a person at the console, or another add-on)
   window.MindSpaceFajlok = { bringIn, exportNow, picture, formats: FILES.FORMATS.map(f => f.id), open: tablaNyit };

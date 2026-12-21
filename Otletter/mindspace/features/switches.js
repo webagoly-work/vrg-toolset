@@ -31,6 +31,8 @@
       hu: 'Fájlok behozása', leiras: "A szöveges fájl tartalma az ötletbe kerül; a többiből csak név, méret és ujjlenyomat.", about: 'Read dropped or picked files into the store: text kept, binaries as a reference with size and hash.' },
     { id: 'files.dropzone', layer: 'frontend', status: 'built', needs: ['files.import'],
       hu: 'Ejtőzóna', leiras: "A térre ejtett fájlok bejönnek, mindegyik a saját testével.", about: 'Dropping files on the space brings them in, each born as its type\'s body.' },
+    { id: 'files.picker', layer: 'frontend', status: 'built', needs: ['files.import'],
+      hu: 'Fájlválasztó', leiras: "Fájlok… gomb a beviteli sávban, a Bedobom mellett: tallózva is behozhatsz fájlokat.", about: 'A Fájlok… button in the dock beside Bedobom: pick files to bring them in.' },
 
     { id: 'files.export', layer: 'backend', default: true, status: 'built', expression: 'files.exportMenu',
       hu: 'Kivitel', leiras: "A tér kiírása: MindSpace, Időkapszula, Ötlettár, MindMap, Markdown, CSV, OPML.", about: 'Write the space out: store JSON, capsule, MindMap, Markdown, CSV, OPML, a picture of the space.' },

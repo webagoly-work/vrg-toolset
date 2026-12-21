@@ -57,6 +57,7 @@ Today's switches:
 | `files.classify`: a file name gives its category, body and palette | built | `files.nodes`: files float as their type's body | built |
 | | | `files.tag`: the hover label adds `.pdf · dokumentum` | built |
 | `files.import`: bring files into the store | built | `files.dropzone`: drop files onto the space | built |
+| | | `files.picker`: a *Fájlok…* button in the dock, beside *Bedobom* | built |
 | `files.export`: write the space out in seven formats | built | `files.exportMenu`: a *Kivitel* header button, the formats and a PNG of the space | built |
 | (none: an add-on of the look alone) | | `gizmo.raj`: the Raj, dust flocks round the bodies and threads | built |
 
@@ -208,6 +209,8 @@ These are as the source draws them. The specimen page repeats each one with the 
   This is the empty-state recipe.
 - **Export dialog:** the Időkapszula modal as it is (scrim, opaque card, radius 22). The formats are card buttons; the
   picture of the space is the one main (gradient) action.
+- **Pick-files button:** a card button (*Fájlok…*) in the dock, just before *Bedobom*, so the dock keeps a single
+  main action. It opens the system file dialog (several files at once) and brings the files in as a drop does.
 
 ## 13. Grey areas and how MindSpace decides them
 
@@ -341,11 +344,12 @@ As built:
   its text was read and whether it was cut. It is saved in local storage and in the shared space.
 - A file idea's text body comes from its text, as with every idea, so it looks like any other idea while
   `files.nodes` is off. Its colours are its type's palette.
+- Files come in by a drop on the space (`files.dropzone`) or by the dock's *Fájlok…* button (`files.picker`).
 - Limits: 200 files a drop, text read up to 2 MB and kept up to 1200 characters (the capsule's limit), hashed up to 64 MB.
 - A MindSpace export or an Időkapszula JSON that is dropped or picked brings its ideas back, skipping ids that are
   already in the space.
 - Scripts reach the backend without the frontend through `window.MindSpaceFajlok`: `bringIn(files)`,
   `exportNow(format)` and `picture()`.
 
-Still open: a picked-file button (only the drop exists), keeping a local file handle for re-reading, an SVG picture of
+Still open: keeping a local file handle for re-reading, an SVG picture of
 the space, export of the file bodies' look into the specimen, and a second theme to choose.
