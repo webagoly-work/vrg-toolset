@@ -4,6 +4,43 @@ window.VRG_ARCHIVE = {
  "about": "The VRG Artifact Archive: every one-shot interactive HTML page Claude made (published claude.ai artifacts and local one-off pages). Edit here or use node Archive/archive.js add; then node Archive/archive.js build. files/<id>.html = the saved copy; url = the live artifact; localPath = a page kept where it is.",
  "items": [
   {
+   "id": "living-space-3d",
+   "title": "Living Space 3D",
+   "created": "2026-12-19",
+   "updated": "2026-12-19",
+   "lang": "hu",
+   "vrg": true,
+   "group": "VRG core",
+   "kind": "tool",
+   "summary": "3D sandbox of the living cellular field, with the Sejtteremtő (creatures, fields, ferrocell views, mini-games) and the Automata-labor (17 cellular automata, Ferro 3D/4D).",
+   "purpose": "Interactive 3D sandbox; offline copy without live data, Rocket League feed or idea box",
+   "context": [
+    "Dev Night 2026-12-18: Atlas, rl-feed, calab, ferro-label, standalone"
+   ],
+   "tags": [],
+   "file": "files/living-space-3d.html",
+   "url": "https://claude.ai/artifact/5nCYBf6PAuiMz7AN5VH9B2"
+  },
+  {
+   "id": "szotar",
+   "title": "Szótár",
+   "created": "2026-12-19",
+   "updated": "2026-12-19",
+   "lang": "hu",
+   "vrg": true,
+   "group": "VRG core",
+   "kind": "manual",
+   "summary": "Prompt-harness dictionary: 105 prompt words, settings and power words in 12 families, an insight chapter and a starter's guide (Hungarian, English terms kept).",
+   "purpose": "Reference and starter's guide to better prompting; part of the end product",
+   "context": [
+    "Dev Night 2026-12-18, Comet devline",
+    "shared copy with the private repo name removed"
+   ],
+   "tags": [],
+   "file": "files/szotar.html",
+   "url": "https://claude.ai/artifact/9YdXAjfd3LC2U6GA3VFnrx"
+  },
+  {
    "id": "planner-2-0-status",
    "title": "Planner 2.0 status",
    "created": "2026-12-11",
