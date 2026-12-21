@@ -4,6 +4,30 @@ window.VRG_ARCHIVE = {
  "about": "The VRG Artifact Archive: every one-shot interactive HTML page Claude made (published claude.ai artifacts and local one-off pages). Edit here or use node Archive/archive.js add; then node Archive/archive.js build. files/<id>.html = the saved copy; url = the live artifact; localPath = a page kept where it is.",
  "items": [
   {
+   "id": "promptbuilder-research-review",
+   "title": "PromptBuilder research review (R1–R4)",
+   "created": "2026-12-21",
+   "updated": "2026-12-21",
+   "lang": "hu",
+   "vrg": true,
+   "group": "VRG core",
+   "kind": "study",
+   "summary": "Critical review of the four PromptBuilder research branches: verdict, per-research evidence quality, cross-research map, fit checks, PB-Q1–Q21 with recommendations and a localStorage tracker, build sequence, risks.",
+   "purpose": "Lets the Founder decide what to merge and build first, and record answers to PB-Q1–Q21.",
+   "context": [
+    "Tower PromptBuilder research program, 2026-12-21",
+    "R1 vocabulary, R2 Tanult, R3 Körülírás, R4 standalone product, each on its own unmerged branch",
+    "This review re-ran R3's suite and R2's measurement script"
+   ],
+   "tags": [
+    "promptbuilder",
+    "kokpit",
+    "prefilter",
+    "review"
+   ],
+   "file": "files/promptbuilder-research-review.html"
+  },
+  {
    "id": "planner-2-0-status",
    "title": "Planner 2.0 status",
    "created": "2026-12-11",
