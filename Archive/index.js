@@ -4,6 +4,30 @@ window.VRG_ARCHIVE = {
  "about": "The VRG Artifact Archive: every one-shot interactive HTML page Claude made (published claude.ai artifacts and local one-off pages). Edit here or use node Archive/archive.js add; then node Archive/archive.js build. files/<id>.html = the saved copy; url = the live artifact; localPath = a page kept where it is.",
  "items": [
   {
+   "id": "promptbuilder-research-review",
+   "title": "PromptBuilder research review (R1–R4)",
+   "created": "2026-12-21",
+   "updated": "2026-12-21",
+   "lang": "hu",
+   "vrg": true,
+   "group": "VRG core",
+   "kind": "study",
+   "summary": "Five-part review of PromptBuilder Research 1-4: one part per research (what it did, the evidence re-run, how it connects to the others), a connection map with crosswalks, and Part 5, an overall action plan P0-P10 with source, dependencies, the PB-Q decisions each step waits on and a done-when test. PB-Q1-Q21 marks saved in localStorage, export pb-review-decisions v1; read-aloud through the Web Speech API with HU/EN voice choice and sentence highlighting.",
+   "purpose": "Lets the Founder decide what to merge and build first, and record answers to PB-Q1–Q21.",
+   "context": [
+    "Tower PromptBuilder research program, 2026-12-21",
+    "R1 vocabulary, R2 Tanult, R3 Körülírás, R4 standalone product, each on its own unmerged branch",
+    "This review re-ran R3's suite and R2's measurement script"
+   ],
+   "tags": [
+    "promptbuilder",
+    "kokpit",
+    "prefilter",
+    "review"
+   ],
+   "file": "files/promptbuilder-research-review.html"
+  },
+  {
    "id": "living-space-3d",
    "title": "Living Space 3D",
    "created": "2026-12-19",
