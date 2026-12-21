@@ -18,6 +18,10 @@ The rule behind every change is in [DESIGN.md §1](DESIGN.md#1-the-original-rule
 | `features/switches.js` | The frontend / backend switches and `audit()` (`mindspace-switches` v1 in localStorage). |
 | `nodes/filetypes.js` | 821 extensions → 32 categories → body and palette; `classify(name)`, `bodyOf(name)`. |
 | `nodes/bodies-filetype.js` | 31 file-type bodies, family `filetype` (`ft-*`), on the Tér's draw kit. |
+| `themes/oltony-hex/` | **Öltöny Hex**, our own theme, built on the VRG 2.0 Öltöny Hex board ([its README](themes/oltony-hex/README.md)): tokens, chrome, the hex kit, 32 Hex file bodies of its own, a specimen. In the page: **H**. |
+| `gizmos/hooks.js` | The hook bus: gizmos register `back` / `frame` / `event` / `hides` / `tint`; the page calls one `MindSpaceHook`. |
+| `gizmos/hexfx.js` | Öltöny Hex in the space: field, traces, cells, lock, callouts, chrome. Off until **H**; **Shift+H** = suit / graphite / crt. |
+| `gizmos/raj.js` | Raj, the swarm. Off until **R**. Wears the suit (data dashes) while Öltöny Hex is on. |
 | `tools/build-theme.js` | `theme.json` → `theme.css`. |
 | `test/` | Theme against the source, switches, classifier, every body on the real draw kit. |
 

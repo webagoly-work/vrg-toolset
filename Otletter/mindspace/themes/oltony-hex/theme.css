@@ -1,0 +1,59 @@
+/* MindSpace theme "Öltöny Hex" — generated from theme.json by tools/build-theme.js; edit the JSON, not this file. */
+:root[data-ms-theme="oltony-hex"], [data-ms-theme="oltony-hex"] {
+  color-scheme: dark;
+  --ms-color-bg: #040405;
+  --ms-color-deep: #08080a;
+  --ms-color-panel: #0b0b0d;
+  --ms-color-plate: #121215;
+  --ms-color-charcoal: #33363a;
+  --ms-color-hair: #1f1f23;
+  --ms-color-line: #2c2c32;
+  --ms-color-trace: #5a5a60;
+  --ms-color-sheen: #8d9297;
+  --ms-color-ink: #e9e7e2;
+  --ms-color-dim: #9a9893;
+  --ms-color-faint: #7f7d78;
+  --ms-color-ivory: #d8d2c4;
+  --ms-color-acc: #7ed3df;
+  --ms-color-ask: #f0c24b;
+  --ms-color-stop: #ff5a3c;
+  --ms-color-pass: #8fd49a;
+  --ms-color-glass: rgba(11,11,13,.92); /* derived */
+  --ms-color-on-acc: #040405; /* derived */
+  --ms-font-caps: "Barlow Condensed","Arial Narrow",sans-serif;
+  --ms-font-text: Barlow,system-ui,sans-serif;
+  --ms-font-mono: "JetBrains Mono",ui-monospace,Consolas,monospace;
+  --ms-type-figure: 200 64px/1 Barlow;
+  --ms-type-engraved: 300 34px Barlow Condensed · .26em;
+  --ms-type-panel-title: 500 17px/20px Barlow Condensed · .14em;
+  --ms-type-label: 500 13px Barlow Condensed · .2em;
+  --ms-type-body: 400 15px/22px Barlow;
+  --ms-type-data: 12-13px JetBrains Mono;
+  --ms-geometry-hex-r: 24 · 42 · 64;
+  --ms-geometry-cut: 14px × 8px;
+  --ms-geometry-capsule: 60° ends;
+  --ms-geometry-fillet: 2px;
+  --ms-geometry-trace: 120° turns, 6px fillet, ends in a dot;
+  --ms-geometry-cell: 1.45; /* derived */
+  --ms-geometry-ring: 1.75; /* derived */
+  --ms-geometry-reticle: 2.1; /* derived */
+  --ms-geometry-callout: 60° leader 26px, then flat, two words; /* derived */
+  --ms-motion-ease: cubic-bezier(.2,.7,.1,1);
+  --ms-motion-draw-on: 450ms;
+  --ms-motion-flow: 1.2s linear, dash 6 18;
+  --ms-motion-pulse: 1.6s;
+  --ms-motion-ambient: 90s / turn;
+  --ms-motion-settle: 280ms;
+  --ms-motion-scan: 8s;
+  --ms-motion-collapse: 600ms; /* derived */
+  --ms-motion-fusion: 2.6s amber; /* derived */
+  --ms-space-wash: .8 (graphite .9); /* derived */
+  --ms-space-mute: .55 toward ink, deep .5 toward line; /* derived */
+  --ms-space-raj: ink · ivory · sheen · live, data dashes on hex directions; /* derived */
+  --bg: var(--ms-color-bg);
+  --ink: var(--ms-color-ink);
+  --dim: var(--ms-color-dim);
+  --acc: var(--ms-color-acc);
+  --glass: var(--ms-color-glass);
+  --line: var(--ms-color-line);
+}

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="hu" data-ms-theme="oltony-hex" data-ms-face="suit">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MindSpace · Öltöny Hex</title>
+<!-- The Öltöny Hex specimen (a workshop page): a live space of file nodes with the swarm, every Hex file body, the
+     tokens and the faces. Serve it: node Otletter/app/serve.js → http://127.0.0.1:8127/mindspace/themes/oltony-hex/specimen.html -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500;600&family=Barlow:wght@200;300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="theme.css">
+<style>
+*{box-sizing:border-box;min-width:0}
+:root{--cut:polygon(14px 0,calc(100% - 14px) 0,100% 8px,100% calc(100% - 8px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 8px),0 8px);--cap:polygon(13px 0,calc(100% - 13px) 0,100% 50%,calc(100% - 13px) 100%,13px 100%,0 50%)}
+html[data-ms-theme][data-ms-face=graphite]{--ms-color-bg:#1d1e22;--ms-color-panel:#2a2b30;--ms-color-plate:#313238;--ms-color-deep:#18191c;--ms-color-hair:#26272c;--ms-color-line:#3a3b42;--ms-color-ink:#eceef2;--ms-color-dim:#a4a7b0;--ms-color-acc:#f4f1ea}
+html[data-ms-theme][data-ms-face=crt]{--ms-color-bg:#050806;--ms-color-panel:#07100a;--ms-color-plate:#0b170f;--ms-color-deep:#040604;--ms-color-hair:#12261a;--ms-color-line:#1d3a26;--ms-color-trace:#2f6a40;--ms-color-sheen:#6fbf83;--ms-color-ink:#9cf2b0;--ms-color-dim:#6fbf83;--ms-color-faint:#4f8f5f;--ms-color-acc:#9cf2b0}
+html[data-ms-theme][data-ms-face=paper]{color-scheme:light;--ms-color-bg:#eceae5;--ms-color-panel:#fbfaf8;--ms-color-plate:#f4f2ee;--ms-color-deep:#e3e0d9;--ms-color-hair:#d8d4cb;--ms-color-line:#c6c2b9;--ms-color-trace:#8d8a83;--ms-color-sheen:#55534e;--ms-color-ink:#111110;--ms-color-dim:#55534e;--ms-color-faint:#6b6862;--ms-color-acc:#276a9e;--ms-color-on-acc:#fbfaf8}
+html,body{margin:0;background:var(--ms-color-bg);color:var(--ms-color-ink);font:400 15px/22px Barlow,system-ui,sans-serif}
+:focus-visible{outline:none;box-shadow:inset 0 0 0 1.5px var(--ms-color-acc)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.caps{font-family:"Barlow Condensed","Arial Narrow",sans-serif;text-transform:uppercase}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+header{padding:40px clamp(16px,4vw,56px) 22px;border-bottom:1px solid var(--ms-color-hair);display:flex;flex-wrap:wrap;gap:24px;align-items:flex-end;justify-content:space-between}
+header .kicker{font-size:12px;letter-spacing:.32em;color:var(--ms-color-dim)}
+h1{margin:10px 0 0;font:300 clamp(40px,7vw,84px)/.95 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.06em;text-transform:uppercase}
+main{padding:0 clamp(16px,4vw,56px) 90px;max-width:1400px;margin:0 auto}
+section{margin:44px 0}
+h2{font:500 14px "Barlow Condensed",sans-serif;letter-spacing:.3em;text-transform:uppercase;color:var(--ms-color-dim);margin:0 0 6px}
+p.lead{color:var(--ms-color-dim);margin:0 0 18px;max-width:60em;font-size:14px;line-height:21px}
+.btn{min-height:44px;padding:0 24px;border:0;clip-path:var(--cap);background:var(--ms-color-plate);color:var(--ms-color-ink);box-shadow:inset 0 1px 0 var(--ms-color-sheen),inset 0 -1px 0 var(--ms-color-line);font:500 13px "Barlow Condensed",sans-serif;letter-spacing:.2em;text-transform:uppercase;cursor:pointer;transition:background .28s cubic-bezier(.2,.7,.1,1)}
+.btn:hover{background:var(--ms-color-panel)}
+.btn[aria-pressed=true]{color:var(--ms-color-acc);box-shadow:inset 0 1px 0 var(--ms-color-sheen),inset 0 -2px 0 var(--ms-color-acc)}
+.btn.fo{background:var(--ms-color-acc);color:var(--ms-color-on-acc);box-shadow:none;font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.panel{background:var(--ms-color-panel);clip-path:var(--cut);padding:18px 20px;box-shadow:inset 0 1px 0 var(--ms-color-sheen)}
+#ter{display:block;width:100%;height:min(62vh,560px);background:var(--ms-color-bg);clip-path:var(--cut);cursor:crosshair}
+.hint{font-size:11px;color:var(--ms-color-faint);margin-top:8px}
+.atlas{display:grid;grid-template-columns:repeat(auto-fill,minmax(164px,1fr));gap:10px}
+.cell{background:var(--ms-color-deep);clip-path:var(--cut);padding:6px 8px 12px;text-align:center;box-shadow:inset 0 1px 0 var(--ms-color-line)}
+.cell canvas{display:block;width:100%;aspect-ratio:1}
+.cell b{display:block;font:500 15px "Barlow Condensed",sans-serif;letter-spacing:.18em;text-transform:uppercase}
+.cell small{display:block;color:var(--ms-color-dim);font-size:12.5px;line-height:17px}
+.cell code{display:block;color:var(--ms-color-faint);font:10.5px/1.4 "JetBrains Mono",monospace;margin-top:4px;overflow-wrap:anywhere}
+.try{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:16px;align-items:start}
+@media(max-width:760px){.try{grid-template-columns:1fr}}
+.try canvas{width:100%;aspect-ratio:16/10;display:block;background:var(--ms-color-bg);clip-path:var(--cut)}
+.dock{display:flex;gap:8px;margin-top:10px;background:var(--ms-color-panel);clip-path:var(--cut);padding:8px;box-shadow:inset 0 1px 0 var(--ms-color-sheen)}
+.dock input{flex:1;background:transparent;border:0;color:inherit;font:400 15px Barlow,sans-serif;padding:0 12px;min-height:44px}
+.dock input:focus-visible{box-shadow:none}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.sw{display:flex;gap:12px;align-items:center;border-top:1px solid var(--ms-color-hair);padding-top:10px}
+.sw svg{flex:none}.sw .caps{font-size:14px;letter-spacing:.1em}.sw .mono{font-size:11px;color:var(--ms-color-dim)}
+.tag{font:11px "JetBrains Mono",monospace;padding:0 6px;color:var(--ms-color-dim);box-shadow:inset 0 0 0 1px var(--ms-color-line)}
+.tag.d{color:var(--ms-color-ask);box-shadow:inset 0 0 0 1px var(--ms-color-ask)}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="caps kicker">MindSpace · saját téma · nem az Original</div>
+    <h1>Öltöny Hex</h1>
+  </div>
+  <div class="row" id="arcok" role="group" aria-label="Arc">
+    <button class="btn" data-face="suit" aria-pressed="true">Öltöny</button>
+    <button class="btn" data-face="graphite" aria-pressed="false">Grafit</button>
+    <button class="btn" data-face="crt" aria-pressed="false">Foszfor</button>
+    <button class="btn" data-face="paper" aria-pressed="false">Papír</button>
+  </div>
+</header>
+<main>
+  <section>
+    <h2>01 · A tér, fájlokkal</h2>
+    <p class="lead">Fájlok a térben, ahogy a Hex nézet mutatja őket: mindegyik a saját hatszögcellájában, a kapcsolatok 120°-ban törő nyomvonalak, rajtuk adat fut. A Raj (a raj) az öltönyben jár: tinta, elefántcsont, fény és egy élő pötty minden negyedikben. Kattints egy fájlra: rázár a célkereszt.</p>
+    <canvas id="ter" aria-label="Fájlok a Hex térben"></canvas>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="rajGomb" aria-pressed="true">Raj</button>
+      <button class="btn" id="mezoGomb" aria-pressed="true">Mező</button>
+      <button class="btn" id="kovGomb">Következő viselkedés</button>
+      <span class="mono hint" id="rajAll"></span>
+    </div>
+  </section>
+
+  <section>
+    <h2>02 · A Hex fájltestek</h2>
+    <p class="lead" id="atlasLead"></p>
+    <div class="atlas" id="atlas"></div>
+  </section>
+
+  <section>
+    <h2>03 · Próbáld ki</h2>
+    <p class="lead">Egy fájlnév → kategória → Hex test. Ejts ide egy fájlt is.</p>
+    <div class="try">
+      <div>
+        <canvas id="nagy" aria-label="A beírt fájl Hex teste"></canvas>
+        <form class="dock" id="probaForm" autocomplete="off">
+          <input id="proba" value="terv_v3.dwg" aria-label="Fájlnév" placeholder="fájlnév.kiterjesztés">
+          <button class="btn fo" type="submit">Mutasd</button>
+        </form>
+      </div>
+      <aside class="panel" aria-live="polite">
+        <div class="caps" style="font-size:12px;letter-spacing:.2em;color:var(--ms-color-acc)" id="pTest"></div>
+        <div class="caps" style="font-size:20px;letter-spacing:.14em;margin:6px 0 10px" id="pNev"></div>
+        <div class="mono" style="font-size:12px;color:var(--ms-color-dim)" id="pExt"></div>
+      </aside>
+    </div>
+  </section>
+
+  <section>
+    <h2>04 · Színek</h2>
+    <p class="lead"><span class="tag">s</span> az Öltöny Hex tábláról, <span class="tag d">d</span> a MindSpace térhez származtatva.</p>
+    <div class="swatches" id="szinek"></div>
+  </section>
+</main>
+
+<script src="../../gizmos/hooks.js"></script>
+<script src="../../gizmos/raj.js"></script>
+<script src="hexkit.js"></script>
+<script src="bodies-hex.js"></script>
+<script src="../../nodes/filetypes.js"></script>
+<script>
+'use strict';
+{
+  const K = MindSpaceHexKit, HB = MindSpaceHexBodies, F = MindSpaceFiletypes, $ = id => document.getElementById(id);
+  const lassu = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let C = K.VARIANTS.suit;
+  const tintOf = cat => { const c = F.category(cat) || F.category('unknown'); return K.mute(c.pal[0], C, .35)[0]; };
+  const DPR = () => Math.min(devicePixelRatio || 1, 2);
+  function fit(cv) { const w = cv.clientWidth, h = cv.clientHeight, d = DPR(); if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); } return [w, h, d]; }
+
+  // ---------------------------------------------------------------- 01 the live space
+  const SPACE = [['folder', 'projekt/'], ['document', 'ajanlat.pdf'], ['spreadsheet', 'anyaglista.xlsx'], ['image', 'helyszin.jpg'], ['code', 'router.js'],
+    ['database', 'keszlet.sqlite'], ['cad', 'alaprajz.dwg'], ['audio', 'jegyzet.m4a'], ['video', 'bejaras.mp4'], ['archive', 'mentes.7z'],
+    ['model3d', 'doboz.stl'], ['gis', 'utvonal.gpx'], ['security', 'kulcs.pem'], ['diagram', 'halozat.drawio']];
+  const LINKS = [[0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6], [1, 2], [6, 10], [4, 5], [3, 8], [7, 8], [9, 0], [11, 6], [12, 4], [13, 4]];
+  const ter = $('ter'), tg = ter.getContext('2d');
+  let sel = null, hov = null, selAt = 0, hovAt = 0, field = true;
+  function layout(W, H) {
+    const cx = W / 2, cy = H / 2, R = Math.min(W * .34, H * .36), r = Math.max(22, Math.min(40, Math.min(W, H) / 13));
+    return SPACE.map(([cat, name], i) => {
+      const ring = i === 0 ? 0 : i <= 6 ? 1 : 2, k = i === 0 ? 0 : i <= 6 ? i - 1 : i - 7, n = ring === 1 ? 6 : 7;
+      const a = -Math.PI / 2 + k * Math.PI * 2 / n + (ring === 2 ? Math.PI / 7 : 0), d = ring === 0 ? 0 : ring === 1 ? R * .55 : R;
+      return { id: 'f' + i, cat, name, x: cx + Math.cos(a) * d * 1.35, y: cy + Math.sin(a) * d, r: ring === 0 ? r * 1.15 : r, ph: i * 1.7 };
+    });
+  }
+  let nodes = [];
+  function frameSpace(now) {
+    const [W, H, d] = fit(ter), t = lassu ? 0 : now / 1000;
+    nodes = layout(W, H);
+    for (const v of nodes) v.y += Math.sin(t * .7 + v.ph) * 6;
+    tg.setTransform(d, 0, 0, d, 0, 0); tg.globalCompositeOperation = 'source-over'; tg.globalAlpha = 1;
+    tg.fillStyle = C.bg; tg.fillRect(0, 0, W, H);
+    const s = sel && nodes.find(v => v.id === sel);
+    if (field) K.field(tg, W, H, t, C, { cx: s ? s.x : W / 2, cy: s ? s.y : H / 2, scan: !lassu, dpr: d });
+    LINKS.forEach(([a, b], i) => { const A = nodes[a], B = nodes[b], on = s && (A === s || B === s);
+      K.trace(tg, [A.x, A.y], [B.x, B.y], t, C, { state: on ? 'live' : null, alpha: s && !on ? .45 : 1, reverse: i % 2 === 1, flow: !lassu }); });
+    for (const v of nodes) {
+      const dim = s && v !== s ? .55 : 1;
+      K.cell(tg, v.x, v.y, v.r, t, C, { live: v === s, hover: v.id === hov, fade: dim, seed: v.ph, lock: v === s ? Math.min(1, (now - selAt) / 280) : 1 });
+      tg.save(); tg.translate(v.x, v.y); tg.globalAlpha = dim; HB.draw(v.cat, tg, v.r, t + v.ph, C, { tint: tintOf(v.cat), alpha: dim }); tg.restore();
+    }
+    // the swarm, through the same hook the page uses
+    MindSpaceHook.frame({ g: tg, t, now, W, H, DPR: d, lassu,
+      nodes: nodes.map(v => ({ o: { id: v.id }, p: { x: v.x, y: v.y, z: 1000, s: 1 }, r: v.r * .8, T: { szin: C.fg, energia: .5 } })),
+      links: LINKS.map(([a, b], i) => ({ a: { id: 'f' + a }, b: { id: 'f' + b }, seed: i / LINKS.length })), kijelolt: s ? { id: s.id } : null });
+    tg.globalCompositeOperation = 'source-over'; tg.globalAlpha = 1;
+    const hv = hov && hov !== sel && nodes.find(v => v.id === hov);
+    if (hv) K.callout(tg, hv.x, hv.y, hv.r, F.classify(hv.name).hu, C, Math.min(1, (now - hovAt) / 450), { side: hv.x > W / 2 ? -1 : 1, alpha: .85 });
+    if (s) K.callout(tg, s.x, s.y, s.r, s.name, C, Math.min(1, (now - selAt) / 450), { side: s.x > W / 2 ? -1 : 1, sub: HB.NAMES[s.cat] + ' · ' + F.classify(s.name).hu });
+    K.scanlines(tg, W, H, C);
+  }
+  const pick = e => { const r = ter.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null, bd = 1e9; for (const v of nodes) { const dd = Math.hypot(v.x - x, v.y - y); if (dd < v.r * 1.5 && dd < bd) { bd = dd; best = v; } } return best; };
+  ter.addEventListener('pointermove', e => { const v = pick(e), id = v ? v.id : null; if (id !== hov) { hov = id; hovAt = performance.now(); } });
+  ter.addEventListener('pointerleave', () => { hov = null; });
+  ter.addEventListener('click', e => { const v = pick(e); sel = v && v.id !== sel ? v.id : null; selAt = performance.now(); if (v) MindSpaceHook.event('csendul', { o: { id: v.id } }); });
+
+  // the swarm: on here, without touching the page's remembered choice
+  let prev = null; try { prev = localStorage.getItem('mindspace-raj'); } catch (e) {}
+  MindSpaceRaj.on(); try { if (prev == null) localStorage.removeItem('mindspace-raj'); else localStorage.setItem('mindspace-raj', prev); } catch (e) {}
+  const rajSkin = () => MindSpaceRaj.skin(K.rajSkin(C));
+  rajSkin();
+  $('rajGomb').onclick = e => { const b = e.currentTarget, on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); let p = null; try { p = localStorage.getItem('mindspace-raj'); } catch (x) {} on ? MindSpaceRaj.on() : MindSpaceRaj.off(); try { if (p == null) localStorage.removeItem('mindspace-raj'); else localStorage.setItem('mindspace-raj', p); } catch (x) {} };
+  $('mezoGomb').onclick = e => { field = !field; e.currentTarget.setAttribute('aria-pressed', field); };
+  let li = -1; $('kovGomb').onclick = () => { li = (li + 1) % (MindSpaceRaj.modes.length + 1); MindSpaceRaj.lock(li < MindSpaceRaj.modes.length ? MindSpaceRaj.modes[li] : null); };
+  setInterval(() => { const s = MindSpaceRaj.stats(); $('rajAll').textContent = s.on ? `raj · ${s.specks} pötty · ${s.lock ? MindSpaceRaj.names[s.lock] : 'szabad'}` : 'raj · ki'; }, 500);
+
+  // ---------------------------------------------------------------- 02 the atlas
+  const tiles = [];
+  const seen = new IntersectionObserver(es => es.forEach(e => { const t = tiles.find(x => x.cv === e.target); if (t) t.on = e.isIntersecting; }));
+  $('atlasLead').textContent = `${F.CATEGORIES.length} kategória, ${F.CATEGORIES.length} saját forma, ${F.extensions().length} kiterjesztés. Hatszögből, 60°-os élekből és 120°-ban törő nyomvonalakból: a szerkezet tinta, egy elem él (cián), a kategória színe csak az alsó jelvényben.`;
+  for (const c of F.CATEGORIES) {
+    const d = document.createElement('div'), cv = document.createElement('canvas'), b = document.createElement('b'), sm = document.createElement('small'), co = document.createElement('code');
+    d.className = 'cell'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', HB.NAMES[c.id] + ' · ' + c.hu);
+    b.textContent = HB.NAMES[c.id]; sm.textContent = c.hu;
+    co.textContent = c.ext.length ? c.ext.slice(0, 8).map(e => '.' + e).join(' ') + (c.ext.length > 8 ? ` +${c.ext.length - 8}` : '') : c.id === 'folder' ? 'mappák' : 'bármi, amit nem ismer';
+    d.append(cv, b, sm, co); $('atlas').append(d);
+    tiles.push({ cv, g: cv.getContext('2d'), cat: c.id, ph: tiles.length * .9, on: true }); seen.observe(cv);
+  }
+  function frameAtlas(now) {
+    const t = lassu ? 0 : now / 1000;
+    for (const T of tiles) {
+      if (!T.on) continue;
+      const [W, H, d] = fit(T.cv), r = Math.min(W, H) * .27, g = T.g;
+      g.setTransform(d, 0, 0, d, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.fillStyle = C.deep; g.fillRect(0, 0, W, H);
+      K.cell(g, W / 2, H / 2, r, t, C, { seed: T.ph, hover: T.hover });
+      g.save(); g.translate(W / 2, H / 2); HB.draw(T.cat, g, r, t + T.ph, C, { tint: tintOf(T.cat) }); g.restore();
+      K.scanlines(g, W, H, C);
+    }
+  }
+  tiles.forEach(T => { T.cv.addEventListener('pointerenter', () => T.hover = true); T.cv.addEventListener('pointerleave', () => T.hover = false); });
+
+  // ---------------------------------------------------------------- 03 the try-out
+  const nagy = $('nagy'), ng = nagy.getContext('2d'); let probe = F.classify($('proba').value), probeAt = 0;
+  function show(name) { probe = F.classify(name); probeAt = performance.now(); $('pTest').textContent = HB.NAMES[probe.category] + ' · ' + probe.category; $('pNev').textContent = probe.name || '—'; $('pExt').textContent = (probe.ext ? '.' + probe.ext + ' · ' : '') + probe.hu + (probe.known ? '' : ' · nem ismert'); }
+  $('probaForm').addEventListener('submit', e => { e.preventDefault(); show($('proba').value.trim()); });
+  addEventListener('dragover', e => e.preventDefault());
+  addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) { $('proba').value = f.name; show(f.name); } });
+  show($('proba').value);
+  function frameTry(now) {
+    const [W, H, d] = fit(nagy), t = lassu ? 0 : now / 1000, r = Math.min(W, H) * .2, g = ng;
+    g.setTransform(d, 0, 0, d, 0, 0); g.globalAlpha = 1; g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+    K.field(g, W, H, t, C, { scan: !lassu, dpr: d });
+    const born = Math.min(1, (now - probeAt) / 900);
+    K.cell(g, W / 2, H / 2, r, t, C, { live: true, born, lock: born });
+    g.save(); g.translate(W / 2, H / 2); g.globalAlpha = K.ease(born); HB.draw(probe.category, g, r, t, C, { tint: tintOf(probe.category), alpha: K.ease(born) }); g.restore();
+    K.callout(g, W / 2, H / 2, r, probe.name, C, Math.min(1, (now - probeAt) / 450), { side: -1, sub: probe.hu });
+    K.scanlines(g, W, H, C);
+  }
+
+  // ---------------------------------------------------------------- 04 tokens · faces
+  fetch('theme.json').then(r => r.json()).then(th => {
+    for (const [k, t] of Object.entries(th.tokens.color)) {
+      const d = document.createElement('div'); d.className = 'sw';
+      d.innerHTML = `<svg width="46" height="40" viewBox="0 0 46 40" aria-hidden="true"><polygon points="12,1 34,1 45,20 34,39 12,39 1,20" stroke="#3a3a40"/></svg><div><span class="caps"></span> <span class="tag"></span><br><span class="mono"></span></div>`;
+      d.querySelector('polygon').setAttribute('fill', t.v); d.querySelector('.caps').textContent = k;
+      const tag = d.querySelector('.tag'); tag.textContent = t.o; if (t.o === 'd') tag.classList.add('d');
+      d.querySelector('.mono').textContent = t.v; d.title = t.use; $('szinek').append(d);
+    }
+  }).catch(() => {});
+  $('arcok').addEventListener('click', e => {
+    const b = e.target.closest('[data-face]'); if (!b) return;
+    C = K.VARIANTS[b.dataset.face]; document.documentElement.dataset.msFace = b.dataset.face;
+    $('arcok').querySelectorAll('[data-face]').forEach(x => x.setAttribute('aria-pressed', x === b)); rajSkin();
+  });
+
+  function frame(now) { frameSpace(now); frameAtlas(now); frameTry(now); requestAnimationFrame(frame); }
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

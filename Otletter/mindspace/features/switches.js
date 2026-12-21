@@ -15,8 +15,12 @@
 
   // status: built = works today; planned = the switch exists, the function is still to be written
   const FEATURES = [
-    { id: 'theme', layer: 'frontend', kind: 'choice', default: 'original', choices: ['original'], status: 'built',
-      hu: 'Téma', about: 'The look. Original = the source page. Another theme is a choice a person makes.' },
+    { id: 'theme', layer: 'frontend', kind: 'choice', default: 'original', choices: ['original', 'oltony-hex'], status: 'built',
+      hu: 'Téma', about: 'The look. Original = the source page. Öltöny Hex = our own (themes/oltony-hex; in the page: H). Another theme is a choice a person makes.' },
+    { id: 'gizmo.hex', layer: 'frontend', status: 'built', key: 'H',
+      hu: 'Öltöny Hex a térben', about: 'gizmos/hexfx.js: the suit wash, hex field and scan, traces, cells, lock and callouts, the chrome; Shift+H = suit / graphite / crt.' },
+    { id: 'gizmo.raj', layer: 'frontend', status: 'built', key: 'R',
+      hu: 'Raj', about: 'gizmos/raj.js: the swarm around bodies and threads, eight behaviours; wears the suit while Öltöny Hex is on.' },
     { id: 'switchboard', layer: 'frontend', kind: 'gesture', status: 'planned',
       hu: 'Kapcsolótábla', about: 'The panel of these switches. Opens only on a deliberate gesture (Alt+Shift+M); nothing on screen points to it.' },
 
@@ -24,6 +28,8 @@
       hu: 'Fájltípus felismerése', about: 'A file name → its category, body and palette (nodes/filetypes.js, 821 extensions).' },
     { id: 'files.nodes', layer: 'frontend', status: 'built', needs: ['files.classify'],
       hu: 'Fájlok saját testtel', about: 'A file floats as its type\'s body (nodes/bodies-filetype.js, 31 designs).' },
+    { id: 'files.hexNodes', layer: 'frontend', status: 'built', needs: ['files.classify'],
+      hu: 'Fájlok Hex testtel', about: 'In the Öltöny Hex view a file is its category\'s line instrument (themes/oltony-hex/bodies-hex.js, 32 designs).' },
     { id: 'files.tag', layer: 'frontend', status: 'planned', needs: ['files.classify'],
       hu: 'Kiterjesztés a címkén', about: 'The hover label adds ".pdf · dokumentum".' },
 
