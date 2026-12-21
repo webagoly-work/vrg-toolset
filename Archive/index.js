@@ -4,6 +4,31 @@ window.VRG_ARCHIVE = {
  "about": "The VRG Artifact Archive: every one-shot interactive HTML page Claude made (published claude.ai artifacts and local one-off pages). Edit here or use node Archive/archive.js add; then node Archive/archive.js build. files/<id>.html = the saved copy; url = the live artifact; localPath = a page kept where it is.",
  "items": [
   {
+   "id": "mindspace-oltony-hex",
+   "title": "MindSpace · Öltöny Hex",
+   "created": "2026-12-21",
+   "updated": "2026-12-21",
+   "lang": "hu",
+   "vrg": true,
+   "group": "VRG style",
+   "kind": "design",
+   "summary": "Specimen of MindSpace's own theme: a live hex space of files with traces and the swarm, 32 animated Hex file bodies, a file-name try-out, colour tokens, four faces.",
+   "purpose": "Show the Öltöny Hex look and its file bodies outside the MindSpace page.",
+   "context": [
+    "MindSpace, the workline on the Ötlettér prototype",
+    "Original stays the default; Öltöny Hex is opt-in (H)",
+    "source: Otletter/mindspace/themes/oltony-hex/specimen.html"
+   ],
+   "tags": [
+    "mindspace",
+    "oltony-hex",
+    "hex",
+    "specimen"
+   ],
+   "file": "files/mindspace-oltony-hex.html",
+   "url": "https://claude.ai/artifact/BhyLQe31dFD9vrrEEMX3jL"
+  },
+  {
    "id": "planner-2-0-status",
    "title": "Planner 2.0 status",
    "created": "2026-12-11",
