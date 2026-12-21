@@ -21,11 +21,12 @@ The first step is a **measurement**, not code: how often do real prompts describ
 | [TABOO-METHOD.md](TABOO-METHOD.md) | the article's technique read as a recognition task: 7 kinds of description (K1–K7), the cues a reader uses, VRG examples, the electrical-word trap |
 | [DESIGN.md](DESIGN.md) | the layer: finder, profiles, T1/T2/T3 scorers, the signal, the colour view, learning (`pb-aliases` v1), the test set, risks |
 | [BUILD-PLAN.md](BUILD-PLAN.md) | steps I0–I8 with done-when targets, a stop rule, open questions PB-Q10…Q13 |
-| [taboo-testset.jsonl](taboo-testset.jsonl) | 40 made-up seed lines (35 positive, 5 hard negative) written by the Taboo rule (`pb-taboo-set` v1) |
+| [RESULTS.md](RESULTS.md) | **the T1 prototype measured** (`Prefilter/indirect/`): held-out top-1 45.8 % → 58.3 % after learning, 0 wrong anchors; why the misses missed |
+| [../../../Prefilter/eval/taboo.jsonl](../../../Prefilter/eval/taboo.jsonl), [taboo-holdout.jsonl](../../../Prefilter/eval/taboo-holdout.jsonl) | the Taboo sets (`pb-taboo-set` v1): dev 35 + 5, held-out 24 + 8, made up, written by the Taboo rule |
 | [SOURCES.md](SOURCES.md), [SOURCES-methods.md](SOURCES-methods.md), [SOURCES-tooling.md](SOURCES-tooling.md) | literature and software, with URLs and verification marks |
 
 **Not done here:**
-- No Prefilter code was changed.
+- The T1 prototype is in `Prefilter/indirect/`, but it is not wired into `analyze()` or the hook (I3).
 - The real-prompt measurement (I0) needs the Stack rebuilt on H:.
 - Some test-set labels for entities outside the catalog (Dev Night, Kokpit, BACKUP) are marked in their `note` to be checked
   against the Stack's pillar ids.

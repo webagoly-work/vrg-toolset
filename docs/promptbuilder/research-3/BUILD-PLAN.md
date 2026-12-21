@@ -6,7 +6,7 @@ Each step is small, measured and reversible. The layer stays off (`rules.json �
 |---|---|---|---|---|
 | **I0** | Measure and set the bar | S | H: Stack built | the share of real prompts that describe instead of name is known; the Taboo set is 150+ lines |
 | **I1** | Mention finder | S | I0 set | ≥ 90 % of positive spans found on the Taboo set, ≤ 1 span per negative on average |
-| **I2** | Profiles + T1 scorer, behind the flag | M | I1 | top-1 ≥ 70 % on positives, false anchors ≤ 5 % on negatives, seed eval unchanged |
+| **I2** | Profiles + T1 scorer, behind the flag | M | I1 | top-1 ≥ 70 % on positives, false anchors ≤ 5 % on negatives, seed eval unchanged. **Prototype built 2026-12-21 (`Prefilter/indirect/`), I1 included: held-out top-1 45.8 %, 58.3 % after learning, 0 wrong anchors — [RESULTS.md](RESULTS.md). Target not met; next gain = `aka.json` profiles.** |
 | **I3** | Wire into `analyze()` / `dress()` + the hook | S | I2 | the `description` signal and „körülírva” anchor line appear; `node --test Prefilter/test` green |
 | **I4** | Learning: `pb-aliases` v1, confirm/reject, Stack mining | M | I3, Research 2 L1 (`pb-events`) | a confirmed span is recognised next time; a twice-rejected one is muted; the mined list is reviewed once by the Founder |
 | **I5** | Kokpit colour view + „Erre gondoltál?” | M | I3 | colours match the entity; a click writes an event |
@@ -20,7 +20,7 @@ Each step is small, measured and reversible. The layer stays off (`rules.json �
 2. From the S layer, take the typed prompts where the Előszűrő finds **no** direct anchor, but whose session `led-to` exactly one
    pillar. Sample 100, read them, and label each as *describes the thing* / *continues* / *truly new*. That gives the size of the
    problem. It is also the first batch of real (private, uncommitted) test lines and mined alias candidates.
-3. Extend `taboo-testset.jsonl` to 150+ lines. The Founder writes 2–3 descriptions for the ~20 entities used most. A description
+3. Extend `Prefilter/eval/taboo.jsonl` to 150+ lines. The Founder writes 2–3 descriptions for the ~20 entities used most. A description
    counts only if it does not contain the name (the Taboo rule).
 
 **Stop rule:** if fewer than ~3 % of real prompts describe rather than name, build only I1–I3 with `aka.json` and skip I6–I8.

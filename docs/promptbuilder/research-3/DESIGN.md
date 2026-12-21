@@ -175,8 +175,8 @@ is the same symptom: a vocabulary that only knows names.
 - **Metrics.** Top-1 and top-3 entity accuracy on positives; false-anchor rate on negatives; verdict accuracy on the seed set.
   Report T1 alone, then T1+T2, so T2 is added only for a measured gain.
 
-The hand-written seed is in [taboo-testset.jsonl](taboo-testset.jsonl). Its examples are made up. They are not taken from real
-prompts.
+The sets are `Prefilter/eval/taboo.jsonl` (dev) and `taboo-holdout.jsonl`. Their examples are made up. They are not taken from real
+prompts. The first T1 numbers are in [RESULTS.md](RESULTS.md).
 
 ## 6. Risks and guards
 
