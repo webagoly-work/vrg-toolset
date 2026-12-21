@@ -90,6 +90,7 @@
 
   // ------------------------------------------------------------ in the page
   const store = v => { try { localStorage.setItem('mindspace-sik', v ? '1' : '0'); } catch (e) { /* this visit only */ } };
+  const SW = window.MindSpace && window.MindSpace.switches;   // the switchboard and D are the same switch
   let on = false, blend = 0, last = 0, L = null, sig = '', frameAt = -1, view = null, lastFocus = null;
   const cur = new Map();
   const ease = k => 1 - Math.pow(1 - k, 3);
@@ -150,14 +151,15 @@
     g.restore();
   }
 
-  function setOn(v, quiet) { on = !!v; if (!quiet) store(on); if (on) { sig = ''; last = 0; } }
+  function setOn(v, quiet, by) { on = !!v; if (!quiet) store(on); if (SW && by === 'person') SW.set('gizmo.sik', on, { by }); if (on) { sig = ''; last = 0; } }
   window.MindSpaceSik = { on: () => setOn(true), off: () => setOn(false), toggle: () => setOn(!on), isOn: () => on, layout, lineage, stats: () => ({ on, blend, placed: cur.size }) };
   if (window.MindSpaceHooks) window.MindSpaceHooks.add('sik', { place, back, order: 5 });
   addEventListener('keydown', e => {
     const tg = e.target, typing = tg && (tg.tagName === 'TEXTAREA' || tg.tagName === 'INPUT' || tg.isContentEditable);
     if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.key === 'd' || e.key === 'D') setOn(!on);
+    if (e.key === 'd' || e.key === 'D') setOn(!on, false, 'person');
   });
   let saved = null; try { saved = localStorage.getItem('mindspace-sik'); } catch (e) { /* none */ }
-  if (saved === '1' || /[?&#]2d\b/i.test(location.search + location.hash)) setOn(true, true);
+  if (saved === '1' || (SW && SW.isOn('gizmo.sik')) || /[?&#]2d\b/i.test(location.search + location.hash)) setOn(true, true);
+  if (SW) SW.on(id => { if (id !== 'gizmo.sik' && id !== '*') return; const v = SW.isOn('gizmo.sik'); if (v !== on) setOn(v, false, 'sync'); });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

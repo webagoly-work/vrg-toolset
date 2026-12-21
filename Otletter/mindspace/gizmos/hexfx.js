@@ -39,7 +39,9 @@
   }
   let sayT;
   function say(s) { const el = document.getElementById('allapot'); if (!el) return; el.textContent = s; clearTimeout(sayT); sayT = setTimeout(() => { if (el.textContent === s) el.textContent = ''; }, 3500); }
-  function setOn(v, quiet) { on = !!v; store('mindspace-hex', on ? '1' : '0'); apply(); if (!quiet) say(on ? 'Öltöny Hex: be — H kikapcsolja, Shift+H arcot vált' : 'Öltöny Hex: ki'); }
+  // the shared switch set (gizmos/hooks.js), when the page has one: the switchboard and H are then the same switch
+  const SW = window.MindSpace && window.MindSpace.switches;
+  function setOn(v, quiet, by) { on = !!v; store('mindspace-hex', on ? '1' : '0'); if (SW && by === 'person') SW.set('gizmo.hex', on, { by }); apply(); if (!quiet) say(on ? 'Öltöny Hex: be — H kikapcsolja, Shift+H arcot vált' : 'Öltöny Hex: ki'); }
   function setFace(f, quiet) {
     face = FACES.includes(f) ? f : 'suit'; C = K.VARIANTS[face]; store('mindspace-hex-face', face);
     if (on) apply(); if (!quiet) say('Öltöny Hex: ' + NAMES[face]);
@@ -125,12 +127,23 @@
   addEventListener('keydown', e => {
     const tg = e.target, typing = tg && (tg.tagName === 'TEXTAREA' || tg.tagName === 'INPUT' || tg.isContentEditable);
     if (typing || e.ctrlKey || e.altKey || e.metaKey || (e.key !== 'h' && e.key !== 'H')) return;
-    if (e.shiftKey) { if (!on) setOn(true, true); setFace(FACES[(FACES.indexOf(face) + 1) % FACES.length]); } else setOn(!on);
+    if (e.shiftKey) { if (!on) setOn(true, true, 'person'); setFace(FACES[(FACES.indexOf(face) + 1) % FACES.length]); } else setOn(!on, false, 'person');
   });
   setFace(read('mindspace-hex-face') || 'suit', true);
-  if (read('mindspace-hex') === '1' || /[?&#]hex\b/.test(location.search + location.hash)) setOn(true, true);
+  if (read('mindspace-hex') === '1' || (SW && SW.isOn('gizmo.hex')) || /[?&#]hex\b/.test(location.search + location.hash)) setOn(true, true);
+  if (SW) SW.on(id => { if (id !== 'gizmo.hex' && id !== '*') return; const v = SW.isOn('gizmo.hex'); if (v !== on) setOn(v, false, 'sync'); });
 
-  window.MindSpaceHooks.add('hex', { back, frame, event, hides, tint, order: 0 });
+  // files.hexNodes: while Öltöny Hex is on, a file idea (o.fajl, gizmos/fajlok.js) is drawn as its category's Hex body
+  const HB = window.MindSpaceHexBodies, TYPES = window.MindSpaceFiletypes;
+  const body = (o, T, r, t, g) => {
+    if (!on || !HB || !o || !o.fajl || !(SW && SW.isOn('files.hexNodes'))) return false;
+    const cat = o.fajl.kat || (TYPES ? TYPES.classify(o.fajl.nev || '').category : 'unknown');
+    const pal = TYPES && TYPES.category(cat), tint = pal && pal.pal ? K.mute(pal.pal[0], C, .35)[0] : C.sheen;
+    HB.draw(cat, g, r * .95, t, C, { tint, e: T && T.energia });
+    return true;
+  };
+
+  window.MindSpaceHooks.add('hex', { back, frame, event, hides, tint, body, order: 0 });
   window.MindSpaceHex = {
     on: () => setOn(true), off: () => setOn(false), toggle: () => setOn(!on), face: f => (f ? setFace(f) : face),
     faces: FACES.slice(), isOn: () => on, colours: () => Object.assign({}, C),

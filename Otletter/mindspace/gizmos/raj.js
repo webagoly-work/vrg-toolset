@@ -398,30 +398,39 @@
   // ------------------------------------------------------------------ switching it on, by hand only
   let sayT;
   function say(s) { const el = document.getElementById('allapot'); if (!el) return; el.textContent = s; clearTimeout(sayT); sayT = setTimeout(() => { if (el.textContent === s) el.textContent = ''; }, 3500); }
-  function store() { try { localStorage.setItem('mindspace-raj', on ? '1' : '0'); } catch (e) { /* no storage: the choice lasts this visit */ } }
-  function setOn(v, quiet) {
+  // the shared switch set (gizmos/hooks.js), when the page has one: the switchboard and R are then the same switch
+  const SW = window.MindSpace && window.MindSpace.switches;
+  // by: 'person' (a key, the switchboard) is remembered; 'code' (the console API) lasts this visit; 'sync' follows the switchboard
+  function store(by) {
+    try { localStorage.setItem('mindspace-raj', on ? '1' : '0'); } catch (e) { /* no storage: the choice lasts this visit */ }
+    if (SW && by === 'person') SW.set('gizmo.raj', on, { by });
+  }
+  function setOn(v, quiet, by) {
     on = !!v; last = 0;
     if (!on) { flocks.clear(); strays.length = 0; total = 0; }
-    store(); if (!quiet) say(on ? 'Raj: be — R kikapcsolja, Shift+R viselkedést vált' : 'Raj: ki');
+    store(by || 'code'); if (!quiet) say(on ? 'Raj: be — R kikapcsolja, Shift+R viselkedést vált' : 'Raj: ki');
   }
   function cycle() {
     const i = lock ? MODES.indexOf(lock) : -1;
     lock = i + 1 < MODES.length ? MODES[i + 1] : null;
-    if (!on) setOn(true, true);
+    if (!on) setOn(true, true, 'person');
     say(lock ? 'Raj: ' + NAMES[lock] + ' (rögzítve)' : 'Raj: szabad viselkedés');
   }
   addEventListener('keydown', e => {
     const tg = e.target, typing = tg && (tg.tagName === 'TEXTAREA' || tg.tagName === 'INPUT' || tg.isContentEditable);
     if (typing || e.ctrlKey || e.altKey || e.metaKey || (e.key !== 'r' && e.key !== 'R')) return;
-    if (e.shiftKey) cycle(); else setOn(!on);
+    if (e.shiftKey) cycle(); else setOn(!on, false, 'person');
   });
   let want = false;
   try { want = localStorage.getItem('mindspace-raj') === '1'; } catch (e) { /* ignore */ }
-  if (/[?&#]raj\b/.test(location.search + location.hash)) want = true;
+  if (SW && SW.isOn('gizmo.raj')) want = true;
+  if (/[?&#]raj\b/.test(location.search + location.hash)) want = true;   // typing the address is a person's act
   if (want) setOn(true, true);
+  if (SW) SW.on(id => { if (id !== 'gizmo.raj' && id !== '*') return; const v = SW.isOn('gizmo.raj'); if (v !== on) setOn(v, false, 'sync'); });
 
-  if (window.MindSpaceHooks) window.MindSpaceHooks.add('raj', { frame, event, order: 10 });   // the bus (gizmos/hooks.js), when loaded
-  else window.MindSpaceHook = { frame, event };
+  const H = window.MindSpaceHook;   // the bus (gizmos/hooks.js), when loaded
+  if (window.MindSpaceHooks) window.MindSpaceHooks.add('raj', { frame, event, order: 10 });
+  else if (H && H.add) { H.add('frame', frame); H.add('event', event); } else window.MindSpaceHook = { frame, event };
   window.MindSpaceRaj = {
     on: () => setOn(true), off: () => setOn(false), toggle: () => setOn(!on),
     lock(m) { lock = m && MODES.includes(m) ? m : null; return lock; },

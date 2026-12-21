@@ -16,34 +16,36 @@
   // status: built = works today; planned = the switch exists, the function is still to be written
   const FEATURES = [
     { id: 'theme', layer: 'frontend', kind: 'choice', default: 'original', choices: ['original', 'oltony-hex'], status: 'built',
-      hu: 'Téma', about: 'The look. Original = the source page. Öltöny Hex = our own (themes/oltony-hex; in the page: H). Another theme is a choice a person makes.' },
-    { id: 'gizmo.hex', layer: 'frontend', status: 'built', key: 'H',
-      hu: 'Öltöny Hex a térben', about: 'gizmos/hexfx.js: the suit wash, hex field and scan, traces, cells, lock and callouts, the chrome; Shift+H = suit / graphite / crt.' },
-    { id: 'gizmo.sik', layer: 'frontend', status: 'built', key: 'D',
-      hu: '2D nézet', about: 'gizmos/sik.js: the space as a plane; time left → right, lineage top → bottom; a selected idea moves to the middle with its ancestors above, descendants below, context beside.' },
-    { id: 'gizmo.raj', layer: 'frontend', status: 'built', key: 'R',
-      hu: 'Raj', about: 'gizmos/raj.js: the swarm around bodies and threads, eight behaviours; wears the suit while Öltöny Hex is on.' },
-    { id: 'switchboard', layer: 'frontend', kind: 'gesture', status: 'planned',
-      hu: 'Kapcsolótábla', about: 'The panel of these switches. Opens only on a deliberate gesture (Alt+Shift+M); nothing on screen points to it.' },
+      hu: 'Téma', leiras: "A kinézet. Original: a forrásoldal maga. Öltöny Hex: a saját témánk (a térben: H). Más téma csak a te döntéseddel.", about: 'The look. Original = the source page. Öltöny Hex = our own (themes/oltony-hex; in the page: H). Another theme is a choice a person makes.' },
+    { id: 'switchboard', layer: 'frontend', kind: 'gesture', status: 'built',
+      hu: 'Kapcsolótábla', leiras: "Ez a tábla. Csak szándékos mozdulatra nyílik: Alt+Shift+M.", about: 'The panel of these switches. Opens only on a deliberate gesture (Alt+Shift+M); nothing on screen points to it.' },
 
     { id: 'files.classify', layer: 'backend', default: true, status: 'built', expression: 'files.nodes',
-      hu: 'Fájltípus felismerése', about: 'A file name → its category, body and palette (nodes/filetypes.js, 821 extensions).' },
+      hu: 'Fájltípus felismerése', leiras: "A fájl nevéből a típusa, teste és színei (821 kiterjesztés).", about: 'A file name → its category, body and palette (nodes/filetypes.js, 821 extensions).' },
     { id: 'files.nodes', layer: 'frontend', status: 'built', needs: ['files.classify'],
-      hu: 'Fájlok saját testtel', about: 'A file floats as its type\'s body (nodes/bodies-filetype.js, 31 designs).' },
+      hu: 'Fájlok saját testtel', leiras: "A fájl a saját típusának testeként lebeg (31 forma).", about: 'A file floats as its type\'s body (nodes/bodies-filetype.js, 31 designs).' },
     { id: 'files.hexNodes', layer: 'frontend', status: 'built', needs: ['files.classify'],
-      hu: 'Fájlok Hex testtel', about: 'In the Öltöny Hex view a file is its category\'s line instrument (themes/oltony-hex/bodies-hex.js, 32 designs).' },
-    { id: 'files.tag', layer: 'frontend', status: 'planned', needs: ['files.classify'],
-      hu: 'Kiterjesztés a címkén', about: 'The hover label adds ".pdf · dokumentum".' },
+      hu: 'Fájlok Hex testtel', leiras: "Az Öltöny Hex nézetben a fájl a típusa vonalas műszere (32 forma).", about: 'In the Öltöny Hex view a file is its category\'s line instrument (themes/oltony-hex/bodies-hex.js, 32 designs).' },
+    { id: 'files.tag', layer: 'frontend', status: 'built', needs: ['files.classify'],
+      hu: 'Kiterjesztés a címkén', leiras: "A címkén a kiterjesztés is: „.pdf · dokumentum”.", about: 'The hover label adds ".pdf · dokumentum".' },
 
-    { id: 'files.import', layer: 'backend', default: true, status: 'planned', expression: 'files.dropzone',
-      hu: 'Fájlok behozása', about: 'Read dropped or picked files into the store: text kept, binaries as a reference with size and hash.' },
-    { id: 'files.dropzone', layer: 'frontend', status: 'planned', needs: ['files.import'],
-      hu: 'Ejtőzóna', about: 'Dropping files on the space brings them in, each born as its type\'s body.' },
+    { id: 'files.import', layer: 'backend', default: true, status: 'built', expression: 'files.dropzone',
+      hu: 'Fájlok behozása', leiras: "A szöveges fájl tartalma az ötletbe kerül; a többiből csak név, méret és ujjlenyomat.", about: 'Read dropped or picked files into the store: text kept, binaries as a reference with size and hash.' },
+    { id: 'files.dropzone', layer: 'frontend', status: 'built', needs: ['files.import'],
+      hu: 'Ejtőzóna', leiras: "A térre ejtett fájlok bejönnek, mindegyik a saját testével.", about: 'Dropping files on the space brings them in, each born as its type\'s body.' },
 
-    { id: 'files.export', layer: 'backend', default: true, status: 'planned', expression: 'files.exportMenu',
-      hu: 'Kivitel', about: 'Write the space out: store JSON, capsule, MindMap, Markdown, CSV, OPML, a picture of the space.' },
-    { id: 'files.exportMenu', layer: 'frontend', status: 'planned', needs: ['files.export'],
-      hu: 'Kivitel menü', about: 'A menu that offers the export formats.' },
+    { id: 'files.export', layer: 'backend', default: true, status: 'built', expression: 'files.exportMenu',
+      hu: 'Kivitel', leiras: "A tér kiírása: MindSpace, Időkapszula, Ötlettár, MindMap, Markdown, CSV, OPML.", about: 'Write the space out: store JSON, capsule, MindMap, Markdown, CSV, OPML, a picture of the space.' },
+    { id: 'files.exportMenu', layer: 'frontend', status: 'built', needs: ['files.export'],
+      hu: 'Kivitel menü', leiras: "Kivitel gomb a fejlécben: minden formátum és egy kép a térről.", about: 'A Kivitel button in the header: the export formats and a picture of the space (PNG).' },
+
+    // add-ons with no backend of their own: a frontend switch alone (gizmos/)
+    { id: 'gizmo.hex', layer: 'frontend', status: 'built',
+      hu: 'Öltöny Hex a térben', leiras: "Fekete öltöny, hatszögmező, nyomvonalak, célkereszt. H kapcsolja, Shift+H arcot vált.", about: 'gizmos/hexfx.js: the suit wash, hex field and scan, traces, cells, lock and callouts, the chrome. H toggles it, Shift+H = suit / graphite / crt.' },
+    { id: 'gizmo.sik', layer: 'frontend', status: 'built',
+      hu: '2D nézet', leiras: "Sík: balról jobbra az idő, fentről le az előzmény → következmény. D kapcsolja.", about: 'gizmos/sik.js: the space as a plane; time left → right, lineage top → bottom; a selected idea moves to the middle with its ancestors above, descendants below, context beside. D toggles it.' },
+    { id: 'gizmo.raj', layer: 'frontend', status: 'built',
+      hu: 'Raj', leiras: "Ezüstös porfelhők a testek és fonalak körül. R kapcsolja, Shift+R viselkedést vált.", about: 'Silvery dust flocks around the bodies and threads (gizmos/raj.js). R toggles it, Shift+R pins a behaviour.' },
   ];
 
   const BY_ID = new Map(FEATURES.map(f => [f.id, f]));
