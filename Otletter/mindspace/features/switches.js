@@ -16,26 +16,30 @@
   // status: built = works today; planned = the switch exists, the function is still to be written
   const FEATURES = [
     { id: 'theme', layer: 'frontend', kind: 'choice', default: 'original', choices: ['original'], status: 'built',
-      hu: 'Téma', about: 'The look. Original = the source page. Another theme is a choice a person makes.' },
-    { id: 'switchboard', layer: 'frontend', kind: 'gesture', status: 'planned',
-      hu: 'Kapcsolótábla', about: 'The panel of these switches. Opens only on a deliberate gesture (Alt+Shift+M); nothing on screen points to it.' },
+      hu: 'Téma', leiras: "A kinézet. Original: a forrásoldal maga. Más téma csak a te döntéseddel.", about: 'The look. Original = the source page. Another theme is a choice a person makes.' },
+    { id: 'switchboard', layer: 'frontend', kind: 'gesture', status: 'built',
+      hu: 'Kapcsolótábla', leiras: "Ez a tábla. Csak szándékos mozdulatra nyílik: Alt+Shift+M.", about: 'The panel of these switches. Opens only on a deliberate gesture (Alt+Shift+M); nothing on screen points to it.' },
 
     { id: 'files.classify', layer: 'backend', default: true, status: 'built', expression: 'files.nodes',
-      hu: 'Fájltípus felismerése', about: 'A file name → its category, body and palette (nodes/filetypes.js, 821 extensions).' },
+      hu: 'Fájltípus felismerése', leiras: "A fájl nevéből a típusa, teste és színei (821 kiterjesztés).", about: 'A file name → its category, body and palette (nodes/filetypes.js, 821 extensions).' },
     { id: 'files.nodes', layer: 'frontend', status: 'built', needs: ['files.classify'],
-      hu: 'Fájlok saját testtel', about: 'A file floats as its type\'s body (nodes/bodies-filetype.js, 31 designs).' },
-    { id: 'files.tag', layer: 'frontend', status: 'planned', needs: ['files.classify'],
-      hu: 'Kiterjesztés a címkén', about: 'The hover label adds ".pdf · dokumentum".' },
+      hu: 'Fájlok saját testtel', leiras: "A fájl a saját típusának testeként lebeg (31 forma).", about: 'A file floats as its type\'s body (nodes/bodies-filetype.js, 31 designs).' },
+    { id: 'files.tag', layer: 'frontend', status: 'built', needs: ['files.classify'],
+      hu: 'Kiterjesztés a címkén', leiras: "A címkén a kiterjesztés is: „.pdf · dokumentum”.", about: 'The hover label adds ".pdf · dokumentum".' },
 
-    { id: 'files.import', layer: 'backend', default: true, status: 'planned', expression: 'files.dropzone',
-      hu: 'Fájlok behozása', about: 'Read dropped or picked files into the store: text kept, binaries as a reference with size and hash.' },
-    { id: 'files.dropzone', layer: 'frontend', status: 'planned', needs: ['files.import'],
-      hu: 'Ejtőzóna', about: 'Dropping files on the space brings them in, each born as its type\'s body.' },
+    { id: 'files.import', layer: 'backend', default: true, status: 'built', expression: 'files.dropzone',
+      hu: 'Fájlok behozása', leiras: "A szöveges fájl tartalma az ötletbe kerül; a többiből csak név, méret és ujjlenyomat.", about: 'Read dropped or picked files into the store: text kept, binaries as a reference with size and hash.' },
+    { id: 'files.dropzone', layer: 'frontend', status: 'built', needs: ['files.import'],
+      hu: 'Ejtőzóna', leiras: "A térre ejtett fájlok bejönnek, mindegyik a saját testével.", about: 'Dropping files on the space brings them in, each born as its type\'s body.' },
 
-    { id: 'files.export', layer: 'backend', default: true, status: 'planned', expression: 'files.exportMenu',
-      hu: 'Kivitel', about: 'Write the space out: store JSON, capsule, MindMap, Markdown, CSV, OPML, a picture of the space.' },
-    { id: 'files.exportMenu', layer: 'frontend', status: 'planned', needs: ['files.export'],
-      hu: 'Kivitel menü', about: 'A menu that offers the export formats.' },
+    { id: 'files.export', layer: 'backend', default: true, status: 'built', expression: 'files.exportMenu',
+      hu: 'Kivitel', leiras: "A tér kiírása: MindSpace, Időkapszula, Ötlettár, MindMap, Markdown, CSV, OPML.", about: 'Write the space out: store JSON, capsule, MindMap, Markdown, CSV, OPML, a picture of the space.' },
+    { id: 'files.exportMenu', layer: 'frontend', status: 'built', needs: ['files.export'],
+      hu: 'Kivitel menü', leiras: "Kivitel gomb a fejlécben: minden formátum és egy kép a térről.", about: 'A Kivitel button in the header: the export formats and a picture of the space (PNG).' },
+
+    // add-ons with no backend of their own: a frontend switch alone (gizmos/)
+    { id: 'gizmo.raj', layer: 'frontend', status: 'built',
+      hu: 'Raj', leiras: "Ezüstös porfelhők a testek és fonalak körül. R kapcsolja, Shift+R viselkedést vált.", about: 'Silvery dust flocks around the bodies and threads (gizmos/raj.js). R toggles it, Shift+R pins a behaviour.' },
   ];
 
   const BY_ID = new Map(FEATURES.map(f => [f.id, f]));

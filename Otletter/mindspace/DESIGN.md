@@ -54,10 +54,15 @@ Today's switches:
 
 | Backend | Status | Its frontend expression | Status |
 |---|---|---|---|
-| `files.classify`: a file name gives its category, body and palette | built | `files.nodes`: files float as their type's body | built (bodies), not yet wired into a page |
-| | | `files.tag`: the hover label adds `.pdf · dokumentum` | planned |
-| `files.import`: bring files into the store | planned | `files.dropzone`: drop files onto the space | planned |
-| `files.export`: write the space out in many formats | planned | `files.exportMenu` | planned |
+| `files.classify`: a file name gives its category, body and palette | built | `files.nodes`: files float as their type's body | built |
+| | | `files.tag`: the hover label adds `.pdf · dokumentum` | built |
+| `files.import`: bring files into the store | built | `files.dropzone`: drop files onto the space | built |
+| `files.export`: write the space out in seven formats | built | `files.exportMenu`: a *Kivitel* header button, the formats and a PNG of the space | built |
+| (none: an add-on of the look alone) | | `gizmo.raj`: the Raj, dust flocks round the bodies and threads | built |
+
+The switchboard (*Kapcsolótábla*) lists them all in Hungarian, the frontend under *Látvány* and the backend under
+*Háttér*. A frontend row is greyed out while the backend it needs is off. *Vissza az eredetihez* (back to the Original)
+turns every frontend change off and every backend back to its default; it never deletes an idea or a file record.
 
 The Ötlettér feature wave (HARNESS F1–F5: generative engine, living bodies, camera gestures, voice, inlets) enters MindSpace
 under the same rule. Each feature is a backend switch plus a frontend expression that starts off.
@@ -195,6 +200,14 @@ These are as the source draws them. The specimen page repeats each one with the 
 - **Toggle:** a header button carrying a 34×20 track. Its knob is `dim` when off, and the accent with a glow when on,
   following the source's pressed button (*Hangtér: be/ki*). It is the switchboard's control.
 - **Extension tag:** a mono 11 px label in `faint` inside a hairline pill, radius 10.
+- **Switchboard:** the star map's panel recipe mirrored to the right edge (glass, blur 16, radius 22). It has a Syne
+  title, one `dim` sentence, small uppercase `dim` group heads, and one row per switch: the toggle track, a 600
+  name and a `dim` line. Its foot holds the gesture in `faint` and the reset as a card button. Esc or the gesture closes it.
+- **Drop overlay:** shown only while files are dragged over the space. A dashed 1.5 px accent ring sits inset from the
+  edges with a faint inner glow, around a glass card holding one Syne line (*Engedd el a térben*) and one sentence.
+  This is the empty-state recipe.
+- **Export dialog:** the Időkapszula modal as it is (scrim, opaque card, radius 22). The formats are card buttons; the
+  picture of the space is the one main (gradient) action.
 
 ## 13. Grey areas and how MindSpace decides them
 
@@ -287,21 +300,31 @@ without a non-finite coordinate.
 ```
 themes/<id>/theme.json   tokens (o / d), the only place a theme's values live → tools/build-theme.js → theme.css
 features/switches.js     the Original rule: which frontend expressions a person has turned on, which backends run
+features/files-core.js   backend: import (text read, binaries as references with SHA-256) and the seven export formats (no DOM)
 nodes/filetypes.js       backend: name → category → body + palette (no DOM)
 nodes/bodies-filetype.js frontend: the bodies, registered into OtletterApp.bodies as family 'filetype'
+gizmos/hook.js           the hook bus (frame, event, body) and the one switch set the add-ons share (MindSpace.switches)
+gizmos/app-shim.js       a seat for the Tér's draw kit and body plugins inside the Original page
+gizmos/fajlok.js         frontend: files.nodes, files.tag, files.dropzone, files.exportMenu and the switchboard
+gizmos/raj.js            frontend: the Raj (dust flocks)
 app/ (the Tér)           the renderer, registries, inputs, engines, sync: shared with Ötlettér (HARNESS.md)
-mindspace.html           the Original page itself: the source, renamed, its own storage keys
+mindspace.html           the Original page itself: the source, renamed, its own storage keys, a few invisible hooks
 ```
+
+The page changes the source only by guarded calls that do nothing without an add-on. A frame hook runs after the
+bodies; an event hook runs on born, touched, chosen, closed, deleted and fused; a body hook lets an add-on draw a body
+in place of the source's. A read-only bridge (`window.MindSpacePage`) exposes the ideas and the page's own functions,
+because the source keeps its state inside one block. A test holds this: every changed line of the page carries the
+name, a hook or the file field.
 
 A **new theme** is a folder under `themes/` with its own `theme.json` (`format: mindspace-theme`, `version: 1`). It is
 chosen with the `theme` switch, and only by a person. A **new family of bodies** registers under its own family name, and
 the Tér's chooser draws it for any idea whose `body.form` names it. A **new backend function** adds one backend switch
 and one frontend switch to `switches.js`, and `audit()` refuses it until both exist.
 
-## 17. Next: the file panel
+## 17. The file panel
 
-The backend direction is a visual panel that brings in and writes out many kinds of files and expresses each one
-automatically. The pieces, each behind its switches:
+The panel brings in and writes out many kinds of files and expresses each one automatically. Built 2026-12-21. The pieces, each behind its switches:
 
 - **Import** (`files.import`): a dropped or picked file gets `classify()` → category, then `bodyOf()` → its body record.
   Text formats (text, markup, data, code, script, diagram, message, calendar, the MindMap and capsule formats) are read
@@ -311,3 +334,18 @@ automatically. The pieces, each behind its switches:
   map, Markdown, CSV, OPML, and a still picture of the space (PNG and SVG).
 - **Frontend:** `files.dropzone`, `files.exportMenu` and `files.tag` all start off. With them off, the page looks and
   works exactly like the source.
+
+As built:
+
+- A file idea keeps a `fajl` record: name, extension, category, size, MIME type, SHA-256, modified time, and whether
+  its text was read and whether it was cut. It is saved in local storage and in the shared space.
+- A file idea's text body comes from its text, as with every idea, so it looks like any other idea while
+  `files.nodes` is off. Its colours are its type's palette.
+- Limits: 200 files a drop, text read up to 2 MB and kept up to 1200 characters (the capsule's limit), hashed up to 64 MB.
+- A MindSpace export or an Időkapszula JSON that is dropped or picked brings its ideas back, skipping ids that are
+  already in the space.
+- Scripts reach the backend without the frontend through `window.MindSpaceFajlok`: `bringIn(files)`,
+  `exportNow(format)` and `picture()`.
+
+Still open: a picked-file button (only the drop exists), keeping a local file handle for re-reading, an SVG picture of
+the space, export of the file bodies' look into the specimen, and a second theme to choose.

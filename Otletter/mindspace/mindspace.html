@@ -352,7 +352,8 @@ function keret(now){
     if(v.sz<1)korong(p.x,p.y,r*5*(1-v.sz)+30,'#ffffff',(1-v.sz)*.7);
     korong(p.x,p.y,r*(kiem?2.8:2.1),T.szin2,kiem?.4:.2);
     g.setTransform(DPR,0,0,DPR,p.x*DPR,p.y*DPR);if(T.mozgas==='forog')g.rotate(Math.sin(tt*.3)*.3);
-    try{(RAJZ[T.forma]||RAJZ.csillag)(r,T.szin,T.szin2,tt,T.energia,geo(o,T))}catch(err){}
+    let kesz=false;if(window.MindSpaceHook&&window.MindSpaceHook.body)try{kesz=window.MindSpaceHook.body(o,T,r,tt,g,A)}catch(err){}
+    if(!kesz)try{(RAJZ[T.forma]||RAJZ.csillag)(r,T.szin,T.szin2,tt,T.energia,geo(o,T))}catch(err){}
     g.setTransform(DPR,0,0,DPR,0,0);SO();LI();g.globalAlpha=1;
     if(o.magok&&o.magok.length)rajzMagok(o,p,r,T,tt);
     if(o===fuzioForras){SO();g.strokeStyle='rgba(255,210,122,.85)';g.lineWidth=2;g.setLineDash([2,5]);g.beginPath();g.arc(p.x,p.y,r*2,-t*1.5,-t*1.5+6.283);g.stroke();g.setLineDash([]);LI()}
@@ -540,7 +541,7 @@ Csak JSON-t adj vissza ezekkel a kulcsokkal: {"forma":"...","mozgas":"...","szin
 
 /* ---------- tárolás ---------- */
 function mentHelyi(){try{localStorage.setItem('mindspace',JSON.stringify(otletek))}catch{}}
-async function ment(o){try{if(db)await db.doc('otletek/'+o.id).set({szoveg:o.szoveg,test:o.test,hely:o.hely,ido:o.ido,szulok:o.szulok||[],magok:o.magok||[]});else mentHelyi()}catch{jelez('A mentés nem ment át — próbáld újra.')}}
+async function ment(o){try{if(db)await db.doc('otletek/'+o.id).set(Object.assign({szoveg:o.szoveg,test:o.test,hely:o.hely,ido:o.ido,szulok:o.szulok||[],magok:o.magok||[]},o.fajl?{fajl:o.fajl}:{}));else mentHelyi()}catch{jelez('A mentés nem ment át — próbáld újra.')}}
 function frissitSzam(){const n=otletek.length;$('szam').textContent=n?n+' ötlet lebeg a térben':'a tér még csendes';$('ures').style.opacity=n?0:1;listaRajz()}
 let jt;function jelez(s){$('allapot').textContent=s;clearTimeout(jt);if(s)jt=setTimeout(()=>$('allapot').textContent='',5000)}
 
@@ -566,13 +567,25 @@ frissitSzam();
     const regi=new Map(otletek.map(o=>[o.id,o]));
     otletek=snap.docs.map(s=>{const v=s.data(),id=s.id,r=regi.get(id);
       if(!r&&!helyi&&snap.docs.length)szuletes[id]=performance.now();
-      return{id,szoveg:String(v.szoveg||''),test:tisztTest(v.test),magok:tisztMagok(v.magok),hely:v.hely&&isFinite(v.hely.x)?{x:+v.hely.x,y:+v.hely.y,z:+v.hely.z}:hely(hash(id)),ido:v.ido||0,szulok:Array.isArray(v.szulok)?v.szulok.filter(x=>typeof x==='string').slice(0,2):[]}});
+      return{id,szoveg:String(v.szoveg||''),test:tisztTest(v.test),magok:tisztMagok(v.magok),hely:v.hely&&isFinite(v.hely.x)?{x:+v.hely.x,y:+v.hely.y,z:+v.hely.z}:hely(hash(id)),ido:v.ido||0,szulok:Array.isArray(v.szulok)?v.szulok.filter(x=>typeof x==='string').slice(0,2):[],...(v.fajl&&typeof v.fajl==='object'?{fajl:v.fajl}:{})}});
     helyi=false;if(kijelolt){kijelolt=otletek.find(o=>o.id===kijelolt.id)||null;kijelolt?kitolt():bezar()}frissitSzam();
   },()=>{clearTimeout(tm);jelez('A közös tér most nem érhető el; helyben mentek.');db=null});
 })();
+/* MindSpace: a read-only bridge for the add-ons (gizmos/); it changes nothing on its own */
+window.MindSpacePage={get otletek(){return otletek},get hover(){return hover},szuletes,frissitSzam,csendul,ment,jelez,helyiTest,hely,hash,tisztTest};
 }
 </script>
+<!-- MindSpace layers (README): each one is off until a person switches it on; with all of them off this is the source page -->
+<script src="features/switches.js"></script>
+<script src="gizmos/hook.js"></script>
+<script src="nodes/filetypes.js"></script>
+<script src="features/files-core.js"></script>
+<script src="../core/otlettar-core.js"></script>
+<script src="gizmos/app-shim.js"></script>
+<script src="../app/js/draw-kit.js"></script>
+<script src="nodes/bodies-filetype.js"></script>
 <script src="gizmos/raj.js"></script>
+<script src="gizmos/fajlok.js"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
