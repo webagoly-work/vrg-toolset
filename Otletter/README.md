@@ -9,7 +9,8 @@ outside `Otletter/`, and its home is moving to the tech-service repo (HARNESS §
 | Folder | What it is |
 |---|---|
 | `app/` | **The Tér** (P2 core): the prototype's look and offline features on the store. Open it with `node Otletter/app/serve.js` → http://127.0.0.1:8127/app/. Five registries (bodies, inputs, engines, sync, providers) with a stub per feature devline. |
-| `legacy/otletter.html` | The Ötlettér prototype as it arrived (P0). Not changed; the core reads its body code in a test. |
+| `legacy/otletter.html` | The Ötlettér prototype as it arrived (P0): the original source creation. Not changed; the core reads its body code in a test. |
+| `mindspace/mindspace.html` | **MindSpace**: our own one-page copy of the prototype, the workline we change (named apart from the original on the Founder's word, 2026-12-21). It differs from the original only in its name and its browser storage keys (`mindspace`, `mindspace-hang`), so the two never share or overwrite each other's ideas. Capsules keep the original format (`tipus: 'otletter'`), so either page opens the other's. Serve it (`node Otletter/app/serve.js` → http://127.0.0.1:8127/mindspace/mindspace.html); from `file://` nothing is saved. |
 | `timeline/` | The VRG idea timeline, copied from `notes/idea-timeline` and brought up to 2026-12-19: `data.js` (the rows), `build.js` (the MindMap layout), `heights.json` (measured bubble heights), `out/VRG_idea_timeline.mindmap.json` (open it in the VRG MindMap). |
 | `core/otlettar-core.js` | The store (Ötlettár): format `vrg-otlettar` v1. Pure JS, no DOM; a page gets `window.Otlettar`, Node gets `require()`. |
 | `core/test/` | `node --test "Otletter/core/test/*.test.js"`: 20 tests. Without `timeline/` (in tech-service) the three that compare with the real VRG timeline skip, and the rest run on the neutral fixture `core/test/fixtures/garden-timeline.js`. |
