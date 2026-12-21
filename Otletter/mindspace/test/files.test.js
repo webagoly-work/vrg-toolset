@@ -67,3 +67,23 @@ test('a reader refuses what it does not know', () => {
   assert.strictEqual(FILES.ideasIn('nem json'), null);
   assert.throws(() => FILES.exportAs('docx', []), /no export format/);
 });
+
+test('the vector picture keeps the frame: one group per body, the threads between known bodies, names escaped', () => {
+  const scene = { W: 800, H: 500, t: 2,
+    bodies: [{ id: 'a', x: 200, y: 200, z: 1000, r: 60, szin: '#7cf5d4', szin2: '#5b3cff', nev: 'Első <ötlet> & "más"' },
+      { id: 'b', x: 600, y: 300, z: 2400, r: 40, szin: '#ff7ab6', szin2: '#7b2cff', nev: 'kép', ext: 'jpg', forma: 'ft-prizma' },
+      { id: 'messze', x: 400, y: 100, z: 60, r: 30, szin: '#ffffff', nev: 'a kamera mögött' }],
+    threads: [{ a: 'a', b: 'b', seed: .3, n: 2 }, { a: 'a', b: 'nincs', seed: .1, n: 1 }] };
+  const svg = FILES.sceneSVG(scene, { now: Date.UTC(2026, 11, 21, 20, 0) });
+  assert.match(svg, /^<\?xml[^>]+>\n<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 800 500"/);
+  assert.match(svg, /<title>MindSpace · 2026-12-21 20:00<\/title>/);
+  const groups = svg.match(/<g id="(a|b|messze)"/g) || [];
+  assert.deepStrictEqual(groups.map(g => g.slice(7, -1)), ['a', 'b'], 'a body in front of the camera is faded out, as on the canvas');
+  assert.ok(svg.includes('<title>Első &lt;ötlet&gt; &amp; &quot;más&quot;</title>'));
+  assert.ok(svg.includes('<title>kép · .jpg</title>') && svg.includes('data-forma="ft-prizma"'));
+  assert.strictEqual((svg.match(/<path /g) || []).length, 1, 'a thread to an unknown body is skipped');
+  const far = svg.match(/<g id="b"[^>]*opacity="([\d.]+)"/)[1];
+  assert.ok(+far < .6, 'depth fog dims the far body: ' + far);
+  assert.doesNotMatch(svg, /NaN|undefined/);
+  assert.strictEqual(FILES.sceneSVG(scene, { now: 0 }), FILES.sceneSVG(scene, { now: 0 }), 'the same moment draws the same picture');
+});

@@ -67,6 +67,10 @@
   });
 
   // ---------------------------------------------------------------- files.tag: the extension in the hover label
+  // the last frame, for the vector picture (a reference only: nothing is computed until a picture is asked for)
+  let lastFrame = null;
+  H.add('frame', c => { lastFrame = c; });
+
   H.add('frame', () => {
     const c = $('cimke'); if (!c) return;
     const hv = page('hover'), tag = c.querySelector('.ms-tag');
@@ -109,6 +113,18 @@
   function download(name, blob) {
     const a = document.createElement('a'), u = URL.createObjectURL(blob);
     a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+  }
+  // the same moment as shapes: positions, sizes, fog, colours and thread curves from the last frame
+  function pictureSVG() {
+    const c = lastFrame; if (!c) throw new Error('A tér még nem rajzolt egy képkockát sem.');
+    const bodies = (c.nodes || []).map(v => {
+      const T = v.T || {}, fn = v.o && v.o.fajl && on('files.nodes') ? TYPES.bodyOf(v.o.fajl.nev) : null;
+      return { id: v.o && v.o.id, x: v.p.x, y: v.p.y, z: v.p.z, r: v.r, szin: (fn || T).szin, szin2: (fn || T).szin2,
+        nev: T.nev || (v.o && v.o.szoveg || '').slice(0, 40), forma: (fn || T).forma, ext: v.o && v.o.fajl ? v.o.fajl.ext : '' };
+    });
+    const threads = (c.links || []).map(l => ({ a: l.a && l.a.id, b: l.b && l.b.id, seed: l.seed, n: l.n, sz: l.sz }));
+    const text = FILES.sceneSVG({ W: c.W, H: c.H, t: c.t, bodies, threads }, { title: 'MindSpace' });
+    return new Blob([text], { type: 'image/svg+xml;charset=utf-8' });
   }
   function picture() {
     return new Promise((ok, no) => { const cv = $('ter'); if (!cv) return no(new Error('no canvas')); cv.toBlob(b => (b ? ok(b) : no(new Error('the picture failed'))), 'image/png'); });
@@ -167,7 +183,7 @@
     modal = document.createElement('div'); modal.className = 'ms-modal'; modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true'); modal.setAttribute('aria-labelledby', 'msKCim');
     modal.innerHTML = `<div class="kartya"><button class="ms-x" aria-label="Bezár">×</button><h2 id="msKCim">Kivitel</h2>
       <p>${n ? `${n} ötlet megy ki, a választott formában. A fájlok helyén csak a nevük, méretük és ujjlenyomatuk.` : 'A tér még csendes: nincs mit kivinni.'}</p>
-      <div class="sor"></div><p style="margin-top:14px">A kép a tér mostani pillanatát menti el.</p><div class="sor kep"></div></div>`;
+      <div class="sor"></div><p style="margin-top:14px">A kép a tér mostani pillanatát menti el: a PNG pontosan, ahogy látod; az SVG alakzatokban, szerkeszthetően.</p><div class="sor kep"></div></div>`;
     const row = modal.querySelector('.sor');
     for (const f of FILES.FORMATS) {
       if (f.needs === 'core' && !window.Otlettar) continue;
@@ -178,6 +194,10 @@
     const kb = document.createElement('button'); kb.className = 'fo'; kb.textContent = 'Kép a térről (PNG)';
     kb.onclick = () => picture().then(b => { download('mindspace-' + new Date().toISOString().slice(0, 10) + '.png', b); tell('A kép elkészült.'); }, err => tell(err.message));
     modal.querySelector('.kep').appendChild(kb);
+    const sb = document.createElement('button'); sb.textContent = 'Kép a térről (SVG)';
+    sb.title = 'Vektoros kép: a testek helye, mérete és színe, a fonalak íve; minden test neve a saját címkéjében.';
+    sb.onclick = () => { try { download('mindspace-' + new Date().toISOString().slice(0, 10) + '.svg', pictureSVG()); tell('Az SVG kép elkészült.'); } catch (err) { tell(err.message); } };
+    modal.querySelector('.kep').appendChild(sb);
     modal.addEventListener('click', e => { if (e.target === modal) exportClose(); });
     modal.querySelector('.ms-x').onclick = exportClose;
     document.body.appendChild(modal); (row.querySelector('button:not(:disabled)') || kb).focus();
@@ -231,5 +251,5 @@
   exportButton(); pickerButton();
 
   // the backend as a script API (a person at the console, or another add-on)
-  window.MindSpaceFajlok = { bringIn, exportNow, picture, formats: FILES.FORMATS.map(f => f.id), open: tablaNyit };
+  window.MindSpaceFajlok = { bringIn, exportNow, picture, pictureSVG, formats: FILES.FORMATS.map(f => f.id), open: tablaNyit };
 })();

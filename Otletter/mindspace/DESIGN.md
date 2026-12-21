@@ -58,7 +58,7 @@ Today's switches:
 | | | `files.tag`: the hover label adds `.pdf · dokumentum` | built |
 | `files.import`: bring files into the store | built | `files.dropzone`: drop files onto the space | built |
 | | | `files.picker`: a *Fájlok…* button in the dock, beside *Bedobom* | built |
-| `files.export`: write the space out in seven formats | built | `files.exportMenu`: a *Kivitel* header button, the formats and a PNG of the space | built |
+| `files.export`: write the space out in seven formats | built | `files.exportMenu`: a *Kivitel* header button, the formats and a picture of the space (PNG, SVG) | built |
 | (none: an add-on of the look alone) | | `gizmo.raj`: the Raj, dust flocks round the bodies and threads | built |
 
 The switchboard (*Kapcsolótábla*) lists them all in Hungarian, the frontend under *Látvány* and the backend under
@@ -208,7 +208,7 @@ These are as the source draws them. The specimen page repeats each one with the 
   edges with a faint inner glow, around a glass card holding one Syne line (*Engedd el a térben*) and one sentence.
   This is the empty-state recipe.
 - **Export dialog:** the Időkapszula modal as it is (scrim, opaque card, radius 22). The formats are card buttons; the
-  picture of the space is the one main (gradient) action.
+  PNG picture of the space is the one main (gradient) action, and the SVG picture is a card button beside it.
 - **Pick-files button:** a card button (*Fájlok…*) in the dock, just before *Bedobom*, so the dock keeps a single
   main action. It opens the system file dialog (several files at once) and brings the files in as a drop does.
 
@@ -351,5 +351,11 @@ As built:
 - Scripts reach the backend without the frontend through `window.MindSpaceFajlok`: `bringIn(files)`,
   `exportNow(format)` and `picture()`.
 
-Still open: keeping a local file handle for re-reading, an SVG picture of
-the space, export of the file bodies' look into the specimen, and a second theme to choose.
+- **The SVG picture** is the same moment as shapes, made by `sceneSVG()` in the backend from the last frame. It keeps each
+  body's position, size, depth fog and colours as a deep halo, a bright glow and a lit ball, and each thread's own curve
+  and colour gradient. The stars and the nebula are drawn from a seed with the source's star colours, because the page
+  keeps its star field to itself. As on the canvas, there is no text: each body is a `<g>` with its name in `<title>`
+  and its form in `data-forma`, in the layers `hatter`, `csillagok`, `fonalak` and `testek`, so it opens in a vector
+  editor ready to work on. The PNG remains the exact look.
+
+Still open: keeping a local file handle for re-reading, export of the file bodies' look into the specimen, and a second theme to choose.
