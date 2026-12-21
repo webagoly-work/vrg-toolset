@@ -4,6 +4,7 @@
 //   files.tag         the hover label adds the extension tag (".pdf · dokumentum")
 //   files.dropzone    dropping files on the space brings them in (the backend: features/files-core.js)
 //   files.picker      a Fájlok… button in the dock, beside Bedobom: pick files to bring them in
+//   files.reread      an Újraolvasás button on the card of a file idea whose handle was kept (backend: features/handles.js)
 //   files.exportMenu  a Kivitel button in the header: every export format and a picture of the space
 //   switchboard       Alt+Shift+M opens the panel of switches; nothing on screen points to it
 // Needs, loaded before it: features/switches.js, gizmos/hook.js, nodes/filetypes.js, features/files-core.js,
@@ -13,6 +14,8 @@
 (function () {
   const MS = window.MindSpace || {}, S = MS.switches, H = window.MindSpaceHook;
   const TYPES = window.MindSpaceFiletypes, FILES = window.MindSpaceFiles, App = window.OtletterApp || {}, K = App.draw;
+  const HL = window.MindSpaceHandles, CAN = HL ? HL.supported(window) : { pick: false, drop: false, store: false };
+  const HS = HL && CAN.store ? HL.createHandleStore() : null;
   if (!S || !H || !H.add || !TYPES || !FILES) return;          // a missing layer = nothing changes
   const $ = id => document.getElementById(id);
   const on = id => S.isOn(id);
@@ -82,7 +85,8 @@
   });
 
   // ---------------------------------------------------------------- the backend, as a page action
-  async function bringIn(files) {
+  // handles: optional, parallel to files (a FileSystemFileHandle or null each); kept only while files.handles is on
+  async function bringIn(files, handles) {
     if (!on('files.import')) { tell('A fájlok behozása ki van kapcsolva (Alt+Shift+M).'); return { ideas: [], skipped: [] }; }
     const res = await FILES.importFiles(files, { types: TYPES });
     const L = page('otletek'), hely = page('hely'), hash = page('hash'), helyiTest = page('helyiTest'), tiszt = page('tisztTest');
@@ -99,6 +103,8 @@
       }
       const o = { id, szoveg: x.szoveg, ido: x.ido || Date.now(), hely: x.hely || hely(hash(id)), test: T, szulok: x.szulok || [] };
       if (x.fajl) o.fajl = x.fajl;
+      const h = handles && x.fajl && x.src != null ? handles[x.src] : null;
+      if (h && HS && on('files.handles')) HS.put(id, h, x.fajl.nev).catch(() => { /* no handle kept: the file stays a reference */ });
       have.add(id); born.push(o);
     }
     born.forEach((o, i) => setTimeout(() => { L.push(o); szuletes[o.id] = performance.now(); frissitSzam(); csendul(o, 'szul'); ment(o); }, i * 260));
@@ -144,13 +150,27 @@
   addEventListener('dragenter', e => { if (!dropOk(e)) return; e.preventDefault(); depth++; dropShow(true); });
   addEventListener('dragover', e => { if (!dropOk(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
   addEventListener('dragleave', e => { if (!dropOk(e)) return; if (--depth <= 0) { depth = 0; dropShow(false); } });
+  // the handles must be asked for while the drop event lasts; they arrive later
+  function dropHandles(dt) {
+    if (!CAN.drop || !HS || !on('files.handles') || !dt.items) return null;
+    return Promise.all([...dt.items].filter(it => it.kind === 'file').map(it => it.getAsFileSystemHandle().then(h => (h && h.kind === 'file' ? h : null), () => null)));
+  }
   addEventListener('drop', e => {
     if (!dropOk(e)) return;                       // off: the source's own behaviour
     e.preventDefault(); depth = 0; dropShow(false);
-    bringIn(e.dataTransfer.files).catch(err => tell('A behozás nem sikerült: ' + err.message));
+    const files = [...e.dataTransfer.files], hp = dropHandles(e.dataTransfer);
+    (hp || Promise.resolve(null)).then(hs => bringIn(files, hs)).catch(err => tell('A behozás nem sikerült: ' + err.message));
   });
 
   // ---------------------------------------------------------------- files.picker
+  // Chrome and Edge: the system picker gives handles, so the files can be re-read later; elsewhere a plain file input
+  async function pickFiles() {
+    if (CAN.pick && HS && on('files.handles')) {
+      let hs; try { hs = await window.showOpenFilePicker({ multiple: true }); } catch (e) { if (e && e.name === 'AbortError') return; hs = null; }
+      if (hs) { try { await bringIn(await Promise.all(hs.map(h => h.getFile())), hs); } catch (err) { tell('A behozás nem sikerült: ' + err.message); } return; }
+    }
+    pickIn.click();
+  }
   let pickIn = null;
   function pickerButton() {
     const want = on('files.picker'), dob = $('dob');
@@ -162,7 +182,7 @@
         document.body.appendChild(pickIn);
       }
       b = document.createElement('button'); b.id = 'msValaszt'; b.type = 'button'; b.textContent = 'Fájlok…';
-      b.setAttribute('aria-label', 'Fájlok behozása tallózással'); b.onclick = () => pickIn.click();
+      b.setAttribute('aria-label', 'Fájlok behozása tallózással'); b.onclick = pickFiles;
       dob.parentNode.insertBefore(b, dob);
     }
     if (!want && b) b.remove();
@@ -247,9 +267,45 @@
     if (e.key === 'Escape') { if (modal) exportClose(); else if (tabla) tablaZar(); }
   });
 
-  S.on(() => { exportButton(); pickerButton(); tablaRajz(); if (!on('files.exportMenu')) exportClose(); });
+  // ---------------------------------------------------------------- files.reread
+  async function reread(o, { ask = false } = {}) {
+    if (!o || !o.fajl) throw new Error('Ez az ötlet nem fájlból jött.');
+    if (!HS || !on('files.handles')) throw new Error('A fájlkapcsolat ki van kapcsolva.');
+    const rec = await HS.get(o.id); if (!rec) throw new Error('Ehhez a fájlhoz nincs kapcsolat (csak Chrome-ban és Edge-ben behozott fájlnál van).');
+    const file = await HL.reread(rec.handle, { ask });
+    const x = (await FILES.importFiles([file], { types: TYPES })).ideas.find(i => i.fajl);
+    if (!x) throw new Error('A fájl nem olvasható.');
+    const changed = !(x.fajl.sha256 && o.fajl.sha256 && x.fajl.sha256 === o.fajl.sha256);
+    if (changed) {
+      if (x.fajl.szoveges) o.szoveg = x.szoveg;
+      o.fajl = Object.assign({}, x.fajl, { olvasva: Date.now() });
+      const ment = page('ment'), kitolt = page('kitolt'), csendul = page('csendul');
+      if (ment) ment(o); if (kitolt && page('kijelolt') === o) kitolt(); if (csendul) csendul(o);
+    }
+    return { changed, size: x.fajl.meret, sha256: x.fajl.sha256 };
+  }
+  let cardFor = null;
+  // the page tells 'valaszt' just before it sets its selection, so the idea comes from the event when there is one
+  async function cardButton(chosen) {
+    const o = chosen !== undefined ? chosen : page('kijelolt'), box = $('gOtlet'); let b = $('msUjra');
+    const want = !!(o && o.fajl && on('files.reread') && HS && (await HS.has(o.id).catch(() => false)));
+    if (page('kijelolt') !== o) return;                       // the card changed while we looked (the await lets the page finish selecting)
+    if (!want) { if (b) b.remove(); cardFor = null; return; }
+    if (!b && box) { b = document.createElement('button'); b.id = 'msUjra'; b.type = 'button'; b.textContent = 'Újraolvasás'; box.appendChild(b); }
+    cardFor = o;
+    b.onclick = () => { const it = cardFor; b.disabled = true;
+      reread(it, { ask: true }).then(r => tell(r.changed ? 'Újraolvasva: a fájl megváltozott, az ötlet frissült.' : 'Újraolvasva: a fájl nem változott.'), err => tell(err.message))
+        .finally(() => { b.disabled = false; }); };
+  }
+  H.add('event', (name, d) => {
+    if (name === 'valaszt') cardButton(d && d.o);
+    if (name === 'bezar') cardButton(null);
+    if (name === 'torol' && d && d.o && HS) HS.del(d.o.id).catch(() => { /* nothing kept */ });
+  });
+
+  S.on(() => { exportButton(); pickerButton(); cardButton(); tablaRajz(); if (!on('files.exportMenu')) exportClose(); });
   exportButton(); pickerButton();
 
   // the backend as a script API (a person at the console, or another add-on)
-  window.MindSpaceFajlok = { bringIn, exportNow, picture, pictureSVG, formats: FILES.FORMATS.map(f => f.id), open: tablaNyit };
+  window.MindSpaceFajlok = { bringIn, exportNow, picture, pictureSVG, reread, handles: HS, can: CAN, formats: FILES.FORMATS.map(f => f.id), open: tablaNyit };
 })();

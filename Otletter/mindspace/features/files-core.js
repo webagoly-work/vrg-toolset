@@ -54,7 +54,8 @@
     const types = opts.types || (typeof window !== 'undefined' && window.MindSpaceFiletypes);
     if (!types) throw new Error('files: the file-type classifier is not loaded');
     const list = Array.from(files || []).slice(0, LIMIT.files), ideas = [], skipped = [];
-    for (const f of list) {
+    // src: the index of the file a file idea came from (the caller pairs it with that file's handle; it is not stored)
+    for (const [src, f] of list.entries()) {
       const name = String(f.name || 'névtelen'), c = types.classify(name), size = +f.size || 0;
       const fajl = { nev: c.name, ext: c.ext, kat: c.category, meret: size, tipus: String(f.type || ''), sha256: null, mod: isFinite(f.lastModified) ? f.lastModified : null, szoveges: false, csonkitva: false };
       try {
@@ -65,9 +66,9 @@
           if (inner) { for (const o of inner) { const x = cleanIdea(o); if (x) ideas.push(Object.assign(x, { forras: c.name })); } continue; }
           const body = text.trim();
           fajl.szoveges = true; fajl.csonkitva = body.length + c.name.length + 2 > LIMIT.text;
-          ideas.push({ szoveg: (c.name + (body ? '\n\n' + body : '')).slice(0, LIMIT.text), fajl });
+          ideas.push({ szoveg: (c.name + (body ? '\n\n' + body : '')).slice(0, LIMIT.text), fajl, src });
         } else {
-          ideas.push({ szoveg: `${c.name} · ${c.hu} · ${human(size)}`, fajl });
+          ideas.push({ szoveg: `${c.name} · ${c.hu} · ${human(size)}`, fajl, src });
         }
       } catch (e) { skipped.push({ name, why: String(e && e.message || e) }); }
     }

@@ -58,6 +58,7 @@ Today's switches:
 | | | `files.tag`: the hover label adds `.pdf · dokumentum` | built |
 | `files.import`: bring files into the store | built | `files.dropzone`: drop files onto the space | built |
 | | | `files.picker`: a *Fájlok…* button in the dock, beside *Bedobom* | built |
+| `files.handles`: keep a picked or dropped file's handle, to read it again later | built | `files.reread`: an *Újraolvasás* button on the card of such an idea | built |
 | `files.export`: write the space out in seven formats | built | `files.exportMenu`: a *Kivitel* header button, the formats and a picture of the space (PNG, SVG) | built |
 | (none: an add-on of the look alone) | | `gizmo.raj`: the Raj, dust flocks round the bodies and threads | built |
 
@@ -358,4 +359,12 @@ As built:
   and its form in `data-forma`, in the layers `hatter`, `csillagok`, `fonalak` and `testek`, so it opens in a vector
   editor ready to work on. The PNG remains the exact look.
 
-Still open: keeping a local file handle for re-reading, export of the file bodies' look into the specimen, and a second theme to choose.
+- **Re-reading** (`features/handles.js`): where the browser gives a file handle (Chrome and Edge: the system picker
+  behind *Fájlok…*, and a drop), the handle is kept in IndexedDB (`mindspace-fajlok`, records `{ v: 1, handle, nev, at }`)
+  under its idea's id. A handle can never go into localStorage or an export, so the idea itself stays a reference
+  (name, size, SHA-256) everywhere else. *Újraolvasás* on the card asks the browser for read permission (only on
+  that click), reads the file as it is now and updates the idea only when the fingerprint changed (a text file's
+  content too; `fajl.olvasva` records when). Deleting the idea drops its handle. Other browsers keep no handle, and
+  the button never shows there.
+
+Still open: export of the file bodies' look into the specimen, and a second theme to choose.

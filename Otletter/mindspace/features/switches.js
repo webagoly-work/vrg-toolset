@@ -34,6 +34,11 @@
     { id: 'files.picker', layer: 'frontend', status: 'built', needs: ['files.import'],
       hu: 'Fájlválasztó', leiras: "Fájlok… gomb a beviteli sávban, a Bedobom mellett: tallózva is behozhatsz fájlokat.", about: 'A Fájlok… button in the dock beside Bedobom: pick files to bring them in.' },
 
+    { id: 'files.handles', layer: 'backend', default: true, status: 'built', expression: 'files.reread',
+      hu: 'Fájlkapcsolat', leiras: "Megjegyzi, honnan jött a fájl (a böngésző helyi tárában), hogy később újra lehessen olvasni. Chrome és Edge tudja.", about: 'Keep the FileSystemFileHandle of a picked or dropped file in IndexedDB under its idea (features/handles.js).' },
+    { id: 'files.reread', layer: 'frontend', status: 'built', needs: ['files.handles', 'files.import'],
+      hu: 'Újraolvasás', leiras: "Újraolvasás gomb a fájlból lett ötlet lapján: a fájl friss tartalma és ujjlenyomata.", about: 'A re-read button on the card of an idea whose file has a handle: its fresh text and SHA-256.' },
+
     { id: 'files.export', layer: 'backend', default: true, status: 'built', expression: 'files.exportMenu',
       hu: 'Kivitel', leiras: "A tér kiírása: MindSpace, Időkapszula, Ötlettár, MindMap, Markdown, CSV, OPML.", about: 'Write the space out: store JSON, capsule, MindMap, Markdown, CSV, OPML, a picture of the space.' },
     { id: 'files.exportMenu', layer: 'frontend', status: 'built', needs: ['files.export'],
