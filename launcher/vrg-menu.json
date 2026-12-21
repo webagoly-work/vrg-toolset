@@ -135,7 +135,8 @@
     { "key": "P", "id": "kokpit", "name": "Kokpit · promptfelöltöztető vezérlőpult", "port": 8816, "js": "{repo}\\PromptHarness\\serve.js" },
     { "key": "Z", "id": "vezerlomezo", "name": "Vezérlőmező · hol, mit, hogyan, mi fut (AI-vezérlő mező)", "port": 8820, "js": "{repo}\\Vezerlomezo\\serve.js" },
     { "key": "L", "id": "elo", "name": "Élő konzol · telefonra (ugyanazon a Wi-Fin, csak olvasó)", "port": 8822, "js": "{repo}\\tools\\living\\serve.js" },
-    { "key": "D", "id": "hajtomu", "name": "Hajtómű · az éjszakai futások állapota, indítás és leállítás (csak helyben)", "port": 8817, "js": "{repo}\\tools\\driver\\serve.js" }
+    { "key": "D", "id": "hajtomu", "name": "Hajtómű · az éjszakai futások állapota, indítás és leállítás (csak helyben)", "port": 8817, "js": "{repo}\\tools\\driver\\serve.js" },
+    { "key": "O", "id": "mindspace", "name": "MindSpace · az Ötlettér saját másolata", "port": 8127, "open": "/mindspace/mindspace.html", "js": "{repo}\\Otletter\\app\\serve.js" }
   ],
 
   "programs": [
@@ -165,7 +166,8 @@
       { "key": "1", "name": "Varler Planner", "hint": "munkaverzió", "path": "{planner}\\dist\\varler_planner.html", "otg": true },
       { "key": "2", "name": "Panel anyagár kalkulátor", "hint": "varlerÁron", "path": "{repo}\\Calculator\\panel_anyagar_kalkulator.html", "otg": true },
       { "key": "3", "name": "Általános kalkulátor", "hint": "villanyszerelői", "path": "{repo}\\Calculator\\Altalanos_Villanyszerelui_Kalkulator.html", "otg": true },
-      { "key": "4", "name": "VRG MindMap", "path": "{repo}\\MindMap\\vrg_mindmap.html", "otg": true },
+      { "key": "4", "name": "VRG MindMap", "path": "{repo}\\MindMap\\vrg_mindmap.html", "otg": true,
+        "extras": [{ "key": "S", "name": "MindSpace", "hint": "az Ötlettér saját másolata, :8127", "server": "mindspace" }] },
       { "key": "5", "name": "Valena választó", "hint": "termékcsalád", "path": "{repo}\\Toolbox\\valena-life-szerelvenytervezo.html", "otg": true },
       { "key": "6", "name": "Készlet / Inventory", "hint": "anyag-adatbázis", "path": "{inventory}\\dist\\vrg-inventory.html", "otg": true },
       { "key": "7", "name": "Toolbox", "hint": "fejlesztés alatt", "path": "{repo}\\toolbox.html", "otg": false },
