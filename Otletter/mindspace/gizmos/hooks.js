@@ -5,6 +5,8 @@
 //   event(name, data)   csendul · valaszt · bezar · torol · fuzio
 //   tint(T)     [bright, deep] to draw a body with instead of its own pair, or null (the first gizmo that answers)
 //   hides(what) true when an add-on that is ON draws its own version of 'fonal' (threads) or 'kijeloles' (the ring)
+//   place(o, p, view)  a screen point {x, y, s, z} for idea o instead of its 3D projection p (may be null), or null
+//               to keep p (the first gizmo that answers). view = { W, H, now, ideas, links, kijelolt }
 // A gizmo registers with MindSpaceHooks.add(name, { back, frame, event, hides, tint, order }); lower order runs first.
 // A gizmo that throws is logged once and never stops the page or the other gizmos.
 'use strict';
@@ -27,6 +29,7 @@
     frame(ctx) { for (const x of list) run(x, 'frame', [ctx]); },
     event(name, data) { for (const x of list) run(x, 'event', [name, data]); },
     tint(T) { for (const x of list) { const c = run(x, 'tint', [T]); if (c) return c; } return null; },
+    place(o, p, view) { for (const x of list) { const q = run(x, 'place', [o, p, view]); if (q) return q; } return null; },
     hides(what) { return list.some(x => run(x, 'hides', [what]) === true); },
   };
 })();

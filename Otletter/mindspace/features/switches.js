@@ -19,6 +19,8 @@
       hu: 'Téma', about: 'The look. Original = the source page. Öltöny Hex = our own (themes/oltony-hex; in the page: H). Another theme is a choice a person makes.' },
     { id: 'gizmo.hex', layer: 'frontend', status: 'built', key: 'H',
       hu: 'Öltöny Hex a térben', about: 'gizmos/hexfx.js: the suit wash, hex field and scan, traces, cells, lock and callouts, the chrome; Shift+H = suit / graphite / crt.' },
+    { id: 'gizmo.sik', layer: 'frontend', status: 'built', key: 'D',
+      hu: '2D nézet', about: 'gizmos/sik.js: the space as a plane; time left → right, lineage top → bottom; a selected idea moves to the middle with its ancestors above, descendants below, context beside.' },
     { id: 'gizmo.raj', layer: 'frontend', status: 'built', key: 'R',
       hu: 'Raj', about: 'gizmos/raj.js: the swarm around bodies and threads, eight behaviours; wears the suit while Öltöny Hex is on.' },
     { id: 'switchboard', layer: 'frontend', kind: 'gesture', status: 'planned',

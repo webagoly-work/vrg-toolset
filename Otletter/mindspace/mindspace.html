@@ -332,12 +332,12 @@ function keret(now){
   const motes=por.map(m=>({m,p:vetit(m.x+Math.sin(t*.1+m.v)*30,m.y+Math.cos(t*.13+m.v)*20,m.z)})).filter(o=>o.p);
   const motDraw=o=>{const near=Math.max(0,1-o.p.z/1400);korong(o.p.x,o.p.y,Math.min(160,2+near*near*26*o.p.s),o.m.c,.05+near*.1)};
   motes.filter(o=>o.p.z>1000).forEach(motDraw);
-  vetitett=[];vetMag=[];
+  vetitett=[];vetMag=[];const HP=window.MindSpaceHook,HV={W,H,now,ideas:otletek,links:linkek,kijelolt};
   for(const o of otletek){
     const T=o.test||helyiTest(o.szoveg),ph=(hash(o.id)%1000)/159,tt=t+ph;
     let {x,y,z}=o.hely;const m=T.mozgas;
     if(m==='kering'){x+=Math.cos(tt*.4)*40;z+=Math.sin(tt*.4)*40}else if(m==='lebeg')y+=Math.sin(tt*.7)*30;
-    const p=vetit(x,y,z);if(!p)continue;
+    let p=vetit(x,y,z);if(HP&&HP.place){const q=HP.place(o,p,HV);if(q)p=q}if(!p)continue;
     let r=(58+T.energia*34)*p.s;if(m==='pulzal')r*=1+.12*Math.sin(tt*2.4);
     const sz=szuletes[o.id];let fel=1;if(sz!=null){const k=Math.max(0,Math.min(1,(now-sz)/1600));fel=1-Math.pow(1-k,3);r*=fel;if(k>=1)delete szuletes[o.id]}
     vetitett.push({o,p,r,T,sz:sz!=null?Math.max(0,Math.min(1,(now-sz)/1600)):1});
@@ -579,6 +579,7 @@ frissitSzam();
 <script src="gizmos/raj.js"></script>
 <script src="themes/oltony-hex/hexkit.js"></script>
 <script src="gizmos/hexfx.js"></script>
+<script src="gizmos/sik.js"></script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

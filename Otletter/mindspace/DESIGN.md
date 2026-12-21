@@ -290,8 +290,8 @@ features/switches.js     the Original rule: which frontend expressions a person 
 nodes/filetypes.js       backend: name → category → body + palette (no DOM)
 nodes/bodies-filetype.js frontend: the bodies, registered into OtletterApp.bodies as family 'filetype'
 app/ (the Tér)           the renderer, registries, inputs, engines, sync: shared with Ötlettér (HARNESS.md)
-gizmos/hooks.js          the hook bus: back (under the threads), frame (over the bodies), event, hides, tint
-gizmos/*.js              additions in the space (hexfx = Öltöny Hex, raj = the swarm); each off until a person turns it on
+gizmos/hooks.js          the hook bus: back (under the threads), frame (over the bodies), event, hides, tint, place
+gizmos/*.js              additions in the space (hexfx = Öltöny Hex, sik = the 2D view, raj = the swarm); each off until a person turns it on
 themes/oltony-hex/       our own theme: tokens, chrome.css, hexkit.js, bodies-hex.js (family 'filetype-hex', hx-*)
 mindspace.html           the Original page itself: the source, renamed, its own storage keys, a few invisible hooks
 ```
