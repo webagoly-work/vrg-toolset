@@ -1,0 +1,33 @@
+{"format": "pb-taboo-set", "version": 1, "about": "Research 3 held-out set: written 2026-12-21 AFTER the T1 scorer and heads.json were frozen, before any score on it was seen. Same rule as taboo.jsonl: never a word of the name, new wordings. Not to be tuned on."}
+{"id": "ho-01", "text": "a többrétegű tudásháló MCP-szervere nem válaszol", "label": "stack", "kind": "K1"}
+{"id": "ho-02", "text": "the graph you are told to query before opening files is eleven days stale", "label": "stack", "kind": "K6"}
+{"id": "ho-03", "text": "a fő parancsmenü billentyűi összecsúsztak az új bejegyzés után", "label": "start", "kind": "K1"}
+{"id": "ho-04", "text": "the text-mode front menu shows the wrong colours in the portable terminal", "label": "start", "kind": "K1"}
+{"id": "ho-05", "text": "a háromdimenziós kódtérképen eltűntek az épületek", "label": "codecity", "kind": "K7"}
+{"id": "ho-06", "text": "a vendégeknek szóló hozzáférési oldal nem engedi be a meghívottat", "label": "kapu", "kind": "K5"}
+{"id": "ho-07", "text": "a terepen használt vázlatkészítőben nem menti a fotókat", "label": "sketcher", "kind": "K5"}
+{"id": "ho-08", "text": "az androidos kiegészítő alkalmazás nem kap értesítést", "label": "mobile", "kind": "K1"}
+{"id": "ho-09", "text": "az alaprajzos villanytervező programban a dobozok elcsúsznak", "label": "planner", "kind": "K1"}
+{"id": "ho-10", "text": "a szerelői tudástárban hiányzik a dübelek táblázata", "label": "kisokos", "kind": "K1"}
+{"id": "ho-11", "text": "the stock app shows the wrong quantity for cable", "label": "inventory", "kind": "K1"}
+{"id": "ho-12", "text": "the multi-source forecast tool missed the rain window", "label": "weather", "kind": "K5"}
+{"id": "ho-13", "text": "a hologramszerű pontfelhős blokknézet akadozik", "label": "kocka", "kind": "K1"}
+{"id": "ho-14", "text": "a homokozós, eldobható virtuális gép nem bootol", "label": "containment", "kind": "K1"}
+{"id": "ho-15", "text": "az off-site másolatot készítő menüpont nem írt a OneDrive-ba", "label": "backup", "kind": "K5"}
+{"id": "ho-16", "text": "a prompt-összerakó felületen nem lehet kártyát húzni", "label": "kokpit", "kind": "K5"}
+{"id": "ho-17", "text": "az ötleteket ágakba rendező alkalmazásban nem lehet zoomolni", "label": "mindmap", "kind": "K5"}
+{"id": "ho-18", "text": "the electrical sheet and symbol editor lost its legend", "label": "rajztar", "kind": "K1"}
+{"id": "ho-19", "text": "az izometrikus campus-nézetben a raktár épület nem kattintható", "label": "facility", "kind": "K1"}
+{"id": "ho-20", "text": "the field progressive web app can't reach the local server", "label": "console", "kind": "K1"}
+{"id": "ho-21", "text": "a termékkonfigurátorban nincs benne az új kapcsolósorozat", "label": "valena", "kind": "K1"}
+{"id": "ho-22", "text": "az egyszeri oldalak gyűjteményében nem jelenik meg a tegnapi", "label": "archive", "kind": "K5"}
+{"id": "ho-23", "text": "az előbbi gráfban keress rá a döntésekre", "label": "stack", "kind": "K4", "prior": ["stack"]}
+{"id": "ho-24", "text": "the same town view crashes on reload", "label": "codecity", "kind": "K4", "prior": ["codecity"]}
+{"id": "ho-n1", "text": "a konyhai áramkör kismegszakítója leold, ha bekapcsol a sütő", "label": "none", "kind": "neg"}
+{"id": "ho-n2", "text": "rajzolj egy térképet a kert öntözőköreiről", "label": "none", "kind": "neg"}
+{"id": "ho-n3", "text": "a garázskapu motorjához kell egy külön kör", "label": "none", "kind": "neg"}
+{"id": "ho-n4", "text": "explain how a hash map works in JavaScript", "label": "none", "kind": "neg"}
+{"id": "ho-n5", "text": "mennyi a 16 A-es kismegszakító ára a raktárban?", "label": "none", "kind": "neg"}
+{"id": "ho-n6", "text": "írj egy mesét egy városról, ahol mindenki villanyszerelő", "label": "none", "kind": "neg"}
+{"id": "ho-n7", "text": "a fürdőszobai lámpa vezetéke melegszik", "label": "none", "kind": "neg"}
+{"id": "ho-n8", "text": "what's a good Android app for measuring light levels?", "label": "none", "kind": "neg"}

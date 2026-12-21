@@ -135,3 +135,27 @@ Seed set today: 0.886 accuracy, no context → independent mistake; `fit` on it 
 - A file name that exists in several folders points at the first (`sessions.js`).
 - The prior is the most recent session, which may not be the line you mean; the Vezérlő's preview shows which one it took.
 - Without the Stack DB and the H: sources (the cloud), the vocabulary is the repo's documents only.
+
+## Körülírás: description-based recognition (prototype, 2026-12-21)
+
+`indirect/` holds T1 of PromptBuilder Research 3 (`docs/promptbuilder/research-3/`). It recognises a VRG thing from a
+*description* of it instead of its name: „a réteges térkép”, „amivel a telefonon rajzolok”. It is pure JS and offline, 3–6 ms
+per prompt. It is **not wired into `analyze()` yet**.
+
+- Profiles: the catalog plus the Stack pillars, with the desktop inventory notes and README paragraphs.
+- Head-noun classes: `indirect/heads.json` (`pb-heads` v1).
+- An anchor needs ≥ 2 evidence words and a margin over the runner-up.
+- `addAlias()` is the learning hook.
+- Measured on `eval/taboo.jsonl` and `eval/taboo-holdout.jsonl` (`pb-taboo-set` v1): held-out top-1 45.8 %, 58.3 % after
+  learning, 0 wrong anchors.
+
+```bash
+node Prefilter/indirect/indirect.js "a réteges térkép keresője üres"
+node Prefilter/indirect/eval.js --set holdout --learn-from dev --misses
+node --test Prefilter/test/indirect.test.js
+```
+
+`indirect/aka.json` (`pb-aka` v1) holds hand-written descriptions per entity. They are **drafts by Claude, `draft: true`, for the
+Founder to keep, rewrite or delete.** Each entry must not use a word of its entity's name; the tests check this. With the drafts,
+held-out top-1 is 70.8 %. That is an upper estimate, because the same author wrote the drafts and the test set; see RESULTS.md.
+`eval.js --no-aka` measures without them.

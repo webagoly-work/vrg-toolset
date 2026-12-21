@@ -575,7 +575,7 @@ frissitSzam();
   },()=>{clearTimeout(tm);jelez('A közös tér most nem érhető el; helyben mentek.');db=null});
 })();
 /* MindSpace: a read-only bridge for the add-ons (gizmos/); it changes nothing on its own */
-window.MindSpacePage={get otletek(){return otletek},get hover(){return hover},szuletes,frissitSzam,csendul,ment,jelez,helyiTest,hely,hash,tisztTest};
+window.MindSpacePage={get otletek(){return otletek},get hover(){return hover},get kijelolt(){return kijelolt},kitolt,szuletes,frissitSzam,csendul,ment,jelez,helyiTest,hely,hash,tisztTest};
 }
 </script>
 <!-- MindSpace layers (README): each one is off until a person switches it on; with all of them off this is the source page -->
@@ -583,11 +583,13 @@ window.MindSpacePage={get otletek(){return otletek},get hover(){return hover},sz
 <script src="gizmos/hooks.js"></script>
 <script src="nodes/filetypes.js"></script>
 <script src="features/files-core.js"></script>
+<script src="features/handles.js"></script>
 <script src="../core/otlettar-core.js"></script>
 <script src="gizmos/app-shim.js"></script>
 <script src="../app/js/draw-kit.js"></script>
 <script src="nodes/bodies-filetype.js"></script>
 <script src="gizmos/raj.js"></script>
+<script src="gizmos/temak.js"></script>
 <script src="gizmos/fajlok.js"></script>
 <script src="themes/oltony-hex/hexkit.js"></script>
 <script src="themes/oltony-hex/bodies-hex.js"></script>

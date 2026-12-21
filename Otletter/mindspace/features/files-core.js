@@ -54,7 +54,8 @@
     const types = opts.types || (typeof window !== 'undefined' && window.MindSpaceFiletypes);
     if (!types) throw new Error('files: the file-type classifier is not loaded');
     const list = Array.from(files || []).slice(0, LIMIT.files), ideas = [], skipped = [];
-    for (const f of list) {
+    // src: the index of the file a file idea came from (the caller pairs it with that file's handle; it is not stored)
+    for (const [src, f] of list.entries()) {
       const name = String(f.name || 'névtelen'), c = types.classify(name), size = +f.size || 0;
       const fajl = { nev: c.name, ext: c.ext, kat: c.category, meret: size, tipus: String(f.type || ''), sha256: null, mod: isFinite(f.lastModified) ? f.lastModified : null, szoveges: false, csonkitva: false };
       try {
@@ -65,9 +66,9 @@
           if (inner) { for (const o of inner) { const x = cleanIdea(o); if (x) ideas.push(Object.assign(x, { forras: c.name })); } continue; }
           const body = text.trim();
           fajl.szoveges = true; fajl.csonkitva = body.length + c.name.length + 2 > LIMIT.text;
-          ideas.push({ szoveg: (c.name + (body ? '\n\n' + body : '')).slice(0, LIMIT.text), fajl });
+          ideas.push({ szoveg: (c.name + (body ? '\n\n' + body : '')).slice(0, LIMIT.text), fajl, src });
         } else {
-          ideas.push({ szoveg: `${c.name} · ${c.hu} · ${human(size)}`, fajl });
+          ideas.push({ szoveg: `${c.name} · ${c.hu} · ${human(size)}`, fajl, src });
         }
       } catch (e) { skipped.push({ name, why: String(e && e.message || e) }); }
     }
@@ -129,5 +130,87 @@
     return { name: base + '.' + F.ext, mime: F.mime, text };
   }
 
-  return { FORMAT, FORMATS, TEXT_KINDS, LIMIT, importFiles, exportAs, ideasIn, cleanIdea, human };
+  // ---- a vector picture of the space (the PNG is the page's own pixels; this is the same moment as shapes)
+  // scene: { W, H, t, bodies: [{ id, x, y, z, r, szin, szin2, nev, forma, ext }] (far → near), threads: [{ a, b, seed, n, sz }] }
+  // Positions, sizes, depth fog, colours and thread curves are the frame's own. The stars and the nebula are drawn
+  // from a seed with the source's star colours, because the page keeps its star field to itself. No text on the
+  // picture (the source has none on its canvas): each body's name is its <title>.
+  const STAR = ['#9bb0ff', '#aabfff', '#cad7ff', '#f8f7ff', '#fff4ea', '#ffe7c4', '#ffd2a1', '#ffb56c'];
+  const hex = c => (/^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : '#7cf5d4');
+  const n2 = v => Math.round(v * 100) / 100;
+  function seeded(s) { let x = s >>> 0 || 1; return () => (x = Math.imul(x ^ x >>> 15, 2246822507) ^ Math.imul(x ^ x >>> 13, 3266489909), ((x ^= x >>> 16) >>> 0) / 4294967296); }
+  function sceneSVG(scene, opts = {}) {
+    const W = Math.max(1, Math.round(scene.W || 1280)), H = Math.max(1, Math.round(scene.H || 800)), t = +scene.t || 0;
+    const B = (scene.bodies || []).filter(b => isFinite(b.x) && isFinite(b.y) && b.r > .3);
+    const by = new Map(B.map(b => [b.id, b])), clamp = v => Math.max(0, Math.min(1, v));
+    const fog = z => (1 - .6 * clamp((z - 900) / 1700)) * clamp((z - 80) / 260);
+    const defs = [], body = [], R = seeded(opts.seed || 7);
+    const glow = (id, c) => defs.push(`<radialGradient id="${id}"><stop offset="0" stop-color="${c}" stop-opacity="1"/><stop offset=".1" stop-color="${c}" stop-opacity=".85"/><stop offset=".28" stop-color="${c}" stop-opacity=".38"/><stop offset=".55" stop-color="${c}" stop-opacity=".1"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`);
+    const seen = new Set(), glowOf = c => { c = hex(c); const id = 'k' + c.slice(1); if (!seen.has(id)) { seen.add(id); glow(id, c); } return id; };
+    // the ground: the page colour and a soft nebula in the source's violet and blue
+    defs.push('<radialGradient id="nebA" cx=".3" cy=".35" r=".6"><stop offset="0" stop-color="#5b3cff" stop-opacity=".26"/><stop offset="1" stop-color="#5b3cff" stop-opacity="0"/></radialGradient>',
+      '<radialGradient id="nebB" cx=".72" cy=".62" r=".55"><stop offset="0" stop-color="#3b8cff" stop-opacity=".24"/><stop offset="1" stop-color="#3b8cff" stop-opacity="0"/></radialGradient>',
+      '<radialGradient id="nebC" cx=".55" cy=".2" r=".4"><stop offset="0" stop-color="#7cf5d4" stop-opacity=".07"/><stop offset="1" stop-color="#7cf5d4" stop-opacity="0"/></radialGradient>');
+    const stars = [];
+    const nStars = Math.round(W * H / 2600);
+    for (let i = 0; i < nStars; i++) {
+      const fen = Math.pow(R(), 6), c = STAR[(R() * R() * STAR.length * 1.6 | 0) % STAR.length], x = n2(R() * W), y = n2(R() * H);
+      const r = n2(.35 + fen * 1.6), a = n2(.25 + .75 * Math.min(1, fen * 3 + R() * .4));
+      stars.push(fen > .35 ? `<circle cx="${x}" cy="${y}" r="${n2(r * 4)}" fill="url(#${glowOf(c)})" opacity="${a}"/>` : `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity="${a}"/>`);
+    }
+    // the threads: the frame's quadratic curves, a gradient from one body's colour to the other's
+    const threads = [];
+    (scene.threads || []).forEach((l, i) => {
+      let A = by.get(l.a), Bb = by.get(l.b); if (!A || !Bb) return; if (l.sz < 0) [A, Bb] = [Bb, A];
+      const dx = Bb.x - A.x, dy = Bb.y - A.y; if (Math.hypot(dx, dy) < 4) return;
+      const hull = Math.sin(t * .6 + (l.seed || 0) * 6.283) * .12 + .08, cx = (A.x + Bb.x) / 2 - dy * hull, cy = (A.y + Bb.y) / 2 + dx * hull;
+      const nn = Math.min(3, l.n || 1), w = l.sz ? 1.8 : .8 + nn * .45, al = Math.max(.25, 1 - Math.max(0, (Math.max(A.z, Bb.z) - 900) / 1700)) * (l.sz ? .45 : .2 + .06 * nn);
+      defs.push(`<linearGradient id="f${i}" gradientUnits="userSpaceOnUse" x1="${n2(A.x)}" y1="${n2(A.y)}" x2="${n2(Bb.x)}" y2="${n2(Bb.y)}"><stop offset="0" stop-color="${hex(A.szin)}"/><stop offset="1" stop-color="${hex(Bb.szin)}"/></linearGradient>`);
+      threads.push(`<path d="M${n2(A.x)} ${n2(A.y)}Q${n2(cx)} ${n2(cy)} ${n2(Bb.x)} ${n2(Bb.y)}" stroke="url(#f${i})" stroke-width="${n2(w)}" opacity="${n2(al)}" fill="none"/>`);
+      const u = .5, q = [(1 - u) * (1 - u) * A.x + 2 * (1 - u) * u * cx + u * u * Bb.x, (1 - u) * (1 - u) * A.y + 2 * (1 - u) * u * cy + u * u * Bb.y];
+      threads.push(`<circle cx="${n2(q[0])}" cy="${n2(q[1])}" r="${l.sz ? 6 : 4}" fill="url(#${glowOf(A.szin)})" opacity=".9"/><circle cx="${n2(q[0])}" cy="${n2(q[1])}" r="1.6" fill="#ffffff" opacity=".9"/>`);
+    });
+    // the bodies, far to near: the deep halo, the bright glow and a lit ball (the source's korong and golyo)
+    glowOf('#ffffff');
+    B.forEach((b, i) => {
+      const a = fog(b.z || 1000); if (a <= .01) return;
+      const c1 = hex(b.szin), c2 = hex(b.szin2), r = b.r;
+      defs.push(`<radialGradient id="g${i}" cx=".33" cy=".3" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".25" stop-color="${c1}"/><stop offset="1" stop-color="${mixHex(c1, '#000000', .8)}"/></radialGradient>`);
+      const name = xml(b.nev || '') + (b.ext ? ' · .' + xml(b.ext) : '');
+      body.push(`<g id="${xml(String(b.id || 'b' + i))}" data-forma="${xml(b.forma || '')}" opacity="${n2(a)}"><title>${name}</title>` +
+        `<circle cx="${n2(b.x)}" cy="${n2(b.y)}" r="${n2(r * 2.1)}" fill="url(#${glowOf(c2)})" opacity=".42"/>` +
+        `<circle cx="${n2(b.x)}" cy="${n2(b.y)}" r="${n2(r * 1.15)}" fill="url(#${glowOf(c1)})" opacity=".85"/>` +
+        `<circle cx="${n2(b.x)}" cy="${n2(b.y)}" r="${n2(r * .34)}" fill="url(#g${i})"/>` +
+        `<circle cx="${n2(b.x)}" cy="${n2(b.y)}" r="${n2(r * .5)}" fill="url(#kffffff)" opacity=".35"/></g>`);
+    });
+    // a chosen theme (opts.look: { id, hue, saturate, curtains }) turns the whole space, as the page's CSS filter does,
+    // and lays its curtains over it; without one the picture is the Original
+    const L = opts.look && isFinite(opts.look.hue) ? opts.look : null;
+    let open = '', close = '', sky = '';
+    if (L) {
+      defs.push(`<filter id="tema" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix type="hueRotate" values="${n2(L.hue)}"/><feColorMatrix type="saturate" values="${n2(L.saturate == null ? 1 : L.saturate)}"/></filter>`,
+        '<filter id="fenyBlur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="42"/></filter>');
+      open = `<g id="tema-${xml(String(L.id || 'tema'))}" filter="url(#tema)">`; close = '</g>';
+      sky = '<g id="feny" style="mix-blend-mode:screen" filter="url(#fenyBlur)">' + (L.curtains || []).map((k, i) => {
+        const w = Math.max(.05, +k.w || .25) * W, h = H * .78, top = -H * .12;
+        defs.push(`<linearGradient id="fg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hex(k.color)}" stop-opacity="0"/><stop offset=".38" stop-color="${hex(k.color)}"/><stop offset="1" stop-color="${hex(k.color)}" stop-opacity="0"/></linearGradient>`);
+        return `<ellipse cx="${n2((+k.x || .5) * W)}" cy="${n2(top + h / 2)}" rx="${n2(w / 2)}" ry="${n2(h / 2)}" fill="url(#fg${i})" opacity="${n2(+k.a || .1)}"/>`;
+      }).join('') + '</g>';
+    }
+    const title = xml(opts.title || 'MindSpace'), when = new Date(opts.now || Date.now()).toISOString().slice(0, 16).replace('T', ' ');
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+<title>${title} · ${when}</title>
+<desc>${B.length} ötlet a térben. Helyek, méretek, színek és fonalak a pillanatból; a csillagok és a köd a forrás színeivel rajzolva.</desc>
+<defs>${defs.join('')}</defs>
+${open}<g id="hatter"><rect width="${W}" height="${H}" fill="#06050d"/><rect width="${W}" height="${H}" fill="url(#nebA)"/><rect width="${W}" height="${H}" fill="url(#nebB)"/><rect width="${W}" height="${H}" fill="url(#nebC)"/></g>
+<g id="csillagok" style="mix-blend-mode:screen">${stars.join('')}</g>
+<g id="fonalak" style="mix-blend-mode:screen">${threads.join('')}</g>
+<g id="testek" style="mix-blend-mode:screen">${body.join('\n')}</g>${close}${sky}
+</svg>
+`;
+  }
+  function mixHex(a, b, k) { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), C = p(b); return '#' + A.map((v, i) => Math.round(v + (C[i] - v) * k).toString(16).padStart(2, '0')).join(''); }
+
+  return { FORMAT, FORMATS, TEXT_KINDS, LIMIT, importFiles, exportAs, ideasIn, cleanIdea, human, sceneSVG };
 });

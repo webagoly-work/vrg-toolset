@@ -1,5 +1,5 @@
 /* MindSpace theme "Öltöny Hex" — generated from theme.json by tools/build-theme.js; edit the JSON, not this file. */
-:root[data-ms-theme="oltony-hex"], [data-ms-theme="oltony-hex"] {
+:root[data-ms-theme="oltony-hex"], html[data-ms-theme="oltony-hex"] {
   color-scheme: dark;
   --ms-color-bg: #040405;
   --ms-color-deep: #08080a;

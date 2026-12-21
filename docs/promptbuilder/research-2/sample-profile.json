@@ -1,0 +1,79 @@
+{
+  "format": "pb-profile",
+  "version": 1,
+  "_note": "ILLUSTRATIVE SAMPLE: invented values to show the shape, not learned from real data.",
+  "built": "2026-12-21T20:00:00Z",
+  "source": "<Full>/notes/promptbuilder/pb-events.jsonl",
+  "events": 2311,
+  "halfLifeDays": 45,
+  "switch": { "learning": true, "suggest": true, "preset": true },
+  "roles": { "job": { "words": false } },
+  "prefs": [
+    {
+      "id": "pref.dev.research.worktree",
+      "when": { "role": "dev", "wc": "wc.research" },
+      "dim": "worktree", "layer": 2, "value": "on",
+      "share": 0.86, "n": 14.2, "conf": "high", "explicit": false,
+      "reach": "suggest",
+      "since": "2026-11-02", "lastSeen": "2026-12-21",
+      "why": ["14 of 16 research sessions in a Dev terminal ran in a worktree"],
+      "pinned": false, "retired": null
+    },
+    {
+      "id": "pref.tower.*.parallel",
+      "when": { "role": "tower" },
+      "dim": "parallel", "layer": 6, "value": "sessions",
+      "share": 0.91, "n": 22.0, "conf": "high", "explicit": false,
+      "reach": "preset",
+      "since": "2026-11-20", "lastSeen": "2026-12-21",
+      "why": ["Tower openers start side sessions in 20 of 22 cases"],
+      "pinned": false, "retired": null
+    },
+    {
+      "id": "pref.*.wc.page.output-form",
+      "when": { "wc": "wc.page" },
+      "dim": "output-form", "layer": 8, "value": "html page + open in Opera GX",
+      "share": 0.78, "n": 9.0, "conf": "medium", "explicit": false,
+      "reach": "suggest",
+      "since": "2026-12-05", "lastSeen": "2026-12-21",
+      "why": ["'open it in Opera GX' typed after 7 of 9 page sessions"],
+      "pinned": false, "retired": null
+    },
+    {
+      "id": "pref.dev.build.commit",
+      "when": { "role": "dev", "wc": "wc.build" },
+      "dim": "commit", "layer": 8, "value": "at end, on ask",
+      "share": 0.72, "n": 31.5, "conf": "medium", "explicit": false,
+      "reach": "preset",
+      "since": "2026-10-03", "lastSeen": "2026-12-19",
+      "why": ["'commit' typed as its own prompt after 72% of build sessions"],
+      "pinned": false, "retired": null
+    },
+    {
+      "id": "pref.*.*.method",
+      "when": {},
+      "dim": "method", "layer": 7, "value": "options table A/B/C, A recommended",
+      "share": 1.0, "n": 1, "conf": "high", "explicit": true,
+      "reach": "preset",
+      "since": "2026-11-26", "lastSeen": "2026-12-21",
+      "why": ["pinned by the Founder"],
+      "pinned": true, "retired": null
+    },
+    {
+      "id": "pref.remote.*.output-form",
+      "when": { "role": "remote" },
+      "dim": "output-form", "layer": 8, "value": "short",
+      "share": 0.64, "n": 6.1, "conf": "medium", "explicit": false,
+      "reach": "preset",
+      "since": "2026-12-07", "lastSeen": "2026-12-10",
+      "why": ["'rövidebben' steer after 3 long answers on the phone"],
+      "pinned": false, "retired": { "at": "2026-12-11", "by": "override", "replacedBy": "bullets" }
+    }
+  ],
+  "suggestions": [
+    { "kind": "new-switch", "text": "Nyisd meg Opera GX-ben", "seen": 7, "layer": 9, "why": "the same own line used 7 times" },
+    { "kind": "tighten", "dim": "approval", "action": "Remove-Item", "why": "answered 'no' 11 of 12 times: add an ask-before rule?" }
+  ],
+  "forgotten": [ { "id": "pref.dev.fix.effort", "at": "2026-12-15" } ],
+  "machine": { "events": 640, "prefs": [] }
+}

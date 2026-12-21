@@ -57,7 +57,9 @@ Today's switches:
 | `files.classify`: a file name gives its category, body and palette | built | `files.nodes`: files float as their type's body | built |
 | | | `files.tag`: the hover label adds `.pdf · dokumentum` | built |
 | `files.import`: bring files into the store | built | `files.dropzone`: drop files onto the space | built |
-| `files.export`: write the space out in seven formats | built | `files.exportMenu`: a *Kivitel* header button, the formats and a PNG of the space | built |
+| | | `files.picker`: a *Fájlok…* button in the dock, beside *Bedobom* | built |
+| `files.handles`: keep a picked or dropped file's handle, to read it again later | built | `files.reread`: an *Újraolvasás* button on the card of such an idea | built |
+| `files.export`: write the space out in seven formats | built | `files.exportMenu`: a *Kivitel* header button, the formats and a picture of the space (PNG, SVG) | built |
 | (none: an add-on of the look alone) | | `gizmo.raj`: the Raj, dust flocks round the bodies and threads | built |
 
 The switchboard (*Kapcsolótábla*) lists them all in Hungarian, the frontend under *Látvány* and the backend under
@@ -207,7 +209,9 @@ These are as the source draws them. The specimen page repeats each one with the 
   edges with a faint inner glow, around a glass card holding one Syne line (*Engedd el a térben*) and one sentence.
   This is the empty-state recipe.
 - **Export dialog:** the Időkapszula modal as it is (scrim, opaque card, radius 22). The formats are card buttons; the
-  picture of the space is the one main (gradient) action.
+  PNG picture of the space is the one main (gradient) action, and the SVG picture is a card button beside it.
+- **Pick-files button:** a card button (*Fájlok…*) in the dock, just before *Bedobom*, so the dock keeps a single
+  main action. It opens the system file dialog (several files at once) and brings the files in as a drop does.
 
 ## 13. Grey areas and how MindSpace decides them
 
@@ -295,6 +299,22 @@ To add a type, add its extension to a category, or add a category with a new bod
 body exists, that every body is used, that no extension appears twice, and that each body draws on the real draw kit
 without a non-finite coordinate.
 
+**The atlas as assets.** The specimen's *Kivitel* section hands the whole collection over for other programs and
+drawings. One ZIP holds:
+- `kategoriak/<category>.png`: one picture per category, 256 px, the body in its category's colours, on a transparent
+  ground and drawn additively (meant for a dark ground);
+- `otlet-testek/<forma>.png`: the source's twelve idea bodies;
+- `atlasz-lap.png`: the contact sheet, every category with its name and its first extensions;
+- `atlas.json` (`mindspace-atlas` v1): every category (body, motion, energy, palettes, the colours of a file with no
+  extension, extensions, picture), the whole-name and double-extension tables, and the colours each extension really
+  gets.
+
+From `atlas.json` alone, `lookup(manifest, name)` in `nodes/atlas.js` finds what `classify()` finds (category, colours,
+picture) for any file name; a test holds this for every extension. The pictures are drawn still, once, in the theme
+chosen on the specimen (`?theme=`), and `theme` in the description says which. The colours in the description stay the
+Original's, the values a program reads. The sheet and the description can also be saved on their own. The ZIP is
+stored, not compressed (PNGs are compressed already), and Windows' own tools open it.
+
 ## 16. Layers (how it stays modular)
 
 ```
@@ -319,8 +339,8 @@ in place of the source's. A read-only bridge (`window.MindSpacePage`) exposes th
 because the source keeps its state inside one block. A test holds this: every changed line of the page carries the
 name, a hook or the file field.
 
-A **new theme** is a folder under `themes/` with its own `theme.json` (`format: mindspace-theme`, `version: 1`). It is
-chosen with the `theme` switch, and only by a person. A **new family of bodies** registers under its own family name, and
+A **new theme** is a folder under `themes/` with its own `theme.json` (`format: mindspace-theme`, `version: 1`) and a
+place in the `theme` switch's `choices`. It is chosen only by a person (§18). A **new family of bodies** registers under its own family name, and
 the Tér's chooser draws it for any idea whose `body.form` names it. A **new backend function** adds one backend switch
 and one frontend switch to `switches.js`, and `audit()` refuses it until both exist.
 
@@ -343,11 +363,67 @@ As built:
   its text was read and whether it was cut. It is saved in local storage and in the shared space.
 - A file idea's text body comes from its text, as with every idea, so it looks like any other idea while
   `files.nodes` is off. Its colours are its type's palette.
+- Files come in by a drop on the space (`files.dropzone`) or by the dock's *Fájlok…* button (`files.picker`).
 - Limits: 200 files a drop, text read up to 2 MB and kept up to 1200 characters (the capsule's limit), hashed up to 64 MB.
 - A MindSpace export or an Időkapszula JSON that is dropped or picked brings its ideas back, skipping ids that are
   already in the space.
 - Scripts reach the backend without the frontend through `window.MindSpaceFajlok`: `bringIn(files)`,
   `exportNow(format)` and `picture()`.
 
-Still open: a picked-file button (only the drop exists), keeping a local file handle for re-reading, an SVG picture of
-the space, export of the file bodies' look into the specimen, and a second theme to choose.
+- **The SVG picture** is the same moment as shapes, made by `sceneSVG()` in the backend from the last frame. It keeps each
+  body's position, size, depth fog and colours as a deep halo, a bright glow and a lit ball, and each thread's own curve
+  and colour gradient. The stars and the nebula are drawn from a seed with the source's star colours, because the page
+  keeps its star field to itself. As on the canvas, there is no text: each body is a `<g>` with its name in `<title>`
+  and its form in `data-forma`, in the layers `hatter`, `csillagok`, `fonalak` and `testek`, so it opens in a vector
+  editor ready to work on. The PNG remains the exact look.
+
+- **Re-reading** (`features/handles.js`): where the browser gives a file handle (Chrome and Edge: the system picker
+  behind *Fájlok…*, and a drop), the handle is kept in IndexedDB (`mindspace-fajlok`, records `{ v: 1, handle, nev, at }`)
+  under its idea's id. A handle can never go into localStorage or an export, so the idea itself stays a reference
+  (name, size, SHA-256) everywhere else. *Újraolvasás* on the card asks the browser for read permission (only on
+  that click), reads the file as it is now and updates the idea only when the fingerprint changed (a text file's
+  content too; `fajl.olvasva` records when). Deleting the idea drops its handle. Other browsers keep no handle, and
+  the button never shows there.
+
+Nothing from this list is still open: the picker, the file handle, the SVG picture, the atlas export (§15) and a
+second theme (§18) are built.
+
+## 18. Themes to choose
+
+The **Original** is the default and stays the source page itself: with it chosen nothing is loaded and nothing is set.
+Every other theme is a person's choice on the switchboard: the *Téma* row cycles Original → Aurora → Öltöny Hex, and so
+does **Shift+T** anywhere in the space (not while typing). *Vissza az eredetihez* returns to the Original.
+
+Two kinds of theme share that one choice:
+- **Built on the Original** (Aurora): a `theme.json` that `extends` the Original. `gizmos/temak.js` puts it on the page as
+  described below.
+- **With an add-on of its own** (Öltöny Hex, `themes/oltony-hex`): its add-on (`gizmos/hexfx.js`) draws and styles it,
+  and its key (**H**) is the same choice. Choosing Öltöny Hex on the board turns `gizmo.hex` on; pressing H selects it on
+  the board. Turning either off returns to the Original. Only a person can change a frontend switch, so when one of the
+  pair changes, `temak.js` mirrors that same act onto the other.
+
+Only one theme is on at a time, and neither kind removes the other's page mark.
+
+**How a theme reaches the page without touching it** (`gizmos/temak.js`):
+- **Inheritance:** `"extends": "original"` means the theme inherits every token it does not name, and
+  `tools/build-theme.js` writes the full set.
+- **Scope:** a non-default theme's `theme.css` is scoped to `html[data-ms-theme="<id>"]`. Linking it changes nothing until
+  the attribute is set, and the attribute is set only after the file has loaded, so the page never flashes half-styled.
+- **`rules`:** they restyle the few places where the source page wrote a colour literally (the title and primary
+  gradients, the card, the scrim, the dock's glow, the add-ons' own colours). They use tokens, never a literal hex colour,
+  and a test holds both this and the scope.
+- **`canvas`:** the space is drawn by the source's code, so a theme turns it as a whole. `hue` and `saturate` become a
+  CSS filter on the canvas, and `curtains` are soft light layers above it (screen blend, slow drift, still under
+  reduced motion). The turn covers everything drawn there, the file bodies included, so a category keeps one colour
+  within a theme.
+- **Pictures:** the PNG and SVG carry the chosen theme the way the eye sees it (the PNG redraws the canvas through the
+  same filter; the SVG wraps the space in an `feColorMatrix` group and adds the curtains as a `feny` group).
+- **Specimen:** `specimen.html?theme=<id>` shows a theme on the specimen page.
+
+**Aurora** (*Sarki fény*, `themes/aurora`) is the second theme: the Original's space at a polar night. Its colours
+are the Original's turned 48° along the colour wheel (violet → sky, mint → aurora green), the same turn the canvas gets,
+so the panels and the space stay in one key. Three curtains (green, cyan, a little violet) drift above it. Every token
+is derived (`d`), and none is claimed as observed.
+
+A new theme is made the same way: a folder with `theme.json` (`extends`, `tokens`, `rules`, `canvas`), then
+`node Otletter/mindspace/tools/build-theme.js`, then its id and name in the `theme` choice.

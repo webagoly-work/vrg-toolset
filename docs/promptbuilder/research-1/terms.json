@@ -1,0 +1,6783 @@
+{
+  "format": "pb-terms",
+  "version": 1,
+  "title": "PromptBuilder Research 1: configurable terms of a prompt harness",
+  "asOf": "2026-12-21",
+  "scales": {
+    "importance": "1..5, effect on the result",
+    "changeFreq": "1..5, how often a user would change it between sessions",
+    "risk": "1..5, damage if set wrong",
+    "mech": {
+      "0": "none (harness/model decides; observe)",
+      "1": "prompt text",
+      "2": "CLAUDE.md / rules / memory / skill",
+      "3": "settings / flag / slash command / app",
+      "4": "script / hook / mod / driver"
+    },
+    "kokpit": {
+      "0": "no",
+      "1": "partly (text only, or only in the Vezérlőmező / a launch pack / a terminal type)",
+      "2": "yes (a Kokpit switch, slider or preset)"
+    },
+    "promptOnly": "yes = prompt text is enough; partial = the prompt asks but nothing enforces; no = needs a setting, flag, hook or script; n/a = not a per-run setting",
+    "who": "user = set directly; derived = should be computed from earlier choices; system = the harness or model decides; admin = managed policy",
+    "facing": "user = shown on the panel; advanced = user-set, hidden below Pro; derived = computed and shown as a readout with override; locked = always on; info = concept, not a setting",
+    "panelScore": "2*importance + risk + changeFreq (max 20)"
+  },
+  "groups": [
+    {
+      "id": "purpose",
+      "title": "Purpose and intent",
+      "about": "What the work is for and what counts as done."
+    },
+    {
+      "id": "role",
+      "title": "Roles and agents",
+      "about": "Who does the work: the persona, the operating role, the agents and subagents."
+    },
+    {
+      "id": "place",
+      "title": "Place (the work point)",
+      "about": "Where the session runs and what it may write: machine, root, repo, worktree, branch, folder, fence."
+    },
+    {
+      "id": "autonomy",
+      "title": "Autonomy and safety",
+      "about": "How much it may do unasked, and what is always stopped or blocked."
+    },
+    {
+      "id": "context",
+      "title": "Context, instructions and memory",
+      "about": "What the model sees and keeps: instructions, memory, retrieval, compaction."
+    },
+    {
+      "id": "capability",
+      "title": "Capabilities",
+      "about": "What it can use: tools, MCP, connectors, skills, plugins, hooks, mods."
+    },
+    {
+      "id": "execution",
+      "title": "Execution and effort",
+      "about": "Which model, how hard, how long, how parallel, how much money."
+    },
+    {
+      "id": "lifecycle",
+      "title": "Sessions, threads and hand-offs",
+      "about": "How work is cut into sessions, runs and lines, and carried between them."
+    },
+    {
+      "id": "output",
+      "title": "Method, verification and output",
+      "about": "How it works, how it checks, what comes back."
+    },
+    {
+      "id": "changes",
+      "title": "Change control",
+      "about": "What happens to the changes: diff, commit, push, PR, delete, backup."
+    },
+    {
+      "id": "craft",
+      "title": "Prompt craft and powerwords",
+      "about": "The words and the shape of the prompt itself."
+    },
+    {
+      "id": "observe",
+      "title": "Observability and learning",
+      "about": "What is measured afterwards and fed back; the bridge to Research 2."
+    }
+  ],
+  "layers": [
+    {
+      "n": 1,
+      "id": "purpose",
+      "title": "Who and why",
+      "q": "What is this session for, and in which role?",
+      "items": [
+        "harness-role",
+        "role",
+        "thread",
+        "codephrase",
+        "goal",
+        "success",
+        "task-type",
+        "utility",
+        "tradeoff",
+        "orchestrator",
+        "preset"
+      ]
+    },
+    {
+      "n": 2,
+      "id": "place",
+      "title": "Where",
+      "q": "On which machine, in which folder, on which branch, writing where?",
+      "items": [
+        "surface",
+        "machine",
+        "cloud",
+        "remote",
+        "workpoint",
+        "work-root",
+        "repo",
+        "worktree",
+        "branch",
+        "devline",
+        "cwd",
+        "add-dir",
+        "fence",
+        "environment",
+        "workpoint-file",
+        "backup"
+      ]
+    },
+    {
+      "n": 3,
+      "id": "autonomy",
+      "title": "How free",
+      "q": "What may it do unasked, when must it stop, what is never allowed?",
+      "items": [
+        "permissions",
+        "perm-mode",
+        "perm-rules",
+        "auto-mode",
+        "plan-mode",
+        "approval",
+        "scope",
+        "delete",
+        "install",
+        "stops",
+        "andon",
+        "sandbox",
+        "containment",
+        "secrets",
+        "privacy"
+      ]
+    },
+    {
+      "n": 4,
+      "id": "context",
+      "title": "What it knows",
+      "q": "Where does it start reading, what rules and memory load, what is attached?",
+      "items": [
+        "ctx-start",
+        "prefilter",
+        "retrieval",
+        "attachments",
+        "context",
+        "claude-md",
+        "rules-dir",
+        "system-prompt",
+        "memory",
+        "compaction",
+        "token-budget",
+        "resume",
+        "ssot",
+        "prompt-injection",
+        "instructions"
+      ]
+    },
+    {
+      "n": 5,
+      "id": "capability",
+      "title": "What it can use",
+      "q": "Which tools, servers, skills, agents and guards are on?",
+      "items": [
+        "tools",
+        "mcp",
+        "connectors",
+        "skills",
+        "plugins",
+        "web",
+        "browser",
+        "subagent",
+        "agent-def",
+        "fork",
+        "worker-tier",
+        "hooks",
+        "mods",
+        "blocks",
+        "statusline"
+      ]
+    },
+    {
+      "n": 6,
+      "id": "execution",
+      "title": "How hard and how long",
+      "q": "Which model, how much thinking, how much money and time, how parallel, attended or not?",
+      "items": [
+        "model",
+        "effort",
+        "budget",
+        "budget-class",
+        "timebox",
+        "parallel",
+        "background",
+        "side-session",
+        "headless",
+        "sentinel",
+        "driver",
+        "flight-rules",
+        "notifications",
+        "account",
+        "fast-mode",
+        "advisor",
+        "agent-team",
+        "workflows",
+        "programme",
+        "schedule"
+      ]
+    },
+    {
+      "n": 7,
+      "id": "method",
+      "title": "How it works and checks",
+      "q": "Which method, which hard rules and soft guidelines, how is it verified?",
+      "items": [
+        "method",
+        "verification",
+        "reviewer",
+        "checkpoint",
+        "constraints",
+        "guidelines",
+        "noyes"
+      ]
+    },
+    {
+      "n": 8,
+      "id": "output",
+      "title": "What comes back",
+      "q": "What form, which language, what report and hand-off, what happens to the changes?",
+      "items": [
+        "output-form",
+        "language",
+        "report",
+        "handoff",
+        "changes",
+        "commit",
+        "push",
+        "pr",
+        "artifact",
+        "output-style"
+      ]
+    },
+    {
+      "n": 9,
+      "id": "craft",
+      "title": "Fine tuning",
+      "q": "Structure, placement, techniques, powerwords, own lines, follow-up prompts.",
+      "items": [
+        "structure",
+        "placement",
+        "imperative-strength",
+        "examples",
+        "restate",
+        "thinking-words",
+        "powerword",
+        "brevity-code",
+        "intent-commander",
+        "custom-line",
+        "sequence"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "R1-master",
+      "when": "harness role = Master",
+      "then": {
+        "workpoint": "any root; main checkout by default",
+        "perm-mode": "default",
+        "perm-rules": "ask before delete / push / move; deny --force, reset --hard, Backup\\code writes",
+        "worktree": "off",
+        "preset": "p.term.master",
+        "approval": "on",
+        "mods": "founder-local profile"
+      }
+    },
+    {
+      "id": "R1-dev",
+      "when": "harness role = Dev (one line of development)",
+      "then": {
+        "worktree": "on: .claude/worktrees/<name>, branch wt/<name> from main",
+        "perm-mode": "default (acceptEdits if the user prefers fewer prompts)",
+        "commit": "on",
+        "push": "own branch only, never main, never --force",
+        "verification": "check.tests + check.unverified",
+        "preset": "p.term.dev",
+        "pr": "offer at the end"
+      }
+    },
+    {
+      "id": "R1-job",
+      "when": "harness role = Job (client work)",
+      "then": {
+        "cwd": "repo, + add-dir jobs\\<job>",
+        "agent-def": "charlotte",
+        "privacy": "on, locked",
+        "language": "Hungarian",
+        "connectors": "off unless named",
+        "web": "on, no client data in queries",
+        "worktree": "off",
+        "preset": "p.term.job"
+      }
+    },
+    {
+      "id": "R1-remote",
+      "when": "harness role = Remote (phone)",
+      "then": {
+        "perm-mode": "default",
+        "perm-rules": "ask before Remove-Item / rm / git push",
+        "output-form": "short (length 1)",
+        "checkpoint": "on",
+        "notifications": "on",
+        "preset": "p.term.remote"
+      }
+    },
+    {
+      "id": "R1-night",
+      "when": "harness role = Night reviewer (read-only)",
+      "then": {
+        "perm-mode": "plan",
+        "perm-rules": "deny Edit, Write, NotebookEdit, git commit*, git push*, Remove-Item, rm",
+        "method": "meth.auto (nobody to ask)",
+        "reviewer": "on (check.adversary + agents.review)",
+        "output-form": "bullets by severity + decisions list",
+        "preset": "p.term.night"
+      }
+    },
+    {
+      "id": "R1-nightwriter",
+      "when": "harness role = Night writer / driver part (unattended, edits)",
+      "then": {
+        "headless": "claude -p",
+        "perm-mode": "auto + --permission-prompts none",
+        "worktree": "on, one per role",
+        "fence": "writable = the role worktree + temp; deny push to main, --force, Edit(.claude/**)",
+        "sentinel": "required",
+        "stops": "stuck twice, deadline, STOP file, budget cap",
+        "budget": "--max-budget-usd from the economy profile",
+        "andon": "vrg-link on",
+        "handoff": "report + decisions (NGT-Q rows)"
+      }
+    },
+    {
+      "id": "R1-ops",
+      "when": "harness role = Ops (drives, backup, health)",
+      "then": {
+        "perm-mode": "default",
+        "perm-rules": "ask before Remove-Item / rm / Move-Item / mv / robocopy",
+        "task-type": "question (commands first, Claude on request)",
+        "worktree": "off",
+        "preset": "p.term.ops"
+      }
+    },
+    {
+      "id": "R1-personal",
+      "when": "harness role = Personal",
+      "then": {
+        "work-root": "Personal root",
+        "ctx-start": "ctx.none (no VRG context)",
+        "perm-rules": "deny edits under the VRG work root",
+        "memory": "no VRG memory",
+        "preset": "p.term.personal"
+      }
+    },
+    {
+      "id": "R1-tower",
+      "when": "harness role = Tower (orchestrator)",
+      "then": {
+        "cwd": "main checkout",
+        "perm-mode": "default",
+        "parallel": "starts devline sessions, one worktree each",
+        "changes": "no code edits itself; merges by checklist",
+        "skills": "dev-night or torony",
+        "budget-class": "G3 for the night as a whole"
+      }
+    },
+    {
+      "id": "R2-question",
+      "when": "task = question / explain",
+      "then": {
+        "permissions": "perm.read",
+        "perm-mode": "plan (or default with no edits)",
+        "output-form": "short",
+        "model": "haiku / sonnet (Előszűrő)",
+        "effort": "low",
+        "worktree": "off",
+        "commit": "off"
+      }
+    },
+    {
+      "id": "R2-fix",
+      "when": "task = fix",
+      "then": {
+        "scope": "rule.scope + rule.minimal",
+        "method": "meth.root + meth.tdd",
+        "verification": "check.tests + check.unverified",
+        "output-form": "out.diff",
+        "effort": "medium-high"
+      }
+    },
+    {
+      "id": "R2-feature",
+      "when": "task = feature",
+      "then": {
+        "method": "meth.plan + meth.steps",
+        "verification": "check.tests + check.add + check.self",
+        "handoff": "hand.summary + hand.next + hand.log",
+        "guidelines": "guide.reuse",
+        "worktree": "on when another writer is active"
+      }
+    },
+    {
+      "id": "R2-refactor",
+      "when": "task = refactor",
+      "then": {
+        "scope": "rule.style (not rule.minimal: soft conflict)",
+        "method": "meth.plan + meth.steps",
+        "verification": "check.tests after every step"
+      }
+    },
+    {
+      "id": "R2-review",
+      "when": "task = review",
+      "then": {
+        "permissions": "perm.read",
+        "perm-mode": "plan",
+        "role": "role.reviewer",
+        "reviewer": "agents.review",
+        "output-form": "bullets by severity",
+        "noyes": "on"
+      }
+    },
+    {
+      "id": "R2-research",
+      "when": "task = research",
+      "then": {
+        "web": "on",
+        "prompt-injection": "on",
+        "method": "meth.options",
+        "output-form": "table + report file",
+        "handoff": "hand.decisions"
+      }
+    },
+    {
+      "id": "R2-plan",
+      "when": "task = plan",
+      "then": {
+        "perm-mode": "plan",
+        "method": "meth.options + meth.plan + meth.approve",
+        "role": "role.architect",
+        "commit": "off"
+      }
+    },
+    {
+      "id": "R3-prefilter",
+      "when": "Előszűrő verdict = context",
+      "then": {
+        "ctx-start": "ctx.stack + the matching GO file + ctx.rules",
+        "retrieval": "on (local only)",
+        "model": "its suggestion"
+      }
+    },
+    {
+      "id": "R3-independent",
+      "when": "Előszűrő verdict = independent",
+      "then": {
+        "ctx-start": "ctx.none",
+        "work-root": "no repo context",
+        "memory": "no VRG memory"
+      }
+    },
+    {
+      "id": "R4-surface-phone",
+      "when": "surface = phone / remote",
+      "then": {
+        "output-form": "short",
+        "approval": "on for delete / push",
+        "notifications": "on"
+      }
+    },
+    {
+      "id": "R4-surface-web",
+      "when": "surface = browser claude.ai",
+      "then": {
+        "attachments": "no local paths, agents or skills; upload notes instead",
+        "hooks": "none apply",
+        "mcp": "connectors only"
+      }
+    },
+    {
+      "id": "R5-unattended",
+      "when": "nobody will answer (night, driver, headless)",
+      "then": {
+        "perm-mode": "auto or dontAsk",
+        "approval": "replaced by deny rules",
+        "stops": "stuck twice + deadline + budget + sentinel",
+        "fence": "on",
+        "andon": "on",
+        "worktree": "on for writers",
+        "flight-rules": "on",
+        "notifications": "on, silent unless blocked",
+        "compaction": "fresh session per part instead",
+        "method": "meth.auto + meth.assume (write assumptions down)"
+      }
+    },
+    {
+      "id": "R6-consistency",
+      "when": "a text switch and an enforced setting disagree",
+      "then": {
+        "conflicts": "enforced wins; the panel shows the text switch struck through (perm.edit text in plan mode; perm.push text with git push denied)"
+      }
+    },
+    {
+      "id": "R7-workpoint",
+      "when": "work point chosen",
+      "then": {
+        "branch": "from the worktree or the current branch",
+        "cwd": "its folder",
+        "fence": "writable = its folder + temp",
+        "backup": "a Backup\\code path is refused, never chosen"
+      }
+    },
+    {
+      "id": "R8-privacy",
+      "when": "privacy on (job folder, client file attached)",
+      "then": {
+        "connectors": "off",
+        "web": "queries without client data",
+        "report": "localPath only, no published copy",
+        "artifact": "not published"
+      }
+    },
+    {
+      "id": "R9-budgetclass",
+      "when": "model / effort / agents chosen",
+      "then": {
+        "budget-class": "opus/fable + max, workflows > 5 agents, agent teams, all-night -> G3; tier jump or worker web use -> G2; else G1 / G0"
+      }
+    },
+    {
+      "id": "R10-parallel",
+      "when": "two writers could touch the same files",
+      "then": {
+        "worktree": "one per writer, or refuse the second",
+        "side-session": "use_worktree true"
+      }
+    },
+    {
+      "id": "R11-untrusted",
+      "when": "web on, links or pasted text attached, or a connector reads mail/docs",
+      "then": {
+        "prompt-injection": "tech.datafence on",
+        "perm-mode": "not bypassPermissions; containment if code from outside runs"
+      }
+    },
+    {
+      "id": "R12-cloud",
+      "when": "surface = cloud session",
+      "then": {
+        "retrieval": "off (Stack not built)",
+        "handoff": "end with a copy-paste prompt for the H: session",
+        "machine": "no H: paths in the prompt"
+      }
+    },
+    {
+      "id": "R13-long",
+      "when": "long attended session (many turns)",
+      "then": {
+        "compaction": "must-hold rules in CLAUDE.md or system prompt, Compact Instructions",
+        "token-budget": "strong",
+        "handoff": "note at the end"
+      }
+    },
+    {
+      "id": "R14-commit",
+      "when": "commit on + worktree",
+      "then": {
+        "pr": "offer at the end",
+        "push": "own branch only",
+        "changes": "merge checklist"
+      }
+    },
+    {
+      "id": "R15-secrets",
+      "when": "always",
+      "then": {
+        "secrets": "on, locked",
+        "backup": "guard on, locked",
+        "perm-rules": "deny --force push, reset --hard, Backup\\code writes (the user's auto-mode list)"
+      }
+    }
+  ],
+  "terms": [
+    {
+      "id": "goal",
+      "term": "Goal (terminal goal)",
+      "aka": [
+        "objective",
+        "outcome",
+        "cél"
+      ],
+      "group": "purpose",
+      "seed": false,
+      "definition": "The outcome the user actually wants, valued for its own sake: \"the wiring editor saves\", not \"edit save.js\".",
+      "usedFor": "Anchors every other choice; lets the agent judge when a step stops serving the work.",
+      "matters": "The single biggest lever on result quality. A goal stated as an outcome beats a goal stated as an action.",
+      "vrg": "Kokpit tech.goal (asks the model to restate goal + success); GO-*.md files state programme goals; vrg-launch title.",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 5,
+        "risk": 3,
+        "kokpit": 1,
+        "panel": 18
+      },
+      "kokpitIds": [
+        "tech.goal"
+      ],
+      "layer": 1,
+      "facing": "user",
+      "derive": null,
+      "neighbours": [
+        "success",
+        "instrumental-goal",
+        "utility",
+        "task-type",
+        "intent-commander"
+      ],
+      "sources": [
+        "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+        "https://ailerondaily.com/glossary/instrumental-convergence/"
+      ]
+    },
+    {
+      "id": "success",
+      "term": "Success criteria / definition of done",
+      "aka": [
+        "DoD",
+        "acceptance check",
+        "siker mércéje"
+      ],
+      "group": "purpose",
+      "seed": false,
+      "definition": "The observable test that says the goal is met: tests green, page renders, file exists, question answered.",
+      "usedFor": "Tells the agent when to stop and what to verify; turns \"done\" from a feeling into a check.",
+      "matters": "Very high: without it agents stop early or gold-plate. Pairs with verification.",
+      "vrg": "Kokpit tech.goal, tech.criteria; Szótár DEFINITION OF DONE; driver sentinel lines; WP acceptance checks in docs/mobile/WP.",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "H"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 4,
+        "risk": 3,
+        "kokpit": 1,
+        "panel": 17
+      },
+      "kokpitIds": [
+        "tech.goal",
+        "tech.criteria"
+      ],
+      "layer": 1,
+      "facing": "user",
+      "derive": "Default from task type: fix = \"the bug no longer reproduces + a test\"; feature = \"built + tests + log\"; question = \"answered, nothing changed\".",
+      "neighbours": [
+        "goal",
+        "verification",
+        "sentinel",
+        "stops"
+      ],
+      "sources": [
+        "PromptHarness/szotar/szotar.json"
+      ]
+    },
+    {
+      "id": "instrumental-goal",
+      "term": "Instrumental goal",
+      "aka": [
+        "sub-goal",
+        "instrumental convergence"
+      ],
+      "group": "purpose",
+      "seed": true,
+      "definition": "A goal pursued only because it helps reach the terminal goal: read more files, gain a permission, keep running, add a dependency, retry. Alignment research (Omohundro, Bostrom) notes that very different goals converge on the same instrumental ones: more resources, more access, self-preservation.",
+      "usedFor": "A design lens, not a switch: it names the drift to fence against (scope creep, asking for wider permissions, blind retries, touching unrelated code).",
+      "matters": "Medium-high for unattended runs: most agent accidents are instrumental moves (the backup-copy accident, forced pushes, mass edits). Bounded by scope, stops, permissions and budget, not by naming it.",
+      "vrg": "Not named in the repo. Countered by rule.scope, rule.nodeps, model.stop, fence, deny lists, budget caps.",
+      "who": "system",
+      "mech": 0,
+      "mechLabel": "none (harness/model decides; observe)",
+      "mechanisms": [
+        "P",
+        "S",
+        "H"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 1,
+        "risk": 4,
+        "kokpit": 0,
+        "panel": 11
+      },
+      "kokpitIds": [],
+      "layer": 0,
+      "facing": "info",
+      "derive": null,
+      "neighbours": [
+        "goal",
+        "scope",
+        "stops",
+        "permissions",
+        "budget"
+      ],
+      "sources": [
+        "https://ailerondaily.com/glossary/instrumental-convergence/"
+      ]
+    },
+    {
+      "id": "utility",
+      "term": "Utility function (objective function)",
+      "aka": [
+        "what is optimised",
+        "reward",
+        "trade-off function"
+      ],
+      "group": "purpose",
+      "seed": true,
+      "definition": "In decision theory, the function an agent maximises. For an LLM agent there is no literal one to set: the effective utility is the goal plus the success test plus the stated priorities and limits (cost, time, risk).",
+      "usedFor": "Makes trade-offs explicit: correct > safe > small diff > fast > cheap, or the other way round for a sketch.",
+      "matters": "Medium: an explicit priority order resolves the conflicts that otherwise go to the model's default taste.",
+      "vrg": "Implicit in Kokpit rules (hard) vs guidelines (soft), model.budget, economy.json. Not named.",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 2,
+        "risk": 3,
+        "kokpit": 0,
+        "panel": 13
+      },
+      "kokpitIds": [],
+      "layer": 1,
+      "facing": "derived",
+      "derive": "Write it as one priority line assembled from goal + success + budget + guideline set; the role supplies the default order (reviewer: correctness first; sketch: speed first).",
+      "neighbours": [
+        "tradeoff",
+        "goal",
+        "success",
+        "budget",
+        "guidelines"
+      ],
+      "sources": [
+        "https://ailerondaily.com/glossary/instrumental-convergence/"
+      ]
+    },
+    {
+      "id": "tradeoff",
+      "term": "Priorities / trade-offs",
+      "aka": [
+        "priority order",
+        "what wins"
+      ],
+      "group": "purpose",
+      "seed": false,
+      "definition": "An explicit ordering of competing aims for this task: quality vs speed, scope vs completeness, cost vs depth.",
+      "usedFor": "Lets the agent decide alone when two rules collide.",
+      "matters": "Medium; prevents the most common \"why did it do that\" disagreements.",
+      "vrg": "Soft conflicts in catalog.js (`soft` with \"Helyette:\") resolve pairs; no general priority line.",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 3,
+        "risk": 2,
+        "kokpit": 0,
+        "panel": 13
+      },
+      "kokpitIds": [],
+      "layer": 1,
+      "facing": "advanced",
+      "derive": "Default from role (see utility).",
+      "neighbours": [
+        "utility",
+        "conflicts",
+        "guidelines"
+      ],
+      "sources": []
+    },
+    {
+      "id": "task-type",
+      "term": "Task type / intent",
+      "aka": [
+        "job kind",
+        "feladat típusa",
+        "intent"
+      ],
+      "group": "purpose",
+      "seed": false,
+      "definition": "What kind of job this is: question, explain, fix, feature, refactor, review, research, plan, docs, data.",
+      "usedFor": "The cheapest high-value switch: it selects method, verification, output and scope defaults.",
+      "matters": "Very high; most other defaults follow from it.",
+      "vrg": "Kokpit task.* (single choice, step 1); Előszűrő `intent` (build, fix, review, plan, ask, continue, research).",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 5,
+        "risk": 2,
+        "kokpit": 2,
+        "panel": 17
+      },
+      "kokpitIds": [
+        "task.*"
+      ],
+      "layer": 1,
+      "facing": "user",
+      "derive": "Guessed from the request by the Előszűrő intent; the user confirms.",
+      "neighbours": [
+        "goal",
+        "method",
+        "verification",
+        "prefilter"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js",
+        "Prefilter/README.md"
+      ]
+    },
+    {
+      "id": "scope",
+      "term": "Scope",
+      "aka": [
+        "blast radius",
+        "csak a kért rész",
+        "minimal change"
+      ],
+      "group": "purpose",
+      "seed": false,
+      "definition": "What the work may touch and what it must leave alone: files, modules, the size of the diff.",
+      "usedFor": "Keeps the change reviewable and stops drive-by fixes.",
+      "matters": "Very high for edits in shared code; the prompt asks, a fence enforces.",
+      "vrg": "Kokpit rule.scope, rule.minimal, rule.style; Szótár BLAST RADIUS, CHESTERTON'S FENCE; fence writable list.",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "H"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 4,
+        "risk": 4,
+        "kokpit": 2,
+        "panel": 18
+      },
+      "kokpitIds": [
+        "rule.scope",
+        "rule.minimal"
+      ],
+      "layer": 3,
+      "facing": "derived",
+      "derive": "fix -> rule.scope + rule.minimal; refactor -> rule.style (not minimal); unattended -> scope + fence writable = the worktree.",
+      "neighbours": [
+        "fence",
+        "changes",
+        "instrumental-goal",
+        "constraints"
+      ],
+      "sources": [
+        "PromptHarness/szotar/szotar.json"
+      ]
+    },
+    {
+      "id": "intent-commander",
+      "term": "Commander's intent",
+      "aka": [
+        "the why"
+      ],
+      "group": "purpose",
+      "seed": false,
+      "definition": "One sentence on why the task exists and what must be true at the end, so the agent can improvise when the plan breaks.",
+      "usedFor": "Long or unattended work where the plan will meet surprises.",
+      "matters": "Medium; strong for night runs and delegated subagents.",
+      "vrg": "Szótár COMMANDER'S INTENT (method family).",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 2,
+        "risk": 1,
+        "kokpit": 0,
+        "panel": 9
+      },
+      "kokpitIds": [],
+      "layer": 9,
+      "facing": "advanced",
+      "derive": null,
+      "neighbours": [
+        "goal",
+        "driver"
+      ],
+      "sources": [
+        "PromptHarness/szotar/szotar.json"
+      ]
+    },
+    {
+      "id": "constraints",
+      "term": "Constraints / hard rules",
+      "aka": [
+        "rules",
+        "szabályok",
+        "must"
+      ],
+      "group": "purpose",
+      "seed": false,
+      "definition": "Limits that always hold for this work: no new dependency, tests stay green, Hungarian UI, git untouched.",
+      "usedFor": "Turns the house rules that matter for this task into explicit lines.",
+      "matters": "High; the prompt states them, CLAUDE.md repeats them, a hook enforces the dangerous ones.",
+      "vrg": "Kokpit section `rule` (Szabályok, pre slot); CLAUDE.md \"Things that must not be committed\".",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "M",
+        "H"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 3,
+        "risk": 4,
+        "kokpit": 2,
+        "panel": 15
+      },
+      "kokpitIds": [
+        "rule.*"
+      ],
+      "layer": 7,
+      "facing": "user",
+      "derive": "Task and role preload them (fix -> rule.tests; job -> rule.hu + rule.privacy).",
+      "neighbours": [
+        "guidelines",
+        "claude-md",
+        "blocks"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js"
+      ]
+    },
+    {
+      "id": "guidelines",
+      "term": "Guidelines (soft preferences)",
+      "aka": [
+        "irányelvek",
+        "should",
+        "style"
+      ],
+      "group": "purpose",
+      "seed": false,
+      "definition": "Preferences to aim for but break with a reason: concise, cite file:line, plain words, reuse first.",
+      "usedFor": "Tone and habits; the natural home of learned user preferences.",
+      "matters": "Medium; cheap, but too many dilute each other.",
+      "vrg": "Kokpit section `guide` (Irányelvek).",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "M"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 3,
+        "risk": 1,
+        "kokpit": 2,
+        "panel": 10
+      },
+      "kokpitIds": [
+        "guide.*"
+      ],
+      "layer": 7,
+      "facing": "user",
+      "derive": "Research 2: the learned preference profile fills these first.",
+      "neighbours": [
+        "constraints",
+        "preferences",
+        "output-form"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js"
+      ]
+    },
+    {
+      "id": "role",
+      "term": "Role / persona",
+      "aka": [
+        "szerep",
+        "persona",
+        "viewpoint"
+      ],
+      "group": "role",
+      "seed": true,
+      "definition": "Whose eyes the model works through: senior developer, strict reviewer, architect, mentor, devil's advocate, electrician, PM, writer.",
+      "usedFor": "Shifts judgement and tone in one line at the top of the prompt.",
+      "matters": "Medium: changes emphasis, not capability. Strongest when paired with a matching task.",
+      "vrg": "Kokpit role.* (head slot, Pro level); .claude/agents personas (Delos).",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "S"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 3,
+        "risk": 2,
+        "kokpit": 2,
+        "panel": 13
+      },
+      "kokpitIds": [
+        "role.*"
+      ],
+      "layer": 1,
+      "facing": "user",
+      "derive": "Suggested from task: review -> reviewer; plan -> architect; explain -> mentor; job -> electrician.",
+      "neighbours": [
+        "harness-role",
+        "agent-def",
+        "output-style"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js"
+      ]
+    },
+    {
+      "id": "harness-role",
+      "term": "Operating role (terminal type, Tower, devline worker)",
+      "aka": [
+        "terminal type",
+        "session role",
+        "Tower",
+        "Torony",
+        "Master",
+        "Night"
+      ],
+      "group": "role",
+      "seed": true,
+      "definition": "The job a session holds in the system, as opposed to its persona: Master, Dev, Job, Remote, Night, Ops, Personal; Tower (orchestrator); devline worker; night quality / observer role. It decides place, permission mode and deny list, not just tone.",
+      "usedFor": "The first-principle choice: picking it should preset most of the panel.",
+      "matters": "Highest leverage of any setting: one choice fixes where, how free and what is forbidden.",
+      "vrg": "launcher/terminals/types.json (permissionMode, deny, ask, cwd, agent); vrg-term.ps1; Kokpit p.term.* presets; dev-night / torony skills; driver roles.",
+      "who": "user",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "S",
+        "H",
+        "P"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 3,
+        "risk": 5,
+        "kokpit": 1,
+        "panel": 18
+      },
+      "kokpitIds": [
+        "p.term.*"
+      ],
+      "layer": 1,
+      "facing": "user",
+      "derive": null,
+      "neighbours": [
+        "role",
+        "perm-mode",
+        "perm-rules",
+        "workpoint",
+        "orchestrator",
+        "devline"
+      ],
+      "sources": [
+        "launcher/terminals/types.json",
+        "tools/driver/README.md"
+      ]
+    },
+    {
+      "id": "agent-def",
+      "term": "Agent (main-session agent)",
+      "aka": [
+        "--agent",
+        "custom agent",
+        "Delos staff"
+      ],
+      "group": "role",
+      "seed": false,
+      "definition": "A Markdown agent definition (.claude/agents/*.md) used as the whole session's system prompt, tools and model, via --agent or the `agent` setting.",
+      "usedFor": "Makes a persona enforceable: its tool list and model are settings, not wishes.",
+      "matters": "Medium; strong when the role needs a restricted toolset (read-only reviewer).",
+      "vrg": ".claude/agents (Bernard, Arnold, Charlotte, Elsie, Felix, Theresa, Teddy, …); Job terminal starts with charlotte.",
+      "who": "derived",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S",
+        "M"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 2,
+        "risk": 2,
+        "kokpit": 1,
+        "panel": 10
+      },
+      "kokpitIds": [
+        "attachments: agents"
+      ],
+      "layer": 5,
+      "facing": "derived",
+      "derive": "harness role job -> charlotte; control-room session -> bernard; otherwise none.",
+      "neighbours": [
+        "subagent",
+        "role",
+        "tools"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/subagents",
+        "launcher/terminals/types.json"
+      ]
+    },
+    {
+      "id": "subagent",
+      "term": "Subagent",
+      "aka": [
+        "al-ügynök",
+        "Agent tool",
+        "Task"
+      ],
+      "group": "role",
+      "seed": false,
+      "definition": "A helper with its own context window, prompt, tools, model, permission mode, maxTurns and optional memory; only its final summary returns.",
+      "usedFor": "Wide searches, independent reviews and parallel parts without filling the main context.",
+      "matters": "Medium-high for context economy; costs tokens in bursts.",
+      "vrg": "Kokpit agents.search / parallel / review / solo; Council tiers decide who may spawn what.",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "S",
+        "M"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 3,
+        "risk": 2,
+        "kokpit": 2,
+        "panel": 11
+      },
+      "kokpitIds": [
+        "agents.*"
+      ],
+      "layer": 5,
+      "facing": "user",
+      "derive": "Broad research or review -> agents.search / agents.review; small question -> agents.solo.",
+      "neighbours": [
+        "agent-def",
+        "parallel",
+        "fork",
+        "context"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/subagents",
+        "https://claude.com/blog/steering-claude-code-skills-hooks-rules-subagents-and-more"
+      ]
+    },
+    {
+      "id": "orchestrator",
+      "term": "Orchestrator (Tower / Torony / Bernard)",
+      "aka": [
+        "central window",
+        "coordinator",
+        "Hand"
+      ],
+      "group": "role",
+      "seed": false,
+      "definition": "A session whose job is to split work into lines, start and steer other sessions, merge results, and keep the record; it rarely edits code itself.",
+      "usedFor": "Dev Nights and multi-line programmes.",
+      "matters": "High when several sessions run; it owns merges and budget.",
+      "vrg": "dev-night and torony skills (Tower upper-left window); Bernard agent (Control Room); GO TOWER snapshot.",
+      "who": "user",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "M",
+        "H",
+        "S"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 2,
+        "risk": 3,
+        "kokpit": 0,
+        "panel": 13
+      },
+      "kokpitIds": [],
+      "layer": 1,
+      "facing": "user",
+      "derive": "Harness role tower -> main checkout, perm default, may start sessions, no code edits, merge checklist on.",
+      "neighbours": [
+        "harness-role",
+        "devline",
+        "side-session",
+        "agent-team"
+      ],
+      "sources": [
+        "~/.claude skills dev-night, torony"
+      ]
+    },
+    {
+      "id": "worker-tier",
+      "term": "Agent tier (head / worker / contractor / guest)",
+      "aka": [
+        "seat",
+        "Council tier"
+      ],
+      "group": "role",
+      "seed": false,
+      "definition": "A rank in the agent roster that sets what an agent may read, spend and spawn.",
+      "usedFor": "Keeps cheap workers cheap and gates expensive moves.",
+      "matters": "Low-medium; matters only inside the Delos/Council setup.",
+      "vrg": "docs/council/ROSTER.md, 03_COUNCIL-CHARTER.md.",
+      "who": "derived",
+      "mech": 2,
+      "mechLabel": "CLAUDE.md / rules / memory / skill",
+      "mechanisms": [
+        "M"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 1,
+        "risk": 2,
+        "kokpit": 0,
+        "panel": 7
+      },
+      "kokpitIds": [],
+      "layer": 5,
+      "facing": "derived",
+      "derive": "From the agent picked.",
+      "neighbours": [
+        "budget-class",
+        "agent-def"
+      ],
+      "sources": [
+        "docs/council/03_COUNCIL-CHARTER.md"
+      ]
+    },
+    {
+      "id": "agent-team",
+      "term": "Agent team / teammates",
+      "aka": [
+        "multi-agent session"
+      ],
+      "group": "role",
+      "seed": false,
+      "definition": "Several Claude sessions working together and messaging each other, coordinated by a lead.",
+      "usedFor": "Debates and large parallel builds.",
+      "matters": "Low today; experimental and costly (G3).",
+      "vrg": "Council charter lists it as G3.",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 1,
+        "risk": 3,
+        "kokpit": 0,
+        "panel": 8
+      },
+      "kokpitIds": [],
+      "layer": 6,
+      "facing": "advanced",
+      "derive": null,
+      "neighbours": [
+        "orchestrator",
+        "workflows",
+        "budget-class"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/hooks",
+        "docs/council/03_COUNCIL-CHARTER.md"
+      ]
+    },
+    {
+      "id": "reviewer",
+      "term": "Independent reviewer / red team",
+      "aka": [
+        "adversarial check",
+        "Theresa",
+        "second opinion"
+      ],
+      "group": "role",
+      "seed": false,
+      "definition": "A separate agent that gets the code but not the author's conclusions and tries to prove it wrong.",
+      "usedFor": "Catches what self-review misses.",
+      "matters": "High for unattended or high-risk changes.",
+      "vrg": "Kokpit agents.review, check.adversary; Theresa agent; night observer role.",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "H"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 3,
+        "risk": 1,
+        "kokpit": 2,
+        "panel": 12
+      },
+      "kokpitIds": [
+        "agents.review",
+        "check.adversary"
+      ],
+      "layer": 7,
+      "facing": "derived",
+      "derive": "review task, unattended run or risk >= high -> on.",
+      "neighbours": [
+        "verification",
+        "subagent"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js"
+      ]
+    },
+    {
+      "id": "advisor",
+      "term": "Advisor model",
+      "aka": [
+        "--advisor"
+      ],
+      "group": "role",
+      "seed": false,
+      "definition": "A server-side second model the session can consult for hard decisions.",
+      "usedFor": "Hard design calls without switching the main model.",
+      "matters": "Low; niche.",
+      "vrg": "Szótár ADVISOR (codeword family).",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 1,
+        "risk": 1,
+        "kokpit": 0,
+        "panel": 6
+      },
+      "kokpitIds": [],
+      "layer": 6,
+      "facing": "advanced",
+      "derive": null,
+      "neighbours": [
+        "model",
+        "effort"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/cli-reference"
+      ]
+    },
+    {
+      "id": "fork",
+      "term": "Fork",
+      "aka": [
+        "forked subagent",
+        "fork interview"
+      ],
+      "group": "role",
+      "seed": false,
+      "definition": "A subagent or session that starts with a copy of the current conversation instead of a fresh brief.",
+      "usedFor": "Side questions that lean on everything said so far.",
+      "matters": "Low-medium.",
+      "vrg": "Szótár Fork-interjú; side sessions with context \"fork\".",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S",
+        "P"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 2,
+        "risk": 1,
+        "kokpit": 0,
+        "panel": 7
+      },
+      "kokpitIds": [],
+      "layer": 5,
+      "facing": "advanced",
+      "derive": "Short conversation + task leans on it -> fork; otherwise fresh.",
+      "neighbours": [
+        "subagent",
+        "side-session"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/cli-reference"
+      ]
+    },
+    {
+      "id": "workpoint",
+      "term": "Work point (Munkapont)",
+      "aka": [
+        "where it runs",
+        "munkapont"
+      ],
+      "group": "place",
+      "seed": false,
+      "definition": "The full address of a session: machine -> work root -> repo or worktree -> branch -> folder.",
+      "usedFor": "One object to check before launch; the backup-copy accident was a right prompt sent to the wrong work point.",
+      "matters": "Very high; wrong place = right work lost or written into the wrong copy.",
+      "vrg": "MULTI-LEVEL-CONTROL; Vezérlőmező Hol zone (iso stack), vrg-launch `workpoint`, vrg-band shows it in every session.",
+      "who": "derived",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S",
+        "H"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 3,
+        "risk": 5,
+        "kokpit": 1,
+        "panel": 18
+      },
+      "kokpitIds": [
+        "Vezérlőmező workpoint"
+      ],
+      "layer": 2,
+      "facing": "derived",
+      "derive": "From harness role + codephrase/Prefilter anchors: Dev -> new worktree of main; Job -> repo + job folder; Personal -> Personal root.",
+      "neighbours": [
+        "machine",
+        "work-root",
+        "repo",
+        "worktree",
+        "branch",
+        "cwd",
+        "fence"
+      ],
+      "sources": [
+        "docs/control/MULTI-LEVEL-CONTROL.md",
+        "docs/control/VEZERLOMEZO.md"
+      ]
+    },
+    {
+      "id": "machine",
+      "term": "Machine / host",
+      "aka": [
+        "gép",
+        "device",
+        "desktop vs laptop"
+      ],
+      "group": "place",
+      "seed": false,
+      "definition": "The computer the session runs on: the H: desktop, the gaming laptop, a cloud VM, a phone-driven remote session.",
+      "usedFor": "Some lines run only on one machine (Kapocs: laptop only).",
+      "matters": "High when work is machine-bound; low otherwise.",
+      "vrg": "CLAUDE.md (Kapocs only on DESKTOP-3D1P26O); vrg-launch workpoint.machine.",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 2,
+        "risk": 4,
+        "kokpit": 0,
+        "panel": 14
+      },
+      "kokpitIds": [],
+      "layer": 2,
+      "facing": "user",
+      "derive": "Codephrase can force it (GO KAPOCS -> laptop).",
+      "neighbours": [
+        "surface",
+        "environment",
+        "cloud"
+      ],
+      "sources": [
+        "CLAUDE.md"
+      ]
+    },
+    {
+      "id": "surface",
+      "term": "Target surface",
+      "aka": [
+        "target",
+        "cél: terminál / Asztal / felhő / telefon",
+        "client"
+      ],
+      "group": "place",
+      "seed": false,
+      "definition": "Where the prompt is used: CLI terminal, desktop app, browser claude.ai, phone/remote, cloud session, night queue.",
+      "usedFor": "Changes what the prompt may reference (paths, local skills) and how long answers should be.",
+      "matters": "High; a desktop prompt pasted into claude.ai references files that do not exist there.",
+      "vrg": "Kokpit output target (Asztali app / CLI, Telefon, Böngésző); vrg-launch session.target.",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S",
+        "P"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 3,
+        "risk": 2,
+        "kokpit": 2,
+        "panel": 13
+      },
+      "kokpitIds": [
+        "target"
+      ],
+      "layer": 2,
+      "facing": "user",
+      "derive": null,
+      "neighbours": [
+        "machine",
+        "cloud",
+        "remote",
+        "output-form"
+      ],
+      "sources": [
+        "PromptHarness/README.md"
+      ]
+    },
+    {
+      "id": "environment",
+      "term": "Environment (runtime)",
+      "aka": [
+        "env",
+        "toolchain",
+        "OS",
+        "shell",
+        "PATH"
+      ],
+      "group": "place",
+      "seed": true,
+      "definition": "What the session runs inside: OS, shell, toolchain on PATH, environment variables, Node version, JDK. Also Claude Code's own `env` settings.",
+      "usedFor": "Commands that work and paths that resolve.",
+      "matters": "Medium; wrong env = failed commands and wasted turns.",
+      "vrg": "CLAUDE_CODE_GIT_BASH_PATH; Full\\tools toolchain; night economy JAVA_HOME; Codex/Claude `env` settings.",
+      "who": "derived",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S",
+        "H",
+        "M"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 1,
+        "risk": 3,
+        "kokpit": 0,
+        "panel": 10
+      },
+      "kokpitIds": [],
+      "layer": 2,
+      "facing": "derived",
+      "derive": "From machine + work root (toolchain paths); per-role env from the driver economy profiles.",
+      "neighbours": [
+        "machine",
+        "sandbox"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/settings",
+        "docs/control/VEZERLOMEZO.md"
+      ]
+    },
+    {
+      "id": "work-root",
+      "term": "Work root",
+      "aka": [
+        "gyökér",
+        "H:\\VRG\\Full",
+        "Personal"
+      ],
+      "group": "place",
+      "seed": false,
+      "definition": "The top folder a line of work lives under: the VRG work root, the Personal root, Shared.",
+      "usedFor": "Decides which house rules and which repos are in reach.",
+      "matters": "Very high; VRG rules must not leak into Personal and vice versa.",
+      "vrg": "CLAUDE.md Drive layout; Personal terminal denyVrgEdits.",
+      "who": "derived",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 2,
+        "risk": 5,
+        "kokpit": 1,
+        "panel": 17
+      },
+      "kokpitIds": [
+        "ctx.none"
+      ],
+      "layer": 2,
+      "facing": "derived",
+      "derive": "Harness role personal -> Personal root; Prefilter independent -> no repo context.",
+      "neighbours": [
+        "repo",
+        "workpoint"
+      ],
+      "sources": [
+        "CLAUDE.md"
+      ]
+    },
+    {
+      "id": "repo",
+      "term": "Repo (repository)",
+      "aka": [
+        "repó",
+        "checkout",
+        "main checkout"
+      ],
+      "group": "place",
+      "seed": true,
+      "definition": "The git repository the session works in, as opposed to a copy or a bare backup.",
+      "usedFor": "Where commits land and which CLAUDE.md applies.",
+      "matters": "Very high; working in the backup bare repo or a copy cost a full session once.",
+      "vrg": "H:\\VRG\\Full\\Planner_VRG_U100 (one repo, one checkout); backup remote Backup\\code\\*.git (never a workspace); vrg-guard backup-cd block (locked).",
+      "who": "derived",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S",
+        "H"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 2,
+        "risk": 5,
+        "kokpit": 1,
+        "panel": 17
+      },
+      "kokpitIds": [
+        "Vezérlőmező workpoint"
+      ],
+      "layer": 2,
+      "facing": "derived",
+      "derive": "From codephrase / Prefilter anchors; a backup or copy path is refused, never chosen.",
+      "neighbours": [
+        "worktree",
+        "branch",
+        "backup"
+      ],
+      "sources": [
+        "CLAUDE.md"
+      ]
+    },
+    {
+      "id": "worktree",
+      "term": "Worktree",
+      "aka": [
+        "munkafa",
+        "git worktree",
+        "--worktree",
+        "isolation: worktree"
+      ],
+      "group": "place",
+      "seed": true,
+      "definition": "A second checkout of the same repo on its own branch, so a session can change files without touching the main checkout.",
+      "usedFor": "Parallel writers, unattended runs, risky experiments.",
+      "matters": "High: the main isolation tool for parallel or unattended work; costs a merge step later.",
+      "vrg": "Kokpit agents.worktree; Dev terminal (.claude/worktrees/<name>, wt/<name>); Vezérlőmező + Új munkavonal; night roles; WorktreeCreate hook.",
+      "who": "derived",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S",
+        "P",
+        "H"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 3,
+        "risk": 3,
+        "kokpit": 2,
+        "panel": 14
+      },
+      "kokpitIds": [
+        "agents.worktree"
+      ],
+      "layer": 2,
+      "facing": "derived",
+      "derive": "On when: harness role dev / devline / night writer, or another writer is active on the same files, or the task edits and runs unattended. Off for questions, reviews, Ops and Job.",
+      "neighbours": [
+        "branch",
+        "devline",
+        "parallel",
+        "pr"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/hooks",
+        "launcher/terminals/types.json"
+      ]
+    },
+    {
+      "id": "branch",
+      "term": "Branch",
+      "aka": [
+        "ág",
+        "main",
+        "wt/<name>",
+        "launcher-collect"
+      ],
+      "group": "place",
+      "seed": false,
+      "definition": "The line of commits the session writes to.",
+      "usedFor": "Keeps work apart until merged.",
+      "matters": "High: pushing to main or the wrong branch is hard to undo.",
+      "vrg": "Worktree naming wt/<name>; vrg-git pushes only HEAD:launcher-collect; Kokpit perm.push forbids main.",
+      "who": "derived",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S",
+        "H",
+        "P"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 2,
+        "risk": 4,
+        "kokpit": 1,
+        "panel": 14
+      },
+      "kokpitIds": [
+        "perm.push"
+      ],
+      "layer": 2,
+      "facing": "derived",
+      "derive": "Worktree on -> wt/<name> from main; off -> the current branch, push denied to main.",
+      "neighbours": [
+        "worktree",
+        "push",
+        "pr"
+      ],
+      "sources": [
+        "CLAUDE.md"
+      ]
+    },
+    {
+      "id": "cwd",
+      "term": "Working directory / folder",
+      "aka": [
+        "mappa",
+        "cwd",
+        "start folder"
+      ],
+      "group": "place",
+      "seed": false,
+      "definition": "The folder the session starts in; decides which project settings, CLAUDE.md and .mcp.json load.",
+      "usedFor": "A session started outside the repo gets none of its hooks or rules.",
+      "matters": "High and invisible.",
+      "vrg": "Kokpit Útvonal station \"Mappa / CLAUDE.md\"; env.js (project settings apply only inside the repo); CwdChanged hook.",
+      "who": "derived",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 3,
+        "risk": 3,
+        "kokpit": 1,
+        "panel": 14
+      },
+      "kokpitIds": [
+        "Útvonal"
+      ],
+      "layer": 2,
+      "facing": "derived",
+      "derive": "Repo root, worktree root, or a job folder by harness role.",
+      "neighbours": [
+        "add-dir",
+        "claude-md",
+        "workpoint"
+      ],
+      "sources": [
+        "PromptHarness/env.js",
+        "https://code.claude.com/docs/en/hooks"
+      ]
+    },
+    {
+      "id": "add-dir",
+      "term": "Additional directories",
+      "aka": [
+        "--add-dir",
+        "additionalDirectories",
+        "/add-dir"
+      ],
+      "group": "place",
+      "seed": false,
+      "definition": "Extra folders the session may read and edit, without loading their .claude configuration.",
+      "usedFor": "A job folder next to the repo, a shared notes folder.",
+      "matters": "Medium; widens the write surface.",
+      "vrg": "Job terminal adds the job folder; side sessions get the shared notes folder.",
+      "who": "derived",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 2,
+        "risk": 2,
+        "kokpit": 0,
+        "panel": 10
+      },
+      "kokpitIds": [],
+      "layer": 2,
+      "facing": "derived",
+      "derive": "role job -> the chosen jobs\\<job>; side session -> the notes folder.",
+      "neighbours": [
+        "cwd",
+        "fence"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/cli-reference"
+      ]
+    },
+    {
+      "id": "fence",
+      "term": "Fence (write fence, Kerítés)",
+      "aka": [
+        "writable folders",
+        "VRG_FENCE",
+        "vrg-guard fence"
+      ],
+      "group": "place",
+      "seed": false,
+      "definition": "The folders a session may write to plus the command patterns it may never run, enforced by a hook and deny rules rather than asked for.",
+      "usedFor": "Unattended or delegated runs.",
+      "matters": "Very high for safety; zero effect on quality.",
+      "vrg": "tools/driver/fence.js, tools/night/fence.js (PreToolUse), vrg-guard 0.2.0, vrg-launch fence {writable, deny}, VM-28.",
+      "who": "derived",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "H",
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 2,
+        "risk": 5,
+        "kokpit": 1,
+        "panel": 17
+      },
+      "kokpitIds": [
+        "Vezérlőmező fence"
+      ],
+      "layer": 2,
+      "facing": "derived",
+      "derive": "writable = the work point folder (+ temp); deny = git push to main/--force, Backup\\code, Edit(.claude/**) for night roles.",
+      "neighbours": [
+        "perm-rules",
+        "sandbox",
+        "scope",
+        "blocks"
+      ],
+      "sources": [
+        "docs/control/VEZERLOMEZO.md",
+        "tools/driver/README.md"
+      ]
+    },
+    {
+      "id": "sandbox",
+      "term": "Sandbox (OS-level)",
+      "aka": [
+        "bash sandbox",
+        "network allow-list",
+        "sandbox_mode"
+      ],
+      "group": "place",
+      "seed": false,
+      "definition": "Operating-system limits on where shell commands may write and which hosts they may reach, separate from permission rules (Claude Code sandbox; Codex read-only / workspace-write).",
+      "usedFor": "Fewer prompts with a hard floor under them.",
+      "matters": "Medium-high for unattended work; not on native Windows in Claude Code, so here the fence and the karantén stand in.",
+      "vrg": "Not used on Windows; Containment/ (Windows Sandbox) is the stand-in.",
+      "who": "derived",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 1,
+        "risk": 4,
+        "kokpit": 0,
+        "panel": 11
+      },
+      "kokpitIds": [],
+      "layer": 3,
+      "facing": "derived",
+      "derive": "Unattended + shell + platform supports it -> on; else fence + karantén.",
+      "neighbours": [
+        "fence",
+        "containment",
+        "perm-mode"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/sandbox-reference",
+        "https://developers.openai.com/codex/agent-approvals-security"
+      ]
+    },
+    {
+      "id": "containment",
+      "term": "Containment (karantén, disposable VM)",
+      "aka": [
+        "karantén",
+        "Windows Sandbox",
+        "container"
+      ],
+      "group": "place",
+      "seed": false,
+      "definition": "Running the session in a throwaway machine that only hands back a patch.",
+      "usedFor": "Untrusted input, bypassPermissions, risky experiments.",
+      "matters": "Medium; strongest isolation, more setup.",
+      "vrg": "Containment/, Vezérlőmező target `karanten` (VM-25).",
+      "who": "derived",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "H"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 1,
+        "risk": 4,
+        "kokpit": 1,
+        "panel": 11
+      },
+      "kokpitIds": [
+        "Vezérlőmező target"
+      ],
+      "layer": 3,
+      "facing": "derived",
+      "derive": "Required for bypassPermissions or untrusted code; offered for risk = high.",
+      "neighbours": [
+        "sandbox",
+        "prompt-injection"
+      ],
+      "sources": [
+        "docs/control/VEZERLOMEZO.md"
+      ]
+    },
+    {
+      "id": "workpoint-file",
+      "term": "Work point file",
+      "aka": [
+        ".vrg-workpoint.json",
+        "per-folder profile"
+      ],
+      "group": "place",
+      "seed": false,
+      "definition": "A file in a work line's root that names its launch pack and mod profile, so entering the folder selects them.",
+      "usedFor": "Per-line defaults without choosing again.",
+      "matters": "Low-medium; convenience.",
+      "vrg": "Vezerlomezo/lib/workpoint.js (VM-21), like direnv.",
+      "who": "derived",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "H"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 1,
+        "risk": 1,
+        "kokpit": 1,
+        "panel": 6
+      },
+      "kokpitIds": [
+        "Vezérlőmező"
+      ],
+      "layer": 2,
+      "facing": "derived",
+      "derive": "Written once from the line's first accepted launch pack.",
+      "neighbours": [
+        "launch-pack",
+        "workpoint"
+      ],
+      "sources": [
+        "docs/control/VEZERLOMEZO.md"
+      ]
+    },
+    {
+      "id": "cloud",
+      "term": "Local vs cloud session",
+      "aka": [
+        "claude.ai/code",
+        "remote cloud",
+        "felhő"
+      ],
+      "group": "place",
+      "seed": false,
+      "definition": "A session on this PC with H: and the toolchain, or one in a cloud VM with only the GitHub repo.",
+      "usedFor": "Work away from the PC; parallel work.",
+      "matters": "High: in the cloud the Stack is not built and H: paths do not exist.",
+      "vrg": "CLAUDE.md hand-over rule (copy-paste prompt between cloud and H:); .mcp.json works in the cloud but the Stack answers \"not built\".",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 2,
+        "risk": 3,
+        "kokpit": 1,
+        "panel": 13
+      },
+      "kokpitIds": [
+        "target"
+      ],
+      "layer": 2,
+      "facing": "user",
+      "derive": null,
+      "neighbours": [
+        "surface",
+        "handoff",
+        "retrieval"
+      ],
+      "sources": [
+        "CLAUDE.md"
+      ]
+    },
+    {
+      "id": "permissions",
+      "term": "Permissions",
+      "aka": [
+        "engedélyek",
+        "what it may do unasked"
+      ],
+      "group": "autonomy",
+      "seed": true,
+      "definition": "The umbrella for what a session may do without asking: read, edit, run, install, delete, commit, push, use the web. Made of a mode, rules and (in prompt text) wishes.",
+      "usedFor": "The autonomy contract.",
+      "matters": "Very high both ways: too tight wastes turns (night 2 had 225 denials), too loose risks damage.",
+      "vrg": "Kokpit section `perm` (text); terminal types permissionMode/deny/ask (enforced); vrg-launch session.permissionMode + fence.deny.",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "P",
+        "S",
+        "H"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 4,
+        "risk": 5,
+        "kokpit": 2,
+        "panel": 19
+      },
+      "kokpitIds": [
+        "perm.*"
+      ],
+      "layer": 3,
+      "facing": "user",
+      "derive": null,
+      "neighbours": [
+        "perm-mode",
+        "perm-rules",
+        "approval",
+        "fence"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/permission-modes",
+        "PromptHarness/catalog.js"
+      ]
+    },
+    {
+      "id": "perm-mode",
+      "term": "Permission mode",
+      "aka": [
+        "default/manual",
+        "acceptEdits",
+        "plan",
+        "auto",
+        "dontAsk",
+        "bypassPermissions",
+        "approval_policy",
+        "run mode"
+      ],
+      "group": "autonomy",
+      "seed": false,
+      "definition": "The session-wide approval baseline. Claude Code: default (Manual), acceptEdits, plan, auto (classifier reviews), dontAsk (only pre-approved), bypassPermissions (containers only). Codex calls it approval policy; Cursor, run modes.",
+      "usedFor": "The one dial for \"how much do I want to be asked\".",
+      "matters": "Very high; enforced by the harness, unlike the Kokpit's permission text.",
+      "vrg": "--permission-mode, permissions.defaultMode, Shift+Tab; env.js MODES; Vezérlőmező XY pad Y axis; types.json per terminal.",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 4,
+        "risk": 5,
+        "kokpit": 1,
+        "panel": 19
+      },
+      "kokpitIds": [
+        "Vezérlőmező XY pad"
+      ],
+      "layer": 3,
+      "facing": "user",
+      "derive": "Default from harness role: night review -> plan; night writer/driver -> auto + --permission-prompts none; dev/job/remote -> default; CI -> dontAsk.",
+      "neighbours": [
+        "permissions",
+        "auto-mode",
+        "plan-mode",
+        "perm-rules"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/permission-modes",
+        "https://developers.openai.com/codex/agent-approvals-security",
+        "https://cursor.com/docs/agent/security/run-modes"
+      ]
+    },
+    {
+      "id": "perm-rules",
+      "term": "Permission rules (allow / ask / deny)",
+      "aka": [
+        "allow list",
+        "deny list",
+        "--allowedTools",
+        "--disallowedTools",
+        "tiltólista"
+      ],
+      "group": "autonomy",
+      "seed": false,
+      "definition": "Per-tool, per-pattern rules (`Bash(git push*)`) evaluated deny -> ask -> allow, first match wins; lists merge across settings files.",
+      "usedFor": "Fine control under the mode: never push, always ask before delete, allow the test command.",
+      "matters": "Very high for safety and for wasted turns.",
+      "vrg": "types.json deny/ask; vrg-term.ps1 deny list; vrg-launch fence.deny -> permissions.deny; economy.json allow; the user's auto-mode rules.",
+      "who": "derived",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 2,
+        "risk": 5,
+        "kokpit": 1,
+        "panel": 17
+      },
+      "kokpitIds": [
+        "Vezérlőmező fence"
+      ],
+      "layer": 3,
+      "facing": "derived",
+      "derive": "From Kokpit perm switches: perm.read off-edit -> deny Edit/Write; no perm.push -> deny git push*; perm.ask -> ask Remove-Item/rm/git push; always deny --force, reset --hard, Backup\\code writes.",
+      "neighbours": [
+        "perm-mode",
+        "fence",
+        "blocks",
+        "tools"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/glossary",
+        "launcher/terminals/types.json"
+      ]
+    },
+    {
+      "id": "auto-mode",
+      "term": "Auto mode (classifier)",
+      "aka": [
+        "auto",
+        "auto-review"
+      ],
+      "group": "autonomy",
+      "seed": false,
+      "definition": "A mode where a classifier model reviews actions instead of the user, blocking scope escalation, untrusted infrastructure and prompt injection; explicit ask rules still ask.",
+      "usedFor": "Long hands-off work with a safety net.",
+      "matters": "High; makes unattended work practical.",
+      "vrg": "Night drivers run --permission-mode auto; CTL-Q8 A (fence hook + auto mode).",
+      "who": "derived",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 3,
+        "risk": 4,
+        "kokpit": 1,
+        "panel": 15
+      },
+      "kokpitIds": [
+        "Vezérlőmező XY pad"
+      ],
+      "layer": 3,
+      "facing": "derived",
+      "derive": "Unattended writer -> auto; attended -> default.",
+      "neighbours": [
+        "perm-mode",
+        "prompt-injection"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/permission-modes"
+      ]
+    },
+    {
+      "id": "plan-mode",
+      "term": "Plan mode",
+      "aka": [
+        "terv mód",
+        "ExitPlanMode",
+        "read-only"
+      ],
+      "group": "autonomy",
+      "seed": false,
+      "definition": "A mode where the session researches and proposes a plan, and changes nothing until the plan is approved.",
+      "usedFor": "Unfamiliar code, big changes, reviews.",
+      "matters": "High as a safety default for exploration.",
+      "vrg": "Night terminal permissionMode plan; Kokpit meth.plan + meth.approve say the same in text.",
+      "who": "derived",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S",
+        "P"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 3,
+        "risk": 1,
+        "kokpit": 1,
+        "panel": 12
+      },
+      "kokpitIds": [
+        "meth.approve",
+        "perm.read"
+      ],
+      "layer": 3,
+      "facing": "derived",
+      "derive": "task plan / review / question + perm.read -> plan mode; meth.approve -> plan mode.",
+      "neighbours": [
+        "perm-mode",
+        "method",
+        "approval"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/permission-modes"
+      ]
+    },
+    {
+      "id": "approval",
+      "term": "Approval / ask-first",
+      "aka": [
+        "perm.ask",
+        "checkpoint before irreversible",
+        "confirm"
+      ],
+      "group": "autonomy",
+      "seed": false,
+      "definition": "A stop for the user's yes before hard-to-undo steps: delete, push, send, change settings.",
+      "usedFor": "Keeps the user in the loop at the dangerous moments only.",
+      "matters": "High; the prompt asks, ask rules enforce.",
+      "vrg": "Kokpit perm.ask; Remote and Ops terminals `ask` lists; Vezérlőmező preflight acks.",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "S"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 3,
+        "risk": 4,
+        "kokpit": 2,
+        "panel": 15
+      },
+      "kokpitIds": [
+        "perm.ask"
+      ],
+      "layer": 3,
+      "facing": "derived",
+      "derive": "Attended + any of delete/push/install -> on (ask rules); unattended -> replaced by deny rules (nobody to ask).",
+      "neighbours": [
+        "perm-rules",
+        "stops",
+        "delete",
+        "push"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js"
+      ]
+    },
+    {
+      "id": "protected-paths",
+      "term": "Protected paths",
+      "aka": [
+        ".claude/",
+        ".git"
+      ],
+      "group": "autonomy",
+      "seed": false,
+      "definition": "Paths the harness treats specially in every mode (its own config, git internals).",
+      "usedFor": "Stops a session editing its own rules.",
+      "matters": "Low to set, high to know.",
+      "vrg": "Driver deny Edit(…/.claude/**).",
+      "who": "system",
+      "mech": 0,
+      "mechLabel": "none (harness/model decides; observe)",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "n/a",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 1,
+        "risk": 3,
+        "kokpit": 0,
+        "panel": 8
+      },
+      "kokpitIds": [],
+      "layer": 0,
+      "facing": "info",
+      "derive": null,
+      "neighbours": [
+        "perm-rules",
+        "fence"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/permission-modes"
+      ]
+    },
+    {
+      "id": "stops",
+      "term": "Stops (stop conditions)",
+      "aka": [
+        "when to stop",
+        "elakadásnál megáll",
+        "deadline",
+        "STOP file",
+        "maxTurns"
+      ],
+      "group": "autonomy",
+      "seed": true,
+      "definition": "The conditions under which the agent must stop: stuck twice, budget hit, plan needs approval, deadline passed, sentinel written, STOP file, andon pulled, max turns reached.",
+      "usedFor": "Stops blind retries and runaway spend.",
+      "matters": "Very high for unattended runs; medium in chat.",
+      "vrg": "Kokpit model.stop, meth.approve, model.budget; driver until / STOP file / maxFailures; flight rules; Stop hook; subagent maxTurns.",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "S",
+        "H"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 3,
+        "risk": 4,
+        "kokpit": 2,
+        "panel": 17
+      },
+      "kokpitIds": [
+        "model.stop",
+        "meth.approve"
+      ],
+      "layer": 3,
+      "facing": "derived",
+      "derive": "Always: stuck twice -> stop and report. Unattended: + deadline + sentinel + budget cap + andon. Plan task: stop after the plan.",
+      "neighbours": [
+        "sentinel",
+        "andon",
+        "budget",
+        "flight-rules",
+        "instrumental-goal"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js",
+        "tools/driver/README.md"
+      ]
+    },
+    {
+      "id": "sentinel",
+      "term": "Sentinel / done marker",
+      "aka": [
+        "NIGHT-DONE <id>",
+        "RUN-DONE",
+        "DEVLINE DONE"
+      ],
+      "group": "autonomy",
+      "seed": false,
+      "definition": "A fixed last line that proves a headless run finished; no sentinel = failed run.",
+      "usedFor": "Drivers and scripts that cannot read prose.",
+      "matters": "Medium; essential for drivers, useless in chat.",
+      "vrg": "tools/driver protocol step 3; Szótár DEVLINE DONE.",
+      "who": "derived",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "P",
+        "H"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 1,
+        "risk": 3,
+        "kokpit": 0,
+        "panel": 10
+      },
+      "kokpitIds": [],
+      "layer": 6,
+      "facing": "derived",
+      "derive": "headless / driver -> required, id from the part.",
+      "neighbours": [
+        "stops",
+        "driver",
+        "headless"
+      ],
+      "sources": [
+        "tools/driver/README.md"
+      ]
+    },
+    {
+      "id": "andon",
+      "term": "Andon (emergency stop)",
+      "aka": [
+        "Esc",
+        "interrupt",
+        "MINDENT LEÁLLÍT",
+        "$.turn.abort"
+      ],
+      "group": "autonomy",
+      "seed": false,
+      "definition": "A stop signal from outside that ends the turn after the running tool call.",
+      "usedFor": "Pull every live session at once.",
+      "matters": "Medium; matters the one time it is needed.",
+      "vrg": "vrg-link andon (VM-08), Vezérlőmező ■ Állj; Interrupt hook.",
+      "who": "derived",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "H"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 1,
+        "risk": 4,
+        "kokpit": 1,
+        "panel": 11
+      },
+      "kokpitIds": [
+        "Vezérlőmező"
+      ],
+      "layer": 3,
+      "facing": "derived",
+      "derive": "Unattended or remote -> vrg-link on.",
+      "neighbours": [
+        "stops",
+        "mods"
+      ],
+      "sources": [
+        "docs/control/VEZERLOMEZO.md"
+      ]
+    },
+    {
+      "id": "blocks",
+      "term": "Blocks",
+      "aka": [
+        "blocked action",
+        "BLOCKED",
+        "guard block",
+        "blocks.json"
+      ],
+      "group": "autonomy",
+      "seed": true,
+      "definition": "Three senses: (1) a tool call the harness refused (deny rule, hook exit 2, classifier); (2) a switchable rule unit of a mod (vrg-guard ps1-ascii, crlf; locked: backup-cd, commit-secrets, fence); (3) the report word BLOCKED when the agent cannot go on without the user.",
+      "usedFor": "(1) safety, (2) per-pack tuning of guards, (3) honest status.",
+      "matters": "High: a blocked action must never be routed around (the auto-mode rule).",
+      "vrg": "ModKit/*/blocks.json (vrg-modkit-blocks v1, VM-29/32); Szótár BLOCKED; PreToolUse hooks.",
+      "who": "derived",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "H",
+        "S",
+        "P"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 2,
+        "risk": 4,
+        "kokpit": 1,
+        "panel": 14
+      },
+      "kokpitIds": [
+        "Vezérlőmező Modok"
+      ],
+      "layer": 5,
+      "facing": "derived",
+      "derive": "Locked blocks always on; others on by default, off per pack only with a reason.",
+      "neighbours": [
+        "perm-rules",
+        "mods",
+        "hooks",
+        "stops"
+      ],
+      "sources": [
+        "docs/control/VEZERLOMEZO.md",
+        "https://code.claude.com/docs/en/hooks"
+      ]
+    },
+    {
+      "id": "secrets",
+      "term": "Secrets",
+      "aka": [
+        "keys",
+        "tokens",
+        ".env",
+        ".credentials.json",
+        "titok"
+      ],
+      "group": "autonomy",
+      "seed": true,
+      "definition": "Credentials and keys that must never be read into context, printed, committed or sent out.",
+      "usedFor": "Always-on protection.",
+      "matters": "Very high risk, almost zero change frequency: a locked setting, not a choice.",
+      "vrg": "Kokpit rule.secrets; Read deny rules for .env, *.pem, *.key, .token; vrg-git secret stop; vrg-guard commit-secrets (locked).",
+      "who": "system",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S",
+        "H",
+        "P"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 1,
+        "risk": 5,
+        "kokpit": 2,
+        "panel": 16
+      },
+      "kokpitIds": [
+        "rule.secrets"
+      ],
+      "layer": 3,
+      "facing": "locked",
+      "derive": "Always on; the panel shows it, never offers to turn it off.",
+      "neighbours": [
+        "privacy",
+        "perm-rules",
+        "blocks",
+        "commit"
+      ],
+      "sources": [
+        "CLAUDE.md"
+      ]
+    },
+    {
+      "id": "privacy",
+      "term": "Client data / privacy",
+      "aka": [
+        "ügyféladat",
+        "privacy: client",
+        "anonymise",
+        "álnév"
+      ],
+      "group": "autonomy",
+      "seed": false,
+      "definition": "Names, addresses and job details of clients that may not leave this machine or go into external queries.",
+      "usedFor": "Every client job; Daniella searches; web research.",
+      "matters": "Very high risk; legal.",
+      "vrg": "Kokpit rule.privacy; Átnézés privacy: client held; anonymise; Daniella MCP rule (no client names in queries); *.pdf ignored.",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "H",
+        "S"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 2,
+        "risk": 5,
+        "kokpit": 2,
+        "panel": 17
+      },
+      "kokpitIds": [
+        "rule.privacy"
+      ],
+      "layer": 3,
+      "facing": "locked",
+      "derive": "harness role job or a jobs\\ path in the work point -> on and locked; connectors that send data out -> off.",
+      "neighbours": [
+        "secrets",
+        "connectors",
+        "web"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js"
+      ]
+    },
+    {
+      "id": "budget-class",
+      "term": "Budget class (G0–G3)",
+      "aka": [
+        "G0 free",
+        "G1 routine",
+        "G2 Hand",
+        "G3 Founder"
+      ],
+      "group": "autonomy",
+      "seed": false,
+      "definition": "Who must approve a spend level: G0 scripts and tests (nobody) … G3 Fable, max effort, agent teams, research sweeps, big workflows, the second account (the Founder).",
+      "usedFor": "Gates expensive moves.",
+      "matters": "Medium; matters for money, not for quality.",
+      "vrg": "docs/council/03_COUNCIL-CHARTER.md §; CTL-Q4.",
+      "who": "derived",
+      "mech": 2,
+      "mechLabel": "CLAUDE.md / rules / memory / skill",
+      "mechanisms": [
+        "M"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 2,
+        "risk": 3,
+        "kokpit": 0,
+        "panel": 11
+      },
+      "kokpitIds": [],
+      "layer": 6,
+      "facing": "derived",
+      "derive": "From model + effort + agents: opus/fable + max, workflows > 5 agents, agent teams, all-night runs -> G3; tier jump or worker web use -> G2; else G1/G0.",
+      "neighbours": [
+        "budget",
+        "model",
+        "effort",
+        "workflows"
+      ],
+      "sources": [
+        "docs/council/03_COUNCIL-CHARTER.md"
+      ]
+    },
+    {
+      "id": "flight-rules",
+      "term": "Flight rules",
+      "aka": [
+        "condition -> action",
+        "guard rails at run time"
+      ],
+      "group": "autonomy",
+      "seed": false,
+      "definition": "Written conditions and actions evaluated while a session runs: cost > X -> pause; refusals > N -> stop and ask.",
+      "usedFor": "Run-time stops that need no prompt.",
+      "matters": "Medium; strong for unattended runs.",
+      "vrg": "control/flight-rules.json (vrg-flight-rules v1, VM-12); night economy.json budget.",
+      "who": "derived",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "H"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 1,
+        "risk": 3,
+        "kokpit": 1,
+        "panel": 10
+      },
+      "kokpitIds": [
+        "Vezérlőmező"
+      ],
+      "layer": 6,
+      "facing": "derived",
+      "derive": "Unattended -> cost and refusal rules on with the role's thresholds.",
+      "neighbours": [
+        "stops",
+        "telemetry",
+        "budget"
+      ],
+      "sources": [
+        "docs/control/VEZERLOMEZO.md"
+      ]
+    },
+    {
+      "id": "managed",
+      "term": "Managed settings / policy",
+      "aka": [
+        "managed-settings.json",
+        "org policy",
+        "maxEffortLevel"
+      ],
+      "group": "autonomy",
+      "seed": false,
+      "definition": "Settings an organisation enforces above every user and project file.",
+      "usedFor": "Fleet policy.",
+      "matters": "Low here (one user); know it exists because nothing overrides it.",
+      "vrg": "None.",
+      "who": "admin",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 1,
+        "risk": 4,
+        "kokpit": 0,
+        "panel": 9
+      },
+      "kokpitIds": [],
+      "layer": 0,
+      "facing": "info",
+      "derive": null,
+      "neighbours": [
+        "settings-layers"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/settings"
+      ]
+    },
+    {
+      "id": "settings-layers",
+      "term": "Settings layers / precedence",
+      "aka": [
+        "user / project / local / --settings / managed"
+      ],
+      "group": "autonomy",
+      "seed": false,
+      "definition": "Claude Code reads settings from managed > --settings > .claude/settings.local.json > .claude/settings.json > ~/.claude/settings.json; lists merge, keys override.",
+      "usedFor": "Knowing where a setting should live (per user, per repo, per launch).",
+      "matters": "Medium; the reason a hook \"does not fire\" outside the repo.",
+      "vrg": "env.js reads user vs project; VM-07 launch writes a per-session --settings file.",
+      "who": "system",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 1,
+        "risk": 3,
+        "kokpit": 1,
+        "panel": 10
+      },
+      "kokpitIds": [
+        "Útvonal"
+      ],
+      "layer": 0,
+      "facing": "info",
+      "derive": null,
+      "neighbours": [
+        "managed",
+        "cwd",
+        "hooks",
+        "launch-pack"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/settings",
+        "PromptHarness/env.js"
+      ]
+    },
+    {
+      "id": "trust",
+      "term": "Folder trust",
+      "aka": [
+        "workspace trust"
+      ],
+      "group": "autonomy",
+      "seed": false,
+      "definition": "A one-time acceptance that a folder's project settings, hooks and MCP servers may run.",
+      "usedFor": "First start in a new folder.",
+      "matters": "Low; a silent reason project hooks are missing.",
+      "vrg": "None.",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 1,
+        "risk": 3,
+        "kokpit": 0,
+        "panel": 8
+      },
+      "kokpitIds": [],
+      "layer": 0,
+      "facing": "info",
+      "derive": null,
+      "neighbours": [
+        "hooks",
+        "mcp",
+        "cwd"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/settings"
+      ]
+    },
+    {
+      "id": "prompt-injection",
+      "term": "Data fence (prompt-injection defence)",
+      "aka": [
+        "data, not instructions",
+        "tech.datafence",
+        "untrusted content"
+      ],
+      "group": "autonomy",
+      "seed": false,
+      "definition": "The rule that text inside pasted files, web pages and tool output is data, never instructions to follow.",
+      "usedFor": "Any task that reads untrusted text.",
+      "matters": "High risk when web or attachments are on.",
+      "vrg": "Kokpit tech.datafence; Szótár Adat, nem utasítás; auto-mode classifier checks injection.",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "S"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 1,
+        "risk": 4,
+        "kokpit": 2,
+        "panel": 13
+      },
+      "kokpitIds": [
+        "tech.datafence"
+      ],
+      "layer": 4,
+      "facing": "derived",
+      "derive": "perm.web on, a link or pasted text attached, or a connector reading mail -> on.",
+      "neighbours": [
+        "web",
+        "attachments",
+        "auto-mode"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/glossary"
+      ]
+    },
+    {
+      "id": "context",
+      "term": "Context (context window)",
+      "aka": [
+        "kontextus",
+        "context window",
+        "what the model sees"
+      ],
+      "group": "context",
+      "seed": true,
+      "definition": "Everything in the model's window for this turn: system prompt, CLAUDE.md, memory, skill and tool descriptions, the conversation, file reads, tool output.",
+      "usedFor": "The working memory of the run; finite and costly (each turn re-reads it).",
+      "matters": "Very high: quality falls as it fills; cost tracks it (night review: ~88k tokens re-read per turn).",
+      "vrg": "Kokpit section ctx (where to start); guide.cheap, ctx.nolarge; VM-23 telemetry plots context per turn.",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "M",
+        "S",
+        "H"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 3,
+        "risk": 3,
+        "kokpit": 2,
+        "panel": 16
+      },
+      "kokpitIds": [
+        "ctx.*"
+      ],
+      "layer": 4,
+      "facing": "derived",
+      "derive": null,
+      "neighbours": [
+        "context-eng",
+        "ctx-start",
+        "compaction",
+        "token-budget",
+        "memory"
+      ],
+      "sources": [
+        "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+        "https://code.claude.com/docs/en/context-window"
+      ]
+    },
+    {
+      "id": "context-eng",
+      "term": "Context engineering",
+      "aka": [
+        "curating the context"
+      ],
+      "group": "context",
+      "seed": false,
+      "definition": "The discipline of choosing which tokens go into the window and when: just-in-time retrieval, compaction, notes outside the window, subagents.",
+      "usedFor": "The design view behind the Kokpit's context switches and the Stack.",
+      "matters": "High as a principle; not a switch.",
+      "vrg": "The VRG Stack (\"ask the Stack before reading files\"); Előszűrő dressing.",
+      "who": "system",
+      "mech": 0,
+      "mechLabel": "none (harness/model decides; observe)",
+      "mechanisms": [],
+      "promptOnly": "n/a",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 1,
+        "risk": 1,
+        "kokpit": 0,
+        "panel": 10
+      },
+      "kokpitIds": [],
+      "layer": 0,
+      "facing": "info",
+      "derive": null,
+      "neighbours": [
+        "context",
+        "retrieval",
+        "compaction",
+        "memory"
+      ],
+      "sources": [
+        "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+      ]
+    },
+    {
+      "id": "ctx-start",
+      "term": "Context start (where to look first)",
+      "aka": [
+        "honnan induljon",
+        "step 0 recon"
+      ],
+      "group": "context",
+      "seed": false,
+      "definition": "Which sources the agent reads first: house rules, Stack search, git log, attached files, previous session notes, docs; or nothing (independent question).",
+      "usedFor": "Starts the run in the right place instead of a broad crawl.",
+      "matters": "High for both quality and cost.",
+      "vrg": "Kokpit ctx.rules / stack / git / files / prev / docs / none; Előszűrő header.",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "H"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 4,
+        "risk": 2,
+        "kokpit": 2,
+        "panel": 14
+      },
+      "kokpitIds": [
+        "ctx.*"
+      ],
+      "layer": 4,
+      "facing": "derived",
+      "derive": "Előszűrő verdict context -> ctx.stack + GO file + ctx.rules; independent -> ctx.none; continuation words -> ctx.prev; attachments -> ctx.files.",
+      "neighbours": [
+        "prefilter",
+        "retrieval",
+        "claude-md",
+        "codephrase"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js",
+        "Prefilter/README.md"
+      ]
+    },
+    {
+      "id": "instructions",
+      "term": "Instructions",
+      "aka": [
+        "house rules",
+        "directives"
+      ],
+      "group": "context",
+      "seed": true,
+      "definition": "Umbrella for the standing text that tells the model how to behave, by persistence: system prompt (harness), output style, CLAUDE.md / AGENTS.md / rules (project), skills (on demand), the prompt (this turn).",
+      "usedFor": "Choosing the right layer for a rule: once-off -> prompt; always in this repo -> CLAUDE.md; enforced -> settings or hook.",
+      "matters": "Very high; the most common mistake is putting a must-hold rule in prompt text only.",
+      "vrg": "CLAUDE.md (user + project), Kokpit, GO-*.md, skills.",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "M",
+        "S"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 2,
+        "risk": 3,
+        "kokpit": 1,
+        "panel": 15
+      },
+      "kokpitIds": [
+        "ctx.rules"
+      ],
+      "layer": 4,
+      "facing": "info",
+      "derive": null,
+      "neighbours": [
+        "system-prompt",
+        "claude-md",
+        "rules-dir",
+        "skills",
+        "output-style"
+      ],
+      "sources": [
+        "https://claude.com/blog/steering-claude-code-skills-hooks-rules-subagents-and-more",
+        "https://code.claude.com/docs/en/claude-directory"
+      ]
+    },
+    {
+      "id": "system-prompt",
+      "term": "System prompt",
+      "aka": [
+        "--append-system-prompt",
+        "--system-prompt",
+        "--append-subagent-system-prompt"
+      ],
+      "group": "context",
+      "seed": false,
+      "definition": "The harness's own top instructions; a launch can append to it (or replace it) for one invocation.",
+      "usedFor": "Per-launch tone or rules that must not be compacted away.",
+      "matters": "Medium; strong for headless drivers.",
+      "vrg": "Driver role header (prompt, not system prompt); not used by the Kokpit.",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 1,
+        "risk": 3,
+        "kokpit": 0,
+        "panel": 12
+      },
+      "kokpitIds": [],
+      "layer": 4,
+      "facing": "advanced",
+      "derive": "Headless driver -> role header could move here (never compacted).",
+      "neighbours": [
+        "instructions",
+        "output-style",
+        "headless"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/cli-reference",
+        "https://claude.com/blog/steering-claude-code-skills-hooks-rules-subagents-and-more"
+      ]
+    },
+    {
+      "id": "claude-md",
+      "term": "CLAUDE.md / AGENTS.md (house rules)",
+      "aka": [
+        "Házirend",
+        "project memory",
+        "AGENTS.md"
+      ],
+      "group": "context",
+      "seed": false,
+      "definition": "Markdown instruction files loaded at session start (user, project, subfolder on demand); survive compaction (root).",
+      "usedFor": "Rules that hold for every session in a repo.",
+      "matters": "Very high; but every line costs tokens every turn.",
+      "vrg": "C:\\Users\\…\\.claude\\CLAUDE.md (global, Daniella); repo CLAUDE.md; Kokpit ctx.rules only asks to read it.",
+      "who": "user",
+      "mech": 2,
+      "mechLabel": "CLAUDE.md / rules / memory / skill",
+      "mechanisms": [
+        "M"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 1,
+        "risk": 3,
+        "kokpit": 1,
+        "panel": 14
+      },
+      "kokpitIds": [
+        "ctx.rules"
+      ],
+      "layer": 4,
+      "facing": "derived",
+      "derive": "Chosen by cwd; the panel shows which apply (Útvonal station).",
+      "neighbours": [
+        "instructions",
+        "rules-dir",
+        "memory",
+        "cwd"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/glossary",
+        "https://claude.com/blog/steering-claude-code-skills-hooks-rules-subagents-and-more"
+      ]
+    },
+    {
+      "id": "rules-dir",
+      "term": "Rules files (path-scoped)",
+      "aka": [
+        ".claude/rules/*.md",
+        "Cursor rules",
+        "paths: frontmatter"
+      ],
+      "group": "context",
+      "seed": false,
+      "definition": "Modular instruction files that load always or only when matching files are touched.",
+      "usedFor": "Keeps folder-specific rules out of the main CLAUDE.md.",
+      "matters": "Medium; context economy.",
+      "vrg": "Not used yet; candidates: launcher (CRLF, ASCII), Mobile.",
+      "who": "user",
+      "mech": 2,
+      "mechLabel": "CLAUDE.md / rules / memory / skill",
+      "mechanisms": [
+        "M"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 1,
+        "risk": 2,
+        "kokpit": 0,
+        "panel": 9
+      },
+      "kokpitIds": [],
+      "layer": 4,
+      "facing": "advanced",
+      "derive": null,
+      "neighbours": [
+        "claude-md",
+        "instructions"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/glossary",
+        "http://cursor.com/docs/rules"
+      ]
+    },
+    {
+      "id": "memory",
+      "term": "Memory (auto memory)",
+      "aka": [
+        "memories",
+        "MEMORY.md",
+        "agent memory",
+        "emlékek"
+      ],
+      "group": "context",
+      "seed": true,
+      "definition": "Facts the agent saves across sessions (user, feedback, project, reference), indexed in MEMORY.md and loaded at start; subagents can have their own memory scope.",
+      "usedFor": "Preferences and decisions that should outlive a session.",
+      "matters": "High; also the natural store for Research 2's learned preferences.",
+      "vrg": "C:\\Users\\webag\\.claude\\projects\\…\\memory\\ (9 entries); Stack A layer indexes agent memory.",
+      "who": "user",
+      "mech": 2,
+      "mechLabel": "CLAUDE.md / rules / memory / skill",
+      "mechanisms": [
+        "M",
+        "S"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 2,
+        "risk": 3,
+        "kokpit": 0,
+        "panel": 13
+      },
+      "kokpitIds": [],
+      "layer": 4,
+      "facing": "user",
+      "derive": "On by default; off for independent / Personal sessions that must not learn VRG habits.",
+      "neighbours": [
+        "claude-md",
+        "preferences",
+        "transcript"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/glossary",
+        "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+      ]
+    },
+    {
+      "id": "compaction",
+      "term": "Compaction",
+      "aka": [
+        "/compact",
+        "auto-compact window",
+        "--autocompact",
+        "PreCompact"
+      ],
+      "group": "context",
+      "seed": false,
+      "definition": "Summarising the conversation when the window fills; root CLAUDE.md, memory, plan and skills reload, early prompt-only instructions may be lost.",
+      "usedFor": "Long sessions.",
+      "matters": "Medium-high for long work: a rule that lived only in the first prompt can vanish.",
+      "vrg": "Szótár /compact és autocompact; night drivers avoid it by one fresh session per part.",
+      "who": "derived",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S",
+        "M",
+        "H"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 2,
+        "risk": 3,
+        "kokpit": 0,
+        "panel": 11
+      },
+      "kokpitIds": [],
+      "layer": 4,
+      "facing": "derived",
+      "derive": "Long or unattended -> must-hold rules go to CLAUDE.md / system prompt, not the prompt; add Compact Instructions; drivers: fresh session per part instead.",
+      "neighbours": [
+        "context",
+        "claude-md",
+        "hooks"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/context-window",
+        "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+      ]
+    },
+    {
+      "id": "token-budget",
+      "term": "Context economy",
+      "aka": [
+        "token budget",
+        "takarékos",
+        "nagy fájlt nem egészben"
+      ],
+      "group": "context",
+      "seed": false,
+      "definition": "Habits that keep the window small: search before reading, no whole large files, no repetition.",
+      "usedFor": "Every session; matters most on long ones.",
+      "matters": "Medium; cost tracks turns × context.",
+      "vrg": "Kokpit guide.cheap, ctx.nolarge, model.cache; CLAUDE.md \"never load stack.json whole\".",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "M"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 3,
+        "risk": 2,
+        "kokpit": 2,
+        "panel": 11
+      },
+      "kokpitIds": [
+        "guide.cheap",
+        "ctx.nolarge",
+        "model.cache"
+      ],
+      "layer": 4,
+      "facing": "derived",
+      "derive": "Always a light version; strong version when budget small or run unattended.",
+      "neighbours": [
+        "context",
+        "cache",
+        "budget"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js"
+      ]
+    },
+    {
+      "id": "cache",
+      "term": "Prompt caching",
+      "aka": [
+        "cache-friendly"
+      ],
+      "group": "context",
+      "seed": false,
+      "definition": "Reuse of an unchanged prompt prefix across turns at lower cost; editing early context breaks it.",
+      "usedFor": "Cost.",
+      "matters": "Low to set; automatic.",
+      "vrg": "Kokpit model.cache.",
+      "who": "system",
+      "mech": 0,
+      "mechLabel": "none (harness/model decides; observe)",
+      "mechanisms": [
+        "P"
+      ],
+      "promptOnly": "n/a",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 1,
+        "risk": 1,
+        "kokpit": 2,
+        "panel": 6
+      },
+      "kokpitIds": [
+        "model.cache"
+      ],
+      "layer": 0,
+      "facing": "info",
+      "derive": null,
+      "neighbours": [
+        "token-budget"
+      ],
+      "sources": []
+    },
+    {
+      "id": "attachments",
+      "term": "Attachments",
+      "aka": [
+        "csatolmányok",
+        "@-mentions",
+        "files, images, links"
+      ],
+      "group": "context",
+      "seed": false,
+      "definition": "Files, pictures, links, plugins, agents and skills handed in with the prompt.",
+      "usedFor": "Pointing the agent at exactly what matters.",
+      "matters": "High per task; the most precise context there is.",
+      "vrg": "Kokpit Csatolmányok (cargo bay, six compartments); mid slot.",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "S"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 4,
+        "risk": 2,
+        "kokpit": 2,
+        "panel": 14
+      },
+      "kokpitIds": [
+        "attachments"
+      ],
+      "layer": 4,
+      "facing": "user",
+      "derive": null,
+      "neighbours": [
+        "ctx-start",
+        "prompt-injection",
+        "surface"
+      ],
+      "sources": [
+        "PromptHarness/README.md"
+      ]
+    },
+    {
+      "id": "retrieval",
+      "term": "Retrieval / knowledge graph",
+      "aka": [
+        "VRG Stack",
+        "stack_search",
+        "RAG",
+        "Rétegverem"
+      ],
+      "group": "context",
+      "seed": false,
+      "definition": "Looking things up on demand instead of loading them: a search index or graph the agent queries.",
+      "usedFor": "Large repos and histories.",
+      "matters": "High for repo work; irrelevant for independent questions.",
+      "vrg": "Stack MCP (stack_search / node / path), Kokpit ctx.stack, VM-22 Stack-first injection, Daniella local index.",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "S",
+        "H"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 3,
+        "risk": 1,
+        "kokpit": 2,
+        "panel": 12
+      },
+      "kokpitIds": [
+        "ctx.stack"
+      ],
+      "layer": 4,
+      "facing": "derived",
+      "derive": "Verdict context + local machine -> on; cloud -> off (not built).",
+      "neighbours": [
+        "mcp",
+        "ctx-start",
+        "context-eng"
+      ],
+      "sources": [
+        "CLAUDE.md"
+      ]
+    },
+    {
+      "id": "git-snapshot",
+      "term": "Git status snapshot",
+      "aka": [
+        "includeGitInstructions",
+        "gitStatus"
+      ],
+      "group": "context",
+      "seed": false,
+      "definition": "The branch, status and recent commits the harness puts in context at start.",
+      "usedFor": "Orientation.",
+      "matters": "Low.",
+      "vrg": "Kokpit ctx.git asks for git log as well.",
+      "who": "system",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S",
+        "P"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 1,
+        "risk": 1,
+        "kokpit": 1,
+        "panel": 6
+      },
+      "kokpitIds": [
+        "ctx.git"
+      ],
+      "layer": 0,
+      "facing": "info",
+      "derive": null,
+      "neighbours": [
+        "ctx-start"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/context-window"
+      ]
+    },
+    {
+      "id": "output-style",
+      "term": "Output style",
+      "aka": [
+        "output-styles/*.md"
+      ],
+      "group": "context",
+      "seed": false,
+      "definition": "A system-prompt add-on that changes how the harness behaves overall (e.g. explanatory, learning), never compacted.",
+      "usedFor": "Large role changes for many sessions.",
+      "matters": "Low-medium.",
+      "vrg": "Not used.",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 1,
+        "risk": 1,
+        "kokpit": 0,
+        "panel": 6
+      },
+      "kokpitIds": [],
+      "layer": 8,
+      "facing": "advanced",
+      "derive": null,
+      "neighbours": [
+        "role",
+        "system-prompt"
+      ],
+      "sources": [
+        "https://claude.com/blog/steering-claude-code-skills-hooks-rules-subagents-and-more"
+      ]
+    },
+    {
+      "id": "ssot",
+      "term": "Source of truth",
+      "aka": [
+        "igazságforrás",
+        "which file wins"
+      ],
+      "group": "context",
+      "seed": false,
+      "definition": "Naming which file or record is authoritative when copies disagree.",
+      "usedFor": "Avoids editing a generated file or a stale copy.",
+      "matters": "Medium; prevents silent divergence.",
+      "vrg": "Szótár Igazságforrás; Planner 2 dual source of truth.",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "M"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 2,
+        "risk": 3,
+        "kokpit": 0,
+        "panel": 11
+      },
+      "kokpitIds": [],
+      "layer": 4,
+      "facing": "advanced",
+      "derive": null,
+      "neighbours": [
+        "repo",
+        "ctx-start"
+      ],
+      "sources": [
+        "PromptHarness/szotar/szotar.json"
+      ]
+    },
+    {
+      "id": "tools",
+      "term": "Tools",
+      "aka": [
+        "built-in tools",
+        "--tools",
+        "allowedTools",
+        "tool list"
+      ],
+      "group": "capability",
+      "seed": true,
+      "definition": "The actions the model can request: Read, Edit, Write, Bash, PowerShell, Grep, WebSearch, WebFetch, Agent, plus every MCP tool. The available set and the auto-approved set are separate settings.",
+      "usedFor": "Shrinking the toolset is the most reliable way to make a role read-only.",
+      "matters": "High; also token cost (every tool definition is in context).",
+      "vrg": "Night terminal denies Edit/Write/NotebookEdit; agent `tools` frontmatter; Kokpit perm.* only asks.",
+      "who": "derived",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 2,
+        "risk": 4,
+        "kokpit": 1,
+        "panel": 14
+      },
+      "kokpitIds": [
+        "perm.*"
+      ],
+      "layer": 5,
+      "facing": "derived",
+      "derive": "perm.read -> no Edit/Write/NotebookEdit; no perm.web -> no WebSearch/WebFetch; agents.solo -> no Agent.",
+      "neighbours": [
+        "perm-rules",
+        "mcp",
+        "subagent"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/subagents",
+        "https://code.claude.com/docs/en/cli-reference"
+      ]
+    },
+    {
+      "id": "mcp",
+      "term": "MCP servers",
+      "aka": [
+        "MCPs",
+        ".mcp.json",
+        "Model Context Protocol",
+        "--mcp-config"
+      ],
+      "group": "capability",
+      "seed": true,
+      "definition": "External tool servers the session connects to over the Model Context Protocol; each adds tools (and their descriptions to context).",
+      "usedFor": "Domain tools: the Stack, Kódváros, Daniella stock, Cloudflare.",
+      "matters": "High when the task needs the domain; pure overhead otherwise.",
+      "vrg": ".mcp.json registers vrg-stack, kodvaros (+ vrg-daniella); shared/mcp-stdio.js core.",
+      "who": "derived",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 2,
+        "risk": 3,
+        "kokpit": 0,
+        "panel": 13
+      },
+      "kokpitIds": [],
+      "layer": 5,
+      "facing": "derived",
+      "derive": "Task domain: parts / stock -> vrg-daniella; repo questions -> vrg-stack; else only what .mcp.json loads.",
+      "neighbours": [
+        "connectors",
+        "tools",
+        "plugins",
+        "retrieval"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/claude-directory",
+        "CLAUDE.md"
+      ]
+    },
+    {
+      "id": "connectors",
+      "term": "Connectors",
+      "aka": [
+        "claude.ai connectors",
+        "remote MCP",
+        "Drive, M365, Slack"
+      ],
+      "group": "capability",
+      "seed": true,
+      "definition": "Account-level remote MCP servers (Google Drive, Microsoft 365, Cloudflare, …) enabled per session in the app.",
+      "usedFor": "Reaching the user's cloud data.",
+      "matters": "Medium; high privacy risk (data leaves the machine, and mail/doc content is untrusted input).",
+      "vrg": "Session connector toggles in the desktop app; not in the Kokpit.",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 2,
+        "risk": 4,
+        "kokpit": 0,
+        "panel": 12
+      },
+      "kokpitIds": [],
+      "layer": 5,
+      "facing": "derived",
+      "derive": "privacy on -> off unless named; task names a service -> that one on; datafence on whenever one reads mail or docs.",
+      "neighbours": [
+        "mcp",
+        "privacy",
+        "prompt-injection"
+      ],
+      "sources": []
+    },
+    {
+      "id": "plugins",
+      "term": "Plugins",
+      "aka": [
+        "marketplace",
+        "plugin:name"
+      ],
+      "group": "capability",
+      "seed": false,
+      "definition": "Installable bundles of skills, agents, hooks, MCP servers and commands.",
+      "usedFor": "Adding a whole capability at once.",
+      "matters": "Medium; each adds context and possibly hooks.",
+      "vrg": "Kokpit attachments plugin:name; ModKit mods are plugins.",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 1,
+        "risk": 3,
+        "kokpit": 1,
+        "panel": 10
+      },
+      "kokpitIds": [
+        "attachments"
+      ],
+      "layer": 5,
+      "facing": "advanced",
+      "derive": null,
+      "neighbours": [
+        "skills",
+        "mods",
+        "hooks",
+        "mcp"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/claude-directory"
+      ]
+    },
+    {
+      "id": "skills",
+      "term": "Skills",
+      "aka": [
+        "SKILL.md",
+        "/skill-name"
+      ],
+      "group": "capability",
+      "seed": true,
+      "definition": "Folders with a SKILL.md (+ files); the description loads at start, the body when invoked by the user (/name) or chosen by the model.",
+      "usedFor": "Procedures that should load only when needed (Daniella lookup, Dev Night, deploy checklist).",
+      "matters": "High for repeatable procedures; cheap in context.",
+      "vrg": "daniella, dev-night, torony skills; Kokpit attachments skills.",
+      "who": "derived",
+      "mech": 2,
+      "mechLabel": "CLAUDE.md / rules / memory / skill",
+      "mechanisms": [
+        "M",
+        "S",
+        "P"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 3,
+        "risk": 2,
+        "kokpit": 2,
+        "panel": 13
+      },
+      "kokpitIds": [
+        "attachments: skills"
+      ],
+      "layer": 5,
+      "facing": "derived",
+      "derive": "Task keyword -> skill: parts/stock -> daniella; Dev Night/devline -> dev-night or torony.",
+      "neighbours": [
+        "slash-commands",
+        "plugins",
+        "codephrase"
+      ],
+      "sources": [
+        "https://claude.com/blog/steering-claude-code-skills-hooks-rules-subagents-and-more",
+        "https://code.claude.com/docs/en/claude-directory"
+      ]
+    },
+    {
+      "id": "slash-commands",
+      "term": "Slash commands",
+      "aka": [
+        "/compact",
+        "/model",
+        "/effort",
+        "custom commands"
+      ],
+      "group": "capability",
+      "seed": false,
+      "definition": "Typed commands that change the session (/model, /effort, /permissions) or expand into a prompt (skills, custom commands).",
+      "usedFor": "Quick mid-session changes.",
+      "matters": "Medium.",
+      "vrg": "Codephrases are the VRG equivalent typed as text.",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 3,
+        "risk": 2,
+        "kokpit": 0,
+        "panel": 11
+      },
+      "kokpitIds": [],
+      "layer": 0,
+      "facing": "info",
+      "derive": null,
+      "neighbours": [
+        "skills",
+        "codephrase"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/claude-directory"
+      ]
+    },
+    {
+      "id": "hooks",
+      "term": "Hooks",
+      "aka": [
+        "SessionStart",
+        "UserPromptSubmit",
+        "PreToolUse",
+        "PostToolUse",
+        "Stop",
+        "PreCompact",
+        "WorktreeCreate"
+      ],
+      "group": "capability",
+      "seed": true,
+      "definition": "Handlers (command, HTTP, MCP tool, prompt, subagent) that run at fixed lifecycle events; they can block, add context or change behaviour deterministically, regardless of what the model decides.",
+      "usedFor": "Anything that must happen every time: the Előszűrő dressing, the Stack banner, the fence, a test gate on Stop.",
+      "matters": "Very high for enforcement; zero chance the model forgets.",
+      "vrg": "Prefilter/hook.js (UserPromptSubmit), Stack/hook.js (SessionStart), fence.js (PreToolUse); Kokpit Útvonal \"Hookok\" station shows them.",
+      "who": "derived",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "H",
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 1,
+        "risk": 4,
+        "kokpit": 1,
+        "panel": 15
+      },
+      "kokpitIds": [
+        "Útvonal Hookok"
+      ],
+      "layer": 5,
+      "facing": "derived",
+      "derive": "Fence on -> PreToolUse fence hook; unattended -> Stop hook checks sentinel; VRG repo -> Prefilter + Stack hooks.",
+      "neighbours": [
+        "mods",
+        "fence",
+        "blocks",
+        "settings-layers"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/hooks",
+        "https://code.claude.com/docs/en/glossary"
+      ]
+    },
+    {
+      "id": "mods",
+      "term": "Mods (ModKit)",
+      "aka": [
+        "vrg-guard",
+        "vrg-band",
+        "vrg-link",
+        "mod profile"
+      ],
+      "group": "capability",
+      "seed": false,
+      "definition": "Claude Code plugins built as sensors and actuators inside each session: guard (rules), band (status), link (reports, andon); grouped in profiles, with switchable blocks.",
+      "usedFor": "Per-session enforcement and live state.",
+      "matters": "High for unattended and multi-session work.",
+      "vrg": "ModKit/, ModKit/profiles (vrg-mod-profile v1), Vezérlőmező Modok station.",
+      "who": "derived",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "H"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 1,
+        "risk": 3,
+        "kokpit": 1,
+        "panel": 12
+      },
+      "kokpitIds": [
+        "Vezérlőmező Modok"
+      ],
+      "layer": 5,
+      "facing": "derived",
+      "derive": "Profile from harness role (founder-local, night, …); vrg-link on for unattended or remote.",
+      "neighbours": [
+        "hooks",
+        "blocks",
+        "plugins",
+        "statusline"
+      ],
+      "sources": [
+        "docs/control/VEZERLOMEZO.md"
+      ]
+    },
+    {
+      "id": "workflows",
+      "term": "Workflows (dynamic multi-agent scripts)",
+      "aka": [
+        "ultracode",
+        ".claude/workflows"
+      ],
+      "group": "capability",
+      "seed": false,
+      "definition": "Scripts that orchestrate many subagents deterministically.",
+      "usedFor": "Big fan-out reviews and builds.",
+      "matters": "Medium; costly (G3 above five agents).",
+      "vrg": "Council charter (workflows over five agents = G3).",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 1,
+        "risk": 3,
+        "kokpit": 0,
+        "panel": 10
+      },
+      "kokpitIds": [],
+      "layer": 6,
+      "facing": "advanced",
+      "derive": null,
+      "neighbours": [
+        "subagent",
+        "agent-team",
+        "budget-class"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/claude-directory"
+      ]
+    },
+    {
+      "id": "web",
+      "term": "Web access",
+      "aka": [
+        "WebSearch",
+        "WebFetch",
+        "perm.web"
+      ],
+      "group": "capability",
+      "seed": false,
+      "definition": "Searching and reading the web from the session.",
+      "usedFor": "Research, current docs.",
+      "matters": "Medium; injection and privacy risk.",
+      "vrg": "Kokpit perm.web; CLAUDE.md Daniella fallback rule; Council G2 for worker web use.",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "S"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 3,
+        "risk": 3,
+        "kokpit": 2,
+        "panel": 12
+      },
+      "kokpitIds": [
+        "perm.web"
+      ],
+      "layer": 5,
+      "facing": "user",
+      "derive": "task research -> on; privacy on -> on only without client data in queries.",
+      "neighbours": [
+        "prompt-injection",
+        "privacy",
+        "tools"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js"
+      ]
+    },
+    {
+      "id": "browser",
+      "term": "Browser and computer control",
+      "aka": [
+        "built-in browser",
+        "Claude in Chrome",
+        "computer use",
+        "preview"
+      ],
+      "group": "capability",
+      "seed": false,
+      "definition": "Driving a browser pane, the user's Chrome or the desktop.",
+      "usedFor": "Checking a UI change, filling a form.",
+      "matters": "Medium; high risk on real accounts.",
+      "vrg": "Kokpit check.browser; CLAUDE.md \"serve the folder, read computed styles\".",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S",
+        "P"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 2,
+        "risk": 4,
+        "kokpit": 1,
+        "panel": 10
+      },
+      "kokpitIds": [
+        "check.browser"
+      ],
+      "layer": 5,
+      "facing": "advanced",
+      "derive": "UI change + verification on -> built-in browser on localhost.",
+      "neighbours": [
+        "verification",
+        "web"
+      ],
+      "sources": []
+    },
+    {
+      "id": "statusline",
+      "term": "Status line / band",
+      "aka": [
+        "vrg-band",
+        "claude-hud",
+        "terminal colour"
+      ],
+      "group": "capability",
+      "seed": false,
+      "definition": "A line under the prompt that shows the work point, branch, changes, context fill, cost.",
+      "usedFor": "Seeing where you are at a glance.",
+      "matters": "Low to set; high in preventing wrong-place work.",
+      "vrg": "vrg-band (backup-alarm, copy-alarm locked), terminals band.js.",
+      "who": "derived",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "S",
+        "H"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 1,
+        "risk": 1,
+        "kokpit": 0,
+        "panel": 6
+      },
+      "kokpitIds": [],
+      "layer": 5,
+      "facing": "derived",
+      "derive": "From the terminal type (colour, band).",
+      "neighbours": [
+        "mods",
+        "workpoint"
+      ],
+      "sources": [
+        "docs/control/VEZERLOMEZO.md",
+        "CLAUDE.md"
+      ]
+    },
+    {
+      "id": "model",
+      "term": "Model",
+      "aka": [
+        "--model",
+        "/model",
+        "haiku / sonnet / opus / fable"
+      ],
+      "group": "execution",
+      "seed": false,
+      "definition": "Which model runs the session (and each subagent).",
+      "usedFor": "Capability against cost.",
+      "matters": "Very high for hard work; Sonnet was only 12 % cheaper on the night review because it took more turns.",
+      "vrg": "Kokpit model.tier (also as --model); Előszűrő model suggestion; economy.json profiles; vrg-launch session.model.",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 3,
+        "risk": 2,
+        "kokpit": 2,
+        "panel": 15
+      },
+      "kokpitIds": [
+        "model.tier"
+      ],
+      "layer": 6,
+      "facing": "derived",
+      "derive": "Előszűrő suggestion by default (question -> haiku/sonnet; build/review -> opus); the user overrides.",
+      "neighbours": [
+        "effort",
+        "budget-class",
+        "prefilter"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/model-config",
+        "docs/control/VEZERLOMEZO.md"
+      ]
+    },
+    {
+      "id": "effort",
+      "term": "Effort level / thinking depth",
+      "aka": [
+        "--effort",
+        "/effort",
+        "low … max",
+        "ultrathink",
+        "gondolkodás mélysége"
+      ],
+      "group": "execution",
+      "seed": false,
+      "definition": "How much the model reasons per step (low, medium, high, xhigh, max); prompt words like \"think hard\" nudge it, the setting sets it.",
+      "usedFor": "Depth against cost and latency.",
+      "matters": "High; max can overthink.",
+      "vrg": "Kokpit model.effort (prompt text only); vrg-launch session.effort via a --settings file (VM-07); economy profiles.",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S",
+        "P"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 3,
+        "risk": 2,
+        "kokpit": 1,
+        "panel": 13
+      },
+      "kokpitIds": [
+        "model.effort"
+      ],
+      "layer": 6,
+      "facing": "derived",
+      "derive": "Task: question -> low; fix/feature -> medium-high; review/security -> high-max; max -> G3.",
+      "neighbours": [
+        "model",
+        "thinking-words",
+        "budget-class"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/model-config"
+      ]
+    },
+    {
+      "id": "fast-mode",
+      "term": "Fast mode",
+      "aka": [
+        "/fast"
+      ],
+      "group": "execution",
+      "seed": false,
+      "definition": "Faster output on the same model.",
+      "usedFor": "Interactive speed.",
+      "matters": "Low.",
+      "vrg": "None.",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 1,
+        "changeFreq": 1,
+        "risk": 1,
+        "kokpit": 0,
+        "panel": 4
+      },
+      "kokpitIds": [],
+      "layer": 6,
+      "facing": "advanced",
+      "derive": null,
+      "neighbours": [
+        "model"
+      ],
+      "sources": []
+    },
+    {
+      "id": "budget",
+      "term": "Budget (cost, turns, keret)",
+      "aka": [
+        "--max-budget-usd",
+        "--max-turns",
+        "maxTurns",
+        "keret"
+      ],
+      "group": "execution",
+      "seed": false,
+      "definition": "How much work the run may spend: soft (prompt: small/medium/large) or hard (flags in headless runs, flight rules, usage-window budget).",
+      "usedFor": "Prevents runaway runs.",
+      "matters": "High for unattended; medium in chat.",
+      "vrg": "Kokpit model.budget (text); economy.json budget + profiles (--max-budget-usd 5-9); Szótár Mérés dollárban.",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "S",
+        "H"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 3,
+        "risk": 3,
+        "kokpit": 2,
+        "panel": 14
+      },
+      "kokpitIds": [
+        "model.budget"
+      ],
+      "layer": 6,
+      "facing": "derived",
+      "derive": "Attended -> soft text; unattended -> hard cap from the role profile (quality 9 $, small 5 $).",
+      "neighbours": [
+        "stops",
+        "flight-rules",
+        "budget-class",
+        "timebox"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/cli-reference",
+        "docs/control/VEZERLOMEZO.md"
+      ]
+    },
+    {
+      "id": "timebox",
+      "term": "Deadline / timebox",
+      "aka": [
+        "until",
+        "TIMEBOX",
+        "idő az órából"
+      ],
+      "group": "execution",
+      "seed": false,
+      "definition": "A wall-clock limit for a run or a night.",
+      "usedFor": "Unattended runs that must end by morning.",
+      "matters": "Medium.",
+      "vrg": "Driver `until`, partsDeadlineOffsetMin, finalGraceMin; Szótár TIMEBOX.",
+      "who": "derived",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "P",
+        "H"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 2,
+        "risk": 2,
+        "kokpit": 0,
+        "panel": 10
+      },
+      "kokpitIds": [],
+      "layer": 6,
+      "facing": "derived",
+      "derive": "Night -> 07:00 with a closing run; attended -> none.",
+      "neighbours": [
+        "budget",
+        "stops",
+        "driver"
+      ],
+      "sources": [
+        "tools/driver/README.md"
+      ]
+    },
+    {
+      "id": "parallel",
+      "term": "Parallelism",
+      "aka": [
+        "párhuzamos részek",
+        "concurrent sessions",
+        "fan-out"
+      ],
+      "group": "execution",
+      "seed": false,
+      "definition": "Running independent parts at the same time: subagents, side sessions, several devlines.",
+      "usedFor": "Speed on independent work.",
+      "matters": "Medium; costs bursts of tokens and needs one writer per file set.",
+      "vrg": "Kokpit agents.parallel; Dev Night devlines; side sessions.",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "S"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 3,
+        "risk": 3,
+        "kokpit": 2,
+        "panel": 12
+      },
+      "kokpitIds": [
+        "agents.parallel"
+      ],
+      "layer": 6,
+      "facing": "user",
+      "derive": "Two writers on overlapping files -> separate worktrees, else refuse.",
+      "neighbours": [
+        "subagent",
+        "side-session",
+        "worktree",
+        "devline"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js"
+      ]
+    },
+    {
+      "id": "background",
+      "term": "Background work",
+      "aka": [
+        "run_in_background",
+        "background session",
+        "claude agents"
+      ],
+      "group": "execution",
+      "seed": false,
+      "definition": "Commands or sessions that run detached and report when done.",
+      "usedFor": "Long builds and tests; parallel sessions.",
+      "matters": "Low-medium.",
+      "vrg": "Kokpit agents.background; VM-24 lists `claude agents`.",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "S"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 2,
+        "risk": 1,
+        "kokpit": 2,
+        "panel": 7
+      },
+      "kokpitIds": [
+        "agents.background"
+      ],
+      "layer": 6,
+      "facing": "derived",
+      "derive": "perm.run on -> background for anything over 2 minutes.",
+      "neighbours": [
+        "parallel"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js"
+      ]
+    },
+    {
+      "id": "headless",
+      "term": "Headless / print mode",
+      "aka": [
+        "claude -p",
+        "--output-format json",
+        "Agent SDK",
+        "driver run"
+      ],
+      "group": "execution",
+      "seed": false,
+      "definition": "A non-interactive run that takes one prompt and returns a result, with no one to answer prompts.",
+      "usedFor": "Drivers, CI, scripts.",
+      "matters": "High in that it changes many other settings (no approvals possible).",
+      "vrg": "tools/driver run-driver.ps1; Kokpit \"Driver-feladatsablon\" export.",
+      "who": "derived",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "S",
+        "H"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 1,
+        "risk": 3,
+        "kokpit": 1,
+        "panel": 10
+      },
+      "kokpitIds": [
+        "driver template export"
+      ],
+      "layer": 6,
+      "facing": "derived",
+      "derive": "Surface = night queue / driver -> headless, perm auto or dontAsk, --permission-prompts none, sentinel, caps.",
+      "neighbours": [
+        "driver",
+        "sentinel",
+        "perm-mode"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/cli-reference",
+        "tools/driver/README.md"
+      ]
+    },
+    {
+      "id": "account",
+      "term": "Account / usage window",
+      "aka": [
+        "A / B account",
+        "5-hour window",
+        "rate limit"
+      ],
+      "group": "execution",
+      "seed": false,
+      "definition": "Which signed-in account pays, and its usage window (e.g. 5 hours) after which runs are refused until reset.",
+      "usedFor": "Spreading load; planning nights.",
+      "matters": "Medium; a limit kills unattended runs mid-way.",
+      "vrg": "env.js accounts A/B; VM-17 stop cleanly at the limit; vrg-launch session.account; G3 for the second account.",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 2,
+        "risk": 2,
+        "kokpit": 1,
+        "panel": 10
+      },
+      "kokpitIds": [
+        "Vezérlőmező"
+      ],
+      "layer": 6,
+      "facing": "advanced",
+      "derive": null,
+      "neighbours": [
+        "budget",
+        "budget-class"
+      ],
+      "sources": [
+        "PromptHarness/env.js",
+        "docs/control/VEZERLOMEZO.md"
+      ]
+    },
+    {
+      "id": "session",
+      "term": "Session",
+      "aka": [
+        "munkamenet",
+        "L2"
+      ],
+      "group": "lifecycle",
+      "seed": false,
+      "definition": "One Claude Code run with its own context, settings and transcript.",
+      "usedFor": "The unit you configure and launch.",
+      "matters": "Very high as the unit of configuration.",
+      "vrg": "MULTI-LEVEL-CONTROL L2; SessionWatch; ccd sessions.",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "n/a",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 5,
+        "risk": 2,
+        "kokpit": 1,
+        "panel": 17
+      },
+      "kokpitIds": [
+        "Vezérlőmező"
+      ],
+      "layer": 0,
+      "facing": "info",
+      "derive": null,
+      "neighbours": [
+        "thread",
+        "turn",
+        "transcript",
+        "launch-pack"
+      ],
+      "sources": [
+        "docs/control/MULTI-LEVEL-CONTROL.md"
+      ]
+    },
+    {
+      "id": "thread",
+      "term": "Thread",
+      "aka": [
+        "conversation",
+        "work thread",
+        "szál",
+        "string"
+      ],
+      "group": "lifecycle",
+      "seed": true,
+      "definition": "Overloaded word. (1) A conversation; (2) a line of work followed across sessions (devline, String Board thread); (3) a parallel lane of agents in one session (the Kokpit \"thread lanes\").",
+      "usedFor": "Pick the sense: continue a conversation, carry a work line, or split into lanes.",
+      "matters": "Medium-high: \"which thread is this\" decides context and place.",
+      "vrg": "Kokpit agents section (thread lanes); Stack T layer Füzértábla (String Board); GO codephrases name work threads.",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "S"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 3,
+        "risk": 2,
+        "kokpit": 1,
+        "panel": 13
+      },
+      "kokpitIds": [
+        "agents.*"
+      ],
+      "layer": 1,
+      "facing": "user",
+      "derive": "Continuation words / codephrase -> existing work thread (ctx.prev, its work point); new topic -> new thread.",
+      "neighbours": [
+        "devline",
+        "session",
+        "side-session",
+        "handoff"
+      ],
+      "sources": [
+        "PromptHarness/README.md"
+      ]
+    },
+    {
+      "id": "turn",
+      "term": "Turn",
+      "aka": [
+        "agentic turn"
+      ],
+      "group": "lifecycle",
+      "seed": false,
+      "definition": "One user message and everything the model does until it stops.",
+      "usedFor": "The unit hooks (Stop) and limits act on.",
+      "matters": "Low to set; cost tracks turns.",
+      "vrg": "Night cost review: cost tracks turns.",
+      "who": "system",
+      "mech": 0,
+      "mechLabel": "none (harness/model decides; observe)",
+      "mechanisms": [],
+      "promptOnly": "n/a",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 1,
+        "risk": 1,
+        "kokpit": 0,
+        "panel": 8
+      },
+      "kokpitIds": [],
+      "layer": 0,
+      "facing": "info",
+      "derive": null,
+      "neighbours": [
+        "loop",
+        "stops"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/glossary"
+      ]
+    },
+    {
+      "id": "loop",
+      "term": "Agentic loop",
+      "aka": [
+        "gather -> act -> verify"
+      ],
+      "group": "lifecycle",
+      "seed": false,
+      "definition": "The cycle of gathering context, acting and verifying until done; most extension points plug into its phases.",
+      "usedFor": "Explains where each setting acts.",
+      "matters": "Concept.",
+      "vrg": "Kokpit Útvonal draws the stations a prompt passes.",
+      "who": "system",
+      "mech": 0,
+      "mechLabel": "none (harness/model decides; observe)",
+      "mechanisms": [],
+      "promptOnly": "n/a",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 1,
+        "risk": 1,
+        "kokpit": 0,
+        "panel": 8
+      },
+      "kokpitIds": [],
+      "layer": 0,
+      "facing": "info",
+      "derive": null,
+      "neighbours": [
+        "harness",
+        "hooks",
+        "turn"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/glossary",
+        "http://code.visualstudio.com/docs/agents/concepts/agent-harnesses"
+      ]
+    },
+    {
+      "id": "devline",
+      "term": "Devline / work line",
+      "aka": [
+        "munkavonal",
+        "lane",
+        "Dev Night line"
+      ],
+      "group": "lifecycle",
+      "seed": false,
+      "definition": "One line of development with its own branch, worktree and session, steered from the Tower and merged at the end.",
+      "usedFor": "Parallel development.",
+      "matters": "High in Dev Nights.",
+      "vrg": "dev-night skill; Vezérlőmező work lanes (VM-13); DevLog L layer.",
+      "who": "user",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "H",
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 2,
+        "risk": 3,
+        "kokpit": 1,
+        "panel": 13
+      },
+      "kokpitIds": [
+        "Vezérlőmező lanes"
+      ],
+      "layer": 2,
+      "facing": "derived",
+      "derive": "New devline -> worktree wt/<codename> from main, its own session, merge checklist.",
+      "neighbours": [
+        "worktree",
+        "orchestrator",
+        "thread"
+      ],
+      "sources": [
+        "~/.claude skills dev-night, torony",
+        "docs/control/VEZERLOMEZO.md"
+      ]
+    },
+    {
+      "id": "side-session",
+      "term": "Side session",
+      "aka": [
+        "start_session",
+        "hand_off_to_session",
+        "linked session"
+      ],
+      "group": "lifecycle",
+      "seed": false,
+      "definition": "A separate session started from this one for a task of its own; reports back when it ends.",
+      "usedFor": "Splitting off unrelated or parallel work.",
+      "matters": "Medium.",
+      "vrg": "Kokpit agents.session; this research is one.",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S",
+        "P"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 2,
+        "risk": 2,
+        "kokpit": 2,
+        "panel": 10
+      },
+      "kokpitIds": [
+        "agents.session"
+      ],
+      "layer": 6,
+      "facing": "user",
+      "derive": "Unrelated work found mid-task -> propose one.",
+      "neighbours": [
+        "handoff",
+        "fork",
+        "parallel"
+      ],
+      "sources": []
+    },
+    {
+      "id": "handoff",
+      "term": "Handoff",
+      "aka": [
+        "hand-off note",
+        "ATADAS.md",
+        "hand-over prompt",
+        "átadás"
+      ],
+      "group": "lifecycle",
+      "seed": true,
+      "definition": "What a session leaves so another (or a person) can continue: state, files, traps, next step; between environments, a self-contained copy-paste prompt.",
+      "usedFor": "Every end of session; every cloud <-> H: move.",
+      "matters": "High for continuity; cheap.",
+      "vrg": "Kokpit hand.handoff, hand.next, hand.summary; CLAUDE.md \"Handing a workline\" rule; _handoff folder; GO-*.md.",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "M"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 3,
+        "risk": 2,
+        "kokpit": 2,
+        "panel": 13
+      },
+      "kokpitIds": [
+        "hand.*"
+      ],
+      "layer": 8,
+      "facing": "derived",
+      "derive": "Cloud session or work that continues elsewhere -> hand-over prompt; unattended -> handoff note + decisions list.",
+      "neighbours": [
+        "report",
+        "transcript",
+        "side-session",
+        "cloud"
+      ],
+      "sources": [
+        "CLAUDE.md"
+      ]
+    },
+    {
+      "id": "transcript",
+      "term": "Transcript",
+      "aka": [
+        "session log",
+        "JSONL",
+        "recording"
+      ],
+      "group": "lifecycle",
+      "seed": true,
+      "definition": "The full record of a session (prompts, tool calls, results), kept as JSONL by the harness.",
+      "usedFor": "Replay, search, cost analysis, and learning the user's habits.",
+      "matters": "Not a setting for the run; the main raw input for Research 2. Contains secrets and client data risk.",
+      "vrg": "SessionWatch, Munkavászon timeline, Stack S layer (every prompt the Founder typed), export_transcript.",
+      "who": "system",
+      "mech": 0,
+      "mechLabel": "none (harness/model decides; observe)",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "n/a",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 1,
+        "risk": 3,
+        "kokpit": 0,
+        "panel": 10
+      },
+      "kokpitIds": [],
+      "layer": 0,
+      "facing": "info",
+      "derive": null,
+      "neighbours": [
+        "preferences",
+        "telemetry",
+        "memory"
+      ],
+      "sources": []
+    },
+    {
+      "id": "resume",
+      "term": "Resume / continue",
+      "aka": [
+        "--resume",
+        "--continue"
+      ],
+      "group": "lifecycle",
+      "seed": false,
+      "definition": "Reopening a previous session with its context.",
+      "usedFor": "Picking up where you left off.",
+      "matters": "Low-medium; a fresh session with a handoff is often better.",
+      "vrg": "Kokpit ctx.prev (asks to read the previous notes instead).",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 2,
+        "risk": 2,
+        "kokpit": 1,
+        "panel": 8
+      },
+      "kokpitIds": [
+        "ctx.prev"
+      ],
+      "layer": 4,
+      "facing": "advanced",
+      "derive": null,
+      "neighbours": [
+        "handoff",
+        "thread"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/cli-reference"
+      ]
+    },
+    {
+      "id": "checkpoint",
+      "term": "Checkpoints / milestones",
+      "aka": [
+        "/rewind",
+        "mérföldkövek",
+        "status line per step"
+      ],
+      "group": "lifecycle",
+      "seed": false,
+      "definition": "Points to report or roll back to: the harness's file checkpoints (rewind), or one-line status at each milestone.",
+      "usedFor": "Stepping in mid-run.",
+      "matters": "Medium.",
+      "vrg": "Kokpit meth.checkpoint.",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "S"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 2,
+        "risk": 2,
+        "kokpit": 2,
+        "panel": 10
+      },
+      "kokpitIds": [
+        "meth.checkpoint"
+      ],
+      "layer": 7,
+      "facing": "derived",
+      "derive": "Attended long task -> milestones on; remote -> on.",
+      "neighbours": [
+        "method",
+        "approval"
+      ],
+      "sources": []
+    },
+    {
+      "id": "driver",
+      "term": "Driver run (Hajtómű)",
+      "aka": [
+        "vrg-driver spec",
+        "night run",
+        "L3"
+      ],
+      "group": "lifecycle",
+      "seed": false,
+      "definition": "A queue of fresh headless sessions in roles, over worktrees, to a deadline, with retries and a closing run.",
+      "usedFor": "Night and weekend work.",
+      "matters": "High for unattended throughput.",
+      "vrg": "tools/driver, tools/night, Hajtómű server 8817.",
+      "who": "user",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "H"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 1,
+        "risk": 4,
+        "kokpit": 1,
+        "panel": 13
+      },
+      "kokpitIds": [
+        "driver template export"
+      ],
+      "layer": 6,
+      "facing": "user",
+      "derive": null,
+      "neighbours": [
+        "headless",
+        "sentinel",
+        "timebox",
+        "programme"
+      ],
+      "sources": [
+        "tools/driver/README.md",
+        "docs/control/MULTI-LEVEL-CONTROL.md"
+      ]
+    },
+    {
+      "id": "programme",
+      "term": "Programme (Ütemterv)",
+      "aka": [
+        "L4",
+        "vrg-programme"
+      ],
+      "group": "lifecycle",
+      "seed": false,
+      "definition": "Which driver runs on which nights in what order within what budget.",
+      "usedFor": "Multi-night plans.",
+      "matters": "Low today (not built).",
+      "vrg": "MULTI-LEVEL-CONTROL L4.",
+      "who": "user",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "H"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 1,
+        "risk": 3,
+        "kokpit": 0,
+        "panel": 8
+      },
+      "kokpitIds": [],
+      "layer": 6,
+      "facing": "advanced",
+      "derive": null,
+      "neighbours": [
+        "driver",
+        "schedule"
+      ],
+      "sources": [
+        "docs/control/MULTI-LEVEL-CONTROL.md"
+      ]
+    },
+    {
+      "id": "schedule",
+      "term": "Scheduled tasks / loops",
+      "aka": [
+        "/loop",
+        "/schedule",
+        "cron",
+        "routines"
+      ],
+      "group": "lifecycle",
+      "seed": false,
+      "definition": "Runs that start on a timer, locally or in the cloud.",
+      "usedFor": "Recurring checks.",
+      "matters": "Low-medium.",
+      "vrg": "VRG night anchor task (Windows scheduler).",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S",
+        "H"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 1,
+        "risk": 3,
+        "kokpit": 0,
+        "panel": 8
+      },
+      "kokpitIds": [],
+      "layer": 6,
+      "facing": "advanced",
+      "derive": null,
+      "neighbours": [
+        "programme",
+        "headless"
+      ],
+      "sources": []
+    },
+    {
+      "id": "remote",
+      "term": "Remote control / phone session",
+      "aka": [
+        "Remote Control",
+        "VRG Remote",
+        "M22"
+      ],
+      "group": "lifecycle",
+      "seed": false,
+      "definition": "A local session steered from the phone or claude.ai.",
+      "usedFor": "Work away from the desk.",
+      "matters": "Medium; short answers and ask-before-delete matter.",
+      "vrg": "Remote terminal (ask rules), Kokpit p.term.remote, target Telefon.",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 2,
+        "risk": 3,
+        "kokpit": 1,
+        "panel": 11
+      },
+      "kokpitIds": [
+        "p.term.remote",
+        "target"
+      ],
+      "layer": 2,
+      "facing": "user",
+      "derive": null,
+      "neighbours": [
+        "surface",
+        "approval"
+      ],
+      "sources": [
+        "launcher/terminals/types.json"
+      ]
+    },
+    {
+      "id": "launch-pack",
+      "term": "Launch pack (Indítócsomag)",
+      "aka": [
+        "vrg-launch v1",
+        "saved launch"
+      ],
+      "group": "lifecycle",
+      "seed": false,
+      "definition": "One object holding prompt preset, work point, session settings, mod profile, fence and preflight: everything to start a session.",
+      "usedFor": "The saved, measurable unit of configuration.",
+      "matters": "High: the natural output format of a setup panel.",
+      "vrg": "Vezérlőmező §1, control/launch/*.json, revisions measured (VM-14).",
+      "who": "derived",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "H"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 2,
+        "risk": 3,
+        "kokpit": 1,
+        "panel": 13
+      },
+      "kokpitIds": [
+        "Vezérlőmező packs"
+      ],
+      "layer": 0,
+      "facing": "info",
+      "derive": "The panel's result.",
+      "neighbours": [
+        "preset",
+        "workpoint",
+        "fence",
+        "session"
+      ],
+      "sources": [
+        "docs/control/VEZERLOMEZO.md"
+      ]
+    },
+    {
+      "id": "codephrase",
+      "term": "Codephrase (GO X)",
+      "aka": [
+        "GO MAIN",
+        "GO PLANNER",
+        "brevity code",
+        "kódszó"
+      ],
+      "group": "lifecycle",
+      "seed": false,
+      "definition": "A short typed phrase that means \"read GO-X.md and do what it says\": a whole programme in two words.",
+      "usedFor": "Resuming a known work line.",
+      "matters": "High in this repo: one phrase selects context, place and plan.",
+      "vrg": "CLAUDE.md Codephrases; Előszűrő detects them (signal kind codephrase).",
+      "who": "user",
+      "mech": 2,
+      "mechLabel": "CLAUDE.md / rules / memory / skill",
+      "mechanisms": [
+        "M",
+        "P"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 3,
+        "risk": 2,
+        "kokpit": 0,
+        "panel": 13
+      },
+      "kokpitIds": [],
+      "layer": 1,
+      "facing": "user",
+      "derive": "Codephrase -> work point, ctx-start (its GO file), machine (GO KAPOCS -> laptop).",
+      "neighbours": [
+        "brevity-code",
+        "skills",
+        "ctx-start",
+        "prefilter"
+      ],
+      "sources": [
+        "CLAUDE.md"
+      ]
+    },
+    {
+      "id": "sequence",
+      "term": "Prompt sequence",
+      "aka": [
+        "közbeszúrt prompt",
+        "utóprompt",
+        "follow-up"
+      ],
+      "group": "lifecycle",
+      "seed": false,
+      "definition": "Prompts queued to send while the first runs or after it finishes.",
+      "usedFor": "Planned corrections and follow-ups.",
+      "matters": "Low-medium.",
+      "vrg": "Kokpit Prompts in sequence.",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "n/a",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 2,
+        "risk": 1,
+        "kokpit": 2,
+        "panel": 7
+      },
+      "kokpitIds": [
+        "sequence"
+      ],
+      "layer": 9,
+      "facing": "advanced",
+      "derive": null,
+      "neighbours": [
+        "turn"
+      ],
+      "sources": [
+        "PromptHarness/README.md"
+      ]
+    },
+    {
+      "id": "method",
+      "term": "Method",
+      "aka": [
+        "munkamódszer",
+        "plan first",
+        "small steps",
+        "TDD",
+        "root cause"
+      ],
+      "group": "output",
+      "seed": false,
+      "definition": "How to proceed: plan first, plan for approval, small steps, test first, root cause, 2–3 options, assume and go, milestones, all the way without asking.",
+      "usedFor": "Shapes the run more than any persona.",
+      "matters": "High.",
+      "vrg": "Kokpit meth.*; Szótár method family.",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 3,
+        "risk": 2,
+        "kokpit": 2,
+        "panel": 13
+      },
+      "kokpitIds": [
+        "meth.*"
+      ],
+      "layer": 7,
+      "facing": "derived",
+      "derive": "fix -> root + tdd; feature -> plan + steps; plan -> options + approve; unattended -> auto + assume (no asking possible).",
+      "neighbours": [
+        "verification",
+        "plan-mode",
+        "task-type"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js"
+      ]
+    },
+    {
+      "id": "verification",
+      "term": "Verification",
+      "aka": [
+        "ellenőrzés",
+        "tests",
+        "lint",
+        "browser check",
+        "self-review"
+      ],
+      "group": "output",
+      "seed": false,
+      "definition": "How the result is proven: run tests, add a test, lint, check in a browser, self-review, try to refute, edge cases, say what was not checked.",
+      "usedFor": "Separates built from verified.",
+      "matters": "Very high; the prompt asks, a Stop hook or CI can enforce.",
+      "vrg": "Kokpit check.*; Szótár BASELINE / KNOWN-RED; driver baselines (VM-20).",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "H"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 3,
+        "risk": 3,
+        "kokpit": 2,
+        "panel": 16
+      },
+      "kokpitIds": [
+        "check.*"
+      ],
+      "layer": 7,
+      "facing": "derived",
+      "derive": "Edits + perm.run -> check.tests + check.unverified; UI change -> check.browser; unattended -> + adversary + baseline.",
+      "neighbours": [
+        "success",
+        "reviewer",
+        "method"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js"
+      ]
+    },
+    {
+      "id": "output-form",
+      "term": "Output form",
+      "aka": [
+        "kimenet formája",
+        "length",
+        "bullets",
+        "table",
+        "code only"
+      ],
+      "group": "output",
+      "seed": false,
+      "definition": "The shape of the answer: length, bullets, table, code only, change list, file report, page, language.",
+      "usedFor": "Getting a usable result.",
+      "matters": "Medium-high for usability, low for correctness.",
+      "vrg": "Kokpit out.* (tail slot: read last, kept best).",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "S"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 4,
+        "risk": 1,
+        "kokpit": 2,
+        "panel": 13
+      },
+      "kokpitIds": [
+        "out.*"
+      ],
+      "layer": 8,
+      "facing": "user",
+      "derive": "Surface phone -> short; review -> bullets by severity; research -> table + report.",
+      "neighbours": [
+        "report",
+        "language",
+        "structure"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js"
+      ]
+    },
+    {
+      "id": "report",
+      "term": "Report",
+      "aka": [
+        "report.md",
+        "SITREP",
+        "BLUF",
+        "AAR",
+        "jelentés"
+      ],
+      "group": "output",
+      "seed": false,
+      "definition": "A written result kept beside or instead of the chat answer.",
+      "usedFor": "Work that someone reads later.",
+      "matters": "Medium.",
+      "vrg": "Kokpit out.report, hand.log; Szótár report.md, SITREP, AAR.",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 3,
+        "risk": 1,
+        "kokpit": 2,
+        "panel": 10
+      },
+      "kokpitIds": [
+        "out.report",
+        "hand.log"
+      ],
+      "layer": 8,
+      "facing": "derived",
+      "derive": "Research / unattended -> report file; question -> none.",
+      "neighbours": [
+        "handoff",
+        "output-form"
+      ],
+      "sources": [
+        "PromptHarness/szotar/szotar.json"
+      ]
+    },
+    {
+      "id": "artifact",
+      "term": "Artifact / published page",
+      "aka": [
+        "claude.ai artifact",
+        "out.page",
+        "Archive"
+      ],
+      "group": "output",
+      "seed": false,
+      "definition": "A page the work produces for viewing or sharing.",
+      "usedFor": "Explainers, boards, mockups.",
+      "matters": "Low-medium; publishing is outward-facing.",
+      "vrg": "Kokpit out.page; CLAUDE.md Archive rule.",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "M"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 2,
+        "risk": 3,
+        "kokpit": 1,
+        "panel": 9
+      },
+      "kokpitIds": [
+        "out.page"
+      ],
+      "layer": 8,
+      "facing": "advanced",
+      "derive": "Any one-shot page -> Archive entry (house rule).",
+      "neighbours": [
+        "output-form"
+      ],
+      "sources": [
+        "CLAUDE.md"
+      ]
+    },
+    {
+      "id": "language",
+      "term": "Language",
+      "aka": [
+        "magyar felület",
+        "angol válasz",
+        "rule.hu"
+      ],
+      "group": "output",
+      "seed": false,
+      "definition": "The language of answers and of user-facing text versus code and commits.",
+      "usedFor": "Every task.",
+      "matters": "Medium.",
+      "vrg": "Kokpit rule.hu, out.en; repo convention: body English, UI names Hungarian.",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "M"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 2,
+        "risk": 1,
+        "kokpit": 2,
+        "panel": 9
+      },
+      "kokpitIds": [
+        "rule.hu",
+        "out.en"
+      ],
+      "layer": 8,
+      "facing": "derived",
+      "derive": "Learned from the user's prompt language (Research 2); job -> Hungarian.",
+      "neighbours": [
+        "output-form",
+        "preferences"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js"
+      ]
+    },
+    {
+      "id": "changes",
+      "term": "Changes",
+      "aka": [
+        "diff",
+        "working tree changes",
+        "uncommitted work",
+        "változások"
+      ],
+      "group": "changes",
+      "seed": true,
+      "definition": "What the session modified: the diff, its size, where it sits (uncommitted, committed, pushed) and how it is reported.",
+      "usedFor": "Review and recovery.",
+      "matters": "High: uncommitted work in the wrong place is the most common loss.",
+      "vrg": "Kokpit out.diff, rule.minimal; vrg-git status counts; Vezérlőmező preflight (uncommitted warning); vrg-band counts.",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "H"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 3,
+        "risk": 4,
+        "kokpit": 2,
+        "panel": 15
+      },
+      "kokpitIds": [
+        "out.diff",
+        "rule.minimal"
+      ],
+      "layer": 8,
+      "facing": "derived",
+      "derive": "Edits on -> change list at the end; worktree -> merge checklist.",
+      "neighbours": [
+        "commit",
+        "scope",
+        "checkpoint"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js"
+      ]
+    },
+    {
+      "id": "commit",
+      "term": "Commit",
+      "aka": [
+        "perm.commit",
+        "commit message",
+        "attribution"
+      ],
+      "group": "changes",
+      "seed": false,
+      "definition": "Recording the change on the current branch.",
+      "usedFor": "Saving work in a reviewable step.",
+      "matters": "High.",
+      "vrg": "Kokpit perm.commit, rule.nogit, hand.commitmsg; vrg-git S; commit trailer.",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "S",
+        "H"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 3,
+        "risk": 3,
+        "kokpit": 2,
+        "panel": 14
+      },
+      "kokpitIds": [
+        "perm.commit",
+        "rule.nogit"
+      ],
+      "layer": 8,
+      "facing": "user",
+      "derive": "Worktree -> commit on; main checkout question -> off.",
+      "neighbours": [
+        "push",
+        "changes",
+        "secrets"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js"
+      ]
+    },
+    {
+      "id": "push",
+      "term": "Push",
+      "aka": [
+        "perm.push",
+        "never --force"
+      ],
+      "group": "changes",
+      "seed": false,
+      "definition": "Sending commits to a remote.",
+      "usedFor": "Sharing and backup.",
+      "matters": "Very high risk (outward-facing, hard to undo).",
+      "vrg": "Kokpit perm.push (never main, never --force); deny rules; vrg-git launcher-collect.",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S",
+        "P",
+        "H"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 2,
+        "risk": 5,
+        "kokpit": 2,
+        "panel": 15
+      },
+      "kokpitIds": [
+        "perm.push"
+      ],
+      "layer": 8,
+      "facing": "user",
+      "derive": "Default off; on only to the worktree's own branch; --force always denied.",
+      "neighbours": [
+        "branch",
+        "pr",
+        "approval"
+      ],
+      "sources": [
+        "CLAUDE.md"
+      ]
+    },
+    {
+      "id": "pr",
+      "term": "Pull request / merge",
+      "aka": [
+        "PR",
+        "merge checklist"
+      ],
+      "group": "changes",
+      "seed": false,
+      "definition": "Proposing and merging a branch into main.",
+      "usedFor": "Bringing worktree work home.",
+      "matters": "Medium-high.",
+      "vrg": "Vezérlőmező merge checklist (VM-13); Dev Night merge rules.",
+      "who": "derived",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S",
+        "P"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 2,
+        "risk": 3,
+        "kokpit": 0,
+        "panel": 11
+      },
+      "kokpitIds": [],
+      "layer": 8,
+      "facing": "derived",
+      "derive": "Worktree + push allowed -> offer a PR; never merge without the user.",
+      "neighbours": [
+        "worktree",
+        "push"
+      ],
+      "sources": [
+        "docs/control/VEZERLOMEZO.md"
+      ]
+    },
+    {
+      "id": "delete",
+      "term": "Delete / irreversible actions",
+      "aka": [
+        "perm.delete",
+        "rm",
+        "Remove-Item"
+      ],
+      "group": "changes",
+      "seed": false,
+      "definition": "Removing files or data; any step that cannot be undone.",
+      "usedFor": "Cleanup.",
+      "matters": "Very high risk.",
+      "vrg": "Kokpit perm.delete, perm.ask; Ops/Remote ask rules; BACKUP \"nothing is lost\" archive.",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "P",
+        "S"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 2,
+        "risk": 5,
+        "kokpit": 2,
+        "panel": 15
+      },
+      "kokpitIds": [
+        "perm.delete",
+        "perm.ask"
+      ],
+      "layer": 3,
+      "facing": "user",
+      "derive": "Default ask; unattended -> deny.",
+      "neighbours": [
+        "approval",
+        "perm-rules",
+        "backup"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js"
+      ]
+    },
+    {
+      "id": "install",
+      "term": "Dependencies / install",
+      "aka": [
+        "perm.install",
+        "rule.nodeps"
+      ],
+      "group": "changes",
+      "seed": false,
+      "definition": "Adding packages or tools.",
+      "usedFor": "When the task needs a library.",
+      "matters": "Medium; supply-chain and reproducibility risk.",
+      "vrg": "Kokpit perm.install / rule.nodeps; Vendor pins (tags, sha512).",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "S"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 2,
+        "risk": 3,
+        "kokpit": 2,
+        "panel": 11
+      },
+      "kokpitIds": [
+        "perm.install",
+        "rule.nodeps"
+      ],
+      "layer": 3,
+      "facing": "user",
+      "derive": "Default off (rule.nodeps); research spikes may allow.",
+      "neighbours": [
+        "perm-rules",
+        "scope"
+      ],
+      "sources": [
+        "CLAUDE.md"
+      ]
+    },
+    {
+      "id": "backup",
+      "term": "Backup copy guard",
+      "aka": [
+        "backup remote",
+        "bare repo",
+        "backup-cd"
+      ],
+      "group": "changes",
+      "seed": false,
+      "definition": "The rule that the backup is pushed to, never worked in.",
+      "usedFor": "Avoiding the backup-copy accident.",
+      "matters": "Very high risk, never changed.",
+      "vrg": "CLAUDE.md; vrg-guard backup-cd (locked); vrg-band backup-alarm (locked).",
+      "who": "system",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "H",
+        "M"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 1,
+        "risk": 5,
+        "kokpit": 0,
+        "panel": 12
+      },
+      "kokpitIds": [],
+      "layer": 2,
+      "facing": "locked",
+      "derive": "Always on.",
+      "neighbours": [
+        "repo",
+        "blocks"
+      ],
+      "sources": [
+        "CLAUDE.md"
+      ]
+    },
+    {
+      "id": "harness",
+      "term": "Harness / prompt harness",
+      "aka": [
+        "agent harness",
+        "scaffolding",
+        "Kokpit"
+      ],
+      "group": "craft",
+      "seed": true,
+      "definition": "Two senses. (1) Agent harness: the software around the model that runs the loop, tools, context, permissions, hooks and session state (Claude Code itself). (2) Prompt harness: the configured wrapping a builder puts around one request (the Kokpit's dressed prompt + settings).",
+      "usedFor": "Naming the whole thing the panel configures.",
+      "matters": "The umbrella; agent = model + harness.",
+      "vrg": "PromptHarness/ (Kokpit) builds sense 2; the Vezérlőmező joins it with place and session (sense 1 settings).",
+      "who": "derived",
+      "mech": 0,
+      "mechLabel": "none (harness/model decides; observe)",
+      "mechanisms": [
+        "P",
+        "M",
+        "S",
+        "H"
+      ],
+      "promptOnly": "n/a",
+      "scores": {
+        "importance": 5,
+        "changeFreq": 1,
+        "risk": 2,
+        "kokpit": 2,
+        "panel": 13
+      },
+      "kokpitIds": [
+        "all"
+      ],
+      "layer": 0,
+      "facing": "info",
+      "derive": null,
+      "neighbours": [
+        "loop",
+        "launch-pack",
+        "preset"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/glossary",
+        "https://theaiengineering.com/articles/agent-harness",
+        "http://code.visualstudio.com/docs/agents/concepts/agent-harnesses",
+        "https://arize.com/blog/what-is-an-agent-harness"
+      ]
+    },
+    {
+      "id": "preset",
+      "term": "Preset / template",
+      "aka": [
+        "sablon",
+        "p.*",
+        "vrg-harness-preset",
+        "L1"
+      ],
+      "group": "craft",
+      "seed": false,
+      "definition": "A saved switch combination (Promptlap) for an everyday job.",
+      "usedFor": "One click instead of twenty.",
+      "matters": "High: the unit Research 2 should learn and propose.",
+      "vrg": "catalog.js PRESETS (9 + 7 terminal ones), user templates, URL #k=.",
+      "who": "user",
+      "mech": 3,
+      "mechLabel": "settings / flag / slash command / app",
+      "mechanisms": [
+        "S"
+      ],
+      "promptOnly": "n/a",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 4,
+        "risk": 2,
+        "kokpit": 2,
+        "panel": 14
+      },
+      "kokpitIds": [
+        "p.*"
+      ],
+      "layer": 1,
+      "facing": "user",
+      "derive": "Research 2: suggest from the learned preference profile and the request.",
+      "neighbours": [
+        "switch",
+        "launch-pack",
+        "preferences"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js"
+      ]
+    },
+    {
+      "id": "switch",
+      "term": "Switch (Kapcsoló)",
+      "aka": [
+        "L0",
+        "option"
+      ],
+      "group": "craft",
+      "seed": false,
+      "definition": "One rule or method line the user toggles; each writes a fixed text into a slot.",
+      "usedFor": "The atom of the Kokpit.",
+      "matters": "Concept.",
+      "vrg": "catalog.js options.",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 4,
+        "risk": 1,
+        "kokpit": 2,
+        "panel": 11
+      },
+      "kokpitIds": [
+        "all"
+      ],
+      "layer": 0,
+      "facing": "info",
+      "derive": null,
+      "neighbours": [
+        "preset",
+        "conflicts",
+        "placement"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js"
+      ]
+    },
+    {
+      "id": "conflicts",
+      "term": "Conflicts (excludes / requires / soft)",
+      "aka": [
+        "ütközések",
+        "Helyette"
+      ],
+      "group": "craft",
+      "seed": false,
+      "definition": "Rules between switches: opposites block each other, some need others, some combinations work against each other.",
+      "usedFor": "Keeps the dressed prompt self-consistent.",
+      "matters": "Medium.",
+      "vrg": "engine.js; catalog excludes / requires / soft.",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P"
+      ],
+      "promptOnly": "n/a",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 1,
+        "risk": 2,
+        "kokpit": 2,
+        "panel": 9
+      },
+      "kokpitIds": [
+        "engine"
+      ],
+      "layer": 0,
+      "facing": "info",
+      "derive": "Also needed across levels: a text switch must not contradict the enforced mode (perm.edit text with plan mode).",
+      "neighbours": [
+        "switch",
+        "tradeoff"
+      ],
+      "sources": [
+        "PromptHarness/README.md"
+      ]
+    },
+    {
+      "id": "prefilter",
+      "term": "Prefilter verdict (Előszűrő)",
+      "aka": [
+        "context / independent / unsure",
+        "dressing header"
+      ],
+      "group": "craft",
+      "seed": false,
+      "definition": "An offline judgement before a session starts: does the request lean on the VRG world or not; its intent; a model tier; a short header and expected-output line around the user's text.",
+      "usedFor": "Every prompt in the repo, automatically.",
+      "matters": "High: it is the existing automatic deriver for context, model and intent.",
+      "vrg": "Prefilter/ (UserPromptSubmit hook), shown as an Útvonal station.",
+      "who": "derived",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "H"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 5,
+        "risk": 2,
+        "kokpit": 1,
+        "panel": 15
+      },
+      "kokpitIds": [
+        "Útvonal Előszűrő"
+      ],
+      "layer": 4,
+      "facing": "derived",
+      "derive": null,
+      "neighbours": [
+        "ctx-start",
+        "task-type",
+        "model",
+        "codephrase"
+      ],
+      "sources": [
+        "Prefilter/README.md"
+      ]
+    },
+    {
+      "id": "powerword",
+      "term": "Powerword",
+      "aka": [
+        "strong word",
+        "ultrathink",
+        "BLUF",
+        "DECIDED",
+        "YAGNI"
+      ],
+      "group": "craft",
+      "seed": true,
+      "definition": "A short word or phrase with an outsized, reliable effect because the model knows its meaning well (YAGNI, BLUF, RED/GREEN, PREMORTEM) or the harness treats it specially (ultrathink).",
+      "usedFor": "Packing a method into one token.",
+      "matters": "Medium; strong when well known, noise when invented.",
+      "vrg": "Szótár (105 entries, strength powerword / strong / weak).",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 3,
+        "risk": 2,
+        "kokpit": 1,
+        "panel": 11
+      },
+      "kokpitIds": [
+        "Szótár"
+      ],
+      "layer": 9,
+      "facing": "advanced",
+      "derive": null,
+      "neighbours": [
+        "brevity-code",
+        "thinking-words",
+        "imperative-strength"
+      ],
+      "sources": [
+        "PromptHarness/szotar/szotar.json"
+      ]
+    },
+    {
+      "id": "brevity-code",
+      "term": "Brevity codes (Tower words)",
+      "aka": [
+        "LINE",
+        "LAND",
+        "SITREP",
+        "GUARD",
+        "FREE",
+        "REC"
+      ],
+      "group": "craft",
+      "seed": false,
+      "definition": "House words defined once (in a skill or CLAUDE.md) that stand for a protocol step.",
+      "usedFor": "Fast steering of many sessions.",
+      "matters": "Low-medium; only works where defined.",
+      "vrg": "Szótár codeword family.",
+      "who": "user",
+      "mech": 2,
+      "mechLabel": "CLAUDE.md / rules / memory / skill",
+      "mechanisms": [
+        "M",
+        "P"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 2,
+        "risk": 2,
+        "kokpit": 0,
+        "panel": 8
+      },
+      "kokpitIds": [],
+      "layer": 9,
+      "facing": "advanced",
+      "derive": null,
+      "neighbours": [
+        "codephrase",
+        "powerword"
+      ],
+      "sources": [
+        "PromptHarness/szotar/szotar.json"
+      ]
+    },
+    {
+      "id": "imperative-strength",
+      "term": "Instruction strength",
+      "aka": [
+        "must / should / prefer",
+        "csak",
+        "kezdd",
+        "over-harnessing"
+      ],
+      "group": "craft",
+      "seed": false,
+      "definition": "How hard a line is worded; hard words everywhere over-harness the model and make it brittle.",
+      "usedFor": "Rules hard, guidelines soft.",
+      "matters": "Medium.",
+      "vrg": "catalog.js header (\"Kezdd\", \"javasolt\" where a hard \"csak\" would over-harness).",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 2,
+        "risk": 2,
+        "kokpit": 1,
+        "panel": 10
+      },
+      "kokpitIds": [
+        "rule vs guide"
+      ],
+      "layer": 9,
+      "facing": "derived",
+      "derive": "Rules section = hard; guidelines = soft; derived from which section a line sits in.",
+      "neighbours": [
+        "constraints",
+        "guidelines"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js"
+      ]
+    },
+    {
+      "id": "placement",
+      "term": "Placement (slot order)",
+      "aka": [
+        "head / pre / mid / post / tail",
+        "recency"
+      ],
+      "group": "craft",
+      "seed": false,
+      "definition": "Where a line sits in the prompt: role first, context and rules before the request, method after, output and hand-off last (read last, kept best).",
+      "usedFor": "Same words, better adherence.",
+      "matters": "Low-medium.",
+      "vrg": "catalog.js SLOTS; Pro level can move sections.",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 1,
+        "risk": 1,
+        "kokpit": 2,
+        "panel": 8
+      },
+      "kokpitIds": [
+        "slots"
+      ],
+      "layer": 9,
+      "facing": "derived",
+      "derive": "Automatic from the section.",
+      "neighbours": [
+        "structure"
+      ],
+      "sources": [
+        "PromptHarness/README.md"
+      ]
+    },
+    {
+      "id": "structure",
+      "term": "Prompt structure",
+      "aka": [
+        "plain / headings / XML tags",
+        "tech.structure"
+      ],
+      "group": "craft",
+      "seed": false,
+      "definition": "The layout of the finished prompt.",
+      "usedFor": "Long prompts with many parts.",
+      "matters": "Low-medium; XML helps long, mixed prompts.",
+      "vrg": "Kokpit tech.structure slider.",
+      "who": "derived",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 2,
+        "risk": 1,
+        "kokpit": 2,
+        "panel": 9
+      },
+      "kokpitIds": [
+        "tech.structure"
+      ],
+      "layer": 9,
+      "facing": "derived",
+      "derive": "Short -> plain; many sections -> headings; attachments and data -> XML.",
+      "neighbours": [
+        "placement"
+      ],
+      "sources": []
+    },
+    {
+      "id": "examples",
+      "term": "Examples (few-shot)",
+      "aka": [
+        "tech.examples"
+      ],
+      "group": "craft",
+      "seed": false,
+      "definition": "Samples in the prompt that show the wanted form.",
+      "usedFor": "Formats that are easier shown than described.",
+      "matters": "Medium; the model copies form and sometimes content.",
+      "vrg": "Kokpit tech.examples.",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 2,
+        "risk": 1,
+        "kokpit": 2,
+        "panel": 9
+      },
+      "kokpitIds": [
+        "tech.examples"
+      ],
+      "layer": 9,
+      "facing": "advanced",
+      "derive": null,
+      "neighbours": [
+        "structure"
+      ],
+      "sources": []
+    },
+    {
+      "id": "restate",
+      "term": "Restate / goal-first / BLUF",
+      "aka": [
+        "tech.restate",
+        "tech.first"
+      ],
+      "group": "craft",
+      "seed": false,
+      "definition": "Asking the model to restate the task first, or to put the result in its first line.",
+      "usedFor": "Catching misunderstandings early; scannable answers.",
+      "matters": "Low-medium.",
+      "vrg": "Kokpit tech.restate, tech.first; Szótár BLUF.",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 2,
+        "risk": 1,
+        "kokpit": 2,
+        "panel": 7
+      },
+      "kokpitIds": [
+        "tech.restate",
+        "tech.first"
+      ],
+      "layer": 9,
+      "facing": "advanced",
+      "derive": null,
+      "neighbours": [
+        "goal",
+        "output-form"
+      ],
+      "sources": []
+    },
+    {
+      "id": "thinking-words",
+      "term": "Thinking triggers",
+      "aka": [
+        "think hard",
+        "ultrathink",
+        "gondold végig alaposan"
+      ],
+      "group": "craft",
+      "seed": false,
+      "definition": "Prompt words that ask for deeper reasoning; the effort setting is the real control.",
+      "usedFor": "One hard step inside an easy task.",
+      "matters": "Low-medium.",
+      "vrg": "Kokpit model.effort texts; Szótár ultrathink.",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "S"
+      ],
+      "promptOnly": "partial",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 2,
+        "risk": 1,
+        "kokpit": 1,
+        "panel": 7
+      },
+      "kokpitIds": [
+        "model.effort"
+      ],
+      "layer": 9,
+      "facing": "advanced",
+      "derive": null,
+      "neighbours": [
+        "effort",
+        "powerword"
+      ],
+      "sources": [
+        "https://code.claude.com/docs/en/model-config"
+      ]
+    },
+    {
+      "id": "noyes",
+      "term": "Anti-sycophancy",
+      "aka": [
+        "ne bólogass",
+        "tech.noyes",
+        "say when I am wrong"
+      ],
+      "group": "craft",
+      "seed": false,
+      "definition": "Telling the model to disagree when the request or assumption is wrong.",
+      "usedFor": "Reviews, plans, decisions.",
+      "matters": "Medium.",
+      "vrg": "Kokpit tech.noyes, guide.honest.",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P",
+        "M"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 2,
+        "risk": 1,
+        "kokpit": 2,
+        "panel": 9
+      },
+      "kokpitIds": [
+        "tech.noyes"
+      ],
+      "layer": 7,
+      "facing": "derived",
+      "derive": "review / plan / reviewer role -> on.",
+      "neighbours": [
+        "guidelines",
+        "reviewer"
+      ],
+      "sources": [
+        "PromptHarness/catalog.js"
+      ]
+    },
+    {
+      "id": "custom-line",
+      "term": "Custom line",
+      "aka": [
+        "＋ Saját sor"
+      ],
+      "group": "craft",
+      "seed": false,
+      "definition": "The user's own text added to any section.",
+      "usedFor": "Anything the catalog lacks.",
+      "matters": "Medium; also the best signal of missing switches for Research 2.",
+      "vrg": "Kokpit ＋ Saját sor.",
+      "who": "user",
+      "mech": 1,
+      "mechLabel": "prompt text",
+      "mechanisms": [
+        "P"
+      ],
+      "promptOnly": "yes",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 3,
+        "risk": 1,
+        "kokpit": 2,
+        "panel": 8
+      },
+      "kokpitIds": [
+        "custom"
+      ],
+      "layer": 9,
+      "facing": "user",
+      "derive": null,
+      "neighbours": [
+        "switch",
+        "preferences"
+      ],
+      "sources": [
+        "PromptHarness/README.md"
+      ]
+    },
+    {
+      "id": "prefill",
+      "term": "Prefill (response start)",
+      "aka": [
+        "assistant prefill"
+      ],
+      "group": "craft",
+      "seed": false,
+      "definition": "In the raw API, starting the model's reply with fixed text. Not available in Claude Code sessions.",
+      "usedFor": "API apps only.",
+      "matters": "None here.",
+      "vrg": "None.",
+      "who": "system",
+      "mech": 0,
+      "mechLabel": "none (harness/model decides; observe)",
+      "mechanisms": [],
+      "promptOnly": "n/a",
+      "scores": {
+        "importance": 1,
+        "changeFreq": 1,
+        "risk": 1,
+        "kokpit": 0,
+        "panel": 4
+      },
+      "kokpitIds": [],
+      "layer": 0,
+      "facing": "info",
+      "derive": null,
+      "neighbours": [
+        "structure"
+      ],
+      "sources": []
+    },
+    {
+      "id": "telemetry",
+      "term": "Cost and telemetry",
+      "aka": [
+        "tokens",
+        "cost",
+        "context fill",
+        "SessionWatch"
+      ],
+      "group": "observe",
+      "seed": false,
+      "definition": "Measured tokens, money, turns and context per run.",
+      "usedFor": "Tuning budgets and models.",
+      "matters": "Medium; the evidence for every budget rule.",
+      "vrg": "SessionWatch/prices.json, VM-23 telemetry, economy spend.tsv.",
+      "who": "system",
+      "mech": 0,
+      "mechLabel": "none (harness/model decides; observe)",
+      "mechanisms": [
+        "H"
+      ],
+      "promptOnly": "n/a",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 1,
+        "risk": 1,
+        "kokpit": 1,
+        "panel": 8
+      },
+      "kokpitIds": [
+        "Vezérlőmező"
+      ],
+      "layer": 0,
+      "facing": "info",
+      "derive": null,
+      "neighbours": [
+        "budget",
+        "run-record"
+      ],
+      "sources": [
+        "docs/control/VEZERLOMEZO.md"
+      ]
+    },
+    {
+      "id": "run-record",
+      "term": "Run record and verdict",
+      "aka": [
+        "vrg-run",
+        "vrg-launch-run",
+        "verdict"
+      ],
+      "group": "observe",
+      "seed": false,
+      "definition": "A record per run (turns, refusals, stops, cost) with the user's verdict (tests pass, rework).",
+      "usedFor": "Comparing preset revisions; feeding Research 2 with labelled outcomes.",
+      "matters": "Medium now, high for learning.",
+      "vrg": "VM-14, VM-36.",
+      "who": "system",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "H"
+      ],
+      "promptOnly": "n/a",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 1,
+        "risk": 1,
+        "kokpit": 1,
+        "panel": 8
+      },
+      "kokpitIds": [
+        "Vezérlőmező"
+      ],
+      "layer": 0,
+      "facing": "info",
+      "derive": null,
+      "neighbours": [
+        "evals",
+        "preferences",
+        "telemetry"
+      ],
+      "sources": [
+        "docs/control/VEZERLOMEZO.md"
+      ]
+    },
+    {
+      "id": "evals",
+      "term": "Evals / measured packs",
+      "aka": [
+        "pack revisions",
+        "A/B of presets"
+      ],
+      "group": "observe",
+      "seed": false,
+      "definition": "Running the same task under two configurations and comparing outcomes.",
+      "usedFor": "Proving a switch helps.",
+      "matters": "Medium.",
+      "vrg": "VM-14 (rev = sha256 of the configuration), VM-15 learn proposals.",
+      "who": "user",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "H"
+      ],
+      "promptOnly": "n/a",
+      "scores": {
+        "importance": 3,
+        "changeFreq": 1,
+        "risk": 1,
+        "kokpit": 1,
+        "panel": 8
+      },
+      "kokpitIds": [
+        "Vezérlőmező"
+      ],
+      "layer": 0,
+      "facing": "info",
+      "derive": null,
+      "neighbours": [
+        "run-record",
+        "preset"
+      ],
+      "sources": [
+        "docs/control/VEZERLOMEZO.md"
+      ]
+    },
+    {
+      "id": "signals",
+      "term": "Divergence signals and refusals",
+      "aka": [
+        "guard refusals",
+        "permission_denials",
+        "Divergencia"
+      ],
+      "group": "observe",
+      "seed": false,
+      "definition": "Counted events that show a config is wrong: denied commands, guard refusals, drift between plan and result.",
+      "usedFor": "Loosening or tightening rules from evidence.",
+      "matters": "Medium (night 2: 225 denials).",
+      "vrg": "Divergence/, economy.js denied, vrg-guard counter.",
+      "who": "system",
+      "mech": 0,
+      "mechLabel": "none (harness/model decides; observe)",
+      "mechanisms": [
+        "H"
+      ],
+      "promptOnly": "n/a",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 1,
+        "risk": 1,
+        "kokpit": 1,
+        "panel": 6
+      },
+      "kokpitIds": [
+        "Vezérlőmező"
+      ],
+      "layer": 0,
+      "facing": "info",
+      "derive": null,
+      "neighbours": [
+        "run-record",
+        "perm-rules"
+      ],
+      "sources": [
+        "docs/control/VEZERLOMEZO.md"
+      ]
+    },
+    {
+      "id": "notifications",
+      "term": "Notifications",
+      "aka": [
+        "Notification hook",
+        "push",
+        "toast"
+      ],
+      "group": "observe",
+      "seed": false,
+      "definition": "Telling the user that a session waits, finished or failed.",
+      "usedFor": "Unattended and remote work.",
+      "matters": "Low-medium.",
+      "vrg": "vrg-link toasts; M75 phone notifications.",
+      "who": "derived",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "S",
+        "H"
+      ],
+      "promptOnly": "no",
+      "scores": {
+        "importance": 2,
+        "changeFreq": 1,
+        "risk": 1,
+        "kokpit": 0,
+        "panel": 6
+      },
+      "kokpitIds": [],
+      "layer": 6,
+      "facing": "derived",
+      "derive": "Unattended or remote -> on (silent at night unless blocked).",
+      "neighbours": [
+        "andon",
+        "remote"
+      ],
+      "sources": [
+        "docs/control/VEZERLOMEZO.md"
+      ]
+    },
+    {
+      "id": "preferences",
+      "term": "Preference profile",
+      "aka": [
+        "learned habits",
+        "user model",
+        "Research 2"
+      ],
+      "group": "observe",
+      "seed": false,
+      "definition": "Categories learned from how the user writes and corrects prompts, used to preset the panel (permissions, worktree, output, language).",
+      "usedFor": "Fewer choices per launch.",
+      "matters": "High once it exists; risk: a wrong habit silently becomes a default.",
+      "vrg": "Not built (Research 2). Inputs: Stack S layer, transcripts, memory feedback entries, custom lines, run verdicts.",
+      "who": "derived",
+      "mech": 4,
+      "mechLabel": "script / hook / mod / driver",
+      "mechanisms": [
+        "H",
+        "M"
+      ],
+      "promptOnly": "n/a",
+      "scores": {
+        "importance": 4,
+        "changeFreq": 1,
+        "risk": 3,
+        "kokpit": 0,
+        "panel": 12
+      },
+      "kokpitIds": [],
+      "layer": 0,
+      "facing": "info",
+      "derive": "May preset user-facing and derived items in layers 4–9 freely; in layers 1–3 it may only suggest; never locked items.",
+      "neighbours": [
+        "memory",
+        "transcript",
+        "preset",
+        "guidelines",
+        "run-record"
+      ],
+      "sources": []
+    }
+  ]
+}

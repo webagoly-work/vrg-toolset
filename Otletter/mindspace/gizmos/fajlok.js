@@ -3,6 +3,8 @@
 //   files.nodes       a file idea is drawn as its type's body (nodes/bodies-filetype.js) instead of a text body
 //   files.tag         the hover label adds the extension tag (".pdf · dokumentum")
 //   files.dropzone    dropping files on the space brings them in (the backend: features/files-core.js)
+//   files.picker      a Fájlok… button in the dock, beside Bedobom: pick files to bring them in
+//   files.reread      an Újraolvasás button on the card of a file idea whose handle was kept (backend: features/handles.js)
 //   files.exportMenu  a Kivitel button in the header: every export format and a picture of the space
 //   switchboard       Alt+Shift+M opens the panel of switches; nothing on screen points to it
 // Needs, loaded before it: features/switches.js, gizmos/hooks.js, nodes/filetypes.js, features/files-core.js,
@@ -12,6 +14,8 @@
 (function () {
   const MS = window.MindSpace || {}, S = MS.switches, H = window.MindSpaceHook;
   const TYPES = window.MindSpaceFiletypes, FILES = window.MindSpaceFiles, App = window.OtletterApp || {}, K = App.draw;
+  const HL = window.MindSpaceHandles, CAN = HL ? HL.supported(window) : { pick: false, drop: false, store: false };
+  const HS = HL && CAN.store ? HL.createHandleStore() : null;
   if (!S || !H || !H.add || !TYPES || !FILES) return;          // a missing layer = nothing changes
   const $ = id => document.getElementById(id);
   const on = id => S.isOn(id);
@@ -28,6 +32,8 @@
 #msDrop .gyuru{position:absolute;inset:clamp(10px,2vw,22px);border:1.5px dashed rgba(124,245,212,.55);border-radius:22px;box-shadow:inset 0 0 80px rgba(124,245,212,.08)}
 #msDrop .kartya{background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:22px;padding:20px 22px;text-align:center;max-width:22em}
 #msDrop h2{font:600 24px/1.15 Syne,sans-serif;margin:0 0 6px}#msDrop p{color:var(--dim);font-size:14px;margin:0}
+#msValaszt{flex:none;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);cursor:pointer;font-size:15px}
+#msValaszt:hover{background:rgba(255,255,255,.1)}
 .ms-modal{position:fixed;inset:0;background:rgba(4,3,12,.7);display:grid;place-items:center;padding:16px;z-index:40}
 .ms-modal .kartya{width:min(560px,100%);max-height:100%;overflow:auto;background:#120f26;border:1px solid var(--line);border-radius:22px;padding:22px;position:relative}
 .ms-modal h2,#msTabla h2{font:600 24px/1.15 Syne,sans-serif;margin:0 0 6px}
@@ -47,6 +53,8 @@
 #msTabla .sav{flex:none;width:34px;height:20px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid var(--line);position:relative}
 #msTabla .sav::after{content:'';position:absolute;left:3px;top:3px;width:12px;height:12px;border-radius:50%;background:#a39fc4;transition:transform .18s,background .18s,box-shadow .18s}
 #msTabla .kap[aria-checked=true] .sav{border-color:var(--acc)}
+#msTabla .kap.valaszto .sav{width:20px;border-radius:50%;background:var(--ms-gradient-title,linear-gradient(90deg,#fff,#b9a8ff 60%,#7cf5d4))}
+#msTabla .kap.valaszto .sav::after{display:none}
 #msTabla .kap[aria-checked=true] .sav::after{transform:translateX(14px);background:#7cf5d4;box-shadow:0 0 10px #7cf5d4}
 #msTabla .lab{border-top:1px solid var(--line);padding-top:10px;margin-top:6px;display:flex;gap:8px;justify-content:space-between;align-items:center}
 #msTabla .lab small{color:#8a86ad;font-size:12px}`;
@@ -64,6 +72,10 @@
   });
 
   // ---------------------------------------------------------------- files.tag: the extension in the hover label
+  // the last frame, for the vector picture (a reference only: nothing is computed until a picture is asked for)
+  let lastFrame = null;
+  H.add('frame', c => { lastFrame = c; });
+
   H.add('frame', () => {
     const c = $('cimke'); if (!c) return;
     const hv = page('hover'), tag = c.querySelector('.ms-tag');
@@ -75,7 +87,8 @@
   });
 
   // ---------------------------------------------------------------- the backend, as a page action
-  async function bringIn(files) {
+  // handles: optional, parallel to files (a FileSystemFileHandle or null each); kept only while files.handles is on
+  async function bringIn(files, handles) {
     if (!on('files.import')) { tell('A fájlok behozása ki van kapcsolva (Alt+Shift+M).'); return { ideas: [], skipped: [] }; }
     const res = await FILES.importFiles(files, { types: TYPES });
     const L = page('otletek'), hely = page('hely'), hash = page('hash'), helyiTest = page('helyiTest'), tiszt = page('tisztTest');
@@ -92,6 +105,8 @@
       }
       const o = { id, szoveg: x.szoveg, ido: x.ido || Date.now(), hely: x.hely || hely(hash(id)), test: T, szulok: x.szulok || [] };
       if (x.fajl) o.fajl = x.fajl;
+      const h = handles && x.fajl && x.src != null ? handles[x.src] : null;
+      if (h && HS && on('files.handles')) HS.put(id, h, x.fajl.nev).catch(() => { /* no handle kept: the file stays a reference */ });
       have.add(id); born.push(o);
     }
     born.forEach((o, i) => setTimeout(() => { L.push(o); szuletes[o.id] = performance.now(); frissitSzam(); csendul(o, 'szul'); ment(o); }, i * 260));
@@ -107,8 +122,24 @@
     const a = document.createElement('a'), u = URL.createObjectURL(blob);
     a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
   }
+  // the same moment as shapes: positions, sizes, fog, colours and thread curves from the last frame
+  function pictureSVG() {
+    const c = lastFrame; if (!c) throw new Error('A tér még nem rajzolt egy képkockát sem.');
+    const bodies = (c.nodes || []).map(v => {
+      const T = v.T || {}, fn = v.o && v.o.fajl && on('files.nodes') ? TYPES.bodyOf(v.o.fajl.nev) : null;
+      return { id: v.o && v.o.id, x: v.p.x, y: v.p.y, z: v.p.z, r: v.r, szin: (fn || T).szin, szin2: (fn || T).szin2,
+        nev: T.nev || (v.o && v.o.szoveg || '').slice(0, 40), forma: (fn || T).forma, ext: v.o && v.o.fajl ? v.o.fajl.ext : '' };
+    });
+    const threads = (c.links || []).map(l => ({ a: l.a && l.a.id, b: l.b && l.b.id, seed: l.seed, n: l.n, sz: l.sz }));
+    const T = window.MindSpaceTemak, look = T ? T.look() : null;
+    const text = FILES.sceneSVG({ W: c.W, H: c.H, t: c.t, bodies, threads }, { title: 'MindSpace', look });
+    return new Blob([text], { type: 'image/svg+xml;charset=utf-8' });
+  }
   function picture() {
-    return new Promise((ok, no) => { const cv = $('ter'); if (!cv) return no(new Error('no canvas')); cv.toBlob(b => (b ? ok(b) : no(new Error('the picture failed'))), 'image/png'); });
+    // the canvas holds the source page's own pixels; a chosen theme is added the way the eye sees it
+    return new Promise((ok, no) => { let cv = $('ter'); if (!cv) return no(new Error('no canvas'));
+      const T = window.MindSpaceTemak; if (T && T.look()) cv = T.paint(cv, innerWidth, innerHeight);
+      cv.toBlob(b => (b ? ok(b) : no(new Error('the picture failed'))), 'image/png'); });
   }
 
   // ---------------------------------------------------------------- files.dropzone
@@ -125,11 +156,43 @@
   addEventListener('dragenter', e => { if (!dropOk(e)) return; e.preventDefault(); depth++; dropShow(true); });
   addEventListener('dragover', e => { if (!dropOk(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
   addEventListener('dragleave', e => { if (!dropOk(e)) return; if (--depth <= 0) { depth = 0; dropShow(false); } });
+  // the handles must be asked for while the drop event lasts; they arrive later
+  function dropHandles(dt) {
+    if (!CAN.drop || !HS || !on('files.handles') || !dt.items) return null;
+    return Promise.all([...dt.items].filter(it => it.kind === 'file').map(it => it.getAsFileSystemHandle().then(h => (h && h.kind === 'file' ? h : null), () => null)));
+  }
   addEventListener('drop', e => {
     if (!dropOk(e)) return;                       // off: the source's own behaviour
     e.preventDefault(); depth = 0; dropShow(false);
-    bringIn(e.dataTransfer.files).catch(err => tell('A behozás nem sikerült: ' + err.message));
+    const files = [...e.dataTransfer.files], hp = dropHandles(e.dataTransfer);
+    (hp || Promise.resolve(null)).then(hs => bringIn(files, hs)).catch(err => tell('A behozás nem sikerült: ' + err.message));
   });
+
+  // ---------------------------------------------------------------- files.picker
+  // Chrome and Edge: the system picker gives handles, so the files can be re-read later; elsewhere a plain file input
+  async function pickFiles() {
+    if (CAN.pick && HS && on('files.handles')) {
+      let hs; try { hs = await window.showOpenFilePicker({ multiple: true }); } catch (e) { if (e && e.name === 'AbortError') return; hs = null; }
+      if (hs) { try { await bringIn(await Promise.all(hs.map(h => h.getFile())), hs); } catch (err) { tell('A behozás nem sikerült: ' + err.message); } return; }
+    }
+    pickIn.click();
+  }
+  let pickIn = null;
+  function pickerButton() {
+    const want = on('files.picker'), dob = $('dob');
+    let b = $('msValaszt');
+    if (want && !b && dob && dob.parentNode) {
+      if (!pickIn) {
+        pickIn = document.createElement('input'); pickIn.type = 'file'; pickIn.multiple = true; pickIn.hidden = true; pickIn.id = 'msFajlBe';
+        pickIn.addEventListener('change', () => { const L = pickIn.files; if (L && L.length) bringIn(L).catch(err => tell('A behozás nem sikerült: ' + err.message)).finally(() => { pickIn.value = ''; }); });
+        document.body.appendChild(pickIn);
+      }
+      b = document.createElement('button'); b.id = 'msValaszt'; b.type = 'button'; b.textContent = 'Fájlok…';
+      b.setAttribute('aria-label', 'Fájlok behozása tallózással'); b.onclick = pickFiles;
+      dob.parentNode.insertBefore(b, dob);
+    }
+    if (!want && b) b.remove();
+  }
 
   // ---------------------------------------------------------------- files.exportMenu
   function exportButton() {
@@ -146,7 +209,7 @@
     modal = document.createElement('div'); modal.className = 'ms-modal'; modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true'); modal.setAttribute('aria-labelledby', 'msKCim');
     modal.innerHTML = `<div class="kartya"><button class="ms-x" aria-label="Bezár">×</button><h2 id="msKCim">Kivitel</h2>
       <p>${n ? `${n} ötlet megy ki, a választott formában. A fájlok helyén csak a nevük, méretük és ujjlenyomatuk.` : 'A tér még csendes: nincs mit kivinni.'}</p>
-      <div class="sor"></div><p style="margin-top:14px">A kép a tér mostani pillanatát menti el.</p><div class="sor kep"></div></div>`;
+      <div class="sor"></div><p style="margin-top:14px">A kép a tér mostani pillanatát menti el: a PNG pontosan, ahogy látod; az SVG alakzatokban, szerkeszthetően.</p><div class="sor kep"></div></div>`;
     const row = modal.querySelector('.sor');
     for (const f of FILES.FORMATS) {
       if (f.needs === 'core' && !window.Otlettar) continue;
@@ -157,6 +220,10 @@
     const kb = document.createElement('button'); kb.className = 'fo'; kb.textContent = 'Kép a térről (PNG)';
     kb.onclick = () => picture().then(b => { download('mindspace-' + new Date().toISOString().slice(0, 10) + '.png', b); tell('A kép elkészült.'); }, err => tell(err.message));
     modal.querySelector('.kep').appendChild(kb);
+    const sb = document.createElement('button'); sb.textContent = 'Kép a térről (SVG)';
+    sb.title = 'Vektoros kép: a testek helye, mérete és színe, a fonalak íve; minden test neve a saját címkéjében.';
+    sb.onclick = () => { try { download('mindspace-' + new Date().toISOString().slice(0, 10) + '.svg', pictureSVG()); tell('Az SVG kép elkészült.'); } catch (err) { tell(err.message); } };
+    modal.querySelector('.kep').appendChild(sb);
     modal.addEventListener('click', e => { if (e.target === modal) exportClose(); });
     modal.querySelector('.ms-x').onclick = exportClose;
     document.body.appendChild(modal); (row.querySelector('button:not(:disabled)') || kb).focus();
@@ -173,18 +240,19 @@
     for (const [title, pick] of GROUPS) {
       const h = document.createElement('h3'); h.textContent = title; box.appendChild(h);
       for (const f of all.filter(pick)) {
-        const b = document.createElement('button'); b.className = 'kap'; b.type = 'button'; b.setAttribute('role', 'switch');
+        const b = document.createElement('button'); b.className = 'kap'; b.type = 'button'; b.setAttribute('role', f.kind === 'choice' ? 'button' : 'switch');
         const blocked = (f.needs || []).find(n => !S.isOn(n)), choice = f.kind === 'choice';
         const val = choice ? f.value : !!f.value;
-        b.setAttribute('aria-checked', choice ? 'true' : String(val));
-        if (blocked || choice || f.status !== 'built') b.setAttribute('aria-disabled', 'true');
-        const note = choice ? 'Most: ' + val + (f.choices.length < 2 ? ' · más téma még nincs' : '')
+        const nameOf = v => (f.names && f.names[v]) || v, next = choice ? f.choices[(f.choices.indexOf(val) + 1) % f.choices.length] : null;
+        if (choice) b.classList.add('valaszto'); else b.setAttribute('aria-checked', String(val));
+        if (blocked || (choice && f.choices.length < 2) || f.status !== 'built') b.setAttribute('aria-disabled', 'true');
+        const note = choice ? 'Most: ' + nameOf(val) + (f.choices.length < 2 ? ' · más még nincs' : ' · kattints: ' + nameOf(next))
           : blocked ? 'Előbb kapcsold be: ' + (byId.get(blocked) || { hu: blocked }).hu
           : f.status !== 'built' ? 'Még készül' : '';
         b.innerHTML = '<span class="sav" aria-hidden="true"></span><span><b></b><small></small></span>';
         b.querySelector('b').textContent = f.hu; b.querySelector('small').textContent = note || f.leiras || f.about;
-        b.dataset.id = f.id; b.setAttribute('aria-label', f.hu); b.setAttribute('aria-description', note || f.leiras || f.about);
-        b.onclick = () => { if (b.getAttribute('aria-disabled') === 'true') return; const r = S.set(f.id, !S.isOn(f.id), { by: 'person' }); if (!r.ok) tell(r.why); };
+        b.dataset.id = f.id; b.setAttribute('aria-label', choice ? f.hu + ': ' + nameOf(val) : f.hu); b.setAttribute('aria-description', note || f.leiras || f.about);
+        b.onclick = () => { if (b.getAttribute('aria-disabled') === 'true') return; const r = S.set(f.id, choice ? next : !S.isOn(f.id), { by: 'person' }); if (!r.ok) tell(r.why); };
         box.appendChild(b);
       }
     }
@@ -206,9 +274,45 @@
     if (e.key === 'Escape') { if (modal) exportClose(); else if (tabla) tablaZar(); }
   });
 
-  S.on(() => { exportButton(); tablaRajz(); if (!on('files.exportMenu')) exportClose(); });
-  exportButton();
+  // ---------------------------------------------------------------- files.reread
+  async function reread(o, { ask = false } = {}) {
+    if (!o || !o.fajl) throw new Error('Ez az ötlet nem fájlból jött.');
+    if (!HS || !on('files.handles')) throw new Error('A fájlkapcsolat ki van kapcsolva.');
+    const rec = await HS.get(o.id); if (!rec) throw new Error('Ehhez a fájlhoz nincs kapcsolat (csak Chrome-ban és Edge-ben behozott fájlnál van).');
+    const file = await HL.reread(rec.handle, { ask });
+    const x = (await FILES.importFiles([file], { types: TYPES })).ideas.find(i => i.fajl);
+    if (!x) throw new Error('A fájl nem olvasható.');
+    const changed = !(x.fajl.sha256 && o.fajl.sha256 && x.fajl.sha256 === o.fajl.sha256);
+    if (changed) {
+      if (x.fajl.szoveges) o.szoveg = x.szoveg;
+      o.fajl = Object.assign({}, x.fajl, { olvasva: Date.now() });
+      const ment = page('ment'), kitolt = page('kitolt'), csendul = page('csendul');
+      if (ment) ment(o); if (kitolt && page('kijelolt') === o) kitolt(); if (csendul) csendul(o);
+    }
+    return { changed, size: x.fajl.meret, sha256: x.fajl.sha256 };
+  }
+  let cardFor = null;
+  // the page tells 'valaszt' just before it sets its selection, so the idea comes from the event when there is one
+  async function cardButton(chosen) {
+    const o = chosen !== undefined ? chosen : page('kijelolt'), box = $('gOtlet'); let b = $('msUjra');
+    const want = !!(o && o.fajl && on('files.reread') && HS && (await HS.has(o.id).catch(() => false)));
+    if (page('kijelolt') !== o) return;                       // the card changed while we looked (the await lets the page finish selecting)
+    if (!want) { if (b) b.remove(); cardFor = null; return; }
+    if (!b && box) { b = document.createElement('button'); b.id = 'msUjra'; b.type = 'button'; b.textContent = 'Újraolvasás'; box.appendChild(b); }
+    cardFor = o;
+    b.onclick = () => { const it = cardFor; b.disabled = true;
+      reread(it, { ask: true }).then(r => tell(r.changed ? 'Újraolvasva: a fájl megváltozott, az ötlet frissült.' : 'Újraolvasva: a fájl nem változott.'), err => tell(err.message))
+        .finally(() => { b.disabled = false; }); };
+  }
+  H.add('event', (name, d) => {
+    if (name === 'valaszt') cardButton(d && d.o);
+    if (name === 'bezar') cardButton(null);
+    if (name === 'torol' && d && d.o && HS) HS.del(d.o.id).catch(() => { /* nothing kept */ });
+  });
+
+  S.on(() => { exportButton(); pickerButton(); cardButton(); tablaRajz(); if (!on('files.exportMenu')) exportClose(); });
+  exportButton(); pickerButton();
 
   // the backend as a script API (a person at the console, or another add-on)
-  window.MindSpaceFajlok = { bringIn, exportNow, picture, formats: FILES.FORMATS.map(f => f.id), open: tablaNyit };
+  window.MindSpaceFajlok = { bringIn, exportNow, picture, pictureSVG, reread, handles: HS, can: CAN, formats: FILES.FORMATS.map(f => f.id), open: tablaNyit };
 })();

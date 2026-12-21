@@ -15,8 +15,8 @@
 
   // status: built = works today; planned = the switch exists, the function is still to be written
   const FEATURES = [
-    { id: 'theme', layer: 'frontend', kind: 'choice', default: 'original', choices: ['original', 'oltony-hex'], status: 'built',
-      hu: 'Téma', leiras: "A kinézet. Original: a forrásoldal maga. Öltöny Hex: a saját témánk (a térben: H). Más téma csak a te döntéseddel.", about: 'The look. Original = the source page. Öltöny Hex = our own (themes/oltony-hex; in the page: H). Another theme is a choice a person makes.' },
+    { id: 'theme', layer: 'frontend', kind: 'choice', default: 'original', choices: ['original', 'aurora', 'oltony-hex'], names: { original: 'Original', aurora: 'Aurora (Sarki fény)', 'oltony-hex': 'Öltöny Hex' }, status: 'built',
+      hu: 'Téma', leiras: "A kinézet. Original: a forrásoldal maga. Aurora: ugyanez a tér sarki éjszakában, északi fénnyel. Öltöny Hex: a saját témánk (a térben H is váltja). Kattintásra vagy Shift+T-vel vált.", about: 'The look. Original = the source page. Aurora = the Original at a polar night (themes/aurora). Öltöny Hex = our own (themes/oltony-hex; H in the page, the same choice as gizmo.hex). Shift+T cycles the themes. Another theme is a choice a person makes.' },
     { id: 'switchboard', layer: 'frontend', kind: 'gesture', status: 'built',
       hu: 'Kapcsolótábla', leiras: "Ez a tábla. Csak szándékos mozdulatra nyílik: Alt+Shift+M.", about: 'The panel of these switches. Opens only on a deliberate gesture (Alt+Shift+M); nothing on screen points to it.' },
 
@@ -33,6 +33,13 @@
       hu: 'Fájlok behozása', leiras: "A szöveges fájl tartalma az ötletbe kerül; a többiből csak név, méret és ujjlenyomat.", about: 'Read dropped or picked files into the store: text kept, binaries as a reference with size and hash.' },
     { id: 'files.dropzone', layer: 'frontend', status: 'built', needs: ['files.import'],
       hu: 'Ejtőzóna', leiras: "A térre ejtett fájlok bejönnek, mindegyik a saját testével.", about: 'Dropping files on the space brings them in, each born as its type\'s body.' },
+    { id: 'files.picker', layer: 'frontend', status: 'built', needs: ['files.import'],
+      hu: 'Fájlválasztó', leiras: "Fájlok… gomb a beviteli sávban, a Bedobom mellett: tallózva is behozhatsz fájlokat.", about: 'A Fájlok… button in the dock beside Bedobom: pick files to bring them in.' },
+
+    { id: 'files.handles', layer: 'backend', default: true, status: 'built', expression: 'files.reread',
+      hu: 'Fájlkapcsolat', leiras: "Megjegyzi, honnan jött a fájl (a böngésző helyi tárában), hogy később újra lehessen olvasni. Chrome és Edge tudja.", about: 'Keep the FileSystemFileHandle of a picked or dropped file in IndexedDB under its idea (features/handles.js).' },
+    { id: 'files.reread', layer: 'frontend', status: 'built', needs: ['files.handles', 'files.import'],
+      hu: 'Újraolvasás', leiras: "Újraolvasás gomb a fájlból lett ötlet lapján: a fájl friss tartalma és ujjlenyomata.", about: 'A re-read button on the card of an idea whose file has a handle: its fresh text and SHA-256.' },
 
     { id: 'files.export', layer: 'backend', default: true, status: 'built', expression: 'files.exportMenu',
       hu: 'Kivitel', leiras: "A tér kiírása: MindSpace, Időkapszula, Ötlettár, MindMap, Markdown, CSV, OPML.", about: 'Write the space out: store JSON, capsule, MindMap, Markdown, CSV, OPML, a picture of the space.' },

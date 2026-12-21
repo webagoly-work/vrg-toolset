@@ -1,0 +1,57 @@
+{
+  "format": "mindspace-theme",
+  "version": 1,
+  "id": "aurora",
+  "name": "Aurora",
+  "hu": "Sarki fény",
+  "extends": "original",
+  "default": false,
+  "about": "The second theme: the Original's space at a polar night. Its structure is the Original's (every token not named here is inherited), and its colours are the Original's turned 48° along the colour wheel, the same turn the canvas gets, so panels and space stay in one key. Northern-light curtains drift above the space. Every token here is derived (d). A person chooses it on the switchboard; nothing turns it on by itself.",
+  "canvas": {
+    "hue": -48,
+    "saturate": 1.12,
+    "use": "the space itself is drawn by the source page's code; a theme turns its colours (hue degrees, saturation) and lays curtains over it",
+    "curtains": [
+      { "color": "#6dffa8", "x": 0.22, "w": 0.3, "a": 0.16, "period": 41 },
+      { "color": "#46d9ff", "x": 0.52, "w": 0.26, "a": 0.12, "period": 53 },
+      { "color": "#d07bff", "x": 0.8, "w": 0.22, "a": 0.09, "period": 67 }
+    ]
+  },
+  "tokens": {
+    "color": {
+      "bg": { "v": "#040a0d", "o": "d", "use": "page and canvas clear colour (the Original's, turned)" },
+      "ink": { "v": "#e8f7f7", "o": "d", "use": "text" },
+      "dim": { "v": "#93b4bf", "o": "d", "use": "secondary text, close buttons" },
+      "faint": { "v": "#7f9ea8", "o": "d", "use": "placeholder, dates" },
+      "acc": { "v": "#8dff9e", "o": "d", "use": "accent: the aurora's green" },
+      "violet": { "v": "#8fd0ff", "o": "d", "use": "title gradient middle (the Original's violet, turned to sky)" },
+      "violet-strong": { "v": "#5aa8ff", "o": "d", "use": "primary button gradient end" },
+      "on-acc": { "v": "#04140c", "o": "d", "use": "text on the primary gradient" },
+      "glass": { "v": "rgba(8,24,30,.72)", "o": "d", "use": "panels, dock, header buttons" },
+      "line": { "v": "rgba(140,220,255,.2)", "o": "d", "use": "every hairline border" },
+      "card": { "v": "#0a1a20", "o": "d", "use": "modal card (opaque)" },
+      "scrim": { "v": "rgba(2,8,10,.7)", "o": "d", "use": "behind a modal" },
+      "tooltip": { "v": "rgba(4,14,18,.8)", "o": "d", "use": "hover label on the canvas" },
+      "chip": { "v": "rgba(141,255,158,.08)", "o": "d", "use": "parent chips on the card" },
+      "glow-dock": { "v": "rgba(20,140,160,.25)", "o": "d", "use": "the dock's shadow" }
+    },
+    "gradient": {
+      "title": { "v": "linear-gradient(90deg,#fff,#8fd0ff 60%,#8dff9e)", "o": "d", "use": "h1, clipped to the text" },
+      "primary": { "v": "linear-gradient(135deg,#8dff9e,#5aa8ff)", "o": "d", "use": "the one main action of a surface" }
+    }
+  },
+  "rules": [
+    { "sel": "h1", "css": "background:var(--ms-gradient-title);-webkit-background-clip:text;background-clip:text" },
+    { "sel": "#dob, #kapsz .sor button.fo, .ms-modal .sor button.fo", "css": "background:var(--ms-gradient-primary);color:var(--ms-color-on-acc)" },
+    { "sel": "#lap .szulok button", "css": "background:var(--ms-color-chip)" },
+    { "sel": "#uj::placeholder", "css": "color:var(--ms-color-faint)" },
+    { "sel": "#lap .datum, .ms-tag, #msTabla .lab small", "css": "color:var(--ms-color-faint)" },
+    { "sel": "#cimke", "css": "background:var(--ms-color-tooltip)" },
+    { "sel": "#kapsz, .ms-modal", "css": "background:var(--ms-color-scrim)" },
+    { "sel": "#kapsz .kartya, .ms-modal .kartya", "css": "background:var(--ms-color-card)" },
+    { "sel": "#dokk", "css": "box-shadow:0 10px 50px var(--ms-color-glow-dock)" },
+    { "sel": "#msDrop .gyuru", "css": "border-color:rgba(141,255,158,.55);box-shadow:inset 0 0 80px rgba(141,255,158,.08)" },
+    { "sel": "#msTabla .sav::after", "css": "background:var(--ms-color-dim)" },
+    { "sel": "#msTabla .kap[aria-checked=true] .sav::after", "css": "background:var(--ms-color-acc);box-shadow:0 0 10px var(--ms-color-acc)" }
+  ]
+}

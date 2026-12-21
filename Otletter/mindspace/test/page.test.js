@@ -44,7 +44,8 @@ function browser() {
   const el = (tag = 'div') => ({ tagName: tag.toUpperCase(), style: {}, dataset: {}, children: [], classList: { toggle() {}, add() {}, remove() {}, contains: () => false },
     setAttribute() {}, getAttribute: () => null, appendChild(c) { this.children.push(c); return c; }, insertBefore(c) { this.children.push(c); return c; },
     remove() {}, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, focus() {}, replaceChildren() {} });
-  const header = el('div');
+  const header = el('div'), dock = el('form');
+  els.dob = Object.assign(el('button'), { parentNode: dock });
   const win = {
     localStorage: { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)) },
     document: { createElement: el, head: el(), body: el(), getElementById: id => els[id] || null, querySelector: q => (q === 'header .hg' ? header : null) },
@@ -58,7 +59,7 @@ function browser() {
   win.OtletterApp.draw = { rnd: () => Math.random, g: null, A: 1 };
   for (const id of win.MindSpaceFiletypes.bodies()) win.OtletterApp.bodies.register(id, { draw: () => drawn.push(id) });
   vm.runInContext(read('gizmos/fajlok.js'), ctx, { filename: 'fajlok.js' });
-  return { win, store, drawn, header, key: e => (listeners.keydown || []).forEach(f => f(Object.assign({ preventDefault() {} }, e))), listeners };
+  return { win, store, drawn, header, dock, key: e => (listeners.keydown || []).forEach(f => f(Object.assign({ preventDefault() {} }, e))), listeners };
 }
 
 test('with every switch off, a file idea is drawn by the source; a person turns its body on', () => {
@@ -96,4 +97,15 @@ test('the rule holds over the whole switch list', () => {
     assert.ok(f.leiras, f.id + ' has a Hungarian description');
     if (f.layer === 'frontend' && f.kind !== 'choice') assert.notStrictEqual(f.default, true, f.id);
   }
+});
+
+test('the pick-files button sits in the dock only while a person keeps it on, and only with the import backend', () => {
+  const B = browser(), S = B.win.MindSpace.switches;
+  assert.strictEqual(B.dock.children.length, 0, 'off: the dock is the source one');
+  assert.strictEqual(S.set('files.picker', true).ok, false, 'code cannot add it');
+  S.set('files.picker', true, { by: 'person' });
+  assert.deepStrictEqual(B.dock.children.map(c => c.id), ['msValaszt']);
+  assert.strictEqual(B.dock.children[0].textContent, 'Fájlok…');
+  S.set('files.import', false, { by: 'person' });
+  assert.strictEqual(S.isOn('files.picker'), false, 'without its backend the button does not show');
 });
