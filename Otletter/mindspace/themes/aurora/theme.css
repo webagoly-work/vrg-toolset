@@ -1,0 +1,110 @@
+/* MindSpace theme "Aurora" — generated from theme.json by tools/build-theme.js; edit the JSON, not this file. */
+:root[data-ms-theme="aurora"], html[data-ms-theme="aurora"] {
+  color-scheme: dark;
+  --ms-color-bg: #040a0d; /* derived */
+  --ms-color-ink: #e8f7f7; /* derived */
+  --ms-color-dim: #93b4bf; /* derived */
+  --ms-color-faint: #7f9ea8; /* derived */
+  --ms-color-acc: #8dff9e; /* derived */
+  --ms-color-violet: #8fd0ff; /* derived */
+  --ms-color-violet-strong: #5aa8ff; /* derived */
+  --ms-color-on-acc: #04140c; /* derived */
+  --ms-color-glass: rgba(8,24,30,.72); /* derived */
+  --ms-color-line: rgba(140,220,255,.2); /* derived */
+  --ms-color-card: #0a1a20; /* derived */
+  --ms-color-scrim: rgba(2,8,10,.7); /* derived */
+  --ms-color-tooltip: rgba(4,14,18,.8); /* derived */
+  --ms-color-danger: #ff7aa2;
+  --ms-color-danger-bg: #6b1f3a;
+  --ms-color-fusion: #ffd27a;
+  --ms-color-chip: rgba(141,255,158,.08); /* derived */
+  --ms-color-hover-1: rgba(255,255,255,.04);
+  --ms-color-hover-2: rgba(255,255,255,.07);
+  --ms-color-hover-3: rgba(255,255,255,.1);
+  --ms-color-glow-dock: rgba(20,140,160,.25); /* derived */
+  --ms-color-vignette: rgba(0,0,0,.72);
+  --ms-color-warning: #ffd27a; /* derived */
+  --ms-color-success: #7cf5d4; /* derived */
+  --ms-color-info: #b9a8ff; /* derived */
+  --ms-color-disabled-alpha: .5;
+  --ms-color-dormant: #55526a; /* derived */
+  --ms-gradient-title: linear-gradient(90deg,#fff,#8fd0ff 60%,#8dff9e); /* derived */
+  --ms-gradient-primary: linear-gradient(135deg,#8dff9e,#5aa8ff); /* derived */
+  --ms-font-display: Syne, Inter, system-ui, sans-serif;
+  --ms-font-text: Inter, system-ui, sans-serif;
+  --ms-font-mono: ui-monospace, Menlo, monospace;
+  --ms-type-body: 16px/1.55;
+  --ms-type-title: 800 clamp(30px,5vw,48px)/1.05;
+  --ms-type-card-h: 600 24px/1.15;
+  --ms-type-panel-h: 600 20px/1.2;
+  --ms-type-empty-h: 600 22px/1.2;
+  --ms-type-section-h: 600 16px/1.3;
+  --ms-type-idea: 17px;
+  --ms-type-list: 600 15px;
+  --ms-type-small: 14px;
+  --ms-type-caption: 13px;
+  --ms-type-mono: 13px/1.4;
+  --ms-type-micro: 11px; /* derived */
+  --ms-radius-panel: 22px;
+  --ms-radius-primary: 15px;
+  --ms-radius-header: 14px;
+  --ms-radius-control: 12px;
+  --ms-radius-chip: 10px;
+  --ms-radius-dot: 50%;
+  --ms-space-gap-xs: 6px;
+  --ms-space-gap-s: 8px;
+  --ms-space-gap-m: 10px;
+  --ms-space-gap-l: 14px;
+  --ms-space-panel-pad: 20px 22px;
+  --ms-space-side-pad: 16px;
+  --ms-space-header-pad: 18px clamp(16px,3vw,32px);
+  --ms-space-edge: clamp(12px,2vw,24px);
+  --ms-size-target: 44px;
+  --ms-size-target-chip: 36px;
+  --ms-size-dock: min(680px, calc(100% - 24px));
+  --ms-size-card: min(400px, calc(100% - 24px));
+  --ms-size-starmap: min(360px, calc(100% - 24px));
+  --ms-size-modal: min(560px, 100%);
+  --ms-size-dot: 12px;
+  --ms-glass-blur-button: 10px;
+  --ms-glass-blur-dock: 14px;
+  --ms-glass-blur-panel: 16px;
+  --ms-glass-shadow-dock: 0 10px 50px rgba(80,40,200,.25);
+  --ms-focus-ring: 2px solid #7cf5d4;
+  --ms-breakpoint-narrow: 600px;
+  --ms-breakpoint-focus: 760px;
+  --ms-motion-panel: .35s;
+  --ms-motion-tooltip: .15s;
+  --ms-motion-empty: .8s;
+  --ms-motion-birth: 1600ms;
+  --ms-motion-fusion: 900ms;
+  --ms-motion-card-after-birth: 1900ms;
+  --ms-motion-status: 5000ms;
+  --ms-motion-reduced: time frozen at 0, CSS transitions off;
+  --ms-space3d-motes: 110;
+  --ms-space3d-focal: min(W,H) * 1.1 / Z;
+  --ms-space3d-fog: alpha *= 1 - .6 * clamp((z - 900) / 1700);
+  --ms-space3d-dim-others: 0.45;
+  --ms-space3d-body-radius: (58 + energy * 34) * scale;
+  --ms-space3d-seed-orbit: r * 1.95 + 14, flattened .38;
+  --ms-canvas-filter: hue-rotate(-48deg) saturate(1.12);
+  --bg: var(--ms-color-bg);
+  --ink: var(--ms-color-ink);
+  --dim: var(--ms-color-dim);
+  --acc: var(--ms-color-acc);
+  --glass: var(--ms-color-glass);
+  --line: var(--ms-color-line);
+}
+html[data-ms-theme="aurora"] #ter { filter: var(--ms-canvas-filter); }
+html[data-ms-theme="aurora"] h1 { background:var(--ms-gradient-title);-webkit-background-clip:text;background-clip:text; }
+html[data-ms-theme="aurora"] #dob, html[data-ms-theme="aurora"] #kapsz .sor button.fo, html[data-ms-theme="aurora"] .ms-modal .sor button.fo { background:var(--ms-gradient-primary);color:var(--ms-color-on-acc); }
+html[data-ms-theme="aurora"] #lap .szulok button { background:var(--ms-color-chip); }
+html[data-ms-theme="aurora"] #uj::placeholder { color:var(--ms-color-faint); }
+html[data-ms-theme="aurora"] #lap .datum, html[data-ms-theme="aurora"] .ms-tag, html[data-ms-theme="aurora"] #msTabla .lab small { color:var(--ms-color-faint); }
+html[data-ms-theme="aurora"] #cimke { background:var(--ms-color-tooltip); }
+html[data-ms-theme="aurora"] #kapsz, html[data-ms-theme="aurora"] .ms-modal { background:var(--ms-color-scrim); }
+html[data-ms-theme="aurora"] #kapsz .kartya, html[data-ms-theme="aurora"] .ms-modal .kartya { background:var(--ms-color-card); }
+html[data-ms-theme="aurora"] #dokk { box-shadow:0 10px 50px var(--ms-color-glow-dock); }
+html[data-ms-theme="aurora"] #msDrop .gyuru { border-color:rgba(141,255,158,.55);box-shadow:inset 0 0 80px rgba(141,255,158,.08); }
+html[data-ms-theme="aurora"] #msTabla .sav::after { background:var(--ms-color-dim); }
+html[data-ms-theme="aurora"] #msTabla .kap[aria-checked=true] .sav::after { background:var(--ms-color-acc);box-shadow:0 0 10px var(--ms-color-acc); }

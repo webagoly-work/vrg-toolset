@@ -10,6 +10,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../../app/fonts/fonts.css">
 <link rel="stylesheet" href="theme.css">
+<script>
+// ?theme=<id> shows another theme on this specimen: its theme.css, its scope attribute and its canvas turn
+(function () { const id = new URLSearchParams(location.search).get('theme'); if (!id || id === 'original' || !/^[a-z0-9-]+$/.test(id)) return;
+  document.write('<link rel="stylesheet" href="../' + id + '/theme.css">'); document.documentElement.dataset.msTheme = id;
+  document.write('<style>html[data-ms-theme] canvas{filter:var(--ms-canvas-filter)}</style>'); })();
+</script>
 <style>
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Otl Inter",system-ui,sans-serif}
@@ -76,7 +82,7 @@ p.lead{color:var(--dim);font-size:14px;margin:0 0 16px;max-width:52em}
 </head>
 <body>
 <canvas id="ég" aria-hidden="true"></canvas>
-<header><h1>MindSpace</h1><span>Original téma · a forrásoldal kinézete, és ami belőle következik</span></header>
+<header><h1>MindSpace</h1><span>Original téma · a forrásoldal kinézete, és ami belőle következik</span><span style="margin-left:auto">Téma: <a href="?" style="color:var(--acc)">Original</a> · <a href="?theme=aurora" style="color:var(--acc)">Aurora</a></span></header>
 <main>
   <section>
     <h2>Próbáld ki</h2>

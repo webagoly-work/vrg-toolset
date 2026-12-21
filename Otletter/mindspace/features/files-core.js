@@ -183,16 +183,30 @@
         `<circle cx="${n2(b.x)}" cy="${n2(b.y)}" r="${n2(r * .34)}" fill="url(#g${i})"/>` +
         `<circle cx="${n2(b.x)}" cy="${n2(b.y)}" r="${n2(r * .5)}" fill="url(#kffffff)" opacity=".35"/></g>`);
     });
+    // a chosen theme (opts.look: { id, hue, saturate, curtains }) turns the whole space, as the page's CSS filter does,
+    // and lays its curtains over it; without one the picture is the Original
+    const L = opts.look && isFinite(opts.look.hue) ? opts.look : null;
+    let open = '', close = '', sky = '';
+    if (L) {
+      defs.push(`<filter id="tema" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix type="hueRotate" values="${n2(L.hue)}"/><feColorMatrix type="saturate" values="${n2(L.saturate == null ? 1 : L.saturate)}"/></filter>`,
+        '<filter id="fenyBlur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="42"/></filter>');
+      open = `<g id="tema-${xml(String(L.id || 'tema'))}" filter="url(#tema)">`; close = '</g>';
+      sky = '<g id="feny" style="mix-blend-mode:screen" filter="url(#fenyBlur)">' + (L.curtains || []).map((k, i) => {
+        const w = Math.max(.05, +k.w || .25) * W, h = H * .78, top = -H * .12;
+        defs.push(`<linearGradient id="fg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hex(k.color)}" stop-opacity="0"/><stop offset=".38" stop-color="${hex(k.color)}"/><stop offset="1" stop-color="${hex(k.color)}" stop-opacity="0"/></linearGradient>`);
+        return `<ellipse cx="${n2((+k.x || .5) * W)}" cy="${n2(top + h / 2)}" rx="${n2(w / 2)}" ry="${n2(h / 2)}" fill="url(#fg${i})" opacity="${n2(+k.a || .1)}"/>`;
+      }).join('') + '</g>';
+    }
     const title = xml(opts.title || 'MindSpace'), when = new Date(opts.now || Date.now()).toISOString().slice(0, 16).replace('T', ' ');
     return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
 <title>${title} · ${when}</title>
 <desc>${B.length} ötlet a térben. Helyek, méretek, színek és fonalak a pillanatból; a csillagok és a köd a forrás színeivel rajzolva.</desc>
 <defs>${defs.join('')}</defs>
-<g id="hatter"><rect width="${W}" height="${H}" fill="#06050d"/><rect width="${W}" height="${H}" fill="url(#nebA)"/><rect width="${W}" height="${H}" fill="url(#nebB)"/><rect width="${W}" height="${H}" fill="url(#nebC)"/></g>
+${open}<g id="hatter"><rect width="${W}" height="${H}" fill="#06050d"/><rect width="${W}" height="${H}" fill="url(#nebA)"/><rect width="${W}" height="${H}" fill="url(#nebB)"/><rect width="${W}" height="${H}" fill="url(#nebC)"/></g>
 <g id="csillagok" style="mix-blend-mode:screen">${stars.join('')}</g>
 <g id="fonalak" style="mix-blend-mode:screen">${threads.join('')}</g>
-<g id="testek" style="mix-blend-mode:screen">${body.join('\n')}</g>
+<g id="testek" style="mix-blend-mode:screen">${body.join('\n')}</g>${close}${sky}
 </svg>
 `;
   }

@@ -87,3 +87,14 @@ test('the vector picture keeps the frame: one group per body, the threads betwee
   assert.doesNotMatch(svg, /NaN|undefined/);
   assert.strictEqual(FILES.sceneSVG(scene, { now: 0 }), FILES.sceneSVG(scene, { now: 0 }), 'the same moment draws the same picture');
 });
+
+test('a chosen theme travels into the vector picture; without one it is the Original', () => {
+  const scene = { W: 400, H: 300, bodies: [{ id: 'a', x: 100, y: 100, z: 1000, r: 30, szin: '#7cf5d4' }], threads: [] };
+  const plain = FILES.sceneSVG(scene, { now: 0 });
+  const themed = FILES.sceneSVG(scene, { now: 0, look: { id: 'aurora', hue: -48, saturate: 1.12, curtains: [{ color: '#6dffa8', x: .2, w: .3, a: .16 }] } });
+  assert.doesNotMatch(plain, /id="tema|id="feny"/);
+  assert.match(themed, /<filter id="tema"[^>]*color-interpolation-filters="sRGB"><feColorMatrix type="hueRotate" values="-48"\/><feColorMatrix type="saturate" values="1.12"\/>/);
+  assert.match(themed, /<g id="tema-aurora" filter="url\(#tema\)"><g id="hatter">/);
+  assert.match(themed, /<\/g><\/g><g id="feny" style="mix-blend-mode:screen" filter="url\(#fenyBlur\)"><ellipse /);
+  assert.strictEqual((themed.match(/<g[ >]/g) || []).length, (themed.match(/<\/g>/g) || []).length);
+});

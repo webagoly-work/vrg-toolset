@@ -51,3 +51,44 @@ test('theme.css is generated from theme.json and current (run tools/build-theme.
   assert.strictEqual(file, css(theme));
   for (const k of ['bg', 'ink', 'dim', 'acc', 'glass', 'line']) assert.match(file, new RegExp(`--${k}: var\\(--ms-color-${k}\\)`));
 });
+
+// ---- every other theme: a person's choice, built on the Original, scoped so it changes nothing until chosen
+const { resolve, read, canvasFilter } = require('../tools/build-theme.js');
+const SW = require('../features/switches.js');
+const others = fs.readdirSync(path.join(HERE, 'themes')).filter(d => d !== 'original' && fs.existsSync(path.join(HERE, 'themes', d, 'theme.json')));
+
+test('the theme choice lists exactly the theme folders, the Original first', () => {
+  const sw = SW.createSwitches(null), f = sw.list().find(x => x.id === 'theme');
+  assert.deepStrictEqual(f.choices, ['original', ...others.sort()]);
+  for (const id of f.choices) assert.ok(f.names && f.names[id], id + ' has a name on the switchboard');
+  assert.ok(others.length >= 1, 'a second theme exists');
+});
+
+for (const id of others) test(`theme ${id}: derived from the Original, scoped, and its theme.css is current`, () => {
+  const t = read(id), full = resolve(t);
+  assert.strictEqual(t.format, 'mindspace-theme'); assert.strictEqual(t.version, 1); assert.strictEqual(t.id, id);
+  assert.strictEqual(t.default, false, 'only the Original is the default');
+  assert.strictEqual(t.extends, 'original');
+  for (const [g, items] of Object.entries(t.tokens)) for (const [k, tok] of Object.entries(items)) {
+    assert.strictEqual(tok.o, 'd', `${id} ${g}.${k} is derived, never claimed as observed`);
+    assert.ok(theme.tokens[g] && theme.tokens[g][k], `${id} ${g}.${k} overrides a token the Original has`);
+  }
+  for (const g of Object.keys(theme.tokens)) assert.deepStrictEqual(Object.keys(full.tokens[g]).sort(), Object.keys(theme.tokens[g]).sort(), `${id} ${g}: the full token set`);
+  const file = fs.readFileSync(path.join(HERE, 'themes', id, 'theme.css'), 'utf8');
+  assert.strictEqual(file, css(t), 'run tools/build-theme.js');
+  const scope = `html[data-ms-theme="${id}"]`;
+  for (const rule of file.replace(/\/\*[\s\S]*?\*\//g, '').split('}').map(s => s.trim()).filter(Boolean)) {
+    const sel = rule.slice(0, rule.indexOf('{')).trim();
+    for (const s of sel.split(',').map(x => x.trim())) assert.ok(s.startsWith(scope) || s === `:root[data-ms-theme="${id}"]`, `${id}: unscoped selector "${s}"`);
+  }
+  if (t.canvas) assert.match(file, new RegExp(`--ms-canvas-filter: ${canvasFilter(t.canvas).replace(/[()]/g, '\\$&')};`));
+  for (const r of t.rules || []) assert.doesNotMatch(r.css, /#[0-9a-f]{3,6}\b/i, `${id} ${r.sel}: rules use tokens, not literal hex colours`);
+});
+
+test('a theme cannot be chosen by code, and a reset goes back to the Original', () => {
+  const sw = SW.createSwitches(null);
+  assert.strictEqual(sw.set('theme', others[0]).ok, false);
+  assert.strictEqual(sw.set('theme', others[0], { by: 'person' }).ok, true);
+  assert.strictEqual(sw.value('theme'), others[0]);
+  sw.reset(); assert.strictEqual(sw.value('theme'), 'original');
+});

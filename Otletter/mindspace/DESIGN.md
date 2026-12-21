@@ -321,8 +321,8 @@ in place of the source's. A read-only bridge (`window.MindSpacePage`) exposes th
 because the source keeps its state inside one block. A test holds this: every changed line of the page carries the
 name, a hook or the file field.
 
-A **new theme** is a folder under `themes/` with its own `theme.json` (`format: mindspace-theme`, `version: 1`). It is
-chosen with the `theme` switch, and only by a person. A **new family of bodies** registers under its own family name, and
+A **new theme** is a folder under `themes/` with its own `theme.json` (`format: mindspace-theme`, `version: 1`) and a
+place in the `theme` switch's `choices`. It is chosen only by a person (§18). A **new family of bodies** registers under its own family name, and
 the Tér's chooser draws it for any idea whose `body.form` names it. A **new backend function** adds one backend switch
 and one frontend switch to `switches.js`, and `audit()` refuses it until both exist.
 
@@ -367,4 +367,34 @@ As built:
   content too; `fajl.olvasva` records when). Deleting the idea drops its handle. Other browsers keep no handle, and
   the button never shows there.
 
-Still open: export of the file bodies' look into the specimen, and a second theme to choose.
+Still open: export of the file bodies' look into the specimen.
+
+## 18. Themes to choose
+
+The **Original** is the default and stays the source page itself: with it chosen nothing is loaded and nothing is set.
+Every other theme is a person's choice on the switchboard: the *Téma* row cycles through the themes, and *Vissza az
+eredetihez* returns to the Original.
+
+**How a theme reaches the page without touching it** (`gizmos/temak.js`):
+- **Inheritance:** `"extends": "original"` means the theme inherits every token it does not name, and
+  `tools/build-theme.js` writes the full set.
+- **Scope:** a non-default theme's `theme.css` is scoped to `html[data-ms-theme="<id>"]`. Linking it changes nothing until
+  the attribute is set, and the attribute is set only after the file has loaded, so the page never flashes half-styled.
+- **`rules`:** they restyle the few places where the source page wrote a colour literally (the title and primary
+  gradients, the card, the scrim, the dock's glow, the add-ons' own colours). They use tokens, never a literal hex colour,
+  and a test holds both this and the scope.
+- **`canvas`:** the space is drawn by the source's code, so a theme turns it as a whole. `hue` and `saturate` become a
+  CSS filter on the canvas, and `curtains` are soft light layers above it (screen blend, slow drift, still under
+  reduced motion). The turn covers everything drawn there, the file bodies included, so a category keeps one colour
+  within a theme.
+- **Pictures:** the PNG and SVG carry the chosen theme the way the eye sees it (the PNG redraws the canvas through the
+  same filter; the SVG wraps the space in an `feColorMatrix` group and adds the curtains as a `feny` group).
+- **Specimen:** `specimen.html?theme=<id>` shows a theme on the specimen page.
+
+**Aurora** (*Sarki fény*, `themes/aurora`) is the second theme: the Original's space at a polar night. Its colours
+are the Original's turned 48° along the colour wheel (violet → sky, mint → aurora green), the same turn the canvas gets,
+so the panels and the space stay in one key. Three curtains (green, cyan, a little violet) drift above it. Every token
+is derived (`d`), and none is claimed as observed.
+
+A new theme is made the same way: a folder with `theme.json` (`extends`, `tokens`, `rules`, `canvas`), then
+`node Otletter/mindspace/tools/build-theme.js`, then its id and name in the `theme` choice.

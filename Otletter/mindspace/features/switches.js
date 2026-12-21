@@ -15,8 +15,8 @@
 
   // status: built = works today; planned = the switch exists, the function is still to be written
   const FEATURES = [
-    { id: 'theme', layer: 'frontend', kind: 'choice', default: 'original', choices: ['original'], status: 'built',
-      hu: 'Téma', leiras: "A kinézet. Original: a forrásoldal maga. Más téma csak a te döntéseddel.", about: 'The look. Original = the source page. Another theme is a choice a person makes.' },
+    { id: 'theme', layer: 'frontend', kind: 'choice', default: 'original', choices: ['original', 'aurora'], names: { original: 'Original', aurora: 'Aurora (Sarki fény)' }, status: 'built',
+      hu: 'Téma', leiras: "A kinézet. Original: a forrásoldal maga. Aurora: ugyanez a tér sarki éjszakában, északi fénnyel. Kattintásra vált.", about: 'The look. Original = the source page. Another theme is a choice a person makes.' },
     { id: 'switchboard', layer: 'frontend', kind: 'gesture', status: 'built',
       hu: 'Kapcsolótábla', leiras: "Ez a tábla. Csak szándékos mozdulatra nyílik: Alt+Shift+M.", about: 'The panel of these switches. Opens only on a deliberate gesture (Alt+Shift+M); nothing on screen points to it.' },
 

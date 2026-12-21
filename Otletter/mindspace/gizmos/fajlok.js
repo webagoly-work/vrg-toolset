@@ -53,6 +53,8 @@
 #msTabla .sav{flex:none;width:34px;height:20px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid var(--line);position:relative}
 #msTabla .sav::after{content:'';position:absolute;left:3px;top:3px;width:12px;height:12px;border-radius:50%;background:#a39fc4;transition:transform .18s,background .18s,box-shadow .18s}
 #msTabla .kap[aria-checked=true] .sav{border-color:var(--acc)}
+#msTabla .kap.valaszto .sav{width:20px;border-radius:50%;background:var(--ms-gradient-title,linear-gradient(90deg,#fff,#b9a8ff 60%,#7cf5d4))}
+#msTabla .kap.valaszto .sav::after{display:none}
 #msTabla .kap[aria-checked=true] .sav::after{transform:translateX(14px);background:#7cf5d4;box-shadow:0 0 10px #7cf5d4}
 #msTabla .lab{border-top:1px solid var(--line);padding-top:10px;margin-top:6px;display:flex;gap:8px;justify-content:space-between;align-items:center}
 #msTabla .lab small{color:#8a86ad;font-size:12px}`;
@@ -129,11 +131,15 @@
         nev: T.nev || (v.o && v.o.szoveg || '').slice(0, 40), forma: (fn || T).forma, ext: v.o && v.o.fajl ? v.o.fajl.ext : '' };
     });
     const threads = (c.links || []).map(l => ({ a: l.a && l.a.id, b: l.b && l.b.id, seed: l.seed, n: l.n, sz: l.sz }));
-    const text = FILES.sceneSVG({ W: c.W, H: c.H, t: c.t, bodies, threads }, { title: 'MindSpace' });
+    const T = window.MindSpaceTemak, look = T ? T.look() : null;
+    const text = FILES.sceneSVG({ W: c.W, H: c.H, t: c.t, bodies, threads }, { title: 'MindSpace', look });
     return new Blob([text], { type: 'image/svg+xml;charset=utf-8' });
   }
   function picture() {
-    return new Promise((ok, no) => { const cv = $('ter'); if (!cv) return no(new Error('no canvas')); cv.toBlob(b => (b ? ok(b) : no(new Error('the picture failed'))), 'image/png'); });
+    // the canvas holds the source page's own pixels; a chosen theme is added the way the eye sees it
+    return new Promise((ok, no) => { let cv = $('ter'); if (!cv) return no(new Error('no canvas'));
+      const T = window.MindSpaceTemak; if (T && T.look()) cv = T.paint(cv, innerWidth, innerHeight);
+      cv.toBlob(b => (b ? ok(b) : no(new Error('the picture failed'))), 'image/png'); });
   }
 
   // ---------------------------------------------------------------- files.dropzone
@@ -234,18 +240,19 @@
     for (const [title, pick] of GROUPS) {
       const h = document.createElement('h3'); h.textContent = title; box.appendChild(h);
       for (const f of all.filter(pick)) {
-        const b = document.createElement('button'); b.className = 'kap'; b.type = 'button'; b.setAttribute('role', 'switch');
+        const b = document.createElement('button'); b.className = 'kap'; b.type = 'button'; b.setAttribute('role', f.kind === 'choice' ? 'button' : 'switch');
         const blocked = (f.needs || []).find(n => !S.isOn(n)), choice = f.kind === 'choice';
         const val = choice ? f.value : !!f.value;
-        b.setAttribute('aria-checked', choice ? 'true' : String(val));
-        if (blocked || choice || f.status !== 'built') b.setAttribute('aria-disabled', 'true');
-        const note = choice ? 'Most: ' + val + (f.choices.length < 2 ? ' · más téma még nincs' : '')
+        const nameOf = v => (f.names && f.names[v]) || v, next = choice ? f.choices[(f.choices.indexOf(val) + 1) % f.choices.length] : null;
+        if (choice) b.classList.add('valaszto'); else b.setAttribute('aria-checked', String(val));
+        if (blocked || (choice && f.choices.length < 2) || f.status !== 'built') b.setAttribute('aria-disabled', 'true');
+        const note = choice ? 'Most: ' + nameOf(val) + (f.choices.length < 2 ? ' · más még nincs' : ' · kattints: ' + nameOf(next))
           : blocked ? 'Előbb kapcsold be: ' + (byId.get(blocked) || { hu: blocked }).hu
           : f.status !== 'built' ? 'Még készül' : '';
         b.innerHTML = '<span class="sav" aria-hidden="true"></span><span><b></b><small></small></span>';
         b.querySelector('b').textContent = f.hu; b.querySelector('small').textContent = note || f.leiras || f.about;
-        b.dataset.id = f.id; b.setAttribute('aria-label', f.hu); b.setAttribute('aria-description', note || f.leiras || f.about);
-        b.onclick = () => { if (b.getAttribute('aria-disabled') === 'true') return; const r = S.set(f.id, !S.isOn(f.id), { by: 'person' }); if (!r.ok) tell(r.why); };
+        b.dataset.id = f.id; b.setAttribute('aria-label', choice ? f.hu + ': ' + nameOf(val) : f.hu); b.setAttribute('aria-description', note || f.leiras || f.about);
+        b.onclick = () => { if (b.getAttribute('aria-disabled') === 'true') return; const r = S.set(f.id, choice ? next : !S.isOn(f.id), { by: 'person' }); if (!r.ok) tell(r.why); };
         box.appendChild(b);
       }
     }
