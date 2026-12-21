@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
-<title>PromptBuilder research review: R1 to R4</title>
+<title>PromptBuilder research: overall review and plan (R1–R4)</title>
 <style>
 /* Mélyvíz tokens: a copy of shared/melyviz.css (tokens and the parts this page uses). Not a synced copy: no markers. */
 :root {
@@ -22,13 +22,14 @@
 }
 :where(html.mv) { color-scheme: dark; }
 :where(html.mv) :where(body) { background: var(--mv-bg); color: var(--mv-text); font-family: var(--mv-sans); }
-:where(html.mv) :where(:is(h1, h2, h3)) { font-family: var(--mv-voice); font-stretch: 75%; font-weight: 600; letter-spacing: .03em; }
+:where(html.mv) :where(:is(h1, h2, h3, h4)) { font-family: var(--mv-voice); font-stretch: 75%; font-weight: 600; letter-spacing: .03em; }
 :where(html.mv) :where(:is(code, kbd, pre, samp, .mv-num)) { font-family: var(--mv-mono); }
 :where(html.mv) :where(:focus-visible) { outline: 2px solid var(--mv-accent); outline-offset: 2px; }
 :where(html.mv) :where(:is(button, input, select, textarea)) { font: inherit; color: var(--mv-text); border-radius: 0; }
 :where(html.mv) :where(:is(button, select, textarea)) { background: var(--mv-panel-solid); border: 1px solid var(--mv-line-strong); }
 :where(html.mv) :where(button) { cursor: pointer; }
 :where(html.mv) :where(button:hover:not(:disabled)) { border-color: var(--mv-accent); }
+:where(html.mv) :where(input[type=range]) { accent-color: var(--mv-accent); }
 :where(html.mv) :where(table) { border-collapse: collapse; }
 :where(html.mv) :where(th) { color: var(--mv-dim); font-weight: 600; text-transform: uppercase; letter-spacing: .1em; font-size: 10.5px; }
 :where(html.mv) :where(a) { color: var(--mv-accent); }
@@ -52,23 +53,40 @@
 
 /* ---- page ---- */
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 54px; }
+html { scroll-padding-top: 96px; }
 body { margin: 0; font-size: 14.5px; line-height: 1.55;
   background: radial-gradient(ellipse at 50% -10%, var(--mv-horizon), var(--mv-bg) 60%) fixed; }
-header.top { position: sticky; top: 0; z-index: 5; display: flex; gap: 14px; align-items: center; padding: 8px 22px;
-  background: rgba(10, 20, 28, .92); border-bottom: 1px solid var(--mv-line); }
+header.top { position: sticky; top: 0; z-index: 5; padding: 6px 22px; background: rgba(10, 20, 28, .94); border-bottom: 1px solid var(--mv-line); }
+.row1, .row2 { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.row2 { margin-top: 4px; font-size: 12.5px; }
 header.top .mv-title { font-size: 15px; white-space: nowrap; }
-nav { display: flex; gap: 4px; flex-wrap: wrap; }
-nav a { font: 11px var(--mv-mono); text-transform: uppercase; letter-spacing: .1em; color: var(--mv-dim); text-decoration: none;
-  padding: 3px 8px; border: 1px solid transparent; }
+nav { display: flex; gap: 2px; flex-wrap: wrap; flex: 1; }
+nav a { font: 11px var(--mv-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--mv-dim); text-decoration: none; padding: 3px 7px; border: 1px solid transparent; }
 nav a:hover { color: var(--mv-accent); border-color: var(--mv-line-strong); }
-main { max-width: 1180px; margin: 0 auto; padding: 18px 22px 80px; }
-section { margin: 34px 0; }
-h1 { font-size: 30px; margin: 10px 0 2px; }
-h2 { font-size: 22px; margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--mv-line); color: var(--mv-accent); }
-h3 { font-size: 17px; margin: 18px 0 6px; }
+.tiny { font-size: 11.5px; padding: 1px 7px; }
+.player { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.player select { max-width: 230px; font-size: 12px; padding: 1px 4px; }
+.player input[type=range] { width: 90px; vertical-align: middle; }
+#sayNow { flex: 1; min-width: 160px; color: var(--mv-warm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+main { max-width: 1180px; margin: 0 auto; padding: 14px 22px 80px; }
+h1 { font-size: 30px; margin: 6px 0 2px; }
 p { margin: 6px 0; }
 .sub { color: var(--mv-dim); }
+details.part { margin: 22px 0; border-top: 1px solid var(--mv-line-strong); }
+details.part > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 10px 0 6px; }
+details.part > summary::-webkit-details-marker, details.sec > summary::-webkit-details-marker { display: none; }
+details.part > summary h2 { font-size: 23px; margin: 0; color: var(--mv-accent); }
+details.part > summary::before { content: "▸"; color: var(--mv-accent); font-size: 16px; width: 14px; }
+details.part[open] > summary::before { content: "▾"; }
+details.part > summary .pn { font: 600 12px var(--mv-mono); color: var(--mv-warm); letter-spacing: .1em; }
+details.sec { margin: 10px 0 4px 6px; padding-left: 12px; border-left: 1px solid var(--mv-line); }
+details.sec > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+details.sec > summary::before { content: "▸"; color: var(--mv-dim); width: 12px; }
+details.sec[open] > summary::before { content: "▾"; }
+details.sec > summary h3 { font-size: 17px; margin: 6px 0; }
+.say { display: inline-flex; gap: 4px; margin-left: 4px; }
+.say button { font: 11px var(--mv-mono); padding: 1px 7px; background: none; border: 1px solid var(--mv-line-strong); color: var(--mv-dim); }
+.say button:hover { color: var(--mv-accent); border-color: var(--mv-accent); }
 .card { padding: 14px 18px; margin: 12px 0; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
@@ -86,16 +104,22 @@ table { width: 100%; margin: 8px 0; font-size: 13.5px; }
 th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--mv-line); }
 td.n, th.n { text-align: right; font-family: var(--mv-mono); white-space: nowrap; }
 code { font-size: 12.5px; color: var(--mv-warm); }
-.meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 4px 0 10px; }
+.meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 8px 24px; }
 ul.tight { margin: 4px 0; padding-left: 18px; }
 ul.tight li { margin: 3px 0; }
 .ev { display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; margin: 8px 0; }
 .ev .k { font: 11px var(--mv-mono); text-transform: uppercase; letter-spacing: .1em; padding-top: 3px; }
 .k.m { color: var(--mv-ok); } .k.r { color: var(--mv-accent); } .k.j { color: var(--mv-warn); } .k.u { color: var(--mv-warm); } .k.x { color: var(--mv-crit); }
+.links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+@media (max-width: 900px) { .links { grid-template-columns: 1fr; } }
+.link { padding: 8px 12px; border: 1px solid var(--mv-line); }
+.link .to { font: 600 11px var(--mv-mono); letter-spacing: .08em; color: var(--mv-warm); text-transform: uppercase; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--mv-dim); margin: 6px 0; }
 .sw { display: inline-block; width: 22px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 5px; }
 svg text { font-family: var(--mv-sans); }
 .map { width: 100%; height: auto; background: rgba(0,0,0,.18); border: 1px solid var(--mv-line); }
+.saying { outline: 1px dashed rgba(232,168,115,.6); outline-offset: 3px; }
+::highlight(say) { background-color: rgba(232, 168, 115, .32); color: #fff; }
 
 /* questions */
 .qbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0 12px; }
@@ -117,32 +141,57 @@ svg text { font-family: var(--mv-sans); }
 .rec-line { font-size: 13.5px; margin: 4px 0; }
 .rec-line .mv-label { margin-right: 6px; }
 .q .ctl { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.q .used { font-size: 12px; color: var(--mv-dim); }
 .q textarea { width: 100%; min-height: 34px; margin-top: 6px; font-size: 13px; padding: 5px 8px; resize: vertical; }
 .st button { font-size: 12px; padding: 2px 9px; }
 .st button.on[data-v=answered] { border-color: var(--mv-ok); color: var(--mv-ok); background: rgba(139,204,161,.12); box-shadow: none; }
 .st button.on[data-v=deferred] { border-color: var(--mv-warn); color: var(--mv-warn); background: rgba(227,190,123,.12); box-shadow: none; }
-.banner { padding: 8px 12px; border: 1px solid var(--mv-warn); color: var(--mv-warn); font-size: 13px; margin: 8px 0; display: none; }
-.steps { counter-reset: s; list-style: none; padding: 0; margin: 0; }
-.steps > li { counter-increment: s; position: relative; padding: 10px 14px 10px 54px; margin: 8px 0; }
-.steps > li::before { content: counter(s); position: absolute; left: 14px; top: 9px; font: 600 20px var(--mv-mono); color: var(--mv-accent); }
-.steps .gate { font-size: 12.5px; color: var(--mv-dim); margin-top: 3px; }
+#nostore { display: none; color: var(--mv-faint); font-size: 12px; }
+
+/* plan */
+.chain { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 8px 0 14px; font: 12px var(--mv-mono); }
+.chain a { text-decoration: none; padding: 2px 7px; border: 1px solid var(--mv-line-strong); color: var(--mv-text); }
+.chain a.ready { border-color: var(--mv-ok); color: var(--mv-ok); }
+.chain span { color: var(--mv-faint); }
+.ph { padding: 12px 16px; margin: 10px 0; border-left: 3px solid var(--mv-accent); }
+.ph.opt { border-left-color: var(--mv-faint); }
+.ph h4 { margin: 0 0 6px; font-size: 17px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.ph h4 .pid { font-family: var(--mv-mono); color: var(--mv-warm); font-size: 14px; }
+.ph dl { display: grid; grid-template-columns: 120px 1fr; gap: 3px 12px; margin: 0; font-size: 13.5px; }
+.ph dt { font: 11px var(--mv-mono); text-transform: uppercase; letter-spacing: .1em; color: var(--mv-dim); padding-top: 2px; }
+.ph dd { margin: 0; }
+.qref { font: 12px var(--mv-mono); text-decoration: none; padding: 0 5px; border: 1px solid var(--mv-line-strong); color: var(--mv-dim); margin-right: 3px; white-space: nowrap; }
+.qref.answered { border-color: var(--mv-ok); color: var(--mv-ok); }
+.qref.deferred { border-color: var(--mv-warn); color: var(--mv-warn); }
 .foot { color: var(--mv-faint); font-size: 12px; margin-top: 40px; border-top: 1px solid var(--mv-line); padding-top: 10px; }
-@media print { header.top, .qbar, .q .ctl, .q textarea { display: none; } }
+@media print { header.top, .qbar, .q .ctl, .q textarea, .say { display: none; } }
 </style>
 </head>
 <body>
-<header class="top">
-  <span class="mv-title">PromptBuilder · research review</span>
-  <nav>
-    <a href="#verdict">Verdict</a><a href="#r1">R1</a><a href="#r2">R2</a><a href="#r3">R3</a><a href="#r4">R4</a>
-    <a href="#map">Map</a><a href="#fit">Fit</a><a href="#questions">PB-Q1…21</a><a href="#sequence">Sequence</a><a href="#risks">Risks</a>
-  </nav>
+<header class="top" data-nosay>
+  <div class="row1">
+    <span class="mv-title">PromptBuilder · overall review</span>
+    <nav id="nav">
+      <a href="#p0">Verdict</a><a href="#p1">1 · R1</a><a href="#p2">2 · R2</a><a href="#p3">3 · R3</a><a href="#p4">4 · R4</a>
+      <a href="#links">Between</a><a href="#p5">5 · Plan</a><a href="#questions">PB-Q</a><a href="#risks">Risks</a>
+    </nav>
+    <button class="mv-btn tiny" id="openAll">Expand all</button><button class="mv-btn tiny" id="closeAll">Collapse all</button>
+  </div>
+  <div class="row2 player" id="player">
+    <span class="mv-label">Read aloud</span>
+    <button class="mv-btn tiny" id="pPlay" title="Play from where you are on the page, or pause / resume">▶ Play</button>
+    <button class="mv-btn tiny" id="pStop" title="Stop">■ Stop</button>
+    <label class="mv-label" for="pRate">Speed</label><input type="range" id="pRate" min="0.6" max="1.8" step="0.1" value="1"><span id="pRateV" class="mv-num">1.0×</span>
+    <select id="pVoice" title="Voice. Auto picks a Hungarian voice for Hungarian text and an English one otherwise."><option value="auto">Auto voice: HU / EN</option></select>
+    <span id="sayNow"></span>
+  </div>
 </header>
 <main>
 
-<section id="verdict">
-  <div class="mv-label">Tower review · 2026-12-21 · four research branches, none merged</div>
-  <h1>Verdict</h1>
+<details class="part" id="p0" open>
+  <summary><span class="pn">OVERVIEW</span><h2>Verdict</h2></summary>
+  <div class="mv-label" style="margin-left:24px">Tower review · 2026-12-21 · four research branches, none merged · one document in five parts</div>
+  <p class="sub" style="margin-left:24px">This page is the overall version of the four PromptBuilder researches. Parts 1 to 4 review one research each and show how it connects to the others. Between them sits a map and three crosswalks. Part 5 folds everything into one ordered plan and holds the 21 open questions.</p>
   <div class="card mv-solid mv-cut verdict">
     <p class="big"><b>Merge all four as specs now, but build nothing big until two cheap measurements are in.</b> The four pieces fit
       into one design. R1 is the schema. R2 learns values for R1's terms. R3 fills R2's “target” axis. R4 packs the whole thing
@@ -162,13 +211,14 @@ svg text { font-family: var(--mv-sans); }
         R3's I0 at once. If under ~3 % of prompts describe things, R3 stops at I3, as its own stop rule says.</li>
       <li><b>Fix four seams before any code.</b> (a) R3 stores phrase spans, but R2 promises “no raw text”.
         (b) R2 and R3 store their files in different places (outside the repo vs gitignored inside it). (c) R4 grades R1 as
-        portable whole, but 12 of R1's 31 rules (the nine role rules, R8, R12 and R15) are keyed to VRG roles and paths. (d) R1's “later layers never rewrite earlier ones”
-        is broken by four rules (R3-independent, R5, R10, R11). All four only tighten, so make that the stated rule.</li>
+        portable whole, but 12 of R1's 31 rules (the nine role rules, R8, R12 and R15) are keyed to VRG roles and paths.
+        (d) R1's “later layers never rewrite earlier ones” is broken by four rules (R3-independent, R5, R10, R11). All four only
+        tighten, so make that the stated rule.</li>
       <li><b>What nobody measured:</b> whether a better setup gives a better result. No research ties a configuration to an outcome
         (run verdicts, steers, re-dos). That is the biggest gap in the program.</li>
     </ol>
   </div>
-  <div class="grid4">
+  <div class="grid4" data-say="Four numbers to remember. All four branches merge clean into main. Nineteen of nineteen Prefilter tests pass on R3's branch. Today's intent words leave 58.6 percent of prompts as other, where R2 reports 43.9. And R3's best held-out score, 70.8 percent, is an upper estimate on 24 lines Claude wrote.">
     <div class="kpi mv-solid"><div class="v">4 / 4</div><div class="l">branches merge clean into main</div></div>
     <div class="kpi mv-solid"><div class="v">19 / 19</div><div class="l">Prefilter tests green on R3's branch (re-run here)</div></div>
     <div class="kpi mv-solid"><div class="v warm">58.6 %</div><div class="l">“other” with today's intent words (R2 script, re-run; R2 reports 43.9 %)</div></div>
@@ -177,99 +227,124 @@ svg text { font-family: var(--mv-sans); }
   <p class="sub" style="font-size:12.5px;margin-top:10px">How this review was made: each branch was read with <code>git show</code>, without a
     checkout. R3's suite and eval were run on a <code>git archive</code> copy in a scratch folder. R2's
     <code>measure-asks.js</code> was re-run on the Stack S layer from 2026-12-11 in the main checkout on C:. H: was not mounted.
-    The session-transcript zips were <b>not</b> used: auto mode blocked unpacking them, so no claim here relies on the
-    transcripts.</p>
-</section>
+    The session-transcript zips were not used: auto mode blocked unpacking them, so no claim here relies on the transcripts.</p>
+</details>
 
-<section id="r1">
-  <h2>R1 · Configuration vocabulary, ranking, 9-layer setup panel</h2>
+<!-- ============================== PART 1 ============================== -->
+<details class="part" id="p1" open>
+  <summary><span class="pn">PART 1</span><h2>R1 · Configuration vocabulary, ranking, 9-layer setup panel</h2></summary>
   <div class="meta"><span class="mv-badge acc">claude/bold-albattani-bc2d3d</span><span class="mv-badge">316ac98d</span>
     <span class="mv-badge">docs/promptbuilder/research-1 · 5 files · docs only</span><span class="mv-badge warn">evidence: judgement</span></div>
+  <details class="sec" id="r1-did" open><summary><h3>What it did and found</h3></summary>
   <div class="grid2">
     <div>
-      <h3>What it did</h3>
+      <h4>What it did</h4>
       <ul class="tight">
         <li>A glossary of <b>143 terms</b>, each with who sets it, its mechanism (0–4: prompt → CLAUDE.md/memory → setting → hook), whether a prompt alone is enough, five scores, a layer and a facing (<code>terms.json</code>, <code>pb-terms</code> v1).</li>
         <li>A ranking by panel score (2 × importance + risk + change).</li>
-        <li><b>9 layers</b>: who/why → where → how free → knows → can use → how hard → method → what comes back → fine tuning.</li>
-        <li><b>31 derivation rules</b>: 9 from the operating role, 7 from the task type, 15 cross-cutting (R3–R15).</li>
-        <li>Three walk-throughs, the panel's output (one <code>vrg-launch</code> v1 pack), the reach of R2's learning, and PB-Q1–Q5.</li>
+        <li id="r1-layers"><b>9 layers</b>: who/why → where → how free → knows → can use → how hard → method → what comes back → fine tuning.</li>
+        <li id="r1-rules"><b>31 derivation rules</b>: 9 from the operating role, 7 from the task type, 15 cross-cutting (R3–R15).</li>
+        <li id="r1-reach">Three walk-throughs, the panel's output (one <code>vrg-launch</code> v1 pack), the reach of R2's learning (§7), and PB-Q1–Q5.</li>
       </ul>
     </div>
     <div>
-      <h3>Key findings</h3>
+      <h4>Key findings</h4>
       <ul class="tight">
         <li>The Kokpit already covers layers 1, 4 and 7–9. It lacks <b>layer 2</b> (where) and the <b>enforced half of layer 3</b>, and the terminal types and the Vezérlőmező already hold both.</li>
-        <li>The honesty rules: <i>enforced beats asked</i>, <i>stricter wins</i>, and every item shows its mechanism. This became R4's main product rule.</li>
+        <li id="r1-honesty">The honesty rules: <i>enforced beats asked</i>, <i>stricter wins</i>, and every item shows its mechanism. This became R4's main product rule.</li>
         <li>Pick few, derive many: 30 items face the user and 62 are derived.</li>
         <li>No new format is needed: the panel fills the launch pack the Vezérlőmező already reads.</li>
       </ul>
     </div>
   </div>
-  <h3>Evidence quality</h3>
+  </details>
+  <details class="sec" id="r1-ev" open><summary><h3>Evidence quality</h3></summary>
   <div class="ev">
-    <span class="k r">Verified</span><span>The counts are right: 143 terms; facing 30 user / 24 advanced / 62 derived / 3 locked / 24 info; 31 rules; 9 layers.</span>
-    <span class="k j">Judgement</span><span>Every score. R1 says so and asked R2 to replace “change” with measured frequencies. <b>R2 did not.</b> Today 95 of 143 terms have change = 1–2.</span>
-    <span class="k x">Inconsistent</span><span><b>12 terms have <code>who: user</code> but facing <i>derived</i> or <i>info</i>.</b> For example, Model and Effort are “user” in RANKING and “derived” in SETUP-ORDER. Decide which, then fix both files.</span>
-    <span class="k x">Inconsistent</span><span>The <b>Language</b> rule says “learned from the user's prompt language (Research 2)”. R2 measured that and recommends the opposite: key it to the role, not to the prompt's language.</span>
-    <span class="k x">Principle broken</span><span>Principle 7 says later layers never rewrite earlier ones. <b>R3-independent</b> (verdict → work root), <b>R5-unattended</b> (driver → worktree, permission mode), <b>R10-parallel</b> (parallelism → worktree) and <b>R11-untrusted</b> (web, attachments → permission mode) all write to an earlier layer. Every one of them only tightens. Restate the principle: “a later choice may move an earlier layer only stricter”, or move inputs such as the Előszűrő verdict and risk signals to a layer 0.</span>
-    <span class="k j">Not data yet</span><span>Each rule's <code>when</code> is prose (“harness role = Master”), not a structured condition. A resolver cannot run them as they are. They need rewriting as data first.</span>
-    <span class="k u">Naming</span><span>Rule ids <code>R1-dev</code>, <code>R2-fix</code>… clash with the names of the researches themselves (R2's DESIGN writes “R1 rule from role/task (R1–R15)”). Rename them, e.g. <code>D-role.dev</code>, <code>D-task.fix</code>, <code>D-x.unattended</code>.</span>
+    <span class="k r">Verified</span><span class="v">The counts are right: 143 terms; facing 30 user, 24 advanced, 62 derived, 3 locked, 24 info; 31 rules; 9 layers.</span>
+    <span class="k j">Judgement</span><span class="v">Every score. R1 says so and asked R2 to replace “change” with measured frequencies. <b>R2 did not.</b> Today 95 of 143 terms have change = 1–2.</span>
+    <span class="k x">Inconsistent</span><span class="v"><b>12 terms have <code>who: user</code> but facing <i>derived</i> or <i>info</i>.</b> For example, Model and Effort are “user” in RANKING and “derived” in SETUP-ORDER. Decide which, then fix both files.</span>
+    <span class="k x">Inconsistent</span><span class="v">The <b>Language</b> rule says “learned from the user's prompt language (Research 2)”. R2 measured that and recommends the opposite: key it to the role, not to the prompt's language.</span>
+    <span class="k x">Principle broken</span><span class="v">Principle 7 says later layers never rewrite earlier ones. <b>R3-independent</b> (verdict → work root), <b>R5-unattended</b> (driver → worktree, permission mode), <b>R10-parallel</b> (parallelism → worktree) and <b>R11-untrusted</b> (web, attachments → permission mode) all write to an earlier layer. Every one of them only tightens. Restate the principle: a later choice may move an earlier layer only stricter. Or move inputs such as the Előszűrő verdict and risk signals to a layer 0.</span>
+    <span class="k j">Not data yet</span><span class="v">Each rule's condition is prose (“harness role = Master”), not a structured condition. A resolver cannot run them as they are. They need rewriting as data first.</span>
+    <span class="k u">Naming</span><span class="v">Rule ids <code>R1-dev</code>, <code>R2-fix</code> and so on clash with the names of the researches themselves. Rename them, for example <code>D-role.dev</code>, <code>D-task.fix</code>, <code>D-x.unattended</code>.</span>
   </div>
-</section>
+  </details>
+  <details class="sec" id="r1-conn" open><summary><h3>How Part 1 connects</h3></summary>
+  <div class="links">
+    <div class="link"><div class="to">→ Part 2 · R2</div>Each of R2's <a href="#r2-dims">21 preference dimensions</a> is one of R1's terms, placed in R1's layer. R1's <a href="#r1-reach">§7 reach</a> becomes R2's <a href="#r2-gate">gate</a>. R1's seven task rules are what R2's <a href="#x-wc">work classes</a> should feed. Today only seven of the twelve do.</div>
+    <div class="link"><div class="to">→ Part 3 · R3</div>R3 lands in R1's <a href="#x-layers">layer 4</a>: the Előszűrő verdict and the context start. Rule <b>R3-prefilter</b> turns a “context” verdict into a context start. A description anchor from R3 feeds the same rule, so R1 needs no new rule for R3.</div>
+    <div class="link"><div class="to">→ Part 4 · R4</div>The terms, layers and mechanism scale become the core schema and <code>pb-session</code> (<a href="#ph-P5">plan step P5</a>, G2.9). The honesty rule becomes each <a href="#r4-arch">target adapter's</a> “enforced or asked” mark. The 31 rules are mostly VRG's, so they go into a VRG pack.</div>
+    <div class="link"><div class="to">→ Part 5 · plan</div>Fixed in <a href="#ph-P3">P3</a> (reconcile), built in <a href="#ph-P5">P5</a> (setup core). Waits on <a class="qref" href="#q-PB-Q1">PB-Q1</a><a class="qref" href="#q-PB-Q2">Q2</a><a class="qref" href="#q-PB-Q3">Q3</a><a class="qref" href="#q-PB-Q4">Q4</a><a class="qref" href="#q-PB-Q5">Q5</a>.</div>
+  </div>
+  </details>
+</details>
 
-<section id="r2">
-  <h2>R2 · Tanult: the word-based preference learner</h2>
+<!-- ============================== PART 2 ============================== -->
+<details class="part" id="p2" open>
+  <summary><span class="pn">PART 2</span><h2>R2 · Tanult: the word-based preference learner</h2></summary>
   <div class="meta"><span class="mv-badge acc">claude/zen-wescoff-e2d63e</span><span class="mv-badge">883f8371</span>
     <span class="mv-badge">docs/promptbuilder/research-2 · 6 files · no code changed</span><span class="mv-badge warn">evidence: partly measured, partly not reproducible</span></div>
+  <details class="sec" id="r2-did" open><summary><h3>What it did and found</h3></summary>
   <div class="grid2">
     <div>
-      <h3>What it did</h3>
+      <h4>What it did</h4>
       <ul class="tight">
-        <li>Measured the Stack S layer: <b>2,084 prompts + 88 slash commands</b>, 2026-09-15 → 12-11.</li>
-        <li>A vocabulary on four axes: A <b>10 turn acts</b>, B <b>12 work classes</b>, C target (pillar), D <b>21 preference dimensions</b>, each tied to an R1 term and a layer.</li>
-        <li>Signal weights (a word proposes, a choice confirms, a correction subtracts), the formats <code>pb-events</code> v1 and <code>pb-profile</code> v1, a gate that applies R1 §7 as code, a new rule <b>R16-learned</b>, a Tanult tab, privacy rules and a failure-mode table.</li>
+        <li>Measured the Stack S layer: <b>2,084 prompts and 88 slash commands</b>, from 2026-09-15 to 12-11.</li>
+        <li id="r2-dims">A vocabulary on four axes: A <b>10 turn acts</b>, B <b>12 work classes</b>, C target (the pillar), D <b>21 preference dimensions</b>, each tied to an R1 term and a layer.</li>
+        <li id="r2-gate">Signal weights (a word proposes, a choice confirms, a correction subtracts), the formats <code>pb-events</code> v1 and <code>pb-profile</code> v1, a gate that applies R1's reach as code, a new rule <b>R16-learned</b>, a Tanult tab, privacy rules and a failure-mode table.</li>
         <li>Build plan L0–L8 and PB-Q6–Q9.</li>
       </ul>
     </div>
     <div>
-      <h3>Key findings</h3>
+      <h4>Key findings</h4>
       <ul class="tight">
-        <li><b>Categories before learning.</b> With today's words most prompts are “other”, and the next prompt's type is barely predictable from the last one (40.9 % vs a 39.2 % baseline).</li>
-        <li><b>Prompts are mostly turns, not tasks.</b> About a third are short reactions (approve, git operation, a pick). The <b>session opener</b> is what decides the setup.</li>
+        <li><b>Categories before learning.</b> With today's words most prompts are “other”, and the next prompt's type is barely predictable from the last one (40.9 % against a 39.2 % baseline).</li>
+        <li><b>Prompts are mostly turns, not tasks.</b> About a third are short reactions: approve, a git operation, a pick. The <b>session opener</b> is what decides the setup.</li>
         <li><b>Machine prompts pollute the data:</b> 31 % of recorded openers are the night driver's. Tag every event with its source.</li>
-        <li>No LLM memory layer is needed. Use transparent decayed counts first, then optionally naive Bayes (<code>classificator</code>, MIT), then embeddings last.</li>
+        <li>No LLM memory layer is needed. Use transparent decayed counts first, then optionally naive Bayes (<code>classificator</code>, MIT), and embeddings last.</li>
       </ul>
     </div>
   </div>
-  <h3>Evidence quality</h3>
+  </details>
+  <details class="sec" id="r2-ev" open><summary><h3>Evidence quality</h3></summary>
   <div class="ev">
-    <span class="k m">Reproduced</span><span>I re-ran <code>measure-asks.js</code>. The theme shares (sessions 12.4 %, night 8.8 %, review 8.4 %, commit 6.0 % …), the language split (1,870 / 140 / 74) and the slash-command counts all come out the same.</span>
-    <span class="k x">Does not reproduce</span><span>The committed script gives <b>“other” = 58.6 %</b> for today's Előszűrő intents. The headline 43.9 %, the shares for the turn acts (approve 6.5 %, git 6.4 % …), the bigram 40.9 / 39.2 % and the opener counts (460 sessions, 143 night) came from a draft categoriser that is <b>not in the commit</b>. RESEARCH §0 says “with today's Előszűrő intent words, 44 %”. That is mislabelled: today's words give 58.6 %, and R2's draft acts bring it down to 43.9 %. This makes the case for L0 stronger, not weaker.</span>
-    <span class="k j">Weak measure</span><span>“90 % English” really means “no accented letter”. Hungarian typed without accents counts as English, so 90 % is an upper bound. The “2,084 typed prompts” include about 150 machine-written driver prompts.</span>
-    <span class="k j">Judgement</span><span>All weights (1.0 / 0.5 / −0.5 / 0.3), the 45-day half-life and the confidence thresholds. None has been tested. The input was truncated to 120 characters and is 10 days stale. <code>history.jsonl</code> was not read, because auto mode blocked it.</span>
-    <span class="k x">Design issue</span><span><b>The operating role is both a learned dimension (axis D) and the key every preference is conditioned on.</b> That is circular. The role is known at launch, so drop it from axis D, or limit it to “which terminal you usually open”.</span>
-    <span class="k x">Design issue</span><span><b>The work classes mix R1's two first axes.</b> Seven of them map to R1's task types. <code>wc.orchestrate</code>, <code>wc.ops</code>, <code>wc.job</code> and <code>wc.personal</code> are R1 <i>roles</i>, and <code>wc.page</code> is a layer-8 output form. Keep task and role apart, or the profile key <code>(role, wc)</code> repeats itself.</span>
+    <span class="k m">Reproduced</span><span class="v">I re-ran <code>measure-asks.js</code>. The theme shares (sessions 12.4 %, night 8.8 %, review 8.4 %, commit 6.0 %), the language split (1,870, 140 and 74 prompts) and the slash-command counts all come out the same.</span>
+    <span class="k x">Does not reproduce</span><span class="v">The committed script gives <b>“other” = 58.6 %</b> for today's Előszűrő intents. The headline 43.9 %, the turn-act shares, the bigram 40.9 against 39.2 % and the opener counts (460 sessions, 143 night) came from a draft categoriser that is <b>not in the commit</b>. RESEARCH §0 says “with today's Előszűrő intent words, 44 %”. That is mislabelled: today's words give 58.6 %, and R2's draft acts bring it down to 43.9 %. This makes the case for L0 stronger, not weaker.</span>
+    <span class="k j">Weak measure</span><span class="v">“90 % English” really means “no accented letter”. Hungarian typed without accents counts as English, so 90 % is an upper bound. The “2,084 typed prompts” include about 150 machine-written driver prompts.</span>
+    <span class="k j">Judgement</span><span class="v">All weights, the 45-day half-life and the confidence thresholds. None has been tested. The input was cut at 120 characters and is 10 days stale. <code>history.jsonl</code> was not read, because auto mode blocked it.</span>
+    <span class="k x">Design issue</span><span class="v"><b>The operating role is both a learned dimension and the key every preference is conditioned on.</b> That is circular. The role is known at launch, so drop it from axis D, or limit it to “which terminal you usually open”.</span>
+    <span class="k x">Design issue</span><span class="v"><b>The work classes mix R1's two first axes.</b> See the <a href="#x-wc">work-class crosswalk</a>. Keep task and role apart, or the profile key repeats itself.</span>
   </div>
-</section>
+  </details>
+  <details class="sec" id="r2-conn" open><summary><h3>How Part 2 connects</h3></summary>
+  <div class="links">
+    <div class="link"><div class="to">← Part 1 · R1</div>Takes R1's terms as its <a href="#r2-dims">dimensions</a>, R1's <a href="#r1-reach">reach</a> as its <a href="#r2-gate">gate</a>, and adds R16-learned to R1's <a href="#r1-rules">rule table</a>. It sits below every R1 rule in precedence. Per layer, see the <a href="#x-layers">layer crosswalk</a>.</div>
+    <div class="link"><div class="to">← Part 3 · R3</div>R3 fills axis C, the target, when the Founder describes a thing instead of naming it. R3's confirm and reject clicks are meant to land in R2's event log. That is a <a href="#fit">conflict today</a>: R2's log stores no raw text.</div>
+    <div class="link"><div class="to">→ Part 4 · R4</div>Becomes an optional core module that stays local (G8). Its <code>pb-events</code> and <code>pb-profile</code> formats ship as they are. Its role keys become R4's generic session profiles.</div>
+    <div class="link"><div class="to">→ Part 5 · plan</div>Data in <a href="#ph-P2">P2</a>, vocabulary in <a href="#ph-P4">P4</a>, event log in <a href="#ph-P6">P6</a>, learner and tab in <a href="#ph-P8">P8</a>. Waits on <a class="qref" href="#q-PB-Q5">PB-Q5</a><a class="qref" href="#q-PB-Q6">Q6</a><a class="qref" href="#q-PB-Q7">Q7</a><a class="qref" href="#q-PB-Q8">Q8</a><a class="qref" href="#q-PB-Q9">Q9</a>.</div>
+  </div>
+  </details>
+</details>
 
-<section id="r3">
-  <h2>R3 · Körülírás: recognising a thing from its description</h2>
+<!-- ============================== PART 3 ============================== -->
+<details class="part" id="p3" open>
+  <summary><span class="pn">PART 3</span><h2>R3 · Körülírás: recognising a thing from its description</h2></summary>
   <div class="meta"><span class="mv-badge acc">claude/stoic-sammet-1613be</span><span class="mv-badge">84323c50</span>
     <span class="mv-badge">3 commits: 3fbbf206 docs · 5d4e6403 T1 prototype · 84323c50 aka.json</span>
-    <span class="mv-badge">16 files: docs + Prefilter/indirect, eval sets, tests</span><span class="mv-badge ok">evidence: measured, reproduced, small</span></div>
+    <span class="mv-badge">16 files: docs, Prefilter/indirect, eval sets, tests</span><span class="mv-badge ok">evidence: measured, reproduced, small</span></div>
+  <details class="sec" id="r3-did" open><summary><h3>What it did and found</h3></summary>
   <div class="grid2">
     <div>
-      <h3>What it did</h3>
+      <h4>What it did</h4>
       <ul class="tight">
-        <li>Read SCP “Taboo” as a recognition task: <b>7 kinds of description</b> (K1 hypernym + attribute … K7 figurative), the cues a reader uses, and the electrical-word trap.</li>
-        <li>A design: a mention finder, a profile per entity, scorers T1 (lexical JS) / T2 (multilingual embeddings, only if needed) / T3 (an optional model call), and a <code>description</code> signal capped at 0.45, below a catalog name's 0.6 (checked in <code>rules.json</code>). It also covers a colour view, <code>pb-aliases</code> v1 learning, and promoting an alias to a name after 3 confirmations.</li>
-        <li>Built the <b>T1 prototype</b> (<code>Prefilter/indirect/</code>), Taboo sets (dev 35 + 5, held-out 24 + 8) and 7 tests. Drafted <code>aka.json</code>: 46 descriptions for 21 entities, all <code>draft: true</code>.</li>
+        <li>Read SCP “Taboo” as a recognition task: <b>7 kinds of description</b>, from K1 (a category plus an attribute) to K7 (figurative), the cues a reader uses, and the electrical-word trap.</li>
+        <li id="r3-signal">A design: a mention finder, a profile per entity, scorers T1 (lexical JS), T2 (multilingual embeddings, only if needed) and T3 (an optional model call), and a <code>description</code> signal capped at 0.45, below a catalog name's 0.6 (checked in <code>rules.json</code>). It also covers a colour view, <code>pb-aliases</code> v1 learning, and promoting an alias to a name after three confirmations.</li>
+        <li id="r3-proto">Built the <b>T1 prototype</b> (<code>Prefilter/indirect/</code>), the Taboo sets (dev 35 + 5, held-out 24 + 8) and 7 tests. Drafted <code>aka.json</code>: 46 descriptions for 21 entities, all marked draft.</li>
         <li>Build plan I0–I8 with a stop rule, and PB-Q10–Q13.</li>
       </ul>
     </div>
     <div>
-      <h3>Key findings</h3>
+      <h4>Key findings</h4>
       <ul class="tight">
         <li><b>High precision, low recall.</b> When T1 anchors, it is almost always right. It stays silent on about two thirds of descriptions.</li>
         <li><b>Learning transfers.</b> 27 simulated corrections from the dev set lift held-out top-1 from 45.8 % to 58.3 %, with no new wrong anchors.</li>
@@ -278,73 +353,97 @@ svg text { font-family: var(--mv-sans); }
       </ul>
     </div>
   </div>
-  <table>
+  <table data-say="The held-out results. With T1 alone, top one is 45.8 percent, with no wrong anchors. After 27 corrections learnt from the dev set, 58.3 percent, still with no wrong anchors. With the drafted aka file, 70.8 percent, with one wrong anchor. All three rows came out the same when I re-ran them. The last one is an upper estimate.">
     <tr><th>Held-out (24 pos, 8 neg)</th><th class="n">top-1</th><th class="n">top-3</th><th class="n">anchored right</th><th class="n">anchored wrong</th><th class="n">false anchors</th><th>re-run here</th></tr>
     <tr><td>T1, no aka</td><td class="n">45.8 %</td><td class="n">66.7 %</td><td class="n">33.3 %</td><td class="n">0 %</td><td class="n">1 / 8</td><td><span class="mv-badge ok">same</span></td></tr>
     <tr><td>T1 + 27 dev corrections</td><td class="n">58.3 %</td><td class="n">79.2 %</td><td class="n">45.8 %</td><td class="n">0 %</td><td class="n">1 / 8</td><td><span class="mv-badge ok">same</span></td></tr>
     <tr><td>T1 + aka.json (draft)</td><td class="n">70.8 %</td><td class="n">87.5 %</td><td class="n">54.2 %</td><td class="n">4.2 %</td><td class="n">1 / 8</td><td><span class="mv-badge ok">same</span> <span class="mv-badge warn">upper estimate</span></td></tr>
   </table>
-  <h3>Evidence quality</h3>
+  </details>
+  <details class="sec" id="r3-ev" open><summary><h3>Evidence quality</h3></summary>
   <div class="ev">
-    <span class="k m">Reproduced</span><span>Every RESULTS table, both sets, both modes, and 19/19 Prefilter tests, run on a full <code>git archive</code> of the branch. Latency is 3.5–4.5 ms median.</span>
-    <span class="k j">Small and self-written</span><span>24 held-out lines, so one line moves the rate by 4.2 points, and the 95 % interval on 11/24 is roughly ±20 points. Claude wrote every test line. Claude wrote the aka drafts too, <i>after</i> the held-out set existed. R3 reports this contamination itself.</span>
-    <span class="k u">New finding</span><span><b>Precision depends on which README text exists.</b> On a first, partial copy (no nested READMEs) the held-out false anchors doubled (1/8 → 2/8) and the precision-floor test failed. Profiles are an input that needs a version: the floors should run on a frozen profile fixture, not on whatever the repo holds that day.</span>
-    <span class="k x">Unmeasured core</span><span><b>I0 is not done:</b> nobody knows how often the Founder actually describes a thing instead of naming it. It needs the Stack rebuilt. The stop rule (under ~3 % → build only I1–I3) cannot be applied until then.</span>
-    <span class="k u">Status</span><span>PB-Q12 is half done: Claude drafted the descriptions, and the Founder has not rewritten them yet. The clean test is the Founder's own rewrite plus a few lines Claude has never seen.</span>
+    <span class="k m">Reproduced</span><span class="v">Every results table, both sets, both modes, and 19/19 Prefilter tests, run on a full <code>git archive</code> of the branch. Latency is 3.5 to 4.5 ms median.</span>
+    <span class="k j">Small and self-written</span><span class="v">24 held-out lines, so one line moves the rate by 4.2 points, and the 95 % interval on 11 of 24 is roughly plus or minus 20 points. Claude wrote every test line. Claude wrote the aka drafts too, <i>after</i> the held-out set existed. R3 reports this contamination itself.</span>
+    <span class="k u">New finding</span><span class="v"><b>Precision depends on which README text exists.</b> On a first, partial copy without the nested READMEs, the held-out false anchors doubled from 1 of 8 to 2 of 8, and the precision-floor test failed. Profiles are an input that needs a version: the floors should run on a frozen profile fixture, not on whatever the repo holds that day.</span>
+    <span class="k x">Unmeasured core</span><span class="v"><b>I0 is not done:</b> nobody knows how often the Founder actually describes a thing instead of naming it. It needs the Stack rebuilt. The stop rule (under about 3 %, build only I1 to I3) cannot be applied until then.</span>
+    <span class="k u">Status</span><span class="v">PB-Q12 is half done: Claude drafted the descriptions, and the Founder has not rewritten them yet. The clean test is the Founder's own rewrite plus a few lines Claude has never seen.</span>
   </div>
-</section>
+  </details>
+  <details class="sec" id="r3-conn" open><summary><h3>How Part 3 connects</h3></summary>
+  <div class="links">
+    <div class="link"><div class="to">→ Part 2 · R2</div>Fills <a href="#r2-dims">axis C</a>, the target, so R2's preferences can key on what a prompt is about even when it never names it. Its alias events need a place in <code>pb-events</code> and a span policy (<a href="#ph-P3">P3</a>).</div>
+    <div class="link"><div class="to">← Part 1 · R1</div>Feeds R1's <a href="#x-layers">layer 4</a> (Előszűrő verdict, context start) through rule R3-prefilter. A description anchor can also hint at layer 2's repo and work point. As a hint, it must never pick a work point by itself.</div>
+    <div class="link"><div class="to">→ Part 4 · R4</div><code>pb-aka</code> is the generic aliases file behind R4's <a href="#r4-arch">VocabularyProvider</a> (G2.4). The catalog-built profiles become the VRG provider. The optional T2 and T3 stay a separate download (G8).</div>
+    <div class="link"><div class="to">→ Part 5 · plan</div>Measured in <a href="#ph-P2">P2</a>, wired in <a href="#ph-P7">P7</a> (only if I0 passes), learning in <a href="#ph-P6">P6</a> and <a href="#ph-P8">P8</a>. Waits on <a class="qref" href="#q-PB-Q10">PB-Q10</a><a class="qref" href="#q-PB-Q12">Q12</a><a class="qref" href="#q-PB-Q13">Q13</a>, and later <a class="qref" href="#q-PB-Q11">Q11</a>.</div>
+  </div>
+  </details>
+</details>
 
-<section id="r4">
-  <h2>R4 · From the toolset to a free standalone tool</h2>
+<!-- ============================== PART 4 ============================== -->
+<details class="part" id="p4" open>
+  <summary><span class="pn">PART 4</span><h2>R4 · From the toolset to a free standalone tool</h2></summary>
   <div class="meta"><span class="mv-badge acc">claude/stoic-kare-3be6fb</span><span class="mv-badge">b47aec34</span>
-    <span class="mv-badge">docs/promptbuilder/research-4 · 5 files · docs only</span><span class="mv-badge warn">evidence: judgement + external sources</span></div>
+    <span class="mv-badge">docs/promptbuilder/research-4 · 5 files · docs only</span><span class="mv-badge warn">evidence: judgement and external sources</span></div>
+  <details class="sec" id="r4-did" open><summary><h3>What it did and found</h3></summary>
   <div class="grid2">
     <div>
-      <h3>What it did</h3>
+      <h4>What it did</h4>
       <ul class="tight">
-        <li>An inventory of <b>20 units</b> with portability grades A/B/C, the three outputs (prompt text, session setup, guards) plus the read-side verdicts.</li>
-        <li>A target architecture: a pure-JS <b>core</b>, data <b>packs</b>, <b>providers</b> (vocabulary, storage, environment), target <b>adapters</b> and thin <b>surfaces</b>. Format renames to <code>pb-*</code> v1, and a rule for where private data stops.</li>
+        <li>An inventory of <b>20 units</b> with portability grades A, B and C, and the three outputs (prompt text, session setup, guards) plus the read-side verdicts.</li>
+        <li id="r4-arch">A target architecture: a pure-JS <b>core</b>, data <b>packs</b>, <b>providers</b> (vocabulary, storage, environment), target <b>adapters</b> and thin <b>surfaces</b>. Format renames to <code>pb-*</code> v1, and a rule for where private data stops.</li>
         <li>Nine form factors judged on 12 criteria, and the shell question answered.</li>
-        <li>Phases G0–G8 with done-when tests, risks, and PB-Q14–Q21.</li>
+        <li id="r4-phases">Phases G0–G8 with done-when tests, risks, and PB-Q14–Q21.</li>
       </ul>
     </div>
     <div>
-      <h3>Key findings</h3>
+      <h4>Key findings</h4>
       <ul class="tight">
         <li><b>“A compiler, not an app.”</b> Every part turns intent into text, a setup or a verdict, and all three are plain data.</li>
-        <li><b>No own shell first.</b> Surface order: page/PWA → Claude Code plugin + CLI (the only surface that <i>enforces</i>) → MCP server + MCP App → browser extension. A desktop app only on measured demand, and Tauri rather than Electron.</li>
-        <li>About 40 % of the code ports as it is, about 75 % after an i18n pass. The rest is held to VRG at four seams, each of which becomes a provider.</li>
+        <li><b>No own shell first.</b> The surface order is: a page or PWA, then a Claude Code plugin with a CLI (the only surface that <i>enforces</i>), then an MCP server with an MCP App, then a browser extension. A desktop app only on measured demand, and Tauri rather than Electron.</li>
+        <li>About 40 % of the code ports as it is, and about 75 % after an i18n pass. The rest is held to VRG at four seams, each of which becomes a provider.</li>
         <li>VRG then vendors the public core back at a tag, so nothing is maintained twice.</li>
       </ul>
     </div>
   </div>
-  <h3>Evidence quality</h3>
+  </details>
+  <details class="sec" id="r4-ev" open><summary><h3>Evidence quality</h3></summary>
   <div class="ev">
-    <span class="k r">Checked</span><span>The size base: I count ~239 KB of non-test <code>.js</code> in <code>PromptHarness/</code> (with <code>szotar/</code>) and <code>Prefilter/</code> on main, against R4's ~245 KB. The 40/35/26 split is a per-file judgement on top of that. Gear Up exists on <code>wt/gearup</code> and <code>wt/tp-gearup</code>, as stated.</span>
-    <span class="k j">Not re-checked</span><span>The outside facts: the date MCP Apps became stable, the Electron and Tauri sizes, and what the plugin system can do. They have sources in its SOURCES.md, but I did not verify them here. There is no usage or market data, which R4 also says.</span>
-    <span class="k x">Overstated</span><span>It grades R1's spec <b>A, portable whole</b>. The term list, the layers and the mechanism scale are portable. The 31 rules mostly are not: the 9 role rules are VRG terminal types, and R8, R12 and R15 name job folders, H: and <code>Backup\code</code>. Call it B: a generic schema plus a VRG rule pack. The same goes for R2's role-keyed dimensions.</span>
-    <span class="k x">Sequencing</span><span>G8 puts the read side (R2, R3) after extraction and the plugin. But R2 L0 and R3 I0 are cheap, useful to VRG now, and they decide whether the read side is worth shipping at all. Let them run ahead of the product timeline.</span>
-    <span class="k u">Tension with R1</span><span>R1's PB-Q1 A puts the 9-layer panel in the <b>Vezérlőmező</b>, which R4 calls “the shell, a VRG matter”. Resolve it by keeping the layer model and the rule resolver in the <b>core</b> (pure JS), with the Vezérlőmező as one place that renders them.</span>
+    <span class="k r">Checked</span><span class="v">The size base: I count about 239 KB of non-test JavaScript in <code>PromptHarness/</code> (with <code>szotar/</code>) and <code>Prefilter/</code> on main, against R4's 245 KB. The 40, 35 and 26 % split is a per-file judgement on top of that. Gear Up exists on <code>wt/gearup</code> and <code>wt/tp-gearup</code>, as stated.</span>
+    <span class="k j">Not re-checked</span><span class="v">The outside facts: the date MCP Apps became stable, the Electron and Tauri sizes, and what the plugin system can do. They have sources in its SOURCES.md, but I did not verify them here. There is no usage or market data, which R4 also says.</span>
+    <span class="k x">Overstated</span><span class="v">It grades R1's spec <b>A, portable whole</b>. The term list, the layers and the mechanism scale are portable. The 31 rules mostly are not: the 9 role rules are VRG terminal types, and R8, R12 and R15 name job folders, H: and <code>Backup\code</code>. Call it B: a generic schema plus a VRG rule pack. The same goes for R2's role-keyed dimensions.</span>
+    <span class="k x">Sequencing</span><span class="v">G8 puts the read side (R2, R3) after extraction and the plugin. But R2's L0 and R3's I0 are cheap, useful to VRG now, and they decide whether the read side is worth shipping at all. Let them run ahead of the product timeline.</span>
+    <span class="k u">Tension with R1</span><span class="v">R1's PB-Q1 answer A puts the 9-layer panel in the <b>Vezérlőmező</b>, which R4 calls the shell, a VRG matter. Resolve it by keeping the layer model and the rule resolver in the <b>core</b>, with the Vezérlőmező as one place that renders them.</span>
   </div>
-</section>
+  </details>
+  <details class="sec" id="r4-conn" open><summary><h3>How Part 4 connects</h3></summary>
+  <div class="links">
+    <div class="link"><div class="to">← Part 1 · R1</div>R1's schema becomes the core's setup model and <code>pb-session</code>. R1's <a href="#r1-honesty">honesty rule</a> becomes the “enforced or asked” mark on every control in every adapter. Only the Claude Code plugin and the CLI can enforce layers 2, 3, 5 and 6 (<a href="#x-layers">crosswalk</a>).</div>
+    <div class="link"><div class="to">← Parts 2 and 3</div>Tanult and Körülírás become optional core modules on the provider interfaces (G8). <code>pb-aka</code> is the first generic vocabulary source. Their files stay on the user's machine, with no telemetry.</div>
+    <div class="link"><div class="to">→ VRG itself</div>The Kokpit becomes “the public core plus the VRG pack”. The Vezérlőmező and the Asztal stay the Founder's shell and render the same core.</div>
+    <div class="link"><div class="to">→ Part 5 · plan</div>G1 is <a href="#ph-P0">P0</a>, G2 starts in <a href="#ph-P5">P5</a>, G0 to G3 are <a href="#ph-P9">P9</a>, and G4 to G8 are <a href="#ph-P10">P10</a>. Waits on <a class="qref" href="#q-PB-Q14">PB-Q14</a> to <a class="qref" href="#q-PB-Q21">Q21</a>, and on <a class="qref" href="#q-PB-Q16">Q16</a> early.</div>
+  </div>
+  </details>
+</details>
 
-<section id="map">
-  <h2>How the pieces connect</h2>
-  <div class="legend">
+<!-- ============================== BETWEEN ============================== -->
+<details class="part" id="links" open>
+  <summary><span class="pn">BETWEEN THE PARTS</span><h2>Connection map, crosswalks and fit</h2></summary>
+  <details class="sec" id="map" open><summary><h3>Connection map</h3></summary>
+  <div class="legend" data-nosay>
     <span><span class="sw" style="border-color:var(--mv-accent)"></span>fits</span>
     <span><span class="sw" style="border-color:var(--mv-warn);border-top-style:dashed"></span>seam: needs a decision or an adapter</span>
     <span><span class="sw" style="border-color:var(--mv-crit)"></span>conflict: the specs contradict each other</span>
   </div>
-  <svg class="map" viewBox="0 0 1000 600" role="img" aria-label="Map of how research 1 to 4 and the existing tools connect">
+  <svg class="map" viewBox="0 0 1000 600" role="img" aria-label="Map of how research 1 to 4 and the existing tools connect"
+    data-say="The connection map. On the left are the existing tools: the Stack, the Előszűrő, the Kokpit, the terminal types and the Vezérlőmező. In the middle are R3, R2 and R1, stacked. R3 fills R2's target axis, but its alias events conflict with R2's no-raw-text promise. R1's terms are R2's dimensions, and R1's reach is R2's gate, but the work classes mix roles and task types. The Stack and the Előszűrő feed both R2 and R3, which both change the analyze function. On the right is R4: R3's alias file becomes a provider, R2 a core module, and R1 the schema and the enforced-or-asked marks, with R1's rules kept as a VRG pack.">
     <defs>
       <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#93d3e6"/></marker>
       <marker id="aw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e3be7b"/></marker>
       <marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e4877d"/></marker>
     </defs>
     <g font-size="10.5" fill="#646d74" font-family="Cascadia Mono, Consolas, monospace" letter-spacing="1.5">
-      <text x="30" y="22">EXISTING</text><text x="330" y="22">RESEARCH 1–3 (VRG)</text><text x="745" y="22">RESEARCH 4 (PRODUCT)</text>
+      <text x="30" y="22">EXISTING</text><text x="330" y="22">PARTS 1–3 (VRG)</text><text x="745" y="22">PART 4 (PRODUCT)</text>
     </g>
-    <!-- existing column -->
     <g fill="#121c24" stroke="rgba(232,240,246,.34)">
       <rect x="30" y="40" width="200" height="58"/><rect x="30" y="150" width="200" height="58"/><rect x="30" y="262" width="200" height="58"/>
       <rect x="30" y="374" width="200" height="58"/><rect x="30" y="500" width="200" height="58"/>
@@ -356,25 +455,23 @@ svg text { font-family: var(--mv-sans); }
       <text x="44" y="398" font-weight="600">Terminal types</text><text x="44" y="418" font-size="11" fill="#a6afb7">7 roles · deny/ask lists</text>
       <text x="44" y="524" font-weight="600">Vezérlőmező</text><text x="44" y="544" font-size="11" fill="#a6afb7">vrg-launch v1 packs</text>
     </g>
-    <!-- research column -->
-    <g fill="#17232c" stroke="#93d3e6">
-      <rect x="330" y="40" width="270" height="82"/><rect x="330" y="215" width="270" height="82"/><rect x="330" y="400" width="270" height="82"/>
-    </g>
-    <g font-size="13" fill="#e8f0f6">
-      <text x="344" y="63" font-weight="700" fill="#93d3e6">R3 · Körülírás</text>
+    <a href="#p3"><rect x="330" y="40" width="270" height="82" fill="#17232c" stroke="#93d3e6"/></a>
+    <a href="#p2"><rect x="330" y="215" width="270" height="82" fill="#17232c" stroke="#93d3e6"/></a>
+    <a href="#p1"><rect x="330" y="400" width="270" height="82" fill="#17232c" stroke="#93d3e6"/></a>
+    <g font-size="13" fill="#e8f0f6" pointer-events="none">
+      <text x="344" y="63" font-weight="700" fill="#93d3e6">Part 3 · R3 Körülírás</text>
       <text x="344" y="83" font-size="11" fill="#a6afb7">finder · profiles · T1 (built) · T2/T3</text>
       <text x="344" y="101" font-size="11" fill="#a6afb7">pb-aka (committed) · pb-aliases</text>
-      <text x="344" y="238" font-weight="700" fill="#93d3e6">R2 · Tanult</text>
+      <text x="344" y="238" font-weight="700" fill="#93d3e6">Part 2 · R2 Tanult</text>
       <text x="344" y="258" font-size="11" fill="#a6afb7">10 acts · 12 work classes · 21 dims</text>
       <text x="344" y="276" font-size="11" fill="#a6afb7">pb-events · pb-profile · gate · R16</text>
-      <text x="344" y="423" font-weight="700" fill="#93d3e6">R1 · Schema</text>
+      <text x="344" y="423" font-weight="700" fill="#93d3e6">Part 1 · R1 Schema</text>
       <text x="344" y="443" font-size="11" fill="#a6afb7">143 terms · 9 layers · 31 rules</text>
       <text x="344" y="461" font-size="11" fill="#a6afb7">mechanism scale · enforced vs asked</text>
     </g>
-    <!-- product column -->
-    <rect x="745" y="40" width="225" height="442" fill="#121c24" stroke="#e8a873"/>
-    <g font-size="12.5" fill="#e8f0f6">
-      <text x="759" y="64" font-weight="700" fill="#e8a873">R4 · compiler</text>
+    <a href="#p4"><rect x="745" y="40" width="225" height="442" fill="#121c24" stroke="#e8a873"/></a>
+    <g font-size="12.5" fill="#e8f0f6" pointer-events="none">
+      <text x="759" y="64" font-weight="700" fill="#e8a873">Part 4 · R4 compiler</text>
       <text x="759" y="100">surfaces</text><text x="759" y="116" font-size="10.5" fill="#a6afb7">page/PWA · plugin · MCP App · ext</text>
       <text x="759" y="160">adapters (targets)</text><text x="759" y="176" font-size="10.5" fill="#a6afb7">enforced / asked per control</text>
       <text x="759" y="220">providers</text><text x="759" y="236" font-size="10.5" fill="#a6afb7">vocabulary · storage · env</text>
@@ -383,8 +480,6 @@ svg text { font-family: var(--mv-sans); }
       <text x="759" y="440">formats pb-* v1</text><text x="759" y="456" font-size="10.5" fill="#a6afb7">vrg-* still readable</text>
     </g>
     <g stroke="rgba(232,240,246,.15)"><line x1="755" y1="135" x2="960" y2="135"/><line x1="755" y1="195" x2="960" y2="195"/><line x1="755" y1="275" x2="960" y2="275"/><line x1="755" y1="355" x2="960" y2="355"/><line x1="755" y1="415" x2="960" y2="415"/></g>
-
-    <!-- edges -->
     <g fill="none" stroke-width="1.6">
       <path d="M420,122 L420,213" stroke="#93d3e6" marker-end="url(#ah)"/>
       <path d="M520,122 L520,213" stroke="#e4877d" marker-end="url(#ac)"/>
@@ -419,26 +514,67 @@ svg text { font-family: var(--mv-sans); }
       <text x="640" y="345" fill="#93d3e6">schema,</text><text x="640" y="357" fill="#93d3e6">enforced/asked</text>
     </g>
   </svg>
-  <p class="sub">The Előszűrő is the hub: R2's L0 adds <code>acts</code> and <code>workClasses</code> to <code>rules.json</code>, and R3's I3 adds an
+  <p class="sub">The Előszűrő is the hub. R2's L0 adds <code>acts</code> and <code>workClasses</code> to <code>rules.json</code>, and R3's I3 adds an
     <code>indirect</code> block, both inside <code>analyze()</code>. Build them one after the other, not in parallel. The Stack feeds both R2 and R3.
-    It is 10 days stale and cannot be rebuilt from its sources while H: is missing.</p>
-</section>
+    It is 10 days stale and cannot be rebuilt from its sources while H: is missing. The boxes are links to their parts.</p>
+  </details>
 
-<section id="fit">
-  <h2>Do the parts fit together?</h2>
-  <table>
+  <details class="sec" id="x-layers" open><summary><h3>Crosswalk 1 · R1's nine layers across the four researches</h3></summary>
+  <table data-say="The layer crosswalk lists, for each of R1's nine layers, what the user sets, what R2 may learn there and how far it may act, where R3's recognition feeds in, and where R4 puts it in the product. In short: R2 only suggests in layers one to three and presets from four to nine. R3 feeds mainly layer four, context, and only hints at layer two. And R4 can enforce layers two, three, five and six only through the Claude Code plugin and the CLI; everywhere else those controls are asked, not enforced.">
+    <tr><th>Layer (R1)</th><th>User sets (R1)</th><th>R2 learns · reach</th><th>R3 feeds</th><th>R4 lands in</th></tr>
+    <tr><td>1 Who and why</td><td>role, goal, task type, preset, thread, codephrase</td><td>task type default · <b>suggest</b>; role is the key, not learned</td><td>anchors help find the thread or codephrase</td><td>core schema; roles → generic session profiles (G2.9)</td></tr>
+    <tr><td>2 Where</td><td>machine, surface, local or cloud</td><td>isolation / worktree · <b>suggest</b></td><td>a hint for repo and work point, never the choice</td><td><code>pb-session</code>; VRG work points stay private</td></tr>
+    <tr><td>3 How free</td><td>permission mode, permissions, delete, install</td><td>autonomy, ask-first list · <b>suggest only, never loosen</b></td><td>—</td><td>enforced only by plugin and CLI; elsewhere “asked”</td></tr>
+    <tr><td>4 What it knows</td><td>attachments, memory</td><td>context start, memory, compaction · <b>preset</b></td><td><b>main entry</b>: description anchor → context start, dressing</td><td>VocabularyProvider (G2.4), <code>pb-aka</code></td></tr>
+    <tr><td>5 What it can use</td><td>web, subagents</td><td>web, subagents / parallel · <b>preset</b></td><td>—</td><td>adapters; plugin hooks enforce</td></tr>
+    <tr><td>6 How hard</td><td>driver, parallelism, side session</td><td>model, effort · <b>preset</b></td><td>—</td><td><code>pb-session</code>, CLI flags</td></tr>
+    <tr><td>7 How it checks</td><td>constraints, guidelines</td><td>verification, method · <b>preset</b></td><td>—</td><td>catalog pack</td></tr>
+    <tr><td>8 What comes back</td><td>push, commit, output form</td><td>output, language, commit, push, hand-off · <b>preset</b> (push loosening: suggest)</td><td>—</td><td>adapters (text form); surfaces deliver</td></tr>
+    <tr><td>9 Fine tuning</td><td>custom line</td><td>result viewer, recurring own lines → new switch · <b>preset</b></td><td>—</td><td>catalog pack, dictionary</td></tr>
+  </table>
+  </details>
+
+  <details class="sec" id="x-wc" open><summary><h3>Crosswalk 2 · R2's work classes against R1's rules</h3></summary>
+  <table data-say="Seven of R2's twelve work classes map onto R1's task rules: build, fix, refactor, review, research, plan and explain. Four of them, orchestrate, ops, job and personal, are R1 roles, not tasks. And page is an output form in layer 8. That mix is the seam to fix in step P3.">
+    <tr><th>R2 work class</th><th>R1 rule it feeds</th><th>Kind in R1</th><th>State</th></tr>
+    <tr><td>build · fix · refactor · review · research · plan · explain</td><td>R2-feature · R2-fix · R2-refactor · R2-review · R2-research · R2-plan · R2-question</td><td>task type (layer 1)</td><td><span class="mv-badge ok">fits</span></td></tr>
+    <tr><td>orchestrate · ops · job · personal</td><td>R1-tower · R1-ops · R1-job + R8 · R1-personal</td><td><b>operating role</b> (layer 1)</td><td><span class="mv-badge warn">role, not task</span></td></tr>
+    <tr><td>page</td><td>— (output form)</td><td>layer 8 preference</td><td><span class="mv-badge warn">output, not task</span></td></tr>
+  </table>
+  </details>
+
+  <details class="sec" id="x-phases" open><summary><h3>Crosswalk 3 · every work package into the one plan</h3></summary>
+  <table data-say="The phase crosswalk maps every work package of R2, R3 and R4 onto the steps of Part 5. R2's L0 becomes step P4, its event log P6, the learner and its tab P8. R3's I0 measurement is P2, its prototype is already built, its wiring and colour view are P7. R4's G1 is P0, G2 starts in P5, G0 to G3 are P9, and G4 to G8 are P10. Naive Bayes, embeddings, a model resolver and self-play are deferred until their gates are met.">
+    <tr><th>Plan step</th><th>R1</th><th>R2</th><th>R3</th><th>R4</th></tr>
+    <tr><td><a href="#ph-P0">P0</a> Merge as specs</td><td>spec</td><td>spec</td><td>spec + I1/I2 prototype (built)</td><td>G1.2, G1.3</td></tr>
+    <tr><td><a href="#ph-P1">P1</a> Decision sitting</td><td>PB-Q1–Q5</td><td>PB-Q6–Q9</td><td>PB-Q10, Q12, Q13</td><td>PB-Q16</td></tr>
+    <tr><td><a href="#ph-P2">P2</a> Shared measurement</td><td>measured “change”</td><td>L0 eval set, L1 cold start</td><td>I0, Taboo set to 150+</td><td>—</td></tr>
+    <tr><td><a href="#ph-P3">P3</a> Reconcile specs</td><td>fixes</td><td>fixes</td><td>span policy</td><td>R1 grade B</td></tr>
+    <tr><td><a href="#ph-P4">P4</a> Vocabulary</td><td>—</td><td>L0</td><td>—</td><td>—</td></tr>
+    <tr><td><a href="#ph-P5">P5</a> Setup core</td><td>layers, rules, panel</td><td>gate, R16</td><td>—</td><td>G2.2, G2.6, G2.9 begin</td></tr>
+    <tr><td><a href="#ph-P6">P6</a> Event log</td><td>—</td><td>L1</td><td>I4 (events)</td><td>—</td></tr>
+    <tr><td><a href="#ph-P7">P7</a> Körülírás live</td><td>R3-prefilter</td><td>axis C</td><td>I3, I5</td><td>—</td></tr>
+    <tr><td><a href="#ph-P8">P8</a> Learner and Tanult</td><td>R16 in panel</td><td>L2–L6</td><td>I4 (promotion)</td><td>—</td></tr>
+    <tr><td><a href="#ph-P9">P9</a> Product groundwork</td><td>schema export</td><td>—</td><td>—</td><td>G0, G1.1, G2, G3</td></tr>
+    <tr><td><a href="#ph-P10">P10</a> Surfaces</td><td>—</td><td>G8 module</td><td>G8 module</td><td>G4–G8</td></tr>
+    <tr><td><a href="#ph-later">Later</a></td><td>—</td><td>L7 Bayes, L8 embeddings</td><td>I6 T2, I7 T3, I8 self-play</td><td>F7–F9 surfaces</td></tr>
+  </table>
+  </details>
+
+  <details class="sec" id="fit" open><summary><h3>Do the parts fit together?</h3></summary>
+  <table data-say="The fit table checks eleven joints. Four fit: R1's terms with R2's dimensions, R1's reach with R2's gate, R3's signal with the Előszűrő score, and R3's profiles with R4's vocabulary provider. Four are seams that need a decision: rule direction across layers, task types against work classes, R1's schema in R4's core, and where the panel lives. Two are conflicts: the role is both a key and a learned value in R2, and R3's alias events carry text that R2 promises not to store. One is a gap: nothing links a setup to an outcome.">
     <tr><th>Joint</th><th>State</th><th>What I found</th><th>Fix</th></tr>
     <tr><td>R1 layers ↔ R1 rules</td><td><span class="mv-badge warn">seam</span></td>
-      <td>27 of 31 rules write only to the same or a later layer. Four write to an earlier one (R3-independent, R5, R10, R11), and all four tighten. The <code>when</code> fields are prose.</td>
+      <td>27 of 31 rules write only to the same or a later layer. Four write to an earlier one (R3-independent, R5, R10, R11), and all four tighten. The conditions are prose.</td>
       <td>“Backward only to tighten” as the stated rule; inputs (verdict, risk signals) as layer 0; rules rewritten as data.</td></tr>
     <tr><td>R1 terms ↔ R2 preference dimensions</td><td><span class="mv-badge ok">fits</span></td>
       <td>20 of 21 dimensions are R1 terms with a layer. “Browser to open results” is not a term, and “subagents / parallel” spans three terms.</td>
       <td>Add “result viewer” as an R1 term or keep it in layer 9.</td></tr>
     <tr><td>R1 task types ↔ R2 work classes</td><td><span class="mv-badge warn">seam</span></td>
-      <td>Seven of the classes map to R1 task types. Four are R1 roles (orchestrate, ops, job, personal), and one is an output form (page).</td>
+      <td>See <a href="#x-wc">crosswalk 2</a>: four classes are roles, one is an output form.</td>
       <td>Two separate keys, role and task. Treat “page” as an output preference.</td></tr>
     <tr><td>R1 §7 reach ↔ R2 gate</td><td><span class="mv-badge ok">fits</span></td>
-      <td>R2 applies it word for word and adds “never loosen a permission silently”. Precedence: explicit > locked > rule > learned > default.</td>
+      <td>R2 applies it word for word and adds “never loosen a permission silently”. Precedence: explicit, then locked, then rule, then learned, then default.</td>
       <td>Make the gate a tested function, as R2's L3 already plans.</td></tr>
     <tr><td>R2 role key ↔ R2 role dimension</td><td><span class="mv-badge crit">conflict</span></td>
       <td>The role is both the condition and a learned value.</td><td>Drop it from axis D.</td></tr>
@@ -446,30 +582,39 @@ svg text { font-family: var(--mv-sans); }
       <td>A new signal kind in the existing noisy-or, capped at 0.45, below a catalog name's 0.6. The output shape of <code>analyze()</code> stays the same, behind a flag.</td>
       <td>Add R3's own rule from the false anchor: a description counts only when some VRG signal is already present.</td></tr>
     <tr><td>R3 learning ↔ R2 event log</td><td><span class="mv-badge crit">conflict</span></td>
-      <td>R3 writes <code>alias.confirm</code> / <code>alias.reject</code> events with spans of up to 8 words into <code>pb-events</code>. R2's format allows no raw text, only lexicon stems, and has no alias event kind. R2 keeps its files outside the repo. R3 keeps its mined cache gitignored inside it.</td>
-      <td>Add alias events to <code>pb-events</code> v1 with an explicit span policy (≤ 8 words, job words filtered, never in the Job role). Put one folder (PB-Q8) for every learned file.</td></tr>
+      <td>R3 writes confirm and reject events with spans of up to 8 words into <code>pb-events</code>. R2's format allows no raw text, only lexicon stems, and has no alias event kind. R2 keeps its files outside the repo. R3 keeps its mined cache gitignored inside it.</td>
+      <td>Alias events in <code>pb-events</code> v1 with an explicit span policy (8 words at most, job words filtered, never in the Job role). One folder for every learned file (PB-Q8).</td></tr>
     <tr><td>R3 profiles ↔ R4 vocabulary provider</td><td><span class="mv-badge ok">fits</span></td>
-      <td><code>pb-aka</code> is the generic “aliases file” R4 names. Profiles from the catalog become the VRG provider.</td>
-      <td>Freeze a profile fixture for the tests (see R3's fragility finding).</td></tr>
-    <tr><td>R1 schema ↔ R4 core / pb-session</td><td><span class="mv-badge warn">seam</span></td>
+      <td><code>pb-aka</code> is the generic aliases file R4 names. Profiles from the catalog become the VRG provider.</td>
+      <td>Freeze a profile fixture for the tests.</td></tr>
+    <tr><td>R1 schema ↔ R4 core and <code>pb-session</code></td><td><span class="mv-badge warn">seam</span></td>
       <td>The terms, layers and mechanism scale port well. The role rules and the path rules are VRG's.</td>
       <td>Split the generic schema from the VRG rule pack, as G2.2 does for the catalog.</td></tr>
     <tr><td>R1 PB-Q1 ↔ R4 “no own shell”</td><td><span class="mv-badge warn">seam</span></td>
-      <td>The panel lives in the VRG-private Vezérlőmező, but its logic should be core.</td>
-      <td>Core module with the Vezérlőmező as one renderer (see PB-Q1).</td></tr>
+      <td>The panel lives in the VRG-private Vezérlőmező, but its logic should be in the core.</td>
+      <td>A core module with the Vezérlőmező as one renderer (PB-Q1).</td></tr>
     <tr><td>Whole program ↔ outcomes</td><td><span class="mv-badge crit">gap</span></td>
       <td>Nothing links a setup to a result. R2 lists run verdicts and steers as signals but measured none. R1's scores assume what matters.</td>
-      <td>Log an outcome with each launch (steer within 2 turns, re-do, verdict), starting with R2's L1.</td></tr>
+      <td>Log an outcome with each launch (a steer within two turns, a re-do, a verdict), starting with R2's L1.</td></tr>
   </table>
-</section>
+  </details>
+</details>
 
-<section id="questions">
-  <h2>Open questions PB-Q1 … PB-Q21</h2>
-  <p class="sub">Each card shows the research's options (its recommendation is outlined) and my recommendation. Click an option to
-    record your pick, then set the status. Everything is kept in this browser's localStorage. Export writes a
-    <code>pb-review-decisions</code> v1 file you can hand to the next session.</p>
-  <div class="banner" id="nostore">Saving is off here: this browser gives the page no storage (likely opened from <code>file://</code>). Your picks last only until you close the tab, so use <b>Export</b> before you leave.</div>
-  <div class="qbar">
+<!-- ============================== PART 5 ============================== -->
+<details class="part" id="p5" open>
+  <summary><span class="pn">PART 5</span><h2>Overall action plan</h2></summary>
+  <details class="sec" id="plan-intro" open><summary><h3>The plan in one line per step</h3></summary>
+  <p>One ordered plan for all four researches. Each step says what it builds, which research it comes from, what it depends on, which open decisions it waits on, and the test that says it is done. A step turns green in the strip below when every decision it waits on is marked answered.</p>
+  <div class="chain" id="chain" data-nosay></div>
+  </details>
+  <details class="sec" id="plan-steps" open><summary><h3>Steps</h3></summary>
+  <div id="phases"></div>
+  </details>
+
+  <details class="sec" id="questions" open><summary><h3>Open questions PB-Q1 … PB-Q21</h3></summary>
+  <p class="sub">Each card shows the research's options (its own recommendation is outlined) and the review's recommendation, and which plan steps wait on it. Click an option to record your pick, then set the status. Your marks are kept in this browser's storage where it allows it. Export writes a <code>pb-review-decisions</code> v1 file for the next session.</p>
+  <p id="nostore" data-nosay>This browser gives the page no storage here, so marks last until the tab closes; use Export.</p>
+  <div class="qbar" data-nosay>
     <span class="mv-label">Show</span>
     <button class="mv-btn on" data-f="all">all</button><button class="mv-btn" data-f="open">open</button>
     <button class="mv-btn" data-f="answered">answered</button><button class="mv-btn" data-f="deferred">deferred</button>
@@ -480,55 +625,35 @@ svg text { font-family: var(--mv-sans); }
     <input type="file" id="impf" accept=".json,application/json" hidden>
   </div>
   <div id="qlist"></div>
-</section>
+  </details>
 
-<section id="sequence">
-  <h2>What to build or merge first</h2>
-  <ol class="steps">
-    <li class="mv-solid"><b>Merge the four branches into <code>main</code> as they are</b> (no conflicts). R3's prototype stays unwired and <code>indirect.enabled</code> stays off. Then run <code>node --test Prefilter/test/*.test.js PromptHarness/test/*.test.js</code>. This review is step 0. It is R4's G1.2/G1.3.
-      <div class="gate">Gate: the suites are green on main. No START or catalog change is needed (no new tool).</div></li>
-    <li class="mv-solid"><b>One decision sitting</b> for the questions that block VRG work: PB-Q1–Q9, Q10, Q12, Q13 and Q16. Leave Q11 and Q14–Q21 deferred.
-      <div class="gate">Gate: every blocking card is marked answered on this page, then exported.</div></li>
-    <li class="mv-solid"><b>The shared measurement.</b> Rebuild the Stack once H: is back (or from the rescue copy). With your approval (PB-Q7), read <code>history.jsonl</code> once through R2's filter. Hand-label ~300 real session openers with turn act, work class and “describes / names / continues”. You rewrite the 46 <code>aka.json</code> drafts and write ~10 test lines Claude has not seen.
-      <div class="gate">Gate: R2's L0 eval set and R3's I0 number exist. If under ~3 % of prompts describe, R3 stops after I3.</div></li>
-    <li class="mv-solid"><b>Reconcile the specs</b> in one small docs change: alias events and a span policy in <code>pb-events</code>; one storage folder; R1 split into a generic schema and a VRG rule pack; rule ids renamed; the 12 who/facing mismatches fixed; the Language rule; role taken out of R2's axis D; task and role kept apart.
-      <div class="gate">Gate: no two research docs contradict each other on a format, a location or a rule.</div></li>
-    <li class="mv-solid"><b>R2 L0: the vocabulary.</b> Add turn acts and work classes to <code>rules.json</code> and <code>analyze()</code>.
-      <div class="gate">Gate: “other” under 20 % (58.6 % today), act accuracy ≥ 90 %, work class ≥ 75 %, hook under 20 ms.</div></li>
-    <li class="mv-solid"><b>The R1 layer model and resolver as a pure-JS core module</b>, with the rules as data and the Vezérlőmező as its first renderer. This is where R4's G2 starts naturally.
-      <div class="gate">Gate: the three walk-throughs give the stated packs. A test proves no contradiction is ever emitted and nothing is loosened backwards.</div></li>
-    <li class="mv-solid"><b>R2 L1 event log</b>, off by default, with alias events and an outcome field. Then <b>R3 I3</b> (only if I0 passed), then R2 L2 learner, L3 suggestions and L4 Tanult tab.
-      <div class="gate">Gate: each package's own done-when, as R2 and R3 set them.</div></li>
-    <li class="mv-solid"><b>Product track (R4)</b>: a G0 sitting for PB-Q14–Q21 and the Gear Up merge (G1.1). Start G2 (cutting the seams) only once step 6 is stable. Extraction comes last.
-      <div class="gate">Gate: R4's own G1 and G2 done-when lists.</div></li>
-  </ol>
-</section>
-
-<section id="risks">
-  <h2>Risks and gaps</h2>
-  <table>
+  <details class="sec" id="risks" open><summary><h3>Risks and gaps</h3></summary>
+  <table data-say="Twelve risks and gaps. The three that matter most: nothing measures outcomes, all the evaluation data so far was written by Claude, and the stale Stack blocks both measurements while H: is missing. The others are tiny test sets, a headline figure that does not reproduce, the privacy seam between R2 and R3, fragile profiles, panel load, a feedback loop in the learner, two edits to the same analyze function, product drift, and the facts this review could not check.">
     <tr><th>Risk or gap</th><th>Where</th><th>Why it matters</th><th>Answer</th></tr>
-    <tr><td><b>No outcome measure</b></td><td>all</td><td>The program assumes that a better setup gives a better result, but nothing measures it. Every score and weight could be optimising the wrong thing.</td><td>Log the outcome with each launch, from L1 on.</td></tr>
-    <tr><td><b>Single-author evidence</b></td><td>R2, R3</td><td>Claude wrote the test lines, the aka drafts and the categoriser. There are no Founder-written evaluation data yet.</td><td>Step 3: your own lines and rewrites.</td></tr>
-    <tr><td><b>Tiny sets, no intervals</b></td><td>R3</td><td>±20 points on the held-out top-1. 58 % vs 71 % might not be a real difference.</td><td>Grow the Taboo set to 150+ lines (I0.3) and report intervals.</td></tr>
-    <tr><td><b>A headline that does not reproduce</b></td><td>R2</td><td>43.9 % is not what the committed script gives (58.6 %).</td><td>Commit the categoriser with L0. Report both figures.</td></tr>
-    <tr><td><b>H: missing, Stack stale</b></td><td>R2, R3</td><td>Both measurements depend on a fresh S layer. Its sources are on H:.</td><td>Rebuild when H: is back, or point the build at the rescue copy.</td></tr>
-    <tr><td><b>Privacy seam</b></td><td>R2 ↔ R3</td><td>Spans of your own text would land in a file that promises no raw text.</td><td>Step 4: span policy; the Job role records no spans.</td></tr>
+    <tr><td><b>No outcome measure</b></td><td>all</td><td>The program assumes that a better setup gives a better result, but nothing measures it. Every score and weight could be optimising the wrong thing.</td><td>An outcome field in every launch, from P6 on.</td></tr>
+    <tr><td><b>Single-author evidence</b></td><td>R2, R3</td><td>Claude wrote the test lines, the aka drafts and the categoriser. There are no Founder-written evaluation data yet.</td><td>P2: your own lines and rewrites.</td></tr>
+    <tr><td><b>Tiny sets, no intervals</b></td><td>R3</td><td>Plus or minus 20 points on held-out top-1. 58 % against 71 % might not be a real difference.</td><td>Grow the Taboo set to 150+ lines and report intervals.</td></tr>
+    <tr><td><b>A headline that does not reproduce</b></td><td>R2</td><td>43.9 % is not what the committed script gives (58.6 %).</td><td>Commit the categoriser with L0 (P4). Report both figures.</td></tr>
+    <tr><td><b>H: missing, Stack stale</b></td><td>R2, R3</td><td>Both measurements depend on a fresh S layer, and its sources are on H:.</td><td>Rebuild when H: is back, or point the build at the rescue copy.</td></tr>
+    <tr><td><b>Privacy seam</b></td><td>R2 ↔ R3</td><td>Spans of your own text would land in a file that promises no raw text.</td><td>P3: span policy; the Job role records no spans.</td></tr>
     <tr><td><b>Profile fragility</b></td><td>R3</td><td>Precision changes with which README text exists, so an edit to a README can add false anchors.</td><td>A frozen profile fixture for the floors, and a profile diff when the sources change.</td></tr>
-    <tr><td><b>Panel load</b></td><td>R1</td><td>30 user-facing items in 9 layers is a lot. Gear Up exists because the board was too dense. Nobody tested the panel with a user.</td><td>Show only layers 1–3 by default (“upstream first”). Try it on paper before any build.</td></tr>
-    <tr><td><b>Feedback loop and circularity</b></td><td>R2</td><td>Accepting out of inertia reinforces a suggestion. The role is learned and also conditions everything else.</td><td>R2's 0.5 weight and its exploration; role out of axis D.</td></tr>
-    <tr><td><b>Two edits to <code>analyze()</code></b></td><td>R2 L0, R3 I3</td><td>Parallel work on the Előszűrő core would collide.</td><td>Build them one after the other (steps 5 and 7).</td></tr>
-    <tr><td><b>Product drift</b></td><td>R4</td><td>Extracting before the VRG core is settled means doing the refactor twice.</td><td>G2 only after step 6.</td></tr>
+    <tr><td><b>Panel load</b></td><td>R1</td><td>30 user-facing items in 9 layers is a lot. Gear Up exists because the board was too dense. Nobody tested the panel with a user.</td><td>Show only layers 1–3 by default. Try it on paper before P5.</td></tr>
+    <tr><td><b>Feedback loop and circularity</b></td><td>R2</td><td>Accepting out of inertia reinforces a suggestion, and the role is learned while it also conditions everything else.</td><td>R2's 0.5 weight and its exploration; role out of axis D.</td></tr>
+    <tr><td><b>Two edits to <code>analyze()</code></b></td><td>R2, R3</td><td>Parallel work on the Előszűrő core would collide.</td><td>P4 before P7, never in parallel.</td></tr>
+    <tr><td><b>Product drift</b></td><td>R4</td><td>Extracting before the VRG core is settled means doing the refactor twice.</td><td>P9 only after P5 is stable.</td></tr>
     <tr><td><b>Not checked here</b></td><td>R4, transcripts</td><td>R4's outside facts were not re-verified, and the transcript zips were not read (auto mode blocked unpacking them).</td><td>Check the R4 facts at G0, from its SOURCES.md links.</td></tr>
   </table>
-  <div class="foot">Written by a Claude review session on branch <code>claude/eager-hermann-08c391</code>, 2026-12-21, from the four research branches
-    (base <code>main</code> 14afa95e). One file, no network. Decisions are stored under the localStorage key
-    <code>pb-review-2026-12-21</code>.</div>
-</section>
+  </details>
+</details>
+
+<div class="foot" data-nosay>Written by a Claude review session on branch <code>claude/eager-hermann-08c391</code>, 2026-12-21, from the four research branches
+  (base <code>main</code> 14afa95e). One file, no network. Read-aloud uses the browser's own speech voices. Decisions are stored under the
+  localStorage key <code>pb-review-2026-12-21</code> where the browser allows it.</div>
 </main>
 
 <script>
 'use strict';
+/* =========================== data =========================== */
 const Q = [
   { id: 'PB-Q1', src: 'R1', q: 'Where does the setup panel live?',
     o: ['The Vezérlőmező\'s Mit + Hogyan zones grow into the 9 layers; the Kokpit stays the layer 1/4/7–9 editor', 'A new Kokpit level above Pro', 'A separate page'], rec: 0,
@@ -546,23 +671,23 @@ const Q = [
   { id: 'PB-Q7', src: 'R2', q: 'Cold start from history.jsonl?', o: ['Yes, once, through the filter, after approval', 'No, start empty', 'Use the Stack S layer only'], rec: 0,
     mine: 'A. The same single read also gives full-text numbers for R2\'s L0 and R3\'s I0. Approve it once, and say so in the session that does it.', block: true },
   { id: 'PB-Q8', src: 'R2', q: 'Where do the learned files live?', o: ['<Full>\\notes\\promptbuilder\\ with an %APPDATA% fallback', 'Inside the repo, gitignored', 'OneDrive Shared'], rec: 0,
-    mine: 'A, and R3\'s pb-aliases and its mined cache go there too (one folder for every learned file). The fallback matters while H: is missing.', block: true },
+    mine: 'A, and R3\'s pb-aliases and its mined cache go there too: one folder for every learned file. The fallback matters while H: is missing.', block: true },
   { id: 'PB-Q9', src: 'R2', q: 'Night / driver prompts', o: ['A separate machine profile that tunes the driver\'s presets', 'Ignore them entirely', 'Mix them in'], rec: 0,
-    mine: 'A. Tag the source from L1 on, and build the machine profile later.', block: true },
+    mine: 'A. Tag the source from the event log on, and build the machine profile later.', block: true },
   { id: 'PB-Q10', src: 'R3', q: 'Colour view: ask „Erre gondoltál?” inline, or colour silently?', o: ['Colour silently; ask only when the margin is small', 'Always ask', 'Colour only, never ask'], rec: 0,
     mine: 'A.', block: true },
   { id: 'PB-Q11', src: 'R3', q: 'Is T3 (a model call) allowed, and local model or Haiku?', o: ['Off; decide after the I2 numbers', 'Allowed with Haiku', 'Allowed with a local model only'], rec: 0,
     mine: 'Defer. It can only matter after I0 and the clean aka test.', block: false },
   { id: 'PB-Q12', src: 'R3', q: 'Who writes aka.json?', o: ['The Founder dictates 2–3 descriptions per top entity; Claude drafts the rest for review', 'Claude drafts all', 'Only mined aliases, no hand-written file'], rec: 0,
-    mine: 'A, updated for what has happened: Claude has already drafted 46. In one sitting you keep, rewrite or delete each one, and write ~10 test lines Claude has not seen. That is the clean test.', block: true },
-  { id: 'PB-Q13', src: 'R3', q: 'Promote an alias confirmed 3× to a real name?', o: ['Yes, listed in the Tanult tab so it can be undone', 'No, aliases stay below names', 'Only by hand'], rec: 0,
+    mine: 'A, updated for what has happened: Claude has already drafted 46. In one sitting you keep, rewrite or delete each one, and write about 10 test lines Claude has not seen. That is the clean test.', block: true },
+  { id: 'PB-Q13', src: 'R3', q: 'Promote an alias confirmed three times to a real name?', o: ['Yes, listed in the Tanult tab so it can be undone', 'No, aliases stay below names', 'Only by hand'], rec: 0,
     mine: 'A, with two guards: no rejects at all, and no clash with an existing direct name.', block: true },
   { id: 'PB-Q14', src: 'R4', q: 'Who is it for first?', o: ['People who use AI coding agents (Claude Code first), then web-chat users', 'Web-chat users first', 'Teams / companies'], rec: 0,
     mine: 'A. It matches the only surface that enforces. Can wait for the G0 sitting.', block: false },
   { id: 'PB-Q15', src: 'R4', q: 'Model-neutral from day one?', o: ['Neutral core and adapters; Claude Code and claude.ai adapters first, ChatGPT/Gemini text adapters in the same release', 'Claude only', 'All major hosts equally'], rec: 0,
     mine: 'A. Defer to G0.', block: false },
   { id: 'PB-Q16', src: 'R4', q: 'Gear Up on main before extraction?', o: ['Yes (G1.1)', 'Extract from the branch', 'Leave Gear Up out'], rec: 0,
-    mine: 'A. It is VRG value whatever happens to the product, so merge it with the research merge.', block: true },
+    mine: 'A. It is VRG value whatever happens to the product, so merge it soon after the research merge.', block: true },
   { id: 'PB-Q17', src: 'R4', q: 'Licence', o: ['MIT', 'Apache-2.0 (patent grant)', 'GPL-3.0'], rec: 0,
     mine: 'A. Defer to G3, when there is something to license.', block: false },
   { id: 'PB-Q18', src: 'R4', q: 'Name', o: ['A new neutral name; Kokpit / Gear Up stay as view names', '“Kokpit”', '“PromptBuilder”'], rec: 0,
@@ -574,42 +699,119 @@ const Q = [
   { id: 'PB-Q21', src: 'R4', q: 'Own desktop app?', o: ['No; revisit after the extension\'s first months', 'Tauri companion in the first release', 'Electron (reuse the Asztal shell)'], rec: 0,
     mine: 'A.', block: false },
 ];
+const PH = [
+  { id: 'P0', name: 'Merge the four researches as specs', from: 'all four (R4 G1.2, G1.3)', dep: [], waits: [],
+    builds: 'The four branches on main as they are: docs for R1, R2 and R4; R3\'s docs, Taboo sets, tests and the T1 prototype, not wired in (indirect.enabled stays off).',
+    done: 'node --test Prefilter/test/*.test.js PromptHarness/test/*.test.js is green on main; check-start and check-catalog unchanged (no new tool).' },
+  { id: 'P1', name: 'One decision sitting', from: 'all four', dep: ['P0'], waits: ['PB-Q1','PB-Q2','PB-Q3','PB-Q4','PB-Q5','PB-Q6','PB-Q7','PB-Q8','PB-Q9','PB-Q10','PB-Q12','PB-Q13','PB-Q16'],
+    builds: 'Answers to the thirteen questions that block VRG work, marked on this page and exported as pb-review-decisions v1. The other eight are deferred to P9.',
+    done: 'Every blocking card is answered and the export file is handed to the next session.' },
+  { id: 'P2', name: 'The shared measurement', from: 'R2 L0 eval set and L1 cold start; R3 I0; R1 measured “change”', dep: ['P1'], waits: ['PB-Q7','PB-Q12'],
+    builds: 'A rebuilt Stack (when H: is back, or from the rescue copy); one read of history.jsonl through R2\'s filter; about 300 real session openers hand-labelled with turn act, work class, and “describes / names / continues”; your rewrite of the 46 aka drafts plus about 10 unseen test lines; the Taboo set grown to 150 lines or more.',
+    done: 'The L0 eval set exists, the share of prompts that describe instead of name is known, and R3\'s stop rule is decided (under about 3 % means R3 stops after I3).' },
+  { id: 'P3', name: 'Reconcile the specs', from: 'R1, R2, R3, R4', dep: ['P1'], waits: ['PB-Q5','PB-Q8'],
+    builds: 'One small docs change: alias events and a span policy in pb-events; one folder for every learned file; R1 split into a generic schema and a VRG rule pack; rule conditions as data; rule ids renamed; the 12 who/facing mismatches and the Language rule fixed; “backward only to tighten” stated; role taken out of R2\'s axis D; task and role kept apart; an outcome field added.',
+    done: 'No two research docs contradict each other on a format, a location or a rule, and terms.json still loads as pb-terms.' },
+  { id: 'P4', name: 'Vocabulary: turn acts and work classes', from: 'R2 L0', dep: ['P2','P3'], waits: ['PB-Q9'],
+    builds: 'acts and workClasses in Prefilter/rules.json and in analyze(), with the categoriser committed this time.',
+    done: '“Other” under 20 % (58.6 % today), act accuracy at least 90 %, work class at least 75 % on the P2 set, the hook under 20 ms, every existing Prefilter test green.' },
+  { id: 'P5', name: 'The setup core', from: 'R1 layers and rules; R2 gate and R16; R4 G2.2, G2.6, G2.9', dep: ['P3'], waits: ['PB-Q1','PB-Q2','PB-Q3','PB-Q4','PB-Q5'],
+    builds: 'The 9-layer model and a rule resolver as a pure-JS core module, rules as data, the gate as a tested function; the Vezérlőmező renders it; the Kokpit permission switches also emit deny and ask rules; derived items shown as readouts with an override.',
+    done: 'The three R1 walk-throughs give the stated launch packs; a test proves no contradiction is ever emitted and nothing is loosened backwards; the gate table passes for every layer, facing and direction.' },
+  { id: 'P6', name: 'The event log', from: 'R2 L1; R3 I4 (events)', dep: ['P3','P4'], waits: ['PB-Q6','PB-Q8','PB-Q9'],
+    builds: 'pb-events v1 written by the Előszűrő hook and the Kokpit, off by default, with source tags, alias events under the span policy, and an outcome field.',
+    done: 'Twenty synthetic prompts with a fake job code and a name leave no raw text, job code or name; the reader refuses a wrong format; with learning off nothing is written.' },
+  { id: 'P7', name: 'Körülírás goes live', from: 'R3 I3 and I5', dep: ['P2','P4','P6'], waits: ['PB-Q10','PB-Q12','PB-Q13'],
+    builds: 'Only if P2 passed the stop rule: T1 wired into analyze() and the dressing, counting only when some VRG signal is present; a frozen profile fixture; the colour view and the „Erre gondoltál?” line.',
+    done: 'On the Founder-written lines, top-1 at least 70 % and false anchors at most 5 %; the seed eval unchanged; a click writes an event.' },
+  { id: 'P8', name: 'The learner and the Tanult tab', from: 'R2 L2 to L6; R3 I4 (promotion)', dep: ['P5','P6'], waits: ['PB-Q5','PB-Q6','PB-Q13'],
+    builds: 'pb-learn with pb-profile v1, suggestions in the Kokpit, the Tanult tab (see, edit, pin, forget, switch off), R16-learned in the panel, the one-button usual setup, alias promotion.',
+    done: 'Fixtures give the profile byte for byte; a forgotten item never comes back; a learned value never loosens a permission; the usual setup beats the P4 rules alone on the last month of real openers.' },
+  { id: 'P9', name: 'Product groundwork', from: 'R4 G0, G1.1, G2, G3', dep: ['P5'], waits: ['PB-Q14','PB-Q15','PB-Q16','PB-Q17','PB-Q18','PB-Q19','PB-Q20','PB-Q21'],
+    builds: 'A one-page product brief; Gear Up on main; the remaining seams cut (formats, catalog as data, i18n, providers, guard engine); an extraction rehearsal and a denylist check into a private new repo.',
+    done: 'R4\'s own G1 to G3 lists: every VRG test green, the core imports nothing from VRG paths, a fresh clone without H: passes every suite, and the denylist finds nothing.' },
+  { id: 'P10', name: 'Surfaces and the public read side', from: 'R4 G4 to G8', dep: ['P9','P7','P8'], waits: ['PB-Q14','PB-Q15','PB-Q19','PB-Q21'],
+    builds: 'The page and PWA, the Claude Code plugin and CLI, the MCP server and app, the browser extension, and Tanult and Körülírás on generic providers.',
+    done: 'R4\'s per-surface tests, and an English fixture showing the read side working on generic providers.' },
+  { id: 'later', name: 'Deferred until their gates are met', from: 'R2 L7, L8; R3 I6, I7, I8; R4 F7 to F9', dep: ['P8','P7'], waits: ['PB-Q11'], opt: true,
+    builds: 'Naive Bayes for work class, embeddings, the T2 embedding scorer, the T3 model resolver, Taboo self-play, and an IDE extension, overlay or own app.',
+    done: 'Each one beats the step before it on held-out data by its own margin (5 points for Bayes, 10 for T2), or it is not switched on.' },
+];
+
+/* =========================== storage =========================== */
 const KEY = 'pb-review-2026-12-21';
 let canStore = true, state = {};
 try { localStorage.setItem(KEY + ':t', '1'); canStore = localStorage.getItem(KEY + ':t') === '1'; localStorage.removeItem(KEY + ':t'); } catch (e) { canStore = false; }
 if (canStore) { try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { state = {}; } }
 else document.getElementById('nostore').style.display = 'block';
-const save = () => { if (canStore) try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} tally(); };
+const save = () => { if (canStore) try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} tally(); renderPlan(); refs(); };
 const st = id => state[id] || (state[id] = { status: 'open', pick: null, note: '' });
+const status = id => (state[id] && state[id].status) || 'open';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let filter = 'all';
 
+/* =========================== questions =========================== */
+function usedBy(id) { return PH.filter(p => p.waits.includes(id)).map(p => p.id); }
 function render() {
   const box = document.getElementById('qlist'); box.innerHTML = '';
   for (const q of Q) {
     const s = state[q.id] || { status: 'open', pick: null, note: '' };
     if (filter !== 'all' && s.status !== filter) continue;
     const el = document.createElement('div');
-    el.className = 'q mv-solid'; el.dataset.st = s.status; el.dataset.id = q.id;
+    el.className = 'q mv-solid'; el.dataset.st = s.status; el.id = 'q-' + q.id;
+    const by = usedBy(q.id);
+    el.dataset.say = q.id + ', from ' + q.src + '. ' + q.q + ' Option A: ' + q.o[0] + '. Option B: ' + q.o[1] + '. Option C: ' + q.o[2] +
+      '. The research recommends ' + 'ABC'[q.rec] + '. The review says: ' + q.mine + ' Status: ' + s.status +
+      (s.pick != null ? ', you picked ' + 'ABC'[s.pick] : '') + '.';
     el.innerHTML =
       '<div class="head"><span class="id">' + q.id + '</span><span class="text">' + esc(q.q) + '</span>' +
-      '<span class="src">' + q.src + '</span>' + (q.block ? '<span class="mv-badge acc">blocks VRG work</span>' : '<span class="mv-badge">can wait</span>') + '</div>' +
+      '<a class="src" href="#p' + q.src.slice(1) + '">' + q.src + ' · Part ' + q.src.slice(1) + '</a>' + (q.block ? '<span class="mv-badge acc">blocks VRG work</span>' : '<span class="mv-badge">can wait</span>') + '</div>' +
       '<div class="opts">' + q.o.map((t, i) => '<button class="opt' + (i === q.rec ? ' rec' : '') + (s.pick === i ? ' pick' : '') + '" data-i="' + i + '"><b>' + 'ABC'[i] + '</b>' + esc(t) + '</button>').join('') + '</div>' +
       '<div class="rec-line"><span class="mv-label">Review says</span>' + esc(q.mine) + '</div>' +
-      '<div class="ctl"><span class="st">' + ['open', 'answered', 'deferred'].map(v => '<button class="mv-btn' + (s.status === v ? ' on' : '') + '" data-v="' + v + '">' + v + '</button>').join(' ') + '</span></div>' +
+      '<div class="ctl"><span class="st">' + ['open', 'answered', 'deferred'].map(v => '<button class="mv-btn' + (s.status === v ? ' on' : '') + '" data-v="' + v + '">' + v + '</button>').join(' ') + '</span>' +
+      '<span class="used">' + (by.length ? 'Plan steps waiting on it: ' + by.map(p => '<a href="#ph-' + p + '">' + p + '</a>').join(', ') : '') + '</span></div>' +
       '<textarea placeholder="Note (optional): your own answer, a condition, a date">' + esc(s.note || '') + '</textarea>';
     el.querySelectorAll('.opt').forEach(b => b.onclick = () => { const x = st(q.id), i = +b.dataset.i; x.pick = x.pick === i ? null : i; if (x.pick !== null && x.status === 'open') x.status = 'answered'; save(); render(); });
     el.querySelectorAll('.st button').forEach(b => b.onclick = () => { st(q.id).status = b.dataset.v; save(); render(); });
-    el.querySelector('textarea').oninput = e => { st(q.id).note = e.target.value; save(); };
+    el.querySelector('textarea').oninput = e => { st(q.id).note = e.target.value; if (canStore) try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (er) {} };
     box.appendChild(el);
   }
   tally();
 }
 function tally() {
   const c = { open: 0, answered: 0, deferred: 0 };
-  for (const q of Q) c[(state[q.id] && state[q.id].status) || 'open']++;
+  for (const q of Q) c[status(q.id)]++;
   document.getElementById('tally').textContent = c.answered + ' answered · ' + c.deferred + ' deferred · ' + c.open + ' open';
 }
+function refs() { document.querySelectorAll('a.qref').forEach(a => { const id = a.getAttribute('href').slice(3); a.classList.remove('answered', 'deferred'); const s = status(id); if (s !== 'open') a.classList.add(s); a.title = id + ': ' + s; }); }
+
+/* =========================== plan =========================== */
+function renderPlan() {
+  const box = document.getElementById('phases'), chain = document.getElementById('chain');
+  box.innerHTML = ''; chain.innerHTML = '';
+  PH.forEach((p, n) => {
+    const open = p.waits.filter(id => status(id) !== 'answered');
+    const ready = open.length === 0;
+    const el = document.createElement('div');
+    el.className = 'ph mv-solid' + (p.opt ? ' opt' : ''); el.id = 'ph-' + p.id;
+    el.dataset.say = 'Step ' + p.id + ': ' + p.name + '. It builds: ' + p.builds + ' It comes from ' + p.from + '. ' +
+      (p.dep.length ? 'It depends on ' + p.dep.join(' and ') + '. ' : 'It depends on nothing before it. ') +
+      (p.waits.length ? (ready ? 'Every decision it waits on is answered. ' : 'It waits on ' + open.length + ' open decision' + (open.length > 1 ? 's' : '') + ': ' + open.join(', ') + '. ') : 'It waits on no decision. ') +
+      'Done when: ' + p.done;
+    el.innerHTML = '<h4><span class="pid">' + p.id + '</span>' + esc(p.name) +
+      (p.waits.length ? (ready ? '<span class="mv-badge ok">decisions ready</span>' : '<span class="mv-badge warn">waits on ' + open.length + '</span>') : '<span class="mv-badge ok">no decision needed</span>') + '</h4>' +
+      '<dl><dt>Builds</dt><dd>' + esc(p.builds) + '</dd>' +
+      '<dt>From</dt><dd>' + esc(p.from) + '</dd>' +
+      '<dt>Depends on</dt><dd>' + (p.dep.length ? p.dep.map(d => '<a href="#ph-' + d + '">' + d + '</a>').join(', ') : '—') + '</dd>' +
+      '<dt>Waits on</dt><dd>' + (p.waits.length ? p.waits.map(id => '<a class="qref ' + (status(id) !== 'open' ? status(id) : '') + '" href="#q-' + id + '" title="' + id + ': ' + status(id) + '">' + id + '</a>').join('') : '—') + '</dd>' +
+      '<dt>Done when</dt><dd>' + esc(p.done) + '</dd></dl>';
+    box.appendChild(el);
+    if (n) chain.insertAdjacentHTML('beforeend', '<span>→</span>');
+    chain.insertAdjacentHTML('beforeend', '<a href="#ph-' + p.id + '" class="' + (ready ? 'ready' : '') + '" title="' + esc(p.name) + '">' + p.id + '</a>');
+  });
+}
+
+/* =========================== controls =========================== */
 document.querySelectorAll('.qbar [data-f]').forEach(b => b.onclick = () => {
   filter = b.dataset.f; document.querySelectorAll('.qbar [data-f]').forEach(x => x.classList.toggle('on', x === b)); render(); });
 document.getElementById('takeRec').onclick = () => {
@@ -633,7 +835,184 @@ document.getElementById('impf').onchange = e => {
         state[x.id] = { status: ['open', 'answered', 'deferred'].includes(x.status) ? x.status : 'open', pick: x.pick ? 'ABC'.indexOf(x.pick) : null, note: x.note || '' }; }
       save(); render(); } catch (err) { alert('Not imported: ' + err.message); } e.target.value = ''; };
   r.readAsText(f); };
-render();
+
+/* jump navigation: open every closed <details> on the way to the target */
+function openTo(el) { for (let d = el; d; d = d.parentElement) if (d.tagName === 'DETAILS' && !d.open) d.open = true; }
+function jump(id) { const t = document.getElementById(id); if (!t) return; openTo(t); t.scrollIntoView({ block: 'start' }); }
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="#"]'); if (!a) return;
+  const id = decodeURIComponent(a.getAttribute('href').slice(1)); if (!document.getElementById(id)) return;
+  e.preventDefault(); jump(id); history.replaceState(null, '', '#' + id);
+});
+document.getElementById('openAll').onclick = () => document.querySelectorAll('details').forEach(d => d.open = true);
+document.getElementById('closeAll').onclick = () => document.querySelectorAll('details.part').forEach(d => d.open = false);
+
+/* =========================== read aloud (Web Speech API, local voices) =========================== */
+const Say = (() => {
+  const S = window.speechSynthesis, ok = !!(S && window.SpeechSynthesisUtterance);
+  const HL = !!(window.CSS && CSS.highlights && window.Highlight);
+  const SEL = '[data-say], h1, h2, h3, h4, p, li, .ev > .v, .rec-line, .link';
+  const playB = document.getElementById('pPlay'), now = document.getElementById('sayNow'), voiceSel = document.getElementById('pVoice');
+  const rateIn = document.getElementById('pRate'), rateV = document.getElementById('pRateV');
+  let voices = [], queue = [], qi = 0, si = 0, gen = 0, mode = 'idle', rate = 1, lastEl = null, keep = null, errs = 0, silent = 0, lastErr = '';
+
+  function readable(el) {
+    if (el.closest('[data-nosay]')) return false;
+    const up = el.parentElement && el.parentElement.closest('[data-say]');
+    if (up) return false;
+    if (!el.dataset.say && el.closest('table, svg')) return false;
+    return !!(el.dataset.say || el.textContent.trim());
+  }
+  const all = () => [...document.querySelectorAll(SEL)].filter(readable);
+  const within = root => all().filter(el => root === el || root.contains(el));
+  const from = root => all().filter(el => root === el || root.contains(el) || (root.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
+
+  const ABBR = /(?:\be\.g|\bi\.e|\bvs|\betc|\bNo|\bDr)\.$/i;
+  function split(raw) {                                   // sentences with their offsets in raw
+    const out = []; let start = 0; const re = /[.!?…]+["”’)\]]*(?=\s+["„“(]?[A-ZÁÉÍÓÖŐÚÜŰ0-9])/g; let m;
+    while ((m = re.exec(raw))) { const end = m.index + m[0].length; if (ABBR.test(raw.slice(Math.max(0, end - 6), end))) continue; out.push([start, end]); start = end; }
+    out.push([start, raw.length]);
+    return out.map(([a, b]) => { while (a < b && /\s/.test(raw[a])) a++; return [a, b]; }).filter(([a, b]) => b > a && /\w/.test(raw.slice(a, b)));
+  }
+  function clean(t) {
+    return t.replace(/\s+/g, ' ')
+      .replace(/PB-Q(\d+)/g, 'P B question $1').replace(/\b([RPLIG])(\d+)–\1?(\d+)\b/g, '$1$2 to $1$3').replace(/(\d)–(\d)/g, '$1 to $2')
+      .replace(/\s*→\s*/g, ', then ').replace(/\s*←\s*/g, ', from ').replace(/↔/g, ' and ').replace(/≥/g, ' at least ').replace(/≤/g, ' at most ')
+      .replace(/≠/g, ' is not ').replace(/×/g, ' times ').replace(/±/g, 'plus or minus ').replace(/~/g, 'about ').replace(/·/g, ', ')
+      .replace(/\(\)/g, '').replace(/[`*_|]/g, ' ').replace(/\be\.g\./g, 'for example').replace(/\bi\.e\./g, 'that is')
+      .replace(/%/g, ' percent').replace(/\s+([,.;:])/g, '$1').replace(/\s+/g, ' ').trim();
+  }
+  const HU_W = /(?<!\p{L})(az|és|hogy|nem|egy|ez|van|meg|ami|amivel|erre|mit|mert|csak|már|még|vagy|kell|lesz|nincs|minden|ahol|amikor|gondoltál)(?!\p{L})/giu;
+  const EN_W = /(?<!\p{L})(the|and|of|to|is|in|it|for|with|that|this|are|on|be|not|from|by)(?!\p{L})/giu;
+  function langOf(el, text) {
+    const l = el.closest('[lang]'); if (l && l !== document.documentElement) return /^hu/i.test(l.lang) ? 'hu' : 'en';
+    const hu = (text.match(HU_W) || []).length, en = (text.match(EN_W) || []).length;
+    return hu > en ? 'hu' : 'en';
+  }
+  function prep(b) {
+    const el = b.el, said = el.dataset.say;
+    const raw = said || el.textContent;
+    let pre = '', skip = 0;
+    if (!said && el.matches('.ev > .v')) { const k = el.previousElementSibling; if (k) pre = k.textContent.trim() + '. '; }
+    if (!said && el.matches('.link')) { const t = el.querySelector('.to'); if (t && el.firstChild === t) { skip = t.textContent.length; pre = clean(t.textContent.replace(/^\s*→/, 'Leads to ').replace(/^\s*←/, 'Comes from ')) + '. '; } }
+    b.lang = langOf(el, raw);
+    b.segs = split(raw.slice(skip)).map(([a, z], i) => ({ a: a + skip, z: z + skip, say: (i === 0 ? pre : '') + clean(raw.slice(a + skip, z + skip)), whole: !!said }));
+    b.segs = b.segs.filter(s => s.say);
+  }
+  function rangeFor(el, start, end) {
+    const r = document.createRange(), w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let pos = 0, n, set = false;
+    while ((n = w.nextNode())) {
+      const L = n.nodeValue.length;
+      if (!set && start < pos + L) { r.setStart(n, start - pos); set = true; }
+      if (set && end <= pos + L) { r.setEnd(n, end - pos); return r; }
+      pos += L;
+    }
+    if (!set) r.selectNodeContents(el); else r.setEnd(el, el.childNodes.length);
+    return r;
+  }
+  function mark(b, sg) {
+    if (lastEl && lastEl !== b.el) lastEl.classList.remove('saying');
+    lastEl = b.el; b.el.classList.add('saying'); openTo(b.el);
+    if (HL) {
+      let r; if (sg.whole) { r = document.createRange(); r.selectNodeContents(b.el); } else r = rangeFor(b.el, sg.a, sg.z);
+      CSS.highlights.set('say', new Highlight(r));
+    }
+    const rc = b.el.getBoundingClientRect();
+    if (rc.top < 100 || rc.bottom > innerHeight - 20) b.el.scrollIntoView({ block: 'center' });
+    now.textContent = sg.say;
+  }
+  function unmark() { if (lastEl) lastEl.classList.remove('saying'); lastEl = null; if (HL) CSS.highlights.delete('say'); now.textContent = ''; }
+  function pickVoice(lang) {
+    if (voiceSel.value !== 'auto') return voices.find(v => v.voiceURI === voiceSel.value) || null;
+    const pool = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith(lang));
+    const local = pool.filter(v => v.localService);                 // local voices work offline
+    const order = lang === 'en' ? ['en-gb', 'en-us'] : ['hu-hu'];
+    for (const set of [local, pool]) { for (const code of order) { const v = set.find(x => x.lang.toLowerCase() === code); if (v) return v; } if (set[0]) return set[0]; }
+    if (lang === 'hu') return pickVoice('en');                       // no Hungarian voice installed
+    return null;
+  }
+  function step() {
+    if (mode !== 'playing') return;
+    while (qi < queue.length) { const b = queue[qi]; if (!b.segs) { if (!b.el.isConnected) { qi++; continue; } prep(b); } if (si < b.segs.length) break; qi++; si = 0; }
+    if (qi >= queue.length) { stop(); return; }
+    const b = queue[qi], sg = b.segs[si];
+    mark(b, sg);
+    const u = new SpeechSynthesisUtterance(sg.say); keep = u;
+    u.rate = rate; const v = pickVoice(b.lang);
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = b.lang === 'hu' ? 'hu-HU' : 'en-GB';
+    const my = ++gen; let started = false;
+    u.onend = () => {
+      if (my !== gen) return;
+      if (!started && ++silent >= 2) { stop(); now.textContent = 'No speech came out: this browser has no working voice engine here.'; return; }
+      si++; step(); };
+    u.onerror = e => {
+      if (my !== gen || e.error === 'interrupted' || e.error === 'canceled') return;
+      lastErr = e.error;
+      if (++errs >= 3 || /not-allowed|synthesis-unavailable|audio-busy|audio-hardware/.test(e.error)) {   // the engine refuses: stop, do not race through
+        stop(); now.textContent = e.error === 'not-allowed' ? 'The browser wants a click first: press ▶ again.' : 'Read aloud failed here (' + e.error + ').'; return; }
+      si++; step(); };
+    u.onstart = () => { started = true; if (my === gen) { errs = 0; silent = 0; } };
+    S.speak(u);
+  }
+  function restart() { gen++; S.cancel(); setTimeout(step, 60); }
+  function play(els) {
+    if (!ok || !els.length) return;
+    gen++; S.cancel(); queue = els.map(el => ({ el })); qi = 0; si = 0; errs = 0; silent = 0; mode = 'playing'; ui(); setTimeout(step, 60);
+  }
+  function pause() { if (mode !== 'playing') return; mode = 'paused'; S.pause(); ui(); }
+  function resume() {
+    if (mode !== 'paused') return; mode = 'playing'; ui(); S.resume();
+    setTimeout(() => { if (mode === 'playing' && (!S.speaking || S.paused)) restart(); }, 300);   // some engines lose a paused utterance
+  }
+  function stop() { gen++; mode = 'idle'; if (ok) S.cancel(); unmark(); ui(); }
+  function ui() { playB.textContent = mode === 'playing' ? '❚❚ Pause' : mode === 'paused' ? '▶ Resume' : '▶ Play'; playB.classList.toggle('on', mode !== 'idle'); }
+  function fillVoices() {
+    voices = ok ? S.getVoices() : [];
+    const cur = voiceSel.value;
+    voiceSel.innerHTML = '<option value="auto">Auto voice: HU / EN</option>' +
+      voices.filter(v => /^(hu|en)/i.test(v.lang)).sort((a, b) => a.lang.localeCompare(b.lang))
+        .map(v => '<option value="' + esc(v.voiceURI) + '">' + esc(v.name + ' (' + v.lang + (v.localService ? '' : ', online') + ')') + '</option>').join('') +
+      voices.filter(v => !/^(hu|en)/i.test(v.lang)).map(v => '<option value="' + esc(v.voiceURI) + '">' + esc(v.name + ' (' + v.lang + ')') + '</option>').join('');
+    if ([...voiceSel.options].some(o => o.value === cur)) voiceSel.value = cur;
+    voiceSel.title = voices.some(v => /^hu/i.test(v.lang)) ? 'Auto picks a Hungarian voice for Hungarian text, an English one otherwise.'
+      : 'No Hungarian voice is installed, so Hungarian text is read with an English voice. Windows: Settings → Time & Language → Speech.';
+  }
+  function addButtons() {
+    document.querySelectorAll('details.part > summary, details.sec > summary').forEach(sm => {
+      const sp = document.createElement('span'); sp.className = 'say'; sp.dataset.nosay = '';
+      sp.innerHTML = '<button data-act="this" title="Read this part aloud">▶ Read aloud</button><button data-act="from" title="Read everything from here to the end">⤓ From here</button>';
+      sm.appendChild(sp);
+      sp.addEventListener('click', e => {
+        const b = e.target.closest('button'); if (!b) return; e.preventDefault(); e.stopPropagation();
+        const d = sm.parentElement; if (!d.open) d.open = true;
+        play(b.dataset.act === 'this' ? within(d) : from(d));
+      });
+    });
+  }
+  function init() {
+    if (!ok) { document.getElementById('player').innerHTML = '<span class="mv-label">Read aloud is not available in this browser.</span>'; return; }
+    addButtons(); fillVoices();
+    if ('onvoiceschanged' in S) S.onvoiceschanged = fillVoices;
+    playB.onclick = () => {
+      if (mode === 'playing') return pause();
+      if (mode === 'paused') return resume();
+      const els = all(); const i = els.findIndex(el => el.getBoundingClientRect().bottom > 100 && el.offsetParent !== null);
+      play(els.slice(Math.max(0, i)));
+    };
+    document.getElementById('pStop').onclick = stop;
+    rateIn.oninput = () => { rate = +rateIn.value; rateV.textContent = rate.toFixed(1) + '×'; };
+    rateIn.onchange = () => { if (mode === 'playing') restart(); };
+    voiceSel.onchange = () => { if (mode === 'playing') restart(); };
+    addEventListener('beforeunload', () => S.cancel());
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && mode !== 'idle') stop(); });
+  }
+  function dry(root) { return (root ? within(root) : all()).map(el => { const b = { el }; prep(b); return { lang: b.lang, say: b.segs.map(s => s.say) }; }); }
+  return { init, stop, dry, state: () => ({ mode, qi, si, voices: voices.length, hl: HL, lastErr, queue: queue.length }) };
+})();
+
+render(); renderPlan(); refs(); Say.init();
+if (location.hash) addEventListener('load', () => setTimeout(() => jump(decodeURIComponent(location.hash.slice(1))), 0));
 </script>
 </body>
 </html>

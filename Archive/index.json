@@ -11,7 +11,7 @@
       "vrg": true,
       "group": "VRG core",
       "kind": "study",
-      "summary": "Critical review of the four PromptBuilder research branches: verdict, per-research evidence quality, cross-research map, fit checks, PB-Q1–Q21 with recommendations and a localStorage tracker, build sequence, risks.",
+      "summary": "Five-part review of PromptBuilder Research 1-4: one part per research (what it did, the evidence re-run, how it connects to the others), a connection map with crosswalks, and Part 5, an overall action plan P0-P10 with source, dependencies, the PB-Q decisions each step waits on and a done-when test. PB-Q1-Q21 marks saved in localStorage, export pb-review-decisions v1; read-aloud through the Web Speech API with HU/EN voice choice and sentence highlighting.",
       "purpose": "Lets the Founder decide what to merge and build first, and record answers to PB-Q1–Q21.",
       "context": [
         "Tower PromptBuilder research program, 2026-12-21",
