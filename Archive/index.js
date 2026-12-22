@@ -17,6 +17,7 @@ window.VRG_ARCHIVE = {
    "context": [
     "MindSpace, the workline on the Ötlettér prototype",
     "Original stays the default; Öltöny Hex is opt-in (H)",
+    "Ötlettér: inspirational contributor to MindSpace, left as it is until the Founder picks it up again (2026-12-22)",
     "source: Otletter/mindspace/themes/oltony-hex/specimen.html"
    ],
    "tags": [

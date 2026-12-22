@@ -24,7 +24,8 @@ It extends what was made for MindSpace.
 | **machine** | inspired by Person of Interest | `shared/vrg-ui-kit/tokens/theme-machine.css`, `scanframe`, `hexradar` |
 
 The tech and machine sources are **not on `main`**: read them with `git show claude/themes-machine-mesa:<path>`.
-Matching "tech" to the Technician theme and "machine" to the Gép theme is HexTower's reading, not yet confirmed.
+The Founder confirmed both sources on 2026-12-22, and asked for an overall rework for full modularity: **four complete core design
+systems, each with its own full set of assets, used in tandem**. Session: HexCores.
 Machine borrows a general feel only; nothing is copied from the show.
 
 ## 3. Working rules
@@ -60,5 +61,6 @@ Later: one session per desktop feature once the Founder's list is in, then the A
 
 - **Home.** `Hex/` starts in this repo as one movable folder. The planned `hex-tech` repo is Ötlettér's home
   (`docs/otlettar/HARNESS.md` §9); whether Hex lives there too is not decided.
-- **The tech and machine axes:** are the two sources in §2 the right ones?
-- **MindSpace and Ötlettér:** do they become part of Hex, or stay separate programs that Hex connects to?
+
+Decided 2026-12-22: the tech and machine sources (§2). MindSpace is a main feature of Hex (`MINDSPACE.md`); Ötlettér is left behind
+until the Founder signals.
