@@ -3,9 +3,11 @@
 //   path    the way of the work: ask → idea → decision → open work → dev line → commit; a signal sits with what it warns about
 //   state   trouble, open, moving, parked, done, not known        pillar  the VRG pillar it belongs to
 //   step    how many links away from the focus, and in which direction
+//   ring    the layers from the middle outwards: the core in the middle, what is further from it on both sides (tags.mjs, `outward`)
 import { STATES } from './model.mjs';
 
-export const AXES = ['time', 'path', 'state', 'pillar', 'step'];
+export const AXES = ['time', 'path', 'ring', 'state', 'pillar', 'step'];
+export const layered = kind => kind === 'path' || kind === 'ring';  // one band for each layer
 export const APART = -1;                                            // the slot of what has no place on this axis; it gets a strip of its own
 const PILLARS = 12;
 const FEW = .03, LEAD = .14;                                        // at most this share of the dated items may go to the slot before the axis; the width of that slot and of the one after it
@@ -13,17 +15,18 @@ const SLIVER = 26;                                                  // px
 const MONDAY = 4;                                                   // day 4 after 1970-01-01 was a Monday
 const ROOM = { week: 42, day: 30 };                                 // px a slot must have before a coarser one is split
 
-// items: the ones on screen; ctx: { model, layers (of the tag, in stage order), on (Set of codes shown), focus }
+// items: the ones on screen; ctx: { model, layers (of the tag, in stage order), on (Set of codes shown), focus, rings (outward(…), for 'ring') }
 export function createAxis(kind, items, ctx) {
   return kind === 'time' ? timeAxis(items, ctx) : bandAxis(kind, items, ctx);
 }
 
-function bandAxis(kind, items, { model, layers, on, focus }) {
+function bandAxis(kind, items, { model, layers, on, focus, rings }) {
+  const order = kind === 'ring' && rings ? rings : layers.map(l => ({ code: l.code, ring: 0, middle: true })), ringAt = new Map(order.map(r => [r.code, { ring: r.ring, middle: r.middle }]));
   let ids, idOf;
-  if (kind === 'path') {
+  if (layered(kind)) {
     // a signal rides on its target when that layer is on; a target may be a decision that itself has no date, that changes nothing here
     idOf = n => (n.on >= 0 && on.has(model.items[n.on].layer) ? model.items[n.on].layer : n.layer);
-    ids = layers.map(l => l.code).filter(c => on.has(c));
+    ids = order.map(r => r.code).filter(c => on.has(c));
   } else if (kind === 'state') { idOf = n => n.is; ids = STATES; }
   else if (kind === 'step') {
     idOf = n => { const s = focus && focus.step.get(n.i); return s === undefined || s === null ? 'far' : String(s); };
@@ -36,11 +39,11 @@ function bandAxis(kind, items, { model, layers, on, focus }) {
     ids = [...top, ...(count.size > PILLARS ? ['+'] : []), ''];
   }
   const n = new Map(ids.map(i => [i, 0]));
-  for (const x of items) { const i = idOf(x); if (n.has(i) && (kind !== 'path' || i === x.layer)) n.set(i, n.get(i) + 1); }   // a signal is not one of the asks it sits on
-  if (kind !== 'path') ids = ids.filter(i => n.get(i) > 0);         // an empty stage of the path says something, an empty state does not
+  for (const x of items) { const i = idOf(x); if (n.has(i) && (!layered(kind) || i === x.layer)) n.set(i, n.get(i) + 1); }   // a signal is not one of the asks it sits on
+  if (!layered(kind)) ids = ids.filter(i => n.get(i) > 0);         // an empty stage of the path says something, an empty state does not
   const weight = ids.map(i => 1 + Math.min(2, Math.sqrt(n.get(i)) / 25)), sum = weight.reduce((a, b) => a + b, 0);
   let at = 0;
-  const bands = ids.map((id, k) => { const lo = at / sum; at += weight[k]; return { id, lo, hi: at / sum, n: n.get(id) }; });
+  const bands = ids.map((id, k) => { const lo = at / sum; at += weight[k]; return { id, lo, hi: at / sum, n: n.get(id), ...(kind === 'ring' ? ringAt.get(id) : {}) }; });
   const index = new Map(ids.map((i, k) => [i, k]));
   return { kind, apart: 0, slots: () => bands, slotOf: x => index.get(idOf(x)) ?? APART };
 }

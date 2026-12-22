@@ -1,6 +1,16 @@
 // model.mjs: the items and links as the view uses them: what state they are in, which way the work flows, and what lies near a focus.
 // Pure: no DOM. The way of walking up and down a lineage comes from Otletter/mindspace/gizmos/sik.js (`lineage`), here for many layers.
 
+// The words the outer layers use (Hex/stack/lib). What only describes a thing (a version, a licence, a number of files) is no state.
+const OUTER = {
+  F: { 'in use': 'done', built: 'done', 'in development': 'moving', planned: 'open' },
+  N: { live: 'done', beta: 'moving', dev: 'moving', planned: 'open', retire: 'parked' },
+  P: { pass: 'done', fail: 'trouble', stale: 'open', unrun: 'open', 'no runner': 'open', skipped: 'parked' },
+  V: { current: 'done', drift: 'open', behind: 'open', missing: 'open' },
+  G: { reviewed: 'done', unreviewed: 'open', candidate: 'open', confirmed: 'trouble', dismissed: 'done' },
+  K: { reviewed: 'done', draft: 'moving', started: 'moving', planned: 'open' },
+  O: { unknown: 'open' }, W: { vacant: 'open' }, D: { unknown: 'open' },
+};
 // The source's own words for a state → one of six. An unknown word is 'none', never a guess.
 export const STATES = ['trouble', 'open', 'moving', 'parked', 'done', 'none'];
 export function stateOf(n) {
@@ -12,24 +22,32 @@ export function stateOf(n) {
   if (l === 'L') return { active: 'moving', recurring: 'moving', waiting: 'open', parked: 'parked', ended: 'done', absorbed: 'done', overruled: 'done' }[s] || 'none';
   if (l === 'R') return 'done';
   if (l === 'J') return s === 'red' ? 'trouble' : s === 'amber' ? 'open' : 'none';
-  return 'none';
+  const of = OUTER[l];                                              // the layers around the core
+  return of && Object.hasOwn(of, s) ? of[s] : l === 'M' && /^(folyamatban|fut|running|aktív|aktiv)/i.test(s) ? 'moving' : l === 'M' && /^(befejez|kész|lezár)/i.test(s) ? 'done' : 'none';
 }
 
 // Links inside one layer that lead forward, from what came first to what came of it. Across layers the stage decides (tags.json).
-const FORWARD = new Set(['dev', 'fork', 'merge', 'trig', 'feed', 'meth', 'look', 'next', 'feeds', 'absorbed-by', 'overruled-by']);
-const HOLDS = { holds: 'a', contains: 'a', 'on-line': 'b' };         // which end is the container
+const FORWARD = new Set(['dev', 'fork', 'merge', 'trig', 'feed', 'meth', 'look', 'next', 'feeds', 'absorbed-by', 'overruled-by', 'grows']);
+const BACK = new Set(['built-from', 'flashed']);                    // written from the later thing to the earlier one
+const HOLDS = { holds: 'a', contains: 'a', 'on-line': 'b', part: 'b', 'on-day': 'b', pillar: 'b', 'on-axis': 'b', gravitates: 'b' };   // which end is the container
+// Neither end came of the other: the same thing seen twice, a door and what is behind it, a check and what runs it.
+const LEVEL = new Set(['same', 'ran', 'runs', 'opens', 'launches', 'launch']);
+// Layers that stand beside the work's path and are no step on it: agents' notes, documents, the handbook, what comes from outside, people,
+// pillars, the look. A link to them says "connected"; only an ask that led to one says more.
+const ASIDE = new Set('AGKOWEV');
 const GIT = new Set(['parent', 'merged-in']);                       // the history of branches: 1260 links that say little about the work
 export const plain = rel => rel.replace(/\?$/, '');
 
 export function createModel(batch, layers) {
   const stage = new Map(layers.map(l => [l.code, l.stage])), items = batch.items.map((n, i) => ({
-    i, id: n.id, layer: n.id[0], kind: n.kind, title: n.title, state: n.state, is: stateOf(n), day: n.day ? dayNo(n.day) : null, via: n.via, pillars: n.pillars, on: -1,
+    i, id: n.id, layer: n.id[0], kind: n.kind, title: n.title, state: n.state, is: stateOf(n), day: n.day ? dayNo(n.day) : null, via: n.via, pillars: n.id[0] === 'E' && !n.pillars.length ? [n.id.slice(2)] : n.pillars, on: -1,
   }));
   const near = items.map(() => []), at = new Map(items.map(n => [n.id, n.i])), links = [];
   for (const [a, b, rel] of batch.links) {
     const r = plain(rel), A = items[a], B = items[b], warns = r === 'warns';
     if (warns) A.on = A.on < 0 ? b : A.on;                          // a signal sits on the first thing it warns about
-    const d = warns || GIT.has(r) || r in HOLDS ? 0 : A.layer === B.layer ? (FORWARD.has(r) ? 1 : 0) : Math.sign(stage.get(B.layer) - stage.get(A.layer));
+    const d = warns || GIT.has(r) || r in HOLDS || LEVEL.has(r) ? 0 : A.layer === B.layer ? (FORWARD.has(r) ? 1 : BACK.has(r) ? -1 : 0)
+      : ASIDE.has(A.layer) || ASIDE.has(B.layer) ? (r === 'led-to' ? 1 : 0) : Math.sign(stage.get(B.layer) - stage.get(A.layer));
     const l = { a, b, rel, dir: d, git: GIT.has(r), holds: HOLDS[r] || '', warns };
     links.push(l);
     near[a].push(l); near[b].push(l);

@@ -2,15 +2,33 @@
   "format": "hex-mindspace-tags",
   "version": 1,
   "layers": [
-    { "code": "S", "tags": ["core"], "shape": "circle", "stage": 0 },
-    { "code": "I", "tags": ["core"], "shape": "star", "stage": 1 },
-    { "code": "Q", "tags": ["core"], "shape": "diamond", "stage": 2 },
-    { "code": "T", "tags": ["core"], "shape": "square", "stage": 3 },
-    { "code": "L", "tags": ["core"], "shape": "hexagon", "stage": 4 },
-    { "code": "R", "tags": ["core"], "shape": "bar", "stage": 5 },
-    { "code": "J", "tags": ["core"], "shape": "triangle", "stage": 6 }
+    { "code": "S", "tags": ["core", "all"], "shape": "circle", "stage": 0 },
+    { "code": "I", "tags": ["core", "all"], "shape": "star", "stage": 10 },
+    { "code": "Q", "tags": ["core", "known", "all"], "shape": "diamond", "stage": 20 },
+    { "code": "T", "tags": ["core", "all"], "shape": "square", "stage": 30 },
+    { "code": "L", "tags": ["core", "work", "all"], "shape": "hexagon", "stage": 40 },
+    { "code": "R", "tags": ["core", "work", "all"], "shape": "bar", "stage": 50 },
+    { "code": "J", "tags": ["core", "work", "made", "all"], "shape": "triangle", "stage": 95 },
+    { "code": "U", "tags": ["work", "all"], "shape": "chevron", "stage": 45 },
+    { "code": "P", "tags": ["work", "made", "all"], "shape": "tick", "stage": 65 },
+    { "code": "A", "tags": ["work", "all"], "shape": "hourglass", "stage": 84 },
+    { "code": "G", "tags": ["known", "all"], "shape": "page", "stage": 85 },
+    { "code": "K", "tags": ["known", "all"], "shape": "book", "stage": 86 },
+    { "code": "O", "tags": ["known", "all"], "shape": "cross", "stage": 87 },
+    { "code": "W", "tags": ["known", "all"], "shape": "pawn", "stage": 88 },
+    { "code": "E", "tags": ["known", "all"], "shape": "column", "stage": 89 },
+    { "code": "C", "tags": ["made", "all"], "shape": "steps", "stage": 60 },
+    { "code": "V", "tags": ["made", "all"], "shape": "lens", "stage": 62 },
+    { "code": "D", "tags": ["made", "all"], "shape": "plug", "stage": 66 },
+    { "code": "N", "tags": ["made", "all"], "shape": "arrow", "stage": 70 },
+    { "code": "F", "tags": ["made", "all"], "shape": "flag", "stage": 75 },
+    { "code": "M", "tags": ["made", "all"], "shape": "house", "stage": 80 }
   ],
   "tags": [
-    { "id": "core", "ring": 0, "view": { "x": "time", "y": "path", "links": "flows" } }
+    { "id": "core", "ring": 0, "view": { "x": "time", "y": "path", "links": "flows" } },
+    { "id": "work", "ring": 1, "view": { "x": "time", "y": "path", "links": "flows" } },
+    { "id": "known", "ring": 2, "view": { "x": "path", "y": "pillar", "links": "flows" } },
+    { "id": "made", "ring": 3, "view": { "x": "state", "y": "path", "links": "flows" } },
+    { "id": "all", "ring": 9, "view": { "x": "time", "y": "ring", "links": "flows" } }
   ]
 }

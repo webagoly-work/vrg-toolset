@@ -1,6 +1,6 @@
 // read.mjs: the Hex Stack's graph (stack.json, written by Hex/stack/build.js, schema 2) cut down to what a view needs. Pure: text in, plain data out.
-// Three layers (open work, decisions, signals) have no dates in the source. Such an item borrows one from an item it is linked to; the
-// borrowed date always travels with `via`, so a page can never take it for a real one. What finds none stays undated.
+// Open work, decisions, signals and most of the outer layers have no dates in the source. Such an item borrows one from an item it is linked
+// to; the borrowed date always travels with `via`, so a page can never take it for a real one. What finds none stays undated.
 import { isPlain, jsonSize } from '../../core/check.mjs';
 
 export const SCHEMA = 2;
@@ -18,6 +18,11 @@ const BORROW = {
   L: [{ rels: ['on-line'], pick: 'last' }],
 };
 const ANY = { rels: null, pick: 'first' };                          // the last resort: any dated item it is linked to
+// The layers around the core. Where one of them has dates of its own they say when it last changed (Hex/stack/lib), so a borrowed one is the
+// last trace too: of a commit, a run or a dev line, else of anything, else of its own layer (a part from the page that wears it). A guess, a
+// warning and a pillar are no traces. People and pillars are of no day at all.
+const NEAR = 'FNVDPCMAGKO', NO_TRACE = ['warns', 'pillar', 'alike', 'part'];
+const TRACES = [{ rels: null, not: NO_TRACE, from: 'RUL', pick: 'last' }, { rels: null, not: NO_TRACE, pick: 'last' }, { rels: null, not: ['warns', 'pillar', 'alike'], own: true, pick: 'last', deep: true }];
 
 // → { ok: true, graph } or { ok: false, why: 'broken' | 'schema' }
 export function parseStack(source) {
@@ -55,7 +60,7 @@ function borrow({ nodes, around }) {
     let best = null;
     for (const { id, rel } of around.get(n.id)) {
       const o = nodes.get(id);
-      if (!o.day || (!rule.deep && !own.has(id)) || (rule.rels && !rule.rels.includes(rel)) || (rule.from && !rule.from.includes(o.layer))) continue;
+      if (!o.day || (!rule.deep && !own.has(id)) || (rule.rels && !rule.rels.includes(rel)) || (rule.from && !rule.from.includes(o.layer)) || (rule.not && rule.not.includes(rel)) || (rule.own && o.layer !== n.layer)) continue;
       const better = !best || (rule.pick === 'first' ? o.day < best.day : o.day > best.day) || (o.day === best.day && o.id < best.id);
       if (better) best = { day: o.day, id, rel, steps: steps(o) + 1 };
     }
@@ -71,6 +76,12 @@ function borrow({ nodes, around }) {
       for (const r of rules) { const b = from(n, r); if (b) { found.push([n, b]); break; } }
     }
     for (const [n, b] of found) give(n, b);                         // after the pass, so the order of the file does not matter
+  }
+  // the outer layers come last: none of the dates above leans on theirs
+  for (const r of TRACES) {
+    const found = [];
+    for (const n of nodes.values()) if (!n.day && NEAR.includes(n.layer)) { const b = from(n, r); if (b) found.push([n, b]); }
+    for (const [n, b] of found) give(n, b);
   }
 }
 

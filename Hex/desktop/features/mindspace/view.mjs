@@ -25,7 +25,7 @@ export function readView(d, { tags }) {
   if (x === y) ({ x, y } = tag.view);
   const c = o.cam && typeof o.cam === 'object' ? o.cam : {};
   return {
-    tag: tag.id, off: Array.isArray(o.off) ? o.off.filter(l => typeof l === 'string' && /^[A-Z]$/.test(l)) : [], x, y, focus, only: o.only === true,
+    tag: tag.id, off: Array.isArray(o.off) ? o.off.filter(l => typeof l === 'string' && /^[A-Z]$/.test(l)) : [], x, y, flip: o.flip === true, focus, only: o.only === true,
     links: LINKS.includes(o.links) ? o.links : tag.view.links, cam: { k: num(c.k, 1, 60, 1), x: num(c.x, 0, 1, 0), y: num(c.y, 0, 1, 0) },
     left: num(o.left, 100, 900, 240), right: num(o.right, 100, 900, 300), dividers: o.dividers !== false,
   };
