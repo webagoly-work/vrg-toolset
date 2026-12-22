@@ -52,6 +52,20 @@ export function mindspaceFaults(o) {
       ok('a broken file in another folder, then the good one again: the picture is back', await soon('the picture', drawnNow).catch(() => false), await text('#setup'));
       ok('and an item can be chosen again', await drawnNow() && await chooseItem().then(() => true, () => false));
     },
+    // a focus far from the data: every frame took seconds, and the date was saved
+    async F2(ok) {
+      const slowest = () => within(`(() => { let most = 0; for (let i = 0; i < 3; i++) { const t = performance.now(); mindspace.draw(); most = Math.max(most, performance.now() - t); } return Math.round(most); })()`);
+      await open(); await drawn(); await set('#focus-kind', 'day');
+      for (const day of ['1900-01-01', '9999-12-31']) {
+        await set('#focus-day', day); await wait(100); const ms = await slowest(), kept = (await state()).view.focus?.day ?? '';
+        ok(`${day} as the focus: a frame stays fast`, ms < 100, ms + ' ms');
+        ok(`${day} is held at the edge of the data, and the field and a line say so`, /^202[67]-/.test(kept) && kept === await within(`document.querySelector('#focus-day').value`) && /adatokon kívül/.test(await text('#note')), [kept, await text('#note')]);
+      }
+      await wait(600); ok('the far date is not saved', /^202[67]-/.test(h.saved().focus.day), h.saved().focus);
+      await open(small(), { focus: { kind: 'day', day: '0002-11-20' } }); await drawn();
+      ok('a far date saved earlier does not slow the next start', await slowest() < 100 && (await state()).view.focus.day > '2026', (await state()).view.focus);
+      await set('#focus-day', '2026-11-20'); ok('a date inside the data stays as it is', (await state()).view.focus.day === '2026-11-20' , (await state()).view.focus);
+    },
   };
 
   return {
