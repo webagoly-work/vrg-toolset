@@ -151,6 +151,15 @@ export function mindspaceFaults(o) {
       ok('the search for an item stays, with its hits', await value('#focus-item') === 'vonal' && await has('.few button'), await value('#focus-item'));
       await clickIn('.few button'); ok('and a hit can be chosen', (await state()).view.focus?.kind === 'item' && await value('#focus-item') === '', [(await state()).view.focus, await value('#focus-item')]);
     },
+    // a saved setup that cannot be read was replaced by the default without a word
+    async L3(ok) {
+      await open(small(), '{"format": "hex-docum'); await drawn(); let said = await text('#note');
+      ok('a broken setup: a line says so, and where its copy will be', /nem olvasható/.test(said) && /view\.json\.broken-/.test(said), said);
+      await clickIn('[data-layer="R"]'); await soon('the save', () => h.saved().off.join() === 'R'); const kept = fs.readdirSync(path.dirname(view)).filter(f => f.startsWith('view.json.broken-'));
+      ok('and the copy is there after the first change', kept.length === 1 && fs.readFileSync(path.join(path.dirname(view), kept[0]), 'utf8') === '{"format": "hex-docum', kept);
+      await open(small(), '{"format": "somebody-elses", "version": 1}'); await drawn(); said = await text('#note'); ok('a file of another program: a line says so', /más program/.test(said), said);
+      await open(); await drawn(); ok('no setup yet, no line', await text('#note') === '', await text('#note'));
+    },
   };
 
   return {
