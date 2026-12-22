@@ -38,6 +38,13 @@ The Founder named these letters from memory and asked for a check. They fit: tog
 an idea through decisions and open work to dev lines and commits, with signals on top. U (runs) is the nearest one left out; it is
 fully dated and densely linked, and is looked at first in round 2.
 
+## Its data: the Hex Stack
+
+Decided by the Founder on 2026-12-22: MindSpace reads the **Hex Stack** (`Hex/stack/`), an independent creation rebuilt from the
+sources. The VRG Stack stays as it is and is not read. Built anew with `node Hex/stack/build.js`; the graph is at
+`%APPDATA%\HexFields\stack\out\stack.json`. The table above counts the old one. In the new one asks, runs, commits and code reach the
+day of the build, and ideas 2026-12-19. Dev lines are kept by hand and end on 2026-11-04 (`kept` in the file says so).
+
 ## Ötlettér
 
 Left behind for now, as an inspirational contributor to MindSpace. It is picked up again when the Founder signals. Nothing in
