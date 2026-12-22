@@ -7,6 +7,7 @@ import { is, isPlain } from './check.mjs';
 export const NAV = { min: 120, max: 420, start: 200 };
 export const RATIO = { min: 0.1, max: 0.9 };
 export const MAX_PANES = 12;
+export const MIN_PANE = { w: 140, h: 96 };                          // three buttons and the start of a name; the head and a few lines
 
 const PANE_ID = /^p[1-9]\d{0,5}$/, SPLIT_ID = /^s[1-9]\d{0,5}$/;
 export const emptyLayout = () => ({
@@ -75,19 +76,36 @@ export function openTarget(l, feature) {
 }
 export const open = (l, feature) => { const id = openTarget(l, feature); return setActive(setFeature(l, id, feature), id); };
 
+// The smallest room a node needs, with every pane in it at least `min`.
+function least(n, gap, min) {
+  if (n.type === 'pane') return min;
+  const a = least(n.a, gap, min), b = least(n.b, gap, min);
+  return n.dir === 'row' ? { w: a.w + gap + b.w, h: Math.max(a.h, b.h) } : { w: Math.max(a.w, b.w), h: a.h + gap + b.h };
+}
+
 // Pixel rectangles for a work area of w × h, with `gap` pixels for each divider. The page places its panes from this list and
-// never moves a pane in the DOM, because moving an iframe reloads it.
-export function place(l, w, h, gap) {
+// never moves a pane in the DOM, because moving an iframe reloads it. No pane gets smaller than `min`, whatever the ratio says; the ratio
+// itself stays, so more room gives the old picture back. When there is not even room for that, the panes share what there is.
+// A divider stands `at` pixels from the start of its node and can go from `min` to `max`.
+export function place(l, w, h, gap, min = { w: 0, h: 0 }) {
   const out = { panes: [], dividers: [] };
   const go = (n, x, y, w0, h0) => {
     if (n.type === 'pane') { out.panes.push({ id: n.id, x, y, w: w0, h: h0 }); return; }
-    const row = n.dir === 'row', room = Math.max(0, (row ? w0 : h0) - gap), first = Math.round(room * n.ratio);
-    out.dividers.push(row
-      ? { id: n.id, dir: 'row', ratio: n.ratio, x: x + first, y, w: gap, h: h0, from: x, room }
-      : { id: n.id, dir: 'col', ratio: n.ratio, x, y: y + first, w: w0, h: gap, from: y, room });
+    const row = n.dir === 'row', room = Math.max(0, (row ? w0 : h0) - gap), side = row ? 'w' : 'h';
+    const a = least(n.a, gap, min)[side], b = least(n.b, gap, min)[side];
+    const low = Math.max(a, Math.round(room * RATIO.min)), high = Math.min(room - b, Math.round(room * RATIO.max)), fits = low <= high;
+    const first = fits ? Math.min(high, Math.max(low, Math.round(room * n.ratio))) : a + b <= room ? Math.min(room - b, low) : Math.round(room * a / (a + b));
+    const line = { id: n.id, dir: n.dir, ratio: n.ratio, room, at: first, min: fits ? low : first, max: fits ? high : first };
+    out.dividers.push(row ? { ...line, x: x + first, y, w: gap, h: h0, from: x } : { ...line, x, y: y + first, w: w0, h: gap, from: y });
     if (row) { go(n.a, x, y, first, h0); go(n.b, x + first + gap, y, room - first, h0); }
     else { go(n.a, x, y, w0, first); go(n.b, x, y + first + gap, w0, room - first); }
   };
   go(l.root, 0, 0, w, h);
   return out;
+}
+
+// Is the pane large enough on the screen to be cut in two?
+export function canSplit(l, paneId, dir, w, h, gap, min) {
+  const p = place(l, w, h, gap, min).panes.find(r => r.id === paneId);
+  return !!p && (dir === 'row' ? p.w >= 2 * min.w + gap : p.h >= 2 * min.h + gap);
 }

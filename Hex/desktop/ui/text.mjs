@@ -3,14 +3,14 @@ export const T = {
   find: 'Keresés és parancsok', nav: 'Funkciólista', dividers: 'Elválasztók', settings: 'Beállítások', close: 'Bezárás',
   win: { minimize: 'Kis méret', maximize: 'Teljes méret', restore: 'Előző méret', close: 'Bezárás' },
   splitRight: 'Új panel jobbra', splitDown: 'Új panel lefelé', closePane: 'Panel bezárása', pane: 'Panel',
-  emptyPane: 'Üres panel', pick: 'Válassz egy funkciót', none: 'Még nincs egy funkció sem.', gone: f => `A(z) „${f}” funkció most nem érhető el.`,
+  emptyPane: 'Üres panel', noRoom: 'Ehhez itt nincs elég hely: a panel két fele túl kicsi lenne.', pick: 'Válassz egy funkciót', none: 'Még nincs egy funkció sem.', gone: f => `A(z) „${f}” funkció most nem érhető el.`,
   groups: { open: 'Megnyitás', shell: 'HEX' }, noHit: 'Nincs találat',
   toggleNav: 'Funkciólista ki / be', toggleDividers: 'Elválasztók ki / be',
   phone: {
     word: 'Telefon', title: 'Telefonnézet', toggle: 'Telefonnézet ki / be', device: 'Készülék', turn: 'Elforgatás', close: 'Telefonnézet bezárása', home: 'Funkciók',
     mirror: 'Tükrözés', mirrorLong: 'Tükrözés ki / be: a telefon az aktív panelt követi', never: f => `A(z) „${f}” funkciónak nincs telefonos változata.`,
   },
-  look: 'Megjelenés', startMix: 'Alapkeverék', axes: { west: 'West', hex: 'Hex', tech: 'Tech', machine: 'Machine', detail: 'Részlet', motion: 'Mozgás' },
+  look: 'Megjelenés', startMix: 'Alapkeverék', together: 'A négy együtt mindig 100%: ha az egyiket mozgatod, a többi vele változik.', axes: { west: 'West', hex: 'Hex', tech: 'Tech', machine: 'Machine', detail: 'Részlet', motion: 'Mozgás' },
   scales: {
     now: 'Most: ', next: (at, what) => `${at}: ${what}.`, top: 'Ez a teteje.', none: { detail: 'Csak a lényeg', motion: 'Minden áll' },
     calm: 'A Windows mozgáscsökkentést kér, ezért minden áll.',

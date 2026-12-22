@@ -30,7 +30,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 /* the row that is on wears the core's mark over it, whatever the feature made it look like */
 :where([aria-current="true"], [role="option"][aria-selected="true"]) { position: relative; }
 :where([aria-current="true"], [role="option"][aria-selected="true"])::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--hx-row-mark); }
-:focus-visible { outline: max(var(--hx-focus-w), 1.5px) solid var(--hx-live); outline-offset: -2px; }
+:focus-visible { outline: max(var(--hx-focus-w), 2px) solid var(--hx-live); outline-offset: -2px; }
 /* on a phone, or in the shell's phone view: larger text, and controls a finger can hit */
 html[data-hex-device="phone"] body { font-size: 16px; }
 html[data-hex-device="phone"] :is(button, input:not([type="checkbox"], [type="radio"]), select) { min-height: 48px; font-size: 17px; }

@@ -32,7 +32,8 @@ export function createSettings({ app, call, notice, toggleDividers, onMix }) {
     const show = () => rows.forEach(({ a, slider, out, note }) => { slider.value = valueOf(a); out.textContent = percent(valueOf(a)); if (note) note.textContent = stepNote(a); });
     show();
     const back = el('button', { type: 'button', class: 'text', 'data-key': 'start mix', onclick: () => { onMix({ ...START }, true); show(); } }, T.startMix);
-    return part(T.look, ...rows.flatMap(r => (r.note ? [r.row, r.note] : [r.row])), back);
+    const weights = rows.filter(r => !r.note), scales = rows.filter(r => r.note);
+    return part(T.look, ...weights.map(r => r.row), el('p', { class: 'step' }, T.together), ...scales.flatMap(r => [r.row, r.note]), back);
   }
 
   function connectors() {

@@ -116,13 +116,13 @@ export function lookPhases({ ok, js, win, inFrame, noteReady, choose, key, shot,
     // four panes side by side, then the smallest window HEX allows
     const wear = async a => { await openSettings(); await js(a ? `move('${a}', 1); letGo('${a}')` : `[...document.querySelectorAll('#settings button')].find(b => b.textContent === 'Alapkeverék').click()`); await key('Escape'); await wait(150); };
     const panes = () => js(`[...document.querySelectorAll('.pane')].map(p => { const r = p.getBoundingClientRect(), b = [...p.querySelectorAll('.acts button')].map(x => x.getBoundingClientRect()), l = p.querySelector('.label'), c = getComputedStyle(l);
-      return { w: Math.round(r.width), whole: b.every(q => q.left >= r.left - .5 && q.right <= r.right + .5), cut: l.scrollWidth > l.clientWidth, dots: c.textOverflow === 'ellipsis' && c.display !== 'flex' && c.overflowX === 'hidden' }; })`);
+      return { w: Math.round(r.width), whole: b.every(q => q.left >= r.left - .5 && q.right <= r.right + .5), aside: p.querySelector('.empty') ? p.querySelector('.empty').scrollWidth > p.querySelector('.empty').clientWidth : false, cut: l.scrollWidth > l.clientWidth, dots: c.textOverflow === 'ellipsis' && c.display !== 'flex' && c.overflowX === 'hidden' }; })`);
     const splitAt = i => js(`document.querySelectorAll('.pane')[${i}].querySelector('.acts button').click()`).then(() => wait(250));
     await wear('');
     for (let i = 0; i < 3; i++) await splitAt((await panes()).reduce((m, p, k, all) => (p.w > all[m].w ? k : m), 0));
     const four = await panes(); ok('there is room for four side by side', four.length === 4 && four.every(p => p.w >= 140 && p.whole), four);
     win.setBounds({ width: 720, height: 480 }); await wait(400);
-    for (const a of ['', 'west']) { await wear(a); const p = await panes(); ok('the smallest window: every pane keeps its buttons, and a cut name ends in dots' + (a && ', in ' + a), p.length === 4 && p.every(x => x.whole && x.dots) && p.some(x => x.cut), p); await shot('l4-small' + (a && '-' + a)); }
+    for (const a of ['', 'west']) { await wear(a); const p = await panes(); ok('the smallest window: every pane keeps its buttons, and a cut name ends in dots' + (a && ', in ' + a), p.length === 4 && p.every(x => x.whole && x.dots && !x.aside) && p.some(x => x.cut), p); await shot('l4-small' + (a && '-' + a)); }
     await splitAt(0); const more = await panes();
     ok('a pane too small to share is not split, and the window says so', more.length === 4 && /hely/.test(await js(`document.querySelector('#notice').textContent`)), [more, await js(`document.querySelector('#notice').textContent`)]);
     for (let i = 0; i < 2; i++) { await js(`document.querySelector('.pane .acts button:last-child').click()`); await wait(250); }

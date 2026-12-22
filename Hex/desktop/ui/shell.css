@@ -7,7 +7,7 @@ body { display: flex; flex-direction: column; overflow: hidden; background-color
 body[hidden] { display: none; }
 button, input { font: inherit; color: inherit; }
 button { background: none; border: 0; padding: 0; cursor: default; }
-:focus-visible { outline: max(var(--hx-focus-w), 1.5px) solid var(--hx-live); outline-offset: -2px; }
+:focus-visible { outline: max(var(--hx-focus-w), 2px) solid var(--hx-live); outline-offset: -2px; }
 h2, h3, p, ul { margin: 0; padding: 0; }
 .mark, .tools button, .head, .settings h3, .text { font: var(--hx-label-weight) var(--hx-label-size)/1.2 var(--hx-font-label); letter-spacing: var(--hx-label-track); text-transform: uppercase; }
 dialog h2 { font: var(--hx-head-weight) var(--hx-head-size)/1.2 var(--hx-font-label); letter-spacing: var(--hx-title-track); text-transform: uppercase; }
@@ -85,12 +85,13 @@ nav button.open::after, .palette li[aria-selected="true"]::after { background: v
 .locked .pane { border-radius: 0; }
 .head { position: relative; flex: none; display: flex; align-items: stretch; height: calc(var(--hx-control) + 2px); color: var(--hx-dim); background: var(--hx-panel-head); border-bottom: 1px solid var(--hx-hair); }
 .pane.active .head { color: var(--hx-ink); }
-.head .label { padding: 0 calc(var(--hx-pad) + 2px); display: flex; align-items: center; min-width: 0; overflow: hidden; white-space: nowrap; }
+/* the smallest pane (core/layout.mjs) holds its three buttons and the start of its name */
+.head .label { padding: 0 min(calc(var(--hx-pad) + 2px), 7%); align-content: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pane.active .head .label { color: var(--hx-tab-ink-on); background: var(--hx-tab-on); }
 /* detail: the core's ruling, only when detail is high */
 .pane .head::before { content: ""; position: absolute; left: 0; right: 170px; bottom: 0; height: 4px; pointer-events: none; background: var(--hx-panel-ticks); }
 /* the trace rises from the head's rule to the buttons; only a mix with enough hex in it has one */
-.pane .head::after { content: ""; order: 1; flex: 0 1 64px; min-width: 0; height: 12px; margin-left: auto; align-self: flex-end; background: var(--hx-trace); transform: scaleY(-1);
+.pane .head::after { content: ""; order: 1; flex: 0 1000 64px; min-width: 0; height: 12px; margin-left: auto; align-self: flex-end; background: var(--hx-trace); transform: scaleY(-1);
   mask: right top / 64px 12px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='12'%3E%3Cpath d='M0 .5H40L45 9H58' fill='none' stroke='%23000'/%3E%3Ccircle cx='60' cy='9' r='2'/%3E%3C/svg%3E"); }
 .head .acts { order: 2; flex: none; display: flex; }
 #phone .acts { margin-left: auto; }
@@ -99,9 +100,11 @@ nav button.open::after, .palette li[aria-selected="true"]::after { background: v
 .pane iframe { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--hx-bg); }
 
 .empty { flex: 1; min-height: 0; background-image: var(--hx-ground); background-size: var(--hx-ground-size); overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; padding: 16px; color: var(--hx-dim); text-align: center; }
-.empty::before { content: ""; flex: 0 1 120px; min-height: 0; width: 160px; background: var(--hx-edge); mask: var(--hx-empty) center / contain no-repeat; }
+.empty::before { content: ""; flex: 0 1 120px; min-height: 0; width: 160px; max-width: 100%; background: var(--hx-edge); mask: var(--hx-empty) center / contain no-repeat; }
 .empty > * { flex: none; }
-.empty .picks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.empty .picks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 100%; }
+.empty .picks button { max-width: 100%; padding: 0 min(var(--hx-btn-pad), 9%); }
+.empty .picks button span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .empty button, .text { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: var(--hx-control); padding: 0 var(--hx-btn-pad); color: var(--hx-ink);
   border: 1px solid var(--hx-btn-line); border-radius: var(--hx-btn-corners); corner-shape: var(--hx-btn-corner); background: var(--hx-btn-fill); transition: border-color var(--hx-dur) var(--hx-ease); }
 .empty button { font: var(--hx-label-weight) var(--hx-text-size)/1 var(--hx-font-label); min-height: calc(var(--hx-control) + 6px); }

@@ -234,6 +234,8 @@ and `is-focus` show a state without the pointer.
 - **Cut corners** are `border-radius` with `corner-shape: bevel`, so a border, a focus ring and a clipped picture follow the cut.
 - **A dressing is a whole CSS value**, such as `background: var(--hx-btn-fill)`. A page never asks which core is in use.
 - A status always has its own mark as well as a colour.
+- A focus ring is never thinner than 2 px, whatever the core's focus line is: `max(var(--hx-focus-w), 2px)`.
+- A shadow that is off is `0 0 transparent`, not `none`: it stands in a list of shadows, where `none` would undo the whole list.
 - Put `<i class="hx-lock"></i>` last in a box that can be selected; the brackets draw themselves there.
 - `HexMix.say({ state, what, reason, time }, result.voice)` builds a message in the mix's voice. Pass the state (§7).
 - `.hx-more` is second-level text, `.hx-extra` third-level; a feature with `/_hex/base.css` has both classes too.
@@ -290,7 +292,8 @@ gets the numbers in `result.specks` and names no core; a core only picks one of 
 - They keep to a band outside an outline (4 px on a selection, 20 px for the swarm) and do not enter the box. The swarm is drawn
   behind the page. Text straight on the ground, close to a panel, can have a speck behind it; put running text on panels. A scatter flies
   free for half a second and can cross what is beside it.
-- The loop runs only while a speck is on screen, and thins the specks if its own work passes 4 ms a frame.
+- The loop runs only while a speck is on screen, and thins the specks if its own work passes 4 ms a frame. Once that work is under
+  1.5 ms again they come back, 5 % a second.
 - What they live on is in `HexSpecks.targets`, as selectors; a page with other classes sets its own.
 - `prefers-reduced-motion` wins over the scale. The specimen says so when it applies.
 
@@ -302,5 +305,7 @@ gets the numbers in `result.specks` and names no core; a core only picks one of 
 - Hex's title asks for Barlow Condensed 300. The lightest bundled weight is 400, so the browser uses that.
 - West's faces (Segoe UI, Cascadia Mono) come from Windows and are not bundled. On Android they
   fall back to the system fonts, so the companion needs its own choice.
-- HEX's window does not load the specks yet, and its settings have no sliders for the two scales; a saved mix keeps both.
-- HEX's settings store only version 1 so far, so a chosen part cannot be saved yet (`docs/hex/reports/hexcores.md`, "Settings").
+- HEX's settings store only version 1 so far, so a chosen part cannot be saved yet (`docs/hex/reports/hexcores.md`, "Settings"). A
+  version 2 mix in the file is not worn: the window shows the default mix, says so, and leaves the saved one in the file until the
+  person changes the look.
+- The window has sliders for the four weights and the two scales, and a button back to the default mix. It has no presets.
