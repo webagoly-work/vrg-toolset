@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hex: the multi-session view (mockup)</title>
+<style>
+/*LOOK*/
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: var(--hx-bg); color: var(--hx-ink); font: 15px/1.45 var(--hx-font-text); }
+#bar { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--hx-line); }
+#bar p { margin: 0; flex-basis: 100%; font-size: 14px; color: var(--hx-dim); }
+#bar div { display: flex; flex-wrap: wrap; gap: 4px; }
+#bar button { min-height: 32px; padding: 4px 12px; font: 500 15px var(--hx-font-label); color: var(--hx-ink); background: var(--hx-panel); border: 1px solid var(--hx-line); cursor: pointer; }
+#bar button:hover { border-color: var(--hx-edge); }
+#bar button[aria-pressed="true"] { color: var(--hx-on-live); background: var(--hx-live); border-color: var(--hx-live); }
+#stage { flex: 1; min-height: 0; display: grid; place-items: center; overflow: auto; }
+iframe { display: block; width: 100%; height: 100%; border: 0; }
+.phone iframe { width: 392px; height: min(100%, 800px); border: 1px solid var(--hx-edge); }
+.bare #bar { display: none; }
+</style>
+</head>
+<body>
+<header id="bar">
+  <div id="scenes" role="group" aria-label="Case"></div>
+  <div id="more" role="group" aria-label="Display"></div>
+  <p id="about"></p>
+</header>
+<div id="stage"></div>
+<script type="text/plain" id="page">/*PAGE*/</script>
+<script>
+const CASES = {
+  five: ['Five', 'An orchestrator with five sub-sessions under it. Click a tile: the existing one-session page opens. The line above the title leads back.'],
+  one: ['One', 'A single sub-session: the same page, with one tile.'],
+  thirty: ['Thirty', 'Thirty sub-sessions: the waiting ones first, finished and ended ones folded.'],
+  nested: ['Nested', 'A sub-session with sub-sessions of its own. One of them waits, so it shows on the top page and in the list too.'],
+  waiting: ['Waiting', 'Two sub-sessions wait for you and one perhaps. The first runs in Hex: open it and answer.'],
+  ended: ['Ended', 'The orchestrator itself was cut off, one sub-session still works, one was cut off too.'],
+  none: ['No sub-sessions', 'A session with nobody under it: exactly today’s page.'],
+};
+const raw = atob(document.getElementById('page').textContent), page = new TextDecoder().decode(Uint8Array.from(raw, c => c.charCodeAt(0)));
+const from = new URLSearchParams(location.hash.slice(1)), $ = id => document.getElementById(id);
+let scene = CASES[from.get('case')] ? from.get('case') : 'five', device = from.get('device') === 'phone' ? 'phone' : 'desktop', marked = false;
+document.body.classList.toggle('bare', from.has('bare'));
+const make = (label, on, act) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', on); b.onclick = act; return b; };
+const mark = () => document.querySelector('iframe').contentDocument.documentElement.classList.toggle('marked', marked);
+function bar() {
+  $('scenes').replaceChildren(...Object.entries(CASES).map(([k, [label]]) => make(label, k === scene, () => { scene = k; show(); })));
+  $('more').replaceChildren(make('Phone', device === 'phone', () => { device = device === 'phone' ? 'desktop' : 'phone'; show(); }), make('Outline what is new', marked, () => { marked = !marked; mark(); bar(); }));
+  $('about').textContent = 'Mockup with invented sessions. ' + CASES[scene][1];
+}
+function show() {
+  const f = document.createElement('iframe');
+  f.title = 'Munkamenetek'; f.srcdoc = page.replace('"MOCK"', JSON.stringify({ scene, device })); f.onload = mark;
+  document.body.classList.toggle('phone', device === 'phone');
+  $('stage').replaceChildren(f); bar();
+}
+show();
+</script>
+</body>
+</html>
