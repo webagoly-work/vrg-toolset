@@ -1,12 +1,12 @@
-// MindSpace, round 1: the layers of one tag laid over each other on two axes. The connector (connectors/hex-stack) reads the graph;
+// MindSpace: the layers of one category (a tag, tags.json) laid over each other on two axes. The connector (connectors/hex-stack) reads the graph;
 // this page places it, draws it and remembers the setup. It changes nothing in the source.
 import { connect } from '/_hex/client.mjs';
 import { attachDivider } from '/_hex/divider.mjs';
 import { $, el } from './dom.mjs';
 import { T } from './text.mjs';
-import { readTags, layersOf } from './tags.mjs';
+import { readTags, layersOf, outward } from './tags.mjs';
 import { createModel, focusOf, dayNo, localDay, grainsIn } from './model.mjs';
-import { createAxis } from './axes.mjs';
+import { createAxis, layered } from './axes.mjs';
 import { layOut, inOrder, clampCam, flowsOf, hit, nextCell, follow, powers } from './layout.mjs';
 import { createPainter, dateText } from './draw.mjs';
 import { drawLeft, drawRight, cellTitle, cellFacts, layerName, dayOf, grains } from './panels.mjs';
@@ -17,7 +17,7 @@ const canvas = $('#picture'), paint = createPainter(canvas), phone = hex.device 
 const call = (action, args = null) => hex.connector('hex-stack', action, args);
 const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const s = {                                                         // everything the panels and the painter look at
-  model: null, tags: [], layers: [], on: new Set(), shapes: new Map(), view: null, items: [], ax: null, ay: null, lay: null, area: null, timed: false,
+  model: null, got: '', before: null, tags: [], layers: [], rings: [], on: new Set(), shapes: new Map(), view: null, items: [], ax: null, ay: null, lay: null, area: null, timed: false,
   focus: null, focusKind: '', found: [], finding: false, chosen: -1, cell: null, active: null, hover: null, info: null, lines: [], flows: null, fields: {}, phone: false, stamp: 0, tried: 0, unread: '', folder: '', usual: true,
 };
 let deskCam = { k: 1, x: 0, y: 0 }, tagFile = null, saveTimer = 0, maySave = true, frame = 0, noteTimer = 0, size = [0, 0], took = { ms: 0, place: 0, drawn: 0 };
@@ -32,7 +32,7 @@ async function write() {
   if (!maySave || !s.view) return;
   try { await hex.write('view', phone ? { ...s.view, cam: deskCam } : s.view); } catch (e) { if (e.code === 'newer') maySave = false; note(e.code === 'newer' ? T.errors.newer : T.notSaved); }
 }
-hex.onDocument('view', ({ data }) => { if (saveTimer || !s.view) return; const cam = s.view.cam; s.view = readView(data, tagFile); deskCam = s.view.cam; s.view.cam = cam; s.focusKind = s.view.focus ? s.view.focus.kind : ''; refocus(); });
+hex.onDocument('view', ({ data }) => { if (saveTimer || !s.view) return; const cam = s.view.cam; s.view = readView(data, tagFile); deskCam = s.view.cam; s.view.cam = cam; s.focusKind = s.view.focus ? s.view.focus.kind : ''; if (s.model && s.got !== s.view.tag) load(); else refocus(); });
 hex.onFlush(() => (saveTimer ? write() : undefined));
 // at the start the values are already on the page; onLook only tells of a change
 paint.look(Object.fromEntries([...document.documentElement.style].filter(k => k.startsWith('--hx-')).map(k => [k, document.documentElement.style.getPropertyValue(k)])));
@@ -42,11 +42,11 @@ hex.onLook(t => { paint.look(t); ask(); });
 function rebuild() {
   if (!s.model) return;
   s.layers = layersOf(tagFile, s.view.tag); s.shapes = new Map(tagFile.layers.map(l => [l.code, l.shape]));
-  s.on = new Set(s.layers.map(l => l.code).filter(c => !s.view.off.includes(c)));
+  s.on = new Set(s.layers.map(l => l.code).filter(c => !s.view.off.includes(c))); s.rings = outward(tagFile, s.layers, s.view.flip);
   const items = s.model.items.filter(n => s.on.has(n.layer) && (!s.view.only || !s.focus || s.focus.step.has(n.i)));
   s.items = inOrder(items, s.focus);
   // while the focus is still being looked up its axis would have nothing to say
-  const kind = v => (v === 'step' && !s.focus ? (s.view.x === 'path' || s.view.y === 'path' ? 'state' : 'path') : v), ctx = { model: s.model, layers: s.layers, on: s.on, focus: s.focus };
+  const kind = v => (v === 'step' && !s.focus ? (s.view.x === 'path' || s.view.y === 'path' ? 'state' : 'path') : v), ctx = { model: s.model, layers: s.layers, on: s.on, focus: s.focus, rings: s.rings };
   s.ax = createAxis(kind(s.view.x), s.items, ctx); s.ay = createAxis(kind(s.view.y), s.items, ctx);
   s.timed = s.ax.kind === 'time' || s.ay.kind === 'time';
   if (s.chosen >= 0 && !s.on.has(s.model.items[s.chosen].layer)) s.chosen = -1;
@@ -60,7 +60,7 @@ function empty() {                                                  // a picture
   box.dataset.why = why; box.hidden = !why;
 }
 function place() {
-  const [w, h] = size, small = narrow.matches, left = s.ay.kind === 'time' ? 84 : small ? 86 : 148, foot = s.ax.kind === 'path' ? 38 : 24;
+  const [w, h] = size, small = narrow.matches, left = s.ay.kind === 'time' ? 84 : small ? 86 : 148, foot = layered(s.ax.kind) ? 38 : 24;
   const over = small ? 64 : 8;                                        // on a phone the zoom buttons lie above the picture
   s.area = { x: left, y: over, w: Math.max(40, w - left - 10), h: Math.max(40, h - foot - over - 4) };
   s.view.cam = clampCam(s.view.cam, s.ax.kind, s.ay.kind);
@@ -116,10 +116,16 @@ async function refocus() {
   rebuild();
 }
 
+// a category's own setup: every layer of it on, its two axes, its links
+function template(id) { const t = tagFile.tags.find(x => x.id === id); Object.assign(s.view, { tag: id, ...t.view, off: [], flip: false, cam: { k: 1, x: 0, y: 0 } }); }
+// what of the view is a setup; the rest is where the dividers are
+const setupOf = ({ left, right, dividers, ...v }) => structuredClone(v);
+
 // ---- what the panels can do
 const act = {
   layer(code, on) { s.view.off = code === null ? [] : on ? s.view.off.filter(c => c !== code) : [...s.view.off, code]; clearCell(); rebuild(); save(); },
-  tag(id) { const t = tagFile.tags.find(x => x.id === id); Object.assign(s.view, { tag: id, ...t.view, off: [] }); load(); save(); },
+  tag(id) { s.before = setupOf(s.view); template(id); clearCell(); load(); save(); },
+  flip() { s.view.flip = !s.view.flip; act.turned(); },
   axis(which, kind) { const o = which === 'x' ? 'y' : 'x', v = s.view; if (v[o] === kind) v[o] = v[which]; v[which] = kind; act.turned(); },
   swap() { const v = s.view; [v.x, v.y] = [v.y, v.x]; act.turned(); },
   turned() { s.view.cam = { k: 1, x: 0, y: 0 }; clearCell(); rebuild(); save(); },
@@ -264,7 +270,7 @@ function setup(code, text) {
     el('div', { class: 'acts' }, el('button', { type: 'button', class: 'main', 'data-act': 'use', onclick: use }, T.use), s.usual ? null : el('button', { type: 'button', 'data-act': 'usual', onclick: () => tryIt(() => call('usual')) }, T.usual), s.model ? el('button', { type: 'button', class: 'quiet', onclick: () => { box.hidden = true; $('#cols').hidden = false; ask(); } }, T.close) : null), bad);
 }
 // the data is gone: nothing on the page may point into it any more
-function drop() { s.model = s.lay = s.focus = s.info = null; s.chosen = -1; s.unread = ''; clearCell(); }
+function drop() { s.got = ''; s.model = s.lay = s.focus = s.info = null; s.chosen = -1; s.unread = ''; clearCell(); }
 // the file cannot be read now: the last good picture stays, with a line at the top
 function unread(why) { if (why && !s.unread) say(why); s.unread = why; topNow(); }                    // why: the line, '' = all is well
 let loading = null;
@@ -279,17 +285,23 @@ async function batchOf(layers) {
   }
 }
 // again: nobody asked for it, the page looked by itself
-function load(again = false) { return loading || (loading = read(again).finally(() => { loading = null; })); }
+function load(again = false) {
+  // a category chosen while another one was still being read is read right after it
+  const all = async () => { await read(again); while (s.model && s.got !== s.view.tag) await read(false); };
+  return loading || (loading = all().finally(() => { loading = null; }));
+}
 async function read(again) {
-  const had = !!s.model;
+  const had = !!s.model, { tag } = s.view, turning = had && s.got !== tag, first = tagFile.tags[0].id;
   if (!had && !again) setup('loading');
   try {
     const st = await call('status');
     s.folder = st.folder; s.usual = st.usual; s.tried = st.stamp;
-    const batch = await batchOf(layersOf(tagFile, s.view.tag).map(l => l.code));
-    s.stamp = st.stamp; s.unread = '';
+    const batch = await batchOf(layersOf(tagFile, tag).map(l => l.code));
+    if (s.view.tag !== tag && had) return;                          // another category was chosen meanwhile: load() goes on with that one
+    s.got = tag; s.stamp = st.stamp; s.unread = '';
     const chosen = s.chosen >= 0 ? s.model.items[s.chosen].id : null;
-    s.model = createModel(batch, tagFile.layers); s.layers = layersOf(tagFile, s.view.tag);
+    s.lay = null;                                                    // the old places belong to the old items: nothing is drawn until rebuild()
+    s.model = createModel(batch, tagFile.layers); s.layers = layersOf(tagFile, tag);
     s.chosen = chosen && s.model.at.has(chosen) ? s.model.at.get(chosen) : -1; clearCell();
     $('#setup').hidden = true; $('#cols').hidden = false;
     arrange(); topNow();
@@ -302,6 +314,12 @@ async function read(again) {
       if (s.model) return unread(e.code === 'too-many' ? T.unreadMany : T.unread);
       const why = $('#setup .warn'); if (why) { why.textContent = T.errors[e.code] || T.errors.other; return; }   // the question stands there already, perhaps with a half-typed folder
     }
+    if (turning && e.code !== 'connector-off') {                    // the category that was asked for cannot be shown: the one before it stays
+      if (s.before && s.before.tag === s.got) Object.assign(s.view, s.before); else template(s.got);
+      if (e.code === 'too-many') note(T.viewTooMany); else unread(T.unread);
+      save(); return refocus();
+    }
+    if (!had && e.code === 'too-many' && tag !== first) { template(first); note(T.viewTooMany); save(); return read(again); }   // a saved category that has grown too large must not lock the page
     drop(); setup(e.code || 'other');
   }
 }
@@ -316,7 +334,7 @@ async function look() {
 }
 setInterval(look, 60_000); addEventListener('focus', look);
 hex.onConnector('hex-stack', m => { if (m.kind === 'switched') { if (m.on) load(); else setup('connector-off'); } });
-for (const [id, f] of [['whole', whole], ['clear-focus', () => act.focus(null)], ['swap', () => act.swap()]]) hex.onCommand(id, () => { if (s.model) f(); });
+for (const [id, f] of [['whole', whole], ['clear-focus', () => act.focus(null)], ['swap', () => act.swap()], ['flip', () => { if (s.view.x !== 'ring' && s.view.y !== 'ring') act.axis('y', 'ring'); else act.flip(); }]]) hex.onCommand(id, () => { if (s.model) f(); });
 
 const found = readTags(await (await fetch('tags.json')).json().catch(() => null));
 if (!found.ok) { console.error('tags.json: ' + found.why); setup('bad-tags'); } else {
@@ -329,5 +347,5 @@ if (!found.ok) { console.error('tags.json: ' + found.why); setup('bad-tags'); } 
   await load();
 }
 // for the self-test and for measuring: numbers and places, no content
-globalThis.mindspace = { took: () => took, redraw: () => drawLeft($('#left'), s, act), state: () => ({ view: s.view, items: s.items.length, near: s.focus ? s.focus.step.size : 0, cells: s.lay ? s.lay.cells.size : 0, chosen: s.chosen, lines: s.lines.length, flows: s.flows ? s.flows.list.length : 0 }), at: id => { const i = s.model.at.get(id); return [s.lay.px[i], s.lay.py[i]]; }, cells: () => [...s.lay.cells.values()].map(c => ({ key: c.key, x: c.cx, y: c.cy, mode: c.mode, n: c.items.length, signals: c.signals.length })), draw: () => { place(); lines(); draw(); return took; }, zoom: zoomAt, whole };
+globalThis.mindspace = { took: () => took, redraw: () => drawLeft($('#left'), s, act), state: () => ({ view: s.view, got: s.got, bands: s.ay && s.ay.kind !== 'time' && s.lay ? s.lay.ys.map(b => b.id) : [], items: s.items.length, near: s.focus ? s.focus.step.size : 0, cells: s.lay ? s.lay.cells.size : 0, chosen: s.chosen, lines: s.lines.length, flows: s.flows ? s.flows.list.length : 0 }), at: id => { const i = s.model.at.get(id); return [s.lay.px[i], s.lay.py[i]]; }, cells: () => [...s.lay.cells.values()].map(c => ({ key: c.key, x: c.cx, y: c.cy, mode: c.mode, n: c.items.length, signals: c.signals.length })), draw: () => { place(); lines(); draw(); return took; }, zoom: zoomAt, whole };
 document.documentElement.dataset.mindspaceReady = '';

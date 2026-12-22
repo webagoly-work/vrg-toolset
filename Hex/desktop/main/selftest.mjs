@@ -2,7 +2,7 @@
 //   phase 'use':   open the example, write, split, drag, switch, try the forbidden things, close the window
 //   phase 'again': a new process finds all of it as it was left
 //   phases 'sessions', 'sessions-again': the session view (selftest-sessions.mjs)
-//   phases 'mindspace', 'mindspace-again', 'mindspace-full': MindSpace (selftest-mindspace.mjs)      'mindspace-faults': faults once found in it (selftest-mindspace-faults.mjs)
+//   phases 'mindspace', 'mindspace-again', 'mindspace-views', 'mindspace-views-again', 'mindspace-full': MindSpace (selftest-mindspace.mjs)      'mindspace-faults': faults once found in it (selftest-mindspace-faults.mjs)
 //   phase 'phone': the phone view beside the desktop copy (on a home folder of its own)
 import fs from 'node:fs';
 import http from 'node:http';

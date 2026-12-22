@@ -18,6 +18,8 @@ input[type="date"] { color-scheme: dark; }
 #top p { font-size: 14px; color: var(--hx-dim); }
 #top p.old { color: var(--hx-ask); }
 .gap { flex: 1; }
+.hint.about { margin: 2px 0 14px; }
+.hint.ring { margin: 8px 0 0; padding-top: 5px; border-top: 1px solid var(--hx-hair); }
 #cols { flex: 1; min-height: 0; display: flex; }
 #cols[hidden], #setup[hidden], #empty[hidden], [hidden] { display: none; }
 #left, #right { flex: none; overflow: auto; background: var(--hx-panel); padding: 14px; }

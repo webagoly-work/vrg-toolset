@@ -17,7 +17,8 @@ export const dayOf = n => (n.day === null ? T.undated : (n.via ? '≈ ' : '') + 
 const HEAP = 120;
 export const grains = days => { const n = grainsIn(days); return n ? el('span', { class: 'grains', title: T.grains(n), 'aria-hidden': 'true' }, Array.from({ length: Math.min(n, HEAP) }, () => el('i'))) : null; };
 const sinceDay = day => localDay(Date.now()) - day;
-const kindOf = n => T.kinds[n.kind] || n.kind;
+const kindOf = n => T.kinds[n.layer + ':' + n.kind] || T.kinds[n.kind] || T.kinds[n.kind.split('/')[0]] || n.kind;
+export const tagName = t => T.tags[t.id]?.name || t.name || t.id;
 
 // A field somebody may be typing in stays the same element through every redraw (s.fields): its cursor and half-typed parts live in it.
 // Leaving it with the mouse: the redraw waits for the end of the click, or it would take away what is being clicked.
@@ -71,14 +72,19 @@ export function drawLeft(box, s, a) {
   const { view, model, tags } = s, inTag = s.layers, count = new Map(), typing = s.fields[s.focusKind], stand = typing && typing === document.activeElement && box.contains(typing) ? el('i') : null;
   for (const n of model.items) count.set(n.layer, (count.get(n.layer) || 0) + 1);
   const axisList = () => AXES.map(k => [k, T.axes[k], k === 'step' && !view.focus]);
+  // the layers of the view of everything stand under the names of their rings, from the core outwards
+  const rings = new Map(s.rings.map(r => [r.code, r.ring])), all = [...new Set(rings.values())].sort((p, q) => p - q), tagOf = ring => tags.find(t => t.ring === ring), ringed = view.x === 'ring' || view.y === 'ring', middle = s.rings.find(r => r.middle), own = tags.find(t => t.id === view.tag).view, grouped = all.length > 1 && (own.x === 'ring' || own.y === 'ring');
   const kids = [
     el('section', {},
-      tags.length > 1 ? field('tag', T.view, choose(view.tag, tags.map(t => [t.id, T.tags[t.id]?.name || t.name || t.id]), a.tag)) : null,
+      tags.length > 1 ? [field('tag', T.view, choose(view.tag, tags.map(t => [t.id, tagName(t)]), a.tag)), T.tags[view.tag] ? el('p', { class: 'hint about' }, T.tags[view.tag].about) : null] : null,
       el('h3', {}, T.shown),
-      inTag.map(l => { const i = el('input', { type: 'checkbox', 'data-layer': l.code, onchange: e => a.layer(l.code, e.target.checked) }); i.checked = !view.off.includes(l.code); return el('label', { class: 'layer' }, i, icon(l.shape), el('span', {}, layerName(model, l.code), model.kept.has(l.code) ? el('small', { class: 'kept', title: T.keptLong(dateText(model.kept.get(l.code).day)) }, T.kept(dateText(model.kept.get(l.code).day)), grains(sinceDay(model.kept.get(l.code).day))) : null), el('small', {}, String(count.get(l.code) || 0))); }),
+      (grouped ? all.flatMap(r => [tagName(tagOf(r)), ...inTag.filter(l => rings.get(l.code) === r)]) : inTag).map(l => {
+        if (typeof l === 'string') return el('p', { class: 'hint ring' }, l);
+         const i = el('input', { type: 'checkbox', 'data-layer': l.code, onchange: e => a.layer(l.code, e.target.checked) }); i.checked = !view.off.includes(l.code); return el('label', { class: 'layer' }, i, icon(l.shape), el('span', {}, layerName(model, l.code), model.kept.has(l.code) ? el('small', { class: 'kept', title: T.keptLong(dateText(model.kept.get(l.code).day)) }, T.kept(dateText(model.kept.get(l.code).day)), grains(sinceDay(model.kept.get(l.code).day))) : null), el('small', {}, String(count.get(l.code) || 0))); }),
       view.off.length ? button(T.all, () => a.layer(null, true), { class: 'quiet', 'data-act': 'all' }) : null),
     el('section', {}, el('h3', {}, T.axesTitle),
-      field('axis-x', T.across, choose(view.x, axisList(), v => a.axis('x', v))), field('axis-y', T.down, choose(view.y, axisList(), v => a.axis('y', v))), button(T.swap, a.swap, { class: 'quiet', 'data-act': 'swap' })),
+      field('axis-x', T.across, choose(view.x, axisList(), v => a.axis('x', v))), field('axis-y', T.down, choose(view.y, axisList(), v => a.axis('y', v))), el('div', { class: 'acts' }, button(T.swap, a.swap, { class: 'quiet', 'data-act': 'swap' }), ringed && all.length > 1 ? button(T.flip, a.flip, { class: 'quiet', 'data-act': 'flip', title: T.flipLong, 'aria-pressed': String(view.flip) }) : null),
+      ringed && all.length > 1 && middle ? el('p', { class: 'hint', id: 'middle' }, T.middle(tagName(tagOf(middle.ring)))) : null),
     focusPart(s, a, stand),
     el('section', {}, el('h3', {}, T.links), choose(view.links, LINKS.map(k => [k, T.linkModes[k]]), a.links, { id: 'links', 'aria-label': T.links }), el('p', { class: 'hint', id: 'flow-count' })),
     el('section', {}, el('h3', {}, T.key), el('ul', { class: 'legend' },
@@ -93,6 +99,7 @@ export function drawLeft(box, s, a) {
   if (id && !stand) { const n = box.querySelector(/^\[/.test(id) ? id : '#' + id); if (n) n.focus({ preventScroll: true }); }
 }
 
+const inTagHas = (s, code) => s.layers.some(l => l.code === code);
 function focusPart(s, a, stand) {
   const { view, model } = s, f = view.focus, kind = s.focusKind;
   let control = null;
@@ -117,7 +124,7 @@ function focusPart(s, a, stand) {
   const only = el('input', { type: 'checkbox', 'data-act': 'only', onchange: e => a.only(e.target.checked) });
   only.checked = view.only;
   return el('section', {}, el('h3', {}, T.focus),
-    field('focus-kind', T.focus, choose(kind, Object.entries(T.focusKinds), a.focusKind)), control,
+    field('focus-kind', T.focus, choose(kind, Object.entries(T.focusKinds).map(([k, text]) => [k, text, k === 'line' && !inTagHas(s, 'L') && kind !== 'line']), a.focusKind)), control,
     !f ? el('p', { class: 'hint' }, T.focusHint) : s.focus ? [el('p', { class: 'hint', id: 'focus-near' }, T.near(s.focus.step.size)), el('label', { class: 'check' }, only, T.only)] : s.finding ? null : el('p', { class: 'warn' }, f.kind === 'word' ? T.noHit : T.focusGone),
     f ? button(T.clear, () => a.focus(null), { class: 'quiet', 'data-act': 'clear-focus' }) : null);
 }

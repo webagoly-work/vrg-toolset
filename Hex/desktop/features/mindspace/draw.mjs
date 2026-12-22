@@ -1,7 +1,7 @@
 // draw.mjs: puts a layout on the canvas. Colours and fonts come only from the --hx-* values of the look. What each sign means:
 //   shape = layer · filled = its own date, hollow = a borrowed one · a dot, a cross, a line under or through it = open, trouble, moving, parked
 import { SHAPES } from './shapes.mjs';
-import { APART } from './axes.mjs';
+import { APART, layered } from './axes.mjs';
 import { dayText } from './model.mjs';
 import { T } from './text.mjs';
 
@@ -16,7 +16,7 @@ function monthsIn(from, to) {
 }
 export const slotText = s => (s.days === 1 ? dateText(s.day) : s.unit === 'early' || s.unit === 'late' ? `${dateText(s.day)} – ${dateText(s.day + s.days - 1)}` : `${dateText(s.day)} – ${shortDate(s.day + s.days - 1)}`);
 const TONE = { trouble: '--hx-stop', open: '--hx-ask', moving: '--hx-run', parked: '--hx-faint', done: '--hx-pass', none: '--hx-dim' };
-export const bandText = (kind, id, m, short) => (kind === 'path' ? (short && T.short[id]) || T.layers[id] || m.layerNames[id] || id : kind === 'state' ? T.states[id] : kind === 'step' ? T.step[id] : T.pillar[id] ?? m.pillarNames[id] ?? id);
+export const bandText = (kind, id, m, short) => (layered(kind) ? (short && T.short[id]) || T.layers[id] || m.layerNames[id] || id : kind === 'state' ? T.states[id] : kind === 'step' ? T.step[id] : T.pillar[id] ?? m.pillarNames[id] ?? id);
 
 export function createPainter(canvas) {
   const g = canvas.getContext('2d');
@@ -89,16 +89,16 @@ export function createPainter(canvas) {
       }
       return;
     }
-    for (const b of slots) {
+    for (const [i, b] of slots.entries()) {
       const lo = S.at(b.lo), hi = S.at(b.hi), a = Math.max(lo, S.from), z = Math.min(hi, end);
       if (z <= S.from || a >= end) continue;
-      g.strokeStyle = c('--hx-line'); g.beginPath();
+      g.strokeStyle = c(i + 1 < slots.length && slots[i + 1].ring !== b.ring ? '--hx-edge' : '--hx-line'); g.beginPath();   // a stronger line where one ring ends
       const p = Math.round(hi) + .5;
       if (p < end - 1) { if (across) { g.moveTo(p, view.y); g.lineTo(p, view.y + view.h + 6); } else { g.moveTo(view.x - 10, p); g.lineTo(view.x + view.w, p); } g.stroke(); }
       const mid = (a + z) / 2;
       if (z - a < 16) continue;
       g.fillStyle = c('--hx-ink'); g.font = font(14, '--hx-font-label', 500);
-      const shape = ax.kind === 'path' && other.shapes.get(b.id), count = String(b.n);
+      const shape = layered(ax.kind) && other.shapes.get(b.id), count = String(b.n);
       if (across) {
         g.textAlign = 'center'; const room = z - a - 6;
         if (shape) { g.fillStyle = c('--hx-dim'); trace(shape, mid, view.y + view.h + 11, 5); g.fill(); g.fillStyle = c('--hx-ink'); g.fillText(fit(bandText(ax.kind, b.id, model, true), room), mid, view.y + view.h + 25); } else g.fillText(fit(bandText(ax.kind, b.id, model, true), room), mid, view.y + view.h + 13);
@@ -124,7 +124,7 @@ export function createPainter(canvas) {
 
   // Where a layer written by hand was no longer kept up: from the day after its last change to the end of the axis, its row is hatched.
   function stale({ model, lay, ax, ay, view }) {
-    const across = ax.kind === 'time' && ay.kind === 'path', down = ay.kind === 'time' && ax.kind === 'path';
+    const across = ax.kind === 'time' && layered(ay.kind), down = ay.kind === 'time' && layered(ax.kind);
     if (!across && !down) return;
     const time = across ? ax : ay, S = across ? lay.X : lay.Y, B = across ? lay.Y : lay.X;
     g.save(); g.beginPath(); g.rect(lay.X.from, lay.Y.from, view.w, view.h); g.clip();
@@ -147,11 +147,21 @@ export function createPainter(canvas) {
     g.restore();
   }
 
+  // the ring in the middle of the picture has a ground of its own
+  function middle(slots, S, across, view) {
+    const mid = slots.filter(b => b.middle);
+    if (!mid.length || mid.length === slots.length) return;
+    const [a, z] = [Math.max(S.from, S.at(mid[0].lo)), Math.min(across ? view.x + view.w : view.y + view.h, S.at(mid.at(-1).hi))];
+    if (z <= a) return;
+    g.fillStyle = c('--hx-panel'); if (across) g.fillRect(a, view.y, z - a, view.h); else g.fillRect(view.x, a, view.w, z - a);
+  }
+
   // s: { model, lay, ax, ay, view, shapes, focus, chosen (item or −1), cell (key), hover, lines, flows, active }
   function paint(s) {
     const t0 = performance.now(), { model, lay, view, focus } = s, dpr = devicePixelRatio || 1;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.fillStyle = c('--hx-bg'); g.fillRect(0, 0, W, H);
+    middle(lay.xs, lay.X, true, view); middle(lay.ys, lay.Y, false, view);
     bands(s.ax, lay.X, lay.xs, true, view, s, model);
     bands(s.ay, lay.Y, lay.ys, false, view, s, model);
     if (focus && focus.day !== null) {                              // the middle of the picture

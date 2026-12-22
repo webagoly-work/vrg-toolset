@@ -1,8 +1,9 @@
-// selftest.mjs: starts the real window on throw-away home folders (main/selftest.mjs). Seven runs go side by side:
+// selftest.mjs: starts the real window on throw-away home folders (main/selftest.mjs). Eight runs go side by side:
 //   it is used and closed, then opened again to check what was saved      the phone view      the session view, used and opened again
 //   MindSpace on a small invented graph, used and opened again      MindSpace at full size: speed and pictures
+//   MindSpace's categories and every layer at once, used and opened again
 //   the faults once found in MindSpace, each done again, in two halves (--fault F1,F4: only those)
-//   node Hex/desktop/tools/selftest.mjs [shell | phone | sessions | mindspace | mindspace-full | mindspace-faults] [--shots <folder>] [--stack <folder>]   exit code 0 = everything passed
+//   node Hex/desktop/tools/selftest.mjs [shell | phone | sessions | mindspace | mindspace-views | mindspace-full | mindspace-faults] [--shots <folder>] [--stack <folder>]   exit code 0 = everything passed
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -38,6 +39,7 @@ async function inOrder(phases, prepare, fault) {
 }
 const RUNS = { shell: () => inOrder(['use', 'again']), phone: () => inOrder(['phone']), sessions: () => inOrder(['sessions', 'sessions-again'], home => seed(path.join(home, 'claude'))),
   mindspace: () => inOrder(['mindspace', 'mindspace-again'], home => seedStack(home, .12, 'masik-stack')), 'mindspace-full': () => inOrder(['mindspace-full'], home => { if (!stack) seedStack(home, 1); }),
+  'mindspace-views': () => inOrder(['mindspace-views', 'mindspace-views-again'], home => seedStack(home, 1)),
   'mindspace-faults': async () => (await Promise.all(faults.map(f => inOrder(['mindspace-faults'], seedFaults, f)))).every(Boolean) };
 const only = process.argv.find(a => Object.hasOwn(RUNS, a));
 const ok = (await Promise.all(Object.entries(RUNS).filter(([k]) => !only || k === only).map(([, f]) => f()))).every(Boolean);
