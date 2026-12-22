@@ -57,6 +57,8 @@ mix is one record: `{ "format": "hex-mix", "version": 1, "west": n, "hex": n, "t
 
 Later: one session per desktop feature once the Founder's list is in, then the Android companion.
 
+**The foundation** (2026-12-22): Hex is also built from the ground up, in layers. The list and its state: `FOUNDATION.md`.
+
 ## 5. Open for the Founder
 
 - **Home.** `Hex/` starts in this repo as one movable folder. The planned `hex-tech` repo is Ötlettér's home
