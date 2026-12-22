@@ -37,24 +37,46 @@ function paint(core, detail, privateKey) {
 const colours = (p) => { const o = Buffer.alloc(4096 * 3); p.px.forEach((v, i) => draw.PALETTES[p.palette][v].forEach((c, k) => { o[i * 3 + k] = c; })); return o; };
 const toPng = (p, scale = 8) => png.write(colours(p), 64, 64, scale);
 
-/* picture -> { ok, text, fixed, wrongPixels } or { ok: false, why: 'unreadable' | 'unknown-key' | 'imitation' } */
-function read(buf, publicKeys) {
-  let img; try { img = png.read(buf); } catch (e) { return { ok: false, why: 'unreadable', detail: e.message }; }
-  const s = img.w / 64;
-  if (Math.abs(img.w - img.h) > img.w * 0.004 || s < 1) return { ok: false, why: 'unreadable', detail: `the picture is ${img.w}×${img.h}, not a square of at least 64×64` };
-  // the average of the inner half of every cell: a screenshot that was scaled or smoothed still reads
-  const rgb = new Uint8Array(4096 * 3), sy = img.h / 64, span = (i, z, max) => { const mid = Math.floor((i + 0.5) * z), lo = Math.min(mid, Math.ceil(i * z + z / 4 - 0.5)), hi = Math.max(mid, Math.floor((i + 1) * z - z / 4 - 0.5)) + 1; return [lo, Math.min(hi, max)]; };
+/* the 64x64 colours of a picture of any size, taken at the exact middle of every cell */
+function cells(img) {
+  const v = new Float64Array(4096 * 3), sx = img.w / 64, sy = img.h / 64;
   for (let i = 0; i < 4096; i++) {
-    const [x0, x1] = span(i % 64, s, img.w), [y0, y1] = span(i >> 6, sy, img.h), t = [0, 0, 0];
-    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) for (let k = 0; k < 3; k++) t[k] += img.rgb[(y * img.w + x) * 3 + k];
-    for (let k = 0; k < 3; k++) rgb[i * 3 + k] = Math.round(t[k] / ((x1 - x0) * (y1 - y0)));
+    const X = (i % 64 + 0.5) * sx - 0.5, Y = ((i >> 6) + 0.5) * sy - 0.5, x = Math.floor(X), y = Math.floor(Y), f = X - x, g = Y - y;
+    const at = (a, b, k) => img.rgb[(Math.min(img.h - 1, Math.max(0, b)) * img.w + Math.min(img.w - 1, Math.max(0, a))) * 3 + k];
+    for (let k = 0; k < 3; k++) v[i * 3 + k] = (at(x, y, k) * (1 - f) + at(x + 1, y, k) * f) * (1 - g) + (at(x, y + 1, k) * (1 - f) + at(x + 1, y + 1, k) * f) * g;
   }
+  return v;
+}
+/* take back what smoothing let in from the four neighbours: b is the share that came from each side */
+function sharpen(v, b) {
+  if (!b) return v;
+  let x = v; const n = (c) => Math.min(63, Math.max(0, c));
+  for (let round = 0; round < 6; round++) {
+    const y = new Float64Array(v.length);
+    for (let i = 0; i < 4096; i++) { const c = i % 64, r = i >> 6; for (let k = 0; k < 3; k++) { let t = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) t += (dx ? b : 1 - 2 * b) * (dy ? b : 1 - 2 * b) * x[(n(r + dy) * 64 + n(c + dx)) * 3 + k]; y[i * 3 + k] = Math.min(255, Math.max(0, x[i * 3 + k] + v[i * 3 + k] - t)); } }
+    x = y;
+  }
+  return x;
+}
+function sort(rgb) {
   let best = null;
-  draw.PALETTES.forEach((pal, pi) => {
+  draw.PALETTES.forEach((pal, palette) => {
     const px = new Uint8Array(4096); let err = 0;
     for (let i = 0; i < 4096; i++) { let bd = Infinity; pal.forEach((c, v) => { const d = (c[0] - rgb[i * 3]) ** 2 + (c[1] - rgb[i * 3 + 1]) ** 2 + (c[2] - rgb[i * 3 + 2]) ** 2; if (d < bd) { bd = d; px[i] = v; } }); err += bd; }
-    if (!best || err < best.err) best = { px, palette: pi, err };
+    if (!best || err < best.err) best = { px, palette, err };
   });
+  return best;
+}
+
+/* picture -> { ok, core, detail, key, wrongPixels } or { ok: false, why: 'unreadable' | 'unknown-key' | 'imitation' } */
+function read(buf, publicKeys) {
+  let img; try { img = png.read(buf); } catch (e) { return { ok: false, why: 'unreadable', detail: e.message }; }
+  if (Math.abs(img.w - img.h) > img.w * 0.004 || img.w < 64) return { ok: false, why: 'unreadable', detail: `the picture is ${img.w}×${img.h}, not a square of at least 64×64` };
+  const v = cells(img); let first = null;
+  for (const b of [0, 0.06, 0.1, 0.14]) { const r = decode(sort(sharpen(v, b)), publicKeys); if (r.why !== 'unreadable') return r; first = first || r; }
+  return first;
+}
+function decode(best, publicKeys) {
   let odd = 0; for (let i = 0; i < 4096; i++) { const x = i & 1, y = (i >> 6) & 1; odd += (!x && !y && best.px[i] !== 0) || (x && y && best.px[i] === 0); }
   if (odd > 600) return { ok: false, why: 'unreadable', detail: 'this does not look like a HexSeal picture' };
   // 1. the signature and the core sit in pixels whose place never changes
