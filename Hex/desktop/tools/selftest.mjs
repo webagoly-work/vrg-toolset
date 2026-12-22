@@ -1,7 +1,7 @@
 // selftest.mjs: starts the real window on throw-away home folders (main/selftest.mjs). Six runs go side by side:
 //   it is used and closed, then opened again to check what was saved      the phone view      the session view, used and opened again
 //   MindSpace on a small invented graph, used and opened again      MindSpace at full size: speed and pictures
-//   the faults once found in MindSpace, each done again (--fault F1: only that one)
+//   the faults once found in MindSpace, each done again (--fault F1,F4: only those)
 //   node Hex/desktop/tools/selftest.mjs [shell | phone | sessions | mindspace | mindspace-full | mindspace-faults] [--shots <folder>] [--stack <folder>]   exit code 0 = everything passed
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';

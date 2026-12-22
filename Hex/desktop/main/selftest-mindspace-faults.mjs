@@ -1,6 +1,6 @@
 // selftest-mindspace-faults.mjs: the faults the fresh review found in MindSpace (docs/hex/reviews/mindspace.md on dn/pebble), each done again
 // in the real window as a person would meet it. The names are the review's: F1 … F7, L1 … L3, C1.
-//   node Hex/desktop/tools/selftest.mjs mindspace-faults [--fault F1]
+//   node Hex/desktop/tools/selftest.mjs mindspace-faults [--fault F1,F4]
 // Each starts from a page loaded anew, with a graph and a saved setup of its own, so one that fails does not hide the next.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -128,14 +128,24 @@ export function mindspaceFaults(o) {
       write(small()); await comeBack(); ok('a file that is whole by now is found without a word from the person', await soon('the picture', drawnNow).catch(() => false), await seen());
       await turn(false); await wait(200); ok('switched off, the picture goes', /ki van kapcsolva/.test(await text('#setup')) && !await drawnNow(), await seen()); await turn(true); await soon('the picture', drawnNow);
     },
+    // one Escape too many threw away the focus, "only what is connected", the axis of steps and the zoom
+    async L1(ok) {
+      await open(); await drawn(); await set('#focus-kind', 'line'); await set('#focus-line', await within(`document.querySelectorAll('#focus-line option')[1].value`)); await clickIn('[data-act="only"]'); await set('#axis-y', 'step'); await h.picKey('+');
+      const before = q((await state()).view); await h.picKey('Escape'); await h.picKey('Escape');
+      ok('Escape on the picture with nothing open changes nothing', q((await state()).view) === before && (await state()).view.focus.kind === 'line', [before, (await state()).view]);
+      await h.picKey('0'); const cell = await within(`mindspace.cells()[0]`); await press(...await onPicture([cell.x, cell.y])); ok('something is chosen', await within(`document.body.classList.contains('reading')`));
+      for (let i = 0; i < 4; i++) { await h.picKey('Escape'); await wait(40); }
+      ok('it closes what is open, and stops there', !await within(`document.body.classList.contains('reading')`) && (await state()).view.focus?.kind === 'line' && (await state()).view.y === 'step', (await state()).view);
+      await clickIn('[data-act="clear-focus"]'); ok('clearing the focus is the button\'s work', (await state()).view.focus === null);
+    },
   };
 
   return {
     'mindspace-faults': async () => {
-      const only = process.env.HEX_FAULT;
-      if (only && !FAULTS[only]) throw new Error('no such fault: ' + only);
+      const only = (process.env.HEX_FAULT || '').split(',').filter(Boolean), odd = only.filter(n => !FAULTS[n]);
+      if (odd.length) throw new Error('no such fault: ' + odd);
       for (const [name, f] of Object.entries(FAULTS)) {
-        if (only && name !== only) continue;
+        if (only.length && !only.includes(name)) continue;
         try { await f((what, good, seen) => ok(`${name}: ${what}`, good, seen)); } catch (e) { ok(`${name} ran to the end`, false, e.message); await shot('fault-' + name); }
       }
     },
