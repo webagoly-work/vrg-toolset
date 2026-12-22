@@ -70,7 +70,7 @@ export function mindspaceFaults(o) {
     // a date typed by hand was taken at the first digit of the year, and the field lost the cursor
     async F3(ok) {
       const day = async () => (await state()).view.focus?.day ?? null, field = () => within(`(() => { const n = document.querySelector('#focus-day'); return { value: n.value, half: n.validity.badInput, cursor: document.activeElement === n }; })()`);
-      const go = async () => { await within(`document.querySelector('#focus-day').focus()`); await wait(120); };
+      const go = async () => { await within(`(() => { const n = document.querySelector('#focus-day'); n.blur(); n.focus(); })()`); await wait(120); };
       // day and month are the same number, so the order of the two in this PC's form of the field does not matter
       await open(); await drawn(); await set('#focus-kind', 'day'); await go(); const seen = [];
       for (const c of '11112026') { await h.type(c); await wait(60); seen.push([await day(), (await field()).cursor]); }

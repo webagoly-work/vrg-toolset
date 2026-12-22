@@ -19,9 +19,40 @@ export const grains = days => { const n = grainsIn(days); return n ? el('span', 
 const sinceDay = day => Math.floor(Date.now() / 86_400_000) - day;
 const kindOf = n => T.kinds[n.kind] || n.kind;
 
+// A field somebody may be typing in stays the same element through every redraw (s.fields): its cursor and half-typed parts live in it.
+// Leaving it with the mouse: the redraw waits for the end of the click, or it would take away what is being clicked.
+let pressed = false;
+addEventListener('pointerdown', () => { pressed = true; }, true);
+for (const up of ['pointerup', 'pointercancel']) addEventListener(up, () => { pressed = false; }, true);
+function whenLeft(to, f) {
+  let over = false;
+  const go = () => { if (!over) { over = true; setTimeout(f); } };
+  if (!pressed) go(); else for (const [n, type] of to && to.tagName === 'SELECT' ? [[to, 'change'], [to, 'blur']] : [[window, 'pointerup'], [window, 'pointercancel']]) n.addEventListener(type, go, { once: true, capture: true });
+}
+// puts what is in `fresh` in the place of what is in `old`, all but `keep`, which never leaves the page; `stand` holds its place in `fresh`
+function renewAround(old, fresh, keep, stand) {
+  const way = [...old.childNodes].find(n => n.contains(keep)), kids = [...fresh.childNodes], at = kids.findIndex(n => n.contains(stand));
+  for (const n of [...old.childNodes]) if (n !== way) n.remove();
+  way.before(...kids.slice(0, at)); way.after(...kids.slice(at + 1));
+  if (way !== keep) renewAround(way, kids[at], keep, stand);
+}
+// Chromium tells of a change at every digit that makes a date, the year 2 included. So a typed date is taken on Enter or when the field is
+// left; one picked from the calendar at once.
+function dayField(s, a) {
+  let keys = false;                                                 // the last change was typed, not picked (space, F4 and Alt+down open the calendar)
+  const n = el('input', { type: 'date', onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); take(); } else if (e.key === ' ' || e.key === 'F4' || (e.altKey && e.key === 'ArrowDown')) keys = false; else if (e.key !== 'Tab') keys = n.typed = true; }, onpointerdown: () => { keys = false; }, onchange: () => { if (!keys) take(); },
+    onblur: e => { keys = false; whenLeft(e.relatedTarget, () => { if (document.activeElement !== n && s.fields.day === n) take(); }); } });
+  const take = () => {
+    if (n.validity.badInput) return;                                // half a date: it stays for later
+    const f = s.view.focus; keys = n.typed = false;
+    if (n.value !== (f && f.kind === 'day' ? f.day : '')) a.focus(n.value ? { kind: 'day', day: n.value } : null);
+  };
+  return n;
+}
+
 // a: what the page can do (mindspace.mjs); s: its state
 export function drawLeft(box, s, a) {
-  const { view, model, tags } = s, inTag = s.layers, count = new Map();
+  const { view, model, tags } = s, inTag = s.layers, count = new Map(), typing = s.fields[s.focusKind], stand = typing && typing === document.activeElement && box.contains(typing) ? el('i') : null;
   for (const n of model.items) count.set(n.layer, (count.get(n.layer) || 0) + 1);
   const axisList = () => AXES.map(k => [k, T.axes[k], k === 'step' && !view.focus]);
   const kids = [
@@ -32,7 +63,7 @@ export function drawLeft(box, s, a) {
       view.off.length ? button(T.all, () => a.layer(null, true), { class: 'quiet', 'data-act': 'all' }) : null),
     el('section', {}, el('h3', {}, T.axesTitle),
       field('axis-x', T.across, choose(view.x, axisList(), v => a.axis('x', v))), field('axis-y', T.down, choose(view.y, axisList(), v => a.axis('y', v))), button(T.swap, a.swap, { class: 'quiet', 'data-act': 'swap' })),
-    focusPart(s, a),
+    focusPart(s, a, stand),
     el('section', {}, el('h3', {}, T.links), choose(view.links, LINKS.map(k => [k, T.linkModes[k]]), a.links, { id: 'links', 'aria-label': T.links }), el('p', { class: 'hint', id: 'flow-count' })),
     el('section', {}, el('h3', {}, T.key), el('ul', { class: 'legend' },
       [['circle', '', false, T.keys.real], ['circle', '', true, T.keys.borrowed], ['square', 'open', false, T.keys.open], ['triangle', 'trouble', false, T.keys.trouble], ['hexagon', 'moving', false, T.keys.moving], ['hexagon', 'parked', false, T.keys.parked], ['hexagon', '', true, T.keys.group], ['triangle', 'open', false, T.keys.signal]]
@@ -40,12 +71,13 @@ export function drawLeft(box, s, a) {
   ];
   // the panel is drawn again after a change; the focus stays on the same control, and what was typed there stays too
   const at = document.activeElement, id = box.contains(at) ? at.id || (at.dataset.layer && `[data-layer="${at.dataset.layer}"]`) || (at.dataset.act && `[data-act="${at.dataset.act}"]`) : '', scroll = box.scrollTop;
-  box.replaceChildren(...(s.phone ? [button(T.close, () => a.setting(false), { class: 'main', 'data-act': 'close-setting' })] : []), ...kids);
+  const now = [...(s.phone ? [button(T.close, () => a.setting(false), { class: 'main', 'data-act': 'close-setting' })] : []), ...kids];
+  if (stand) renewAround(box, el('div', {}, now), typing, stand); else box.replaceChildren(...now);
   box.scrollTop = scroll;
-  if (id) { const n = box.querySelector(/^\[/.test(id) ? id : '#' + id); if (n) { n.focus({ preventScroll: true }); if (at.type === 'search' && n.type === 'search' && n.value !== at.value) { n.value = at.value; n.setSelectionRange(at.selectionStart, at.selectionEnd); n.dispatchEvent(new Event('input')); } } }
+  if (id && !stand) { const n = box.querySelector(/^\[/.test(id) ? id : '#' + id); if (n) { n.focus({ preventScroll: true }); if (at.type === 'search' && n.type === 'search' && n.value !== at.value) { n.value = at.value; n.setSelectionRange(at.selectionStart, at.selectionEnd); n.dispatchEvent(new Event('input')); } } }
 }
 
-function focusPart(s, a) {
+function focusPart(s, a, stand) {
   const { view, model } = s, f = view.focus, kind = s.focusKind;
   let control = null;
   if (kind === 'item') {
@@ -63,7 +95,12 @@ function focusPart(s, a) {
     const input = el('input', { type: 'search', placeholder: T.word, maxlength: 100, value: f && f.kind === 'word' ? f.text : '', onkeydown: e => { if (e.key === 'Enter') go(); } }), go = () => a.focus(input.value.trim() ? { kind: 'word', text: input.value.trim() } : null);
     control = field('focus-word', T.focusKinds.word, el('div', { class: 'with' }, input, button(T.go, go, { 'data-act': 'word-go' })));
     control.querySelector('label').setAttribute('for', 'focus-text'); input.id = 'focus-text';
-  } else if (kind === 'day') control = field('focus-day', T.focusKinds.day, el('input', { type: 'date', min: model.range && dayText(limitsOf(model.range).from), max: model.range && dayText(limitsOf(model.range).to), value: f && f.kind === 'day' ? f.day : '', onchange: e => a.focus(e.target.value ? { kind: 'day', day: e.target.value } : null) }));
+  } else if (kind === 'day') {
+    const n = s.fields.day = s.fields.day || dayField(s, a);
+    if (model.range) for (const [k, d] of [['min', limitsOf(model.range).from], ['max', limitsOf(model.range).to]]) if (n[k] !== dayText(d)) n[k] = dayText(d);   // writing them empties a half-typed date
+    if (!n.typed) n.value = f && f.kind === 'day' ? f.day : '';
+    control = field('focus-day', T.focusKinds.day, stand || n);
+  }
   const only = el('input', { type: 'checkbox', 'data-act': 'only', onchange: e => a.only(e.target.checked) });
   only.checked = view.only;
   return el('section', {}, el('h3', {}, T.focus),

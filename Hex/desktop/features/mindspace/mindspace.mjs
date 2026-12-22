@@ -18,7 +18,7 @@ const call = (action, args = null) => hex.connector('hex-stack', action, args);
 const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const s = {                                                         // everything the panels and the painter look at
   model: null, tags: [], layers: [], on: new Set(), shapes: new Map(), view: null, items: [], ax: null, ay: null, lay: null, area: null, timed: false,
-  focus: null, focusKind: '', found: [], finding: false, chosen: -1, cell: null, active: null, hover: null, info: null, lines: [], flows: null, phone: false, stamp: 0, folder: '', usual: true,
+  focus: null, focusKind: '', found: [], finding: false, chosen: -1, cell: null, active: null, hover: null, info: null, lines: [], flows: null, fields: {}, phone: false, stamp: 0, folder: '', usual: true,
 };
 let deskCam = { k: 1, x: 0, y: 0 }, tagFile = null, saveTimer = 0, maySave = true, frame = 0, noteTimer = 0, size = [0, 0], took = { ms: 0, place: 0, drawn: 0 };
 
@@ -121,7 +121,7 @@ const act = {
   links(mode) { s.view.links = mode; lines(); ask(); save(); },
   focusKind(k) { s.focusKind = k; if (!k) act.focus(null); else drawLeft($('#left'), s, act); },
   focus(f) {
-    s.view.focus = f; if (f) s.focusKind = f.kind; else { s.focusKind = ''; s.view.only = false; for (const k of ['x', 'y']) if (s.view[k] === 'step') { const t = tagFile.tags.find(x => x.id === s.view.tag).view, o = k === 'x' ? 'y' : 'x'; s.view[k] = t[k] === s.view[o] ? t[o] : t[k]; } }
+    s.view.focus = f; if (f) s.focusKind = f.kind; else { s.focusKind = ''; s.fields = {}; s.view.only = false; for (const k of ['x', 'y']) if (s.view[k] === 'step') { const t = tagFile.tags.find(x => x.id === s.view.tag).view, o = k === 'x' ? 'y' : 'x'; s.view[k] = t[k] === s.view[o] ? t[o] : t[k]; } }
     s.view.cam = { k: 1, x: 0, y: 0 }; clearCell(); act.setting(false); refocus(); save();
     if (f) say(T.focus + ': ' + T.focusKinds[f.kind]);
   },
