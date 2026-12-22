@@ -5,7 +5,8 @@ import { isPlain } from '../../core/check.mjs';
 
 export const SCHEMA = 2;
 const DAY = /^\d{4}-\d\d-\d\d$/, ID = /^[A-Z]:./;
-const isDay = v => typeof v === 'string' && DAY.test(v) && !Number.isNaN(Date.parse(v));
+// a day of the calendar: the engine would read 30 February as 2 March
+const isDay = v => { if (typeof v !== 'string' || !DAY.test(v)) return false; const ms = Date.parse(v); return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === v; };
 const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
 
 // Where a layer may borrow from, best source first. pick: 'first' = when it was first named, 'last' = the latest sign of it.
@@ -21,7 +22,7 @@ const ANY = { rels: null, pick: 'first' };                          // the last 
 // → { ok: true, graph } or { ok: false, why: 'broken' | 'schema' }
 export function parseStack(source) {
   let j;
-  try { j = JSON.parse(source); } catch { return { ok: false, why: 'broken' }; }
+  try { j = JSON.parse(source.replace(/^\uFEFF/, '')); } catch { return { ok: false, why: 'broken' }; }
   if (!isPlain(j) || !Array.isArray(j.nodes) || !Array.isArray(j.edges)) return { ok: false, why: 'broken' };
   if (j.schema !== SCHEMA) return { ok: false, why: 'schema' };
   const nodes = new Map(), links = [], around = new Map();

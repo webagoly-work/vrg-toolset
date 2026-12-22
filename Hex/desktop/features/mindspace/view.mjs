@@ -4,7 +4,7 @@ import { LINKS } from './tags.mjs';
 import { dayNo, dayText, limitsOf } from './model.mjs';
 
 const num = (v, a, b, or) => (typeof v === 'number' && v >= a && v <= b ? v : or);
-const day = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v));
+const day = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v)) && dayText(dayNo(v)) === v;   // 30 February would roll over
 const FOCUS = {
   item: f => typeof f.id === 'string' && f.id.length <= 200 && { kind: 'item', id: f.id }, line: f => typeof f.id === 'string' && f.id.length <= 200 && { kind: 'line', id: f.id },
   word: f => typeof f.text === 'string' && f.text.trim().length > 0 && f.text.length <= 100 && { kind: 'word', text: f.text }, day: f => day(f.day) && { kind: 'day', day: f.day },
