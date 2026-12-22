@@ -5,17 +5,16 @@ import { attachDivider } from '/_hex/divider.mjs';
 import { $, el } from './dom.mjs';
 import { T } from './text.mjs';
 import { readTags, layersOf } from './tags.mjs';
-import { createModel, focusOf, dayNo } from './model.mjs';
+import { createModel, focusOf, dayNo, grainsIn } from './model.mjs';
 import { createAxis } from './axes.mjs';
 import { layOut, inOrder, clampCam, flowsOf, hit, nextCell, powers } from './layout.mjs';
 import { createPainter, dateText } from './draw.mjs';
-import { drawLeft, drawRight, cellTitle, cellFacts, layerName, dayOf } from './panels.mjs';
+import { drawLeft, drawRight, cellTitle, cellFacts, layerName, dayOf, grains } from './panels.mjs';
 import { readView } from './view.mjs';
 
 const hex = await connect();
 const canvas = $('#picture'), paint = createPainter(canvas), phone = hex.device === 'phone', narrow = matchMedia('(max-width: 640px)');
 const call = (action, args = null) => hex.connector('hex-stack', action, args);
-const OLD = 3;                                                      // days after which the data counts as old
 const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const s = {                                                         // everything the panels and the painter look at
   model: null, tags: [], layers: [], on: new Set(), shapes: new Map(), view: null, items: [], ax: null, ay: null, lay: null, area: null, timed: false,
@@ -211,10 +210,11 @@ $('#zoom').append(...[['−', T.further, () => zoomAt(1 / 1.6)], ['+', T.closer,
 
 // ---- the frame: top line, dividers, sizes
 const zoomer = $('#zoom');
-function top(built = '', old = false) {
+function top(built = '', days = 0) {
+  const old = grainsIn(days) > 0;
   const day = built ? T.built(...built) : '';
   $('#top').replaceChildren(...[
-    s.model ? el('p', { class: old ? 'old' : '' }, day || T.noBuilt, old ? ' ' + T.old : '') : null, el('span', { class: 'gap' }),
+    s.model ? el('p', { class: old ? 'old' : '' }, day || T.noBuilt, grains(days), old ? ' ' + T.old : '') : null, el('span', { class: 'gap' }),
     s.model && !narrow.matches ? zoomer : null,
     narrow.matches && s.model ? el('button', { type: 'button', 'data-act': 'setting', onclick: () => act.setting(!document.body.classList.contains('setting')) }, T.controls) : null,
     s.folder && !narrow.matches ? el('button', { type: 'button', class: 'quiet', 'data-act': 'change', title: s.folder, onclick: () => setup('') }, T.change) : null,
@@ -225,7 +225,7 @@ function top(built = '', old = false) {
 function topNow() {
   if (!s.model || !s.model.builtAt) return top();
   const day = dayNo(new Date(s.model.builtAt).toISOString().slice(0, 10)), ago = Math.floor((Date.now() - s.model.builtAt) / 86_400_000);
-  top([dateText(day), T.ago(ago)], ago >= OLD);
+  top([dateText(day), T.ago(ago)], ago);
 }
 function arrange() {
   if (!s.view) return;

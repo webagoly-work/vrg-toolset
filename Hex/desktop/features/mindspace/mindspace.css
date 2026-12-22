@@ -10,9 +10,8 @@ button.main { background: var(--hx-live); border-color: var(--hx-live); color: v
 button.quiet { background: none; border-color: transparent; color: var(--hx-dim); }
 button.quiet:hover { color: var(--hx-ink); border-color: var(--hx-line); }
 button.quiet[aria-pressed="true"] { color: var(--hx-ink); box-shadow: inset 0 -2px var(--hx-live); }
-input, select { width: 100%; min-width: 0; padding: 6px; font-size: 14px; }
+input:not([type="checkbox"]), select { width: 100%; min-width: 0; padding: 6px; font-size: 14px; }
 select option { background: var(--hx-raised); color: var(--hx-ink); }
-input[type="checkbox"] { width: auto; margin: 0; accent-color: var(--hx-live); }
 input[type="date"] { color-scheme: dark; }
 
 #top { flex: none; display: flex; align-items: center; gap: 6px 14px; padding: 6px 14px; min-height: 44px; background: var(--hx-panel); border-bottom: 1px solid var(--hx-line); }
@@ -50,6 +49,11 @@ input[type="date"] { color-scheme: dark; }
 .icon.is-trouble { fill: var(--hx-stop); } .icon.is-open { fill: var(--hx-ask); } .icon.is-moving { fill: var(--hx-run); } .icon.is-done { fill: var(--hx-pass); } .icon.is-parked { fill: var(--hx-faint); }
 .layer, .check { display: flex; align-items: center; gap: 9px; min-height: 30px; font: var(--hx-text-size) var(--hx-font-text); letter-spacing: 0; cursor: pointer; }
 .layer span { flex: 1; min-width: 0; }
+.grains { display: inline-grid; grid-template-rows: repeat(3, 3px); grid-auto-flow: column; grid-auto-columns: 3px; gap: 2px; vertical-align: middle; color: var(--hx-ask); }
+.grains i { background: currentColor; }
+#top .grains { margin: 0 8px; }
+.layer .grains { display: grid; justify-content: start; margin-top: 4px; }
+.legend .grains { flex: none; width: 16px; justify-content: center; }
 .layer .kept { display: block; }
 .layer:has(.kept) { padding: 4px 0; }
 .hatch { flex: none; width: 16px; height: 16px; background: repeating-linear-gradient(135deg, var(--hx-edge) 0 1px, transparent 1px 5px); }

@@ -41,6 +41,10 @@ export function createModel(batch, layers) {
 export const dayNo = s => Math.round(Date.parse(s + 'T00:00:00Z') / 86_400_000);
 export const dayText = n => new Date(n * 86_400_000).toISOString().slice(0, 10);
 
+// Age is counted in grains: each full three days since a day adds one. The first grain is when data counts as old.
+export const GRAIN = 3;
+export const grainsIn = days => Math.max(0, Math.floor(days / GRAIN));
+
 const REACH = 3;
 const other = (l, i) => (l.a === i ? l.b : l.a);
 const down = (l, i) => l.dir !== 0 && (l.a === i) === (l.dir > 0);   // does this link lead downstream from i?

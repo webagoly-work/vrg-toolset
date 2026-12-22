@@ -8,7 +8,7 @@ import { createConnectors } from '../core/connectors.mjs';
 import { createHexStack } from '../connectors/hex-stack/index.mjs';
 import { parseStack, batchOf, itemOf, findIn } from '../connectors/hex-stack/read.mjs';
 import { readTags, layersOf } from '../features/mindspace/tags.mjs';
-import { createModel, focusOf, linksOf, stateOf, dayNo, dayText } from '../features/mindspace/model.mjs';
+import { createModel, focusOf, linksOf, stateOf, dayNo, dayText, grainsIn } from '../features/mindspace/model.mjs';
 import { createAxis, AXES, APART } from '../features/mindspace/axes.mjs';
 import { layOut, inOrder, flowsOf, hit, nextCell, clampCam, PITCH } from '../features/mindspace/layout.mjs';
 import { readView } from '../features/mindspace/view.mjs';
@@ -90,6 +90,8 @@ test('connector: off by default, a chosen folder, clear codes, nothing of the co
   process.env.HEX_STACK_HOME = repo; assert.equal((await call('batch', { layers: CORE })).items.length, 21, 'HEX_STACK_HOME comes first'); process.env.HEX_STACK_HOME = '\\\\server\\share'; await assert.rejects(call('batch', { layers: CORE }), code('bad-place')); delete process.env.HEX_STACK_HOME;
   assert.deepEqual(fs.readdirSync(home).filter(f => f !== 'place.json' && !f.endsWith('.bak')), []); assert.doesNotMatch(fs.readFileSync(path.join(home, 'place.json'), 'utf8'), /cím/);
 });
+
+test('age: every three days are one more grain', () => { assert.deepEqual([-1, 0, 2, 3, 5, 6, 48].map(grainsIn), [0, 0, 0, 1, 1, 2, 16]); });
 
 test('kept by hand: the day of the last change comes along for the layers asked for, odd entries do not', () => {
   const kept = { L: { file: 'a/lines.js', changed: '2026-11-04' }, T: { file: 'a/t.js', changed: '' }, F: { file: 'f', changed: '2026-11-09' }, G: 5, long: { changed: '2026-11-04' }, Q: { changed: '2026-13-40' } };

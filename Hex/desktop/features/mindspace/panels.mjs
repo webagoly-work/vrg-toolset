@@ -3,7 +3,7 @@ import { el, icon } from './dom.mjs';
 import { T } from './text.mjs';
 import { AXES } from './axes.mjs';
 import { LINKS } from './tags.mjs';
-import { linksOf, plain } from './model.mjs';
+import { linksOf, plain, grainsIn } from './model.mjs';
 import { dateText, slotText, bandText } from './draw.mjs';
 
 const MANY = 200;
@@ -12,6 +12,10 @@ const field = (id, label, node) => { node.id = id; return el('div', { class: 'fi
 const choose = (value, options, onchange, props = {}) => { const s = el('select', { onchange: e => onchange(e.target.value), ...props }, options.map(([v, text, off]) => el('option', { value: v, disabled: off }, text))); s.value = value; return s; };
 export const layerName = (m, code) => T.layers[code] || (m && m.layerNames[code]) || code;
 export const dayOf = n => (n.day === null ? T.undated : (n.via ? '≈ ' : '') + dateText(n.day));
+// a small heap of points, one for each grain of age; the words beside it say the same in days
+const HEAP = 120;
+export const grains = days => { const n = grainsIn(days); return n ? el('span', { class: 'grains', title: T.grains(n), 'aria-hidden': 'true' }, Array.from({ length: Math.min(n, HEAP) }, () => el('i'))) : null; };
+const sinceDay = day => Math.floor(Date.now() / 86_400_000) - day;
 const kindOf = n => T.kinds[n.kind] || n.kind;
 
 // a: what the page can do (mindspace.mjs); s: its state
@@ -23,7 +27,7 @@ export function drawLeft(box, s, a) {
     el('section', {},
       tags.length > 1 ? field('tag', T.view, choose(view.tag, tags.map(t => [t.id, T.tags[t.id]?.name || t.name || t.id]), a.tag)) : null,
       el('h3', {}, T.shown),
-      inTag.map(l => { const i = el('input', { type: 'checkbox', 'data-layer': l.code, onchange: e => a.layer(l.code, e.target.checked) }); i.checked = !view.off.includes(l.code); return el('label', { class: 'layer' }, i, icon(l.shape), el('span', {}, layerName(model, l.code), model.kept.has(l.code) ? el('small', { class: 'kept', title: T.keptLong(dateText(model.kept.get(l.code).day)) }, T.kept(dateText(model.kept.get(l.code).day))) : null), el('small', {}, String(count.get(l.code) || 0))); }),
+      inTag.map(l => { const i = el('input', { type: 'checkbox', 'data-layer': l.code, onchange: e => a.layer(l.code, e.target.checked) }); i.checked = !view.off.includes(l.code); return el('label', { class: 'layer' }, i, icon(l.shape), el('span', {}, layerName(model, l.code), model.kept.has(l.code) ? el('small', { class: 'kept', title: T.keptLong(dateText(model.kept.get(l.code).day)) }, T.kept(dateText(model.kept.get(l.code).day)), grains(sinceDay(model.kept.get(l.code).day))) : null), el('small', {}, String(count.get(l.code) || 0))); }),
       view.off.length ? button(T.all, () => a.layer(null, true), { class: 'quiet', 'data-act': 'all' }) : null),
     el('section', {}, el('h3', {}, T.axesTitle),
       field('axis-x', T.across, choose(view.x, axisList(), v => a.axis('x', v))), field('axis-y', T.down, choose(view.y, axisList(), v => a.axis('y', v))), button(T.swap, a.swap, { class: 'quiet', 'data-act': 'swap' })),
@@ -31,7 +35,7 @@ export function drawLeft(box, s, a) {
     el('section', {}, el('h3', {}, T.links), choose(view.links, LINKS.map(k => [k, T.linkModes[k]]), a.links, { id: 'links', 'aria-label': T.links }), el('p', { class: 'hint', id: 'flow-count' })),
     el('section', {}, el('h3', {}, T.key), el('ul', { class: 'legend' },
       [['circle', '', false, T.keys.real], ['circle', '', true, T.keys.borrowed], ['square', 'open', false, T.keys.open], ['triangle', 'trouble', false, T.keys.trouble], ['hexagon', 'moving', false, T.keys.moving], ['hexagon', 'parked', false, T.keys.parked], ['hexagon', '', true, T.keys.group], ['triangle', 'open', false, T.keys.signal]]
-        .map(([shape, is, hollow, text]) => el('li', {}, icon(shape, is, hollow), text)), model.kept.size ? el('li', {}, el('i', { class: 'hatch', 'aria-hidden': 'true' }), T.keys.stale) : null)),
+        .map(([shape, is, hollow, text]) => el('li', {}, icon(shape, is, hollow), text)), el('li', {}, el('span', { class: 'grains', 'aria-hidden': 'true' }, [1, 2, 3].map(() => el('i'))), T.keys.grain), model.kept.size ? el('li', {}, el('i', { class: 'hatch', 'aria-hidden': 'true' }), T.keys.stale) : null)),
   ];
   // the panel is drawn again after a change; the focus stays on the same control, and what was typed there stays too
   const at = document.activeElement, id = box.contains(at) ? at.id || (at.dataset.layer && `[data-layer="${at.dataset.layer}"]`) || (at.dataset.act && `[data-act="${at.dataset.act}"]`) : '', scroll = box.scrollTop;
