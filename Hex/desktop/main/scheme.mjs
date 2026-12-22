@@ -21,8 +21,9 @@ const TYPES = {
 const SHELL_CSP = `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; frame-src ${SCHEME}: https: http:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
 const FEATURE_CSP = `default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors ${SHELL_ORIGIN}`;
 
+const GROUND = 'ground/matter/core/';                                // layer 1 of the foundation (Hex/ground), read-only, the same path for every page
 export function createScheme({ root, isFeature }) {
-  const dirs = { ui: path.join(root, 'ui'), core: path.join(root, 'core'), client: path.join(root, 'ui', 'client'), features: path.join(root, 'features'), design: path.join(root, '..', 'design') };
+  const dirs = { ui: path.join(root, 'ui'), core: path.join(root, 'core'), client: path.join(root, 'ui', 'client'), features: path.join(root, 'features'), design: path.join(root, '..', 'design'), ground: path.join(root, '..', 'ground', 'matter', 'core') };
 
   // → { file, type, csp } or { status }
   function resolve(url) {
@@ -36,7 +37,8 @@ export function createScheme({ root, isFeature }) {
     let base = shell ? dirs.ui : path.join(dirs.features, u.hostname);
     const cut = shell ? 'core/' : '_hex/';
     const look = shell ? 'design/' : '_hex/design/';
-    if (rel.startsWith(look)) { base = dirs.design; rel = rel.slice(look.length); }
+    if (rel.startsWith(GROUND)) { base = dirs.ground; rel = rel.slice(GROUND.length); }
+    else if (rel.startsWith(look)) { base = dirs.design; rel = rel.slice(look.length); }
     else if (rel.startsWith(cut)) { base = shell ? dirs.core : dirs.client; rel = rel.slice(cut.length); }
     const type = TYPES[path.extname(rel).toLowerCase()];
     if (!type) return { status: 403 };

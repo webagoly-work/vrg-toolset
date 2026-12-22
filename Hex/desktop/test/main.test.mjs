@@ -99,6 +99,8 @@ test('scheme: serves the shell and the features, nothing beside them', () => {
   assert.equal(file('hex-app://example/index.html'), 'features/example/index.html');
   assert.equal(file('hex-app://example/_hex/client.mjs'), 'ui/client/client.mjs');
   assert.equal(file('hex-app://shell/design/hex-mix.js'), '../design/hex-mix.js');
+  assert.equal(file('hex-app://example/ground/matter/core/text.mjs'), '../ground/matter/core/text.mjs');
+  for (const u of ['hex-app://example/ground/matter/SPEC.md', 'hex-app://example/ground/matter/core/..%2fcli.mjs', 'hex-app://shell/ground/matter/cli.mjs']) assert.ok(!s.resolve(u).file, u);
   assert.equal(file('hex-app://example/_hex/design/fonts/fonts.css'), '../design/fonts/fonts.css');
   for (const u of ['hex-app://shell/design/..%2fdesktop/package.json', 'hex-app://shell/design', 'hex-app://example/design/hex-mix.js', 'hex-app://example/%2e%2e/%2e%2e/package.json', 'hex-app://example/..%5c..%5cpackage.json', 'hex-app://shell/C:%5cWindows%5cwin.ini', 'hex-app://shell/index.html.', 'hex-app://shell/index.html::$DATA', 'hex-app://shell/',
     'hex-app://other/index.html', 'hex-app://shell/main/main.mjs', 'hex-app://shell/core', 'hex-app://example:8/index.html', 'https://shell/index.html', 'x']) assert.equal(typeof file(u), 'number', u);

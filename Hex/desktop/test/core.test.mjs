@@ -189,3 +189,12 @@ test('look: the scales say what appears where, and the particles follow the moti
   assert.equal(START.motion, .5);                                   // the Founder's start value, 2026-12-22
   assert.deepEqual(structuredClone(specksFor(START)), specksFor(START));   // it travels to the feature pages as a message
 });
+
+test('names: lists a person reads are in the order of Windows Explorer', async () => {
+  const { byName } = await import('../ui/client/names.mjs'), fs = await import('node:fs'), path = await import('node:path');
+  const ROOT = path.join(import.meta.dirname, '..');
+  assert.deepEqual(byName(['file10', 'file-2', 'file2', 'file1']), ['file1', 'file2', 'file-2', 'file10']);
+  assert.deepEqual(byName([{ t: 'zebra' }, { t: 'Ágak' }, { t: 'cs\ud83d' }], x => x.t).map(x => x.t[0]), ['Á', 'c', 'z']);
+  const files = ['core', 'features', 'ui', 'main'].flatMap(d => fs.globSync(d + '/**/*.mjs', { cwd: ROOT })).filter(f => !/third-party/.test(f));
+  for (const f of files) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), 'utf8'), /localeCompare|Intl\.Collator/, f + ' sorts names in its own way: use byName');
+});

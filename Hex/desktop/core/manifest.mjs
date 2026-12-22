@@ -1,4 +1,5 @@
 // manifest.mjs: feature.json, the contract between the shell and a feature (docs/hex/ARCHITECTURE.md §3).
+import { byName } from '../ui/client/names.mjs';
 import { is, isPlain, has } from './check.mjs';
 
 export const HOST_IDS = ['shell'];                                  // names the hex-app:// scheme keeps for itself
@@ -34,4 +35,4 @@ export function readManifest(raw, folder) {
   return { ok: true, feature: m };
 }
 
-export const sortFeatures = list => [...list].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, 'hu') || (a.id < b.id ? -1 : 1));
+export const sortFeatures = list => byName([...list].sort((a, b) => (a.id < b.id ? -1 : 1)), f => f.name).sort((a, b) => a.order - b.order);

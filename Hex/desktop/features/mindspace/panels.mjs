@@ -1,4 +1,5 @@
 // panels.mjs: the two side panels. Left: what is shown and how. Right: what is chosen, as text; it is also the picture in words and numbers.
+import { byName } from '/_hex/names.mjs';
 import { el, icon } from './dom.mjs';
 import { T } from './text.mjs';
 import { AXES } from './axes.mjs';
@@ -56,7 +57,7 @@ function focusPart(s, a) {
     } });
     control = [field('focus-item', T.focusKinds.item, input), out];
   } else if (kind === 'line') {
-    const lines = model.items.filter(n => n.kind === 'line').sort((p, q) => p.title.localeCompare(q.title, 'hu'));
+    const lines = byName(model.items.filter(n => n.kind === 'line'), n => n.title);
     control = field('focus-line', T.focusKinds.line, choose(f && f.kind === 'line' ? f.id : '', [['', T.pickLine], ...lines.map(n => [n.id, n.title])], id => a.focus(id ? { kind: 'line', id } : null)));
   } else if (kind === 'word') {
     const input = el('input', { type: 'search', placeholder: T.word, maxlength: 100, value: f && f.kind === 'word' ? f.text : '', onkeydown: e => { if (e.key === 'Enter') go(); } }), go = () => a.focus(input.value.trim() ? { kind: 'word', text: input.value.trim() } : null);
