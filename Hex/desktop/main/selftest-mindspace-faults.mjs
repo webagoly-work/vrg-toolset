@@ -1,6 +1,6 @@
 // selftest-mindspace-faults.mjs: the faults the fresh review found in MindSpace (docs/hex/reviews/mindspace.md on dn/pebble), each done again
 // in the real window as a person would meet it. The names are the review's: F1 … F8, L1 … L3, C1 … C8, P1 … P3;
-// UNDO is the part of L1 that was still open.
+// UNDO is the part of L1 that was still open; LARGE is not from the review.
 //   node Hex/desktop/tools/selftest.mjs mindspace-faults [--fault F1,F4]
 // Each starts from a page loaded anew, with a graph and a saved setup of its own, so one that fails does not hide the next.
 import fs from 'node:fs';
@@ -238,6 +238,14 @@ export function mindspaceFaults(o) {
       await set('#tag', 'work'); await soon('the category', async () => (await state()).got === 'work'); await clickIn('[data-layer="R"]'); await clickIn(undo); await clickIn(undo); await soon('the category before', async () => (await state()).got === 'core').catch(() => {}); ok('a change of category too, with its layers', await setup() === steps[0] && (await state()).got === 'core', await state());
       await set('#focus-kind', 'word'); await within(`document.querySelector('#focus-text').focus()`); await clickIn('[data-layer="R"]'); await within(`document.querySelector('#focus-text').focus()`); await h.ctrlZ('#focus-text'); ok('in a text field Ctrl+Z belongs to the text', (await state()).view.off.join() === 'R', (await state()).view.off);
       await clickIn(undo); await wait(600); ok('what was taken back is saved', h.saved().off.length === 0, h.saved());
+    },
+    // not from the review: a category that is too large for one picture, chosen or saved
+    async LARGE(ok) {
+      const g = small(); for (let i = 0; i < 60_000; i++) g.nodes.push({ id: 'C:sok' + i, layer: 'C', kind: 'file', title: 'sok ' + i, brief: '', t: '2026-12-01', state: '', ent: [] });
+      await open(g, { off: ['R'] }); await drawn(); const before = q((await state()).view); await set('#tag', 'all'); await soon('the reason', async () => /túl sok elem/.test(await text('#note')));
+      ok('the picture and the setup before it stay, and the page says why', await drawnNow() && q((await state()).view) === before && await within(`document.querySelector('#tag').value`) === 'core', [before, (await state()).view]);
+      ok('it leaves nothing to take back', await within(`document.querySelector('[data-act="undo"]').disabled`)); await set('#tag', 'work'); await soon('another category', async () => (await state()).got === 'work'); ok('another category can be chosen', await drawnNow());
+      await open(g, { tag: 'all' }); await soon('the first category', async () => (await state()).got === 'core').catch(() => {}); ok('a saved one that is too large by now: the first category is shown, with a word', await drawnNow() && (await state()).got === 'core' && /túl sok elem/.test(await text('#note')), await text('#setup'));
     },
     // the side panels could squeeze the picture to 260 px
     async P1(ok) {

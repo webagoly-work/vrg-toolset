@@ -15,14 +15,19 @@ function monthsIn(from, to) {
   return out;
 }
 // Which ticks of the time axis get a date, and how. The year stands at each January and at the first tick in sight; then come the other firsts
-// of a month, then the rest, each where it still has room. ticks: [{ p, day, strong }], p in px, rising; length: text → how much of the axis it
-// takes; end: where the axis ends. → [{ p, text, year, strong }]
-export function axisDates(ticks, length, end) {
+// of a month, then the rest, each where it still has room. ticks: [{ p, day, strong }], p in px, rising; length: (text, year) → how much of the axis it
+// takes; from, end: where dates may stand. lead: year → its own length, when it may stand before its tick, so that the date itself keeps its
+// place and the next one its room; 0 = it may not. → [{ p, text, year, strong, before }]
+export function axisDates(ticks, length, from, end, lead = () => 0) {
   const taken = [], out = [], january = t => t.strong && dayText(t.day).slice(5) === '01-01', first = ticks.find(t => t.strong) || ticks[0];
   const put = (t, year) => {
-    const text = shortDate(t.day), y = year ? dayText(t.day).slice(0, 4) + '.' : '', a = t.p, z = a + length(text, y);
-    if (z > end || taken.some(([p, q]) => a < q && z > p)) return false;
-    taken.push([a, z]); out.push({ p: t.p, text, year: y, strong: t.strong }); return true;
+    const text = shortDate(t.day), y = year ? dayText(t.day).slice(0, 4) + '.' : '', w = y ? lead(y) : 0;
+    for (const before of w ? [w, 0] : [0]) {
+      const a = t.p - before, z = a + length(text, y);
+      if (a < from || z > end || taken.some(([p, q]) => a < q && z > p)) continue;
+      taken.push([a, z]); out.push({ p: t.p, text, year: y, strong: t.strong, before }); return true;
+    }
+    return false;
   };
   const done = new Set();
   for (const t of ticks) if (january(t) && put(t, true)) done.add(t);
@@ -90,9 +95,10 @@ export function createPainter(canvas) {
       if (step) for (let d = step === 1 ? ax.min : ax.min + ((4 - ax.min) % 7 + 7) % 7; d <= ax.max; d += step) if (!first.has(d) && !(step === 7 && [1, 2, 3, 4, 5, 6].some(k => first.has(d + k) || first.has(d - k)))) tick(d, false);
       // across, the year stands before the date; downwards it has a line of its own above it
       g.font = font(11); ticks.sort((a, b) => a.p - b.p);
-      for (const t of axisDates(ticks, across ? (text, year) => g.measureText(year ? `${year} ${text}` : text).width + 14 : (text, year) => (year ? 31 : 18), stop + (across ? 16 : 10))) {
+      const wide = t => g.measureText(t).width;
+      for (const t of axisDates(ticks, across ? (text, year) => wide(year ? `${year} ${text}` : text) + 14 : (text, year) => (year ? 31 : 18), S.from, stop + (across ? 16 : 10), across ? year => wide(year + ' ') : undefined)) {
         g.fillStyle = c(t.strong ? '--hx-ink' : '--hx-dim');
-        if (across) { g.textAlign = 'left'; g.fillText(t.year ? `${t.year} ${t.text}` : t.text, t.p + 3, view.y + view.h + 13); }
+        if (across) { g.textAlign = 'left'; g.fillText(t.year ? `${t.year} ${t.text}` : t.text, t.p + 3 - t.before, view.y + view.h + 13); }
         else { g.textAlign = 'right'; if (t.year) g.fillText(t.year, view.x - 8, t.p + 9); g.fillText(t.text, view.x - 8, t.p + (t.year ? 22 : 9)); }
       }
       // what is older than the axis, and what is later: a word with their number, and a dashed line where the axis begins or ends

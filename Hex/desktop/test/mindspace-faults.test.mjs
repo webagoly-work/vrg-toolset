@@ -10,7 +10,7 @@ import { createModel, focusOf, dayNo, dayText } from '../features/mindspace/mode
 import * as clock from '../features/mindspace/model.mjs';
 import { createAxis } from '../features/mindspace/axes.mjs';
 import { layOut, inOrder } from '../features/mindspace/layout.mjs';
-import { createPainter } from '../features/mindspace/draw.mjs';
+import { createPainter, axisDates } from '../features/mindspace/draw.mjs';
 import { madeUpStack } from './made-up-stack.mjs';
 
 const tags = readTags(JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../features/mindspace/tags.json'), 'utf8'))), CORE = 'SITQLRJ'.split(''), all = new Set(CORE);
@@ -87,6 +87,13 @@ test('C3: the axis of time says which year it is: at its first tick and at each 
   for (const k of [1, 3, 6, 20]) { const d = dates(picture(model, { cam: { k, x: .3, y: 0 } })); assert.equal(d.filter(w => w.startsWith('2026. ')).length, 1, `zoom ${k}: ${d.join(' | ')}`); }
   g.nodes.filter(n => n.id.startsWith('S:k')).slice(0, 300).forEach((n, i) => { n.t = `${2023 + i % 4}-0${1 + i % 9}-10`; });
   const d = dates(picture(modelOf(g))); for (const y of [2024, 2025, 2026]) assert.ok(d.includes(`${y}. jan. 1.`), `${y}: ${d.join(' | ')}`);
+});
+
+test('C3: the year before its tick takes no room from the next month', () => {
+  const ticks = ['2026-10-01', '2026-11-01', '2026-12-01'].map((d, i) => ({ p: 60 + i * 92, day: dayNo(d), strong: true })), length = (t, y) => (y ? y.length + 1 + t.length : t.length) * 6.6 + 14, lead = y => (y.length + 1) * 6.6;
+  const said = (from, end = 400) => axisDates(ticks, length, from, end, lead).sort((a, b) => a.p - b.p).map(o => (o.year ? o.year + ' ' : '') + o.text);
+  assert.deepEqual(said(0), ['2026. okt. 1.', 'nov. 1.', 'dec. 1.']); assert.deepEqual(said(40), ['2026. okt. 1.', 'dec. 1.'], 'no room before it: it stands after its tick');
+  assert.deepEqual(axisDates([], length, 0, 400, lead), []);
 });
 
 test('C8: the number beside the signals says that it is only those that stand alone', () => {
