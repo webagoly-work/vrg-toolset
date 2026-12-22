@@ -98,5 +98,5 @@ test('C8: the number beside the signals says that it is only those that stand al
 test('F2: the ticks are still the first of each month, and Mondays when there is room', () => {
   const model = modelOf(madeUpStack({ scale: .12 }));
   const ticks = k => picture(model, { cam: { k, x: .5, y: 0 } }).words.filter(w => /^(2026\. )?(szept|okt|nov|dec)\. \d+\.$/.test(w)).map(w => w.replace('2026. ', '')).join(' ');
-  assert.deepEqual([1, 3, 6].map(ticks), ['nov. 1. dec. 1. nov. 9. nov. 23. dec. 14.', 'nov. 1. dec. 1. nov. 9. nov. 16. nov. 23.', 'nov. 1. nov. 2. nov. 4. nov. 6. nov. 8. nov. 10. nov. 12. nov. 14.']);
+  assert.deepEqual([1, 3, 6].map(ticks), ['nov. 1. dec. 1. nov. 16. dec. 14.', 'nov. 1. dec. 1. nov. 9. nov. 16. nov. 23.', 'nov. 1. nov. 4. nov. 6. nov. 8. nov. 10. nov. 12. nov. 14.']);
 });

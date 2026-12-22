@@ -49,6 +49,7 @@ export const T = {
   built: (day, ago) => `Hex Stack: ${day}, ${ago}.`, unread: 'A Hex Stack most nem olvasható. Ez a legutóbbi kép, amit sikerült betölteni.', unreadMany: 'Az új Hex Stackben túl sok elem van egy képhez. Ez a legutóbbi kép, amit sikerült betölteni.', old: 'Régi adat: ami azóta történt, itt nem látszik.', again: 'Új változat készült a Hex Stackből, betöltöttem.', noBuilt: 'Nem derül ki, mikor készült az adat.',
   ago: v => (v < 1 ? 'mai' : `${v} napos`),
   picture: 'MindSpace-kép. Nyilakkal lépkedhetsz a csoportok között, Enter megnyitja a listát, plusz és mínusz nagyít, nulla a teljes kép, Escape visszalép.',
+  alone: v => `${v} önállóan`,
   count: v => `${v} elem`, borrowedOf: v => `${v} kölcsönvett dátummal`, openOf: v => `${v} nyitott`, signalsOf: v => `${v} jelzés`, nearOf: v => `${v} a fókuszhoz tartozik`, onSignal: 'Jelzés van rajta',
   details: 'Részletek', nothing: 'Válassz egy elemet vagy egy csoportot a képen.', sums: 'Amit most látsz', back: 'Vissza a listához', zoomIn: 'Ráközelítés', moreItems: v => `és még ${v}`,
   makeFocus: 'Legyen ez a fókusz', isFocus: 'Ez a fókusz', up: 'Ebből jött', downs: 'Ez lett belőle', beside: 'Kapcsolódik', outside: 'Más rétegekben', noLinks: 'Ezekben a rétegekben nincs kapcsolata.', hidden: 'rejtett réteg',

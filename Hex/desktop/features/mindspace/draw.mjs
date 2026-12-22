@@ -14,6 +14,24 @@ function monthsIn(from, to) {
   for (; t.getTime() / 86_400_000 <= to; t.setUTCMonth(t.getUTCMonth() + 1)) out.push(t.getTime() / 86_400_000);
   return out;
 }
+// Which ticks of the time axis get a date, and how. The year stands at each January and at the first tick in sight; then come the other firsts
+// of a month, then the rest, each where it still has room. ticks: [{ p, day, strong }], p in px, rising; length: text → how much of the axis it
+// takes; end: where the axis ends. → [{ p, text, year, strong }]
+export function axisDates(ticks, length, end) {
+  const taken = [], out = [], january = t => t.strong && dayText(t.day).slice(5) === '01-01', first = ticks.find(t => t.strong) || ticks[0];
+  const put = (t, year) => {
+    const text = shortDate(t.day), y = year ? dayText(t.day).slice(0, 4) + '.' : '', a = t.p, z = a + length(text, y);
+    if (z > end || taken.some(([p, q]) => a < q && z > p)) return false;
+    taken.push([a, z]); out.push({ p: t.p, text, year: y, strong: t.strong }); return true;
+  };
+  const done = new Set();
+  for (const t of ticks) if (january(t) && put(t, true)) done.add(t);
+  if (first && !done.has(first) && (put(first, true) || put(first, false))) done.add(first);
+  for (const strong of [true, false]) for (const t of ticks) if (t.strong === strong && !done.has(t) && put(t, false)) done.add(t);
+  // no room for the year at the first tick, and no January: the next one that has room says it
+  if (out.length && !out.some(o => o.year)) for (const o of out.sort((a, b) => a.p - b.p)) { const y = dayText(ticks.find(t => t.p === o.p).day).slice(0, 4) + '.', z = o.p + length(o.text, y); if (z <= end && !out.some(x => x !== o && x.p < z && x.p > o.p)) { o.year = y; break; } }
+  return out;
+}
 export const slotText = s => (s.days === 1 ? dateText(s.day) : s.unit === 'early' || s.unit === 'late' ? `${dateText(s.day)} – ${dateText(s.day + s.days - 1)}` : `${dateText(s.day)} – ${shortDate(s.day + s.days - 1)}`);
 const TONE = { trouble: '--hx-stop', open: '--hx-ask', moving: '--hx-run', parked: '--hx-faint', done: '--hx-pass', none: '--hx-dim' };
 export const bandText = (kind, id, m, short) => (layered(kind) ? (short && T.short[id]) || T.layers[id] || m.layerNames[id] || id : kind === 'state' ? T.states[id] : kind === 'step' ? T.step[id] : T.pillar[id] ?? m.pillarNames[id] ?? id);
@@ -57,7 +75,7 @@ export function createPainter(canvas) {
     g.lineWidth = 1; g.textBaseline = 'middle';
     const end = across ? view.x + view.w : view.y + view.h;
     if (ax.kind === 'time') {
-      let last = -1e9; const stop = Math.min(end, S.at(1 - ax.tail) + (ax.tail ? 0 : 1e9));
+      const ticks = [], stop = Math.min(end, S.at(1 - ax.tail) + (ax.tail ? 0 : 1e9));
       const units = S.full / (ax.max - ax.min), step = units > 26 ? 1 : units > 6 ? 7 : 0;
       const tick = (d, strong) => {
         const p = Math.round(S.at(ax.u(d))) + .5;
@@ -65,15 +83,18 @@ export function createPainter(canvas) {
         g.strokeStyle = c(strong ? '--hx-line' : '--hx-hair'); g.beginPath();
         if (across) { g.moveTo(p, view.y); g.lineTo(p, view.y + view.h); } else { g.moveTo(view.x, p); g.lineTo(view.x + view.w, p); }
         g.stroke();
-        const room = across ? 64 : 18;
-        if (p - last < room || p > stop - (across ? 44 : 8)) return;
-        const t = shortDate(d); last = p; g.fillStyle = c(strong ? '--hx-ink' : '--hx-dim'); g.font = font(11);
-        if (across) { g.textAlign = 'left'; g.fillText(t, p + 3, view.y + view.h + 13); } else { g.textAlign = 'right'; g.fillText(t, view.x - 8, p + 9); }
+        ticks.push({ p, day: d, strong });
       };
       const firsts = monthsIn(ax.min - 6, ax.max + 6), first = new Set(firsts);
       for (const d of firsts) if (d >= ax.min && d <= ax.max) tick(d, true);
-      last = -1e9;
       if (step) for (let d = step === 1 ? ax.min : ax.min + ((4 - ax.min) % 7 + 7) % 7; d <= ax.max; d += step) if (!first.has(d) && !(step === 7 && [1, 2, 3, 4, 5, 6].some(k => first.has(d + k) || first.has(d - k)))) tick(d, false);
+      // across, the year stands before the date; downwards it has a line of its own above it
+      g.font = font(11); ticks.sort((a, b) => a.p - b.p);
+      for (const t of axisDates(ticks, across ? (text, year) => g.measureText(year ? `${year} ${text}` : text).width + 14 : (text, year) => (year ? 31 : 18), stop + (across ? 16 : 10))) {
+        g.fillStyle = c(t.strong ? '--hx-ink' : '--hx-dim');
+        if (across) { g.textAlign = 'left'; g.fillText(t.year ? `${t.year} ${t.text}` : t.text, t.p + 3, view.y + view.h + 13); }
+        else { g.textAlign = 'right'; if (t.year) g.fillText(t.year, view.x - 8, t.p + 9); g.fillText(t.text, view.x - 8, t.p + (t.year ? 22 : 9)); }
+      }
       // what is older than the axis, and what is later: a word with their number, and a dashed line where the axis begins or ends
       for (const [word, n, lo, hi, edge] of [[T.early, ax.lead && ax.early, 0, ax.lead, ax.lead], [T.late, ax.tail && ax.late, 1 - ax.tail, 1, 1 - ax.tail]]) {
         if (!n) continue;
@@ -98,7 +119,7 @@ export function createPainter(canvas) {
       const mid = (a + z) / 2;
       if (z - a < 16) continue;
       g.fillStyle = c('--hx-ink'); g.font = font(14, '--hx-font-label', 500);
-      const shape = layered(ax.kind) && other.shapes.get(b.id), count = String(b.n);
+      const shape = layered(ax.kind) && other.shapes.get(b.id), count = b.part ? T.alone(b.n) : String(b.n);
       if (across) {
         g.textAlign = 'center'; const room = z - a - 6;
         if (shape) { g.fillStyle = c('--hx-dim'); trace(shape, mid, view.y + view.h + 11, 5); g.fill(); g.fillStyle = c('--hx-ink'); g.fillText(fit(bandText(ax.kind, b.id, model, true), room), mid, view.y + view.h + 25); } else g.fillText(fit(bandText(ax.kind, b.id, model, true), room), mid, view.y + view.h + 13);

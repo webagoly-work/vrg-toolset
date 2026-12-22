@@ -38,12 +38,12 @@ function bandAxis(kind, items, { model, layers, on, focus, rings }) {
     idOf = n => { const p = first(n); return !p ? '' : kept.has(p) ? p : '+'; };
     ids = [...top, ...(count.size > PILLARS ? ['+'] : []), ''];
   }
-  const n = new Map(ids.map(i => [i, 0]));
-  for (const x of items) { const i = idOf(x); if (n.has(i) && (!layered(kind) || i === x.layer)) n.set(i, n.get(i) + 1); }   // a signal is not one of the asks it sits on
+  const n = new Map(ids.map(i => [i, 0])), elsewhere = new Set();   // elsewhere: layers of which a part sits in other bands
+  for (const x of items) { const i = idOf(x); if (layered(kind) && i !== x.layer) elsewhere.add(x.layer); if (n.has(i) && (!layered(kind) || i === x.layer)) n.set(i, n.get(i) + 1); }   // a signal is not one of the asks it sits on
   if (!layered(kind)) ids = ids.filter(i => n.get(i) > 0);         // an empty stage of the path says something, an empty state does not
   const weight = ids.map(i => 1 + Math.min(2, Math.sqrt(n.get(i)) / 25)), sum = weight.reduce((a, b) => a + b, 0);
   let at = 0;
-  const bands = ids.map((id, k) => { const lo = at / sum; at += weight[k]; return { id, lo, hi: at / sum, n: n.get(id), ...(kind === 'ring' ? ringAt.get(id) : {}) }; });
+  const bands = ids.map((id, k) => { const lo = at / sum; at += weight[k]; return { id, lo, hi: at / sum, n: n.get(id), part: elsewhere.has(id), ...(kind === 'ring' ? ringAt.get(id) : {}) }; });
   // zooming never moves an item to another band, so each is looked up once
   const index = new Map(ids.map((i, k) => [i, k])), known = new Int16Array(model.items.length).fill(-2);
   return { kind, apart: 0, slots: () => bands, slotOf: x => (known[x.i] !== -2 ? known[x.i] : (known[x.i] = index.get(idOf(x)) ?? APART)) };
