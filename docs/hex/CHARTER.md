@@ -64,5 +64,5 @@ Later: one session per desktop feature once the Founder's list is in, then the A
 - **Home.** `Hex/` starts in this repo as one movable folder. The planned `hex-tech` repo is Ötlettér's home
   (`docs/otlettar/HARNESS.md` §9); whether Hex lives there too is not decided.
 
-Decided 2026-12-22: the tech and machine sources (§2). MindSpace is a main feature of Hex (`MINDSPACE.md`); Ötlettér is left behind
+Decided 2026-12-22: the tech and machine sources (§2). The particles are the **Raj swarm**, and motion starts at **50 %**. MindSpace is a main feature of Hex (`MINDSPACE.md`); Ötlettér is left behind
 until the Founder signals.

@@ -18,7 +18,7 @@ reads or writes `Stack/`'s data.
 - **Sources are only read:** this checkout, its git history, `notes`, `jobs`, Claude's memory and session records. Session records come
   from Claude Code first; `_admin\recordings` fills in those it no longer has. The paths are in `config.js`, and nothing points at `H:`.
 - **A build cannot refresh what is kept by hand:** dev lines (L), open work (T), features (F) and Solomon's review list (part of G).
-  `kept` in `stack.json` and `HEALTH.md` say when each last changed.
+  `kept` in `stack.json` and `HEALTH.md` say when each last changed.  For L, T and F that is the file's time on disk, so copy those notes with their times kept, or they will look fresh.
 
 **Different from the VRG Stack:** paths follow the checkout and no longer name a drive; a worktree counts as the same repo; ideas come from
 `Otletter/timeline/`; every tracked `.md` is in G, listed by Solomon or not; both memory folders are read. Left behind: the pages, search
