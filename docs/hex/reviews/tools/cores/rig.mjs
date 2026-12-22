@@ -109,7 +109,7 @@ export async function start({ home, log = null, extra = [] }) {
     if (log) fs.writeFileSync(log, out);
     return { clean, code: exited, out };
   };
-  return { cdp, js, until, key, type, move, clickAt, click, drag, rect, shot, slide, stop, errors, pid: child.pid, kill: () => child.kill(), output: () => out, home, port: PORT, targets: list };
+  return { wait, cdp, js, until, key, type, move, clickAt, click, drag, rect, shot, slide, stop, errors, pid: child.pid, kill: () => child.kill(), output: () => out, home, port: PORT, targets: list };
 }
 
 // what HEX has saved: the values of <home>/data/shell/settings.json, or null while there is no file yet
