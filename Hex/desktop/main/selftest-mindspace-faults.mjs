@@ -160,6 +160,17 @@ export function mindspaceFaults(o) {
       await open(small(), '{"format": "somebody-elses", "version": 1}'); await drawn(); said = await text('#note'); ok('a file of another program: a line says so', /más program/.test(said), said);
       await open(); await drawn(); ok('no setup yet, no line', await text('#note') === '', await text('#note'));
     },
+    // an empty picture was black, with "jan. 1." and not a word
+    async C1(ok) {
+      // what lies on top in the middle of the picture, in words
+      const middle = () => within(`(() => { const r = document.querySelector('#picture').getBoundingClientRect(), n = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return n.closest('#empty') ? document.querySelector('#empty').innerText : ''; })()`);
+      await open(small(), { off: ['S', 'I', 'T', 'Q', 'L', 'R', 'J'] }); await wait(300); let said = await middle();
+      ok('every layer off, also after a restart: the page says so', /Minden réteg ki van kapcsolva/.test(said), said); await shot('fault-C1-layers-off');
+      await clickIn('#empty button'); ok('and its button brings them back', await drawnNow() && (await state()).view.off.length === 0 && await middle() === '', (await state()).view.off);
+      await open({ ...small(), nodes: [], edges: [] }); await wait(300); said = await middle(); ok('a Hex Stack without items is said', /nincs elem/.test(said), said);
+      await open(small(), { focus: { kind: 'day', day: '2027-01-10' }, only: true }); await wait(300); said = await middle(); ok('nothing connected to the focus is said', /nincs mit mutatni/.test(said), said);
+      await clickIn('[data-act="only"]'); ok('with something to show the words go', await drawnNow() && await middle() === '');
+    },
   };
 
   return {
