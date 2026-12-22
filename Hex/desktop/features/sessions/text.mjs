@@ -13,7 +13,7 @@ export const T = {
     prompt: 'Kérdez a termináljában', permission: 'Engedélyt kér', question: 'Kérdez', plan: 'Tervet mutat jóváhagyásra', dialog: 'Kérdés van a képernyőjén',
     maybe: 'Régóta nincs válasz: talán engedélyre vár, talán még fut', late: 'Túllépte a saját idejét: valószínűleg engedélyre vár',
     tool: 'Eszközt használ', turn: 'Gondolkodik vagy ír', helper: 'Segédek dolgoznak neki', start: 'Most indul', quiet: 'Régóta csendben van',
-    done: 'Befejezte a kört', unknown: 'Nem derül ki a naplóból', closed: 'A programja bezárult', cut: 'Munka közben szakadt meg', failed: 'Hibával állt le', old: 'Több mint egy napja csendes',
+    under: 'Alatta még dolgoznak', done: 'Befejezte a kört', unknown: 'Nem derül ki a naplóból', closed: 'A programja bezárult', cut: 'Munka közben szakadt meg', failed: 'Hibával állt le', old: 'Több mint egy napja csendes',
   },
   guess: 'becslés', guessLong: 'Ez becslés a naplóból: a Claude Code saját listája most nem mond róla biztosat.',
   counts: { waiting: v => `${v} vár rád`, running: v => `${v} dolgozik` },
@@ -37,6 +37,7 @@ export const T = {
   form: {
     title: 'Új munkamenet', folder: 'Mappa', pick: 'Tallózás…', prompt: 'Első üzenet', promptHint: 'Mit csináljon? Üresen is indítható.', name: 'Név', nameHint: 'Nem kötelező',
     model: 'Modell', mode: 'Engedélyek', start: 'Indítás', starting: 'Indul…', cancel: 'Mégse', needFolder: 'Adj meg egy mappát.',
+    under: name => `Kerüljön ez alá: ${name}`, alone: 'Mégse kerüljön alá',
     models: { '': 'Claude Code szerinti', opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku', fable: 'Fable' },
   },
   modes: { manual: 'Kérdez (alap)', default: 'Kérdez (alap)', plan: 'Csak tervez', acceptEdits: 'Szerkeszthet kérdés nélkül', auto: 'Automata, háttérellenőrzéssel', dontAsk: 'Amihez engedély kell, elutasítja', bypassPermissions: 'Nem kérdez semmit' },
@@ -51,6 +52,20 @@ export const T = {
     'no-claude': 'Nem találom a Claude Code programot (claude.exe) ezen a gépen.', 'no-folder': 'Nincs ilyen mappa.', 'too-many': 'Egyszerre legfeljebb 12 munkamenet futhat a HEX-ben.',
     'not-started': 'A Claude Code nem indult el.', 'not-here': 'Ez a munkamenet már nem fut a HEX-ben.', stale: 'A kérdés közben megváltozott. Nézd meg újra.', 'not-resumable': 'Ez most nem folytatható: lehet, hogy máshol fut.',
     'bad-request': 'Valamelyik mező nem megfelelő.', other: 'Ez most nem sikerült.',
+  },
+  family: {
+    title: v => `Munkamenetek alatta (${v})`, line: c => [[`${c.all} alatta`], c.waiting && [T.counts.waiting(c.waiting), 'waiting'], c.maybe && [`${c.maybe} talán`, 'waiting'], c.running && [T.counts.running(c.running)]].filter(Boolean),
+    by: name => `Irányítója: ${name}`, back: name => `Vissza ide: ${name}`, whole: 'Teljes szöveg',
+  },
+  options: {
+    title: 'Beállítások', done: 'Kész', links: 'Ki indította?', always: 'Amit a HEX-ből indítasz egy irányító oldaláról, az mindig alá kerül.',
+    carry: 'Az irányító „Dolgozik”, amíg alatta dolgoznak', carryWhy: 'Kikapcsolva a saját állapotát mutatja (például „Te jössz”), mellette azzal, hogy mi megy alatta.', state: 'Az irányító állapota',
+  },
+  sources: {                                                        // one for each source in connectors/claude-code/links.mjs that can be switched off
+    notes: {
+      name: 'Az irányítók jegyzeteiből', about: 'Az irányító minden indított munkamenetről két azonosítót ír a HEX mappájába. A HEX csak olvassa.',
+      seen: s => (s.state === 'unreadable' ? 'A jegyzetek mappája most nem olvasható.' : [`${s.read} jegyzet`, s.bad && `${s.bad} hibás, kihagyva`, s.skipped && `${s.skipped} nem fért bele`].filter(Boolean).join(' · ')),
+    },
   },
   ago: { now: 'most', min: v => `${v} perce`, hour: v => `${v} órája`, day: v => `${v} napja` },
 };

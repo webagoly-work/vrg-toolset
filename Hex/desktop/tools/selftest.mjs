@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { seed } from '../main/selftest-sessions.mjs';
 import { seedStack } from '../main/selftest-mindspace.mjs';
+import { seedFamily } from '../main/selftest-family.mjs';
 import { APP, findElectron, cleanEnv } from './electron.mjs';
 
 const at = process.argv.indexOf('--shots');
@@ -34,6 +35,7 @@ async function inOrder(phases, prepare) {
 }
 const RUNS = { shell: () => inOrder(['use', 'again']), phone: () => inOrder(['phone']), sessions: () => inOrder(['sessions', 'sessions-again'], home => seed(path.join(home, 'claude'))),
   mindspace: () => inOrder(['mindspace', 'mindspace-again'], home => seedStack(home, .12, 'masik-stack')), 'mindspace-full': () => inOrder(['mindspace-full'], home => { if (!stack) seedStack(home, 1); }) };
+RUNS.family = () => inOrder(['family'], seedFamily);                 // the session view with sub-sessions: tiles, the way back, the settings, the phone
 const only = process.argv.find(a => Object.hasOwn(RUNS, a));
 const ok = (await Promise.all(Object.entries(RUNS).filter(([k]) => !only || k === only).map(([, f]) => f()))).every(Boolean);
 console.log('[selftest] ' + (ok ? 'PASS' : 'FAIL'));
