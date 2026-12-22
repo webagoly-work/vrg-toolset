@@ -52,5 +52,10 @@ export const T = {
     'no-file': 'Ebben a mappában nincs stack.json.', 'bad-place': 'Teljes elérési utat adj meg ezen a gépen, például C:\\…', 'broken-file': 'A stack.json nem olvasható. Lehet, hogy félbeszakadt a készítése.',
     'other-schema': 'Ezt a stack.json-t a Hex Stack másik változata írta, ezt a MindSpace még nem ismeri.', 'too-big': 'A stack.json túl nagy.', 'bad-tags': 'A címkék fájlja (tags.json) hibás.', newer: 'A nézet beállítása újabb HEX-ből való, ezért itt nem mentődik.', other: 'Ez most nem sikerült.',
   },
+  // the saved setup of the view could not be used; what stands here is the default one
+  setup: {
+    broken: 'A nézet mentett beállítása nem olvasható, ezért az alapbeállítás látszik. A hibás fájl az első változtatás után is megmarad a HEX adatmappájában: data\\features\\mindspace\\view.json.broken-… néven.',
+    foreign: 'A nézet beállításának helyén egy más program fájlja van (a HEX adatmappájában: data\\features\\mindspace\\view.json), ezért az alapbeállítás látszik.',
+  },
   notSaved: 'A nézet beállítása most nem menthető.',
 };

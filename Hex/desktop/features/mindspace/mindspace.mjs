@@ -22,7 +22,7 @@ const s = {                                                         // everythin
 };
 let deskCam = { k: 1, x: 0, y: 0 }, tagFile = null, saveTimer = 0, maySave = true, frame = 0, noteTimer = 0, size = [0, 0], took = { ms: 0, place: 0, drawn: 0 };
 
-function note(text) { $('#note').textContent = text; clearTimeout(noteTimer); noteTimer = setTimeout(() => { $('#note').textContent = ''; }, 8000); }
+function note(text, ms = 8000) { $('#note').textContent = text; clearTimeout(noteTimer); noteTimer = setTimeout(() => { $('#note').textContent = ''; }, ms); }
 const say = text => { $('#say').textContent = text; };
 
 // ---- what is remembered. The phone view shares the setup; only the desktop copy keeps the place of the camera.
@@ -306,7 +306,7 @@ const found = readTags(await (await fetch('tags.json')).json().catch(() => null)
 if (!found.ok) { console.error('tags.json: ' + found.why); setup('bad-tags'); } else {
   tagFile = found; s.tags = found.tags; s.phone = narrow.matches;
   let saved = null;
-  try { saved = await hex.read('view'); } catch (e) { if (e.code === 'newer') { maySave = false; note(T.errors.newer); } }
+  try { saved = await hex.read('view'); } catch (e) { if (e.code === 'newer') { maySave = false; note(T.errors.newer); } else if (Object.hasOwn(T.setup, e.code)) note(T.setup[e.code], 20_000); }
   s.view = readView(saved && saved.data, tagFile);
   if (phone) { deskCam = s.view.cam; s.view.cam = { k: 1, x: 0, y: 0 }; }
   s.focusKind = s.view.focus ? s.view.focus.kind : '';
