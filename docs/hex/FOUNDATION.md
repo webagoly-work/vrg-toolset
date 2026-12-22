@@ -28,6 +28,9 @@ lighter mode for weak machines. The smallest useful core: identify, save, versio
 - **Layer 0 goes lower than Windows, Linux and Android** (a system that boots by itself), as a separate devline later.
 - **Until then the work goes on top of those systems, from layer 1 up.** So layers 1 and above may not assume an operating system
   where they can avoid it, and what they need from below is written down as a short list that layer 0 can later provide.
+- **The ID keeps its 20 characters** (`K7QM-4TZ9-P2RX-8HVN-3WBD`), 2026-12-22. There is one form, without variants.
+- **Sorting is Windows-style by default** (`hu-1`: spaces and hyphens count), 2026-12-22, **with modular variants that mimic other systems**.
+  HexTower's reading: the variants are about sorting, each one a named, versioned order that can be swapped in. HexGround builds them.
 
 ## Themes
 
