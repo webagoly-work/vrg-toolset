@@ -1,5 +1,9 @@
 # Ötlettér: MindMap's idea log and the Ötlettér prototype, merged
 
+> **Frozen copy (Quay, 2026-12-22).** Ötlettér's home is the `hex-tech` repo (HARNESS §9; still to be created). Until
+> then the live code is in [`webagoly-work/tech-service`](https://github.com/webagoly-work/tech-service) `Otletter/` at
+> `main` 6319e24, which is also the admin backup. See [`Otletter/README.md`](../../Otletter/README.md) for what stays here.
+
 *Tower, Dev Night, 2026-12-19. A comparison and a development plan; nothing is built yet.*
 
 The two "closing vectors" the Founder named:

@@ -1,5 +1,11 @@
 # Ötlettér: the harness for the feature wave
 
+> **Frozen copy (Quay, 2026-12-22).** Ötlettér's home is the `hex-tech` repo (§9; still to be created). Until then the
+> live code is in [`webagoly-work/tech-service`](https://github.com/webagoly-work/tech-service) `Otletter/` at `main`
+> 6319e24, which is also the admin backup. Paths below that point at `Otletter/app/…` describe that copy: in this repo
+> only `timeline/`, `mindspace/` and the few files MindSpace needs remain ([`Otletter/README.md`](../../Otletter/README.md)).
+> This document is kept here for history; its live version moves with the code.
+
 *Devline Glade, Dev Night 2026-12-19. The architecture that lets up to four feature devlines build Ötlettér at the same
 time without colliding. Read it with [`PLAN.md`](PLAN.md) (the product, P0–P7, OT-1…OT-5).*
 
