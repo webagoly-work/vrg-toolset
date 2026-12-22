@@ -1,12 +1,14 @@
 // selftest.mjs: drives the real window with real key and mouse events. Started only by tools/selftest.mjs, on a throw-away home folder.
 //   phase 'use':   open the example, write, split, drag, switch, try the forbidden things, close the window
 //   phase 'again': a new process finds all of it as it was left
+//   phases 'sessions', 'sessions-again': the session view (selftest-sessions.mjs)
 //   phase 'phone': the phone view beside the desktop copy (on a home folder of its own)
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { tokensFor } from '../core/look.mjs';
+import { sessionPhases } from './selftest-sessions.mjs';
 import { AXES, setAxis } from '../core/mix.mjs';
 
 const TEXT = 'Hexa jegyzet 42', LAST = ' vege';
@@ -56,6 +58,7 @@ export async function run({ app, win, phase, storage }) {
     const seen = await where(`(() => { const s = getComputedStyle(document.body); return [s.color, s.backgroundColor]; })()`);
     return seen[0] === rgb(t['--hx-ink']) && seen[1] === rgb(t['--hx-bg']);
   };
+  let last = null;                                                  // what a phase still has to do once the window was asked to close
   const errors = [];
   wc.on('console-message', d => { if (d.level === 'error') errors.push(d.message); });
   const noteReady = () => until('the note', () => inFrame(`document.querySelector('#note')?.disabled === false`));
@@ -65,8 +68,8 @@ export async function run({ app, win, phase, storage }) {
     wc.debugger.attach('1.3');                                       // the page believes it has the focus, the user's own window keeps it
     await until('the shell', () => js(`'ready' in document.documentElement.dataset`));
     await cdp('Emulation.setFocusEmulationEnabled', { enabled: true });
-    await { use, again, phone: phoneView }[phase]();
-  } catch (e) { ok('ran to the end', false, e.message); }
+    last = await { use, again, phone: phoneView, ...sessionPhases({ ok, js, wc, win, key, type, click, shot, choose, storage, cdp }) }[phase]();
+  } catch (e) { ok('ran to the end', false, e.message); await shot('failed-' + phase); }
 
   async function use() {
     ok('starts with one empty pane', await js(`document.querySelectorAll('.pane').length === 1 && !document.querySelector('iframe')`));
@@ -231,4 +234,5 @@ export async function run({ app, win, phase, storage }) {
   ok('no other error in the pages', !odd.length, odd);
   win.on('closed', () => app.exit(bad.length ? 1 : 0));
   win.close();
+  if (typeof last === 'function') await last();
 }

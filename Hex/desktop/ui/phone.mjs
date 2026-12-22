@@ -2,7 +2,7 @@
 // usable, so desktop and mobile can be made side by side. The frame around it (bars, feature list) is a drawing of the companion app.
 import { BARS, DEVICES, GAP, WIDTH, clampWidth, fit, phonePage, screenOf } from './core/phone.mjs';
 import { PHONE } from './bridge.mjs';
-import { attachDivider } from './divider.mjs';
+import { attachDivider } from './client/divider.mjs';
 import { el, icon, $ } from './dom.mjs';
 import { T } from './text.mjs';
 

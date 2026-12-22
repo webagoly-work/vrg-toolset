@@ -1,0 +1,13 @@
+{
+  "format": "hex-feature",
+  "version": 1,
+  "id": "sessions",
+  "name": "Munkamenetek",
+  "about": "A gép összes Claude Code munkamenete: mi fut, mi vár rád, mi készült el. Innen válaszolhatsz, és újat is indíthatsz.",
+  "mark": "M",
+  "order": 10,
+  "commands": [{ "id": "new", "title": "Új munkamenet indítása" }, { "id": "next-waiting", "title": "Ugrás a következő kérdésre" }],
+  "documents": { "seen": 1, "view": 1 },
+  "connectors": ["claude-code"],
+  "phone": true
+}

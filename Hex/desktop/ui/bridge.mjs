@@ -35,11 +35,12 @@ export function createBridge({ call, look, onFocus, onKey, onSaveFail, onStale }
     const pipe = new MessageChannel();
     if (link.port) link.port.close();                               // the page was loaded again
     link.port = pipe.port1;
-    link.watches.clear();
+    link.watches.clear(); link.hears.clear();
     link.port.onmessage = async ({ data: m }) => {
       if (!m || typeof m !== 'object') return;
       if (m.ask) { const r = await answer(link, m); pipe.port1.postMessage({ answer: m.ask, ...r }); }
       else if (m.watch) link.watches.add(m.watch);
+      else if (m.listen) { if (link.connectors.includes(m.listen)) link.hears.add(m.listen); }
       else if (m.flushed) { const f = link.flushes.get(m.flushed); if (f) f(); }
       else if (m.focused) { if (link.key !== PHONE) onFocus(link.key); }
       else if (m.key === 'palette' || m.key === 'settings') onKey(m.key);
@@ -52,10 +53,12 @@ export function createBridge({ call, look, onFocus, onKey, onSaveFail, onStale }
   return {
     // the frame must be added to the page after this call, so its first word is already expected
     add(feature, frame, key = feature.id) {
-      links.set(key, { key, frame, port: null, queue: [], flushes: new Map(), watches: new Set(), documents: feature.documents,
+      links.set(key, { key, frame, port: null, queue: [], flushes: new Map(), watches: new Set(), documents: feature.documents, hears: new Set(), connectors: feature.connectors || [],
         about: { id: feature.id, name: feature.name }, device: key === PHONE ? 'phone' : 'desktop' });
     },
     remove(key) { const l = links.get(key); if (l && l.port) l.port.close(); links.delete(key); },
+    // news from a connector goes to every copy of a feature that names it in its manifest and asked to hear it
+    connector(id, data) { for (const l of links.values()) if (l.port && l.hears.has(id)) l.port.postMessage({ news: id, data }); },
     command: (key, command) => send(key, { command }),
     look: () => { for (const [key, l] of links) if (l.port) send(key, { look: look() }); },
     // resolves when the feature has saved, or after 2 seconds

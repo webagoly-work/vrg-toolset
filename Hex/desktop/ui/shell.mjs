@@ -6,7 +6,7 @@ import { createPalette } from './palette.mjs';
 import { createSettings } from './settings.mjs';
 import { createPhone } from './phone.mjs';
 import { listenKeys } from './client/keys.mjs';
-import { attachDivider } from './divider.mjs';
+import { attachDivider } from './client/divider.mjs';
 import { el, icon, $ } from './dom.mjs';
 import { T } from './text.mjs';
 
@@ -184,6 +184,17 @@ $('#dividers-toggle').onclick = toggleDividers;
 $('#phone-toggle').textContent = T.phone.word; $('#phone-toggle').title = T.phone.toggle;
 $('#phone-toggle').onclick = phone.toggle;
 $('#settings-open').onclick = () => settings.open();
+// a connector still has something running: HEX closes only after the person has said so
+hexShell.on('hold', list => {
+  const box = $('#hold');
+  if (box.open) return;
+  palette.close(); settings.close();
+  box.replaceChildren(el('h2', { id: 'hold-title' }, T.hold.title), ...list.map(h => el('p', {}, h.text)),
+    el('div', { class: 'acts' }, el('button', { type: 'button', class: 'text', 'data-hold': 'stay', onclick: () => box.close() }, T.hold.stay),
+      el('button', { type: 'button', class: 'text', 'data-hold': 'close', onclick: () => { box.close(); call('app.close'); } }, T.hold.close)));
+  box.showModal();
+});
+hexShell.on('connector', m => bridge.connector(m.id, m.data));
 for (const b of document.querySelectorAll('[data-win]')) { b.title = T.win[b.dataset.win]; b.setAttribute('aria-label', b.title); b.onclick = () => call('window.do', b.dataset.win); }
 const showMax = max => { const b = $('[data-win="maximize"]'); b.title = max ? T.win.restore : T.win.maximize; b.setAttribute('aria-label', b.title); };
 showMax(app.maximized);

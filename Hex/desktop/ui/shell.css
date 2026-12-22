@@ -113,8 +113,12 @@ dialog::backdrop { background: var(--hx-scrim); }
 .settings .axis span { width: 80px; }
 .settings .axis input { flex: 1; }
 .settings .axis output { width: 48px; text-align: right; }
-.settings .text { font: 15px var(--hx-font-label); border: 1px solid var(--hx-button-line); border-radius: var(--hx-radius); background: var(--hx-button); padding: 5px 14px; }
-.settings .text:hover { border-color: var(--hx-live); }
+.hold { width: min(520px, 90vw); padding: 20px 24px; }
+.hold h2 { font-size: 19px; font-weight: 600; margin-bottom: 10px; }
+.hold p { color: var(--hx-dim); margin: 6px 0; }
+.hold .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+:is(.settings, .hold) .text { font: 15px var(--hx-font-label); border: 1px solid var(--hx-button-line); border-radius: var(--hx-radius); background: var(--hx-button); padding: 5px 14px; }
+:is(.settings, .hold) .text:hover { border-color: var(--hx-live); }
 input[type="range"], input[type="checkbox"] { appearance: none; margin: 0; }
 input[type="range"] { height: 20px; background: linear-gradient(var(--hx-edge), var(--hx-edge)) center / 100% 2px no-repeat; }
 input[type="range"]::-webkit-slider-thumb { appearance: none; width: 18px; height: 16px; background: var(--hx-live); clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }

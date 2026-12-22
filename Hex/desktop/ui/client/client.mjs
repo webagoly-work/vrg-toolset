@@ -9,7 +9,8 @@
 //   hex.onFlush(async () => { … })       the panel or HEX is closing: save what is not saved yet (2 seconds at most)
 //   hex.onLook(tokens => { … })          the look changed; the --hx-* properties are already set on the page
 //   await hex.connector(id, action, args)
-// A failed call throws a HexError; its code says why: 'newer', 'foreign', 'mirror', 'broken', 'connector-off', 'not-in-manifest', 'bad-request', 'error'.
+//   hex.onConnector(id, data => { … })   news the connector sends by itself while it is on; { kind: 'switched', on }: it was turned on or off
+// A failed call throws a HexError; its code says why: 'newer', 'foreign', 'mirror', 'broken', 'connector-off', a code of the connector's own, 'not-in-manifest', 'bad-request', 'error'.
 import { listenKeys } from './keys.mjs';
 
 const SHELL = 'hex-app://shell';
@@ -20,7 +21,7 @@ let once = null;
 export function connect() { return once || (once = join()); }
 
 function join() {
-  const waiting = new Map(), commands = new Map(), early = [], flushes = [], looks = [], documents = new Map();
+  const waiting = new Map(), commands = new Map(), early = [], flushes = [], looks = [], documents = new Map(), news = new Map();
   let port = null, n = 0, tokens = {};
 
   const ask = (what, args) => new Promise((yes, no) => { waiting.set(++n, { yes, no }); port.postMessage({ ask: n, what, args }); });
@@ -33,6 +34,7 @@ function join() {
       if (w) { if (m.ok) w.yes(m.value); else w.no(new HexError(m.code)); }
     } else if (m.look) { wear(m.look); for (const f of looks) f(tokens); }
     else if (m.changed) { const f = documents.get(m.changed); if (f) f(m.value); }
+    else if (m.news) { const f = news.get(m.news); if (f) f(m.data); }
     else if (m.command) { const f = commands.get(m.command); if (f) f(); else early.push(m.command); }
     else if (m.flush) {
       await Promise.allSettled(flushes.map(async f => f()));
@@ -45,6 +47,7 @@ function join() {
     read: name => ask('read', { name }),
     write: async (name, data) => { await ask('write', { name, data: plain(data) }); },
     connector: async (id, action, args = null) => ask('connector', { id, action, args: plain(args) }),
+    onConnector(id, f) { news.set(id, f); port.postMessage({ listen: id }); },
     onCommand(id, f) {
       commands.set(id, f);
       for (let i = early.indexOf(id); i >= 0; i = early.indexOf(id)) { early.splice(i, 1); f(); }

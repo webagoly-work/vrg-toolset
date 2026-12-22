@@ -13,14 +13,14 @@ async function pair(t) {
     call: async (name, arg) => { calls.push([name, arg]); return { ok: true, value: null }; } });
   const page = key => {
     const got = [], frame = { contentWindow: { postMessage(m, origin, [port]) { page.port = port; got.push(m); } } };
-    bridge.add({ id: 'notes', name: 'N', documents: { note: 3 } }, frame, key);
+    bridge.add({ id: 'notes', name: 'N', documents: { note: 3 }, connectors: ['mail'] }, frame, key);
     hello({ data: { hex: 'hello' }, source: frame.contentWindow, origin: 'hex-app://notes' });
     const port = page.port; ports.push(port);
     port.onmessage = e => got.push(e.data);
     return { got, say: async m => { port.postMessage(m); await wait(20); } };
   };
   t.after(() => ports.forEach(p => p.close()));
-  return { desk: page(undefined), phone: page(PHONE), calls, codes, stale: () => stale };
+  return { bridge, desk: page(undefined), phone: page(PHONE), calls, codes, stale: () => stale };
 }
 const save = text => ({ ask: 1, what: 'write', args: { name: 'note', data: text } });
 
@@ -42,4 +42,10 @@ test('bridge: the phone may not save under a desktop copy that does not listen; 
   assert.deepEqual([calls, codes, stale()], [[], ['mirror'], 0]);
   await desk.say(save('new'));
   assert.equal(calls.length, 1); assert.equal(stale(), 1);
+});
+test('bridge: news of a connector reaches only a page that asked, and only for a connector its manifest names', async t => {
+  const { bridge, desk, phone } = await pair(t), before = [desk.got.length, phone.got.length];
+  await desk.say({ listen: 'mail' }); await desk.say({ listen: 'bank' });
+  bridge.connector('mail', { n: 1 }); bridge.connector('bank', { n: 2 }); await wait(20);
+  assert.deepEqual(desk.got.slice(before[0]), [{ news: 'mail', data: { n: 1 } }]); assert.equal(phone.got.length, before[1]);
 });

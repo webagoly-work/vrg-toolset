@@ -2,8 +2,8 @@
 'use strict';
 const { contextBridge, ipcRenderer } = require('electron');
 
-const CALLS = ['app.state', 'settings.set', 'layout.set', 'doc.read', 'doc.write', 'connector.turn', 'connector.call', 'window.do', 'window.grow', 'app.flushed'];
-const EVENTS = ['window', 'flush'];
+const CALLS = ['app.state', 'settings.set', 'layout.set', 'doc.read', 'doc.write', 'connector.turn', 'connector.call', 'window.do', 'window.grow', 'app.flushed', 'app.close'];
+const EVENTS = ['window', 'flush', 'hold', 'connector'];
 
 if (location.origin === 'hex-app://shell' || location.href.startsWith('hex-app://shell/')) {
   contextBridge.exposeInMainWorld('hexShell', {
