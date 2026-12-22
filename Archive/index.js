@@ -1247,6 +1247,24 @@ window.VRG_ARCHIVE = {
    "file": "files/client-look-directions.html"
   },
   {
+   "id": "tv-and-soundbar-hookup",
+   "title": "TV and soundbar hookup",
+   "created": "2026-12-22",
+   "updated": "2026-12-22",
+   "lang": "hu",
+   "vrg": false,
+   "group": "Home",
+   "kind": "explainer",
+   "summary": "Animated infographic in six stages: a TV box and a DVD player into the TV by HDMI, and the TV's ARC socket to the soundbar. English and Hungarian.",
+   "purpose": "To show the family how the TV, box, DVD and soundbar are connected and used.",
+   "context": [
+    "A new soundbar at home; drawn from a pencil sketch on a sticky note"
+   ],
+   "tags": [],
+   "file": "files/tv-and-soundbar-hookup.html",
+   "url": "https://claude.ai/artifact/6SZorCmMSSAJ9rdxT715u4"
+  },
+  {
    "id": "alonne-git-backup-guide",
    "title": "Alonne-git backup guide",
    "created": "2026-12-06",
