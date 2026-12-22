@@ -1,0 +1,17 @@
+{
+  "format": "hex-feature",
+  "version": 1,
+  "id": "mindspace",
+  "name": "MindSpace",
+  "about": "A munka útja egy képen: kérések, ötletek, döntések, teendők, fejlesztési vonalak, commitok és jelzések, választható tengelyeken.",
+  "mark": "◇",
+  "order": 5,
+  "commands": [
+    { "id": "whole", "title": "A teljes kép" },
+    { "id": "clear-focus", "title": "Fókusz törlése" },
+    { "id": "swap", "title": "Tengelyek felcserélése" }
+  ],
+  "documents": { "view": 1 },
+  "connectors": ["hex-stack"],
+  "phone": true
+}

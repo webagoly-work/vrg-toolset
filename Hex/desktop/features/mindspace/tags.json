@@ -1,0 +1,16 @@
+{
+  "format": "hex-mindspace-tags",
+  "version": 1,
+  "layers": [
+    { "code": "S", "tags": ["core"], "shape": "circle", "stage": 0 },
+    { "code": "I", "tags": ["core"], "shape": "star", "stage": 1 },
+    { "code": "Q", "tags": ["core"], "shape": "diamond", "stage": 2 },
+    { "code": "T", "tags": ["core"], "shape": "square", "stage": 3 },
+    { "code": "L", "tags": ["core"], "shape": "hexagon", "stage": 4 },
+    { "code": "R", "tags": ["core"], "shape": "bar", "stage": 5 },
+    { "code": "J", "tags": ["core"], "shape": "triangle", "stage": 6 }
+  ],
+  "tags": [
+    { "id": "core", "ring": 0, "view": { "x": "time", "y": "path", "links": "flows" } }
+  ]
+}
