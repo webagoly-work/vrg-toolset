@@ -31,8 +31,9 @@ module.exports = ({ s, f, d }) => ({
   voice: { words: 3 },
   speck: { way: 'mist', color: 'ink' },      // soft dots, drifting
   // details laid over the other cores: the part they belong to, from where on the detail scale, the value when off, at strength k (0.4 to 1)
+  // (a shadow's off is a shadow nobody sees: it stands in a list of shadows, where the word none would undo the whole list)
   details: {
-    fall: { part: 'panel', from: .1, off: 'none', on: c => `0 20px 40px -24px ${c.rgba('#000000', c.k)}` },
+    fall: { part: 'panel', from: .1, off: '0 0 transparent', on: c => `0 20px 40px -24px ${c.rgba('#000000', c.k)}` },
   },
   // chalk stripe
   ground: c => [c.svg(28, 28, `<path d='M.5 0v28' stroke='${c.G.hair}' stroke-opacity='${+(.75 * c.k).toFixed(3)}'/>`), '28px 28px'],
@@ -223,7 +224,7 @@ module.exports = () => ({
   panel: { 'panel-head': `${sheen}, var(--hx-panel)`, 'panel-lit-line': 'var(--hx-edge)', 'panel-mark': 'none', 'panel-lit': 'none',
     'panel-ticks': 'repeating-linear-gradient(120deg, var(--hx-ticks) 0 1px, transparent 1px 8px)' },
   dialog: {
-    'dialog-corners': '20px / 11.5px', 'dialog-corner': 'bevel', 'dialog-line': 'var(--hx-edge)', 'dialog-shadow': 'none',
+    'dialog-corners': '20px / 11.5px', 'dialog-corner': 'bevel', 'dialog-line': 'var(--hx-edge)', 'dialog-shadow': '0 0 transparent',
     'dialog-head': 'linear-gradient(var(--hx-live-soft), transparent), var(--hx-raised)', 'dialog-mark': `linear-gradient(var(--hx-live) 0 0) center top / 25% 2px no-repeat`, 'scrim-image': 'none',
   },
   status: { 'chip-corners': '6.4px / 50%', 'chip-corner': 'bevel', 'chip-line': 'currentColor', 'chip-mark': 'none', 'note-mark': 'linear-gradient(currentColor 0 0) left / 2px 100% no-repeat' },
@@ -356,7 +357,7 @@ module.exports = () => ({
     'panel-ticks': 'repeating-linear-gradient(90deg, var(--hx-ticks) 0 1px, transparent 1px 40px), repeating-linear-gradient(90deg, var(--hx-ticks) 0 1px, transparent 1px 8px) bottom / 100% 2px no-repeat',
   },
   dialog: {
-    'dialog-corners': '10px 0', 'dialog-corner': 'bevel', 'dialog-line': 'var(--hx-edge)', 'dialog-shadow': 'none',
+    'dialog-corners': '10px 0', 'dialog-corner': 'bevel', 'dialog-line': 'var(--hx-edge)', 'dialog-shadow': '0 0 transparent',
     'dialog-head': `${ruler('var(--hx-edge)', '8px')} left bottom / 100% 4px no-repeat, var(--hx-panel)`, 'dialog-mark': 'linear-gradient(var(--hx-live) 0 0) right top / 72px 3px no-repeat', 'scrim-image': 'none',
   },
   status: { 'chip-corners': '0', 'chip-corner': 'round', 'chip-line': 'currentColor', 'chip-mark': block('currentColor'), 'note-mark': block('currentColor') },
@@ -486,7 +487,7 @@ module.exports = ({ brackets }) => {
     panel: { 'panel-head': 'var(--hx-panel)', 'panel-lit-line': 'var(--hx-frame)', 'panel-mark': 'none', 'panel-lit': 'none',
       'panel-ticks': 'repeating-linear-gradient(90deg, transparent 0 2px, var(--hx-ticks) 2px 3px, transparent 3px 48px), repeating-linear-gradient(90deg, var(--hx-ticks) 0 5px, transparent 5px 48px) center / 100% 1px no-repeat' },   // the brackets themselves are details, so they also show in a mix
     dialog: {
-      'dialog-corners': '0', 'dialog-corner': 'round', 'dialog-line': 'var(--hx-frame)', 'dialog-shadow': 'none',
+      'dialog-corners': '0', 'dialog-corner': 'round', 'dialog-line': 'var(--hx-frame)', 'dialog-shadow': '0 0 transparent',
       'dialog-head': `${scan}, var(--hx-raised)`, 'dialog-mark': brackets('var(--hx-live)', '20px', '2px'), 'scrim-image': scan,
     },
     status: { 'chip-corners': '0', 'chip-corner': 'round', 'chip-line': 'transparent', 'chip-mark': brackets('currentColor', '6px', '1px'), 'note-mark': brackets('currentColor', '10px', '1.5px') },

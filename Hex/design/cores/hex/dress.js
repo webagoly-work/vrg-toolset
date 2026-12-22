@@ -25,7 +25,7 @@ module.exports = () => ({
   panel: { 'panel-head': `${sheen}, var(--hx-panel)`, 'panel-lit-line': 'var(--hx-edge)', 'panel-mark': 'none', 'panel-lit': 'none',
     'panel-ticks': 'repeating-linear-gradient(120deg, var(--hx-ticks) 0 1px, transparent 1px 8px)' },
   dialog: {
-    'dialog-corners': '20px / 11.5px', 'dialog-corner': 'bevel', 'dialog-line': 'var(--hx-edge)', 'dialog-shadow': 'none',
+    'dialog-corners': '20px / 11.5px', 'dialog-corner': 'bevel', 'dialog-line': 'var(--hx-edge)', 'dialog-shadow': '0 0 transparent',
     'dialog-head': 'linear-gradient(var(--hx-live-soft), transparent), var(--hx-raised)', 'dialog-mark': `linear-gradient(var(--hx-live) 0 0) center top / 25% 2px no-repeat`, 'scrim-image': 'none',
   },
   status: { 'chip-corners': '6.4px / 50%', 'chip-corner': 'bevel', 'chip-line': 'currentColor', 'chip-mark': 'none', 'note-mark': 'linear-gradient(currentColor 0 0) left / 2px 100% no-repeat' },

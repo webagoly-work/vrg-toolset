@@ -13,8 +13,9 @@ module.exports = ({ s, f, d }) => ({
   voice: { words: 3 },
   speck: { way: 'mist', color: 'ink' },      // soft dots, drifting
   // details laid over the other cores: the part they belong to, from where on the detail scale, the value when off, at strength k (0.4 to 1)
+  // (a shadow's off is a shadow nobody sees: it stands in a list of shadows, where the word none would undo the whole list)
   details: {
-    fall: { part: 'panel', from: .1, off: 'none', on: c => `0 20px 40px -24px ${c.rgba('#000000', c.k)}` },
+    fall: { part: 'panel', from: .1, off: '0 0 transparent', on: c => `0 20px 40px -24px ${c.rgba('#000000', c.k)}` },
   },
   // chalk stripe
   ground: c => [c.svg(28, 28, `<path d='M.5 0v28' stroke='${c.G.hair}' stroke-opacity='${+(.75 * c.k).toFixed(3)}'/>`), '28px 28px'],
