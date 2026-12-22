@@ -128,6 +128,13 @@ export function mindspaceFaults(o) {
       write(small()); await comeBack(); ok('a file that is whole by now is found without a word from the person', await soon('the picture', drawnNow).catch(() => false), await seen());
       await turn(false); await wait(200); ok('switched off, the picture goes', /ki van kapcsolva/.test(await text('#setup')) && !await drawnNow(), await seen()); await turn(true); await soon('the picture', drawnNow);
     },
+    // about 50,000 items: "Ez most nem sikerült." and no reason
+    async F8(ok) {
+      const many = small(); for (let i = 0; i < 30_000; i++) many.nodes.push({ id: 'S:sok' + i, layer: 'S', kind: 'ask', title: 'hosszú cím '.repeat(15), brief: '', t: '2026-12-01', state: '', ent: [] });
+      await open(many); await soon('the question', () => has('#folder')); ok('too many items: the page says so', /túl sok elem/i.test(await text('#setup .warn')), await text('#setup'));
+      await open(); await drawn(); write(many); await comeBack(); await wait(1200);
+      ok('a newer build that is too large: the last picture stays, and the line gives the reason', await drawnNow() && /túl sok elem/i.test(await text('#top')), await text('#top'));
+    },
     // one Escape too many threw away the focus, "only what is connected", the axis of steps and the zoom
     async L1(ok) {
       await open(); await drawn(); await set('#focus-kind', 'line'); await set('#focus-line', await within(`document.querySelectorAll('#focus-line option')[1].value`)); await clickIn('[data-act="only"]'); await set('#axis-y', 'step'); await h.picKey('+');
