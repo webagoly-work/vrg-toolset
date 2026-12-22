@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* VRG Munkavászon - live server. Serves the page and tails Claude Code's session transcripts to it.
      node SessionCanvas/serve.js [--port 8810] [--dir <claude config dir>]...     http://localhost:8810
+     tests: --only (read the --dir folders and nothing else), --dn <dev-night dir>, --watch <watch.js>, --no-git
 
    Reads, never writes: <config>/projects/<project>/<session>.jsonl and its <session>/subagents/*.jsonl.
    Config dirs: --dir, VRG_CLAUDE_DIRS (path-list), CLAUDE_CONFIG_DIR, ~/.claude, and the second account
@@ -10,6 +11,8 @@
                                  Munkamenetek opens the page at #s=<uuid>)
    GET /api/stream?f=<id>        SSE: hello, the file's lines in batches, ready, then every appended line
    Origins: only the Stack's Érintésnyom (:8806) may read /api/sessions and /api/stream from another page.
+   GET /api/board, /api/board/stream   the session wiring board's graph, once or live (board.js; docs/living/SESSION-BOARD.md):
+                                 kinds, codenames, states and times only, never a text; no other origin may read it
    GET /api/img?f=<id>&p=<path>  an image file a tool saved or sent (screenshots, SendUserFile): only a png / jpg /
                                  gif / webp / bmp whose exact path is written in that session's transcript or one of
                                  its subagents' (images a tool returned are in the transcript already) */
@@ -26,10 +29,12 @@ const POLL_MS = 600, BATCH = 400;
 function roots() {
   const cand = [];
   argv.forEach((a, i) => { if (a === '--dir' && argv[i + 1]) cand.push(['', argv[i + 1]]); });
-  (process.env.VRG_CLAUDE_DIRS || '').split(path.delimiter).filter(Boolean).forEach((d) => cand.push(['', d]));
-  if (process.env.CLAUDE_CONFIG_DIR) cand.push(['', process.env.CLAUDE_CONFIG_DIR]);
-  cand.push(['A', path.join(os.homedir(), '.claude')]);
-  cand.push(['B', path.join(FULL, 'home', 'claude-account-b')]);
+  if (!argv.includes('--only')) {
+    (process.env.VRG_CLAUDE_DIRS || '').split(path.delimiter).filter(Boolean).forEach((d) => cand.push(['', d]));
+    if (process.env.CLAUDE_CONFIG_DIR) cand.push(['', process.env.CLAUDE_CONFIG_DIR]);
+    cand.push(['A', path.join(os.homedir(), '.claude')]);
+    cand.push(['B', path.join(FULL, 'home', 'claude-account-b')]);
+  }
   const seen = new Set(), out = [];
   cand.forEach(([acc, d]) => {
     const r = path.resolve(d);
@@ -39,6 +44,16 @@ function roots() {
   return out;
 }
 const ROOTS = roots();
+let board = null; // made at the first request, so a session view alone costs nothing
+function getBoard() {
+  if (!board) {
+    const o = { roots: ROOTS, git: !argv.includes('--no-git') };
+    if (arg('--dn')) o.dn = path.resolve(arg('--dn'));
+    if (arg('--watch')) o.watchJs = path.resolve(arg('--watch'));
+    board = require('./board.js').createBoard(o);
+  }
+  return board;
+}
 
 /* a session id for the page: <root index>/<project folder>/<file>; resolved back and checked below */
 function resolveId(id) {
@@ -184,6 +199,13 @@ const server = http.createServer((req, res) => {
     res.end(JSON.stringify({ roots: ROOTS.map((r) => r.account || path.basename(r.dir)), sessions: sessions(want) }));
     return;
   }
+  if (u.pathname === '/api/board') {
+    getBoard().snapshot(u.searchParams.get('hours')).then((g) => {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }).end(JSON.stringify(g));
+    }, () => { res.writeHead(500).end('board'); });
+    return;
+  }
+  if (u.pathname === '/api/board/stream') { getBoard().stream(req, res, u.searchParams.get('hours')); return; }
   if (u.pathname === '/api/img') {
     const file = resolveId(u.searchParams.get('f'));
     if (!file) { res.writeHead(404).end('no such session'); return; }
