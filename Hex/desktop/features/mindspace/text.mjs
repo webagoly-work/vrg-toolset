@@ -30,7 +30,7 @@ export const T = {
   key: 'Jelmagyarázat', keys: { real: 'Saját dátum', borrowed: 'Kölcsönvett dátum: egy kapcsolt elemé', open: 'Nyitott', trouble: 'Baj', moving: 'Mozgásban', parked: 'Félretéve', group: 'Csoport, benne a darabszám', signal: 'Jelzések azon, amire figyelmeztetnek', grain: 'Egy szem: 3 nap telt el az adat óta', stale: 'Kézzel vezetett réteg az utolsó frissítése után: itt az üres hely nem azt jelenti, hogy nem történt semmi' },
   allOff: 'Minden réteg ki van kapcsolva.', allOn: 'Mind vissza', noItems: 'Ebben a Hex Stackben nincs elem.', noneHere: 'Ezzel a beállítással nincs mit mutatni.',
   controls: 'Beállítások', dividers: 'Elválasztók', dividersLong: 'Elválasztók ki / be', whole: 'Teljes kép', closer: 'Közelebb', further: 'Távolabb', loading: 'Olvasom a Hex Stacket…', close: 'Bezárás',
-  built: (day, ago) => `Hex Stack: ${day}, ${ago}.`, unread: 'A Hex Stack most nem olvasható. Ez a legutóbbi kép, amit sikerült betölteni.', old: 'Régi adat: ami azóta történt, itt nem látszik.', again: 'Új változat készült a Hex Stackből, betöltöttem.', noBuilt: 'Nem derül ki, mikor készült az adat.',
+  built: (day, ago) => `Hex Stack: ${day}, ${ago}.`, unread: 'A Hex Stack most nem olvasható. Ez a legutóbbi kép, amit sikerült betölteni.', unreadMany: 'Az új Hex Stackben túl sok elem van egy képhez. Ez a legutóbbi kép, amit sikerült betölteni.', old: 'Régi adat: ami azóta történt, itt nem látszik.', again: 'Új változat készült a Hex Stackből, betöltöttem.', noBuilt: 'Nem derül ki, mikor készült az adat.',
   ago: v => (v < 1 ? 'mai' : `${v} napos`),
   picture: 'MindSpace-kép. Nyilakkal lépkedhetsz a csoportok között, Enter megnyitja a listát, plusz és mínusz nagyít, nulla a teljes kép, Escape visszalép.',
   count: v => `${v} elem`, borrowedOf: v => `${v} kölcsönvett dátummal`, openOf: v => `${v} nyitott`, signalsOf: v => `${v} jelzés`, nearOf: v => `${v} a fókuszhoz tartozik`, onSignal: 'Jelzés van rajta',
@@ -51,7 +51,7 @@ export const T = {
   place: 'Hol van a Hex Stack?', placeHow: 'A szokásos helye a HEX adatmappájában a stack mappa. Oda a Hex/stack/build.js készíti el. Ha máshol van, add meg a mappáját.', pick: 'Tallózás…', folder: 'Mappa', use: 'Ez az', change: 'Másik mappa', usual: 'A szokásos hely',
   errors: {
     'no-file': 'Ebben a mappában nincs stack.json.', 'bad-place': 'Teljes elérési utat adj meg ezen a gépen, például C:\\…', 'broken-file': 'A stack.json nem olvasható. Lehet, hogy félbeszakadt a készítése.',
-    'other-schema': 'Ezt a stack.json-t a Hex Stack másik változata írta, ezt a MindSpace még nem ismeri.', 'too-big': 'A stack.json túl nagy.', 'bad-tags': 'A címkék fájlja (tags.json) hibás.', newer: 'A nézet beállítása újabb HEX-ből való, ezért itt nem mentődik.', other: 'Ez most nem sikerült.',
+    'other-schema': 'Ezt a stack.json-t a Hex Stack másik változata írta, ezt a MindSpace még nem ismeri.', 'too-big': 'A stack.json túl nagy.', 'too-many': 'Ebben a Hex Stackben túl sok elem van egy képhez.', 'bad-tags': 'A címkék fájlja (tags.json) hibás.', newer: 'A nézet beállítása újabb HEX-ből való, ezért itt nem mentődik.', other: 'Ez most nem sikerült.',
   },
   // the saved setup of the view could not be used; what stands here is the default one
   setup: {

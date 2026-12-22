@@ -3,7 +3,7 @@
 // The file holds the person's own prompts and client names: nothing of it is written to a log, an error or HEX's own files.
 import fs from 'node:fs';
 import path from 'node:path';
-import { is } from '../../core/check.mjs';
+import { is, jsonSize } from '../../core/check.mjs';
 import { ConnectorError } from '../../core/connectors.mjs';
 import { readJson, writeJson } from '../../main/files.mjs';
 import { T } from '../../features/mindspace/text.mjs';
@@ -11,6 +11,7 @@ import { parseStack, batchOf, itemOf, findIn } from './read.mjs';
 
 const PLACE = { format: 'hex-stack-place', version: 1, check: d => typeof d.folder === 'string' && d.folder.length <= 1000 };
 const MAX = 200_000_000, NAME = 'stack.json';
+const MOST = 5_000_000;                                             // what core/connectors.mjs lets through in one answer; above it the page gets a reason
 const fail = code => { throw new ConnectorError(code); };
 const none = v => v === null, layers = v => is.list(x => typeof x === 'string' && /^[A-Z]$/.test(x), 26)(v) && v.length > 0;
 
@@ -64,7 +65,7 @@ export function createHexStack() {
       pick: { check: none, async run() { const dir = host.pickFolder ? await host.pickFolder() : null; return dir ? use(dir) : null; } },
       use: { check: is.shape({ folder: is.label(1000) }), run: a => use(a.folder.trim()) },
       usual: { check: none, run: () => keep('') },
-      batch: { check: is.shape({ layers }), run: async a => batchOf(await graph(), a.layers) },
+      batch: { check: is.shape({ layers }), async run(a) { const b = batchOf(await graph(), a.layers); if (jsonSize(b) > MOST) fail('too-many'); return b; } },
       item: { check: is.shape({ id: is.label(200), layers }), run: async a => itemOf(await graph(), a.id, a.layers) },
       find: { check: is.shape({ words: is.label(100), layers }), run: async a => findIn(await graph(), a.words, a.layers) },
     },
