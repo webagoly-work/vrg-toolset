@@ -25,9 +25,11 @@ export function layOut({ model, items, ax, ay, view, cam, apart = { x: 74, y: 56
   const [px, py] = powers(ax.kind, ay.kind);
   const X = stretch(ax, view.x, view.w, apart.x, cam.k ** px, cam.x), Y = stretch(ay, view.y, view.h, apart.y, cam.k ** py, cam.y);
   const xs = ax.slots(X.full), ys = ay.slots(Y.full), cells = new Map();
+  // a cell is named after its slots, not after their places in the list: when a zoom cuts the time anew, a name never moves to other days
+  const name = (slots, i) => (i === APART ? 'apart' : slots[i].id);
   const edge = (S, slots, i) => (i === APART ? [S.start, S.from - 6] : [S.at(slots[i].lo), S.at(slots[i].hi)]);
   for (const n of items) {
-    const a = ax.slotOf(n), b = ay.slotOf(n), key = a + ':' + b;
+    const a = ax.slotOf(n), b = ay.slotOf(n), key = name(xs, a) + ':' + name(ys, b);
     let c = cells.get(key);
     if (!c) {
       const [x0, x1] = edge(X, xs, a), [y0, y1] = edge(Y, ys, b);
@@ -99,6 +101,18 @@ export function hit(lay, model, x, y, view) {
 }
 // a cell that was moved under the strip of the undated ones cannot be touched there
 const inPin = (lay, c, x, y) => (c.a === APART) === (x < lay.X.from) && (c.b === APART) === (y < lay.Y.from);
+
+// where a cell of the layout before (`was`) is now: itself, or the one nearest to it in time that shares some of its days; null when it is gone
+export function follow(was, lay, key) {
+  if (lay.cells.has(key)) return key;
+  const from = was.cells.get(key), middle = s => s.day + s.days / 2;
+  if (!from) return null;
+  // how far apart two slots of one axis are; Infinity: nothing in common
+  const far = (p, q) => (!p || !q ? (p === q ? 0 : Infinity) : p.day === undefined ? (p.id === q.id ? 0 : Infinity) : q.day < p.day + p.days && p.day < q.day + q.days ? Math.abs(middle(p) - middle(q)) : Infinity);
+  let best = null, least = Infinity;
+  for (const c of lay.cells.values()) { const d = far(was.xs[from.a], lay.xs[c.a]) + far(was.ys[from.b], lay.ys[c.b]); if (d < least) { least = d; best = c.key; } }
+  return best;
+}
 
 // the next cell in a direction, for the arrow keys: near in that direction first, sideways distance counts double
 export function nextCell(lay, key, dx, dy) {

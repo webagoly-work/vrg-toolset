@@ -7,7 +7,7 @@ import { T } from './text.mjs';
 import { readTags, layersOf } from './tags.mjs';
 import { createModel, focusOf, dayNo, grainsIn } from './model.mjs';
 import { createAxis } from './axes.mjs';
-import { layOut, inOrder, clampCam, flowsOf, hit, nextCell, powers } from './layout.mjs';
+import { layOut, inOrder, clampCam, flowsOf, hit, nextCell, follow, powers } from './layout.mjs';
 import { createPainter, dateText } from './draw.mjs';
 import { drawLeft, drawRight, cellTitle, cellFacts, layerName, dayOf, grains } from './panels.mjs';
 import { readView, holdDay } from './view.mjs';
@@ -59,11 +59,11 @@ function place() {
   const over = small ? 64 : 8;                                        // on a phone the zoom buttons lie above the picture
   s.area = { x: left, y: over, w: Math.max(40, w - left - 10), h: Math.max(40, h - foot - over - 4) };
   s.view.cam = clampCam(s.view.cam, s.ax.kind, s.ay.kind);
-  const t = performance.now();
+  const t = performance.now(), was = s.lay;
   s.lay = layOut({ model: s.model, items: s.items, ax: s.ax, ay: s.ay, view: s.area, cam: s.view.cam, focus: s.focus, apart: small ? { x: 44, y: 40 } : { x: 72, y: 56 } });
   took.place = performance.now() - t;
-  if (s.cell && !s.lay.cells.has(s.cell)) s.cell = null;
-  if (s.active && !s.lay.cells.has(s.active)) s.active = null;
+  if (s.active) s.active = was && follow(was, s.lay, s.active);      // the cursor of the arrow keys stays where it was in time
+  if (s.cell && !s.lay.cells.has(s.cell)) { s.cell = null; details(); }   // the chosen group was cut into smaller ones: its list closes
 }
 function lines() {                                                  // which links are drawn
   const shown = i => !Number.isNaN(s.lay.px[i]), { links } = s.view;
@@ -131,7 +131,7 @@ const act = {
     s.chosen = i; s.cell = cell; lines(); details(); ask();
     if (i >= 0) { show(s.lay.px[i], s.lay.py[i]); inform(i); }
   },
-  zoomTo(c) { const { X, Y } = s.lay, [px, py] = powers(s.ax.kind, s.ay.kind), by = Math.min((s.area.w * .6 / c.w) ** (1 / px), (s.area.h * .95 / c.h) ** (1 / py)), x = c.cx, y = c.cy; const k = Math.max(s.view.cam.k * 1.6, Math.min(60, s.view.cam.k * by)); const u = X.back(x), v = Y.back(y); moveCam({ k, x: u - .5 / k ** px, y: v - .5 / k ** py }); details(); },
+  zoomTo(c) { const { X, Y } = s.lay, [px, py] = powers(s.ax.kind, s.ay.kind), by = Math.min((s.area.w * .6 / c.w) ** (1 / px), (s.area.h * .95 / c.h) ** (1 / py)), x = c.cx, y = c.cy; const k = Math.max(s.view.cam.k * 1.6, Math.min(60, s.view.cam.k * by)); const u = X.back(x), v = Y.back(y); moveCam({ k, x: u - .5 / k ** px, y: v - .5 / k ** py }); details(); if (document.activeElement === document.body) canvas.focus(); },
   setting(on) { document.body.classList.toggle('setting', on); },
 };
 function clearCell() { s.cell = null; s.active = null; s.hover = null; hideTip(); }
