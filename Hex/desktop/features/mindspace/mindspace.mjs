@@ -56,7 +56,7 @@ function rebuild() {
 }
 function empty() {                                                  // a picture with nothing in it says why
   const box = $('#empty'), why = s.items.length ? '' : !s.model.items.length ? T.noItems : !s.on.size ? T.allOff : T.noneHere;
-  if (why && why !== box.dataset.why) box.replaceChildren(el('p', {}, why), ...(why === T.allOff ? [el('button', { type: 'button', class: 'main', onclick: () => act.layer(null, true) }, T.allOn)] : []));
+  if (why && why !== box.dataset.why) box.replaceChildren(el('p', {}, why), ...(why === T.allOff ? [el('button', { type: 'button', class: 'main', onclick: () => { act.layer(null, true); canvas.focus(); } }, T.allOn)] : []));
   box.dataset.why = why; box.hidden = !why;
 }
 function place() {
@@ -287,11 +287,12 @@ async function read(again) {
     await refocus();
     if (again && had) note(T.again);
   } catch (e) {
+    if (!e.code) console.error(e.name);                             // a fault of the page itself, not of the file
     if (again && e.code !== 'connector-off') {
       if (s.model) return unread(true);
       const why = $('#setup .warn'); if (why) { why.textContent = T.errors[e.code] || T.errors.other; return; }   // the question stands there already, perhaps with a half-typed folder
     }
-    drop(); setup(e.code || 'other'); if (!e.code) console.error(e.name);
+    drop(); setup(e.code || 'other');
   }
 }
 // a newer build is noticed while the page is looked at; only the file's time is read for that
