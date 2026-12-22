@@ -136,6 +136,25 @@ try {
   $BkOverride.offsite = '{onedrive}\VRG-offsite'
   Check 'unresolved {onedrive}: refused' ((BkOffsite).error -eq 'nodest')
 
+  'a folder that lives elsewhere'
+  $BkOverride.offsite = Join-Path $root 'onedrive2\VRG-offsite'; New-Item -ItemType Directory -Force -Path (Join-Path $root 'onedrive2') | Out-Null
+  $BkOverride.repos = @(); $BkOverride.folders = @('A', 'Own'); $BkOverride.at = @{ Own = (Join-Path $root 'appdata\Own\data') }; $BkOverride.optional = @('Own')
+  Tick; $l = BkSync; $o = BkOffsite
+  Check 'not there yet: no error, nothing saved' ($l.ok -and $o.ok -and -not (Has 'backup\code\work\Own'))
+  Put 'appdata\Own\data\shell\s.json' '1'; Tick; $l = BkSync; $o = BkOffsite
+  Check 'copied from its own place, off-site too' ($l.ok -and $o.ok -and (Txt 'backup\code\work\Own\shell\s.json') -eq '1' -and (Has 'onedrive2\VRG-offsite\work\Own'))
+  Check 'integrity compares it with its own place' (-not (BkIntegrity).pending.Count)
+  Put 'appdata\Own\data\shell\s.json' '22'; Tick; $l = BkSync
+  $v = BkVersions (Join-Path $root 'appdata\Own\data\shell\s.json'); $v2 = BkVersions 'Own\shell\s.json'
+  $old = @($v.versions | Where-Object label -eq 'sync')[0]
+  $rs = BkRestore $v $old
+  Check 'an older version goes back to its own place' ($v.target -eq $v2.target -and $rs.ok -and (Txt 'appdata\Own\data\shell\s.json') -eq '1' -and -not (Has 'full\Own'))
+  Check 'a path beside it is refused' ($null -eq (BkVersions (Join-Path $root 'appdata\Own\data2\x')))
+  Remove-Item -LiteralPath (Join-Path $root 'appdata\Own') -Recurse; Tick; $l = BkSync
+  Check 'gone after it was saved: reported, the backup stays' (-not $l.ok -and (Has 'backup\code\work\Own\shell\s.json'))
+  $save = $BkOverride; $BkOverride = $null; $real = BkCfg; $BkOverride = $save
+  Check 'the registry: every folder is a name, HexFields has its own place' (-not @($real.folders | Where-Object { $_ -isnot [string] }).Count -and $real.at['HexFields'] -like '*HexFields\data' -and $real.optional -contains 'HexFields')
+
   'installers'
   foreach ($d in 'tools\node', 'tools\dotnet', 'tools\mystery', 'programs\VLC') { New-Item -ItemType Directory -Force -Path (Join-Path $root "full\$d") | Out-Null }
   Put 'backup\installers\zipped\node-v24.0.0-win-x64.zip' 'z'; Put 'backup\installers\vlc-3.0.24-win64.exe' 'z'

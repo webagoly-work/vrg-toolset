@@ -92,6 +92,9 @@ shell. None was added, because none has been asked for.
 - **Never overwritten:** a file of another format or of a newer HEX. The change then lives only until HEX closes, and HEX says so.
 - **Older data:** the feature gets it with its version, converts it and writes it back.
 
+**Backup** (the Founder, 2026-12-22): `data/` is a folder of START → BACKUP, named `HexFields`, with the off-site copy too. `stack/` can be
+rebuilt and `chromium/` thrown away, so they are left out. An older version is restored there, with HEX closed.
+
 One file per document, not a database: readable, easy to copy, no native module. A feature with very many records would need
 something else; decide that when such a feature is on the list.
 

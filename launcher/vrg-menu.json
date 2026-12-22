@@ -514,7 +514,8 @@
     "logs": "{vrg}\\Backup\\logs",
     "installers": "{vrg}\\Backup\\installers",
     "offsite": { "dest": "{onedrive}\\VRG-offsite", "keep": 3 },
-    "folders": ["BRIDGE", "BRIDGEcomp", "ESP_lab", "jobs", "notes", "Varler_Workflow_Kit", "VRG_Visual_Base", "_handoff"],
+    "folders": ["BRIDGE", "BRIDGEcomp", "ESP_lab", "jobs", "notes", "Varler_Workflow_Kit", "VRG_Visual_Base", "_handoff",
+      { "name": "HexFields", "path": "{appdata}\\HexFields\\data", "optional": true }],
     "repos": [
       { "name": "Planner", "path": "{repo}", "bare": "{vrg}\\Backup\\code\\Planner_VRG_U100.git" },
       { "name": "heatmapper", "path": "{full}\\wifi-heatmapper", "bare": "{vrg}\\Backup\\code\\wifi-heatmapper.git" }

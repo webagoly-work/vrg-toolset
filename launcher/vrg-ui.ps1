@@ -93,7 +93,7 @@ function Codes($id, $items) {
 function P([string]$s) {
   if (-not $s) { return $s }
   for ($i = 0; $i -lt 3 -and $s.Contains('{'); $i++) { foreach ($k in $PathTok.Keys) { $s = $s.Replace('{' + $k + '}', $PathTok[$k]) } }
-  $s = $s.Replace('{repo}', $Repo).Replace('{full}', $Full).Replace('{vrg}', $Vrg)
+  $s = $s.Replace('{repo}', $Repo).Replace('{full}', $Full).Replace('{vrg}', $Vrg).Replace('{appdata}', [string]$env:APPDATA)
   if ($env:OneDrive) { $s = $s.Replace('{onedrive}', $env:OneDrive) }   # left as is without OneDrive: BkOffsite refuses it
   if ($s.Contains('{branch}')) { $s = $s.Replace('{branch}', (Branch)) }
   $s
