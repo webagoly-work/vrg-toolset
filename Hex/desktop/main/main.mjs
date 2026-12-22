@@ -6,6 +6,7 @@ import { is } from '../core/check.mjs';
 import { pageMaySet } from '../core/settings.mjs';
 import { validLayout } from '../core/layout.mjs';
 import { tokensFor } from '../core/look.mjs';
+import { grown } from '../core/phone.mjs';
 import { createConnectors } from '../core/connectors.mjs';
 import { CONNECTORS } from '../connectors/index.mjs';
 import { createStorage, MAX_DOC } from './storage.mjs';
@@ -70,6 +71,14 @@ async function start() {
     v => connectors.call(feature(v.feature), v.id, v.action, v.args));
   ipc.on('window.do', is.oneOf('minimize', 'maximize', 'close'), v => {
     if (v === 'minimize') win.minimize(); else if (v === 'close') win.close(); else if (win.isMaximized()) win.unmaximize(); else win.maximize();
+  });
+
+  // room for the phone view on the right side; answers how much wider the window became (0 when it fills the screen)
+  ipc.on('window.grow', is.int(-1000, 1000), by => {
+    if (win.isMaximized() || win.isFullScreen()) return 0;
+    const b = win.getBounds(), next = grown(b, screen.getDisplayMatching(b).workArea, by);
+    win.setBounds(next);
+    return Math.max(0, next.width - b.width);
   });
 
   createWindow(ipc);

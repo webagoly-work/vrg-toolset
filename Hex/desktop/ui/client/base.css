@@ -9,5 +9,8 @@ button { padding: 6px 16px; font: 15px var(--hx-font-label); background: var(--h
 button:hover { border-color: var(--hx-live); }
 input, textarea, select { padding: 8px 12px; background: var(--hx-panel); border: 1px solid var(--hx-line); }
 :focus-visible { outline: 2px solid var(--hx-live); outline-offset: -2px; }
+/* on a phone, or in the shell's phone view: larger text, and controls a finger can hit */
+html[data-hex-device="phone"] body { font-size: 16px; }
+html[data-hex-device="phone"] :is(button, input, select) { min-height: 48px; font-size: 17px; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--hx-line); }

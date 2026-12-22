@@ -12,6 +12,13 @@ async function save() {
 }
 function changed() { state.textContent = '…'; clearTimeout(timer); timer = setTimeout(save, 500); }
 
+// The same note may be open in the phone view. Text typed here and not saved yet stays: it is saved in a moment and goes over there.
+hex.onDocument('note', ({ data }) => {
+  if (timer || data.text === note.value) return;
+  const at = note.selectionStart;
+  note.value = data.text;
+  note.setSelectionRange(at, at);
+});
 try {
   const saved = await hex.read('note');                             // version 1 is the only one so far, so there is nothing to convert
   note.value = saved ? saved.data.text : '';

@@ -2,6 +2,7 @@
 // own documents, so this list grows only when the shell itself gains a setting.
 import { is, isPlain, has } from './check.mjs';
 import { EVEN, validMix } from './mix.mjs';
+import { START, validPhone } from './phone.mjs';
 
 const rect = is.shape({ x: is.int(-32000, 32000), y: is.int(-32000, 32000), width: is.int(200, 32000), height: is.int(200, 32000) });
 
@@ -9,6 +10,7 @@ const rect = is.shape({ x: is.int(-32000, 32000), y: is.int(-32000, 32000), widt
 export const KEYS = {
   mix: { check: validMix, start: EVEN, page: true },               // the four-axis look, a hex-mix v1 record
   dividers: { check: is.bool, start: true, page: true },           // the dividers can be dragged
+  phone: { check: validPhone, start: START, page: true },          // the phone view beside the work area
   connectors: { check: is.map(is.id, is.bool, 200), start: {}, page: false },   // connector id → on; a missing one is off
   window: { check: is.nullOr(is.shape({ bounds: rect, max: is.bool })), start: null, page: false },
 };

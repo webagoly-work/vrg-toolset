@@ -4,6 +4,7 @@ import { tokensFor, validTokens } from './core/look.mjs';
 import { createBridge } from './bridge.mjs';
 import { createPalette } from './palette.mjs';
 import { createSettings } from './settings.mjs';
+import { createPhone } from './phone.mjs';
 import { listenKeys } from './client/keys.mjs';
 import { attachDivider } from './divider.mjs';
 import { el, icon, $ } from './dom.mjs';
@@ -39,7 +40,7 @@ function wear() {
 
 // ---- features in panes
 const bridge = createBridge({
-  call, look: () => tokens, onSaveFail: saveFailed, onKey: k => pressed(k),
+  call, look: () => tokens, onSaveFail: saveFailed, onKey: k => pressed(k), onStale: () => phone.reload(),
   // the word arrives a moment later than the focus did, so it counts only if the focus is still there
   onFocus: id => { const p = L.paneOf(layout, id); if (p && p.id !== layout.active && document.activeElement === frameOf(id)) change(l => L.setActive(l, p.id)); },
 });
@@ -87,6 +88,8 @@ function content(f, featureId) {
   frame.src = 'hex-app://' + f.id + '/' + f.page;
   return frame;
 }
+
+const phone = createPhone({ app, byId, bridge, call, setSetting, openFeature, glyph });
 
 const sections = new Map(), dividers = new Map();
 function newPane(id) {
@@ -139,6 +142,7 @@ function render() {
     put(d.node, r);
     d.set({ on, value: Math.round(r.room * r.ratio), min: Math.round(r.room * L.RATIO.min), max: Math.round(r.room * L.RATIO.max) });
   }
+  phone.render(nodes.get(layout.active).feature);
 }
 
 const navDivider = attachDivider($('#nav-divider'), { label: T.nav, onMove: px => { layout = L.setNav(layout, px); render(); }, onDone: saveLayout });
@@ -152,6 +156,7 @@ const shellCommands = [
   { title: T.closePane, run: () => change(l => L.close(l, l.active), true) },
   { title: T.toggleNav, run: toggleNav },
   { title: T.toggleDividers, run: toggleDividers },
+  { title: T.phone.toggle, run: phone.toggle },
   { title: T.settings, run: () => settings.open() },
 ].map(c => ({ ...c, group: T.groups.shell }));
 const commands = [
@@ -176,13 +181,15 @@ $('#nav').append(...app.features.map(f => { const b = featureButton(f); b.datase
 $('#nav-toggle').onclick = toggleNav;
 $('#palette-open').onclick = () => palette.open();
 $('#dividers-toggle').onclick = toggleDividers;
+$('#phone-toggle').textContent = T.phone.word; $('#phone-toggle').title = T.phone.toggle;
+$('#phone-toggle').onclick = phone.toggle;
 $('#settings-open').onclick = () => settings.open();
 for (const b of document.querySelectorAll('[data-win]')) { b.title = T.win[b.dataset.win]; b.setAttribute('aria-label', b.title); b.onclick = () => call('window.do', b.dataset.win); }
 const showMax = max => { const b = $('[data-win="maximize"]'); b.title = max ? T.win.restore : T.win.maximize; b.setAttribute('aria-label', b.title); };
 showMax(app.maximized);
 hexShell.on('window', w => showMax(w.maximized));
 listenKeys(pressed);
-hexShell.on('flush', async () => { await queue; await Promise.all(bridge.ids().map(id => bridge.flush(id))); call('app.flushed'); });
+hexShell.on('flush', async () => { await queue; await phone.settled(); await Promise.all(bridge.ids().map(id => bridge.flush(id))); call('app.flushed'); });
 
 wear();
 document.body.hidden = false;

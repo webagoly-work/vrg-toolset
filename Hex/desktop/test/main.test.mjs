@@ -80,10 +80,10 @@ test('storage: never inside the program folder', () => {
 test('features: a folder adds one, a faulty one is reported and the rest still load', t => {
   const d = tmp(t), put = (n, m, page = true) => { fs.mkdirSync(path.join(d, n)); if (m) fs.writeFileSync(path.join(d, n, 'feature.json'), typeof m === 'string' ? m : JSON.stringify(m)); if (page) fs.writeFileSync(path.join(d, n, 'index.html'), ''); };
   const m = (id, more) => ({ format: 'hex-feature', version: 1, id, name: id, ...more });
-  put('late', m('late', { order: 5 })); put('early', m('early', { order: 1 })); put('cut', '{'); put('none', null); put('wrong', m('else')); put('pageless', m('pageless'), false); put('_draft', null);
+  put('late', m('late', { order: 5 })); put('early', m('early', { order: 1 })); put('cut', '{'); put('none', null); put('wrong', m('else')); put('pageless', m('pageless'), false); put('_draft', null); put('phoneless', m('phoneless', { phone: { page: 'phone.html' } }));
   const r = scanFeatures(d);
   assert.deepEqual(r.features.map(f => f.id), ['early', 'late']);
-  assert.deepEqual(r.problems.map(p => p.folder).sort(), ['cut', 'none', 'pageless', 'wrong']);
+  assert.deepEqual(r.problems.map(p => p.folder).sort(), ['cut', 'none', 'pageless', 'phoneless', 'wrong']);
 });
 test('features: the ones in the repo are all valid, and there is no real connector yet', () => {
   const r = scanFeatures(path.join(ROOT, 'features'));
