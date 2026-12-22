@@ -44,8 +44,9 @@ function bandAxis(kind, items, { model, layers, on, focus, rings }) {
   const weight = ids.map(i => 1 + Math.min(2, Math.sqrt(n.get(i)) / 25)), sum = weight.reduce((a, b) => a + b, 0);
   let at = 0;
   const bands = ids.map((id, k) => { const lo = at / sum; at += weight[k]; return { id, lo, hi: at / sum, n: n.get(id), ...(kind === 'ring' ? ringAt.get(id) : {}) }; });
-  const index = new Map(ids.map((i, k) => [i, k]));
-  return { kind, apart: 0, slots: () => bands, slotOf: x => index.get(idOf(x)) ?? APART };
+  // zooming never moves an item to another band, so each is looked up once
+  const index = new Map(ids.map((i, k) => [i, k])), known = new Int16Array(model.items.length).fill(-2);
+  return { kind, apart: 0, slots: () => bands, slotOf: x => (known[x.i] !== -2 ? known[x.i] : (known[x.i] = index.get(idOf(x)) ?? APART)) };
 }
 
 // the first day that is somebody's own (or the focus, if that is earlier)

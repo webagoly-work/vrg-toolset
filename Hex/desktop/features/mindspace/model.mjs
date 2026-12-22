@@ -60,7 +60,7 @@ export function createModel(batch, layers) {
     if (!n.far) range = range ? { from: Math.min(range.from, n.day), to: Math.max(range.to, n.day) } : { from: n.day, to: n.day };
   }
   const kept = new Map(Object.entries(batch.kept || {}).map(([l, k]) => [l, { day: dayNo(k.day), file: k.file }]));
-  return { kept, range, items, links, near, at, builtAt: batch.builtAt, layerNames: batch.layers, pillarNames: batch.pillars };
+  return { kept, range, items, links, flowing: links.filter(l => !l.git && !l.warns && !l.holds), near, at, builtAt: batch.builtAt, layerNames: batch.layers, pillarNames: batch.pillars };
 }
 
 // Where the work really is in time. A wrong date in the source (a zero timestamp, a slip in the year) can lie decades away: a few dates at
