@@ -141,5 +141,5 @@ file times would make them look freshly updated, and the hatching would vanish. 
 1. Time across and the way of the work down, as the default.
 2. A borrowed date for open work is its **last** trace, for a decision its **first**. The rules are one short table in `connectors/hex-stack/read.mjs`.
 3. "Old" starts at 3 days.
-4. The words "kézzel vezetett, frissítve: …" and "nincs frissítve" for the hand-kept layers.
+4. ~~The words "kézzel vezetett, frissítve: …" and "nincs frissítve" for the hand-kept layers.~~ Confirmed by the Founder, 2026-12-22.
 5. The names of the rows and states in `text.mjs` (for example "Mozgásban", "Félretéve", "Nincs állapota").
