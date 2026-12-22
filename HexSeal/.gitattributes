@@ -1,0 +1,3 @@
+# signed files must stay byte for byte the same on every machine
+trial/** -text
+test/vectors.json -text

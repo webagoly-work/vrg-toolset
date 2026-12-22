@@ -176,6 +176,15 @@
       ],
       "port": 8162,
       "url": "http://localhost:8162"
+    },
+    {
+      "name": "hex-canvas",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "Hex/sessions/canvas/serve.js"
+      ],
+      "port": 8830,
+      "url": "http://localhost:8830"
     }
   ]
 }
