@@ -114,6 +114,20 @@ export function mindspaceFaults(o) {
       const a = await top(night); ok('built just after midnight: the date of today, and "mai"', a === `Hex Stack: ${said(now)}, mai.`, a);
       const b = await top(evening); ok('built late yesterday evening: the date of yesterday, one day old', b === `Hex Stack: ${said(evening)}, 1 napos.`, b);
     },
+    // one failed look at the file threw the picture away, and the page never looked again; a deleted file was not mentioned at all
+    async F7(ok) {
+      const line = async () => /most nem olvasható/.test(await text('#top')), half = '{"schema": 2, "nod', seen = async () => ({ picture: await drawnNow(), top: await text('#top'), setup: await text('#setup') });
+      await open(); await drawn(); await chooseItem(); const { chosen } = await state();
+      write(half); await comeBack(); ok('half a file: the last picture stays with what was chosen, and a line says so', await drawnNow() && (await state()).chosen === chosen && await line(), await seen());
+      write(small()); await comeBack(); ok('whole again: the next look finds it, and the line goes', await soon('the picture', async () => await drawnNow() && !await line()).catch(() => false), await seen());
+      fs.rmSync(stackFile()); await comeBack(); ok('a deleted file: the picture stays, and a line says so', await drawnNow() && await line(), await seen());
+      write(small()); await comeBack(); ok('there again: the line goes', await soon('the line to go', async () => await drawnNow() && !await line()).catch(() => false), await seen());
+      // nothing to show from the start
+      await open(half); await soon('the question', () => has('#folder')); await within(`document.querySelector('#folder').value = 'D:\\\\fel'`);
+      await comeBack(); write(half + 'es'); await comeBack(); ok('looking again does not touch a half-typed folder', await within(`document.querySelector('#folder')?.value`) === 'D:\\fel', await seen());
+      write(small()); await comeBack(); ok('a file that is whole by now is found without a word from the person', await soon('the picture', drawnNow).catch(() => false), await seen());
+      await turn(false); await wait(200); ok('switched off, the picture goes', /ki van kapcsolva/.test(await text('#setup')) && !await drawnNow(), await seen()); await turn(true); await soon('the picture', drawnNow);
+    },
   };
 
   return {
