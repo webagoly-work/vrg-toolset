@@ -928,6 +928,258 @@ var SCModel = (function () {
 })();
 if (typeof module !== 'undefined') module.exports = SCModel;
 /* model:end */
+/* board:begin */
+/* The session wiring board, pure part (docs/living/SESSION-BOARD.md): time axis, placement, orthogonal routing, message paths,
+   traffic, and the demo graph. No DOM: SessionCanvas/test/board-layout.test.js runs this block in Node.
+   Placement: a child hangs on a vertical drop from its parent's line. Children go newest first, nearest to the parent, so an older
+   sibling's drop always passes left of the newer boxes above it; a box is never put where a line or a drop already runs. */
+var SCBoard = (function () {
+  'use strict';
+  var KINDS = ['tower', 'devline', 'helper', 'fork', 'subagent', 'bundle', 'remote', 'watcher', 'repo', 'mains'];
+  var STATUSES = ['working', 'background', 'permission', 'dialog', 'awaiting', 'stalled', 'done', 'archived', 'merged', 'failed', 'offline', 'unknown'];
+  var SIZE = { tower: [190, 34], devline: [172, 32], helper: [124, 28], fork: [124, 28], subagent: [116, 20], bundle: [92, 22], remote: [132, 28], watcher: [92, 20], repo: [0, 0] };
+  var PITCH = 40, TOP = 40, RAIL = -46, DROP = 12, NEST = 26, GAP = 12, SAME = 7;
+  var FOLD_MS = 45 * 60000, FOLD_PX = 44, BUNDLE_AT = 6;
+
+  /* time → x: linear, with every stretch longer than FOLD_MS in which nothing happened folded to FOLD_PX */
+  function timeMap(times, ppm) {
+    var ts = times.filter(function (t) { return isFinite(t); }).sort(function (a, b) { return a - b; });
+    if (!ts.length) ts = [0];
+    var k = ppm / 60000, segs = [], folds = [], x = 0, a = ts[0], last = ts[0];
+    for (var i = 1; i < ts.length; i++) {
+      if (ts[i] - last > FOLD_MS) {
+        segs.push({ a: a, b: last, x: x, k: k }); x += (last - a) * k;
+        segs.push({ a: last, b: ts[i], x: x, k: FOLD_PX / (ts[i] - last) }); folds.push({ a: last, b: ts[i], x: x, w: FOLD_PX }); x += FOLD_PX;
+        a = ts[i];
+      }
+      last = ts[i];
+    }
+    segs.push({ a: a, b: Infinity, x: x, k: k });
+    return { t0: ts[0], folds: folds, segs: segs,
+      X: function (t) {
+        var lo = 0, hi = segs.length - 1;
+        while (lo < hi) { var m = (lo + hi + 1) >> 1; if (segs[m].a <= t) lo = m; else hi = m - 1; }
+        return segs[lo].x + (t - segs[lo].a) * segs[lo].k;
+      } };
+  }
+  /* px per minute that fits the active time into about `width` px, within readable limits */
+  function autoPpm(times, width) {
+    var ts = times.filter(function (t) { return isFinite(t); }).sort(function (a, b) { return a - b; }), act = 0;
+    for (var i = 1; i < ts.length; i++) { var d = ts[i] - ts[i - 1]; if (d <= FOLD_MS) act += d; }
+    return Math.max(0.6, Math.min(14, width / Math.max(20, act / 60000)));
+  }
+  function timesOf(graph, now) {
+    var out = [];
+    graph.nodes.forEach(function (n) { if (n.kind === 'mains') return; if (n.t0 > 0) out.push(n.t0); if (n.t1 > 0) out.push(n.live ? Math.max(now, n.t1) : n.t1); });
+    graph.edges.forEach(function (e) { out.push(e.t); });
+    return out;
+  }
+
+  /* rows of intervals: box | line | col. A line and a drop may cross (a hop); nothing may touch a box; two lines or two drops may not overlap */
+  function clash(p, q) {
+    if (p.k === 'col' && q.k === 'col') return p.of !== q.of && Math.abs(p.a - q.a) < SAME;
+    if ((p.k === 'line' && q.k === 'col') || (p.k === 'col' && q.k === 'line')) return false;
+    var g = p.k === 'col' || q.k === 'col' ? 5 : GAP;
+    return p.a < q.b + g && q.a < p.b + g;
+  }
+  function fits(block, rows, at) {
+    for (var i = 0; i < block.length; i++) {
+      var r = rows[at + i]; if (!r) continue;
+      for (var j = 0; j < block[i].length; j++) for (var m = 0; m < r.length; m++) if (clash(block[i][j], r[m])) return false;
+    }
+    return true;
+  }
+
+  function layout(graph, opts) {
+    opts = opts || {};
+    var now = opts.now || graph.now, expand = opts.expand || {}, alias = {}, nodes = {}, kids = {}, order = [];
+    graph.nodes.forEach(function (n) { if (n.kind !== 'mains') nodes[n.id] = n; });
+    // sessions that belong to no repo share one line of their own
+    var other = null;
+    var parentOf = function (n) {
+      if (nodes[n.parent]) return n.parent;
+      if (n.kind === 'tower' || n.kind === 'repo') return 'mains';
+      if (!other) other = { id: 'repo:other', kind: 'repo', code: '', parent: 'mains', status: 'none', t0: n.t0, t1: n.t1 };
+      other.t0 = Math.min(other.t0, n.t0); other.t1 = Math.max(other.t1, n.t1);
+      return other.id;
+    };
+    Object.keys(nodes).forEach(function (id) { var p = parentOf(nodes[id]); (kids[p] = kids[p] || []).push(id); });
+    if (other) { nodes[other.id] = other; (kids.mains = kids.mains || []).push(other.id); }
+
+    // more than BUNDLE_AT finished subagents of one parent become one stack
+    var anyLive = function (id) { return nodes[id].live || (kids[id] || []).some(anyLive); };
+    var swallow = function (id, into) { alias[id] = into; (kids[id] || []).forEach(function (c) { swallow(c, into); }); delete nodes[id]; };
+    Object.keys(kids).forEach(function (p) {
+      if (p === 'mains' || expand[p] || (!nodes[p] && p !== 'mains')) return;
+      var done = kids[p].filter(function (id) { return nodes[id] && nodes[id].kind === 'subagent' && !anyLive(id); });
+      if (done.length <= BUNDLE_AT) return;
+      var b = { id: 'b:' + p, kind: 'bundle', code: '×' + done.length, count: done.length, parent: p, live: false, status: 'done', t0: Infinity, t1: 0, failed: 0 };
+      done.forEach(function (id) { var n = nodes[id]; b.t0 = Math.min(b.t0, n.t0); b.t1 = Math.max(b.t1, n.t1); if (n.status === 'failed') b.failed++; });
+      if (b.failed) b.status = 'failed';
+      done.forEach(function (id) { swallow(id, b.id); });
+      nodes[b.id] = b; kids[p] = kids[p].filter(function (id) { return nodes[id]; }).concat(b.id);
+    });
+
+    var times = timesOf(graph, now), ppm = opts.ppm || autoPpm(times, opts.width || 1800), tm = timeMap(times, ppm), X = tm.X;
+    var box = {}, maxX = 0;
+    var size = function (id, minX) {
+      var n = nodes[id], s = SIZE[n.kind] || SIZE.helper, x = Math.max(X(n.t0), minX);
+      var b = box[id] = { id: id, n: n, parent: parentId(n), x: n.kind === 'repo' ? RAIL : x, w: s[0], h: s[1], row: 0, y: 0, col: x - DROP, end: 0, open: !!n.live };
+      var end = Math.max(X(n.live ? Math.max(now, n.t1) : n.t1), b.x + b.w + 10);
+      (kids[id] || []).forEach(function (c) { size(c, n.kind === 'repo' ? 0 : x + NEST); end = Math.max(end, box[c].col); });
+      b.end = end; maxX = Math.max(maxX, end, b.x + b.w);
+    };
+    var parentId = function (n) { return n === other ? 'mains' : nodes[n.parent] ? n.parent : n.kind === 'tower' || n.kind === 'repo' ? 'mains' : 'repo:other'; };
+
+    // a block = its own row 0 and everything below it, as rows of intervals; items = [id, row]
+    var block = function (id) {
+      var b = box[id], rows = [[]], items = [[id, 0]];
+      if (b.w) rows[0].push({ k: 'box', a: b.x, b: b.x + b.w });
+      rows[0].push({ k: 'line', a: b.x + b.w, b: b.open ? Infinity : b.end });
+      if (b.parent !== 'mains') rows[0].push({ k: 'line', a: b.col, b: b.x });
+      (kids[id] || []).slice().sort(function (p, q) { return box[q].x - box[p].x || (nodes[q].t0 - nodes[p].t0) || (p < q ? -1 : 1); }).forEach(function (c) {
+        var sub = block(c), at = 1;
+        while (!fits(sub.rows, rows, at)) at++;
+        sub.rows.forEach(function (r, i) { rows[at + i] = (rows[at + i] || []).concat(r); });
+        for (var i = 1; i <= at; i++) (rows[i] = rows[i] || []).push({ k: 'col', a: box[c].col, b: box[c].col, of: id });
+        sub.items.forEach(function (it) { items.push([it[0], it[1] + at]); });
+      });
+      for (var i = 0; i < rows.length; i++) rows[i] = rows[i] || [];
+      return { rows: rows, items: items };
+    };
+
+    var rank = function (n) { return n.kind === 'tower' ? 0 : n.id === 'repo:other' ? 2 : 1; };
+    var roots = (kids.mains || []).filter(function (id) { return nodes[id]; }).sort(function (p, q) { return rank(nodes[p]) - rank(nodes[q]) || nodes[q].t1 - nodes[p].t1 || (p < q ? -1 : 1); });
+    var row = 0;
+    roots.forEach(function (id) {
+      size(id, 0);
+      var bl = block(id);
+      bl.items.forEach(function (it) { box[it[0]].row = row + it[1]; order.push(it[0]); });
+      row += bl.rows.length;
+    });
+    order.forEach(function (id) { box[id].y = TOP + box[id].row * PITCH; });
+
+    // drops, buses (drops of one parent at one x), junctions and hops
+    var byRow = {}, drops = [], buses = {}, hops = [], joints = [];
+    order.forEach(function (id) { var b = box[id]; (byRow[b.row] = byRow[b.row] || []).push(b); });
+    order.forEach(function (id) {
+      var b = box[id], p = box[b.parent];
+      if (!p) { drops.push({ id: id, x: RAIL, y0: b.y, y1: b.y, root: true }); joints.push({ x: RAIL, y: b.y, of: 'mains' }); return; }
+      var key = p.id + '@' + Math.round(b.col), bus = buses[key];
+      if (!bus) { bus = buses[key] = { parent: p.id, x: b.col, y0: p.y, y1: b.y, row0: p.row, row1: b.row, ids: [] }; joints.push({ x: b.col, y: p.y, of: p.id }); }
+      else { joints.push({ x: b.col, y: Math.min(bus.y1, b.y), of: p.id }); bus.y1 = Math.max(bus.y1, b.y); bus.row1 = Math.max(bus.row1, b.row); }
+      bus.ids.push(id); drops.push({ id: id, x: b.col, y0: p.y, y1: b.y, root: false });
+    });
+    Object.keys(buses).forEach(function (k) {
+      var u = buses[k];
+      for (var r = u.row0 + 1; r < u.row1; r++) (byRow[r] || []).forEach(function (b) {
+        var from = b.parent === 'mains' ? RAIL : b.col, own = u.ids.indexOf(b.id) >= 0;
+        if (!own && u.x > from && u.x < b.end) hops.push({ x: u.x, y: b.y });
+      });
+    });
+    return { now: now, ppm: ppm, X: X, folds: tm.folds, t0: tm.t0, box: box, order: order, roots: roots, drops: drops, buses: Object.keys(buses).map(function (k) { return buses[k]; }),
+      hops: hops, joints: joints, alias: alias, rows: row, width: maxX, height: TOP + row * PITCH, rail: RAIL, pitch: PITCH };
+  }
+
+  /* the box that stands for a node (itself, or the stack it is folded into) */
+  function boxOf(L, id) { return L.box[L.alias[id] || id] || null; }
+  /* the way from box a to box b along the wires, up to their nearest common line and down again: [[x, y], …], every step orthogonal */
+  function path(L, a, b) {
+    var A = boxOf(L, a), B = boxOf(L, b);
+    if (!A || !B || A === B) return null;
+    var up = function (q) { var l = [q]; while (L.box[q.parent]) { q = L.box[q.parent]; l.push(q); } return l; };
+    var ua = up(A), ub = up(B), ia = ua.length - 1, ib = ub.length - 1, common = null;
+    while (ia >= 0 && ib >= 0 && ua[ia] === ub[ib]) { common = ua[ia]; ia--; ib--; }
+    // climbing from q: leave its box on the left, reach its drop, meet the parent's line
+    var climb = function (q) { var p = L.box[q.parent]; return p ? [[q.x, q.y], [q.col, q.y], [q.col, p.y]] : [[Math.max(q.x, L.rail), q.y], [L.rail, q.y]]; };
+    var one = [], two = [], i;
+    for (i = 0; i <= ia; i++) one = one.concat(climb(ua[i]));
+    for (i = 0; i <= ib; i++) two = two.concat(climb(ub[i]));
+    if (common === A) one = [[A.x + Math.min(A.w, 20), A.y]];
+    if (common === B) two = [[B.x + Math.min(B.w, 20), B.y]];
+    var pts = one.concat(two.reverse()), out = [];
+    pts.forEach(function (p) {
+      var n = out.length, l = out[n - 1], m = out[n - 2];
+      if (l && l[0] === p[0] && l[1] === p[1]) return;
+      if (m && ((m[0] === l[0] && l[0] === p[0] && (l[1] - m[1]) * (p[1] - l[1]) > 0) || (m[1] === l[1] && l[1] === p[1] && (l[0] - m[0]) * (p[0] - l[0]) > 0))) out[n - 1] = p;
+      else out.push(p);
+    });
+    return out;
+  }
+  function pathLen(pts) { var d = 0; for (var i = 1; i < pts.length; i++) d += Math.abs(pts[i][0] - pts[i - 1][0]) + Math.abs(pts[i][1] - pts[i - 1][1]); return d; }
+  function along(pts, d) {
+    for (var i = 1; i < pts.length; i++) {
+      var s = Math.abs(pts[i][0] - pts[i - 1][0]) + Math.abs(pts[i][1] - pts[i - 1][1]);
+      if (d <= s) { var k = s ? d / s : 0; return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k]; }
+      d -= s;
+    }
+    return pts[pts.length - 1];
+  }
+  /* recent traffic per pair of boxes: Σ e^(−age / 5 min), squeezed into 0..1 */
+  function heat(L, edges, now) {
+    var h = {};
+    edges.forEach(function (e) {
+      var age = now - e.t; if (age < 0 || age > 30 * 60000) return;
+      var a = boxOf(L, e.from), b = boxOf(L, e.to); if (!a || !b || a === b) return;
+      var k = a.id < b.id ? a.id + '|' + b.id : b.id + '|' + a.id;
+      var v = h[k] || (h[k] = { a: a.id, b: b.id, v: 0 }); v.v += Math.exp(-age / 300000);
+    });
+    return Object.keys(h).map(function (k) { h[k].v = 1 - Math.exp(-h[k].v); return h[k]; }).filter(function (x) { return x.v > 0.02; });
+  }
+
+  /* a made-up night: one Tower, devlines, forks, subagents, helpers, a remote; `n` boxes in all. Same seed, same night */
+  function rng(seed) { var s = seed >>> 0 || 1; return function () { s = (s + 0x6D2B79F5) >>> 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  var CODES = ['Amber', 'Birch', 'Cedar', 'Dune', 'Ember', 'Fjord', 'Grove', 'Heron', 'Iris', 'Jade', 'Kestrel', 'Lark', 'Maple', 'Nova', 'Onyx', 'Pearl'];
+  var TAGS = ['ikonok', 'kábelezés', 'árlista', 'mobil nézet', 'keresés', 'nyomtatás', 'tesztek', 'gyorsítás'];
+  var TYPES = ['Explore', 'general-purpose', 'teddy', 'felix', 'theresa', 'Plan'];
+  function demo(now, n, seed) {
+    n = n || 34; var r = rng(seed || 7), M = 60000, nodes = [], edges = [], git = [], start = now - 200 * M, id = 0;
+    var pick = function (a) { return a[Math.floor(r() * a.length)]; };
+    var add = function (o) { o.live = !!o.live; nodes.push(o); return o; };
+    var edge = function (f, t, k, at) { edges.push({ id: 'e' + (++id), from: f, to: t, kind: k, t: at }); };
+    add({ id: 'mains', kind: 'mains', parent: null, t0: now, t1: now, status: 'unknown' });
+    var repos = ['planner', 'console'].map(function (c) { return add({ id: 'repo:' + c, kind: 'repo', code: c, parent: 'mains', status: 'none', t0: start - 20 * M, t1: now }); });
+    var tw = add({ id: 'tower', kind: 'tower', code: 'Tower', tags: 'orchestration', parent: 'mains', status: 'working', live: true, t0: start, t1: now });
+    var nd = Math.max(3, Math.min(CODES.length, Math.round(n / 8))), devs = [], ST = ['working', 'permission', 'background', 'awaiting', 'done', 'archived', 'merged', 'dialog', 'stalled'];
+    for (var i = 0; i < nd; i++) {
+      var t0 = start + (4 + i * 150 / nd + r() * 6) * M, st = i < ST.length ? ST[i] : pick(ST), over = /archived|merged/.test(st), rp = repos[i % 3 === 2 ? 1 : 0];
+      var d = add({ id: 'd' + i, kind: 'devline', code: CODES[i], tags: TAGS[i % TAGS.length], parent: 'tower', status: st, live: !over, t0: t0, t1: over ? t0 + (30 + r() * 25) * M : now - r() * 2 * M,
+        repo: rp.code, branch: 'dn/' + CODES[i].toLowerCase(), batch: Math.floor(r() * 5), flags: { decided: Math.floor(r() * 3), blocked: st === 'permission' ? 1 : 0, failed: 0 } });
+      devs.push(d); edge('tower', d.id, 'spawn', t0); git.push({ repo: rp.id, node: d.id, code: d.code, kind: 'branch', t: t0 });
+      if (over) edge(d.id, 'tower', 'return', d.t1);
+      if (st === 'merged') git.push({ repo: rp.id, node: d.id, code: d.code, kind: 'merge', t: Math.min(now, d.t1 + 8 * M) });
+    }
+    var fk = add({ id: 'f0', kind: 'fork', code: '#5e1f', tags: 'planner', parent: 'd0', status: 'awaiting', live: true, t0: start + 60 * M, t1: now - 3 * M }); edge('d0', 'f0', 'spawn', fk.t0);
+    var rm = add({ id: 'r0', kind: 'remote', code: 'remote 1', tags: '', parent: 'mains', status: 'unknown', t0: start + 30 * M, t1: now - 9 * M });
+    edge('tower', 'r0', 'message', rm.t0); edge('r0', 'tower', 'message', rm.t1);
+    add({ id: 'w0', kind: 'watcher', code: 'monitor', parent: 'tower', status: 'background', live: true, t0: start + 9 * M, t1: now });
+    add({ id: 'w1', kind: 'watcher', code: 'shell', parent: 'd0', status: 'background', live: true, t0: now - 24 * M, t1: now });
+    while (nodes.length < n) {
+      if (r() < 0.22) { var h0 = start + r() * 170 * M, lv = r() < 0.4; add({ id: 'h' + (++id), kind: 'helper', code: '#' + Math.floor(4096 + r() * 61439).toString(16), tags: pick(['planner', 'console']), parent: pick(repos).id, status: lv ? pick(['working', 'awaiting']) : 'offline', live: lv, t0: h0, t1: lv ? now : h0 + (5 + r() * 40) * M }); continue; }
+      var par = pick(devs.concat([fk])), at = par.t0 + r() * Math.max(M, par.t1 - par.t0 - 4 * M), burst = 1 + Math.floor(r() * 4);
+      for (var b = 0; b < burst && nodes.length < n; b++) {
+        var run = par.live && r() < 0.25, end = run ? now : Math.min(now, at + (1 + r() * 14) * M), sid = 'a' + (++id);
+        add({ id: sid, kind: 'subagent', code: pick(TYPES), parent: par.id, status: run ? 'working' : r() < 0.08 ? 'failed' : 'done', live: run, t0: at, t1: end });
+        edge(par.id, sid, 'spawn', at); if (!run) edge(sid, par.id, 'return', end);
+      }
+    }
+    for (i = 0; i < nd * 6; i++) { var q = pick(devs), tt = q.t0 + r() * (q.t1 - q.t0); if (r() < 0.5) edge('tower', q.id, 'message', tt); else edge(q.id, r() < 0.8 ? 'tower' : pick(devs).id, 'message', tt); }
+    edges = edges.filter(function (e) { return e.from !== e.to; }).sort(function (a, b) { return a.t - b.t; });
+    return { format: 'vrg-session-board', version: 1, now: now, since: start, nodes: nodes, edges: edges, git: git };
+  }
+  /* the next moment of the made-up night: a message, a new subagent, or one that returns. Returns a new graph */
+  function demoStep(g, now, r) {
+    var live = g.nodes.filter(function (n) { return n.live && /tower|devline|fork/.test(n.kind); }), pick = function (a) { return a[Math.floor(r() * a.length)]; };
+    var nodes = g.nodes.map(function (n) { var c = {}; for (var k in n) c[k] = n[k]; if (c.live || c.kind === 'repo') c.t1 = now; return c; }), edges = g.edges.slice(), k = r(), eid = 'x' + now + '-' + Math.floor(r() * 1e6);
+    var subs = nodes.filter(function (n) { return n.kind === 'subagent' && n.live; }), a = pick(live);
+    if (k < 0.12) { var p = pick(live.filter(function (n) { return n.kind !== 'tower'; })); nodes.push({ id: eid + 'n', kind: 'subagent', code: pick(TYPES), parent: p.id, status: 'working', live: true, t0: now, t1: now }); edges.push({ id: eid, from: p.id, to: eid + 'n', kind: 'spawn', t: now }); }
+    else if (k < 0.24 && subs.length) { var s = pick(subs); s.live = false; s.status = 'done'; s.t1 = now; edges.push({ id: eid, from: s.id, to: s.parent, kind: 'return', t: now }); }
+    else { var b = a.kind === 'tower' ? pick(live) : r() < 0.75 ? { id: 'tower' } : pick(live); if (b.id !== a.id) edges.push({ id: eid, from: a.id, to: b.id, kind: 'message', t: now }); }
+    return { format: g.format, version: g.version, now: now, since: g.since, nodes: nodes, edges: edges, git: g.git };
+  }
+  return { KINDS: KINDS, STATUSES: STATUSES, SIZE: SIZE, layout: layout, timeMap: timeMap, boxOf: boxOf, path: path, pathLen: pathLen, along: along, heat: heat, demo: demo, demoStep: demoStep, rng: rng };
+})();
+/* board:end */
 
 /* ---------------------------------------------------------------------------------------------------------
    The page: sources (live / file / demo), the clock (T), the canvas renderer and the side panel. */
