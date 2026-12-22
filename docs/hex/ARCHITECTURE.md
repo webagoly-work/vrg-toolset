@@ -1,13 +1,13 @@
 # HEX desktop: architecture
 
-*HexFrame, 2026-12-22. The frame in `Hex/desktop/`: a window that features plug into. It has no real feature yet; the Founder's list
-comes in `FEATURES.md`. Rules and the seam with HexSuit: `CHARTER.md`.*
+*HexFrame, 2026-12-22. The frame in `Hex/desktop/`: a window that features plug into. The first real one is the session view
+(`features/sessions/`); the list is in `FEATURES.md`. Rules and the seam with HexSuit: `CHARTER.md`.*
 
 ## 1. The parts
 
 ```
 main process (main/)          owns the window, the files, the connectors
-   │  ipc.mjs: ten named calls, each with a check
+   │  ipc.mjs: eleven named calls, each with a check
 shell page (ui/)              hex-app://shell      bar, feature list, panes, palette, settings
    │  bridge.mjs: one private message line per feature
 feature page (features/<id>/) hex-app://<id>       an ordinary web page in an iframe, on its own origin
@@ -65,6 +65,7 @@ hex.onCommand('add-date', fn);
 hex.onFlush(async () => { … });      // the pane or HEX is closing: save now, 2 seconds at most
 hex.onLook(tokens => { … });         // only needed for canvas drawing; the --hx-* properties are already on the page
 await hex.connector(id, action, args);
+hex.onConnector(id, data => { … });  // news the connector sends by itself; { kind: 'switched', on } when it is turned on or off
 ```
 
 `/_hex/base.css` gives plain controls in the HEX look. **To start a feature, copy `features/example/`.** Use `hex.write`, not
@@ -82,6 +83,7 @@ shell. None was added, because none has been asked for.
 | `data/shell/settings.json` | `hex-settings` v1: `mix` (a `hex-mix` v1 record), `dividers`, `phone`, `connectors`, `window` |
 | `data/shell/layout.json` | `hex-layout` v1 |
 | `data/features/<feature>/<document>.json` | `hex-document` v1 around the feature's data and its `dataVersion` |
+| `data/connectors/<id>/` | a connector's own files |
 | `chromium/` | the engine's own files; may be deleted |
 
 - **Safe write:** temp file, flush to disk, the last good file copied to `.bak`, rename. A broken file is read from its `.bak` and is
@@ -94,8 +96,10 @@ something else; decide that when such a feature is on the list.
 
 ## 5. Connectors
 
-`core/connectors.mjs` is the registry, `connectors/index.mjs` the list, which is empty. A connector has an id, a name, and named actions
+`core/connectors.mjs` is the registry, `connectors/index.mjs` the list. The first one is `claude-code` (reports/hexsessions.md). A connector has an id, a name, and named actions
 that each check their arguments. It is **off until switched on in the settings**, and a feature reaches it only if its manifest names it.
+`start(host)` gets a folder of its own under `data/connectors/<id>`, `emit(data)` for news to the features that name it, and a folder
+picker. `holds()` says in one sentence what stopping would cut off: HEX then asks before it closes, and refuses to switch it off.
 Each connector needs its own network session, since the pages' session is closed. Tokens must go through Electron's `safeStorage`,
 never into a document; that part is not built, because no connector needs it yet.
 
