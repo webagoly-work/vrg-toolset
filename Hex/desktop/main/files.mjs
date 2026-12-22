@@ -26,11 +26,14 @@ function look(file, kind) {
   if (!isPlain(j) || typeof j.format !== 'string') return { state: 'broken' };
   if (j.format !== kind.format) return { state: 'foreign' };
   if (Number.isInteger(j.version) && j.version > kind.version) return { state: 'newer' };
+  const step = Number.isInteger(j.version) && j.version < kind.version && kind.older && kind.older[j.version];
+  if (step) { const doc = step(j); return doc && kind.check(doc) ? { state: 'ok', doc } : { state: 'broken' }; }
   if (j.version !== kind.version || !kind.check(j)) return { state: 'broken' };
   return { state: 'ok', doc: j };
 }
 
-// kind = { format, version, check(doc) }. → { state: 'ok' | 'missing' | 'broken' | 'foreign' | 'newer', doc?, recovered? }
+// kind = { format, version, check(doc), older? }. older: { 1: doc => the same as this version has it }, so an old file stays readable; it is
+// written in the new version at the next save, and the old one is the .bak then. → { state: 'ok' | 'missing' | 'broken' | 'foreign' | 'newer', doc?, recovered? }
 export function readJson(file, kind) {
   const main = look(file, kind);
   if (main.state !== 'missing' && main.state !== 'broken') return main;

@@ -12,6 +12,7 @@ import { T } from '../../features/sessions/text.mjs';
 import { findClaude, commandOf, startArgs, resumeArgs, childEnv, configDir, MODES, MODELS } from './cli.mjs';
 import { createScan, ID } from './scan.mjs';
 import { createStore } from './store.mjs';
+import { createLinks } from './links.mjs';
 import { sinceThen, clip } from './records.mjs';
 import { stateOf, placeOf } from './state.mjs';
 
@@ -33,8 +34,8 @@ const helper = (env, file, args = []) => {
   return c;
 };
 
-export function createClaudeCode({ env = process.env, now = Date.now, listPause = LIST_PAUSE } = {}) {
-  let host = null, store = null, scan = null, beat = 0, busy = null, watchedAt = 0, stopped = true;
+export function createClaudeCode({ env = process.env, now = Date.now, listPause = LIST_PAUSE, linkPause } = {}) {
+  let host = null, store = null, scan = null, links = null, beat = 0, busy = null, watchedAt = 0, stopped = true;
   let poll = null, list = { at: 0, by: new Map(), error: '' };
   let term = null, no = 0;                                          // the terminals' process
   const live = new Map(), waiting = new Map(), sent = new Map();    // live: id → { prompt }; waiting: replies; sent: id → JSON of the last view
@@ -109,6 +110,7 @@ export function createClaudeCode({ env = process.env, now = Date.now, listPause 
       last: f && f.last ? f.last : null, prompt: o ? o.prompt : null,
       asks: waits && st.why === 'question' && f && f.ask ? f.ask.questions : [],
       call: p && (waits || st.state === 'running') ? { tool: p.tool, what: p.what, at: p.at } : null,
+      parent: links.parentOf(k),                                    // the session that started it, or ''
     };
   }
   function views() {
@@ -118,7 +120,7 @@ export function createClaudeCode({ env = process.env, now = Date.now, listPause 
     for (const k of list.by.keys()) if (!by.has(k)) by.set(k, null);
     return [...by].map(([k, r]) => viewOf(k, r));
   }
-  const status = () => ({ records: scan ? scan.state : 'new', older: scan ? scan.older : 0, list: list.error || (list.at ? 'ok' : 'new') });
+  const status = () => ({ records: scan ? scan.state : 'new', older: scan ? scan.older : 0, list: list.error || (list.at ? 'ok' : 'new'), sources: links ? links.list() : [] });
   function push() {                                    // only what changed goes out
     if (stopped) return;
     const v = views(), here = new Set(v.map(x => x.id)), changed = [];
@@ -128,7 +130,7 @@ export function createClaudeCode({ env = process.env, now = Date.now, listPause 
     if (changed.length || gone.length) host.emit({ kind: 'sessions', changed, gone, status: status() });
   }
   function refresh() {
-    if (!busy) busy = (async () => { shown = await scan.refresh(store.list().map(s => s.id), [...live.keys()]); push(); })().catch(() => {}).finally(() => { busy = null; });
+    if (!busy) busy = (async () => { shown = await scan.refresh(store.list().map(s => s.id), [...live.keys()]); await links.refresh(shown.map(r => r.id)); push(); })().catch(() => {}).finally(() => { busy = null; });
     return busy;
   }
 
@@ -159,11 +161,21 @@ export function createClaudeCode({ env = process.env, now = Date.now, listPause 
       check: is.shape({ id, since: is.int(0, 1e14) }),
       async run(a) { const r = shown.find(x => x.id === a.id); return r ? sinceThen(r.facts, a.since) : null; },
     },
+    // switches one source of "who started whom" on or off; → all of them, as in status.sources
+    'link-source': {
+      check: is.shape({ id: is.id, on: is.bool }),
+      async run(a) {
+        if (!links.canTurn(a.id)) fail('bad-request');
+        links.turn(a.id, a.on);
+        await links.refresh(shown.map(r => r.id), true); push();
+        return links.list();
+      },
+    },
     'pick-folder': { check: none, run: async () => (host.pickFolder ? host.pickFolder() : null) },
     start: {
-      check: is.shape({ cwd: oneLine(1000), prompt: text(8000), name: oneLine(120), model: is.oneOf(...MODELS), mode: is.oneOf(...MODES), cols, rows }),
+      check: is.shape({ cwd: oneLine(1000), prompt: text(8000), name: oneLine(120), model: is.oneOf(...MODELS), mode: is.oneOf(...MODES), cols, rows, parent: v => v === '' || id(v) }, ['parent']),
       run(a) {
-        const s = { id: randomUUID(), name: a.name.trim(), cwd: a.cwd.trim(), model: a.model, mode: a.mode, startedAt: now(), endedAt: 0, cut: false };
+        const s = { id: randomUUID(), name: a.name.trim(), cwd: a.cwd.trim(), model: a.model, mode: a.mode, startedAt: now(), endedAt: 0, cut: false, parent: a.parent || '' };
         return run(s, startArgs({ ...s, prompt: a.prompt.trim() }), { cols: a.cols, rows: a.rows });
       },
     },
@@ -192,6 +204,7 @@ export function createClaudeCode({ env = process.env, now = Date.now, listPause 
     start(h) {
       host = h; stopped = false; shown = []; sent.clear(); list = { at: 0, by: new Map(), error: '' };
       store = createStore(h.home, now); scan = createScan({ dir: configDir(env), now });
+      links = createLinks({ home: h.home, folder: h.links ? path.join(h.links, 'sessions') : '', store, now, pause: linkPause });
     },
     async stop() {
       stopped = true; rest();
