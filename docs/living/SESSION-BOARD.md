@@ -29,7 +29,7 @@ One fact, one channel (G3 of `WORKPLAN.md`: each format means exactly one thing)
 | **helper** (a session on its own) | plain box with two cut corners | any other transcript |
 | **fork** | box with a split left edge (⑂) | a transcript whose lines were copied from another session |
 | **subagent** | small arrow-ended tag | `<session>/subagents/*.jsonl` |
-| **bundle** | three stacked tags, `×n` | finished subagents of one parent, once there are more than six |
+| **bundle** | three stacked tags, `×n`, and `✕n` for the failed ones in it | finished subagents of one parent, once there are more than six; a double click opens the stack |
 | **remote** | box with antenna arcs | a devline on another machine, or a message partner with no transcript here |
 | **watcher** | small box with a wave in a circle | a running `Monitor` or background command |
 | **repo line** | no box: a thick horizontal line with the repo's name | the registry's repos |
@@ -66,8 +66,10 @@ disagree. When that file is missing, the board falls back to the Munkavászon mo
 6. **Net labels for git.** A devline's base branch is often two groups away. Instead of a long wire, the repo line carries a
    labelled port where the devline branched (`⑂ Quartz`) and where it was merged (`⋈ Quartz`), the way schematics name a net.
    Selecting the devline marks its ports.
-7. **Messages use the wires.** A message from A to B runs from A's line up to their nearest common ancestor and down to B.
-   No extra lines are drawn, so a busy night does not turn into a hairball. Each message also leaves a tick on both lines.
+7. **Messages use the wires.** A message from A to B runs from A's box up to the line they share and down to B's box.
+   No lasting lines are added, so a busy night does not turn into a hairball. Each message also leaves a tick on both lines
+   (under the line = sent, above it = received), and for four seconds a dotted link between the two ticks.
+8. **Names stay in sight.** When a box has scrolled off to the left, its line carries its name and status glyph at the edge.
 
 ## 5. Motion
 
@@ -122,7 +124,18 @@ exception covers `/api/sessions` and `/api/stream` only).
 The transcript format is internal to Claude Code. The reader accepts several spellings for an incoming message and for a
 fork's origin, and skips what it does not know. A fork without an origin field is found by its copied first message id.
 
-## 7. Limits
+## 7. Screenshots
+
+All on made-up data (`node SessionCanvas/test/board-page.js --out <dir>`).
+
+| | |
+|---|---|
+| ![Fit](session-board/board-34-fit.png) | the whole night (*Illeszt*, F): Tower on top, devlines on its buses, repo lines with their ports below |
+| ![Follow](session-board/board-200.png) | following *now* (*Követ*, L) with about 200 sessions; finished subagents are stacked |
+| ![Live](session-board/board-live-fixture.png) | the test night through the server, with a devline selected |
+| ![Light](session-board/board-120-light.png) | light mode |
+
+## 8. Limits
 
 Sessions of the last 48 hours, at most 160, plus every devline of the last three nights that has a registry. `?hours=` changes the
 window (1 to 336). Per session at most 60 subagents and the newest 200 edges.

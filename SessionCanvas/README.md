@@ -32,6 +32,17 @@ latest: each member with ✓ / ▸, its work and its time, the phase ETA), **Fel
 edited lines, errors) and **Napló** (prompts, Claude's texts, thinking, events and errors, newest first; click one to
 jump there). Click any mark on the canvas for its details: input, output, duration.
 
+## The session wiring board (`#board`)
+
+The **Tábla** button (or <http://localhost:8810/#board>) draws the space *between* sessions: Tower, devlines, helpers, forks,
+subagents, remote sessions and watchers as chips on one live circuit. The shape is the kind, the colour and glyph the status, and
+messages travel along the wires as pulses. It shows codenames, keywords, states and times, never a text. The visual grammar, the data
+and the privacy filter are in `docs/living/SESSION-BOARD.md`.
+
+L follow *now* · F fit all · wheel scroll, Shift + wheel sideways, Ctrl + wheel zoom, Alt + wheel stretch time · click = details ·
+double click = open that session on the canvas (or a stack of subagents) · *Könnyű mód* for a weak machine · `#board&demo` a made-up
+night (`&demo=200` for a big one).
+
 ## Run it
 
 - **Live:** START → O → **N**, or `node SessionCanvas/serve.js`, then <http://localhost:8810>. The page follows the
@@ -80,6 +91,9 @@ and draws the timeline.
 
 | File | What |
 |---|---|
-| `vrg-munkavaszon.html` | the whole app, offline, no library. The model sits between `model:begin` / `model:end`; Mélyvíz between `melyviz:begin` / `melyviz:end` (`node tools/melyviz-sync.js`) |
+| `vrg-munkavaszon.html` | the whole app, offline, no library. The model sits between `model:begin` / `model:end`, the board's geometry between `board:begin` / `board:end`, its drawing between `board-ui:begin` / `board-ui:end`; Mélyvíz between `melyviz:begin` / `melyviz:end` (`node tools/melyviz-sync.js`) |
 | `serve.js` | the live server: session list, SSE tail of the transcript and its subagents (polls every 0.6 s), image files named in the transcript |
+| `board.js` | the board's data: registries, transcripts and git folded into one graph behind an allow-list; `GET /api/board`, `/api/board/stream` |
+| `test/board-data.test.js`, `test/board-layout.test.js` | `node --test`: the graph and its privacy filter on a made-up night; placement and routing on random trees |
+| `test/board-page.js` | the board in a headless browser: live update, drawing speed, screenshots (`--part live\|night`, `--out <dir>`) |
 | `test/model.test.js` | `node SessionCanvas/test/model.test.js [transcript.jsonl …]`: the model against the demo session, then a summary of any real transcript given |

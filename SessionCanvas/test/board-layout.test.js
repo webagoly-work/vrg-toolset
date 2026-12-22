@@ -90,7 +90,7 @@ test('more than six finished subagents fold into one stack, and open again', () 
   const g = { now: NOW, git: [], nodes: [{ id: 'mains', kind: 'mains' }, { id: 't', kind: 'devline', parent: 'mains', live: true, t0: NOW - 60 * MIN, t1: NOW }], edges: [] };
   for (let i = 0; i < 9; i++) { g.nodes.push({ id: 's' + i, kind: 'subagent', parent: 't', live: i === 8, status: i === 2 ? 'failed' : 'done', t0: NOW - (50 - i) * MIN, t1: NOW - (45 - i) * MIN }); g.edges.push({ id: 'e' + i, from: 't', to: 's' + i, kind: 'spawn', t: NOW - 5 * MIN }); }
   const L = B.layout(g, { now: NOW });
-  assert.strictEqual(L.box['b:t'].n.count, 8); assert.strictEqual(L.box['b:t'].n.failed, 1); assert.ok(L.box.s8, 'the running one stays'); assert.strictEqual(B.boxOf(L, 's0').id, 'b:t');
+  assert.strictEqual(L.box['b:t'].n.count, 8); assert.strictEqual(L.box['b:t'].n.failed, 1); assert.strictEqual(L.box['b:t'].n.status + ' ' + L.box['b:t'].n.code, 'done ×8 ✕1', 'one failure does not paint the stack red'); assert.ok(L.box.s8, 'the running one stays'); assert.strictEqual(B.boxOf(L, 's0').id, 'b:t');
   assert.ok(B.path(L, 't', 's0')); assert.ok(!B.layout(g, { now: NOW, expand: { t: 1 } }).box['b:t']);
 });
 test('traffic: recent messages glow, old ones fade out', () => {

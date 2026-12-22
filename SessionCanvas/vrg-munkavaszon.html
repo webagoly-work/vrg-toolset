@@ -18,6 +18,7 @@
   draws where and how long Claude thought (duration, thinking tokens) and says the text is not in the log.
   ETAs are estimates: a task's from the mean of the finished tasks, a call's from the median of its own kind.
 
+  #board   the session wiring board: every session as one live circuit (docs/living/SESSION-BOARD.md); #board&demo without data
   Keys: Space play / pause   F fit   L follow   + / - zoom   Home / End   D demo   O open file   Esc close detail
   No library, no CDN: works offline. The model between model:begin / model:end is tested by
   SessionCanvas/test/model.test.js.
@@ -196,12 +197,32 @@ footer button.on { border-color: var(--mv-accent); color: var(--mv-accent); }
 .legend { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--mv-dim); }
 .legend span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .legend i { width: 9px; height: 9px; display: inline-block; }
+/* the session wiring board (#board) */
+.views { display: flex; } .views button { padding: 2px 10px; font-size: 12px; } .views button + button { border-left: 0; } .views button.on { color: var(--mv-accent); background: var(--mv-accent-soft); }
+body.board main, body.board > footer, body.board #title, body.board #chips { display: none; }
+#board { grid-row: 2 / 4; display: grid; grid-template-columns: 1fr 300px; grid-template-rows: 1fr auto; min-height: 0; }
+#bStage { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: radial-gradient(120% 80% at 50% 0%, var(--mv-horizon), var(--mv-bg)); }
+#bcv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+#bTip { position: absolute; pointer-events: none; white-space: pre-line; padding: 6px 9px; font: 11.5px/1.45 var(--mv-mono); max-width: 260px; }
+#bSide { overflow-y: auto; border-left: 1px solid var(--mv-line); background: var(--mv-panel-solid); }
+#bSide li { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; font-size: 12px; padding: 3px 0; cursor: pointer; align-items: baseline; }
+#bSide li:hover { background: var(--mv-accent-soft); } #bSide li.nil { display: block; color: var(--mv-faint); cursor: default; }
+#bSide li b, .sts b { font: 600 12px var(--mv-mono); } #bSide li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #bSide li i { font: 10.5px var(--mv-mono); color: var(--mv-dim); }
+#bDetail { font-size: 12px; background: var(--mv-raised); } #bDetail h4 { margin: 0 0 4px; font-size: 15px; } #bDetail small { color: var(--mv-dim); font-weight: 400; letter-spacing: 0; }
+#bDetail dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 8px 0; } #bDetail dt { color: var(--mv-dim); } #bDetail dd { margin: 0; font-family: var(--mv-mono); font-size: 11.5px; } #bDetail button { padding: 3px 9px; font-size: 12px; margin-right: 6px; }
+#bLegend h5 { margin: 10px 0 5px; font: 10.5px var(--mv-mono); color: var(--mv-faint); } #bLegend h5:first-child { margin-top: 0; }
+#bLegend .kinds { display: grid; grid-template-columns: 62px 1fr; gap: 3px 9px; align-items: center; font-size: 12px; } #bLegend canvas { width: 62px; height: 26px; }
+#bLegend .sts { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; font-size: 11.5px; color: var(--mv-dim); } .sts b { display: inline-block; width: 20px; }
+#bBar { grid-column: 1 / 3; display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-top: 1px solid var(--mv-line); font-size: 12px; flex-wrap: wrap; }
+#bBar button { padding: 3px 9px; font-size: 12px; } #bBar button.on { border-color: var(--mv-accent); color: var(--mv-accent); } #bBar span { font: 11px var(--mv-mono); color: var(--mv-dim); } #bBar .gap { flex: 1; }
+@media (max-width: 900px) { #board { grid-template-columns: 1fr; } #bSide { display: none; } #bBar { grid-column: 1; } }
 @media (max-width: 900px) { main { grid-template-columns: 1fr; grid-template-rows: 1fr 40%; } aside { border-left: 0; border-top: 1px solid var(--mv-line); } .chips { display: none; } }
 </style>
 </head>
 <body>
 <header>
   <span class="brand">VRG MUNKAVÁSZON</span>
+  <span class="views"><button id="viewSession" data-b="session"></button><button id="viewBoard" data-b="board"></button></span>
   <span id="title"></span>
   <div class="chips" id="chips"></div>
 </header>
@@ -274,6 +295,21 @@ footer button.on { border-color: var(--mv-accent); color: var(--mv-accent); }
   </div>
   <div class="legend" id="legend"></div>
 </footer>
+<section id="board" hidden>
+  <div id="bStage"><canvas id="bcv" role="img" aria-label="Session wiring board"></canvas><div id="bTip" class="mv-solid" hidden></div></div>
+  <aside id="bSide">
+    <section id="bDetail" hidden></section>
+    <section><h3 data-b="attention"></h3><ul id="bAttn"></ul></section>
+    <section><h3 data-b="traffic"></h3><ul id="bTraffic"></ul></section>
+    <section><h3 data-b="legend"></h3><div id="bLegend"></div></section>
+  </aside>
+  <div id="bBar">
+    <button id="bFollow" data-b="follow" title="L"></button><button id="bFit" data-b="fit" title="F"></button>
+    <button id="bOut" title="-">−</button><button id="bIn" title="+">+</button><button id="bNarrow" title="Alt + wheel">⇥⇤</button><button id="bWide" title="Alt + wheel">⇤⇥</button>
+    <button id="bLight" data-b="light"></button><button id="bDemo" data-b="demo"></button><button id="bLang">EN</button>
+    <span class="gap"></span><span id="bSum"></span><span id="bSrc"></span>
+  </div>
+</section>
 <script>
 /* model:begin */
 /* The session model: Claude Code transcript lines (one JSON object per line) folded into what the canvas draws.
@@ -1015,7 +1051,7 @@ var SCBoard = (function () {
       if (done.length <= BUNDLE_AT) return;
       var b = { id: 'b:' + p, kind: 'bundle', code: '×' + done.length, count: done.length, parent: p, live: false, status: 'done', t0: Infinity, t1: 0, failed: 0 };
       done.forEach(function (id) { var n = nodes[id]; b.t0 = Math.min(b.t0, n.t0); b.t1 = Math.max(b.t1, n.t1); if (n.status === 'failed') b.failed++; });
-      if (b.failed) b.status = 'failed';
+      if (b.failed) { b.code += ' ✕' + b.failed; if (b.failed === b.count) b.status = 'failed'; }
       done.forEach(function (id) { swallow(id, b.id); });
       nodes[b.id] = b; kids[p] = kids[p].filter(function (id) { return nodes[id]; }).concat(b.id);
     });
@@ -1064,17 +1100,17 @@ var SCBoard = (function () {
     order.forEach(function (id) { var b = box[id]; (byRow[b.row] = byRow[b.row] || []).push(b); });
     order.forEach(function (id) {
       var b = box[id], p = box[b.parent];
-      if (!p) { drops.push({ id: id, x: RAIL, y0: b.y, y1: b.y, root: true }); joints.push({ x: RAIL, y: b.y, of: 'mains' }); return; }
+      if (!p) { drops.push({ id: id, x: RAIL, y0: b.y, y1: b.y, root: true }); joints.push({ x: RAIL, y: b.y, of: 'mains', at: id }); return; }
       var key = p.id + '@' + Math.round(b.col), bus = buses[key];
-      if (!bus) { bus = buses[key] = { parent: p.id, x: b.col, y0: p.y, y1: b.y, row0: p.row, row1: b.row, ids: [] }; joints.push({ x: b.col, y: p.y, of: p.id }); }
-      else { joints.push({ x: b.col, y: Math.min(bus.y1, b.y), of: p.id }); bus.y1 = Math.max(bus.y1, b.y); bus.row1 = Math.max(bus.row1, b.row); }
+      if (!bus) { bus = buses[key] = { parent: p.id, x: b.col, y0: p.y, y1: b.y, row0: p.row, row1: b.row, last: id, ids: [] }; joints.push({ x: b.col, y: p.y, of: p.id, at: p.id }); }
+      else { joints.push({ x: b.col, y: Math.min(bus.y1, b.y), of: p.id, at: bus.y1 < b.y ? bus.last : id }); if (b.y > bus.y1) bus.last = id; bus.y1 = Math.max(bus.y1, b.y); bus.row1 = Math.max(bus.row1, b.row); }
       bus.ids.push(id); drops.push({ id: id, x: b.col, y0: p.y, y1: b.y, root: false });
     });
     Object.keys(buses).forEach(function (k) {
       var u = buses[k];
       for (var r = u.row0 + 1; r < u.row1; r++) (byRow[r] || []).forEach(function (b) {
         var from = b.parent === 'mains' ? RAIL : b.col, own = u.ids.indexOf(b.id) >= 0;
-        if (!own && u.x > from && u.x < b.end) hops.push({ x: u.x, y: b.y });
+        if (!own && u.x > from && u.x < b.end) hops.push({ x: u.x, y: b.y, id: b.id });
       });
     });
     return { now: now, ppm: ppm, X: X, folds: tm.folds, t0: tm.t0, box: box, order: order, roots: roots, drops: drops, buses: Object.keys(buses).map(function (k) { return buses[k]; }),
@@ -1411,9 +1447,11 @@ var SCBoard = (function () {
     for (var i = 0; i < cache.folds.length; i++) { var f = cache.folds[i]; if (T > f.a && T < f.b) { T = f.b; break; } }
     if (T >= end) { T = end; if (mode === 'catchup') goLive(); else playing = false; }
   }
+  function boardOn() { return /^#board\b/.test(location.hash); }
   function goLive() { mode = 'live'; playing = true; $('#liveBtn').hidden = true; }
   var lastFrame = 0;
   function tick(now) {
+    if (boardOn()) { lastFrame = 0; requestAnimationFrame(tick); return; }
     var dt = lastFrame ? Math.min(100, now - lastFrame) : 16; lastFrame = now;
     var S = M.S;
     if (S.t0 != null) {
@@ -2146,11 +2184,11 @@ var SCBoard = (function () {
   function initLive() {
     if (!isServed) return;
     $('#liveGrp').hidden = false;
-    var wantDemo = /[?#&]demo\b/.test(location.search + location.hash);
+    var wantDemo = !boardOn() && /[?#&]demo\b/.test(location.search + location.hash);
     if (wantDemo) $('#followNewest').checked = false;
-    loadSessions(!wantDemo).catch(function () { $('#liveGrp').hidden = true; $('#srcState').textContent = tr('noServer'); });
+    if (!boardOn()) loadSessions(!wantDemo).catch(function () { $('#liveGrp').hidden = true; $('#srcState').textContent = tr('noServer'); });
     setInterval(function () {
-      if (!$('#followNewest').checked || (mode !== 'live' && mode !== 'catchup' && mode !== 'empty')) return;
+      if (boardOn() || !$('#followNewest').checked || (mode !== 'live' && mode !== 'catchup' && mode !== 'empty')) return;
       loadSessions(true).catch(function () {});
     }, 8000);
   }
@@ -2266,7 +2304,7 @@ var SCBoard = (function () {
     el.style.left = x + 'px'; el.style.top = y + 'px';
   }
   window.addEventListener('keydown', function (e) {
-    if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range') return;
+    if (boardOn() || (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range')) return;
     if (e.key === ' ') { e.preventDefault(); $('#playBtn').click(); }
     else if (e.key === 'f' || e.key === 'F') $('#fitBtn').click();
     else if (e.key === 'l' || e.key === 'L') $('#followBtn').click();
@@ -2281,10 +2319,403 @@ var SCBoard = (function () {
   window.addEventListener('resize', resize);
 
   applyLang(); resize(); initLive();
-  if (/[?#&]demo\b/.test(location.search + location.hash)) startDemo();
+  if (!boardOn() && /[?#&]demo\b/.test(location.search + location.hash)) startDemo();
   requestAnimationFrame(tick);
-  window.SC = { model: function () { return M; }, setT: function (t) { T = t; }, pause: function () { playing = false; }, state: function () { return { mode: mode, T: T, pxPerMs: pxPerMs, camX: camX }; } };
+  /* back from the board: the session it asked for, else whatever was open, else the newest */
+  function show(id) { if (!isServed) return; if (id) { wantSession = id; loadSessions(false).catch(function () {}); } else if (!curSession && mode === 'empty') loadSessions(true).catch(function () {}); }
+  window.SC = { show: show, model: function () { return M; }, setT: function (t) { T = t; }, pause: function () { playing = false; }, state: function () { return { mode: mode, T: T, pxPerMs: pxPerMs, camX: camX }; } };
 })();
+/* board-ui:begin */
+/* The session wiring board, drawing part: #board (live), #board&demo[=120] (a made-up night), &light. The graph comes from
+   api/board/stream (SessionCanvas/board.js), the geometry from SCBoard. Two layers: the wiring is painted into an off-screen canvas
+   only when something changed; each frame copies it and adds what moves. */
+(function () {
+  'use strict';
+  var STR = {
+    hu: { session: 'Munkamenet', board: 'Tábla', fit: 'Illeszt', now: 'Most', follow: 'Követ', light: 'Könnyű mód', demo: 'Demó', live: 'Élő', attention: 'Figyelmet kér', traffic: 'Forgalom', legend: 'Jelmagyarázat',
+      none: 'most semmi', noTraffic: 'még nem volt üzenet', other: 'egyéb munkamenetek', remote: 'távoli', open: 'Megnyitás a vásznon', expand: 'Kibontás', collapse: 'Összecsukás', offlineSrc: 'nincs kapcsolat', connecting: 'kapcsolódás…', noServer: 'nincs szerver: demó',
+      sum: '{n} doboz · {l} él · {m} üzenet', started: 'indult', last: 'utolsó jel', lasts: 'időtartam', batch: 'köteg', msgs: 'üzenet be / ki', flags: 'döntés / blokkolt / hibás', repo: 'repó', branch: 'ág', kindsH: 'Alak = fajta', statusH: 'Szín és jel = állapot', wiresH: 'Vezeték',
+      wire: { message: 'üzenet', spawn: 'indítás', return: 'visszatérés', heat: 'fényes = friss forgalom', hop: 'ív = csak keresztezi', dot: 'pont = csatlakozik' },
+      kind: { tower: 'Tower', devline: 'devline', helper: 'önálló munkamenet', fork: 'másolat (fork)', subagent: 'segédügynök', bundle: 'kész segédügynökök', remote: 'távoli munkamenet', watcher: 'figyelő / háttérfutás', repo: 'repó fővonala' },
+      st: { working: 'dolgozik', background: 'háttérben fut', permission: 'engedélyre vár', dialog: 'párbeszéd vár', awaiting: 'kész a köre, te jössz', stalled: 'elakadt', done: 'kész', archived: 'archivált', merged: 'beolvasztva', failed: 'hibás', offline: 'nem fut', unknown: 'ismeretlen', none: '' } },
+    en: { session: 'Session', board: 'Board', fit: 'Fit', now: 'Now', follow: 'Follow', light: 'Light mode', demo: 'Demo', live: 'Live', attention: 'Needs attention', traffic: 'Traffic', legend: 'Legend',
+      none: 'nothing now', noTraffic: 'no message yet', other: 'other sessions', remote: 'remote', open: 'Open on the canvas', expand: 'Expand', collapse: 'Collapse', offlineSrc: 'no connection', connecting: 'connecting…', noServer: 'no server: demo',
+      sum: '{n} boxes · {l} live · {m} messages', started: 'started', last: 'last sign', lasts: 'duration', batch: 'batch', msgs: 'messages in / out', flags: 'decided / blocked / failed', repo: 'repo', branch: 'branch', kindsH: 'Shape = kind', statusH: 'Colour and glyph = status', wiresH: 'Wires',
+      wire: { message: 'message', spawn: 'start', return: 'return', heat: 'bright = recent traffic', hop: 'arc = only crosses', dot: 'dot = connects' },
+      kind: { tower: 'Tower', devline: 'devline', helper: 'session of its own', fork: 'fork', subagent: 'subagent', bundle: 'finished subagents', remote: 'remote session', watcher: 'watcher / background run', repo: 'repo main line' },
+      st: { working: 'working', background: 'background running', permission: 'waits for permission', dialog: 'dialog waiting', awaiting: 'turn done, yours', stalled: 'stalled', done: 'done', archived: 'archived', merged: 'merged', failed: 'failed', offline: 'not running', unknown: 'unknown', none: '' } },
+  };
+  var get = function (k) { try { return localStorage.getItem('sc.' + k); } catch (e) { return null; } };
+  var put = function (k, v) { try { localStorage.setItem('sc.' + k, v); } catch (e) { /* null origin */ } };
+  var tr = function (k, v) { var s = k.split('.').reduce(function (o, p) { return o && o[p]; }, STR[get('lang') === 'en' ? 'en' : 'hu']); return String(s == null ? k : s).replace(/\{(\w+)\}/g, function (_, n) { return v && v[n] != null ? v[n] : ''; }); };
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var css = getComputedStyle(document.documentElement), V = function (n) { return css.getPropertyValue(n).trim() || '#888'; };
+  var rgba = function (hex, a) { var h = hex.replace('#', ''), n = parseInt(h, 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; };
+  var C = { bg: V('--mv-bg'), solid: V('--mv-panel-solid'), raised: V('--mv-raised'), text: V('--mv-text'), dim: V('--mv-dim'), faint: V('--mv-faint'), accent: V('--mv-accent'), warm: V('--mv-warm'), ok: V('--mv-ok'), warn: V('--mv-warn'), crit: V('--mv-crit'), teal: V('--c-bg') };
+  var MONO = V('--mv-mono'), VOICE = V('--mv-voice');
+  var ST = { working: [C.warm, '▸', 1], background: [C.teal, '↻', 1], permission: [C.crit, '!', 2], dialog: [C.warn, '?', 2], awaiting: [C.accent, '◇', 0], stalled: [C.warn, '…', 0], done: [C.ok, '✓', 0],
+    archived: ['#6d9c7e', '✓✓', 0], merged: ['#6d9c7e', '⋈', 0], failed: [C.crit, '✕', 0], offline: [C.faint, '○', 0], unknown: [C.faint, '·', 0], none: [C.dim, '', 0] };
+  var WIRE = { message: C.accent, spawn: C.warm, 'return': C.ok };
+  var ALARM = ['permission', 'dialog', 'stalled', 'failed', 'done', 'awaiting'];
+  var AXIS = 24, PULSE_MS = 1400, LINK_MS = 4500, TWEEN_MS = 420, SWEEP_MS = 1100;
+
+  var on = false, G = null, L = null, es = null, demoT = null, srcState = '', clock = 0;
+  var cv = $('#bcv'), g = cv.getContext('2d'), back = document.createElement('canvas'), W = 0, H = 0, D = 1;
+  var cam = { x: 0, y: 0, z: 1 }, follow = true, ppm = 0, expand = {}, dirty = true, sel = '', hover = '', drag = null;
+  var seen = {}, known = {}, born = {}, from = {}, tweenT = -1e9, sweepT = 0, pulses = [], links = [], flash = {}, firstDone = false, fitted = false, lastLay = 0, lastPaint = 0;
+  var lightSet = get('boardLight'), still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, slow = false;
+  var light = lightSet === '1' || (lightSet == null && !!still);
+  var perf = { n: 0, cpu: [], gap: [] }, lastTick = 0, lastDraw = 0;
+  var nowMs = function () { return Date.now() + clock; };
+  var hhmm = function (t) { var d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  var dur = function (ms) { var m = Math.max(0, Math.round(ms / 60000)), en = get('lang') === 'en'; return m < 60 ? m + (en ? ' min' : ' p') : Math.floor(m / 60) + (en ? ' h ' : ' ó ') + String(m % 60).padStart(2, '0') + (en ? ' min' : ' p'); };
+  var nameOf = function (n) { return n.id === 'repo:other' ? tr('other') : n.kind === 'remote' && /^remote \d+$/.test(n.code) ? tr('remote') + n.code.slice(6) : n.code; };
+
+  /* ---------------- the graph arrives ---------------- */
+  function take(graph) {
+    var first = !G; G = graph; clock = graph.now - Date.now(); srcState = '';
+    var fresh = [];
+    G.edges.forEach(function (e) { if (!seen[e.id]) { seen[e.id] = 1; if (graph.now - e.t < 60000) fresh.push(e); } });
+    relayout(first);
+    if (!document.hidden && on) fresh.slice(light ? -12 : -40).forEach(function (e, i) { send(e, i * 160); });
+    side();
+  }
+  function relayout(first) {
+    if (!G) return;
+    if (!W) resize();
+    var old = L, t = performance.now();
+    if (!ppm) { var a = SCBoard.layout(G, { now: nowMs(), width: Math.max(900, W * 1.5), expand: expand }); ppm = a.ppm; }
+    L = SCBoard.layout(G, { now: nowMs(), ppm: ppm, expand: expand });
+    lastLay = t; dirty = true;
+    var moved = false;
+    L.order.forEach(function (id) {
+      var b = L.box[id], o = old && old.box[id]; b.ty = b.y; b.fy = o ? o.y : b.y; if (b.fy !== b.ty) moved = true;
+      if (!known[id]) { known[id] = 1; if (firstDone && !light) born[id] = t; }
+    });
+    if (moved) { if (light) L.order.forEach(function (id) { L.box[id].fy = L.box[id].ty; }); else { tweenT = t; L.order.forEach(function (id) { L.box[id].y = L.box[id].fy; }); } }
+    if (first || !firstDone) { firstDone = true; sweepT = light ? 0 : t; home(); }
+  }
+  function send(e, wait) {
+    var pts = L && SCBoard.path(L, e.from, e.to); if (!pts) return;
+    pulses.push({ e: e, t: performance.now() + (wait || 0) }); links.push({ e: e, t: performance.now() + (wait || 0) });
+    var max = light ? 12 : 60; if (pulses.length > max) pulses = pulses.slice(-max); if (links.length > max) links = links.slice(-max);
+  }
+  function home() { if (fitted) { fitted = false; ppm = 0; relayout(false); } cam.z = 1; cam.y = 0; follow = true; aim(); mark(); }
+  function aim() { if (!L) return; var x = L.X(nowMs()), left = L.rail - 24, w = W / cam.z; cam.x = Math.max(left, x - w * 0.72); }
+  /* everything at once: the height sets the scale, then time is stretched or squeezed until the width is used too */
+  function fit() {
+    if (!L) return; follow = false; fitted = true;
+    var span = function () { return Math.max(L.width, L.X(nowMs()) + 60) - L.rail + 60; };
+    for (var i = 0; i < 4; i++) { cam.z = Math.max(0.12, Math.min(1.2, (H - AXIS) / (L.height + 20))); ppm = Math.max(0.2, Math.min(60, ppm * Math.max(0.2, W / cam.z - 240) / Math.max(40, span() - 240))); relayout(false); }
+    cam.z = Math.max(0.12, Math.min(1.2, W / span(), (H - AXIS) / (L.height + 20))); cam.x = L.rail - 24; cam.y = 0; mark();
+  }
+  function mark() { dirty = true; $('#bFollow').classList.toggle('on', follow); $('#bLight').classList.toggle('on', light); }
+
+  /* ---------------- live source and demo ---------------- */
+  function clear() { if (es) { es.close(); es = null; } clearTimeout(demoT); demoT = null; G = null; L = null; seen = {}; known = {}; born = {}; pulses = []; links = []; flash = {}; ppm = 0; firstDone = false; fitted = false; sel = ''; expand = {}; }
+  function connect() {
+    clear(); srcState = 'connecting'; side();
+    if (!/^http/.test(location.protocol)) { startDemo(34); srcState = 'noServer'; side(); return; }
+    es = new EventSource('api/board/stream');
+    es.addEventListener('board', function (ev) { take(JSON.parse(ev.data)); });
+    es.addEventListener('tick', function (ev) { clock = Number(ev.data) - Date.now(); if (srcState) { srcState = ''; side(); } });
+    es.onerror = function () { srcState = 'offlineSrc'; side(); };
+  }
+  function startDemo(n, quiet) {
+    clear(); var r = SCBoard.rng(11); take(SCBoard.demo(Date.now(), n));
+    var step = function () { take(SCBoard.demoStep(G, Date.now(), r)); demoT = setTimeout(step, 350 + r() * 900); };
+    if (!quiet) demoT = setTimeout(step, 1600);
+  }
+
+  /* ---------------- shapes: one per kind ---------------- */
+  function outline(c, kind, x, y, w, h) { // x = left, y = middle
+    var t = y - h / 2, b = y + h / 2, r = x + w, k;
+    c.beginPath();
+    if (kind === 'tower') { k = 11; c.moveTo(x + k, t); c.lineTo(r - k, t); c.lineTo(r, y); c.lineTo(r - k, b); c.lineTo(x + k, b); c.lineTo(x, y); }
+    else if (kind === 'devline') { c.moveTo(x, t); c.lineTo(r, t); c.lineTo(r, b); c.lineTo(x, b); c.lineTo(x, y + 5); c.arc(x, y, 5, Math.PI / 2, -Math.PI / 2, true); }
+    else if (kind === 'fork') { k = 9; c.moveTo(x, t); c.lineTo(r, t); c.lineTo(r, b); c.lineTo(x, b); c.lineTo(x + k, y); }
+    else if (kind === 'subagent' || kind === 'bundle') { k = h / 2; c.moveTo(x, t); c.lineTo(r - k, t); c.lineTo(r, y); c.lineTo(r - k, b); c.lineTo(x, b); }
+    else if (kind === 'helper') { k = 6; c.moveTo(x + k, t); c.lineTo(r, t); c.lineTo(r, b - k); c.lineTo(r - k, b); c.lineTo(x, b); c.lineTo(x, t + k); }
+    else c.rect(x, t, w, h);
+    c.closePath();
+  }
+  function shape(c, n, x, y, w, h, o) {
+    var st = ST[n.status] || ST.unknown, off = n.status === 'offline' || n.status === 'unknown', i;
+    if (n.kind === 'bundle') for (i = 2; i > 0; i--) { outline(c, 'bundle', x + i * 4, y - i * 3, w - 8, h - 4); c.fillStyle = C.solid; c.fill(); c.strokeStyle = rgba(st[0], 0.35); c.lineWidth = 1; c.stroke(); }
+    if (n.kind === 'tower' || n.kind === 'devline') { // pins
+      c.strokeStyle = rgba(st[0], off ? 0.3 : 0.55); c.lineWidth = 2; c.beginPath();
+      for (i = 0; i < (n.kind === 'tower' ? 8 : 6); i++) { var px = x + 24 + i * ((w - 48) / (n.kind === 'tower' ? 7 : 5)); c.moveTo(px, y - h / 2 - 4); c.lineTo(px, y - h / 2); c.moveTo(px, y + h / 2); c.lineTo(px, y + h / 2 + 4); }
+      c.stroke();
+    }
+    outline(c, n.kind, x, y, w, h);
+    c.fillStyle = o.sel ? C.raised : C.solid; c.fill();
+    c.fillStyle = rgba(st[0], off ? 0.03 : 0.1); c.fill();
+    c.setLineDash(off ? [4, 3] : []); c.strokeStyle = o.sel ? C.text : rgba(st[0], off ? 0.6 : 0.9); c.lineWidth = o.sel ? 2 : 1.2; c.stroke(); c.setLineDash([]);
+    if (n.kind === 'tower') { outline(c, 'tower', x + 4, y, w - 8, h - 7); c.strokeStyle = rgba(st[0], 0.35); c.lineWidth = 1; c.stroke(); }
+    if (n.kind === 'remote') { c.strokeStyle = rgba(st[0], 0.9); c.lineWidth = 1.2; for (i = 1; i < 4; i++) { c.beginPath(); c.arc(x + w - 16, y + 5, i * 3.4, -Math.PI * 0.8, -Math.PI * 0.2); c.stroke(); } }
+    if (n.kind === 'watcher') { c.strokeStyle = st[0]; c.lineWidth = 1.2; c.beginPath(); c.arc(x + 11, y, 6.5, 0, 7); c.stroke(); c.beginPath(); c.moveTo(x + 7, y); c.quadraticCurveTo(x + 9, y - 5, x + 11, y); c.quadraticCurveTo(x + 13, y + 5, x + 15, y); c.stroke(); }
+  }
+  var widths = new Map();
+  function text(c, s, x, y, max, font, col) {
+    if (max < 8 || !s) return; c.font = font; c.fillStyle = col;
+    var k = font + '|' + max + '|' + s, v = widths.get(k);
+    if (v == null) { v = s; if (c.measureText(s).width > max) { var a = Array.from(s); while (a.length > 1 && c.measureText(a.join('') + '…').width > max) a.pop(); v = a.join('') + '…'; } if (widths.size > 4000) widths.clear(); widths.set(k, v); }
+    c.fillText(v, x, y);
+  }
+  function label(c, n, x, y, w, h) {
+    var st = ST[n.status] || ST.unknown, off = n.status === 'offline' || n.status === 'unknown', main = off ? C.dim : C.text, nm = nameOf(n), left = x + 10, right = x + w - 8;
+    c.textBaseline = 'middle'; c.textAlign = 'left';
+    if (n.kind === 'tower' || n.kind === 'devline') {
+      left = x + (n.kind === 'tower' ? 27 : 23); right = x + w - (n.kind === 'tower' ? 18 : 10);
+      c.textAlign = 'right'; c.font = '600 13px ' + MONO; c.fillStyle = st[0]; c.fillText(st[1], right, y - 6); c.textAlign = 'left';
+      var bits = (n.batch != null ? 'B' + n.batch : '') + (n.flags && n.flags.blocked ? ' ■' + n.flags.blocked : '');
+      if (bits) { c.textAlign = 'right'; c.font = '10px ' + MONO; c.fillStyle = n.flags && n.flags.blocked ? C.crit : C.dim; c.fillText(bits, right, y + 8); c.textAlign = 'left'; }
+      text(c, nm, left, n.tags ? y - 6 : y, w - 60, '600 14px ' + VOICE, main);
+      text(c, n.tags, left, y + 8, w - 34 - (bits ? 34 : 14), '10px ' + MONO, C.dim);
+      return;
+    }
+    if (n.kind === 'watcher') left = x + 23; else if (n.kind !== 'bundle') left = x + (n.kind === 'fork' ? 26 : 20);
+    if (n.kind === 'remote') right -= 22; if (n.kind === 'subagent' || n.kind === 'bundle') right -= 6;
+    c.textAlign = 'right'; c.font = '11px ' + MONO; c.fillStyle = st[0]; c.fillText(st[1], right, y); c.textAlign = 'left';
+    if (n.tags && h > 24) { text(c, nm, left, y - 6, right - left - 14, '600 12px ' + MONO, main); text(c, n.tags, left, y + 7, right - left - 14, '10px ' + MONO, C.dim); }
+    else text(c, nm, left, y, right - left - 14, '11px ' + MONO, main);
+  }
+  /* far out: only the names that matter, at a size that still reads */
+  function tiny(c, n, b, z) {
+    if (!/tower|devline|remote|fork|helper/.test(n.kind)) return; var st = ST[n.status] || ST.unknown, q = ledAt(b)[0] + 8;
+    c.textBaseline = 'middle'; c.textAlign = 'left'; text(c, nameOf(n) + ' ' + st[1], q, b.y, b.x + b.w - q + 14, '600 ' + Math.round(9.5 / z) + 'px ' + MONO, C.text);
+  }
+  var ledAt = function (b) { var k = b.n.kind; return k === 'tower' ? [b.x + 18, b.y] : k === 'devline' ? [b.x + 14, b.y] : k === 'fork' ? [b.x + 18, b.y] : k === 'bundle' || k === 'watcher' ? null : [b.x + 11, b.y]; };
+
+  /* ---------------- the wiring (painted when something changed) ---------------- */
+  function world(c) { c.setTransform(D * cam.z, 0, 0, D * cam.z, -cam.x * cam.z * D, (AXIS - cam.y * cam.z) * D); }
+  function poly(c, pts) { c.beginPath(); pts.forEach(function (p, i) { if (i) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); }); c.stroke(); }
+  function chain(id) { var out = {}; for (var b = L.box[id]; b; b = L.box[b.parent]) out[b.id] = 1; return out; }
+  function paint(t) {
+    var c = back.getContext('2d'), T = nowMs(), xNow = L.X(T), z = cam.z, x0 = cam.x, x1 = cam.x + W / z, y0 = cam.y - 40, y1 = cam.y + H / z + 40, picked = sel && L.box[sel] ? chain(sel) : {};
+    var vis = function (b) { return b.y > y0 && b.y < y1 && b.x < x1; };
+    c.setTransform(D, 0, 0, D, 0, 0); c.clearRect(0, 0, W, H); c.save(); c.beginPath(); c.rect(0, AXIS, W, H - AXIS); c.clip(); world(c);
+    // time grid, folds, now
+    var step = [5, 10, 15, 30, 60, 120, 240, 480].filter(function (m) { return m * L.ppm * z > 70; })[0] || 1440, marks = [], first = Math.ceil((L.t0) / (step * 60000)) * step * 60000;
+    for (var tt = first, guard = 0; tt <= T + step * 60000 && guard < 3000; tt += step * 60000, guard++) { if (L.folds.some(function (f) { return tt > f.a && tt < f.b; })) continue; var gx = L.X(tt); if (gx >= x0 && gx <= x1) marks.push([gx, tt]); }
+    c.strokeStyle = 'rgba(232,240,246,.045)'; c.lineWidth = 1 / z; c.beginPath(); marks.forEach(function (m) { c.moveTo(m[0], y0); c.lineTo(m[0], y1); }); c.stroke();
+    L.folds.forEach(function (f) { if (f.x + f.w < x0 || f.x > x1) return; c.fillStyle = 'rgba(10,20,28,.55)'; c.fillRect(f.x + 8, y0, f.w - 16, y1 - y0); c.strokeStyle = 'rgba(232,240,246,.16)'; c.lineWidth = 1; c.beginPath(); for (var yy = Math.max(-40, y0), s = 0; yy < y1; yy += 8, s++) c.lineTo(f.x + f.w / 2 + (s % 2 ? 4 : -4), yy); c.stroke(); });
+    // mains rail
+    var roots = L.roots.map(function (id) { return L.box[id]; });
+    if (roots.length) { c.strokeStyle = 'rgba(232,240,246,.34)'; c.lineWidth = 3; c.beginPath(); c.moveTo(L.rail, roots[0].y); c.lineTo(L.rail, roots[roots.length - 1].y); c.stroke(); }
+    var hopsAt = {}; L.hops.forEach(function (h) { (hopsAt[h.x] = hopsAt[h.x] || []).push(L.box[h.id].y); });
+    // lifelines
+    L.order.forEach(function (id) {
+      var b = L.box[id], n = b.n, st = ST[n.status] || ST.unknown, end = b.open ? Math.max(xNow, b.x + b.w + 10) : b.end;
+      if (b.y < y0 || b.y > y1 || b.col > x1 || end < x0) return;
+      var off = n.status === 'offline', a = born[id] ? Math.min(1, Math.max(0, (t - born[id] - 260) / 300)) : 1; c.globalAlpha = a;
+      if (n.kind === 'repo') { c.strokeStyle = 'rgba(232,240,246,.3)'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(L.rail, b.y); c.lineTo(Math.max(end, xNow), b.y); c.stroke(); text(c, nameOf(n), L.rail + 10, b.y - 11, 240, '600 12px ' + VOICE, C.dim); c.globalAlpha = 1; return; }
+      var from = b.parent === 'mains' ? L.rail : b.col;
+      c.strokeStyle = picked[id] ? C.text : 'rgba(232,240,246,.3)'; c.lineWidth = picked[id] ? 2 : 1.2; c.beginPath(); c.moveTo(from, b.y); c.lineTo(b.x, b.y); c.stroke();
+      c.strokeStyle = rgba(st[0], off ? 0.4 : b.open ? 0.62 : 0.34); c.lineWidth = n.kind === 'tower' ? 3 : 1.4; c.setLineDash(off ? [5, 4] : []);
+      c.beginPath(); c.moveTo(b.x + b.w, b.y); c.lineTo(end, b.y); c.stroke(); c.setLineDash([]);
+      if (!b.open) { c.lineWidth = 1.6; c.beginPath(); if (off) c.arc(end + 3, b.y, 3, 0, 7); else { c.moveTo(end, b.y - 5); c.lineTo(end, b.y + 5); } c.stroke(); }
+      c.globalAlpha = 1;
+    });
+    // drops, with an arc over every line they only cross
+    L.order.forEach(function (id) {
+      var b = L.box[id], p = L.box[b.parent]; if (!p || b.col < x0 || b.col > x1 || b.y < y0 || p.y > y1) return;
+      var k = born[id] ? Math.min(1, (t - born[id]) / 260) : 1, yEnd = p.y + (b.y - p.y) * k, hs = (hopsAt[b.col] || []).filter(function (h) { return h > p.y && h < yEnd; }).sort(function (m, n) { return m - n; });
+      c.strokeStyle = picked[id] ? C.text : 'rgba(232,240,246,.3)'; c.lineWidth = picked[id] ? 2 : 1.2; c.beginPath(); c.moveTo(b.col, p.y);
+      hs.forEach(function (h) { c.lineTo(b.col, h - 4); c.arc(b.col, h, 4, -Math.PI / 2, Math.PI / 2); }); c.lineTo(b.col, yEnd); c.stroke();
+    });
+    // traffic: the brighter, the more recent
+    SCBoard.heat(L, G.edges, T).forEach(function (h) {
+      var pts = SCBoard.path(L, h.a, h.b); if (!pts) return;
+      c.lineJoin = 'round'; if (!light) { c.strokeStyle = rgba(C.accent, 0.10 * h.v); c.lineWidth = 7; poly(c, pts); }
+      c.strokeStyle = rgba(C.accent, 0.15 + 0.6 * h.v); c.lineWidth = 1.2 + 1.2 * h.v; poly(c, pts);
+    });
+    c.fillStyle = C.text; L.joints.forEach(function (j) { var y = L.box[j.at].y; if (j.x < x0 || j.x > x1 || y < y0 || y > y1) return; c.globalAlpha = 0.75; c.beginPath(); c.arc(j.x, y, 2.6, 0, 7); c.fill(); }); c.globalAlpha = 1;
+    // git ports on the repo lines
+    (G.git || []).forEach(function (q) {
+      var r = L.box[q.repo]; if (!r) return; var x = Math.max(L.X(q.t), 4), hot = sel && q.node === sel; if (x < x0 - 80 || x > x1 || r.y < y0 || r.y > y1) return;
+      c.strokeStyle = hot ? C.text : q.kind === 'merge' ? '#6d9c7e' : C.dim; c.fillStyle = C.bg; c.lineWidth = hot ? 2 : 1.3; c.beginPath(); c.arc(x, r.y, 4, 0, 7); c.fill(); c.stroke();
+      if (z > 0.5) { c.save(); c.translate(x + 2, r.y - 8); c.rotate(-0.5); c.textBaseline = 'alphabetic'; text(c, (q.kind === 'merge' ? '⋈ ' : '⑂ ') + q.code, 0, 0, 90, (hot ? '600 ' : '') + '10px ' + MONO, hot ? C.text : C.dim); c.restore(); }
+    });
+    // each message leaves a tick on both lines
+    if (z > 0.3) G.edges.forEach(function (e) {
+      if (e.kind !== 'message') return; var x = L.X(e.t); if (x < x0 || x > x1) return;
+      [[e.from, -1], [e.to, 1]].forEach(function (q) { var b = SCBoard.boxOf(L, q[0]); if (!b || b.n.kind === 'bundle' || x < b.x + b.w || b.y < y0 || b.y > y1) return; c.fillStyle = rgba(C.accent, 0.7); c.beginPath(); c.moveTo(x - 3, b.y + q[1] * -1 * (q[1] > 0 ? 7 : -3)); c.lineTo(x + 3, b.y + q[1] * -1 * (q[1] > 0 ? 7 : -3)); c.lineTo(x, b.y + (q[1] > 0 ? -2 : 8)); c.fill(); });
+    });
+    // boxes
+    L.order.forEach(function (id) {
+      var b = L.box[id], n = b.n; if (!b.w || !vis(b) || b.x + b.w < x0) return;
+      c.globalAlpha = born[id] ? Math.min(1, Math.max(0, (t - born[id] - 220) / 300)) : 1;
+      if (z < 0.3) { c.fillStyle = (ST[n.status] || ST.unknown)[0]; c.fillRect(b.x, b.y - b.h / 2, b.w, b.h);
+        if (/tower|devline/.test(n.kind)) { var f = '600 ' + Math.round(10 / z) + 'px ' + MONO; c.font = f; var lw = c.measureText(nameOf(n)).width; c.fillStyle = rgba(C.bg, 0.85); c.fillRect(b.x + b.w + 3 / z, b.y - 6 / z, lw + 4 / z, 12 / z); c.textBaseline = 'middle'; c.textAlign = 'left'; text(c, nameOf(n), b.x + b.w + 5 / z, b.y, lw + 4, f, C.text); }
+      } else { shape(c, n, b.x, b.y, b.w, b.h, { sel: id === sel || id === hover }); if (z >= 0.45) label(c, n, b.x, b.y, b.w, b.h); else tiny(c, n, b, z); }
+      var q = ledAt(b); if (q && z >= 0.3) { c.fillStyle = (ST[n.status] || ST.unknown)[0]; c.fillRect(q[0] - 3.5, q[1] - 3.5, 7, 7); }
+      c.globalAlpha = 1;
+    });
+    c.restore();
+    // a line whose box has scrolled off on the left keeps its name at the edge
+    c.save(); c.setTransform(D, 0, 0, D, 0, 0); c.beginPath(); c.rect(0, AXIS, W, H - AXIS); c.clip(); c.textBaseline = 'middle'; c.textAlign = 'left';
+    if (z >= 0.45) L.order.forEach(function (id) {
+      var b = L.box[id], n = b.n, end = b.open ? Math.max(xNow, b.end) : b.end; if (n.kind === 'subagent' || n.kind === 'bundle') return;
+      var gone = n.kind === 'repo' ? (L.rail + 60 - x0) * z : (b.x + b.w * 0.6 - x0) * z, y = (b.y - cam.y) * z + AXIS; if (gone > 0 || (end - x0) * z < 130 || y < AXIS || y > H) return;
+      var st = ST[n.status] || ST.unknown, nm = nameOf(n), f = '600 11.5px ' + MONO; c.font = f; var w = Math.min(130, c.measureText(nm).width) + (st[1] ? 30 : 14);
+      c.fillStyle = C.solid; c.fillRect(0, y - 9, w, 18); c.fillStyle = st[0]; c.fillRect(0, y - 9, 3, 18); c.strokeStyle = rgba(st[0], 0.5); c.lineWidth = 1; c.strokeRect(0.5, y - 8.5, w, 17);
+      text(c, nm, 9, y, 130, f, n.status === 'offline' ? C.dim : C.text); if (st[1]) { c.textAlign = 'right'; c.fillStyle = st[0]; c.fillText(st[1], w - 5, y); c.textAlign = 'left'; }
+    });
+    c.restore();
+    // axis, on the screen's own scale
+    c.setTransform(D, 0, 0, D, 0, 0); c.fillStyle = C.solid; c.fillRect(0, 0, W, AXIS); c.fillStyle = 'rgba(232,240,246,.15)'; c.fillRect(0, AXIS - 1, W, 1); c.textBaseline = 'middle'; c.textAlign = 'left';
+    var sx = function (x) { return (x - cam.x) * z; }, nx = sx(xNow);
+    marks.forEach(function (m) { var x = sx(m[0]); if (Math.abs(x + 14 - nx) > 48) text(c, hhmm(m[1]), x + 3, 11, 60, '10.5px ' + MONO, C.dim); });
+    L.folds.forEach(function (f) { var x = sx(f.x + f.w / 2); c.textAlign = 'center'; if (f.w * z > 30) { c.fillStyle = C.solid; c.fillRect(x - f.w * z / 2, 0, f.w * z, AXIS - 1); text(c, dur(f.b - f.a), x, 11, f.w * z + 10, '10px ' + MONO, C.faint); } c.textAlign = 'left'; });
+    if (nx > 0 && nx < W) { c.fillStyle = rgba(C.accent, 0.35); c.fillRect(nx, AXIS, 1, H); text(c, tr('now') + ' ' + hhmm(T), Math.min(nx - 28, W - 74), 11, 90, '600 10.5px ' + MONO, C.accent); }
+  }
+
+  /* ---------------- one frame ---------------- */
+  function resize() { D = Math.min(2, window.devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; [cv, back].forEach(function (c) { c.width = Math.max(1, Math.round(W * D)); c.height = Math.max(1, Math.round(H * D)); }); dirty = true; }
+  function piece(pts, a, b) { // the part of a path between two distances
+    var out = [SCBoard.along(pts, Math.max(0, a))], d = 0;
+    for (var i = 1; i < pts.length - 1; i++) { d += Math.abs(pts[i][0] - pts[i - 1][0]) + Math.abs(pts[i][1] - pts[i - 1][1]); if (d > a && d < b) out.push(pts[i]); }
+    out.push(SCBoard.along(pts, b)); return out;
+  }
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (!on) { lastTick = 0; return; }
+    if (lastTick && !document.hidden) { perf.gap.push(t - lastTick); if (perf.gap.length > 120) perf.gap.shift(); }
+    lastTick = t;
+    if (light && t - lastDraw < 48) return;
+    lastDraw = t;
+    var c0 = performance.now();
+    if (cv.clientWidth !== W || cv.clientHeight !== H) resize();
+    g.setTransform(D, 0, 0, D, 0, 0); g.clearRect(0, 0, W, H);
+    if (!L) return;
+    var now = performance.now();
+    if (now - lastLay > 5000) relayout(false);
+    var k = (now - tweenT) / TWEEN_MS;
+    if (k < 1.2) { var q = k >= 1 ? 1 : 1 - Math.pow(1 - Math.max(0, k), 3); L.order.forEach(function (id) { var b = L.box[id]; b.y = b.fy + (b.ty - b.fy) * q; }); dirty = true; }
+    for (var id in born) { dirty = true; if (now - born[id] > 700) delete born[id]; }
+    if (follow && !drag) { var was = cam.x; aim(); if (Math.abs(cam.x - was) * cam.z > 0.5) dirty = true; else cam.x = was; }
+    if (dirty || now - lastPaint > 1000) { paint(now); dirty = false; lastPaint = now; }
+    var sweep = sweepT ? (now - sweepT) / SWEEP_MS : 1; // the pen draws the board once, left to right
+    if (sweep < 1) { g.save(); g.beginPath(); g.rect(0, 0, W * sweep, H); g.clip(); }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(back, 0, 0);
+    if (sweep < 1) { g.restore(); g.setTransform(D, 0, 0, D, 0, 0); g.fillStyle = C.accent; g.fillRect(W * sweep, 0, 1.5, H); }
+    g.save(); g.setTransform(D, 0, 0, D, 0, 0); g.beginPath(); g.rect(0, AXIS, W * Math.min(1, sweep), H - AXIS); g.clip(); world(g); moving(now); g.restore();
+    perf.n++; perf.cpu.push(performance.now() - c0); if (perf.cpu.length > 240) perf.cpu.shift();
+    if (perf.n % 60 === 0) speed();
+  }
+  function moving(now) {
+    var xNow = L.X(nowMs()), z = cam.z, x0 = cam.x, x1 = cam.x + W / z, y0 = cam.y - 30, y1 = cam.y + H / z + 30;
+    L.order.forEach(function (id) {
+      var b = L.box[id], st = ST[b.n.status] || ST.unknown; if (b.y < y0 || b.y > y1 || !b.w) return;
+      var f = flash[id]; if (f) { var a = 1 - (now - f.t) / 600; if (a <= 0) delete flash[id]; else { outline(g, b.n.kind, b.x - 3, b.y, b.w + 6, b.h + 6); g.strokeStyle = rgba(f.c, a); g.lineWidth = 2.5; g.stroke(); } }
+      if (light) return;
+      if (st[2] && z >= 0.3) { var q = ledAt(b), v = st[2] === 2 ? (now % 900 < 450 ? 1 : 0.1) : 0.5 + 0.5 * Math.sin(now / (b.n.status === 'background' ? 700 : 320));
+        if (q && b.x < x1 && b.x + b.w > x0) { g.fillStyle = rgba(st[0], 0.28 * v); g.fillRect(q[0] - 7, q[1] - 7, 14, 14); if (st[2] === 2) { outline(g, b.n.kind, b.x, b.y, b.w, b.h); g.strokeStyle = rgba(st[0], v); g.lineWidth = 2.4; g.stroke(); } } }
+      if (b.open && b.n.status === 'working') { var e = Math.max(xNow, b.x + b.w + 10), s = Math.max(b.x + b.w, e - 70); if (e > x0 && s < x1) { g.strokeStyle = st[0]; g.lineWidth = b.n.kind === 'tower' ? 3 : 2; g.setLineDash([6, 8]); g.lineDashOffset = -(now / 40) % 14; g.beginPath(); g.moveTo(s, b.y); g.lineTo(e, b.y); g.stroke(); g.setLineDash([]); g.fillStyle = st[0]; g.beginPath(); g.moveTo(e + 7, b.y); g.lineTo(e, b.y - 4); g.lineTo(e, b.y + 4); g.fill(); } }
+    });
+    links = links.filter(function (l) { // where on the two lines the message happened, for a moment
+      var a = (now - l.t) / LINK_MS; if (a > 1) return false; if (a < 0 || light) return true;
+      var p = SCBoard.boxOf(L, l.e.from), q = SCBoard.boxOf(L, l.e.to), x = L.X(l.e.t); if (!p || !q) return false;
+      g.strokeStyle = rgba(WIRE[l.e.kind], 0.45 * (1 - a)); g.lineWidth = 1; g.setLineDash([2, 4]); g.beginPath(); g.moveTo(x, p.y); g.lineTo(x, q.y); g.stroke(); g.setLineDash([]); return true;
+    });
+    pulses = pulses.filter(function (p) {
+      var a = (now - p.t) / PULSE_MS; if (a < 0) return true;
+      var pts = SCBoard.path(L, p.e.from, p.e.to), to = SCBoard.boxOf(L, p.e.to), col = WIRE[p.e.kind] || C.accent; if (!pts) return false;
+      if (a >= 1) { flash[to.id] = { t: now, c: col }; dirty = true; return false; }
+      var len = SCBoard.pathLen(pts), d = len * (a < 0.5 ? 2 * a * a : 1 - Math.pow(-2 * a + 2, 2) / 2), h = SCBoard.along(pts, d);
+      g.lineJoin = 'round'; g.lineCap = 'round';
+      if (!light) { var tail = piece(pts, d - 90, d); g.strokeStyle = rgba(col, 0.18); g.lineWidth = 9; poly(g, tail); g.strokeStyle = rgba(col, 0.55); g.lineWidth = 3.2; poly(g, tail); poly(g, piece(pts, d - 34, d)); g.fillStyle = rgba(col, 0.25); g.beginPath(); g.arc(h[0], h[1], 10, 0, 7); g.fill(); }
+      g.fillStyle = light ? col : '#ffffff'; g.beginPath(); g.arc(h[0], h[1], light ? 4.5 : 3.6, 0, 7); g.fill(); g.lineCap = 'butt'; return true;
+    });
+  }
+  var mean = function (a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : 0; };
+  /* frames that stay slow turn light mode on by themselves, unless the button was used */
+  function speed() { if (light || lightSet != null || slow || perf.gap.length < 100 || document.hidden) return; if (mean(perf.gap) > 30) { slow = true; light = true; mark(); } }
+
+  /* ---------------- side panel ---------------- */
+  function side() {
+    $('#bSrc').textContent = srcState ? tr(srcState) : demoT || (G && !es) ? tr('demo') : es ? tr('live') : '';
+    if (!G || !L) { $('#bSum').textContent = ''; return; }
+    var ns = G.nodes.filter(function (n) { return n.kind !== 'mains' && n.kind !== 'repo'; }), by = {}; G.nodes.forEach(function (n) { by[n.id] = n; });
+    var ms = G.edges.filter(function (e) { return e.kind === 'message'; });
+    $('#bSum').textContent = tr('sum', { n: ns.length, l: ns.filter(function (n) { return n.live; }).length, m: ms.length });
+    var al = ns.filter(function (n) { return /tower|devline|remote|fork|helper/.test(n.kind) && (n.live || n.status === 'done' || n.status === 'permission') && ALARM.indexOf(n.status) >= 0; }).sort(function (a, b) { return ALARM.indexOf(a.status) - ALARM.indexOf(b.status) || b.t1 - a.t1; }).slice(0, 9);
+    var row = function (n, extra) { var st = ST[n.status] || ST.unknown; return '<li data-id="' + esc(n.id) + '"><b style="color:' + st[0] + '">' + esc(st[1]) + '</b><span>' + esc(nameOf(n)) + '</span><i>' + esc(extra) + '</i></li>'; };
+    $('#bAttn').innerHTML = al.map(function (n) { return row(n, tr('st.' + n.status)); }).join('') || '<li class="nil">' + esc(tr('none')) + '</li>';
+    $('#bTraffic').innerHTML = G.edges.slice(-9).reverse().map(function (e) { var a = by[e.from], b = by[e.to]; if (!a || !b) return ''; return '<li data-id="' + esc(e.to) + '"><b style="color:' + WIRE[e.kind] + '">●</b><span>' + esc(nameOf(a)) + ' → ' + esc(nameOf(b)) + '</span><i>' + esc(tr('wire.' + e.kind)) + ' ' + hhmm(e.t) + '</i></li>'; }).join('') || '<li class="nil">' + esc(tr('noTraffic')) + '</li>';
+    var d = $('#bDetail'), b = sel && L.box[sel], n = b && b.n; d.hidden = !n; if (!n) return;
+    var kv = [], inn = 0, out = 0; ms.forEach(function (e) { if (e.to === n.id) inn++; if (e.from === n.id) out++; });
+    if (n.repo) kv.push(['repo', n.repo]); if (n.branch) kv.push(['branch', n.branch]);
+    kv.push(['started', hhmm(n.t0)], ['last', hhmm(n.live ? nowMs() : n.t1)], ['lasts', dur((n.live ? nowMs() : n.t1) - n.t0)]);
+    if (n.kind !== 'bundle' && n.kind !== 'repo') kv.push(['msgs', inn + ' / ' + out]); if (n.batch != null) kv.push(['batch', 'B' + n.batch]); if (n.flags) kv.push(['flags', n.flags.decided + ' / ' + n.flags.blocked + ' / ' + n.flags.failed]);
+    var btn = (n.session && es ? '<button data-act="open">' + esc(tr('open')) + '</button>' : '') + (n.kind === 'bundle' ? '<button data-act="expand">' + esc(tr('expand')) + '</button>' : expand[n.id] ? '<button data-act="collapse">' + esc(tr('collapse')) + '</button>' : '');
+    d.innerHTML = '<h4>' + esc(nameOf(n)) + ' <small>' + esc(tr('kind.' + n.kind)) + '</small></h4>' + (n.tags ? '<div>' + esc(n.tags) + '</div>' : '') + '<div style="color:' + (ST[n.status] || ST.unknown)[0] + '">' + esc((ST[n.status] || ST.unknown)[1] + ' ' + tr('st.' + n.status)) + '</div><dl>' + kv.map(function (x) { return '<dt>' + esc(tr(x[0])) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>' + btn;
+  }
+  function legend() {
+    var kinds = ['tower', 'devline', 'helper', 'fork', 'subagent', 'bundle', 'remote', 'watcher'];
+    $('#bLegend').innerHTML = '<h5>' + esc(tr('kindsH')) + '</h5><div class="kinds">' + kinds.map(function (k) { return '<canvas data-k="' + k + '"></canvas><span>' + esc(tr('kind.' + k)) + '</span>'; }).join('') + '</div><h5>' + esc(tr('statusH')) + '</h5><div class="sts">' +
+      SCBoard.STATUSES.map(function (s) { return '<span><b style="color:' + ST[s][0] + '">' + esc(ST[s][1]) + '</b>' + esc(tr('st.' + s)) + '</span>'; }).join('') + '</div><h5>' + esc(tr('wiresH')) + '</h5><div class="sts">' +
+      ['message', 'spawn', 'return'].map(function (w) { return '<span><b style="color:' + WIRE[w] + '">●</b>' + esc(tr('wire.' + w)) + '</span>'; }).join('') + ['heat', 'hop', 'dot'].map(function (w) { return '<span>' + esc(tr('wire.' + w)) + '</span>'; }).join('') + '</div>';
+    document.querySelectorAll('#bLegend canvas').forEach(function (c) {
+      var k = c.getAttribute('data-k'), dpr = window.devicePixelRatio || 1, x = c.getContext('2d'); c.width = 62 * dpr; c.height = 26 * dpr; x.scale(dpr, dpr);
+      shape(x, { kind: k, status: 'awaiting' }, 3, 13, k === 'bundle' ? 50 : 54, k === 'subagent' || k === 'watcher' || k === 'bundle' ? 13 : 17, {});
+    });
+  }
+  function words() { document.querySelectorAll('[data-b]').forEach(function (el) { el.textContent = tr(el.getAttribute('data-b')); }); legend(); side(); dirty = true; }
+
+  /* ---------------- hand ---------------- */
+  function at(e) { var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / cam.z + cam.x, y = (e.clientY - r.top - AXIS) / cam.z + cam.y; if (!L || e.clientY - r.top < AXIS) return ''; for (var i = L.order.length - 1; i >= 0; i--) { var b = L.box[L.order[i]]; if (b.w && x >= b.x && x <= b.x + b.w && Math.abs(y - b.y) <= b.h / 2 + 2) return b.id; } return ''; }
+  function choose(id) { sel = L && L.box[id] ? id : L && L.alias[id] || ''; dirty = true; side(); }
+  function act(a) {
+    var b = L && L.box[sel]; if (!b) return;
+    if (a === 'open' && b.n.session) { location.hash = 's=' + b.n.session; return; }
+    if (a === 'expand') { expand[b.n.parent] = 1; sel = b.n.parent; } if (a === 'collapse') delete expand[sel];
+    relayout(false); side();
+  }
+  cv.addEventListener('mousedown', function (e) { drag = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false }; });
+  window.addEventListener('mousemove', function (e) {
+    if (!on) return;
+    if (drag) { var dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; if (drag.moved) { if (follow) { follow = false; mark(); } cam.x = drag.cx - dx / cam.z; cam.y = Math.max(-40, drag.cy - dy / cam.z); dirty = true; } return; }
+    if (e.target !== cv) { if (hover) { hover = ''; dirty = true; } $('#bTip').hidden = true; return; }
+    var id = at(e); if (id !== hover) { hover = id; dirty = true; cv.style.cursor = id ? 'pointer' : 'grab'; }
+    var tip = $('#bTip'), n = id && L.box[id].n; tip.hidden = !n;
+    if (n) { var r = cv.getBoundingClientRect(); tip.textContent = nameOf(n) + (n.tags ? ' (' + n.tags + ')' : '') + '\n' + tr('kind.' + n.kind) + ' · ' + tr('st.' + n.status) + '\n' + hhmm(n.t0) + ' · ' + dur((n.live ? nowMs() : n.t1) - n.t0); tip.style.left = Math.min(W - 230, e.clientX - r.left + 14) + 'px'; tip.style.top = Math.min(H - 70, e.clientY - r.top + 14) + 'px'; }
+  });
+  window.addEventListener('mouseup', function (e) { if (drag && !drag.moved && e.target === cv) choose(at(e)); drag = null; });
+  cv.addEventListener('dblclick', function (e) { var id = at(e); if (!id) return; choose(id); act(L.box[id].n.kind === 'bundle' ? 'expand' : es ? 'open' : ''); });
+  function zoomAt(f, px, py) { var z = Math.max(0.12, Math.min(3, cam.z * f)); follow = false; cam.x += px / cam.z - px / z; cam.y = Math.max(-40, cam.y + py / cam.z - py / z); cam.z = z; mark(); }
+  function stretch(f) { var mid = cam.x + W / cam.z / 2, x = L.X(nowMs()), d = x - mid; ppm = Math.max(0.2, Math.min(60, ppm * f)); relayout(false); if (!follow) cam.x = L.X(nowMs()) - d * f - W / cam.z / 2; dirty = true; }
+  cv.addEventListener('wheel', function (e) { e.preventDefault(); if (!L) return; var r = cv.getBoundingClientRect(), f = Math.exp(-e.deltaY / 500); if (e.ctrlKey) zoomAt(f, e.clientX - r.left, e.clientY - r.top - AXIS); else if (e.altKey) stretch(f); else { if (e.shiftKey || e.deltaX) { follow = false; cam.x += (e.deltaX || e.deltaY) / cam.z; } else cam.y = Math.max(-40, cam.y + e.deltaY / cam.z); mark(); } }, { passive: false });
+  $('#bFit').onclick = fit; $('#bFollow').onclick = home;
+  $('#bLight').onclick = function () { light = !light; lightSet = light ? '1' : '0'; put('boardLight', lightSet); mark(); };
+  $('#bIn').onclick = function () { zoomAt(1.25, W / 2, H / 2); }; $('#bOut').onclick = function () { zoomAt(0.8, W / 2, H / 2); };
+  $('#bWide').onclick = function () { if (L) stretch(1.4); }; $('#bNarrow').onclick = function () { if (L) stretch(1 / 1.4); };
+  $('#bDemo').onclick = function () { location.hash = demoT ? 'board' : 'board&demo'; };
+  $('#bLang').onclick = function () { $('#langBtn').click(); this.textContent = $('#langBtn').textContent; words(); };
+  $('#bSide').addEventListener('click', function (e) { var b = e.target.closest('[data-act]'), li = e.target.closest('[data-id]'); if (b) act(b.getAttribute('data-act')); else if (li) { choose(li.getAttribute('data-id')); var q = L && L.box[sel]; if (q) { cam.y = Math.max(-40, q.y - (H - AXIS) / cam.z / 2); mark(); } } });
+  $('#viewSession').onclick = function () { location.hash = ''; }; $('#viewBoard').onclick = function () { location.hash = 'board'; };
+  window.addEventListener('keydown', function (e) {
+    if (!on || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.metaKey) return;
+    var k = e.key.toLowerCase(); if (k === 'f') fit(); else if (k === 'l') home(); else if (k === '+' || k === '=') $('#bIn').click(); else if (k === '-') $('#bOut').click(); else if (k === 'escape') choose('');
+  });
+
+  /* ---------------- #board on and off ---------------- */
+  function route() {
+    var h = location.hash, want = /^#board\b/.test(h), m = /[&?]demo(?:=(\d+))?/.exec(h);
+    document.body.classList.toggle('board', want); $('#board').hidden = !want; $('#viewBoard').classList.toggle('on', want); $('#viewSession').classList.toggle('on', !want);
+    if (!want) { if (on) { on = false; clear(); } var s = /[#&]s=([0-9a-f-]{36})\b/.exec(h); if (window.SC && SC.show) SC.show(s && s[1]); return; }
+    on = true; if (/&light\b/.test(h)) light = true; resize(); words(); mark();
+    if (m) startDemo(Math.min(400, Math.max(12, Number(m[1]) || 34)), /&still\b/.test(h)); else connect();
+  }
+  window.addEventListener('hashchange', route);
+  window.SCB = { stats: function () { var s = perf.cpu.slice().sort(function (a, b) { return a - b; }); return { frames: perf.n, cpuMean: mean(perf.cpu), cpuP95: s[Math.floor(s.length * 0.95)] || 0, gapMean: mean(perf.gap), boxes: L ? L.order.length : 0, pulses: pulses.length, light: light }; },
+    graph: function () { return G; }, layout: function () { return L; }, camera: function () { return cam; }, select: choose, send: send, take: take, fit: fit, expandAll: function () { G.nodes.forEach(function (n) { expand[n.id] = 1; }); relayout(false); perf.cpu = []; perf.gap = []; }, repaint: function () { dirty = true; } };
+  if (/^#board\b/.test(location.hash)) route(); else $('#viewSession').classList.add('on');
+  requestAnimationFrame(frame);
+})();
+/* board-ui:end */
 </script>
 </body>
 </html>
