@@ -31,6 +31,16 @@ class Cdp {
   close() { try { this.ws.close(); } catch { /* gone */ } }
 }
 
+// a feature's page is a frame of its own process: ask it something through a channel of its own
+export async function askFrame(target, expression) {
+  const c = await new Cdp(target.webSocketDebuggerUrl).open();
+  try {
+    const r = await c.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+    if (r.exceptionDetails) throw new Error('frame: ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
+    return r.result.value;
+  } finally { c.close(); }
+}
+
 const list = async () => { try { return await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json(); } catch { return null; } };
 
 // home: the data folder (kept between two starts, so "saved and restored" can be checked). Returns the hands.
