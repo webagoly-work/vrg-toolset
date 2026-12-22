@@ -1,0 +1,21 @@
+// text.mjs: every word the shell shows, in one place.
+export const T = {
+  find: 'Keresés és parancsok', nav: 'Funkciólista', dividers: 'Elválasztók', settings: 'Beállítások', close: 'Bezárás',
+  win: { minimize: 'Kis méret', maximize: 'Teljes méret', restore: 'Előző méret', close: 'Bezárás' },
+  splitRight: 'Új panel jobbra', splitDown: 'Új panel lefelé', closePane: 'Panel bezárása', pane: 'Panel',
+  emptyPane: 'Üres panel', pick: 'Válassz egy funkciót', none: 'Még nincs egy funkció sem.', gone: f => `A(z) „${f}” funkció most nem érhető el.`,
+  groups: { open: 'Megnyitás', shell: 'HEX' }, noHit: 'Nincs találat',
+  toggleNav: 'Funkciólista ki / be', toggleDividers: 'Elválasztók ki / be',
+  look: 'Megjelenés', axes: { west: 'West', hex: 'Hex', tech: 'Tech', machine: 'Machine' },
+  lookNote: 'A keverés beállítása már megmarad, de a kinézet addig nem változik tőle, amíg a HexSuit motorja be nem kerül.',
+  work: 'Munkaterület', dividersLong: 'Az elválasztók húzhatók',
+  connectors: 'Kapcsolatok', noConnectors: 'Még nincs egy kapcsolat sem. Minden új kapcsolat kikapcsolva indul.',
+  features: 'Funkciók', faulty: 'Nem tölthető be', data: 'Adatok', dataAt: 'Minden adat ebben a mappában van:',
+  files: { settings: 'A beállítások fájlja', layout: 'Az elrendezés fájlja' },
+  fileState: {
+    recovered: 'sérült volt, az előző mentés töltődött be.', broken: 'sérült, az alapértékek töltődtek be. A sérült fájl megmarad.',
+    newer: 'újabb HEX-ből való, ezért ez a változat nem írja felül.', foreign: 'más programé, ezért a HEX nem írja felül.',
+  },
+  notSaved: 'Nem sikerült menteni.', notSavedWhy: { newer: 'Az adat újabb HEX-ből való, ezért nem írom felül.', foreign: 'A fájl más programé, ezért nem írom felül.' },
+  failed: 'Ez most nem sikerült.',
+};

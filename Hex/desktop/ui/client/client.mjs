@@ -1,0 +1,67 @@
+// client.mjs: what a feature gets from HEX.   import { connect } from '/_hex/client.mjs';
+//   const hex = await connect();
+//   await hex.read('note')               → null, or { version, data }; an older version is the feature's to convert
+//   await hex.write('note', data)        saves plain JSON data under the version named in feature.json
+//   hex.onCommand('add-date', fn)        a command from feature.json was chosen in the palette
+//   hex.onFlush(async () => { … })       the panel or HEX is closing: save what is not saved yet (2 seconds at most)
+//   hex.onLook(tokens => { … })          the look changed; the --hx-* properties are already set on the page
+//   await hex.connector(id, action, args)
+// A failed call throws a HexError; its code says why: 'newer', 'foreign', 'broken', 'connector-off', 'not-in-manifest', 'bad-request', 'error'.
+import { listenKeys } from './keys.mjs';
+
+const SHELL = 'hex-app://shell';
+
+export class HexError extends Error { constructor(code) { super('HEX: ' + code); this.name = 'HexError'; this.code = code; } }
+
+let once = null;
+export function connect() { return once || (once = join()); }
+
+function join() {
+  const waiting = new Map(), commands = new Map(), early = [], flushes = [], looks = [];
+  let port = null, n = 0, tokens = {};
+
+  const ask = (what, args) => new Promise((yes, no) => { waiting.set(++n, { yes, no }); port.postMessage({ ask: n, what, args }); });
+  const wear = t => { tokens = t; for (const [k, v] of Object.entries(t)) document.documentElement.style.setProperty(k, v); };
+  const plain = v => { const text = JSON.stringify(v); if (text === undefined) throw new HexError('bad-request'); return JSON.parse(text); };
+
+  async function hear({ data: m }) {
+    if (m.answer) {
+      const w = waiting.get(m.answer); waiting.delete(m.answer);
+      if (w) { if (m.ok) w.yes(m.value); else w.no(new HexError(m.code)); }
+    } else if (m.look) { wear(m.look); for (const f of looks) f(tokens); }
+    else if (m.command) { const f = commands.get(m.command); if (f) f(); else early.push(m.command); }
+    else if (m.flush) {
+      await Promise.allSettled(flushes.map(async f => f()));
+      port.postMessage({ flushed: m.flush });
+    }
+  }
+
+  const api = feature => Object.freeze({
+    feature,
+    read: name => ask('read', { name }),
+    write: async (name, data) => { await ask('write', { name, data: plain(data) }); },
+    connector: async (id, action, args = null) => ask('connector', { id, action, args: plain(args) }),
+    onCommand(id, f) {
+      commands.set(id, f);
+      for (let i = early.indexOf(id); i >= 0; i = early.indexOf(id)) { early.splice(i, 1); f(); }
+    },
+    onFlush(f) { flushes.push(f); },
+    onLook(f) { looks.push(f); },
+  });
+
+  return new Promise(done => {
+    addEventListener('message', function hello(e) {
+      if (e.origin !== SHELL || e.source !== parent || !e.data || e.data.hex !== 'welcome') return;
+      removeEventListener('message', hello);
+      port = e.ports[0];
+      port.onmessage = hear;
+      wear(e.data.look);
+      document.documentElement.dataset.hexReady = '';
+      listenKeys(k => port.postMessage({ key: k }));
+      addEventListener('focus', () => port.postMessage({ focused: true }));
+      if (document.hasFocus()) port.postMessage({ focused: true });
+      done(api(e.data.feature));
+    });
+    parent.postMessage({ hex: 'hello' }, SHELL);
+  });
+}

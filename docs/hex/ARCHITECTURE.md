@@ -1,0 +1,120 @@
+# HEX desktop: architecture
+
+*HexFrame, 2026-12-22. The frame in `Hex/desktop/`: a window that features plug into. It has no real feature yet; the Founder's list
+comes in `FEATURES.md`. Rules and the seam with HexSuit: `CHARTER.md`.*
+
+## 1. The parts
+
+```
+main process (main/)          owns the window, the files, the connectors
+   │  ipc.mjs: nine named calls, each with a check
+shell page (ui/)              hex-app://shell      bar, feature list, panes, palette, settings
+   │  bridge.mjs: one private message line per feature
+feature page (features/<id>/) hex-app://<id>       an ordinary web page in an iframe, on its own origin
+core/                         pure rules used by both sides: mix, layout, manifest, search, settings, connector registry
+```
+
+| Choice | Why |
+|---|---|
+| **A feature is a page in an iframe on its own origin** | It cannot touch the shell or another feature, a fault stays inside its pane, and the same page can later run in an Android WebView. The VRG Asztal uses `WebContentsView`s; those lie above the page, so every menu, palette and drag has to work around them. |
+| **Panes are placed by coordinates and never moved in the DOM** | Moving an iframe reloads it. Splitting or resizing therefore never loses what is on screen. |
+| **A feature is open in one pane at a time** | Two copies would overwrite each other's document. Opening it again goes to where it is. |
+| **ES modules, no build step, no packages** | The portable Electron 44.7.1 runs the sources as they are. Only the preload is CommonJS, because a sandboxed preload must be. |
+| **`core/` has no Node and no DOM** | `node --test` covers it without a window, and Android can use the same files. |
+
+**Taken over from `Dashboard/shell`** (the ideas; the code is new): a scheme with a real origin instead of `file://`, checked IPC with
+a sender check, a fixed list of setting keys, refusing Windows path tricks (`..`, streams, trailing dots, links that lead out), the
+portable Electron, a self-test on a throw-away home.
+**Avoided:** one 1469-line `main.js` that knows every feature; a preload that grows with each feature; settings of features in the
+shell's list; writes without a flush or a backup copy; reading the settings file again for every single value.
+
+## 2. Safety
+
+- Context isolation and sandbox on, no Node in any page, no preload in features, DevTools only with `--dev`.
+- Only the shell page in the top frame may call the main process. The shell adds the feature's id itself, so a feature cannot speak
+  for another.
+- **No page reaches the network.** Every request that is not `hex-app:`, `blob:` or `data:` is cancelled. New windows, navigation away,
+  downloads, device and permission requests are refused. Outside systems are reached only by connectors, in the main process.
+- A link to a website inside a feature does nothing; the page and its unsaved text stay.
+
+A feature is still the Founder's own code from this repo. The walls limit mistakes; they are not meant for running strangers' code.
+
+## 3. The feature contract
+
+A folder in `Hex/desktop/features/` with a `feature.json` is a feature. The shell is not edited. A faulty one is listed in the settings
+with the reason, and the rest still load. Restart HEX to see a new one.
+
+```json
+{ "format": "hex-feature", "version": 1, "id": "example", "name": "Példa",
+  "about": "…", "mark": "P", "order": 1000, "page": "index.html",
+  "commands": [{ "id": "add-date", "title": "Mai dátum beszúrása" }],
+  "documents": { "note": 1 }, "connectors": [] }
+```
+
+Required: `format`, `version`, `id` (the folder's name), `name`. `documents` lists what it saves and in which data version;
+`commands` appear in the palette; `connectors` are the outside links it may ask for.
+
+```js
+import { connect } from '/_hex/client.mjs';
+const hex = await connect();
+await hex.read('note');              // null, or { version, data }
+await hex.write('note', data);       // plain JSON, up to 5 MB
+hex.onCommand('add-date', fn);
+hex.onFlush(async () => { … });      // the pane or HEX is closing: save now, 2 seconds at most
+hex.onLook(tokens => { … });         // only needed for canvas drawing; the --hx-* properties are already on the page
+await hex.connector(id, action, args);
+```
+
+`/_hex/base.css` gives plain controls in the HEX look. **To start a feature, copy `features/example/`.** Use `hex.write`, not
+`localStorage`: only documents are versioned, backed up and carried over to Android.
+
+If a feature needs something only the main process can do (files, a program, a tray icon), that is a new named and checked call in the
+shell. None was added, because none has been asked for.
+
+## 4. Storage
+
+`%APPDATA%\HexFields` (or `HEX_HOME`); a folder inside the repo is refused.
+
+| File | Format |
+|---|---|
+| `data/shell/settings.json` | `hex-settings` v1: `mix` (a `hex-mix` v1 record), `dividers`, `connectors`, `window` |
+| `data/shell/layout.json` | `hex-layout` v1 |
+| `data/features/<feature>/<document>.json` | `hex-document` v1 around the feature's data and its `dataVersion` |
+| `chromium/` | the engine's own files; may be deleted |
+
+- **Safe write:** temp file, flush to disk, the last good file copied to `.bak`, rename. A broken file is read from its `.bak` and is
+  itself kept as `.broken-<time>`.
+- **Never overwritten:** a file of another format or of a newer HEX. The change then lives only until HEX closes, and HEX says so.
+- **Older data:** the feature gets it with its version, converts it and writes it back.
+
+One file per document, not a database: readable, easy to copy, no native module. A feature with very many records would need
+something else; decide that when such a feature is on the list.
+
+## 5. Connectors
+
+`core/connectors.mjs` is the registry, `connectors/index.mjs` the list, which is empty. A connector has an id, a name, and named actions
+that each check their arguments. It is **off until switched on in the settings**, and a feature reaches it only if its manifest names it.
+Each connector needs its own network session, since the pages' session is closed. Tokens must go through Electron's `safeStorage`,
+never into a document; that part is not built, because no connector needs it yet.
+
+## 6. The look
+
+The shell asks `tokensFor(mix)` in `core/look.mjs` for the `--hx-*` values, sets them on its page and sends them to each feature, also
+when the mix changes. A test checks that no colour or font is written into the style files. Today `tokensFor` returns one fixed set
+whatever the mix; HexSuit's engine replaces that one function.
+
+## 7. What Android can share
+
+| Shared as it is | Written again |
+|---|---|
+| feature folders and `client.mjs` (the page asks for `/_hex/`, so the app must serve that path) | the main process: window, files, scheme |
+| `core/`: mix, look, manifest, search, settings, connector rules | the shell page: one feature at a time suits a phone, not split panes |
+| the document format and its version rules | the connectors, where Android has its own way |
+
+`client.mjs` has the shell's address (`hex-app://shell`) written in; the Android app needs its own there. How the two devices exchange
+documents is not designed. `savedAt` and `dataVersion` are in every document, but they do not settle two edits of the same one.
+
+## 8. The exe, later
+
+DESKU-Q12 A fits: a renamed copy of the portable Electron with a small `resources/app` that loads this `main/main.mjs`. The program finds
+its files from its own place, not from the working folder. Packaging, installer, update and the START entry are not part of this task.

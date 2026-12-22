@@ -1,0 +1,32 @@
+// mix.mjs: the hex-mix record, the one setting that says how the four looks are blended (CHARTER §4).
+//   { format: 'hex-mix', version: 1, west, hex, tech, machine }   four weights from 0 to 1 that add up to 1
+import { is } from './check.mjs';
+
+export const AXES = ['west', 'hex', 'tech', 'machine'];
+const w = is.num(0, 1);
+const shape = is.shape({ format: is.oneOf('hex-mix'), version: is.oneOf(1), west: w, hex: w, tech: w, machine: w });
+const sum = m => AXES.reduce((n, a) => n + m[a], 0);
+
+export const validMix = m => shape(m) && Math.abs(sum(m) - 1) < 1e-6;
+
+// Any four non-negative numbers → a valid mix, kept to 3 decimals (the largest weight takes the rounding error).
+export function makeMix(weights) {
+  const raw = AXES.map(a => { const n = Number(weights[a]); return Number.isFinite(n) && n > 0 ? n : 0; });
+  const total = raw.reduce((a, b) => a + b, 0);
+  const t = total > 0 ? raw.map(n => Math.round(n / total * 1000)) : AXES.map(() => 250);
+  t[t.indexOf(Math.max(...t))] += 1000 - t.reduce((a, b) => a + b, 0);
+  const out = { format: 'hex-mix', version: 1 };
+  AXES.forEach((a, i) => { out[a] = t[i] / 1000; });
+  return out;
+}
+
+export const EVEN = makeMix({ west: 1, hex: 1, tech: 1, machine: 1 });
+
+// Move one axis to `value`; the other three share the rest in the proportion they had.
+export function setAxis(mix, axis, value) {
+  const v = Math.min(1, Math.max(0, value)), rest = AXES.filter(a => a !== axis);
+  const had = rest.reduce((n, a) => n + mix[a], 0);
+  const next = { [axis]: v };
+  for (const a of rest) next[a] = had > 0 ? mix[a] / had * (1 - v) : (1 - v) / rest.length;
+  return makeMix(next);
+}

@@ -1,0 +1,130 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { is, jsonSize } from '../core/check.mjs';
+import { makeMix, setAxis, validMix, EVEN, AXES } from '../core/mix.mjs';
+import { tokensFor, validTokens } from '../core/look.mjs';
+import * as L from '../core/layout.mjs';
+import { readManifest } from '../core/manifest.mjs';
+import { search } from '../core/palette.mjs';
+import { pageMaySet, readSettings } from '../core/settings.mjs';
+import { createConnectors } from '../core/connectors.mjs';
+
+test('check: ids are safe as file and host names', () => {
+  for (const good of ['a', 'example', 'my-notes-2']) assert.ok(is.id(good), good);
+  for (const bad of ['', 'A', '1a', '-a', 'a-', 'a--b', 'a.b', '../a', 'a/b', 'con', 'lpt1', 'x'.repeat(41), 5, null]) assert.ok(!is.id(bad), String(bad));
+});
+test('check: only plain JSON counts as data', () => {
+  assert.equal(jsonSize({ a: [1, 'é', null, true] }) > 0, true);
+  const loop = {}; loop.a = loop;
+  for (const bad of [undefined, NaN, new Date(), new Map(), () => 1, loop, { a: undefined }, JSON.parse('{"__proto__":{"x":1}}')]) assert.equal(jsonSize(bad), -1);
+  assert.ok(is.json(10)('12345') && !is.json(10)('123456789'));
+});
+test('mix: always valid, adds up to 1, and moving one axis keeps the others\' proportion', () => {
+  assert.ok(validMix(EVEN));
+  assert.deepEqual(setAxis(makeMix({ west: 2, hex: 1, tech: 1, machine: 0 }), 'machine', 0.5), { format: 'hex-mix', version: 1, west: 0.25, hex: 0.125, tech: 0.125, machine: 0.5 });
+  for (const w of [{}, { west: -1, hex: NaN }, { west: 1, hex: 1, tech: 1 }, { machine: 7 }]) assert.ok(validMix(makeMix(w)));
+  let m = EVEN;
+  for (let i = 0; i < 400; i++) { m = setAxis(m, AXES[i % 4], (i * 37 % 101) / 100); assert.ok(validMix(m), JSON.stringify(m)); }
+  assert.ok(!validMix({ ...EVEN, hex: 0.3 }) && !validMix({ ...EVEN, version: 2 }) && !validMix({ ...EVEN, extra: 1 }));
+});
+test('look: the placeholder gives every agreed role', () => {
+  assert.ok(validTokens(tokensFor(EVEN)));
+  assert.ok(!validTokens({ ...tokensFor(EVEN), color: 'red' }));
+  const { '--hx-bg': gone, ...rest } = tokensFor(EVEN); assert.ok(gone && !validTokens(rest));
+});
+
+test('layout: split, open, close and back', () => {
+  let l = L.emptyLayout();
+  assert.ok(L.validLayout(l));
+  l = L.open(l, 'a'); l = L.split(l, 'p1', 'row');
+  assert.equal(l.active, 'p2');
+  l = L.open(l, 'b'); l = L.split(l, 'p2', 'col'); l = L.open(l, 'c');
+  assert.deepEqual(L.panes(l).map(p => p.feature), ['a', 'b', 'c']);
+  assert.ok(L.validLayout(l));
+  l = L.open(l, 'a');                                              // already open: goes there, no second copy
+  assert.equal(l.active, 'p1'); assert.equal(L.panes(l).length, 3);
+  l = L.close(l, 'p1');
+  assert.deepEqual(L.panes(l).map(p => p.feature), ['b', 'c']); assert.ok(L.validLayout(l));
+  l = L.close(L.close(l, 'p2'), 'p3');
+  assert.deepEqual(L.panes(l), [{ type: 'pane', id: 'p3', feature: null }]); assert.ok(L.validLayout(l));
+});
+test('layout: a feature opens in an empty pane before it takes over a full one', () => {
+  let l = L.split(L.open(L.emptyLayout(), 'a'), 'p1', 'row');
+  l = L.setActive(l, 'p1');
+  assert.equal(L.openTarget(l, 'b'), 'p2');
+  assert.equal(L.openTarget(L.setActive(L.open(l, 'b'), 'p1'), 'c'), 'p1');
+});
+test('layout: limits and bad input', () => {
+  let l = L.emptyLayout();
+  for (let i = 0; i < 30; i++) l = L.split(l, l.active, i % 2 ? 'row' : 'col');
+  assert.equal(L.panes(l).length, L.MAX_PANES); assert.ok(L.validLayout(l));
+  assert.equal(L.setRatio(L.split(L.emptyLayout(), 'p1', 'row'), 's1', 7).root.ratio, L.RATIO.max);
+  assert.equal(L.setNav(L.emptyLayout(), 5).nav, L.NAV.min);
+  const two = L.split(L.emptyLayout(), 'p1', 'row');
+  for (const bad of [null, {}, { ...two, active: 'p9' }, { ...two, root: { ...two.root, a: two.root.b } }, { ...two, root: { ...two.root, ratio: 0 } }, { ...two, more: 1 },
+    { ...two, root: { ...two.root, a: { type: 'pane', id: 'p1', feature: 'x' }, b: { type: 'pane', id: 'p2', feature: 'x' } } }]) assert.ok(!L.validLayout(bad));
+});
+test('layout: the rectangles fill the area exactly', () => {
+  let l = L.split(L.emptyLayout(), 'p1', 'row'); l = L.setRatio(l, 's1', 0.3); l = L.split(l, 'p2', 'col');
+  const { panes, dividers } = L.place(l, 1007, 507, 7);
+  assert.deepEqual(panes, [{ id: 'p1', x: 0, y: 0, w: 300, h: 507 }, { id: 'p2', x: 307, y: 0, w: 700, h: 250 }, { id: 'p3', x: 307, y: 257, w: 700, h: 250 }]);
+  assert.equal([...panes, ...dividers].reduce((n, r) => n + r.w * r.h, 0), 1007 * 507);
+});
+
+test('manifest: a small one is enough, a wrong one says why', () => {
+  const small = { format: 'hex-feature', version: 1, id: 'notes', name: 'Jegyzet' };
+  const m = readManifest(small, 'notes');
+  assert.ok(m.ok); assert.equal(m.feature.mark, 'J'); assert.equal(m.feature.page, 'index.html'); assert.deepEqual(m.feature.connectors, []);
+  for (const [change, why] of [[{ id: 'other' }, /differs/], [{ id: 'shell' }, /"id"/], [{ page: '../x.html' }, /"page"/], [{ page: 'https://x.html' }, /"page"/], [{ version: 2 }, /"version"/], [{ colour: 1 }, /unknown field/],
+    [{ commands: [{ id: 'a', title: 'A' }, { id: 'a', title: 'B' }] }, /"commands"/], [{ documents: { note: 0 } }, /"documents"/], [{ connectors: ['x', 'x'] }, /"connectors"/], [{ name: '  ' }, /"name"/]]) {
+    const r = readManifest({ ...small, ...change }, 'notes'); assert.ok(!r.ok, JSON.stringify(change)); assert.match(r.why, why);
+  }
+  assert.ok(!readManifest(null, 'x').ok);
+});
+test('palette: accents, case, word order and gaps', () => {
+  const list = [{ title: 'Új panel jobbra', group: 'HEX' }, { title: 'Elválasztók ki / be', group: 'HEX' }, { title: 'Példa', group: 'Megnyitás' }, { title: 'Mai dátum beszúrása', group: 'Példa' }];
+  const titles = q => search(list, q).map(c => c.title);
+  assert.equal(titles('').length, 4);
+  assert.deepEqual(titles('PELDA'), ['Példa', 'Mai dátum beszúrása']);
+  assert.deepEqual(titles('jobbra uj'), ['Új panel jobbra']);
+  assert.deepEqual(titles('dtm'), ['Mai dátum beszúrása']);
+  assert.deepEqual(titles('zzz'), []);
+});
+test('settings: bad values fall back one by one; the page may not switch connectors on', () => {
+  const s = readSettings({ dividers: false, mix: { west: 9 }, connectors: { mail: true }, junk: 1 });
+  assert.equal(s.dividers, false); assert.deepEqual(s.mix, EVEN); assert.deepEqual(s.connectors, { mail: true }); assert.ok(!('junk' in s));
+  assert.deepEqual(readSettings('x'), readSettings({}));
+  assert.ok(pageMaySet('dividers', true) && pageMaySet('mix', EVEN));
+  for (const [k, v] of [['connectors', {}], ['window', null], ['dividers', 1], ['toString', 1], ['__proto__', {}]]) assert.ok(!pageMaySet(k, v));
+});
+
+const code = c => e => e.code === c;
+test('connectors: off at first, only for a feature that names it, only while on', async () => {
+  const seen = [], on = {};
+  const mail = { id: 'mail', name: 'Mail', about: 'A made-up one.', start: () => { seen.push('start'); }, stop: () => { seen.push('stop'); },
+    actions: { echo: { check: v => typeof v === 'string', run: async v => ({ v }) }, odd: { check: () => true, run: async () => new Date() } } };
+  const c = createConnectors({ list: [mail], isOn: id => on[id], setOn: (id, v) => { on[id] = v; } });
+  const may = { connectors: ['mail'] }, mayNot = { connectors: [] };
+  await c.startAll(assert.fail);
+  assert.deepEqual(c.list(), [{ id: 'mail', name: 'Mail', about: 'A made-up one.', on: false }]); assert.deepEqual(seen, []);
+  await assert.rejects(c.call(may, 'mail', 'echo', 'x'), code('connector-off'));
+  await c.turn('mail', true);
+  assert.deepEqual(await c.call(may, 'mail', 'echo', 'x'), { v: 'x' });
+  await assert.rejects(c.call(mayNot, 'mail', 'echo', 'x'), code('not-in-manifest'));
+  await assert.rejects(c.call(may, 'mail', 'echo', 5), code('bad-request'));
+  await assert.rejects(c.call(may, 'mail', 'toString', 5), code('bad-request'));
+  await assert.rejects(c.call(may, 'mail', 'odd', null), code('bad-answer'));
+  await assert.rejects(c.call(may, 'none', 'echo', 'x'), code('no-connector'));
+  await c.turn('mail', false);
+  assert.deepEqual(seen, ['start', 'stop']); assert.equal(on.mail, false);
+});
+test('connectors: one that cannot start, or cannot be saved, stays off', async () => {
+  const base = { name: 'X', about: 'Made up.', actions: {} };
+  let saved = false, stopped = 0;
+  const bad = createConnectors({ list: [{ ...base, id: 'x', start: () => { throw new Error('no'); } }], isOn: () => true, setOn: () => { saved = true; } });
+  const failed = []; await bad.startAll(id => failed.push(id));
+  assert.deepEqual(failed, ['x']); await assert.rejects(bad.turn('x', true)); assert.equal(bad.list()[0].on, false); assert.equal(saved, false);
+  const full = createConnectors({ list: [{ ...base, id: 'y', stop: () => { stopped++; } }], isOn: () => false, setOn: () => { throw new Error('disk full'); } });
+  await assert.rejects(full.turn('y', true)); assert.equal(full.list()[0].on, false); assert.equal(stopped, 1);
+  assert.throws(() => createConnectors({ list: [{ id: 'z' }], isOn: () => false, setOn() {} }));
+});
