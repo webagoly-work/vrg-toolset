@@ -17,7 +17,16 @@ async function pair(t) {
     hello({ data: { hex: 'hello' }, source: frame.contentWindow, origin: 'hex-app://notes' });
     const port = page.port; ports.push(port);
     port.onmessage = e => got.push(e.data);
-    return { got, say: async m => { port.postMessage(m); await wait(20); } };
+    // the bridge answers in order, so the answer to a last, meaningless question says that everything before it was heard, however busy the PC is
+    const answered = async no => { for (let i = 0; i < 500 && !got.some(m => m.answer === no); i++) await wait(10); };
+    let n = 1000;
+    const say = async m => {
+      port.postMessage(m); if (m.ask) await answered(m.ask);
+      port.postMessage({ ask: ++n, what: 'nothing' }); await answered(n);
+      const i = got.findIndex(x => x.answer === n); if (i >= 0) got.splice(i, 1);
+      await wait(20);                                               // for what the other page was told
+    };
+    return { got, say };
   };
   t.after(() => ports.forEach(p => p.close()));
   return { bridge, desk: page(undefined), phone: page(PHONE), calls, codes, stale: () => stale };
