@@ -20,7 +20,7 @@ reorganised as a configurable 2D dashboard.
 | Round | What | State |
 |---|---|---|
 | **1** | The core batch: seven Stack layers on two axes, any combination shown, linked with each other and tagged as one category | HexMind, started 2026-12-22 |
-| **2** | Every other layer checked and tagged; the categories become templates; the grand view of all layers, core in the middle and the rest outside, with the flip | after round 1 |
+| **2** | Every other layer checked and tagged; the categories become templates; the grand view of all layers, core in the middle and the rest outside, with the flip | Vesper, built 2026-12-22 on `dn/vesper`; the assignment below waits for the Founder |
 
 ## The core batch (checked against the Stack built 2026-12-11)
 
@@ -37,6 +37,35 @@ reorganised as a configurable 2D dashboard.
 The Founder named these letters from memory and asked for a check. They fit: together they are the path of the work, from an ask or
 an idea through decisions and open work to dev lines and commits, with signals on top. U (runs) is the nearest one left out; it is
 fully dated and densely linked, and is looked at first in round 2.
+
+## Round 2: every layer, the categories, the view of everything
+
+All of it is data in `Hex/desktop/features/mindspace/tags.json`: to move a layer to another category, change its `tags`; to give a
+category other axes, change its `view`. The rows below are a proposal, not yet confirmed by the Founder.
+
+| Category (`id`) | Ring | Layers | Axes: across, down |
+|---|---|---|---|
+| A munka útja (`core`) | 0 | S I Q T L R J, as confirmed in round 1 | time, way of the work |
+| Hogyan készül (`work`) | 1 | L U R P A J | time, way of the work |
+| Háttér és tudás (`known`) | 2 | Q G K O W E | way of the work, pillar |
+| Ami elkészült (`made`) | 3 | C V P D N F M J | state, way of the work |
+| Minden réteg (`all`) | | all 21 | time, from the middle outwards |
+
+- **The first screen** is still the core view. A category brings its layers, axes and links; what is changed after that is saved as before.
+- **From the middle outwards** is an axis of its own: the core in the middle, each further ring half above and half below it. A layer
+  in several categories lies on its innermost ring. **Megfordítás** (the flip) reads the rings the other way: finished things in the
+  middle, the core at the two ends.
+- **Z** (the codec) has no items in the graph, so it has no row.
+- **Dates.** An outer layer without a date of its own borrows the **last** trace: of a commit, a run or a dev line, else of anything
+  linked to it, else within its own layer. This is done after the core has its dates, so the core view is the same as before. People
+  (W) and pillars (E) have no day.
+- **States** come only from the source's own words (`model.mjs`, `OUTER`); an unknown word is no state.
+- **Limits.** One picture holds up to 60,000 items; a category above that is refused with a reason and the picture before it stays.
+- **Speed**, all 21 layers, 12,223 made-up items: about 5.5 ms for a frame (13 ms before the layout was changed).
+- **Checked on made-up data only.** How the outer layers look on the real Hex Stack has not been seen yet.
+
+Tests: `node --test "Hex/desktop/test/mindspace*.test.mjs"` and `node Hex/desktop/tools/selftest.mjs mindspace-views` (also
+`mindspace`, `mindspace-full`, `mindspace-faults`).
 
 ## Its data: the Hex Stack
 
