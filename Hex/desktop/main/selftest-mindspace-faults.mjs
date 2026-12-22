@@ -138,6 +138,19 @@ export function mindspaceFaults(o) {
       ok('it closes what is open, and stops there', !await within(`document.body.classList.contains('reading')`) && (await state()).view.focus?.kind === 'line' && (await state()).view.y === 'step', (await state()).view);
       await clickIn('[data-act="clear-focus"]'); ok('clearing the focus is the button\'s work', (await state()).view.focus === null);
     },
+    // half-typed text in the left panel was thrown away by a click elsewhere in it
+    async L2(ok) {
+      const value = s => within(`document.querySelector('${s}')?.value`), go = async s => { await within(`document.querySelector('${s}').focus()`); await wait(120); };
+      await open(); await drawn(); await set('#focus-kind', 'word'); await go('#focus-text'); await h.type('dune ment'); await clickIn('[data-layer="R"]');
+      ok('a word stays when a layer is clicked', await value('#focus-text') === 'dune ment' && (await state()).view.off.join() === 'R', await value('#focus-text'));
+      await set('#axis-y', 'state'); await go('#focus-text'); await within(`(() => { const n = document.querySelector('#focus-text'); n.setSelectionRange(9, 9); })()`); await h.type('es'); await within('mindspace.redraw()'); await h.type('e');
+      ok('it can be finished later, a redraw in between does not matter', await value('#focus-text') === 'dune mentese', await value('#focus-text'));
+      await clickIn('[data-act="word-go"]'); ok('and sent', await soon('the word', async () => (await state()).view.focus?.text === 'dune mentese').catch(() => false), (await state()).view.focus);
+      await within(`(() => { const n = document.querySelector('#focus-text'); n.focus(); n.select(); document.execCommand('delete'); })()`); await clickIn('[data-layer="R"]'); ok('a deleted text stays deleted', await value('#focus-text') === '', await value('#focus-text'));
+      await set('#focus-kind', 'item'); await go('#focus-item'); await h.type('vonal'); await soon('hits', () => has('.few button')); await clickIn('[data-layer="J"]');
+      ok('the search for an item stays, with its hits', await value('#focus-item') === 'vonal' && await has('.few button'), await value('#focus-item'));
+      await clickIn('.few button'); ok('and a hit can be chosen', (await state()).view.focus?.kind === 'item' && await value('#focus-item') === '', [(await state()).view.focus, await value('#focus-item')]);
+    },
   };
 
   return {
