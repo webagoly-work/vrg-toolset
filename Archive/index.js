@@ -1255,7 +1255,7 @@ window.VRG_ARCHIVE = {
    "vrg": false,
    "group": "Home",
    "kind": "explainer",
-   "summary": "Animated infographic in five stages: a TV box into the TV by HDMI, and the TV's ARC socket to the soundbar. English and Hungarian.",
+   "summary": "Animated infographic in six stages: a TV box into the TV by HDMI, the TV's ARC socket to the soundbar, and which of the three remotes does what. English and Hungarian.",
    "purpose": "To show the family how the TV, box and soundbar are connected and used.",
    "context": [
     "A new soundbar at home; drawn from a pencil sketch on a sticky note"
