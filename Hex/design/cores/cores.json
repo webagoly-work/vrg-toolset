@@ -1,0 +1,6 @@
+{
+  "format": "hex-cores",
+  "version": 1,
+  "order": ["west", "hex", "tech", "machine"],
+  "default": { "west": 0.25, "hex": 0.4, "tech": 0.2, "machine": 0.15 }
+}

@@ -35,6 +35,9 @@ test('look: every mix gives a full valid set, a different mix a different one, a
   assert.deepEqual(START, { ...DEFAULT_MIX });                      // the shell starts on HexSuit's default
   const agreed = ['bg', 'panel', 'line', 'ink', 'dim', 'live', 'ask', 'stop', 'pass', 'font-label', 'font-data', 'chamfer'];   // CHARTER §4
   assert.ok(agreed.every(r => '--hx-' + r in tokensFor(START)));
+  const chosen = { format: 'hex-mix', version: 2, weights: { hex: 1 }, parts: { icons: 'machine' } };   // one part from one core: the shell can wear it already
+  assert.ok(validTokens(tokensFor(chosen)));
+  assert.equal(tokensFor(chosen)['--hx-icon-close'], tokensFor(setAxis(EVEN, 'machine', 1))['--hx-icon-close']);
   assert.ok(!validTokens({ ...tokensFor(EVEN), color: 'red' }));
   const { '--hx-bg': gone, ...rest } = tokensFor(EVEN); assert.ok(gone && !validTokens(rest));
 });

@@ -1,17 +1,36 @@
-/* base.css: a plain start for a feature's page, in the shell's look. Optional: <link rel="stylesheet" href="/_hex/base.css"> */
+/* base.css: a plain start for a feature's page, in the shell's look. Optional: <link rel="stylesheet" href="/_hex/base.css">
+   The rules that dress a control are in :where(), so any rule of the feature's own wins without a fight. */
 @import "design/fonts/fonts.css";
+@import "design/motion.css";
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
-body { background: var(--hx-bg); color: var(--hx-ink); font: 13px/1.5 var(--hx-font-data); }
+body { background: var(--hx-bg); color: var(--hx-ink); font: var(--hx-text-size)/var(--hx-leading) var(--hx-font-text); }
 html:not([data-hex-ready]) body { visibility: hidden; }
-h1, h2, h3, label, button { font-family: var(--hx-font-label); letter-spacing: var(--hx-label-track); }
+:where(h1, h2, h3, label, button) { font-family: var(--hx-font-label); letter-spacing: calc(var(--hx-label-track) / 5); }   /* the full track is for capitals */
+:where(h1, h2) { font-weight: var(--hx-head-weight); }
+:where(code, pre, kbd, samp, output) { font: 400 var(--hx-data-size)/1.45 var(--hx-font-data); }
 button, input, textarea, select { font: inherit; color: inherit; }
-button { padding: 6px 16px; font: 15px var(--hx-font-label); background: var(--hx-button); border: 1px solid var(--hx-button-line); border-radius: var(--hx-radius); }
-button:hover { border-color: var(--hx-live); }
-input, textarea, select { padding: 8px 12px; background: var(--hx-sunk); border: 1px solid var(--hx-edge); border-radius: var(--hx-radius); }
-:focus-visible { outline: 2px solid var(--hx-live); outline-offset: -2px; }
+:where(button) { min-height: var(--hx-control); padding: 4px var(--hx-btn-pad); font: var(--hx-label-weight) var(--hx-text-size)/1.2 var(--hx-font-label);
+  border: 1px solid var(--hx-btn-line); border-radius: var(--hx-btn-corners); corner-shape: var(--hx-btn-corner); background: var(--hx-btn-fill); }
+:where(button:hover) { background: var(--hx-btn-over); border-color: var(--hx-btn-line-over); }
+:where(button:active) { background: linear-gradient(var(--hx-press) 0 0), var(--hx-btn-fill); }
+:where(button[aria-pressed="true"]) { background: var(--hx-btn-on); color: var(--hx-on-ink); border-color: var(--hx-on-line); }
+:where(button:disabled) { background: none; border: 1px dashed var(--hx-line); color: var(--hx-faint); }
+:where(input, textarea, select) { min-height: calc(var(--hx-control) + 4px); padding: 6px 12px; border: solid var(--hx-field-line); border-width: var(--hx-field-widths); border-radius: var(--hx-field-corners); corner-shape: var(--hx-field-corner); background: var(--hx-field-fill); }
+:where(option) { background: var(--hx-raised); }
+:where(input[type="checkbox"], input[type="radio"]) { appearance: none; flex: none; min-height: 0; width: 18px; height: 16px; margin: 0; padding: 3px; vertical-align: middle; border: 1px solid var(--hx-edge); border-radius: var(--hx-check-corners); corner-shape: var(--hx-check-corner); background: var(--hx-sunk); }
+:where(input[type="checkbox"]:checked, input[type="radio"]:checked) { border-color: var(--hx-live); background: var(--hx-check-on); }
+:where(input[type="range"]) { appearance: none; min-height: 0; height: 24px; padding: 0; border: 0; background: var(--hx-track-fill); }
+:where(input[type="range"])::-webkit-slider-thumb { appearance: none; width: 18px; height: 16px; background: var(--hx-thumb-fill); clip-path: var(--hx-thumb-clip); }
+/* the row that is on wears the core's mark over it, whatever the feature made it look like */
+:where([aria-current="true"], [role="option"][aria-selected="true"]) { position: relative; }
+:where([aria-current="true"], [role="option"][aria-selected="true"])::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--hx-row-mark); }
+:focus-visible { outline: max(var(--hx-focus-w), 1.5px) solid var(--hx-live); outline-offset: -2px; }
 /* on a phone, or in the shell's phone view: larger text, and controls a finger can hit */
 html[data-hex-device="phone"] body { font-size: 16px; }
-html[data-hex-device="phone"] :is(button, input, select) { min-height: 48px; font-size: 17px; }
+html[data-hex-device="phone"] :is(button, input:not([type="checkbox"], [type="radio"]), select) { min-height: 48px; font-size: 17px; }
+html[data-hex-device="phone"] :where(button) { border-radius: var(--hx-radius); }              /* a 60° end is cut for the control's own height */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--hx-line); }
+::-webkit-scrollbar-thumb:hover { background: var(--hx-edge); }
+@media (prefers-reduced-motion: reduce) { :where(*, *::before, *::after) { transition: none !important; } }

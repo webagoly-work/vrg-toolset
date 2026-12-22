@@ -1,0 +1,10 @@
+<!-- Core "hex": status marks and the data point. Drawn new for Hex, 2026-12-22 (HexCores); no outside source. Part of Hex, no separate licence. tools/build.js reads each <symbol>; black is a mask, the page gives the colour. -->
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#000" stroke-width="1.25">
+  <symbol id="idle" viewBox="0 0 12 12"><path d="M3.3 1.3h5.4L11.4 6 8.7 10.7H3.3L.6 6z"/></symbol>
+  <symbol id="live" viewBox="0 0 12 12"><path d="M3.3 1.3h5.4L11.4 6 8.7 10.7H3.3L.6 6z" fill="#000" stroke="none"/></symbol>
+  <symbol id="run" viewBox="0 0 12 12"><path d="M3.3 1.3h5.4L11.4 6 8.7 10.7H3.3L.6 6z" stroke-width="1.6" stroke-dasharray="3 2.4"/></symbol>
+  <symbol id="ask" viewBox="0 0 12 12"><path d="M6 1.2l5.3 9.4H.7z"/><path d="M5.3 4.6h1.4v2.8H5.3zM5.3 8.2h1.4v1.2H5.3z" fill="#000" stroke="none"/></symbol>
+  <symbol id="stop" viewBox="0 0 12 12"><path d="M3 .8l6 10.4M9 .8L3 11.2" stroke-width="1.8"/></symbol>
+  <symbol id="pass" viewBox="0 0 12 12"><path d="M1 6.6l2.8 4.2 6.4-9.6" stroke-width="1.8"/></symbol>
+  <symbol id="point" viewBox="0 0 12 12"><path d="M4 2.6h4L10 6 8 9.4H4L2 6z" fill="#000" stroke="none"/></symbol>
+</svg>

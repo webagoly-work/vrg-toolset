@@ -135,3 +135,12 @@ test('look: no colour or font is written into the shell\'s or the client\'s styl
     for (const [, v] of css.matchAll(/font-family:\s*([^;]+)/g)) assert.match(v, /^var\(--hx-font-/, f);
   }
 });
+test('look: the shell and the client wear the cores\' own parts, not only their colours', () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), uses = (css, names) => names.filter(n => !css.includes('var(--hx-' + n + ')'));
+  const shell = ['bracket-mark', 'lock-mark', 'lock-in', 'panel-head', 'panel-mark', 'panel-lit', 'corners', 'corner', 'trace', 'row-on', 'row-over', 'row-mark', 'row-rule', 'tab-on', 'tab-over', 'btn-fill', 'btn-over', 'btn-corners',
+    'field-fill', 'field-corners', 'track-fill', 'thumb-fill', 'check-on', 'glyph-fill', 'glyph-corners', 'dialog-mark', 'dialog-head', 'dialog-corners', 'scrim-image', 'enter', 'note-mark', 'empty', 'ground',
+    ...['close', 'min', 'max', 'split-right', 'split-down', 'search', 'settings', 'phone', 'dividers', 'turn'].map(i => 'icon-' + i)];
+  assert.deepEqual(uses(read('ui/shell.css'), shell), []);
+  assert.deepEqual(uses(read('ui/client/base.css'), ['btn-fill', 'btn-over', 'btn-on', 'btn-corners', 'field-fill', 'field-corners', 'check-on', 'track-fill', 'row-mark']), []);
+  for (const f of ['ui/shell.css', 'ui/client/base.css']) assert.match(read(f), /@import "design\/motion\.css"[\s\S]*prefers-reduced-motion: reduce/, f);
+});
