@@ -13,7 +13,7 @@ export function seedLook(home) {
   fs.writeFileSync(fileOf(home), JSON.stringify({ format: 'hex-settings', version: 1, values: { mix: CHOSEN } }));
 }
 
-export function lookPhases({ ok, js, inFrame, noteReady, choose, key, shot, storage, cdp }) {
+export function lookPhases({ ok, js, win, inFrame, noteReady, choose, key, shot, storage, cdp }) {
   const until = async (what, f) => { for (let i = 0; i < 100; i++) { try { if (await f()) return; } catch { /* not there yet */ } await wait(50); } throw new Error('waited in vain for: ' + what); };
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const saved = () => JSON.parse(fs.readFileSync(fileOf(storage.home), 'utf8')).values.mix;
@@ -40,6 +40,8 @@ export function lookPhases({ ok, js, inFrame, noteReady, choose, key, shot, stor
     ok('it is listed under the data', (await faults()).some(t => /Megjelenés/.test(t)), await faults());
     await shot('l1-unreadable');
 
+    ok('one line says that the four weights share the whole', /mindig 100 ?%/.test(await js(`document.querySelector('[data-axis="machine"]').closest('label').nextElementSibling.textContent`)));
+
     // the keyboard: to the end and back is one gesture
     await js(`document.querySelector('[data-axis="west"]').focus()`);
     await press('End');
@@ -60,6 +62,10 @@ export function lookPhases({ ok, js, inFrame, noteReady, choose, key, shot, stor
 
     // the way back to the start
     await pressAt('tech', .9); await pressAt('machine', .7); await pressAt('motion', .1);
+    await js(`[...document.querySelectorAll('#settings button')].find(b => b.textContent === 'Alapkeverék').click()`); await wait(150);
+    const ring = () => js(`(() => { const s = document.querySelector('[data-axis="hex"]'); s.focus(); const c = getComputedStyle(s); return c.outlineStyle + ' ' + c.outlineWidth; })()`);
+    await press('Tab'); const rings = [await ring()]; await press('End'); rings.push(await ring());
+    ok('the focus ring is 2 px wide, in the start mix and in hex', rings.every(r => r === 'solid 2px'), rings);
     await js(`[...document.querySelectorAll('#settings button')].find(b => b.textContent === 'Alapkeverék').click()`); await wait(150);
     ok('one button brings the start mix back, and it is saved', same(saved(), START), saved());
     ok('the sliders show it', same(await js(`[...document.querySelectorAll('#settings [data-axis]')].map(s => Number(s.value))`), [...weights(START), START.detail, START.motion]));
@@ -106,6 +112,22 @@ export function lookPhases({ ok, js, inFrame, noteReady, choose, key, shot, stor
     for (const a of ['hex', 'tech', 'machine']) { await js(`move('${a}', 1); letGo('${a}')`); await wait(100); const s = await js(`getComputedStyle(document.querySelector('#settings')).boxShadow`); ok('the dialog keeps its top edge in ' + a, /inset/.test(s), s); }
     await shot('l3-machine');
     await key('Escape');
+
+    // four panes side by side, then the smallest window HEX allows
+    const wear = async a => { await openSettings(); await js(a ? `move('${a}', 1); letGo('${a}')` : `[...document.querySelectorAll('#settings button')].find(b => b.textContent === 'Alapkeverék').click()`); await key('Escape'); await wait(150); };
+    const panes = () => js(`[...document.querySelectorAll('.pane')].map(p => { const r = p.getBoundingClientRect(), b = [...p.querySelectorAll('.acts button')].map(x => x.getBoundingClientRect()), l = p.querySelector('.label'), c = getComputedStyle(l);
+      return { w: Math.round(r.width), whole: b.every(q => q.left >= r.left - .5 && q.right <= r.right + .5), cut: l.scrollWidth > l.clientWidth, dots: c.textOverflow === 'ellipsis' && c.display !== 'flex' && c.overflowX === 'hidden' }; })`);
+    const splitAt = i => js(`document.querySelectorAll('.pane')[${i}].querySelector('.acts button').click()`).then(() => wait(250));
+    await wear('');
+    for (let i = 0; i < 3; i++) await splitAt((await panes()).reduce((m, p, k, all) => (p.w > all[m].w ? k : m), 0));
+    const four = await panes(); ok('there is room for four side by side', four.length === 4 && four.every(p => p.w >= 140 && p.whole), four);
+    win.setBounds({ width: 720, height: 480 }); await wait(400);
+    for (const a of ['', 'west']) { await wear(a); const p = await panes(); ok('the smallest window: every pane keeps its buttons, and a cut name ends in dots' + (a && ', in ' + a), p.length === 4 && p.every(x => x.whole && x.dots) && p.some(x => x.cut), p); await shot('l4-small' + (a && '-' + a)); }
+    await splitAt(0); const more = await panes();
+    ok('a pane too small to share is not split, and the window says so', more.length === 4 && /hely/.test(await js(`document.querySelector('#notice').textContent`)), [more, await js(`document.querySelector('#notice').textContent`)]);
+    for (let i = 0; i < 2; i++) { await js(`document.querySelector('.pane .acts button:last-child').click()`); await wait(250); }
+    await js(`document.querySelector('#work > .divider').focus()`); await press('ArrowLeft', 40);
+    const pushed = await panes(); ok('a divider stops where a pane would get too small', pushed.length === 2 && pushed.every(p => p.w >= 140) && pushed.some(p => p.w < 150), pushed);
   }
 
   return { 'look-keep': keep, look };

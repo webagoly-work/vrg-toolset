@@ -166,6 +166,12 @@ test('look: a value that can be "none" never stands in a list of shadows or tran
     for (const [line, , v] of css.matchAll(/\b(box-shadow|text-shadow|transition|filter)\s*:\s*([^;}]+)/g)) if (v.replace(/\([^()]*\)/g, '').includes(',')) for (const [, name] of v.matchAll(/var\((--[\w-]+)/g)) assert.ok(!none.has(name), `${f}: ${name} can be none in "${line}"`);
   }
 });
+test('look: every focus ring is at least 2 px wide', () => {
+  for (const f of ['../design/hex.css', 'ui/shell.css', 'ui/client/base.css']) {
+    const css = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), rings = [...css.matchAll(/outline:\s*([^;}]*--hx-focus-w[^;}]*)/g)].map(m => m[1]);
+    assert.ok(rings.length, f); for (const r of rings) assert.match(r, /^max\(var\(--hx-focus-w\), 2px\) /, f);
+  }
+});
 test('look: the shell and the client wear the cores\' own parts, not only their colours', () => {
   const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'), uses = (css, names) => names.filter(n => !css.includes('var(--hx-' + n + ')'));
   const shell = ['bracket-mark', 'lock-mark', 'lock-in', 'panel-head', 'panel-mark', 'panel-lit', 'corners', 'corner', 'trace', 'row-on', 'row-over', 'row-mark', 'row-rule', 'tab-on', 'tab-over', 'btn-fill', 'btn-over', 'btn-corners',

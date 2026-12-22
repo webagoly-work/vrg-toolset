@@ -95,6 +95,22 @@ test('layout: the rectangles fill the area exactly', () => {
   assert.deepEqual(panes, [{ id: 'p1', x: 0, y: 0, w: 300, h: 507 }, { id: 'p2', x: 307, y: 0, w: 700, h: 250 }, { id: 'p3', x: 307, y: 257, w: 700, h: 250 }]);
   assert.equal([...panes, ...dividers].reduce((n, r) => n + r.w * r.h, 0), 1007 * 507);
 });
+test('layout: no pane is smaller than the smallest size while there is room for all, however the ratios stand', () => {
+  const min = L.MIN_PANE; assert.ok(min.w >= 106 && min.h >= 40);                                  // three buttons and their margins; a head
+  const split = (l, id, dir, r) => { const n = L.split(l, id, dir), s = 's' + (L.panes(n).length - 1); return L.setRatio(n, s, r); };
+  let l = split(L.emptyLayout(), 'p1', 'row', .1); l = split(l, 'p1', 'row', .9); l = split(l, 'p2', 'col', .9);
+  const { panes, dividers } = L.place(l, 3 * min.w + 40, 400, 7, min);
+  for (const p of panes) assert.ok(p.w >= min.w && p.h >= min.h, JSON.stringify(p));
+  assert.equal([...panes, ...dividers].reduce((n, r) => n + r.w * r.h, 0), (3 * min.w + 40) * 400);
+  for (const d of dividers) { assert.ok(d.min <= d.at && d.at <= d.max, JSON.stringify(d)); assert.equal(d.at, (d.dir === 'row' ? d.x : d.y) - d.from); }
+  // too small for all: they share what there is, and nothing falls out of the area
+  const tight = L.place(l, 200, 60, 7, min); for (const p of tight.panes) assert.ok(p.w > 0 && p.h > 0 && p.x + p.w <= 200 && p.y + p.h <= 60, JSON.stringify(p));
+});
+test('layout: a pane is split only when both halves have the smallest size', () => {
+  const min = L.MIN_PANE, one = L.emptyLayout(), can = (w, h, dir, l = one, id = 'p1') => L.canSplit(l, id, dir, w, h, 7, min);
+  assert.ok(can(2 * min.w + 7, 50, 'row') && !can(2 * min.w + 6, 5000, 'row')); assert.ok(can(50, 2 * min.h + 7, 'col') && !can(5000, 2 * min.h + 6, 'col'));
+  const two = L.split(one, 'p1', 'row'); assert.ok(!can(3 * min.w + 14, 800, 'row', two) && can(4 * min.w + 21, 800, 'row', two, 'p2')); assert.ok(!can(5000, 5000, 'row', one, 'p9'));
+});
 
 test('manifest: a small one is enough, a wrong one says why', () => {
   const small = { format: 'hex-feature', version: 1, id: 'notes', name: 'Jegyzet' };
