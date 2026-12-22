@@ -111,6 +111,8 @@ export async function launch({ home, env = {}, args = [] }) {
     // how long one layout + painting takes now (ms)
     frameMs: () => ms(`(() => { const t = performance.now(); mindspace.draw(); return Math.round((performance.now() - t) * 10) / 10; })()`),
     async open() { await hex.palette('mindspace'); await hex.ready(); await hex.drawn(); await wait(300); },
+    // MindSpace is on the screen: opened now, or still there from the last visit
+    async arrive() { if (!(await shell(`!!document.querySelector('iframe[data-feature="mindspace"]')`))) await hex.palette('mindspace'); await hex.ready(); await wait(1500); },
     text: sel => ms(`document.querySelector(${q(sel)})?.innerText ?? ''`),
     has: sel => ms(`!!document.querySelector(${q(sel)})`),
     ready: () => until('MindSpace', () => ms(`document.documentElement.hasAttribute('data-mindspace-ready')`), 20),
@@ -135,7 +137,9 @@ export async function launch({ home, env = {}, args = [] }) {
 }
 
 // one scenario: a title, and whatever it prints. A thrown error is printed and the window is closed all the same.
+//   REVIEW_ONLY=s5c node s5-odd-and-big.mjs   runs only the scenarios whose title starts so
 export async function scenario(title, home, f, options = {}) {
+  if (process.env.REVIEW_ONLY && !title.startsWith(process.env.REVIEW_ONLY)) return;
   console.log('\n=== ' + title);
   let hex = null;
   try { hex = await launch({ home, ...options }); await f(hex); }
