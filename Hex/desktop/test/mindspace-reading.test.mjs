@@ -29,11 +29,23 @@ async function connector(t) {
 
 test('F8: more items than fit in one answer have a reason of their own', async t => {
   const { put, call } = await connector(t);
-  put('stack', stack(Array.from({ length: 30_000 }, (_, i) => node('S:' + i, '2026-10-01', { title: 'hosszú cím '.repeat(15) }))));
+  put('stack', stack(Array.from({ length: 60_001 }, (_, i) => node('S:' + i, '2026-10-01'))));
   await assert.rejects(call('batch', { layers: ['S'] }), code('too-many'));
   assert.match(T.errors['too-many'], /túl sok/i);
   const folder = put('stack', stack([node('S:a', '2026-10-01')])); fs.utimesSync(path.join(folder, 'out', 'stack.json'), 5, 5);
   assert.equal((await call('batch', { layers: ['S'] })).items.length, 1);
+});
+
+test('F8: a batch larger than one answer comes in parts, and none of it is lost', async t => {
+  const { put, call } = await connector(t), many = Array.from({ length: 30_000 }, (_, i) => node('S:' + i, '2026-10-01', { title: 'hosszú cím '.repeat(15) })), layers = ['S'];
+  const edges = many.slice(1).map((n, i) => ({ a: many[i].id, b: n.id, rel: 'mentions' })), folder = put('stack', stack(many, { edges }));
+  const first = await call('batch', { layers }), items = [...first.items], links = [...first.links];
+  assert.ok(first.parts > 1 && first.stamp > 0, String(first.parts));
+  for (let part = 1; part < first.parts; part++) { const p = await call('batch', { layers, part, stamp: first.stamp }); items.push(...p.items); links.push(...p.links); }
+  assert.deepEqual(items.map(n => n.id), many.map(n => n.id)); assert.deepEqual([links.length, links[0], links.at(-1)], [29_999, [0, 1, 'mentions'], [29_998, 29_999, 'mentions']]);
+  await assert.rejects(call('batch', { layers, part: first.parts, stamp: first.stamp }), code('changed'), 'no such part');
+  fs.utimesSync(path.join(folder, 'out', 'stack.json'), 5, 5); await assert.rejects(call('batch', { layers, part: 1, stamp: first.stamp }), code('changed'), 'the parts of two builds are never put together');
+  put('stack', stack([node('S:a', '2026-10-01')])); assert.equal((await call('batch', { layers })).parts, 1);
 });
 
 test('F9: a day that is not in the calendar is no date, it does not roll over into the next month', () => {

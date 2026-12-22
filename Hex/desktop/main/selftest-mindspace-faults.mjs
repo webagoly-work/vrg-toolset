@@ -130,7 +130,9 @@ export function mindspaceFaults(o) {
     },
     // about 50,000 items: "Ez most nem sikerült." and no reason
     async F8(ok) {
-      const many = small(); for (let i = 0; i < 30_000; i++) many.nodes.push({ id: 'S:sok' + i, layer: 'S', kind: 'ask', title: 'hosszú cím '.repeat(15), brief: '', t: '2026-12-01', state: '', ent: [] });
+      const many = small(); for (let i = 0; i < 60_000; i++) many.nodes.push({ id: 'S:sok' + i, layer: 'S', kind: 'ask', title: 'sok ' + i, brief: '', t: '2026-12-01', state: '', ent: [] });
+      const large = small(); for (let i = 0; i < 30_000; i++) large.nodes.push({ id: 'S:sok' + i, layer: 'S', kind: 'ask', title: 'hosszú cím '.repeat(15), brief: '', t: '2026-12-01', state: '', ent: [] });
+      await open(large); await drawn(); ok('more than one answer can hold: all of it is there', (await state()).items > 30_000, await state());
       await open(many); await soon('the question', () => has('#folder')); ok('too many items: the page says so', /túl sok elem/i.test(await text('#setup .warn')), await text('#setup'));
       await open(); await drawn(); write(many); await comeBack(); await wait(1200);
       ok('a newer build that is too large: the last picture stays, and the line gives the reason', await drawnNow() && /túl sok elem/i.test(await text('#top')), await text('#top'));

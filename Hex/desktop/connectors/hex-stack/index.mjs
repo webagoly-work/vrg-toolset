@@ -3,15 +3,16 @@
 // The file holds the person's own prompts and client names: nothing of it is written to a log, an error or HEX's own files.
 import fs from 'node:fs';
 import path from 'node:path';
-import { is, jsonSize } from '../../core/check.mjs';
+import { is } from '../../core/check.mjs';
 import { ConnectorError } from '../../core/connectors.mjs';
 import { readJson, writeJson } from '../../main/files.mjs';
 import { T } from '../../features/mindspace/text.mjs';
-import { parseStack, batchOf, itemOf, findIn } from './read.mjs';
+import { parseStack, batchOf, inParts, itemOf, findIn } from './read.mjs';
 
 const PLACE = { format: 'hex-stack-place', version: 1, check: d => typeof d.folder === 'string' && d.folder.length <= 1000 };
 const MAX = 200_000_000, NAME = 'stack.json';
-const MOST = 5_000_000;                                             // what core/connectors.mjs lets through in one answer; above it the page gets a reason
+const PART = 4_000_000;                                             // one answer: core/connectors.mjs lets 5 MB through
+const MOST = 60_000;                                                // items in one picture; above it the page gets a reason instead
 const fail = code => { throw new ConnectorError(code); };
 const none = v => v === null, layers = v => is.list(x => typeof x === 'string' && /^[A-Z]$/.test(x), 26)(v) && v.length > 0;
 
@@ -20,7 +21,7 @@ const placesIn = folder => ['', 'out'].map(p => path.join(folder, p, NAME));
 const local = folder => /^[a-z]:[\\/]/i.test(folder) && !/[\u0000-\u001f]/.test(folder);
 
 export function createHexStack() {
-  let host = null, chosen = '', kept = null, reading = null;        // kept: { file, mtime, graph }; chosen: '' = the usual place
+  let host = null, chosen = '', kept = null, reading = null, cut = null;   // kept: { file, mtime, graph }; chosen: '' = the usual place; cut: the last batch in parts
   // host.home is <HEX's home>/data/connectors/<id> (main/main.mjs)
   const usual = () => path.resolve(process.env.HEX_STACK_HOME || path.join(host.home, '..', '..', '..', 'stack')), place = () => chosen || usual();
   const placeFile = () => path.join(host.home, 'place.json');
@@ -42,6 +43,19 @@ export function createHexStack() {
     return kept;
   }
   const graph = async () => { if (!reading) reading = load().finally(() => { reading = null; }); return (await reading).graph; };   // one reading at a time
+  // The first answer has everything about the batch, its first items and how many parts there are; the rest is asked for part by part. stamp
+  // keeps the parts of two builds from being put together.
+  async function batch({ layers: want, part = 0, stamp = 0 }) {
+    const g = await graph(), at = Math.round(kept.mtime), key = [...want].sort().join('');
+    if (part && stamp !== at) fail('changed');
+    if (!cut || cut.graph !== g || cut.key !== key) {
+      const b = batchOf(g, want);
+      if (b.items.length > MOST) fail('too-many');
+      cut = { graph: g, key, ...inParts(b, PART) };
+    }
+    if (part >= cut.parts.length) fail('changed');
+    return part ? cut.parts[part] : { ...cut.head, ...cut.parts[0], parts: cut.parts.length, stamp: at };
+  }
   async function status() {
     const folder = place(), at = local(folder) ? await find(folder) : null;
     return { folder, usual: !chosen, found: !!at, stamp: at ? Math.round(at.mtime) : 0 };
@@ -54,7 +68,7 @@ export function createHexStack() {
   }
   function keep(dir) {
     writeJson(placeFile(), PLACE, { format: PLACE.format, version: PLACE.version, folder: dir });
-    chosen = dir; kept = null;
+    chosen = dir; kept = cut = null;
     return status();
   }
 
@@ -65,11 +79,11 @@ export function createHexStack() {
       pick: { check: none, async run() { const dir = host.pickFolder ? await host.pickFolder() : null; return dir ? use(dir) : null; } },
       use: { check: is.shape({ folder: is.label(1000) }), run: a => use(a.folder.trim()) },
       usual: { check: none, run: () => keep('') },
-      batch: { check: is.shape({ layers }), async run(a) { const b = batchOf(await graph(), a.layers); if (jsonSize(b) > MOST) fail('too-many'); return b; } },
+      batch: { check: is.shape({ layers, part: is.int(0, 999), stamp: is.int(0, Number.MAX_SAFE_INTEGER) }, ['part', 'stamp']), run: batch },
       item: { check: is.shape({ id: is.label(200), layers }), run: async a => itemOf(await graph(), a.id, a.layers) },
       find: { check: is.shape({ words: is.label(100), layers }), run: async a => findIn(await graph(), a.words, a.layers) },
     },
     start(h) { host = h; const r = readJson(placeFile(), PLACE); chosen = r.state === 'ok' ? r.doc.folder : ''; },
-    stop() { kept = null; chosen = ''; },
+    stop() { kept = cut = null; chosen = ''; },
   };
 }

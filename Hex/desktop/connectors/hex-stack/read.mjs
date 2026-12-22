@@ -1,7 +1,7 @@
 // read.mjs: the Hex Stack's graph (stack.json, written by Hex/stack/build.js, schema 2) cut down to what a view needs. Pure: text in, plain data out.
 // Three layers (open work, decisions, signals) have no dates in the source. Such an item borrows one from an item it is linked to; the
 // borrowed date always travels with `via`, so a page can never take it for a real one. What finds none stays undated.
-import { isPlain } from '../../core/check.mjs';
+import { isPlain, jsonSize } from '../../core/check.mjs';
 
 export const SCHEMA = 2;
 const DAY = /^\d{4}-\d\d-\d\d$/, ID = /^[A-Z]:./;
@@ -84,6 +84,19 @@ export function batchOf(g, layers) {
   const links = g.links.filter(l => at.has(l.a) && at.has(l.b)).map(l => [at.get(l.a), at.get(l.b), l.rel]);
   const used = new Set(items.flatMap(n => n.pillars)), pick = (o, keep) => Object.fromEntries(Object.entries(o).filter(([k]) => keep.has(k)));
   return { builtAt: g.builtAt, items, links, layers: pick(g.layers, want), kept: pick(g.kept, want), pillars: pick(g.pillars, used) };
+}
+
+// A batch cut up so that no part is larger than `most` as JSON text. → { head: all but the items and links, parts: [{ items, links }] }
+export function inParts({ items, links, ...head }, most) {
+  const parts = []; let now, size;
+  const open = () => { parts.push(now = { items: [], links: [] }); size = 0; };
+  open();
+  for (const [key, list] of [['items', items], ['links', links]]) for (const x of list) {
+    const n = jsonSize(x) + 1;
+    if (size && size + n > most) open();
+    now[key].push(x); size += n;
+  }
+  return { head, parts };
 }
 
 // One item: its text, what its date comes from, and how many links lead to layers that were not asked for.

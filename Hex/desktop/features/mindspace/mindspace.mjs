@@ -268,6 +268,16 @@ function drop() { s.model = s.lay = s.focus = s.info = null; s.chosen = -1; s.un
 // the file cannot be read now: the last good picture stays, with a line at the top
 function unread(why) { if (why && !s.unread) say(why); s.unread = why; topNow(); }                    // why: the line, '' = all is well
 let loading = null;
+// the items and links of these layers, in as many parts as they come
+async function batchOf(layers) {
+  for (let tries = 0; ; tries++) {
+    try {
+      const b = await call('batch', { layers });
+      for (let part = 1; part < b.parts; part++) { const p = await call('batch', { layers, part, stamp: b.stamp }); b.items = b.items.concat(p.items); b.links = b.links.concat(p.links); }
+      return b;
+    } catch (e) { if (e.code !== 'changed' || tries > 2) throw e; }  // a new build came in between: from the start
+  }
+}
 // again: nobody asked for it, the page looked by itself
 function load(again = false) { return loading || (loading = read(again).finally(() => { loading = null; })); }
 async function read(again) {
@@ -276,7 +286,7 @@ async function read(again) {
   try {
     const st = await call('status');
     s.folder = st.folder; s.usual = st.usual; s.tried = st.stamp;
-    const batch = await call('batch', { layers: layersOf(tagFile, s.view.tag).map(l => l.code) });
+    const batch = await batchOf(layersOf(tagFile, s.view.tag).map(l => l.code));
     s.stamp = st.stamp; s.unread = '';
     const chosen = s.chosen >= 0 ? s.model.items[s.chosen].id : null;
     s.model = createModel(batch, tagFile.layers); s.layers = layersOf(tagFile, s.view.tag);
