@@ -14,14 +14,16 @@ step. The same files run in Node, Electron and an Android WebView from Chromium 
 | `vectors.json` | the test vectors: what any implementation must answer |
 | `units.json` | the unit table. After a change: `node tools/build-units.mjs` |
 | `core/` | the reference implementation; start at `core/index.mjs` |
+| `core/orders.mjs`, `core/order-*.mjs` | the sorting orders, a file for each; `orders.mjs` says how to add one |
 | `core/needs.mjs`, `host/today.mjs` | what the layer needs from below, and where today's systems have it |
 | `cli.mjs`, `calls.mjs` | the same without a screen |
 | `test/`, `tools/bench.mjs` | tests; size and speed |
 
 ```js
-import { number, unit, time, id, fingerprint, value, plain, typed } from './matter/core/index.mjs';
+import { text, number, unit, time, id, fingerprint, value, plain, typed } from './matter/core/index.mjs';
 import host from './matter/host/today.mjs';
 
+text.sort(['file10', 'file2'], 'hu-windows-1');                   // file2, file10; without a name the order is hu-1
 number.write(number.multiply('49.90', 3));                       // '149.7', exactly
 number.divide('100', 3, '0.01', 'half-away');                    // 33.33; without a step it refuses
 unit.write(unit.convert('2.5 km', 'm'));                         // '2500 m'
@@ -38,7 +40,7 @@ On the command line (`help` lists everything):
 node Hex/ground/matter/cli.mjs unit.convert "2.5 km" m
 ```
 
-**Three habits to keep.** Do not use `+` or `<` on a number from here: it stops with an error, on purpose; use `number.add` and `number.compare`.
+**Four habits to keep.** Store the name of the order beside stored sort keys. Do not use `+` or `<` on a number from here: it stops with an error, on purpose; use `number.add` and `number.compare`.
 Do not `JSON.stringify` a value: use `plain.write`. When something is refused, show `error.message` and `error.hint`; do not replace the answer with a guess.
 
 Tests, about 10 seconds, the files side by side:

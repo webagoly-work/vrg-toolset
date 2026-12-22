@@ -57,10 +57,10 @@ fingerprints. `text.same(a, b)` says whether their NFC forms are equal; `text.no
 given back bit for bit, and layer 0 would need Unicode tables just to compute a fingerprint. NFC is safe for comparing, because Unicode
 guarantees the result will never change for characters that already exist.
 
-### 3.3 Hungarian order, `hu-1`
+### 3.3 Hungarian order, `hu-1`, the default
 
-`text.sortKey(text)` → bytes; comparing keys byte by byte gives the order. `text.compare` and `text.sort` do that. Keys may be
-stored; if the rule ever changes, it gets a new name.
+`text.sortKey(text, order?)` → bytes; comparing keys byte by byte gives the order. `text.compare` and `text.sort` do that. Without a name the
+order is `hu-1`; §3.4 has the others. Keys may be stored; if the rule ever changes, it gets a new name.
 
 Take the NFD form. A *sign* is a character with the combining marks (U+0300–U+036F) after it. Then form *letters*, longest first, ignoring
 case, using only signs without marks for letters of more than one sign:
@@ -78,12 +78,102 @@ Key = level 1, 00, level 2, 00, level 3, 00, the original text in UTF-8. Bytes o
 
 *Why:* AkH 12 rule 14, whose own examples are in the vectors: `a` and `á` count as equal unless nothing else differs, small before
 capital, `cs` after every `c`. *One difference:* a space or hyphen counts and comes first ("kis virág" before "kisebb"). Rule 14 d)
-ignores word boundaries, rule 14 e) allows other customs for lists; Windows, Android and the existing programs all do it this way.
+ignores word boundaries, rule 14 e) allows other customs for lists. Browsers, Node and Android's ICU count both as `hu-1` does. Windows counts
+the space but looks at a hyphen only when all else is equal; `hu-windows-1` does it that way.
 *Limits:* in compounds such as "házszám" (ház + szám) the `zs` is really z + sz, which cannot be told without a dictionary; no program does. Letters
 that Unicode does not take apart (ł, đ, ß) come after `zs`.
 
 *Alternative:* the system's own sorting (`Intl.Collator`). Rejected as the base: its rules change with the version, so a stored
 index would silently become wrong, and layer 0 has none.
+
+### 3.4 Other orders
+
+An order has a name with a version and turns a text into *levels*: lists of bytes 01 to FF, the most important first. The key is every
+level followed by 00, then the original text in UTF-8, so only identical texts are equal. `text.orders` lists the names, `hu-1` first.
+**Keys of two orders cannot be compared: store the name of the order beside the keys.** An unknown name is `text.order`, never the default
+instead. A published order never changes; a changed rule is a new name.
+
+| Name | Mimics | Checked against |
+|---|---|---|
+| `hu-1` | nothing in particular: the default of HEX | ICU, the AkH 12 examples |
+| `hu-akh-1` | the Hungarian spelling rules, AkH 12 | the book's own examples |
+| `hu-windows-1` | Windows Explorer with Hungarian settings | Windows 10 itself |
+| `hu-macos-1` | the Finder of macOS in Hungarian | documents and ICU only, no Mac |
+| `hu-linux-1` | `sort` and `ls` with `hu_HU.UTF-8`, glibc 2.28 and later | the published table of glibc, no Linux |
+| `codepoint-1` | the C locale, plain character order | GNU `sort` with `LC_ALL=C` |
+
+The same six names, as each order puts them:
+
+| `hu-1` | file-2, file1, file10, file2, kis virág, kisebb |
+|---|---|
+| `hu-akh-1` | file1, file10, file-2, file2, kisebb, kis virág |
+| `hu-windows-1` | file1, file2, file-2, file10, kis virág, kisebb |
+| `hu-macos-1` | file-2, file1, file2, file10, kis virág, kisebb |
+| `hu-linux-1` | file1, file10, file-2, file2, kisebb, kis virág |
+
+**What they share.** Text is taken apart into letters as in §3.3, with these additions:
+
+- *Strokes:* `ł`, `đ`, `ø` and their capitals are l, d and o with a mark (stroke U+0335, for ø U+0338). In all but `hu-1` and `codepoint-1`.
+- *Titled:* a letter of several signs is one only as `cs`, `Cs` or `CS` (`dzs`, `Dzs`, `DZS`); `cS` is c and s. In `hu-windows-1` and `hu-macos-1`.
+- *Place* is the letter's byte of §3.3 (a = 40 … zs = 64); a doubled long letter gives its place twice. A sign named nowhere below gives, at
+  level 1, 01 if it is below U+0080, else its UTF-8 bytes.
+- *Number:* a run of digits without marks: *zeros* is how many zeros lead, *digits* what is left ("0" is one zero and no digits).
+- *count(n)*, for n of 1 or more: FF for as long as n is 255 or more, taking away 254 each time, then n.
+
+All variants promise the order of the real system for ASCII, the Hungarian letters, Latin letters with the marks named, and the signs
+listed. Other scripts and symbols are in a fixed order, by code point, which need not be the system's.
+
+**`hu-akh-1`.** Source: *A magyar helyesírás szabályai*, 12th edition (2015), rules 14 and 15. As `hu-1`, but a space, no-break space,
+hyphen or U+2010, U+2011 without a mark gives nothing at any level (14 d: word boundaries do not count); signs on both sides of one never join
+into a long letter. Strokes count as marks (15). *Differs:* the rules say nothing about digits and other signs, so those are as in `hu-1`. Old
+family names are to be split (`cz` = c + z), which happens; an old name with `cs` or `sz` for two letters cannot be recognised. Rule 16, the
+general Latin alphabet for international lists, is another order and not here.
+
+**`hu-windows-1`.** Source: measured on Windows 10 build 19045 (sorting version 60305) with `CompareStringEx`, hu-HU, digits as numbers,
+case ignored. That is what Explorer's `StrCmpLogicalW` does with the user's own language; both gave the same answer on 200,000 pairs.
+
+| Level | Gives |
+|---|---|
+| 1 | a letter: its place. A number: 3E, count(how many digits + 1), the digits in ASCII, then FF − zeros (at least 01), so 01 comes before 1. One of ``␠⍽!"#$%&()*,./:;?@[\]^_`{\|}~‘’“”„£€+<=>±«»×§°…`` (⍽ is the no-break space): 02 onwards in that order |
+| 2 | for each place of level 1 one byte: 02 (1B for ő and ű) plus the marks, at most FF: acute 0C, grave 0D, dot 0E, circumflex 10, diaeresis 11, caron 12, breve 13, tilde 17, ring 18, ogonek 19, cedilla 1A, stroke 1D on l and 1C elsewhere, slash 1F, others 2E + (code − 0300). A number gives 02 02 |
+| 3 | only for `'` 02, `-` 03, `–` 04, `—` 05, which give nothing at levels 1 and 2: FF − ⌊p / 255⌋, FF − (p mod 255), then that byte. p is the number of places before it (a number is two), at most 60,000 |
+
+So `co-op` stands right after `coop`. *Differs:* names that differ only in capitals are equal for Windows; here the text decides (`A`, then `a`).
+Windows cuts a number longer than 19 digits, zeros included, into pieces; here it is one number. Explorer follows the language of the user's Windows, so on
+an English PC it sorts `cs` as c and s. Microsoft says the order may change with a Windows version; this one will not.
+
+**`hu-macos-1`.** Source, documents only: Apple calls `localizedStandardCompare` the Finder's order. Its published source uses the options
+case-insensitive, numeric, width-insensitive and forced ordering, and CoreFoundation (the version published in 2015) hands texts to ICU with punctuation
+counted, numbers by value, then accents, then capitals. The order here is ICU 78's for Hungarian with numbers by value.
+
+| Level | Gives |
+|---|---|
+| 1 | a letter: its place. A number: 3E, count(how many digits + 1), the digits. One of ``␠_-–—,;:!?.'"«»()[]{}§@*/\&#%`^°+±×<=>\|~$£€``: 02 onwards. `‘ ’` as `'`, `“ ” „` as `"`, a no-break space as a space, `…` as three full stops |
+| 2 | 02 (03 for ő and ű, 04 for `‘ “`, 05 for `’ ”`, 06 for `„`), then a byte per mark: 10 to 18 as in §3.3, dot 19, stroke 1A, slash 1B, cedilla 1C, ogonek 1D, macron 1E, others 20 + (code − 0300) |
+| 3 | a small letter or a sign 02; a capital 04; a long letter 02, 04 (`Cs`) or 06 (`CS`). A doubled long letter: 03 (`ccs`), 05 (`Ccs`) or 07 (`CCS`), then 02. A number: count(zeros + 1), so 2 comes before 02 |
+
+Two additions when it finds long letters: the last sign may have marks, which count (`dzš` is dzs with a caron); a doubled one is one
+only as `ccs`, `Ccs` or `CCS`. *Differs, or may:* no Mac was asked. A published Finder list of 15 names (English, 2026) comes out the same. CoreFoundation
+starts comparing at the first difference, which could split a long letter there; Finder also has its own arrangement by kind and folder.
+
+**`hu-linux-1`.** Source, documents only: glibc 2.42, `locales/hu_HU`, `locales/iso14651_t1_common` (unchanged since 2.28, 2018) and
+`string/strcoll_l.c`. Only the facts were taken from these files, no text or code (they are LGPL). A long letter is one in any mixture of capitals.
+
+| Level | Gives |
+|---|---|
+| 1 | a letter: its place. A digit: its ASCII code. `$` 02, `£` 03, `€` 04. The *late signs* (level 4) give nothing at levels 1 to 3 |
+| 2 | 02; ö and ü 04; ő and ű 05; a long letter 07, a doubled one 06 07. Then a byte per mark: acute 03, diaeresis 04, double acute 05, grave 08, breve 09, circumflex 0A, caron 0B, ring 0C, tilde 0D, dot 0E, slash 0F, cedilla 10, ogonek 11, macron 12, stroke 13, others 20 + (code − 0300) |
+| 3 | small and capital, written s and c, by the letter's signs: s, ss, sc, sss, ssc, scs, scc, c, cs, cc, css, csc, ccs, ccc are 02 to 0F. The first half of a doubled letter gives its own byte before. Then 02 per mark |
+| 4 | for each late sign: count(1 + the number of elements skipped since the last one), then 02 onwards in this order: U+0000–0008, 000E–001F, 007F, 0009–000D, then ``␠!"#%&'()*+,-./:;<=>?@[\]^_`{\|}~⍽§«°±»×–—‘’“”„…``. For everything else count(…) and FF, except that long letters, ö, ő, ü and ű give nothing here and count as skipped |
+
+So signs count only when all letters and digits are equal, and digits go one by one: file10 before file2. *Differs:* glibc does not join a letter and
+a separate combining mark; here both spellings of `é` sort together. When glibc finds two lines equal, `sort` compares bytes, as here. Alpine
+Linux (musl) has no language orders; there it is `codepoint-1`.
+
+**`codepoint-1`.** No levels: the key is the text in UTF-8 (POSIX, the C locale). Capitals before small letters, every accented letter after `z`.
+
+*Why in this form:* a program can offer the order its user knows, while stored indexes stay right for ever. *Alternative:* asking the system
+itself. It changes with updates, differs between devices, and layer 0 has none.
 
 ## 4. Numbers
 
@@ -408,9 +498,10 @@ What goes into each call, in this order (`?` = may be left out), and what comes 
 | `text.decode` | hex | text |
 | `text.normalise` | text | text |
 | `text.same` | text text | true or false |
-| `text.sortKey` | text | hex |
-| `text.compare` | text text | −1, 0, 1 |
-| `text.sort` | lines | the list, sorted |
+| `text.orders` | nothing | the names, one per line |
+| `text.sortKey` | text order? | hex |
+| `text.compare` | text text order? | −1, 0, 1 |
+| `text.sort` | lines order? | the list, sorted |
 | `number.read` | number | number |
 | `number.add` | number number | number |
 | `number.subtract` | number number | number |

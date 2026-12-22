@@ -5,6 +5,7 @@ export const CODES = {
   'bytes.hex': 'Hex text is pairs of the characters 0-9 and a-f, with nothing between them.',
   'text.utf8': 'These bytes are not UTF-8 text. The file may be in an older encoding (Windows-1250 is common for Hungarian) or be damaged.',
   'text.surrogate': 'The text holds half of a two-part character, so it cannot be written as UTF-8. It was probably cut in the middle.',
+  'text.order': 'There is no sorting order with this name. text.orders lists them. Without a name it is hu-1.',
   'number.text': 'Write a number with digits, an optional minus and an optional decimal point: 1234.5. No spaces, no thousands separator, no decimal comma.',
   'number.float': 'A fraction arrived as a binary floating-point number, which cannot hold most decimals exactly. Pass it as text, or call fromDouble on purpose.',
   'number.too-long': 'The exact result needs more than 34 digits. Round one of the inputs, or round on purpose.',

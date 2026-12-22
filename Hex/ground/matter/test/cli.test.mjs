@@ -13,12 +13,14 @@ const run = (args, input = '') => new Promise(done => {
 });
 test('answers, refusals and wrong commands', async () => {
   const rows = await Promise.all([[['number.add', '0.1', '0.2']], [['unit.convert', '2.5 km', 'm']], [['number.read', '1,5']], [['number.add', '1']], [['nosuch']], [['time.addDays', '2026-12-22', '1.5']], [['time.doubts', '2026-12-22T00:00:00Z', '{bad']],
-    [['text.sort', '-'], 'zsák\nősz\nzebra\nóra\n'], [['fingerprint.ofValue', '-'], '{"b":2.0,"a":1}'], [['explain', 'time.gap']], [['explain', 'x']], [['id.make']], [['help']], [['test']]].map(a => run(...a)));
-  const [add, km, comma, few, none, days, facts, sorted, print, gap, what, id, help, vectors] = rows;
+    [['text.sort', '-'], 'zsák\nősz\nzebra\nóra\n'], [['fingerprint.ofValue', '-'], '{"b":2.0,"a":1}'], [['explain', 'time.gap']], [['explain', 'x']], [['id.make']], [['help']], [['test']], [['text.sort', '-', 'hu-windows-1'], 'file10\nfile2\n'], [['text.sort', '-', 'windows'], 'a\n']].map(a => run(...a)));
+  const [add, km, comma, few, none, days, facts, sorted, print, gap, what, id, help, vectors, windows, unknown] = rows;
   assert.equal(add.out, '0.3'); assert.equal(km.out, '2500 m'); assert.equal(comma.code, 1); assert.match(comma.err, /refused \(number\.text\).*\n.*decimal comma/); assert.equal(comma.out, '');
   assert.equal(few.code, 2); assert.match(few.err, /takes <number> <number>, got 1/); assert.equal(none.code, 2); assert.equal(days.code, 1); assert.equal(facts.code, 1);
   assert.equal(sorted.out, 'óra\nősz\nzebra\nzsák'); assert.match(print.out, /^sha-256:[0-9a-f]{64}$/); assert.match(gap.out, /put forward/); assert.equal(what.code, 2);
-  assert.match(id.out, /^[0-9A-Z]{4}(-[0-9A-Z]{4}){4}$/); assert.match(help.out, /fingerprint\.matches/); assert.equal(vectors.code, 0, vectors.out);
+  assert.match(id.out, /^[0-9A-Z]{4}(-[0-9A-Z]{4}){4}$/); assert.match(help.out, /fingerprint\.matches/); assert.match(help.out, /hu-linux-1 /);
+  assert.equal(windows.out, 'file2\nfile10'); assert.equal(unknown.code, 1); assert.match(unknown.err, /text\.order.*hu-windows-1/); assert.equal(unknown.out, '');
+  assert.equal(vectors.code, 0, vectors.out);
 });
 test('files: fingerprint, checking, and a value through CBOR and back', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hex-matter-')), f = path.join(dir, 'árvíztűrő.json'), c = path.join(dir, 'v.cbor');
