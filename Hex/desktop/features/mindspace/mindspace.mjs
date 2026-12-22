@@ -9,7 +9,7 @@ import { createModel, focusOf, dayNo, localDay, grainsIn } from './model.mjs';
 import { createAxis, layered } from './axes.mjs';
 import { layOut, inOrder, clampCam, flowsOf, hit, nextCell, follow, powers } from './layout.mjs';
 import { createPainter, dateText } from './draw.mjs';
-import { drawLeft, drawRight, cellTitle, cellFacts, layerName, dayOf, grains } from './panels.mjs';
+import { MANY, drawLeft, drawRight, cellTitle, cellFacts, layerName, dayOf, grains } from './panels.mjs';
 import { readView, holdDay } from './view.mjs';
 
 const hex = await connect();
@@ -18,7 +18,7 @@ const call = (action, args = null) => hex.connector('hex-stack', action, args);
 const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const s = {                                                         // everything the panels and the painter look at
   model: null, got: '', before: null, tags: [], layers: [], rings: [], on: new Set(), shapes: new Map(), view: null, items: [], ax: null, ay: null, lay: null, area: null, timed: false,
-  focus: null, focusKind: '', found: [], finding: false, chosen: -1, cell: null, active: null, hover: null, info: null, lines: [], flows: null, fields: {}, phone: false, stamp: 0, tried: 0, unread: '', folder: '', usual: true,
+  focus: null, focusKind: '', found: [], finding: false, chosen: -1, cell: null, active: null, hover: null, info: null, lines: [], flows: null, fields: {}, more: new Map(), phone: false, stamp: 0, tried: 0, unread: '', folder: '', usual: true,
 };
 let deskCam = { k: 1, x: 0, y: 0 }, tagFile = null, saveTimer = 0, maySave = true, frame = 0, noteTimer = 0, size = [0, 0], took = { ms: 0, place: 0, drawn: 0 };
 
@@ -137,7 +137,16 @@ const act = {
     if (f) say(T.focus + ': ' + T.focusKinds[f.kind]);
   },
   only(v) { s.view.only = v; clearCell(); rebuild(); save(); },
-  search(text) { const w = fold(text).split(/\s+/).filter(Boolean); if (!w.length) return []; const out = []; for (const n of s.model.items) { const t = fold(n.title); if (w.every(x => t.includes(x))) { out.push(n.i); if (out.length > 11) break; } } return out; },
+  // the first dozen items with all of these words in the title, then those with the text in their id; total: how many there are
+  search(text) {
+    const whole = fold(text).trim(), w = whole.split(/\s+/), { items } = s.model, first = [], then = [];
+    if (!whole) return { found: [], total: 0 };
+    const all = s.model.folded || (s.model.folded = items.map(n => [fold(n.title), fold(n.id)]));
+    all.forEach(([title, id], i) => { if (w.every(x => title.includes(x))) first.push(i); else if (id.includes(whole)) then.push(i); });
+    return { found: [...first, ...then].slice(0, 12), total: first.length + then.length };
+  },
+  // the next rows of a long list; the keyboard goes to the first new one
+  more(list) { const n = s.more.get(list) || MANY; s.more.set(list, n + MANY); details(); const b = $('#right').querySelectorAll(`[data-list="${list}"] button[data-item]`)[n]; if (b) b.focus(); },
   choose(i, cell = s.cell) {
     s.chosen = i; s.cell = cell; lines(); details(); ask();
     if (i >= 0) { show(s.lay.px[i], s.lay.py[i]); inform(i); }

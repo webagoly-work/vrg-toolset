@@ -51,7 +51,7 @@ export const T = {
   picture: 'MindSpace-kép. Nyilakkal lépkedhetsz a csoportok között, Enter megnyitja a listát, plusz és mínusz nagyít, nulla a teljes kép, Escape visszalép.',
   alone: v => `${v} önállóan`,
   count: v => `${v} elem`, borrowedOf: v => `${v} kölcsönvett dátummal`, openOf: v => `${v} nyitott`, signalsOf: v => `${v} jelzés`, nearOf: v => `${v} a fókuszhoz tartozik`, onSignal: 'Jelzés van rajta',
-  details: 'Részletek', nothing: 'Válassz egy elemet vagy egy csoportot a képen.', sums: 'Amit most látsz', back: 'Vissza a listához', zoomIn: 'Ráközelítés', moreItems: v => `és még ${v}`,
+  details: 'Részletek', nothing: 'Válassz egy elemet vagy egy csoportot a képen.', sums: 'Amit most látsz', back: 'Vissza a listához', zoomIn: 'Ráközelítés', showMore: (n, left) => (left > n ? `Még ${n} (hátravan ${left})` : `A többi ${n}`), hits: (n, all) => `${n} látszik, összesen ${all} találat van.`,
   makeFocus: 'Legyen ez a fókusz', isFocus: 'Ez a fókusz', up: 'Ebből jött', downs: 'Ez lett belőle', beside: 'Kapcsolódik', outside: 'Más rétegekben', noLinks: 'Ezekben a rétegekben nincs kapcsolata.', hidden: 'rejtett réteg',
   facts: { layer: 'Réteg', state: 'Állapot', day: 'Dátum', pillar: 'Pillér' },
   via: (layer, title) => `kölcsönvett dátum innen: ${layer}, „${title}”`, viaFar: 'több lépésen át', noDay: 'nincs, és egyik kapcsolatától sem vehető át',

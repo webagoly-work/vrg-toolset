@@ -194,7 +194,7 @@ export function mindspaceFaults(o) {
     },
     // the kind of focus chosen for the next one said something else than the focus that rules
     async C4(ok) {
-      await open(); await drawn(); await chooseItem(); await clickIn('[data-act="make-focus"]'); const title = await text('#right h2'); await set('#focus-kind', 'word');
+      await open(); await drawn(); await chooseItem(); await clickIn('[data-act="make-focus"]'); const title = (await text('#right h2')).trim(); await set('#focus-kind', 'word');
       ok('the ruling focus is named, whatever kind the next one will be', title.length > 3 && await text('#focus-now') === 'Fókusz: ' + title, [await text('#focus-now'), title]); await shot('fault-C4-focus-named');
       await within(`document.querySelector('#focus-text').focus()`); await h.type('dune'); await clickIn('[data-act="word-go"]'); await soon('the word', async () => (await state()).view.focus?.kind === 'word'); ok('a word is named too', /„dune”/.test(await text('#focus-now')), await text('#focus-now'));
       await clickIn('[data-act="clear-focus"]'); ok('without a focus there is no such line', !await has('#focus-now'));
