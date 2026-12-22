@@ -28,6 +28,7 @@ export const T = {
   links: 'Kapcsolatok', linkModes: { flows: 'Összevonva', chosen: 'Csak a kijelölté', off: 'Nincs' },
   flows: (n, all) => (all > n ? `A ${n} legerősebb kapcsolat látszik, összesen ${all} van.` : `${all} összevont kapcsolat`),
   key: 'Jelmagyarázat', keys: { real: 'Saját dátum', borrowed: 'Kölcsönvett dátum: egy kapcsolt elemé', open: 'Nyitott', trouble: 'Baj', moving: 'Mozgásban', parked: 'Félretéve', group: 'Csoport, benne a darabszám', signal: 'Jelzések azon, amire figyelmeztetnek', grain: 'Egy szem: 3 nap telt el az adat óta', stale: 'Kézzel vezetett réteg az utolsó frissítése után: itt az üres hely nem azt jelenti, hogy nem történt semmi' },
+  allOff: 'Minden réteg ki van kapcsolva.', allOn: 'Mind vissza', noItems: 'Ebben a Hex Stackben nincs elem.', noneHere: 'Ezzel a beállítással nincs mit mutatni.',
   controls: 'Beállítások', dividers: 'Elválasztók', dividersLong: 'Elválasztók ki / be', whole: 'Teljes kép', closer: 'Közelebb', further: 'Távolabb', loading: 'Olvasom a Hex Stacket…', close: 'Bezárás',
   built: (day, ago) => `Hex Stack: ${day}, ${ago}.`, unread: 'A Hex Stack most nem olvasható. Ez a legutóbbi kép, amit sikerült betölteni.', old: 'Régi adat: ami azóta történt, itt nem látszik.', again: 'Új változat készült a Hex Stackből, betöltöttem.', noBuilt: 'Nem derül ki, mikor készült az adat.',
   ago: v => (v < 1 ? 'mai' : `${v} napos`),

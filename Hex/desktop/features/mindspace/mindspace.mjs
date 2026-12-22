@@ -50,9 +50,14 @@ function rebuild() {
   s.ax = createAxis(kind(s.view.x), s.items, ctx); s.ay = createAxis(kind(s.view.y), s.items, ctx);
   s.timed = s.ax.kind === 'time' || s.ay.kind === 'time';
   if (s.chosen >= 0 && !s.on.has(s.model.items[s.chosen].layer)) s.chosen = -1;
-  place(); lines();
+  place(); lines(); empty();
   drawLeft($('#left'), s, act); details();
   ask();
+}
+function empty() {                                                  // a picture with nothing in it says why
+  const box = $('#empty'), why = s.items.length ? '' : !s.model.items.length ? T.noItems : !s.on.size ? T.allOff : T.noneHere;
+  if (why && why !== box.dataset.why) box.replaceChildren(el('p', {}, why), ...(why === T.allOff ? [el('button', { type: 'button', class: 'main', onclick: () => act.layer(null, true) }, T.allOn)] : []));
+  box.dataset.why = why; box.hidden = !why;
 }
 function place() {
   const [w, h] = size, small = narrow.matches, left = s.ay.kind === 'time' ? 84 : small ? 86 : 148, foot = s.ax.kind === 'path' ? 38 : 24;

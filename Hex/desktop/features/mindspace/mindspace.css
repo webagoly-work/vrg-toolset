@@ -19,13 +19,14 @@ input[type="date"] { color-scheme: dark; }
 #top p.old { color: var(--hx-ask); }
 .gap { flex: 1; }
 #cols { flex: 1; min-height: 0; display: flex; }
-#cols[hidden], #setup[hidden], [hidden] { display: none; }
+#cols[hidden], #setup[hidden], #empty[hidden], [hidden] { display: none; }
 #left, #right { flex: none; overflow: auto; background: var(--hx-panel); padding: 14px; }
 #left > *, #right > * { margin-bottom: 18px; }
 #stage { flex: 1; min-width: 0; position: relative; overflow: hidden; }
 #picture { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 #picture.item { cursor: pointer; }
 #picture.pan { cursor: grabbing; }
+#empty { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: var(--hx-bg); }
 #zoom { display: flex; gap: 4px; }
 #zoom button { padding: 3px 11px; font-size: 14px; }
 #stage #zoom { position: absolute; right: 8px; top: 8px; }
