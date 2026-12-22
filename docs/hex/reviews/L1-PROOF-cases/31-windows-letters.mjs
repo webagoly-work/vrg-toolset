@@ -12,6 +12,20 @@ const lists = {
   'real names': ['Timisoara', 'Timișoara', 'Timişoara', 'Timizoara', 'Târgu Mureș', 'Targu Mures', 'Tárgu', 'Łódź', 'Lodz', 'Lódz', 'Lőrinc', 'Çelik', 'Celik', 'Czelik', 'Csaba', 'Nguyễn', 'Nguyen', 'Nguyên', 'Nguyét', 'Škoda', 'Skoda', 'Szkoda', 'Sokol', 'Rīga', 'Riga', 'Ríga', 'Rigó'],
 };
 const all = Object.entries(lists).flatMap(([name, l]) => l.flatMap((a, i) => l.slice(i + 1).map(b => [name, a, b])));
+
+// the same lists against ICU, for hu-macos-1 ("The order here is ICU 78's for Hungarian with numbers by value")
+{
+  const icu = new Intl.Collator('hu', { numeric: true });
+  console.log(`ICU ${process.versions.icu} (Hungarian, numbers by value) against hu-macos-1`);
+  for (const [name, l] of Object.entries(lists)) {
+    const wrong = []; let seen = 0;
+    for (const [n, a, b] of all) { if (n !== name) continue; const want = Math.sign(icu.compare(a, b)); if (!want) continue; seen++; if (text.compare(a, b, 'hu-macos-1') !== want) wrong.push(want < 0 ? `${a} < ${b}` : `${b} < ${a}`); }
+    console.log(`  ${name}: ${wrong.length} of ${seen} pairs the other way` + (wrong.length ? '; ICU says: ' + wrong.slice(0, 8).join(',  ') : ''));
+    if (wrong.length) { console.log('    ICU:        ' + [...l].sort(icu.compare).join(' ')); console.log('    hu-macos-1: ' + text.sort(l, 'hu-macos-1').join(' ')); }
+  }
+  console.log('');
+}
+
 const win = askWindows(all.map(([, a, b]) => [a, b]));
 if (!win) { console.log('not Windows: nothing asked'); process.exit(0); }
 console.log('Windows: ' + win.locale + '; asked CompareStringEx(hu-HU, digits as numbers, ignore case)');
