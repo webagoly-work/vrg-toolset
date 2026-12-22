@@ -49,6 +49,22 @@ function dayField(s, a) {
   };
   return n;
 }
+// n.typed: there is something in it that was not sent yet; until then the field does not follow the view
+function wordField(a) {
+  const n = el('input', { type: 'search', placeholder: T.word, maxlength: 100, oninput: () => { n.typed = true; }, onkeydown: e => { if (e.key === 'Enter') n.send(); } });
+  n.send = () => { const text = n.value.trim(); n.typed = false; a.focus(text ? { kind: 'word', text } : null); };
+  return n;
+}
+function itemField(s, a) {
+  const n = el('input', { type: 'search', autocomplete: 'off', oninput: () => n.look() });
+  n.hits = el('ul', { class: 'rows few', hidden: true });
+  n.look = () => {
+    const found = a.search(n.value);
+    n.hits.hidden = !n.value.trim();
+    n.hits.replaceChildren(...(found.length ? found.map(i => row(s, i, () => { n.value = ''; a.focus({ kind: 'item', id: s.model.items[i].id }); })) : [el('li', { class: 'hint' }, T.noHit)]));
+  };
+  return n;
+}
 
 // a: what the page can do (mindspace.mjs); s: its state
 export function drawLeft(box, s, a) {
@@ -69,32 +85,29 @@ export function drawLeft(box, s, a) {
       [['circle', '', false, T.keys.real], ['circle', '', true, T.keys.borrowed], ['square', 'open', false, T.keys.open], ['triangle', 'trouble', false, T.keys.trouble], ['hexagon', 'moving', false, T.keys.moving], ['hexagon', 'parked', false, T.keys.parked], ['hexagon', '', true, T.keys.group], ['triangle', 'open', false, T.keys.signal]]
         .map(([shape, is, hollow, text]) => el('li', {}, icon(shape, is, hollow), text)), el('li', {}, el('span', { class: 'grains', 'aria-hidden': 'true' }, [1, 2, 3].map(() => el('i'))), T.keys.grain), model.kept.size ? el('li', {}, el('i', { class: 'hatch', 'aria-hidden': 'true' }), T.keys.stale) : null)),
   ];
-  // the panel is drawn again after a change; the focus stays on the same control, and what was typed there stays too
+  // the panel is drawn again after a change; the focus stays on the same control
   const at = document.activeElement, id = box.contains(at) ? at.id || (at.dataset.layer && `[data-layer="${at.dataset.layer}"]`) || (at.dataset.act && `[data-act="${at.dataset.act}"]`) : '', scroll = box.scrollTop;
   const now = [...(s.phone ? [button(T.close, () => a.setting(false), { class: 'main', 'data-act': 'close-setting' })] : []), ...kids];
   if (stand) renewAround(box, el('div', {}, now), typing, stand); else box.replaceChildren(...now);
   box.scrollTop = scroll;
-  if (id && !stand) { const n = box.querySelector(/^\[/.test(id) ? id : '#' + id); if (n) { n.focus({ preventScroll: true }); if (at.type === 'search' && n.type === 'search' && n.value !== at.value) { n.value = at.value; n.setSelectionRange(at.selectionStart, at.selectionEnd); n.dispatchEvent(new Event('input')); } } }
+  if (id && !stand) { const n = box.querySelector(/^\[/.test(id) ? id : '#' + id); if (n) n.focus({ preventScroll: true }); }
 }
 
 function focusPart(s, a, stand) {
   const { view, model } = s, f = view.focus, kind = s.focusKind;
   let control = null;
   if (kind === 'item') {
-    const out = el('ul', { class: 'rows few', hidden: true }), said = f && f.kind === 'item' && model.at.has(f.id) ? model.items[model.at.get(f.id)].title : '';
-    const input = el('input', { type: 'search', placeholder: said || T.findItem, autocomplete: 'off', oninput: () => {
-      const hits = a.search(input.value);
-      out.hidden = !input.value.trim();
-      out.replaceChildren(...(hits.length ? hits.map(i => row(s, i, () => a.focus({ kind: 'item', id: model.items[i].id }))) : [el('li', { class: 'hint' }, T.noHit)]));
-    } });
-    control = [field('focus-item', T.focusKinds.item, input), out];
+    const n = s.fields.item = s.fields.item || itemField(s, a), said = f && f.kind === 'item' && model.at.has(f.id) ? model.items[model.at.get(f.id)].title : '';
+    n.placeholder = said || T.findItem; n.look();
+    control = [field('focus-item', T.focusKinds.item, stand || n), n.hits];
   } else if (kind === 'line') {
     const lines = byName(model.items.filter(n => n.kind === 'line'), n => n.title);
     control = field('focus-line', T.focusKinds.line, choose(f && f.kind === 'line' ? f.id : '', [['', T.pickLine], ...lines.map(n => [n.id, n.title])], id => a.focus(id ? { kind: 'line', id } : null)));
   } else if (kind === 'word') {
-    const input = el('input', { type: 'search', placeholder: T.word, maxlength: 100, value: f && f.kind === 'word' ? f.text : '', onkeydown: e => { if (e.key === 'Enter') go(); } }), go = () => a.focus(input.value.trim() ? { kind: 'word', text: input.value.trim() } : null);
-    control = field('focus-word', T.focusKinds.word, el('div', { class: 'with' }, input, button(T.go, go, { 'data-act': 'word-go' })));
-    control.querySelector('label').setAttribute('for', 'focus-text'); input.id = 'focus-text';
+    const n = s.fields.word = s.fields.word || wordField(a);
+    if (!n.typed) n.value = f && f.kind === 'word' ? f.text : '';
+    control = field('focus-word', T.focusKinds.word, el('div', { class: 'with' }, stand || n, button(T.go, n.send, { 'data-act': 'word-go' })));
+    control.querySelector('label').setAttribute('for', 'focus-text'); n.id = 'focus-text';
   } else if (kind === 'day') {
     const n = s.fields.day = s.fields.day || dayField(s, a);
     if (model.range) for (const [k, d] of [['min', limitsOf(model.range).from], ['max', limitsOf(model.range).to]]) if (n[k] !== dayText(d)) n[k] = dayText(d);   // writing them empties a half-typed date
