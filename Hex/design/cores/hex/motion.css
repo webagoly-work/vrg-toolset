@@ -1,0 +1,6 @@
+/* hex: it opens from the middle, and data runs along the line. */
+@keyframes hx-hex-enter { from { opacity: 0; mask: linear-gradient(#000 0 0) center / 0% 100% no-repeat; } to { mask: linear-gradient(#000 0 0) center / 100% 100% no-repeat; } }
+@keyframes hx-hex-lock { from { mask: linear-gradient(#000 0 0) center / 0% 100% no-repeat; } to { mask: linear-gradient(#000 0 0) center / 100% 100% no-repeat; } }
+@keyframes hx-hex-work { to { background-position-x: 24px; } }
+@keyframes hx-hex-pulse { 50% { opacity: .45; } }
+@keyframes hx-hex-sweep { from { translate: -100% 0; } 60%, to { translate: 100% 0; } }

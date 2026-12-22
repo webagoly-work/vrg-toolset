@@ -11,7 +11,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { tokensFor } from '../core/look.mjs';
 import { sessionPhases } from './selftest-sessions.mjs';
 import { mindspacePhases } from './selftest-mindspace.mjs';
-import { AXES, setAxis } from '../core/mix.mjs';
+import { AXES, START, setAxis } from '../core/mix.mjs';
 
 const TEXT = 'Hexa jegyzet 42', LAST = ' vege';
 
@@ -143,7 +143,7 @@ export async function run({ app, win, phase, storage }) {
     await key(',', true); await until('the settings', () => js(`document.querySelector('#settings').open`));
     await js(`(() => { const s = document.querySelector('[data-axis="hex"]'); s.value = 0.7; s.dispatchEvent(new Event('input')); s.dispatchEvent(new Event('change')); })()`);
     await wait(150);
-    ok('the mix is saved as hex-mix v1', JSON.stringify(storage.settings().mix) === '{"format":"hex-mix","version":1,"west":0.125,"hex":0.7,"tech":0.1,"machine":0.075}', storage.settings().mix);
+    ok('the mix is saved as hex-mix v1, with its two scales', JSON.stringify(storage.settings().mix) === JSON.stringify({ format: 'hex-mix', version: 1, west: 0.125, hex: 0.7, tech: 0.1, machine: 0.075, detail: START.detail, motion: START.motion }), storage.settings().mix);
     ok('the new mix changes the shell and the feature at once', await wears(js) && await wears(inFrame));
     await shot('4-settings');
     await key('Escape'); await wait(100);

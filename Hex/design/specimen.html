@@ -6,106 +6,73 @@
 <title>Hex mintalap</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="motion.css">
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="hex.css">
 <style>
   /* the specimen's own layout; every look comes from hex.css */
-  .page { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: var(--hx-gap); padding: var(--hx-gap); max-width: 1500px; margin: 0 auto; align-items: start; }
-  .mixer { position: sticky; top: var(--hx-gap); }
-  .col { display: grid; gap: var(--hx-gap); min-width: 0; }
-  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: var(--hx-gap); align-items: start; }
-  .states { display: flex; flex-wrap: wrap; gap: 12px 14px; align-items: center; }
-  .state { display: grid; gap: 5px; justify-items: start; }
-  .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
-  .axis { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: baseline; }
-  .axis input { grid-column: 1 / -1; width: 100%; height: 24px; margin: 0; accent-color: var(--hx-live); }
-  .presets { display: flex; flex-wrap: wrap; gap: 8px; }
-  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
-  .swatch i { display: block; height: 30px; border: 1px solid var(--hx-hair); margin-bottom: 4px; }
-  #toasts { position: fixed; right: 20px; bottom: 20px; display: grid; gap: 10px; width: min(420px, calc(100vw - 40px)); z-index: 60; }
+  .hx-bar { position: sticky; top: 0; z-index: 20; }
+  .scales { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 28px; padding: 12px var(--hx-gap); border-bottom: 1px solid var(--hx-hair); background: var(--hx-bg); }
+  .parts { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px var(--hx-gap); border-bottom: 1px solid var(--hx-hair); background: var(--hx-bg); }
+  .stack { display: grid; gap: 14px; min-width: 0; align-content: start; } .stack > * { min-width: 0; }
+  .line { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; }
+  .state { display: grid; gap: 4px; justify-items: start; }
+  /* side by side: one column wears one core; the rows are shared, so the same part stands level in all four */
+  .compare { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .core { display: grid; grid-template-rows: subgrid; border-right: 1px solid var(--hx-hair); min-width: 0; }
+  .cell { padding: 18px var(--hx-pad) 22px; border-bottom: 1px solid var(--hx-hair); }
+  .core > header { position: sticky; top: 46px; z-index: 5; padding: 14px var(--hx-pad); background: var(--hx-panel-head); border-bottom: 1px solid var(--hx-frame); }
+  .mixer { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: var(--hx-gap); padding: var(--hx-gap); max-width: 1500px; margin: 0 auto; align-items: start; }
+  .controls { position: sticky; top: 66px; max-height: calc(100vh - 80px); overflow: auto; }
+  .axis { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: baseline; } .axis :is(input, .note) { grid-column: 1 / -1; }
+  #toasts { position: fixed; right: 16px; bottom: 16px; z-index: 60; display: grid; gap: 10px; }
+  .take { display: grid; grid-template-columns: 1fr 118px; gap: 4px 10px; align-items: center; }
+  .demo { columns: 2 380px; column-gap: var(--hx-gap); } .demo > * { break-inside: avoid; margin-bottom: var(--hx-gap); }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; } .swatches i { display: block; height: 26px; border: 1px solid var(--hx-hair); }
+  .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 12px 6px; justify-items: center; } .icons .hx-icon { width: 20px; height: 20px; }
+  .size { display: grid; grid-template-columns: 70px 44px 1fr; gap: 6px 8px; align-items: center; } .size i { height: 8px; background: var(--hx-dim); }
+  .ground { height: 150px; border: 1px solid var(--hx-hair); background: var(--hx-ground) 0 0 / var(--hx-ground-size), var(--hx-bg); }
+  .shape { height: 74px; display: grid; place-items: center; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .still { width: auto; }
   pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-  @media (max-width: 860px) { .page { grid-template-columns: minmax(0, 1fr); } .mixer { position: relative; top: 0; } .hx-bar { flex-wrap: wrap; } }
+  [hidden] { display: none !important; }
+  @media (max-width: 1100px) { .compare { grid-template-columns: repeat(4, 300px); overflow-x: auto; } .core > header { position: static; } }
+  @media (max-width: 860px) { .mixer { grid-template-columns: minmax(0, 1fr); } .controls { position: static; max-height: none; } .hx-bar { flex-wrap: wrap; } }
 </style>
 </head>
 <body class="hx">
 <header class="hx-bar">
   <span class="hx-bar__name">HEX</span>
   <div class="hx-tabs" role="tablist" aria-label="Nézet">
-    <button class="hx-tab" role="tab" aria-selected="true">Mező</button>
-    <button class="hx-tab" role="tab" aria-selected="false">Napló</button>
-    <button class="hx-tab" role="tab" aria-selected="false">Eszközök</button>
+    <button class="hx-tab" role="tab" data-view="cores">Négy mag</button>
+    <button class="hx-tab" role="tab" data-view="mix">Keverő</button>
   </div>
-  <div class="hx-bar__end">
-    <span class="hx-data hx-stamp" id="clock"></span>
-    <span class="hx-chip" data-state="live"><i class="hx-mark"></i>Él</span>
-  </div>
+  <div class="hx-bar__end"><span class="hx-data" id="facts" aria-live="polite"></span></div>
 </header>
-
-<main class="page">
-  <section class="hx-box hx-panel mixer" aria-label="Keverő">
-    <div class="hx-panel__head"><i class="hx-pip"></i><h2 class="hx-head">Keverő</h2></div>
-    <div class="hx-panel__body">
-      <div class="presets" id="presets"></div>
-      <div id="axes" style="display:grid;gap:10px"></div>
-      <div class="hx-well"><pre class="hx-data" id="record"></pre></div>
-      <p class="hx-data" id="facts" aria-live="polite"></p>
-    </div>
-    <i class="hx-lock"></i>
-  </section>
-
-  <div class="col">
-    <div><h1 class="hx-title">HexFields</h1><p class="hx-text" id="lead" style="margin-top:8px"></p></div>
-
-    <section class="hx-box hx-panel"><div class="hx-panel__head"><i class="hx-pip"></i><h2 class="hx-head">Gomb</h2></div>
-      <div class="hx-panel__body" id="buttons"></div><i class="hx-lock"></i></section>
-
-    <div class="two">
-      <section class="hx-box hx-panel"><div class="hx-panel__head"><i class="hx-pip"></i><h2 class="hx-head">Mező</h2></div>
-        <div class="hx-panel__body"><div class="fields" id="fields"></div></div><i class="hx-lock"></i></section>
-      <section class="hx-box hx-panel"><div class="hx-panel__head"><i class="hx-pip"></i><h2 class="hx-head">Kapcsoló</h2></div>
-        <div class="hx-panel__body"><div class="states" id="switches"></div></div><i class="hx-lock"></i></section>
-    </div>
-
-    <div class="two">
-      <section class="hx-box hx-panel"><div class="hx-panel__head"><i class="hx-pip"></i><h2 class="hx-head">Lista</h2><span class="hx-data">6 sor</span></div>
-        <div class="hx-panel__body"><div class="hx-list" role="listbox" aria-label="Lista" id="rows"></div></div><i class="hx-lock"></i></section>
-      <section class="hx-box hx-panel"><div class="hx-panel__head"><i class="hx-pip"></i><h2 class="hx-head">Állapot</h2></div>
-        <div class="hx-panel__body"><div class="states" id="chips"></div>
-          <div class="hx-well"><p class="hx-data" id="log"></p><div class="hx-flow" style="margin-top:10px"></div></div></div><i class="hx-lock"></i></section>
-    </div>
-
-    <div class="two">
-      <section class="hx-box hx-panel"><div class="hx-panel__head"><i class="hx-pip"></i><h2 class="hx-head">Panel</h2></div>
-        <div class="hx-panel__body"><p class="hx-text">Alap panel. A keret a keverékkel változik.</p>
-          <div class="hx-box hx-panel is-raised"><div class="hx-panel__body"><p class="hx-label">Kiemelt</p></div><i class="hx-lock"></i></div>
-          <div class="hx-box hx-panel is-locked"><div class="hx-panel__body"><p class="hx-label">Kijelölt</p></div><i class="hx-lock"></i></div></div><i class="hx-lock"></i></section>
-      <section class="hx-box hx-panel hx-dialog" style="width:auto"><div class="hx-panel__head"><i class="hx-pip"></i><h2 class="hx-head">Párbeszéd</h2></div>
-        <div class="hx-panel__body"><p class="hx-text">Törlöd a kijelölt mezőt? A naplóból visszahozható.</p>
-          <div class="hx-dialog__foot"><button class="hx-btn" data-kind="quiet">Mégse</button><button class="hx-btn" data-kind="stop">Törlés</button></div>
-          <button class="hx-btn" id="openDialog" style="justify-self:start">Megnyitás</button></div><i class="hx-lock"></i></section>
-    </div>
-
-    <section class="hx-box hx-panel"><div class="hx-panel__head"><i class="hx-pip"></i><h2 class="hx-head">Értesítés</h2></div>
-      <div class="hx-panel__body"><div id="toastSamples" style="display:grid;gap:10px"></div>
-        <button class="hx-btn" id="fireToast" style="justify-self:start">Küldés</button></div><i class="hx-lock"></i></section>
-
-    <section class="hx-box hx-panel"><div class="hx-panel__head"><i class="hx-pip"></i><h2 class="hx-head">Színek</h2></div>
-      <div class="hx-panel__body"><div class="swatches" id="swatches"></div></div><i class="hx-lock"></i></section>
+<section class="scales" id="scales" aria-label="Két skála"></section>
+<nav class="parts" id="parts" aria-label="Rész"></nav>
+<main>
+  <div class="compare" id="cores"></div>
+  <div class="mixer" id="mix" hidden>
+    <section class="hx-box hx-panel controls" aria-label="Keverő">
+      <div class="hx-panel__head"><i class="hx-pip"></i><h2 class="hx-head">Keverő</h2></div>
+      <div class="hx-panel__body">
+        <div class="line" id="presets"></div>
+        <div class="stack" id="axes"></div>
+        <h3 class="hx-label">Egy rész egy magból</h3>
+        <div class="take" id="takes"></div>
+        <div class="hx-well"><pre class="hx-data" id="record"></pre></div>
+      </div>
+      <i class="hx-lock"></i>
+    </section>
+    <div class="demo" id="demo"></div>
   </div>
 </main>
-
-<div class="hx-scrim" id="scrim" hidden>
-  <div class="hx-box hx-panel hx-dialog is-locked" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
-    <div class="hx-panel__head"><i class="hx-pip"></i><h2 class="hx-head" id="dlgTitle">Mező törlése</h2></div>
-    <div class="hx-panel__body"><p class="hx-text">A „Téli mérés” mező a naplóba kerül, onnan visszahozható.</p>
-      <div class="hx-dialog__foot"><button class="hx-btn" data-close>Mégse</button><button class="hx-btn" data-kind="stop" data-close>Törlés</button></div></div>
-    <i class="hx-lock"></i>
-  </div>
-</div>
 <div id="toasts" role="status"></div>
-
-<script src="axes.js"></script>
+<script src="cores.js"></script>
 <script src="hex-mix.js"></script>
+<script src="hex-specks.js"></script>
 <script src="specimen.js"></script>
 </body>
 </html>

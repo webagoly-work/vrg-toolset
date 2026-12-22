@@ -1,0 +1,6 @@
+/* tech: a cut from top to bottom, over before it is noticed; work moves in steps, like a counter. */
+@keyframes hx-tech-enter { from { mask: linear-gradient(#000 0 0) top / 100% 0% no-repeat; } to { mask: linear-gradient(#000 0 0) top / 100% 100% no-repeat; } }
+@keyframes hx-tech-lock { from { mask: linear-gradient(#000 0 0) top / 100% 0% no-repeat; } to { mask: linear-gradient(#000 0 0) top / 100% 100% no-repeat; } }
+@keyframes hx-tech-work { to { background-position-x: 6px; } }
+@keyframes hx-tech-pulse { 50% { opacity: .5; } }
+@keyframes hx-tech-sweep { from { translate: -100% 0; } to { translate: 100% 0; } }

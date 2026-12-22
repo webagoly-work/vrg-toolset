@@ -1,0 +1,4 @@
+<!-- Core "tech": the empty state, a drawing sheet with only its dimensions. Drawn new for Hex, 2026-12-22 (HexCores); no outside source. Part of Hex, no separate licence. tools/build.js reads each <symbol>; black is a mask, the page gives the colour. -->
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#000" stroke-width="1.2">
+  <symbol id="empty" viewBox="0 0 160 120"><path d="M44.5 34.5h71v50h-71z" stroke-width="1.6"/><path d="M80 24v71M34 59.5h92" stroke-dasharray="12 3 2 3" stroke-opacity=".7"/><path d="M44.5 30V14M115.5 30V14M44.5 18.5h71M49 16l-4.5 2.5L49 21M111 16l4.5 2.5-4.5 2.5"/><path d="M40 34.5H24M40 84.5H24M28.5 34.5v50M26 39l2.5-4.5L31 39M26 80l2.5 4.5L31 80"/><path d="M104 104.5h42v10h-42zM124 104.5v10"/></symbol>
+</svg>
