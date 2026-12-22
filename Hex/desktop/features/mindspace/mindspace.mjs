@@ -6,7 +6,7 @@ import { $, el } from './dom.mjs';
 import { T } from './text.mjs';
 import { readTags, layersOf, outward } from './tags.mjs';
 import { createModel, focusOf, dayNo, localDay, grainsIn } from './model.mjs';
-import { createAxis, layered } from './axes.mjs';
+import { APART, createAxis, layered } from './axes.mjs';
 import { layOut, inOrder, clampCam, flowsOf, hit, nextCell, follow, powers } from './layout.mjs';
 import { createPainter, dateText } from './draw.mjs';
 import { MANY, drawLeft, drawRight, cellTitle, cellFacts, layerName, dayOf, grains } from './panels.mjs';
@@ -18,7 +18,7 @@ const call = (action, args = null) => hex.connector('hex-stack', action, args);
 const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const s = {                                                         // everything the panels and the painter look at
   model: null, got: '', before: null, tags: [], layers: [], rings: [], on: new Set(), shapes: new Map(), view: null, items: [], ax: null, ay: null, lay: null, area: null, timed: false,
-  focus: null, focusKind: '', found: [], finding: false, chosen: -1, cell: null, active: null, hover: null, info: null, lines: [], flows: null, fields: {}, more: new Map(), phone: false, stamp: 0, tried: 0, unread: '', folder: '', usual: true,
+  focus: null, focusKind: '', found: [], finding: false, chosen: -1, cell: null, active: null, hover: null, info: null, lines: [], flows: null, fields: {}, more: new Map(), phone: false, stamp: 0, tried: 0, unread: '', unsaved: '', folder: '', usual: true,
 };
 let deskCam = { k: 1, x: 0, y: 0 }, tagFile = null, saveTimer = 0, maySave = true, frame = 0, noteTimer = 0, size = [0, 0], took = { ms: 0, place: 0, drawn: 0 };
 
@@ -30,8 +30,17 @@ function save() { clearTimeout(saveTimer); saveTimer = setTimeout(write, 400); }
 async function write() {
   clearTimeout(saveTimer); saveTimer = 0;
   if (!maySave || !s.view) return;
-  try { await hex.write('view', phone ? { ...s.view, cam: deskCam } : s.view); } catch (e) { if (e.code === 'newer') maySave = false; note(e.code === 'newer' ? T.errors.newer : T.notSaved); }
+  try { await hex.write('view', phone ? { ...s.view, cam: deskCam } : s.view); } catch (e) { return stay(Object.hasOwn(T.unsaved, e.code) ? e.code : 'other'); }
+  stay('');
 }
+// The setup is not being saved: one line in the top row says so for as long as it is true. why: '' = it is saved. A file that a newer HEX or
+// another program wrote is not written over, so nothing is tried until it is out of the way (look()).
+function stay(why) {
+  if (why === 'newer' || why === 'foreign') maySave = false;
+  if (why === s.unsaved) return;
+  s.unsaved = why; if (why) say(T.unsaved[why]); topNow();
+}
+async function mayAgain() { try { await hex.read('view'); } catch (e) { if (Object.hasOwn(T.unsaved, e.code)) return; } maySave = true; stay(''); }
 hex.onDocument('view', ({ data }) => { if (saveTimer || !s.view) return; const cam = s.view.cam; s.view = readView(data, tagFile); deskCam = s.view.cam; s.view.cam = cam; s.focusKind = s.view.focus ? s.view.focus.kind : ''; if (s.model && s.got !== s.view.tag) load(); else refocus(); });
 hex.onFlush(() => (saveTimer ? write() : undefined));
 // at the start the values are already on the page; onLook only tells of a change
@@ -88,16 +97,31 @@ function draw() {
 function moveCam(cam) {
   s.view.cam = cam; place(); lines(); hideTip(); ask(); save();
 }
+// The buttons and the keys zoom on what is chosen: the item, its group, or the place of the arrow keys; it stays in sight, also when the zoom
+// cuts its group into smaller ones. With nothing chosen, on the middle.
+function closer(by) {
+  const at = placeOf(s.chosen, s.cell || s.active), a = s.area;
+  if (!at) return zoomAt(by);
+  zoomAt(by, at.pinned[0] ? a.x + a.w / 2 : at.x, at.pinned[1] ? a.y + a.h / 2 : at.y);
+  show(placeOf(s.chosen, s.cell || s.active));
+}
 function zoomAt(by, x = s.area.x + s.area.w / 2, y = s.area.y + s.area.h / 2) {
   const c = s.view.cam, k = Math.max(1, Math.min(60, c.k * by)), [px, py] = powers(s.ax.kind, s.ay.kind), { X, Y } = s.lay;
   moveCam({ k, x: X.back(x) - (x - X.from) / (X.size * k ** px), y: Y.back(y) - (y - Y.from) / (Y.size * k ** py) });
 }
 function panBy(dx, dy) { const c = s.view.cam; moveCam({ k: c.k, x: c.x - dx / s.lay.X.full, y: c.y - dy / s.lay.Y.full }); }
 const whole = () => moveCam({ k: 1, x: 0, y: 0 });
-// brings something into the middle when it is out of sight
-function show(x, y) {
-  const a = s.area, inside = x > a.x && x < a.x + a.w && y > a.y && y < a.y + a.h;
-  if (!inside) panBy(a.x + a.w / 2 - x, a.y + a.h / 2 - y);
+// Where something is: an item, or the place of a cell. pinned: it lies in the strip of what has no place on that axis, which never scrolls.
+function placeOf(i, key) {
+  const { px, py, cells } = s.lay, c = i >= 0 ? [...cells.values()].find(x => x.items.includes(i) || x.signals.includes(i)) : cells.get(key);
+  return c ? { x: i >= 0 ? px[i] : c.cx, y: i >= 0 ? py[i] : c.cy, pinned: [c.a === APART, c.b === APART] } : null;
+}
+// brings it into the middle when it is out of sight; what is scrolled under a strip is out of sight too
+function show(p) {
+  if (!p) return;
+  const a = s.area, { X, Y } = s.lay, [px, py] = p.pinned;
+  if ((px || (p.x > X.from && p.x < a.x + a.w)) && (py || (p.y > Y.from && p.y < a.y + a.h))) return;
+  panBy(px ? 0 : (X.from + a.x + a.w) / 2 - p.x, py ? 0 : (Y.from + a.y + a.h) / 2 - p.y);
 }
 
 // ---- the focus: found first, then the picture is laid out around it
@@ -149,7 +173,7 @@ const act = {
   more(list) { const n = s.more.get(list) || MANY; s.more.set(list, n + MANY); details(); const b = $('#right').querySelectorAll(`[data-list="${list}"] button[data-item]`)[n]; if (b) b.focus(); },
   choose(i, cell = s.cell) {
     s.chosen = i; s.cell = cell; lines(); details(); ask();
-    if (i >= 0) { show(s.lay.px[i], s.lay.py[i]); inform(i); }
+    if (i >= 0) { show(placeOf(i)); inform(i); }
   },
   zoomTo(c) { const { X, Y } = s.lay, [px, py] = powers(s.ax.kind, s.ay.kind), by = Math.min((s.area.w * .6 / c.w) ** (1 / px), (s.area.h * .95 / c.h) ** (1 / py)), x = c.cx, y = c.cy; const k = Math.max(s.view.cam.k * 1.6, Math.min(60, s.view.cam.k * by)); const u = X.back(x), v = Y.back(y); moveCam({ k, x: u - .5 / k ** px, y: v - .5 / k ** py }); details(); if (document.activeElement === document.body) canvas.focus(); },
   setting(on) { document.body.classList.toggle('setting', on); },
@@ -214,9 +238,9 @@ canvas.addEventListener('keydown', e => {
   if (!s.lay || e.ctrlKey || e.altKey || e.metaKey) return;
   const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (way && e.shiftKey) panBy(-way[0] * 120, -way[1] * 80);
-  else if (way) { const c = nextCell(s.lay, s.active, ...way); if (c) { s.active = c.key; show(c.cx, c.cy); say([cellTitle(s, c), ...cellFacts(s, c)].join(', ')); ask(); } }
+  else if (way) { const c = nextCell(s.lay, s.active, ...way); if (c) { s.active = c.key; show(placeOf(-1, c.key)); say([cellTitle(s, c), ...cellFacts(s, c)].join(', ')); ask(); } }
   else if (e.key === 'Enter' && s.active) { act.choose(-1, s.active); const b = $('#right .rows button'); if (b) b.focus(); }
-  else if (e.key === '+' || e.key === '=') zoomAt(1.5); else if (e.key === '-') zoomAt(1 / 1.5); else if (e.key === '0') whole();
+  else if (e.key === '+' || e.key === '=') closer(1.5); else if (e.key === '-') closer(1 / 1.5); else if (e.key === '0') whole();
   else if (e.key === 'Escape') { if (s.chosen >= 0 || s.cell) act.choose(-1, s.chosen >= 0 ? s.cell : null); }   // it closes what is open and no more: the focus is set up by hand, its own button clears it
   else return;
   e.preventDefault();
@@ -227,7 +251,7 @@ $('#right').addEventListener('keydown', e => {
   if (step && i >= 0 && all[i + step]) { all[i + step].focus(); e.preventDefault(); }
 });
 canvas.setAttribute('aria-label', T.picture);
-$('#zoom').append(...[['−', T.further, () => zoomAt(1 / 1.6)], ['+', T.closer, () => zoomAt(1.6)], [T.whole, T.whole, whole]].map(([text, title, f], i) => el('button', { type: 'button', title, 'aria-label': title, 'data-zoom': ['out', 'in', 'whole'][i], onclick: () => { if (s.lay) f(); } }, text)));
+$('#zoom').append(...[['−', T.further, () => closer(1 / 1.6)], ['+', T.closer, () => closer(1.6)], [T.whole, T.whole, whole]].map(([text, title, f], i) => el('button', { type: 'button', title, 'aria-label': title, 'data-zoom': ['out', 'in', 'whole'][i], onclick: () => { if (s.lay) f(); } }, text)));
 
 // ---- the frame: top line, dividers, sizes
 const zoomer = $('#zoom');
@@ -235,7 +259,8 @@ function top(built = '', days = 0) {
   const old = grainsIn(days) > 0, { unread } = s;
   const day = built ? T.built(...built) : '';
   $('#top').replaceChildren(...[
-    s.model ? el('p', { class: old || unread ? 'old' : '' }, day || T.noBuilt, grains(days), old ? ' ' + T.old : '', unread ? ' ' + unread : '') : null, el('span', { class: 'gap' }),
+    s.model ? el('p', { class: old || unread ? 'old' : '' }, day || T.noBuilt, grains(days), old ? ' ' + T.old : '', unread ? ' ' + unread : '') : el('p', { class: 'title' }, 'MindSpace'),
+    s.unsaved ? el('p', { class: 'old unsaved', title: T.setup[s.unsaved] || '' }, T.unsaved[s.unsaved]) : null, el('span', { class: 'gap' }),
     s.model && !narrow.matches ? zoomer : null,
     narrow.matches && s.model ? el('button', { type: 'button', 'data-act': 'setting', onclick: () => act.setting(!document.body.classList.contains('setting')) }, T.controls) : null,
     s.folder && !narrow.matches ? el('button', { type: 'button', class: 'quiet', 'data-act': 'change', title: s.folder, onclick: () => setup('') }, T.change) : null,
@@ -248,9 +273,10 @@ function topNow() {
   const day = localDay(s.model.builtAt), ago = localDay(Date.now()) - day;
   top([dateText(day), T.ago(ago)], ago);
 }
+const LEAST = 440;                                                  // px the side panels leave to the picture, where the window has them
 function arrange() {
   if (!s.view) return;
-  const w = document.body.clientWidth, on = s.view.dividers, gapW = on ? 7 : 1, most = Math.max(160, (w - 2 * gapW - 260) / 2);
+  const w = document.body.clientWidth, on = s.view.dividers, gapW = on ? 7 : 1, most = Math.max(200, (w - 2 * gapW - LEAST) / 2);
   const left = Math.min(most, Math.max(180, s.view.left)), right = Math.min(most, Math.max(200, s.view.right));
   document.body.classList.toggle('locked', !on);
   $('#left').style.width = narrow.matches ? '' : left + 'px'; $('#right').style.width = narrow.matches ? '' : right + 'px';
@@ -335,6 +361,7 @@ async function read(again) {
 // a newer build is noticed while the page is looked at; only the file's time is read for that
 async function look() {
   if (document.hidden || !s.view || loading) return;
+  if (!maySave) await mayAgain();
   try {
     const st = await call('status');
     if (!s.model) { if (st.found && st.stamp !== s.tried) await load(true); }   // there was nothing to show; the file is new or another by now
@@ -349,7 +376,7 @@ const found = readTags(await (await fetch('tags.json')).json().catch(() => null)
 if (!found.ok) { console.error('tags.json: ' + found.why); setup('bad-tags'); } else {
   tagFile = found; s.tags = found.tags; s.phone = narrow.matches;
   let saved = null;
-  try { saved = await hex.read('view'); } catch (e) { if (e.code === 'newer') { maySave = false; note(T.errors.newer); } else if (Object.hasOwn(T.setup, e.code)) note(T.setup[e.code], 20_000); }
+  try { saved = await hex.read('view'); } catch (e) { if (Object.hasOwn(T.unsaved, e.code)) stay(e.code); if (Object.hasOwn(T.setup, e.code)) note(T.setup[e.code], 20_000); }
   s.view = readView(saved && saved.data, tagFile);
   if (phone) { deskCam = s.view.cam; s.view.cam = { k: 1, x: 0, y: 0 }; }
   s.focusKind = s.view.focus ? s.view.focus.kind : '';

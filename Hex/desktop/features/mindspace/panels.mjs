@@ -162,7 +162,7 @@ export function drawRight(box, s, a) {
     el('div', { class: 'acts' }, button(T.zoomIn, () => a.zoomTo(c), { 'data-act': 'zoom-cell' })),
     ...rowsOf(s, a, 'cell', all, i => row(s, i, () => a.choose(i)))].filter(Boolean);
   else {
-    const rows = s.layers.filter(l => s.on.has(l.code)).map(l => { const n = s.items.filter(x => x.layer === l.code), via = n.filter(x => x.via).length, none = n.filter(x => x.day === null).length; return el('tr', {}, el('td', {}, layerName(model, l.code)), [n.length, n.length - via - none, via, none].map(v => el('td', {}, String(v)))); });
+    const rows = s.layers.filter(l => s.on.has(l.code)).map(l => { const n = s.items.filter(x => x.layer === l.code), via = n.filter(x => x.via).length, none = n.filter(x => x.day === null).length; return el('tr', {}, el('td', {}, layerName(model, l.code)), [n.length, n.length - via - none, via, none].map((v, i) => el('td', { 'data-name': Object.values(T.sumRow)[i] }, String(v)))); });
     kids = [el('section', {}, el('h3', {}, T.details), el('p', { class: 'hint' }, T.nothing)),
       el('section', {}, el('h3', {}, T.sums), el('table', {}, el('tr', {}, el('th', {}, ''), Object.values(T.sumRow).map(t => el('th', { scope: 'col' }, t))), rows))];
   }

@@ -245,7 +245,7 @@ export function mindspaceFaults(o) {
     },
     // the table of what is shown was cut in a narrow panel
     async P2(ok) {
-      await open(small(), { left: 240, right: 200 }); await drawn(); await wait(200); const w = await within(`(() => { const n = document.querySelector('#right'); return [n.scrollWidth, n.clientWidth, n.innerText]; })()`); await shot('fault-P2-narrow'); ok('the table fits a panel of 200 px, each number with its name', w[0] <= w[1] && /Kölcsönvett/.test(w[2]) && /Kérések/.test(w[2]), w);
+      await open(small(), { left: 240, right: 200 }); await drawn(); await wait(200); const w = await within(`(() => { const n = document.querySelector('#right'); return [n.scrollWidth, n.clientWidth, n.innerText + [...n.querySelectorAll('td')].map(x => getComputedStyle(x, '::before').content).join()]; })()`); await shot('fault-P2-narrow'); ok('the table fits a panel of 200 px, each number with its name', w[0] <= w[1] && /Kölcsönvett/.test(w[2]) && /Kérések/.test(w[2]), w);
       await open(small(), { left: 240, right: 400 }); await drawn(); ok('in a wide one it is a table', await within(`getComputedStyle(document.querySelector('#right tr')).display`) === 'table-row');
     },
     // without data the top line was empty
