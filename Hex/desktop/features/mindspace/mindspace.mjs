@@ -197,7 +197,7 @@ canvas.addEventListener('keydown', e => {
   else if (way) { const c = nextCell(s.lay, s.active, ...way); if (c) { s.active = c.key; show(c.cx, c.cy); say([cellTitle(s, c), ...cellFacts(s, c)].join(', ')); ask(); } }
   else if (e.key === 'Enter' && s.active) { act.choose(-1, s.active); const b = $('#right .rows button'); if (b) b.focus(); }
   else if (e.key === '+' || e.key === '=') zoomAt(1.5); else if (e.key === '-') zoomAt(1 / 1.5); else if (e.key === '0') whole();
-  else if (e.key === 'Escape') { if (s.chosen >= 0 || s.cell) act.choose(-1, s.chosen >= 0 ? s.cell : null); else if (s.view.focus) act.focus(null); }
+  else if (e.key === 'Escape') { if (s.chosen >= 0 || s.cell) act.choose(-1, s.chosen >= 0 ? s.cell : null); }   // it closes what is open and no more: the focus is set up by hand, its own button clears it
   else return;
   e.preventDefault();
 });
