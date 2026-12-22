@@ -84,6 +84,21 @@ export function mindspaceFaults(o) {
       await set('#focus-day', '2026-11-20'); ok('a day picked from the calendar is taken at once', await day() === '2026-11-20', await day());
       await within(`(() => { const n = document.querySelector('#focus-day'); n.focus(); n.value = ''; n.blur(); })()`); await wait(150); ok('an emptied field takes the focus away', await day() === null, await day());
     },
+    // after a zoom the details showed another group than the one chosen: the cells were counted anew, the chosen one kept its number
+    async F4(ok) {
+      const title = () => text('#right h2'), biggest = () => within(`mindspace.cells().filter(c => c.mode === 'group').sort((a, b) => b.n - a.n)[0]`);
+      await open(); await drawn(); let cell = await biggest(); await press(...await onPicture([cell.x, cell.y])); const chosen = await title();
+      ok('a group is chosen', / elem/.test(await text('#right')) && chosen.length > 10, chosen);
+      for (const step of [1, 2, 3]) { if (await has('[data-act="zoom-cell"]')) await clickIn('[data-act="zoom-cell"]'); const now = await title(); ok(`"Ráközelítés", ${step}: the details show the same group, or none`, now === chosen || now === '', [chosen, now]); }
+      await within('mindspace.whole()'); cell = await biggest(); await press(...await onPicture([cell.x, cell.y])); const second = await title();
+      const at = await onPicture([cell.x, cell.y]); for (let i = 0; i < 4; i++) { await h.mouse([['mouseWheel', ...at, { deltaX: 0, deltaY: -300 }]]); }
+      ok('the same with the wheel', [second, ''].includes(await title()), [second, await title()]);
+      // the cursor of the arrow keys stays where it was in time
+      await open(); await drawn(); await h.picKey('ArrowRight'); for (let i = 0; i < 3; i++) await h.picKey('ArrowRight');
+      const before = (await text('#say')).split(', '); await h.picKey('+'); await h.picKey('+'); await h.picKey('Enter'); const after = (await title()).split(', ');
+      const ends = t => t.split(' – ')[0].match(/\d+/g).map(Number), month = t => t.split(' ')[1], order = ['szept.', 'okt.', 'nov.', 'dec.'], no = t => order.indexOf(month(t)) * 31 + ends(t)[1];
+      ok('the cursor stays in its row and within four weeks of where it was', after[0] === before[0] && no(after[1]) >= no(before[1]) && no(after[1]) <= no(before[1]) + 31, [before, after]);
+    },
   };
 
   return {
