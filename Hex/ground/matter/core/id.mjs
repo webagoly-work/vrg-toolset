@@ -1,6 +1,7 @@
 import { fail, show } from './error.mjs';
 import { isBytes } from './bytes.mjs';
 import { sha256 } from './sha256.mjs';
+import { nfc } from './unicode.mjs';
 import * as value from './value.mjs';
 
 // 19 characters of 5 random bits (95 bits) and a check character, in five groups of four.
@@ -25,17 +26,18 @@ export function make(host) {
   return fromBits(b) || fail('host.random', 'the random bytes are empty');
 }
 
-// The same old name from the same source always gets the same new ID, on every device. For moving old records over.
+// The same old name from the same source always gets the same new ID, on every device, also when one of them writes é as two characters
+// (a file name from a Mac). For moving old records over.
 export const derive = (source, name) => {
   if (typeof source !== 'string' || typeof name !== 'string' || !source || !name) fail('argument', 'expected a source and a name, both text');
-  return fromBits(sha256(value.encode(['hex/derived-id', source, name])));
+  return fromBits(sha256(value.encode(['hex/derived-id', nfc(source), nfc(name)]))) || fail('id.nil', 'the name leads to an ID of zeros');   // 1 in 2^95
 };
 
 // Reads what a person typed: any case, white space and hyphens anywhere, I and L for 1, O for 0. Only a to z become capitals, so that
 // letters such as ı and ſ, which some languages turn into I and S, are refused everywhere.
 export function read(text) {
   if (typeof text !== 'string') fail('argument', 'expected ID text');
-  const raw = text.replace(/[ \t\r\n\u00a0\u202f-]/g, '').replace(/[a-z]/g, c => c.toUpperCase()).replace(/[IL]/g, '1').replace(/O/g, '0');
+  const raw = text.replace(/[ \t\r\n\u00a0\u202f\u2010\u2011-]/g, '').replace(/[a-z]/g, c => c.toUpperCase()).replace(/[IL]/g, '1').replace(/O/g, '0');
   const wrong = [...raw].find(c => !ALPHABET.includes(c));
   if (wrong) fail('id.character', `${show(wrong)} cannot be in an ID`);
   if (raw.length !== LENGTH) fail('id.length', `${raw.length} characters instead of ${LENGTH}`);

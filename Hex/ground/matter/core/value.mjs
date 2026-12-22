@@ -72,7 +72,7 @@ export function decode(bytes) {
     const at = p, b = take(1)[0], major = b >> 5, info = b & 31;
     if (major === 7) return info === 20 || info === 21 || info === 22 ? { major, n: info, at } : info > 27 && info < 31 ? fail('value.unsupported', `reserved byte at ${at}`, at) : fail('value.unsupported', `unsupported simple value or float at byte ${at}`, at);
     if (info < 24) return { major, n: info, at };
-    if (info === 31) canon(at);
+    if (info === 31) return major >= 2 && major <= 5 ? canon(at) : fail('value.unsupported', `reserved byte at ${at}`, at);
     if (info > 27) fail('value.unsupported', `reserved length at byte ${at}`, at);
     const k = 1 << info - 24; take(k);
     const n = k === 1 ? bytes[p - 1] : k === 2 ? view.getUint16(p - 2) : k === 4 ? view.getUint32(p - 4) : view.getBigUint64(p - 8);

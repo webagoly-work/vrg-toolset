@@ -15,7 +15,7 @@ export const linux = {
   levels(text, utf8) {
     const one = [], two = [], three = [], four = [];
     let skipped = 1;
-    for (const u of split(text, { strokes: true })) {
+    for (const u of split(text, { strokes: true, umlaut: 'only' })) {
       if (!u.letter && LAST.includes(u.ch)) { four.push(...count(skipped), 2 + LAST.indexOf(u.ch)); skipped = 1; continue; }
       if (u.twin) { one.push(PLACE.get(u.letter)); two.push(DOUBLED); three.push(caseOf(u.twin)); }
       if (u.letter) one.push(PLACE.get(u.letter));

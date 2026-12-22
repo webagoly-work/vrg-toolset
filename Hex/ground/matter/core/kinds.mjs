@@ -1,5 +1,7 @@
 // What layer 1 knows about each kind: how to read it leniently (what a person wrote → canonical text).
-// A kind that is not here comes from a newer version: it is carried unchanged.
+// READ is closed: version 1's kinds and no others. A kind that is not here is carried unchanged, for ever. A later version that learns a new
+// kind puts its name in LATER and its functions in a module of their own; typed() still passes its texts as they are, right or wrong,
+// because version 1 may have stored them. SPEC §7.1.
 import { fail } from './error.mjs';
 import { encode as utf8 } from './text.mjs';
 import { Typed, checkKind } from './typed.mjs';
@@ -9,7 +11,8 @@ import * as id from './id.mjs';
 import * as fingerprint from './fingerprint.mjs';
 
 const READ = { date: time.date, instant: time.instant, local: time.local, zoned: time.zoned, when: time.when, quantity: unit.write, id: id.read, fingerprint: fingerprint.read };
-export const names = () => Object.keys(READ);
+const LATER = [];
+export const names = () => [...Object.keys(READ), ...LATER];
 const known = k => Object.prototype.hasOwnProperty.call(READ, k);
 
 export function typed(kind, text) {

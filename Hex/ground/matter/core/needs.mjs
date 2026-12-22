@@ -7,7 +7,7 @@ export const NEEDS = {
   zoneOffset: { must: true, says: 'zoneOffset(zone, seconds) → how many seconds that IANA time zone is ahead of UTC at that moment; an error for an unknown name', usedBy: 'time.resolve, time.zonedAt, time.stillRight' },
   sha256: { must: false, says: 'sha256(bytes) → 32 bytes; only for speed', usedBy: 'fingerprint' },
 };
-// From the language itself: whole numbers of any size, and Unicode normalisation (NFC and NFD) for comparing text.
+// From the language itself: whole numbers of any size. Not Unicode's NFC and NFD: those are in unicode.mjs, so that no host can change them.
 
 export function check(host) {
   const missing = Object.keys(NEEDS).filter(k => (NEEDS[k].must || (host && host[k] !== undefined)) && typeof (host && host[k]) !== 'function');

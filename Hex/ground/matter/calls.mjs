@@ -52,6 +52,7 @@ export const calls = host => ({
   'id.derive': ['source name', M.id.derive],
   'value.encode': ['value', p => toHex(M.value.encode(P(p)))],
   'value.decode': ['hex', h => W(M.value.decode(fromHex(h)))],
+  'plain.readForeign': ['text', t => W(M.plain.readForeign(t))],
   'plain.read': ['value', p => W(P(p))],
   'fingerprint.ofBytes': ['hex', h => M.fingerprint.ofBytes(fromHex(h))],
   'fingerprint.ofValue': ['value', p => M.fingerprint.ofValue(P(p))],

@@ -1,19 +1,24 @@
 // Taking a text apart into Hungarian letters, for the orders. SPEC §3.3.
+import { classOf, nfd } from './unicode.mjs';
+
 const LETTERS = 'a b c cs d dz dzs e f g gy h i j k l ly m n ny o ö p q r s sz t ty u ü v w x y z zs'.split(' ');
 export const PLACE = new Map(LETTERS.map((l, i) => [l, 0x40 + i]));                        // 0x40 to 0x64
 const DIAERESIS = 0x308, DOUBLE_ACUTE = 0x30b;
 const STROKED = { ł: ['l', 0x335], Ł: ['L', 0x335], đ: ['d', 0x335], Đ: ['D', 0x335], ø: ['o', 0x338], Ø: ['O', 0x338] };
 const isMark = c => c >= 0x300 && c <= 0x36f;
+const sameClass = (a, b) => classOf(a) === classOf(b);
 export const isDigit = c => c >= 48 && c <= 57;
 
 // → a list of { letter, ch, c, marks, long, caps, twin }.
 //   letter: 'cs', 'ö', 'a', or '' for a sign that is no letter; ch, c: the sign itself; marks: the marks that remain after ö and ü are
 //   recognised; long: ő or ű; caps: is it a capital, for each sign of the letter; twin: in a doubled letter, [is the first half a capital].
+// umlaut: when o or u with ¨ or ˝ is the letter ö or ü: 'any' the first of these two marks decides, 'only' it is the one mark,
+// 'free' no mark of the same class stands before it (as ICU has it).
 // strokes: ł, đ and ø are l, d and o with a mark. titled: a letter of several signs is one only as cs, Cs or CS, not as cS.
 // icu: titled, a doubled one too (ccs, Ccs or CCS), and the last sign may have marks: dzš is dzs with a mark.
-export function split(text, { strokes = false, titled = false, icu = false } = {}) {
+export function split(text, { strokes = false, titled = false, icu = false, umlaut = 'any' } = {}) {
   const signs = [], out = [];
-  for (let ch of text.normalize('NFD')) {
+  for (let ch of nfd(text)) {
     let c = ch.codePointAt(0); const marks = [];
     if (isMark(c) && signs.length) { signs[signs.length - 1].marks.push(c); continue; }
     if (strokes && STROKED[ch]) { marks.push(STROKED[ch][1]); ch = STROKED[ch][0]; c = ch.charCodeAt(0); }
@@ -41,7 +46,7 @@ export function split(text, { strokes = false, titled = false, icu = false } = {
     let letter = s.c < 128 && PLACE.has(s.low) ? s.low : '', marks = s.marks, long = false;
     if (letter === 'o' || letter === 'u') {
       const k = marks.findIndex(c => c === DIAERESIS || c === DOUBLE_ACUTE);
-      if (k >= 0) { letter = letter === 'o' ? 'ö' : 'ü'; long = marks[k] === DOUBLE_ACUTE; marks = marks.filter((_, j) => j !== k); }
+      if (k >= 0 && (umlaut === 'any' || (umlaut === 'only' ? marks.length === 1 : !marks.slice(0, k).some(c => sameClass(c, marks[k]))))) { letter = letter === 'o' ? 'ö' : 'ü'; long = marks[k] === DOUBLE_ACUTE; marks = marks.filter((_, j) => j !== k); }
     }
     out.push({ letter, ch: s.ch, c: s.c, marks, long, caps: [s.upper], twin: null });
     i++;
