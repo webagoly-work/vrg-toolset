@@ -2,7 +2,7 @@
 //   it is used and closed, then opened again to check what was saved      the phone view      the session view, used and opened again
 //   MindSpace on a small invented graph, used and opened again      MindSpace at full size: speed and pictures
 //   MindSpace's categories and every layer at once, used and opened again
-//   the faults once found in MindSpace, each done again, in two halves (--fault F1,F4: only those)
+//   the faults once found in MindSpace, each done again, in four parts (--fault F1,F4: only those)
 //   node Hex/desktop/tools/selftest.mjs [shell | phone | sessions | mindspace | mindspace-views | mindspace-full | mindspace-faults] [--shots <folder>] [--stack <folder>]   exit code 0 = everything passed
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -20,7 +20,7 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
 // --stack: mindspace-full on a real Hex Stack (%APPDATA%\HexFields\stack). Its pictures then show private content: keep that folder out of git.
 const own = process.argv.indexOf('--stack'), stack = own > 0 ? path.resolve(process.argv[own + 1]) : '';
 
-const one = process.argv.indexOf('--fault'), faults = one > 0 ? [process.argv[one + 1]] : ['F1,F2,F3,F4', 'F5,F6,F7,L1,L2,L3,C1'];
+const one = process.argv.indexOf('--fault'), faults = one > 0 ? [process.argv[one + 1]] : ['F1,F2,F3,F4', 'F5,F6,F7,F8,C2', 'L1,L2,L3,C1,C4,C5', 'C6,C7,UNDO,P1,P2,P3'];
 
 // never the real Claude Code and never its real records: a stand-in and an empty folder, for every run
 const claude = home => ({ HEX_CLAUDE: path.join(APP, 'test', 'fake-claude.mjs'), HEX_CLAUDE_NODE: process.execPath, CLAUDE_CONFIG_DIR: path.join(home, 'claude') });

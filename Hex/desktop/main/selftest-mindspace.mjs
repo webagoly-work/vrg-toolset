@@ -32,6 +32,7 @@ export function hands({ js, wc, key, storage, cdp }) {
   const set = (s, value) => within(`(() => { const n = document.querySelector(${q(s)}); n.value = ${q(value)}; n.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   const onPicture = async p => { const r = await within(`(() => { const r = document.querySelector('#picture').getBoundingClientRect(); return [r.x, r.y]; })()`); return [r[0] + p[0], r[1] + p[1]]; };
   const picKey = k => within(`(() => { const c = document.querySelector('#picture'); c.focus(); c.dispatchEvent(new KeyboardEvent('keydown', { key: ${q(k)}, bubbles: true, cancelable: true })); })()`);
+  const ctrlZ = s => within(`(() => { const n = document.querySelector(${q(s)}); n.focus(); n.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true })); })()`);
   const ready = () => until('the page', () => within(`document.documentElement?.hasAttribute('data-mindspace-ready') === true`));
   const saved = () => JSON.parse(fs.readFileSync(path.join(storage.home, 'data/features/mindspace/view.json'), 'utf8')).data;
   const switchOn = async () => {
@@ -44,7 +45,7 @@ export function hands({ js, wc, key, storage, cdp }) {
   const useFolder = async folder => { await until('the question for the folder', () => has('#folder')); await settled(); await within(`document.querySelector('#folder').value = ${q(folder)}`); await clickIn('[data-act="use"]'); };
   const drawn = () => until('the picture', async () => !await within(`document.querySelector('#cols').hidden`) && (await state()).cells > 0);
 
-  return { until, frame, phone, within, inPhone, q, text, has, state, mouse, type, press, dragged, middle, clickIn, set, onPicture, picKey, ready, saved, switchOn, settled, useFolder, drawn };
+  return { until, frame, phone, within, inPhone, q, text, has, state, mouse, type, press, dragged, middle, clickIn, set, onPicture, picKey, ctrlZ, ready, saved, switchOn, settled, useFolder, drawn };
 }
 
 export function mindspacePhases(o) {

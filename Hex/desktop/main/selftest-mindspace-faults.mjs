@@ -1,5 +1,6 @@
 // selftest-mindspace-faults.mjs: the faults the fresh review found in MindSpace (docs/hex/reviews/mindspace.md on dn/pebble), each done again
-// in the real window as a person would meet it. The names are the review's: F1 … F7, L1 … L3, C1.
+// in the real window as a person would meet it. The names are the review's: F1 … F8, L1 … L3, C1 … C8, P1 … P3;
+// UNDO is the part of L1 that was still open.
 //   node Hex/desktop/tools/selftest.mjs mindspace-faults [--fault F1,F4]
 // Each starts from a page loaded anew, with a graph and a saved setup of its own, so one that fails does not hide the next.
 import fs from 'node:fs';
@@ -181,6 +182,77 @@ export function mindspaceFaults(o) {
       await clickIn('[data-act="only"]'); ok('with something to show the words go', await drawnNow() && await middle() === '');
     },
   };
+
+  // ---- the second half of the review: C2 to C8, L1's missing undo, and the polish
+  Object.assign(FAULTS, {
+    // the folder in quotes, the path of the file, and nothing at all
+    async C2(ok) {
+      const good = path.join(storage.home, 'stack'), ask = async v => { await clickIn('[data-act="change"]'); await h.useFolder(v); await wait(300); return { picture: await drawnNow(), said: await text('#setup .warn') }; };
+      await open(); await drawn(); let r = await ask(`"${good}"`); ok('a folder in quotes, as "Copy as path" gives it', r.picture, r); if (!r.picture) { await h.useFolder(good); await soon('the picture', drawnNow); }
+      r = await ask(path.join(good, 'out', 'stack.json')); ok('the path of stack.json itself', r.picture, r); if (!r.picture) { await h.useFolder(good); await soon('the picture', drawnNow); }
+      r = await ask('  '); ok('nothing typed: the page asks for a folder', !r.picture && r.said === 'Adj meg egy mappát.', r);
+    },
+    // the kind of focus chosen for the next one said something else than the focus that rules
+    async C4(ok) {
+      await open(); await drawn(); await chooseItem(); await clickIn('[data-act="make-focus"]'); const title = await text('#right h2'); await set('#focus-kind', 'word');
+      ok('the ruling focus is named, whatever kind the next one will be', title.length > 3 && await text('#focus-now') === 'Fókusz: ' + title, [await text('#focus-now'), title]); await shot('fault-C4-focus-named');
+      await within(`document.querySelector('#focus-text').focus()`); await h.type('dune'); await clickIn('[data-act="word-go"]'); await soon('the word', async () => (await state()).view.focus?.kind === 'word'); ok('a word is named too', /„dune”/.test(await text('#focus-now')), await text('#focus-now'));
+      await clickIn('[data-act="clear-focus"]'); ok('without a focus there is no such line', !await has('#focus-now'));
+    },
+    // lists that ended without a way on
+    async C5(ok) {
+      const g = small(); for (let i = 0; i < 450; i++) g.nodes.push({ id: 'S:sok' + i, layer: 'S', kind: 'ask', title: i ? 'sokadik ' + i : '', brief: '', t: '2026-12-10', state: '', ent: [] });
+      await open(g); await drawn(); const cell = await within(`mindspace.cells().filter(c => c.mode === 'group').sort((a, b) => b.n - a.n)[0]`), rows = () => within(`document.querySelectorAll('#right .rows button[data-item]').length`), more = '#right [data-act="more"]';
+      await press(...await onPicture([cell.x, cell.y])); await wait(150); const all = cell.n + cell.signals, first = await rows(); ok('a long list starts with 200 rows and a button', first === 200 && all > 450 && await has(more), [first, all]);
+      await clickIn(more); ok('200 more, and the keyboard is on the first new one', await rows() === 400 && await within(`[...document.querySelectorAll('#right .rows button[data-item]')].indexOf(document.activeElement)`) === 200, await rows());
+      for (let i = 0; i < 9 && await has(more); i++) await clickIn(more); ok('to the last one, and the button goes', await rows() === all && !await has(more), [await rows(), all]);
+      await set('#focus-kind', 'item'); await within(`document.querySelector('#focus-item').focus()`); await h.type('sokadik'); await wait(100); ok('the search says how many there are', /\b12\b/.test(await text('#hits')) && /\b449\b/.test(await text('#hits')), await text('#hits'));
+      await within(`(() => { const n = document.querySelector('#focus-item'); n.value = 'S:sok0'; n.dispatchEvent(new Event('input')); })()`); ok('an item without a title is found by its id', await within(`document.querySelector('.few button')?.dataset.item`) === 'S:sok0', await text('.few'));
+    },
+    // a setup that will not be saved said so for eight seconds, or twice at every change
+    async C6(ok) {
+      const line = () => text('#top .unsaved'), notices = () => js(`document.querySelector('#notice, .notice')?.innerText ?? ''`), doc = (o = {}) => JSON.stringify({ format: 'hex-document', version: 1, feature: 'mindspace', name: 'view', dataVersion: 1, savedAt: '', data: { off: ['I'] }, ...o });
+      await open(small(), doc({ dataVersion: 9 })); await drawn(); ok('a setup of a newer HEX: a line stands in the top row', /nem mentődik/.test(await line()), await line());
+      await open(small(), '{"format": "somebody-elses", "version": 1}'); await drawn(); const said = await line(); await within(`document.querySelector('#note').textContent = ''`);
+      for (let i = 0; i < 3; i++) { await clickIn('[data-layer="R"]'); await wait(550); } ok('a file of another program: the same line, and no notice at each change', /nem mentődik/.test(said) && await line() === said && await text('#note') === '' && !/Nem sikerült menteni/.test(await js('document.body.innerText')), [said, await text('#note'), await notices()]); await shot('fault-C6-not-saved');
+      ok('that file is left alone', JSON.parse(fs.readFileSync(view, 'utf8')).format === 'somebody-elses');
+      fs.rmSync(view); await comeBack(); await clickIn('[data-layer="R"]'); await soon('the line to go', async () => await line() === '').catch(() => {}); await wait(600); ok('out of the way, it is saved again and the line goes', await line() === '' && fs.existsSync(view), await line());
+    },
+    // plus and minus lost what was chosen
+    async C7(ok) {
+      const seen = async () => { const p = await within(`(() => { const s = mindspace.state(), a = mindspace.chosenAt(), b = document.querySelector('#picture').getBoundingClientRect(); return a && [a[0], a[1], b.width, b.height]; })()`); return p && p[0] > 80 && p[0] < p[2] - 5 && p[1] > 0 && p[1] < p[3] - 20 ? true : p; };
+      await open(); await drawn(); await chooseItem(); for (let i = 1; i <= 9; i++) { if (i % 2) await clickIn('[data-zoom="in"]'); else await h.picKey('+'); const s = await seen(); if (s !== true || i === 9) { ok('the chosen item stays in sight through nine steps closer', s === true && i === 9, [i, s]); break; } }
+      for (let i = 0; i < 4; i++) await clickIn('[data-zoom="out"]'); ok('and back', await seen() === true, await seen()); await clickIn('[data-zoom="whole"]'); await h.picKey('Escape'); await h.picKey('Escape');
+      const cell = await within(`mindspace.cells().filter(c => c.mode === 'group' && c.x > 150).sort((a, b) => a.x - b.x || b.y - a.y)[0]`); await press(...await onPicture([cell.x, cell.y])); await clickIn('[data-zoom="in"]'); await clickIn('[data-zoom="in"]');
+      const least = await within(`Math.min(...mindspace.cells().filter(c => !c.key.startsWith('apart')).map(c => c.x))`); ok('a chosen group, here the first one, is where the zoom goes', least > 60, [cell, least]);
+    },
+    // the setup could not be brought back after a step nobody meant
+    async UNDO(ok) {
+      const setup = async () => { const { left, right, dividers, ...v } = (await state()).view; return q(v); }, undo = '[data-act="undo"]', off = () => within(`document.querySelector('${undo}').disabled`);
+      await open(); await drawn(); ok('nothing to take back at the start', await has(undo) && await off()); const steps = [await setup()];
+      const change = async f => { await f(); await wait(120); steps.push(await setup()); };
+      await change(() => clickIn('[data-layer="R"]')); await change(async () => { await set('#focus-kind', 'line'); await set('#focus-line', await within(`document.querySelectorAll('#focus-line option')[1].value`)); }); await change(() => clickIn('[data-act="only"]')); await change(() => set('#axis-y', 'step')); await change(() => clickIn('[data-act="clear-focus"]'));
+      ok('each step changes something', steps.every((x, i) => !i || x !== steps[i - 1]), steps); const back = []; for (let i = steps.length - 2; i >= 0; i--) { if (i % 2) await clickIn(undo); else await h.ctrlZ('#picture'); await wait(150); back.push(await setup() === steps[i]); }
+      ok('each step is taken back, by the button and by Ctrl+Z', back.every(Boolean) && await off(), [back, await setup()]);
+      for (let i = 0; i < 5; i++) await h.mouse([['mouseWheel', 500, 300, { deltaX: 0, deltaY: -200 }]]); await clickIn(undo); ok('a run of the wheel is one step', await setup() === steps[0] && await off(), await setup());
+      await set('#tag', 'work'); await soon('the category', async () => (await state()).got === 'work'); await clickIn('[data-layer="R"]'); await clickIn(undo); await clickIn(undo); await soon('the category before', async () => (await state()).got === 'core').catch(() => {}); ok('a change of category too, with its layers', await setup() === steps[0] && (await state()).got === 'core', await state());
+      await set('#focus-kind', 'word'); await within(`document.querySelector('#focus-text').focus()`); await clickIn('[data-layer="R"]'); await within(`document.querySelector('#focus-text').focus()`); await h.ctrlZ('#focus-text'); ok('in a text field Ctrl+Z belongs to the text', (await state()).view.off.join() === 'R', (await state()).view.off);
+      await clickIn(undo); await wait(600); ok('what was taken back is saved', h.saved().off.length === 0, h.saved());
+    },
+    // the side panels could squeeze the picture to 260 px
+    async P1(ok) {
+      await open(small(), { left: 900, right: 900 }); await drawn(); await wait(200); const w = await within(`[document.querySelector('#stage').offsetWidth, document.body.clientWidth]`); await shot('fault-P1-widest'); ok('both panels at their widest leave the picture 440 px', w[0] >= 440 && w[1] > 900, w);
+    },
+    // the table of what is shown was cut in a narrow panel
+    async P2(ok) {
+      await open(small(), { left: 240, right: 200 }); await drawn(); await wait(200); const w = await within(`(() => { const n = document.querySelector('#right'); return [n.scrollWidth, n.clientWidth, n.innerText]; })()`); await shot('fault-P2-narrow'); ok('the table fits a panel of 200 px, each number with its name', w[0] <= w[1] && /Kölcsönvett/.test(w[2]) && /Kérések/.test(w[2]), w);
+      await open(small(), { left: 240, right: 400 }); await drawn(); ok('in a wide one it is a table', await within(`getComputedStyle(document.querySelector('#right tr')).display`) === 'table-row');
+    },
+    // without data the top line was empty
+    async P3(ok) {
+      await open(); await drawn(); await turn(false); await soon('the notice', async () => /ki van kapcsolva/.test(await text('#setup'))); ok('switched off, the page still says what it is', /MindSpace/.test(await text('#top')), await text('#top')); await turn(true); await soon('the picture', drawnNow); ok('with data the line is about the data', /^Hex Stack/.test(await text('#top')), await text('#top'));
+    },
+  });
 
   return {
     'mindspace-faults': async () => {

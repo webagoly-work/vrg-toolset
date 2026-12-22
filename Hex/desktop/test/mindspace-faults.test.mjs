@@ -82,8 +82,21 @@ test('F6: the page takes days from the clock on the wall, not from world time', 
   process.env.TZ = 'America/New_York'; assert.equal(dayText(localDay(Date.parse('2026-12-22T03:00:00Z'))), '2026-12-21');
 });
 
+test('C3: the axis of time says which year it is: at its first tick and at each January', () => {
+  const g = madeUpStack({ scale: .12 }), model = modelOf(g), dates = p => p.words.filter(w => /^(\d{4}\. )?\p{L}+\. \d+\.$/u.test(w));
+  for (const k of [1, 3, 6, 20]) { const d = dates(picture(model, { cam: { k, x: .3, y: 0 } })); assert.equal(d.filter(w => w.startsWith('2026. ')).length, 1, `zoom ${k}: ${d.join(' | ')}`); }
+  g.nodes.filter(n => n.id.startsWith('S:k')).slice(0, 300).forEach((n, i) => { n.t = `${2023 + i % 4}-0${1 + i % 9}-10`; });
+  const d = dates(picture(modelOf(g))); for (const y of [2024, 2025, 2026]) assert.ok(d.includes(`${y}. jan. 1.`), `${y}: ${d.join(' | ')}`);
+});
+
+test('C8: the number beside the signals says that it is only those that stand alone', () => {
+  const model = modelOf(madeUpStack({ scale: .12 })), p = picture(model), all = model.items.filter(n => n.layer === 'J'), alone = all.filter(n => n.on < 0).length;
+  assert.ok(alone > 0 && alone < all.length); assert.ok(p.words.includes(`${alone} önállóan`), p.words.join(' | '));
+  assert.ok(p.words.includes(String(model.items.filter(n => n.layer === 'S').length)), 'the other layers show their number as it is');
+});
+
 test('F2: the ticks are still the first of each month, and Mondays when there is room', () => {
   const model = modelOf(madeUpStack({ scale: .12 }));
-  const ticks = k => picture(model, { cam: { k, x: .5, y: 0 } }).words.filter(w => /^(szept|okt|nov|dec)\. \d+\.$/.test(w)).join(' ');
+  const ticks = k => picture(model, { cam: { k, x: .5, y: 0 } }).words.filter(w => /^(2026\. )?(szept|okt|nov|dec)\. \d+\.$/.test(w)).map(w => w.replace('2026. ', '')).join(' ');
   assert.deepEqual([1, 3, 6].map(ticks), ['nov. 1. dec. 1. nov. 9. nov. 23. dec. 14.', 'nov. 1. dec. 1. nov. 9. nov. 16. nov. 23.', 'nov. 1. nov. 2. nov. 4. nov. 6. nov. 8. nov. 10. nov. 12. nov. 14.']);
 });

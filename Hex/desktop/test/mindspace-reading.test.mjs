@@ -56,6 +56,23 @@ test('F9: a day that is not in the calendar is no date, it does not roll over in
   assert.equal(readView({ focus: { kind: 'day', day: '2026-02-30' } }, tags).focus, null, 'the same for a saved focus');
 });
 
+test('C2: the folder may be given in quotes, or as the path of stack.json itself', async t => {
+  const { put, call } = await connector(t), folder = put('máshol', stack([node('S:a', '2026-10-01')])), file = path.join(folder, 'out', 'stack.json');
+  for (const typed of [`"${folder}"`, ` "${folder}" `, file, `"${file}"`, path.join(folder, 'out'), file.replace('stack.json', 'STACK.JSON')]) {
+    await call('usual'); const r = await call('use', { folder: typed }); assert.equal(r.found, true, typed); assert.ok([folder, path.join(folder, 'out')].includes(r.folder), r.folder);
+    assert.equal((await call('batch', { layers: ['S'] })).items.length, 1, typed);
+  }
+  for (const typed of ['"', '""', '"stack"', '"\\\\server\\share\\stack"']) await assert.rejects(call('use', { folder: typed }), code('bad-place'), typed);
+  await assert.rejects(call('use', { folder: path.join(folder, 'other.json') }), code('no-file'));
+});
+
+test('C9: a title and a description that were cut end in a sign for it', () => {
+  const of = (title, brief) => { const n = parseStack(stack([node('S:a', '', { title, brief })])).graph.nodes.get('S:a'); return [n.title, n.brief]; };
+  const [title, brief] = of('t'.repeat(201), 'szó '.repeat(200)); assert.equal(title, 't'.repeat(199) + '…'); assert.ok(brief.length <= 600 && brief.endsWith('szó…'), brief.slice(-8));
+  assert.deepEqual(of('t'.repeat(200), 'b'.repeat(600)), ['t'.repeat(200), 'b'.repeat(600)], 'what fits is left as it is');
+  assert.ok(!/[\ud800-\udbff]…$/.test(of('a' + '😀'.repeat(150), '')[0]), 'no half of a sign');
+});
+
 test('F10: a file that starts with a byte-order mark is read', () => {
   const r = parseStack('\uFEFF' + stack([node('S:a', '2026-10-01')]));
   assert.equal(r.ok, true); assert.equal(r.graph.nodes.size, 1);
