@@ -30,13 +30,13 @@ export function mindspaceFaults(o) {
     for (const f of fs.existsSync(path.dirname(view)) ? fs.readdirSync(path.dirname(view)) : []) fs.rmSync(path.join(path.dirname(view), f));
     if (saved) { fs.mkdirSync(path.dirname(view), { recursive: true }); fs.writeFileSync(view, typeof saved === 'string' ? saved : JSON.stringify({ format: 'hex-document', version: 1, feature: 'mindspace', name: 'view', dataVersion: 1, savedAt: new Date().toISOString(), data: saved })); }
     if (frame()) { await within('void (globalThis.before = true)'); frame().reload(); await until('the page to go', () => within('!globalThis.before')); } else await choose('mindspace');
-    await ready(); await wait(200);
+    await ready(); await h.settled();
   }
   // an item is chosen with the mouse, in the picture or in the list of its group
   async function chooseItem() {
     const cell = await soon('a cell with single items', () => within(`mindspace.cells().find(c => c.mode === 'items' && c.x > 200)`));
-    await press(...await onPicture([cell.x, cell.y - 1]));
-    if ((await state()).chosen < 0) await clickIn('#right .rows button');
+    // the first click on a page that has only just appeared can be lost on its way (seen by the review too): it is sent again
+    for (let i = 0; i < 4 && (await state()).chosen < 0; i++) { if (await has('#right .rows button')) await clickIn('#right .rows button'); else await press(...await onPicture([cell.x, cell.y - 1])); }
     await soon('the chosen item', async () => (await state()).chosen >= 0);
   }
 
