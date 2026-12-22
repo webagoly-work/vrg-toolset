@@ -146,6 +146,16 @@ export async function run({ app, win, phase, storage }) {
     ok('the mix is saved as hex-mix v1, with its two scales', JSON.stringify(storage.settings().mix) === JSON.stringify({ format: 'hex-mix', version: 1, west: 0.125, hex: 0.7, tech: 0.1, machine: 0.075, detail: START.detail, motion: START.motion }), storage.settings().mix);
     ok('the new mix changes the shell and the feature at once', await wears(js) && await wears(inFrame));
     await shot('4-settings');
+    const specks = () => js(`HexSpecks.stats()`), scale = (k, v) => js(`(() => { const s = document.querySelector('[data-axis="${k}"]'); s.value = ${v}; s.dispatchEvent(new Event('input')); s.dispatchEvent(new Event('change')); })()`);
+    ok('at the start value nothing flies in the frame', !(await specks()).running && START.motion === .5, await specks());
+    await scale('motion', 1); await wait(400);
+    const high = await specks();
+    ok('high motion: the swarm and the active pane\'s particles', high.quiet || (high.running && high.lock === 1 && high.swarm > 0 && high.specks > 0), high);
+    ok('the scale is saved, and the four weights stay', storage.settings().mix.motion === 1 && storage.settings().mix.hex === .7, storage.settings().mix);
+    await shot('4b-motion'); await key('Escape'); await wait(300); await shot('4c-swarm'); await key(',', true); await wait(200);
+    await scale('motion', 0); await wait(300);
+    ok('no motion: nothing runs', !(await specks()).running, await specks());
+    await scale('motion', START.motion);
     await key('Escape'); await wait(100);
     if (process.env.HEX_SHOTS) {                                     // pictures of the four pure looks; the saved mix is not touched
       const wear = async mix => { const set = `for (const [k, v] of Object.entries(${JSON.stringify(tokensFor(mix))})) document.documentElement.style.setProperty(k, v)`; await js(set); await inFrame(set); };

@@ -45,7 +45,7 @@ export function createBridge({ call, look, onFocus, onKey, onSaveFail, onStale }
       else if (m.focused) { if (link.key !== PHONE) onFocus(link.key); }
       else if (m.key === 'palette' || m.key === 'settings') onKey(m.key);
     };
-    link.frame.contentWindow.postMessage({ hex: 'welcome', feature: link.about, device: link.device, look: look() }, e.origin, [pipe.port2]);
+    link.frame.contentWindow.postMessage({ hex: 'welcome', feature: link.about, device: link.device, ...look() }, e.origin, [pipe.port2]);
     for (const m of link.queue.splice(0)) link.port.postMessage(m);
   });
 
@@ -60,7 +60,7 @@ export function createBridge({ call, look, onFocus, onKey, onSaveFail, onStale }
     // news from a connector goes to every copy of a feature that names it in its manifest and asked to hear it
     connector(id, data) { for (const l of links.values()) if (l.port && l.hears.has(id)) l.port.postMessage({ news: id, data }); },
     command: (key, command) => send(key, { command }),
-    look: () => { for (const [key, l] of links) if (l.port) send(key, { look: look() }); },
+    look: () => { for (const [key, l] of links) if (l.port) send(key, look()); },
     // resolves when the feature has saved, or after 2 seconds
     flush(key) {
       const l = links.get(key);

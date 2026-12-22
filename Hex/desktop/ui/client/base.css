@@ -25,6 +25,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
 /* the detail scale: text that helps, and text for the curious. Never a question, an error, a label or a state. */
 .hx-more { display: var(--hx-more); }
 .hx-extra { display: var(--hx-extra); }
+/* something is running here: a line that moves, and from the middle of the motion scale particles along it */
+.hx-flow { display: block; height: 2px; background: var(--hx-flow-fill); animation: var(--hx-moving); }
 /* the row that is on wears the core's mark over it, whatever the feature made it look like */
 :where([aria-current="true"], [role="option"][aria-selected="true"]) { position: relative; }
 :where([aria-current="true"], [role="option"][aria-selected="true"])::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--hx-row-mark); }

@@ -52,6 +52,8 @@ export function sessionPhases({ ok, js, wc, win, key, type, click, shot, choose,
     await clickIn(`[data-id="${id(2)}"]`);
     await until('the waiting one', async () => /kitalalt-csomag/.test(await text('.ask')));
     ok('one that runs elsewhere has no answer buttons, only the place', !await has('.ask button') && /abban a terminálablakban/.test(await text('.ask')), await text('.ask'));
+    const flying = await within(`({ ...HexSpecks.stats(), lines: document.querySelectorAll('.item .hx-flow').length })`);
+    ok('running work has its line and its particles', flying.lines > 0 && (flying.quiet || (flying.running && flying.work === flying.lines)), flying);
     await shot('s2-list');
     await clickIn(`[data-id="${id(4)}"]`); await until('its last result', async () => /elgépelt parancsot/.test(await text('.last')));
     await shot('s3-done');

@@ -25,7 +25,7 @@ It extends what was made for MindSpace.
 
 The tech and machine sources are **not on `main`**: read them with `git show claude/themes-machine-mesa:<path>`.
 The Founder confirmed both sources on 2026-12-22, and asked for an overall rework for full modularity: **four complete core design
-systems, each with its own full set of assets, used in tandem**. Session: HexCores.
+systems, each with its own full set of assets, used in tandem**. Built by HexCores, merged 2026-12-22 (`reports/hexcores.md`).
 Machine borrows a general feel only; nothing is copied from the show.
 
 ## 3. Working rules

@@ -12,6 +12,7 @@
 //   hex.onConnector(id, data => { … })   news the connector sends by itself while it is on; { kind: 'switched', on }: it was turned on or off
 // A failed call throws a HexError; its code says why: 'newer', 'foreign', 'mirror', 'broken', 'connector-off', a code of the connector's own, 'not-in-manifest', 'bad-request', 'error'.
 import { listenKeys } from './keys.mjs';
+import './design/hex-specks.js';                                    // the particles: an element with the class hx-flow says "this is running"
 
 const SHELL = 'hex-app://shell';
 
@@ -25,14 +26,18 @@ function join() {
   let port = null, n = 0, tokens = {};
 
   const ask = (what, args) => new Promise((yes, no) => { waiting.set(++n, { yes, no }); port.postMessage({ ask: n, what, args }); });
-  const wear = t => { tokens = t; for (const [k, v] of Object.entries(t)) document.documentElement.style.setProperty(k, v); };
+  Object.assign(HexSpecks.targets, { lock: '[aria-current="true"]', press: 'button' });
+  const wear = (t, specks) => {
+    tokens = t; for (const [k, v] of Object.entries(t)) document.documentElement.style.setProperty(k, v);
+    if (specks) document.dispatchEvent(new CustomEvent('hx:mix', { detail: { specks } }));
+  };
   const plain = v => { const text = JSON.stringify(v); if (text === undefined) throw new HexError('bad-request'); return JSON.parse(text); };
 
   async function hear({ data: m }) {
     if (m.answer) {
       const w = waiting.get(m.answer); waiting.delete(m.answer);
       if (w) { if (m.ok) w.yes(m.value); else w.no(new HexError(m.code)); }
-    } else if (m.look) { wear(m.look); for (const f of looks) f(tokens); }
+    } else if (m.look) { wear(m.look, m.specks); for (const f of looks) f(tokens); }
     else if (m.changed) { const f = documents.get(m.changed); if (f) f(m.value); }
     else if (m.news) { const f = news.get(m.news); if (f) f(m.data); }
     else if (m.command) { const f = commands.get(m.command); if (f) f(); else early.push(m.command); }
@@ -63,7 +68,7 @@ function join() {
       removeEventListener('message', hello);
       port = e.ports[0];
       port.onmessage = hear;
-      wear(e.data.look);
+      wear(e.data.look, e.data.specks);
       document.documentElement.dataset.hexDevice = e.data.device;
       document.documentElement.dataset.hexReady = '';
       listenKeys(k => port.postMessage({ key: k }));

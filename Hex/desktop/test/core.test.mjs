@@ -180,3 +180,12 @@ test('connectors: one with work running gets the host, says what it holds, and c
   work = '';
   await c.turn('mail', false); assert.equal(on.mail, false); assert.deepEqual(c.holding(), []);
 });
+
+test('look: the scales say what appears where, and the particles follow the motion scale', async () => {
+  const { STEPS, specksFor } = await import('../core/look.mjs'), { T } = await import('../ui/text.mjs'), { START, setAxis } = await import('../core/mix.mjs');
+  for (const k of ['detail', 'motion']) for (const s of Object.keys(T.scales.steps[k])) assert.equal(typeof STEPS[k][s], 'number', k + ': ' + s);
+  const at = v => { const s = specksFor(setAxis(START, 'motion', v)); return [s.work, s.lock, s.burst, s.swarm].map(n => n > 0); };
+  assert.deepEqual([0, .5, .6, .7, .8].map(at), [[false, false, false, false], [true, false, false, false], [true, true, false, false], [true, true, true, false], [true, true, true, true]]);
+  assert.equal(START.motion, .5);                                   // the Founder's start value, 2026-12-22
+  assert.deepEqual(structuredClone(specksFor(START)), specksFor(START));   // it travels to the feature pages as a message
+});

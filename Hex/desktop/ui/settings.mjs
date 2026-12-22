@@ -1,5 +1,6 @@
 // settings.mjs: the settings dialog (Ctrl+,): the look, the work area, the connectors, the features and where the data is.
-import { AXES, setAxis } from './core/mix.mjs';
+import { AXES, SCALES, setAxis } from './core/mix.mjs';
+import { DEFAULT_MIX, STEPS } from './core/look.mjs';
 import { el, $ } from './dom.mjs';
 import { T } from './text.mjs';
 
@@ -8,16 +9,27 @@ export function createSettings({ app, call, notice, toggleDividers, onMix }) {
   const part = (title, ...kids) => el('section', {}, el('h3', {}, title), ...kids);
   const check = (label, on, onchange) => { const i = el('input', { type: 'checkbox', onchange }); i.checked = on; return el('label', {}, i, label); };
 
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  // a scale that an older mix does not have stands at the design's start value
+  const valueOf = a => app.settings.mix[a] ?? DEFAULT_MIX[a];
+  const percent = v => Math.round(v * 100) + '%';
+  // under a scale: what is on now, and what comes next
+  function stepNote(a) {
+    if (a === 'motion' && calm.matches) return T.scales.calm;
+    const v = valueOf(a), at = STEPS[a], names = Object.keys(T.scales.steps[a]).sort((p, q) => at[p] - at[q]);
+    const on = names.filter(s => v >= at[s]).pop(), next = names.find(s => v < at[s]);
+    return (on ? T.scales.now + T.scales.steps[a][on] : T.scales.none[a]) + '. ' + (next ? T.scales.next(percent(at[next]), T.scales.steps[a][next]) : T.scales.top);
+  }
   function look() {
-    const rows = AXES.map(a => {
-      const slider = el('input', { type: 'range', min: 0, max: 1, step: 0.01, 'data-axis': a }), out = el('output', {});
+    const rows = [...AXES, ...SCALES].map(a => {
+      const slider = el('input', { type: 'range', min: 0, max: 1, step: 0.01, 'data-axis': a }), out = el('output', {}), note = SCALES.includes(a) ? el('p', { class: 'step' }) : null;
       slider.addEventListener('input', () => { onMix(setAxis(app.settings.mix, a, Number(slider.value)), false); show(); });
       slider.addEventListener('change', () => onMix(app.settings.mix, true));
-      return { a, slider, out, row: el('label', { class: 'axis' }, el('span', {}, T.axes[a]), slider, out) };
+      return { a, slider, out, note, row: el('label', { class: 'axis' }, el('span', {}, T.axes[a]), slider, out) };
     });
-    const show = () => rows.forEach(({ a, slider, out }) => { slider.value = app.settings.mix[a]; out.textContent = Math.round(app.settings.mix[a] * 100) + '%'; });
+    const show = () => rows.forEach(({ a, slider, out, note }) => { slider.value = valueOf(a); out.textContent = percent(valueOf(a)); if (note) note.textContent = stepNote(a); });
     show();
-    return part(T.look, ...rows.map(r => r.row));
+    return part(T.look, ...rows.flatMap(r => (r.note ? [r.row, r.note] : [r.row])));
   }
 
   function connectors() {

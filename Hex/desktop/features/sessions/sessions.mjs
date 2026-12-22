@@ -118,7 +118,7 @@ function drawList() {
       kids.push(el('h3', { class: 'group' }, `${T.groups[g]} (${items.length})`));
       for (const x of shown) kids.push(el('button', { type: 'button', class: 'item', 'data-id': x.id, 'aria-current': x.id === current ? 'true' : null, onclick: () => pick(x.id, narrow.matches) },
         pip(g), el('span', { class: 'what' }, el('span', { class: 'name' }, L.isNews(x, seen.at, look) && x.id !== current ? el('i', { class: 'new' }, 'új') : null, x.title || T.noTitle),
-          el('small', {}, `${x.folder || '?'} · ${ago(x.lastAt)}`), el('small', { class: 'doing' }, doing(x)))));
+          el('small', {}, `${x.folder || '?'} · ${ago(x.lastAt)}`), el('small', { class: 'doing' }, doing(x)), g === 'running' ? el('i', { class: 'hx-flow', 'aria-hidden': 'true' }) : null)));
       if (shown.length < items.length) kids.push(button(`+ ${items.length - shown.length}`, () => { more.add(g); drawList(); }, { class: 'quiet more' }));
     }
     if (!l.length) kids.push(el('p', { class: 'hint' }, T.empty));

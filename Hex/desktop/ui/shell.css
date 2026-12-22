@@ -111,7 +111,9 @@ nav button.open::after, .palette li[aria-selected="true"]::after { background: v
 
 /* ---- the phone */
 #phone-divider { flex: none; }
-#phone { flex: none; display: flex; flex-direction: column; overflow: hidden; background: var(--hx-panel); }
+/* the panel has no fill of its own: its stage is open ground, and the swarm lives under it */
+#phone { flex: none; display: flex; flex-direction: column; overflow: hidden; }
+#phone > :is(.head, .size) { background-color: var(--hx-panel); }
 #phone[hidden], #phone .list[hidden] { display: none; }
 #phone .head { gap: 4px; }
 #phone select { min-width: 0; padding: 0 8px; font: 400 var(--hx-data-size)/1 var(--hx-font-data); letter-spacing: 0; text-transform: none; color: var(--hx-ink); background: none; border: 0; }
@@ -164,6 +166,7 @@ dialog::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-
 .settings .axis span { width: 80px; }
 .settings .axis input { flex: 1; }
 .settings .axis output { width: 48px; text-align: right; }
+.settings .step { margin: 0 0 8px 92px; }
 .hold { width: min(520px, 90vw); padding: 22px 24px; }
 .hold h2 { margin-bottom: 12px; }
 .hold p { color: var(--hx-dim); margin: 6px 0; }

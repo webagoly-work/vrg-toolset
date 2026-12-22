@@ -10,7 +10,16 @@ export const T = {
     word: 'Telefon', title: 'Telefonnézet', toggle: 'Telefonnézet ki / be', device: 'Készülék', turn: 'Elforgatás', close: 'Telefonnézet bezárása', home: 'Funkciók',
     mirror: 'Tükrözés', mirrorLong: 'Tükrözés ki / be: a telefon az aktív panelt követi', never: f => `A(z) „${f}” funkciónak nincs telefonos változata.`,
   },
-  look: 'Megjelenés', axes: { west: 'West', hex: 'Hex', tech: 'Tech', machine: 'Machine' },
+  look: 'Megjelenés', axes: { west: 'West', hex: 'Hex', tech: 'Tech', machine: 'Machine', detail: 'Részlet', motion: 'Mozgás' },
+  scales: {
+    now: 'Most: ', next: (at, what) => `${at}: ${what}.`, top: 'Ez a teteje.', none: { detail: 'Csak a lényeg', motion: 'Minden áll' },
+    calm: 'A Windows mozgáscsökkentést kér, ezért minden áll.',
+    steps: {
+      detail: { fall: 'árnyék', more: 'segítő szöveg', sheen: 'fénylő él és alapminta', trace: 'vezetékek és keretsarkok', extra: 'apró adatok', ticks: 'osztásjelek' },
+      motion: { change: 'átmenetek', work: 'a futó munka mozog', settle: 'a kijelölés beáll', pulse: 'az élő jel lüktet', workSpecks: 'részecskék a futó munkán', lockSpecks: 'részecskék az aktív panel körül',
+        burst: 'szétszóródnak kattintásra', swarm: 'raj az üres felületeken', pointer: 'a raj kitér a mutató elől' },
+    },
+  },
   work: 'Munkaterület', dividersLong: 'Az elválasztók húzhatók',
   connectors: 'Kapcsolatok', noConnectors: 'Még nincs egy kapcsolat sem. Minden új kapcsolat kikapcsolva indul.',
   features: 'Funkciók', faulty: 'Nem tölthető be', data: 'Adatok', dataAt: 'Minden adat ebben a mappában van:',

@@ -96,7 +96,7 @@ something else; decide that when such a feature is on the list.
 
 ## 5. Connectors
 
-`core/connectors.mjs` is the registry, `connectors/index.mjs` the list. The first one is `claude-code` (reports/hexsessions.md). A connector has an id, a name, and named actions
+`core/connectors.mjs` is the registry, `connectors/index.mjs` the list. There are two: `claude-code` (reports/hexsessions.md) and `hex-stack` (reports/hexmind.md). A connector has an id, a name, and named actions
 that each check their arguments. It is **off until switched on in the settings**, and a feature reaches it only if its manifest names it.
 `start(host)` gets a folder of its own under `data/connectors/<id>`, `emit(data)` for news to the features that name it, and a folder
 picker. `holds()` says in one sentence what stopping would cut off: HEX then asks before it closes, and refuses to switch it off.
@@ -109,7 +109,14 @@ The shell asks `tokensFor(mix)` in `core/look.mjs` for the `--hx-*` values, sets
 when the mix changes. A test checks that no colour or font is written into the style files. `tokensFor` calls
 HexSuit's engine in `Hex/design/`, in place: `main/scheme.mjs` serves that folder read-only as `/design/` to the shell and
 `/_hex/design/` to a feature, so there is no second copy. All of the engine's roles (`docs/hex/DESIGN.md`) may be used in styles.
-The starting mix is HexSuit's default. `tools/selftest.mjs --shots <folder>` also takes a picture of each pure axis.
+The starting mix is HexSuit's default. `tools/selftest.mjs --shots <folder>` also takes a picture of each pure core
+(`Hex/design/cores/`).
+
+**The two scales**, `detail` and `motion`, are in the same mix record and have their own sliders. The particles are `design/hex-specks.js`,
+loaded by the shell and by `client.mjs`; both get their settings (`specksFor(mix)`) with the look. The shell says in `ui/shell.mjs` what the swarm
+lives on: only open ground (empty panes, the gaps, the phone's stage), so it never crosses a text. A feature marks running work with an element of
+class `hx-flow` (a moving line from 20 % motion, particles along it from 50 %); the session view does. At motion 0, or when Windows asks for
+reduced motion, no loop runs.
 
 ## 7. What Android can share
 

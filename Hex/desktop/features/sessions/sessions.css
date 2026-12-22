@@ -51,6 +51,7 @@ button.danger { border-color: var(--hx-stop); color: var(--hx-stop); }
 .what, .what small { display: block; min-width: 0; }
 .name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; }
 .what small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.what .hx-flow { margin-top: 6px; }
 .new { font: 13px var(--hx-font-label); color: var(--hx-on-live); background: var(--hx-pass); padding: 0 6px; margin-right: 6px; }
 .more { margin-left: 26px; }
 #list > .hint, #list > .warn { padding: 12px 14px 0; }
