@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Matter in a browser</title>
+<script type="module">
+import { runVectors } from './run-vectors.mjs';
+import { program } from './random.mjs';
+import { id, time, fingerprint } from '../core/index.mjs';
+import host from '../host/today.mjs';
+let done; window.answer = new Promise(r => { done = r; });
+try {
+  const r = runVectors(await (await fetch('../vectors.json')).json()), b = new Uint8Array(1 << 23), speeds = [];
+  for (let k = 0; k < 5; k++) { const t = performance.now(); fingerprint.ofBytes(b); speeds.push(Math.round(8000 / (performance.now() - t))); }
+  done({ node: typeof process !== 'undefined' || typeof require !== 'undefined', agent: navigator.userAgent, total: r.total, failed: r.failed, answers: JSON.stringify(r.answers),
+    programs: [1, 2, 3].map(s => program(s, 1200)), id: id.make(host), now: time.now(host), zone: time.zonedAt(host, '2026-07-01T10:00:00Z', 'Europe/Budapest'), hashMBs: Math.max(...speeds) });
+} catch (e) { done({ error: String(e.stack) }); }
+</script>
