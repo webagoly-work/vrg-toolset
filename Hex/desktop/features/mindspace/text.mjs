@@ -20,7 +20,7 @@ export const T = {
   // a layer written by hand: a rebuild does not make it newer, so an empty stretch after this day is not silence
   kept: day => `kézzel vezetett, frissítve: ${day}`, keptLong: day => `Ezt a réteget kézzel vezetik. A forrása ${day} változott utoljára, ezért az azóta történtek hiányoznak belőle.`, keptArea: 'nincs frissítve',
   grains: n => `${n} szem, szemenként 3 nap`,
-  undated: 'Nincs dátum', early: 'Korábbi',
+  undated: 'Nincs dátum', early: 'Korábbi', late: 'Későbbi',
   view: 'Nézet', shown: 'Rétegek', all: 'Mind', axesTitle: 'Tengelyek', across: 'Vízszintes', down: 'Függőleges', swap: 'Felcserélés',
   focus: 'Fókusz', focusKinds: { '': 'Nincs', item: 'Elem', line: 'Fejlesztési vonal', word: 'Szó', day: 'Dátum' }, focusHint: 'A kép e köré rendeződik.',
   findItem: 'Elem keresése', pickLine: 'Válassz vonalat', word: 'Szó a címben vagy a leírásban', day: 'Nap', noHit: 'Nincs találat.', only: 'Csak ami kapcsolódik',

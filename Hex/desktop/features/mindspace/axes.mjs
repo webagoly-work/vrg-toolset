@@ -8,7 +8,7 @@ import { STATES } from './model.mjs';
 export const AXES = ['time', 'path', 'state', 'pillar', 'step'];
 export const APART = -1;                                            // the slot of what has no place on this axis; it gets a strip of its own
 const PILLARS = 12;
-const FEW = .03, LEAD = .14;                                        // at most this share of the dated items may go to the slot before the axis; its width
+const FEW = .03, LEAD = .14;                                        // at most this share of the dated items may go to the slot before the axis; the width of that slot and of the one after it
 const SLIVER = 26;                                                  // px
 const MONDAY = 4;                                                   // day 4 after 1970-01-01 was a Monday
 const ROOM = { week: 42, day: 30 };                                 // px a slot must have before a coarser one is split
@@ -46,31 +46,36 @@ function bandAxis(kind, items, { model, layers, on, focus }) {
 }
 
 // the first day that is somebody's own (or the focus, if that is earlier)
-function own(items, mid) { let d = mid === null ? Infinity : Math.floor(mid); for (const n of items) if (n.day !== null && !n.via && n.day < d) d = n.day; return d; }
+function own(items, mid) { let d = mid === null ? Infinity : Math.floor(mid); for (const n of items) if (n.day !== null && !n.via && !n.far && n.day < d) d = n.day; return d; }
 
 function timeAxis(items, { model, on, focus }) {
   // a signal's date is what it warns about; it already has it as a borrowed one
-  let min = Infinity, max = -Infinity, apart = 0;
-  for (const n of items) if (n.day === null) apart++; else { if (n.day < min) min = n.day; if (n.day > max) max = n.day; }
+  // What lies far off (n.far, model.mjs) gets a slot of its own at that end: "early" or "late".
+  let min = Infinity, max = -Infinity, apart = 0, oldest = Infinity, newest = -Infinity;
+  for (const n of items) {
+    if (n.day === null) { apart++; continue; }
+    oldest = Math.min(oldest, n.day); newest = Math.max(newest, n.day);
+    if (!n.far) { min = Math.min(min, n.day); max = Math.max(max, n.day); }
+  }
   const mid = focus && focus.day !== null && !focus.far ? focus.day + .5 : null;
   // A few borrowed dates far before everything else would leave the axis nearly empty: they share one slot at its start.
   const first = own(items, mid);
-  const lead = first - min > 28 && items.reduce((n, x) => n + (x.day !== null && x.day < first), 0) <= (items.length - apart) * FEW ? LEAD : 0, early = min;
-  if (lead) min = first;
-  if (min > max) min = max = mid === null ? 0 : Math.floor(mid);
-  const end = max + 1;
+  if (first - min > 28 && items.reduce((n, x) => n + (x.day !== null && !x.far && x.day < first), 0) <= (items.length - apart) * FEW) min = first;
+  if (min > max) min = max = mid !== null ? Math.floor(mid) : model.range ? model.range.to : 0;
+  const end = max + 1, lead = oldest < min ? LEAD : 0, tail = newest > max ? LEAD : 0;
   // Without a focus every day is equally wide. With one, its day is in the middle, and days get narrower the further they are from it.
   // Each half reaches to its own end, so a recent focus does not leave half of the picture empty; the ticks show the difference.
   const left = mid === null ? 0 : Math.max(7, mid - min), right = mid === null ? 0 : Math.max(7, end - mid), bend = .6;
-  const u = mid === null ? d => lead + (1 - lead) * Math.max(0, Math.min(1, (d - min) / (end - min)))
-    : d => (d < mid ? .5 - (.5 - lead) * Math.min(1, (mid - d) / left) ** bend : .5 + .5 * Math.min(1, (d - mid) / right) ** bend);
   const from = mid === null ? min : Math.min(min, Math.floor(mid - left)), to = mid === null ? end : Math.max(end, Math.ceil(mid + right));
+  const u = d => (d < from ? lead / 2 : d > to ? 1 - tail / 2 : mid === null ? lead + (1 - lead - tail) * (d - min) / (end - min)
+    : d < mid ? .5 - (.5 - lead) * Math.min(1, (mid - d) / left) ** bend : .5 + (.5 - tail) * Math.min(1, (d - mid) / right) ** bend);
+  const early = items.reduce((n, x) => n + (x.day !== null && x.day < from), 0), late = items.reduce((n, x) => n + (x.day !== null && x.day >= to), 0);
   let slots = [], start = [];
   return {
-    kind: 'time', apart, min: from, max: to, lead, u,
+    kind: 'time', apart, min: from, max: to, lead, tail, early, late, u,
     // px: how long the whole axis is on the screen at this zoom
     slots(px) {
-      slots = lead ? [{ id: 'early', unit: 'early', day: early, days: from - early, lo: 0, hi: lead }] : [];
+      slots = lead ? [{ id: 'early', unit: 'early', day: oldest, days: from - oldest, lo: 0, hi: lead }] : [];
       const put = (a, b, unit) => { a = Math.max(a, from); b = Math.min(b, to); if (b > a) slots.push({ id: unit + a, unit, day: a, days: b - a, lo: u(a), hi: u(b) }); };
       const wide = (a, b) => (u(Math.min(b, to)) - u(Math.max(a, from))) * px * (b - a) / (Math.min(b, to) - Math.max(a, from));   // as if not cut off
       for (let m = from - ((from - MONDAY) % 28 + 28) % 28; m < to; m += 28) {
@@ -85,6 +90,7 @@ function timeAxis(items, { model, on, focus }) {
       // a last slot that is only a sliver (the build came two days into it) joins the one before
       const z = slots.at(-1), y = slots.at(-2);
       if (y && y.unit !== 'early' && (z.hi - z.lo) * px < SLIVER) { slots.pop(); y.days += z.days; y.hi = z.hi; }
+      if (tail) slots.push({ id: 'late', unit: 'late', day: to, days: newest + 1 - to, lo: 1 - tail, hi: 1 });
       start = slots.map(s => s.day);
       return slots;
     },

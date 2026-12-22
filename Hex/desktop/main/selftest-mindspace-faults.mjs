@@ -104,7 +104,7 @@ export function mindspaceFaults(o) {
       const g = small(), asks = g.nodes.filter(n => n.id.startsWith('S:k')); asks[0].t = '1970-01-01'; asks[1].t = '2099-06-01';
       await open(g); await drawn(); const seen = await within(`(() => { const c = mindspace.cells(), t = performance.now(); mindspace.draw(); return { ms: performance.now() - t, columns: new Set(c.map(x => Math.round(x.x))).size, wide: Math.max(...c.map(x => x.x)) - Math.min(...c.filter(x => x.x > 120).map(x => x.x)) }; })()`);
       await shot('fault-F5-wrong-dates'); ok('the picture keeps its columns, and is as fast as ever', seen.columns >= 6 && seen.ms < 60, seen);
-      const late = await within(`mindspace.cells().sort((a, b) => b.x - a.x || a.y - b.y)[0]`); await press(...await onPicture([late.x, late.y])); if ((await state()).chosen >= 0) await clickIn('#right .rows button').catch(() => {});
+      const late = await within(`mindspace.cells().sort((a, b) => b.x - a.x || a.y - b.y)[0]`); await press(...await onPicture([late.x, late.y]));
       ok('the far one is there at the end, with its own date', /2099\. jún\. 1\./.test(await text('#right')), await text('#right'));
     },
   };

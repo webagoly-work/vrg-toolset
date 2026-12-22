@@ -14,7 +14,7 @@ function monthsIn(from, to) {
   for (; t.getTime() / 86_400_000 <= to; t.setUTCMonth(t.getUTCMonth() + 1)) out.push(t.getTime() / 86_400_000);
   return out;
 }
-export const slotText = s => (s.days === 1 ? dateText(s.day) : `${dateText(s.day)} – ${shortDate(s.day + s.days - 1)}`);
+export const slotText = s => (s.days === 1 ? dateText(s.day) : s.unit === 'early' || s.unit === 'late' ? `${dateText(s.day)} – ${dateText(s.day + s.days - 1)}` : `${dateText(s.day)} – ${shortDate(s.day + s.days - 1)}`);
 const TONE = { trouble: '--hx-stop', open: '--hx-ask', moving: '--hx-run', parked: '--hx-faint', done: '--hx-pass', none: '--hx-dim' };
 export const bandText = (kind, id, m, short) => (kind === 'path' ? (short && T.short[id]) || T.layers[id] || m.layerNames[id] || id : kind === 'state' ? T.states[id] : kind === 'step' ? T.step[id] : T.pillar[id] ?? m.pillarNames[id] ?? id);
 
@@ -57,7 +57,7 @@ export function createPainter(canvas) {
     g.lineWidth = 1; g.textBaseline = 'middle';
     const end = across ? view.x + view.w : view.y + view.h;
     if (ax.kind === 'time') {
-      let last = -1e9;
+      let last = -1e9; const stop = Math.min(end, S.at(1 - ax.tail) + (ax.tail ? 0 : 1e9));
       const units = S.full / (ax.max - ax.min), step = units > 26 ? 1 : units > 6 ? 7 : 0;
       const tick = (d, strong) => {
         const p = Math.round(S.at(ax.u(d))) + .5;
@@ -66,7 +66,7 @@ export function createPainter(canvas) {
         if (across) { g.moveTo(p, view.y); g.lineTo(p, view.y + view.h); } else { g.moveTo(view.x, p); g.lineTo(view.x + view.w, p); }
         g.stroke();
         const room = across ? 64 : 18;
-        if (p - last < room || p > end - (across ? 44 : 8)) return;
+        if (p - last < room || p > stop - (across ? 44 : 8)) return;
         const t = shortDate(d); last = p; g.fillStyle = c(strong ? '--hx-ink' : '--hx-dim'); g.font = font(11);
         if (across) { g.textAlign = 'left'; g.fillText(t, p + 3, view.y + view.h + 13); } else { g.textAlign = 'right'; g.fillText(t, view.x - 8, p + 9); }
       };
@@ -74,10 +74,12 @@ export function createPainter(canvas) {
       for (const d of firsts) if (d >= ax.min && d <= ax.max) tick(d, true);
       last = -1e9;
       if (step) for (let d = step === 1 ? ax.min : ax.min + ((4 - ax.min) % 7 + 7) % 7; d <= ax.max; d += step) if (!first.has(d) && !(step === 7 && [1, 2, 3, 4, 5, 6].some(k => first.has(d + k) || first.has(d - k)))) tick(d, false);
-      if (ax.lead) {                                                  // what is older than the axis
-        const a = Math.max(S.from, S.at(0)), z = Math.min(end, S.at(ax.lead));
-        if (z - a > 16) { g.fillStyle = c('--hx-dim'); g.font = font(12, '--hx-font-label'); g.textAlign = across ? 'center' : 'right'; if (across) g.fillText(fit(T.early, z - a), (a + z) / 2, view.y + view.h + 13); else g.fillText(fit(T.early, view.x - 12), view.x - 8, (a + z) / 2); }
-        if (z > S.from && z < end) { g.save(); g.strokeStyle = c('--hx-line'); g.setLineDash([3, 4]); g.beginPath(); if (across) { g.moveTo(z, view.y); g.lineTo(z, view.y + view.h); } else { g.moveTo(view.x, z); g.lineTo(view.x + view.w, z); } g.stroke(); g.restore(); }
+      // what is older than the axis, and what is later: a word with their number, and a dashed line where the axis begins or ends
+      for (const [word, n, lo, hi, edge] of [[T.early, ax.lead && ax.early, 0, ax.lead, ax.lead], [T.late, ax.tail && ax.late, 1 - ax.tail, 1, 1 - ax.tail]]) {
+        if (!n) continue;
+        const a = Math.max(S.from, S.at(lo)), z = Math.min(end, S.at(hi)), p = S.at(edge), room = across ? z - a : view.x - 12;
+        if (z - a > 16) { g.fillStyle = c('--hx-dim'); g.font = font(12, '--hx-font-label'); g.textAlign = across ? 'center' : 'right'; const all = `${word} (${n})`, t = fit(all, room) === all ? all : fit(word, room); if (across) g.fillText(t, (a + z) / 2, view.y + view.h + 13); else g.fillText(t, view.x - 8, (a + z) / 2); }
+        if (p > S.from && p < end) { g.save(); g.strokeStyle = c('--hx-line'); g.setLineDash([3, 4]); g.beginPath(); if (across) { g.moveTo(p, view.y); g.lineTo(p, view.y + view.h); } else { g.moveTo(view.x, p); g.lineTo(view.x + view.w, p); } g.stroke(); g.restore(); }
       }
       if (S.pin) {
         g.save(); g.fillStyle = c('--hx-dim'); g.font = font(11); g.strokeStyle = c('--hx-line'); g.setLineDash([3, 4]); g.beginPath();
@@ -129,7 +131,7 @@ export function createPainter(canvas) {
     for (const b of across ? lay.ys : lay.xs) {
       const k = model.kept.get(b.id);
       if (!k || k.day + 1 >= time.max) continue;
-      const edge = S.at(time.u(Math.max(time.min, k.day + 1))), a = Math.max(S.from, edge), z = Math.min(across ? view.x + view.w : view.y + view.h, S.at(1)), p = Math.max(across ? view.y : view.x, B.at(b.lo)), q = Math.min(across ? view.y + view.h : view.x + view.w, B.at(b.hi));
+      const edge = S.at(time.u(Math.max(time.min, k.day + 1))), a = Math.max(S.from, edge), z = Math.min(across ? view.x + view.w : view.y + view.h, S.at(1 - time.tail)), p = Math.max(across ? view.y : view.x, B.at(b.lo)), q = Math.min(across ? view.y + view.h : view.x + view.w, B.at(b.hi));
       if (z - a < 2 || q - p < 2) continue;
       const [x, y, w, h] = across ? [a, p, z - a, q - p] : [p, a, q - p, z - a];
       g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
