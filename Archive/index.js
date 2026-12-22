@@ -1247,6 +1247,25 @@ window.VRG_ARCHIVE = {
    "file": "files/client-look-directions.html"
   },
   {
+   "id": "hex-session-view",
+   "title": "Hex session view",
+   "created": "2026-12-22",
+   "updated": "2026-12-22",
+   "lang": "en",
+   "vrg": false,
+   "group": "VRG core",
+   "kind": "mockup",
+   "summary": "Clickable, annotated mockup of the live Claude session view for HEX: session list, question, timeline, context, and a glossary.",
+   "purpose": "To make clear what the session view is for and how it would look before it is built.",
+   "context": [
+    "HEX (HexFields) had just been set up",
+    "HexHarvest ranked the session view fifth of the existing features to remake"
+   ],
+   "tags": [],
+   "file": "files/hex-session-view.html",
+   "url": "https://claude.ai/artifact/GYZ3atm7qtE2U8ptKknzVz"
+  },
+  {
    "id": "alonne-git-backup-guide",
    "title": "Alonne-git backup guide",
    "created": "2026-12-06",

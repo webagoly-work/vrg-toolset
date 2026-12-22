@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Hex session view</title>
+<meta name="claude:search" content="An annotated, clickable mockup of the Hex session view: one screen that shows every running Claude Code session, which ones wait for an answer, and what each has done. Numbered markers open notes explaining each part, followed by the session states, how the data gets there, limits and a glossary. Dark hexagon-themed interface, like an agent dashboard or mission control.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#060608;--panel:#0e0e10;--raised:#151517;--sunk:#080809;--hair:#232326;--line:#36363b;--edge:#67696e;--ink:#ebeae6;--dim:#b1b0ab;--faint:#8c8c87;--live:#a5dede;--ask:#e8b54a;--stop:#f86952;--pass:#7ed794;
+--lab:"Barlow Condensed","Arial Narrow",sans-serif;--data:"JetBrains Mono",Consolas,monospace;
+--cut:polygon(11px 0,100% 0,100% calc(100% - 7px),calc(100% - 11px) 100%,0 100%,0 7px);
+--hexa:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='126' height='72.75'%3E%3Cpath fill='none' stroke='%23232326' stroke-opacity='.6' d='M0 36.375H21L42 0H84L105 36.375H126M21 36.375L42 72.75H84L105 36.375'/%3E%3C/svg%3E")}
+.wrap{max-width:1640px;margin:auto;padding-inline:max(16px,2.2vw)}
+h1,h2,h3,p,ul,dl,dd{margin:0}
+h1,h2{font-family:var(--lab);font-weight:500;line-height:1.08}
+h1{font-size:clamp(34px,4.4vw,50px)}h2{font-size:clamp(26px,3vw,34px);margin-bottom:22px}
+h3{font-size:17px;font-weight:600;line-height:1.3}
+header{padding-block:clamp(24px,3vw,44px) 22px;display:grid;gap:10px}
+header p{max-width:68ch;color:var(--dim);font-size:17px}
+header small{font-size:14px;color:var(--faint)}
+button{font:500 15px var(--lab);letter-spacing:.04em;color:var(--ink);background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--live);outline-offset:2px}
+section{padding-block:clamp(34px,4.5vw,64px)}
+
+.stage{display:grid;gap:22px;align-items:start}
+.app{position:relative;background:var(--panel);border:1px solid var(--line);box-shadow:0 30px 60px -30px #000}
+.bar{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:8px 14px;background:var(--sunk);border-bottom:1px solid var(--line);font-family:var(--lab);font-size:16px}
+.bar b{font-weight:600;letter-spacing:.2em}.bar i{width:17px;height:15px;background:var(--live);clip-path:var(--hexa);margin-right:-8px}
+.sp{flex:1}
+.count{color:var(--dim)}.count.w{color:var(--ask)}.count.r{color:var(--live)}
+.cols{display:grid;grid-template-columns:238px minmax(0,1fr) 236px}
+.list,.facts{background:var(--sunk)}.list{border-right:1px solid var(--line)}.facts{border-left:1px solid var(--line);padding:14px}
+.grp{display:flex;align-items:center;gap:8px;padding:12px 14px 5px;font:500 14px var(--lab);letter-spacing:.05em;color:var(--faint)}
+.row{display:grid;grid-template-columns:20px 1fr;gap:9px;width:100%;min-height:54px;padding:8px 14px;text-align:left;font:15px/1.3 Barlow,sans-serif;letter-spacing:0;border-left:2px solid transparent}
+.row:hover{background:var(--raised)}.row[aria-pressed=true]{background:#a5dede1f;border-color:var(--live)}
+.row small{display:block;font-size:13px;color:var(--dim)}
+.st{width:15px;height:13px;margin-top:4px;clip-path:var(--hexa);background:var(--edge)}
+.st.running{background:var(--live);animation:pulse 2s infinite}.st.waiting{background:var(--ask)}.st.idle{background:var(--pass)}
+@keyframes pulse{50%{opacity:.4}}
+main.m{padding:14px;display:grid;gap:14px;align-content:start}
+.head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.head h3{font-size:20px}.head span{color:var(--dim);font-size:14px}
+.chip{font:500 14px var(--lab)!important;padding:2px 12px;clip-path:var(--cut);background:var(--raised);color:var(--ink)!important}
+.chip.running{background:var(--live);color:#060607!important}.chip.waiting{background:var(--ask);color:#060607!important}
+.since{display:flex;flex-wrap:wrap;gap:2px 18px;background:var(--raised);padding:9px 14px;font-size:14px;color:var(--dim)}
+.since b{color:var(--ink);font-weight:500}
+.ask{background:#e8b54a1c;border:1px solid #e8b54a80;padding:12px 14px;display:grid;gap:9px}
+.ask p{font-size:16px;font-weight:500}.ask small{font-size:14px;color:var(--dim)}
+.ask code,.last{font-family:var(--data);font-size:13px;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:44px;padding:0 18px;background:var(--line);clip-path:var(--cut)}.btn:hover{background:#4b4b52}.btn.p{background:var(--live);color:#060607}
+.scroll{overflow-x:auto}
+.lanes{min-width:410px;position:relative;border:1px solid var(--hair);background:var(--sunk)}
+.lane{display:grid;grid-template-columns:86px 1fr;height:31px;border-bottom:1px solid var(--hair)}
+.lane>span{font:14px/31px var(--lab);color:var(--dim);padding-left:10px;background:var(--panel);border-right:1px solid var(--hair);white-space:nowrap}
+.trk{position:relative}
+.mk{position:absolute;top:3px;height:24px;padding:0;background:none}
+.mk::before{content:"";position:absolute;inset:6px 0;background:var(--edge);clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+.mk.say::before{background:var(--ink)}.mk.edit::before{background:#b6b4ab}.mk.agent::before{background:#8d9bb8}
+.mk.bad::before{background:var(--stop)}.mk.ok::before{background:var(--pass)}.mk.wait::before{background:var(--ask)}
+.mk.now::before{background:repeating-linear-gradient(120deg,var(--live) 0 7px,#5f8d90 7px 12px);background-size:200% 100%;animation:run 5s linear infinite}
+@keyframes run{to{background-position:-83px 0}}
+.mk[aria-pressed=true]::before,.mk:hover::before{inset:2px 0}
+.mk.me::before{inset:3px auto 3px 0;width:18px;background:var(--live);clip-path:var(--hexa)}
+.axis{display:flex;justify-content:space-between;font:13px var(--data);color:var(--faint);padding:5px 8px 5px 94px}
+.det{font-size:14px;color:var(--dim);min-height:42px}.det b{color:var(--ink);font-weight:500}
+.last{background:var(--sunk);border:1px solid var(--hair);padding:11px 13px;color:var(--dim);line-height:1.6}
+.last b{color:var(--ink);font-weight:400}
+.facts h4{margin:0 0 6px;font:500 15px var(--lab);color:var(--ink)}
+.facts>div{margin-bottom:17px}
+.big{font:500 30px/1 var(--lab)}.big small{font-size:14px;color:var(--dim)}
+.fill{display:flex;gap:2px;height:12px;background:var(--hair);margin-block:8px}
+.fill i{display:block}
+.key{display:grid;grid-template-columns:10px 1fr auto;gap:2px 8px;align-items:center;font-size:13px;color:var(--dim)}
+.key i{height:8px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}.kv dt{color:var(--dim)}.kv dd{text-align:right;overflow-wrap:anywhere}
+.n{flex:none;display:inline-grid;place-items:center;width:30px;height:26px;padding:0;font:600 15px/1 var(--lab);letter-spacing:0;color:#060607;background:var(--ink);clip-path:var(--hexa);position:relative}
+.n:hover,.n[aria-expanded=true]{background:var(--live)}
+.app h4,.lt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lt{font:500 15px var(--lab);color:var(--ink)}
+.notes{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.note{background:var(--panel);border:1px solid var(--hair);padding:13px 15px;font-size:15px;color:var(--dim);line-height:1.45}
+.note h3{display:flex;gap:10px;align-items:center;color:var(--ink);margin-bottom:6px;font-size:16px}
+.note em{display:block;margin-top:7px;font-style:normal;font-size:14px;color:var(--ink)}
+.note.on{border-color:var(--live);background:#142021}
+.pop{position:absolute;z-index:5;width:min(330px,calc(100% - 24px));background:#17292a;border:1px solid var(--live);padding:14px 16px;font-size:15px;box-shadow:0 14px 34px #000}
+.pop h3{margin-bottom:6px;padding-right:34px}.pop em{display:block;margin-top:8px;font-style:normal;font-size:14px;color:var(--live)}
+.pop button{position:absolute;right:0;top:0;width:44px;height:44px;font-size:20px}
+@media(min-width:1380px){.stage{grid-template-columns:250px minmax(0,1fr) 250px}.notes{grid-template-columns:1fr}.stage .notes.r{order:3}.app{order:2}.pop{display:none}}
+@media(max-width:1379px){.app{order:-1}}
+@media(max-width:1000px){.cols{grid-template-columns:210px minmax(0,1fr)}.facts{grid-column:1/-1;border:0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 24px}}
+@media(max-width:640px){.cols{grid-template-columns:minmax(0,1fr)}.list{border:0;border-bottom:1px solid var(--line)}}
+.band{background:#0b1516;border-block:1px solid #20393b}
+.three{display:grid;gap:26px 40px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
+.three p,.three dd{color:var(--dim)}.three h3{margin-bottom:5px}
+.three .st{display:inline-block;margin:0 9px 0 0;animation:none}
+.flow{display:grid;gap:26px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));counter-reset:s;margin-bottom:30px}
+.flow div{border-top:2px solid var(--live);padding-top:14px}.flow p{color:var(--dim);margin-top:5px}
+.gl{columns:3 300px;column-gap:44px}.gl div{break-inside:avoid;margin-bottom:17px}.gl dt{font-weight:600}.gl dd{color:var(--dim)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<div class="wrap">
+<header>
+<h1>Hex session view</h1>
+<p>One screen for all your Claude Code sessions. It answers three things at a glance: what is running, what is waiting for you, and what got done while you were away. You no longer have to open windows one by one to find out.</p>
+<small>Mockup with made-up sessions. Pick a session, click the bars, answer the question. The numbered hexes explain each part.</small>
+</header>
+<div class="stage">
+<div class="notes l" id="nl"></div>
+<div class="app" id="app">
+ <div class="bar"><i></i><b>HEX</b><span>Sessions</span><span class="sp"></span><span id="counts"></span><button class="n" data-n="1" aria-label="Note 1: the counts">1</button><button class="btn" id="reset">Reset mockup</button></div>
+ <div class="cols">
+  <nav class="list" id="list" aria-label="Sessions"></nav>
+  <main class="m" id="main"></main>
+  <aside class="facts" id="facts"></aside>
+ </div>
+ <div class="pop" id="pop" role="status" hidden></div>
+</div>
+<div class="notes r" id="nr"></div>
+</div>
+</div>
+
+<section><div class="wrap">
+<h2>What it is for</h2>
+<div class="three">
+<div><h3>Keeping parallel work moving</h3><p>With several sessions open, the costly moment is one that stopped to ask something and nobody noticed. Waiting sessions always come first here.</p></div>
+<div><h3>Seeing the work, not only the last line</h3><p>The timeline shows the shape of a session: long reading, a failing test, helpers working side by side. You can tell steady progress from going in circles.</p></div>
+<div><h3>Coming back without re-reading</h3><p>After a night or a job on site, a short summary says what changed since you last looked. The full record is one click further.</p></div>
+</div></div></section>
+
+<section class="band"><div class="wrap">
+<h2>The four states of a session</h2>
+<div class="three">
+<div><h3><span class="st running"></span>Running</h3><p>Claude is thinking, writing or using a tool. Nothing for you to do.</p></div>
+<div><h3><span class="st waiting"></span>Waiting</h3><p>It needs you: a permission or a choice. If a tool call has only been silent for a while, the view is guessing, and shows “permission?” with a question mark.</p></div>
+<div><h3><span class="st idle"></span>Idle</h3><p>The turn is finished and the next prompt is yours. The session is still there to continue.</p></div>
+<div><h3><span class="st"></span>Ended</h3><p>Its program has closed. You can read it, continue it, or start a copy from it.</p></div>
+</div></div></section>
+
+<section><div class="wrap">
+<h2>How the live part works</h2>
+<div class="flow">
+<div><h3>Claude Code writes a log</h3><p>Every session is saved line by line to a file on your PC as it happens.</p></div>
+<div><h3>Hex reads the new lines</h3><p>It only reads that file and never changes it. Nothing has to be sent anywhere.</p></div>
+<div><h3>One record per session</h3><p>State, question, usage and files are worked out once, so every part of the screen agrees.</p></div>
+<div><h3>The view redraws</h3><p>New bars appear on the timeline, and a new question moves its session to the top.</p></div>
+</div>
+<h2>What it cannot do</h2>
+<div class="three">
+<div><h3>Answer every session</h3><p>Allow and Deny work only for sessions started in Hex’s own terminal. For one in the Claude app or another window, Hex shows that it is waiting and you answer there.</p></div>
+<div><h3>Show Claude’s thoughts</h3><p>The log usually records when Claude was thinking and for how long, but not the text.</p></div>
+<div><h3>Give a real bill</h3><p>Cost is an estimate from list prices. On a subscription you don’t pay per token, so read it as a measure of size.</p></div>
+</div></div></section>
+
+<section class="band"><div class="wrap">
+<h2>Glossary</h2>
+<dl class="gl">
+<div><dt>Session</dt><dd>One conversation with Claude Code, in one folder, with its own memory of what was said.</dd></div>
+<div><dt>Turn</dt><dd>Everything Claude does between your prompt and its final answer.</dd></div>
+<div><dt>Tool call</dt><dd>One action: reading a file, editing, running a command, searching the web.</dd></div>
+<div><dt>Permission</dt><dd>Claude asking before an action that isn’t allowed in advance.</dd></div>
+<div><dt>Context</dt><dd>What the model can keep in view at once. When it fills up, older parts are summarised and details can get lost.</dd></div>
+<div><dt>Token</dt><dd>The unit text is measured in, a little shorter than an average English word.</dd></div>
+<div><dt>Subagent</dt><dd>A helper that a session starts for one piece of work. It reports back to that session.</dd></div>
+<div><dt>Background job</dt><dd>A command left running while the session carries on, such as a long build.</dd></div>
+<div><dt>Branch and worktree</dt><dd>A separate line of changes, and a separate folder to work on it, so sessions don’t overwrite each other.</dd></div>
+<div><dt>Commit</dt><dd>A saved step in the project’s history.</dd></div>
+<div><dt>Transcript</dt><dd>The log file of a session. Everything on this screen is read from it and from git.</dd></div>
+<div><dt>Copy (fork)</dt><dd>A new session that starts with the old one’s history. The original stays untouched.</dd></div>
+</dl></div></section>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const NOTES=[
+['The counts','How many sessions run and how many wait. The same numbers could sit in Hex’s main bar, so you see them from any other feature.','State: exists today in the Asztal'],
+['The session list','Every session on this PC, grouped by state, with waiting ones on top. Each row says in a few words what it is doing now.','List: exists today. This order: new'],
+['Where it runs','The project and the program holding the session. This decides whether you can answer from here.','Exists today'],
+['Since you last looked','Commits, changed files and test results since you last opened this session. For the morning after a night run.','New idea for Hex'],
+['The question','What the session wants, with the exact command. Allow or Deny goes straight to it, without switching windows.','Exists today, for Hex’s own terminals'],
+['The timeline','Left to right is time, each row is a kind of work. Hexes are your prompts, red is an error, green a pass, moving stripes are happening now. Click a bar for details.','Exists today as Munkavászon'],
+['Helpers and background','Subagents and background jobs get rows of their own, so you see work going on in parallel and which part everything waits for.','Exists today as Munkavászon'],
+['The last words','The latest lines Claude wrote. Often enough to know whether to step in.','Exists today as Munkamenet-figyelő'],
+['Context','How full the session’s memory is, and with what. Near the end it is better to wrap up or start fresh.','Exists today. The breakdown is an estimate'],
+['Size and place','Model, estimated cost and the branch the changes land on. It shows which session is heavy, and where to look for its work.','Exists today. Cost is an estimate'],
+['What you can do','Open the terminal, continue, or make a copy. If a session is still open elsewhere, only a copy is offered, because two programs must not write one log.','Exists today']];
+const base=()=>[
+{id:'map',t:'Offline map tiles',p:'hex-map',w:'Hex terminal',own:1,s:'waiting',now:'Asks to install a package',since:['2 commits','6 files changed','tests 14 of 14'],
+ ask:{q:'Allow this command?',c:'npm install pmtiles',d:'It downloads one package into the hex-map folder.'},
+ last:['The tile reader works on the sample file.','<b>To open the full map I need the pmtiles package.</b>'],ctx:[18,6,14,46],m:'Opus',cost:'≈ 1 900 Ft',b:'hex/map-tiles',f:'+412 −38',ago:32,
+ k:[[0,0,3,'me','Your prompt','“Make the map work without internet.”'],[0,8,5,'say','Claude wrote','Plan in four steps'],[1,12,14,'','Read 9 files','Map code and its notes'],[2,28,18,'edit','Edited tiles.js','+188 −12 lines'],[3,48,8,'bad','Tests failed','2 of 14 failed: wrong tile order'],[2,58,9,'edit','Edited tiles.js','+9 −4 lines, order fixed'],[3,69,8,'ok','Tests passed','14 of 14'],[5,30,42,'','Background job','Cutting a sample map, finished'],[3,84,13,'wait','npm install pmtiles','Waiting for your permission']]},
+{id:'ideas',t:'Idea store on two devices',p:'hex-ideas',w:'Claude app',own:0,s:'waiting',now:'Asks which copy should win',since:['1 commit','3 files changed'],
+ ask:{q:'Both devices changed the same note. Which one should win?',c:'',d:'This session runs in the Claude app, so you answer there.'},
+ last:['Syncing works when only one side changed.','<b>I need a rule for the case when both did.</b>'],ctx:[18,4,9,21],m:'Opus',cost:'≈ 850 Ft',b:'hex/idea-sync',f:'+156 −20',ago:21,
+ k:[[0,0,3,'me','Your prompt','“Keep my ideas the same on PC and phone.”'],[1,7,22,'','Read 12 files','The store and its tests'],[4,30,14,'agent','Subagent','Compared three ways to sync'],[2,47,24,'edit','Edited sync.js','+156 −20 lines'],[3,73,9,'ok','Tests passed','20 of 20'],[0,85,12,'wait','Question','Which copy wins?']]},
+{id:'wx',t:'Weather panel',p:'hex-weather',w:'Hex terminal',own:1,s:'running',now:'Running the tests',since:['4 files changed'],
+ last:['The hourly chart draws from the local database.','<b>Running the tests before I save this step.</b>'],ctx:[18,3,8,27],m:'Sonnet',cost:'≈ 420 Ft',b:'hex/weather',f:'+230 −61',ago:18,
+ k:[[0,0,3,'me','Your prompt','“Show the next 24 hours as a chart.”'],[1,7,15,'','Read 5 files','Weather database'],[2,24,30,'edit','Edited chart.js','+170 −41 lines'],[0,56,5,'say','Claude wrote','The chart is right, now its colours'],[2,63,17,'edit','Edited chart.css','+60 −20 lines'],[3,83,14,'now','node --test','Running now, 12 seconds so far']]},
+{id:'voice',t:'Compare dictation models',p:'research',w:'Hex terminal',own:1,s:'running',now:'3 subagents reading',since:['No file changes yet'],
+ last:['Three subagents are each checking one model.','<b>I’ll compare them when all three are back.</b>'],ctx:[18,2,5,12],m:'Opus',cost:'≈ 1 150 Ft',b:'main (reading only)',f:'none',ago:9,
+ k:[[0,0,3,'me','Your prompt','“Which offline dictation model is best for Hungarian?”'],[1,8,20,'','Searched the web','7 searches'],[0,31,6,'say','Claude wrote','Split the work in three'],[4,39,58,'now','3 subagents','One almost done, two still reading'],[5,42,55,'now','Background job','Downloading a test recording set']]},
+{id:'pal',t:'Command palette search',p:'hex-shell',w:'Hex terminal',own:1,s:'idle',now:'Finished, your turn',since:['1 commit','2 files changed','tests 26 of 26'],
+ last:['Search now finds commands with a typo in them.','<b>Done and committed. Nothing else is open.</b>'],ctx:[18,5,11,32],m:'Sonnet',cost:'≈ 510 Ft',b:'hex/palette',f:'+94 −31',ago:44,
+ k:[[0,0,3,'me','Your prompt','“Find commands even if I mistype.”'],[1,6,12,'','Read 3 files','The palette'],[2,20,26,'edit','Edited palette.js','+94 −31 lines'],[3,49,10,'ok','Tests passed','26 of 26'],[3,63,6,'','git commit','Saved the step'],[0,73,8,'say','Claude wrote','Summary of the change']]},
+{id:'dune',t:'Wind over the dunes',p:'nooro',w:'closed',own:1,s:'ended',now:'Ended yesterday',since:['Nothing new'],
+ last:['<b>The dunes now drift with the wind direction.</b>'],ctx:[18,7,16,51],m:'Opus',cost:'≈ 2 300 Ft',b:'nooro/wind',f:'+318 −77',ago:67,
+ k:[[0,0,3,'me','Your prompt','“Make the sand move with the wind.”'],[1,8,10,'','Read 4 files','Dune rules'],[2,20,28,'edit','Edited wind.js','+241 −50 lines'],[3,50,7,'bad','Check failed','Sand vanished at the edge'],[2,59,18,'edit','Edited wind.js','+77 −27 lines'],[3,79,7,'ok','Check passed','Sand amount stays the same'],[0,89,7,'say','Claude wrote','Summary']]}];
+const LANES=['Words','Read, web','Edit','Commands','Subagents','Background'],GROUPS=[['waiting','Waiting for you'],['running','Running'],['idle','Idle'],['ended','Ended']];
+const PARTS=[['System and tools','#67696e'],['Your prompts','#a5dede'],['Claude’s text','#ebeae6'],['Files and results','#8d9bb8']];
+const n=i=>`<button class="n" data-n="${i}" aria-expanded="false" aria-label="Note ${i}: ${NOTES[i-1][0]}">${i}</button>`;
+let S=base(),cur='map',mk=null;
+function draw(){
+ const c=k=>S.filter(x=>x.s===k).length,x=S.find(a=>a.id===cur);
+ $('counts').innerHTML=`<span class="count r">${c('running')} running</span> · <span class="count w">${c('waiting')} waiting</span>`;
+ $('list').innerHTML=GROUPS.map(([k,h],g)=>{const r=S.filter(a=>a.s===k);return r.length?`<div class="grp">${h}${k===(c('waiting')?'waiting':'running')?n(2):''}</div>`+r.map(a=>`<button class="row" data-s="${a.id}" aria-pressed="${a.id===cur}"><span class="st ${a.s}"></span><span>${esc(a.t)}<small>${esc(a.now)}</small></span></button>`).join(''):''}).join('');
+ const live=x.s==='running'||x.s==='waiting';
+ const acts=!x.own?['Open the Claude app','Make a copy']:x.s==='ended'?['Continue','Make a copy','Read the log']:['Open the terminal','Make a copy','Read the log'];
+ $('main').innerHTML=`<div class="head"><h3>${esc(x.t)}</h3><span class="chip ${x.s}">${x.s[0].toUpperCase()+x.s.slice(1)}</span><span>${esc(x.p)} · ${esc(x.w)}</span>${n(3)}</div>
+ <div class="since">${n(4)}<span>Since you last looked</span>${x.since.map(s=>`<b>${esc(s)}</b>`).join('')}</div>
+ ${x.ask?`<div class="ask"><div class="lt">${n(5)}<p>${esc(x.ask.q)}</p></div>${x.ask.c?`<code>${esc(x.ask.c)}</code>`:''}<small>${esc(x.ask.d)}</small>${x.own?'<div class="acts"><button class="btn p" data-a="1">Allow once</button><button class="btn" data-a="0">Deny</button></div>':''}</div>`:''}
+ <div><div class="lt" style="margin-bottom:8px">${n(6)}Timeline <span class="sp"></span>${n(7)}</div><div class="scroll"><div class="lanes">${LANES.map((l,i)=>`<div class="lane"><span>${l}</span><div class="trk">${x.k.map((m,j)=>m[0]===i?`<button class="mk ${m[3]}" style="left:${m[1]}%;width:${m[3]==='me'?'24px':m[2]+'%'}" data-m="${j}" aria-pressed="${mk===j}" aria-label="${esc(m[4])}: ${esc(m[5])}"></button>`:'').join('')}</div></div>`).join('')}<div class="axis"><span>${x.ago} min ${live?'ago':'long'}</span><span>${live?'now':'end'}</span></div></div></div>
+ <p class="det">${mk===null?'Click a bar to see what happened there.':`<b>${esc(x.k[mk][4])}</b><br>${esc(x.k[mk][5])}`}</p></div>
+ <div><div class="lt" style="margin-bottom:8px">${n(8)}Last words</div><div class="last">${x.last.join('<br>')}</div></div>
+ <div class="acts">${acts.map(a=>`<button class="btn" data-x="${a}">${a}</button>`).join('')}${n(11)}</div><p class="det" id="say" style="min-height:0"></p>`;
+ const u=x.ctx.reduce((a,b)=>a+b);
+ $('facts').innerHTML=`<div><h4>${n(9)}Context</h4><div class="big">${Math.round(u/2)}% <small>${u}k of 200k tokens</small></div><div class="fill">${x.ctx.map((v,i)=>`<i style="width:${v/2}%;background:${PARTS[i][1]}"></i>`).join('')}</div><div class="key">${x.ctx.map((v,i)=>`<i style="background:${PARTS[i][1]}"></i><span>${PARTS[i][0]}</span><span>${v}k</span>`).join('')}</div></div>
+ <div><h4>${n(10)}Size and place</h4><dl class="kv"><dt>Model</dt><dd>${x.m}</dd><dt>Cost</dt><dd>${x.cost}</dd><dt>Lines</dt><dd>${x.f}</dd><dt>Branch</dt><dd>${esc(x.b)}</dd></dl></div>`;
+}
+const card=(a,i)=>`<article class="note" id="note${i}"><h3>${n(i)}${a[0]}</h3>${a[1]}<em>${a[2]}</em></article>`;
+const L=[1,2,3,4,5,8],R=[6,7,9,10,11];
+$('nl').innerHTML=L.map(i=>card(NOTES[i-1],i)).join('');$('nr').innerHTML=R.map(i=>card(NOTES[i-1],i)).join('');
+const shut=()=>{$('pop').hidden=true;document.querySelectorAll('.note.on').forEach(e=>e.classList.remove('on'));document.querySelectorAll('.n').forEach(e=>e.setAttribute('aria-expanded','false'))};
+function note(b){
+ const i=+b.dataset.n,open=b.getAttribute('aria-expanded')==='true';shut();if(open)return;
+ document.querySelectorAll(`.n[data-n="${i}"]`).forEach(e=>e.setAttribute('aria-expanded','true'));$('note'+i).classList.add('on');
+ if(!$('app').contains(b))return;
+ const p=$('pop'),A=$('app').getBoundingClientRect(),r=b.getBoundingClientRect(),a=NOTES[i-1];
+ p.innerHTML=`<button aria-label="Close note" data-c>×</button><h3>${a[0]}</h3>${a[1]}<em>${a[2]}</em>`;p.hidden=false;
+ p.style.left=Math.max(12,Math.min(r.left-A.left,A.width-p.offsetWidth-12))+'px';p.style.top=r.bottom-A.top+8+'px';
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b){if(!e.target.closest('.pop'))shut();return}
+ const d=b.dataset;
+ if(d.n)return note(b);
+ shut();
+ if(d.s){cur=d.s;mk=null;draw();document.querySelector(`[data-s="${cur}"]`).focus({preventScroll:true})}
+ else if(d.m!==undefined){const l=document.querySelector('.scroll').scrollLeft;mk=+d.m;draw();document.querySelector('.scroll').scrollLeft=l;document.querySelector(`[data-m="${mk}"]`).focus({preventScroll:true})}
+ else if(d.a){const x=S.find(a=>a.id===cur),y=d.a==='1';x.s='running';x.ask=null;x.now=y?'Installing the package':'Looking for another way';x.k[x.k.length-1]=y?[3,84,13,'now','npm install pmtiles','Allowed by you, running now']:[0,84,13,'now','Claude is thinking','You denied the install, so it looks for a way without the package'];x.last=[y?'<b>Thanks, installing it now.</b>':'<b>Understood. I’ll try it without a new package.</b>'];mk=x.k.length-1;draw()}
+ else if(d.x)$('say').textContent={'Open the terminal':'In Hex this opens the session’s terminal in a pane beside the view.','Make a copy':'In Hex this starts a new session with the same history. This one stays as it is.','Read the log':'In Hex this opens the whole session as a readable text.','Continue':'In Hex this reopens the session where it stopped.','Open the Claude app':'In Hex this brings the Claude app forward.'}[d.x];
+ else if(b.id==='reset'){S=base();cur='map';mk=null;draw()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')shut()});
+draw();
+}
+</script>
+</body></html>
