@@ -1,0 +1,23 @@
+// settings.mjs: the shell's settings. One checked list of keys; anything else is refused. A feature keeps its own settings in its
+// own documents, so this list grows only when the shell itself gains a setting.
+import { is, isPlain, has } from './check.mjs';
+import { EVEN, validMix } from './mix.mjs';
+
+const rect = is.shape({ x: is.int(-32000, 32000), y: is.int(-32000, 32000), width: is.int(200, 32000), height: is.int(200, 32000) });
+
+// page: may the shell page change it through settings.set? The others are changed by the main process only.
+export const KEYS = {
+  mix: { check: validMix, start: EVEN, page: true },               // the four-axis look, a hex-mix v1 record
+  dividers: { check: is.bool, start: true, page: true },           // the dividers can be dragged
+  connectors: { check: is.map(is.id, is.bool, 200), start: {}, page: false },   // connector id → on; a missing one is off
+  window: { check: is.nullOr(is.shape({ bounds: rect, max: is.bool })), start: null, page: false },
+};
+
+export const pageMaySet = (k, v) => typeof k === 'string' && has(KEYS, k) && KEYS[k].page && KEYS[k].check(v);
+
+// A value that is missing or wrong falls back to its start value; the others are kept.
+export function readSettings(values) {
+  const out = {};
+  for (const k of Object.keys(KEYS)) out[k] = isPlain(values) && has(values, k) && KEYS[k].check(values[k]) ? values[k] : structuredClone(KEYS[k].start);
+  return out;
+}
