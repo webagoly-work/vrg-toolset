@@ -1,6 +1,7 @@
 # The multi-session view: design
 
-*Devline Zinc, 23 December 2026. A design with a clickable mockup; nothing in `Hex/` was changed. HexTower decides and merges.*
+*Devline Zinc, 23 December 2026. A design with a clickable mockup; nothing in `Hex/` was changed. HexTower decides and merges.
+Built the same night by Kelp, with Q1 answered "Yes, two-id note": `reports/hexmulti.md`, which also says where the real page differs.*
 
 **The Founder's words:** one orchestrator session as main, several sub-sessions running under it; a click on one opens the single-session
 page that already exists.
