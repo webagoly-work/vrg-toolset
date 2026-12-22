@@ -1,0 +1,10 @@
+# HEX desktop features
+
+The Founder's list, kept by HexTower. One feature, one session (`CHARTER.md` §3). The full list is still to come; what is
+decided so far is below.
+
+| # | Feature | Decided by the Founder | Session | State |
+|---|---|---|---|---|
+| 1 | **Session view** | One screen for all Claude Code sessions: what runs, what waits, what got done. It answers their questions **and also starts new ones**, for efficiency (2026-12-22) | HexSessions | started 2026-12-22 |
+
+Mockup of 1: `Archive/files/hex-session-view.html` on branch `worktree-hex-session-view`. Existing parts: `HARVEST.md`.
