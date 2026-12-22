@@ -19,8 +19,9 @@ const FIELDS = {
   commands: v => is.list(command, 50)(v) && unique(v.map(c => c.id)),
   documents: is.map(is.id, is.int(1, 9999), 50),                    // document name → the data version this feature writes
   connectors: v => is.list(is.id, 20)(v) && unique(v),
+  phone: v => is.bool(v) || is.shape({ page })(v),                  // true: the same page; { page }: one of its own; false: not on a phone
 };
-const DEFAULTS = { about: '', order: 1000, page: 'index.html', commands: [], documents: {}, connectors: [] };
+const DEFAULTS = { about: '', order: 1000, page: 'index.html', commands: [], documents: {}, connectors: [], phone: true };
 
 // → { ok: true, feature } or { ok: false, why } with the first field that is wrong
 export function readManifest(raw, folder) {

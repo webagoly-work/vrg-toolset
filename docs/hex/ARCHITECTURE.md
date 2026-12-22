@@ -7,7 +7,7 @@ comes in `FEATURES.md`. Rules and the seam with HexSuit: `CHARTER.md`.*
 
 ```
 main process (main/)          owns the window, the files, the connectors
-   │  ipc.mjs: nine named calls, each with a check
+   │  ipc.mjs: ten named calls, each with a check
 shell page (ui/)              hex-app://shell      bar, feature list, panes, palette, settings
    │  bridge.mjs: one private message line per feature
 feature page (features/<id>/) hex-app://<id>       an ordinary web page in an iframe, on its own origin
@@ -18,7 +18,7 @@ core/                         pure rules used by both sides: mix, layout, manife
 |---|---|
 | **A feature is a page in an iframe on its own origin** | It cannot touch the shell or another feature, a fault stays inside its pane, and the same page can later run in an Android WebView. The VRG Asztal uses `WebContentsView`s; those lie above the page, so every menu, palette and drag has to work around them. |
 | **Panes are placed by coordinates and never moved in the DOM** | Moving an iframe reloads it. Splitting or resizing therefore never loses what is on screen. |
-| **A feature is open in one pane at a time** | Two copies would overwrite each other's document. Opening it again goes to where it is. |
+| **A feature is open in one pane at a time** | Two copies would overwrite each other's document. Opening it again goes to where it is. The phone view (§9) is the one exception, and it has its own guard. |
 | **ES modules, no build step, no packages** | The portable Electron 44.7.1 runs the sources as they are. Only the preload is CommonJS, because a sandboxed preload must be. |
 | **`core/` has no Node and no DOM** | `node --test` covers it without a window, and Android can use the same files. |
 
@@ -48,15 +48,17 @@ with the reason, and the rest still load. Restart HEX to see a new one.
 { "format": "hex-feature", "version": 1, "id": "example", "name": "Példa",
   "about": "…", "mark": "P", "order": 1000, "page": "index.html",
   "commands": [{ "id": "add-date", "title": "Mai dátum beszúrása" }],
-  "documents": { "note": 1 }, "connectors": [] }
+  "documents": { "note": 1 }, "connectors": [], "phone": true }
 ```
 
 Required: `format`, `version`, `id` (the folder's name), `name`. `documents` lists what it saves and in which data version;
-`commands` appear in the palette; `connectors` are the outside links it may ask for.
+`commands` appear in the palette; `connectors` are the outside links it may ask for. `phone`: `true` (the same page, also the default),
+`{ "page": "phone.html" }` (an equivalent of its own) or `false` (none).
 
 ```js
 import { connect } from '/_hex/client.mjs';
 const hex = await connect();
+hex.onDocument('note', fn);          // the other copy (desktop / phone view) saved it; call this before the first read
 await hex.read('note');              // null, or { version, data }
 await hex.write('note', data);       // plain JSON, up to 5 MB
 hex.onCommand('add-date', fn);
@@ -77,7 +79,7 @@ shell. None was added, because none has been asked for.
 
 | File | Format |
 |---|---|
-| `data/shell/settings.json` | `hex-settings` v1: `mix` (a `hex-mix` v1 record), `dividers`, `connectors`, `window` |
+| `data/shell/settings.json` | `hex-settings` v1: `mix` (a `hex-mix` v1 record), `dividers`, `phone`, `connectors`, `window` |
 | `data/shell/layout.json` | `hex-layout` v1 |
 | `data/features/<feature>/<document>.json` | `hex-document` v1 around the feature's data and its `dataVersion` |
 | `chromium/` | the engine's own files; may be deleted |
@@ -120,3 +122,24 @@ documents is not designed. `savedAt` and `dataVersion` are in every document, bu
 
 DESKU-Q12 A fits: a renamed copy of the portable Electron with a small `resources/app` that loads this `main/main.mjs`. The program finds
 its files from its own place, not from the working folder. Packaging, installer, update and the START entry are not part of this task.
+
+## 9. The phone view
+
+*Added 2026-12-22 (HexPhone).* A panel on the right side (**Telefon** in the bar, or the palette) that shows the page of the active pane as
+it would be on a phone. It is not a picture: the feature runs there a second time, at the phone's real size in dp, and can be used.
+
+| Choice | Why |
+|---|---|
+| **A second live copy, not a mock-up or an Android emulator** | §7 has the same feature pages running on Android, so what is seen here is the page the phone will load. An emulator would show the same page, slower, and only after there is an app. |
+| **Mirroring can be switched off** | On: it follows the active pane, and choosing a feature on the phone opens it on the desktop. Off: it keeps its own feature. |
+| **The window grows for it** | The work area keeps its size. In a maximised window, or at the edge of the screen, the work area gives the room. |
+| **The two copies share documents** | What one saves, the other gets through `hex.onDocument`. If the desktop copy does not listen, the phone copy cannot save (code `mirror`), and it is loaded again after each desktop save. |
+
+**To make a feature good on a phone:** nothing (the page is simply narrow), or styles by width or by
+`html[data-hex-device="phone"]`, or a page of its own. `base.css` already enlarges text and controls there.
+
+**What it does not show:** touch (the mouse stays a mouse), the on-screen keyboard, Android's font scaling and WebView differences, or
+scroll position and other unsaved state of the desktop copy. The bars and the feature list around the page are a drawing of the
+companion app, to be replaced when that is designed. Emulating other software comes later, as a feature.
+
+Code: `core/phone.mjs` (sizes, rules), `ui/phone.mjs` (panel), `ui/bridge.mjs` (the two copies), `window.grow` in `main/main.mjs`.

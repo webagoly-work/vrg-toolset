@@ -5,6 +5,7 @@ import { makeMix, setAxis, validMix, EVEN, START, AXES } from '../core/mix.mjs';
 import { tokensFor, validTokens, DEFAULT_MIX } from '../core/look.mjs';
 import * as L from '../core/layout.mjs';
 import { readManifest } from '../core/manifest.mjs';
+import * as P from '../core/phone.mjs';
 import { search } from '../core/palette.mjs';
 import { pageMaySet, readSettings } from '../core/settings.mjs';
 import { createConnectors } from '../core/connectors.mjs';
@@ -101,6 +102,29 @@ test('settings: bad values fall back one by one; the page may not switch connect
   assert.deepEqual(readSettings('x'), readSettings({}));
   assert.ok(pageMaySet('dividers', true) && pageMaySet('mix', START));
   for (const [k, v] of [['connectors', {}], ['window', null], ['dividers', 1], ['toString', 1], ['__proto__', {}]]) assert.ok(!pageMaySet(k, v));
+});
+
+test('phone: settings, sizes and the page it shows', () => {
+  assert.ok(P.validPhone(P.START) && pageMaySet('phone', { ...P.START, open: true, feature: 'notes' }));
+  for (const bad of [{ width: 10 }, { device: 'toString' }, { device: 'none' }, { feature: '../x' }, { grew: -1 }, { more: 1 }]) assert.ok(!P.validPhone({ ...P.START, ...bad }), JSON.stringify(bad));
+  for (const device of Object.keys(P.DEVICES)) for (const turned of [false, true]) {
+    const d = P.screenOf({ device, turned }), k = P.fit(d, 300, 500);
+    assert.equal(d.w > d.h, turned); assert.ok(k <= 1 && d.w * k <= 300.001 && d.h * k <= 500.001);
+  }
+  assert.equal(P.fit({ w: 360, h: 800 }, 2000, 2000), 1);
+  assert.equal(P.clampWidth(5), P.WIDTH.min); assert.equal(P.clampWidth(600, 400), 400); assert.equal(P.clampWidth(600, 10), P.WIDTH.min);
+  const small = { format: 'hex-feature', version: 1, id: 'notes', name: 'Jegyzet' }, page = phone => P.phonePage(readManifest({ ...small, ...phone }, 'notes').feature);
+  assert.equal(page({}), 'index.html'); assert.equal(page({ phone: { page: 'phone.html' } }), 'phone.html'); assert.equal(page({ phone: false }), null);
+  for (const phone of [{ page: '../x.html' }, {}, 'phone.html', null]) assert.ok(!readManifest({ ...small, phone }, 'notes').ok);
+});
+test('phone: the window grows to the right, moves only at the edge of the screen, and shrinks back', () => {
+  const area = { x: 0, y: 0, width: 1920, height: 1040 }, b = { x: 100, y: 50, width: 1280, height: 800 };
+  assert.deepEqual(P.grown(b, area, 387), { ...b, width: 1667 });
+  assert.deepEqual(P.grown({ ...b, x: 600 }, area, 387), { ...b, x: 253, width: 1667 });
+  assert.deepEqual(P.grown({ ...b, width: 1800 }, area, 387), { ...b, x: 0, width: 1920 });
+  assert.deepEqual(P.grown({ ...b, width: 2500 }, area, 387), { ...b, width: 2500 });
+  assert.deepEqual(P.grown(P.grown(b, area, 387), area, -387), b);
+  assert.equal(P.grown({ ...b, width: 800 }, area, -387).width, 720);
 });
 
 const code = c => e => e.code === c;

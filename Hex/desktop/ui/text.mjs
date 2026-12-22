@@ -6,6 +6,10 @@ export const T = {
   emptyPane: 'Üres panel', pick: 'Válassz egy funkciót', none: 'Még nincs egy funkció sem.', gone: f => `A(z) „${f}” funkció most nem érhető el.`,
   groups: { open: 'Megnyitás', shell: 'HEX' }, noHit: 'Nincs találat',
   toggleNav: 'Funkciólista ki / be', toggleDividers: 'Elválasztók ki / be',
+  phone: {
+    word: 'Telefon', title: 'Telefonnézet', toggle: 'Telefonnézet ki / be', device: 'Készülék', turn: 'Elforgatás', close: 'Telefonnézet bezárása', home: 'Funkciók',
+    mirror: 'Tükrözés', mirrorLong: 'Tükrözés ki / be: a telefon az aktív panelt követi', never: f => `A(z) „${f}” funkciónak nincs telefonos változata.`,
+  },
   look: 'Megjelenés', axes: { west: 'West', hex: 'Hex', tech: 'Tech', machine: 'Machine' },
   work: 'Munkaterület', dividersLong: 'Az elválasztók húzhatók',
   connectors: 'Kapcsolatok', noConnectors: 'Még nincs egy kapcsolat sem. Minden új kapcsolat kikapcsolva indul.',
@@ -15,6 +19,7 @@ export const T = {
     recovered: 'sérült volt, az előző mentés töltődött be.', broken: 'sérült, az alapértékek töltődtek be. A sérült fájl megmarad.',
     newer: 'újabb HEX-ből való, ezért ez a változat nem írja felül.', foreign: 'más programé, ezért a HEX nem írja felül.',
   },
-  notSaved: 'Nem sikerült menteni.', notSavedWhy: { newer: 'Az adat újabb HEX-ből való, ezért nem írom felül.', foreign: 'A fájl más programé, ezért nem írom felül.' },
+  notSaved: 'Nem sikerült menteni.', notSavedWhy: { newer: 'Az adat újabb HEX-ből való, ezért nem írom felül.', foreign: 'A fájl más programé, ezért nem írom felül.',
+    mirror: 'Ez a funkció még nem veszi át a másik nézet változásait, ezért amíg az asztalon is nyitva van, a telefonnézetből nem menthető.' },
   failed: 'Ez most nem sikerült.',
 };

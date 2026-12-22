@@ -1,6 +1,7 @@
 // selftest.mjs: drives the real window with real key and mouse events. Started only by tools/selftest.mjs, on a throw-away home folder.
 //   phase 'use':   open the example, write, split, drag, switch, try the forbidden things, close the window
 //   phase 'again': a new process finds all of it as it was left
+//   phase 'phone': the phone view beside the desktop copy (on a home folder of its own)
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -14,7 +15,10 @@ export async function run({ app, win, phase, storage }) {
   const wc = win.webContents, bad = [];
   const ok = (what, good, seen) => { console.log(`[selftest] ${good ? 'ok  ' : 'FAIL'} ${what}${good ? '' : ' → ' + JSON.stringify(seen)}`); if (!good) bad.push(what); };
   const js = code => wc.executeJavaScript(code);
-  const frame = () => wc.mainFrame.frames.find(f => f.url.startsWith('hex-app://example/'));
+  const frame = () => wc.mainFrame.frames.find(f => f.url.startsWith('hex-app://example/') && f.name !== 'phone');
+  const phone = () => wc.mainFrame.frames.find(f => f.name === 'phone');
+  const inPhone = code => phone().executeJavaScript(code);
+  const phoneReady = () => until('the note on the phone', () => inPhone(`document.querySelector('#note')?.disabled === false`));
   const inFrame = code => frame().executeJavaScript(code);
   const until = async (what, f) => {
     for (let i = 0; i < 100; i++) { try { if (await f()) return; } catch { /* not there yet */ } await wait(50); }
@@ -61,7 +65,7 @@ export async function run({ app, win, phase, storage }) {
     wc.debugger.attach('1.3');                                       // the page believes it has the focus, the user's own window keeps it
     await until('the shell', () => js(`'ready' in document.documentElement.dataset`));
     await cdp('Emulation.setFocusEmulationEnabled', { enabled: true });
-    if (phase === 'use') await use(); else await again();
+    await { use, again, phone: phoneView }[phase]();
   } catch (e) { ok('ran to the end', false, e.message); }
 
   async function use() {
@@ -143,6 +147,13 @@ export async function run({ app, win, phase, storage }) {
       await wear(storage.settings().mix);
     }
 
+    await js(`document.querySelector('iframe').focus()`);            // the phone follows the active pane
+    await until('the example\'s pane', () => storage.layout().active === 'p1');
+    await click('#phone-toggle'); await phoneReady();
+    await js(`document.querySelector('#phone .word').click()`); await wait(150);
+    ok('without mirroring it keeps its own feature', storage.settings().phone.mirror === false && storage.settings().phone.feature === 'example', storage.settings().phone);
+    await shot('9-phone-split');
+
     // type and close at once: the half-second save of the example has not run yet
     await js(`document.querySelector('iframe').focus()`);
     await inFrame(`(() => { const n = document.querySelector('#note'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); })()`);
@@ -151,11 +162,61 @@ export async function run({ app, win, phase, storage }) {
     console.log('[selftest] closing with unsaved text');
   }
 
+  async function phoneView() {
+    await choose('pelda'); await noteReady();
+    await until('the focus on the example', () => js(`document.activeElement.tagName === 'IFRAME'`));
+    await inFrame(`document.querySelector('#note').focus()`);
+    await type(TEXT);
+    await until('the first save', () => fs.readFileSync(path.join(storage.home, 'data/features/example/note.json'), 'utf8').includes(TEXT));
+    // the phone view: the same feature a second time, at a phone's size, both ways in step
+    const width = win.getBounds().width, workWidth = () => js(`document.querySelector('#work').clientWidth`), work = await workWidth();
+    await inFrame(`window.stamp = 5`);
+    await click('#phone-toggle');
+    await phoneReady(); await wait(200);
+    const took = win.getBounds().width - width;
+    // off-screen, Electron gives a resized frameless window 16 px too much inside; on a visible screen it is exact
+    ok('the window made room for the phone view', took === storage.settings().phone.grew && took === 387 && [0, 16].includes(await workWidth() - work), [took, work, await workWidth()]);
+    ok('opening it did not reload the desktop copy', await inFrame(`window.stamp`) === 5);
+    ok('the page has a phone\'s size there', await inPhone(`innerWidth + 'x' + innerHeight + document.documentElement.dataset.hexDevice`) === '412x815phone', await inPhone(`innerWidth + 'x' + innerHeight`));
+    ok('it fits into the panel', await js(`(() => { const a = document.querySelector('#phone .room').getBoundingClientRect(), b = document.querySelector('#phone .stage').getBoundingClientRect(); return a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom; })()`));
+    ok('and shows the same note', await inPhone(`document.querySelector('#note').value`) === TEXT);
+    await js(`document.querySelector('#phone iframe').focus()`);
+    await inPhone(`(() => { const n = document.querySelector('#note'); n.focus(); n.setSelectionRange(0, 0); })()`);
+    await type('Mobil ');
+    await until('the phone\'s text on the desktop', () => inFrame(`document.querySelector('#note').value === ${JSON.stringify('Mobil ' + TEXT)}`));
+    await inFrame(`(() => { const n = document.querySelector('#note'); n.value = ${JSON.stringify(TEXT)}; n.dispatchEvent(new Event('input')); })()`);
+    await until('the desktop\'s text on the phone', () => inPhone(`document.querySelector('#note').value === ${JSON.stringify(TEXT)}`));
+    ok('typing goes both ways', fs.readFileSync(path.join(storage.home, 'data/features/example/note.json'), 'utf8').includes(JSON.stringify(TEXT)));
+    ok('the phone copy has the same walls', await inPhone(`typeof require === 'undefined' && typeof hexShell === 'undefined'`));
+    await shot('6-phone');
+    await click('#phone [title="Elforgatás"]'); await wait(200);
+    ok('it can be turned', await inPhone(`innerWidth`) === 915, await inPhone(`innerWidth`));
+    await shot('7-phone-turned');
+    await click('#phone [title="Elforgatás"]');
+    await js(`(() => { const s = document.querySelector('#phone select'); s.value = 'small'; s.dispatchEvent(new Event('change')); })()`); await wait(200);
+    ok('another phone can be chosen', await inPhone(`innerWidth`) === 360 && storage.settings().phone.device === 'small', storage.settings().phone);
+    const wide = storage.settings().phone.width;
+    await drag('#phone-divider', -60, 0);
+    ok('the panel can be resized', storage.settings().phone.width === wide + 60, storage.settings().phone.width);
+    await drag('#phone-divider', 60, 0);
+    await click('#phone .home'); await wait(150);
+    ok('its HEX button lists the features', await js(`!document.querySelector('#phone .list').hidden`));
+    await shot('8-phone-list');
+    await click('#phone .list button'); await wait(150);
+    ok('choosing one goes back to it', await js(`document.querySelector('#phone .list').hidden`));
+    await click('#phone-toggle');
+    await until('the phone view to close', async () => !phone() && win.getBounds().width === width);
+    ok('closing gives the room back', true);
+  }
+
   async function again() {
     await noteReady();
     const text = await inFrame(`document.querySelector('#note').value`);
     ok('the note is back, with what was typed right before closing', text === TEXT + LAST, text);
     ok('the panes are back', await js(`document.querySelectorAll('.pane').length === 2`) && storage.layout().nav === 260, storage.layout());
+    await phoneReady();
+    ok('the phone view is back, with the same note', await inPhone(`document.querySelector('#note').value`) === TEXT + LAST && await inPhone(`innerWidth`) === 412);
+    ok('the phone copy wears the saved mix', await wears(inPhone));
     ok('the dividers are still off', await js(`document.body.classList.contains('locked')`));
     ok('the mix is back', storage.settings().mix.hex === 0.7 && await wears(js) && await wears(inFrame), storage.settings().mix);
     await choose('datum');
