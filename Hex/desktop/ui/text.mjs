@@ -21,5 +21,7 @@ export const T = {
   },
   notSaved: 'Nem sikerült menteni.', notSavedWhy: { newer: 'Az adat újabb HEX-ből való, ezért nem írom felül.', foreign: 'A fájl más programé, ezért nem írom felül.',
     mirror: 'Ez a funkció még nem veszi át a másik nézet változásait, ezért amíg az asztalon is nyitva van, a telefonnézetből nem menthető.' },
+  hold: { title: 'Bezárod a HEX-et?', stay: 'Maradok', close: 'Leállítom és bezárom' },
+  busy: 'Ez a kapcsolat most dolgozik, ezért nem kapcsolható ki. Előbb állítsd le, ami fut benne.',
   failed: 'Ez most nem sikerült.',
 };

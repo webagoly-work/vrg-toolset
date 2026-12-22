@@ -1,6 +1,6 @@
 // main.mjs: the main process of HEX. It owns the window, the files and the connectors; the pages own nothing but their screen.
 //   electron.exe Hex/desktop [--dev]          HEX_HOME=<folder> keeps the data elsewhere (the self-test does)
-import { app, BrowserWindow, ipcMain, Menu, protocol, screen, session } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, screen, session } from 'electron';
 import path from 'node:path';
 import { is } from '../core/check.mjs';
 import { pageMaySet } from '../core/settings.mjs';
@@ -44,10 +44,16 @@ async function start() {
   const byId = new Map(features.map(f => [f.id, f]));
   const isFeature = id => byId.has(id);
   const feature = id => byId.get(id);
+  const tellPage = (id, data) => { if (win && !win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.send('hex:connector', { id, data }); };
   const connectors = createConnectors({
     list: CONNECTORS,
     isOn: id => storage.settings().connectors[id] === true,
     setOn: (id, on) => storage.setSetting('connectors', { ...storage.settings().connectors, [id]: on }),
+    host: id => ({
+      home: path.join(HOME, 'data', 'connectors', id),              // files of its own, outside the repo
+      emit: data => tellPage(id, data),
+      pickFolder: async () => { const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'] }); return r.canceled ? null : r.filePaths[0]; },
+    }),
   });
   await connectors.startAll((id, e) => log('connector failed to start', id, e.message));
 
@@ -66,7 +72,7 @@ async function start() {
   ipc.on('layout.set', validLayout, v => storage.setLayout(v));
   ipc.on('doc.read', v => is.shape({ feature: is.id, name: is.id })(v) && ownDoc(v), v => storage.readDoc(feature(v.feature), v.name));
   ipc.on('doc.write', v => is.shape({ feature: is.id, name: is.id, data: is.json(MAX_DOC) })(v) && ownDoc(v), v => storage.writeDoc(feature(v.feature), v.name, v.data));
-  ipc.on('connector.turn', is.shape({ id: is.id, on: is.bool }), async v => { await connectors.turn(v.id, v.on); return connectors.list(); });
+  ipc.on('connector.turn', is.shape({ id: is.id, on: is.bool }), async v => { await connectors.turn(v.id, v.on); tellPage(v.id, { kind: 'switched', on: v.on }); return connectors.list(); });
   ipc.on('connector.call', v => is.shape({ feature: is.id, id: is.id, action: is.id, args: is.json(MAX_DOC) })(v) && isFeature(v.feature),
     v => connectors.call(feature(v.feature), v.id, v.action, v.args));
   ipc.on('window.do', is.oneOf('minimize', 'maximize', 'close'), v => {
@@ -81,7 +87,7 @@ async function start() {
     return Math.max(0, next.width - b.width);
   });
 
-  createWindow(ipc);
+  createWindow(ipc, connectors);
   app.on('will-quit', () => { connectors.stopAll(); });
   if (TEST) (await import('./selftest.mjs')).run({ app, win, phase: TEST, storage });
 }
@@ -110,7 +116,7 @@ function placeOnScreen(saved) {
   return seen ? b : { width: 1280, height: 800 };
 }
 
-function createWindow(ipc) {
+function createWindow(ipc, connectors) {
   const saved = storage.settings().window;
   win = new BrowserWindow({
     ...placeOnScreen(saved), minWidth: 720, minHeight: 480, frame: false, show: false, title: 'HEX',
@@ -128,11 +134,17 @@ function createWindow(ipc) {
 
   if (DEV) wc.once('dom-ready', () => wc.openDevTools({ mode: 'detach' }));
 
+  // closing would cut off what a connector still runs: the page asks first (unless the page itself is gone)
+  let agreed = false;
+  ipc.on('app.close', v => v === undefined, () => { agreed = true; win.close(); });
+
   // closing: the features save first, for at most 3 seconds
   let closing = 0;                                                  // 0 open, 1 waiting for the features, 2 may go
   const finish = () => { if (closing === 1) { closing = 2; win.close(); } };
   ipc.on('app.flushed', v => v === undefined, finish);
   win.on('close', e => {
+    const holding = closing === 0 && !agreed && !wc.isCrashed() ? connectors.holding() : [];
+    if (holding.length) { e.preventDefault(); if (win.isMinimized()) win.restore(); tell('hold', holding); return; }
     if (closing === 0) {
       try { storage.setSetting('window', { bounds: win.getNormalBounds(), max: win.isMaximized() }); } catch (err) { log('window place not saved', err.code); }
       closing = 1; tell('flush'); setTimeout(finish, 3000);

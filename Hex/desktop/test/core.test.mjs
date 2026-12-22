@@ -157,3 +157,16 @@ test('connectors: one that cannot start, or cannot be saved, stays off', async (
   await assert.rejects(full.turn('y', true)); assert.equal(full.list()[0].on, false); assert.equal(stopped, 1);
   assert.throws(() => createConnectors({ list: [{ id: 'z' }], isOn: () => false, setOn() {} }));
 });
+test('connectors: one with work running gets the host, says what it holds, and cannot be switched off until it is free', async () => {
+  let work = '', got = null; const on = {}, news = [];
+  const mail = { id: 'mail', name: 'Mail', about: 'A made-up one.', actions: {}, start: h => { got = h; h.emit({ n: 1 }); }, holds: () => work };
+  const c = createConnectors({ list: [mail], isOn: id => on[id], setOn: (id, v) => { on[id] = v; }, host: id => ({ home: 'x/' + id, emit: d => news.push([id, d]) }) });
+  work = 'One letter is being sent.';
+  assert.deepEqual(c.holding(), [], 'one that is off holds nothing');
+  await c.turn('mail', true);
+  assert.equal(got.home, 'x/mail'); assert.deepEqual(news, [['mail', { n: 1 }]]);
+  assert.deepEqual(c.holding(), [{ id: 'mail', text: work }]);
+  await assert.rejects(c.turn('mail', false), code('connector-busy')); assert.equal(on.mail, true); assert.equal(c.list()[0].on, true);
+  work = '';
+  await c.turn('mail', false); assert.equal(on.mail, false); assert.deepEqual(c.holding(), []);
+});

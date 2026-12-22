@@ -25,7 +25,7 @@ export function createSettings({ app, call, notice, toggleDividers, onMix }) {
     return part(T.connectors, ...app.connectors.flatMap(c => [
       check(c.name, c.on, async e => {
         const r = await call('connector.turn', { id: c.id, on: e.target.checked });
-        if (r.ok) app.connectors = r.value; else notice(T.failed);
+        if (r.ok) app.connectors = r.value; else notice(r.code === 'connector-busy' ? T.busy : T.failed);
         draw();
       }), el('p', {}, c.about)]));
   }

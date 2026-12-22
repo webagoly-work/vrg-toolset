@@ -1,2 +1,4 @@
-// The connectors HEX knows. Empty on purpose: each one is added here by the task that builds it (shape: core/connectors.mjs).
-export const CONNECTORS = [];
+// The connectors HEX knows; each is off until it is switched on in the settings. Shape: core/connectors.mjs.
+import { createClaudeCode } from './claude-code/index.mjs';
+
+export const CONNECTORS = [createClaudeCode()];

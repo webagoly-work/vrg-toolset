@@ -85,10 +85,11 @@ test('features: a folder adds one, a faulty one is reported and the rest still l
   assert.deepEqual(r.features.map(f => f.id), ['early', 'late']);
   assert.deepEqual(r.problems.map(p => p.folder).sort(), ['cut', 'none', 'pageless', 'phoneless', 'wrong']);
 });
-test('features: the ones in the repo are all valid, and there is no real connector yet', () => {
+test('features: the ones in the repo are all valid, and name only connectors that exist', () => {
   const r = scanFeatures(path.join(ROOT, 'features'));
   assert.deepEqual(r.problems, []); assert.ok(r.features.some(f => f.id === 'example'));
-  assert.deepEqual(CONNECTORS, []);
+  assert.deepEqual(CONNECTORS.map(c => c.id), ['claude-code']);
+  for (const f of r.features) for (const c of f.connectors) assert.ok(CONNECTORS.some(x => x.id === c), f.id + ' names ' + c);
 });
 
 test('scheme: serves the shell and the features, nothing beside them', () => {
@@ -126,7 +127,7 @@ test('ipc: the preload\'s list and the main process agree', () => {
   assert.deepEqual(pre, main);
 });
 test('look: no colour or font is written into the shell\'s or the client\'s styles', () => {
-  const files = ['ui/shell.css', 'ui/client/base.css', ...fs.readdirSync(path.join(ROOT, 'features/example')).filter(n => n.endsWith('.css')).map(n => 'features/example/' + n)];
+  const files = ['ui/shell.css', 'ui/client/base.css', ...fs.globSync('features/*/*.css', { cwd: ROOT })];
   for (const f of files) {
     const css = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     assert.doesNotMatch(css, /#[0-9a-f]{3,8}\s*[;,)}]|\b(rgb|hsl|oklch|lab)a?\(|:\s*(white|black|red|gr[ae]y)\b/i, f);

@@ -1,28 +1,34 @@
-// selftest.mjs: starts the real window on throw-away home folders (main/selftest.mjs). Two runs go side by side:
-//   it is used and closed, then opened again to check what was saved      and      the phone view
-//   node Hex/desktop/tools/selftest.mjs [--shots <folder>]   exit code 0 = everything passed
+// selftest.mjs: starts the real window on throw-away home folders (main/selftest.mjs). Three runs go side by side:
+//   it is used and closed, then opened again to check what was saved      the phone view      the session view, used and opened again
+//   node Hex/desktop/tools/selftest.mjs [shell | phone | sessions] [--shots <folder>]   exit code 0 = everything passed
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { seed } from '../main/selftest-sessions.mjs';
 import { APP, findElectron, cleanEnv } from './electron.mjs';
 
 const at = process.argv.indexOf('--shots');
 const shots = at > 0 ? path.resolve(process.argv[at + 1]) : '';
 if (shots) fs.mkdirSync(shots, { recursive: true });
 
+// never the real Claude Code and never its real records: a stand-in and an empty folder, for every run
+const claude = home => ({ HEX_CLAUDE: path.join(APP, 'test', 'fake-claude.mjs'), HEX_CLAUDE_NODE: process.execPath, CLAUDE_CONFIG_DIR: path.join(home, 'claude') });
 const run = (phase, home) => new Promise(done => {
   let out = '';                                                     // printed in one piece, so the two runs do not mix
-  const child = spawn(findElectron(), [APP, '--selftest=' + phase], { stdio: ['ignore', 'pipe', 'pipe'], env: cleanEnv({ HEX_HOME: home, HEX_SHOTS: shots }) });
+  const child = spawn(findElectron(), [APP, '--selftest=' + phase], { stdio: ['ignore', 'pipe', 'pipe'], env: cleanEnv({ HEX_HOME: home, HEX_SHOTS: shots, ...claude(home) }) });
   for (const s of [child.stdout, child.stderr]) s.setEncoding('utf8').on('data', d => { out += d; });
-  const t = setTimeout(() => { out += '[selftest] no end after 40 s\n'; child.kill(); }, 40_000);
+  const t = setTimeout(() => { out += '[selftest] no end after 50 s\n'; child.kill(); }, 50_000);
   child.on('close', code => { clearTimeout(t); console.log('--- ' + phase + '\n' + out.trim()); done(code === 0); });
 });
-async function inOrder(...phases) {
+async function inOrder(phases, prepare) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'hex-selftest-'));
+  if (prepare) prepare(home);
   try { for (const p of phases) if (!await run(p, home)) return false; return true; }
   finally { try { fs.rmSync(home, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 }); } catch (e) { console.log('[selftest] left behind: ' + home + ' (' + e.code + ')'); } }
 }
-const ok = (await Promise.all([inOrder('use', 'again'), inOrder('phone')])).every(Boolean);
+const RUNS = { shell: () => inOrder(['use', 'again']), phone: () => inOrder(['phone']), sessions: () => inOrder(['sessions', 'sessions-again'], home => seed(path.join(home, 'claude'))) };
+const only = process.argv.find(a => Object.hasOwn(RUNS, a));
+const ok = (await Promise.all(Object.entries(RUNS).filter(([k]) => !only || k === only).map(([, f]) => f()))).every(Boolean);
 console.log('[selftest] ' + (ok ? 'PASS' : 'FAIL'));
 process.exitCode = ok ? 0 : 1;
