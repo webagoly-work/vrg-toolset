@@ -8,6 +8,8 @@ const DAY = /^\d{4}-\d\d-\d\d$/, ID = /^[A-Z]:./;
 // a day of the calendar: the engine would read 30 February as 2 March
 const isDay = v => { if (typeof v !== 'string' || !DAY.test(v)) return false; const ms = Date.parse(v); return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === v; };
 const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+// words for a person to read: a cut is shown, and it never goes through the middle of a sign of two halves
+const words = (v, max) => (typeof v !== 'string' || v.length <= max ? text(v, max) : v.slice(0, max - 1).replace(/[\ud800-\udbff]$/, '').trimEnd() + '…');
 
 // Where a layer may borrow from, best source first. pick: 'first' = when it was first named, 'last' = the latest sign of it.
 // deep: the linked item may itself have a borrowed date (a decision takes its file's; the file has it from a commit).
@@ -34,7 +36,7 @@ export function parseStack(source) {
   for (const n of j.nodes) {
     if (!n || typeof n.id !== 'string' || !ID.test(n.id) || n.id.length > 200 || nodes.has(n.id)) continue;
     nodes.set(n.id, {
-      id: n.id, layer: n.id[0], kind: text(n.kind, 60), title: text(n.title, 200), brief: text(n.brief, 600), state: text(n.state, 120),
+      id: n.id, layer: n.id[0], kind: text(n.kind, 60), title: words(n.title, 200), brief: words(n.brief, 600), state: text(n.state, 120),
       day: typeof n.t === 'string' && isDay(n.t.slice(0, 10)) ? n.t.slice(0, 10) : '',
       pillars: Array.isArray(n.ent) ? n.ent.filter(p => typeof p === 'string').slice(0, 6) : [], via: null,
     });

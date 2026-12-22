@@ -265,7 +265,7 @@ function setup(code, text) {
   if (code === 'loading') { box.replaceChildren(el('p', {}, T.loading)); return; }
   const input = el('input', { id: 'folder', value: s.folder, onkeydown: e => { if (e.key === 'Enter') use(); } }), bad = el('p', { class: 'warn', role: 'alert' }, code ? text || T.errors[code] || T.errors.other : '');
   const tryIt = async f => { try { const r = await f(); if (r) { s.folder = r.folder; s.usual = r.usual; await loading; await load(); } } catch (e) { bad.textContent = T.errors[e.code] || T.errors.other; } };
-  const use = () => tryIt(() => call('use', { folder: input.value }));
+  const use = () => { if (!input.value.replace(/"/g, '').trim()) { bad.textContent = T.errors['no-place']; input.focus(); return; } tryIt(() => call('use', { folder: input.value })); };
   box.replaceChildren(el('h2', {}, T.place), el('p', {}, T.placeHow), el('div', { class: 'stack' }, el('label', { for: 'folder' }, T.folder), el('div', { class: 'with' }, input, el('button', { type: 'button', onclick: () => tryIt(() => call('pick')) }, T.pick))),
     el('div', { class: 'acts' }, el('button', { type: 'button', class: 'main', 'data-act': 'use', onclick: use }, T.use), s.usual ? null : el('button', { type: 'button', 'data-act': 'usual', onclick: () => tryIt(() => call('usual')) }, T.usual), s.model ? el('button', { type: 'button', class: 'quiet', onclick: () => { box.hidden = true; $('#cols').hidden = false; ask(); } }, T.close) : null), bad);
 }

@@ -70,7 +70,7 @@ export const T = {
   off: 'A Hex Stack kapcsolat ki van kapcsolva.', offHow: 'Kapcsold be itt: Beállítások (Ctrl ,), Kapcsolatok, Hex Stack. Ez az oldal magától észreveszi.',
   place: 'Hol van a Hex Stack?', placeHow: 'A szokásos helye a HEX adatmappájában a stack mappa. Oda a Hex/stack/build.js készíti el. Ha máshol van, add meg a mappáját.', pick: 'Tallózás…', folder: 'Mappa', use: 'Ez az', change: 'Másik mappa', usual: 'A szokásos hely',
   errors: {
-    'no-file': 'Ebben a mappában nincs stack.json.', 'bad-place': 'Teljes elérési utat adj meg ezen a gépen, például C:\\…', 'broken-file': 'A stack.json nem olvasható. Lehet, hogy félbeszakadt a készítése.',
+    'no-file': 'Ebben a mappában nincs stack.json.', 'no-place': 'Adj meg egy mappát.', 'bad-place': 'Teljes elérési utat adj meg ezen a gépen, például C:\\…', 'broken-file': 'A stack.json nem olvasható. Lehet, hogy félbeszakadt a készítése.',
     'other-schema': 'Ezt a stack.json-t a Hex Stack másik változata írta, ezt a MindSpace még nem ismeri.', 'too-big': 'A stack.json túl nagy.', 'too-many': 'Ebben a Hex Stackben túl sok elem van egy képhez.', 'bad-tags': 'A címkék fájlja (tags.json) hibás.', newer: 'A nézet beállítása újabb HEX-ből való, ezért itt nem mentődik.', other: 'Ez most nem sikerült.',
   },
   // the saved setup of the view could not be used; what stands here is the default one

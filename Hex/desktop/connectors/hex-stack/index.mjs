@@ -60,7 +60,10 @@ export function createHexStack() {
     const folder = place(), at = local(folder) ? await find(folder) : null;
     return { folder, usual: !chosen, found: !!at, stamp: at ? Math.round(at.mtime) : 0 };
   }
+  // dir: as a person gives it. Explorer's "Copy as path" puts it in quotes, and it may be the file itself instead of its folder.
   async function use(dir) {
+    dir = dir.trim().replace(/^"(.*)"$/, '$1').trim();
+    if (local(dir) && path.basename(dir).toLowerCase() === NAME) dir = path.dirname(dir);
     if (!local(dir)) fail('bad-place');
     const at = await find(dir);
     if (!at) fail('no-file');
@@ -77,7 +80,7 @@ export function createHexStack() {
     actions: {
       status: { check: none, run: status },
       pick: { check: none, async run() { const dir = host.pickFolder ? await host.pickFolder() : null; return dir ? use(dir) : null; } },
-      use: { check: is.shape({ folder: is.label(1000) }), run: a => use(a.folder.trim()) },
+      use: { check: is.shape({ folder: is.label(1000) }), run: a => use(a.folder) },
       usual: { check: none, run: () => keep('') },
       batch: { check: is.shape({ layers, part: is.int(0, 999), stamp: is.int(0, Number.MAX_SAFE_INTEGER) }, ['part', 'stamp']), run: batch },
       item: { check: is.shape({ id: is.label(200), layers }), run: async a => itemOf(await graph(), a.id, a.layers) },
