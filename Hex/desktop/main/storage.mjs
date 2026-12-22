@@ -2,7 +2,7 @@
 //   <home>/data/shell/settings.json, layout.json      <home>/data/features/<feature>/<document>.json      <home>/chromium (the engine's own)
 import path from 'node:path';
 import { is, isPlain } from '../core/check.mjs';
-import { readSettings, KEYS } from '../core/settings.mjs';
+import { readSettings, unreadable, KEYS } from '../core/settings.mjs';
 import { emptyLayout, validLayout } from '../core/layout.mjs';
 import { readJson, writeJson, FileError } from './files.mjs';
 
@@ -31,6 +31,8 @@ export function createStorage({ home, repo }) {
   for (const [name, r] of [['settings', s], ['layout', l]]) if (r.recovered) problems.push({ file: name, state: 'recovered' }); else if (r.state !== 'ok' && r.state !== 'missing') problems.push({ file: name, state: r.state });
   let settings = readSettings(s.doc && s.doc.values), layout = l.doc || emptyLayout();
   const kept = isPlain(s.doc && s.doc.values) ? s.doc.values : {};   // keys this version does not know stay in the file
+  const bad = new Set(unreadable(kept));                            // and so does a value it cannot use, until that setting is changed
+  for (const key of bad) problems.push({ file: 'settings', state: 'kept', key });
 
   return {
     home, problems,
@@ -39,8 +41,11 @@ export function createStorage({ home, repo }) {
     setSetting(k, v) {
       if (!KEYS[k] || !KEYS[k].check(v)) throw new FileError('bad-document', shellFile('settings'));
       const next = { ...settings, [k]: v };
-      writeJson(shellFile('settings'), SETTINGS, { format: SETTINGS.format, version: SETTINGS.version, values: { ...kept, ...next } });
+      const values = { ...kept, ...next };
+      for (const b of bad) if (b !== k) values[b] = kept[b];
+      writeJson(shellFile('settings'), SETTINGS, { format: SETTINGS.format, version: SETTINGS.version, values });
       settings = next;
+      if (bad.delete(k)) problems.splice(problems.findIndex(p => p.key === k), 1);
     },
     setLayout(next) { writeJson(shellFile('layout'), LAYOUT, next); layout = next; },
 

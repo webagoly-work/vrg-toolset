@@ -25,7 +25,8 @@ const saveFailed = code => notice(T.notSaved + ' ' + (T.notSavedWhy[code] || '')
 async function setSetting(key, value) {
   app.settings[key] = value;
   const r = await call('settings.set', { key, value });
-  if (!r.ok) saveFailed(r.code);
+  if (!r.ok) return saveFailed(r.code);
+  app.problems.files = app.problems.files.filter(p => p.key !== key); settings.settled(key);
 }
 async function saveLayout() { const r = await call('layout.set', layout); if (!r.ok) saveFailed(r.code); }
 
@@ -211,5 +212,5 @@ wear();
 document.body.hidden = false;
 render();
 new ResizeObserver(() => render()).observe($('#work'));
-if (app.problems.files.length || app.problems.features.length) notice(app.problems.files.map(p => T.files[p.file] + ' ' + T.fileState[p.state]).concat(app.problems.features.map(p => T.faulty + ': ' + p.folder)).join(' '));
+if (app.problems.files.length || app.problems.features.length) notice(app.problems.files.map(T.problem).concat(app.problems.features.map(p => T.faulty + ': ' + p.folder)).join(' '));
 document.documentElement.dataset.ready = '';

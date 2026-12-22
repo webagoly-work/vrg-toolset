@@ -1,5 +1,5 @@
 // settings.mjs: the settings dialog (Ctrl+,): the look, the work area, the connectors, the features and where the data is.
-import { AXES, SCALES, setAxis } from './core/mix.mjs';
+import { AXES, SCALES, START, createHand } from './core/mix.mjs';
 import { DEFAULT_MIX, STEPS } from './core/look.mjs';
 import { el, $ } from './dom.mjs';
 import { T } from './text.mjs';
@@ -9,6 +9,7 @@ export function createSettings({ app, call, notice, toggleDividers, onMix }) {
   const part = (title, ...kids) => el('section', {}, el('h3', {}, title), ...kids);
   const check = (label, on, onchange) => { const i = el('input', { type: 'checkbox', onchange }); i.checked = on; return el('label', {}, i, label); };
 
+  const hand = createHand();
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   // a scale that an older mix does not have stands at the design's start value
   const valueOf = a => app.settings.mix[a] ?? DEFAULT_MIX[a];
@@ -23,13 +24,14 @@ export function createSettings({ app, call, notice, toggleDividers, onMix }) {
   function look() {
     const rows = [...AXES, ...SCALES].map(a => {
       const slider = el('input', { type: 'range', min: 0, max: 1, step: 0.01, 'data-axis': a }), out = el('output', {}), note = SCALES.includes(a) ? el('p', { class: 'step' }) : null;
-      slider.addEventListener('input', () => { onMix(setAxis(app.settings.mix, a, Number(slider.value)), false); show(); });
+      slider.addEventListener('input', () => { onMix(hand(app.settings.mix, a, Number(slider.value)), false); show(); });
       slider.addEventListener('change', () => onMix(app.settings.mix, true));
       return { a, slider, out, note, row: el('label', { class: 'axis' }, el('span', {}, T.axes[a]), slider, out) };
     });
     const show = () => rows.forEach(({ a, slider, out, note }) => { slider.value = valueOf(a); out.textContent = percent(valueOf(a)); if (note) note.textContent = stepNote(a); });
     show();
-    return part(T.look, ...rows.flatMap(r => (r.note ? [r.row, r.note] : [r.row])));
+    const back = el('button', { type: 'button', class: 'text', onclick: () => { onMix({ ...START }, true); show(); } }, T.startMix);
+    return part(T.look, ...rows.flatMap(r => (r.note ? [r.row, r.note] : [r.row])), back);
   }
 
   function connectors() {
@@ -52,7 +54,7 @@ export function createSettings({ app, call, notice, toggleDividers, onMix }) {
       part(T.features, ...app.features.map(f => el('p', {}, el('code', {}, f.name), f.about ? ': ' + f.about : '')), ...(app.features.length ? [] : [el('p', {}, T.none)]),
         ...app.problems.features.map(p => el('p', { class: 'bad' }, `${T.faulty}: ${p.folder} (${p.why})`))),
       part(T.data, el('p', {}, T.dataAt), el('p', {}, el('code', {}, app.home)),
-        ...app.problems.files.map(p => el('p', { class: 'bad' }, T.files[p.file] + ' ' + T.fileState[p.state])), el('p', {}, 'HEX ' + app.version)));
+        ...app.problems.files.map(p => el('p', { class: 'bad', ...(p.key ? { 'data-kept': p.key } : {}) }, T.problem(p))), el('p', {}, 'HEX ' + app.version)));
     box.scrollTop = scroll;
   }
   box.setAttribute('aria-labelledby', 'settings-title');
@@ -61,5 +63,6 @@ export function createSettings({ app, call, notice, toggleDividers, onMix }) {
     open() { if (!box.open) { draw(); box.showModal(); } },
     close() { if (box.open) box.close(); },
     refresh() { if (box.open) draw(); },
+    settled(key) { for (const n of box.querySelectorAll(`[data-kept="${key}"]`)) n.remove(); },   // it was changed, so its old value is gone
   };
 }
