@@ -18,7 +18,7 @@ const call = (action, args = null) => hex.connector('hex-stack', action, args);
 const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const s = {                                                         // everything the panels and the painter look at
   model: null, tags: [], layers: [], on: new Set(), shapes: new Map(), view: null, items: [], ax: null, ay: null, lay: null, area: null, timed: false,
-  focus: null, focusKind: '', found: [], finding: false, chosen: -1, cell: null, active: null, hover: null, info: null, lines: [], flows: null, fields: {}, phone: false, stamp: 0, folder: '', usual: true,
+  focus: null, focusKind: '', found: [], finding: false, chosen: -1, cell: null, active: null, hover: null, info: null, lines: [], flows: null, fields: {}, phone: false, stamp: 0, tried: 0, unread: false, folder: '', usual: true,
 };
 let deskCam = { k: 1, x: 0, y: 0 }, tagFile = null, saveTimer = 0, maySave = true, frame = 0, noteTimer = 0, size = [0, 0], took = { ms: 0, place: 0, drawn: 0 };
 
@@ -212,10 +212,10 @@ $('#zoom').append(...[['−', T.further, () => zoomAt(1 / 1.6)], ['+', T.closer,
 // ---- the frame: top line, dividers, sizes
 const zoomer = $('#zoom');
 function top(built = '', days = 0) {
-  const old = grainsIn(days) > 0;
+  const old = grainsIn(days) > 0, { unread } = s;
   const day = built ? T.built(...built) : '';
   $('#top').replaceChildren(...[
-    s.model ? el('p', { class: old ? 'old' : '' }, day || T.noBuilt, grains(days), old ? ' ' + T.old : '') : null, el('span', { class: 'gap' }),
+    s.model ? el('p', { class: old || unread ? 'old' : '' }, day || T.noBuilt, grains(days), old ? ' ' + T.old : '', unread ? ' ' + T.unread : '') : null, el('span', { class: 'gap' }),
     s.model && !narrow.matches ? zoomer : null,
     narrow.matches && s.model ? el('button', { type: 'button', 'data-act': 'setting', onclick: () => act.setting(!document.body.classList.contains('setting')) }, T.controls) : null,
     s.folder && !narrow.matches ? el('button', { type: 'button', class: 'quiet', 'data-act': 'change', title: s.folder, onclick: () => setup('') }, T.change) : null,
@@ -259,16 +259,20 @@ function setup(code, text) {
     el('div', { class: 'acts' }, el('button', { type: 'button', class: 'main', 'data-act': 'use', onclick: use }, T.use), s.usual ? null : el('button', { type: 'button', 'data-act': 'usual', onclick: () => tryIt(() => call('usual')) }, T.usual), s.model ? el('button', { type: 'button', class: 'quiet', onclick: () => { box.hidden = true; $('#cols').hidden = false; ask(); } }, T.close) : null), bad);
 }
 // the data is gone: nothing on the page may point into it any more
-function drop() { s.model = s.lay = s.focus = s.info = null; s.chosen = -1; clearCell(); }
+function drop() { s.model = s.lay = s.focus = s.info = null; s.chosen = -1; s.unread = false; clearCell(); }
+// the file cannot be read now: the last good picture stays, with a line at the top
+function unread(is) { if (is && !s.unread) say(T.unread); s.unread = is; topNow(); }
 let loading = null;
+// again: nobody asked for it, the page looked by itself
 function load(again = false) { return loading || (loading = read(again).finally(() => { loading = null; })); }
 async function read(again) {
-  if (!s.model) setup('loading');
+  const had = !!s.model;
+  if (!had && !again) setup('loading');
   try {
     const st = await call('status');
-    s.folder = st.folder; s.usual = st.usual;
+    s.folder = st.folder; s.usual = st.usual; s.tried = st.stamp;
     const batch = await call('batch', { layers: layersOf(tagFile, s.view.tag).map(l => l.code) });
-    s.stamp = st.stamp;
+    s.stamp = st.stamp; s.unread = false;
     const chosen = s.chosen >= 0 ? s.model.items[s.chosen].id : null;
     s.model = createModel(batch, tagFile.layers); s.layers = layersOf(tagFile, s.view.tag);
     s.chosen = chosen && s.model.at.has(chosen) ? s.model.at.get(chosen) : -1; clearCell();
@@ -276,13 +280,23 @@ async function read(again) {
     arrange(); topNow();
     size = [$('#stage').clientWidth, $('#stage').clientHeight]; paint.size(...size);
     await refocus();
-    if (again) note(T.again);
-  } catch (e) { drop(); setup(e.code || 'other'); if (!e.code) console.error(e.name); }
+    if (again && had) note(T.again);
+  } catch (e) {
+    if (again && e.code !== 'connector-off') {
+      if (s.model) return unread(true);
+      const why = $('#setup .warn'); if (why) { why.textContent = T.errors[e.code] || T.errors.other; return; }   // the question stands there already, perhaps with a half-typed folder
+    }
+    drop(); setup(e.code || 'other'); if (!e.code) console.error(e.name);
+  }
 }
 // a newer build is noticed while the page is looked at; only the file's time is read for that
 async function look() {
-  if (document.hidden || !s.model || loading) return;
-  try { const st = await call('status'); if (st.found && st.stamp !== s.stamp) await load(true); else topNow(); } catch { /* the next look */ }
+  if (document.hidden || !s.view || loading) return;
+  try {
+    const st = await call('status');
+    if (!s.model) { if (st.found && st.stamp !== s.tried) await load(true); }   // there was nothing to show; the file is new or another by now
+    else if (st.found && st.stamp !== s.stamp) await load(true); else unread(!st.found);
+  } catch { /* the next look */ }
 }
 setInterval(look, 60_000); addEventListener('focus', look);
 hex.onConnector('hex-stack', m => { if (m.kind === 'switched') { if (m.on) load(); else setup('connector-off'); } });
