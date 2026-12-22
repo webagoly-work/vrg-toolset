@@ -107,6 +107,13 @@ export function mindspaceFaults(o) {
       const late = await within(`mindspace.cells().sort((a, b) => b.x - a.x || a.y - b.y)[0]`); await press(...await onPicture([late.x, late.y]));
       ok('the far one is there at the end, with its own date', /2099\. jún\. 1\./.test(await text('#right')), await text('#right'));
     },
+    // a build made after midnight was shown with the date of the day before; the age counted full 24 hours
+    async F6(ok) {
+      const top = async at => { await open(small({ builtAt: at.toISOString() })); await drawn(); return text('#top p'); }, now = new Date(), said = d => `${d.getFullYear()}. ${['jan.', 'febr.', 'márc.', 'ápr.', 'máj.', 'jún.', 'júl.', 'aug.', 'szept.', 'okt.', 'nov.', 'dec.'][d.getMonth()]} ${d.getDate()}.`;
+      const night = daysAgo(0, 0), evening = daysAgo(1, 23); night.setMinutes(0, 30);
+      const a = await top(night); ok('built just after midnight: the date of today, and "mai"', a === `Hex Stack: ${said(now)}, mai.`, a);
+      const b = await top(evening); ok('built late yesterday evening: the date of yesterday, one day old', b === `Hex Stack: ${said(evening)}, 1 napos.`, b);
+    },
   };
 
   return {
