@@ -73,7 +73,7 @@ export async function run({ app, win, phase, storage }) {
     await until('the shell', () => js(`'ready' in document.documentElement.dataset`));
     await cdp('Emulation.setFocusEmulationEnabled', { enabled: true });
     last = await { use, again, phone: phoneView, ...sessionPhases({ ok, js, wc, win, key, type, click, shot, choose, storage, cdp }),
-      ...mindspacePhases({ ok, js, wc, key, click, shot, choose, storage, cdp }), ...lookPhases({ ok, js, key, shot, storage, cdp }) }[phase]();
+      ...mindspacePhases({ ok, js, wc, key, click, shot, choose, storage, cdp }), ...lookPhases({ ok, js, inFrame, noteReady, choose, key, shot, storage, cdp }) }[phase]();
   } catch (e) { ok('ran to the end', false, e.message); await shot('failed-' + phase); }
 
   async function use() {

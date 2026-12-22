@@ -1,7 +1,7 @@
 // node --test "Hex/design/test/*.test.js"
 'use strict';
 const { test } = require('node:test'), assert = require('node:assert/strict');
-const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
+const fs = require('fs'), path = require('path'), vm = require('vm'), { execFileSync } = require('child_process');
 const M = require('../hex-mix.js'), { ORDER, CORES, PARTS } = M;
 const Build = require('../tools/build.js'), Bundle = require('../cores.js');
 const DIR = path.join(__dirname, '..'), REPO = path.join(DIR, '..', '..');
@@ -239,6 +239,32 @@ test('specks: they stay in their band outside the outline, at any step, so they 
       const m = P.at(line, p.u, p.o); assert.ok(Number.isFinite(m.x + m.y)); assert.ok(p.o >= 0 && p.o <= band, a); assert.ok(p.a >= 0 && p.a <= 1);
       assert.ok(!(m.x > x + 14 && m.x < x + w - 14 && m.y > y + 8 && m.y < y + h - 8), a + ' is inside the box'); }
     assert.ok(moved > 20, a + ' stands still'); }
+});
+// the file itself on a made-up page with one selected box; every frame costs `page.cost` ms by the page's own clock
+function madeUpPage() {
+  const page = { cost: .2, t: 0 }, on = {}; let next = null, clock = 0;
+  const box = { matches: () => false, parentElement: null, getBoundingClientRect: () => ({ left: 0, top: 0, right: 300, bottom: 100, width: 300, height: 100 }) };
+  const pen = new Proxy({}, { get: () => () => {}, set: () => true });
+  const root = vm.createContext({ innerHeight: 600, addEventListener() {}, setTimeout: f => f(), performance: { now: () => (clock += page.cost) }, MutationObserver: class { observe() {} },
+    requestAnimationFrame: f => { next = f; return 1; }, cancelAnimationFrame: () => { next = null; },
+    document: { body: { append() {} }, addEventListener: (n, f) => { on[n] = f; }, querySelectorAll: s => (s.includes('.is-locked') ? [box] : []),
+      createElement: () => ({ setAttribute() {}, style: {}, clientWidth: 800, clientHeight: 600, getContext: () => pen }) } });
+  vm.runInContext(read('hex-specks.js'), root);
+  on['hx:mix']({ detail: { specks: M.mix({ ...M.DEFAULT, motion: 1 }).specks } });
+  page.run = seconds => { for (let i = 0; i < seconds * 60; i++) { const f = next; assert.ok(f, 'the loop stopped'); next = null; f(page.t += 1000 / 60); } return root.HexSpecks.stats(); };
+  return page;
+}
+test('specks: a slow spell thins them, and when it is over they come back, slowly', () => {
+  const page = madeUpPage(), full = page.run(2); assert.equal(full.quality, 1); assert.ok(full.specks > 20);
+  page.cost = 8; const slow = page.run(10); assert.ok(slow.quality < .3 && slow.specks < full.specks / 2, JSON.stringify(slow));
+  page.cost = 3; assert.equal(page.run(10).quality, slow.quality, 'between the two marks it stays, or it would swing to and fro');
+  page.cost = .2; const soon = page.run(2); assert.ok(soon.quality <= slow.quality + .11, JSON.stringify(soon));
+  const later = page.run(20); assert.equal(later.quality, 1); assert.equal(later.specks, full.specks);
+});
+test('specks: when their number changes, the ones that stay are the same ones', () => {
+  const s = M.mix({ ...M.DEFAULT, motion: 1 }).specks, ten = P.fill([], 10, s, Math.random), more = P.fill(ten, 14, s, Math.random), less = P.fill(more, 6, s, Math.random);
+  assert.equal(more.length, 14); ten.forEach((p, i) => assert.equal(more[i], p)); assert.equal(less.length, 6); less.forEach((p, i) => assert.equal(ten[i], p));
+  assert.deepEqual(more.map(p => p.way), P.deal(14, s.share).map(a => s.fly[a].way));
 });
 
 // ---------------------------------------------------------------- bad input

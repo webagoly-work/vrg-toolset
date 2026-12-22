@@ -10,7 +10,7 @@ import { createScheme, frameMayGo } from '../main/scheme.mjs';
 import { createIpc } from '../main/ipc.mjs';
 import { CONNECTORS } from '../connectors/index.mjs';
 import { emptyLayout, split } from '../core/layout.mjs';
-import { ROLES } from '../core/look.mjs';
+import { ROLES, tokensFor } from '../core/look.mjs';
 import { START } from '../core/mix.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..');
@@ -154,6 +154,16 @@ test('look: no colour or font is written into the shell\'s or the client\'s styl
     assert.doesNotMatch(css, /#[0-9a-f]{3,8}\s*[;,)}]|\b(rgb|hsl|oklch|lab)a?\(|:\s*(white|black|red|gr[ae]y)\b/i, f);
     for (const [, name] of css.matchAll(/var\((--[\w-]+)/g)) assert.ok(ROLES.includes(name), f + ' uses ' + name);
     for (const [, v] of css.matchAll(/font-family:\s*([^;]+)/g)) assert.match(v, /^var\(--hx-font-/, f);
+  }
+});
+test('look: a value that can be "none" never stands in a list of shadows or transitions, where it would undo the whole line', () => {
+  const none = new Set(), of = Math.round;
+  for (let a = 0; a <= 4; a++) for (let b = 0; b <= 4 - a; b++) for (let c = 0; c <= 4 - a - b; c++) for (const detail of [0, .2, .5, 1])
+    for (const [k, v] of Object.entries(tokensFor({ format: 'hex-mix', version: 1, west: a / 4, hex: b / 4, tech: c / 4, machine: of(4 - a - b - c) / 4, detail, motion: detail }))) if (v === 'none') none.add(k);
+  assert.ok(none.size > 5);
+  for (const f of ['../design/hex.css', 'ui/shell.css', 'ui/client/base.css', ...fs.globSync('features/*/*.css', { cwd: ROOT })]) {
+    const css = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const [line, , v] of css.matchAll(/\b(box-shadow|text-shadow|transition|filter)\s*:\s*([^;}]+)/g)) if (v.replace(/\([^()]*\)/g, '').includes(',')) for (const [, name] of v.matchAll(/var\((--[\w-]+)/g)) assert.ok(!none.has(name), `${f}: ${name} can be none in "${line}"`);
   }
 });
 test('look: the shell and the client wear the cores\' own parts, not only their colours', () => {

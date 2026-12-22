@@ -13,7 +13,7 @@ export function seedLook(home) {
   fs.writeFileSync(fileOf(home), JSON.stringify({ format: 'hex-settings', version: 1, values: { mix: CHOSEN } }));
 }
 
-export function lookPhases({ ok, js, key, shot, storage, cdp }) {
+export function lookPhases({ ok, js, inFrame, noteReady, choose, key, shot, storage, cdp }) {
   const until = async (what, f) => { for (let i = 0; i < 100; i++) { try { if (await f()) return; } catch { /* not there yet */ } await wait(50); } throw new Error('waited in vain for: ' + what); };
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const saved = () => JSON.parse(fs.readFileSync(fileOf(storage.home), 'utf8')).values.mix;
@@ -64,6 +64,47 @@ export function lookPhases({ ok, js, key, shot, storage, cdp }) {
     ok('one button brings the start mix back, and it is saved', same(saved(), START), saved());
     ok('the sliders show it', same(await js(`[...document.querySelectorAll('#settings [data-axis]')].map(s => Number(s.value))`), [...weights(START), START.detail, START.motion]));
     await shot('l2-start-mix');
+
+    // a check pressed by keyboard keeps the focus
+    const focus = () => js(`document.activeElement.closest('label')?.textContent ?? document.activeElement.tagName`);
+    await js(`document.querySelector('[data-axis="motion"]').focus()`);
+    for (let i = 0; i < 6 && !/elválasztók/.test(await focus()); i++) await press('Tab');
+    const label = await focus(), was = storage.settings().dividers;
+    await press(' '); ok('a check pressed by keyboard changes, and keeps the focus', storage.settings().dividers === !was && /elválasztók/.test(label) && await focus() === label, [label, await focus()]);
+    await press(' ');
+    await press('Tab'); const other = await focus();
+    await press(' '); await until('the connector', () => Object.values(storage.settings().connectors).includes(true)); await wait(200);
+    ok('a connector\'s check too', other !== label && await focus() === other, [other, await focus()]);
+    await press(' '); await wait(200);
+    await key('Escape');
+
+    // the slider under a quick hand
+    await choose('pelda'); await noteReady();
+    await openSettings();
+    await inFrame(`window.looks = 0; document.addEventListener('hx:mix', () => window.looks++)`);
+    await js(`(() => { const mix = HexMix.mix, set = CSSStyleDeclaration.prototype.setProperty; window.done = { mixes: 0, values: 0 };
+      HexMix.mix = m => { done.mixes++; return mix(m); };
+      CSSStyleDeclaration.prototype.setProperty = function (k, ...v) { if (this === document.documentElement.style) done.values++; return set.call(this, k, ...v); };
+      window.move = (a, v) => { const s = document.querySelector('[data-axis="' + a + '"]'); s.value = v; s.dispatchEvent(new Event('input')); };
+      window.letGo = a => document.querySelector('[data-axis="' + a + '"]').dispatchEvent(new Event('change')); })()`);
+    await js(`(async () => { for (let i = 0; i < 12; i++) move('hex', .4 + i / 30); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); })()`);
+    const quick = await js('done');
+    ok('many steps between two frames are one mix', quick.mixes <= 2, quick);
+    await js(`letGo('hex')`); await wait(300);
+    await js('done.values = 0'); await js(`move('motion', .55)`); await wait(100);
+    const few = (await js('done')).values;
+    ok('only the values that changed are written', few > 0 && few < 20, few);
+    await js(`letGo('motion')`); await wait(300); await inFrame('window.looks = 0');
+    await js(`(async () => { for (let i = 0; i < 40; i++) { move('west', .2 + i / 100); await new Promise(r => setTimeout(r, 25)); } })()`);
+    const heard = await inFrame('window.looks');
+    ok('a feature page hears a few steps a second, not all', heard > 0 && heard < 12, heard);
+    await js(`letGo('west')`); await wait(150);
+    const live = `getComputedStyle(document.documentElement).getPropertyValue('--hx-live')`;
+    ok('when the hand lets go it wears the same look as the window', saved().west === .59 && await js(live) === await inFrame(live), [saved(), await js(live), await inFrame(live)]);
+
+    // hex's own dialog has its bright top edge
+    for (const a of ['hex', 'tech', 'machine']) { await js(`move('${a}', 1); letGo('${a}')`); await wait(100); const s = await js(`getComputedStyle(document.querySelector('#settings')).boxShadow`); ok('the dialog keeps its top edge in ' + a, /inset/.test(s), s); }
+    await shot('l3-machine');
     await key('Escape');
   }
 
