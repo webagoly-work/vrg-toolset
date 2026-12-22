@@ -100,8 +100,10 @@ never into a document; that part is not built, because no connector needs it yet
 ## 6. The look
 
 The shell asks `tokensFor(mix)` in `core/look.mjs` for the `--hx-*` values, sets them on its page and sends them to each feature, also
-when the mix changes. A test checks that no colour or font is written into the style files. Today `tokensFor` returns one fixed set
-whatever the mix; HexSuit's engine replaces that one function.
+when the mix changes. A test checks that no colour or font is written into the style files. `tokensFor` calls
+HexSuit's engine in `Hex/design/`, in place: `main/scheme.mjs` serves that folder read-only as `/design/` to the shell and
+`/_hex/design/` to a feature, so there is no second copy. All of the engine's roles (`docs/hex/DESIGN.md`) may be used in styles.
+The starting mix is HexSuit's default. `tools/selftest.mjs --shots <folder>` also takes a picture of each pure axis.
 
 ## 7. What Android can share
 

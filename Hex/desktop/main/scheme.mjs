@@ -1,6 +1,7 @@
 // scheme.mjs: hex-app://, the only address a page of HEX can load from. Each feature has its own host, so its own origin.
 //   hex-app://shell/…         ui/            hex-app://shell/core/…    core/
 //   hex-app://<feature>/…     features/<feature>/                      hex-app://<feature>/_hex/…  ui/client/
+//   hex-app://shell/design/… and hex-app://<feature>/_hex/design/…     ../design/ (the engine and the fonts)
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -21,7 +22,7 @@ const SHELL_CSP = `default-src 'none'; script-src 'self'; style-src 'self'; img-
 const FEATURE_CSP = `default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors ${SHELL_ORIGIN}`;
 
 export function createScheme({ root, isFeature }) {
-  const dirs = { ui: path.join(root, 'ui'), core: path.join(root, 'core'), client: path.join(root, 'ui', 'client'), features: path.join(root, 'features') };
+  const dirs = { ui: path.join(root, 'ui'), core: path.join(root, 'core'), client: path.join(root, 'ui', 'client'), features: path.join(root, 'features'), design: path.join(root, '..', 'design') };
 
   // → { file, type, csp } or { status }
   function resolve(url) {
@@ -34,7 +35,9 @@ export function createScheme({ root, isFeature }) {
     if (!shell && !isFeature(u.hostname)) return { status: 404 };
     let base = shell ? dirs.ui : path.join(dirs.features, u.hostname);
     const cut = shell ? 'core/' : '_hex/';
-    if (rel.startsWith(cut)) { base = shell ? dirs.core : dirs.client; rel = rel.slice(cut.length); }
+    const look = shell ? 'design/' : '_hex/design/';
+    if (rel.startsWith(look)) { base = dirs.design; rel = rel.slice(look.length); }
+    else if (rel.startsWith(cut)) { base = shell ? dirs.core : dirs.client; rel = rel.slice(cut.length); }
     const type = TYPES[path.extname(rel).toLowerCase()];
     if (!type) return { status: 403 };
     try {

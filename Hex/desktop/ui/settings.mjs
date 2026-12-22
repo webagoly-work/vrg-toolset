@@ -1,6 +1,5 @@
 // settings.mjs: the settings dialog (Ctrl+,): the look, the work area, the connectors, the features and where the data is.
 import { AXES, setAxis } from './core/mix.mjs';
-import { IS_PLACEHOLDER } from './core/look.mjs';
 import { el, $ } from './dom.mjs';
 import { T } from './text.mjs';
 
@@ -18,7 +17,7 @@ export function createSettings({ app, call, notice, toggleDividers, onMix }) {
     });
     const show = () => rows.forEach(({ a, slider, out }) => { slider.value = app.settings.mix[a]; out.textContent = Math.round(app.settings.mix[a] * 100) + '%'; });
     show();
-    return part(T.look, ...rows.map(r => r.row), ...(IS_PLACEHOLDER ? [el('p', {}, T.lookNote)] : []));
+    return part(T.look, ...rows.map(r => r.row));
   }
 
   function connectors() {

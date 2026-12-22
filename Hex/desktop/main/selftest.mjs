@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
+import { tokensFor } from '../core/look.mjs';
+import { AXES, setAxis } from '../core/mix.mjs';
 
 const TEXT = 'Hexa jegyzet 42', LAST = ' vege';
 
@@ -44,6 +46,12 @@ export async function run({ app, win, phase, storage }) {
     }
   };
   const choose = async text => { await key('K', true); await until('the palette', () => js(`document.querySelector('#palette').open`)); await type(text); await wait(100); await key('Enter'); };
+  // the colours really painted, against the engine's own answer for the saved mix
+  const wears = async where => {
+    const t = tokensFor(storage.settings().mix), rgb = h => 'rgb(' + [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(', ') + ')';
+    const seen = await where(`(() => { const s = getComputedStyle(document.body); return [s.color, s.backgroundColor]; })()`);
+    return seen[0] === rgb(t['--hx-ink']) && seen[1] === rgb(t['--hx-bg']);
+  };
   const errors = [];
   wc.on('console-message', d => { if (d.level === 'error') errors.push(d.message); });
   const noteReady = () => until('the note', () => inFrame(`document.querySelector('#note')?.disabled === false`));
@@ -67,7 +75,9 @@ export async function run({ app, win, phase, storage }) {
     await type(TEXT);
     await until('the first save', () => fs.readFileSync(path.join(storage.home, 'data/features/example/note.json'), 'utf8').includes(TEXT));
     ok('typed text is saved to its file', true);
-    ok('the page wears the --hx-* look', await inFrame(`getComputedStyle(document.body).color`) === 'rgb(233, 231, 226)', await inFrame(`getComputedStyle(document.body).color`));
+    ok('the feature wears the look of the starting mix', await wears(inFrame));
+    ok('the shell wears it too', await wears(js));
+    ok('HEX\'s own label and data fonts are loaded', await js(`(async () => { await document.fonts.ready; const s = getComputedStyle(document.documentElement); const on = [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family.replace(/"/g, '')); return ['--hx-font-label', '--hx-font-data'].every(p => on.includes(s.getPropertyValue(p).split(',')[0].replace(/["']/g, '').trim())); })()`));
 
     // doors that must be shut
     ok('no Node and no shell door in a feature', await inFrame(`typeof require === 'undefined' && typeof process === 'undefined' && typeof hexShell === 'undefined'`));
@@ -123,9 +133,15 @@ export async function run({ app, win, phase, storage }) {
     await key(',', true); await until('the settings', () => js(`document.querySelector('#settings').open`));
     await js(`(() => { const s = document.querySelector('[data-axis="hex"]'); s.value = 0.7; s.dispatchEvent(new Event('input')); s.dispatchEvent(new Event('change')); })()`);
     await wait(150);
-    ok('the mix is saved as hex-mix v1', JSON.stringify(storage.settings().mix) === '{"format":"hex-mix","version":1,"west":0.1,"hex":0.7,"tech":0.1,"machine":0.1}', storage.settings().mix);
+    ok('the mix is saved as hex-mix v1', JSON.stringify(storage.settings().mix) === '{"format":"hex-mix","version":1,"west":0.125,"hex":0.7,"tech":0.1,"machine":0.075}', storage.settings().mix);
+    ok('the new mix changes the shell and the feature at once', await wears(js) && await wears(inFrame));
     await shot('4-settings');
     await key('Escape'); await wait(100);
+    if (process.env.HEX_SHOTS) {                                     // pictures of the four pure looks; the saved mix is not touched
+      const wear = async mix => { const set = `for (const [k, v] of Object.entries(${JSON.stringify(tokensFor(mix))})) document.documentElement.style.setProperty(k, v)`; await js(set); await inFrame(set); };
+      for (const a of AXES) { await wear(setAxis(storage.settings().mix, a, 1)); await shot('look-' + a); }
+      await wear(storage.settings().mix);
+    }
 
     // type and close at once: the half-second save of the example has not run yet
     await js(`document.querySelector('iframe').focus()`);
@@ -141,7 +157,7 @@ export async function run({ app, win, phase, storage }) {
     ok('the note is back, with what was typed right before closing', text === TEXT + LAST, text);
     ok('the panes are back', await js(`document.querySelectorAll('.pane').length === 2`) && storage.layout().nav === 260, storage.layout());
     ok('the dividers are still off', await js(`document.body.classList.contains('locked')`));
-    ok('the mix is back', storage.settings().mix.hex === 0.7, storage.settings().mix);
+    ok('the mix is back', storage.settings().mix.hex === 0.7 && await wears(js) && await wears(inFrame), storage.settings().mix);
     await choose('datum');
     const today = new Date().toLocaleDateString('hu-HU');
     await until('the date', () => inFrame(`document.querySelector('#note').value.includes(${JSON.stringify(today)})`));

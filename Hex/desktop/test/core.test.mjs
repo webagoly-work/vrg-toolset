@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { is, jsonSize } from '../core/check.mjs';
-import { makeMix, setAxis, validMix, EVEN, AXES } from '../core/mix.mjs';
-import { tokensFor, validTokens } from '../core/look.mjs';
+import { makeMix, setAxis, validMix, EVEN, START, AXES } from '../core/mix.mjs';
+import { tokensFor, validTokens, DEFAULT_MIX } from '../core/look.mjs';
 import * as L from '../core/layout.mjs';
 import { readManifest } from '../core/manifest.mjs';
 import { search } from '../core/palette.mjs';
@@ -27,8 +27,13 @@ test('mix: always valid, adds up to 1, and moving one axis keeps the others\' pr
   for (let i = 0; i < 400; i++) { m = setAxis(m, AXES[i % 4], (i * 37 % 101) / 100); assert.ok(validMix(m), JSON.stringify(m)); }
   assert.ok(!validMix({ ...EVEN, hex: 0.3 }) && !validMix({ ...EVEN, version: 2 }) && !validMix({ ...EVEN, extra: 1 }));
 });
-test('look: the placeholder gives every agreed role', () => {
-  assert.ok(validTokens(tokensFor(EVEN)));
+test('look: every mix gives a full valid set, a different mix a different one, and a bad record the default', () => {
+  for (const m of [EVEN, START, ...AXES.map(a => setAxis(EVEN, a, 1))]) assert.ok(validTokens(tokensFor(m)), JSON.stringify(m));
+  assert.notEqual(tokensFor(setAxis(EVEN, 'machine', 1))['--hx-live'], tokensFor(setAxis(EVEN, 'hex', 1))['--hx-live']);
+  assert.deepEqual(tokensFor({ nonsense: 1 }), tokensFor(DEFAULT_MIX));
+  assert.deepEqual(START, { ...DEFAULT_MIX });                      // the shell starts on HexSuit's default
+  const agreed = ['bg', 'panel', 'line', 'ink', 'dim', 'live', 'ask', 'stop', 'pass', 'font-label', 'font-data', 'chamfer'];   // CHARTER §4
+  assert.ok(agreed.every(r => '--hx-' + r in tokensFor(START)));
   assert.ok(!validTokens({ ...tokensFor(EVEN), color: 'red' }));
   const { '--hx-bg': gone, ...rest } = tokensFor(EVEN); assert.ok(gone && !validTokens(rest));
 });
@@ -92,9 +97,9 @@ test('palette: accents, case, word order and gaps', () => {
 });
 test('settings: bad values fall back one by one; the page may not switch connectors on', () => {
   const s = readSettings({ dividers: false, mix: { west: 9 }, connectors: { mail: true }, junk: 1 });
-  assert.equal(s.dividers, false); assert.deepEqual(s.mix, EVEN); assert.deepEqual(s.connectors, { mail: true }); assert.ok(!('junk' in s));
+  assert.equal(s.dividers, false); assert.deepEqual(s.mix, START); assert.deepEqual(s.connectors, { mail: true }); assert.ok(!('junk' in s));
   assert.deepEqual(readSettings('x'), readSettings({}));
-  assert.ok(pageMaySet('dividers', true) && pageMaySet('mix', EVEN));
+  assert.ok(pageMaySet('dividers', true) && pageMaySet('mix', START));
   for (const [k, v] of [['connectors', {}], ['window', null], ['dividers', 1], ['toString', 1], ['__proto__', {}]]) assert.ok(!pageMaySet(k, v));
 });
 

@@ -21,6 +21,7 @@ export function makeMix(weights) {
 }
 
 export const EVEN = makeMix({ west: 1, hex: 1, tech: 1, machine: 1 });
+export const START = makeMix({ west: .25, hex: .4, tech: .2, machine: .15 });   // HexSuit's default (docs/hex/DESIGN.md); a test compares them
 
 // Move one axis to `value`; the other three share the rest in the proportion they had.
 export function setAxis(mix, axis, value) {

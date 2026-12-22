@@ -7,7 +7,6 @@ export const T = {
   groups: { open: 'Megnyitás', shell: 'HEX' }, noHit: 'Nincs találat',
   toggleNav: 'Funkciólista ki / be', toggleDividers: 'Elválasztók ki / be',
   look: 'Megjelenés', axes: { west: 'West', hex: 'Hex', tech: 'Tech', machine: 'Machine' },
-  lookNote: 'A keverés beállítása már megmarad, de a kinézet addig nem változik tőle, amíg a HexSuit motorja be nem kerül.',
   work: 'Munkaterület', dividersLong: 'Az elválasztók húzhatók',
   connectors: 'Kapcsolatok', noConnectors: 'Még nincs egy kapcsolat sem. Minden új kapcsolat kikapcsolva indul.',
   features: 'Funkciók', faulty: 'Nem tölthető be', data: 'Adatok', dataAt: 'Minden adat ebben a mappában van:',
