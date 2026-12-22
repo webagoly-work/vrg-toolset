@@ -1,0 +1,96 @@
+// model.mjs: the items and links as the view uses them: what state they are in, which way the work flows, and what lies near a focus.
+// Pure: no DOM. The way of walking up and down a lineage comes from Otletter/mindspace/gizmos/sik.js (`lineage`), here for many layers.
+
+// The source's own words for a state → one of six. An unknown word is 'none', never a guess.
+export const STATES = ['trouble', 'open', 'moving', 'parked', 'done', 'none'];
+export function stateOf(n) {
+  const l = n.id[0], s = n.state, k = n.kind;
+  if (l === 'S') return s === 'committed' || s === 'landed' ? 'done' : s === 'open' ? 'open' : 'none';
+  if (l === 'I') return k === 'built' ? 'done' : k === 'dormant' ? 'parked' : k === 'question' ? 'open' : 'none';
+  if (l === 'T') return s === 'looks done' ? 'done' : 'open';
+  if (l === 'Q') return s === 'answered' || s === 'default A' ? 'done' : s.startsWith('open') ? 'open' : 'none';
+  if (l === 'L') return { active: 'moving', recurring: 'moving', waiting: 'open', parked: 'parked', ended: 'done', absorbed: 'done', overruled: 'done' }[s] || 'none';
+  if (l === 'R') return 'done';
+  if (l === 'J') return s === 'red' ? 'trouble' : s === 'amber' ? 'open' : 'none';
+  return 'none';
+}
+
+// Links inside one layer that lead forward, from what came first to what came of it. Across layers the stage decides (tags.json).
+const FORWARD = new Set(['dev', 'fork', 'merge', 'trig', 'feed', 'meth', 'look', 'next', 'feeds', 'absorbed-by', 'overruled-by']);
+const HOLDS = { holds: 'a', contains: 'a', 'on-line': 'b' };         // which end is the container
+const GIT = new Set(['parent', 'merged-in']);                       // the history of branches: 1260 links that say little about the work
+export const plain = rel => rel.replace(/\?$/, '');
+
+export function createModel(batch, layers) {
+  const stage = new Map(layers.map(l => [l.code, l.stage])), items = batch.items.map((n, i) => ({
+    i, id: n.id, layer: n.id[0], kind: n.kind, title: n.title, state: n.state, is: stateOf(n), day: n.day ? dayNo(n.day) : null, via: n.via, pillars: n.pillars, on: -1,
+  }));
+  const near = items.map(() => []), at = new Map(items.map(n => [n.id, n.i])), links = [];
+  for (const [a, b, rel] of batch.links) {
+    const r = plain(rel), A = items[a], B = items[b], warns = r === 'warns';
+    if (warns) A.on = A.on < 0 ? b : A.on;                          // a signal sits on the first thing it warns about
+    const d = warns || GIT.has(r) || r in HOLDS ? 0 : A.layer === B.layer ? (FORWARD.has(r) ? 1 : 0) : Math.sign(stage.get(B.layer) - stage.get(A.layer));
+    const l = { a, b, rel, dir: d, git: GIT.has(r), holds: HOLDS[r] || '', warns };
+    links.push(l);
+    near[a].push(l); near[b].push(l);
+  }
+  return { items, links, near, at, builtAt: batch.builtAt, layerNames: batch.layers, pillarNames: batch.pillars };
+}
+
+export const dayNo = s => Math.round(Date.parse(s + 'T00:00:00Z') / 86_400_000);
+export const dayText = n => new Date(n * 86_400_000).toISOString().slice(0, 10);
+
+const REACH = 3;
+const other = (l, i) => (l.a === i ? l.b : l.a);
+const down = (l, i) => l.dir !== 0 && (l.a === i) === (l.dir > 0);   // does this link lead downstream from i?
+
+// Everything near the seeds: item → signed steps. Below zero: where it came from; above: what came of it; zero: the focus and its context.
+// Going up never turns down again, so two asks that led to the same busy session do not count as near each other.
+export function nearTo(m, seeds) {
+  const step = new Map(seeds.map(i => [i, 0]));
+  const members = i => m.near[i].filter(l => l.holds && (l.holds === 'a' ? l.a : l.b) === i).map(l => other(l, i));
+  const start = [...seeds];
+  for (const i of seeds) for (const j of members(i)) if (!step.has(j)) { step.set(j, 0); start.push(j); }     // a line's sessions, a thread's asks
+  for (const sign of [-1, 1]) {
+    let front = start;
+    for (let d = 1; d <= REACH && front.length; d++) {
+      const next = [];
+      for (const i of front) for (const l of m.near[i]) {
+        const j = other(l, i);
+        if (l.dir && !l.git && down(l, i) === (sign > 0) && !step.has(j)) { step.set(j, sign * d); next.push(j); }
+      }
+      front = next;
+    }
+  }
+  for (const i of seeds) for (const l of m.near[i]) if (!l.git && !step.has(other(l, i))) step.set(other(l, i), 0);   // context
+  for (const n of m.items) if (n.on >= 0 && step.has(n.on) && !step.has(n.i)) step.set(n.i, step.get(n.on));          // signals on any of these
+  return step;
+}
+
+// focus: { kind: 'item' | 'line', id } | { kind: 'word', text } | { kind: 'day', day }. found: the ids that hold the word.
+// → { seeds, step, day } (day: where the time axis has its middle) or null when nothing in this batch answers to it
+export function focusOf(m, focus, found = []) {
+  if (!focus) return null;
+  let seeds, day = null;
+  if (focus.kind === 'day') {
+    day = dayNo(focus.day);
+    seeds = m.items.filter(n => n.day === day && n.layer !== 'J').map(n => n.i);
+  } else if (focus.kind === 'word') seeds = found.map(id => m.at.get(id)).filter(i => i !== undefined);
+  else { const i = m.at.get(focus.id); seeds = i === undefined ? [] : [i]; }
+  if (!seeds.length && focus.kind !== 'day') return null;
+  const step = nearTo(m, seeds);
+  if (day === null) {
+    // the focus's own date; else the middle one among its real dates; else among the borrowed ones
+    const days = f => (focus.kind === 'line' ? [...step].filter(([, s]) => s === 0).map(([i]) => m.items[i]) : seeds.map(i => m.items[i])).filter(n => n.day !== null && f(n)).map(n => n.day).sort((a, b) => a - b);
+    const own = days(n => !n.via), all = own.length ? own : days(() => true);
+    day = all.length ? all[all.length >> 1] : null;
+  }
+  return { seeds: new Set(seeds), step, day };
+}
+
+// one item's links, split for reading: where it came from, what came of it, and the rest
+export function linksOf(m, i) {
+  const out = { up: [], down: [], beside: [] };
+  for (const l of m.near[i]) (l.dir ? (down(l, i) ? out.down : out.up) : out.beside).push({ item: other(l, i), rel: l.rel, out: l.a === i });
+  return out;
+}

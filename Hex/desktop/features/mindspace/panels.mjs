@@ -1,0 +1,119 @@
+// panels.mjs: the two side panels. Left: what is shown and how. Right: what is chosen, as text; it is also the picture in words and numbers.
+import { el, icon } from './dom.mjs';
+import { T } from './text.mjs';
+import { AXES } from './axes.mjs';
+import { LINKS } from './tags.mjs';
+import { linksOf, plain } from './model.mjs';
+import { dateText, slotText, bandText } from './draw.mjs';
+
+const MANY = 200;
+const button = (text, onclick, props = {}) => el('button', { type: 'button', onclick, ...props }, text);
+const field = (id, label, node) => { node.id = id; return el('div', { class: 'field' }, el('label', { for: id }, label), node); };
+const choose = (value, options, onchange, props = {}) => { const s = el('select', { onchange: e => onchange(e.target.value), ...props }, options.map(([v, text, off]) => el('option', { value: v, disabled: off }, text))); s.value = value; return s; };
+export const layerName = (m, code) => T.layers[code] || (m && m.layerNames[code]) || code;
+export const dayOf = n => (n.day === null ? T.undated : (n.via ? '≈ ' : '') + dateText(n.day));
+const kindOf = n => T.kinds[n.kind] || n.kind;
+
+// a: what the page can do (mindspace.mjs); s: its state
+export function drawLeft(box, s, a) {
+  const { view, model, tags } = s, inTag = s.layers, count = new Map();
+  for (const n of model.items) count.set(n.layer, (count.get(n.layer) || 0) + 1);
+  const axisList = () => AXES.map(k => [k, T.axes[k], k === 'step' && !view.focus]);
+  const kids = [
+    el('section', {},
+      tags.length > 1 ? field('tag', T.view, choose(view.tag, tags.map(t => [t.id, T.tags[t.id]?.name || t.name || t.id]), a.tag)) : null,
+      el('h3', {}, T.shown),
+      inTag.map(l => { const i = el('input', { type: 'checkbox', 'data-layer': l.code, onchange: e => a.layer(l.code, e.target.checked) }); i.checked = !view.off.includes(l.code); return el('label', { class: 'layer' }, i, icon(l.shape), el('span', {}, layerName(model, l.code)), el('small', {}, String(count.get(l.code) || 0))); }),
+      view.off.length ? button(T.all, () => a.layer(null, true), { class: 'quiet', 'data-act': 'all' }) : null),
+    el('section', {}, el('h3', {}, T.axesTitle),
+      field('axis-x', T.across, choose(view.x, axisList(), v => a.axis('x', v))), field('axis-y', T.down, choose(view.y, axisList(), v => a.axis('y', v))), button(T.swap, a.swap, { class: 'quiet', 'data-act': 'swap' })),
+    focusPart(s, a),
+    el('section', {}, el('h3', {}, T.links), choose(view.links, LINKS.map(k => [k, T.linkModes[k]]), a.links, { id: 'links', 'aria-label': T.links }), el('p', { class: 'hint', id: 'flow-count' })),
+    el('section', {}, el('h3', {}, T.key), el('ul', { class: 'legend' },
+      [['circle', '', false, T.keys.real], ['circle', '', true, T.keys.borrowed], ['square', 'open', false, T.keys.open], ['triangle', 'trouble', false, T.keys.trouble], ['hexagon', 'moving', false, T.keys.moving], ['hexagon', 'parked', false, T.keys.parked], ['hexagon', '', true, T.keys.group], ['triangle', 'open', false, T.keys.signal]]
+        .map(([shape, is, hollow, text]) => el('li', {}, icon(shape, is, hollow), text)))),
+  ];
+  // the panel is drawn again after a change; the focus stays on the same control, and what was typed there stays too
+  const at = document.activeElement, id = box.contains(at) ? at.id || (at.dataset.layer && `[data-layer="${at.dataset.layer}"]`) || (at.dataset.act && `[data-act="${at.dataset.act}"]`) : '', scroll = box.scrollTop;
+  box.replaceChildren(...(s.phone ? [button(T.close, () => a.setting(false), { class: 'main', 'data-act': 'close-setting' })] : []), ...kids);
+  box.scrollTop = scroll;
+  if (id) { const n = box.querySelector(/^\[/.test(id) ? id : '#' + id); if (n) { n.focus({ preventScroll: true }); if (at.type === 'search' && n.type === 'search' && n.value !== at.value) { n.value = at.value; n.setSelectionRange(at.selectionStart, at.selectionEnd); n.dispatchEvent(new Event('input')); } } }
+}
+
+function focusPart(s, a) {
+  const { view, model } = s, f = view.focus, kind = s.focusKind;
+  let control = null;
+  if (kind === 'item') {
+    const out = el('ul', { class: 'rows few', hidden: true }), said = f && f.kind === 'item' && model.at.has(f.id) ? model.items[model.at.get(f.id)].title : '';
+    const input = el('input', { type: 'search', placeholder: said || T.findItem, autocomplete: 'off', oninput: () => {
+      const hits = a.search(input.value);
+      out.hidden = !input.value.trim();
+      out.replaceChildren(...(hits.length ? hits.map(i => row(s, i, () => a.focus({ kind: 'item', id: model.items[i].id }))) : [el('li', { class: 'hint' }, T.noHit)]));
+    } });
+    control = [field('focus-item', T.focusKinds.item, input), out];
+  } else if (kind === 'line') {
+    const lines = model.items.filter(n => n.kind === 'line').sort((p, q) => p.title.localeCompare(q.title, 'hu'));
+    control = field('focus-line', T.focusKinds.line, choose(f && f.kind === 'line' ? f.id : '', [['', T.pickLine], ...lines.map(n => [n.id, n.title])], id => a.focus(id ? { kind: 'line', id } : null)));
+  } else if (kind === 'word') {
+    const input = el('input', { type: 'search', placeholder: T.word, maxlength: 100, value: f && f.kind === 'word' ? f.text : '', onkeydown: e => { if (e.key === 'Enter') go(); } }), go = () => a.focus(input.value.trim() ? { kind: 'word', text: input.value.trim() } : null);
+    control = field('focus-word', T.focusKinds.word, el('div', { class: 'with' }, input, button(T.go, go, { 'data-act': 'word-go' })));
+    control.querySelector('label').setAttribute('for', 'focus-text'); input.id = 'focus-text';
+  } else if (kind === 'day') control = field('focus-day', T.focusKinds.day, el('input', { type: 'date', value: f && f.kind === 'day' ? f.day : '', onchange: e => a.focus(e.target.value ? { kind: 'day', day: e.target.value } : null) }));
+  const only = el('input', { type: 'checkbox', 'data-act': 'only', onchange: e => a.only(e.target.checked) });
+  only.checked = view.only;
+  return el('section', {}, el('h3', {}, T.focus),
+    field('focus-kind', T.focus, choose(kind, Object.entries(T.focusKinds), a.focusKind)), control,
+    !f ? el('p', { class: 'hint' }, T.focusHint) : s.focus ? [el('p', { class: 'hint', id: 'focus-near' }, T.near(s.focus.step.size)), el('label', { class: 'check' }, only, T.only)] : s.finding ? null : el('p', { class: 'warn' }, f.kind === 'word' ? T.noHit : T.focusGone),
+    f ? button(T.clear, () => a.focus(null), { class: 'quiet', 'data-act': 'clear-focus' }) : null);
+}
+
+function row(s, i, onclick, note = '') {
+  const n = s.model.items[i], hidden = !s.on.has(n.layer);
+  return el('li', {}, el('button', { type: 'button', onclick, 'data-item': n.id }, icon(s.shapes.get(n.layer), n.is, !!n.via),
+    el('span', {}, el('span', { class: 'name' }, n.title || n.id), el('small', {}, [note, note ? '' : kindOf(n), dayOf(n), hidden ? T.hidden : ''].filter(Boolean).join(' · ')))));
+}
+
+export function drawRight(box, s, a) {
+  const at = document.activeElement, held = box.contains(at), { model, chosen, cell, lay } = s;
+  const c = cell && lay.cells.get(cell), all = c ? [...c.signals, ...c.items] : [];
+  let kids;
+  if (chosen >= 0) kids = itemPart(s, a);
+  else if (c) kids = [
+    el('section', {}, el('h2', { tabindex: -1 }, cellTitle(s, c)), el('p', { class: 'hint' }, cellFacts(s, c).join(' · '))),
+    el('div', { class: 'acts' }, button(T.zoomIn, () => a.zoomTo(c), { 'data-act': 'zoom-cell' })),
+    el('ul', { class: 'rows' }, all.slice(0, MANY).map(i => row(s, i, () => a.choose(i))), all.length > MANY ? el('li', { class: 'hint' }, T.moreItems(all.length - MANY)) : null)];
+  else {
+    const rows = s.layers.filter(l => s.on.has(l.code)).map(l => { const n = s.items.filter(x => x.layer === l.code), via = n.filter(x => x.via).length, none = n.filter(x => x.day === null).length; return el('tr', {}, el('td', {}, layerName(model, l.code)), [n.length, n.length - via - none, via, none].map(v => el('td', {}, String(v)))); });
+    kids = [el('section', {}, el('h3', {}, T.details), el('p', { class: 'hint' }, T.nothing)),
+      el('section', {}, el('h3', {}, T.sums), el('table', {}, el('tr', {}, el('th', {}, ''), Object.values(T.sumRow).map(t => el('th', { scope: 'col' }, t))), rows))];
+  }
+  box.replaceChildren(...[s.phone && (chosen >= 0 || c) ? button(T.close, () => a.choose(-1, null), { class: 'quiet', 'data-act': 'close' }) : null, ...kids].filter(Boolean));
+  box.scrollTop = 0;
+  if (held) { const h = box.querySelector('h2'); if (h) h.focus(); }
+}
+
+export const cellTitle = (s, c) => { const part = (ax, slots, i) => (i < 0 ? T.undated : ax.kind === 'time' ? slotText(slots[i]) : bandText(ax.kind, slots[i].id, s.model)); return part(s.ay, s.lay.ys, c.b) + ', ' + part(s.ax, s.lay.xs, c.a); };
+export function cellFacts(s, c) {
+  const by = new Map();
+  for (const i of c.items) { const l = s.model.items[i].layer; by.set(l, (by.get(l) || 0) + 1); }
+  return [T.count(c.items.length), ...(by.size > 1 ? [...by].map(([l, n]) => `${layerName(s.model, l)}: ${n}`) : []), s.focus && c.near ? T.nearOf(c.near) : '', c.open ? T.openOf(c.open) : '', c.borrowed && s.timed ? T.borrowedOf(c.borrowed) : '', c.signals.length ? T.signalsOf(c.signals.length) : ''].filter(Boolean);
+}
+
+function itemPart(s, a) {
+  const { model, chosen, info } = s, n = model.items[chosen], links = linksOf(model, chosen), more = info && info.id === n.id ? info : null;
+  const isFocus = s.view.focus && s.view.focus.id === n.id;
+  const verb = l => { const v = T.verbs[plain(l.rel)]; return (v ? v[l.out ? 0 : 1] : l.rel) + (/\?$/.test(l.rel) || l.rel === 'alike' ? ` (${T.inferred})` : ''); };
+  const group = (title, list) => (list.length ? el('section', {}, el('h3', {}, `${title} (${list.length})`), el('ul', { class: 'rows' }, list.slice(0, MANY).map(l => row(s, l.item, () => a.choose(l.item), verb(l))), list.length > MANY ? el('li', { class: 'hint' }, T.moreItems(list.length - MANY)) : null)) : null);
+  const day = n.day === null ? T.noDay : dateText(n.day) + (n.via ? `, ${T.via(more && more.via ? layerName(model, more.via.layer) : layerName(model, n.via.id[0]), more && more.via ? more.via.title : '…')}${n.via.steps > 1 ? ', ' + T.viaFar : ''}` : '');
+  const pillars = n.pillars.map(p => model.pillarNames[p] || p).join(', '), facts = [[T.facts.layer, `${layerName(model, n.layer)}, ${kindOf(n)}`], [T.facts.state, T.states[n.is] + (n.state && n.is === 'none' ? T.stateRaw(n.state) : '')], [T.facts.day, day], pillars && [T.facts.pillar, pillars]].filter(Boolean);
+  const outside = more ? Object.entries(more.outside) : [], none = !links.up.length && !links.down.length && !links.beside.length;
+  return [
+    el('section', {}, el('h2', { tabindex: -1 }, icon(s.shapes.get(n.layer), n.is, !!n.via), ' ', n.title || n.id)),
+    el('div', { class: 'acts' }, button(isFocus ? T.isFocus : T.makeFocus, () => a.focus({ kind: n.kind === 'line' ? 'line' : 'item', id: n.id }), { disabled: isFocus, 'data-act': 'make-focus' }), s.cell ? button(T.back, () => a.choose(-1, s.cell), { class: 'quiet', 'data-act': 'back' }) : null),
+    el('dl', { class: 'facts' }, facts.map(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
+    more && more.brief && more.brief !== n.title ? el('p', { class: 'brief' }, more.brief) : null,
+    group(T.up, links.up), group(T.downs, links.down), group(T.beside, links.beside),
+    none ? el('p', { class: 'hint' }, T.noLinks) : null,
+    outside.length ? el('section', {}, el('h3', {}, T.outside), el('p', { class: 'hint' }, outside.map(([l, v]) => `${more.names[l]}: ${v}`).join(' · '))) : null,
+  ].filter(Boolean);
+}

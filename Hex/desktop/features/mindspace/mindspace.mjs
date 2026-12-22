@@ -1,0 +1,300 @@
+// MindSpace, round 1: the layers of one tag laid over each other on two axes. The connector (connectors/vrg-stack) reads the graph;
+// this page places it, draws it and remembers the setup. It changes nothing in the source.
+import { connect } from '/_hex/client.mjs';
+import { attachDivider } from '/_hex/divider.mjs';
+import { $, el } from './dom.mjs';
+import { T } from './text.mjs';
+import { readTags, layersOf } from './tags.mjs';
+import { createModel, focusOf, dayNo } from './model.mjs';
+import { createAxis } from './axes.mjs';
+import { layOut, inOrder, clampCam, flowsOf, hit, nextCell, powers } from './layout.mjs';
+import { createPainter, dateText } from './draw.mjs';
+import { drawLeft, drawRight, cellTitle, cellFacts, layerName, dayOf } from './panels.mjs';
+import { readView } from './view.mjs';
+
+const hex = await connect();
+const canvas = $('#picture'), paint = createPainter(canvas), phone = hex.device === 'phone', narrow = matchMedia('(max-width: 640px)');
+const call = (action, args = null) => hex.connector('vrg-stack', action, args);
+const OLD = 3;                                                      // days after which the data counts as old
+const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const s = {                                                         // everything the panels and the painter look at
+  model: null, tags: [], layers: [], on: new Set(), shapes: new Map(), view: null, items: [], ax: null, ay: null, lay: null, area: null, timed: false,
+  focus: null, focusKind: '', found: [], finding: false, chosen: -1, cell: null, active: null, hover: null, info: null, lines: [], flows: null, phone: false, stamp: 0, folder: '',
+};
+let deskCam = { k: 1, x: 0, y: 0 }, tagFile = null, saveTimer = 0, maySave = true, frame = 0, noteTimer = 0, size = [0, 0], took = { ms: 0, place: 0, drawn: 0 };
+
+function note(text) { $('#note').textContent = text; clearTimeout(noteTimer); noteTimer = setTimeout(() => { $('#note').textContent = ''; }, 8000); }
+const say = text => { $('#say').textContent = text; };
+
+// ---- what is remembered. The phone view shares the setup; only the desktop copy keeps the place of the camera.
+function save() { clearTimeout(saveTimer); saveTimer = setTimeout(write, 400); }
+async function write() {
+  clearTimeout(saveTimer); saveTimer = 0;
+  if (!maySave || !s.view) return;
+  try { await hex.write('view', phone ? { ...s.view, cam: deskCam } : s.view); } catch (e) { if (e.code === 'newer') maySave = false; note(e.code === 'newer' ? T.errors.newer : T.notSaved); }
+}
+hex.onDocument('view', ({ data }) => { if (saveTimer || !s.view) return; const cam = s.view.cam; s.view = readView(data, tagFile); deskCam = s.view.cam; s.view.cam = cam; s.focusKind = s.view.focus ? s.view.focus.kind : ''; refocus(); });
+hex.onFlush(() => (saveTimer ? write() : undefined));
+// at the start the values are already on the page; onLook only tells of a change
+paint.look(Object.fromEntries([...document.documentElement.style].filter(k => k.startsWith('--hx-')).map(k => [k, document.documentElement.style.getPropertyValue(k)])));
+hex.onLook(t => { paint.look(t); ask(); });
+
+// ---- from the view to the picture. rebuild: what is shown changed; ask: only the camera or the marks did
+function rebuild() {
+  if (!s.model) return;
+  s.layers = layersOf(tagFile, s.view.tag); s.shapes = new Map(tagFile.layers.map(l => [l.code, l.shape]));
+  s.on = new Set(s.layers.map(l => l.code).filter(c => !s.view.off.includes(c)));
+  const items = s.model.items.filter(n => s.on.has(n.layer) && (!s.view.only || !s.focus || s.focus.step.has(n.i)));
+  s.items = inOrder(items, s.focus);
+  // while the focus is still being looked up its axis would have nothing to say
+  const kind = v => (v === 'step' && !s.focus ? (s.view.x === 'path' || s.view.y === 'path' ? 'state' : 'path') : v), ctx = { model: s.model, layers: s.layers, on: s.on, focus: s.focus };
+  s.ax = createAxis(kind(s.view.x), s.items, ctx); s.ay = createAxis(kind(s.view.y), s.items, ctx);
+  s.timed = s.ax.kind === 'time' || s.ay.kind === 'time';
+  if (s.chosen >= 0 && !s.on.has(s.model.items[s.chosen].layer)) s.chosen = -1;
+  place(); lines();
+  drawLeft($('#left'), s, act); details();
+  ask();
+}
+function place() {
+  const [w, h] = size, small = narrow.matches, left = s.ay.kind === 'time' ? 84 : small ? 86 : 148, foot = s.ax.kind === 'path' ? 38 : 24;
+  const over = small ? 64 : 8;                                        // on a phone the zoom buttons lie above the picture
+  s.area = { x: left, y: over, w: Math.max(40, w - left - 10), h: Math.max(40, h - foot - over - 4) };
+  s.view.cam = clampCam(s.view.cam, s.ax.kind, s.ay.kind);
+  const t = performance.now();
+  s.lay = layOut({ model: s.model, items: s.items, ax: s.ax, ay: s.ay, view: s.area, cam: s.view.cam, focus: s.focus, apart: small ? { x: 44, y: 40 } : { x: 72, y: 56 } });
+  took.place = performance.now() - t;
+  if (s.cell && !s.lay.cells.has(s.cell)) s.cell = null;
+  if (s.active && !s.lay.cells.has(s.active)) s.active = null;
+}
+function lines() {                                                  // which links are drawn
+  const shown = i => !Number.isNaN(s.lay.px[i]), { links } = s.view;
+  s.lines = s.chosen >= 0 && links !== 'off' ? s.model.near[s.chosen].filter(l => shown(l.a) && shown(l.b)) : [];
+  s.flows = links === 'off' || s.chosen >= 0 || (links === 'chosen' && !s.cell) ? null
+    : flowsOf(s.model, s.lay, shown, { only: s.cell, keep: s.focus ? l => s.focus.step.has(l.a) && s.focus.step.has(l.b) : undefined });
+  const p = $('#flow-count');
+  if (p) p.textContent = s.flows ? T.flows(s.flows.list.length, s.flows.total) : '';
+}
+function ask() { if (!frame) frame = requestAnimationFrame(draw); }
+function draw() {
+  frame = 0;
+  if (!s.model || !s.lay || $('#cols').hidden) return;
+  const r = paint.paint({ ...s, view: s.area, active: document.activeElement === canvas ? s.active : null });
+  took = { ...took, ...r };
+}
+function moveCam(cam) {
+  s.view.cam = cam; place(); lines(); hideTip(); ask(); save();
+}
+function zoomAt(by, x = s.area.x + s.area.w / 2, y = s.area.y + s.area.h / 2) {
+  const c = s.view.cam, k = Math.max(1, Math.min(60, c.k * by)), [px, py] = powers(s.ax.kind, s.ay.kind), { X, Y } = s.lay;
+  moveCam({ k, x: X.back(x) - (x - X.from) / (X.size * k ** px), y: Y.back(y) - (y - Y.from) / (Y.size * k ** py) });
+}
+function panBy(dx, dy) { const c = s.view.cam; moveCam({ k: c.k, x: c.x - dx / s.lay.X.full, y: c.y - dy / s.lay.Y.full }); }
+const whole = () => moveCam({ k: 1, x: 0, y: 0 });
+// brings something into the middle when it is out of sight
+function show(x, y) {
+  const a = s.area, inside = x > a.x && x < a.x + a.w && y > a.y && y < a.y + a.h;
+  if (!inside) panBy(a.x + a.w / 2 - x, a.y + a.h / 2 - y);
+}
+
+// ---- the focus: found first, then the picture is laid out around it
+async function refocus() {
+  const f = s.view.focus;
+  s.finding = false;
+  if (f && f.kind === 'word') {
+    s.finding = true; s.focus = null;
+    let ids = [];
+    try { ids = await call('find', { words: f.text, layers: s.layers.map(l => l.code) }); } catch { /* said by the panel: nothing found */ }
+    if (s.view.focus !== f) return;
+    s.finding = false; s.found = ids;
+  }
+  s.focus = s.model ? focusOf(s.model, f, s.found) : null;
+  rebuild();
+}
+
+// ---- what the panels can do
+const act = {
+  layer(code, on) { s.view.off = code === null ? [] : on ? s.view.off.filter(c => c !== code) : [...s.view.off, code]; clearCell(); rebuild(); save(); },
+  tag(id) { const t = tagFile.tags.find(x => x.id === id); Object.assign(s.view, { tag: id, ...t.view, off: [] }); load(); save(); },
+  axis(which, kind) { const o = which === 'x' ? 'y' : 'x', v = s.view; if (v[o] === kind) v[o] = v[which]; v[which] = kind; act.turned(); },
+  swap() { const v = s.view; [v.x, v.y] = [v.y, v.x]; act.turned(); },
+  turned() { s.view.cam = { k: 1, x: 0, y: 0 }; clearCell(); rebuild(); save(); },
+  links(mode) { s.view.links = mode; lines(); ask(); save(); },
+  focusKind(k) { s.focusKind = k; if (!k) act.focus(null); else drawLeft($('#left'), s, act); },
+  focus(f) {
+    s.view.focus = f; if (f) s.focusKind = f.kind; else { s.focusKind = ''; s.view.only = false; for (const k of ['x', 'y']) if (s.view[k] === 'step') { const t = tagFile.tags.find(x => x.id === s.view.tag).view, o = k === 'x' ? 'y' : 'x'; s.view[k] = t[k] === s.view[o] ? t[o] : t[k]; } }
+    s.view.cam = { k: 1, x: 0, y: 0 }; clearCell(); act.setting(false); refocus(); save();
+    if (f) say(T.focus + ': ' + T.focusKinds[f.kind]);
+  },
+  only(v) { s.view.only = v; clearCell(); rebuild(); save(); },
+  search(text) { const w = fold(text).split(/\s+/).filter(Boolean); if (!w.length) return []; const out = []; for (const n of s.model.items) { const t = fold(n.title); if (w.every(x => t.includes(x))) { out.push(n.i); if (out.length > 11) break; } } return out; },
+  choose(i, cell = s.cell) {
+    s.chosen = i; s.cell = cell; lines(); details(); ask();
+    if (i >= 0) { show(s.lay.px[i], s.lay.py[i]); inform(i); }
+  },
+  zoomTo(c) { const { X, Y } = s.lay, [px, py] = powers(s.ax.kind, s.ay.kind), by = Math.min((s.area.w * .6 / c.w) ** (1 / px), (s.area.h * .95 / c.h) ** (1 / py)), x = c.cx, y = c.cy; const k = Math.max(s.view.cam.k * 1.6, Math.min(60, s.view.cam.k * by)); const u = X.back(x), v = Y.back(y); moveCam({ k, x: u - .5 / k ** px, y: v - .5 / k ** py }); details(); },
+  setting(on) { document.body.classList.toggle('setting', on); },
+};
+function clearCell() { s.cell = null; s.active = null; s.hover = null; hideTip(); }
+function details() { document.body.classList.toggle('reading', s.chosen >= 0 || !!s.cell); drawRight($('#right'), s, act); }
+async function inform(i) {
+  const id = s.model.items[i].id;
+  try { const r = await call('item', { id, layers: s.layers.map(l => l.code) }); if (r && s.chosen >= 0 && s.model.items[s.chosen].id === id) { s.info = r; details(); } } catch { /* the title and the links are there already */ }
+}
+
+// ---- the picture by hand
+function hideTip() { $('#tip').hidden = true; }
+function tipFor(h, x, y) {
+  const tip = $('#tip');
+  if (!h) { tip.hidden = true; return; }
+  if (h.item !== undefined) { const n = s.model.items[h.item]; tip.replaceChildren(n.title || n.id, el('small', {}, [layerName(s.model, n.layer), T.states[n.is], dayOf(n)].join(' · '))); }
+  else tip.replaceChildren(cellTitle(s, h.cell), el('small', {}, cellFacts(s, h.cell).join(' · ')));
+  tip.hidden = false;
+  tip.style.left = Math.max(4, Math.min(x + 14, size[0] - tip.offsetWidth - 4)) + 'px';
+  tip.style.top = (y + 18 + tip.offsetHeight > size[1] ? Math.max(4, y - tip.offsetHeight - 10) : y + 18) + 'px';
+}
+const spot = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.x, e.clientY - r.y]; };
+const fingers = new Map();
+let moved = 0, gap = 0;
+canvas.addEventListener('pointerdown', e => { if (e.button) return; canvas.focus(); canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, spot(e)); if (fingers.size === 1) moved = 0; gap = 0; hideTip(); });
+canvas.addEventListener('pointermove', e => {
+  if (!s.lay) return;
+  const p = spot(e), was = fingers.get(e.pointerId);
+  if (!was) {
+    if (e.pointerType === 'touch') return;
+    const h = hit(s.lay, s.model, ...p, s.area), key = x => (x ? (x.item ?? '') + x.cell.key : '');
+    if (key(h) !== key(s.hover)) { s.hover = h; canvas.classList.toggle('item', !!h); ask(); }
+    tipFor(h, ...p);
+    return;
+  }
+  if (fingers.size === 1) {
+    const dx = p[0] - was[0], dy = p[1] - was[1];
+    moved += Math.abs(dx) + Math.abs(dy);
+    if (moved > 5) { canvas.classList.add('pan'); panBy(dx, dy); fingers.set(e.pointerId, p); }
+  } else {
+    fingers.set(e.pointerId, p); moved = 99;
+    const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (gap) zoomAt(d / gap, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+    gap = d;
+  }
+});
+const lift = e => {
+  if (!fingers.delete(e.pointerId)) return;
+  canvas.classList.remove('pan'); gap = 0;
+  if (e.type !== 'pointerup' || moved > 5 || fingers.size || !s.lay) return;
+  const h = hit(s.lay, s.model, ...spot(e), s.area);
+  s.active = h ? h.cell.key : null;
+  if (!h) act.choose(-1, null); else if (h.item !== undefined) act.choose(h.item, null); else act.choose(-1, h.cell.key);
+};
+canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
+canvas.addEventListener('pointerleave', () => { s.hover = null; hideTip(); ask(); });
+canvas.addEventListener('dblclick', e => { if (s.lay) zoomAt(2.5, ...spot(e)); });
+canvas.addEventListener('wheel', e => { e.preventDefault(); if (!s.lay) return; if (e.shiftKey) panBy(-(e.deltaX || e.deltaY), 0); else zoomAt(Math.exp(-e.deltaY * (e.deltaMode ? .05 : .0016)), ...spot(e)); }, { passive: false });
+canvas.addEventListener('focus', ask); canvas.addEventListener('blur', ask);
+canvas.addEventListener('keydown', e => {
+  if (!s.lay || e.ctrlKey || e.altKey || e.metaKey) return;
+  const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (way && e.shiftKey) panBy(-way[0] * 120, -way[1] * 80);
+  else if (way) { const c = nextCell(s.lay, s.active, ...way); if (c) { s.active = c.key; show(c.cx, c.cy); say([cellTitle(s, c), ...cellFacts(s, c)].join(', ')); ask(); } }
+  else if (e.key === 'Enter' && s.active) { act.choose(-1, s.active); const b = $('#right .rows button'); if (b) b.focus(); }
+  else if (e.key === '+' || e.key === '=') zoomAt(1.5); else if (e.key === '-') zoomAt(1 / 1.5); else if (e.key === '0') whole();
+  else if (e.key === 'Escape') { if (s.chosen >= 0 || s.cell) act.choose(-1, s.chosen >= 0 ? s.cell : null); else if (s.view.focus) act.focus(null); }
+  else return;
+  e.preventDefault();
+});
+$('#right').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { canvas.focus(); act.choose(-1, s.chosen >= 0 ? s.cell : null); e.preventDefault(); return; }
+  const step = { ArrowDown: 1, ArrowUp: -1 }[e.key], all = [...$('#right').querySelectorAll('.rows button')], i = all.indexOf(document.activeElement);
+  if (step && i >= 0 && all[i + step]) { all[i + step].focus(); e.preventDefault(); }
+});
+canvas.setAttribute('aria-label', T.picture);
+$('#zoom').append(...[['−', T.further, () => zoomAt(1 / 1.6)], ['+', T.closer, () => zoomAt(1.6)], [T.whole, T.whole, whole]].map(([text, title, f], i) => el('button', { type: 'button', title, 'aria-label': title, 'data-zoom': ['out', 'in', 'whole'][i], onclick: () => { if (s.lay) f(); } }, text)));
+
+// ---- the frame: top line, dividers, sizes
+const zoomer = $('#zoom');
+function top(built = '', old = false) {
+  const day = built ? T.built(...built) : '';
+  $('#top').replaceChildren(...[
+    s.model ? el('p', { class: old ? 'old' : '' }, day || T.noBuilt, old ? ' ' + T.old : '') : null, el('span', { class: 'gap' }),
+    s.model && !narrow.matches ? zoomer : null,
+    narrow.matches && s.model ? el('button', { type: 'button', 'data-act': 'setting', onclick: () => act.setting(!document.body.classList.contains('setting')) }, T.controls) : null,
+    s.folder && !narrow.matches ? el('button', { type: 'button', class: 'quiet', 'data-act': 'change', title: s.folder, onclick: () => setup('') }, T.change) : null,
+    s.model && !narrow.matches ? el('button', { type: 'button', class: 'quiet', 'data-act': 'dividers', title: T.dividersLong, 'aria-pressed': String(s.view.dividers), onclick: () => { s.view.dividers = !s.view.dividers; arrange(); topNow(); save(); } }, T.dividers) : null,
+  ].filter(Boolean));
+  if (narrow.matches) $('#stage').append(zoomer);
+}
+function topNow() {
+  if (!s.model || !s.model.builtAt) return top();
+  const day = dayNo(new Date(s.model.builtAt).toISOString().slice(0, 10)), ago = Math.floor((Date.now() - s.model.builtAt) / 86_400_000);
+  top([dateText(day), T.ago(ago)], ago >= OLD);
+}
+function arrange() {
+  if (!s.view) return;
+  const w = document.body.clientWidth, on = s.view.dividers, gapW = on ? 7 : 1, most = Math.max(160, (w - 2 * gapW - 260) / 2);
+  const left = Math.min(most, Math.max(180, s.view.left)), right = Math.min(most, Math.max(200, s.view.right));
+  document.body.classList.toggle('locked', !on);
+  $('#left').style.width = narrow.matches ? '' : left + 'px'; $('#right').style.width = narrow.matches ? '' : right + 'px';
+  leftDivider.set({ on, value: left, min: 180, max: most }); rightDivider.set({ on, value: w - right - gapW, min: w - most - gapW, max: w - 200 - gapW });
+}
+const leftDivider = attachDivider($('#left-divider'), { label: T.controls, onMove: px => { s.view.left = Math.max(180, Math.round(px)); arrange(); }, onDone: save });
+const rightDivider = attachDivider($('#right-divider'), { label: T.details, onMove: px => { s.view.right = Math.max(200, Math.round(document.body.clientWidth - 7 - px)); arrange(); }, onDone: save });
+new ResizeObserver(() => {
+  const w = $('#stage').clientWidth, h = $('#stage').clientHeight;
+  if (!w || !h || (w === size[0] && h === size[1])) return;
+  size = [w, h]; paint.size(w, h);
+  if (s.lay) { place(); lines(); draw(); }                           // at once, or a resized canvas would be empty for a frame
+}).observe($('#stage'));
+addEventListener('resize', arrange);
+narrow.addEventListener('change', () => { s.phone = narrow.matches; arrange(); topNow(); if (s.model) rebuild(); });
+
+// ---- getting the data, and saying what is missing
+function setup(code, text) {
+  $('#cols').hidden = true; const box = $('#setup'); box.hidden = false;
+  if (code === 'connector-off') { s.model = null; top(); box.replaceChildren(el('h2', {}, T.off), el('p', {}, T.offHow)); return; }
+  if (code === 'loading') { box.replaceChildren(el('p', {}, T.loading)); return; }
+  const input = el('input', { id: 'folder', value: s.folder, onkeydown: e => { if (e.key === 'Enter') use(); } }), bad = el('p', { class: 'warn', role: 'alert' }, code && code !== 'no-place' ? text || T.errors[code] || T.errors.other : '');
+  const tryIt = async f => { try { const r = await f(); if (r) { s.folder = r.folder; await loading; await load(); } } catch (e) { bad.textContent = T.errors[e.code] || T.errors.other; } };
+  const use = () => tryIt(() => call('use', { folder: input.value }));
+  box.replaceChildren(el('h2', {}, T.place), el('p', {}, T.placeHow), el('div', { class: 'stack' }, el('label', { for: 'folder' }, T.folder), el('div', { class: 'with' }, input, el('button', { type: 'button', onclick: () => tryIt(() => call('pick')) }, T.pick))),
+    el('div', { class: 'acts' }, el('button', { type: 'button', class: 'main', 'data-act': 'use', onclick: use }, T.use), s.model ? el('button', { type: 'button', class: 'quiet', onclick: () => { box.hidden = true; $('#cols').hidden = false; ask(); } }, T.close) : null), bad);
+}
+let loading = null;
+function load(again = false) { return loading || (loading = read(again).finally(() => { loading = null; })); }
+async function read(again) {
+  if (!s.model) setup('loading');
+  try {
+    const st = await call('status');
+    s.folder = st.folder;
+    const batch = await call('batch', { layers: layersOf(tagFile, s.view.tag).map(l => l.code) });
+    s.stamp = st.stamp;
+    const chosen = s.chosen >= 0 ? s.model.items[s.chosen].id : null;
+    s.model = createModel(batch, tagFile.layers); s.layers = layersOf(tagFile, s.view.tag);
+    s.chosen = chosen && s.model.at.has(chosen) ? s.model.at.get(chosen) : -1; clearCell();
+    $('#setup').hidden = true; $('#cols').hidden = false;
+    arrange(); topNow();
+    size = [$('#stage').clientWidth, $('#stage').clientHeight]; paint.size(...size);
+    await refocus();
+    if (again) note(T.again);
+  } catch (e) { s.model = null; setup(e.code || 'other'); if (!e.code) console.error(e.name); }
+}
+// a newer build is noticed while the page is looked at; only the file's time is read for that
+async function look() {
+  if (document.hidden || !s.model || loading) return;
+  try { const st = await call('status'); if (st.found && st.stamp !== s.stamp) await load(true); else topNow(); } catch { /* the next look */ }
+}
+setInterval(look, 60_000); addEventListener('focus', look);
+hex.onConnector('vrg-stack', m => { if (m.kind === 'switched') { if (m.on) load(); else setup('connector-off'); } });
+for (const [id, f] of [['whole', whole], ['clear-focus', () => act.focus(null)], ['swap', () => act.swap()]]) hex.onCommand(id, () => { if (s.model) f(); });
+
+const found = readTags(await (await fetch('tags.json')).json().catch(() => null));
+if (!found.ok) { console.error('tags.json: ' + found.why); setup('bad-tags'); } else {
+  tagFile = found; s.tags = found.tags; s.phone = narrow.matches;
+  let saved = null;
+  try { saved = await hex.read('view'); } catch (e) { if (e.code === 'newer') { maySave = false; note(T.errors.newer); } }
+  s.view = readView(saved && saved.data, tagFile);
+  if (phone) { deskCam = s.view.cam; s.view.cam = { k: 1, x: 0, y: 0 }; }
+  s.focusKind = s.view.focus ? s.view.focus.kind : '';
+  await load();
+}
+// for the self-test and for measuring: numbers and places, no content
+globalThis.mindspace = { took: () => took, redraw: () => drawLeft($('#left'), s, act), state: () => ({ view: s.view, items: s.items.length, near: s.focus ? s.focus.step.size : 0, cells: s.lay ? s.lay.cells.size : 0, chosen: s.chosen, lines: s.lines.length, flows: s.flows ? s.flows.list.length : 0 }), at: id => { const i = s.model.at.get(id); return [s.lay.px[i], s.lay.py[i]]; }, cells: () => [...s.lay.cells.values()].map(c => ({ key: c.key, x: c.cx, y: c.cy, mode: c.mode, n: c.items.length, signals: c.signals.length })), draw: () => { place(); lines(); draw(); return took; }, zoom: zoomAt, whole };
+document.documentElement.dataset.mindspaceReady = '';
