@@ -11,10 +11,11 @@ module.exports = ({ s, f, d }) => ({
   rank: 1,
   claims: {},
   voice: { words: 2 },
+  speck: { way: 'orbit', color: 'live' },    // dashes run along the line
   details: {
-    sheen: { part: 'panel', off: 'transparent', on: c => c.rgba(c.G.sheen, .6 * c.k) },
-    trace: { part: 'panel', off: 'transparent', on: c => c.rgba(c.T.edge, c.k) },
-    pip: { part: 'panel', off: 'none', on: () => 'inline-block' },
+    sheen: { part: 'panel', from: .3, off: 'transparent', on: c => c.rgba(c.G.sheen, .6 * c.k) },
+    trace: { part: 'panel', from: .4, off: 'transparent', on: c => c.rgba(c.T.edge, c.k) },
+    pip: { part: 'panel', from: .2, off: 'none', on: () => 'inline-block' },
     'live-bar': { part: 'tabs', off: '0px', on: () => '2px' },
   },
   // flat-top lattice, radius 42

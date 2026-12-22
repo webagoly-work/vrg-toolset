@@ -26,6 +26,13 @@ test('mix: always valid, adds up to 1, and moving one axis keeps the others\' pr
   for (const w of [{}, { west: -1, hex: NaN }, { west: 1, hex: 1, tech: 1 }, { machine: 7 }]) assert.ok(validMix(makeMix(w)));
   let m = EVEN;
   for (let i = 0; i < 400; i++) { m = setAxis(m, AXES[i % 4], (i * 37 % 101) / 100); assert.ok(validMix(m), JSON.stringify(m)); }
+  // the two scales: optional, kept through every change, never part of the sum
+  assert.ok(!('detail' in EVEN) && 'detail' in START && 'motion' in START && validMix(START));
+  m = setAxis(setAxis(setAxis(EVEN, 'detail', 0.8), 'motion', 0), 'tech', 0.7);
+  assert.deepEqual([m.detail, m.motion, m.tech, m.west], [0.8, 0, 0.7, 0.1]); assert.ok(validMix(m));
+  assert.deepEqual(readSettings({ mix: m }).mix, m); assert.ok(pageMaySet('mix', m)); assert.deepEqual(readSettings({ mix: EVEN }).mix, EVEN);
+  assert.equal(tokensFor(m)['--hx-dur'], '0ms');
+  for (const bad of ['1', NaN, null, -0.1, 1.1, undefined]) assert.ok(!validMix({ ...EVEN, detail: bad }) && !validMix({ ...EVEN, motion: bad }), String(bad));
   assert.ok(!validMix({ ...EVEN, hex: 0.3 }) && !validMix({ ...EVEN, version: 2 }) && !validMix({ ...EVEN, extra: 1 }));
 });
 test('look: every mix gives a full valid set, a different mix a different one, and a bad record the default', () => {

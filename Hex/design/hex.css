@@ -22,6 +22,11 @@ body.hx { margin: 0; min-height: 100vh; }
 .hx-stamp { display: var(--hx-stamp); }     /* the time in front */
 .hx-reason { display: var(--hx-reason); }   /* the short reason behind */
 
+/* detail: second-level text (what helps) and third-level text (what a curious reader wants). Never put a question, an error, a
+   field's label or a state in either: they are gone when detail is low. */
+.hx-more { display: var(--hx-more); }
+.hx-extra { display: var(--hx-extra); }
+
 /* ---------------------------------------------------------------- icons: <i class="hx-icon" data-icon="search"></i> */
 .hx-icon, .hx-mark, .hx-point { flex: none; display: inline-block; background: currentColor; -webkit-mask: var(--_i) center / contain no-repeat; mask: var(--_i) center / contain no-repeat; }
 .hx-icon { width: 16px; height: 16px; }
@@ -46,18 +51,22 @@ body.hx { margin: 0; min-height: 100vh; }
 
 /* ---------------------------------------------------------------- panel */
 .hx-box { position: relative; border: 1px solid var(--_line, var(--hx-line)); border-radius: var(--_corners, var(--hx-corners)); corner-shape: var(--_corner, var(--hx-corner)); background: var(--_fill, var(--hx-panel)); }
-.hx-panel { --_line: var(--hx-frame); min-width: 0; box-shadow: inset 0 1px var(--hx-sheen), var(--hx-fall); }
+.hx-panel { --_line: var(--hx-frame); border-width: var(--hx-outline); min-width: 0; box-shadow: inset 0 1px var(--hx-sheen), var(--hx-fall); }
 .hx-panel.is-raised { --_fill: var(--hx-raised); }
 .hx-panel.is-locked { --_line: var(--hx-panel-lit-line); }
 .hx-panel__head { display: flex; align-items: center; gap: 10px; min-height: calc(var(--hx-control) + 10px); padding: 0 var(--hx-pad); position: relative; border-bottom: 1px solid var(--hx-hair); background: var(--hx-panel-head);
   border-radius: inherit; corner-shape: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .hx-panel__head > .hx-data, .hx-panel__head > .hx-btn { margin-left: auto; }
+/* detail: the core's ruling stands on the head's rule */
+.hx-panel__head::before { content: ""; position: absolute; left: 0; right: calc(var(--hx-pad) + 72px); bottom: 0; height: 4px; pointer-events: none; background: var(--hx-panel-ticks); }
 /* a trace leaves the head's rule at 120° and ends in a dot */
 .hx-panel__head::after { content: ""; position: absolute; right: var(--hx-pad); top: 100%; width: 64px; height: 12px; background: var(--hx-trace); pointer-events: none;
   -webkit-mask: var(--_m) right top / 64px 12px no-repeat; mask: var(--_m) right top / 64px 12px no-repeat;
   --_m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='12'%3E%3Cpath d='M0 .5H40L45 9H58' fill='none' stroke='%23000'/%3E%3Ccircle cx='60' cy='9' r='2'/%3E%3C/svg%3E"); }
 .hx-panel__body { padding: var(--hx-pad); display: grid; gap: calc(var(--hx-pad) * .75); align-content: start; }
-.hx-well { background: repeating-linear-gradient(var(--hx-scan) 0 1px, transparent 1px 3px), var(--hx-sunk); padding: 10px 12px; min-width: 0; }
+.hx-well { background: repeating-linear-gradient(var(--hx-scan) 0 1px, transparent 1px 3px), var(--hx-sunk); padding: 10px 12px; min-width: 0; position: relative; overflow: hidden; }
+/* motion: light passes over a well, in the core's own way; it rests outside */
+.hx-well::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--hx-sweep-fill); translate: -100% 0; animation: var(--hx-sweep); }
 
 /* ---------------------------------------------------------------- shell bar and tabs */
 .hx-bar { display: flex; align-items: center; gap: var(--hx-gap); min-height: calc(var(--hx-control) + 16px); padding: 0 var(--hx-pad);
@@ -91,7 +100,7 @@ body.hx { margin: 0; min-height: 100vh; }
 .hx-btn[data-kind="quiet"]:disabled { border-color: transparent; }
 
 /* ---------------------------------------------------------------- field, switch, check, slider */
-.hx-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
+.hx-field { display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
 .hx-field__box { display: flex; align-items: center; gap: 8px; min-height: calc(var(--hx-control) + 4px); padding: 0 12px; border: solid var(--hx-field-line); border-width: var(--hx-field-widths);
   border-radius: var(--hx-field-corners); corner-shape: var(--hx-field-corner); background: var(--hx-field-fill); }
 .hx-field__box input { all: unset; flex: 1; min-width: 0; font: 400 var(--hx-text-size)/1.3 var(--hx-font-text); color: var(--hx-ink); }
@@ -148,7 +157,7 @@ body.hx { margin: 0; min-height: 100vh; }
 
 /* ---------------------------------------------------------------- status: a mark with its own shape, never colour alone */
 .hx-mark { width: 13px; height: 13px; --_i: var(--hx-mark-idle); background: var(--_c, var(--hx-dim)); }
-[data-state="live"] { --_c: var(--hx-live); --_s: var(--hx-live-soft); } [data-state="live"] > .hx-mark { --_i: var(--hx-mark-live); }
+[data-state="live"] { --_c: var(--hx-live); --_s: var(--hx-live-soft); } [data-state="live"] > .hx-mark { --_i: var(--hx-mark-live); animation: var(--hx-pulse); }
 [data-state="run"] { --_c: var(--hx-run); --_s: var(--hx-run-soft); } [data-state="run"] > .hx-mark { --_i: var(--hx-mark-run); }
 [data-state="ask"] { --_c: var(--hx-ask); --_s: var(--hx-ask-soft); } [data-state="ask"] > .hx-mark { --_i: var(--hx-mark-ask); }
 [data-state="stop"] { --_c: var(--hx-stop); --_s: var(--hx-stop-soft); } [data-state="stop"] > .hx-mark { --_i: var(--hx-mark-stop); }

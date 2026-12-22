@@ -2,3 +2,5 @@
 @keyframes hx-west-enter { from { opacity: 0; translate: 0 8px; } }
 @keyframes hx-west-lock { from { opacity: 0; } }
 @keyframes hx-west-work { from { background-position-x: -60%; } to { background-position-x: 160%; } }
+@keyframes hx-west-pulse { 50% { opacity: .55; } }
+@keyframes hx-west-sweep { from { translate: -100% 0; } 70%, to { translate: 100% 0; } }

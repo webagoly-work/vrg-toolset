@@ -62,23 +62,29 @@
   --hx-dur: 245ms;
   --hx-ease: cubic-bezier(0.16, 0.56, 0.211, 1);
   --hx-flow: 1.5s;
+  --hx-glint: rgba(165, 222, 222, 0.07);
+  --hx-outline: 1px;
+  --hx-ticks: transparent;
+  --hx-more: block;
+  --hx-extra: none;
   --hx-fall: 0 20px 40px -24px rgba(0, 0, 0, 0.571);
   --hx-sheen: rgba(91, 94, 98, 0.497);
   --hx-trace: rgba(103, 105, 110, 0.829);
   --hx-pip: inline-block;
   --hx-live-bar: 2px;
-  --hx-reason: inline;
   --hx-lock: rgba(165, 222, 222, 0.4);
   --hx-lock-mark: conic-gradient(from 90deg at top 1.5px left 1.5px, transparent 90deg, rgba(165, 222, 222, 0.4) 0) left top / 11px 11px no-repeat, conic-gradient(from 180deg at top 1.5px right 1.5px, transparent 90deg, rgba(165, 222, 222, 0.4) 0) right top / 11px 11px no-repeat, conic-gradient(from 0deg at bottom 1.5px left 1.5px, transparent 90deg, rgba(165, 222, 222, 0.4) 0) left bottom / 11px 11px no-repeat, conic-gradient(from 270deg at bottom 1.5px right 1.5px, transparent 90deg, rgba(165, 222, 222, 0.4) 0) right bottom / 11px 11px no-repeat;
   --hx-bracket: transparent;
   --hx-bracket-mark: none;
   --hx-scan: rgba(235, 234, 230, 0.016);
-  --hx-stamp: inline;
   --hx-bracket-off: -5px;
   --hx-ground: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27126%27%20height%3D%2772.75%27%3E%3Cpath%20fill%3D%27none%27%20stroke%3D%27%23232326%27%20stroke-opacity%3D%270.829%27%20d%3D%27M0%2036.375H21L42%200H84L105%2036.375H126M21%2036.375L42%2072.75H84L105%2036.375%27%2F%3E%3C%2Fsvg%3E");
   --hx-ground-size: 126px 72.75px;
   --hx-enter: hx-hex-enter var(--hx-dur) var(--hx-ease) backwards;
   --hx-lock-in: hx-hex-lock var(--hx-dur) var(--hx-ease) backwards;
+  --hx-pulse: hx-hex-pulse 1.6s ease-in-out infinite;
+  --hx-sweep: none;
+  --hx-sweep-fill: linear-gradient(120deg, transparent 42%, var(--hx-glint) 42% 50%, transparent 50% 53%, var(--hx-glint) 53% 55%, transparent 55%);
   --hx-moving: hx-hex-work var(--hx-flow) linear infinite;
   --hx-flow-fill: repeating-linear-gradient(90deg, var(--hx-run) 0 6px, transparent 6px 24px);
   --hx-glyph-corners: 25% / 50%;
@@ -115,6 +121,7 @@
   --hx-panel-lit-line: var(--hx-edge);
   --hx-panel-mark: none;
   --hx-panel-lit: none;
+  --hx-panel-ticks: repeating-linear-gradient(120deg, var(--hx-ticks) 0 1px, transparent 1px 8px);
   --hx-dialog-corners: 1px;
   --hx-dialog-corner: round;
   --hx-dialog-line: var(--hx-line);
@@ -170,4 +177,6 @@
   --hx-mark-pass: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.2'%3E%3Cpath d='M1.2 6.6l2.6 2.8M5.2 8.6l5.6-6.4' stroke-width='1.7'/%3E%3C/svg%3E");
   --hx-point: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.3'%3E%3Cpath d='M3 3h6v6H3z' fill='%23000' stroke='none'/%3E%3C/svg%3E");
   --hx-empty: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 120' fill='none' stroke='%23000' stroke-width='1'%3E%3Cpath d='M14 21.5h132'/%3E%3Cpath d='M80 48v-9c0-4 8-5.5 8-12a8 8 0 1 0-16 0'/%3E%3Cpath d='M80 48L36 77c-5 3.5-3 7.5 2 7.5h84c5 0 7-4 2-7.5z'/%3E%3Cpath d='M66 102.5h28' stroke-opacity='.6'/%3E%3C/svg%3E");
+  --hx-reason: inline;
+  --hx-stamp: inline;
 }

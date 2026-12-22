@@ -12,6 +12,7 @@
 <style>
   /* the specimen's own layout; every look comes from hex.css */
   .hx-bar { position: sticky; top: 0; z-index: 20; }
+  .scales { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 28px; padding: 12px var(--hx-gap); border-bottom: 1px solid var(--hx-hair); background: var(--hx-bg); }
   .parts { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px var(--hx-gap); border-bottom: 1px solid var(--hx-hair); background: var(--hx-bg); }
   .stack { display: grid; gap: 14px; min-width: 0; align-content: start; } .stack > * { min-width: 0; }
   .line { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; }
@@ -23,7 +24,8 @@
   .core > header { position: sticky; top: 46px; z-index: 5; padding: 14px var(--hx-pad); background: var(--hx-panel-head); border-bottom: 1px solid var(--hx-frame); }
   .mixer { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: var(--hx-gap); padding: var(--hx-gap); max-width: 1500px; margin: 0 auto; align-items: start; }
   .controls { position: sticky; top: 66px; max-height: calc(100vh - 80px); overflow: auto; }
-  .axis { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: baseline; } .axis input { grid-column: 1 / -1; }
+  .axis { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: baseline; } .axis :is(input, .note) { grid-column: 1 / -1; }
+  #toasts { position: fixed; right: 16px; bottom: 16px; z-index: 60; display: grid; gap: 10px; }
   .take { display: grid; grid-template-columns: 1fr 118px; gap: 4px 10px; align-items: center; }
   .demo { columns: 2 380px; column-gap: var(--hx-gap); } .demo > * { break-inside: avoid; margin-bottom: var(--hx-gap); }
   .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; } .swatches i { display: block; height: 26px; border: 1px solid var(--hx-hair); }
@@ -48,6 +50,7 @@
   </div>
   <div class="hx-bar__end"><span class="hx-data" id="facts" aria-live="polite"></span></div>
 </header>
+<section class="scales" id="scales" aria-label="Két skála"></section>
 <nav class="parts" id="parts" aria-label="Rész"></nav>
 <main>
   <div class="compare" id="cores"></div>
@@ -66,8 +69,10 @@
     <div class="demo" id="demo"></div>
   </div>
 </main>
+<div id="toasts" role="status"></div>
 <script src="cores.js"></script>
 <script src="hex-mix.js"></script>
+<script src="hex-specks.js"></script>
 <script src="specimen.js"></script>
 </body>
 </html>

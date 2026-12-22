@@ -11,9 +11,8 @@ module.exports = ({ s, f, d }) => ({
   rank: 3,
   claims: { list: 2.2, data: 2.2 },
   voice: { words: 4, reason: true },
-  details: {
-    reason: { part: 'data', off: 'none', on: () => 'inline' },
-  },
+  speck: { way: 'step', color: 'dim' },      // from mark to mark
+  details: {},                               // what it adds is words: the reason, by voice
   // drawing paper: 24 px squares, every fifth line stronger
   ground: c => {
     const minor = [24, 48, 72, 96].map(n => `M${n + .5} 0v120M0 ${n + .5}h120`).join('');

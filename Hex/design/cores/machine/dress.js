@@ -18,7 +18,8 @@ module.exports = ({ brackets }) => {
     },
     list: { 'row-rule': 'transparent', 'row-over': `${brackets('var(--hx-dim)', '7px', '1px')}, var(--hx-hover)`, 'row-on': 'var(--hx-select)', 'row-mark': brackets('var(--hx-live)', '11px', '1.5px') },
     tabs: { 'tab-on': `${brackets('var(--hx-live)', '7px', '1.5px')}, var(--hx-live-soft)`, 'tab-over': brackets('var(--hx-dim)', '7px', '1px'), 'tab-ink-on': 'var(--hx-live)' },
-    panel: { 'panel-head': 'var(--hx-panel)', 'panel-lit-line': 'var(--hx-frame)', 'panel-mark': 'none', 'panel-lit': 'none' },   // the brackets themselves are details, so they also show in a mix
+    panel: { 'panel-head': 'var(--hx-panel)', 'panel-lit-line': 'var(--hx-frame)', 'panel-mark': 'none', 'panel-lit': 'none',
+      'panel-ticks': 'repeating-linear-gradient(90deg, transparent 0 2px, var(--hx-ticks) 2px 3px, transparent 3px 48px), repeating-linear-gradient(90deg, var(--hx-ticks) 0 5px, transparent 5px 48px) center / 100% 1px no-repeat' },   // the brackets themselves are details, so they also show in a mix
     dialog: {
       'dialog-corners': '0', 'dialog-corner': 'round', 'dialog-line': 'var(--hx-frame)', 'dialog-shadow': 'none',
       'dialog-head': `${scan}, var(--hx-raised)`, 'dialog-mark': brackets('var(--hx-live)', '20px', '2px'), 'scrim-image': scan,
@@ -32,6 +33,7 @@ module.exports = ({ brackets }) => {
     },
     motion: {
       enter: 'hx-machine-enter var(--hx-dur) var(--hx-ease) backwards', 'lock-in': 'hx-machine-lock calc(var(--hx-dur) * 2) var(--hx-ease) backwards',
+      pulse: 'hx-machine-pulse 2s steps(1) infinite', sweep: 'hx-machine-sweep 6s linear infinite', 'sweep-fill': 'linear-gradient(transparent 60%, var(--hx-glint) calc(100% - 1px), var(--hx-lock) 0)',
       moving: 'hx-machine-work var(--hx-flow) steps(2, jump-none) infinite', 'flow-fill': 'repeating-linear-gradient(90deg, var(--hx-run) 0 10px, transparent 10px 14px)',
     },
   };

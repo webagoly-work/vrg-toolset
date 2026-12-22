@@ -78,15 +78,17 @@ nav button.open::after, .palette li[aria-selected="true"]::after { background: v
 .pane { position: absolute; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--hx-corners); corner-shape: var(--hx-corner); }
 .pane::before, .pane::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .pane::before { background: var(--hx-bracket-mark); }
-.pane::after { border: 1px solid var(--hx-frame); border-radius: inherit; corner-shape: inherit; background: var(--hx-panel-mark); }
+.pane::after { border: var(--hx-outline) solid var(--hx-frame); border-radius: inherit; corner-shape: inherit; background: var(--hx-panel-mark); }
 .pane.active::before { background: var(--hx-lock-mark); animation: var(--hx-lock-in); }
 .pane.active::after { border-color: var(--hx-panel-lit-line); background: var(--hx-panel-lit); }
 .pane:only-child::after { border-color: var(--hx-line); }
 .locked .pane { border-radius: 0; }
-.head { flex: none; display: flex; align-items: stretch; height: calc(var(--hx-control) + 2px); color: var(--hx-dim); background: var(--hx-panel-head); border-bottom: 1px solid var(--hx-hair); }
+.head { position: relative; flex: none; display: flex; align-items: stretch; height: calc(var(--hx-control) + 2px); color: var(--hx-dim); background: var(--hx-panel-head); border-bottom: 1px solid var(--hx-hair); }
 .pane.active .head { color: var(--hx-ink); }
 .head .label { padding: 0 calc(var(--hx-pad) + 2px); display: flex; align-items: center; min-width: 0; overflow: hidden; white-space: nowrap; }
 .pane.active .head .label { color: var(--hx-tab-ink-on); background: var(--hx-tab-on); }
+/* detail: the core's ruling, only when detail is high */
+.pane .head::before { content: ""; position: absolute; left: 0; right: 170px; bottom: 0; height: 4px; pointer-events: none; background: var(--hx-panel-ticks); }
 /* the trace rises from the head's rule to the buttons; only a mix with enough hex in it has one */
 .pane .head::after { content: ""; order: 1; flex: 0 1 64px; min-width: 0; height: 12px; margin-left: auto; align-self: flex-end; background: var(--hx-trace); transform: scaleY(-1);
   mask: right top / 64px 12px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='12'%3E%3Cpath d='M0 .5H40L45 9H58' fill='none' stroke='%23000'/%3E%3Ccircle cx='60' cy='9' r='2'/%3E%3C/svg%3E"); }
@@ -135,7 +137,7 @@ nav button.open::after, .palette li[aria-selected="true"]::after { background: v
 #phone .list p { padding: 16px; }
 
 /* ---- dialogs */
-dialog { color: var(--hx-ink); background: var(--hx-raised); border: 1px solid var(--hx-dialog-line); border-radius: var(--hx-dialog-corners); corner-shape: var(--hx-dialog-corner); box-shadow: inset 0 1px var(--hx-sheen), var(--hx-dialog-shadow); padding: 0; }
+dialog { color: var(--hx-ink); background: var(--hx-raised); border: var(--hx-outline) solid var(--hx-dialog-line); border-radius: var(--hx-dialog-corners); corner-shape: var(--hx-dialog-corner); box-shadow: inset 0 1px var(--hx-sheen), var(--hx-dialog-shadow); padding: 0; }
 dialog[open] { animation: var(--hx-enter); }
 dialog::backdrop { background: var(--hx-scrim-image), var(--hx-scrim); }
 dialog::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: var(--hx-dialog-mark); }

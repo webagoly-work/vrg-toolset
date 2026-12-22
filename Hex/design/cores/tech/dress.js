@@ -24,6 +24,7 @@ module.exports = () => ({
   panel: {
     'panel-head': `${ruler('var(--hx-line)', '8px')} left bottom / 100% 3px no-repeat, var(--hx-raised)`, 'panel-lit-line': 'var(--hx-edge)', 'panel-mark': 'none',
     'panel-lit': corner('var(--hx-live)', '6px'),
+    'panel-ticks': 'repeating-linear-gradient(90deg, var(--hx-ticks) 0 1px, transparent 1px 40px), repeating-linear-gradient(90deg, var(--hx-ticks) 0 1px, transparent 1px 8px) bottom / 100% 2px no-repeat',
   },
   dialog: {
     'dialog-corners': '10px 0', 'dialog-corner': 'bevel', 'dialog-line': 'var(--hx-edge)', 'dialog-shadow': 'none',
@@ -38,6 +39,7 @@ module.exports = () => ({
   },
   motion: {
     enter: 'hx-tech-enter var(--hx-dur) ease-out backwards', 'lock-in': 'hx-tech-lock var(--hx-dur) ease-out backwards',
+    pulse: 'hx-tech-pulse 1.2s steps(1) infinite', sweep: 'hx-tech-sweep 8s steps(24) infinite', 'sweep-fill': 'linear-gradient(90deg, transparent calc(100% - 24px), var(--hx-glint) 0)',
     moving: 'hx-tech-work var(--hx-flow) steps(6) infinite', 'flow-fill': 'repeating-linear-gradient(90deg, var(--hx-run) 0 2px, transparent 2px 6px)',
   },
 });

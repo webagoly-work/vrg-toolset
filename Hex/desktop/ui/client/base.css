@@ -22,6 +22,9 @@ button, input, textarea, select { font: inherit; color: inherit; }
 :where(input[type="checkbox"]:checked, input[type="radio"]:checked) { border-color: var(--hx-live); background: var(--hx-check-on); }
 :where(input[type="range"]) { appearance: none; min-height: 0; height: 24px; padding: 0; border: 0; background: var(--hx-track-fill); }
 :where(input[type="range"])::-webkit-slider-thumb { appearance: none; width: 18px; height: 16px; background: var(--hx-thumb-fill); clip-path: var(--hx-thumb-clip); }
+/* the detail scale: text that helps, and text for the curious. Never a question, an error, a label or a state. */
+.hx-more { display: var(--hx-more); }
+.hx-extra { display: var(--hx-extra); }
 /* the row that is on wears the core's mark over it, whatever the feature made it look like */
 :where([aria-current="true"], [role="option"][aria-selected="true"]) { position: relative; }
 :where([aria-current="true"], [role="option"][aria-selected="true"])::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--hx-row-mark); }

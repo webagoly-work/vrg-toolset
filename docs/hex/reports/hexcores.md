@@ -3,7 +3,8 @@
 2026-12-22 · branch `claude/hex-cores-8ef3a6`, cut from `worktree-hextower` at `e85614f9`. The four axes are now four complete
 design systems that mix. Described in [`docs/hex/DESIGN.md`](../DESIGN.md). Nothing was pushed, merged or published.
 
-**Read "Merge" first:** HexSuit committed new work on the same files while this was being made.
+HexSuit's two scales, `detail` and `motion` (`6dcc2b75`), are part of it since the second round. **This branch can be merged alone;
+`claude/hex-suit-372b26` is then no longer needed.**
 
 ## The audit: what the first version really had
 
@@ -33,6 +34,7 @@ design systems that mix. Described in [`docs/hex/DESIGN.md`](../DESIGN.md). Noth
 - **`hex-mix` version 2** for chosen parts. Version 1 is still read, and still written whenever it is enough.
 - **The shell wears it:** each core's icons, tabs, rows, buttons, fields, dialogs, brackets, corners, empty state and movement.
   Features that load `/_hex/base.css` get the dressed controls with no change; the session view was not touched.
+- **Two scales**, Részlet and Mozgás, from 0 to 100 % outside the weights, with a part of each in every core (DESIGN §7).
 - **The specimen**: four cores side by side with each part level, and a mixer with a choice for every part.
 
 | Files | |
@@ -42,7 +44,35 @@ design systems that mix. Described in [`docs/hex/DESIGN.md`](../DESIGN.md). Noth
 | Small change | `Hex/desktop/core/look.mjs`, `test/core.test.mjs`, `test/main.test.mjs` |
 | Removed | `Hex/design/axes.js` (now `cores/<core>/core.js`), `tools/build-tokens.js` (now `tools/build.js`) |
 
+## HexSuit's two scales: carried over and replaced
+
+| From `6dcc2b75` | Here |
+|---|---|
+| `detail`, `motion` in the saved mix, 0 to 1, optional; `HexMix.shift` for both | **Kept.** Also in version 2. A missing one now gets the start value; HexSuit's fixed .5 is the same number today. |
+| The steps on both scales, the outline and spacing rules, the wording rules, `.hx-more`, `.hx-extra` | **Kept**, same numbers. The step of a core's own detail moved into that core. |
+| The particles, `hex-specks.js` | **Kept**: the paths, the bands, the bursts, the cost limit. New: it names no core (each picks one of four ways), a part of a page with its own mix has its own specks, and its selectors can be set. |
+| One ruler on panel heads, one pulse, one scan | **Replaced** by one per core. |
+| `--hx-work`, `--hx-settle`, `--hx-sweep-play` (running or paused, a length) | **Replaced:** below its step a movement is `none`, so nothing waits paused. The brackets close in at the core's own speed, not 1.4 times slower. `--hx-pulse` and `--hx-sweep` hold a movement now, not a state or a colour. |
+| Its seven tests | **Kept**, on the cores' own steps, and three added: the start value stands in one place, every core has its own part, the particle file names no core. |
+
+- **Two faults fixed.** With a scrollbar on the page the particles were drawn a few pixels too far left at the right edge, inside the boxes. West's work line
+  rested outside its box, so it was invisible when nothing moves; that was in my first round too, with reduced motion.
+- **For the Founder's two open points:** the particles are only `Hex/design/hex-specks.js`; the start values are one line, `scales` in
+  `Hex/design/cores/cores.json` (then run the build). The desktop's start mix reads it from there too.
+- `Hex/desktop/core/mix.mjs` checks and keeps both fields; a mix without them stays valid. `setAxis(mix, 'detail', .8)` moves one. The self-test's
+  check of the saved mix (`main/selftest.mjs`) had an exact list of fields; it now has the two scales as well.
+
 ## Settings: what the controls need
+
+**The two scales:** two sliders from 0 to 1 beside the four, with `setAxis(mix, 'detail' or 'motion', value)`; saving already works. Names: Részlet and Mozgás.
+Under each a line that says what is on and what comes next (`HexMix.DETAIL`, `HexMix.MOTION`; the words are in `specimen.js`). Say so there when Windows
+asks for reduced motion.
+
+**The specks in HEX's window** (`ui/shell.mjs` and `index.html` are not this session's): load `design/hex-specks.js`, set `HexSpecks.targets` to the
+shell's classes (`lock: '.pane.active'` and so on), and send `hx:mix` with the result of `HexMix.mix(record)` when the look changes. Until then, high motion shows
+in the shell only as longer transitions. A feature's page has no specks either.
+
+**Chosen parts:**
 
 Not built here. Today `core/mix.mjs` and `core/settings.mjs` accept only an exact version 1 record, so a chosen part cannot be saved.
 
@@ -57,18 +87,21 @@ Not built here. Today `core/mix.mjs` and `core/settings.mjs` accept only an exac
 
 ## Checked
 
-- **82 tests pass:** 32 of the design, 50 of the desktop. They cover contrast and meaning colours in 1,771 mixes, contrast with chosen parts,
+- **92 tests pass:** 42 of the design, 50 of the desktop. They cover contrast and meaning colours in 1,771 mixes, contrast with chosen parts,
   equal completeness of the cores, version 1 and 2, a made-up fifth core, reduced motion, and no network.
 - **Against the first version** in the same 1,771 mixes: 66 of its 71 values are identical everywhere. The five that differ do so on purpose:
   the ground pattern and its size (new drawings), and the three values of an "on" button (they now follow the core that gives the buttons).
 - **Electron self-test: PASS**, all five phases, with pictures. Each pure core and the default mix were looked at in the real shell, and the
   session view (list, question, form, closing question) in each pure core. Pictures: `hexcores-shots/` in the shared notes folder.
+- **The two scales:** in the middle of both, all 1,771 mixes give the same values as before they came, except the resting place of west's work line. Looked at
+  in the specimen at 0, .5 and 1, the four cores side by side at 1, 420 px wide, and in the real shell with pure hex and pure machine at 1. Measured in the
+  window: a click and a new message scatter specks, and motion 0 and reduced motion leave no animation and no loop running.
 - **Fixed after looking:**
   - Hex and tech opened a dialog with a moving `clip-path`, which does not take clicks. In the self-test the closing question lost its
     click. It is a mask now, and a test forbids `clip-path` there.
   - A finished movement kept clipping focus rings; the panel head covered its cut corner; wide tracking on sentence-case labels.
 - **Not checked:** MindSpace (its worktree could not be read from here; no name it could rely on was removed from the engine's values),
-  Android, a screen reader, Windows high-contrast mode, reduced motion in the real window (only by test of the rules).
+  Android, a screen reader, Windows high-contrast mode, reduced motion in HEX itself (in the specimen it was).
 
 **Seen, not caused here:**
 
@@ -94,14 +127,8 @@ In HEX itself: `& $node Hex/desktop/tools/start.mjs`, then Ctrl+, and the slider
 
 ## Merge
 
-- **With `claude/hex-suit-372b26` (`6dcc2b75`, 17:37 the same day): will conflict** in `hex-mix.js`, `hex.css`, `specimen.*`, `tokens.css`, the
-  test and `DESIGN.md`. It adds two scales, `detail` and `motion`, and `hex-specks.js`, on top of the engine that is replaced here. It is not
-  in `worktree-hextower` yet. Suggested: merge this branch first, then carry the scales over by hand:
-  - The record: `detail` and `motion` beside `weights`, read in both versions. In version 1 this engine ignores them without a word, so
-    a saved scale would be lost until then. `motion` is also the name of a part; as they sit at different levels they do not clash.
-  - `detail` belongs in the loop over each core's `details` and in the outline colours; its thresholds could move into the cores.
-  - `motion` belongs beside `--hx-dur`. HexSuit's `--hx-work` says running or paused; the movement itself is called `--hx-moving` here,
-    so the two names do not meet. `hex-specks.js` needs `r.specks` from `mix()`.
+- **`claude/hex-suit-372b26`: do not merge it as well.** Everything in `6dcc2b75` is here, carried over or replaced (table above). Merging both would only
+  conflict, in `hex-mix.js`, `hex.css`, `hex-specks.js`, `specimen.*`, `tokens.css`, the test and `DESIGN.md`. Only its addition to `reports/hexsuit.md` is not here.
 - **With `worktree-hextower`:** only documents changed there since; no conflict expected.
 - **MindSpace or any other page that loads `design/axes.js`** must load `design/cores.js` instead, and `design/motion.css` for the movements.
   `HexMix.AXES` is now `HexMix.CORES`. A page that loads `/_hex/base.css` changes nothing.
@@ -119,4 +146,6 @@ In HEX itself: `& $node Hex/desktop/tools/start.mjs`, then Ctrl+, and the slider
    and data; machine the status marks. Is this the right share?
 2. **Capitals in the shell:** the bar, tabs, headings and shell buttons are in capitals now, as every source does it. Feature names stay as written.
 3. **The machine's icons** are broken corners and the least readable at a glance. Keep them, or draw them more plainly?
-4. **HexSuit's two scales:** should they be carried over as suggested, and by whom?
+4. **Is the swarm the particle idea that was meant?** If not, only `hex-specks.js` changes.
+5. **Does motion start at 50 %?** Now yes: specks only on running work until it is raised.
+6. **Mixes saved before the scales** follow the start value until the mix is next changed. Is that right, or should they stay at 50 % whatever the start is?

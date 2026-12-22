@@ -10,14 +10,14 @@ module.exports = ({ s, f, d, brackets }) => ({
   rank: 4,
   claims: { status: 3 },
   voice: { words: 3, stamp: true },
+  speck: { way: 'dart', color: 'run' },      // small crosses wait, then dart to a corner
   details: {
     lock: { part: 'panel', off: 'transparent', on: c => c.rgba(c.T.live, c.k) },
     'lock-mark': { part: 'panel', off: 'none', on: c => brackets(c.rgba(c.T.live, c.k)) },
     // brackets on idle panels too, but only where this core leads
-    bracket: { part: 'panel', off: 'transparent', on: c => (c.leads ? c.rgba(c.T.ink, .62 * c.k) : 'transparent') },
-    'bracket-mark': { part: 'panel', off: 'none', on: c => (c.leads ? brackets(c.rgba(c.T.ink, .62 * c.k)) : 'none') },
-    scan: { part: 'panel', off: 'transparent', on: c => c.rgba(c.T.ink, .04 * c.k) },
-    stamp: { part: 'data', off: 'none', on: () => 'inline' },
+    bracket: { part: 'panel', from: .4, off: 'transparent', on: c => (c.leads ? c.rgba(c.T.ink, .62 * c.k) : 'transparent') },
+    'bracket-mark': { part: 'panel', from: .4, off: 'none', on: c => (c.leads ? brackets(c.rgba(c.T.ink, .62 * c.k)) : 'none') },
+    scan: { part: 'panel', from: .4, off: 'transparent', on: c => c.rgba(c.T.ink, .04 * c.k) },
   },
   // survey marks: a small cross every 96 px, a dot between them
   ground: c => [c.svg(96, 96, `<g stroke='${c.G.line}' stroke-opacity='${c.k}'><path d='M48.5 44v9M44 48.5h9M0 .5h1.5'/></g>`), '96px 96px'],

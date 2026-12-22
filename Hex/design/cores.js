@@ -5,7 +5,7 @@
   else root.HexCores = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
 'use strict';
-const CORES = {}, ORDER = ["west","hex","tech","machine"], START = {"west":0.25,"hex":0.4,"tech":0.2,"machine":0.15};
+const CORES = {}, ORDER = ["west","hex","tech","machine"], START = {"west":0.25,"hex":0.4,"tech":0.2,"machine":0.15}, SCALES = {"detail":0.5,"motion":0.5};
 // what a core file may use: the three origin marks, and four corner brackets as background layers
 const kit = {
   s: (v, from) => ({ v, o: 's', from }), f: (v, src, from) => ({ v, o: 'f', src, from }), d: (v, from) => ({ v, o: 'd', from }),
@@ -29,9 +29,10 @@ module.exports = ({ s, f, d }) => ({
   // what it is best at: its weight counts this many times when a part can only come from one core
   claims: { dialog: 1.8, empty: 1.8 },
   voice: { words: 3 },
-  // details laid over the other cores: the part they belong to, the value when off, the value at strength k (0.4 to 1)
+  speck: { way: 'mist', color: 'ink' },      // soft dots, drifting
+  // details laid over the other cores: the part they belong to, from where on the detail scale, the value when off, at strength k (0.4 to 1)
   details: {
-    fall: { part: 'panel', off: 'none', on: c => `0 20px 40px -24px ${c.rgba('#000000', c.k)}` },
+    fall: { part: 'panel', from: .1, off: 'none', on: c => `0 20px 40px -24px ${c.rgba('#000000', c.k)}` },
   },
   // chalk stripe
   ground: c => [c.svg(28, 28, `<path d='M.5 0v28' stroke='${c.G.hair}' stroke-opacity='${+(.75 * c.k).toFixed(3)}'/>`), '28px 28px'],
@@ -82,6 +83,7 @@ module.exports = () => ({
   panel: {
     'panel-head': 'var(--hx-panel)', 'panel-lit-line': 'var(--hx-line)', 'panel-mark': 'none',
     'panel-lit': 'linear-gradient(var(--hx-live) 0 0) left top / 56px 1px no-repeat',      // the lapel
+    'panel-ticks': 'linear-gradient(var(--hx-ticks) 0 0) top / 100% 1px no-repeat',       // a second rule over the first
   },
   dialog: {
     'dialog-corners': '1px', 'dialog-corner': 'round', 'dialog-line': 'var(--hx-line)', 'dialog-shadow': '0 32px 64px -24px var(--hx-bg)',
@@ -96,7 +98,8 @@ module.exports = () => ({
   },
   motion: {
     enter: 'hx-west-enter var(--hx-dur) var(--hx-ease) backwards', 'lock-in': 'hx-west-lock var(--hx-dur) var(--hx-ease) backwards',
-    moving: 'hx-west-work var(--hx-flow) var(--hx-ease) infinite', 'flow-fill': 'linear-gradient(90deg, transparent, var(--hx-run), transparent) -60% 0 / 40% 100% no-repeat',
+    pulse: 'hx-west-pulse 2.8s ease-in-out infinite', sweep: 'hx-west-sweep 12s ease-in-out infinite', 'sweep-fill': 'linear-gradient(100deg, transparent 30%, var(--hx-glint), transparent 70%)',
+    moving: 'hx-west-work var(--hx-flow) var(--hx-ease) infinite', 'flow-fill': 'linear-gradient(90deg, transparent, var(--hx-run), transparent) 50% 0 / 40% 100% no-repeat',
   },
 });
 return module.exports; })({}),
@@ -157,10 +160,11 @@ module.exports = ({ s, f, d }) => ({
   rank: 1,
   claims: {},
   voice: { words: 2 },
+  speck: { way: 'orbit', color: 'live' },    // dashes run along the line
   details: {
-    sheen: { part: 'panel', off: 'transparent', on: c => c.rgba(c.G.sheen, .6 * c.k) },
-    trace: { part: 'panel', off: 'transparent', on: c => c.rgba(c.T.edge, c.k) },
-    pip: { part: 'panel', off: 'none', on: () => 'inline-block' },
+    sheen: { part: 'panel', from: .3, off: 'transparent', on: c => c.rgba(c.G.sheen, .6 * c.k) },
+    trace: { part: 'panel', from: .4, off: 'transparent', on: c => c.rgba(c.T.edge, c.k) },
+    pip: { part: 'panel', from: .2, off: 'none', on: () => 'inline-block' },
     'live-bar': { part: 'tabs', off: '0px', on: () => '2px' },
   },
   // flat-top lattice, radius 42
@@ -216,7 +220,8 @@ module.exports = () => ({
     'row-mark': 'linear-gradient(var(--hx-live) 0 0) left / 2px 100% no-repeat, linear-gradient(150deg, transparent 50%, var(--hx-live) 50%) right bottom / 7px 4px no-repeat',
   },
   tabs: { 'tab-on': `${bar} / 100% 2px no-repeat, linear-gradient(0deg, var(--hx-live-soft), transparent 70%)`, 'tab-over': 'linear-gradient(0deg, var(--hx-hover), transparent)', 'tab-ink-on': 'var(--hx-live)' },
-  panel: { 'panel-head': `${sheen}, var(--hx-panel)`, 'panel-lit-line': 'var(--hx-edge)', 'panel-mark': 'none', 'panel-lit': 'none' },
+  panel: { 'panel-head': `${sheen}, var(--hx-panel)`, 'panel-lit-line': 'var(--hx-edge)', 'panel-mark': 'none', 'panel-lit': 'none',
+    'panel-ticks': 'repeating-linear-gradient(120deg, var(--hx-ticks) 0 1px, transparent 1px 8px)' },
   dialog: {
     'dialog-corners': '20px / 11.5px', 'dialog-corner': 'bevel', 'dialog-line': 'var(--hx-edge)', 'dialog-shadow': 'none',
     'dialog-head': 'linear-gradient(var(--hx-live-soft), transparent), var(--hx-raised)', 'dialog-mark': `linear-gradient(var(--hx-live) 0 0) center top / 25% 2px no-repeat`, 'scrim-image': 'none',
@@ -230,6 +235,7 @@ module.exports = () => ({
   },
   motion: {
     enter: 'hx-hex-enter var(--hx-dur) var(--hx-ease) backwards', 'lock-in': 'hx-hex-lock var(--hx-dur) var(--hx-ease) backwards',
+    pulse: 'hx-hex-pulse 1.6s ease-in-out infinite', sweep: 'hx-hex-sweep 8s linear infinite', 'sweep-fill': 'linear-gradient(120deg, transparent 42%, var(--hx-glint) 42% 50%, transparent 50% 53%, var(--hx-glint) 53% 55%, transparent 55%)',
     moving: 'hx-hex-work var(--hx-flow) linear infinite', 'flow-fill': 'repeating-linear-gradient(90deg, var(--hx-run) 0 6px, transparent 6px 24px)',
   },
 });
@@ -291,9 +297,8 @@ module.exports = ({ s, f, d }) => ({
   rank: 3,
   claims: { list: 2.2, data: 2.2 },
   voice: { words: 4, reason: true },
-  details: {
-    reason: { part: 'data', off: 'none', on: () => 'inline' },
-  },
+  speck: { way: 'step', color: 'dim' },      // from mark to mark
+  details: {},                               // what it adds is words: the reason, by voice
   // drawing paper: 24 px squares, every fifth line stronger
   ground: c => {
     const minor = [24, 48, 72, 96].map(n => `M${n + .5} 0v120M0 ${n + .5}h120`).join('');
@@ -348,6 +353,7 @@ module.exports = () => ({
   panel: {
     'panel-head': `${ruler('var(--hx-line)', '8px')} left bottom / 100% 3px no-repeat, var(--hx-raised)`, 'panel-lit-line': 'var(--hx-edge)', 'panel-mark': 'none',
     'panel-lit': corner('var(--hx-live)', '6px'),
+    'panel-ticks': 'repeating-linear-gradient(90deg, var(--hx-ticks) 0 1px, transparent 1px 40px), repeating-linear-gradient(90deg, var(--hx-ticks) 0 1px, transparent 1px 8px) bottom / 100% 2px no-repeat',
   },
   dialog: {
     'dialog-corners': '10px 0', 'dialog-corner': 'bevel', 'dialog-line': 'var(--hx-edge)', 'dialog-shadow': 'none',
@@ -362,6 +368,7 @@ module.exports = () => ({
   },
   motion: {
     enter: 'hx-tech-enter var(--hx-dur) ease-out backwards', 'lock-in': 'hx-tech-lock var(--hx-dur) ease-out backwards',
+    pulse: 'hx-tech-pulse 1.2s steps(1) infinite', sweep: 'hx-tech-sweep 8s steps(24) infinite', 'sweep-fill': 'linear-gradient(90deg, transparent calc(100% - 24px), var(--hx-glint) 0)',
     moving: 'hx-tech-work var(--hx-flow) steps(6) infinite', 'flow-fill': 'repeating-linear-gradient(90deg, var(--hx-run) 0 2px, transparent 2px 6px)',
   },
 });
@@ -422,14 +429,14 @@ module.exports = ({ s, f, d, brackets }) => ({
   rank: 4,
   claims: { status: 3 },
   voice: { words: 3, stamp: true },
+  speck: { way: 'dart', color: 'run' },      // small crosses wait, then dart to a corner
   details: {
     lock: { part: 'panel', off: 'transparent', on: c => c.rgba(c.T.live, c.k) },
     'lock-mark': { part: 'panel', off: 'none', on: c => brackets(c.rgba(c.T.live, c.k)) },
     // brackets on idle panels too, but only where this core leads
-    bracket: { part: 'panel', off: 'transparent', on: c => (c.leads ? c.rgba(c.T.ink, .62 * c.k) : 'transparent') },
-    'bracket-mark': { part: 'panel', off: 'none', on: c => (c.leads ? brackets(c.rgba(c.T.ink, .62 * c.k)) : 'none') },
-    scan: { part: 'panel', off: 'transparent', on: c => c.rgba(c.T.ink, .04 * c.k) },
-    stamp: { part: 'data', off: 'none', on: () => 'inline' },
+    bracket: { part: 'panel', from: .4, off: 'transparent', on: c => (c.leads ? c.rgba(c.T.ink, .62 * c.k) : 'transparent') },
+    'bracket-mark': { part: 'panel', from: .4, off: 'none', on: c => (c.leads ? brackets(c.rgba(c.T.ink, .62 * c.k)) : 'none') },
+    scan: { part: 'panel', from: .4, off: 'transparent', on: c => c.rgba(c.T.ink, .04 * c.k) },
   },
   // survey marks: a small cross every 96 px, a dot between them
   ground: c => [c.svg(96, 96, `<g stroke='${c.G.line}' stroke-opacity='${c.k}'><path d='M48.5 44v9M44 48.5h9M0 .5h1.5'/></g>`), '96px 96px'],
@@ -476,7 +483,8 @@ module.exports = ({ brackets }) => {
     },
     list: { 'row-rule': 'transparent', 'row-over': `${brackets('var(--hx-dim)', '7px', '1px')}, var(--hx-hover)`, 'row-on': 'var(--hx-select)', 'row-mark': brackets('var(--hx-live)', '11px', '1.5px') },
     tabs: { 'tab-on': `${brackets('var(--hx-live)', '7px', '1.5px')}, var(--hx-live-soft)`, 'tab-over': brackets('var(--hx-dim)', '7px', '1px'), 'tab-ink-on': 'var(--hx-live)' },
-    panel: { 'panel-head': 'var(--hx-panel)', 'panel-lit-line': 'var(--hx-frame)', 'panel-mark': 'none', 'panel-lit': 'none' },   // the brackets themselves are details, so they also show in a mix
+    panel: { 'panel-head': 'var(--hx-panel)', 'panel-lit-line': 'var(--hx-frame)', 'panel-mark': 'none', 'panel-lit': 'none',
+      'panel-ticks': 'repeating-linear-gradient(90deg, transparent 0 2px, var(--hx-ticks) 2px 3px, transparent 3px 48px), repeating-linear-gradient(90deg, var(--hx-ticks) 0 5px, transparent 5px 48px) center / 100% 1px no-repeat' },   // the brackets themselves are details, so they also show in a mix
     dialog: {
       'dialog-corners': '0', 'dialog-corner': 'round', 'dialog-line': 'var(--hx-frame)', 'dialog-shadow': 'none',
       'dialog-head': `${scan}, var(--hx-raised)`, 'dialog-mark': brackets('var(--hx-live)', '20px', '2px'), 'scrim-image': scan,
@@ -490,6 +498,7 @@ module.exports = ({ brackets }) => {
     },
     motion: {
       enter: 'hx-machine-enter var(--hx-dur) var(--hx-ease) backwards', 'lock-in': 'hx-machine-lock calc(var(--hx-dur) * 2) var(--hx-ease) backwards',
+      pulse: 'hx-machine-pulse 2s steps(1) infinite', sweep: 'hx-machine-sweep 6s linear infinite', 'sweep-fill': 'linear-gradient(transparent 60%, var(--hx-glint) calc(100% - 1px), var(--hx-lock) 0)',
       moving: 'hx-machine-work var(--hx-flow) steps(2, jump-none) infinite', 'flow-fill': 'repeating-linear-gradient(90deg, var(--hx-run) 0 10px, transparent 10px 14px)',
     },
   };
@@ -537,5 +546,5 @@ return module.exports; })({}),
  }
 });
 
-return { ORDER, CORES, START };
+return { ORDER, CORES, START, SCALES };
 });

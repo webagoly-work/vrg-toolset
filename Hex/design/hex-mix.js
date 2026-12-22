@@ -1,15 +1,20 @@
 // Hex design · the mixing engine. One hex-mix record in, the full set of --hx-* values out. No dependencies.
 //
-//   const r = HexMix.mix({ format: 'hex-mix', version: 1, west: .25, hex: .4, tech: .2, machine: .15 });
-//   r.vars['--hx-live'] … r.lead, r.cast, r.layers, r.voice, r.contrast, r.adjusted, r.problems
+//   const r = HexMix.mix({ format: 'hex-mix', version: 1, west: .25, hex: .4, tech: .2, machine: .15, detail: .5, motion: .5 });
+//   r.vars['--hx-live'] … r.lead, r.cast, r.layers, r.voice, r.specks, r.contrast, r.adjusted, r.problems
 //   HexMix.apply(record, element?)   writes the values on <html> (or on one element) and fires 'hx:mix' on document
 //   HexMix.parse(text)               reads a file strictly: { ok, record } or { ok: false, error }
 //   HexMix.shift(record, 'tech', .5) moves one weight; the others keep their proportions
+//   HexMix.shift(record, 'detail', .8) moves one scale; nothing else changes
 //   HexMix.take(record, 'icons', 'machine')   one part from one core, whatever the weights say; null gives it back to the mix
 //
 // The record, version 1: four weights beside format and version. Version 2 adds chosen parts and room for more cores:
-//   { format: 'hex-mix', version: 2, weights: { west: .25, hex: .4, tech: .2, machine: .15 }, parts: { icons: 'machine' } }
-// Both are read. What comes out is version 1 whenever that says it all, so an older HEX can still read it.
+//   { format: 'hex-mix', version: 2, weights: { west: .25, hex: .4, tech: .2, machine: .15 }, detail: .5, motion: .5, parts: { icons: 'machine' } }
+// Both are read. What comes out is version 1 whenever that says it all.
+//
+// Two scales stand beside the weights and are not part of their sum: detail (how much text, outline and ornament is shown) and
+// motion (how much moves). Each goes from 0 to 1; .5 is the look as the cores define it. Both may be missing in a record, which
+// then gets the start value (cores/cores.json, the only place that says it). The two scales and their steps are HexSuit's.
 //
 // mix() never throws: a record it cannot use gives the default mix and says why in `problems`.
 // The engine knows no core by name; everything about one is in cores/<id>/ (bundled in cores.js by tools/build.js).
@@ -25,12 +30,19 @@
   const { ORDER, CORES } = bundle;
   const FORMAT = 'hex-mix', VERSION = 2, V1 = ['west', 'hex', 'tech', 'machine'];       // the four that version 1 of the record can name
   const TIE = [...ORDER].sort((a, b) => CORES[a].rank - CORES[b].rank);    // equal votes: the first of these wins
+  const START = bundle.SCALES, SCALES = Object.keys(START), MID = .5;
   const LAYER_ON = .15, LAYER_FULL = .5;              // a core's own details appear at 15 % and are complete at 50 %
 
   // What can be taken from one core. 'blend' averages, 'cast' goes to one core, 'both' has values of either kind.
   const PARTS = { color: 'blend', type: 'blend', shape: 'blend', space: 'blend', motion: 'both', ground: 'cast', icons: 'cast', button: 'cast', field: 'cast',
     list: 'cast', tabs: 'cast', panel: 'cast', dialog: 'cast', status: 'cast', empty: 'cast', data: 'cast' };
   const PART_NAMES = Object.keys(PARTS);
+  // Where each thing appears on its scale. A core says it for its own details (from, in core.js); here is what they share. What needs
+  // the person (a question, an error, a field's label, a state, what is selected) is on neither scale.
+  const DETAIL = { more: .2, ground: .3, reason: .3, stamp: .3, extra: .7, reasonAll: .75, ticks: .8, stampAll: .9 };
+  ORDER.forEach(a => Object.entries(CORES[a].details).forEach(([k, one]) => { if (one.from) DETAIL[k] = one.from; }));
+  const MOTION = { change: .1, work: .2, settle: .3, pulse: .4, workSpecks: .5, lockSpecks: .6, sweep: .65, burst: .7, swarm: .8, pointer: .9 };
+  const MOVES = { enter: 'change', moving: 'work', 'lock-in': 'settle', pulse: 'pulse', sweep: 'sweep' };    // a core's movement → its step
 
   // ---------------------------------------------------------------- the record
   const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
@@ -45,26 +57,27 @@
     ORDER.forEach(a => { t[a] /= 1e4; });
     return t;
   }
-  function record(w, parts) {
-    const t = scaled(w), chosen = {};
+  const scalesOf = s => Object.fromEntries(SCALES.map(k => [k, isWeight(s && s[k]) ? Math.round(Math.max(0, Math.min(1, s[k])) * 1e4) / 1e4 : START[k]]));
+  function record(w, parts, scales) {
+    const t = scaled(w), chosen = {}, s = scalesOf(scales);
     PART_NAMES.forEach(p => { if (parts && has(parts, p)) chosen[p] = parts[p]; });
     if (!Object.keys(chosen).length && V1.every(a => has(t, a)) && ORDER.every(a => V1.includes(a) || !t[a])) {
       const r = { format: FORMAT, version: 1 };
       V1.forEach(a => { r[a] = t[a]; });
-      return r;
+      return { ...r, ...s };
     }
-    return { format: FORMAT, version: 2, weights: t, parts: chosen };
+    return { format: FORMAT, version: 2, weights: t, ...s, parts: chosen };
   }
   const DEFAULT = Object.freeze(record({ ...Object.fromEntries(ORDER.map(a => [a, 0])), ...bundle.START }));
 
   // Lenient: whatever comes in, a valid record comes out, with the reasons for every repair.
   function normalize(input) {
-    const problems = [], out = (w, parts) => ({ record: record(w, parts), weights: scaled(w), parts: parts || {}, problems });
+    const problems = [], out = (w, parts, s) => ({ record: record(w, parts, s), weights: scaled(w), parts: parts || {}, scales: scalesOf(s), problems });
     const fallback = why => { problems.push(why + ': default mix used'); return out({ ...Object.fromEntries(ORDER.map(a => [a, 0])), ...bundle.START }); };
     if (!isObj(input)) return fallback('not a hex-mix record');
     if (input.format !== FORMAT) return fallback('unknown format ' + JSON.stringify(input.format));
     if (input.version !== 1 && input.version !== 2) return fallback('unknown version ' + JSON.stringify(input.version));
-    const two = input.version === 2, from = two ? input.weights : input, w = {}, parts = {};
+    const two = input.version === 2, from = two ? input.weights : input, w = {}, parts = {}, scales = {};
     if (!isObj(from)) return fallback('no weights');
     for (const a of ORDER) {
       const v = has(from, a) ? from[a] : undefined;
@@ -72,6 +85,13 @@
       else if (!isWeight(v)) { problems.push(a + ' is not a number, taken as 0'); w[a] = 0; }
       else if (v < 0 || v > 1) { problems.push(a + ' is outside 0 to 1, clamped'); w[a] = Math.max(0, Math.min(1, v)); }
       else w[a] = v;
+    }
+    for (const k of SCALES) {
+      const v = has(input, k) ? input[k] : undefined;
+      if (v === undefined) continue;
+      if (!isWeight(v)) { problems.push(k + ' is not a number, taken as ' + START[k]); continue; }
+      if (v < 0 || v > 1) problems.push(k + ' is outside 0 to 1, clamped');
+      scales[k] = v;
     }
     if (two) {
       Object.keys(from).filter(a => !ORDER.includes(a)).forEach(a => problems.push('no core named ' + JSON.stringify(a) + ', left out'));
@@ -85,7 +105,7 @@
     const sum = ORDER.reduce((n, a) => n + w[a], 0);
     if (sum < 1e-3) return fallback('no weight at all');
     if (Math.abs(sum - 1) > 1e-3) problems.push('weights add up to ' + +sum.toFixed(4) + ', scaled to 1');
-    return out(w, parts);
+    return out(w, parts, scales);
   }
   // Strict: for files. An unknown format or a newer version is refused, never half read.
   function parse(text) {
@@ -96,18 +116,19 @@
   }
   const serialize = r => JSON.stringify(normalize(r).record, null, 2) + '\n';
   function shift(input, core, value) {
-    const { record: r, weights, parts } = normalize(input);
+    const { record: r, weights, parts, scales } = normalize(input);
+    if (SCALES.includes(core) && isWeight(value)) return record(weights, parts, { ...scales, [core]: value });
     if (!ORDER.includes(core) || !isWeight(value)) return r;
     const v = Math.max(0, Math.min(1, value)), rest = 1 - weights[core], w = {};
     ORDER.forEach(a => { w[a] = a === core ? v : rest > 1e-6 ? weights[a] / rest * (1 - v) : (1 - v) / (ORDER.length - 1); });
-    return record(w, parts);
+    return record(w, parts, scales);
   }
   function take(input, part, core) {
-    const { record: r, weights, parts } = normalize(input);
+    const { record: r, weights, parts, scales } = normalize(input);
     if (!has(PARTS, part) || !(core === null || ORDER.includes(core))) return r;
     const next = { ...parts };
     if (core === null) delete next[part]; else next[part] = core;
-    return record(weights, next);
+    return record(weights, next, scales);
   }
 
   // ---------------------------------------------------------------- colour: sRGB ⇄ OKLCH, WCAG contrast
@@ -190,14 +211,20 @@
 
   const only = Object.fromEntries(ORDER.map(a => [a, Object.fromEntries(ORDER.map(b => [b, b === a ? 1 : 0]))]));
   function mix(input) {
-    const { record: rec, weights: w, parts, problems } = normalize(input);
+    const { record: rec, weights: w, parts, scales, problems } = normalize(input);
     // a chosen part is computed as if its core stood alone; every other part follows the weights
     const of = part => (has(parts, part) ? only[parts[part]] : w);
     const lead = heaviest(w), cast = {}, layers = {};
     PART_NAMES.forEach(p => { cast[p] = PARTS[p] === 'blend' ? heaviest(of(p)) : has(parts, p) ? parts[p] : castOf(p, w); });
     ORDER.forEach(a => { layers[a] = layerOf(w[a]); });
     const strength = (a, part) => layerOf(of(part)[a]);
+    // --- the two scales. Ornament of the cores that are present grows to full strength above the middle of detail.
+    const D = scales.detail, A = scales.motion, rich = at => D >= at - 1e-9, moves = k => A >= MOTION[k] - 1e-9;
+    const up = clamp((D - MID) / (1 - MID), 0, 1), down = clamp(D / MID, 0, 1);
+    const orn = (k, from) => (!from ? k : k && rich(from) ? +(k + (1 - k) * up).toFixed(3) : 0);     // without a step it is no ornament and stays
+    const air = 1 + .3 * (MID - D);                                         // less on the page, more room round it
     const num = (part, k) => ORDER.reduce((n, a) => n + of(part)[a] * val(a, 'num', k), 0);
+    const dur = moves('change') ? num('motion', 'dur') * (A < MID ? MID + A : 1 + (A - MID) * .5) : 0;
     const wc = of('color');
     const raw = k => mixColor(wc, a => val(a, 'color', k));
     const plain = k => { const c = raw(k); return hexLch(c.L, c.C, c.h); };
@@ -229,6 +256,10 @@
     text('dim', raw('dim'), 4.5, pressed);
     text('faint', raw('faint'), 4.5, {});
     text('edge', raw('edge'), 3, {});
+    // Outlines follow detail: towards the panel below the middle, towards the control edge above it. Control edges never move, and
+    // button lines and dividers keep a floor, so what can be used can still be seen.
+    const outline = (k, floor, reach) => (D === MID ? G[k] : D < MID ? over(G[k], floor + (1 - floor) * down, G.panel) : over(T.edge, reach * up, G[k]));
+    const L = { hair: outline('hair', .4, .35), line: outline('line', .4, .5), frame: outline('frame', .2, .7), buttonLine: outline('buttonLine', .6, .6) };
     // text on a filled signal: the axes' own near-black, checked on all five
     const onLive = plain('onLive');
     ['live', 'run', 'ask', 'stop', 'pass'].forEach(r => contrast.push({ pair: 'on-live / ' + r, ratio: ratio(onLive, T[r]), min: 4.5 }));
@@ -260,17 +291,17 @@
 
     const vars = {
       // base roles (the seam with the shell; never renamed)
-      '--hx-bg': G.bg, '--hx-panel': G.panel, '--hx-line': G.line, '--hx-ink': T.ink, '--hx-dim': T.dim,
+      '--hx-bg': G.bg, '--hx-panel': G.panel, '--hx-line': L.line, '--hx-ink': T.ink, '--hx-dim': T.dim,
       '--hx-live': T.live, '--hx-ask': T.ask, '--hx-stop': T.stop, '--hx-pass': T.pass,
       '--hx-font-label': face.label, '--hx-font-data': face.data, '--hx-chamfer': px(ax),
       // more grounds, lines and text
-      '--hx-sunk': G.sunk, '--hx-raised': G.raised, '--hx-hair': G.hair, '--hx-frame': G.frame, '--hx-edge': T.edge,
-      '--hx-button': G.button, '--hx-button-line': G.buttonLine, '--hx-faint': T.faint, '--hx-run': T.run, '--hx-on-live': onLive,
+      '--hx-sunk': G.sunk, '--hx-raised': G.raised, '--hx-hair': L.hair, '--hx-frame': L.frame, '--hx-edge': T.edge,
+      '--hx-button': G.button, '--hx-button-line': L.buttonLine, '--hx-faint': T.faint, '--hx-run': T.run, '--hx-on-live': onLive,
       '--hx-hover': rgba(T.ink, .06), '--hx-press': rgba(T.ink, PRESS), '--hx-select': rgba(T.live, SELECT), '--hx-scrim': rgba(G.bg, .72),
       '--hx-live-soft': rgba(T.live, SOFT), '--hx-run-soft': rgba(T.run, SOFT), '--hx-ask-soft': rgba(T.ask, SOFT),
       '--hx-stop-soft': rgba(T.stop, SOFT), '--hx-pass-soft': rgba(T.pass, SOFT),
       '--hx-on-fill': fill ? T.live : rgba(T.live, tint), '--hx-on-ink': fill ? onLive : T.live,
-      '--hx-on-line': fill ? T.live : hexOf(rgbOf(G.buttonLine).map((v, i) => v + (rgbOf(T.live)[i] - v) * onLine)),
+      '--hx-on-line': fill ? T.live : hexOf(rgbOf(L.buttonLine).map((v, i) => v + (rgbOf(T.live)[i] - v) * onLine)),
       // type
       '--hx-font-text': face.text,
       '--hx-label-size': size('label', 'labelSize'), '--hx-label-weight': weight('label', 'labelWeight'), '--hx-label-track': +num('type', 'trackLabel').toFixed(3) + 'em',
@@ -282,47 +313,62 @@
       '--hx-corners': cutAny ? `${px(ax)} ${px(bx)} ${px(ax)} ${px(bx)} / ${px(ay)} ${px(by)} ${px(ay)} ${px(by)}` : radius, '--hx-corner': cutAny ? 'bevel' : 'round',
       '--hx-focus-w': px(Math.round(num('shape', 'focus') * 2) / 2), '--hx-glow': glow < .5 ? 'none' : `0 0 ${px(glow)} ${rgba(T.live, .4)}`,
       // space
-      '--hx-gap': px(Math.round(num('space', 'gap'))), '--hx-pad': px(Math.round(num('space', 'pad'))),
+      '--hx-gap': px(Math.round(num('space', 'gap') * air)), '--hx-pad': px(Math.round(num('space', 'pad') * air)),
       '--hx-control': px(Math.round(num('space', 'control') / 2) * 2), '--hx-row': px(Math.round(num('space', 'row') / 2) * 2),
       // motion
-      '--hx-dur': Math.round(num('motion', 'dur')) + 'ms', '--hx-ease': `cubic-bezier(${[0, 1, 2, 3].map(i => +num('motion', 'ease' + i).toFixed(3)).join(', ')})`, '--hx-flow': +num('motion', 'flow').toFixed(2) + 's',
+      '--hx-dur': Math.round(dur) + 'ms', '--hx-ease': `cubic-bezier(${[0, 1, 2, 3].map(i => +num('motion', 'ease' + i).toFixed(3)).join(', ')})`, '--hx-flow': +num('motion', 'flow').toFixed(2) + 's', '--hx-glint': rgba(T.live, .07),
+      // detail: the panel's outline, the ruling of its head, second and third level text
+      '--hx-outline': px(D <= .6 ? 1 : D < .85 ? 1.5 : 2), '--hx-ticks': rich(DETAIL.ticks) ? T.edge : 'transparent',
+      '--hx-more': rich(DETAIL.more) ? 'block' : 'none', '--hx-extra': rich(DETAIL.extra) ? 'inline' : 'none',
     };
-    // --- details: each belongs to one core and shows as strongly as that core weighs
+    // --- details: each belongs to one core and shows as strongly as that core weighs and detail allows
     for (const a of ORDER) for (const [name, one] of Object.entries(CORES[a].details)) {
-      const k = strength(a, one.part);
+      const k = orn(strength(a, one.part), one.from);
       vars['--hx-' + name] = k ? one.on({ k, G, T, rgba, leads: heaviest(of(one.part)) === a, cut: cutAny }) : one.off;
     }
     vars['--hx-bracket-off'] = cutAny ? '-5px' : '-1px';                   // marks round a cut box stand a little further out
     // --- the ground: one pattern at a time
-    const under = layerOf(of('ground')[cast.ground]);
+    const under = orn(layerOf(of('ground')[cast.ground]), DETAIL.ground);
     [vars['--hx-ground'], vars['--hx-ground-size']] = under ? CORES[cast.ground].ground({ k: under, G, T, rgba, svg }) : ['none', 'auto'];
     // --- what the components look like, and the drawings
     for (const part of PART_NAMES) for (const [k, v] of Object.entries(CORES[cast[part]].dress[part] || {})) vars['--hx-' + k] = v;
+    for (const [k, step] of Object.entries(MOVES)) if (!moves(step)) vars['--hx-' + k] = 'none';
     for (const [k, v] of Object.entries(CORES[cast.icons].icons)) vars['--hx-icon-' + k] = v;
     for (const [k, v] of Object.entries(CORES[cast.status].marks)) if (k !== 'point') vars['--hx-mark-' + k] = v;
     vars['--hx-point'] = CORES[cast.data].marks.point;
     vars['--hx-empty'] = CORES[cast.empty].empty.empty;
 
     const words = CORES[cast.data].voice.words, wd = of('data');
-    const voice = { words: has(parts, 'data') ? words : Math.round(ORDER.reduce((n, a) => n + w[a] * CORES[a].voice.words, 0)),
-      reason: ORDER.some(a => CORES[a].voice.reason && layerOf(wd[a])), stamp: ORDER.some(a => CORES[a].voice.stamp && layerOf(wd[a])) };
-    return { record: rec, weights: w, parts, vars, lead, cast, layers, voice, contrast, adjusted, problems };
+    const brings = k => ORDER.some(a => CORES[a].voice[k] && layerOf(wd[a]));
+    const voice = { words: Math.max(1, Math.round((has(parts, 'data') ? words : ORDER.reduce((n, a) => n + w[a] * CORES[a].voice.words, 0)) * (1 + .8 * (D - MID)))),
+      reason: rich(DETAIL.reasonAll) || (brings('reason') && rich(DETAIL.reason)), stamp: rich(DETAIL.stampAll) || (brings('stamp') && rich(DETAIL.stamp)) };
+    voice.reasonAsk = voice.reason || brings('reason');                    // what asks for something keeps its reason however low detail is
+    vars['--hx-reason'] = voice.reason ? 'inline' : 'none'; vars['--hx-stamp'] = voice.stamp ? 'inline' : 'none';
+    // --- what the particles need (hex-specks.js). Each core flies its own share, by weight and in its own way.
+    const n = (k, lo, hi) => (moves(k) ? Math.round(lo + (hi - lo) * clamp((A - MOTION[k]) / (1 - MOTION[k]), 0, 1)) : 0), wm = of('motion');
+    const specks = { work: n('workSpecks', 5, 18), lock: n('lockSpecks', 6, 26), burst: n('burst', 8, 22), swarm: n('swarm', 60, 220), pointer: moves('pointer'), pace: +(.7 + .6 * A).toFixed(3),
+      cut: [ax, ay, bx, by], share: Object.fromEntries(ORDER.map(a => [a, wm[a]])), fly: Object.fromEntries(ORDER.map(a => [a, { way: CORES[a].speck.way, color: T[CORES[a].speck.color] }])),
+      states: { live: T.live, run: T.run, ask: T.ask, stop: T.stop, pass: T.pass } };
+    return { record: rec, weights: w, parts, scales, vars, lead, cast, layers, voice, specks, contrast, adjusted, problems };
   }
 
   // One message in the mix's voice: the short fact always; then the reason and the time in front, where a core brings them.
-  const say = (msg, voice) => [voice.stamp && msg.time, msg.what, voice.reason && msg.reason].filter(Boolean).join(' · ');
+  // A message with state 'ask' or 'stop' needs the person, so low detail does not shorten it.
+  const say = (msg, voice) => [voice.stamp && msg.time, msg.what, (msg.state === 'ask' || msg.state === 'stop' ? voice.reasonAsk : voice.reason) && msg.reason].filter(Boolean).join(' · ');
 
   // ---------------------------------------------------------------- the page
+  const worn = new WeakMap();                       // element → the result it wears
+  const wornBy = el => { for (let p = el; p; p = p.parentElement) if (worn.has(p)) return worn.get(p); return null; };
   function apply(input, el) {
     el = el || document.documentElement;
     const r = mix(input);
     Object.keys(r.vars).forEach(k => el.style.setProperty(k, r.vars[k]));
-    el.style.colorScheme = 'dark';
+    worn.set(el, r); el.style.colorScheme = 'dark';
     el.setAttribute('data-hx-lead', r.lead);
     if (el === document.documentElement && typeof CustomEvent === 'function') document.dispatchEvent(new CustomEvent('hx:mix', { detail: r }));
     return r;
   }
   const pure = a => record(only[a]);
 
-  return { FORMAT, VERSION, DEFAULT, ORDER, CORES, PARTS, mix, apply, parse, serialize, normalize, shift, take, pure, say, build, color: { oklch, hexLch, ratio, over, hueGap } };
+  return { FORMAT, VERSION, DEFAULT, ORDER, CORES, PARTS, SCALES, DETAIL, MOTION, mix, apply, wornBy, parse, serialize, normalize, shift, take, pure, say, build, color: { oklch, hexLch, ratio, over, hueGap } };
 });

@@ -2,16 +2,18 @@
 
 Four complete cores, **west** (Öltöny), **hex**, **tech** and **machine** (Gép), and an engine that mixes them. Each core stands on
 its own: its own colours, type, shape, icons, ground, component dressings, status marks, empty state, data marks and movement.
-A mix is four weights that add up to 1; the engine turns it into one full set of `--hx-*` values, and a page needs nothing else.
+A mix is four weights that add up to 1, plus two scales of their own, **detail** (Részlet) and **motion** (Mozgás, §7); the engine turns
+it into one full set of `--hx-*` values, and a page needs nothing else.
 Everything is in `Hex/design/`, with no dependencies and nothing from the network. The engine and the values are HexSuit's
-(2026-12-22); the four full cores are HexCores' (same day).
+(2026-12-22), and so are the two scales and the particles; the four full cores are HexCores' (same day).
 
 | File | What it is |
 |---|---|
-| `cores/cores.json` | Which cores there are, their order, and the default weights (`hex-cores` v1). |
+| `cores/cores.json` | Which cores there are, their order, the default weights, and **where the two scales start** (`hex-cores` v1). |
 | `cores/<core>/` | One core. **Change a look here**, then run the build. |
 | `tools/build.js` | Puts the cores together: writes `cores.js`, `motion.css` and `tokens.css`. `--check` tells if one is out of date. |
 | `hex-mix.js` | The engine: `mix`, `apply`, `parse`, `serialize`, `shift`, `take`, `pure`, `say`. It knows no core by name. |
+| `hex-specks.js` | The particles of the motion scale, all of them. Optional: without it everything else still works. |
 | `tokens.css` | The default mix as plain CSS, so a page has the look before JS runs. Generated. |
 | `hex.css` | The base components. They read `--hx-*` only. |
 | `fonts/` | Barlow Condensed, Barlow, Inter, JetBrains Mono (all OFL, licences beside them). |
@@ -25,15 +27,15 @@ Everything is in `Hex/design/`, with no dependencies and nothing from the networ
 <link rel="stylesheet" href="design/tokens.css">
 <link rel="stylesheet" href="design/hex.css">
 <body class="hx"> …
-<script src="design/cores.js"></script><script src="design/hex-mix.js"></script>
-<script> HexMix.apply({ format: 'hex-mix', version: 1, west: .25, hex: .4, tech: .2, machine: .15 }); </script>
+<script src="design/cores.js"></script><script src="design/hex-mix.js"></script><script src="design/hex-specks.js"></script>
+<script> HexMix.apply({ format: 'hex-mix', version: 1, west: .25, hex: .4, tech: .2, machine: .15, detail: .5, motion: .5 }); </script>
 ```
 
-- Both scripts also load with `require()`. `mix()` never throws: a record it cannot use gives the default mix, and `problems` says
+- The scripts also load with `require()`. `mix()` never throws: a record it cannot use gives the default mix, and `problems` says
   why. `parse()` is the strict reader for files: it refuses an unknown format, version, part or core.
 - `apply(record, element?)` writes the values on `<html>`, or on one element, so two looks can stand side by side. On `<html>` it also
   fires `hx:mix` on `document`, with the whole result in `detail`.
-- **Names are never changed, only added.** All 71 names of the first version are here with the same meaning; there are 168 now.
+- **Names are never changed, only added.** All 71 names of the first version are here with the same meaning; there are 177 now.
   `--hx-chamfer` is a length: how far the top-left cut runs along the top.
 - **In HEX itself** the shell (`ui/shell.css`) and a feature's start (`ui/client/base.css`) wear these values. A feature that loads
   `/_hex/base.css` gets the dressed buttons, fields, checks, sliders and the mark on the current row without doing anything. Those
@@ -42,12 +44,13 @@ Everything is in `Hex/design/`, with no dependencies and nothing from the networ
 ### The record
 
 ```json
-{ "format": "hex-mix", "version": 1, "west": 0.25, "hex": 0.4, "tech": 0.2, "machine": 0.15 }
-{ "format": "hex-mix", "version": 2, "weights": { "west": 0.25, "hex": 0.4, "tech": 0.2, "machine": 0.15 }, "parts": { "icons": "machine" } }
+{ "format": "hex-mix", "version": 1, "west": 0.25, "hex": 0.4, "tech": 0.2, "machine": 0.15, "detail": 0.5, "motion": 0.5 }
+{ "format": "hex-mix", "version": 2, "weights": { "west": 0.25, "hex": 0.4, "tech": 0.2, "machine": 0.15 }, "detail": 0.5, "motion": 0.5, "parts": { "icons": "machine" } }
 ```
 
 Version 2 adds `parts`, single parts taken from a chosen core, and room for more cores. Both are read. What the engine writes is
-version 1 whenever that says it all, so an older HEX can still read it.
+version 1 whenever that says it all. `detail` and `motion` may be missing in both versions: such a mix still loads and gets the start
+value. The engine always writes them, so changing the start value later does not move a mix that was saved.
 
 ## 2. What each core is
 
@@ -67,6 +70,8 @@ version 1 whenever that says it all, so an older HEX can still read it.
 | **Empty state** | an empty hanger | an open cell | a drawing sheet with dimensions | a finder that found nothing |
 | **Data** | thin stems and a hairline meter | slanted blocks | solid bars on a scale | counted segments |
 | **Motion** | 320 ms, a short rise | 280 ms, opens from the middle | 150 ms, a cut from top to bottom | 150 ms, brackets close in |
+| **Ruling, at high detail** | a second hairline | slanted ticks | a ruler | small crosses |
+| **Specks, at high motion** | soft dots, drifting | dashes run the outline | step from mark to mark | crosses wait, then dart |
 | **Wording** | a short plain phrase (derived) | at most two words (observed) | adds the reason and the numbers (derived) | puts the time in front (derived) |
 
 **Origin.** The values below come from the sources; the icons, grounds, marks, empty states and dressings were drawn new for Hex on
@@ -147,12 +152,12 @@ Every core has the same files with the same names inside; a test compares them.
 
 | File | Holds |
 |---|---|
-| `core.js` | name, rank, claims, voice, colours, type, numbers, layered details, the ground pattern |
+| `core.js` | name, rank, claims, voice, how its specks fly, colours, type, numbers, layered details with their step on the detail scale, the ground pattern |
 | `dress.js` | what the components look like: whole CSS values, one group per part. It names no colour, only `--hx-*` roles. |
 | `icons.svg` | 25 icons on a 16 px box. `<i class="hx-icon" data-icon="search">` or the mask `--hx-icon-search` |
 | `marks.svg` | idle, live, run, ask, stop, pass (`--hx-mark-*`), and the point of a chart |
 | `empty.svg` | the drawing of the empty state (`--hx-empty`) |
-| `motion.css` | three movements: enter, lock in, at work |
+| `motion.css` | five movements: enter, lock in, at work, pulse, scan |
 
 A part can come from one core while the rest follows the mix: `HexMix.take(record, 'icons', 'machine')`, and `null` gives it back.
 
@@ -230,15 +235,66 @@ and `is-focus` show a state without the pointer.
 - **A dressing is a whole CSS value**, such as `background: var(--hx-btn-fill)`. A page never asks which core is in use.
 - A status always has its own mark as well as a colour.
 - Put `<i class="hx-lock"></i>` last in a box that can be selected; the brackets draw themselves there.
-- `HexMix.say({ what, reason, time }, result.voice)` builds a message in the mix's voice.
+- `HexMix.say({ state, what, reason, time }, result.voice)` builds a message in the mix's voice. Pass the state (§7).
+- `.hx-more` is second-level text, `.hx-extra` third-level; a feature with `/_hex/base.css` has both classes too.
 - **Movement** uses a mask or opacity, never `clip-path`: a clipped dialog does not take a click while it opens.
 - `prefers-reduced-motion` stops all movement, in the shell and in features too.
 
 **The specimen** (`node Hex/design/serve.js`, then http://127.0.0.1:8141/specimen.html) has two views. *Négy mag* puts the four cores
 side by side, each part level in all four. *Keverő* tries any mix and any chosen part. The address can hold it:
-`?view=cores&part=button` or `?view=mix&mix=default&take=icons:machine,motion:west`; `mix` takes a core, `default`, `even` or four numbers.
+`?view=cores&part=button` or `?view=mix&mix=default&take=icons:machine,motion:west&detail=1&motion=1`; `mix` takes a core, `default`, `even` or four numbers.
 
-## 7. Limits
+## 7. The two scales: detail and motion
+
+The cores say what the look *is*; the scales say how much of it is shown and how much of it moves. Each goes from 0 to 1 (0 to 100 %)
+on its own, outside the 100 % of the weights. **At .5 every value is the one the cores define**, so §2 to §5 describe the middle.
+`HexMix.shift(record, 'detail', .8)` moves one and changes nothing else. Where they start is one line, `scales` in `cores/cores.json`.
+
+**Detail** · what appears from where:
+
+| From | Appears |
+|---|---|
+| 0 | names, field labels, states, errors, questions, controls; cut corners, focus and the marks of what is selected. **Never hidden.** |
+| .10 / .20 / .30 | west's shadow / second-level text, hex's head pips / hex's sheen, the ground, reasons and times in messages |
+| .40 | hex's traces, machine's scan lines and idle brackets |
+| .50 | the look as the cores define it |
+| .70 / .75 / .80 / .90 | third-level text / the reason in every message / the core's ruling on panel heads / the time in every message |
+
+- Outlines follow it all the way: frames and dividers sink towards the panel below .5 and rise towards the control edge above it; the
+  panel's line grows from 1 to 2 px. Control edges, text colours and signals never change, so contrast is the same everywhere.
+- Ornament stays with its core: more detail strengthens what is in the mix and never brings in an absent core.
+- Less on the page means more room: gutter and padding go from 115 % at 0 to 85 % at 1.
+- A message whose state is `ask` or `stop` keeps its reason at any detail.
+
+**Motion** · what starts from where:
+
+| From | Moves |
+|---|---|
+| 0 | nothing: no transition, no animation, no particle. The work line stands still but stays visible. |
+| .10 / .20 | transitions and opening, short at first / the line of running work |
+| .30 / .40 | the marks close in on what is selected / the live mark pulses |
+| .50 | specks run along the work line |
+| .60 / .65 | specks live on the outline of what is selected / light passes over wells |
+| .70 | a short scatter from a pressed control and from a new message, in its state's colour |
+| .80 / .90 | the swarm: specks on the ground around every panel / it shies away from the pointer |
+
+**What a core gives to them:** the step of each of its own details (`from` in `core.js`; one without it is never hidden), the ruling
+(`panel-ticks`), the pulse and the scan (`pulse`, `sweep`, `sweep-fill` in `dress.js`), and how its specks fly (`speck`). What all share is in
+`hex-mix.js`: `DETAIL`, `MOTION` and which movement belongs to which step. If the part `motion` is taken from one core, its specks fly alone.
+
+**The specks** take their idea and their ways of moving from the Raj, MindSpace's swarm gizmo (`Otletter/mindspace/gizmos/raj.js`).
+There they decorate; here each one says something: *this runs, this is selected, that was received*. Every core flies its own share, by
+weight, so the swarm is itself a picture of the mix. **The whole of it is `hex-specks.js`:** to try another idea, replace that file. It
+gets the numbers in `result.specks` and names no core; a core only picks one of its four ways, `mist`, `orbit`, `step` or `dart`.
+
+- They keep to a band outside an outline (4 px on a selection, 20 px for the swarm) and do not enter the box. The swarm is drawn
+  behind the page. Text straight on the ground, close to a panel, can have a speck behind it; put running text on panels. A scatter flies
+  free for half a second and can cross what is beside it.
+- The loop runs only while a speck is on screen, and thins the specks if its own work passes 4 ms a frame.
+- What they live on is in `HexSpecks.targets`, as selectors; a page with other classes sets its own.
+- `prefers-reduced-motion` wins over the scale. The specimen says so when it applies.
+
+## 8. Limits
 
 - Dark only. West and tech have light versions in their sources; hex and machine do not.
 - `corner-shape` needs Chromium 139 or newer. HEX's own Electron has it; Firefox, Safari and an older Android WebView show rounded
@@ -246,4 +302,5 @@ side by side, each part level in all four. *Keverő* tries any mix and any chose
 - Hex's title asks for Barlow Condensed 300. The lightest bundled weight is 400, so the browser uses that.
 - West's faces (Segoe UI, Cascadia Mono) come from Windows and are not bundled. On Android they
   fall back to the system fonts, so the companion needs its own choice.
+- HEX's window does not load the specks yet, and its settings have no sliders for the two scales; a saved mix keeps both.
 - HEX's settings store only version 1 so far, so a chosen part cannot be saved yet (`docs/hex/reports/hexcores.md`, "Settings").

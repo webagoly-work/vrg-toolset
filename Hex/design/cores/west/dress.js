@@ -22,6 +22,7 @@ module.exports = () => ({
   panel: {
     'panel-head': 'var(--hx-panel)', 'panel-lit-line': 'var(--hx-line)', 'panel-mark': 'none',
     'panel-lit': 'linear-gradient(var(--hx-live) 0 0) left top / 56px 1px no-repeat',      // the lapel
+    'panel-ticks': 'linear-gradient(var(--hx-ticks) 0 0) top / 100% 1px no-repeat',       // a second rule over the first
   },
   dialog: {
     'dialog-corners': '1px', 'dialog-corner': 'round', 'dialog-line': 'var(--hx-line)', 'dialog-shadow': '0 32px 64px -24px var(--hx-bg)',
@@ -36,6 +37,7 @@ module.exports = () => ({
   },
   motion: {
     enter: 'hx-west-enter var(--hx-dur) var(--hx-ease) backwards', 'lock-in': 'hx-west-lock var(--hx-dur) var(--hx-ease) backwards',
-    moving: 'hx-west-work var(--hx-flow) var(--hx-ease) infinite', 'flow-fill': 'linear-gradient(90deg, transparent, var(--hx-run), transparent) -60% 0 / 40% 100% no-repeat',
+    pulse: 'hx-west-pulse 2.8s ease-in-out infinite', sweep: 'hx-west-sweep 12s ease-in-out infinite', 'sweep-fill': 'linear-gradient(100deg, transparent 30%, var(--hx-glint), transparent 70%)',
+    moving: 'hx-west-work var(--hx-flow) var(--hx-ease) infinite', 'flow-fill': 'linear-gradient(90deg, transparent, var(--hx-run), transparent) 50% 0 / 40% 100% no-repeat',
   },
 });
