@@ -21,6 +21,7 @@ let look = 0, touched = Date.now();`],
   [`  const box = $('#list'), at =`, `  fam = family(list());
   const box = $('#list'), at =`],
   [`of L.grouped(l)) {`, `of L.grouped(fam.listed())) {`],
+  [`i < n || x.id === current);`, `i < n || x.id === current || fam.counts(x.id).running || fam.path(current).some(p => p.id === x.id));`],   // never folded away while something runs under it
   [`      for (const x of shown) kids.push(el('button', { type: 'button', class: 'item', 'data-id': x.id, 'aria-current': x.id === current ? 'true' : null, onclick: () => pick(x.id, narrow.matches) },
         pip(g), el('span', { class: 'what' }, el('span', { class: 'name' }, L.isNews(x, seen.at, look) && x.id !== current ? el('i', { class: 'new' }, 'új') : null, x.title || T.noTitle),
           el('small', {}, \`\${x.folder || '?'} · \${ago(x.lastAt)}\`), el('small', { class: 'doing' }, doing(x)), g === 'running' ? el('i', { class: 'hx-flow', 'aria-hidden': 'true' }) : null)));
@@ -28,7 +29,7 @@ let look = 0, touched = Date.now();`],
 `],
   [`let shownKey = '', askKey = ''`, `// one session as a row: in the list, and as a tile on its orchestrator's page
 function row(x, g, { by = false, tile = false, depth = 0 } = {}) {
-  const over = by && fam.parent(x.id), c = fam.counts(x.id), say = !tile ? '' : x.state === 'waiting' ? (x.asks[0]?.text || x.prompt?.text || x.call?.what || '') : x.state !== 'running' && x.last ? x.last.text : '';
+  const over = by && fam.parent(x.id), c = fam.counts(x.id), say = !tile ? '' : x.state === 'waiting' ? (x.asks[0]?.text || x.call?.what || x.prompt?.text || '') : x.state !== 'running' && x.last ? x.last.text : '';
   return el('button', { type: 'button', class: 'item' + (tile ? ' tile ' + g : '') + (depth ? ' under d' + Math.min(depth, 3) : ''), 'data-id': x.id, 'aria-current': x.id === current ? 'true' : null, onclick: () => pick(x.id, tile || narrow.matches) },
     pip(g), el('span', { class: 'what' }, el('span', { class: 'name' }, L.isNews(x, seen.at, look) && x.id !== current ? el('i', { class: 'new' }, 'új') : null, x.title || T.noTitle),
       over ? el('small', { class: 'by' }, T.family.by(over.title || T.noTitle)) : null,
@@ -36,7 +37,7 @@ function row(x, g, { by = false, tile = false, depth = 0 } = {}) {
       c.all ? el('small', { class: 'fam' }, T.family.line(c).flatMap(([t, k], i) => [i ? ' · ' : null, k ? el('b', { class: k }, t) : t])) : null,
       g === 'running' ? el('i', { class: 'hx-flow', 'aria-hidden': 'true' }) : null));
 }
-// while a sub-session is open its brothers stand under their orchestrator in the list; on the orchestrator's own page they are on the page
+// while a sub-session is open its siblings stand under their orchestrator in the list; on the orchestrator's own page they are on the page
 function unfolded(id, depth) {
   const way = [...fam.path(current).map(p => p.id), current];
   if (!way.includes(id) || id === current) return [];

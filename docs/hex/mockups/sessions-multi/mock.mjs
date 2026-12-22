@@ -55,7 +55,7 @@ const SCENES = {
   thirty: () => [chief('idle', { why: 'done', ago: 9 }), ...thirty(), ...other()],
   nested: () => [chief(), ...nested(), ...other()],
   waiting: () => [chief(), ...asking(), ...other()],
-  ended: () => [chief('ended', { ago: 40, why: 'cut', said: 'Az útvonal kész, a nyomtatás is. A csempékre várok.' }), five()[0], five()[3], Object.assign(five()[4], { why: 'cut' }), ...other()],
+  ended: () => [...Array.from({ length: 9 }, (x, i) => s('regi' + i, 'Régi jegyzetek, ' + (i + 1) + '. rész', 'ended', { folder: 'jegyzetek', ago: 100 + 9 * i, said: 'Rendezve.' })), chief('ended', { ago: 200, why: 'cut', said: 'Az útvonal kész, a nyomtatás is. A csempékre várok.' }), five()[0], five()[3], Object.assign(five()[4], { why: 'cut' }), ...other()],
 };
 const all = new Map(SCENES[scene]().map(x => [x.id, x]));
 

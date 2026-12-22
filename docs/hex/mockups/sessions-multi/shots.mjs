@@ -1,20 +1,23 @@
 // shots.mjs: checks the mockup by using it, and takes a picture of each case.
-//   node docs/hex/mockups/sessions-multi/shots.mjs            four windows side by side (GROUPS), each on a throw-away profile; about 10 s
+//   node docs/hex/mockups/sessions-multi/shots.mjs            five windows side by side (GROUPS), each on a throw-away profile; about 10 s
 //   … shots.mjs phone                                         only that group
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
 import os from 'node:os';
 
-const GROUPS = ['few', 'thirty', 'states', 'phone'];
+const GROUPS = ['same', 'few', 'thirty', 'states', 'phone'];
 const HERE = import.meta.dirname, OUT = path.join(HERE, 'shots'), FILE = path.join(HERE, '..', 'sessions-multi.html');
 
 if (!process.versions.electron) {
   const { spawn } = await import('node:child_process');
   const { findElectron, cleanEnv } = await import('../../../../Hex/desktop/tools/electron.mjs');
+  const { execFileSync } = await import('node:child_process');
+  const today = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'hex-today-')), 'today.html');
+  execFileSync(process.execPath, [path.join(HERE, 'build.mjs'), '--today', today]);
   const run = group => new Promise(done => {
     const home = fs.mkdtempSync(path.join(os.tmpdir(), 'hex-mockup-'));
-    const child = spawn(findElectron(), [import.meta.filename, '--group=' + group, '--user-data-dir=' + home], { stdio: ['ignore', 'pipe', 'pipe'], env: cleanEnv({}) });
+    const child = spawn(findElectron(), [import.meta.filename, '--group=' + group, '--today=' + today, '--user-data-dir=' + home], { stdio: ['ignore', 'pipe', 'pipe'], env: cleanEnv({}) });
     let out = '';                                                    // printed in one piece, so the groups do not mix
     for (const s of [child.stdout, child.stderr]) s.setEncoding('utf8').on('data', d => { out += d; });
     const t = setTimeout(() => { out += 'no end after 45 s\n'; child.kill(); }, 45_000);
@@ -22,6 +25,7 @@ if (!process.versions.electron) {
   });
   const only = GROUPS.filter(g => process.argv.includes(g));
   const all = await Promise.all((only.length ? only : GROUPS).map(run));
+  fs.rmSync(path.dirname(today), { recursive: true, force: true });
   console.log(all.every(Boolean) ? 'ALL PASS' : 'FAULTS');
   process.exitCode = all.every(Boolean) ? 0 : 1;
 } else {
@@ -38,9 +42,9 @@ if (!process.versions.electron) {
     const text = q => js(`document.querySelector(${JSON.stringify(q)})?.innerText ?? ''`), count = q => js(`document.querySelectorAll(${JSON.stringify(q)}).length`);
     const click = async q => { await js(`document.querySelector(${JSON.stringify(q)}).click()`); await wait(80); };
     const fits = () => js(`document.documentElement.scrollWidth <= innerWidth && document.querySelector('#info').scrollWidth <= document.querySelector('#info').clientWidth + 1`);
-    const open = async (scene, device = 'desktop', h = 860) => {
+    const open = async (scene, device = 'desktop', h = 860, file = FILE) => {
       win.setContentSize(device === 'phone' ? 392 : 1280, h);
-      await win.loadURL('about:blank'); await win.loadURL(pathToFileURL(FILE) + `#case=${scene}&device=${device}&bare`);
+      await win.loadURL('about:blank'); await win.loadURL(pathToFileURL(file) + `#case=${scene}&device=${device}&bare`);
       for (let i = 0; i < 100; i++) { try { if (await js(`document.documentElement.hasAttribute('data-sessions-ready')`)) break; } catch { /* not there yet */ } await wait(50); }
       await wait(120);
     };
@@ -48,7 +52,17 @@ if (!process.versions.electron) {
     const chief = '.item[data-id="karmester"]', tile = id => `.family [data-id="${id}"]`, inList = id => `#list [data-id="${id}"]`;
 
     const group = process.argv.find(a => a.startsWith('--group=')).slice(8);
-    if (group === 'few') {
+    if (group === 'same') {                                          // the page of one session, letter for letter against today's page
+      const today = process.argv.find(a => a.startsWith('--today=')).slice(8), out = {};
+      const cases = [['none', 'karmester'], ['none', 'versek'], ['five', 'csempek'], ['five', 'utvonal'], ['five', 'nyomtatas'], ['waiting', 'csempek'], ['waiting', 'kereso'], ['waiting', 'szinek'], ['none', 'karmester', 'phone'], ['waiting', 'kereso', 'phone']];
+      for (const file of [today, FILE]) for (const c of cases) {
+        await open(c[0], c[2] || 'desktop', 860, file); await click(`.item[data-id="${c[1]}"], .item[data-id="karmester"]`);
+        if (await js(`!document.querySelector('.item[data-id="${c[1]}"][aria-current]')`)) await click(`.item[data-id="${c[1]}"]`);
+        await wait(80);
+        (out[c.join(' ')] ||= []).push(await js(`(() => { const n = document.querySelector('#info').cloneNode(true); n.querySelector('.crumb')?.remove(); return [n.innerHTML, ${c[0] === 'none'} ? document.querySelector('#list').innerHTML : '', document.querySelector('#top').innerHTML].join('|').replace(/\\d+ perce/g, 'x perce'); })()`));
+      }
+      for (const [k, [a, b]] of Object.entries(out)) ok('the same as today but for the way back: ' + k, a === b && a.length > 400, [a.length, b.length]);
+    } else if (group === 'few') {
     await open('none'); await click(chief);
     ok('nobody under it: no new part on the page', !await count('.family, .crumb, .whole, .fam')); await shot('0-none');
 
@@ -61,7 +75,7 @@ if (!process.versions.electron) {
     await click(chief); ok('five: five tiles', await count('.tile') === 5); ok('five: nothing is cut off', await fits()); await shot('2-five');
     await click(tile('utvonal'));
     ok('a tile opens the one-session page', await text('#info h2') === 'Útvonal mentése fájlba' && !await count('.family'));
-    ok('its brothers stand in the list, once each', await js(`(() => { const a = [...document.querySelectorAll('#list [data-id]')].map(n => n.dataset.id); return a.length === new Set(a).size && a.length === 8; })()`), await js(`[...document.querySelectorAll('#list [data-id]')].map(n => n.dataset.id)`));
+    ok('its siblings stand in the list, once each', await js(`(() => { const a = [...document.querySelectorAll('#list [data-id]')].map(n => n.dataset.id); return a.length === new Set(a).size && a.length === 8; })()`), await js(`[...document.querySelectorAll('#list [data-id]')].map(n => n.dataset.id)`));
     await shot('3-opened');
     await click('[data-act="up"]');
     ok('the way back returns to the orchestrator, on the tile just left', await js(`document.querySelector('#info h2').innerText.startsWith('Karmester') && document.activeElement.dataset.id === 'utvonal' && !!document.activeElement.closest('.family')`), await js(`document.activeElement.outerHTML.slice(0, 120)`));
@@ -82,7 +96,7 @@ if (!process.versions.electron) {
     await open('waiting'); ok('waiting: the one that waits longest opens by itself, as today', await text('#info h2') === 'Térképcsempék hálózat nélkül', await text('#info h2'));
     await shot('10-waiting-opened'); await click('[data-act="up"]'); ok('waiting: two sure ones and one guess', await count('.tiles.waiting .tile') === 2 && await count('.tiles.maybe .tile') === 1); await js(`document.querySelector('#info').scrollTop = 0`); await shot('11-waiting');
 
-    await open('ended'); await click(chief); await shot('12-ended'); await click(tile('nyomtatas')); ok('ended: the sub-session can be continued from its own page', await count('[data-act="resume"]') === 1); await shot('13-ended-opened');
+    await open('ended'); ok('ended: not folded away while something runs under it', await count(inList('karmester')) === 1 && await count('#list .more') === 1); await click(chief); await shot('12-ended'); await click(tile('nyomtatas')); ok('ended: the sub-session can be continued from its own page', await count('[data-act="resume"]') === 1); await shot('13-ended-opened');
 
     } else {
     await open('waiting', 'phone', 780); await shot('14-phone-list');
