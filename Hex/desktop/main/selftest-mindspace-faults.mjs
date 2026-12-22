@@ -11,7 +11,8 @@ import { madeUpStack } from '../test/made-up-stack.mjs';
 const two = n => String(n).padStart(2, '0');
 const dayOf = d => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 const daysAgo = (n, h = 12) => { const d = new Date(); d.setDate(d.getDate() - n); d.setHours(h, 0, 0, 0); return d; };
-const small = (more = {}) => madeUpStack({ scale: .12, builtAt: new Date().toISOString(), last: dayOf(daysAgo(1)), ...more });
+// 98 days up to 19 December 2026, built just now
+const small = (more = {}) => madeUpStack({ scale: .12, builtAt: new Date().toISOString(), ...more });
 
 export function mindspaceFaults(o) {
   const { ok, js, choose, shot, storage } = o, h = hands(o), { until, frame, within, q, text, has, state, press, clickIn, set, onPicture, ready, drawn } = h;
@@ -64,7 +65,24 @@ export function mindspaceFaults(o) {
       await wait(600); ok('the far date is not saved', /^202[67]-/.test(h.saved().focus.day), h.saved().focus);
       await open(small(), { focus: { kind: 'day', day: '0002-11-20' } }); await drawn();
       ok('a far date saved earlier does not slow the next start', await slowest() < 100 && (await state()).view.focus.day > '2026', (await state()).view.focus);
-      await set('#focus-day', '2026-11-20'); ok('a date inside the data stays as it is', (await state()).view.focus.day === '2026-11-20' , (await state()).view.focus);
+      await set('#focus-day', '2026-11-20'); ok('a date inside the data stays as it is', (await state()).view.focus.day === '2026-11-20', (await state()).view.focus);
+    },
+    // a date typed by hand was taken at the first digit of the year, and the field lost the cursor
+    async F3(ok) {
+      const day = async () => (await state()).view.focus?.day ?? null, field = () => within(`(() => { const n = document.querySelector('#focus-day'); return { value: n.value, half: n.validity.badInput, cursor: document.activeElement === n }; })()`);
+      const go = async () => { await within(`document.querySelector('#focus-day').focus()`); await wait(120); };
+      // day and month are the same number, so the order of the two in this PC's form of the field does not matter
+      await open(); await drawn(); await set('#focus-kind', 'day'); await go(); const seen = [];
+      for (const c of '11112026') { await h.type(c); await wait(60); seen.push([await day(), (await field()).cursor]); }
+      ok('while a date is typed nothing is taken and the cursor stays', seen.every(([d, cursor]) => d === null && cursor), seen);
+      ok('the field holds the whole date', (await field()).value === '2026-11-11', await field());
+      await o.key('Enter'); await wait(150); ok('Enter takes it, and the panel knows', await day() === '2026-11-11' && (await field()).cursor && await has('[data-act="clear-focus"]') && await has('#focus-near'), [await day(), await field()]);
+      await go(); await h.type('1010'); await within('mindspace.redraw()'); await h.type('2026'); ok('a redraw in the middle does not disturb the typing', (await field()).value === '2026-10-10' && await day() === '2026-11-11', [await field(), await day()]);
+      await clickIn('[data-layer="R"]'); await wait(200); ok('leaving the field takes it too, and the click that left it counts', await day() === '2026-10-10' && (await state()).view.off.join() === 'R', (await state()).view);
+      await clickIn('[data-act="clear-focus"]'); await set('#focus-kind', 'day'); await go(); await h.type('12'); await clickIn('[data-layer="R"]'); await wait(200);
+      ok('half a date is kept as it was typed, and is no focus', (await field()).half && await day() === null && (await state()).view.off.length === 0, [await field(), await day()]);
+      await set('#focus-day', '2026-11-20'); ok('a day picked from the calendar is taken at once', await day() === '2026-11-20', await day());
+      await within(`(() => { const n = document.querySelector('#focus-day'); n.focus(); n.value = ''; n.blur(); })()`); await wait(150); ok('an emptied field takes the focus away', await day() === null, await day());
     },
   };
 
