@@ -13,7 +13,8 @@ export function seedStack(home, scale, folder = 'stack') {
   fs.writeFileSync(path.join(dir, 'stack.json'), JSON.stringify(madeUpStack({ scale })));
 }
 
-export function mindspacePhases({ ok, js, wc, key, click, shot, choose, storage, cdp }) {
+// the hands of the self-test: how it looks into the page, clicks, types and waits
+export function hands({ js, wc, key, storage, cdp }) {
   const until = async (what, f, s = 15) => { for (let i = 0; i < s * 20; i++) { try { const v = await f(); if (v) return v; } catch { /* not there yet */ } await wait(50); } throw new Error('waited in vain for: ' + what); };
   const frame = () => wc.mainFrame.frames.find(f => f.url.startsWith('hex-app://mindspace/') && f.name !== 'phone'), phone = () => wc.mainFrame.frames.find(f => f.name === 'phone');
   const within = code => frame().executeJavaScript(code), inPhone = code => phone().executeJavaScript(code), q = JSON.stringify;
@@ -40,6 +41,12 @@ export function mindspacePhases({ ok, js, wc, key, click, shot, choose, storage,
   const settled = async () => { await within(`document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))))`); await wait(150); };
   const useFolder = async folder => { await until('the question for the folder', () => has('#folder')); await settled(); await within(`document.querySelector('#folder').value = ${q(folder)}`); await clickIn('[data-act="use"]'); };
   const drawn = () => until('the picture', async () => !await within(`document.querySelector('#cols').hidden`) && (await state()).cells > 0);
+
+  return { until, frame, phone, within, inPhone, q, text, has, state, mouse, type, press, dragged, middle, clickIn, set, onPicture, picKey, ready, saved, switchOn, settled, useFolder, drawn };
+}
+
+export function mindspacePhases(o) {
+  const { ok, js, key, click, shot, choose, storage } = o, { until, within, inPhone, q, text, has, state, mouse, type, press, dragged, middle, clickIn, set, onPicture, picKey, ready, saved, switchOn, useFolder, drawn } = hands(o);
 
   async function use() {
     await choose('mindspace'); await ready();

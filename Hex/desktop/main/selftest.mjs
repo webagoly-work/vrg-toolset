@@ -2,7 +2,7 @@
 //   phase 'use':   open the example, write, split, drag, switch, try the forbidden things, close the window
 //   phase 'again': a new process finds all of it as it was left
 //   phases 'sessions', 'sessions-again': the session view (selftest-sessions.mjs)
-//   phases 'mindspace', 'mindspace-again', 'mindspace-full': MindSpace (selftest-mindspace.mjs)
+//   phases 'mindspace', 'mindspace-again', 'mindspace-full': MindSpace (selftest-mindspace.mjs)      'mindspace-faults': faults once found in it (selftest-mindspace-faults.mjs)
 //   phase 'phone': the phone view beside the desktop copy (on a home folder of its own)
 import fs from 'node:fs';
 import http from 'node:http';
@@ -11,6 +11,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { tokensFor } from '../core/look.mjs';
 import { sessionPhases } from './selftest-sessions.mjs';
 import { mindspacePhases } from './selftest-mindspace.mjs';
+import { mindspaceFaults } from './selftest-mindspace-faults.mjs';
 import { AXES, START, setAxis } from '../core/mix.mjs';
 
 const TEXT = 'Hexa jegyzet 42', LAST = ' vege';
@@ -71,7 +72,7 @@ export async function run({ app, win, phase, storage }) {
     await until('the shell', () => js(`'ready' in document.documentElement.dataset`));
     await cdp('Emulation.setFocusEmulationEnabled', { enabled: true });
     last = await { use, again, phone: phoneView, ...sessionPhases({ ok, js, wc, win, key, type, click, shot, choose, storage, cdp }),
-      ...mindspacePhases({ ok, js, wc, key, click, shot, choose, storage, cdp }) }[phase]();
+      ...mindspacePhases({ ok, js, wc, key, click, shot, choose, storage, cdp }), ...mindspaceFaults({ ok, js, wc, key, click, shot, choose, storage, cdp }) }[phase]();
   } catch (e) { ok('ran to the end', false, e.message); await shot('failed-' + phase); }
 
   async function use() {

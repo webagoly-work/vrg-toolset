@@ -1,0 +1,73 @@
+// selftest-mindspace-faults.mjs: the faults the fresh review found in MindSpace (docs/hex/reviews/mindspace.md on dn/pebble), each done again
+// in the real window as a person would meet it. The names are the review's: F1 … F7, L1 … L3, C1.
+//   node Hex/desktop/tools/selftest.mjs mindspace-faults [--fault F1]
+// Each starts from a page loaded anew, with a graph and a saved setup of its own, so one that fails does not hide the next.
+import fs from 'node:fs';
+import path from 'node:path';
+import { setTimeout as wait } from 'node:timers/promises';
+import { hands } from './selftest-mindspace.mjs';
+import { madeUpStack } from '../test/made-up-stack.mjs';
+
+const two = n => String(n).padStart(2, '0');
+const dayOf = d => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+const daysAgo = (n, h = 12) => { const d = new Date(); d.setDate(d.getDate() - n); d.setHours(h, 0, 0, 0); return d; };
+const small = (more = {}) => madeUpStack({ scale: .12, builtAt: new Date().toISOString(), last: dayOf(daysAgo(1)), ...more });
+
+export function mindspaceFaults(o) {
+  const { ok, js, choose, shot, storage } = o, h = hands(o), { until, frame, within, q, text, has, state, press, clickIn, set, onPicture, ready, drawn } = h;
+  const stackFile = (folder = 'stack') => path.join(storage.home, folder, 'out', 'stack.json'), view = path.join(storage.home, 'data', 'features', 'mindspace', 'view.json');
+  const write = (graph, folder) => { const f = stackFile(folder); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, typeof graph === 'string' ? graph : JSON.stringify(graph)); };
+  const turn = on => js(`hexShell.call('connector.turn', { id: 'hex-stack', on: ${on} })`);
+  const soon = (what, f) => until(what, f, 4), drawnNow = async () => !await within(`document.querySelector('#cols').hidden`) && (await state()).cells > 0;
+  // coming back to the window: that is when the page looks whether there is a newer build
+  const comeBack = async () => { await within(`void dispatchEvent(new Event('focus'))`); await wait(400); };
+
+  // saved: the values of a saved setup, or the text of the file as it stands on the disk
+  async function open(graph = small(), saved = null) {
+    await wait(500);                                                 // a save of the page before is over
+    write(graph);
+    for (const f of fs.existsSync(path.dirname(view)) ? fs.readdirSync(path.dirname(view)) : []) fs.rmSync(path.join(path.dirname(view), f));
+    if (saved) { fs.mkdirSync(path.dirname(view), { recursive: true }); fs.writeFileSync(view, typeof saved === 'string' ? saved : JSON.stringify({ format: 'hex-document', version: 1, feature: 'mindspace', name: 'view', dataVersion: 1, savedAt: new Date().toISOString(), data: saved })); }
+    if (frame()) { await within('void (globalThis.before = true)'); frame().reload(); await until('the page to go', () => within('!globalThis.before')); } else await choose('mindspace');
+    await ready(); await wait(200);
+  }
+  // an item is chosen with the mouse, in the picture or in the list of its group
+  async function chooseItem() {
+    const cell = await soon('a cell with single items', () => within(`mindspace.cells().find(c => c.mode === 'items' && c.x > 200)`));
+    await press(...await onPicture([cell.x, cell.y - 1]));
+    if ((await state()).chosen < 0) await clickIn('#right .rows button');
+    await soon('the chosen item', async () => (await state()).chosen >= 0);
+  }
+
+  const FAULTS = {
+    // the data goes away while an item is chosen; the page must find its way back to the picture
+    async F1(ok) {
+      await open(); await drawn(); await chooseItem();
+      await turn(false); await soon('the notice', async () => /ki van kapcsolva/.test(await text('#setup'))); await turn(true);
+      ok('the connector switched off and on with an item chosen: the picture is back', await soon('the picture', drawnNow).catch(() => false), await text('#setup'));
+      await open(); await drawn(); await chooseItem();
+      const other = path.join(storage.home, 'felbemaradt'), good = path.join(storage.home, 'stack'); write('{"schema": 2, "nod', 'felbemaradt');
+      await clickIn('[data-act="change"]'); await h.useFolder(other); await soon('the reason', async () => /nem olvasható/.test(await text('#setup')));
+      await h.useFolder(good);
+      ok('a broken file in another folder, then the good one again: the picture is back', await soon('the picture', drawnNow).catch(() => false), await text('#setup'));
+      ok('and an item can be chosen again', await drawnNow() && await chooseItem().then(() => true, () => false));
+    },
+  };
+
+  return {
+    'mindspace-faults': async () => {
+      const only = process.env.HEX_FAULT;
+      if (only && !FAULTS[only]) throw new Error('no such fault: ' + only);
+      for (const [name, f] of Object.entries(FAULTS)) {
+        if (only && name !== only) continue;
+        try { await f((what, good, seen) => ok(`${name}: ${what}`, good, seen)); } catch (e) { ok(`${name} ran to the end`, false, e.message); await shot('fault-' + name); }
+      }
+    },
+  };
+}
+
+// the connector is on from the start, as after a first visit
+export function seedFaults(home) {
+  fs.mkdirSync(path.join(home, 'data', 'shell'), { recursive: true });
+  fs.writeFileSync(path.join(home, 'data', 'shell', 'settings.json'), JSON.stringify({ format: 'hex-settings', version: 1, values: { connectors: { 'hex-stack': true } } }));
+}
