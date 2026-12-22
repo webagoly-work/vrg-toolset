@@ -51,6 +51,10 @@ test('a build on made-up sources', t => {
   assert.ok(g.edges.some(e => e.a.startsWith('U:') && e.b === 'C:src' && e.rel === 'touched'), 'the run touched src/timer.js through a worktree path (small files count for their folder)');
   assert.strictEqual(g.kept.G.changed, '2026-01-02');
   assert.strictEqual(git('status', '--short').trim(), '', 'the repo is untouched');
-  assert.strictEqual(run().status, 0, 'a second build');
+  const lock = path.join(home, 'out', '.lock');
+  fs.writeFileSync(lock, String(process.pid));
+  assert.match(run().stderr, /another build is running/);
+  fs.writeFileSync(lock, String(r.pid));                            // that build has ended: its lock counts for nothing
+  assert.strictEqual(run().status, 0, 'a second build, over a dead lock');
   assert.strictEqual(JSON.parse(fs.readFileSync(path.join(home, 'out', 'stack.json'), 'utf8')).build.no, 2);
 });

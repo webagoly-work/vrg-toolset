@@ -439,7 +439,7 @@ function jobs() {
 // ids, places and sizes. The core is one node; every axis, term node, volume, card and outside knowledge base
 // is one node. A card's place is its gravity: 'gravitates' to the core (with the pole it leans to) or to a term.
 function kisokos() {
-  const KL = fresh(path.join(REPO, 'Kisokos', 'kisokos.js'));   
+  const KL = fresh(path.join(REPO, 'Kisokos', 'kisokos.js'));
   const K = KL.load();
   const nodes = [], edges = [];
   const flat = o => Object.values(o || {}).map(v => Array.isArray(v) ? v.join(' ') : v && typeof v === 'object' ? flat(v) : String(v || '')).join(' \n');

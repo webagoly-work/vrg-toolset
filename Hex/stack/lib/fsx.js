@@ -68,12 +68,15 @@ function appendJsonl(file, records) {
   fs.appendFileSync(file, records.map(r => JSON.stringify(r)).join('\n') + '\n');
 }
 
+/* is the build that wrote the lock still running? (a build stopped with Ctrl-C leaves its lock behind) */
+function alive(pid) { if (!(pid > 0)) return false; try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } }
+
 function withLock(dir, staleMin, fn) {
   const lock = path.join(dir, '.lock');
   fs.mkdirSync(dir, { recursive: true });
   try {
     const age = (Date.now() - fs.statSync(lock).mtimeMs) / 60000;
-    if (age < staleMin) throw new Error(`another build is running (lock ${Math.round(age)} min old: ${lock})`);
+    if (age < staleMin && alive(Number(fs.readFileSync(lock, 'utf8')))) throw new Error(`another build is running (lock ${Math.round(age)} min old: ${lock})`);
     fs.unlinkSync(lock); // stale: the last build died
   } catch (e) { if (e.code !== 'ENOENT') throw e; }
   fs.writeFileSync(lock, String(process.pid));
