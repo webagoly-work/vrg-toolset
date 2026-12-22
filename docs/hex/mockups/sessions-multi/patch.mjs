@@ -17,6 +17,12 @@ import { family } from './family.mjs';`],
 let look = 0, touched = Date.now();`],
   [`detail = null; since = seen.at[id] || 0; stopping = false;`, `detail = null; since = seen.at[id] || 0; stopping = false; whole = false; came = null;`],
 
+  // ---- an orchestrator that runs in HEX: its page keeps a height of its own above the terminal, so the tiles have room
+  [`view = { list: 290, info: 330, dividers`, `view = { list: 290, info: 330, over: 560, dividers`],
+  [`const on = view.dividers, main`, `const tall = fam.kids(current).length ? 'over' : 'info', on = view.dividers, main`],
+  [`height = clamp(view.info, 120, h - 160);`, `height = clamp(view[tall], 120, h - 160);`],
+  [`view.info = Math.round(px); place();`, `view[fam.kids(current).length ? 'over' : 'info'] = Math.round(px); place();`],
+
   // ---- the list: one row for a family, a row of its own for whoever waits, and the open family unfolded
   [`  const box = $('#list'), at =`, `  fam = family(list());
   const box = $('#list'), at =`],

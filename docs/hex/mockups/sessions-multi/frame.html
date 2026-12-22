@@ -37,6 +37,7 @@ const CASES = {
   nested: ['Nested', 'A sub-session with sub-sessions of its own. One of them waits, so it shows on the top page and in the list too.'],
   waiting: ['Waiting', 'Two sub-sessions wait for you and one perhaps. The first runs in Hex: open it and answer.'],
   ended: ['Ended', 'The orchestrator itself was cut off, one sub-session still works, one was cut off too.'],
+  live: ['In Hex', 'The orchestrator runs in Hex, so its terminal is below. The divider between them moves.'],
   none: ['No sub-sessions', 'A session with nobody under it: exactly today’s page.'],
 };
 const raw = atob(document.getElementById('page').textContent), page = new TextDecoder().decode(Uint8Array.from(raw, c => c.charCodeAt(0)));

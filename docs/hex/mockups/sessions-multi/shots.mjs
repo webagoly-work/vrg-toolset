@@ -83,6 +83,9 @@ if (!process.versions.electron) {
     } else if (group === 'thirty') {
     await open('thirty'); ok('thirty: whoever waits has a row of its own in the list', await count('#list .item:not(.under)') === 7, await count('#list .item:not(.under)'));
     await click(chief); ok('thirty: counted right', /\(30\)/.test(await text('.family h3')), await text('.family h3')); ok('thirty: nothing is cut off', await fits()); await shot('4-thirty');
+    const tall = () => js(`document.querySelector('.last').offsetHeight`), cut = await tall(); await click('.whole');
+    ok('a long result is cut to six lines, and opens whole', await tall() > cut * 1.8 && !await count('.whole'), [cut, await tall()]);
+    await click('.family .more'); ok('thirty: "+ n" shows the rest', await count('.tile') === 30, await count('.tile'));
     await js(`document.querySelector('.tiles.running').scrollIntoView()`); await shot('5-thirty-below');
     await click(tile('t9')); ok('thirty: the unfolded list stays short', await count('#list .under.item') <= 8, await count('#list .under.item')); await shot('6-thirty-opened');
 
@@ -93,8 +96,19 @@ if (!process.versions.electron) {
     ok('nested: the way back has both steps', await count('.crumb button') === 2); await shot('8-nested-opened');
     await click('.crumb button:last-child'); ok('nested: the middle one has the same kind of page', await count('.tile') === 3 && await count('.crumb button') === 1); await shot('9-nested-middle');
 
+    await open('live'); await click(chief); ok('in Hex: its tiles have more room above the terminal than another session has', await js(`document.querySelector('#info').offsetHeight`) === 560); await shot('18-in-hex');
+
     await open('waiting'); ok('waiting: the one that waits longest opens by itself, as today', await text('#info h2') === 'Térképcsempék hálózat nélkül', await text('#info h2'));
     await shot('10-waiting-opened'); await click('[data-act="up"]'); ok('waiting: two sure ones and one guess', await count('.tiles.waiting .tile') === 2 && await count('.tiles.maybe .tile') === 1); await js(`document.querySelector('#info').scrollTop = 0`); await shot('11-waiting');
+    await click(tile('csempek')); await wait(600);                   // the page takes no answer in the first half second
+    const [x, y] = await js(`(() => { const r = document.querySelector('[data-key="answer-1"]').getBoundingClientRect(); return [Math.round(r.x + 40), Math.round(r.y + r.height / 2)]; })()`);
+    for (const type of ['mouseDown', 'mouseUp']) win.webContents.sendInputEvent({ type, x, y, button: 'left', clickCount: 1 });
+    await wait(400); ok('waiting: a real click answers, on the page of the session', !await count('.ask'));
+    await click('[data-act="up"]'); ok('waiting: its tile has moved to the running ones', await count('.tiles.running [data-id="csempek"]') === 1);
+
+    await win.loadURL(pathToFileURL(FILE).href); await wait(700);
+    const bar = label => win.webContents.executeJavaScript(`[...document.querySelectorAll('#bar button')].find(b => b.textContent === ${JSON.stringify(label)}).click()`);
+    await bar('Nested'); await wait(700); await click(chief); await bar('Outline what is new'); ok('the bar of the mockup changes the case and marks what is new', await count('.marked .family') === 1 && await count('.tile') === 4, await count('.tile')); await shot('19-mockup-bar');
 
     await open('ended'); ok('ended: not folded away while something runs under it', await count(inList('karmester')) === 1 && await count('#list .more') === 1); await click(chief); await shot('12-ended'); await click(tile('nyomtatas')); ok('ended: the sub-session can be continued from its own page', await count('[data-act="resume"]') === 1); await shot('13-ended-opened');
 
