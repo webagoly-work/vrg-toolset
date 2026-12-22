@@ -249,7 +249,7 @@ narrow.addEventListener('change', () => { s.phone = narrow.matches; arrange(); t
 // ---- getting the data, and saying what is missing
 function setup(code, text) {
   $('#cols').hidden = true; const box = $('#setup'); box.hidden = false;
-  if (code === 'connector-off') { s.model = null; top(); box.replaceChildren(el('h2', {}, T.off), el('p', {}, T.offHow)); return; }
+  if (code === 'connector-off') { drop(); top(); box.replaceChildren(el('h2', {}, T.off), el('p', {}, T.offHow)); return; }
   if (code === 'loading') { box.replaceChildren(el('p', {}, T.loading)); return; }
   const input = el('input', { id: 'folder', value: s.folder, onkeydown: e => { if (e.key === 'Enter') use(); } }), bad = el('p', { class: 'warn', role: 'alert' }, code ? text || T.errors[code] || T.errors.other : '');
   const tryIt = async f => { try { const r = await f(); if (r) { s.folder = r.folder; s.usual = r.usual; await loading; await load(); } } catch (e) { bad.textContent = T.errors[e.code] || T.errors.other; } };
@@ -257,6 +257,8 @@ function setup(code, text) {
   box.replaceChildren(el('h2', {}, T.place), el('p', {}, T.placeHow), el('div', { class: 'stack' }, el('label', { for: 'folder' }, T.folder), el('div', { class: 'with' }, input, el('button', { type: 'button', onclick: () => tryIt(() => call('pick')) }, T.pick))),
     el('div', { class: 'acts' }, el('button', { type: 'button', class: 'main', 'data-act': 'use', onclick: use }, T.use), s.usual ? null : el('button', { type: 'button', 'data-act': 'usual', onclick: () => tryIt(() => call('usual')) }, T.usual), s.model ? el('button', { type: 'button', class: 'quiet', onclick: () => { box.hidden = true; $('#cols').hidden = false; ask(); } }, T.close) : null), bad);
 }
+// the data is gone: nothing on the page may point into it any more
+function drop() { s.model = s.lay = s.focus = s.info = null; s.chosen = -1; clearCell(); }
 let loading = null;
 function load(again = false) { return loading || (loading = read(again).finally(() => { loading = null; })); }
 async function read(again) {
@@ -274,7 +276,7 @@ async function read(again) {
     size = [$('#stage').clientWidth, $('#stage').clientHeight]; paint.size(...size);
     await refocus();
     if (again) note(T.again);
-  } catch (e) { s.model = null; setup(e.code || 'other'); if (!e.code) console.error(e.name); }
+  } catch (e) { drop(); setup(e.code || 'other'); if (!e.code) console.error(e.name); }
 }
 // a newer build is noticed while the page is looked at; only the file's time is read for that
 async function look() {
