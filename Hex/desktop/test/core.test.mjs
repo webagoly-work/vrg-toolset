@@ -35,6 +35,15 @@ test('mix: always valid, adds up to 1, and moving one axis keeps the others\' pr
   for (const bad of ['1', NaN, null, -0.1, 1.1, undefined]) assert.ok(!validMix({ ...EVEN, detail: bad }) && !validMix({ ...EVEN, motion: bad }), String(bad));
   assert.ok(!validMix({ ...EVEN, hex: 0.3 }) && !validMix({ ...EVEN, version: 2 }) && !validMix({ ...EVEN, extra: 1 }));
 });
+test('mix: one gesture works from the mix it began with, so a slider taken to its end and back costs nothing', async () => {
+  const { createHand } = await import('../core/mix.mjs');
+  let hand = createHand(), m = START;
+  for (const v of [.6, 1, .8, 0, 1, .25]) { m = hand(m, 'west', v); assert.ok(validMix(m)); assert.equal(m.west, v); }
+  assert.deepEqual(m, START);
+  m = hand(m, 'hex', 1); m = hand(m, 'hex', .4); assert.deepEqual(m, START);                       // another slider: a gesture of its own
+  m = hand(m, 'tech', 1); m = hand(EVEN, 'tech', .4); assert.deepEqual(m, setAxis(EVEN, 'tech', .4));   // the mix was changed elsewhere: that one counts
+  m = hand(START, 'motion', 1); m = hand(m, 'motion', .2); assert.deepEqual(m, { ...START, motion: .2 });
+});
 test('look: every mix gives a full valid set, a different mix a different one, and a bad record the default', () => {
   for (const m of [EVEN, START, ...AXES.map(a => setAxis(EVEN, a, 1))]) assert.ok(validTokens(tokensFor(m)), JSON.stringify(m));
   assert.notEqual(tokensFor(setAxis(EVEN, 'machine', 1))['--hx-live'], tokensFor(setAxis(EVEN, 'hex', 1))['--hx-live']);

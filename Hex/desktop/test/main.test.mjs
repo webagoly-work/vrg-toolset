@@ -11,6 +11,7 @@ import { createIpc } from '../main/ipc.mjs';
 import { CONNECTORS } from '../connectors/index.mjs';
 import { emptyLayout, split } from '../core/layout.mjs';
 import { ROLES } from '../core/look.mjs';
+import { START } from '../core/mix.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..');
 const tmp = t => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'hex-test-')); t.after(() => fs.rmSync(d, { recursive: true, force: true })); return d; };
@@ -70,6 +71,24 @@ test('storage: a broken settings file is reported, a key of a newer HEX is kept'
   fs.writeFileSync(f, 'x'); fs.rmSync(f + '.bak');
   const s = createStorage({ home, repo: ROOT });
   assert.deepEqual(s.problems, [{ file: 'settings', state: 'broken' }]); assert.equal(s.settings().dividers, true);
+});
+test('storage: a setting that fails its check stays in the file, and is reported, until that setting is changed', t => {
+  const home = tmp(t), f = path.join(home, 'data', 'shell', 'settings.json'), saved = () => JSON.parse(fs.readFileSync(f, 'utf8')).values;
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  const v2 = { format: 'hex-mix', version: 2, weights: { hex: 1 }, parts: { icons: 'machine' } }, off = { format: 'hex-mix', version: 1, west: .1, hex: .2, tech: .3, machine: .3999 };
+  for (const mix of [v2, off]) {
+    fs.writeFileSync(f, JSON.stringify({ format: 'hex-settings', version: 1, values: { mix, phone: 5, dividers: false } }));
+    const s = createStorage({ home, repo: ROOT });
+    assert.deepEqual(s.problems, [{ file: 'settings', state: 'kept', key: 'mix' }, { file: 'settings', state: 'kept', key: 'phone' }]);
+    assert.deepEqual(s.settings().mix, START); assert.equal(s.settings().dividers, false);
+    s.setSetting('window', { bounds: { x: 0, y: 0, width: 900, height: 700 }, max: false });        // what closing the window does
+    s.setSetting('dividers', true);
+    assert.deepEqual(saved().mix, mix); assert.equal(saved().phone, 5); assert.equal(saved().window.bounds.width, 900);
+    assert.deepEqual(createStorage({ home, repo: ROOT }).problems.length, 2, 'the next start says it again');
+    s.setSetting('mix', START);
+    assert.deepEqual(saved().mix, START); assert.equal(saved().phone, 5); assert.deepEqual(s.problems.map(p => p.key), ['phone']);
+    fs.rmSync(f + '.bak');
+  }
 });
 test('storage: never inside the program folder', () => {
   assert.throws(() => createStorage({ home: path.join(ROOT, 'data'), repo: ROOT }));

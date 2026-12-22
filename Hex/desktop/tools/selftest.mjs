@@ -1,13 +1,15 @@
-// selftest.mjs: starts the real window on throw-away home folders (main/selftest.mjs). Five runs go side by side:
+// selftest.mjs: starts the real window on throw-away home folders (main/selftest.mjs). Six runs go side by side:
 //   it is used and closed, then opened again to check what was saved      the phone view      the session view, used and opened again
+//   the look: a saved one it cannot read, and its sliders
 //   MindSpace on a small invented graph, used and opened again      MindSpace at full size: speed and pictures
-//   node Hex/desktop/tools/selftest.mjs [shell | phone | sessions | mindspace | mindspace-full] [--shots <folder>] [--stack <folder>]   exit code 0 = everything passed
+//   node Hex/desktop/tools/selftest.mjs [shell | phone | look | sessions | mindspace | mindspace-full] [--shots <folder>] [--stack <folder>]   exit code 0 = everything passed
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { seed } from '../main/selftest-sessions.mjs';
 import { seedStack } from '../main/selftest-mindspace.mjs';
+import { seedLook } from '../main/selftest-look.mjs';
 import { APP, findElectron, cleanEnv } from './electron.mjs';
 
 const at = process.argv.indexOf('--shots');
@@ -32,7 +34,7 @@ async function inOrder(phases, prepare) {
   try { for (const p of phases) if (!await run(p, home)) return false; return true; }
   finally { try { fs.rmSync(home, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 }); } catch (e) { console.log('[selftest] left behind: ' + home + ' (' + e.code + ')'); } }
 }
-const RUNS = { shell: () => inOrder(['use', 'again']), phone: () => inOrder(['phone']), sessions: () => inOrder(['sessions', 'sessions-again'], home => seed(path.join(home, 'claude'))),
+const RUNS = { shell: () => inOrder(['use', 'again']), phone: () => inOrder(['phone']), look: () => inOrder(['look-keep', 'look'], seedLook), sessions: () => inOrder(['sessions', 'sessions-again'], home => seed(path.join(home, 'claude'))),
   mindspace: () => inOrder(['mindspace', 'mindspace-again'], home => seedStack(home, .12, 'masik-stack')), 'mindspace-full': () => inOrder(['mindspace-full'], home => { if (!stack) seedStack(home, 1); }) };
 const only = process.argv.find(a => Object.hasOwn(RUNS, a));
 const ok = (await Promise.all(Object.entries(RUNS).filter(([k]) => !only || k === only).map(([, f]) => f()))).every(Boolean);
