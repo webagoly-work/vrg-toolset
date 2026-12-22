@@ -10,23 +10,36 @@ import { APART, createAxis, layered } from './axes.mjs';
 import { layOut, inOrder, clampCam, flowsOf, hit, nextCell, follow, powers } from './layout.mjs';
 import { createPainter, dateText } from './draw.mjs';
 import { MANY, drawLeft, drawRight, cellTitle, cellFacts, layerName, dayOf, grains } from './panels.mjs';
-import { readView, holdDay } from './view.mjs';
+import { readView, holdDay, createHistory } from './view.mjs';
 
 const hex = await connect();
 const canvas = $('#picture'), paint = createPainter(canvas), phone = hex.device === 'phone', narrow = matchMedia('(max-width: 640px)');
 const call = (action, args = null) => hex.connector('hex-stack', action, args);
 const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const s = {                                                         // everything the panels and the painter look at
-  model: null, got: '', before: null, tags: [], layers: [], rings: [], on: new Set(), shapes: new Map(), view: null, items: [], ax: null, ay: null, lay: null, area: null, timed: false,
+  model: null, got: '', tags: [], layers: [], rings: [], on: new Set(), shapes: new Map(), view: null, items: [], ax: null, ay: null, lay: null, area: null, timed: false,
   focus: null, focusKind: '', found: [], finding: false, chosen: -1, cell: null, active: null, hover: null, info: null, lines: [], flows: null, fields: {}, more: new Map(), phone: false, stamp: 0, tried: 0, unread: '', unsaved: '', folder: '', usual: true,
 };
-let deskCam = { k: 1, x: 0, y: 0 }, tagFile = null, saveTimer = 0, maySave = true, frame = 0, noteTimer = 0, size = [0, 0], took = { ms: 0, place: 0, drawn: 0 };
+let deskCam = { k: 1, x: 0, y: 0 }, tagFile = null, history = null, saveTimer = 0, maySave = true, frame = 0, noteTimer = 0, size = [0, 0], took = { ms: 0, place: 0, drawn: 0 };
 
 function note(text, ms = 8000) { $('#note').textContent = text; clearTimeout(noteTimer); noteTimer = setTimeout(() => { $('#note').textContent = ''; }, ms); }
 const say = text => { $('#say').textContent = text; };
 
 // ---- what is remembered. The phone view shares the setup; only the desktop copy keeps the place of the camera.
-function save() { clearTimeout(saveTimer); saveTimer = setTimeout(write, 400); }
+function save() { saw(); clearTimeout(saveTimer); saveTimer = setTimeout(write, 400); }
+// every change of the setup can be taken back, also one that came from the phone
+function saw() { if (history && s.view) history.saw(s.view); const b = $('[data-act="undo"]'); if (b) b.disabled = !history || !history.size; }
+function undo() {
+  const was = s.model && history ? history.back() : null;
+  if (!was) return;
+  Object.assign(s.view, was); s.focusKind = was.focus ? was.focus.kind : ''; clearCell();
+  if (s.got !== was.tag) load(); else refocus();
+  save(); say(T.undone);
+}
+addEventListener('keydown', e => {
+  if (!e.ctrlKey || e.shiftKey || e.altKey || e.metaKey || e.key.toLowerCase() !== 'z' || e.target.matches?.('input:not([type="checkbox"]), textarea')) return;
+  e.preventDefault(); undo();
+});
 async function write() {
   clearTimeout(saveTimer); saveTimer = 0;
   if (!maySave || !s.view) return;
@@ -41,7 +54,7 @@ function stay(why) {
   s.unsaved = why; if (why) say(T.unsaved[why]); topNow();
 }
 async function mayAgain() { try { await hex.read('view'); } catch (e) { if (Object.hasOwn(T.unsaved, e.code)) return; } maySave = true; stay(''); }
-hex.onDocument('view', ({ data }) => { if (saveTimer || !s.view) return; const cam = s.view.cam; s.view = readView(data, tagFile); deskCam = s.view.cam; s.view.cam = cam; s.focusKind = s.view.focus ? s.view.focus.kind : ''; if (s.model && s.got !== s.view.tag) load(); else refocus(); });
+hex.onDocument('view', ({ data }) => { if (saveTimer || !s.view) return; const cam = s.view.cam; s.view = readView(data, tagFile); deskCam = s.view.cam; s.view.cam = cam; s.focusKind = s.view.focus ? s.view.focus.kind : ''; saw(); if (s.model && s.got !== s.view.tag) load(); else refocus(); });
 hex.onFlush(() => (saveTimer ? write() : undefined));
 // at the start the values are already on the page; onLook only tells of a change
 paint.look(Object.fromEntries([...document.documentElement.style].filter(k => k.startsWith('--hx-')).map(k => [k, document.documentElement.style.getPropertyValue(k)])));
@@ -142,13 +155,11 @@ async function refocus() {
 
 // a category's own setup: every layer of it on, its two axes, its links
 function template(id) { const t = tagFile.tags.find(x => x.id === id); Object.assign(s.view, { tag: id, ...t.view, off: [], flip: false, cam: { k: 1, x: 0, y: 0 } }); }
-// what of the view is a setup; the rest is where the dividers are
-const setupOf = ({ left, right, dividers, ...v }) => structuredClone(v);
 
 // ---- what the panels can do
 const act = {
   layer(code, on) { s.view.off = code === null ? [] : on ? s.view.off.filter(c => c !== code) : [...s.view.off, code]; clearCell(); rebuild(); save(); },
-  tag(id) { s.before = setupOf(s.view); template(id); clearCell(); load(); save(); },
+  tag(id) { template(id); clearCell(); load(); save(); },
   flip() { s.view.flip = !s.view.flip; act.turned(); },
   axis(which, kind) { const o = which === 'x' ? 'y' : 'x', v = s.view; if (v[o] === kind) v[o] = v[which]; v[which] = kind; act.turned(); },
   swap() { const v = s.view; [v.x, v.y] = [v.y, v.x]; act.turned(); },
@@ -251,7 +262,8 @@ $('#right').addEventListener('keydown', e => {
   if (step && i >= 0 && all[i + step]) { all[i + step].focus(); e.preventDefault(); }
 });
 canvas.setAttribute('aria-label', T.picture);
-$('#zoom').append(...[['−', T.further, () => closer(1 / 1.6)], ['+', T.closer, () => closer(1.6)], [T.whole, T.whole, whole]].map(([text, title, f], i) => el('button', { type: 'button', title, 'aria-label': title, 'data-zoom': ['out', 'in', 'whole'][i], onclick: () => { if (s.lay) f(); } }, text)));
+$('#zoom').append(...[['−', T.further, () => closer(1 / 1.6)], ['+', T.closer, () => closer(1.6)], [T.whole, T.whole, whole]].map(([text, title, f], i) => el('button', { type: 'button', title, 'aria-label': title, 'data-zoom': ['out', 'in', 'whole'][i], onclick: () => { if (s.lay) f(); } }, text)),
+  el('button', { type: 'button', title: T.undoLong, 'data-act': 'undo', disabled: true, onclick: undo }, T.undo));
 
 // ---- the frame: top line, dividers, sizes
 const zoomer = $('#zoom');
@@ -350,7 +362,10 @@ async function read(again) {
       const why = $('#setup .warn'); if (why) { why.textContent = T.errors[e.code] || T.errors.other; return; }   // the question stands there already, perhaps with a half-typed folder
     }
     if (turning && e.code !== 'connector-off') {                    // the category that was asked for cannot be shown: the one before it stays
-      if (s.before && s.before.tag === s.got) Object.assign(s.view, s.before); else template(s.got);
+      let was = null;
+      do was = history && history.back(); while (was && was.tag !== s.got);
+      if (was) Object.assign(s.view, was); else template(s.got);
+      s.focusKind = s.view.focus ? s.view.focus.kind : '';
       if (e.code === 'too-many') note(T.viewTooMany); else unread(T.unread);
       save(); return refocus();
     }
@@ -370,7 +385,7 @@ async function look() {
 }
 setInterval(look, 60_000); addEventListener('focus', look);
 hex.onConnector('hex-stack', m => { if (m.kind === 'switched') { if (m.on) load(); else setup('connector-off'); } });
-for (const [id, f] of [['whole', whole], ['clear-focus', () => act.focus(null)], ['swap', () => act.swap()], ['flip', () => { if (s.view.x !== 'ring' && s.view.y !== 'ring') act.axis('y', 'ring'); else act.flip(); }]]) hex.onCommand(id, () => { if (s.model) f(); });
+for (const [id, f] of [['undo', undo], ['whole', whole], ['clear-focus', () => act.focus(null)], ['swap', () => act.swap()], ['flip', () => { if (s.view.x !== 'ring' && s.view.y !== 'ring') act.axis('y', 'ring'); else act.flip(); }]]) hex.onCommand(id, () => { if (s.model) f(); });
 
 const found = readTags(await (await fetch('tags.json')).json().catch(() => null));
 if (!found.ok) { console.error('tags.json: ' + found.why); setup('bad-tags'); } else {
@@ -381,6 +396,7 @@ if (!found.ok) { console.error('tags.json: ' + found.why); setup('bad-tags'); } 
   if (phone) { deskCam = s.view.cam; s.view.cam = { k: 1, x: 0, y: 0 }; }
   s.focusKind = s.view.focus ? s.view.focus.kind : '';
   await load();
+  history = createHistory(s.view); saw();
 }
 // for the self-test and for measuring: numbers and places, no content
 globalThis.mindspace = { took: () => took, redraw: () => drawLeft($('#left'), s, act), state: () => ({ view: s.view, got: s.got, bands: s.ay && s.ay.kind !== 'time' && s.lay ? s.lay.ys.map(b => b.id) : [], items: s.items.length, near: s.focus ? s.focus.step.size : 0, cells: s.lay ? s.lay.cells.size : 0, chosen: s.chosen, lines: s.lines.length, flows: s.flows ? s.flows.list.length : 0 }), at: id => { const i = s.model.at.get(id); return [s.lay.px[i], s.lay.py[i]]; }, chosenAt: () => (s.chosen >= 0 ? [s.lay.px[s.chosen], s.lay.py[s.chosen]] : null), cells: () => [...s.lay.cells.values()].map(c => ({ key: c.key, x: c.cx, y: c.cy, mode: c.mode, n: c.items.length, signals: c.signals.length })), draw: () => { place(); lines(); draw(); return took; }, zoom: zoomAt, whole };

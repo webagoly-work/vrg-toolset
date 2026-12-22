@@ -10,6 +10,7 @@
     { "id": "whole", "title": "A teljes kép" },
     { "id": "clear-focus", "title": "Fókusz törlése" },
     { "id": "swap", "title": "Tengelyek felcserélése" },
+    { "id": "undo", "title": "Utolsó változtatás visszavonása" },
     { "id": "flip", "title": "Közép és külső megfordítása" }
   ],
   "documents": { "view": 1 },

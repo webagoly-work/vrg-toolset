@@ -9,7 +9,7 @@ import { readTags, layersOf, ringOf, outward } from '../features/mindspace/tags.
 import { createModel, focusOf, linksOf, dayText } from '../features/mindspace/model.mjs';
 import { createAxis } from '../features/mindspace/axes.mjs';
 import { layOut, inOrder } from '../features/mindspace/layout.mjs';
-import { readView } from '../features/mindspace/view.mjs';
+import { readView, createHistory } from '../features/mindspace/view.mjs';
 import { SHAPES } from '../features/mindspace/shapes.mjs';
 import { T } from '../features/mindspace/text.mjs';
 import { madeUpStack } from './made-up-stack.mjs';
@@ -84,6 +84,15 @@ test('the core view is the same with the outer layers in the file and without th
   const all = madeUpStack({ scale: .3 }), core = new Set(CORE), extra = n => n.id.startsWith('J:kulsojel'), nodes = all.nodes.filter(n => (core.has(n.layer) && !extra(n)) || n.id.startsWith('G:doc')), ids = new Set(nodes.map(n => n.id));
   const read = g => batchOf(parseStack(JSON.stringify(g)).graph, CORE).items.filter(n => !extra(n));
   assert.deepEqual(read(all), read({ ...all, nodes, edges: all.edges.filter(e => ids.has(e.a) && ids.has(e.b)) }));
+});
+
+test('a step back: each change is one, a run of camera moves is one, the dividers are none', () => {
+  const v = readView({}, tags), h = createHistory(v, { most: 3, pause: 100 }), step = (o, now) => { Object.assign(v, o); h.saw(v, now); };
+  step({ left: 300, dividers: false }, 0); step({}, 0); assert.deepEqual([h.size, h.back()], [0, null]);
+  step({ off: ['R'] }, 10); step({ cam: { k: 2, x: 0, y: 0 } }, 20); step({ cam: { k: 3, x: 0, y: 0 } }, 90); step({ cam: { k: 4, x: 0, y: 0 } }, 180); assert.equal(h.size, 2);
+  let b = h.back(); assert.deepEqual([b.cam.k, b.off], [1, ['R']]); assert.ok(!('left' in b)); Object.assign(v, b); h.saw(v, 185); assert.equal(h.size, 1, 'going back is no change of its own');
+  b.off.push('S'); b = h.back(); assert.deepEqual(b.off, []); Object.assign(v, b);
+  for (let i = 1; i < 9; i++) step({ off: ['ABCDEFGHI'[i]] }, 1000 * i); assert.equal(h.size, 3, 'the oldest ones go');
 });
 
 test('the saved setup knows every category, and the flip', () => {

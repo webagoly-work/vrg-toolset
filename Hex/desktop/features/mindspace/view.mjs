@@ -18,6 +18,24 @@ export function holdDay(focus, range) {
   return held === n ? focus : { kind: 'day', day: dayText(held) };
 }
 
+// what of the view is a setup; the rest is where the dividers are
+export const setupOf = ({ left, right, dividers, ...v }) => structuredClone(v);
+// The setups before this one, for taking a step back. It is told after every change (saw); a run of camera moves without a pause is one step.
+export function createHistory(first, { most = 50, pause = 900 } = {}) {
+  const text = v => JSON.stringify(v), still = v => text({ ...v, cam: 0 }), past = [];
+  let last = setupOf(first), moved = -Infinity;
+  return {
+    get size() { return past.length; },
+    saw(view, now = Date.now()) {
+      const next = setupOf(view), camera = still(next) === still(last);
+      if (text(next) === text(last)) return;
+      if (!camera || now - moved > pause) { past.push(last); if (past.length > most) past.shift(); }
+      moved = camera ? now : -Infinity; last = next;
+    },
+    back() { moved = -Infinity; const v = past.pop(); return v ? structuredClone(last = v) : null; },
+  };
+}
+
 export function readView(d, { tags }) {
   const o = d && typeof d === 'object' ? d : {}, tag = tags.find(t => t.id === o.tag) || tags[0], focus = readFocus(o.focus);
   const axis = (v, or) => (AXES.includes(v) && (v !== 'step' || focus) ? v : or);
