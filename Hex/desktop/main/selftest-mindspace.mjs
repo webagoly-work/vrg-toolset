@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { madeUpStack } from '../test/made-up-stack.mjs';
+import { localDay } from '../features/mindspace/model.mjs';
 
 // folder: 'stack' is where HEX looks by itself, any other has to be chosen
 export function seedStack(home, scale, folder = 'stack') {
@@ -57,7 +58,7 @@ export function mindspacePhases(o) {
     ok('a wrong folder is said, not guessed', true); await shot('m2-folder');
     await useFolder(path.join(storage.home, 'masik-stack')); await drawn();
     ok('the folder is chosen by the person, and the page shows how old the data is', /2026\. dec\. 20\./.test(await text('#top')), await text('#top'));
-    const age = Math.floor((Date.now() - Date.parse('2026-12-20T08:00:00Z')) / 86_400_000), heap = await within(`[document.querySelectorAll('#top .grains i').length, document.querySelectorAll('.layer .grains').length]`);
+    const age = localDay(Date.now()) - localDay(Date.parse('2026-12-20T08:00:00Z')), heap = await within(`[document.querySelectorAll('#top .grains i').length, document.querySelectorAll('.layer .grains').length]`);
     ok('every three days of age are one grain, by the date and by the layers kept by hand', heap[0] === Math.min(120, Math.floor(age / 3)) && heap[1] === 2, heap);
     ok('a tick has room to be seen in its box', await within(`(() => { const n = document.querySelector('[data-layer]'), c = getComputedStyle(n); return n.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) >= 8 && n.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom) >= 6; })()`));
     const first = await state(); ok('all seven layers are shown', first.items > 400 && first.view.off.length === 0, first);

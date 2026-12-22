@@ -4,7 +4,7 @@ import { el, icon } from './dom.mjs';
 import { T } from './text.mjs';
 import { AXES } from './axes.mjs';
 import { LINKS } from './tags.mjs';
-import { linksOf, plain, grainsIn, limitsOf, dayText } from './model.mjs';
+import { linksOf, plain, grainsIn, limitsOf, dayText, localDay } from './model.mjs';
 import { dateText, slotText, bandText } from './draw.mjs';
 
 const MANY = 200;
@@ -16,7 +16,7 @@ export const dayOf = n => (n.day === null ? T.undated : (n.via ? '≈ ' : '') + 
 // a small heap of points, one for each grain of age; the words beside it say the same in days
 const HEAP = 120;
 export const grains = days => { const n = grainsIn(days); return n ? el('span', { class: 'grains', title: T.grains(n), 'aria-hidden': 'true' }, Array.from({ length: Math.min(n, HEAP) }, () => el('i'))) : null; };
-const sinceDay = day => Math.floor(Date.now() / 86_400_000) - day;
+const sinceDay = day => localDay(Date.now()) - day;
 const kindOf = n => T.kinds[n.kind] || n.kind;
 
 // A field somebody may be typing in stays the same element through every redraw (s.fields): its cursor and half-typed parts live in it.

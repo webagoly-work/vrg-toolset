@@ -5,7 +5,7 @@ import { attachDivider } from '/_hex/divider.mjs';
 import { $, el } from './dom.mjs';
 import { T } from './text.mjs';
 import { readTags, layersOf } from './tags.mjs';
-import { createModel, focusOf, dayNo, grainsIn } from './model.mjs';
+import { createModel, focusOf, dayNo, localDay, grainsIn } from './model.mjs';
 import { createAxis } from './axes.mjs';
 import { layOut, inOrder, clampCam, flowsOf, hit, nextCell, follow, powers } from './layout.mjs';
 import { createPainter, dateText } from './draw.mjs';
@@ -225,7 +225,7 @@ function top(built = '', days = 0) {
 }
 function topNow() {
   if (!s.model || !s.model.builtAt) return top();
-  const day = dayNo(new Date(s.model.builtAt).toISOString().slice(0, 10)), ago = Math.floor((Date.now() - s.model.builtAt) / 86_400_000);
+  const day = localDay(s.model.builtAt), ago = localDay(Date.now()) - day;
   top([dateText(day), T.ago(ago)], ago);
 }
 function arrange() {

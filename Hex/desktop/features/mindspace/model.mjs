@@ -66,6 +66,8 @@ export const limitsOf = range => ({ from: range.from - MARGIN, to: range.to + MA
 const outside = (range, day) => { if (!range || day === null) return false; const l = limitsOf(range); return day < l.from || day > l.to; };
 
 export const dayNo = s => Math.round(Date.parse(s + 'T00:00:00Z') / 86_400_000);
+// the day on the wall clock of this PC at a moment in time; two of them are as many days apart as the calendar says
+export const localDay = ms => { const d = new Date(ms); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000); };
 export const dayText = n => new Date(n * 86_400_000).toISOString().slice(0, 10);
 
 // Age is counted in grains: each full three days since a day adds one. The first grain is when data counts as old.
