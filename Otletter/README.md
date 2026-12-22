@@ -4,7 +4,7 @@ One idea store for the VRG work, seen through several views. The plan and the Fo
 [`docs/otlettar/PLAN.md`](../docs/otlettar/PLAN.md). This folder holds P0, P1 and the core of P2 (the Tér on the store). The
 architecture for the feature wave, and the rules every feature devline follows, are in
 [`docs/otlettar/HARNESS.md`](../docs/otlettar/HARNESS.md). Ötlettér is not a VRG project: nothing here loads anything from
-outside `Otletter/`, and its home is moving to the tech-service repo (HARNESS §9).
+outside `Otletter/`, and its home is moving to the hex-tech repo (HARNESS §9).
 
 | Folder | What it is |
 |---|---|
@@ -15,7 +15,7 @@ outside `Otletter/`, and its home is moving to the tech-service repo (HARNESS §
 | `timeline/` | The VRG idea timeline, copied from `notes/idea-timeline` and brought up to 2026-12-19: `data.js` (the rows), `build.js` (the MindMap layout), `heights.json` (measured bubble heights), `out/VRG_idea_timeline.mindmap.json` (open it in the VRG MindMap). |
 | `core/otlettar-core.js` | The store (Ötlettár): format `vrg-otlettar` v1. Pure JS, no DOM; a page gets `window.Otlettar`, Node gets `require()`. |
 | `mindspace/gizmos/` | MindSpace additions, one file each, loaded after the page. They are off until switched on by hand, so the page looks exactly like the original until then. `hooks.js` is the bus they share, `hexfx.js` is Öltöny Hex in the space (H, Shift+H), `sik.js` the 2D view (D: time across, lineage down, the selected idea in the middle), `raj.js` is the Raj (swarm, R). Tests: `node --test "Otletter/mindspace/test/*.test.js"`. |
-| `core/test/` | `node --test "Otletter/core/test/*.test.js"`: 20 tests. Without `timeline/` (in tech-service) the three that compare with the real VRG timeline skip, and the rest run on the neutral fixture `core/test/fixtures/garden-timeline.js`. |
+| `core/test/` | `node --test "Otletter/core/test/*.test.js"`: 20 tests. Without `timeline/` (in hex-tech) the three that compare with the real VRG timeline skip, and the rest run on the neutral fixture `core/test/fixtures/garden-timeline.js`. |
 
 ## MindSpace additions
 
@@ -37,7 +37,7 @@ node Otletter/app/serve.js                      # http://127.0.0.1:8127/app/   (
 node Otletter/app/serve.js --store D:/my.store.json   # the store in a file on this machine (keep it outside the repo)
 node --test "Otletter/app/test/*.test.js"       # registries, offline engine, serve.js, the harness contracts
 node Otletter/app/tools/browser-check.js        # headless Edge/Chrome: 22 checks, from the first drop to a reload and a mouse click
-node Otletter/app/tools/rehearse-move.js        # copies what moves to tech-service into a temp folder and runs both suites there
+node Otletter/app/tools/rehearse-move.js        # copies what moves to hex-tech into a temp folder and runs both suites there
 ```
 
 What it does, all offline: drop an idea in the dock and it gets its body (the prototype's 12 forms, drawn by the same code);

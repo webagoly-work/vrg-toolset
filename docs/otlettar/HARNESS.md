@@ -14,7 +14,9 @@ What exists when this wave starts (all in `Otletter/`):
 
 The Founder's direction for this wave (2026-12-19): build P4 **without** the Szótár power words as seed operators; Ötlettér is
 **not a VRG project** (§6); vectors 2, 3, 4 (rebuilt), 6, 7, 8 and 9 become real features; P5 gets a design session;
-the project's home is the **tech-service** repo (§9).
+the project's home was to be the **tech-service** repo.
+**Changed by the Founder on 2026-12-22:** the home is the **hex-tech** repo; tech-service is the admin repo and backup
+(§9, §10).
 
 ---
 
@@ -221,7 +223,7 @@ One owner per path. A devline edits only what it owns; it may read everything.
 | `Otletter/app/inputs/camera/**`, `Otletter/face/**` | **F3** | Kézjel gestures, the face point grid, the face vault. |
 | `Otletter/app/inputs/voice/**`, `Otletter/forks/assistant/**` | **F4** | Speech-to-text capture, the voice-assistant fork. |
 | `Otletter/app/sync/**`, `Otletter/app/providers/**` | shell (stubs) | F5 designs; a later devline builds. |
-| `Otletter/docs/**` (in tech-service; today `docs/otlettar/`) | shell + **F5** | F5 writes `P5-INLETS.md`, `ROOMS.md`, `PROVIDER.md`. Others write only their own `docs/<feature>.md`. |
+| `Otletter/docs/**` (in hex-tech; today `docs/otlettar/`) | shell + **F5** | F5 writes `P5-INLETS.md`, `ROOMS.md`, `PROVIDER.md`. Others write only their own `docs/<feature>.md`. |
 | `Otletter/adapters/vrg/**` | nobody this wave | The only place VRG code may be imported (§6). |
 | `Otletter/legacy/**`, `Otletter/timeline/**` | frozen | |
 | `Otletter/README.md` | shell | Each feature adds its section through its own `docs/<feature>.md`, linked by Tower at merge. |
@@ -252,7 +254,7 @@ interface without updating HARNESS.md fails it.
 ## 5. Running in parallel
 
 - **At most four feature devlines at once** (memory and the Tower's attention), **staggered**: F1 starts first; its **B1
-  is the move into tech-service** (§9); Tower merges that B1 before F2, F3 and F4 start, so they all base on a `main` that
+  is the move into hex-tech** (§9); Tower merges that B1 before F2, F3 and F4 start, so they all base on a `main` that
   already has `Otletter/`. F5 is design-only and can run any time (it stays on the Planner repo if Tower prefers).
 - Suggested order after the move: F2 and F3 together (bodies and camera touch different registries), then F4, with F1
   continuing. F3 and F4 both use the microphone/camera permission prompts: they never run their browser checks at the
@@ -287,65 +289,82 @@ interface without updating HARNESS.md fails it.
 | Face data leaks into a capsule, export, room or provider. | Separate file and format (§2.6); F3 adds a test that greps every exporter's output for the face key. |
 | An engine invents evidence, or calls the network silently. | §2.4 rules; F1's tests assert no `fetch` without the switch (P4's test). |
 | Memory: four devlines plus browsers on the laptop. | At most four, staggered; browser checks headless, one at a time. |
-| The move to tech-service races the feature branches. | F1's B1 is the move and is merged before F2–F4 start (§5, §9). |
+| The move to hex-tech races the feature branches. | F1's B1 is the move and is merged before F2–F4 start (§5, §9). |
 | A body or simulation is too slow. | The 1 ms draw budget (§2.2); sims step off the frame. |
 | The Data Vault provider gains build powers on Ötlettér's side. | The guard in §2.7; F5's design names the request format and the refusal path. |
-| A second synced repo (hex-tech) later forces a restructure. | §10: Ötlettér is one self-contained folder with its own docs and tests. |
+| Admin-only content reaches hex-tech, where invited users can read it (history included). | §10: the sync runs one way only, hex-tech → tech-service; admin files are committed in tech-service only. |
+| A `hex-key` repo is taken as proof of who someone is. | §10: access goes by the GitHub account on the access list, never by a repo's name or content. |
 
 ## 8. What each feature devline gets
 
 The five specs (F1–F5) are JSON files in the Dev Night state folder of devline Glade
 (`state/2026-12-19/Glade/harness/F1.json` … `F5.json`), each with: `tags`, `repo`, `base`, `task`, `return`, `may`,
 `effort`, `plan`, `adddir`, `model`, `effortLevel`, `timebox`. Every spec bases on this devline's work: in the Planner
-repo `dn/glade`; in tech-service `main` after F1's B1 has copied it there.
+repo `dn/glade`; in hex-tech `main` after F1's B1 has copied it there. The JSON files were written before
+2026-12-22 and may still name tech-service as the home: correct them before F1 starts.
 
-## 9. Home: tech-service (the Founder's direction, 2026-12-19)
+## 9. Home: hex-tech (the Founder's decision, 2026-12-22)
 
-**Ötlettér's project home is the tech-service repo** (`webagoly-work/tech-service`, Dev Night name `tech`, trunk
-`main`), the Founder's own side, as a **folder of its own: `Otletter/`** (the same name as here, so every path in this
-document, the tests and the specs stays valid; it sits next to `TechPack/`).
+**Ötlettér's project home is the hex-tech repo**, the main address of the project, as a **folder of its own:
+`Otletter/`** (the same name as here, so every path in this document, the tests and the specs stays valid). It replaces
+the direction of 2026-12-19, which named tech-service. The Founder creates and controls hex-tech; as of 2026-12-22 it is
+still to be created.
+
+**Before the move:** the Founder creates hex-tech as a private repo with a first commit on `main` (a README is enough,
+so that a worktree can branch from it), and it gets a Dev Night name and a backup path.
 
 **The move** (F1's B1):
-1. In a tech-service worktree on F1's branch (based on `main`), copy from the Planner repo's `dn/glade` (after Tower's
+1. In a hex-tech worktree on F1's branch (based on `main`), copy from the Planner repo's `dn/glade` (after Tower's
    merge: `main`):
    - `Otletter/core/`, `Otletter/app/`, `Otletter/legacy/`, `Otletter/README.md`, `Otletter/.gitignore` → `Otletter/`
    - `docs/otlettar/*.md` → `Otletter/docs/` (relative links fixed: `../docs/otlettar/X.md` → `docs/X.md`)
    - **not** `Otletter/timeline/` (VRG content, §6): it stays in the Planner repo, and so does a stub `Otletter/README.md`
-     pointing to tech-service.
+     pointing to hex-tech.
    Before copying, `node Otletter/app/tools/rehearse-move.js` (in the Planner checkout) does exactly this copy into a
    temporary folder and runs both suites there: core 17 pass + 3 skipped (the three that compare with VRG's real
    timeline; the rest run on the neutral fixture `core/test/fixtures/garden-timeline.js`), app 10 pass.
 2. Run `node --test "Otletter/core/test/*.test.js"` and `node --test "Otletter/app/test/*.test.js"` there; both green
    (core with the 3 skips above).
-3. Commit as one commit "Otletter: moved from vrg-toolset <commit>"; push F1's branch; Tower merges it to tech `main`.
-4. After that, Ötlettér changes land in tech-service only. The Planner copy is frozen (a later Tower step can delete it
+3. Commit as one commit "Otletter: moved from vrg-toolset <commit>"; push F1's branch; Tower merges it to hex-tech `main`.
+4. After that, Ötlettér changes land in hex-tech only. The Planner copy is frozen (a later Tower step can delete it
    and leave the stub README).
 
-**Why tech-service and not "stay here" or "a new repo now":**
-- It is the Founder's own side, and Ötlettér is not VRG: the non-VRG rule becomes a repo boundary, not just a lint.
-- It already has a Dev Night name, a trunk and a backup path, so the feature devlines run with no new setup.
-- A brand-new `otletter` repo would add one more remote, backup and MCP setup for a project that is still one folder;
-  the folder is self-contained (§10), so it can still leave later with `git subtree split` and its history.
+**Why hex-tech:**
+- Ötlettér is not VRG: the non-VRG rule becomes a repo boundary, not just a lint.
+- Users can be invited to hex-tech without seeing anything in tech-service, because GitHub grants access per repo.
+- The cost is one more remote, backup and Dev Night setup.
 
-## 10. A second synced repo later (hex-tech)
+## 10. The repos around the project (the Founder's decisions, 2026-12-22)
 
-The Founder's direction (2026-12-19), **not this wave**: a second repo, **hex-tech**, for the backend and frontend, with
-full admin rights, kept in sync with tech-service. Each repo acts as the other's secondary copy, while each also stays
-the separate repo of one of the app's two users. **Who creates and controls hex-tech is an open question** (the Founder's
-message was cut off there).
+| Repo | Role | Controlled by | Who gets in |
+|---|---|---|---|
+| `hex-tech` | The main address and the only source of truth for the app | The Founder | The Founder; later invited users |
+| `webagoly-work/tech-service` | Admin level: the access list, admin tools, a backup copy of hex-tech | The Founder | The Founder only |
+| `<user>/hex-key` | One user's own space, on that user's own GitHub account (later) | That user | That user, and whoever they invite |
 
-So Ötlettér is shaped now to be **copyable as one unit**:
+- **The sync is one-way: hex-tech → tech-service.** The copy in tech-service is never edited by hand and never flows
+  back. This replaces the two-way mirror of 2026-12-19, which assumed one repo per user.
+- **Admin-only content lives in tech-service only**, outside the copied folder, and is never committed to hex-tech:
+  anyone with access to hex-tech can read its whole history.
+- **Verified access goes by the GitHub account**, not by the repo: the Founder puts the username on the access list or
+  invites it to hex-tech. Anyone can create a repo called `hex-key`, so having one proves nothing.
+- **A `hex-key` repo holds** its user's profile, settings and shared (`publicFeed`-level) ideas. It never holds
+  passwords, tokens, private ideas or the face vault, and its README says so.
+
+Not built yet: the sync tool, the access list and the `hex-key` template. Ötlettér stays **copyable as one unit**, so
+none of them needs a restructure:
 - Everything it needs is inside `Otletter/`: code, tests, docs, fonts, `serve.js`. No path outside it is referenced
   (the non-VRG check enforces it, §6).
-- A future `Otletter/project.json` (`{ "format": "otletter-project", "version": 1, "homes": [ { "repo": "tech-service",
-  "path": "Otletter", "user": "<A>" }, { "repo": "hex-tech", "path": "<folder>", "user": "<B>" } ] }`) can name both
-  homes; a sync tool then mirrors the folder both ways (each home a secondary of the other) without restructuring.
-- Per-user data (a store, a face vault) is never in the repo: `serve.js --store <file>` points outside it, and
+- A future `Otletter/project.json` (`{ "format": "otletter-project", "version": 1, "home": { "repo": "hex-tech",
+  "path": "Otletter" }, "backup": { "repo": "tech-service", "path": "<folder>" } }`) names the home and its backup; the
+  sync tool reads it and copies in that one direction.
+- Per-user data (a store, a face vault) is never in hex-tech or tech-service: `serve.js --store <file>` points outside it, and
   `Otletter/.gitignore` keeps `*.store.json` and `.data/` out.
 
 ## 11. To confirm (from this harness)
 
-- Who creates and controls hex-tech (the Founder's message was cut off).
+- The GitHub account that hex-tech is created under (`webagoly-work`, like tech-service, or another).
+- Whether `Otletter/mindspace/` (added 2026-12-21, after this harness) moves too: the copy list in §9 does not name it.
 - Whether the Planner copy of `Otletter/` is deleted after the move, or kept frozen with a stub README.
 - Syne: fetch it (OFL) into `app/fonts/` in a devline that has network, or keep Inter for headings.
 - The Ferrocell "word-based fabricator mockup" was **not found** (Glade's log lists every place searched). F4 designs an
