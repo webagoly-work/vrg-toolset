@@ -22,15 +22,18 @@
 
 function BkCfg {
   $b = $R.backup
+  # a work folder is a name under `from`, or { name, path, optional }: one that lives elsewhere; optional = it may not exist yet
+  $own = @($b.folders | Where-Object { $_ -isnot [string] }); $at = @{}; foreach ($o in $own) { $at[$o.name] = P $o.path }
   $c = [pscustomobject]@{
     full      = P $b.from;  dest = P $b.dest;  archive = P $b.archive;  logs = P $b.logs;  installers = P $b.installers
-    folders   = @($b.folders);  repos = @($b.repos | ForEach-Object { [pscustomobject]@{ name = $_.name; path = P $_.path; bare = P $_.bare } })
+    folders   = @($b.folders | ForEach-Object { if ($_ -is [string]) { $_ } else { $_.name } });  at = $at;  optional = @($own | Where-Object { $_.optional } | ForEach-Object { $_.name });  repos = @($b.repos | ForEach-Object { [pscustomobject]@{ name = $_.name; path = P $_.path; bare = P $_.bare } })
     xd        = @($b.excludeDirs);  xf = @($b.excludeFiles);  rules = @($b.installerRules)
     offsite   = $(if ($b.offsite) { P $b.offsite.dest } else { '' });  keep = $(if ($b.offsite.keep) { [int]$b.offsite.keep } else { 3 })
   }
   if ($BkOverride) { foreach ($k in $BkOverride.Keys) { $c.$k = $BkOverride[$k] } }
   $c
 }
+function BkSrc($c, $name) { if ($c.at.ContainsKey($name)) { $c.at[$name] } else { Join-Path $c.full $name } }   # where a work folder really is
 function BkLong([string]$p) { if ($p.StartsWith('\\?\')) { $p } else { '\\?\' + $p } }   # paths past 260 characters
 function BkStamp { (Get-Date).ToString('yyyyMMdd-HHmmss') }
 function BkPats($list) { @($list | ForEach-Object { New-Object Management.Automation.WildcardPattern $_, 'IgnoreCase' }) }
@@ -141,10 +144,11 @@ function BkPushRepo($r) {
 
 # ------------------------------------------------------------------ sync
 function BkSyncFolder($c, $name, $stamp) {
-  $src = Join-Path $c.full $name; $dst = Join-Path $c.dest $name
+  $src = BkSrc $c $name; $dst = Join-Path $c.dest $name
   $res = [pscustomobject]@{ name = $name; new = 0; changed = 0; removed = 0; skipped = ''; code = 0; bytes = 0 }
   $sm = BkWalk $src $c.xd $c.xf
   $dm = BkWalk $dst $c.xd $c.xf
+  if (-not $sm.Count -and -not $dm.Count -and $c.optional -contains $name) { return $res }   # not used yet, and nothing saved from it
   if (-not [IO.Directory]::Exists((BkLong $src))) { $res.skipped = 'nosource'; return $res }
   if (-not $sm.Count -and $dm.Count) { $res.skipped = 'empty'; return $res }      # an emptied folder never wipes its backup
   $d = BkDiff $sm $dm
@@ -204,7 +208,7 @@ function BkIntegrity([scriptblock]$progress) {
       $res.checked++
       if ((BkHash (Join-Path $c.dest $key)) -ne $m[$key].hash) { $res.bad += $key }
     }
-    $d = BkDiff (BkWalk (Join-Path $c.full $name) $c.xd $c.xf) (BkWalk (Join-Path $c.dest $name) $c.xd $c.xf)
+    $d = BkDiff (BkWalk (BkSrc $c $name) $c.xd $c.xf) (BkWalk (Join-Path $c.dest $name) $c.xd $c.xf)
     $n = $d.new.Count + $d.changed.Count + $d.extra.Count
     if ($n) { $res.pending += [pscustomobject]@{ name = $name; n = $n } }
   }
@@ -217,6 +221,10 @@ function BkIntegrity([scriptblock]$progress) {
 function BkWhere($c, [string]$path) {
   $p = $path.Trim().Trim('"').Replace('/', '\').TrimEnd('\')
   $full = $c.full.TrimEnd('\') + '\'
+  foreach ($n in $c.at.Keys) {                     # a folder that lives elsewhere, by its real path
+    $own = $c.at[$n].TrimEnd('\')
+    if ($p -ieq $own) { $p = $n } elseif ($p.StartsWith($own + '\', [StringComparison]::OrdinalIgnoreCase)) { $p = $n + $p.Substring($own.Length) }
+  }
   if ($p.StartsWith($full, [StringComparison]::OrdinalIgnoreCase)) { $p = $p.Substring($full.Length) }
   $parts = $p.Split('\', 2)
   $f = @($c.folders | Where-Object { $_ -ieq $parts[0] }) | Select-Object -First 1
@@ -240,7 +248,7 @@ function BkVersions($path) {
   }
   $first = @($list | Where-Object { $_.label -eq 'backup' })
   $rest = @($list | Where-Object { $_.label -ne 'backup' } | Sort-Object stamp -Descending)
-  [pscustomobject]@{ where = $w; target = (Join-Path $c.full $tail); tail = $tail; versions = @($first) + $rest }
+  [pscustomobject]@{ where = $w; target = $(if ($w.rel) { Join-Path (BkSrc $c $w.folder) $w.rel } else { BkSrc $c $w.folder }); tail = $tail; versions = @($first) + $rest }
 }
 function BkRestore($v, $version) {
   $c = BkCfg; $stamp = BkStamp
@@ -373,8 +381,9 @@ function BkOffsite([scriptblock]$progress) {
       if ($progress) { & $progress "$n (zip)" }
       $e = BkOffEntry $idx.folders $n
       $it = [pscustomobject]@{ kind = 'folder'; name = $n; state = 'same'; bytes = 0; why = ''; unread = @() }
-      $src = Join-Path $c.full $n
+      $src = BkSrc $c $n
       $map = BkWalk $src $c.xd $c.xf
+      if (-not $map.Count -and -not $e.copies.Count -and $c.optional -contains $n) { $res.items += $it; continue }
       if (-not $map.Count) { $it.state = 'fail'; $it.why = $(if ([IO.Directory]::Exists((BkLong $src))) { 'empty' } else { 'nosource' }); $res.items += $it; $folders += $e; continue }
       $key = BkFolderKey $map
       if ($e.key -eq $key -and $e.copies.Count) { $res.items += $it; $folders += $e; continue }

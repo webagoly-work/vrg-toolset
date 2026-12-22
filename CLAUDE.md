@@ -122,7 +122,7 @@ block): 1 sync = `git push --all/--tags` to each repo's bare backup
 (`Backup\code\<name>.git`, created on first use, a diverged branch is reported,
 never forced; a `backup` remote pointing elsewhere is left alone) + the work
 folders (BRIDGE, BRIDGEcomp, ESP_lab, jobs, notes, Varler_Workflow_Kit,
-VRG_Visual_Base, _handoff) mirrored into `Backup\code\work`. **Nothing is lost:**
+VRG_Visual_Base, _handoff, and HexFields from its own place, `%APPDATA%\HexFields\data`) mirrored into `Backup\code\work`. **Nothing is lost:**
 a file the backup would overwrite or drop is moved to
 `Backup\archive\sync\<stamp>\` first, and an emptied or missing source folder
 is skipped, never wiped. 2 integrity = `git fsck` + every backed-up file
