@@ -12,6 +12,6 @@
     { "id": "swap", "title": "Tengelyek felcserélése" }
   ],
   "documents": { "view": 1 },
-  "connectors": ["vrg-stack"],
+  "connectors": ["hex-stack"],
   "phone": true
 }

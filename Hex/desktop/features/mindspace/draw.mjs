@@ -58,7 +58,7 @@ export function createPainter(canvas) {
         g.strokeStyle = c(strong ? '--hx-line' : '--hx-hair'); g.beginPath();
         if (across) { g.moveTo(p, view.y); g.lineTo(p, view.y + view.h); } else { g.moveTo(view.x, p); g.lineTo(view.x + view.w, p); }
         g.stroke();
-        const t = shortDate(d), room = across ? 52 : 18;
+        const t = shortDate(d), room = across ? 64 : 18;
         if (p - last < room || p > end - (across ? 44 : 8)) return;
         last = p; g.fillStyle = c(strong ? '--hx-ink' : '--hx-dim'); g.font = font(11);
         if (across) { g.textAlign = 'left'; g.fillText(t, p + 3, view.y + view.h + 13); } else { g.textAlign = 'right'; g.fillText(t, view.x - 8, p + 9); }
@@ -113,6 +113,31 @@ export function createPainter(canvas) {
     g.beginPath(); g.moveTo(x1, y1); g.lineTo(x1 - s * Math.cos(a - .42), y1 - s * Math.sin(a - .42)); g.lineTo(x1 - s * Math.cos(a + .42), y1 - s * Math.sin(a + .42)); g.closePath(); g.fill();
   }
 
+  // Where a layer written by hand was no longer kept up: from the day after its last change to the end of the axis, its row is hatched.
+  function stale({ model, lay, ax, ay, view }) {
+    const across = ax.kind === 'time' && ay.kind === 'path', down = ay.kind === 'time' && ax.kind === 'path';
+    if (!across && !down) return;
+    const time = across ? ax : ay, S = across ? lay.X : lay.Y, B = across ? lay.Y : lay.X;
+    g.save(); g.beginPath(); g.rect(lay.X.from, lay.Y.from, view.w, view.h); g.clip();
+    for (const b of across ? lay.ys : lay.xs) {
+      const k = model.kept.get(b.id);
+      if (!k || k.day + 1 >= time.max) continue;
+      const edge = S.at(time.u(Math.max(time.min, k.day + 1))), a = Math.max(S.from, edge), z = Math.min(across ? view.x + view.w : view.y + view.h, S.at(1)), p = Math.max(across ? view.y : view.x, B.at(b.lo)), q = Math.min(across ? view.y + view.h : view.x + view.w, B.at(b.hi));
+      if (z - a < 2 || q - p < 2) continue;
+      const [x, y, w, h] = across ? [a, p, z - a, q - p] : [p, a, q - p, z - a];
+      g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+      g.strokeStyle = c('--hx-line'); g.lineWidth = 1; g.beginPath();
+      for (let i = Math.floor((x - y - h) / 9) * 9; i < x + w - y; i += 9) { g.moveTo(y + i, y); g.lineTo(y + h + i, y + h); }
+      g.stroke();
+      if (edge >= S.from) { g.strokeStyle = c('--hx-dim'); g.setLineDash([2, 3]); g.beginPath(); if (across) { g.moveTo(a + .5, y); g.lineTo(a + .5, y + h); } else { g.moveTo(x, a + .5); g.lineTo(x + w, a + .5); } g.stroke(); g.setLineDash([]); }
+      g.font = font(12, '--hx-font-label'); g.textAlign = 'right'; g.fillStyle = c('--hx-dim');
+      const t = fit(T.keptArea, w - 8), tw = g.measureText(t).width + 12, taken = [...lay.cells.values()].some(o => o.x + o.w > x + w - tw && o.x < x + w && o.y + o.h > y + h - 18 && o.y < y + h);
+      if (t && h > 26 && !taken) number(t, x + w - 5, y + h - 9);
+      g.restore();
+    }
+    g.restore();
+  }
+
   // s: { model, lay, ax, ay, view, shapes, focus, chosen (item or −1), cell (key), hover, lines, flows, active }
   function paint(s) {
     const t0 = performance.now(), { model, lay, view, focus } = s, dpr = devicePixelRatio || 1;
@@ -126,6 +151,7 @@ export function createPainter(canvas) {
     }
     g.save(); g.beginPath(); g.rect(view.x, view.y, view.w, view.h); g.clip();
 
+    stale(s);
     // the pinned strip of the undated must not be crossed by what is scrolled under it
     const visible = cell => cell.x + cell.w > (cell.a === APART ? 0 : lay.X.from) && cell.x < view.x + view.w && cell.y + cell.h > (cell.b === APART ? 0 : lay.Y.from) && cell.y < view.y + view.h;
     const free = () => { g.beginPath(); g.rect(lay.X.from, lay.Y.from, view.w, view.h); g.clip(); };

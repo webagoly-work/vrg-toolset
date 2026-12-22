@@ -50,6 +50,9 @@ input[type="date"] { color-scheme: dark; }
 .icon.is-trouble { fill: var(--hx-stop); } .icon.is-open { fill: var(--hx-ask); } .icon.is-moving { fill: var(--hx-run); } .icon.is-done { fill: var(--hx-pass); } .icon.is-parked { fill: var(--hx-faint); }
 .layer, .check { display: flex; align-items: center; gap: 9px; min-height: 30px; font: var(--hx-text-size) var(--hx-font-text); letter-spacing: 0; cursor: pointer; }
 .layer span { flex: 1; min-width: 0; }
+.layer .kept { display: block; }
+.layer:has(.kept) { padding: 4px 0; }
+.hatch { flex: none; width: 16px; height: 16px; background: repeating-linear-gradient(135deg, var(--hx-edge) 0 1px, transparent 1px 5px); }
 .layer:has(input:not(:checked)) span { color: var(--hx-dim); }
 .field { display: grid; grid-template-columns: 74px minmax(0, 1fr); align-items: center; gap: 8px; margin-bottom: 6px; font-size: 14px; }
 .field label { font: 14px var(--hx-font-text); letter-spacing: 0; color: var(--hx-dim); }

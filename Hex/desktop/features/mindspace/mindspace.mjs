@@ -1,4 +1,4 @@
-// MindSpace, round 1: the layers of one tag laid over each other on two axes. The connector (connectors/vrg-stack) reads the graph;
+// MindSpace, round 1: the layers of one tag laid over each other on two axes. The connector (connectors/hex-stack) reads the graph;
 // this page places it, draws it and remembers the setup. It changes nothing in the source.
 import { connect } from '/_hex/client.mjs';
 import { attachDivider } from '/_hex/divider.mjs';
@@ -14,12 +14,12 @@ import { readView } from './view.mjs';
 
 const hex = await connect();
 const canvas = $('#picture'), paint = createPainter(canvas), phone = hex.device === 'phone', narrow = matchMedia('(max-width: 640px)');
-const call = (action, args = null) => hex.connector('vrg-stack', action, args);
+const call = (action, args = null) => hex.connector('hex-stack', action, args);
 const OLD = 3;                                                      // days after which the data counts as old
 const fold = s => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const s = {                                                         // everything the panels and the painter look at
   model: null, tags: [], layers: [], on: new Set(), shapes: new Map(), view: null, items: [], ax: null, ay: null, lay: null, area: null, timed: false,
-  focus: null, focusKind: '', found: [], finding: false, chosen: -1, cell: null, active: null, hover: null, info: null, lines: [], flows: null, phone: false, stamp: 0, folder: '',
+  focus: null, focusKind: '', found: [], finding: false, chosen: -1, cell: null, active: null, hover: null, info: null, lines: [], flows: null, phone: false, stamp: 0, folder: '', usual: true,
 };
 let deskCam = { k: 1, x: 0, y: 0 }, tagFile = null, saveTimer = 0, maySave = true, frame = 0, noteTimer = 0, size = [0, 0], took = { ms: 0, place: 0, drawn: 0 };
 
@@ -251,11 +251,11 @@ function setup(code, text) {
   $('#cols').hidden = true; const box = $('#setup'); box.hidden = false;
   if (code === 'connector-off') { s.model = null; top(); box.replaceChildren(el('h2', {}, T.off), el('p', {}, T.offHow)); return; }
   if (code === 'loading') { box.replaceChildren(el('p', {}, T.loading)); return; }
-  const input = el('input', { id: 'folder', value: s.folder, onkeydown: e => { if (e.key === 'Enter') use(); } }), bad = el('p', { class: 'warn', role: 'alert' }, code && code !== 'no-place' ? text || T.errors[code] || T.errors.other : '');
-  const tryIt = async f => { try { const r = await f(); if (r) { s.folder = r.folder; await loading; await load(); } } catch (e) { bad.textContent = T.errors[e.code] || T.errors.other; } };
+  const input = el('input', { id: 'folder', value: s.folder, onkeydown: e => { if (e.key === 'Enter') use(); } }), bad = el('p', { class: 'warn', role: 'alert' }, code ? text || T.errors[code] || T.errors.other : '');
+  const tryIt = async f => { try { const r = await f(); if (r) { s.folder = r.folder; s.usual = r.usual; await loading; await load(); } } catch (e) { bad.textContent = T.errors[e.code] || T.errors.other; } };
   const use = () => tryIt(() => call('use', { folder: input.value }));
   box.replaceChildren(el('h2', {}, T.place), el('p', {}, T.placeHow), el('div', { class: 'stack' }, el('label', { for: 'folder' }, T.folder), el('div', { class: 'with' }, input, el('button', { type: 'button', onclick: () => tryIt(() => call('pick')) }, T.pick))),
-    el('div', { class: 'acts' }, el('button', { type: 'button', class: 'main', 'data-act': 'use', onclick: use }, T.use), s.model ? el('button', { type: 'button', class: 'quiet', onclick: () => { box.hidden = true; $('#cols').hidden = false; ask(); } }, T.close) : null), bad);
+    el('div', { class: 'acts' }, el('button', { type: 'button', class: 'main', 'data-act': 'use', onclick: use }, T.use), s.usual ? null : el('button', { type: 'button', 'data-act': 'usual', onclick: () => tryIt(() => call('usual')) }, T.usual), s.model ? el('button', { type: 'button', class: 'quiet', onclick: () => { box.hidden = true; $('#cols').hidden = false; ask(); } }, T.close) : null), bad);
 }
 let loading = null;
 function load(again = false) { return loading || (loading = read(again).finally(() => { loading = null; })); }
@@ -263,7 +263,7 @@ async function read(again) {
   if (!s.model) setup('loading');
   try {
     const st = await call('status');
-    s.folder = st.folder;
+    s.folder = st.folder; s.usual = st.usual;
     const batch = await call('batch', { layers: layersOf(tagFile, s.view.tag).map(l => l.code) });
     s.stamp = st.stamp;
     const chosen = s.chosen >= 0 ? s.model.items[s.chosen].id : null;
@@ -282,7 +282,7 @@ async function look() {
   try { const st = await call('status'); if (st.found && st.stamp !== s.stamp) await load(true); else topNow(); } catch { /* the next look */ }
 }
 setInterval(look, 60_000); addEventListener('focus', look);
-hex.onConnector('vrg-stack', m => { if (m.kind === 'switched') { if (m.on) load(); else setup('connector-off'); } });
+hex.onConnector('hex-stack', m => { if (m.kind === 'switched') { if (m.on) load(); else setup('connector-off'); } });
 for (const [id, f] of [['whole', whole], ['clear-focus', () => act.focus(null)], ['swap', () => act.swap()]]) hex.onCommand(id, () => { if (s.model) f(); });
 
 const found = readTags(await (await fetch('tags.json')).json().catch(() => null));

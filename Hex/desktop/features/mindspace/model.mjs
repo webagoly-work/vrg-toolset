@@ -34,7 +34,8 @@ export function createModel(batch, layers) {
     links.push(l);
     near[a].push(l); near[b].push(l);
   }
-  return { items, links, near, at, builtAt: batch.builtAt, layerNames: batch.layers, pillarNames: batch.pillars };
+  const kept = new Map(Object.entries(batch.kept || {}).map(([l, k]) => [l, { day: dayNo(k.day), file: k.file }]));
+  return { kept, items, links, near, at, builtAt: batch.builtAt, layerNames: batch.layers, pillarNames: batch.pillars };
 }
 
 export const dayNo = s => Math.round(Date.parse(s + 'T00:00:00Z') / 86_400_000);

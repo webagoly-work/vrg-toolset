@@ -9,6 +9,7 @@ export const AXES = ['time', 'path', 'state', 'pillar', 'step'];
 export const APART = -1;                                            // the slot of what has no place on this axis; it gets a strip of its own
 const PILLARS = 12;
 const FEW = .03, LEAD = .14;                                        // at most this share of the dated items may go to the slot before the axis; its width
+const SLIVER = 26;                                                  // px
 const MONDAY = 4;                                                   // day 4 after 1970-01-01 was a Monday
 const ROOM = { week: 42, day: 30 };                                 // px a slot must have before a coarser one is split
 
@@ -81,6 +82,9 @@ function timeAxis(items, { model, on, focus }) {
           else for (let d = w; d < w + 7; d++) if (d >= from && d < to) put(d, d + 1, 'd');
         }
       }
+      // a last slot that is only a sliver (the build came two days into it) joins the one before
+      const z = slots.at(-1), y = slots.at(-2);
+      if (y && y.unit !== 'early' && (z.hi - z.lo) * px < SLIVER) { slots.pop(); y.days += z.days; y.hi = z.hi; }
       start = slots.map(s => s.day);
       return slots;
     },

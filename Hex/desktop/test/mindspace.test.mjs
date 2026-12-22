@@ -5,8 +5,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createConnectors } from '../core/connectors.mjs';
-import { createVrgStack } from '../connectors/vrg-stack/index.mjs';
-import { parseStack, batchOf, itemOf, findIn } from '../connectors/vrg-stack/read.mjs';
+import { createHexStack } from '../connectors/hex-stack/index.mjs';
+import { parseStack, batchOf, itemOf, findIn } from '../connectors/hex-stack/read.mjs';
 import { readTags, layersOf } from '../features/mindspace/tags.mjs';
 import { createModel, focusOf, linksOf, stateOf, dayNo, dayText } from '../features/mindspace/model.mjs';
 import { createAxis, AXES, APART } from '../features/mindspace/axes.mjs';
@@ -66,15 +66,16 @@ test('reading: other files are refused, odd items are left out', () => {
 });
 
 test('connector: off by default, a chosen folder, clear codes, nothing of the content kept', async t => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hex-stack-')), repo = path.join(dir, 'repó'), out = path.join(repo, 'Stack', 'out'), home = path.join(dir, 'home');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hex-stack-')), repo = path.join(dir, 'repó'), out = path.join(repo, 'out'), hex = path.join(dir, 'hex'), home = path.join(hex, 'data', 'connectors', 'hex-stack'), usual = path.join(hex, 'stack'), env = process.env.HEX_STACK_HOME;
+  delete process.env.HEX_STACK_HOME; t.after(() => { if (env === undefined) delete process.env.HEX_STACK_HOME; else process.env.HEX_STACK_HOME = env; });
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   fs.mkdirSync(out, { recursive: true });
   let on = {}, picked = null;
-  const make = () => createConnectors({ list: [createVrgStack()], isOn: id => on[id], setOn: (id, v) => { on = { ...on, [id]: v }; }, host: () => ({ home, emit() {}, pickFolder: async () => picked }) });
-  let c = make(); const call = (a, v = null) => c.call({ connectors: ['vrg-stack'] }, 'vrg-stack', a, v);
+  const make = () => createConnectors({ list: [createHexStack()], isOn: id => on[id], setOn: (id, v) => { on = { ...on, [id]: v }; }, host: () => ({ home, emit() {}, pickFolder: async () => picked }) });
+  let c = make(); const call = (a, v = null) => c.call({ connectors: ['hex-stack'] }, 'hex-stack', a, v);
   await c.startAll(assert.fail); await assert.rejects(call('status'), code('connector-off'));
-  await c.turn('vrg-stack', true);
-  assert.deepEqual(await call('status'), { folder: '', found: false, stamp: 0 }); await assert.rejects(call('batch', { layers: ['S'] }), code('no-place'));
+  await c.turn('hex-stack', true);
+  assert.deepEqual(await call('status'), { folder: usual, usual: true, found: false, stamp: 0 }); await assert.rejects(call('batch', { layers: ['S'] }), code('no-file'));
   await assert.rejects(call('use', { folder: repo }), code('no-file')); await assert.rejects(call('use', { folder: '\\\\server\\share' }), code('bad-place')); await assert.rejects(call('use', { folder: 'Stack' }), code('bad-place'));
   const file = path.join(out, 'stack.json'); fs.writeFileSync(file, small); const before = fs.readFileSync(file);
   assert.equal(await call('pick'), null, 'cancelled'); picked = repo; assert.equal((await call('pick')).found, true);
@@ -84,7 +85,17 @@ test('connector: off by default, a chosen folder, clear codes, nothing of the co
   fs.writeFileSync(file, '{"sch'); fs.utimesSync(file, 1, 1); await assert.rejects(call('batch', { layers: CORE }), code('broken-file'));
   fs.writeFileSync(file, small); assert.equal((await call('batch', { layers: CORE })).items.length, 21, 'a new file is read again');
   assert.deepEqual(fs.readFileSync(file), before);
+  fs.mkdirSync(path.join(usual, 'out'), { recursive: true }); fs.writeFileSync(path.join(usual, 'out', 'stack.json'), stack([node('S:a', '2026-10-01')], []));
+  assert.deepEqual([(await call('usual')).usual, (await call('batch', { layers: CORE })).items.length], [true, 1], 'back to the usual place');
+  process.env.HEX_STACK_HOME = repo; assert.equal((await call('batch', { layers: CORE })).items.length, 21, 'HEX_STACK_HOME comes first'); process.env.HEX_STACK_HOME = '\\\\server\\share'; await assert.rejects(call('batch', { layers: CORE }), code('bad-place')); delete process.env.HEX_STACK_HOME;
   assert.deepEqual(fs.readdirSync(home).filter(f => f !== 'place.json' && !f.endsWith('.bak')), []); assert.doesNotMatch(fs.readFileSync(path.join(home, 'place.json'), 'utf8'), /cím/);
+});
+
+test('kept by hand: the day of the last change comes along for the layers asked for, odd entries do not', () => {
+  const kept = { L: { file: 'a/lines.js', changed: '2026-11-04' }, T: { file: 'a/t.js', changed: '' }, F: { file: 'f', changed: '2026-11-09' }, G: 5, long: { changed: '2026-11-04' }, Q: { changed: '2026-13-40' } };
+  const b = batchOf(parseStack(stack([node('L:a', '2026-10-01')], [], { kept })).graph, CORE);
+  assert.deepEqual(b.kept, { L: { day: '2026-11-04', file: 'a/lines.js' } }); assert.deepEqual([...createModel(b, tags.layers).kept], [['L', { day: dayNo('2026-11-04'), file: 'a/lines.js' }]]);
+  for (const odd of [undefined, null, [], 'x']) assert.deepEqual(batchOf(parseStack(stack([], [], { kept: odd })).graph, CORE).kept, {});
 });
 
 test('tags: the shipped file is valid, a layer may carry several, wrong ones are refused', () => {
@@ -128,6 +139,12 @@ test('axes: a few borrowed dates long before the rest share one slot, they do no
   }
   const many = Array.from({ length: 30 }, (_, i) => mk(200 + i, 700, { id: 'x' })), all = [...some, ...many];
   assert.equal(createAxis('time', all, ctx()).lead, 0, 'not a few any more'); assert.equal(createAxis('time', many, ctx()).lead, 0, 'nobody has a date of their own');
+});
+
+test('axes: a sliver at the end joins the slot before it', () => {
+  // 58 days from a Monday: two whole slots of four weeks and two days
+  const day = dayNo('2026-10-05'), ax = createAxis('time', Array.from({ length: 58 }, (_, i) => ({ i, day: day + i, via: null })), ctx());
+  const slots = ax.slots(300), all = slots.reduce((n, s) => n + s.days, 0); assert.equal(all, 58); assert.ok(slots.every(s => (s.hi - s.lo) * 300 >= 26)); assert.equal(ax.slotOf({ day: day + 57 }), slots.length - 1);
 });
 
 test('axes: every item has exactly one place on each, or the strip of its own', () => {

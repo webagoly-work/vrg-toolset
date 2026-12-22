@@ -88,7 +88,7 @@ test('features: a folder adds one, a faulty one is reported and the rest still l
 test('features: the ones in the repo are all valid, and name only connectors that exist', () => {
   const r = scanFeatures(path.join(ROOT, 'features'));
   assert.deepEqual(r.problems, []); assert.ok(r.features.some(f => f.id === 'example'));
-  assert.deepEqual(CONNECTORS.map(c => c.id), ['claude-code', 'vrg-stack']);
+  assert.deepEqual(CONNECTORS.map(c => c.id), ['claude-code', 'hex-stack']);
   for (const f of r.features) for (const c of f.connectors) assert.ok(CONNECTORS.some(x => x.id === c), f.id + ' names ' + c);
 });
 

@@ -1,10 +1,11 @@
-// read.mjs: the VRG Stack's graph (Stack/out/stack.json, schema 2) cut down to what a view needs. Pure: text in, plain data out.
+// read.mjs: the Hex Stack's graph (stack.json, written by Hex/stack/build.js, schema 2) cut down to what a view needs. Pure: text in, plain data out.
 // Three layers (open work, decisions, signals) have no dates in the source. Such an item borrows one from an item it is linked to; the
 // borrowed date always travels with `via`, so a page can never take it for a real one. What finds none stays undated.
 import { isPlain } from '../../core/check.mjs';
 
 export const SCHEMA = 2;
 const DAY = /^\d{4}-\d\d-\d\d$/, ID = /^[A-Z]:./;
+const isDay = v => typeof v === 'string' && DAY.test(v) && !Number.isNaN(Date.parse(v));
 const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
 
 // Where a layer may borrow from, best source first. pick: 'first' = when it was first named, 'last' = the latest sign of it.
@@ -28,7 +29,7 @@ export function parseStack(source) {
     if (!n || typeof n.id !== 'string' || !ID.test(n.id) || n.id.length > 200 || nodes.has(n.id)) continue;
     nodes.set(n.id, {
       id: n.id, layer: n.id[0], kind: text(n.kind, 60), title: text(n.title, 200), brief: text(n.brief, 600), state: text(n.state, 120),
-      day: typeof n.t === 'string' && DAY.test(n.t.slice(0, 10)) && !Number.isNaN(Date.parse(n.t.slice(0, 10))) ? n.t.slice(0, 10) : '',
+      day: typeof n.t === 'string' && isDay(n.t.slice(0, 10)) ? n.t.slice(0, 10) : '',
       pillars: Array.isArray(n.ent) ? n.ent.filter(p => typeof p === 'string').slice(0, 6) : [], via: null,
     });
     around.set(n.id, []);
@@ -39,7 +40,9 @@ export function parseStack(source) {
     around.get(e.a).push({ id: e.b, rel: e.rel }); around.get(e.b).push({ id: e.a, rel: e.rel });
   }
   const names = (list, key) => Object.fromEntries((Array.isArray(list) ? list : []).filter(x => x && typeof x[key] === 'string').map(x => [x[key], text(x.hu || x.name, 60) || x[key]]));
-  const graph = { builtAt: Date.parse(j.generated) || 0, nodes, links, around, layers: names(j.layers, 'code'), pillars: names(j.entities, 'id') };
+  // kept: layers written by hand, and the day their source last changed. A rebuild cannot make them newer.
+  const kept = Object.fromEntries(Object.entries(isPlain(j.kept) ? j.kept : {}).filter(([k, v]) => /^[A-Z]$/.test(k) && isPlain(v) && isDay(v.changed)).map(([k, v]) => [k, { day: v.changed, file: text(v.file, 120) }]));
+  const graph = { kept, builtAt: Date.parse(j.generated) || 0, nodes, links, around, layers: names(j.layers, 'code'), pillars: names(j.entities, 'id') };
   borrow(graph);
   return { ok: true, graph };
 }
@@ -79,7 +82,7 @@ export function batchOf(g, layers) {
   }
   const links = g.links.filter(l => at.has(l.a) && at.has(l.b)).map(l => [at.get(l.a), at.get(l.b), l.rel]);
   const used = new Set(items.flatMap(n => n.pillars)), pick = (o, keep) => Object.fromEntries(Object.entries(o).filter(([k]) => keep.has(k)));
-  return { builtAt: g.builtAt, items, links, layers: pick(g.layers, want), pillars: pick(g.pillars, used) };
+  return { builtAt: g.builtAt, items, links, layers: pick(g.layers, want), kept: pick(g.kept, want), pillars: pick(g.pillars, used) };
 }
 
 // One item: its text, what its date comes from, and how many links lead to layers that were not asked for.

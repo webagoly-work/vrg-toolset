@@ -14,14 +14,14 @@ const at = process.argv.indexOf('--shots');
 const shots = at > 0 ? path.resolve(process.argv[at + 1]) : '';
 if (shots) fs.mkdirSync(shots, { recursive: true });
 
-// --stack: mindspace-full on a real graph. Its pictures then show private content: keep that folder out of git.
+// --stack: mindspace-full on a real Hex Stack (%APPDATA%\HexFields\stack). Its pictures then show private content: keep that folder out of git.
 const own = process.argv.indexOf('--stack'), stack = own > 0 ? path.resolve(process.argv[own + 1]) : '';
 
 // never the real Claude Code and never its real records: a stand-in and an empty folder, for every run
 const claude = home => ({ HEX_CLAUDE: path.join(APP, 'test', 'fake-claude.mjs'), HEX_CLAUDE_NODE: process.execPath, CLAUDE_CONFIG_DIR: path.join(home, 'claude') });
 const run = (phase, home) => new Promise(done => {
   let out = '';                                                     // printed in one piece, so the two runs do not mix
-  const child = spawn(findElectron(), [APP, '--selftest=' + phase], { stdio: ['ignore', 'pipe', 'pipe'], env: cleanEnv({ HEX_HOME: home, HEX_SHOTS: shots, HEX_STACK: stack, ...claude(home) }) });
+  const child = spawn(findElectron(), [APP, '--selftest=' + phase], { stdio: ['ignore', 'pipe', 'pipe'], env: cleanEnv({ HEX_HOME: home, HEX_SHOTS: shots, HEX_STACK_HOME: stack, ...claude(home) }) });
   for (const s of [child.stdout, child.stderr]) s.setEncoding('utf8').on('data', d => { out += d; });
   const t = setTimeout(() => { out += '[selftest] no end after 50 s\n'; child.kill(); }, 50_000);
   child.on('close', code => { clearTimeout(t); console.log('--- ' + phase + '\n' + out.trim()); done(code === 0); });
@@ -33,7 +33,7 @@ async function inOrder(phases, prepare) {
   finally { try { fs.rmSync(home, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 }); } catch (e) { console.log('[selftest] left behind: ' + home + ' (' + e.code + ')'); } }
 }
 const RUNS = { shell: () => inOrder(['use', 'again']), phone: () => inOrder(['phone']), sessions: () => inOrder(['sessions', 'sessions-again'], home => seed(path.join(home, 'claude'))),
-  mindspace: () => inOrder(['mindspace', 'mindspace-again'], home => seedStack(home, .12)), 'mindspace-full': () => inOrder(['mindspace-full'], home => { if (!stack) seedStack(home, 1); }) };
+  mindspace: () => inOrder(['mindspace', 'mindspace-again'], home => seedStack(home, .12, 'masik-stack')), 'mindspace-full': () => inOrder(['mindspace-full'], home => { if (!stack) seedStack(home, 1); }) };
 const only = process.argv.find(a => Object.hasOwn(RUNS, a));
 const ok = (await Promise.all(Object.entries(RUNS).filter(([k]) => !only || k === only).map(([, f]) => f()))).every(Boolean);
 console.log('[selftest] ' + (ok ? 'PASS' : 'FAIL'));

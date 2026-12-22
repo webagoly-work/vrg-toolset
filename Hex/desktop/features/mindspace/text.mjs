@@ -2,8 +2,8 @@
 // The verbs of the links are from Stack/schema/links.js (`hu` and `back`), shortened where a layer's name says the rest.
 export const T = {
   connector: {
-    name: 'VRG Stack',
-    about: 'A VRG Rétegverem kész gráfját (Stack/out/stack.json) olvassa a MindSpace számára. Csak olvas, soha nem épít újra. A fájl a saját kéréseidet és ügyfélneveket is tartalmaz; ezekből semmi nem kerül naplóba.',
+    name: 'Hex Stack',
+    about: 'A Hex Stack kész gráfját (stack.json) olvassa a MindSpace számára. Csak olvas, soha nem épít újra. A fájl a saját kéréseidet és ügyfélneveket is tartalmaz; ezekből semmi nem kerül naplóba.',
   },
   layers: { S: 'Kérések', I: 'Ötletek', Q: 'Döntések', T: 'Teendők', L: 'Fejlesztési vonalak', R: 'Commitok', J: 'Jelzések' },
   short: { L: 'Vonalak' },
@@ -17,6 +17,8 @@ export const T = {
     contradiction: 'ellentmondás', 'import-broken': 'törött hivatkozás a kódban', 'asked-again': 'újra kért dolog', brief: 'lejárt leírás', 'fw-stale': 'régi firmware', health: 'az építés figyelmeztetése', 'job-quiet': 'csendes munka', 'no-runner': 'próba, amit semmi nem futtat',
     'status-drift': 'eltérő állapot', unreachable: 'nem nyílik sehonnan', unverified: 'nincs ellenőrizve', 'vendor-branch': 'nem rögzített külső kód', 'licence-unknown': 'ismeretlen licenc', 'looks-done': 'késznek tűnik', 'seat-vacant': 'üres szék', solomon: 'Solomon jelzése' },
   months: ['jan.', 'febr.', 'márc.', 'ápr.', 'máj.', 'jún.', 'júl.', 'aug.', 'szept.', 'okt.', 'nov.', 'dec.'],
+  // a layer written by hand: a rebuild does not make it newer, so an empty stretch after this day is not silence
+  kept: day => `kézzel vezetett, frissítve: ${day}`, keptLong: day => `Ezt a réteget kézzel vezetik. A forrása ${day} változott utoljára, ezért az azóta történtek hiányoznak belőle.`, keptArea: 'nincs frissítve',
   undated: 'Nincs dátum', early: 'Korábbi',
   view: 'Nézet', shown: 'Rétegek', all: 'Mind', axesTitle: 'Tengelyek', across: 'Vízszintes', down: 'Függőleges', swap: 'Felcserélés',
   focus: 'Fókusz', focusKinds: { '': 'Nincs', item: 'Elem', line: 'Fejlesztési vonal', word: 'Szó', day: 'Dátum' }, focusHint: 'A kép e köré rendeződik.',
@@ -24,9 +26,9 @@ export const T = {
   focusGone: 'A fókusz nincs a mostani adatok között.', near: v => `${v} elem kapcsolódik`, go: 'Mehet', clear: 'Törlés',
   links: 'Kapcsolatok', linkModes: { flows: 'Összevonva', chosen: 'Csak a kijelölté', off: 'Nincs' },
   flows: (n, all) => (all > n ? `A ${n} legerősebb kapcsolat látszik, összesen ${all} van.` : `${all} összevont kapcsolat`),
-  key: 'Jelmagyarázat', keys: { real: 'Saját dátum', borrowed: 'Kölcsönvett dátum: egy kapcsolt elemé', open: 'Nyitott', trouble: 'Baj', moving: 'Mozgásban', parked: 'Félretéve', group: 'Csoport, benne a darabszám', signal: 'Jelzések azon, amire figyelmeztetnek' },
-  controls: 'Beállítások', dividers: 'Elválasztók', dividersLong: 'Elválasztók ki / be', whole: 'Teljes kép', closer: 'Közelebb', further: 'Távolabb', loading: 'Olvasom a Rétegvermet…', close: 'Bezárás',
-  built: (day, ago) => `Rétegverem: ${day}, ${ago}.`, old: 'Régi adat: ami azóta történt, itt nem látszik.', again: 'Új változat készült a Rétegveremből, betöltöttem.', noBuilt: 'Nem derül ki, mikor készült az adat.',
+  key: 'Jelmagyarázat', keys: { real: 'Saját dátum', borrowed: 'Kölcsönvett dátum: egy kapcsolt elemé', open: 'Nyitott', trouble: 'Baj', moving: 'Mozgásban', parked: 'Félretéve', group: 'Csoport, benne a darabszám', signal: 'Jelzések azon, amire figyelmeztetnek', stale: 'Kézzel vezetett réteg az utolsó frissítése után: itt az üres hely nem azt jelenti, hogy nem történt semmi' },
+  controls: 'Beállítások', dividers: 'Elválasztók', dividersLong: 'Elválasztók ki / be', whole: 'Teljes kép', closer: 'Közelebb', further: 'Távolabb', loading: 'Olvasom a Hex Stacket…', close: 'Bezárás',
+  built: (day, ago) => `Hex Stack: ${day}, ${ago}.`, old: 'Régi adat: ami azóta történt, itt nem látszik.', again: 'Új változat készült a Hex Stackből, betöltöttem.', noBuilt: 'Nem derül ki, mikor készült az adat.',
   ago: v => (v < 1 ? 'mai' : `${v} napos`),
   picture: 'MindSpace-kép. Nyilakkal lépkedhetsz a csoportok között, Enter megnyitja a listát, plusz és mínusz nagyít, nulla a teljes kép, Escape visszalép.',
   count: v => `${v} elem`, borrowedOf: v => `${v} kölcsönvett dátummal`, openOf: v => `${v} nyitott`, signalsOf: v => `${v} jelzés`, nearOf: v => `${v} a fókuszhoz tartozik`, onSignal: 'Jelzés van rajta',
@@ -40,14 +42,14 @@ export const T = {
     dev: ['továbbfejlődik', 'ebből fejlődött'], fork: ['leágazik', 'innen ágazott le'], merge: ['beolvad', 'beolvadt ide'], trig: ['kiváltja', 'kiváltotta'], feed: ['táplálja', 'táplálja ez'], meth: ['módszert ad', 'módszere innen'], look: ['kinézetét adja', 'kinézete innen'],
     holds: ['tartalmazza', 'benne van'], contains: ['tartalmazza', 'benne van'], next: ['utána jön', 'előtte volt'], feeds: ['táplálja', 'táplálja ez'], 'absorbed-by': ['beolvadt', 'magába olvasztotta'], 'overruled-by': ['felülírta', 'felülírta ezt'],
     'on-line': ['ezen a vonalon', 'munkamenete'], warns: ['figyelmeztet', 'figyelmeztetés rá'], mentions: ['említi', 'említi ez a kérés'], 'led-to': ['ide vezetett', 'ez a kérés hozta'], 'todo-of': ['teendője', 'teendője ez'], 'looks-done': ['késznek tűnik', 'bizonyítja, hogy kész'],
-    parent: ['a következője', 'az előzője'], 'merged-in': ['beolvasztva', 'beolvasztotta'], 'ref:p': ['fájlját érinti', 'ez érintette a fájlját'], 'ref:c': ['commitot említ', 'említi ezt a commitot'], 'ref:s': ['munkamenetet említ', 'említi ezt a munkamenetet'], 'ref:q': ['döntést említ', 'említi ezt a döntést'],
+    alike: ['hasonló nevű', 'hasonló nevű'], parent: ['a következője', 'az előzője'], 'merged-in': ['beolvasztva', 'beolvasztotta'], 'ref:p': ['fájlját érinti', 'ez érintette a fájlját'], 'ref:c': ['commitot említ', 'említi ezt a commitot'], 'ref:s': ['munkamenetet említ', 'említi ezt a munkamenetet'], 'ref:q': ['döntést említ', 'említi ezt a döntést'],
   },
   inferred: 'feltételezett',
-  off: 'A VRG Stack kapcsolat ki van kapcsolva.', offHow: 'Kapcsold be itt: Beállítások (Ctrl ,), Kapcsolatok, VRG Stack. Ez az oldal magától észreveszi.',
-  place: 'Hol van a Rétegverem?', placeHow: 'Add meg azt a mappát, amelyikben a stack.json van. A repó mappája is jó: a Stack\\out részt magam megkeresem.', pick: 'Tallózás…', folder: 'Mappa', use: 'Ez az', change: 'Másik mappa',
+  off: 'A Hex Stack kapcsolat ki van kapcsolva.', offHow: 'Kapcsold be itt: Beállítások (Ctrl ,), Kapcsolatok, Hex Stack. Ez az oldal magától észreveszi.',
+  place: 'Hol van a Hex Stack?', placeHow: 'A szokásos helye a HEX adatmappájában a stack mappa. Oda a Hex/stack/build.js készíti el. Ha máshol van, add meg a mappáját.', pick: 'Tallózás…', folder: 'Mappa', use: 'Ez az', change: 'Másik mappa', usual: 'A szokásos hely',
   errors: {
-    'no-place': 'Még nincs megadva, hol van a Rétegverem.', 'no-file': 'Ebben a mappában nincs stack.json.', 'bad-place': 'Teljes elérési utat adj meg ezen a gépen, például C:\\…', 'broken-file': 'A stack.json nem olvasható. Lehet, hogy félbeszakadt a készítése.',
-    'other-schema': 'Ezt a stack.json-t a Rétegverem másik változata írta, ezt a MindSpace még nem ismeri.', 'too-big': 'A stack.json túl nagy.', 'bad-tags': 'A címkék fájlja (tags.json) hibás.', newer: 'A nézet beállítása újabb HEX-ből való, ezért itt nem mentődik.', other: 'Ez most nem sikerült.',
+    'no-file': 'Ebben a mappában nincs stack.json.', 'bad-place': 'Teljes elérési utat adj meg ezen a gépen, például C:\\…', 'broken-file': 'A stack.json nem olvasható. Lehet, hogy félbeszakadt a készítése.',
+    'other-schema': 'Ezt a stack.json-t a Hex Stack másik változata írta, ezt a MindSpace még nem ismeri.', 'too-big': 'A stack.json túl nagy.', 'bad-tags': 'A címkék fájlja (tags.json) hibás.', newer: 'A nézet beállítása újabb HEX-ből való, ezért itt nem mentődik.', other: 'Ez most nem sikerült.',
   },
   notSaved: 'A nézet beállítása most nem menthető.',
 };

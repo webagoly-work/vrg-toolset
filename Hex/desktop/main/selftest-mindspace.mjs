@@ -1,13 +1,14 @@
 // selftest-mindspace.mjs: MindSpace in the real window, on an invented graph (test/made-up-stack.mjs).
 //   'mindspace': off, switched on, the folder, layers, axes, all kinds of focus, keyboard, dividers, the phone      'mindspace-again': the setup is back
-//   'mindspace-full': the real number of items: speed, and the pictures. With --stack <folder> it runs on a graph of the person's own choice.
+//   'mindspace-full': the real number of items: speed, and the pictures. With --stack <folder> it runs on a Hex Stack of the person's own choice.
 import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { madeUpStack } from '../test/made-up-stack.mjs';
 
-export function seedStack(home, scale) {
-  const dir = path.join(home, 'mintarepo', 'Stack', 'out');
+// folder: 'stack' is where HEX looks by itself, any other has to be chosen
+export function seedStack(home, scale, folder = 'stack') {
+  const dir = path.join(home, folder, 'out');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'stack.json'), JSON.stringify(madeUpStack({ scale })));
 }
@@ -32,8 +33,8 @@ export function mindspacePhases({ ok, js, wc, key, click, shot, choose, storage,
   const saved = () => JSON.parse(fs.readFileSync(path.join(storage.home, 'data/features/mindspace/view.json'), 'utf8')).data;
   const switchOn = async () => {
     await key(',', true); await until('the settings', () => js(`document.querySelector('#settings').open`));
-    await js(`[...document.querySelectorAll('#settings label')].find(l => l.textContent === 'VRG Stack').querySelector('input').click()`);
-    await until('the switch', () => storage.settings().connectors['vrg-stack'] === true); await key('Escape'); await until('the settings to close', () => js(`!document.querySelector('#settings').open`));
+    await js(`[...document.querySelectorAll('#settings label')].find(l => l.textContent === 'Hex Stack').querySelector('input').click()`);
+    await until('the switch', () => storage.settings().connectors['hex-stack'] === true); await key('Escape'); await until('the settings to close', () => js(`!document.querySelector('#settings').open`));
   };
   // a click sent before the page is on the screen in its final layout would go to what was there before
   const settled = async () => { await within(`document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))))`); await wait(150); };
@@ -43,10 +44,11 @@ export function mindspacePhases({ ok, js, wc, key, click, shot, choose, storage,
   async function use() {
     await choose('mindspace'); await ready();
     ok('the connector is off at first, and the page says how to switch it on', /ki van kapcsolva/.test(await text('#setup')));
-    await shot('m1-off'); await switchOn();
+    await shot('m1-off'); await switchOn(); await until('the usual place', () => has('#folder'));
+    ok('it looks in HEX\'s own folder first, and says when nothing is there', await within(`document.querySelector('#folder').value`) === path.join(storage.home, 'stack') && /nincs stack\.json/.test(await text('#setup')));
     await useFolder('C:\\nincs-ilyen-mappa'); await until('the reason', async () => /nincs stack\.json/.test(await text('#setup')));
     ok('a wrong folder is said, not guessed', true); await shot('m2-folder');
-    await useFolder(path.join(storage.home, 'mintarepo')); await drawn();
+    await useFolder(path.join(storage.home, 'masik-stack')); await drawn();
     ok('the folder is chosen by the person, and the page shows how old the data is', /2026\. dec\. 20\./.test(await text('#top')), await text('#top'));
     const first = await state(); ok('all seven layers are shown', first.items > 400 && first.view.off.length === 0, first);
     ok('the picture is really painted', await within(`(() => { const c = document.querySelector('#picture'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, s = new Set(); for (let i = 0; i < d.length; i += 40) s.add(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); return s.size > 8; })()`));
@@ -106,8 +108,8 @@ export function mindspacePhases({ ok, js, wc, key, click, shot, choose, storage,
     await inPhone(`(() => { const c = document.querySelector('#picture'); c.focus(); for (const key of ['ArrowRight', 'Enter']) c.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); })()`); await wait(200);
     ok('the list opens over the lower part', await inPhone(`document.querySelectorAll('#right .rows button').length > 0 && document.querySelector('#right').getBoundingClientRect().top > 100`)); await shot('m5-phone');
     await click('#phone-toggle'); await wait(300);
-    const off = await js(`hexShell.call('connector.turn', { id: 'vrg-stack', on: false })`); await until('the notice', async () => /ki van kapcsolva/.test(await text('#setup')));
-    ok('switched off, the data leaves the page', off.ok && await within(`document.querySelector('#cols').hidden`)); await js(`hexShell.call('connector.turn', { id: 'vrg-stack', on: true })`); await drawn();
+    const off = await js(`hexShell.call('connector.turn', { id: 'hex-stack', on: false })`); await until('the notice', async () => /ki van kapcsolva/.test(await text('#setup')));
+    ok('switched off, the data leaves the page', off.ok && await within(`document.querySelector('#cols').hidden`)); await js(`hexShell.call('connector.turn', { id: 'hex-stack', on: true })`); await drawn();
     await picKey('+'); console.log('[selftest] closing right after a zoom step');
   }
 
@@ -117,10 +119,9 @@ export function mindspacePhases({ ok, js, wc, key, click, shot, choose, storage,
   }
 
   async function full() {
-    const own = process.env.HEX_STACK || '';
-    await choose('mindspace'); await ready(); await switchOn(); await useFolder(own || path.join(storage.home, 'mintarepo')); await drawn(); await wait(300);
+    await choose('mindspace'); await ready(); await switchOn(); await drawn(); await wait(300);
     const s = await state(); console.log(`[selftest] ${s.items} items, ${s.cells} cells in the whole picture`);
-    ok('it is the full size', s.items > 4000, s.items);
+    ok('it is the full size', s.items > 6000, s.items);
     // every step lays out and paints anew, through the whole range of zoom, with panning in between
     const run = kind => within(`(() => { const all = []; const step = () => { const t = performance.now(); mindspace.draw(); all.push(performance.now() - t); }; mindspace.whole(); for (let i = 0; i < 40; i++) { mindspace.zoom(1.1, 500, 200); step(); } for (let i = 0; i < 40; i++) { mindspace.zoom(1 / 1.1, 700, 300); step(); } mindspace.whole(); all.sort((a, b) => a - b); return { median: all[40], p95: all[75], worst: all[79] }; })()`);
     const say = (what, r) => console.log(`[selftest] ${what}: median ${r.median.toFixed(1)} ms, 95% ${r.p95.toFixed(1)} ms, worst ${r.worst.toFixed(1)} ms`);
