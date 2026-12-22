@@ -31,7 +31,8 @@ lighter mode for weak machines. The smallest useful core: identify, save, versio
 - **The ID keeps its 20 characters** (`K7QM-4TZ9-P2RX-8HVN-3WBD`), 2026-12-22. There is one form, without variants.
 - **Sorting is modular**, 2026-12-22: named, versioned orders that mimic other systems (SPEC §3.4). **Every list a person reads follows Windows
   Explorer** (`hu-windows-1`; in the desktop through `ui/client/names.mjs`). `hu-1` stays the default inside the foundation; it is not what
-  Windows does, as was first said.
+  Windows does, as was first said. The letters keep the **Hungarian order** (cs, sz, gy are letters)
+  on every device, also where Windows itself is set to English, as on this PC.
 
 ## Themes
 
