@@ -1,10 +1,11 @@
 // shell.mjs: the window of HEX: the bar, the list of features, the work area, the palette and the settings.
 import * as L from './core/layout.mjs';
-import { tokensFor, specksFor, validTokens } from './core/look.mjs';
+import { lookOf, validTokens } from './core/look.mjs';
 import './design/hex-specks.js';                                    // the particles; they wait for 'hx:mix'
 import { createBridge } from './bridge.mjs';
 import { createPalette } from './palette.mjs';
 import { createSettings } from './settings.mjs';
+import { createWardrobe } from './wear.mjs';
 import { createPhone } from './phone.mjs';
 import { listenKeys } from './client/keys.mjs';
 import { attachDivider } from './client/divider.mjs';
@@ -31,22 +32,21 @@ async function setSetting(key, value) {
 async function saveLayout() { const r = await call('layout.set', layout); if (!r.ok) saveFailed(r.code); }
 
 // ---- look
-let tokens = {}, specks = null;
 // What the particles live on in this window. The swarm needs open ground, so it keeps to the empty panes, the gaps and the phone's stage.
 Object.assign(HexSpecks.targets, { lock: '.pane.active', cut: 'body:not(.locked) .pane', swarm: '.pane:not(:only-child), .empty .picks button, #phone .room',
   press: '.bar button, nav button, .head button, .empty button' });
-function wear() {
-  const next = tokensFor(app.settings.mix);
-  if (!validTokens(next)) return console.error('look: tokensFor() gave no valid set');
-  tokens = next; specks = specksFor(app.settings.mix);
-  for (const [k, v] of Object.entries(tokens)) document.documentElement.style.setProperty(k, v);
-  document.dispatchEvent(new CustomEvent('hx:mix', { detail: { specks } }));
-  bridge.look();
-}
+const wardrobe = createWardrobe({
+  look(mix) { const l = lookOf(mix); if (validTokens(l.tokens)) return l; console.error('look: the mix gave no valid set'); return null; },
+  put(changed, specks) {
+    for (const [k, v] of changed) document.documentElement.style.setProperty(k, v);
+    document.dispatchEvent(new CustomEvent('hx:mix', { detail: { specks } }));
+  },
+  tell: () => bridge.look(),
+});
 
 // ---- features in panes
 const bridge = createBridge({
-  call, look: () => ({ look: tokens, specks }), onSaveFail: saveFailed, onKey: k => pressed(k), onStale: () => phone.reload(),
+  call, look: () => ({ look: wardrobe.worn().tokens, specks: wardrobe.worn().specks }), onSaveFail: saveFailed, onKey: k => pressed(k), onStale: () => phone.reload(),
   // the word arrives a moment later than the focus did, so it counts only if the focus is still there
   onFocus: id => { const p = L.paneOf(layout, id); if (p && p.id !== layout.active && document.activeElement === frameOf(id)) change(l => L.setActive(l, p.id)); },
 });
@@ -173,7 +173,7 @@ const commands = [
 const palette = createPalette({ commands });
 const settings = createSettings({
   app, call, notice, toggleDividers,
-  onMix(mix, done) { app.settings.mix = mix; wear(); if (done) setSetting('mix', mix); },
+  onMix(mix, done) { app.settings.mix = mix; if (done) { wardrobe.settle(mix); setSetting('mix', mix); } else wardrobe.step(mix); },
 });
 
 function pressed(key) { if (key === 'palette') { settings.close(); palette.toggle(); } else { palette.close(); settings.open(); } }
@@ -208,7 +208,7 @@ hexShell.on('window', w => showMax(w.maximized));
 listenKeys(pressed);
 hexShell.on('flush', async () => { await queue; await phone.settled(); await Promise.all(bridge.ids().map(id => bridge.flush(id))); call('app.flushed'); });
 
-wear();
+wardrobe.settle(app.settings.mix);
 document.body.hidden = false;
 render();
 new ResizeObserver(() => render()).observe($('#work'));
