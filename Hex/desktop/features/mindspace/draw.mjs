@@ -7,6 +7,13 @@ import { T } from './text.mjs';
 
 export const dateText = n => { const [y, m, d] = dayText(n).split('-').map(Number); return `${y}. ${T.months[m - 1]} ${d}.`; };
 const shortDate = n => { const [, m, d] = dayText(n).split('-').map(Number); return `${T.months[m - 1]} ${d}.`; };
+// the first days of the months between two days
+function monthsIn(from, to) {
+  const out = [], t = new Date(from * 86_400_000);
+  if (t.getUTCDate() > 1) { t.setUTCDate(1); t.setUTCMonth(t.getUTCMonth() + 1); }
+  for (; t.getTime() / 86_400_000 <= to; t.setUTCMonth(t.getUTCMonth() + 1)) out.push(t.getTime() / 86_400_000);
+  return out;
+}
 export const slotText = s => (s.days === 1 ? dateText(s.day) : `${dateText(s.day)} – ${shortDate(s.day + s.days - 1)}`);
 const TONE = { trouble: '--hx-stop', open: '--hx-ask', moving: '--hx-run', parked: '--hx-faint', done: '--hx-pass', none: '--hx-dim' };
 export const bandText = (kind, id, m, short) => (kind === 'path' ? (short && T.short[id]) || T.layers[id] || m.layerNames[id] || id : kind === 'state' ? T.states[id] : kind === 'step' ? T.step[id] : T.pillar[id] ?? m.pillarNames[id] ?? id);
@@ -58,15 +65,15 @@ export function createPainter(canvas) {
         g.strokeStyle = c(strong ? '--hx-line' : '--hx-hair'); g.beginPath();
         if (across) { g.moveTo(p, view.y); g.lineTo(p, view.y + view.h); } else { g.moveTo(view.x, p); g.lineTo(view.x + view.w, p); }
         g.stroke();
-        const t = shortDate(d), room = across ? 64 : 18;
+        const room = across ? 64 : 18;
         if (p - last < room || p > end - (across ? 44 : 8)) return;
-        last = p; g.fillStyle = c(strong ? '--hx-ink' : '--hx-dim'); g.font = font(11);
+        const t = shortDate(d); last = p; g.fillStyle = c(strong ? '--hx-ink' : '--hx-dim'); g.font = font(11);
         if (across) { g.textAlign = 'left'; g.fillText(t, p + 3, view.y + view.h + 13); } else { g.textAlign = 'right'; g.fillText(t, view.x - 8, p + 9); }
       };
-      const first = d => dayText(d).endsWith('-01');
-      for (let d = Math.ceil(ax.min); d <= ax.max; d++) if (first(d)) tick(d, true);
+      const firsts = monthsIn(ax.min - 6, ax.max + 6), first = new Set(firsts);
+      for (const d of firsts) if (d >= ax.min && d <= ax.max) tick(d, true);
       last = -1e9;
-      if (step) for (let d = Math.ceil(ax.min); d <= ax.max; d++) if (!first(d) && (step === 1 || ((d - 4) % 7 + 7) % 7 === 0)) { const near = [1, 2, 3, 4, 5, 6].some(k => step === 7 && (first(d + k) || first(d - k))); if (!near) tick(d, false); }
+      if (step) for (let d = step === 1 ? ax.min : ax.min + ((4 - ax.min) % 7 + 7) % 7; d <= ax.max; d += step) if (!first.has(d) && !(step === 7 && [1, 2, 3, 4, 5, 6].some(k => first.has(d + k) || first.has(d - k)))) tick(d, false);
       if (ax.lead) {                                                  // what is older than the axis
         const a = Math.max(S.from, S.at(0)), z = Math.min(end, S.at(ax.lead));
         if (z - a > 16) { g.fillStyle = c('--hx-dim'); g.font = font(12, '--hx-font-label'); g.textAlign = across ? 'center' : 'right'; if (across) g.fillText(fit(T.early, z - a), (a + z) / 2, view.y + view.h + 13); else g.fillText(fit(T.early, view.x - 12), view.x - 8, (a + z) / 2); }

@@ -10,7 +10,7 @@ import { createAxis } from './axes.mjs';
 import { layOut, inOrder, clampCam, flowsOf, hit, nextCell, powers } from './layout.mjs';
 import { createPainter, dateText } from './draw.mjs';
 import { drawLeft, drawRight, cellTitle, cellFacts, layerName, dayOf, grains } from './panels.mjs';
-import { readView } from './view.mjs';
+import { readView, holdDay } from './view.mjs';
 
 const hex = await connect();
 const canvas = $('#picture'), paint = createPainter(canvas), phone = hex.device === 'phone', narrow = matchMedia('(max-width: 640px)');
@@ -97,7 +97,8 @@ function show(x, y) {
 
 // ---- the focus: found first, then the picture is laid out around it
 async function refocus() {
-  const f = s.view.focus;
+  const f = holdDay(s.view.focus, s.model && s.model.range);
+  if (f !== s.view.focus) { s.view.focus = f; note(T.dayHeld(dateText(dayNo(f.day)))); save(); }
   s.finding = false;
   if (f && f.kind === 'word') {
     s.finding = true; s.focus = null;

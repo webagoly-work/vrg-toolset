@@ -24,7 +24,7 @@ export const T = {
   view: 'Nézet', shown: 'Rétegek', all: 'Mind', axesTitle: 'Tengelyek', across: 'Vízszintes', down: 'Függőleges', swap: 'Felcserélés',
   focus: 'Fókusz', focusKinds: { '': 'Nincs', item: 'Elem', line: 'Fejlesztési vonal', word: 'Szó', day: 'Dátum' }, focusHint: 'A kép e köré rendeződik.',
   findItem: 'Elem keresése', pickLine: 'Válassz vonalat', word: 'Szó a címben vagy a leírásban', day: 'Nap', noHit: 'Nincs találat.', only: 'Csak ami kapcsolódik',
-  focusGone: 'A fókusz nincs a mostani adatok között.', near: v => `${v} elem kapcsolódik`, go: 'Mehet', clear: 'Törlés',
+  focusGone: 'A fókusz nincs a mostani adatok között.', dayHeld: day => `Ez a nap az adatokon kívül esik, ezért a legközelebbi lett a fókusz: ${day}`, near: v => `${v} elem kapcsolódik`, go: 'Mehet', clear: 'Törlés',
   links: 'Kapcsolatok', linkModes: { flows: 'Összevonva', chosen: 'Csak a kijelölté', off: 'Nincs' },
   flows: (n, all) => (all > n ? `A ${n} legerősebb kapcsolat látszik, összesen ${all} van.` : `${all} összevont kapcsolat`),
   key: 'Jelmagyarázat', keys: { real: 'Saját dátum', borrowed: 'Kölcsönvett dátum: egy kapcsolt elemé', open: 'Nyitott', trouble: 'Baj', moving: 'Mozgásban', parked: 'Félretéve', group: 'Csoport, benne a darabszám', signal: 'Jelzések azon, amire figyelmeztetnek', grain: 'Egy szem: 3 nap telt el az adat óta', stale: 'Kézzel vezetett réteg az utolsó frissítése után: itt az üres hely nem azt jelenti, hogy nem történt semmi' },

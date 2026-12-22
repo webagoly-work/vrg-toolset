@@ -4,7 +4,7 @@ import { el, icon } from './dom.mjs';
 import { T } from './text.mjs';
 import { AXES } from './axes.mjs';
 import { LINKS } from './tags.mjs';
-import { linksOf, plain, grainsIn } from './model.mjs';
+import { linksOf, plain, grainsIn, limitsOf, dayText } from './model.mjs';
 import { dateText, slotText, bandText } from './draw.mjs';
 
 const MANY = 200;
@@ -63,7 +63,7 @@ function focusPart(s, a) {
     const input = el('input', { type: 'search', placeholder: T.word, maxlength: 100, value: f && f.kind === 'word' ? f.text : '', onkeydown: e => { if (e.key === 'Enter') go(); } }), go = () => a.focus(input.value.trim() ? { kind: 'word', text: input.value.trim() } : null);
     control = field('focus-word', T.focusKinds.word, el('div', { class: 'with' }, input, button(T.go, go, { 'data-act': 'word-go' })));
     control.querySelector('label').setAttribute('for', 'focus-text'); input.id = 'focus-text';
-  } else if (kind === 'day') control = field('focus-day', T.focusKinds.day, el('input', { type: 'date', value: f && f.kind === 'day' ? f.day : '', onchange: e => a.focus(e.target.value ? { kind: 'day', day: e.target.value } : null) }));
+  } else if (kind === 'day') control = field('focus-day', T.focusKinds.day, el('input', { type: 'date', min: model.range && dayText(limitsOf(model.range).from), max: model.range && dayText(limitsOf(model.range).to), value: f && f.kind === 'day' ? f.day : '', onchange: e => a.focus(e.target.value ? { kind: 'day', day: e.target.value } : null) }));
   const only = el('input', { type: 'checkbox', 'data-act': 'only', onchange: e => a.only(e.target.checked) });
   only.checked = view.only;
   return el('section', {}, el('h3', {}, T.focus),

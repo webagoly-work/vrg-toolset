@@ -1,6 +1,7 @@
 // view.mjs: the setup of the view, saved as the HEX document "view" (data version 1). Whatever is missing or wrong falls back by itself.
 import { AXES } from './axes.mjs';
 import { LINKS } from './tags.mjs';
+import { dayNo, dayText, limitsOf } from './model.mjs';
 
 const num = (v, a, b, or) => (typeof v === 'number' && v >= a && v <= b ? v : or);
 const day = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v));
@@ -9,6 +10,13 @@ const FOCUS = {
   word: f => typeof f.text === 'string' && f.text.trim().length > 0 && f.text.length <= 100 && { kind: 'word', text: f.text }, day: f => day(f.day) && { kind: 'day', day: f.day },
 };
 export const readFocus = f => (f && typeof f === 'object' && Object.hasOwn(FOCUS, f.kind) && FOCUS[f.kind](f)) || null;
+
+// A date far from the data would leave the picture empty: it is held at the edge. range: model.range, null while nothing is known.
+export function holdDay(focus, range) {
+  if (!focus || focus.kind !== 'day' || !range) return focus;
+  const { from, to } = limitsOf(range), n = dayNo(focus.day), held = Math.max(from, Math.min(to, n));
+  return held === n ? focus : { kind: 'day', day: dayText(held) };
+}
 
 export function readView(d, { tags }) {
   const o = d && typeof d === 'object' ? d : {}, tag = tags.find(t => t.id === o.tag) || tags[0], focus = readFocus(o.focus);

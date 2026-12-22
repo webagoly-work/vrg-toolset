@@ -34,9 +34,36 @@ export function createModel(batch, layers) {
     links.push(l);
     near[a].push(l); near[b].push(l);
   }
+  const core = coreOf(items);
+  let range = null;                                                 // the days the picture is about: the first and the last that is not far off
+  for (const n of items) {
+    if (n.day === null) continue;
+    n.far = n.day < core.from - core.room ? -1 : n.day > core.to + core.room ? 1 : 0;
+    if (!n.far) range = range ? { from: Math.min(range.from, n.day), to: Math.max(range.to, n.day) } : { from: n.day, to: n.day };
+  }
   const kept = new Map(Object.entries(batch.kept || {}).map(([l, k]) => [l, { day: dayNo(k.day), file: k.file }]));
-  return { kept, items, links, near, at, builtAt: batch.builtAt, layerNames: batch.layers, pillarNames: batch.pillars };
+  return { kept, range, items, links, near, at, builtAt: batch.builtAt, layerNames: batch.layers, pillarNames: batch.pillars };
 }
+
+// Where the work really is in time. A wrong date in the source (a zero timestamp, a slip in the year) can lie decades away: a few dates at
+// either end are left out when the empty stretch before them is longer than half a year and than all the rest together.
+const FEW = .03, HALF_A_YEAR = 182;
+function coreOf(items) {
+  const dated = items.filter(n => n.day !== null), own = dated.filter(n => !n.via), days = (own.length ? own : dated).map(n => n.day).sort((p, q) => p - q), last = days.length - 1;
+  const few = Math.max(Math.min(2, Math.max(0, last) >> 1), Math.floor(days.length * FEW));
+  let a = few, b = last - few;
+  const room = () => Math.max(HALF_A_YEAR, days[b] - days[a]);
+  for (let more = true; more;) {
+    more = false;
+    if (a > 0 && days[a] - days[a - 1] <= room()) { a--; more = true; }
+    if (b < last && days[b + 1] - days[b] <= room()) { b++; more = true; }
+  }
+  return { from: days[a], to: days[b], room: room() };
+}
+// a day chosen as the focus may lie this far outside the data
+const MARGIN = 28;
+export const limitsOf = range => ({ from: range.from - MARGIN, to: range.to + MARGIN });
+const outside = (range, day) => { if (!range || day === null) return false; const l = limitsOf(range); return day < l.from || day > l.to; };
 
 export const dayNo = s => Math.round(Date.parse(s + 'T00:00:00Z') / 86_400_000);
 export const dayText = n => new Date(n * 86_400_000).toISOString().slice(0, 10);
@@ -73,7 +100,7 @@ export function nearTo(m, seeds) {
 }
 
 // focus: { kind: 'item' | 'line', id } | { kind: 'word', text } | { kind: 'day', day }. found: the ids that hold the word.
-// → { seeds, step, day } (day: where the time axis has its middle) or null when nothing in this batch answers to it
+// → { seeds, step, day, far } (day: where the time axis has its middle; far: it is too far from the data for that) or null when nothing in this batch answers to it
 export function focusOf(m, focus, found = []) {
   if (!focus) return null;
   let seeds, day = null;
@@ -90,7 +117,7 @@ export function focusOf(m, focus, found = []) {
     const own = days(n => !n.via), all = own.length ? own : days(() => true);
     day = all.length ? all[all.length >> 1] : null;
   }
-  return { seeds: new Set(seeds), step, day };
+  return { seeds: new Set(seeds), step, day, far: outside(m.range, day) };
 }
 
 // one item's links, split for reading: where it came from, what came of it, and the rest

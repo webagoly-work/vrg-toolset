@@ -52,7 +52,7 @@ function timeAxis(items, { model, on, focus }) {
   // a signal's date is what it warns about; it already has it as a borrowed one
   let min = Infinity, max = -Infinity, apart = 0;
   for (const n of items) if (n.day === null) apart++; else { if (n.day < min) min = n.day; if (n.day > max) max = n.day; }
-  const mid = focus && focus.day !== null ? focus.day + .5 : null;
+  const mid = focus && focus.day !== null && !focus.far ? focus.day + .5 : null;
   // A few borrowed dates far before everything else would leave the axis nearly empty: they share one slot at its start.
   const first = own(items, mid);
   const lead = first - min > 28 && items.reduce((n, x) => n + (x.day !== null && x.day < first), 0) <= (items.length - apart) * FEW ? LEAD : 0, early = min;
@@ -62,7 +62,7 @@ function timeAxis(items, { model, on, focus }) {
   // Without a focus every day is equally wide. With one, its day is in the middle, and days get narrower the further they are from it.
   // Each half reaches to its own end, so a recent focus does not leave half of the picture empty; the ticks show the difference.
   const left = mid === null ? 0 : Math.max(7, mid - min), right = mid === null ? 0 : Math.max(7, end - mid), bend = .6;
-  const u = mid === null ? d => lead + (1 - lead) * (d - min) / (end - min)
+  const u = mid === null ? d => lead + (1 - lead) * Math.max(0, Math.min(1, (d - min) / (end - min)))
     : d => (d < mid ? .5 - (.5 - lead) * Math.min(1, (mid - d) / left) ** bend : .5 + .5 * Math.min(1, (d - mid) / right) ** bend);
   const from = mid === null ? min : Math.min(min, Math.floor(mid - left)), to = mid === null ? end : Math.max(end, Math.ceil(mid + right));
   let slots = [], start = [];
