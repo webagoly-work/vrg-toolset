@@ -11,7 +11,7 @@ import { names } from '../core/kinds.mjs';
 const core = fs.readdirSync(at('core')).map(f => [f, fs.readFileSync(at('core/' + f), 'utf8')]), spec = fs.readFileSync(at('SPEC.md'), 'utf8');
 test('the core imports only itself and calls nothing of Node or the browser', () => {
   for (const [f, s] of core) {
-    for (const [, from] of s.matchAll(/(?:from|import)\s*\(?\s*'([^']+)'/g)) assert.match(from, /^\.\/[a-z0-9]+\.mjs$/, `${f} imports ${from}`);
+    for (const [, from] of s.matchAll(/(?:from|import)\s*\(?\s*'([^']+)'/g)) assert.match(from, /^\.\/[a-z0-9-]+\.mjs$/, `${f} imports ${from}`);
     const code = s.replace(/\/\/.*$/gm, '').replace(/'(?:[^'\\\n]|\\.)*'/g, "''");
     const bad = code.match(/\b(?:process|require|Buffer|globalThis|window|document|navigator|crypto|fetch|setTimeout|TextEncoder|TextDecoder|Intl|localeCompare|Date|console|performance)\b|Math\.random/);
     assert.equal(bad && bad[0], null, f);

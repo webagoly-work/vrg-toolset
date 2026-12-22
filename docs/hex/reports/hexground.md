@@ -6,13 +6,41 @@ Layer 1 of the foundation, **Matter**, works: bytes, text, numbers, units, time,
 **Built**
 
 - `matter/SPEC.md`: the specification (12 sections), the standards with their exact versions, every choice with its alternatives.
-- `matter/vectors.json`: 689 worked examples in 47 groups, `hex-matter-vectors` v1, usable from any language.
-- `matter/core/`: the implementation, 16 plain JavaScript modules, 975 lines, 66 kB (21 kB gzipped).
+- `matter/vectors.json`: 738 worked examples in 49 groups, `hex-matter-vectors` v1, usable from any language.
+- `matter/core/`: the implementation, 22 plain JavaScript modules, 1,136 lines, 79 kB (25 kB gzipped).
+- **Sorting as swappable orders** (added after the Founder's decision; next section).
 - `matter/host/today.mjs`: the only file that knows today's computer (random bytes, clock, zone rules).
 - `matter/cli.mjs`: every function as a command, plain text in and out, with an explanation for each refusal.
 
-**Not built, on purpose:** storage, signatures, encryption, sync, search, natural-number sorting ("2" before "10"), guessing of typed
+**Not built, on purpose:** storage, signatures, encryption, sync, search, guessing of typed
 input (`1.234,5`). They belong to higher layers.
+
+## Sorting orders
+
+`text.sortKey`, `text.compare` and `text.sort` take the name of an order. Without one they do exactly what they did: `hu-1`. An unknown name
+is refused (`text.order`). Keys of two orders cannot be compared, so the name is stored beside them. Each order is one small file; the rules,
+sources and known differences are in `SPEC.md` §3.4.
+
+| Name | Mimics | file1, file2, file10 | How sure |
+|---|---|---|---|
+| `hu-1` (default) | Hungarian list order, as in browsers | file1, file10, file2 | as before; 170,244 keys the same as from the old code |
+| `hu-windows-1` | Windows Explorer, Windows in Hungarian | file1, file2, file10 | **compared with Windows 10 itself:** 137,523 pairs, no difference |
+| `hu-macos-1` | macOS Finder in Hungarian | file1, file2, file10 | **documents only, no Mac here.** No difference to ICU, the library beneath it, in 137,463 pairs; one published Finder list matches |
+| `hu-linux-1` | `sort` and `ls` on Linux, `hu_HU` | file1, file10, file2 | **documents only, no Linux here.** No difference to a replay of glibc's own table and method in 137,530 pairs; published outputs match |
+| `hu-akh-1` | Hungarian spelling rules, AkH 12 | file1, file10, file2 | the book's 48 examples of rules 14 d and 15 |
+| `codepoint-1` | plain character order (C locale) | file1, file10, file2 | same as GNU `sort` with `LC_ALL=C` on 12,681 texts |
+
+The main known differences:
+
+- **Windows** treats names that differ only in capitals as equal; here the text itself decides. It cuts numbers longer than 19 digits; here not.
+- **macOS**: Apple's code may split a long letter (`cs`, `sz`) where two names first differ. That could not be tried without a Mac.
+- **Linux** keeps `é` typed as one character apart from `e` with a separate accent; here they sort together.
+- **AkH 12** says nothing about digits and most signs; there it follows `hu-1`.
+- Outside ASCII, Latin letters and common signs (Greek, Cyrillic, emoji) every order is fixed, but need not match the real system.
+
+**A correction.** The first version of this report said Hungarian order counts spaces and hyphens "as Windows and browsers do". For Windows that
+was wrong about the hyphen: Windows counts the space, but looks at a hyphen or apostrophe only when everything else is equal, so `co-op`
+stands next to `coop`. Browsers count both, as `hu-1` does. `hu-1` was not changed; see To confirm.
 
 ## The choices
 
@@ -79,7 +107,7 @@ Measured with `tools/bench.mjs` on this PC (i5-10400F, Node 24.18) while other w
 | Decimal add / multiply | 2.0 / 4.2 million a second | |
 | Unit conversion | 274,000 a second | |
 | Make / read an ID | 167,000 / 297,000 a second | |
-| Sort 1,000 Hungarian names | 6 ms | |
+| Sort 1,000 Hungarian names | 6 ms; macOS order 8, Linux order 12, plain 1 | |
 
 A weak machine, taken as 5 to 10 times slower (an estimate, none was measured): small documents and lists stay unnoticeable. Two things
 would be felt: the fingerprint of a 1 GB file, 1.5 to 2.5 minutes with the own hash, so the host should lend its own; and documents of
@@ -94,35 +122,41 @@ $node = "C:\VRG-rescue\VRG\Full\tools\node\node.exe"
 & $node --test "Hex/ground/matter/test/*.test.mjs"
 & $node Hex/ground/matter/cli.mjs test
 & $node Hex/ground/matter/cli.mjs unit.convert "2.5 kW" W
+& $node Hex/ground/matter/cli.mjs help
+"file10","file2","file1" | & $node Hex/ground/matter/cli.mjs text.sort - hu-windows-1
 & $node Hex/ground/matter/tools/bench.mjs
 ```
 
 Results on 2026-12-22:
 
-- Tests: 34 of 34 pass, in 10 to 15 seconds. Vectors: 689 of 689 right.
+- Tests: 38 of 38 pass, in 10 to 15 seconds. Vectors: 738 of 738 right; the first 689 are unchanged.
 - **Same in a browser:** a sandboxed Electron page (Chrome 152) gives the same as Node on every vector and on 3 random programs of 1,200 rounds.
 - **The paper is enough:** a separate agent wrote the layer again in C#, from `SPEC.md` and `vectors.json` alone, without seeing this code.
+  This was before the orders were added; §3.4 has had no such check yet.
   First run 661 of 673 right, all 673 after it learned four unclear points from the vectors. Those and its other doubtful spots were then
   clarified in the specification and 14 vectors were added. The unchanged C# got 686 of the 689; its three misses are points the text now
   states. The C# version was a trial and is not in the repo.
 - That check also uncovered a fault in the ID reader, now fixed: it took `ı` for 1 and `ſ` for S, which other languages would refuse.
-- Hungarian order: the same as Windows' and browsers' library (ICU) on every differing pair of 60,000 random ones.
+- Hungarian order: the same as the browsers' library (ICU) on every differing pair of 60,000 random ones.
 - IDs: over 45,000 tried mistakes of one wrong character or two swapped ones, all caught.
 - **Not tested:** an Android WebView, an old browser (only the syntax was kept to 2020), a really weak machine.
 
 ## Merge
 
-- Only new files: `Hex/ground/` and this report. Nothing existing was changed, so no conflict is expected.
+- Only `Hex/ground/` and this report changed, on top of `18fde481`, so no conflict is expected.
+- `test/orders.test.mjs` asks Windows through a small PowerShell script (`test/windows.ps1`); on other systems that one test is skipped.
 - `docs/hex/FOUNDATION.md` still says "started" for layer 1. It is not in this session's folders, so HexTower updates it.
 - The command-line tool has no START entry, for the same reason.
 - A change to `units.json` needs `node Hex/ground/matter/tools/build-units.mjs`; a test fails if it was forgotten.
 
 ## To confirm
 
-1. **The ID's look:** 20 characters in five groups of four. Shorter would be easier to type, but clashes would no longer be
-   practically impossible. This and the byte form are the two things that cannot be changed cheaply later.
-2. **Hungarian order counts spaces and hyphens**, as Windows and browsers do. The spelling rules (AkH 12, rule 14 d) ignore them. This
-   suits lists of parts and files; a dictionary would want the other.
+Decided by the Founder on 2026-12-22: the 20-character ID stays, and `hu-1` stays the default order.
+
+1. **The default and the hyphen.** The decision was for "Windows-style" sorting, but `hu-1` differs from Windows in two visible ways: it counts
+   the hyphen at once, and it puts `file10` before `file2`. If lists should look as in Explorer, name `hu-windows-1`
+   where people see them. `hu-1` is right if browser-like, character by character order was meant.
+2. **A look on a Mac and on Linux** would settle the two orders that rest on documents.
 3. **Money is in the unit table** (`HUF`, `EUR`, …) as units that never convert into each other. Exchange rates are data for a higher layer.
 4. **UCUM's licence** allows use in software like this, but calls the permission revocable. Only the codes are used, not its table file.
 5. **Read only in summary:** ISO 4217 and IEC 80000-6 are paid texts; their editions were checked, not their wording. The code `var` rests on

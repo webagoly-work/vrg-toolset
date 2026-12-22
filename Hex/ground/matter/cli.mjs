@@ -21,6 +21,7 @@ Exit code: 0 answered, 1 refused (or the file does not match), 2 the command its
   node cli.mjs number.divide 100 3 0.01 half-away
   node cli.mjs unit.convert "2.5 km" m
   node cli.mjs time.resolve 2026-10-25T02:30 Europe/Budapest later
+  node cli.mjs text.sort @names.txt hu-windows-1
   node cli.mjs id.make
 
 Functions:`;
@@ -32,7 +33,10 @@ const readFile = p => { try { return fs.readFileSync(p === '-' ? 0 : p); } catch
 const input = a => (a === '-' ? text.decode(readFile('-')).replace(/\r?\n$/, '') : a.startsWith('@@') ? a.slice(1) : a.startsWith('@') ? text.decode(readFile(a.slice(1))).replace(/\r?\n$/, '') : a);
 
 const commands = {
-  help() { line(HELP); for (const [name, [args]] of Object.entries(table)) line(`  ${name}${args && ' ' + args.replace(/\S+/g, a => (a.endsWith('?') ? `[${a.slice(0, -1)}]` : `<${a}>`))}`); },
+  help() {
+    line(HELP); for (const [name, [args]] of Object.entries(table)) line(`  ${name}${args && ' ' + args.replace(/\S+/g, a => (a.endsWith('?') ? `[${a.slice(0, -1)}]` : `<${a}>`))}`);
+    line('\nOrders for sorting (the first is used when none is named):\n'); for (const o of text.orders()) line(`  ${o.name.padEnd(14)}${o.like}`);
+  },
   file(path, want) {
     if (!path) throw new Usage('file needs a path');
     if (want) fingerprint.read(want);
