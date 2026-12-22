@@ -19,6 +19,7 @@ export const T = {
   months: ['jan.', 'febr.', 'márc.', 'ápr.', 'máj.', 'jún.', 'júl.', 'aug.', 'szept.', 'okt.', 'nov.', 'dec.'],
   // a layer written by hand: a rebuild does not make it newer, so an empty stretch after this day is not silence
   kept: day => `kézzel vezetett, frissítve: ${day}`, keptLong: day => `Ezt a réteget kézzel vezetik. A forrása ${day} változott utoljára, ezért az azóta történtek hiányoznak belőle.`, keptArea: 'nincs frissítve',
+  grains: n => `${n} szem, szemenként 3 nap`,
   undated: 'Nincs dátum', early: 'Korábbi',
   view: 'Nézet', shown: 'Rétegek', all: 'Mind', axesTitle: 'Tengelyek', across: 'Vízszintes', down: 'Függőleges', swap: 'Felcserélés',
   focus: 'Fókusz', focusKinds: { '': 'Nincs', item: 'Elem', line: 'Fejlesztési vonal', word: 'Szó', day: 'Dátum' }, focusHint: 'A kép e köré rendeződik.',
@@ -26,7 +27,7 @@ export const T = {
   focusGone: 'A fókusz nincs a mostani adatok között.', near: v => `${v} elem kapcsolódik`, go: 'Mehet', clear: 'Törlés',
   links: 'Kapcsolatok', linkModes: { flows: 'Összevonva', chosen: 'Csak a kijelölté', off: 'Nincs' },
   flows: (n, all) => (all > n ? `A ${n} legerősebb kapcsolat látszik, összesen ${all} van.` : `${all} összevont kapcsolat`),
-  key: 'Jelmagyarázat', keys: { real: 'Saját dátum', borrowed: 'Kölcsönvett dátum: egy kapcsolt elemé', open: 'Nyitott', trouble: 'Baj', moving: 'Mozgásban', parked: 'Félretéve', group: 'Csoport, benne a darabszám', signal: 'Jelzések azon, amire figyelmeztetnek', stale: 'Kézzel vezetett réteg az utolsó frissítése után: itt az üres hely nem azt jelenti, hogy nem történt semmi' },
+  key: 'Jelmagyarázat', keys: { real: 'Saját dátum', borrowed: 'Kölcsönvett dátum: egy kapcsolt elemé', open: 'Nyitott', trouble: 'Baj', moving: 'Mozgásban', parked: 'Félretéve', group: 'Csoport, benne a darabszám', signal: 'Jelzések azon, amire figyelmeztetnek', grain: 'Egy szem: 3 nap telt el az adat óta', stale: 'Kézzel vezetett réteg az utolsó frissítése után: itt az üres hely nem azt jelenti, hogy nem történt semmi' },
   controls: 'Beállítások', dividers: 'Elválasztók', dividersLong: 'Elválasztók ki / be', whole: 'Teljes kép', closer: 'Közelebb', further: 'Távolabb', loading: 'Olvasom a Hex Stacket…', close: 'Bezárás',
   built: (day, ago) => `Hex Stack: ${day}, ${ago}.`, old: 'Régi adat: ami azóta történt, itt nem látszik.', again: 'Új változat készült a Hex Stackből, betöltöttem.', noBuilt: 'Nem derül ki, mikor készült az adat.',
   ago: v => (v < 1 ? 'mai' : `${v} napos`),

@@ -84,6 +84,7 @@ shell. None was added, because none has been asked for.
 | `data/shell/layout.json` | `hex-layout` v1 |
 | `data/features/<feature>/<document>.json` | `hex-document` v1 around the feature's data and its `dataVersion` |
 | `data/connectors/<id>/` | a connector's own files |
+| `stack/` | the Hex Stack (`Hex/stack/`, or `HEX_STACK_HOME`); HEX only reads it, through the `hex-stack` connector |
 | `chromium/` | the engine's own files; may be deleted |
 
 - **Safe write:** temp file, flush to disk, the last good file copied to `.bak`, rename. A broken file is read from its `.bak` and is

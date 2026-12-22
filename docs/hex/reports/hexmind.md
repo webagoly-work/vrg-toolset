@@ -54,7 +54,7 @@ Off until switched on. It looks where the Hex Stack is built: `HEX_STACK_HOME`, 
 `out\stack.json`. The person can choose another folder and go back to the usual one; only that choice is remembered. A repo's `Stack/out` is no
 longer looked for. Network and relative paths are refused. It never writes to the Stack or rebuilds it. The page gets id, title, layer, kind, state, dates, pillars and links; the description
 only for the one item opened. Titles do contain the Founder's words, so the page has them in memory while open, and nothing is written from
-them. The build date is always shown; from 3 days it turns into a warning.
+them. The build date is always shown; from 3 days it turns into a warning, and every 3 days add a grain.
 
 ## Tags (`features/mindspace/tags.json`, `hex-mindspace-tags` v1)
 
@@ -119,7 +119,7 @@ $node = "C:\VRG-rescue\VRG\Full\tools\node\node.exe"
 & $node Hex/desktop/tools/start.mjs
 ```
 
-Results: 65 of 65 unit tests, self-test PASS. The third line makes ten pictures from invented data. With `--stack "$env:APPDATA\HexFields\stack"` they show
+Results: 68 of 68 unit tests, self-test PASS. The third line makes ten pictures from invented data. With `--stack "$env:APPDATA\HexFields\stack"` they show
 private content: use a folder outside the repo. The last line opens the real window: settings (Ctrl+,), switch on "Hex Stack", open MindSpace;
 the picture comes without asking for a folder.
 
@@ -129,17 +129,21 @@ the picture comes without asking for a folder.
   adds a connector or a phase. Keep both sides.
 - The styles use only `--hx-*` roles that exist today. If HexCores renames one, the "look" unit test names the file. `draw.mjs` reads roles
   too, and the test does not look there: search it for `--hx-`.
-- Not this session's files: `ARCHITECTURE.md` needs `hex-stack` in its connector list, `FEATURES.md` the state of MindSpace.
 
 ## Hex/stack
 
 Nothing has to change there. One thing to know: `kept` for L and T is the source file's time on the disk. Copying those notes without keeping
 file times would make them look freshly updated, and the hatching would vanish. The newest date inside the file would be safer.
 
-## To confirm
+In the merged look of HexSuit the ticks of the layers could not be seen, because this page's own padding left them no room. Fixed, with a check in
+the self-test.
+
+## Confirmed by the Founder, 2026-12-22
 
 1. Time across and the way of the work down, as the default.
 2. A borrowed date for open work is its **last** trace, for a decision its **first**. The rules are one short table in `connectors/hex-stack/read.mjs`.
-3. "Old" starts at 3 days.
-4. ~~The words "kézzel vezetett, frissítve: …" and "nincs frissítve" for the hand-kept layers.~~ Confirmed by the Founder, 2026-12-22.
-5. The names of the rows and states in `text.mjs` (for example "Mozgásban", "Félretéve", "Nincs állapota").
+3. "Old" starts at 3 days, **with a correction: every further 3 days are another grain of time**, so that time can be seen. Built as a small heap
+   of points, one per full 3 days: beside the build date, and beside the date of each hand-kept layer. The legend explains it. At most 120
+   points (about a year) are drawn; the days stand there in words too. `GRAIN` in `model.mjs`.
+4. The words "kézzel vezetett, frissítve: …" and "nincs frissítve" for the hand-kept layers.
+5. The names of the rows and states in `text.mjs`.
