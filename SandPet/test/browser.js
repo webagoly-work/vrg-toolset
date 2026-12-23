@@ -152,6 +152,8 @@ await shot(p, 'nocube');
   });
   await q.click('#forms button[data-f=bat]');
   await q.waitForTimeout(9000);
+  // how many are in flight at one moment depends on how fast this browser draws: give it time to gather
+  await until(() => q.evaluate(() => __cube.field.bound > 2600 && __cube.field.st.reduce((n, x) => n + (x === 1 ? 1 : 0), 0) < __cube.field.bound * 0.12), 12000);
   const r = await q.evaluate(() => ({
     falling: __cube.field.st.reduce((n, x) => n + (x === 1 ? 1 : 0), 0),
     bound: __cube.field.bound,

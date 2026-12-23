@@ -40,6 +40,7 @@ Sources: the parts catalogue `docs/research/2026-12-22_sand-pet-parts.md`, the l
 | Its heart drives the change of form (four beats, each stronger, then the snap); ideoform limbs take the use that fits the action | built, first version | `SandPet/src/modules/morph.js`, `limbs.js` `useFor` |
 | Sources reformatted (Prettier, width 150) | done 2026-12-23 | |
 | Page parts restructured into testable modules: `creature` (the whole entity, run headless), `bed`, `view`, `settings`, `say` | done 2026-12-23 | Parts hold only WebGL, DOM, input and storage; 22 new node tests |
+| `creature` split: `day` (its plan and what overrides it), `move`, `manners` | done 2026-12-23 | 16 more node tests |
 | A true fluid: in the fluid state the grains weigh how crowded they are and press or draw on each other (double density relaxation), with a switch | built, first version | `SandPet/src/modules/grains.js` `fluid` |
 | The creature's shell: patches on some bones, more with growth from step 8; a set share of grains left free | built, first version | `SandPet/src/modules/plates.js` |
 | Arms with a will of their own in the blob forms (octopus-like) | built, first version | `SandPet/src/modules/arms.js` |

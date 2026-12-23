@@ -26,6 +26,9 @@ export const MODULES = [
   'mind', 'spider',
   'needs',
   'life',
+  'day',
+  'move',
+  'manners',
   'creature',
   'say',
 ];

@@ -8,19 +8,22 @@
 // S is the page's settings object (cube, life, rest, light, manners, limbs, limbMode, limbAuto, loose, shell.cover).
 // After a step: C.E (its state), C.WS (its skeleton in the world), C.FLD (its grains), C.eD / C.eP (ready to draw), C.EN (its glow
 // and tint), C.mote (where it is), and three flags the page acts on and clears: C.dirty, C.save, C.skipReset.
+import { makeDay, stepDay } from './day.js';
+import { stepMove, stepRoll } from './move.js';
+import { stepManners } from './manners.js';
 import { ARMED, newArms, stepArms } from './arms.js';
 import { newChains, swayLimbs } from './chain.js';
 import { BOUND, makeField, stepField } from './field.js';
-import { FEEL, FORMS, INCORP, SPEED, ghostly, isIncorp } from './forms.js';
+import { FEEL, ghostly, isIncorp } from './forms.js';
 import { FORM_AT, USE_AT, growthOf, levelOf, newSwarms, stepSwarms } from './growth.js';
 import { STEP_DAYS, fadeOf, note } from './life.js';
-import { LA, LC, LF, LIMB, limbBase, stepLimbs, useFor } from './limbs.js';
-import { forget, newMind, startle, stepMind, think } from './mind.js';
+import { LC, LIMB, limbBase, stepLimbs, useFor } from './limbs.js';
+import { newMind, startle, stepMind } from './mind.js';
 import { newMorph, startMorph, stepMorph } from './morph.js';
 import { care, driftNeeds, growthRate, moodOf } from './needs.js';
 import { newPlates, shellOf, stepPlates } from './plates.js';
 import { JOINTS, TRAIL, bendAlong, buildSkeleton, hasAnatomy, newSkeleton, newSpine, setLimbs, stepSpine, toWorld } from './skeleton.js';
-import { newSpider, stepSpider } from './spider.js';
+import { newSpider } from './spider.js';
 import { sm } from './util.js';
 export function newCreature(o) {
   const S = o.S, // the page's settings: read, and a few are set (limbs, limbMode, rest)
@@ -170,79 +173,7 @@ export function newCreature(o) {
     limbT = 0;
     E.burst = 40;
   }
-  // its day: a list of steps, each a form fit for the next move (swim, kick up, fly, crawl, hang, rest)
-  function makePlan(kind) {
-    const p = makePlan0(kind).filter((x) => GW.lv >= FORM_AT[x.f]),
-      inc = INCORP.filter((x) => GW.lv >= FORM_AT[x]),
-      w = () => {
-        const x = rr(-0.55, 0.55),
-          z = rr(-0.55, 0.55),
-          lo = S.cube ? floorY(x, z) + 0.35 : -0.4;
-        return [x, rr(lo, Math.max(lo, 0.55)), z];
-      };
-    // a creature's day ends with a spell as one of its blob forms; before it can hold a creature, the blob forms are its whole day
-    if (p.length) {
-      if (inc.length && kind !== 'full') {
-        const f = inc[Math.floor(rnd() * inc.length)];
-        p.push({ f, g: w, sp: SPEED[f], dw: 3 });
-      }
-      return p;
-    }
-    if (inc.length) return ['ideoform', ...inc].map((f) => ({ f, g: w, sp: SPEED[f], dw: f === 'ideoform' ? 1.5 : 3.5 }));
-    return [{ f: 'ideoform', g: w, sp: 0.2, dw: 1.5 }];
-  }
-  function makePlan0(kind) {
-    const P = (f, g, sp, dw, o) => Object.assign({ f, g, sp, dw: dw || 0 }, o || {}),
-      corner = () => [rnd() < 0.5 ? -0.55 : 0.55, 0.6, rnd() < 0.5 ? -0.55 : 0.55],
-      ceil = () => [rr(-0.4, 0.4), 0.8, rr(-0.4, 0.4)];
-    const sw = () => [rr(-0.6, 0.6), rr(-0.8, Math.max(-0.7, E.surf - 0.28)), rr(-0.6, 0.6)],
-      wk = () => {
-        const x = rr(-0.6, 0.6),
-          z = rr(-0.6, 0.6);
-        return [x, bedY(x, z) + 0.16, z];
-      };
-    if (kind === 'aqua')
-      return [
-        P('fish', sw, 0.38),
-        P('fish', sw, 0.38),
-        P('medusa', () => [E.x, E.surf - 0.1, E.z], 0.3),
-        P('bat', corner, 0.62),
-        P('spider', ceil, 0.22, 0.6, { inv: 1, walk: 1 }),
-        P('spider', () => [E.x, E.surf + 0.24, E.z], 0.13, 1.4, { hang: 1 }),
-        P('platelet', () => [E.x, E.surf + 0.03, E.z], 0.25, 4.5, { float: 1 }),
-      ];
-    if (kind === 'full')
-      return [P('fish', sw, 0.38), P('fish', sw, 0.38), P('medusa', () => [E.x, 0.6, E.z], 0.3), P('platelet', () => [E.x, 0.8, E.z], 0.2, 3.5)];
-    if (kind === 'terra')
-      return [
-        P('spider', wk, 0.22, 0, { walk: 1, ground: 1 }),
-        P('spider', wk, 0.22, 0.4, { walk: 1, ground: 1 }),
-        P('bat', corner, 0.62),
-        P('spider', ceil, 0.22, 0.6, { inv: 1, walk: 1 }),
-        P('spider', () => [E.x, bedY(E.x, E.z) + 0.3, E.z], 0.13, 1.4, { hang: 1 }),
-        P('ideoform', () => [E.x, bedY(E.x, E.z) + 0.42, E.z], 0.2, 3.5),
-      ];
-    const fr = () => [rr(-0.7, 0.7), rr(-0.5, 0.6), rr(-0.7, 0.7)];
-    return [
-      P('ideoform', () => [0, 0, 0], 0.2, 3),
-      P('fish', fr, 0.38),
-      P('fish', fr, 0.38),
-      P('medusa', () => [E.x, 0.6, E.z], 0.3),
-      P('bat', fr, 0.62),
-      P('aurora', fr, 0.6),
-      P('aurora', fr, 0.6),
-    ];
-  }
-  function nextStep(g) {
-    E.step = (E.step + 1) % E.plan.length;
-    const s = E.plan[E.step];
-    E.st = s;
-    E.goal = g || s.g();
-    E.dwell = s.dw;
-    E.age = 0;
-    E.light = !isIncorp(s.f) && s.f !== 'ideoform' && !s.hang && !s.inv && rnd() < 0.18;
-    setForm(s.f);
-  }
+  const makePlan = (kind) => makeDay(kind, E, W);
   // before it goes anywhere it thinks about it: it notices, looks that way, weighs it, gathers itself (mind.js). mk gives where it means to go;
   // the answer is that place once the thought is done, and nothing until then.
   const camDir = () => {
@@ -252,19 +183,6 @@ export function newCreature(o) {
       dz = c[2] - E.z;
     return [Math.atan2(dz, dx), Math.atan2(dy, Math.hypot(dx, dz) + 0.05)];
   };
-  function ponder(mk) {
-    E.pondered = true;
-    if (!E.pend) {
-      const g = (E.pend = mk());
-      think(MD, Math.atan2(g[2] - E.z, g[0] - E.x), Math.atan2(g[1] - E.y, Math.hypot(g[0] - E.x, g[2] - E.z) + 0.05), E.mood, false);
-    }
-    if (MD.ready || MD.ph !== 1) {
-      const g = E.pend;
-      E.pend = null;
-      return g;
-    }
-    return null;
-  }
   function knownUses() {
     if (E.form === 'ideoform') return LIMB.map((_, i) => i).filter((i) => i !== S.limbMode && GW.lv >= USE_AT[i]);
     const U = { fish: 5, medusa: 3, bat: 7, spider: 4, platelet: 8, aurora: 9, amoeba: 3, storm: 3, orb: 0, veil: 0 },
@@ -308,6 +226,30 @@ export function newCreature(o) {
   function attend() {
     doCare('stroke', now);
   }
+  // what day.js, move.js and manners.js are given of it
+  const W = {
+    S,
+    MD,
+    JS,
+    AR,
+    GW,
+    rnd,
+    setForm,
+    bedY,
+    floorY,
+    get cam() {
+      return cam;
+    },
+    get lqMean() {
+      return lqMean;
+    },
+    get medC() {
+      return medC;
+    },
+    get RM() {
+      return RM;
+    },
+  };
   function step(dt, env) {
     const t = env.t,
       energy = env.energy || 0,
@@ -434,157 +376,9 @@ export function newCreature(o) {
       C.save = true;
     }
     if (E.alive) {
-      const kind = !S.cube ? 'free' : lqMean > 0.5 ? (E.surf > 0.8 ? 'full' : 'aqua') : 'terra';
-      let s = E.st;
-      if (f > 0.43) {
-        E.st = s = { sp: 0.3 };
-        E.inv = E.hang = 0;
-        setForm('aurora');
-        E.kind = '';
-        if (E.age > 5 || Math.hypot(E.goal[0] - E.x, E.goal[1] - E.y, E.goal[2] - E.z) < 0.1) {
-          E.goal = [rr(-0.6, 0.6), rr(S.cube ? bedY(0, 0) + 0.3 : -0.4, 0.7), rr(-0.6, 0.6)];
-          E.age = 0;
-        }
-      } else if (f > 0.2 || !S.life) {
-        E.kind = '';
-        const odd = f > 0.2;
-        if (odd) {
-          E.oddT -= dt;
-          if (E.oddT <= 0) {
-            {
-              let ok = INCORP.filter((x) => GW.lv >= FORM_AT[x] && x !== E.form);
-              if (!ok.length) ok = ['ideoform'];
-              setForm(ok[Math.floor(rnd() * ok.length)]);
-            }
-            E.oddT = rr(3, 6);
-          }
-        }
-        const fm = E.form,
-          gr = fm === 'spider' && kind === 'terra',
-          cl = fm === 'spider' && !gr,
-          fl = fm === 'platelet' && kind === 'aqua';
-        E.st = s = { sp: SPEED[fm], inv: cl && S.cube ? 1 : 0, walk: fm === 'spider' ? 1 : 0, ground: gr, float: fl };
-        if (E.age > 7 || Math.hypot(E.goal[0] - E.x, E.goal[1] - E.y, E.goal[2] - E.z) < 0.08) {
-          const g = ponder(() => {
-            const x = rr(-0.6, 0.6),
-              z = rr(-0.6, 0.6),
-              lo = S.cube ? (fm === 'fish' && kind !== 'terra' ? -0.8 : bedY(x, z) + 0.25) : -0.5,
-              hi = fm === 'fish' && kind === 'aqua' ? E.surf - 0.25 : 0.65;
-            return [x, cl && S.cube ? 0.8 : rr(lo, Math.max(lo, hi)), z];
-          });
-          if (g) {
-            E.goal = g;
-            E.age = 0;
-          }
-        }
-      } else if (E.play > 0) {
-        E.kind = '';
-        E.inv = E.hang = 0;
-        E.playT -= dt;
-        if (E.playT <= 0) {
-          const ok = FORMS.filter((x) => GW.lv >= FORM_AT[x] && x !== E.form && x !== 'aurora');
-          if (ok.length) setForm(ok[Math.floor(rnd() * ok.length)]);
-          E.playT = 1.5;
-          E.light = false;
-        }
-        if (E.play > 0 && !(E.rollT > 0) && E.since > 0.9 && rnd() < dt * 0.5) {
-          E.rollT = 1.25;
-          E.rollDir = rnd() < 0.5 ? -1 : 1;
-        }
-        // play: a tumble round the middle, a new form every second and a half
-        const an = t * 1.7,
-          lo = S.cube ? (kind === 'terra' ? bedY(0, 0) + 0.45 : -0.2) : 0;
-        E.st = s = { sp: 0.55 };
-        E.goal = [Math.cos(an) * 0.45, Math.min(0.6, lo + 0.2 * Math.sin(t * 2.3)), Math.sin(an) * 0.45];
-      } else if (E.mood === 'tired' || S.rest) {
-        E.kind = '';
-        E.inv = E.hang = 0;
-        const fl = kind === 'aqua' && GW.lv >= FORM_AT.platelet;
-        setForm(fl ? 'platelet' : 'ideoform');
-        // rest: it floats on the surface where there is one, or settles low, and does nothing until rested
-        E.st = s = { sp: 0.12, float: fl };
-        E.goal = [E.goal[0], fl ? E.surf + 0.03 : S.cube ? (kind === 'terra' ? bedY(E.x, E.z) + 0.22 : floorY(E.x, E.z) + 0.25) : -0.6, E.goal[2]];
-      } else if (E.mood === 'lonely') {
-        E.kind = '';
-        E.inv = E.hang = 0;
-        if (GW.lv < FORM_AT[E.form]) setForm('ideoform');
-        // lonely: it comes to the side of its home nearest the viewer and waits there
-        const c = cam,
-          cl = Math.hypot(c[0], c[2]) || 1,
-          lo = S.cube ? (kind === 'terra' ? bedY(0, 0) + 0.4 : -0.3) : -0.1;
-        E.st = s = { sp: 0.25 };
-        E.goal = [(c[0] / cl) * 0.62, Math.min(0.55, lo + 0.2 + 0.06 * Math.sin(t * 0.8)), (c[2] / cl) * 0.62];
-      } else {
-        if (kind !== E.kind) {
-          E.kind = kind;
-          E.plan = makePlan(kind);
-          E.step = -1;
-          nextStep();
-          s = E.st;
-        }
-        if (s.float) E.goal[1] = E.surf + 0.03;
-        if (s.ground) E.goal[1] = bedY(E.x, E.z) + 0.16;
-        if (Math.hypot(E.goal[0] - E.x, E.goal[1] - E.y, E.goal[2] - E.z) < 0.07) {
-          E.dwell -= dt * (E.mood === 'bored' ? 3 : 1);
-          if (E.dwell <= 0 && E.age > (E.mood === 'bored' ? 0.9 : 2.4)) {
-            const g = ponder(() => E.plan[(E.step + 1) % E.plan.length].g());
-            if (g) nextStep(g);
-          }
-        } else if (E.age > 14) nextStep();
-        s = E.st;
-      }
-      if (!E.pondered && E.pend) {
-        E.pend = null;
-        if (!MD.drop) forget(MD);
-      }
-      E.inv = s.inv ? 1 : 0;
-      E.hang += ((s.hang ? 1 : 0) - E.hang) * Math.min(1, dt * 3);
-      E.strand = Math.max(0.03, (0.96 - E.y) / 1.5 - 0.06);
-      let dx = E.goal[0] - E.x,
-        dy = E.goal[1] - E.y,
-        dz = E.goal[2] - E.z;
-      const d = Math.hypot(dx, dy, dz) || 1,
-        m = E.since;
-      let sp = s.sp * Math.min(1, d * 6) * (m < 0.3 ? 2.4 : m < 1.3 ? 0.35 : 1);
-      if (E.form === 'medusa') sp *= 0.3 + 2.3 * medC;
-      if (E.mood === 'bored') sp *= 1.5;
-      if (RM) sp *= 0.6;
-      if (MD.hold || JS.freeze) sp *= 0.06;
-      sp *= 1 + 0.8 * MD.kick;
-      if (E.arms) {
-        const cy = Math.cos(E.yaw),
-          sy = Math.sin(E.yaw),
-          g = 0.16 * (MD.hold ? 0 : 1);
-        dx = (dx / d) * sp + (AR.lead[0] * cy - AR.lead[2] * sy) * g;
-        dy = (dy / d) * sp + AR.lead[1] * g;
-        dz = (dz / d) * sp + (AR.lead[0] * sy + AR.lead[2] * cy) * g;
-        sp = 1;
-      } else {
-        dx /= d;
-        dy /= d;
-        dz /= d;
-      }
-      const a = Math.min(1, dt * 3);
-      E.vx += (dx * sp - E.vx) * a;
-      E.vy += (dy * sp - E.vy) * a;
-      E.vz += (dz * sp - E.vz) * a;
-      E.x += E.vx * dt;
-      E.y += E.vy * dt;
-      E.z += E.vz * dt;
-      const v = Math.hypot(E.vx, E.vz);
-      E.walk += ((s.walk ? Math.min(1, v * 8) : 0) - E.walk) * Math.min(1, dt * 4);
-      if (v > 0.03) {
-        let dy2 = Math.atan2(E.vz, E.vx) - E.yaw;
-        dy2 = Math.atan2(Math.sin(dy2), Math.cos(dy2));
-        E.yaw += dy2 * Math.min(1, dt * 4);
-      }
-      const pt = E.form === 'fish' || E.form === 'aurora' || E.form === 'bat' ? Math.max(-0.7, Math.min(0.7, Math.atan2(E.vy, v + 0.05) * 0.7)) : 0;
-      E.pitch += (pt - E.pitch) * Math.min(1, dt * 3);
-      if (S.cube) {
-        E.x = Math.max(-0.8, Math.min(0.8, E.x));
-        E.z = Math.max(-0.8, Math.min(0.8, E.z));
-        E.y = Math.max(-0.9, Math.min(0.86, E.y));
-      }
+      // what it means to do (day.js), then how it gets there (move.js)
+      stepDay(E, dt, t, W);
+      stepMove(E, dt, W);
     }
     const fallT = E.alive ? sm(0.75, 1, f) : 1;
     E.fall += Math.max(-dt * 0.45, Math.min(dt * 0.45, fallT - E.fall));
@@ -602,100 +396,12 @@ export function newCreature(o) {
     }
     const FL = ghostly(FEEL[E.form], E.ghost);
     // it banks into a turn, and now and then (at play, or simply glad) rolls right round its own length
-    {
-      const turn = dt > 0 ? Math.atan2(Math.sin(E.yaw - (E.yaw0 || 0)), Math.cos(E.yaw - (E.yaw0 || 0))) / dt : 0;
-      E.yaw0 = E.yaw;
-      const can = E.alive && !E.inv && E.hang < 0.3 && !(E.st && (E.st.ground || E.st.float)) && E.form !== 'spider';
-      E.bank = (E.bank || 0) + ((can ? Math.max(-0.6, Math.min(0.6, turn * 0.35)) : 0) - (E.bank || 0)) * Math.min(1, dt * 3);
-      E.nRoll = (E.nRoll == null ? 12 : E.nRoll) - dt * (E.mood === 'joyful' ? 2.5 : E.mood === 'content' ? 1 : 0);
-      if (can && E.nRoll <= 0 && !(E.rollT > 0) && sp3 > 0.15 && !MD.hold) {
-        E.nRoll = rr(14, 34);
-        E.rollT = 1.25;
-        E.rollDir = rnd() < 0.5 ? -1 : 1;
-      }
-      if (E.rollT > 0) {
-        E.rollT -= dt;
-        const q = 1 - Math.max(0, E.rollT) / 1.25;
-        E.roll = E.rollDir * 6.28319 * (q * q * (3 - 2 * q));
-      } else E.roll = 0;
-    }
+    stepRoll(E, dt, W);
     let gy = MD.yawTo - E.yaw;
     gy = Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(gy), Math.cos(gy))));
     // the manners of a jumping spider (spider.js): it looks in jerks, cocks its head, bobs, waves, watches a hand and pounces at it.
     // Only a body with a front to it has them: not the blob forms, not a fading one.
-    {
-      const on = S.manners && E.alive && !isIncorp(E.form) && !(S.light || (S.life && E.light)) && E.fade < 0.3 && !RM,
-        cd = camDir();
-      let hand = null;
-      if (on && env.hand) {
-        // the hand, as the creature sees it: a point on the glass between it and the viewer. env.hand is where it is on the screen
-        // from the creature: [right, up], 1 = about a third of the screen
-        const hx = env.hand[0],
-          hy = env.hand[1],
-          c = Math.cos(cd[0]),
-          s = Math.sin(cd[0]),
-          wx = c + s * hx,
-          wz = s - c * hx,
-          d = Math.hypot(hx, hy) / 2.2;
-        let y = Math.atan2(wz, wx) - E.yaw;
-        y = Math.atan2(Math.sin(y), Math.cos(y));
-        hand = {
-          y,
-          p: Math.atan2(hy + Math.sin(cd[1]), Math.hypot(wx, wz)),
-          d,
-          v: E.handD == null ? 0 : (E.handD - d) / Math.max(dt, 1e-3),
-          wx,
-          wz,
-          wy: hy,
-        };
-        E.handD = d;
-      } else E.handD = null;
-      const f = [0, 1];
-      if (on) {
-        // its front pair: the two limbs that reach farthest forward
-        let a = -9,
-          b = -9;
-        for (let j = 0; j < L; j++) {
-          const x = LA[j * 3] + 0.5 * LC[j][0] * LF[j * 9];
-          if (x > a) ((b = a), (f[1] = f[0]), (a = x), (f[0] = j));
-          else if (x > b) ((b = x), (f[1] = j));
-        }
-      }
-      stepSpider(JS, dt, t, {
-        on,
-        form: E.form,
-        busy: E.since < 1.6 || E.play > 0 || E.mood === 'tired' || S.rest || MD.ph === 1 || E.rollT > 0,
-        mood: E.mood,
-        L,
-        front: f,
-        wantY: MD.gaze * gy * 0.85,
-        wantP: MD.gaze * MD.pitTo * 0.35,
-        you: MD.gaze > 0.5 && MD.gl.you,
-        greet: E.greet > 0,
-        hand,
-      });
-      E.greet = Math.max(0, (E.greet || 0) - dt);
-      MD.lift = JS.lift;
-      // toward the hand if there is one, else the way it faces
-      const hx = hand ? hand.wx : Math.cos(E.yaw),
-        hz = hand ? hand.wz : Math.sin(E.yaw),
-        hl = Math.hypot(hx, hz) || 1;
-      if (JS.hop) {
-        // it goes at the hand: a hop, a dart, a swoop, a drift, each form its own push (spider.js MANNERS)
-        E.vx += (hx / hl) * JS.hop[0];
-        E.vz += (hz / hl) * JS.hop[0];
-        E.vy += JS.hop[1] + (hand ? 0.5 * hand.wy : 0);
-        E.burst += 10;
-      }
-      if (JS.back) {
-        E.vx -= (hx / hl) * JS.back[0];
-        E.vz -= (hz / hl) * JS.back[0];
-        E.vy += JS.back[1];
-        MD.spark = 1;
-      }
-      if (JS.shiver > 0) for (let j = 0; j < L; j++) MD.tw[j] = Math.max(MD.tw[j], 0.5 * JS.shiver * (0.5 + 0.5 * Math.sin(t * 40 + j * 2)));
-      if (JS.glow > 0) MD.spark = Math.max(MD.spark, 0.7 * JS.glow);
-    }
+    stepManners(E, dt, t, { S, MD, JS, RM, L, gy, hand: env.hand, camDir: camDir() });
     const smoothY = MD.gaze * gy * 0.85,
       smoothP = MD.gaze * MD.pitTo * 0.35,
       jerk = S.manners && E.alive && !isIncorp(E.form) && !RM;
