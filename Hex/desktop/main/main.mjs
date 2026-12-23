@@ -51,6 +51,7 @@ async function start() {
     setOn: (id, on) => storage.setSetting('connectors', { ...storage.settings().connectors, [id]: on }),
     host: id => ({
       home: path.join(HOME, 'data', 'connectors', id),              // files of its own, outside the repo
+      links: path.join(HOME, 'links'),                              // notes other programs leave for HEX; only read, never written
       emit: data => tellPage(id, data),
       pickFolder: async () => { const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'] }); return r.canceled ? null : r.filePaths[0]; },
     }),

@@ -6,7 +6,7 @@
   "about": "A gép összes Claude Code munkamenete: mi fut, mi vár rád, mi készült el. Innen válaszolhatsz, és újat is indíthatsz.",
   "mark": "M",
   "order": 10,
-  "commands": [{ "id": "new", "title": "Új munkamenet indítása" }, { "id": "next-waiting", "title": "Ugrás a következő kérdésre" }],
+  "commands": [{ "id": "new", "title": "Új munkamenet indítása" }, { "id": "next-waiting", "title": "Ugrás a következő kérdésre" }, { "id": "options", "title": "Munkamenetek beállításai" }],
   "documents": { "seen": 1, "view": 1 },
   "connectors": ["claude-code"],
   "phone": true

@@ -29,7 +29,10 @@ export function sessionPhases({ ok, js, wc, win, key, type, click, shot, choose,
     const o = await js(`(() => { const r = document.querySelector('iframe[data-feature="sessions"]').getBoundingClientRect(); return [r.x, r.y]; })()`);
     const p = await within(`(() => { const n = document.querySelector(${JSON.stringify(s)}); n.scrollIntoView({ block: 'nearest' }); const r = n.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })()`);
     const at = { x: Math.round(o[0] + p[0]), y: Math.round(o[1] + p[1]) };
-    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await cdp('Input.dispatchMouseEvent', { type, ...at, ...(type === 'mouseMoved' ? {} : { button: 'left', clickCount: 1 }) });
+    await within(`window.mouseSeen = false; addEventListener('pointermove', () => { window.mouseSeen = true; }, { once: true, capture: true });`);
+    let n = 0;                                                       // a new frame gets the mouse only a moment after it is drawn; a click before that goes nowhere
+    await until('the mouse to reach the page', async () => { await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: at.x + (n++ % 2), y: at.y }); return within('window.mouseSeen'); });
+    for (const type of ['mousePressed', 'mouseReleased']) await cdp('Input.dispatchMouseEvent', { type, ...at, button: 'left', clickCount: 1 });
     await wait(80);
   };
   const work = path.join(storage.home, 'munka mappa');

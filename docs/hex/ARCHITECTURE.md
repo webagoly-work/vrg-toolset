@@ -84,13 +84,15 @@ shell. None was added, because none has been asked for.
 | `data/shell/layout.json` | `hex-layout` v1 |
 | `data/features/<feature>/<document>.json` | `hex-document` v1 around the feature's data and its `dataVersion` |
 | `data/connectors/<id>/` | a connector's own files |
+| `links/sessions/` | two-id notes other programs leave, "this session was started by that one" (`SESSION-LINKS.md`); HEX only reads them |
 | `stack/` | the Hex Stack (`Hex/stack/`, or `HEX_STACK_HOME`); HEX only reads it, through the `hex-stack` connector |
 | `chromium/` | the engine's own files; may be deleted |
 
 - **Safe write:** temp file, flush to disk, the last good file copied to `.bak`, rename. A broken file is read from its `.bak` and is
   itself kept as `.broken-<time>`.
 - **Never overwritten:** a file of another format or of a newer HEX. The change then lives only until HEX closes, and HEX says so.
-- **Older data:** the feature gets it with its version, converts it and writes it back.
+- **Older data:** the feature gets it with its version, converts it and writes it back. HEX's own formats name the step in `older` (`main/files.mjs`);
+  the file is written in the new version at the next save, and the old one is its `.bak` then.
 
 **Backup** (the Founder, 2026-12-22): `data/` is a folder of START → BACKUP, named `HexFields`, with the off-site copy too. `stack/` can be
 rebuilt and `chromium/` thrown away, so they are left out. An older version is restored there, with HEX closed.
@@ -102,8 +104,8 @@ something else; decide that when such a feature is on the list.
 
 `core/connectors.mjs` is the registry, `connectors/index.mjs` the list. There are two: `claude-code` (reports/hexsessions.md) and `hex-stack` (reports/hexmind.md). A connector has an id, a name, and named actions
 that each check their arguments. It is **off until switched on in the settings**, and a feature reaches it only if its manifest names it.
-`start(host)` gets a folder of its own under `data/connectors/<id>`, `emit(data)` for news to the features that name it, and a folder
-picker. `holds()` says in one sentence what stopping would cut off: HEX then asks before it closes, and refuses to switch it off.
+`start(host)` gets a folder of its own under `data/connectors/<id>`, `emit(data)` for news to the features that name it, a folder
+picker, and `links`, the folder of notes from other programs (read only). `holds()` says in one sentence what stopping would cut off: HEX then asks before it closes, and refuses to switch it off.
 Each connector needs its own network session, since the pages' session is closed. Tokens must go through Electron's `safeStorage`,
 never into a document; that part is not built, because no connector needs it yet.
 
