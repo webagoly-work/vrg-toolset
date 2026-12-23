@@ -16,6 +16,7 @@ sand. A sideline; the plan is `docs/sand-pet/OUTLINE.md`, the research `docs/res
 | `test/run.js` | module tests |
 | `test/page.test.js` | the bed, the camera, the settings record, the status line |
 | `test/day.test.js` | the day's plan, movement and manners, each alone |
+| `test/keep.test.js` | its keeping, growing, attention and body, each alone |
 | `test/creature.test.js` | the creature run with no page: a whole life, sped up |
 | `test/browser.js` | opens the built page in headless Chromium (needs Playwright; skipped without it) |
 
@@ -30,7 +31,7 @@ fixed place; they gather, hover and orbit round the bones, are shed by movement,
 an action: it notices, looks, a flash crosses its inside, it gathers; and the idle gestures: glances, twitches, pauses,
 dropped thoughts, reveries in which a limb does what it did in another form), `growth` (25 steps,
 four tiers, inner swarms), `needs` (attention, rest, curiosity; care; mood), `life` (the saved record, the fade clock,
-time away), `day` (what it means to do next: its day for the home it is in, and what overrides it), `move` (how it gets there: steering, facing, the bank and the roll), `manners` (its own use of `spider`: the hand as it sees it, the push of a pounce), `creature` (the entity whole, with no page; it holds the state and calls the others: `newCreature({ S, life })` and `C.step(dt, env)`; the page gives it the world each frame
+time away), `day` (what it means to do next: its day for the home it is in, and what overrides it), `move` (how it gets there: steering, facing, the bank and the roll), `manners` (its own use of `spider`: the hand as it sees it, the push of a pounce), `tend` (its keeping: care, needs and mood, fading, sleep and waking), `develop` (what growing does: grains, limbs, the forms and limb uses it knows; its limbs choosing their use), `aware` (its mind and its arms), `body` (its skeleton in the world, its spine, its grains and shell, and the numbers the page draws from), `creature` (the entity whole, with no page; it holds the state and the order of a frame and calls the others: `newCreature({ S, life })` and `C.step(dt, env)`; the page gives it the world each frame
 (time, the bed's height, how fluid, the camera, the hand) and draws what comes out, and a test does the same), `bed` (the light engine: one height per cell), `view` (the camera's
 arithmetic), `settings` (what is chosen, as the record `vrg-sandpet-settings` v1), `say` (the status line in words).
 
@@ -45,6 +46,7 @@ node SandPet/build.js --check    # exit 1 when sand-pet.html is stale
 node SandPet/test/run.js            # module tests
 node SandPet/test/page.test.js      # bed, camera, settings, status line
 node SandPet/test/day.test.js       # its day, movement, manners
+node SandPet/test/keep.test.js      # tend, develop, aware, body
 node SandPet/test/creature.test.js  # the creature with no page
 node SandPet/test/browser.js     # the page in a browser
 ```
