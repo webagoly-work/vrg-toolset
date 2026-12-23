@@ -1,7 +1,7 @@
 // node SandPet/test/run.js : the modules' own tests, plain node, no dependencies. Exit 1 on a failure.
 import assert from 'node:assert/strict';
 import {sm,clamp} from '../src/modules/util.js';
-import {FORMS,NAMES,SPEED} from '../src/modules/forms.js';
+import {FORMS,NAMES,SPEED,INCORP,isIncorp,FEEL,DOING,ghostly} from '../src/modules/forms.js';
 import {LIMB,NP,LC,LF,LA,tP,limbTarget,stepLimbs,limbPt,USES} from '../src/modules/limbs.js';
 import {MAXLV,FORM_AT,USE_AT,levelOf,tierOf,growthOf,newSwarms,stepSwarms} from '../src/modules/growth.js';
 import {MAXB,newSkeleton,addBone,buildSkeleton,toWorld} from '../src/modules/skeleton.js';
@@ -17,14 +17,21 @@ const fin=a=>a.every(Number.isFinite),T0=1.8e12;
 test('util: smoothstep and clamp',()=>{assert.equal(sm(0,1,-1),0);assert.equal(sm(0,1,2),1);assert.equal(sm(0,1,.5),.5);assert.equal(clamp(5,0,1),1)});
 
 test('forms: every form has a name and a speed',()=>{for(const f of FORMS)assert.ok(NAMES[f]&&SPEED[f]>0,f)});
+test('forms: two families; every form says how it holds its grains',()=>{assert.equal(INCORP.length,7);for(const f of INCORP)assert.ok(FORMS.includes(f)&&isIncorp(f),f);assert.ok(!isIncorp('fish')&&!isIncorp('ideoform'));
+ for(const f of FORMS){const e=FEEL[f];assert.ok(e&&e.pull>0&&e.pull<=1&&e.white>=0&&e.white<=1&&e.dark>=0&&e.dark<=1&&DOING[f],f);if(!isIncorp(f))assert.deepEqual([e.pull,e.white,e.dark,e.mist],[1,0,0,0],f+' is solid')}
+ assert.ok(FEEL.storm.dark>.5&&FEEL.aurora.white>.5,'the storm is smoke, the vapour is pale');for(const f of INCORP)assert.ok(FORM_AT[f]<FORM_AT.fish,f+' comes before any creature')});
+test('forms: the light-form swells, loosens and pales a creature; at 0 it changes nothing',()=>{const a=ghostly(FEEL.fish,0),b=ghostly(FEEL.fish,1);assert.deepEqual([a.pull,a.white,a.swell,a.mist],[1,0,1,0]);assert.ok(b.pull<.6&&b.white>.8&&b.swell>1.3&&b.mist>1);assert.equal(ghostly(FEEL.storm,1).dark,0)});
+test('skeleton: the blob forms move by themselves: the same form a moment later is another shape',()=>{const c={hang:0,strand:.3,walk:0,limbMode:0},W=Object.assign(newSwarms(),growthOf(7,8192)),K=newSkeleton();
+ for(const f of INCORP){if(f==='aurora')continue;for(let i=0;i<40;i++)stepLimbs(.05,4,f,c,9);buildSkeleton(K,f,4,1,0,W);const a=[...K.b.slice(0,12),...K.ra.slice(0,4)];buildSkeleton(K,f,4,2.3,0,W);const b=[...K.b.slice(0,12),...K.ra.slice(0,4)];
+  assert.ok(a.some((x,i)=>Math.abs(x-b[i])>.005),f+' is alive');assert.ok(fin(b),f)}});
 
 test('limbs: ten uses, each with eighteen finite numbers and a name',()=>{assert.equal(LIMB.length,10);for(const m of LIMB){assert.equal(m[2].length,NP);assert.ok(fin(m[2])&&m[0]&&m[1])}assert.equal(USE_AT.length,LIMB.length)});
 test('limbs: every form gives every limb a target, for 3 to 9 limbs',()=>{const c={hang:0,strand:.3,walk:1,limbMode:3};
  for(const f of FORMS)for(let L=3;L<=9;L++)for(let j=0;j<L;j++){limbTarget(f,j,L,c);assert.ok(fin(tP)&&tP.length===NP,f+' '+j);assert.ok(tP[0]>0,f+' limb has no length')}
  for(const f of FORMS)if(f!=='ideoform')assert.ok(USES[f],f+' has no limb use name')});
 test('limbs: a limb eases to its target without a jump, one limb after another',()=>{const c={hang:0,strand:.3,walk:0,limbMode:0};
- for(let i=0;i<400;i++)stepLimbs(.016,5,'ideoform',c,9);const before=LC[0][0];assert.ok(Math.abs(before-LIMB[0][2][0])<1e-3);
- c.limbMode=6;stepLimbs(.016,5,'ideoform',c,0);assert.ok(Math.abs(LC[0][0]-before)<.03,'first step is small');assert.equal(LC[4][0],before,'the last limb has not started yet');
+ for(let i=0;i<400;i++)stepLimbs(.016,5,'ideoform',c,9);const before=LC[0][0],last=LC[4][0];assert.ok(Math.abs(before-LIMB[0][2][0])<1e-3);
+ c.limbMode=6;stepLimbs(.016,5,'ideoform',c,0);assert.ok(Math.abs(LC[0][0]-before)<.03,'first step is small');assert.equal(LC[4][0],last,'the last limb has not started yet');
  for(let i=0;i<400;i++)stepLimbs(.016,5,'ideoform',c,9);assert.ok(Math.abs(LC[4][0]-LIMB[6][2][0])<1e-3,'it arrives')});
 test('limbs: frames are unit and square; points are finite; the root is where the form put it',()=>{const c={hang:0,strand:.3,walk:1,limbMode:0},Q=[0,0,0];
  for(const f of FORMS){for(let i=0;i<300;i++)stepLimbs(.016,7,f,c,9);

@@ -16,7 +16,8 @@ sand. A sideline; the plan is `docs/sand-pet/OUTLINE.md`, the research `docs/res
 | `test/run.js` | module tests |
 | `test/browser.js` | opens the built page in headless Chromium (needs Playwright; skipped without it) |
 
-Modules: `util`, `forms` (names and speeds), `limbs` (one chain model, ten uses, every form's limb roles), `skeleton` (the
+Modules: `util`, `forms` (the two families, corporeal creatures and incorporeal blob forms; how each holds its grains;
+the light-form), `limbs` (one chain model, ten uses, every form's limb roles), `skeleton` (the
 invisible inside: bones with radii and weights, per form, plus limbs and inner swarms), `field` (the grains: none has a
 fixed place; they gather, hover and orbit round the bones, are shed by movement, and new ones condense in its aura, nearest first, in a tempo), `mind` (the small movements before
 an action: it notices, looks, a flash crosses its inside, it gathers; and the idle gestures: glances, twitches, pauses,

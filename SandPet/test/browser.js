@@ -17,9 +17,9 @@ const p=await open({width:1280,height:760});
 ok(await p.evaluate(()=>!document.getElementById('nogl')||document.getElementById('nogl').hidden),'WebGL2 starts');
 ok(/Servitor, step 8/.test(await read(p)),'a new life starts at step 8: '+(await read(p)).slice(0,60));
 for(const lv of[1,4,8,12,16,19,25]){await set(p,'grow',lv);await p.waitForTimeout(250);
- const st=await p.evaluate(()=>({lv:__cube.GW.lv,K:__cube.GW.K,active:__cube.GW.active,limbs:__cube.S.limbs,forms:[...document.querySelectorAll('#forms button:not(:disabled)')].map(x=>x.dataset.f)}));
+ const st=await p.evaluate(()=>({lv:__cube.GW.lv,K:__cube.GW.K,active:__cube.GW.active,limbs:__cube.S.limbs,forms:[...document.querySelectorAll('#forms button:not(:disabled),#formsI button:not(:disabled)')].map(x=>x.dataset.f)}));
  ok(st.lv===lv&&st.active>0&&st.limbs>=3&&st.limbs<=9,'step '+lv+': '+st.active+' grains, '+st.limbs+' limbs, '+st.K+' swarms, '+st.forms.length+' forms');
- for(const f of st.forms){await p.click('#forms button[data-f='+f+']');await p.waitForTimeout(350)}}
+ for(const f of st.forms){await p.click('button[data-f='+f+']');await p.waitForTimeout(350)}}
 await shot(p,'step25');
 for(let i=1;i<=10;i++){await p.click('#lmodes button:nth-child('+i+')');await p.waitForTimeout(200)}
 ok(/Ideoform/.test(await read(p)),'every limb use, on the ideoform');
@@ -44,7 +44,14 @@ await p.click('#cubeT');await p.waitForTimeout(1500);ok(!/Cube:/.test(await read
 {const q=await open({width:1280,height:760});await q.evaluate(()=>{const e=document.getElementById('grow');e.value=16;e.dispatchEvent(new Event('input'))});await q.click('#forms button[data-f=bat]');await q.waitForTimeout(9000);
  const r=await q.evaluate(()=>({falling:__cube.field.st.reduce((n,x)=>n+(x===1?1:0),0),bound:__cube.field.bound,target:__cube.GW.active,bones:__cube.bones.n,c:__cube.MD.count}));
  ok(r.bound>2600&&r.falling<r.bound*.12,'the body keeps its grains in flight and goes on gathering: '+r.bound+' of '+r.target+', '+r.falling+' falling');ok(r.bones>40,'an inner skeleton: '+r.bones+' bones');ok(r.c.thought>=1,'it thinks before it moves: '+JSON.stringify(r.c));
- await q.click('#forms button[data-f=aurora]');await q.waitForTimeout(5000);const a=await q.evaluate(()=>{const K=__cube.bones;return Math.hypot(K.a[0]-K.b[24],K.a[1]-K.b[25],K.a[2]-K.b[26])});ok(a>.25,'the vapour streaks out behind it: '+a.toFixed(2));await q.close()}
+ await q.click('button[data-f=aurora]');await q.waitForTimeout(5000);const a=await q.evaluate(()=>{const K=__cube.bones;return Math.hypot(K.a[0]-K.b[24],K.a[1]-K.b[25],K.a[2]-K.b[26])});ok(a>.25,'the vapour streaks out behind it: '+a.toFixed(2));await q.close()}
+// the incorporeal forms: before it can hold a creature its day is blob forms; the storm is smoke; a creature can be kept as a blob of light
+{const q=await open({width:1280,height:760});await q.evaluate(()=>{const e=document.getElementById('grow');e.value=7;e.dispatchEvent(new Event('input'))});await q.waitForTimeout(1500);
+ const pl=await q.evaluate(()=>__cube.E.plan.map(x=>x.f));ok(pl.length===8&&pl.includes('storm')&&!pl.includes('fish'),'at the sigil steps its day is its blob forms: '+pl.join(' '));
+ ok(await q.evaluate(()=>document.getElementById('light').disabled),'no light-form before it can hold a creature');
+ await q.click('button[data-f=storm]');await q.waitForTimeout(3500);ok(await q.evaluate(()=>__cube.EN.dark>.5),'the obscurus is smoke');ok(/Incorporeal/.test(await read(q)),'and it is called incorporeal');
+ await q.evaluate(()=>{const e=document.getElementById('grow');e.value=12;e.dispatchEvent(new Event('input'))});await q.click('button[data-f=fish]');await q.click('#light');await q.waitForTimeout(3500);
+ ok(await q.evaluate(()=>__cube.E.ghost>.8&&__cube.EN.white>.6&&__cube.EN.dark<.2),'a creature kept as a blob of light');ok(/as a blob of light/.test(await read(q)),'and the status says so');await q.close()}
 // time away: a saved life from two days ago
 const two=await open({width:1280,height:760},()=>{const t=Date.now()-2*864e5;localStorage.setItem('sandpet.life.v1',JSON.stringify({format:'vrg-sandpet-life',version:2,born:t,attended:t,alive:true,xp:5.2,needs:{attention:.9,rest:.1,curiosity:.9},diary:[],seen:t}))});
 const aw=await two.evaluate(()=>document.getElementById('away').textContent);ok(/You were away 2 days/.test(aw)&&/grew to step/.test(aw),'time away is told: '+aw);

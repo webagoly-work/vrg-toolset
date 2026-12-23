@@ -11,7 +11,7 @@ export const newSkeleton=()=>({n:0,sig:'',a:new Float32Array(MAXB*3),b:new Float
 export function addBone(K,ax,ay,az,bx,by,bz,ra,rb,kind,gain){const i=K.n;if(i>=MAXB)return;const o=i*3;K.a[o]=ax;K.a[o+1]=ay;K.a[o+2]=az;K.b[o]=bx;K.b[o+1]=by;K.b[o+2]=bz;K.ra[i]=ra;K.rb[i]=rb;K.kind[i]=kind;
  const len=Math.hypot(bx-ax,by-ay,bz-az),g=(ra+rb)/2+.012;K.w[i]=(gain==null?1:gain)*(len+ra+rb)*g*g;K.n=i+1}
 // where the inner swarms sit in each form's body: a centre and a size along each axis
-const CORE={fish:[0,0,0,.11,.12,.03],medusa:[0,.05,0,.11,.05,.11],bat:[0,0,0,.06,.03,.03],spider:[-.09,0,0,.05,.05,.05],platelet:[0,0,0,.11,.015,.11],aurora:[-.1,0,0,.1,.03,.03],ideoform:[0,0,0,.06,.06,.06]};
+const CORE={fish:[0,0,0,.11,.12,.03],medusa:[0,.05,0,.11,.05,.11],bat:[0,0,0,.06,.03,.03],spider:[-.09,0,0,.05,.05,.05],platelet:[0,0,0,.11,.015,.11],aurora:[-.1,0,0,.1,.03,.03],orb:[0,0,0,.05,.05,.05],amoeba:[0,0,0,.07,.04,.07],veil:[0,0,0,.03,.1,.2],twin:[0,0,0,.03,.03,.12],flock:[0,0,0,.14,.08,.14],storm:[0,0,0,.09,.09,.09],ideoform:[0,0,0,.06,.06,.06]};
 const P=[0,0,0],P2=[0,0,0],P3=[0,0,0],R0=[0,0,0];
 function bodyBones(K,f,t,medC){const A=(ax,ay,az,bx,by,bz,ra,rb)=>addBone(K,ax,ay,az,bx,by,bz,ra,rb==null?ra:rb,0,1);
  switch(f){
@@ -24,6 +24,20 @@ function bodyBones(K,f,t,medC){const A=(ax,ay,az,bx,by,bz,ra,rb)=>addBone(K,ax,a
  case'platelet':{const w=i=>.01*Math.sin(t*2+i);A(0,0,0,0,0,0,.035);for(let i=0;i<8;i++){const a=i*.7854,c=Math.cos(a),s=Math.sin(a),a2=a+.7854;A(c*.14,w(i),s*.14,Math.cos(a2)*.14,w(i+1),Math.sin(a2)*.14,.028);if(i%2===0)A(0,0,0,c*.14,w(i),s*.14,.03,.026)}break}
  // vapour: a tapering streak. The page lays these TRAIL bones along the path it has travelled (a rope drawn behind the head).
  case'aurora':for(let i=0;i<TRAIL;i++)A(-.07*i,0,0,-.07*(i+1),0,0,.058-.005*i,.058-.005*(i+1));break;
+ // the incorporeal forms: blobs of itself, no creature in them
+ // orb: a hollow turning shell round a small core, breathing
+ case'orb':{const R=.13*(1+.07*Math.sin(t*1.3));A(0,0,0,0,0,0,R);A(0,0,0,0,0,0,.04);for(let i=0;i<6;i++){const a=i*1.0472+t*.4,a2=a+1.0472;A(Math.cos(a)*R,0,Math.sin(a)*R,Math.cos(a2)*R,0,Math.sin(a2)*R,.022)}break}
+ // amoeba: a mass with lobes that push out and draw back, each in its own time
+ case'amoeba':{A(0,0,0,0,0,0,.095);for(let i=0;i<5;i++){const a=i*1.2566+.3*Math.sin(t*.3+i),r=.05+.13*Math.pow(.5+.5*Math.sin(t*.55+i*2.1),2),y=.03*Math.sin(t*.4+i*1.7);A(0,0,0,Math.cos(a)*r,y,Math.sin(a)*r,.08,.05)}break}
+ // veil: a curtain hung across its path, a slow wave running along it
+ case'veil':{let px=0,pz=0,first=true;for(let i=0;i<9;i++){const z=(i/8-.5)*.5,x=.06*Math.sin(t*1.4+i*.75)+.05*Math.sin(i*.63),h=.13+.04*Math.sin(t*.9+i*1.3);A(x,-.13,z,x,h,z,.04,.03);if(!first)A(px,h,pz,x,h,z,.02);px=x;pz=z;first=false}break}
+ // twin: one becomes two and one again
+ case'twin':{const d=.2*Math.pow(.5+.5*Math.sin(t*.7),1.5),r=.085+.02*(1-d/.2),br=Math.max(.006,.07*(1-d/.14));A(0,0,-d,0,0,-d,r);A(0,0,d,0,0,d,r);A(0,0,-d,0,0,d,br);break}
+ // murmuration: a stream of itself following its own leader round a looping path, like a flock turning
+ case'flock':{const at=(q,o)=>{o[0]=.2*Math.sin(1.7*q);o[1]=.11*Math.sin(2.3*q+1);o[2]=.2*Math.cos(1.3*q)};at(t*1.1,P);for(let i=1;i<=9;i++){at(t*1.1-i*.2,P2);const r=.05*Math.sin(3.14159*(i-.5)/9)+.014;A(P[0],P[1],P[2],P2[0],P2[1],P2[2],r);P[0]=P2[0];P[1]=P2[1];P[2]=P2[2]}break}
+ // obscurus: a storm of itself, never the same shape twice, swelling and clenching
+ case'storm':{const sw=1+.3*Math.sin(t*2.9)*Math.sin(t*1.3);A(0,0,0,0,0,0,.07*sw);for(let i=0;i<6;i++){const a=t*(1.1+.23*i)+i*2.4,b=t*(.9+.17*i)+i*1.3,r=.13*sw*(.6+.4*Math.sin(t*2.1+i*1.9));
+   A(Math.cos(a)*Math.cos(b)*r,Math.sin(b)*r,Math.sin(a)*Math.cos(b)*r,Math.cos(a+.9)*Math.cos(b)*r*1.5,Math.sin(b+.7)*r*1.5,Math.sin(a+.9)*Math.cos(b)*r*1.5,.075,.03)}break}
  default:{A(0,0,0,0,0,0,.07);for(let i=0;i<3;i++){const a=i*2.094+t*.5;A(Math.cos(a)*.06,(i-1)*.05,Math.sin(a)*.06,Math.cos(a)*.06,(i-1)*.05,Math.sin(a)*.06,.045)}}}}
 // the whole skeleton of form f with L limbs at time t, in the entity's own frame (forward +x, up +y). W is the swarm state (growth.js).
 // G (optional, from mind.js): draw pulls every limb in toward its root, tw[j] one limb more (a twitch).

@@ -1,7 +1,7 @@
 // growth: 25 steps in four tiers. A step sets how many grains are awake, the size, the limbs, which forms and limb uses it knows,
 // and how organised its inside is (the inner swarms).
 export const MAXLV=25,TIERS=[[1,'Seed'],[3,'Sigil'],[8,'Servitor'],[19,'Egregore']];
-export const FORM_AT={ideoform:1,aurora:4,fish:8,medusa:10,bat:12,spider:14,platelet:16};
+export const FORM_AT={ideoform:1,orb:2,amoeba:3,aurora:4,veil:5,twin:5,flock:6,storm:7,fish:8,medusa:10,bat:12,spider:14,platelet:16};
 export const USE_AT=[1,3,3,5,7,6,7,6,4,4];   // by the order of limbs.js LIMB
 export const levelOf=xp=>Math.max(1,Math.min(MAXLV,1+Math.floor(xp||0)));
 export const tierOf=l=>{let n=TIERS[0][1];for(const t of TIERS)if(l>=t[0])n=t[1];return n};

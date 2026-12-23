@@ -8,7 +8,7 @@ export const LIMB=[['Hair','fine floating hair',[.42,.005,.5,.09,5,1.2,1,0,-.06,
  ['Walker','thick walking limbs',[.3,.02,.3,0,0,0,0,0,1.15,0,0,.006,0,.07,.42,0,0,0]],['Flapper','flappers',[.26,.007,0,.12,2.5,6,0,0,0,0,0,0,.13,0,0,0,0,0]],
  ['Silk','web strands',[.62,.003,0,.01,2,.7,1,0,0,0,0,0,0,0,0,0,0,0]],['Aerial','light wings',[.36,.005,0,.02,1.5,3.2,0,0,-.3,0,0,0,.2,0,0,0,.12,3.2]],
  ['Drift','drifting floats',[.34,.012,.3,.05,2,.5,1,.1,-.2,0,0,0,0,0,0,.02,0,0]],['Ghost','weightless trails',[.52,.008,0,.1,3,.6,1,0,-.35,0,0,0,0,0,0,.075,0,0]]];
-export const USES={fish:'fins and feelers',medusa:'soft arms',bat:'wings and trailing hair',spider:'walking limbs',platelet:'drifting floats',aurora:'weightless trails'};
+export const USES={fish:'fins and feelers',medusa:'soft arms',bat:'wings and trailing hair',spider:'walking limbs',platelet:'drifting floats',aurora:'weightless trails',orb:'a halo of hair',amoeba:'reaching pseudopods',veil:'a trailing fringe',twin:'threads between the two',flock:'stragglers',storm:'lashing tendrils'};
 // the limbs' current state: numbers, frame (direction, two side axes), root, direction and side hint
 export const LC=Array.from({length:MAXL},()=>LIMB[0][2].slice()),LF=new Float32Array(81),LA=new Float32Array(27),LD=new Float32Array(27).fill(.577),LH=new Float32Array(27);
 export const tA=[0,0,0],tD=[0,0,0],tH=[0,0,0],tP=new Array(NP).fill(0);
@@ -30,6 +30,12 @@ function limbTarget0(f,j,L,c){set3(tH,0,1,0);
   else{const sg=j%2?1:-1,q=Math.floor(j/2)/Math.max(1,Math.ceil(L/2)-1),al=.8-1.6*q,cu=c.hang;set3(tA,.07-q*.11,0,sg*.04);set3(tD,Math.sin(al)*.8,.45,sg*Math.cos(al)*.8);use(4,0,.34*(1-.4*cu),8,.8-.5*cu,13,.07*c.walk,1,.012)}break;
  case'platelet':{const th=j/L*6.283,cs=Math.cos(th),sn=Math.sin(th);set3(tA,cs*.2,0,sn*.2);set3(tD,cs,0,sn);use(8,0,.1,3,.02,8,0,1,.008);break}
  case'aurora':{const an=j/L*6.283;set3(tA,-.04,Math.cos(an)*.04,Math.sin(an)*.04);set3(tD,-1,Math.cos(an)*.25,Math.sin(an)*.25);use(9,0,.34,8,0,15,.022,3,.05);break}
+ case'orb':{const yy=1-2*(j+.5)/L,r=Math.sqrt(1-yy*yy),an=j*2.39996;set3(tD,r*Math.cos(an),yy,r*Math.sin(an));set3(tA,tD[0]*.12,tD[1]*.12,tD[2]*.12);use(0,0,.1,1,.006,3,.02);break}
+ case'amoeba':{const an=j/L*6.283+.5,up=.35*Math.sin(j*1.9);set3(tD,Math.cos(an),up,Math.sin(an));set3(tA,tD[0]*.09,tD[1]*.05,tD[2]*.09);use(3,0,.2,1,.03,2,.35,3,.03,4,2,5,.7,7,.12,9,.55,10,.5+.13*j,11,.02);break}
+ case'veil':{const q=L>1?j/(L-1):.5,z=(q-.5)*.5;set3(tA,.05*Math.sin(q*5),-.13,z);set3(tD,-.15,-1,0);set3(tH,0,0,1);use(0,0,.2,1,.006,3,.05,5,1.6);break}
+ case'twin':{const sg=j%2?1:-1,an=j*1.7;set3(tA,0,0,sg*.1);set3(tD,Math.cos(an)*.6,Math.sin(an)*.6,-sg);use(6,0,.14,1,.006,3,.02,5,1.4);break}
+ case'flock':{const an=j/L*6.283;set3(tA,-.1,Math.cos(an)*.05,Math.sin(an)*.05);set3(tD,-1,Math.cos(an)*.5,Math.sin(an)*.5);use(9,0,.2,15,.03,3,.08,5,2.5);break}
+ case'storm':{const yy=1-2*(j+.5)/L,r=Math.sqrt(1-yy*yy),an=j*2.39996;set3(tD,r*Math.cos(an),yy,r*Math.sin(an));set3(tA,tD[0]*.08,tD[1]*.08,tD[2]*.08);use(3,0,.42,1,.016,2,.6,3,.16,4,4,5,5.5+j*.7,7,.35,9,.5,10,2.3+j*.9);break}
  default:{const yy=1-2*(j+.5)/L,r=Math.sqrt(1-yy*yy),an=j*2.39996;set3(tD,r*Math.cos(an),yy,r*Math.sin(an));set3(tA,tD[0]*.06,tD[1]*.06,tD[2]*.06);use(c.limbMode||0)}}}
 // ease every limb toward its target, one limb after another (since = seconds since the last change of form or use), then rebuild its frame
 export function stepLimbs(dt,L,f,c,since){const a=Math.min(1,dt*2.6);

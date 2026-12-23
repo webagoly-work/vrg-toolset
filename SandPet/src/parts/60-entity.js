@@ -7,11 +7,11 @@ const KEY='sandpet.life.v1';let life=null;try{life=readLife(JSON.parse(localStor
 if(!life)life=newLife(Date.now());const awayMsg=awayText(life.away);
 const saveLife=()=>{try{localStorage.setItem(KEY,JSON.stringify(dumpLife(life,Date.now())))}catch(e){}};
 E.alive=life.alive;if(!E.alive)E.fall=1;
-const pE=prog(`uniform mat4 uVP,uM;uniform float uPx,uSize,uT,uWhite,uBeat,uHalo,uK,uOrg,uMem;uniform float uFire[9];in vec4 aD,aR;out vec4 vC;
+const pE=prog(`uniform mat4 uVP,uM;uniform float uPx,uSize,uT,uWhite,uDark,uBeat,uHalo,uK,uOrg,uMem;uniform float uFire[9];in vec4 aD,aR;out vec4 vC;
 vec3 hue(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));}
 void main(){float kind=floor(aD.w*.5+.001),shed=clamp(aD.w-2.*kind,0.,1.),cl=min(8.,max(0.,kind-2.));vec3 org=mix(vec3(.9,.97,1.),hue(.58+cl*.137),.6)*(1.+1.5*uFire[int(cl)]);
  vec3 c=kind>1.5?org:kind<.5?mix(vec3(.78,.95,1.),hue(.5+aR.z*.12),.3):mix(vec3(.85,.97,1.),vec3(.48,.74,1.)+.06*sin(uT*.5+aR.z*6.),.25+.6*aR.y);
- c=mix(c,vec3(.95,.98,1.),uWhite);c*=1.+.3*uBeat;c=mix(c,vec3(.50,.54,.60),shed);
+ c=mix(c,vec3(.95,.98,1.),uWhite);c=mix(c,kind>1.5?c*.55:vec3(.17,.13,.27)+.05*sin(uT*.7+aR.z*40.),uDark);c*=1.+.3*uBeat;c=mix(c,vec3(.50,.54,.60),shed);
  gl_Position=uVP*uM*vec4(aD.xyz,1.);gl_PointSize=max(1.5,uPx*uSize*(uHalo>.5?3.4:1.)/gl_Position.w);vC=vec4(c,uHalo>.5?.03*(1.-shed):1.);}`,
  `in vec4 vC;out vec4 O;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;O=vC.a<.99?vec4(vC.rgb*vC.a*(1.-2.*r),1.):vec4(vC.rgb*(1.05-.8*r),1.);}`);
 function makeEntity(n){eN=n;FLD=makeField(n,99);eR=new Float32Array(n*4);eD=new Float32Array(n*4);
@@ -31,8 +31,11 @@ const floorY=(x,z)=>-1+(bedY(x,z)+1)*(1-lqMean);
 const bedY=(x,z)=>{const i=Math.round((Math.max(-1,Math.min(1,x))+1)/2*(G-1)),j=Math.round((Math.max(-1,Math.min(1,z))+1)/2*(G-1));return -1+h[i+j*G]};
 function setForm(f){if(f===E.form)return;E.form=f;E.since=0;limbT=0;E.burst=40}
 // its day: a list of steps, each a form fit for the next move (swim, kick up, fly, crawl, hang, rest)
-function makePlan(kind){const p=makePlan0(kind).filter(x=>GW.lv>=FORM_AT[x.f]);if(p.length)return p;
- const w=()=>{const x=rr2(-.5,.5),z=rr2(-.5,.5),lo=S.cube?floorY(x,z)+.3:-.4;return[x,rr2(lo,Math.max(lo,.6)),z]};return[{f:'ideoform',g:w,sp:.2,dw:1.5}]}
+function makePlan(kind){const p=makePlan0(kind).filter(x=>GW.lv>=FORM_AT[x.f]),inc=INCORP.filter(x=>GW.lv>=FORM_AT[x]),w=()=>{const x=rr2(-.55,.55),z=rr2(-.55,.55),lo=S.cube?floorY(x,z)+.35:-.4;return[x,rr2(lo,Math.max(lo,.55)),z]};
+ // a creature's day ends with a spell as one of its blob forms; before it can hold a creature, the blob forms are its whole day
+ if(p.length){if(inc.length&&kind!=='full'){const f=inc[Math.floor(Math.random()*inc.length)];p.push({f,g:w,sp:SPEED[f],dw:3})}return p}
+ if(inc.length)return['ideoform',...inc].map(f=>({f,g:w,sp:SPEED[f],dw:f==='ideoform'?1.5:3.5}));
+ return[{f:'ideoform',g:w,sp:.2,dw:1.5}]}
 function makePlan0(kind){const P=(f,g,sp,dw,o)=>Object.assign({f,g,sp,dw:dw||0},o||{}),corner=()=>[Math.random()<.5?-.55:.55,.6,Math.random()<.5?-.55:.55],ceil=()=>[rr2(-.4,.4),.8,rr2(-.4,.4)];
  const sw=()=>[rr2(-.6,.6),rr2(-.8,Math.max(-.7,E.surf-.28)),rr2(-.6,.6)],wk=()=>{const x=rr2(-.6,.6),z=rr2(-.6,.6);return[x,bedY(x,z)+.16,z]};
  if(kind==='aqua')return[P('fish',sw,.38),P('fish',sw,.38),P('medusa',()=>[E.x,E.surf-.1,E.z],.3),P('bat',corner,.62),P('spider',ceil,.22,.6,{inv:1,walk:1}),
@@ -41,13 +44,13 @@ function makePlan0(kind){const P=(f,g,sp,dw,o)=>Object.assign({f,g,sp,dw:dw||0},
  if(kind==='terra')return[P('spider',wk,.22,0,{walk:1,ground:1}),P('spider',wk,.22,.4,{walk:1,ground:1}),P('bat',corner,.62),P('spider',ceil,.22,.6,{inv:1,walk:1}),
   P('spider',()=>[E.x,bedY(E.x,E.z)+.3,E.z],.13,1.4,{hang:1}),P('ideoform',()=>[E.x,bedY(E.x,E.z)+.42,E.z],.2,3.5)];
  const fr=()=>[rr2(-.7,.7),rr2(-.5,.6),rr2(-.7,.7)];return[P('ideoform',()=>[0,0,0],.2,3),P('fish',fr,.38),P('fish',fr,.38),P('medusa',()=>[E.x,.6,E.z],.3),P('bat',fr,.62),P('aurora',fr,.6),P('aurora',fr,.6)];}
-function nextStep(g){E.step=(E.step+1)%E.plan.length;const s=E.plan[E.step];E.st=s;E.goal=g||s.g();E.dwell=s.dw;E.age=0;setForm(s.f)}
+function nextStep(g){E.step=(E.step+1)%E.plan.length;const s=E.plan[E.step];E.st=s;E.goal=g||s.g();E.dwell=s.dw;E.age=0;E.light=!isIncorp(s.f)&&s.f!=='ideoform'&&!s.hang&&!s.inv&&Math.random()<.18;setForm(s.f)}
 // before it goes anywhere it thinks about it: it notices, looks that way, weighs it, gathers itself (mind.js). mk gives where it means to go;
 // the answer is that place once the thought is done, and nothing until then.
 const camDir=()=>{const c=camera().C,dx=c[0]-E.x,dy=c[1]-E.y,dz=c[2]-E.z;return[Math.atan2(dz,dx),Math.atan2(dy,Math.hypot(dx,dz)+.05)]};
 function ponder(mk){E.pondered=true;if(!E.pend){const g=E.pend=mk();think(MD,Math.atan2(g[2]-E.z,g[0]-E.x),Math.atan2(g[1]-E.y,Math.hypot(g[0]-E.x,g[2]-E.z)+.05),E.mood,false)}
  if(MD.ready||MD.ph!==1){const g=E.pend;E.pend=null;return g}return null}
-function knownUses(){if(E.form==='ideoform')return LIMB.map((_,i)=>i).filter(i=>i!==S.limbMode&&GW.lv>=USE_AT[i]);const U={fish:5,medusa:3,bat:7,spider:4,platelet:8,aurora:9},o=[];for(const f in U)if(f!==E.form&&GW.lv>=FORM_AT[f])o.push(U[f]);return o}
+function knownUses(){if(E.form==='ideoform')return LIMB.map((_,i)=>i).filter(i=>i!==S.limbMode&&GW.lv>=USE_AT[i]);const U={fish:5,medusa:3,bat:7,spider:4,platelet:8,aurora:9,amoeba:3,storm:3,orb:0,veil:0},o=[];for(const f in U)if(f!==E.form&&GW.lv>=FORM_AT[f])o.push(U[f]);return o}
 // care: what the owner does for it. Each act moves its needs, gives a little growth and resets the fade clock.
 function doCare(what){if(!E.alive){E.pres=Math.min(1,E.pres+.34);return}const fresh=E.joy<.3,c=care(life.needs,what);if(!c)return;if(fresh)life.xp=Math.min(24.999,life.xp+c.xp);
  life.attended=Date.now();life.skip=0;$('skip').value=0;E.joy=Math.max(E.joy,c.joy);note(life,Date.now(),what);
@@ -68,10 +71,10 @@ function stepEntity(dt,energy,beat,hm){const t=T;if(GW.lv!==level()){GW.lv=0;ste
  else if(f>=.999){E.alive=life.alive=false;saveLife()}
  if(E.alive){const kind=!S.cube?'free':lqMean>.5?(E.surf>.8?'full':'aqua'):'terra';let s=E.st;
   if(f>.43){E.st=s={sp:.3};E.inv=E.hang=0;setForm('aurora');E.kind='';if(E.age>5||Math.hypot(E.goal[0]-E.x,E.goal[1]-E.y,E.goal[2]-E.z)<.1){E.goal=[rr2(-.6,.6),rr2(S.cube?bedY(0,0)+.3:-.4,.7),rr2(-.6,.6)];E.age=0}}
-  else if(f>.2||!S.life){E.kind='';const odd=f>.2;if(odd){E.oddT-=dt;if(E.oddT<=0){{const ok=FORMS.filter(x=>GW.lv>=FORM_AT[x]);setForm(ok[Math.floor(Math.random()*ok.length)])}E.oddT=rr2(1.5,3)}}
+  else if(f>.2||!S.life){E.kind='';const odd=f>.2;if(odd){E.oddT-=dt;if(E.oddT<=0){{let ok=INCORP.filter(x=>GW.lv>=FORM_AT[x]&&x!==E.form);if(!ok.length)ok=['ideoform'];setForm(ok[Math.floor(Math.random()*ok.length)])}E.oddT=rr2(3,6)}}
    const fm=E.form,gr=fm==='spider'&&kind==='terra',cl=fm==='spider'&&!gr,fl=fm==='platelet'&&kind==='aqua';E.st=s={sp:SPEED[fm],inv:cl&&S.cube?1:0,walk:fm==='spider'?1:0,ground:gr,float:fl};
    if(E.age>7||Math.hypot(E.goal[0]-E.x,E.goal[1]-E.y,E.goal[2]-E.z)<.08){const g=ponder(()=>{const x=rr2(-.6,.6),z=rr2(-.6,.6),lo=S.cube?(fm==='fish'&&kind!=='terra'?-.8:bedY(x,z)+.25):-.5,hi=fm==='fish'&&kind==='aqua'?E.surf-.25:.65;return[x,cl&&S.cube?.8:rr2(lo,Math.max(lo,hi)),z]});if(g){E.goal=g;E.age=0}}}
-  else if(E.play>0){E.kind='';E.inv=E.hang=0;E.playT-=dt;if(E.playT<=0){const ok=FORMS.filter(x=>GW.lv>=FORM_AT[x]&&x!==E.form&&x!=='aurora');if(ok.length)setForm(ok[Math.floor(Math.random()*ok.length)]);E.playT=1.5}
+  else if(E.play>0){E.kind='';E.inv=E.hang=0;E.playT-=dt;if(E.playT<=0){const ok=FORMS.filter(x=>GW.lv>=FORM_AT[x]&&x!==E.form&&x!=='aurora');if(ok.length)setForm(ok[Math.floor(Math.random()*ok.length)]);E.playT=1.5;E.light=false}
    // play: a tumble round the middle, a new form every second and a half
    const an=t*1.7,lo=S.cube?(kind==='terra'?bedY(0,0)+.45:-.2):0;E.st=s={sp:.55};E.goal=[Math.cos(an)*.45,Math.min(.6,lo+.2*Math.sin(t*2.3)),Math.sin(an)*.45]}
   else if(E.mood==='tired'||S.rest){E.kind='';E.inv=E.hang=0;const fl=kind==='aqua'&&GW.lv>=FORM_AT.platelet;setForm(fl?'platelet':'ideoform');
@@ -97,15 +100,18 @@ function stepEntity(dt,energy,beat,hm){const t=T;if(GW.lv!==level()){GW.lv=0;ste
  // (a change of form, fading); tighten it and the grains rush in to the new shape. Moving sheds grains; it takes new ones from the sand.
  const m=E.since,f2=f,hb=(.05+(m<1.6?.16:0)+.14*E.joy+.25*E.fed)*beat*(E.mood==='tired'?.4:1),sp3=Math.hypot(E.vx,E.vy,E.vz);
  // what the mind lays over the body: the gaze turns it, the lean shifts it back before it goes and forward as it does
+ // how it holds its grains: by form, and as a light-form (a creature kept as a blob of light: chosen, or as it starts to fade)
+ {const want=E.alive&&!isIncorp(E.form)&&E.form!=='ideoform'?Math.max(S.light||(S.life&&E.light)?1:0,sm(.1,.2,f)):0;E.ghost=(E.ghost||0)+(want-(E.ghost||0))*Math.min(1,dt*1.2)}
+ const FL=ghostly(FEEL[E.form],E.ghost);
  let gy=MD.yawTo-E.yaw;gy=Math.max(-1.1,Math.min(1.1,Math.atan2(Math.sin(gy),Math.cos(gy))));E.gz=(E.gz||0)+(MD.gaze*gy*.85-(E.gz||0))*Math.min(1,dt*5);E.gp=(E.gp||0)+(MD.gaze*MD.pitTo*.35-(E.gp||0))*Math.min(1,dt*5);const yawE=E.yaw+E.gz,pitE=E.pitch+E.gp,ln=(MD.lean+.9*MD.kick)*.05*GW.scale,ey=E.alive?E.y:restY;
- buildSkeleton(SK,E.form,L,t,medC,GW,MD);toWorld(SK,WS,E.x+Math.cos(yawE)*ln,ey-Math.abs(MD.lean)*.012,E.z+Math.sin(yawE)*ln,yawE,pitE,1.5*GW.scale,E.inv,1+hb+.12*MD.spark,dt);
+ buildSkeleton(SK,E.form,L,t,medC,GW,MD);toWorld(SK,WS,E.x+Math.cos(yawE)*ln,ey-Math.abs(MD.lean)*.012,E.z+Math.sin(yawE)*ln,yawE,pitE,1.5*GW.scale,E.inv,(1+hb+.12*MD.spark)*FL.swell,dt);
  // vapour: its body is a rope drawn behind the head, so it streaks along the path it took
  {const seg=.105*GW.scale;TRo.set(TR);TR[0]=E.x;TR[1]=ey;TR[2]=E.z;for(let i=1;i<=TRAIL;i++){const o=i*3;let dx=TR[o]-TR[o-3],dy=TR[o+1]-TR[o-2]+.004*Math.sin(t*3+i),dz=TR[o+2]-TR[o-1],l=Math.hypot(dx,dy,dz);
    if(l<1e-5){dx=-Math.cos(E.yaw);dy=0;dz=-Math.sin(E.yaw);l=1}TR[o]=TR[o-3]+dx/l*seg;TR[o+1]=TR[o-2]+dy/l*seg;TR[o+2]=TR[o-1]+dz/l*seg}
   if(E.form==='aurora'&&dt>0)for(let i=0;i<TRAIL;i++){const o=i*3;for(let k=0;k<3;k++){WS.a[o+k]=TR[o+k];WS.b[o+k]=TR[o+3+k];WS.va[o+k]=(TR[o+k]-TRo[o+k])/dt;WS.vb[o+k]=(TR[o+3+k]-TRo[o+3+k])/dt}}}
- const pull=(m<.15?8:8+62*sm(.15,1.1,m))*(1-.85*sm(.5,.95,f2))*(RM?1.3:1),target=E.alive?Math.round(GW.active*(1-E.fall)):0;
- stepField(FLD,WS,dt,t,{k:pull,noise:((m<.9?1.1:.3)+1.6*sm(.2,.8,f2)+(E.form==='aurora'?.25:0))*(1-.7*MD.still),orbit:((RM?.5:1.5)*(E.mood==='tired'?.5:1)+1.2*E.joy)*(1-.6*MD.still),target,beat,aura:.24*GW.scale,
-  shed:E.alive?(60*sp3*dt+E.burst):0,rate:Math.max(700,GW.active*.6),floor:(x,z)=>S.cube?floorY(x,z):-1.62,wall:S.cube?.97:0,ceil:.975,surf:S.cube&&lqMean>.5?E.surf:-9});E.burst=0;
+ const pull=(m<.15?8:8+62*sm(.15,1.1,m))*(1-.85*sm(.5,.95,f2))*(RM?1.3:1)*FL.pull,target=E.alive?Math.round(GW.active*(1-E.fall)):0;
+ stepField(FLD,WS,dt,t,{k:pull,noise:((m<.9?1.1:.3)+1.6*sm(.2,.8,f2)+FL.noise)*(1-.7*MD.still),orbit:((RM?.5:1.5)*FL.orbit*(E.mood==='tired'?.5:1)+1.2*E.joy)*(1-.6*MD.still),target,beat,aura:.24*GW.scale,
+  shed:E.alive?((60*sp3+25*FL.mist)*dt+E.burst):0,rate:Math.max(700,GW.active*.6),floor:(x,z)=>S.cube?floorY(x,z):-1.62,wall:S.cube?.97:0,ceil:.975,surf:S.cube&&lqMean>.5?E.surf:-9});E.burst=0;
  for(let i=0;i<eN;i++){const k=i*3,k4=i*4;eD[k4]=FLD.p[k];eD[k4+1]=FLD.p[k+1];eD[k4+2]=FLD.p[k+2];eD[k4+3]=FLD.kind[i]*2+Math.min(.999,FLD.grey[i])}
- EN.push=S.cube&&E.alive?.2*(1-E.fall):0;EN.glow=E.alive?(.22+.2*beat+.5*E.joy+.6*E.fed+.45*MD.spark)*(E.mood==='tired'?.45:1)*(1-.7*E.fall):.3+.7*E.pres;EN.white=Math.max(sm(.36,.5,f),E.form==='aurora'?.7*sm(.3,1.4,E.since):0,E.mood==='lonely'?.3:0,Math.min(.7,LC[0][15]*9)*(E.form==='aurora'?0:1));
+ EN.push=S.cube&&E.alive?.2*(1-E.fall):0;EN.glow=E.alive?(.22+.2*beat+.5*E.joy+.6*E.fed+.45*MD.spark)*(E.mood==='tired'?.45:1)*(1-.7*E.fall):.3+.7*E.pres;EN.dark=(EN.dark||0)+(FL.dark*(1-sm(.3,.5,f))-(EN.dark||0))*Math.min(1,dt*1.5);EN.wh=(EN.wh||0)+(FL.white-(EN.wh||0))*Math.min(1,dt*1.5);EN.white=Math.max(sm(.36,.5,f),EN.wh,E.mood==='lonely'?.3:0,Math.min(.7,LC[0][15]*9)*(E.form==='aurora'?0:1));
  return[E.x,E.alive?E.y:restY,E.z];}

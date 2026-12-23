@@ -7,9 +7,9 @@ function syncUI(){syncNeeds();$('rest').setAttribute('aria-pressed',!!S.rest);$(
  $('volNote').textContent='As fluid it takes '+Math.round(vf()*100)+'% of the cube'+(S.vs*S.ratio>1.001?', because the cube is then full.':'.');
  $('grains').value=S.grains;for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===S.mode);
  $('auto').setAttribute('aria-pressed',S.auto);$('life').setAttribute('aria-pressed',S.life);$('cubeT').setAttribute('aria-pressed',S.cube);$('limbs').value=S.limbs;$('oLimbs').textContent=S.limbs;$('body').value=S.body;
- [...$('lmodes').children].forEach((b,i)=>{b.setAttribute('aria-pressed',i===S.limbMode);b.disabled=GW.lv<USE_AT[i]});for(const b of $('forms').children)b.disabled=GW.lv<FORM_AT[b.dataset.f];
+ [...$('lmodes').children].forEach((b,i)=>{b.setAttribute('aria-pressed',i===S.limbMode);b.disabled=GW.lv<USE_AT[i]});for(const b of [...$('forms').children,...$('formsI').children])b.disabled=GW.lv<FORM_AT[b.dataset.f];$('light').setAttribute('aria-pressed',!!S.light);$('light').disabled=GW.lv<8;
  {const l=GW.lv||level(),nf=FORMS.filter(x=>FORM_AT[x]>l).sort((a,b)=>FORM_AT[a]-FORM_AT[b])[0];$('grow').value=l;$('oGrow').textContent=l;$('tier').textContent=tierOf(l)+': '+GW.K+' inner swarm'+(GW.K>1?'s':'')+', '+GW.active.toLocaleString('en')+' grains awake.'+(nf?' '+NAMES[nf]+' comes at step '+FORM_AT[nf]+'.':'')}$('lauto').setAttribute('aria-pressed',S.limbAuto);
- for(const b of $('forms').children)b.setAttribute('aria-pressed',!S.life&&b.dataset.f===E.form);}
+ for(const b of [...$('forms').children,...$('formsI').children])b.setAttribute('aria-pressed',!S.life&&b.dataset.f===E.form);}
 const go=(to,sec)=>{anim={from:S.L,to,t:0,d:RM?sec*1.6:sec}};
 $('level').addEventListener('input',e=>{anim=null;S.auto=false;S.L=e.target.value/100;syncUI()});
 $('change').onclick=()=>{S.auto=false;go(S.L<.5?1:0,7);syncUI()};
@@ -24,7 +24,8 @@ $('swirl').onclick=()=>{swirlT=0};$('shake').onclick=()=>{shakeT=0};$('upright')
 LIMB.forEach((m,i)=>{const b=document.createElement('button');b.type='button';b.textContent=m[0];b.onclick=()=>{S.limbMode=i;S.limbAuto=false;limbT=0;S.life=false;E.age=99;setForm('ideoform');syncUI()};$('lmodes').append(b)});
 $('grow').addEventListener('input',e=>{life.xp=+e.target.value-1+(life.xp%1)*.0;saveLife()});
 $('lauto').onclick=()=>{S.limbAuto=!S.limbAuto;limbAutoT=0;syncUI()};
-for(const f of FORMS){const b=document.createElement('button');b.type='button';b.dataset.f=f;b.textContent=NAMES[f];b.onclick=()=>{S.life=false;E.age=99;setForm(f);syncUI()};$('forms').append(b)}
+for(const f of FORMS){const b=document.createElement('button');b.type='button';b.dataset.f=f;b.textContent=NAMES[f];b.onclick=()=>{S.life=false;E.age=99;setForm(f);syncUI()};$(isIncorp(f)?'formsI':'forms').append(b)}
+$('light').onclick=()=>{S.light=!S.light;syncUI()};
 $('life').onclick=()=>{S.life=!S.life;E.kind='';syncUI()};$('attend').onclick=()=>doCare('stroke');$('feed').onclick=()=>doCare('feed');$('play').onclick=()=>doCare('play');
 $('rest').onclick=()=>{S.rest=!S.rest;E.play=0;syncUI()};
 for(const k of NEEDS)$('n'+k[0].toUpperCase()+k.slice(1)).addEventListener('input',e=>{life.needs[k]=e.target.value/100;syncNeeds()});
