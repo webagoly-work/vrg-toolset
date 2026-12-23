@@ -1,5 +1,5 @@
 // Sand pet lab: every check in one go.
-//   node docs/research/sand-pet-lab/check.mjs           all of them (about seven minutes)
+//   node docs/research/sand-pet-lab/check.mjs           all of them (about four minutes)
 //   node docs/research/sand-pet-lab/check.mjs --quick   only those that take seconds
 // Exit 1 when any fails. The long experiment runs (run.mjs in each folder) are not started from here.
 import { spawnSync } from 'node:child_process';

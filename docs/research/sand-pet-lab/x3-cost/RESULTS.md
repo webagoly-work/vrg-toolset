@@ -19,16 +19,18 @@ Taken from the games research: conserve the total, make existing burn it, guaran
 
 World as in X3 at supply 0.10 (2,560 particles), three seeds. Means over the seeds.
 
-| Case | Bodies | Divisions | Share of matter in bodies | Limp | Reading |
-|---|---|---|---|---|---|
-| turning, no cost | 29.0 | 81.3 | 0.59 | 0 | free |
-| turning, energy 0.3 each | 11.3 | 23.0 | 0.20 | 0.15 | none (see below) |
-| turning, energy 0.6 each | 16.0 | 27.3 | 0.27 | 0.15 | none (see below) |
-| turning, energy 1.2 each | 29.7 | 78.3 | 0.59 | 0.00 | paid for |
-| spots, tap and drain (as in X0) | 22.3 | 20.3 | 0.74 | - | paid for |
-| spots, closed loop, matter 1.1 | 0 | 0 | 0 | - | none: dies out |
-| spots, closed loop, matter 1.2 | 6.3 | 4.7 | 0.76 | - | paid for |
-| spots, closed loop, matter 1.3 | 0 | 0 | 0.89 | - | paid for, but one mass fills the grid |
+| Case | Bodies | Divisions | Share of matter in bodies | Limp | Held | Kept after the cut | Reading |
+|---|---|---|---|---|---|---|---|
+| turning, no cost | 29.0 | 81.3 | 0.59 | 0 | 0.57 | 1.01 | free |
+| turning, energy 0.3 each | 11.3 | 23.0 | 0.20 | 0.15 | 0.19 | 0.00 | paid for |
+| turning, energy 0.6 each | 16.0 | 27.3 | 0.27 | 0.15 | 0.26 | 0.00 | paid for |
+| turning, energy 1.2 each | 29.7 | 78.3 | 0.59 | 0.00 | 0.57 | 0.00 | paid for |
+| spots, tap and drain (as in X0) | 22.3 | 20.3 | 0.74 | - | 0.38 | 0.00 | paid for |
+| spots, closed loop, matter 1.1 | 0 | 0 | 0 | - | 0.00 | - | none: dies out |
+| spots, closed loop, matter 1.2 | 6.3 | 4.7 | 0.76 | - | 0.11 | 0.00 | paid for |
+| spots, closed loop, matter 1.3 | 0 | 0 | 0.89 | - | 0.00 | - | none: one mass fills the grid |
+
+Every reading is the same in all three seeds. The table is from the run with the rebuilt fourth instrument.
 
 - **The total is kept.** Tanks plus pool stayed at exactly the starting total in every particle run; food plus body
   plus waste stayed within two parts in a million.
@@ -39,15 +41,18 @@ World as in X3 at supply 0.10 (2,560 particles), three seeds. Means over the see
 - **Closing the loop for spots mostly breaks them.** They die out, fill the grid, or in a narrow band make a few large
   blobs that rarely divide. Three parameter sets were allowed; none gave dividing spots.
 
-## Two faults found in the fourth instrument
+## Two faults this run found in the fourth instrument, both fixed
 
 1. **The wrong rest state for particles.** Particles are seen through a blurred count. Compared with its own cells
    shuffled, a plain gas already reads as ordered, so dissolved bodies read "mixed". The rest state for particles is
-   now the same number thrown down at random and seen the same way. The table above is from the re-run.
-2. **It misses sparse bodies.** At energy 0.3 and 0.6 there are 11 to 16 bodies holding a fifth to a quarter of the
-   matter, yet "held" reads about zero: order over the whole picture is too blunt when bodies cover little of it. A
-   direct check on one seed shows they are paid for all the same: after the cut the share of matter in bodies fell
-   from 0.20 to 0.02 and from 0.29 to 0.01. For particles, the share of matter in bodies is the better "held".
+   now the same number thrown down at random and seen the same way.
+2. **It missed sparse bodies.** At energy 0.3 and 0.6 the first version read "none" for 11 to 16 real bodies, because
+   order over the whole picture is too blunt when bodies cover little of it. "Held" is now the share of matter in
+   bodies above the rest state's share, calibrated on made-up frames (`../x0/DEPARTURE.md`): it sees bodies from about
+   5% of the matter up. In the table it agrees with the directly counted share (0.19 against 0.20, 0.26 against 0.27,
+   0.57 against 0.59), and all three energy levels now read paid for.
+
+`check-results.mjs` holds the saved results to the claims on this page.
 
 ## What this means for the pet
 
@@ -61,7 +66,8 @@ World as in X3 at supply 0.10 (2,560 particles), three seeds. Means over the see
 - One supply (0.10), three seeds, one set of tax numbers chosen beforehand and not tuned. Other numbers were not tried.
 - The equal share from the pool means location does not matter for income; a body cannot starve its neighbourhood. A
   food field would add that, and would cost more.
-- The direct check of fault 2 is one seed at each of two energy levels.
+- The filled grid at matter 1.3 reads "none" because one mass with no outside is not a body apart from rest; the
+  instrument reads crowded worlds low.
 - Limp particles drift at random; that choice decides how fast a starved body dissolves.
 - The closed-loop spots got three parameter sets. A wider search might find dividing spots; this run did not.
 - Timings were not taken; other runs were going.
@@ -69,7 +75,8 @@ World as in X3 at supply 0.10 (2,560 particles), three seeds. Means over the see
 ## Run it
 
 ```bash
-node docs/research/sand-pet-lab/x3-cost/test.mjs         # checks on the parts (seconds)
+node docs/research/sand-pet-lab/x3-cost/test.mjs           # checks on the parts (seconds)
+node docs/research/sand-pet-lab/x3-cost/check-results.mjs  # the saved results against this page (instant)
 node docs/research/sand-pet-lab/x3-cost/run.mjs          # everything (about twelve minutes), saved as it goes
 node docs/research/sand-pet-lab/x3-cost/run.mjs turning  # only the particle cases
 ```
