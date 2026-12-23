@@ -64,7 +64,7 @@ test('a new identity: self-certifying ids and a signed first key', () => {
   assert.equal(id.deviceId, id.fingerprint.slice(0, 32));
   const k = I.readKey(id.currentKey, id.publicRaw);
   assert.equal(k.notBefore, T0);
-  assert.equal(k.notAfter, T0 + 8 * DAY);
+  assert.equal(k.notAfter, T0 + 35 * DAY);
   assert.notEqual(I.createIdentity({ name: 'x', now: T0 }).fingerprint, id.fingerprint);
   for (const name of ['', '  ', 'a\nb', 'a\u202eb', 'x'.repeat(65), 5]) refuses(() => I.createIdentity({ name, now: T0 }), 'bad-argument');
 });
@@ -89,7 +89,7 @@ test('a levelezo-key is refused when any field changes or another device signed 
   refuses(re('[]'), 'bad-json');
 });
 
-test('rotation: weekly, one day of grace, expired after that', () => {
+test('rotation: weekly; a key may be written to for 35 days, not longer', () => {
   const id = I.createIdentity({ name: 'a', now: T0 });
   const first = id.currentKey;
   assert.deepEqual(id.rotate(T0 + 7 * DAY - 1), { created: null, deleted: [] });
@@ -97,8 +97,8 @@ test('rotation: weekly, one day of grace, expired after that', () => {
   const r = id.rotate(T0 + 7 * DAY);
   assert.equal(r.created.keyId, id.currentKey.keyId);
   assert.notEqual(id.currentKey.keyId, first.keyId);
-  I.checkKeyTime(first, T0 + 8 * DAY);
-  refuses(() => I.checkKeyTime(first, T0 + 8 * DAY + 1), 'key-expired');
+  I.checkKeyTime(first, T0 + 35 * DAY);
+  refuses(() => I.checkKeyTime(first, T0 + 35 * DAY + 1), 'key-expired');
   I.checkKeyTime(first, T0 - P.SKEW);
   refuses(() => I.checkKeyTime(first, T0 - P.SKEW - 1), 'key-not-yet-valid');
   refuses(() => id.rotate(NaN), 'bad-argument');

@@ -33,8 +33,9 @@ envelope) is ours, so it needs the review in §8 before it carries anything that
 | | see names, or the token, in a handshake |
 | | see the content type (`text/plain`, `vrg-card`): it is encrypted with the payload |
 
-It can always deny service. It can also hold back new weekly keys: senders then stop with `key-expired` after at most
-8 days, and never continue with an old key.
+It can always deny service. It can also hold back new weekly keys: senders then go on
+with the last key they have, until it expires (35 days at most). A device in use has deleted that key by day 21 and
+cannot read what comes to it later: messages are lost, not exposed.
 
 **Device theft.**
 
@@ -52,8 +53,8 @@ later cannot read it.
 
 | | Middle path (v1) | Full ratchet / MLS |
 |---|---|---|
-| Stolen device, past messages | readable while their key exists: about the last three weeks | seconds to days |
-| Stolen device, future messages | readable until the contacts remove it; a passive thief is locked out at the next weekly key | heals after an exchange |
+| Stolen device, past messages | readable while their key exists: about the last three weeks; up to seven if it was off for long | seconds to days |
+| Stolen device, future messages | readable until the contacts remove it; a passive thief is locked out once the senders have the next weekly key | heals after an exchange |
 | Sender's device stolen | cannot open what it sent (the ephemeral key is never stored) | same |
 
 It holds only if:
@@ -101,10 +102,10 @@ Examples shortened with `…`; the full ones, with every intermediate value, are
 
 ```json
 { "format": "levelezo-key", "version": 1, "deviceId": "56475aa7…", "keyId": "a0289810…", "publicKey": "NYBy…",
-  "notBefore": 1798027200000, "notAfter": 1798718400000, "signature": "…" }
+  "notBefore": 1798027200000, "notAfter": 1801051200000, "signature": "…" }
 ```
 
-Public, signed by the device's identity key. A window longer than 8 days is refused. It is safe to carry over the relay:
+Public, signed by the device's identity key. A window longer than 35 days is refused. It is safe to carry over the relay:
 `contacts.updateKey()` takes it only when a verified contact signed it and it is newer than the one held.
 
 ### 3.2 `levelezo-keystore`: the secrets at rest
@@ -195,7 +196,7 @@ has the disk. A signature does not stop someone from putting an **older** copy b
 remembers the last `revision` elsewhere can pass it as `minRevision`.
 
 A seen id is kept as long as the private key of its message exists. Afterwards the message cannot be decrypted at all,
-so the replay window has no gap. If the seen file is lost, messages of the last three weeks could be replayed once.
+so the replay window has no gap. If the seen file is lost, messages whose key still exists could be replayed once.
 
 ## 4. Key lifecycle
 
@@ -203,12 +204,16 @@ so the replay window has no gap. If the seen file is lost, messages of the last 
 |---|---|
 | 0 | the key is made and signed; contacts encrypt to it |
 | 7 | `rotate()` makes the next key and marks this one replaced |
-| 8 | `notAfter`: contacts refuse to encrypt to it. The day between lets the new key reach everyone |
-| 21 | the private half is deleted (14 days after replacement, or after `notAfter` if the device was off) |
+| 21 | the private half is deleted, 14 days after it was replaced |
+| 35 | `notAfter`: contacts refuse to encrypt to it. Reached only by a device that was off and could not replace its key; then the private half goes 14 days after its return, or on day 49 if that comes first |
 
 - `keyFor()` treats a key that is due for deletion as gone, even if `rotate()` has not run yet.
-- A device that is off for more than 8 days cannot be written to until it publishes a new key. Messages older than the
-  overlap are lost to it, on purpose.
+- **A device may be off for four weeks** and can be written to all that time, whatever the age of its key when it went off
+  (0 to 7 days, hence 35 = 28 + 7). After that senders get `key-expired` until it is back and has published a new key.
+- The long window costs a device in use nothing: it deletes its keys on day 21 as before. The cost falls on the device that is
+  off: stolen in that time, with the passphrase, it opens everything sent to it since its last key.
+- **Senders must fetch the newest key before writing.** One that still uses a key from three weeks ago passes its own check,
+  but the recipient answers `unknown-key`. The application should then ask for the message again.
 - A key dated in the future (the clock was wrong) is replaced as soon as the clock is right. A clock that jumps far
   *forward* deletes old keys early; the messages waiting for them are lost.
 - The identity key never changes. A new identity key is a new device, and has to be paired again.
@@ -220,7 +225,7 @@ so the replay window has no gap. If the seen file is lost, messages of the last 
    A crash in between could otherwise make a token usable twice.
 3. On receipt: `open()` → store the message → save `seen` → ack. The relay deletes on the ack.
 
-**What the relay must do:** deliver by `to`, delete on ack, drop undelivered messages after 14 days, serve the newest
+**What the relay must do:** deliver by `to`, delete on ack, keep undelivered messages for 49 days (none can be read later), serve the newest
 `levelezo-key` of each device. It should authenticate devices before letting them fetch or ack, or anyone could empty a
 mailbox; that is transport, and not in this library.
 

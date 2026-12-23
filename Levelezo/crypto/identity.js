@@ -4,15 +4,16 @@
 // Key lifecycle (DESIGN.md §4), times from a key's creation:
 //   day 0   created, current: others encrypt to it
 //   day 7   rotate() makes the next key; this one still decrypts
-//   day 8   notAfter: nobody may encrypt to it any more (the extra day lets the new key reach everyone)
 //   day 21  its private half is deleted, 14 days after it was replaced
+//   day 35  notAfter: nobody may encrypt to it any more. Only a device that was off, and so could not replace its
+//           key, still needs it this long: whatever day it went off, it can be written to for four weeks
 'use strict';
 
 const P = require('./primitives');
 const { DAY, SKEW, fail, b64, unb64, is } = P;
 
 const ROTATE = 7 * DAY;                 // a key is replaced at this age
-const VALID = 8 * DAY;                  // notAfter - notBefore
+const VALID = 35 * DAY;                 // notAfter - notBefore: four weeks off + the key's age at that moment
 const OVERLAP = 14 * DAY;               // a replaced private key is kept this long for late messages
 
 /** SHA-256 of the raw 32-byte Ed25519 public key, 64 lower-case hex characters. */

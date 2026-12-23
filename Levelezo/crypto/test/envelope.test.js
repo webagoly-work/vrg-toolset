@@ -137,7 +137,7 @@ test('only verified contacts: strangers and removed devices are refused both way
 
 test('an expired key is not written to, and a message that did so is refused', () => {
   const [a, b, c] = crew('a', 'b', 'c');
-  const t = T0 + 8 * DAY + 1;
+  const t = T0 + 35 * DAY + 1;
   refuses(() => send(a, b, 'x', { now: t }), 'key-expired');
   c.identity.rotate(t);
   a.contacts.updateKey(c.identity.currentKey, t);
@@ -148,13 +148,31 @@ test('an expired key is not written to, and a message that did so is refused', (
   // a sender that ignores the rule: correct encryption and signature, dated after the key's end
   const contact = a.contacts.get(b.identity.deviceId);
   contact.key.notAfter += DAY;
-  const late = E.sealOne(Buffer.from('x'), { identity: a.identity, contact, id: 'a'.repeat(32), time: T0 + 8.5 * DAY, type: 'x', ephemeral: P.generate('x25519'), nonce: P.randomBytes(12) });
-  refuses(() => recv(late, b, T0 + 9 * DAY), 'key-expired');
+  const late = E.sealOne(Buffer.from('x'), { identity: a.identity, contact, id: 'a'.repeat(32), time: T0 + 35.5 * DAY, type: 'x', ephemeral: P.generate('x25519'), nonce: P.randomBytes(12) });
+  refuses(() => recv(late, b, T0 + 36 * DAY), 'key-expired');
   const early = E.sealOne(Buffer.from('x'), { identity: a.identity, contact, id: 'b'.repeat(32), time: T0 - P.SKEW, type: 'x', ephemeral: P.generate('x25519'), nonce: P.randomBytes(12) });
   recv(early, b);
   contact.key.notBefore -= DAY;
   const tooEarly = E.sealOne(Buffer.from('x'), { identity: a.identity, contact, id: 'c'.repeat(32), time: T0 - P.SKEW - 1, type: 'x', ephemeral: P.generate('x25519'), nonce: P.randomBytes(12) });
   refuses(() => recv(tooEarly, b), 'key-expired');
+});
+
+test('a device off for four weeks can be written to all the time, and reads everything when it is back', () => {
+  const [a, b] = crew('a', 'b');
+  const off = T0 + 7 * DAY - 1, back = off + 28 * DAY;       // the worst case: its key was about to be replaced
+  b.identity.rotate(off);
+  const sent = [1, 14, 27, 28].map(d => send(a, b, `nap ${d}`, { now: off + d * DAY }).envelopes[0]);
+  b.identity.rotate(back);
+  assert.deepEqual(sent.map(e => recv(e, b, back).payload.toString()), ['nap 1', 'nap 14', 'nap 27', 'nap 28']);
+});
+
+test('the long validity does not keep keys longer on a device in use: a sender that missed the new keys is refused', () => {
+  const [a, b] = crew('a', 'b');
+  for (let d = 1; d <= 22; d++) b.identity.rotate(T0 + d * DAY);
+  const e = send(a, b, 'x', { now: T0 + 22 * DAY }).envelopes[0];       // still to b's first key
+  refuses(() => recv(e, b, T0 + 22 * DAY), 'unknown-key');
+  a.contacts.updateKey(b.identity.currentKey, T0 + 22 * DAY);
+  recv(send(a, b, 'x', { now: T0 + 22 * DAY }).envelopes[0], b, T0 + 22 * DAY);
 });
 
 test('forward secrecy: a late message opens during the overlap; once the key is deleted it never opens again', () => {

@@ -146,8 +146,8 @@ test('own invite, bad invites, bad arguments, expired own key', () => {
   refuses(() => scan({ ...inv, token: 'AAAA' }, b), 'bad-field');
   refuses(() => scan('', b), 'bad-json');
   for (const o of [{ lifetime: 0 }, { lifetime: DAY + 1 }, { relay: 'x'.repeat(257) }, { relay: 5 }]) refuses(() => V.createInvite(a.identity, { now: T0, ...o }), 'bad-argument');
-  const later = V.createInvite(a.identity, { now: T0 + 9 * DAY });
-  refuses(() => scan(later, b, T0 + 9 * DAY), 'key-expired');       // rotate() was forgotten
+  const later = V.createInvite(a.identity, { now: T0 + 36 * DAY });
+  refuses(() => scan(later, b, T0 + 36 * DAY), 'key-expired');       // rotate() was forgotten
 });
 
 function pair() {
@@ -195,7 +195,7 @@ test('what contacts hand out is a copy', () => {
 });
 
 test('an introduction with an expired encryption key is refused by the other side', () => {
-  const a = device('a'), b = device('b'), t = T0 + 9 * DAY;
+  const a = device('a'), b = device('b'), t = T0 + 36 * DAY;
   a.identity.rotate(t);
   const inv = V.createInvite(a.identity, { now: t }), token = tokenOf(inv);
   const old = V.introduce(b.identity, 'request', { inviteId: V.inviteIdOf(token), inviter: a.identity.fingerprint }, T0);
