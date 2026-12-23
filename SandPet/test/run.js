@@ -7,6 +7,7 @@ import {MAXLV,FORM_AT,USE_AT,levelOf,tierOf,growthOf,newSwarms,stepSwarms} from 
 import {MAXB,newSkeleton,addBone,buildSkeleton,toWorld,JOINTS,newSpine,stepSpine,bendAlong} from '../src/modules/skeleton.js';
 import {REST,FALL,BOUND,makeField,stepField} from '../src/modules/field.js';
 import {THINK,REMEMBERS,newMind,think,forget,startle,stepMind} from '../src/modules/mind.js';
+import {SHELL_AT,shellOf,plateWant,newPlates,stepPlates} from '../src/modules/plates.js';
 import {PHI,newGrains,fillGrains,stepGrains,kickGrains,toHeight,overlap} from '../src/modules/grains.js';
 import {FIELDS,KEYS,GROUPS,PRESETS,newMatter,derive,mixMatter,describe,packMatter,readMatter} from '../src/modules/matter.js';
 import {DRIFT,REACH,PROBE,CURL,ARMED,ARM_NAMES,newArms,stepArms} from '../src/modules/arms.js';
@@ -102,6 +103,15 @@ test('matter: every consistency is a whole record, they differ, and each stays w
 test('matter: a record goes out as text and comes back; an unknown format is refused; a mix lies between',()=>{const m=newMatter('mud'),t=JSON.parse(JSON.stringify(packMatter(m))),b=readMatter(t);
  assert.equal(t.format,'vrg-sandpet-matter');for(const k of KEYS)assert.ok(Math.abs(b[k]-m[k])<1e-3,k);assert.equal(b.name,'Wet mud');assert.equal(readMatter({...t,version:2}),null);assert.equal(readMatter({...t,format:'x'}),null);assert.equal(readMatter(null),null);
  assert.equal(readMatter({...t,friction:7}).friction,1);const x=mixMatter(newMatter('sand'),newMatter('honey'),.5);assert.ok(Math.abs(x.viscosity-.5)<1e-9&&x.tint[0]>.8&&x.tint[0]<.86)});
+
+// ---- its shell
+test('plates: none before its first creature form; the trunk first, limb roots later, never a swarm or a limb tip; it grows in and forms anew',()=>{
+ assert.equal(shellOf(7),0);assert.ok(shellOf(8)>0&&shellOf(8)<.1&&shellOf(14)>.4&&shellOf(25)===1);
+ const K=newSkeleton();for(let i=0;i<30;i++)addBone(K,0,0,0,1,0,0,.1,.1,0,1);for(let j=0;j<4;j++)for(let i=0;i<12;i++){addBone(K,0,0,0,1,0,0,.05,.05,1,1);K.lj[K.n-1]=j;K.na[K.n-1]=i;K.nb[K.n-1]=i+1}for(let i=0;i<10;i++)addBone(K,0,0,0,1,0,0,.1,.1,3,1);K.sig='a';
+ const count=(cov,f)=>{let n=0;for(let b=0;b<K.n;b++)if(f(b)&&plateWant(K,b,cov))n++;return n},body=b=>K.kind[b]===0,limb=b=>K.kind[b]===1,tip=b=>K.kind[b]===1&&K.nb[b]>=11;
+ assert.equal(count(0,()=>true),0);assert.ok(count(.25,body)>3&&count(.25,limb)===0,'at a quarter: trunk only');assert.ok(count(1,body)===30&&count(1,limb)>8,'full: all the trunk and many limb bones');
+ assert.equal(count(1,b=>K.kind[b]>1),0);assert.ok(count(1,tip)<count(1,b=>limb(b)&&K.nb[b]<=3),'roots before tips');assert.ok(count(.5,body)>=count(.25,body),'a patch once grown is kept as it grows on');
+ const P=newPlates();stepPlates(P,K,1,.1);assert.equal(P.n,0,'a patch grows in, it does not appear');for(let i=0;i<40;i++)stepPlates(P,K,1,.1);assert.ok(P.n>35&&P.of===78,P.n+' of '+P.of);K.sig='b';stepPlates(P,K,1,.016);assert.equal(P.n,0,'after a change of form the shell forms again')});
 
 // ---- real grains
 const grun=(N,c,steps,o={})=>{let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647,Gs=fillGrains(newGrains(N),o.vol||.25,o.spread||.2,rnd),h=new Float32Array(48*48),act=new Float32Array(48*48);

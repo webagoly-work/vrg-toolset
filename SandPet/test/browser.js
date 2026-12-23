@@ -11,6 +11,8 @@ const open=async(vp,init)=>{const c=await b.newContext({viewport:vp}),p=await c.
  p.on('console',m=>{if(m.type()==='error'&&!/GPU stall/.test(m.text()))errs.push(m.text().slice(0,200))});await p.goto(PAGE);await p.waitForTimeout(2000);return p};
 const set=(p,id,v)=>p.evaluate(([id,v])=>{const e=document.getElementById(id);e.value=v;e.dispatchEvent(new Event('input'))},[id,v]);
 const read=p=>p.evaluate(()=>document.getElementById('read').textContent);
+// wait for something to become true (the test browser draws slowly, so a fixed wait is not enough)
+const until=async(f,ms=9000)=>{const t0=Date.now();for(;;){if(await f())return true;if(Date.now()-t0>ms)return false;await new Promise(r=>setTimeout(r,250))}};
 const shot=async(p,name)=>{if(SHOTS)await p.screenshot({path:path.join(SHOTS,name+'.png')})};
 
 const p=await open({width:1280,height:760});
@@ -26,7 +28,7 @@ ok(/Ideoform/.test(await read(p)),'every limb use, on the ideoform');
 // care and moods
 await p.click('#life');ok(await p.evaluate(()=>__cube.S.life),'it lives by itself again');
 const need=()=>p.evaluate(()=>({...__cube.life.needs,mood:__cube.E.mood,xp:__cube.life.xp}));
-await set(p,'nAttention',10);await set(p,'nRest',90);await set(p,'nCuriosity',90);await p.waitForTimeout(1500);ok((await need()).mood==='lonely'&&/waiting near you/.test(await read(p)),'low attention: lonely, it waits near the viewer');await shot(p,'lonely');
+await set(p,'nAttention',10);await set(p,'nRest',90);await set(p,'nCuriosity',90);await p.waitForTimeout(1500);ok(await until(async()=>(await need()).mood==='lonely'&&/waiting near you/.test(await read(p))),'low attention: lonely, it waits near the viewer');await shot(p,'lonely');
 const a0=await need();await p.click('#attend');await p.waitForTimeout(300);const a1=await need();ok(a1.attention>a0.attention+.2&&a1.mood!=='lonely','a stroke fills attention and ends it');
 await set(p,'nCuriosity',10);await p.waitForTimeout(2600);ok((await need()).mood==='bored','low curiosity: restless');
 await p.click('#play');await p.waitForTimeout(900);const pl=await need();ok(pl.curiosity>.5&&/playing/.test(await read(p)),'play fills curiosity and it tumbles');await shot(p,'play');
@@ -51,13 +53,19 @@ await p.click('#cubeT');await p.waitForTimeout(1500);ok(!/Cube:/.test(await read
  ok(await q.evaluate(()=>document.getElementById('light').disabled),'no light-form before it can hold a creature');
  await q.click('button[data-f=storm]');await q.waitForTimeout(3500);ok(await q.evaluate(()=>__cube.EN.dark>.5),'the obscurus is smoke');ok(/Incorporeal/.test(await read(q)),'and it is called incorporeal');
  await q.evaluate(()=>{const e=document.getElementById('grow');e.value=12;e.dispatchEvent(new Event('input'))});await q.click('button[data-f=fish]');await q.click('#light');await q.waitForTimeout(3500);
- ok(await q.evaluate(()=>__cube.E.ghost>.8&&__cube.EN.white>.6&&__cube.EN.dark<.2),'a creature kept as a blob of light');ok(/as a blob of light/.test(await read(q)),'and the status says so');await q.close()}
+ ok(await until(()=>q.evaluate(()=>__cube.E.ghost>.8&&__cube.EN.white>.6&&__cube.EN.dark<.2)),'a creature kept as a blob of light');ok(await until(async()=>/as a blob of light/.test(await read(q))),'and the status says so');await q.close()}
 // time away: a saved life from two days ago
 const two=await open({width:1280,height:760},()=>{const t=Date.now()-2*864e5;localStorage.setItem('sandpet.life.v1',JSON.stringify({format:'vrg-sandpet-life',version:2,born:t,attended:t,alive:true,xp:5.2,needs:{attention:.9,rest:.1,curiosity:.9},diary:[],seen:t}))});
 const aw=await two.evaluate(()=>document.getElementById('away').textContent);ok(/You were away 2 days/.test(aw)&&/grew to step/.test(aw),'time away is told: '+aw);
 ok(await two.evaluate(()=>__cube.life.needs.rest>.95&&__cube.life.xp>6.5),'and it rested and grew meanwhile');
 const bad2=await open({width:1280,height:760},()=>localStorage.setItem('sandpet.life.v1','{"format":"other","version":9}'));ok(/step 8/.test(await read(bad2)),'an unknown saved format is refused: a new life starts');
 const ph=await open({width:390,height:800});ok(await ph.evaluate(()=>document.documentElement.scrollWidth)<=390,'no sideways scroll on a phone');await shot(ph,'phone');
+// its shell
+{const q=await open({width:1280,height:760}),setv=(id,v)=>q.evaluate(([id,v])=>{const i=document.getElementById(id);i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))},[id,v]);
+ await setv('grow',6);await q.waitForTimeout(2500);ok(await q.evaluate(()=>__cube.PL.n===0&&/No shell yet/.test(document.getElementById('shellSays').textContent)),'no shell before its first creature form');
+ await setv('grow',20);await q.click('button[data-f=fish]');await q.waitForTimeout(12000);const a=await q.evaluate(()=>({n:__cube.PL.n,of:__cube.PL.of}));ok(a.n>20&&a.n<a.of,'grown, patches of shell cover part of it: '+a.n+' of '+a.of);await shot(q,'shell');
+ await q.click('button[data-f=amoeba]');await q.waitForTimeout(3500);ok(await q.evaluate(()=>__cube.PL.n===0),'a blob form carries none');
+ await q.click('button[data-f=fish]');await setv('sh_cover',0);await q.waitForTimeout(4000);ok(await q.evaluate(()=>__cube.PL.n===0&&__cube.S.shell.cover===0),'and the shell can be turned down to nothing');await q.close()}
 // the bed as real grains, and what it is made of
 {const g=await open({width:1280,height:760});await g.evaluate(()=>{__cube.E.alive=false;__cube.S.life=false});await g.click('#pHalf');await g.waitForTimeout(2500);
  const st=()=>g.evaluate(()=>{const G=__cube.grains,h=__cube.h;let out=0,sum=0;for(let i=0;i<G.n*3;i++)if(!(Math.abs(G.p[i])<=1))out++;for(const y of h)sum+=y;return{n:G.n,out,mean:sum/h.length,moving:G.moving,eng:__cube.S.engine}});

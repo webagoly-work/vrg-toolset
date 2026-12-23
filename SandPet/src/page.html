@@ -68,6 +68,17 @@ small{color:var(--dim);font-size:13px}
   <label class="s">Days unattended<input type="range" id="skip" min="0" max="14" step="0.5" value="0"><output id="oSkip">0</output></label>
   <div class="row"><select id="body" aria-label="Grains in its body"><option value="4096">4 096 in its body</option><option value="8192" selected>8 192 in its body</option><option value="16384">16 384 in its body</option></select></div>
  </fieldset>
+ <fieldset><legend>Its shell</legend>
+  <label class="s" title="How much of the shell it has grown is shown">Shell<input type="range" id="sh_cover" min="0" max="100"><output></output></label>
+  <label class="s" title="The share of grains under a patch that stay loose grains, in and around it">Grains left free<input type="range" id="sh_free" min="0" max="100"><output></output></label>
+  <small id="shellSays"></small>
+  <details><summary>Fine-tune the shell</summary>
+   <label class="s">Fuses<input type="range" id="sh_fuse" min="0" max="100"><output></output></label>
+   <label class="s">Smoothness<input type="range" id="sh_smooth" min="0" max="100"><output></output></label>
+   <label class="s" title="A hard rim, or patches that blur into the grains">Soft edge<input type="range" id="sh_edge" min="0" max="100"><output></output></label>
+   <label class="s">Gloss<input type="range" id="sh_gloss" min="0" max="100"><output></output></label>
+  </details>
+ </fieldset>
  <fieldset><legend>Its home</legend>
   <div class="row"><button type="button" id="cubeT" aria-pressed="true">Glass cube</button></div>
  </fieldset>

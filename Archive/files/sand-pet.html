@@ -68,6 +68,17 @@ small{color:var(--dim);font-size:13px}
   <label class="s">Days unattended<input type="range" id="skip" min="0" max="14" step="0.5" value="0"><output id="oSkip">0</output></label>
   <div class="row"><select id="body" aria-label="Grains in its body"><option value="4096">4 096 in its body</option><option value="8192" selected>8 192 in its body</option><option value="16384">16 384 in its body</option></select></div>
  </fieldset>
+ <fieldset><legend>Its shell</legend>
+  <label class="s" title="How much of the shell it has grown is shown">Shell<input type="range" id="sh_cover" min="0" max="100"><output></output></label>
+  <label class="s" title="The share of grains under a patch that stay loose grains, in and around it">Grains left free<input type="range" id="sh_free" min="0" max="100"><output></output></label>
+  <small id="shellSays"></small>
+  <details><summary>Fine-tune the shell</summary>
+   <label class="s">Fuses<input type="range" id="sh_fuse" min="0" max="100"><output></output></label>
+   <label class="s">Smoothness<input type="range" id="sh_smooth" min="0" max="100"><output></output></label>
+   <label class="s" title="A hard rim, or patches that blur into the grains">Soft edge<input type="range" id="sh_edge" min="0" max="100"><output></output></label>
+   <label class="s">Gloss<input type="range" id="sh_gloss" min="0" max="100"><output></output></label>
+  </details>
+ </fieldset>
  <fieldset><legend>Its home</legend>
   <div class="row"><button type="button" id="cubeT" aria-pressed="true">Glass cube</button></div>
  </fieldset>
@@ -536,6 +547,20 @@ function toHeight(Gs,h,act,G,smooth=0){h.fill(0);const k=(G-1)/2,cw=2/(G-1);for(
 // how much the grains overlap, as a share of their size (0 = none): a check that the bed is sound
 function overlap(Gs){pairs(Object.assign(Gs,{q:Gs.p}),1);let worst=0;for(let k=0;k<Gs.np;k++){const a=Gs.pi[k]*3,b=Gs.pj[k]*3,R=Gs.r[Gs.pi[k]]+Gs.r[Gs.pj[k]],d=Math.hypot(Gs.p[a]-Gs.p[b],Gs.p[a+1]-Gs.p[b+1],Gs.p[a+2]-Gs.p[b+2]);if((R-d)/R>worst)worst=(R-d)/R}return worst}
 
+// ==== module plates
+// plates: the creature's shell. It does not get one skin all over, as the bed can: patches of shell form on some of its bones
+// and give it a surface there, while the rest of it stays grains. Which bones, and how many, comes with growth: none before it
+// can hold a creature's form, the trunk first, the roots of limbs later, never the inner swarms and never the tip of a limb.
+// A patch grows in slowly, and after every change of form the shell has to form again.
+const SHELL_AT=8;                                            // the step the first patch comes at (the first corporeal form)
+const shellOf=lv=>lv<SHELL_AT?0:Math.min(1,(lv-SHELL_AT+1)/14);
+const hash=b=>{const x=Math.sin(b*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+// does bone b carry a patch when `cov` (0..1) of the creature is shelled?
+function plateWant(K,b,cov){const k=K.kind[b];if(!(cov>0))return 0;if(k===0)return hash(b)<cov*1.25?1:0;if(k===1)return hash(b)<(cov-.3)*1.3*(1-.75*K.nb[b]/12)?1:0;return 0}
+const newPlates=()=>({v:new Float32Array(256),sig:'',n:0,of:0});
+function stepPlates(PL,K,cov,dt){if(PL.sig!==K.sig){PL.sig=K.sig;PL.v.fill(0)}let n=0,of=0;const k=Math.min(1,dt*1.5);
+ for(let b=0;b<K.n&&b<256;b++){if(K.kind[b]<2)of++;PL.v[b]+=(plateWant(K,b,cov)-PL.v[b])*k;if(PL.v[b]>.5)n++}PL.n=n;PL.of=of;return PL}
+
 // ==== module growth
 // growth: 25 steps in four tiers. A step sets how many grains are awake, the size, the limbs, which forms and limb uses it knows,
 // and how organised its inside is (the inner swarms).
@@ -647,12 +672,12 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const G=48,NC=G*G,DX=2/(G-1),HMAX=2,GR=4,MU=0.6,SUB=3,DT=1/180;
 const h=new Float32Array(NC),act=new Float32Array(NC),lq=new Float32Array(NC),agit=new Float32Array(NC),dh=new Float32Array(NC);
 const vx=new Float32Array((G-1)*G),vz=new Float32Array(G*(G-1)),tex=new Float32Array(NC*4);
-const S={L:1,vs:.25,ratio:2.8,mode:'look',auto:false,life:true,cube:true,limbs:5,limbMode:0,limbAuto:true,body:8192,grains:RM?16384:32768,engine:'grains',skin:{amt:0,fuse:.45,smooth:.5,edge:.3,gloss:.4,deep:.5,hide:false}};
-try{const o=JSON.parse(localStorage.getItem('sandpet.env.v1')||'null');if(o)for(const k of['vs','ratio','mode','grains','cube','limbs','body','engine'])if(k in o)S[k]=o[k];if(o&&o.skin)for(const k in S.skin)if(typeof o.skin[k]===typeof S.skin[k])S.skin[k]=o.skin[k];}catch(e){}
+const S={L:1,vs:.25,ratio:2.8,mode:'look',auto:false,life:true,cube:true,limbs:5,limbMode:0,limbAuto:true,body:8192,grains:RM?16384:32768,engine:'grains',shell:{cover:1,free:.3,fuse:.4,smooth:.3,edge:.2,gloss:.8},skin:{amt:0,fuse:.45,smooth:.5,edge:.3,gloss:.4,deep:.5,hide:false}};
+try{const o=JSON.parse(localStorage.getItem('sandpet.env.v1')||'null');if(o)for(const k of['vs','ratio','mode','grains','cube','limbs','body','engine'])if(k in o)S[k]=o[k];if(o&&o.skin)for(const k in S.skin)if(typeof o.skin[k]===typeof S.skin[k])S.skin[k]=o.skin[k];if(o&&o.shell)for(const k in S.shell)if(typeof o.shell[k]==='number')S.shell[k]=o.shell[k];}catch(e){}
 // what the bed is made of (matter.js): MAT the record, MQ the engine's numbers from it
 let MAT=newMatter('sand'),MQ=derive(MAT);try{const m=readMatter(JSON.parse(localStorage.getItem('sandpet.matter.v1')||'null'));if(m){MAT=m;MQ=derive(MAT)}}catch(e){}
 function setMatter(m){MAT=m;MQ=derive(MAT);try{localStorage.setItem('sandpet.matter.v1',JSON.stringify(packMatter(MAT)))}catch(e){}}
-const save=()=>{try{localStorage.setItem('sandpet.env.v1',JSON.stringify({vs:S.vs,ratio:S.ratio,mode:S.mode,grains:S.grains,cube:S.cube,limbs:S.limbs,body:S.body,engine:S.engine,skin:S.skin}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('sandpet.env.v1',JSON.stringify({vs:S.vs,ratio:S.ratio,mode:S.mode,grains:S.grains,cube:S.cube,limbs:S.limbs,body:S.body,engine:S.engine,skin:S.skin,shell:S.shell}))}catch(e){}};
 let tiltA=0,tiltB=0,ovA=0,ovB=0,yaw=.62,pitch=.36,dist=8.2,T=0,swirlW=0,swAcc=0,drift=0,pres=0,shakeE=0,shakeT=9,swirlT=9,lqMean=0;
 let anim=null,autoT=0,pgx=0,pgz=0,lastT=0;
 const vf=()=>Math.min(1,S.vs*S.ratio);
@@ -746,9 +771,9 @@ function drawGrains(VP,M,px){if(!GS)return;gl.useProgram(pP.p);gl.uniform1f(pP.u
 // blurred, and only what is dense enough is kept and lit as one smooth surface. Grains that stand alone stay grains (or are hidden).
 const FSQ=`out vec2 vU;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));vU=p;gl_Position=vec4(p*2.-1.,0.,1.);}`;
 const pBl=prog(FSQ,`uniform sampler2D uS;uniform vec2 uD;in vec2 vU;out vec4 O;void main(){O=texture(uS,vU)*.227+(texture(uS,vU+uD*1.385)+texture(uS,vU-uD*1.385))*.316+(texture(uS,vU+uD*3.231)+texture(uS,vU-uD*3.231))*.0703;}`);
-const pSk=prog(FSQ,`uniform sampler2D uS;uniform vec2 uTx;uniform float uThr,uSoft,uGloss,uAmt,uDeep;in vec2 vU;out vec4 O;
+const pSk=prog(FSQ,`uniform sampler2D uS;uniform vec2 uTx;uniform vec3 uTint;uniform float uThr,uSoft,uGloss,uAmt,uDeep;in vec2 vU;out vec4 O;
 float f(vec2 u){return 1.-exp(-texture(uS,u).a*.9);}
-void main(){vec4 t=texture(uS,vU);float a=1.-exp(-t.a*.9),e=smoothstep(uThr-uSoft,uThr+uSoft,a);if(e<.004)discard;vec3 col=t.rgb/max(t.a,.001);
+void main(){vec4 t=texture(uS,vU);float a=1.-exp(-t.a*.9),e=smoothstep(uThr-uSoft,uThr+uSoft,a);if(e<.004)discard;vec3 col=t.rgb/max(t.a,.001)*uTint;
  float gx=f(vU+vec2(uTx.x*2.,0.))-f(vU-vec2(uTx.x*2.,0.)),gy=f(vU+vec2(0.,uTx.y*2.))-f(vU-vec2(0.,uTx.y*2.));vec3 n=normalize(vec3(-gx*5.,-gy*5.,.6));
  float lam=.5+.5*max(0.,dot(n,normalize(vec3(.35,.7,.6)))),body=smoothstep(uThr,min(1.,uThr+.4),a);
  col*=mix(1.,.72,uDeep*body)*mix(.78,1.,body)*(.55+.6*lam);col+=uGloss*(pow(max(0.,dot(n,normalize(vec3(.25,.55,.8)))),32.)*.9+.18*(1.-body));O=vec4(col,e*uAmt);}`);
@@ -761,15 +786,17 @@ function skinTargets(w,h){if(SKN.w===w&&SKN.h===h)return;SKN.w=w;SKN.h=h;if(SKN.
 // draw the bed's grains with whichever engine is on; splat>0 = as smudges for the skin
 function bedGrains(px,splat,grow){const real=S.engine==='grains',P=real?pP:pG;if(real&&!GS)return;gl.useProgram(P.p);gl.uniform1f(P.u.uPx,px);gl.uniform1f(P.u.uSplat,splat);gl.uniform1f(P.u.uGrow,grow);
  if(real){gl.bindVertexArray(vPt);gl.drawArrays(gl.POINTS,0,GS.n)}else{gl.bindVertexArray(vGr);gl.drawArrays(gl.POINTS,0,nGr)}}
-function drawSkin(px,k){const w=Math.max(2,cv.width>>1),h=Math.max(2,cv.height>>1);skinTargets(w,h);
+function drawSkin(px,k,ent,box){const w=Math.max(2,cv.width>>1),h=Math.max(2,cv.height>>1);skinTargets(w,h);
+ // box [x,y,r] (canvas pixels, y up): only that part of the picture is worked on, which is most of the cost saved for something small
+ if(box){gl.enable(gl.SCISSOR_TEST);gl.scissor(Math.floor((box[0]-box[2])/2),Math.floor((box[1]-box[2])/2),Math.ceil(box[2]),Math.ceil(box[2]))}
  gl.bindFramebuffer(gl.FRAMEBUFFER,SKN.fb[0]);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
- bedGrains(px*.5,SKN.fmt?.55:.3,.4+1.6*k.smooth);
+ if(ent)ent(SKN.fmt?.7:.4,.6+2.4*k.smooth);else bedGrains(px*.5,SKN.fmt?.55:.3,.4+1.6*k.smooth);
  gl.disable(gl.BLEND);gl.useProgram(pBl.p);gl.bindVertexArray(SKN.vao);gl.activeTexture(gl.TEXTURE1);gl.uniform1i(pBl.u.uS,1);const rad=.4+2.2*k.smooth;
  for(let pass=0;pass<2;pass++){gl.bindFramebuffer(gl.FRAMEBUFFER,SKN.fb[1]);gl.bindTexture(gl.TEXTURE_2D,SKN.tx[0]);gl.uniform2f(pBl.u.uD,rad/w,0);gl.drawArrays(gl.TRIANGLES,0,3);
   gl.bindFramebuffer(gl.FRAMEBUFFER,SKN.fb[0]);gl.bindTexture(gl.TEXTURE_2D,SKN.tx[1]);gl.uniform2f(pBl.u.uD,0,rad/h);gl.drawArrays(gl.TRIANGLES,0,3)}
- gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(pSk.p);gl.bindTexture(gl.TEXTURE_2D,SKN.tx[0]);gl.uniform1i(pSk.u.uS,1);
- gl.uniform2f(pSk.u.uTx,1/w,1/h);gl.uniform1f(pSk.u.uThr,.2+.65*k.fuse);gl.uniform1f(pSk.u.uSoft,.01+.2*k.edge);gl.uniform1f(pSk.u.uGloss,k.gloss);gl.uniform1f(pSk.u.uDeep,k.deep);gl.uniform1f(pSk.u.uAmt,k.amt);gl.drawArrays(gl.TRIANGLES,0,3);
- gl.activeTexture(gl.TEXTURE0);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clearColor(.012,.04,.055,1);bedGrains(px,0,0);gl.useProgram(null)}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);if(box)gl.scissor(Math.floor(box[0]-box[2]),Math.floor(box[1]-box[2]),Math.ceil(box[2]*2),Math.ceil(box[2]*2));gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(pSk.p);gl.bindTexture(gl.TEXTURE_2D,SKN.tx[0]);gl.uniform1i(pSk.u.uS,1);
+ gl.uniform2f(pSk.u.uTx,1/w,1/h);gl.uniform1f(pSk.u.uThr,.2+.65*k.fuse);gl.uniform1f(pSk.u.uSoft,.01+.2*k.edge);gl.uniform1f(pSk.u.uGloss,k.gloss);gl.uniform1f(pSk.u.uDeep,k.deep);gl.uniform1f(pSk.u.uAmt,k.amt);gl.uniform3fv(pSk.u.uTint,k.tint||[1,1,1]);gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.activeTexture(gl.TEXTURE0);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clearColor(.012,.04,.055,1);if(box)gl.disable(gl.SCISSOR_TEST);if(!ent)bedGrains(px,0,0);gl.useProgram(null)}
 // the fluid's skin
 const pW=prog(`uniform mat4 uVP,uM;uniform vec3 uCam;`+SMP+`
 in vec2 aP;out float vA;out vec3 vN,vV;
@@ -830,24 +857,27 @@ cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(14,Math.max(5,d
 // ---------------------------------------------------------------- the entity: its own grains, with or without the cube
 const EN={push:0,glow:0,sx:-999,sy:-999};
 const E={x:0,y:-.35,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,form:'fish',since:.9,step:-1,dwell:0,age:0,goal:[0,-.35,0],kind:'',plan:[],alive:true,fall:0,joy:0,pres:0,inv:0,hang:0,walk:0,strand:.3,odd:0,oddT:0,fade:0,st:null,mood:'content',burst:0,fed:0,play:0,playT:0,swT:0,limbMode:0};
-let eN=0,eR,eD,vEnt,bEnt,medC=0,batF=0,FLD=null;const SK=newSkeleton(),WS=newSkeleton(),MD=newMind(),CH=newChains(),AR=newArms(),SP=newSpine(),TRo=new Float32Array(JOINTS*3);
+const PL=newPlates();let eP,bPl,eN=0,eR,eD,vEnt,bEnt,medC=0,batF=0,FLD=null;const SK=newSkeleton(),WS=newSkeleton(),MD=newMind(),CH=newChains(),AR=newArms(),SP=newSpine(),TRo=new Float32Array(JOINTS*3);
 // the life record: read it, and work out what happened while the page was closed
 const KEY='sandpet.life.v1';let life=null;try{life=readLife(JSON.parse(localStorage.getItem(KEY)||'null'),Date.now())}catch(e){}
 if(!life)life=newLife(Date.now());const awayMsg=awayText(life.away);
 const saveLife=()=>{try{localStorage.setItem(KEY,JSON.stringify(dumpLife(life,Date.now())))}catch(e){}};
 E.alive=life.alive;if(!E.alive)E.fall=1;
-const pE=prog(`uniform mat4 uVP,uM;uniform float uPx,uSize,uT,uWhite,uDark,uBeat,uHalo,uK,uOrg,uMem;uniform float uFire[9];in vec4 aD,aR;out vec4 vC;
+const pE=prog(`uniform mat4 uVP,uM;uniform float uPx,uSize,uT,uWhite,uDark,uBeat,uHalo,uK,uOrg,uMem,uShell,uFree,uGrowE;uniform float uFire[9];in vec4 aD,aR;in float aPl;out vec4 vC;
 vec3 hue(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));}
 void main(){float kind=floor(aD.w*.5+.001),shed=clamp(aD.w-2.*kind,0.,1.),cl=min(8.,max(0.,kind-2.));vec3 org=mix(vec3(.9,.97,1.),hue(.58+cl*.137),.6)*(1.+1.5*uFire[int(cl)]);
  vec3 c=kind>1.5?org:kind<.5?mix(vec3(.78,.95,1.),hue(.5+aR.z*.12),.3):mix(vec3(.85,.97,1.),vec3(.48,.74,1.)+.06*sin(uT*.5+aR.z*6.),.25+.6*aR.y);
  c=mix(c,vec3(.95,.98,1.),uWhite);c=mix(c,kind>1.5?c*.55:vec3(.17,.13,.27)+.05*sin(uT*.7+aR.z*40.),uDark);c*=1.+.3*uBeat;c=mix(c,vec3(.50,.54,.60),shed);
- gl_Position=uVP*uM*vec4(aD.xyz,1.);gl_PointSize=max(1.5,uPx*uSize*(uHalo>.5?3.4:1.)/gl_Position.w);vC=vec4(c,uHalo>.5?.03*(1.-shed):1.);}`,
- `in vec4 vC;out vec4 O;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;O=vC.a<.99?vec4(vC.rgb*vC.a*(1.-2.*r),1.):vec4(vC.rgb*(1.05-.8*r),1.);}`);
-function makeEntity(n){eN=n;FLD=makeField(n,99);eR=new Float32Array(n*4);eD=new Float32Array(n*4);
- for(let i=0;i<n;i++){eR[i*4+1]=FLD.rho[i];eR[i*4+2]=FLD.ph[i]/6.283;eD[i*4]=FLD.p[i*3];eD[i*4+1]=FLD.p[i*3+1];eD[i*4+2]=FLD.p[i*3+2];eD[i*4+3]=1}
+ gl_Position=uVP*uM*vec4(aD.xyz,1.);gl_PointSize=max(1.5,uPx*uSize*(uHalo>.5?3.4:1.)/gl_Position.w);vC=vec4(c,uHalo>.5?.03*(1.-shed):1.);
+ // its shell (plates.js): a grain under a patch (aPl) is hidden as a grain, all but the share left free (uFree); for the shell's own picture (uShell 1) only those are drawn, as smudges
+ float under=aPl*step(uFree,aR.w)*(1.-shed);if(uShell>.5){if(under<.02)gl_Position=vec4(2.,2.,2.,1.);gl_PointSize*=1.+uGrowE;vC=vec4(c*.8,under);}else if(under>.5&&uHalo<.5)gl_Position=vec4(2.,2.,2.,1.);}`,
+ `uniform float uSplatE;in vec4 vC;out vec4 O;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;if(uSplatE>0.){float w=exp(-r*r*16.)*uSplatE*vC.a;O=vec4(vC.rgb*w,w);return;}O=vC.a<.99?vec4(vC.rgb*vC.a*(1.-2.*r),1.):vec4(vC.rgb*(1.05-.8*r),1.);}`);
+function makeEntity(n){eN=n;FLD=makeField(n,99);eR=new Float32Array(n*4);eD=new Float32Array(n*4);eP=new Float32Array(n);
+ for(let i=0;i<n;i++){eR[i*4+3]=Math.random();eR[i*4+1]=FLD.rho[i];eR[i*4+2]=FLD.ph[i]/6.283;eD[i*4]=FLD.p[i*3];eD[i*4+1]=FLD.p[i*3+1];eD[i*4+2]=FLD.p[i*3+2];eD[i*4+3]=1}
  vEnt=gl.createVertexArray();gl.bindVertexArray(vEnt);bEnt=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bEnt);gl.bufferData(gl.ARRAY_BUFFER,eD,gl.DYNAMIC_DRAW);
  let l=gl.getAttribLocation(pE.p,'aD');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,4,gl.FLOAT,false,0,0);
- const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,eR,gl.STATIC_DRAW);l=gl.getAttribLocation(pE.p,'aR');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,4,gl.FLOAT,false,0,0);gl.bindVertexArray(null);}
+ const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,eR,gl.STATIC_DRAW);l=gl.getAttribLocation(pE.p,'aR');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,4,gl.FLOAT,false,0,0);
+ bPl=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bPl);gl.bufferData(gl.ARRAY_BUFFER,eP,gl.DYNAMIC_DRAW);l=gl.getAttribLocation(pE.p,'aPl');if(l>=0){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,1,gl.FLOAT,false,0,0)}gl.bindVertexArray(null);}
 // growth: 25 steps in four tiers. A step sets how many grains it holds, its size, its limbs, which forms and limb uses it knows, and how organised its inside is.
 const GW=newSwarms(),level=()=>levelOf(life.xp);
 function stepGrowth(dt,t,beat){const l=level();if(E.alive&&E.fade<.2)life.xp=Math.min(24.999,life.xp+dt/86400/STEP_DAYS*growthRate(life.needs));
@@ -956,7 +986,9 @@ function stepEntity(dt,energy,beat,hm){const t=T;if(GW.lv!==level()){GW.lv=0;ste
  const pull=(m<.15?8:8+62*sm(.15,1.1,m))*(1-.85*sm(.5,.95,f2))*(RM?1.3:1)*FL.pull,target=E.alive?Math.round(GW.active*(1-E.fall)):0;
  stepField(FLD,WS,dt,t,{k:pull,noise:((m<.9?1.1:.3)+1.6*sm(.2,.8,f2)+FL.noise)*(1-.7*MD.still),orbit:((RM?.5:1.5)*FL.orbit*(E.mood==='tired'?.5:1)+1.2*E.joy)*(1-.6*MD.still),target,beat,aura:.24*GW.scale,
   shed:E.alive?((60*sp3+25*FL.mist)*dt+E.burst):0,rate:Math.max(700,GW.active*.6),floor:(x,z)=>S.cube?floorY(x,z):-1.62,wall:S.cube?.97:0,ceil:.975,surf:S.cube&&lqMean>.5?E.surf:-9});E.burst=0;
- for(let i=0;i<eN;i++){const k=i*3,k4=i*4;eD[k4]=FLD.p[k];eD[k4+1]=FLD.p[k+1];eD[k4+2]=FLD.p[k+2];eD[k4+3]=FLD.kind[i]*2+Math.min(.999,FLD.grey[i])}
+ // its shell: patches on some bones, more of them as it grows; none on a blob form, a light-form or a fading one
+ stepPlates(PL,WS,shellOf(GW.lv)*S.shell.cover*(E.alive&&!isIncorp(E.form)&&E.form!=='ideoform'?1:0)*(1-(E.ghost||0))*(1-sm(.15,.4,E.fade)),dt);
+ for(let i=0;i<eN;i++){const k=i*3,k4=i*4;eD[k4]=FLD.p[k];eD[k4+1]=FLD.p[k+1];eD[k4+2]=FLD.p[k+2];eD[k4+3]=FLD.kind[i]*2+Math.min(.999,FLD.grey[i]);eP[i]=FLD.st[i]===BOUND?PL.v[FLD.bone[i]]:0}
  EN.push=S.cube&&E.alive?.2*(1-E.fall):0;EN.glow=E.alive?(.22+.2*beat+.5*E.joy+.6*E.fed+.45*MD.spark)*(E.mood==='tired'?.45:1)*(1-.7*E.fall):.3+.7*E.pres;EN.dark=(EN.dark||0)+(FL.dark*(1-sm(.3,.5,f))-(EN.dark||0))*Math.min(1,dt*1.5);EN.wh=(EN.wh||0)+(FL.white-(EN.wh||0))*Math.min(1,dt*1.5);EN.white=Math.max(sm(.36,.5,f),EN.wh,E.mood==='lonely'?.3:0,Math.min(.7,LC[0][15]*9)*(E.form==='aurora'?0:1));
  return[E.x,E.alive?E.y:restY,E.z];}
 
@@ -1021,6 +1053,10 @@ function syncSkin(){for(const k of['amt','fuse','smooth','edge','gloss','deep'])
  $('skinSays').textContent=S.skin.amt<.02?'Off: every grain is drawn as a grain.':S.skin.amt>.9?'One smooth surface where grains are dense; '+(S.skin.hide?'loose grains are hidden.':'loose grains stay grains.'):'Grains show through the skin.'}
 for(const k of['amt','fuse','smooth','edge','gloss','deep'])$('sk_'+k).addEventListener('input',e=>{S.skin[k]=e.target.value/100;syncSkin();save()});
 $('sk_hide').onclick=()=>{S.skin.hide=!S.skin.hide;syncSkin();save()};syncSkin();
+// its shell: patches that come with growth; how much of it shows, how many grains stay loose, and its fine-tuning
+function syncShell(){for(const k of['cover','free','fuse','smooth','edge','gloss']){const i=$('sh_'+k);if(document.activeElement!==i)i.value=Math.round(S.shell[k]*100);i.nextElementSibling.textContent=Math.round(S.shell[k]*100)+'%'}
+ const lv=GW.lv||level();$('shellSays').textContent=lv<SHELL_AT?'No shell yet: the first patch comes at step '+SHELL_AT+', with its first creature form.':PL.n?PL.n+' of '+PL.of+' bones carry a patch of shell.':isIncorp(E.form)||E.form==='ideoform'?'A blob form carries no shell.':'Its shell is forming.'}
+for(const k of['cover','free','fuse','smooth','edge','gloss'])$('sh_'+k).addEventListener('input',e=>{S.shell[k]=e.target.value/100;syncShell();save()});syncShell();setInterval(syncShell,700);
 
 // ---------------------------------------------------------------- the loop
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-lastT)/1000||.016);lastT=now;T+=dt;
@@ -1057,7 +1093,12 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   gl.bindVertexArray(vGr);if(S.cube&&S.engine!=='grains')gl.drawArrays(gl.POINTS,0,nGr);if(S.cube&&S.engine==='grains')drawGrains(VP,M,px);
   if(hide)gl.colorMask(true,true,true,true);if(S.cube&&sk.amt>.01)drawSkin(px,sk)}
  gl.useProgram(pE.p);gl.uniformMatrix4fv(pE.u.uVP,false,VP);gl.uniformMatrix4fv(pE.u.uM,false,M);gl.uniform1f(pE.u.uPx,px);gl.uniform1f(pE.u.uSize,S.body>10000?.014:S.body>5000?.018:.023);gl.uniform1f(pE.u.uT,T);gl.uniform1f(pE.u.uWhite,EN.white);gl.uniform1f(pE.u.uDark,EN.dark||0);gl.uniform1f(pE.u.uBeat,beat*(E.alive?1:0));gl.uniform1f(pE.u.uHalo,0);gl.uniform1f(pE.u.uK,GW.K);gl.uniform1f(pE.u.uOrg,GW.org?1:0);gl.uniform1f(pE.u.uMem,GW.mem);gl.uniform1fv(pE.u['uFire[0]'],GW.fire);
- gl.clear(gl.DEPTH_BUFFER_BIT);gl.bindVertexArray(vEnt);gl.bindBuffer(gl.ARRAY_BUFFER,bEnt);gl.bufferSubData(gl.ARRAY_BUFFER,0,eD);gl.drawArrays(gl.POINTS,0,eN);
+ gl.clear(gl.DEPTH_BUFFER_BIT);gl.bindVertexArray(vEnt);gl.bindBuffer(gl.ARRAY_BUFFER,bPl);gl.bufferSubData(gl.ARRAY_BUFFER,0,eP);gl.bindBuffer(gl.ARRAY_BUFFER,bEnt);gl.bufferSubData(gl.ARRAY_BUFFER,0,eD);
+ gl.uniform1f(pE.u.uFree,S.shell.free);gl.uniform1f(pE.u.uShell,0);gl.uniform1f(pE.u.uSplatE,0);gl.uniform1f(pE.u.uGrowE,0);
+ // its shell first (the grains under each patch, smudged, blurred and kept where dense), then its grains over it
+ if(PL.n>0){const sh=S.shell;drawSkin(px,{amt:1,fuse:sh.fuse,smooth:sh.smooth,edge:sh.edge,gloss:sh.gloss,deep:.75,tint:[.78,.97,1.08]},(wt,grow)=>{gl.useProgram(pE.p);gl.bindVertexArray(vEnt);gl.uniform1f(pE.u.uPx,px*.5);gl.uniform1f(pE.u.uShell,1);gl.uniform1f(pE.u.uSplatE,wt);gl.uniform1f(pE.u.uGrowE,1.2+grow);gl.drawArrays(gl.POINTS,0,eN)},[EN.sx*cv.width/w,cv.height-EN.sy*cv.height/hh,Math.min(cv.height*.6,px*1.7/Math.max(2,dist-1.2))]);
+  gl.useProgram(pE.p);gl.bindVertexArray(vEnt);gl.uniform1f(pE.u.uPx,px);gl.uniform1f(pE.u.uShell,0);gl.uniform1f(pE.u.uSplatE,0);gl.uniform1f(pE.u.uGrowE,0)}
+ gl.drawArrays(gl.POINTS,0,eN);
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.uniform1f(pE.u.uHalo,1);gl.drawArrays(gl.POINTS,0,eN);
  {const MV=mul(VP,M),cx=MV[0]*mote[0]+MV[4]*mote[1]+MV[8]*mote[2]+MV[12],cy=MV[1]*mote[0]+MV[5]*mote[1]+MV[9]*mote[2]+MV[13],cw=MV[3]*mote[0]+MV[7]*mote[1]+MV[11]*mote[2]+MV[15];EN.sx=(cx/cw*.5+.5)*w;EN.sy=(1-(cy/cw*.5+.5))*hh}
  gl.enable(gl.BLEND);gl.depthMask(false);
@@ -1077,7 +1118,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   if((frame.n%300)===0)saveLife();}
 }
 makeGrains(S.grains);makeEntity(S.body);freshBed();syncUI();
-window.__cube={SKN,get grains(){return GS},get MAT(){return MAT},get MQ(){return MQ},setMatter,act,S,h,E,life,EN,GW,MD,get field(){return FLD},get bones(){return WS},doCare,get pres(){return pres},set pres(v){pres=v},get lqMean(){return lqMean},freshBed,go};
+window.__cube={PL,SKN,get grains(){return GS},get MAT(){return MAT},get MQ(){return MQ},setMatter,act,S,h,E,life,EN,GW,MD,get field(){return FLD},get bones(){return WS},doCare,get pres(){return pres},set pres(v){pres=v},get lqMean(){return lqMean},freshBed,go};
 requestAnimationFrame(frame);
 }
 }

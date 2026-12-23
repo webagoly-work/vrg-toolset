@@ -1,24 +1,27 @@
 // ---------------------------------------------------------------- the entity: its own grains, with or without the cube
 const EN={push:0,glow:0,sx:-999,sy:-999};
 const E={x:0,y:-.35,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,form:'fish',since:.9,step:-1,dwell:0,age:0,goal:[0,-.35,0],kind:'',plan:[],alive:true,fall:0,joy:0,pres:0,inv:0,hang:0,walk:0,strand:.3,odd:0,oddT:0,fade:0,st:null,mood:'content',burst:0,fed:0,play:0,playT:0,swT:0,limbMode:0};
-let eN=0,eR,eD,vEnt,bEnt,medC=0,batF=0,FLD=null;const SK=newSkeleton(),WS=newSkeleton(),MD=newMind(),CH=newChains(),AR=newArms(),SP=newSpine(),TRo=new Float32Array(JOINTS*3);
+const PL=newPlates();let eP,bPl,eN=0,eR,eD,vEnt,bEnt,medC=0,batF=0,FLD=null;const SK=newSkeleton(),WS=newSkeleton(),MD=newMind(),CH=newChains(),AR=newArms(),SP=newSpine(),TRo=new Float32Array(JOINTS*3);
 // the life record: read it, and work out what happened while the page was closed
 const KEY='sandpet.life.v1';let life=null;try{life=readLife(JSON.parse(localStorage.getItem(KEY)||'null'),Date.now())}catch(e){}
 if(!life)life=newLife(Date.now());const awayMsg=awayText(life.away);
 const saveLife=()=>{try{localStorage.setItem(KEY,JSON.stringify(dumpLife(life,Date.now())))}catch(e){}};
 E.alive=life.alive;if(!E.alive)E.fall=1;
-const pE=prog(`uniform mat4 uVP,uM;uniform float uPx,uSize,uT,uWhite,uDark,uBeat,uHalo,uK,uOrg,uMem;uniform float uFire[9];in vec4 aD,aR;out vec4 vC;
+const pE=prog(`uniform mat4 uVP,uM;uniform float uPx,uSize,uT,uWhite,uDark,uBeat,uHalo,uK,uOrg,uMem,uShell,uFree,uGrowE;uniform float uFire[9];in vec4 aD,aR;in float aPl;out vec4 vC;
 vec3 hue(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));}
 void main(){float kind=floor(aD.w*.5+.001),shed=clamp(aD.w-2.*kind,0.,1.),cl=min(8.,max(0.,kind-2.));vec3 org=mix(vec3(.9,.97,1.),hue(.58+cl*.137),.6)*(1.+1.5*uFire[int(cl)]);
  vec3 c=kind>1.5?org:kind<.5?mix(vec3(.78,.95,1.),hue(.5+aR.z*.12),.3):mix(vec3(.85,.97,1.),vec3(.48,.74,1.)+.06*sin(uT*.5+aR.z*6.),.25+.6*aR.y);
  c=mix(c,vec3(.95,.98,1.),uWhite);c=mix(c,kind>1.5?c*.55:vec3(.17,.13,.27)+.05*sin(uT*.7+aR.z*40.),uDark);c*=1.+.3*uBeat;c=mix(c,vec3(.50,.54,.60),shed);
- gl_Position=uVP*uM*vec4(aD.xyz,1.);gl_PointSize=max(1.5,uPx*uSize*(uHalo>.5?3.4:1.)/gl_Position.w);vC=vec4(c,uHalo>.5?.03*(1.-shed):1.);}`,
- `in vec4 vC;out vec4 O;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;O=vC.a<.99?vec4(vC.rgb*vC.a*(1.-2.*r),1.):vec4(vC.rgb*(1.05-.8*r),1.);}`);
-function makeEntity(n){eN=n;FLD=makeField(n,99);eR=new Float32Array(n*4);eD=new Float32Array(n*4);
- for(let i=0;i<n;i++){eR[i*4+1]=FLD.rho[i];eR[i*4+2]=FLD.ph[i]/6.283;eD[i*4]=FLD.p[i*3];eD[i*4+1]=FLD.p[i*3+1];eD[i*4+2]=FLD.p[i*3+2];eD[i*4+3]=1}
+ gl_Position=uVP*uM*vec4(aD.xyz,1.);gl_PointSize=max(1.5,uPx*uSize*(uHalo>.5?3.4:1.)/gl_Position.w);vC=vec4(c,uHalo>.5?.03*(1.-shed):1.);
+ // its shell (plates.js): a grain under a patch (aPl) is hidden as a grain, all but the share left free (uFree); for the shell's own picture (uShell 1) only those are drawn, as smudges
+ float under=aPl*step(uFree,aR.w)*(1.-shed);if(uShell>.5){if(under<.02)gl_Position=vec4(2.,2.,2.,1.);gl_PointSize*=1.+uGrowE;vC=vec4(c*.8,under);}else if(under>.5&&uHalo<.5)gl_Position=vec4(2.,2.,2.,1.);}`,
+ `uniform float uSplatE;in vec4 vC;out vec4 O;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;if(uSplatE>0.){float w=exp(-r*r*16.)*uSplatE*vC.a;O=vec4(vC.rgb*w,w);return;}O=vC.a<.99?vec4(vC.rgb*vC.a*(1.-2.*r),1.):vec4(vC.rgb*(1.05-.8*r),1.);}`);
+function makeEntity(n){eN=n;FLD=makeField(n,99);eR=new Float32Array(n*4);eD=new Float32Array(n*4);eP=new Float32Array(n);
+ for(let i=0;i<n;i++){eR[i*4+3]=Math.random();eR[i*4+1]=FLD.rho[i];eR[i*4+2]=FLD.ph[i]/6.283;eD[i*4]=FLD.p[i*3];eD[i*4+1]=FLD.p[i*3+1];eD[i*4+2]=FLD.p[i*3+2];eD[i*4+3]=1}
  vEnt=gl.createVertexArray();gl.bindVertexArray(vEnt);bEnt=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bEnt);gl.bufferData(gl.ARRAY_BUFFER,eD,gl.DYNAMIC_DRAW);
  let l=gl.getAttribLocation(pE.p,'aD');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,4,gl.FLOAT,false,0,0);
- const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,eR,gl.STATIC_DRAW);l=gl.getAttribLocation(pE.p,'aR');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,4,gl.FLOAT,false,0,0);gl.bindVertexArray(null);}
+ const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,eR,gl.STATIC_DRAW);l=gl.getAttribLocation(pE.p,'aR');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,4,gl.FLOAT,false,0,0);
+ bPl=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bPl);gl.bufferData(gl.ARRAY_BUFFER,eP,gl.DYNAMIC_DRAW);l=gl.getAttribLocation(pE.p,'aPl');if(l>=0){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,1,gl.FLOAT,false,0,0)}gl.bindVertexArray(null);}
 // growth: 25 steps in four tiers. A step sets how many grains it holds, its size, its limbs, which forms and limb uses it knows, and how organised its inside is.
 const GW=newSwarms(),level=()=>levelOf(life.xp);
 function stepGrowth(dt,t,beat){const l=level();if(E.alive&&E.fade<.2)life.xp=Math.min(24.999,life.xp+dt/86400/STEP_DAYS*growthRate(life.needs));
@@ -127,6 +130,8 @@ function stepEntity(dt,energy,beat,hm){const t=T;if(GW.lv!==level()){GW.lv=0;ste
  const pull=(m<.15?8:8+62*sm(.15,1.1,m))*(1-.85*sm(.5,.95,f2))*(RM?1.3:1)*FL.pull,target=E.alive?Math.round(GW.active*(1-E.fall)):0;
  stepField(FLD,WS,dt,t,{k:pull,noise:((m<.9?1.1:.3)+1.6*sm(.2,.8,f2)+FL.noise)*(1-.7*MD.still),orbit:((RM?.5:1.5)*FL.orbit*(E.mood==='tired'?.5:1)+1.2*E.joy)*(1-.6*MD.still),target,beat,aura:.24*GW.scale,
   shed:E.alive?((60*sp3+25*FL.mist)*dt+E.burst):0,rate:Math.max(700,GW.active*.6),floor:(x,z)=>S.cube?floorY(x,z):-1.62,wall:S.cube?.97:0,ceil:.975,surf:S.cube&&lqMean>.5?E.surf:-9});E.burst=0;
- for(let i=0;i<eN;i++){const k=i*3,k4=i*4;eD[k4]=FLD.p[k];eD[k4+1]=FLD.p[k+1];eD[k4+2]=FLD.p[k+2];eD[k4+3]=FLD.kind[i]*2+Math.min(.999,FLD.grey[i])}
+ // its shell: patches on some bones, more of them as it grows; none on a blob form, a light-form or a fading one
+ stepPlates(PL,WS,shellOf(GW.lv)*S.shell.cover*(E.alive&&!isIncorp(E.form)&&E.form!=='ideoform'?1:0)*(1-(E.ghost||0))*(1-sm(.15,.4,E.fade)),dt);
+ for(let i=0;i<eN;i++){const k=i*3,k4=i*4;eD[k4]=FLD.p[k];eD[k4+1]=FLD.p[k+1];eD[k4+2]=FLD.p[k+2];eD[k4+3]=FLD.kind[i]*2+Math.min(.999,FLD.grey[i]);eP[i]=FLD.st[i]===BOUND?PL.v[FLD.bone[i]]:0}
  EN.push=S.cube&&E.alive?.2*(1-E.fall):0;EN.glow=E.alive?(.22+.2*beat+.5*E.joy+.6*E.fed+.45*MD.spark)*(E.mood==='tired'?.45:1)*(1-.7*E.fall):.3+.7*E.pres;EN.dark=(EN.dark||0)+(FL.dark*(1-sm(.3,.5,f))-(EN.dark||0))*Math.min(1,dt*1.5);EN.wh=(EN.wh||0)+(FL.white-(EN.wh||0))*Math.min(1,dt*1.5);EN.white=Math.max(sm(.36,.5,f),EN.wh,E.mood==='lonely'?.3:0,Math.min(.7,LC[0][15]*9)*(E.form==='aurora'?0:1));
  return[E.x,E.alive?E.y:restY,E.z];}

@@ -50,9 +50,9 @@ function drawGrains(VP,M,px){if(!GS)return;gl.useProgram(pP.p);gl.uniform1f(pP.u
 // blurred, and only what is dense enough is kept and lit as one smooth surface. Grains that stand alone stay grains (or are hidden).
 const FSQ=`out vec2 vU;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));vU=p;gl_Position=vec4(p*2.-1.,0.,1.);}`;
 const pBl=prog(FSQ,`uniform sampler2D uS;uniform vec2 uD;in vec2 vU;out vec4 O;void main(){O=texture(uS,vU)*.227+(texture(uS,vU+uD*1.385)+texture(uS,vU-uD*1.385))*.316+(texture(uS,vU+uD*3.231)+texture(uS,vU-uD*3.231))*.0703;}`);
-const pSk=prog(FSQ,`uniform sampler2D uS;uniform vec2 uTx;uniform float uThr,uSoft,uGloss,uAmt,uDeep;in vec2 vU;out vec4 O;
+const pSk=prog(FSQ,`uniform sampler2D uS;uniform vec2 uTx;uniform vec3 uTint;uniform float uThr,uSoft,uGloss,uAmt,uDeep;in vec2 vU;out vec4 O;
 float f(vec2 u){return 1.-exp(-texture(uS,u).a*.9);}
-void main(){vec4 t=texture(uS,vU);float a=1.-exp(-t.a*.9),e=smoothstep(uThr-uSoft,uThr+uSoft,a);if(e<.004)discard;vec3 col=t.rgb/max(t.a,.001);
+void main(){vec4 t=texture(uS,vU);float a=1.-exp(-t.a*.9),e=smoothstep(uThr-uSoft,uThr+uSoft,a);if(e<.004)discard;vec3 col=t.rgb/max(t.a,.001)*uTint;
  float gx=f(vU+vec2(uTx.x*2.,0.))-f(vU-vec2(uTx.x*2.,0.)),gy=f(vU+vec2(0.,uTx.y*2.))-f(vU-vec2(0.,uTx.y*2.));vec3 n=normalize(vec3(-gx*5.,-gy*5.,.6));
  float lam=.5+.5*max(0.,dot(n,normalize(vec3(.35,.7,.6)))),body=smoothstep(uThr,min(1.,uThr+.4),a);
  col*=mix(1.,.72,uDeep*body)*mix(.78,1.,body)*(.55+.6*lam);col+=uGloss*(pow(max(0.,dot(n,normalize(vec3(.25,.55,.8)))),32.)*.9+.18*(1.-body));O=vec4(col,e*uAmt);}`);
@@ -65,15 +65,17 @@ function skinTargets(w,h){if(SKN.w===w&&SKN.h===h)return;SKN.w=w;SKN.h=h;if(SKN.
 // draw the bed's grains with whichever engine is on; splat>0 = as smudges for the skin
 function bedGrains(px,splat,grow){const real=S.engine==='grains',P=real?pP:pG;if(real&&!GS)return;gl.useProgram(P.p);gl.uniform1f(P.u.uPx,px);gl.uniform1f(P.u.uSplat,splat);gl.uniform1f(P.u.uGrow,grow);
  if(real){gl.bindVertexArray(vPt);gl.drawArrays(gl.POINTS,0,GS.n)}else{gl.bindVertexArray(vGr);gl.drawArrays(gl.POINTS,0,nGr)}}
-function drawSkin(px,k){const w=Math.max(2,cv.width>>1),h=Math.max(2,cv.height>>1);skinTargets(w,h);
+function drawSkin(px,k,ent,box){const w=Math.max(2,cv.width>>1),h=Math.max(2,cv.height>>1);skinTargets(w,h);
+ // box [x,y,r] (canvas pixels, y up): only that part of the picture is worked on, which is most of the cost saved for something small
+ if(box){gl.enable(gl.SCISSOR_TEST);gl.scissor(Math.floor((box[0]-box[2])/2),Math.floor((box[1]-box[2])/2),Math.ceil(box[2]),Math.ceil(box[2]))}
  gl.bindFramebuffer(gl.FRAMEBUFFER,SKN.fb[0]);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
- bedGrains(px*.5,SKN.fmt?.55:.3,.4+1.6*k.smooth);
+ if(ent)ent(SKN.fmt?.7:.4,.6+2.4*k.smooth);else bedGrains(px*.5,SKN.fmt?.55:.3,.4+1.6*k.smooth);
  gl.disable(gl.BLEND);gl.useProgram(pBl.p);gl.bindVertexArray(SKN.vao);gl.activeTexture(gl.TEXTURE1);gl.uniform1i(pBl.u.uS,1);const rad=.4+2.2*k.smooth;
  for(let pass=0;pass<2;pass++){gl.bindFramebuffer(gl.FRAMEBUFFER,SKN.fb[1]);gl.bindTexture(gl.TEXTURE_2D,SKN.tx[0]);gl.uniform2f(pBl.u.uD,rad/w,0);gl.drawArrays(gl.TRIANGLES,0,3);
   gl.bindFramebuffer(gl.FRAMEBUFFER,SKN.fb[0]);gl.bindTexture(gl.TEXTURE_2D,SKN.tx[1]);gl.uniform2f(pBl.u.uD,0,rad/h);gl.drawArrays(gl.TRIANGLES,0,3)}
- gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(pSk.p);gl.bindTexture(gl.TEXTURE_2D,SKN.tx[0]);gl.uniform1i(pSk.u.uS,1);
- gl.uniform2f(pSk.u.uTx,1/w,1/h);gl.uniform1f(pSk.u.uThr,.2+.65*k.fuse);gl.uniform1f(pSk.u.uSoft,.01+.2*k.edge);gl.uniform1f(pSk.u.uGloss,k.gloss);gl.uniform1f(pSk.u.uDeep,k.deep);gl.uniform1f(pSk.u.uAmt,k.amt);gl.drawArrays(gl.TRIANGLES,0,3);
- gl.activeTexture(gl.TEXTURE0);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clearColor(.012,.04,.055,1);bedGrains(px,0,0);gl.useProgram(null)}
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,cv.width,cv.height);if(box)gl.scissor(Math.floor(box[0]-box[2]),Math.floor(box[1]-box[2]),Math.ceil(box[2]*2),Math.ceil(box[2]*2));gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(pSk.p);gl.bindTexture(gl.TEXTURE_2D,SKN.tx[0]);gl.uniform1i(pSk.u.uS,1);
+ gl.uniform2f(pSk.u.uTx,1/w,1/h);gl.uniform1f(pSk.u.uThr,.2+.65*k.fuse);gl.uniform1f(pSk.u.uSoft,.01+.2*k.edge);gl.uniform1f(pSk.u.uGloss,k.gloss);gl.uniform1f(pSk.u.uDeep,k.deep);gl.uniform1f(pSk.u.uAmt,k.amt);gl.uniform3fv(pSk.u.uTint,k.tint||[1,1,1]);gl.drawArrays(gl.TRIANGLES,0,3);
+ gl.activeTexture(gl.TEXTURE0);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clearColor(.012,.04,.055,1);if(box)gl.disable(gl.SCISSOR_TEST);if(!ent)bedGrains(px,0,0);gl.useProgram(null)}
 // the fluid's skin
 const pW=prog(`uniform mat4 uVP,uM;uniform vec3 uCam;`+SMP+`
 in vec2 aP;out float vA;out vec3 vN,vV;

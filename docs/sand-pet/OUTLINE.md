@@ -37,7 +37,7 @@ Sources: the parts catalogue `docs/research/2026-12-22_sand-pet-parts.md`, the l
 | The bed's matter as a record of qualities; 18 consistencies | built, first version; map in `MATTER.md` | `SandPet/src/modules/matter.js` |
 | The bed as real grains that roll on each other (position-based dynamics), the default; the flowing bed stays as the light choice | built, first version | `SandPet/src/modules/grains.js` |
 | Skin over the environment's grains (smudge, blur, threshold, light; six settings) | built, first version | `SandPet/src/parts/40-gl.js` |
-| For the creature: skin only as exoskeleton patches, with a set share of grains left in and around it | asked by the Founder 2026-12-23, not started | |
+| The creature's shell: patches on some bones, more with growth from step 8; a set share of grains left free | built, first version | `SandPet/src/modules/plates.js` |
 | Arms with a will of their own in the blob forms (octopus-like) | built, first version | `SandPet/src/modules/arms.js` |
 | Jumping-spider micro-movements (curious looks, small hops, pedipalp waves) | noted by the Founder 2026-12-23, for later | |
 | Anatomy page: skeleton editor, free-hand drawing into nodes and lines, drawing style as data | asked by the Founder 2026-12-23, not started | |

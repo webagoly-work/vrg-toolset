@@ -33,7 +33,12 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   gl.bindVertexArray(vGr);if(S.cube&&S.engine!=='grains')gl.drawArrays(gl.POINTS,0,nGr);if(S.cube&&S.engine==='grains')drawGrains(VP,M,px);
   if(hide)gl.colorMask(true,true,true,true);if(S.cube&&sk.amt>.01)drawSkin(px,sk)}
  gl.useProgram(pE.p);gl.uniformMatrix4fv(pE.u.uVP,false,VP);gl.uniformMatrix4fv(pE.u.uM,false,M);gl.uniform1f(pE.u.uPx,px);gl.uniform1f(pE.u.uSize,S.body>10000?.014:S.body>5000?.018:.023);gl.uniform1f(pE.u.uT,T);gl.uniform1f(pE.u.uWhite,EN.white);gl.uniform1f(pE.u.uDark,EN.dark||0);gl.uniform1f(pE.u.uBeat,beat*(E.alive?1:0));gl.uniform1f(pE.u.uHalo,0);gl.uniform1f(pE.u.uK,GW.K);gl.uniform1f(pE.u.uOrg,GW.org?1:0);gl.uniform1f(pE.u.uMem,GW.mem);gl.uniform1fv(pE.u['uFire[0]'],GW.fire);
- gl.clear(gl.DEPTH_BUFFER_BIT);gl.bindVertexArray(vEnt);gl.bindBuffer(gl.ARRAY_BUFFER,bEnt);gl.bufferSubData(gl.ARRAY_BUFFER,0,eD);gl.drawArrays(gl.POINTS,0,eN);
+ gl.clear(gl.DEPTH_BUFFER_BIT);gl.bindVertexArray(vEnt);gl.bindBuffer(gl.ARRAY_BUFFER,bPl);gl.bufferSubData(gl.ARRAY_BUFFER,0,eP);gl.bindBuffer(gl.ARRAY_BUFFER,bEnt);gl.bufferSubData(gl.ARRAY_BUFFER,0,eD);
+ gl.uniform1f(pE.u.uFree,S.shell.free);gl.uniform1f(pE.u.uShell,0);gl.uniform1f(pE.u.uSplatE,0);gl.uniform1f(pE.u.uGrowE,0);
+ // its shell first (the grains under each patch, smudged, blurred and kept where dense), then its grains over it
+ if(PL.n>0){const sh=S.shell;drawSkin(px,{amt:1,fuse:sh.fuse,smooth:sh.smooth,edge:sh.edge,gloss:sh.gloss,deep:.75,tint:[.78,.97,1.08]},(wt,grow)=>{gl.useProgram(pE.p);gl.bindVertexArray(vEnt);gl.uniform1f(pE.u.uPx,px*.5);gl.uniform1f(pE.u.uShell,1);gl.uniform1f(pE.u.uSplatE,wt);gl.uniform1f(pE.u.uGrowE,1.2+grow);gl.drawArrays(gl.POINTS,0,eN)},[EN.sx*cv.width/w,cv.height-EN.sy*cv.height/hh,Math.min(cv.height*.6,px*1.7/Math.max(2,dist-1.2))]);
+  gl.useProgram(pE.p);gl.bindVertexArray(vEnt);gl.uniform1f(pE.u.uPx,px);gl.uniform1f(pE.u.uShell,0);gl.uniform1f(pE.u.uSplatE,0);gl.uniform1f(pE.u.uGrowE,0)}
+ gl.drawArrays(gl.POINTS,0,eN);
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.uniform1f(pE.u.uHalo,1);gl.drawArrays(gl.POINTS,0,eN);
  {const MV=mul(VP,M),cx=MV[0]*mote[0]+MV[4]*mote[1]+MV[8]*mote[2]+MV[12],cy=MV[1]*mote[0]+MV[5]*mote[1]+MV[9]*mote[2]+MV[13],cw=MV[3]*mote[0]+MV[7]*mote[1]+MV[11]*mote[2]+MV[15];EN.sx=(cx/cw*.5+.5)*w;EN.sy=(1-(cy/cw*.5+.5))*hh}
  gl.enable(gl.BLEND);gl.depthMask(false);
@@ -53,7 +58,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   if((frame.n%300)===0)saveLife();}
 }
 makeGrains(S.grains);makeEntity(S.body);freshBed();syncUI();
-window.__cube={SKN,get grains(){return GS},get MAT(){return MAT},get MQ(){return MQ},setMatter,act,S,h,E,life,EN,GW,MD,get field(){return FLD},get bones(){return WS},doCare,get pres(){return pres},set pres(v){pres=v},get lqMean(){return lqMean},freshBed,go};
+window.__cube={PL,SKN,get grains(){return GS},get MAT(){return MAT},get MQ(){return MQ},setMatter,act,S,h,E,life,EN,GW,MD,get field(){return FLD},get bones(){return WS},doCare,get pres(){return pres},set pres(v){pres=v},get lqMean(){return lqMean},freshBed,go};
 requestAnimationFrame(frame);
 }
 }

@@ -19,7 +19,7 @@ sand. A sideline; the plan is `docs/sand-pet/OUTLINE.md`, the research `docs/res
 Modules: `util`, `forms` (the two families, corporeal creatures and incorporeal blob forms; how each holds its grains;
 the light-form), `limbs` (one chain model, ten uses, every form's limb roles), `matter` (what the bed is made of: fifteen qualities that act on each other, eighteen consistencies, `derive()` for the
 engine's numbers; the map of the whole field is `docs/sand-pet/MATTER.md`), `grains` (the bed as real particles: position-based dynamics, every grain a ball that rolls, slides, stacks and pours by
-the matter's friction, cling and thickness; read back into the height map for everything else), `arms` (in the blob forms every arm acts for itself, as an octopus's do: drift, reach, feel about, curl in; the
+the matter's friction, cling and thickness; read back into the height map for everything else), `plates` (its shell: patches on some bones, from step 8, the trunk first; never one skin all over), `arms` (in the blob forms every arm acts for itself, as an octopus's do: drift, reach, feel about, curl in; the
 body follows where they agree), `chain` (the weight of a limb: every joint has inertia, so the body's movement
 runs down the limb and arrives late at the tip), `skeleton` (also the spine: a rope behind the head that the body bends along, and the roll about its own length; the
 invisible inside: bones with radii and weights, per form, plus limbs and inner swarms), `field` (the grains: none has a

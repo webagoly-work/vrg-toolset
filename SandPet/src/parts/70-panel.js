@@ -59,3 +59,7 @@ function syncSkin(){for(const k of['amt','fuse','smooth','edge','gloss','deep'])
  $('skinSays').textContent=S.skin.amt<.02?'Off: every grain is drawn as a grain.':S.skin.amt>.9?'One smooth surface where grains are dense; '+(S.skin.hide?'loose grains are hidden.':'loose grains stay grains.'):'Grains show through the skin.'}
 for(const k of['amt','fuse','smooth','edge','gloss','deep'])$('sk_'+k).addEventListener('input',e=>{S.skin[k]=e.target.value/100;syncSkin();save()});
 $('sk_hide').onclick=()=>{S.skin.hide=!S.skin.hide;syncSkin();save()};syncSkin();
+// its shell: patches that come with growth; how much of it shows, how many grains stay loose, and its fine-tuning
+function syncShell(){for(const k of['cover','free','fuse','smooth','edge','gloss']){const i=$('sh_'+k);if(document.activeElement!==i)i.value=Math.round(S.shell[k]*100);i.nextElementSibling.textContent=Math.round(S.shell[k]*100)+'%'}
+ const lv=GW.lv||level();$('shellSays').textContent=lv<SHELL_AT?'No shell yet: the first patch comes at step '+SHELL_AT+', with its first creature form.':PL.n?PL.n+' of '+PL.of+' bones carry a patch of shell.':isIncorp(E.form)||E.form==='ideoform'?'A blob form carries no shell.':'Its shell is forming.'}
+for(const k of['cover','free','fuse','smooth','edge','gloss'])$('sh_'+k).addEventListener('input',e=>{S.shell[k]=e.target.value/100;syncShell();save()});syncShell();setInterval(syncShell,700);
