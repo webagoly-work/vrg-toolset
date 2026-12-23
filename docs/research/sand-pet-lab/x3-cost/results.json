@@ -35,6 +35,23 @@
    "price": 0,
    "kept": 1.006,
    "reading": "free"
+  },
+  {
+   "case": "turning, no cost",
+   "seed": 2,
+   "bodies": 32,
+   "divisions": 88,
+   "depth": 7,
+   "size": 23.37,
+   "bound": 0.58,
+   "limp": 0,
+   "ledger": 1,
+   "held": 0.568,
+   "order": 0.274,
+   "upkeep": 0,
+   "price": 0,
+   "kept": 1.015,
+   "reading": "free"
   }
  ]
 }
