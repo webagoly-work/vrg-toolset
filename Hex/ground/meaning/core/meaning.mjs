@@ -279,3 +279,26 @@ export function tagWider(tag, lookup) {
   seen.delete(start);
   return { wider: [...seen].sort(), loop };
 }
+
+// ---------- two growths of one type made apart are joined field by field; what cannot be joined is a fork ----------
+export function joinType(a, b) {
+  const key = v => (typeof v === 'string' ? v : v && v.text !== undefined ? v.text : JSON.stringify(v));
+  const first = (x, y) => (x === undefined ? y : y === undefined ? x : key(x) <= key(y) ? x : y);
+  const texts = (x, y, out) => { for (const k of ['label', 'meaning']) { const m = { ...(y[k] || {}), ...(x[k] || {}) }; for (const l of Object.keys(m)) m[l] = first((x[k] || {})[l], (y[k] || {})[l]); if (Object.keys(m).length) out[k] = m; } };
+  const union = (x, y) => [...x, ...y.filter(v => !x.some(w => same(v, w)))].sort((p, q) => (key(p) < key(q) ? -1 : key(p) > key(q) ? 1 : 0));
+  const A = new Map(a.fields.map(d => [d.key, d])), Bm = new Map(b.fields.map(d => [d.key, d])), fields = [], forks = [];
+  for (const k of [...new Set([...A.keys(), ...Bm.keys()])].sort()) {
+    const x = A.get(k), y = Bm.get(k);
+    if (!x || !y) { fields.push(x || y); continue; }
+    const alike = ['kind', 'of', 'unit-kind'].every(c => same(opt(x[c]), opt(y[c]))) && ['choices', 'to'].every(c => (c in x) === (c in y));
+    if (!alike) { forks.push(k); continue; }
+    const d = { ...y, ...x }; delete d.need; delete d.label; delete d.meaning;
+    if (x.need === true && y.need === true) d.need = true;
+    for (const c of ['choices', 'to']) if (c in x) d[c] = union(x[c], y[c]);
+    texts(x, y, d); fields.push(d);
+  }
+  const out = { ...b, ...a, fields }; delete out.label; delete out.meaning; delete out.title;
+  const title = first(a.title, b.title); if (title !== undefined && !forks.includes(title)) out.title = title;
+  texts(a, b, out);
+  return { type: out, forks };
+}

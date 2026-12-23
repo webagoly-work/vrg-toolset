@@ -8,10 +8,11 @@ The draft specification: `docs/hex/foundation/L4.md`. The report: `docs/hex/repo
 |---|---|
 | `core/index.mjs` | start here |
 | `core/meaning.mjs` | items, links, the legend, types, checking, tags, conversions, the outline for layer 8 |
-| `core/builtin.mjs` | the built-in types `type-1`, `tag-1`, `conversion-1` as ordinary items |
+| `core/files.mjs` | file items (ID from the content), joining two descriptions, recognising a format from its first and last bytes |
+| `core/builtin.mjs` | the built-in types `type-1`, `tag-1`, `file-1`, `format-1`, `conversion-1` as ordinary items |
 | `core/needs.mjs` | what this layer needs from a store (layer 2): `get`, `put`, `ids` |
 | `test/memory-store.mjs` | a store in memory, for the tests only |
-| `builtin-draft.json` | the draft of all nine built-in items (six of them are not in `core/` yet) |
+| `builtin-draft.json` | the draft of all nine built-in items (four of them are not in `core/` yet) |
 
 ```js
 import { typed, id } from '../matter/core/index.mjs';
