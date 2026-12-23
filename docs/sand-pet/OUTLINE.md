@@ -128,6 +128,10 @@ Order inside the tier follows what the pet needs, not strict history: steering a
 later step builds on them. Each step is a module with a test and can be switched off in a profile.
 
 ### Phase 5: the inside
+
+Field models for the inside and the home (the Founder's picks from VisualPDE, 2026-12-23) are mapped to slots in
+`docs/sand-pet/FIELDS.md`: first a small reaction-diffusion grid (`fields` module) for the shell's pattern and the inner
+swarms' signals, then chemotaxis for how grains gather, then a stream-function fluid for the cube.
 1. **Swarms with real rules:** attraction and repulsion between cluster types (Particle Life) on a shared grid, so
    organelle-like structure forms by itself.
 2. **Metabolism:** a small chemistry that turns care into energy and energy into growth; visible as flow between swarms.

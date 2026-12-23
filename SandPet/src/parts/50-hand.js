@@ -5,44 +5,13 @@ const camera = () => cameraOf(yaw, pitch, dist),
   rot = () => tiltRows(tiltA + ovA, tiltB + ovB);
 function stirAt(ev) {
   const b = cv.getBoundingClientRect(),
-    nx = ((ev.clientX - b.left) / b.width) * 2 - 1,
-    ny = 1 - ((ev.clientY - b.top) / b.height) * 2,
-    k = camera(),
-    t = Math.tan(0.3),
-    as = b.width / b.height;
-  const d = norm([
-      k.f[0] + k.r[0] * nx * t * as + k.u[0] * ny * t,
-      k.f[1] + k.r[1] * nx * t * as + k.u[1] * ny * t,
-      k.f[2] + k.r[2] * nx * t * as + k.u[2] * ny * t,
-    ]),
-    R = rot();
-  const L = (v) => [R[0] * v[0] + R[3] * v[1] + R[6] * v[2], R[1] * v[0] + R[4] * v[1] + R[7] * v[2], R[2] * v[0] + R[5] * v[1] + R[8] * v[2]],
-    o = L(k.C),
-    dl = L(d);
-  for (let s = dist - 2.2; s < dist + 2.2; s += 0.03) {
-    const x = o[0] + dl[0] * s,
-      y = o[1] + dl[1] * s,
-      z = o[2] + dl[2] * s;
-    if (Math.abs(x) > 1 || Math.abs(z) > 1 || y > 1 || y < -1) continue;
-    const ci = Math.round(((x + 1) / 2) * (G - 1)),
-      cj = Math.round(((z + 1) / 2) * (G - 1));
-    if (y <= -1 + h[ci + cj * G] + 0.02) {
-      for (let j = Math.max(0, cj - 5); j <= Math.min(G - 1, cj + 5); j++)
-        for (let i = Math.max(0, ci - 5); i <= Math.min(G - 1, ci + 5); i++) {
-          const r = Math.hypot(i - ci, j - cj) / 5;
-          if (r > 1) continue;
-          const c = i + j * G,
-            w = (1 - r) * (1 - r);
-          agit[c] = Math.min(1, agit[c] + w * 0.5);
-          h[c] = Math.max(0, h[c] - w * 0.012);
-          act[c] = Math.min(1, act[c] + w * 0.4);
-        }
-      if (S.engine === 'grains' && GS) {
-        kickGrains(GS, x, y, z, 0.34, 0.5);
-        agitG = Math.min(1, agitG + 0.12);
-      }
-      return;
-    }
+    ray = rayOf(camera(), rot(), ((ev.clientX - b.left) / b.width) * 2 - 1, 1 - ((ev.clientY - b.top) / b.height) * 2, b.width / b.height),
+    at = rayHit(ray, dist, (x, z) => bedTopAt(BED, x, z));
+  if (!at) return;
+  bedStir(BED, at[0], at[2]);
+  if (S.engine === 'grains' && GS) {
+    kickGrains(GS, at[0], at[1], at[2], 0.34, 0.5);
+    agitG = Math.min(1, agitG + 0.12);
   }
 }
 // where the hand is over the glass (a mouse that hovers, a finger that drags): the creature watches it (spider.js)
@@ -76,23 +45,18 @@ cv.addEventListener('pointermove', (e) => {
   if (down.size === 2) {
     const p = [...down.values()],
       d = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]);
-    if (pinch) dist = Math.min(14, Math.max(5, (dist * pinch) / d));
+    dist = zoomPinch(dist, pinch, d);
     pinch = d;
     return;
   }
   if (S.mode === 'look') {
-    yaw -= dx * 0.008;
-    pitch = Math.min(1.2, Math.max(-0.1, pitch + dy * 0.006));
+    [yaw, pitch] = dragLook(yaw, pitch, dx, dy);
   } else if (S.mode === 'tilt') {
-    const lx = dx * Math.cos(yaw) + dy * Math.sin(yaw),
-      lz = -dx * Math.sin(yaw) + dy * Math.cos(yaw),
-      m = 0.96;
-    tiltA = Math.min(m, Math.max(-m, tiltA + lz * 0.006));
-    tiltB = Math.min(m, Math.max(-m, tiltB - lx * 0.006));
+    [tiltA, tiltB] = dragTilt(tiltA, tiltB, yaw, dx, dy);
   } else stirAt(e);
 });
 const up = (e) => {
-  if (tap && e.type === 'pointerup' && Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) < 8 && performance.now() - tap[2] < 450) {
+  if (tap && e.type === 'pointerup' && isTap(e.clientX - tap[0], e.clientY - tap[1], performance.now() - tap[2])) {
     const b = cv.getBoundingClientRect();
     if (Math.hypot(e.clientX - b.left - EN.sx, e.clientY - b.top - EN.sy) < 80) {
       if (E.alive) attend();
@@ -110,7 +74,7 @@ cv.addEventListener(
   'wheel',
   (e) => {
     e.preventDefault();
-    dist = Math.min(14, Math.max(5, dist * (1 + Math.sign(e.deltaY) * 0.08)));
+    dist = zoomWheel(dist, e.deltaY);
   },
   { passive: false },
 );

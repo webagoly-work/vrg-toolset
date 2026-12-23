@@ -53,7 +53,7 @@ let anim = null,
   pgx = 0,
   pgz = 0,
   lastT = 0;
-const vf = () => Math.min(1, S.vs * S.ratio);
+const vf = () => fluidShare(S.vs, S.ratio);
 function freshBed() {
   bedFresh(BED, { vs: S.vs, vf: vf(), L: S.L });
   swirlW = 0;

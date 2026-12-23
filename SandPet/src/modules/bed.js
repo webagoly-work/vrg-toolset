@@ -126,3 +126,26 @@ export function bedStep(B, gx, gz, gd, o) {
     }
   }
 }
+// the bed's top at a point of the cube, in the cube's own heights (-1 the floor)
+export function bedTopAt(B, x, z) {
+  const G = B.G,
+    i = Math.round(((Math.max(-1, Math.min(1, x)) + 1) / 2) * (G - 1)),
+    j = Math.round(((Math.max(-1, Math.min(1, z)) + 1) / 2) * (G - 1));
+  return -1 + B.h[i + j * G];
+}
+// a finger stirs it at (x, z): a dent, widest at the middle, and the bed round it is loosened and set moving for a while
+export function bedStir(B, x, z) {
+  const { G, h, act, agit } = B,
+    ci = Math.round(((x + 1) / 2) * (G - 1)),
+    cj = Math.round(((z + 1) / 2) * (G - 1));
+  for (let j = Math.max(0, cj - 5); j <= Math.min(G - 1, cj + 5); j++)
+    for (let i = Math.max(0, ci - 5); i <= Math.min(G - 1, ci + 5); i++) {
+      const r = Math.hypot(i - ci, j - cj) / 5;
+      if (r > 1) continue;
+      const c = i + j * G,
+        w = (1 - r) * (1 - r);
+      agit[c] = Math.min(1, agit[c] + w * 0.5);
+      h[c] = Math.max(0, h[c] - w * 0.012);
+      act[c] = Math.min(1, act[c] + w * 0.4);
+    }
+}

@@ -225,6 +225,104 @@ function project(MV, p, w, h) {
   return [((cx / cw) * 0.5 + 0.5) * w, (1 - ((cy / cw) * 0.5 + 0.5)) * h];
 }
 
+// ==== module shaders
+// shaders: every program the page draws with, as text: [vertex, fragment] by name. Kept apart from the page so that plain node
+// can check them against what the page asks of them (test/draw.test.js): every uniform it sets and every attribute it feeds must
+// be declared. They are compiled only in a browser.
+const SMP = `uniform sampler2D uTex;uniform float uG;
+vec4 smp(vec2 uv){vec2 f=clamp(uv,0.,1.)*(uG-1.);ivec2 i=min(ivec2(floor(f)),ivec2(int(uG)-2));vec2 t=f-vec2(i);
+ vec4 a=texelFetch(uTex,i,0),b=texelFetch(uTex,i+ivec2(1,0),0),c=texelFetch(uTex,i+ivec2(0,1),0),d=texelFetch(uTex,i+ivec2(1,1),0);return mix(mix(a,b,t.x),mix(c,d,t.x),t.y);}
+vec3 hue(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));}`;
+const FSQ = `out vec2 vU;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));vU=p;gl_Position=vec4(p*2.-1.,0.,1.);}`;
+const GLSL = {
+  bedGrains: [
+    `uniform mat4 uVP,uM;uniform float uT,uSw,uDrift,uPres,uPx,uSize,uDust,uGrow;uniform vec3 uMote,uColS,uColF;uniform vec4 uMs;` +
+      SMP +
+      `
+in vec4 aS;out vec3 vC;
+void main(){
+ vec2 p=aS.xy*2.-1.;float th=uSw*pow(max(0.,1.-dot(p,p)),2.),c=cos(th),s=sin(th);p=vec2(c*p.x-s*p.y,s*p.x+c*p.y);
+ vec2 uv=p*.5+.5;vec4 d=smp(uv);float lq=d.b,e=.02;
+ // clods: dry grains are drawn in toward the middle of their clod (uMs: size, mixed sizes, clumps, terraces)
+ vec2 cl=(floor(p*8.+.5)+.3*vec2(sin(floor(p.y*8.+.5)*3.1),cos(floor(p.x*8.+.5)*2.3)))/8.;p=mix(p,cl+(p-cl)*.4,uMs.z*(1.-lq));uv=p*.5+.5;d=smp(uv);
+ float h=d.r,ac=d.g;h=mix(h,floor(h*14.+.5)/14.,uMs.w*(1.-lq));
+ float hx=smp(uv+vec2(e,0.)).r-h,hz=smp(uv+vec2(0.,e)).r-h,sd=fract(aS.w*57.31);
+ float ww=abs(fract((aS.z+uDrift*(sd-.5)*lq)*.5)*2.-1.);
+ vec3 P=vec3(p.x,-1.+h*pow(ww,.8),p.y);P.y+=uDust*ac*(1.-lq)*sd*sd*.5*smoothstep(.6,1.,ww);
+ P.xz+=lq*.035*vec2(sin(uT*.9+aS.w*40.+P.y*5.),cos(uT*.8+aS.w*31.+p.x*5.));P.y+=lq*.02*sin(uT*1.3+aS.w*77.);
+ P.xz=clamp(P.xz,-.97,.97);P.y=clamp(P.y,-.975,.975);
+ vec3 n=normalize(vec3(-hx/(2.*e),1.,-hz/(2.*e)));float top=smoothstep(.7,1.,ww);
+ float lam=mix(.5,.3+.8*max(0.,dot(n,normalize(vec3(.4,.8,.45)))),top)*mix(.45,1.,ww);lam=mix(lam,.8,lq*.6);
+ vec3 col=mix(uColS*(1.-.25*uMs.y*(sd-.5)),hue(fract(aS.w*.7+uT*.05))*1.2,min(1.,ac*1.4)*(1.-.5*lq));
+ float film=sin(p.x*4.+uT*.5)*cos(p.y*3.6-uT*.4)+P.y*.8;
+ col=mix(col,mix(uColF,hue(fract(film*.35+.55)),.55),lq)*lam;
+ vec3 dd=P-uMote;float dl=length(dd);P+=dd/max(dl,.001)*max(0.,uPres-dl)*.9;
+ vC=col;gl_Position=uVP*uM*vec4(P,1.);gl_PointSize=max(1.5,uPx*uSize*uMs.x*(1.+uMs.y*(sd*1.6-.8))*(1.-.45*lq)*(1.+uGrow)/gl_Position.w);}`,
+    `uniform float uSplat;in vec3 vC;out vec4 O;void main(){vec2 q=gl_PointCoord-.5;float r=length(q);if(r>.5)discard;if(uSplat>0.){float w=exp(-r*r*16.)*uSplat;O=vec4(vC*w,w);return;}O=vec4(vC*(1.05-.9*r),1.);}`,
+  ],
+  grains: [
+    `uniform mat4 uVP,uM;uniform float uPx,uL,uT,uGrow;uniform vec3 uColS,uColF;uniform vec2 uMs;in vec4 aP;in float aV;out vec3 vC;
+vec3 hueP(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));}
+void main(){float sd=fract(float(gl_VertexID)*.61803),sp=min(1.,aV*.7);
+ vec3 col=mix(uColS*(1.-.3*uMs.y*(sd-.5)-.12*(fract(sd*7.)-.5)),mix(uColF,vec3(.75,.92,1.),.25*fract(sd*13.)),uL);
+ col=mix(col,hueP(fract(sd*.7+uT*.05))*1.15,sp*.55*(1.-.5*uL));vC=col;
+ gl_Position=uVP*uM*vec4(aP.xyz,1.);gl_PointSize=max(1.5,uPx*aP.w*2.25*(1.+uGrow)/gl_Position.w);}`,
+    `uniform float uSplat;in vec3 vC;out vec4 O;void main(){vec2 q=gl_PointCoord*2.-1.;float r2=dot(q,q);if(r2>1.)discard;if(uSplat>0.){float w=exp(-r2*4.)*uSplat;O=vec4(vC*.85*w,w);return;}vec3 n=vec3(q.x,-q.y,sqrt(1.-r2));float lam=.32+.68*max(0.,dot(n,normalize(vec3(.35,.75,.55))));O=vec4(vC*lam+.25*pow(max(0.,dot(n,normalize(vec3(.2,.6,.78)))),24.),1.);}`,
+  ],
+  blur: [
+    FSQ,
+    `uniform sampler2D uS;uniform vec2 uD;in vec2 vU;out vec4 O;void main(){O=texture(uS,vU)*.227+(texture(uS,vU+uD*1.385)+texture(uS,vU-uD*1.385))*.316+(texture(uS,vU+uD*3.231)+texture(uS,vU-uD*3.231))*.0703;}`,
+  ],
+  skin: [
+    FSQ,
+    `uniform sampler2D uS;uniform vec2 uTx;uniform vec3 uTint;uniform float uThr,uSoft,uGloss,uAmt,uDeep;in vec2 vU;out vec4 O;
+float f(vec2 u){return 1.-exp(-texture(uS,u).a*.9);}
+void main(){vec4 t=texture(uS,vU);float a=1.-exp(-t.a*.9),e=smoothstep(uThr-uSoft,uThr+uSoft,a);if(e<.004)discard;vec3 col=t.rgb/max(t.a,.001)*uTint;
+ float gx=f(vU+vec2(uTx.x*2.,0.))-f(vU-vec2(uTx.x*2.,0.)),gy=f(vU+vec2(0.,uTx.y*2.))-f(vU-vec2(0.,uTx.y*2.));vec3 n=normalize(vec3(-gx*5.,-gy*5.,.6));
+ float lam=.5+.5*max(0.,dot(n,normalize(vec3(.35,.7,.6)))),body=smoothstep(uThr,min(1.,uThr+.4),a);
+ col*=mix(1.,.72,uDeep*body)*mix(.78,1.,body)*(.55+.6*lam);col+=uGloss*(pow(max(0.,dot(n,normalize(vec3(.25,.55,.8)))),32.)*.9+.18*(1.-body));O=vec4(col,e*uAmt);}`,
+  ],
+  fluid: [
+    `uniform mat4 uVP,uM;uniform vec3 uCam;` +
+      SMP +
+      `
+in vec2 aP;out float vA;out vec3 vN,vV;
+void main(){vec2 uv=aP;vec4 d=smp(uv);float e=1./(uG-1.),hx=smp(uv+vec2(e,0.)).r-smp(uv-vec2(e,0.)).r,hz=smp(uv+vec2(0.,e)).r-smp(uv-vec2(0.,e)).r;
+ vec4 w=uM*vec4(uv.x*2.-1.,-1.+d.r,uv.y*2.-1.,1.);vN=mat3(uM)*normalize(vec3(-hx/(4.*e),1.,-hz/(4.*e)));vV=uCam-w.xyz;
+ vA=d.b*(1.-smoothstep(1.97,2.,d.r))*smoothstep(.0,.05,d.r);gl_Position=uVP*w;}`,
+    `in float vA;in vec3 vN,vV;out vec4 O;void main(){vec3 n=normalize(vN),v=normalize(vV);if(!gl_FrontFacing)n=-n;float f=pow(1.-max(0.,dot(n,v)),3.);
+ float sp=pow(max(0.,dot(reflect(-normalize(vec3(.4,.8,.45)),n),v)),40.);O=vec4(mix(vec3(.10,.42,.50),vec3(.65,.92,1.),f)+sp*.8,vA*(.22+.5*f)+sp*vA);}`,
+  ],
+  box: [
+    `uniform mat4 uVP,uM;in vec3 aP,aN;out vec3 vN,vW,vL;void main(){vec4 w=uM*vec4(aP,1.);vW=w.xyz;vL=aP;vN=mat3(uM)*aN;gl_Position=uVP*w;}`,
+    `uniform vec3 uCam;uniform float uKind;in vec3 vN,vW,vL;out vec4 O;
+ void main(){vec3 n=normalize(vN),v=normalize(uCam-vW);
+  if(uKind<.5){float f=pow(1.-abs(dot(n,v)),3.),st=smoothstep(.06,0.,abs(fract((vL.x+vL.y*.6+vL.z*.3)*.35)-.5)-.05);O=vec4(vec3(.55,.82,1.)*(.035+.42*f+.03*st),1.);}
+  else{float r=length(vW.xz),top=step(.5,n.y);vec3 c=vec3(.035,.085,.105)*(.55+.45*max(0.,dot(n,normalize(vec3(.4,.8,.45)))));
+   c+=top*vec3(.20,.62,.58)*exp(-r*r*.9)*.55;O=vec4(c,1.);}}`,
+  ],
+  lines: [`uniform mat4 uVP,uM;in vec3 aP;void main(){gl_Position=uVP*uM*vec4(aP,1.);}`, `uniform vec4 uC;out vec4 O;void main(){O=uC;}`],
+  mote: [
+    `uniform mat4 uVP,uM;uniform vec3 uMote;uniform float uPx,uR;void main(){gl_Position=uVP*uM*vec4(uMote,1.);gl_PointSize=uPx*uR/gl_Position.w;}`,
+    `uniform float uI;out vec4 O;void main(){float r=length(gl_PointCoord-.5)*2.;float a=exp(-r*r*7.)+.35*exp(-r*r*1.8);a*=1.-smoothstep(.8,1.,r);O=vec4(vec3(.8,.97,1.)*a*uI,1.);}`,
+  ],
+  ring: [
+    `in vec2 aP;out vec2 v;void main(){v=aP;gl_Position=vec4(aP,.999,1.);}`,
+    `in vec2 v;out vec4 O;void main(){float r=length(v*vec2(.9,1.)-vec2(0.,-.15));O=vec4(mix(vec3(.035,.115,.14),vec3(.012,.04,.055),smoothstep(0.,1.2,r)),1.);}`,
+  ],
+  entity: [
+    `uniform mat4 uVP,uM;uniform float uPx,uSize,uT,uWhite,uDark,uBeat,uHalo,uK,uOrg,uMem,uShell,uFree,uGrowE;uniform float uFire[9];in vec4 aD,aR;in float aPl;out vec4 vC;
+vec3 hue(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));}
+void main(){float kind=floor(aD.w*.5+.001),shed=clamp(aD.w-2.*kind,0.,1.),cl=min(8.,max(0.,kind-2.));vec3 org=mix(vec3(.9,.97,1.),hue(.58+cl*.137),.6)*(1.+1.5*uFire[int(cl)]);
+ vec3 c=kind>1.5?org:kind<.5?mix(vec3(.78,.95,1.),hue(.5+aR.z*.12),.3):mix(vec3(.85,.97,1.),vec3(.48,.74,1.)+.06*sin(uT*.5+aR.z*6.),.25+.6*aR.y);
+ c=mix(c,vec3(.95,.98,1.),uWhite);c=mix(c,kind>1.5?c*.55:vec3(.17,.13,.27)+.05*sin(uT*.7+aR.z*40.),uDark);c*=1.+.3*uBeat;c=mix(c,vec3(.50,.54,.60),shed);
+ gl_Position=uVP*uM*vec4(aD.xyz,1.);gl_PointSize=max(1.5,uPx*uSize*(uHalo>.5?3.4:1.)/gl_Position.w);vC=vec4(c,uHalo>.5?.03*(1.-shed):1.);
+ // its shell (plates.js): a grain under a patch (aPl) is hidden as a grain, all but the share left free (uFree); for the shell's own picture (uShell 1) only those are drawn, as smudges
+ float under=aPl*step(uFree,aR.w)*(1.-shed);if(uShell>.5){if(under<.02)gl_Position=vec4(2.,2.,2.,1.);gl_PointSize*=1.+uGrowE;vC=vec4(c*.8,under);}else if(under>.5&&uHalo<.5)gl_Position=vec4(2.,2.,2.,1.);}`,
+    `uniform float uSplatE;in vec4 vC;out vec4 O;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;if(uSplatE>0.){float w=exp(-r*r*16.)*uSplatE*vC.a;O=vec4(vC.rgb*w,w);return;}O=vC.a<.99?vec4(vC.rgb*vC.a*(1.-2.*r),1.):vec4(vC.rgb*(1.05-.8*r),1.);}`,
+  ],
+};
+
 // ==== module settings
 // settings: what the owner has chosen on the page, as one record that is kept on the device and can be read back.
 // Kept: the cube (room taken, ratio, hand mode, grain count, shown or not), the body (limbs, grains), the engine, the skin, the shell.
@@ -395,6 +493,156 @@ function bedStep(B, gx, gz, gd, o) {
       tot += y;
     }
   }
+}
+// the bed's top at a point of the cube, in the cube's own heights (-1 the floor)
+function bedTopAt(B, x, z) {
+  const G = B.G,
+    i = Math.round(((Math.max(-1, Math.min(1, x)) + 1) / 2) * (G - 1)),
+    j = Math.round(((Math.max(-1, Math.min(1, z)) + 1) / 2) * (G - 1));
+  return -1 + B.h[i + j * G];
+}
+// a finger stirs it at (x, z): a dent, widest at the middle, and the bed round it is loosened and set moving for a while
+function bedStir(B, x, z) {
+  const { G, h, act, agit } = B,
+    ci = Math.round(((x + 1) / 2) * (G - 1)),
+    cj = Math.round(((z + 1) / 2) * (G - 1));
+  for (let j = Math.max(0, cj - 5); j <= Math.min(G - 1, cj + 5); j++)
+    for (let i = Math.max(0, ci - 5); i <= Math.min(G - 1, ci + 5); i++) {
+      const r = Math.hypot(i - ci, j - cj) / 5;
+      if (r > 1) continue;
+      const c = i + j * G,
+        w = (1 - r) * (1 - r);
+      agit[c] = Math.min(1, agit[c] + w * 0.5);
+      h[c] = Math.max(0, h[c] - w * 0.012);
+      act[c] = Math.min(1, act[c] + w * 0.4);
+    }
+}
+
+// ==== module cube
+// cube: the home in the hand, as arithmetic. How the bed turns from sand to fluid and back, the hand's set moves (a swirl walks
+// the tilt round in a circle, a shake rattles the cube sideways), the pull on the bed from how the cube is tilted, the turning a
+// swirl sets up, and how much of all that the creature feels. No page.
+// the room the bed takes as fluid: its share as sand times the ratio, and never more than the cube
+const fluidShare = (vs, ratio) => Math.min(1, vs * ratio);
+// how fluid it is asked to be (0 sand .. 1 fluid): a set change eases over its time; left to itself (auto) it rests as sand,
+// turns, rests as fluid and settles, round and round. o: { L, anim: { from, to, t, d } or null, auto, autoT }; it is changed and returned.
+function turnStep(o, dt, RM) {
+  if (o.anim) {
+    const a = o.anim;
+    a.t += dt;
+    o.L = a.from + (a.to - a.from) * sm(0, 1, a.t / a.d);
+    if (a.t >= a.d) o.anim = null;
+  } else if (o.auto) {
+    o.autoT = (o.autoT + dt / (RM ? 48 : 30)) % 1;
+    o.L = sm(0.15, 0.4, o.autoT) * (1 - sm(0.7, 0.95, o.autoT));
+  }
+  return o;
+}
+// the set moves, by the time since each was asked for: ovA, ovB the tilt a swirl adds, shakeE how hard a shake is, sx its sideways rattle
+function setMoves(swirlT, shakeT, RM) {
+  const se = swirlT < 4.2 ? sm(0, 0.6, swirlT) * (1 - sm(3.4, 4.2, swirlT)) : 0,
+    ph = swirlT * (RM ? 3 : 5.2),
+    shakeE = shakeT < 1.6 ? sm(0, 0.15, shakeT) * (1 - sm(0.9, 1.6, shakeT)) : 0;
+  return { ovA: 0.2 * se * Math.cos(ph), ovB: 0.2 * se * Math.sin(ph), shakeE, sx: shakeE * Math.sin(shakeT * 38) * (RM ? 0.5 : 1) };
+}
+// the pull on the bed in the cube's own frame, from its tilt (view.js tiltRows): [along x, straight down, along z]
+const pullOf = (R) => [-R[3], Math.max(0.35, R[4]), -R[5]];
+// swirl: how fast the downhill direction turns sets the bed turning; sand stops it soon, fluid keeps it. Returns the new turning.
+function swirlStep(swirlW, pgx, pgz, gx, gz, dt, lq) {
+  const l2 = gx * gx + gz * gz,
+    wd = l2 > 1e-5 && dt > 0 ? ((pgx * gz - pgz * gx) / dt / (l2 + 0.02)) * Math.min(1, Math.sqrt(l2) * 4) : 0;
+  return swirlW + (Math.max(-6, Math.min(6, wd)) * 0.5 * (0.15 + 0.85 * lq) - swirlW * (4 - 3.4 * lq)) * dt;
+}
+// how much the creature feels the cube being moved (0..1): it wakes a sleeper and counts as company
+const energyOf = (swirlW, shakeE) => Math.min(1, Math.abs(swirlW) * 0.7 + shakeE);
+// the height of the bed's top above the cube's floor, by how fluid it is
+const bedTop = (vs, vf, lq) => HMAX * (vs + (vf - vs) * lq);
+// the cube's state in a word. rising: is it on its way to fluid?
+const cubeState = (lq, rising) => (lq < 0.04 ? 'Sand' : lq > 0.96 ? 'Fluid' : rising ? 'Turning to fluid' : 'Settling to sand');
+
+// ==== module hand
+// hand: what a finger or a mouse on the glass means, as arithmetic. A drag looks round the cube or tilts it, a pinch or the wheel
+// comes nearer, a short still press is a tap, and a touch in stir mode is a ray into the cube that meets the bed somewhere. No page.
+// a drag in look mode: round it, and over it (never under the floor, never straight down)
+const dragLook = (yaw, pitch, dx, dy) => [yaw - dx * 0.008, Math.min(1.2, Math.max(-0.1, pitch + dy * 0.006))];
+// a drag in tilt mode: the cube tips the way the hand moves as the viewer sees it, whichever side they look from
+function dragTilt(a, b, yaw, dx, dy) {
+  const lx = dx * Math.cos(yaw) + dy * Math.sin(yaw),
+    lz = -dx * Math.sin(yaw) + dy * Math.cos(yaw),
+    m = 0.96;
+  return [Math.min(m, Math.max(-m, a + lz * 0.006)), Math.min(m, Math.max(-m, b - lx * 0.006))];
+}
+const NEAR = 5,
+  FAR = 14;
+const zoomWheel = (dist, deltaY) => Math.min(FAR, Math.max(NEAR, dist * (1 + Math.sign(deltaY) * 0.08)));
+// two fingers: was and now are the distance between them
+const zoomPinch = (dist, was, now) => (was && now ? Math.min(FAR, Math.max(NEAR, (dist * was) / now)) : dist);
+// a tap: the finger hardly moved and came up soon
+const isTap = (dx, dy, ms) => Math.hypot(dx, dy) < 8 && ms < 450;
+// the ray from the eye through a point of the screen, in the cube's own (tilted) frame. k: the camera (view.js cameraOf),
+// R: the tilt (tiltRows), nx, ny: the point, -1..1 from the middle, ny up; as: the screen's width over its height.
+function rayOf(k, R, nx, ny, as) {
+  const t = Math.tan(0.3),
+    d = norm([
+      k.f[0] + k.r[0] * nx * t * as + k.u[0] * ny * t,
+      k.f[1] + k.r[1] * nx * t * as + k.u[1] * ny * t,
+      k.f[2] + k.r[2] * nx * t * as + k.u[2] * ny * t,
+    ]),
+    L = (v) => [R[0] * v[0] + R[3] * v[1] + R[6] * v[2], R[1] * v[0] + R[4] * v[1] + R[7] * v[2], R[2] * v[0] + R[5] * v[1] + R[8] * v[2]];
+  return { o: L(k.C), d: L(d) };
+}
+// where a ray first meets the bed inside the cube: [x, y, z], or null. dist: how far the eye is; top(x, z): the bed's top there.
+function rayHit(ray, dist, top) {
+  const { o, d } = ray;
+  for (let s = dist - 2.2; s < dist + 2.2; s += 0.03) {
+    const x = o[0] + d[0] * s,
+      y = o[1] + d[1] * s,
+      z = o[2] + d[2] * s;
+    if (Math.abs(x) > 1 || Math.abs(z) > 1 || y > 1 || y < -1) continue;
+    if (y <= top(x, z) + 0.02) return [x, y, z];
+  }
+  return null;
+}
+
+// ==== module sand
+// sand: what the real-grain bed (grains.js) is told each step, worked out from the settings and what it is made of. How many
+// grains there are, how fluid the bed is just now, the engine's numbers for that, and the grains as the page draws them. No page.
+// how many grains: by the owner's choice of fine, medium or coarse drawing, and the matter's grain size (finer matter, more grains)
+function grainsFor(setting, grain) {
+  const base = setting > 40000 ? 5000 : setting > 20000 ? 3000 : 1500;
+  return Math.max(300, Math.min(Math.round(base * 1.8), Math.round(base / Math.pow(0.4 + 1.2 * grain, 3))));
+}
+// stirring fades: by the matter's own rate, and a little by itself
+const calm = (agit, decay, dt) => Math.max(0, agit * Math.pow(decay, dt * 180) - dt * 0.05);
+// how fluid the bed is (0..1): what it is asked to be, and loosened for a while by a stir or a shake
+const howFluid = (L, agit, shakeE, loosen) => Math.min(1, sm(0, 1, L) + (agit + shakeE * 0.9) * loosen * 0.6);
+// the engine's numbers for one step. MQ: matter.js derive(); l: howFluid; pull: [x, down, z] (cube.js pullOf); vol: the share of
+// the cube the bed should take now; grVol: the share its grains take at their own size; swirlW; trueFluid; push: the creature, or null
+function sandParams(MQ, l, pull, o) {
+  return {
+    g: [6 * MQ.g * pull[0], -6 * MQ.g * pull[1], 6 * MQ.g * pull[2]],
+    mu: MQ.mu * (1 - l) + MQ.yield * 0.15 * (1 - l),
+    coh: Math.min(0.5, MQ.yield * 0.3) * (1 - l),
+    visc: Math.max(MQ.drag * (0.35 + 0.65 * l), 0.3 * l), // a fluid's grains always share some of their speed: without it they never rest
+    fluid: o.trueFluid ? l : 0,
+    keep: Math.pow(MQ.carry, 60) * (1 - 0.5 * MQ.drag),
+    rs: Math.cbrt(o.vol / o.grVol), // every grain swells or shrinks so that together they take the room asked for
+    swirl: o.swirlW * (0.2 + 0.8 * l),
+    push: o.push || null,
+  };
+}
+// the grains as the page draws them: five numbers each (place, size, speed)
+function packGrains(GS, out) {
+  for (let i = 0; i < GS.n; i++) {
+    const o = i * 3,
+      d = i * 5;
+    out[d] = GS.p[o];
+    out[d + 1] = GS.p[o + 1];
+    out[d + 2] = GS.p[o + 2];
+    out[d + 3] = GS.r[i];
+    out[d + 4] = Math.hypot(GS.v[o], GS.v[o + 1], GS.v[o + 2]);
+  }
+  return out;
 }
 
 // ==== module forms
@@ -1166,6 +1414,51 @@ function readAnatomy(o) {
     if (Array.isArray(l) && Number.isInteger(l[0]) && Number.isInteger(l[1]) && nodes[l[0]] && nodes[l[1]] && l[0] !== l[1] && !anHasLine(lines, l[0], l[1]))
       lines.push([l[0], l[1]]);
   return { format: 'vrg-sandpet-anatomy', version: 1, name: String(o.name || 'Mine').slice(0, 40), nodes, lines };
+}
+
+// ==== module table
+// table: the anatomy page's own arithmetic. The body lies on a table seen from the side; this is where a point of it falls on
+// the screen and back, how a mark grows under a steadied hand, and what one, two or three taps do. anatomy.js makes and changes
+// the body; this decides what the hand asked for. No page.
+// the table on a canvas w by h: k pixels to a body unit, (cx, cy) its middle
+const tableView = (w, h) => ({ w, h, k: Math.min(w, h) / 1.7, cx: w / 2, cy: h / 2 });
+const tablePx = (V, x, y) => [V.cx + x * V.k, V.cy - y * V.k],
+  tableUnit = (V, px, py) => [(px - V.cx) / V.k, -(py - V.cy) / V.k];
+// a new mark begins. o: tool, thick (in body units), pressure (a pen's, or null), t (seconds)
+const markStart = (ux, uy, o) => ({
+  tool: o.tool,
+  pts: [{ x: ux, y: uy, w: markWidth(o.tool, o.thick, 0, o.pressure), t: o.t }],
+  sx: ux,
+  sy: uy,
+});
+// the hand moves on: it is steadied by the smoothing, and the mark's width follows its speed and pressure. A point is added only
+// once the steadied hand has moved far enough (o.min, in body units). Returns whether one was.
+function markStep(c, ux, uy, o) {
+  const k = 1 - o.smooth * 0.85;
+  c.sx += (ux - c.sx) * k;
+  c.sy += (uy - c.sy) * k;
+  const last = c.pts[c.pts.length - 1],
+    d = Math.hypot(c.sx - last.x, c.sy - last.y);
+  if (d < o.min) return false;
+  const w = markWidth(c.tool, o.thick, d / Math.max(0.001, o.t - last.t), o.pressure);
+  c.pts.push({ x: c.sx, y: c.sy, w: last.w + (w - last.w) * 0.35, t: o.t });
+  return true;
+}
+// a node dragged stays on the table
+const onTable = (v) => Math.max(-0.9, Math.min(0.9, v));
+// taps counted on node i (or -1, the bare table) at pt, with node sel selected. One tap on a node selects it, or joins it to (or
+// parts it from) the selected one; two grow it; three or more shrink it. One on the table adds a node there, joined to the
+// selected one. The body A is changed; the answer is which node is selected after.
+function applyTaps(A, sel, i, n, pt) {
+  if (i >= 0) {
+    if (n === 2) growNode(A, i, 1);
+    else if (n >= 3) growNode(A, i, -1);
+    else if (sel >= 0 && sel !== i) return (toggleLine(A, sel, i), i);
+    else return sel === i ? -1 : i;
+    return sel;
+  }
+  const id = addNode(A, pt[0], pt[1], sel, sel >= 0 ? A.nodes[sel].v : 0.05);
+  return id >= 0 ? id : sel;
 }
 
 // ==== module arms
@@ -4762,6 +5055,90 @@ function readout(c) {
     (S.cube ? ' Cube: ' + c.state.toLowerCase() + ', ' + Math.round(c.full * 100) + '% full.' : '')
   );
 }
+// the panel's own lines
+// a ratio of sand to fluid, as people write one
+const ratioText = (r) => {
+  const f = (x) => (Math.round(x * 10) / 10).toString();
+  return r >= 1 ? '1 : ' + f(r) : f(1 / r) + ' : 1';
+};
+const volText = (vs, ratio) =>
+  'As fluid it takes ' +
+  Math.round(Math.min(1, vs * ratio) * 100) +
+  '% of the cube' +
+  (vs * ratio > 1.001 ? ', because the cube is then full.' : '.');
+const moodText = (alive, mood, needs) =>
+  alive ? 'Mood: ' + MOOD[mood || 'content'] + '. Growing at ' + Math.round(growthRate(needs) * 100) + '% speed.' : 'Asleep: its needs wait with it.';
+// its tier, what is awake in it, and which form comes next
+function tierText(l, GW) {
+  const nf = FORMS.filter((x) => FORM_AT[x] > l).sort((a, b) => FORM_AT[a] - FORM_AT[b])[0];
+  return (
+    tierOf(l) +
+    ': ' +
+    GW.K +
+    ' inner swarm' +
+    (GW.K > 1 ? 's' : '') +
+    ', ' +
+    GW.active.toLocaleString('en') +
+    ' grains awake.' +
+    (nf ? ' ' + NAMES[nf] + ' comes at step ' + FORM_AT[nf] + '.' : '')
+  );
+}
+const engineText = (engine, grains, trueFluid) =>
+  engine === 'grains'
+    ? grains.toLocaleString('en') +
+      ' grains, each one rolling, sliding and stacking on the others.' +
+      (trueFluid
+        ? ' As a fluid they press and draw on each other: it levels, holds a surface and stays whole.'
+        : ' As a fluid they are only slippery balls.')
+    : 'One surface that slides and sloshes: light, for a slow device.';
+const skinText = (skin) =>
+  skin.amt < 0.02
+    ? 'Off: every grain is drawn as a grain.'
+    : skin.amt > 0.9
+      ? 'One smooth surface where grains are dense; ' + (skin.hide ? 'loose grains are hidden.' : 'loose grains stay grains.')
+      : 'Grains show through the skin.';
+// PL: its shell (plates.js): n bones of `of` carry a patch
+const shellText = (lv, PL, form) =>
+  lv < SHELL_AT
+    ? 'No shell yet: the first patch comes at step ' + SHELL_AT + ', with its first creature form.'
+    : PL.n
+      ? PL.n + ' of ' + PL.of + ' bones carry a patch of shell.'
+      : isIncorp(form) || form === 'ideoform'
+        ? 'A blob form carries no shell.'
+        : 'Its shell is forming.';
+// the anatomy page: what lies on the table. A: the body or null; t: its traits (anatomy.js traitsOf) or null; limbs: how many it would have
+function tableText(mode, form, bones, A, t, limbs) {
+  const pct = (x) => Math.round(x * 100) + '%';
+  return mode === 'look'
+    ? NAMES[form] + ': ' + bones + ' bones inside it, seen from the side. Each ring is a node; its size is how much of the body gathers there.'
+    : !A
+      ? 'Nothing on the table yet.'
+      : A.nodes.length +
+        ' nodes, ' +
+        A.lines.length +
+        ' lines, ' +
+        limbs +
+        ' limbs.' +
+        (t
+          ? ' Drawn ' +
+            t.words.join(', ') +
+            ': it will hold together ' +
+            pct(t.feel.pull) +
+            ', be ' +
+            pct(t.restless) +
+            ' restless, ' +
+            pct(t.feel.flex) +
+            ' supple' +
+            (t.feel.mist > 0.3 ? ', and trail a mist' : '') +
+            '.'
+          : '');
+}
+const tableHelp = (mode) =>
+  mode === 'look'
+    ? 'It faces right. Choose Draw to give it a body of your own, or "Start from this form" to change this one.'
+    : mode === 'draw'
+      ? 'Draw its shape; it faces right. A slow hand, a quick one, a shaky one each make a different creature. Nodes appear by themselves when you lift.'
+      : 'Drag a node to move it. Tap twice to grow it, three times to shrink it. Tap one node, then another, to join or part them. Tap the table to add a node.';
 // ---------------------------------------------------------------- state
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const G = 48,
@@ -4817,7 +5194,7 @@ let anim = null,
   pgx = 0,
   pgz = 0,
   lastT = 0;
-const vf = () => Math.min(1, S.vs * S.ratio);
+const vf = () => fluidShare(S.vs, S.ratio);
 function freshBed() {
   bedFresh(BED, { vs: S.vs, vf: vf(), L: S.L });
   swirlW = 0;
@@ -4836,10 +5213,7 @@ let GS = null,
   gD = null,
   agitG = 0,
   lastMote = null;
-function grainCount() {
-  const base = S.grains > 40000 ? 5000 : S.grains > 20000 ? 3000 : 1500;
-  return Math.max(300, Math.min(Math.round(base * 1.8), Math.round(base / Math.pow(0.4 + 1.2 * MAT.grain, 3))));
-}
+const grainCount = () => grainsFor(S.grains, MAT.grain);
 function freshGrains() {
   const n = grainCount();
   if (!GS || GS.n !== n) {
@@ -4852,32 +5226,23 @@ function freshGrains() {
 }
 function stepSand(dt, gx, gz, gd) {
   if (!GS || GS.n !== grainCount() || GS.made !== MAT.grain + '|' + MAT.spread) freshGrains();
-  agitG = Math.max(0, agitG * Math.pow(MQ.decay, dt * 180) - dt * 0.05);
-  const l = Math.min(1, sm(0, 1, S.L) + (agitG + shakeE * 0.9) * MQ.loosen * 0.6),
-    vol = S.vs + (vf() - S.vs) * l;
-  stepGrains(GS, dt, {
-    g: [6 * MQ.g * gx, -6 * MQ.g * gd, 6 * MQ.g * gz],
-    mu: MQ.mu * (1 - l) + MQ.yield * 0.15 * (1 - l),
-    coh: Math.min(0.5, MQ.yield * 0.3) * (1 - l),
-    visc: Math.max(MQ.drag * (0.35 + 0.65 * l), 0.3 * l), // a fluid's grains always share some of their speed: without it they never rest
-    fluid: S.trueFluid ? l : 0,
-    keep: Math.pow(MQ.carry, 60) * (1 - 0.5 * MQ.drag),
-    rs: Math.cbrt(vol / GS.vol),
-    swirl: swirlW * (0.2 + 0.8 * l),
-    push: lastMote && S.cube && E.alive ? lastMote : null,
-  });
+  agitG = calm(agitG, MQ.decay, dt);
+  const l = howFluid(S.L, agitG, shakeE, MQ.loosen);
+  stepGrains(
+    GS,
+    dt,
+    sandParams(MQ, l, [gx, gd, gz], {
+      vol: S.vs + (vf() - S.vs) * l,
+      grVol: GS.vol,
+      swirlW,
+      trueFluid: S.trueFluid,
+      push: lastMote && S.cube && E.alive ? lastMote : null,
+    }),
+  );
   toHeight(GS, h, act, G, 3);
   lq.fill(l);
   lqMean = l;
-  for (let i = 0; i < GS.n; i++) {
-    const o = i * 3,
-      d = i * 5;
-    gD[d] = GS.p[o];
-    gD[d + 1] = GS.p[o + 1];
-    gD[d + 2] = GS.p[o + 2];
-    gD[d + 3] = GS.r[i];
-    gD[d + 4] = Math.hypot(GS.v[o], GS.v[o + 1], GS.v[o + 2]);
-  }
+  packGrains(GS, gD);
 }
 
 // ---------------------------------------------------------------- GL helpers
@@ -4922,46 +5287,10 @@ const vao = (p, arrs, idx) => {
   gl.bindVertexArray(null);
   return v;
 };
-const SMP = `uniform sampler2D uTex;uniform float uG;
-vec4 smp(vec2 uv){vec2 f=clamp(uv,0.,1.)*(uG-1.);ivec2 i=min(ivec2(floor(f)),ivec2(int(uG)-2));vec2 t=f-vec2(i);
- vec4 a=texelFetch(uTex,i,0),b=texelFetch(uTex,i+ivec2(1,0),0),c=texelFetch(uTex,i+ivec2(0,1),0),d=texelFetch(uTex,i+ivec2(1,1),0);return mix(mix(a,b,t.x),mix(c,d,t.x),t.y);}
-vec3 hue(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));}`;
 // grains: each keeps its place in the bed (aS.xy), its depth in the column (aS.z) and a seed (aS.w); none is added or dropped
-const pG = prog(
-  `uniform mat4 uVP,uM;uniform float uT,uSw,uDrift,uPres,uPx,uSize,uDust,uGrow;uniform vec3 uMote,uColS,uColF;uniform vec4 uMs;` +
-    SMP +
-    `
-in vec4 aS;out vec3 vC;
-void main(){
- vec2 p=aS.xy*2.-1.;float th=uSw*pow(max(0.,1.-dot(p,p)),2.),c=cos(th),s=sin(th);p=vec2(c*p.x-s*p.y,s*p.x+c*p.y);
- vec2 uv=p*.5+.5;vec4 d=smp(uv);float lq=d.b,e=.02;
- // clods: dry grains are drawn in toward the middle of their clod (uMs: size, mixed sizes, clumps, terraces)
- vec2 cl=(floor(p*8.+.5)+.3*vec2(sin(floor(p.y*8.+.5)*3.1),cos(floor(p.x*8.+.5)*2.3)))/8.;p=mix(p,cl+(p-cl)*.4,uMs.z*(1.-lq));uv=p*.5+.5;d=smp(uv);
- float h=d.r,ac=d.g;h=mix(h,floor(h*14.+.5)/14.,uMs.w*(1.-lq));
- float hx=smp(uv+vec2(e,0.)).r-h,hz=smp(uv+vec2(0.,e)).r-h,sd=fract(aS.w*57.31);
- float ww=abs(fract((aS.z+uDrift*(sd-.5)*lq)*.5)*2.-1.);
- vec3 P=vec3(p.x,-1.+h*pow(ww,.8),p.y);P.y+=uDust*ac*(1.-lq)*sd*sd*.5*smoothstep(.6,1.,ww);
- P.xz+=lq*.035*vec2(sin(uT*.9+aS.w*40.+P.y*5.),cos(uT*.8+aS.w*31.+p.x*5.));P.y+=lq*.02*sin(uT*1.3+aS.w*77.);
- P.xz=clamp(P.xz,-.97,.97);P.y=clamp(P.y,-.975,.975);
- vec3 n=normalize(vec3(-hx/(2.*e),1.,-hz/(2.*e)));float top=smoothstep(.7,1.,ww);
- float lam=mix(.5,.3+.8*max(0.,dot(n,normalize(vec3(.4,.8,.45)))),top)*mix(.45,1.,ww);lam=mix(lam,.8,lq*.6);
- vec3 col=mix(uColS*(1.-.25*uMs.y*(sd-.5)),hue(fract(aS.w*.7+uT*.05))*1.2,min(1.,ac*1.4)*(1.-.5*lq));
- float film=sin(p.x*4.+uT*.5)*cos(p.y*3.6-uT*.4)+P.y*.8;
- col=mix(col,mix(uColF,hue(fract(film*.35+.55)),.55),lq)*lam;
- vec3 dd=P-uMote;float dl=length(dd);P+=dd/max(dl,.001)*max(0.,uPres-dl)*.9;
- vC=col;gl_Position=uVP*uM*vec4(P,1.);gl_PointSize=max(1.5,uPx*uSize*uMs.x*(1.+uMs.y*(sd*1.6-.8))*(1.-.45*lq)*(1.+uGrow)/gl_Position.w);}`,
-  `uniform float uSplat;in vec3 vC;out vec4 O;void main(){vec2 q=gl_PointCoord-.5;float r=length(q);if(r>.5)discard;if(uSplat>0.){float w=exp(-r*r*16.)*uSplat;O=vec4(vC*w,w);return;}O=vec4(vC*(1.05-.9*r),1.);}`,
-);
+const pG = prog(...GLSL.bedGrains);
 // real grains: one point per ball, at its true size, shaded as a ball (aP: place and radius, aV: speed)
-const pP = prog(
-  `uniform mat4 uVP,uM;uniform float uPx,uL,uT,uGrow;uniform vec3 uColS,uColF;uniform vec2 uMs;in vec4 aP;in float aV;out vec3 vC;
-vec3 hueP(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));}
-void main(){float sd=fract(float(gl_VertexID)*.61803),sp=min(1.,aV*.7);
- vec3 col=mix(uColS*(1.-.3*uMs.y*(sd-.5)-.12*(fract(sd*7.)-.5)),mix(uColF,vec3(.75,.92,1.),.25*fract(sd*13.)),uL);
- col=mix(col,hueP(fract(sd*.7+uT*.05))*1.15,sp*.55*(1.-.5*uL));vC=col;
- gl_Position=uVP*uM*vec4(aP.xyz,1.);gl_PointSize=max(1.5,uPx*aP.w*2.25*(1.+uGrow)/gl_Position.w);}`,
-  `uniform float uSplat;in vec3 vC;out vec4 O;void main(){vec2 q=gl_PointCoord*2.-1.;float r2=dot(q,q);if(r2>1.)discard;if(uSplat>0.){float w=exp(-r2*4.)*uSplat;O=vec4(vC*.85*w,w);return;}vec3 n=vec3(q.x,-q.y,sqrt(1.-r2));float lam=.32+.68*max(0.,dot(n,normalize(vec3(.35,.75,.55))));O=vec4(vC*lam+.25*pow(max(0.,dot(n,normalize(vec3(.2,.6,.78)))),24.),1.);}`,
-);
+const pP = prog(...GLSL.grains);
 const vPt = gl.createVertexArray(),
   bPt = gl.createBuffer();
 let nPt = 0;
@@ -4996,20 +5325,8 @@ function drawGrains(VP, M, px) {
 }
 // the skin over the bed's grains: the grains are drawn once more as soft smudges into a hidden picture at half size, the picture is
 // blurred, and only what is dense enough is kept and lit as one smooth surface. Grains that stand alone stay grains (or are hidden).
-const FSQ = `out vec2 vU;void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));vU=p;gl_Position=vec4(p*2.-1.,0.,1.);}`;
-const pBl = prog(
-  FSQ,
-  `uniform sampler2D uS;uniform vec2 uD;in vec2 vU;out vec4 O;void main(){O=texture(uS,vU)*.227+(texture(uS,vU+uD*1.385)+texture(uS,vU-uD*1.385))*.316+(texture(uS,vU+uD*3.231)+texture(uS,vU-uD*3.231))*.0703;}`,
-);
-const pSk = prog(
-  FSQ,
-  `uniform sampler2D uS;uniform vec2 uTx;uniform vec3 uTint;uniform float uThr,uSoft,uGloss,uAmt,uDeep;in vec2 vU;out vec4 O;
-float f(vec2 u){return 1.-exp(-texture(uS,u).a*.9);}
-void main(){vec4 t=texture(uS,vU);float a=1.-exp(-t.a*.9),e=smoothstep(uThr-uSoft,uThr+uSoft,a);if(e<.004)discard;vec3 col=t.rgb/max(t.a,.001)*uTint;
- float gx=f(vU+vec2(uTx.x*2.,0.))-f(vU-vec2(uTx.x*2.,0.)),gy=f(vU+vec2(0.,uTx.y*2.))-f(vU-vec2(0.,uTx.y*2.));vec3 n=normalize(vec3(-gx*5.,-gy*5.,.6));
- float lam=.5+.5*max(0.,dot(n,normalize(vec3(.35,.7,.6)))),body=smoothstep(uThr,min(1.,uThr+.4),a);
- col*=mix(1.,.72,uDeep*body)*mix(.78,1.,body)*(.55+.6*lam);col+=uGloss*(pow(max(0.,dot(n,normalize(vec3(.25,.55,.8)))),32.)*.9+.18*(1.-body));O=vec4(col,e*uAmt);}`,
-);
+const pBl = prog(...GLSL.blur);
+const pSk = prog(...GLSL.skin);
 const SKN = { w: 0, h: 0, fb: [], tx: [], fmt: null, vao: gl.createVertexArray() };
 function skinTargets(w, h) {
   if (SKN.w === w && SKN.h === h) return;
@@ -5111,35 +5428,12 @@ function drawSkin(px, k, ent, box) {
   gl.useProgram(null);
 }
 // the fluid's skin
-const pW = prog(
-  `uniform mat4 uVP,uM;uniform vec3 uCam;` +
-    SMP +
-    `
-in vec2 aP;out float vA;out vec3 vN,vV;
-void main(){vec2 uv=aP;vec4 d=smp(uv);float e=1./(uG-1.),hx=smp(uv+vec2(e,0.)).r-smp(uv-vec2(e,0.)).r,hz=smp(uv+vec2(0.,e)).r-smp(uv-vec2(0.,e)).r;
- vec4 w=uM*vec4(uv.x*2.-1.,-1.+d.r,uv.y*2.-1.,1.);vN=mat3(uM)*normalize(vec3(-hx/(4.*e),1.,-hz/(4.*e)));vV=uCam-w.xyz;
- vA=d.b*(1.-smoothstep(1.97,2.,d.r))*smoothstep(.0,.05,d.r);gl_Position=uVP*w;}`,
-  `in float vA;in vec3 vN,vV;out vec4 O;void main(){vec3 n=normalize(vN),v=normalize(vV);if(!gl_FrontFacing)n=-n;float f=pow(1.-max(0.,dot(n,v)),3.);
- float sp=pow(max(0.,dot(reflect(-normalize(vec3(.4,.8,.45)),n),v)),40.);O=vec4(mix(vec3(.10,.42,.50),vec3(.65,.92,1.),f)+sp*.8,vA*(.22+.5*f)+sp*vA);}`,
-);
+const pW = prog(...GLSL.fluid);
 // glass, plinth, edges, the ideoform's light, the room
-const pB = prog(
-  `uniform mat4 uVP,uM;in vec3 aP,aN;out vec3 vN,vW,vL;void main(){vec4 w=uM*vec4(aP,1.);vW=w.xyz;vL=aP;vN=mat3(uM)*aN;gl_Position=uVP*w;}`,
-  `uniform vec3 uCam;uniform float uKind;in vec3 vN,vW,vL;out vec4 O;
- void main(){vec3 n=normalize(vN),v=normalize(uCam-vW);
-  if(uKind<.5){float f=pow(1.-abs(dot(n,v)),3.),st=smoothstep(.06,0.,abs(fract((vL.x+vL.y*.6+vL.z*.3)*.35)-.5)-.05);O=vec4(vec3(.55,.82,1.)*(.035+.42*f+.03*st),1.);}
-  else{float r=length(vW.xz),top=step(.5,n.y);vec3 c=vec3(.035,.085,.105)*(.55+.45*max(0.,dot(n,normalize(vec3(.4,.8,.45)))));
-   c+=top*vec3(.20,.62,.58)*exp(-r*r*.9)*.55;O=vec4(c,1.);}}`,
-);
-const pL = prog(`uniform mat4 uVP,uM;in vec3 aP;void main(){gl_Position=uVP*uM*vec4(aP,1.);}`, `uniform vec4 uC;out vec4 O;void main(){O=uC;}`);
-const pM = prog(
-  `uniform mat4 uVP,uM;uniform vec3 uMote;uniform float uPx,uR;void main(){gl_Position=uVP*uM*vec4(uMote,1.);gl_PointSize=uPx*uR/gl_Position.w;}`,
-  `uniform float uI;out vec4 O;void main(){float r=length(gl_PointCoord-.5)*2.;float a=exp(-r*r*7.)+.35*exp(-r*r*1.8);a*=1.-smoothstep(.8,1.,r);O=vec4(vec3(.8,.97,1.)*a*uI,1.);}`,
-);
-const pR = prog(
-  `in vec2 aP;out vec2 v;void main(){v=aP;gl_Position=vec4(aP,.999,1.);}`,
-  `in vec2 v;out vec4 O;void main(){float r=length(v*vec2(.9,1.)-vec2(0.,-.15));O=vec4(mix(vec3(.035,.115,.14),vec3(.012,.04,.055),smoothstep(0.,1.2,r)),1.);}`,
-);
+const pB = prog(...GLSL.box);
+const pL = prog(...GLSL.lines);
+const pM = prog(...GLSL.mote);
+const pR = prog(...GLSL.ring);
 const box = (hx, hy, hz, cy) => {
   const P = [],
     N = [],
@@ -5230,44 +5524,13 @@ const camera = () => cameraOf(yaw, pitch, dist),
   rot = () => tiltRows(tiltA + ovA, tiltB + ovB);
 function stirAt(ev) {
   const b = cv.getBoundingClientRect(),
-    nx = ((ev.clientX - b.left) / b.width) * 2 - 1,
-    ny = 1 - ((ev.clientY - b.top) / b.height) * 2,
-    k = camera(),
-    t = Math.tan(0.3),
-    as = b.width / b.height;
-  const d = norm([
-      k.f[0] + k.r[0] * nx * t * as + k.u[0] * ny * t,
-      k.f[1] + k.r[1] * nx * t * as + k.u[1] * ny * t,
-      k.f[2] + k.r[2] * nx * t * as + k.u[2] * ny * t,
-    ]),
-    R = rot();
-  const L = (v) => [R[0] * v[0] + R[3] * v[1] + R[6] * v[2], R[1] * v[0] + R[4] * v[1] + R[7] * v[2], R[2] * v[0] + R[5] * v[1] + R[8] * v[2]],
-    o = L(k.C),
-    dl = L(d);
-  for (let s = dist - 2.2; s < dist + 2.2; s += 0.03) {
-    const x = o[0] + dl[0] * s,
-      y = o[1] + dl[1] * s,
-      z = o[2] + dl[2] * s;
-    if (Math.abs(x) > 1 || Math.abs(z) > 1 || y > 1 || y < -1) continue;
-    const ci = Math.round(((x + 1) / 2) * (G - 1)),
-      cj = Math.round(((z + 1) / 2) * (G - 1));
-    if (y <= -1 + h[ci + cj * G] + 0.02) {
-      for (let j = Math.max(0, cj - 5); j <= Math.min(G - 1, cj + 5); j++)
-        for (let i = Math.max(0, ci - 5); i <= Math.min(G - 1, ci + 5); i++) {
-          const r = Math.hypot(i - ci, j - cj) / 5;
-          if (r > 1) continue;
-          const c = i + j * G,
-            w = (1 - r) * (1 - r);
-          agit[c] = Math.min(1, agit[c] + w * 0.5);
-          h[c] = Math.max(0, h[c] - w * 0.012);
-          act[c] = Math.min(1, act[c] + w * 0.4);
-        }
-      if (S.engine === 'grains' && GS) {
-        kickGrains(GS, x, y, z, 0.34, 0.5);
-        agitG = Math.min(1, agitG + 0.12);
-      }
-      return;
-    }
+    ray = rayOf(camera(), rot(), ((ev.clientX - b.left) / b.width) * 2 - 1, 1 - ((ev.clientY - b.top) / b.height) * 2, b.width / b.height),
+    at = rayHit(ray, dist, (x, z) => bedTopAt(BED, x, z));
+  if (!at) return;
+  bedStir(BED, at[0], at[2]);
+  if (S.engine === 'grains' && GS) {
+    kickGrains(GS, at[0], at[1], at[2], 0.34, 0.5);
+    agitG = Math.min(1, agitG + 0.12);
   }
 }
 // where the hand is over the glass (a mouse that hovers, a finger that drags): the creature watches it (spider.js)
@@ -5301,23 +5564,18 @@ cv.addEventListener('pointermove', (e) => {
   if (down.size === 2) {
     const p = [...down.values()],
       d = Math.hypot(p[0][0] - p[1][0], p[0][1] - p[1][1]);
-    if (pinch) dist = Math.min(14, Math.max(5, (dist * pinch) / d));
+    dist = zoomPinch(dist, pinch, d);
     pinch = d;
     return;
   }
   if (S.mode === 'look') {
-    yaw -= dx * 0.008;
-    pitch = Math.min(1.2, Math.max(-0.1, pitch + dy * 0.006));
+    [yaw, pitch] = dragLook(yaw, pitch, dx, dy);
   } else if (S.mode === 'tilt') {
-    const lx = dx * Math.cos(yaw) + dy * Math.sin(yaw),
-      lz = -dx * Math.sin(yaw) + dy * Math.cos(yaw),
-      m = 0.96;
-    tiltA = Math.min(m, Math.max(-m, tiltA + lz * 0.006));
-    tiltB = Math.min(m, Math.max(-m, tiltB - lx * 0.006));
+    [tiltA, tiltB] = dragTilt(tiltA, tiltB, yaw, dx, dy);
   } else stirAt(e);
 });
 const up = (e) => {
-  if (tap && e.type === 'pointerup' && Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) < 8 && performance.now() - tap[2] < 450) {
+  if (tap && e.type === 'pointerup' && isTap(e.clientX - tap[0], e.clientY - tap[1], performance.now() - tap[2])) {
     const b = cv.getBoundingClientRect();
     if (Math.hypot(e.clientX - b.left - EN.sx, e.clientY - b.top - EN.sy) < 80) {
       if (E.alive) attend();
@@ -5335,7 +5593,7 @@ cv.addEventListener(
   'wheel',
   (e) => {
     e.preventDefault();
-    dist = Math.min(14, Math.max(5, dist * (1 + Math.sign(e.deltaY) * 0.08)));
+    dist = zoomWheel(dist, e.deltaY);
   },
   { passive: false },
 );
@@ -5358,17 +5616,7 @@ const saveLife = () => {
 const C = newCreature({ S, life, grains: S.body, now: Date.now() }),
   { E, EN, JS, PL, MO, SK, WS, MD, AR, GW, level, setForm, floorY, bedY, camDir } = C;
 let vEnt, bEnt, bPl;
-const pE = prog(
-  `uniform mat4 uVP,uM;uniform float uPx,uSize,uT,uWhite,uDark,uBeat,uHalo,uK,uOrg,uMem,uShell,uFree,uGrowE;uniform float uFire[9];in vec4 aD,aR;in float aPl;out vec4 vC;
-vec3 hue(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));}
-void main(){float kind=floor(aD.w*.5+.001),shed=clamp(aD.w-2.*kind,0.,1.),cl=min(8.,max(0.,kind-2.));vec3 org=mix(vec3(.9,.97,1.),hue(.58+cl*.137),.6)*(1.+1.5*uFire[int(cl)]);
- vec3 c=kind>1.5?org:kind<.5?mix(vec3(.78,.95,1.),hue(.5+aR.z*.12),.3):mix(vec3(.85,.97,1.),vec3(.48,.74,1.)+.06*sin(uT*.5+aR.z*6.),.25+.6*aR.y);
- c=mix(c,vec3(.95,.98,1.),uWhite);c=mix(c,kind>1.5?c*.55:vec3(.17,.13,.27)+.05*sin(uT*.7+aR.z*40.),uDark);c*=1.+.3*uBeat;c=mix(c,vec3(.50,.54,.60),shed);
- gl_Position=uVP*uM*vec4(aD.xyz,1.);gl_PointSize=max(1.5,uPx*uSize*(uHalo>.5?3.4:1.)/gl_Position.w);vC=vec4(c,uHalo>.5?.03*(1.-shed):1.);
- // its shell (plates.js): a grain under a patch (aPl) is hidden as a grain, all but the share left free (uFree); for the shell's own picture (uShell 1) only those are drawn, as smudges
- float under=aPl*step(uFree,aR.w)*(1.-shed);if(uShell>.5){if(under<.02)gl_Position=vec4(2.,2.,2.,1.);gl_PointSize*=1.+uGrowE;vC=vec4(c*.8,under);}else if(under>.5&&uHalo<.5)gl_Position=vec4(2.,2.,2.,1.);}`,
-  `uniform float uSplatE;in vec4 vC;out vec4 O;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;if(uSplatE>0.){float w=exp(-r*r*16.)*uSplatE*vC.a;O=vec4(vC.rgb*w,w);return;}O=vC.a<.99?vec4(vC.rgb*vC.a*(1.-2.*r),1.):vec4(vC.rgb*(1.05-.8*r),1.);}`,
-);
+const pE = prog(...GLSL.entity);
 // its grains on the graphics card
 function makeEntity(n) {
   if (n !== C.n) C.resize(n);
@@ -5432,21 +5680,13 @@ function stepEntity(dt, energy, hm) {
     RM,
     cam: camera().C,
     hand,
-    bedY: (x, z) => {
-      const i = Math.round(((Math.max(-1, Math.min(1, x)) + 1) / 2) * (G - 1)),
-        j = Math.round(((Math.max(-1, Math.min(1, z)) + 1) / 2) * (G - 1));
-      return -1 + h[i + j * G];
-    },
+    bedY: (x, z) => bedTopAt(BED, x, z),
   });
   afterCreature();
   return mote;
 }
 
 // ---------------------------------------------------------------- the panel
-const ratioText = (r) => {
-  const f = (x) => (Math.round(x * 10) / 10).toString();
-  return r >= 1 ? '1 : ' + f(r) : f(1 / r) + ' : 1';
-};
 // the need meters can be dragged, to try a mood without waiting hours
 function syncNeeds() {
   for (const k of NEEDS) {
@@ -5455,9 +5695,7 @@ function syncNeeds() {
     if (document.activeElement !== el) el.value = Math.round(life.needs[k] * 100);
     $('o' + id).textContent = Math.round(life.needs[k] * 100) + '%';
   }
-  $('mood').textContent = E.alive
-    ? 'Mood: ' + MOOD[E.mood || 'content'] + '. Growing at ' + Math.round(growthRate(life.needs) * 100) + '% speed.'
-    : 'Asleep: its needs wait with it.';
+  $('mood').textContent = moodText(E.alive, E.mood, life.needs);
   for (const id of ['feed', 'play', 'rest']) $(id).disabled = !E.alive;
 }
 function syncUI() {
@@ -5467,8 +5705,7 @@ function syncUI() {
   $('oVs').textContent = Math.round(S.vs * 100) + '%';
   $('ratio').value = Math.round((Math.log(S.ratio) / Math.log(3)) * 100);
   $('oRatio').textContent = ratioText(S.ratio);
-  $('volNote').textContent =
-    'As fluid it takes ' + Math.round(vf() * 100) + '% of the cube' + (S.vs * S.ratio > 1.001 ? ', because the cube is then full.' : '.');
+  $('volNote').textContent = volText(S.vs, S.ratio);
   $('grains').value = S.grains;
   for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === S.mode);
   $('auto').setAttribute('aria-pressed', S.auto);
@@ -5486,20 +5723,10 @@ function syncUI() {
   $('manners').setAttribute('aria-pressed', !!S.manners);
   $('light').disabled = GW.lv < 8;
   {
-    const l = GW.lv || level(),
-      nf = FORMS.filter((x) => FORM_AT[x] > l).sort((a, b) => FORM_AT[a] - FORM_AT[b])[0];
+    const l = GW.lv || level();
     $('grow').value = l;
     $('oGrow').textContent = l;
-    $('tier').textContent =
-      tierOf(l) +
-      ': ' +
-      GW.K +
-      ' inner swarm' +
-      (GW.K > 1 ? 's' : '') +
-      ', ' +
-      GW.active.toLocaleString('en') +
-      ' grains awake.' +
-      (nf ? ' ' + NAMES[nf] + ' comes at step ' + FORM_AT[nf] + '.' : '');
+    $('tier').textContent = tierText(l, GW);
   }
   $('lauto').setAttribute('aria-pressed', S.limbAuto);
   for (const b of [...$('forms').children, ...$('formsI').children]) b.setAttribute('aria-pressed', !S.life && b.dataset.f === E.form);
@@ -5770,12 +5997,7 @@ function syncEngine() {
   for (const b of document.querySelectorAll('[data-eng]')) b.setAttribute('aria-pressed', b.dataset.eng === S.engine);
   $('trueFluid').setAttribute('aria-pressed', S.trueFluid);
   $('trueFluid').disabled = S.engine !== 'grains';
-  $('engSays').textContent =
-    S.engine === 'grains'
-      ? grainCount().toLocaleString('en') +
-        ' grains, each one rolling, sliding and stacking on the others.' +
-        (S.trueFluid ? ' As a fluid they press and draw on each other: it levels, holds a surface and stays whole.' : ' As a fluid they are only slippery balls.')
-      : 'One surface that slides and sloshes: light, for a slow device.';
+  $('engSays').textContent = engineText(S.engine, grainCount(), S.trueFluid);
 }
 for (const b of document.querySelectorAll('[data-eng]'))
   b.onclick = () => {
@@ -5802,12 +6024,7 @@ function syncSkin() {
   }
   $('sk_hide').setAttribute('aria-pressed', S.skin.hide);
   $('sk_hide').disabled = S.skin.amt <= 0.9;
-  $('skinSays').textContent =
-    S.skin.amt < 0.02
-      ? 'Off: every grain is drawn as a grain.'
-      : S.skin.amt > 0.9
-        ? 'One smooth surface where grains are dense; ' + (S.skin.hide ? 'loose grains are hidden.' : 'loose grains stay grains.')
-        : 'Grains show through the skin.';
+  $('skinSays').textContent = skinText(S.skin);
 }
 for (const k of ['amt', 'fuse', 'smooth', 'edge', 'gloss', 'deep'])
   $('sk_' + k).addEventListener('input', (e) => {
@@ -5828,15 +6045,7 @@ function syncShell() {
     if (document.activeElement !== i) i.value = Math.round(S.shell[k] * 100);
     i.nextElementSibling.textContent = Math.round(S.shell[k] * 100) + '%';
   }
-  const lv = GW.lv || level();
-  $('shellSays').textContent =
-    lv < SHELL_AT
-      ? 'No shell yet: the first patch comes at step ' + SHELL_AT + ', with its first creature form.'
-      : PL.n
-        ? PL.n + ' of ' + PL.of + ' bones carry a patch of shell.'
-        : isIncorp(E.form) || E.form === 'ideoform'
-          ? 'A blob form carries no shell.'
-          : 'Its shell is forming.';
+  $('shellSays').textContent = shellText(GW.lv || level(), PL, E.form);
 }
 for (const k of ['cover', 'free', 'fuse', 'smooth', 'edge', 'gloss'])
   $('sh_' + k).addEventListener('input', (e) => {
@@ -5850,20 +6059,33 @@ setInterval(syncShell, 700);
 // ---------------------------------------------------------------- anatomy: the page behind the creature. It lies on a table, seen from the side:
 // Look shows the hidden skeleton of the form it has now; Draw makes a body free-hand (the marks become nodes and lines, and how they were
 // made becomes how it behaves); Edit changes a body node by node. anatomy.js does the thinking; this draws it and reads the hand.
-const AN = { mode: 'look', tool: 'pen', thick: 10, smooth: 0.4, strokes: [], A: null, traits: null, sel: -1, cur: null, drag: -1, moved: 0, taps: { i: -2, n: 0, tm: 0 } };
+const AN = {
+  mode: 'look',
+  tool: 'pen',
+  thick: 10,
+  smooth: 0.4,
+  strokes: [],
+  A: null,
+  traits: null,
+  sel: -1,
+  cur: null,
+  drag: -1,
+  moved: 0,
+  taps: { i: -2, n: 0, tm: 0 },
+};
 const anCv = $('anatCv'),
   anX = anCv.getContext('2d');
 // the table: body units to pixels and back
-const anView = () => {
-  const w = anCv.clientWidth,
-    h = anCv.clientHeight;
-  return { w, h, k: Math.min(w, h) / 1.7, cx: w / 2, cy: h / 2 };
-};
-const anPx = (V, x, y) => [V.cx + x * V.k, V.cy - y * V.k],
-  anUnit = (V, px, py) => [(px - V.cx) / V.k, -(py - V.cy) / V.k];
+const anView = () => tableView(anCv.clientWidth, anCv.clientHeight),
+  anPx = tablePx,
+  anUnit = tableUnit;
 function anSave() {
   try {
-    if (AN.A && AN.used) localStorage.setItem('sandpet.anatomy.v1', JSON.stringify({ format: 'vrg-sandpet-body', version: 1, anatomy: packAnatomy(AN.A), feel: FEEL.mine, limbs: S.limbs }));
+    if (AN.A && AN.used)
+      localStorage.setItem(
+        'sandpet.anatomy.v1',
+        JSON.stringify({ format: 'vrg-sandpet-body', version: 1, anatomy: packAnatomy(AN.A), feel: FEEL.mine, limbs: S.limbs }),
+      );
   } catch (e) {}
 }
 // give the creature the body on the table
@@ -5892,39 +6114,9 @@ function anRebuild() {
   AN.sel = -1;
 }
 function anSay() {
-  const A = AN.A,
-    t = AN.traits,
-    pct = (x) => Math.round(x * 100) + '%';
-  $('anatSays').textContent =
-    AN.mode === 'look'
-      ? NAMES[E.form] + ': ' + SK.n + ' bones inside it, seen from the side. Each ring is a node; its size is how much of the body gathers there.'
-      : !A
-        ? 'Nothing on the table yet.'
-        : A.nodes.length +
-          ' nodes, ' +
-          A.lines.length +
-          ' lines, ' +
-          limbsOf(A) +
-          ' limbs.' +
-          (t
-            ? ' Drawn ' +
-              t.words.join(', ') +
-              ': it will hold together ' +
-              pct(t.feel.pull) +
-              ', be ' +
-              pct(t.restless) +
-              ' restless, ' +
-              pct(t.feel.flex) +
-              ' supple' +
-              (t.feel.mist > 0.3 ? ', and trail a mist' : '') +
-              '.'
-            : '');
-  $('anatHelp').textContent =
-    AN.mode === 'look'
-      ? 'It faces right. Choose Draw to give it a body of your own, or "Start from this form" to change this one.'
-      : AN.mode === 'draw'
-        ? 'Draw its shape; it faces right. A slow hand, a quick one, a shaky one each make a different creature. Nodes appear by themselves when you lift.'
-        : 'Drag a node to move it. Tap twice to grow it, three times to shrink it. Tap one node, then another, to join or part them. Tap the table to add a node.';
+  const A = AN.A;
+  $('anatSays').textContent = tableText(AN.mode, E.form, SK.n, A, AN.traits, A ? limbsOf(A) : 0);
+  $('anatHelp').textContent = tableHelp(AN.mode);
   for (const b of document.querySelectorAll('[data-am]')) b.setAttribute('aria-pressed', b.dataset.am === AN.mode);
   for (const b of $('anatTools').children) b.setAttribute('aria-pressed', b.dataset.tool === AN.tool);
   $('anatTools').hidden = AN.mode !== 'draw';
@@ -6008,7 +6200,11 @@ function anDraw() {
   x.lineCap = x.lineJoin = 'round';
   for (const s of AN.cur ? [...AN.strokes, AN.cur] : AN.strokes) {
     const T = TOOLS[s.tool];
-    x.strokeStyle = (s.tool === 'marker' ? '#f4e27a' : s.tool === 'wet' ? '#6fc3e8' : s.tool === 'pencil' ? '#b9c7cc' : '#e9f4f7') + Math.round(T.a * (AN.mode === 'edit' ? 90 : 200)).toString(16).padStart(2, '0');
+    x.strokeStyle =
+      (s.tool === 'marker' ? '#f4e27a' : s.tool === 'wet' ? '#6fc3e8' : s.tool === 'pencil' ? '#b9c7cc' : '#e9f4f7') +
+      Math.round(T.a * (AN.mode === 'edit' ? 90 : 200))
+        .toString(16)
+        .padStart(2, '0');
     for (let i = 1; i < s.pts.length; i++) {
       const [ax, ay] = anPx(V, s.pts[i - 1].x, s.pts[i - 1].y),
         [bx, by] = anPx(V, s.pts[i].x, s.pts[i].y);
@@ -6053,7 +6249,12 @@ anCv.addEventListener('pointerdown', (e) => {
   const [ux, uy] = anAt(e),
     V = anView();
   if (AN.mode === 'draw') {
-    AN.cur = { tool: AN.tool, pts: [{ x: ux, y: uy, w: markWidth(AN.tool, AN.thick / V.k, 0, e.pointerType === 'pen' ? e.pressure : null), t: e.timeStamp / 1000 }], sx: ux, sy: uy };
+    AN.cur = markStart(ux, uy, {
+      tool: AN.tool,
+      thick: AN.thick / V.k,
+      pressure: e.pointerType === 'pen' ? e.pressure : null,
+      t: e.timeStamp / 1000,
+    });
     return;
   }
   if (!AN.A) AN.A = { format: 'vrg-sandpet-anatomy', version: 1, name: 'Mine', nodes: [], lines: [] };
@@ -6065,22 +6266,18 @@ anCv.addEventListener('pointermove', (e) => {
   const [ux, uy] = anAt(e),
     V = anView();
   if (AN.mode === 'draw' && AN.cur) {
-    // the hand is steadied by the smoothing; the mark's width follows its speed and pressure
-    const c = AN.cur,
-      k = 1 - AN.smooth * 0.85;
-    c.sx += (ux - c.sx) * k;
-    c.sy += (uy - c.sy) * k;
-    const last = c.pts[c.pts.length - 1],
-      d = Math.hypot(c.sx - last.x, c.sy - last.y),
-      t = e.timeStamp / 1000;
-    if (d * V.k < 1.5) return;
-    const w = markWidth(AN.tool, AN.thick / V.k, d / Math.max(0.001, t - last.t), e.pointerType === 'pen' ? e.pressure : null);
-    c.pts.push({ x: c.sx, y: c.sy, w: last.w + (w - last.w) * 0.35, t });
+    markStep(AN.cur, ux, uy, {
+      smooth: AN.smooth,
+      thick: AN.thick / V.k,
+      min: 1.5 / V.k,
+      pressure: e.pointerType === 'pen' ? e.pressure : null,
+      t: e.timeStamp / 1000,
+    });
   } else if (AN.mode === 'edit' && AN.drag >= 0 && AN.down) {
     AN.moved = Math.max(AN.moved, Math.hypot(e.clientX - AN.down[0], e.clientY - AN.down[1]));
     if (AN.moved > 5) {
-      AN.A.nodes[AN.drag].x = Math.max(-0.9, Math.min(0.9, ux));
-      AN.A.nodes[AN.drag].y = Math.max(-0.9, Math.min(0.9, uy));
+      AN.A.nodes[AN.drag].x = onTable(ux);
+      AN.A.nodes[AN.drag].y = onTable(uy);
     }
   }
 });
@@ -6096,15 +6293,7 @@ function anTap(i, ux, uy) {
       at = T.i;
     T.i = -2;
     T.n = 0;
-    if (at >= 0) {
-      if (n === 2) growNode(AN.A, at, 1);
-      else if (n >= 3) growNode(AN.A, at, -1);
-      else if (AN.sel >= 0 && AN.sel !== at) (toggleLine(AN.A, AN.sel, at), (AN.sel = at));
-      else AN.sel = AN.sel === at ? -1 : at;
-    } else {
-      const id = addNode(AN.A, T.at[0], T.at[1], AN.sel, AN.sel >= 0 ? AN.A.nodes[AN.sel].v : 0.05);
-      if (id >= 0) AN.sel = id;
-    }
+    AN.sel = applyTaps(AN.A, AN.sel, at, n, T.at);
     AN.traits = AN.strokes.length ? AN.traits : null;
     anSay();
   }, 330);
@@ -6151,7 +6340,17 @@ $('anDel').onclick = () => {
   if (AN.A && AN.sel >= 0) (removeNode(AN.A, AN.sel), (AN.sel = -1), anSay());
 };
 $('anFrom').onclick = () => {
-  AN.A = fromSkeleton({ n: SK.n, kind: SK.kind, a: SK.a.map((v) => v * 1.5), b: SK.b.map((v) => v * 1.5), ra: SK.ra.map((v) => v * 1.5), rb: SK.rb.map((v) => v * 1.5) }, 'Mine');
+  AN.A = fromSkeleton(
+    {
+      n: SK.n,
+      kind: SK.kind,
+      a: SK.a.map((v) => v * 1.5),
+      b: SK.b.map((v) => v * 1.5),
+      ra: SK.ra.map((v) => v * 1.5),
+      rb: SK.rb.map((v) => v * 1.5),
+    },
+    'Mine',
+  );
   AN.strokes = [];
   AN.traits = null;
   AN.mode = 'edit';
@@ -6222,42 +6421,34 @@ function frame(now) {
   }
   if (!w || !hh) return;
   // state: a set change, or the slow change by itself (rest as sand, turn, rest as fluid, settle)
-  if (anim) {
-    anim.t += dt;
-    const k = sm(0, 1, anim.t / anim.d);
-    S.L = anim.from + (anim.to - anim.from) * k;
-    if (anim.t >= anim.d) anim = null;
-  } else if (S.auto) {
-    autoT = (autoT + dt / (RM ? 48 : 30)) % 1;
-    S.L = sm(0.15, 0.4, autoT) * (1 - sm(0.7, 0.95, autoT));
+  {
+    const o = turnStep({ L: S.L, anim, auto: S.auto, autoT }, dt, RM);
+    S.L = o.L;
+    anim = o.anim;
+    autoT = o.autoT;
   }
   $('level').value = Math.round(S.L * 100);
   // the hand's set moves: a swirl walks the tilt round in a circle, a shake rattles the cube sideways
   swirlT += dt;
   shakeT += dt;
-  const se = swirlT < 4.2 ? sm(0, 0.6, swirlT) * (1 - sm(3.4, 4.2, swirlT)) : 0,
-    ph = swirlT * (RM ? 3 : 5.2);
-  ovA = 0.2 * se * Math.cos(ph);
-  ovB = 0.2 * se * Math.sin(ph);
-  shakeE = shakeT < 1.6 ? sm(0, 0.15, shakeT) * (1 - sm(0.9, 1.6, shakeT)) : 0;
-  const sx = shakeE * Math.sin(shakeT * 38) * (RM ? 0.5 : 1);
+  const mv = setMoves(swirlT, shakeT, RM),
+    sx = mv.sx;
+  ovA = mv.ovA;
+  ovB = mv.ovB;
+  shakeE = mv.shakeE;
   const R = rot(),
-    gx = -R[3],
-    gd = Math.max(0.35, R[4]),
-    gz = -R[5];
+    [gx, gd, gz] = pullOf(R);
   // swirl: how fast the downhill direction turns sets the bed turning; sand stops it soon, fluid keeps it
-  const l2 = gx * gx + gz * gz,
-    wd = l2 > 1e-5 ? ((pgx * gz - pgz * gx) / dt / (l2 + 0.02)) * Math.min(1, Math.sqrt(l2) * 4) : 0;
+  swirlW = swirlStep(swirlW, pgx, pgz, gx, gz, dt, lqMean);
   pgx = gx;
   pgz = gz;
-  swirlW += (Math.max(-6, Math.min(6, wd)) * 0.5 * (0.15 + 0.85 * lqMean) - swirlW * (4 - 3.4 * lqMean)) * dt;
   swAcc += swirlW * dt;
   drift += dt * 0.05 * (1 + 3 * Math.abs(swirlW));
   if (S.engine === 'grains') stepSand(dt, gx + sx * 2.2, gz, gd);
   else for (let s = 0; s < SUB; s++) stepBed(gx + sx * 2.2, gz, gd);
-  const energy = Math.min(1, Math.abs(swirlW) * 0.7 + shakeE);
+  const energy = energyOf(swirlW, shakeE);
   if (energy > 0.25 && E.alive && S.cube) ((life.attended = Date.now()), (life.skip = 0), ($('skip').value = 0));
-  const hm = HMAX * (S.vs + (vf() - S.vs) * lqMean);
+  const hm = bedTop(S.vs, vf(), lqMean);
   const mote = stepEntity(dt, energy, hm),
     beat = MO.beat;
   lastMote = [mote[0], mote[1], mote[2], Math.max(0.05, EN.push * 0.6)];
@@ -6431,14 +6622,7 @@ function frame(now) {
   }
   // readout
   if ((frame.n = (frame.n || 0) + 1) % 10 === 0) {
-    const st =
-      lqMean < 0.04
-        ? 'Sand'
-        : lqMean > 0.96
-          ? 'Fluid'
-          : (anim ? anim.to > S.L : S.auto ? autoT < 0.5 : S.L > 0.5)
-            ? 'Turning to fluid'
-            : 'Settling to sand';
+    const st = cubeState(lqMean, anim ? anim.to > S.L : S.auto ? autoT < 0.5 : S.L > 0.5);
     let v = 0;
     for (let c = 0; c < NC; c++) v += h[c];
     $('read').innerHTML = readout({ E, AR, MD, JS, S, GW, state: st, full: v / NC / HMAX });

@@ -1,10 +1,11 @@
 // say: the line under the title, in words. What it is, what it is doing, its mood, how far it has grown, its state of fading,
 // its limbs and grains, and the cube. Given plain state, it gives text: no page.
-import { DOING, NAMES, isIncorp } from './forms.js';
-import { tierOf } from './growth.js';
+import { DOING, FORMS, NAMES, isIncorp } from './forms.js';
+import { FORM_AT, tierOf } from './growth.js';
 import { stageOf } from './life.js';
 import { LIMB, USES } from './limbs.js';
-import { MOOD } from './needs.js';
+import { MOOD, growthRate } from './needs.js';
+import { SHELL_AT } from './plates.js';
 // what it is doing, by what is most worth saying: a roll, arms acting for themselves, a manner, a thought, play, rest, waiting,
 // a change of form, then what its step of the day is
 export function doingText(c) {
@@ -75,3 +76,87 @@ export function readout(c) {
     (S.cube ? ' Cube: ' + c.state.toLowerCase() + ', ' + Math.round(c.full * 100) + '% full.' : '')
   );
 }
+// the panel's own lines
+// a ratio of sand to fluid, as people write one
+export const ratioText = (r) => {
+  const f = (x) => (Math.round(x * 10) / 10).toString();
+  return r >= 1 ? '1 : ' + f(r) : f(1 / r) + ' : 1';
+};
+export const volText = (vs, ratio) =>
+  'As fluid it takes ' +
+  Math.round(Math.min(1, vs * ratio) * 100) +
+  '% of the cube' +
+  (vs * ratio > 1.001 ? ', because the cube is then full.' : '.');
+export const moodText = (alive, mood, needs) =>
+  alive ? 'Mood: ' + MOOD[mood || 'content'] + '. Growing at ' + Math.round(growthRate(needs) * 100) + '% speed.' : 'Asleep: its needs wait with it.';
+// its tier, what is awake in it, and which form comes next
+export function tierText(l, GW) {
+  const nf = FORMS.filter((x) => FORM_AT[x] > l).sort((a, b) => FORM_AT[a] - FORM_AT[b])[0];
+  return (
+    tierOf(l) +
+    ': ' +
+    GW.K +
+    ' inner swarm' +
+    (GW.K > 1 ? 's' : '') +
+    ', ' +
+    GW.active.toLocaleString('en') +
+    ' grains awake.' +
+    (nf ? ' ' + NAMES[nf] + ' comes at step ' + FORM_AT[nf] + '.' : '')
+  );
+}
+export const engineText = (engine, grains, trueFluid) =>
+  engine === 'grains'
+    ? grains.toLocaleString('en') +
+      ' grains, each one rolling, sliding and stacking on the others.' +
+      (trueFluid
+        ? ' As a fluid they press and draw on each other: it levels, holds a surface and stays whole.'
+        : ' As a fluid they are only slippery balls.')
+    : 'One surface that slides and sloshes: light, for a slow device.';
+export const skinText = (skin) =>
+  skin.amt < 0.02
+    ? 'Off: every grain is drawn as a grain.'
+    : skin.amt > 0.9
+      ? 'One smooth surface where grains are dense; ' + (skin.hide ? 'loose grains are hidden.' : 'loose grains stay grains.')
+      : 'Grains show through the skin.';
+// PL: its shell (plates.js): n bones of `of` carry a patch
+export const shellText = (lv, PL, form) =>
+  lv < SHELL_AT
+    ? 'No shell yet: the first patch comes at step ' + SHELL_AT + ', with its first creature form.'
+    : PL.n
+      ? PL.n + ' of ' + PL.of + ' bones carry a patch of shell.'
+      : isIncorp(form) || form === 'ideoform'
+        ? 'A blob form carries no shell.'
+        : 'Its shell is forming.';
+// the anatomy page: what lies on the table. A: the body or null; t: its traits (anatomy.js traitsOf) or null; limbs: how many it would have
+export function tableText(mode, form, bones, A, t, limbs) {
+  const pct = (x) => Math.round(x * 100) + '%';
+  return mode === 'look'
+    ? NAMES[form] + ': ' + bones + ' bones inside it, seen from the side. Each ring is a node; its size is how much of the body gathers there.'
+    : !A
+      ? 'Nothing on the table yet.'
+      : A.nodes.length +
+        ' nodes, ' +
+        A.lines.length +
+        ' lines, ' +
+        limbs +
+        ' limbs.' +
+        (t
+          ? ' Drawn ' +
+            t.words.join(', ') +
+            ': it will hold together ' +
+            pct(t.feel.pull) +
+            ', be ' +
+            pct(t.restless) +
+            ' restless, ' +
+            pct(t.feel.flex) +
+            ' supple' +
+            (t.feel.mist > 0.3 ? ', and trail a mist' : '') +
+            '.'
+          : '');
+}
+export const tableHelp = (mode) =>
+  mode === 'look'
+    ? 'It faces right. Choose Draw to give it a body of your own, or "Start from this form" to change this one.'
+    : mode === 'draw'
+      ? 'Draw its shape; it faces right. A slow hand, a quick one, a shaky one each make a different creature. Nodes appear by themselves when you lift.'
+      : 'Drag a node to move it. Tap twice to grow it, three times to shrink it. Tap one node, then another, to join or part them. Tap the table to add a node.';

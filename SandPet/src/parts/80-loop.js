@@ -13,42 +13,34 @@ function frame(now) {
   }
   if (!w || !hh) return;
   // state: a set change, or the slow change by itself (rest as sand, turn, rest as fluid, settle)
-  if (anim) {
-    anim.t += dt;
-    const k = sm(0, 1, anim.t / anim.d);
-    S.L = anim.from + (anim.to - anim.from) * k;
-    if (anim.t >= anim.d) anim = null;
-  } else if (S.auto) {
-    autoT = (autoT + dt / (RM ? 48 : 30)) % 1;
-    S.L = sm(0.15, 0.4, autoT) * (1 - sm(0.7, 0.95, autoT));
+  {
+    const o = turnStep({ L: S.L, anim, auto: S.auto, autoT }, dt, RM);
+    S.L = o.L;
+    anim = o.anim;
+    autoT = o.autoT;
   }
   $('level').value = Math.round(S.L * 100);
   // the hand's set moves: a swirl walks the tilt round in a circle, a shake rattles the cube sideways
   swirlT += dt;
   shakeT += dt;
-  const se = swirlT < 4.2 ? sm(0, 0.6, swirlT) * (1 - sm(3.4, 4.2, swirlT)) : 0,
-    ph = swirlT * (RM ? 3 : 5.2);
-  ovA = 0.2 * se * Math.cos(ph);
-  ovB = 0.2 * se * Math.sin(ph);
-  shakeE = shakeT < 1.6 ? sm(0, 0.15, shakeT) * (1 - sm(0.9, 1.6, shakeT)) : 0;
-  const sx = shakeE * Math.sin(shakeT * 38) * (RM ? 0.5 : 1);
+  const mv = setMoves(swirlT, shakeT, RM),
+    sx = mv.sx;
+  ovA = mv.ovA;
+  ovB = mv.ovB;
+  shakeE = mv.shakeE;
   const R = rot(),
-    gx = -R[3],
-    gd = Math.max(0.35, R[4]),
-    gz = -R[5];
+    [gx, gd, gz] = pullOf(R);
   // swirl: how fast the downhill direction turns sets the bed turning; sand stops it soon, fluid keeps it
-  const l2 = gx * gx + gz * gz,
-    wd = l2 > 1e-5 ? ((pgx * gz - pgz * gx) / dt / (l2 + 0.02)) * Math.min(1, Math.sqrt(l2) * 4) : 0;
+  swirlW = swirlStep(swirlW, pgx, pgz, gx, gz, dt, lqMean);
   pgx = gx;
   pgz = gz;
-  swirlW += (Math.max(-6, Math.min(6, wd)) * 0.5 * (0.15 + 0.85 * lqMean) - swirlW * (4 - 3.4 * lqMean)) * dt;
   swAcc += swirlW * dt;
   drift += dt * 0.05 * (1 + 3 * Math.abs(swirlW));
   if (S.engine === 'grains') stepSand(dt, gx + sx * 2.2, gz, gd);
   else for (let s = 0; s < SUB; s++) stepBed(gx + sx * 2.2, gz, gd);
-  const energy = Math.min(1, Math.abs(swirlW) * 0.7 + shakeE);
+  const energy = energyOf(swirlW, shakeE);
   if (energy > 0.25 && E.alive && S.cube) ((life.attended = Date.now()), (life.skip = 0), ($('skip').value = 0));
-  const hm = HMAX * (S.vs + (vf() - S.vs) * lqMean);
+  const hm = bedTop(S.vs, vf(), lqMean);
   const mote = stepEntity(dt, energy, hm),
     beat = MO.beat;
   lastMote = [mote[0], mote[1], mote[2], Math.max(0.05, EN.push * 0.6)];
@@ -222,14 +214,7 @@ function frame(now) {
   }
   // readout
   if ((frame.n = (frame.n || 0) + 1) % 10 === 0) {
-    const st =
-      lqMean < 0.04
-        ? 'Sand'
-        : lqMean > 0.96
-          ? 'Fluid'
-          : (anim ? anim.to > S.L : S.auto ? autoT < 0.5 : S.L > 0.5)
-            ? 'Turning to fluid'
-            : 'Settling to sand';
+    const st = cubeState(lqMean, anim ? anim.to > S.L : S.auto ? autoT < 0.5 : S.L > 0.5);
     let v = 0;
     for (let c = 0; c < NC; c++) v += h[c];
     $('read').innerHTML = readout({ E, AR, MD, JS, S, GW, state: st, full: v / NC / HMAX });

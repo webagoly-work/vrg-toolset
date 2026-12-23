@@ -1,20 +1,33 @@
 // ---------------------------------------------------------------- anatomy: the page behind the creature. It lies on a table, seen from the side:
 // Look shows the hidden skeleton of the form it has now; Draw makes a body free-hand (the marks become nodes and lines, and how they were
 // made becomes how it behaves); Edit changes a body node by node. anatomy.js does the thinking; this draws it and reads the hand.
-const AN = { mode: 'look', tool: 'pen', thick: 10, smooth: 0.4, strokes: [], A: null, traits: null, sel: -1, cur: null, drag: -1, moved: 0, taps: { i: -2, n: 0, tm: 0 } };
+const AN = {
+  mode: 'look',
+  tool: 'pen',
+  thick: 10,
+  smooth: 0.4,
+  strokes: [],
+  A: null,
+  traits: null,
+  sel: -1,
+  cur: null,
+  drag: -1,
+  moved: 0,
+  taps: { i: -2, n: 0, tm: 0 },
+};
 const anCv = $('anatCv'),
   anX = anCv.getContext('2d');
 // the table: body units to pixels and back
-const anView = () => {
-  const w = anCv.clientWidth,
-    h = anCv.clientHeight;
-  return { w, h, k: Math.min(w, h) / 1.7, cx: w / 2, cy: h / 2 };
-};
-const anPx = (V, x, y) => [V.cx + x * V.k, V.cy - y * V.k],
-  anUnit = (V, px, py) => [(px - V.cx) / V.k, -(py - V.cy) / V.k];
+const anView = () => tableView(anCv.clientWidth, anCv.clientHeight),
+  anPx = tablePx,
+  anUnit = tableUnit;
 function anSave() {
   try {
-    if (AN.A && AN.used) localStorage.setItem('sandpet.anatomy.v1', JSON.stringify({ format: 'vrg-sandpet-body', version: 1, anatomy: packAnatomy(AN.A), feel: FEEL.mine, limbs: S.limbs }));
+    if (AN.A && AN.used)
+      localStorage.setItem(
+        'sandpet.anatomy.v1',
+        JSON.stringify({ format: 'vrg-sandpet-body', version: 1, anatomy: packAnatomy(AN.A), feel: FEEL.mine, limbs: S.limbs }),
+      );
   } catch (e) {}
 }
 // give the creature the body on the table
@@ -43,39 +56,9 @@ function anRebuild() {
   AN.sel = -1;
 }
 function anSay() {
-  const A = AN.A,
-    t = AN.traits,
-    pct = (x) => Math.round(x * 100) + '%';
-  $('anatSays').textContent =
-    AN.mode === 'look'
-      ? NAMES[E.form] + ': ' + SK.n + ' bones inside it, seen from the side. Each ring is a node; its size is how much of the body gathers there.'
-      : !A
-        ? 'Nothing on the table yet.'
-        : A.nodes.length +
-          ' nodes, ' +
-          A.lines.length +
-          ' lines, ' +
-          limbsOf(A) +
-          ' limbs.' +
-          (t
-            ? ' Drawn ' +
-              t.words.join(', ') +
-              ': it will hold together ' +
-              pct(t.feel.pull) +
-              ', be ' +
-              pct(t.restless) +
-              ' restless, ' +
-              pct(t.feel.flex) +
-              ' supple' +
-              (t.feel.mist > 0.3 ? ', and trail a mist' : '') +
-              '.'
-            : '');
-  $('anatHelp').textContent =
-    AN.mode === 'look'
-      ? 'It faces right. Choose Draw to give it a body of your own, or "Start from this form" to change this one.'
-      : AN.mode === 'draw'
-        ? 'Draw its shape; it faces right. A slow hand, a quick one, a shaky one each make a different creature. Nodes appear by themselves when you lift.'
-        : 'Drag a node to move it. Tap twice to grow it, three times to shrink it. Tap one node, then another, to join or part them. Tap the table to add a node.';
+  const A = AN.A;
+  $('anatSays').textContent = tableText(AN.mode, E.form, SK.n, A, AN.traits, A ? limbsOf(A) : 0);
+  $('anatHelp').textContent = tableHelp(AN.mode);
   for (const b of document.querySelectorAll('[data-am]')) b.setAttribute('aria-pressed', b.dataset.am === AN.mode);
   for (const b of $('anatTools').children) b.setAttribute('aria-pressed', b.dataset.tool === AN.tool);
   $('anatTools').hidden = AN.mode !== 'draw';
@@ -159,7 +142,11 @@ function anDraw() {
   x.lineCap = x.lineJoin = 'round';
   for (const s of AN.cur ? [...AN.strokes, AN.cur] : AN.strokes) {
     const T = TOOLS[s.tool];
-    x.strokeStyle = (s.tool === 'marker' ? '#f4e27a' : s.tool === 'wet' ? '#6fc3e8' : s.tool === 'pencil' ? '#b9c7cc' : '#e9f4f7') + Math.round(T.a * (AN.mode === 'edit' ? 90 : 200)).toString(16).padStart(2, '0');
+    x.strokeStyle =
+      (s.tool === 'marker' ? '#f4e27a' : s.tool === 'wet' ? '#6fc3e8' : s.tool === 'pencil' ? '#b9c7cc' : '#e9f4f7') +
+      Math.round(T.a * (AN.mode === 'edit' ? 90 : 200))
+        .toString(16)
+        .padStart(2, '0');
     for (let i = 1; i < s.pts.length; i++) {
       const [ax, ay] = anPx(V, s.pts[i - 1].x, s.pts[i - 1].y),
         [bx, by] = anPx(V, s.pts[i].x, s.pts[i].y);
@@ -204,7 +191,12 @@ anCv.addEventListener('pointerdown', (e) => {
   const [ux, uy] = anAt(e),
     V = anView();
   if (AN.mode === 'draw') {
-    AN.cur = { tool: AN.tool, pts: [{ x: ux, y: uy, w: markWidth(AN.tool, AN.thick / V.k, 0, e.pointerType === 'pen' ? e.pressure : null), t: e.timeStamp / 1000 }], sx: ux, sy: uy };
+    AN.cur = markStart(ux, uy, {
+      tool: AN.tool,
+      thick: AN.thick / V.k,
+      pressure: e.pointerType === 'pen' ? e.pressure : null,
+      t: e.timeStamp / 1000,
+    });
     return;
   }
   if (!AN.A) AN.A = { format: 'vrg-sandpet-anatomy', version: 1, name: 'Mine', nodes: [], lines: [] };
@@ -216,22 +208,18 @@ anCv.addEventListener('pointermove', (e) => {
   const [ux, uy] = anAt(e),
     V = anView();
   if (AN.mode === 'draw' && AN.cur) {
-    // the hand is steadied by the smoothing; the mark's width follows its speed and pressure
-    const c = AN.cur,
-      k = 1 - AN.smooth * 0.85;
-    c.sx += (ux - c.sx) * k;
-    c.sy += (uy - c.sy) * k;
-    const last = c.pts[c.pts.length - 1],
-      d = Math.hypot(c.sx - last.x, c.sy - last.y),
-      t = e.timeStamp / 1000;
-    if (d * V.k < 1.5) return;
-    const w = markWidth(AN.tool, AN.thick / V.k, d / Math.max(0.001, t - last.t), e.pointerType === 'pen' ? e.pressure : null);
-    c.pts.push({ x: c.sx, y: c.sy, w: last.w + (w - last.w) * 0.35, t });
+    markStep(AN.cur, ux, uy, {
+      smooth: AN.smooth,
+      thick: AN.thick / V.k,
+      min: 1.5 / V.k,
+      pressure: e.pointerType === 'pen' ? e.pressure : null,
+      t: e.timeStamp / 1000,
+    });
   } else if (AN.mode === 'edit' && AN.drag >= 0 && AN.down) {
     AN.moved = Math.max(AN.moved, Math.hypot(e.clientX - AN.down[0], e.clientY - AN.down[1]));
     if (AN.moved > 5) {
-      AN.A.nodes[AN.drag].x = Math.max(-0.9, Math.min(0.9, ux));
-      AN.A.nodes[AN.drag].y = Math.max(-0.9, Math.min(0.9, uy));
+      AN.A.nodes[AN.drag].x = onTable(ux);
+      AN.A.nodes[AN.drag].y = onTable(uy);
     }
   }
 });
@@ -247,15 +235,7 @@ function anTap(i, ux, uy) {
       at = T.i;
     T.i = -2;
     T.n = 0;
-    if (at >= 0) {
-      if (n === 2) growNode(AN.A, at, 1);
-      else if (n >= 3) growNode(AN.A, at, -1);
-      else if (AN.sel >= 0 && AN.sel !== at) (toggleLine(AN.A, AN.sel, at), (AN.sel = at));
-      else AN.sel = AN.sel === at ? -1 : at;
-    } else {
-      const id = addNode(AN.A, T.at[0], T.at[1], AN.sel, AN.sel >= 0 ? AN.A.nodes[AN.sel].v : 0.05);
-      if (id >= 0) AN.sel = id;
-    }
+    AN.sel = applyTaps(AN.A, AN.sel, at, n, T.at);
     AN.traits = AN.strokes.length ? AN.traits : null;
     anSay();
   }, 330);
@@ -302,7 +282,17 @@ $('anDel').onclick = () => {
   if (AN.A && AN.sel >= 0) (removeNode(AN.A, AN.sel), (AN.sel = -1), anSay());
 };
 $('anFrom').onclick = () => {
-  AN.A = fromSkeleton({ n: SK.n, kind: SK.kind, a: SK.a.map((v) => v * 1.5), b: SK.b.map((v) => v * 1.5), ra: SK.ra.map((v) => v * 1.5), rb: SK.rb.map((v) => v * 1.5) }, 'Mine');
+  AN.A = fromSkeleton(
+    {
+      n: SK.n,
+      kind: SK.kind,
+      a: SK.a.map((v) => v * 1.5),
+      b: SK.b.map((v) => v * 1.5),
+      ra: SK.ra.map((v) => v * 1.5),
+      rb: SK.rb.map((v) => v * 1.5),
+    },
+    'Mine',
+  );
   AN.strokes = [];
   AN.traits = null;
   AN.mode = 'edit';

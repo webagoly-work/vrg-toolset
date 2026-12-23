@@ -17,6 +17,7 @@ sand. A sideline; the plan is `docs/sand-pet/OUTLINE.md`, the research `docs/res
 | `test/page.test.js` | the bed, the camera, the settings record, the status line |
 | `test/day.test.js` | the day's plan, movement and manners, each alone |
 | `test/keep.test.js` | its keeping, growing, attention and body, each alone |
+| `test/draw.test.js` | the cube in the hand, the hand on the glass, the real grains' numbers, the anatomy table, the panel's lines, the shaders as text |
 | `test/creature.test.js` | the creature run with no page: a whole life, sped up |
 | `test/browser.js` | opens the built page in headless Chromium (needs Playwright; skipped without it) |
 
@@ -35,8 +36,13 @@ time away), `day` (what it means to do next: its day for the home it is in, and 
 (time, the bed's height, how fluid, the camera, the hand) and draws what comes out, and a test does the same), `bed` (the light engine: one height per cell), `view` (the camera's
 arithmetic), `settings` (what is chosen, as the record `vrg-sandpet-settings` v1), `say` (the status line in words).
 
-What is still only in parts, and so covered only by the browser test: the shaders and draw calls (`40-gl`, `80-loop`), the stir of a finger in the bed and
-the pointer gestures (`50-hand`), the panel's wiring (`70-panel`), the anatomy page's canvas and taps (`75-anatomy`), the glue between the real grains and the height map (`35-grains`).
+Since 2026-12-23 also: `cube` (the home in the hand: the turn between sand and fluid, the swirl and the shake, the pull from the tilt), `hand` (what a drag, a pinch,
+the wheel and a tap mean; the ray from a touch into the cube), `sand` (what the real-grain engine is told each step), `table` (the anatomy page's arithmetic: screen to body
+and back, a mark under a steadied hand, what one, two or three taps do), `shaders` (every GLSL program as text; a test checks that each uniform the page sets and each
+attribute it feeds is declared), and the panel's and the anatomy page's sentences in `say`.
+
+What is left in parts is glue, and only the browser test covers it: compiling the shaders and the draw calls themselves (`40-gl`, `80-loop`), the event listeners
+(`50-hand`, `70-panel`, `75-anatomy`), the 2D drawing of the anatomy table, and `localStorage`. A check that the shaders compile needs a real GPU context, so it stays there.
 
 ## Commands
 

@@ -1,8 +1,4 @@
 // ---------------------------------------------------------------- the panel
-const ratioText = (r) => {
-  const f = (x) => (Math.round(x * 10) / 10).toString();
-  return r >= 1 ? '1 : ' + f(r) : f(1 / r) + ' : 1';
-};
 // the need meters can be dragged, to try a mood without waiting hours
 function syncNeeds() {
   for (const k of NEEDS) {
@@ -11,9 +7,7 @@ function syncNeeds() {
     if (document.activeElement !== el) el.value = Math.round(life.needs[k] * 100);
     $('o' + id).textContent = Math.round(life.needs[k] * 100) + '%';
   }
-  $('mood').textContent = E.alive
-    ? 'Mood: ' + MOOD[E.mood || 'content'] + '. Growing at ' + Math.round(growthRate(life.needs) * 100) + '% speed.'
-    : 'Asleep: its needs wait with it.';
+  $('mood').textContent = moodText(E.alive, E.mood, life.needs);
   for (const id of ['feed', 'play', 'rest']) $(id).disabled = !E.alive;
 }
 function syncUI() {
@@ -23,8 +17,7 @@ function syncUI() {
   $('oVs').textContent = Math.round(S.vs * 100) + '%';
   $('ratio').value = Math.round((Math.log(S.ratio) / Math.log(3)) * 100);
   $('oRatio').textContent = ratioText(S.ratio);
-  $('volNote').textContent =
-    'As fluid it takes ' + Math.round(vf() * 100) + '% of the cube' + (S.vs * S.ratio > 1.001 ? ', because the cube is then full.' : '.');
+  $('volNote').textContent = volText(S.vs, S.ratio);
   $('grains').value = S.grains;
   for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === S.mode);
   $('auto').setAttribute('aria-pressed', S.auto);
@@ -42,20 +35,10 @@ function syncUI() {
   $('manners').setAttribute('aria-pressed', !!S.manners);
   $('light').disabled = GW.lv < 8;
   {
-    const l = GW.lv || level(),
-      nf = FORMS.filter((x) => FORM_AT[x] > l).sort((a, b) => FORM_AT[a] - FORM_AT[b])[0];
+    const l = GW.lv || level();
     $('grow').value = l;
     $('oGrow').textContent = l;
-    $('tier').textContent =
-      tierOf(l) +
-      ': ' +
-      GW.K +
-      ' inner swarm' +
-      (GW.K > 1 ? 's' : '') +
-      ', ' +
-      GW.active.toLocaleString('en') +
-      ' grains awake.' +
-      (nf ? ' ' + NAMES[nf] + ' comes at step ' + FORM_AT[nf] + '.' : '');
+    $('tier').textContent = tierText(l, GW);
   }
   $('lauto').setAttribute('aria-pressed', S.limbAuto);
   for (const b of [...$('forms').children, ...$('formsI').children]) b.setAttribute('aria-pressed', !S.life && b.dataset.f === E.form);
@@ -326,12 +309,7 @@ function syncEngine() {
   for (const b of document.querySelectorAll('[data-eng]')) b.setAttribute('aria-pressed', b.dataset.eng === S.engine);
   $('trueFluid').setAttribute('aria-pressed', S.trueFluid);
   $('trueFluid').disabled = S.engine !== 'grains';
-  $('engSays').textContent =
-    S.engine === 'grains'
-      ? grainCount().toLocaleString('en') +
-        ' grains, each one rolling, sliding and stacking on the others.' +
-        (S.trueFluid ? ' As a fluid they press and draw on each other: it levels, holds a surface and stays whole.' : ' As a fluid they are only slippery balls.')
-      : 'One surface that slides and sloshes: light, for a slow device.';
+  $('engSays').textContent = engineText(S.engine, grainCount(), S.trueFluid);
 }
 for (const b of document.querySelectorAll('[data-eng]'))
   b.onclick = () => {
@@ -358,12 +336,7 @@ function syncSkin() {
   }
   $('sk_hide').setAttribute('aria-pressed', S.skin.hide);
   $('sk_hide').disabled = S.skin.amt <= 0.9;
-  $('skinSays').textContent =
-    S.skin.amt < 0.02
-      ? 'Off: every grain is drawn as a grain.'
-      : S.skin.amt > 0.9
-        ? 'One smooth surface where grains are dense; ' + (S.skin.hide ? 'loose grains are hidden.' : 'loose grains stay grains.')
-        : 'Grains show through the skin.';
+  $('skinSays').textContent = skinText(S.skin);
 }
 for (const k of ['amt', 'fuse', 'smooth', 'edge', 'gloss', 'deep'])
   $('sk_' + k).addEventListener('input', (e) => {
@@ -384,15 +357,7 @@ function syncShell() {
     if (document.activeElement !== i) i.value = Math.round(S.shell[k] * 100);
     i.nextElementSibling.textContent = Math.round(S.shell[k] * 100) + '%';
   }
-  const lv = GW.lv || level();
-  $('shellSays').textContent =
-    lv < SHELL_AT
-      ? 'No shell yet: the first patch comes at step ' + SHELL_AT + ', with its first creature form.'
-      : PL.n
-        ? PL.n + ' of ' + PL.of + ' bones carry a patch of shell.'
-        : isIncorp(E.form) || E.form === 'ideoform'
-          ? 'A blob form carries no shell.'
-          : 'Its shell is forming.';
+  $('shellSays').textContent = shellText(GW.lv || level(), PL, E.form);
 }
 for (const k of ['cover', 'free', 'fuse', 'smooth', 'edge', 'gloss'])
   $('sh_' + k).addEventListener('input', (e) => {
