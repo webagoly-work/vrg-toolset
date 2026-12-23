@@ -6,7 +6,7 @@ Layer 1 of the foundation, **Matter**, works: bytes, text, numbers, units, time,
 **Built**
 
 - `matter/SPEC.md`: the specification (12 sections), the standards with their exact versions, every choice with its alternatives.
-- `matter/vectors.json`: 889 worked examples in 50 groups, `hex-matter-vectors` v1, usable from any language.
+- `matter/vectors.json`: 913 worked examples in 50 groups, `hex-matter-vectors` v1, usable from any language.
 - `matter/core/`: the implementation, 24 plain JavaScript modules, 1,367 lines, 100 kB (35 kB gzipped); 18 kB of it is the character table.
 - **Sorting as swappable orders** (added after the Founder's decision; next section).
 - `matter/host/today.mjs`: the only file that knows today's computer (random bytes, clock, zone rules).
@@ -28,7 +28,7 @@ Nothing is stored yet, so forms were corrected under their present names. That e
 | 4 | Rules missing in the text | All 23 guesses of the paper reader are now sentences; the ones that change a key are in the vectors |
 | 5 | Windows and macOS orders differed from the real ones | ö or o with two marks, control characters and the macron follow the real systems. All 331 ready-made Latin letters have Windows' own weight. `ß æ œ ı ð þ ŋ` stay after `zs`, now said openly. Where Windows ignores capitals, small goes first (`jácint`, `Jácint`), as in AkH 12 |
 | 6 | Two IDs for one old name | `id.derive` takes the NFC form: `é` from a Mac and from Windows give one ID |
-| 7 | Size of IDs and fingerprints | Not changed; proposal below |
+| 7 | Size of IDs and fingerprints | Done on 2026-12-23, see below: 23 and 53 bytes. The 20 characters people see are the same |
 | 8 | "Shortest decimal" was not one number | The nearest of the shortest, as every browser does. Confirmed: 45,004 of 100,000 doubles have several |
 | 9 | Not every JSON file has a fingerprint | The sentence is corrected; `plain.readForeign` reads files HEX did not write, with `$schema` and `$ref` as ordinary keys |
 | 10 | `sha256:` beside `sha-256:` | One spelling and one length for 21 known methods; capital hex digits are read |
@@ -42,15 +42,18 @@ Rewriting on reading changes fingerprints nobody touched. The rule costs one thi
 **What changed for users of the layer:** the keys of `hu-windows-1` and `hu-macos-1` (delete any stored ones), IDs derived from names with accents typed as two characters,
 and the refusals above. `hu-1` gives the same keys as before on 170,244 texts. Eight old vectors changed: seven for `hu-windows-1`, one for `hu-macos-1`.
 
-**Proposal for finding 7 (not built).** The 20 characters stay as they are on screen and in the text form; only the bytes inside a value could be shorter:
+**The shorter stored form (finding 7, the Founder's go of 2026-12-23).** The 20 characters stay as they are on screen and in the text form; only the bytes inside a value changed (`SPEC.md` §7, with
+worked examples):
 
-| | Now | Bytes instead of text, still tag 27 | An own CBOR tag, bytes inside |
+| | Before | Now | Inside |
 |---|---|---|---|
-| ID | 36 bytes | 23 (12 bytes: 95 bits and a 0) | about 16 |
-| `sha-256` fingerprint | 93 bytes | about 50 | about 36 |
+| ID | 36 bytes | **23** | 12 bytes: 95 bits and a 0; the check character is worked out again |
+| `sha-256` fingerprint | 93 bytes | **53** | the 32 bytes, without the method's name |
+| other methods, `sha-256-128` | 65 bytes | **48** | the name and the bytes, so a later method never needs a new form |
 
-I would take the middle column if any: it needs no registration with IANA and saves a third to a half. The cost is a second written form for two kinds and more rules in every
-implementation, and a hex dump no longer shows the ID. For 100,000 references it saves 1.3 MB. It has to be decided before the first stored value; §7.1 forbids it afterwards.
+The old form is refused with `value.not-canonical` and a message that says so. For 100,000 references it saves 1.3 MB. What it costs: more rules in every implementation, a hex dump no longer
+shows the ID, and the check character does not guard the stored bytes (fingerprints do). Fingerprints of values that hold an ID or a fingerprint are different from before; 5 old vectors
+changed for this and 24 are new.
 
 ## Sorting orders
 
@@ -105,7 +108,9 @@ length from 0 to 399 bytes. There is no own encryption.
 3. A type or unit unknown to this version is carried unchanged, so old software does not damage newer data.
 4. IDs need no network and no central counter. `id.derive(source, oldId)` always gives the same new ID for the same old one.
 5. Every refusal is a `MatterError` with a stable code (`unit.kind`, `time.gap`, …), never a silent repair.
-6. Below it needs only `randomBytes`, `now`, `zoneOffset` and optionally `sha256`; from the language, BigInt and Unicode NFC/NFD.
+6. Below it needs only `randomBytes`, `now`, `zoneOffset` and optionally `sha256`; from the language, BigInt.
+7. In a stored value an ID takes 23 bytes and a `sha-256` fingerprint 53. In the program and in the text form both are the same text as before; only code that
+   reads the bytes without `value.decode` sees a difference.
 
 Limits to plan for: nesting at most 64 deep; a value is encoded in memory in one piece, so large files are hashed as bytes and not put
 into a value; an instant has no guarantee of order between two devices.
@@ -164,9 +169,11 @@ $node = "C:\VRG-rescue\VRG\Full\tools\node\node.exe"
 & $node Hex/ground/matter/tools/bench.mjs
 ```
 
-Results on 2026-12-22:
+Results on 2026-12-23, after the shorter stored form (the browser run and the C# check are from 2026-12-22, before it):
 
-- Tests: 45 of 45 pass, in 10 to 15 seconds. Vectors: 889 of 889 right. The desktop's core and main tests, which use this layer, pass too (32 of 32).
+- Tests: 45 of 45 pass. The browser test was left out this time, because it opens Electron. The desktop only uses the sorting of this layer, which did not change; its tests were not run again. Vectors: 913 of 913 right.
+- The new stored form: the expected bytes in the vectors were put together by hand, not by the layer. 3,000 random IDs and 3,000 fingerprints come back unchanged,
+  the old form is refused every time, and a changed bit never gives the same value.
 - **Same in a browser:** a sandboxed Electron page (Chrome 152) gives the same as Node on every vector and on 3 random programs of 1,200 rounds.
 - **The paper is enough:** a separate agent wrote the layer again in C#, from `SPEC.md` and `vectors.json` alone, without seeing this code.
   This was before the orders were added; Mesa's reader then did §3.3 and §3.4 from paper. The text as corrected now has not been read by a second person or agent.
@@ -180,9 +187,9 @@ Results on 2026-12-22:
 
 ## Merge
 
-- Only `Hex/ground/` and this report changed, on top of `fa98bfc4`, so no conflict is expected.
+- Only `Hex/ground/` and this report changed, on top of `5de884b8`, so no conflict is expected.
 - `core/unicode-data.mjs` holds facts from the Unicode Character Database; its notice (Unicode License v3) stands in the file.
-- `docs/hex/reviews/L1-PROOF.md` is still on `dn/mesa` only. Its cases compare with the old behaviour, so some now print other results; that is expected.
+- `docs/hex/reviews/L1-PROOF.md`: its cases compare with the behaviour before the fixes, so some now print other results; that is expected.
 - `test/orders.test.mjs` asks Windows through a small PowerShell script (`test/windows.ps1`); on other systems that one test is skipped.
 - `docs/hex/FOUNDATION.md` still says "started" for layer 1. It is not in this session's folders, so HexTower updates it.
 - The command-line tool has no START entry, for the same reason.
@@ -190,15 +197,14 @@ Results on 2026-12-22:
 
 ## To confirm
 
-Decided by the Founder on 2026-12-22: the 20-character ID stays, and `hu-1` stays the default order.
+Decided by the Founder: the 20-character ID stays, `hu-1` stays the default order (2026-12-22), and IDs and fingerprints are stored as bytes (2026-12-23).
 
 1. **The default and the hyphen.** The decision was for "Windows-style" sorting, but `hu-1` differs from Windows in two visible ways: it counts
    the hyphen at once, and it puts `file10` before `file2`. If lists should look as in Explorer, name `hu-windows-1`
    where people see them. `hu-1` is right if browser-like, character by character order was meant.
 2. **The date of the freeze:** the first stored value of layer 2, at the latest 2026-12-31. I chose it; another date is one line in `SPEC.md`.
-3. **Shorter bytes for IDs and fingerprints** (finding 7): yes or no, before that date. Without an answer it stays as it is.
-4. **A look on a Mac and on Linux** would settle the two orders that rest on documents.
-5. **Money is in the unit table** (`HUF`, `EUR`, …) as units that never convert into each other. Exchange rates are data for a higher layer.
-6. **UCUM's licence** allows use in software like this, but calls the permission revocable. Only the codes are used, not its table file.
-7. **Read only in summary:** ISO 4217 and IEC 80000-6 are paid texts; their editions were checked, not their wording. The code `var` rests on
+3. **A look on a Mac and on Linux** would settle the two orders that rest on documents.
+4. **Money is in the unit table** (`HUF`, `EUR`, …) as units that never convert into each other. Exchange rates are data for a higher layer.
+5. **UCUM's licence** allows use in software like this, but calls the permission revocable. Only the codes are used, not its table file.
+6. **Read only in summary:** ISO 4217 and IEC 80000-6 are paid texts; their editions were checked, not their wording. The code `var` rests on
    common use, UCUM has none.

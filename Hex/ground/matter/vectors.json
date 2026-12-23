@@ -732,7 +732,7 @@
       {"in":["{\"$instant\":\"2013-03-21T20:04:00Z\"}"],"out":"c074323031332d30332d32315432303a30343a30305a"},
       {"in":["{\"$date\":\"1940-10-09\"}"],"out":"d903ec6a313934302d31302d3039"},
       {"in":["{\"$quantity\":\"2.5 mm2\"}"],"out":"d81b826c6865782f7175616e7469747967322e35206d6d32"},
-      {"in":["{\"$id\":\"000G-40R4-0M30-E209-1853\"}"],"out":"d81b82666865782f69647818303030472d343052342d304d33302d453230392d31383533"},
+      {"in":["{\"$id\":\"000G-40R4-0M30-E209-1853\"}"],"out":"d81b82666865782f69644c000102030405060708090a0a"},
       {"in":["{\"$when\":\"197X\"}"],"out":"d81b82686865782f7768656e6431393758"},
       {"in":["{\"$colour-2\":\"x\"}"],"out":"d81b826c6865782f636f6c6f75722d326178"},
       {"in":["{\"$quantity\":\"3.0 parsec\"}"],"error":"unit.unknown"},
@@ -747,7 +747,11 @@
       {"in":["{\"$email\":\"Kis.Pista@Example.hu\"}"],"out":"d81b82696865782f656d61696c744b69732e5069737461404578616d706c652e6875","why":"carried as it is, in every later version too"},
       {"in":["{\"$quantity\":\"5 kWh/m2\"}"],"out":"d81b826c6865782f7175616e746974796835206b57682f6d32","why":"carried as it is, in every later version too"},
       {"in":["{\"$quantity\":\"5 kW.h/m2\"}"],"out":"d81b826c6865782f7175616e746974796935206b572e682f6d32","why":"carried as it is, in every later version too"},
-      {"in":["{\"$fingerprint\":\"blake3:0123456789abcdef0123456789abcdef01234567\"}"],"out":"d81b826f6865782f66696e6765727072696e74782f626c616b65333a30313233343536373839616263646566303132333435363738396162636465663031323334353637","why":"carried as it is, in every later version too"}
+      {"in":["{\"$fingerprint\":\"blake3:0123456789abcdef0123456789abcdef01234567\"}"],"out":"d81b836f6865782f66696e6765727072696e7466626c616b6533540123456789abcdef0123456789abcdef01234567","why":"carried as it is, in every later version too"},
+      {"in":["{\"$id\":\"6WRC-NJKE-BQZW-PX78-JKQK\"}"],"out":"d81b82666865782f69644c3730caca6e5dffcb74e894ee","why":"an ID: 12 bytes, 23 in all"},
+      {"in":["{\"$fingerprint\":\"sha-256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\"}"],"out":"d81b826f6865782f66696e6765727072696e745820ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad","why":"sha-256: the bytes alone, 53 in all"},
+      {"in":["{\"$fingerprint\":\"sha-512:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}"],"out":"d81b836f6865782f66696e6765727072696e74677368612d35313258400123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","why":"another method: its name, then the bytes"},
+      {"in":["{\"$fingerprint\":\"sha-256-128:0123456789abcdef0123456789abcdef\"}"],"out":"d81b836f6865782f66696e6765727072696e746b7368612d3235362d313238500123456789abcdef0123456789abcdef","why":"another method: its name, then the bytes"}
     ] },
     { "call": "value.decode", "cases": [
       {"in":["1c"],"error":"value.unsupported","why":"reserved length"},
@@ -802,7 +806,7 @@
       {"in":["c074323031332d30332d32315432303a30343a30305a"],"out":"{\"$instant\":\"2013-03-21T20:04:00Z\"}"},
       {"in":["d903ec6a313934302d31302d3039"],"out":"{\"$date\":\"1940-10-09\"}"},
       {"in":["d81b826c6865782f7175616e7469747967322e35206d6d32"],"out":"{\"$quantity\":\"2.5 mm2\"}"},
-      {"in":["d81b82666865782f69647818303030472d343052342d304d33302d453230392d31383533"],"out":"{\"$id\":\"000G-40R4-0M30-E209-1853\"}"},
+      {"in":["d81b82666865782f69647818303030472d343052342d304d33302d453230392d31383533"],"error":"value.not-canonical","why":"the text form of an ID or a fingerprint, given up on 2026-12-23"},
       {"in":["d81b82686865782f7768656e6431393758"],"out":"{\"$when\":\"197X\"}"},
       {"in":["d81b826c6865782f636f6c6f75722d326178"],"out":"{\"$colour-2\":\"x\"}"},
       {"in":["d81b826c6865782f7175616e74697479683320706172736563"],"out":"{\"$quantity\":\"3 parsec\"}"},
@@ -850,7 +854,7 @@
       {"in":["61ff"],"error":"text.utf8"},
       {"in":["d903ec6a323032332d30322d3239"],"error":"time.date"},
       {"in":["c06161"],"error":"time.instant"},
-      {"in":["d81b82666865782f69647818303030472d345230342d304d33302d453230392d31383533"],"error":"id.check"},
+      {"in":["d81b82666865782f69647818303030472d345230342d304d33302d453230392d31383533"],"error":"value.not-canonical","why":"the text form of an ID or a fingerprint, given up on 2026-12-23"},
       {"in":["d81b82646865782f6161"],"error":"typed.kind"},
       {"in":["d81b82666865782f49646161"],"error":"typed.kind"},
       {"in":["d81b82696865782f62797465736161"],"error":"typed.kind"},
@@ -859,11 +863,30 @@
       {"in":["d81b82696865782f656d61696c744b69732e5069737461404578616d706c652e6875"],"out":"{\"$email\":\"Kis.Pista@Example.hu\"}","why":"carried as it is, in every later version too"},
       {"in":["d81b826c6865782f7175616e746974796835206b57682f6d32"],"out":"{\"$quantity\":\"5 kWh/m2\"}","why":"carried as it is, in every later version too"},
       {"in":["d81b826c6865782f7175616e746974796935206b572e682f6d32"],"out":"{\"$quantity\":\"5 kW.h/m2\"}","why":"carried as it is, in every later version too"},
-      {"in":["d81b826f6865782f66696e6765727072696e74782f626c616b65333a30313233343536373839616263646566303132333435363738396162636465663031323334353637"],"out":"{\"$fingerprint\":\"blake3:0123456789abcdef0123456789abcdef01234567\"}","why":"carried as it is, in every later version too"},
+      {"in":["d81b826f6865782f66696e6765727072696e74782f626c616b65333a30313233343536373839616263646566303132333435363738396162636465663031323334353637"],"error":"value.not-canonical","why":"the text form of an ID or a fingerprint, given up on 2026-12-23"},
       {"in":["d9d9f701"],"error":"value.unsupported","why":"a mark of another rule set (tag 55799)"},
       {"in":["1f"],"error":"value.unsupported","why":"additional information 31 on a whole number or a tag"},
       {"in":["3f"],"error":"value.unsupported","why":"additional information 31 on a whole number or a tag"},
-      {"in":["df"],"error":"value.unsupported","why":"additional information 31 on a whole number or a tag"}
+      {"in":["df"],"error":"value.unsupported","why":"additional information 31 on a whole number or a tag"},
+      {"in":["d81b82666865782f69644c000102030405060708090a0a"],"out":"{\"$id\":\"000G-40R4-0M30-E209-1853\"}","why":"an ID: 12 bytes, 23 in all"},
+      {"in":["d81b82666865782f69644c3730caca6e5dffcb74e894ee"],"out":"{\"$id\":\"6WRC-NJKE-BQZW-PX78-JKQK\"}","why":"an ID: 12 bytes, 23 in all"},
+      {"in":["d81b826f6865782f66696e6765727072696e745820ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"],"out":"{\"$fingerprint\":\"sha-256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\"}","why":"sha-256: the bytes alone, 53 in all"},
+      {"in":["d81b836f6865782f66696e6765727072696e74677368612d35313258400123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"],"out":"{\"$fingerprint\":\"sha-512:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}","why":"another method: its name, then the bytes"},
+      {"in":["d81b836f6865782f66696e6765727072696e746b7368612d3235362d313238500123456789abcdef0123456789abcdef"],"out":"{\"$fingerprint\":\"sha-256-128:0123456789abcdef0123456789abcdef\"}","why":"another method: its name, then the bytes"},
+      {"in":["d81b826f6865782f66696e6765727072696e7478487368612d3235363a62613738313662663866303163666561343134313430646535646165323232336230303336316133393631373761396362343130666636316632303031356164"],"error":"value.not-canonical","why":"the text form of an ID or a fingerprint, given up on 2026-12-23"},
+      {"in":["d81b82666865782f69644c3730caca6e5dffcb74e894ef"],"error":"value.not-canonical","why":"the last bit of an ID is 0"},
+      {"in":["d81b82666865782f69644c000000000000000000000000"],"error":"id.nil","why":"an ID of zeros"},
+      {"in":["d81b82666865782f69644b1111111111111111111111"],"error":"id.length","why":"11 bytes"},
+      {"in":["d81b82666865782f69644d11111111111111111111111111"],"error":"id.length","why":"13 bytes"},
+      {"in":["d81b82666865782f696405"],"error":"value.unsupported","why":"an ID is bytes"},
+      {"in":["d81b83666865782f69644c11111111111111111111111000"],"error":"value.unsupported","why":"only a fingerprint has three parts"},
+      {"in":["d81b836f6865782f66696e6765727072696e74677368612d3235365820ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"],"error":"value.not-canonical","why":"sha-256 is written without its name"},
+      {"in":["d81b826f6865782f66696e6765727072696e74500123456789abcdef0123456789abcdef"],"error":"fingerprint.text","why":"sha-256 has 32 bytes"},
+      {"in":["d81b836f6865782f66696e6765727072696e74677368612d35313258200123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"],"error":"fingerprint.text","why":"sha-512 has 64 bytes"},
+      {"in":["d81b836f6865782f66696e6765727072696e746673686135313258400123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"],"error":"fingerprint.text","why":"sha512 is written sha-512"},
+      {"in":["d81b836f6865782f66696e6765727072696e745820ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad5820ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"],"error":"value.unsupported","why":"the method is text"},
+      {"in":["d81b836f6865782f66696e6765727072696e7466626c616b65334f0123456789abcdef0123456789abcd"],"error":"fingerprint.text","why":"under 128 bits"},
+      {"in":["d81b82666865782f69644c1111111111111111111111"],"error":"value.cut-short","why":"an ID cut short"}
     ] },
     { "call": "value.decode", "cases": [
       {"in":[{"repeat":["81",64]}],"error":"value.cut-short","why":"64 lists are allowed; the innermost is missing its content"},
@@ -957,7 +980,8 @@
     { "call": "fingerprint.ofValue", "cases": [
       {"in":["null"],"out":"sha-256:b0b2988b6bbe724bacda5e9e524736de0bc7dae41c46b4213c50e1d35d4e5f13"},
       {"in":["{\"b\":2.0,\"a\":1}"],"out":"sha-256:a0d3af9e86e5517f729bad0657e2c6f3b7d03899894c8d6b33759074c893b5e3"},
-      {"in":["{\"a\":1,\"b\":2}"],"out":"sha-256:a0d3af9e86e5517f729bad0657e2c6f3b7d03899894c8d6b33759074c893b5e3"}
+      {"in":["{\"a\":1,\"b\":2}"],"out":"sha-256:a0d3af9e86e5517f729bad0657e2c6f3b7d03899894c8d6b33759074c893b5e3"},
+      {"in":["{\"$id\":\"000G-40R4-0M30-E209-1853\"}"],"out":"sha-256:d235d1363326a7939dd7ea9e26cf4d32acec7cc2e750d6a26d78f51a6b56306c","why":"of the byte form with 12 bytes"}
     ] },
     { "call": "fingerprint.read", "cases": [
       {"in":["sha-256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"],"out":"sha-256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"},

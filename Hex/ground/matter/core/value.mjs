@@ -5,6 +5,8 @@ import { decode as fromUtf8, encode as utf8 } from './text.mjs';
 import { Num, of as num } from './number.mjs';
 import { Typed } from './typed.mjs';
 import { isCanonical, typed } from './kinds.mjs';
+import * as id from './id.mjs';
+import * as fingerprint from './fingerprint.mjs';
 
 export const DEPTH = 64;
 const MAX = (1n << 64n) - 1n;
@@ -47,7 +49,10 @@ function put(out, v, depth) {
   if (v instanceof Typed) {
     if (v.kind === 'instant') { out.head(6, 0); return out.text(v.text); }
     if (v.kind === 'date') { out.head(6, 1004); return out.text(v.text); }
-    out.head(6, 27); out.head(4, 2); out.text('hex/' + v.kind); return out.text(v.text);
+    const parts = v.kind === 'id' ? [id.pack(v.text)] : v.kind === 'fingerprint' ? fingerprint.pack(v.text) : [v.text];
+    out.head(6, 27); out.head(4, 1 + parts.length); out.text('hex/' + v.kind);
+    for (const x of parts) if (typeof x === 'string') out.text(x); else { out.head(2, x.length); out.bytes(x); }
+    return undefined;
   }
   if (depth >= DEPTH) fail('value.depth', `nested more than ${DEPTH} deep`);
   if (Array.isArray(v)) { out.head(4, v.length); for (let i = 0; i < v.length; i++) put(out, v[i], depth + 1); return undefined; }
@@ -100,6 +105,17 @@ export function decode(bytes) {
     let ok; try { ok = isCanonical(kind, t); } catch (e) { if (e instanceof MatterError) e.at = h.at; throw e; }
     return ok ? typed(kind, t) : canon(h.at);
   };
+  const packed = (h, kind, parts) => {                                                     // an ID or a fingerprint, after its kind
+    let b = head(), name = null;
+    if (b.major === 3) {
+      name = text(b.n);
+      if (parts === 1) fail('value.not-canonical', `the ${kind} at byte ${h.at} is written as text, the form given up on 2026-12-23`, h.at);
+      b = head();
+    } else if (parts === 2) fail('value.unsupported', `expected the name of a method at byte ${b.at}`, b.at);
+    if (b.major !== 2) fail('value.unsupported', `expected bytes at ${b.at}`, b.at);
+    const raw = take(b.n);
+    try { return typed(kind, kind === 'id' ? id.unpack(raw) : fingerprint.unpack(name, raw)); } catch (e) { if (e instanceof MatterError) e.at = h.at; throw e; }
+  };
   const item = depth => {
     const h = head(), { major, n } = h;
     if (major === 7) return n === 20 ? false : n === 21 ? true : null;
@@ -112,10 +128,13 @@ export function decode(bytes) {
       if (n === 0) return known(h, 'instant', textItem());
       if (n === 1004) return known(h, 'date', textItem());
       const a = n === 4 || n === 27 ? head() : fail('value.unsupported', `unknown tag ${n} at byte ${h.at}`, h.at);
-      if (a.major !== 4 || a.n !== 2) fail('value.unsupported', `expected a pair at byte ${a.at}`, a.at);
+      if (a.major !== 4 || (a.n !== 2 && (n !== 27 || a.n !== 3))) fail('value.unsupported', `expected a pair at byte ${a.at}`, a.at);
       if (n === 27) {
         const name = textItem(); if (!name.startsWith('hex/')) fail('value.unsupported', `foreign object at byte ${h.at}`, h.at);
-        const kind = name.slice(4), t = textItem();
+        const kind = name.slice(4);
+        if (a.n === 3 && kind !== 'fingerprint') fail('value.unsupported', `expected a pair at byte ${a.at}`, a.at);
+        if (kind === 'id' || kind === 'fingerprint') return packed(h, kind, a.n - 1);
+        const t = textItem();
         return kind === 'instant' || kind === 'date' ? canon(h.at) : known(h, kind, t);
       }
       const e = whole(), c = whole();
