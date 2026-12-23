@@ -55,16 +55,16 @@ export function runCase(c, seed, S = SETUP) {
   const seen = watch(world.next, n, level, S.samples, seed, null);
   const kept = ledger(); // before the cut: must be 1
   const limpShare = limp();
-  const d = departure(world, n, seed, 0, undefined, restOf);
+  const d = departure(world, n, seed, 0, undefined, { level, restOf });
   return { case: c.name, seed, bodies: seen.bodies, divisions: seen.divisions, depth: seen.depth, size: seen.size, bound: seen.bound, limp: r3(limpShare), ledger: kept, ...d };
 }
 
 export function table(rows) {
-  const out = ['case                              bodies  divisions  size   bound  limp  held   upkeep  kept   reading'];
+  const out = ['case                              bodies  divisions  size   bound  limp  held   order  upkeep  kept   reading'];
   for (const name of [...new Set(rows.map((r) => r.case))]) {
     const g = rows.filter((r) => r.case === name);
     const m = (f) => String(r3(mean(g.map(f))));
-    out.push([name.padEnd(33), m((r) => r.bodies).padEnd(7), m((r) => r.divisions).padEnd(10), m((r) => r.size).padEnd(6), m((r) => r.bound).padEnd(6), m((r) => r.limp).padEnd(5), m((r) => r.held).padEnd(6), m((r) => r.upkeep).padEnd(7), m((r) => r.kept).padEnd(6), [...new Set(g.map((r) => r.reading))].join(', ')].join(' '));
+    out.push([name.padEnd(33), m((r) => r.bodies).padEnd(7), m((r) => r.divisions).padEnd(10), m((r) => r.size).padEnd(6), m((r) => r.bound).padEnd(6), m((r) => r.limp).padEnd(5), m((r) => r.held).padEnd(6), m((r) => r.order).padEnd(6), m((r) => r.upkeep).padEnd(7), m((r) => r.kept).padEnd(6), [...new Set(g.map((r) => r.reading))].join(', ')].join(' '));
   }
   return out.join('\n');
 }
@@ -79,7 +79,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const seed of SETUP.seeds) {
       rows.push(runCase(c, seed));
       console.log(JSON.stringify(rows[rows.length - 1]));
-      writeFileSync(file, JSON.stringify({ format: 'vrg-sandpet-lab-run', version: 1, experiment: 'X3 cost', setup: SETUP, rows }, null, 1) + '\n');
+      writeFileSync(file, JSON.stringify({ format: 'vrg-sandpet-lab-run', version: 2, experiment: 'X3 cost', setup: SETUP, rows }, null, 1) + '\n');
     }
   console.log('\n' + table(rows));
 }
