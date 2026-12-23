@@ -36,6 +36,7 @@ function menuTemplate(h, current = 'ablak') {
     radio('Overlay (mindig felül)', 'overlay'),
     { type: 'separator' },
     ...(h.circle ? [{ label: 'Bekarikázás (Kör)', click: () => h.circle() }, { label: 'Kép bekarikázása…', click: () => h.circlePhoto() }, { type: 'separator' }] : []),
+    ...(h.cards ? [{ label: 'Levelek', click: () => h.cards() }] : []),
     { label: 'Frissítés', click: () => h.refresh() },
     { label: 'Kilépés', click: () => h.quit() },
   ];

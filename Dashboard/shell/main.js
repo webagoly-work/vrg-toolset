@@ -158,6 +158,7 @@ function setupShell() {
       mode: m => { winmodes.mode(m); tray.setMode(m); },
       show: () => { if (win.isMinimized()) win.restore(); win.show(); win.focus(); },
       refresh: () => { build.write(); R.load(); ports.pollPorts(); reload(); },
+      cards: () => levelezo.openInbox(),
       circle: () => { circleLib.start().catch(e => log('circle', e && e.message)); },
       circlePhoto: () => { circleLib.startPhoto().catch(e => log('circle', e && e.message)); },
       quit: () => app.quit(),
@@ -1435,7 +1436,16 @@ ipc.legacy('on', 'vrg:win', (e, cmd) => {
   else if (cmd === 'close') win.close();
 });
 
-app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
+// Levél (Levelezo/card): the letter cards' list (the drop folder <full>\inbox\cards\) and card windows.
+// Tray → Levelek, or --cards / --card <file> on the command line (a running Asztal takes them over).
+const levelezo = require(path.join(REPO_DIR, 'Levelezo', 'card', 'asztal', 'host.js')).createCardHost({
+  BrowserWindow, ipcMain, shell, log, dir: process.env.VRG_CARDS_DIR || path.join(path.resolve(FULL_DIR), 'inbox', 'cards'),
+});
+
+app.on('second-instance', (e, argv, cwd) => {
+  if (levelezo.fromArgv(argv, cwd)) return;
+  if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); }
+});
 app.on('window-all-closed', () => app.quit());
 app.on('will-quit', () => { globalShortcut.unregisterAll(); if (tray) tray.destroy(); if (ptyMgr) ptyMgr.killAll(); });   // DESK-Q40: before-quit can be skipped (session end); will-quit kills what is left
 
@@ -1461,6 +1471,7 @@ app.whenReady().then(async () => {
   framePerms.install(session.defaultSession);
   createWindow();
   setupShell();
+  if (!SELFTEST) levelezo.fromArgv(process.argv);
   if (!SELFTEST) openDoor.start().catch(e => log('open door', e.message));   // vrg-open's way in (lib/opendoor.js)
   await ports.pollPorts();
   pollTimer = setInterval(ports.pollPorts, 4000);
