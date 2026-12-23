@@ -25,7 +25,7 @@ Without a screen: `node cli.mjs items.json arviz`, `node cli.mjs items.json quer
 | File | What it is |
 |---|---|
 | `core/index.mjs` | what other layers import |
-| `core/item.mjs` | **the adapter**: the shape of an item. When layer 4 is there, only this file changes |
+| `core/item.mjs` | **the adapter**: the shape of an item. It takes what `itemOutline` of layer 4 gives |
 | `core/query.mjs` | the query: reading it, refusing what is wrong |
 | `core/finding.mjs` | the finder: puts the parts together, answers a query, sorts |
 | `core/words.mjs` | taking a text apart into words; the points |
@@ -38,14 +38,16 @@ Without a screen: `node cli.mjs items.json arviz`, `node cli.mjs items.json quer
 
 ## An item
 
-`{ id, type, fields, text, links, tags }`. Only `id` and `type` must be there.
+`{ id, type, fields, text, links, tags }`. Only `id` and `type` must be there; `type: null` is an item without a type.
 
-- **fields**: a map. A value is a yes or no, a number, a text, a typed value of layer 1 (date, instant, quantity …), bytes, or a list of these. `null` is the same as not there. A map inside a field is refused: flatten it first.
-- **links**: `[{ to, kind }]`; without a kind it is `link`. The other item need not be there. It is then shown as `missing`, and no way leads through it.
+- **fields**: a map. A value is a yes or no, a number, a text, a typed value of layer 1 (date, instant, quantity …), bytes, or lists and maps of these. `null` is the same as not there.
+  **Maps are opened into dotted names**: `meaning: { en: … }` is asked for as `meaning.en`. A list of maps becomes one list for each name: `fields: [{ key: 'a' }, { key: 'b' }]` is `fields.key` with `a` and `b`; which key stood beside which kind is no longer known. `meaning` alone is then no field.
+- **links**: `[{ to, kind }]`; without a kind it is `link`. A `by`, as layer 4 writes it, is allowed and not used. The other item need not be there. It is then shown as `missing`, and no way leads through it.
 - **tags**: a list of texts, compared exactly.
 
-`put(item)` answers `added`, `changed` or `same`; `remove(id)` `removed` or `absent`. A bad item is refused whole and the one before it stays. `sync(list)` takes a full list and
-touches only what differs: use it to read the source again.
+`put(item)` answers `{ did, leftOut }`: `added`, `changed` or `same`, and the values that cannot be searched, as `[{ at: 'fields.part', why }]` (a binary fraction, half a character, more than 64 deep …). They never stop the rest.
+Only an item whose id, type, links or tags are wrong is refused, and the one before it stays. `remove(id)` answers `removed` or `absent`. `sync(list)` takes a full list and
+touches only what differs: use it to read the source again; its `leftOut` names the item too.
 
 ## A query
 
@@ -64,7 +66,7 @@ Plain data. What it does not know is refused, with the place (`where.and[1]`) an
 |---|---|
 | `{ words: 'árvíz raj' }` | every word is there, or a word that begins so. `whole: true`: only whole words |
 | `{ field: 'price', … }` | one value of the field fits all that is asked: `is`, `oneOf`, `from` (or more), `to` (or less), `above`, `below`, `begins`, `contains`; or alone `exists: true` / `false` |
-| `{ type: … }`, `{ tag: … }`, `{ id: … }` | it is this one, or one of a list |
+| `{ type: … }`, `{ tag: … }`, `{ id: … }` | it is this one, or one of a list. `type: null`: it has no type |
 | `{ near: 'a', steps: 2 }` | it is at most so many links from `a` (or from one of a list), `a` itself too. `along: 'out'` or `'in'`, `kinds: […]`; without `steps`: 1 |
 | `{ and: […] }`, `{ or: […] }`, `{ not: … }` | as they say. `not` also holds for an item that has no such field |
 
@@ -76,7 +78,7 @@ Plain data. What it does not know is refused, with the place (`where.and[1]`) an
 found, that a field does not exist or holds another sort of value, and always when a `near` item is not here. `position` is for `since`.
 
 **Order:** `by: 'rank'`, `'id'` or `'type'`, or `field: 'price'`; `down: true` turns it round. Texts follow a named order of layer 1 (`as`; without it `hu-1`; **a list a person reads in the desktop asks for
-`hu-windows-1`**). An item without the field comes last both ways. What is equal is ordered by ID. Without `order`: by rank when words are asked for, else by ID.
+`hu-windows-1`**). An item without the field, or without a type, comes last both ways. What is equal is ordered by ID. Without `order`: by rank when words are asked for, else by ID.
 
 ## Words and points
 
@@ -102,7 +104,7 @@ The lasting history belongs to layers 2 and 4.
 ## Refusals
 
 A `FindingError` has `code`, `message`, `hint` and mostly `at`. Codes: `argument`, `item.shape`, `item.value`, `item.text`, `item.unknown`, `query.format`, `query.unknown`, `query.condition`, `query.value`, `query.words`, `query.depth`,
-`position.form`, `position.ahead`. A wrong number or typed value is refused by layer 1 itself, as a `MatterError`.
+`position.form`, `position.ahead`. A wrong number or typed value in a query is refused by layer 1 itself, as a `MatterError`.
 
 ## Tests
 

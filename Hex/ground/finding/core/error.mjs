@@ -1,8 +1,8 @@
 // Every refusal in layer 8 is a FindingError with a code from this list. `at` says where in the query or the item, `hint` what to do about it.
 export const CODES = {
   'argument': 'The function was given a kind of thing it does not take. This is a mistake in the calling program.',
-  'item.shape': 'An item is { id, type, fields, text, links, tags }; only id and type must be there. See core/item.mjs.',
-  'item.value': 'A field holds a yes or no, a number, text, a typed value of layer 1, bytes, or a list of these. null means empty. Flatten a map before it gets here.',
+  'item.shape': 'An item is { id, type, fields, text, links, tags }; only id and type must be there; type may be null. See core/item.mjs.',
+  'item.value': 'A field holds a yes or no, a number, text, a typed value of layer 1, bytes, or lists and maps of these. null means empty.',
   'item.text': 'The text holds half of a two-part character. It was probably cut in the middle.',
   'item.unknown': 'There is no item with this ID here. It may have been removed, or not added yet.',
   'query.format': 'A query opens with "format": "hex-query" and "version": 1. A newer version needs a newer program.',

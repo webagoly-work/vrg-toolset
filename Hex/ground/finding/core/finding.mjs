@@ -23,9 +23,10 @@ export class Finder {
   get size() { return this.slots.size; }
   get(id) { const s = this.slots.get(id); return s === undefined ? undefined : this.items[s]; }
 
-  // ---- one item at a time. The answer says what happened.
-  put(x) {
-    const it = item(x), old = this.get(it.id);                                             // refused here means: nothing has changed
+  // ---- one item at a time. → { did: 'added', 'changed' or 'same', leftOut: [{ at, why }] }: what happened, and the values that cannot be searched.
+  put(x) { const { item: it, leftOut } = item(x); return { did: this.keep(it), leftOut }; }
+  keep(it) {
+    const old = this.get(it.id);
     if (old && same(old, it)) return 'same';
     if (old) this.take(old);
     const slot = this.free.length ? this.free.pop() : this.items.length;
@@ -39,11 +40,11 @@ export class Finder {
   take(it) { const s = this.slots.get(it.id); this.text.remove(s, it); this.links.remove(it); this.items[s] = undefined; this.slots.delete(it.id); this.free.push(s); }
   // Brings everything in line with a full list: only what differs is touched. For reading the source again. One bad item, and nothing is done.
   sync(list) {
-    const seen = new Set(), did = { added: 0, changed: 0, removed: 0, same: 0 }, good = [];
-    for (const x of list) { const it = item(x); if (seen.has(it.id)) fail('item.shape', `the ID ${show(it.id)} is there twice`); seen.add(it.id); good.push(it); }
+    const seen = new Set(), did = { added: 0, changed: 0, removed: 0, same: 0 }, good = [], leftOut = [];
+    for (const x of list) { const { item: it, leftOut: out } = item(x); if (seen.has(it.id)) fail('item.shape', `the ID ${show(it.id)} is there twice`); seen.add(it.id); good.push(it); for (const o of out) leftOut.push({ id: it.id, ...o }); }
     for (const id of [...this.slots.keys()]) if (!seen.has(id)) did[this.remove(id)]++;
-    for (const it of good) did[this.put(it)]++;
-    return did;
+    for (const it of good) did[this.keep(it)]++;
+    return { ...did, leftOut };
   }
 
   // ---- links

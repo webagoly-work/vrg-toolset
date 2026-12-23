@@ -58,7 +58,7 @@ test('a chain of 20,000 links does not run out of stack', () => {
 test('changes: what happened, seen from the position the caller kept', () => {
   const f = finder({ id: 'a' }, { id: 'b' }), p = f.position(), how = q => f.since(q).changes.map(c => c.id + ' ' + c.how).join(', ');
   assert.equal(f.since().whole, true); assert.equal(how(), 'a added, b added'); assert.equal(f.since(p).whole, false); assert.equal(how(p), '');
-  assert.equal(f.put({ id: 'a', type: 'thing', fields: {} }), 'same'); assert.equal(how(p), '');
+  assert.equal(f.put({ id: 'a', type: 'thing', fields: {} }).did, 'same'); assert.equal(how(p), '');
   f.put({ id: 'a', type: 'other' }); f.put({ id: 'x', type: 'thing' }); f.remove('x'); f.remove('b'); assert.equal(how(p), 'a changed, b removed'); assert.equal(how(), 'a added');
   f.put({ id: 'b', type: 'thing' }); assert.equal(how(p), 'a changed, b changed');
   assert.equal(f.since({ ...p, life: 'before the restart' }).whole, true); refused('position.ahead', null, () => f.since({ ...p, at: 99 })); refused('position.form', null, () => f.since(3));
@@ -66,7 +66,7 @@ test('changes: what happened, seen from the position the caller kept', () => {
 test('sync touches only what differs, and does nothing at all when an item is bad', () => {
   const f = finder({ id: 'a' }, { id: 'b' }, { id: 'c' }), p = f.position();
   refused('item.shape', null, () => f.sync([{ id: 'z', type: 'thing' }, { id: '' }])); refused('item.shape', null, () => f.sync([{ id: 'z', type: 't' }, { id: 'z', type: 't' }])); assert.equal(f.size, 3); assert.deepEqual(f.since(p).changes, []);
-  assert.deepEqual(f.sync([{ id: 'a', type: 'thing' }, { id: 'b', type: 'new' }, { id: 'd', type: 'thing' }]), { added: 1, changed: 1, removed: 1, same: 1 });
+  assert.deepEqual(f.sync([{ id: 'a', type: 'thing' }, { id: 'b', type: 'new' }, { id: 'd', type: 'thing' }]), { added: 1, changed: 1, removed: 1, same: 1, leftOut: [] });
   assert.deepEqual(f.since(p).changes, [{ id: 'c', how: 'removed' }, { id: 'b', how: 'changed' }, { id: 'd', how: 'added' }]);
 });
 test('a query is refused where it is wrong, and says where', () => {
@@ -80,8 +80,8 @@ test('a query is refused where it is wrong, and says where', () => {
 });
 test('an item is refused whole, and the one before it stays', () => {
   const f = finder({ id: 'a', fields: { t: 'régi' } }), bad = (code, at, it) => refused(code, at, () => f.put({ id: 'a', type: 'thing', ...it }));
-  bad('item.shape', null, { colour: 'red' }); bad('item.shape', 'type', { type: '' }); bad('item.value', 'fields.t', { fields: { t: { x: 1 } } }); bad('item.text', 'text', { text: 'x\ud800' }); bad('item.shape', 'links', { links: [{ too: 'b' }] }); bad('item.shape', 'tags', { tags: [3] });
-  assert.throws(() => f.put({ id: 'a', type: 'thing', fields: { t: 0.1 } }), { code: 'number.float' }); assert.equal(ids(f, { words: 'regi' }), 'a');
+  bad('item.shape', null, { colour: 'red' }); bad('item.shape', 'type', { type: '' }); bad('item.shape', 'fields', { fields: [1] }); bad('item.shape', 'links', { links: [{ too: 'b' }] }); bad('item.shape', 'tags', { tags: [3] });
+ assert.equal(ids(f, { words: 'regi' }), 'a');
   const mine = { id: 'b', type: 'thing', fields: { t: ['egy'] }, tags: ['x'] }; f.put(mine); mine.fields.t.push('ketto'); mine.tags.push('y'); assert.equal(ids(f, { words: 'ketto' }), ''); assert.equal(f.remove('b'), 'removed');
   const odd = finder({ id: '__proto__', type: 'constructor', fields: JSON.parse('{"__proto__":"szo","toString":"masik"}'), tags: ['valueOf'] }); assert.equal(ids(odd, { words: 'szo masik' }), '__proto__'); assert.equal(ids(odd, { field: 'hasOwnProperty', exists: true }), '');
 });
@@ -93,4 +93,29 @@ test('a query is plain data: written as text and read back it asks the same', ()
 test('overview tells what there is to ask for', () => {
   const o = finder({ id: 'a', tags: ['x'], fields: { p: [1, 'drága'] } }, { id: 'b', type: 'idea', fields: { p: 2 } }).overview();
   assert.deepEqual([o.items, [...o.types], [...o.tags], [...o.fields.get('p')]], [2, [['thing', 1], ['idea', 1]], [['x', 1]], [['number', 2], ['text', 1]]]);
+});
+
+// What layer 4 hands over (itemOutline), copied by hand with made-up content: a person, the description of its type, and an item without a type.
+const PERSON = 'KVGQ-ZNVW-RASB-HQYV-3J5G', PERSON_1 = 'TYPE-OF-PERSONS', TYPE_1 = 'TYPE-OF-TYPES', LOOSE = 'WITHOUT-A-TYPE';
+const outlines = [
+  { id: PERSON, type: PERSON_1, fields: { name: ['Kovács Anna'], born: typed('date', '1978-05-01'), employer: typed('id', PERSON) }, text: 'Kovács Anna', links: [{ kind: 'employer', to: 'FIRM', by: 'id' }, { kind: 'photo', to: 'sha-256:00', by: 'fingerprint' }], tags: [] },
+  { id: PERSON_1, type: TYPE_1, fields: { name: 'person-1', title: 'name', meaning: { en: 'A human being.', hu: 'Egy ember.' }, fields: [{ key: 'name', kind: 'list', of: 'text', need: true, meaning: { en: 'the name' } }, { key: 'born', kind: 'date' }, { key: 'employer', kind: 'id', to: [typed('id', PERSON)] }] }, text: 'person-1', links: [], tags: [] },
+  { id: LOOSE, type: null, fields: { name: 'loose', label: { en: 'type', hu: 'típus' } }, text: 'loose', links: [], tags: [] },
+];
+test('the outlines of layer 4 go in as they are: links with by, maps opened into dotted names, no type', () => {
+  const f = new Finder({ life: 'test' }); for (const o of outlines) assert.deepEqual(f.put(o), { did: 'added', leftOut: [] }, o.id);
+  assert.equal(ids(f, { words: 'kovacs' }), PERSON); assert.deepEqual(f.neighbours(PERSON)[0], { id: 'FIRM', kind: 'employer', along: 'out', missing: true });
+  assert.equal(ids(f, { field: 'meaning.hu', contains: 'ember' }), PERSON_1); assert.equal(ids(f, { field: 'fields.key', is: 'born' }), PERSON_1); assert.equal(ids(f, { field: 'fields.meaning.en', is: 'the name' }), PERSON_1); assert.equal(ids(f, { field: 'fields.to', is: typed('id', PERSON) }), PERSON_1); assert.equal(ids(f, { field: 'label.hu', begins: 'tip' }), LOOSE);
+  assert.deepEqual(f.get(PERSON_1).fields['fields.key'], ['name', 'born', 'employer']); assert.equal(f.get(PERSON_1).fields['meaning.en'], 'A human being.');
+  assert.equal(ids(f, { type: null }), LOOSE); assert.equal(ids(f, { type: [null, TYPE_1] }), PERSON_1 + ' ' + LOOSE); assert.equal(ids(f, { not: { type: null } }), `${PERSON} ${PERSON_1}`); assert.equal(f.overview().types.get(null), 1);
+  for (const down of [false, true]) assert.equal(ids(f, null, { order: [{ by: 'type', down }] }).split(' ').pop(), LOOSE, 'no type comes last');
+  assert.equal(f.put(outlines[1]).did, 'same'); for (const o of outlines) f.remove(o.id); assert.deepEqual([f.text.words.size, f.links.into.size], [0, 0]);
+});
+test('a value that cannot be searched is left out and named; the rest of the item is found', () => {
+  let deep = 'x'; for (let i = 0; i < 80; i++) deep = [deep];
+  const bad = { id: 'a', type: 't', fields: { ok: 'jó', half: 'x\ud800', part: 0.1, m: { f: () => 1, n: 'belül' }, l: [1, 0.5, 3], deep }, text: 'y\ud800' }, f = new Finder({ life: 'test' }), r = f.put(bad);
+  assert.equal(r.did, 'added'); assert.deepEqual(r.leftOut.map(x => x.at), ['fields.half', 'fields.part', 'fields.m.f', 'fields.l', 'fields.deep…', 'text']); assert.ok(r.leftOut.every(x => x.why));
+  assert.equal(ids(f, { words: 'jo belul' }), 'a'); assert.equal(ids(f, { field: 'l', is: 3 }), 'a'); assert.equal(ids(f, { field: 'half', exists: true }), '');
+  assert.deepEqual(f.sync([bad]).leftOut[0], { id: 'a', ...r.leftOut[0] }); assert.equal(f.sync([bad]).same, 1);
+  const two = finder({ id: 'b', fields: { 'a.b': 1, a: { b: 2 }, e: [], z: { ['__proto__']: 'q' } } }); assert.deepEqual(two.get('b').fields['a.b'], [1, 2]); assert.equal(ids(two, { field: 'e', exists: false }), 'b');
 });

@@ -12,7 +12,17 @@ Built 2026-12-23 in a cloud session, on `worktree-hextower` at `1b96557f`. How i
 - **`overview`**: which types, tags and fields there are, with counts. MindSpace can fill its choices from it. Not in the task; small.
 - **A command line** for all of `find` and `overview`.
 
-The shape of an item is defined in one file, `core/item.mjs`. That is the place to connect layer 4.
+The shape of an item is defined in one file, `core/item.mjs`.
+
+## Added after HexTower's check (layer 4, `origin/hex/meaning` at `9b07a61c`)
+
+All its outlines are now taken as they are: the five built-in items and a made-up person, 6 of 6, nothing left out. Tried against a copy of layer 4 outside the repo; nothing is imported from it.
+
+- **`by` on a link** is allowed and not used. A link to a fingerprint shows as `missing`, because a fingerprint is not an item.
+- **Maps are opened into dotted names**: `meaning.en`, `fields.key`. In a list of maps the pairs are lost: `fields.key` and `fields.kind` are two separate lists.
+- **One bad value no longer stops an item.** `put` now answers `{ did, leftOut }` instead of one word, and `sync` has `leftOut` too. Wrong id, type, links or tags are still refused.
+- **`type: null`** is an item without a type: found with `{ type: null }`, counted in `overview`, last when sorted by type. The type of types itself has a type, its own; only an item made without one gives null.
+- **Changed in the earlier tests:** the assertions on what `put` and `sync` answer, and two that expected a refusal for a map and for `0.1` in a field; those cases are now in the new test for left-out values.
 
 ## Not built
 
@@ -21,7 +31,7 @@ The shape of an item is defined in one file, `core/item.mjs`. That is the place 
 - **Hungarian word stems.** A beginning finds `árvízről`; `lovak` does not find `ló`.
 - **Saving the index or the changes.** After a restart the index is built again and `since` answers `whole: true`.
 - **Forgetting old removals.** The list of changes keeps one line for every ID ever seen, until the next restart.
-- **The connection to layer 4**, which was not there yet.
+- **Reading layer 4's store.** The caller hands over the outlines.
 - The Android WebView and Electron were not tried. A test keeps the core free of Node calls, browser calls and syntax newer than 2020.
 
 ## Verify
@@ -31,7 +41,7 @@ node --test "Hex/ground/finding/test/*.test.mjs"
 node --expose-gc Hex/ground/finding/tools/bench.mjs
 ```
 
-Tests: 21, all pass, 9 seconds (Node 22, Linux). Five mistakes put into a copy of the core on purpose were each caught by the tests.
+Tests: 23, all pass, 9 seconds (Node 22, Linux). Five mistakes put into a copy of the core on purpose were each caught by the tests.
 
 The comparison with the plain scan asks 6,000 random questions while items come, change and go; the scan shares no code with the core.
 
@@ -61,7 +71,7 @@ New files only, in `Hex/ground/finding/` and this report. Needed elsewhere:
 - `docs/hex/FOUNDATION.md`, row 8: the state. `Hex/ground/README.md`: a section "Layer 8, Finding" that points to its README.
 - **Layer 1**: `core/words.mjs` uses `nfc` and `nfd` from `matter/core/unicode.mjs` directly, because `matter/core/index.mjs` does not pass `nfd` on. Exporting it would be cleaner.
 - **Layer 1, the shorter stored ID**: no effect here; an ID is any text that is not empty. Items and links must use the same form.
-- **Layer 4**: when its records are known, turn them into items in `core/item.mjs`, and flatten maps inside fields.
+- **Layer 4**: nothing. An outline does not say which field is the title; `title` and `name` count as one, others need `titles` in the constructor.
 
 ## To confirm
 

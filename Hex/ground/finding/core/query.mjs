@@ -8,7 +8,7 @@
 // A condition is a map with one of these:
 //   { words: 'árvíz rajz', whole: false }     every word is there, or a word that begins so (whole: true: only whole words)
 //   { field: 'price', from: 100, below: 200 } is, oneOf, begins, contains, from, to, above, below, exists; all of them for the same value
-//   { type: 'idea' }  { tag: 'core' }  { id: '…' }     one text, or a list: any of them
+//   { type: 'idea' }  { tag: 'core' }  { id: '…' }     one text, or a list: any of them. type: null is an item without a type
 //   { near: ['id'], steps: 2, along: 'both', kinds: ['part-of'] }     at most so many links away, the start itself too
 //   { and: [ … ] }  { or: [ … ] }  { not: … }
 import { text, value } from '../../matter/core/index.mjs';
@@ -71,7 +71,7 @@ function condition(c, at, depth) {
     return words.length ? { kind, words, whole: flag(c.whole, join(at, 'whole')) } : fail('query.words', `no word in ${show(c.words)}`, here);
   }
   if (kind === 'near') return { kind, near: several(c.near, here, idOf), steps: c.steps === undefined ? 1 : whole(c.steps, join(at, 'steps')), ...walk(c, at) };
-  return { kind, any: several(c[kind], here, kind === 'id' ? idOf : textOf) };
+  return { kind, any: several(c[kind], here, kind === 'id' ? idOf : kind === 'type' ? (x, p) => (x === null ? null : textOf(x, p)) : textOf) };
 }
 
 const asksWords = c => c.kind === 'words' || (c.of ? [].concat(c.of).some(asksWords) && c.kind !== 'not' : false);

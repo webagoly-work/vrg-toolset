@@ -13,7 +13,7 @@ for (const seed of [1, 2, 3, 4]) test(`the index answers as the plain scan does,
     for (let k = round ? r.below(12) : COUNT; k > 0; k--) {
       const n = round ? r.below(COUNT) : k, it = made(r, n, COUNT);
       if (round && !r.below(3)) assert.equal(f.remove(it.id), now.delete(it.id) ? 'removed' : 'absent');
-      else { assert.equal(f.put(it), now.has(it.id) ? 'changed' : 'added'); now.set(it.id, it); }
+      else { assert.deepEqual(f.put(it), { did: now.has(it.id) ? 'changed' : 'added', leftOut: [] }); now.set(it.id, it); }
     }
     for (let k = 0; k < 25; k++) {
       const where = condition(r, COUNT), want = scan([...now.values()], where), got = ask(f, where, { order: [{ by: 'rank', down: true }] });
