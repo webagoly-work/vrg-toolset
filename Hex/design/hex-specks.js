@@ -43,6 +43,8 @@
     const k = d - s.at; return { x: s.a[0] + s.dx * k + s.dy * o, y: s.a[1] + s.dy * k - s.dx * o, dx: s.dx, dy: s.dy };
   }
   const make = (way, rnd, color) => ({ way, color, u: rnd(), o: 0, s: rnd(), dir: rnd() < .5 ? -1 : 1, wait: rnd(), to: null, a: 0 });
+  // n specks out of the ones there are: the first ones stay as they fly, new ones join at the end (deal() gives the same start for any n).
+  const fill = (list, n, s, rnd) => deal(n, s.share).map((a, i) => list[i] || make(s.fly[a].way, rnd, s.fly[a].color));
   // One step of one speck. band = how far from the line it may stray, pace = how brisk.
   function step(p, dt, t, line, band, pace, rnd) {
     const go = v => v * pace * dt / Math.max(1, line.len);
@@ -114,7 +116,7 @@
   const later = () => { if (!queued) { queued = true; root.setTimeout(look, 60); } };
   function pool({ el, s }, n) {
     let p = pools.get(el);
-    if (!p || p.n !== n || p.s !== s) { p = { n, s, list: deal(n, s.share).map(a => make(s.fly[a].way, Math.random, s.fly[a].color)) }; pools.set(el, p); }
+    if (!p || p.n !== n || p.s !== s) { p = { n, s, list: fill(p && p.s === s ? p.list : [], n, s, Math.random) }; pools.set(el, p); }
     return p.list;
   }
   function draw(g, p, x, y, dx, dy, a, color) {
@@ -158,8 +160,10 @@
     sparks = sparks.filter(p => (p.life -= dt) > 0);
     for (const p of sparks) { const k = Math.exp(-3 * dt); p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= k; p.vy *= k; const v = Math.hypot(p.vx, p.vy) || 1; draw(top.g, p, p.x, p.y, p.vx / v, p.vy / v, p.life / .6, p.color); }
     top.g.globalAlpha = under.g.globalAlpha = 1;
-    // its own cost, not the frame rate: on a slow machine there are fewer specks, never a slower page
-    cost += (root.performance.now() - t0 - cost) * .05; if (cost > 4 && quality > .25) { quality *= .8; cost = 2; }
+    // its own cost, not the frame rate: on a slow machine there are fewer specks, never a slower page. When it has been cheap for a
+    // while they come back, 5 % a second; between the two marks nothing changes, so it does not swing to and fro.
+    cost += (root.performance.now() - t0 - cost) * .05;
+    if (cost > 4 && quality > .25) { quality *= .8; cost = 2; } else if (cost < 1.5 && quality < 1) quality = Math.min(1, quality + .05 * dt);
     if (seen) raf = root.requestAnimationFrame(frame);     // all of it scrolled away: rest until the page moves
   }
   function burst(el, state) {
@@ -195,5 +199,5 @@
     if (doc.body) watch(); else doc.addEventListener('DOMContentLoaded', watch);
   }
   const stats = () => ({ running: !!raf, quiet: quiet(), work: T.work.length, lock: T.lock.length, swarm: T.swarm.length, sparks: sparks.length, specks: [...pools.values()].reduce((n, p) => n + p.list.length, 0), cost: +cost.toFixed(2), quality: +quality.toFixed(2) });
-  return { start, burst, stats, targets, core: { deal, outline, at, make, step, aim } };
+  return { start, burst, stats, targets, core: { deal, outline, at, make, fill, step, aim } };
 });

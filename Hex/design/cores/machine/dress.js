@@ -21,7 +21,7 @@ module.exports = ({ brackets }) => {
     panel: { 'panel-head': 'var(--hx-panel)', 'panel-lit-line': 'var(--hx-frame)', 'panel-mark': 'none', 'panel-lit': 'none',
       'panel-ticks': 'repeating-linear-gradient(90deg, transparent 0 2px, var(--hx-ticks) 2px 3px, transparent 3px 48px), repeating-linear-gradient(90deg, var(--hx-ticks) 0 5px, transparent 5px 48px) center / 100% 1px no-repeat' },   // the brackets themselves are details, so they also show in a mix
     dialog: {
-      'dialog-corners': '0', 'dialog-corner': 'round', 'dialog-line': 'var(--hx-frame)', 'dialog-shadow': 'none',
+      'dialog-corners': '0', 'dialog-corner': 'round', 'dialog-line': 'var(--hx-frame)', 'dialog-shadow': '0 0 transparent',
       'dialog-head': `${scan}, var(--hx-raised)`, 'dialog-mark': brackets('var(--hx-live)', '20px', '2px'), 'scrim-image': scan,
     },
     status: { 'chip-corners': '0', 'chip-corner': 'round', 'chip-line': 'transparent', 'chip-mark': brackets('currentColor', '6px', '1px'), 'note-mark': brackets('currentColor', '10px', '1.5px') },

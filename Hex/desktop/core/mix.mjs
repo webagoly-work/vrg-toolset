@@ -38,3 +38,14 @@ export function setAxis(mix, axis, value) {
   for (const a of rest) next[a] = had > 0 ? mix[a] / had * (1 - v) : (1 - v) / rest.length;
   return makeMix(next);
 }
+
+// The hand on the sliders. While it stays with one slider, every step is worked out from the mix as it was when it took that slider, by
+// pointer or by key; so going to the end and back gives the old proportions again. Another slider, or a mix changed elsewhere, starts anew.
+export function createHand() {
+  let axis = null, from = null, last = null;
+  return (mix, a, value) => {
+    if (a !== axis || mix !== last) { axis = a; from = mix; }
+    last = setAxis(from, a, value);
+    return last;
+  };
+}

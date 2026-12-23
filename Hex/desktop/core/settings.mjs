@@ -17,6 +17,9 @@ export const KEYS = {
 
 export const pageMaySet = (k, v) => typeof k === 'string' && has(KEYS, k) && KEYS[k].page && KEYS[k].check(v);
 
+// The keys whose saved value this HEX cannot use. The file keeps such a value until the setting is changed (main/storage.mjs).
+export const unreadable = values => (isPlain(values) ? Object.keys(KEYS).filter(k => has(values, k) && !KEYS[k].check(values[k])) : []);
+
 // A value that is missing or wrong falls back to its start value; the others are kept.
 export function readSettings(values) {
   const out = {};

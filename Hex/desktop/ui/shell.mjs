@@ -1,10 +1,11 @@
 // shell.mjs: the window of HEX: the bar, the list of features, the work area, the palette and the settings.
 import * as L from './core/layout.mjs';
-import { tokensFor, specksFor, validTokens } from './core/look.mjs';
+import { lookOf, validTokens } from './core/look.mjs';
 import './design/hex-specks.js';                                    // the particles; they wait for 'hx:mix'
 import { createBridge } from './bridge.mjs';
 import { createPalette } from './palette.mjs';
 import { createSettings } from './settings.mjs';
+import { createWardrobe } from './wear.mjs';
 import { createPhone } from './phone.mjs';
 import { listenKeys } from './client/keys.mjs';
 import { attachDivider } from './client/divider.mjs';
@@ -25,27 +26,27 @@ const saveFailed = code => notice(T.notSaved + ' ' + (T.notSavedWhy[code] || '')
 async function setSetting(key, value) {
   app.settings[key] = value;
   const r = await call('settings.set', { key, value });
-  if (!r.ok) saveFailed(r.code);
+  if (!r.ok) return saveFailed(r.code);
+  app.problems.files = app.problems.files.filter(p => p.key !== key); settings.settled(key);
 }
 async function saveLayout() { const r = await call('layout.set', layout); if (!r.ok) saveFailed(r.code); }
 
 // ---- look
-let tokens = {}, specks = null;
 // What the particles live on in this window. The swarm needs open ground, so it keeps to the empty panes, the gaps and the phone's stage.
 Object.assign(HexSpecks.targets, { lock: '.pane.active', cut: 'body:not(.locked) .pane', swarm: '.pane:not(:only-child), .empty .picks button, #phone .room',
   press: '.bar button, nav button, .head button, .empty button' });
-function wear() {
-  const next = tokensFor(app.settings.mix);
-  if (!validTokens(next)) return console.error('look: tokensFor() gave no valid set');
-  tokens = next; specks = specksFor(app.settings.mix);
-  for (const [k, v] of Object.entries(tokens)) document.documentElement.style.setProperty(k, v);
-  document.dispatchEvent(new CustomEvent('hx:mix', { detail: { specks } }));
-  bridge.look();
-}
+const wardrobe = createWardrobe({
+  look(mix) { const l = lookOf(mix); if (validTokens(l.tokens)) return l; console.error('look: the mix gave no valid set'); return null; },
+  put(changed, specks) {
+    for (const [k, v] of changed) document.documentElement.style.setProperty(k, v);
+    document.dispatchEvent(new CustomEvent('hx:mix', { detail: { specks } }));
+  },
+  tell: () => bridge.look(),
+});
 
 // ---- features in panes
 const bridge = createBridge({
-  call, look: () => ({ look: tokens, specks }), onSaveFail: saveFailed, onKey: k => pressed(k), onStale: () => phone.reload(),
+  call, look: () => ({ look: wardrobe.worn().tokens, specks: wardrobe.worn().specks }), onSaveFail: saveFailed, onKey: k => pressed(k), onStale: () => phone.reload(),
   // the word arrives a moment later than the focus did, so it counts only if the focus is still there
   onFocus: id => { const p = L.paneOf(layout, id); if (p && p.id !== layout.active && document.activeElement === frameOf(id)) change(l => L.setActive(l, p.id)); },
 });
@@ -96,14 +97,18 @@ function content(f, featureId) {
 
 const phone = createPhone({ app, byId, bridge, call, setSetting, openFeature, glyph });
 
+const gapNow = () => (app.settings.dividers ? 7 : 1);
+// a pane is split only when both halves have room for their buttons
+const splitPane = (l, id, dir) => { if (L.canSplit(l, id, dir, $('#work').clientWidth, $('#work').clientHeight, gapNow(), L.MIN_PANE)) return L.split(l, id, dir); notice(T.noRoom); return l; };
+
 const sections = new Map(), dividers = new Map();
 function newPane(id) {
   const act = (label, shape, edit) => el('button', { type: 'button', title: label, 'aria-label': label, onclick: () => change(edit, true) }, icon(shape));
   const s = el('section', { class: 'pane', 'data-pane': id, 'aria-label': T.pane },
     el('div', { class: 'head' }, el('div', { class: 'label' }),
       el('div', { class: 'acts' },
-        act(T.splitRight, 'M.5 .5h10v10h-10zM5.5 .5v10', l => L.split(l, id, 'row')),
-        act(T.splitDown, 'M.5 .5h10v10h-10zM.5 5.5h10', l => L.split(l, id, 'col')),
+        act(T.splitRight, 'M.5 .5h10v10h-10zM5.5 .5v10', l => splitPane(l, id, 'row')),
+        act(T.splitDown, 'M.5 .5h10v10h-10zM.5 5.5h10', l => splitPane(l, id, 'col')),
         act(T.closePane, 'M1 1l9 9M10 1l-9 9', l => L.close(l, id)))),
     el('div', { class: 'content' }));
   s.addEventListener('pointerdown', e => { if (!e.target.closest('button') && layout.active !== id) change(l => L.setActive(l, id)); });
@@ -111,7 +116,7 @@ function newPane(id) {
 }
 
 function render() {
-  const work = $('#work'), on = app.settings.dividers, gap = on ? 7 : 1;
+  const work = $('#work'), on = app.settings.dividers, gap = gapNow();
   document.body.classList.toggle('locked', !on);
   $('#dividers-toggle').setAttribute('aria-pressed', on);
   $('#nav').hidden = $('#nav-divider').hidden = !layout.navOpen;
@@ -121,7 +126,7 @@ function render() {
   navDivider.set({ on, value: layout.nav, min: L.NAV.min, max: L.NAV.max });
   for (const b of $('#nav').children) b.classList.toggle('open', !!L.paneOf(layout, b.dataset.open));
 
-  const spots = L.place(layout, work.clientWidth, work.clientHeight, gap), nodes = new Map(L.panes(layout).map(p => [p.id, p]));
+  const spots = L.place(layout, work.clientWidth, work.clientHeight, gap, L.MIN_PANE), nodes = new Map(L.panes(layout).map(p => [p.id, p]));
   const put = (node, r) => { for (const [k, v] of [['left', r.x], ['top', r.y], ['width', r.w], ['height', r.h]]) node.style[k] = v + 'px'; };
   for (const [id, s] of sections) if (!nodes.has(id)) { if (byId.has(s.dataset.feature)) bridge.remove(s.dataset.feature); s.remove(); sections.delete(id); }
   // when a feature moves to another pane, the old pane lets go of it before the new one takes it
@@ -139,13 +144,13 @@ function render() {
     let d = dividers.get(r.id);
     if (!d) {
       const node = el('div', {});
-      d = attachDivider(node, { label: T.dividers, onMove: px => { layout = L.setRatio(layout, r.id, d.room ? px / d.room : 0.5); render(); }, onDone: saveLayout });
+      d = attachDivider(node, { label: T.dividers, onMove: px => { layout = L.setRatio(layout, r.id, d.room ? Math.min(d.max, Math.max(d.min, px)) / d.room : 0.5); render(); }, onDone: saveLayout });
       d.node = node; dividers.set(r.id, d); work.append(node);
     }
-    d.room = r.room;
+    Object.assign(d, { room: r.room, min: r.min, max: r.max });
     d.node.className = 'divider ' + r.dir + (d.dragging() ? ' drag' : '');
     put(d.node, r);
-    d.set({ on, value: Math.round(r.room * r.ratio), min: Math.round(r.room * L.RATIO.min), max: Math.round(r.room * L.RATIO.max) });
+    d.set({ on, value: r.at, min: r.min, max: r.max });
   }
   phone.render(nodes.get(layout.active).feature);
 }
@@ -156,8 +161,8 @@ const navDivider = attachDivider($('#nav-divider'), { label: T.nav, onMove: px =
 const toggleNav = () => change(l => ({ ...l, navOpen: !l.navOpen }));
 const toggleDividers = async () => { await setSetting('dividers', !app.settings.dividers); render(); settings.refresh(); };
 const shellCommands = [
-  { title: T.splitRight, run: () => change(l => L.split(l, l.active, 'row'), true) },
-  { title: T.splitDown, run: () => change(l => L.split(l, l.active, 'col'), true) },
+  { title: T.splitRight, run: () => change(l => splitPane(l, l.active, 'row'), true) },
+  { title: T.splitDown, run: () => change(l => splitPane(l, l.active, 'col'), true) },
   { title: T.closePane, run: () => change(l => L.close(l, l.active), true) },
   { title: T.toggleNav, run: toggleNav },
   { title: T.toggleDividers, run: toggleDividers },
@@ -172,7 +177,7 @@ const commands = [
 const palette = createPalette({ commands });
 const settings = createSettings({
   app, call, notice, toggleDividers,
-  onMix(mix, done) { app.settings.mix = mix; wear(); if (done) setSetting('mix', mix); },
+  onMix(mix, done) { app.settings.mix = mix; if (done) { wardrobe.settle(mix); setSetting('mix', mix); } else wardrobe.step(mix); },
 });
 
 function pressed(key) { if (key === 'palette') { settings.close(); palette.toggle(); } else { palette.close(); settings.open(); } }
@@ -207,9 +212,9 @@ hexShell.on('window', w => showMax(w.maximized));
 listenKeys(pressed);
 hexShell.on('flush', async () => { await queue; await phone.settled(); await Promise.all(bridge.ids().map(id => bridge.flush(id))); call('app.flushed'); });
 
-wear();
+wardrobe.settle(app.settings.mix);
 document.body.hidden = false;
 render();
 new ResizeObserver(() => render()).observe($('#work'));
-if (app.problems.files.length || app.problems.features.length) notice(app.problems.files.map(p => T.files[p.file] + ' ' + T.fileState[p.state]).concat(app.problems.features.map(p => T.faulty + ': ' + p.folder)).join(' '));
+if (app.problems.files.length || app.problems.features.length) notice(app.problems.files.map(T.problem).concat(app.problems.features.map(p => T.faulty + ': ' + p.folder)).join(' '));
 document.documentElement.dataset.ready = '';

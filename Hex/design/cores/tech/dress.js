@@ -27,7 +27,7 @@ module.exports = () => ({
     'panel-ticks': 'repeating-linear-gradient(90deg, var(--hx-ticks) 0 1px, transparent 1px 40px), repeating-linear-gradient(90deg, var(--hx-ticks) 0 1px, transparent 1px 8px) bottom / 100% 2px no-repeat',
   },
   dialog: {
-    'dialog-corners': '10px 0', 'dialog-corner': 'bevel', 'dialog-line': 'var(--hx-edge)', 'dialog-shadow': 'none',
+    'dialog-corners': '10px 0', 'dialog-corner': 'bevel', 'dialog-line': 'var(--hx-edge)', 'dialog-shadow': '0 0 transparent',
     'dialog-head': `${ruler('var(--hx-edge)', '8px')} left bottom / 100% 4px no-repeat, var(--hx-panel)`, 'dialog-mark': 'linear-gradient(var(--hx-live) 0 0) right top / 72px 3px no-repeat', 'scrim-image': 'none',
   },
   status: { 'chip-corners': '0', 'chip-corner': 'round', 'chip-line': 'currentColor', 'chip-mark': block('currentColor'), 'note-mark': block('currentColor') },

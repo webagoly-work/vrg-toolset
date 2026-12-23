@@ -28,7 +28,8 @@ function join() {
   const ask = (what, args) => new Promise((yes, no) => { waiting.set(++n, { yes, no }); port.postMessage({ ask: n, what, args }); });
   Object.assign(HexSpecks.targets, { lock: '[aria-current="true"]', press: 'button' });
   const wear = (t, specks) => {
-    tokens = t; for (const [k, v] of Object.entries(t)) document.documentElement.style.setProperty(k, v);
+    for (const [k, v] of Object.entries(t)) if (tokens[k] !== v) document.documentElement.style.setProperty(k, v);
+    tokens = t;
     if (specks) document.dispatchEvent(new CustomEvent('hx:mix', { detail: { specks } }));
   };
   const plain = v => { const text = JSON.stringify(v); if (text === undefined) throw new HexError('bad-request'); return JSON.parse(text); };

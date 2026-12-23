@@ -10,7 +10,8 @@ import { createScheme, frameMayGo } from '../main/scheme.mjs';
 import { createIpc } from '../main/ipc.mjs';
 import { CONNECTORS } from '../connectors/index.mjs';
 import { emptyLayout, split } from '../core/layout.mjs';
-import { ROLES } from '../core/look.mjs';
+import { ROLES, tokensFor } from '../core/look.mjs';
+import { START } from '../core/mix.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..');
 const tmp = t => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'hex-test-')); t.after(() => fs.rmSync(d, { recursive: true, force: true })); return d; };
@@ -70,6 +71,24 @@ test('storage: a broken settings file is reported, a key of a newer HEX is kept'
   fs.writeFileSync(f, 'x'); fs.rmSync(f + '.bak');
   const s = createStorage({ home, repo: ROOT });
   assert.deepEqual(s.problems, [{ file: 'settings', state: 'broken' }]); assert.equal(s.settings().dividers, true);
+});
+test('storage: a setting that fails its check stays in the file, and is reported, until that setting is changed', t => {
+  const home = tmp(t), f = path.join(home, 'data', 'shell', 'settings.json'), saved = () => JSON.parse(fs.readFileSync(f, 'utf8')).values;
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  const v2 = { format: 'hex-mix', version: 2, weights: { hex: 1 }, parts: { icons: 'machine' } }, off = { format: 'hex-mix', version: 1, west: .1, hex: .2, tech: .3, machine: .3999 };
+  for (const mix of [v2, off]) {
+    fs.writeFileSync(f, JSON.stringify({ format: 'hex-settings', version: 1, values: { mix, phone: 5, dividers: false } }));
+    const s = createStorage({ home, repo: ROOT });
+    assert.deepEqual(s.problems, [{ file: 'settings', state: 'kept', key: 'mix' }, { file: 'settings', state: 'kept', key: 'phone' }]);
+    assert.deepEqual(s.settings().mix, START); assert.equal(s.settings().dividers, false);
+    s.setSetting('window', { bounds: { x: 0, y: 0, width: 900, height: 700 }, max: false });        // what closing the window does
+    s.setSetting('dividers', true);
+    assert.deepEqual(saved().mix, mix); assert.equal(saved().phone, 5); assert.equal(saved().window.bounds.width, 900);
+    assert.deepEqual(createStorage({ home, repo: ROOT }).problems.length, 2, 'the next start says it again');
+    s.setSetting('mix', START);
+    assert.deepEqual(saved().mix, START); assert.equal(saved().phone, 5); assert.deepEqual(s.problems.map(p => p.key), ['phone']);
+    fs.rmSync(f + '.bak');
+  }
 });
 test('storage: never inside the program folder', () => {
   assert.throws(() => createStorage({ home: path.join(ROOT, 'data'), repo: ROOT }));
@@ -135,6 +154,22 @@ test('look: no colour or font is written into the shell\'s or the client\'s styl
     assert.doesNotMatch(css, /#[0-9a-f]{3,8}\s*[;,)}]|\b(rgb|hsl|oklch|lab)a?\(|:\s*(white|black|red|gr[ae]y)\b/i, f);
     for (const [, name] of css.matchAll(/var\((--[\w-]+)/g)) assert.ok(ROLES.includes(name), f + ' uses ' + name);
     for (const [, v] of css.matchAll(/font-family:\s*([^;]+)/g)) assert.match(v, /^var\(--hx-font-/, f);
+  }
+});
+test('look: a value that can be "none" never stands in a list of shadows or transitions, where it would undo the whole line', () => {
+  const none = new Set(), of = Math.round;
+  for (let a = 0; a <= 4; a++) for (let b = 0; b <= 4 - a; b++) for (let c = 0; c <= 4 - a - b; c++) for (const detail of [0, .2, .5, 1])
+    for (const [k, v] of Object.entries(tokensFor({ format: 'hex-mix', version: 1, west: a / 4, hex: b / 4, tech: c / 4, machine: of(4 - a - b - c) / 4, detail, motion: detail }))) if (v === 'none') none.add(k);
+  assert.ok(none.size > 5);
+  for (const f of ['../design/hex.css', 'ui/shell.css', 'ui/client/base.css', ...fs.globSync('features/*/*.css', { cwd: ROOT })]) {
+    const css = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const [line, , v] of css.matchAll(/\b(box-shadow|text-shadow|transition|filter)\s*:\s*([^;}]+)/g)) if (v.replace(/\([^()]*\)/g, '').includes(',')) for (const [, name] of v.matchAll(/var\((--[\w-]+)/g)) assert.ok(!none.has(name), `${f}: ${name} can be none in "${line}"`);
+  }
+});
+test('look: every focus ring is at least 2 px wide', () => {
+  for (const f of ['../design/hex.css', 'ui/shell.css', 'ui/client/base.css']) {
+    const css = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), rings = [...css.matchAll(/outline:\s*([^;}]*--hx-focus-w[^;}]*)/g)].map(m => m[1]);
+    assert.ok(rings.length, f); for (const r of rings) assert.match(r, /^max\(var\(--hx-focus-w\), 2px\) /, f);
   }
 });
 test('look: the shell and the client wear the cores\' own parts, not only their colours', () => {
