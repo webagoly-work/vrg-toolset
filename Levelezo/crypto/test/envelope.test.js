@@ -33,6 +33,30 @@ test('round trip: text, bytes, a card, over JSON text', () => {
   }
 });
 
+test('the content type is hidden from the relay, and cannot be put back in the header', () => {
+  const [a, b] = crew('a', 'b');
+  const e = send(a, b, '{}', { type: 'vrg-card' }).envelopes[0];
+  assert.ok(!('type' in e));
+  assert.ok(!(JSON.stringify(e) + Buffer.from(e.data, 'base64url').toString('latin1')).includes('vrg-card'));
+  refuses(() => recv({ ...e, type: 'vrg-card' }, b), 'bad-field');
+  assert.equal(recv(e, b).type, 'vrg-card');
+  assert.equal(recv(send(a, b, '', { type: 'x'.repeat(100) }).envelopes[0], b).type.length, 100);
+});
+
+test('a contact that encrypts content without a valid type is refused, and uses up no id', () => {
+  const [a, b] = crew('a', 'b'), contact = a.contacts.get(b.identity.deviceId);
+  const raw = content => {        // seals exactly `content`, without the framing of seal()
+    const ephemeral = P.generate('x25519'), epk = P.publicRaw(ephemeral), to = P.unb64(contact.key.publicKey, 32), nonce = P.randomBytes(12);
+    const head = { ...P.without(send(a, b).envelopes[0], 'epk', 'nonce', 'data', 'signature') };
+    const key = E.messageKey(P.ecdh(ephemeral, to), epk, to, { from: head.from, toFingerprint: contact.fingerprint, keyId: head.keyId });
+    const body = { ...head, epk: P.b64(epk), nonce: P.b64(nonce), data: P.b64(P.gcmSeal(key, nonce, E.aadOf(head), content)) };
+    return { ...body, signature: a.identity.sign('envelope', body) };
+  };
+  for (const c of [[], [0], [0, 120], [5, 120], [1, 10], [1, 0xe9], [101, ...Buffer.alloc(101, 120)], [255]]) refuses(() => recv(raw(Buffer.from(c)), b), 'bad-content');
+  assert.equal(b.seen.size, 0);
+  assert.equal(recv(raw(Buffer.from([1, 120])), b).payload.length, 0);
+});
+
 test('fan-out: one envelope per device, each with its own key and nonce; duplicates once', () => {
   const [a, b, c] = crew('a', 'b', 'c');
   const { id, envelopes } = send(a, [b, c, b]);
@@ -57,7 +81,7 @@ test('zero length and size limit', () => {
 });
 
 const CHANGES = b => ({
-  from: 'a'.repeat(64), to: 'a'.repeat(32), keyId: 'a'.repeat(32), id: 'a'.repeat(32), time: T0 - 1, type: 'text/html',
+  from: 'a'.repeat(64), to: 'a'.repeat(32), keyId: 'a'.repeat(32), id: 'a'.repeat(32), time: T0 - 1,
   epk: b.contacts.list()[0].key.publicKey, nonce: 'AAAAAAAAAAAAAAAA',
 });
 
@@ -72,7 +96,7 @@ test('tampering: every field, and every byte position class of the ciphertext, b
   refuses(() => recv({ ...e, version: 2 }, b), 'unknown-version');
   refuses(() => recv({ ...e, format: 'levelezo-envelop' }, b), 'unknown-format');
   refuses(() => recv({ ...e, note: 'x' }, b), 'bad-field');
-  refuses(() => recv(P.without(e, 'type'), b), 'bad-field');
+  refuses(() => recv(P.without(e, 'time'), b), 'bad-field');
   assert.equal(b.seen.size, 0);
   recv(e, b);
 });
@@ -81,7 +105,7 @@ test('tampering under a valid signature: the header is bound to the ciphertext t
   const [a, b] = crew('a', 'b');
   const e = send(a, b, 'x'.repeat(64)).envelopes[0];
   const c = CHANGES(b);
-  for (const f of ['id', 'time', 'type', 'epk', 'nonce']) refuses(() => recv(resign(a, e, { [f]: c[f] }), b), 'decrypt-failed');
+  for (const f of ['id', 'time', 'epk', 'nonce']) refuses(() => recv(resign(a, e, { [f]: c[f] }), b), 'decrypt-failed');
   refuses(() => recv(resign(a, e, { data: flip(e.data) }), b), 'decrypt-failed');
   refuses(() => recv(resign(a, e, { epk: P.b64(Buffer.alloc(32)) }), b), 'bad-key');
   refuses(() => recv(resign(a, e, { keyId: c.keyId }), b), 'unknown-key');
@@ -173,7 +197,7 @@ test('replay: refused at once, after a restart, and after the key is gone', () =
 test('a refused message does not use up its id', () => {
   const [a, b] = crew('a', 'b');
   const e = send(a, b).envelopes[0];
-  refuses(() => recv(resign(a, e, { type: 'y' }), b), 'decrypt-failed');
+  refuses(() => recv(resign(a, e, { time: T0 - 1 }), b), 'decrypt-failed');
   recv(e, b);
 });
 

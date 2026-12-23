@@ -27,10 +27,11 @@ envelope) is ours, so it needs the review in §8 before it carries anything that
 |---|---|
 | message sizes and times | read a payload |
 | the sender's fingerprint and the recipient's device id: who talks to whom | write or change a message, a key or a contact |
-| **the content type** (`text/plain`, `vrg-card`): it is in the readable header (§3.5) | get a replayed message accepted |
-| that several envelopes are one message (same message id) | enrol a device of its own through an invite |
-| the weekly public keys | put an older weekly key back once a newer one was taken |
-| that a handshake runs, between which device ids | see names, or the token, in a handshake |
+| that several envelopes are one message (same message id) | get a replayed message accepted |
+| the weekly public keys | enrol a device of its own through an invite |
+| that a handshake runs, between which device ids | put an older weekly key back once a newer one was taken |
+| | see names, or the token, in a handshake |
+| | see the content type (`text/plain`, `vrg-card`): it is encrypted with the payload |
 
 It can always deny service. It can also hold back new weekly keys: senders then stop with `key-expired` after at most
 8 days, and never continue with an old key.
@@ -157,7 +158,7 @@ lost, the application sends the same one again.
 
 ```json
 { "format": "levelezo-envelope", "version": 1, "from": "56475aa7…", "to": "…", "keyId": "…", "id": "0001…0f",
-  "time": 1798027200000, "type": "text/plain; charset=utf-8",
+  "time": 1798027200000,
   "epk": "…", "nonce": "…", "data": "…", "signature": "…" }
 ```
 
@@ -165,16 +166,16 @@ lost, the application sends the same one again.
 2. `shared` = X25519(ephemeral, the recipient's weekly key). An all-zero result is refused.
 3. `messageKey` = HKDF-SHA256(ikm `shared`, salt `epk ‖ recipient key`, info = context `envelope-key` with
    `{ version, from, to, keyId, epk }`), where `from` and `to` are both full fingerprints.
-4. `data` = AES-256-GCM(payload), AAD = context `envelope-header` with `format, version, from, to, keyId, id, time, type`.
+4. `data` = AES-256-GCM(one byte: length of the type ‖ the content type in ASCII ‖ payload), AAD = context `envelope-header` with `format, version, from, to, keyId, id, time`.
 5. `signature` = the sender's identity key over everything above.
 
 The signature is outside the encryption, so a forged envelope is refused before any decryption. Another contact cannot
 strip it and sign the ciphertext as its own, because `from` is part of the key derivation.
 
 Reading, in this order: shape and size → addressed to us → sender is a contact → signature → not from the future → not
-seen → the key exists → the time lies in the key's window → decrypt → mark as seen.
+seen → the key exists → the time lies in the key's window → decrypt → the type is valid → mark as seen.
 
-Payload: 0 to 4 MiB of any bytes. The receiver must treat it as data from a contact, not as trusted code.
+The type is 1 to 100 printable ASCII characters. Payload: 0 to 4 MiB of any bytes. The receiver must treat it as data from a contact, not as trusted code.
 
 ### 3.6 `levelezo-contacts` and `levelezo-seen`: the local lists
 

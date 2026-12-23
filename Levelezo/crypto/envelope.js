@@ -1,9 +1,9 @@
 // Levelezo/crypto/envelope.js — one message for one device (format levelezo-envelope). A message to several
 // devices is one envelope each, under the same message id.
 //
-//   fresh X25519 key ─ECDH─ recipient's weekly key ─HKDF-SHA256─> AES-256-GCM(payload, AAD = header) ─> Ed25519 signature
+//   fresh X25519 key ─ECDH─ recipient's weekly key ─HKDF-SHA256─> AES-256-GCM(type + payload, AAD = header) ─> Ed25519 signature
 //
-// The payload is opaque bytes; `type` (its content type) travels in the readable header.
+// The payload is opaque bytes. Its content type is encrypted with it: the relay does not learn what kind of message it is.
 'use strict';
 
 const P = require('./primitives');
@@ -11,10 +11,11 @@ const { SKEW, DOMAIN, fail, b64, unb64, is } = P;
 const { checkKeyTime, deviceIdOf } = require('./identity');
 
 const MAX_PAYLOAD = 4 * 1024 * 1024;
-const MAX_DATA = Math.ceil((MAX_PAYLOAD + P.TAG) * 4 / 3);
+const MAX_TYPE = 100;
+const MAX_DATA = Math.ceil((1 + MAX_TYPE + MAX_PAYLOAD + P.TAG) * 4 / 3);
 const okType = v => typeof v === 'string' && /^[\x21-\x7e](?:[\x20-\x7e]{0,98}[\x21-\x7e])?$/.test(v);
 
-const HEADER = { from: is.hex(64), to: is.hex(32), keyId: is.hex(32), id: is.hex(32), time: is.time, type: okType };
+const HEADER = { from: is.hex(64), to: is.hex(32), keyId: is.hex(32), id: is.hex(32), time: is.time };
 const ENVELOPE = { ...HEADER, epk: is.bytes(32), nonce: is.bytes(P.NONCE), data: is.text(MAX_DATA), signature: is.bytes(64) };
 
 const headerOf = e => ({ format: e.format, version: e.version, ...Object.fromEntries(Object.keys(HEADER).map(k => [k, e[k]])) });
@@ -24,6 +25,14 @@ const aadOf = e => P.context('envelope-header', headerOf(e));
 function messageKey(shared, epkRaw, recipientRaw, { from, toFingerprint, keyId }) {
   const info = P.context('envelope-key', { version: 1, from, to: toFingerprint, keyId, epk: b64(epkRaw) });
   try { return P.hkdf(shared, Buffer.concat([epkRaw, recipientRaw]), info); } finally { shared.fill(0); }
+}
+
+/** What gets encrypted: one byte with the length of the type, the type in ASCII, then the payload as it is. */
+const frame = (type, payload) => Buffer.concat([Buffer.from([type.length]), Buffer.from(type, 'latin1'), payload]);
+function unframe(plain) {
+  const end = 1 + (plain.length ? plain[0] : 0), type = plain.toString('latin1', 1, end);
+  if (plain.length < end || !okType(type)) fail('bad-content', 'the decrypted content has no valid type');
+  return { type, payload: plain.subarray(end) };
 }
 
 function toBytes(payload) {
@@ -37,10 +46,10 @@ function sealOne(plain, { identity, contact, id, time, type, ephemeral, nonce })
   checkKeyTime(contact.key, time);
   const recipientRaw = unb64(contact.key.publicKey, 32), epkRaw = P.publicRaw(ephemeral);
   const head = {
-    format: 'levelezo-envelope', version: 1, from: identity.fingerprint, to: contact.deviceId, keyId: contact.key.keyId, id, time, type,
+    format: 'levelezo-envelope', version: 1, from: identity.fingerprint, to: contact.deviceId, keyId: contact.key.keyId, id, time,
   };
   const key = messageKey(P.ecdh(ephemeral, recipientRaw), epkRaw, recipientRaw, { from: head.from, toFingerprint: contact.fingerprint, keyId: head.keyId });
-  const body = { ...head, epk: b64(epkRaw), nonce: b64(nonce), data: b64(P.gcmSeal(key, nonce, aadOf(head), plain)) };
+  const body = { ...head, epk: b64(epkRaw), nonce: b64(nonce), data: b64(P.gcmSeal(key, nonce, aadOf(head), frame(type, plain))) };
   key.fill(0);
   return { ...body, signature: identity.sign('envelope', body) };
 }
@@ -91,11 +100,12 @@ function open(input, { identity, contacts, seen, now = Date.now() }) {
   if (e.time > k.cert.notAfter + SKEW || e.time < k.cert.notBefore - SKEW) fail('key-expired', 'written outside the validity of its key');
   const epkRaw = unb64(e.epk, 32), ownRaw = unb64(k.cert.publicKey, 32);
   const key = messageKey(P.ecdh(k.priv, epkRaw), epkRaw, ownRaw, { from: e.from, toFingerprint: identity.fingerprint, keyId: e.keyId });
-  const payload = P.gcmOpen(key, unb64(e.nonce, P.NONCE), aadOf(e), unb64(e.data));
+  const plain = P.gcmOpen(key, unb64(e.nonce, P.NONCE), aadOf(e), unb64(e.data));
   key.fill(0);
-  if (!payload) fail('decrypt-failed', 'the content does not decrypt');
+  if (!plain) fail('decrypt-failed', 'the content does not decrypt');
+  const { type, payload } = unframe(plain);
   seen.add(e.from, e.id, e.keyId);
-  return { from, id: e.id, time: e.time, type: e.type, payload };
+  return { from, id: e.id, time: e.time, type, payload };
 }
 
 /**
@@ -132,4 +142,4 @@ class Seen {
   }
 }
 
-module.exports = { MAX_PAYLOAD, seal, open, Seen, sealOne, messageKey, aadOf };
+module.exports = { MAX_PAYLOAD, seal, open, Seen, sealOne, messageKey, aadOf, frame };

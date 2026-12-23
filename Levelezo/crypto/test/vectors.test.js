@@ -16,5 +16,8 @@ test('the published handshake and envelopes open', () => {
   L.acceptRequest(h.request, { ...a, now });
   L.acceptConfirm(h.confirm, { ...b, pending, now });
   const seen = new L.Seen();
-  for (const v of vectors.envelopes) assert.equal(L.open(v.envelope, { ...b, seen, now }).payload.toString('base64url'), v.payload, v.name);
+  for (const v of vectors.envelopes) {
+    const m = L.open(v.envelope, { ...b, seen, now });
+    assert.deepEqual([m.type, m.payload.toString('base64url')], [v.type, v.payload], v.name);
+  }
 });

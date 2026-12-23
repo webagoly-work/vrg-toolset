@@ -52,7 +52,7 @@ function build() {
     const envelope = E.sealOne(plain, { identity: a.identity, contact, id, time: T + i, type, ephemeral, nonce: bytes(12, 0xd0 + i) });
     const epk = P.publicRaw(ephemeral), to = P.unb64(contact.key.publicKey, 32), shared = P.ecdh(ephemeral, to);
     return {
-      name, payload: P.b64(plain), ephemeralPrivate: P.b64(bytes(32, 0xc0 + i)), shared: P.b64(shared),
+      name, type, payload: P.b64(plain), plaintext: P.b64(E.frame(type, plain)), ephemeralPrivate: P.b64(bytes(32, 0xc0 + i)), shared: P.b64(shared),
       messageKey: P.b64(E.messageKey(shared, epk, to, { from: envelope.from, toFingerprint: contact.fingerprint, keyId: envelope.keyId })),
       aad: E.aadOf(envelope).toString('utf8'), envelope,
     };
