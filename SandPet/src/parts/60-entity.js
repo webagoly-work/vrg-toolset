@@ -37,7 +37,8 @@ const E = {
   swT: 0,
   limbMode: 0,
 };
-const PL = newPlates(),
+const JS = newSpider(),
+  PL = newPlates(),
   MO = newMorph();
 let eP,
   bPl,
@@ -296,6 +297,7 @@ function doCare(what) {
     E.pres = Math.min(1, E.pres + 0.34);
     return;
   }
+  if (what === 'stroke') E.greet = 0.3; // touched kindly: it waves back (spider.js)
   const fresh = E.joy < 0.3,
     c = care(life.needs, what);
   if (!c) return;
@@ -555,7 +557,7 @@ function stepEntity(dt, energy, beat, hm) {
     if (E.form === 'medusa') sp *= 0.3 + 2.3 * medC;
     if (E.mood === 'bored') sp *= 1.5;
     if (RM) sp *= 0.6;
-    if (MD.hold) sp *= 0.06;
+    if (MD.hold || JS.freeze) sp *= 0.06;
     sp *= 1 + 0.8 * MD.kick;
     if (E.arms) {
       const cy = Math.cos(E.yaw),
@@ -627,12 +629,78 @@ function stepEntity(dt, energy, beat, hm) {
   }
   let gy = MD.yawTo - E.yaw;
   gy = Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(gy), Math.cos(gy))));
-  E.gz = (E.gz || 0) + (MD.gaze * gy * 0.85 - (E.gz || 0)) * Math.min(1, dt * 5);
-  E.gp = (E.gp || 0) + (MD.gaze * MD.pitTo * 0.35 - (E.gp || 0)) * Math.min(1, dt * 5);
-  const yawE = E.yaw + E.gz,
+  // the manners of a jumping spider (spider.js): it looks in jerks, cocks its head, bobs, waves, watches a hand and pounces at it.
+  // Only a body with a front to it has them: not the blob forms, not a fading one.
+  {
+    const on = S.manners && E.alive && !isIncorp(E.form) && !(S.light || (S.life && E.light)) && E.fade < 0.3 && !RM,
+      cd = camDir(),
+      now = performance.now() / 1000;
+    let hand = null;
+    if (on && HAND.on && now - HAND.t < 2.5) {
+      // the hand, as the creature sees it: a point on the glass between it and the viewer
+      const m = 0.3 * Math.min(cv.clientWidth, cv.clientHeight),
+        hx = (HAND.x - EN.sx) / m,
+        hy = -(HAND.y - EN.sy) / m,
+        c = Math.cos(cd[0]),
+        s = Math.sin(cd[0]),
+        wx = c + s * hx,
+        wz = s - c * hx,
+        d = Math.hypot(hx, hy) / 2.2;
+      let y = Math.atan2(wz, wx) - E.yaw;
+      y = Math.atan2(Math.sin(y), Math.cos(y));
+      hand = { y, p: Math.atan2(hy + Math.sin(cd[1]), Math.hypot(wx, wz)), d, v: E.handD == null ? 0 : (E.handD - d) / Math.max(dt, 1e-3), wx, wz, wy: hy };
+      E.handD = d;
+    } else E.handD = null;
+    const f = [0, 1];
+    if (on) {
+      // its front pair: the two limbs that reach farthest forward
+      let a = -9,
+        b = -9;
+      for (let j = 0; j < L; j++) {
+        const x = LA[j * 3] + 0.5 * LC[j][0] * LF[j * 9];
+        if (x > a) ((b = a), (f[1] = f[0]), (a = x), (f[0] = j));
+        else if (x > b) ((b = x), (f[1] = j));
+      }
+    }
+    stepSpider(JS, dt, t, {
+      on,
+      busy: E.since < 1.6 || E.play > 0 || E.mood === 'tired' || S.rest || MD.ph === 1 || E.rollT > 0,
+      mood: E.mood,
+      L,
+      front: f,
+      wantY: MD.gaze * gy * 0.85,
+      wantP: MD.gaze * MD.pitTo * 0.35,
+      you: MD.gaze > 0.5 && MD.gl.you,
+      greet: E.greet > 0,
+      hand,
+    });
+    E.greet = Math.max(0, (E.greet || 0) - dt);
+    MD.lift = JS.lift;
+    if (JS.hop && hand) {
+      // the pounce: a short jump at the hand
+      const l = Math.hypot(hand.wx, hand.wz) || 1;
+      E.vx += (hand.wx / l) * 1.3;
+      E.vz += (hand.wz / l) * 1.3;
+      E.vy += 0.7 + 0.5 * hand.wy;
+      E.burst += 10;
+    }
+    if (JS.back && hand) {
+      const l = Math.hypot(hand.wx, hand.wz) || 1;
+      E.vx -= (hand.wx / l) * 1.1;
+      E.vz -= (hand.wz / l) * 1.1;
+      E.vy += 0.25;
+      MD.spark = 1;
+    }
+  }
+  const smoothY = MD.gaze * gy * 0.85,
+    smoothP = MD.gaze * MD.pitTo * 0.35,
+    jerk = S.manners && E.alive && !isIncorp(E.form) && !RM;
+  E.gz = jerk ? JS.gy : (E.gz || 0) + (smoothY - (E.gz || 0)) * Math.min(1, dt * 5);
+  E.gp = jerk ? JS.gp : (E.gp || 0) + (smoothP - (E.gp || 0)) * Math.min(1, dt * 5);
+  const yawE = E.yaw + E.gz + JS.wig,
     pitE = E.pitch + E.gp,
-    ln = (MD.lean + 0.9 * MD.kick) * 0.05 * GW.scale,
-    ey = E.alive ? E.y : restY;
+    ln = (MD.lean + 0.9 * MD.kick - 0.5 * JS.crouch) * 0.05 * GW.scale,
+    ey = (E.alive ? E.y : restY) - (0.035 * JS.crouch + 0.02 * JS.bob + 0.02 * JS.squash) * GW.scale;
   buildSkeleton(SK, E.form, L, t, medC, GW, MD);
   toWorld(
     SK,
@@ -644,9 +712,9 @@ function stepEntity(dt, energy, beat, hm) {
     pitE,
     1.5 * GW.scale,
     E.inv,
-    (1 + hb + 0.12 * MD.spark) * FL.swell,
+    (1 + hb + 0.12 * MD.spark + 0.12 * JS.squash) * FL.swell,
     dt,
-    E.roll + E.bank,
+    E.roll + E.bank + JS.tilt,
   );
   // its spine: a rope drawn behind the head along the path it took. The body bends along it (a fish curves through a turn, a tail swings wide);
   // the vapour's body is the rope itself.

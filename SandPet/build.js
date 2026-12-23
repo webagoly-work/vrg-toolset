@@ -20,7 +20,7 @@ export const MODULES = [
   'grains',
   'plates', 'morph',
   'growth',
-  'mind',
+  'mind', 'spider',
   'needs',
   'life',
 ];

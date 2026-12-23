@@ -261,7 +261,9 @@ function frame(now) {
         ? 'rolling right round'
         : E.arms && AR.busy && !MD.doing && E.since >= 1.4
           ? (AR.busy > 1 ? AR.busy + ' arms' : 'one arm') + ' reaching out by ' + (AR.busy > 1 ? 'themselves' : 'itself')
-          : MD.doing && E.play <= 0 && E.since >= 1.4
+          : JS.doing && E.play <= 0 && E.since >= 1.4
+            ? JS.doing
+            : MD.doing && E.play <= 0 && E.since >= 1.4
             ? MD.doing
             : E.play > 0
               ? 'playing'
@@ -326,6 +328,8 @@ syncUI();
 window.__cube = {
       MO,
       AN,
+      JS,
+      HAND,
       // where each limb is rooted now, in the body's own units
       limbRootsNow: () => Array.from({ length: S.limbs }, (_, j) => [LA[j * 3], LA[j * 3 + 1], LA[j * 3 + 2]]),
   PL,

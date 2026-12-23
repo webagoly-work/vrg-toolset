@@ -354,6 +354,47 @@ await shot(ph, 'phone');
   );
   await g.close();
 }
+// ---- the manners of a jumping spider
+{
+  const j = await open({ width: 1100, height: 800 });
+  await j.evaluate(() => {
+    const i = document.getElementById('grow');
+    i.value = 14;
+    i.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await j.click('button[data-f=spider]');
+  await j.waitForTimeout(4000);
+  const at = () =>
+      j.evaluate(() => {
+        const r = document.querySelector('canvas').getBoundingClientRect();
+        return [r.left + __cube.EN.sx, r.top + __cube.EN.sy];
+      }),
+    said = new Set();
+  let lift = 0;
+  // a hand held still beside it
+  for (let k = 0; k < 70 && !said.has('pouncing'); k++) {
+    const e = await at();
+    await j.mouse.move(e[0] + 140 + (k < 5 ? k * 3 : 0), e[1] - 50);
+    await j.waitForTimeout(140);
+    const s = await j.evaluate(() => ({ d: __cube.JS.doing, lift: Math.max(...__cube.JS.lift) }));
+    if (s.d) said.add(s.d);
+    lift = Math.max(lift, s.lift);
+  }
+  ok(said.has('watching your hand'), 'it watches a hand that comes near');
+  ok(said.has('waving at your hand') && lift > 0.5, 'it lifts and waves its front pair at a hand that stays');
+  ok(said.has('about to pounce') && said.has('pouncing'), 'then it crouches, wiggles and pounces at it: ' + [...said].join(', '));
+  const c = await j.evaluate(() => __cube.JS.count);
+  ok(c.saccade > 5 && c.tilt > 0, 'it looks in jerks and cocks its head: ' + JSON.stringify(c));
+  await shot(j, 'spider-manners');
+  await j.click('#manners');
+  await j.waitForTimeout(800);
+  ok(await j.evaluate(() => Math.abs(__cube.JS.tilt) < 0.02 && Math.max(...__cube.JS.lift) < 0.02 && __cube.JS.ph === 0), 'and the manners can be switched off');
+  await j.click('button[data-f=amoeba]');
+  await j.click('#manners');
+  await j.waitForTimeout(2500);
+  ok(await j.evaluate(() => __cube.JS.watch === 0 && __cube.JS.count.saccade >= 0 && Math.abs(__cube.JS.gy) < 0.02), 'a blob form has none of them');
+  await j.close();
+}
 // ---- the anatomy page
 {
   const a = await open({ width: 1280, height: 800 });

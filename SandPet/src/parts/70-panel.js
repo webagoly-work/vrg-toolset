@@ -39,6 +39,7 @@ function syncUI() {
   });
   for (const b of [...$('forms').children, ...$('formsI').children]) b.disabled = GW.lv < FORM_AT[b.dataset.f];
   $('light').setAttribute('aria-pressed', !!S.light);
+  $('manners').setAttribute('aria-pressed', !!S.manners);
   $('light').disabled = GW.lv < 8;
   {
     const l = GW.lv || level(),
@@ -163,6 +164,11 @@ for (const f of FORMS) {
   };
   $(isIncorp(f) ? 'formsI' : 'forms').append(b);
 }
+$('manners').onclick = () => {
+  S.manners = !S.manners;
+  save();
+  syncUI();
+};
 $('light').onclick = () => {
   S.light = !S.light;
   syncUI();

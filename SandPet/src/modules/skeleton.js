@@ -255,13 +255,15 @@ export function buildSkeleton(K, f, L, t, medC, W, G) {
       blade = p[12] > 0.03,
       rad = (s) => Math.max(0.007, (p[1] * (1 - p[2] * s) + p[11] * sm(0.82, 0.95, s) + p[15] * s) * 1.5),
       q = G ? 1 - 0.38 * Math.min(1, G.draw + Math.sin(3.14159 * G.tw[j])) : 1,
-      rib = Math.max(0.009, ((p[0] * q) / SEG) * 0.95);
+      rib = Math.max(0.009, ((p[0] * q) / SEG) * 0.95),
+      up = G && G.lift ? G.lift[j] * p[0] * 0.9 : 0;
     limbPt(j, 0, 0, 0, 0, 0.5, t, R0);
     const pt = (s, sd, o) => {
       limbPt(j, s, 0, 0, 0, sd, t, o);
       o[0] = R0[0] + (o[0] - R0[0]) * q;
       o[1] = R0[1] + (o[1] - R0[1]) * q;
       o[2] = R0[2] + (o[2] - R0[2]) * q;
+      if (up) o[1] += up * s * (0.4 + 0.6 * s); // raised (spider.js): the tip most
     };
     P[0] = R0[0];
     P[1] = R0[1];

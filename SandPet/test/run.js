@@ -24,6 +24,7 @@ import {
   packAnatomy,
   readAnatomy,
 } from '../src/modules/anatomy.js';
+import { newSpider, stepSpider } from '../src/modules/spider.js';
 import { BEATS, HEART, newMorph, startMorph, stepMorph } from '../src/modules/morph.js';
 import { SHELL_AT, shellOf, plateWant, newPlates, stepPlates } from '../src/modules/plates.js';
 import { PHI, newGrains, fillGrains, stepGrains, kickGrains, toHeight, overlap } from '../src/modules/grains.js';
@@ -490,6 +491,90 @@ test('grains: as a true fluid they level, come to rest, keep their room, and sta
   let far = 0;
   for (let i = 0; i < G.n; i++) far = Math.max(far, Math.abs(G.p[i * 3]), Math.abs(G.p[i * 3 + 1]) * 3);
   assert.ok(far < 0.7, 'a drop does not fly apart: ' + far.toFixed(2));
+});
+
+// ---- the manners of a jumping spider
+test('spider: it looks in jerks: it holds, snaps part of the way, and holds again', () => {
+  const J = newSpider();
+  let sd = 5;
+  const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647,
+    seen = [0];
+  for (let i = 0; i < 90; i++) {
+    stepSpider(J, 1 / 60, i / 60, { on: true, busy: true, mood: 'content', L: 4, wantY: 1, wantP: 0, rnd });
+    seen.push(J.gy);
+  }
+  assert.ok(Math.abs(J.gy - 1) < 0.08, 'it gets there: ' + J.gy.toFixed(2));
+  assert.ok(J.count.saccade >= 2 && J.count.saccade <= 4, 'in two or three steps: ' + J.count.saccade);
+  let stillFrames = 0,
+    fast = 0;
+  for (let i = 1; i < seen.length; i++) {
+    const d = Math.abs(seen[i] - seen[i - 1]);
+    if (d < 0.002) stillFrames++;
+    if (d > 0.1) fast++;
+  }
+  assert.ok(stillFrames > 50 && fast >= 2, 'mostly still, with a few quick snaps: ' + stillFrames + ' still, ' + fast + ' fast');
+});
+test('spider: a hand that moves near it is watched; one that stays is waved at, then pounced on; one that rushes in makes it start back', () => {
+  let sd = 9;
+  const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647,
+    J = newSpider(),
+    said = new Set();
+  let hops = 0,
+    lifted = 0,
+    froze = 0,
+    tilted = 0;
+  for (let i = 0; i < 60 * 9; i++) {
+    stepSpider(J, 1 / 60, i / 60, { on: true, busy: false, mood: 'content', L: 6, front: [2, 3], hand: { y: 0.6, p: 0.1, d: 0.5, v: 0 }, rnd });
+    if (J.doing) said.add(J.doing);
+    if (J.hop) hops++;
+    lifted = Math.max(lifted, J.lift[2], J.lift[3]);
+    if (J.freeze) froze++;
+    tilted = Math.max(tilted, Math.abs(J.tilt));
+    assert.equal(J.lift[0], 0, 'only its front pair is raised');
+  }
+  assert.ok(Math.abs(J.gy - 0.6) < 0.1, 'its gaze is on the hand');
+  assert.ok(said.has('watching your hand') && said.has('waving at your hand') && said.has('crouching') && said.has('about to pounce') && said.has('pouncing'), [...said].join(', '));
+  assert.ok(hops >= 1 && hops <= 3, 'it pounces, and not over and over: ' + hops);
+  assert.ok(lifted > 0.6 && froze > 30 && tilted > 0.3, 'front pair up, a stand-still before the jump, a cocked head');
+  const K = newSpider();
+  let back = 0;
+  for (let i = 0; i < 60; i++) {
+    const d = Math.max(0.1, 1 - i * 0.04);
+    stepSpider(K, 1 / 60, i / 60, { on: true, busy: false, mood: 'content', L: 6, hand: { y: 0, p: 0, d, v: i < 23 ? 2.4 : 0 }, rnd });
+    if (K.back) back++;
+  }
+  assert.equal(back, 1, 'it starts back once');
+  // tired, it does not pounce; switched off, everything eases away
+  const T = newSpider();
+  for (let i = 0; i < 60 * 9; i++) stepSpider(T, 1 / 60, i / 60, { on: true, busy: false, mood: 'tired', L: 6, hand: { y: 0.6, p: 0, d: 0.5, v: 0 }, rnd });
+  assert.equal(T.count.pounce, 0);
+  for (let i = 0; i < 60; i++) stepSpider(J, 1 / 60, i / 60, { on: false });
+  assert.ok(Math.abs(J.gy) < 0.01 && Math.abs(J.tilt) < 0.01 && J.lift.every((v) => v === 0) && J.ph === 0);
+});
+test('spider: unasked, it cocks its head and bobs now and then, and waves when greeted; a raised limb is lifted in the skeleton', () => {
+  let sd = 3;
+  const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647,
+    J = newSpider();
+  for (let i = 0; i < 60 * 60; i++) stepSpider(J, 1 / 60, i / 60, { on: true, busy: false, mood: 'content', L: 4, you: i % 600 < 120, greet: i === 1800, rnd });
+  assert.ok(J.count.tilt >= 3 && J.count.bob >= 3 && J.count.wave === 1 && J.count.pounce === 0, JSON.stringify(J.count));
+  const busy = newSpider();
+  for (let i = 0; i < 60 * 30; i++) stepSpider(busy, 1 / 60, i / 60, { on: true, busy: true, mood: 'content', L: 4, rnd });
+  assert.deepEqual([busy.count.tilt, busy.count.bob, busy.count.wave], [0, 0, 0], 'none of it while it is busy');
+  const K0 = newSkeleton(),
+    K1 = newSkeleton(),
+    lift = new Float32Array(9);
+  for (let j = 0; j < 4; j++) stepLimbs(1, 4, 'ideoform', { limbMode: 3 }, 99);
+  buildSkeleton(K0, 'ideoform', 4, 0, 0, null, { draw: 0, tw: new Float32Array(9), lift });
+  lift[1] = 1;
+  buildSkeleton(K1, 'ideoform', 4, 0, 0, null, { draw: 0, tw: new Float32Array(9), lift });
+  let up = 0,
+    other = 0;
+  for (let b = 0; b < K0.n; b++) {
+    const d = K1.b[b * 3 + 1] - K0.b[b * 3 + 1];
+    if (K0.kind[b] === 1 && K0.lj[b] === 1) up = Math.max(up, d);
+    else other = Math.max(other, Math.abs(d));
+  }
+  assert.ok(up > 0.1 && other < 1e-9, 'that limb rises, the rest stay: ' + up.toFixed(3));
 });
 
 // ---- anatomy: a body the user makes

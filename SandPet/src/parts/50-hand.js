@@ -60,6 +60,16 @@ function stirAt(ev) {
     }
   }
 }
+// where the hand is over the glass (a mouse that hovers, a finger that drags): the creature watches it (spider.js)
+const HAND = { x: 0, y: 0, t: -9, on: false };
+cv.addEventListener('pointermove', (e) => {
+  const b = cv.getBoundingClientRect();
+  HAND.x = e.clientX - b.left;
+  HAND.y = e.clientY - b.top;
+  HAND.t = performance.now() / 1000;
+  HAND.on = true;
+});
+cv.addEventListener('pointerleave', () => (HAND.on = false));
 let tap = null;
 cv.addEventListener('pointerdown', (e) => {
   tap = [e.clientX, e.clientY, performance.now()];
