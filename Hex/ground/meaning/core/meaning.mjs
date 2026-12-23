@@ -223,3 +223,59 @@ export function itemOutline(item) {
   return { id: item.id.text, type: item.type ? item.type.text : null, fields: item.fields, text: texts.join('\n'),
     links: itemLinks(item).filter(l => l.path[0] === 'fields').map(l => ({ kind: l.kind, to: l.to, by: l.by })), tags: (item.tags || []).map(idText) };
 }
+
+// ---------- the legend: remembered titles of the things an item links to ----------
+export function itemLegend(item, lookup) {
+  const legend = {};
+  for (const l of itemLinks(item)) {
+    if (l.by !== 'id') continue;
+    const t = target(l.to, lookup), fresh = t.item ? itemTitle(t.item, lookup) : null;
+    const name = fresh !== null ? fresh : (item.legend || {})[l.to];              // an old entry stays whenever no fresh title can be worked out
+    if (typeof name === 'string') legend[l.to] = name;
+  }
+  return legend;
+}
+export function itemNeeds(item) {                                                  // the IDs to send along with a lone item, the type first
+  const type = item.type ? item.type.text : null;
+  const rest = [...new Set(itemLinks(item).filter(l => l.by === 'id').map(l => l.to))].filter(x => x !== type).sort();
+  return type ? [type, ...rest] : rest;
+}
+export function editFields(item, fields) {                                         // an ordinary edit: the content is no longer what a conversion gave
+  const out = { ...item, fields };
+  if (out.origin) { const o = { ...out.origin }; for (const k of ['from', 'by', 'by-print']) delete o[k]; if (Object.keys(o).length) out.origin = o; else delete out.origin; }
+  return itemRead(out);
+}
+
+// ---------- a type may only grow ----------
+const opt = v => (v === undefined ? null : v);
+export function typeGrows(o, n) {                                                  // two type descriptions: the `fields` maps of two versions of a type item
+  const why = [];
+  if (!same(o.name, n.name)) why.push('the name changed');
+  if (!same(opt(o.after), opt(n.after))) why.push('"after" changed');
+  if ('title' in o && !same(o.title, opt(n.title))) why.push('the title changed');
+  const nd = new Map(n.fields.map(d => [d.key, d]));
+  for (const d of o.fields) {
+    const e = nd.get(d.key); if (!e) { why.push(`the field "${d.key}" was removed`); continue; }
+    if (e.kind !== d.kind) why.push(`"${d.key}" changed its kind from ${d.kind} to ${e.kind}`);
+    if (e.need === true && d.need !== true) why.push(`"${d.key}" became needed`);
+    for (const c of ['of', 'unit-kind']) if (!same(opt(d[c]), opt(e[c]))) why.push(`"${c}" of "${d.key}" changed`);
+    for (const c of ['choices', 'to']) {
+      if ((c in d) !== (c in e)) why.push(`"${c}" of "${d.key}" was added or taken away`);
+      else if (c in d && !d[c].every(x => e[c].some(y => same(x, y)))) why.push(`"${c}" of "${d.key}" lost entries`);
+    }
+  }
+  const od = new Set(o.fields.map(d => d.key));
+  for (const e of n.fields) if (!od.has(e.key) && e.need === true) why.push(`the new field "${e.key}" is needed`);
+  return why.length ? { grows: false, why } : { grows: true, why: [] };
+}
+
+// ---------- tags: wider tags ----------
+export function tagWider(tag, lookup) {
+  const start = target(tag.id, lookup).end, seen = new Set(); let loop = false; const todo = [tag];
+  while (todo.length) for (const w of todo.pop().fields.wider || []) {
+    const t = target(w, lookup); if (t.end === start) loop = true;
+    if (seen.has(t.end)) continue; seen.add(t.end); if (t.item) todo.push(t.item);
+  }
+  seen.delete(start);
+  return { wider: [...seen].sort(), loop };
+}

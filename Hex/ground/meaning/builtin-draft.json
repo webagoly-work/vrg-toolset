@@ -1,0 +1,483 @@
+{
+ "note": "The nine built-in items of layer 4 (L4.md, Part A, section 11), in the text form of layer 1. The IDs follow a prototype reading of SPEC section 9, id.derive(\"hex/meaning\", name), and must be recomputed with the real id.derive of layer 1. Each spec entry gets a \"copy\" (the fingerprint of the kept text) when a store is made.",
+ "items": [
+  {
+   "form": "hex/item-1",
+   "id": {
+    "$id": "4CNP-XD6P-FDBH-Y4N4-AEPQ"
+   },
+   "type": {
+    "$id": "4CNP-XD6P-FDBH-Y4N4-AEPQ"
+   },
+   "fields": {
+    "name": "type-1",
+    "title": "name",
+    "meaning": {
+     "en": "A description of one sort of item: which fields it has and what each means."
+    },
+    "fields": [
+     {
+      "key": "name",
+      "kind": "text",
+      "need": true
+     },
+     {
+      "key": "label",
+      "kind": "map"
+     },
+     {
+      "key": "meaning",
+      "kind": "map"
+     },
+     {
+      "key": "title",
+      "kind": "text"
+     },
+     {
+      "key": "fields",
+      "kind": "list",
+      "need": true,
+      "of": "map"
+     },
+     {
+      "key": "after",
+      "kind": "id",
+      "to": [
+       {
+        "$id": "4CNP-XD6P-FDBH-Y4N4-AEPQ"
+       }
+      ]
+     }
+    ]
+   },
+   "legend": {
+    "4CNP-XD6P-FDBH-Y4N4-AEPQ": "type-1"
+   }
+  },
+  {
+   "form": "hex/item-1",
+   "id": {
+    "$id": "QB0W-9CZX-YAAW-6WX6-HESY"
+   },
+   "type": {
+    "$id": "4CNP-XD6P-FDBH-Y4N4-AEPQ"
+   },
+   "fields": {
+    "name": "tag-1",
+    "title": "name",
+    "meaning": {
+     "en": "A label that can be put on any item. It has a main name, other names and wider tags."
+    },
+    "fields": [
+     {
+      "key": "name",
+      "kind": "text",
+      "need": true
+     },
+     {
+      "key": "label",
+      "kind": "map"
+     },
+     {
+      "key": "also",
+      "kind": "list",
+      "of": "text"
+     },
+     {
+      "key": "meaning",
+      "kind": "map"
+     },
+     {
+      "key": "wider",
+      "kind": "list",
+      "of": "id",
+      "to": [
+       {
+        "$id": "QB0W-9CZX-YAAW-6WX6-HESY"
+       }
+      ]
+     }
+    ]
+   },
+   "legend": {
+    "4CNP-XD6P-FDBH-Y4N4-AEPQ": "type-1"
+   }
+  },
+  {
+   "form": "hex/item-1",
+   "id": {
+    "$id": "JTS3-B41G-6MWD-K7PZ-X1TT"
+   },
+   "type": {
+    "$id": "4CNP-XD6P-FDBH-Y4N4-AEPQ"
+   },
+   "fields": {
+    "name": "file-1",
+    "title": "names",
+    "meaning": {
+     "en": "What is known about one file: its fingerprint, size, the names it was seen under, its format and how the format is known."
+    },
+    "fields": [
+     {
+      "key": "content",
+      "kind": "fingerprint",
+      "need": true
+     },
+     {
+      "key": "size",
+      "kind": "number",
+      "need": true
+     },
+     {
+      "key": "names",
+      "kind": "list",
+      "of": "text"
+     },
+     {
+      "key": "format",
+      "kind": "id",
+      "to": [
+       {
+        "$id": "66SV-KNK9-VQ9A-NWPV-41PQ"
+       }
+      ]
+     },
+     {
+      "key": "format-by",
+      "kind": "text",
+      "choices": [
+       "checked",
+       "name",
+       "said",
+       "signature"
+      ]
+     }
+    ]
+   },
+   "legend": {
+    "4CNP-XD6P-FDBH-Y4N4-AEPQ": "type-1"
+   }
+  },
+  {
+   "form": "hex/item-1",
+   "id": {
+    "$id": "66SV-KNK9-VQ9A-NWPV-41PQ"
+   },
+   "type": {
+    "$id": "4CNP-XD6P-FDBH-Y4N4-AEPQ"
+   },
+   "fields": {
+    "name": "format-1",
+    "title": "name",
+    "meaning": {
+     "en": "A description of a file format: how to recognise it, where it is written down, and what a reader needs."
+    },
+    "fields": [
+     {
+      "key": "name",
+      "kind": "text",
+      "need": true
+     },
+     {
+      "key": "label",
+      "kind": "map"
+     },
+     {
+      "key": "meaning",
+      "kind": "map"
+     },
+     {
+      "key": "endings",
+      "kind": "list",
+      "of": "text"
+     },
+     {
+      "key": "media",
+      "kind": "list",
+      "of": "text"
+     },
+     {
+      "key": "signs",
+      "kind": "list",
+      "of": "list"
+     },
+     {
+      "key": "kind-of",
+      "kind": "id",
+      "to": [
+       {
+        "$id": "66SV-KNK9-VQ9A-NWPV-41PQ"
+       }
+      ]
+     },
+     {
+      "key": "known-as",
+      "kind": "map"
+     },
+     {
+      "key": "spec",
+      "kind": "list",
+      "of": "map"
+     },
+     {
+      "key": "open",
+      "kind": "yes-no"
+     },
+     {
+      "key": "plain",
+      "kind": "yes-no"
+     },
+     {
+      "key": "protected",
+      "kind": "yes-no"
+     },
+     {
+      "key": "needs",
+      "kind": "list",
+      "of": "text"
+     },
+     {
+      "key": "patents",
+      "kind": "text"
+     },
+     {
+      "key": "opens-with",
+      "kind": "list",
+      "of": "map"
+     }
+    ]
+   },
+   "legend": {
+    "4CNP-XD6P-FDBH-Y4N4-AEPQ": "type-1"
+   }
+  },
+  {
+   "form": "hex/item-1",
+   "id": {
+    "$id": "ESGV-K0P3-12DM-0CDH-R8NT"
+   },
+   "type": {
+    "$id": "4CNP-XD6P-FDBH-Y4N4-AEPQ"
+   },
+   "fields": {
+    "name": "conversion-1",
+    "title": "name",
+    "meaning": {
+     "en": "A recipe of simple steps that turns an item of one type into an item of another type."
+    },
+    "fields": [
+     {
+      "key": "from",
+      "kind": "id",
+      "need": true,
+      "to": [
+       {
+        "$id": "4CNP-XD6P-FDBH-Y4N4-AEPQ"
+       }
+      ]
+     },
+     {
+      "key": "to",
+      "kind": "id",
+      "need": true,
+      "to": [
+       {
+        "$id": "4CNP-XD6P-FDBH-Y4N4-AEPQ"
+       }
+      ]
+     },
+     {
+      "key": "steps",
+      "kind": "list",
+      "need": true,
+      "of": "map"
+     },
+     {
+      "key": "name",
+      "kind": "text"
+     },
+     {
+      "key": "meaning",
+      "kind": "map"
+     },
+     {
+      "key": "back",
+      "kind": "id",
+      "to": [
+       {
+        "$id": "ESGV-K0P3-12DM-0CDH-R8NT"
+       }
+      ]
+     }
+    ]
+   },
+   "legend": {
+    "4CNP-XD6P-FDBH-Y4N4-AEPQ": "type-1"
+   }
+  },
+  {
+   "form": "hex/item-1",
+   "id": {
+    "$id": "HD83-1S77-KSE4-Y2G2-36D6"
+   },
+   "type": {
+    "$id": "4CNP-XD6P-FDBH-Y4N4-AEPQ"
+   },
+   "fields": {
+    "name": "change-1",
+    "title": "tool",
+    "meaning": {
+     "en": "A record that files were made from other files by a program outside this store."
+    },
+    "fields": [
+     {
+      "key": "from",
+      "kind": "list",
+      "need": true,
+      "of": "fingerprint"
+     },
+     {
+      "key": "to",
+      "kind": "list",
+      "need": true,
+      "of": "fingerprint"
+     },
+     {
+      "key": "tool",
+      "kind": "text"
+     },
+     {
+      "key": "tool-version",
+      "kind": "text"
+     },
+     {
+      "key": "settings",
+      "kind": "text"
+     },
+     {
+      "key": "tool-copy",
+      "kind": "fingerprint"
+     },
+     {
+      "key": "when",
+      "kind": "when"
+     },
+     {
+      "key": "checked",
+      "kind": "list",
+      "of": "text"
+     },
+     {
+      "key": "losses",
+      "kind": "map"
+     }
+    ]
+   },
+   "legend": {
+    "4CNP-XD6P-FDBH-Y4N4-AEPQ": "type-1"
+   }
+  },
+  {
+   "form": "hex/item-1",
+   "id": {
+    "$id": "Q345-433D-SNHG-JVM9-S5DR"
+   },
+   "type": {
+    "$id": "4CNP-XD6P-FDBH-Y4N4-AEPQ"
+   },
+   "fields": {
+    "name": "outside-1",
+    "title": "title",
+    "meaning": {
+     "en": "Something outside the store, such as a web page: its address, title, when it was seen, and a saved copy."
+    },
+    "fields": [
+     {
+      "key": "address",
+      "kind": "text",
+      "need": true
+     },
+     {
+      "key": "title",
+      "kind": "text"
+     },
+     {
+      "key": "seen",
+      "kind": "when"
+     },
+     {
+      "key": "copy",
+      "kind": "fingerprint"
+     }
+    ]
+   },
+   "legend": {
+    "4CNP-XD6P-FDBH-Y4N4-AEPQ": "type-1"
+   }
+  },
+  {
+   "form": "hex/item-1",
+   "id": {
+    "$id": "WMWK-47DR-89EB-SCVH-GAXN"
+   },
+   "type": {
+    "$id": "66SV-KNK9-VQ9A-NWPV-41PQ"
+   },
+   "fields": {
+    "name": "hex-item-text-1",
+    "meaning": {
+     "en": "An item of this store written as text (JSON), as layer 1 defines the text form."
+    },
+    "open": true,
+    "plain": true,
+    "spec": [
+     {
+      "title": "Matter: layer 1 of the HEX foundation",
+      "by": "HEX",
+      "date": "2026-12-22"
+     },
+     {
+      "title": "Meaning: layer 4 of the HEX foundation",
+      "by": "HEX",
+      "date": "2026-12-22"
+     }
+    ]
+   },
+   "legend": {
+    "66SV-KNK9-VQ9A-NWPV-41PQ": "format-1"
+   }
+  },
+  {
+   "form": "hex/item-1",
+   "id": {
+    "$id": "0PTF-YR70-BNYR-H2EG-GT6V"
+   },
+   "type": {
+    "$id": "66SV-KNK9-VQ9A-NWPV-41PQ"
+   },
+   "fields": {
+    "name": "hex-item-bytes-1",
+    "meaning": {
+     "en": "An item of this store in the byte form of layer 1."
+    },
+    "open": true,
+    "plain": false,
+    "spec": [
+     {
+      "title": "Matter: layer 1 of the HEX foundation",
+      "by": "HEX",
+      "date": "2026-12-22"
+     },
+     {
+      "title": "Meaning: layer 4 of the HEX foundation",
+      "by": "HEX",
+      "date": "2026-12-22"
+     }
+    ]
+   },
+   "legend": {
+    "66SV-KNK9-VQ9A-NWPV-41PQ": "format-1"
+   }
+  }
+ ]
+}
