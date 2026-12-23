@@ -52,6 +52,13 @@ moving are free has no reason for one body to do better than another. That match
 - The third reading of the idea, a real breaking of the world's laws, is not in this instrument. That belongs in a
   ledger of invariants used as an alarm.
 
+## Added after the cost run (2026-12-23)
+
+Two faults showed when the instrument met particles: it needs a rest state of its own for them (now a parameter,
+`restOf`), and whole-picture order misses bodies that cover little of the world. Both are described in
+`../x3-cost/RESULTS.md`. The measured claim about X2 above remains by construction; the untaxed turning-law world was
+measured and does read free.
+
 ## Run it
 
 ```bash
