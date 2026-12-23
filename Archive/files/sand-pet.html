@@ -50,6 +50,8 @@ small{color:var(--dim);font-size:13px}
   <div class="row"><button type="button" id="life" aria-pressed="true">Lives by itself</button><button type="button" id="attend">Stroke it</button><button type="button" id="reseed">Back to a seed</button></div>
   <div class="row" id="forms" role="group" aria-label="Form"></div>
   <label class="s">Limbs<input type="range" id="limbs" min="3" max="9" value="5"><output id="oLimbs">5</output></label>
+  <div class="row" id="lmodes" role="group" aria-label="What the limbs are used as"></div>
+  <div class="row"><button type="button" id="lauto" aria-pressed="true">Limbs choose by themselves</button></div>
   <label class="s">Days unattended<input type="range" id="skip" min="0" max="14" step="0.5" value="0"><output id="oSkip">0</output></label>
   <div class="row"><select id="body" aria-label="Grains in its body"><option value="4096">4 096 in its body</option><option value="8192" selected>8 192 in its body</option><option value="16384">16 384 in its body</option></select></div>
  </fieldset>
@@ -87,7 +89,7 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const G=48,NC=G*G,DX=2/(G-1),HMAX=2,GR=4,MU=0.6,SUB=3,DT=1/180;
 const h=new Float32Array(NC),act=new Float32Array(NC),lq=new Float32Array(NC),agit=new Float32Array(NC),dh=new Float32Array(NC);
 const vx=new Float32Array((G-1)*G),vz=new Float32Array(G*(G-1)),tex=new Float32Array(NC*4);
-const S={L:1,vs:.25,ratio:2.8,mode:'look',auto:false,life:true,cube:true,limbs:5,body:8192,grains:RM?16384:32768};
+const S={L:1,vs:.25,ratio:2.8,mode:'look',auto:false,life:true,cube:true,limbs:5,limbMode:0,limbAuto:true,body:8192,grains:RM?16384:32768};
 try{const o=JSON.parse(localStorage.getItem('sandpet.env.v1')||'null');if(o)for(const k of['vs','ratio','mode','grains','cube','limbs','body'])if(k in o)S[k]=o[k];}catch(e){}
 const save=()=>{try{localStorage.setItem('sandpet.env.v1',JSON.stringify({vs:S.vs,ratio:S.ratio,mode:S.mode,grains:S.grains,cube:S.cube,limbs:S.limbs,body:S.body}))}catch(e){}};
 let tiltA=0,tiltB=0,ovA=0,ovB=0,yaw=.62,pitch=.36,dist=8.2,T=0,swirlW=0,swAcc=0,drift=0,pres=0,shakeE=0,shakeT=9,swirlT=9,lqMean=0;
@@ -253,8 +255,24 @@ function shape(f,i,t,L){const k=i*4,limb=eR[k],s=eR[k+1],sd=eR[k+2],j=eR[k+3]%L,
  case'aurora':{if(!limb){qx=.06-Math.pow(r,1.5)*.4*(.5+sd);const ra=.07*(1-.6*r),an=t*3+r*6+sd*6.283;qy=Math.cos(an)*ra*(.3+Math.abs(uy));qz=Math.sin(an)*ra*(.3+Math.abs(uz))}
   else{qx=-.04-s*.6;const ra=.07+.06*s,an=j/L*6.283+t*1.5+s*5;qy=Math.cos(an)*ra+uy*.02;qz=Math.sin(an)*ra+uz*.02}break}
  default:{if(!limb){const b=Math.floor(sd*4),a=b*2.4+t*.5;qx=Math.cos(a)*.075+ux*r*.07;qy=(b/3-.5)*.14+uy*r*.07;qz=Math.sin(a)*.075+uz*r*.07}
-  else{const yy=1-2*(j+.5)/L,rr=Math.sqrt(1-yy*yy),a=j*2.39996,dx=rr*Math.cos(a),dz=rr*Math.sin(a),len=.1+s*.3,w=Math.sin(t*1.3-s*4+j)*s*.07;
-   qx=dx*len+dz*w+ux*.012;qy=yy*len+Math.cos(t*1.1-s*3+j)*s*.05+uy*.012;qz=dz*len-dx*w+uz*.012}}}}
+  else limbPt(j,s,ux,uy,uz,sd,t)}}}
+// the ten limb uses. One chain per limb; a use is only a set of numbers, so a limb slides from one to the next.
+// len, thickness, taper, wave size, wave count, wave speed, second-axis wave, curl, droop, length pulse, pulse speed, tip bulb, blade width, stride, knee, diffusion
+const LIMB=[['Hair','fine floating hair',[.42,.005,.5,.09,5,1.2,1,0,-.06,0,0,0,0,0,0,0]],['Feeler','quick little feelers',[.2,.008,.2,.05,3,5,1,0,0,.15,6,.014,0,0,0,0]],
+ ['Stalk','sensing stalks',[.26,.011,.1,.015,2,1,1,0,-.1,.45,.9,.03,0,0,0,0]],['Arm','soft octopus arms',[.42,.024,.78,.12,6,1.6,.7,.3,.05,0,0,0,0,0,0,0]],
+ ['Walker','thick walking limbs',[.3,.02,.3,0,0,0,0,0,1.15,0,0,.006,0,.07,.42,0]],['Flapper','flappers',[.26,.007,0,.12,2.5,6,0,0,0,0,0,0,.13,0,0,0]],
+ ['Silk','web strands',[.62,.003,0,.01,2,.7,1,0,0,0,0,0,0,0,0,0]],['Aerial','light wings',[.36,.005,0,.09,1.5,3.2,0,0,-.3,0,0,0,.2,0,0,0]],
+ ['Drift','drifting floats',[.34,.012,.3,.05,2,.5,1,.1,-.2,0,0,0,0,0,0,.02]],['Ghost','weightless trails',[.52,.008,0,.1,3,.6,1,0,-.35,0,0,0,0,0,0,.075]]];
+const LC=Array.from({length:9},()=>LIMB[0][2].slice()),LF=new Float32Array(81);let limbT=9,limbAutoT=0;
+function stepLimbs(dt,L){limbT+=dt;if(S.limbAuto&&E.form==='ideoform'&&E.alive){limbAutoT+=dt;if(limbAutoT>4.5){limbAutoT=0;S.limbMode=(S.limbMode+1)%LIMB.length;limbT=0;syncUI()}}
+ const tg=LIMB[S.limbMode][2],a=Math.min(1,dt*2.4);
+ for(let j=0;j<L;j++){if(limbT>j*.22){const c=LC[j];for(let k=0;k<16;k++)c[k]+=(tg[k]-c[k])*a}
+  const yy=1-2*(j+.5)/L,r=Math.sqrt(1-yy*yy),an=j*2.39996,dx=r*Math.cos(an),dz=r*Math.sin(an);let ux=-dz,uz=dx;const ul=Math.hypot(ux,uz)||1;ux/=ul;uz/=ul;
+  const o=j*9;LF[o]=dx;LF[o+1]=yy;LF[o+2]=dz;LF[o+3]=ux;LF[o+4]=0;LF[o+5]=uz;LF[o+6]=-yy*uz;LF[o+7]=dx*uz-dz*ux;LF[o+8]=yy*ux;}}
+function limbPt(j,s,ux,uy,uz,sd,t){const p=LC[j],o=j*9,len=p[0]*(1+p[9]*Math.sin(t*p[10]+j*1.7)),a=.06+s*len,
+ lat=p[3]*Math.sin(t*p[5]-s*p[4]+j*2.1)*s+p[13]*Math.sin(t*5+j*3.14159)*s+(sd-.5)*p[12]*Math.sin(3.14159*Math.min(1,s*1.05)),
+ lat2=p[6]*p[3]*.6*Math.cos(t*p[5]*.8-s*p[4]*.9+j)*s+p[7]*len*s*s+p[14]*len*(1-Math.abs(2*s-1)),th=p[1]*(1-p[2]*s)+p[11]*sm(.82,.95,s)+p[15]*s;
+ qx=LF[o]*a+LF[o+3]*lat+LF[o+6]*lat2+ux*th;qy=LF[o+1]*a+LF[o+4]*lat+LF[o+7]*lat2+uy*th-p[8]*len*s*s;qz=LF[o+2]*a+LF[o+5]*lat+LF[o+8]*lat2+uz*th;}
 const rr2=(a,b)=>a+Math.random()*(b-a);
 const floorY=(x,z)=>-1+(bedY(x,z)+1)*(1-lqMean);
 const bedY=(x,z)=>{const i=Math.round((Math.max(-1,Math.min(1,x))+1)/2*(G-1)),j=Math.round((Math.max(-1,Math.min(1,z))+1)/2*(G-1));return -1+h[i+j*G]};
@@ -271,7 +289,7 @@ function makePlan(kind){const P=(f,g,sp,dw,o)=>Object.assign({f,g,sp,dw:dw||0},o
 function nextStep(){E.step=(E.step+1)%E.plan.length;const s=E.plan[E.step];E.st=s;E.goal=s.g();E.dwell=s.dw;E.age=0;setForm(s.f)}
 function attend(){life.attended=Date.now();life.skip=0;$('skip').value=0;E.joy=1;saveLife()}
 function stepEntity(dt,energy,beat,hm){const t=T,L=S.limbs;E.surf=-1+hm;E.since+=dt;E.age+=dt;E.joy=Math.max(0,E.joy-dt*.5);
- const ph=(t*.9)%1;medC=sm(0,.15,ph)*(1-sm(.15,.65,ph));batF=Math.sin(t*11);
+ stepLimbs(dt,L);const ph=(t*.9)%1;medC=sm(0,.15,ph)*(1-sm(.15,.65,ph));batF=Math.sin(t*11);
  const ft=Math.min(1,((Date.now()-life.attended)/864e5+life.skip)/14);E.fade+=Math.max(-dt*.6,Math.min(dt*.35,ft-E.fade));const f=E.fade;
  const restY=S.cube?floorY(0,0)+.05:-1.56;
  if(!E.alive){E.pres=Math.max(0,Math.min(1,E.pres+dt*(energy*.3-.02)));E.x=0;E.y=restY;E.z=0;
@@ -308,7 +326,7 @@ function stepEntity(dt,energy,beat,hm){const t=T,L=S.limbs;E.surf=-1+hm;E.since+
   eV[k]+=axx*dt;eV[k+1]+=ayy*dt;eV[k+2]+=azz*dt;let x=px+eV[k]*dt,y=py+eV[k+1]*dt,z=pz+eV[k+2]*dt;
   if(x>lim)x=lim;else if(x<-lim)x=-lim;if(z>lim)z=lim;else if(z<-lim)z=-lim;if(S.cube){if(y>.975)y=.975;else if(y<-.99)y=-.99}
   eP[k]=x;eP[k+1]=y;eP[k+2]=z;eD[k4]=x;eD[k4+1]=y;eD[k4+2]=z;eD[k4+3]+=((shed?1:0)-eD[k4+3])*Math.min(1,dt*2.5);}
- EN.push=S.cube&&E.alive?.2*(1-E.fall):0;EN.glow=E.alive?(.22+.2*beat+.5*E.joy)*(1-.7*E.fall):.3+.7*E.pres;EN.white=sm(.36,.5,f);
+ EN.push=S.cube&&E.alive?.2*(1-E.fall):0;EN.glow=E.alive?(.22+.2*beat+.5*E.joy)*(1-.7*E.fall):.3+.7*E.pres;EN.white=Math.max(sm(.36,.5,f),E.form==='ideoform'?Math.min(.7,LC[0][15]*9):0);
  return[E.x,E.alive?E.y:restY,E.z];}
 // ---------------------------------------------------------------- the panel
 const ratioText=r=>{const f=x=>(Math.round(x*10)/10).toString();return r>=1?'1 : '+f(r):f(1/r)+' : 1'};
@@ -316,6 +334,7 @@ function syncUI(){$('vs').value=Math.round(S.vs*100);$('oVs').textContent=Math.r
  $('volNote').textContent='As fluid it takes '+Math.round(vf()*100)+'% of the cube'+(S.vs*S.ratio>1.001?', because the cube is then full.':'.');
  $('grains').value=S.grains;for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===S.mode);
  $('auto').setAttribute('aria-pressed',S.auto);$('life').setAttribute('aria-pressed',S.life);$('cubeT').setAttribute('aria-pressed',S.cube);$('limbs').value=S.limbs;$('oLimbs').textContent=S.limbs;$('body').value=S.body;
+ [...$('lmodes').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===S.limbMode));$('lauto').setAttribute('aria-pressed',S.limbAuto);
  for(const b of $('forms').children)b.setAttribute('aria-pressed',!S.life&&b.dataset.f===E.form);}
 const go=(to,sec)=>{anim={from:S.L,to,t:0,d:RM?sec*1.6:sec}};
 $('level').addEventListener('input',e=>{anim=null;S.auto=false;S.L=e.target.value/100;syncUI()});
@@ -328,6 +347,8 @@ $('pAqua').onclick=()=>{S.vs=1/3;S.ratio=3;S.L=1;anim=null;S.auto=false;tiltA=ti
 $('fresh').onclick=()=>freshBed();
 for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{S.mode=b.dataset.mode;syncUI();save()};
 $('swirl').onclick=()=>{swirlT=0};$('shake').onclick=()=>{shakeT=0};$('upright').onclick=()=>{tiltA=tiltB=0};
+LIMB.forEach((m,i)=>{const b=document.createElement('button');b.type='button';b.textContent=m[0];b.onclick=()=>{S.limbMode=i;S.limbAuto=false;limbT=0;S.life=false;E.age=99;setForm('ideoform');syncUI()};$('lmodes').append(b)});
+$('lauto').onclick=()=>{S.limbAuto=!S.limbAuto;limbAutoT=0;syncUI()};
 for(const f of FORMS){const b=document.createElement('button');b.type='button';b.dataset.f=f;b.textContent=NAMES[f];b.onclick=()=>{S.life=false;E.age=99;setForm(f);syncUI()};$('forms').append(b)}
 $('life').onclick=()=>{S.life=!S.life;E.kind='';syncUI()};$('attend').onclick=()=>{if(E.alive)attend();else E.pres=Math.min(1,E.pres+.34)};
 $('reseed').onclick=()=>{E.alive=life.alive=false;E.pres=0;life.skip=0;$('skip').value=0;life.attended=Date.now();E.fade=0;saveLife()};
@@ -381,7 +402,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  if((frame.n=(frame.n||0)+1)%10===0){const st=lqMean<.04?'Sand':lqMean>.96?'Fluid':(anim?anim.to>S.L:S.auto?autoT<.5:S.L>.5)?'Turning to fluid':'Settling to sand';
   let v=0;for(let c=0;c<NC;c++)v+=h[c];const f=E.fade,stg=f<.2?'Corporeal':f<.43?'Irrational':f<.75?'Incorporeal':'Falling apart',q=E.st||{};
   const doing=E.since<1.4?'changing form':q.hang?(E.dwell<1.3&&E.age>1?'hanging, thinking':'lowering itself on a strand'):q.inv?'crawling on the ceiling':q.float?'resting on the surface':({fish:'swimming',medusa:'kicking upward',bat:'flying',spider:'walking',platelet:'floating',aurora:'drifting',ideoform:'hovering'})[E.form];
-  $('read').innerHTML=(E.alive?'<b>'+NAMES[E.form]+'</b>, '+doing+'. '+stg+', '+S.limbs+' limbs, '+S.body.toLocaleString('en')+' grains.':'<b>Asleep'+(S.cube?' in the sand':'')+'.</b> '+(S.cube?'Swirl or shake the cube, or tap the light':'Tap the light')+' to wake it'+(E.pres>.02?': '+Math.round(E.pres*100)+'%.':'.'))+(S.cube?' Cube: '+st.toLowerCase()+', '+Math.round(v/NC/HMAX*100)+'% full.':'');
+  $('read').innerHTML=(E.alive?'<b>'+NAMES[E.form]+'</b>, '+doing+'. '+stg+', '+S.limbs+' limbs'+(E.form==='ideoform'?' as '+LIMB[S.limbMode][1]:'')+', '+S.body.toLocaleString('en')+' grains.':'<b>Asleep'+(S.cube?' in the sand':'')+'.</b> '+(S.cube?'Swirl or shake the cube, or tap the light':'Tap the light')+' to wake it'+(E.pres>.02?': '+Math.round(E.pres*100)+'%.':'.'))+(S.cube?' Cube: '+st.toLowerCase()+', '+Math.round(v/NC/HMAX*100)+'% full.':'');
   $('oLevel').textContent=S.L<.02?'sand':S.L>.98?'fluid':Math.round(S.L*100)+'%';$('oSkip').textContent=(Math.round(E.fade*140)/10)+' d';
   if((frame.n%300)===0)saveLife();}
 }
