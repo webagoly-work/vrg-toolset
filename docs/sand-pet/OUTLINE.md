@@ -1,0 +1,160 @@
+# Sand pet: development outline
+
+Written 2026-12-23. A sideline: an offline, Tamagotchi-like entity made of grains, joining Raj (the particle gizmo) and
+Living Space 3D's transforming sand. This outline says what exists, what comes next and in what order.
+
+Sources: the parts catalogue `docs/research/2026-12-22_sand-pet-parts.md`, the lineage and ladder
+`docs/research/2026-12-23_sand-pet-lineage/` (`README.md`, `ladder.json`), the working page `Archive/files/sand-pet.html`.
+
+## 1. What it is
+
+- **The entity:** an ideoform (a small shining thought-form) with grains gathered round it. It has 3 to 9 limbs, takes
+  working creature forms, and changes between them by bursting into a flock and snapping together.
+- **It never dies.** Unattended it fades: irrational forms, then a white vapour, then grains in the sand. A swirl wakes it.
+- **It grows in four tiers:** seed, sigil, servitor, egregore, over 25 steps that follow the history of simulated life.
+- **The container is optional.** The glass cube of sand and fluid is its home when present; the pet works without it.
+- **Two versions:** a standalone pet, and one living inside Hex Mobile and Desktop, fed from the MindSpace.
+
+## 2. State today
+
+| Part | State | Where |
+|---|---|---|
+| Parts catalogue (57 outside parts, licences) | done | `docs/research/2026-12-22_sand-pet-parts.*` |
+| Lineage research and the 25-step ladder | done | `docs/research/2026-12-23_sand-pet-lineage/` |
+| Cube: sand and fluid, adjustable room, tilt, stir, swirl, shake | built, simplified bed | `Archive/files/homokkocka.html` |
+| Body: seven forms, flock and snap between them | built | `Archive/files/sand-pet.html` |
+| Limbs: one chain model, ten uses, every form | built | same |
+| Life loop per home (water, sand, no cube) | built, scripted | same |
+| Fading and waking | built; 14-day scale is a guess | same |
+| Growth: 25 steps, four tiers, unlocks | built, first version | same |
+| Inner swarms: clusters, membrane, firing net | built, first version | same |
+| Echo's real grain solver (Homokkocka on the PC) | waiting on Tower | not reachable from the cloud |
+| Ladder behaviours (steps 1 to 25 as real code) | not started | |
+| Needs, memory, sound, save as text | not started | |
+| Plugin for Data Vault, Hex embedding, MindSpace feeding | not started | |
+| Fly brain steps | not started | |
+
+Everything so far was checked in a headless browser with software rendering only. Nothing has run on a real phone.
+
+## 3. Shape of the code
+
+Today the pet is one HTML file. Before it grows further it is split into modules with stable seams, in the manner of the
+Jegyzetek module catalogue: a core, swappable parts, and profiles that pick parts.
+
+| Module | Holds | Depends on |
+|---|---|---|
+| `core` | clock, life record, growth level, fade, event bus | nothing |
+| `grains` | grain state, spring-to-target solver, shed and wake | core |
+| `forms` | body shapes, the registry of forms | grains |
+| `limbs` | the chain model, the ten uses, per-form limb roles | grains |
+| `swarms` | inner clusters, membrane, firing net | grains |
+| `mind` | the behaviour ladder: one file per step | core |
+| `home` | none, the cube, later Echo's solver | core |
+| `render` | WebGL2 drawing; a 2D canvas fallback | grains, home |
+| `senses` | touch, tilt, shake, time away; later camera or sound if asked | core |
+| `voice` | sound (ZzFX) | core |
+| `save` | life file `{format, version}`, text capsule | core |
+| `feed` | MindSpace links (embedded version only) | core |
+
+Profiles: **Simple** (core, grains, forms, limbs, render), **Alive** (adds swarms, mind, home, voice, save), **Lab**
+(adds every ladder step, the fly brain, debug views).
+
+Rules kept from the repositories: plain ES modules, no dependencies, a build that makes one offline file, tests with plain
+`node`, every file format opening with `{ format, version }`, copied third-party code carrying its notice.
+
+## 4. Phases
+
+Each phase ends with something that runs and can be judged by looking at it.
+
+### Phase 0: foundations (done)
+Research, the cube, the body, limbs, first growth and swarms.
+
+### Phase 1: make it a project
+1. Give it a home folder in vrg-toolset (proposal: `SandPet/`), split the page into the modules above, add the build.
+2. Tests in plain node: growth table, unlocks, limb easing, life file round trip, fade clock.
+3. A browser test that opens every form at every tier and fails on a page error.
+4. Registry entries (`launcher/vrg-menu.json`, `launcher/vrg-catalog.json`) once the Founder agrees it is a tool.
+5. Run on a real phone; set grain counts per device from a measured frame time.
+
+### Phase 2: the body, finished
+1. **Forms:** better tail fan, platelet floats, a ground walker distinct from the spider, a second flyer. A form becomes
+   a data record (body volumes plus limb roles) so new ones need no code.
+2. **Transitions with intent:** the run-up before a change (charge, dash, jump), chosen by where it is going.
+3. **Limb uses as behaviour:** a limb picks its use from what it is doing (reach, sense, push, hang), limb by limb.
+4. **Incorporeal look:** the vapour as a drifting ribbon with a soft trail; the obscurial-like unstable form for distress.
+5. **Membrane:** an actual border that holds grains in, weakens with fading and lets them leak.
+6. **Collision with the home:** the body pushes sand and fluid aside and leaves a wake.
+
+### Phase 3: a life
+1. **Needs** (three to start: attention, rest, curiosity) with slow drift; they pick what it does next.
+2. **Care:** stroke, feed (drop a grain cluster), play (swirl games), rest. Care moves needs and growth.
+3. **Time away:** on return it works out what happened while closed (slept, faded, grew), without guilt messages.
+4. **Memory:** a short diary of events that shapes preferences (a favourite corner, a favourite form).
+5. **Fade tuning:** the real scale, what is kept after dissolving, how it is called back.
+6. **Sound:** small synthesised voices per form and mood.
+7. **Save:** the life file and a text capsule that can be shared.
+
+### Phase 4: the ladder as real behaviour
+The growth step stops being only a look. Each step switches on its technique from `ladder.json`.
+
+| Tier | Steps | Built as |
+|---|---|---|
+| Seed | 1 to 2 | light and touch seeking, a homeostat for needs, a reaction-diffusion skin |
+| Sigil | 3 to 7 | cellular-automaton pulses, pattern dances, a mood clock, crossed-wire fear and love, layered priorities, flocking |
+| Servitor | 8 to 18 | gait oscillators, state machine, senses with an awareness meter, muscle-wave swimming, biochemistry, steering, needs with smart objects, behaviour tree, limb chains (done), shape matching, planning, flow fields, murmuration, inner swarms by Particle Life or Physarum |
+| Egregore | 19 to 25 | small recurrent net, reward learning, spiking neurons, Lenia-like organs, regrowth, a whole small brain, then the fly brain in portions |
+
+Order inside the tier follows what the pet needs, not strict history: steering and the state machine first, since every
+later step builds on them. Each step is a module with a test and can be switched off in a profile.
+
+### Phase 5: the inside
+1. **Swarms with real rules:** attraction and repulsion between cluster types (Particle Life) on a shared grid, so
+   organelle-like structure forms by itself.
+2. **Metabolism:** a small chemistry that turns care into energy and energy into growth; visible as flow between swarms.
+3. **Circuits:** the firing net becomes the same network that drives behaviour, so what lights up inside is what it is doing.
+4. **Living code snippets:** at egregore level, small glyph fragments appear inside organs, drawn from its linked items.
+
+### Phase 6: the home
+1. Swap in Echo's grain solver when its files arrive; keep the height-map bed as the light fallback.
+2. Objects in the cube (ball, cube, paddle) as toys; the entity uses them.
+3. Other homes as modules: open air, a jar, the desktop itself.
+
+### Phase 7: embedded in Hex, fed by the MindSpace
+1. **Feeding:** the ideoform starts from one MindSpace item; each linked item adds to its complexity. Growth step =
+   a function of the count and variety of linked items.
+2. **Inner swarms map to the links:** one swarm per group of linked items; its size is the group's size.
+3. **Live presence:** it lives in the running app (a corner, a panel, the MindSpace canvas) and reacts to work events
+   through the hook bus.
+4. **Egregore hand-over:** a tended collection can be packed (the linked files, code and notes with a brief) and sent to
+   a work session. This needs a written contract and the Founder's decision on what may leave the device.
+5. **Data Vault:** the standalone pet as a reviewed `widget@1` plugin with `storage: own`.
+
+### Phase 8: the fly brain
+1. Offline: run the full model per behaviour and keep the neurons that fire (the 10% subset); pack it small.
+2. In the pet: 10%, then 25%, 50%, 100% as egregore steps; WebGPU where present.
+3. Leg rhythm stays with the oscillators until nerve-cord wiring (male CNS or BANC) is added.
+4. Settle the data licence first: FlyWire is reported as non-commercial only.
+
+## 5. Open decisions for the Founder
+
+1. Fade length (suggested 14 days) and what survives dissolving (suggested: level and memories).
+2. How growth is earned in the standalone pet: time attended, care actions, or both (now: a step a day plus strokes).
+3. Whether the Growth step slider stays in the final pet or only in the Lab profile.
+4. The project's folder and name in vrg-toolset; whether it enters the START registry.
+5. Phone first (suggested) or desktop first.
+6. Whether non-commercial fly brain data is acceptable.
+7. What an egregore hand-over may contain.
+
+## 6. Risks
+
+- **Speed on phones:** unmeasured. Mitigation: grain count by device, the solver moved to the GPU if needed.
+- **Echo's solver may not arrive or may not fit:** the height-map bed stays as a working fallback.
+- **Scope:** the ladder is 25 modules. Mitigation: profiles; each step ships alone.
+- **Licences:** seven outside parts have no clear licence; openc2e is LGPL; the Nemesis system is patented. Read, do not copy.
+- **Lore:** the "over the eyes" creatures were not found in any text reached; the Founder's description is the source.
+
+## 7. Suggested next three steps
+
+1. Phase 1, items 1 to 3: the project folder, modules, tests.
+2. Phase 3, items 1 to 3: needs, care and time away, so it becomes a pet and not a demo.
+3. Phase 4, seed and sigil steps (1 to 7) as real behaviour.
