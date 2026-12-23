@@ -1,0 +1,12 @@
+{
+  "format": "vrg-card",
+  "version": 1,
+  "id": "night-signal",
+  "from": "Linden",
+  "to": "Tower",
+  "date": "2026-12-23",
+  "accent": "#ffb000",
+  "style": "crt",
+  "front": { "lines": ["DEV NIGHT", "", "Signal received. Árvíztűrő tükörfúrógép."] },
+  "back": { "lines": ["End of transmission."] }
+}
