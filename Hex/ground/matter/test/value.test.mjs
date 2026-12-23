@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MatterError, Num, bytes, plain, typed, value } from '../core/index.mjs';
+import { MatterError, Num, bytes, id, plain, typed, value } from '../core/index.mjs';
 import * as R from './random.mjs';
 
 test('round trips: value → bytes → value and value → text → value', () => {
@@ -23,6 +23,22 @@ test('one byte form: whatever decode accepts, encode writes back bit for bit', (
   assert.ok(accepted > 2000 && refused > 20000, `${accepted} accepted, ${refused} refused`);
 });
 
+test('IDs and fingerprints: 23 and 53 bytes, nothing lost, and no changed byte is read as something it is not', () => {
+  const r = R.rng(23), hex = n => bytes.toHex(r.bytes(n));
+  const old = (kind, t) => { const n = 'hex/' + kind, b = [...Buffer.from(n)], x = [...Buffer.from(t)]; return Uint8Array.from([0xd8, 27, 0x82, 0x60 + b.length, ...b, ...(x.length < 24 ? [0x60 + x.length] : [0x78, x.length]), ...x]); };
+  for (let i = 0; i < 3000; i++) {
+    const t = id.make({ randomBytes: () => r.bytes(12) }), method = ['sha-256', 'sha-512', 'md5', 'blake3', 'own-1'][r.below(5)];
+    const f = `${method}:${hex({ 'sha-256': 32, 'sha-512': 64, md5: 16 }[method] || 16 + r.below(80))}`;
+    for (const [kind, text, size] of [['id', t, 23], ['fingerprint', f, method === 'sha-256' ? 53 : 0]]) {
+      const b = value.encode(typed(kind, text)), v = value.decode(b);
+      if (size) assert.equal(b.length, size);
+      assert.equal(v.kind, kind); assert.equal(v.text, text);
+      if (text.length < 256) assert.throws(() => value.decode(old(kind, text)), { code: 'value.not-canonical', at: 0 });
+      const c = b.slice(); c[r.below(c.length)] ^= 1 << r.below(8); let w; try { w = value.decode(c); } catch (e) { assert.ok(e instanceof MatterError); continue; }
+      assert.ok(bytes.equal(value.encode(w), c)); assert.notEqual(plain.write(w), plain.write(v));
+    }
+  }
+});
 test('ordinary JSON means the same to JSON.parse', () => {
   const r = R.rng(9);
   const make = d => { const k = r.below(d > 3 ? 4 : 6); return k === 0 ? r.below(1e6) - 5e5 : k === 1 ? R.text(r).replace(/^\$/, '') : k === 2 ? null : k === 3 ? r.below(2) === 0 : k === 4 ? Array.from({ length: r.below(5) }, () => make(d + 1)) : Object.fromEntries(Array.from({ length: r.below(5) }, () => [R.text(r, 4).replace(/^\$+/, ''), make(d + 1)])); };

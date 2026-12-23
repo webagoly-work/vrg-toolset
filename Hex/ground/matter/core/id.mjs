@@ -46,4 +46,15 @@ export function read(text) {
   if (checkOf(d.slice(0, 19)) !== d[19]) fail('id.check', `mistyped: ${show(text)}`);
   return raw.replace(/(.{4})(?=.)/g, '$1-');
 }
+// The 12 bytes that stand for an ID inside the byte form of a value (SPEC §7): the 95 bits and a 0. The check character is not stored.
+export function pack(text) {
+  const b = new Uint8Array(12), t = read(text).replace(/-/g, '');
+  for (let i = 0; i < 95; i++) if (ALPHABET.indexOf(t[Math.floor(i / 5)]) >> 4 - i % 5 & 1) b[i >> 3] |= 128 >> (i & 7);
+  return b;
+}
+export function unpack(b) {
+  if (b.length !== 12) fail('id.length', `${b.length} bytes instead of 12`);
+  if (b[11] & 1) fail('value.not-canonical', 'the last bit of an ID is not 0');
+  return fromBits(b) || fail('id.nil', 'an ID of zeros');
+}
 export const isCanonical = text => FORM.test(text) && read(text) === text;

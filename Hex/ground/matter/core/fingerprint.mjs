@@ -1,5 +1,5 @@
 import { fail, show } from './error.mjs';
-import { need, toHex } from './bytes.mjs';
+import { fromHex, need, toHex } from './bytes.mjs';
 import { sha256, stream } from './sha256.mjs';
 import { encode } from './value.mjs';
 
@@ -23,6 +23,15 @@ export function read(text) {
   if (name && name !== m[1]) fail('fingerprint.text', `the method ${m[1]} is written ${name}`);
   if (name && m[2].length !== DIGITS[name]) fail('fingerprint.text', `${name} has ${DIGITS[name]} hex digits, not ${m[2].length}`);
   return `${m[1]}:${m[2].toLowerCase()}`;
+}
+// What stands for a fingerprint inside the byte form of a value (SPEC §7): the bytes alone for sha-256, else the method and the bytes.
+export function pack(text) {
+  const [name, hex] = read(text).split(':');
+  return name === 'sha-256' ? [fromHex(hex)] : [name, fromHex(hex)];
+}
+export function unpack(name, b) {
+  if (name === 'sha-256') fail('value.not-canonical', 'sha-256 is written without its name');
+  return read(`${name === null ? 'sha-256' : name}:${toHex(b)}`);
 }
 // true or false; an unknown method is an error, never "false".
 export function matches(bytes, text, host) {

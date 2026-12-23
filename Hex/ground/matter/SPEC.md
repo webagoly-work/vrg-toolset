@@ -433,9 +433,38 @@ Seconds may have 1 to 9 decimals; the canonical form has no trailing zeros. Time
 | bytes, text | major type 2, 3 |
 | list, map | major type 4, 5. Keys are text, in the byte order of their encoded form (so shorter first), none twice |
 | `instant`, `date` | tag 0, tag 1004, around the canonical text |
+| `id` | tag 27: ["hex/id", 12 bytes] |
+| `fingerprint` | tag 27: ["hex/fingerprint", 32 bytes] for `sha-256`; every other method: ["hex/fingerprint", its name, the bytes] |
 | every other kind | tag 27: ["hex/" and the kind, the canonical text] |
 
 Every length and number in its shortest form; no indefinite lengths. Lists and maps at most 64 deep (`value.depth`).
+
+**IDs and fingerprints are bytes here**, and text only where people and the text form (§8) see them. The 12 bytes of an ID are its first 19 characters as 95 bits, highest first (§9), and a last bit 0;
+the check character is worked out again on reading. The bytes of a fingerprint are its hex digits. Both lead back to exactly the same text.
+
+```
+000G-40R4-0M30-E209-1853                                 23 bytes
+d8 1b                                      tag 27
+   82                                      a list of 2
+      66 68 65 78 2f 69 64                 text, 6 bytes: hex/id
+      4c 00 01 02 03 04 05 06 07 08 09 0a 0a   12 bytes
+
+sha-256:ba7816bf 8f01cfea 414140de 5dae2223 b00361a3 96177a9c b410ff61 f20015ad   (of "abc")   53 bytes
+d8 1b                                      tag 27
+   82                                      a list of 2
+      6f 68 65 78 2f 66 69 6e 67 65 72 70 72 69 6e 74   text, 15 bytes: hex/fingerprint
+      58 20 ba 78 16 bf 8f 01 cf ea 41 41 40 de 5d ae 22 23 b0 03 61 a3 96 17 7a 9c b4 10 ff 61 f2 00 15 ad   32 bytes
+
+sha-256-128:0123456789abcdef0123456789abcdef             48 bytes, with the method's name
+d8 1b 83 6f (hex/fingerprint) 6b 73 68 61 2d 32 35 36 2d 31 32 38   50 01 23 45 67 89 ab cd ef 01 23 45 67 89 ab cd ef
+```
+
+*Refused:* the text in place of the bytes, the form until 2026-12-23 (`d8 1b 82 66 … 78 18 30 30 …`, 36 and 93 bytes), whatever the text says, an ID whose last bit is 1, and
+`sha-256` with its name: `value.not-canonical`. An ID that is not 12 bytes: `id.length`; 95 zero bits: `id.nil`. A wrong number of bytes for the method, or a name §10 refuses:
+`fingerprint.text`. Anything else in these places, or three parts in another kind: `value.unsupported`.
+
+*Why:* values will hold many references. The cost: two kinds have a second written form, a hex dump no longer shows the ID as people know it, and the check character does not guard the stored
+bytes. It is there against typing errors; damage in storage is what fingerprints are for. *Alternative:* a CBOR tag of our own would save 7 bytes more in an ID, but needs a registration.
 
 `value.decode(bytes)` accepts exactly what `encode` writes. Readable but written differently, including a typed text that is not in canonical form: `value.not-canonical`.
 A typed text that is wrong: its own code. A number beyond §4's limits: `number.range` or `number.too-long`. Floats, other tags and simple values, a key that is not text, a tag 27 without `hex/`, a reserved
@@ -454,7 +483,7 @@ Version 1 carries names it does not know. So a later version that learns such a 
   passing any text of that kind unchanged, right or wrong. The eight kinds of version 1 are the only ones whose text is ever checked or rewritten there.
 - *A new unit* has a code of visible ASCII that is no code or other name yet. Its "also read" names must hold a character outside ASCII (`kWh/m²`): a plain one (`kWh/m2`) may have been
   stored as a unit of its own.
-- *A new hash method* may be computed, but `fingerprint.read` goes on accepting any length for it from 32 digits up. The list in §10 is closed.
+- *A new hash method* may be computed, but `fingerprint.read` goes on accepting any length for it from 32 digits up, and its name is always written. Only `sha-256` goes without. The list in §10 is closed.
 
 *Why so,* and not the other two ways: refusing unknown names today would make an older HEX unable to open a newer document; rewriting them on reading
 would change fingerprints that nobody touched. The price is small: a kind added later is not checked on reading, only where it is made. `test/later.test.mjs` builds a version
