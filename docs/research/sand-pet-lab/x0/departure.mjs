@@ -15,9 +15,12 @@ export const PLAN = { every: 100, heldAt: 40, window: 20, gap: 40 };
 const r3 = (x) => Math.round(x * 1000) / 1000;
 
 // world: next() gives a frame, spent() the supply used so far, starve() cuts the supply.
-export function departure(world, n, seed, warm, P = PLAN) {
+// restOf(frame, rand): the same matter with no arrangement. For a field that is its cells shuffled. For particles
+// seen through a blurred count it must be the same number of particles thrown down at random and seen the same way:
+// shuffling the blurred cells would call a plain gas ordered (found in the cost run, 2026-12-23).
+export function departure(world, n, seed, warm, P = PLAN, restOf = shuffled) {
   const rand = rng(seed ^ 0x3c6ef372);
-  const excess = (f) => order(toBytes(f)) - order(toBytes(shuffled(f, rand)));
+  const excess = (f) => order(toBytes(f)) - order(toBytes(restOf(f, rand)));
   const hold = () => {
     const xs = [];
     for (let s = 0; s < P.window; s++) {

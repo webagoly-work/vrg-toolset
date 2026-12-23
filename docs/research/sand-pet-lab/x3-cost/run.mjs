@@ -1,7 +1,7 @@
 // Sand pet lab: the two kept bodies with a cost of existing. Do they still form and divide, is the total kept,
 // and does the fourth instrument now read them as paid for?
 //   node run.mjs     -> prints each run as it ends and the table, writes results.json (about twelve minutes)
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { taxedTurning, closedSpots } from './cost.mjs';
 import { raster } from '../x3/bodies.mjs';
@@ -30,7 +30,14 @@ export function runCase(c, seed, S = SETUP) {
   let level = S.level;
   let ledger = () => 1;
   let limp = () => 0;
+  let restOf; // undefined: the field default (cells shuffled)
   if (c.kind === 'turning') {
+    // rest for particles: the same number thrown down at random, seen through the same blurred count
+    restOf = (frame, rand) => {
+      const X = Float64Array.from({ length: S.count }, () => rand() * S.L);
+      const Y = Float64Array.from({ length: S.count }, () => rand() * S.L);
+      return raster(X, Y, S.L, S.n);
+    };
     const w = taxedTurning(S.count, S.L, seed, c.tax);
     world = { next: () => (w.step(S.every), raster(w.X, w.Y, S.L, S.n)), spent: w.spent, starve: w.starve };
     ledger = w.ledger;
@@ -48,7 +55,7 @@ export function runCase(c, seed, S = SETUP) {
   const seen = watch(world.next, n, level, S.samples, seed, null);
   const kept = ledger(); // before the cut: must be 1
   const limpShare = limp();
-  const d = departure(world, n, seed, 0);
+  const d = departure(world, n, seed, 0, undefined, restOf);
   return { case: c.name, seed, bodies: seen.bodies, divisions: seen.divisions, depth: seen.depth, size: seen.size, bound: seen.bound, limp: r3(limpShare), ledger: kept, ...d };
 }
 
@@ -63,9 +70,12 @@ export function table(rows) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const rows = [];
+  //   node run.mjs turning    runs only the cases of that kind and replaces their rows in results.json
+  const only = process.argv[2];
   const file = new URL('./results.json', import.meta.url);
-  for (const c of CASES)
+  const names = CASES.filter((c) => !only || c.kind === only).map((c) => c.name);
+  const rows = only && existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).rows.filter((r) => !names.includes(r.case)) : [];
+  for (const c of CASES.filter((c) => names.includes(c.name)))
     for (const seed of SETUP.seeds) {
       rows.push(runCase(c, seed));
       console.log(JSON.stringify(rows[rows.length - 1]));
