@@ -28,7 +28,7 @@ lighter mode for weak machines. The smallest useful core: identify, save, versio
 - **Layer 0 goes lower than Windows, Linux and Android** (a system that boots by itself), as a separate devline later.
 - **Until then the work goes on top of those systems, from layer 1 up.** So layers 1 and above may not assume an operating system
   where they can avoid it, and what they need from below is written down as a short list that layer 0 can later provide.
-- **The ID keeps its 20 characters** (`K7QM-4TZ9-P2RX-8HVN-3WBD`), 2026-12-22. There is one form, without variants.
+- **The ID keeps its 20 characters** (`K7QM-4TZ9-P2RX-8HVN-3WBF`), 2026-12-22. There is one form, without variants.
 - **Sorting is modular**, 2026-12-22: named, versioned orders that mimic other systems (SPEC §3.4). **Every list a person reads follows Windows
   Explorer** (`hu-windows-1`; in the desktop through `ui/client/names.mjs`). `hu-1` stays the default inside the foundation; it is not what
   Windows does, as was first said. The letters keep the **Hungarian order** (cs, sz, gy are letters)

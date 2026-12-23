@@ -523,7 +523,7 @@ a key twice; that is refused.
 
 ## 9. ID: which thing it is
 
-`K7QM-4TZ9-P2RX-8HVN-3WBD` in form: 20 characters of `0123456789ABCDEFGHJKMNPQRSTVWXYZ` in five groups; a character is worth its place in that row.
+`K7QM-4TZ9-P2RX-8HVN-3WBF` in form: 20 characters of `0123456789ABCDEFGHJKMNPQRSTVWXYZ` in five groups; a character is worth its place in that row.
 
 - `id.make(host)`: 12 random bytes; the first 95 bits, highest first, give 19 characters of 5 bits; the 20th is the check. If the bytes are
   not exactly 12, all the same, or give 19 zeros: `host.random`, and no ID.
