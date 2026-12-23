@@ -140,6 +140,12 @@ pattern of spots or stripes that each creature grows for itself.
 4. **Living code snippets:** at egregore level, small glyph fragments appear inside organs, drawn from its linked items.
 
 ### Phase 6: the home
+
+More grains (2026-12-23): `docs/sand-pet/PARTICLES.md` has the measurements, what was done (grains at rest sleep; each
+ball drawn as many fine grains) and the order from here: one engine contract, then Echo's GPU solver as an engine (its
+files are now on branch `dn/echo-homokkocka`, under `SandPet/ref/homokkocka/`), then a cell rule shared with the ESP plan.
+The hardware plan for a first physical pet is on branch `claude/grain-sand-pet-hardware-2fwpg1`,
+`docs/sand-pet/hardware/PLAN.md` (written by the planning session Tower started).
 1. Swap in Echo's grain solver when its files arrive; keep the height-map bed as the light fallback.
 2. Objects in the cube (ball, cube, paddle) as toys; the entity uses them.
 3. Other homes as modules: open air, a jar, the desktop itself.

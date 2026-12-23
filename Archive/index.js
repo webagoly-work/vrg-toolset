@@ -63,6 +63,25 @@ window.VRG_ARCHIVE = {
    "url": "https://claude.ai/artifact/WeuQJxLbgTosYiFrkFSa5d"
   },
   {
+   "id": "sand-pet-hardware-plan",
+   "title": "Sand pet hardware plan",
+   "created": "2026-12-23",
+   "updated": "2026-12-23",
+   "lang": "hu",
+   "vrg": true,
+   "group": "VRG core",
+   "kind": "explainer",
+   "summary": "Plan for a first physical Sand pet on an ESP32-S3: parts, pin table and wiring diagram, sizes, a clear sandwich build with no printed shell, and what of the pet fits the chip.",
+   "purpose": "The planning session's PLAN.md as a page the Founder can read; nothing built or bought.",
+   "context": [
+    "The Founder asked whether the pet can live on an ESP module",
+    "Written by the session Tower started, branch claude/grain-sand-pet-hardware-2fwpg1"
+   ],
+   "tags": [],
+   "file": "files/sand-pet-hardware-plan.html",
+   "url": "https://claude.ai/artifact/RDy9B3NkJnJoFJfXaDwGvZ"
+  },
+  {
    "id": "mindspace-oltony-hex",
    "title": "MindSpace · Öltöny Hex",
    "created": "2026-12-21",

@@ -39,6 +39,9 @@ arithmetic), `settings` (what is chosen, as the record `vrg-sandpet-settings` v1
 `fields` (a small sheet of living pattern: Gray-Scott spots or Swift-Hohenberg stripes that form by themselves from a seed, drift slowly and dissolve when
 the reaction is turned down; `plates` lays the skeleton on it and the bones under the pattern get their patch of shell first).
 
+`grains` also lets grains at rest sleep (not moved, not solved, woken by a neighbour that moves, a push, a tilt or a knock), and the page draws each ball as
+up to 64 fine grains (`fine` in the settings); the way to many more real grains is in `docs/sand-pet/PARTICLES.md`.
+
 Since 2026-12-23 also: `cube` (the home in the hand: the turn between sand and fluid, the swirl and the shake, the pull from the tilt), `hand` (what a drag, a pinch,
 the wheel and a tap mean; the ray from a touch into the cube), `sand` (what the real-grain engine is told each step), `table` (the anatomy page's arithmetic: screen to body
 and back, a mark under a steadied hand, what one, two or three taps do), `shaders` (every GLSL program as text; a test checks that each uniform the page sets and each

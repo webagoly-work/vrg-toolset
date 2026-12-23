@@ -104,10 +104,11 @@ export function tierText(l, GW) {
     (nf ? ' ' + NAMES[nf] + ' comes at step ' + FORM_AT[nf] + '.' : '')
   );
 }
-export const engineText = (engine, grains, trueFluid) =>
+export const engineText = (engine, grains, trueFluid, fine) =>
   engine === 'grains'
     ? grains.toLocaleString('en') +
-      ' grains, each one rolling, sliding and stacking on the others.' +
+      ' grains, each one rolling, sliding and stacking on the others' +
+      (fine > 1 ? ', each drawn as ' + fine + ' fine grains (' + (grains * fine).toLocaleString('en') + ' in all).' : '.') +
       (trueFluid
         ? ' As a fluid they press and draw on each other: it levels, holds a surface and stays whole.'
         : ' As a fluid they are only slippery balls.')

@@ -61,9 +61,11 @@ function drawGrains(VP, M, px) {
       b = gl.getAttribLocation(pP.p, 'aV');
     gl.enableVertexAttribArray(a);
     gl.vertexAttribPointer(a, 4, gl.FLOAT, false, 20, 0);
+    gl.vertexAttribDivisor(a, 1); // one ball per instance; the vertices of an instance are its fine grains
     if (b >= 0) {
       gl.enableVertexAttribArray(b);
       gl.vertexAttribPointer(b, 1, gl.FLOAT, false, 20, 16);
+      gl.vertexAttribDivisor(b, 1);
     }
   } else gl.bufferSubData(gl.ARRAY_BUFFER, 0, gD);
   gl.uniformMatrix4fv(pP.u.uVP, false, VP);
@@ -74,7 +76,9 @@ function drawGrains(VP, M, px) {
   gl.uniform3fv(pP.u.uColS, MQ.tint);
   gl.uniform3fv(pP.u.uColF, MQ.tintF);
   gl.uniform2f(pP.u.uMs, MQ.size, MQ.spread);
-  gl.drawArrays(gl.POINTS, 0, GS.n);
+  const fine = Math.max(1, Math.min(64, Math.round(S.fine || 1)));
+  gl.uniform1f(pP.u.uSub, fine);
+  gl.drawArraysInstanced(gl.POINTS, 0, fine, GS.n);
 }
 // the skin over the bed's grains: the grains are drawn once more as soft smudges into a hidden picture at half size, the picture is
 // blurred, and only what is dense enough is kept and lit as one smooth surface. Grains that stand alone stay grains (or are hidden).
@@ -114,7 +118,8 @@ function bedGrains(px, splat, grow) {
   gl.uniform1f(P.u.uGrow, grow);
   if (real) {
     gl.bindVertexArray(vPt);
-    gl.drawArrays(gl.POINTS, 0, GS.n);
+    gl.uniform1f(pP.u.uSub, 1); // the skin is made from the balls themselves
+    gl.drawArraysInstanced(gl.POINTS, 0, 1, GS.n);
   } else {
     gl.bindVertexArray(vGr);
     gl.drawArrays(gl.POINTS, 0, nGr);

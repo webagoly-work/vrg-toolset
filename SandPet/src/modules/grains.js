@@ -23,6 +23,14 @@ export function newGrains(n) {
     rmax: 0,
     rs: 1,
     moving: 0,
+    // rest: a grain that has lain still for a while is asleep. It is not moved and not solved, it only holds up the others, and it
+    // wakes when something moves beside it, pushes into it, or the pull on the bed changes. A bed at rest costs almost nothing.
+    aw: new Uint8Array(n).fill(1),
+    still: new Uint8Array(n),
+    an: new Float32Array(n * 3), // where each grain was when it was last seen to move: it sleeps when it has not left that spot
+    mv: new Uint8Array(n), // which grains left their spot in the last frame: they wake the sleepers they touch
+    awake: n,
+    gsig: [0, 0, 0, 1, 0],
   };
 }
 // lay n grains down as a bed that takes `vol` of the cube (0..1); spread: 0 = all one size, 1 = fine and coarse together
@@ -62,6 +70,7 @@ export function fillGrains(Gs, vol, spread, rnd = Math.random) {
 }
 function pairs(Gs, reach) {
   const n = Gs.n,
+    aw = Gs.aw,
     q = Gs.q,
     r = Gs.r;
   let rm = 0;
@@ -95,6 +104,7 @@ function pairs(Gs, reach) {
     cap = pi.length;
   let np = 0;
   for (let i = 0; i < n; i++) {
+    if (!aw[i]) continue; // a pair of two sleepers is left out: nothing happens between them
     const o = i * 3,
       c = cell[i],
       cx = c % dim,
@@ -116,7 +126,7 @@ function pairs(Gs, reach) {
           const c2 = x2 + dim * (y2 + dim * z2);
           for (let k = cs[c2]; k < cs[c2 + 1]; k++) {
             const j = ord[k];
-            if (j <= i) continue;
+            if (j === i || (j < i && aw[j])) continue; // an awake pair is listed once; an awake grain lists every sleeper beside it
             const p = j * 3,
               ex = x - q[p],
               ey = y - q[p + 1],
@@ -141,6 +151,11 @@ export const F_RHO0 = 0.4,
   F_K = 0.08,
   F_KN = 0.25,
   F_C = 0.02; // the pull that holds a drop together
+// Sleep: a packed bed never comes quite to rest in this solver, it creeps (measured: a grain wanders about a fifth of its radius a second,
+// more in slow frames). A grain that has stayed within SLEEP_REACH radii of one spot for SLEEP_AFTER seconds is at rest for the eye: it sleeps.
+const SLEEP_REACH = 0.3,
+  SLEEP_AFTER = 0.8,
+  PACKED = 0.006; // the bed's mean height changes by less than this a second (the cube is 2 high)
 export function stepGrains(Gs, dt, c) {
   const n = Gs.n,
     p = Gs.p,
@@ -148,7 +163,7 @@ export function stepGrains(Gs, dt, c) {
     v = Gs.v,
     r = Gs.r,
     rb = Gs.rb,
-    sub = Math.max(2, Math.min(3, Math.ceil(dt / 0.009))),
+    sub = Math.max(2, Math.min(5, Math.ceil(dt / 0.0105))), // slow frames get more, shorter steps: long ones leave the bed trembling and it never rests
     h = dt / sub,
     g = c.g,
     mu = c.mu || 0,
@@ -171,10 +186,39 @@ export function stepGrains(Gs, dt, c) {
   }
   for (let i = 0; i < n; i++) r[i] = rb[i] * rs;
   let moving = 0;
+  // rest and waking. Only dry matter sleeps grain by grain (a fluid's grains all weigh on each other); when the pull on the bed, the
+  // room it takes or its state changes, every grain wakes.
+  const aw = Gs.aw,
+    still = Gs.still,
+    canSleep = c.sleep !== false && fl === 0 && mu > 0,
+    gs = Gs.gsig;
+  if (
+    !canSleep ||
+    Math.hypot(g[0] - gs[0], g[1] - gs[1], g[2] - gs[2]) > 0.05 ||
+    Math.abs(rs - gs[3]) > 1e-4 ||
+    Math.abs(sw) > 0.02 ||
+    Math.abs(mu - gs[4]) > 0.02
+  ) {
+    aw.fill(1);
+    still.fill(0);
+    gs[0] = g[0];
+    gs[1] = g[1];
+    gs[2] = g[2];
+    gs[3] = rs;
+    gs[4] = mu;
+  }
+  const mv = Gs.mv,
+    an = Gs.an;
   for (let s = 0; s < sub; s++) {
     for (let i = 0; i < n; i++) {
       const o = i * 3,
         cap = (0.6 * r[i]) / h;
+      if (!aw[i]) {
+        q[o] = p[o];
+        q[o + 1] = p[o + 1];
+        q[o + 2] = p[o + 2];
+        continue;
+      }
       let vx = (v[o] + (g[0] - sw * p[o + 2] * 2) * h) * keep,
         vy = (v[o + 1] + g[1] * h) * keep,
         vz = (v[o + 2] + (g[2] + sw * p[o] * 2) * h) * keep;
@@ -263,6 +307,14 @@ export function stepGrains(Gs, dt, c) {
           if (coh > 0 && d2 < R * R * 1.2544) {
             const d = Math.sqrt(d2),
               f = ((d - R) / d) * 0.5 * coh;
+            if (!aw[i] || !aw[j]) {
+              const m = aw[i] ? a : b,
+                sg = aw[i] ? 2 : -2;
+              q[m] -= ex * f * sg;
+              q[m + 1] -= ey * f * sg;
+              q[m + 2] -= ez * f * sg;
+              continue;
+            }
             q[a] -= ex * f;
             q[a + 1] -= ey * f;
             q[a + 2] -= ez * f;
@@ -282,8 +334,36 @@ export function stepGrains(Gs, dt, c) {
         const C = Math.min(R - d, 0.5 * R),
           nx = ex / d,
           ny = ey / d,
-          nz = ez / d,
-          f = C * 0.5;
+          nz = ez / d;
+        if (!aw[j] || !aw[i]) {
+          // one of them is asleep: it stands like the glass and the other takes the whole of the push and the friction. Pushed
+          // into hard, or touched by one that is moving, the sleeper wakes.
+          const m = aw[i] ? a : b,
+            sl = aw[i] ? j : i,
+            sg = aw[i] ? 1 : -1;
+          q[m] += nx * C * sg;
+          q[m + 1] += ny * C * sg;
+          q[m + 2] += nz * C * sg;
+          if (C > 0.25 * r[sl] || mv[aw[i] ? i : j]) ((aw[sl] = 2), (still[sl] = 0));
+          if (mu > 0) {
+            let tx = q[m] - p[m],
+              ty = q[m + 1] - p[m + 1],
+              tz = q[m + 2] - p[m + 2];
+            const tn = tx * nx + ty * ny + tz * nz;
+            tx -= tn * nx;
+            ty -= tn * ny;
+            tz -= tn * nz;
+            const tl = Math.hypot(tx, ty, tz);
+            if (tl > 1e-9) {
+              const w = tl < mu * C ? 1 : (mu * C) / tl;
+              q[m] -= tx * w;
+              q[m + 1] -= ty * w;
+              q[m + 2] -= tz * w;
+            }
+          }
+          continue;
+        }
+        const f = C * 0.5;
         q[a] += nx * f;
         q[a + 1] += ny * f;
         q[a + 2] += nz * f;
@@ -320,6 +400,11 @@ export function stepGrains(Gs, dt, c) {
             R = P[3] + r[i],
             d2 = ex * ex + ey * ey + ez * ez;
           if (d2 < R * R && d2 > 1e-8) {
+            if (!aw[i]) {
+              aw[i] = 2; // woken: it moves from the next step on
+              still[i] = 0;
+              continue;
+            }
             const d = Math.sqrt(d2),
               f = ((R - d) / d) * 0.5;
             q[o] += ex * f;
@@ -329,6 +414,7 @@ export function stepGrains(Gs, dt, c) {
         }
       // the glass: nothing passes it; on the floor and walls a grain is held back by friction as on another grain
       for (let i = 0; i < n; i++) {
+        if (aw[i] !== 1) continue;
         const o = i * 3,
           lim = 1 - r[i];
         for (let k = 0; k < 3; k++) {
@@ -352,14 +438,26 @@ export function stepGrains(Gs, dt, c) {
         }
       }
     }
-    for (let i = 0; i < n * 3; i++) {
-      v[i] = (q[i] - p[i]) / h;
-      p[i] = q[i];
+    for (let i = 0; i < n; i++) {
+      const o = i * 3;
+      if (aw[i] !== 1) {
+        // asleep, or woken in this step: it has not moved yet
+        v[o] = v[o + 1] = v[o + 2] = 0;
+        if (aw[i] === 2) aw[i] = 1;
+        continue;
+      }
+      v[o] = (q[o] - p[o]) / h;
+      v[o + 1] = (q[o + 1] - p[o + 1]) / h;
+      v[o + 2] = (q[o + 2] - p[o + 2]) / h;
+      p[o] = q[o];
+      p[o + 1] = q[o + 1];
+      p[o + 2] = q[o + 2];
     }
     // thickness: neighbours share their speed
     if (visc > 0) {
       const w = 0.5 * Math.min(1, visc) * Math.min(1, h * 60);
       for (let k = 0; k < np; k++) {
+        if (!aw[pi[k]] || !aw[pj[k]]) continue;
         const a = pi[k] * 3,
           b = pj[k] * 3;
         for (let t = 0; t < 3; t++) {
@@ -384,15 +482,52 @@ export function stepGrains(Gs, dt, c) {
       }
     }
   }
+  // while the bed as a whole is still sinking (packing down after a pour or a slide) nobody goes to sleep: a bed that slept at once
+  // would stand loose, a fifth taller than it packs (measured). Its mean height is watched; sleepers already asleep stay so.
+  let sy = 0;
+  for (let i = 0; i < n; i++) sy += p[i * 3 + 1];
+  sy /= n;
+  const rate = Gs.comY === undefined ? 1 : (sy - Gs.comY) / dt;
+  Gs.comV = Gs.comV === undefined ? 1 : Gs.comV + (rate - Gs.comV) * Math.min(1, dt * 3);
+  Gs.comY = sy;
+  const packed = Math.abs(Gs.comV) < PACKED;
+  let awake = 0;
+  const need = Math.max(10, Math.min(120, Math.ceil(SLEEP_AFTER / dt))); // the same wait whatever the frame rate
   for (let i = 0; i < n; i++) {
-    const o = i * 3;
-    if (v[o] * v[o] + v[o + 1] * v[o + 1] + v[o + 2] * v[o + 2] > 0.01) moving++;
+    const o = i * 3,
+      v2 = v[o] * v[o] + v[o + 1] * v[o + 1] + v[o + 2] * v[o + 2];
+    if (v2 > 0.01) moving++;
+    // a grain that has not left its spot for a second goes to sleep (a faint tremble in place does not count as moving)
+    mv[i] = 0;
+    if (aw[i]) {
+      const ex = p[o] - an[o],
+        ey = p[o + 1] - an[o + 1],
+        ez = p[o + 2] - an[o + 2],
+        lim = SLEEP_REACH * r[i];
+      if (ex * ex + ey * ey + ez * ez > lim * lim) {
+        an[o] = p[o];
+        an[o + 1] = p[o + 1];
+        an[o + 2] = p[o + 2];
+        still[i] = 0;
+        mv[i] = 1;
+      } else if (canSleep && packed) {
+        if (still[i] < 255) still[i]++;
+        if (still[i] > need) {
+          aw[i] = 0;
+          v[o] = v[o + 1] = v[o + 2] = 0;
+        }
+      }
+    }
+    if (aw[i]) awake++;
   }
+  Gs.awake = awake;
   Gs.moving = moving / n;
   return Gs;
 }
 // a stir or a knock: grains near a point are thrown outward and up
 export function kickGrains(Gs, x, y, z, rad, str, rnd = Math.random) {
+  Gs.aw.fill(1); // a knock is felt through the whole bed
+  Gs.still.fill(0);
   for (let i = 0; i < Gs.n; i++) {
     const o = i * 3,
       ex = Gs.p[o] - x,

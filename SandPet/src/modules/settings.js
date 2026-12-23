@@ -3,7 +3,7 @@ import { PATTERNS } from './fields.js';
 // Kept: the cube (room taken, ratio, hand mode, grain count, shown or not), the body (limbs, grains), the engine, the skin, the shell.
 // Written as { format: 'vrg-sandpet-settings', version: 1 }; a record from before it had a name (no format) is still read; any
 // other format is refused.
-export const SET_KEYS = ['vs', 'ratio', 'mode', 'grains', 'cube', 'limbs', 'body', 'engine', 'trueFluid', 'manners'];
+export const SET_KEYS = ['vs', 'ratio', 'mode', 'grains', 'cube', 'limbs', 'body', 'engine', 'trueFluid', 'manners', 'fine'];
 export const newSettings = (reducedMotion) => ({
   L: 1, // how fluid the bed is asked to be
   vs: 0.25,
@@ -18,6 +18,7 @@ export const newSettings = (reducedMotion) => ({
   body: 8192,
   grains: reducedMotion ? 16384 : 32768,
   engine: 'grains',
+  fine: reducedMotion ? 10 : 28, // how many fine grains each ball of the real-grain engine is drawn as (1: the balls themselves)
   manners: true, // small quick movements (spider.js)
   trueFluid: true, // in the fluid state the grains weigh how crowded they are (grains.js), not only bump
   shell: { cover: 1, free: 0.3, fuse: 0.4, smooth: 0.3, edge: 0.2, gloss: 0.8, pattern: 'spots' },

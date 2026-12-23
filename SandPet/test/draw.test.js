@@ -246,6 +246,7 @@ test('say: the panel says what is so', () => {
   assert.match(engineText('grains', 3000, true), /^3,000 grains.*press and draw/);
   assert.match(engineText('grains', 3000, false), /slippery balls/);
   assert.match(engineText('bed', 0, true), /^One surface/);
+  assert.match(engineText('grains', 3000, true, 14), /each drawn as 14 fine grains \(42,000 in all\)/);
   assert.match(skinText({ amt: 0, hide: false }), /^Off/);
   assert.match(skinText({ amt: 0.5 }), /show through/);
   assert.match(skinText({ amt: 1, hide: true }), /hidden/);

@@ -114,6 +114,13 @@ function frame(now) {
   gl.uniform1f(pE.u.uPx, px);
   gl.uniform1f(pE.u.uSize, S.body > 10000 ? 0.014 : S.body > 5000 ? 0.018 : 0.023);
   gl.uniform1f(pE.u.uT, T);
+  // a grain off the body is sand again: it takes the bed's colour as it is now
+  gl.uniform3f(
+    pE.u.uSand,
+    MQ.tint[0] + (MQ.tintF[0] - MQ.tint[0]) * lqMean,
+    MQ.tint[1] + (MQ.tintF[1] - MQ.tint[1]) * lqMean,
+    MQ.tint[2] + (MQ.tintF[2] - MQ.tint[2]) * lqMean,
+  );
   gl.uniform1f(pE.u.uWhite, EN.white);
   gl.uniform1f(pE.u.uDark, EN.dark || 0);
   gl.uniform1f(pE.u.uBeat, beat * (E.alive ? 1 : 0));

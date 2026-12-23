@@ -309,7 +309,10 @@ function syncEngine() {
   for (const b of document.querySelectorAll('[data-eng]')) b.setAttribute('aria-pressed', b.dataset.eng === S.engine);
   $('trueFluid').setAttribute('aria-pressed', S.trueFluid);
   $('trueFluid').disabled = S.engine !== 'grains';
-  $('engSays').textContent = engineText(S.engine, grainCount(), S.trueFluid);
+  $('engSays').textContent = engineText(S.engine, grainCount(), S.trueFluid, S.fine);
+  $('fine').value = S.fine;
+  $('fine').nextElementSibling.textContent = S.fine;
+  $('fine').parentElement.hidden = S.engine !== 'grains';
 }
 for (const b of document.querySelectorAll('[data-eng]'))
   b.onclick = () => {
@@ -323,6 +326,11 @@ $('trueFluid').onclick = () => {
   syncEngine();
   save();
 };
+$('fine').addEventListener('input', (e) => {
+  S.fine = +e.target.value;
+  syncEngine();
+  save();
+});
 $('matter').addEventListener('change', syncEngine);
 $('matterQ').addEventListener('input', syncEngine);
 $('grains').addEventListener('change', () => setTimeout(syncEngine, 0));

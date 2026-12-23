@@ -33,6 +33,10 @@ const open = async (vp, init) => {
   });
   await p.goto(PAGE);
   await p.waitForTimeout(2000);
+  // the test browser draws in software: each ball as itself, or the fine grains (14 points a ball) slow every check
+  await p.evaluate(() => {
+    __cube.S.fine = 1;
+  });
   return p;
 };
 const set = (p, id, v) =>
@@ -46,6 +50,15 @@ const set = (p, id, v) =>
   );
 const read = (p) => p.evaluate(() => document.getElementById('read').textContent);
 // wait for something to become true (the test browser draws slowly, so a fixed wait is not enough)
+const setIn = (pg, id, v) =>
+  pg.evaluate(
+    ([id, v]) => {
+      const e = document.getElementById(id);
+      e.value = v;
+      e.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+    [id, v],
+  );
 const until = async (f, ms = 9000) => {
   const t0 = Date.now();
   for (;;) {
@@ -132,7 +145,7 @@ ok(await until(async () => /resting/.test(await read(p))), '"Let it rest" sends 
 await p.click('#rest');
 // fading and waking
 await set(p, 'skip', 14);
-await p.waitForTimeout(6500);
+await until(async () => /Asleep/.test(await read(p)), 20000);
 ok(/Asleep/.test(await read(p)), 'fourteen days unattended: asleep in the sand');
 ok(await p.evaluate(() => document.getElementById('feed').disabled), 'care that needs it awake is off while it sleeps');
 for (let i = 0; i < 3; i++) await p.click('#attend');
@@ -153,7 +166,10 @@ await shot(p, 'nocube');
   await q.click('#forms button[data-f=bat]');
   await q.waitForTimeout(9000);
   // how many are in flight at one moment depends on how fast this browser draws: give it time to gather
-  await until(() => q.evaluate(() => __cube.field.bound > 2600 && __cube.field.st.reduce((n, x) => n + (x === 1 ? 1 : 0), 0) < __cube.field.bound * 0.12), 12000);
+  await until(
+    () => q.evaluate(() => __cube.field.bound > 2600 && __cube.field.st.reduce((n, x) => n + (x === 1 ? 1 : 0), 0) < __cube.field.bound * 0.12),
+    12000,
+  );
   const r = await q.evaluate(() => ({
     falling: __cube.field.st.reduce((n, x) => n + (x === 1 ? 1 : 0), 0),
     bound: __cube.field.bound,
@@ -264,13 +280,27 @@ await shot(ph, 'phone');
       F = __cube.PF;
     let on = 0;
     for (let i = 0; i < F.n; i++) if (F.v[i] > 0.16) on++;
-    return { pat: __cube.PL.pat, kind: F.kind, share: on / F.n, w: c.width, h: c.height, inPanel: c.left >= st.right - 1 || c.top >= st.bottom - 1, says: document.getElementById('shellSays').textContent };
+    return {
+      pat: __cube.PL.pat,
+      kind: F.kind,
+      share: on / F.n,
+      w: c.width,
+      h: c.height,
+      inPanel: c.left >= st.right - 1 || c.top >= st.bottom - 1,
+      says: document.getElementById('shellSays').textContent,
+    };
   });
-  ok(pt.pat && pt.kind === 'spots' && pt.share > 0.08 && pt.share < 0.6 && /spots/.test(pt.says), 'the shell follows its own pattern of spots: ' + JSON.stringify(pt));
+  ok(
+    pt.pat && pt.kind === 'spots' && pt.share > 0.08 && pt.share < 0.6 && /spots/.test(pt.says),
+    'the shell follows its own pattern of spots: ' + JSON.stringify(pt),
+  );
   ok(pt.w > 40 && pt.w <= 241 && pt.h > 20 && pt.inPanel, 'and the pattern is shown small, in the panel');
   await q.click('button[data-pat=stripes]');
   await until(() => q.evaluate(() => __cube.PF.kind === 'stripes' && __cube.PF.age > 2000 && __cube.PL.n > 3));
-  ok(await q.evaluate(() => __cube.PL.pat && __cube.PL.n > 3 && /stripes/.test(document.getElementById('shellSays').textContent)), 'it can be given stripes');
+  ok(
+    await q.evaluate(() => __cube.PL.pat && __cube.PL.n > 3 && /stripes/.test(document.getElementById('shellSays').textContent)),
+    'it can be given stripes',
+  );
   await q.click('button[data-pat=none]');
   await until(() => q.evaluate(() => !__cube.PL.pat && __cube.PL.n > 3));
   ok(await q.evaluate(() => !__cube.PL.pat && document.getElementById('shCv').hidden), 'or none, and the shell is scattered');
@@ -303,9 +333,21 @@ await shot(ph, 'phone');
       for (const y of h) sum += y;
       return { n: G.n, out, mean: sum / h.length, moving: G.moving, eng: __cube.S.engine };
     });
+  await until(async () => (await st()).mean < 1.3, 20000); // the pour settles; how long that takes depends on how fast this browser draws
   let a = await st();
   ok(a.eng === 'grains' && a.n >= 1000 && a.out === 0, 'the bed is real grains, all inside the glass: ' + a.n);
   ok(a.mean > 0.7 && a.mean < 1.3, 'half a cube of them stands about half high: ' + a.mean.toFixed(2));
+  // left alone as sand, the bed falls asleep; each ball is drawn as many fine grains
+  await until(() => g.evaluate(() => __cube.grains.awake < __cube.grains.n * 0.5), 60000);
+  const rest = await g.evaluate(() => ({ awake: __cube.grains.awake, n: __cube.grains.n }));
+  ok(rest.awake < rest.n * 0.5, 'at rest most of its grains are asleep: ' + rest.awake + ' of ' + rest.n + ' awake');
+  await setIn(g, 'fine', 20);
+  ok(
+    await g.evaluate(() => __cube.S.fine === 20 && /each drawn as 20 fine grains/.test(document.getElementById('engSays').textContent)),
+    'each ball is drawn as fine grains',
+  );
+  await setIn(g, 'fine', 1);
+  ok(await g.evaluate(() => !/fine grains/.test(document.getElementById('engSays').textContent)), 'or as the balls themselves');
   await g.selectOption('#matter', 'gravel');
   await g.waitForTimeout(1500);
   const b2 = await st();
@@ -426,11 +468,17 @@ await shot(ph, 'phone');
     const d = await j.evaluate(() => __cube.JS.doing);
     if (d) fsaid.add(d);
   }
-  ok(fsaid.has('eyeing your hand') && fsaid.has('nipping at your hand') && !fsaid.has('pouncing'), 'a fish has its own manners: ' + [...fsaid].join(', '));
+  ok(
+    fsaid.has('eyeing your hand') && fsaid.has('nipping at your hand') && !fsaid.has('pouncing'),
+    'a fish has its own manners: ' + [...fsaid].join(', '),
+  );
   await shot(j, 'fish-manners');
   await j.click('#manners');
   await j.waitForTimeout(800);
-  ok(await j.evaluate(() => Math.abs(__cube.JS.tilt) < 0.02 && Math.max(...__cube.JS.lift) < 0.02 && __cube.JS.ph === 0), 'and the manners can be switched off');
+  ok(
+    await j.evaluate(() => Math.abs(__cube.JS.tilt) < 0.02 && Math.max(...__cube.JS.lift) < 0.02 && __cube.JS.ph === 0),
+    'and the manners can be switched off',
+  );
   await j.click('button[data-f=amoeba]');
   await j.click('#manners');
   await j.waitForTimeout(2500);
@@ -466,7 +514,10 @@ await shot(ph, 'phone');
   await mark((u) => [-60 - 30 * u, 10 + 150 * u], 20, 4);
   const said = await txt('anatSays'),
     nodes = +(/(\d+) nodes/.exec(said) || [0, 0])[1];
-  ok(nodes >= 4 && nodes < 30 && /Drawn /.test(said), 'two marks become a few nodes and lines, and the way they were drawn is read: ' + said.slice(0, 70));
+  ok(
+    nodes >= 4 && nodes < 30 && /Drawn /.test(said),
+    'two marks become a few nodes and lines, and the way they were drawn is read: ' + said.slice(0, 70),
+  );
   await a.click('[data-am=edit]');
   // where its first node is on the screen now (the table is a little larger in Edit: the bar is shorter)
   const at = await ev(() => {
@@ -486,23 +537,32 @@ await shot(ph, 'phone');
   await shot(a, 'anatomy');
   await a.click('#anUse');
   await a.waitForTimeout(2500);
-  const got = await ev(() => ({ form: __cube.E.form, hidden: document.getElementById('anat').hidden, mine: !document.getElementById('mineB').hidden, bones: __cube.bones.n }));
+  const got = await ev(() => ({
+    form: __cube.E.form,
+    hidden: document.getElementById('anat').hidden,
+    mine: !document.getElementById('mineB').hidden,
+    bones: __cube.bones.n,
+  }));
   ok(got.form === 'mine' && got.hidden && got.mine && got.bones > nodes, 'it is given the drawn body, and "Mine" joins its forms');
   // its limbs grow from the loose ends of what was drawn: every limb's root lies on a node that has one line
-  const rootedNow = () => ev(() => {
-    const A = __cube.AN.A,
-      deg = A.nodes.map(() => 0);
-    for (const l of A.lines) (deg[l[0]]++, deg[l[1]]++);
-    const ends = A.nodes.filter((n, i) => deg[i] === 1),
-      LA = __cube.limbRootsNow();
-    return { limbs: LA.length, ends: ends.length, on: LA.filter((r) => ends.some((n) => Math.hypot(n.x - r[0], n.y - r[1]) < 0.03)).length };
-  });
+  const rootedNow = () =>
+    ev(() => {
+      const A = __cube.AN.A,
+        deg = A.nodes.map(() => 0);
+      for (const l of A.lines) (deg[l[0]]++, deg[l[1]]++);
+      const ends = A.nodes.filter((n, i) => deg[i] === 1),
+        LA = __cube.limbRootsNow();
+      return { limbs: LA.length, ends: ends.length, on: LA.filter((r) => ends.some((n) => Math.hypot(n.x - r[0], n.y - r[1]) < 0.03)).length };
+    });
   await until(async () => {
     const r = await rootedNow();
     return r.on >= Math.min(r.limbs, r.ends - 1);
   });
   const rooted = await rootedNow();
-  ok(rooted.on >= Math.min(rooted.limbs, rooted.ends - 1) && rooted.on > 0, 'its limbs are rooted at the loose ends of the drawing: ' + JSON.stringify(rooted));
+  ok(
+    rooted.on >= Math.min(rooted.limbs, rooted.ends - 1) && rooted.on > 0,
+    'its limbs are rooted at the loose ends of the drawing: ' + JSON.stringify(rooted),
+  );
   await a.reload();
   await a.waitForTimeout(1500);
   ok(await ev(() => !document.getElementById('mineB').hidden), 'the body is kept for the next visit');

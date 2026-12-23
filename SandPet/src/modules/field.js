@@ -58,10 +58,9 @@ export function makeField(n, seed) {
     F.ax[i * 3] = x / l;
     F.ax[i * 3 + 1] = y / l;
     F.ax[i * 3 + 2] = z / l;
-    const a = rnd() * 6.283,
-      r = Math.sqrt(rnd()) * 0.9;
-    F.rest[i * 2] = Math.cos(a) * r;
-    F.rest[i * 2 + 1] = Math.sin(a) * r;
+    // a grain that is not on the body lies somewhere on the bed, anywhere on it: part of the sand, not a patch of its own
+    F.rest[i * 2] = (rnd() * 2 - 1) * 0.93;
+    F.rest[i * 2 + 1] = (rnd() * 2 - 1) * 0.93;
     F.p[i * 3] = F.rest[i * 2];
     F.p[i * 3 + 1] = -1;
     F.p[i * 3 + 2] = F.rest[i * 2 + 1];

@@ -107,6 +107,7 @@ small{color:var(--dim);font-size:13px}
  </fieldset>
  <fieldset><legend>What it is made of</legend>
   <div class="row"><span class="seg" role="group" aria-label="How the bed is worked out"><button type="button" data-eng="grains" aria-pressed="true">Real grains</button><button type="button" data-eng="bed" aria-pressed="false">Flowing bed</button></span><button type="button" id="trueFluid" aria-pressed="true">True fluid</button></div>
+  <label class="s" title="Each ball of the engine is drawn as this many fine grains. 1 shows the balls themselves">Fine grains<input type="range" id="fine" min="1" max="64" step="1"><output></output></label>
   <small id="engSays"></small>
   <div class="row"><select id="matter" aria-label="What the bed is made of"></select></div>
   <small id="matterSays"></small>
