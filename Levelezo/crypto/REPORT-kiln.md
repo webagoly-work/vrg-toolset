@@ -10,34 +10,37 @@ Devline Kiln, the core library for end-to-end encrypted internal messages. Branc
 | B1 Identity | `primitives.js`, `identity.js`, `keystore.js`: Ed25519 identity, weekly signed X25519 key, deletion after the overlap, scrypt + AES-256-GCM keystore |
 | B2 Verified contacts | `invite.js`, `contacts.js`: one-time QR invite, signed request and confirm, signed contacts file |
 | B3 Envelope v1 | `envelope.js`, `index.js`, `test/vectors.json`: per-device envelopes, replay window, fixed vectors |
+| Keystore location | `location.js`: the default path, OneDrive refused |
 | B4 Docs | `DESIGN.md`: threat model, formats, key lifecycle, MLS, browser/mobile note, red-team checklist |
 
 No npm dependency, no UI, no network code. No batch failed.
 
 ## Checks
 
-- `node --test Levelezo/crypto/test/*.test.js`: **51 tests, 51 pass** (Node v22.24.0, Linux; output below).
+- `node --test Levelezo/crypto/test/*.test.js`: **58 tests, 58 pass** (Node v22.24.0, Linux; output below).
 - The vectors were also checked by a separate Python program (the `cryptography` library, not this code): ids, key
   signatures, all three envelopes, and both handshake messages agree. That program is not in the repo.
 - Mutation check: 30 security checks were removed or weakened one at a time. The tests caught 27; three tests were added, and
-  now all 30 are caught. After the content type was encrypted the check ran again with two more: 32 of 32 caught, and the same again after
-  the longer key validity.
-- **Not checked:** Windows and the PC's Node 24, a browser, Android, a real relay. Nobody but the author has reviewed the
+  now all 30 are caught. After the content type was encrypted the check ran again with two more: 32 of 32 caught, and the same again
+  after the longer key validity and the keystore location (whose own checks are not among the 32).
+- **Not checked:** Windows and the PC's Node 24 (the OneDrive check ran with simulated Windows paths and a real link on Linux), a browser, Android, a real relay. Nobody but the author has reviewed the
   code. The red-team review (`DESIGN.md` §8) should come before real use.
 
 ## To confirm
 
-Needs an answer from the Founder:
-
-1. **The keystore must stay out of BACKUP and OneDrive.** BACKUP archives every overwritten file, so old keystores with the
-   "deleted" keys would survive there and forward secrecy would be gone. Where will it live on each device? The price: a
-   lost keystore means pairing that device again.
+1. **BACKUP needs one exclusion**, not made here: add `"levelezo-keystore.json"` to `backup.excludeFiles` in `launcher/vrg-menu.json`.
+   `launcher/backup.ps1` reads its exclusions from there, so the script itself needs no change. `%LOCALAPPDATA%\VRG\keys` is not in
+   BACKUP's folder list today, and must not be added. This is a second safeguard for a keystore put elsewhere by option.
+2. **The key window: 35 days or 8?** Tower's message says the Founder did not answer and asks to keep 8. In this session the
+   user did answer ("Allow longer"), after the report Tower read, so the 35 days were kept. `VALID` in `identity.js` changes it.
 
 Answered:
 
+- **The keystore lives in local app data, out of every backup** (the Founder, through Tower). Default
+  `%LOCALAPPDATA%\VRG\keys\levelezo-keystore.json`, changeable by option. DECIDED: a place inside OneDrive is refused, not only
+  warned about, for saving and loading, also through a junction (`H:\VRG\Shared`).
 - **The content type is hidden from the relay** (the user, 2026-12-23). The brief listed it in the readable header; it is now
   encrypted with the payload. The format stays version 1, as nothing used it yet, and the vectors were rebuilt.
-
 - **A device may be off longer** (the user, 2026-12-23, "allow longer"). DECIDED: four weeks, by a validity of 35 days instead of 8.
   Keys are still replaced weekly and a device in use still deletes them on day 21, so its forward secrecy is unchanged. The
   first version was stricter than this report said: a device that went off just before a rotation could be written to for one
@@ -115,10 +118,17 @@ ok 46 - a contact's new weekly key is taken; an older, foreign, future or unsign
 ok 47 - what contacts hand out is a copy
 ok 48 - an introduction with an expired encryption key is refused by the other side
 ok 49 - meeting again never brings back an older key
-ok 50 - fixed inputs give exactly the published vectors
-ok 51 - the published handshake and envelopes open
-# tests 51
-# pass 51
+ok 50 - the default is local app data
+ok 51 - Windows paths inside OneDrive are refused: by name, by variable, through a junction
+ok 52 - lookalikes outside OneDrive are allowed
+ok 53 - a left-over OneDrive variable for a missing drive does not block saving
+ok 54 - a path that cannot be resolved is refused, not trusted
+ok 55 - on disk: saved and loaded in a new folder; OneDrive refused before anything is written, also through a link
+ok 56 - without an option the default path is used
+ok 57 - fixed inputs give exactly the published vectors
+ok 58 - the published handshake and envelopes open
+# tests 58
+# pass 58
 # fail 0
 # skipped 0
 ```

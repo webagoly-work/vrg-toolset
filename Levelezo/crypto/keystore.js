@@ -8,6 +8,7 @@ const crypto = require('node:crypto');
 const P = require('./primitives');
 const { fail, b64, unb64, is } = P;
 const { Identity } = require('./identity');
+const { defaultKeystorePath, checkKeystorePath } = require('./location');
 
 const SCRYPT = { N: 2 ** 17, r: 8, p: 1 };      // 128 MB, a few tenths of a second per guess
 const N_MIN = 2 ** 14, N_MAX = 2 ** 20;         // what the reader accepts: a planted file must not eat the memory
@@ -58,8 +59,10 @@ function load(input, passphrase) {
   } finally { plain.fill(0); }
 }
 
-/** Writes any of our JSON files whole or not at all (temp file, flush, rename), readable by its owner only. */
+/** Writes any of our JSON files whole or not at all (temp file, flush, rename), readable by its owner only.
+ * A keystore is refused inside OneDrive, whichever way it gets here. */
 function writeJson(file, value) {
+  if (value && value.format === 'levelezo-keystore') checkKeystorePath(file);
   const tmp = path.join(path.dirname(file), `.${path.basename(file)}.${P.randomBytes(6).toString('hex')}.tmp`);
   try {
     const fd = fs.openSync(tmp, 'wx', 0o600);
@@ -69,4 +72,18 @@ function writeJson(file, value) {
 }
 const readJson = file => P.snapshot(fs.readFileSync(file, 'utf8'));
 
-module.exports = { SCRYPT, save, load, writeJson, readJson };
+/** Saves the keystore to its file (default: location.js) and returns the path. */
+function saveFile(identity, passphrase, { file = defaultKeystorePath(), N } = {}) {
+  checkKeystorePath(file);                // before the folder is made and the slow scrypt runs
+  const k = save(identity, passphrase, { N });
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  writeJson(file, k);
+  return file;
+}
+/** Unlocks it from there. Inside OneDrive it is refused here as well: move it out, and pair the device anew. */
+function loadFile(passphrase, { file = defaultKeystorePath() } = {}) {
+  checkKeystorePath(file);
+  return load(readJson(file), passphrase);
+}
+
+module.exports = { SCRYPT, save, load, saveFile, loadFile, writeJson, readJson };

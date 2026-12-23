@@ -14,6 +14,7 @@ envelope) is ours, so it needs the review in §8 before it carries anything that
 | `primitives.js` | wrappers over `node:crypto`, canonical JSON, strict reading |
 | `identity.js` | the device's identity key, the weekly encryption keys |
 | `keystore.js` | the secrets at rest, atomic file writes |
+| `location.js` | where the keystore lives; refuses OneDrive |
 | `invite.js` | the QR handshake |
 | `contacts.js` | the signed list of verified devices |
 | `envelope.js` | seal, open, the replay window |
@@ -61,6 +62,7 @@ It holds only if:
 
 1. **`rotate()` really runs**, at start-up and daily, and the keystore is saved after it.
 2. **No old copy of the keystore survives.** The old file, with the same passphrase, still holds the "deleted" keys.
+   §4 says where it lives and what must never copy it.
    VRG's BACKUP keeps every overwritten file in `Backup\archive\sync`, which would silently cancel forward secrecy: the
    keystore must never lie in a folder BACKUP, OneDrive or a phone backup copies. A lost keystore is replaced by a new
    device identity and a new pairing, not restored.
@@ -217,6 +219,32 @@ so the replay window has no gap. If the seen file is lost, messages whose key st
 - A key dated in the future (the clock was wrong) is replaced as soon as the clock is right. A clock that jumps far
   *forward* deletes old keys early; the messages waiting for them are lost.
 - The identity key never changes. A new identity key is a new device, and has to be paired again.
+
+### Where the keystore lives
+
+Default: **`%LOCALAPPDATA%\VRG\keys\levelezo-keystore.json`** (`defaultKeystorePath()`; outside Windows
+`~/.local/share/VRG/keys/`). The folder belongs to one Windows user, does not roam, and OneDrive's folder backup (Desktop,
+Documents, Pictures) does not include it. `saveKeystoreFile` and `loadKeystoreFile` take `{ file }` for another place.
+
+**It must stay out of BACKUP and OneDrive.** Both keep the old version when a file is overwritten: BACKUP in
+`Backup\archive\sync`, OneDrive in its version history. Every weekly save would leave a copy that still holds the keys
+deleted since, and forward secrecy would be gone without any sign of it.
+
+- **OneDrive: refused by the library** (`synced-folder`), also through a junction such as `H:\VRG\Shared`. It is recognised by the
+  `OneDrive*` environment variables and by a folder named `OneDrive` or `OneDrive - …`. Other sync programs (Google Drive,
+  Dropbox, Syncthing) are not recognised: do not use them either.
+- **BACKUP: not recognised by the library.** BACKUP copies a list of folders, and `%LOCALAPPDATA%\VRG\keys` is not in it. A
+  keystore placed by option in `jobs`, `notes`, … would be copied. The file name `levelezo-keystore.json` belongs in BACKUP's
+  `excludeFiles` as the second safeguard.
+- A keystore that was ever in such a place is compromised for forward secrecy, and moving it does not help: make a new
+  identity and pair again.
+- Windows File History, disk images and shadow copies can hold old versions as well.
+
+**On the phone:** app-private storage (Android's `filesDir`), better `noBackupFilesDir`, which Android's Auto Backup and
+device transfer leave out. With `filesDir` the app must exclude the file in its backup rules. Never shared storage. Nothing
+is written for Android yet.
+
+A lost keystore is not restored. The device gets a new identity, is paired again by QR, and the others remove the old one.
 
 **What the application must do**, in this order:
 

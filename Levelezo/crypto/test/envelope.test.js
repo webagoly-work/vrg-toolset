@@ -36,7 +36,7 @@ test('round trip: text, bytes, a card, over JSON text', () => {
 test('the content type is hidden from the relay, and cannot be put back in the header', () => {
   const [a, b] = crew('a', 'b');
   const e = send(a, b, '{}', { type: 'vrg-card' }).envelopes[0];
-  assert.ok(!('type' in e));
+  assert.deepEqual(Object.keys(e).sort(), ['data', 'epk', 'format', 'from', 'id', 'keyId', 'nonce', 'signature', 'time', 'to', 'version']);
   assert.ok(!(JSON.stringify(e) + Buffer.from(e.data, 'base64url').toString('latin1')).includes('vrg-card'));
   refuses(() => recv({ ...e, type: 'vrg-card' }, b), 'bad-field');
   assert.equal(recv(e, b).type, 'vrg-card');
