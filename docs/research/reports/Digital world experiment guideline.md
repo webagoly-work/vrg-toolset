@@ -359,7 +359,7 @@ So the last rung of the pet's ladder should be read as "a reduced circuit taken 
 | OpenWorm c302 | label "MIT license" | [repository](https://github.com/openworm/c302) A | Label only |
 | BAAIWorm/MetaWorm, flyvis, MICrONS data, zebrafish datasets | not seen | — | Unverified |
 
-A design built on the male CNS or BANC data avoids the non-commercial term. That is an inference from the statements above and must be confirmed against the full licence texts before any data ships.
+**Added 2026-12-23:** the data terms and the three code licences were read afterwards; the result is in `docs/sand-pet/LICENCES-fly-brain.md`. A design built on the male CNS or BANC data avoids the non-commercial term. That is an inference from the statements above and must be confirmed against the full licence texts before any data ships.
 
 ## 7. Composition: five forks, and a need at every level
 
