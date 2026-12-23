@@ -25,13 +25,16 @@ export function layOut({ model, items, ax, ay, view, cam, apart = { x: 74, y: 56
   const [px, py] = powers(ax.kind, ay.kind);
   const X = stretch(ax, view.x, view.w, apart.x, cam.k ** px, cam.x), Y = stretch(ay, view.y, view.h, apart.y, cam.k ** py, cam.y);
   const xs = ax.slots(X.full), ys = ay.slots(Y.full), cells = new Map();
+  // a cell is named after its slots, not after their places in the list: when a zoom cuts the time anew, a name never moves to other days
+  const name = (slots, i) => (i === APART ? 'apart' : slots[i].id);
   const edge = (S, slots, i) => (i === APART ? [S.start, S.from - 6] : [S.at(slots[i].lo), S.at(slots[i].hi)]);
+  const across = xs.length + 1, grid = new Array(across * (ys.length + 1));   // cells by place: this runs for every item in every frame
   for (const n of items) {
-    const a = ax.slotOf(n), b = ay.slotOf(n), key = a + ':' + b;
-    let c = cells.get(key);
+    const a = ax.slotOf(n), b = ay.slotOf(n), at = (b + 1) * across + a + 1;
+    let c = grid[at];
     if (!c) {
-      const [x0, x1] = edge(X, xs, a), [y0, y1] = edge(Y, ys, b);
-      cells.set(key, c = { key, a, b, x: x0, y: y0, w: x1 - x0, h: y1 - y0, items: [], signals: [], near: 0, open: 0, openNear: 0, borrowed: 0 });
+      const [x0, x1] = edge(X, xs, a), [y0, y1] = edge(Y, ys, b), key = name(xs, a) + ':' + name(ys, b);
+      cells.set(key, c = grid[at] = { key, a, b, x: x0, y: y0, w: x1 - x0, h: y1 - y0, items: [], signals: [], near: 0, open: 0, openNear: 0, borrowed: 0 });
     }
     (n.layer === 'J' ? c.signals : c.items).push(n.i);
   }
@@ -71,13 +74,13 @@ function settle(c, X, Y) {
 
 // Links between cells, added up. The strongest ones are drawn, the rest is only counted: 4800 single lines would show nothing.
 export function flowsOf(model, lay, shown, { most = 40, only = null, keep = () => true } = {}) {
-  const cellOf = new Map(), sum = new Map();
-  for (const c of lay.cells.values()) { for (const i of c.items) cellOf.set(i, c); for (const i of c.signals) cellOf.set(i, c); }
-  for (const l of model.links) {
-    if (l.git || l.warns || l.holds || !shown(l.a) || !shown(l.b) || !keep(l)) continue;
-    const back = l.dir < 0, a = cellOf.get(back ? l.b : l.a), b = cellOf.get(back ? l.a : l.b);
-    if (!a || !b || a === b || (only && a.key !== only && b.key !== only)) continue;
-    const key = a.key + '>' + b.key, f = sum.get(key);
+  const list = [...lay.cells.values()], cellOf = new Int32Array(model.items.length).fill(-1), sum = new Map(), one = only ? list.findIndex(c => c.key === only) : -1;
+  list.forEach((c, nr) => { for (const i of c.items) cellOf[i] = nr; for (const i of c.signals) cellOf[i] = nr; });
+  for (const l of model.flowing) {
+    const p = cellOf[l.a], q = cellOf[l.b];
+    if (p === q || p < 0 || q < 0 || (only && p !== one && q !== one) || !shown(l.a) || !shown(l.b) || !keep(l)) continue;
+    const back = l.dir < 0, a = list[back ? q : p], b = list[back ? p : q];
+    const key = back ? q * list.length + p : p * list.length + q, f = sum.get(key);
     if (f) f.n++; else sum.set(key, { a, b, n: 1 });
   }
   const all = [...sum.values()].sort((p, q) => q.n - p.n);
@@ -99,6 +102,18 @@ export function hit(lay, model, x, y, view) {
 }
 // a cell that was moved under the strip of the undated ones cannot be touched there
 const inPin = (lay, c, x, y) => (c.a === APART) === (x < lay.X.from) && (c.b === APART) === (y < lay.Y.from);
+
+// where a cell of the layout before (`was`) is now: itself, or the one nearest to it in time that shares some of its days; null when it is gone
+export function follow(was, lay, key) {
+  if (lay.cells.has(key)) return key;
+  const from = was.cells.get(key), middle = s => s.day + s.days / 2;
+  if (!from) return null;
+  // how far apart two slots of one axis are; Infinity: nothing in common
+  const far = (p, q) => (!p || !q ? (p === q ? 0 : Infinity) : p.day === undefined ? (p.id === q.id ? 0 : Infinity) : q.day < p.day + p.days && p.day < q.day + q.days ? Math.abs(middle(p) - middle(q)) : Infinity);
+  let best = null, least = Infinity;
+  for (const c of lay.cells.values()) { const d = far(was.xs[from.a], lay.xs[c.a]) + far(was.ys[from.b], lay.ys[c.b]); if (d < least) { least = d; best = c.key; } }
+  return best;
+}
 
 // the next cell in a direction, for the arrow keys: near in that direction first, sideways distance counts double
 export function nextCell(lay, key, dx, dy) {

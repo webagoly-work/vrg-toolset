@@ -15,17 +15,23 @@ select option { background: var(--hx-raised); color: var(--hx-ink); }
 input[type="date"] { color-scheme: dark; }
 
 #top { flex: none; display: flex; align-items: center; gap: 6px 14px; padding: 6px 14px; min-height: 44px; background: var(--hx-panel); border-bottom: 1px solid var(--hx-line); }
+#top button { flex: none; white-space: nowrap; }
 #top p { font-size: 14px; color: var(--hx-dim); }
+#top p.title { font: 500 16px var(--hx-font-label); letter-spacing: .05em; color: var(--hx-ink); }
 #top p.old { color: var(--hx-ask); }
 .gap { flex: 1; }
+.now { font-size: 14px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.hint.about { margin: 2px 0 14px; }
+.hint.ring { margin: 8px 0 0; padding-top: 5px; border-top: 1px solid var(--hx-hair); }
 #cols { flex: 1; min-height: 0; display: flex; }
-#cols[hidden], #setup[hidden], [hidden] { display: none; }
+#cols[hidden], #setup[hidden], #empty[hidden], [hidden] { display: none; }
 #left, #right { flex: none; overflow: auto; background: var(--hx-panel); padding: 14px; }
 #left > *, #right > * { margin-bottom: 18px; }
 #stage { flex: 1; min-width: 0; position: relative; overflow: hidden; }
 #picture { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 #picture.item { cursor: pointer; }
 #picture.pan { cursor: grabbing; }
+#empty { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; background: var(--hx-bg); }
 #zoom { display: flex; gap: 4px; }
 #zoom button { padding: 3px 11px; font-size: 14px; }
 #stage #zoom { position: absolute; right: 8px; top: 8px; }
@@ -84,6 +90,16 @@ table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th { font: 500 13px var(--hx-font-label); letter-spacing: .03em; color: var(--hx-dim); text-align: right; padding: 2px 0 4px 6px; vertical-align: bottom; }
 td { text-align: right; padding: 3px 0 3px 6px; border-top: 1px solid var(--hx-hair); font-variant-numeric: tabular-nums; }
 th:first-child, td:first-child { text-align: left; padding-left: 0; }
+/* in a narrow panel each row of the table is a small block: the name, then the numbers with theirs */
+#right { container-type: inline-size; }
+@container (max-width: 260px) {
+  table, tbody { display: block; }
+  tr:first-child { display: none; }
+  tr { display: flex; flex-wrap: wrap; gap: 0 12px; padding: 5px 0; border-top: 1px solid var(--hx-hair); }
+  td { border: 0; padding: 0; }
+  td:first-child { flex: 1 0 100%; }
+  td[data-name]::before { content: attr(data-name) " "; color: var(--hx-dim); }
+}
 #setup { margin: auto; width: min(560px, 100%); padding: 24px; }
 #setup > * { margin-bottom: 14px; }
 

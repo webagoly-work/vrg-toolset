@@ -1,12 +1,15 @@
 // read.mjs: the Hex Stack's graph (stack.json, written by Hex/stack/build.js, schema 2) cut down to what a view needs. Pure: text in, plain data out.
-// Three layers (open work, decisions, signals) have no dates in the source. Such an item borrows one from an item it is linked to; the
-// borrowed date always travels with `via`, so a page can never take it for a real one. What finds none stays undated.
-import { isPlain } from '../../core/check.mjs';
+// Open work, decisions, signals and most of the outer layers have no dates in the source. Such an item borrows one from an item it is linked
+// to; the borrowed date always travels with `via`, so a page can never take it for a real one. What finds none stays undated.
+import { isPlain, jsonSize } from '../../core/check.mjs';
 
 export const SCHEMA = 2;
 const DAY = /^\d{4}-\d\d-\d\d$/, ID = /^[A-Z]:./;
-const isDay = v => typeof v === 'string' && DAY.test(v) && !Number.isNaN(Date.parse(v));
+// a day of the calendar: the engine would read 30 February as 2 March
+const isDay = v => { if (typeof v !== 'string' || !DAY.test(v)) return false; const ms = Date.parse(v); return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === v; };
 const text = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '');
+// words for a person to read: a cut is shown, and it never goes through the middle of a sign of two halves
+const words = (v, max) => (typeof v !== 'string' || v.length <= max ? text(v, max) : v.slice(0, max - 1).replace(/[\ud800-\udbff]$/, '').trimEnd() + '…');
 
 // Where a layer may borrow from, best source first. pick: 'first' = when it was first named, 'last' = the latest sign of it.
 // deep: the linked item may itself have a borrowed date (a decision takes its file's; the file has it from a commit).
@@ -17,18 +20,23 @@ const BORROW = {
   L: [{ rels: ['on-line'], pick: 'last' }],
 };
 const ANY = { rels: null, pick: 'first' };                          // the last resort: any dated item it is linked to
+// The layers around the core. Where one of them has dates of its own they say when it last changed (Hex/stack/lib), so a borrowed one is the
+// last trace too: of a commit, a run or a dev line, else of anything, else of its own layer (a part from the page that wears it). A guess, a
+// warning and a pillar are no traces. People and pillars are of no day at all.
+const NEAR = 'FNVDPCMAGKO', NO_TRACE = ['warns', 'pillar', 'alike', 'part'];
+const TRACES = [{ rels: null, not: NO_TRACE, from: 'RUL', pick: 'last' }, { rels: null, not: NO_TRACE, pick: 'last' }, { rels: null, not: ['warns', 'pillar', 'alike'], own: true, pick: 'last', deep: true }];
 
 // → { ok: true, graph } or { ok: false, why: 'broken' | 'schema' }
 export function parseStack(source) {
   let j;
-  try { j = JSON.parse(source); } catch { return { ok: false, why: 'broken' }; }
+  try { j = JSON.parse(source.replace(/^\uFEFF/, '')); } catch { return { ok: false, why: 'broken' }; }
   if (!isPlain(j) || !Array.isArray(j.nodes) || !Array.isArray(j.edges)) return { ok: false, why: 'broken' };
   if (j.schema !== SCHEMA) return { ok: false, why: 'schema' };
   const nodes = new Map(), links = [], around = new Map();
   for (const n of j.nodes) {
     if (!n || typeof n.id !== 'string' || !ID.test(n.id) || n.id.length > 200 || nodes.has(n.id)) continue;
     nodes.set(n.id, {
-      id: n.id, layer: n.id[0], kind: text(n.kind, 60), title: text(n.title, 200), brief: text(n.brief, 600), state: text(n.state, 120),
+      id: n.id, layer: n.id[0], kind: text(n.kind, 60), title: words(n.title, 200), brief: words(n.brief, 600), state: text(n.state, 120),
       day: typeof n.t === 'string' && isDay(n.t.slice(0, 10)) ? n.t.slice(0, 10) : '',
       pillars: Array.isArray(n.ent) ? n.ent.filter(p => typeof p === 'string').slice(0, 6) : [], via: null,
     });
@@ -54,7 +62,7 @@ function borrow({ nodes, around }) {
     let best = null;
     for (const { id, rel } of around.get(n.id)) {
       const o = nodes.get(id);
-      if (!o.day || (!rule.deep && !own.has(id)) || (rule.rels && !rule.rels.includes(rel)) || (rule.from && !rule.from.includes(o.layer))) continue;
+      if (!o.day || (!rule.deep && !own.has(id)) || (rule.rels && !rule.rels.includes(rel)) || (rule.from && !rule.from.includes(o.layer)) || (rule.not && rule.not.includes(rel)) || (rule.own && o.layer !== n.layer)) continue;
       const better = !best || (rule.pick === 'first' ? o.day < best.day : o.day > best.day) || (o.day === best.day && o.id < best.id);
       if (better) best = { day: o.day, id, rel, steps: steps(o) + 1 };
     }
@@ -71,6 +79,12 @@ function borrow({ nodes, around }) {
     }
     for (const [n, b] of found) give(n, b);                         // after the pass, so the order of the file does not matter
   }
+  // the outer layers come last: none of the dates above leans on theirs
+  for (const r of TRACES) {
+    const found = [];
+    for (const n of nodes.values()) if (!n.day && NEAR.includes(n.layer)) { const b = from(n, r); if (b) found.push([n, b]); }
+    for (const [n, b] of found) give(n, b);
+  }
 }
 
 // The items of the asked layers and the links among them. No body text goes along: that is asked for one item at a time.
@@ -83,6 +97,19 @@ export function batchOf(g, layers) {
   const links = g.links.filter(l => at.has(l.a) && at.has(l.b)).map(l => [at.get(l.a), at.get(l.b), l.rel]);
   const used = new Set(items.flatMap(n => n.pillars)), pick = (o, keep) => Object.fromEntries(Object.entries(o).filter(([k]) => keep.has(k)));
   return { builtAt: g.builtAt, items, links, layers: pick(g.layers, want), kept: pick(g.kept, want), pillars: pick(g.pillars, used) };
+}
+
+// A batch cut up so that no part is larger than `most` as JSON text. → { head: all but the items and links, parts: [{ items, links }] }
+export function inParts({ items, links, ...head }, most) {
+  const parts = []; let now, size;
+  const open = () => { parts.push(now = { items: [], links: [] }); size = 0; };
+  open();
+  for (const [key, list] of [['items', items], ['links', links]]) for (const x of list) {
+    const n = jsonSize(x) + 1;
+    if (size && size + n > most) open();
+    now[key].push(x); size += n;
+  }
+  return { head, parts };
 }
 
 // One item: its text, what its date comes from, and how many links lead to layers that were not asked for.

@@ -1,10 +1,12 @@
 // selftest-mindspace.mjs: MindSpace in the real window, on an invented graph (test/made-up-stack.mjs).
 //   'mindspace': off, switched on, the folder, layers, axes, all kinds of focus, keyboard, dividers, the phone      'mindspace-again': the setup is back
+//   'mindspace-views', 'mindspace-views-again': the categories, every layer at once, the flip, at full size
 //   'mindspace-full': the real number of items: speed, and the pictures. With --stack <folder> it runs on a Hex Stack of the person's own choice.
 import fs from 'node:fs';
 import path from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { madeUpStack } from '../test/made-up-stack.mjs';
+import { localDay } from '../features/mindspace/model.mjs';
 
 // folder: 'stack' is where HEX looks by itself, any other has to be chosen
 export function seedStack(home, scale, folder = 'stack') {
@@ -13,7 +15,8 @@ export function seedStack(home, scale, folder = 'stack') {
   fs.writeFileSync(path.join(dir, 'stack.json'), JSON.stringify(madeUpStack({ scale })));
 }
 
-export function mindspacePhases({ ok, js, wc, key, click, shot, choose, storage, cdp }) {
+// the hands of the self-test: how it looks into the page, clicks, types and waits
+export function hands({ js, wc, key, storage, cdp }) {
   const until = async (what, f, s = 15) => { for (let i = 0; i < s * 20; i++) { try { const v = await f(); if (v) return v; } catch { /* not there yet */ } await wait(50); } throw new Error('waited in vain for: ' + what); };
   const frame = () => wc.mainFrame.frames.find(f => f.url.startsWith('hex-app://mindspace/') && f.name !== 'phone'), phone = () => wc.mainFrame.frames.find(f => f.name === 'phone');
   const within = code => frame().executeJavaScript(code), inPhone = code => phone().executeJavaScript(code), q = JSON.stringify;
@@ -29,6 +32,7 @@ export function mindspacePhases({ ok, js, wc, key, click, shot, choose, storage,
   const set = (s, value) => within(`(() => { const n = document.querySelector(${q(s)}); n.value = ${q(value)}; n.dispatchEvent(new Event('change', { bubbles: true })); })()`);
   const onPicture = async p => { const r = await within(`(() => { const r = document.querySelector('#picture').getBoundingClientRect(); return [r.x, r.y]; })()`); return [r[0] + p[0], r[1] + p[1]]; };
   const picKey = k => within(`(() => { const c = document.querySelector('#picture'); c.focus(); c.dispatchEvent(new KeyboardEvent('keydown', { key: ${q(k)}, bubbles: true, cancelable: true })); })()`);
+  const ctrlZ = s => within(`(() => { const n = document.querySelector(${q(s)}); n.focus(); n.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true })); })()`);
   const ready = () => until('the page', () => within(`document.documentElement?.hasAttribute('data-mindspace-ready') === true`));
   const saved = () => JSON.parse(fs.readFileSync(path.join(storage.home, 'data/features/mindspace/view.json'), 'utf8')).data;
   const switchOn = async () => {
@@ -41,6 +45,12 @@ export function mindspacePhases({ ok, js, wc, key, click, shot, choose, storage,
   const useFolder = async folder => { await until('the question for the folder', () => has('#folder')); await settled(); await within(`document.querySelector('#folder').value = ${q(folder)}`); await clickIn('[data-act="use"]'); };
   const drawn = () => until('the picture', async () => !await within(`document.querySelector('#cols').hidden`) && (await state()).cells > 0);
 
+  return { until, frame, phone, within, inPhone, q, text, has, state, mouse, type, press, dragged, middle, clickIn, set, onPicture, picKey, ctrlZ, ready, saved, switchOn, settled, useFolder, drawn };
+}
+
+export function mindspacePhases(o) {
+  const { ok, js, key, click, shot, choose, storage } = o, { until, within, inPhone, q, text, has, state, mouse, type, press, dragged, middle, clickIn, set, onPicture, picKey, ready, saved, switchOn, useFolder, drawn } = hands(o);
+
   async function use() {
     await choose('mindspace'); await ready();
     ok('the connector is off at first, and the page says how to switch it on', /ki van kapcsolva/.test(await text('#setup')));
@@ -50,7 +60,7 @@ export function mindspacePhases({ ok, js, wc, key, click, shot, choose, storage,
     ok('a wrong folder is said, not guessed', true); await shot('m2-folder');
     await useFolder(path.join(storage.home, 'masik-stack')); await drawn();
     ok('the folder is chosen by the person, and the page shows how old the data is', /2026\. dec\. 20\./.test(await text('#top')), await text('#top'));
-    const age = Math.floor((Date.now() - Date.parse('2026-12-20T08:00:00Z')) / 86_400_000), heap = await within(`[document.querySelectorAll('#top .grains i').length, document.querySelectorAll('.layer .grains').length]`);
+    const age = localDay(Date.now()) - localDay(Date.parse('2026-12-20T08:00:00Z')), heap = await within(`[document.querySelectorAll('#top .grains i').length, document.querySelectorAll('.layer .grains').length]`);
     ok('every three days of age are one grain, by the date and by the layers kept by hand', heap[0] === Math.min(120, Math.floor(age / 3)) && heap[1] === 2, heap);
     ok('a tick has room to be seen in its box', await within(`(() => { const n = document.querySelector('[data-layer]'), c = getComputedStyle(n); return n.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) >= 8 && n.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom) >= 6; })()`));
     const first = await state(); ok('all seven layers are shown', first.items > 400 && first.view.off.length === 0, first);
@@ -143,5 +153,29 @@ export function mindspacePhases({ ok, js, wc, key, click, shot, choose, storage,
     await clickIn('[data-act="clear-focus"]'); await set('#axis-x', 'time'); await set('#axis-y', 'state'); await shot('f8-state'); await set('#axis-x', 'pillar'); await set('#axis-y', 'path'); await shot('f9-pillar');
     await set('#axis-x', 'time'); await click('#phone-toggle'); await until('the phone', () => inPhone(`globalThis.mindspace?.state().cells > 0`)); await wait(500); await shot('f10-phone');
   }
-  return { mindspace: use, 'mindspace-again': again, 'mindspace-full': full };
+  // round 2: the categories, and every layer at once with the core in the middle, at full size
+  async function views() {
+    await choose('mindspace'); await ready(); await switchOn(); await drawn(); await wait(300); const pick = async id => { await set('#tag', id); await until('the category ' + id, async () => (await state()).got === id); await wait(150); };
+    const rows = async () => (await state()).bands.join(''), middle = () => text('#middle'), layers = () => within(`[...document.querySelectorAll('[data-layer]')].map(n => n.dataset.layer).join('')`), first = await state();
+    ok('it starts with the confirmed view', first.view.tag === 'core' && await rows() === 'SIQTLRJ' && await layers() === 'SIQTLRJ' && !await has('[data-act="flip"]'), first.view);
+    for (const [id, x, y] of [['work', 'time', 'path'], ['known', 'path', 'pillar'], ['made', 'state', 'path']]) {
+      await pick(id); const s = await state(); ok(`the category "${id}" comes with its own layers and axes`, s.view.x === x && s.view.y === y && s.items > 300 && s.cells > 10 && (y === 'pillar' ? s.bands.length > 10 : await rows() === await layers()), [s.view, await rows()]); await shot('v-' + id);
+    }
+    await pick('all'); const all = await state(); ok('every layer: all 21, the core in the middle, and the page says so', all.bands.length === 21 && all.items > first.items + 5000 && all.bands.join('').slice(5, 16).includes('SIQTLRJ') && /A munka útja/.test(await middle()), [all.bands.join(''), all.items, await middle()]); await shot('v-all');
+    await clickIn('[data-act="flip"]'); const turned = await rows(); ok('flipped: the finished things in the middle, the core at the two ends', /CVDNFM/.test(turned) && /^SIQT/.test(turned) && /LRJ$/.test(turned) && /Ami elkészült/.test(await middle()), [turned, await middle()]); await shot('v-flipped');
+    const run = await within(`(() => { const all = []; const step = () => { const t = performance.now(); mindspace.draw(); all.push(performance.now() - t); }; for (let i = 0; i < 40; i++) { mindspace.zoom(1.1, 500, 200); step(); } mindspace.whole(); all.sort((a, b) => a - b); return { median: all[20], p95: all[38] }; })()`);
+    console.log(`[selftest] every layer, ${all.items} items: layout + drawing median ${run.median.toFixed(1)} ms, 95% ${run.p95.toFixed(1)} ms`); ok('a frame with every layer takes less than a 60 Hz frame', run.median < 16, run);
+    // a focus goes along from category to category, and what is not there is said
+    await set('#focus-kind', 'line'); await set('#focus-line', await within(`document.querySelectorAll('#focus-line option')[1].value`)); await until('the line', async () => (await state()).near > 1); const id = (await state()).view.focus.id; await shot('v-focus');
+    await pick('work'); ok('the focus goes along', (await state()).view.focus?.id === id && (await state()).near > 1, (await state()).view.focus);
+    await pick('made'); ok('where it is not among the layers, the page says so', /nincs a mostani adatok között/.test(await text('#left')) && (await state()).items > 300); await clickIn('[data-act="clear-focus"]');
+    // two choices, one right after the other: the last one counts
+    await within(`(() => { const n = document.querySelector('#tag'); for (const v of ['all', 'known']) { n.value = v; n.dispatchEvent(new Event('change')); } })()`); await until('the last category', async () => (await state()).got === 'known'); await wait(300); ok('two choices in a row: the last one counts, picture and list agree', (await state()).got === 'known' && (await state()).bands.length > 10 && await layers() === 'QGKOWE', [await rows(), await layers()]);
+    // the phone changes the category; the desktop follows with the right layers
+    await click('#phone-toggle'); await until('the phone', () => inPhone(`globalThis.mindspace?.state().cells > 0`)); await inPhone(`(() => { const n = document.querySelector('#tag'); n.value = 'all'; n.dispatchEvent(new Event('change')); })()`);
+    await until('the desktop to follow', async () => (await state()).got === 'all'); await wait(400); ok('a category chosen on the phone brings its layers to the desktop too', (await state()).bands.length === 21 && await inPhone(`mindspace.state().bands.length === 21 && document.documentElement.scrollWidth <= innerWidth`), await rows()); await shot('v-phone');
+    await click('#phone-toggle'); await until('the save', () => saved().tag === 'all'); ok('the category is saved', saved().y === 'ring', saved());
+  }
+  async function viewsAgain() { await ready(); await drawn(); const s = await state(); ok('the category is back after a restart, with its layers', s.view.tag === 'all' && s.got === 'all' && s.bands.length === 21, s.view); }
+  return { mindspace: use, 'mindspace-again': again, 'mindspace-full': full, 'mindspace-views': views, 'mindspace-views-again': viewsAgain };
 }

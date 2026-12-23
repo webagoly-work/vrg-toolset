@@ -102,7 +102,7 @@ test('kept by hand: the day of the last change comes along for the layers asked 
 
 test('tags: the shipped file is valid, a layer may carry several, wrong ones are refused', () => {
   assert.ok(tags.ok); assert.deepEqual(layersOf(tags, 'core').map(l => l.code), ['S', 'I', 'Q', 'T', 'L', 'R', 'J']);
-  assert.equal(new Set(tags.layers.map(l => l.shape)).size, 7, 'a shape of its own for each layer');
+  assert.equal(new Set(tags.layers.map(l => l.shape)).size, tags.layers.length, 'a shape of its own for each layer');
   const change = f => { const d = structuredClone(TAGFILE); f(d); return readTags(d); };
   const two = change(d => { d.tags.push({ id: 'warnings', name: 'Figyelmeztetések', ring: 1, view: { x: 'time', y: 'state', links: 'off' } }); d.layers[6].tags.push('warnings'); d.layers[3].tags.push('warnings'); });
   assert.ok(two.ok); assert.deepEqual(layersOf(two, 'warnings').map(l => l.code), ['T', 'J']); assert.equal(layersOf(two, 'core').length, 7);
