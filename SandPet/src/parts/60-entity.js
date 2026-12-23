@@ -37,7 +37,8 @@ const E = {
   swT: 0,
   limbMode: 0,
 };
-const PL = newPlates();
+const PL = newPlates(),
+  MO = newMorph();
 let eP,
   bPl,
   eN = 0,
@@ -148,11 +149,23 @@ let limbT = 9,
 function stepLimbAuto(dt) {
   limbT += dt;
   if (S.limbAuto && E.form === 'ideoform' && E.alive) {
-    limbAutoT += dt;
-    if (limbAutoT > 4.5) {
+    // its limbs take the use that fits what it is doing (limbs.js useFor), once that has held for a moment
+    const want = useFor(
+      {
+        fade: E.fade,
+        nearCeil: S.cube && E.y > 0.72,
+        nearFloor: E.y < (S.cube ? floorY(E.x, E.z) : -1.56) + 0.3,
+        speed: Math.hypot(E.vx, E.vy, E.vz),
+        inFluid: S.cube && lqMean > 0.5 && E.y < E.surf,
+        thinking: MD.hold || MD.gaze > 0.5,
+        mood: E.mood,
+      },
+      (i) => GW.lv >= USE_AT[i],
+    );
+    if (want === S.limbMode) limbAutoT = 0;
+    else if ((limbAutoT += dt) > 0.8) {
       limbAutoT = 0;
-      do S.limbMode = (S.limbMode + 1) % LIMB.length;
-      while (GW.lv < USE_AT[S.limbMode]);
+      S.limbMode = want;
       limbT = 0;
       syncUI();
     }
@@ -169,6 +182,7 @@ function setForm(f) {
   if (f === E.form) return;
   E.form = f;
   E.since = 0;
+  startMorph(MO);
   limbT = 0;
   E.burst = 40;
 }
@@ -317,6 +331,12 @@ function stepEntity(dt, energy, beat, hm) {
   const L = S.limbs;
   E.surf = -1 + hm;
   E.since += dt;
+  // a change of form lasts as long as its heartbeats take: the clock other things read (E.since) waits for the snap
+  if (MO.on) E.since = Math.min(E.since, 1.15);
+  else if (MO.snap > 0.9 && E.since < 1.6) {
+    E.since = 1.6;
+    E.burst += 14;
+  }
   E.age += dt;
   E.joy = Math.max(0, E.joy - dt * 0.5);
   E.fed = Math.max(0, E.fed - dt * 0.8);
@@ -577,7 +597,7 @@ function stepEntity(dt, energy, beat, hm) {
   const sp3 = Math.hypot(E.vx, E.vy, E.vz),
     m = E.since,
     f2 = f,
-    hb = (0.05 + (m < 1.6 ? 0.16 : 0) + 0.14 * E.joy + 0.25 * E.fed) * beat * (E.mood === 'tired' ? 0.4 : 1);
+    hb = (0.05 + (MO.on ? 0.22 : 0) + 0.14 * E.joy + 0.25 * E.fed) * beat * (E.mood === 'tired' ? 0.4 : 1) - 0.1 * MO.snap;
   // what the mind lays over the body: the gaze turns it, the lean shifts it back before it goes and forward as it does
   // how it holds its grains: by form, and as a light-form (a creature kept as a blob of light: chosen, or as it starts to fade)
   {
@@ -646,11 +666,12 @@ function stepEntity(dt, energy, beat, hm) {
   }
   // the weight of its limbs: every joint has inertia, so the body's movement runs down each limb and arrives late at the tip
   swayLimbs(CH, WS, dt, { L, drag: S.cube && lqMean > 0.5 && ey < E.surf ? 1.7 : 1, loose: S.loose == null ? (RM ? 0.4 : 1) : S.loose });
-  const pull = (m < 0.15 ? 8 : 8 + 62 * sm(0.15, 1.1, m)) * (1 - 0.85 * sm(0.5, 0.95, f2)) * (RM ? 1.3 : 1) * FL.pull,
+  // a change of form runs on its heart (morph.js): MO.pull rises beat by beat and is whole after the snap
+  const pull = 70 * MO.pull * (1 - 0.85 * sm(0.5, 0.95, f2)) * (RM ? 1.3 : 1) * FL.pull,
     target = E.alive ? Math.round(GW.active * (1 - E.fall)) : 0;
   stepField(FLD, WS, dt, t, {
     k: pull,
-    noise: ((m < 0.9 ? 1.1 : 0.3) + 1.6 * sm(0.2, 0.8, f2) + FL.noise) * (1 - 0.7 * MD.still),
+    noise: (MO.noise + 1.6 * sm(0.2, 0.8, f2) + FL.noise) * (1 - 0.7 * MD.still),
     orbit: ((RM ? 0.5 : 1.5) * FL.orbit * (E.mood === 'tired' ? 0.5 : 1) + 1.2 * E.joy) * (1 - 0.6 * MD.still),
     target,
     beat,

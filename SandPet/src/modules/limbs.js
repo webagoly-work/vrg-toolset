@@ -322,3 +322,19 @@ export function limbPt(j, s, ux, uy, uz, sd, t, Q) {
   Q[1] = LA[o3 + 1] + LF[o + 1] * a + LF[o + 4] * lat + LF[o + 7] * lat2 + uy * th - p[8] * len * s * s;
   Q[2] = LA[o3 + 2] + LF[o + 2] * a + LF[o + 5] * lat + LF[o + 8] * lat2 + uz * th;
 }
+// which use a limb takes for what the creature is doing (the order of LIMB: 0 hair, 1 feeler, 2 stalk, 3 arm, 4 walker, 5 flapper,
+// 6 silk, 7 aerial, 8 drift, 9 ghost). c: fade, nearCeil, nearFloor, speed, inFluid, thinking, mood. `can(i)` says whether it knows use i yet;
+// if not, the nearest simpler use it does know is taken.
+export function useFor(c, can) {
+  let u = 0;
+  if (c.fade > 0.3) u = 9;
+  else if (c.nearCeil) u = 6;
+  else if (c.thinking) u = 2;
+  else if (c.nearFloor && c.speed < 0.2) u = c.speed > 0.04 ? 4 : 1;
+  else if (c.speed > 0.2) u = c.inFluid ? 5 : 7;
+  else if (c.mood === 'lonely') u = 3;
+  else if (c.mood === 'tired') u = 8;
+  else if (c.mood === 'bored') u = 1;
+  if (can) while (u > 0 && !can(u)) u--;
+  return u;
+}

@@ -48,7 +48,8 @@ function frame(now) {
   else for (let s = 0; s < SUB; s++) stepBed(gx + sx * 2.2, gz, gd);
   const energy = Math.min(1, Math.abs(swirlW) * 0.7 + shakeE);
   if (energy > 0.25 && E.alive && S.cube) ((life.attended = Date.now()), (life.skip = 0), ($('skip').value = 0));
-  const beat = Math.pow(Math.max(0, Math.sin(T * 6.9)), 8) + 0.5 * Math.pow(Math.max(0, Math.sin(T * 6.9 - 1)), 8),
+  stepMorph(MO, dt, { mood: E.mood, slow: RM });
+  const beat = MO.beat,
     hm = HMAX * (S.vs + (vf() - S.vs) * lqMean);
   const mote = stepEntity(dt, energy, beat, hm);
   lastMote = [mote[0], mote[1], mote[2], Math.max(0.05, EN.push * 0.6)];
@@ -323,6 +324,7 @@ makeEntity(S.body);
 freshBed();
 syncUI();
 window.__cube = {
+      MO,
   PL,
   SKN,
   get grains() {

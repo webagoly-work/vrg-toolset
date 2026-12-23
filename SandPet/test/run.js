@@ -2,11 +2,12 @@
 import assert from 'node:assert/strict';
 import { sm, clamp } from '../src/modules/util.js';
 import { FORMS, NAMES, SPEED, INCORP, isIncorp, FEEL, DOING, ghostly } from '../src/modules/forms.js';
-import { tD, limbBase, LIMB, NP, LC, LF, LA, tP, limbTarget, stepLimbs, limbPt, USES } from '../src/modules/limbs.js';
+import { tD, limbBase, LIMB, NP, LC, LF, LA, tP, limbTarget, stepLimbs, limbPt, USES, useFor } from '../src/modules/limbs.js';
 import { MAXLV, FORM_AT, USE_AT, levelOf, tierOf, growthOf, newSwarms, stepSwarms } from '../src/modules/growth.js';
 import { MAXB, newSkeleton, addBone, buildSkeleton, toWorld, JOINTS, newSpine, stepSpine, bendAlong } from '../src/modules/skeleton.js';
 import { REST, FALL, BOUND, makeField, stepField } from '../src/modules/field.js';
 import { THINK, REMEMBERS, newMind, think, forget, startle, stepMind } from '../src/modules/mind.js';
+import { BEATS, HEART, newMorph, startMorph, stepMorph } from '../src/modules/morph.js';
 import { SHELL_AT, shellOf, plateWant, newPlates, stepPlates } from '../src/modules/plates.js';
 import { PHI, newGrains, fillGrains, stepGrains, kickGrains, toHeight, overlap } from '../src/modules/grains.js';
 import { FIELDS, KEYS, GROUPS, PRESETS, newMatter, derive, mixMatter, describe, packMatter, readMatter } from '../src/modules/matter.js';
@@ -426,6 +427,57 @@ test('matter: a record goes out as text and comes back; an unknown format is ref
   assert.equal(readMatter({ ...t, friction: 7 }).friction, 1);
   const x = mixMatter(newMatter('sand'), newMatter('honey'), 0.5);
   assert.ok(Math.abs(x.viscosity - 0.5) < 1e-9 && x.tint[0] > 0.8 && x.tint[0] < 0.86);
+});
+
+// ---- its heart and the change of form
+test('morph: a change of form takes a set number of heartbeats, each stronger than the last, and ends in a snap', () => {
+  const M = newMorph();
+  let beats = 0;
+  for (let i = 0; i < 600; i++) if (stepMorph(M, 1 / 60, { mood: 'content' })) beats++;
+  assert.ok(beats >= 10 && beats <= 12, 'at rest about 1.1 beats a second: ' + beats);
+  assert.equal(M.pull, 1);
+  startMorph(M);
+  const peak = [];
+  let frames = 0,
+    n = 0;
+  while (M.on && frames < 2000) {
+    stepMorph(M, 1 / 60, { mood: 'content' });
+    frames++;
+    if (M.on) {
+      peak[M.n] = Math.max(peak[M.n] || 0, M.pull);
+      assert.ok(M.pull < 1 && M.pull >= 0.1);
+    }
+  }
+  assert.equal(M.n, BEATS);
+  assert.ok(M.snap > 0.9 && M.pull === 1 && M.done === 1, 'snapped together');
+  assert.ok(peak[1] < peak[2] && peak[2] < peak[3], 'each beat pulls harder: ' + peak.map((x) => x.toFixed(2)));
+  assert.ok(peak[0] <= 0.11, 'apart until the first beat');
+  const tContent = frames / 60;
+  assert.ok(tContent > 1.2 && tContent < 2.6, 'about two seconds when content: ' + tContent.toFixed(2));
+  startMorph(M);
+  n = 0;
+  while (M.on && n < 4000) {
+    stepMorph(M, 1 / 60, { mood: 'tired' });
+    n++;
+  }
+  assert.ok(n / 60 > tContent * 1.2, 'a tired heart takes longer over the same beats');
+  for (let i = 0; i < 120; i++) stepMorph(M, 1 / 60, { mood: 'tired' });
+  assert.ok(M.snap < 0.01, 'the snap passes');
+});
+test('limbs: they take the use that fits what it is doing, and only a use it already knows', () => {
+  const all = () => true;
+  assert.equal(useFor({ fade: 0.5, nearCeil: true }, all), 9);
+  assert.equal(useFor({ nearCeil: true, speed: 0.5 }, all), 6);
+  assert.equal(useFor({ thinking: true, speed: 0.3 }, all), 2);
+  assert.equal(useFor({ nearFloor: true, speed: 0.1 }, all), 4);
+  assert.equal(useFor({ nearFloor: true, speed: 0 }, all), 1);
+  assert.equal(useFor({ speed: 0.4, inFluid: true }, all), 5);
+  assert.equal(useFor({ speed: 0.4 }, all), 7);
+  assert.equal(useFor({ speed: 0, mood: 'lonely' }, all), 3);
+  assert.equal(useFor({ speed: 0, mood: 'tired' }, all), 8);
+  assert.equal(useFor({ speed: 0, mood: 'content' }, all), 0);
+  assert.equal(useFor({ speed: 0.4 }, (i) => i <= 3), 3, 'not knowing wings yet, the nearest simpler use');
+  assert.equal(useFor({ speed: 0.4 }, () => false), 0);
 });
 
 // ---- its shell

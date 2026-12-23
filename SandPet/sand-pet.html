@@ -544,6 +544,22 @@ function limbPt(j, s, ux, uy, uz, sd, t, Q) {
   Q[1] = LA[o3 + 1] + LF[o + 1] * a + LF[o + 4] * lat + LF[o + 7] * lat2 + uy * th - p[8] * len * s * s;
   Q[2] = LA[o3 + 2] + LF[o + 2] * a + LF[o + 5] * lat + LF[o + 8] * lat2 + uz * th;
 }
+// which use a limb takes for what the creature is doing (the order of LIMB: 0 hair, 1 feeler, 2 stalk, 3 arm, 4 walker, 5 flapper,
+// 6 silk, 7 aerial, 8 drift, 9 ghost). c: fade, nearCeil, nearFloor, speed, inFluid, thinking, mood. `can(i)` says whether it knows use i yet;
+// if not, the nearest simpler use it does know is taken.
+function useFor(c, can) {
+  let u = 0;
+  if (c.fade > 0.3) u = 9;
+  else if (c.nearCeil) u = 6;
+  else if (c.thinking) u = 2;
+  else if (c.nearFloor && c.speed < 0.2) u = c.speed > 0.04 ? 4 : 1;
+  else if (c.speed > 0.2) u = c.inFluid ? 5 : 7;
+  else if (c.mood === 'lonely') u = 3;
+  else if (c.mood === 'tired') u = 8;
+  else if (c.mood === 'bored') u = 1;
+  if (can) while (u > 0 && !can(u)) u--;
+  return u;
+}
 
 // ==== module arms
 // arms: each arm has a little will of its own, as an octopus's arms do. Nothing central tells an arm what to do next: every arm
@@ -2150,6 +2166,53 @@ function stepPlates(PL, K, cov, dt) {
   return PL;
 }
 
+// ==== module morph
+// morph: its heart, and the change of form that runs on it. The heart beats all the time (slower tired, quicker glad). A change
+// of form is not timed by a clock: the body comes apart, the heart quickens, and on every beat the grains lurch toward the new
+// bones and ease off between beats, each beat stronger than the last; on the last beat it snaps together. So a change takes a
+// set number of heartbeats, never a set time.
+const BEATS = 4; // heartbeats from coming apart to the snap
+const HEART = { tired: 0.8, lonely: 1, content: 1.1, bored: 1.25, joyful: 1.4 }; // beats a second, at rest
+const newMorph = () => ({ on: false, ph: 0, n: 0, pulse: 0, beat: 0, snap: 0, done: 1, pull: 1, noise: 0, hit: false });
+function startMorph(M) {
+  M.on = true;
+  M.n = 0;
+  M.ph = 0.55; // the first beat of the change comes soon, not at once: the body has a moment to come apart
+  M.snap = 0;
+  M.done = 0;
+  return M;
+}
+// one frame. o.mood, o.slow (reduced motion). Returns true on the frame of a beat.
+function stepMorph(M, dt, o) {
+  const rest = (HEART[o.mood] || 1.1) * (o.slow ? 0.8 : 1),
+    rate = M.on ? rest * 1.9 : rest;
+  M.ph += dt * rate;
+  M.hit = false;
+  if (M.ph >= 1) {
+    M.ph -= Math.floor(M.ph);
+    M.hit = true;
+    if (M.on && ++M.n >= BEATS) {
+      M.on = false;
+      M.snap = 1;
+    }
+  }
+  // lub, and a softer dub after it
+  M.pulse = Math.exp(-M.ph * 7) + (M.ph > 0.28 ? 0.5 * Math.exp(-(M.ph - 0.28) * 9) : 0);
+  M.beat = M.pulse;
+  M.snap *= Math.exp(-dt * 3.5);
+  M.done = M.on ? M.n / BEATS : 1;
+  // how strongly the bones hold the grains (1 = wholly), and how restless the grains are
+  if (M.on) {
+    const p = M.n / BEATS;
+    M.pull = M.n === 0 ? 0.1 : 0.1 + 0.22 * p + 0.75 * p * M.pulse;
+    M.noise = 1.1 * (1 - 0.5 * M.pulse);
+  } else {
+    M.pull = 1;
+    M.noise = 0.3;
+  }
+  return M.hit;
+}
+
 // ==== module growth
 // growth: 25 steps in four tiers. A step sets how many grains are awake, the size, the limbs, which forms and limb uses it knows,
 // and how organised its inside is (the inner swarms).
@@ -3335,7 +3398,8 @@ const E = {
   swT: 0,
   limbMode: 0,
 };
-const PL = newPlates();
+const PL = newPlates(),
+  MO = newMorph();
 let eP,
   bPl,
   eN = 0,
@@ -3446,11 +3510,23 @@ let limbT = 9,
 function stepLimbAuto(dt) {
   limbT += dt;
   if (S.limbAuto && E.form === 'ideoform' && E.alive) {
-    limbAutoT += dt;
-    if (limbAutoT > 4.5) {
+    // its limbs take the use that fits what it is doing (limbs.js useFor), once that has held for a moment
+    const want = useFor(
+      {
+        fade: E.fade,
+        nearCeil: S.cube && E.y > 0.72,
+        nearFloor: E.y < (S.cube ? floorY(E.x, E.z) : -1.56) + 0.3,
+        speed: Math.hypot(E.vx, E.vy, E.vz),
+        inFluid: S.cube && lqMean > 0.5 && E.y < E.surf,
+        thinking: MD.hold || MD.gaze > 0.5,
+        mood: E.mood,
+      },
+      (i) => GW.lv >= USE_AT[i],
+    );
+    if (want === S.limbMode) limbAutoT = 0;
+    else if ((limbAutoT += dt) > 0.8) {
       limbAutoT = 0;
-      do S.limbMode = (S.limbMode + 1) % LIMB.length;
-      while (GW.lv < USE_AT[S.limbMode]);
+      S.limbMode = want;
       limbT = 0;
       syncUI();
     }
@@ -3467,6 +3543,7 @@ function setForm(f) {
   if (f === E.form) return;
   E.form = f;
   E.since = 0;
+  startMorph(MO);
   limbT = 0;
   E.burst = 40;
 }
@@ -3615,6 +3692,12 @@ function stepEntity(dt, energy, beat, hm) {
   const L = S.limbs;
   E.surf = -1 + hm;
   E.since += dt;
+  // a change of form lasts as long as its heartbeats take: the clock other things read (E.since) waits for the snap
+  if (MO.on) E.since = Math.min(E.since, 1.15);
+  else if (MO.snap > 0.9 && E.since < 1.6) {
+    E.since = 1.6;
+    E.burst += 14;
+  }
   E.age += dt;
   E.joy = Math.max(0, E.joy - dt * 0.5);
   E.fed = Math.max(0, E.fed - dt * 0.8);
@@ -3875,7 +3958,7 @@ function stepEntity(dt, energy, beat, hm) {
   const sp3 = Math.hypot(E.vx, E.vy, E.vz),
     m = E.since,
     f2 = f,
-    hb = (0.05 + (m < 1.6 ? 0.16 : 0) + 0.14 * E.joy + 0.25 * E.fed) * beat * (E.mood === 'tired' ? 0.4 : 1);
+    hb = (0.05 + (MO.on ? 0.22 : 0) + 0.14 * E.joy + 0.25 * E.fed) * beat * (E.mood === 'tired' ? 0.4 : 1) - 0.1 * MO.snap;
   // what the mind lays over the body: the gaze turns it, the lean shifts it back before it goes and forward as it does
   // how it holds its grains: by form, and as a light-form (a creature kept as a blob of light: chosen, or as it starts to fade)
   {
@@ -3944,11 +4027,12 @@ function stepEntity(dt, energy, beat, hm) {
   }
   // the weight of its limbs: every joint has inertia, so the body's movement runs down each limb and arrives late at the tip
   swayLimbs(CH, WS, dt, { L, drag: S.cube && lqMean > 0.5 && ey < E.surf ? 1.7 : 1, loose: S.loose == null ? (RM ? 0.4 : 1) : S.loose });
-  const pull = (m < 0.15 ? 8 : 8 + 62 * sm(0.15, 1.1, m)) * (1 - 0.85 * sm(0.5, 0.95, f2)) * (RM ? 1.3 : 1) * FL.pull,
+  // a change of form runs on its heart (morph.js): MO.pull rises beat by beat and is whole after the snap
+  const pull = 70 * MO.pull * (1 - 0.85 * sm(0.5, 0.95, f2)) * (RM ? 1.3 : 1) * FL.pull,
     target = E.alive ? Math.round(GW.active * (1 - E.fall)) : 0;
   stepField(FLD, WS, dt, t, {
     k: pull,
-    noise: ((m < 0.9 ? 1.1 : 0.3) + 1.6 * sm(0.2, 0.8, f2) + FL.noise) * (1 - 0.7 * MD.still),
+    noise: (MO.noise + 1.6 * sm(0.2, 0.8, f2) + FL.noise) * (1 - 0.7 * MD.still),
     orbit: ((RM ? 0.5 : 1.5) * FL.orbit * (E.mood === 'tired' ? 0.5 : 1) + 1.2 * E.joy) * (1 - 0.6 * MD.still),
     target,
     beat,
@@ -4430,7 +4514,8 @@ function frame(now) {
   else for (let s = 0; s < SUB; s++) stepBed(gx + sx * 2.2, gz, gd);
   const energy = Math.min(1, Math.abs(swirlW) * 0.7 + shakeE);
   if (energy > 0.25 && E.alive && S.cube) ((life.attended = Date.now()), (life.skip = 0), ($('skip').value = 0));
-  const beat = Math.pow(Math.max(0, Math.sin(T * 6.9)), 8) + 0.5 * Math.pow(Math.max(0, Math.sin(T * 6.9 - 1)), 8),
+  stepMorph(MO, dt, { mood: E.mood, slow: RM });
+  const beat = MO.beat,
     hm = HMAX * (S.vs + (vf() - S.vs) * lqMean);
   const mote = stepEntity(dt, energy, beat, hm);
   lastMote = [mote[0], mote[1], mote[2], Math.max(0.05, EN.push * 0.6)];
@@ -4705,6 +4790,7 @@ makeEntity(S.body);
 freshBed();
 syncUI();
 window.__cube = {
+      MO,
   PL,
   SKN,
   get grains() {

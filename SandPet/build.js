@@ -17,7 +17,7 @@ export const MODULES = [
   'field',
   'matter',
   'grains',
-  'plates',
+  'plates', 'morph',
   'growth',
   'mind',
   'needs',
