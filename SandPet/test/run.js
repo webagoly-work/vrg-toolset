@@ -1,9 +1,11 @@
 // node SandPet/test/run.js : the modules' own tests, plain node, no dependencies. Exit 1 on a failure.
 import assert from 'node:assert/strict';
 import {sm,clamp} from '../src/modules/util.js';
-import {FORMS,NAMES,SPEED,bodyPt} from '../src/modules/forms.js';
+import {FORMS,NAMES,SPEED} from '../src/modules/forms.js';
 import {LIMB,NP,LC,LF,LA,tP,limbTarget,stepLimbs,limbPt,USES} from '../src/modules/limbs.js';
-import {MAXLV,FORM_AT,USE_AT,levelOf,tierOf,growthOf,newSwarms,stepSwarms,swarmPt} from '../src/modules/growth.js';
+import {MAXLV,FORM_AT,USE_AT,levelOf,tierOf,growthOf,newSwarms,stepSwarms} from '../src/modules/growth.js';
+import {MAXB,newSkeleton,addBone,buildSkeleton,toWorld} from '../src/modules/skeleton.js';
+import {REST,FALL,BOUND,makeField,stepField} from '../src/modules/field.js';
 import {NEEDS,newNeeds,driftNeeds,care,moodOf,growthRate,MOOD,CARE} from '../src/modules/needs.js';
 import {FORMAT,VERSION,FADE_DAYS,DAY,newLife,fadeOf,stageOf,dumpLife,readLife,awayText,note} from '../src/modules/life.js';
 import {build,MODULES} from '../build.js';
@@ -13,8 +15,7 @@ const fin=a=>a.every(Number.isFinite),T0=1.8e12;
 
 test('util: smoothstep and clamp',()=>{assert.equal(sm(0,1,-1),0);assert.equal(sm(0,1,2),1);assert.equal(sm(0,1,.5),.5);assert.equal(clamp(5,0,1),1)});
 
-test('forms: every form has a name, a speed and a finite, bounded body',()=>{const Q=[0,0,0];
- for(const f of FORMS){assert.ok(NAMES[f]&&SPEED[f]>0,f);for(let i=0;i<400;i++){const a=i*2.4,y=1-2*((i+.5)/400),r=Math.sqrt(1-y*y);bodyPt(f,r*Math.cos(a),y,r*Math.sin(a),(i%10)/9,(i%7)/7,i*.37,(i%5)/4,Q);assert.ok(fin(Q),f);assert.ok(Math.hypot(...Q)<.8,f+' body too big')}}});
+test('forms: every form has a name and a speed',()=>{for(const f of FORMS)assert.ok(NAMES[f]&&SPEED[f]>0,f)});
 
 test('limbs: ten uses, each with eighteen finite numbers and a name',()=>{assert.equal(LIMB.length,10);for(const m of LIMB){assert.equal(m[2].length,NP);assert.ok(fin(m[2])&&m[0]&&m[1])}assert.equal(USE_AT.length,LIMB.length)});
 test('limbs: every form gives every limb a target, for 3 to 9 limbs',()=>{const c={hang:0,strand:.3,walk:1,limbMode:3};
@@ -39,9 +40,33 @@ test('growth: every step only adds (grains, size, limbs, swarms), within limits'
  assert.equal(p.active,8192);assert.equal(p.limbs,9);assert.equal(p.K,9);assert.ok(p.scale<=1&&p.org<1&&p.mem<=.3)});
 test('swarms: they fire, pass it on, and stay silent when it sleeps',()=>{const W=Object.assign(newSwarms(),growthOf(20,8192));let fired=0;for(let i=0;i<3000;i++)fired+=stepSwarms(W,.016,i*.016,0,true);assert.ok(fired>10,'fired '+fired);
  assert.ok(fin([...W.cc])&&[...W.fire].every(x=>x>=0&&x<=1));const Z=Object.assign(newSwarms(),growthOf(20,8192));let z=0;for(let i=0;i<3000;i++)z+=stepSwarms(Z,.016,i*.016,1,false);assert.equal(z,0)});
-test('swarms: a grain stays inside the body; a seed is left alone',()=>{const U=[0,0,0,0],W=Object.assign(newSwarms(),growthOf(25,8192));stepSwarms(W,.016,3,0,true);
- for(let i=0;i<500;i++){swarmPt(W,i%W.K,(i%10)/10,(i%7)/7,.6,.0,.8,(i%9)/8,i*.1,U);assert.ok(fin(U)&&U[3]<=1+1e-9);assert.ok(Math.abs(Math.hypot(U[0],U[1],U[2])-1)<1e-6)}
- const S=Object.assign(newSwarms(),growthOf(1,8192));swarmPt(S,0,.5,.5,0,1,0,.4,0,U);assert.deepEqual(U,[0,1,0,.4])});
+// ---- the skeleton and the field
+const count=F=>{const c=[0,0,0];for(let i=0;i<F.n;i++)c[F.st[i]]++;return c};
+const OPT=o=>Object.assign({k:70,noise:.3,orbit:1.5,target:0,shed:0,rate:4000,floor:()=>-1.6,wall:0,ceil:.975,surf:-9,reach:.75},o);
+test('skeleton: every form at every limb count gives finite bones with weight, within the limit',()=>{const c={hang:0,strand:.3,walk:1,limbMode:5},W=Object.assign(newSwarms(),growthOf(25,8192)),K=newSkeleton();stepSwarms(W,.016,1,0,true);
+ for(const f of FORMS)for(let L=3;L<=9;L++){for(let i=0;i<60;i++)stepLimbs(.05,L,f,c,9);buildSkeleton(K,f,L,2.5,.3,W);assert.ok(K.n>L*6&&K.n<=MAXB,f+' '+K.n);
+  for(let i=0;i<K.n;i++){assert.ok(K.w[i]>0&&K.ra[i]>0&&K.rb[i]>0,f+' bone '+i);assert.ok(fin([...K.a.slice(i*3,i*3+3),...K.b.slice(i*3,i*3+3)]),f)}
+  const kinds=new Set(K.kind.slice(0,K.n));assert.ok(kinds.has(0)&&kinds.has(1)&&kinds.has(2+8),f+' has body, limbs and nine swarms')}});
+test('skeleton: a seed has no swarm bones; a wing gets ribs',()=>{const c={hang:0,strand:.3,walk:0,limbMode:0},K=newSkeleton(),W=Object.assign(newSwarms(),growthOf(1,8192));for(let i=0;i<60;i++)stepLimbs(.05,3,'ideoform',c,9);
+ buildSkeleton(K,'ideoform',3,0,0,W);assert.ok([...K.kind.slice(0,K.n)].every(k=>k<2));const plain=K.n;for(let i=0;i<60;i++)stepLimbs(.05,3,'bat',c,9);buildSkeleton(K,'bat',3,0,0,W);assert.ok(K.n>plain+6,'ribs')});
+test('skeleton: into the world, with bone speeds from the last frame and none after a change of form',()=>{const K=newSkeleton(),Wd=newSkeleton();addBone(K,0,0,0,1,0,0,.1,.1,0,1);K.sig='a';
+ toWorld(K,Wd,1,2,3,0,0,2,0,1,.1);assert.deepEqual([...Wd.a.slice(0,3)],[1,2,3]);assert.deepEqual([...Wd.b.slice(0,3)],[3,2,3]);assert.ok(Math.abs(Wd.ra[0]-.2)<1e-6);assert.equal(Wd.va[0],0);
+ toWorld(K,Wd,2,2,3,0,0,2,0,1,.1);assert.ok(Math.abs(Wd.va[0]-10)<1e-4,'speed');K.sig='b';toWorld(K,Wd,9,9,9,0,0,2,1,1,.1);assert.equal(Wd.va[0],0);
+ toWorld(K,Wd,0,0,0,Math.PI/2,0,1,0,1,.1);assert.ok(Math.abs(Wd.b[0])<1e-6&&Math.abs(Wd.b[2]-1)<1e-6,'yaw turns +x to +z')});
+test('field: grains come from the sand, gather round the bones and stay; the count never changes',()=>{const F=makeField(2000,5),K=newSkeleton(),Wd=newSkeleton();addBone(K,-.3,0,0,.3,0,0,.08,.08,0,1);addBone(K,0,.4,0,0,.4,0,.1,.1,2,1);K.sig='t';
+ assert.deepEqual(count(F),[2000,0,0]);for(let i=0;i<500;i++){toWorld(K,Wd,0,0,0,0,0,1,0,1,.016);stepField(F,Wd,.016,i*.016,OPT({target:1200}))}
+ const c=count(F);assert.equal(c[0]+c[1]+c[2],2000);assert.ok(Math.abs(F.bound-1200)<=2,'bound '+F.bound);assert.ok(fin([...F.p]));
+ let near=0,sw=0;for(let i=0;i<F.n;i++)if(F.st[i]===BOUND){const x=F.p[i*3],y=F.p[i*3+1],z=F.p[i*3+2],d1=Math.hypot(Math.max(0,Math.abs(x)-.3),y,z),d2=Math.hypot(x,y-.4,z);if(Math.min(d1,d2)<.25)near++;if(F.kind[i]===2)sw++}
+ assert.ok(near>1150,'near the bones: '+near);assert.ok(sw>200&&sw<1000,'both bones hold grains by weight: '+sw)});
+test('field: a moving body sheds grains and takes new ones; a body told to hold none lets all go',()=>{const F=makeField(1500,7),K=newSkeleton(),Wd=newSkeleton();addBone(K,0,0,0,0,0,0,.12,.12,0,1);K.sig='t';let shed=0,took=0;
+ for(let i=0;i<300;i++){toWorld(K,Wd,0,0,0,0,0,1,0,1,.016);stepField(F,Wd,.016,i*.016,OPT({target:800}))}
+ for(let i=0;i<300;i++){toWorld(K,Wd,Math.sin(i*.02)*.5,0,0,0,0,1,0,1,.016);const r=stepField(F,Wd,.016,5+i*.016,OPT({target:800,shed:.4}));shed+=r.shed;took+=r.took}
+ assert.ok(shed>80&&took>80,'shed '+shed+', took '+took);assert.ok(F.bound>700,'still whole: '+F.bound);
+ for(let i=0;i<400;i++)stepField(F,Wd,.016,10+i*.016,OPT({target:0}));const c=count(F);assert.equal(c[2],0);assert.ok(c[0]>1400,'they lie in the sand again: '+c)});
+test('field: a weak pull lets the body spread; another form drops no grain',()=>{const mk=k=>{const F=makeField(1000,3),K=newSkeleton(),Wd=newSkeleton();addBone(K,0,0,0,0,0,0,.1,.1,0,1);K.sig='t';for(let i=0;i<400;i++){toWorld(K,Wd,0,0,0,0,0,1,0,1,.016);stepField(F,Wd,.016,i*.016,OPT({target:800,k,noise:1.5}))}
+  let s=0,m=0;for(let i=0;i<F.n;i++)if(F.st[i]===BOUND){s+=Math.hypot(F.p[i*3],F.p[i*3+1],F.p[i*3+2]);m++}return{F,K,Wd,spread:s/m}};
+ const tight=mk(70),loose=mk(6);assert.ok(loose.spread>tight.spread*1.15,'loose '+loose.spread.toFixed(3)+' tight '+tight.spread.toFixed(3));
+ const{F,K,Wd}=tight,before=F.bound;K.a[0]=K.b[0]=2;K.sig='other';toWorld(K,Wd,0,0,0,0,0,1,0,1,.016);const r=stepField(F,Wd,.016,9,OPT({target:800}));assert.equal(r.shed,0);assert.equal(F.bound,before)});
 
 test('needs: they stay in 0..1 and drift the right way',()=>{const a=newNeeds();driftNeeds(a,1000,'active');for(const k of NEEDS)assert.equal(a[k],0);
  const b=newNeeds();b.rest=0;driftNeeds(b,1,'resting');assert.equal(b.rest,1);const c={attention:1,rest:.2,curiosity:1};driftNeeds(c,.5,'away');assert.ok(c.rest>.2&&c.attention<1&&c.curiosity<1)});

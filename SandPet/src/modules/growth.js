@@ -13,9 +13,3 @@ export function stepSwarms(W,dt,t,beat,alive,rate){let n=0;
  for(let c=0;c<W.K;c++){const o=c*3,sp=W.K>1?.5:0;W.cc[o]=sp*Math.sin(t*.31+c*2.1);W.cc[o+1]=sp*.8*Math.sin(t*.27+c*1.3+1);W.cc[o+2]=sp*Math.cos(t*.23+c*2.9);
   W.rad[c]=(W.K<3?.5:.3+.1*((c*37)%5)/4);W.fire[c]=Math.max(0,W.fire[c]-dt*2.2);W.charge[c]+=dt*(.12+.05*c+.25*beat)*(alive?(rate==null?1:rate):0);
   if(W.charge[c]>=1){W.charge[c]=0;W.fire[c]=1;n++;if(W.K>1){W.charge[(c+1)%W.K]+=.3;W.charge[(c+3)%W.K]+=.18}}}return n}
-// move a body grain from "anywhere in the body" toward its swarm (or onto the membrane). In and out: a unit direction and a radius.
-export function swarmPt(W,c,s,sd,ux,uy,uz,r,t,U){
- if(W.org>0){if(s<W.mem)r=.9+.1*r;else{const o=c*3,rad=W.rad[c]*(1+.3*W.fire[c]);let bx=ux*r*rad,by=uy*r*rad,bz=uz*r*rad;
-   if(W.ring&&sd<.3){const an=sd*21+t*(1.2+c*.25),q=rad*1.25;bx=Math.cos(an)*q;by=Math.sin(an)*q*Math.cos(c*1.3);bz=Math.sin(an)*q*Math.sin(c*1.3)}
-   const g=W.org,px=ux*r+(W.cc[o]+bx-ux*r)*g,py=uy*r+(W.cc[o+1]+by-uy*r)*g,pz=uz*r+(W.cc[o+2]+bz-uz*r)*g,pl=Math.hypot(px,py,pz)||1e-4;r=Math.min(1,pl);ux=px/pl;uy=py/pl;uz=pz/pl}}
- U[0]=ux;U[1]=uy;U[2]=uz;U[3]=r;}

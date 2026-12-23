@@ -29,6 +29,7 @@ Sources: the parts catalogue `docs/research/2026-12-22_sand-pet-parts.md`, the l
 | Growth: 25 steps, four tiers, unlocks | built, first version | same |
 | Inner swarms: clusters, membrane, firing net | built, first version | same |
 | Echo's real grain solver (Homokkocka on the PC) | waiting on Tower | not reachable from the cloud |
+| Body as a weighted invisible skeleton with free grains gathering round it (the Founder's direction, 2026-12-23) | built, first version | `SandPet/src/modules/skeleton.js`, `field.js` |
 | Project split: modules, build, node tests, browser test | done | `SandPet/` |
 | Needs (attention, rest, curiosity), care, mood, time away | built, first version | `SandPet/src/modules/needs.js`, `life.js` |
 | Ladder behaviours (steps 1 to 25 as real code) | not started | |

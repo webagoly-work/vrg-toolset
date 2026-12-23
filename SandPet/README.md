@@ -16,7 +16,9 @@ sand. A sideline; the plan is `docs/sand-pet/OUTLINE.md`, the research `docs/res
 | `test/run.js` | module tests |
 | `test/browser.js` | opens the built page in headless Chromium (needs Playwright; skipped without it) |
 
-Modules: `util`, `forms` (the bodies), `limbs` (one chain model, ten uses, every form's limb roles), `growth` (25 steps,
+Modules: `util`, `forms` (names and speeds), `limbs` (one chain model, ten uses, every form's limb roles), `skeleton` (the
+invisible inside: bones with radii and weights, per form, plus limbs and inner swarms), `field` (the grains: none has a
+fixed place; they gather, hover and orbit round the bones, are shed by movement and taken from the sand), `growth` (25 steps,
 four tiers, inner swarms), `needs` (attention, rest, curiosity; care; mood), `life` (the saved record, the fade clock,
 time away).
 
