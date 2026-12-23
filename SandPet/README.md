@@ -36,6 +36,9 @@ time away), `day` (what it means to do next: its day for the home it is in, and 
 (time, the bed's height, how fluid, the camera, the hand) and draws what comes out, and a test does the same), `bed` (the light engine: one height per cell), `view` (the camera's
 arithmetic), `settings` (what is chosen, as the record `vrg-sandpet-settings` v1), `say` (the status line in words).
 
+`fields` (a small sheet of living pattern: Gray-Scott spots or Swift-Hohenberg stripes that form by themselves from a seed, drift slowly and dissolve when
+the reaction is turned down; `plates` lays the skeleton on it and the bones under the pattern get their patch of shell first).
+
 Since 2026-12-23 also: `cube` (the home in the hand: the turn between sand and fluid, the swirl and the shake, the pull from the tilt), `hand` (what a drag, a pinch,
 the wheel and a tap mean; the ray from a touch into the cube), `sand` (what the real-grain engine is told each step), `table` (the anatomy page's arithmetic: screen to body
 and back, a mark under a steadied hand, what one, two or three taps do), `shaders` (every GLSL program as text; a test checks that each uniform the page sets and each

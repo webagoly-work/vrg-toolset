@@ -240,6 +240,9 @@ window.__cube = {
       // where each limb is rooted now, in the body's own units
       limbRootsNow: () => Array.from({ length: S.limbs }, (_, j) => [LA[j * 3], LA[j * 3 + 1], LA[j * 3 + 2]]),
   PL,
+  get PF() {
+    return C.PF;
+  },
   SKN,
   get grains() {
     return GS;

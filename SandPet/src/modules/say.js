@@ -119,11 +119,15 @@ export const skinText = (skin) =>
       ? 'One smooth surface where grains are dense; ' + (skin.hide ? 'loose grains are hidden.' : 'loose grains stay grains.')
       : 'Grains show through the skin.';
 // PL: its shell (plates.js): n bones of `of` carry a patch
-export const shellText = (lv, PL, form) =>
+export const shellText = (lv, PL, form, pattern) =>
   lv < SHELL_AT
     ? 'No shell yet: the first patch comes at step ' + SHELL_AT + ', with its first creature form.'
     : PL.n
-      ? PL.n + ' of ' + PL.of + ' bones carry a patch of shell.'
+      ? PL.n +
+        ' of ' +
+        PL.of +
+        ' bones carry a patch of shell' +
+        (pattern === 'spots' ? ', where its spots lie.' : pattern === 'stripes' ? ', along its stripes.' : ', scattered.')
       : isIncorp(form) || form === 'ideoform'
         ? 'A blob form carries no shell.'
         : 'Its shell is forming.';

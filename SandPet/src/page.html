@@ -80,6 +80,8 @@ small{color:var(--dim);font-size:13px}
  <fieldset><legend>Its shell</legend>
   <label class="s" title="How much of the shell it has grown is shown">Shell<input type="range" id="sh_cover" min="0" max="100"><output></output></label>
   <label class="s" title="The share of grains under a patch that stay loose grains, in and around it">Grains left free<input type="range" id="sh_free" min="0" max="100"><output></output></label>
+  <div class="row" id="shPat" role="group" aria-label="The pattern its shell follows"></div>
+  <canvas id="shCv" width="96" height="64" role="img" aria-label="Its pattern: where the shell forms" style="position:static;inset:auto;width:100%;max-width:240px;height:auto;aspect-ratio:3/2;image-rendering:pixelated;border-radius:6px;display:block;touch-action:auto;cursor:default"></canvas>
   <small id="shellSays"></small>
   <details><summary>Fine-tune the shell</summary>
    <label class="s">Fuses<input type="range" id="sh_fuse" min="0" max="100"><output></output></label>

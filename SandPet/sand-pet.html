@@ -80,6 +80,8 @@ small{color:var(--dim);font-size:13px}
  <fieldset><legend>Its shell</legend>
   <label class="s" title="How much of the shell it has grown is shown">Shell<input type="range" id="sh_cover" min="0" max="100"><output></output></label>
   <label class="s" title="The share of grains under a patch that stay loose grains, in and around it">Grains left free<input type="range" id="sh_free" min="0" max="100"><output></output></label>
+  <div class="row" id="shPat" role="group" aria-label="The pattern its shell follows"></div>
+  <canvas id="shCv" width="96" height="64" role="img" aria-label="Its pattern: where the shell forms" style="position:static;inset:auto;width:100%;max-width:240px;height:auto;aspect-ratio:3/2;image-rendering:pixelated;border-radius:6px;display:block;touch-action:auto;cursor:default"></canvas>
   <small id="shellSays"></small>
   <details><summary>Fine-tune the shell</summary>
    <label class="s">Fuses<input type="range" id="sh_fuse" min="0" max="100"><output></output></label>
@@ -323,6 +325,149 @@ void main(){float kind=floor(aD.w*.5+.001),shed=clamp(aD.w-2.*kind,0.,1.),cl=min
   ],
 };
 
+// ==== module fields
+// fields: a small sheet of living pattern. Two substances react and spread on a grid that wraps round at its edges, and from
+// that alone come spots that hold their distance, divide and drift (Gray-Scott), or one substance that settles into stripes
+// of one width (Swift-Hohenberg). Nothing places the pattern; it forms itself, differently for every seed. Turn the reaction
+// down and it blurs away. The equations are the textbook ones, as VisualPDE.com shows them (docs/sand-pet/FIELDS.md); the
+// code is ours. No page.
+const PATTERNS = ['spots', 'stripes', 'none'];
+const PATTERN_NAMES = { spots: 'Spots', stripes: 'Stripes', none: 'Scattered' };
+// a small random number maker, so that a seed always gives the same pattern
+function seeded(seed) {
+  let a = seed >>> 0 || 1;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let x = Math.imul(a ^ (a >>> 15), a | 1);
+    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const newSheet = (w, h) => ({
+  w,
+  h,
+  n: w * h,
+  u: new Float32Array(w * h),
+  v: new Float32Array(w * h),
+  a: new Float32Array(w * h),
+  b: new Float32Array(w * h),
+  kind: '',
+  seed: 0,
+  age: 0,
+  acc: 0,
+});
+// begin a pattern: spots from a few drops of the second substance, stripes from faint noise
+function sowSheet(F, kind, seed) {
+  const r = seeded(seed);
+  F.kind = kind;
+  F.seed = seed;
+  F.age = 0;
+  F.acc = 0;
+  if (kind === 'spots') {
+    F.u.fill(1);
+    F.v.fill(0);
+    for (let d = 0, n = Math.max(3, Math.round(F.n / 180)); d < n; d++) {
+      const cx = Math.floor(r() * F.w),
+        cy = Math.floor(r() * F.h);
+      for (let j = -1; j <= 1; j++)
+        for (let i = -1; i <= 1; i++) {
+          const c = ((cx + i + F.w) % F.w) + ((cy + j + F.h) % F.h) * F.w;
+          F.u[c] = 0.5;
+          F.v[c] = 0.25 + 0.1 * r();
+        }
+    }
+  } else {
+    for (let c = 0; c < F.n; c++) ((F.u[c] = (r() - 0.5) * 0.2), (F.v[c] = 0));
+  }
+  return F;
+}
+// the spread of a substance: how much each cell differs from its four neighbours, on a sheet that wraps round
+function spread(F, s, out) {
+  const { w, h } = F;
+  for (let j = 0; j < h; j++) {
+    const up = ((j + h - 1) % h) * w,
+      dn = ((j + 1) % h) * w,
+      row = j * w;
+    for (let i = 0; i < w; i++) {
+      const l = (i + w - 1) % w,
+        rr = (i + 1) % w;
+      out[row + i] = s[row + l] + s[row + rr] + s[up + i] + s[dn + i] - 4 * s[row + i];
+    }
+  }
+}
+// Gray-Scott, one step: u feeds v (u v v), u is fed, v is removed. react 1 is the living pattern; at 0 nothing reacts, v dies away and
+// u evens out: the pattern dissolves.
+const GSC = { f: 0.035, k: 0.065, Du: 0.16, Dv: 0.08 };
+function spotsStep(F, react) {
+  const { u, v, a, b, n } = F;
+  spread(F, u, a);
+  spread(F, v, b);
+  for (let c = 0; c < n; c++) {
+    const uvv = u[c] * v[c] * v[c] * react;
+    u[c] += GSC.Du * a[c] - uvv + GSC.f * (1 - u[c]);
+    v[c] += GSC.Dv * b[c] + uvv - (GSC.f + GSC.k) * v[c];
+  }
+}
+// Swift-Hohenberg, one step: u grows where it waves at one width (q) and is held back by its own cube. react scales the growth (r):
+// below zero nothing can grow and the stripes sink away.
+const SHC = { r: 0.3, q: 1.0, dt: 0.03 };
+function stripesStep(F, react) {
+  const { u, v, a, b, n } = F,
+    r = SHC.r * (react * 2 - 1);
+  spread(F, u, a);
+  for (let c = 0; c < n; c++) v[c] = SHC.q * u[c] + a[c]; // (q + lap) u
+  spread(F, v, b);
+  for (let c = 0; c < n; c++) u[c] += SHC.dt * (r * u[c] - (SHC.q * v[c] + b[c]) - u[c] * u[c] * u[c]);
+}
+function stepSheet(F, steps, react) {
+  const k = react == null ? 1 : react;
+  for (let s = 0; s < steps; s++) {
+    if (F.kind === 'spots') spotsStep(F, k);
+    else if (F.kind === 'stripes') stripesStep(F, k);
+    F.age++;
+  }
+  return F;
+}
+// how many steps a pattern needs to be there from nothing, and how many it takes each second while it lives (it drifts slowly)
+const GROWN = { spots: 2600, stripes: 2200, none: 0 },
+  PACE = { spots: 30, stripes: 12, none: 0 };
+// time goes by: the pattern lives on at its own slow pace, whatever the frame rate; never more than a few steps at once
+function liveSheet(F, dt, react) {
+  F.acc += dt * (PACE[F.kind] || 0);
+  const steps = Math.min(8, Math.floor(F.acc));
+  F.acc -= Math.floor(F.acc);
+  return stepSheet(F, steps, react);
+}
+// the pattern at a cell and at a point (x, y in 0..1, wrapping): about 0 where there is none, about 1 at the middle of a spot or stripe
+const sheetAt = (F, c) => (F.kind === 'spots' ? Math.min(1, F.v[c] * 3.2) : F.kind === 'stripes' ? Math.min(1, Math.max(0, F.u[c] * 1.6)) : 0);
+function sheetSample(F, x, y) {
+  const fx = (((x % 1) + 1) % 1) * F.w,
+    fy = (((y % 1) + 1) % 1) * F.h,
+    i = Math.floor(fx) % F.w,
+    j = Math.floor(fy) % F.h,
+    i1 = (i + 1) % F.w,
+    j1 = (j + 1) % F.h,
+    tx = fx - Math.floor(fx),
+    ty = fy - Math.floor(fy);
+  return (
+    (sheetAt(F, i + j * F.w) * (1 - tx) + sheetAt(F, i1 + j * F.w) * tx) * (1 - ty) +
+    (sheetAt(F, i + j1 * F.w) * (1 - tx) + sheetAt(F, i1 + j1 * F.w) * tx) * ty
+  );
+}
+// how much pattern there is at all (0..1): the share of the sheet it covers
+function sheetAlive(F) {
+  let m = 0;
+  for (let c = 0; c < F.n; c++) if (sheetAt(F, c) > 0.5) m++;
+  return m / F.n;
+}
+// is every number on it still a number, and within bounds?
+function sheetSound(F) {
+  for (let c = 0; c < F.n; c++) if (!(Math.abs(F.u[c]) < 4) || !(Math.abs(F.v[c]) < 4)) return false;
+  return true;
+}
+// a pattern ready-grown for a seed
+const grownSheet = (w, h, kind, seed) => stepSheet(sowSheet(newSheet(w, h), kind, seed), GROWN[kind] || 0, 1);
+
 // ==== module settings
 // settings: what the owner has chosen on the page, as one record that is kept on the device and can be read back.
 // Kept: the cube (room taken, ratio, hand mode, grain count, shown or not), the body (limbs, grains), the engine, the skin, the shell.
@@ -345,7 +490,7 @@ const newSettings = (reducedMotion) => ({
   engine: 'grains',
   manners: true, // small quick movements (spider.js)
   trueFluid: true, // in the fluid state the grains weigh how crowded they are (grains.js), not only bump
-  shell: { cover: 1, free: 0.3, fuse: 0.4, smooth: 0.3, edge: 0.2, gloss: 0.8 },
+  shell: { cover: 1, free: 0.3, fuse: 0.4, smooth: 0.3, edge: 0.2, gloss: 0.8, pattern: 'spots' },
   skin: { amt: 0, fuse: 0.45, smooth: 0.5, edge: 0.3, gloss: 0.4, deep: 0.5, hide: false },
 });
 function packSettings(S) {
@@ -361,7 +506,8 @@ function readSettings(S, o) {
   if ('format' in o && (o.format !== 'vrg-sandpet-settings' || o.version !== 1)) return false;
   for (const k of SET_KEYS) if (k in o && typeof o[k] === typeof S[k]) S[k] = o[k];
   if (o.skin) for (const k in S.skin) if (typeof o.skin[k] === typeof S.skin[k]) S.skin[k] = o.skin[k];
-  if (o.shell) for (const k in S.shell) if (typeof o.shell[k] === 'number') S.shell[k] = o.shell[k];
+  if (o.shell) for (const k in S.shell) if (typeof o.shell[k] === 'number' && typeof S.shell[k] === 'number') S.shell[k] = o.shell[k];
+  if (o.shell && PATTERNS.includes(o.shell.pattern)) S.shell.pattern = o.shell.pattern;
   return true;
 }
 
@@ -3118,26 +3264,73 @@ const hash = (b) => {
   const x = Math.sin(b * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
 };
-// does bone b carry a patch when `cov` (0..1) of the creature is shelled?
-function plateWant(K, b, cov) {
-  const k = K.kind[b];
+// does bone b carry a patch when `cov` (0..1) of the creature is shelled? u (0..1) is the bone's turn: the lower, the sooner it
+// gets one. Without a pattern the turns are scattered; with one (plateTurns) they follow it.
+function plateWant(K, b, cov, u) {
+  const k = K.kind[b],
+    t = u == null ? hash(b) : u;
   if (!(cov > 0)) return 0;
-  if (k === 0) return hash(b) < cov * 1.25 ? 1 : 0;
-  if (k === 1) return hash(b) < (cov - 0.3) * 1.3 * (1 - (0.75 * K.nb[b]) / 12) ? 1 : 0;
+  if (k === 0) return t < cov * 1.25 ? 1 : 0;
+  if (k === 1) return t < (cov - 0.3) * 1.3 * (1 - (0.75 * K.nb[b]) / 12) ? 1 : 0;
   return 0;
 }
-const newPlates = () => ({ v: new Float32Array(256), sig: '', n: 0, of: 0 });
-function stepPlates(PL, K, cov, dt) {
+const newPlates = () => ({
+  v: new Float32Array(256),
+  turn: new Float32Array(256),
+  val: new Float32Array(256),
+  sig: '',
+  n: 0,
+  of: 0,
+  pat: false,
+});
+// the pattern decides where the shell forms. The skeleton as built (K, in the body's own units) is laid on the pattern sheet as it
+// is seen from the side, and every bone that can carry a patch gets its turn by how much pattern lies under its middle: the bones
+// under a spot or a stripe come first, so patches follow the pattern and neighbours get theirs together. As many bones get a patch
+// as without a pattern; only which ones changes. A bone that has its patch holds on to it a little, so the shell does not flicker.
+// at(x, y): the pattern there, 0..1, x and y in 0..1 (fields.js sheetSample).
+function plateTurns(PL, K, at) {
+  let x0 = 1e9,
+    x1 = -1e9,
+    y0 = 1e9,
+    y1 = -1e9;
+  const N = Math.min(K.n, 256),
+    ids = [];
+  for (let b = 0; b < N; b++) {
+    if (K.kind[b] > 1) continue;
+    const mx = (K.a[b * 3] + K.b[b * 3]) / 2,
+      my = (K.a[b * 3 + 1] + K.b[b * 3 + 1]) / 2;
+    x0 = Math.min(x0, mx);
+    x1 = Math.max(x1, mx);
+    y0 = Math.min(y0, my);
+    y1 = Math.max(y1, my);
+    ids.push(b);
+  }
+  // the body takes up the middle three quarters of the sheet, at its own proportions (the sheet is half again as wide as it is high)
+  const span = Math.max(x1 - x0, (y1 - y0) * 1.5, 1e-6);
+  for (const b of ids) {
+    const mx = (K.a[b * 3] + K.b[b * 3]) / 2,
+      my = (K.a[b * 3 + 1] + K.b[b * 3 + 1]) / 2;
+    PL.val[b] = at(0.5 + ((mx - (x0 + x1) / 2) / span) * 0.75, 0.5 + ((my - (y0 + y1) / 2) / span) * 1.5 * 0.75) + 0.12 * PL.v[b] + hash(b) * 1e-3;
+  }
+  ids.sort((p, q) => PL.val[q] - PL.val[p]);
+  ids.forEach((b, r) => (PL.turn[b] = (r + 0.5) / ids.length));
+  PL.pat = true;
+  return PL;
+}
+// at: the pattern (see plateTurns), or nothing for a scattered shell
+function stepPlates(PL, K, cov, dt, at, Kb) {
   if (PL.sig !== K.sig) {
     PL.sig = K.sig;
     PL.v.fill(0);
   }
+  if (at) plateTurns(PL, Kb || K, at);
+  else PL.pat = false;
   let n = 0,
     of = 0;
   const k = Math.min(1, dt * 1.5);
   for (let b = 0; b < K.n && b < 256; b++) {
     if (K.kind[b] < 2) of++;
-    PL.v[b] += (plateWant(K, b, cov) - PL.v[b]) * k;
+    PL.v[b] += (plateWant(K, b, cov, at ? PL.turn[b] : null) - PL.v[b]) * k;
     if (PL.v[b] > 0.5) n++;
   }
   PL.n = n;
@@ -4587,7 +4780,7 @@ function stepManners(E, dt, t, w) {
 // E is the creature's state. w: S, MD (mind), JS (manners), MO (heart), GW (growth), RM, lqMean, medC, floorY(x, z), rnd,
 // camDir(), hand, beat, restY (where it lies when asleep).
 function stepBody(B, E, dt, t, w) {
-  const { SK, WS, CH, SP, TRo, FLD, PL, eD, eP, EN } = B,
+  const { SK, WS, CH, SP, TRo, FLD, PL, PF, eD, eP, EN } = B,
     { S, MD, JS, MO, GW, RM, lqMean, medC, floorY, beat, restY } = w,
     L = S.limbs;
   const f = E.fade,
@@ -4676,6 +4869,20 @@ function stepBody(B, E, dt, t, w) {
   });
   E.burst = 0;
   // its shell: patches on some bones, more of them as it grows; none on a blob form, a light-form or a fading one
+  // Where they form is decided by a pattern that lives on a sheet of its own (fields.js): it is this individual's, grown from the
+  // moment it was born, it drifts slowly all its life, and it dissolves as the creature fades and grows again when it is back.
+  const want = S.shell.pattern === 'none' ? 'none' : S.shell.pattern === 'stripes' ? 'stripes' : 'spots',
+    react = 1 - sm(0.15, 0.5, f);
+  if (PF.kind !== want || (want !== 'none' && react > 0.9 && PF.age > 400 && sheetAlive(PF) < 0.02)) {
+    sowSheet(PF, want, B.seed);
+    PF.left = GROWN[want];
+  }
+  if (PF.left > 0) {
+    // a new pattern grows in over a few frames, not in one long one
+    const n = Math.min(PF.left, 400);
+    stepSheet(PF, n, 1);
+    PF.left -= n;
+  } else liveSheet(PF, dt, react);
   stepPlates(
     PL,
     WS,
@@ -4685,6 +4892,8 @@ function stepBody(B, E, dt, t, w) {
       (1 - (E.ghost || 0)) *
       (1 - sm(0.15, 0.4, E.fade)),
     dt,
+    want === 'none' ? null : (x, y) => sheetSample(PF, x, y),
+    SK,
   );
   for (let i = 0; i < B.n; i++) {
     const k = i * 3,
@@ -4773,6 +4982,8 @@ function newCreature(o) {
     SP: newSpine(),
     TRo: new Float32Array(JOINTS * 3),
     PL: newPlates(),
+    PF: newSheet(48, 32), // the pattern its shell follows
+    seed: Math.floor((life.born || 1) / 1000) % 2147483647 || 1, // its own, for life
     EN: { push: 0, glow: 0, sx: -999, sy: -999 },
     FLD: null,
     n: 0,
@@ -4925,6 +5136,7 @@ function newCreature(o) {
     EN: B.EN,
     JS,
     PL: B.PL,
+    PF: B.PF,
     MO,
     SK: B.SK,
     WS: B.WS,
@@ -5098,11 +5310,15 @@ const skinText = (skin) =>
       ? 'One smooth surface where grains are dense; ' + (skin.hide ? 'loose grains are hidden.' : 'loose grains stay grains.')
       : 'Grains show through the skin.';
 // PL: its shell (plates.js): n bones of `of` carry a patch
-const shellText = (lv, PL, form) =>
+const shellText = (lv, PL, form, pattern) =>
   lv < SHELL_AT
     ? 'No shell yet: the first patch comes at step ' + SHELL_AT + ', with its first creature form.'
     : PL.n
-      ? PL.n + ' of ' + PL.of + ' bones carry a patch of shell.'
+      ? PL.n +
+        ' of ' +
+        PL.of +
+        ' bones carry a patch of shell' +
+        (pattern === 'spots' ? ', where its spots lie.' : pattern === 'stripes' ? ', along its stripes.' : ', scattered.')
       : isIncorp(form) || form === 'ideoform'
         ? 'A blob form carries no shell.'
         : 'Its shell is forming.';
@@ -6045,7 +6261,25 @@ function syncShell() {
     if (document.activeElement !== i) i.value = Math.round(S.shell[k] * 100);
     i.nextElementSibling.textContent = Math.round(S.shell[k] * 100) + '%';
   }
-  $('shellSays').textContent = shellText(GW.lv || level(), PL, E.form);
+  $('shellSays').textContent = shellText(GW.lv || level(), PL, E.form, S.shell.pattern);
+  for (const b of $('shPat').children) b.setAttribute('aria-pressed', b.dataset.pat === S.shell.pattern);
+  // its pattern, as it is now: every cell of the sheet, pale where the shell would form
+  const pc = $('shCv'),
+    PF = C.PF;
+  pc.hidden = S.shell.pattern === 'none';
+  if (!pc.hidden) {
+    if (pc.width !== PF.w) ((pc.width = PF.w), (pc.height = PF.h));
+    const x = pc.getContext('2d'),
+      im = x.createImageData(PF.w, PF.h);
+    for (let c = 0; c < PF.n; c++) {
+      const v = sheetAt(PF, c);
+      im.data[c * 4] = 20 + 150 * v;
+      im.data[c * 4 + 1] = 44 + 180 * v;
+      im.data[c * 4 + 2] = 56 + 190 * v;
+      im.data[c * 4 + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+  }
 }
 for (const k of ['cover', 'free', 'fuse', 'smooth', 'edge', 'gloss'])
   $('sh_' + k).addEventListener('input', (e) => {
@@ -6053,6 +6287,18 @@ for (const k of ['cover', 'free', 'fuse', 'smooth', 'edge', 'gloss'])
     syncShell();
     save();
   });
+for (const id of PATTERNS) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.dataset.pat = id;
+  b.textContent = PATTERN_NAMES[id];
+  b.onclick = () => {
+    S.shell.pattern = id;
+    syncShell();
+    save();
+  };
+  $('shPat').append(b);
+}
 syncShell();
 setInterval(syncShell, 700);
 
@@ -6648,6 +6894,9 @@ window.__cube = {
       // where each limb is rooted now, in the body's own units
       limbRootsNow: () => Array.from({ length: S.limbs }, (_, j) => [LA[j * 3], LA[j * 3 + 1], LA[j * 3 + 2]]),
   PL,
+  get PF() {
+    return C.PF;
+  },
   SKN,
   get grains() {
     return GS;

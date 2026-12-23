@@ -257,6 +257,24 @@ await shot(ph, 'phone');
   const a = await q.evaluate(() => ({ n: __cube.PL.n, of: __cube.PL.of }));
   ok(a.n > 20 && a.n < a.of, 'grown, patches of shell cover part of it: ' + a.n + ' of ' + a.of);
   await shot(q, 'shell');
+  // where the patches form follows a pattern that grew by itself, and the panel shows it
+  const pt = await q.evaluate(() => {
+    const c = document.getElementById('shCv').getBoundingClientRect(),
+      st = document.getElementById('c').getBoundingClientRect(),
+      F = __cube.PF;
+    let on = 0;
+    for (let i = 0; i < F.n; i++) if (F.v[i] > 0.16) on++;
+    return { pat: __cube.PL.pat, kind: F.kind, share: on / F.n, w: c.width, h: c.height, inPanel: c.left >= st.right - 1 || c.top >= st.bottom - 1, says: document.getElementById('shellSays').textContent };
+  });
+  ok(pt.pat && pt.kind === 'spots' && pt.share > 0.08 && pt.share < 0.6 && /spots/.test(pt.says), 'the shell follows its own pattern of spots: ' + JSON.stringify(pt));
+  ok(pt.w > 40 && pt.w <= 241 && pt.h > 20 && pt.inPanel, 'and the pattern is shown small, in the panel');
+  await q.click('button[data-pat=stripes]');
+  await until(() => q.evaluate(() => __cube.PF.kind === 'stripes' && __cube.PF.age > 2000 && __cube.PL.n > 3));
+  ok(await q.evaluate(() => __cube.PL.pat && __cube.PL.n > 3 && /stripes/.test(document.getElementById('shellSays').textContent)), 'it can be given stripes');
+  await q.click('button[data-pat=none]');
+  await until(() => q.evaluate(() => !__cube.PL.pat && __cube.PL.n > 3));
+  ok(await q.evaluate(() => !__cube.PL.pat && document.getElementById('shCv').hidden), 'or none, and the shell is scattered');
+  await q.click('button[data-pat=spots]');
   await q.click('button[data-f=amoeba]');
   await q.waitForTimeout(3500);
   ok(await q.evaluate(() => __cube.PL.n === 0), 'a blob form carries none');

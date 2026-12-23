@@ -11,6 +11,7 @@ export const MODULES = [
   'util',
   'view',
   'shaders',
+  'fields',
   'settings',
   'bed',
   'cube',

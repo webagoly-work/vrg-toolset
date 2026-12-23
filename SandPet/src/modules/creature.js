@@ -20,6 +20,7 @@ import { stepLimbs } from './limbs.js';
 import { newMind } from './mind.js';
 import { newMorph, startMorph, stepMorph } from './morph.js';
 import { stepMove } from './move.js';
+import { newSheet } from './fields.js';
 import { newPlates } from './plates.js';
 import { JOINTS, hasAnatomy, newSkeleton, newSpine } from './skeleton.js';
 import { newSpider } from './spider.js';
@@ -83,6 +84,8 @@ export function newCreature(o) {
     SP: newSpine(),
     TRo: new Float32Array(JOINTS * 3),
     PL: newPlates(),
+    PF: newSheet(48, 32), // the pattern its shell follows
+    seed: Math.floor((life.born || 1) / 1000) % 2147483647 || 1, // its own, for life
     EN: { push: 0, glow: 0, sx: -999, sy: -999 },
     FLD: null,
     n: 0,
@@ -235,6 +238,7 @@ export function newCreature(o) {
     EN: B.EN,
     JS,
     PL: B.PL,
+    PF: B.PF,
     MO,
     SK: B.SK,
     WS: B.WS,
