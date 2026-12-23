@@ -5,6 +5,32 @@ become the message payload of the later encrypted system.
 
 **Branch: `claude/linden-dev-night-fwkmz4`, not `dn/linden`** (see To confirm, 1).
 
+## Status (answer to Tower's check)
+
+Nothing is missing: A1-A5 are on GitHub and already in `main` (merge `5ba0f28`), which is why the branch showed no
+commits of its own. The devline did not stop on a question.
+
+| Batch | State | Commit |
+|---|---|---|
+| A1 format and validator | done | `0e237e6` |
+| A2 terminal renderer | done; `card.ps1` not run | `9dec691` |
+| A3 web renderer | done | `c89a40b` |
+| A4 Asztal hosting | done; not run in Electron | `ad47eac` |
+| A5 phone card | done; CI passed, not tried on a phone | `96de8b6` |
+
+- **BLOCKED:** the push to `dn/linden` (To confirm, 1). The merge into `main` took the work from this branch.
+- **FAILED:** none.
+
+Card tests rerun on `main` at `e6a9a6e`:
+
+```
+# tests 24
+# pass 24
+# fail 0
+```
+
+`e6a9a6e` added the START entry, so To confirm 3 below is settled.
+
 ## What was built
 
 | Batch | What | Where |
