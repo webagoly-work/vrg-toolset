@@ -47,6 +47,8 @@ export function grayScott(n, seed, p = SPOTS, blobs = 2) {
   }
   let u2 = new Float32Array(n * n);
   let v2 = new Float32Array(n * n);
+  let feed = p.F;
+  let spent = 0; // all the food that has flowed in so far: the sum of F (1 - u) over cells and steps
   function step(times) {
     for (let s = 0; s < times; s++) {
       for (let y = 0; y < n; y++) {
@@ -60,7 +62,9 @@ export function grayScott(n, seed, p = SPOTS, blobs = 2) {
           const uu = u[i];
           const vv = v[i];
           const r = uu * vv * vv;
-          u2[i] = uu + p.Du * (u[yu + x] + u[yd + x] + u[y0 + xl] + u[y0 + xr] - 4 * uu) - r + p.F * (1 - uu);
+          const fed = feed * (1 - uu);
+          spent += fed;
+          u2[i] = uu + p.Du * (u[yu + x] + u[yd + x] + u[y0 + xl] + u[y0 + xr] - 4 * uu) - r + fed;
           v2[i] = vv + p.Dv * (v[yu + x] + v[yd + x] + v[y0 + xl] + v[y0 + xr] - 4 * vv) + r - (p.F + p.k) * vv;
         }
       }
@@ -72,24 +76,25 @@ export function grayScott(n, seed, p = SPOTS, blobs = 2) {
       v2 = t;
     }
   }
-  return { step, frame: () => Float32Array.from(v) };
+  // starve: no more food flows in; what is there still reacts and still decays as before
+  return { step, frame: () => Float32Array.from(v), spent: () => spent, starve: () => (feed = 0) };
 }
 
 // Each world: next() gives the frame of the next sample.
 export function dividing(n, seed, every) {
   const gs = grayScott(n, seed);
-  return { name: 'dividing', next: () => (gs.step(every), gs.frame()) };
+  return { name: 'dividing', next: () => (gs.step(every), gs.frame()), spent: gs.spent, starve: gs.starve };
 }
 
 export function frozen(n, seed, every, heldAt) {
   const gs = grayScott(n, seed);
   gs.step(every * heldAt);
   const held = gs.frame();
-  return { name: 'frozen', next: () => held };
+  return { name: 'frozen', next: () => held, spent: () => 0, starve: () => {} }; // held for nothing: no supply to cut
 }
 
 export function noise(n, seed, every, heldAt) {
   const held = frozen(n, seed, every, heldAt).next();
   const rand = rng(seed ^ 0x9e3779b9);
-  return { name: 'noise', next: () => shuffled(held, rand) };
+  return { name: 'noise', next: () => shuffled(held, rand), spent: () => 0, starve: () => {} };
 }

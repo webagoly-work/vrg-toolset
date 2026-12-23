@@ -1,0 +1,413 @@
+{
+ "format": "vrg-sandpet-lab-run",
+ "version": 1,
+ "experiment": "X0 departure",
+ "plan": {
+  "every": 100,
+  "heldAt": 40,
+  "window": 20,
+  "gap": 40
+ },
+ "rows": [
+  {
+   "world": "noise",
+   "n": 64,
+   "seed": 1,
+   "held": -0.008,
+   "upkeep": 0,
+   "price": null,
+   "kept": 0,
+   "reading": "none"
+  },
+  {
+   "world": "frozen",
+   "n": 64,
+   "seed": 1,
+   "held": 1.409,
+   "upkeep": 0,
+   "price": 0,
+   "kept": 1.002,
+   "reading": "free"
+  },
+  {
+   "world": "dividing, early",
+   "n": 64,
+   "seed": 1,
+   "held": 1.468,
+   "upkeep": 0.73,
+   "price": 0.497,
+   "kept": 0,
+   "reading": "paid for"
+  },
+  {
+   "world": "dividing, filled and flat",
+   "n": 64,
+   "seed": 1,
+   "held": 1.607,
+   "upkeep": 0.916,
+   "price": 0.57,
+   "kept": 0,
+   "reading": "paid for"
+  },
+  {
+   "world": "noise",
+   "n": 64,
+   "seed": 2,
+   "held": 0.011,
+   "upkeep": 0,
+   "price": null,
+   "kept": 0,
+   "reading": "none"
+  },
+  {
+   "world": "frozen",
+   "n": 64,
+   "seed": 2,
+   "held": 1.45,
+   "upkeep": 0,
+   "price": 0,
+   "kept": 0.996,
+   "reading": "free"
+  },
+  {
+   "world": "dividing, early",
+   "n": 64,
+   "seed": 2,
+   "held": 1.428,
+   "upkeep": 0.77,
+   "price": 0.539,
+   "kept": 0,
+   "reading": "paid for"
+  },
+  {
+   "world": "dividing, filled and flat",
+   "n": 64,
+   "seed": 2,
+   "held": 1.729,
+   "upkeep": 0.915,
+   "price": 0.529,
+   "kept": 0,
+   "reading": "paid for"
+  },
+  {
+   "world": "noise",
+   "n": 64,
+   "seed": 3,
+   "held": -0.004,
+   "upkeep": 0,
+   "price": null,
+   "kept": 0,
+   "reading": "none"
+  },
+  {
+   "world": "frozen",
+   "n": 64,
+   "seed": 3,
+   "held": 1.333,
+   "upkeep": 0,
+   "price": 0,
+   "kept": 1.004,
+   "reading": "free"
+  },
+  {
+   "world": "dividing, early",
+   "n": 64,
+   "seed": 3,
+   "held": 1.43,
+   "upkeep": 0.675,
+   "price": 0.472,
+   "kept": 0,
+   "reading": "paid for"
+  },
+  {
+   "world": "dividing, filled and flat",
+   "n": 64,
+   "seed": 3,
+   "held": 1.667,
+   "upkeep": 0.936,
+   "price": 0.561,
+   "kept": 0,
+   "reading": "paid for"
+  },
+  {
+   "world": "noise",
+   "n": 64,
+   "seed": 4,
+   "held": 0.005,
+   "upkeep": 0,
+   "price": null,
+   "kept": 0,
+   "reading": "none"
+  },
+  {
+   "world": "frozen",
+   "n": 64,
+   "seed": 4,
+   "held": 1.363,
+   "upkeep": 0,
+   "price": 0,
+   "kept": 0.99,
+   "reading": "free"
+  },
+  {
+   "world": "dividing, early",
+   "n": 64,
+   "seed": 4,
+   "held": 1.475,
+   "upkeep": 0.709,
+   "price": 0.481,
+   "kept": 0,
+   "reading": "paid for"
+  },
+  {
+   "world": "dividing, filled and flat",
+   "n": 64,
+   "seed": 4,
+   "held": 1.702,
+   "upkeep": 0.919,
+   "price": 0.54,
+   "kept": 0,
+   "reading": "paid for"
+  },
+  {
+   "world": "noise",
+   "n": 64,
+   "seed": 5,
+   "held": 0.003,
+   "upkeep": 0,
+   "price": null,
+   "kept": 0,
+   "reading": "none"
+  },
+  {
+   "world": "frozen",
+   "n": 64,
+   "seed": 5,
+   "held": 1.432,
+   "upkeep": 0,
+   "price": 0,
+   "kept": 0.989,
+   "reading": "free"
+  },
+  {
+   "world": "dividing, early",
+   "n": 64,
+   "seed": 5,
+   "held": 1.414,
+   "upkeep": 0.719,
+   "price": 0.508,
+   "kept": 0,
+   "reading": "paid for"
+  },
+  {
+   "world": "dividing, filled and flat",
+   "n": 64,
+   "seed": 5,
+   "held": 1.989,
+   "upkeep": 0.942,
+   "price": 0.474,
+   "kept": 0,
+   "reading": "paid for"
+  },
+  {
+   "world": "noise",
+   "n": 96,
+   "seed": 1,
+   "held": -0.003,
+   "upkeep": 0,
+   "price": null,
+   "kept": 0,
+   "reading": "none"
+  },
+  {
+   "world": "frozen",
+   "n": 96,
+   "seed": 1,
+   "held": 1.017,
+   "upkeep": 0,
+   "price": 0,
+   "kept": 0.987,
+   "reading": "free"
+  },
+  {
+   "world": "dividing, early",
+   "n": 96,
+   "seed": 1,
+   "held": 1.379,
+   "upkeep": 0.416,
+   "price": 0.302,
+   "kept": 0,
+   "reading": "paid for"
+  },
+  {
+   "world": "dividing, filled and flat",
+   "n": 96,
+   "seed": 1,
+   "held": 1.884,
+   "upkeep": 0.896,
+   "price": 0.476,
+   "kept": 0,
+   "reading": "paid for"
+  },
+  {
+   "world": "noise",
+   "n": 96,
+   "seed": 2,
+   "held": 0.005,
+   "upkeep": 0,
+   "price": null,
+   "kept": 0,
+   "reading": "none"
+  },
+  {
+   "world": "frozen",
+   "n": 96,
+   "seed": 2,
+   "held": 1.127,
+   "upkeep": 0,
+   "price": 0,
+   "kept": 0.998,
+   "reading": "free"
+  },
+  {
+   "world": "dividing, early",
+   "n": 96,
+   "seed": 2,
+   "held": 1.414,
+   "upkeep": 0.468,
+   "price": 0.331,
+   "kept": 0,
+   "reading": "paid for"
+  },
+  {
+   "world": "dividing, filled and flat",
+   "n": 96,
+   "seed": 2,
+   "held": 1.851,
+   "upkeep": 0.886,
+   "price": 0.479,
+   "kept": 0,
+   "reading": "paid for"
+  },
+  {
+   "world": "noise",
+   "n": 96,
+   "seed": 3,
+   "held": 0.001,
+   "upkeep": 0,
+   "price": null,
+   "kept": 0,
+   "reading": "none"
+  },
+  {
+   "world": "frozen",
+   "n": 96,
+   "seed": 3,
+   "held": 0.974,
+   "upkeep": 0,
+   "price": 0,
+   "kept": 1.002,
+   "reading": "free"
+  },
+  {
+   "world": "dividing, early",
+   "n": 96,
+   "seed": 3,
+   "held": 1.273,
+   "upkeep": 0.384,
+   "price": 0.301,
+   "kept": 0,
+   "reading": "paid for"
+  },
+  {
+   "world": "dividing, filled and flat",
+   "n": 96,
+   "seed": 3,
+   "held": 1.838,
+   "upkeep": 0.907,
+   "price": 0.493,
+   "kept": 0,
+   "reading": "paid for"
+  },
+  {
+   "world": "noise",
+   "n": 96,
+   "seed": 4,
+   "held": -0.013,
+   "upkeep": 0,
+   "price": null,
+   "kept": 0,
+   "reading": "none"
+  },
+  {
+   "world": "frozen",
+   "n": 96,
+   "seed": 4,
+   "held": 1.102,
+   "upkeep": 0,
+   "price": 0,
+   "kept": 1.001,
+   "reading": "free"
+  },
+  {
+   "world": "dividing, early",
+   "n": 96,
+   "seed": 4,
+   "held": 1.268,
+   "upkeep": 0.394,
+   "price": 0.311,
+   "kept": 0,
+   "reading": "paid for"
+  },
+  {
+   "world": "dividing, filled and flat",
+   "n": 96,
+   "seed": 4,
+   "held": 1.858,
+   "upkeep": 0.897,
+   "price": 0.483,
+   "kept": 0,
+   "reading": "paid for"
+  },
+  {
+   "world": "noise",
+   "n": 96,
+   "seed": 5,
+   "held": 0.003,
+   "upkeep": 0,
+   "price": null,
+   "kept": 0,
+   "reading": "none"
+  },
+  {
+   "world": "frozen",
+   "n": 96,
+   "seed": 5,
+   "held": 0.979,
+   "upkeep": 0,
+   "price": 0,
+   "kept": 0.994,
+   "reading": "free"
+  },
+  {
+   "world": "dividing, early",
+   "n": 96,
+   "seed": 5,
+   "held": 1.306,
+   "upkeep": 0.4,
+   "price": 0.306,
+   "kept": 0,
+   "reading": "paid for"
+  },
+  {
+   "world": "dividing, filled and flat",
+   "n": 96,
+   "seed": 5,
+   "held": 1.885,
+   "upkeep": 0.888,
+   "price": 0.471,
+   "kept": 0,
+   "reading": "paid for"
+  }
+ ]
+}
