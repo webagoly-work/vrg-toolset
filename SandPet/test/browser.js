@@ -355,6 +355,62 @@ await shot(ph, 'phone');
   );
   await g.close();
 }
+// ---- the anatomy page
+{
+  const a = await open({ width: 1280, height: 800 });
+  const ev = (f, x) => a.evaluate(f, x),
+    txt = (id) => ev((id) => document.getElementById(id).textContent, id);
+  await ev(() => document.getElementById('anatOpen').click());
+  await a.waitForTimeout(400);
+  ok(/bones inside it/.test(await txt('anatSays')), 'the anatomy page shows the skeleton of the form it has');
+  await a.click('[data-am=draw]');
+  const r = await ev(() => {
+      const b = document.getElementById('anatCv').getBoundingClientRect();
+      return [b.left + b.width / 2, b.top + b.height / 2];
+    }),
+    mark = async (f, steps, ms) => {
+      const q = f(0);
+      await a.mouse.move(r[0] + q[0], r[1] + q[1]);
+      await a.mouse.down();
+      for (let i = 1; i <= steps; i++) {
+        const q = f(i / steps);
+        await a.mouse.move(r[0] + q[0], r[1] + q[1]);
+        if (ms) await a.waitForTimeout(ms);
+      }
+      await a.mouse.up();
+    };
+  await mark((u) => [170 - 340 * u, -40 * Math.sin(u * 5)], 40, 4);
+  await a.click('[data-tool=wet]');
+  await mark((u) => [-60 - 30 * u, 10 + 150 * u], 20, 4);
+  const said = await txt('anatSays'),
+    nodes = +(/(\d+) nodes/.exec(said) || [0, 0])[1];
+  ok(nodes >= 4 && nodes < 30 && /Drawn /.test(said), 'two marks become a few nodes and lines, and the way they were drawn is read: ' + said.slice(0, 70));
+  await a.click('[data-am=edit]');
+  // where its first node is on the screen now (the table is a little larger in Edit: the bar is shorter)
+  const at = await ev(() => {
+    const b = document.getElementById('anatCv').getBoundingClientRect(),
+      k = Math.min(b.width, b.height) / 1.7,
+      n = __cube.AN.A.nodes[0];
+    return [b.left + b.width / 2 + n.x * k, b.top + b.height / 2 - n.y * k];
+  });
+  const v0 = await ev(() => __cube.AN.A.nodes[0].v);
+  await a.mouse.dblclick(at[0], at[1]);
+  await a.waitForTimeout(600);
+  const v1 = await ev(() => __cube.AN.A.nodes[0].v);
+  ok(v1 > v0 * 1.2, 'two taps on a node grow it');
+  await a.mouse.click(at[0], at[1], { clickCount: 3, delay: 40 });
+  await a.waitForTimeout(600);
+  ok((await ev(() => __cube.AN.A.nodes[0].v)) < v1, 'three taps shrink it');
+  await shot(a, 'anatomy');
+  await a.click('#anUse');
+  await a.waitForTimeout(2500);
+  const got = await ev(() => ({ form: __cube.E.form, hidden: document.getElementById('anat').hidden, mine: !document.getElementById('mineB').hidden, bones: __cube.bones.n }));
+  ok(got.form === 'mine' && got.hidden && got.mine && got.bones > nodes, 'it is given the drawn body, and "Mine" joins its forms');
+  await a.reload();
+  await a.waitForTimeout(1500);
+  ok(await ev(() => !document.getElementById('mineB').hidden), 'the body is kept for the next visit');
+  await a.close();
+}
 ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
 await b.close();
 console.log('\n' + (n - bad) + '/' + n + ' passed');

@@ -8,6 +8,7 @@ export const MAXLV = 25,
     [19, 'Egregore'],
   ];
 export const FORM_AT = {
+  mine: 1,
   ideoform: 1,
   orb: 2,
   amoeba: 3,

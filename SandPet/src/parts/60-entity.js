@@ -148,7 +148,7 @@ let limbT = 9,
   limbAutoT = 0;
 function stepLimbAuto(dt) {
   limbT += dt;
-  if (S.limbAuto && E.form === 'ideoform' && E.alive) {
+  if (S.limbAuto && (E.form === 'ideoform' || E.form === 'mine') && E.alive) {
     // its limbs take the use that fits what it is doing (limbs.js useFor), once that has held for a moment
     const want = useFor(
       {
@@ -179,6 +179,7 @@ const bedY = (x, z) => {
   return -1 + h[i + j * G];
 };
 function setForm(f) {
+  if (f === 'ideoform' && S.life && hasAnatomy()) f = 'mine'; // in its own day, the body it was given stands where the ideoform would
   if (f === E.form) return;
   E.form = f;
   E.since = 0;
@@ -383,7 +384,7 @@ function stepEntity(dt, energy, beat, hm) {
   }
   // its arms: in the blob forms every arm acts for itself; what they agree on draws the body after them
   {
-    const armed = E.alive && (ARMED.includes(E.form) || (E.form === 'ideoform' && S.limbMode >= 1 && S.limbMode <= 3));
+    const armed = E.alive && (ARMED.includes(E.form) || ((E.form === 'ideoform' || E.form === 'mine') && S.limbMode >= 1 && S.limbMode <= 3));
     if (armed) {
       const cd = camDir(),
         cy = Math.cos(E.yaw),

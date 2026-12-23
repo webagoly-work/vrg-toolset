@@ -4,9 +4,25 @@ import { sm, clamp } from '../src/modules/util.js';
 import { FORMS, NAMES, SPEED, INCORP, isIncorp, FEEL, DOING, ghostly } from '../src/modules/forms.js';
 import { tD, limbBase, LIMB, NP, LC, LF, LA, tP, limbTarget, stepLimbs, limbPt, USES, useFor } from '../src/modules/limbs.js';
 import { MAXLV, FORM_AT, USE_AT, levelOf, tierOf, growthOf, newSwarms, stepSwarms } from '../src/modules/growth.js';
-import { MAXB, newSkeleton, addBone, buildSkeleton, toWorld, JOINTS, newSpine, stepSpine, bendAlong } from '../src/modules/skeleton.js';
+import { MAXB, newSkeleton, addBone, buildSkeleton, toWorld, JOINTS, newSpine, stepSpine, bendAlong, setAnatomy, hasAnatomy } from '../src/modules/skeleton.js';
 import { REST, FALL, BOUND, makeField, stepField } from '../src/modules/field.js';
 import { THINK, REMEMBERS, newMind, think, forget, startle, stepMind } from '../src/modules/mind.js';
+import {
+  TOOLS,
+  NODE_MAX,
+  markWidth,
+  toAnatomy,
+  traitsOf,
+  limbsOf,
+  growNode,
+  addNode,
+  toggleLine,
+  removeNode,
+  nodeAt,
+  fromSkeleton,
+  packAnatomy,
+  readAnatomy,
+} from '../src/modules/anatomy.js';
 import { BEATS, HEART, newMorph, startMorph, stepMorph } from '../src/modules/morph.js';
 import { SHELL_AT, shellOf, plateWant, newPlates, stepPlates } from '../src/modules/plates.js';
 import { PHI, newGrains, fillGrains, stepGrains, kickGrains, toHeight, overlap } from '../src/modules/grains.js';
@@ -427,6 +443,101 @@ test('matter: a record goes out as text and comes back; an unknown format is ref
   assert.equal(readMatter({ ...t, friction: 7 }).friction, 1);
   const x = mixMatter(newMatter('sand'), newMatter('honey'), 0.5);
   assert.ok(Math.abs(x.viscosity - 0.5) < 1e-9 && x.tint[0] > 0.8 && x.tint[0] < 0.86);
+});
+
+// ---- anatomy: a body the user makes
+const mark = (f, n, o = {}) => ({ tool: o.tool || 'pen', pts: Array.from({ length: n }, (_, i) => ({ ...f(i / (n - 1)), w: o.w || 0.08, t: (i / (n - 1)) * (o.secs || 1) })) });
+test('anatomy: a mark becomes the fewest nodes whose joining lines stay inside the mark; a node is as large as the mark is wide', () => {
+  const straight = toAnatomy([mark((u) => ({ x: -0.5 + u, y: 0 }), 60)]);
+  assert.equal(straight.nodes.length, 2, 'a straight mark needs two nodes');
+  assert.equal(straight.lines.length, 1);
+  assert.ok(Math.abs(straight.nodes[0].v - 0.04) < 1e-9, 'half the mark\'s width');
+  const bend = mark((u) => ({ x: -0.5 + u, y: 0.3 * Math.sin(u * 6.28) }), 200),
+    A = toAnatomy([bend]);
+  assert.ok(A.nodes.length > 4 && A.nodes.length < 20, 'a wave needs a handful: ' + A.nodes.length);
+  // every point of the mark lies within half its width of some joining line
+  let worst = 0;
+  for (const p of bend.pts) {
+    let best = 9;
+    for (const [a, b] of A.lines) {
+      const P = A.nodes[a],
+        Q = A.nodes[b],
+        dx = Q.x - P.x,
+        dy = Q.y - P.y,
+        u = Math.max(0, Math.min(1, ((p.x - P.x) * dx + (p.y - P.y) * dy) / (dx * dx + dy * dy)));
+      best = Math.min(best, Math.hypot(p.x - P.x - dx * u, p.y - P.y - dy * u));
+    }
+    worst = Math.max(worst, best);
+  }
+  assert.ok(worst <= 0.04, 'the lines stay inside the mark: ' + worst.toFixed(3));
+  const fine = toAnatomy([mark((u) => ({ x: -0.5 + u, y: 0.3 * Math.sin(u * 6.28) }), 200, { w: 0.02 })]);
+  assert.ok(fine.nodes.length > A.nodes.length, 'a thinner mark needs more nodes to stay inside it');
+});
+test('anatomy: a closed mark joins up, marks that cross share a node, and loose ends become limbs', () => {
+  const ring = toAnatomy([mark((u) => ({ x: 0.3 * Math.cos(u * 6.2832), y: 0.3 * Math.sin(u * 6.2832) }), 120)]);
+  assert.equal(ring.lines.length, ring.nodes.length, 'a ring has as many lines as nodes');
+  const cross = toAnatomy([mark((u) => ({ x: -0.5 + u, y: 0 }), 40), mark((u) => ({ x: 0.5, y: 0.02 - 0.5 * u }), 40)]);
+  assert.equal(cross.nodes.length, 3, 'the second mark starts in the first one\'s end');
+  assert.equal(limbsOf(cross), 4);
+  assert.equal(limbsOf(ring), 3, 'never fewer than three');
+});
+test('anatomy: how it was drawn becomes how it behaves', () => {
+  const wave = (u) => ({ x: -0.5 + u, y: 0.2 * Math.sin(u * 6.28) }),
+    shaky = (u) => ({ x: -0.5 + u, y: 0.2 * Math.sin(u * 6.28) + 0.03 * Math.sin(u * 300) }),
+    slow = traitsOf([mark(wave, 200, { secs: 6 })]),
+    fast = traitsOf([mark(wave, 200, { secs: 0.4 })]),
+    rough = traitsOf([mark(shaky, 200, { secs: 1 })]),
+    wet = traitsOf([mark(wave, 200, { tool: 'wet' })]);
+  assert.ok(fast.speed > slow.speed + 0.4 && fast.feel.orbit > slow.feel.orbit, 'a quick hand: grains circle faster');
+  assert.ok(rough.steady < slow.steady - 0.3 && rough.feel.noise > slow.feel.noise && rough.feel.pull < slow.feel.pull, 'a shaky hand: restless, less firm');
+  assert.ok(wet.feel.mist > slow.feel.mist && wet.use === 3, 'wet paint: a mist, soft arms');
+  assert.ok(slow.words.includes('slow') && fast.words.includes('quick') && rough.words.includes('shaky'));
+  const top = traitsOf([mark((u) => ({ x: -0.5 + u, y: 0.3 }), 50, { w: 0.2 }), mark((u) => ({ x: -0.5 + u, y: -0.3 }), 50, { w: 0.02 })]);
+  assert.ok(top.balance < 0.5 && top.words.includes('lopsided'));
+  assert.ok(markWidth('pen', 0.1, 3, 0.5) < markWidth('pen', 0.1, 0, 0.5), 'a pen thins when fast');
+  assert.ok(markWidth('wet', 0.1, 0, 0.5) > markWidth('wet', 0.1, 3, 0.5) * 1.5, 'wet paint pools where the hand is slow');
+  assert.ok(markWidth('marker', 0.1, 0, 0.5) > markWidth('pencil', 0.1, 0, 0.5) * 3);
+});
+test('anatomy: changed by hand, given to the skeleton, and sent as text', () => {
+  const A = toAnatomy([mark((u) => ({ x: -0.5 + u, y: 0 }), 40)]),
+    v0 = A.nodes[0].v;
+  growNode(A, 0, 1);
+  assert.ok(A.nodes[0].v > v0 * 1.2);
+  growNode(A, 0, -1);
+  growNode(A, 0, -1);
+  assert.ok(A.nodes[0].v < v0);
+  for (let i = 0; i < 40; i++) growNode(A, 0, 1);
+  assert.equal(A.nodes[0].v, NODE_MAX);
+  const id = addNode(A, 0, 0.4, 1);
+  assert.equal(id, 2);
+  assert.equal(A.lines.length, 2);
+  toggleLine(A, 0, 2);
+  assert.equal(A.lines.length, 3);
+  toggleLine(A, 0, 2);
+  assert.equal(A.lines.length, 2);
+  assert.equal(nodeAt(A, 0.01, 0.41, 0), 2);
+  assert.equal(nodeAt(A, 0.8, 0.8, 0), -1);
+  const K = newSkeleton();
+  setAnatomy(A);
+  assert.ok(hasAnatomy());
+  buildSkeleton(K, 'mine', 0, 0, 0, null, null);
+  assert.equal(K.n, 2, 'one bone for each line');
+  assert.ok(K.ra[0] > 0.2, 'a node\'s value is the bone\'s thickness there');
+  const back = fromSkeleton(K);
+  assert.equal(back.nodes.length, 3);
+  removeNode(A, 1);
+  assert.deepEqual([A.nodes.length, A.lines.length], [2, 0]);
+  buildSkeleton(K, 'mine', 0, 0, 0, null, null);
+  assert.equal(K.n, 2, 'a node with no line is still part of the body');
+  setAnatomy(null);
+  assert.ok(!hasAnatomy());
+  const t = JSON.parse(JSON.stringify(packAnatomy(back))),
+    r = readAnatomy(t);
+  assert.equal(r.nodes.length, 3);
+  assert.equal(readAnatomy({ ...t, version: 2 }), null);
+  assert.equal(readAnatomy({ ...t, nodes: [] }), null);
+  assert.equal(readAnatomy({ ...t, lines: [[0, 9], [0, 0], [0, 1], [1, 0]] }).lines.length, 1, 'lines to nowhere, to itself or twice are dropped');
+  assert.ok(FEEL.mine && FORM_AT.mine === 1 && !FORMS.includes('mine'));
 });
 
 // ---- its heart and the change of form

@@ -325,6 +325,7 @@ freshBed();
 syncUI();
 window.__cube = {
       MO,
+      AN,
   PL,
   SKN,
   get grains() {

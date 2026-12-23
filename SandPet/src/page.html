@@ -12,6 +12,13 @@
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,"Segoe UI",Roboto,sans-serif;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto}
 #stage{position:relative;min-height:0}
+#anat{position:fixed;inset:0;z-index:30;background:#06141bf5;display:grid;grid-template-rows:auto 1fr auto;color:var(--ink)}
+#anat[hidden]{display:none}
+#anatBar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--rule)}
+#anatBar label.s{display:flex;align-items:center;gap:6px;margin:0}#anatBar label.s input{width:110px}
+#anatStage{position:relative;min-height:0}
+#anatCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#anatFoot{padding:8px 14px 12px;border-top:1px solid var(--rule);max-height:26vh;overflow:auto}#anatFoot p{margin:2px 0;font-size:14px;color:var(--dim)}#anatSays{color:var(--ink)!important}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 header{position:absolute;left:16px;top:12px;right:16px;pointer-events:none}
 h1{margin:0;font-size:22px;font-weight:600;letter-spacing:.01em}
@@ -62,6 +69,8 @@ small{color:var(--dim);font-size:13px}
   <small>Incorporeal: blobs of itself</small>
   <div class="row" id="formsI" role="group" aria-label="Incorporeal form"></div>
   <div class="row"><button type="button" id="light" aria-pressed="false">As a blob of light</button></div>
+  <div class="row"><button type="button" id="anatOpen">Anatomy</button><button type="button" id="mineB" hidden>Mine</button></div>
+  <small>Anatomy: see what is inside it, change it, or draw it a body of your own.</small>
   <label class="s">Limbs<input type="range" id="limbs" min="3" max="9" value="5"><output id="oLimbs">5</output></label>
   <div class="row" id="lmodes" role="group" aria-label="What the limbs are used as"></div>
   <div class="row"><button type="button" id="lauto" aria-pressed="true">Limbs choose by themselves</button></div>
@@ -122,6 +131,20 @@ small{color:var(--dim);font-size:13px}
   <div class="row"><select id="grains" aria-label="Number of grains"><option value="16384">16 384</option><option value="32768" selected>32 768</option><option value="65536">65 536</option></select><small>The number never changes while it runs.</small></div>
  </fieldset>
 </form>
+<div id="anat" hidden role="dialog" aria-label="Anatomy" aria-modal="true">
+ <div id="anatBar">
+  <strong>Anatomy</strong>
+  <span class="seg" role="group" aria-label="What to do"><button type="button" data-am="look" aria-pressed="true">Look</button><button type="button" data-am="draw" aria-pressed="false">Draw</button><button type="button" data-am="edit" aria-pressed="false">Edit</button></span>
+  <span class="seg" id="anatTools" role="group" aria-label="Drawing tool"></span>
+  <label class="s">Thickness<input type="range" id="anThick" min="3" max="30" value="10"><output></output></label>
+  <label class="s" title="How much the hand is steadied">Smoothing<input type="range" id="anSmooth" min="0" max="100" value="40"><output></output></label>
+  <button type="button" id="anUndo">Undo</button><button type="button" id="anClear">Clear</button><button type="button" id="anDel">Remove node</button>
+  <button type="button" id="anFrom">Start from this form</button><button type="button" id="anCopy">Copy as text</button><button type="button" id="anPaste">Paste</button>
+  <button type="button" id="anUse">Give it this body</button><button type="button" id="anClose">Close</button>
+ </div>
+ <div id="anatStage"><canvas id="anatCv"></canvas></div>
+ <div id="anatFoot"><p id="anatSays"></p><p id="anatHelp"></p></div>
+</div>
 <script>
 /*SCRIPT*/
 </script>

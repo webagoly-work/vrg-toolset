@@ -1,3 +1,4 @@
+import { anatomyBones } from './anatomy.js';
 import { sm } from './util.js';
 import { LC, limbPt } from './limbs.js';
 import { NODES, nodeS } from './chain.js';
@@ -63,8 +64,15 @@ const P = [0, 0, 0],
   P2 = [0, 0, 0],
   P3 = [0, 0, 0],
   R0 = [0, 0, 0];
+// the body the user made, if any (anatomy.js): the form 'mine'
+let MINE = null;
+export const setAnatomy = (A) => {
+  MINE = A && A.nodes && A.nodes.length ? A : null;
+};
+export const hasAnatomy = () => !!MINE;
 function bodyBones(K, f, t, medC) {
   const A = (ax, ay, az, bx, by, bz, ra, rb) => addBone(K, ax, ay, az, bx, by, bz, ra, rb == null ? ra : rb, 0, 1);
+  if (f === 'mine' && MINE) return anatomyBones(MINE, t, A);
   switch (f) {
     case 'fish': {
       const sw = (x) => (Math.sin(t * 5.5 - x * 9) * 0.035 * (0.25 - x)) / 0.45;

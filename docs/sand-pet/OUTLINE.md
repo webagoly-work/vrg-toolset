@@ -42,7 +42,7 @@ Sources: the parts catalogue `docs/research/2026-12-22_sand-pet-parts.md`, the l
 | The creature's shell: patches on some bones, more with growth from step 8; a set share of grains left free | built, first version | `SandPet/src/modules/plates.js` |
 | Arms with a will of their own in the blob forms (octopus-like) | built, first version | `SandPet/src/modules/arms.js` |
 | Jumping-spider micro-movements (curious looks, small hops, pedipalp waves) | noted by the Founder 2026-12-23, for later | |
-| Anatomy page: skeleton editor, free-hand drawing into nodes and lines, drawing style as data | asked by the Founder 2026-12-23, not started | |
+| The anatomy page: Look (the hidden skeleton, side view), Draw (free-hand marks become nodes and lines; drawing style becomes its feel), Edit (move, grow, shrink, join, add, remove), the form "Mine" | built, first version | `SandPet/src/modules/anatomy.js`, `src/parts/75-anatomy.js` |
 | Project split: modules, build, node tests, browser test | done | `SandPet/` |
 | Needs (attention, rest, curiosity), care, mood, time away | built, first version | `SandPet/src/modules/needs.js`, `life.js` |
 | Ladder behaviours (steps 1 to 25 as real code) | not started | |

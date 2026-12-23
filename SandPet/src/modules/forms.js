@@ -2,6 +2,7 @@
 // Two families. Corporeal: creatures with a working body. Incorporeal: blobs of itself with no creature in them, the forms
 // it has before it can hold a body (the sigil steps) and the ones it slips back into as it fades.
 export const NAMES = {
+  mine: 'Mine',
     ideoform: 'Ideoform',
     orb: 'Orb',
     amoeba: 'Amoeba',
@@ -16,10 +17,11 @@ export const NAMES = {
     spider: 'Spider',
     platelet: 'Platelet',
   },
-  FORMS = Object.keys(NAMES);
+  FORMS = Object.keys(NAMES).filter((f) => f !== 'mine'); // 'mine' is there only once a body has been made
 export const INCORP = ['orb', 'amoeba', 'aurora', 'veil', 'twin', 'flock', 'storm'],
   isIncorp = (f) => INCORP.includes(f);
 export const SPEED = {
+  mine: 0.2,
   ideoform: 0.2,
   orb: 0.18,
   amoeba: 0.12,
@@ -35,6 +37,7 @@ export const SPEED = {
   platelet: 0.25,
 };
 export const DOING = {
+  mine: 'being the shape it was given',
   ideoform: 'hovering',
   orb: 'turning slowly',
   amoeba: 'creeping',
@@ -53,6 +56,7 @@ export const DOING = {
 // flex: how far the body bends along its spine, the path its head has just taken (0 = a rigid body)
 const F = (pull, noise, orbit, white, dark, mist, flex) => ({ pull, noise, orbit, white, dark, mist, flex });
 export const FEEL = {
+  mine: F(1, 0, 1, 0, 0, 0, 0.5), // a body the user made (anatomy.js): its feel is set from how it was drawn
   ideoform: F(1, 0, 1, 0, 0, 0, 0.5),
   orb: F(1, 0.1, 2.6, 0.35, 0, 0, 0.3),
   amoeba: F(0.75, 0.25, 0.5, 0.15, 0, 0, 0.6),
