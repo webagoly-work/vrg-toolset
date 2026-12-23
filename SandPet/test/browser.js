@@ -40,6 +40,11 @@ await set(p,'skip',14);await p.waitForTimeout(6500);ok(/Asleep/.test(await read(
 ok(await p.evaluate(()=>document.getElementById('feed').disabled),'care that needs it awake is off while it sleeps');
 for(let i=0;i<3;i++)await p.click('#attend');await p.waitForTimeout(1500);ok(!/Asleep/.test(await read(p)),'three touches wake it');
 await p.click('#cubeT');await p.waitForTimeout(1500);ok(!/Cube:/.test(await read(p)),'it carries on with no cube');await shot(p,'nocube');
+// the body and the mind: grains gather round the skeleton and stay with it while it flies; it thinks before it moves and has small gestures
+{const q=await open({width:1280,height:760});await q.evaluate(()=>{const e=document.getElementById('grow');e.value=16;e.dispatchEvent(new Event('input'))});await q.click('#forms button[data-f=bat]');await q.waitForTimeout(9000);
+ const r=await q.evaluate(()=>({falling:__cube.field.st.reduce((n,x)=>n+(x===1?1:0),0),bound:__cube.field.bound,target:__cube.GW.active,bones:__cube.bones.n,c:__cube.MD.count}));
+ ok(r.bound>2600&&r.falling<r.bound*.12,'the body keeps its grains in flight and goes on gathering: '+r.bound+' of '+r.target+', '+r.falling+' falling');ok(r.bones>40,'an inner skeleton: '+r.bones+' bones');ok(r.c.thought>=1,'it thinks before it moves: '+JSON.stringify(r.c));
+ await q.click('#forms button[data-f=aurora]');await q.waitForTimeout(5000);const a=await q.evaluate(()=>{const K=__cube.bones;return Math.hypot(K.a[0]-K.b[24],K.a[1]-K.b[25],K.a[2]-K.b[26])});ok(a>.25,'the vapour streaks out behind it: '+a.toFixed(2));await q.close()}
 // time away: a saved life from two days ago
 const two=await open({width:1280,height:760},()=>{const t=Date.now()-2*864e5;localStorage.setItem('sandpet.life.v1',JSON.stringify({format:'vrg-sandpet-life',version:2,born:t,attended:t,alive:true,xp:5.2,needs:{attention:.9,rest:.1,curiosity:.9},diary:[],seen:t}))});
 const aw=await two.evaluate(()=>document.getElementById('away').textContent);ok(/You were away 2 days/.test(aw)&&/grew to step/.test(aw),'time away is told: '+aw);

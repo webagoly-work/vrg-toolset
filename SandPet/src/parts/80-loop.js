@@ -43,14 +43,14 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  // readout
  if((frame.n=(frame.n||0)+1)%10===0){const st=lqMean<.04?'Sand':lqMean>.96?'Fluid':(anim?anim.to>S.L:S.auto?autoT<.5:S.L>.5)?'Turning to fluid':'Settling to sand';
   let v=0;for(let c=0;c<NC;c++)v+=h[c];const f=E.fade,stg=stageOf(f),q=E.st||{};
-  const doing=E.play>0?'playing':(E.mood==='tired'||S.rest)?'resting':E.mood==='lonely'?'waiting near you':E.since<1.4?'changing form':q.hang?(E.dwell<1.3&&E.age>1?'hanging, thinking':'lowering itself on a strand'):q.inv?'crawling on the ceiling':q.float?'resting on the surface':({fish:'swimming',medusa:'kicking upward',bat:'flying',spider:'walking',platelet:'floating',aurora:'drifting',ideoform:'hovering'})[E.form];
+  const doing=MD.doing&&E.play<=0&&E.since>=1.4?MD.doing:E.play>0?'playing':(E.mood==='tired'||S.rest)?'resting':E.mood==='lonely'?'waiting near you':E.since<1.4?'changing form':q.hang?(E.dwell<1.3&&E.age>1?'hanging, thinking':'lowering itself on a strand'):q.inv?'crawling on the ceiling':q.float?'resting on the surface':({fish:'swimming',medusa:'kicking upward',bat:'flying',spider:'walking',platelet:'floating',aurora:'drifting',ideoform:'hovering'})[E.form];
   $('read').innerHTML=(E.alive?'<b>'+NAMES[E.form]+'</b>, '+doing+' ('+MOOD[E.mood||'content']+'). '+tierOf(GW.lv)+', step '+GW.lv+'. '+stg+', '+S.limbs+' limbs'+' as '+(USES[E.form]||LIMB[S.limbMode][1])+', '+GW.active.toLocaleString('en')+' grains.':'<b>Asleep'+(S.cube?' in the sand':'')+'.</b> '+(S.cube?'Swirl or shake the cube, or tap the light':'Tap the light')+' to wake it'+(E.pres>.02?': '+Math.round(E.pres*100)+'%.':'.'))+(S.cube?' Cube: '+st.toLowerCase()+', '+Math.round(v/NC/HMAX*100)+'% full.':'');
   $('oLevel').textContent=S.L<.02?'sand':S.L>.98?'fluid':Math.round(S.L*100)+'%';$('oSkip').textContent=(Math.round(E.fade*140)/10)+' d';
   syncNeeds();if(awayMsg){$('away').hidden=T>16;$('away').textContent=awayMsg}
   if((frame.n%300)===0)saveLife();}
 }
 makeGrains(S.grains);makeEntity(S.body);freshBed();syncUI();
-window.__cube={S,h,E,life,EN,GW,get field(){return FLD},get bones(){return WS},doCare,get pres(){return pres},set pres(v){pres=v},get lqMean(){return lqMean},freshBed,go};
+window.__cube={S,h,E,life,EN,GW,MD,get field(){return FLD},get bones(){return WS},doCare,get pres(){return pres},set pres(v){pres=v},get lqMean(){return lqMean},freshBed,go};
 requestAnimationFrame(frame);
 }
 }

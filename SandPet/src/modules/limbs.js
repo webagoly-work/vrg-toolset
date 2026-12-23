@@ -14,20 +14,22 @@ export const LC=Array.from({length:MAXL},()=>LIMB[0][2].slice()),LF=new Float32A
 export const tA=[0,0,0],tD=[0,0,0],tH=[0,0,0],tP=new Array(NP).fill(0);
 const set3=(a,x,y,z)=>{a[0]=x;a[1]=y;a[2]=z};
 const use=(i,...o)=>{const b=LIMB[i][2];for(let k=0;k<NP;k++)tP[k]=b[k];for(let k=0;k<o.length;k+=2)tP[o[k]]=o[k+1]};
-// what limb j of L is in form f: its root tA, direction tD, side hint tH and numbers tP. c carries hang, strand, walk and limbMode.
-export function limbTarget(f,j,L,c){set3(tH,0,1,0);
+// what limb j of L is in form f: its root tA, direction tD, side hint tH and numbers tP. c carries hang, strand, walk and limbMode,
+// and rev: {j,use}, one limb that for a moment does what it did in another form (a reverie; mind.js).
+export function limbTarget(f,j,L,c){limbTarget0(f,j,L,c);if(c.rev&&c.rev.j===j&&c.rev.use>=0){const b=LIMB[c.rev.use][2],l=tP[0];for(let k=0;k<NP;k++)tP[k]=b[k];tP[0]=Math.min(b[0],Math.max(l,.18))}}
+function limbTarget0(f,j,L,c){set3(tH,0,1,0);
  switch(f){
  case'fish':if(j===0){set3(tA,-.17,0,0);set3(tD,-1,0,0);use(5,0,.2,12,.3,3,.05,4,3,5,5.5)}
   else if(j<3){const sg=j===1?1:-1;set3(tA,0,sg*.13,0);set3(tD,-.5,sg,0);set3(tH,1,0,0);use(5,0,.27,12,.13,3,.025,5,4)}
   else if(j<5){const sg=j===3?1:-1;set3(tA,.07,-.12,sg*.02);set3(tD,-.3,-1,sg*.08);set3(tH,1,0,0);use(1,0,.32,3,.02,5,2,9,0,11,0)}
   else{const sg=j%2?1:-1;set3(tA,.08,-.02,sg*.045);set3(tD,-.4,-.25,sg);use(5,0,.12,12,.06,3,.04,5,8)}break;
  case'medusa':{const th=j/L*6.283,cs=Math.cos(th),sn=Math.sin(th);set3(tA,cs*.17,-.02,sn*.17);set3(tD,cs*.12,-1,sn*.12);set3(tH,cs,0,sn);use(3,0,.42,1,.014,3,.05,4,5,5,2.2,7,-.12,9,.12,10,5.65);break}
- case'bat':if(j<2){const sg=j?1:-1;set3(tA,0,.01,sg*.04);set3(tD,-.1,.12,sg);set3(tH,sg,0,0);use(7,0,.42,12,.24,3,0,8,0,16,.2,17,11)}
-  else{const o=(j%3)-1;set3(tA,-.1,-.02,o*.03);set3(tD,-1,-.25,o*.35);use(0,0,.16,3,.02,5,6)}break;
+ case'bat':if(j<2){const sg=j?1:-1;set3(tA,0,.01,sg*.04);set3(tD,-.1,.12,sg);set3(tH,sg,0,0);use(7,0,.44,1,.008,12,.26,3,0,8,0,16,.15,17,7.5)}
+  else{const o=(j%3)-1;set3(tA,-.1,-.02,o*.03);set3(tD,-1,-.25,o*.35);use(0,0,.14,1,.008,3,.02,5,6)}break;
  case'spider':if(c.hang>.5&&j===0){set3(tA,0,.06,0);set3(tD,0,1,0);set3(tH,1,0,0);use(6,0,c.strand,3,.004)}
   else{const sg=j%2?1:-1,q=Math.floor(j/2)/Math.max(1,Math.ceil(L/2)-1),al=.8-1.6*q,cu=c.hang;set3(tA,.07-q*.11,0,sg*.04);set3(tD,Math.sin(al)*.8,.45,sg*Math.cos(al)*.8);use(4,0,.34*(1-.4*cu),8,.8-.5*cu,13,.07*c.walk,1,.012)}break;
  case'platelet':{const th=j/L*6.283,cs=Math.cos(th),sn=Math.sin(th);set3(tA,cs*.2,0,sn*.2);set3(tD,cs,0,sn);use(8,0,.1,3,.02,8,0,1,.008);break}
- case'aurora':{const an=j/L*6.283;set3(tA,-.04,Math.cos(an)*.04,Math.sin(an)*.04);set3(tD,-1,Math.cos(an)*.25,Math.sin(an)*.25);use(9,0,.6,8,0);break}
+ case'aurora':{const an=j/L*6.283;set3(tA,-.04,Math.cos(an)*.04,Math.sin(an)*.04);set3(tD,-1,Math.cos(an)*.25,Math.sin(an)*.25);use(9,0,.34,8,0,15,.022,3,.05);break}
  default:{const yy=1-2*(j+.5)/L,r=Math.sqrt(1-yy*yy),an=j*2.39996;set3(tD,r*Math.cos(an),yy,r*Math.sin(an));set3(tA,tD[0]*.06,tD[1]*.06,tD[2]*.06);use(c.limbMode||0)}}}
 // ease every limb toward its target, one limb after another (since = seconds since the last change of form or use), then rebuild its frame
 export function stepLimbs(dt,L,f,c,since){const a=Math.min(1,dt*2.6);

@@ -6,6 +6,7 @@ import {LIMB,NP,LC,LF,LA,tP,limbTarget,stepLimbs,limbPt,USES} from '../src/modul
 import {MAXLV,FORM_AT,USE_AT,levelOf,tierOf,growthOf,newSwarms,stepSwarms} from '../src/modules/growth.js';
 import {MAXB,newSkeleton,addBone,buildSkeleton,toWorld} from '../src/modules/skeleton.js';
 import {REST,FALL,BOUND,makeField,stepField} from '../src/modules/field.js';
+import {THINK,REMEMBERS,newMind,think,forget,startle,stepMind} from '../src/modules/mind.js';
 import {NEEDS,newNeeds,driftNeeds,care,moodOf,growthRate,MOOD,CARE} from '../src/modules/needs.js';
 import {FORMAT,VERSION,FADE_DAYS,DAY,newLife,fadeOf,stageOf,dumpLife,readLife,awayText,note} from '../src/modules/life.js';
 import {build,MODULES} from '../build.js';
@@ -42,7 +43,7 @@ test('swarms: they fire, pass it on, and stay silent when it sleeps',()=>{const 
  assert.ok(fin([...W.cc])&&[...W.fire].every(x=>x>=0&&x<=1));const Z=Object.assign(newSwarms(),growthOf(20,8192));let z=0;for(let i=0;i<3000;i++)z+=stepSwarms(Z,.016,i*.016,1,false);assert.equal(z,0)});
 // ---- the skeleton and the field
 const count=F=>{const c=[0,0,0];for(let i=0;i<F.n;i++)c[F.st[i]]++;return c};
-const OPT=o=>Object.assign({k:70,noise:.3,orbit:1.5,target:0,shed:0,rate:4000,floor:()=>-1.6,wall:0,ceil:.975,surf:-9,reach:.75},o);
+const OPT=o=>Object.assign({k:70,noise:.3,orbit:1.5,target:0,shed:0,rate:4000,intake:4,floor:()=>-1.6,wall:0,ceil:.975,surf:-9},o);
 test('skeleton: every form at every limb count gives finite bones with weight, within the limit',()=>{const c={hang:0,strand:.3,walk:1,limbMode:5},W=Object.assign(newSwarms(),growthOf(25,8192)),K=newSkeleton();stepSwarms(W,.016,1,0,true);
  for(const f of FORMS)for(let L=3;L<=9;L++){for(let i=0;i<60;i++)stepLimbs(.05,L,f,c,9);buildSkeleton(K,f,L,2.5,.3,W);assert.ok(K.n>L*6&&K.n<=MAXB,f+' '+K.n);
   for(let i=0;i<K.n;i++){assert.ok(K.w[i]>0&&K.ra[i]>0&&K.rb[i]>0,f+' bone '+i);assert.ok(fin([...K.a.slice(i*3,i*3+3),...K.b.slice(i*3,i*3+3)]),f)}
@@ -67,6 +68,35 @@ test('field: a weak pull lets the body spread; another form drops no grain',()=>
   let s=0,m=0;for(let i=0;i<F.n;i++)if(F.st[i]===BOUND){s+=Math.hypot(F.p[i*3],F.p[i*3+1],F.p[i*3+2]);m++}return{F,K,Wd,spread:s/m}};
  const tight=mk(70),loose=mk(6);assert.ok(loose.spread>tight.spread*1.15,'loose '+loose.spread.toFixed(3)+' tight '+tight.spread.toFixed(3));
  const{F,K,Wd}=tight,before=F.bound;K.a[0]=K.b[0]=2;K.sig='other';toWorld(K,Wd,0,0,0,0,0,1,0,1,.016);const r=stepField(F,Wd,.016,9,OPT({target:800}));assert.equal(r.shed,0);assert.equal(F.bound,before)});
+
+test('field: new grains condense near the body, most of them closest, and never as a batch',()=>{const F=makeField(6000,11),K=newSkeleton(),Wd=newSkeleton();addBone(K,0,0,0,0,0,0,.1,.1,0,1);K.sig='t';toWorld(K,Wd,0,0,0,0,0,1,0,1,.016);
+ const bins=[0,0,0,0],per=[];let far=0;for(let i=0;i<240;i++){const was=F.st.slice();const r=stepField(F,Wd,.016,i*.016,OPT({target:4000,k:0,noise:0,orbit:0,intake:1,beat:i%50<8?1:0,aura:.2}));per.push(r.took);
+   for(let g=0;g<F.n;g++)if(was[g]===REST&&F.st[g]===BOUND){const d=Math.hypot(F.p[g*3],F.p[g*3+1],F.p[g*3+2])-.1;if(d>.25)far++;bins[Math.min(3,Math.floor(Math.max(0,d)/.05))]++}}
+ assert.ok(bins[0]>bins[1]&&bins[1]>bins[2]&&bins[2]>bins[3],'falls off with distance: '+bins);assert.equal(far,0,'none beyond the aura');
+ const total=per.reduce((a,b)=>a+b,0),most=Math.max(...per),on=per.filter((x,i)=>i%50<8).reduce((a,b)=>a+b,0)/(240*8/50),off=per.filter((x,i)=>i%50>=8).reduce((a,b)=>a+b,0)/(240*42/50);
+ assert.ok(total>300&&total<4000,'slowly: '+total);assert.ok(most<total*.08,'no batch: '+most+' of '+total);assert.ok(on>off*2,'more on the beat: '+on.toFixed(1)+' against '+off.toFixed(1))});
+test('field: grains spread along a bone, not in beads',()=>{const F=makeField(3000,4),K=newSkeleton(),Wd=newSkeleton();addBone(K,-.5,0,0,.5,0,0,.03,.03,1,1);K.sig='t';for(let i=0;i<500;i++){toWorld(K,Wd,0,0,0,0,0,1,0,1,.016);stepField(F,Wd,.016,i*.016,OPT({target:2000}))}
+ const b=new Array(10).fill(0);for(let i=0;i<F.n;i++)if(F.st[i]===BOUND)b[Math.max(0,Math.min(9,Math.floor((F.p[i*3]+.5)*10)))]++;assert.ok(Math.min(...b)>Math.max(...b)*.5,'even along the bone: '+b)});
+
+// ---- the mind
+const run=(M,secs,c,each)=>{for(let i=0;i<secs*60;i++){stepMind(M,1/60,i/60,Object.assign({alive:true,busy:false,mood:'content',L:5,yaw:0,camYaw:1,camPit:.2,uses:()=>[5,7],rnd:Math.random},c));if(each)each(M,i/60)}};
+test('mind: a thought holds the body, looks, flashes through, gathers, then lets go once',()=>{const M=newMind();let ready=0,held=0,maxGaze=0,minLean=0,flash=[],tw=new Set(),order=[];think(M,1.2,.3,'content',false);
+ run(M,THINK.content+.5,{busy:true},(M,t)=>{if(M.ready)ready++;if(M.hold)held++;maxGaze=Math.max(maxGaze,M.gaze);minLean=Math.min(minLean,M.lean);if(M.flash>=0)flash.push(M.flash);for(let j=0;j<5;j++)if(M.tw[j]>.9&&!tw.has(j)){tw.add(j);order.push(j)}});
+ assert.equal(ready,1);assert.ok(Math.abs(held/60-THINK.content)<.1,'held for the thought: '+held);assert.ok(maxGaze>.9,'it looks');assert.ok(minLean<-.7,'it gathers');assert.ok(M.kick>0||M.lean>-.2,'and lets go');
+ assert.ok(flash.length>10&&flash[0]<.1&&flash[flash.length-1]>.9&&flash.every((x,i)=>!i||x>=flash[i-1]),'the flash crosses');assert.deepEqual(order,[0,1,2,3,4],'a twitch runs down the limbs')});
+test('mind: mood sets how long it thinks; a dropped thought never acts; asleep it does nothing',()=>{assert.ok(THINK.tired>THINK.content&&THINK.content>THINK.bored);
+ const M=newMind();let ready=0,gazed=0;think(M,1,0,'content',true);run(M,3,{busy:true},M=>{if(M.ready)ready++;gazed=Math.max(gazed,M.gaze)});assert.equal(ready,0);assert.ok(gazed>.5);assert.ok(M.gaze<.05&&Math.abs(M.lean)<.05&&!M.hold,'back at ease');
+ const N=newMind();think(N,1,0,'content',false);run(N,.3,{alive:false});assert.equal(N.ph,0);assert.equal(N.gaze,0);assert.ok(!N.hold)});
+test('mind: left alone it glances, twitches, pauses, hesitates and has reveries; busy, none of them',()=>{const M=newMind(),revs=new Set(),says=new Set();run(M,180,{},M=>{if(M.rev.j>=0)revs.add(M.rev.use);if(M.doing)says.add(M.doing.split(':')[0])});
+ const c=M.count;assert.ok(c.glance>8&&c.twitch>20&&c.pause>2&&c.dropped>3&&c.reverie>4,JSON.stringify(c));assert.ok([...revs].every(u=>u===5||u===7)&&revs.size===2,'only what it knows');
+ for(const w of['glancing at you','lost in a thought','hesitating','a reverie'])assert.ok(says.has(w),w);assert.equal(REMEMBERS.length,10);
+ const B=newMind();run(B,60,{busy:true});assert.deepEqual(B.count,{thought:0,dropped:0,glance:0,twitch:0,reverie:0,pause:0});
+ const S2=newMind();startle(S2,2,.1);assert.ok(S2.draw>.5&&S2.tw[0]>0);run(S2,.4,{busy:true});assert.ok(S2.gaze>.5,'it looks at who touched it')});
+test('limbs: in a reverie one limb takes a remembered use and the others do not',()=>{const c={hang:0,strand:.3,walk:1,limbMode:0,rev:{j:2,use:5}};limbTarget('spider',2,6,c);assert.ok(tP[12]>.1,'a blade');limbTarget('spider',3,6,c);assert.ok(tP[12]<.01);c.rev=null;limbTarget('spider',2,6,c);assert.ok(tP[12]<.01)});
+test('skeleton: a limb drawn in is shorter; the vapour is a tapering streak',()=>{const c={hang:0,strand:.3,walk:0,limbMode:3},K=newSkeleton(),W=Object.assign(newSwarms(),growthOf(1,8192));for(let i=0;i<60;i++)stepLimbs(.05,3,'ideoform',c,9);
+ const tip=G=>{buildSkeleton(K,'ideoform',3,0,0,W,G);let m=0;for(let i=0;i<K.n;i++)if(K.kind[i]===1)m=Math.max(m,Math.hypot(K.b[i*3],K.b[i*3+1],K.b[i*3+2]));return m};
+ const free=tip(null),drawn=tip({draw:1,tw:new Float32Array(9)}),one=tip({draw:0,tw:new Float32Array(9)});assert.ok(drawn<free*.8,'drawn '+drawn+' free '+free);assert.ok(Math.abs(one-free)<1e-6);
+ buildSkeleton(K,'aurora',3,0,0,W);for(let i=1;i<9;i++){assert.equal(K.kind[i],0);assert.ok(K.ra[i]<K.ra[i-1]&&K.a[i*3]<K.a[i*3-3])}});
 
 test('needs: they stay in 0..1 and drift the right way',()=>{const a=newNeeds();driftNeeds(a,1000,'active');for(const k of NEEDS)assert.equal(a[k],0);
  const b=newNeeds();b.rest=0;driftNeeds(b,1,'resting');assert.equal(b.rest,1);const c={attention:1,rest:.2,curiosity:1};driftNeeds(c,.5,'away');assert.ok(c.rest>.2&&c.attention<1&&c.curiosity<1)});

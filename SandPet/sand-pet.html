@@ -122,20 +122,22 @@ const LC=Array.from({length:MAXL},()=>LIMB[0][2].slice()),LF=new Float32Array(81
 const tA=[0,0,0],tD=[0,0,0],tH=[0,0,0],tP=new Array(NP).fill(0);
 const set3=(a,x,y,z)=>{a[0]=x;a[1]=y;a[2]=z};
 const use=(i,...o)=>{const b=LIMB[i][2];for(let k=0;k<NP;k++)tP[k]=b[k];for(let k=0;k<o.length;k+=2)tP[o[k]]=o[k+1]};
-// what limb j of L is in form f: its root tA, direction tD, side hint tH and numbers tP. c carries hang, strand, walk and limbMode.
-function limbTarget(f,j,L,c){set3(tH,0,1,0);
+// what limb j of L is in form f: its root tA, direction tD, side hint tH and numbers tP. c carries hang, strand, walk and limbMode,
+// and rev: {j,use}, one limb that for a moment does what it did in another form (a reverie; mind.js).
+function limbTarget(f,j,L,c){limbTarget0(f,j,L,c);if(c.rev&&c.rev.j===j&&c.rev.use>=0){const b=LIMB[c.rev.use][2],l=tP[0];for(let k=0;k<NP;k++)tP[k]=b[k];tP[0]=Math.min(b[0],Math.max(l,.18))}}
+function limbTarget0(f,j,L,c){set3(tH,0,1,0);
  switch(f){
  case'fish':if(j===0){set3(tA,-.17,0,0);set3(tD,-1,0,0);use(5,0,.2,12,.3,3,.05,4,3,5,5.5)}
   else if(j<3){const sg=j===1?1:-1;set3(tA,0,sg*.13,0);set3(tD,-.5,sg,0);set3(tH,1,0,0);use(5,0,.27,12,.13,3,.025,5,4)}
   else if(j<5){const sg=j===3?1:-1;set3(tA,.07,-.12,sg*.02);set3(tD,-.3,-1,sg*.08);set3(tH,1,0,0);use(1,0,.32,3,.02,5,2,9,0,11,0)}
   else{const sg=j%2?1:-1;set3(tA,.08,-.02,sg*.045);set3(tD,-.4,-.25,sg);use(5,0,.12,12,.06,3,.04,5,8)}break;
  case'medusa':{const th=j/L*6.283,cs=Math.cos(th),sn=Math.sin(th);set3(tA,cs*.17,-.02,sn*.17);set3(tD,cs*.12,-1,sn*.12);set3(tH,cs,0,sn);use(3,0,.42,1,.014,3,.05,4,5,5,2.2,7,-.12,9,.12,10,5.65);break}
- case'bat':if(j<2){const sg=j?1:-1;set3(tA,0,.01,sg*.04);set3(tD,-.1,.12,sg);set3(tH,sg,0,0);use(7,0,.42,12,.24,3,0,8,0,16,.2,17,11)}
-  else{const o=(j%3)-1;set3(tA,-.1,-.02,o*.03);set3(tD,-1,-.25,o*.35);use(0,0,.16,3,.02,5,6)}break;
+ case'bat':if(j<2){const sg=j?1:-1;set3(tA,0,.01,sg*.04);set3(tD,-.1,.12,sg);set3(tH,sg,0,0);use(7,0,.44,1,.008,12,.26,3,0,8,0,16,.15,17,7.5)}
+  else{const o=(j%3)-1;set3(tA,-.1,-.02,o*.03);set3(tD,-1,-.25,o*.35);use(0,0,.14,1,.008,3,.02,5,6)}break;
  case'spider':if(c.hang>.5&&j===0){set3(tA,0,.06,0);set3(tD,0,1,0);set3(tH,1,0,0);use(6,0,c.strand,3,.004)}
   else{const sg=j%2?1:-1,q=Math.floor(j/2)/Math.max(1,Math.ceil(L/2)-1),al=.8-1.6*q,cu=c.hang;set3(tA,.07-q*.11,0,sg*.04);set3(tD,Math.sin(al)*.8,.45,sg*Math.cos(al)*.8);use(4,0,.34*(1-.4*cu),8,.8-.5*cu,13,.07*c.walk,1,.012)}break;
  case'platelet':{const th=j/L*6.283,cs=Math.cos(th),sn=Math.sin(th);set3(tA,cs*.2,0,sn*.2);set3(tD,cs,0,sn);use(8,0,.1,3,.02,8,0,1,.008);break}
- case'aurora':{const an=j/L*6.283;set3(tA,-.04,Math.cos(an)*.04,Math.sin(an)*.04);set3(tD,-1,Math.cos(an)*.25,Math.sin(an)*.25);use(9,0,.6,8,0);break}
+ case'aurora':{const an=j/L*6.283;set3(tA,-.04,Math.cos(an)*.04,Math.sin(an)*.04);set3(tD,-1,Math.cos(an)*.25,Math.sin(an)*.25);use(9,0,.34,8,0,15,.022,3,.05);break}
  default:{const yy=1-2*(j+.5)/L,r=Math.sqrt(1-yy*yy),an=j*2.39996;set3(tD,r*Math.cos(an),yy,r*Math.sin(an));set3(tA,tD[0]*.06,tD[1]*.06,tD[2]*.06);use(c.limbMode||0)}}}
 // ease every limb toward its target, one limb after another (since = seconds since the last change of form or use), then rebuild its frame
 function stepLimbs(dt,L,f,c,since){const a=Math.min(1,dt*2.6);
@@ -156,7 +158,7 @@ function limbPt(j,s,ux,uy,uz,sd,t,Q){const p=LC[j],o=j*9,o3=j*3,len=p[0]*(1+p[9]
 // Nothing here is drawn. The grains are free: field.js lets them gather, hover and orbit round these bones, so the
 // skeleton's weights give the body its rough shape and the grains give it its surface.
 // kind: 0 body, 1 limb, 2+c the inner swarm c.
-const MAXB=320,SEG=6;
+const MAXB=320,SEG=10,TRAIL=9;
 const newSkeleton=()=>({n:0,sig:'',a:new Float32Array(MAXB*3),b:new Float32Array(MAXB*3),ra:new Float32Array(MAXB),rb:new Float32Array(MAXB),w:new Float32Array(MAXB),kind:new Uint8Array(MAXB),
  va:new Float32Array(MAXB*3),vb:new Float32Array(MAXB*3)});
 // a bone's weight: about the room it offers to grains (its length and girth, with a little skin). gain says how strongly it pulls for its size.
@@ -164,25 +166,28 @@ function addBone(K,ax,ay,az,bx,by,bz,ra,rb,kind,gain){const i=K.n;if(i>=MAXB)ret
  const len=Math.hypot(bx-ax,by-ay,bz-az),g=(ra+rb)/2+.012;K.w[i]=(gain==null?1:gain)*(len+ra+rb)*g*g;K.n=i+1}
 // where the inner swarms sit in each form's body: a centre and a size along each axis
 const CORE={fish:[0,0,0,.11,.12,.03],medusa:[0,.05,0,.11,.05,.11],bat:[0,0,0,.06,.03,.03],spider:[-.09,0,0,.05,.05,.05],platelet:[0,0,0,.11,.015,.11],aurora:[-.1,0,0,.1,.03,.03],ideoform:[0,0,0,.06,.06,.06]};
-const P=[0,0,0],P2=[0,0,0],P3=[0,0,0];
+const P=[0,0,0],P2=[0,0,0],P3=[0,0,0],R0=[0,0,0];
 function bodyBones(K,f,t,medC){const A=(ax,ay,az,bx,by,bz,ra,rb)=>addBone(K,ax,ay,az,bx,by,bz,ra,rb==null?ra:rb,0,1);
  switch(f){
  case'fish':{const sw=x=>Math.sin(t*5.5-x*9)*.035*(.25-x)/.45;A(.17,0,sw(.17),.02,0,sw(.02),.035,.045);A(.02,0,sw(.02),-.15,0,sw(-.15),.045,.03);
   for(const[x,h]of[[.1,.11],[.01,.17],[-.08,.12]]){A(x,-h,sw(x),x,0,sw(x),.03,.042);A(x,0,sw(x),x,h,sw(x),.042,.03)}break}
  case'medusa':{const R=.2*(1-.25*medC),H=.15*(1+.25*medC);for(let i=0;i<8;i++){const a=i*.7854,c=Math.cos(a),s=Math.sin(a),a2=a+.7854,c2=Math.cos(a2),s2=Math.sin(a2);
    A(0,H-.02,0,c*R*.72,H*.74-.02,s*R*.72,.04,.032);A(c*R*.72,H*.74-.02,s*R*.72,c*R,-.02,s*R,.032,.024);A(c*R,-.02,s*R,c2*R,-.02,s2*R,.024)}break}
- case'bat':A(-.09,0,0,.07,0,0,.036,.044);A(.12,.02,0,.12,.02,0,.038);A(.12,.05,.02,.13,.09,.03,.012,.005);A(.12,.05,-.02,.13,.09,-.03,.012,.005);break;
+ case'bat':A(-.1,-.01,0,.05,0,0,.03,.046);A(.05,0,0,.12,.025,0,.046,.036);A(.12,.05,.022,.135,.1,.034,.014,.005);A(.12,.05,-.022,.135,.1,-.034,.014,.005);A(-.1,-.01,0,-.15,-.03,0,.022,.01);break;
  case'spider':A(-.13,0,0,-.06,0,0,.075,.085);A(.03,0,0,.07,0,0,.052,.046);break;
  case'platelet':{const w=i=>.01*Math.sin(t*2+i);A(0,0,0,0,0,0,.035);for(let i=0;i<8;i++){const a=i*.7854,c=Math.cos(a),s=Math.sin(a),a2=a+.7854;A(c*.14,w(i),s*.14,Math.cos(a2)*.14,w(i+1),Math.sin(a2)*.14,.028);if(i%2===0)A(0,0,0,c*.14,w(i),s*.14,.03,.026)}break}
- case'aurora':{let px=.06,py=0,pz=0;for(let i=1;i<=5;i++){const x=.06-i*.08,an=t*3+i*1.3,y=Math.cos(an)*.03*i/5,z=Math.sin(an)*.03*i/5;A(px,py,pz,x,y,z,.05-.006*(i-1),.05-.006*i);px=x;py=y;pz=z}break}
+ // vapour: a tapering streak. The page lays these TRAIL bones along the path it has travelled (a rope drawn behind the head).
+ case'aurora':for(let i=0;i<TRAIL;i++)A(-.07*i,0,0,-.07*(i+1),0,0,.058-.005*i,.058-.005*(i+1));break;
  default:{A(0,0,0,0,0,0,.07);for(let i=0;i<3;i++){const a=i*2.094+t*.5;A(Math.cos(a)*.06,(i-1)*.05,Math.sin(a)*.06,Math.cos(a)*.06,(i-1)*.05,Math.sin(a)*.06,.045)}}}}
 // the whole skeleton of form f with L limbs at time t, in the entity's own frame (forward +x, up +y). W is the swarm state (growth.js).
-function buildSkeleton(K,f,L,t,medC,W){K.n=0;bodyBones(K,f,t,medC);
+// G (optional, from mind.js): draw pulls every limb in toward its root, tw[j] one limb more (a twitch).
+function buildSkeleton(K,f,L,t,medC,W,G){K.n=0;bodyBones(K,f,t,medC);
  if(W&&W.org>0){const c=CORE[f]||CORE.ideoform;for(let i=0;i<W.K;i++){const o=i*3,x=c[0]+W.cc[o]*c[3],y=c[1]+W.cc[o+1]*c[4],z=c[2]+W.cc[o+2]*c[5],r=(.02+.035*W.rad[i])*(1+.35*W.fire[i]);addBone(K,x,y,z,x,y,z,r,r,2+i,2.2*W.org)}}
- for(let j=0;j<L;j++){const p=LC[j],blade=p[12]>.03,rad=s=>Math.max(.006,(p[1]*(1-p[2]*s)+p[11]*sm(.82,.95,s)+p[15]*s)*1.5);
-  limbPt(j,0,0,0,0,.5,t,P);for(let i=1;i<=SEG;i++){const s0=(i-1)/SEG,s=i/SEG;limbPt(j,s,0,0,0,.5,t,P2);addBone(K,P[0],P[1],P[2],P2[0],P2[1],P2[2],rad(s0),rad(s),1,1.2);
-   // a bladed limb (a fin, a wing) also gets ribs across its width, so grains can fill the blade
-   if(blade&&i<SEG){limbPt(j,s,0,0,0,.08,t,P);limbPt(j,s,0,0,0,.92,t,P3);addBone(K,P[0],P[1],P[2],P3[0],P3[1],P3[2],.01,.01,1,1.2)}
+ for(let j=0;j<L;j++){const p=LC[j],blade=p[12]>.03,rad=s=>Math.max(.007,(p[1]*(1-p[2]*s)+p[11]*sm(.82,.95,s)+p[15]*s)*1.5),q=G?1-.38*Math.min(1,G.draw+G.tw[j]):1,rib=Math.max(.009,p[0]*q/SEG*.95);
+  limbPt(j,0,0,0,0,.5,t,R0);const pt=(s,sd,o)=>{limbPt(j,s,0,0,0,sd,t,o);o[0]=R0[0]+(o[0]-R0[0])*q;o[1]=R0[1]+(o[1]-R0[1])*q;o[2]=R0[2]+(o[2]-R0[2])*q};
+  P[0]=R0[0];P[1]=R0[1];P[2]=R0[2];for(let i=1;i<=SEG;i++){const s0=(i-1)/SEG,s=i/SEG;pt(s,.5,P2);addBone(K,P[0],P[1],P[2],P2[0],P2[1],P2[2],rad(s0),rad(s),1,1.2);
+   // a bladed limb (a fin, a wing) also gets ribs across its width, wide enough to close into a membrane
+   if(blade&&i<SEG){pt(s,.06,P);pt(s,.94,P3);addBone(K,P[0],P[1],P[2],P3[0],P3[1],P3[2],rib,rib,1,.8)}
    P[0]=P2[0];P[1]=P2[1];P[2]=P2[2]}}
  K.sig=f+L+':'+K.n;return K}
 // put the skeleton into the world: scale, flip (a ceiling walker), pitch, yaw, place. Bone speeds come from the last frame,
@@ -196,13 +201,15 @@ function toWorld(K,Wd,x,y,z,yaw,pitch,scale,inv,rg,dt){const cy=Math.cos(yaw),sy
 // ==== module field
 // field: the grains. None has a fixed place. A grain is at rest in the sand, falling, or bound to one bone of the skeleton.
 // A bound grain is pulled to hover at its own distance from the bone, circles it, rides it when it moves, and now and
-// then moves over to a neighbouring bone that has room. Moving sheds grains; the body takes new ones from the sand to
-// stay at its size. The number of grains never changes.
+// then moves over to a neighbouring bone that has room. Moving sheds grains, which sink to the sand. To stay at its size
+// the body condenses new ones out of what surrounds it: most of them close to its surface, fewer the farther out, never
+// in a batch but in a tempo that follows its heartbeat and wanders. The number of grains never changes: a grain that
+// condenses is one that lay in the sand.
 const REST=0,FALL=1,BOUND=2;
 function makeField(n,seed){let s=seed||99;const rnd=()=>{s=(s+0x6d2b79f5)>>>0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};
  const F={n,p:new Float32Array(n*3),v:new Float32Array(n*3),st:new Uint8Array(n),bone:new Int16Array(n),rho:new Float32Array(n),spin:new Float32Array(n),ph:new Float32Array(n),ax:new Float32Array(n*3),
-  rest:new Float32Array(n*2),grey:new Float32Array(n).fill(1),kind:new Uint8Array(n),here:new Uint8Array(n),count:new Int32Array(512),sig:'',bound:0,cursor:0,starve:0,owed:0,frame:0,seed:12345};
- for(let i=0;i<n;i++){F.rho[i]=.3+.7*Math.cbrt(rnd());F.spin[i]=(rnd()<.5?-1:1)*(.6+.8*rnd());F.ph[i]=rnd()*6.283;
+  rest:new Float32Array(n*2),grey:new Float32Array(n).fill(1),kind:new Uint8Array(n),here:new Uint8Array(n),count:new Int32Array(512),sig:'',bound:0,cursor:0,owed:0,owedIn:0,tempo:1,tT:0,u0:new Float32Array(n),frame:0,seed:12345};
+ for(let i=0;i<n;i++){F.rho[i]=.3+.7*Math.cbrt(rnd());F.u0[i]=rnd();F.spin[i]=(rnd()<.5?-1:1)*(.6+.8*rnd());F.ph[i]=rnd()*6.283;
   let x,y,z,l;do{x=rnd()*2-1;y=rnd()*2-1;z=rnd()*2-1;l=x*x+y*y+z*z}while(l>1||l<1e-4);l=Math.sqrt(l);F.ax[i*3]=x/l;F.ax[i*3+1]=y/l;F.ax[i*3+2]=z/l;
   const a=rnd()*6.283,r=Math.sqrt(rnd())*.9;F.rest[i*2]=Math.cos(a)*r;F.rest[i*2+1]=Math.sin(a)*r;F.p[i*3]=F.rest[i*2];F.p[i*3+1]=-1;F.p[i*3+2]=F.rest[i*2+1]}
  return F}
@@ -211,8 +218,9 @@ const rnd=F=>{F.seed=(Math.imul(F.seed,1664525)+1013904223)>>>0;return F.seed/42
 function d2(F,K,i,b){const k=i*3,o=b*3,ax=K.a[o],ay=K.a[o+1],az=K.a[o+2],ex=K.b[o]-ax,ey=K.b[o+1]-ay,ez=K.b[o+2]-az,px=F.p[k]-ax,py=F.p[k+1]-ay,pz=F.p[k+2]-az,l2=ex*ex+ey*ey+ez*ez;
  let u=l2>1e-9?(px*ex+py*ey+pz*ez)/l2:0;u=u<0?0:u>1?1:u;const rx=px-ex*u,ry=py-ey*u,rz=pz-ez*u;return rx*rx+ry*ry+rz*rz}
 // one step. K: the skeleton in the world. o: k (pull), noise, orbit, target (grains the body should hold), shed (grains to lose this
-// step, may be a fraction), rate (grains per second it may take or let go), floor(x,z), wall (0 = none), ceil, surf (fluid level, or -9),
-// reach (how far it can draw a grain from the sand). Returns how many it shed and took.
+// step, may be a fraction), rate (grains per second it may let go), intake (how fast it condenses new ones; 1 = usual), beat (its
+// heartbeat, 0..1), aura (how far out a grain can condense), floor(x,z), wall (0 = none), ceil, surf (fluid level, or -9).
+// Returns how many it shed and took.
 function stepField(F,K,dt,t,o){const n=F.n,p=F.p,v=F.v,st=F.st,bn=F.bone,cnt=F.count,B=K.n;let bound=0,shed=0,took=0;F.frame++;
  if(K.sig!==F.sig){F.sig=K.sig;F.here.fill(0)}                          // another form: every grain travels to its bone, none is dropped
  cnt.fill(0,0,B);for(let i=0;i<n;i++)if(st[i]===BOUND){if(B===0){st[i]=FALL;continue}if(bn[i]>=B)bn[i]=bn[i]%B;cnt[bn[i]]++;bound++}
@@ -220,12 +228,18 @@ function stepField(F,K,dt,t,o){const n=F.n,p=F.p,v=F.v,st=F.st,bn=F.bone,cnt=F.c
  // let go: what is over its size, and what its movement sheds
  F.owed+=o.shed;let extra=Math.floor(F.owed);F.owed-=extra;let rel=Math.min(bound,Math.max(0,bound-o.target)>0?Math.min(bound-o.target,Math.ceil(o.rate*dt)):0)+Math.min(extra,bound);
  for(let r=0,tries=0;r<rel&&tries<rel*12;tries++){const i=Math.floor(rnd(F)*n);if(st[i]===BOUND){st[i]=FALL;cnt[bn[i]]--;bound--;r++;shed++;const k=i*3;v[k]+=(rnd(F)-.5)*.5;v[k+1]+=(rnd(F)-.5)*.3;v[k+2]+=(rnd(F)-.5)*.5}}
- // take: draw grains from the sand (the nearest first; any, once it has waited) until it is at its size
- let need=B>0?Math.min(Math.max(0,o.target-bound),Math.ceil(o.rate*dt)):0;
- if(need>0){F.starve+=dt;const far=F.starve>.4,reach2=o.reach*o.reach;for(let s=0;s<n&&need>0;s++){const i=(F.cursor+s)%n;if(st[i]===BOUND||(st[i]===FALL&&!far))continue;
-   let b=Math.floor(rnd(F)*B);const b2=Math.floor(rnd(F)*B);if(K.w[b2]*per-cnt[b2]>K.w[b]*per-cnt[b])b=b2;if(!far&&d2(F,K,i,b)>reach2)continue;
-   st[i]=BOUND;bn[i]=b;F.here[i]=0;cnt[b]++;bound++;need--;took++;if(s>n/6&&!far)break}
-  F.cursor=(F.cursor+Math.floor(n/7)+1)%n;if(took)F.starve=0}else F.starve=0;
+ // take: grains condense in its aura. How many: more the more it lacks, on the beat, and in a tempo that wanders.
+ const lack=B>0?Math.max(0,o.target-bound):0;
+ if(lack>0){F.tT-=dt;if(F.tT<=0){F.tT=.2+.7*rnd(F);F.tempo=.25+1.7*rnd(F)}
+  F.owedIn+=(lack*.3+12)*dt*(o.intake==null?1:o.intake)*(.25+1.9*(o.beat==null?.4:o.beat))*F.tempo;let need=Math.min(lack,Math.floor(F.owedIn));F.owedIn-=need;const aura=o.aura==null?.22:o.aura;
+  for(let s=0;s<n&&need>0;s++){const i=(F.cursor+s)%n;if(st[i]!==REST)continue;F.cursor=i+1;
+   let b=Math.floor(rnd(F)*B);const b2=Math.floor(rnd(F)*B);if(K.w[b2]*per-cnt[b2]>K.w[b]*per-cnt[b])b=b2;
+   // where: at the bone's surface plus a distance that falls off, so the nearest shell gives the most and the far edge the least
+   const o3=b*3,k=i*3,u=F.u0[i],R=K.ra[b]+(K.rb[b]-K.ra[b])*u,d=R+aura*.3*-Math.log(1-.98*rnd(F));
+   let x=K.a[o3]+(K.b[o3]-K.a[o3])*u+F.ax[k]*d,y=K.a[o3+1]+(K.b[o3+1]-K.a[o3+1])*u+F.ax[k+1]*d,z=K.a[o3+2]+(K.b[o3+2]-K.a[o3+2])*u+F.ax[k+2]*d;
+   if(o.wall){const w=o.wall;x=x>w?w:x<-w?-w:x;z=z>w?w:z<-w?-w:z;if(y>o.ceil)y=o.ceil}const fl=o.floor(x,z)+.03;if(y<fl)y=fl;
+   p[k]=x;p[k+1]=y;p[k+2]=z;v[k]=K.va[o3];v[k+1]=K.va[o3+1];v[k+2]=K.va[o3+2];st[i]=BOUND;bn[i]=b;F.here[i]=0;F.grey[i]=1;cnt[b]++;bound++;need--;took++}}
+ else F.owedIn=0;
  const k0=o.k,damp=5+.12*o.k,grav=2.4,lim=o.wall,g4=F.frame&3;
  for(let i=0;i<n;i++){const k=i*3;let x=p[k],y=p[k+1],z=p[k+2],vx=v[k],vy=v[k+1],vz=v[k+2];const s=st[i];
   if(s===BOUND){let b=bn[i];
@@ -236,12 +250,12 @@ function stepField(F,K,dt,t,o){const n=F.n,p=F.p,v=F.v,st=F.st,bn=F.bone,cnt=F.c
    let u=l2>1e-9?(px*ex+py*ey+pz*ez)/l2:0;u=u<0?0:u>1?1:u;let rx=px-ex*u,ry=py-ey*u,rz=pz-ez*u;const d=Math.sqrt(rx*rx+ry*ry+rz*rz)+1e-6,R=(K.ra[b]+(K.rb[b]-K.ra[b])*u)*F.rho[i];rx/=d;ry/=d;rz/=d;
    // the bone's own axis, or the grain's own axis round a single point
    let hx,hy,hz;if(l2>1e-6){const l=Math.sqrt(l2);hx=ex/l;hy=ey/l;hz=ez/l}else{hx=F.ax[k];hy=F.ax[k+1];hz=F.ax[k+2]}
-   const pull=k0*Math.max(-.5,R-d),sp=o.orbit*F.spin[i],tx=hy*rz-hz*ry,ty=hz*rx-hx*rz,tz=hx*ry-hy*rx,q=F.ph[i],al=.35*Math.sin(t*.9+q)*(l2>1e-6?1:0),
+   const inb=1-.72*F.grey[i],pull=k0*inb*Math.max(-.5,R-d),axk=l2>1e-6?k0*.35*(F.u0[i]-u)*Math.sqrt(l2):0,sp=o.orbit*F.spin[i],tx=hy*rz-hz*ry,ty=hz*rx-hx*rz,tz=hx*ry-hy*rx,q=F.ph[i],al=axk+.25*Math.sin(t*.9+q)*(l2>1e-6?1:0),
     bx=K.va[o3]+(K.vb[o3]-K.va[o3])*u,by=K.va[o3+1]+(K.vb[o3+1]-K.va[o3+1])*u,bz=K.va[o3+2]+(K.vb[o3+2]-K.va[o3+2])*u,nz=o.noise;
    vx+=(rx*pull+tx*sp+hx*al-(vx-bx)*damp+nz*Math.sin(t*2.1+q+y*7))*dt;vy+=(ry*pull+ty*sp+hy*al-(vy-by)*damp+nz*Math.sin(t*1.7+q*1.3+z*7))*dt;vz+=(rz*pull+tz*sp+hz*al-(vz-bz)*damp+nz*Math.cos(t*1.9+q*.7+x*7))*dt;
-   F.kind[i]=K.kind[b];F.grey[i]+=(0-F.grey[i])*Math.min(1,dt*4);
+   F.kind[i]=K.kind[b];F.grey[i]+=(0-F.grey[i])*Math.min(1,dt*1.5);
    // a grain on its way in from the sand is not lost; one that had arrived and fell far behind is
-   if(!F.here[i]){if(d<R*2+.12)F.here[i]=1}else if(d>R*3+.3){st[i]=FALL;shed++}}
+   if(!F.here[i]){if(d<R*2+.12)F.here[i]=1}else if(d>R*3+.45){st[i]=FALL;shed++}}
   else if(s===FALL){const wet=y<o.surf,g=wet?.5:grav,dr=wet?2.6:.5;vx+=(-vx*dr+.3*Math.sin(t*1.3+F.ph[i]))*dt;vy+=(-g-vy*dr)*dt;vz+=(-vz*dr+.3*Math.cos(t*1.1+F.ph[i]))*dt;
    F.grey[i]+=(1-F.grey[i])*Math.min(1,dt*1.2);if(y<=o.floor(x,z)+.02){st[i]=REST;F.rest[i*2]=x;F.rest[i*2+1]=z;vx=vy=vz=0}}
   else{const gx=F.rest[i*2],gz=F.rest[i*2+1],gy=o.floor(gx,gz)+.012,c=4.2;vx+=((gx-x)*9-vx*c)*dt;vy+=((gy-y)*9-vy*c)*dt;vz+=((gz-z)*9-vz*c)*dt;F.grey[i]+=(1-F.grey[i])*Math.min(1,dt*2)}
@@ -266,6 +280,47 @@ function stepSwarms(W,dt,t,beat,alive,rate){let n=0;
  for(let c=0;c<W.K;c++){const o=c*3,sp=W.K>1?.5:0;W.cc[o]=sp*Math.sin(t*.31+c*2.1);W.cc[o+1]=sp*.8*Math.sin(t*.27+c*1.3+1);W.cc[o+2]=sp*Math.cos(t*.23+c*2.9);
   W.rad[c]=(W.K<3?.5:.3+.1*((c*37)%5)/4);W.fire[c]=Math.max(0,W.fire[c]-dt*2.2);W.charge[c]+=dt*(.12+.05*c+.25*beat)*(alive?(rate==null?1:rate):0);
   if(W.charge[c]>=1){W.charge[c]=0;W.fire[c]=1;n++;if(W.K>1){W.charge[(c+1)%W.K]+=.3;W.charge[(c+3)%W.K]+=.18}}}return n}
+
+// ==== module mind
+// mind: the small movements that show a thought before the body acts, and the little unasked gestures (reveries).
+// Nothing here moves the body by itself. It gives a handful of numbers each frame; the page lays them over the
+// skeleton: a turn of the gaze, a lean, limbs drawn in, a twitch, a flash running through the inner swarms.
+// A thought has four beats: it notices (goes still), it looks (turns to where it will go, a twitch runs down the limbs),
+// it weighs (the flash crosses its inside), it gathers (leans back, draws in) and lets go. A hesitation is a thought it drops.
+const THINK={tired:1.7,lonely:1.3,content:1.15,joyful:.9,bored:.7};
+// what a limb remembers, by limb use (limbs.js): shown while a reverie lasts
+const REMEMBERS=['being a seed','feeling its way','sensing','hanging in the water as a medusa','walking','swimming','the strand','flying','floating on the surface','being vapour'];
+const newMind=()=>({ph:0,t:0,dur:1,drop:false,yawTo:0,pitTo:0,hold:false,ready:false,gaze:0,lean:0,kick:0,draw:0,still:0,flash:-1,spark:0,tw:new Float32Array(9),
+ gl:{t:9,dur:0,yaw:0,pit:0},rev:{j:-1,use:0,t:0,dur:0},pause:0,doing:'',nGlance:4,nTwitch:2,nRev:9,nHes:16,nPause:22,count:{thought:0,dropped:0,glance:0,twitch:0,reverie:0,pause:0}});
+// begin a thought toward a direction. drop = it will let the thought go without acting.
+function think(M,yawTo,pitTo,mood,drop){M.ph=1;M.t=0;M.dur=THINK[mood]||THINK.content;M.drop=!!drop;M.yawTo=yawTo;M.pitTo=pitTo;M.ready=false;M.rev.j=-1;M.pause=0;M.gl.t=9;M.count[drop?'dropped':'thought']++}
+function forget(M){M.ph=0;M.hold=false;M.ready=false;M.flash=-1}
+// something touched it: it starts, and looks at whoever did
+function startle(M,yaw,pit){M.draw=Math.max(M.draw,.6);M.spark=1;M.still=1;M.gl.t=0;M.gl.dur=1.4;M.gl.yaw=yaw;M.gl.pit=pit;for(let j=0;j<9;j++)M.tw[j]=Math.max(M.tw[j],.5+.5*((j*7)%3)/2)}
+// one frame. c: alive, busy (changing form, playing: no idle gestures), mood, L (limbs), yaw (its heading), camYaw and camPit (toward the viewer),
+// uses() (limb uses it could remember), rnd (0..1). Sets the outputs on M.
+function stepMind(M,dt,t,c){const rnd=c.rnd||Math.random,ease=(k,v,r)=>{M[k]+=(v-M[k])*Math.min(1,dt*r)},slow=c.mood==='tired'?2:c.mood==='bored'?.6:1;
+ M.ready=false;M.doing='';let gaze=0,lean=0,draw=0,still=0;M.flash=-1;M.spark=Math.max(0,M.spark-dt*2.5);M.kick=Math.max(0,M.kick-dt*3);for(let j=0;j<9;j++)M.tw[j]=Math.max(0,M.tw[j]-dt*5);
+ if(!c.alive){M.ph=0;M.hold=false;M.rev.j=-1;M.gaze=M.lean=M.draw=M.still=0;return M}
+ if(M.ph===1){M.t+=dt;const u=M.t/M.dur;M.hold=true;M.doing=M.drop?'hesitating':u<.18?'noticing something':u<.6?'thinking':'about to move';
+  still=1-sm(.25,.6,u)*.6;gaze=sm(.12,.42,u);if(u<.12)M.spark=Math.max(M.spark,.5);
+  for(let j=0;j<c.L;j++){const a=.2+j*.045;if(u>=a&&u-dt/M.dur<a)M.tw[j]=1}                       // a twitch runs down the limbs
+  if(u>.3&&u<.82)M.flash=(u-.3)/.52;                                                           // the thought crosses its inside
+  const end=M.drop?.72:1;lean=-sm(.58,.9,u);draw=.5*sm(.55,.9,u);
+  if(M.drop&&u>.72){const q=sm(.72,1,u);lean*=1-q;draw*=1-q;gaze*=1-q;still*=1-q}
+  if(u>=1){M.ph=0;M.hold=false;if(!M.drop){M.ready=true;M.kick=1;M.spark=1}}}
+ else{M.hold=false;
+  // idle: now and then a glance, a twitch, a pause, a thought it drops, a limb that remembers
+  if(!c.busy){const G=M.gl,R=M.rev;
+   M.nGlance-=dt/slow;if(M.nGlance<=0&&G.t>=G.dur){M.nGlance=4+7*rnd();G.t=0;G.dur=.9+.9*rnd();const you=c.mood==='lonely'||rnd()<.45;G.yaw=you?c.camYaw:c.yaw+(rnd()-.5)*2.6;G.pit=you?c.camPit:(rnd()-.5)*.8;G.you=you;M.count.glance++}
+   M.nTwitch-=dt*(c.mood==='joyful'?1.8:1)/slow;if(M.nTwitch<=0){M.nTwitch=1.8+3.5*rnd();const j=Math.floor(rnd()*c.L);M.tw[j]=1;if(rnd()<.2)for(let k=0;k<c.L;k++)M.tw[k]=Math.max(M.tw[k],.4);M.count.twitch++}
+   M.nPause-=dt;if(M.nPause<=0&&M.pause<=0){M.nPause=16+20*rnd();M.pause=1+1.4*rnd();M.count.pause++}
+   M.nHes-=dt/slow;if(M.nHes<=0){M.nHes=14+18*rnd();think(M,c.yaw+(rnd()-.5)*3,(rnd()-.5)*.6,c.mood,true)}
+   M.nRev-=dt/slow;if(M.nRev<=0&&R.j<0){M.nRev=11+14*rnd();const us=c.uses?c.uses():[];if(us.length){R.j=Math.floor(rnd()*c.L);R.use=us[Math.floor(rnd()*us.length)];R.t=0;R.dur=2.4+2*rnd();M.count.reverie++}}}
+  const G=M.gl;if(G.t<G.dur){G.t+=dt;const q=G.t/G.dur;gaze=sm(0,.22,q)*(1-sm(.72,1,q));M.yawTo=G.yaw;M.pitTo=G.pit;if(G.you)M.doing='glancing at you'}
+  if(M.pause>0){M.pause-=dt;still=Math.max(still,1);M.hold=true;M.doing='lost in a thought'}}
+ const R=M.rev;if(R.j>=0){R.t+=dt;if(R.t>R.dur||c.busy||R.j>=c.L)R.j=-1;else if(M.ph!==1)M.doing='a reverie: a limb remembers '+REMEMBERS[R.use]}
+ ease('gaze',gaze,gaze>M.gaze?4:2.5);ease('lean',lean,6);ease('draw',draw,M.draw>draw?3:8);ease('still',still,5);return M}
 
 // ==== module needs
 // needs: three slow meters, each 0 (empty) to 1 (met). They pick the entity's mood, and the mood picks what it does.
@@ -442,7 +497,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(14,Math.max(5,d
 // ---------------------------------------------------------------- the entity: its own grains, with or without the cube
 const EN={push:0,glow:0,sx:-999,sy:-999};
 const E={x:0,y:-.35,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,form:'fish',since:.9,step:-1,dwell:0,age:0,goal:[0,-.35,0],kind:'',plan:[],alive:true,fall:0,joy:0,pres:0,inv:0,hang:0,walk:0,strand:.3,odd:0,oddT:0,fade:0,st:null,mood:'content',burst:0,fed:0,play:0,playT:0,swT:0,limbMode:0};
-let eN=0,eR,eD,vEnt,bEnt,medC=0,batF=0,FLD=null;const SK=newSkeleton(),WS=newSkeleton();
+let eN=0,eR,eD,vEnt,bEnt,medC=0,batF=0,FLD=null;const SK=newSkeleton(),WS=newSkeleton(),MD=newMind(),TR=new Float32Array((TRAIL+1)*3),TRo=new Float32Array((TRAIL+1)*3);
 // the life record: read it, and work out what happened while the page was closed
 const KEY='sandpet.life.v1';let life=null;try{life=readLife(JSON.parse(localStorage.getItem(KEY)||'null'),Date.now())}catch(e){}
 if(!life)life=newLife(Date.now());const awayMsg=awayText(life.away);
@@ -482,16 +537,25 @@ function makePlan0(kind){const P=(f,g,sp,dw,o)=>Object.assign({f,g,sp,dw:dw||0},
  if(kind==='terra')return[P('spider',wk,.22,0,{walk:1,ground:1}),P('spider',wk,.22,.4,{walk:1,ground:1}),P('bat',corner,.62),P('spider',ceil,.22,.6,{inv:1,walk:1}),
   P('spider',()=>[E.x,bedY(E.x,E.z)+.3,E.z],.13,1.4,{hang:1}),P('ideoform',()=>[E.x,bedY(E.x,E.z)+.42,E.z],.2,3.5)];
  const fr=()=>[rr2(-.7,.7),rr2(-.5,.6),rr2(-.7,.7)];return[P('ideoform',()=>[0,0,0],.2,3),P('fish',fr,.38),P('fish',fr,.38),P('medusa',()=>[E.x,.6,E.z],.3),P('bat',fr,.62),P('aurora',fr,.6),P('aurora',fr,.6)];}
-function nextStep(){E.step=(E.step+1)%E.plan.length;const s=E.plan[E.step];E.st=s;E.goal=s.g();E.dwell=s.dw;E.age=0;setForm(s.f)}
+function nextStep(g){E.step=(E.step+1)%E.plan.length;const s=E.plan[E.step];E.st=s;E.goal=g||s.g();E.dwell=s.dw;E.age=0;setForm(s.f)}
+// before it goes anywhere it thinks about it: it notices, looks that way, weighs it, gathers itself (mind.js). mk gives where it means to go;
+// the answer is that place once the thought is done, and nothing until then.
+const camDir=()=>{const c=camera().C,dx=c[0]-E.x,dy=c[1]-E.y,dz=c[2]-E.z;return[Math.atan2(dz,dx),Math.atan2(dy,Math.hypot(dx,dz)+.05)]};
+function ponder(mk){E.pondered=true;if(!E.pend){const g=E.pend=mk();think(MD,Math.atan2(g[2]-E.z,g[0]-E.x),Math.atan2(g[1]-E.y,Math.hypot(g[0]-E.x,g[2]-E.z)+.05),E.mood,false)}
+ if(MD.ready||MD.ph!==1){const g=E.pend;E.pend=null;return g}return null}
+function knownUses(){if(E.form==='ideoform')return LIMB.map((_,i)=>i).filter(i=>i!==S.limbMode&&GW.lv>=USE_AT[i]);const U={fish:5,medusa:3,bat:7,spider:4,platelet:8,aurora:9},o=[];for(const f in U)if(f!==E.form&&GW.lv>=FORM_AT[f])o.push(U[f]);return o}
 // care: what the owner does for it. Each act moves its needs, gives a little growth and resets the fade clock.
 function doCare(what){if(!E.alive){E.pres=Math.min(1,E.pres+.34);return}const fresh=E.joy<.3,c=care(life.needs,what);if(!c)return;if(fresh)life.xp=Math.min(24.999,life.xp+c.xp);
  life.attended=Date.now();life.skip=0;$('skip').value=0;E.joy=Math.max(E.joy,c.joy);note(life,Date.now(),what);
- if(what==='feed'){E.fed=1;for(let k=0;k<GW.K;k++)GW.charge[k]=1}if(what==='play'){E.play=7;E.playT=0;S.rest=false}saveLife();syncUI()}
+ if(what==='stroke'){const c=camDir();startle(MD,c[0],c[1])}if(what==='feed'){E.fed=1;for(let k=0;k<GW.K;k++)GW.charge[k]=1}if(what==='play'){E.play=7;E.playT=0;S.rest=false}saveLife();syncUI()}
 function attend(){doCare('stroke')}
 function stepEntity(dt,energy,beat,hm){const t=T;if(GW.lv!==level()){GW.lv=0;stepGrowth(0,t,0)}const L=S.limbs;E.surf=-1+hm;E.since+=dt;E.age+=dt;E.joy=Math.max(0,E.joy-dt*.5);E.fed=Math.max(0,E.fed-dt*.8);E.play=Math.max(0,E.play-dt);
  // needs drift with what it is doing; they give its mood
  {const resting=E.mood==='tired'||S.rest;driftNeeds(life.needs,dt/3600,!E.alive?'away':resting?'resting':'active');E.mood=E.alive?moodOf(life.needs,E.joy,E.mood):'';if(E.mood==='tired')E.play=0;if(S.rest&&life.needs.rest>.98){S.rest=false;syncUI()}
   if(energy>.25&&S.cube&&E.alive){E.swT+=dt;if(E.swT>2){E.swT=0;care(life.needs,'swirl');E.joy=Math.max(E.joy,.5)}}}
+ // its mind: the small movements before an action, and the reveries between
+ {const c=E.alive?camDir():[0,0];stepMind(MD,dt,t,{alive:E.alive,busy:E.since<1.6||E.play>0||E.fade>.2||E.mood==='tired'||S.rest,mood:E.mood,L,yaw:E.yaw,camYaw:c[0],camPit:c[1],uses:knownUses});
+  E.rev=MD.rev.j>=0?MD.rev:null;E.pondered=false;if(MD.flash>=0){const K=GW.K,c2=Math.min(K-1,Math.floor(MD.flash*K));GW.fire[c2]=Math.max(GW.fire[c2],.9)}}
  stepGrowth(dt,t,beat);stepLimbAuto(dt);stepLimbs(dt,L,E.form,E,limbT);const ph=(t*.9)%1;medC=sm(0,.15,ph)*(1-sm(.15,.65,ph));batF=Math.sin(t*11);
  const ft=fadeOf(life,Date.now());E.fade+=Math.max(-dt*.6,Math.min(dt*.35,ft-E.fade));const f=E.fade;
  const restY=S.cube?floorY(0,0)+.05:-1.56;
@@ -502,7 +566,7 @@ function stepEntity(dt,energy,beat,hm){const t=T;if(GW.lv!==level()){GW.lv=0;ste
   if(f>.43){E.st=s={sp:.3};E.inv=E.hang=0;setForm('aurora');E.kind='';if(E.age>5||Math.hypot(E.goal[0]-E.x,E.goal[1]-E.y,E.goal[2]-E.z)<.1){E.goal=[rr2(-.6,.6),rr2(S.cube?bedY(0,0)+.3:-.4,.7),rr2(-.6,.6)];E.age=0}}
   else if(f>.2||!S.life){E.kind='';const odd=f>.2;if(odd){E.oddT-=dt;if(E.oddT<=0){{const ok=FORMS.filter(x=>GW.lv>=FORM_AT[x]);setForm(ok[Math.floor(Math.random()*ok.length)])}E.oddT=rr2(1.5,3)}}
    const fm=E.form,gr=fm==='spider'&&kind==='terra',cl=fm==='spider'&&!gr,fl=fm==='platelet'&&kind==='aqua';E.st=s={sp:SPEED[fm],inv:cl&&S.cube?1:0,walk:fm==='spider'?1:0,ground:gr,float:fl};
-   if(E.age>7||Math.hypot(E.goal[0]-E.x,E.goal[1]-E.y,E.goal[2]-E.z)<.08){const x=rr2(-.6,.6),z=rr2(-.6,.6),lo=S.cube?(fm==='fish'&&kind!=='terra'?-.8:bedY(x,z)+.25):-.5,hi=fm==='fish'&&kind==='aqua'?E.surf-.25:.65;E.goal=[x,cl&&S.cube?.8:rr2(lo,Math.max(lo,hi)),z];E.age=0}}
+   if(E.age>7||Math.hypot(E.goal[0]-E.x,E.goal[1]-E.y,E.goal[2]-E.z)<.08){const g=ponder(()=>{const x=rr2(-.6,.6),z=rr2(-.6,.6),lo=S.cube?(fm==='fish'&&kind!=='terra'?-.8:bedY(x,z)+.25):-.5,hi=fm==='fish'&&kind==='aqua'?E.surf-.25:.65;return[x,cl&&S.cube?.8:rr2(lo,Math.max(lo,hi)),z]});if(g){E.goal=g;E.age=0}}}
   else if(E.play>0){E.kind='';E.inv=E.hang=0;E.playT-=dt;if(E.playT<=0){const ok=FORMS.filter(x=>GW.lv>=FORM_AT[x]&&x!==E.form&&x!=='aurora');if(ok.length)setForm(ok[Math.floor(Math.random()*ok.length)]);E.playT=1.5}
    // play: a tumble round the middle, a new form every second and a half
    const an=t*1.7,lo=S.cube?(kind==='terra'?bedY(0,0)+.45:-.2):0;E.st=s={sp:.55};E.goal=[Math.cos(an)*.45,Math.min(.6,lo+.2*Math.sin(t*2.3)),Math.sin(an)*.45]}
@@ -514,10 +578,11 @@ function stepEntity(dt,energy,beat,hm){const t=T;if(GW.lv!==level()){GW.lv=0;ste
    const c=camera().C,cl=Math.hypot(c[0],c[2])||1,lo=S.cube?(kind==='terra'?bedY(0,0)+.4:-.3):-.1;E.st=s={sp:.25};E.goal=[c[0]/cl*.62,Math.min(.55,lo+.2+.06*Math.sin(t*.8)),c[2]/cl*.62]}
   else{if(kind!==E.kind){E.kind=kind;E.plan=makePlan(kind);E.step=-1;nextStep();s=E.st}
    if(s.float)E.goal[1]=E.surf+.03;if(s.ground)E.goal[1]=bedY(E.x,E.z)+.16;
-   if(Math.hypot(E.goal[0]-E.x,E.goal[1]-E.y,E.goal[2]-E.z)<.07){E.dwell-=dt*(E.mood==='bored'?3:1);if(E.dwell<=0&&E.age>(E.mood==='bored'?.9:2.4))nextStep()}else if(E.age>14)nextStep();s=E.st}
+   if(Math.hypot(E.goal[0]-E.x,E.goal[1]-E.y,E.goal[2]-E.z)<.07){E.dwell-=dt*(E.mood==='bored'?3:1);if(E.dwell<=0&&E.age>(E.mood==='bored'?.9:2.4)){const g=ponder(()=>E.plan[(E.step+1)%E.plan.length].g());if(g)nextStep(g)}}else if(E.age>14)nextStep();s=E.st}
+  if(!E.pondered&&E.pend){E.pend=null;if(!MD.drop)forget(MD)}
   E.inv=s.inv?1:0;E.hang+=((s.hang?1:0)-E.hang)*Math.min(1,dt*3);E.strand=Math.max(.03,(.96-E.y)/1.5-.06);
   let dx=E.goal[0]-E.x,dy=E.goal[1]-E.y,dz=E.goal[2]-E.z;const d=Math.hypot(dx,dy,dz)||1,m=E.since;
-  let sp=s.sp*Math.min(1,d*6)*(m<.3?2.4:m<1.3?.35:1);if(E.form==='medusa')sp*=.3+2.3*medC;if(E.mood==='bored')sp*=1.5;if(RM)sp*=.6;
+  let sp=s.sp*Math.min(1,d*6)*(m<.3?2.4:m<1.3?.35:1);if(E.form==='medusa')sp*=.3+2.3*medC;if(E.mood==='bored')sp*=1.5;if(RM)sp*=.6;if(MD.hold)sp*=.06;sp*=1+.8*MD.kick;
   const a=Math.min(1,dt*3);E.vx+=(dx/d*sp-E.vx)*a;E.vy+=(dy/d*sp-E.vy)*a;E.vz+=(dz/d*sp-E.vz)*a;E.x+=E.vx*dt;E.y+=E.vy*dt;E.z+=E.vz*dt;
   const v=Math.hypot(E.vx,E.vz);E.walk+=((s.walk?Math.min(1,v*8):0)-E.walk)*Math.min(1,dt*4);
   if(v>.03){let dy2=Math.atan2(E.vz,E.vx)-E.yaw;dy2=Math.atan2(Math.sin(dy2),Math.cos(dy2));E.yaw+=dy2*Math.min(1,dt*4)}
@@ -527,12 +592,18 @@ function stepEntity(dt,energy,beat,hm){const t=T;if(GW.lv!==level()){GW.lv=0;ste
  // the body: an invisible skeleton with weights, and free grains that gather round it. Loosen the pull to let it come apart
  // (a change of form, fading); tighten it and the grains rush in to the new shape. Moving sheds grains; it takes new ones from the sand.
  const m=E.since,f2=f,hb=(.05+(m<1.6?.16:0)+.14*E.joy+.25*E.fed)*beat*(E.mood==='tired'?.4:1),sp3=Math.hypot(E.vx,E.vy,E.vz);
- buildSkeleton(SK,E.form,L,t,medC,GW);toWorld(SK,WS,E.x,E.alive?E.y:restY,E.z,E.yaw,E.pitch,1.5*GW.scale,E.inv,1+hb,dt);
+ // what the mind lays over the body: the gaze turns it, the lean shifts it back before it goes and forward as it does
+ let gy=MD.yawTo-E.yaw;gy=Math.max(-1.1,Math.min(1.1,Math.atan2(Math.sin(gy),Math.cos(gy))));E.gz=(E.gz||0)+(MD.gaze*gy*.85-(E.gz||0))*Math.min(1,dt*5);E.gp=(E.gp||0)+(MD.gaze*MD.pitTo*.35-(E.gp||0))*Math.min(1,dt*5);const yawE=E.yaw+E.gz,pitE=E.pitch+E.gp,ln=(MD.lean+.9*MD.kick)*.05*GW.scale,ey=E.alive?E.y:restY;
+ buildSkeleton(SK,E.form,L,t,medC,GW,MD);toWorld(SK,WS,E.x+Math.cos(yawE)*ln,ey-Math.abs(MD.lean)*.012,E.z+Math.sin(yawE)*ln,yawE,pitE,1.5*GW.scale,E.inv,1+hb+.12*MD.spark,dt);
+ // vapour: its body is a rope drawn behind the head, so it streaks along the path it took
+ {const seg=.105*GW.scale;TRo.set(TR);TR[0]=E.x;TR[1]=ey;TR[2]=E.z;for(let i=1;i<=TRAIL;i++){const o=i*3;let dx=TR[o]-TR[o-3],dy=TR[o+1]-TR[o-2]+.004*Math.sin(t*3+i),dz=TR[o+2]-TR[o-1],l=Math.hypot(dx,dy,dz);
+   if(l<1e-5){dx=-Math.cos(E.yaw);dy=0;dz=-Math.sin(E.yaw);l=1}TR[o]=TR[o-3]+dx/l*seg;TR[o+1]=TR[o-2]+dy/l*seg;TR[o+2]=TR[o-1]+dz/l*seg}
+  if(E.form==='aurora'&&dt>0)for(let i=0;i<TRAIL;i++){const o=i*3;for(let k=0;k<3;k++){WS.a[o+k]=TR[o+k];WS.b[o+k]=TR[o+3+k];WS.va[o+k]=(TR[o+k]-TRo[o+k])/dt;WS.vb[o+k]=(TR[o+3+k]-TRo[o+3+k])/dt}}}
  const pull=(m<.15?8:8+62*sm(.15,1.1,m))*(1-.85*sm(.5,.95,f2))*(RM?1.3:1),target=E.alive?Math.round(GW.active*(1-E.fall)):0;
- stepField(FLD,WS,dt,t,{k:pull,noise:(m<.9?1.1:.3)+1.6*sm(.2,.8,f2)+(E.form==='aurora'?.4:0),orbit:(RM?.5:1.5)*(E.mood==='tired'?.5:1)+1.2*E.joy,target,
-  shed:E.alive?(60*sp3*dt+E.burst):0,rate:Math.max(700,GW.active*.6),floor:(x,z)=>S.cube?floorY(x,z):-1.62,wall:S.cube?.97:0,ceil:.975,surf:S.cube&&lqMean>.5?E.surf:-9,reach:.75});E.burst=0;
+ stepField(FLD,WS,dt,t,{k:pull,noise:((m<.9?1.1:.3)+1.6*sm(.2,.8,f2)+(E.form==='aurora'?.25:0))*(1-.7*MD.still),orbit:((RM?.5:1.5)*(E.mood==='tired'?.5:1)+1.2*E.joy)*(1-.6*MD.still),target,beat,aura:.24*GW.scale,
+  shed:E.alive?(60*sp3*dt+E.burst):0,rate:Math.max(700,GW.active*.6),floor:(x,z)=>S.cube?floorY(x,z):-1.62,wall:S.cube?.97:0,ceil:.975,surf:S.cube&&lqMean>.5?E.surf:-9});E.burst=0;
  for(let i=0;i<eN;i++){const k=i*3,k4=i*4;eD[k4]=FLD.p[k];eD[k4+1]=FLD.p[k+1];eD[k4+2]=FLD.p[k+2];eD[k4+3]=FLD.kind[i]*2+Math.min(.999,FLD.grey[i])}
- EN.push=S.cube&&E.alive?.2*(1-E.fall):0;EN.glow=E.alive?(.22+.2*beat+.5*E.joy+.6*E.fed)*(E.mood==='tired'?.45:1)*(1-.7*E.fall):.3+.7*E.pres;EN.white=Math.max(sm(.36,.5,f),E.mood==='lonely'?.3:0,Math.min(.7,LC[0][15]*9)*(E.form==='aurora'?0:1));
+ EN.push=S.cube&&E.alive?.2*(1-E.fall):0;EN.glow=E.alive?(.22+.2*beat+.5*E.joy+.6*E.fed+.45*MD.spark)*(E.mood==='tired'?.45:1)*(1-.7*E.fall):.3+.7*E.pres;EN.white=Math.max(sm(.36,.5,f),E.form==='aurora'?.7*sm(.3,1.4,E.since):0,E.mood==='lonely'?.3:0,Math.min(.7,LC[0][15]*9)*(E.form==='aurora'?0:1));
  return[E.x,E.alive?E.y:restY,E.z];}
 
 // ---------------------------------------------------------------- the panel
@@ -616,14 +687,14 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  // readout
  if((frame.n=(frame.n||0)+1)%10===0){const st=lqMean<.04?'Sand':lqMean>.96?'Fluid':(anim?anim.to>S.L:S.auto?autoT<.5:S.L>.5)?'Turning to fluid':'Settling to sand';
   let v=0;for(let c=0;c<NC;c++)v+=h[c];const f=E.fade,stg=stageOf(f),q=E.st||{};
-  const doing=E.play>0?'playing':(E.mood==='tired'||S.rest)?'resting':E.mood==='lonely'?'waiting near you':E.since<1.4?'changing form':q.hang?(E.dwell<1.3&&E.age>1?'hanging, thinking':'lowering itself on a strand'):q.inv?'crawling on the ceiling':q.float?'resting on the surface':({fish:'swimming',medusa:'kicking upward',bat:'flying',spider:'walking',platelet:'floating',aurora:'drifting',ideoform:'hovering'})[E.form];
+  const doing=MD.doing&&E.play<=0&&E.since>=1.4?MD.doing:E.play>0?'playing':(E.mood==='tired'||S.rest)?'resting':E.mood==='lonely'?'waiting near you':E.since<1.4?'changing form':q.hang?(E.dwell<1.3&&E.age>1?'hanging, thinking':'lowering itself on a strand'):q.inv?'crawling on the ceiling':q.float?'resting on the surface':({fish:'swimming',medusa:'kicking upward',bat:'flying',spider:'walking',platelet:'floating',aurora:'drifting',ideoform:'hovering'})[E.form];
   $('read').innerHTML=(E.alive?'<b>'+NAMES[E.form]+'</b>, '+doing+' ('+MOOD[E.mood||'content']+'). '+tierOf(GW.lv)+', step '+GW.lv+'. '+stg+', '+S.limbs+' limbs'+' as '+(USES[E.form]||LIMB[S.limbMode][1])+', '+GW.active.toLocaleString('en')+' grains.':'<b>Asleep'+(S.cube?' in the sand':'')+'.</b> '+(S.cube?'Swirl or shake the cube, or tap the light':'Tap the light')+' to wake it'+(E.pres>.02?': '+Math.round(E.pres*100)+'%.':'.'))+(S.cube?' Cube: '+st.toLowerCase()+', '+Math.round(v/NC/HMAX*100)+'% full.':'');
   $('oLevel').textContent=S.L<.02?'sand':S.L>.98?'fluid':Math.round(S.L*100)+'%';$('oSkip').textContent=(Math.round(E.fade*140)/10)+' d';
   syncNeeds();if(awayMsg){$('away').hidden=T>16;$('away').textContent=awayMsg}
   if((frame.n%300)===0)saveLife();}
 }
 makeGrains(S.grains);makeEntity(S.body);freshBed();syncUI();
-window.__cube={S,h,E,life,EN,GW,get field(){return FLD},get bones(){return WS},doCare,get pres(){return pres},set pres(v){pres=v},get lqMean(){return lqMean},freshBed,go};
+window.__cube={S,h,E,life,EN,GW,MD,get field(){return FLD},get bones(){return WS},doCare,get pres(){return pres},set pres(v){pres=v},get lqMean(){return lqMean},freshBed,go};
 requestAnimationFrame(frame);
 }
 }
