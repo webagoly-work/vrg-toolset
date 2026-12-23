@@ -1,0 +1,142 @@
+{
+  "format": "levelezo-vectors",
+  "version": 1,
+  "note": "Fixed inputs, fixed outputs. The private keys are public: never use them. Rebuilt by test/make-vectors.js.",
+  "now": 1798027200000,
+  "devices": {
+    "a": {
+      "name": "Alapító PC",
+      "identityPrivate": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8",
+      "identityPublic": "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+      "fingerprint": "56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c",
+      "deviceId": "56475aa75463474c0285df5dbf2bcab7",
+      "encryptionPrivate": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8",
+      "key": {
+        "format": "levelezo-key",
+        "version": 1,
+        "deviceId": "56475aa75463474c0285df5dbf2bcab7",
+        "keyId": "a0289810032eb417274eebc4a38e6899",
+        "publicKey": "NYBy1jZYgNGu6jKa35EhODhR7SGijjt16WXQ0s0WYlQ",
+        "notBefore": 1798027200000,
+        "notAfter": 1798718400000,
+        "signature": "TJAxKAXTyiUeI2BhdoXn9hOY2PfDCOfHSqX8zemgWYiwNc8T93_Hvet6saibTV-k5OWdQnqaEfLCkoAARZSNAg"
+      }
+    },
+    "b": {
+      "name": "Szerelő telefon",
+      "identityPrivate": "QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8",
+      "identityPublic": "JUO5L_EJVRFHatyDadtt3JM2ZaEZeN2hQE7hBmypVZ0",
+      "fingerprint": "03396219237f75a64f12aeb7f39723abf400b160c364980a765dac24aeba2464",
+      "deviceId": "03396219237f75a64f12aeb7f39723ab",
+      "encryptionPrivate": "YGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn8",
+      "key": {
+        "format": "levelezo-key",
+        "version": 1,
+        "deviceId": "03396219237f75a64f12aeb7f39723ab",
+        "keyId": "16786d4e5ef744112f1ac45c977dffe5",
+        "publicKey": "Z13VdO13iTELPS52gfN5C0ZsdzsVIf7PNld5WDcepS8",
+        "notBefore": 1798027200000,
+        "notAfter": 1798718400000,
+        "signature": "dDMFV2NhaArzlRZ003PUXiTihJZIc-kOaqXFATmc26M1i5nxiDeTMX2HHcOwnsZ5QywwQButk6hIG3FkEFxHCg"
+      }
+    }
+  },
+  "handshake": {
+    "invite": {
+      "format": "levelezo-invite",
+      "version": 1,
+      "fingerprint": "56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c",
+      "deviceId": "56475aa75463474c0285df5dbf2bcab7",
+      "relay": "ws://192.168.1.10:47390",
+      "token": "gIGCg4SFhoeIiYqLjI2Oj5CRkpOUlZaXmJmam5ydnp8",
+      "expires": 1798028100000
+    },
+    "inviteId": "0daef5485252bb990fca3a77c57a68b7",
+    "requestKey": "kSuDEyD4_DzbAnE8acjY91jxl9OpJxIBt0fcS0AQ1rM",
+    "confirmKey": "oBxmDOHMgA05Hx73wE49kfekjEXmODEOD7UM-jhc6KQ",
+    "request": {
+      "format": "levelezo-request",
+      "version": 1,
+      "to": "56475aa75463474c0285df5dbf2bcab7",
+      "inviteId": "0daef5485252bb990fca3a77c57a68b7",
+      "nonce": "oKGio6Slpqeoqaqr",
+      "data": "OETuPlNkNgtkiR82HMV3m_XSmCsRgiIdJOOyghuBA-RRWrA0UlVgIsDekCi-6rSaKdeWRqPlBKjbm9DuStQOWhf4_mua4IjZmIrsv5xyL-xkmqC35l0R437q1Om85o3kKQQT2tRjEYsa8m0BpPsF1aVzzr4i0lQvDljgTmW87QFoVfCMG0CvW6WDdoFj_181ksru4es8BsMVYaS4Vd1It0f0pS_ls_xhdsTJ25Cmldcx6a5tfjdKuv4ZOaMHEU72yXpYa3MEcf1TQ4LKE5d6BON1YOb1ftIHt4JF_DjDrzCRjNbHMUj3p-tHCOxHt-nOlBNHpCyqrpo1SaFAyGRgIny6alj46yvrG7O4Cl05HCbJvuAzQ8mhgE5mWU7RvNu3FnqNETRggcxrV-fYrj7yq4r-53c9ewlCBIRclgiVPqEQdU-3Pdi3mQjiaTBcvYb_gVovtLpjoAkc57ZEgsMfzBl3-qcL-K4oHoymPErhRKt0KixIKVeCXxyLhal-GR2UerrQzNJDwkQ_XfG7KXYCXa5qqJaStOQ3TRs3nSlTUeiFlKoXLgeqGKKxuwMTdGXUIVe3Olj8_6VHyCrqD7Ffnbx-y3gaU_ksGOsLayHPQ1c6Ni-WkkcldSQJztyD7jDxUGaEr4fYaQ_CUUO1dOwXLA1E5RF1nWQ8gaRlF589lcjjWGXV3DFKi-HojaIv-vUvghapHlVnfGQwRjkAeSKVwlhHbXvJowU-TGh4mDxllJlvF9vFyM7e1W8uUaOfEQiUeUBEHwdlBA2wOTfbUnYD2TCRrxqbaO72VocF6Z7DvewNpczIy6ubPSPOsYBUNiuVW0Kf3F3y4FUnGBAIdOEVKDr4qhLWYV6e8_p0Qw5SrVUlAtflHobR4H0-Wc_UZA"
+    },
+    "confirm": {
+      "format": "levelezo-confirm",
+      "version": 1,
+      "to": "03396219237f75a64f12aeb7f39723ab",
+      "inviteId": "0daef5485252bb990fca3a77c57a68b7",
+      "nonce": "sLGys7S1tre4ubq7",
+      "data": "G59T4lG-PusXsUhnnkDCQ38Fz3wDx0I06noKplwGYrSJygfVKsUDgtd0S2-1n-IY7Nt6EmgyMMOFGHXUJJ0-VBy9H_QrJ8agVex4B2e7qqk1j70eUTT3busWEi2xjwVwOo6vSa1YKnFqfa1hL7eym7VomRXD641lwizoxlbXRsUw7g22jrlknGycMmE0E5ZAj7Y8AYFv9Xv2zjUSCllesM1Mw1bKthmw0q8mdZsDG9CxRkoOvw1dMDBW3ThZvcpJ-YmrXpILNOnAA3tA1OGjwnz4DPAkqwb_lTMNfVodn-mgyPUuUQ9R9VSpNmWM38Qtz-2HAJYXtcj_L6c2yfZIYxHkLSuItFk_-N61XLxaFpX1hBWF2cwdZsoMyQ_AOUfpd3YIhzdOc446L7lxt8EfJ4UgfTxz5a_AafiMkvcohBHkGlDV_NYs-MCYG1Vc099hcxazMCDLgk4xI_rO53YS2wMa_ADcv5WDxvxfA5Qczl5dUwD-D5kFkb_co6mLwv09HBbs2qzfl0OfOX8-nuZXmAgc0yxPGCfPWTwY3V6kfXYiiKTDtTLPawxfE13HeRBs1s8o2bJdFMdKKBbFzwe3VHnpcaUGxjbt0hzPBu07azWfeaVl5Sid0bjc088WKy_F7VDXSgK6LLjqrx368BF7YLtgp-JKutA_NtunJxBt79y3ssJGk9TcO9OP7zOcFCdMhM0LRCyRreOIreO_p8ifLnI19FJBdBqi6rR2Vki98Jjn5u7OYlZ8QiKgtBVIbIhJbWuiVFZ8hUunWuSYQRcTjt0g4Qfj8LHnbJchd3__jcLK93ooZT6Z8Z8KAo6bAOPIdMUzT7zKy-VD1JKZCOzGig0ngu2YneHtXs8FNly87cf5y-4RE3FftRt5vQbp9Qy2iLJSeQbikurzZT4-5JpqMVExZJXtVTTsRCDQE3lCIU3qWascJl8VF2WQdDnogNfwci6M7tuKdkAVjqCFFx5jIkpEvhYWA5M"
+    }
+  },
+  "envelopes": [
+    {
+      "name": "text",
+      "payload": "U3ppYSEgSG9sbmFwIDgta29yIGEgbcWxaGVseWJlbi4g4pqh",
+      "ephemeralPrivate": "wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t8",
+      "shared": "yux3X-R1mlDVPPqqwnhmsY2KzOlAw0qMhEq5sGKroC4",
+      "messageKey": "5uB_Nk35D5AoHmmkKMYKCzfsLbpzRyKgTrclKLXQmRo",
+      "aad": "vrg-levelezo/v1/envelope-header\n{\"format\":\"levelezo-envelope\",\"from\":\"56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c\",\"id\":\"000102030405060708090a0b0c0d0e0f\",\"keyId\":\"16786d4e5ef744112f1ac45c977dffe5\",\"time\":1798027200000,\"to\":\"03396219237f75a64f12aeb7f39723ab\",\"type\":\"text/plain; charset=utf-8\",\"version\":1}",
+      "envelope": {
+        "format": "levelezo-envelope",
+        "version": 1,
+        "from": "56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c",
+        "to": "03396219237f75a64f12aeb7f39723ab",
+        "keyId": "16786d4e5ef744112f1ac45c977dffe5",
+        "id": "000102030405060708090a0b0c0d0e0f",
+        "time": 1798027200000,
+        "type": "text/plain; charset=utf-8",
+        "epk": "3CzKMejkO72R3_fkdcyjNH60eBB9W9dlq6SuSjDDXUQ",
+        "nonce": "0NHS09TV1tfY2drb",
+        "data": "c1IXduxMI0uBhr6bkVbDGaFfDxerFNiP2baKG0giAtIStdwjXTjIBP_u2Pqr1OXwA04UeA",
+        "signature": "lR_p8kqPlxmDkh10OQGdEJgwCOcjhpyTxmSABhlsbiWqCwqof6Ma9gluqCijxgYTpgxX8SJksh1wCOB6PHU2Dw"
+      }
+    },
+    {
+      "name": "card",
+      "payload": "eyJmb3JtYXQiOiJ2cmctY2FyZCIsInZlcnNpb24iOjF9",
+      "ephemeralPrivate": "wcLDxMXGx8jJysvMzc7P0NHS09TV1tfY2drb3N3e3-A",
+      "shared": "s7QCI0UdcXRsW0M_uBidswL6E8tCm0WJUrEaJDJj-lo",
+      "messageKey": "xnvaYV2BpHfuutc4s05ts1Q9Jdjo-ybXMOlgQO5W7l4",
+      "aad": "vrg-levelezo/v1/envelope-header\n{\"format\":\"levelezo-envelope\",\"from\":\"56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c\",\"id\":\"101112131415161718191a1b1c1d1e1f\",\"keyId\":\"16786d4e5ef744112f1ac45c977dffe5\",\"time\":1798027200001,\"to\":\"03396219237f75a64f12aeb7f39723ab\",\"type\":\"vrg-card\",\"version\":1}",
+      "envelope": {
+        "format": "levelezo-envelope",
+        "version": 1,
+        "from": "56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c",
+        "to": "03396219237f75a64f12aeb7f39723ab",
+        "keyId": "16786d4e5ef744112f1ac45c977dffe5",
+        "id": "101112131415161718191a1b1c1d1e1f",
+        "time": 1798027200001,
+        "type": "vrg-card",
+        "epk": "OlU9dHktcn76m5pM3j2hrZPxotDAnLY5saPA_aFMviQ",
+        "nonce": "0dLT1NXW19jZ2tvc",
+        "data": "w3_PcX0HXJJ487ZnUrXEOvv_IGKPjGrNmtvzdWLUfjgaxLfYuiXjEXNdIT87jUAVOg",
+        "signature": "DtgeeB9xmG--Pc57xT7OYlqvMT5cTRb9YNsgWdI7UscpuGWuLgeqIrR-rz6H4sHcLjJcq87BcdQzm_D7COSQDQ"
+      }
+    },
+    {
+      "name": "empty",
+      "payload": "",
+      "ephemeralPrivate": "wsPExcbHyMnKy8zNzs_Q0dLT1NXW19jZ2tvc3d7f4OE",
+      "shared": "NkNqWg4Y6_L0ogx6QE5DxxfCEku5FZH8lGsp8hxWjHs",
+      "messageKey": "ZsHF5Z2a3XAhWKq4ojwb66Hh3qA6a77FJEZoqfFVTGE",
+      "aad": "vrg-levelezo/v1/envelope-header\n{\"format\":\"levelezo-envelope\",\"from\":\"56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c\",\"id\":\"202122232425262728292a2b2c2d2e2f\",\"keyId\":\"16786d4e5ef744112f1ac45c977dffe5\",\"time\":1798027200002,\"to\":\"03396219237f75a64f12aeb7f39723ab\",\"type\":\"text/plain\",\"version\":1}",
+      "envelope": {
+        "format": "levelezo-envelope",
+        "version": 1,
+        "from": "56475aa75463474c0285df5dbf2bcab73da651358839e9b77481b2eab107708c",
+        "to": "03396219237f75a64f12aeb7f39723ab",
+        "keyId": "16786d4e5ef744112f1ac45c977dffe5",
+        "id": "202122232425262728292a2b2c2d2e2f",
+        "time": 1798027200002,
+        "type": "text/plain",
+        "epk": "zPCx0QI9awm2ZySZsjkwergJyJorUnbwYgaJU926M3k",
+        "nonce": "0tPU1dbX2Nna29zd",
+        "data": "BvTppigvCiMDYSFObyw_wQ",
+        "signature": "r2EdrN7pK2rPEhafGsml4m6rPHF2LvkIaC0C8WgQQfSFq3BuXxC5Ip4T0npP70WcJNyXViuThDP1H_86XVgEDw"
+      }
+    }
+  ]
+}

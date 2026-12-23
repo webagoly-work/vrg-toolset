@@ -193,3 +193,20 @@ test('what contacts hand out is a copy', () => {
   assert.equal(a.contacts.get(b.identity.deviceId).name, 'b');
   assert.equal(a.contacts.get(b.identity.deviceId).key.publicKey, b.identity.currentKey.publicKey);
 });
+
+test('an introduction with an expired encryption key is refused by the other side', () => {
+  const a = device('a'), b = device('b'), t = T0 + 9 * DAY;
+  a.identity.rotate(t);
+  const inv = V.createInvite(a.identity, { now: t }), token = tokenOf(inv);
+  const old = V.introduce(b.identity, 'request', { inviteId: V.inviteIdOf(token), inviter: a.identity.fingerprint }, T0);
+  refuses(() => accept(V.seal('request', token, inv.deviceId, old), a, t), 'key-expired');
+});
+
+test('meeting again never brings back an older key', () => {
+  const { a, b } = pair(), t = T0 + 7 * DAY;
+  const old = b.identity.currentKey, next = b.identity.rotate(t).created;
+  a.contacts.updateKey(next, t);
+  a.contacts.addVerified({ identityKey: b.identity.identityKey, key: old, name: 'b2', verifiedAt: t, verifiedBy: 'invited' });
+  const c = a.contacts.get(b.identity.deviceId);
+  assert.deepEqual([c.name, c.key.keyId], ['b2', next.keyId]);
+});
