@@ -12,23 +12,26 @@ vec4 smp(vec2 uv){vec2 f=clamp(uv,0.,1.)*(uG-1.);ivec2 i=min(ivec2(floor(f)),ive
  vec4 a=texelFetch(uTex,i,0),b=texelFetch(uTex,i+ivec2(1,0),0),c=texelFetch(uTex,i+ivec2(0,1),0),d=texelFetch(uTex,i+ivec2(1,1),0);return mix(mix(a,b,t.x),mix(c,d,t.x),t.y);}
 vec3 hue(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));}`;
 // grains: each keeps its place in the bed (aS.xy), its depth in the column (aS.z) and a seed (aS.w); none is added or dropped
-const pG=prog(`uniform mat4 uVP,uM;uniform float uT,uSw,uDrift,uPres,uPx,uSize;uniform vec3 uMote;`+SMP+`
+const pG=prog(`uniform mat4 uVP,uM;uniform float uT,uSw,uDrift,uPres,uPx,uSize,uDust;uniform vec3 uMote,uColS,uColF;uniform vec4 uMs;`+SMP+`
 in vec4 aS;out vec3 vC;
 void main(){
  vec2 p=aS.xy*2.-1.;float th=uSw*pow(max(0.,1.-dot(p,p)),2.),c=cos(th),s=sin(th);p=vec2(c*p.x-s*p.y,s*p.x+c*p.y);
- vec2 uv=p*.5+.5;vec4 d=smp(uv);float h=d.r,ac=d.g,lq=d.b,e=.02;
+ vec2 uv=p*.5+.5;vec4 d=smp(uv);float lq=d.b,e=.02;
+ // clods: dry grains are drawn in toward the middle of their clod (uMs: size, mixed sizes, clumps, terraces)
+ vec2 cl=(floor(p*8.+.5)+.3*vec2(sin(floor(p.y*8.+.5)*3.1),cos(floor(p.x*8.+.5)*2.3)))/8.;p=mix(p,cl+(p-cl)*.4,uMs.z*(1.-lq));uv=p*.5+.5;d=smp(uv);
+ float h=d.r,ac=d.g;h=mix(h,floor(h*14.+.5)/14.,uMs.w*(1.-lq));
  float hx=smp(uv+vec2(e,0.)).r-h,hz=smp(uv+vec2(0.,e)).r-h,sd=fract(aS.w*57.31);
  float ww=abs(fract((aS.z+uDrift*(sd-.5)*lq)*.5)*2.-1.);
- vec3 P=vec3(p.x,-1.+h*pow(ww,.8),p.y);
+ vec3 P=vec3(p.x,-1.+h*pow(ww,.8),p.y);P.y+=uDust*ac*(1.-lq)*sd*sd*.5*smoothstep(.6,1.,ww);
  P.xz+=lq*.035*vec2(sin(uT*.9+aS.w*40.+P.y*5.),cos(uT*.8+aS.w*31.+p.x*5.));P.y+=lq*.02*sin(uT*1.3+aS.w*77.);
  P.xz=clamp(P.xz,-.97,.97);P.y=clamp(P.y,-.975,.975);
  vec3 n=normalize(vec3(-hx/(2.*e),1.,-hz/(2.*e)));float top=smoothstep(.7,1.,ww);
  float lam=mix(.5,.3+.8*max(0.,dot(n,normalize(vec3(.4,.8,.45)))),top)*mix(.45,1.,ww);lam=mix(lam,.8,lq*.6);
- vec3 col=mix(vec3(.80,.84,.92),hue(fract(aS.w*.7+uT*.05))*1.2,min(1.,ac*1.4)*(1.-.5*lq));
+ vec3 col=mix(uColS*(1.-.25*uMs.y*(sd-.5)),hue(fract(aS.w*.7+uT*.05))*1.2,min(1.,ac*1.4)*(1.-.5*lq));
  float film=sin(p.x*4.+uT*.5)*cos(p.y*3.6-uT*.4)+P.y*.8;
- col=mix(col,mix(vec3(.5,.78,.95),hue(fract(film*.35+.55)),.55),lq)*lam;
+ col=mix(col,mix(uColF,hue(fract(film*.35+.55)),.55),lq)*lam;
  vec3 dd=P-uMote;float dl=length(dd);P+=dd/max(dl,.001)*max(0.,uPres-dl)*.9;
- vC=col;gl_Position=uVP*uM*vec4(P,1.);gl_PointSize=max(1.5,uPx*uSize*(1.-.45*lq)/gl_Position.w);}`,
+ vC=col;gl_Position=uVP*uM*vec4(P,1.);gl_PointSize=max(1.5,uPx*uSize*uMs.x*(1.+uMs.y*(sd*1.6-.8))*(1.-.45*lq)/gl_Position.w);}`,
  `in vec3 vC;out vec4 O;void main(){vec2 q=gl_PointCoord-.5;float r=length(q);if(r>.5)discard;O=vec4(vC*(1.05-.9*r),1.);}`);
 // the fluid's skin
 const pW=prog(`uniform mat4 uVP,uM;uniform vec3 uCam;`+SMP+`

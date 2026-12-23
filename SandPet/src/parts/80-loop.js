@@ -27,7 +27,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  gl.useProgram(pR.p);gl.depthMask(false);gl.bindVertexArray(vRoom);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.depthMask(true);
  gl.useProgram(pB.p);gl.uniformMatrix4fv(pB.u.uVP,false,VP);gl.uniformMatrix4fv(pB.u.uM,false,I);gl.uniform3fv(pB.u.uCam,k.C);gl.uniform1f(pB.u.uKind,1);gl.bindVertexArray(vSlab);gl.drawElements(gl.TRIANGLES,36,gl.UNSIGNED_SHORT,0);
  gl.useProgram(pG.p);gl.uniformMatrix4fv(pG.u.uVP,false,VP);gl.uniformMatrix4fv(pG.u.uM,false,M);gl.uniform1i(pG.u.uTex,0);gl.uniform1f(pG.u.uG,G);gl.uniform1f(pG.u.uT,T);gl.uniform1f(pG.u.uSw,swAcc);gl.uniform1f(pG.u.uDrift,drift);
- gl.uniform1f(pG.u.uPres,EN.push);gl.uniform1f(pG.u.uPx,px);gl.uniform1f(pG.u.uSize,S.grains>40000?.026:S.grains>20000?.032:.04);gl.uniform3fv(pG.u.uMote,mote);
+ gl.uniform4f(pG.u.uMs,MQ.size,MQ.spread,MQ.clump,MQ.terrace);gl.uniform1f(pG.u.uDust,MQ.dust);gl.uniform3fv(pG.u.uColS,MQ.tint);gl.uniform3fv(pG.u.uColF,MQ.tintF);gl.uniform1f(pG.u.uPres,EN.push);gl.uniform1f(pG.u.uPx,px);gl.uniform1f(pG.u.uSize,S.grains>40000?.026:S.grains>20000?.032:.04);gl.uniform3fv(pG.u.uMote,mote);
  gl.bindVertexArray(vGr);if(S.cube)gl.drawArrays(gl.POINTS,0,nGr);
  gl.useProgram(pE.p);gl.uniformMatrix4fv(pE.u.uVP,false,VP);gl.uniformMatrix4fv(pE.u.uM,false,M);gl.uniform1f(pE.u.uPx,px);gl.uniform1f(pE.u.uSize,S.body>10000?.014:S.body>5000?.018:.023);gl.uniform1f(pE.u.uT,T);gl.uniform1f(pE.u.uWhite,EN.white);gl.uniform1f(pE.u.uDark,EN.dark||0);gl.uniform1f(pE.u.uBeat,beat*(E.alive?1:0));gl.uniform1f(pE.u.uHalo,0);gl.uniform1f(pE.u.uK,GW.K);gl.uniform1f(pE.u.uOrg,GW.org?1:0);gl.uniform1f(pE.u.uMem,GW.mem);gl.uniform1fv(pE.u['uFire[0]'],GW.fire);
  gl.clear(gl.DEPTH_BUFFER_BIT);gl.bindVertexArray(vEnt);gl.bindBuffer(gl.ARRAY_BUFFER,bEnt);gl.bufferSubData(gl.ARRAY_BUFFER,0,eD);gl.drawArrays(gl.POINTS,0,eN);
@@ -43,14 +43,14 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  // readout
  if((frame.n=(frame.n||0)+1)%10===0){const st=lqMean<.04?'Sand':lqMean>.96?'Fluid':(anim?anim.to>S.L:S.auto?autoT<.5:S.L>.5)?'Turning to fluid':'Settling to sand';
   let v=0;for(let c=0;c<NC;c++)v+=h[c];const f=E.fade,stg=f<.2&&(isIncorp(E.form)||E.ghost>.5)?'Incorporeal':stageOf(f),q=E.st||{};
-  const doing=E.rollT>0?'rolling right round':E.arms&&AR.busy&&!MD.doing&&E.since>=1.4?(AR.busy>1?AR.busy+' arms':'one arm')+' reaching out by '+(AR.busy>1?'themselves':'itself'):MD.doing&&E.play<=0&&E.since>=1.4?MD.doing:E.play>0?'playing':(E.mood==='tired'||S.rest)?'resting':E.mood==='lonely'?'waiting near you':E.since<1.4?'changing form':q.hang?(E.dwell<1.3&&E.age>1?'hanging, thinking':'lowering itself on a strand'):q.inv?'crawling on the ceiling':q.float?'resting on the surface':DOING[E.form]+(E.ghost>.5?', as a blob of light':'');
+  const doing=(E.rollT>0?'rolling right round':E.arms&&AR.busy&&!MD.doing&&E.since>=1.4?(AR.busy>1?AR.busy+' arms':'one arm')+' reaching out by '+(AR.busy>1?'themselves':'itself'):MD.doing&&E.play<=0&&E.since>=1.4?MD.doing:E.play>0?'playing':(E.mood==='tired'||S.rest)?'resting':E.mood==='lonely'?'waiting near you':E.since<1.4?'changing form':q.hang?(E.dwell<1.3&&E.age>1?'hanging, thinking':'lowering itself on a strand'):q.inv?'crawling on the ceiling':q.float?'resting on the surface':DOING[E.form])+(E.ghost>.5&&E.since>=1.4?', as a blob of light':'');
   $('read').innerHTML=(E.alive?'<b>'+NAMES[E.form]+'</b>, '+doing+' ('+MOOD[E.mood||'content']+'). '+tierOf(GW.lv)+', step '+GW.lv+'. '+stg+', '+S.limbs+' limbs'+' as '+(USES[E.form]||LIMB[S.limbMode][1])+', '+GW.active.toLocaleString('en')+' grains.':'<b>Asleep'+(S.cube?' in the sand':'')+'.</b> '+(S.cube?'Swirl or shake the cube, or tap the light':'Tap the light')+' to wake it'+(E.pres>.02?': '+Math.round(E.pres*100)+'%.':'.'))+(S.cube?' Cube: '+st.toLowerCase()+', '+Math.round(v/NC/HMAX*100)+'% full.':'');
   $('oLevel').textContent=S.L<.02?'sand':S.L>.98?'fluid':Math.round(S.L*100)+'%';$('oSkip').textContent=(Math.round(E.fade*140)/10)+' d';
   syncNeeds();if(awayMsg){$('away').hidden=T>16;$('away').textContent=awayMsg}
   if((frame.n%300)===0)saveLife();}
 }
 makeGrains(S.grains);makeEntity(S.body);freshBed();syncUI();
-window.__cube={S,h,E,life,EN,GW,MD,get field(){return FLD},get bones(){return WS},doCare,get pres(){return pres},set pres(v){pres=v},get lqMean(){return lqMean},freshBed,go};
+window.__cube={get MAT(){return MAT},get MQ(){return MQ},setMatter,act,S,h,E,life,EN,GW,MD,get field(){return FLD},get bones(){return WS},doCare,get pres(){return pres},set pres(v){pres=v},get lqMean(){return lqMean},freshBed,go};
 requestAnimationFrame(frame);
 }
 }

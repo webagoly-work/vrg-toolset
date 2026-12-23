@@ -83,6 +83,12 @@ small{color:var(--dim);font-size:13px}
   <label class="s">Sand : fluid<input type="range" id="ratio" min="-100" max="100" value="0"><output id="oRatio">1 : 1</output></label>
   <small id="volNote"></small>
  </fieldset>
+ <fieldset><legend>What it is made of</legend>
+  <div class="row"><select id="matter" aria-label="What the bed is made of"></select></div>
+  <small id="matterSays"></small>
+  <details><summary>Its qualities</summary><div id="matterQ"></div>
+   <div class="row"><button type="button" id="matterCopy">Copy as text</button><button type="button" id="matterPaste">Paste</button></div><small id="matterNote"></small></details>
+ </fieldset>
  <fieldset><legend>Your hand</legend>
   <div class="row"><span class="seg" role="group" aria-label="Drag does"><button type="button" data-mode="tilt" aria-pressed="true">Tilt</button><button type="button" data-mode="stir" aria-pressed="false">Stir</button><button type="button" data-mode="look" aria-pressed="false">Look around</button></span></div>
   <div class="row"><button type="button" id="swirl">Swirl</button><button type="button" id="shake">Shake</button><button type="button" id="upright">Upright</button></div>

@@ -7,6 +7,7 @@ import {MAXLV,FORM_AT,USE_AT,levelOf,tierOf,growthOf,newSwarms,stepSwarms} from 
 import {MAXB,newSkeleton,addBone,buildSkeleton,toWorld,JOINTS,newSpine,stepSpine,bendAlong} from '../src/modules/skeleton.js';
 import {REST,FALL,BOUND,makeField,stepField} from '../src/modules/field.js';
 import {THINK,REMEMBERS,newMind,think,forget,startle,stepMind} from '../src/modules/mind.js';
+import {FIELDS,KEYS,GROUPS,PRESETS,newMatter,derive,mixMatter,describe,packMatter,readMatter} from '../src/modules/matter.js';
 import {DRIFT,REACH,PROBE,CURL,ARMED,ARM_NAMES,newArms,stepArms} from '../src/modules/arms.js';
 import {NODES,nodeS,newChains,firmOf,swayLimbs} from '../src/modules/chain.js';
 import {NEEDS,newNeeds,driftNeeds,care,moodOf,growthRate,MOOD,CARE} from '../src/modules/needs.js';
@@ -86,6 +87,20 @@ test('field: new grains condense near the body, most of them closest, and never 
  assert.ok(total>300&&total<4000,'slowly: '+total);assert.ok(most<total*.08,'no batch: '+most+' of '+total);assert.ok(on>off*2,'more on the beat: '+on.toFixed(1)+' against '+off.toFixed(1))});
 test('field: grains spread along a bone, not in beads',()=>{const F=makeField(3000,4),K=newSkeleton(),Wd=newSkeleton();addBone(K,-.5,0,0,.5,0,0,.03,.03,1,1);K.sig='t';for(let i=0;i<500;i++){toWorld(K,Wd,0,0,0,0,0,1,0,1,.016);stepField(F,Wd,.016,i*.016,OPT({target:2000}))}
  const b=new Array(10).fill(0);for(let i=0;i<F.n;i++)if(F.st[i]===BOUND)b[Math.max(0,Math.min(9,Math.floor((F.p[i*3]+.5)*10)))]++;assert.ok(Math.min(...b)>Math.max(...b)*.5,'even along the bone: '+b)});
+
+// ---- matter
+test('matter: the default record gives the bed exactly the numbers it was first written with',()=>{const q=derive(newMatter('sand'));
+ for(const [k,v] of Object.entries({mu:.6,yield:0,carry:.992,drag:0,g:1,loosen:1,decay:.985,alive:0,size:1,clump:0,terrace:0,dust:0}))assert.ok(Math.abs(q[k]-v)<1e-9,k+' '+q[k])});
+test('matter: the qualities act on each other',()=>{const m=newMatter('sand');m.cohesion=.6;const at=w=>derive({...m,wet:w});
+ assert.ok(at(.5).yield>at(0).yield*2&&at(.5).yield>at(1).yield*2,'it clings most when damp');assert.ok(at(1).mu<at(.3).mu*.6,'soaked, it slides');
+ const cr=derive({...m,crust:1,wet:0}),wetCr=derive({...m,crust:1,wet:1});assert.ok(cr.yield>wetCr.yield+1&&cr.brk>.9,'a crust holds dry and gives way once broken');
+ assert.ok(derive({...m,viscosity:1}).carry<.8&&derive({...m,viscosity:1}).drag>.8,'thick fluid drags');assert.ok(derive({...m,dust:1,wet:1}).dust<.25,'wet matter raises no dust')});
+test('matter: every consistency is a whole record, they differ, and each stays within bounds',()=>{const seen=new Set();
+ for(const id in PRESETS){const m=PRESETS[id],q=derive(m);for(const k of KEYS)assert.ok(m[k]>=0&&m[k]<=1,id+'.'+k);assert.ok(q.carry>.75&&q.carry<1&&q.mu>0&&q.decay<1&&q.size>0,id);assert.equal(m.tint.length,3);
+  assert.ok(describe(m).length>8);seen.add(KEYS.map(k=>m[k]).join())}assert.equal(seen.size,Object.keys(PRESETS).length);assert.ok(Object.keys(PRESETS).length>=18);assert.equal(FIELDS.length,KEYS.length);for(const f of FIELDS)assert.ok(GROUPS[f[2]],f[0])});
+test('matter: a record goes out as text and comes back; an unknown format is refused; a mix lies between',()=>{const m=newMatter('mud'),t=JSON.parse(JSON.stringify(packMatter(m))),b=readMatter(t);
+ assert.equal(t.format,'vrg-sandpet-matter');for(const k of KEYS)assert.ok(Math.abs(b[k]-m[k])<1e-3,k);assert.equal(b.name,'Wet mud');assert.equal(readMatter({...t,version:2}),null);assert.equal(readMatter({...t,format:'x'}),null);assert.equal(readMatter(null),null);
+ assert.equal(readMatter({...t,friction:7}).friction,1);const x=mixMatter(newMatter('sand'),newMatter('honey'),.5);assert.ok(Math.abs(x.viscosity-.5)<1e-9&&x.tint[0]>.8&&x.tint[0]<.86)});
 
 // ---- arms with a will of their own
 test('arms: each arm runs its own round in its own time; they are not in step; a neighbour is sometimes drawn after',()=>{const A=newArms(),seen=[new Set(),new Set(),new Set(),new Set(),new Set()];let same=0,frames=0,lead=0;

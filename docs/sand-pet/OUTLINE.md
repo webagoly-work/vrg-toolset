@@ -34,6 +34,8 @@ Sources: the parts catalogue `docs/research/2026-12-22_sand-pet-parts.md`, the l
 | Incorporeal forms (orb, amoeba, vapour, veil, twin, murmuration, obscurus) and the light-form of a creature | built, first version | `SandPet/src/modules/forms.js`, `skeleton.js` |
 | Limb weight: joints with inertia, follow-through to the tip (from the Founder's traced reference strand) | built, first version; the reference video itself not seen | `SandPet/src/modules/chain.js`, `SandPet/reference/` |
 | Head and spine as the moving core, body bends along it, banking and barrel roll | built, first version | `SandPet/src/modules/skeleton.js` |
+| The bed's matter as a record of qualities; 18 consistencies | built, first version; map in `MATTER.md` | `SandPet/src/modules/matter.js` |
+| Skin over the environment's grains (blur and threshold, own settings); for the creature only as exoskeleton patches | asked by the Founder 2026-12-23, not started | |
 | Arms with a will of their own in the blob forms (octopus-like) | built, first version | `SandPet/src/modules/arms.js` |
 | Jumping-spider micro-movements (curious looks, small hops, pedipalp waves) | noted by the Founder 2026-12-23, for later | |
 | Anatomy page: skeleton editor, free-hand drawing into nodes and lines, drawing style as data | asked by the Founder 2026-12-23, not started | |

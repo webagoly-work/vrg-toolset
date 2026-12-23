@@ -34,3 +34,17 @@ $('limbs').addEventListener('input',e=>{S.limbs=+e.target.value;syncUI();save()}
 $('body').onchange=e=>{S.body=+e.target.value;makeEntity(S.body);GW.lv=0;save()};$('cubeT').onclick=()=>{S.cube=!S.cube;E.kind='';E.age=99;syncUI();save()};
 $('grains').onchange=e=>{S.grains=+e.target.value;makeGrains(S.grains);save()};
 $('panel').addEventListener('submit',e=>e.preventDefault());
+
+// ---------------------------------------------------------------- what the bed is made of: a list of consistencies, and every quality of the one in use
+{const sel=$('matter'),box=$('matterQ');for(const id in PRESETS){const o=document.createElement('option');o.value=id;o.textContent=PRESETS[id].name;sel.append(o)}
+ {const o=document.createElement('option');o.value='';o.textContent='Mine';o.hidden=true;sel.append(o)}
+ let grp='';for(const [k,name,g,,what] of FIELDS){if(g!==grp){grp=g;const hd=document.createElement('small');hd.textContent=GROUPS[g];hd.style.display='block';hd.style.marginTop='8px';box.append(hd)}
+  const l=document.createElement('label');l.className='s';l.title=what;l.append(name);const i=document.createElement('input');i.type='range';i.min=0;i.max=100;i.id='mq_'+k;const o=document.createElement('output');l.append(i,o);box.append(l);
+  i.addEventListener('input',()=>{const m={...MAT,tint:[...MAT.tint],tintF:[...MAT.tintF]};m[k]=i.value/100;m.name='Mine';setMatter(m);syncMatter()})}
+ sel.addEventListener('change',()=>{if(sel.value){setMatter(newMatter(sel.value));syncMatter()}});
+ $('matterCopy').onclick=async()=>{const t=JSON.stringify(packMatter(MAT));try{await navigator.clipboard.writeText(t);$('matterNote').textContent='Copied.'}catch(e){$('matterNote').textContent=t}};
+ $('matterPaste').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){t=prompt('Paste a consistency')||''}let m=null;try{m=readMatter(JSON.parse(t))}catch(e){}
+  if(m){setMatter(m);syncMatter();$('matterNote').textContent='Taken.'}else $('matterNote').textContent='That is not a consistency this page knows.'}}
+function syncMatter(){const id=Object.keys(PRESETS).find(k=>PRESETS[k].name===MAT.name&&KEYS.every(q=>Math.abs(PRESETS[k][q]-MAT[q])<1e-6))||'';$('matter').value=id;
+ for(const k of KEYS){const i=$('mq_'+k);if(document.activeElement!==i)i.value=Math.round(MAT[k]*100);i.nextSibling.textContent=Math.round(MAT[k]*100)}$('matterSays').textContent=describe(MAT)+'.'}
+syncMatter();
