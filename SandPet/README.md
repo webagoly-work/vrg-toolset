@@ -17,7 +17,8 @@ sand. A sideline; the plan is `docs/sand-pet/OUTLINE.md`, the research `docs/res
 | `test/browser.js` | opens the built page in headless Chromium (needs Playwright; skipped without it) |
 
 Modules: `util`, `forms` (the two families, corporeal creatures and incorporeal blob forms; how each holds its grains;
-the light-form), `limbs` (one chain model, ten uses, every form's limb roles), `chain` (the weight of a limb: every joint has inertia, so the body's movement
+the light-form), `limbs` (one chain model, ten uses, every form's limb roles), `arms` (in the blob forms every arm acts for itself, as an octopus's do: drift, reach, feel about, curl in; the
+body follows where they agree), `chain` (the weight of a limb: every joint has inertia, so the body's movement
 runs down the limb and arrives late at the tip), `skeleton` (also the spine: a rope behind the head that the body bends along, and the roll about its own length; the
 invisible inside: bones with radii and weights, per form, plus limbs and inner swarms), `field` (the grains: none has a
 fixed place; they gather, hover and orbit round the bones, are shed by movement, and new ones condense in its aura, nearest first, in a tempo), `mind` (the small movements before

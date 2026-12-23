@@ -2,11 +2,12 @@
 import assert from 'node:assert/strict';
 import {sm,clamp} from '../src/modules/util.js';
 import {FORMS,NAMES,SPEED,INCORP,isIncorp,FEEL,DOING,ghostly} from '../src/modules/forms.js';
-import {LIMB,NP,LC,LF,LA,tP,limbTarget,stepLimbs,limbPt,USES} from '../src/modules/limbs.js';
+import {tD,limbBase,LIMB,NP,LC,LF,LA,tP,limbTarget,stepLimbs,limbPt,USES} from '../src/modules/limbs.js';
 import {MAXLV,FORM_AT,USE_AT,levelOf,tierOf,growthOf,newSwarms,stepSwarms} from '../src/modules/growth.js';
 import {MAXB,newSkeleton,addBone,buildSkeleton,toWorld,JOINTS,newSpine,stepSpine,bendAlong} from '../src/modules/skeleton.js';
 import {REST,FALL,BOUND,makeField,stepField} from '../src/modules/field.js';
 import {THINK,REMEMBERS,newMind,think,forget,startle,stepMind} from '../src/modules/mind.js';
+import {DRIFT,REACH,PROBE,CURL,ARMED,ARM_NAMES,newArms,stepArms} from '../src/modules/arms.js';
 import {NODES,nodeS,newChains,firmOf,swayLimbs} from '../src/modules/chain.js';
 import {NEEDS,newNeeds,driftNeeds,care,moodOf,growthRate,MOOD,CARE} from '../src/modules/needs.js';
 import {FORMAT,VERSION,FADE_DAYS,DAY,newLife,fadeOf,stageOf,dumpLife,readLife,awayText,note} from '../src/modules/life.js';
@@ -85,6 +86,18 @@ test('field: new grains condense near the body, most of them closest, and never 
  assert.ok(total>300&&total<4000,'slowly: '+total);assert.ok(most<total*.08,'no batch: '+most+' of '+total);assert.ok(on>off*2,'more on the beat: '+on.toFixed(1)+' against '+off.toFixed(1))});
 test('field: grains spread along a bone, not in beads',()=>{const F=makeField(3000,4),K=newSkeleton(),Wd=newSkeleton();addBone(K,-.5,0,0,.5,0,0,.03,.03,1,1);K.sig='t';for(let i=0;i<500;i++){toWorld(K,Wd,0,0,0,0,0,1,0,1,.016);stepField(F,Wd,.016,i*.016,OPT({target:2000}))}
  const b=new Array(10).fill(0);for(let i=0;i<F.n;i++)if(F.st[i]===BOUND)b[Math.max(0,Math.min(9,Math.floor((F.p[i*3]+.5)*10)))]++;assert.ok(Math.min(...b)>Math.max(...b)*.5,'even along the bone: '+b)});
+
+// ---- arms with a will of their own
+test('arms: each arm runs its own round in its own time; they are not in step; a neighbour is sometimes drawn after',()=>{const A=newArms(),seen=[new Set(),new Set(),new Set(),new Set(),new Set()];let same=0,frames=0,lead=0;
+ for(let i=0;i<60*120;i++){stepArms(A,1/60,i/60,{L:5,mood:'content',base:j=>[Math.cos(j),0,Math.sin(j)],poi:[[0,-1,0]]});for(let j=0;j<5;j++)seen[j].add(A.a[j].mode);if(A.a.slice(0,5).every(a=>a.mode===A.a[0].mode))same++;frames++;lead=Math.max(lead,Math.hypot(...A.lead))}
+ for(let j=0;j<5;j++)assert.equal(seen[j].size,4,'arm '+j+' goes through drift, reach, probe, curl');assert.ok(same/frames<.2,'in step only '+(same/frames*100).toFixed(0)+'% of the time');
+ assert.ok(A.count.reach>40&&A.count.drawn>5&&A.count.drawn<A.count.reach*.6,JSON.stringify(A.count));assert.ok(lead>.2&&lead<=1.001,'the arms draw the body: '+lead.toFixed(2));
+ for(const a of A.a.slice(0,5))assert.ok(Math.abs(Math.hypot(...a.dir)-1)<1e-6);assert.equal(A.a[7].mode,DRIFT,'arms it does not have stay still');
+ for(let i=0;i<5;i++)stepArms(A,1/60,0,{L:5,still:true,base:()=>[1,0,0]});assert.ok(A.a.every(a=>a.mode===DRIFT)&&A.busy===0,'told to be still, every arm lets go')});
+test('arms: a reaching arm stretches and straightens toward its aim, a curling one shortens and rolls up',()=>{const mk=m=>({hang:0,strand:.3,walk:0,limbMode:0,arms:Array.from({length:9},()=>({mode:m,dir:[0,1,0]}))});
+ limbTarget('amoeba',1,5,mk(DRIFT));const len=tP[0],curl=tP[7];limbTarget('amoeba',1,5,mk(REACH));assert.ok(tP[0]>len*1.4&&tP[7]===0&&tD[1]>.9,'reach');
+ limbTarget('amoeba',1,5,mk(PROBE));assert.ok(tP[5]>6&&tD[1]>.9,'probe: a quick small quiver');limbTarget('amoeba',1,5,mk(CURL));assert.ok(tP[0]<len*.8&&tP[7]>curl+.5,'curl');
+ const B=[0,0,0];limbBase('amoeba',1,5,mk(REACH),B);assert.ok(Math.abs(Math.hypot(...B)-1)<1e-6&&B[1]<.9,'its own direction is not its aim');assert.ok(ARMED.includes('amoeba')&&ARM_NAMES.length===4)});
 
 // ---- the spine
 test('skeleton: a roll turns it about its own length and leaves its length alone',()=>{const K=newSkeleton(),Wd=newSkeleton();addBone(K,-1,0,0,1,0,0,.1,.1,0,1);addBone(K,0,1,0,0,1,0,.1,.1,0,1);K.sig='r';

@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------- the entity: its own grains, with or without the cube
 const EN={push:0,glow:0,sx:-999,sy:-999};
 const E={x:0,y:-.35,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,form:'fish',since:.9,step:-1,dwell:0,age:0,goal:[0,-.35,0],kind:'',plan:[],alive:true,fall:0,joy:0,pres:0,inv:0,hang:0,walk:0,strand:.3,odd:0,oddT:0,fade:0,st:null,mood:'content',burst:0,fed:0,play:0,playT:0,swT:0,limbMode:0};
-let eN=0,eR,eD,vEnt,bEnt,medC=0,batF=0,FLD=null;const SK=newSkeleton(),WS=newSkeleton(),MD=newMind(),CH=newChains(),SP=newSpine(),TRo=new Float32Array(JOINTS*3);
+let eN=0,eR,eD,vEnt,bEnt,medC=0,batF=0,FLD=null;const SK=newSkeleton(),WS=newSkeleton(),MD=newMind(),CH=newChains(),AR=newArms(),SP=newSpine(),TRo=new Float32Array(JOINTS*3);
 // the life record: read it, and work out what happened while the page was closed
 const KEY='sandpet.life.v1';let life=null;try{life=readLife(JSON.parse(localStorage.getItem(KEY)||'null'),Date.now())}catch(e){}
 if(!life)life=newLife(Date.now());const awayMsg=awayText(life.away);
@@ -63,6 +63,11 @@ function stepEntity(dt,energy,beat,hm){const t=T;if(GW.lv!==level()){GW.lv=0;ste
  // its mind: the small movements before an action, and the reveries between
  {const c=E.alive?camDir():[0,0];stepMind(MD,dt,t,{alive:E.alive,busy:E.since<1.6||E.play>0||E.fade>.2||E.mood==='tired'||S.rest,mood:E.mood,L,yaw:E.yaw,camYaw:c[0],camPit:c[1],uses:knownUses});
   E.rev=MD.rev.j>=0?MD.rev:null;E.pondered=false;if(MD.flash>=0){const K=GW.K,c2=Math.min(K-1,Math.floor(MD.flash*K));GW.fire[c2]=Math.max(GW.fire[c2],.9)}}
+ // its arms: in the blob forms every arm acts for itself; what they agree on draws the body after them
+ {const armed=E.alive&&(ARMED.includes(E.form)||(E.form==='ideoform'&&S.limbMode>=1&&S.limbMode<=3));
+  if(armed){const cd=camDir(),cy=Math.cos(E.yaw),sy=Math.sin(E.yaw),loc=(x,y,z)=>[x*cy+z*sy,y,-x*sy+z*cy],vx=Math.cos(cd[0])*Math.cos(cd[1]),vz=Math.sin(cd[0])*Math.cos(cd[1]),B=[0,0,0];E.arms=null;
+   stepArms(AR,dt,t,{L,mood:E.mood,still:E.since<1.2||MD.hold||E.fade>.43,base:j=>limbBase(E.form,j,L,E,B).slice(),poi:[loc(vx,Math.sin(cd[1]),vz),[0,-1,0],loc(E.goal[0]-E.x,E.goal[1]-E.y,E.goal[2]-E.z)]});E.arms=AR.a}
+  else{E.arms=null;AR.lead[0]=AR.lead[1]=AR.lead[2]=0;AR.busy=0}}
  stepGrowth(dt,t,beat);stepLimbAuto(dt);stepLimbs(dt,L,E.form,E,limbT);const ph=(t*.9)%1;medC=sm(0,.15,ph)*(1-sm(.15,.65,ph));batF=Math.sin(t*11);
  const ft=fadeOf(life,Date.now());E.fade+=Math.max(-dt*.6,Math.min(dt*.35,ft-E.fade));const f=E.fade;
  const restY=S.cube?floorY(0,0)+.05:-1.56;
@@ -91,7 +96,8 @@ function stepEntity(dt,energy,beat,hm){const t=T;if(GW.lv!==level()){GW.lv=0;ste
   E.inv=s.inv?1:0;E.hang+=((s.hang?1:0)-E.hang)*Math.min(1,dt*3);E.strand=Math.max(.03,(.96-E.y)/1.5-.06);
   let dx=E.goal[0]-E.x,dy=E.goal[1]-E.y,dz=E.goal[2]-E.z;const d=Math.hypot(dx,dy,dz)||1,m=E.since;
   let sp=s.sp*Math.min(1,d*6)*(m<.3?2.4:m<1.3?.35:1);if(E.form==='medusa')sp*=.3+2.3*medC;if(E.mood==='bored')sp*=1.5;if(RM)sp*=.6;if(MD.hold)sp*=.06;sp*=1+.8*MD.kick;
-  const a=Math.min(1,dt*3);E.vx+=(dx/d*sp-E.vx)*a;E.vy+=(dy/d*sp-E.vy)*a;E.vz+=(dz/d*sp-E.vz)*a;E.x+=E.vx*dt;E.y+=E.vy*dt;E.z+=E.vz*dt;
+  if(E.arms){const cy=Math.cos(E.yaw),sy=Math.sin(E.yaw),g=.16*(MD.hold?0:1);dx=dx/d*sp+(AR.lead[0]*cy-AR.lead[2]*sy)*g;dy=dy/d*sp+AR.lead[1]*g;dz=dz/d*sp+(AR.lead[0]*sy+AR.lead[2]*cy)*g;sp=1}else{dx/=d;dy/=d;dz/=d}
+  const a=Math.min(1,dt*3);E.vx+=(dx*sp-E.vx)*a;E.vy+=(dy*sp-E.vy)*a;E.vz+=(dz*sp-E.vz)*a;E.x+=E.vx*dt;E.y+=E.vy*dt;E.z+=E.vz*dt;
   const v=Math.hypot(E.vx,E.vz);E.walk+=((s.walk?Math.min(1,v*8):0)-E.walk)*Math.min(1,dt*4);
   if(v>.03){let dy2=Math.atan2(E.vz,E.vx)-E.yaw;dy2=Math.atan2(Math.sin(dy2),Math.cos(dy2));E.yaw+=dy2*Math.min(1,dt*4)}
   const pt=(E.form==='fish'||E.form==='aurora'||E.form==='bat')?Math.max(-.7,Math.min(.7,Math.atan2(E.vy,v+.05)*.7)):0;E.pitch+=(pt-E.pitch)*Math.min(1,dt*3);

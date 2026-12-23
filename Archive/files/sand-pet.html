@@ -133,12 +133,20 @@ const LIMB=[['Hair','fine floating hair',[.42,.005,.5,.09,5,1.2,1,0,-.06,0,0,0,0
 const USES={fish:'fins and feelers',medusa:'soft arms',bat:'wings and trailing hair',spider:'walking limbs',platelet:'drifting floats',aurora:'weightless trails',orb:'a halo of hair',amoeba:'reaching pseudopods',veil:'a trailing fringe',twin:'threads between the two',flock:'stragglers',storm:'lashing tendrils'};
 // the limbs' current state: numbers, frame (direction, two side axes), root, direction and side hint
 const LC=Array.from({length:MAXL},()=>LIMB[0][2].slice()),LF=new Float32Array(81),LA=new Float32Array(27),LD=new Float32Array(27).fill(.577),LH=new Float32Array(27);
+// an arm's own direction in form f, for arms.js
+function limbBase(f,j,L,c,out){limbTarget0(f,j,L,c);const l=Math.hypot(tD[0],tD[1],tD[2])||1;out[0]=tD[0]/l;out[1]=tD[1]/l;out[2]=tD[2]/l;return out}
 const tA=[0,0,0],tD=[0,0,0],tH=[0,0,0],tP=new Array(NP).fill(0);
 const set3=(a,x,y,z)=>{a[0]=x;a[1]=y;a[2]=z};
 const use=(i,...o)=>{const b=LIMB[i][2];for(let k=0;k<NP;k++)tP[k]=b[k];for(let k=0;k<o.length;k+=2)tP[o[k]]=o[k+1]};
 // what limb j of L is in form f: its root tA, direction tD, side hint tH and numbers tP. c carries hang, strand, walk and limbMode,
+// arms: per-arm states from arms.js (or nothing),
 // and rev: {j,use}, one limb that for a moment does what it did in another form (a reverie; mind.js).
-function limbTarget(f,j,L,c){limbTarget0(f,j,L,c);if(c.rev&&c.rev.j===j&&c.rev.use>=0){const b=LIMB[c.rev.use][2],l=tP[0];for(let k=0;k<NP;k++)tP[k]=b[k];tP[0]=Math.min(b[0],Math.max(l,.18))}}
+function limbTarget(f,j,L,c){limbTarget0(f,j,L,c);
+ // an arm with a will of its own (arms.js): reaching, it straightens and stretches toward what it reaches for; feeling about, its tip
+ // quivers; curling in, it shortens and rolls up
+ if(c.arms){const a=c.arms[j],m=a.mode;if(m===1||m===2){const d=a.dir;let x=tD[0]*.2+d[0],y=tD[1]*.2+d[1],z=tD[2]*.2+d[2];const l=Math.hypot(x,y,z)||1;tD[0]=x/l;tD[1]=y/l;tD[2]=z/l;
+   tP[0]*=1.55;tP[7]=0;tP[8]=0;tP[9]=0;if(m===1)tP[3]*=.35;else{tP[3]=.022;tP[4]=3;tP[5]=8;tP[9]=.07;tP[10]=9;tP[11]+=.012}}
+  else if(m===3){tP[0]*=.7;tP[7]=1.3;tP[3]*=.3;tP[9]=0}}if(c.rev&&c.rev.j===j&&c.rev.use>=0){const b=LIMB[c.rev.use][2],l=tP[0];for(let k=0;k<NP;k++)tP[k]=b[k];tP[0]=Math.min(b[0],Math.max(l,.18))}}
 function limbTarget0(f,j,L,c){set3(tH,0,1,0);
  switch(f){
  case'fish':if(j===0){set3(tA,-.17,0,0);set3(tD,-1,0,0);use(5,0,.2,12,.3,3,.05,4,3,5,5.5)}
@@ -172,6 +180,34 @@ function limbPt(j,s,ux,uy,uz,sd,t,Q){const p=LC[j],o=j*9,o3=j*3,len=p[0]*(1+p[9]
  lat=(p[3]*Math.sin(t*p[5]-s*p[4]+j*2.1)+p[13]*Math.sin(t*5+j*3.14159)+p[16]*Math.sin(t*p[17]))*s,
  lat2=p[6]*p[3]*.6*Math.cos(t*p[5]*.8-s*p[4]*.9+j)*s+p[7]*len*s*s+p[14]*len*(1-Math.abs(2*s-1))+(sd-.5)*p[12]*Math.sin(3.14159*Math.min(1,s*1.05)),th=p[1]*(1-p[2]*s)+p[11]*sm(.82,.95,s)+p[15]*s;
  Q[0]=LA[o3]+LF[o]*a+LF[o+3]*lat+LF[o+6]*lat2+ux*th;Q[1]=LA[o3+1]+LF[o+1]*a+LF[o+4]*lat+LF[o+7]*lat2+uy*th-p[8]*len*s*s;Q[2]=LA[o3+2]+LF[o+2]*a+LF[o+5]*lat+LF[o+8]*lat2+uz*th;}
+
+// ==== module arms
+// arms: each arm has a little will of its own, as an octopus's arms do. Nothing central tells an arm what to do next: every arm
+// runs its own small round (drift, reach out, feel about at the tip, curl back in) in its own time, so they are never in step.
+// An arm that reaches may draw a neighbour after it a moment later. Where several arms reach the same way, the body is drawn
+// after them: the arms lead and the body follows. limbs.js turns an arm's state into its direction and shape.
+const DRIFT=0,REACH=1,PROBE=2,CURL=3,ARM_NAMES=['drifting','reaching out','feeling about','curling in'];
+const ARMED=['amoeba','storm'];                           // forms whose limbs are such arms; the ideoform too, while its limbs are feelers, stalks or arms
+const newArms=()=>({a:Array.from({length:9},(_,j)=>({mode:DRIFT,t:0,dur:1+j*.7,dir:[1,0,0],from:-1})),lead:[0,0,0],busy:0,count:{reach:0,drawn:0}});
+const unit=(d)=>{const l=Math.hypot(d[0],d[1],d[2])||1;d[0]/=l;d[1]/=l;d[2]/=l;return d};
+// one frame. c: L (arms), base(j) -> the arm's own direction (unit, in the body's frame), poi: directions worth reaching for (body's frame),
+// mood, still (true = all arms let go and drift), rnd.
+function stepArms(A,dt,t,c){const rnd=c.rnd||Math.random,slow=c.mood==='tired'?2.2:c.mood==='joyful'||c.mood==='bored'?.6:1,L=c.L;let lx=0,ly=0,lz=0,n=0;
+ for(let j=0;j<9;j++){const a=A.a[j];if(j>=L||c.still){a.mode=DRIFT;a.t=0;if(j>=L)a.dur=1+rnd()*3;continue}a.t+=dt;
+  if(a.t>=a.dur){a.t=0;
+   if(a.mode===DRIFT){a.mode=REACH;a.dur=(1.1+1.1*rnd())*slow;A.count.reach++;
+    // where to: something worth reaching for, or simply out and a little aside from where the arm already points
+    const b=c.base(j);if(a.from>=0){const s=A.a[a.from].dir;a.dir=unit([s[0]+b[0]*.5+(rnd()-.5)*.3,s[1]+b[1]*.5+(rnd()-.5)*.3,s[2]+b[2]*.5+(rnd()-.5)*.3]);a.from=-1;A.count.drawn++}
+    else if(c.poi&&c.poi.length&&rnd()<.4){const p=c.poi[Math.floor(rnd()*c.poi.length)];a.dir=unit([p[0]+b[0]*.6,p[1]+b[1]*.6,p[2]+b[2]*.6])}
+    else a.dir=unit([b[0]+(rnd()-.5)*1.5,b[1]+(rnd()-.5)*1.5,b[2]+(rnd()-.5)*1.5]);
+    // a neighbour may follow after a moment
+    if(L>1&&rnd()<.4){const k=(j+(rnd()<.5?1:L-1))%L,nb=A.a[k];if(nb.mode===DRIFT){nb.from=j;nb.t=0;nb.dur=.25+.35*rnd()}}}
+   else if(a.mode===REACH){a.mode=PROBE;a.dur=(.8+1.4*rnd())*slow}
+   else if(a.mode===PROBE){a.mode=CURL;a.dur=(.7+.7*rnd())*slow}
+   else{a.mode=DRIFT;a.dur=(1.2+4.5*rnd())*slow;a.from=-1}}
+  if(a.mode===REACH||a.mode===PROBE){lx+=a.dir[0];ly+=a.dir[1];lz+=a.dir[2];n++}}
+ // the body is drawn where its arms agree
+ const k=Math.min(1,dt*2),m=n>1?Math.hypot(lx,ly,lz)/n:0;A.lead[0]+=((n>1?lx/n*m:0)-A.lead[0])*k;A.lead[1]+=((n>1?ly/n*m:0)-A.lead[1])*k;A.lead[2]+=((n>1?lz/n*m:0)-A.lead[2])*k;A.busy=n;return A}
 
 // ==== module chain
 // chain: the weight of a limb. limbs.js says where each joint of a limb means to be; here every joint also has inertia.
@@ -579,7 +615,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(14,Math.max(5,d
 // ---------------------------------------------------------------- the entity: its own grains, with or without the cube
 const EN={push:0,glow:0,sx:-999,sy:-999};
 const E={x:0,y:-.35,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,form:'fish',since:.9,step:-1,dwell:0,age:0,goal:[0,-.35,0],kind:'',plan:[],alive:true,fall:0,joy:0,pres:0,inv:0,hang:0,walk:0,strand:.3,odd:0,oddT:0,fade:0,st:null,mood:'content',burst:0,fed:0,play:0,playT:0,swT:0,limbMode:0};
-let eN=0,eR,eD,vEnt,bEnt,medC=0,batF=0,FLD=null;const SK=newSkeleton(),WS=newSkeleton(),MD=newMind(),CH=newChains(),SP=newSpine(),TRo=new Float32Array(JOINTS*3);
+let eN=0,eR,eD,vEnt,bEnt,medC=0,batF=0,FLD=null;const SK=newSkeleton(),WS=newSkeleton(),MD=newMind(),CH=newChains(),AR=newArms(),SP=newSpine(),TRo=new Float32Array(JOINTS*3);
 // the life record: read it, and work out what happened while the page was closed
 const KEY='sandpet.life.v1';let life=null;try{life=readLife(JSON.parse(localStorage.getItem(KEY)||'null'),Date.now())}catch(e){}
 if(!life)life=newLife(Date.now());const awayMsg=awayText(life.away);
@@ -641,6 +677,11 @@ function stepEntity(dt,energy,beat,hm){const t=T;if(GW.lv!==level()){GW.lv=0;ste
  // its mind: the small movements before an action, and the reveries between
  {const c=E.alive?camDir():[0,0];stepMind(MD,dt,t,{alive:E.alive,busy:E.since<1.6||E.play>0||E.fade>.2||E.mood==='tired'||S.rest,mood:E.mood,L,yaw:E.yaw,camYaw:c[0],camPit:c[1],uses:knownUses});
   E.rev=MD.rev.j>=0?MD.rev:null;E.pondered=false;if(MD.flash>=0){const K=GW.K,c2=Math.min(K-1,Math.floor(MD.flash*K));GW.fire[c2]=Math.max(GW.fire[c2],.9)}}
+ // its arms: in the blob forms every arm acts for itself; what they agree on draws the body after them
+ {const armed=E.alive&&(ARMED.includes(E.form)||(E.form==='ideoform'&&S.limbMode>=1&&S.limbMode<=3));
+  if(armed){const cd=camDir(),cy=Math.cos(E.yaw),sy=Math.sin(E.yaw),loc=(x,y,z)=>[x*cy+z*sy,y,-x*sy+z*cy],vx=Math.cos(cd[0])*Math.cos(cd[1]),vz=Math.sin(cd[0])*Math.cos(cd[1]),B=[0,0,0];E.arms=null;
+   stepArms(AR,dt,t,{L,mood:E.mood,still:E.since<1.2||MD.hold||E.fade>.43,base:j=>limbBase(E.form,j,L,E,B).slice(),poi:[loc(vx,Math.sin(cd[1]),vz),[0,-1,0],loc(E.goal[0]-E.x,E.goal[1]-E.y,E.goal[2]-E.z)]});E.arms=AR.a}
+  else{E.arms=null;AR.lead[0]=AR.lead[1]=AR.lead[2]=0;AR.busy=0}}
  stepGrowth(dt,t,beat);stepLimbAuto(dt);stepLimbs(dt,L,E.form,E,limbT);const ph=(t*.9)%1;medC=sm(0,.15,ph)*(1-sm(.15,.65,ph));batF=Math.sin(t*11);
  const ft=fadeOf(life,Date.now());E.fade+=Math.max(-dt*.6,Math.min(dt*.35,ft-E.fade));const f=E.fade;
  const restY=S.cube?floorY(0,0)+.05:-1.56;
@@ -669,7 +710,8 @@ function stepEntity(dt,energy,beat,hm){const t=T;if(GW.lv!==level()){GW.lv=0;ste
   E.inv=s.inv?1:0;E.hang+=((s.hang?1:0)-E.hang)*Math.min(1,dt*3);E.strand=Math.max(.03,(.96-E.y)/1.5-.06);
   let dx=E.goal[0]-E.x,dy=E.goal[1]-E.y,dz=E.goal[2]-E.z;const d=Math.hypot(dx,dy,dz)||1,m=E.since;
   let sp=s.sp*Math.min(1,d*6)*(m<.3?2.4:m<1.3?.35:1);if(E.form==='medusa')sp*=.3+2.3*medC;if(E.mood==='bored')sp*=1.5;if(RM)sp*=.6;if(MD.hold)sp*=.06;sp*=1+.8*MD.kick;
-  const a=Math.min(1,dt*3);E.vx+=(dx/d*sp-E.vx)*a;E.vy+=(dy/d*sp-E.vy)*a;E.vz+=(dz/d*sp-E.vz)*a;E.x+=E.vx*dt;E.y+=E.vy*dt;E.z+=E.vz*dt;
+  if(E.arms){const cy=Math.cos(E.yaw),sy=Math.sin(E.yaw),g=.16*(MD.hold?0:1);dx=dx/d*sp+(AR.lead[0]*cy-AR.lead[2]*sy)*g;dy=dy/d*sp+AR.lead[1]*g;dz=dz/d*sp+(AR.lead[0]*sy+AR.lead[2]*cy)*g;sp=1}else{dx/=d;dy/=d;dz/=d}
+  const a=Math.min(1,dt*3);E.vx+=(dx*sp-E.vx)*a;E.vy+=(dy*sp-E.vy)*a;E.vz+=(dz*sp-E.vz)*a;E.x+=E.vx*dt;E.y+=E.vy*dt;E.z+=E.vz*dt;
   const v=Math.hypot(E.vx,E.vz);E.walk+=((s.walk?Math.min(1,v*8):0)-E.walk)*Math.min(1,dt*4);
   if(v>.03){let dy2=Math.atan2(E.vz,E.vx)-E.yaw;dy2=Math.atan2(Math.sin(dy2),Math.cos(dy2));E.yaw+=dy2*Math.min(1,dt*4)}
   const pt=(E.form==='fish'||E.form==='aurora'||E.form==='bat')?Math.max(-.7,Math.min(.7,Math.atan2(E.vy,v+.05)*.7)):0;E.pitch+=(pt-E.pitch)*Math.min(1,dt*3);
@@ -785,7 +827,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  // readout
  if((frame.n=(frame.n||0)+1)%10===0){const st=lqMean<.04?'Sand':lqMean>.96?'Fluid':(anim?anim.to>S.L:S.auto?autoT<.5:S.L>.5)?'Turning to fluid':'Settling to sand';
   let v=0;for(let c=0;c<NC;c++)v+=h[c];const f=E.fade,stg=f<.2&&(isIncorp(E.form)||E.ghost>.5)?'Incorporeal':stageOf(f),q=E.st||{};
-  const doing=E.rollT>0?'rolling right round':MD.doing&&E.play<=0&&E.since>=1.4?MD.doing:E.play>0?'playing':(E.mood==='tired'||S.rest)?'resting':E.mood==='lonely'?'waiting near you':E.since<1.4?'changing form':q.hang?(E.dwell<1.3&&E.age>1?'hanging, thinking':'lowering itself on a strand'):q.inv?'crawling on the ceiling':q.float?'resting on the surface':DOING[E.form]+(E.ghost>.5?', as a blob of light':'');
+  const doing=E.rollT>0?'rolling right round':E.arms&&AR.busy&&!MD.doing&&E.since>=1.4?(AR.busy>1?AR.busy+' arms':'one arm')+' reaching out by '+(AR.busy>1?'themselves':'itself'):MD.doing&&E.play<=0&&E.since>=1.4?MD.doing:E.play>0?'playing':(E.mood==='tired'||S.rest)?'resting':E.mood==='lonely'?'waiting near you':E.since<1.4?'changing form':q.hang?(E.dwell<1.3&&E.age>1?'hanging, thinking':'lowering itself on a strand'):q.inv?'crawling on the ceiling':q.float?'resting on the surface':DOING[E.form]+(E.ghost>.5?', as a blob of light':'');
   $('read').innerHTML=(E.alive?'<b>'+NAMES[E.form]+'</b>, '+doing+' ('+MOOD[E.mood||'content']+'). '+tierOf(GW.lv)+', step '+GW.lv+'. '+stg+', '+S.limbs+' limbs'+' as '+(USES[E.form]||LIMB[S.limbMode][1])+', '+GW.active.toLocaleString('en')+' grains.':'<b>Asleep'+(S.cube?' in the sand':'')+'.</b> '+(S.cube?'Swirl or shake the cube, or tap the light':'Tap the light')+' to wake it'+(E.pres>.02?': '+Math.round(E.pres*100)+'%.':'.'))+(S.cube?' Cube: '+st.toLowerCase()+', '+Math.round(v/NC/HMAX*100)+'% full.':'');
   $('oLevel').textContent=S.L<.02?'sand':S.L>.98?'fluid':Math.round(S.L*100)+'%';$('oSkip').textContent=(Math.round(E.fade*140)/10)+' d';
   syncNeeds();if(awayMsg){$('away').hidden=T>16;$('away').textContent=awayMsg}

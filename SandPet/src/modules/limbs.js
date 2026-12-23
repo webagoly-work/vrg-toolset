@@ -11,12 +11,20 @@ export const LIMB=[['Hair','fine floating hair',[.42,.005,.5,.09,5,1.2,1,0,-.06,
 export const USES={fish:'fins and feelers',medusa:'soft arms',bat:'wings and trailing hair',spider:'walking limbs',platelet:'drifting floats',aurora:'weightless trails',orb:'a halo of hair',amoeba:'reaching pseudopods',veil:'a trailing fringe',twin:'threads between the two',flock:'stragglers',storm:'lashing tendrils'};
 // the limbs' current state: numbers, frame (direction, two side axes), root, direction and side hint
 export const LC=Array.from({length:MAXL},()=>LIMB[0][2].slice()),LF=new Float32Array(81),LA=new Float32Array(27),LD=new Float32Array(27).fill(.577),LH=new Float32Array(27);
+// an arm's own direction in form f, for arms.js
+export function limbBase(f,j,L,c,out){limbTarget0(f,j,L,c);const l=Math.hypot(tD[0],tD[1],tD[2])||1;out[0]=tD[0]/l;out[1]=tD[1]/l;out[2]=tD[2]/l;return out}
 export const tA=[0,0,0],tD=[0,0,0],tH=[0,0,0],tP=new Array(NP).fill(0);
 const set3=(a,x,y,z)=>{a[0]=x;a[1]=y;a[2]=z};
 const use=(i,...o)=>{const b=LIMB[i][2];for(let k=0;k<NP;k++)tP[k]=b[k];for(let k=0;k<o.length;k+=2)tP[o[k]]=o[k+1]};
 // what limb j of L is in form f: its root tA, direction tD, side hint tH and numbers tP. c carries hang, strand, walk and limbMode,
+// arms: per-arm states from arms.js (or nothing),
 // and rev: {j,use}, one limb that for a moment does what it did in another form (a reverie; mind.js).
-export function limbTarget(f,j,L,c){limbTarget0(f,j,L,c);if(c.rev&&c.rev.j===j&&c.rev.use>=0){const b=LIMB[c.rev.use][2],l=tP[0];for(let k=0;k<NP;k++)tP[k]=b[k];tP[0]=Math.min(b[0],Math.max(l,.18))}}
+export function limbTarget(f,j,L,c){limbTarget0(f,j,L,c);
+ // an arm with a will of its own (arms.js): reaching, it straightens and stretches toward what it reaches for; feeling about, its tip
+ // quivers; curling in, it shortens and rolls up
+ if(c.arms){const a=c.arms[j],m=a.mode;if(m===1||m===2){const d=a.dir;let x=tD[0]*.2+d[0],y=tD[1]*.2+d[1],z=tD[2]*.2+d[2];const l=Math.hypot(x,y,z)||1;tD[0]=x/l;tD[1]=y/l;tD[2]=z/l;
+   tP[0]*=1.55;tP[7]=0;tP[8]=0;tP[9]=0;if(m===1)tP[3]*=.35;else{tP[3]=.022;tP[4]=3;tP[5]=8;tP[9]=.07;tP[10]=9;tP[11]+=.012}}
+  else if(m===3){tP[0]*=.7;tP[7]=1.3;tP[3]*=.3;tP[9]=0}}if(c.rev&&c.rev.j===j&&c.rev.use>=0){const b=LIMB[c.rev.use][2],l=tP[0];for(let k=0;k<NP;k++)tP[k]=b[k];tP[0]=Math.min(b[0],Math.max(l,.18))}}
 function limbTarget0(f,j,L,c){set3(tH,0,1,0);
  switch(f){
  case'fish':if(j===0){set3(tA,-.17,0,0);set3(tD,-1,0,0);use(5,0,.2,12,.3,3,.05,4,3,5,5.5)}
