@@ -3,6 +3,26 @@
   "about": "The VRG Artifact Archive: every one-shot interactive HTML page Claude made (published claude.ai artifacts and local one-off pages). Edit here or use node Archive/archive.js add; then node Archive/archive.js build. files/<id>.html = the saved copy; url = the live artifact; localPath = a page kept where it is.",
   "items": [
     {
+      "id": "homokkocka",
+      "title": "Homokkocka",
+      "created": "2026-12-23",
+      "updated": "2026-12-23",
+      "lang": "en",
+      "vrg": true,
+      "group": "VRG core",
+      "kind": "tool",
+      "summary": "A glass cube of chroma sand that turns to fluid and back, with adjustable room for each state, tilt, stir, swirl and shake, and an ideoform that gathers grains when the cube is swirled.",
+      "purpose": "The first digital environment (aquarium and terrarium) for the sand pet sideline; a cloud rebuild until Echo's Homokkocka solver can be read.",
+      "context": [
+        "Sideline: offline Tamagotchi-like entity from Raj and Living Space 3D",
+        "Echo's original (living-space3d, dn/echo) was not reachable from the cloud",
+        "Half and half 1:1, Aqua-Terra 1:3"
+      ],
+      "tags": [],
+      "file": "files/homokkocka.html",
+      "url": "https://claude.ai/artifact/PdBZkHNQTw6buqFkkPnECN"
+    },
+    {
       "id": "mindspace-oltony-hex",
       "title": "MindSpace · Öltöny Hex",
       "created": "2026-12-21",

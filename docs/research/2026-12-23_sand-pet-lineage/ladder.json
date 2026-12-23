@@ -1,0 +1,316 @@
+{
+ "format": "vrg-sandpet-ladder",
+ "version": 1,
+ "date": "2026-12-23",
+ "status": "design proposal from research; costs are estimates, nothing benchmarked",
+ "tiers": [
+  {
+   "id": "seed",
+   "label": "Ideoform seed",
+   "form": "A small shining mote; grains gather round it when the cube is swirled",
+   "grows_by": "attention: swirl, shake, touch"
+  },
+  {
+   "id": "sigil",
+   "label": "Sigil",
+   "form": "A loose cluster round the mote with moods",
+   "grows_by": "care over days; in Hex: the first MindSpace items linked to it"
+  },
+  {
+   "id": "servitor",
+   "label": "Servitor",
+   "form": "Corporeal forms it shifts between (fish, medusa, bat, spider and so on), 3 to 9 limbs",
+   "grows_by": "more care; more and more varied linked items"
+  },
+  {
+   "id": "egregore",
+   "label": "Egregore",
+   "form": "A dense, organised body with inner organs; ready to be sent to a work session with its linked files",
+   "grows_by": "a coherent, tended collection of linked items"
+  }
+ ],
+ "fade": [
+  "corporeal form",
+  "forms grow irrational and random",
+  "incorporeal: an aurora-white drifting form",
+  "its inner pull and membrane weaken",
+  "falls apart into grains that join the sand"
+ ],
+ "rungs": [
+  {
+   "n": 1,
+   "tier": "seed",
+   "year": "1948",
+   "field": "cybernetics",
+   "milestone": "Grey Walter's tortoises; Ashby's homeostat",
+   "gives": "The mote drifts to light and touch, backs off from walls; inner needs that re-wire it when out of bounds",
+   "cost": "negligible",
+   "source": "D-bodies, B-alife row 81",
+   "checked": "search excerpt"
+  },
+  {
+   "n": 2,
+   "tier": "seed",
+   "year": "1952",
+   "field": "morphogenesis",
+   "milestone": "Turing's reaction-diffusion",
+   "gives": "A skin pattern on the grains around the mote",
+   "cost": "low (grid field)",
+   "source": "B-alife",
+   "checked": "search excerpt"
+  },
+  {
+   "n": 3,
+   "tier": "sigil",
+   "year": "1970",
+   "field": "cellular automata",
+   "milestone": "Conway's Life, excitable media",
+   "gives": "Pulses and flicker travel through the cluster",
+   "cost": "very low",
+   "source": "B-alife",
+   "checked": "search excerpt"
+  },
+  {
+   "n": 4,
+   "tier": "sigil",
+   "year": "1978-80",
+   "field": "game AI",
+   "milestone": "Space Invaders patterns; Pac-Man's four ghost rules and mode clock",
+   "gives": "Idle dances; moods on a clock: sulk, pester, ambush, flee",
+   "cost": "negligible",
+   "source": "A-game-ai",
+   "checked": "Pac-Man timings from memory"
+  },
+  {
+   "n": 5,
+   "tier": "sigil",
+   "year": "1984",
+   "field": "robotics",
+   "milestone": "Braitenberg vehicles",
+   "gives": "Two crossed wires give 'fear' and 'love' of a stimulus",
+   "cost": "negligible",
+   "source": "C-neuro",
+   "checked": "search excerpt"
+  },
+  {
+   "n": 6,
+   "tier": "sigil",
+   "year": "1986",
+   "field": "robotics",
+   "milestone": "Brooks' subsumption layers",
+   "gives": "Priorities: avoid beats seek, idle grooming",
+   "cost": "negligible",
+   "source": "C-neuro",
+   "checked": "search excerpt"
+  },
+  {
+   "n": 7,
+   "tier": "sigil",
+   "year": "1987",
+   "field": "artificial life",
+   "milestone": "Reynolds' boids",
+   "gives": "The body becomes a flock: separate, align, cohere",
+   "cost": "medium: needs a grid field, not all pairs",
+   "source": "A-game-ai, B-alife",
+   "checked": "paper abstract read"
+  },
+  {
+   "n": 8,
+   "tier": "servitor",
+   "year": "1911-2007",
+   "field": "neuroscience",
+   "milestone": "Half-centre and coupled-oscillator pattern generators (Brown; Ijspeert's salamander)",
+   "gives": "A gait: limbs beat in rhythm, speed and turning are smooth",
+   "cost": "negligible",
+   "source": "C-neuro",
+   "checked": "search excerpt"
+  },
+  {
+   "n": 9,
+   "tier": "servitor",
+   "year": "1993-98",
+   "field": "game AI",
+   "milestone": "State machines (Doom, Half-Life); senses with an awareness meter (Thief)",
+   "gives": "Named states; sees, hears, grows suspicious and calms",
+   "cost": "negligible",
+   "source": "A-game-ai",
+   "checked": "search excerpt"
+  },
+  {
+   "n": 10,
+   "tier": "servitor",
+   "year": "1994",
+   "field": "graphics and artificial life",
+   "milestone": "Tu and Terzopoulos' artificial fishes; Sims' evolved creatures",
+   "gives": "Swimming by muscle waves; bodies and controllers that can be bred",
+   "cost": "low for one body",
+   "source": "D-bodies, B-alife",
+   "checked": "Sims abstract read"
+  },
+  {
+   "n": 11,
+   "tier": "servitor",
+   "year": "1996",
+   "field": "artificial life",
+   "milestone": "Creatures: biochemistry, drives, genome",
+   "gives": "Hunger and reward chemicals; learning from a stroke or a scold",
+   "cost": "negligible",
+   "source": "B-alife",
+   "checked": "search excerpt"
+  },
+  {
+   "n": 12,
+   "tier": "servitor",
+   "year": "1999",
+   "field": "game AI",
+   "milestone": "Reynolds' steering behaviours",
+   "gives": "Seek, flee, arrive, wander, pursue, follow a path",
+   "cost": "negligible",
+   "source": "A-game-ai",
+   "checked": "source page blocked"
+  },
+  {
+   "n": 13,
+   "tier": "servitor",
+   "year": "2000-05",
+   "field": "game AI",
+   "milestone": "The Sims' needs and smart objects; Halo 2 behaviour trees",
+   "gives": "Chooses by need; composes all earlier skills",
+   "cost": "negligible",
+   "source": "A-game-ai",
+   "checked": "search excerpt"
+  },
+  {
+   "n": 14,
+   "tier": "servitor",
+   "year": "2001-11",
+   "field": "animation",
+   "milestone": "Verlet chains (Jakobsen), FABRIK reach (Aristidou)",
+   "gives": "The 3 to 9 limbs: one chain model, ten modes from hair to wing",
+   "cost": "low: only the limb skeletons are simulated",
+   "source": "D-bodies",
+   "checked": "search excerpt"
+  },
+  {
+   "n": 15,
+   "tier": "servitor",
+   "year": "2005-06",
+   "field": "physics animation",
+   "milestone": "Shape matching and position-based dynamics (Mueller)",
+   "gives": "A body that holds a form, gives when poked, recovers; snap into the next form",
+   "cost": "medium",
+   "source": "B-alife",
+   "checked": "search excerpt"
+  },
+  {
+   "n": 16,
+   "tier": "servitor",
+   "year": "2005-06",
+   "field": "game AI",
+   "milestone": "Planning (F.E.A.R.), flow fields (continuum crowds)",
+   "gives": "Chains actions; all grains pour round obstacles",
+   "cost": "low, on replan only",
+   "source": "A-game-ai",
+   "checked": "search excerpt"
+  },
+  {
+   "n": 17,
+   "tier": "servitor",
+   "year": "2008",
+   "field": "collective motion",
+   "milestone": "Starling murmuration studies (Ballerini)",
+   "gives": "Dissolve into a flock between two forms, flash outward, re-form",
+   "cost": "medium",
+   "source": "D-bodies, B-alife",
+   "checked": "search excerpt"
+  },
+  {
+   "n": 18,
+   "tier": "servitor",
+   "year": "2010-16",
+   "field": "artificial life",
+   "milestone": "Physarum trails (Jones); Particle Life and primordial particles",
+   "gives": "Inner swarms: clusters, membranes and organelle-like regions inside the body",
+   "cost": "medium to high",
+   "source": "B-alife",
+   "checked": "Particle Life date unsure"
+  },
+  {
+   "n": 19,
+   "tier": "egregore",
+   "year": "1995-2003",
+   "field": "neuroscience",
+   "milestone": "Small recurrent nets (Beer); dopamine as prediction error (Schultz); Izhikevich spiking neurons",
+   "gives": "Short memory, habits, bursty and variable reactions",
+   "cost": "0.5 to 2 ms",
+   "source": "C-neuro",
+   "checked": "search excerpt"
+  },
+  {
+   "n": 20,
+   "tier": "egregore",
+   "year": "2018-22",
+   "field": "physics and artificial life",
+   "milestone": "MLS-MPM sand and water; Lenia, Flow Lenia, Particle Lenia",
+   "gives": "True sand and water physics; living sub-organisms that keep their mass",
+   "cost": "high",
+   "source": "B-alife",
+   "checked": "search excerpt"
+  },
+  {
+   "n": 21,
+   "tier": "egregore",
+   "year": "2020",
+   "field": "artificial life",
+   "milestone": "Neural cellular automata (Mordvintsev)",
+   "gives": "A learned shape that grows back after damage",
+   "cost": "medium; trained offline",
+   "source": "B-alife",
+   "checked": "search excerpt"
+  },
+  {
+   "n": 22,
+   "tier": "egregore",
+   "year": "1986-2023",
+   "field": "connectomics",
+   "milestone": "C. elegans (302 neurons), fly larva (3 016 neurons)",
+   "gives": "A complete small brain as a first whole-wiring rung",
+   "cost": "low",
+   "source": "C-neuro",
+   "checked": "search excerpt"
+  },
+  {
+   "n": 23,
+   "tier": "egregore",
+   "year": "2024",
+   "field": "connectomics",
+   "milestone": "FlyWire adult brain; Shiu's whole-brain spiking model",
+   "gives": "10% of the fly brain chosen by which neurons fire for feeding and grooming",
+   "cost": "1 to 8 ms, estimate",
+   "source": "C-neuro",
+   "checked": "model code and MIT licence read; data terms not read"
+  },
+  {
+   "n": 24,
+   "tier": "egregore",
+   "year": "2024-26",
+   "field": "connectomics",
+   "milestone": "Central complex, mushroom body, visual model; male CNS and BANC with the nerve cord",
+   "gives": "25%, 50%, then 100%: heading, odour learning, sight, wiring-driven leg rhythm",
+   "cost": "WebGPU; full brain likely slower than real time",
+   "source": "C-neuro",
+   "checked": "2026 papers from excerpts only"
+  },
+  {
+   "n": 25,
+   "tier": "egregore",
+   "year": "2023-",
+   "field": "language models",
+   "milestone": "Generative agents",
+   "gives": "Speaks about and reflects on the things linked to it",
+   "cost": "not offline within a frame; templates stand in",
+   "source": "A-game-ai",
+   "checked": "search excerpt"
+  }
+ ]
+}

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homokkocka</title>
+<meta name="claude:search" content="Homokkocka is a 3D glass cube holding chroma sand that turns to fluid and back, an aquarium and terrarium for a digital pet. You tilt, shake, swirl and stir the cube, set how much room the sand and the fluid take, and drop in a small shining ideoform that gathers grains around it. Dark room, silver sand that shows colour when it moves. Also: sand cube, sand and water toy, particle terrarium.">
+<style>
+:root{color-scheme:dark;--bg:#041016;--panel:#0a1d26;--rule:#1c3f4c;--ink:#e4f3f6;--dim:#93b3bd;--acc:#7fe3d2;--warm:#f2c98a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,"Segoe UI",Roboto,sans-serif;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#stage{position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+header{position:absolute;left:16px;top:12px;right:16px;pointer-events:none}
+h1{margin:0;font-size:22px;font-weight:600;letter-spacing:.01em}
+#read{margin:2px 0 0;color:var(--dim);font-size:14px;max-width:34em}
+#read b{color:var(--ink);font-weight:600}
+#nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--warm)}
+#panel{background:var(--panel);border-top:1px solid var(--rule);padding:10px 16px 14px;display:grid;gap:10px;max-height:46vh;overflow-y:auto}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}
+legend{padding:0;color:var(--dim);font-size:13px;margin-bottom:4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select{font:inherit;color:var(--ink);background:#102c38;border:1px solid var(--rule);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button[aria-pressed=true]{background:var(--acc);color:#04262a;border-color:var(--acc);font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+label.s{display:grid;grid-template-columns:8.5em minmax(0,1fr) 5.5em;gap:8px;align-items:center;min-height:44px}
+label.s output{color:var(--dim);font-size:14px;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--rule)}
+.seg button:last-child{border-right:0}
+small{color:var(--dim);font-size:13px}
+@media(min-width:900px){
+ body{grid-template-rows:none;grid-template-columns:minmax(0,1fr) 380px}
+ #panel{border-top:0;border-left:1px solid var(--rule);max-height:none;height:100%;align-content:start;gap:18px;padding:18px}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+ <canvas id="c" aria-label="Glass cube of sand and fluid"></canvas>
+ <header><h1>Homokkocka</h1><p id="read">Starting…</p></header>
+ <div id="nogl" hidden>This page needs WebGL2, which this browser does not offer.</div>
+</div>
+<form id="panel" autocomplete="off">
+ <fieldset><legend>Start from</legend>
+  <div class="row"><button type="button" id="pHalf">Half and half</button><button type="button" id="pAqua">Aqua-Terra</button><button type="button" id="fresh">Fresh bed</button></div>
+ </fieldset>
+ <fieldset><legend>Sand or fluid</legend>
+  <label class="s">State<input type="range" id="level" min="0" max="100" value="0"><output id="oLevel">sand</output></label>
+  <div class="row"><button type="button" id="change">Change state</button><button type="button" id="auto" aria-pressed="false">Change by itself</button></div>
+ </fieldset>
+ <fieldset><legend>Room taken in the cube</legend>
+  <label class="s">As sand<input type="range" id="vs" min="10" max="100" value="50"><output id="oVs">50%</output></label>
+  <label class="s">Sand : fluid<input type="range" id="ratio" min="-100" max="100" value="0"><output id="oRatio">1 : 1</output></label>
+  <small id="volNote"></small>
+ </fieldset>
+ <fieldset><legend>Your hand</legend>
+  <div class="row"><span class="seg" role="group" aria-label="Drag does"><button type="button" data-mode="tilt" aria-pressed="true">Tilt</button><button type="button" data-mode="stir" aria-pressed="false">Stir</button><button type="button" data-mode="look" aria-pressed="false">Look around</button></span></div>
+  <div class="row"><button type="button" id="swirl">Swirl</button><button type="button" id="shake">Shake</button><button type="button" id="upright">Upright</button></div>
+ </fieldset>
+ <fieldset><legend>Ideoform</legend>
+  <div class="row"><button type="button" id="seed" aria-pressed="false">Drop it in</button><small id="oSeed">Not in the cube.</small></div>
+ </fieldset>
+ <fieldset><legend>Grains</legend>
+  <div class="row"><select id="grains" aria-label="Number of grains"><option value="16384">16 384</option><option value="32768" selected>32 768</option><option value="65536">65 536</option></select><small>The number never changes while it runs.</small></div>
+ </fieldset>
+</form>
+<script>
+{
+const $=i=>document.getElementById(i), cv=$('c');
+const gl=cv.getContext('webgl2',{antialias:true,alpha:false});
+if(!gl){$('nogl').hidden=false;$('read').textContent='';}
+else{
+// ---------------------------------------------------------------- state
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const G=48,NC=G*G,DX=2/(G-1),HMAX=2,GR=4,MU=0.6,SUB=3,DT=1/180;
+const h=new Float32Array(NC),act=new Float32Array(NC),lq=new Float32Array(NC),agit=new Float32Array(NC),dh=new Float32Array(NC);
+const vx=new Float32Array((G-1)*G),vz=new Float32Array(G*(G-1)),tex=new Float32Array(NC*4);
+const S={L:0,vs:.5,ratio:1,mode:'tilt',auto:false,seed:false,grains:RM?16384:32768};
+try{const o=JSON.parse(localStorage.getItem('homokkocka.v1')||'null');if(o)for(const k of['vs','ratio','mode','grains'])if(k in o)S[k]=o[k];}catch(e){}
+const save=()=>{try{localStorage.setItem('homokkocka.v1',JSON.stringify({vs:S.vs,ratio:S.ratio,mode:S.mode,grains:S.grains}))}catch(e){}};
+let tiltA=0,tiltB=0,ovA=0,ovB=0,yaw=.62,pitch=.36,dist=8.2,T=0,swirlW=0,swAcc=0,drift=0,pres=0,shakeE=0,shakeT=9,swirlT=9,lqMean=0;
+let anim=null,autoT=0,pgx=0,pgz=0,lastT=0;
+const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+const vf=()=>Math.min(1,S.vs*S.ratio);
+function freshBed(){const m=HMAX*(S.vs+(vf()-S.vs)*S.L);for(let j=0;j<G;j++)for(let i=0;i<G;i++){const x=i/(G-1)*2-1,z=j/(G-1)*2-1;
+  h[i+j*G]=Math.max(0,Math.min(HMAX,m+(S.L<.5?.16*(Math.sin(x*3.1+1.2)*Math.cos(z*2.3+.4)+.5*Math.sin((x+z)*5.2)):0)));}
+ vx.fill(0);vz.fill(0);agit.fill(0);act.fill(0);swirlW=0;}
+// ---------------------------------------------------------------- the bed: one height per cell, sand slides past its slope, fluid sloshes
+function stepBed(gx,gz,gd){
+ const ax=gx/gd,az=gz/gd,w2=swirlW*swirlW*.05;let sum=0;
+ for(let j=0;j<G;j++){const fc=0;for(let i=0;i<G;i++){const c=i+j*G,f=i/(G-1);let v=S.L*1.6-.6*f;v=v<0?0:v>1?1:v;v=v*v*(3-2*v);v+=agit[c]+shakeE*.9;lq[c]=v>1?1:v;sum+=lq[c];}}
+ lqMean=sum/NC;dh.fill(0);
+ for(let j=0;j<G;j++)for(let i=0;i<G-1;i++){const a=i+j*G,b=a+1,e=i+j*(G-1),l=.5*(lq[a]+lq[b]),xm=(i+.5)/(G-1)*2-1;
+  const d=(h[a]-h[b])/DX+ax+w2*xm,mu=MU*(1-l),ex=d>mu?d-mu:d<-mu?d+mu:0;
+  let v=vx[e]*l*l*.992+DT*GR*ex*(1.6-.6*l);v=v>3?3:v<-3?-3:v;vx[e]=v;
+  let q=DT*v*(v>0?h[a]:h[b])/DX;if(q>0){q=Math.min(q,h[a]*.24,(HMAX-h[b])*.25)}else{q=-Math.min(-q,h[b]*.24,(HMAX-h[a])*.25)}
+  dh[a]-=q;dh[b]+=q;}
+ for(let j=0;j<G-1;j++)for(let i=0;i<G;i++){const a=i+j*G,b=a+G,l=.5*(lq[a]+lq[b]),zm=(j+.5)/(G-1)*2-1;
+  const d=(h[a]-h[b])/DX+az+w2*zm,mu=MU*(1-l),ex=d>mu?d-mu:d<-mu?d+mu:0;
+  let v=vz[a]*l*l*.992+DT*GR*ex*(1.6-.6*l);v=v>3?3:v<-3?-3:v;vz[a]=v;
+  let q=DT*v*(v>0?h[a]:h[b])/DX;if(q>0){q=Math.min(q,h[a]*.24,(HMAX-h[b])*.25)}else{q=-Math.min(-q,h[b]*.24,(HMAX-h[a])*.25)}
+  dh[a]-=q;dh[b]+=q;}
+ let tot=0;for(let c=0;c<NC;c++){h[c]+=dh[c];act[c]=act[c]*.965+Math.abs(dh[c])*90;if(act[c]>1)act[c]=1;agit[c]*=.985;tot+=h[c];}
+ // the room the bed takes follows its state: sand packs to S.vs of the cube, fluid spreads to vf()
+ const want=HMAX*(S.vs+(vf()-S.vs)*lqMean)*NC;
+ for(let k=0;k<3;k++){const add=(want-tot)/NC;if(Math.abs(add)<1e-6)break;tot=0;for(let c=0;c<NC;c++){let y=h[c]+add;y=y<0?0:y>HMAX?HMAX:y;h[c]=y;tot+=y;}}
+}
+// ---------------------------------------------------------------- GL helpers
+const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\nprecision highp float;\n'+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+const prog=(v,f)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+ const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name)}return{p,u}};
+const vao=(p,arrs,idx)=>{const v=gl.createVertexArray();gl.bindVertexArray(v);for(const[name,size,data]of arrs){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);const l=gl.getAttribLocation(p.p,name);if(l>=0){gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,size,gl.FLOAT,false,0,0)}}
+ if(idx){const b=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW)}gl.bindVertexArray(null);return v};
+const mul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o};
+const persp=(fy,asp,n,f)=>{const t=1/Math.tan(fy/2);return new Float32Array([t/asp,0,0,0,0,t,0,0,0,0,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0])};
+const norm=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l]},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const SMP=`uniform sampler2D uTex;uniform float uG;
+vec4 smp(vec2 uv){vec2 f=clamp(uv,0.,1.)*(uG-1.);ivec2 i=min(ivec2(floor(f)),ivec2(int(uG)-2));vec2 t=f-vec2(i);
+ vec4 a=texelFetch(uTex,i,0),b=texelFetch(uTex,i+ivec2(1,0),0),c=texelFetch(uTex,i+ivec2(0,1),0),d=texelFetch(uTex,i+ivec2(1,1),0);return mix(mix(a,b,t.x),mix(c,d,t.x),t.y);}
+vec3 hue(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));}`;
+// grains: each keeps its place in the bed (aS.xy), its depth in the column (aS.z) and a seed (aS.w); none is added or dropped
+const pG=prog(`uniform mat4 uVP,uM;uniform float uT,uSw,uDrift,uPres,uShare,uBeat,uPx,uSize;uniform vec3 uMote;`+SMP+`
+in vec4 aS;out vec3 vC;
+void main(){
+ vec2 p=aS.xy*2.-1.;float th=uSw*pow(max(0.,1.-dot(p,p)),2.),c=cos(th),s=sin(th);p=vec2(c*p.x-s*p.y,s*p.x+c*p.y);
+ vec2 uv=p*.5+.5;vec4 d=smp(uv);float h=d.r,ac=d.g,lq=d.b,e=.02;
+ float hx=smp(uv+vec2(e,0.)).r-h,hz=smp(uv+vec2(0.,e)).r-h,sd=fract(aS.w*57.31);
+ float ww=abs(fract((aS.z+uDrift*(sd-.5)*lq)*.5)*2.-1.);
+ vec3 P=vec3(p.x,-1.+h*pow(ww,.8),p.y);
+ P.xz+=lq*.035*vec2(sin(uT*.9+aS.w*40.+P.y*5.),cos(uT*.8+aS.w*31.+p.x*5.));P.y+=lq*.02*sin(uT*1.3+aS.w*77.);
+ P.xz=clamp(P.xz,-.97,.97);P.y=clamp(P.y,-.975,.975);
+ vec3 n=normalize(vec3(-hx/(2.*e),1.,-hz/(2.*e)));float top=smoothstep(.7,1.,ww);
+ float lam=mix(.5,.3+.8*max(0.,dot(n,normalize(vec3(.4,.8,.45)))),top)*mix(.45,1.,ww);lam=mix(lam,.8,lq*.6);
+ vec3 col=mix(vec3(.80,.84,.92),hue(fract(aS.w*.7+uT*.05))*1.2,min(1.,ac*1.4)*(1.-.5*lq));
+ float film=sin(p.x*4.+uT*.5)*cos(p.y*3.6-uT*.4)+P.y*.8;
+ col=mix(col,mix(vec3(.5,.78,.95),hue(fract(film*.35+.55)),.55),lq)*lam;
+ float k=fract(aS.w*7.13),gi=smoothstep(k,k+.04,uPres*uShare*1.04);
+ vec3 dir=normalize(vec3(fract(aS.w*91.7),fract(aS.w*57.3),fract(aS.w*23.1))-.5);
+ float an=uT*(.5+floor(sd*3.)*.45)*(sd>.5?1.:-1.),ca=cos(an),sa=sin(an);dir=vec3(ca*dir.x-sa*dir.z,dir.y,sa*dir.x+ca*dir.z);
+ vec3 Q=uMote+dir*(.07+.2*sqrt(fract(aS.w*13.7)))*(1.+.2*uBeat);
+ P=mix(P,Q,gi);col=mix(col,vec3(.82,.97,1.)*(.9+.5*uBeat),gi);
+ vC=col;gl_Position=uVP*uM*vec4(P,1.);gl_PointSize=max(1.5,uPx*uSize*(1.+.25*lq)/gl_Position.w);}`,
+ `in vec3 vC;out vec4 O;void main(){vec2 q=gl_PointCoord-.5;float r=length(q);if(r>.5)discard;O=vec4(vC*(1.05-.9*r),1.);}`);
+// the fluid's skin
+const pW=prog(`uniform mat4 uVP,uM;uniform vec3 uCam;`+SMP+`
+in vec2 aP;out float vA;out vec3 vN,vV;
+void main(){vec2 uv=aP;vec4 d=smp(uv);float e=1./(uG-1.),hx=smp(uv+vec2(e,0.)).r-smp(uv-vec2(e,0.)).r,hz=smp(uv+vec2(0.,e)).r-smp(uv-vec2(0.,e)).r;
+ vec4 w=uM*vec4(uv.x*2.-1.,-1.+d.r,uv.y*2.-1.,1.);vN=mat3(uM)*normalize(vec3(-hx/(4.*e),1.,-hz/(4.*e)));vV=uCam-w.xyz;
+ vA=d.b*(1.-smoothstep(1.97,2.,d.r))*smoothstep(.0,.05,d.r);gl_Position=uVP*w;}`,
+ `in float vA;in vec3 vN,vV;out vec4 O;void main(){vec3 n=normalize(vN),v=normalize(vV);if(!gl_FrontFacing)n=-n;float f=pow(1.-max(0.,dot(n,v)),3.);
+ float sp=pow(max(0.,dot(reflect(-normalize(vec3(.4,.8,.45)),n),v)),40.);O=vec4(mix(vec3(.10,.42,.50),vec3(.65,.92,1.),f)+sp*.8,vA*(.22+.5*f)+sp*vA);}`);
+// glass, plinth, edges, the ideoform's light, the room
+const pB=prog(`uniform mat4 uVP,uM;in vec3 aP,aN;out vec3 vN,vW,vL;void main(){vec4 w=uM*vec4(aP,1.);vW=w.xyz;vL=aP;vN=mat3(uM)*aN;gl_Position=uVP*w;}`,
+ `uniform vec3 uCam;uniform float uKind;in vec3 vN,vW,vL;out vec4 O;
+ void main(){vec3 n=normalize(vN),v=normalize(uCam-vW);
+  if(uKind<.5){float f=pow(1.-abs(dot(n,v)),3.),st=smoothstep(.06,0.,abs(fract((vL.x+vL.y*.6+vL.z*.3)*.35)-.5)-.05);O=vec4(vec3(.55,.82,1.)*(.035+.42*f+.03*st),1.);}
+  else{float r=length(vW.xz),top=step(.5,n.y);vec3 c=vec3(.035,.085,.105)*(.55+.45*max(0.,dot(n,normalize(vec3(.4,.8,.45)))));
+   c+=top*vec3(.20,.62,.58)*exp(-r*r*.9)*.55;O=vec4(c,1.);}}`);
+const pL=prog(`uniform mat4 uVP,uM;in vec3 aP;void main(){gl_Position=uVP*uM*vec4(aP,1.);}`,`uniform vec4 uC;out vec4 O;void main(){O=uC;}`);
+const pM=prog(`uniform mat4 uVP,uM;uniform vec3 uMote;uniform float uPx,uR;void main(){gl_Position=uVP*uM*vec4(uMote,1.);gl_PointSize=uPx*uR/gl_Position.w;}`,
+ `uniform float uI;out vec4 O;void main(){float r=length(gl_PointCoord-.5)*2.;float a=exp(-r*r*7.)+.35*exp(-r*r*1.8);a*=1.-smoothstep(.8,1.,r);O=vec4(vec3(.8,.97,1.)*a*uI,1.);}`);
+const pR=prog(`in vec2 aP;out vec2 v;void main(){v=aP;gl_Position=vec4(aP,.999,1.);}`,`in vec2 v;out vec4 O;void main(){float r=length(v*vec2(.9,1.)-vec2(0.,-.15));O=vec4(mix(vec3(.035,.115,.14),vec3(.012,.04,.055),smoothstep(0.,1.2,r)),1.);}`);
+const box=(hx,hy,hz,cy)=>{const P=[],N=[],I=[];const F=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+ F.forEach((n,k)=>{const u=[n[1],n[2],n[0]],w=cross(n,u);[[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b])=>{P.push((n[0]+u[0]*a+w[0]*b)*hx,(n[1]+u[1]*a+w[1]*b)*hy+cy,(n[2]+u[2]*a+w[2]*b)*hz);N.push(...n)});I.push(k*4,k*4+1,k*4+2,k*4,k*4+2,k*4+3)});
+ return[new Float32Array(P),new Float32Array(N),new Uint16Array(I)]};
+const cube=box(1,1,1,0),slab=box(1.55,.1,1.55,-1.72);
+const vCube=vao(pB,[['aP',3,cube[0]],['aN',3,cube[1]]],cube[2]),vSlab=vao(pB,[['aP',3,slab[0]],['aN',3,slab[1]]],slab[2]);
+const E=[];for(const a of[-1,1])for(const b of[-1,1]){E.push(-1,a,b,1,a,b, a,-1,b,a,1,b, a,b,-1,a,b,1)}
+const vEdge=vao(pL,[['aP',3,new Float32Array(E)]]),vRoom=vao(pR,[['aP',2,new Float32Array([-1,-1,1,-1,-1,1,1,1])]]);
+const wp=[],wi=[];for(let j=0;j<G;j++)for(let i=0;i<G;i++)wp.push(i/(G-1),j/(G-1));
+for(let j=0;j<G-1;j++)for(let i=0;i<G-1;i++){const a=i+j*G;wi.push(a,a+1,a+G,a+1,a+G+1,a+G)}
+const vWat=vao(pW,[['aP',2,new Float32Array(wp)]],new Uint16Array(wi));
+let vGr=null,nGr=0;
+function makeGrains(n){let s=7;const rnd=()=>{s=(s+0x6d2b79f5)>>>0;let t=s;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296};
+ const a=new Float32Array(n*4);for(let i=0;i<n*4;i++)a[i]=rnd();vGr=vao(pG,[['aS',4,a]]);nGr=n;}
+const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
+for(const k of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+// ---------------------------------------------------------------- the hand
+const down=new Map();let pinch=0;
+function camera(){const cp=Math.cos(pitch),C=[Math.sin(yaw)*cp*dist,Math.sin(pitch)*dist-.25,Math.cos(yaw)*cp*dist],f=norm([-C[0],-.25-C[1],-C[2]]),r=norm(cross(f,[0,1,0])),u=cross(r,f);return{C,f,r,u}}
+function rot(){const a=tiltA+ovA,b=tiltB+ovB,ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b);return[cb,-sb,0, ca*sb,ca*cb,-sa, sa*sb,sa*cb,ca]}  // rows of Rx(a)*Rz(b)
+function stirAt(ev){const b=cv.getBoundingClientRect(),nx=(ev.clientX-b.left)/b.width*2-1,ny=1-(ev.clientY-b.top)/b.height*2,k=camera(),t=Math.tan(.3),as=b.width/b.height;
+ const d=norm([k.f[0]+k.r[0]*nx*t*as+k.u[0]*ny*t,k.f[1]+k.r[1]*nx*t*as+k.u[1]*ny*t,k.f[2]+k.r[2]*nx*t*as+k.u[2]*ny*t]),R=rot();
+ const L=v=>[R[0]*v[0]+R[3]*v[1]+R[6]*v[2],R[1]*v[0]+R[4]*v[1]+R[7]*v[2],R[2]*v[0]+R[5]*v[1]+R[8]*v[2]],o=L(k.C),dl=L(d);
+ for(let s=dist-2.2;s<dist+2.2;s+=.03){const x=o[0]+dl[0]*s,y=o[1]+dl[1]*s,z=o[2]+dl[2]*s;if(Math.abs(x)>1||Math.abs(z)>1||y>1||y<-1)continue;
+  const ci=Math.round((x+1)/2*(G-1)),cj=Math.round((z+1)/2*(G-1));if(y<=-1+h[ci+cj*G]+.02){
+   for(let j=Math.max(0,cj-5);j<=Math.min(G-1,cj+5);j++)for(let i=Math.max(0,ci-5);i<=Math.min(G-1,ci+5);i++){const r=Math.hypot(i-ci,j-cj)/5;if(r>1)continue;const c=i+j*G,w=(1-r)*(1-r);
+    agit[c]=Math.min(1,agit[c]+w*.5);h[c]=Math.max(0,h[c]-w*.012);act[c]=Math.min(1,act[c]+w*.4);}
+   return;}}}
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);down.set(e.pointerId,[e.clientX,e.clientY]);cv.style.cursor='grabbing';if(down.size===2){const p=[...down.values()];pinch=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])}if(S.mode==='stir')stirAt(e)});
+cv.addEventListener('pointermove',e=>{const o=down.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];down.set(e.pointerId,[e.clientX,e.clientY]);
+ if(down.size===2){const p=[...down.values()],d=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]);if(pinch)dist=Math.min(14,Math.max(5,dist*pinch/d));pinch=d;return}
+ if(S.mode==='look'){yaw-=dx*.008;pitch=Math.min(1.2,Math.max(-.1,pitch+dy*.006))}
+ else if(S.mode==='tilt'){const lx=dx*Math.cos(yaw)+dy*Math.sin(yaw),lz=-dx*Math.sin(yaw)+dy*Math.cos(yaw),m=.96;tiltA=Math.min(m,Math.max(-m,tiltA+lz*.006));tiltB=Math.min(m,Math.max(-m,tiltB-lx*.006))}
+ else stirAt(e)});
+const up=e=>{down.delete(e.pointerId);pinch=0;if(!down.size)cv.style.cursor='grab'};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(14,Math.max(5,dist*(1+Math.sign(e.deltaY)*.08)))},{passive:false});
+// ---------------------------------------------------------------- the panel
+const ratioText=r=>{const f=x=>(Math.round(x*10)/10).toString();return r>=1?'1 : '+f(r):f(1/r)+' : 1'};
+function syncUI(){$('vs').value=Math.round(S.vs*100);$('oVs').textContent=Math.round(S.vs*100)+'%';$('ratio').value=Math.round(Math.log(S.ratio)/Math.log(3)*100);$('oRatio').textContent=ratioText(S.ratio);
+ $('volNote').textContent='As fluid it takes '+Math.round(vf()*100)+'% of the cube'+(S.vs*S.ratio>1.001?', because the cube is then full.':'.');
+ $('grains').value=S.grains;for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===S.mode);
+ $('auto').setAttribute('aria-pressed',S.auto);$('seed').setAttribute('aria-pressed',S.seed);$('seed').textContent=S.seed?'Take it out':'Drop it in';}
+const go=(to,sec)=>{anim={from:S.L,to,t:0,d:RM?sec*1.6:sec}};
+$('level').addEventListener('input',e=>{anim=null;S.auto=false;S.L=e.target.value/100;syncUI()});
+$('change').onclick=()=>{S.auto=false;go(S.L<.5?1:0,7);syncUI()};
+$('auto').onclick=()=>{S.auto=!S.auto;autoT=0;syncUI()};
+$('vs').addEventListener('input',e=>{S.vs=e.target.value/100;syncUI();save()});
+$('ratio').addEventListener('input',e=>{S.ratio=Math.pow(3,e.target.value/100);syncUI();save()});
+$('pHalf').onclick=()=>{S.vs=.5;S.ratio=1;S.L=0;anim=null;S.auto=false;tiltA=tiltB=0;freshBed();syncUI();save()};
+$('pAqua').onclick=()=>{S.vs=1/3;S.ratio=3;S.L=1;anim=null;S.auto=false;tiltA=tiltB=0;freshBed();syncUI();save()};
+$('fresh').onclick=()=>freshBed();
+for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{S.mode=b.dataset.mode;syncUI();save()};
+$('swirl').onclick=()=>{swirlT=0};$('shake').onclick=()=>{shakeT=0};$('upright').onclick=()=>{tiltA=tiltB=0};
+$('seed').onclick=()=>{S.seed=!S.seed;syncUI()};
+$('grains').onchange=e=>{S.grains=+e.target.value;makeGrains(S.grains);save()};
+$('panel').addEventListener('submit',e=>e.preventDefault());
+// ---------------------------------------------------------------- the loop
+function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-lastT)/1000||.016);lastT=now;T+=dt;
+ const w=cv.clientWidth,hh=cv.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(hh*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(hh*dpr)}
+ if(!w||!hh)return;
+ // state: a set change, or the slow change by itself (rest as sand, turn, rest as fluid, settle)
+ if(anim){anim.t+=dt;const k=sm(0,1,anim.t/anim.d);S.L=anim.from+(anim.to-anim.from)*k;if(anim.t>=anim.d)anim=null}
+ else if(S.auto){autoT=(autoT+dt/(RM?48:30))%1;S.L=sm(.15,.4,autoT)*(1-sm(.7,.95,autoT))}
+ $('level').value=Math.round(S.L*100);
+ // the hand's set moves: a swirl walks the tilt round in a circle, a shake rattles the cube sideways
+ swirlT+=dt;shakeT+=dt;const se=swirlT<4.2?sm(0,.6,swirlT)*(1-sm(3.4,4.2,swirlT)):0,ph=swirlT*(RM?3:5.2);ovA=.2*se*Math.cos(ph);ovB=.2*se*Math.sin(ph);
+ shakeE=shakeT<1.6?sm(0,.15,shakeT)*(1-sm(.9,1.6,shakeT)):0;const sx=shakeE*Math.sin(shakeT*38)*(RM?.5:1);
+ const R=rot(),gx=-R[3],gd=Math.max(.35,R[4]),gz=-R[5];
+ // swirl: how fast the downhill direction turns sets the bed turning; sand stops it soon, fluid keeps it
+ const l2=gx*gx+gz*gz,wd=l2>1e-5?(pgx*gz-pgz*gx)/dt/(l2+.02)*Math.min(1,Math.sqrt(l2)*4):0;pgx=gx;pgz=gz;
+ swirlW+=((Math.max(-6,Math.min(6,wd))*.5)*(0.15+.85*lqMean)-swirlW*(4-3.4*lqMean))*dt;swAcc+=swirlW*dt;drift+=dt*.05*(1+3*Math.abs(swirlW));
+ for(let s=0;s<SUB;s++)stepBed(gx+sx*2.2,gz,gd);
+ // the ideoform: attention (swirling, shaking) brings it into being; left alone it fades and its grains fall back
+ const energy=Math.min(1,Math.abs(swirlW)*.7+shakeE);pres=S.seed?Math.min(1,Math.max(0,pres+dt*(energy*.3-.02))):Math.max(0,pres-dt*.5);
+ const beat=Math.pow(Math.max(0,Math.sin(T*6.9)),8)+.5*Math.pow(Math.max(0,Math.sin(T*6.9-1)),8);
+ const mid=h[(G>>1)+(G>>1)*G],hm=HMAX*(S.vs+(vf()-S.vs)*lqMean),up2=sm(.05,.6,pres);
+ const fy=Math.min(.72,Math.max(-.75,-1+hm+(lqMean>.5?-.45:.5)+.14*Math.sin(T*.4)));
+ const mote=[.45*Math.sin(T*.23)*up2,(-1+mid+.07)*(1-up2)+fy*up2,.45*Math.sin(T*.31+1)*up2];
+ for(let c=0;c<NC;c++){tex[c*4]=h[c];tex[c*4+1]=act[c];tex[c*4+2]=lq[c];}
+ gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,G,G,0,gl.RGBA,gl.FLOAT,tex);
+ // draw
+ const asp=w/hh,k=camera(),view=new Float32Array([k.r[0],k.u[0],-k.f[0],0,k.r[1],k.u[1],-k.f[1],0,k.r[2],k.u[2],-k.f[2],0,-(k.r[0]*k.C[0]+k.r[1]*k.C[1]+k.r[2]*k.C[2]),-(k.u[0]*k.C[0]+k.u[1]*k.C[1]+k.u[2]*k.C[2]),k.f[0]*k.C[0]+k.f[1]*k.C[1]+k.f[2]*k.C[2],1]);
+ const fov=asp<.8?.6*(.8/asp)**.6:.6,VP=mul(persp(Math.min(1.25,fov),asp,.5,40),view),M=new Float32Array([R[0],R[3],R[6],0,R[1],R[4],R[7],0,R[2],R[5],R[8],0,sx*.05,0,0,1]),I=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+ const px=cv.height/(2*Math.tan(Math.min(1.25,fov)/2));
+ gl.viewport(0,0,cv.width,cv.height);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.clearColor(.012,.04,.055,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.useProgram(pR.p);gl.depthMask(false);gl.bindVertexArray(vRoom);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.depthMask(true);
+ gl.useProgram(pB.p);gl.uniformMatrix4fv(pB.u.uVP,false,VP);gl.uniformMatrix4fv(pB.u.uM,false,I);gl.uniform3fv(pB.u.uCam,k.C);gl.uniform1f(pB.u.uKind,1);gl.bindVertexArray(vSlab);gl.drawElements(gl.TRIANGLES,36,gl.UNSIGNED_SHORT,0);
+ gl.useProgram(pG.p);gl.uniformMatrix4fv(pG.u.uVP,false,VP);gl.uniformMatrix4fv(pG.u.uM,false,M);gl.uniform1i(pG.u.uTex,0);gl.uniform1f(pG.u.uG,G);gl.uniform1f(pG.u.uT,T);gl.uniform1f(pG.u.uSw,swAcc);gl.uniform1f(pG.u.uDrift,drift);
+ gl.uniform1f(pG.u.uPres,pres);gl.uniform1f(pG.u.uShare,.1);gl.uniform1f(pG.u.uBeat,beat);gl.uniform1f(pG.u.uPx,px);gl.uniform1f(pG.u.uSize,S.grains>40000?.026:S.grains>20000?.032:.04);gl.uniform3fv(pG.u.uMote,mote);
+ gl.bindVertexArray(vGr);gl.drawArrays(gl.POINTS,0,nGr);
+ gl.enable(gl.BLEND);gl.depthMask(false);
+ if(S.seed||pres>0){gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(pM.p);gl.uniformMatrix4fv(pM.u.uVP,false,VP);gl.uniformMatrix4fv(pM.u.uM,false,M);gl.uniform3fv(pM.u.uMote,mote);gl.uniform1f(pM.u.uPx,px);gl.uniform1f(pM.u.uR,.34+.5*pres+.08*beat*pres);gl.uniform1f(pM.u.uI,S.seed?.45+.75*pres:pres);gl.disable(gl.DEPTH_TEST);gl.drawArrays(gl.POINTS,0,1);gl.enable(gl.DEPTH_TEST);}
+ gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(pW.p);gl.uniformMatrix4fv(pW.u.uVP,false,VP);gl.uniformMatrix4fv(pW.u.uM,false,M);gl.uniform3fv(pW.u.uCam,k.C);gl.uniform1i(pW.u.uTex,0);gl.uniform1f(pW.u.uG,G);
+ gl.bindVertexArray(vWat);gl.drawElements(gl.TRIANGLES,wi.length,gl.UNSIGNED_SHORT,0);
+ gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(pB.p);gl.uniformMatrix4fv(pB.u.uM,false,M);gl.uniform1f(pB.u.uKind,0);gl.bindVertexArray(vCube);gl.enable(gl.CULL_FACE);gl.cullFace(gl.FRONT);gl.drawElements(gl.TRIANGLES,36,gl.UNSIGNED_SHORT,0);
+ gl.useProgram(pL.p);gl.uniformMatrix4fv(pL.u.uVP,false,VP);gl.uniformMatrix4fv(pL.u.uM,false,M);gl.uniform4f(pL.u.uC,.42,.62,.7,1);gl.bindVertexArray(vEdge);gl.drawArrays(gl.LINES,0,24);
+ gl.useProgram(pB.p);gl.bindVertexArray(vCube);gl.cullFace(gl.BACK);gl.drawElements(gl.TRIANGLES,36,gl.UNSIGNED_SHORT,0);gl.disable(gl.CULL_FACE);
+ // readout
+ if((frame.n=(frame.n||0)+1)%10===0){const st=lqMean<.04?'Sand':lqMean>.96?'Fluid':(anim?anim.to>S.L:S.auto?autoT<.5:S.L>.5)?'Turning to fluid':'Settling to sand';
+  let v=0;for(let c=0;c<NC;c++)v+=h[c];const own=Math.round(S.grains*.1*pres);
+  $('read').innerHTML='<b>'+st+'</b>, taking '+Math.round(v/NC/HMAX*100)+'% of the cube. '+S.grains.toLocaleString('en')+' grains'+(own?', '+own.toLocaleString('en')+' of them with the ideoform.':'.');
+  $('oLevel').textContent=S.L<.02?'sand':S.L>.98?'fluid':Math.round(S.L*100)+'%';
+  $('oSeed').textContent=!S.seed?(pres>0?'Its grains are falling back.':'Not in the cube.'):pres<.03?'Asleep on the bed. Swirl or shake the cube.':pres<.6?'Stirring: '+Math.round(pres*100)+'% present.':'Present: '+Math.round(pres*100)+'%. It fades if left alone.';}
+}
+makeGrains(S.grains);freshBed();syncUI();
+window.__cube={S,h,get pres(){return pres},set pres(v){pres=v},get lqMean(){return lqMean},freshBed,go};
+requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>
