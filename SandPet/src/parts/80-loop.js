@@ -28,7 +28,10 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  gl.useProgram(pB.p);gl.uniformMatrix4fv(pB.u.uVP,false,VP);gl.uniformMatrix4fv(pB.u.uM,false,I);gl.uniform3fv(pB.u.uCam,k.C);gl.uniform1f(pB.u.uKind,1);gl.bindVertexArray(vSlab);gl.drawElements(gl.TRIANGLES,36,gl.UNSIGNED_SHORT,0);
  gl.useProgram(pG.p);gl.uniformMatrix4fv(pG.u.uVP,false,VP);gl.uniformMatrix4fv(pG.u.uM,false,M);gl.uniform1i(pG.u.uTex,0);gl.uniform1f(pG.u.uG,G);gl.uniform1f(pG.u.uT,T);gl.uniform1f(pG.u.uSw,swAcc);gl.uniform1f(pG.u.uDrift,drift);
  gl.uniform4f(pG.u.uMs,MQ.size,MQ.spread,MQ.clump,MQ.terrace);gl.uniform1f(pG.u.uDust,MQ.dust);gl.uniform3fv(pG.u.uColS,MQ.tint);gl.uniform3fv(pG.u.uColF,MQ.tintF);gl.uniform1f(pG.u.uPres,EN.push);gl.uniform1f(pG.u.uPx,px);gl.uniform1f(pG.u.uSize,S.grains>40000?.026:S.grains>20000?.032:.04);gl.uniform3fv(pG.u.uMote,mote);
- gl.bindVertexArray(vGr);if(S.cube&&S.engine!=='grains')gl.drawArrays(gl.POINTS,0,nGr);if(S.cube&&S.engine==='grains')drawGrains(VP,M,px);
+  // the bed's grains; under a full skin the loose ones can be hidden (they still take their place in depth)
+ {const sk=S.skin,hide=sk.amt>.9&&sk.hide;gl.uniform1f(pG.u.uSplat,0);gl.uniform1f(pG.u.uGrow,0);if(hide)gl.colorMask(false,false,false,false);
+  gl.bindVertexArray(vGr);if(S.cube&&S.engine!=='grains')gl.drawArrays(gl.POINTS,0,nGr);if(S.cube&&S.engine==='grains')drawGrains(VP,M,px);
+  if(hide)gl.colorMask(true,true,true,true);if(S.cube&&sk.amt>.01)drawSkin(px,sk)}
  gl.useProgram(pE.p);gl.uniformMatrix4fv(pE.u.uVP,false,VP);gl.uniformMatrix4fv(pE.u.uM,false,M);gl.uniform1f(pE.u.uPx,px);gl.uniform1f(pE.u.uSize,S.body>10000?.014:S.body>5000?.018:.023);gl.uniform1f(pE.u.uT,T);gl.uniform1f(pE.u.uWhite,EN.white);gl.uniform1f(pE.u.uDark,EN.dark||0);gl.uniform1f(pE.u.uBeat,beat*(E.alive?1:0));gl.uniform1f(pE.u.uHalo,0);gl.uniform1f(pE.u.uK,GW.K);gl.uniform1f(pE.u.uOrg,GW.org?1:0);gl.uniform1f(pE.u.uMem,GW.mem);gl.uniform1fv(pE.u['uFire[0]'],GW.fire);
  gl.clear(gl.DEPTH_BUFFER_BIT);gl.bindVertexArray(vEnt);gl.bindBuffer(gl.ARRAY_BUFFER,bEnt);gl.bufferSubData(gl.ARRAY_BUFFER,0,eD);gl.drawArrays(gl.POINTS,0,eN);
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.uniform1f(pE.u.uHalo,1);gl.drawArrays(gl.POINTS,0,eN);
@@ -50,7 +53,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   if((frame.n%300)===0)saveLife();}
 }
 makeGrains(S.grains);makeEntity(S.body);freshBed();syncUI();
-window.__cube={get grains(){return GS},get MAT(){return MAT},get MQ(){return MQ},setMatter,act,S,h,E,life,EN,GW,MD,get field(){return FLD},get bones(){return WS},doCare,get pres(){return pres},set pres(v){pres=v},get lqMean(){return lqMean},freshBed,go};
+window.__cube={SKN,get grains(){return GS},get MAT(){return MAT},get MQ(){return MQ},setMatter,act,S,h,E,life,EN,GW,MD,get field(){return FLD},get bones(){return WS},doCare,get pres(){return pres},set pres(v){pres=v},get lqMean(){return lqMean},freshBed,go};
 requestAnimationFrame(frame);
 }
 }

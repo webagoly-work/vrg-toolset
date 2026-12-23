@@ -64,6 +64,13 @@ const ph=await open({width:390,height:800});ok(await ph.evaluate(()=>document.do
  let a=await st();ok(a.eng==='grains'&&a.n>=1000&&a.out===0,'the bed is real grains, all inside the glass: '+a.n);ok(a.mean>.7&&a.mean<1.3,'half a cube of them stands about half high: '+a.mean.toFixed(2));
  await g.selectOption('#matter','gravel');await g.waitForTimeout(1500);const b2=await st();ok(b2.n<a.n*.6,'coarser matter is fewer, larger grains: '+b2.n);ok(/coarse/.test(await g.evaluate(()=>document.getElementById('matterSays').textContent)),'and it is described');
  await g.evaluate(()=>{const i=document.getElementById('mq_viscosity');i.value=80;i.dispatchEvent(new Event('input',{bubbles:true}))});ok(await g.evaluate(()=>document.getElementById('matter').value===''&&__cube.MAT.name==='Mine'&&__cube.MQ.drag>.6),'a moved quality makes it a consistency of your own');
+ // the skin over the grains
+ const lum=()=>g.evaluate(()=>new Promise(res=>requestAnimationFrame(()=>requestAnimationFrame(()=>{const c=document.querySelector('canvas'),x=c.getContext('webgl2'),w=c.width,h=c.height,W=Math.floor(w*.3),H=Math.floor(h*.25),d=new Uint8Array(W*H*4);
+  x.readPixels(Math.floor(w*.35),Math.floor(h*.3),W,H,x.RGBA,x.UNSIGNED_BYTE,d);let v=0,n=0;for(let i=0;i<d.length-4;i+=4){v+=Math.abs(d[i]+d[i+1]+d[i+2]-d[i+4]-d[i+5]-d[i+6]);n++}res(v/n)}))));
+ const set=(id,v)=>g.evaluate(([id,v])=>{const i=document.getElementById(id);i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))},[id,v]);
+ const rough0=await lum();await set('sk_amt',100);await set('sk_smooth',80);await g.waitForTimeout(500);const rough1=await lum();ok(await g.evaluate(()=>__cube.SKN.w>0&&__cube.S.skin.amt===1),'the skin is drawn');
+ ok(rough1<rough0*.75,'under the skin the bed is smoother to the eye: '+rough1.toFixed(1)+' against '+rough0.toFixed(1));ok(!(await g.evaluate(()=>document.getElementById('sk_hide').disabled)),'loose grains can then be hidden');
+ await shot(g,'skin');await set('sk_amt',0);ok(/Off/.test(await g.evaluate(()=>document.getElementById('skinSays').textContent)),'and it can be turned off');
  await g.click('[data-eng=bed]');await g.waitForTimeout(600);ok((await st()).eng==='bed'&&/One surface/.test(await g.evaluate(()=>document.getElementById('engSays').textContent)),'the light flowing bed can be chosen instead');await g.close()}
 ok(errs.length===0,'no page errors'+(errs.length?': '+errs.slice(0,3).join(' | '):''));
 await b.close();console.log('\n'+(n-bad)+'/'+n+' passed');process.exit(bad?1:0);

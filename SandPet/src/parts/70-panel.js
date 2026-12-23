@@ -53,3 +53,9 @@ function syncEngine(){for(const b of document.querySelectorAll('[data-eng]'))b.s
  $('engSays').textContent=S.engine==='grains'?grainCount().toLocaleString('en')+' grains, each one rolling, sliding and stacking on the others.':'One surface that slides and sloshes: light, for a slow device.'}
 for(const b of document.querySelectorAll('[data-eng]'))b.onclick=()=>{S.engine=b.dataset.eng;freshBed();syncEngine();save()};
 $('matter').addEventListener('change',syncEngine);$('matterQ').addEventListener('input',syncEngine);$('grains').addEventListener('change',()=>setTimeout(syncEngine,0));syncEngine();
+// the skin over the bed's grains: how much of it, and its fine-tuning
+function syncSkin(){for(const k of['amt','fuse','smooth','edge','gloss','deep']){const i=$('sk_'+k);if(document.activeElement!==i)i.value=Math.round(S.skin[k]*100);i.nextElementSibling.textContent=Math.round(S.skin[k]*100)+'%'}
+ $('sk_hide').setAttribute('aria-pressed',S.skin.hide);$('sk_hide').disabled=S.skin.amt<=.9;
+ $('skinSays').textContent=S.skin.amt<.02?'Off: every grain is drawn as a grain.':S.skin.amt>.9?'One smooth surface where grains are dense; '+(S.skin.hide?'loose grains are hidden.':'loose grains stay grains.'):'Grains show through the skin.'}
+for(const k of['amt','fuse','smooth','edge','gloss','deep'])$('sk_'+k).addEventListener('input',e=>{S.skin[k]=e.target.value/100;syncSkin();save()});
+$('sk_hide').onclick=()=>{S.skin.hide=!S.skin.hide;syncSkin();save()};syncSkin();

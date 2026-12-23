@@ -110,4 +110,5 @@ Echo's own grain solver (Homokkocka, on the PC only) belongs at the top of this 
 3. ~~A particle engine behind the same `matter` record~~ built as `grains.js`. Still to do in it: a true fluid
    (density constraints, so it splashes and has a surface), crust and clumps as bonds between grains, more grains (WebGPU or a worker).
 4. MPM on WebGPU as the "Lab" profile.
-5. The skin over the environment (blur and threshold, with its own settings), which the Founder asked for after this.
+5. ~~The skin over the environment~~ built: grain to skin, fuses, smoothness, soft edge, gloss, depth, hide loose grains.
+   Still to do: per-matter skin settings in the record, refraction of what lies behind, foam at a fast edge.

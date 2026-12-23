@@ -91,6 +91,18 @@ small{color:var(--dim);font-size:13px}
   <details><summary>Its qualities</summary><div id="matterQ"></div>
    <div class="row"><button type="button" id="matterCopy">Copy as text</button><button type="button" id="matterPaste">Paste</button></div><small id="matterNote"></small></details>
  </fieldset>
+ <fieldset><legend>Skin over the grains</legend>
+  <label class="s">Grain to skin<input type="range" id="sk_amt" min="0" max="100"><output></output></label>
+  <small id="skinSays"></small>
+  <details><summary>Fine-tune the skin</summary>
+   <label class="s" title="How close grains must be to fuse into one surface">Fuses<input type="range" id="sk_fuse" min="0" max="100"><output></output></label>
+   <label class="s" title="How far each grain is smeared: lumpy to smooth">Smoothness<input type="range" id="sk_smooth" min="0" max="100"><output></output></label>
+   <label class="s" title="A hard outline, or one that fades into the grains">Soft edge<input type="range" id="sk_edge" min="0" max="100"><output></output></label>
+   <label class="s" title="Matt to wet and glassy">Gloss<input type="range" id="sk_gloss" min="0" max="100"><output></output></label>
+   <label class="s" title="How much darker the thick middle is than the rim">Depth<input type="range" id="sk_deep" min="0" max="100"><output></output></label>
+   <div class="row"><button type="button" id="sk_hide" aria-pressed="false">Hide loose grains</button></div>
+  </details>
+ </fieldset>
  <fieldset><legend>Your hand</legend>
   <div class="row"><span class="seg" role="group" aria-label="Drag does"><button type="button" data-mode="tilt" aria-pressed="true">Tilt</button><button type="button" data-mode="stir" aria-pressed="false">Stir</button><button type="button" data-mode="look" aria-pressed="false">Look around</button></span></div>
   <div class="row"><button type="button" id="swirl">Swirl</button><button type="button" id="shake">Shake</button><button type="button" id="upright">Upright</button></div>
