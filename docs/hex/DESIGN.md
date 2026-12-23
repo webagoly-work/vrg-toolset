@@ -1,11 +1,11 @@
 # HEX: the design system
 
-Four complete cores, **west** (Öltöny), **hex**, **tech** and **machine** (Gép), and an engine that mixes them. Each core stands on
+Four complete cores (and a fifth, §9), **west** (Öltöny), **hex**, **tech** and **machine** (Gép), and an engine that mixes them. Each core stands on
 its own: its own colours, type, shape, icons, ground, component dressings, status marks, empty state, data marks and movement.
 A mix is four weights that add up to 1, plus two scales of their own, **detail** (Részlet) and **motion** (Mozgás, §7); the engine turns
 it into one full set of `--hx-*` values, and a page needs nothing else.
 Everything is in `Hex/design/`, with no dependencies and nothing from the network. The engine and the values are HexSuit's
-(2026-12-22), and so are the two scales and the particles; the four full cores are HexCores' (same day).
+(2026-12-22), and so are the two scales and the particles; the four full cores are HexCores' (same day). A fifth, **terminal**, was added by Tern on 2026-12-23 (§9); it weighs 0 in the default mix.
 
 | File | What it is |
 |---|---|
@@ -16,7 +16,7 @@ Everything is in `Hex/design/`, with no dependencies and nothing from the networ
 | `hex-specks.js` | The particles of the motion scale, all of them. Optional: without it everything else still works. |
 | `tokens.css` | The default mix as plain CSS, so a page has the look before JS runs. Generated. |
 | `hex.css` | The base components. They read `--hx-*` only. |
-| `fonts/` | Barlow Condensed, Barlow, Inter, JetBrains Mono (all OFL, licences beside them). |
+| `fonts/` | Barlow Condensed, Barlow (400, 500, 700), Inter, JetBrains Mono, VT323 (all OFL, licences beside them). |
 | `specimen.html`, `serve.js` | The specimen and its local server. |
 
 ## 1. Using it
@@ -309,3 +309,45 @@ gets the numbers in `result.specks` and names no core; a core only picks one of 
   version 2 mix in the file is not worn: the window shows the default mix, says so, and leaves the saved one in the file until the
   person changes the look.
 - The window has sliders for the four weights and the two scales, and a button back to the default mix. It has no presets.
+
+## 9. The terminal core (a fifth core, Tern, 2026-12-23)
+
+A black screen of one grey ramp, a dot grid, hatch stripes, and two rare colours: teal for live, red for stop. In a word: **idle**.
+It is the first core added the way §3 says: a folder in `cores/terminal/`, its name in `cores.json`, one run of `tools/build.js`. The engine did not change.
+**It weighs 0 in the default mix**, so the default look, `tokens.css` (but for the weights in its first line) and every record that was saved stay as they were.
+The window's own sliders know four cores (`AXES` in `Hex/desktop/core/mix.mjs`), so the terminal is reached through a version 2 record or the specimen
+(`?view=mix&mix=terminal`), not through a slider yet (report, To confirm).
+
+**Inspiration, not a copy.** The look comes from Tower's analysis of the public Scipnet Terminal site's stylesheet. The site has no licence: no code,
+asset, logo or text of it is here. What is used are plain values (colours, sizes) and generic CSS techniques (a dot grid from a gradient, a hatch from
+`repeating-linear-gradient`), and two OFL faces. Each value in `core.js` says which it is (`s` observed in the analysis, `d` derived here).
+
+| | terminal · Terminál |
+|---|---|
+| **Colour** | black `#000`; ink #ffffff, dim #9d9d9d, faint #757575 (lifted to #7a7a79 by the guard); border #6b6b6b; live teal #4bc0c0, stop red #d24444 (lifted to #e35451) |
+| **ask, pass** | not in the site, so derived with its restraint: a muted amber #cdaa5f and a muted green #7cb976, chroma about the teal's (0.10 to 0.11), under what the other cores use. The green's OKLCH hue is 142: the engine pulls live away from pass when the hues are closer than 52°, and teal (195) would have been dulled by a greener-teal pass at 152 |
+| **Type** | Barlow for labels and text (labels 11 px caps, tracking .27 em = 3 px; title 40 px bold), VT323 for data (16 px: a pixel face reads small) |
+| **Shape** | square, no cut corners; a 1 px grey line round everything |
+| **Ground** | a 1 px dot every 50 px and a very faint line grid on the same pitch |
+| **Hatch** | `repeating-linear-gradient(-45deg, ink at 25% 0 3px, transparent 3px 4px)`: letter holders, panel and dialog title bars (5 px strip), the lit panel, the status chip, the work line, the bar chart's body |
+| **Tabs** | active: a 5 px bar of ink on top and a grey that fades away below |
+| **Button** | thin 1 px border, black, hover a light veil; the "on" state a teal tint |
+| **Icons** | 25 thin (1.1 px) square icons, mitred, no round ends; marks are squares (idle hollow, live a core, run hatched, ask a triangle, stop a crossed square, pass a tick) |
+| **Empty state** | an idle terminal: a window with a hatched bar, a prompt and a cursor |
+| **Motion** | 200 ms; dialogs open as a TV switch-on (`scaleY` from a thin line); the cursor blinks (the pulse); work is a hatched line; speck way `step` (shared with tech: hex-specks.js knows four) |
+| **Wording** | at most three words, the time first (a log line) |
+
+**Live details, optional, in `motion.css`** (a page puts the class on a box; none starts by itself; `prefers-reduced-motion` stops them):
+`.hx-boot` types its lines in (`<div class="hx-boot" style="--n:24"><span>CONNECTING...</span><span>SCAN COMPLETE</span></div>`),
+`.hx-radar` is a ring with one turning arm, `.hx-wave` is a waveform of bars.
+**The CRT overlay is `.hx-crt`: off unless asked for**, never in a look. It adds scanlines, a soft text glow, a faint flicker and a vignette, and lowers
+contrast a little under it, so it is a mood and not an accessibility setting. These classes do not follow the motion scale (a mix's `motion` is
+carried by variables; these are classes): only the reduced-motion setting stops them.
+
+**Fonts.** `fonts/` gained VT323 400 (latin and latin-ext) and Barlow 700 (latin and latin-ext), from Google Fonts' files, with VT323's OFL text
+(`OFL-vt323.txt`; Barlow's licence was already there). They are registered as `HX VT323` and `HX Barlow`; nothing is loaded from the network.
+Ő and ű are in the latin-ext files (U+0151, U+0171): `docs/hex/reviews/tools/terminal/glyphs.mjs` shows `document.fonts.check` true for both faces and for
+Barlow 400, 500 and 700, and the text drawn in the window is the face, not a fallback.
+
+**The guard.** In pure terminal the engine lifts two values: `faint` (#757575 → #7a7a79, 4.5 : 1 on a raised surface) and `stop` (#d24444 → #e35451, 4.5 : 1 on its own tint).
+No text in the window is under WCAG AA in the pure core or in a mix with terminal at 30 %. The pure core's lowest text is 5.8 : 1 (`reports/tern.md`).
