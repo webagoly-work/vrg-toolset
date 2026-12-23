@@ -48,3 +48,8 @@ $('panel').addEventListener('submit',e=>e.preventDefault());
 function syncMatter(){const id=Object.keys(PRESETS).find(k=>PRESETS[k].name===MAT.name&&KEYS.every(q=>Math.abs(PRESETS[k][q]-MAT[q])<1e-6))||'';$('matter').value=id;
  for(const k of KEYS){const i=$('mq_'+k);if(document.activeElement!==i)i.value=Math.round(MAT[k]*100);i.nextSibling.textContent=Math.round(MAT[k]*100)}$('matterSays').textContent=describe(MAT)+'.'}
 syncMatter();
+// how the bed is worked out: real grains that roll on each other, or the light flowing bed
+function syncEngine(){for(const b of document.querySelectorAll('[data-eng]'))b.setAttribute('aria-pressed',b.dataset.eng===S.engine);
+ $('engSays').textContent=S.engine==='grains'?grainCount().toLocaleString('en')+' grains, each one rolling, sliding and stacking on the others.':'One surface that slides and sloshes: light, for a slow device.'}
+for(const b of document.querySelectorAll('[data-eng]'))b.onclick=()=>{S.engine=b.dataset.eng;freshBed();syncEngine();save()};
+$('matter').addEventListener('change',syncEngine);$('matterQ').addEventListener('input',syncEngine);$('grains').addEventListener('change',()=>setTimeout(syncEngine,0));syncEngine();

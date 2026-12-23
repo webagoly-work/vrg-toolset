@@ -33,6 +33,19 @@ void main(){
  vec3 dd=P-uMote;float dl=length(dd);P+=dd/max(dl,.001)*max(0.,uPres-dl)*.9;
  vC=col;gl_Position=uVP*uM*vec4(P,1.);gl_PointSize=max(1.5,uPx*uSize*uMs.x*(1.+uMs.y*(sd*1.6-.8))*(1.-.45*lq)/gl_Position.w);}`,
  `in vec3 vC;out vec4 O;void main(){vec2 q=gl_PointCoord-.5;float r=length(q);if(r>.5)discard;O=vec4(vC*(1.05-.9*r),1.);}`);
+// real grains: one point per ball, at its true size, shaded as a ball (aP: place and radius, aV: speed)
+const pP=prog(`uniform mat4 uVP,uM;uniform float uPx,uL,uT;uniform vec3 uColS,uColF;uniform vec2 uMs;in vec4 aP;in float aV;out vec3 vC;
+vec3 hueP(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));}
+void main(){float sd=fract(float(gl_VertexID)*.61803),sp=min(1.,aV*.7);
+ vec3 col=mix(uColS*(1.-.3*uMs.y*(sd-.5)-.12*(fract(sd*7.)-.5)),mix(uColF,vec3(.75,.92,1.),.25*fract(sd*13.)),uL);
+ col=mix(col,hueP(fract(sd*.7+uT*.05))*1.15,sp*.55*(1.-.5*uL));vC=col;
+ gl_Position=uVP*uM*vec4(aP.xyz,1.);gl_PointSize=max(1.5,uPx*aP.w*2.25/gl_Position.w);}`,
+ `in vec3 vC;out vec4 O;void main(){vec2 q=gl_PointCoord*2.-1.;float r2=dot(q,q);if(r2>1.)discard;vec3 n=vec3(q.x,-q.y,sqrt(1.-r2));float lam=.32+.68*max(0.,dot(n,normalize(vec3(.35,.75,.55))));O=vec4(vC*lam+.25*pow(max(0.,dot(n,normalize(vec3(.2,.6,.78)))),24.),1.);}`);
+const vPt=gl.createVertexArray(),bPt=gl.createBuffer();let nPt=0;
+function drawGrains(VP,M,px){if(!GS)return;gl.useProgram(pP.p);gl.bindVertexArray(vPt);gl.bindBuffer(gl.ARRAY_BUFFER,bPt);
+ if(nPt!==GS.n){nPt=GS.n;gl.bufferData(gl.ARRAY_BUFFER,gD,gl.DYNAMIC_DRAW);const a=gl.getAttribLocation(pP.p,'aP'),b=gl.getAttribLocation(pP.p,'aV');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,4,gl.FLOAT,false,20,0);if(b>=0){gl.enableVertexAttribArray(b);gl.vertexAttribPointer(b,1,gl.FLOAT,false,20,16)}}
+ else gl.bufferSubData(gl.ARRAY_BUFFER,0,gD);
+ gl.uniformMatrix4fv(pP.u.uVP,false,VP);gl.uniformMatrix4fv(pP.u.uM,false,M);gl.uniform1f(pP.u.uPx,px);gl.uniform1f(pP.u.uL,lqMean);gl.uniform1f(pP.u.uT,T);gl.uniform3fv(pP.u.uColS,MQ.tint);gl.uniform3fv(pP.u.uColF,MQ.tintF);gl.uniform2f(pP.u.uMs,MQ.size,MQ.spread);gl.drawArrays(gl.POINTS,0,GS.n)}
 // the fluid's skin
 const pW=prog(`uniform mat4 uVP,uM;uniform vec3 uCam;`+SMP+`
 in vec2 aP;out float vA;out vec3 vN,vV;

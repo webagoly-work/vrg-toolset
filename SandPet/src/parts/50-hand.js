@@ -9,6 +9,7 @@ function stirAt(ev){const b=cv.getBoundingClientRect(),nx=(ev.clientX-b.left)/b.
   const ci=Math.round((x+1)/2*(G-1)),cj=Math.round((z+1)/2*(G-1));if(y<=-1+h[ci+cj*G]+.02){
    for(let j=Math.max(0,cj-5);j<=Math.min(G-1,cj+5);j++)for(let i=Math.max(0,ci-5);i<=Math.min(G-1,ci+5);i++){const r=Math.hypot(i-ci,j-cj)/5;if(r>1)continue;const c=i+j*G,w=(1-r)*(1-r);
     agit[c]=Math.min(1,agit[c]+w*.5);h[c]=Math.max(0,h[c]-w*.012);act[c]=Math.min(1,act[c]+w*.4);}
+   if(S.engine==='grains'&&GS){kickGrains(GS,x,y,z,.34,.5);agitG=Math.min(1,agitG+.12)}
    return;}}}
 let tap=null;cv.addEventListener('pointerdown',e=>{tap=[e.clientX,e.clientY,performance.now()];cv.setPointerCapture(e.pointerId);down.set(e.pointerId,[e.clientX,e.clientY]);cv.style.cursor='grabbing';if(down.size===2){const p=[...down.values()];pinch=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])}if(S.mode==='stir')stirAt(e)});
 cv.addEventListener('pointermove',e=>{const o=down.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];down.set(e.pointerId,[e.clientX,e.clientY]);

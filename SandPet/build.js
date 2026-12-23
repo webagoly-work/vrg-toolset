@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const DIR=path.dirname(fileURLToPath(import.meta.url)),SRC=path.join(DIR,'src'),OUT=path.join(DIR,'sand-pet.html');
-export const MODULES=['util','forms','limbs','arms','chain','skeleton','field','matter','growth','mind','needs','life'];
+export const MODULES=['util','forms','limbs','arms','chain','skeleton','field','matter','grains','growth','mind','needs','life'];
 export function build(){
  const parts=fs.readdirSync(path.join(SRC,'parts')).filter(f=>f.endsWith('.js')).sort();
  const strip=s=>s.split('\n').filter(l=>!/^import\s/.test(l)).map(l=>l.replace(/^export\s+/,'')).join('\n');

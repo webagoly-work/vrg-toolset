@@ -58,5 +58,12 @@ const aw=await two.evaluate(()=>document.getElementById('away').textContent);ok(
 ok(await two.evaluate(()=>__cube.life.needs.rest>.95&&__cube.life.xp>6.5),'and it rested and grew meanwhile');
 const bad2=await open({width:1280,height:760},()=>localStorage.setItem('sandpet.life.v1','{"format":"other","version":9}'));ok(/step 8/.test(await read(bad2)),'an unknown saved format is refused: a new life starts');
 const ph=await open({width:390,height:800});ok(await ph.evaluate(()=>document.documentElement.scrollWidth)<=390,'no sideways scroll on a phone');await shot(ph,'phone');
+// the bed as real grains, and what it is made of
+{const g=await open({width:1280,height:760});await g.evaluate(()=>{__cube.E.alive=false;__cube.S.life=false});await g.click('#pHalf');await g.waitForTimeout(2500);
+ const st=()=>g.evaluate(()=>{const G=__cube.grains,h=__cube.h;let out=0,sum=0;for(let i=0;i<G.n*3;i++)if(!(Math.abs(G.p[i])<=1))out++;for(const y of h)sum+=y;return{n:G.n,out,mean:sum/h.length,moving:G.moving,eng:__cube.S.engine}});
+ let a=await st();ok(a.eng==='grains'&&a.n>=1000&&a.out===0,'the bed is real grains, all inside the glass: '+a.n);ok(a.mean>.7&&a.mean<1.3,'half a cube of them stands about half high: '+a.mean.toFixed(2));
+ await g.selectOption('#matter','gravel');await g.waitForTimeout(1500);const b2=await st();ok(b2.n<a.n*.6,'coarser matter is fewer, larger grains: '+b2.n);ok(/coarse/.test(await g.evaluate(()=>document.getElementById('matterSays').textContent)),'and it is described');
+ await g.evaluate(()=>{const i=document.getElementById('mq_viscosity');i.value=80;i.dispatchEvent(new Event('input',{bubbles:true}))});ok(await g.evaluate(()=>document.getElementById('matter').value===''&&__cube.MAT.name==='Mine'&&__cube.MQ.drag>.6),'a moved quality makes it a consistency of your own');
+ await g.click('[data-eng=bed]');await g.waitForTimeout(600);ok((await st()).eng==='bed'&&/One surface/.test(await g.evaluate(()=>document.getElementById('engSays').textContent)),'the light flowing bed can be chosen instead');await g.close()}
 ok(errs.length===0,'no page errors'+(errs.length?': '+errs.slice(0,3).join(' | '):''));
 await b.close();console.log('\n'+(n-bad)+'/'+n+' passed');process.exit(bad?1:0);

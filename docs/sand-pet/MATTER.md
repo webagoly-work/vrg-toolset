@@ -10,6 +10,10 @@ copy and paste as text: `{format:'vrg-sandpet-matter', version:1}`).
 
 Licences and facts about outside projects below are from memory, not checked at the source in this round.
 
+**Two engines read the same record** (added the same day): *Real grains* (`grains.js`, the default: 1,500 to 5,000 balls by
+position-based dynamics; friction, cling, thickness, weight, mixed sizes and grain size are physical there) and the
+*Flowing bed* (the height map: light, and the only one where clumps, crust, terraces and dust show).
+
 ## 1. What is built (15 qualities)
 
 | Quality | Real-world name | What it changes in the engine |
@@ -103,6 +107,7 @@ Echo's own grain solver (Homokkocka, on the PC only) belongs at the top of this 
 1. More of §2 on the present bed, where it is cheap: packing, layers, surface tension as smoothing, sediment clouding,
    drying and wetting over time, cracks as a drawn pattern.
 2. The fluid on virtual pipes, so water runs, pools and erodes.
-3. A particle engine (XPBD grains + position-based fluid) behind the same `matter` record, chosen by device.
+3. ~~A particle engine behind the same `matter` record~~ built as `grains.js`. Still to do in it: a true fluid
+   (density constraints, so it splashes and has a surface), crust and clumps as bonds between grains, more grains (WebGPU or a worker).
 4. MPM on WebGPU as the "Lab" profile.
 5. The skin over the environment (blur and threshold, with its own settings), which the Founder asked for after this.

@@ -84,6 +84,8 @@ small{color:var(--dim);font-size:13px}
   <small id="volNote"></small>
  </fieldset>
  <fieldset><legend>What it is made of</legend>
+  <div class="row"><span class="seg" role="group" aria-label="How the bed is worked out"><button type="button" data-eng="grains" aria-pressed="true">Real grains</button><button type="button" data-eng="bed" aria-pressed="false">Flowing bed</button></span></div>
+  <small id="engSays"></small>
   <div class="row"><select id="matter" aria-label="What the bed is made of"></select></div>
   <small id="matterSays"></small>
   <details><summary>Its qualities</summary><div id="matterQ"></div>
@@ -455,6 +457,73 @@ const packMatter=m=>({format:'vrg-sandpet-matter',version:1,name:m.name,...Objec
 function readMatter(o){if(!o||o.format!=='vrg-sandpet-matter'||o.version!==1)return null;const m=newMatter('sand');m.name=String(o.name||'Mine').slice(0,40);for(const k of KEYS)if(k in o)m[k]=c01(o[k]);
  for(const t of['tint','tintF'])if(Array.isArray(o[t])&&o[t].length===3)m[t]=o[t].map(c01);return m}
 
+// ==== module grains
+// grains: the bed as real particles. Every grain is a ball that falls, meets its neighbours and the glass, and rolls, slides or
+// sticks on them by the matter's friction and cling; with no friction the same balls pour and slosh as a fluid, and thickness
+// makes neighbours share their speed. Position-based dynamics (Mueller et al. 2007; friction after Macklin et al. 2014):
+// move, push overlapping pairs apart, take the speed from where each grain ended. Stable at slow frames.
+// The cube is -1..1 on every axis. Nothing here knows about the page.
+const PHI=.64;                                             // how much of a heap is grain and how much the gaps between
+function newGrains(n){return{n,p:new Float32Array(n*3),q:new Float32Array(n*3),v:new Float32Array(n*3),rb:new Float32Array(n),r:new Float32Array(n),
+ pi:new Int32Array(n*16),pj:new Int32Array(n*16),np:0,cs:new Int32Array(2),ord:new Int32Array(n),cell:new Int32Array(n),dim:0,vol:0,rmax:0,rs:1,moving:0}}
+// lay n grains down as a bed that takes `vol` of the cube (0..1); spread: 0 = all one size, 1 = fine and coarse together
+function fillGrains(Gs,vol,spread,rnd=Math.random){const n=Gs.n,rb=Gs.rb;let s3=0;for(let i=0;i<n;i++){const f=1+spread*.4*(2*rnd()-1);rb[i]=f;s3+=f*f*f}
+ const r0=Math.cbrt(vol*8*PHI/(4.18879*s3));let rmax=0;for(let i=0;i<n;i++){rb[i]*=r0;Gs.r[i]=rb[i];if(rb[i]>rmax)rmax=rb[i]}
+ const step=2.04*rmax,m=Math.max(1,Math.floor((2-2*rmax)/step)),off=(2-m*step)/2;
+ for(let i=0;i<n;i++){const ix=i%m,iz=Math.floor(i/m)%m,iy=Math.floor(i/(m*m)),o=i*3;Gs.p[o]=-1+off+step*(ix+.5)+(rnd()-.5)*rmax*.1;Gs.p[o+2]=-1+off+step*(iz+.5)+(rnd()-.5)*rmax*.1;
+  Gs.p[o+1]=Math.min(1-rmax,-1+rmax+iy*step*.92);Gs.v[o]=Gs.v[o+1]=Gs.v[o+2]=0}Gs.vol=vol;Gs.rmax=rmax;Gs.rs=1;return Gs}
+function pairs(Gs,reach){const n=Gs.n,q=Gs.q,r=Gs.r;let rm=0;for(let i=0;i<n;i++)if(r[i]>rm)rm=r[i];const dim=Math.max(1,Math.min(48,Math.floor(2/(2*rm*reach)))),inv=dim/2,nc=dim*dim*dim;
+ if(Gs.cs.length!==nc+1)Gs.cs=new Int32Array(nc+1);const cs=Gs.cs,cell=Gs.cell,ord=Gs.ord;cs.fill(0);
+ for(let i=0;i<n;i++){const o=i*3;let cx=Math.floor((q[o]+1)*inv),cy=Math.floor((q[o+1]+1)*inv),cz=Math.floor((q[o+2]+1)*inv);cx=cx<0?0:cx>=dim?dim-1:cx;cy=cy<0?0:cy>=dim?dim-1:cy;cz=cz<0?0:cz>=dim?dim-1:cz;const c=cx+dim*(cy+dim*cz);cell[i]=c;cs[c+1]++}
+ for(let c=0;c<nc;c++)cs[c+1]+=cs[c];const at=Gs._at&&Gs._at.length===nc?Gs._at:(Gs._at=new Int32Array(nc));at.set(cs.subarray(0,nc));for(let i=0;i<n;i++)ord[at[cell[i]]++]=i;
+ const pi=Gs.pi,pj=Gs.pj,cap=pi.length;let np=0;
+ for(let i=0;i<n;i++){const o=i*3,c=cell[i],cx=c%dim,cy=Math.floor(c/dim)%dim,cz=Math.floor(c/(dim*dim)),x=q[o],y=q[o+1],z=q[o+2],ri=r[i];
+  for(let dz=-1;dz<=1;dz++){const z2=cz+dz;if(z2<0||z2>=dim)continue;for(let dy=-1;dy<=1;dy++){const y2=cy+dy;if(y2<0||y2>=dim)continue;for(let dx=-1;dx<=1;dx++){const x2=cx+dx;if(x2<0||x2>=dim)continue;
+   const c2=x2+dim*(y2+dim*z2);for(let k=cs[c2];k<cs[c2+1];k++){const j=ord[k];if(j<=i)continue;const p=j*3,ex=x-q[p],ey=y-q[p+1],ez=z-q[p+2],R=(ri+r[j])*reach;
+    if(ex*ex+ey*ey+ez*ez<R*R&&np<cap){pi[np]=i;pj[np++]=j}}}}}}
+ Gs.np=np;Gs.dim=dim}
+// one frame. c: g [x,y,z] (pull, in the cube's own frame), mu (friction), coh (cling, 0..~.5), visc (0..1), keep (speed kept per second, 0..1),
+// rs (how much every grain is swollen: the fluid state takes more room), swirl (turning about the upright axis), push [x,y,z,R] (something in the bed)
+function stepGrains(Gs,dt,c){const n=Gs.n,p=Gs.p,q=Gs.q,v=Gs.v,r=Gs.r,rb=Gs.rb,sub=Math.max(2,Math.min(3,Math.ceil(dt/.009))),h=dt/sub,g=c.g,mu=c.mu||0,coh=c.coh||0,visc=c.visc||0,
+  keep=Math.pow(c.keep==null?.6:c.keep,h),rs=c.rs||1,sw=c.swirl||0,P=c.push,iters=c.iters||3;
+ if(rs!==Gs.rs){Gs.rs=rs}for(let i=0;i<n;i++)r[i]=rb[i]*rs;let moving=0;
+ for(let s=0;s<sub;s++){
+  for(let i=0;i<n;i++){const o=i*3,cap=.6*r[i]/h;let vx=(v[o]+(g[0]-sw*p[o+2]*2)*h)*keep,vy=(v[o+1]+g[1]*h)*keep,vz=(v[o+2]+(g[2]+sw*p[o]*2)*h)*keep;const sp=Math.hypot(vx,vy,vz);if(sp>cap){const k=cap/sp;vx*=k;vy*=k;vz*=k}
+   q[o]=p[o]+vx*h;q[o+1]=p[o+1]+vy*h;q[o+2]=p[o+2]+vz*h}
+  pairs(Gs,coh>0?1.12:1.02);const pi=Gs.pi,pj=Gs.pj,np=Gs.np;
+  for(let it=0;it<iters;it++){
+   for(let k=0;k<np;k++){const i=pi[k],j=pj[k],a=i*3,b=j*3;let ex=q[a]-q[b],ey=q[a+1]-q[b+1],ez=q[a+2]-q[b+2];const d2=ex*ex+ey*ey+ez*ez,R=r[i]+r[j];
+    if(d2>=R*R){if(coh>0&&d2<R*R*1.2544){const d=Math.sqrt(d2),f=(d-R)/d*.5*coh;q[a]-=ex*f;q[a+1]-=ey*f;q[a+2]-=ez*f;q[b]+=ex*f;q[b+1]+=ey*f;q[b+2]+=ez*f}continue}
+    let d=Math.sqrt(d2);if(d<1e-6){ex=1e-4*((i*7+j)%5-2);ey=1e-4;ez=1e-4*((i+j*3)%5-2);d=Math.hypot(ex,ey,ez)}const C=Math.min(R-d,.5*R),nx=ex/d,ny=ey/d,nz=ez/d,f=C*.5;
+    q[a]+=nx*f;q[a+1]+=ny*f;q[a+2]+=nz*f;q[b]-=nx*f;q[b+1]-=ny*f;q[b+2]-=nz*f;
+    if(mu>0){let tx=(q[a]-p[a])-(q[b]-p[b]),ty=(q[a+1]-p[a+1])-(q[b+1]-p[b+1]),tz=(q[a+2]-p[a+2])-(q[b+2]-p[b+2]);const tn=tx*nx+ty*ny+tz*nz;tx-=tn*nx;ty-=tn*ny;tz-=tn*nz;const tl=Math.hypot(tx,ty,tz);
+     if(tl>1e-9){const w=(tl<mu*C?1:mu*C/tl)*.5;q[a]-=tx*w;q[a+1]-=ty*w;q[a+2]-=tz*w;q[b]+=tx*w;q[b+1]+=ty*w;q[b+2]+=tz*w}}}
+   // something moving in the bed parts the grains
+   if(P)for(let i=0;i<n;i++){const o=i*3,ex=q[o]-P[0],ey=q[o+1]-P[1],ez=q[o+2]-P[2],R=P[3]+r[i],d2=ex*ex+ey*ey+ez*ez;if(d2<R*R&&d2>1e-8){const d=Math.sqrt(d2),f=(R-d)/d*.5;q[o]+=ex*f;q[o+1]+=ey*f;q[o+2]+=ez*f}}
+   // the glass: nothing passes it; on the floor and walls a grain is held back by friction as on another grain
+   for(let i=0;i<n;i++){const o=i*3,lim=1-r[i];for(let k=0;k<3;k++){const x=q[o+k];if(x<-lim||x>lim){const pen=x<-lim?-lim-x:x-lim;q[o+k]=x<-lim?-lim:lim;
+     if(mu>0){const k1=(k+1)%3,k2=(k+2)%3,tx=q[o+k1]-p[o+k1],tz=q[o+k2]-p[o+k2],tl=Math.hypot(tx,tz);if(tl>1e-9){const w=tl<mu*pen?1:mu*pen/tl;q[o+k1]-=tx*w;q[o+k2]-=tz*w}}}}}}
+  for(let i=0;i<n*3;i++){v[i]=(q[i]-p[i])/h;p[i]=q[i]}
+  // thickness: neighbours share their speed
+  if(visc>0){const w=.5*Math.min(1,visc)*Math.min(1,h*60);for(let k=0;k<np;k++){const a=pi[k]*3,b=pj[k]*3;for(let t=0;t<3;t++){const dv=(v[b+t]-v[a+t])*w*.5;v[a+t]+=dv;v[b+t]-=dv}}}
+  // a grain held by friction comes to rest and does not creep
+  if(mu>0){const rest=.012+.03*mu;for(let i=0;i<n;i++){const o=i*3,sp=Math.hypot(v[o],v[o+1],v[o+2]);if(sp<rest){const k=sp/rest;v[o]*=k;v[o+1]*=k;v[o+2]*=k}}}}
+ for(let i=0;i<n;i++){const o=i*3;if(v[o]*v[o]+v[o+1]*v[o+1]+v[o+2]*v[o+2]>.01)moving++}Gs.moving=moving/n;return Gs}
+// a stir or a knock: grains near a point are thrown outward and up
+function kickGrains(Gs,x,y,z,rad,str,rnd=Math.random){for(let i=0;i<Gs.n;i++){const o=i*3,ex=Gs.p[o]-x,ey=Gs.p[o+1]-y,ez=Gs.p[o+2]-z,d=Math.hypot(ex,ey,ez);if(d<rad){const w=(1-d/rad)*str;Gs.v[o]+=(ex/(d+.02)*.6+(rnd()-.5))*w;Gs.v[o+1]+=(.8+rnd()*.6)*w;Gs.v[o+2]+=(ez/(d+.02)*.6+(rnd()-.5))*w}}}
+// the bed's surface as one height per cell (0 = the floor), for everything that asks how high the bed stands; act: how much it moves there
+function toHeight(Gs,h,act,G,smooth=0){h.fill(0);const k=(G-1)/2,cw=2/(G-1);for(let c=0;c<act.length;c++)act[c]*=.9;
+ for(let i=0;i<Gs.n;i++){const o=i*3,r=Gs.r[i],x=Gs.p[o],z=Gs.p[o+2],top=Gs.p[o+1]+1,sp=Math.min(1,Math.hypot(Gs.v[o],Gs.v[o+1],Gs.v[o+2])*.8),i0=Math.max(0,Math.ceil((x-r+1)*k)),i1=Math.min(G-1,Math.floor((x+r+1)*k)),j0=Math.max(0,Math.ceil((z-r+1)*k)),j1=Math.min(G-1,Math.floor((z+r+1)*k));
+  for(let j=j0;j<=j1;j++)for(let ii=i0;ii<=i1;ii++){const dx=ii*cw-1-x,dz=j*cw-1-z,d2=r*r-dx*dx-dz*dz;if(d2<0)continue;const y=top+Math.sqrt(d2),c=ii+j*G;if(y>h[c])h[c]=y;if(sp>act[c])act[c]=sp}}
+ // a cell no grain stands over (by the glass, or a gap between two) takes the height beside it
+ for(let pass=0;pass<2;pass++)for(let j=0;j<G;j++)for(let i=0;i<G;i++){const c=i+j*G;if(h[c]>0)continue;let m=0;if(i>0&&h[c-1]>m)m=h[c-1];if(i<G-1&&h[c+1]>m)m=h[c+1];if(j>0&&h[c-G]>m)m=h[c-G];if(j<G-1&&h[c+G]>m)m=h[c+G];h[c]=m>0?m:0}
+ // smoothed, it is the surface a skin can be laid over (the balls' tops are bumpy)
+ const t=smooth>0?(Gs._t&&Gs._t.length===h.length?Gs._t:(Gs._t=new Float32Array(h.length))):null;
+ for(let pass=0;pass<smooth;pass++){t.set(h);for(let j=0;j<G;j++)for(let i=0;i<G;i++){const a=i>0?i-1:i,b=i<G-1?i+1:i,u=j>0?j-1:j,d=j<G-1?j+1:j;h[i+j*G]=(t[i+j*G]*2+t[a+j*G]+t[b+j*G]+t[i+u*G]+t[i+d*G])/6}}
+ return h}
+// how much the grains overlap, as a share of their size (0 = none): a check that the bed is sound
+function overlap(Gs){pairs(Object.assign(Gs,{q:Gs.p}),1);let worst=0;for(let k=0;k<Gs.np;k++){const a=Gs.pi[k]*3,b=Gs.pj[k]*3,R=Gs.r[Gs.pi[k]]+Gs.r[Gs.pj[k]],d=Math.hypot(Gs.p[a]-Gs.p[b],Gs.p[a+1]-Gs.p[b+1],Gs.p[a+2]-Gs.p[b+2]);if((R-d)/R>worst)worst=(R-d)/R}return worst}
+
 // ==== module growth
 // growth: 25 steps in four tiers. A step sets how many grains are awake, the size, the limbs, which forms and limb uses it knows,
 // and how organised its inside is (the inner swarms).
@@ -566,18 +635,18 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const G=48,NC=G*G,DX=2/(G-1),HMAX=2,GR=4,MU=0.6,SUB=3,DT=1/180;
 const h=new Float32Array(NC),act=new Float32Array(NC),lq=new Float32Array(NC),agit=new Float32Array(NC),dh=new Float32Array(NC);
 const vx=new Float32Array((G-1)*G),vz=new Float32Array(G*(G-1)),tex=new Float32Array(NC*4);
-const S={L:1,vs:.25,ratio:2.8,mode:'look',auto:false,life:true,cube:true,limbs:5,limbMode:0,limbAuto:true,body:8192,grains:RM?16384:32768};
-try{const o=JSON.parse(localStorage.getItem('sandpet.env.v1')||'null');if(o)for(const k of['vs','ratio','mode','grains','cube','limbs','body'])if(k in o)S[k]=o[k];}catch(e){}
+const S={L:1,vs:.25,ratio:2.8,mode:'look',auto:false,life:true,cube:true,limbs:5,limbMode:0,limbAuto:true,body:8192,grains:RM?16384:32768,engine:'grains'};
+try{const o=JSON.parse(localStorage.getItem('sandpet.env.v1')||'null');if(o)for(const k of['vs','ratio','mode','grains','cube','limbs','body','engine'])if(k in o)S[k]=o[k];}catch(e){}
 // what the bed is made of (matter.js): MAT the record, MQ the engine's numbers from it
 let MAT=newMatter('sand'),MQ=derive(MAT);try{const m=readMatter(JSON.parse(localStorage.getItem('sandpet.matter.v1')||'null'));if(m){MAT=m;MQ=derive(MAT)}}catch(e){}
 function setMatter(m){MAT=m;MQ=derive(MAT);try{localStorage.setItem('sandpet.matter.v1',JSON.stringify(packMatter(MAT)))}catch(e){}}
-const save=()=>{try{localStorage.setItem('sandpet.env.v1',JSON.stringify({vs:S.vs,ratio:S.ratio,mode:S.mode,grains:S.grains,cube:S.cube,limbs:S.limbs,body:S.body}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('sandpet.env.v1',JSON.stringify({vs:S.vs,ratio:S.ratio,mode:S.mode,grains:S.grains,cube:S.cube,limbs:S.limbs,body:S.body,engine:S.engine}))}catch(e){}};
 let tiltA=0,tiltB=0,ovA=0,ovB=0,yaw=.62,pitch=.36,dist=8.2,T=0,swirlW=0,swAcc=0,drift=0,pres=0,shakeE=0,shakeT=9,swirlT=9,lqMean=0;
 let anim=null,autoT=0,pgx=0,pgz=0,lastT=0;
 const vf=()=>Math.min(1,S.vs*S.ratio);
 function freshBed(){const m=HMAX*(S.vs+(vf()-S.vs)*S.L);for(let j=0;j<G;j++)for(let i=0;i<G;i++){const x=i/(G-1)*2-1,z=j/(G-1)*2-1;
   h[i+j*G]=Math.max(0,Math.min(HMAX,m+(S.L<.5?.16*(Math.sin(x*3.1+1.2)*Math.cos(z*2.3+.4)+.5*Math.sin((x+z)*5.2)):0)));}
- vx.fill(0);vz.fill(0);agit.fill(0);act.fill(0);swirlW=0;}
+ vx.fill(0);vz.fill(0);agit.fill(0);act.fill(0);swirlW=0;if(typeof freshGrains==='function'&&S.engine==='grains')freshGrains();}
 
 // ---------------------------------------------------------------- the bed: one height per cell, sand slides past its slope, fluid sloshes.
 // What it is made of comes from MQ (matter.js): the slope it holds, what it holds at rest and loses once moving, how the fluid carries and drags.
@@ -600,6 +669,18 @@ function stepBed(gx,gz,gd){
  const want=HMAX*(S.vs+(vf()-S.vs)*lqMean)*NC;
  for(let k=0;k<3;k++){const add=(want-tot)/NC;if(Math.abs(add)<1e-6)break;tot=0;for(let c=0;c<NC;c++){let y=h[c]+add;y=y<0?0:y>HMAX?HMAX:y;h[c]=y;tot+=y;}}
 }
+
+// ---------------------------------------------------------------- the bed as real grains (grains.js): every grain a ball that rolls, slides, stacks and pours.
+// It is the same bed to everything else: after each step the grains are read back into the height map the creature and the fluid's skin use.
+let GS=null,gD=null,agitG=0,lastMote=null;
+function grainCount(){const base=S.grains>40000?5000:S.grains>20000?3000:1500;return Math.max(300,Math.min(Math.round(base*1.8),Math.round(base/Math.pow(.4+1.2*MAT.grain,3))))}
+function freshGrains(){const n=grainCount();if(!GS||GS.n!==n){GS=newGrains(n);gD=new Float32Array(n*5)}fillGrains(GS,S.vs,MAT.spread);GS.made=MAT.grain+'|'+MAT.spread;agitG=0}
+function stepSand(dt,gx,gz,gd){if(!GS||GS.n!==grainCount()||GS.made!==MAT.grain+'|'+MAT.spread)freshGrains();
+ agitG=Math.max(0,agitG*Math.pow(MQ.decay,dt*180)-dt*.05);const l=Math.min(1,sm(0,1,S.L)+(agitG+shakeE*.9)*MQ.loosen*.6),vol=S.vs+(vf()-S.vs)*l;
+ stepGrains(GS,dt,{g:[6*MQ.g*gx,-6*MQ.g*gd,6*MQ.g*gz],mu:MQ.mu*(1-l)+MQ.yield*.15*(1-l),coh:Math.min(.5,MQ.yield*.3)*(1-l),visc:MQ.drag*(.35+.65*l),keep:Math.pow(MQ.carry,60)*(1-.5*MQ.drag),
+  rs:Math.cbrt(vol/GS.vol),swirl:swirlW*(.2+.8*l),push:lastMote&&S.cube&&E.alive?lastMote:null});
+ toHeight(GS,h,act,G,3);lq.fill(l);lqMean=l;
+ for(let i=0;i<GS.n;i++){const o=i*3,d=i*5;gD[d]=GS.p[o];gD[d+1]=GS.p[o+1];gD[d+2]=GS.p[o+2];gD[d+3]=GS.r[i];gD[d+4]=Math.hypot(GS.v[o],GS.v[o+1],GS.v[o+2])}}
 
 // ---------------------------------------------------------------- GL helpers
 const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\nprecision highp float;\n'+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
@@ -636,6 +717,19 @@ void main(){
  vec3 dd=P-uMote;float dl=length(dd);P+=dd/max(dl,.001)*max(0.,uPres-dl)*.9;
  vC=col;gl_Position=uVP*uM*vec4(P,1.);gl_PointSize=max(1.5,uPx*uSize*uMs.x*(1.+uMs.y*(sd*1.6-.8))*(1.-.45*lq)/gl_Position.w);}`,
  `in vec3 vC;out vec4 O;void main(){vec2 q=gl_PointCoord-.5;float r=length(q);if(r>.5)discard;O=vec4(vC*(1.05-.9*r),1.);}`);
+// real grains: one point per ball, at its true size, shaded as a ball (aP: place and radius, aV: speed)
+const pP=prog(`uniform mat4 uVP,uM;uniform float uPx,uL,uT;uniform vec3 uColS,uColF;uniform vec2 uMs;in vec4 aP;in float aV;out vec3 vC;
+vec3 hueP(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));}
+void main(){float sd=fract(float(gl_VertexID)*.61803),sp=min(1.,aV*.7);
+ vec3 col=mix(uColS*(1.-.3*uMs.y*(sd-.5)-.12*(fract(sd*7.)-.5)),mix(uColF,vec3(.75,.92,1.),.25*fract(sd*13.)),uL);
+ col=mix(col,hueP(fract(sd*.7+uT*.05))*1.15,sp*.55*(1.-.5*uL));vC=col;
+ gl_Position=uVP*uM*vec4(aP.xyz,1.);gl_PointSize=max(1.5,uPx*aP.w*2.25/gl_Position.w);}`,
+ `in vec3 vC;out vec4 O;void main(){vec2 q=gl_PointCoord*2.-1.;float r2=dot(q,q);if(r2>1.)discard;vec3 n=vec3(q.x,-q.y,sqrt(1.-r2));float lam=.32+.68*max(0.,dot(n,normalize(vec3(.35,.75,.55))));O=vec4(vC*lam+.25*pow(max(0.,dot(n,normalize(vec3(.2,.6,.78)))),24.),1.);}`);
+const vPt=gl.createVertexArray(),bPt=gl.createBuffer();let nPt=0;
+function drawGrains(VP,M,px){if(!GS)return;gl.useProgram(pP.p);gl.bindVertexArray(vPt);gl.bindBuffer(gl.ARRAY_BUFFER,bPt);
+ if(nPt!==GS.n){nPt=GS.n;gl.bufferData(gl.ARRAY_BUFFER,gD,gl.DYNAMIC_DRAW);const a=gl.getAttribLocation(pP.p,'aP'),b=gl.getAttribLocation(pP.p,'aV');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,4,gl.FLOAT,false,20,0);if(b>=0){gl.enableVertexAttribArray(b);gl.vertexAttribPointer(b,1,gl.FLOAT,false,20,16)}}
+ else gl.bufferSubData(gl.ARRAY_BUFFER,0,gD);
+ gl.uniformMatrix4fv(pP.u.uVP,false,VP);gl.uniformMatrix4fv(pP.u.uM,false,M);gl.uniform1f(pP.u.uPx,px);gl.uniform1f(pP.u.uL,lqMean);gl.uniform1f(pP.u.uT,T);gl.uniform3fv(pP.u.uColS,MQ.tint);gl.uniform3fv(pP.u.uColF,MQ.tintF);gl.uniform2f(pP.u.uMs,MQ.size,MQ.spread);gl.drawArrays(gl.POINTS,0,GS.n)}
 // the fluid's skin
 const pW=prog(`uniform mat4 uVP,uM;uniform vec3 uCam;`+SMP+`
 in vec2 aP;out float vA;out vec3 vN,vV;
@@ -682,6 +776,7 @@ function stirAt(ev){const b=cv.getBoundingClientRect(),nx=(ev.clientX-b.left)/b.
   const ci=Math.round((x+1)/2*(G-1)),cj=Math.round((z+1)/2*(G-1));if(y<=-1+h[ci+cj*G]+.02){
    for(let j=Math.max(0,cj-5);j<=Math.min(G-1,cj+5);j++)for(let i=Math.max(0,ci-5);i<=Math.min(G-1,ci+5);i++){const r=Math.hypot(i-ci,j-cj)/5;if(r>1)continue;const c=i+j*G,w=(1-r)*(1-r);
     agit[c]=Math.min(1,agit[c]+w*.5);h[c]=Math.max(0,h[c]-w*.012);act[c]=Math.min(1,act[c]+w*.4);}
+   if(S.engine==='grains'&&GS){kickGrains(GS,x,y,z,.34,.5);agitG=Math.min(1,agitG+.12)}
    return;}}}
 let tap=null;cv.addEventListener('pointerdown',e=>{tap=[e.clientX,e.clientY,performance.now()];cv.setPointerCapture(e.pointerId);down.set(e.pointerId,[e.clientX,e.clientY]);cv.style.cursor='grabbing';if(down.size===2){const p=[...down.values()];pinch=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1])}if(S.mode==='stir')stirAt(e)});
 cv.addEventListener('pointermove',e=>{const o=down.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];down.set(e.pointerId,[e.clientX,e.clientY]);
@@ -875,6 +970,11 @@ $('panel').addEventListener('submit',e=>e.preventDefault());
 function syncMatter(){const id=Object.keys(PRESETS).find(k=>PRESETS[k].name===MAT.name&&KEYS.every(q=>Math.abs(PRESETS[k][q]-MAT[q])<1e-6))||'';$('matter').value=id;
  for(const k of KEYS){const i=$('mq_'+k);if(document.activeElement!==i)i.value=Math.round(MAT[k]*100);i.nextSibling.textContent=Math.round(MAT[k]*100)}$('matterSays').textContent=describe(MAT)+'.'}
 syncMatter();
+// how the bed is worked out: real grains that roll on each other, or the light flowing bed
+function syncEngine(){for(const b of document.querySelectorAll('[data-eng]'))b.setAttribute('aria-pressed',b.dataset.eng===S.engine);
+ $('engSays').textContent=S.engine==='grains'?grainCount().toLocaleString('en')+' grains, each one rolling, sliding and stacking on the others.':'One surface that slides and sloshes: light, for a slow device.'}
+for(const b of document.querySelectorAll('[data-eng]'))b.onclick=()=>{S.engine=b.dataset.eng;freshBed();syncEngine();save()};
+$('matter').addEventListener('change',syncEngine);$('matterQ').addEventListener('input',syncEngine);$('grains').addEventListener('change',()=>setTimeout(syncEngine,0));syncEngine();
 
 // ---------------------------------------------------------------- the loop
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-lastT)/1000||.016);lastT=now;T+=dt;
@@ -891,10 +991,10 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  // swirl: how fast the downhill direction turns sets the bed turning; sand stops it soon, fluid keeps it
  const l2=gx*gx+gz*gz,wd=l2>1e-5?(pgx*gz-pgz*gx)/dt/(l2+.02)*Math.min(1,Math.sqrt(l2)*4):0;pgx=gx;pgz=gz;
  swirlW+=((Math.max(-6,Math.min(6,wd))*.5)*(0.15+.85*lqMean)-swirlW*(4-3.4*lqMean))*dt;swAcc+=swirlW*dt;drift+=dt*.05*(1+3*Math.abs(swirlW));
- for(let s=0;s<SUB;s++)stepBed(gx+sx*2.2,gz,gd);
+ if(S.engine==='grains')stepSand(dt,gx+sx*2.2,gz,gd);else for(let s=0;s<SUB;s++)stepBed(gx+sx*2.2,gz,gd);
  const energy=Math.min(1,Math.abs(swirlW)*.7+shakeE);if(energy>.25&&E.alive&&S.cube)life.attended=Date.now(),life.skip=0,$('skip').value=0;
  const beat=Math.pow(Math.max(0,Math.sin(T*6.9)),8)+.5*Math.pow(Math.max(0,Math.sin(T*6.9-1)),8),hm=HMAX*(S.vs+(vf()-S.vs)*lqMean);
- const mote=stepEntity(dt,energy,beat,hm);
+ const mote=stepEntity(dt,energy,beat,hm);lastMote=[mote[0],mote[1],mote[2],Math.max(.05,EN.push*.6)];
  for(let c=0;c<NC;c++){tex[c*4]=h[c];tex[c*4+1]=act[c];tex[c*4+2]=lq[c];}
  gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,G,G,0,gl.RGBA,gl.FLOAT,tex);
  // draw
@@ -906,7 +1006,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  gl.useProgram(pB.p);gl.uniformMatrix4fv(pB.u.uVP,false,VP);gl.uniformMatrix4fv(pB.u.uM,false,I);gl.uniform3fv(pB.u.uCam,k.C);gl.uniform1f(pB.u.uKind,1);gl.bindVertexArray(vSlab);gl.drawElements(gl.TRIANGLES,36,gl.UNSIGNED_SHORT,0);
  gl.useProgram(pG.p);gl.uniformMatrix4fv(pG.u.uVP,false,VP);gl.uniformMatrix4fv(pG.u.uM,false,M);gl.uniform1i(pG.u.uTex,0);gl.uniform1f(pG.u.uG,G);gl.uniform1f(pG.u.uT,T);gl.uniform1f(pG.u.uSw,swAcc);gl.uniform1f(pG.u.uDrift,drift);
  gl.uniform4f(pG.u.uMs,MQ.size,MQ.spread,MQ.clump,MQ.terrace);gl.uniform1f(pG.u.uDust,MQ.dust);gl.uniform3fv(pG.u.uColS,MQ.tint);gl.uniform3fv(pG.u.uColF,MQ.tintF);gl.uniform1f(pG.u.uPres,EN.push);gl.uniform1f(pG.u.uPx,px);gl.uniform1f(pG.u.uSize,S.grains>40000?.026:S.grains>20000?.032:.04);gl.uniform3fv(pG.u.uMote,mote);
- gl.bindVertexArray(vGr);if(S.cube)gl.drawArrays(gl.POINTS,0,nGr);
+ gl.bindVertexArray(vGr);if(S.cube&&S.engine!=='grains')gl.drawArrays(gl.POINTS,0,nGr);if(S.cube&&S.engine==='grains')drawGrains(VP,M,px);
  gl.useProgram(pE.p);gl.uniformMatrix4fv(pE.u.uVP,false,VP);gl.uniformMatrix4fv(pE.u.uM,false,M);gl.uniform1f(pE.u.uPx,px);gl.uniform1f(pE.u.uSize,S.body>10000?.014:S.body>5000?.018:.023);gl.uniform1f(pE.u.uT,T);gl.uniform1f(pE.u.uWhite,EN.white);gl.uniform1f(pE.u.uDark,EN.dark||0);gl.uniform1f(pE.u.uBeat,beat*(E.alive?1:0));gl.uniform1f(pE.u.uHalo,0);gl.uniform1f(pE.u.uK,GW.K);gl.uniform1f(pE.u.uOrg,GW.org?1:0);gl.uniform1f(pE.u.uMem,GW.mem);gl.uniform1fv(pE.u['uFire[0]'],GW.fire);
  gl.clear(gl.DEPTH_BUFFER_BIT);gl.bindVertexArray(vEnt);gl.bindBuffer(gl.ARRAY_BUFFER,bEnt);gl.bufferSubData(gl.ARRAY_BUFFER,0,eD);gl.drawArrays(gl.POINTS,0,eN);
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.uniform1f(pE.u.uHalo,1);gl.drawArrays(gl.POINTS,0,eN);
@@ -928,7 +1028,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   if((frame.n%300)===0)saveLife();}
 }
 makeGrains(S.grains);makeEntity(S.body);freshBed();syncUI();
-window.__cube={get MAT(){return MAT},get MQ(){return MQ},setMatter,act,S,h,E,life,EN,GW,MD,get field(){return FLD},get bones(){return WS},doCare,get pres(){return pres},set pres(v){pres=v},get lqMean(){return lqMean},freshBed,go};
+window.__cube={get grains(){return GS},get MAT(){return MAT},get MQ(){return MQ},setMatter,act,S,h,E,life,EN,GW,MD,get field(){return FLD},get bones(){return WS},doCare,get pres(){return pres},set pres(v){pres=v},get lqMean(){return lqMean},freshBed,go};
 requestAnimationFrame(frame);
 }
 }

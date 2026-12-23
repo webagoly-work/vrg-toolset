@@ -7,6 +7,7 @@ import {MAXLV,FORM_AT,USE_AT,levelOf,tierOf,growthOf,newSwarms,stepSwarms} from 
 import {MAXB,newSkeleton,addBone,buildSkeleton,toWorld,JOINTS,newSpine,stepSpine,bendAlong} from '../src/modules/skeleton.js';
 import {REST,FALL,BOUND,makeField,stepField} from '../src/modules/field.js';
 import {THINK,REMEMBERS,newMind,think,forget,startle,stepMind} from '../src/modules/mind.js';
+import {PHI,newGrains,fillGrains,stepGrains,kickGrains,toHeight,overlap} from '../src/modules/grains.js';
 import {FIELDS,KEYS,GROUPS,PRESETS,newMatter,derive,mixMatter,describe,packMatter,readMatter} from '../src/modules/matter.js';
 import {DRIFT,REACH,PROBE,CURL,ARMED,ARM_NAMES,newArms,stepArms} from '../src/modules/arms.js';
 import {NODES,nodeS,newChains,firmOf,swayLimbs} from '../src/modules/chain.js';
@@ -101,6 +102,20 @@ test('matter: every consistency is a whole record, they differ, and each stays w
 test('matter: a record goes out as text and comes back; an unknown format is refused; a mix lies between',()=>{const m=newMatter('mud'),t=JSON.parse(JSON.stringify(packMatter(m))),b=readMatter(t);
  assert.equal(t.format,'vrg-sandpet-matter');for(const k of KEYS)assert.ok(Math.abs(b[k]-m[k])<1e-3,k);assert.equal(b.name,'Wet mud');assert.equal(readMatter({...t,version:2}),null);assert.equal(readMatter({...t,format:'x'}),null);assert.equal(readMatter(null),null);
  assert.equal(readMatter({...t,friction:7}).friction,1);const x=mixMatter(newMatter('sand'),newMatter('honey'),.5);assert.ok(Math.abs(x.viscosity-.5)<1e-9&&x.tint[0]>.8&&x.tint[0]<.86)});
+
+// ---- real grains
+const grun=(N,c,steps,o={})=>{let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647,Gs=fillGrains(newGrains(N),o.vol||.25,o.spread||.2,rnd),h=new Float32Array(48*48),act=new Float32Array(48*48);
+ for(let i=0;i<steps;i++){const a=o.tilt&&i<steps*.4?o.tilt:0;stepGrains(Gs,o.dt||1/60,{g:[6*Math.sin(a),-6*Math.cos(a),0],keep:.6,...c})}toHeight(Gs,h,act,48);
+ let sum=0,lo=9,hi=0;for(let j=4;j<44;j++)for(let i=4;i<44;i++){const y=h[i+j*48];sum+=y;if(y<lo)lo=y;if(y>hi)hi=y}let out=0;for(let i=0;i<N*3;i++)if(!(Math.abs(Gs.p[i])<=1))out++;return{Gs,h,mean:sum/1600,relief:hi-lo,out}};
+test('grains: tipped and set upright, sand keeps a slope and the same grains without friction lie level',()=>{const sand=grun(900,{mu:.7},360,{tilt:.6}),fluid=grun(900,{mu:0},360,{tilt:.6});
+ assert.equal(sand.out+fluid.out,0,'no grain leaves the cube or goes wrong');assert.ok(sand.relief>fluid.relief*1.6&&sand.relief>.25,'sand '+sand.relief.toFixed(2)+' fluid '+fluid.relief.toFixed(2));
+ assert.ok(fluid.Gs.moving<.05&&sand.Gs.moving<.05,'both come to rest');assert.ok(overlap(sand.Gs)<.2,'grains do not sink into each other: '+overlap(sand.Gs).toFixed(2))});
+test('grains: the bed takes the room asked for, and swollen (the fluid state) it stands higher',()=>{const a=grun(900,{mu:0},240,{vol:.25}),b=grun(900,{mu:0,rs:Math.cbrt(2)},240,{vol:.25});
+ assert.ok(Math.abs(a.mean-.5)<.12,'a quarter of the cube stands about .5 high: '+a.mean.toFixed(2));assert.ok(b.mean>a.mean*1.6&&b.mean<a.mean*2.3,'twice the room: '+b.mean.toFixed(2)+' against '+a.mean.toFixed(2))});
+test('grains: cling holds a steeper heap; slow frames stay sound; a kick lifts grains; something in the bed parts them',()=>{const loose=grun(900,{mu:.4},360,{tilt:.7}),firm=grun(900,{mu:.4,coh:.45},360,{tilt:.7});
+ assert.ok(firm.relief>loose.relief*1.05,'cling '+firm.relief.toFixed(2)+' loose '+loose.relief.toFixed(2));const slow=grun(900,{mu:.6},120,{dt:.05,tilt:.5});assert.equal(slow.out,0);assert.ok(overlap(slow.Gs)<.25);
+ const k=grun(600,{mu:.6},120),before=k.Gs.v.slice();kickGrains(k.Gs,0,-.5,0,.4,1,()=>.5);let up=0;for(let i=0;i<600;i++)if(k.Gs.v[i*3+1]>before[i*3+1]+.1)up++;assert.ok(up>10,'kicked up: '+up);
+ const P=[0,-.75,0,.3],g=grun(600,{mu:.3,push:P},200);let inside=0;for(let i=0;i<600;i++)if(Math.hypot(g.Gs.p[i*3]-P[0],g.Gs.p[i*3+1]-P[1],g.Gs.p[i*3+2]-P[2])<P[3]*.8)inside++;assert.ok(inside<4,'grains left inside it: '+inside)});
 
 // ---- arms with a will of their own
 test('arms: each arm runs its own round in its own time; they are not in step; a neighbour is sometimes drawn after',()=>{const A=newArms(),seen=[new Set(),new Set(),new Set(),new Set(),new Set()];let same=0,frames=0,lead=0;

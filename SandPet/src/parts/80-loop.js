@@ -13,10 +13,10 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  // swirl: how fast the downhill direction turns sets the bed turning; sand stops it soon, fluid keeps it
  const l2=gx*gx+gz*gz,wd=l2>1e-5?(pgx*gz-pgz*gx)/dt/(l2+.02)*Math.min(1,Math.sqrt(l2)*4):0;pgx=gx;pgz=gz;
  swirlW+=((Math.max(-6,Math.min(6,wd))*.5)*(0.15+.85*lqMean)-swirlW*(4-3.4*lqMean))*dt;swAcc+=swirlW*dt;drift+=dt*.05*(1+3*Math.abs(swirlW));
- for(let s=0;s<SUB;s++)stepBed(gx+sx*2.2,gz,gd);
+ if(S.engine==='grains')stepSand(dt,gx+sx*2.2,gz,gd);else for(let s=0;s<SUB;s++)stepBed(gx+sx*2.2,gz,gd);
  const energy=Math.min(1,Math.abs(swirlW)*.7+shakeE);if(energy>.25&&E.alive&&S.cube)life.attended=Date.now(),life.skip=0,$('skip').value=0;
  const beat=Math.pow(Math.max(0,Math.sin(T*6.9)),8)+.5*Math.pow(Math.max(0,Math.sin(T*6.9-1)),8),hm=HMAX*(S.vs+(vf()-S.vs)*lqMean);
- const mote=stepEntity(dt,energy,beat,hm);
+ const mote=stepEntity(dt,energy,beat,hm);lastMote=[mote[0],mote[1],mote[2],Math.max(.05,EN.push*.6)];
  for(let c=0;c<NC;c++){tex[c*4]=h[c];tex[c*4+1]=act[c];tex[c*4+2]=lq[c];}
  gl.bindTexture(gl.TEXTURE_2D,tx);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,G,G,0,gl.RGBA,gl.FLOAT,tex);
  // draw
@@ -28,7 +28,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  gl.useProgram(pB.p);gl.uniformMatrix4fv(pB.u.uVP,false,VP);gl.uniformMatrix4fv(pB.u.uM,false,I);gl.uniform3fv(pB.u.uCam,k.C);gl.uniform1f(pB.u.uKind,1);gl.bindVertexArray(vSlab);gl.drawElements(gl.TRIANGLES,36,gl.UNSIGNED_SHORT,0);
  gl.useProgram(pG.p);gl.uniformMatrix4fv(pG.u.uVP,false,VP);gl.uniformMatrix4fv(pG.u.uM,false,M);gl.uniform1i(pG.u.uTex,0);gl.uniform1f(pG.u.uG,G);gl.uniform1f(pG.u.uT,T);gl.uniform1f(pG.u.uSw,swAcc);gl.uniform1f(pG.u.uDrift,drift);
  gl.uniform4f(pG.u.uMs,MQ.size,MQ.spread,MQ.clump,MQ.terrace);gl.uniform1f(pG.u.uDust,MQ.dust);gl.uniform3fv(pG.u.uColS,MQ.tint);gl.uniform3fv(pG.u.uColF,MQ.tintF);gl.uniform1f(pG.u.uPres,EN.push);gl.uniform1f(pG.u.uPx,px);gl.uniform1f(pG.u.uSize,S.grains>40000?.026:S.grains>20000?.032:.04);gl.uniform3fv(pG.u.uMote,mote);
- gl.bindVertexArray(vGr);if(S.cube)gl.drawArrays(gl.POINTS,0,nGr);
+ gl.bindVertexArray(vGr);if(S.cube&&S.engine!=='grains')gl.drawArrays(gl.POINTS,0,nGr);if(S.cube&&S.engine==='grains')drawGrains(VP,M,px);
  gl.useProgram(pE.p);gl.uniformMatrix4fv(pE.u.uVP,false,VP);gl.uniformMatrix4fv(pE.u.uM,false,M);gl.uniform1f(pE.u.uPx,px);gl.uniform1f(pE.u.uSize,S.body>10000?.014:S.body>5000?.018:.023);gl.uniform1f(pE.u.uT,T);gl.uniform1f(pE.u.uWhite,EN.white);gl.uniform1f(pE.u.uDark,EN.dark||0);gl.uniform1f(pE.u.uBeat,beat*(E.alive?1:0));gl.uniform1f(pE.u.uHalo,0);gl.uniform1f(pE.u.uK,GW.K);gl.uniform1f(pE.u.uOrg,GW.org?1:0);gl.uniform1f(pE.u.uMem,GW.mem);gl.uniform1fv(pE.u['uFire[0]'],GW.fire);
  gl.clear(gl.DEPTH_BUFFER_BIT);gl.bindVertexArray(vEnt);gl.bindBuffer(gl.ARRAY_BUFFER,bEnt);gl.bufferSubData(gl.ARRAY_BUFFER,0,eD);gl.drawArrays(gl.POINTS,0,eN);
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.uniform1f(pE.u.uHalo,1);gl.drawArrays(gl.POINTS,0,eN);
@@ -50,7 +50,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   if((frame.n%300)===0)saveLife();}
 }
 makeGrains(S.grains);makeEntity(S.body);freshBed();syncUI();
-window.__cube={get MAT(){return MAT},get MQ(){return MQ},setMatter,act,S,h,E,life,EN,GW,MD,get field(){return FLD},get bones(){return WS},doCare,get pres(){return pres},set pres(v){pres=v},get lqMean(){return lqMean},freshBed,go};
+window.__cube={get grains(){return GS},get MAT(){return MAT},get MQ(){return MQ},setMatter,act,S,h,E,life,EN,GW,MD,get field(){return FLD},get bones(){return WS},doCare,get pres(){return pres},set pres(v){pres=v},get lqMean(){return lqMean},freshBed,go};
 requestAnimationFrame(frame);
 }
 }
