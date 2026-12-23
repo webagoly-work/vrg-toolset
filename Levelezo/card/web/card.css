@@ -1,0 +1,34 @@
+/* Levél: layout, flip and switch-on. The tube effect is crt.css, separate so other pages can use it. */
+.vc-root { --vc-accent: var(--vc-card-accent, #d97757); --vc-ink: #e9e7e2; --vc-bg: #0d0c0b;
+  width: min(100%, 38rem); margin: 0 auto; font: 15px/1.6 "JetBrains Mono", ui-monospace, Consolas, monospace; color: var(--vc-ink); }
+.vc-screen { position: relative; padding: 1px; background: var(--vc-bg); border-radius: 14px; perspective: 1400px; }
+.vc-flipper { display: grid; transform-style: preserve-3d; transition: transform .55s cubic-bezier(.4, .1, .2, 1); }
+.vc-face { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; min-height: 18rem;
+  padding: 2.6rem 2.8rem; background: var(--vc-bg); border: 1.5px solid var(--vc-accent); border-radius: 13px;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden; text-align: center; overflow-wrap: anywhere; }
+.vc-back { transform: rotateY(180deg); }
+.vc-flipped .vc-flipper { transform: rotateY(180deg); }
+.vc-body p { margin: 0; white-space: pre-wrap; }
+.vc-gap { height: 1.6em; }
+.vc-link { margin-top: 1em !important; }
+.vc-link ~ .vc-link { margin-top: .2em !important; }
+.vc-link a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.vc-link a:hover, .vc-link a:focus-visible { color: var(--vc-accent); }
+.vc-footer { display: block; margin: .7rem auto 0; padding: .2rem .6rem; background: none; border: 0; border-radius: 6px;
+  font: inherit; font-size: .82em; color: var(--vc-ink); opacity: .55; cursor: pointer; }
+.vc-footer:hover, .vc-footer:focus-visible { opacity: .9; }
+.vc-root a:focus-visible, .vc-footer:focus-visible { outline: 2px solid var(--vc-accent); outline-offset: 2px; }
+.vc-error { color: #ff5a3c; font: 14px ui-monospace, Consolas, monospace; text-align: center; }
+
+/* TV switch-on: a bright line that opens to the picture */
+.vc-on .vc-screen { animation: vc-on .5s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes vc-on {
+  0% { transform: scale(.6, .006); filter: brightness(6); }
+  45% { transform: scale(1, .006); filter: brightness(5); }
+  100% { transform: scale(1, 1); filter: brightness(1); }
+}
+@media (max-width: 480px) { .vc-face { padding: 1.8rem 1.2rem; } }
+@media (prefers-reduced-motion: reduce) {
+  .vc-flipper { transition: none; }
+  .vc-on .vc-screen { animation: none; }
+}

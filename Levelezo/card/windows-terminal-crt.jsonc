@@ -1,0 +1,10 @@
+// Optional, NOT installed by anything: paste this object into Windows Terminal's settings.json, profiles.list,
+// for a real retro tube effect around `card.js show <file> --crt`. Set commandline to your checkout.
+{
+  "name": "Levél CRT",
+  "guid": "{8d1f4f0a-6c2e-4b5e-9d3a-5a7c1e2b9f10}",
+  "commandline": "powershell -NoLogo -NoExit",
+  "background": "#0A0700",
+  "foreground": "#FFB000",
+  "experimental.retroTerminalEffect": true
+}

@@ -1,0 +1,35 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Levél — specimen</title>
+<link rel="stylesheet" href="card.css">
+<link rel="stylesheet" href="crt.css">
+<style>
+  body { margin: 0; padding: 2rem 1rem; background: #141211; color: #e9e7e2; font: 14px/1.5 system-ui, sans-serif; }
+  h1, h2 { font-weight: 500; text-align: center; }
+  h2 { font-size: .9rem; opacity: .6; margin: 2rem 0 .6rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 38rem)); gap: 0 2rem; justify-content: center; }
+  .bar { text-align: center; margin: 1rem; }
+</style>
+<h1>Levél</h1>
+<p class="bar">Live card: Enter turns it over. <button id="crt" type="button">CRT on / off</button> <button id="again" type="button">Switch on again</button></p>
+<div id="live"></div>
+<div class="grid">
+  <section><h2>plain · front</h2><div data-mode="plain" data-side="front"></div></section>
+  <section><h2>plain · back</h2><div data-mode="plain" data-side="back"></div></section>
+  <section><h2>crt · front</h2><div data-mode="crt" data-side="front"></div></section>
+  <section><h2>crt · back</h2><div data-mode="crt" data-side="back"></div></section>
+</div>
+<script src="../format.js"></script>
+<script src="card.js"></script>
+<script>
+  // a copy of ../examples/holiday.card.json (a file:// page cannot fetch it)
+  const card = {"format":"vrg-card","version":1,"id":"holiday-2026","from":"VRG","to":"The whole crew","date":"2026-12-24","accent":"#d97757","style":"plain","front":{"lines":["✳ Happy holidays ✳","","Thank you for a year of good wiring, straight lines and builds that passed on the second try.","","Rest well. The servers can wait."],"links":[{"text":"Read the year in review","url":"https://example.com/vrg/2026"}]},"back":{"lines":["The back of the card","","See you in January.","— VRG"]}};
+  let crt = false, live;
+  const start = () => { if (live) live.destroy(); live = VrgCard.mount(document.getElementById('live'), card, { crt }); };
+  start();
+  document.getElementById('crt').onclick = () => { crt = !crt; live.setCrt(crt); };
+  document.getElementById('again').onclick = start;
+  for (const h of document.querySelectorAll('[data-mode]'))
+    VrgCard.mount(h, card, { crt: h.dataset.mode === 'crt', side: h.dataset.side, keys: false, animate: false });
+</script>

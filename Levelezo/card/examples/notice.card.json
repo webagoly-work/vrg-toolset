@@ -1,0 +1,14 @@
+{
+  "format": "vrg-card",
+  "version": 1,
+  "id": "notice-backup-window",
+  "from": "Ops",
+  "to": "Dev",
+  "date": "2026-12-23",
+  "accent": "#7ed3df",
+  "style": "plain",
+  "front": {
+    "lines": ["Notice", "", "The backup runs tonight at 22:00. Save your work and leave the drive connected."],
+    "links": [{ "text": "Backup notes", "url": "https://example.com/vrg/backup" }]
+  }
+}
