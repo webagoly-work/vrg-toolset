@@ -386,6 +386,19 @@ await shot(ph, 'phone');
   const c = await j.evaluate(() => __cube.JS.count);
   ok(c.saccade > 5 && c.tilt > 0, 'it looks in jerks and cocks its head: ' + JSON.stringify(c));
   await shot(j, 'spider-manners');
+  // another body, another version: a fish eyes the hand, flares its fins and nips
+  await j.click('button[data-f=fish]');
+  await j.waitForTimeout(3500);
+  const fsaid = new Set();
+  for (let k = 0; k < 70 && !fsaid.has('nipping at your hand'); k++) {
+    const e = await at();
+    await j.mouse.move(e[0] + 140 + (k < 5 ? k * 3 : 0), e[1] - 50);
+    await j.waitForTimeout(140);
+    const d = await j.evaluate(() => __cube.JS.doing);
+    if (d) fsaid.add(d);
+  }
+  ok(fsaid.has('eyeing your hand') && fsaid.has('nipping at your hand') && !fsaid.has('pouncing'), 'a fish has its own manners: ' + [...fsaid].join(', '));
+  await shot(j, 'fish-manners');
   await j.click('#manners');
   await j.waitForTimeout(800);
   ok(await j.evaluate(() => Math.abs(__cube.JS.tilt) < 0.02 && Math.max(...__cube.JS.lift) < 0.02 && __cube.JS.ph === 0), 'and the manners can be switched off');

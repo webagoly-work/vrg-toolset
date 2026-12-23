@@ -24,7 +24,7 @@ import {
   packAnatomy,
   readAnatomy,
 } from '../src/modules/anatomy.js';
-import { newSpider, stepSpider } from '../src/modules/spider.js';
+import { newSpider, stepSpider, MANNERS, mannersOf } from '../src/modules/spider.js';
 import { BEATS, HEART, newMorph, startMorph, stepMorph } from '../src/modules/morph.js';
 import { SHELL_AT, shellOf, plateWant, newPlates, stepPlates } from '../src/modules/plates.js';
 import { PHI, newGrains, fillGrains, stepGrains, kickGrains, toHeight, overlap } from '../src/modules/grains.js';
@@ -500,7 +500,7 @@ test('spider: it looks in jerks: it holds, snaps part of the way, and holds agai
   const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647,
     seen = [0];
   for (let i = 0; i < 90; i++) {
-    stepSpider(J, 1 / 60, i / 60, { on: true, busy: true, mood: 'content', L: 4, wantY: 1, wantP: 0, rnd });
+    stepSpider(J, 1 / 60, i / 60, { on: true, form: 'spider', busy: true, mood: 'content', L: 4, wantY: 1, wantP: 0, rnd });
     seen.push(J.gy);
   }
   assert.ok(Math.abs(J.gy - 1) < 0.08, 'it gets there: ' + J.gy.toFixed(2));
@@ -524,7 +524,7 @@ test('spider: a hand that moves near it is watched; one that stays is waved at, 
     froze = 0,
     tilted = 0;
   for (let i = 0; i < 60 * 9; i++) {
-    stepSpider(J, 1 / 60, i / 60, { on: true, busy: false, mood: 'content', L: 6, front: [2, 3], hand: { y: 0.6, p: 0.1, d: 0.5, v: 0 }, rnd });
+    stepSpider(J, 1 / 60, i / 60, { on: true, form: 'spider', busy: false, mood: 'content', L: 6, front: [2, 3], hand: { y: 0.6, p: 0.1, d: 0.5, v: 0 }, rnd });
     if (J.doing) said.add(J.doing);
     if (J.hop) hops++;
     lifted = Math.max(lifted, J.lift[2], J.lift[3]);
@@ -540,25 +540,86 @@ test('spider: a hand that moves near it is watched; one that stays is waved at, 
   let back = 0;
   for (let i = 0; i < 60; i++) {
     const d = Math.max(0.1, 1 - i * 0.04);
-    stepSpider(K, 1 / 60, i / 60, { on: true, busy: false, mood: 'content', L: 6, hand: { y: 0, p: 0, d, v: i < 23 ? 2.4 : 0 }, rnd });
+    stepSpider(K, 1 / 60, i / 60, { on: true, form: 'spider', busy: false, mood: 'content', L: 6, hand: { y: 0, p: 0, d, v: i < 23 ? 2.4 : 0 }, rnd });
     if (K.back) back++;
   }
   assert.equal(back, 1, 'it starts back once');
   // tired, it does not pounce; switched off, everything eases away
   const T = newSpider();
-  for (let i = 0; i < 60 * 9; i++) stepSpider(T, 1 / 60, i / 60, { on: true, busy: false, mood: 'tired', L: 6, hand: { y: 0.6, p: 0, d: 0.5, v: 0 }, rnd });
+  for (let i = 0; i < 60 * 9; i++) stepSpider(T, 1 / 60, i / 60, { on: true, form: 'spider', busy: false, mood: 'tired', L: 6, hand: { y: 0.6, p: 0, d: 0.5, v: 0 }, rnd });
   assert.equal(T.count.pounce, 0);
   for (let i = 0; i < 60; i++) stepSpider(J, 1 / 60, i / 60, { on: false });
   assert.ok(Math.abs(J.gy) < 0.01 && Math.abs(J.tilt) < 0.01 && J.lift.every((v) => v === 0) && J.ph === 0);
+});
+test('spider: every form has its own version of the manners', () => {
+  for (const f of FORMS.filter((x) => !isIncorp(x)).concat('mine')) assert.ok(mannersOf(f).says.watch, f + ' has manners');
+  assert.equal(mannersOf('orb'), MANNERS.ideoform, 'a form with none of its own has the ideoform\'s');
+  const words = new Set(['spider', 'fish', 'medusa', 'bat', 'platelet', 'ideoform'].map((f) => MANNERS[f].says.watch + '|' + MANNERS[f].bob + '|' + MANNERS[f].wave + '|' + MANNERS[f].go.kind));
+  assert.equal(words.size, 6, 'no two the same');
+  let sd = 9;
+  const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647,
+    run = (form, secs, o = {}) => {
+      sd = 9;
+      const J = newSpider(),
+        r = { said: new Set(), hop: null, back: [], lift: new Float32Array(9), maxStep: 0, tilt: 0, lean: 0, pulse: 0, shiver: 0, bob: 0, glow: 0, froze: 0 };
+      let last = 0;
+      for (let i = 0; i < 60 * secs; i++) {
+        stepSpider(J, 1 / 60, i / 60, { on: true, form, busy: false, mood: 'content', L: 6, front: [4, 5], hand: { y: 0.8, p: 0.1, d: 0.5, v: 0 }, rnd, ...o });
+        if (J.doing) r.said.add(J.doing);
+        if (J.hop) r.hop = J.hop;
+        if (J.back) r.back.push(J.back);
+        for (let j = 0; j < 9; j++) r.lift[j] = Math.max(r.lift[j], J.lift[j]);
+        r.maxStep = Math.max(r.maxStep, Math.abs(J.gy - last));
+        last = J.gy;
+        r.tilt = Math.max(r.tilt, Math.abs(J.tilt));
+        for (const k of ['lean', 'pulse', 'shiver', 'bob', 'glow']) r[k] = Math.max(r[k], J[k]);
+        if (J.freeze) r.froze++;
+      }
+      r.J = J;
+      return r;
+    };
+  // a fish: darts and nips, then is off; it flares its two fins, not its front-most limbs
+  const fish = run('fish', 9);
+  assert.ok(fish.said.has('eyeing your hand') && fish.said.has('flaring its fins at your hand') && fish.said.has('nipping at your hand') && fish.said.has('darting off'), [...fish.said].join(', '));
+  assert.ok(fish.hop[0] > 1.5 && fish.hop[1] === 0, 'a dart, level');
+  assert.ok(fish.back.length >= 1, 'and away again');
+  assert.ok(fish.lift[1] > 0.3 && fish.lift[2] > 0.3 && fish.lift[4] === 0, 'its fins flare');
+  // a medusa: nothing quick
+  const med = run('medusa', 14);
+  assert.ok(med.maxStep < 0.03, 'its gaze swings, never snaps: ' + med.maxStep.toFixed(3));
+  assert.ok(Math.abs(med.J.gy - 0.8) < 0.1, 'yet it gets there');
+  assert.ok(med.said.has('reaching an arm to your hand') && med.said.has('drifting in to touch'), [...med.said].join(', '));
+  assert.ok(med.hop[0] < 0.6 && med.lift[4] > 0.5 && med.lift[5] === 0, 'a slow drift; one arm reaches');
+  assert.ok(med.tilt < 0.2);
+  // a bat: a deep cock of the head, both wings spread, a swoop down and past, then up and away
+  const bat = run('bat', 9);
+  assert.ok(bat.tilt > 0.4 && bat.lift[0] > 0.5 && bat.lift[1] > 0.5, 'head cocked far, wings spread');
+  assert.ok(bat.said.has('swooping past your hand') && bat.hop[1] < 0 && bat.back.some((b) => b[1] > 1), 'it swoops down past and pulls up');
+  // a platelet never comes at the hand; it ripples every limb
+  const pl = run('platelet', 16);
+  assert.equal(pl.J.count.pounce, 0);
+  assert.ok(pl.said.has('rippling its rim at your hand') && [0, 1, 2, 3, 4, 5].every((j) => pl.lift[j] > 0.1) && pl.maxStep < 0.03);
+  // each bobs in its own way
+  const bobs = (form) => {
+    const r = run(form, 40, { hand: null });
+    return ['bob', 'lean', 'pulse', 'shiver', 'glow'].filter((k) => r[k] > 0.3).join('+');
+  };
+  assert.deepEqual([bobs('spider'), bobs('fish'), bobs('medusa'), bobs('bat'), bobs('ideoform')], ['bob', 'lean', 'pulse', 'shiver', 'shiver+glow']);
+  // a change of body drops what it was in the middle of
+  const J = newSpider();
+  for (let i = 0; i < 60 * 4.2; i++) stepSpider(J, 1 / 60, i / 60, { on: true, form: 'spider', busy: false, mood: 'content', L: 6, hand: { y: 0, p: 0, d: 0.5, v: 0 }, rnd });
+  assert.ok(J.ph > 0);
+  stepSpider(J, 1 / 60, 5, { on: true, form: 'medusa', busy: false, mood: 'content', L: 6, rnd });
+  assert.equal(J.ph, 0);
 });
 test('spider: unasked, it cocks its head and bobs now and then, and waves when greeted; a raised limb is lifted in the skeleton', () => {
   let sd = 3;
   const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647,
     J = newSpider();
-  for (let i = 0; i < 60 * 60; i++) stepSpider(J, 1 / 60, i / 60, { on: true, busy: false, mood: 'content', L: 4, you: i % 600 < 120, greet: i === 1800, rnd });
+  for (let i = 0; i < 60 * 60; i++) stepSpider(J, 1 / 60, i / 60, { on: true, form: 'spider', busy: false, mood: 'content', L: 4, you: i % 600 < 120, greet: i === 1800, rnd });
   assert.ok(J.count.tilt >= 3 && J.count.bob >= 3 && J.count.wave === 1 && J.count.pounce === 0, JSON.stringify(J.count));
   const busy = newSpider();
-  for (let i = 0; i < 60 * 30; i++) stepSpider(busy, 1 / 60, i / 60, { on: true, busy: true, mood: 'content', L: 4, rnd });
+  for (let i = 0; i < 60 * 30; i++) stepSpider(busy, 1 / 60, i / 60, { on: true, form: 'spider', busy: true, mood: 'content', L: 4, rnd });
   assert.deepEqual([busy.count.tilt, busy.count.bob, busy.count.wave], [0, 0, 0], 'none of it while it is busy');
   const K0 = newSkeleton(),
     K1 = newSkeleton(),

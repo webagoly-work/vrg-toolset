@@ -42,7 +42,7 @@ Sources: the parts catalogue `docs/research/2026-12-22_sand-pet-parts.md`, the l
 | A true fluid: in the fluid state the grains weigh how crowded they are and press or draw on each other (double density relaxation), with a switch | built, first version | `SandPet/src/modules/grains.js` `fluid` |
 | The creature's shell: patches on some bones, more with growth from step 8; a set share of grains left free | built, first version | `SandPet/src/modules/plates.js` |
 | Arms with a will of their own in the blob forms (octopus-like) | built, first version | `SandPet/src/modules/arms.js` |
-| The manners of a jumping spider: looks in jerks, cocks its head, bobs, lifts and waves its front pair, watches a hand, starts back, crouches and pounces | built, first version | `SandPet/src/modules/spider.js` |
+| The manners of a jumping spider: looks in jerks, cocks its head, bobs, lifts and waves its front pair, watches a hand, starts back, crouches and pounces; every form has its own version (`MANNERS`: a fish darts and nips, a medusa drifts and reaches, a bat spreads its wings and swoops, a platelet ripples, the ideoform flickers and flits) | built, first version | `SandPet/src/modules/spider.js` |
 | The anatomy page: Look (the hidden skeleton, side view), Draw (free-hand marks become nodes and lines; drawing style becomes its feel), Edit (move, grow, shrink, join, add, remove), the form "Mine" | built, first version | `SandPet/src/modules/anatomy.js`, `src/parts/75-anatomy.js` |
 | Project split: modules, build, node tests, browser test | done | `SandPet/` |
 | Needs (attention, rest, curiosity), care, mood, time away | built, first version | `SandPet/src/modules/needs.js`, `life.js` |

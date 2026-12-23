@@ -664,6 +664,7 @@ function stepEntity(dt, energy, beat, hm) {
     }
     stepSpider(JS, dt, t, {
       on,
+      form: E.form,
       busy: E.since < 1.6 || E.play > 0 || E.mood === 'tired' || S.rest || MD.ph === 1 || E.rollT > 0,
       mood: E.mood,
       L,
@@ -676,21 +677,25 @@ function stepEntity(dt, energy, beat, hm) {
     });
     E.greet = Math.max(0, (E.greet || 0) - dt);
     MD.lift = JS.lift;
-    if (JS.hop && hand) {
-      // the pounce: a short jump at the hand
-      const l = Math.hypot(hand.wx, hand.wz) || 1;
-      E.vx += (hand.wx / l) * 1.3;
-      E.vz += (hand.wz / l) * 1.3;
-      E.vy += 0.7 + 0.5 * hand.wy;
+    // toward the hand if there is one, else the way it faces
+    const hx = hand ? hand.wx : Math.cos(E.yaw),
+      hz = hand ? hand.wz : Math.sin(E.yaw),
+      hl = Math.hypot(hx, hz) || 1;
+    if (JS.hop) {
+      // it goes at the hand: a hop, a dart, a swoop, a drift, each form its own push (spider.js MANNERS)
+      E.vx += (hx / hl) * JS.hop[0];
+      E.vz += (hz / hl) * JS.hop[0];
+      E.vy += JS.hop[1] + (hand ? 0.5 * hand.wy : 0);
       E.burst += 10;
     }
-    if (JS.back && hand) {
-      const l = Math.hypot(hand.wx, hand.wz) || 1;
-      E.vx -= (hand.wx / l) * 1.1;
-      E.vz -= (hand.wz / l) * 1.1;
-      E.vy += 0.25;
+    if (JS.back) {
+      E.vx -= (hx / hl) * JS.back[0];
+      E.vz -= (hz / hl) * JS.back[0];
+      E.vy += JS.back[1];
       MD.spark = 1;
     }
+    if (JS.shiver > 0) for (let j = 0; j < L; j++) MD.tw[j] = Math.max(MD.tw[j], 0.5 * JS.shiver * (0.5 + 0.5 * Math.sin(t * 40 + j * 2)));
+    if (JS.glow > 0) MD.spark = Math.max(MD.spark, 0.7 * JS.glow);
   }
   const smoothY = MD.gaze * gy * 0.85,
     smoothP = MD.gaze * MD.pitTo * 0.35,
@@ -699,7 +704,7 @@ function stepEntity(dt, energy, beat, hm) {
   E.gp = jerk ? JS.gp : (E.gp || 0) + (smoothP - (E.gp || 0)) * Math.min(1, dt * 5);
   const yawE = E.yaw + E.gz + JS.wig,
     pitE = E.pitch + E.gp,
-    ln = (MD.lean + 0.9 * MD.kick - 0.5 * JS.crouch) * 0.05 * GW.scale,
+    ln = (MD.lean + 0.9 * MD.kick - 0.5 * JS.crouch + 1.6 * JS.lean) * 0.05 * GW.scale,
     ey = (E.alive ? E.y : restY) - (0.035 * JS.crouch + 0.02 * JS.bob + 0.02 * JS.squash) * GW.scale;
   buildSkeleton(SK, E.form, L, t, medC, GW, MD);
   toWorld(
@@ -712,7 +717,7 @@ function stepEntity(dt, energy, beat, hm) {
     pitE,
     1.5 * GW.scale,
     E.inv,
-    (1 + hb + 0.12 * MD.spark + 0.12 * JS.squash) * FL.swell,
+    (1 + hb + 0.12 * MD.spark + 0.12 * JS.squash + 0.14 * JS.pulse) * FL.swell,
     dt,
     E.roll + E.bank + JS.tilt,
   );
