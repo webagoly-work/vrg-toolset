@@ -24,6 +24,25 @@ window.VRG_ARCHIVE = {
    "url": "https://claude.ai/artifact/PdBZkHNQTw6buqFkkPnECN"
   },
   {
+   "id": "sand-pet-briefing",
+   "title": "Sand pet briefing",
+   "created": "2026-12-23",
+   "updated": "2026-12-23",
+   "lang": "en",
+   "vrg": true,
+   "group": "VRG core",
+   "kind": "explainer",
+   "summary": "Progress briefing for the sand pet sideline with live 2D sketches: the cube's sand and fluid room, the entity's shape-shifting and fading, limb modes, the 25-step growth ladder and the fly brain portions.",
+   "purpose": "To bring the Founder up to speed on the sideline and collect five decisions.",
+   "context": [
+    "After the parts catalogue, the Homokkocka cloud page and the lineage research",
+    "Echo's solver still awaited from Tower"
+   ],
+   "tags": [],
+   "file": "files/sand-pet-briefing.html",
+   "url": "https://claude.ai/artifact/WeuQJxLbgTosYiFrkFSa5d"
+  },
+  {
    "id": "mindspace-oltony-hex",
    "title": "MindSpace · Öltöny Hex",
    "created": "2026-12-21",
