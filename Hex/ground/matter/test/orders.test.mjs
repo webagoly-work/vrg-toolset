@@ -9,14 +9,22 @@ import { promisify } from 'node:util';
 import { at } from './lib.mjs';
 import { rng, text as anyText } from './random.mjs';
 import { bytes, text } from '../core/index.mjs';
+import { nfd } from '../core/unicode.mjs';
 
 const LETTERS = 'a á b c cs ccs d dz ddz dzs ddzs e é f g gy ggy i í l ly lly m n ny nny o ó ö ő p r s sz ssz t ty tty u ú ü ű v z zs zzs x y'.split(' ');
 const ASCII = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)), SIGNS = [...'§°–—‘’“”„«»€£±×'], FOREIGN = [...'àâäãåăąèêëěęìîïòôõøùûůćčçďđñńňłśšşťýÿźžżř'];
+const CONTROLS = [...'\u0001\u0008\t\n\r\u000e\u001f\u007f'];
+// Every Latin letter that Unicode has ready-made with one or two of the marks SPEC §3.4 names.
+const NAMED = [0x300, 0x301, 0x302, 0x303, 0x304, 0x306, 0x307, 0x308, 0x30a, 0x30b, 0x30c, 0x327, 0x328], READY = [];
+for (const [from, to] of [[0xc0, 0x24f], [0x1e00, 0x1eff]]) for (let c = from; c <= to; c++) {
+  const s = String.fromCodePoint(c), [base, ...marks] = nfd(s);
+  if ((base < '\u0080' ? marks.length : 'łđøŁĐØ'.includes(base)) && marks.every(m => NAMED.includes(m.charCodeAt(0)))) READY.push(s);
+}
 // Pairs of texts; half of them differ in one place only.
 function pairs(seed, n) {
   const r = rng(seed), out = [];
   const caps = w => [w, w, w.toUpperCase(), w[0].toUpperCase() + w.slice(1), [...w].map(c => (r.below(2) ? c.toUpperCase() : c)).join('')][r.below(5)];
-  const bit = () => { const k = r.below(12); return k < 6 ? caps(r.pick(LETTERS)) : k < 8 ? String(r.below(r.pick([10, 100, 2000]))).padStart(r.below(4), '0') : k < 10 ? r.pick(ASCII) : k === 10 ? r.pick(SIGNS) : caps(r.pick(FOREIGN)); };
+  const bit = () => { const k = r.below(12); return k < 6 ? caps(r.pick(LETTERS)) : k < 8 ? String(r.below(r.pick([10, 100, 2000]))).padStart(r.below(4), '0') : k < 10 ? r.pick(ASCII) : k === 10 ? r.pick(r.below(3) ? SIGNS : CONTROLS) : r.below(2) ? r.pick(READY) : caps(r.pick(FOREIGN)); };
   const word = () => Array.from({ length: 1 + r.below(5) }, bit);
   while (out.length < n) {
     const a = word(); let b = [...a]; const k = r.below(b.length);
@@ -31,6 +39,7 @@ function agree(list, want, order, least) {
   assert.deepEqual(wrong.slice(0, 12), [], `${wrong.length} of ${compared}`); assert.ok(compared > least, String(compared));
 }
 
+test('the ready-made Latin letters are all in the pairs', () => { assert.equal(READY.length, 331); });
 test('hu-windows-1 agrees with Windows itself wherever Windows sees a difference', { skip: process.platform !== 'win32' && 'not Windows' }, async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hex-order-')), list = pairs(1, 40000), from = path.join(dir, 'in'), to = path.join(dir, 'out');
   const hex = s => Array.from({ length: s.length }, (_, i) => s.charCodeAt(i).toString(16).padStart(4, '0')).join('');
@@ -53,7 +62,7 @@ test('every order: keys are complete, total and agree with sorting', () => {
   const r = rng(4), names = text.orders().map(o => o.name), list = Array.from({ length: 1500 }, () => anyText(r, 10));
   assert.equal(names[0], 'hu-1');
   for (const o of names) {
-    const zeros = { 'codepoint-1': 0, 'hu-linux-1': 4 }[o] ?? 3;
+    const zeros = { 'codepoint-1': 0, 'hu-linux-1': 4, 'hu-windows-1': 4 }[o] ?? 3;
     for (const t of list) {
       const k = text.sortKey(t, o), own = text.encode(t); let p = 0;
       for (let i = 0; i < zeros; i++) p = k.indexOf(0, p) + 1;                               // no level holds a 0, so the text begins after the last one

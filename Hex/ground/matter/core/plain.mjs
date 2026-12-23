@@ -9,7 +9,9 @@ import { DEPTH, isMap, sortedKeys } from './value.mjs';
 
 const ESCAPE = { '"': '"', '\\': '\\', '/': '/', b: '\b', f: '\f', n: '\n', r: '\r', t: '\t' };
 
-export function read(source) {
+// foreign: a file HEX did not write. Every key is an ordinary key, also one that begins with $.
+export const readForeign = source => read(source, { foreign: true });
+export function read(source, { foreign = false } = {}) {
   if (typeof source !== 'string') fail('argument', 'expected text');
   let i = source.charCodeAt(0) === 0xfeff ? 1 : 0;                                         // a byte order mark at the start is allowed and dropped
   const bad = (what, at = i) => fail('plain.text', at >= source.length ? `the text ends too early: ${what}` : `${what} at position ${at}`, at);
@@ -42,7 +44,7 @@ export function read(source) {
     if (c === '-' || (c >= '0' && c <= '9')) return number();
     for (const [w, v] of [['null', null], ['true', true], ['false', false]]) if (source.startsWith(w, i)) { i += w.length; return v; }
     if (c !== '[' && c !== '{') bad(c === undefined ? 'a value is missing' : 'expected a value');
-    if (depth >= DEPTH && !typedAhead(source, i)) fail('value.depth', `nested more than ${DEPTH} deep at position ${at}`, at);
+    if (depth >= DEPTH && (foreign || !typedAhead(source, i))) fail('value.depth', `nested more than ${DEPTH} deep at position ${at}`, at);
     i++; space();
     if (c === '[') {
       const a = [];
@@ -54,8 +56,8 @@ export function read(source) {
     let count = 0;
     for (;;) {
       space(); if (source[i] !== '"') bad('expected a key in quotes');
-      const where = i, raw = string(), key = raw.startsWith('$$') ? raw.slice(1) : raw;
-      if (raw[0] === '$' && raw[1] !== '$') marked.push(where);
+      const where = i, raw = string(), key = !foreign && raw.startsWith('$$') ? raw.slice(1) : raw;
+      if (!foreign && raw[0] === '$' && raw[1] !== '$') marked.push(where);
       space(); if (source[i] !== ':') bad('expected :'); i++;
       if (key in map) fail('plain.duplicate', `the key ${show(key)} occurs twice, at position ${where}`, where);
       map[key] = item(depth + 1); count++; space();
@@ -72,7 +74,7 @@ export function read(source) {
   if (i < source.length) bad('something follows the value');
   return v;
 }
-const typedAhead = (s, i) => /^\{[ \t\n\r]*"\$(?!\$)/.test(s.slice(i, i + 200));
+const typedAhead = (s, i) => { const r = /\{[ \t\n\r]*"(?:\$|\\u0024)(?!\$|\\u0024)/y; r.lastIndex = i; return r.test(s); };
 const simple = x => { if (x.e < 0 || x.e > 15) return x; const w = x.c * 10n ** BigInt(x.e); return w <= 9007199254740991n && w >= -9007199254740991n ? Number(w) : x; };
 
 const quote = s => { utf8(s); return JSON.stringify(s); };

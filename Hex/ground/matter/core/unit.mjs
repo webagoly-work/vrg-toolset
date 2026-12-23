@@ -1,5 +1,6 @@
 import { fail, show } from './error.mjs';
 import * as N from './number.mjs';
+import { nfc } from './unicode.mjs';
 import TABLE from './units.mjs';
 
 const BY_CODE = new Map(), BY_NAME = new Map();
@@ -12,7 +13,7 @@ export const list = () => [...BY_CODE.values()].map(u => ({ code: u.code, symbol
 
 export function find(name) {
   if (typeof name !== 'string') fail('argument', 'expected a unit name');
-  const u = BY_NAME.get(name.normalize('NFC'));                                            // the ohm sign U+2126 becomes the letter Ω
+  const u = BY_NAME.get(nfc(name));                                            // the ohm sign U+2126 becomes the letter Ω
   if (u) return u;
   const near = [...BY_NAME.keys()].filter(k => k.toLowerCase() === name.toLowerCase());
   return fail('unit.unknown', `unknown unit ${show(name)}` + (near.length ? `; did you mean ${near.join(' or ')}?` : ''));

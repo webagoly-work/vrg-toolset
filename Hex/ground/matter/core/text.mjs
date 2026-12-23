@@ -1,6 +1,7 @@
 import { fail } from './error.mjs';
 import { compare as compareBytes, need } from './bytes.mjs';
 import * as orders from './orders.mjs';
+import { nfc } from './unicode.mjs';
 
 const isText = t => (typeof t === 'string' ? t : fail('argument', 'expected text'));
 
@@ -64,7 +65,7 @@ export function decode(bytes) {
 }
 
 // ---- comparing: never changes what is stored
-export const normalise = text => { encode(text); return text.normalize('NFC'); };
+export const normalise = text => { encode(text); return nfc(text); };
 export const same = (a, b) => normalise(a) === normalise(b);
 
 // ---- orders (SPEC §3.3 and §3.4). Without a name it is hu-1. Keys of two orders cannot be compared: store the name beside them.
