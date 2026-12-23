@@ -8,7 +8,7 @@ HexTower. The list below was made without looking at the codebase, on purpose; w
 | # | Layer | Functions | State |
 |---|---|---|---|
 | 0 | **Seed** | Start from one small folder; check itself; rebuild from source offline; carry its own manual | its own devline, later |
-| 1 | **Matter** | Bytes, text, numbers, units, time; a permanent ID and a fingerprint for everything | HexGround, merged 2026-12-22, corrected 2026-12-23; the shorter stored ID and fingerprint decided 2026-12-23, being built: `Hex/ground/matter/SPEC.md`, `reports/hexground.md` |
+| 1 | **Matter** | Bytes, text, numbers, units, time; a permanent ID and a fingerprint for everything | HexGround, merged 2026-12-22, corrected 2026-12-23; IDs and fingerprints stored as bytes (23 and 53) since 2026-12-23; the first real stored value freezes the form, so the Founder decides when: `Hex/ground/matter/SPEC.md`, `reports/hexground.md` |
 | 2 | **Keeping** | Safe save, read, versions, undo, delete with recovery | |
 | 3 | **Surviving** | Copies in several places, damage check, repair, tested restore, export to plain files | |
 | 4 | **Meaning** | Items, types, links, tags; format descriptions; converting old formats | |
