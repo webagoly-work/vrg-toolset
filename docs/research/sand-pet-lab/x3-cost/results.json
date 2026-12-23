@@ -1,0 +1,39 @@
+{
+ "format": "vrg-sandpet-lab-run",
+ "version": 1,
+ "experiment": "X3 cost",
+ "setup": {
+  "L": 160,
+  "n": 80,
+  "count": 2560,
+  "samples": 100,
+  "level": 0.24,
+  "every": 120,
+  "seeds": [
+   1,
+   2,
+   3
+  ],
+  "spotsN": 64,
+  "spotsLevel": 0.15,
+  "spotsEvery": 100
+ },
+ "rows": [
+  {
+   "case": "turning, no cost",
+   "seed": 1,
+   "bodies": 24,
+   "divisions": 69,
+   "depth": 6,
+   "size": 22.35,
+   "bound": 0.6,
+   "limp": 0,
+   "ledger": 1,
+   "held": 0.736,
+   "upkeep": 0,
+   "price": 0,
+   "kept": 0.99,
+   "reading": "free"
+  }
+ ]
+}
