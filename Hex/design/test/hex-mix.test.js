@@ -5,7 +5,8 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), { execFile
 const M = require('../hex-mix.js'), { ORDER, CORES, PARTS } = M;
 const Build = require('../tools/build.js'), Bundle = require('../cores.js');
 const DIR = path.join(__dirname, '..'), REPO = path.join(DIR, '..', '..');
-const rec = (west, hex, tech, machine) => ({ format: 'hex-mix', version: 1, west, hex, tech, machine });
+const rec = (west, hex, tech, machine) => ({ format: 'hex-mix', version: 1, west, hex, tech, machine, terminal: 0 });      // the fifth core weighs nothing in the four-core sweeps
+const v1 = r => { const { terminal, ...four } = r; return four; };                       // a version 1 record names four cores
 const START = { detail: M.DEFAULT.detail, motion: M.DEFAULT.motion };                       // what a record without the scales gets
 const two = (weights, parts = {}) => ({ format: 'hex-mix', version: 2, weights, ...START, parts });
 const read = f => fs.readFileSync(path.join(DIR, f), 'utf8');
@@ -30,8 +31,9 @@ const BASE = ['bg', 'panel', 'line', 'ink', 'dim', 'live', 'ask', 'stop', 'pass'
 test('weights: every result adds up to exactly 1 and stays in range', () => {
   for (const r of [...sweep(7), rec(1 / 3, 1 / 3, 1 / 3, 0), rec(.1, .1, .1, .1), rec(1, 1, 1, 1)]) {
     const w = M.normalize(r).record;
-    assert.equal(Math.round(ORDER.reduce((n, a) => n + w[a] * 1e4, 0)), 10000);
-    ORDER.forEach(a => assert.ok(w[a] >= 0 && w[a] <= 1));
+    const at = a => (w.weights ? w.weights[a] : w[a]) || 0;       // a version 1 record names four cores; the fifth is then 0
+    assert.equal(Math.round(ORDER.reduce((n, a) => n + at(a) * 1e4, 0)), 10000);
+    ORDER.forEach(a => assert.ok(at(a) >= 0 && at(a) <= 1));
     assert.equal(M.parse(M.serialize(w)).ok, true);
   }
 });
@@ -39,18 +41,18 @@ test('weights: shift moves one axis and keeps the proportions of the others', ()
   const r = M.shift(rec(.2, .4, .4, 0), 'west', .6);
   assert.deepEqual([r.west, r.hex, r.tech, r.machine], [.6, .2, .2, 0]);
   const away = M.shift(M.pure('hex'), 'hex', .4);
-  assert.equal(away.hex, .4); assert.ok(Math.abs(away.west - .2) < 1e-3);
+  assert.equal(away.weights.hex, .4); assert.ok(Math.abs(away.weights.west - .15) < 1e-3);      // from a pure core the rest is shared equally, the fifth core too
   assert.deepEqual(M.shift(M.DEFAULT, 'north', .5), { ...M.DEFAULT });
 });
 test('the default is a valid mix that hex leads and in which every axis shows', () => {
   const r = M.mix(M.DEFAULT);
   assert.deepEqual(r.problems, []); assert.equal(r.lead, 'hex');
-  ORDER.forEach(a => assert.ok(r.layers[a] > 0, a));
+  ORDER.forEach(a => assert.equal(r.layers[a] > 0, M.DEFAULT[a] > 0, a));      // terminal is in the list at weight 0: it shows when it is given weight
 });
 
 // ---------------------------------------------------------------- the four corners
 // The only corner values that differ from their source, all lifted by the contrast guard.
-const LIFTED = { west: ['faint', 'stop'], hex: ['edge'], tech: ['faint'], machine: [] };
+const LIFTED = { west: ['faint', 'stop'], hex: ['edge'], tech: ['faint'], machine: [], terminal: ['faint', 'stop'] };
 for (const a of ORDER) test(`corner ${a}: colours, faces, sizes and shape are the axis' own`, () => {
   const r = M.mix(M.pure(a)), v = r.vars, A = CORES[a];
   for (const [k, role] of Object.entries(ROLES)) {
@@ -170,7 +172,7 @@ const differs = (a, b) => Object.keys(a).filter(k => a[k] !== b[k]);
 test('scales: optional in both versions of the record, the start value without them, refused when they are not numbers in range', () => {
   const old = '{"format":"hex-mix","version":1,"west":0.25,"hex":0.4,"tech":0.2,"machine":0.15}';
   assert.deepEqual(M.parse(old), { ok: true, record: { ...M.DEFAULT } });
-  assert.deepEqual(M.parse({ format: 'hex-mix', version: 2, weights: { hex: 1 }, parts: { icons: 'tech' } }).record, { ...two({ west: 0, hex: 1, tech: 0, machine: 0 }, { icons: 'tech' }) });
+  assert.deepEqual(M.parse({ format: 'hex-mix', version: 2, weights: { hex: 1 }, parts: { icons: 'tech' } }).record, { ...two({ west: 0, hex: 1, tech: 0, machine: 0, terminal: 0 }, { icons: 'tech' }) });
   for (const r of [scaled(M.DEFAULT, .8, .1), scaled(M.take(M.DEFAULT, 'icons', 'machine'), 0, 1)]) assert.deepEqual(M.parse(M.serialize(r)), { ok: true, record: r });
   for (const bad of ['1', NaN, null, -1, 2, {}]) for (const k of M.SCALES) { const x = { ...M.DEFAULT, [k]: bad }; assert.equal(M.parse(x).ok, false); check(M.mix(x)); }
 });
@@ -215,7 +217,7 @@ test('detail: low keeps the reason of what needs the person, high gives it to ev
 test('scales: every core has its own part of both, and an absent core adds nothing however high detail is', () => {
   const own = k => new Set(ORDER.map(a => M.mix(scaled(M.pure(a), 1, 1)).vars['--hx-' + k]));
   for (const k of ['panel-ticks', 'pulse', 'sweep', 'sweep-fill']) assert.equal(own(k).size, ORDER.length, k);
-  assert.equal(new Set(ORDER.map(a => CORES[a].speck.way)).size, ORDER.length);
+  assert.equal(new Set(ORDER.map(a => CORES[a].speck.way)).size, Math.min(ORDER.length, 4));      // hex-specks.js knows four ways; a fifth core shares one (terminal and tech: step)
   for (const a of ORDER) { const v = M.mix(scaled(M.pure(a), 1, 1)).vars;
     for (const b of ORDER) if (b !== a) for (const [k, one] of Object.entries(CORES[b].details)) assert.equal(v['--hx-' + k], one.off, `${k} of ${b} in pure ${a}`); }
 });
@@ -224,7 +226,7 @@ test('scales: every core has its own part of both, and an absent core adds nothi
 const { core: P } = require('../hex-specks.js'), WAYS = ['mist', 'orbit', 'step', 'dart'];
 test('specks: the shares of the mix are met, and an absent core flies none', () => {
   for (const r of sweep(5)) for (const n of [1, 7, 60, 220]) { const { share } = M.mix(r).specks, got = P.deal(n, share); assert.equal(got.length, n); ORDER.forEach(a => { const k = got.filter(x => x === a).length; assert.ok(Math.abs(k - r[a] * n) <= 1.5, `${a} ${k} of ${n}`); if (!r[a]) assert.equal(k, 0); }); }
-  assert.deepEqual(M.mix(M.take(M.DEFAULT, 'motion', 'tech')).specks.share, { west: 0, hex: 0, tech: 1, machine: 0 });      // movement from one core: its specks too
+  assert.deepEqual(M.mix(M.take(M.DEFAULT, 'motion', 'tech')).specks.share, { west: 0, hex: 0, tech: 1, machine: 0, terminal: 0 });      // movement from one core: its specks too
 });
 test('specks: every core names a way the file knows, and the file names no core', () => {
   for (const a of ORDER) { assert.ok(WAYS.includes(CORES[a].speck.way), a); assert.match(M.mix(M.pure(a)).specks.fly[a].color, /^#[0-9a-f]{6}$/); }
@@ -291,11 +293,11 @@ test('bad input gives a full, valid set and says what was wrong', () => {
 
 // ---------------------------------------------------------------- the record, version 2
 test('record: version 1 is read as before and written whenever it says it all', () => {
-  assert.deepEqual(M.mix(rec(.25, .4, .2, .15)).record, { ...rec(.25, .4, .2, .15), ...START });
-  assert.deepEqual(M.normalize(two({ west: .25, hex: .4, tech: .2, machine: .15 })).record, { ...rec(.25, .4, .2, .15), ...START });
+  assert.deepEqual(M.mix(rec(.25, .4, .2, .15)).record, { ...v1(rec(.25, .4, .2, .15)), ...START });
+  assert.deepEqual(M.normalize(two({ west: .25, hex: .4, tech: .2, machine: .15, terminal: 0 })).record, { ...v1(rec(.25, .4, .2, .15)), ...START });
   assert.deepEqual(M.normalize(two({ hex: 1 })).record, M.pure('hex'));                 // a core that is not named weighs nothing
   const r = M.take(M.DEFAULT, 'icons', 'machine');
-  assert.deepEqual(r, two({ west: .25, hex: .4, tech: .2, machine: .15 }, { icons: 'machine' }));
+  assert.deepEqual(r, two({ west: .25, hex: .4, tech: .2, machine: .15, terminal: 0 }, { icons: 'machine' }));
   assert.deepEqual(M.parse(M.serialize(r)), { ok: true, record: r });
   assert.deepEqual(M.take(r, 'icons', null), { ...M.DEFAULT });                         // given back: version 1 again
   assert.deepEqual(M.shift(r, 'tech', .5).parts, { icons: 'machine' });                 // moving a weight keeps the choice
@@ -350,8 +352,8 @@ test('a part that cannot be averaged comes whole from one core', () => {
     assert.equal(x.vars['--hx-mark-ask'], CORES[x.cast.status].marks.ask);
   }
 });
-test('in the default mix all four cores give something', () => {
-  assert.deepEqual([...new Set(Object.values(M.mix(M.DEFAULT).cast))].sort(), [...ORDER].sort());
+test('in the default mix the four cores that weigh something give something', () => {
+  assert.deepEqual([...new Set(Object.values(M.mix(M.DEFAULT).cast))].sort(), ORDER.filter(a => M.DEFAULT[a] > 0).sort());
 });
 test('one part from a chosen core looks as it does in that core alone; the other parts do not change', () => {
   const base = M.mix(M.DEFAULT).vars, all = Object.keys(base);
@@ -392,7 +394,9 @@ test('a fifth core needs no change in the engine', () => {
 test('the generated files are current: cores.js, motion.css, tokens.css', () => assert.deepEqual(Build.stale(), []));
 test('motion: no movement stands in the way of a click or stays behind, and none is left with reduced motion', () => {
   const css = read('motion.css'), rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.doesNotMatch(rules, /clip-path|visibility|pointer-events/);
+  // a movement (a @keyframes body) must not clip, hide or block; the opt-in CRT overlay of terminal is a still box that has to let the pointer through
+  assert.doesNotMatch([...rules.matchAll(/@keyframes[^{]+\{(?:[^{}]|\{[^{}]*\})*\}/g)].map(m => m[0]).join('\n'), /clip-path|visibility|pointer-events/);
+  assert.doesNotMatch(rules.replace(/\.hx-crt::after \{[^}]*\}/, ''), /clip-path|visibility|pointer-events/);
   for (const a of ORDER) for (const k of ['enter', 'lock-in', 'moving', 'pulse', 'sweep']) {
     const v = CORES[a].dress.motion[k], name = /^(hx-[\w-]+)/.exec(v)[1];
     assert.ok(css.includes('@keyframes ' + name + ' '), name); assert.doesNotMatch(v, /\b(both|forwards)\b/, 'a finished movement must let go');

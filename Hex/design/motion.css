@@ -25,6 +25,39 @@
 @keyframes hx-machine-work { from { opacity: 1; } to { opacity: .35; } }
 @keyframes hx-machine-pulse { 70% { opacity: .4; } 80% { opacity: 1; } 90% { opacity: .4; } }
 @keyframes hx-machine-sweep { from { translate: 0 -100%; } 60%, to { translate: 0 100%; } }
+/* terminal: a screen that switches on, and a cursor that waits. The five movements first; the optional live details after them. */
+@keyframes hx-terminal-enter { 0% { opacity: .2; scale: 1 .02; } 55% { opacity: 1; scale: 1 .02; } 100% { scale: 1 1; } }      /* the TV switch-on: a thin line, then it opens */
+@keyframes hx-terminal-lock { 0%, 50% { opacity: 0; } 25%, 75%, 100% { opacity: 1; } }
+@keyframes hx-terminal-work { from { opacity: 1; } to { opacity: .35; } }
+@keyframes hx-terminal-pulse { 50% { opacity: .25; } }                                                                  /* a cursor that blinks */
+@keyframes hx-terminal-sweep { from { translate: 0 -100%; } to { translate: 0 100%; } }
+
+/* ---- optional live details. None of these starts by itself: a page puts the class on a box, and a user's reduced-motion setting stops them. */
+/* boot log: <div class="hx-boot" style="--n: 24"><span>CONNECTING...</span><span>SCAN COMPLETE</span></div>; --n is the length of a line in characters */
+.hx-boot { font-family: var(--hx-font-data); font-size: var(--hx-data-size, 16px); line-height: 1.2; }
+.hx-boot > span { display: block; overflow: hidden; white-space: nowrap; width: calc(var(--n, 24) * 1ch); animation: hx-terminal-type 900ms steps(var(--n, 24), end) backwards; }
+.hx-boot > span:nth-child(2) { animation-delay: 1s; } .hx-boot > span:nth-child(3) { animation-delay: 2s; } .hx-boot > span:nth-child(4) { animation-delay: 3s; } .hx-boot > span:nth-child(5) { animation-delay: 4s; }
+@keyframes hx-terminal-type { from { width: 0; } }
+/* radar: <div class="hx-radar"></div>, a square with rings and one turning arm */
+.hx-radar { width: 72px; height: 72px; border: 1px solid var(--hx-edge); border-radius: 50%; position: relative; overflow: hidden;
+  background: radial-gradient(circle, transparent 0 11px, var(--hx-line) 11px 12px, transparent 12px 23px, var(--hx-line) 23px 24px, transparent 24px 35px, var(--hx-line) 35px 36px, transparent 36px); }
+.hx-radar::after { content: ""; position: absolute; inset: 0; background: conic-gradient(from 0deg, transparent 0 270deg, color-mix(in srgb, var(--hx-live) 55%, transparent) 360deg); animation: hx-terminal-radar 4s linear infinite; }
+@keyframes hx-terminal-radar { to { rotate: 360deg; } }
+/* waveform: <div class="hx-wave"><i></i> x 16</div> */
+.hx-wave { display: flex; align-items: center; gap: 3px; height: 32px; }
+.hx-wave > i { width: 3px; height: 100%; background: var(--hx-live); scale: 1 .15; animation: hx-terminal-wave 1.2s steps(6, end) infinite; }
+.hx-wave > i:nth-child(3n) { animation-delay: -.3s; } .hx-wave > i:nth-child(3n+1) { animation-delay: -.7s; } .hx-wave > i:nth-child(5n) { animation-delay: -.1s; }
+@keyframes hx-terminal-wave { 50% { scale: 1 1; } }
+/* CRT overlay, OFF unless asked for: put .hx-crt on a box (or <body>) to get scanlines, a soft glow, a faint flicker and a vignette over it. Never part of the default look.
+   It lowers the contrast of what it covers a little, so it is a mood and not an accessibility setting. */
+.hx-crt { position: relative; text-shadow: 0 0 5px color-mix(in srgb, currentColor 35%, transparent); }
+.hx-crt::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 9;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .05) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, .55)); animation: hx-terminal-flicker 7s steps(1) infinite; }
+@keyframes hx-terminal-flicker { 0%, 100% { opacity: 1; } 92% { opacity: .85; } 94% { opacity: 1; } 97% { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) {
+  .hx-boot > span { animation: none; } .hx-radar::after, .hx-wave > i, .hx-crt::after { animation: none; } .hx-wave > i { scale: 1 .6; }
+  .hx-crt { text-shadow: none; }
+}
 /* reduced motion: whatever the mix says, nothing moves */
 @media (prefers-reduced-motion: reduce) {
   :root, [data-hx-lead] { --hx-enter: none !important; --hx-lock-in: none !important; --hx-moving: none !important; --hx-pulse: none !important; --hx-sweep: none !important; --hx-dur: 0ms !important; }

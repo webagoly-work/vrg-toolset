@@ -5,7 +5,7 @@
   else root.HexCores = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
 'use strict';
-const CORES = {}, ORDER = ["west","hex","tech","machine"], START = {"west":0.25,"hex":0.4,"tech":0.2,"machine":0.15}, SCALES = {"detail":0.5,"motion":0.5};
+const CORES = {}, ORDER = ["west","hex","tech","machine","terminal"], START = {"west":0.25,"hex":0.4,"tech":0.2,"machine":0.15,"terminal":0}, SCALES = {"detail":0.5,"motion":0.5};
 // what a core file may use: the three origin marks, and four corner brackets as background layers
 const kit = {
   s: (v, from) => ({ v, o: 's', from }), f: (v, src, from) => ({ v, o: 'f', src, from }), d: (v, from) => ({ v, o: 'd', from }),
@@ -544,6 +544,144 @@ return module.exports; })({}),
  },
  "empty": {
   "empty": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 120' fill='none' stroke='%23000' stroke-width='1.4'%3E%3Cpath d='M34 32V18h14M112 18h14v14M126 88v14h-14M48 102H34V88'/%3E%3Cpath d='M80 40v10M80 70v10M60 60h10M90 60h10'/%3E%3Cpath d='M83 44.3A16 16 0 0 1 95.7 57M95.7 63A16 16 0 0 1 83 75.7M77 75.7A16 16 0 0 1 64.3 63M64.3 57A16 16 0 0 1 77 44.3'/%3E%3Cpath d='M34 56v8M126 56v8M76 18h8M76 102h8' stroke-opacity='.7'/%3E%3Cpath d='M104 32h4M104 32v4M116 32h-4M116 32v4M104 44h4M104 44v-4M116 44h-4M116 44v-4' stroke-opacity='.7'/%3E%3C/svg%3E\")"
+ }
+});
+
+// ================================================================ terminal
+add('terminal', (function (module) {
+// Core "terminal": a black terminal of one grey ramp, hatch stripes and a dot grid; teal says live, red says stop. The values, each with its origin;
+// what the components look like is in dress.js.
+//   s(value, from) observed in the source · f(value, original, from) see-through in the source, flattened over its panel · d(value, why) derived here
+// Source: Tower's analysis (2026-12-23) of the stylesheet of the public site "Scipnet Terminal" (scipnet-terminal.web.app), read as INSPIRATION ONLY:
+// that site carries no licence, so no code, asset, logo or text of it is used here. Every value is a plain colour, size or CSS technique, and the
+// two faces are SIL OFL. In the notes below "site" means that analysis.
+'use strict';
+const BARLOW = '"HX Barlow", Barlow, "Segoe UI", system-ui, sans-serif';
+const VT323 = '"HX VT323", VT323, "Cascadia Mono", Consolas, ui-monospace, monospace';
+
+module.exports = ({ s, f, d }) => ({
+  name: 'Terminál',
+  rank: 5,
+  claims: {},
+  voice: { words: 3, stamp: true },          // a log line: the time first, as a terminal prints it (derived)
+  speck: { way: 'step', color: 'dim' },      // a cursor that jumps from mark to mark
+  details: {},                               // its marks (hatch, the 5 px tab bar) are part of the dressing, so they show whenever the core is in use
+  // 1 px dot every 50 px, and a very faint line grid on the same pitch
+  ground: c => [c.svg(50, 50, `<path d='M.5 0v50M0 .5h50' stroke='${c.T.ink}' stroke-opacity='${+(.03 * c.k).toFixed(3)}'/><rect width='1' height='1' fill='${c.T.dim}' fill-opacity='${+(.55 * c.k).toFixed(3)}'/>`), '50px 50px'],
+  color: {
+    bg: s('#000000', 'site body background'), sunk: d('#000000', 'the site has one black; a well is told by its border, not its fill'), panel: s('#000000', 'site window background'),
+    raised: d('#0d0d0d', 'a hover or an open dialog needs a step above black; the site only changes its border'),
+    hair: d('#2e2e2e', 'a divider between rows: the border grey at half strength'), line: s('#6b6b6b', 'site border'), frame: s('#6b6b6b', 'site border'),
+    edge: s('#6b6b6b', 'site border (3.9 : 1 on black, over the 3 : 1 a control edge needs)'), button: s('#000000', 'site pill button: black'), buttonLine: s('#6b6b6b', 'site pill button: 1 px border'),
+    ink: s('#ffffff', 'site text'), dim: s('#9d9d9d', 'site secondary text'), faint: s('#757575', 'site tertiary text (4.7 : 1 on black)'),
+    live: s('#4bc0c0', 'site accent teal'), onLive: d('#000000', 'black on teal, as the site sets text on its accent'), run: d('#9d9d9d', 'work is grey: teal is rare, so it stays for "live"'),
+    // The site has one red and one teal and nothing else, and uses both rarely. ask and pass are kept as quiet: a low-chroma amber and a low-chroma green (chroma 0.10 to 0.11, as the teal),
+    // one grey-ish step under what the other cores use, so a warning never shouts louder than the teal and red the core itself is known by.
+    ask: d('#cdaa5f', 'no amber in the site: a muted amber (hue 85), chroma about the teal\'s'), stop: s('#d24444', 'site accent red'), pass: d('#7cb976', 'no green in the site: a muted green (OKLCH hue 142), 53 degrees from the teal at 195, so the engine does not have to pull live away from it'),
+    sheen: d('#6b6b6b', 'no sheen: the border grey'),
+  },
+  type: {
+    label: s(BARLOW, 'site UI labels: Barlow'), text: s(BARLOW, 'site text: Barlow'), data: s(VT323, 'site mono and data: VT323'),
+    labelSize: d(11, 'site: small caps labels'), labelWeight: d(500, 'site labels are regular to medium; 500 reads on black'), titleSize: d(40, 'site: a big welcome title over two lines'), titleWeight: s(700, 'site: bold title'),
+    headSize: d(13, 'one step over the label'), headWeight: d(500, 'as the label'), textSize: d(14, 'no running text in the site; Barlow reads at 14'), dataSize: d(16, 'VT323 is a pixel face: 16 px is about 11 px of a normal mono'),
+  },
+  num: {
+    trackLabel: s(.27, 'site: letter-spacing 3px on labels (3 / 11 px)'), trackTitle: d(.02, 'a big bold title needs little tracking'), leading: d(1.4, 'between text and data'),
+    radius: d(0, 'the site draws pills; here the ends are square, as a terminal (DECIDED, report)'), cutAx: s(0, 'square'), cutAy: s(0, 'square'), cutBx: s(0, 'square'), cutBy: s(0, 'square'), buttonCut: d(0, 'square ends'),
+    gap: d(16, 'as machine'), pad: d(12, 'as machine'), control: d(28, 'as machine'), row: d(28, 'as machine'),
+    dur: d(200, 'a CRT switches on fast; the mark is the movement, not the time'), ease0: d(.2, 'ease-out'), ease1: d(.6, 'ease-out'), ease2: d(.2, 'ease-out'), ease3: d(1, 'ease-out'),
+    glow: d(0, 'a glow is the CRT overlay, and that is opt-in'), onTint: d(.12, 'only seen when another core leads'), focus: d(2, 'a ring never thinner than 2 px'), flow: d(1.6, 'a loading bar crawls'),
+  },
+  form: { on: d('tint', 'an "on" button gets the teal tint and its line'), onLine: 1 },
+});
+return module.exports; })({}), (function (module) {
+// Core "terminal": how the components look. One entry per part, the same keys in every core; the values become --hx-<key>.
+// Square, one thin grey line, no fill but black. What marks a thing is the hatch: the same 3 px stripes on a badge, a title bar and a bar of work.
+'use strict';
+module.exports = () => {
+  // the site's HatchBadge stripes (-45deg, 3 px of line in 4); the colour is the page's ink at a quarter, never a fixed grey
+  const stripe = c => `repeating-linear-gradient(-45deg, ${c} 0 3px, transparent 3px 4px)`;
+  const hatch = stripe('color-mix(in srgb, var(--hx-ink) 25%, transparent)');
+  const bar = (c, at, size) => `linear-gradient(${c} 0 0) ${at} / ${size} no-repeat`;
+  return {
+    icons: { 'glyph-corners': '0', 'glyph-corner': 'round', 'glyph-line': 'var(--hx-edge)', 'glyph-fill': hatch },      // a letter holder is a hatch badge
+    button: {
+      'btn-corners': '0', 'btn-corner': 'round', 'btn-line': 'var(--hx-button-line)', 'btn-line-over': 'var(--hx-ink)', 'btn-pad': '14px',
+      'btn-fill': 'var(--hx-button)', 'btn-over': 'linear-gradient(var(--hx-hover) 0 0), var(--hx-button)',
+      'btn-on': 'linear-gradient(var(--hx-on-fill) 0 0), var(--hx-button)',
+    },
+    field: {
+      'field-corners': '0', 'field-corner': 'round', 'field-widths': '1px', 'field-line': 'var(--hx-edge)', 'field-fill': 'var(--hx-sunk)',
+      'thumb-fill': `${bar('var(--hx-live)', 'center', '5px 100%')}`, 'thumb-clip': 'none', 'track-fill': bar('var(--hx-edge)', 'center', '100% 1px'),
+      'check-corners': '0', 'check-corner': 'round', 'check-on': 'conic-gradient(var(--hx-live) 0 0) content-box, transparent',
+    },
+    list: { 'row-rule': 'var(--hx-hair)', 'row-over': 'linear-gradient(var(--hx-hover) 0 0)', 'row-on': 'var(--hx-select)', 'row-mark': `${bar('var(--hx-ink)', 'left', '2px 100%')}, ${stripe('var(--hx-ink)')} 2px 0 / 6px 100% no-repeat` },
+    // the site's NavTab: a 5 px white bar on top, a grey that fades away below it
+    tabs: { 'tab-on': `${bar('var(--hx-ink)', 'top', '100% 5px')}, linear-gradient(color-mix(in srgb, var(--hx-dim) 38%, transparent), transparent)`, 'tab-over': bar('var(--hx-dim)', 'top', '100% 1px'), 'tab-ink-on': 'var(--hx-ink)' },
+    panel: {
+      'panel-head': `${hatch} left bottom / 100% 5px no-repeat, var(--hx-panel)`, 'panel-lit-line': 'var(--hx-ink)', 'panel-mark': 'none',
+      'panel-lit': `${hatch} left top / 56px 5px no-repeat`,
+      'panel-ticks': 'repeating-linear-gradient(90deg, var(--hx-ticks) 0 1px, transparent 1px 50px)',      // a mark every 50 px, the pitch of the ground
+    },
+    dialog: {
+      'dialog-corners': '0', 'dialog-corner': 'round', 'dialog-line': 'var(--hx-line)', 'dialog-shadow': '0 0 transparent',
+      'dialog-head': `${hatch} left bottom / 100% 5px no-repeat, var(--hx-raised)`, 'dialog-mark': bar('var(--hx-ink)', 'left top', '100% 2px'),
+      'scrim-image': 'radial-gradient(circle, var(--hx-edge) 0 1px, transparent 1.5px) 0 0 / 50px 50px',
+    },
+    status: { 'chip-corners': '0', 'chip-corner': 'round', 'chip-line': 'currentColor', 'chip-mark': `${stripe('currentColor')} left / 5px 100% no-repeat`, 'note-mark': `${stripe('currentColor')} left / 5px 100% no-repeat` },
+    data: {
+      'meter-h': '8px', 'meter-track': `${bar('var(--hx-line)', 'top', '100% 1px')}, ${bar('var(--hx-line)', 'bottom', '100% 1px')}`, 'meter-mask': 'linear-gradient(#000 0 0) center / 100% 4px no-repeat',
+      'plot-ground': 'radial-gradient(circle, var(--hx-line) 0 1px, transparent 1.5px) 0 0 / 24px 24px', 'axis-line': 'var(--hx-edge)',
+      'bar-corners': '0', 'bar-corner': 'round', 'bar-mask': `${bar('#000', 'top', '100% 3px')}, ${stripe('#000')}`,       // a solid cap on a hatched body
+      'figure-font': 'var(--hx-font-data)', 'figure-weight': '400',
+    },
+    motion: {
+      enter: 'hx-terminal-enter var(--hx-dur) var(--hx-ease) backwards', 'lock-in': 'hx-terminal-lock calc(var(--hx-dur) * 2) steps(1) backwards',
+      pulse: 'hx-terminal-pulse 1.1s steps(1) infinite', sweep: 'hx-terminal-sweep 5s linear infinite', 'sweep-fill': 'linear-gradient(transparent calc(100% - 2px), var(--hx-glint) calc(100% - 2px), var(--hx-lock) 0)',
+      moving: 'hx-terminal-work var(--hx-flow) steps(2, jump-none) infinite', 'flow-fill': stripe('var(--hx-run)'),
+    },
+  };
+};
+return module.exports; })({}),
+{
+ "icons": {
+  "close": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M4.5 4.5l7 7M11.5 4.5l-7 7'/%3E%3C/svg%3E\")",
+  "min": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M3.5 11.5h9'/%3E%3C/svg%3E\")",
+  "max": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M3.5 3.5h9v9h-9z'/%3E%3C/svg%3E\")",
+  "restore": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M3.5 5.5h7v7h-7zM5.5 5.5v-2h7v7h-2'/%3E%3C/svg%3E\")",
+  "split-right": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M2.5 2.5h11v11h-11zM8.5 2.5v11'/%3E%3C/svg%3E\")",
+  "split-down": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M2.5 2.5h11v11h-11zM2.5 8.5h11'/%3E%3C/svg%3E\")",
+  "search": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M2.5 2.5h7v7h-7zM9.5 9.5l4 4'/%3E%3C/svg%3E\")",
+  "settings": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M2 4.5h3M9 4.5h5M2 11.5h6M12 11.5h2M5.5 2.5h3v4h-3zM8.5 9.5h3v4h-3z'/%3E%3C/svg%3E\")",
+  "phone": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M5.5 1.5h5v13h-5zM7.5 12.5h1'/%3E%3C/svg%3E\")",
+  "dividers": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M5.5 2v12M10.5 2v12M2 8.5h2M12 8.5h2'/%3E%3C/svg%3E\")",
+  "turn": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M2.5 5.5h9v-3M2.5 5.5l2-2M2.5 5.5l2 2M13.5 10.5h-9v3M13.5 10.5l-2-2M13.5 10.5l-2 2'/%3E%3C/svg%3E\")",
+  "mirror": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M8.5 1.5v13M2.5 4.5l4 3.5-4 3.5zM14.5 4.5l-4 3.5 4 3.5z'/%3E%3C/svg%3E\")",
+  "plus": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M8.5 3v10M3 8.5h10'/%3E%3C/svg%3E\")",
+  "check": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M3 8.5l3.5 3.5 6.5-8'/%3E%3C/svg%3E\")",
+  "back": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M10.5 3l-5 5 5 5'/%3E%3C/svg%3E\")",
+  "forward": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M5.5 3l5 5-5 5'/%3E%3C/svg%3E\")",
+  "file": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M3.5 1.5h6l3 3v10h-9zM9.5 1.5v3h3M5.5 8.5h5M5.5 11.5h5'/%3E%3C/svg%3E\")",
+  "folder": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M1.5 3.5h5l1.5 2h6.5v8h-13z'/%3E%3C/svg%3E\")",
+  "session": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M1.5 2.5h13v11h-13zM4 6l2.5 2L4 10M8 10.5h3.5'/%3E%3C/svg%3E\")",
+  "link": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M2.5 5.5h5v5h-5zM8.5 5.5h5v5h-5zM7.5 8h1'/%3E%3C/svg%3E\")",
+  "clock": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M2.5 2.5h11v11h-11zM8.5 4.5v4h3'/%3E%3C/svg%3E\")",
+  "trash": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M2.5 3.5h11M6 3.5v-2h4v2M4 3.5v10h8v-10M6.5 6v5M9.5 6v5'/%3E%3C/svg%3E\")",
+  "edit": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M2.5 13.5l.5-3.5 7-7 3 3-7 7zM9 4.5l3 3'/%3E%3C/svg%3E\")",
+  "more": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M2.5 7.5h2v2h-2zM7 7.5h2v2h-2zM11.5 7.5h2v2h-2z'/%3E%3C/svg%3E\")",
+  "layers": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M2.5 2.5h8v8h-8zM5.5 5.5h8v8h-8z'/%3E%3C/svg%3E\")"
+ },
+ "marks": {
+  "idle": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M1.5 1.5h9v9h-9z'/%3E%3C/svg%3E\")",
+  "live": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M1.5 1.5h9v9h-9z'/%3E%3Cpath d='M4 4h4v4H4z' fill='%23000' stroke='none'/%3E%3C/svg%3E\")",
+  "run": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M1.5 1.5h9v9h-9zM1.5 8.5l7-7M1.5 11l9.5-9.5M4 11l7-7'/%3E%3C/svg%3E\")",
+  "ask": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M6 1.2l5 9.3H1z'/%3E%3Cpath d='M5.4 4.6h1.2v3H5.4zM5.4 8.4h1.2v1H5.4z' fill='%23000' stroke='none'/%3E%3C/svg%3E\")",
+  "stop": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M1.5 1.5h9v9h-9zM3.6 3.6l4.8 4.8M8.4 3.6l-4.8 4.8' stroke-width='1.4'/%3E%3C/svg%3E\")",
+  "pass": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M1.2 6.4l3.2 3.2 6.4-7.2' stroke-width='1.6'/%3E%3C/svg%3E\")",
+  "point": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23000' stroke-width='1.1' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M3 3h6v6H3z' fill='%23000' stroke='none'/%3E%3C/svg%3E\")"
+ },
+ "empty": {
+  "empty": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 120' fill='none' stroke='%23000' stroke-width='1.2' stroke-linecap='butt' stroke-linejoin='miter'%3E%3Cpath d='M20.5 16.5h119v88h-119zM20.5 33.5h119'/%3E%3Cpath d='M22 32l8-8M28 32l8-8M34 32l8-8M40 32l8-8M46 32l8-8M52 32l8-8M58 32l8-8M64 32l8-8M70 32l8-8M76 32l8-8M82 32l8-8M88 32l8-8M94 32l8-8M100 32l8-8M106 32l8-8M112 32l8-8M118 32l8-8M124 32l8-8M130 32l8-8' stroke-opacity='.55'/%3E%3Cpath d='M32 52l8 6-8 6'/%3E%3Cpath d='M47 53h8v11h-8z' fill='%23000' stroke='none'/%3E%3Cpath d='M32 80h44M32 90h26' stroke-opacity='.45'/%3E%3Cpath d='M4 4h1M54 4h1M104 4h1M154 4h1M4 114h1M54 114h1M104 114h1M154 114h1' stroke-opacity='.5'/%3E%3C/svg%3E\")"
  }
 });
 
