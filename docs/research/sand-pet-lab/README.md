@@ -10,4 +10,5 @@ build session.
 | X0 fourth instrument: departure from rest and its cost | done 2026-12-23: kept; tells a pattern held for nothing from one that is paid for | `x0/DEPARTURE.md` |
 | X1 Update order | done 2026-12-23: Gray-Scott spots hold in every order; cyclic waves hold, their clockwork does not; Life's glider is an artefact | `x1/RESULTS.md` |
 | X2 Conservation | done 2026-12-23: bodies in 5 of 50 random starts without conservation, 49 of 50 with it, 50 of 50 with a fixed particle count; phone timing open | `x2/RESULTS.md` |
-| X3 Bodies | not started | |
+| X3 Bodies | done 2026-12-23: turning-law particles and Gray-Scott spots kept; attraction matrix and energy slope dropped | `x3/RESULTS.md` |
+| X4 Healing | not started | |

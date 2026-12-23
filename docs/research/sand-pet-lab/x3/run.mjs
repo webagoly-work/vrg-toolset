@@ -1,6 +1,6 @@
 // Sand pet lab, experiment X3: which kind of body answers to the density it is given?
 //   node run.mjs     -> prints the table, writes results.json (several minutes)
-import { writeFileSync } from 'node:fs';
+import { writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { turning, matrix, slope, raster } from './bodies.mjs';
 import { tracker, age, label, reuse, mean } from '../x0/instruments.mjs';
@@ -72,17 +72,22 @@ export function runSpots(feed, seed, S = SETUP) {
 }
 
 export const ARMS = ['turning', 'matrix', 'slope', 'gathered', 'spots'];
-export function runAll(S = SETUP) {
-  const rows = [];
+// only: run just these arms. each: called with every finished row, so a long run can be saved as it goes.
+export function runAll(S = SETUP, only = ARMS, each = () => {}) {
+  const rows = { push: (r) => (each(r), Array.prototype.push.call(rows.list, r)), list: [] };
+  runInto(rows, S, only);
+  return rows.list;
+}
+function runInto(rows, S, only) {
   for (const seed of S.seeds) {
     for (const d of S.densities)
       for (const arm of ['turning', 'matrix', 'slope', 'gathered']) {
+        if (!only.includes(arm)) continue;
         if (arm === 'gathered' && seed !== S.seeds[0]) continue; // the slow arm: one seed only
         rows.push(runParticles(arm, d, seed, S));
       }
-    for (const f of S.feeds) rows.push(runSpots(f, seed, S));
+    if (only.includes('spots')) for (const f of S.feeds) rows.push(runSpots(f, seed, S));
   }
-  return rows;
 }
 
 // Does the arm answer to its supply? Yes when, in every seed, bodies never fall as the supply rises,
@@ -112,9 +117,13 @@ export function table(rows) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  //   node run.mjs turning,spots    runs only those arms and adds them to results.json, replacing their old rows
   const t0 = Date.now();
-  const rows = runAll();
-  console.log(table(rows));
+  const only = process.argv[2] ? process.argv[2].split(',') : ARMS;
+  const file = new URL('./results.json', import.meta.url);
+  let rows = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).rows.filter((r) => !only.includes(r.arm)) : [];
+  const save = () => writeFileSync(file, JSON.stringify({ format: 'vrg-sandpet-lab-run', version: 1, experiment: 'X3', setup: SETUP, rows }, null, 1) + '\n');
+  runAll(SETUP, only, (r) => (rows.push(r), save(), console.log(JSON.stringify(r))));
+  console.log('\n' + table(rows));
   console.log('seconds: ' + r2((Date.now() - t0) / 1000));
-  writeFileSync(new URL('./results.json', import.meta.url), JSON.stringify({ format: 'vrg-sandpet-lab-run', version: 1, experiment: 'X3', setup: SETUP, rows }, null, 1) + '\n');
 }
