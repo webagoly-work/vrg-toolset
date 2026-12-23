@@ -4,9 +4,10 @@ import {sm,clamp} from '../src/modules/util.js';
 import {FORMS,NAMES,SPEED,INCORP,isIncorp,FEEL,DOING,ghostly} from '../src/modules/forms.js';
 import {LIMB,NP,LC,LF,LA,tP,limbTarget,stepLimbs,limbPt,USES} from '../src/modules/limbs.js';
 import {MAXLV,FORM_AT,USE_AT,levelOf,tierOf,growthOf,newSwarms,stepSwarms} from '../src/modules/growth.js';
-import {MAXB,newSkeleton,addBone,buildSkeleton,toWorld} from '../src/modules/skeleton.js';
+import {MAXB,newSkeleton,addBone,buildSkeleton,toWorld,JOINTS,newSpine,stepSpine,bendAlong} from '../src/modules/skeleton.js';
 import {REST,FALL,BOUND,makeField,stepField} from '../src/modules/field.js';
 import {THINK,REMEMBERS,newMind,think,forget,startle,stepMind} from '../src/modules/mind.js';
+import {NODES,nodeS,newChains,firmOf,swayLimbs} from '../src/modules/chain.js';
 import {NEEDS,newNeeds,driftNeeds,care,moodOf,growthRate,MOOD,CARE} from '../src/modules/needs.js';
 import {FORMAT,VERSION,FADE_DAYS,DAY,newLife,fadeOf,stageOf,dumpLife,readLife,awayText,note} from '../src/modules/life.js';
 import {build,MODULES} from '../build.js';
@@ -85,6 +86,41 @@ test('field: new grains condense near the body, most of them closest, and never 
 test('field: grains spread along a bone, not in beads',()=>{const F=makeField(3000,4),K=newSkeleton(),Wd=newSkeleton();addBone(K,-.5,0,0,.5,0,0,.03,.03,1,1);K.sig='t';for(let i=0;i<500;i++){toWorld(K,Wd,0,0,0,0,0,1,0,1,.016);stepField(F,Wd,.016,i*.016,OPT({target:2000}))}
  const b=new Array(10).fill(0);for(let i=0;i<F.n;i++)if(F.st[i]===BOUND)b[Math.max(0,Math.min(9,Math.floor((F.p[i*3]+.5)*10)))]++;assert.ok(Math.min(...b)>Math.max(...b)*.5,'even along the bone: '+b)});
 
+// ---- the spine
+test('skeleton: a roll turns it about its own length and leaves its length alone',()=>{const K=newSkeleton(),Wd=newSkeleton();addBone(K,-1,0,0,1,0,0,.1,.1,0,1);addBone(K,0,1,0,0,1,0,.1,.1,0,1);K.sig='r';
+ toWorld(K,Wd,0,0,0,0,0,1,0,1,.016,Math.PI/2);assert.ok(Math.abs(Wd.a[0]+1)<1e-6&&Math.abs(Wd.b[0]-1)<1e-6&&Math.abs(Wd.a[1])<1e-6,'its length is where it was');assert.ok(Math.abs(Wd.a[4])<1e-6&&Math.abs(Wd.a[5]-1)<1e-6,'up has turned to the side');
+ toWorld(K,Wd,0,0,0,0,0,1,0,1,.016);assert.ok(Math.abs(Wd.a[4]-1)<1e-6,'no roll given, none made')});
+test('spine: it lies along the path the head took, every point at its distance from the one before',()=>{const S=newSpine();stepSpine(S,0,0,0,0,.1,0);assert.ok(Math.abs(S.p[3]+.1)<1e-3,'laid out behind the head to begin with');
+ for(let i=1;i<=200;i++)stepSpine(S,i*.01,0,0,0,.1,0);for(let i=0;i<=120;i++){const a=i/120*Math.PI/2;stepSpine(S,2+Math.sin(a),0,1-Math.cos(a),a,.1,0)}
+ for(let i=1;i<JOINTS;i++)assert.ok(Math.abs(Math.hypot(S.p[i*3]-S.p[i*3-3],S.p[i*3+1]-S.p[i*3-2],S.p[i*3+2]-S.p[i*3-1])-.1)<1e-5);
+ const tail=(JOINTS-1)*3;assert.ok(S.p[tail]<3&&S.p[tail+2]<.7&&S.p[tail+2]>0,'the tail is still on the curve behind: '+S.p[tail].toFixed(2)+', '+S.p[tail+2].toFixed(2))});
+test('spine: after a turn a flexible body curves along it and a rigid one does not; the head end stays put',()=>{const K=newSkeleton(),S=newSpine();addBone(K,.2,0,0,0,0,0,.05,.05,0,1);addBone(K,0,0,0,-.6,0,0,.05,.05,0,1);K.sig='b';
+ stepSpine(S,0,0,0,0,.1,0);for(let i=1;i<=100;i++)stepSpine(S,i*.01,0,0,0,.1,0);for(let i=1;i<=100;i++)stepSpine(S,1,0,i*.01,Math.PI/2,.1,0);   // went along +x, then turned to +z
+ const at=flex=>{const Wd=newSkeleton();toWorld(K,Wd,1,0,1,Math.PI/2,0,1,0,1,.016);bendAlong(Wd,S,Math.PI/2,0,flex,.016);return Wd},rigid=at(0),bent=at(1),half=at(.5);
+ assert.ok(Math.abs(rigid.b[3]-1)<1e-6&&Math.abs(rigid.b[5]-.4)<1e-6,'rigid: the tail straight behind');assert.ok(Math.abs(bent.b[5]-.4)<.04&&Math.abs(bent.b[3]-1)<.04,'here the path behind is straight, so it agrees');
+ // now only just turned: the tail still lies along the old path
+ const S2=newSpine();stepSpine(S2,0,0,0,0,.1,0);for(let i=1;i<=100;i++)stepSpine(S2,i*.01,0,0,0,.1,0);for(let i=1;i<=20;i++)stepSpine(S2,1,0,i*.01,Math.PI/2,.1,0);
+ const W1=newSkeleton(),W0=newSkeleton();toWorld(K,W1,1,0,.2,Math.PI/2,0,1,0,1,.016);toWorld(K,W0,1,0,.2,Math.PI/2,0,1,0,1,.016);bendAlong(W1,S2,Math.PI/2,0,1,.016);
+ assert.ok(W1.b[3]<W0.b[3]-.2,'the tail swings out along the old path: '+W1.b[3].toFixed(2)+' against '+W0.b[3].toFixed(2));assert.ok(Math.abs(W1.a[0]-W0.a[0])<1e-9&&Math.abs(W1.a[2]-W0.a[2])<1e-9,'ahead of the head nothing moves');assert.ok(half.n===2)});
+
+// ---- the weight of a limb
+const limbRig=(f,use)=>{const c={hang:0,strand:.3,walk:0,limbMode:use||0},K=newSkeleton(),Wd=newSkeleton(),W=Object.assign(newSwarms(),growthOf(1,8192));for(let i=0;i<80;i++)stepLimbs(.05,3,f,c,9);
+ return{C:newChains(),step(x,t,o){buildSkeleton(K,f,3,t,0,W);toWorld(K,Wd,x,0,0,0,0,1,0,1,1/60);swayLimbs(this.C,Wd,1/60,Object.assign({L:3,drag:1,loose:1},o));return Wd}}};
+const tipOf=(Wd,j)=>{for(let b=Wd.n-1;b>=0;b--)if(Wd.lj[b]===j&&Wd.nb[b]===NODES-1)return[Wd.b[b*3],Wd.b[b*3+1],Wd.b[b*3+2]];return null},rootOf=(Wd,j)=>{for(let b=0;b<Wd.n;b++)if(Wd.lj[b]===j&&Wd.na[b]===0&&Wd.nb[b]===1)return[Wd.a[b*3],Wd.a[b*3+1],Wd.a[b*3+2]];return null};
+test('chain: joints sit closer toward the tip, about three to one',()=>{assert.equal(nodeS(0),0);assert.ok(Math.abs(nodeS(NODES-1)-1)<1e-9);const a=nodeS(1)-nodeS(0),b=nodeS(NODES-1)-nodeS(NODES-2);assert.ok(a/b>2.3&&a/b<3.3,'ratio '+a/b);for(let i=1;i<NODES;i++)assert.ok(nodeS(i)>nodeS(i-1))});
+test('chain: when the body moves the root goes at once and the tip arrives late, then settles; the limb never stretches',()=>{const R=limbRig('ideoform',3);let Wd;for(let i=0;i<120;i++)Wd=R.step(0,0);const r0=rootOf(Wd,0),t0=tipOf(Wd,0);
+ let lag=0,settled=0;for(let i=1;i<=420;i++){const x=Math.min(1,i/60)*.5;Wd=R.step(x,0);const r=rootOf(Wd,0),t=tipOf(Wd,0);assert.ok(Math.abs(r[0]-r0[0]-x)<1e-5,'root with the body');if(i<=60)lag=Math.max(lag,x-(t[0]-t0[0]));if(i===420)settled=Math.abs(.5-(t[0]-t0[0]))}
+ assert.ok(lag>.04,'the tip is behind by '+lag.toFixed(3));assert.ok(settled<.02,'and comes to rest: '+settled.toFixed(4));
+ let len=0,want=0;const N=[];for(let b=0;b<Wd.n;b++)if(Wd.lj[b]===0&&Wd.na[b]!==Wd.nb[b])len+=Math.hypot(Wd.b[b*3]-Wd.a[b*3],Wd.b[b*3+1]-Wd.a[b*3+1],Wd.b[b*3+2]-Wd.a[b*3+2]);
+ const Q=limbRig('ideoform',3);let W2;for(let i=0;i<5;i++)W2=Q.step(.5,0,{loose:0});for(let b=0;b<W2.n;b++)if(W2.lj[b]===0&&W2.na[b]!==W2.nb[b])want+=Math.hypot(W2.b[b*3]-W2.a[b*3],W2.b[b*3+1]-W2.a[b*3+1],W2.b[b*3+2]-W2.a[b*3+2]);assert.ok(Math.abs(len-want)<want*.02,'length '+len+' against '+want)});
+test('chain: a walking leg is firm, an arm is loose; with no looseness the limb is the old stiff one',()=>{assert.ok(firmOf(LIMB[4][2])>.6&&firmOf(LIMB[7][2])>.6&&firmOf(LIMB[3][2])<.1&&firmOf(LIMB[0][2])<.1);
+ const lagOf=(use,o)=>{const R=limbRig('ideoform',use);let Wd;for(let i=0;i<120;i++)Wd=R.step(0,0,o);const t0=tipOf(Wd,0);let m=0;for(let i=1;i<=60;i++){Wd=R.step(i/60*.5,0,o);m=Math.max(m,i/60*.5-(tipOf(Wd,0)[0]-t0[0]))}return m};
+ const arm=lagOf(3),leg=lagOf(4),stiff=lagOf(3,{loose:0});assert.ok(arm>leg*1.5,'arm '+arm.toFixed(3)+' leg '+leg.toFixed(3));assert.ok(Math.abs(stiff)<.02,'stiff '+stiff.toFixed(4));assert.ok(lagOf(3,{drag:1.7})>0)});
+
+test('chain: a slow frame does not make a firm limb jitter',()=>{const c={hang:0,strand:.3,walk:0,limbMode:7},K=newSkeleton(),Wd=newSkeleton(),W=Object.assign(newSwarms(),growthOf(1,8192)),C=newChains();for(let i=0;i<80;i++)stepLimbs(.05,3,'bat',c,9);let worst=0;
+ for(let i=0;i<200;i++){buildSkeleton(K,'bat',3,i*.05,0,W);toWorld(K,Wd,Math.sin(i*.05)*.3,0,0,0,0,1.5,0,1,.05);swayLimbs(C,Wd,.05,{L:3,drag:1,loose:1});if(i>20)for(let b=0;b<Wd.n;b++)if(Wd.lj[b]>=0)worst=Math.max(worst,Math.hypot(Wd.va[b*3],Wd.va[b*3+1],Wd.va[b*3+2]))}
+ assert.ok(worst<2.6,'fastest limb bone: '+worst.toFixed(2))});
+
 // ---- the mind
 const run=(M,secs,c,each)=>{for(let i=0;i<secs*60;i++){stepMind(M,1/60,i/60,Object.assign({alive:true,busy:false,mood:'content',L:5,yaw:0,camYaw:1,camPit:.2,uses:()=>[5,7],rnd:Math.random},c));if(each)each(M,i/60)}};
 test('mind: a thought holds the body, looks, flashes through, gathers, then lets go once',()=>{const M=newMind();let ready=0,held=0,maxGaze=0,minLean=0,flash=[],tw=new Set(),order=[];think(M,1.2,.3,'content',false);
@@ -102,7 +138,7 @@ test('mind: left alone it glances, twitches, pauses, hesitates and has reveries;
 test('limbs: in a reverie one limb takes a remembered use and the others do not',()=>{const c={hang:0,strand:.3,walk:1,limbMode:0,rev:{j:2,use:5}};limbTarget('spider',2,6,c);assert.ok(tP[12]>.1,'a blade');limbTarget('spider',3,6,c);assert.ok(tP[12]<.01);c.rev=null;limbTarget('spider',2,6,c);assert.ok(tP[12]<.01)});
 test('skeleton: a limb drawn in is shorter; the vapour is a tapering streak',()=>{const c={hang:0,strand:.3,walk:0,limbMode:3},K=newSkeleton(),W=Object.assign(newSwarms(),growthOf(1,8192));for(let i=0;i<60;i++)stepLimbs(.05,3,'ideoform',c,9);
  const tip=G=>{buildSkeleton(K,'ideoform',3,0,0,W,G);let m=0;for(let i=0;i<K.n;i++)if(K.kind[i]===1)m=Math.max(m,Math.hypot(K.b[i*3],K.b[i*3+1],K.b[i*3+2]));return m};
- const free=tip(null),drawn=tip({draw:1,tw:new Float32Array(9)}),one=tip({draw:0,tw:new Float32Array(9)});assert.ok(drawn<free*.8,'drawn '+drawn+' free '+free);assert.ok(Math.abs(one-free)<1e-6);
+ const free=tip(null),drawn=tip({draw:1,tw:new Float32Array(9)}),one=tip({draw:0,tw:new Float32Array(9).fill(1)});assert.ok(drawn<free*.8,'drawn '+drawn+' free '+free);assert.ok(Math.abs(one-free)<1e-6);
  buildSkeleton(K,'aurora',3,0,0,W);for(let i=1;i<9;i++){assert.equal(K.kind[i],0);assert.ok(K.ra[i]<K.ra[i-1]&&K.a[i*3]<K.a[i*3-3])}});
 
 test('needs: they stay in 0..1 and drift the right way',()=>{const a=newNeeds();driftNeeds(a,1000,'active');for(const k of NEEDS)assert.equal(a[k],0);

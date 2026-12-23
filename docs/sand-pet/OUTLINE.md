@@ -32,6 +32,8 @@ Sources: the parts catalogue `docs/research/2026-12-22_sand-pet-parts.md`, the l
 | Body as a weighted invisible skeleton with free grains gathering round it (the Founder's direction, 2026-12-23) | built, first version | `SandPet/src/modules/skeleton.js`, `field.js` |
 | Thought before action, idle gestures and reveries | built, first round | `SandPet/src/modules/mind.js` |
 | Incorporeal forms (orb, amoeba, vapour, veil, twin, murmuration, obscurus) and the light-form of a creature | built, first version | `SandPet/src/modules/forms.js`, `skeleton.js` |
+| Limb weight: joints with inertia, follow-through to the tip (from the Founder's traced reference strand) | built, first version; the reference video itself not seen | `SandPet/src/modules/chain.js`, `SandPet/reference/` |
+| Head and spine as the moving core, body bends along it, banking and barrel roll | built, first version | `SandPet/src/modules/skeleton.js` |
 | Project split: modules, build, node tests, browser test | done | `SandPet/` |
 | Needs (attention, rest, curiosity), care, mood, time away | built, first version | `SandPet/src/modules/needs.js`, `life.js` |
 | Ladder behaviours (steps 1 to 25 as real code) | not started | |

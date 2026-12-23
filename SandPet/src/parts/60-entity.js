@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------- the entity: its own grains, with or without the cube
 const EN={push:0,glow:0,sx:-999,sy:-999};
 const E={x:0,y:-.35,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,form:'fish',since:.9,step:-1,dwell:0,age:0,goal:[0,-.35,0],kind:'',plan:[],alive:true,fall:0,joy:0,pres:0,inv:0,hang:0,walk:0,strand:.3,odd:0,oddT:0,fade:0,st:null,mood:'content',burst:0,fed:0,play:0,playT:0,swT:0,limbMode:0};
-let eN=0,eR,eD,vEnt,bEnt,medC=0,batF=0,FLD=null;const SK=newSkeleton(),WS=newSkeleton(),MD=newMind(),TR=new Float32Array((TRAIL+1)*3),TRo=new Float32Array((TRAIL+1)*3);
+let eN=0,eR,eD,vEnt,bEnt,medC=0,batF=0,FLD=null;const SK=newSkeleton(),WS=newSkeleton(),MD=newMind(),CH=newChains(),SP=newSpine(),TRo=new Float32Array(JOINTS*3);
 // the life record: read it, and work out what happened while the page was closed
 const KEY='sandpet.life.v1';let life=null;try{life=readLife(JSON.parse(localStorage.getItem(KEY)||'null'),Date.now())}catch(e){}
 if(!life)life=newLife(Date.now());const awayMsg=awayText(life.away);
@@ -75,6 +75,7 @@ function stepEntity(dt,energy,beat,hm){const t=T;if(GW.lv!==level()){GW.lv=0;ste
    const fm=E.form,gr=fm==='spider'&&kind==='terra',cl=fm==='spider'&&!gr,fl=fm==='platelet'&&kind==='aqua';E.st=s={sp:SPEED[fm],inv:cl&&S.cube?1:0,walk:fm==='spider'?1:0,ground:gr,float:fl};
    if(E.age>7||Math.hypot(E.goal[0]-E.x,E.goal[1]-E.y,E.goal[2]-E.z)<.08){const g=ponder(()=>{const x=rr2(-.6,.6),z=rr2(-.6,.6),lo=S.cube?(fm==='fish'&&kind!=='terra'?-.8:bedY(x,z)+.25):-.5,hi=fm==='fish'&&kind==='aqua'?E.surf-.25:.65;return[x,cl&&S.cube?.8:rr2(lo,Math.max(lo,hi)),z]});if(g){E.goal=g;E.age=0}}}
   else if(E.play>0){E.kind='';E.inv=E.hang=0;E.playT-=dt;if(E.playT<=0){const ok=FORMS.filter(x=>GW.lv>=FORM_AT[x]&&x!==E.form&&x!=='aurora');if(ok.length)setForm(ok[Math.floor(Math.random()*ok.length)]);E.playT=1.5;E.light=false}
+   if(E.play>0&&!(E.rollT>0)&&E.since>.9&&Math.random()<dt*.5){E.rollT=1.25;E.rollDir=Math.random()<.5?-1:1}
    // play: a tumble round the middle, a new form every second and a half
    const an=t*1.7,lo=S.cube?(kind==='terra'?bedY(0,0)+.45:-.2):0;E.st=s={sp:.55};E.goal=[Math.cos(an)*.45,Math.min(.6,lo+.2*Math.sin(t*2.3)),Math.sin(an)*.45]}
   else if(E.mood==='tired'||S.rest){E.kind='';E.inv=E.hang=0;const fl=kind==='aqua'&&GW.lv>=FORM_AT.platelet;setForm(fl?'platelet':'ideoform');
@@ -98,17 +99,25 @@ function stepEntity(dt,energy,beat,hm){const t=T;if(GW.lv!==level()){GW.lv=0;ste
  const fallT=E.alive?sm(.75,1,f):1;E.fall+=Math.max(-dt*.45,Math.min(dt*.45,fallT-E.fall));
  // the body: an invisible skeleton with weights, and free grains that gather round it. Loosen the pull to let it come apart
  // (a change of form, fading); tighten it and the grains rush in to the new shape. Moving sheds grains; it takes new ones from the sand.
- const m=E.since,f2=f,hb=(.05+(m<1.6?.16:0)+.14*E.joy+.25*E.fed)*beat*(E.mood==='tired'?.4:1),sp3=Math.hypot(E.vx,E.vy,E.vz);
+ const sp3=Math.hypot(E.vx,E.vy,E.vz),m=E.since,f2=f,hb=(.05+(m<1.6?.16:0)+.14*E.joy+.25*E.fed)*beat*(E.mood==='tired'?.4:1);
  // what the mind lays over the body: the gaze turns it, the lean shifts it back before it goes and forward as it does
  // how it holds its grains: by form, and as a light-form (a creature kept as a blob of light: chosen, or as it starts to fade)
  {const want=E.alive&&!isIncorp(E.form)&&E.form!=='ideoform'?Math.max(S.light||(S.life&&E.light)?1:0,sm(.1,.2,f)):0;E.ghost=(E.ghost||0)+(want-(E.ghost||0))*Math.min(1,dt*1.2)}
  const FL=ghostly(FEEL[E.form],E.ghost);
+ // it banks into a turn, and now and then (at play, or simply glad) rolls right round its own length
+ {const turn=dt>0?Math.atan2(Math.sin(E.yaw-(E.yaw0||0)),Math.cos(E.yaw-(E.yaw0||0)))/dt:0;E.yaw0=E.yaw;const can=E.alive&&!E.inv&&E.hang<.3&&!(E.st&&(E.st.ground||E.st.float))&&E.form!=='spider';
+  E.bank=(E.bank||0)+((can?Math.max(-.6,Math.min(.6,turn*.35)):0)-(E.bank||0))*Math.min(1,dt*3);
+  E.nRoll=(E.nRoll==null?12:E.nRoll)-dt*(E.mood==='joyful'?2.5:E.mood==='content'?1:0);if(can&&E.nRoll<=0&&!(E.rollT>0)&&sp3>.15&&!MD.hold){E.nRoll=rr2(14,34);E.rollT=1.25;E.rollDir=Math.random()<.5?-1:1}
+  if(E.rollT>0){E.rollT-=dt;const q=1-Math.max(0,E.rollT)/1.25;E.roll=E.rollDir*6.28319*(q*q*(3-2*q))}else E.roll=0}
  let gy=MD.yawTo-E.yaw;gy=Math.max(-1.1,Math.min(1.1,Math.atan2(Math.sin(gy),Math.cos(gy))));E.gz=(E.gz||0)+(MD.gaze*gy*.85-(E.gz||0))*Math.min(1,dt*5);E.gp=(E.gp||0)+(MD.gaze*MD.pitTo*.35-(E.gp||0))*Math.min(1,dt*5);const yawE=E.yaw+E.gz,pitE=E.pitch+E.gp,ln=(MD.lean+.9*MD.kick)*.05*GW.scale,ey=E.alive?E.y:restY;
- buildSkeleton(SK,E.form,L,t,medC,GW,MD);toWorld(SK,WS,E.x+Math.cos(yawE)*ln,ey-Math.abs(MD.lean)*.012,E.z+Math.sin(yawE)*ln,yawE,pitE,1.5*GW.scale,E.inv,(1+hb+.12*MD.spark)*FL.swell,dt);
- // vapour: its body is a rope drawn behind the head, so it streaks along the path it took
- {const seg=.105*GW.scale;TRo.set(TR);TR[0]=E.x;TR[1]=ey;TR[2]=E.z;for(let i=1;i<=TRAIL;i++){const o=i*3;let dx=TR[o]-TR[o-3],dy=TR[o+1]-TR[o-2]+.004*Math.sin(t*3+i),dz=TR[o+2]-TR[o-1],l=Math.hypot(dx,dy,dz);
-   if(l<1e-5){dx=-Math.cos(E.yaw);dy=0;dz=-Math.sin(E.yaw);l=1}TR[o]=TR[o-3]+dx/l*seg;TR[o+1]=TR[o-2]+dy/l*seg;TR[o+2]=TR[o-1]+dz/l*seg}
-  if(E.form==='aurora'&&dt>0)for(let i=0;i<TRAIL;i++){const o=i*3;for(let k=0;k<3;k++){WS.a[o+k]=TR[o+k];WS.b[o+k]=TR[o+3+k];WS.va[o+k]=(TR[o+k]-TRo[o+k])/dt;WS.vb[o+k]=(TR[o+3+k]-TRo[o+3+k])/dt}}}
+ buildSkeleton(SK,E.form,L,t,medC,GW,MD);toWorld(SK,WS,E.x+Math.cos(yawE)*ln,ey-Math.abs(MD.lean)*.012,E.z+Math.sin(yawE)*ln,yawE,pitE,1.5*GW.scale,E.inv,(1+hb+.12*MD.spark)*FL.swell,dt,E.roll+E.bank);
+ // its spine: a rope drawn behind the head along the path it took. The body bends along it (a fish curves through a turn, a tail swings wide);
+ // the vapour's body is the rope itself.
+ {TRo.set(SP.p);stepSpine(SP,E.x,ey,E.z,E.yaw,.105*GW.scale,t);const TR=SP.p;
+  if(E.form==='aurora'&&dt>0){for(let i=0;i<TRAIL;i++){const o=i*3;for(let k=0;k<3;k++){WS.a[o+k]=TR[o+k];WS.b[o+k]=TR[o+3+k];WS.va[o+k]=(TR[o+k]-TRo[o+k])/dt;WS.vb[o+k]=(TR[o+3+k]-TRo[o+3+k])/dt}}}
+  else bendAlong(WS,SP,yawE,pitE,FL.flex*(E.inv||E.hang>.3||(E.st&&E.st.ground)?0:1),dt)}
+ // the weight of its limbs: every joint has inertia, so the body's movement runs down each limb and arrives late at the tip
+ swayLimbs(CH,WS,dt,{L,drag:S.cube&&lqMean>.5&&ey<E.surf?1.7:1,loose:S.loose==null?(RM?.4:1):S.loose});
  const pull=(m<.15?8:8+62*sm(.15,1.1,m))*(1-.85*sm(.5,.95,f2))*(RM?1.3:1)*FL.pull,target=E.alive?Math.round(GW.active*(1-E.fall)):0;
  stepField(FLD,WS,dt,t,{k:pull,noise:((m<.9?1.1:.3)+1.6*sm(.2,.8,f2)+FL.noise)*(1-.7*MD.still),orbit:((RM?.5:1.5)*FL.orbit*(E.mood==='tired'?.5:1)+1.2*E.joy)*(1-.6*MD.still),target,beat,aura:.24*GW.scale,
   shed:E.alive?((60*sp3+25*FL.mist)*dt+E.burst):0,rate:Math.max(700,GW.active*.6),floor:(x,z)=>S.cube?floorY(x,z):-1.62,wall:S.cube?.97:0,ceil:.975,surf:S.cube&&lqMean>.5?E.surf:-9});E.burst=0;
