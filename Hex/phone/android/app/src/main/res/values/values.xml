@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HEX</string>
+    <string name="old_webview">A HEX-hez frissebb Android System WebView kell. Frissítsd a Play Áruházban, aztán indítsd újra.</string>
+    <string name="no_pages">A HEX oldalai hiányoznak ebből a telepítőből.</string>
+    <!-- the default mix's background, behind the system's bars and before the page is drawn -->
+    <color name="ground">#060608</color>
+    <style name="Hex" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:statusBarColor">@color/ground</item>
+        <item name="android:navigationBarColor">@color/ground</item>
+    </style>
+</resources>
