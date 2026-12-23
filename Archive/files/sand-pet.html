@@ -231,52 +231,58 @@ function makeEntity(n){eN=n;eP=new Float32Array(n*3);eV=new Float32Array(n*3);eR
  let l=gl.getAttribLocation(pE.p,'aD');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,4,gl.FLOAT,false,0,0);
  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,eR,gl.STATIC_DRAW);l=gl.getAttribLocation(pE.p,'aR');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,4,gl.FLOAT,false,0,0);gl.bindVertexArray(null);}
 // where grain i belongs in form f at time t, in the entity's own frame (forward +x, up +y). Body grains fill the body; limb grains follow one of L limbs.
-function shape(f,i,t,L){const k=i*4,limb=eR[k],s=eR[k+1],sd=eR[k+2],j=eR[k+3]%L,ux=eU[k],uy=eU[k+1],uz=eU[k+2],r=eU[k+3];
+function shape(f,i,t,L){const k=i*4,s=eR[k+1],sd=eR[k+2],ux=eU[k],uy=eU[k+1],uz=eU[k+2],r=eU[k+3];
+ if(eR[k]){limbPt(eR[k+3]%L,s,ux,uy,uz,sd,t);return}
  switch(f){
- case'fish':{if(!limb){qx=ux*r*.19;qy=uy*r*.2*(1-.3*qx/.19);qz=uz*r*.045}
-  else if(j===0){qx=-.17-s*.17;qy=(sd-.5)*s*.26;qz=0}
-  else if(j===1||j===2){qx=.02-s*.2-sd*.06*(1-s);qy=(j===1?1:-1)*(.15+s*.2*(1-.35*s));qz=0}
-  else if(j<5){qx=.07-s*.13;qy=-.13-s*.3;qz=(j===3?1:-1)*(.02+s*.02)}
-  else{qx=.09-s*.05;qy=-.03-(sd-.5)*.05+s*.03*Math.sin(t*8+j);qz=(j%2?1:-1)*(.045+s*.1)}
-  qz+=Math.sin(t*5.5-qx*9)*.035*(.25-qx)/.45+uz*.006*limb;break}
- case'medusa':{const R=.2*(1-.25*medC);if(!limb){const sh=.82+.18*r;qx=ux*R*sh;qy=Math.abs(uy)*.15*(1+.25*medC)*sh-.02;qz=uz*R*sh}
-  else{const th=j/L*6.283+(sd-.5)*.5,w=R*.85+.05*Math.sin(t*2.2-s*5+j)*s-medC*.07*s;qx=Math.cos(th)*w;qz=Math.sin(th)*w;qy=-.02-s*.42*(1-.2*medC)}break}
- case'bat':{if(!limb){if(sd<.8){qx=ux*r*.1;qy=uy*r*.045;qz=uz*r*.045}else{qx=.11+ux*r*.04;qy=.02+uy*r*.04+(uy>.6?.03:0);qz=uz*r*.04}}
-  else if(j<2){const ph=batF*.95,re=.05+s*.4;qz=(j?1:-1)*re*Math.cos(ph*.9);qy=re*Math.sin(ph)*.9+.05*Math.sin(3.14*s);qx=(sd-.5)*.22*(1-.55*s)-.02-.05*s}
-  else{qx=-.1-s*.15;qy=-.02-s*.04*(j%2?1:-.6);qz=((j%3)-1)*.035*s+.015*Math.sin(t*6-s*5+j)}break}
- case'spider':{if(!limb){if(sd<.62){qx=-.09+ux*r*.1;qy=uy*r*.085;qz=uz*r*.1}else{qx=.05+ux*r*.06;qy=uy*r*.05;qz=uz*r*.06}}
-  else if(E.hang>.5&&j===0){qx=ux*.006;qy=.06+s*E.strand;qz=uz*.006}
-  else{const sg=j%2?1:-1,q=Math.floor(j/2)/Math.max(1,Math.ceil(L/2)-1),al=.8-1.6*q,hx=.07-q*.11,dx=Math.sin(al),dz=sg*Math.cos(al),cu=E.hang,ph=t*7+j*3.14159,W=E.walk;
-   const kx=hx+dx*.13,kz=sg*.04+dz*.13,fx=hx+dx*.3*(1-.4*cu)+Math.cos(ph)*.045*W,fy=-.1+Math.max(0,Math.sin(ph))*.05*W+.1*cu,fz=sg*.04+dz*.3*(1-.4*cu);
-   if(s<.45){const a=s/.45;qx=hx+(kx-hx)*a;qy=.11*a;qz=sg*.04+(kz-sg*.04)*a}else{const a=(s-.45)/.55;qx=kx+(fx-kx)*a;qy=.11+(fy-.11)*a;qz=kz+(fz-kz)*a}
-   qx+=ux*.007;qy+=uy*.007;qz+=uz*.007}break}
- case'platelet':{if(!limb){const a=Math.atan2(uz,ux),ro=.2*Math.pow(r,1.5);qx=Math.cos(a)*ro;qz=Math.sin(a)*ro;qy=uy*(.018+.04*(ro/.2)*(ro/.2))+.01*Math.sin(t*2+ro*20)}
-  else{const th=j/L*6.283+(sd-.5)*(6.283/L)*.8,rr=.2+s*.08;qx=Math.cos(th)*rr;qz=Math.sin(th)*rr;qy=.012*Math.sin(t*3-s*4+j)}break}
- case'aurora':{if(!limb){qx=.06-Math.pow(r,1.5)*.4*(.5+sd);const ra=.07*(1-.6*r),an=t*3+r*6+sd*6.283;qy=Math.cos(an)*ra*(.3+Math.abs(uy));qz=Math.sin(an)*ra*(.3+Math.abs(uz))}
-  else{qx=-.04-s*.6;const ra=.07+.06*s,an=j/L*6.283+t*1.5+s*5;qy=Math.cos(an)*ra+uy*.02;qz=Math.sin(an)*ra+uz*.02}break}
- default:{if(!limb){const b=Math.floor(sd*4),a=b*2.4+t*.5;qx=Math.cos(a)*.075+ux*r*.07;qy=(b/3-.5)*.14+uy*r*.07;qz=Math.sin(a)*.075+uz*r*.07}
-  else limbPt(j,s,ux,uy,uz,sd,t)}}}
-// the ten limb uses. One chain per limb; a use is only a set of numbers, so a limb slides from one to the next.
-// len, thickness, taper, wave size, wave count, wave speed, second-axis wave, curl, droop, length pulse, pulse speed, tip bulb, blade width, stride, knee, diffusion
-const LIMB=[['Hair','fine floating hair',[.42,.005,.5,.09,5,1.2,1,0,-.06,0,0,0,0,0,0,0]],['Feeler','quick little feelers',[.2,.008,.2,.05,3,5,1,0,0,.15,6,.014,0,0,0,0]],
- ['Stalk','sensing stalks',[.26,.011,.1,.015,2,1,1,0,-.1,.45,.9,.03,0,0,0,0]],['Arm','soft octopus arms',[.42,.024,.78,.12,6,1.6,.7,.3,.05,0,0,0,0,0,0,0]],
- ['Walker','thick walking limbs',[.3,.02,.3,0,0,0,0,0,1.15,0,0,.006,0,.07,.42,0]],['Flapper','flappers',[.26,.007,0,.12,2.5,6,0,0,0,0,0,0,.13,0,0,0]],
- ['Silk','web strands',[.62,.003,0,.01,2,.7,1,0,0,0,0,0,0,0,0,0]],['Aerial','light wings',[.36,.005,0,.09,1.5,3.2,0,0,-.3,0,0,0,.2,0,0,0]],
- ['Drift','drifting floats',[.34,.012,.3,.05,2,.5,1,.1,-.2,0,0,0,0,0,0,.02]],['Ghost','weightless trails',[.52,.008,0,.1,3,.6,1,0,-.35,0,0,0,0,0,0,.075]]];
-const LC=Array.from({length:9},()=>LIMB[0][2].slice()),LF=new Float32Array(81);let limbT=9,limbAutoT=0;
+ case'fish':qx=ux*r*.19;qy=uy*r*.2*(1-.3*qx/.19);qz=uz*r*.045+Math.sin(t*5.5-qx*9)*.035*(.25-qx)/.45;break;
+ case'medusa':{const R=.2*(1-.25*medC),sh=.82+.18*r;qx=ux*R*sh;qy=Math.abs(uy)*.15*(1+.25*medC)*sh-.02;qz=uz*R*sh;break}
+ case'bat':if(sd<.8){qx=ux*r*.1;qy=uy*r*.045;qz=uz*r*.045}else{qx=.11+ux*r*.04;qy=.02+uy*r*.04+(uy>.6?.03:0);qz=uz*r*.04}break;
+ case'spider':if(sd<.62){qx=-.09+ux*r*.1;qy=uy*r*.085;qz=uz*r*.1}else{qx=.05+ux*r*.06;qy=uy*r*.05;qz=uz*r*.06}break;
+ case'platelet':{const a=Math.atan2(uz,ux),ro=.2*Math.pow(r,1.5);qx=Math.cos(a)*ro;qz=Math.sin(a)*ro;qy=uy*(.018+.04*(ro/.2)*(ro/.2))+.01*Math.sin(t*2+ro*20);break}
+ case'aurora':{qx=.06-Math.pow(r,1.5)*.4*(.5+sd);const ra=.07*(1-.6*r),an=t*3+r*6+sd*6.283;qy=Math.cos(an)*ra*(.3+Math.abs(uy));qz=Math.sin(an)*ra*(.3+Math.abs(uz));break}
+ default:{const b=Math.floor(sd*4),a=b*2.4+t*.5;qx=Math.cos(a)*.075+ux*r*.07;qy=(b/3-.5)*.14+uy*r*.07;qz=Math.sin(a)*.075+uz*r*.07}}}
+// One limb model for every form. A limb is a chain with a root on the body, a direction and eighteen numbers; a "use" is a set of those numbers.
+// Every form only says where each limb sits and what it is used as, so limbs slide between uses and between forms without a jump.
+// 0 len, 1 thickness, 2 taper, 3 wave size, 4 wave count, 5 wave speed, 6 second-axis wave, 7 curl, 8 droop, 9 length pulse, 10 pulse speed, 11 tip bulb, 12 blade width, 13 stride, 14 knee, 15 diffusion, 16 flap size, 17 flap speed
+const LIMB=[['Hair','fine floating hair',[.42,.005,.5,.09,5,1.2,1,0,-.06,0,0,0,0,0,0,0,0,0]],['Feeler','quick little feelers',[.2,.008,.2,.05,3,5,1,0,0,.15,6,.014,0,0,0,0,0,0]],
+ ['Stalk','sensing stalks',[.26,.011,.1,.015,2,1,1,0,-.1,.45,.9,.03,0,0,0,0,0,0]],['Arm','soft octopus arms',[.42,.024,.78,.12,6,1.6,.7,.3,.05,0,0,0,0,0,0,0,0,0]],
+ ['Walker','thick walking limbs',[.3,.02,.3,0,0,0,0,0,1.15,0,0,.006,0,.07,.42,0,0,0]],['Flapper','flappers',[.26,.007,0,.12,2.5,6,0,0,0,0,0,0,.13,0,0,0,0,0]],
+ ['Silk','web strands',[.62,.003,0,.01,2,.7,1,0,0,0,0,0,0,0,0,0,0,0]],['Aerial','light wings',[.36,.005,0,.02,1.5,3.2,0,0,-.3,0,0,0,.2,0,0,0,.12,3.2]],
+ ['Drift','drifting floats',[.34,.012,.3,.05,2,.5,1,.1,-.2,0,0,0,0,0,0,.02,0,0]],['Ghost','weightless trails',[.52,.008,0,.1,3,.6,1,0,-.35,0,0,0,0,0,0,.075,0,0]]];
+const LC=Array.from({length:9},()=>LIMB[0][2].slice()),LF=new Float32Array(81),LA=new Float32Array(27),LD=new Float32Array(27).fill(.577),LH=new Float32Array(27);let limbT=9,limbAutoT=0;
+const tA=[0,0,0],tD=[0,0,0],tH=[0,0,0],tP=new Array(18).fill(0),set3=(a,x,y,z)=>{a[0]=x;a[1]=y;a[2]=z};
+const use=(i,...o)=>{const b=LIMB[i][2];for(let k=0;k<18;k++)tP[k]=b[k];for(let k=0;k<o.length;k+=2)tP[o[k]]=o[k+1]};
+const USES={fish:'fins and feelers',medusa:'soft arms',bat:'wings and trailing hair',spider:'walking limbs',platelet:'drifting floats',aurora:'weightless trails'};
+function limbTarget(f,j,L){set3(tH,0,1,0);
+ switch(f){
+ case'fish':if(j===0){set3(tA,-.17,0,0);set3(tD,-1,0,0);use(5,0,.2,12,.3,3,.05,4,3,5,5.5)}
+  else if(j<3){const sg=j===1?1:-1;set3(tA,0,sg*.13,0);set3(tD,-.5,sg,0);set3(tH,1,0,0);use(5,0,.27,12,.13,3,.025,5,4)}
+  else if(j<5){const sg=j===3?1:-1;set3(tA,.07,-.12,sg*.02);set3(tD,-.3,-1,sg*.08);set3(tH,1,0,0);use(1,0,.32,3,.02,5,2,9,0,11,0)}
+  else{const sg=j%2?1:-1;set3(tA,.08,-.02,sg*.045);set3(tD,-.4,-.25,sg);use(5,0,.12,12,.06,3,.04,5,8)}break;
+ case'medusa':{const th=j/L*6.283,c=Math.cos(th),sn=Math.sin(th);set3(tA,c*.17,-.02,sn*.17);set3(tD,c*.12,-1,sn*.12);set3(tH,c,0,sn);use(3,0,.42,1,.014,3,.05,4,5,5,2.2,7,-.12,9,.12,10,5.65);break}
+ case'bat':if(j<2){const sg=j?1:-1;set3(tA,0,.01,sg*.04);set3(tD,-.1,.12,sg);set3(tH,sg,0,0);use(7,0,.42,12,.24,3,0,8,0,16,.2,17,11)}
+  else{const o=(j%3)-1;set3(tA,-.1,-.02,o*.03);set3(tD,-1,-.25,o*.35);use(0,0,.16,3,.02,5,6)}break;
+ case'spider':if(E.hang>.5&&j===0){set3(tA,0,.06,0);set3(tD,0,1,0);set3(tH,1,0,0);use(6,0,E.strand,3,.004)}
+  else{const sg=j%2?1:-1,q=Math.floor(j/2)/Math.max(1,Math.ceil(L/2)-1),al=.8-1.6*q,cu=E.hang;set3(tA,.07-q*.11,0,sg*.04);set3(tD,Math.sin(al)*.8,.45,sg*Math.cos(al)*.8);use(4,0,.34*(1-.4*cu),8,.8-.5*cu,13,.07*E.walk,1,.012)}break;
+ case'platelet':{const th=j/L*6.283,c=Math.cos(th),sn=Math.sin(th);set3(tA,c*.2,0,sn*.2);set3(tD,c,0,sn);use(8,0,.1,3,.02,8,0,1,.008);break}
+ case'aurora':{const an=j/L*6.283;set3(tA,-.04,Math.cos(an)*.04,Math.sin(an)*.04);set3(tD,-1,Math.cos(an)*.25,Math.sin(an)*.25);use(9,0,.6,8,0);break}
+ default:{const yy=1-2*(j+.5)/L,r=Math.sqrt(1-yy*yy),an=j*2.39996;set3(tD,r*Math.cos(an),yy,r*Math.sin(an));set3(tA,tD[0]*.06,tD[1]*.06,tD[2]*.06);use(S.limbMode)}}}
 function stepLimbs(dt,L){limbT+=dt;if(S.limbAuto&&E.form==='ideoform'&&E.alive){limbAutoT+=dt;if(limbAutoT>4.5){limbAutoT=0;S.limbMode=(S.limbMode+1)%LIMB.length;limbT=0;syncUI()}}
- const tg=LIMB[S.limbMode][2],a=Math.min(1,dt*2.4);
- for(let j=0;j<L;j++){if(limbT>j*.22){const c=LC[j];for(let k=0;k<16;k++)c[k]+=(tg[k]-c[k])*a}
-  const yy=1-2*(j+.5)/L,r=Math.sqrt(1-yy*yy),an=j*2.39996,dx=r*Math.cos(an),dz=r*Math.sin(an);let ux=-dz,uz=dx;const ul=Math.hypot(ux,uz)||1;ux/=ul;uz/=ul;
-  const o=j*9;LF[o]=dx;LF[o+1]=yy;LF[o+2]=dz;LF[o+3]=ux;LF[o+4]=0;LF[o+5]=uz;LF[o+6]=-yy*uz;LF[o+7]=dx*uz-dz*ux;LF[o+8]=yy*ux;}}
-function limbPt(j,s,ux,uy,uz,sd,t){const p=LC[j],o=j*9,len=p[0]*(1+p[9]*Math.sin(t*p[10]+j*1.7)),a=.06+s*len,
- lat=p[3]*Math.sin(t*p[5]-s*p[4]+j*2.1)*s+p[13]*Math.sin(t*5+j*3.14159)*s+(sd-.5)*p[12]*Math.sin(3.14159*Math.min(1,s*1.05)),
- lat2=p[6]*p[3]*.6*Math.cos(t*p[5]*.8-s*p[4]*.9+j)*s+p[7]*len*s*s+p[14]*len*(1-Math.abs(2*s-1)),th=p[1]*(1-p[2]*s)+p[11]*sm(.82,.95,s)+p[15]*s;
- qx=LF[o]*a+LF[o+3]*lat+LF[o+6]*lat2+ux*th;qy=LF[o+1]*a+LF[o+4]*lat+LF[o+7]*lat2+uy*th-p[8]*len*s*s;qz=LF[o+2]*a+LF[o+5]*lat+LF[o+8]*lat2+uz*th;}
+ const a=Math.min(1,dt*2.6);
+ for(let j=0;j<L;j++){const o3=j*3,o=j*9;if(limbT>j*.16){limbTarget(E.form,j,L);const c=LC[j];for(let k=0;k<18;k++)c[k]+=(tP[k]-c[k])*a;
+   for(let k=0;k<3;k++){LA[o3+k]+=(tA[k]-LA[o3+k])*a;LD[o3+k]+=(tD[k]-LD[o3+k])*a;LH[o3+k]+=(tH[k]-LH[o3+k])*a}}
+  let dx=LD[o3],dy=LD[o3+1],dz=LD[o3+2];const dl=Math.hypot(dx,dy,dz)||1;dx/=dl;dy/=dl;dz/=dl;
+  let hx=LH[o3],hy=LH[o3+1],hz=LH[o3+2],ux=dy*hz-dz*hy,uy=dz*hx-dx*hz,uz=dx*hy-dy*hx,ul=Math.hypot(ux,uy,uz);
+  if(ul<.05){ux=0;uy=-dz;uz=dy;ul=Math.hypot(uy,uz);if(ul<.05){ux=dz;uy=0;uz=-dx;ul=Math.hypot(ux,uz)||1}}ux/=ul;uy/=ul;uz/=ul;
+  LF[o]=dx;LF[o+1]=dy;LF[o+2]=dz;LF[o+3]=ux;LF[o+4]=uy;LF[o+5]=uz;LF[o+6]=uy*dz-uz*dy;LF[o+7]=uz*dx-ux*dz;LF[o+8]=ux*dy-uy*dx;}}
+function limbPt(j,s,ux,uy,uz,sd,t){const p=LC[j],o=j*9,o3=j*3,len=p[0]*(1+p[9]*Math.sin(t*p[10]+j*1.7)),a=s*len,
+ lat=(p[3]*Math.sin(t*p[5]-s*p[4]+j*2.1)+p[13]*Math.sin(t*5+j*3.14159)+p[16]*Math.sin(t*p[17]))*s,
+ lat2=p[6]*p[3]*.6*Math.cos(t*p[5]*.8-s*p[4]*.9+j)*s+p[7]*len*s*s+p[14]*len*(1-Math.abs(2*s-1))+(sd-.5)*p[12]*Math.sin(3.14159*Math.min(1,s*1.05)),th=p[1]*(1-p[2]*s)+p[11]*sm(.82,.95,s)+p[15]*s;
+ qx=LA[o3]+LF[o]*a+LF[o+3]*lat+LF[o+6]*lat2+ux*th;qy=LA[o3+1]+LF[o+1]*a+LF[o+4]*lat+LF[o+7]*lat2+uy*th-p[8]*len*s*s;qz=LA[o3+2]+LF[o+2]*a+LF[o+5]*lat+LF[o+8]*lat2+uz*th;}
 const rr2=(a,b)=>a+Math.random()*(b-a);
 const floorY=(x,z)=>-1+(bedY(x,z)+1)*(1-lqMean);
 const bedY=(x,z)=>{const i=Math.round((Math.max(-1,Math.min(1,x))+1)/2*(G-1)),j=Math.round((Math.max(-1,Math.min(1,z))+1)/2*(G-1));return -1+h[i+j*G]};
-function setForm(f){if(f===E.form)return;E.form=f;E.since=0;for(let i=0;i<eN;i++){const k=i*3,dx=eP[k]-E.x,dy=eP[k+1]-E.y,dz=eP[k+2]-E.z,d=Math.hypot(dx,dy,dz)||1;eV[k]+=dx/d*.9+E.vx*1.5;eV[k+1]+=dy/d*.9+E.vy*1.5;eV[k+2]+=dz/d*.9+E.vz*1.5}}
+function setForm(f){if(f===E.form)return;E.form=f;E.since=0;limbT=0;for(let i=0;i<eN;i++){const k=i*3,dx=eP[k]-E.x,dy=eP[k+1]-E.y,dz=eP[k+2]-E.z,d=Math.hypot(dx,dy,dz)||1;eV[k]+=dx/d*.9+E.vx*1.5;eV[k+1]+=dy/d*.9+E.vy*1.5;eV[k+2]+=dz/d*.9+E.vz*1.5}}
 // its day: a list of steps, each a form fit for the next move (swim, kick up, fly, crawl, hang, rest)
 function makePlan(kind){const P=(f,g,sp,dw,o)=>Object.assign({f,g,sp,dw:dw||0},o||{}),corner=()=>[Math.random()<.5?-.55:.55,.6,Math.random()<.5?-.55:.55],ceil=()=>[rr2(-.4,.4),.8,rr2(-.4,.4)];
  const sw=()=>[rr2(-.6,.6),rr2(-.8,Math.max(-.7,E.surf-.28)),rr2(-.6,.6)],wk=()=>{const x=rr2(-.6,.6),z=rr2(-.6,.6);return[x,bedY(x,z)+.16,z]};
@@ -326,7 +332,7 @@ function stepEntity(dt,energy,beat,hm){const t=T,L=S.limbs;E.surf=-1+hm;E.since+
   eV[k]+=axx*dt;eV[k+1]+=ayy*dt;eV[k+2]+=azz*dt;let x=px+eV[k]*dt,y=py+eV[k+1]*dt,z=pz+eV[k+2]*dt;
   if(x>lim)x=lim;else if(x<-lim)x=-lim;if(z>lim)z=lim;else if(z<-lim)z=-lim;if(S.cube){if(y>.975)y=.975;else if(y<-.99)y=-.99}
   eP[k]=x;eP[k+1]=y;eP[k+2]=z;eD[k4]=x;eD[k4+1]=y;eD[k4+2]=z;eD[k4+3]+=((shed?1:0)-eD[k4+3])*Math.min(1,dt*2.5);}
- EN.push=S.cube&&E.alive?.2*(1-E.fall):0;EN.glow=E.alive?(.22+.2*beat+.5*E.joy)*(1-.7*E.fall):.3+.7*E.pres;EN.white=Math.max(sm(.36,.5,f),E.form==='ideoform'?Math.min(.7,LC[0][15]*9):0);
+ EN.push=S.cube&&E.alive?.2*(1-E.fall):0;EN.glow=E.alive?(.22+.2*beat+.5*E.joy)*(1-.7*E.fall):.3+.7*E.pres;EN.white=Math.max(sm(.36,.5,f),Math.min(.7,LC[0][15]*9)*(E.form==='aurora'?0:1));
  return[E.x,E.alive?E.y:restY,E.z];}
 // ---------------------------------------------------------------- the panel
 const ratioText=r=>{const f=x=>(Math.round(x*10)/10).toString();return r>=1?'1 : '+f(r):f(1/r)+' : 1'};
@@ -402,7 +408,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  if((frame.n=(frame.n||0)+1)%10===0){const st=lqMean<.04?'Sand':lqMean>.96?'Fluid':(anim?anim.to>S.L:S.auto?autoT<.5:S.L>.5)?'Turning to fluid':'Settling to sand';
   let v=0;for(let c=0;c<NC;c++)v+=h[c];const f=E.fade,stg=f<.2?'Corporeal':f<.43?'Irrational':f<.75?'Incorporeal':'Falling apart',q=E.st||{};
   const doing=E.since<1.4?'changing form':q.hang?(E.dwell<1.3&&E.age>1?'hanging, thinking':'lowering itself on a strand'):q.inv?'crawling on the ceiling':q.float?'resting on the surface':({fish:'swimming',medusa:'kicking upward',bat:'flying',spider:'walking',platelet:'floating',aurora:'drifting',ideoform:'hovering'})[E.form];
-  $('read').innerHTML=(E.alive?'<b>'+NAMES[E.form]+'</b>, '+doing+'. '+stg+', '+S.limbs+' limbs'+(E.form==='ideoform'?' as '+LIMB[S.limbMode][1]:'')+', '+S.body.toLocaleString('en')+' grains.':'<b>Asleep'+(S.cube?' in the sand':'')+'.</b> '+(S.cube?'Swirl or shake the cube, or tap the light':'Tap the light')+' to wake it'+(E.pres>.02?': '+Math.round(E.pres*100)+'%.':'.'))+(S.cube?' Cube: '+st.toLowerCase()+', '+Math.round(v/NC/HMAX*100)+'% full.':'');
+  $('read').innerHTML=(E.alive?'<b>'+NAMES[E.form]+'</b>, '+doing+'. '+stg+', '+S.limbs+' limbs'+' as '+(USES[E.form]||LIMB[S.limbMode][1])+', '+S.body.toLocaleString('en')+' grains.':'<b>Asleep'+(S.cube?' in the sand':'')+'.</b> '+(S.cube?'Swirl or shake the cube, or tap the light':'Tap the light')+' to wake it'+(E.pres>.02?': '+Math.round(E.pres*100)+'%.':'.'))+(S.cube?' Cube: '+st.toLowerCase()+', '+Math.round(v/NC/HMAX*100)+'% full.':'');
   $('oLevel').textContent=S.L<.02?'sand':S.L>.98?'fluid':Math.round(S.L*100)+'%';$('oSkip').textContent=(Math.round(E.fade*140)/10)+' d';
   if((frame.n%300)===0)saveLife();}
 }
