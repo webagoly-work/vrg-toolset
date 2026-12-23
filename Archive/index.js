@@ -24,6 +24,26 @@ window.VRG_ARCHIVE = {
    "url": "https://claude.ai/artifact/PdBZkHNQTw6buqFkkPnECN"
   },
   {
+   "id": "sand-pet",
+   "title": "Sand pet",
+   "created": "2026-12-23",
+   "updated": "2026-12-23",
+   "lang": "en",
+   "vrg": true,
+   "group": "VRG core",
+   "kind": "tool",
+   "summary": "The sand pet's morphing body: 8 192 grains of its own that take seven forms (ideoform, angelfish, medusa, bat, spider, platelet, vapour) with 3 to 9 limbs, live a small day in the glass cube or with no container, fade when unattended and wake again.",
+   "purpose": "First build of the entity itself, on top of the Homokkocka environment; the cube is optional.",
+   "context": [
+    "After the lineage research and the briefing page",
+    "The Founder: the container is an addition, the pet must work without it",
+    "Echo's grain solver still awaited"
+   ],
+   "tags": [],
+   "file": "files/sand-pet.html",
+   "url": "https://claude.ai/artifact/LNxTAnxUZio9p7YPAkFmY3"
+  },
+  {
    "id": "sand-pet-briefing",
    "title": "Sand pet briefing",
    "created": "2026-12-23",
