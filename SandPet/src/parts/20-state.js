@@ -30,12 +30,14 @@ const S = {
   body: 8192,
   grains: RM ? 16384 : 32768,
   engine: 'grains',
+  trueFluid: true, // in the fluid state the grains weigh how crowded they are (grains.js), not only bump
+
   shell: { cover: 1, free: 0.3, fuse: 0.4, smooth: 0.3, edge: 0.2, gloss: 0.8 },
   skin: { amt: 0, fuse: 0.45, smooth: 0.5, edge: 0.3, gloss: 0.4, deep: 0.5, hide: false },
 };
 try {
   const o = JSON.parse(localStorage.getItem('sandpet.env.v1') || 'null');
-  if (o) for (const k of ['vs', 'ratio', 'mode', 'grains', 'cube', 'limbs', 'body', 'engine']) if (k in o) S[k] = o[k];
+  if (o) for (const k of ['vs', 'ratio', 'mode', 'grains', 'cube', 'limbs', 'body', 'engine', 'trueFluid']) if (k in o) S[k] = o[k];
   if (o && o.skin) for (const k in S.skin) if (typeof o.skin[k] === typeof S.skin[k]) S.skin[k] = o.skin[k];
   if (o && o.shell) for (const k in S.shell) if (typeof o.shell[k] === 'number') S.shell[k] = o.shell[k];
 } catch (e) {}
@@ -69,6 +71,7 @@ const save = () => {
         limbs: S.limbs,
         body: S.body,
         engine: S.engine,
+        trueFluid: S.trueFluid,
         skin: S.skin,
         shell: S.shell,
       }),

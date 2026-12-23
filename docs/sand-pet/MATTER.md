@@ -112,3 +112,7 @@ Echo's own grain solver (Homokkocka, on the PC only) belongs at the top of this 
 4. MPM on WebGPU as the "Lab" profile.
 5. ~~The skin over the environment~~ built: grain to skin, fuses, smoothness, soft edge, gloss, depth, hide loose grains.
    Still to do: per-matter skin settings in the record, refraction of what lies behind, foam at a fast edge.
+
+## 2026-12-23: the fluid is a true one (first version)
+
+In the real-grains engine the fluid state now runs double density relaxation (after Clavet, Beaudoin and Poulin, 2005, from memory, not re-read): each grain weighs how crowded it is within 1.5 contact distances; too crowded presses apart, a short-range second pressure stops two grains sitting on each other, and a small pull between grains a little apart holds a drop together. The hard core shrinks to 70% so pressure carries the load. Grains always share some speed in the fluid state (without it the pool never rests). Constants `F_RHO0 .4, F_K .08, F_KN .25, F_C .02` were found by trial so that a settled pool takes about the room the same grains take as balls. Measured in node: about 1.8 times the cost of the ball step (9 ms a step at 3,000 grains here). Not there yet: a drop holds but does not pull itself round, there is no spray, and the surface is still drawn from balls unless the skin is on.

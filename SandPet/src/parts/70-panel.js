@@ -317,9 +317,13 @@ syncMatter();
 // how the bed is worked out: real grains that roll on each other, or the light flowing bed
 function syncEngine() {
   for (const b of document.querySelectorAll('[data-eng]')) b.setAttribute('aria-pressed', b.dataset.eng === S.engine);
+  $('trueFluid').setAttribute('aria-pressed', S.trueFluid);
+  $('trueFluid').disabled = S.engine !== 'grains';
   $('engSays').textContent =
     S.engine === 'grains'
-      ? grainCount().toLocaleString('en') + ' grains, each one rolling, sliding and stacking on the others.'
+      ? grainCount().toLocaleString('en') +
+        ' grains, each one rolling, sliding and stacking on the others.' +
+        (S.trueFluid ? ' As a fluid they press and draw on each other: it levels, holds a surface and stays whole.' : ' As a fluid they are only slippery balls.')
       : 'One surface that slides and sloshes: light, for a slow device.';
 }
 for (const b of document.querySelectorAll('[data-eng]'))
@@ -329,6 +333,11 @@ for (const b of document.querySelectorAll('[data-eng]'))
     syncEngine();
     save();
   };
+$('trueFluid').onclick = () => {
+  S.trueFluid = !S.trueFluid;
+  syncEngine();
+  save();
+};
 $('matter').addEventListener('change', syncEngine);
 $('matterQ').addEventListener('input', syncEngine);
 $('grains').addEventListener('change', () => setTimeout(syncEngine, 0));

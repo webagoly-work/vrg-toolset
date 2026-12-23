@@ -104,7 +104,7 @@ small{color:var(--dim);font-size:13px}
   <small id="volNote"></small>
  </fieldset>
  <fieldset><legend>What it is made of</legend>
-  <div class="row"><span class="seg" role="group" aria-label="How the bed is worked out"><button type="button" data-eng="grains" aria-pressed="true">Real grains</button><button type="button" data-eng="bed" aria-pressed="false">Flowing bed</button></span></div>
+  <div class="row"><span class="seg" role="group" aria-label="How the bed is worked out"><button type="button" data-eng="grains" aria-pressed="true">Real grains</button><button type="button" data-eng="bed" aria-pressed="false">Flowing bed</button></span><button type="button" id="trueFluid" aria-pressed="true">True fluid</button></div>
   <small id="engSays"></small>
   <div class="row"><select id="matter" aria-label="What the bed is made of"></select></div>
   <small id="matterSays"></small>
@@ -2156,6 +2156,11 @@ function pairs(Gs, reach) {
 }
 // one frame. c: g [x,y,z] (pull, in the cube's own frame), mu (friction), coh (cling, 0..~.5), visc (0..1), keep (speed kept per second, 0..1),
 // rs (how much every grain is swollen: the fluid state takes more room), swirl (turning about the upright axis), push [x,y,z,R] (something in the bed)
+// the fluid's rest crowding and its two pressures (found by trial: a settled pool then fills the room the same grains take as sand)
+const F_RHO0 = 0.4,
+  F_K = 0.08,
+  F_KN = 0.25,
+  F_C = 0.02; // the pull that holds a drop together
 function stepGrains(Gs, dt, c) {
   const n = Gs.n,
     p = Gs.p,
@@ -2173,7 +2178,14 @@ function stepGrains(Gs, dt, c) {
     rs = c.rs || 1,
     sw = c.swirl || 0,
     P = c.push,
-    iters = c.iters || 3;
+    iters = c.iters || 3,
+    fl = c.fluid || 0,
+    HK = 1.5, // a fluid grain feels its neighbours out to this many contact distances
+    soft = 1 - 0.3 * fl; // and its hard core is smaller: pressure carries it, not contact
+  if (fl > 0 && (!Gs.rho || Gs.rho.length < n)) {
+    Gs.rho = new Float32Array(n);
+    Gs.rhn = new Float32Array(n);
+  }
   if (rs !== Gs.rs) {
     Gs.rs = rs;
   }
@@ -2197,10 +2209,65 @@ function stepGrains(Gs, dt, c) {
       q[o + 1] = p[o + 1] + vy * h;
       q[o + 2] = p[o + 2] + vz * h;
     }
-    pairs(Gs, coh > 0 ? 1.12 : 1.02);
+    pairs(Gs, fl > 0 ? HK : coh > 0 ? 1.12 : 1.02);
     const pi = Gs.pi,
       pj = Gs.pj,
       np = Gs.np;
+    // a true fluid (double density relaxation, after Clavet, Beaudoin and Poulin 2005): every grain weighs how crowded it is.
+    // Where it is too crowded the grains press apart, where it is too thin they draw together (which makes a surface, drops and
+    // a splash that holds), and a second, short-range pressure keeps any two from sitting on each other.
+    if (fl > 0) {
+      const rho = Gs.rho,
+        rhn = Gs.rhn,
+        frho = c.frho == null ? F_RHO0 : c.frho,
+        fk = c.fk == null ? F_K : c.fk,
+        fkn = c.fkn == null ? F_KN : c.fkn,
+        fc = c.fc == null ? F_C : c.fc;
+      rho.fill(0, 0, n);
+      rhn.fill(0, 0, n);
+      for (let k = 0; k < np; k++) {
+        const i = pi[k],
+          j = pj[k],
+          a = i * 3,
+          b = j * 3,
+          ex = q[a] - q[b],
+          ey = q[a + 1] - q[b + 1],
+          ez = q[a + 2] - q[b + 2],
+          H = (r[i] + r[j]) * HK,
+          d2 = ex * ex + ey * ey + ez * ez;
+        if (d2 >= H * H) continue;
+        const u = 1 - Math.sqrt(d2) / H,
+          u2 = u * u;
+        rho[i] += u2;
+        rho[j] += u2;
+        rhn[i] += u2 * u;
+        rhn[j] += u2 * u;
+      }
+      for (let k = 0; k < np; k++) {
+        const i = pi[k],
+          j = pj[k],
+          a = i * 3,
+          b = j * 3,
+          ex = q[a] - q[b],
+          ey = q[a + 1] - q[b + 1],
+          ez = q[a + 2] - q[b + 2],
+          H = (r[i] + r[j]) * HK,
+          d2 = ex * ex + ey * ey + ez * ez;
+        if (d2 >= H * H || d2 < 1e-12) continue;
+        const d = Math.sqrt(d2),
+          u = 1 - d / H;
+        // pressure, less a pull between grains a little apart: the pull is what makes a skin on the fluid and keeps a drop whole
+        let D = fl * H * ((fk * (rho[i] + rho[j] - 2 * frho) * u + fkn * (rhn[i] + rhn[j]) * u * u) * 0.5 - fc * 4 * u * (1 - u));
+        D = D > 0.2 * H ? 0.2 * H : D < -0.05 * H ? -0.05 * H : D;
+        const f = (D * 0.5) / d;
+        q[a] += ex * f;
+        q[a + 1] += ey * f;
+        q[a + 2] += ez * f;
+        q[b] -= ex * f;
+        q[b + 1] -= ey * f;
+        q[b + 2] -= ez * f;
+      }
+    }
     for (let it = 0; it < iters; it++) {
       for (let k = 0; k < np; k++) {
         const i = pi[k],
@@ -2211,7 +2278,7 @@ function stepGrains(Gs, dt, c) {
           ey = q[a + 1] - q[b + 1],
           ez = q[a + 2] - q[b + 2];
         const d2 = ex * ex + ey * ey + ez * ez,
-          R = r[i] + r[j];
+          R = (r[i] + r[j]) * soft;
         if (d2 >= R * R) {
           if (coh > 0 && d2 < R * R * 1.2544) {
             const d = Math.sqrt(d2),
@@ -2960,12 +3027,14 @@ const S = {
   body: 8192,
   grains: RM ? 16384 : 32768,
   engine: 'grains',
+  trueFluid: true, // in the fluid state the grains weigh how crowded they are (grains.js), not only bump
+
   shell: { cover: 1, free: 0.3, fuse: 0.4, smooth: 0.3, edge: 0.2, gloss: 0.8 },
   skin: { amt: 0, fuse: 0.45, smooth: 0.5, edge: 0.3, gloss: 0.4, deep: 0.5, hide: false },
 };
 try {
   const o = JSON.parse(localStorage.getItem('sandpet.env.v1') || 'null');
-  if (o) for (const k of ['vs', 'ratio', 'mode', 'grains', 'cube', 'limbs', 'body', 'engine']) if (k in o) S[k] = o[k];
+  if (o) for (const k of ['vs', 'ratio', 'mode', 'grains', 'cube', 'limbs', 'body', 'engine', 'trueFluid']) if (k in o) S[k] = o[k];
   if (o && o.skin) for (const k in S.skin) if (typeof o.skin[k] === typeof S.skin[k]) S.skin[k] = o.skin[k];
   if (o && o.shell) for (const k in S.shell) if (typeof o.shell[k] === 'number') S.shell[k] = o.shell[k];
 } catch (e) {}
@@ -2999,6 +3068,7 @@ const save = () => {
         limbs: S.limbs,
         body: S.body,
         engine: S.engine,
+        trueFluid: S.trueFluid,
         skin: S.skin,
         shell: S.shell,
       }),
@@ -3163,7 +3233,8 @@ function stepSand(dt, gx, gz, gd) {
     g: [6 * MQ.g * gx, -6 * MQ.g * gd, 6 * MQ.g * gz],
     mu: MQ.mu * (1 - l) + MQ.yield * 0.15 * (1 - l),
     coh: Math.min(0.5, MQ.yield * 0.3) * (1 - l),
-    visc: MQ.drag * (0.35 + 0.65 * l),
+    visc: Math.max(MQ.drag * (0.35 + 0.65 * l), 0.3 * l), // a fluid's grains always share some of their speed: without it they never rest
+    fluid: S.trueFluid ? l : 0,
     keep: Math.pow(MQ.carry, 60) * (1 - 0.5 * MQ.drag),
     rs: Math.cbrt(vol / GS.vol),
     swirl: swirlW * (0.2 + 0.8 * l),
@@ -4699,9 +4770,13 @@ syncMatter();
 // how the bed is worked out: real grains that roll on each other, or the light flowing bed
 function syncEngine() {
   for (const b of document.querySelectorAll('[data-eng]')) b.setAttribute('aria-pressed', b.dataset.eng === S.engine);
+  $('trueFluid').setAttribute('aria-pressed', S.trueFluid);
+  $('trueFluid').disabled = S.engine !== 'grains';
   $('engSays').textContent =
     S.engine === 'grains'
-      ? grainCount().toLocaleString('en') + ' grains, each one rolling, sliding and stacking on the others.'
+      ? grainCount().toLocaleString('en') +
+        ' grains, each one rolling, sliding and stacking on the others.' +
+        (S.trueFluid ? ' As a fluid they press and draw on each other: it levels, holds a surface and stays whole.' : ' As a fluid they are only slippery balls.')
       : 'One surface that slides and sloshes: light, for a slow device.';
 }
 for (const b of document.querySelectorAll('[data-eng]'))
@@ -4711,6 +4786,11 @@ for (const b of document.querySelectorAll('[data-eng]'))
     syncEngine();
     save();
   };
+$('trueFluid').onclick = () => {
+  S.trueFluid = !S.trueFluid;
+  syncEngine();
+  save();
+};
 $('matter').addEventListener('change', syncEngine);
 $('matterQ').addEventListener('input', syncEngine);
 $('grains').addEventListener('change', () => setTimeout(syncEngine, 0));

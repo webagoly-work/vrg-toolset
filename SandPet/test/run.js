@@ -445,6 +445,52 @@ test('matter: a record goes out as text and comes back; an unknown format is ref
   assert.ok(Math.abs(x.viscosity - 0.5) < 1e-9 && x.tint[0] > 0.8 && x.tint[0] < 0.86);
 });
 
+test('grains: as a true fluid they level, come to rest, keep their room, and stay sound at a slow frame rate', () => {
+  let sd = 11;
+  const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647,
+    pool = (c, dt, steps) => {
+      sd = 11;
+      const G = fillGrains(newGrains(1200), 0.25, 0.2, rnd);
+      for (let i = 0; i < steps; i++) {
+        const a = i < steps * 0.3 ? 0.6 : 0;
+        stepGrains(G, dt, { g: [6 * Math.sin(a), -6 * Math.cos(a), 0], keep: 0.6, mu: 0, ...c });
+      }
+      const top = new Float32Array(64).fill(-1);
+      let bad = 0,
+        cm = 0;
+      for (let i = 0; i < G.n; i++) {
+        const o = i * 3;
+        for (let k = 0; k < 3; k++) if (!Number.isFinite(G.p[o + k]) || Math.abs(G.p[o + k]) > 1) bad++;
+        cm += G.p[o] / G.n;
+        const c = Math.min(7, Math.floor((G.p[o] + 1) * 4)) + 8 * Math.min(7, Math.floor((G.p[o + 2] + 1) * 4));
+        top[c] = Math.max(top[c], G.p[o + 1] + G.r[i]);
+      }
+      let m = 0,
+        v = 0;
+      for (const y of top) m += y / 64;
+      for (const y of top) v += (y - m) ** 2 / 64;
+      return { level: m + 1, rough: Math.sqrt(v), moving: G.moving, bad, cm };
+    },
+    balls = pool({}, 1 / 60, 400),
+    fluid = pool({ fluid: 1, visc: 0.3 }, 1 / 60, 400),
+    slow = pool({ fluid: 1, visc: 0.3 }, 0.05, 160);
+  assert.equal(fluid.bad + slow.bad, 0, 'no grain leaves the glass or goes wrong');
+  assert.ok(Math.abs(fluid.cm) < 0.06, 'it has run back level after the tilt: ' + fluid.cm.toFixed(3));
+  assert.ok(fluid.rough < balls.rough, 'its surface is smoother than slippery balls: ' + fluid.rough.toFixed(3) + ' against ' + balls.rough.toFixed(3));
+  assert.ok(fluid.moving < 0.02, 'it comes to rest');
+  assert.ok(Math.abs(fluid.level - balls.level) < 0.12 * balls.level, 'it takes about the same room: ' + fluid.level.toFixed(3) + ' against ' + balls.level.toFixed(3));
+  assert.ok(slow.level > 0.3 && slow.moving < 0.05, 'and holds at 20 frames a second');
+  // a drop with no weight on it stays whole
+  const G = newGrains(250);
+  let k = 0;
+  for (let x = 0; x < 16; x++) for (let y = 0; y < 4; y++) for (let z = 0; z < 4 && k < 250; z++, k++) (G.p.set([(x - 7.5) * 0.072, (y - 1.5) * 0.072, (z - 1.5) * 0.072], k * 3), (G.rb[k] = G.r[k] = 0.035));
+  G.n = k;
+  for (let i = 0; i < 500; i++) stepGrains(G, 1 / 60, { g: [0, 0, 0], keep: 0.6, mu: 0, fluid: 1, visc: 0.3 });
+  let far = 0;
+  for (let i = 0; i < G.n; i++) far = Math.max(far, Math.abs(G.p[i * 3]), Math.abs(G.p[i * 3 + 1]) * 3);
+  assert.ok(far < 0.7, 'a drop does not fly apart: ' + far.toFixed(2));
+});
+
 // ---- anatomy: a body the user makes
 const mark = (f, n, o = {}) => ({ tool: o.tool || 'pen', pts: Array.from({ length: n }, (_, i) => ({ ...f(i / (n - 1)), w: o.w || 0.08, t: (i / (n - 1)) * (o.secs || 1) })) });
 test('anatomy: a mark becomes the fewest nodes whose joining lines stay inside the mark; a node is as large as the mark is wide', () => {

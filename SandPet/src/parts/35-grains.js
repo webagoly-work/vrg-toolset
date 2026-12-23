@@ -27,7 +27,8 @@ function stepSand(dt, gx, gz, gd) {
     g: [6 * MQ.g * gx, -6 * MQ.g * gd, 6 * MQ.g * gz],
     mu: MQ.mu * (1 - l) + MQ.yield * 0.15 * (1 - l),
     coh: Math.min(0.5, MQ.yield * 0.3) * (1 - l),
-    visc: MQ.drag * (0.35 + 0.65 * l),
+    visc: Math.max(MQ.drag * (0.35 + 0.65 * l), 0.3 * l), // a fluid's grains always share some of their speed: without it they never rest
+    fluid: S.trueFluid ? l : 0,
     keep: Math.pow(MQ.carry, 60) * (1 - 0.5 * MQ.drag),
     rs: Math.cbrt(vol / GS.vol),
     swirl: swirlW * (0.2 + 0.8 * l),

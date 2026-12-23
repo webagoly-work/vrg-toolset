@@ -136,6 +136,11 @@ function pairs(Gs, reach) {
 }
 // one frame. c: g [x,y,z] (pull, in the cube's own frame), mu (friction), coh (cling, 0..~.5), visc (0..1), keep (speed kept per second, 0..1),
 // rs (how much every grain is swollen: the fluid state takes more room), swirl (turning about the upright axis), push [x,y,z,R] (something in the bed)
+// the fluid's rest crowding and its two pressures (found by trial: a settled pool then fills the room the same grains take as sand)
+export const F_RHO0 = 0.4,
+  F_K = 0.08,
+  F_KN = 0.25,
+  F_C = 0.02; // the pull that holds a drop together
 export function stepGrains(Gs, dt, c) {
   const n = Gs.n,
     p = Gs.p,
@@ -153,7 +158,14 @@ export function stepGrains(Gs, dt, c) {
     rs = c.rs || 1,
     sw = c.swirl || 0,
     P = c.push,
-    iters = c.iters || 3;
+    iters = c.iters || 3,
+    fl = c.fluid || 0,
+    HK = 1.5, // a fluid grain feels its neighbours out to this many contact distances
+    soft = 1 - 0.3 * fl; // and its hard core is smaller: pressure carries it, not contact
+  if (fl > 0 && (!Gs.rho || Gs.rho.length < n)) {
+    Gs.rho = new Float32Array(n);
+    Gs.rhn = new Float32Array(n);
+  }
   if (rs !== Gs.rs) {
     Gs.rs = rs;
   }
@@ -177,10 +189,65 @@ export function stepGrains(Gs, dt, c) {
       q[o + 1] = p[o + 1] + vy * h;
       q[o + 2] = p[o + 2] + vz * h;
     }
-    pairs(Gs, coh > 0 ? 1.12 : 1.02);
+    pairs(Gs, fl > 0 ? HK : coh > 0 ? 1.12 : 1.02);
     const pi = Gs.pi,
       pj = Gs.pj,
       np = Gs.np;
+    // a true fluid (double density relaxation, after Clavet, Beaudoin and Poulin 2005): every grain weighs how crowded it is.
+    // Where it is too crowded the grains press apart, where it is too thin they draw together (which makes a surface, drops and
+    // a splash that holds), and a second, short-range pressure keeps any two from sitting on each other.
+    if (fl > 0) {
+      const rho = Gs.rho,
+        rhn = Gs.rhn,
+        frho = c.frho == null ? F_RHO0 : c.frho,
+        fk = c.fk == null ? F_K : c.fk,
+        fkn = c.fkn == null ? F_KN : c.fkn,
+        fc = c.fc == null ? F_C : c.fc;
+      rho.fill(0, 0, n);
+      rhn.fill(0, 0, n);
+      for (let k = 0; k < np; k++) {
+        const i = pi[k],
+          j = pj[k],
+          a = i * 3,
+          b = j * 3,
+          ex = q[a] - q[b],
+          ey = q[a + 1] - q[b + 1],
+          ez = q[a + 2] - q[b + 2],
+          H = (r[i] + r[j]) * HK,
+          d2 = ex * ex + ey * ey + ez * ez;
+        if (d2 >= H * H) continue;
+        const u = 1 - Math.sqrt(d2) / H,
+          u2 = u * u;
+        rho[i] += u2;
+        rho[j] += u2;
+        rhn[i] += u2 * u;
+        rhn[j] += u2 * u;
+      }
+      for (let k = 0; k < np; k++) {
+        const i = pi[k],
+          j = pj[k],
+          a = i * 3,
+          b = j * 3,
+          ex = q[a] - q[b],
+          ey = q[a + 1] - q[b + 1],
+          ez = q[a + 2] - q[b + 2],
+          H = (r[i] + r[j]) * HK,
+          d2 = ex * ex + ey * ey + ez * ez;
+        if (d2 >= H * H || d2 < 1e-12) continue;
+        const d = Math.sqrt(d2),
+          u = 1 - d / H;
+        // pressure, less a pull between grains a little apart: the pull is what makes a skin on the fluid and keeps a drop whole
+        let D = fl * H * ((fk * (rho[i] + rho[j] - 2 * frho) * u + fkn * (rhn[i] + rhn[j]) * u * u) * 0.5 - fc * 4 * u * (1 - u));
+        D = D > 0.2 * H ? 0.2 * H : D < -0.05 * H ? -0.05 * H : D;
+        const f = (D * 0.5) / d;
+        q[a] += ex * f;
+        q[a + 1] += ey * f;
+        q[a + 2] += ez * f;
+        q[b] -= ex * f;
+        q[b + 1] -= ey * f;
+        q[b + 2] -= ez * f;
+      }
+    }
     for (let it = 0; it < iters; it++) {
       for (let k = 0; k < np; k++) {
         const i = pi[k],
@@ -191,7 +258,7 @@ export function stepGrains(Gs, dt, c) {
           ey = q[a + 1] - q[b + 1],
           ez = q[a + 2] - q[b + 2];
         const d2 = ex * ex + ey * ey + ez * ez,
-          R = r[i] + r[j];
+          R = (r[i] + r[j]) * soft;
         if (d2 >= R * R) {
           if (coh > 0 && d2 < R * R * 1.2544) {
             const d = Math.sqrt(d2),
