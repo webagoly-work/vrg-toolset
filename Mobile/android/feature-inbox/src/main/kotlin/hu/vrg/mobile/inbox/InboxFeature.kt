@@ -197,7 +197,11 @@ object InboxFeature : VrgFeature {
     fun take(events: List<InboxEvent>, source: String) {
         var post = emptyList<InboxEvent>()
         update { s -> s.ingest(events, source).also { post = it.second }.first }
-        if (!onScreen) post.forEach { VrgNotify.post(app, it) }
+        // Levél: a card travels as the event's text; its notification says who it is from, not the JSON
+        if (!onScreen) post.forEach { e ->
+            val card = LetterCardData.parse(e.text)
+            VrgNotify.post(app, if (card == null) e else e.copy(text = card.preview))
+        }
         if (post.isNotEmpty()) VrgLog.i(TAG, "${post.size} új értesítés (${source})")
     }
 
@@ -319,8 +323,9 @@ object InboxFeature : VrgFeature {
         true
     }
 
-    private fun openEvent(ctx: Context, host: FeatureHost, e: InboxEvent) {
+    private fun openEvent(ctx: Context, host: FeatureHost, e: InboxEvent, onCard: (LetterCardData) -> Unit) {
         markRead(e)
+        LetterCardData.parse(e.text)?.let { onCard(it); return }
         val f = e.feature
         val u = e.url
         when {
@@ -345,6 +350,8 @@ object InboxFeature : VrgFeature {
         val undo by undoable.collectAsStateWithLifecycle()
         val ctx = LocalContext.current
         var filter by remember { mutableStateOf<InboxKind?>(null) }
+        var letter by remember { mutableStateOf<LetterCardData?>(null) }
+        letter?.let { LetterCardDialog(it) { letter = null } }
         // Android's own answer is read again after the permission dialog or a trip to its settings
         var permTick by remember { mutableIntStateOf(0) }
         val allowed = remember(permTick) { VrgNotify.allowed(ctx) }
@@ -354,7 +361,7 @@ object InboxFeature : VrgFeature {
         LaunchedEffect(asked) {
             val id = asked ?: return@LaunchedEffect
             pendingOpen.value = null
-            state.value.byId(id)?.let { openEvent(ctx, host, it) }
+            state.value.byId(id)?.let { openEvent(ctx, host, it) { c -> letter = c } }
         }
         LaunchedEffect(Unit) { permTick++ }
 
@@ -396,7 +403,7 @@ object InboxFeature : VrgFeature {
                 )
                 days.forEach { (day, events) ->
                     VrgSectionTitle(dayLabel(day))
-                    events.forEach { e -> EventRow(e, onFilter = { filter = e.kind }) { openEvent(ctx, host, e) } }
+                    events.forEach { e -> EventRow(e, onFilter = { filter = e.kind }) { openEvent(ctx, host, e) { c -> letter = c } } }
                 }
                 Spacer(Modifier.height(24.dp))
             }
@@ -420,6 +427,8 @@ object InboxFeature : VrgFeature {
         val mark = when (e.level) { InboxLevel.BAD -> Melyviz.coral; InboxLevel.GOOD -> Melyviz.kelp; InboxLevel.INFO -> Melyviz.glow }
         // RCO (long press): mark it read without leaving the list, copy or share its link, show only its kind
         var menu by remember { mutableStateOf(false) }
+        val card = remember(e.text) { LetterCardData.parse(e.text) }
+        val body = card?.preview ?: e.text
         val ctx = LocalContext.current
         val clipboard = LocalClipboardManager.current
         Box {
@@ -431,7 +440,7 @@ object InboxFeature : VrgFeature {
             ))
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).rco(onClick = onTap, onLong = { menu = true })
-                    .semantics { contentDescription = listOfNotNull(e.kind.label, if (e.read) null else "olvasatlan", e.title, e.text).joinToString(", ") }
+                    .semantics { contentDescription = listOfNotNull(e.kind.label, if (e.read) null else "olvasatlan", e.title, body).joinToString(", ") }
                     .padding(vertical = 7.dp),
                 verticalAlignment = Alignment.Top,
             ) {
@@ -439,7 +448,7 @@ object InboxFeature : VrgFeature {
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(e.title, style = Melyviz.label.copy(color = if (e.read) Melyviz.muted else Melyviz.ink), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    if (e.text.isNotEmpty()) Text(e.text, style = Melyviz.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (body.isNotEmpty()) Text(body, style = Melyviz.small, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 Text("${e.kind.label} · ${TIME.format(Date(e.at))}", style = Melyviz.readout.copy(fontSize = 10.sp), modifier = Modifier.padding(start = 8.dp))
             }
