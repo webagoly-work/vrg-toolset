@@ -29,8 +29,10 @@ Sources: the parts catalogue `docs/research/2026-12-22_sand-pet-parts.md`, the l
 | Growth: 25 steps, four tiers, unlocks | built, first version | same |
 | Inner swarms: clusters, membrane, firing net | built, first version | same |
 | Echo's real grain solver (Homokkocka on the PC) | waiting on Tower | not reachable from the cloud |
+| Project split: modules, build, node tests, browser test | done | `SandPet/` |
+| Needs (attention, rest, curiosity), care, mood, time away | built, first version | `SandPet/src/modules/needs.js`, `life.js` |
 | Ladder behaviours (steps 1 to 25 as real code) | not started | |
-| Needs, memory, sound, save as text | not started | |
+| Memory beyond a short diary, sound, save as text | not started | |
 | Plugin for Data Vault, Hex embedding, MindSpace feeding | not started | |
 | Fly brain steps | not started | |
 
@@ -155,6 +157,8 @@ later step builds on them. Each step is a module with a test and can be switched
 
 ## 7. Suggested next three steps
 
-1. Phase 1, items 1 to 3: the project folder, modules, tests.
-2. Phase 3, items 1 to 3: needs, care and time away, so it becomes a pet and not a demo.
-3. Phase 4, seed and sigil steps (1 to 7) as real behaviour.
+Done on 2026-12-23: Phase 1 items 1 to 3 (`SandPet/`), and Phase 3 items 1 to 3 in a first version.
+
+1. Phase 4, seed and sigil steps (1 to 7) as real behaviour.
+2. Phase 1, item 5: a real phone, and grain counts from a measured frame time.
+3. Phase 3, items 4 to 7: memory that shapes preferences, fade tuning, sound, the text capsule.

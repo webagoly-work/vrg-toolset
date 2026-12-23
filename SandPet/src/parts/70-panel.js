@@ -1,0 +1,35 @@
+// ---------------------------------------------------------------- the panel
+const ratioText=r=>{const f=x=>(Math.round(x*10)/10).toString();return r>=1?'1 : '+f(r):f(1/r)+' : 1'};
+// the need meters can be dragged, to try a mood without waiting hours
+function syncNeeds(){for(const k of NEEDS){const id=k[0].toUpperCase()+k.slice(1),el=$('n'+id);if(document.activeElement!==el)el.value=Math.round(life.needs[k]*100);$('o'+id).textContent=Math.round(life.needs[k]*100)+'%'}
+ $('mood').textContent=E.alive?'Mood: '+MOOD[E.mood||'content']+'. Growing at '+Math.round(growthRate(life.needs)*100)+'% speed.':'Asleep: its needs wait with it.';for(const id of['feed','play','rest'])$(id).disabled=!E.alive}
+function syncUI(){syncNeeds();$('rest').setAttribute('aria-pressed',!!S.rest);$('vs').value=Math.round(S.vs*100);$('oVs').textContent=Math.round(S.vs*100)+'%';$('ratio').value=Math.round(Math.log(S.ratio)/Math.log(3)*100);$('oRatio').textContent=ratioText(S.ratio);
+ $('volNote').textContent='As fluid it takes '+Math.round(vf()*100)+'% of the cube'+(S.vs*S.ratio>1.001?', because the cube is then full.':'.');
+ $('grains').value=S.grains;for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===S.mode);
+ $('auto').setAttribute('aria-pressed',S.auto);$('life').setAttribute('aria-pressed',S.life);$('cubeT').setAttribute('aria-pressed',S.cube);$('limbs').value=S.limbs;$('oLimbs').textContent=S.limbs;$('body').value=S.body;
+ [...$('lmodes').children].forEach((b,i)=>{b.setAttribute('aria-pressed',i===S.limbMode);b.disabled=GW.lv<USE_AT[i]});for(const b of $('forms').children)b.disabled=GW.lv<FORM_AT[b.dataset.f];
+ {const l=GW.lv||level(),nf=FORMS.filter(x=>FORM_AT[x]>l).sort((a,b)=>FORM_AT[a]-FORM_AT[b])[0];$('grow').value=l;$('oGrow').textContent=l;$('tier').textContent=tierOf(l)+': '+GW.K+' inner swarm'+(GW.K>1?'s':'')+', '+GW.active.toLocaleString('en')+' grains awake.'+(nf?' '+NAMES[nf]+' comes at step '+FORM_AT[nf]+'.':'')}$('lauto').setAttribute('aria-pressed',S.limbAuto);
+ for(const b of $('forms').children)b.setAttribute('aria-pressed',!S.life&&b.dataset.f===E.form);}
+const go=(to,sec)=>{anim={from:S.L,to,t:0,d:RM?sec*1.6:sec}};
+$('level').addEventListener('input',e=>{anim=null;S.auto=false;S.L=e.target.value/100;syncUI()});
+$('change').onclick=()=>{S.auto=false;go(S.L<.5?1:0,7);syncUI()};
+$('auto').onclick=()=>{S.auto=!S.auto;autoT=0;syncUI()};
+$('vs').addEventListener('input',e=>{S.vs=e.target.value/100;syncUI();save()});
+$('ratio').addEventListener('input',e=>{S.ratio=Math.pow(3,e.target.value/100);syncUI();save()});
+$('pHalf').onclick=()=>{S.vs=.5;S.ratio=1;S.L=0;anim=null;S.auto=false;tiltA=tiltB=0;freshBed();syncUI();save()};
+$('pAqua').onclick=()=>{S.vs=1/3;S.ratio=3;S.L=1;anim=null;S.auto=false;tiltA=tiltB=0;freshBed();syncUI();save()};
+$('fresh').onclick=()=>freshBed();
+for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{S.mode=b.dataset.mode;syncUI();save()};
+$('swirl').onclick=()=>{swirlT=0};$('shake').onclick=()=>{shakeT=0};$('upright').onclick=()=>{tiltA=tiltB=0};
+LIMB.forEach((m,i)=>{const b=document.createElement('button');b.type='button';b.textContent=m[0];b.onclick=()=>{S.limbMode=i;S.limbAuto=false;limbT=0;S.life=false;E.age=99;setForm('ideoform');syncUI()};$('lmodes').append(b)});
+$('grow').addEventListener('input',e=>{life.xp=+e.target.value-1+(life.xp%1)*.0;saveLife()});
+$('lauto').onclick=()=>{S.limbAuto=!S.limbAuto;limbAutoT=0;syncUI()};
+for(const f of FORMS){const b=document.createElement('button');b.type='button';b.dataset.f=f;b.textContent=NAMES[f];b.onclick=()=>{S.life=false;E.age=99;setForm(f);syncUI()};$('forms').append(b)}
+$('life').onclick=()=>{S.life=!S.life;E.kind='';syncUI()};$('attend').onclick=()=>doCare('stroke');$('feed').onclick=()=>doCare('feed');$('play').onclick=()=>doCare('play');
+$('rest').onclick=()=>{S.rest=!S.rest;E.play=0;syncUI()};
+for(const k of NEEDS)$('n'+k[0].toUpperCase()+k.slice(1)).addEventListener('input',e=>{life.needs[k]=e.target.value/100;syncNeeds()});
+$('reseed').onclick=()=>{life.xp=0;E.alive=life.alive=false;E.pres=0;life.skip=0;$('skip').value=0;life.attended=Date.now();E.fade=0;saveLife()};
+$('limbs').addEventListener('input',e=>{S.limbs=+e.target.value;syncUI();save()});$('skip').addEventListener('input',e=>{life.skip=+e.target.value});
+$('body').onchange=e=>{S.body=+e.target.value;makeEntity(S.body);GW.lv=0;save()};$('cubeT').onclick=()=>{S.cube=!S.cube;E.kind='';E.age=99;syncUI();save()};
+$('grains').onchange=e=>{S.grains=+e.target.value;makeGrains(S.grains);save()};
+$('panel').addEventListener('submit',e=>e.preventDefault());

@@ -1,0 +1,50 @@
+// node SandPet/test/browser.js : opens the built page in a headless browser (Playwright, when it is installed) and fails on any page error.
+// It walks growth steps, every form the step knows, every limb use, each care act, each mood, the time-away message, and a phone width.
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+let chromium;try{chromium=createRequire(import.meta.url)('playwright').chromium}catch(e){console.log('skipped: playwright is not installed');process.exit(0)}
+const PAGE='file://'+path.join(path.dirname(fileURLToPath(import.meta.url)),'..','sand-pet.html'),SHOTS=process.env.SANDPET_SHOTS||'';
+let bad=0,n=0;const ok=(c,m)=>{n++;if(!c){bad++;console.log('FAIL '+m)}else console.log('ok   '+m)};
+const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),errs=[];
+const open=async(vp,init)=>{const c=await b.newContext({viewport:vp}),p=await c.newPage();if(init)await p.addInitScript(init);p.on('pageerror',e=>errs.push(e.message));
+ p.on('console',m=>{if(m.type()==='error'&&!/GPU stall/.test(m.text()))errs.push(m.text().slice(0,200))});await p.goto(PAGE);await p.waitForTimeout(2000);return p};
+const set=(p,id,v)=>p.evaluate(([id,v])=>{const e=document.getElementById(id);e.value=v;e.dispatchEvent(new Event('input'))},[id,v]);
+const read=p=>p.evaluate(()=>document.getElementById('read').textContent);
+const shot=async(p,name)=>{if(SHOTS)await p.screenshot({path:path.join(SHOTS,name+'.png')})};
+
+const p=await open({width:1280,height:760});
+ok(await p.evaluate(()=>!document.getElementById('nogl')||document.getElementById('nogl').hidden),'WebGL2 starts');
+ok(/Servitor, step 8/.test(await read(p)),'a new life starts at step 8: '+(await read(p)).slice(0,60));
+for(const lv of[1,4,8,12,16,19,25]){await set(p,'grow',lv);await p.waitForTimeout(250);
+ const st=await p.evaluate(()=>({lv:__cube.GW.lv,K:__cube.GW.K,active:__cube.GW.active,limbs:__cube.S.limbs,forms:[...document.querySelectorAll('#forms button:not(:disabled)')].map(x=>x.dataset.f)}));
+ ok(st.lv===lv&&st.active>0&&st.limbs>=3&&st.limbs<=9,'step '+lv+': '+st.active+' grains, '+st.limbs+' limbs, '+st.K+' swarms, '+st.forms.length+' forms');
+ for(const f of st.forms){await p.click('#forms button[data-f='+f+']');await p.waitForTimeout(350)}}
+await shot(p,'step25');
+for(let i=1;i<=10;i++){await p.click('#lmodes button:nth-child('+i+')');await p.waitForTimeout(200)}
+ok(/Ideoform/.test(await read(p)),'every limb use, on the ideoform');
+// care and moods
+await p.click('#life');ok(await p.evaluate(()=>__cube.S.life),'it lives by itself again');
+const need=()=>p.evaluate(()=>({...__cube.life.needs,mood:__cube.E.mood,xp:__cube.life.xp}));
+await set(p,'nAttention',10);await set(p,'nRest',90);await set(p,'nCuriosity',90);await p.waitForTimeout(1500);ok((await need()).mood==='lonely'&&/waiting near you/.test(await read(p)),'low attention: lonely, it waits near the viewer');await shot(p,'lonely');
+const a0=await need();await p.click('#attend');await p.waitForTimeout(300);const a1=await need();ok(a1.attention>a0.attention+.2&&a1.mood!=='lonely','a stroke fills attention and ends it');
+await set(p,'nCuriosity',10);await p.waitForTimeout(2600);ok((await need()).mood==='bored','low curiosity: restless');
+await p.click('#play');await p.waitForTimeout(900);const pl=await need();ok(pl.curiosity>.5&&/playing/.test(await read(p)),'play fills curiosity and it tumbles');await shot(p,'play');
+await p.waitForTimeout(1500);const x0=(await need()).xp;await p.click('#feed');await p.waitForTimeout(300);ok((await need()).xp>x0,'feeding gives a little growth');
+await set(p,'nRest',5);await p.waitForTimeout(3000);ok((await need()).mood==='tired'&&/resting/.test(await read(p)),'no rest left: it rests by itself');await shot(p,'tired');
+const r0=(await need()).rest;await p.waitForTimeout(2500);ok((await need()).rest>r0,'resting restores rest');
+await set(p,'nRest',95);await p.waitForTimeout(600);ok((await need()).mood!=='tired','rested: it gets up');
+await p.click('#rest');await p.waitForTimeout(500);ok(/resting/.test(await read(p)),'"Let it rest" sends it to rest');await p.click('#rest');
+// fading and waking
+await set(p,'skip',14);await p.waitForTimeout(6500);ok(/Asleep/.test(await read(p)),'fourteen days unattended: asleep in the sand');
+ok(await p.evaluate(()=>document.getElementById('feed').disabled),'care that needs it awake is off while it sleeps');
+for(let i=0;i<3;i++)await p.click('#attend');await p.waitForTimeout(1500);ok(!/Asleep/.test(await read(p)),'three touches wake it');
+await p.click('#cubeT');await p.waitForTimeout(1500);ok(!/Cube:/.test(await read(p)),'it carries on with no cube');await shot(p,'nocube');
+// time away: a saved life from two days ago
+const two=await open({width:1280,height:760},()=>{const t=Date.now()-2*864e5;localStorage.setItem('sandpet.life.v1',JSON.stringify({format:'vrg-sandpet-life',version:2,born:t,attended:t,alive:true,xp:5.2,needs:{attention:.9,rest:.1,curiosity:.9},diary:[],seen:t}))});
+const aw=await two.evaluate(()=>document.getElementById('away').textContent);ok(/You were away 2 days/.test(aw)&&/grew to step/.test(aw),'time away is told: '+aw);
+ok(await two.evaluate(()=>__cube.life.needs.rest>.95&&__cube.life.xp>6.5),'and it rested and grew meanwhile');
+const bad2=await open({width:1280,height:760},()=>localStorage.setItem('sandpet.life.v1','{"format":"other","version":9}'));ok(/step 8/.test(await read(bad2)),'an unknown saved format is refused: a new life starts');
+const ph=await open({width:390,height:800});ok(await ph.evaluate(()=>document.documentElement.scrollWidth)<=390,'no sideways scroll on a phone');await shot(ph,'phone');
+ok(errs.length===0,'no page errors'+(errs.length?': '+errs.slice(0,3).join(' | '):''));
+await b.close();console.log('\n'+(n-bad)+'/'+n+' passed');process.exit(bad?1:0);

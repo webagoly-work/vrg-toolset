@@ -16,6 +16,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 header{position:absolute;left:16px;top:12px;right:16px;pointer-events:none}
 h1{margin:0;font-size:22px;font-weight:600;letter-spacing:.01em}
 #read{margin:2px 0 0;color:var(--dim);font-size:14px;max-width:34em}
+#away{margin:6px 0 0;color:var(--warm);font-size:14px;max-width:34em}
 #read b{color:var(--ink);font-weight:600}
 #nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--warm)}
 #panel{background:var(--panel);border-top:1px solid var(--rule);padding:10px 16px 14px;display:grid;gap:10px;max-height:46vh;overflow-y:auto}
@@ -42,12 +43,19 @@ small{color:var(--dim);font-size:13px}
 <body>
 <div id="stage">
  <canvas id="c" aria-label="Glass cube of sand and fluid"></canvas>
- <header><h1>Sand pet</h1><p id="read">Starting…</p></header>
+ <header><h1>Sand pet</h1><p id="read">Starting…</p><p id="away" hidden></p></header>
  <div id="nogl" hidden>This page needs WebGL2, which this browser does not offer.</div>
 </div>
 <form id="panel" autocomplete="off">
+ <fieldset><legend>Care</legend>
+  <div class="row"><button type="button" id="attend">Stroke</button><button type="button" id="feed">Feed</button><button type="button" id="play">Play</button><button type="button" id="rest" aria-pressed="false">Let it rest</button></div>
+  <label class="s">Attention<input type="range" id="nAttention" min="0" max="100" value="80"><output id="oAttention"></output></label>
+  <label class="s">Rest<input type="range" id="nRest" min="0" max="100" value="90"><output id="oRest"></output></label>
+  <label class="s">Curiosity<input type="range" id="nCuriosity" min="0" max="100" value="70"><output id="oCuriosity"></output></label>
+  <small id="mood"></small>
+ </fieldset>
  <fieldset><legend>The entity</legend>
-  <div class="row"><button type="button" id="life" aria-pressed="true">Lives by itself</button><button type="button" id="attend">Stroke it</button><button type="button" id="reseed">Back to a seed</button></div>
+  <div class="row"><button type="button" id="life" aria-pressed="true">Lives by itself</button><button type="button" id="reseed">Back to a seed</button></div>
   <label class="s">Growth step<input type="range" id="grow" min="1" max="25" value="8"><output id="oGrow">8</output></label>
   <small id="tier"></small>
   <div class="row" id="forms" role="group" aria-label="Form"></div>
@@ -81,11 +89,151 @@ small{color:var(--dim);font-size:13px}
  </fieldset>
 </form>
 <script>
+// start: the page's canvas and WebGL2. Everything after this runs only when WebGL2 is there.
 {
 const $=i=>document.getElementById(i), cv=$('c');
 const gl=cv.getContext('webgl2',{antialias:true,alpha:false});
 if(!gl){$('nogl').hidden=false;$('read').textContent='';}
 else{
+// ==== module util
+// util: small maths shared by every module
+const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+const clamp=(x,a,b)=>x<a?a:x>b?b:x;
+const rr2=(a,b)=>a+Math.random()*(b-a);
+
+// ==== module forms
+// forms: the bodies the entity can take. bodyPt puts one body grain in the form's own frame (forward +x, up +y).
+// Limbs are not here: every form's limbs come from limbs.js.
+const NAMES={ideoform:'Ideoform',fish:'Angelfish',medusa:'Medusa',bat:'Bat',spider:'Spider',platelet:'Platelet',aurora:'Vapour'},FORMS=Object.keys(NAMES);
+const SPEED={ideoform:.2,fish:.38,medusa:.3,bat:.62,spider:.22,platelet:.25,aurora:.5};
+// (ux,uy,uz) is a unit direction and r a radius 0..1: the grain's place in a unit ball. sd is a per-grain seed, medC the medusa's contraction.
+function bodyPt(f,ux,uy,uz,r,sd,t,medC,Q){let qx,qy,qz;
+ switch(f){
+ case'fish':qx=ux*r*.19;qy=uy*r*.2*(1-.3*qx/.19);qz=uz*r*.045+Math.sin(t*5.5-qx*9)*.035*(.25-qx)/.45;break;
+ case'medusa':{const R=.2*(1-.25*medC),sh=.82+.18*r;qx=ux*R*sh;qy=Math.abs(uy)*.15*(1+.25*medC)*sh-.02;qz=uz*R*sh;break}
+ case'bat':if(sd<.8){qx=ux*r*.1;qy=uy*r*.045;qz=uz*r*.045}else{qx=.11+ux*r*.04;qy=.02+uy*r*.04+(uy>.6?.03:0);qz=uz*r*.04}break;
+ case'spider':if(sd<.62){qx=-.09+ux*r*.1;qy=uy*r*.085;qz=uz*r*.1}else{qx=.05+ux*r*.06;qy=uy*r*.05;qz=uz*r*.06}break;
+ case'platelet':{const a=Math.atan2(uz,ux),ro=.2*Math.pow(r,1.5);qx=Math.cos(a)*ro;qz=Math.sin(a)*ro;qy=uy*(.018+.04*(ro/.2)*(ro/.2))+.01*Math.sin(t*2+ro*20);break}
+ case'aurora':{qx=.06-Math.pow(r,1.5)*.4*(.5+sd);const ra=.07*(1-.6*r),an=t*3+r*6+sd*6.283;qy=Math.cos(an)*ra*(.3+Math.abs(uy));qz=Math.sin(an)*ra*(.3+Math.abs(uz));break}
+ default:{const b=Math.floor(sd*4),a=b*2.4+t*.5;qx=Math.cos(a)*.075+ux*r*.07;qy=(b/3-.5)*.14+uy*r*.07;qz=Math.sin(a)*.075+uz*r*.07}}
+ Q[0]=qx;Q[1]=qy;Q[2]=qz;}
+
+// ==== module limbs
+// limbs: one limb model for every form. A limb is a chain with a root on the body, a direction and eighteen numbers; a "use" is a set of those numbers.
+// Every form only says where each limb sits and what it is used as, so limbs slide between uses and between forms without a jump.
+// 0 len, 1 thickness, 2 taper, 3 wave size, 4 wave count, 5 wave speed, 6 second-axis wave, 7 curl, 8 droop, 9 length pulse, 10 pulse speed, 11 tip bulb, 12 blade width, 13 stride, 14 knee, 15 diffusion, 16 flap size, 17 flap speed
+const NP=18,MAXL=9;
+const LIMB=[['Hair','fine floating hair',[.42,.005,.5,.09,5,1.2,1,0,-.06,0,0,0,0,0,0,0,0,0]],['Feeler','quick little feelers',[.2,.008,.2,.05,3,5,1,0,0,.15,6,.014,0,0,0,0,0,0]],
+ ['Stalk','sensing stalks',[.26,.011,.1,.015,2,1,1,0,-.1,.45,.9,.03,0,0,0,0,0,0]],['Arm','soft octopus arms',[.42,.024,.78,.12,6,1.6,.7,.3,.05,0,0,0,0,0,0,0,0,0]],
+ ['Walker','thick walking limbs',[.3,.02,.3,0,0,0,0,0,1.15,0,0,.006,0,.07,.42,0,0,0]],['Flapper','flappers',[.26,.007,0,.12,2.5,6,0,0,0,0,0,0,.13,0,0,0,0,0]],
+ ['Silk','web strands',[.62,.003,0,.01,2,.7,1,0,0,0,0,0,0,0,0,0,0,0]],['Aerial','light wings',[.36,.005,0,.02,1.5,3.2,0,0,-.3,0,0,0,.2,0,0,0,.12,3.2]],
+ ['Drift','drifting floats',[.34,.012,.3,.05,2,.5,1,.1,-.2,0,0,0,0,0,0,.02,0,0]],['Ghost','weightless trails',[.52,.008,0,.1,3,.6,1,0,-.35,0,0,0,0,0,0,.075,0,0]]];
+const USES={fish:'fins and feelers',medusa:'soft arms',bat:'wings and trailing hair',spider:'walking limbs',platelet:'drifting floats',aurora:'weightless trails'};
+// the limbs' current state: numbers, frame (direction, two side axes), root, direction and side hint
+const LC=Array.from({length:MAXL},()=>LIMB[0][2].slice()),LF=new Float32Array(81),LA=new Float32Array(27),LD=new Float32Array(27).fill(.577),LH=new Float32Array(27);
+const tA=[0,0,0],tD=[0,0,0],tH=[0,0,0],tP=new Array(NP).fill(0);
+const set3=(a,x,y,z)=>{a[0]=x;a[1]=y;a[2]=z};
+const use=(i,...o)=>{const b=LIMB[i][2];for(let k=0;k<NP;k++)tP[k]=b[k];for(let k=0;k<o.length;k+=2)tP[o[k]]=o[k+1]};
+// what limb j of L is in form f: its root tA, direction tD, side hint tH and numbers tP. c carries hang, strand, walk and limbMode.
+function limbTarget(f,j,L,c){set3(tH,0,1,0);
+ switch(f){
+ case'fish':if(j===0){set3(tA,-.17,0,0);set3(tD,-1,0,0);use(5,0,.2,12,.3,3,.05,4,3,5,5.5)}
+  else if(j<3){const sg=j===1?1:-1;set3(tA,0,sg*.13,0);set3(tD,-.5,sg,0);set3(tH,1,0,0);use(5,0,.27,12,.13,3,.025,5,4)}
+  else if(j<5){const sg=j===3?1:-1;set3(tA,.07,-.12,sg*.02);set3(tD,-.3,-1,sg*.08);set3(tH,1,0,0);use(1,0,.32,3,.02,5,2,9,0,11,0)}
+  else{const sg=j%2?1:-1;set3(tA,.08,-.02,sg*.045);set3(tD,-.4,-.25,sg);use(5,0,.12,12,.06,3,.04,5,8)}break;
+ case'medusa':{const th=j/L*6.283,cs=Math.cos(th),sn=Math.sin(th);set3(tA,cs*.17,-.02,sn*.17);set3(tD,cs*.12,-1,sn*.12);set3(tH,cs,0,sn);use(3,0,.42,1,.014,3,.05,4,5,5,2.2,7,-.12,9,.12,10,5.65);break}
+ case'bat':if(j<2){const sg=j?1:-1;set3(tA,0,.01,sg*.04);set3(tD,-.1,.12,sg);set3(tH,sg,0,0);use(7,0,.42,12,.24,3,0,8,0,16,.2,17,11)}
+  else{const o=(j%3)-1;set3(tA,-.1,-.02,o*.03);set3(tD,-1,-.25,o*.35);use(0,0,.16,3,.02,5,6)}break;
+ case'spider':if(c.hang>.5&&j===0){set3(tA,0,.06,0);set3(tD,0,1,0);set3(tH,1,0,0);use(6,0,c.strand,3,.004)}
+  else{const sg=j%2?1:-1,q=Math.floor(j/2)/Math.max(1,Math.ceil(L/2)-1),al=.8-1.6*q,cu=c.hang;set3(tA,.07-q*.11,0,sg*.04);set3(tD,Math.sin(al)*.8,.45,sg*Math.cos(al)*.8);use(4,0,.34*(1-.4*cu),8,.8-.5*cu,13,.07*c.walk,1,.012)}break;
+ case'platelet':{const th=j/L*6.283,cs=Math.cos(th),sn=Math.sin(th);set3(tA,cs*.2,0,sn*.2);set3(tD,cs,0,sn);use(8,0,.1,3,.02,8,0,1,.008);break}
+ case'aurora':{const an=j/L*6.283;set3(tA,-.04,Math.cos(an)*.04,Math.sin(an)*.04);set3(tD,-1,Math.cos(an)*.25,Math.sin(an)*.25);use(9,0,.6,8,0);break}
+ default:{const yy=1-2*(j+.5)/L,r=Math.sqrt(1-yy*yy),an=j*2.39996;set3(tD,r*Math.cos(an),yy,r*Math.sin(an));set3(tA,tD[0]*.06,tD[1]*.06,tD[2]*.06);use(c.limbMode||0)}}}
+// ease every limb toward its target, one limb after another (since = seconds since the last change of form or use), then rebuild its frame
+function stepLimbs(dt,L,f,c,since){const a=Math.min(1,dt*2.6);
+ for(let j=0;j<L;j++){const o3=j*3,o=j*9;if(since>j*.16){limbTarget(f,j,L,c);const p=LC[j];for(let k=0;k<NP;k++)p[k]+=(tP[k]-p[k])*a;
+   for(let k=0;k<3;k++){LA[o3+k]+=(tA[k]-LA[o3+k])*a;LD[o3+k]+=(tD[k]-LD[o3+k])*a;LH[o3+k]+=(tH[k]-LH[o3+k])*a}}
+  let dx=LD[o3],dy=LD[o3+1],dz=LD[o3+2];const dl=Math.hypot(dx,dy,dz)||1;dx/=dl;dy/=dl;dz/=dl;
+  let hx=LH[o3],hy=LH[o3+1],hz=LH[o3+2],ux=dy*hz-dz*hy,uy=dz*hx-dx*hz,uz=dx*hy-dy*hx,ul=Math.hypot(ux,uy,uz);
+  if(ul<.05){ux=0;uy=-dz;uz=dy;ul=Math.hypot(uy,uz);if(ul<.05){ux=dz;uy=0;uz=-dx;ul=Math.hypot(ux,uz)||1}}ux/=ul;uy/=ul;uz/=ul;
+  LF[o]=dx;LF[o+1]=dy;LF[o+2]=dz;LF[o+3]=ux;LF[o+4]=uy;LF[o+5]=uz;LF[o+6]=uy*dz-uz*dy;LF[o+7]=uz*dx-ux*dz;LF[o+8]=ux*dy-uy*dx;}}
+// where a grain sits on limb j: s runs 0 (root) to 1 (tip); (ux,uy,uz) scatters it across the limb's thickness; sd spreads it across a blade
+function limbPt(j,s,ux,uy,uz,sd,t,Q){const p=LC[j],o=j*9,o3=j*3,len=p[0]*(1+p[9]*Math.sin(t*p[10]+j*1.7)),a=s*len,
+ lat=(p[3]*Math.sin(t*p[5]-s*p[4]+j*2.1)+p[13]*Math.sin(t*5+j*3.14159)+p[16]*Math.sin(t*p[17]))*s,
+ lat2=p[6]*p[3]*.6*Math.cos(t*p[5]*.8-s*p[4]*.9+j)*s+p[7]*len*s*s+p[14]*len*(1-Math.abs(2*s-1))+(sd-.5)*p[12]*Math.sin(3.14159*Math.min(1,s*1.05)),th=p[1]*(1-p[2]*s)+p[11]*sm(.82,.95,s)+p[15]*s;
+ Q[0]=LA[o3]+LF[o]*a+LF[o+3]*lat+LF[o+6]*lat2+ux*th;Q[1]=LA[o3+1]+LF[o+1]*a+LF[o+4]*lat+LF[o+7]*lat2+uy*th-p[8]*len*s*s;Q[2]=LA[o3+2]+LF[o+2]*a+LF[o+5]*lat+LF[o+8]*lat2+uz*th;}
+
+// ==== module growth
+// growth: 25 steps in four tiers. A step sets how many grains are awake, the size, the limbs, which forms and limb uses it knows,
+// and how organised its inside is (the inner swarms).
+const MAXLV=25,TIERS=[[1,'Seed'],[3,'Sigil'],[8,'Servitor'],[19,'Egregore']];
+const FORM_AT={ideoform:1,aurora:4,fish:8,medusa:10,bat:12,spider:14,platelet:16};
+const USE_AT=[1,3,3,5,7,6,7,6,4,4];   // by the order of limbs.js LIMB
+const levelOf=xp=>Math.max(1,Math.min(MAXLV,1+Math.floor(xp||0)));
+const tierOf=l=>{let n=TIERS[0][1];for(const t of TIERS)if(l>=t[0])n=t[1];return n};
+const growthOf=(l,bodyN)=>({K:l<3?1:l<5?2:l<8?3:l<12?4:l<16?5:l<19?6:l<22?7:l<24?8:9,org:l<3?0:Math.min(.9,.35+.03*(l-3)),mem:l<5?0:Math.min(.3,.1+.012*(l-5)),ring:l>=19?1:0,
+ scale:.5+.5*Math.min(1,(l-1)/11),active:Math.round(bodyN*(.12+.88*Math.pow((l-1)/24,.8))),limbs:3+Math.floor((l-1)/4)});
+const newSwarms=()=>({lv:0,K:1,org:0,mem:0,ring:0,scale:1,active:0,limbs:3,cc:new Float32Array(27),rad:new Float32Array(9),fire:new Float32Array(9),charge:new Float32Array(9)});
+// the inner swarms: each drifts inside the body, charges up, fires, and nudges two others to fire (an excitable net). Returns how many fired.
+function stepSwarms(W,dt,t,beat,alive,rate){let n=0;
+ for(let c=0;c<W.K;c++){const o=c*3,sp=W.K>1?.5:0;W.cc[o]=sp*Math.sin(t*.31+c*2.1);W.cc[o+1]=sp*.8*Math.sin(t*.27+c*1.3+1);W.cc[o+2]=sp*Math.cos(t*.23+c*2.9);
+  W.rad[c]=(W.K<3?.5:.3+.1*((c*37)%5)/4);W.fire[c]=Math.max(0,W.fire[c]-dt*2.2);W.charge[c]+=dt*(.12+.05*c+.25*beat)*(alive?(rate==null?1:rate):0);
+  if(W.charge[c]>=1){W.charge[c]=0;W.fire[c]=1;n++;if(W.K>1){W.charge[(c+1)%W.K]+=.3;W.charge[(c+3)%W.K]+=.18}}}return n}
+// move a body grain from "anywhere in the body" toward its swarm (or onto the membrane). In and out: a unit direction and a radius.
+function swarmPt(W,c,s,sd,ux,uy,uz,r,t,U){
+ if(W.org>0){if(s<W.mem)r=.9+.1*r;else{const o=c*3,rad=W.rad[c]*(1+.3*W.fire[c]);let bx=ux*r*rad,by=uy*r*rad,bz=uz*r*rad;
+   if(W.ring&&sd<.3){const an=sd*21+t*(1.2+c*.25),q=rad*1.25;bx=Math.cos(an)*q;by=Math.sin(an)*q*Math.cos(c*1.3);bz=Math.sin(an)*q*Math.sin(c*1.3)}
+   const g=W.org,px=ux*r+(W.cc[o]+bx-ux*r)*g,py=uy*r+(W.cc[o+1]+by-uy*r)*g,pz=uz*r+(W.cc[o+2]+bz-uz*r)*g,pl=Math.hypot(px,py,pz)||1e-4;r=Math.min(1,pl);ux=px/pl;uy=py/pl;uz=pz/pl}}
+ U[0]=ux;U[1]=uy;U[2]=uz;U[3]=r;}
+
+// ==== module needs
+// needs: three slow meters, each 0 (empty) to 1 (met). They pick the entity's mood, and the mood picks what it does.
+// Nothing here punishes: an empty need changes behaviour and slows growth, it never harms.
+const NEEDS=['attention','rest','curiosity'];
+const LABEL={attention:'Attention',rest:'Rest',curiosity:'Curiosity'};
+// change per hour, by what it is doing: awake and active, resting (asleep while you watch), or away (the page is closed)
+const RATE={active:{attention:-1/16,rest:-1/.6,curiosity:-1/8},resting:{attention:-1/16,rest:12,curiosity:-1/8},away:{attention:-1/16,rest:1,curiosity:-1/8}};
+const newNeeds=()=>({attention:.8,rest:.9,curiosity:.7});
+function driftNeeds(n,hours,doing){const r=RATE[doing]||RATE.active;for(const k of NEEDS)n[k]=clamp((n[k]==null?.5:n[k])+r[k]*hours,0,1);return n}
+// what a care action gives: changes to needs, a little growth (xp, in steps) and joy (0..1, a short glow)
+const CARE={stroke:{attention:.3,xp:.02,joy:1},feed:{attention:.1,curiosity:.15,xp:.06,joy:.7},play:{curiosity:.45,attention:.15,rest:-.12,xp:.03,joy:1},swirl:{curiosity:.25,attention:.1,xp:.01,joy:.5}};
+function care(n,what){const c=CARE[what];if(!c)return null;for(const k of NEEDS)if(c[k])n[k]=clamp(n[k]+c[k],0,1);return c}
+const meanNeed=n=>(n.attention+n.rest+n.curiosity)/3;
+// mood: tired wins (it must rest), then lonely, then bored; joy shows on top of a content mood only. Tired holds until rested (pass the last mood).
+function moodOf(n,joy,last){if(n.rest<.2||(last==='tired'&&n.rest<.85))return'tired';if(n.attention<.3)return'lonely';if(n.curiosity<.3)return'bored';return joy>.4?'joyful':'content'}
+const MOOD={tired:'tired, resting',lonely:'wants company',bored:'restless',joyful:'delighted',content:'content'};
+// how fast it grows, from how well it is kept: half speed with every need empty, full speed with every need met
+const growthRate=n=>.5+.5*meanNeed(n);
+
+// ==== module life
+// life: the record that is saved, the fade clock, and what happened while the page was closed.
+const FORMAT='vrg-sandpet-life',VERSION=2,FADE_DAYS=14,DAY=864e5,STEP_DAYS=1;   // one growth step per well-kept day
+const newLife=now=>({born:now,attended:now,alive:true,skip:0,xp:7,needs:newNeeds(),diary:[]});
+const fadeOf=(life,now)=>clamp(((now-life.attended)/DAY+(life.skip||0))/FADE_DAYS,0,1);
+const STAGES=[[0,'Corporeal'],[.2,'Irrational'],[.43,'Incorporeal'],[.75,'Falling apart']];
+const stageOf=f=>{let n=STAGES[0][1];for(const s of STAGES)if(f>=s[0])n=s[1];return n};
+const dumpLife=(life,now)=>({format:FORMAT,version:VERSION,born:life.born,attended:life.attended,alive:life.alive,xp:life.xp,needs:{...life.needs},diary:life.diary.slice(-20),seen:now});
+// read a saved record (version 1 or 2). Anything else is refused: the caller starts a new life.
+function readLife(o,now){if(!o||o.format!==FORMAT||(o.version!==1&&o.version!==2)||!(o.born>0))return null;
+ const life=newLife(now);life.born=o.born;life.attended=o.attended>0?o.attended:now;life.alive=o.alive!==false;life.xp=clamp(+o.xp||0,0,MAXLV-.001);
+ if(o.needs)for(const k of NEEDS)if(typeof o.needs[k]==='number')life.needs[k]=clamp(o.needs[k],0,1);
+ if(Array.isArray(o.diary))life.diary=o.diary.filter(d=>d&&typeof d.what==='string').slice(-20);
+ life.away=o.seen>0?away(life,o.seen,now):null;return life}
+// the time it spent with the page closed: needs drift, it grows only while it is not yet fading (the first 2.8 days), and it may have dissolved
+function away(life,seen,now){const hours=Math.max(0,(now-seen)/36e5);if(hours<.05)return null;
+ const before={level:levelOf(life.xp),fade:fadeOf(life,seen),alive:life.alive,needs:{...life.needs}};
+ if(life.alive){const kept=Math.max(0,Math.min(hours,(.2*FADE_DAYS*24)-Math.max(0,(seen-life.attended)/36e5)));
+  life.xp=clamp(life.xp+kept/24/STEP_DAYS*growthRate(life.needs),0,MAXLV-.001);driftNeeds(life.needs,hours,'away');
+  if(fadeOf(life,now)>=1)life.alive=false}
+ return{hours,before,after:{level:levelOf(life.xp),fade:fadeOf(life,now),alive:life.alive}}}
+// a plain sentence about the time away. No blame in it.
+function awayText(a){if(!a)return'';const h=a.hours,span=h<1?Math.round(h*60)+' minutes':h<48?Math.round(h)+' hours':Math.round(h/24)+' days',p=[];
+ if(!a.before.alive)return'It slept in the sand for '+span+'.';
+ if(!a.after.alive)return'You were away '+span+'. It came apart and sleeps in the sand; a swirl will wake it.';
+ p.push('it rested');if(a.after.level>a.before.level)p.push('grew to step '+a.after.level);
+ if(a.after.fade>=.43)p.push('thinned to a vapour');else if(a.after.fade>=.2)p.push('grew a little strange');
+ return'You were away '+span+': '+p.join(', ')+'.'}
+function note(life,now,what){life.diary.push({t:now,what});if(life.diary.length>20)life.diary.splice(0,life.diary.length-20)}
 // ---------------------------------------------------------------- state
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const G=48,NC=G*G,DX=2/(G-1),HMAX=2,GR=4,MU=0.6,SUB=3,DT=1/180;
@@ -96,11 +244,11 @@ try{const o=JSON.parse(localStorage.getItem('sandpet.env.v1')||'null');if(o)for(
 const save=()=>{try{localStorage.setItem('sandpet.env.v1',JSON.stringify({vs:S.vs,ratio:S.ratio,mode:S.mode,grains:S.grains,cube:S.cube,limbs:S.limbs,body:S.body}))}catch(e){}};
 let tiltA=0,tiltB=0,ovA=0,ovB=0,yaw=.62,pitch=.36,dist=8.2,T=0,swirlW=0,swAcc=0,drift=0,pres=0,shakeE=0,shakeT=9,swirlT=9,lqMean=0;
 let anim=null,autoT=0,pgx=0,pgz=0,lastT=0;
-const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
 const vf=()=>Math.min(1,S.vs*S.ratio);
 function freshBed(){const m=HMAX*(S.vs+(vf()-S.vs)*S.L);for(let j=0;j<G;j++)for(let i=0;i<G;i++){const x=i/(G-1)*2-1,z=j/(G-1)*2-1;
   h[i+j*G]=Math.max(0,Math.min(HMAX,m+(S.L<.5?.16*(Math.sin(x*3.1+1.2)*Math.cos(z*2.3+.4)+.5*Math.sin((x+z)*5.2)):0)));}
  vx.fill(0);vz.fill(0);agit.fill(0);act.fill(0);swirlW=0;}
+
 // ---------------------------------------------------------------- the bed: one height per cell, sand slides past its slope, fluid sloshes
 function stepBed(gx,gz,gd){
  const ax=gx/gd,az=gz/gd,w2=swirlW*swirlW*.05;let sum=0;
@@ -121,6 +269,7 @@ function stepBed(gx,gz,gd){
  const want=HMAX*(S.vs+(vf()-S.vs)*lqMean)*NC;
  for(let k=0;k<3;k++){const add=(want-tot)/NC;if(Math.abs(add)<1e-6)break;tot=0;for(let c=0;c<NC;c++){let y=h[c]+add;y=y<0?0:y>HMAX?HMAX:y;h[c]=y;tot+=y;}}
 }
+
 // ---------------------------------------------------------------- GL helpers
 const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\nprecision highp float;\n'+s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
 const prog=(v,f)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
@@ -187,6 +336,7 @@ function makeGrains(n){let s=7;const rnd=()=>{s=(s+0x6d2b79f5)>>>0;let t=s;t=Mat
  const a=new Float32Array(n*4);for(let i=0;i<n*4;i++)a[i]=rnd();vGr=vao(pG,[['aS',4,a]]);nGr=n;}
 const tx=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tx);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
 for(const k of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+
 // ---------------------------------------------------------------- the hand
 const down=new Map();let pinch=0;
 function camera(){const cp=Math.cos(pitch),C=[Math.sin(yaw)*cp*dist,Math.sin(pitch)*dist-.25,Math.cos(yaw)*cp*dist],f=norm([-C[0],-.25-C[1],-C[2]]),r=norm(cross(f,[0,1,0])),u=cross(r,f);return{C,f,r,u}}
@@ -207,15 +357,16 @@ cv.addEventListener('pointermove',e=>{const o=down.get(e.pointerId);if(!o)return
  else stirAt(e)});
 const up=e=>{if(tap&&e.type==='pointerup'&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])<8&&performance.now()-tap[2]<450){const b=cv.getBoundingClientRect();if(Math.hypot(e.clientX-b.left-EN.sx,e.clientY-b.top-EN.sy)<80){if(E.alive)attend();else E.pres=Math.min(1,E.pres+.34)}}tap=null;down.delete(e.pointerId);pinch=0;if(!down.size)cv.style.cursor='grab'};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(14,Math.max(5,dist*(1+Math.sign(e.deltaY)*.08)))},{passive:false});
+
 // ---------------------------------------------------------------- the entity: its own grains, with or without the cube
-const NAMES={ideoform:'Ideoform',fish:'Angelfish',medusa:'Medusa',bat:'Bat',spider:'Spider',platelet:'Platelet',aurora:'Vapour'},FORMS=Object.keys(NAMES);
-const SPEED={ideoform:.2,fish:.38,medusa:.3,bat:.62,spider:.22,platelet:.25,aurora:.5};
 const EN={push:0,glow:0,sx:-999,sy:-999};
-const E={x:0,y:-.35,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,form:'fish',since:.9,step:-1,dwell:0,age:0,goal:[0,-.35,0],kind:'',plan:[],alive:true,fall:0,joy:0,pres:0,inv:0,hang:0,walk:0,strand:.3,odd:0,oddT:0,fade:0,st:null};
-let eN=0,eP,eV,eR,eU,eD,eRest,vEnt,bEnt,medC=0,batF=0,qx=0,qy=0,qz=0;
-const life={born:Date.now(),attended:Date.now(),alive:true,skip:0,xp:7};
-try{const o=JSON.parse(localStorage.getItem('sandpet.life.v1')||'null');if(o&&o.born){life.born=o.born;life.attended=o.attended;life.alive=o.alive!==false;life.xp=+o.xp||0;if(o.seen)life.xp=Math.min(24,life.xp+Math.min(2.8,Math.max(0,(Date.now()-o.seen)/864e5)))}}catch(e){}
-const saveLife=()=>{try{localStorage.setItem('sandpet.life.v1',JSON.stringify({format:'vrg-sandpet-life',version:1,born:life.born,attended:life.attended,alive:life.alive,xp:life.xp,seen:Date.now()}))}catch(e){}};
+const E={x:0,y:-.35,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,form:'fish',since:.9,step:-1,dwell:0,age:0,goal:[0,-.35,0],kind:'',plan:[],alive:true,fall:0,joy:0,pres:0,inv:0,hang:0,walk:0,strand:.3,odd:0,oddT:0,fade:0,st:null,mood:'content',fed:0,play:0,playT:0,swT:0,limbMode:0};
+let eN=0,eP,eV,eR,eU,eD,eRest,vEnt,bEnt,medC=0,batF=0;
+const Q=[0,0,0],U4=[0,0,0,0];
+// the life record: read it, and work out what happened while the page was closed
+const KEY='sandpet.life.v1';let life=null;try{life=readLife(JSON.parse(localStorage.getItem(KEY)||'null'),Date.now())}catch(e){}
+if(!life)life=newLife(Date.now());const awayMsg=awayText(life.away);
+const saveLife=()=>{try{localStorage.setItem(KEY,JSON.stringify(dumpLife(life,Date.now())))}catch(e){}};
 E.alive=life.alive;if(!E.alive)E.fall=1;
 const pE=prog(`uniform mat4 uVP,uM;uniform float uPx,uSize,uT,uWhite,uBeat,uHalo,uK,uOrg,uMem;uniform float uFire[9];in vec4 aD,aR;out vec4 vC;
 vec3 hue(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));}
@@ -235,69 +386,17 @@ function makeEntity(n){eN=n;eP=new Float32Array(n*3);eV=new Float32Array(n*3);eR
  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,eR,gl.STATIC_DRAW);l=gl.getAttribLocation(pE.p,'aR');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,4,gl.FLOAT,false,0,0);gl.bindVertexArray(null);}
 // where grain i belongs in form f at time t, in the entity's own frame (forward +x, up +y). Body grains fill the body; limb grains follow one of L limbs.
 // growth: 25 steps in four tiers. A step sets how many grains it holds, its size, its limbs, which forms and limb uses it knows, and how organised its inside is.
-const TIERS=[[1,'Seed'],[3,'Sigil'],[8,'Servitor'],[19,'Egregore']],FORM_AT={ideoform:1,aurora:4,fish:8,medusa:10,bat:12,spider:14,platelet:16},USE_AT=[1,3,3,5,7,6,7,6,4,4];
-const GW={lv:0,K:1,org:0,mem:0,ring:0,scale:1,active:0,cc:new Float32Array(27),rad:new Float32Array(9),fire:new Float32Array(9),charge:new Float32Array(9)};
-const level=()=>Math.max(1,Math.min(25,1+Math.floor(life.xp))),tierOf=l=>{let n=TIERS[0][1];for(const t of TIERS)if(l>=t[0])n=t[1];return n};
-function stepGrowth(dt,t,beat){const l=level();if(E.alive&&E.fade<.2)life.xp=Math.min(24.999,life.xp+dt/86400);
- if(l!==GW.lv){GW.lv=l;GW.K=l<3?1:l<5?2:l<8?3:l<12?4:l<16?5:l<19?6:l<22?7:l<24?8:9;GW.org=l<3?0:Math.min(.9,.35+.03*(l-3));GW.mem=l<5?0:Math.min(.3,.1+.012*(l-5));GW.ring=l>=19?1:0;
-  GW.scale=.5+.5*Math.min(1,(l-1)/11);GW.active=Math.round(eN*(.12+.88*Math.pow((l-1)/24,.8)));S.limbs=3+Math.floor((l-1)/4);E.kind='';
+const GW=newSwarms(),level=()=>levelOf(life.xp);
+function stepGrowth(dt,t,beat){const l=level();if(E.alive&&E.fade<.2)life.xp=Math.min(24.999,life.xp+dt/86400/STEP_DAYS*growthRate(life.needs));
+ if(l!==GW.lv){GW.lv=l;Object.assign(GW,growthOf(l,eN));S.limbs=GW.limbs;E.kind='';
   if(l<FORM_AT[E.form]&&E.fade<.2){E.age=99;setForm('ideoform')}if(l<USE_AT[S.limbMode]){S.limbMode=0;limbT=0}syncUI()}
- // the inner swarms: each drifts inside the body, charges up, fires, and nudges two others to fire (an excitable net)
- for(let c=0;c<GW.K;c++){const o=c*3,sp=GW.K>1?.5:0;GW.cc[o]=sp*Math.sin(t*.31+c*2.1);GW.cc[o+1]=sp*.8*Math.sin(t*.27+c*1.3+1);GW.cc[o+2]=sp*Math.cos(t*.23+c*2.9);
-  GW.rad[c]=(GW.K<3?.5:.3+.1*((c*37)%5)/4);GW.fire[c]=Math.max(0,GW.fire[c]-dt*2.2);GW.charge[c]+=dt*(.12+.05*c+.25*beat)*(E.alive?1:0);
-  if(GW.charge[c]>=1){GW.charge[c]=0;GW.fire[c]=1;if(GW.K>1){GW.charge[(c+1)%GW.K]+=.3;GW.charge[(c+3)%GW.K]+=.18}}}}
-function shape(f,i,t,L){const k=i*4,s=eR[k+1],sd=eR[k+2];let ux=eU[k],uy=eU[k+1],uz=eU[k+2],r=eU[k+3];
- if(eR[k]){limbPt(eR[k+3]%L,s,ux,uy,uz,sd,t);return}
- if(GW.org>0){if(s<GW.mem)r=.9+.1*r;else{const c=eR[k+3]%GW.K,o=c*3,rad=GW.rad[c]*(1+.3*GW.fire[c]);let bx=ux*r*rad,by=uy*r*rad,bz=uz*r*rad;
-   if(GW.ring&&sd<.3){const an=sd*21+t*(1.2+c*.25),q=rad*1.25;bx=Math.cos(an)*q;by=Math.sin(an)*q*Math.cos(c*1.3);bz=Math.sin(an)*q*Math.sin(c*1.3)}
-   const g=GW.org,px=ux*r+(GW.cc[o]+bx-ux*r)*g,py=uy*r+(GW.cc[o+1]+by-uy*r)*g,pz=uz*r+(GW.cc[o+2]+bz-uz*r)*g,pl=Math.hypot(px,py,pz)||1e-4;r=Math.min(1,pl);ux=px/pl;uy=py/pl;uz=pz/pl}}
- switch(f){
- case'fish':qx=ux*r*.19;qy=uy*r*.2*(1-.3*qx/.19);qz=uz*r*.045+Math.sin(t*5.5-qx*9)*.035*(.25-qx)/.45;break;
- case'medusa':{const R=.2*(1-.25*medC),sh=.82+.18*r;qx=ux*R*sh;qy=Math.abs(uy)*.15*(1+.25*medC)*sh-.02;qz=uz*R*sh;break}
- case'bat':if(sd<.8){qx=ux*r*.1;qy=uy*r*.045;qz=uz*r*.045}else{qx=.11+ux*r*.04;qy=.02+uy*r*.04+(uy>.6?.03:0);qz=uz*r*.04}break;
- case'spider':if(sd<.62){qx=-.09+ux*r*.1;qy=uy*r*.085;qz=uz*r*.1}else{qx=.05+ux*r*.06;qy=uy*r*.05;qz=uz*r*.06}break;
- case'platelet':{const a=Math.atan2(uz,ux),ro=.2*Math.pow(r,1.5);qx=Math.cos(a)*ro;qz=Math.sin(a)*ro;qy=uy*(.018+.04*(ro/.2)*(ro/.2))+.01*Math.sin(t*2+ro*20);break}
- case'aurora':{qx=.06-Math.pow(r,1.5)*.4*(.5+sd);const ra=.07*(1-.6*r),an=t*3+r*6+sd*6.283;qy=Math.cos(an)*ra*(.3+Math.abs(uy));qz=Math.sin(an)*ra*(.3+Math.abs(uz));break}
- default:{const b=Math.floor(sd*4),a=b*2.4+t*.5;qx=Math.cos(a)*.075+ux*r*.07;qy=(b/3-.5)*.14+uy*r*.07;qz=Math.sin(a)*.075+uz*r*.07}}}
-// One limb model for every form. A limb is a chain with a root on the body, a direction and eighteen numbers; a "use" is a set of those numbers.
-// Every form only says where each limb sits and what it is used as, so limbs slide between uses and between forms without a jump.
-// 0 len, 1 thickness, 2 taper, 3 wave size, 4 wave count, 5 wave speed, 6 second-axis wave, 7 curl, 8 droop, 9 length pulse, 10 pulse speed, 11 tip bulb, 12 blade width, 13 stride, 14 knee, 15 diffusion, 16 flap size, 17 flap speed
-const LIMB=[['Hair','fine floating hair',[.42,.005,.5,.09,5,1.2,1,0,-.06,0,0,0,0,0,0,0,0,0]],['Feeler','quick little feelers',[.2,.008,.2,.05,3,5,1,0,0,.15,6,.014,0,0,0,0,0,0]],
- ['Stalk','sensing stalks',[.26,.011,.1,.015,2,1,1,0,-.1,.45,.9,.03,0,0,0,0,0,0]],['Arm','soft octopus arms',[.42,.024,.78,.12,6,1.6,.7,.3,.05,0,0,0,0,0,0,0,0,0]],
- ['Walker','thick walking limbs',[.3,.02,.3,0,0,0,0,0,1.15,0,0,.006,0,.07,.42,0,0,0]],['Flapper','flappers',[.26,.007,0,.12,2.5,6,0,0,0,0,0,0,.13,0,0,0,0,0]],
- ['Silk','web strands',[.62,.003,0,.01,2,.7,1,0,0,0,0,0,0,0,0,0,0,0]],['Aerial','light wings',[.36,.005,0,.02,1.5,3.2,0,0,-.3,0,0,0,.2,0,0,0,.12,3.2]],
- ['Drift','drifting floats',[.34,.012,.3,.05,2,.5,1,.1,-.2,0,0,0,0,0,0,.02,0,0]],['Ghost','weightless trails',[.52,.008,0,.1,3,.6,1,0,-.35,0,0,0,0,0,0,.075,0,0]]];
-const LC=Array.from({length:9},()=>LIMB[0][2].slice()),LF=new Float32Array(81),LA=new Float32Array(27),LD=new Float32Array(27).fill(.577),LH=new Float32Array(27);let limbT=9,limbAutoT=0;
-const tA=[0,0,0],tD=[0,0,0],tH=[0,0,0],tP=new Array(18).fill(0),set3=(a,x,y,z)=>{a[0]=x;a[1]=y;a[2]=z};
-const use=(i,...o)=>{const b=LIMB[i][2];for(let k=0;k<18;k++)tP[k]=b[k];for(let k=0;k<o.length;k+=2)tP[o[k]]=o[k+1]};
-const USES={fish:'fins and feelers',medusa:'soft arms',bat:'wings and trailing hair',spider:'walking limbs',platelet:'drifting floats',aurora:'weightless trails'};
-function limbTarget(f,j,L){set3(tH,0,1,0);
- switch(f){
- case'fish':if(j===0){set3(tA,-.17,0,0);set3(tD,-1,0,0);use(5,0,.2,12,.3,3,.05,4,3,5,5.5)}
-  else if(j<3){const sg=j===1?1:-1;set3(tA,0,sg*.13,0);set3(tD,-.5,sg,0);set3(tH,1,0,0);use(5,0,.27,12,.13,3,.025,5,4)}
-  else if(j<5){const sg=j===3?1:-1;set3(tA,.07,-.12,sg*.02);set3(tD,-.3,-1,sg*.08);set3(tH,1,0,0);use(1,0,.32,3,.02,5,2,9,0,11,0)}
-  else{const sg=j%2?1:-1;set3(tA,.08,-.02,sg*.045);set3(tD,-.4,-.25,sg);use(5,0,.12,12,.06,3,.04,5,8)}break;
- case'medusa':{const th=j/L*6.283,c=Math.cos(th),sn=Math.sin(th);set3(tA,c*.17,-.02,sn*.17);set3(tD,c*.12,-1,sn*.12);set3(tH,c,0,sn);use(3,0,.42,1,.014,3,.05,4,5,5,2.2,7,-.12,9,.12,10,5.65);break}
- case'bat':if(j<2){const sg=j?1:-1;set3(tA,0,.01,sg*.04);set3(tD,-.1,.12,sg);set3(tH,sg,0,0);use(7,0,.42,12,.24,3,0,8,0,16,.2,17,11)}
-  else{const o=(j%3)-1;set3(tA,-.1,-.02,o*.03);set3(tD,-1,-.25,o*.35);use(0,0,.16,3,.02,5,6)}break;
- case'spider':if(E.hang>.5&&j===0){set3(tA,0,.06,0);set3(tD,0,1,0);set3(tH,1,0,0);use(6,0,E.strand,3,.004)}
-  else{const sg=j%2?1:-1,q=Math.floor(j/2)/Math.max(1,Math.ceil(L/2)-1),al=.8-1.6*q,cu=E.hang;set3(tA,.07-q*.11,0,sg*.04);set3(tD,Math.sin(al)*.8,.45,sg*Math.cos(al)*.8);use(4,0,.34*(1-.4*cu),8,.8-.5*cu,13,.07*E.walk,1,.012)}break;
- case'platelet':{const th=j/L*6.283,c=Math.cos(th),sn=Math.sin(th);set3(tA,c*.2,0,sn*.2);set3(tD,c,0,sn);use(8,0,.1,3,.02,8,0,1,.008);break}
- case'aurora':{const an=j/L*6.283;set3(tA,-.04,Math.cos(an)*.04,Math.sin(an)*.04);set3(tD,-1,Math.cos(an)*.25,Math.sin(an)*.25);use(9,0,.6,8,0);break}
- default:{const yy=1-2*(j+.5)/L,r=Math.sqrt(1-yy*yy),an=j*2.39996;set3(tD,r*Math.cos(an),yy,r*Math.sin(an));set3(tA,tD[0]*.06,tD[1]*.06,tD[2]*.06);use(S.limbMode)}}}
-function stepLimbs(dt,L){limbT+=dt;if(S.limbAuto&&E.form==='ideoform'&&E.alive){limbAutoT+=dt;if(limbAutoT>4.5){limbAutoT=0;do S.limbMode=(S.limbMode+1)%LIMB.length;while(GW.lv<USE_AT[S.limbMode]);limbT=0;syncUI()}}
- const a=Math.min(1,dt*2.6);
- for(let j=0;j<L;j++){const o3=j*3,o=j*9;if(limbT>j*.16){limbTarget(E.form,j,L);const c=LC[j];for(let k=0;k<18;k++)c[k]+=(tP[k]-c[k])*a;
-   for(let k=0;k<3;k++){LA[o3+k]+=(tA[k]-LA[o3+k])*a;LD[o3+k]+=(tD[k]-LD[o3+k])*a;LH[o3+k]+=(tH[k]-LH[o3+k])*a}}
-  let dx=LD[o3],dy=LD[o3+1],dz=LD[o3+2];const dl=Math.hypot(dx,dy,dz)||1;dx/=dl;dy/=dl;dz/=dl;
-  let hx=LH[o3],hy=LH[o3+1],hz=LH[o3+2],ux=dy*hz-dz*hy,uy=dz*hx-dx*hz,uz=dx*hy-dy*hx,ul=Math.hypot(ux,uy,uz);
-  if(ul<.05){ux=0;uy=-dz;uz=dy;ul=Math.hypot(uy,uz);if(ul<.05){ux=dz;uy=0;uz=-dx;ul=Math.hypot(ux,uz)||1}}ux/=ul;uy/=ul;uz/=ul;
-  LF[o]=dx;LF[o+1]=dy;LF[o+2]=dz;LF[o+3]=ux;LF[o+4]=uy;LF[o+5]=uz;LF[o+6]=uy*dz-uz*dy;LF[o+7]=uz*dx-ux*dz;LF[o+8]=ux*dy-uy*dx;}}
-function limbPt(j,s,ux,uy,uz,sd,t){const p=LC[j],o=j*9,o3=j*3,len=p[0]*(1+p[9]*Math.sin(t*p[10]+j*1.7)),a=s*len,
- lat=(p[3]*Math.sin(t*p[5]-s*p[4]+j*2.1)+p[13]*Math.sin(t*5+j*3.14159)+p[16]*Math.sin(t*p[17]))*s,
- lat2=p[6]*p[3]*.6*Math.cos(t*p[5]*.8-s*p[4]*.9+j)*s+p[7]*len*s*s+p[14]*len*(1-Math.abs(2*s-1))+(sd-.5)*p[12]*Math.sin(3.14159*Math.min(1,s*1.05)),th=p[1]*(1-p[2]*s)+p[11]*sm(.82,.95,s)+p[15]*s;
- qx=LA[o3]+LF[o]*a+LF[o+3]*lat+LF[o+6]*lat2+ux*th;qy=LA[o3+1]+LF[o+1]*a+LF[o+4]*lat+LF[o+7]*lat2+uy*th-p[8]*len*s*s;qz=LA[o3+2]+LF[o+2]*a+LF[o+5]*lat+LF[o+8]*lat2+uz*th;}
-const rr2=(a,b)=>a+Math.random()*(b-a);
+ stepSwarms(GW,dt,t,beat,E.alive,E.mood==='tired'?.35:E.mood==='joyful'?1.8:1);}
+// one grain's place in the entity's own frame: a limb grain on its limb, a body grain in its swarm inside the form's body
+function shape(f,i,t,L){const k=i*4,s=eR[k+1],sd=eR[k+2];
+ if(eR[k]){limbPt(eR[k+3]%L,s,eU[k],eU[k+1],eU[k+2],sd,t,Q);return}
+ swarmPt(GW,eR[k+3]%GW.K,s,sd,eU[k],eU[k+1],eU[k+2],eU[k+3],t,U4);bodyPt(f,U4[0],U4[1],U4[2],U4[3],sd,t,medC,Q);}
+let limbT=9,limbAutoT=0;
+function stepLimbAuto(dt){limbT+=dt;if(S.limbAuto&&E.form==='ideoform'&&E.alive){limbAutoT+=dt;if(limbAutoT>4.5){limbAutoT=0;do S.limbMode=(S.limbMode+1)%LIMB.length;while(GW.lv<USE_AT[S.limbMode]);limbT=0;syncUI()}}E.limbMode=S.limbMode}
 const floorY=(x,z)=>-1+(bedY(x,z)+1)*(1-lqMean);
 const bedY=(x,z)=>{const i=Math.round((Math.max(-1,Math.min(1,x))+1)/2*(G-1)),j=Math.round((Math.max(-1,Math.min(1,z))+1)/2*(G-1));return -1+h[i+j*G]};
 function setForm(f){if(f===E.form)return;E.form=f;E.since=0;limbT=0;for(let i=0;i<eN;i++){const k=i*3,dx=eP[k]-E.x,dy=eP[k+1]-E.y,dz=eP[k+2]-E.z,d=Math.hypot(dx,dy,dz)||1;eV[k]+=dx/d*.9+E.vx*1.5;eV[k+1]+=dy/d*.9+E.vy*1.5;eV[k+2]+=dz/d*.9+E.vz*1.5}}
@@ -313,10 +412,17 @@ function makePlan0(kind){const P=(f,g,sp,dw,o)=>Object.assign({f,g,sp,dw:dw||0},
   P('spider',()=>[E.x,bedY(E.x,E.z)+.3,E.z],.13,1.4,{hang:1}),P('ideoform',()=>[E.x,bedY(E.x,E.z)+.42,E.z],.2,3.5)];
  const fr=()=>[rr2(-.7,.7),rr2(-.5,.6),rr2(-.7,.7)];return[P('ideoform',()=>[0,0,0],.2,3),P('fish',fr,.38),P('fish',fr,.38),P('medusa',()=>[E.x,.6,E.z],.3),P('bat',fr,.62),P('aurora',fr,.6),P('aurora',fr,.6)];}
 function nextStep(){E.step=(E.step+1)%E.plan.length;const s=E.plan[E.step];E.st=s;E.goal=s.g();E.dwell=s.dw;E.age=0;setForm(s.f)}
-function attend(){if(E.joy<.3)life.xp=Math.min(24.999,life.xp+.02);life.attended=Date.now();life.skip=0;$('skip').value=0;E.joy=1;saveLife()}
-function stepEntity(dt,energy,beat,hm){const t=T;if(GW.lv!==level()){GW.lv=0;stepGrowth(0,t,0)}const L=S.limbs;E.surf=-1+hm;E.since+=dt;E.age+=dt;E.joy=Math.max(0,E.joy-dt*.5);
- stepGrowth(dt,t,beat);stepLimbs(dt,L);const ph=(t*.9)%1;medC=sm(0,.15,ph)*(1-sm(.15,.65,ph));batF=Math.sin(t*11);
- const ft=Math.min(1,((Date.now()-life.attended)/864e5+life.skip)/14);E.fade+=Math.max(-dt*.6,Math.min(dt*.35,ft-E.fade));const f=E.fade;
+// care: what the owner does for it. Each act moves its needs, gives a little growth and resets the fade clock.
+function doCare(what){if(!E.alive){E.pres=Math.min(1,E.pres+.34);return}const fresh=E.joy<.3,c=care(life.needs,what);if(!c)return;if(fresh)life.xp=Math.min(24.999,life.xp+c.xp);
+ life.attended=Date.now();life.skip=0;$('skip').value=0;E.joy=Math.max(E.joy,c.joy);note(life,Date.now(),what);
+ if(what==='feed'){E.fed=1;for(let k=0;k<GW.K;k++)GW.charge[k]=1}if(what==='play'){E.play=7;E.playT=0;S.rest=false}saveLife();syncUI()}
+function attend(){doCare('stroke')}
+function stepEntity(dt,energy,beat,hm){const t=T;if(GW.lv!==level()){GW.lv=0;stepGrowth(0,t,0)}const L=S.limbs;E.surf=-1+hm;E.since+=dt;E.age+=dt;E.joy=Math.max(0,E.joy-dt*.5);E.fed=Math.max(0,E.fed-dt*.8);E.play=Math.max(0,E.play-dt);
+ // needs drift with what it is doing; they give its mood
+ {const resting=E.mood==='tired'||S.rest;driftNeeds(life.needs,dt/3600,!E.alive?'away':resting?'resting':'active');E.mood=E.alive?moodOf(life.needs,E.joy,E.mood):'';if(E.mood==='tired')E.play=0;if(S.rest&&life.needs.rest>.98){S.rest=false;syncUI()}
+  if(energy>.25&&S.cube&&E.alive){E.swT+=dt;if(E.swT>2){E.swT=0;care(life.needs,'swirl');E.joy=Math.max(E.joy,.5)}}}
+ stepGrowth(dt,t,beat);stepLimbAuto(dt);stepLimbs(dt,L,E.form,E,limbT);const ph=(t*.9)%1;medC=sm(0,.15,ph)*(1-sm(.15,.65,ph));batF=Math.sin(t*11);
+ const ft=fadeOf(life,Date.now());E.fade+=Math.max(-dt*.6,Math.min(dt*.35,ft-E.fade));const f=E.fade;
  const restY=S.cube?floorY(0,0)+.05:-1.56;
  if(!E.alive){E.pres=Math.max(0,Math.min(1,E.pres+dt*(energy*.3-.02)));E.x=0;E.y=restY;E.z=0;
   if(E.pres>=.97){E.alive=life.alive=true;life.born=Date.now();attend();E.fade=0;E.pres=0;E.form='ideoform';E.since=.9;E.kind='';E.vy=.3}}
@@ -326,12 +432,21 @@ function stepEntity(dt,energy,beat,hm){const t=T;if(GW.lv!==level()){GW.lv=0;ste
   else if(f>.2||!S.life){E.kind='';const odd=f>.2;if(odd){E.oddT-=dt;if(E.oddT<=0){{const ok=FORMS.filter(x=>GW.lv>=FORM_AT[x]);setForm(ok[Math.floor(Math.random()*ok.length)])}E.oddT=rr2(1.5,3)}}
    const fm=E.form,gr=fm==='spider'&&kind==='terra',cl=fm==='spider'&&!gr,fl=fm==='platelet'&&kind==='aqua';E.st=s={sp:SPEED[fm],inv:cl&&S.cube?1:0,walk:fm==='spider'?1:0,ground:gr,float:fl};
    if(E.age>7||Math.hypot(E.goal[0]-E.x,E.goal[1]-E.y,E.goal[2]-E.z)<.08){const x=rr2(-.6,.6),z=rr2(-.6,.6),lo=S.cube?(fm==='fish'&&kind!=='terra'?-.8:bedY(x,z)+.25):-.5,hi=fm==='fish'&&kind==='aqua'?E.surf-.25:.65;E.goal=[x,cl&&S.cube?.8:rr2(lo,Math.max(lo,hi)),z];E.age=0}}
+  else if(E.play>0){E.kind='';E.inv=E.hang=0;E.playT-=dt;if(E.playT<=0){const ok=FORMS.filter(x=>GW.lv>=FORM_AT[x]&&x!==E.form&&x!=='aurora');if(ok.length)setForm(ok[Math.floor(Math.random()*ok.length)]);E.playT=1.5}
+   // play: a tumble round the middle, a new form every second and a half
+   const an=t*1.7,lo=S.cube?(kind==='terra'?bedY(0,0)+.45:-.2):0;E.st=s={sp:.55};E.goal=[Math.cos(an)*.45,Math.min(.6,lo+.2*Math.sin(t*2.3)),Math.sin(an)*.45]}
+  else if(E.mood==='tired'||S.rest){E.kind='';E.inv=E.hang=0;const fl=kind==='aqua'&&GW.lv>=FORM_AT.platelet;setForm(fl?'platelet':'ideoform');
+   // rest: it floats on the surface where there is one, or settles low, and does nothing until rested
+   E.st=s={sp:.12,float:fl};E.goal=[E.goal[0],fl?E.surf+.03:S.cube?(kind==='terra'?bedY(E.x,E.z)+.22:floorY(E.x,E.z)+.25):-.6,E.goal[2]]}
+  else if(E.mood==='lonely'){E.kind='';E.inv=E.hang=0;if(GW.lv<FORM_AT[E.form])setForm('ideoform');
+   // lonely: it comes to the side of its home nearest the viewer and waits there
+   const c=camera().C,cl=Math.hypot(c[0],c[2])||1,lo=S.cube?(kind==='terra'?bedY(0,0)+.4:-.3):-.1;E.st=s={sp:.25};E.goal=[c[0]/cl*.62,Math.min(.55,lo+.2+.06*Math.sin(t*.8)),c[2]/cl*.62]}
   else{if(kind!==E.kind){E.kind=kind;E.plan=makePlan(kind);E.step=-1;nextStep();s=E.st}
    if(s.float)E.goal[1]=E.surf+.03;if(s.ground)E.goal[1]=bedY(E.x,E.z)+.16;
-   if(Math.hypot(E.goal[0]-E.x,E.goal[1]-E.y,E.goal[2]-E.z)<.07){E.dwell-=dt;if(E.dwell<=0&&E.age>2.4)nextStep()}else if(E.age>14)nextStep();s=E.st}
+   if(Math.hypot(E.goal[0]-E.x,E.goal[1]-E.y,E.goal[2]-E.z)<.07){E.dwell-=dt*(E.mood==='bored'?3:1);if(E.dwell<=0&&E.age>(E.mood==='bored'?.9:2.4))nextStep()}else if(E.age>14)nextStep();s=E.st}
   E.inv=s.inv?1:0;E.hang+=((s.hang?1:0)-E.hang)*Math.min(1,dt*3);E.strand=Math.max(.03,(.96-E.y)/1.5-.06);
   let dx=E.goal[0]-E.x,dy=E.goal[1]-E.y,dz=E.goal[2]-E.z;const d=Math.hypot(dx,dy,dz)||1,m=E.since;
-  let sp=s.sp*Math.min(1,d*6)*(m<.3?2.4:m<1.3?.35:1);if(E.form==='medusa')sp*=.3+2.3*medC;if(RM)sp*=.6;
+  let sp=s.sp*Math.min(1,d*6)*(m<.3?2.4:m<1.3?.35:1);if(E.form==='medusa')sp*=.3+2.3*medC;if(E.mood==='bored')sp*=1.5;if(RM)sp*=.6;
   const a=Math.min(1,dt*3);E.vx+=(dx/d*sp-E.vx)*a;E.vy+=(dy/d*sp-E.vy)*a;E.vz+=(dz/d*sp-E.vz)*a;E.x+=E.vx*dt;E.y+=E.vy*dt;E.z+=E.vz*dt;
   const v=Math.hypot(E.vx,E.vz);E.walk+=((s.walk?Math.min(1,v*8):0)-E.walk)*Math.min(1,dt*4);
   if(v>.03){let dy2=Math.atan2(E.vz,E.vx)-E.yaw;dy2=Math.atan2(Math.sin(dy2),Math.cos(dy2));E.yaw+=dy2*Math.min(1,dt*4)}
@@ -339,11 +454,11 @@ function stepEntity(dt,energy,beat,hm){const t=T;if(GW.lv!==level()){GW.lv=0;ste
   if(S.cube){E.x=Math.max(-.8,Math.min(.8,E.x));E.z=Math.max(-.8,Math.min(.8,E.z));E.y=Math.max(-.9,Math.min(.86,E.y))}}
  const fallT=E.alive?sm(.75,1,f):1;E.fall+=Math.max(-dt*.45,Math.min(dt*.45,fallT-E.fall));
  // grains: a spring to each one's place plus restlessness; loosen the spring to dissolve, tighten it from the heart outward to snap
- const m=E.since,cy=Math.cos(E.yaw),sy=Math.sin(E.yaw),cp=Math.cos(E.pitch),spn=Math.sin(E.pitch),hb=1+(.04+(m<1.6?.14:0)+.12*E.joy)*beat,fk=1-.8*sm(.5,.95,f),odd=sm(.2,.4,f)*(1-sm(.43,.5,f))*.07;
+ const m=E.since,cy=Math.cos(E.yaw),sy=Math.sin(E.yaw),cp=Math.cos(E.pitch),spn=Math.sin(E.pitch),hb=1+(.04+(m<1.6?.14:0)+.12*E.joy+.25*E.fed)*beat*(E.mood==='tired'?.4:1),fk=1-.8*sm(.5,.95,f),odd=sm(.2,.4,f)*(1-sm(.43,.5,f))*.07;
  const nz0=(m<.9?1.5:.1)+1.3*sm(.2,.8,f)+(E.form==='aurora'?.25:0),hx=cy*cp,hy=spn,hz=sy*cp,lim=S.cube?.97:9;
  for(let i=0;i<eN;i++){const k=i*3,k4=i*4,shed=i>=GW.active||E.fall>eR[k4+2]*.98+.01;let gx,gy,gz,kk,nz;
   if(shed){gx=eRest[i*2];gz=eRest[i*2+1];gy=S.cube?floorY(gx,gz)+.012:-1.61+eR[k4+1]*.02;if(!S.cube){gx*=1.3;gz*=1.3}kk=9;nz=0}
-  else{shape(E.form,i,t,L);if(E.inv)qy=-qy;if(odd){qx+=odd*Math.sin(t*.9+eR[k4+2]*50);qy+=odd*Math.cos(t*.8+eR[k4+1]*40)}
+  else{shape(E.form,i,t,L);let qx=Q[0],qy=Q[1],qz=Q[2];if(E.inv)qy=-qy;if(odd){qx+=odd*Math.sin(t*.9+eR[k4+2]*50);qy+=odd*Math.cos(t*.8+eR[k4+1]*40)}
    const hs=hb*1.5*GW.scale,dl=Math.hypot(qx,qy,qz);qx*=hs;qy*=hs;qz*=hs;const x1=qx*cp-qy*spn,y1=qx*spn+qy*cp;gx=E.x+x1*cy-qz*sy;gy=E.y+y1;gz=E.z+x1*sy+qz*cy;
    kk=(m<.25?10:m<.9?3:Math.max(3,90*sm(.9+dl*.8,1.3+dl*.8,m)))*fk+1.5;nz=nz0}
   const c=2*Math.sqrt(kk)*.7,px=eP[k],py=eP[k+1],pz=eP[k+2];let axx=(gx-px)*kk-eV[k]*c,ayy=(gy-py)*kk-eV[k+1]*c,azz=(gz-pz)*kk-eV[k+2]*c;
@@ -352,11 +467,15 @@ function stepEntity(dt,energy,beat,hm){const t=T;if(GW.lv!==level()){GW.lv=0;ste
   eV[k]+=axx*dt;eV[k+1]+=ayy*dt;eV[k+2]+=azz*dt;let x=px+eV[k]*dt,y=py+eV[k+1]*dt,z=pz+eV[k+2]*dt;
   if(x>lim)x=lim;else if(x<-lim)x=-lim;if(z>lim)z=lim;else if(z<-lim)z=-lim;if(S.cube){if(y>.975)y=.975;else if(y<-.99)y=-.99}
   eP[k]=x;eP[k+1]=y;eP[k+2]=z;eD[k4]=x;eD[k4+1]=y;eD[k4+2]=z;eD[k4+3]+=((shed?1:0)-eD[k4+3])*Math.min(1,dt*2.5);}
- EN.push=S.cube&&E.alive?.2*(1-E.fall):0;EN.glow=E.alive?(.22+.2*beat+.5*E.joy)*(1-.7*E.fall):.3+.7*E.pres;EN.white=Math.max(sm(.36,.5,f),Math.min(.7,LC[0][15]*9)*(E.form==='aurora'?0:1));
+ EN.push=S.cube&&E.alive?.2*(1-E.fall):0;EN.glow=E.alive?(.22+.2*beat+.5*E.joy+.6*E.fed)*(E.mood==='tired'?.45:1)*(1-.7*E.fall):.3+.7*E.pres;EN.white=Math.max(sm(.36,.5,f),E.mood==='lonely'?.3:0,Math.min(.7,LC[0][15]*9)*(E.form==='aurora'?0:1));
  return[E.x,E.alive?E.y:restY,E.z];}
+
 // ---------------------------------------------------------------- the panel
 const ratioText=r=>{const f=x=>(Math.round(x*10)/10).toString();return r>=1?'1 : '+f(r):f(1/r)+' : 1'};
-function syncUI(){$('vs').value=Math.round(S.vs*100);$('oVs').textContent=Math.round(S.vs*100)+'%';$('ratio').value=Math.round(Math.log(S.ratio)/Math.log(3)*100);$('oRatio').textContent=ratioText(S.ratio);
+// the need meters can be dragged, to try a mood without waiting hours
+function syncNeeds(){for(const k of NEEDS){const id=k[0].toUpperCase()+k.slice(1),el=$('n'+id);if(document.activeElement!==el)el.value=Math.round(life.needs[k]*100);$('o'+id).textContent=Math.round(life.needs[k]*100)+'%'}
+ $('mood').textContent=E.alive?'Mood: '+MOOD[E.mood||'content']+'. Growing at '+Math.round(growthRate(life.needs)*100)+'% speed.':'Asleep: its needs wait with it.';for(const id of['feed','play','rest'])$(id).disabled=!E.alive}
+function syncUI(){syncNeeds();$('rest').setAttribute('aria-pressed',!!S.rest);$('vs').value=Math.round(S.vs*100);$('oVs').textContent=Math.round(S.vs*100)+'%';$('ratio').value=Math.round(Math.log(S.ratio)/Math.log(3)*100);$('oRatio').textContent=ratioText(S.ratio);
  $('volNote').textContent='As fluid it takes '+Math.round(vf()*100)+'% of the cube'+(S.vs*S.ratio>1.001?', because the cube is then full.':'.');
  $('grains').value=S.grains;for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===S.mode);
  $('auto').setAttribute('aria-pressed',S.auto);$('life').setAttribute('aria-pressed',S.life);$('cubeT').setAttribute('aria-pressed',S.cube);$('limbs').value=S.limbs;$('oLimbs').textContent=S.limbs;$('body').value=S.body;
@@ -378,12 +497,15 @@ LIMB.forEach((m,i)=>{const b=document.createElement('button');b.type='button';b.
 $('grow').addEventListener('input',e=>{life.xp=+e.target.value-1+(life.xp%1)*.0;saveLife()});
 $('lauto').onclick=()=>{S.limbAuto=!S.limbAuto;limbAutoT=0;syncUI()};
 for(const f of FORMS){const b=document.createElement('button');b.type='button';b.dataset.f=f;b.textContent=NAMES[f];b.onclick=()=>{S.life=false;E.age=99;setForm(f);syncUI()};$('forms').append(b)}
-$('life').onclick=()=>{S.life=!S.life;E.kind='';syncUI()};$('attend').onclick=()=>{if(E.alive)attend();else E.pres=Math.min(1,E.pres+.34)};
+$('life').onclick=()=>{S.life=!S.life;E.kind='';syncUI()};$('attend').onclick=()=>doCare('stroke');$('feed').onclick=()=>doCare('feed');$('play').onclick=()=>doCare('play');
+$('rest').onclick=()=>{S.rest=!S.rest;E.play=0;syncUI()};
+for(const k of NEEDS)$('n'+k[0].toUpperCase()+k.slice(1)).addEventListener('input',e=>{life.needs[k]=e.target.value/100;syncNeeds()});
 $('reseed').onclick=()=>{life.xp=0;E.alive=life.alive=false;E.pres=0;life.skip=0;$('skip').value=0;life.attended=Date.now();E.fade=0;saveLife()};
 $('limbs').addEventListener('input',e=>{S.limbs=+e.target.value;syncUI();save()});$('skip').addEventListener('input',e=>{life.skip=+e.target.value});
 $('body').onchange=e=>{S.body=+e.target.value;makeEntity(S.body);GW.lv=0;save()};$('cubeT').onclick=()=>{S.cube=!S.cube;E.kind='';E.age=99;syncUI();save()};
 $('grains').onchange=e=>{S.grains=+e.target.value;makeGrains(S.grains);save()};
 $('panel').addEventListener('submit',e=>e.preventDefault());
+
 // ---------------------------------------------------------------- the loop
 function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-lastT)/1000||.016);lastT=now;T+=dt;
  const w=cv.clientWidth,hh=cv.clientHeight,dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(hh*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(hh*dpr)}
@@ -428,14 +550,15 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  gl.useProgram(pB.p);gl.bindVertexArray(vCube);gl.cullFace(gl.BACK);gl.drawElements(gl.TRIANGLES,36,gl.UNSIGNED_SHORT,0);gl.disable(gl.CULL_FACE);}
  // readout
  if((frame.n=(frame.n||0)+1)%10===0){const st=lqMean<.04?'Sand':lqMean>.96?'Fluid':(anim?anim.to>S.L:S.auto?autoT<.5:S.L>.5)?'Turning to fluid':'Settling to sand';
-  let v=0;for(let c=0;c<NC;c++)v+=h[c];const f=E.fade,stg=f<.2?'Corporeal':f<.43?'Irrational':f<.75?'Incorporeal':'Falling apart',q=E.st||{};
-  const doing=E.since<1.4?'changing form':q.hang?(E.dwell<1.3&&E.age>1?'hanging, thinking':'lowering itself on a strand'):q.inv?'crawling on the ceiling':q.float?'resting on the surface':({fish:'swimming',medusa:'kicking upward',bat:'flying',spider:'walking',platelet:'floating',aurora:'drifting',ideoform:'hovering'})[E.form];
-  $('read').innerHTML=(E.alive?'<b>'+NAMES[E.form]+'</b>, '+doing+'. '+tierOf(GW.lv)+', step '+GW.lv+'. '+stg+', '+S.limbs+' limbs'+' as '+(USES[E.form]||LIMB[S.limbMode][1])+', '+GW.active.toLocaleString('en')+' grains.':'<b>Asleep'+(S.cube?' in the sand':'')+'.</b> '+(S.cube?'Swirl or shake the cube, or tap the light':'Tap the light')+' to wake it'+(E.pres>.02?': '+Math.round(E.pres*100)+'%.':'.'))+(S.cube?' Cube: '+st.toLowerCase()+', '+Math.round(v/NC/HMAX*100)+'% full.':'');
+  let v=0;for(let c=0;c<NC;c++)v+=h[c];const f=E.fade,stg=stageOf(f),q=E.st||{};
+  const doing=E.play>0?'playing':(E.mood==='tired'||S.rest)?'resting':E.mood==='lonely'?'waiting near you':E.since<1.4?'changing form':q.hang?(E.dwell<1.3&&E.age>1?'hanging, thinking':'lowering itself on a strand'):q.inv?'crawling on the ceiling':q.float?'resting on the surface':({fish:'swimming',medusa:'kicking upward',bat:'flying',spider:'walking',platelet:'floating',aurora:'drifting',ideoform:'hovering'})[E.form];
+  $('read').innerHTML=(E.alive?'<b>'+NAMES[E.form]+'</b>, '+doing+' ('+MOOD[E.mood||'content']+'). '+tierOf(GW.lv)+', step '+GW.lv+'. '+stg+', '+S.limbs+' limbs'+' as '+(USES[E.form]||LIMB[S.limbMode][1])+', '+GW.active.toLocaleString('en')+' grains.':'<b>Asleep'+(S.cube?' in the sand':'')+'.</b> '+(S.cube?'Swirl or shake the cube, or tap the light':'Tap the light')+' to wake it'+(E.pres>.02?': '+Math.round(E.pres*100)+'%.':'.'))+(S.cube?' Cube: '+st.toLowerCase()+', '+Math.round(v/NC/HMAX*100)+'% full.':'');
   $('oLevel').textContent=S.L<.02?'sand':S.L>.98?'fluid':Math.round(S.L*100)+'%';$('oSkip').textContent=(Math.round(E.fade*140)/10)+' d';
+  syncNeeds();if(awayMsg){$('away').hidden=T>16;$('away').textContent=awayMsg}
   if((frame.n%300)===0)saveLife();}
 }
 makeGrains(S.grains);makeEntity(S.body);freshBed();syncUI();
-window.__cube={S,h,E,life,EN,get pres(){return pres},set pres(v){pres=v},get lqMean(){return lqMean},freshBed,go};
+window.__cube={S,h,E,life,EN,GW,doCare,get pres(){return pres},set pres(v){pres=v},get lqMean(){return lqMean},freshBed,go};
 requestAnimationFrame(frame);
 }
 }

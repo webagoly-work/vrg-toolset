@@ -1,0 +1,14 @@
+// ---------------------------------------------------------------- state
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const G=48,NC=G*G,DX=2/(G-1),HMAX=2,GR=4,MU=0.6,SUB=3,DT=1/180;
+const h=new Float32Array(NC),act=new Float32Array(NC),lq=new Float32Array(NC),agit=new Float32Array(NC),dh=new Float32Array(NC);
+const vx=new Float32Array((G-1)*G),vz=new Float32Array(G*(G-1)),tex=new Float32Array(NC*4);
+const S={L:1,vs:.25,ratio:2.8,mode:'look',auto:false,life:true,cube:true,limbs:5,limbMode:0,limbAuto:true,body:8192,grains:RM?16384:32768};
+try{const o=JSON.parse(localStorage.getItem('sandpet.env.v1')||'null');if(o)for(const k of['vs','ratio','mode','grains','cube','limbs','body'])if(k in o)S[k]=o[k];}catch(e){}
+const save=()=>{try{localStorage.setItem('sandpet.env.v1',JSON.stringify({vs:S.vs,ratio:S.ratio,mode:S.mode,grains:S.grains,cube:S.cube,limbs:S.limbs,body:S.body}))}catch(e){}};
+let tiltA=0,tiltB=0,ovA=0,ovB=0,yaw=.62,pitch=.36,dist=8.2,T=0,swirlW=0,swAcc=0,drift=0,pres=0,shakeE=0,shakeT=9,swirlT=9,lqMean=0;
+let anim=null,autoT=0,pgx=0,pgz=0,lastT=0;
+const vf=()=>Math.min(1,S.vs*S.ratio);
+function freshBed(){const m=HMAX*(S.vs+(vf()-S.vs)*S.L);for(let j=0;j<G;j++)for(let i=0;i<G;i++){const x=i/(G-1)*2-1,z=j/(G-1)*2-1;
+  h[i+j*G]=Math.max(0,Math.min(HMAX,m+(S.L<.5?.16*(Math.sin(x*3.1+1.2)*Math.cos(z*2.3+.4)+.5*Math.sin((x+z)*5.2)):0)));}
+ vx.fill(0);vz.fill(0);agit.fill(0);act.fill(0);swirlW=0;}

@@ -1,0 +1,25 @@
+// build: one offline page from the modules and parts. node SandPet/build.js [--check]
+// Modules (src/modules) are real ES modules, tested with plain node. Parts (src/parts) share one scope and need the page.
+// The page gets them all in one script: import lines dropped, "export" dropped, files in the order below.
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const DIR=path.dirname(fileURLToPath(import.meta.url)),SRC=path.join(DIR,'src'),OUT=path.join(DIR,'sand-pet.html');
+export const MODULES=['util','forms','limbs','growth','needs','life'];
+export function build(){
+ const parts=fs.readdirSync(path.join(SRC,'parts')).filter(f=>f.endsWith('.js')).sort();
+ const strip=s=>s.split('\n').filter(l=>!/^import\s/.test(l)).map(l=>l.replace(/^export\s+/,'')).join('\n');
+ const first=fs.readFileSync(path.join(SRC,'parts',parts[0]),'utf8');
+ const mods=MODULES.map(m=>'// ==== module '+m+'\n'+strip(fs.readFileSync(path.join(SRC,'modules',m+'.js'),'utf8'))).join('\n');
+ const rest=parts.slice(1).map(p=>fs.readFileSync(path.join(SRC,'parts',p),'utf8')).join('\n');
+ // the modules go inside the page's own block, after the WebGL2 check opens it
+ const script=first.trimEnd()+'\n'+mods.trimEnd()+'\n'+rest.trimEnd();
+ const page=fs.readFileSync(path.join(SRC,'page.html'),'utf8');
+ if(!page.includes('/*SCRIPT*/'))throw new Error('build: src/page.html has no /*SCRIPT*/ mark');
+ return page.replace('/*SCRIPT*/',()=>script);
+}
+if(process.argv[1]===fileURLToPath(import.meta.url)){
+ const html=build();
+ if(process.argv.includes('--check')){const cur=fs.existsSync(OUT)?fs.readFileSync(OUT,'utf8'):'';if(cur!==html){console.error('sand-pet.html is stale: run node SandPet/build.js');process.exit(1)}console.log('ok: sand-pet.html is current')}
+ else{fs.writeFileSync(OUT,html);console.log('wrote sand-pet.html, '+html.length+' bytes')}
+}

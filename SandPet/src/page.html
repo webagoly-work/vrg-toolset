@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sand pet</title>
+<meta name="claude:search" content="Sand pet is a small digital creature made of thousands of light grains that changes form: angelfish, medusa, bat, spider, platelet and a white vapour. It lives by itself in a 3D glass cube of sand and fluid, or with no container at all. You stroke it, change its limbs, tilt, swirl and shake the cube, and watch it fade when left alone. Dark room, glowing teal and silver. Also: virtual pet, Tamagotchi-like particle creature, ideoform.">
+<style>
+:root{color-scheme:dark;--bg:#041016;--panel:#0a1d26;--rule:#1c3f4c;--ink:#e4f3f6;--dim:#93b3bd;--acc:#7fe3d2;--warm:#f2c98a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,"Segoe UI",Roboto,sans-serif;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#stage{position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+header{position:absolute;left:16px;top:12px;right:16px;pointer-events:none}
+h1{margin:0;font-size:22px;font-weight:600;letter-spacing:.01em}
+#read{margin:2px 0 0;color:var(--dim);font-size:14px;max-width:34em}
+#away{margin:6px 0 0;color:var(--warm);font-size:14px;max-width:34em}
+#read b{color:var(--ink);font-weight:600}
+#nogl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--warm)}
+#panel{background:var(--panel);border-top:1px solid var(--rule);padding:10px 16px 14px;display:grid;gap:10px;max-height:46vh;overflow-y:auto}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}
+legend{padding:0;color:var(--dim);font-size:13px;margin-bottom:4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select{font:inherit;color:var(--ink);background:#102c38;border:1px solid var(--rule);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button[aria-pressed=true]{background:var(--acc);color:#04262a;border-color:var(--acc);font-weight:600}
+button:disabled{opacity:.35;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--warm);outline-offset:2px}
+label.s{display:grid;grid-template-columns:8.5em minmax(0,1fr) 5.5em;gap:8px;align-items:center;min-height:44px}
+label.s output{color:var(--dim);font-size:14px;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--rule)}
+.seg button:last-child{border-right:0}
+small{color:var(--dim);font-size:13px}
+@media(min-width:900px){
+ body{grid-template-rows:none;grid-template-columns:minmax(0,1fr) 380px}
+ #panel{border-top:0;border-left:1px solid var(--rule);max-height:none;height:100%;align-content:start;gap:18px;padding:18px}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+ <canvas id="c" aria-label="Glass cube of sand and fluid"></canvas>
+ <header><h1>Sand pet</h1><p id="read">Starting…</p><p id="away" hidden></p></header>
+ <div id="nogl" hidden>This page needs WebGL2, which this browser does not offer.</div>
+</div>
+<form id="panel" autocomplete="off">
+ <fieldset><legend>Care</legend>
+  <div class="row"><button type="button" id="attend">Stroke</button><button type="button" id="feed">Feed</button><button type="button" id="play">Play</button><button type="button" id="rest" aria-pressed="false">Let it rest</button></div>
+  <label class="s">Attention<input type="range" id="nAttention" min="0" max="100" value="80"><output id="oAttention"></output></label>
+  <label class="s">Rest<input type="range" id="nRest" min="0" max="100" value="90"><output id="oRest"></output></label>
+  <label class="s">Curiosity<input type="range" id="nCuriosity" min="0" max="100" value="70"><output id="oCuriosity"></output></label>
+  <small id="mood"></small>
+ </fieldset>
+ <fieldset><legend>The entity</legend>
+  <div class="row"><button type="button" id="life" aria-pressed="true">Lives by itself</button><button type="button" id="reseed">Back to a seed</button></div>
+  <label class="s">Growth step<input type="range" id="grow" min="1" max="25" value="8"><output id="oGrow">8</output></label>
+  <small id="tier"></small>
+  <div class="row" id="forms" role="group" aria-label="Form"></div>
+  <label class="s">Limbs<input type="range" id="limbs" min="3" max="9" value="5"><output id="oLimbs">5</output></label>
+  <div class="row" id="lmodes" role="group" aria-label="What the limbs are used as"></div>
+  <div class="row"><button type="button" id="lauto" aria-pressed="true">Limbs choose by themselves</button></div>
+  <label class="s">Days unattended<input type="range" id="skip" min="0" max="14" step="0.5" value="0"><output id="oSkip">0</output></label>
+  <div class="row"><select id="body" aria-label="Grains in its body"><option value="4096">4 096 in its body</option><option value="8192" selected>8 192 in its body</option><option value="16384">16 384 in its body</option></select></div>
+ </fieldset>
+ <fieldset><legend>Its home</legend>
+  <div class="row"><button type="button" id="cubeT" aria-pressed="true">Glass cube</button></div>
+ </fieldset>
+ <fieldset><legend>Start the cube from</legend>
+  <div class="row"><button type="button" id="pHalf">Half and half</button><button type="button" id="pAqua">Aqua-Terra</button><button type="button" id="fresh">Fresh bed</button></div>
+ </fieldset>
+ <fieldset><legend>Sand or fluid</legend>
+  <label class="s">State<input type="range" id="level" min="0" max="100" value="0"><output id="oLevel">sand</output></label>
+  <div class="row"><button type="button" id="change">Change state</button><button type="button" id="auto" aria-pressed="false">Change by itself</button></div>
+ </fieldset>
+ <fieldset><legend>Room taken in the cube</legend>
+  <label class="s">As sand<input type="range" id="vs" min="10" max="100" value="50"><output id="oVs">50%</output></label>
+  <label class="s">Sand : fluid<input type="range" id="ratio" min="-100" max="100" value="0"><output id="oRatio">1 : 1</output></label>
+  <small id="volNote"></small>
+ </fieldset>
+ <fieldset><legend>Your hand</legend>
+  <div class="row"><span class="seg" role="group" aria-label="Drag does"><button type="button" data-mode="tilt" aria-pressed="true">Tilt</button><button type="button" data-mode="stir" aria-pressed="false">Stir</button><button type="button" data-mode="look" aria-pressed="false">Look around</button></span></div>
+  <div class="row"><button type="button" id="swirl">Swirl</button><button type="button" id="shake">Shake</button><button type="button" id="upright">Upright</button></div>
+ </fieldset>
+ <fieldset><legend>Grains</legend>
+  <div class="row"><select id="grains" aria-label="Number of grains"><option value="16384">16 384</option><option value="32768" selected>32 768</option><option value="65536">65 536</option></select><small>The number never changes while it runs.</small></div>
+ </fieldset>
+</form>
+<script>
+/*SCRIPT*/
+</script>
+</body>
+</html>

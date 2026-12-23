@@ -1,0 +1,44 @@
+import {sm} from './util.js';
+// limbs: one limb model for every form. A limb is a chain with a root on the body, a direction and eighteen numbers; a "use" is a set of those numbers.
+// Every form only says where each limb sits and what it is used as, so limbs slide between uses and between forms without a jump.
+// 0 len, 1 thickness, 2 taper, 3 wave size, 4 wave count, 5 wave speed, 6 second-axis wave, 7 curl, 8 droop, 9 length pulse, 10 pulse speed, 11 tip bulb, 12 blade width, 13 stride, 14 knee, 15 diffusion, 16 flap size, 17 flap speed
+export const NP=18,MAXL=9;
+export const LIMB=[['Hair','fine floating hair',[.42,.005,.5,.09,5,1.2,1,0,-.06,0,0,0,0,0,0,0,0,0]],['Feeler','quick little feelers',[.2,.008,.2,.05,3,5,1,0,0,.15,6,.014,0,0,0,0,0,0]],
+ ['Stalk','sensing stalks',[.26,.011,.1,.015,2,1,1,0,-.1,.45,.9,.03,0,0,0,0,0,0]],['Arm','soft octopus arms',[.42,.024,.78,.12,6,1.6,.7,.3,.05,0,0,0,0,0,0,0,0,0]],
+ ['Walker','thick walking limbs',[.3,.02,.3,0,0,0,0,0,1.15,0,0,.006,0,.07,.42,0,0,0]],['Flapper','flappers',[.26,.007,0,.12,2.5,6,0,0,0,0,0,0,.13,0,0,0,0,0]],
+ ['Silk','web strands',[.62,.003,0,.01,2,.7,1,0,0,0,0,0,0,0,0,0,0,0]],['Aerial','light wings',[.36,.005,0,.02,1.5,3.2,0,0,-.3,0,0,0,.2,0,0,0,.12,3.2]],
+ ['Drift','drifting floats',[.34,.012,.3,.05,2,.5,1,.1,-.2,0,0,0,0,0,0,.02,0,0]],['Ghost','weightless trails',[.52,.008,0,.1,3,.6,1,0,-.35,0,0,0,0,0,0,.075,0,0]]];
+export const USES={fish:'fins and feelers',medusa:'soft arms',bat:'wings and trailing hair',spider:'walking limbs',platelet:'drifting floats',aurora:'weightless trails'};
+// the limbs' current state: numbers, frame (direction, two side axes), root, direction and side hint
+export const LC=Array.from({length:MAXL},()=>LIMB[0][2].slice()),LF=new Float32Array(81),LA=new Float32Array(27),LD=new Float32Array(27).fill(.577),LH=new Float32Array(27);
+export const tA=[0,0,0],tD=[0,0,0],tH=[0,0,0],tP=new Array(NP).fill(0);
+const set3=(a,x,y,z)=>{a[0]=x;a[1]=y;a[2]=z};
+const use=(i,...o)=>{const b=LIMB[i][2];for(let k=0;k<NP;k++)tP[k]=b[k];for(let k=0;k<o.length;k+=2)tP[o[k]]=o[k+1]};
+// what limb j of L is in form f: its root tA, direction tD, side hint tH and numbers tP. c carries hang, strand, walk and limbMode.
+export function limbTarget(f,j,L,c){set3(tH,0,1,0);
+ switch(f){
+ case'fish':if(j===0){set3(tA,-.17,0,0);set3(tD,-1,0,0);use(5,0,.2,12,.3,3,.05,4,3,5,5.5)}
+  else if(j<3){const sg=j===1?1:-1;set3(tA,0,sg*.13,0);set3(tD,-.5,sg,0);set3(tH,1,0,0);use(5,0,.27,12,.13,3,.025,5,4)}
+  else if(j<5){const sg=j===3?1:-1;set3(tA,.07,-.12,sg*.02);set3(tD,-.3,-1,sg*.08);set3(tH,1,0,0);use(1,0,.32,3,.02,5,2,9,0,11,0)}
+  else{const sg=j%2?1:-1;set3(tA,.08,-.02,sg*.045);set3(tD,-.4,-.25,sg);use(5,0,.12,12,.06,3,.04,5,8)}break;
+ case'medusa':{const th=j/L*6.283,cs=Math.cos(th),sn=Math.sin(th);set3(tA,cs*.17,-.02,sn*.17);set3(tD,cs*.12,-1,sn*.12);set3(tH,cs,0,sn);use(3,0,.42,1,.014,3,.05,4,5,5,2.2,7,-.12,9,.12,10,5.65);break}
+ case'bat':if(j<2){const sg=j?1:-1;set3(tA,0,.01,sg*.04);set3(tD,-.1,.12,sg);set3(tH,sg,0,0);use(7,0,.42,12,.24,3,0,8,0,16,.2,17,11)}
+  else{const o=(j%3)-1;set3(tA,-.1,-.02,o*.03);set3(tD,-1,-.25,o*.35);use(0,0,.16,3,.02,5,6)}break;
+ case'spider':if(c.hang>.5&&j===0){set3(tA,0,.06,0);set3(tD,0,1,0);set3(tH,1,0,0);use(6,0,c.strand,3,.004)}
+  else{const sg=j%2?1:-1,q=Math.floor(j/2)/Math.max(1,Math.ceil(L/2)-1),al=.8-1.6*q,cu=c.hang;set3(tA,.07-q*.11,0,sg*.04);set3(tD,Math.sin(al)*.8,.45,sg*Math.cos(al)*.8);use(4,0,.34*(1-.4*cu),8,.8-.5*cu,13,.07*c.walk,1,.012)}break;
+ case'platelet':{const th=j/L*6.283,cs=Math.cos(th),sn=Math.sin(th);set3(tA,cs*.2,0,sn*.2);set3(tD,cs,0,sn);use(8,0,.1,3,.02,8,0,1,.008);break}
+ case'aurora':{const an=j/L*6.283;set3(tA,-.04,Math.cos(an)*.04,Math.sin(an)*.04);set3(tD,-1,Math.cos(an)*.25,Math.sin(an)*.25);use(9,0,.6,8,0);break}
+ default:{const yy=1-2*(j+.5)/L,r=Math.sqrt(1-yy*yy),an=j*2.39996;set3(tD,r*Math.cos(an),yy,r*Math.sin(an));set3(tA,tD[0]*.06,tD[1]*.06,tD[2]*.06);use(c.limbMode||0)}}}
+// ease every limb toward its target, one limb after another (since = seconds since the last change of form or use), then rebuild its frame
+export function stepLimbs(dt,L,f,c,since){const a=Math.min(1,dt*2.6);
+ for(let j=0;j<L;j++){const o3=j*3,o=j*9;if(since>j*.16){limbTarget(f,j,L,c);const p=LC[j];for(let k=0;k<NP;k++)p[k]+=(tP[k]-p[k])*a;
+   for(let k=0;k<3;k++){LA[o3+k]+=(tA[k]-LA[o3+k])*a;LD[o3+k]+=(tD[k]-LD[o3+k])*a;LH[o3+k]+=(tH[k]-LH[o3+k])*a}}
+  let dx=LD[o3],dy=LD[o3+1],dz=LD[o3+2];const dl=Math.hypot(dx,dy,dz)||1;dx/=dl;dy/=dl;dz/=dl;
+  let hx=LH[o3],hy=LH[o3+1],hz=LH[o3+2],ux=dy*hz-dz*hy,uy=dz*hx-dx*hz,uz=dx*hy-dy*hx,ul=Math.hypot(ux,uy,uz);
+  if(ul<.05){ux=0;uy=-dz;uz=dy;ul=Math.hypot(uy,uz);if(ul<.05){ux=dz;uy=0;uz=-dx;ul=Math.hypot(ux,uz)||1}}ux/=ul;uy/=ul;uz/=ul;
+  LF[o]=dx;LF[o+1]=dy;LF[o+2]=dz;LF[o+3]=ux;LF[o+4]=uy;LF[o+5]=uz;LF[o+6]=uy*dz-uz*dy;LF[o+7]=uz*dx-ux*dz;LF[o+8]=ux*dy-uy*dx;}}
+// where a grain sits on limb j: s runs 0 (root) to 1 (tip); (ux,uy,uz) scatters it across the limb's thickness; sd spreads it across a blade
+export function limbPt(j,s,ux,uy,uz,sd,t,Q){const p=LC[j],o=j*9,o3=j*3,len=p[0]*(1+p[9]*Math.sin(t*p[10]+j*1.7)),a=s*len,
+ lat=(p[3]*Math.sin(t*p[5]-s*p[4]+j*2.1)+p[13]*Math.sin(t*5+j*3.14159)+p[16]*Math.sin(t*p[17]))*s,
+ lat2=p[6]*p[3]*.6*Math.cos(t*p[5]*.8-s*p[4]*.9+j)*s+p[7]*len*s*s+p[14]*len*(1-Math.abs(2*s-1))+(sd-.5)*p[12]*Math.sin(3.14159*Math.min(1,s*1.05)),th=p[1]*(1-p[2]*s)+p[11]*sm(.82,.95,s)+p[15]*s;
+ Q[0]=LA[o3]+LF[o]*a+LF[o+3]*lat+LF[o+6]*lat2+ux*th;Q[1]=LA[o3+1]+LF[o+1]*a+LF[o+4]*lat+LF[o+7]*lat2+uy*th-p[8]*len*s*s;Q[2]=LA[o3+2]+LF[o+2]*a+LF[o+5]*lat+LF[o+8]*lat2+uz*th;}

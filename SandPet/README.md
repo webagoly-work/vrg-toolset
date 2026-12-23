@@ -1,0 +1,47 @@
+# Sand pet
+
+An offline, Tamagotchi-like entity made of grains. It joins Raj (the particle gizmo) and Living Space 3D's transforming
+sand. A sideline; the plan is `docs/sand-pet/OUTLINE.md`, the research `docs/research/2026-12-23_sand-pet-lineage/`.
+
+`sand-pet.html` is the whole thing: one file, no library, no network. Open it in a browser with WebGL2.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `src/modules/` | ES modules with no page and no globals; tested with plain node |
+| `src/parts/` | the page's own code (WebGL, the cube, the hand, the loop); the files share one scope, in name order |
+| `src/page.html` | markup and styles; `/*SCRIPT*/` marks where the code goes |
+| `build.js` | joins them into `sand-pet.html` |
+| `test/run.js` | module tests |
+| `test/browser.js` | opens the built page in headless Chromium (needs Playwright; skipped without it) |
+
+Modules: `util`, `forms` (the bodies), `limbs` (one chain model, ten uses, every form's limb roles), `growth` (25 steps,
+four tiers, inner swarms), `needs` (attention, rest, curiosity; care; mood), `life` (the saved record, the fade clock,
+time away).
+
+## Commands
+
+```bash
+node SandPet/build.js            # write sand-pet.html
+node SandPet/build.js --check    # exit 1 when sand-pet.html is stale
+node SandPet/test/run.js         # module tests
+node SandPet/test/browser.js     # the page in a browser
+```
+
+After any change under `src/`: build, then both tests. `sand-pet.html` is committed, and `test/run.js` fails when it is stale.
+
+## Rules
+
+- No dependency, no network: the tests refuse an outside address in the page.
+- A module takes what it needs as arguments. Only parts touch the page, WebGL or `localStorage`.
+- The saved record is `{ "format": "vrg-sandpet-life", "version": 2 }` (`life.js`). Version 1 is still read; any other
+  format or version is refused and a new life starts. Change it only with a new version.
+- Needs never punish: an empty need changes what the entity does and slows growth. Text about time away carries no blame.
+- The sliders for growth, needs and days unattended are there to try things without waiting. They belong to the Lab
+  profile once profiles exist.
+
+## Not yet
+
+Not in the START registry or the catalogue: whether this is a tool is the Founder's call (outline, decision 4). Not run on
+a real phone. The cube's sand is a height-map stand-in until Echo's Homokkocka solver can be read.
