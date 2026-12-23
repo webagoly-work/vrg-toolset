@@ -3,63 +3,410 @@
 // makes neighbours share their speed. Position-based dynamics (Mueller et al. 2007; friction after Macklin et al. 2014):
 // move, push overlapping pairs apart, take the speed from where each grain ended. Stable at slow frames.
 // The cube is -1..1 on every axis. Nothing here knows about the page.
-export const PHI=.64;                                             // how much of a heap is grain and how much the gaps between
-export function newGrains(n){return{n,p:new Float32Array(n*3),q:new Float32Array(n*3),v:new Float32Array(n*3),rb:new Float32Array(n),r:new Float32Array(n),
- pi:new Int32Array(n*16),pj:new Int32Array(n*16),np:0,cs:new Int32Array(2),ord:new Int32Array(n),cell:new Int32Array(n),dim:0,vol:0,rmax:0,rs:1,moving:0}}
+export const PHI = 0.64; // how much of a heap is grain and how much the gaps between
+export function newGrains(n) {
+  return {
+    n,
+    p: new Float32Array(n * 3),
+    q: new Float32Array(n * 3),
+    v: new Float32Array(n * 3),
+    rb: new Float32Array(n),
+    r: new Float32Array(n),
+    pi: new Int32Array(n * 16),
+    pj: new Int32Array(n * 16),
+    np: 0,
+    cs: new Int32Array(2),
+    ord: new Int32Array(n),
+    cell: new Int32Array(n),
+    dim: 0,
+    vol: 0,
+    rmax: 0,
+    rs: 1,
+    moving: 0,
+  };
+}
 // lay n grains down as a bed that takes `vol` of the cube (0..1); spread: 0 = all one size, 1 = fine and coarse together
-export function fillGrains(Gs,vol,spread,rnd=Math.random){const n=Gs.n,rb=Gs.rb;let s3=0;for(let i=0;i<n;i++){const f=1+spread*.4*(2*rnd()-1);rb[i]=f;s3+=f*f*f}
- const r0=Math.cbrt(vol*8*PHI/(4.18879*s3));let rmax=0;for(let i=0;i<n;i++){rb[i]*=r0;Gs.r[i]=rb[i];if(rb[i]>rmax)rmax=rb[i]}
- const step=2.04*rmax,m=Math.max(1,Math.floor((2-2*rmax)/step)),off=(2-m*step)/2;
- for(let i=0;i<n;i++){const ix=i%m,iz=Math.floor(i/m)%m,iy=Math.floor(i/(m*m)),o=i*3;Gs.p[o]=-1+off+step*(ix+.5)+(rnd()-.5)*rmax*.1;Gs.p[o+2]=-1+off+step*(iz+.5)+(rnd()-.5)*rmax*.1;
-  Gs.p[o+1]=Math.min(1-rmax,-1+rmax+iy*step*.92);Gs.v[o]=Gs.v[o+1]=Gs.v[o+2]=0}Gs.vol=vol;Gs.rmax=rmax;Gs.rs=1;return Gs}
-function pairs(Gs,reach){const n=Gs.n,q=Gs.q,r=Gs.r;let rm=0;for(let i=0;i<n;i++)if(r[i]>rm)rm=r[i];const dim=Math.max(1,Math.min(48,Math.floor(2/(2*rm*reach)))),inv=dim/2,nc=dim*dim*dim;
- if(Gs.cs.length!==nc+1)Gs.cs=new Int32Array(nc+1);const cs=Gs.cs,cell=Gs.cell,ord=Gs.ord;cs.fill(0);
- for(let i=0;i<n;i++){const o=i*3;let cx=Math.floor((q[o]+1)*inv),cy=Math.floor((q[o+1]+1)*inv),cz=Math.floor((q[o+2]+1)*inv);cx=cx<0?0:cx>=dim?dim-1:cx;cy=cy<0?0:cy>=dim?dim-1:cy;cz=cz<0?0:cz>=dim?dim-1:cz;const c=cx+dim*(cy+dim*cz);cell[i]=c;cs[c+1]++}
- for(let c=0;c<nc;c++)cs[c+1]+=cs[c];const at=Gs._at&&Gs._at.length===nc?Gs._at:(Gs._at=new Int32Array(nc));at.set(cs.subarray(0,nc));for(let i=0;i<n;i++)ord[at[cell[i]]++]=i;
- const pi=Gs.pi,pj=Gs.pj,cap=pi.length;let np=0;
- for(let i=0;i<n;i++){const o=i*3,c=cell[i],cx=c%dim,cy=Math.floor(c/dim)%dim,cz=Math.floor(c/(dim*dim)),x=q[o],y=q[o+1],z=q[o+2],ri=r[i];
-  for(let dz=-1;dz<=1;dz++){const z2=cz+dz;if(z2<0||z2>=dim)continue;for(let dy=-1;dy<=1;dy++){const y2=cy+dy;if(y2<0||y2>=dim)continue;for(let dx=-1;dx<=1;dx++){const x2=cx+dx;if(x2<0||x2>=dim)continue;
-   const c2=x2+dim*(y2+dim*z2);for(let k=cs[c2];k<cs[c2+1];k++){const j=ord[k];if(j<=i)continue;const p=j*3,ex=x-q[p],ey=y-q[p+1],ez=z-q[p+2],R=(ri+r[j])*reach;
-    if(ex*ex+ey*ey+ez*ez<R*R&&np<cap){pi[np]=i;pj[np++]=j}}}}}}
- Gs.np=np;Gs.dim=dim}
+export function fillGrains(Gs, vol, spread, rnd = Math.random) {
+  const n = Gs.n,
+    rb = Gs.rb;
+  let s3 = 0;
+  for (let i = 0; i < n; i++) {
+    const f = 1 + spread * 0.4 * (2 * rnd() - 1);
+    rb[i] = f;
+    s3 += f * f * f;
+  }
+  const r0 = Math.cbrt((vol * 8 * PHI) / (4.18879 * s3));
+  let rmax = 0;
+  for (let i = 0; i < n; i++) {
+    rb[i] *= r0;
+    Gs.r[i] = rb[i];
+    if (rb[i] > rmax) rmax = rb[i];
+  }
+  const step = 2.04 * rmax,
+    m = Math.max(1, Math.floor((2 - 2 * rmax) / step)),
+    off = (2 - m * step) / 2;
+  for (let i = 0; i < n; i++) {
+    const ix = i % m,
+      iz = Math.floor(i / m) % m,
+      iy = Math.floor(i / (m * m)),
+      o = i * 3;
+    Gs.p[o] = -1 + off + step * (ix + 0.5) + (rnd() - 0.5) * rmax * 0.1;
+    Gs.p[o + 2] = -1 + off + step * (iz + 0.5) + (rnd() - 0.5) * rmax * 0.1;
+    Gs.p[o + 1] = Math.min(1 - rmax, -1 + rmax + iy * step * 0.92);
+    Gs.v[o] = Gs.v[o + 1] = Gs.v[o + 2] = 0;
+  }
+  Gs.vol = vol;
+  Gs.rmax = rmax;
+  Gs.rs = 1;
+  return Gs;
+}
+function pairs(Gs, reach) {
+  const n = Gs.n,
+    q = Gs.q,
+    r = Gs.r;
+  let rm = 0;
+  for (let i = 0; i < n; i++) if (r[i] > rm) rm = r[i];
+  const dim = Math.max(1, Math.min(48, Math.floor(2 / (2 * rm * reach)))),
+    inv = dim / 2,
+    nc = dim * dim * dim;
+  if (Gs.cs.length !== nc + 1) Gs.cs = new Int32Array(nc + 1);
+  const cs = Gs.cs,
+    cell = Gs.cell,
+    ord = Gs.ord;
+  cs.fill(0);
+  for (let i = 0; i < n; i++) {
+    const o = i * 3;
+    let cx = Math.floor((q[o] + 1) * inv),
+      cy = Math.floor((q[o + 1] + 1) * inv),
+      cz = Math.floor((q[o + 2] + 1) * inv);
+    cx = cx < 0 ? 0 : cx >= dim ? dim - 1 : cx;
+    cy = cy < 0 ? 0 : cy >= dim ? dim - 1 : cy;
+    cz = cz < 0 ? 0 : cz >= dim ? dim - 1 : cz;
+    const c = cx + dim * (cy + dim * cz);
+    cell[i] = c;
+    cs[c + 1]++;
+  }
+  for (let c = 0; c < nc; c++) cs[c + 1] += cs[c];
+  const at = Gs._at && Gs._at.length === nc ? Gs._at : (Gs._at = new Int32Array(nc));
+  at.set(cs.subarray(0, nc));
+  for (let i = 0; i < n; i++) ord[at[cell[i]]++] = i;
+  const pi = Gs.pi,
+    pj = Gs.pj,
+    cap = pi.length;
+  let np = 0;
+  for (let i = 0; i < n; i++) {
+    const o = i * 3,
+      c = cell[i],
+      cx = c % dim,
+      cy = Math.floor(c / dim) % dim,
+      cz = Math.floor(c / (dim * dim)),
+      x = q[o],
+      y = q[o + 1],
+      z = q[o + 2],
+      ri = r[i];
+    for (let dz = -1; dz <= 1; dz++) {
+      const z2 = cz + dz;
+      if (z2 < 0 || z2 >= dim) continue;
+      for (let dy = -1; dy <= 1; dy++) {
+        const y2 = cy + dy;
+        if (y2 < 0 || y2 >= dim) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          const x2 = cx + dx;
+          if (x2 < 0 || x2 >= dim) continue;
+          const c2 = x2 + dim * (y2 + dim * z2);
+          for (let k = cs[c2]; k < cs[c2 + 1]; k++) {
+            const j = ord[k];
+            if (j <= i) continue;
+            const p = j * 3,
+              ex = x - q[p],
+              ey = y - q[p + 1],
+              ez = z - q[p + 2],
+              R = (ri + r[j]) * reach;
+            if (ex * ex + ey * ey + ez * ez < R * R && np < cap) {
+              pi[np] = i;
+              pj[np++] = j;
+            }
+          }
+        }
+      }
+    }
+  }
+  Gs.np = np;
+  Gs.dim = dim;
+}
 // one frame. c: g [x,y,z] (pull, in the cube's own frame), mu (friction), coh (cling, 0..~.5), visc (0..1), keep (speed kept per second, 0..1),
 // rs (how much every grain is swollen: the fluid state takes more room), swirl (turning about the upright axis), push [x,y,z,R] (something in the bed)
-export function stepGrains(Gs,dt,c){const n=Gs.n,p=Gs.p,q=Gs.q,v=Gs.v,r=Gs.r,rb=Gs.rb,sub=Math.max(2,Math.min(3,Math.ceil(dt/.009))),h=dt/sub,g=c.g,mu=c.mu||0,coh=c.coh||0,visc=c.visc||0,
-  keep=Math.pow(c.keep==null?.6:c.keep,h),rs=c.rs||1,sw=c.swirl||0,P=c.push,iters=c.iters||3;
- if(rs!==Gs.rs){Gs.rs=rs}for(let i=0;i<n;i++)r[i]=rb[i]*rs;let moving=0;
- for(let s=0;s<sub;s++){
-  for(let i=0;i<n;i++){const o=i*3,cap=.6*r[i]/h;let vx=(v[o]+(g[0]-sw*p[o+2]*2)*h)*keep,vy=(v[o+1]+g[1]*h)*keep,vz=(v[o+2]+(g[2]+sw*p[o]*2)*h)*keep;const sp=Math.hypot(vx,vy,vz);if(sp>cap){const k=cap/sp;vx*=k;vy*=k;vz*=k}
-   q[o]=p[o]+vx*h;q[o+1]=p[o+1]+vy*h;q[o+2]=p[o+2]+vz*h}
-  pairs(Gs,coh>0?1.12:1.02);const pi=Gs.pi,pj=Gs.pj,np=Gs.np;
-  for(let it=0;it<iters;it++){
-   for(let k=0;k<np;k++){const i=pi[k],j=pj[k],a=i*3,b=j*3;let ex=q[a]-q[b],ey=q[a+1]-q[b+1],ez=q[a+2]-q[b+2];const d2=ex*ex+ey*ey+ez*ez,R=r[i]+r[j];
-    if(d2>=R*R){if(coh>0&&d2<R*R*1.2544){const d=Math.sqrt(d2),f=(d-R)/d*.5*coh;q[a]-=ex*f;q[a+1]-=ey*f;q[a+2]-=ez*f;q[b]+=ex*f;q[b+1]+=ey*f;q[b+2]+=ez*f}continue}
-    let d=Math.sqrt(d2);if(d<1e-6){ex=1e-4*((i*7+j)%5-2);ey=1e-4;ez=1e-4*((i+j*3)%5-2);d=Math.hypot(ex,ey,ez)}const C=Math.min(R-d,.5*R),nx=ex/d,ny=ey/d,nz=ez/d,f=C*.5;
-    q[a]+=nx*f;q[a+1]+=ny*f;q[a+2]+=nz*f;q[b]-=nx*f;q[b+1]-=ny*f;q[b+2]-=nz*f;
-    if(mu>0){let tx=(q[a]-p[a])-(q[b]-p[b]),ty=(q[a+1]-p[a+1])-(q[b+1]-p[b+1]),tz=(q[a+2]-p[a+2])-(q[b+2]-p[b+2]);const tn=tx*nx+ty*ny+tz*nz;tx-=tn*nx;ty-=tn*ny;tz-=tn*nz;const tl=Math.hypot(tx,ty,tz);
-     if(tl>1e-9){const w=(tl<mu*C?1:mu*C/tl)*.5;q[a]-=tx*w;q[a+1]-=ty*w;q[a+2]-=tz*w;q[b]+=tx*w;q[b+1]+=ty*w;q[b+2]+=tz*w}}}
-   // something moving in the bed parts the grains
-   if(P)for(let i=0;i<n;i++){const o=i*3,ex=q[o]-P[0],ey=q[o+1]-P[1],ez=q[o+2]-P[2],R=P[3]+r[i],d2=ex*ex+ey*ey+ez*ez;if(d2<R*R&&d2>1e-8){const d=Math.sqrt(d2),f=(R-d)/d*.5;q[o]+=ex*f;q[o+1]+=ey*f;q[o+2]+=ez*f}}
-   // the glass: nothing passes it; on the floor and walls a grain is held back by friction as on another grain
-   for(let i=0;i<n;i++){const o=i*3,lim=1-r[i];for(let k=0;k<3;k++){const x=q[o+k];if(x<-lim||x>lim){const pen=x<-lim?-lim-x:x-lim;q[o+k]=x<-lim?-lim:lim;
-     if(mu>0){const k1=(k+1)%3,k2=(k+2)%3,tx=q[o+k1]-p[o+k1],tz=q[o+k2]-p[o+k2],tl=Math.hypot(tx,tz);if(tl>1e-9){const w=tl<mu*pen?1:mu*pen/tl;q[o+k1]-=tx*w;q[o+k2]-=tz*w}}}}}}
-  for(let i=0;i<n*3;i++){v[i]=(q[i]-p[i])/h;p[i]=q[i]}
-  // thickness: neighbours share their speed
-  if(visc>0){const w=.5*Math.min(1,visc)*Math.min(1,h*60);for(let k=0;k<np;k++){const a=pi[k]*3,b=pj[k]*3;for(let t=0;t<3;t++){const dv=(v[b+t]-v[a+t])*w*.5;v[a+t]+=dv;v[b+t]-=dv}}}
-  // a grain held by friction comes to rest and does not creep
-  if(mu>0){const rest=.012+.03*mu;for(let i=0;i<n;i++){const o=i*3,sp=Math.hypot(v[o],v[o+1],v[o+2]);if(sp<rest){const k=sp/rest;v[o]*=k;v[o+1]*=k;v[o+2]*=k}}}}
- for(let i=0;i<n;i++){const o=i*3;if(v[o]*v[o]+v[o+1]*v[o+1]+v[o+2]*v[o+2]>.01)moving++}Gs.moving=moving/n;return Gs}
+export function stepGrains(Gs, dt, c) {
+  const n = Gs.n,
+    p = Gs.p,
+    q = Gs.q,
+    v = Gs.v,
+    r = Gs.r,
+    rb = Gs.rb,
+    sub = Math.max(2, Math.min(3, Math.ceil(dt / 0.009))),
+    h = dt / sub,
+    g = c.g,
+    mu = c.mu || 0,
+    coh = c.coh || 0,
+    visc = c.visc || 0,
+    keep = Math.pow(c.keep == null ? 0.6 : c.keep, h),
+    rs = c.rs || 1,
+    sw = c.swirl || 0,
+    P = c.push,
+    iters = c.iters || 3;
+  if (rs !== Gs.rs) {
+    Gs.rs = rs;
+  }
+  for (let i = 0; i < n; i++) r[i] = rb[i] * rs;
+  let moving = 0;
+  for (let s = 0; s < sub; s++) {
+    for (let i = 0; i < n; i++) {
+      const o = i * 3,
+        cap = (0.6 * r[i]) / h;
+      let vx = (v[o] + (g[0] - sw * p[o + 2] * 2) * h) * keep,
+        vy = (v[o + 1] + g[1] * h) * keep,
+        vz = (v[o + 2] + (g[2] + sw * p[o] * 2) * h) * keep;
+      const sp = Math.hypot(vx, vy, vz);
+      if (sp > cap) {
+        const k = cap / sp;
+        vx *= k;
+        vy *= k;
+        vz *= k;
+      }
+      q[o] = p[o] + vx * h;
+      q[o + 1] = p[o + 1] + vy * h;
+      q[o + 2] = p[o + 2] + vz * h;
+    }
+    pairs(Gs, coh > 0 ? 1.12 : 1.02);
+    const pi = Gs.pi,
+      pj = Gs.pj,
+      np = Gs.np;
+    for (let it = 0; it < iters; it++) {
+      for (let k = 0; k < np; k++) {
+        const i = pi[k],
+          j = pj[k],
+          a = i * 3,
+          b = j * 3;
+        let ex = q[a] - q[b],
+          ey = q[a + 1] - q[b + 1],
+          ez = q[a + 2] - q[b + 2];
+        const d2 = ex * ex + ey * ey + ez * ez,
+          R = r[i] + r[j];
+        if (d2 >= R * R) {
+          if (coh > 0 && d2 < R * R * 1.2544) {
+            const d = Math.sqrt(d2),
+              f = ((d - R) / d) * 0.5 * coh;
+            q[a] -= ex * f;
+            q[a + 1] -= ey * f;
+            q[a + 2] -= ez * f;
+            q[b] += ex * f;
+            q[b + 1] += ey * f;
+            q[b + 2] += ez * f;
+          }
+          continue;
+        }
+        let d = Math.sqrt(d2);
+        if (d < 1e-6) {
+          ex = 1e-4 * (((i * 7 + j) % 5) - 2);
+          ey = 1e-4;
+          ez = 1e-4 * (((i + j * 3) % 5) - 2);
+          d = Math.hypot(ex, ey, ez);
+        }
+        const C = Math.min(R - d, 0.5 * R),
+          nx = ex / d,
+          ny = ey / d,
+          nz = ez / d,
+          f = C * 0.5;
+        q[a] += nx * f;
+        q[a + 1] += ny * f;
+        q[a + 2] += nz * f;
+        q[b] -= nx * f;
+        q[b + 1] -= ny * f;
+        q[b + 2] -= nz * f;
+        if (mu > 0) {
+          let tx = q[a] - p[a] - (q[b] - p[b]),
+            ty = q[a + 1] - p[a + 1] - (q[b + 1] - p[b + 1]),
+            tz = q[a + 2] - p[a + 2] - (q[b + 2] - p[b + 2]);
+          const tn = tx * nx + ty * ny + tz * nz;
+          tx -= tn * nx;
+          ty -= tn * ny;
+          tz -= tn * nz;
+          const tl = Math.hypot(tx, ty, tz);
+          if (tl > 1e-9) {
+            const w = (tl < mu * C ? 1 : (mu * C) / tl) * 0.5;
+            q[a] -= tx * w;
+            q[a + 1] -= ty * w;
+            q[a + 2] -= tz * w;
+            q[b] += tx * w;
+            q[b + 1] += ty * w;
+            q[b + 2] += tz * w;
+          }
+        }
+      }
+      // something moving in the bed parts the grains
+      if (P)
+        for (let i = 0; i < n; i++) {
+          const o = i * 3,
+            ex = q[o] - P[0],
+            ey = q[o + 1] - P[1],
+            ez = q[o + 2] - P[2],
+            R = P[3] + r[i],
+            d2 = ex * ex + ey * ey + ez * ez;
+          if (d2 < R * R && d2 > 1e-8) {
+            const d = Math.sqrt(d2),
+              f = ((R - d) / d) * 0.5;
+            q[o] += ex * f;
+            q[o + 1] += ey * f;
+            q[o + 2] += ez * f;
+          }
+        }
+      // the glass: nothing passes it; on the floor and walls a grain is held back by friction as on another grain
+      for (let i = 0; i < n; i++) {
+        const o = i * 3,
+          lim = 1 - r[i];
+        for (let k = 0; k < 3; k++) {
+          const x = q[o + k];
+          if (x < -lim || x > lim) {
+            const pen = x < -lim ? -lim - x : x - lim;
+            q[o + k] = x < -lim ? -lim : lim;
+            if (mu > 0) {
+              const k1 = (k + 1) % 3,
+                k2 = (k + 2) % 3,
+                tx = q[o + k1] - p[o + k1],
+                tz = q[o + k2] - p[o + k2],
+                tl = Math.hypot(tx, tz);
+              if (tl > 1e-9) {
+                const w = tl < mu * pen ? 1 : (mu * pen) / tl;
+                q[o + k1] -= tx * w;
+                q[o + k2] -= tz * w;
+              }
+            }
+          }
+        }
+      }
+    }
+    for (let i = 0; i < n * 3; i++) {
+      v[i] = (q[i] - p[i]) / h;
+      p[i] = q[i];
+    }
+    // thickness: neighbours share their speed
+    if (visc > 0) {
+      const w = 0.5 * Math.min(1, visc) * Math.min(1, h * 60);
+      for (let k = 0; k < np; k++) {
+        const a = pi[k] * 3,
+          b = pj[k] * 3;
+        for (let t = 0; t < 3; t++) {
+          const dv = (v[b + t] - v[a + t]) * w * 0.5;
+          v[a + t] += dv;
+          v[b + t] -= dv;
+        }
+      }
+    }
+    // a grain held by friction comes to rest and does not creep
+    if (mu > 0) {
+      const rest = 0.012 + 0.03 * mu;
+      for (let i = 0; i < n; i++) {
+        const o = i * 3,
+          sp = Math.hypot(v[o], v[o + 1], v[o + 2]);
+        if (sp < rest) {
+          const k = sp / rest;
+          v[o] *= k;
+          v[o + 1] *= k;
+          v[o + 2] *= k;
+        }
+      }
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    const o = i * 3;
+    if (v[o] * v[o] + v[o + 1] * v[o + 1] + v[o + 2] * v[o + 2] > 0.01) moving++;
+  }
+  Gs.moving = moving / n;
+  return Gs;
+}
 // a stir or a knock: grains near a point are thrown outward and up
-export function kickGrains(Gs,x,y,z,rad,str,rnd=Math.random){for(let i=0;i<Gs.n;i++){const o=i*3,ex=Gs.p[o]-x,ey=Gs.p[o+1]-y,ez=Gs.p[o+2]-z,d=Math.hypot(ex,ey,ez);if(d<rad){const w=(1-d/rad)*str;Gs.v[o]+=(ex/(d+.02)*.6+(rnd()-.5))*w;Gs.v[o+1]+=(.8+rnd()*.6)*w;Gs.v[o+2]+=(ez/(d+.02)*.6+(rnd()-.5))*w}}}
+export function kickGrains(Gs, x, y, z, rad, str, rnd = Math.random) {
+  for (let i = 0; i < Gs.n; i++) {
+    const o = i * 3,
+      ex = Gs.p[o] - x,
+      ey = Gs.p[o + 1] - y,
+      ez = Gs.p[o + 2] - z,
+      d = Math.hypot(ex, ey, ez);
+    if (d < rad) {
+      const w = (1 - d / rad) * str;
+      Gs.v[o] += ((ex / (d + 0.02)) * 0.6 + (rnd() - 0.5)) * w;
+      Gs.v[o + 1] += (0.8 + rnd() * 0.6) * w;
+      Gs.v[o + 2] += ((ez / (d + 0.02)) * 0.6 + (rnd() - 0.5)) * w;
+    }
+  }
+}
 // the bed's surface as one height per cell (0 = the floor), for everything that asks how high the bed stands; act: how much it moves there
-export function toHeight(Gs,h,act,G,smooth=0){h.fill(0);const k=(G-1)/2,cw=2/(G-1);for(let c=0;c<act.length;c++)act[c]*=.9;
- for(let i=0;i<Gs.n;i++){const o=i*3,r=Gs.r[i],x=Gs.p[o],z=Gs.p[o+2],top=Gs.p[o+1]+1,sp=Math.min(1,Math.hypot(Gs.v[o],Gs.v[o+1],Gs.v[o+2])*.8),i0=Math.max(0,Math.ceil((x-r+1)*k)),i1=Math.min(G-1,Math.floor((x+r+1)*k)),j0=Math.max(0,Math.ceil((z-r+1)*k)),j1=Math.min(G-1,Math.floor((z+r+1)*k));
-  for(let j=j0;j<=j1;j++)for(let ii=i0;ii<=i1;ii++){const dx=ii*cw-1-x,dz=j*cw-1-z,d2=r*r-dx*dx-dz*dz;if(d2<0)continue;const y=top+Math.sqrt(d2),c=ii+j*G;if(y>h[c])h[c]=y;if(sp>act[c])act[c]=sp}}
- // a cell no grain stands over (by the glass, or a gap between two) takes the height beside it
- for(let pass=0;pass<2;pass++)for(let j=0;j<G;j++)for(let i=0;i<G;i++){const c=i+j*G;if(h[c]>0)continue;let m=0;if(i>0&&h[c-1]>m)m=h[c-1];if(i<G-1&&h[c+1]>m)m=h[c+1];if(j>0&&h[c-G]>m)m=h[c-G];if(j<G-1&&h[c+G]>m)m=h[c+G];h[c]=m>0?m:0}
- // smoothed, it is the surface a skin can be laid over (the balls' tops are bumpy)
- const t=smooth>0?(Gs._t&&Gs._t.length===h.length?Gs._t:(Gs._t=new Float32Array(h.length))):null;
- for(let pass=0;pass<smooth;pass++){t.set(h);for(let j=0;j<G;j++)for(let i=0;i<G;i++){const a=i>0?i-1:i,b=i<G-1?i+1:i,u=j>0?j-1:j,d=j<G-1?j+1:j;h[i+j*G]=(t[i+j*G]*2+t[a+j*G]+t[b+j*G]+t[i+u*G]+t[i+d*G])/6}}
- return h}
+export function toHeight(Gs, h, act, G, smooth = 0) {
+  h.fill(0);
+  const k = (G - 1) / 2,
+    cw = 2 / (G - 1);
+  for (let c = 0; c < act.length; c++) act[c] *= 0.9;
+  for (let i = 0; i < Gs.n; i++) {
+    const o = i * 3,
+      r = Gs.r[i],
+      x = Gs.p[o],
+      z = Gs.p[o + 2],
+      top = Gs.p[o + 1] + 1,
+      sp = Math.min(1, Math.hypot(Gs.v[o], Gs.v[o + 1], Gs.v[o + 2]) * 0.8),
+      i0 = Math.max(0, Math.ceil((x - r + 1) * k)),
+      i1 = Math.min(G - 1, Math.floor((x + r + 1) * k)),
+      j0 = Math.max(0, Math.ceil((z - r + 1) * k)),
+      j1 = Math.min(G - 1, Math.floor((z + r + 1) * k));
+    for (let j = j0; j <= j1; j++)
+      for (let ii = i0; ii <= i1; ii++) {
+        const dx = ii * cw - 1 - x,
+          dz = j * cw - 1 - z,
+          d2 = r * r - dx * dx - dz * dz;
+        if (d2 < 0) continue;
+        const y = top + Math.sqrt(d2),
+          c = ii + j * G;
+        if (y > h[c]) h[c] = y;
+        if (sp > act[c]) act[c] = sp;
+      }
+  }
+  // a cell no grain stands over (by the glass, or a gap between two) takes the height beside it
+  for (let pass = 0; pass < 2; pass++)
+    for (let j = 0; j < G; j++)
+      for (let i = 0; i < G; i++) {
+        const c = i + j * G;
+        if (h[c] > 0) continue;
+        let m = 0;
+        if (i > 0 && h[c - 1] > m) m = h[c - 1];
+        if (i < G - 1 && h[c + 1] > m) m = h[c + 1];
+        if (j > 0 && h[c - G] > m) m = h[c - G];
+        if (j < G - 1 && h[c + G] > m) m = h[c + G];
+        h[c] = m > 0 ? m : 0;
+      }
+  // smoothed, it is the surface a skin can be laid over (the balls' tops are bumpy)
+  const t = smooth > 0 ? (Gs._t && Gs._t.length === h.length ? Gs._t : (Gs._t = new Float32Array(h.length))) : null;
+  for (let pass = 0; pass < smooth; pass++) {
+    t.set(h);
+    for (let j = 0; j < G; j++)
+      for (let i = 0; i < G; i++) {
+        const a = i > 0 ? i - 1 : i,
+          b = i < G - 1 ? i + 1 : i,
+          u = j > 0 ? j - 1 : j,
+          d = j < G - 1 ? j + 1 : j;
+        h[i + j * G] = (t[i + j * G] * 2 + t[a + j * G] + t[b + j * G] + t[i + u * G] + t[i + d * G]) / 6;
+      }
+  }
+  return h;
+}
 // how much the grains overlap, as a share of their size (0 = none): a check that the bed is sound
-export function overlap(Gs){pairs(Object.assign(Gs,{q:Gs.p}),1);let worst=0;for(let k=0;k<Gs.np;k++){const a=Gs.pi[k]*3,b=Gs.pj[k]*3,R=Gs.r[Gs.pi[k]]+Gs.r[Gs.pj[k]],d=Math.hypot(Gs.p[a]-Gs.p[b],Gs.p[a+1]-Gs.p[b+1],Gs.p[a+2]-Gs.p[b+2]);if((R-d)/R>worst)worst=(R-d)/R}return worst}
+export function overlap(Gs) {
+  pairs(Object.assign(Gs, { q: Gs.p }), 1);
+  let worst = 0;
+  for (let k = 0; k < Gs.np; k++) {
+    const a = Gs.pi[k] * 3,
+      b = Gs.pj[k] * 3,
+      R = Gs.r[Gs.pi[k]] + Gs.r[Gs.pj[k]],
+      d = Math.hypot(Gs.p[a] - Gs.p[b], Gs.p[a + 1] - Gs.p[b + 1], Gs.p[a + 2] - Gs.p[b + 2]);
+    if ((R - d) / R > worst) worst = (R - d) / R;
+  }
+  return worst;
+}

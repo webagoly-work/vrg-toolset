@@ -54,3 +54,9 @@ After any change under `src/`: build, then both tests. `sand-pet.html` is commit
 
 Not in the START registry or the catalogue: whether this is a tool is the Founder's call (outline, decision 4). Not run on
 a real phone. The cube's sand is a height-map stand-in until Echo's Homokkocka solver can be read.
+
+## Formatting
+
+The sources are formatted with Prettier 3 (`npx prettier@3 --print-width 150 --single-quote --write src test build.js`;
+`src/parts/10-start.js` and `80-loop.js` open and close one shared block, so they are not whole files to a formatter:
+leave the first alone and wrap the second before formatting). Prettier is not a dependency: nothing here needs it to build or run.
