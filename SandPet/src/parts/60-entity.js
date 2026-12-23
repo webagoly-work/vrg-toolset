@@ -131,6 +131,7 @@ function stepGrowth(dt, t, beat) {
     GW.lv = l;
     Object.assign(GW, growthOf(l, eN));
     S.limbs = GW.limbs;
+    setLimbs(S.limbs);
     E.kind = '';
     if (l < FORM_AT[E.form] && E.fade < 0.2) {
       E.age = 99;

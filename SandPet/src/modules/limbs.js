@@ -45,6 +45,12 @@ export function limbBase(f, j, L, c, out) {
   out[2] = tD[2] / l;
   return out;
 }
+// the roots of the limbs of the user's own body, for the limb count they were made for (set by skeleton.js setAnatomy)
+let ROOTS = null;
+export const setLimbRoots = (r, L) => {
+  ROOTS = r || null;
+  if (ROOTS) ROOTS.L = L;
+};
 export const tA = [0, 0, 0],
   tD = [0, 0, 0],
   tH = [0, 0, 0],
@@ -238,6 +244,18 @@ function limbTarget0(f, j, L, c) {
       use(3, 0, 0.42, 1, 0.016, 2, 0.6, 3, 0.16, 4, 4, 5, 5.5 + j * 0.7, 7, 0.35, 9, 0.5, 10, 2.3 + j * 0.9);
       break;
     }
+    case 'mine': {
+      // a body the user made: its limbs grow from its loose ends, on the way each end was pointing (anatomy.js limbRoots)
+      const R = ROOTS && ROOTS.L === L ? ROOTS[j] : null;
+      if (R) {
+        const z = (j % 2 ? -1 : 1) * 0.18 * (1 + (j >> 1) * 0.3);
+        set3(tA, R.x, R.y, 0);
+        set3(tD, R.dx, R.dy, z);
+        use(c.limbMode || 0);
+        break;
+      }
+    }
+    // falls through: no body, so as the ideoform
     default: {
       const yy = 1 - (2 * (j + 0.5)) / L,
         r = Math.sqrt(1 - yy * yy),

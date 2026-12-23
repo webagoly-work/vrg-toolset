@@ -20,11 +20,11 @@ function anSave() {
 // give the creature the body on the table
 function anUse() {
   if (!AN.A || !AN.A.nodes.length) return;
-  setAnatomy(AN.A);
   AN.used = true;
+  S.limbs = limbsOf(AN.A); // one for each loose end
+  setAnatomy(AN.A, S.limbs);
   if (AN.traits) {
     Object.assign(FEEL.mine, AN.traits.feel);
-    S.limbs = limbsOf(AN.A);
     if (GW.lv >= USE_AT[AN.traits.use]) S.limbMode = AN.traits.use;
   }
   $('mineB').hidden = false;
@@ -352,7 +352,7 @@ try {
     AN.A = A;
     AN.used = true;
     AN.mode = 'edit';
-    setAnatomy(A);
+    setAnatomy(A, S.limbs);
     if (o.feel) for (const k in FEEL.mine) if (typeof o.feel[k] === 'number') FEEL.mine[k] = o.feel[k];
     $('mineB').hidden = false;
   }

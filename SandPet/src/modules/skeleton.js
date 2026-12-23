@@ -1,6 +1,6 @@
-import { anatomyBones } from './anatomy.js';
+import { anatomyBones, limbRoots } from './anatomy.js';
 import { sm } from './util.js';
-import { LC, limbPt } from './limbs.js';
+import { LC, limbPt, setLimbRoots } from './limbs.js';
 import { NODES, nodeS } from './chain.js';
 // skeleton: the invisible inside of the entity. Points joined by bones; every bone has two radii and a weight.
 // Nothing here is drawn. The grains are free: field.js lets them gather, hover and orbit round these bones, so the
@@ -66,9 +66,12 @@ const P = [0, 0, 0],
   R0 = [0, 0, 0];
 // the body the user made, if any (anatomy.js): the form 'mine'
 let MINE = null;
-export const setAnatomy = (A) => {
+export const setAnatomy = (A, L) => {
   MINE = A && A.nodes && A.nodes.length ? A : null;
+  setLimbs(L);
 };
+// its limbs are rooted for a given number of them: call again when that number changes
+export const setLimbs = (L) => setLimbRoots(MINE && L ? limbRoots(MINE, L) : null, L);
 export const hasAnatomy = () => !!MINE;
 function bodyBones(K, f, t, medC) {
   const A = (ax, ay, az, bx, by, bz, ra, rb) => addBone(K, ax, ay, az, bx, by, bz, ra, rb == null ? ra : rb, 0, 1);

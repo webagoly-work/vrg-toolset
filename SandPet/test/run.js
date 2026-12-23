@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import { sm, clamp } from '../src/modules/util.js';
 import { FORMS, NAMES, SPEED, INCORP, isIncorp, FEEL, DOING, ghostly } from '../src/modules/forms.js';
-import { tD, limbBase, LIMB, NP, LC, LF, LA, tP, limbTarget, stepLimbs, limbPt, USES, useFor } from '../src/modules/limbs.js';
+import { tA, tD, limbBase, LIMB, NP, LC, LF, LA, tP, limbTarget, stepLimbs, limbPt, USES, useFor } from '../src/modules/limbs.js';
 import { MAXLV, FORM_AT, USE_AT, levelOf, tierOf, growthOf, newSwarms, stepSwarms } from '../src/modules/growth.js';
-import { MAXB, newSkeleton, addBone, buildSkeleton, toWorld, JOINTS, newSpine, stepSpine, bendAlong, setAnatomy, hasAnatomy } from '../src/modules/skeleton.js';
+import { MAXB, newSkeleton, addBone, buildSkeleton, toWorld, JOINTS, newSpine, stepSpine, bendAlong, setAnatomy, setLimbs, hasAnatomy } from '../src/modules/skeleton.js';
 import { REST, FALL, BOUND, makeField, stepField } from '../src/modules/field.js';
 import { THINK, REMEMBERS, newMind, think, forget, startle, stepMind } from '../src/modules/mind.js';
 import {
@@ -14,6 +14,7 @@ import {
   toAnatomy,
   traitsOf,
   limbsOf,
+  limbRoots,
   growNode,
   addNode,
   toggleLine,
@@ -524,8 +525,56 @@ test('anatomy: a closed mark joins up, marks that cross share a node, and loose 
   assert.equal(ring.lines.length, ring.nodes.length, 'a ring has as many lines as nodes');
   const cross = toAnatomy([mark((u) => ({ x: -0.5 + u, y: 0 }), 40), mark((u) => ({ x: 0.5, y: 0.02 - 0.5 * u }), 40)]);
   assert.equal(cross.nodes.length, 3, 'the second mark starts in the first one\'s end');
-  assert.equal(limbsOf(cross), 4);
+  assert.equal(limbsOf(cross), 3);
   assert.equal(limbsOf(ring), 3, 'never fewer than three');
+  // a mark that starts on the middle of another joins it there: a spine with two legs and a fin is one body
+  const body = toAnatomy([
+    mark((u) => ({ x: 0.4 - 0.8 * u, y: 0 }), 40, { w: 0.1 }),
+    mark((u) => ({ x: 0.15, y: -0.02 - 0.35 * u }), 30, { w: 0.03 }),
+    mark((u) => ({ x: -0.15, y: -0.02 - 0.35 * u }), 30, { w: 0.03 }),
+    mark((u) => ({ x: 0, y: 0.02 + 0.3 * u }), 30, { w: 0.03 }),
+  ]);
+  assert.equal(body.nodes.length, 8, 'two for the spine, three where the others join it, three ends');
+  assert.equal(body.lines.length, 7, 'one piece: a line fewer than nodes');
+  assert.equal(limbRoots(body).ends, 4, 'the tail, two legs and the fin');
+});
+test('anatomy: its limbs grow from its loose ends, pointing on the way each end was going, never from its head', () => {
+  // a spine along x with its head on the right, a tail, and two legs down
+  const A = readAnatomy({
+    format: 'vrg-sandpet-anatomy',
+    version: 1,
+    nodes: [
+      { x: 0.5, y: 0, v: 0.08 },
+      { x: 0, y: 0, v: 0.12 },
+      { x: -0.5, y: 0, v: 0.03 },
+      { x: 0.1, y: -0.4, v: 0.03 },
+      { x: -0.2, y: -0.4, v: 0.03 },
+    ],
+    lines: [[0, 1], [1, 2], [1, 3], [1, 4]],
+  });
+  const R = limbRoots(A);
+  assert.equal(R.ends, 3, 'tail and two legs; the head is not one');
+  assert.equal(limbsOf(A), 3);
+  assert.deepEqual([R[0].x, R[0].y], [-0.5, 0], 'the end farthest from the head first');
+  assert.ok(Math.abs(R[0].dx + 1) < 1e-9 && Math.abs(R[0].dy) < 1e-9, 'the tail points back');
+  assert.ok(R.every((r) => r.end && !(r.x === 0.5 && r.y === 0)));
+  assert.ok(R.filter((r) => r.dy < -0.7).length === 2, 'the legs point down');
+  const five = limbRoots(A, 5);
+  assert.equal(five.length, 5);
+  assert.equal(five.filter((r) => !r.end).length, 2, 'more limbs than ends: the rest grow from its heaviest node');
+  assert.ok(five.slice(3).every((r) => Math.hypot(r.x, r.y) < 0.12 && r.dx < 0.7), 'round the heaviest node, not forward');
+  assert.equal(limbRoots(A, 2).length, 2, 'fewer limbs than ends: the far ends are served');
+  // and the limbs' targets take them
+  setAnatomy(A, 3);
+  limbTarget('mine', 0, 3, { limbMode: 0 });
+  assert.deepEqual([tA[0], tA[1]], [-0.5, 0]);
+  assert.ok(tD[0] < -0.9);
+  limbTarget('mine', 0, 4, { limbMode: 0 });
+  assert.ok(Math.hypot(tA[0], tA[1]) < 0.1, 'for a count the roots were not made for, as the ideoform');
+  setLimbs(4);
+  limbTarget('mine', 3, 4, { limbMode: 0 });
+  assert.ok(Math.hypot(tA[0], tA[1]) < 0.12, 'the fourth grows from the heaviest node');
+  setAnatomy(null);
 });
 test('anatomy: how it was drawn becomes how it behaves', () => {
   const wave = (u) => ({ x: -0.5 + u, y: 0.2 * Math.sin(u * 6.28) }),

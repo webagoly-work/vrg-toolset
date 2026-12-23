@@ -326,6 +326,8 @@ syncUI();
 window.__cube = {
       MO,
       AN,
+      // where each limb is rooted now, in the body's own units
+      limbRootsNow: () => Array.from({ length: S.limbs }, (_, j) => [LA[j * 3], LA[j * 3 + 1], LA[j * 3 + 2]]),
   PL,
   SKN,
   get grains() {

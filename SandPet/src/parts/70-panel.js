@@ -197,6 +197,7 @@ $('reseed').onclick = () => {
 };
 $('limbs').addEventListener('input', (e) => {
   S.limbs = +e.target.value;
+  setLimbs(S.limbs);
   syncUI();
   save();
 });

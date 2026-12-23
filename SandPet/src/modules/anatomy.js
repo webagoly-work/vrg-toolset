@@ -75,6 +75,26 @@ export function toAnatomy(strokes, name) {
       else
         for (let k = 0; k < nodes.length && id < 0; k++)
           if (k !== prev && Math.hypot(nodes[k].x - p.x, nodes[k].y - p.y) < Math.max(nodes[k].v, p.w / 2) * 0.9) id = k;
+      // the start or end of a mark that lies on a line already there joins it: the line gets a node at that place
+      if (id < 0 && (n === 0 || n === keep.length - 1) && nodes.length < MAXN)
+        for (let k = 0; k < lines.length && id < 0; k++) {
+          const [a, b] = lines[k];
+          if (a === prev || b === prev) continue;
+          const A = nodes[a],
+            B = nodes[b],
+            dx = B.x - A.x,
+            dy = B.y - A.y,
+            u = ((p.x - A.x) * dx + (p.y - A.y) * dy) / (dx * dx + dy * dy || 1e-12);
+          if (u <= 0.02 || u >= 0.98) continue;
+          const v = A.v + (B.v - A.v) * u,
+            hx = A.x + dx * u,
+            hy = A.y + dy * u;
+          if (Math.hypot(p.x - hx, p.y - hy) > Math.max(v, p.w / 2) * 1.1) continue;
+          id = nodes.length;
+          nodes.push({ x: hx, y: hy, v });
+          lines[k] = [a, id];
+          lines.push([id, b]);
+        }
       if (id < 0) {
         if (nodes.length >= MAXN) return;
         id = nodes.length;
@@ -175,11 +195,48 @@ export function traitsOf(strokes) {
 }
 // limbs: one for every loose end of the body but its head, never fewer than 3 nor more than 9
 export function limbsOf(A) {
-  const deg = new Uint8Array(A.nodes.length);
-  for (const l of A.lines) (deg[l[0]]++, deg[l[1]]++);
-  let ends = 0;
-  for (const d of deg) if (d === 1) ends++;
-  return Math.max(3, Math.min(9, ends - 1 + 3));
+  return Math.max(3, Math.min(9, limbRoots(A).ends));
+}
+// where its limbs grow from: the loose ends of the body (a node with one line), each pointing on the way its line was going.
+// Its head is the node farthest forward; a limb never grows from the head. The longest loose ends come first, so with few limbs
+// the far ends are served before the stubs. When there are fewer ends than limbs, the rest grow from its heaviest node, spread
+// round it. Each root: {x, y, dx, dy, v, end} (end: false for one that grows from the heaviest node).
+export function limbRoots(A, L) {
+  const N = A.nodes,
+    deg = new Uint8Array(N.length),
+    nb = new Int32Array(N.length).fill(-1);
+  for (const [a, b] of A.lines) {
+    deg[a]++;
+    deg[b]++;
+    nb[a] = b;
+    nb[b] = a;
+  }
+  let head = 0,
+    heavy = 0;
+  N.forEach((n, i) => {
+    if (n.x > N[head].x + 1e-9 || (Math.abs(n.x - N[head].x) <= 1e-9 && n.y > N[head].y)) head = i;
+    if (n.v > N[heavy].v) heavy = i;
+  });
+  const roots = [];
+  N.forEach((n, i) => {
+    if (deg[i] !== 1 || i === head) return;
+    const m = N[nb[i]],
+      l = Math.hypot(n.x - m.x, n.y - m.y) || 1;
+    roots.push({ x: n.x, y: n.y, dx: (n.x - m.x) / l, dy: (n.y - m.y) / l, v: n.v, end: true, far: Math.hypot(n.x - N[head].x, n.y - N[head].y) });
+  });
+  roots.sort((a, b) => b.far - a.far);
+  const ends = roots.length,
+    want = L == null ? ends : L,
+    extra = Math.max(0, want - ends),
+    h = N[heavy];
+  roots.length = Math.min(ends, want);
+  for (let k = 0; k < extra; k++) {
+    // spread round the heaviest node, away from the front
+    const an = 3.14159 + ((k + 0.5) / extra - 0.5) * 4.4;
+    roots.push({ x: h.x + Math.cos(an) * h.v * 0.8, y: h.y + Math.sin(an) * h.v * 0.8, dx: Math.cos(an), dy: Math.sin(an), v: h.v, end: false, far: 0 });
+  }
+  roots.ends = ends;
+  return roots;
 }
 // changes by hand. grow: +1 a step larger, -1 a step smaller
 export const growNode = (A, i, dir) => {

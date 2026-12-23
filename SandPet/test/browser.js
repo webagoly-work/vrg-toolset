@@ -128,8 +128,7 @@ await set(p, 'nRest', 95);
 await p.waitForTimeout(600);
 ok((await need()).mood !== 'tired', 'rested: it gets up');
 await p.click('#rest');
-await p.waitForTimeout(500);
-ok(/resting/.test(await read(p)), '"Let it rest" sends it to rest');
+ok(await until(async () => /resting/.test(await read(p))), '"Let it rest" sends it to rest');
 await p.click('#rest');
 // fading and waking
 await set(p, 'skip', 14);
@@ -406,6 +405,21 @@ await shot(ph, 'phone');
   await a.waitForTimeout(2500);
   const got = await ev(() => ({ form: __cube.E.form, hidden: document.getElementById('anat').hidden, mine: !document.getElementById('mineB').hidden, bones: __cube.bones.n }));
   ok(got.form === 'mine' && got.hidden && got.mine && got.bones > nodes, 'it is given the drawn body, and "Mine" joins its forms');
+  // its limbs grow from the loose ends of what was drawn: every limb's root lies on a node that has one line
+  const rootedNow = () => ev(() => {
+    const A = __cube.AN.A,
+      deg = A.nodes.map(() => 0);
+    for (const l of A.lines) (deg[l[0]]++, deg[l[1]]++);
+    const ends = A.nodes.filter((n, i) => deg[i] === 1),
+      LA = __cube.limbRootsNow();
+    return { limbs: LA.length, ends: ends.length, on: LA.filter((r) => ends.some((n) => Math.hypot(n.x - r[0], n.y - r[1]) < 0.03)).length };
+  });
+  await until(async () => {
+    const r = await rootedNow();
+    return r.on >= Math.min(r.limbs, r.ends - 1);
+  });
+  const rooted = await rootedNow();
+  ok(rooted.on >= Math.min(rooted.limbs, rooted.ends - 1) && rooted.on > 0, 'its limbs are rooted at the loose ends of the drawing: ' + JSON.stringify(rooted));
   await a.reload();
   await a.waitForTimeout(1500);
   ok(await ev(() => !document.getElementById('mineB').hidden), 'the body is kept for the next visit');
