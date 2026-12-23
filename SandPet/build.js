@@ -9,6 +9,9 @@ const DIR = path.dirname(fileURLToPath(import.meta.url)),
   OUT = path.join(DIR, 'sand-pet.html');
 export const MODULES = [
   'util',
+  'view',
+  'settings',
+  'bed',
   'forms',
   'limbs',
   'anatomy',
@@ -23,6 +26,8 @@ export const MODULES = [
   'mind', 'spider',
   'needs',
   'life',
+  'creature',
+  'say',
 ];
 export function build() {
   const parts = fs

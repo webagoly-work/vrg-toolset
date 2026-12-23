@@ -40,21 +40,6 @@ const vao = (p, arrs, idx) => {
   gl.bindVertexArray(null);
   return v;
 };
-const mul = (a, b) => {
-  const o = new Float32Array(16);
-  for (let c = 0; c < 4; c++)
-    for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
-  return o;
-};
-const persp = (fy, asp, n, f) => {
-  const t = 1 / Math.tan(fy / 2);
-  return new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, (2 * f * n) / (n - f), 0]);
-};
-const norm = (v) => {
-    const l = Math.hypot(v[0], v[1], v[2]) || 1;
-    return [v[0] / l, v[1] / l, v[2] / l];
-  },
-  cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const SMP = `uniform sampler2D uTex;uniform float uG;
 vec4 smp(vec2 uv){vec2 f=clamp(uv,0.,1.)*(uG-1.);ivec2 i=min(ivec2(floor(f)),ivec2(int(uG)-2));vec2 t=f-vec2(i);
  vec4 a=texelFetch(uTex,i,0),b=texelFetch(uTex,i+ivec2(1,0),0),c=texelFetch(uTex,i+ivec2(0,1),0),d=texelFetch(uTex,i+ivec2(1,1),0);return mix(mix(a,b,t.x),mix(c,d,t.x),t.y);}

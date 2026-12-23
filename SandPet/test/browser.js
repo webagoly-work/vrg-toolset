@@ -352,6 +352,15 @@ await shot(ph, 'phone');
     (await st()).eng === 'bed' && /One surface/.test(await g.evaluate(() => document.getElementById('engSays').textContent)),
     'the light flowing bed can be chosen instead',
   );
+  await g.waitForTimeout(700);
+  const bedOk = await g.evaluate(() => {
+    let lo = 9,
+      hi = -9,
+      sum = 0;
+    for (const x of __cube.h) ((lo = Math.min(lo, x)), (hi = Math.max(hi, x)), (sum += x));
+    return { ok: Number.isFinite(sum) && lo >= 0 && hi <= 2 && sum > 0, read: document.getElementById('read').textContent };
+  });
+  ok(bedOk.ok && /\d+% full/.test(bedOk.read), 'and it flows: every height is a number in the cube (' + bedOk.read.slice(-30) + ')');
   await g.close();
 }
 // ---- the manners of a jumping spider

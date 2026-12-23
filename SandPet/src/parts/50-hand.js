@@ -1,23 +1,8 @@
 // ---------------------------------------------------------------- the hand
 const down = new Map();
 let pinch = 0;
-function camera() {
-  const cp = Math.cos(pitch),
-    C = [Math.sin(yaw) * cp * dist, Math.sin(pitch) * dist - 0.25, Math.cos(yaw) * cp * dist],
-    f = norm([-C[0], -0.25 - C[1], -C[2]]),
-    r = norm(cross(f, [0, 1, 0])),
-    u = cross(r, f);
-  return { C, f, r, u };
-}
-function rot() {
-  const a = tiltA + ovA,
-    b = tiltB + ovB,
-    ca = Math.cos(a),
-    sa = Math.sin(a),
-    cb = Math.cos(b),
-    sb = Math.sin(b);
-  return [cb, -sb, 0, ca * sb, ca * cb, -sa, sa * sb, sa * cb, ca];
-} // rows of Rx(a)*Rz(b)
+const camera = () => cameraOf(yaw, pitch, dist),
+  rot = () => tiltRows(tiltA + ovA, tiltB + ovB);
 function stirAt(ev) {
   const b = cv.getBoundingClientRect(),
     nx = ((ev.clientX - b.left) / b.width) * 2 - 1,

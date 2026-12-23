@@ -134,7 +134,7 @@ LIMB.forEach((m, i) => {
   b.onclick = () => {
     S.limbMode = i;
     S.limbAuto = false;
-    limbT = 0;
+    C.limbT = 0;
     S.life = false;
     E.age = 99;
     setForm('ideoform');
@@ -148,7 +148,7 @@ $('grow').addEventListener('input', (e) => {
 });
 $('lauto').onclick = () => {
   S.limbAuto = !S.limbAuto;
-  limbAutoT = 0;
+  C.limbAutoT = 0;
   syncUI();
 };
 for (const f of FORMS) {

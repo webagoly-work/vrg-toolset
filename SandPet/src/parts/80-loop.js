@@ -48,10 +48,9 @@ function frame(now) {
   else for (let s = 0; s < SUB; s++) stepBed(gx + sx * 2.2, gz, gd);
   const energy = Math.min(1, Math.abs(swirlW) * 0.7 + shakeE);
   if (energy > 0.25 && E.alive && S.cube) ((life.attended = Date.now()), (life.skip = 0), ($('skip').value = 0));
-  stepMorph(MO, dt, { mood: E.mood, slow: RM });
-  const beat = MO.beat,
-    hm = HMAX * (S.vs + (vf() - S.vs) * lqMean);
-  const mote = stepEntity(dt, energy, beat, hm);
+  const hm = HMAX * (S.vs + (vf() - S.vs) * lqMean);
+  const mote = stepEntity(dt, energy, hm),
+    beat = MO.beat;
   lastMote = [mote[0], mote[1], mote[2], Math.max(0.05, EN.push * 0.6)];
   for (let c = 0; c < NC; c++) {
     tex[c * 4] = h[c];
@@ -63,29 +62,12 @@ function frame(now) {
   // draw
   const asp = w / hh,
     k = camera(),
-    view = new Float32Array([
-      k.r[0],
-      k.u[0],
-      -k.f[0],
-      0,
-      k.r[1],
-      k.u[1],
-      -k.f[1],
-      0,
-      k.r[2],
-      k.u[2],
-      -k.f[2],
-      0,
-      -(k.r[0] * k.C[0] + k.r[1] * k.C[1] + k.r[2] * k.C[2]),
-      -(k.u[0] * k.C[0] + k.u[1] * k.C[1] + k.u[2] * k.C[2]),
-      k.f[0] * k.C[0] + k.f[1] * k.C[1] + k.f[2] * k.C[2],
-      1,
-    ]);
-  const fov = asp < 0.8 ? 0.6 * (0.8 / asp) ** 0.6 : 0.6,
-    VP = mul(persp(Math.min(1.25, fov), asp, 0.5, 40), view),
+    view = viewOf(k);
+  const fov = fovOf(asp),
+    VP = mul(persp(fov, asp, 0.5, 40), view),
     M = new Float32Array([R[0], R[3], R[6], 0, R[1], R[4], R[7], 0, R[2], R[5], R[8], 0, sx * 0.05, 0, 0, 1]),
     I = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
-  const px = cv.height / (2 * Math.tan(Math.min(1.25, fov) / 2));
+  const px = cv.height / (2 * Math.tan(fov / 2));
   gl.viewport(0, 0, cv.width, cv.height);
   gl.disable(gl.BLEND);
   gl.disable(gl.CULL_FACE);
@@ -151,9 +133,9 @@ function frame(now) {
   gl.clear(gl.DEPTH_BUFFER_BIT);
   gl.bindVertexArray(vEnt);
   gl.bindBuffer(gl.ARRAY_BUFFER, bPl);
-  gl.bufferSubData(gl.ARRAY_BUFFER, 0, eP);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, C.eP);
   gl.bindBuffer(gl.ARRAY_BUFFER, bEnt);
-  gl.bufferSubData(gl.ARRAY_BUFFER, 0, eD);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, C.eD);
   gl.uniform1f(pE.u.uFree, S.shell.free);
   gl.uniform1f(pE.u.uShell, 0);
   gl.uniform1f(pE.u.uSplatE, 0);
@@ -171,7 +153,7 @@ function frame(now) {
         gl.uniform1f(pE.u.uShell, 1);
         gl.uniform1f(pE.u.uSplatE, wt);
         gl.uniform1f(pE.u.uGrowE, 1.2 + grow);
-        gl.drawArrays(gl.POINTS, 0, eN);
+        gl.drawArrays(gl.POINTS, 0, C.n);
       },
       [(EN.sx * cv.width) / w, cv.height - (EN.sy * cv.height) / hh, Math.min(cv.height * 0.6, (px * 1.7) / Math.max(2, dist - 1.2))],
     );
@@ -182,19 +164,16 @@ function frame(now) {
     gl.uniform1f(pE.u.uSplatE, 0);
     gl.uniform1f(pE.u.uGrowE, 0);
   }
-  gl.drawArrays(gl.POINTS, 0, eN);
+  gl.drawArrays(gl.POINTS, 0, C.n);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE);
   gl.depthMask(false);
   gl.uniform1f(pE.u.uHalo, 1);
-  gl.drawArrays(gl.POINTS, 0, eN);
+  gl.drawArrays(gl.POINTS, 0, C.n);
   {
-    const MV = mul(VP, M),
-      cx = MV[0] * mote[0] + MV[4] * mote[1] + MV[8] * mote[2] + MV[12],
-      cy = MV[1] * mote[0] + MV[5] * mote[1] + MV[9] * mote[2] + MV[13],
-      cw = MV[3] * mote[0] + MV[7] * mote[1] + MV[11] * mote[2] + MV[15];
-    EN.sx = ((cx / cw) * 0.5 + 0.5) * w;
-    EN.sy = (1 - ((cy / cw) * 0.5 + 0.5)) * hh;
+    const at = project(mul(VP, M), mote, w, hh);
+    EN.sx = at[0];
+    EN.sy = at[1];
   }
   gl.enable(gl.BLEND);
   gl.depthMask(false);
@@ -253,64 +232,7 @@ function frame(now) {
             : 'Settling to sand';
     let v = 0;
     for (let c = 0; c < NC; c++) v += h[c];
-    const f = E.fade,
-      stg = f < 0.2 && (isIncorp(E.form) || E.ghost > 0.5) ? 'Incorporeal' : stageOf(f),
-      q = E.st || {};
-    const doing =
-      (E.rollT > 0
-        ? 'rolling right round'
-        : E.arms && AR.busy && !MD.doing && E.since >= 1.4
-          ? (AR.busy > 1 ? AR.busy + ' arms' : 'one arm') + ' reaching out by ' + (AR.busy > 1 ? 'themselves' : 'itself')
-          : JS.doing && E.play <= 0 && E.since >= 1.4
-            ? JS.doing
-            : MD.doing && E.play <= 0 && E.since >= 1.4
-            ? MD.doing
-            : E.play > 0
-              ? 'playing'
-              : E.mood === 'tired' || S.rest
-                ? 'resting'
-                : E.mood === 'lonely'
-                  ? 'waiting near you'
-                  : E.since < 1.4
-                    ? 'changing form'
-                    : q.hang
-                      ? E.dwell < 1.3 && E.age > 1
-                        ? 'hanging, thinking'
-                        : 'lowering itself on a strand'
-                      : q.inv
-                        ? 'crawling on the ceiling'
-                        : q.float
-                          ? 'resting on the surface'
-                          : DOING[E.form]) + (E.ghost > 0.5 && E.since >= 1.4 ? ', as a blob of light' : '');
-    $('read').innerHTML =
-      (E.alive
-        ? '<b>' +
-          NAMES[E.form] +
-          '</b>, ' +
-          doing +
-          ' (' +
-          MOOD[E.mood || 'content'] +
-          '). ' +
-          tierOf(GW.lv) +
-          ', step ' +
-          GW.lv +
-          '. ' +
-          stg +
-          ', ' +
-          S.limbs +
-          ' limbs' +
-          ' as ' +
-          (USES[E.form] || LIMB[S.limbMode][1]) +
-          ', ' +
-          GW.active.toLocaleString('en') +
-          ' grains.'
-        : '<b>Asleep' +
-          (S.cube ? ' in the sand' : '') +
-          '.</b> ' +
-          (S.cube ? 'Swirl or shake the cube, or tap the light' : 'Tap the light') +
-          ' to wake it' +
-          (E.pres > 0.02 ? ': ' + Math.round(E.pres * 100) + '%.' : '.')) +
-      (S.cube ? ' Cube: ' + st.toLowerCase() + ', ' + Math.round((v / NC / HMAX) * 100) + '% full.' : '');
+    $('read').innerHTML = readout({ E, AR, MD, JS, S, GW, state: st, full: v / NC / HMAX });
     $('oLevel').textContent = S.L < 0.02 ? 'sand' : S.L > 0.98 ? 'fluid' : Math.round(S.L * 100) + '%';
     $('oSkip').textContent = Math.round(E.fade * 140) / 10 + ' d';
     syncNeeds();
@@ -353,7 +275,7 @@ window.__cube = {
   GW,
   MD,
   get field() {
-    return FLD;
+    return C.FLD;
   },
   get bones() {
     return WS;

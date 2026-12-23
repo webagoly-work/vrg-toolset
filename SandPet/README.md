@@ -10,10 +10,12 @@ sand. A sideline; the plan is `docs/sand-pet/OUTLINE.md`, the research `docs/res
 | Path | What |
 |---|---|
 | `src/modules/` | ES modules with no page and no globals; tested with plain node |
-| `src/parts/` | the page's own code (WebGL, the cube, the hand, the loop); the files share one scope, in name order |
+| `src/parts/` | the page's glue only: WebGL (shaders, buffers, drawing), the DOM (panel, anatomy page), pointer input, `localStorage`; the files share one scope, in name order |
 | `src/page.html` | markup and styles; `/*SCRIPT*/` marks where the code goes |
 | `build.js` | joins them into `sand-pet.html` |
 | `test/run.js` | module tests |
+| `test/page.test.js` | the bed, the camera, the settings record, the status line |
+| `test/creature.test.js` | the creature run with no page: a whole life, sped up |
 | `test/browser.js` | opens the built page in headless Chromium (needs Playwright; skipped without it) |
 
 Modules: `util`, `forms` (the two families, corporeal creatures and incorporeal blob forms; how each holds its grains;
@@ -27,23 +29,32 @@ fixed place; they gather, hover and orbit round the bones, are shed by movement,
 an action: it notices, looks, a flash crosses its inside, it gathers; and the idle gestures: glances, twitches, pauses,
 dropped thoughts, reveries in which a limb does what it did in another form), `growth` (25 steps,
 four tiers, inner swarms), `needs` (attention, rest, curiosity; care; mood), `life` (the saved record, the fade clock,
-time away).
+time away), `creature` (the entity whole, with no page: `newCreature({ S, life })` and `C.step(dt, env)`; the page gives it the world each frame
+(time, the bed's height, how fluid, the camera, the hand) and draws what comes out, and a test does the same), `bed` (the light engine: one height per cell), `view` (the camera's
+arithmetic), `settings` (what is chosen, as the record `vrg-sandpet-settings` v1), `say` (the status line in words).
+
+What is still only in parts, and so covered only by the browser test: the shaders and draw calls (`40-gl`, `80-loop`), the stir of a finger in the bed and
+the pointer gestures (`50-hand`), the panel's wiring (`70-panel`), the anatomy page's canvas and taps (`75-anatomy`), the glue between the real grains and the height map (`35-grains`).
 
 ## Commands
 
 ```bash
 node SandPet/build.js            # write sand-pet.html
 node SandPet/build.js --check    # exit 1 when sand-pet.html is stale
-node SandPet/test/run.js         # module tests
+node SandPet/test/run.js            # module tests
+node SandPet/test/page.test.js      # bed, camera, settings, status line
+node SandPet/test/creature.test.js  # the creature with no page
 node SandPet/test/browser.js     # the page in a browser
 ```
 
-After any change under `src/`: build, then both tests. `sand-pet.html` is committed, and `test/run.js` fails when it is stale.
+After any change under `src/`: build, then `npm test` in `SandPet/` (the three node suites) and the browser test. `sand-pet.html` is committed, and `test/run.js` fails when it is stale.
 
 ## Rules
 
 - No dependency, no network: the tests refuse an outside address in the page.
 - A module takes what it needs as arguments. Only parts touch the page, WebGL or `localStorage`.
+- Built, every module and part shares one scope: a top-level name must be unique across all of them (the build test does not catch a clash; `node --check` on the built script does).
+- The settings record is `{ "format": "vrg-sandpet-settings", "version": 1 }` (`settings.js`); a record saved before it had a name is still read.
 - The saved record is `{ "format": "vrg-sandpet-life", "version": 2 }` (`life.js`). Version 1 is still read; any other
   format or version is refused and a new life starts. Change it only with a new version.
 - Needs never punish: an empty need changes what the entity does and slows growth. Text about time away carries no blame.
