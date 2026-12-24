@@ -4,6 +4,26 @@ window.VRG_ARCHIVE = {
  "about": "The VRG Artifact Archive: every one-shot interactive HTML page Claude made (published claude.ai artifacts and local one-off pages). Edit here or use node Archive/archive.js add; then node Archive/archive.js build. files/<id>.html = the saved copy; url = the live artifact; localPath = a page kept where it is.",
  "items": [
   {
+   "id": "homokkocka",
+   "title": "Homokkocka",
+   "created": "2026-12-23",
+   "updated": "2026-12-23",
+   "lang": "en",
+   "vrg": true,
+   "group": "VRG core",
+   "kind": "tool",
+   "summary": "A glass cube of chroma sand that turns to fluid and back, with adjustable room for each state, tilt, stir, swirl and shake, and an ideoform that gathers grains when the cube is swirled.",
+   "purpose": "The first digital environment (aquarium and terrarium) for the sand pet sideline; a cloud rebuild until Echo's Homokkocka solver can be read.",
+   "context": [
+    "Sideline: offline Tamagotchi-like entity from Raj and Living Space 3D",
+    "Echo's original (living-space3d, dn/echo) was not reachable from the cloud",
+    "Half and half 1:1, Aqua-Terra 1:3"
+   ],
+   "tags": [],
+   "file": "files/homokkocka.html",
+   "url": "https://claude.ai/artifact/PdBZkHNQTw6buqFkkPnECN"
+  },
+  {
    "id": "ki1-christmas-plan",
    "title": "KI1 Christmas plan",
    "created": "2026-12-23",
@@ -26,6 +46,64 @@ window.VRG_ARCHIVE = {
     "local"
    ],
    "url": "https://claude.ai/artifact/TjWQVDoQ2xVt66sa69KQQT"
+  },
+  {
+   "id": "sand-pet",
+   "title": "Sand pet",
+   "created": "2026-12-23",
+   "updated": "2026-12-23",
+   "lang": "en",
+   "vrg": true,
+   "group": "VRG core",
+   "kind": "tool",
+   "summary": "The sand pet's morphing body: 8 192 grains of its own that take seven forms (ideoform, angelfish, medusa, bat, spider, platelet, vapour) with 3 to 9 limbs, live a small day in the glass cube or with no container, fade when unattended and wake again.",
+   "purpose": "First build of the entity itself, on top of the Homokkocka environment; the cube is optional.",
+   "context": [
+    "After the lineage research and the briefing page",
+    "The Founder: the container is an addition, the pet must work without it",
+    "Echo's grain solver still awaited"
+   ],
+   "tags": [],
+   "file": "files/sand-pet.html",
+   "url": "https://claude.ai/artifact/LNxTAnxUZio9p7YPAkFmY3"
+  },
+  {
+   "id": "sand-pet-briefing",
+   "title": "Sand pet briefing",
+   "created": "2026-12-23",
+   "updated": "2026-12-23",
+   "lang": "en",
+   "vrg": true,
+   "group": "VRG core",
+   "kind": "explainer",
+   "summary": "Progress briefing for the sand pet sideline with live 2D sketches: the cube's sand and fluid room, the entity's shape-shifting and fading, limb modes, the 25-step growth ladder and the fly brain portions.",
+   "purpose": "To bring the Founder up to speed on the sideline and collect five decisions.",
+   "context": [
+    "After the parts catalogue, the Homokkocka cloud page and the lineage research",
+    "Echo's solver still awaited from Tower"
+   ],
+   "tags": [],
+   "file": "files/sand-pet-briefing.html",
+   "url": "https://claude.ai/artifact/WeuQJxLbgTosYiFrkFSa5d"
+  },
+  {
+   "id": "sand-pet-hardware-plan",
+   "title": "Sand pet hardware plan",
+   "created": "2026-12-23",
+   "updated": "2026-12-23",
+   "lang": "hu",
+   "vrg": true,
+   "group": "VRG core",
+   "kind": "explainer",
+   "summary": "Plan for a first physical Sand pet on an ESP32-S3: parts, pin table and wiring diagram, sizes, a clear sandwich build with no printed shell, and what of the pet fits the chip.",
+   "purpose": "The planning session's PLAN.md as a page the Founder can read; nothing built or bought.",
+   "context": [
+    "The Founder asked whether the pet can live on an ESP module",
+    "Written by the session Tower started, branch claude/grain-sand-pet-hardware-2fwpg1"
+   ],
+   "tags": [],
+   "file": "files/sand-pet-hardware-plan.html",
+   "url": "https://claude.ai/artifact/RDy9B3NkJnJoFJfXaDwGvZ"
   },
   {
    "id": "mindspace-oltony-hex",

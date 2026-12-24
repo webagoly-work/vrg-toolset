@@ -1,0 +1,1 @@
+{ "name": "sand-pet", "private": true, "type": "module", "scripts": { "build": "node build.js", "test": "node test/run.js && node test/page.test.js && node test/day.test.js && node test/keep.test.js && node test/draw.test.js && node test/creature.test.js && node test/engine.test.js && node --test test/echo.test.js", "test:browser": "node test/browser.js" } }

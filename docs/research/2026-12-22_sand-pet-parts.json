@@ -1,0 +1,722 @@
+{
+ "format": "vrg-sandpet-parts",
+ "version": 1,
+ "date": "2026-12-22",
+ "status": "research; nothing built, no outside code run",
+ "buckets": {
+  "use": "Licence allows copying with its notice",
+  "study": "Read only: copyleft or non-commercial",
+  "ask": "No clear licence: ideas only, or ask the author"
+ },
+ "slots": [
+  {
+   "id": "body",
+   "label": "Body: grains and target shapes",
+   "seam": "shape(i) -> position; phase 0..1; mass kept",
+   "own": "Living Space 3D src/creator/sandsea.js (Homoktenger)",
+   "default": "Homoktenger shader, 14 000 grains"
+  },
+  {
+   "id": "box",
+   "label": "Box: glass, floor, light, tilt",
+   "seam": "walls, gravity vector, pointer hit",
+   "own": "Living Space 3D plugins/_arena.js (see-through walls, edge box)",
+   "default": "Fresnel faces and edges, no real transmission"
+  },
+  {
+   "id": "mood",
+   "label": "Movement and mood",
+   "seam": "rules table in -> force per grain or flock out",
+   "own": "Otletter/mindspace/gizmos/raj.js (8 behaviours, RULES table)",
+   "default": "Raj, moved from 2D to 3D"
+  },
+  {
+   "id": "life",
+   "label": "Needs, time, growth",
+   "seam": "tick(minutes), events, serialize",
+   "own": "Living Space 3D sim.js (energy, age), parts.js (12 body parts)",
+   "default": "Three needs, catch-up when reopened"
+  },
+  {
+   "id": "mind",
+   "label": "Choice and personality",
+   "seam": "needs + senses -> chosen action",
+   "own": "Raj's transition table",
+   "default": "Utility scores over the table"
+  },
+  {
+   "id": "touch",
+   "label": "Touch and teaching",
+   "seam": "gesture or motion -> named event",
+   "own": "nooro/creation ($P gestures, 7 strokes)",
+   "default": "Tap, stroke, shake"
+  },
+  {
+   "id": "sound",
+   "label": "Sound",
+   "seam": "named event -> sound",
+   "own": "data-vault plugins/console-sound",
+   "default": "ZzFX"
+  },
+  {
+   "id": "words",
+   "label": "Words",
+   "seam": "state -> short text",
+   "own": "nooro/creation lexicon and generator",
+   "default": "Tracery grammar"
+  },
+  {
+   "id": "games",
+   "label": "Mini-games",
+   "seam": "start(ctx) -> result event",
+   "own": "Living Space 3D plugins (cellball, herding, timetrial)",
+   "default": "One: gather the grains"
+  },
+  {
+   "id": "save",
+   "label": "Save and share",
+   "seam": "{format, version} JSON; text capsule",
+   "own": "Living Space 3D capsule.js, data-vault plugins/capsule-codec",
+   "default": "IndexedDB plus capsule export"
+  },
+  {
+   "id": "theme",
+   "label": "Look",
+   "seam": "design tokens",
+   "own": "MindSpace themes, Oltony Hex",
+   "default": "One theme"
+  },
+  {
+   "id": "lab",
+   "label": "Optional organs",
+   "seam": "same seams, off by default",
+   "own": "docs/research/flip-spike, CYD boards",
+   "default": "Off"
+  }
+ ],
+ "profiles": [
+  {
+   "id": "simple",
+   "label": "Simple",
+   "slots": [
+    "body",
+    "box",
+    "mood",
+    "life",
+    "touch",
+    "save",
+    "theme"
+   ],
+   "about": "A cube on the desk. Three moods, three needs."
+  },
+  {
+   "id": "alive",
+   "label": "Alive",
+   "slots": [
+    "body",
+    "box",
+    "mood",
+    "life",
+    "mind",
+    "touch",
+    "sound",
+    "words",
+    "games",
+    "save",
+    "theme"
+   ],
+   "about": "The full pet: personality, voice, one game. Recommended default."
+  },
+  {
+   "id": "lab",
+   "label": "Lab",
+   "slots": [
+    "body",
+    "box",
+    "mood",
+    "life",
+    "mind",
+    "touch",
+    "sound",
+    "words",
+    "games",
+    "save",
+    "theme",
+    "lab"
+   ],
+   "about": "Everything, with open sliders and the experimental organs."
+  }
+ ],
+ "parts": [
+  {
+   "slot": "body",
+   "name": "mrdoob/three.js",
+   "url": "https://github.com/mrdoob/three.js",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "npm metadata",
+   "version": "0.188.0",
+   "what": "Renderer; MeshSurfaceSampler turns any mesh into grain targets; GPUComputationRenderer keeps grain state on the GPU"
+  },
+  {
+   "slot": "body",
+   "name": "av/safe-sand",
+   "url": "https://github.com/av/safe-sand",
+   "licence": "none found",
+   "bucket": "ask",
+   "evidence": "licence file",
+   "version": "e27bafa",
+   "what": "Closest technically: WebGL2 sand, 100k-460k grains by its own account, tilt, grain sound, quality steps"
+  },
+  {
+   "slot": "body",
+   "name": "SamG-Coder/grain-cuda-sand",
+   "url": "https://github.com/SamG-Coder/grain-cuda-sand",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": "8c8348b",
+   "what": "131k grains with contact physics in WebGPU"
+  },
+  {
+   "slot": "body",
+   "name": "morganpage/aicraft-pixel-engine",
+   "url": "https://github.com/morganpage/aicraft-pixel-engine",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": "2c0bc73",
+   "what": "Deterministic 2D sand engine, 23 materials, growth and heat, no dependencies"
+  },
+  {
+   "slot": "body",
+   "name": "PeytonNowlin/grainfall",
+   "url": "https://github.com/PeytonNowlin/grainfall",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": null,
+   "what": "Falling-sand reference"
+  },
+  {
+   "slot": "body",
+   "name": "MaxBittker/sandspiel",
+   "url": "https://github.com/MaxBittker/sandspiel",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": null,
+   "what": "Falling-sand with many living materials (Rust/WASM)"
+  },
+  {
+   "slot": "body",
+   "name": "DeckardGer/Powder-Sim",
+   "url": "https://github.com/DeckardGer/Powder-Sim",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": null,
+   "what": "GPU powder reference"
+  },
+  {
+   "slot": "body",
+   "name": "danielfvm/VoxelWorld",
+   "url": "https://github.com/danielfvm/VoxelWorld",
+   "licence": "GPL-3.0",
+   "bucket": "study",
+   "evidence": "licence file",
+   "version": null,
+   "what": "3D falling-sand rules"
+  },
+  {
+   "slot": "body",
+   "name": "ericleong/sand.js",
+   "url": "https://github.com/ericleong/sand.js",
+   "licence": "GPL-3.0",
+   "bucket": "study",
+   "evidence": "search result only",
+   "version": null,
+   "what": "WebGL falling sand"
+  },
+  {
+   "slot": "body",
+   "name": "chrismaldona2/tsl-morphing-particles",
+   "url": "https://github.com/chrismaldona2/tsl-morphing-particles",
+   "licence": "none found",
+   "bucket": "ask",
+   "evidence": "licence file",
+   "version": null,
+   "what": "Morphing between shapes in TSL"
+  },
+  {
+   "slot": "body",
+   "name": "niccolofanton/particles-shaders",
+   "url": "https://github.com/niccolofanton/particles-shaders",
+   "licence": "none found",
+   "bucket": "ask",
+   "evidence": "licence file",
+   "version": null,
+   "what": "Particle shape transitions"
+  },
+  {
+   "slot": "body",
+   "name": "dgreenheck/webgpu-galaxy",
+   "url": "https://github.com/dgreenheck/webgpu-galaxy",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": null,
+   "what": "WebGPU particle structure to learn from"
+  },
+  {
+   "slot": "box",
+   "name": "willwaltz/globes",
+   "url": "https://github.com/willwaltz/globes",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": "93c3b81",
+   "what": "Glass globe with water, sand and fish; best visual reference; WebGPU, developed on a top-end card"
+  },
+  {
+   "slot": "box",
+   "name": "winchxyz/aetherflow",
+   "url": "https://github.com/winchxyz/aetherflow",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": "216b89e",
+   "what": "Fluid in glass, one file, WebGPU"
+  },
+  {
+   "slot": "box",
+   "name": "mauupa0/flow-mpm-fluid",
+   "url": "https://github.com/mauupa0/flow-mpm-fluid",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": "9bbb9fd",
+   "what": "Tilt-driven fluid"
+  },
+  {
+   "slot": "box",
+   "name": "matsuoka-601/WebGPU-Ocean",
+   "url": "https://github.com/matsuoka-601/WebGPU-Ocean",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": null,
+   "what": "MLS-MPM fluid in a box"
+  },
+  {
+   "slot": "box",
+   "name": "holtsetio/flow",
+   "url": "https://github.com/holtsetio/flow",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": "5bdbacc",
+   "what": "MLS-MPM in three.js"
+  },
+  {
+   "slot": "box",
+   "name": "APS4087/spill",
+   "url": "https://github.com/APS4087/spill",
+   "licence": "none found",
+   "bucket": "ask",
+   "evidence": "licence file",
+   "version": null,
+   "what": "Tilt fluid"
+  },
+  {
+   "slot": "mood",
+   "name": "hunar4321/particle-life",
+   "url": "https://github.com/hunar4321/particle-life",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": null,
+   "what": "Attraction rules that make lifelike clusters"
+  },
+  {
+   "slot": "mood",
+   "name": "cazala/party",
+   "url": "https://github.com/cazala/party",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": null,
+   "what": "Particle engine with modular forces"
+  },
+  {
+   "slot": "mood",
+   "name": "Chakazul/Lenia",
+   "url": "https://github.com/Chakazul/Lenia",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": null,
+   "what": "Smooth artificial creatures; a possible second kind of body"
+  },
+  {
+   "slot": "mood",
+   "name": "AtsuyaTsuchida/lenia-webgl",
+   "url": "https://github.com/AtsuyaTsuchida/lenia-webgl",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": null,
+   "what": "Lenia in one WebGL2 file"
+  },
+  {
+   "slot": "mood",
+   "name": "google-research/self-organising-systems",
+   "url": "https://github.com/google-research/self-organising-systems",
+   "licence": "Apache-2.0",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": null,
+   "what": "Shapes that grow back after damage: the pet heals when poked"
+  },
+  {
+   "slot": "mood",
+   "name": "SakanaAI/digital-ecosystem",
+   "url": "https://github.com/SakanaAI/digital-ecosystem",
+   "licence": "Apache-2.0",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": null,
+   "what": "Competing neural automata"
+  },
+  {
+   "slot": "mood",
+   "name": "cazala/automata",
+   "url": "https://github.com/cazala/automata",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": null,
+   "what": "Neural automata playground"
+  },
+  {
+   "slot": "life",
+   "name": "ClemPera/tamagochi",
+   "url": "https://github.com/ClemPera/tamagochi",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": "7a5e6f8",
+   "what": "Best pet core: engine.js holds needs, moods, memories and catch-up capped at 12 h; no dependencies"
+  },
+  {
+   "slot": "life",
+   "name": "Tech-aficionado/Tamagochi---Open-Source-Game",
+   "url": "https://github.com/Tech-aficionado/Tamagochi---Open-Source-Game",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": null,
+   "what": "3D pet in React; ideas for rooms and care"
+  },
+  {
+   "slot": "life",
+   "name": "sion-rgb/picopals-8bit",
+   "url": "https://github.com/sion-rgb/picopals-8bit",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": null,
+   "what": "Save migration, checksum and snapshots"
+  },
+  {
+   "slot": "life",
+   "name": "plateaukao/tamagochi",
+   "url": "https://github.com/plateaukao/tamagochi",
+   "licence": "MIT in README only",
+   "bucket": "ask",
+   "evidence": "README",
+   "version": "74c7a45",
+   "what": "Single-file classic clone"
+  },
+  {
+   "slot": "life",
+   "name": "autosam/Tamaweb",
+   "url": "https://github.com/autosam/Tamaweb",
+   "licence": "CC BY-NC-SA 4.0",
+   "bucket": "study",
+   "evidence": "licence file",
+   "version": "90ae3a7",
+   "what": "Largest open web pet; its mod packages are worth reading"
+  },
+  {
+   "slot": "life",
+   "name": "dammafra/dammagotchi",
+   "url": "https://github.com/dammafra/dammagotchi",
+   "licence": "AGPL-3.0",
+   "bucket": "study",
+   "evidence": "licence file",
+   "version": null,
+   "what": "3D classic pet"
+  },
+  {
+   "slot": "life",
+   "name": "jcrona/tamalib",
+   "url": "https://github.com/jcrona/tamalib",
+   "licence": "GPL-2.0",
+   "bucket": "study",
+   "evidence": "licence file",
+   "version": null,
+   "what": "Emulates the original; needs Bandai's ROM"
+  },
+  {
+   "slot": "life",
+   "name": "Adrianotiger/desktopPet",
+   "url": "https://github.com/Adrianotiger/desktopPet",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": null,
+   "what": "Pets described in a data file; a desktop-pet mode"
+  },
+  {
+   "slot": "life",
+   "name": "LorisYounger/VPet",
+   "url": "https://github.com/LorisYounger/VPet",
+   "licence": "not verified",
+   "bucket": "ask",
+   "evidence": "not read",
+   "version": null,
+   "what": "Desktop pet with a mod system"
+  },
+  {
+   "slot": "mind",
+   "name": "13luck/utility-ai-behavior",
+   "url": "https://github.com/13luck/utility-ai-behavior",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": "0.4.2",
+   "what": "Tiny utility AI, no dependencies"
+  },
+  {
+   "slot": "mind",
+   "name": "nikkorn/mistreevous",
+   "url": "https://github.com/nikkorn/mistreevous",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": "4.3.1",
+   "what": "Behaviour trees in a readable text form"
+  },
+  {
+   "slot": "mind",
+   "name": "behavior3/behavior3js",
+   "url": "https://github.com/behavior3/behavior3js",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": null,
+   "what": "Behaviour trees"
+  },
+  {
+   "slot": "mind",
+   "name": "statelyai/xstate",
+   "url": "https://github.com/statelyai/xstate",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "npm metadata",
+   "version": "5.33.5",
+   "what": "State machines; heavy for this"
+  },
+  {
+   "slot": "mind",
+   "name": "matthewp/robot",
+   "url": "https://github.com/matthewp/robot",
+   "licence": "BSD-2-Clause",
+   "bucket": "use",
+   "evidence": "npm metadata",
+   "version": "1.4.0",
+   "what": "Very small state machine (robot3)"
+  },
+  {
+   "slot": "mind",
+   "name": "hthetiot/norm-caos",
+   "url": "https://github.com/hthetiot/norm-caos",
+   "licence": "MIT in README only",
+   "bucket": "ask",
+   "evidence": "README",
+   "version": "ffe2843",
+   "what": "Creatures-like biochemistry in the browser"
+  },
+  {
+   "slot": "mind",
+   "name": "openc2e/openc2e",
+   "url": "https://github.com/openc2e/openc2e",
+   "licence": "LGPL-2.1",
+   "bucket": "study",
+   "evidence": "licence file",
+   "version": null,
+   "what": "Creatures engine: drives, chemicals, genome"
+  },
+  {
+   "slot": "sound",
+   "name": "KilledByAPixel/ZzFX",
+   "url": "https://github.com/KilledByAPixel/ZzFX",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "npm metadata",
+   "version": "1.4.0",
+   "what": "Tiny synthesiser"
+  },
+  {
+   "slot": "sound",
+   "name": "chr15m/jsfxr",
+   "url": "https://github.com/chr15m/jsfxr",
+   "licence": "Unlicense",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": null,
+   "what": "Retro sound maker"
+  },
+  {
+   "slot": "sound",
+   "name": "@simpllyf/ditty",
+   "url": "https://www.npmjs.com/package/@simpllyf/ditty",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "npm metadata",
+   "version": "0.6.0",
+   "what": "Generated background music"
+  },
+  {
+   "slot": "sound",
+   "name": "cportka/8bit-sfx",
+   "url": "https://github.com/cportka/8bit-sfx",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": "8b748cc",
+   "what": "Retro effects"
+  },
+  {
+   "slot": "sound",
+   "name": "Acedio/animalese.js",
+   "url": "https://github.com/Acedio/animalese.js",
+   "licence": "MIT code, CC BY 4.0 voice",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": "6f18a90",
+   "what": "Babble voice; the voice file needs a credit"
+  },
+  {
+   "slot": "words",
+   "name": "galaxykate/tracery",
+   "url": "https://github.com/galaxykate/tracery",
+   "licence": "Apache-2.0",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": null,
+   "what": "Grammar-made sentences; npm tracery-grammar 2.8.4 is ISC"
+  },
+  {
+   "slot": "words",
+   "name": "huggingface/transformers.js",
+   "url": "https://github.com/huggingface/transformers.js",
+   "licence": "Apache-2.0",
+   "bucket": "use",
+   "evidence": "npm metadata",
+   "version": "4.3.2",
+   "what": "Runs a small model on the device; model weights have their own licences"
+  },
+  {
+   "slot": "words",
+   "name": "ngxson/wllama",
+   "url": "https://github.com/ngxson/wllama",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "npm metadata",
+   "version": "4.1.0",
+   "what": "Small models on the CPU"
+  },
+  {
+   "slot": "words",
+   "name": "mlc-ai/web-llm",
+   "url": "https://github.com/mlc-ai/web-llm",
+   "licence": "Apache-2.0",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": null,
+   "what": "Small models on WebGPU"
+  },
+  {
+   "slot": "save",
+   "name": "jakearchibald/idb-keyval",
+   "url": "https://github.com/jakearchibald/idb-keyval",
+   "licence": "Apache-2.0",
+   "bucket": "use",
+   "evidence": "npm metadata",
+   "version": "6.3.0",
+   "what": "Small IndexedDB store"
+  },
+  {
+   "slot": "theme",
+   "name": "georgealways/lil-gui",
+   "url": "https://github.com/georgealways/lil-gui",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "npm metadata",
+   "version": "0.21.0",
+   "what": "Settings panel for the lab profile"
+  },
+  {
+   "slot": "theme",
+   "name": "cocopon/tweakpane",
+   "url": "https://github.com/cocopon/tweakpane",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "npm metadata",
+   "version": "4.0.5",
+   "what": "Settings panel, richer"
+  },
+  {
+   "slot": "lab",
+   "name": "jwagner/simplex-noise.js",
+   "url": "https://github.com/jwagner/simplex-noise.js",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "npm metadata",
+   "version": "4.0.3",
+   "what": "Noise for dunes and drift"
+  },
+  {
+   "slot": "lab",
+   "name": "ondras/rot.js",
+   "url": "https://github.com/ondras/rot.js",
+   "licence": "BSD-3-Clause",
+   "bucket": "use",
+   "evidence": "npm metadata",
+   "version": "2.2.1",
+   "what": "Seeded random, paths, field of view"
+  },
+  {
+   "slot": "lab",
+   "name": "cifertech/TamaFi",
+   "url": "https://github.com/cifertech/TamaFi",
+   "licence": "MIT",
+   "bucket": "use",
+   "evidence": "licence file",
+   "version": "91aab7d",
+   "what": "Pet on an ESP32-S3 with a 240x240 screen"
+  },
+  {
+   "slot": "lab",
+   "name": "Kharn27/Espgotchi",
+   "url": "https://github.com/Kharn27/Espgotchi",
+   "licence": "MIT over GPL TamaLIB",
+   "bucket": "study",
+   "evidence": "licence file",
+   "version": null,
+   "what": "Pet on a CYD board; needs the ROM"
+  }
+ ]
+}

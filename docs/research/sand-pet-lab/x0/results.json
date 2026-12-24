@@ -1,0 +1,3075 @@
+{
+ "format": "vrg-sandpet-lab-run",
+ "version": 1,
+ "experiment": "X0",
+ "setup": {
+  "every": 100,
+  "samples": 240,
+  "heldAt": 40,
+  "level": 0.15,
+  "windows": 12,
+  "compressEvery": 4
+ },
+ "rows": [
+  {
+   "world": "noise",
+   "n": 64,
+   "seed": 1,
+   "bar": 16,
+   "shadowMax": 8,
+   "shadowBodies": 83767,
+   "activity": [
+    {
+     "alive": 442,
+     "meanAge": 1.246606334841629,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 431,
+     "meanAge": 1.259860788863109,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 420,
+     "meanAge": 1.2452380952380953,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 420,
+     "meanAge": 1.2595238095238095,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 429,
+     "meanAge": 1.2470862470862472,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 431,
+     "meanAge": 1.2900232018561484,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 443,
+     "meanAge": 1.275395033860045,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 437,
+     "meanAge": 1.2356979405034325,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 445,
+     "meanAge": 1.2247191011235956,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 444,
+     "meanAge": 1.2432432432432432,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 440,
+     "meanAge": 1.3022727272727272,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 452,
+     "meanAge": 1.2787610619469028,
+     "medianAge": 1,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 0,
+   "lastingAtEnd": 0,
+   "crossedEarly": 0,
+   "crossedLate": 0,
+   "meanAgeEnd": 1.2787610619469028,
+   "medianAgeEnd": 1,
+   "order": -0.7833484432003062,
+   "orderShadow": -0.7861479223669728,
+   "newness": 0.9662039338661772,
+   "newnessLate": 0.9662039338661772,
+   "reuse": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "frozen",
+   "n": 64,
+   "seed": 1,
+   "bar": 18,
+   "shadowMax": 9,
+   "shadowBodies": 83604,
+   "activity": [
+    {
+     "alive": 12,
+     "meanAge": 20,
+     "medianAge": 20,
+     "crossed": 12
+    },
+    {
+     "alive": 12,
+     "meanAge": 40,
+     "medianAge": 40,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 60,
+     "medianAge": 60,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 80,
+     "medianAge": 80,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 100,
+     "medianAge": 100,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 120,
+     "medianAge": 120,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 140,
+     "medianAge": 140,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 160,
+     "medianAge": 160,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 180,
+     "medianAge": 180,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 200,
+     "medianAge": 200,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 220,
+     "medianAge": 220,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 240,
+     "medianAge": 240,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 1,
+   "lastingAtEnd": 12,
+   "crossedEarly": 12,
+   "crossedLate": 0,
+   "meanAgeEnd": 240,
+   "medianAgeEnd": 240,
+   "order": 0.6364432234663612,
+   "orderShadow": -0.7810697973669728,
+   "newness": 0.011840688912809472,
+   "newnessLate": 0.011840688912809472,
+   "reuse": {
+    "copies": 0,
+    "fresh": 12,
+    "deepest": 0
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "dividing",
+   "n": 64,
+   "seed": 1,
+   "bar": 28,
+   "shadowMax": 14,
+   "shadowBodies": 79119,
+   "activity": [
+    {
+     "alive": 3,
+     "meanAge": 16,
+     "medianAge": 20,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 17.083333333333332,
+     "medianAge": 13.5,
+     "crossed": 2
+    },
+    {
+     "alive": 21,
+     "meanAge": 25.38095238095238,
+     "medianAge": 26,
+     "crossed": 6
+    },
+    {
+     "alive": 22,
+     "meanAge": 43.81818181818182,
+     "medianAge": 45.5,
+     "crossed": 11
+    },
+    {
+     "alive": 22,
+     "meanAge": 63.81818181818182,
+     "medianAge": 65.5,
+     "crossed": 3
+    },
+    {
+     "alive": 22,
+     "meanAge": 83.81818181818181,
+     "medianAge": 85.5,
+     "crossed": 0
+    },
+    {
+     "alive": 22,
+     "meanAge": 103.81818181818181,
+     "medianAge": 105.5,
+     "crossed": 0
+    },
+    {
+     "alive": 22,
+     "meanAge": 123.81818181818181,
+     "medianAge": 125.5,
+     "crossed": 0
+    },
+    {
+     "alive": 22,
+     "meanAge": 143.8181818181818,
+     "medianAge": 145.5,
+     "crossed": 0
+    },
+    {
+     "alive": 22,
+     "meanAge": 163.8181818181818,
+     "medianAge": 165.5,
+     "crossed": 0
+    },
+    {
+     "alive": 22,
+     "meanAge": 183.8181818181818,
+     "medianAge": 185.5,
+     "crossed": 0
+    },
+    {
+     "alive": 22,
+     "meanAge": 203.8181818181818,
+     "medianAge": 205.5,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 5,
+   "lastingAtEnd": 22,
+   "crossedEarly": 22,
+   "crossedLate": 0,
+   "meanAgeEnd": 203.8181818181818,
+   "medianAgeEnd": 205.5,
+   "order": 0.8354366616871051,
+   "orderShadow": -0.660591984146228,
+   "newness": 0.19830571133290992,
+   "newnessLate": 0.10995196546377649,
+   "reuse": {
+    "copies": 20,
+    "fresh": 2,
+    "deepest": 4
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "noise",
+   "n": 64,
+   "seed": 2,
+   "bar": 16,
+   "shadowMax": 8,
+   "shadowBodies": 84418,
+   "activity": [
+    {
+     "alive": 460,
+     "meanAge": 1.2152173913043478,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 459,
+     "meanAge": 1.2919389978213507,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 434,
+     "meanAge": 1.2903225806451613,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 441,
+     "meanAge": 1.2879818594104309,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 432,
+     "meanAge": 1.3171296296296295,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 452,
+     "meanAge": 1.2765486725663717,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 413,
+     "meanAge": 1.2736077481840193,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 451,
+     "meanAge": 1.2660753880266076,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 452,
+     "meanAge": 1.2323008849557522,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 447,
+     "meanAge": 1.2147651006711409,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 440,
+     "meanAge": 1.2636363636363637,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 472,
+     "meanAge": 1.222457627118644,
+     "medianAge": 1,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 0,
+   "lastingAtEnd": 0,
+   "crossedEarly": 0,
+   "crossedLate": 0,
+   "meanAgeEnd": 1.222457627118644,
+   "medianAgeEnd": 1,
+   "order": -0.7881895155694484,
+   "orderShadow": -0.7874408176527817,
+   "newness": 0.966821840949748,
+   "newnessLate": 0.9669596443228454,
+   "reuse": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "frozen",
+   "n": 64,
+   "seed": 2,
+   "bar": 18,
+   "shadowMax": 9,
+   "shadowBodies": 84536,
+   "activity": [
+    {
+     "alive": 13,
+     "meanAge": 20,
+     "medianAge": 20,
+     "crossed": 13
+    },
+    {
+     "alive": 13,
+     "meanAge": 40,
+     "medianAge": 40,
+     "crossed": 0
+    },
+    {
+     "alive": 13,
+     "meanAge": 60,
+     "medianAge": 60,
+     "crossed": 0
+    },
+    {
+     "alive": 13,
+     "meanAge": 80,
+     "medianAge": 80,
+     "crossed": 0
+    },
+    {
+     "alive": 13,
+     "meanAge": 100,
+     "medianAge": 100,
+     "crossed": 0
+    },
+    {
+     "alive": 13,
+     "meanAge": 120,
+     "medianAge": 120,
+     "crossed": 0
+    },
+    {
+     "alive": 13,
+     "meanAge": 140,
+     "medianAge": 140,
+     "crossed": 0
+    },
+    {
+     "alive": 13,
+     "meanAge": 160,
+     "medianAge": 160,
+     "crossed": 0
+    },
+    {
+     "alive": 13,
+     "meanAge": 180,
+     "medianAge": 180,
+     "crossed": 0
+    },
+    {
+     "alive": 13,
+     "meanAge": 200,
+     "medianAge": 200,
+     "crossed": 0
+    },
+    {
+     "alive": 13,
+     "meanAge": 220,
+     "medianAge": 220,
+     "crossed": 0
+    },
+    {
+     "alive": 13,
+     "meanAge": 240,
+     "medianAge": 240,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 1,
+   "lastingAtEnd": 13,
+   "crossedEarly": 13,
+   "crossedLate": 0,
+   "meanAgeEnd": 240,
+   "medianAgeEnd": 240,
+   "order": 0.6591737656805521,
+   "orderShadow": -0.7875384739027818,
+   "newness": 0.009240246406570842,
+   "newnessLate": 0.009240246406570842,
+   "reuse": {
+    "copies": 0,
+    "fresh": 13,
+    "deepest": 0
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "dividing",
+   "n": 64,
+   "seed": 2,
+   "bar": 30,
+   "shadowMax": 15,
+   "shadowBodies": 79754,
+   "activity": [
+    {
+     "alive": 4,
+     "meanAge": 13.75,
+     "medianAge": 14,
+     "crossed": 0
+    },
+    {
+     "alive": 13,
+     "meanAge": 17.615384615384617,
+     "medianAge": 17,
+     "crossed": 2
+    },
+    {
+     "alive": 20,
+     "meanAge": 28.6,
+     "medianAge": 25,
+     "crossed": 6
+    },
+    {
+     "alive": 22,
+     "meanAge": 45.45454545454545,
+     "medianAge": 44,
+     "crossed": 11
+    },
+    {
+     "alive": 22,
+     "meanAge": 65.45454545454545,
+     "medianAge": 64,
+     "crossed": 3
+    },
+    {
+     "alive": 22,
+     "meanAge": 85.45454545454545,
+     "medianAge": 84,
+     "crossed": 0
+    },
+    {
+     "alive": 22,
+     "meanAge": 105.45454545454545,
+     "medianAge": 104,
+     "crossed": 0
+    },
+    {
+     "alive": 22,
+     "meanAge": 125.45454545454545,
+     "medianAge": 124,
+     "crossed": 0
+    },
+    {
+     "alive": 22,
+     "meanAge": 145.45454545454547,
+     "medianAge": 144,
+     "crossed": 0
+    },
+    {
+     "alive": 22,
+     "meanAge": 165.45454545454547,
+     "medianAge": 164,
+     "crossed": 0
+    },
+    {
+     "alive": 22,
+     "meanAge": 185.45454545454547,
+     "medianAge": 184,
+     "crossed": 0
+    },
+    {
+     "alive": 22,
+     "meanAge": 205.45454545454547,
+     "medianAge": 204,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 5,
+   "lastingAtEnd": 22,
+   "crossedEarly": 22,
+   "crossedLate": 0,
+   "meanAgeEnd": 205.45454545454547,
+   "medianAgeEnd": 204,
+   "order": 0.8659060704780904,
+   "orderShadow": -0.665278825355243,
+   "newness": 0.3095924372270976,
+   "newnessLate": 0.1933970439679692,
+   "reuse": {
+    "copies": 20,
+    "fresh": 2,
+    "deepest": 4
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "noise",
+   "n": 64,
+   "seed": 3,
+   "bar": 16,
+   "shadowMax": 8,
+   "shadowBodies": 82165,
+   "activity": [
+    {
+     "alive": 417,
+     "meanAge": 1.2470023980815348,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 417,
+     "meanAge": 1.211031175059952,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 439,
+     "meanAge": 1.2710706150341686,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 419,
+     "meanAge": 1.2267303102625298,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 418,
+     "meanAge": 1.2392344497607655,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 438,
+     "meanAge": 1.2009132420091324,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 389,
+     "meanAge": 1.2930591259640103,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 428,
+     "meanAge": 1.2406542056074767,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 417,
+     "meanAge": 1.2517985611510791,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 431,
+     "meanAge": 1.2621809744779582,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 412,
+     "meanAge": 1.2402912621359223,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 416,
+     "meanAge": 1.25,
+     "medianAge": 1,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 0,
+   "lastingAtEnd": 0,
+   "crossedEarly": 0,
+   "crossedLate": 0,
+   "meanAgeEnd": 1.25,
+   "medianAgeEnd": 1,
+   "order": -0.7773921640658741,
+   "orderShadow": -0.7741369557325407,
+   "newness": 0.9644637851502558,
+   "newnessLate": 0.9648194271481942,
+   "reuse": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "frozen",
+   "n": 64,
+   "seed": 3,
+   "bar": 18,
+   "shadowMax": 9,
+   "shadowBodies": 82379,
+   "activity": [
+    {
+     "alive": 11,
+     "meanAge": 20,
+     "medianAge": 20,
+     "crossed": 11
+    },
+    {
+     "alive": 11,
+     "meanAge": 40,
+     "medianAge": 40,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 60,
+     "medianAge": 60,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 80,
+     "medianAge": 80,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 100,
+     "medianAge": 100,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 120,
+     "medianAge": 120,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 140,
+     "medianAge": 140,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 160,
+     "medianAge": 160,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 180,
+     "medianAge": 180,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 200,
+     "medianAge": 200,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 220,
+     "medianAge": 220,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 240,
+     "medianAge": 240,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 1,
+   "lastingAtEnd": 11,
+   "crossedEarly": 11,
+   "crossedLate": 0,
+   "meanAgeEnd": 240,
+   "medianAgeEnd": 240,
+   "order": 0.5518396067674595,
+   "orderShadow": -0.7742020598992074,
+   "newness": 0.008583690987124463,
+   "newnessLate": 0.008583690987124463,
+   "reuse": {
+    "copies": 0,
+    "fresh": 11,
+    "deepest": 0
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "dividing",
+   "n": 64,
+   "seed": 3,
+   "bar": 30,
+   "shadowMax": 15,
+   "shadowBodies": 78543,
+   "activity": [
+    {
+     "alive": 4,
+     "meanAge": 12,
+     "medianAge": 13.5,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 17.363636363636363,
+     "medianAge": 16,
+     "crossed": 2
+    },
+    {
+     "alive": 17,
+     "meanAge": 28.529411764705884,
+     "medianAge": 25,
+     "crossed": 5
+    },
+    {
+     "alive": 23,
+     "meanAge": 39.47826086956522,
+     "medianAge": 38,
+     "crossed": 8
+    },
+    {
+     "alive": 23,
+     "meanAge": 59.47826086956522,
+     "medianAge": 58,
+     "crossed": 6
+    },
+    {
+     "alive": 23,
+     "meanAge": 79.47826086956522,
+     "medianAge": 78,
+     "crossed": 2
+    },
+    {
+     "alive": 23,
+     "meanAge": 99.47826086956522,
+     "medianAge": 98,
+     "crossed": 0
+    },
+    {
+     "alive": 23,
+     "meanAge": 119.47826086956522,
+     "medianAge": 118,
+     "crossed": 0
+    },
+    {
+     "alive": 23,
+     "meanAge": 139.47826086956522,
+     "medianAge": 138,
+     "crossed": 0
+    },
+    {
+     "alive": 23,
+     "meanAge": 159.47826086956522,
+     "medianAge": 158,
+     "crossed": 0
+    },
+    {
+     "alive": 23,
+     "meanAge": 179.47826086956522,
+     "medianAge": 178,
+     "crossed": 0
+    },
+    {
+     "alive": 23,
+     "meanAge": 199.47826086956522,
+     "medianAge": 198,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 6,
+   "lastingAtEnd": 23,
+   "crossedEarly": 23,
+   "crossedLate": 0,
+   "meanAgeEnd": 199.47826086956522,
+   "medianAgeEnd": 198,
+   "order": 0.8125335183578755,
+   "orderShadow": -0.6499339295587913,
+   "newness": 0.35288335517693314,
+   "newnessLate": 0.2757676315368623,
+   "reuse": {
+    "copies": 21,
+    "fresh": 2,
+    "deepest": 4
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "noise",
+   "n": 64,
+   "seed": 4,
+   "bar": 18,
+   "shadowMax": 9,
+   "shadowBodies": 84259,
+   "activity": [
+    {
+     "alive": 433,
+     "meanAge": 1.2886836027713626,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 431,
+     "meanAge": 1.25754060324826,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 439,
+     "meanAge": 1.2687927107061503,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 442,
+     "meanAge": 1.260180995475113,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 422,
+     "meanAge": 1.2725118483412323,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 435,
+     "meanAge": 1.1954022988505748,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 441,
+     "meanAge": 1.2970521541950113,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 439,
+     "meanAge": 1.275626423690205,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 445,
+     "meanAge": 1.2337078651685394,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 446,
+     "meanAge": 1.257847533632287,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 445,
+     "meanAge": 1.2516853932584269,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 417,
+     "meanAge": 1.2925659472422062,
+     "medianAge": 1,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 0,
+   "lastingAtEnd": 0,
+   "crossedEarly": 0,
+   "crossedLate": 0,
+   "meanAgeEnd": 1.2925659472422062,
+   "medianAgeEnd": 1,
+   "order": -0.7832549369707672,
+   "orderShadow": -0.7797393119707672,
+   "newness": 0.9670723233557721,
+   "newnessLate": 0.9666666548563828,
+   "reuse": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "frozen",
+   "n": 64,
+   "seed": 4,
+   "bar": 20,
+   "shadowMax": 10,
+   "shadowBodies": 84102,
+   "activity": [
+    {
+     "alive": 11,
+     "meanAge": 20,
+     "medianAge": 20,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 40,
+     "medianAge": 40,
+     "crossed": 11
+    },
+    {
+     "alive": 11,
+     "meanAge": 60,
+     "medianAge": 60,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 80,
+     "medianAge": 80,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 100,
+     "medianAge": 100,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 120,
+     "medianAge": 120,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 140,
+     "medianAge": 140,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 160,
+     "medianAge": 160,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 180,
+     "medianAge": 180,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 200,
+     "medianAge": 200,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 220,
+     "medianAge": 220,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 240,
+     "medianAge": 240,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 2,
+   "lastingAtEnd": 11,
+   "crossedEarly": 11,
+   "crossedLate": 0,
+   "meanAgeEnd": 240,
+   "medianAgeEnd": 240,
+   "order": 0.577877875529233,
+   "orderShadow": -0.7795114473874338,
+   "newness": 0.008130081300813009,
+   "newnessLate": 0.008130081300813009,
+   "reuse": {
+    "copies": 0,
+    "fresh": 11,
+    "deepest": 0
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "dividing",
+   "n": 64,
+   "seed": 4,
+   "bar": 26,
+   "shadowMax": 13,
+   "shadowBodies": 79171,
+   "activity": [
+    {
+     "alive": 4,
+     "meanAge": 13,
+     "medianAge": 13.5,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 18.454545454545453,
+     "medianAge": 16,
+     "crossed": 3
+    },
+    {
+     "alive": 18,
+     "meanAge": 29.055555555555557,
+     "medianAge": 23,
+     "crossed": 5
+    },
+    {
+     "alive": 22,
+     "meanAge": 43.04545454545455,
+     "medianAge": 41,
+     "crossed": 9
+    },
+    {
+     "alive": 22,
+     "meanAge": 63.04545454545455,
+     "medianAge": 61,
+     "crossed": 5
+    },
+    {
+     "alive": 22,
+     "meanAge": 83.04545454545455,
+     "medianAge": 81,
+     "crossed": 0
+    },
+    {
+     "alive": 22,
+     "meanAge": 103.04545454545455,
+     "medianAge": 101,
+     "crossed": 0
+    },
+    {
+     "alive": 22,
+     "meanAge": 123.04545454545455,
+     "medianAge": 121,
+     "crossed": 0
+    },
+    {
+     "alive": 22,
+     "meanAge": 143.04545454545453,
+     "medianAge": 141,
+     "crossed": 0
+    },
+    {
+     "alive": 22,
+     "meanAge": 163.04545454545453,
+     "medianAge": 161,
+     "crossed": 0
+    },
+    {
+     "alive": 22,
+     "meanAge": 183.04545454545453,
+     "medianAge": 181,
+     "crossed": 0
+    },
+    {
+     "alive": 23,
+     "meanAge": 195.08695652173913,
+     "medianAge": 200,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 5,
+   "lastingAtEnd": 22,
+   "crossedEarly": 22,
+   "crossedLate": 0,
+   "meanAgeEnd": 195.08695652173913,
+   "medianAgeEnd": 200,
+   "order": 0.8618948201151042,
+   "orderShadow": -0.6629424194682287,
+   "newness": 0.31141675265386604,
+   "newnessLate": 0.1660756501182033,
+   "reuse": {
+    "copies": 20,
+    "fresh": 2,
+    "deepest": 4
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "noise",
+   "n": 64,
+   "seed": 5,
+   "bar": 18,
+   "shadowMax": 9,
+   "shadowBodies": 82634,
+   "activity": [
+    {
+     "alive": 423,
+     "meanAge": 1.2198581560283688,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 402,
+     "meanAge": 1.2064676616915422,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 412,
+     "meanAge": 1.2427184466019416,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 421,
+     "meanAge": 1.2897862232779098,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 406,
+     "meanAge": 1.2266009852216748,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 416,
+     "meanAge": 1.2331730769230769,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 426,
+     "meanAge": 1.2652582159624413,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 410,
+     "meanAge": 1.221951219512195,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 432,
+     "meanAge": 1.2476851851851851,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 409,
+     "meanAge": 1.2420537897310513,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 419,
+     "meanAge": 1.233890214797136,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 415,
+     "meanAge": 1.2506024096385542,
+     "medianAge": 1,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 0,
+   "lastingAtEnd": 0,
+   "crossedEarly": 0,
+   "crossedLate": 0,
+   "meanAgeEnd": 1.2506024096385542,
+   "medianAgeEnd": 1,
+   "order": -0.7715336925143782,
+   "orderShadow": -0.7780441091810448,
+   "newness": 0.9686459563508744,
+   "newnessLate": 0.9689683169064612,
+   "reuse": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "frozen",
+   "n": 64,
+   "seed": 5,
+   "bar": 18,
+   "shadowMax": 9,
+   "shadowBodies": 82282,
+   "activity": [
+    {
+     "alive": 12,
+     "meanAge": 20,
+     "medianAge": 20,
+     "crossed": 12
+    },
+    {
+     "alive": 12,
+     "meanAge": 40,
+     "medianAge": 40,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 60,
+     "medianAge": 60,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 80,
+     "medianAge": 80,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 100,
+     "medianAge": 100,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 120,
+     "medianAge": 120,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 140,
+     "medianAge": 140,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 160,
+     "medianAge": 160,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 180,
+     "medianAge": 180,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 200,
+     "medianAge": 200,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 220,
+     "medianAge": 220,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 240,
+     "medianAge": 240,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 1,
+   "lastingAtEnd": 12,
+   "crossedEarly": 12,
+   "crossedLate": 0,
+   "meanAgeEnd": 240,
+   "medianAgeEnd": 240,
+   "order": 0.6413569324856219,
+   "orderShadow": -0.7735193695977115,
+   "newness": 0.009836065573770493,
+   "newnessLate": 0.009836065573770493,
+   "reuse": {
+    "copies": 0,
+    "fresh": 12,
+    "deepest": 0
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "dividing",
+   "n": 64,
+   "seed": 5,
+   "bar": 36,
+   "shadowMax": 18,
+   "shadowBodies": 78156,
+   "activity": [
+    {
+     "alive": 3,
+     "meanAge": 15.333333333333334,
+     "medianAge": 20,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 15.75,
+     "medianAge": 12.5,
+     "crossed": 2
+    },
+    {
+     "alive": 21,
+     "meanAge": 24.333333333333332,
+     "medianAge": 23,
+     "crossed": 2
+    },
+    {
+     "alive": 22,
+     "meanAge": 43.09090909090909,
+     "medianAge": 43,
+     "crossed": 9
+    },
+    {
+     "alive": 22,
+     "meanAge": 63.09090909090909,
+     "medianAge": 63,
+     "crossed": 9
+    },
+    {
+     "alive": 23,
+     "meanAge": 80.08695652173913,
+     "medianAge": 83,
+     "crossed": 0
+    },
+    {
+     "alive": 23,
+     "meanAge": 100.08695652173913,
+     "medianAge": 103,
+     "crossed": 0
+    },
+    {
+     "alive": 23,
+     "meanAge": 120.08695652173913,
+     "medianAge": 123,
+     "crossed": 1
+    },
+    {
+     "alive": 23,
+     "meanAge": 140.08695652173913,
+     "medianAge": 143,
+     "crossed": 0
+    },
+    {
+     "alive": 23,
+     "meanAge": 160.08695652173913,
+     "medianAge": 163,
+     "crossed": 0
+    },
+    {
+     "alive": 23,
+     "meanAge": 180.08695652173913,
+     "medianAge": 183,
+     "crossed": 0
+    },
+    {
+     "alive": 23,
+     "meanAge": 200.08695652173913,
+     "medianAge": 203,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 8,
+   "lastingAtEnd": 23,
+   "crossedEarly": 22,
+   "crossedLate": 1,
+   "meanAgeEnd": 200.08695652173913,
+   "medianAgeEnd": 203,
+   "order": 1.0078458819208582,
+   "orderShadow": -0.6480785972458082,
+   "newness": 0.2962387853692201,
+   "newnessLate": 0.044260872561642246,
+   "reuse": {
+    "copies": 21,
+    "fresh": 2,
+    "deepest": 4
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "noise",
+   "n": 96,
+   "seed": 1,
+   "bar": 10,
+   "shadowMax": 5,
+   "shadowBodies": 120652,
+   "activity": [
+    {
+     "alive": 549,
+     "meanAge": 1.0746812386156648,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 553,
+     "meanAge": 1.0940325497287522,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 545,
+     "meanAge": 1.0825688073394495,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 562,
+     "meanAge": 1.0889679715302492,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 540,
+     "meanAge": 1.0814814814814815,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 528,
+     "meanAge": 1.0984848484848484,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 538,
+     "meanAge": 1.0557620817843867,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 538,
+     "meanAge": 1.0780669144981412,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 554,
+     "meanAge": 1.0649819494584838,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 534,
+     "meanAge": 1.095505617977528,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 549,
+     "meanAge": 1.0746812386156648,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 549,
+     "meanAge": 1.0819672131147542,
+     "medianAge": 1,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 0,
+   "lastingAtEnd": 0,
+   "crossedEarly": 0,
+   "crossedLate": 0,
+   "meanAgeEnd": 1.0819672131147542,
+   "medianAgeEnd": 1,
+   "order": -0.5343915739285373,
+   "orderShadow": -0.5357081248544632,
+   "newness": 0.9756553453385002,
+   "newnessLate": 0.9756553453385002,
+   "reuse": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "frozen",
+   "n": 96,
+   "seed": 1,
+   "bar": 12,
+   "shadowMax": 6,
+   "shadowBodies": 120466,
+   "activity": [
+    {
+     "alive": 12,
+     "meanAge": 20,
+     "medianAge": 20,
+     "crossed": 12
+    },
+    {
+     "alive": 12,
+     "meanAge": 40,
+     "medianAge": 40,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 60,
+     "medianAge": 60,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 80,
+     "medianAge": 80,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 100,
+     "medianAge": 100,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 120,
+     "medianAge": 120,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 140,
+     "medianAge": 140,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 160,
+     "medianAge": 160,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 180,
+     "medianAge": 180,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 200,
+     "medianAge": 200,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 220,
+     "medianAge": 220,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 240,
+     "medianAge": 240,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 1,
+   "lastingAtEnd": 12,
+   "crossedEarly": 12,
+   "crossedLate": 0,
+   "meanAgeEnd": 240,
+   "medianAgeEnd": 240,
+   "order": 0.47414430570109206,
+   "orderShadow": -0.5347677313359447,
+   "newness": 0.005928853754940711,
+   "newnessLate": 0.005928853754940711,
+   "reuse": {
+    "copies": 0,
+    "fresh": 12,
+    "deepest": 0
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "dividing",
+   "n": 96,
+   "seed": 1,
+   "bar": 28,
+   "shadowMax": 14,
+   "shadowBodies": 167789,
+   "activity": [
+    {
+     "alive": 3,
+     "meanAge": 16,
+     "medianAge": 20,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 17.166666666666668,
+     "medianAge": 13.5,
+     "crossed": 2
+    },
+    {
+     "alive": 30,
+     "meanAge": 20.866666666666667,
+     "medianAge": 16.5,
+     "crossed": 6
+    },
+    {
+     "alive": 43,
+     "meanAge": 30.813953488372093,
+     "medianAge": 32,
+     "crossed": 16
+    },
+    {
+     "alive": 48,
+     "meanAge": 46.916666666666664,
+     "medianAge": 47.5,
+     "crossed": 11
+    },
+    {
+     "alive": 48,
+     "meanAge": 66.91666666666667,
+     "medianAge": 67.5,
+     "crossed": 12
+    },
+    {
+     "alive": 48,
+     "meanAge": 86.91666666666667,
+     "medianAge": 87.5,
+     "crossed": 1
+    },
+    {
+     "alive": 48,
+     "meanAge": 106.91666666666667,
+     "medianAge": 107.5,
+     "crossed": 0
+    },
+    {
+     "alive": 48,
+     "meanAge": 126.91666666666667,
+     "medianAge": 127.5,
+     "crossed": 0
+    },
+    {
+     "alive": 48,
+     "meanAge": 146.91666666666666,
+     "medianAge": 147.5,
+     "crossed": 0
+    },
+    {
+     "alive": 48,
+     "meanAge": 166.91666666666666,
+     "medianAge": 167.5,
+     "crossed": 0
+    },
+    {
+     "alive": 48,
+     "meanAge": 186.91666666666666,
+     "medianAge": 187.5,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 7,
+   "lastingAtEnd": 48,
+   "crossedEarly": 47,
+   "crossedLate": 1,
+   "meanAgeEnd": 186.91666666666666,
+   "medianAgeEnd": 187.5,
+   "order": 0.987634499214962,
+   "orderShadow": -0.6096600609702227,
+   "newness": 0.23163137885547436,
+   "newnessLate": 0.19693951101016693,
+   "reuse": {
+    "copies": 46,
+    "fresh": 2,
+    "deepest": 5
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "noise",
+   "n": 96,
+   "seed": 2,
+   "bar": 14,
+   "shadowMax": 7,
+   "shadowBodies": 137208,
+   "activity": [
+    {
+     "alive": 618,
+     "meanAge": 1.0938511326860842,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 639,
+     "meanAge": 1.1236306729264476,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 637,
+     "meanAge": 1.1067503924646782,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 610,
+     "meanAge": 1.1360655737704919,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 644,
+     "meanAge": 1.108695652173913,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 634,
+     "meanAge": 1.1041009463722398,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 628,
+     "meanAge": 1.1003184713375795,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 646,
+     "meanAge": 1.0944272445820433,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 640,
+     "meanAge": 1.1234375,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 630,
+     "meanAge": 1.1111111111111112,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 631,
+     "meanAge": 1.1251980982567353,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 636,
+     "meanAge": 1.1037735849056605,
+     "medianAge": 1,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 0,
+   "lastingAtEnd": 0,
+   "crossedEarly": 0,
+   "crossedLate": 0,
+   "meanAgeEnd": 1.1037735849056605,
+   "medianAgeEnd": 1,
+   "order": -0.5964842143480106,
+   "orderShadow": -0.5963540060146773,
+   "newness": 0.9699676881319086,
+   "newnessLate": 0.9696729302868152,
+   "reuse": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "frozen",
+   "n": 96,
+   "seed": 2,
+   "bar": 12,
+   "shadowMax": 6,
+   "shadowBodies": 137224,
+   "activity": [
+    {
+     "alive": 16,
+     "meanAge": 20,
+     "medianAge": 20,
+     "crossed": 16
+    },
+    {
+     "alive": 16,
+     "meanAge": 40,
+     "medianAge": 40,
+     "crossed": 0
+    },
+    {
+     "alive": 16,
+     "meanAge": 60,
+     "medianAge": 60,
+     "crossed": 0
+    },
+    {
+     "alive": 16,
+     "meanAge": 80,
+     "medianAge": 80,
+     "crossed": 0
+    },
+    {
+     "alive": 16,
+     "meanAge": 100,
+     "medianAge": 100,
+     "crossed": 0
+    },
+    {
+     "alive": 16,
+     "meanAge": 120,
+     "medianAge": 120,
+     "crossed": 0
+    },
+    {
+     "alive": 16,
+     "meanAge": 140,
+     "medianAge": 140,
+     "crossed": 0
+    },
+    {
+     "alive": 16,
+     "meanAge": 160,
+     "medianAge": 160,
+     "crossed": 0
+    },
+    {
+     "alive": 16,
+     "meanAge": 180,
+     "medianAge": 180,
+     "crossed": 0
+    },
+    {
+     "alive": 16,
+     "meanAge": 200,
+     "medianAge": 200,
+     "crossed": 0
+    },
+    {
+     "alive": 16,
+     "meanAge": 220,
+     "medianAge": 220,
+     "crossed": 0
+    },
+    {
+     "alive": 16,
+     "meanAge": 240,
+     "medianAge": 240,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 1,
+   "lastingAtEnd": 16,
+   "crossedEarly": 16,
+   "crossedLate": 0,
+   "meanAgeEnd": 240,
+   "medianAgeEnd": 240,
+   "order": 0.5287906699112489,
+   "orderShadow": -0.5974390754591218,
+   "newness": 0.007240547063555913,
+   "newnessLate": 0.007240547063555913,
+   "reuse": {
+    "copies": 0,
+    "fresh": 16,
+    "deepest": 0
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "dividing",
+   "n": 96,
+   "seed": 2,
+   "bar": 32,
+   "shadowMax": 16,
+   "shadowBodies": 170260,
+   "activity": [
+    {
+     "alive": 4,
+     "meanAge": 13.75,
+     "medianAge": 14,
+     "crossed": 0
+    },
+    {
+     "alive": 16,
+     "meanAge": 15.4375,
+     "medianAge": 11.5,
+     "crossed": 2
+    },
+    {
+     "alive": 31,
+     "meanAge": 23.06451612903226,
+     "medianAge": 24,
+     "crossed": 6
+    },
+    {
+     "alive": 45,
+     "meanAge": 32.82222222222222,
+     "medianAge": 31,
+     "crossed": 8
+    },
+    {
+     "alive": 47,
+     "meanAge": 51.02127659574468,
+     "medianAge": 51,
+     "crossed": 20
+    },
+    {
+     "alive": 47,
+     "meanAge": 71.02127659574468,
+     "medianAge": 71,
+     "crossed": 10
+    },
+    {
+     "alive": 47,
+     "meanAge": 91.02127659574468,
+     "medianAge": 91,
+     "crossed": 1
+    },
+    {
+     "alive": 47,
+     "meanAge": 111.02127659574468,
+     "medianAge": 111,
+     "crossed": 0
+    },
+    {
+     "alive": 47,
+     "meanAge": 131.0212765957447,
+     "medianAge": 131,
+     "crossed": 0
+    },
+    {
+     "alive": 47,
+     "meanAge": 151.0212765957447,
+     "medianAge": 151,
+     "crossed": 0
+    },
+    {
+     "alive": 47,
+     "meanAge": 171.0212765957447,
+     "medianAge": 171,
+     "crossed": 0
+    },
+    {
+     "alive": 47,
+     "meanAge": 191.0212765957447,
+     "medianAge": 191,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 7,
+   "lastingAtEnd": 47,
+   "crossedEarly": 46,
+   "crossedLate": 1,
+   "meanAgeEnd": 191.0212765957447,
+   "medianAgeEnd": 191,
+   "order": 0.972496749288007,
+   "orderShadow": -0.6176942229342152,
+   "newness": 0.2923949811652149,
+   "newnessLate": 0.20550410658061335,
+   "reuse": {
+    "copies": 45,
+    "fresh": 2,
+    "deepest": 5
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "noise",
+   "n": 96,
+   "seed": 3,
+   "bar": 12,
+   "shadowMax": 6,
+   "shadowBodies": 123551,
+   "activity": [
+    {
+     "alive": 564,
+     "meanAge": 1.0975177304964538,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 553,
+     "meanAge": 1.0831826401446654,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 551,
+     "meanAge": 1.0816696914700545,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 563,
+     "meanAge": 1.0976909413854352,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 577,
+     "meanAge": 1.117850953206239,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 561,
+     "meanAge": 1.0766488413547237,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 565,
+     "meanAge": 1.0831858407079646,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 565,
+     "meanAge": 1.0938053097345133,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 575,
+     "meanAge": 1.0695652173913044,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 569,
+     "meanAge": 1.077328646748682,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 558,
+     "meanAge": 1.093189964157706,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 570,
+     "meanAge": 1.0964912280701755,
+     "medianAge": 1,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 0,
+   "lastingAtEnd": 0,
+   "crossedEarly": 0,
+   "crossedLate": 0,
+   "meanAgeEnd": 1.0964912280701755,
+   "medianAgeEnd": 1,
+   "order": -0.537094136235316,
+   "orderShadow": -0.5376728399390198,
+   "newness": 0.9740731231257947,
+   "newnessLate": 0.9742425829579711,
+   "reuse": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "frozen",
+   "n": 96,
+   "seed": 3,
+   "bar": 12,
+   "shadowMax": 6,
+   "shadowBodies": 123503,
+   "activity": [
+    {
+     "alive": 11,
+     "meanAge": 20,
+     "medianAge": 20,
+     "crossed": 11
+    },
+    {
+     "alive": 11,
+     "meanAge": 40,
+     "medianAge": 40,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 60,
+     "medianAge": 60,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 80,
+     "medianAge": 80,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 100,
+     "medianAge": 100,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 120,
+     "medianAge": 120,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 140,
+     "medianAge": 140,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 160,
+     "medianAge": 160,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 180,
+     "medianAge": 180,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 200,
+     "medianAge": 200,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 220,
+     "medianAge": 220,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 240,
+     "medianAge": 240,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 1,
+   "lastingAtEnd": 11,
+   "crossedEarly": 11,
+   "crossedLate": 0,
+   "meanAgeEnd": 240,
+   "medianAgeEnd": 240,
+   "order": 0.43638676654246206,
+   "orderShadow": -0.5362984186427232,
+   "newness": 0.006572769953051643,
+   "newnessLate": 0.006572769953051643,
+   "reuse": {
+    "copies": 0,
+    "fresh": 11,
+    "deepest": 0
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "dividing",
+   "n": 96,
+   "seed": 3,
+   "bar": 30,
+   "shadowMax": 15,
+   "shadowBodies": 166452,
+   "activity": [
+    {
+     "alive": 4,
+     "meanAge": 12,
+     "medianAge": 13.5,
+     "crossed": 0
+    },
+    {
+     "alive": 11,
+     "meanAge": 18.454545454545453,
+     "medianAge": 18,
+     "crossed": 2
+    },
+    {
+     "alive": 28,
+     "meanAge": 21.178571428571427,
+     "medianAge": 19,
+     "crossed": 6
+    },
+    {
+     "alive": 37,
+     "meanAge": 33.37837837837838,
+     "medianAge": 30,
+     "crossed": 10
+    },
+    {
+     "alive": 47,
+     "meanAge": 44.1063829787234,
+     "medianAge": 45,
+     "crossed": 15
+    },
+    {
+     "alive": 49,
+     "meanAge": 62.224489795918366,
+     "medianAge": 64,
+     "crossed": 8
+    },
+    {
+     "alive": 49,
+     "meanAge": 82.22448979591837,
+     "medianAge": 84,
+     "crossed": 8
+    },
+    {
+     "alive": 49,
+     "meanAge": 102.22448979591837,
+     "medianAge": 104,
+     "crossed": 0
+    },
+    {
+     "alive": 49,
+     "meanAge": 122.22448979591837,
+     "medianAge": 124,
+     "crossed": 0
+    },
+    {
+     "alive": 49,
+     "meanAge": 142.22448979591837,
+     "medianAge": 144,
+     "crossed": 0
+    },
+    {
+     "alive": 49,
+     "meanAge": 162.22448979591837,
+     "medianAge": 164,
+     "crossed": 0
+    },
+    {
+     "alive": 49,
+     "meanAge": 182.22448979591837,
+     "medianAge": 184,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 7,
+   "lastingAtEnd": 49,
+   "crossedEarly": 41,
+   "crossedLate": 8,
+   "meanAgeEnd": 182.22448979591837,
+   "medianAgeEnd": 184,
+   "order": 0.9389515628956084,
+   "orderShadow": -0.6090229741414286,
+   "newness": 0.3921659634475995,
+   "newnessLate": 0.20803687350094197,
+   "reuse": {
+    "copies": 47,
+    "fresh": 2,
+    "deepest": 5
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "noise",
+   "n": 96,
+   "seed": 4,
+   "bar": 14,
+   "shadowMax": 7,
+   "shadowBodies": 131424,
+   "activity": [
+    {
+     "alive": 602,
+     "meanAge": 1.101328903654485,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 613,
+     "meanAge": 1.097879282218597,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 613,
+     "meanAge": 1.1044045676998369,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 595,
+     "meanAge": 1.0991596638655463,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 605,
+     "meanAge": 1.0925619834710745,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 613,
+     "meanAge": 1.1044045676998369,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 594,
+     "meanAge": 1.0909090909090908,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 588,
+     "meanAge": 1.0952380952380953,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 602,
+     "meanAge": 1.0681063122923589,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 590,
+     "meanAge": 1.0932203389830508,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 602,
+     "meanAge": 1.0930232558139534,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 613,
+     "meanAge": 1.097879282218597,
+     "medianAge": 1,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 0,
+   "lastingAtEnd": 0,
+   "crossedEarly": 0,
+   "crossedLate": 0,
+   "meanAgeEnd": 1.097879282218597,
+   "medianAgeEnd": 1,
+   "order": -0.5782296196291242,
+   "orderShadow": -0.580226147406902,
+   "newness": 0.9717906597991078,
+   "newnessLate": 0.9719093328974241,
+   "reuse": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "frozen",
+   "n": 96,
+   "seed": 4,
+   "bar": 12,
+   "shadowMax": 6,
+   "shadowBodies": 131352,
+   "activity": [
+    {
+     "alive": 16,
+     "meanAge": 20,
+     "medianAge": 20,
+     "crossed": 16
+    },
+    {
+     "alive": 16,
+     "meanAge": 40,
+     "medianAge": 40,
+     "crossed": 0
+    },
+    {
+     "alive": 16,
+     "meanAge": 60,
+     "medianAge": 60,
+     "crossed": 0
+    },
+    {
+     "alive": 16,
+     "meanAge": 80,
+     "medianAge": 80,
+     "crossed": 0
+    },
+    {
+     "alive": 16,
+     "meanAge": 100,
+     "medianAge": 100,
+     "crossed": 0
+    },
+    {
+     "alive": 16,
+     "meanAge": 120,
+     "medianAge": 120,
+     "crossed": 0
+    },
+    {
+     "alive": 16,
+     "meanAge": 140,
+     "medianAge": 140,
+     "crossed": 0
+    },
+    {
+     "alive": 16,
+     "meanAge": 160,
+     "medianAge": 160,
+     "crossed": 0
+    },
+    {
+     "alive": 16,
+     "meanAge": 180,
+     "medianAge": 180,
+     "crossed": 0
+    },
+    {
+     "alive": 16,
+     "meanAge": 200,
+     "medianAge": 200,
+     "crossed": 0
+    },
+    {
+     "alive": 16,
+     "meanAge": 220,
+     "medianAge": 220,
+     "crossed": 0
+    },
+    {
+     "alive": 16,
+     "meanAge": 240,
+     "medianAge": 240,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 1,
+   "lastingAtEnd": 16,
+   "crossedEarly": 16,
+   "crossedLate": 0,
+   "meanAgeEnd": 240,
+   "medianAgeEnd": 240,
+   "order": 0.5217993155560602,
+   "orderShadow": -0.5793725594439391,
+   "newness": 0.003404255319148936,
+   "newnessLate": 0.003404255319148936,
+   "reuse": {
+    "copies": 0,
+    "fresh": 16,
+    "deepest": 0
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "dividing",
+   "n": 96,
+   "seed": 4,
+   "bar": 30,
+   "shadowMax": 15,
+   "shadowBodies": 168668,
+   "activity": [
+    {
+     "alive": 4,
+     "meanAge": 13,
+     "medianAge": 13.5,
+     "crossed": 0
+    },
+    {
+     "alive": 16,
+     "meanAge": 13.75,
+     "medianAge": 9.5,
+     "crossed": 2
+    },
+    {
+     "alive": 25,
+     "meanAge": 24.68,
+     "medianAge": 23,
+     "crossed": 6
+    },
+    {
+     "alive": 40,
+     "meanAge": 31.475,
+     "medianAge": 29.5,
+     "crossed": 9
+    },
+    {
+     "alive": 48,
+     "meanAge": 43.833333333333336,
+     "medianAge": 46,
+     "crossed": 14
+    },
+    {
+     "alive": 48,
+     "meanAge": 63.833333333333336,
+     "medianAge": 66,
+     "crossed": 10
+    },
+    {
+     "alive": 48,
+     "meanAge": 83.83333333333333,
+     "medianAge": 86,
+     "crossed": 7
+    },
+    {
+     "alive": 48,
+     "meanAge": 103.83333333333333,
+     "medianAge": 106,
+     "crossed": 0
+    },
+    {
+     "alive": 48,
+     "meanAge": 123.83333333333333,
+     "medianAge": 126,
+     "crossed": 0
+    },
+    {
+     "alive": 48,
+     "meanAge": 143.83333333333334,
+     "medianAge": 146,
+     "crossed": 0
+    },
+    {
+     "alive": 48,
+     "meanAge": 163.83333333333334,
+     "medianAge": 166,
+     "crossed": 0
+    },
+    {
+     "alive": 48,
+     "meanAge": 183.83333333333334,
+     "medianAge": 186,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 7,
+   "lastingAtEnd": 48,
+   "crossedEarly": 41,
+   "crossedLate": 7,
+   "meanAgeEnd": 183.83333333333334,
+   "medianAgeEnd": 186,
+   "order": 0.935198450865134,
+   "orderShadow": -0.6117778222830139,
+   "newness": 0.2939797673653004,
+   "newnessLate": 0.19449752272183105,
+   "reuse": {
+    "copies": 46,
+    "fresh": 2,
+    "deepest": 5
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "noise",
+   "n": 96,
+   "seed": 5,
+   "bar": 10,
+   "shadowMax": 5,
+   "shadowBodies": 118051,
+   "activity": [
+    {
+     "alive": 539,
+     "meanAge": 1.0705009276437847,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 537,
+     "meanAge": 1.0782122905027933,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 538,
+     "meanAge": 1.0817843866171004,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 540,
+     "meanAge": 1.0833333333333333,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 529,
+     "meanAge": 1.0926275992438563,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 539,
+     "meanAge": 1.0816326530612246,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 533,
+     "meanAge": 1.0600375234521575,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 523,
+     "meanAge": 1.0917782026768643,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 535,
+     "meanAge": 1.0710280373831775,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 538,
+     "meanAge": 1.0762081784386617,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 536,
+     "meanAge": 1.0690298507462686,
+     "medianAge": 1,
+     "crossed": 0
+    },
+    {
+     "alive": 537,
+     "meanAge": 1.0819366852886405,
+     "medianAge": 1,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 0,
+   "lastingAtEnd": 0,
+   "crossedEarly": 0,
+   "crossedLate": 0,
+   "meanAgeEnd": 1.0819366852886405,
+   "medianAgeEnd": 1,
+   "order": -0.5280391520181644,
+   "orderShadow": -0.5248707492403867,
+   "newness": 0.9740504475016439,
+   "newnessLate": 0.9750697607734264,
+   "reuse": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "frozen",
+   "n": 96,
+   "seed": 5,
+   "bar": 12,
+   "shadowMax": 6,
+   "shadowBodies": 118082,
+   "activity": [
+    {
+     "alive": 12,
+     "meanAge": 20,
+     "medianAge": 20,
+     "crossed": 12
+    },
+    {
+     "alive": 12,
+     "meanAge": 40,
+     "medianAge": 40,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 60,
+     "medianAge": 60,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 80,
+     "medianAge": 80,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 100,
+     "medianAge": 100,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 120,
+     "medianAge": 120,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 140,
+     "medianAge": 140,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 160,
+     "medianAge": 160,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 180,
+     "medianAge": 180,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 200,
+     "medianAge": 200,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 220,
+     "medianAge": 220,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 240,
+     "medianAge": 240,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 1,
+   "lastingAtEnd": 12,
+   "crossedEarly": 12,
+   "crossedLate": 0,
+   "meanAgeEnd": 240,
+   "medianAgeEnd": 240,
+   "order": 0.45569927390776144,
+   "orderShadow": -0.5266068603514975,
+   "newness": 0.007056451612903226,
+   "newnessLate": 0.007056451612903226,
+   "reuse": {
+    "copies": 0,
+    "fresh": 12,
+    "deepest": 0
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  },
+  {
+   "world": "dividing",
+   "n": 96,
+   "seed": 5,
+   "bar": 26,
+   "shadowMax": 13,
+   "shadowBodies": 166975,
+   "activity": [
+    {
+     "alive": 3,
+     "meanAge": 15.333333333333334,
+     "medianAge": 20,
+     "crossed": 0
+    },
+    {
+     "alive": 12,
+     "meanAge": 15.75,
+     "medianAge": 12.5,
+     "crossed": 2
+    },
+    {
+     "alive": 30,
+     "meanAge": 19.333333333333332,
+     "medianAge": 16,
+     "crossed": 6
+    },
+    {
+     "alive": 41,
+     "meanAge": 31.5609756097561,
+     "medianAge": 28,
+     "crossed": 16
+    },
+    {
+     "alive": 46,
+     "meanAge": 47.80434782608695,
+     "medianAge": 48,
+     "crossed": 13
+    },
+    {
+     "alive": 47,
+     "meanAge": 66.61702127659575,
+     "medianAge": 68,
+     "crossed": 9
+    },
+    {
+     "alive": 47,
+     "meanAge": 86.61702127659575,
+     "medianAge": 88,
+     "crossed": 1
+    },
+    {
+     "alive": 47,
+     "meanAge": 106.61702127659575,
+     "medianAge": 108,
+     "crossed": 0
+    },
+    {
+     "alive": 47,
+     "meanAge": 126.61702127659575,
+     "medianAge": 128,
+     "crossed": 0
+    },
+    {
+     "alive": 47,
+     "meanAge": 146.61702127659575,
+     "medianAge": 148,
+     "crossed": 0
+    },
+    {
+     "alive": 47,
+     "meanAge": 166.61702127659575,
+     "medianAge": 168,
+     "crossed": 0
+    },
+    {
+     "alive": 47,
+     "meanAge": 186.61702127659575,
+     "medianAge": 188,
+     "crossed": 0
+    }
+   ],
+   "flatFrom": 7,
+   "lastingAtEnd": 47,
+   "crossedEarly": 46,
+   "crossedLate": 1,
+   "meanAgeEnd": 186.61702127659575,
+   "medianAgeEnd": 188,
+   "order": 0.9772093579416753,
+   "orderShadow": -0.6099578874286951,
+   "newness": 0.27986953763339295,
+   "newnessLate": 0.21481515148891717,
+   "reuse": {
+    "copies": 45,
+    "fresh": 2,
+    "deepest": 4
+   },
+   "reuseLate": {
+    "copies": 0,
+    "fresh": 0,
+    "deepest": 0
+   }
+  }
+ ]
+}

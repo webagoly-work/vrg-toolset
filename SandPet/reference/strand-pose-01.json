@@ -1,0 +1,112 @@
+{
+ "format": "vrg-sandpet-strand-pose",
+ "version": 1,
+ "about": "One still pose of a floating strand, traced by the Founder as 21 joints on a video frame (2026-12-23). Root first. s = distance along the strand (0..1), along / up = position from the root in strand lengths. A pose only: it holds no timing.",
+ "joints": [
+  {
+   "s": 0.0,
+   "along": 0.0,
+   "up": 0.0
+  },
+  {
+   "s": 0.103,
+   "along": 0.101,
+   "up": -0.017
+  },
+  {
+   "s": 0.182,
+   "along": 0.181,
+   "up": -0.013
+  },
+  {
+   "s": 0.21,
+   "along": 0.208,
+   "up": -0.009
+  },
+  {
+   "s": 0.252,
+   "along": 0.247,
+   "up": 0.007
+  },
+  {
+   "s": 0.333,
+   "along": 0.325,
+   "up": 0.029
+  },
+  {
+   "s": 0.382,
+   "along": 0.364,
+   "up": 0.059
+  },
+  {
+   "s": 0.453,
+   "along": 0.433,
+   "up": 0.071
+  },
+  {
+   "s": 0.528,
+   "along": 0.509,
+   "up": 0.077
+  },
+  {
+   "s": 0.58,
+   "along": 0.558,
+   "up": 0.061
+  },
+  {
+   "s": 0.629,
+   "along": 0.607,
+   "up": 0.055
+  },
+  {
+   "s": 0.659,
+   "along": 0.636,
+   "up": 0.061
+  },
+  {
+   "s": 0.713,
+   "along": 0.689,
+   "up": 0.069
+  },
+  {
+   "s": 0.756,
+   "along": 0.731,
+   "up": 0.078
+  },
+  {
+   "s": 0.815,
+   "along": 0.782,
+   "up": 0.108
+  },
+  {
+   "s": 0.845,
+   "along": 0.812,
+   "up": 0.114
+  },
+  {
+   "s": 0.873,
+   "along": 0.834,
+   "up": 0.131
+  },
+  {
+   "s": 0.9,
+   "along": 0.857,
+   "up": 0.144
+  },
+  {
+   "s": 0.93,
+   "along": 0.883,
+   "up": 0.16
+  },
+  {
+   "s": 0.966,
+   "along": 0.917,
+   "up": 0.169
+  },
+  {
+   "s": 1.0,
+   "along": 0.938,
+   "up": 0.196
+  }
+ ]
+}

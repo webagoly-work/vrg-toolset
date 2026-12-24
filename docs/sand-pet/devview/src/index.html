@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-face="suit">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<title>&#x2B21;</title>
+<link rel="stylesheet" href="hex.css">
+</head>
+<body class="locked">
+
+<main id="lock" aria-label="Locked. Enter the six-digit code.">
+  <svg id="mark" viewBox="-100 -100 200 200" width="200" height="200" aria-hidden="true">
+    <polygon class="ring" points="80,0 40,69.28 -40,69.28 -80,0 -40,-69.28 40,-69.28"/>
+    <polygon class="sheen" points="-40,-69.28 40,-69.28"/>
+    <g id="cells"></g>
+    <circle id="core" r="3"/>
+  </svg>
+  <input id="code" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="6" aria-label="Six-digit code">
+  <p id="say" class="sr" role="status" aria-live="polite"></p>
+</main>
+
+<div id="view" hidden></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
