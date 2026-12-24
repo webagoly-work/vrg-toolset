@@ -568,7 +568,8 @@ body.live .chips button[aria-pressed="true"]{background:rgba(245,213,71,.13);col
   const MONO = '"JetBrains Mono","Cascadia Mono",Consolas,monospace', SANS = 'Inter,"Segoe UI",system-ui,sans-serif';
   const STATE = { work: ['DOLGOZIK', C.run], think: ['GONDOLKODIK', C.live], ask: ['RÁD VÁR', C.ask], done: ['KÉSZ, TE JÖSSZ', C.pass], rest: ['PIHEN', C.faint], gone: ['KILÉP', C.faint] };
   const PLACE = { read: 'irattár', desk: 'íróasztal', run: 'gépterem', comm: 'adó' };
-  const KIND = { say: ['mondja', C.ink], prompt: ['új kérés érkezett', C.live], ask: ['kérdez', C.ask], error: ['hiba', C.stop], read: ['olvas', C.run], desk: ['ír', C.run], run: ['futtat', C.run], comm: ['kapcsolatban', C.run] };
+  const KIND = { say: ['mondja', C.ink], prompt: ['új kérés érkezett', C.live], ask: ['kérdez', C.ask], error: ['hiba', C.stop], read: ['olvas', C.run], desk: ['ír', C.run], run: ['futtat', C.run], comm: ['kapcsolatban', C.run],
+    test: ['tesztet futtatott', C.run], commit: ['commitolt', C.pass], publish: ['artifactot tett közzé', C.pass], msg: ['üzenetet kapott', C.run], compact: ['összetömörítette a kontextusát', C.faint] };
   const AT = { read: .15, desk: .39, run: .64, comm: .87 };
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* no storage */ } } };

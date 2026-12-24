@@ -5,16 +5,27 @@
 // state: work (a tool runs) · think · ask (waits for the user) · done (its turn is over) · rest (done a while ago).
 // station: where its figure stands: read · desk · run · comm. A label is a few words: a file's name, a call's own description,
 // the start of what it said. Never a command, a prompt, a tool's result or an absolute path.
+// For the side view (all optional, additive): div, unit = the division its files belong to (divisions.js); sig = what its last 40 calls were;
+// flow = tokens a minute over the last two minutes by kind, running processes, web calls, tokens dropped by compaction; headless, worktree,
+// failed, stalled. Feed kinds test { ok }, commit, publish, msg { from } and compact say what happened, never with what words.
 // The transcript is Claude Code's internal format: a line it does not know is skipped.
 'use strict';
 const fs = require('fs'), path = require('path');
 const { place, SESSION_RE } = require('../SessionWatch/watch.js');
+const { TEST_RE } = require('../Dashboard/shell/lib/feeds/activity.js');
+const { createDivisions } = require('./divisions.js');
 
 const HEAD = 256 * 1024, TAIL = 1024 * 1024, SCAN_MS = 5000, REST_MS = 10 * 60 * 1000, AGENT_KEEP_MS = 20 * 1000, FEED = 80;
 const STATION = { Read: 'read', Grep: 'read', Glob: 'read', ToolSearch: 'read', Skill: 'read', Edit: 'desk', Write: 'desk', NotebookEdit: 'desk',
   TaskCreate: 'desk', TaskUpdate: 'desk', Bash: 'run', PowerShell: 'run', Monitor: 'run', TaskStop: 'run', Yield: 'run',
   WebSearch: 'comm', WebFetch: 'comm', SendMessage: 'comm', ListAgents: 'comm', Agent: 'comm', Task: 'comm', Workflow: 'comm' };
 const ASKS = new Set(['AskUserQuestion', 'ExitPlanMode']);
+const RECENT = 40, WINDOW_MS = 120 * 1000, STALL_WORK_MS = 15 * 60 * 1000, STALL_THINK_MS = 12 * 60 * 1000;   // a long answer is written for up to ten minutes before its line appears
+const WEB = /^(WebSearch|WebFetch)$|^mcp__.*(search|fetch|browser|chrome)/i, ART = /^Artifact$|artifacts?__(publish|edit_version|create)/i, COMMIT = /(^|[\s;&|(])git\s(?:[^;&|]*\s)?commit\b/;
+// a test run's own summary: node --test, jest, pytest. Read, never passed on.
+const failedTests = text => { const m = /(?:^|\n)\s*(?:#|ℹ)\s*fail\s+(\d+)|(?:^|\s)(\d+)\s+failed\b/.exec(text); return m ? Number(m[1] || m[2]) > 0 : false; };
+const textOf = c => (typeof c === 'string' ? c : Array.isArray(c) ? c.map(b => (b && typeof b.text === 'string' ? b.text : '')).join('\n') : '').slice(-20000);
+const round2 = n => { if (n < 100) return Math.round(n); const k = Math.pow(10, Math.floor(Math.log10(n)) - 1); return Math.round(n / k) * k; };
 const stationOf = tool => STATION[tool] || (/^mcp__/.test(tool) ? 'comm' : 'desk');
 
 const cut = (s, n) => { const a = Array.from(String(s || '').replace(/\s+/g, ' ').trim()); return a.length > n ? a.slice(0, n - 1).join('') + '…' : a.join(''); };
@@ -28,8 +39,8 @@ function labelOf(tool, input) {
   return '';
 }
 
-function createTracker() {
-  const s = { entry: '', name: '', auto: '', cwd: '', model: '', at: 0, since: 0, ctx: 0, phase: 'done', said: '', pending: new Map(), events: [], rest: '' };
+function createTracker(divs) {
+  const s = { entry: '', name: '', auto: '', cwd: '', model: '', at: 0, since: 0, ctx: 0, phase: 'done', said: '', pending: new Map(), events: [], rest: '', calls: [], touched: [], tokens: new Map(), dropped: [], failed: false };
   const go = (phase, t) => { if (s.phase !== phase) { s.phase = phase; s.since = t; } };
   function entry(e, side) {
     if (!e || typeof e !== 'object') return;
@@ -38,6 +49,9 @@ function createTracker() {
     if (e.type === 'ai-title' && typeof e.aiTitle === 'string') s.auto = cut(e.aiTitle, 60);
     if (!side && e.isSidechain === true) return;
     const t = Date.parse(e.timestamp) || 0, m = e.message;
+    if (e.type === 'system' && e.subtype === 'compact_boundary' && t) { const c = e.compactMetadata || {}, n = Math.max(0, (c.preTokens || 0) - (c.postTokens || 0)); s.dropped.push({ t, n }); s.events.push({ t, kind: 'compact', text: '', n }); }
+    const from = (e.attachment && e.attachment.type === 'queued_command' && e.attachment.origin) || (e.type === 'user' && e.origin);
+    if (from && typeof from.name === 'string' && t) s.events.push({ t, kind: 'msg', text: '', peer: from.name });       // a message from another session, as it arrived
     if (typeof e.cwd === 'string') s.cwd = e.cwd;
     if (typeof e.entrypoint === 'string') s.entry = e.entrypoint;
     if (!m || !t || e.isMeta) return;
@@ -46,12 +60,19 @@ function createTracker() {
       if (typeof m.model === 'string' && m.model[0] !== '<') s.model = m.model.replace(/^claude-/, '').replace(/-\d{8}$/, '');
       const u = m.usage;
       if (u) s.ctx = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
+      // one answer is written as several lines with the same id and the same usage: counted once
+      if (u && m.id) { s.tokens.set(m.id, { t, input: u.input_tokens || 0, cacheWrite: u.cache_creation_input_tokens || 0, cacheRead: u.cache_read_input_tokens || 0, output: Math.max(u.output_tokens || 0, (s.tokens.get(m.id) || {}).output || 0) }); if (s.tokens.size > 400) s.tokens.delete(s.tokens.keys().next().value); }
+      s.failed = e.isApiErrorMessage === true;
       for (const b of Array.isArray(m.content) ? m.content : []) {
         if (!b) continue;
         if (b.type === 'text' && b.text) { s.said = cut(hidePaths(b.text), 110); s.events.push({ t, kind: 'say', text: s.said }); go(m.stop_reason === 'end_turn' ? 'done' : 'think', t); }
         else if (b.type === 'tool_use' && b.id) {
           const tool = String(b.name || '?'), label = labelOf(tool, b.input);
-          s.pending.set(b.id, { tool, label, t });
+          const i = b.input && typeof b.input === 'object' ? b.input : {}, cmd = typeof i.command === 'string' ? i.command : '';
+          s.pending.set(b.id, { tool, label, t, test: !!cmd && !i.run_in_background && TEST_RE.test(cmd), commit: !!cmd && COMMIT.test(cmd), art: ART.test(tool) });
+          s.calls.push({ t, st: stationOf(tool), web: WEB.test(tool), art: ART.test(tool), msg: tool === 'SendMessage', flow: tool === 'Workflow' }); if (s.calls.length > RECENT) s.calls.shift();
+          const at = divs && (divs.ofPath(i.file_path || i.notebook_path || i.path) || (cmd && divs.inText(cmd)));
+          if (at) { s.touched.push({ ...at, w: stationOf(tool) === 'desk' ? 3 : 1 }); if (s.touched.length > RECENT) s.touched.shift(); }
           s.events.push({ t, kind: ASKS.has(tool) ? 'ask' : stationOf(tool), tool: cut(tool.replace(/^mcp__/, ''), 40), text: label });
           go('work', t);
           if (tool === 'SubagentHandback') { s.over = true; }     // a helper's last call: its report is handed over
@@ -63,11 +84,15 @@ function createTracker() {
       const c = m.content, results = Array.isArray(c) ? c.filter(b => b && b.type === 'tool_result') : [];
       for (const r of results) {
         const p = s.pending.get(r.tool_use_id);
+        if (p && p.test) { const bad = r.is_error || failedTests(textOf(r.content)); s.events.push({ t, kind: 'test', ok: !bad, text: p.label }); }
+        if (p && !r.is_error && p.commit) s.events.push({ t, kind: 'commit', text: '' });
+        if (p && !r.is_error && p.art) s.events.push({ t, kind: 'publish', text: '' });
         if (r.is_error) s.events.push({ t, kind: 'error', tool: p ? p.tool : '', text: p ? p.label : '' });
         s.pending.delete(r.tool_use_id);
       }
       if (!results.length) { s.pending.clear(); s.events.push({ t, kind: 'prompt', text: '' }); }
       go(s.pending.size ? 'work' : 'think', t);
+      if (/^\[Request interrupted by user/.test(textOf(c).trimStart())) { s.pending.clear(); go('done', t); }     // stopped by hand: it waits for the next request
     }
     if (s.events.length > FEED) s.events.splice(0, s.events.length - FEED);
   }
@@ -83,18 +108,27 @@ function createTracker() {
     if (state === 'done' && now - s.at > REST_MS) state = 'rest';
     return { state, station, label, tool, since: s.since };
   }
-  return { s, feed, view };
+  // the parts only the side view reads
+  function more(now) {
+    const c = s.calls, count = f => c.reduce((n, x) => n + (f(x) ? 1 : 0), 0), by = new Map(); for (const x of s.touched) { const k = by.get(x.div) || { w: 0, units: new Map() }; k.w += x.w; k.units.set(x.unit, (k.units.get(x.unit) || 0) + x.w); by.set(x.div, k); }
+    const top = m => [...m].sort((a, b) => (b[1].w || b[1]) - (a[1].w || a[1]))[0], d = by.size ? top(by) : null, sum = { input: 0, cacheWrite: 0, cacheRead: 0, output: 0 }, since = now - WINDOW_MS;
+    for (const [id, x] of s.tokens) { if (x.t < since) { s.tokens.delete(id); continue; } for (const k in sum) sum[k] += x[k]; }
+    const flow = { compact: s.dropped.filter(x => x.t >= since).reduce((n, x) => n + x.n, 0), web: count(x => x.web && x.t >= since) * 60000 / WINDOW_MS, run: [...s.pending.values()].filter(p => stationOf(p.tool) === 'run').length }; for (const k in sum) flow[k] = round2(sum[k] * 60000 / WINDOW_MS);
+    return { div: d ? d[0] : '', unit: d ? top(d[1].units)[0] : '', failed: s.failed, stalled: !s.over && ((s.phase === 'work' && now - s.at > STALL_WORK_MS) || (s.phase === 'think' && now - s.at > STALL_THINK_MS)), flow,
+      sig: { calls: c.length, read: count(x => x.st === 'read'), desk: count(x => x.st === 'desk'), run: count(x => x.st === 'run'), comm: count(x => x.st === 'comm'), web: count(x => x.web), art: count(x => x.art), msg: count(x => x.msg), flow: count(x => x.flow) } };
+  }
+  return { s, feed, view, more };
 }
 
-function createLive({ roots = [], devNight = '', activeMs = 45 * 60 * 1000, now = () => Date.now(), max = 12 } = {}) {
+function createLive({ roots = [], devNight = '', activeMs = 45 * 60 * 1000, now = () => Date.now(), max = 20, repo = path.resolve(__dirname, '..'), divisions = createDivisions({ repo }) } = {}) {
   const tracked = new Map();        // file → { off, tr }
   let found = [], scanned = 0, registry = new Map();
 
   function read(file, size, side) {
     let t = tracked.get(file);
     if (!t || size < t.off) {
-      t = { off: 0, tr: createTracker(), sent: 0 }; tracked.set(file, t);
-      if (size > HEAD + TAIL) { grab(file, 0, HEAD, x => t.tr.feed(x.slice(0, x.lastIndexOf('\n') + 1), side)); t.tr.s.pending.clear(); t.tr.s.events = []; t.off = size - TAIL; t.skip = true; }
+      t = { off: 0, tr: createTracker(divisions), sent: 0 }; tracked.set(file, t);
+      if (size > HEAD + TAIL) { grab(file, 0, HEAD, x => t.tr.feed(x.slice(0, x.lastIndexOf('\n') + 1), side)); t.tr.s.pending.clear(); t.tr.s.events = []; t.tr.s.calls = []; t.tr.s.touched = []; t.off = size - TAIL; t.skip = true; }
     }
     if (size > t.off) grab(file, t.off, size - t.off, (x, n) => { if (t.skip) { x = x.slice(x.indexOf('\n') + 1); t.skip = false; } t.off += n; t.tr.feed(x, side); }, t);
     return t.tr;
@@ -151,14 +185,14 @@ function createLive({ roots = [], devNight = '', activeMs = 45 * 60 * 1000, now 
       const tr = read(full, st.size, true), v = tr.view(now());
       if (v.state === 'done' && now() - tr.s.at > AGENT_KEEP_MS) continue;
       let meta = {}; try { meta = JSON.parse(fs.readFileSync(full.replace(/\.jsonl$/, '.meta.json'), 'utf8')); } catch (e) { /* older versions have none */ }
-      out.push({ id: f.slice(0, -6), name: cut(meta.description || meta.agentType || 'ügynök', 40), ...v, tr });
+      out.push({ id: f.slice(0, -6), name: cut(meta.description || meta.agentType || 'ügynök', 40), ...v, flow: tr.more(now()).flow, tr });
     }
     return out;
   }
 
   function poll() {
     if (now() - scanned > SCAN_MS) scan();
-    const feed = [], sessions = [], seen = new Set();
+    const feed = [], sessions = [], seen = new Set(), names = new Map();
     for (const f of found) {
       let st; try { st = fs.statSync(f.file); } catch (e) { continue; }
       seen.add(f.file);
@@ -169,12 +203,16 @@ function createLive({ roots = [], devNight = '', activeMs = 45 * 60 * 1000, now 
       if (reg && v.state !== 'ask' && permWaits(reg.code)) { v.state = 'ask'; v.label = 'engedélyre vár'; }
       const agents = agentsOf(f.file).map(a => { seen.add(path.join(f.file.slice(0, -6), 'subagents', a.id + '.jsonl')); const { tr: at, ...rest } = a;
         for (const e of at.s.events.slice(-12)) feed.push({ ...e, sid: f.id, who: name + ' › ' + a.name }); return rest; });
+      const x = tr.more(now()); names.set(full, f.id); if (reg) names.set(reg.code, f.id);
+      for (const a of agents) for (const k in x.flow) if (k !== 'run') x.flow[k] += a.flow[k]; else x.flow.run += a.flow.run;     // a session's flow includes its helpers'
       for (const e of tr.s.events) feed.push({ ...e, sid: f.id, who: name });
       sessions.push({ id: f.id, name, tags: reg ? reg.tags : '', place: w.worktree || w.project, model: tr.s.model, ctx: tr.s.ctx,
-        orchestrator: !reg && fork < 0 && /torony|tower|orchestrat/i.test(full), at: tr.s.at, ...v, agents });
+        orchestrator: !reg && fork < 0 && /torony|tower|orchestrat/i.test(full), at: tr.s.at, ...v, ...x,
+        headless: tr.s.entry === 'sdk-cli', worktree: !!w.worktree, agents });
     }
     for (const k of [...tracked.keys()]) if (!seen.has(k)) tracked.delete(k);
     sessions.sort((a, b) => (b.orchestrator - a.orchestrator) || a.name.localeCompare(b.name, 'hu') || (a.id < b.id ? -1 : 1));   // a room keeps its place
+    for (const e of feed) if ('peer' in e) { const id = names.get(e.peer); if (id) e.from = id; delete e.peer; }               // who sent it: a session's id, or nobody we know
     feed.sort((a, b) => a.t - b.t);
     return { format: 'vrg-facility-live', version: 1, at: now(), sessions, feed: feed.slice(-FEED) };
   }

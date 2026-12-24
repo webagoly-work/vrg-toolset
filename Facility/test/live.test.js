@@ -3,6 +3,7 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
 const { createLive, labelOf, hidePaths } = require('../live.js');
 const { createServer } = require('../serve.js');
+const { createDivisions } = require('../divisions.js');
 const ID = n => `${String(n).repeat(8)}-1111-4111-8111-111111111111`;
 const T0 = Date.now();
 
@@ -70,6 +71,25 @@ test('the Dev Night registry gives the codename, and an open permission request 
   assert.deepEqual(p.map(x => [x.name, x.orchestrator]), [['Torony', true], ['Owl', false]]); assert.equal(p[1].state, 'think');
   fs.mkdirSync(path.join(dn, 'perm', 'Owl'), { recursive: true }); fs.writeFileSync(path.join(dn, 'perm', 'Owl', '1.req.json'), '{}'); assert.equal(L.poll().sessions[1].state, 'ask');
   fs.writeFileSync(path.join(dn, 'perm', 'Owl', '1.dec.json'), '{}'); assert.equal(L.poll().sessions[1].state, 'think');
+});
+
+test('for the side view: division, tokens counted once, tests, commit, a message, compaction, and still no words', t => {
+  const s = setup(t), f = s.file(ID(1)), g = s.file(ID(2)), L = s.live(); s.add(g, { type: 'custom-title', customTitle: 'Alfa' }, user('x'));
+  const use = { input_tokens: 100, cache_creation_input_tokens: 1000, cache_read_input_tokens: 50000, output_tokens: 300 }, c = (id, name, input) => { const e = call(id, name, input); e.message.usage = use; return e; };
+  const one = c('a', 'Edit', { file_path: 'C:\\x\\Planner_VRG_U100\\.claude\\worktrees\\w\\Stack\\stack.js' });
+  s.add(f, user('x'), one, one, result('a'), c('b', 'Bash', { command: 'node --test Stack/test/SECRET.test.js' }), { type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'b', content: 'SECRET\n# pass 3\n# fail 1' }] } });
+  s.add(f, c('d', 'Bash', { command: 'git commit -F SECRET' }), result('d'), { type: 'attachment', attachment: { type: 'queued_command', prompt: 'SECRET', origin: { kind: 'peer', name: 'Alfa', body: 'SECRET' } } }, { type: 'system', subtype: 'compact_boundary', compactMetadata: { preTokens: 300000, postTokens: 50000 } });
+  const p = L.poll(), v = p.sessions.find(x => x.id === ID(1)); assert.doesNotMatch(JSON.stringify(p), /SECRET|peer/);
+  assert.deepEqual([v.div, v.unit], ['cradle', 'VRG Rétegverem']); assert.deepEqual([v.flow.input, v.flow.cacheWrite, v.flow.output, v.flow.cacheRead, v.flow.compact], [150, 1500, 450, 75000, 250000]);
+  assert.deepEqual(p.feed.filter(e => ['test', 'commit', 'msg', 'compact'].includes(e.kind)).map(e => [e.kind, e.ok, e.from]), [['test', false, undefined], ['commit', undefined, undefined], ['msg', undefined, ID(2)], ['compact', undefined, undefined]]);
+  assert.deepEqual([v.sig.desk, v.sig.run], [2, 2]); s.tick(3 * 60000); assert.equal(L.poll().sessions.find(x => x.id === ID(1)).flow.output, 0); s.tick(10 * 60000); assert.equal(L.poll().sessions.find(x => x.id === ID(1)).stalled, true);
+  s.add(f, user('[Request interrupted by user]')); assert.deepEqual((({ state, stalled }) => [state, stalled])(L.poll().sessions.find(x => x.id === ID(1))), ['done', false]);
+});
+
+test('a folder that may carry a client’s name gives its division only', () => {
+  const D = createDivisions({ repo: path.resolve(__dirname, '..', '..') });
+  assert.deepEqual(D.ofPath('H:\\VRG\\Full\\jobs\\Kovács Anna\\ajanlat.md'), { div: 'ops', unit: 'Munkák' }); assert.equal(D.ofPath('H:\\VRG\\Full\\Planner_VRG_U100\\Ismeretlen\\x.md'), null); assert.equal(D.ofPath('C:\\elsewhere\\x'), null);
+  assert.equal(D.ofPath('H:\\VRG\\Full\\Planner_VRG_U100\\shared\\fui\\a.css').div, 'look'); assert.equal(D.ofPath('H:/VRG/Full/Planner_VRG_U100/Hub/a.js').div, 'surface'); assert.equal(D.inText('cat Inventory/src/a.js').div, 'ops'); assert.equal(D.inText('echo hello'), null);
 });
 
 test('a fork is named by its own request; an answered one-shot run is left out', t => {

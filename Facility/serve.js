@@ -1,6 +1,7 @@
 // The VRG Facility on 127.0.0.1:8826, with its live view (the running Claude Code sessions as people at work).
 //   node Facility/serve.js [--port 8826] [--no-open] [--minutes 45]
-// GET /          the page                         GET /api/live   SSE: a `vrg-facility-live` snapshot (live.js) whenever it changes
+// GET /          the map with the live view        GET /side       the section (side view)
+// GET /api/live   SSE: a `vrg-facility-live` snapshot (live.js) whenever it changes
 // It also serves the repo root, so the page's repo-relative fallback links (../../Planner/..., ../../Calculator/...) open the real tools.
 // Reads transcripts, never writes. Loopback only; the Host header must be this port's (no DNS rebinding); no CORS headers.
 'use strict';
@@ -12,7 +13,7 @@ const argv = process.argv.slice(2), arg = k => { const i = argv.indexOf(k); retu
 const PORT = Number(arg('--port') || process.env.PORT || 8826);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
-const PAGE = '/Facility/dist/vrg-facility.html';
+const PAGE = '/Facility/dist/vrg-facility.html', SIDE = '/Facility/dist/vrg-facility-side.html';
 
 function createServer({ live, port, every = 800 }) {
   const HOSTS = new Set([`127.0.0.1:${port}`, `localhost:${port}`, `[::1]:${port}`]);
@@ -30,6 +31,7 @@ function createServer({ live, port, every = 800 }) {
     let rel;
     try { rel = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch (e) { res.writeHead(400).end('bad request'); return; }
     if (rel === '/') { res.writeHead(302, { Location: PAGE }).end(); return; }
+    if (rel === '/side') { res.writeHead(302, { Location: SIDE }).end(); return; }
     if (rel === '/api/live') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
       clients.add(res); req.on('close', () => stop(res));
@@ -58,6 +60,7 @@ if (require.main === module) {
   server.listen(PORT, '127.0.0.1', () => {
     const url = 'http://localhost:' + PORT + PAGE + '#live';
     console.log('VRG Letesitmeny: ' + url);
+    console.log('Metszet:         http://localhost:' + PORT + '/side');
     if (!argv.includes('--no-open') && process.platform === 'win32') require('child_process').spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore' }).unref();
   });
 }

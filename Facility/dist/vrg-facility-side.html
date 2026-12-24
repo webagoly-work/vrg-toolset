@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VRG Létesítmény · Metszet</title>
+<style>
+:root { color-scheme: dark; --ground:#0b0c0e; --panel:#121416; --raised:#1a1d20; --line:#2c3034; --ink:#e9e7e2; --dim:#aeaca6; --faint:#868681; --work:#6fb7ff; --ask:#f4b740; --done:#7fd48f; --rest:#8f959a; --fail:#ff6a55; --focus:#e9e7e2;
+  --cond:"Barlow Condensed","Bahnschrift","Arial Narrow",sans-serif; --text:"Segoe UI",system-ui,sans-serif; }
+:root[data-theme="day"] { color-scheme: light; --ground:#e7e4dc; --panel:#f5f3ed; --raised:#ffffff; --line:#cbc7bc; --ink:#1d2023; --dim:#4d5256; --faint:#666b6f; --work:#1763b5; --ask:#a86200; --done:#23793a; --rest:#6c7276; --fail:#c12f1c; --focus:#1d2023; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: var(--ground); color: var(--ink); font: 14px/1.45 var(--text); overflow: hidden; }
+button, a, select { font: inherit; color: inherit; }
+button, select { background: none; border: 1px solid var(--line); border-radius: 3px; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.bar { display: flex; align-items: center; gap: 8px 20px; flex-wrap: wrap; padding: 7px 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.bar h1 { margin: 0; font: 600 20px/1.2 var(--cond); }
+.bar h1 span { color: var(--dim); font-weight: 500; }
+.link { margin: 0; color: var(--dim); }
+.link b { color: var(--ink); font-weight: 600; }
+.counts { display: flex; gap: 6px; flex-wrap: wrap; }
+.counts button { display: flex; align-items: center; gap: 6px; padding: 3px 9px; }
+.counts button b { font-variant-numeric: tabular-nums; }
+.counts button.none { color: var(--faint); border-color: transparent; }
+.tools { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+.tools button, .tools a, .zoom button, .legend-key { padding: 3px 10px; border: 1px solid var(--line); border-radius: 3px; text-decoration: none; background: var(--panel); }
+.tools button:hover, .tools a:hover, .zoom button:hover, .legend-key:hover, .counts button:hover, .go:hover { border-color: var(--dim); background: var(--raised); }
+.tools [aria-pressed="true"] { background: var(--ink); color: var(--ground); border-color: var(--ink); }
+
+.body { flex: 1; min-height: 0; display: flex; }
+.stage { position: relative; flex: 1; min-width: 0; overflow: hidden; background: var(--ground); touch-action: none; cursor: grab; }
+.stage:focus-visible { outline-offset: -3px; }
+.stage.drag { cursor: grabbing; } .stage.hit { cursor: pointer; }
+.stage canvas { position: absolute; inset: 0; pointer-events: none; }
+.spots button { position: absolute; border: 0; background: none; pointer-events: none; opacity: 0; }
+.spots button:focus-visible { opacity: 1; outline: 2px solid var(--focus); outline-offset: 0; }
+.corner { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 8px; align-items: flex-end; }
+.zoom { display: flex; gap: 0; } .zoom button { min-width: 32px; border-radius: 0; margin-left: -1px; } .zoom button:first-child { border-radius: 3px 0 0 3px; } .zoom button:last-child { border-radius: 0 3px 3px 0; }
+.legend { position: absolute; left: 12px; bottom: 50px; max-width: min(430px, calc(100% - 24px)); max-height: calc(100% - 70px); overflow: auto; padding: 12px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; cursor: auto; }
+.legend h2, .drawer h2 { margin: 0 0 6px; font: 600 15px/1.3 var(--cond); }
+.legend dl { display: grid; grid-template-columns: 26px 1fr; gap: 5px 8px; margin: 0 0 12px; align-items: center; } .legend dt, .legend dd { margin: 0; } .legend canvas { position: static; display: block; }
+.legend p { margin: 0 0 10px; color: var(--dim); } .legend kbd { font: 600 12px var(--text); border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; }
+.lines { position: absolute; left: 12px; top: 12px; width: 270px; max-height: calc(100% - 80px); overflow: auto; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; cursor: auto; }
+.lines h2 { margin: 0 0 6px; font: 600 15px/1.3 var(--cond); }
+.lines label { display: grid; grid-template-columns: 16px 34px 1fr auto; gap: 7px; align-items: center; padding: 3px 0; cursor: pointer; } .lines label canvas { position: static; }
+.lines label b { font-weight: 500; } .lines label small { color: var(--dim); font-variant-numeric: tabular-nums; } .lines p { margin: 6px 0 0; color: var(--dim); font-size: 13px; }
+.tip { position: absolute; max-width: 300px; padding: 6px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; pointer-events: none; font-size: 13px; }
+.tip b { display: block; font-weight: 600; } .tip span { color: var(--dim); }
+.empty { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); width: min(460px, calc(100% - 40px)); padding: 12px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; cursor: auto; }
+.empty b { display: block; font: 600 17px/1.3 var(--cond); } .empty p { margin: 4px 0 8px; color: var(--dim); } .empty button { padding: 4px 12px; }
+
+.split { flex: none; width: 7px; background: var(--panel); border-left: 1px solid var(--line); cursor: col-resize; touch-action: none; }
+.split.row { width: auto; height: 7px; border-left: 0; border-top: 1px solid var(--line); cursor: row-resize; }
+.split:hover, .split.on { background: var(--raised); }
+.drawer { flex: none; width: 340px; min-width: 0; display: flex; flex-direction: column; background: var(--panel); }
+.shut .drawer, .shut > .split { display: none; }
+.card { flex: none; max-height: 62%; overflow: auto; padding: 12px 14px 14px; border-bottom: 1px solid var(--line); }
+.card header { display: flex; gap: 10px; align-items: flex-start; } .card h2 { flex: 1; font-size: 19px; margin: 0; overflow-wrap: anywhere; }
+.card .shut-card { padding: 0 8px; line-height: 24px; }
+.card .now { margin: 4px 0 10px; color: var(--dim); overflow-wrap: anywhere; }
+.card dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; margin: 0; } .card dt { color: var(--dim); } .card dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.card table { width: 100%; border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; } .card th { text-align: right; font-weight: 500; color: var(--dim); padding: 2px 0 2px 8px; border-bottom: 1px solid var(--line); } .card td { text-align: right; padding: 3px 0 3px 8px; } .card th:first-child, .card td:first-child { text-align: left; padding-left: 0; overflow-wrap: anywhere; }
+.card select { background: var(--raised); padding: 2px 6px; max-width: 100%; }
+.go { padding: 4px 12px; margin: 10px 8px 0 0; } .card a { text-underline-offset: 3px; }
+.list { flex: 1 1 60%; min-height: 80px; overflow: auto; padding: 8px 6px; }
+.list h2 { margin: 8px 8px 2px; color: var(--dim); }
+.list button { display: grid; grid-template-columns: 18px 1fr auto; gap: 0 8px; width: 100%; padding: 6px 8px; border: 0; text-align: left; align-items: center; }
+.list button:hover { background: var(--raised); } .list button[aria-current="true"] { background: var(--raised); box-shadow: inset 2px 0 0 var(--ink); }
+.list b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .list small { grid-column: 2 / -1; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; } .list i { font-style: normal; color: var(--faint); font-size: 13px; font-variant-numeric: tabular-nums; }
+.list p { margin: 8px; color: var(--dim); }
+.log { flex: 0 0 var(--log, 200px); min-height: 40px; overflow: auto; padding: 8px 14px; }
+.log ol { list-style: none; margin: 0; padding: 0; } .log li { display: grid; grid-template-columns: 60px 1fr; gap: 0 6px; padding: 2px 0; font-size: 13px; } .log time { color: var(--faint); font-variant-numeric: tabular-nums; } .log li span { color: var(--dim); overflow-wrap: anywhere; } .log li b { font-weight: 600; color: var(--ink); }
+.log .fail { color: var(--fail); } .log .done { color: var(--done); } .log .ask { color: var(--ask); }
+.icon { display: block; }
+
+@media (max-width: 820px) {
+  .body { flex-direction: column; } .split:not(.row) { width: auto; height: 7px; border-left: 0; border-top: 1px solid var(--line); cursor: row-resize; }
+  .drawer { width: auto !important; height: var(--drawer-h, 42%); } .card { max-height: 70%; } .log { flex-basis: 90px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Létesítmény <span>Metszet</span></h1>
+  <p class="link" data-role="link" role="status"></p>
+  <div class="counts" data-role="counts" role="group" aria-label="Munkamenetek állapot szerint"></div>
+  <nav class="tools" aria-label="Nézet">
+    <button type="button" data-do="service" aria-pressed="false" title="Gépészet: a falak elhalványulnak, a vezetékek látszanak (S)">Gépészet</button>
+    <button type="button" data-do="theme" title="Nappal, éjszaka vagy a rendszer szerint (T)">Téma</button>
+    <button type="button" data-do="drawer" aria-pressed="true" title="Oldalsáv (L)">Oldalsáv</button>
+    <a href="vrg-facility.html" title="A Létesítmény térképe: minden eszköz a szintjén">Térkép</a>
+  </nav>
+</header>
+<main class="body" data-role="body">
+  <section class="stage" data-role="stage" aria-label="A Létesítmény metszete" tabindex="0">
+    <canvas data-role="base" aria-hidden="true"></canvas>
+    <canvas data-role="fx" aria-hidden="true"></canvas>
+    <div class="spots" data-role="spots"></div>
+    <div class="lines" data-role="lines" hidden></div>
+    <div class="corner">
+      <div class="zoom" role="group" aria-label="Nagyítás">
+        <button type="button" data-do="in" aria-label="Nagyítás (+)" title="Nagyítás (+)">+</button>
+        <button type="button" data-do="out" aria-label="Kicsinyítés (-)" title="Kicsinyítés (-)">−</button>
+        <button type="button" data-do="fit" aria-label="Az egész épület (0)" title="Az egész épület (0)">Egész</button>
+      </div>
+      <button type="button" class="legend-key" data-do="legend" aria-expanded="false">Jelmagyarázat</button>
+    </div>
+    <div class="legend" data-role="legend" hidden></div>
+    <div class="tip" data-role="tip" hidden></div>
+    <div class="empty" data-role="empty" hidden></div>
+  </section>
+  <div class="split" data-role="split" role="separator" aria-orientation="vertical" aria-label="Oldalsáv szélessége" tabindex="0"></div>
+  <aside class="drawer" data-role="drawer" aria-label="Munkamenetek">
+    <div class="card" data-role="card" hidden></div>
+    <div class="list" data-role="list"></div>
+    <div class="split row" data-role="split2" role="separator" aria-orientation="horizontal" aria-label="Napló magassága" tabindex="0"></div>
+    <div class="log"><h2>Napló</h2><ol data-role="log"></ol></div>
+  </aside>
+</main>
+<script id="side-layout" type="application/json">{"format":"vrg-facility-side","version":1,"about":"The side view's building. One record per room; `kind` names its drawing function in Facility/side/rooms-*.js. Units: a person is 40 tall, 1 m is 23. y is the floor line (0 = ground, down is positive), h the clear height above it. `div` = a division's room, `area` = a special area, neither = service. `focus` = the sub-task the interior is made for. The page's edit mode writes this same format.","world":{"x":-70,"y":-250,"w":2460,"h":1310},"levels":[0,180,354,532,736,930],"service":{"about":"The service space. floor = the void under a raised floor, slab = the slab under it, ceil = the void over the ceilings below; wall = the cavity between two rooms.","floor":30,"slab":7,"ceil":25,"wall":14},"divisions":[{"id":"surface","code":"L-00","hu":"Felszín","en":"Surface","brief":"A bejárat: az Asztal, a kapu, a START, a telefon."},{"id":"ops","code":"L-01","hu":"Tervezés","en":"Operations","brief":"A munka: tervezés, árazás, anyag, kalkulátorok, munkák."},{"id":"apps","code":"L-02","hu":"Alkalmazások","en":"Applications","brief":"Terep- és irodai alkalmazások, fájlok, archívum."},{"id":"lab","code":"L-03","hu":"Viselkedéslabor","en":"Behaviour Lab","brief":"Ügynökök, Claude, firmware és fejlesztőlapok."},{"id":"cradle","code":"L-04","hu":"Bölcső","en":"Cradle","brief":"A tudás: Rétegverem, Gömb, Kódváros, Kisokos."},{"id":"deep","code":"L-05","hu":"Mélyszint","en":"Deep systems","brief":"Szerverek, mentés, repó, eszközlánc."},{"id":"look","code":"L-01 K","hu":"Látvány","en":"Look","brief":"Stílusok, UI Kit, logó, tervezési rendszerek."}],"areas":[{"id":"tower","hu":"Torony","en":"Tower","brief":"Az irányító munkamenet helye: innen indulnak és ide jelentenek a többiek."},{"id":"hall","hu":"Nagyprojekt-csarnok","en":"Grand project hall","brief":"Egy munkamenet sok segéddel vagy munkafolyamattal: közös munkaterület."},{"id":"research","hu":"Mélykutatás","en":"Deep research","brief":"Hosszú, forrásokra épülő keresés."},{"id":"test","hu":"Kísérleti csarnok","en":"Test hall","brief":"Kipróbálás: kísérlet, prototípus, terheléspróba."},{"id":"sci","hu":"Laboratórium","en":"Laboratory","brief":"Mérés módszerrel: kiértékelés, összehasonlítás."},{"id":"clean","hu":"Tiszta tér","en":"Clean room","brief":"Különleges kérésű munkamenet, külön szabályokkal."},{"id":"dark","hu":"Előhívó","en":"Darkroom","brief":"Artifactok: oldalak készülnek és kerülnek ki; mindegyikről új kép lóg a zsinóron."},{"id":"debate","hu":"Vitaterem","en":"Debate room","brief":"Egymással beszélő ügynökök egy kerek asztalnál."},{"id":"cells","hu":"Elkülönítő","en":"Isolation","brief":"Párhuzamos, de egymástól elzárt munkamenetek, cellánként egy."},{"id":"lounge","hu":"Pihenő","en":"Lounge","brief":"Aki régebben végzett: a munkamenet nyugszik."}],"lifts":[{"id":"A","x":934,"w":46,"top":-158,"stops":[0,180,354,532,736,930]},{"id":"B","x":1530,"w":46,"top":-74,"stops":[0,180,354,532,736,930]}],"risers":[{"id":"RA","x":904,"w":30,"top":-168},{"id":"RB","x":1576,"w":30,"top":-40}],"links":[{"y":0,"x0":1280,"x1":1530,"about":"outdoors, between the lobby's door and the lift B kiosk"}],"gate":{"x":1266,"y":0},"rooms":[{"id":"s-devices","div":"surface","kind":"devices","hu":"Készülékműhely","focus":"run","x":472,"y":0,"w":200,"h":92,"seed":11},{"id":"s-desk","div":"surface","kind":"deskstudio","hu":"Asztal-stúdió","focus":"desk","x":686,"y":0,"w":218,"h":104,"seed":12},{"id":"s-lobby","div":"surface","kind":"lobby","hu":"Fogadó","focus":"comm","x":980,"y":0,"w":300,"h":128,"seed":13},{"id":"o-store","div":"ops","kind":"store","hu":"Anyagraktár","focus":"run","x":52,"y":180,"w":196,"h":108,"seed":21},{"id":"o-price","div":"ops","kind":"pricing","hu":"Árazó","focus":"read","x":262,"y":180,"w":148,"h":92,"seed":22},{"id":"o-draft","div":"ops","kind":"drafting","hu":"Rajzterem","focus":"desk","x":424,"y":180,"w":300,"h":112,"seed":23},{"id":"o-client","div":"ops","kind":"client","hu":"Ügyféltárgyaló","focus":"comm","x":738,"y":180,"w":166,"h":100,"seed":24},{"id":"a-map","div":"apps","kind":"maproom","hu":"Térképterem","focus":"read","x":132,"y":354,"w":246,"h":110,"seed":31},{"id":"a-weather","div":"apps","kind":"weather","hu":"Meteorológia","focus":"run","x":392,"y":354,"w":134,"h":96,"seed":32},{"id":"a-field","div":"apps","kind":"field","hu":"Mérőállomás","focus":"desk","x":540,"y":354,"w":204,"h":108,"seed":33},{"id":"a-post","div":"apps","kind":"post","hu":"Posta","focus":"comm","x":758,"y":354,"w":146,"h":96,"seed":34},{"id":"l-watch","div":"lab","kind":"watch","hu":"Megfigyelő","focus":"read","x":86,"y":532,"w":196,"h":104,"seed":41},{"id":"l-bench","div":"lab","kind":"bench","hu":"Elektronika","focus":"desk","x":296,"y":532,"w":272,"h":114,"seed":42},{"id":"l-burn","div":"lab","kind":"burnin","hu":"Próbapad","focus":"run","x":582,"y":532,"w":186,"h":108,"seed":43},{"id":"l-voice","div":"lab","kind":"voice","hu":"Hangfülke","focus":"comm","x":782,"y":532,"w":122,"h":92,"seed":44},{"id":"c-library","div":"cradle","kind":"library","hu":"Könyvtár","focus":"read","x":26,"y":736,"w":308,"h":142,"seed":51},{"id":"c-city","div":"cradle","kind":"citymodel","hu":"Városmakett","focus":"desk","x":348,"y":736,"w":226,"h":118,"seed":52},{"id":"c-orb","div":"cradle","kind":"orb","hu":"Gömbterem","focus":"run","x":588,"y":736,"w":158,"h":138,"seed":53},{"id":"c-school","div":"cradle","kind":"school","hu":"Előadó","focus":"comm","x":760,"y":736,"w":144,"h":104,"seed":54},{"id":"d-vault","div":"deep","kind":"vault","hu":"Trezor","focus":"read","x":70,"y":930,"w":184,"h":128,"seed":61},{"id":"d-servers","div":"deep","kind":"servers","hu":"Szerverterem","focus":"run","x":268,"y":930,"w":336,"h":118,"seed":62},{"id":"d-forge","div":"deep","kind":"forge","hu":"Szerszámműhely","focus":"desk","x":618,"y":930,"w":170,"h":108,"seed":63},{"id":"d-exchange","div":"deep","kind":"exchange","hu":"Kapcsolóközpont","focus":"comm","x":802,"y":930,"w":102,"h":104,"seed":64},{"id":"k-atelier","div":"look","kind":"atelier","hu":"Műterem","focus":"desk","x":1796,"y":180,"w":288,"h":112,"seed":71},{"id":"k-model","div":"look","kind":"modelshop","hu":"Makettműhely","focus":"run","x":2098,"y":180,"w":186,"h":100,"seed":72},{"id":"h-hall","area":"hall","kind":"hall","hu":"Nagyprojekt-csarnok","focus":"desk","seats":3,"x":980,"y":532,"w":550,"h":464,"seed":81},{"id":"h-tower","area":"tower","kind":"tower","hu":"Torony","focus":"comm","seats":2,"inside":"h-hall","x":1320,"y":180,"w":210,"h":96,"seed":82},{"id":"h-research","area":"research","kind":"research","hu":"Mélykutatás","focus":"read","seats":3,"inside":"h-hall","x":980,"y":354,"w":232,"h":118,"seed":83},{"id":"h-dark","area":"dark","kind":"darkroom","hu":"Előhívó","focus":"desk","seats":2,"x":1606,"y":180,"w":176,"h":92,"seed":84},{"id":"h-lab","area":"sci","kind":"laboratory","hu":"Laboratórium","focus":"run","seats":2,"x":1606,"y":354,"w":268,"h":108,"seed":85},{"id":"h-debate","area":"debate","kind":"debate","hu":"Vitaterem","focus":"comm","seats":3,"x":1888,"y":354,"w":246,"h":112,"seed":86},{"id":"h-cell-1","area":"cells","kind":"cell","hu":"Elkülönítő 1","focus":"desk","closed":true,"x":1606,"y":532,"w":82,"h":88,"seed":91},{"id":"h-cell-2","area":"cells","kind":"cell","hu":"Elkülönítő 2","focus":"desk","closed":true,"x":1698,"y":532,"w":82,"h":88,"seed":92},{"id":"h-cell-3","area":"cells","kind":"cell","hu":"Elkülönítő 3","focus":"desk","closed":true,"x":1790,"y":532,"w":82,"h":88,"seed":93},{"id":"h-cell-4","area":"cells","kind":"cell","hu":"Elkülönítő 4","focus":"desk","closed":true,"x":1882,"y":532,"w":82,"h":88,"seed":94},{"id":"h-cell-5","area":"cells","kind":"cell","hu":"Elkülönítő 5","focus":"desk","closed":true,"x":1974,"y":532,"w":82,"h":88,"seed":95},{"id":"h-cell-6","area":"cells","kind":"cell","hu":"Elkülönítő 6","focus":"desk","closed":true,"x":2066,"y":532,"w":82,"h":88,"seed":96},{"id":"h-test","area":"test","kind":"testhall","hu":"Kísérleti csarnok","focus":"run","seats":2,"x":980,"y":736,"w":300,"h":140,"seed":87},{"id":"h-clean","area":"clean","kind":"cleanroom","hu":"Tiszta tér","focus":"desk","seats":1,"x":1294,"y":736,"w":236,"h":116,"seed":88},{"id":"h-lounge","area":"lounge","kind":"lounge","hu":"Pihenő","focus":"desk","seats":14,"x":1606,"y":736,"w":310,"h":112,"seed":89},{"id":"v-plant","kind":"plant","hu":"Gépészet","x":980,"y":930,"w":550,"h":130,"seed":101},{"id":"v-tunnel","kind":"tunnel","hu":"Alagút","x":1606,"y":930,"w":430,"h":66,"seed":102}]}</script>
+<script>
+// ---- side/path.js
+// path.js: how a figure gets from one place to another: along a floor, and up or down in a lift. Pure.
+//   createWays(layout) → { route({ x, y }, { x, y }) → [{ walk: [x0, x1], y } | { lift: id, x, from, to }], row(y, x), rows }
+// A floor's walkable row is made of the rooms, risers and lift stops that touch each other at the same y, and the layout's `links`.
+(function (root, make) { const m = make(); if (typeof module === 'object' && module.exports) module.exports = m; else (root.VF = root.VF || {}).path = m; })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const JOIN = 16;                                   // the cavity between two rooms is thinner than this
+  // intervals at one height, merged where they touch
+  function merge(list) {
+    const out = []; let cur = null;
+    for (const [x0, x1] of list.slice().sort((a, b) => a[0] - b[0])) { if (cur && x0 <= cur.x1 + JOIN) cur.x1 = Math.max(cur.x1, x1); else { cur = { x0, x1 }; out.push(cur); } }
+    return out;
+  }
+  function createWays(layout) {
+    const lifts = layout.lifts || [], byY = new Map();
+    const add = (y, x0, x1) => { if (!byY.has(y)) byY.set(y, []); byY.get(y).push([x0, x1]); };
+    for (const r of layout.rooms) add(r.y, r.x, r.x + r.w);
+    for (const l of lifts) for (const y of l.stops) add(y, l.x, l.x + l.w);
+    for (const s of layout.risers || []) for (const y of layout.levels || []) add(y, s.x, s.x + s.w);
+    for (const k of layout.links || []) add(k.y, k.x0, k.x1);
+    const rows = [...byY].flatMap(([y, list]) => merge(list).map(r => ({ y, ...r })));
+    const row = (y, x) => rows.find(r => r.y === y && x >= r.x0 - 2 && x <= r.x1 + 2) || null;
+    const mid = l => l.x + l.w / 2;
+    const stops = lifts.flatMap(l => l.stops.map(y => ({ l, y, row: row(y, mid(l)) })));
+
+    // Dijkstra over the lift stops; a ride costs a little extra, so nobody changes lifts for nothing
+    function route(a, b) {
+      const ra = row(a.y, a.x), rb = row(b.y, b.x);
+      if (!ra || !rb) return null;
+      if (ra === rb) return a.x === b.x ? [] : [{ walk: [a.x, b.x], y: a.y }];
+      const best = new Map(), from = new Map(), open = new Set(), done = new Set();
+      stops.forEach((s, i) => { if (s.row === ra) { best.set(i, Math.abs(mid(s.l) - a.x)); open.add(i); } });
+      while (open.size) {
+        let i = -1; for (const k of open) if (i < 0 || best.get(k) < best.get(i)) i = k;
+        open.delete(i); done.add(i); const s = stops[i];
+        stops.forEach((t, k) => {
+          if (done.has(k)) return;
+          const cost = t.l === s.l ? 60 + Math.abs(t.y - s.y) * .6 : t.row === s.row ? Math.abs(mid(t.l) - mid(s.l)) : Infinity;
+          const c = best.get(i) + cost;
+          if (c < (best.has(k) ? best.get(k) : Infinity)) { best.set(k, c); from.set(k, i); open.add(k); }
+        });
+      }
+      let end = -1, low = Infinity;
+      stops.forEach((s, i) => { if (s.row === rb && best.has(i)) { const c = best.get(i) + Math.abs(mid(s.l) - b.x); if (c < low) { low = c; end = i; } } });
+      if (end < 0) return null;
+      const chain = []; for (let i = end; i !== undefined; i = from.get(i)) chain.unshift(stops[i]);
+      const out = []; let x = a.x, y = a.y;
+      for (const s of chain) {
+        if (s.y === y) { if (mid(s.l) !== x) out.push({ walk: [x, mid(s.l)], y }); }
+        else { const last = out[out.length - 1]; if (last && last.lift === s.l.id) last.to = s.y; else out.push({ lift: s.l.id, x: mid(s.l), from: y, to: s.y }); }
+        x = mid(s.l); y = s.y;
+      }
+      if (x !== b.x) out.push({ walk: [x, b.x], y });
+      return out;
+    }
+    return { route, row, rows };
+  }
+  const lengthOf = legs => (legs || []).reduce((n, l) => n + (l.walk ? Math.abs(l.walk[1] - l.walk[0]) : Math.abs(l.to - l.from)), 0);
+  return { createWays, lengthOf, merge, JOIN };
+});
+
+// ---- side/services.js
+// services.js: the building's service lines, routed from the layout. Pure: no drawing here.
+//   createServices(layout, spots?) → { lanes, risers, taps, route(type, a, b) → [[x, y], …] | null, near(x, y, reach) → { type, room? } | null }
+//   spots(room) → { read, desk, run, comm } in the room's own x: a line comes up where the equipment that uses it stands.
+//   a and b: a room's id, or 'out' (the stack on the surface).
+// Every type has its own lane, so lines run in ordered layers and cross without tangling:
+//   under the raised floor   comm · power · supply · return          (void `service.floor`)
+//   under the slab           drain · air · tube · fire               (void `service.ceil`, over the ceilings of the level below)
+//   in a riser               one place for each, the same order on every level
+(function (root, make) {
+  const path = typeof module === 'object' && module.exports ? require('./path.js') : root.VF.path;
+  const m = make(path); if (typeof module === 'object' && module.exports) module.exports = m; else (root.VF = root.VF || {}).services = m;
+})(typeof self !== 'undefined' ? self : this, function (path) {
+  'use strict';
+  // lane: 'floor' = in the void under the room's own floor · 'under' = under that floor's slab · 'ceil' = in the void over the room's ceiling
+  // dy = from the level's floor line down to the lane, dx = from the riser's left side, r = half thickness, at = the spot it serves
+  const TYPES = [
+    { id: 'comm', hu: 'Hírközlés', en: 'Communication', lane: 'floor', dy: 8, dx: 24.6, r: 1.5, at: 'comm', up: 20, hub: 'd-exchange', unit: 'üzenet',
+      carries: 'megbízás a segédeknek, jelentés vissza, üzenet munkamenetek között', source: 'Agent és SendMessage hívások a naplóban' },
+    { id: 'power', hu: 'Áram', en: 'Electrical', lane: 'floor', dy: 14.5, dx: 21.2, r: 2.2, at: 'run', up: 15, hub: 'v-plant', unit: 'futó folyamat',
+      carries: 'futó parancsok és folyamatok', source: 'Bash, PowerShell, Monitor hívások, amelyekre még nincs válasz' },
+    { id: 'supply', hu: 'Előremenő víz', en: 'Water supply', lane: 'floor', dy: 21, dx: 10.6, r: 1.8, at: 'read', up: 11, hub: 'v-plant', unit: 'token/perc',
+      carries: 'beolvasott kontextus', source: 'usage: input + új gyorsítótár, utolsó két perc' },
+    { id: 'return', hu: 'Visszatérő víz', en: 'Water return', lane: 'floor', dy: 26, dx: 14.4, r: 1.8, at: 'desk', up: 11, hub: 'v-plant', unit: 'token/perc',
+      carries: 'megírt kimenet', source: 'usage: output, utolsó két perc' },
+    { id: 'drain', hu: 'Csatorna', en: 'Drainage', lane: 'under', dy: 41, dx: 18, r: 2.4, at: 'desk', shift: 9, up: 0, hub: 'v-plant', unit: 'eldobott token',
+      carries: 'összetömörített, eldobott kontextus', source: 'tömörítés bejegyzés a naplóban' },
+    { id: 'air', hu: 'Szellőzés', en: 'Ventilation', lane: 'ceil', dy: 48.5, dx: 5.4, r: 3.8, at: 'comm', up: 0, hub: 'out', unit: 'hívás/perc',
+      carries: 'webes és MCP-forgalom a házon kívülre és vissza', source: 'WebSearch, WebFetch és mcp__ hívások, utolsó két perc' },
+    { id: 'tube', hu: 'Csőposta', en: 'Pneumatic tube', lane: 'ceil', dy: 56, dx: 27.8, r: 2, at: 'desk', up: 0, hub: 'd-vault', unit: 'csomag',
+      carries: 'megírt fájlok, commitok, artifactok az irattárba', source: 'Edit, Write, git commit, artifact hívások' },
+    { id: 'fire', hu: 'Tűzivíz', en: 'Fire line', lane: 'ceil', dy: 60.4, dx: 1.2, r: .8, at: 'run', up: 0, hub: 'v-plant', unit: 'riasztás',
+      carries: 'hiba és elakadás', source: 'API-hiba, sorozatos hiba, régóta néma munkamenet' },
+  ];
+  const TYPE = Object.fromEntries(TYPES.map(t => [t.id, t]));
+  const HALF = { read: .18, desk: .42, run: .66, comm: .88 };
+
+  function createServices(layout, spots) {
+    const levels = layout.levels, sv = layout.service, deep = sv.floor + sv.slab + sv.ceil, rooms = new Map(layout.rooms.map(r => [r.id, r]));
+    const spot = (r, k) => { const s = spots && spots(r); const v = s && s[k]; const x = Array.isArray(v) ? v[0] : v; return r.x + Math.max(8, Math.min(r.w - 8, x == null ? r.w * HALF[k] : x)); };
+    // over whose slab does the room's ceiling void hang? rooms on the surface and rooms inside the hall are fed from below
+    const ceilOf = r => { if (r.inside || r.y <= levels[0]) return r.y; let hit = null; for (const y of levels) if (y + deep <= r.y - r.h + 2) hit = y; return hit == null ? r.y : hit; };
+    const levelOf = (t, r) => (t.lane === 'ceil' ? ceilOf(r) : r.y);
+
+    const rows = { low: new Map(), ceil: new Map() };                 // level → merged spans
+    for (const y of levels) {
+      const shafts = [...(layout.risers || []), ...(layout.lifts || [])].map(s => [s.x, s.x + s.w]);
+      const low = layout.rooms.filter(r => r.y === y), high = layout.rooms.filter(r => ceilOf(r) === y);
+      rows.low.set(y, path.merge(low.map(r => [r.x, r.x + r.w]).concat(shafts)));
+      rows.ceil.set(y, path.merge(high.map(r => [r.x, r.x + r.w]).concat(shafts)));
+    }
+    const rowsOf = t => (t.lane === 'ceil' ? rows.ceil : rows.low);
+    const spanAt = (t, y, x) => (rowsOf(t).get(y) || []).find(s => x >= s.x0 - 1 && x <= s.x1 + 1) || null;
+    const riserX = (t, s) => s.x + t.dx * (s.w / 30);
+
+    const taps = [];
+    for (const r of layout.rooms) for (const t of TYPES) {
+      const x = Math.max(r.x + 5, Math.min(r.x + r.w - 5, spot(r, t.at) + (t.shift || 0))), y = levelOf(t, r), below = t.lane !== 'ceil' || y === r.y;
+      taps.push({ type: t.id, room: r.id, x, level: y, y0: y + t.dy, y1: t.lane === 'under' ? r.y : below ? r.y - (t.up || 14) : r.y - r.h });
+    }
+    const tapOf = (type, id) => taps.find(p => p.type === type && p.room === id) || null;
+
+    // what has to be built: for each type and span, one lane from its first tap to its last riser or tap
+    const lanes = [], risers = [];
+    for (const t of TYPES) {
+      const used = new Map();
+      for (const y of levels) for (const s of rowsOf(t).get(y)) {
+        const xs = taps.filter(p => p.type === t.id && p.level === y && p.x >= s.x0 - 1 && p.x <= s.x1 + 1).map(p => p.x);
+        if (!xs.length) continue;
+        const rs = (layout.risers || []).filter(k => k.x >= s.x0 - 1 && k.x + k.w <= s.x1 + 1);
+        for (const k of rs) { const u = used.get(k.id) || [y, y]; used.set(k.id, [Math.min(u[0], y), Math.max(u[1], y)]); }
+        const all = xs.concat(rs.map(k => riserX(t, k)));
+        lanes.push({ type: t.id, level: y, y: y + t.dy, x0: Math.min(...all), x1: Math.max(...all), fed: rs.length > 0 });
+      }
+      for (const k of layout.risers || []) { const u = used.get(k.id); if (u) risers.push({ type: t.id, riser: k.id, x: riserX(t, k), y0: t.hub === 'out' ? k.top : u[0] + t.dy, y1: u[1] + t.dy }); }
+    }
+
+    // where a line goes: down the tap, along the lane, through risers, along the other lane, up the other tap
+    const cache = new Map();
+    function route(type, a, b) {
+      const key = type + '|' + a + '|' + b;
+      if (!cache.has(key)) cache.set(key, find(TYPE[type], a, b));
+      return cache.get(key);
+    }
+    function find(t, a, b) {
+      if (!t || a === b) return null;
+      if (a === 'out') { const p = find(t, b, a); return p && p.slice().reverse(); }
+      const p = tapOf(t.id, a), q = b === 'out' ? null : tapOf(t.id, b);
+      if (!p || (b !== 'out' && !q)) return null;
+      const start = [[p.x, p.y1], [p.x, p.y0]], sa = spanAt(t, p.level, p.x);
+      if (q && q.level === p.level && spanAt(t, q.level, q.x) === sa) return start.concat([[q.x, q.y0], [q.x, q.y1]]);
+      const shafts = layout.risers || [], open = [], best = new Map();
+      const push = (k, y, cost, pts) => { const id = k.id + '@' + y; if (cost < (best.has(id) ? best.get(id) : Infinity)) { best.set(id, cost); open.push({ k, y, cost, pts }); } };
+      for (const k of shafts) if (spanAt(t, p.level, riserX(t, k)) === sa) push(k, p.level, Math.abs(riserX(t, k) - p.x), start.concat([[riserX(t, k), p.y0]]));
+      let win = null;
+      while (open.length) {
+        open.sort((m, n) => m.cost - n.cost); const n = open.shift(), x = riserX(t, n.k);
+        if (win && n.cost >= win.cost) break;
+        if (b === 'out') { const c = n.cost + Math.abs(n.y - n.k.top); if (!win || c < win.cost) win = { cost: c, pts: n.pts.concat([[x, n.k.top]]) }; continue; }
+        const s = spanAt(t, n.y, x);
+        if (n.y === q.level && s && s === spanAt(t, q.level, q.x)) { const c = n.cost + Math.abs(q.x - x); if (!win || c < win.cost) win = { cost: c, pts: n.pts.concat([[q.x, q.y0], [q.x, q.y1]]) }; }
+        for (const y of levels) if (y !== n.y) push(n.k, y, n.cost + Math.abs(y - n.y), n.pts.concat([[x, y + t.dy]]));
+        for (const k of shafts) if (k !== n.k && s && spanAt(t, n.y, riserX(t, k)) === s) push(k, n.y, n.cost + Math.abs(riserX(t, k) - x), n.pts.concat([[riserX(t, k), n.y + t.dy]]));
+      }
+      return win && tidy(win.pts);
+    }
+    // drop points that lie on a straight run
+    const tidy = pts => pts.filter((p, i) => { const a = pts[i - 1], c = pts[i + 1]; if (a && a[0] === p[0] && a[1] === p[1]) return false; return !(a && c && ((a[0] === p[0] && p[0] === c[0] && (p[1] - a[1]) * (c[1] - p[1]) >= 0) || (a[1] === p[1] && p[1] === c[1] && (p[0] - a[0]) * (c[0] - p[0]) >= 0))); });
+
+    // which line is under the pointer? the nearest one wins
+    function near(x, y, reach = 3) {
+      let hit = null, low = reach;
+      const test = (d, h) => { if (d < low) { low = d; hit = h; } };
+      const gap = (v, a, b) => (v < Math.min(a, b) ? Math.min(a, b) - v : v > Math.max(a, b) ? v - Math.max(a, b) : 0);
+      for (const l of lanes) test(Math.max(0, Math.hypot(gap(x, l.x0, l.x1), y - l.y) - TYPE[l.type].r), { type: l.type, level: l.level });
+      for (const l of risers) test(Math.max(0, Math.hypot(x - l.x, gap(y, l.y0, l.y1)) - TYPE[l.type].r), { type: l.type, riser: l.riser });
+      for (const p of taps) test(Math.max(0, Math.hypot(x - p.x, gap(y, p.y0, p.y1)) - 1), { type: p.type, room: p.room });
+      return hit;
+    }
+    const cut = lanes.filter(l => !l.fed);          // lanes no riser reaches: the builder warns about these
+    return { types: TYPES, lanes, risers, taps, tapOf, route, near, cut, rooms };
+  }
+  const lengthOf = pts => { let n = 0; for (let i = 1; pts && i < pts.length; i++) n += Math.abs(pts[i][0] - pts[i - 1][0]) + Math.abs(pts[i][1] - pts[i - 1][1]); return n; };
+  // the point at distance d along a route
+  function along(pts, d) { for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], n = Math.abs(bx - ax) + Math.abs(by - ay); if (d <= n) { const k = n ? d / n : 0; return [ax + (bx - ax) * k, ay + (by - ay) * k, bx === ax]; } d -= n; } const p = pts[pts.length - 1]; return [p[0], p[1], false]; }
+  return { TYPES, TYPE, createServices, lengthOf, along };
+});
+
+// ---- side/assign.js
+// assign.js: which session goes to which room. Pure: the page, the demo and the tests use this one file.
+//   where(session, { tag? })        → { area, why, rule }          area = a division's or a special area's id
+//   createSeating(layout, opts?)    → { update(sessions, { tags?, now }) → Map(sessionId → { room, area, why, rule }), free() }
+// A session is a `vrg-facility-live` record (Facility/live.js). What the rules read, all of it optional:
+//   name, tags, state, orchestrator, headless, div, agents[], sig { calls, read, desk, run, comm, web, art, msg, flow }
+// `sig` counts the last 40 tool calls. A wrong guess is corrected by a tag: #kutatás in the session's name or Dev Night tags, or the
+// tag set in the page's room panel. A tag always wins.
+(function (root, make) { const m = make(); if (typeof module === 'object' && module.exports) module.exports = m; else (root.VF = root.VF || {}).assign = m; })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  const plain = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  // tag word → area. The first word of a line is the one the page writes.
+  const TAGS = {
+    tower: ['torony', 'tower'], hall: ['nagyprojekt', 'csarnok', 'grand'], research: ['kutatas', 'melykutatas', 'research'], test: ['kiserlet', 'proba', 'spike'],
+    sci: ['labor', 'laboratorium', 'meres', 'eval'], clean: ['kulonleges', 'tiszta', 'special'], dark: ['elohivo', 'artifact'], debate: ['vita', 'tanacs', 'debate'],
+    cells: ['cella', 'elkulonitett', 'izolalt'], lounge: ['piheno'], surface: ['felszin', 'rendszer'], ops: ['tervezes', 'munka'], apps: ['alkalmazas', 'terep', 'iroda'],
+    lab: ['viselkedes', 'ugynok', 'hardver'], cradle: ['bolcso', 'tudas'], deep: ['melyszint', 'infra', 'repo'], look: ['latvany', 'megjelenes', 'design'],
+  };
+  const AREA_OF_TAG = new Map(Object.entries(TAGS).flatMap(([a, l]) => l.map(t => [t, a])));
+  function tagIn(text) { for (const m of plain(text).matchAll(/#([a-z][a-z-]*)/g)) if (AREA_OF_TAG.has(m[1])) return AREA_OF_TAG.get(m[1]); return ''; }
+
+  const sig = s => Object.assign({ calls: 0, read: 0, desk: 0, run: 0, comm: 0, web: 0, art: 0, msg: 0, flow: 0 }, s.sig);
+  const words = s => plain((s.name || '') + ' ' + (s.tags || ''));
+  const helpers = s => (s.agents || []).filter(a => a.state !== 'done').length;
+  // The table. The first rule that says yes wins; `why` is shown in the room panel, so it is written for the reader.
+  const RULES = [
+    { id: 'rest', area: 'lounge', when: s => s.state === 'rest', why: () => 'több mint tíz perce végzett' },
+    { id: 'orchestrator', area: 'tower', when: s => !!s.orchestrator, why: () => 'ő irányítja a többi munkamenetet' },
+    { id: 'artifact', area: 'dark', when: (s, g) => g.art >= 1, why: (s, g) => 'artifactot készít (' + g.art + ' hívás a legutóbbiakból)' },
+    { id: 'debate', area: 'debate', when: (s, g, w) => (g.msg >= 2 && helpers(s) >= 2) || /\b(tanacs|council|debate|vita)\b/.test(w), why: (s, g) => (g.msg >= 2 ? 'az ügynökei egymással beszélnek' : 'a neve vitát, tanácsot mond') },
+    { id: 'grand', area: 'hall', when: (s, g, w) => helpers(s) >= 4 || g.flow >= 1 || /\bnagyprojekt\b/.test(w), why: (s, g) => (helpers(s) >= 4 ? helpers(s) + ' segéd dolgozik egyszerre' : g.flow ? 'munkafolyamatot futtat' : 'a neve nagyprojektet mond') },
+    { id: 'research', area: 'research', when: (s, g, w) => (g.web >= 4 && g.web >= g.calls * .4) || /\b(kutatas|melykutatas|deep research|research)\b/.test(w), why: (s, g) => (g.web >= 4 ? 'a legutóbbi ' + g.calls + ' hívásból ' + g.web + ' webes' : 'a neve kutatást mond') },
+    { id: 'special', area: 'clean', when: (s, g, w) => /\b(kulonleges|specialis|special)\b/.test(w), why: () => 'különleges kérésként van megjelölve' },
+    { id: 'measure', area: 'sci', when: (s, g, w) => /\b(eval|evals|kiertekeles|meres|osszehasonlitas|benchmark)\b/.test(w), why: () => 'a neve mérést, kiértékelést mond' },
+    { id: 'experiment', area: 'test', when: (s, g, w) => /\b(kiserlet|spike|prototipus|prototype|proba|sandbox)\b/.test(w), why: () => 'a neve kísérletet mond' },
+    { id: 'headless', area: 'cells', when: s => !!s.headless, why: () => 'felügyelet nélkül, egyedül fut' },
+    { id: 'division', area: s => s.div, when: s => !!s.div, why: s => (s.unit ? 'ehhez nyúl: ' + s.unit : 'a divízió fájljain dolgozik') },
+    { id: 'unknown', area: 'surface', when: () => true, why: () => 'még nem derült ki, min dolgozik' },
+  ];
+  function where(s, { tag = '' } = {}) {
+    if (s.state !== 'rest') {
+      if (tag && TAGS[tag]) return { area: tag, rule: 'tag', why: 'te tetted ide' };
+      const t = tagIn((s.name || '') + ' ' + (s.tags || ''));
+      if (t) return { area: t, rule: 'tag', why: 'a címkéje mondja' };
+    }
+    const g = sig(s), w = words(s), r = RULES.find(x => x.when(s, g, w));
+    return { area: typeof r.area === 'function' ? r.area(s) : r.area, rule: r.id, why: r.why(s, g) };
+  }
+  function focusOf(s) { const g = sig(s), k = ['desk', 'read', 'run', 'comm']; const best = k.reduce((a, b) => (g[b] > g[a] ? b : a)); return g[best] ? best : (s.station || 'desk'); }
+
+  const SETTLE = 45e3, STAY = 150e3;        // a new area must hold this long before anyone moves; nobody changes rooms within a division sooner than STAY
+  const NOW = new Set(['tag', 'rest', 'orchestrator']);   // these move at once
+  function createSeating(layout, { settle = SETTLE, stay = STAY } = {}) {
+    let rooms = layout.rooms.filter(r => r.div || r.area);
+    const seats = new Map();                // session → { room, area, why, rule, at, next?, nextAt?, home? }
+    const load = id => { let n = 0; for (const p of seats.values()) if (p.room === id) n++; return n; };
+    const cap = r => r.seats || 1;
+    function roomFor(s, area) {
+      const list = rooms.filter(r => (r.area || r.div) === area), want = focusOf(s), open = list.filter(r => load(r.id) < cap(r));
+      const hit = open.find(r => r.focus === want) || open[0];
+      if (hit) return { room: hit.id };
+      // full: a session of its own worktree can sit alone in a cell; anyone else shares the emptiest room of the division
+      if (area !== 'cells' && s.worktree) { const c = rooms.find(r => r.area === 'cells' && !load(r.id)); if (c) return { room: c.id, over: true }; }
+      const any = (list.length ? list : rooms.filter(r => r.div === 'surface')).slice().sort((a, b) => load(a.id) / cap(a) - load(b.id) / cap(b))[0];
+      return any ? { room: any.id, shared: true } : null;
+    }
+    function put(s, w, now, old) {
+      const f = roomFor(s, w.area); if (!f) return;
+      seats.set(s.id, { room: f.room, area: w.area, rule: w.rule, why: w.why + (f.over ? '; a divízió tele van, ezért külön cellában' : ''), at: now, home: old && old.area !== 'lounge' ? old.room : old && old.home });
+    }
+    function update(list, { tags = {}, now = Date.now() } = {}) {
+      const ids = new Set(list.map(s => s.id));
+      for (const id of [...seats.keys()]) if (!ids.has(id)) seats.delete(id);
+      for (const s of list) {
+        const w = where(s, { tag: tags[s.id] }), p = seats.get(s.id);
+        if (!p) { put(s, w, now); continue; }
+        if (w.area !== p.area) {
+          if (p.next !== w.area) { p.next = w.area; p.nextAt = now; }
+          if (NOW.has(w.rule) || p.area === 'lounge' || p.rule === 'unknown' || p.rule === 'tag' || now - p.nextAt >= settle) {
+            seats.delete(s.id);
+            const back = p.area === 'lounge' && p.home && rooms.find(r => r.id === p.home && (r.area || r.div) === w.area && load(r.id) < cap(r));
+            if (back) seats.set(s.id, { room: back.id, area: w.area, rule: w.rule, why: w.why, at: now }); else put(s, w, now, p);
+          }
+          continue;
+        }
+        p.next = ''; if (!/cellában$/.test(p.why)) { p.why = w.why; p.rule = w.rule; }
+        // the same division, but other work for a while: walk over to the room made for it, if it is free
+        const here = rooms.find(r => r.id === p.room), want = focusOf(s);
+        if (here && here.div && here.focus !== want && now - p.at >= stay) {
+          const better = rooms.find(r => r.div === here.div && r.focus === want && load(r.id) < cap(r));
+          if (better) { p.room = better.id; p.at = now; }
+        }
+      }
+      return seats;
+    }
+    return { update, setLayout(l) { rooms = l.rooms.filter(r => r.div || r.area); for (const [id, p] of seats) if (!rooms.some(r => r.id === p.room)) seats.delete(id); }, seats };
+  }
+  return { where, focusOf, tagIn, createSeating, RULES, TAGS, SETTLE, STAY };
+});
+
+// ---- side/kit.js
+// kit.js: the drawing kit of the side view: two palettes, a seeded random, and the parts rooms are made of.
+//   const A = VF.kit.artist(g, palette, { w, h, seed, lit })   g is moved so that (0,0) is the room's floor line at its left wall.
+// Every part takes x from the left wall and b = its bottom, measured UP from the floor line, so no room code has a minus sign.
+// Nothing here knows about sessions. The same seed always draws the same room: worn corners and mugs stay where they are.
+(function (root) {
+  'use strict';
+  const VF = root.VF = root.VF || {};
+
+  // ---------------------------------------------------------------- numbers and colours
+  function rng(seed) { let s = (seed * 2654435761) >>> 0; return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); return h >>> 0; }
+  const rgbs = new Map();
+  function rgb(c) { let v = rgbs.get(c); if (!v) { v = c[0] === '#' ? [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) : c.match(/[\d.]+/g).slice(0, 3).map(Number); rgbs.set(c, v); } return v; }
+  const mixes = new Map();
+  function mix(a, b, k) { const key = a + b + k; let v = mixes.get(key); if (!v) { const p = rgb(a), q = rgb(b); v = '#' + p.map((x, i) => Math.round(x + (q[i] - x) * k).toString(16).padStart(2, '0')).join(''); if (mixes.size > 6000) mixes.clear(); mixes.set(key, v); } return v; }
+  const up = (c, k) => mix(c, '#fff4e2', k), down = (c, k) => mix(c, '#05070a', k);
+  function a(c, k) { const v = rgb(c); return 'rgba(' + v[0] + ',' + v[1] + ',' + v[2] + ',' + (Math.round(k * 1000) / 1000) + ')'; }
+
+  // ---------------------------------------------------------------- palettes: the house by night, the house by day
+  const NIGHT = {
+    id: 'night', night: true, sky0: '#070a10', sky1: '#141b24', star: '#cdd8e0', far: '#0f151b', far2: '#131b22', soil0: '#0f1011', soil1: '#070808', strata: '#1a1c1c', rock: '#161819', rockHi: '#262929', grass: '#1d2a20', road: '#15181a',
+    cut: '#24282b', cutLo: '#191c1e', cutHatch: '#33383b', edge: '#8d959a', edge2: '#565d62', void: '#0c0e10', voidHi: '#14181b', shaft: '#0e1114', shaftHi: '#1b2126',
+    ink: '#e9e7e2', dim: '#a8a6a0', faint: '#7f7f7a', plate: '#0e0f11', plateLine: '#3a3d42', out: 'rgba(233,231,226,.17)', outHi: 'rgba(233,231,226,.34)', shade: '#05070a',
+    work: '#6fb7ff', ask: '#f4b740', done: '#7fd48f', rest: '#8f959a', fail: '#ff6a55',
+    warm: '#ffd39a', cool: '#cfe4ff', neutral: '#ffeccd', safe: '#ff4a32', grow: '#e3b4ff', lampK: 1, dimWash: 'rgba(6,8,12,.66)', ao: .5,
+    wood: '#6e4c32', oak: '#8b6844', walnut: '#4a3324', steel: '#59626a', iron: '#363d43', dark: '#181b1e', black: '#0d0f11', brass: '#b8934f', copper: '#a8674a', white: '#d9d6cf', paper: '#d8d1bf', cork: '#83603f', concrete: '#4c4f50',
+    red: '#9c4438', green: '#4a7355', blue: '#41658a', teal: '#3c6f73', plum: '#6a4a63', ochre: '#b58a3c', leaf: '#4c7a4a', leaf2: '#76a35f', cloth: '#4b545d', rubber: '#1b1d1f', skin: ['#e2b48f', '#c98f68', '#a56d49', '#7b4d33', '#efc9a8'],
+    glass: 'rgba(175,212,228,.10)', glassHi: 'rgba(225,240,248,.32)', screen: '#0a1317', scrInk: '#8fd3df', scrDim: '#2d5057', mist: 'rgba(190,215,230,.05)' };
+  const DAY = {
+    id: 'day', night: false, sky0: '#d5dfe4', sky1: '#eef0ec', star: '#ffffff', far: '#c4cfd1', far2: '#b3c0c1', soil0: '#b9ae9d', soil1: '#968b7b', strata: '#a89c8a', rock: '#a59a89', rockHi: '#c9bfae', grass: '#7f9a70', road: '#b0aea7',
+    cut: '#4b5053', cutLo: '#3b4043', cutHatch: '#5d6366', edge: '#1f2326', edge2: '#3e4447', void: '#d5d1c7', voidHi: '#e0dcd2', shaft: '#cdcac1', shaftHi: '#dedbd3',
+    ink: '#1d2023', dim: '#4d5256', faint: '#6a6f72', plate: '#f8f6f0', plateLine: '#a8a59c', out: 'rgba(28,32,36,.42)', outHi: 'rgba(28,32,36,.65)', shade: '#2a2622',
+    work: '#1763b5', ask: '#a86200', done: '#23793a', rest: '#6c7276', fail: '#c12f1c',
+    warm: '#ffdca8', cool: '#e4f1ff', neutral: '#fff3dc', safe: '#ff5a40', grow: '#e8c4ff', lampK: .42, dimWash: 'rgba(116,116,112,.40)', ao: .16,
+    wood: '#b58c62', oak: '#cfae82', walnut: '#8a6549', steel: '#a4adb3', iron: '#7b848a', dark: '#4e5459', black: '#33383c', brass: '#c9a45c', copper: '#c07e5e', white: '#f7f5ef', paper: '#fbf6e8', cork: '#c39a6b', concrete: '#b9b8b2',
+    red: '#c06a58', green: '#7fa583', blue: '#7f9fc0', teal: '#7aa9aa', plum: '#a68299', ochre: '#d3ad62', leaf: '#6b9a62', leaf2: '#94bd78', cloth: '#8c969e', rubber: '#54585b', skin: ['#ecc19d', '#d39d76', '#b27a55', '#8a5a3e', '#f3d2b4'],
+    glass: 'rgba(150,190,205,.20)', glassHi: 'rgba(255,255,255,.75)', screen: '#22323a', scrInk: '#a9e3ec', scrDim: '#4c7680', mist: 'rgba(255,255,255,.10)' };
+
+  // ---------------------------------------------------------------- the artist
+  function artist(g, P, { w, h, seed = 1, lit = true } = {}) {
+    let R = rng(seed);
+    const A = { g, P, w, h, lit, seed, up, down, mix, a, reseed(n) { R = rng(seed * 31 + n); } };
+    const rnd = (lo = 0, hi = 1) => lo + (hi - lo) * R(); A.rnd = rnd; A.pick = l => l[Math.floor(R() * l.length)]; A.chance = p => R() < p;
+    const line = (c, lw) => { g.strokeStyle = c || P.out; g.lineWidth = lw || .5; };
+    const LINE = .5;
+
+    // shapes
+    A.box = (x, b, ww, hh, c, o = {}) => {
+      const y = -(b + hh); g.fillStyle = c; if (o.r) { g.beginPath(); g.roundRect(x, y, ww, hh, o.r); g.fill(); } else g.fillRect(x, y, ww, hh);
+      if (!o.flat && hh > 3 && ww > 2) { const k = g.createLinearGradient(0, y, 0, y + hh); k.addColorStop(0, 'rgba(255,246,230,.10)'); k.addColorStop(.35, 'rgba(255,246,230,0)'); k.addColorStop(1, a(P.shade, P.night ? .28 : .13)); g.fillStyle = k; if (o.r) { g.beginPath(); g.roundRect(x, y, ww, hh, o.r); g.fill(); } else g.fillRect(x, y, ww, hh); }
+      if (o.line !== 0) { line(o.line, o.lw || LINE); if (o.r) { g.beginPath(); g.roundRect(x, y, ww, hh, o.r); g.stroke(); } else g.strokeRect(x, y, ww, hh); }
+    };
+    // a box whose top is seen: things lower than the eye
+    A.block = (x, b, ww, hh, d, c, o = {}) => { A.poly([[x, b + hh], [x + ww, b + hh], [x + ww - d * .7, b + hh + d * .42], [x + d * .7, b + hh + d * .42]], o.top || up(c, .16), o.line === 0 ? 0 : undefined); A.box(x, b, ww, hh, c, o); };
+    A.poly = (pts, c, ln, lw) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], -p[1]) : g.moveTo(p[0], -p[1]))); g.closePath(); if (c) { g.fillStyle = c; g.fill(); } if (ln !== 0) { line(ln, lw || LINE); g.stroke(); } };
+    A.path = (pts, c, lw, o = {}) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], -p[1]) : g.moveTo(p[0], -p[1]))); g.strokeStyle = c || P.out; g.lineWidth = lw || LINE; g.lineCap = o.cap || 'butt'; g.lineJoin = o.join || 'round'; g.stroke(); };
+    A.disc = (x, b, r, c, ln, lw) => { g.beginPath(); g.arc(x, -b, r, 0, 7); if (c) { g.fillStyle = c; g.fill(); } if (ln !== 0) { line(ln, lw || LINE); g.stroke(); } };
+    A.oval = (x, b, rx, ry, c, ln, lw) => { g.beginPath(); g.ellipse(x, -b, rx, ry, 0, 0, 7); if (c) { g.fillStyle = c; g.fill(); } if (ln !== 0) { line(ln, lw || LINE); g.stroke(); } };
+    A.arc = (x, b, r, from, to, c, lw) => { g.beginPath(); g.arc(x, -b, r, -to, -from); g.strokeStyle = c || P.out; g.lineWidth = lw || LINE; g.stroke(); };
+    A.curve = (x0, b0, cx, cb, x1, b1, c, lw) => { g.beginPath(); g.moveTo(x0, -b0); g.quadraticCurveTo(cx, -cb, x1, -b1); g.strokeStyle = c || P.out; g.lineWidth = lw || LINE; g.lineCap = 'round'; g.stroke(); };
+    A.text = (s, x, b, size, c, o = {}) => { g.font = (o.weight || 500) + ' ' + size + 'px ' + (o.font || '"Barlow Condensed","Arial Narrow",sans-serif'); g.textAlign = o.align || 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = c; g.fillText(s, x, -b); };
+    // the dark a thing leaves on the floor
+    A.foot = (x, ww, b = 1.2) => { g.beginPath(); g.ellipse(x + ww / 2, -b, ww / 2 + 2.5, 2.1, 0, 0, 7); g.fillStyle = a(P.shade, P.night ? .42 : .16); g.fill(); };
+
+    // light: only a room in use has it; the page fades between the two drawings
+    const adding = (f) => { if (!lit) return; g.save(); g.globalCompositeOperation = P.night ? 'lighter' : 'soft-light'; f(); g.restore(); };
+    A.glow = (x, b, r, c = P.warm, k = .3) => adding(() => { const q = g.createRadialGradient(x, -b, 0, x, -b, r), v = Math.min(1, k * (P.night ? 1 : 1.5)); q.addColorStop(0, a(c, v)); q.addColorStop(.35, a(c, v * .42)); q.addColorStop(1, a(c, 0)); g.fillStyle = q; g.beginPath(); g.rect(1, -h + 1, w - 2, h - 1); g.clip(); g.fillRect(x - r, -b - r, r * 2, r * 2); });
+    A.cone = (x, b, top, bot, c = P.warm, k = .2, to = 2) => adding(() => { const q = g.createLinearGradient(0, -b, 0, -to), v = Math.min(1, k * (P.night ? 1 : 1.6)); q.addColorStop(0, a(c, v)); q.addColorStop(1, a(c, v * .12)); g.fillStyle = q; g.beginPath(); g.rect(1, -h + 1, w - 2, h - 1); g.clip(); g.beginPath(); g.moveTo(x - top, -b); g.lineTo(x + top, -b); g.lineTo(x + bot, -to); g.lineTo(x - bot, -to); g.fill();
+      const p = g.createRadialGradient(x, -to, 0, x, -to, bot); p.addColorStop(0, a(c, v * .7)); p.addColorStop(1, a(c, 0)); g.save(); g.translate(0, -to); g.scale(1, .13); g.translate(0, to); g.fillStyle = p; g.fillRect(x - bot, -to - bot, bot * 2, bot * 2); g.restore(); });
+    const bulb = (x, b, rx, ry, c) => { g.beginPath(); g.ellipse(x, -b, rx, ry, 0, 0, 7); g.fillStyle = lit ? up(c, .5) : mix(P.iron, c, .15); g.fill(); };
+    A.pendant = (x, drop, o = {}) => { const s = o.s || 1, c = o.c || P.warm, b = h - drop; A.path([[x, h - 2], [x, b + 5 * s]], P.iron, .7); const shade = o.shade || P.iron;
+      if (o.form === 'dome') { g.beginPath(); g.arc(x, -b, 8 * s, Math.PI, 0); g.closePath(); g.fillStyle = shade; g.fill(); line(); g.stroke(); } else if (o.form === 'globe') { A.disc(x, b, 4.4 * s, lit ? up(c, .55) : P.white); } else A.poly([[x - 3 * s, b + 5 * s], [x + 3 * s, b + 5 * s], [x + 8.5 * s, b], [x - 8.5 * s, b]], shade);
+      if (o.form !== 'globe') bulb(x, b - .2, 6 * s, 1.1, c); A.glow(x, b - 2, (o.r || 52) * s, c, o.k || .42); A.cone(x, b, 7 * s, o.wide || 34 * s, c, (o.k || .42) * .42); };
+    A.tube = (x, ww, o = {}) => { const b = o.b || h - 4, c = o.c || P.cool; A.box(x, b, ww, 1.8, P.steel, { flat: 1 }); g.fillStyle = lit ? up(c, .5) : mix(P.steel, c, .2); g.fillRect(x + 1, -b, ww - 2, 1.1); const n = Math.max(1, Math.round(ww / 26)); for (let i = 0; i < n; i++) A.glow(x + ww * (i + .5) / n, b - 2, o.r || 54, c, (o.k || .26)); A.cone(x + ww / 2, b, ww / 2, ww / 2 + 24, c, (o.k || .26) * .35); };
+    A.spot = (x, o = {}) => { const c = o.c || P.warm, b = o.b || h - 5; A.box(x - 2, b, 4, 5, P.iron, { r: .8 }); bulb(x, b, 1.6, .8, c); A.cone(x, b, 1.6, o.wide || 18, c, o.k || .4, o.to || 2); };
+    A.deskLamp = (x, b, dir = 1, c = P.warm) => { A.box(x - 3, b, 6, 1, P.iron, { flat: 1 }); A.path([[x, b + 1], [x - 3 * dir, b + 9], [x + 4 * dir, b + 15]], P.brass, .8); A.poly([[x + 2 * dir, b + 17], [x + 7 * dir, b + 14.5], [x + 8.4 * dir, b + 11], [x + 2.6 * dir, b + 13.6]], P.green); A.glow(x + 6 * dir, b + 10, 24, c, .55); };
+    A.wallLamp = (x, b, c = P.warm) => { A.box(x - 1, b - 2, 2, 4, P.brass, { flat: 1 }); A.poly([[x - 3, b + 2], [x + 3, b + 2], [x + 2, b + 6], [x - 2, b + 6]], lit ? up(c, .4) : P.white); A.glow(x, b + 5, 32, c, .42); };
+
+    // the shell: back wall, floor strip, ceiling strip, side walls. d = how deep the room is drawn
+    A.d = 12;
+    A.shell = (c, o = {}) => {
+      const d = A.d, fl = o.floor || down(c, .3), F = d * .62, T = d * .34; A.F = F;
+      g.fillStyle = c; g.fillRect(0, -h, w, h);
+      const k = g.createLinearGradient(0, -h, 0, 0); k.addColorStop(0, a(P.shade, P.night ? .30 : .05)); k.addColorStop(.45, a(P.shade, 0)); k.addColorStop(1, a(P.shade, P.night ? .22 : .07)); g.fillStyle = k; g.fillRect(0, -h, w, h);
+      if (o.wall) { g.save(); g.beginPath(); g.rect(d, -h + T, w - 2 * d, h - F - T); g.clip(); o.wall(); g.restore(); }
+      if (o.dado) { A.box(d, F, w - 2 * d, o.dado, o.dadoC || down(c, .16), { line: 0 }); A.path([[d, F + o.dado], [w - d, F + o.dado]], P.outHi, .5); }
+      A.poly([[0, 0], [d, F], [d, h - T], [0, h]], down(c, .26)); A.poly([[w, 0], [w - d, F], [w - d, h - T], [w, h]], down(c, .34));
+      A.poly([[0, h], [d, h - T], [w - d, h - T], [w, h]], o.ceil || down(c, .42)); A.poly([[0, 0], [d, F], [w - d, F], [w, 0]], fl);
+      if (o.boards) { g.save(); g.beginPath(); g.moveTo(0, 0); g.lineTo(d, -F); g.lineTo(w - d, -F); g.lineTo(w, 0); g.closePath(); g.clip(); for (let x = o.boards / 2; x < w; x += o.boards) A.path([[x, 0], [d + (x / w) * (w - 2 * d), F]], P.out, .4); if (o.boards2) A.path([[0, F * .45], [w, F * .45]], P.out, .35); g.restore(); }
+      A.path([[d, F], [w - d, F]], P.outHi, .5);
+    };
+    // the dark in the corners, last of all
+    A.corners = () => { const v = P.ao; const f = (x0, y0, x1, y1, k) => { const q = g.createLinearGradient(x0, y0, x1, y1); q.addColorStop(0, a(P.shade, k)); q.addColorStop(1, a(P.shade, 0)); g.fillStyle = q; g.fillRect(0, -h, w, h); }; f(0, 0, Math.min(38, w * .3), 0, v); f(w, 0, w - Math.min(38, w * .3), 0, v); f(0, -h, 0, -h + Math.min(34, h * .4), v * .8); };
+
+    // wall finishes
+    A.panels = (step, c, b0 = 0, b1 = h) => { for (let x = step * .5; x < w; x += step) A.path([[x, b0], [x, b1]], c || P.out, .4); };
+    A.tiles = (sx, sy, b0, b1, c) => { for (let b = b0; b <= b1; b += sy) A.path([[0, b], [w, b]], c || P.out, .3); for (let x = 0; x < w; x += sx) A.path([[x, b0], [x, b1]], c || P.out, .3); };
+    A.bricks = (sx, sy, b0, b1, c) => { let k = 0; for (let b = b0; b < b1; b += sy, k++) { A.path([[0, b], [w, b]], c || P.out, .3); for (let x = (k % 2) * sx / 2; x < w; x += sx) A.path([[x, b], [x, b + sy]], c || P.out, .3); } };
+    A.formwork = (step = 34) => { A.panels(step); for (let x = step * .5; x < w; x += step) for (const b of [h * .35, h * .68]) { A.disc(x - step * .25, b, .7, a(P.shade, .4), 0); A.disc(x + step * .25, b, .7, a(P.shade, .4), 0); } };
+    A.stain = (x, b, r) => { const q = g.createRadialGradient(x, -b, 0, x, -b, r); q.addColorStop(0, a(P.shade, .16)); q.addColorStop(1, a(P.shade, 0)); g.fillStyle = q; g.fillRect(x - r, -b - r, r * 2, r * 2); };
+    A.wear = (n = 4) => { for (let i = 0; i < n; i++) { const x = rnd(14, w - 14); if (A.chance(.5)) A.path([[x, rnd(9, 20)], [x + rnd(3, 11), rnd(9, 20)]], a(P.shade, .22), .5); else A.stain(x, rnd(h * .3, h * .9), rnd(8, 22)); } };
+
+    // furniture
+    A.table = (x, b, ww, hh, c, o = {}) => { A.foot(x, ww, b + .6); const t = o.t || 2.2; if (o.legs !== 0) for (const lx of o.trestle ? [x + ww * .16, x + ww * .84] : [x + 1.4, x + ww - 3.2]) { if (o.trestle) { A.path([[lx - 5, b], [lx, b + hh], [lx + 5, b]], o.legC || P.iron, 1.2); } else A.box(lx, b, 1.8, hh, o.legC || down(c, .3), { flat: 1 }); } A.block(x, b + hh - t, ww, t, o.d || 9, c); };
+    A.drawers = (x, b, ww, hh, rows, c, o = {}) => { A.foot(x, ww, b + .6); A.block(x, b, ww, hh, o.d || 7, c); const cols = o.cols || 1, sh = (hh - 1.6) / rows, sw = (ww - 1.6) / cols; for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const dx = x + .8 + j * sw, db = b + .8 + i * sh; A.box(dx + .4, db + .4, sw - .8, sh - .8, up(c, .05), { flat: 1 }); if (o.label && sw > 5) A.box(dx + sw / 2 - 1.8, db + sh * .55, 3.6, Math.min(1.6, sh * .3), P.paper, { flat: 1, line: 0 }); A.box(dx + sw / 2 - Math.min(2, sw * .22), db + sh * .28, Math.min(4, sw * .44), .7, P.brass, { flat: 1, line: 0 }); } };
+    A.chair = (x, b, dir = 1, c = P.cloth) => { A.foot(x - 6, 12, b + .4); A.path([[x, b + 2], [x, b + 12]], P.iron, 1.2); for (const k of [-5, 5]) { A.path([[x, b + 2.4], [x + k, b + 1]], P.iron, .9); A.disc(x + k, b + .8, .8, P.rubber, 0); } A.box(x - 5, b + 11.4, 10.4, 2.4, c, { r: 1 }); A.path([[x - 4.6 * dir, b + 13], [x - 6.4 * dir, b + 25]], c, 2.2, { cap: 'round' }); };
+    A.stool = (x, b, hh = 12, c = P.wood) => { A.path([[x - 3.6, b], [x - 2, b + hh]], P.iron, .9); A.path([[x + 3.6, b], [x + 2, b + hh]], P.iron, .9); A.path([[x - 3, b + hh * .4], [x + 3, b + hh * .4]], P.iron, .6); A.box(x - 4.4, b + hh, 8.8, 1.7, c, { r: .7 }); };
+    A.shelf = (x, b, ww, hh, rows, c, fill) => { A.foot(x, ww, b + .4); A.box(x, b, ww, hh, down(c, .42), { flat: 1 }); const sh = hh / rows; for (let i = 0; i < rows; i++) { if (fill) fill(x + 1.6, b + i * sh + 1.3, ww - 3.2, sh - 2.2, i); A.box(x, b + i * sh, ww, 1.3, c, { flat: 1 }); } A.box(x, b + hh - 1.3, ww, 1.3, c, { flat: 1 }); A.box(x, b, 1.6, hh, up(c, .05), { flat: 1 }); A.box(x + ww - 1.6, b, 1.6, hh, down(c, .1), { flat: 1 }); };
+    const SPINES = () => [P.red, P.green, P.blue, P.teal, P.plum, P.ochre, P.walnut, P.paper, P.cloth, P.dark, P.cork];
+    A.books = (x, b, ww, hh, o = {}) => { let p = x; const cs = o.colors || SPINES(); while (p < x + ww - 1.4) { if (A.chance(o.gap || .07)) { p += rnd(2, 7); continue; } const bw = Math.min(rnd(1.2, 3.1), x + ww - p), bh = hh * rnd(.62, .96), c = A.pick(cs); if (A.chance(.06) && p + bh * .4 < x + ww) { A.poly([[p, b], [p + bw, b], [p + bw + bh * .28, b + bh * .92], [p + bh * .28, b + bh * .97]], c); p += bw + bh * .3; continue; } A.box(p, b, bw, bh, c, { flat: 1, lw: .25 }); if (bw > 1.8) A.path([[p + .3, b + bh * .78], [p + bw - .3, b + bh * .78]], a(P.paper, .5), .4); p += bw; } };
+    A.crates = (x, b, ww, hh, o = {}) => { let p = x; const cs = o.colors || [P.cork, P.oak, P.wood, P.cork]; while (p < x + ww - 4) { const bw = Math.min(rnd(o.min || 7, o.max || 15), x + ww - p), bh = Math.min(hh, rnd(hh * .5, hh)), c = A.pick(cs); A.box(p + .3, b, bw - .6, bh, c); A.path([[p + bw / 2, b], [p + bw / 2, b + bh]], a(P.paper, .22), 1); if (A.chance(.6)) A.box(p + 1.4, b + bh * .3, Math.min(4, bw * .4), bh * .28, P.paper, { flat: 1, line: 0 }); p += bw; } };
+    A.binders = (x, b, ww, hh, c) => { const n = Math.floor(ww / 3.4); for (let i = 0; i < n; i++) { if (A.chance(.08)) continue; const q = c || A.pick([P.dark, P.dark, P.blue, P.red, P.cloth]); A.box(x + i * 3.4, b, 3.1, hh * .92, q, { flat: 1, lw: .25 }); A.box(x + i * 3.4 + .7, b + hh * .5, 1.7, hh * .24, P.paper, { flat: 1, line: 0 }); A.disc(x + i * 3.4 + 1.55, b + hh * .2, .5, P.steel, 0); } };
+    A.jars = (x, b, ww, hh, cs) => { let p = x; while (p < x + ww - 3) { const r = rnd(1.4, 2.8), jh = hh * rnd(.45, .9), c = A.pick(cs || [P.teal, P.ochre, P.plum, P.green, P.white]); A.box(p, b, r * 2, jh * .82, a(c, .55), { r: .8 }); A.box(p + .5, b + jh * .82, r * 2 - 1, jh * .16, P.iron, { flat: 1, line: 0 }); p += r * 2 + rnd(.4, 1.6); } };
+    A.papers = (x, b, n = 3) => { for (let i = 0; i < n; i++) A.box(x + rnd(-1.5, 1.5), b + i * .5, 7, .5, i % 2 ? P.paper : P.white, { flat: 1, lw: .2 }); };
+    A.mug = (x, b, c) => { A.box(x, b, 2.2, 2.6, c || A.pick([P.white, P.red, P.teal, P.ochre]), { flat: 1, r: .4 }); A.arc(x + 2.3, b + 1.3, .8, -1.4, 1.4, P.white, .4); };
+    A.plant = (x, b, s = 1, kind) => { const k = kind || A.pick(['fan', 'bush', 'tall']); A.foot(x - 4 * s, 8 * s, b + .3); A.poly([[x - 3.6 * s, b + 7 * s], [x + 3.6 * s, b + 7 * s], [x + 2.6 * s, b], [x - 2.6 * s, b]], A.pick([P.white, P.copper, P.iron])); const n = k === 'bush' ? 16 : 9; for (let i = 0; i < n; i++) { const an = k === 'tall' ? rnd(1.2, 1.95) : rnd(.35, 2.8), len = s * (k === 'tall' ? rnd(14, 26) : rnd(8, 17)), ex = x + Math.cos(an) * len, eb = b + 7 * s + Math.sin(an) * len; A.curve(x, b + 7 * s, x + Math.cos(an) * len * .3, b + 7 * s + len * .7, ex, eb, A.pick([P.leaf, P.leaf2, down(P.leaf, .2)]), (k === 'bush' ? 2 : 1.4) * s); } };
+    A.hang = (x, len, s = 1) => { A.path([[x, h], [x, h - 6]], P.iron, .5); A.poly([[x - 3.4 * s, h - 6], [x + 3.4 * s, h - 6], [x + 2.4 * s, h - 11], [x - 2.4 * s, h - 11]], P.copper); for (let i = 0; i < 7; i++) { const e = x + rnd(-6, 6) * s; A.curve(x + rnd(-3, 3), h - 7, e, h - 9, e + rnd(-2, 2), h - 10 - len * rnd(.4, 1), A.pick([P.leaf, P.leaf2]), 1); } };
+
+    // machines
+    A.screen = (x, b, ww, hh, kind, o = {}) => { A.box(x - 1, b - 1, ww + 2, hh + 2, o.frame || P.dark, { r: 1 }); A.box(x, b, ww, hh, lit ? P.screen : down(P.screen, .3), { flat: 1, line: 0 }); if (o.stand) { A.box(x + ww / 2 - 1, b - 1 - o.stand, 2, o.stand, P.iron, { flat: 1 }); A.box(x + ww / 2 - 5, b - 1.8 - o.stand, 10, 1, P.iron, { flat: 1 }); } VF.kit.picture(A, x, b, ww, hh, kind, seed * 7 + x, 0, lit ? .75 : .25); if (lit) A.glow(x + ww / 2, b + hh / 2, Math.max(ww, hh) * .9, P.scrInk, .12); };
+    A.rack = (x, b, ww, hh, o = {}) => { A.foot(x, ww, b + .4); A.block(x, b, ww, hh, 5, o.c || P.dark); const n = Math.floor((hh - 5) / 5.2); for (let i = 0; i < n; i++) { const rb = b + 2.6 + i * 5.2, k = R(); A.box(x + 1.6, rb, ww - 3.2, 4.4, k < .2 ? P.black : P.iron, { flat: 1, lw: .3 }); if (k < .2) continue; if (k < .6) for (let j = 0; j < (ww - 9) / 2.6; j++) A.box(x + 3 + j * 2.6, rb + .8, 1.7, 2.8, P.dark, { flat: 1, line: 0 }); else for (let j = 0; j < 4; j++) A.path([[x + 3, rb + .9 + j * .85], [x + ww - 8, rb + .9 + j * .85]], P.dark, .4); A.disc(x + ww - 4, rb + 2.9, .55, lit ? P.scrInk : P.iron, 0); A.disc(x + ww - 4, rb + 1.4, .55, lit && R() < .5 ? P.warm : P.iron, 0); } };
+    A.gauge = (x, b, r, v = .5, c) => { A.disc(x, b, r, P.white, P.iron, .9); for (let i = 0; i <= 6; i++) { const an = Math.PI * (1.2 - i * .2 * 1.166); A.path([[x + Math.cos(an) * r * .7, b + Math.sin(an) * r * .7], [x + Math.cos(an) * r * .86, b + Math.sin(an) * r * .86]], P.black, .3); } if (v != null) { const an = Math.PI * (1.2 - v * 1.4); A.path([[x, b], [x + Math.cos(an) * r * .7, b + Math.sin(an) * r * .7]], c || P.red, .7); } A.disc(x, b, r * .12, P.black, 0); };
+    A.pipe = (pts, r, c, o = {}) => { A.path(pts, down(c, .45), r * 2 + .8); A.path(pts, c, r * 2); A.path(pts.map(p => [p[0] - r * .3, p[1] + r * .35]), a(up(c, .5), .5), Math.max(.4, r * .4)); if (o.bands) for (let i = 1; i < pts.length; i++) { const [x0, b0] = pts[i - 1], [x1, b1] = pts[i], n = Math.floor((Math.abs(x1 - x0) + Math.abs(b1 - b0)) / o.bands); for (let k = 1; k < n; k++) { const x = x0 + (x1 - x0) * k / n, b = b0 + (b1 - b0) * k / n; if (x0 === x1) A.box(x - r - .5, b - .6, r * 2 + 1, 1.2, down(c, .3), { flat: 1, lw: .25 }); else A.box(x - .6, b - r - .5, 1.2, r * 2 + 1, down(c, .3), { flat: 1, lw: .25 }); } } };
+    A.duct = (x, b, ww, hh = 7) => { A.box(x, b, ww, hh, P.steel); for (let p = x + 12; p < x + ww; p += 16) A.box(p, b - .5, 1.3, hh + 1, up(P.steel, .1), { flat: 1, lw: .3 }); };
+    A.cable = (x0, b0, x1, b1, sag, c, lw) => A.curve(x0, b0, (x0 + x1) / 2, Math.min(b0, b1) - sag, x1, b1, c || P.rubber, lw || .8);
+    A.clock = (x, b, r = 5) => { A.disc(x, b, r, P.white, P.iron, 1); for (let i = 0; i < 12; i++) { const an = i * Math.PI / 6; A.path([[x + Math.cos(an) * r * .74, b + Math.sin(an) * r * .74], [x + Math.cos(an) * r * .88, b + Math.sin(an) * r * .88]], P.black, .3); } };
+    A.frame = (x, b, ww, hh, c, f) => { A.box(x - 1.1, b - 1.1, ww + 2.2, hh + 2.2, c || P.walnut, { flat: 1 }); A.box(x, b, ww, hh, P.paper, { flat: 1, line: 0 }); if (f) { g.save(); g.beginPath(); g.rect(x, -b - hh, ww, hh); g.clip(); f(x, b, ww, hh); g.restore(); } };
+    A.notes = (x, b, ww, hh, n = 8) => { for (let i = 0; i < n; i++) { const nx = rnd(x, x + ww - 4), nb = rnd(b, b + hh - 4), s = rnd(3, 5), c = A.pick([P.ochre, P.paper, P.white, P.teal, P.paper]); A.box(nx, nb, s, s, c, { flat: 1, lw: .2 }); for (let k = 0; k < 2; k++) A.path([[nx + .8, nb + s * .35 + k * 1.2], [nx + s - 1, nb + s * .35 + k * 1.2]], a(P.black, .4), .3); } };
+    A.door = (x, b, ww = 20, hh = 44, c = P.iron, o = {}) => { A.box(x - 1.4, b, ww + 2.8, hh + 1.6, down(c, .3), { flat: 1 }); A.box(x, b, ww, hh, c); if (o.window !== 0) A.box(x + ww * .55, b + hh * .55, ww * .28, hh * .28, P.night ? P.void : P.glassHi, { flat: 1, r: .6 }); A.disc(x + ww * .14, b + hh * .46, .9, P.brass, 0); };
+    A.sofa = (x, b, ww, c) => { A.foot(x, ww, b + .4); A.box(x + 2, b + 8, ww - 4, 11, down(c, .12), { r: 3 }); A.box(x + 3, b + 3, ww - 6, 7, c, { r: 2 }); A.box(x, b + 1.5, 5, 13, up(c, .05), { r: 2.2 }); A.box(x + ww - 5, b + 1.5, 5, 13, up(c, .05), { r: 2.2 }); for (let i = 1; i < Math.round(ww / 18); i++) A.path([[x + ww * i / Math.round(ww / 18), b + 4], [x + ww * i / Math.round(ww / 18), b + 10]], P.out, .4); };
+    A.rail = (x0, x1, b = 0, hh = 17, step = 9) => { A.path([[x0, b + hh], [x1, b + hh]], P.steel, 1.2); A.path([[x0, b + hh * .55], [x1, b + hh * .55]], P.steel, .5); for (let x = x0; x <= x1 + .1; x += step) A.path([[x, b], [x, b + hh]], P.steel, .7); };
+    A.hazard = (x, b, ww, hh) => { g.save(); g.beginPath(); g.rect(x, -b - hh, ww, hh); g.clip(); g.fillStyle = P.black; g.fillRect(x, -b - hh, ww, hh); for (let p = x - hh; p < x + ww + hh; p += 7) A.poly([[p, b], [p + 3.5, b], [p + 3.5 + hh, b + hh], [p + hh, b + hh]], P.ochre, 0); g.restore(); };
+    A.vent = (x, b, ww = 14, hh = 6) => { A.box(x, b, ww, hh, P.iron, { flat: 1 }); for (let i = 1; i < 4; i++) A.path([[x + 1, b + hh * i / 4], [x + ww - 1, b + hh * i / 4]], P.black, .6); };
+    A.sign = (s, x, b, c) => { g.font = '600 5px "Barlow Condensed","Arial Narrow",sans-serif'; const n = g.measureText(s).width + 6; A.box(x, b, n, 7.4, P.plate, { flat: 1, r: .6 }); A.text(s, x + 3, b + 2.1, 5, c || P.dim, { weight: 600 }); return n; };
+    return A;
+  }
+
+  // ---------------------------------------------------------------- what screens show. t = 0 draws a still picture; k = brightness
+  function picture(A, x, b, w, h, kind, seed, t, k = 1) {
+    const { g, P } = A, c = P.scrInk, R = rng(Math.floor(seed) + 3); g.save(); g.beginPath(); g.rect(x, -b - h, w, h); g.clip(); g.globalAlpha *= k; g.strokeStyle = c; g.fillStyle = c; g.lineWidth = Math.max(.35, h * .03);
+    const L = (px, pb, pw, ph) => g.fillRect(x + px, -b - pb - ph, pw, ph);
+    if (kind === 'code' || kind === 'term') { const n = Math.max(3, Math.floor(h / 2.6)), off = Math.floor(t * 2.2); for (let i = 0; i < n; i++) { const q = rng(seed + i + off + 1), ind = Math.floor(q() * 3) * w * .07, len = w * (.2 + q() * .55); g.globalAlpha = k * (i === n - 1 ? 1 : .55); L(w * .06 + ind, h - (i + 1) * h / (n + .4), i === n - 1 && t ? len * ((t * 2.2) % 1) : len, h / n * .36); } }
+    else if (kind === 'graph') { g.beginPath(); for (let i = 0; i <= 22; i++) { const v = .5 + .28 * Math.sin(i * .7 + t * 1.6 + seed) + .16 * Math.sin(i * 1.9 - t * .9 + seed * 2); g[i ? 'lineTo' : 'moveTo'](x + w * i / 22, -b - h * v); } g.stroke(); g.globalAlpha = k * .3; for (let i = 1; i < 4; i++) L(0, h * i / 4, w, .25); }
+    else if (kind === 'scope') { g.beginPath(); for (let i = 0; i <= 34; i++) { const v = .5 + .3 * Math.sin(i * .62 + t * 7 + seed) * (.6 + .4 * Math.sin(i * .13 + t)); g[i ? 'lineTo' : 'moveTo'](x + w * i / 34, -b - h * v); } g.stroke(); g.globalAlpha = k * .22; for (let i = 1; i < 6; i++) L(w * i / 6, 0, .25, h); L(0, h / 2, w, .25); }
+    else if (kind === 'bars') { const n = Math.max(4, Math.floor(w / 3)); for (let i = 0; i < n; i++) { const v = .2 + .7 * Math.abs(Math.sin(seed + i * 1.7 + t * .8)); g.globalAlpha = k * (.4 + .5 * (i / n)); L(w * (i + .2) / n, h * .08, w / n * .6, h * .84 * v); } }
+    else if (kind === 'radar') { const cx = x + w / 2, cy = -b - h / 2, r = Math.min(w, h) * .45; for (const q of [1, .66, .33]) { g.globalAlpha = k * .4; g.beginPath(); g.arc(cx, cy, r * q, 0, 7); g.stroke(); } g.globalAlpha = k * .8; const an = t * 1.3 + seed; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(an) * r, cy + Math.sin(an) * r); g.stroke(); g.globalAlpha = k * .16; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, r, an - .7, an); g.fill(); g.globalAlpha = k; for (let i = 0; i < 4; i++) { const q = R() * 6.3, d = R() * r * .85; g.fillRect(cx + Math.cos(q) * d - .5, cy + Math.sin(q) * d - .5, 1, 1); } }
+    else if (kind === 'map') { for (let i = 0; i < 4; i++) { g.globalAlpha = k * .5; g.beginPath(); let py = h * (.15 + i * .24); g.moveTo(x, -b - py); for (let q = 1; q <= 6; q++) { py += (R() - .5) * h * .2; g.lineTo(x + w * q / 6, -b - py); } g.stroke(); } g.globalAlpha = k; const px = w * (.2 + .6 * ((Math.sin(t * .4 + seed) + 1) / 2)); g.beginPath(); g.arc(x + px, -b - h * .5, h * .05 + .5, 0, 7); g.fill(); }
+    else if (kind === 'plan') { g.globalAlpha = k * .8; g.strokeRect(x + w * .1, -b - h * .86, w * .8, h * .72); g.beginPath(); g.moveTo(x + w * .45, -b - h * .86); g.lineTo(x + w * .45, -b - h * .4); g.moveTo(x + w * .1, -b - h * .48); g.lineTo(x + w * .33, -b - h * .48); g.moveTo(x + w * .62, -b - h * .14); g.lineTo(x + w * .62, -b - h * .5); g.lineTo(x + w * .9, -b - h * .5); g.stroke(); const n = 7; for (let i = 0; i < n; i++) if (!t || (t * .8) % n > i) g.fillRect(x + w * (.16 + .1 * i), -b - h * (.24 + .5 * R()), Math.max(.7, w * .03), Math.max(.7, w * .03)); }
+    else if (kind === 'ui') { L(w * .06, h * .84, w * .88, h * .08); g.globalAlpha = k * .5; L(w * .06, h * .08, w * .2, h * .7); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { g.globalAlpha = k * (t && Math.floor(t * .9) % 6 === i + j * 3 ? 1 : .35); L(w * (.31 + i * .22), h * (.1 + j * .36), w * .18, h * .3); } }
+    else if (kind === 'cam') { g.globalAlpha = k * .35; L(0, h * .3, w, .3); L(w * .3, 0, .3, h); g.globalAlpha = k * .8; const px = w * (.35 + .3 * Math.sin(t * .5 + seed)); g.beginPath(); g.arc(x + px, -b - h * .52, h * .09, 0, 7); g.fill(); L(px - h * .1, h * .16, h * .2, h * .28); }
+    g.restore();
+  }
+
+  VF.kit = { rng, hash, rgb, mix, up, down, a, NIGHT, DAY, artist, picture };
+})(typeof self !== 'undefined' ? self : this);
+
+// ---- side/people.js
+// people.js: the figures. 40 units tall, jointed, drawn from the side; those who look at you are drawn from the front.
+//   VF.people.look(id, role) → what somebody wears (always the same for the same id)
+//   VF.people.draw(g, P, { x, y, dir, pose, ph, look, s, carry }, t)
+// Poses: walk · stand · type · write · read · sitread · operate · talk · think · sit · hail (faces you, hand up) · proud (faces you, at ease)
+//        slump (stalled) · ride. `ph` is the walking phase, moved on by the distance covered, so feet do not slide.
+(function (root) {
+  'use strict';
+  const VF = root.VF = root.VF || {}, K = VF.kit;
+  const COATS = ['#5b6168', '#6b5a4a', '#4d5a52', '#6a4f57', '#7a6a4c', '#4f5866', '#5d5367', '#77706a'], OVERALL = ['#6d7a72', '#7c6f5e', '#5f6f7a', '#74685f'];
+  const HAIR = ['#1f1a17', '#3a2a1e', '#5a3f28', '#8a6a42', '#2b2b2e', '#8d8a86', '#6b3a24'], TROUSER = ['#2b2e33', '#3a3630', '#31383c', '#403a3e'];
+  function look(id, role) {
+    const R = K.rng(K.hash(String(id)) % 99991), pick = l => l[Math.floor(R() * l.length)];
+    return { role, coat: role === 'tower' ? '#d9d3c4' : role === 'helper' ? pick(OVERALL) : pick(COATS), shirt: pick(['#d9d6cf', '#c8cdd0', '#cdbfa8', '#b9c2bb']), trouser: pick(TROUSER), hair: pick(HAIR), skin: Math.floor(R() * 5),
+      style: pick(['short', 'short', 'bun', 'long', 'crop', 'bald', 'curly']), long: role === 'tower' || (role === 'lead' && R() < .55), glasses: R() < .3, bag: R() < .25, beard: R() < .22, cap: role === 'helper' && R() < .5, w: .94 + R() * .14 };
+  }
+  // a two-part limb: from a to b with parts of length m and n; bend says which way the joint goes
+  function joint(ax, ay, bx, by, m, n, bend) { const dx = bx - ax, dy = by - ay, d = Math.min(m + n - .01, Math.max(.01, Math.hypot(dx, dy))), c = (m * m + d * d - n * n) / (2 * m * d), an = Math.atan2(dy, dx) + bend * Math.acos(Math.max(-1, Math.min(1, c))); return [ax + Math.cos(an) * m, ay + Math.sin(an) * m]; }
+
+  function draw(g, P, o, t) {
+    const L = o.look, skin = P.skin[L.skin], day = !P.night, coat = day ? K.up(L.coat, .18) : L.coat, back = K.down(coat, .28), tr = day ? K.up(L.trouser, .18) : L.trouser, trB = K.down(tr, .3), shoe = day ? '#2a2c2f' : '#121315';
+    const limb = (pts, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], -p[1]) : g.moveTo(p[0], -p[1]))); g.stroke(); };
+    const fill = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], -p[1]) : g.moveTo(p[0], -p[1]))); g.closePath(); g.fill(); };
+    const s = (o.s || 1) * (L.role === 'helper' ? .93 : 1);
+    g.save(); g.translate(o.x, o.y); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.fillStyle = K.a(P.shade, day ? .18 : .45); g.beginPath(); g.ellipse(0, -.4, 6.4 * s, 1.5, 0, 0, 7); g.fill();
+    g.scale(s * (o.dir || 1), s);
+    const hand = (x, y) => { g.fillStyle = skin; g.beginPath(); g.arc(x, -y, 1.15, 0, 7); g.fill(); };
+    const foot = (x, y, lift = 0) => { g.save(); g.translate(x, -y); g.rotate(-lift); g.fillStyle = shoe; g.beginPath(); g.roundRect(-1.6, -1.1, 5.2, 2.1, .9); g.fill(); g.restore(); };
+    if (o.pose === 'hail' || o.pose === 'proud') front(); else side();
+    g.restore();
+
+    function head(x, y, tilt = 0) {
+      g.save(); g.translate(x, -y); g.rotate(tilt);
+      g.fillStyle = K.down(skin, .12); g.fillRect(-1.3, 1.6, 2.7, 3);
+      if (L.style === 'long' && !L.cap) { g.fillStyle = L.hair; g.beginPath(); g.roundRect(-3.7, -3.2, 4.6, 8.4, 2); g.fill(); }
+      g.fillStyle = skin; g.beginPath(); g.ellipse(.2, 0, 2.9, 3.35, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(2.8, -.5); g.lineTo(3.7, .7); g.lineTo(2.7, 1); g.fill();
+      if (L.beard) { g.fillStyle = L.hair; g.beginPath(); g.arc(.5, .9, 2.6, .1, 2.2); g.fill(); }
+      g.fillStyle = L.hair; if (L.cap) { g.fillStyle = back; g.beginPath(); g.arc(0, -.7, 3.3, Math.PI, 0); g.fill(); g.fillRect(1.5, -1.3, 3.6, .9); } else if (L.style !== 'bald') { g.beginPath(); g.arc(-.2, -.5, 3.4, Math.PI * .92, -.35); g.lineTo(-.6, -.8); g.lineTo(-2.2, 1.6); g.fill(); if (L.style === 'bun') { g.beginPath(); g.arc(-3.5, -2, 1.6, 0, 7); g.fill(); } if (L.style === 'curly') for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(-3 + i * 1.35, -2.4 - (i % 2) * .9, 1.35, 0, 7); g.fill(); } }
+      if (L.glasses) { g.strokeStyle = P.black; g.lineWidth = .4; g.strokeRect(1.1, -.9, 1.7, 1.4); g.beginPath(); g.moveTo(1.1, -.4); g.lineTo(-1.6, -.5); g.stroke(); }
+      if (o.pose === 'talk') { g.strokeStyle = P.black; g.lineWidth = .7; g.beginPath(); g.arc(-.1, -.4, 3.5, Math.PI * 1.05, -.5); g.stroke(); g.fillStyle = P.black; g.fillRect(-1.1, -.7, 1.7, 2.2); g.lineWidth = .4; g.beginPath(); g.moveTo(-.2, 1.4); g.quadraticCurveTo(1.6, 3, 3.3, 2.1); g.stroke(); }
+      g.restore();
+    }
+
+    function side() {
+      const pose = o.pose, sit = pose === 'type' || pose === 'sit' || pose === 'sitread' || pose === 'slump', br = Math.sin(t * 1.5 + (o.ph || 0)) * .22;
+      let hip, sh, hd, tilt = 0, legs, arms;
+      if (pose === 'walk') {
+        const f = o.ph || 0, leg = p => { const th = Math.sin(p) * .47, kf = .1 + .82 * Math.max(0, Math.cos(p)) * (Math.sin(p) < .7 ? 1 : .6); const kx = Math.sin(th) * 9.8, ky = -Math.cos(th) * 9.8, sa = th - kf; return [kx, ky, kx + Math.sin(sa) * 9.6, ky - Math.cos(sa) * 9.6, sa]; };
+        const p = leg(f), q = leg(f + Math.PI), low = Math.min(p[3], q[3]), hy = 1.1 - low;
+        hip = [0, hy]; sh = [1.3, hy + 11.6]; hd = [2, hy + 16.4];
+        legs = [p, q].map(l => [[l[0], hy + l[1]], [l[2], hy + l[3]], l[4]]);
+        const arm = (p2, len = 6) => { const u = -Math.sin(p2) * .5, e = [sh[0] + Math.sin(u) * len, sh[1] - Math.cos(u) * len], v = u + .45; return [e, [e[0] + Math.sin(v) * len, e[1] - Math.cos(v) * len]]; };
+        arms = o.carry ? [[[4, sh[1] - 6], [8.4, sh[1] - 5.4]], [[4.4, sh[1] - 6], [8.8, sh[1] - 5]]] : [arm(f), arm(f + Math.PI)];
+      } else if (sit) {
+        const lean = pose === 'slump' ? 2.6 : pose === 'type' ? 1.8 : pose === 'sit' ? -1.6 : -.4;
+        hip = [0, 15.4]; sh = [lean, 26.8 + br - (pose === 'slump' ? 1.6 : 0)]; hd = [lean + (pose === 'slump' ? 3 : pose === 'sit' ? .3 : 1.5), sh[1] + (pose === 'slump' ? 2.9 : 4.7)]; tilt = pose === 'slump' ? .7 : pose === 'type' ? .16 : pose === 'sitread' ? .32 : 0;
+        legs = [[[8.8, 14.6], [8.2, 1.4], 0], [[8.2, 14.2], [6.4, 1.4], 0]];
+        const k = pose === 'type' ? [Math.sin(t * 13 + o.ph) * .7, Math.sin(t * 11 + 2 + o.ph) * .7] : [0, 0];
+        const h1 = pose === 'type' ? [11.4, 19.2 + k[0]] : pose === 'sitread' ? [8, 20.6] : pose === 'slump' ? [hd[0] + 1, hd[1] - 2] : [6.4, 16.6], h2 = pose === 'type' ? [10.2, 19 + k[1]] : pose === 'sitread' ? [7.4, 20] : pose === 'slump' ? [hd[0] - .4, hd[1] - 2.2] : [7.4, 16.4];
+        arms = [h1, h2].map(h => [joint(sh[0], sh[1] - .6, h[0], h[1], 6.3, 6.3, -1), h]);
+      } else {
+        hip = [0, 20.2]; sh = [.6, 31.8 + br]; hd = [1.2, 36.5 + br]; legs = [[[1.2, 10.8], [2, 1.2], 0], [[-.6, 10.6], [-2, 1.2], 0]];
+        const w = Math.sin(t * 2.2 + (o.ph || 0)), q = Math.sin(t * 5.1 + (o.ph || 0));
+        let h1 = [2.4, 20.4], h2 = [-1.4, 20.2];
+        if (pose === 'operate') { h1 = [10.4, 28 + w * 2.6]; h2 = [9, 23 + q * .8]; } else if (pose === 'write') { h1 = [10.6 + w * 1.2, 26.4 + q * 1.1]; h2 = [7, 22]; hd[0] += .8; tilt = .12; } else if (pose === 'read') { h1 = [8, 26.4]; h2 = [7.4, 25.6]; tilt = .28; } else if (pose === 'talk') { h1 = [7.4 + w * 1.4, 25.4 + q * 1.3]; h2 = [1.2, 21.4]; } else if (pose === 'think') { h1 = [3.4, 32.6 + br]; h2 = [4.6, 25.8]; tilt = .1 + w * .03; } else if (o.carry) { h1 = [8, 25]; h2 = [7.4, 24.6]; }
+        arms = [h1, h2].map((h, i) => [joint(sh[0], sh[1] - .6, h[0], h[1], 6.3, 6.3, pose === 'think' && !i ? -1 : -1), h]);
+      }
+      // far arm and leg first
+      limb([[sh[0], sh[1] - 1], arms[1][0], arms[1][1]], 2.7, back); hand(...arms[1][1]);
+      limb([hip, legs[1][0], legs[1][1]], 3.5, trB); foot(legs[1][1][0], legs[1][1][1], Math.max(0, -legs[1][2]) * .5);
+      limb([hip, legs[0][0], legs[0][1]], 3.7, tr); foot(legs[0][1][0], legs[0][1][1], Math.max(0, -legs[0][2]) * .5);
+      // body
+      const W = 3.5 * L.w; fill([[sh[0] - W, sh[1] - .6], [sh[0] - W * .5, sh[1] + 1.2], [sh[0] + W * .6, sh[1] + 1.1], [sh[0] + W * .95, sh[1] - 1.4], [hip[0] + W * .82, hip[1] - 1.2], [hip[0] - W * .9, hip[1] - 1.2]], coat);
+      if (L.long && !sit) { const sw = o.pose === 'walk' ? Math.sin((o.ph || 0) * 2) * .8 : 0; fill([[hip[0] - W * .95, hip[1] + 2], [hip[0] + W * .9, hip[1] + 2], [Math.max(legs[0][0][0], legs[1][0][0]) + 2, 9.2], [Math.min(legs[0][0][0], legs[1][0][0]) - 2.4 - sw, 9.4]], coat); }
+      if (L.role === 'helper') { fill([[hip[0] - W * .9, hip[1] + 1.4], [hip[0] + W * .85, hip[1] + 1.4], [hip[0] + W * .82, hip[1]], [hip[0] - W * .9, hip[1]]], back); g.fillStyle = K.a(P.white, .75); g.fillRect(sh[0] - W * .5, -sh[1] + 4.4, W * 1.2, .8); }
+      else fill([[sh[0] + W * .35, sh[1] + .9], [sh[0] + W * .95, sh[1] - 1.4], [sh[0] + W * .75, sh[1] - 5]], L.shirt);
+      if (L.bag && pose === 'walk') { limb([[sh[0] + 1, sh[1]], [hip[0] - 3.6, hip[1] + 2]], .6, back); g.fillStyle = K.down(coat, .4); g.beginPath(); g.roundRect(hip[0] - 6.4, -hip[1] - 2, 5, 5.4, 1); g.fill(); }
+      head(hd[0], hd[1], tilt);
+      limb([[sh[0], sh[1] - 1], arms[0][0], arms[0][1]], 2.9, K.up(coat, .06)); hand(...arms[0][1]);
+      const hx = arms[0][1][0], hy = arms[0][1][1];
+      if (pose === 'read' || pose === 'sitread') { fill([[hx - 1.6, hy - 1.4], [hx + 3.6, hy + 1.4], [hx + 2, hy + 6.4], [hx - 3.2, hy + 3.4]], P.paper); }
+      else if (pose === 'write') limb([[hx, hy], [hx + 1.8, hy + 1.4]], .6, P.ochre);
+      else if (o.carry === 'paper') { g.fillStyle = P.paper; g.save(); g.translate(hx, -hy); g.rotate(-.12); g.fillRect(-1, -5.6, 5, 6.6); g.fillStyle = K.a(P.black, .35); for (let i = 0; i < 4; i++) g.fillRect(-.2, -4.6 + i * 1.3, 3.4, .4); g.restore(); }
+      else if (o.carry === 'box') { g.fillStyle = P.cork; g.fillRect(hx - 2, -hy - 5, 8, 6.4); g.fillStyle = K.a(P.paper, .4); g.fillRect(hx + 1.4, -hy - 5, 1.1, 6.4); }
+    }
+    function front() {
+      const br = Math.sin(t * 1.5 + (o.ph || 0)) * .22, W = 4.9 * L.w, wave = o.pose === 'hail' ? Math.sin(t * 3.1 + (o.ph || 0)) : 0;
+      limb([[-1.8, 20], [-2.3, 10.6], [-2.6, 1.4]], 3.7, trB); limb([[1.8, 20], [2.3, 10.6], [2.6, 1.4]], 3.7, tr); g.fillStyle = shoe; g.beginPath(); g.ellipse(-3, -.9, 2.1, 1.2, 0, 0, 7); g.ellipse(3, -.9, 2.1, 1.2, 0, 0, 7); g.fill();
+      const l = o.pose === 'proud' ? [[-7.4, 25.4], [-3.4, 21.4]] : [[-6.2, 26], [-6, 20.4]], r = o.pose === 'proud' ? [[7.4, 25.4], [3.4, 21.4]] : [[8, 34], [7.4 + wave * 1.7, 41.4]];
+      limb([[-W + 1, 31 + br], ...l], 2.8, back); hand(...l[1]);
+      fill([[-W, 31.4 + br], [-W * .5, 33 + br], [W * .5, 33 + br], [W, 31.4 + br], [W * .78, 18.8], [-W * .78, 18.8]], coat); if (L.long) fill([[-W * .8, 20], [W * .8, 20], [W * .95, 9.6], [-W * .95, 9.6]], coat);
+      if (L.role === 'helper') { g.fillStyle = K.a(P.white, .75); g.fillRect(-W * .7, -26.6, W * 1.4, .8); } else { fill([[-1.7, 33 + br], [1.7, 33 + br], [0, 25.5]], L.shirt); limb([[0, 25.5], [0, L.long ? 10 : 19]], .4, back); }
+      g.fillStyle = K.down(skin, .12); g.fillRect(-1.3, -35 - br, 2.6, 2.6);
+      const y = -37 - br; if (L.style === 'long') { g.fillStyle = L.hair; g.beginPath(); g.roundRect(-3.7, y - 3, 7.4, 8, 2.4); g.fill(); }
+      g.fillStyle = skin; g.beginPath(); g.ellipse(0, y, 2.95, 3.4, 0, 0, 7); g.fill(); g.fillStyle = P.black; g.fillRect(-1.5, y - .4, .7, .8); g.fillRect(.8, y - .4, .7, .8);
+      if (L.beard) { g.fillStyle = L.hair; g.beginPath(); g.arc(0, y + .9, 2.6, .25, Math.PI - .25); g.fill(); }
+      if (L.cap) { g.fillStyle = back; g.beginPath(); g.arc(0, y - .8, 3.3, Math.PI, 0); g.fill(); g.fillRect(-3.4, y - 1.3, 6.8, .8); } else if (L.style !== 'bald') { g.fillStyle = L.hair; g.beginPath(); g.arc(0, y - .7, 3.4, Math.PI, 0); g.quadraticCurveTo(0, y - 2.4, -3.4, y - .7); g.fill(); if (L.style === 'bun') { g.beginPath(); g.arc(0, y - 4.4, 1.6, 0, 7); g.fill(); } }
+      if (L.glasses) { g.strokeStyle = P.black; g.lineWidth = .4; g.strokeRect(-2, y - .8, 1.6, 1.4); g.strokeRect(.4, y - .8, 1.6, 1.4); }
+      limb([[W - 1, 31 + br], ...r], 2.9, K.up(coat, .06)); hand(...r[1]);
+    }
+  }
+  VF.people = { look, draw };
+})(typeof self !== 'undefined' ? self : this);
+
+// ---- side/rooms.js
+// rooms.js: the list of room kinds. A kind is { spots(w, h) → { read, desk, run, comm: [x, pose, dir], seats? }, art(A), live(A, t, use) }.
+//   art   the still picture (drawn twice: lit and dark)     live   what moves, and only while somebody uses it: use.read, use.desk, use.run, use.comm
+//   dir 1 = the figure looks right. Poses are in people.js. The kinds themselves are in rooms-<division>.js.
+(function (root) {
+  'use strict';
+  const VF = root.VF = root.VF || {}, R = VF.rooms = VF.rooms || {};
+  // the parts of `live` that many rooms share
+  R.parts = {
+    // a screen that runs: covers the still picture of the same place
+    screen(A, x, b, w, h, kind, t, k = 1) { const { g, P } = A; g.fillStyle = P.screen; g.fillRect(x, -b - h, w, h); VF.kit.picture(A, x, b, w, h, kind, A.seed * 7 + x, t, k); },
+    // small lamps that go on and off, each at its own slow beat
+    leds(A, x, b, w, h, nx, ny, t, c) { const { g, P } = A; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const on = Math.sin(t * (1.1 + ((i * 7 + j * 13) % 5) * .5) + i * 2.3 + j * 1.7) > .15; g.fillStyle = on ? c || P.scrInk : A.a(P.shade, .5); g.fillRect(x + w * (i + .5) / nx - .5, -b - h * (j + .5) / ny - .5, 1.1, 1.1); } },
+    steam(A, x, b, t, n = 4, r = 5, c) { const { g, P } = A; for (let i = 0; i < n; i++) { const k = (t * .22 + i / n) % 1; g.fillStyle = A.a(c || P.white, .10 * (1 - k)); g.beginPath(); g.arc(x + Math.sin(k * 5 + i * 2) * 3, -b - k * 26, r * (.4 + k), 0, 7); g.fill(); } },
+    wheel(A, x, b, r, t, n = 6, c) { const { g, P } = A; g.strokeStyle = c || P.steel; g.lineWidth = Math.max(.6, r * .12); g.beginPath(); g.arc(x, -b, r, 0, 7); g.stroke(); g.beginPath(); for (let i = 0; i < n; i++) { const an = t + i * 6.2832 / n; g.moveTo(x, -b); g.lineTo(x + Math.cos(an) * r, -b + Math.sin(an) * r); } g.stroke(); },
+    lamp(A, x, b, r, c, k = 1) { const { g } = A; g.fillStyle = A.a(c, k); g.beginPath(); g.arc(x, -b, r, 0, 7); g.fill(); const q = g.createRadialGradient(x, -b, 0, x, -b, r * 5); q.addColorStop(0, A.a(c, .4 * k)); q.addColorStop(1, A.a(c, 0)); g.fillStyle = q; g.fillRect(x - r * 5, -b - r * 5, r * 10, r * 10); },
+  };
+  // for a kind that has no drawing yet
+  R.plain = {
+    spots: w => ({ read: [w * .16, 'read', -1], desk: [w * .42, 'type', 1], run: [w * .68, 'operate', 1], comm: [w * .88, 'talk', -1] }),
+    art(A) { const { w, h, P } = A; A.shell(P.concrete); A.formwork(); A.table(w * .46, 2, 44, 19, P.wood); A.screen(w * .46 + 10, 27, 22, 14, 'code', { stand: 3 }); A.chair(w * .42 - 1, 2, 1); A.rack(w * .72, 2, 24, 62); A.shelf(8, 2, 26, 70, 5, P.steel, (x, b, ww, hh) => A.binders(x, b, ww, hh)); A.pendant(w * .5, 22); A.wear(); },
+    live(A, t, use) { const { w } = A; if (use.desk) R.parts.screen(A, w * .46 + 10, 27, 22, 14, 'code', t); if (use.run) R.parts.leds(A, w * .72 + 2, 8, 20, 50, 5, 9, t); },
+  };
+})(typeof self !== 'undefined' ? self : this);
+
+// ---- side/world.js
+// world.js: everything that is not a room: sky, ground, soil, the cut concrete, the service voids, shafts, and the service lines at rest.
+//   VF.world.draw(g, P, layout, svc)            in world units, y down; the page keeps the picture and redraws it only when it zooms
+//   VF.world.lines(g, P, layout, svc, { only, bright, taps })   the lines themselves, drawn by type (also used by the service view)
+(function (root) {
+  'use strict';
+  const VF = root.VF = root.VF || {}, K = VF.kit;
+
+  function draw(g, P, L, svc) {
+    const W = L.world, sv = L.service, x0 = W.x - 400, x1 = W.x + W.w + 400, bottom = W.y + W.h + 200, R = K.rng(7), rnd = (a, b) => a + (b - a) * R();
+    const rect = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+    const stroke = (pts, c, lw) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); };
+    const poly = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fill(); };
+
+    // ---- sky and the town far away
+    let q = g.createLinearGradient(0, W.y, 0, 0); q.addColorStop(0, P.sky0); q.addColorStop(1, P.sky1); rect(x0, W.y - 400, x1 - x0, -W.y + 400, q);
+    if (P.night) for (let i = 0; i < 90; i++) { const s = rnd(.3, .9); rect(rnd(x0, x1), rnd(W.y - 40, -90), s, s, K.a(P.star, rnd(.15, .6))); }
+    let px = x0; g.fillStyle = P.far; g.beginPath(); g.moveTo(x0, 0); for (; px < x1; px += 60) g.quadraticCurveTo(px + 30, -34 - 26 * Math.sin(px * .0031) - rnd(0, 10), px + 60, -30 - 22 * Math.sin((px + 60) * .0031)); g.lineTo(x1, 0); g.fill();
+    for (px = x0; px < x1;) { const bw = rnd(16, 46), bh = rnd(12, 44); if (R() < .72) { rect(px, -bh, bw, bh, P.far2); if (R() < .4) poly([[px - 1, -bh], [px + bw / 2, -bh - rnd(5, 11)], [px + bw + 1, -bh]], P.far2); for (let i = 0; i < 5; i++) if (P.night && R() < .5) rect(px + rnd(3, bw - 4), -rnd(6, bh - 4), 1.4, 1.8, K.a(P.warm, .34)); } px += bw + rnd(0, 26); }
+
+    // ---- soil
+    q = g.createLinearGradient(0, 0, 0, bottom); q.addColorStop(0, P.soil0); q.addColorStop(1, P.soil1); rect(x0, 0, x1 - x0, bottom, q);
+    for (let i = 0; i < 26; i++) { let y = 26 + i * i * 1.2 + i * 14; if (y > bottom) break; const pts = []; for (let x = x0; x <= x1; x += 40) { y += rnd(-3.4, 3.4); pts.push([x, y + 9 * Math.sin(x * .004 + i)]); } stroke(pts, K.a(P.strata, rnd(.4, 1)), rnd(.5, 2.4)); }
+    for (let i = 0; i < 420; i++) { const x = rnd(x0, x1), y = 14 + (bottom - 14) * Math.pow(R(), .85), s = rnd(1, 4) + (R() < .12 ? rnd(4, 14) : 0), n = 6, an = rnd(0, 6), pts = []; for (let k = 0; k < n; k++) { const z = an + k * 6.283 / n, d = s * rnd(.65, 1.1); pts.push([x + Math.cos(z) * d * 1.4, y + Math.sin(z) * d]); } poly(pts, P.rock); if (s > 4) stroke([pts[3], pts[4], pts[5]], P.rockHi, .7); }
+
+    // ---- ground level: grass, road, trees, lamps, the van
+    rect(x0, 0, x1 - x0, 2.2, P.grass); rect(1286, 0, x1 - 1286, 3, P.road); rect(x0, 0, x1 - x0, .7, K.a(P.edge, .5));
+    for (let x = x0; x < 460; x += rnd(2, 6)) stroke([[x, 0], [x + rnd(-1, 1), -rnd(1, 4)]], P.grass, .6);
+    const tree = (x, s) => { rect(x - 1.2 * s, -20 * s, 2.4 * s, 20 * s, P.night ? '#12100e' : '#6d5a48'); for (let i = 0; i < 16; i++) { g.fillStyle = K.mix(P.grass, P.leaf, rnd(0, .5)); g.beginPath(); g.arc(x + rnd(-11, 11) * s, -rnd(20, 46) * s, rnd(5, 9) * s, 0, 7); g.fill(); } };
+    [[-130, 1.2], [-66, .9], [30, 1.35], [98, 1], [214, 1.1], [286, 1.45], [352, .85], [418, 1.05], [2050, 1.15], [2118, .9], [2230, 1.4], [2330, 1.1]].forEach(t => tree(...t));
+    for (const x of [1352, 1700, 1900]) { rect(x - .7, -58, 1.4, 58, P.iron); stroke([[x, -58], [x + 11, -60]], P.iron, 1.2); rect(x + 7, -60.4, 6, 1.4, P.night ? P.warm : P.white); if (P.night) { const c = g.createLinearGradient(0, -59, 0, 0); c.addColorStop(0, K.a(P.warm, .16)); c.addColorStop(1, K.a(P.warm, .01)); poly([[x + 8, -59], [x + 12, -59], [x + 34, 0], [x - 14, 0]], c); } }
+    { const x = 1742, c = P.night ? '#6c7073' : '#f4f2ec'; g.fillStyle = K.a(P.shade, .4); g.beginPath(); g.ellipse(x + 38, 0, 44, 2, 0, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.moveTo(x, -5); g.lineTo(x, -38); g.quadraticCurveTo(x, -42, x + 4, -42); g.lineTo(x + 50, -42); g.quadraticCurveTo(x + 58, -41, x + 64, -24); g.lineTo(x + 75, -20); g.quadraticCurveTo(x + 78, -18, x + 78, -5); g.fill(); poly([[x + 46, -37], [x + 52, -37], [x + 60, -23], [x + 46, -23]], P.night ? '#1b242b' : '#8fa6b0'); stroke([[x + 42, -40], [x + 42, -5]], K.a(P.shade, .5), .6); stroke([[x + 6, -44], [x + 48, -44]], P.steel, 1.2); stroke([[x + 2, -46], [x + 60, -45.4]], P.oak, 1.4);
+      g.fillStyle = P.night ? '#d9c9a0' : '#8a6a2c'; g.font = '600 8px "Barlow Condensed","Arial Narrow",sans-serif'; g.textAlign = 'left'; g.fillText('VARLER', x + 9, -22); for (const wx of [x + 15, x + 63]) { g.fillStyle = P.black; g.beginPath(); g.arc(wx, -5, 6, 0, 7); g.fill(); g.fillStyle = P.steel; g.beginPath(); g.arc(wx, -5, 2.6, 0, 7); g.fill(); } }
+    for (let x = 1960; x < x1; x += 26) { rect(x, -19, 1.2, 19, P.iron); stroke([[x, -16], [x + 26, -16]], P.iron, .6); stroke([[x, -8], [x + 26, -8]], P.iron, .6); }
+
+    // ---- the cut: every room's concrete together, one bright line round the whole
+    const deep = sv.floor + sv.slab + sv.ceil, outer = 20, solid = L.rooms.filter(r => !r.inside), first = L.levels[0], last = L.levels[L.levels.length - 1];
+    const ceilTop = r => { if (r.y <= first) return r.y - r.h - 8; let y = null; for (const v of L.levels) if (v + deep <= r.y - r.h + 2) y = v; return (y == null ? r.y - r.h - 30 : y + sv.floor + sv.slab) - 6; };
+    const mass = solid.map(r => { const s = r.y <= first ? 7 : outer, t = ceilTop(r); return [r.x - s, t, r.w + 2 * s, r.y + sv.floor + sv.slab + (r.y === last ? 14 : 5) - t]; });
+    for (const l of L.lifts) mass.push([l.x - 6, l.top - 10, l.w + 12, last + 50 - l.top]); for (const s of L.risers) mass.push([s.x - 6, s.top + 8, s.w + 12, last + 44 - s.top]);
+    g.lineJoin = 'miter'; g.strokeStyle = K.a(P.shade, .5); g.lineWidth = 9; for (const m of mass) g.strokeRect(...m); g.strokeStyle = P.edge; g.lineWidth = 2.8; for (const m of mass) g.strokeRect(...m);
+    q = g.createLinearGradient(0, -150, 0, last); q.addColorStop(0, P.cut); q.addColorStop(1, P.cutLo); g.fillStyle = q; for (const m of mass) g.fillRect(...m);
+    g.save(); g.beginPath(); for (const m of mass) g.rect(...m); g.clip(); g.strokeStyle = K.a(P.cutHatch, .5); g.lineWidth = .5; g.beginPath(); for (let x = W.x - 1300; x < W.x + W.w + 100; x += 5) { g.moveTo(x, W.y + W.h); g.lineTo(x + W.h, W.y); } g.stroke(); g.restore();
+
+    // ---- the service voids: under every raised floor, over every ceiling, between the walls
+    const hole = (x, y, w, h) => { if (h < 2 || w < 2) return; const k = g.createLinearGradient(0, y, 0, y + h); k.addColorStop(0, P.void); k.addColorStop(.5, P.voidHi); k.addColorStop(1, P.void); rect(x, y, w, h, k); stroke([[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]], K.a(P.edge2, .7), .6); };
+    for (const y of L.levels) {
+      const spans = VF.path.merge(solid.filter(r => r.y === y).map(r => [r.x, r.x + r.w]).concat(L.risers.map(s => [s.x, s.x + s.w]), L.lifts.map(s => [s.x, s.x + s.w])));
+      for (const s of spans) { hole(s.x0, y + 3, s.x1 - s.x0, sv.floor - 3); for (let x = s.x0 + 9; x < s.x1; x += 22) { rect(x - .5, y + 3, 1, sv.floor - 3, K.a(P.edge2, .45)); rect(x - 2, y + sv.floor - 1.2, 4, 1.2, K.a(P.edge2, .5)); } }
+    }
+    for (const r of solid) { if (r.y <= first) continue; const t = ceilTop(r) + 6; hole(r.x, t, r.w, r.y - r.h - 3 - t); for (let x = r.x + 14; x < r.x + r.w; x += 30) stroke([[x, t], [x, r.y - r.h - 3]], K.a(P.edge2, .4), .5); }
+    // between two rooms of a floor: the cavity, and under it the doorway people walk through
+    for (const r of solid) for (const n of solid) if (n !== r && n.y === r.y && n.x > r.x + r.w && n.x - r.x - r.w <= VF.path.JOIN) {
+      const x = r.x + r.w, w = n.x - x, h = Math.min(r.h, n.h), dh = 47; hole(x + 2.4, r.y - h + 2, w - 4.8, h - dh - 5); for (let y = r.y - h + 9; y < r.y - dh - 6; y += 9) stroke([[x + 2.4, y], [x + w - 2.4, y]], K.a(P.edge2, .35), .4);
+      rect(x, r.y - dh, w, dh, K.mix(P.cutLo, P.shade, .35)); rect(x, r.y - dh - 1.6, w, 1.6, P.edge2); rect(x, r.y - .4, w, 1, P.edge); stroke([[x + .3, r.y - dh], [x + .3, r.y]], P.edge2, .8); stroke([[x + w - .3, r.y - dh], [x + w - .3, r.y]], P.edge2, .8); rect(x + w / 2 - 2, r.y - dh + 1.5, 4, 1, P.night ? K.a(P.neutral, .8) : P.white);
+    }
+
+    // ---- shafts
+    for (const s of L.risers) {
+      const top = s.top + 12, k = g.createLinearGradient(s.x, 0, s.x + s.w, 0); k.addColorStop(0, P.shaft); k.addColorStop(.5, P.shaftHi); k.addColorStop(1, P.shaft); rect(s.x, top, s.w, last + sv.floor - top, k); stroke([[s.x, top], [s.x, last + sv.floor]], P.edge2, .8); stroke([[s.x + s.w, top], [s.x + s.w, last + sv.floor]], P.edge2, .8);
+      for (let y = top + 10; y < last + 20; y += 20) stroke([[s.x, y], [s.x + s.w, y]], K.a(P.edge2, .35), .7);
+      for (const y of L.levels) { rect(s.x, y, s.w, 2.2, P.steel); for (let x = s.x + 1.5; x < s.x + s.w; x += 3) rect(x, y + .5, 1, 1.2, P.black); }
+    }
+    for (const l of L.lifts) {
+      const k = g.createLinearGradient(l.x, 0, l.x + l.w, 0); k.addColorStop(0, P.shaft); k.addColorStop(.5, P.shaftHi); k.addColorStop(1, P.shaft); rect(l.x, l.top, l.w, last + 32 - l.top, k);
+      for (const x of [l.x + 3.4, l.x + l.w - 3.4]) stroke([[x, l.top], [x, last + 30]], P.edge2, 1.1); for (let y = l.top + 12; y < last; y += 24) { rect(l.x, y, 3.4, 1.4, P.edge2); rect(l.x + l.w - 3.4, y, 3.4, 1.4, P.edge2); }
+      rect(l.x + 8, l.top + 3, l.w - 16, 8, P.iron); g.fillStyle = P.steel; g.beginPath(); g.arc(l.x + l.w / 2, l.top + 10, 5.4, 0, 7); g.fill(); stroke([[l.x, l.top], [l.x + l.w, l.top], [l.x + l.w, last + 32], [l.x, last + 32], [l.x, l.top]], P.edge2, .9);
+      for (const y of l.stops) { rect(l.x - 1, y, l.w + 2, 2.4, P.steel); rect(l.x - 1, y - 50, l.w + 2, 1.6, P.edge2); }
+      rect(l.x + 12, last + 22, 5, 8, P.iron); rect(l.x + l.w - 17, last + 22, 5, 8, P.iron);
+    }
+
+    // ---- on the roof: stacks, the mast, the plate with the name
+    for (const s of L.risers) { const x = s.x + 1.6, w = 9.6; rect(x, s.top + 2, w, 14, P.steel); for (let i = 0; i < 4; i++) rect(x + 1, s.top + 4 + i * 2.6, w - 2, 1, P.black); poly([[x - 2.4, s.top + 2], [x + w + 2.4, s.top + 2], [x + w - 1, s.top - 3], [x + 1, s.top - 3]], P.iron); }
+    const lob = L.rooms.find(r => r.kind === 'lobby');
+    if (lob) { const rx = lob.x + lob.w * .72, ry = lob.y - lob.h - 8; for (let i = 0; i < 9; i++) { const a = 7 - i * .7, b = 7 - (i + 1) * .7, y = ry - i * 9; stroke([[rx - a, y], [rx + b, y - 9], [rx - b, y - 9], [rx + a, y]], P.steel, .7); stroke([[rx - a, y], [rx + a, y]], P.steel, .5); } stroke([[rx, ry - 81], [rx, ry - 100]], P.steel, 1); for (const [dy, r] of [[58, 7], [40, 5]]) { g.fillStyle = P.white; g.beginPath(); g.ellipse(rx + 6, ry - dy, 2.4, r, .3, 0, 7); g.fill(); stroke([[rx + 6, ry - dy], [rx + 12, ry - dy - 2]], P.steel, .7); }
+      for (let i = 0; i < 4; i++) rect(lob.x + 22 + i * 30, ry - 5.4, 24, 5.4, P.iron); g.font = '600 11px "Barlow Condensed","Arial Narrow",sans-serif'; g.textAlign = 'left'; g.fillStyle = P.night ? K.a(P.neutral, .82) : P.ink; 'VRG LÉTESÍTMÉNY'.split('').forEach((c, i) => g.fillText(c, lob.x + 12 + i * 9.4, ry - 9.5)); }
+
+    lines(g, P, L, svc, {});
+    // the open truss under rooms that hang in the hall is drawn after the lines it carries
+  }
+
+  // ---------------------------------------------------------------- the lines at rest, each type its own form
+  function lines(g, P, L, svc, { only = null, bright = false, taps = false } = {}) {
+    const yes = t => !only || only.has(t), rect = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, T = VF.services.TYPE;
+    const lift = c => (bright ? K.up(c, P.night ? .3 : .0) : P.night ? K.down(c, .18) : c);
+    const C = { steel: lift(P.steel), iron: lift(P.iron), copper: lift(P.copper), brass: lift(P.brass), white: lift(P.night ? '#8f9291' : '#f4f2ec'), dark: P.night ? '#0a0b0d' : '#4e5459', oxide: lift(P.night ? '#5a3f38' : '#a9867b'), glass: P.night ? 'rgba(170,205,220,.20)' : 'rgba(120,165,185,.35)', strands: [P.cloth, P.teal, P.ochre, P.plum].map(lift) };
+    // a straight piece, lying (v = false) or standing (v = true): u runs along it, d across it
+    const piece = (id, x0, y0, x1, y1) => {
+      const v = x0 === x1, n = v ? Math.abs(y1 - y0) : Math.abs(x1 - x0), ax = Math.min(x0, x1), ay = Math.min(y0, y1), r = T[id].r, B = (u, d, lu, ld, c) => (v ? rect(ax + d, ay + u, ld, lu, c) : rect(ax + u, ay + d, lu, ld, c));
+      if (n < .5) return;
+      if (id === 'comm') { C.strands.forEach((c, i) => B(0, -r + i * .8, n, .55, c)); for (let u = 9; u < n; u += 22) B(u, -r - .3, 1.2, 2 * r + .6, C.dark); }
+      else if (id === 'power') { B(0, -r, n, .6, C.steel); B(0, r - .6, n, .6, C.steel); for (let u = 2; u < n; u += 5.5) B(u, -r, .7, 2 * r, C.steel); B(0, -1.1, n, .7, C.dark); B(0, .1, n, .9, C.dark); }
+      else if (id === 'supply') { B(0, -r, n, 2 * r, C.white); B(0, r - .9, n, .9, K.a(P.shade, .35)); for (let u = 13; u < n; u += 26) B(u, -r - .35, 1.6, 2 * r + .7, C.steel); }
+      else if (id === 'return') { B(0, -r, n, 2 * r, C.copper); B(0, r - .9, n, .9, K.a(P.shade, .35)); B(0, -r + .5, n, .5, K.a('#ffffff', .18)); for (let u = 6; u < n; u += 13) B(u, -r, .6, 2 * r, K.a(P.shade, .4)); }
+      else if (id === 'drain') { B(0, -r, n, 2 * r, C.iron); B(0, -r + .6, n, .7, K.a('#ffffff', .10)); for (let u = 20; u < n; u += 44) B(u, -r - .7, 3.4, 2 * r + 1.4, C.iron); }
+      else if (id === 'air') { B(0, -r, n, 2 * r, C.steel); B(0, r - 1.6, n, 1.6, K.a(P.shade, .28)); g.strokeStyle = K.a(P.shade, .32); g.lineWidth = .4; g.beginPath(); for (let u = 0; u < n; u += 17) { const e = Math.min(n, u + 17); if (v) { g.moveTo(ax - r, ay + u); g.lineTo(ax + r, ay + e); g.moveTo(ax + r, ay + u); g.lineTo(ax - r, ay + e); } else { g.moveTo(ax + u, ay - r); g.lineTo(ax + e, ay + r); g.moveTo(ax + u, ay + r); g.lineTo(ax + e, ay - r); } } g.stroke(); for (let u = 17; u < n; u += 17) B(u - .5, -r - .4, 1, 2 * r + .8, C.steel); }
+      else if (id === 'tube') { B(0, -r, n, 2 * r, C.glass); B(0, -r, n, .4, C.brass); B(0, r - .4, n, .4, C.brass); for (let u = 16; u < n; u += 32) B(u, -r - .4, 1.4, 2 * r + .8, C.brass); }
+      else { B(0, -r, n, 2 * r, C.oxide); if (!v) for (let u = 18; u < n; u += 46) { B(u, r, 1, 1.4, C.oxide); B(u - .8, r + 1.2, 2.6, .5, C.oxide); } }
+    };
+    const order = ['air', 'drain', 'tube', 'fire', 'return', 'supply', 'power', 'comm'];
+    for (const id of order) if (yes(id)) {
+      const t = T[id];
+      for (const k of svc.risers) if (k.type === id) piece(id, k.x, k.y0, k.x, k.y1);
+      for (const l of svc.lanes) if (l.type === id) piece(id, l.x0, l.y, l.x1, l.y);
+      for (const p of svc.taps) if (p.type === id) {
+        // a tap: a junction on the lane, and the drop; behind the wall it shows only in the service view
+        const r = svc.rooms.get(p.room), hidden = t.lane !== 'ceil' || p.level === r.y, floor = r.y + 3;
+        if (hidden) piece(id, p.x, p.y0, p.x, taps ? p.y1 : Math.min(p.y0, floor)); else piece(id, p.x, p.y0, p.x, p.y1 - 1);
+        rect(p.x - t.r - .8, p.y0 - t.r - .8, 2 * t.r + 1.6, 2 * t.r + 1.6, C.iron); rect(p.x - .7, p.y0 - .7, 1.4, 1.4, C.brass);
+        if (!hidden && id === 'air') { rect(p.x - 7, p.y1 - 3.4, 14, 3, C.steel); }
+        if (taps && t.up) { rect(p.x - 2.6, p.y1 - 2.2, 5.2, 4.4, C.iron); rect(p.x - 1.4, p.y1 - 1.1, 2.8, 2.2, C.brass); }
+      }
+      for (const l of svc.lanes) if (l.type === id) for (const k of svc.risers) if (k.type === id && k.x >= l.x0 - 1 && k.x <= l.x1 + 1 && l.y >= Math.min(k.y0, k.y1) - 1 && l.y <= Math.max(k.y0, k.y1) + 1) { rect(k.x - t.r - .7, l.y - t.r - .7, 2 * t.r + 1.4, 2 * t.r + 1.4, C.iron); }
+    }
+  }
+
+  // the deck and the glass room hang in the hall: a thin plate and an open steel truss, so their lines are seen in the air
+  function hanging(g, P, L, r) {
+    const d = L.service.floor + L.service.slab + L.service.ceil, y = r.y, x0 = r.x, x1 = r.x + r.w; g.fillStyle = K.a(P.void, P.night ? .72 : .5); g.fillRect(x0, y, r.w, d); g.fillStyle = P.cut; g.fillRect(x0, y, r.w, 3); g.fillStyle = P.edge; g.fillRect(x0, y - .4, r.w, .9);
+    return () => { g.strokeStyle = P.steel; g.lineWidth = 1.3; g.beginPath(); const n = Math.max(2, Math.round(r.w / 46)), s = r.w / n; for (let i = 0; i < n; i++) { g.moveTo(x0 + i * s, y + 3); g.lineTo(x0 + (i + .5) * s, y + d - 2); g.lineTo(x0 + (i + 1) * s, y + 3); } g.stroke(); g.lineWidth = 2.2; g.beginPath(); g.moveTo(x0, y + d - 1); g.lineTo(x1, y + d - 1); g.stroke(); g.lineWidth = .8; g.strokeStyle = P.edge2; g.strokeRect(x0, y, r.w, d); };
+  }
+  VF.world = { draw, lines, hanging };
+})(typeof self !== 'undefined' ? self : this);
+
+// ---- side/scene.js
+// scene.js: snapshots in, movement out. Who is in which room, who walks where, what an event sets off. It draws nothing.
+//   const S = VF.scene.create(layout, { rooms: VF.rooms, calm: () => bool, now })
+//   S.take(snapshot)   a `vrg-facility-live` v1 record, live or invented        S.step(dt)   moves everything by dt seconds
+//   S.rooms · S.actors · S.lifts · S.moving · S.sessions · S.on(fn)
+// Rule of the house: nothing moves without a cause in the data. TRIGGERS below is the whole list; the design note prints the same table.
+(function (root) {
+  'use strict';
+  const VF = root.VF = root.VF || {};
+  const WALK = 92, HURRY = 150, STRIDE = .172;          // units a second; radians of the walking phase per unit
+  const LIFT_V = 330, LIFT_A = 420, DOOR = .5, SEATS = 8;
+  const STALL_MS = { think: 12 * 60e3, work: 15 * 60e3 };
+
+  // one word for how a session is, the same everywhere on the page
+  function markOf(s, now) {
+    if (s.failed) return 'fail';
+    if (s.state === 'ask' || s.state === 'done' || s.state === 'rest') return s.state;
+    if (s.stalled || (now && s.at && now - s.at > (STALL_MS[s.state] || Infinity))) return 'stall';
+    return s.state === 'think' ? 'think' : 'work';
+  }
+
+  function create(layout, { rooms: kinds = {}, calm = () => false, now = () => Date.now(), tags = {} } = {}) {
+    let L = layout, ways = VF.path.createWays(L), seating = VF.assign.createSeating(L);
+    const rooms = new Map(), actors = new Map(), lifts = new Map(), effects = [], subs = [];
+    let sessions = [], seen = false, lastEvent = 0, clock = 0;
+    const emit = (kind, d) => { for (const f of subs) f(kind, d); };
+    const spotsOf = r => { const k = kinds[r.kind]; return (k && k.spots && k.spots(r.w, r.h, r)) || { read: [r.w * .2, 'read', 1], desk: [r.w * .42, 'write', 1], run: [r.w * .66, 'operate', 1], comm: [r.w * .86, 'talk', -1] }; };
+    function setup() {
+      const old = new Map(rooms); rooms.clear();
+      for (const r of L.rooms) rooms.set(r.id, { rec: r, light: old.has(r.id) ? old.get(r.id).light : 0, target: 0, sids: [], spots: spotsOf(r) });
+      lifts.clear(); for (const l of L.lifts) lifts.set(l.id, { rec: l, x: l.x + l.w / 2, y: l.stops[0], v: 0, to: null, open: 0, riders: [], moved: 0 });
+    }
+    setup();
+
+    // ---------------------------------------------------------------- where a figure stands
+    const POSE = { ask: 'hail', done: 'proud', stall: 'slump', fail: 'slump', think: 'think' };
+    function place(a) {
+      const R = rooms.get(a.room); if (!R) return { x: a.x, y: a.y, pose: 'stand', dir: 1 };
+      const sp = R.spots, r = R.rec, m = a.mark;
+      if (r.area === 'lounge' && sp.seats) { const n = sp.seats.length, s = sp.seats[a.slot % n]; return { x: r.x + s[0], y: r.y, pose: s[1], dir: s[2] }; }
+      if (a.helper && sp.seats && a.state !== 'work') { const s = sp.seats[a.slot % sp.seats.length]; return { x: r.x + s[0], y: r.y, pose: s[1], dir: s[2] }; }
+      const s = sp[a.station] || sp.desk, sit = /type|sit/.test(s[1]);
+      // several at one place stand beside each other; whoever came first keeps the chair
+      const same = [...actors.values()].filter(b => b !== a && b.room === a.room && b.station === a.station && !b.leaving && b.order < a.order).length;
+      const side = same % 2 ? 1 : -1, off = same ? side * (15 + 15 * Math.floor((same - 1) / 2)) : 0;
+      let pose = m === 'work' ? (same && sit ? 'operate' : s[1]) : POSE[m] || 'stand';
+      if ((m === 'think' || m === 'stall' || m === 'fail') && sit && !same) pose = m === 'think' ? 'sit' : 'slump'; else if (pose === 'slump') pose = sit ? 'slump' : 'think';
+      let x = Math.max(12, Math.min(r.w - 12, s[0] + off)); if (pose === 'hail' || pose === 'proud') x = Math.max(12, Math.min(r.w - 12, s[0] - s[2] * 9 + off));
+      return { x: r.x + x, y: r.y, pose, dir: s[2] * (same && off * s[2] > 0 ? -1 : 1) };
+    }
+    function send(a, hurry) {
+      const p = place(a); a.pose = p.pose; a.face = p.dir;
+      if (Math.abs(p.x - a.gx) < .5 && p.y === a.gy && a.legs.length) return;
+      a.gx = p.x; a.gy = p.y;
+      if (a.x === p.x && a.y === p.y && !a.legs.length) { a.dir = p.dir; return; }
+      if (a.riding) { a.reroute = true; return; }
+      const legs = calm() || !seen ? null : ways.route({ x: a.x, y: a.y }, { x: p.x, y: p.y });
+      if (!legs) { a.x = p.x; a.y = p.y; a.dir = p.dir; a.legs = []; return; }
+      a.legs = legs.map(l => ({ ...l })); a.fast = !!hurry || VF.path.lengthOf(legs) > 700;
+    }
+    let order = 0;
+    function enter(key, look, at, d) { const a = { key, look, x: at.x, y: at.y, gx: at.x, gy: at.y, dir: 1, face: 1, legs: [], ph: order * 1.7, slot: 0, order: ++order, s: 1, ...d }; actors.set(key, a); return a; }
+    function leave(a, to) { a.leaving = true; a.carry = a.carry || ''; const legs = calm() ? null : ways.route({ x: a.x, y: a.y }, to); if (!legs) { actors.delete(a.key); return; } a.legs = legs.map(l => ({ ...l })); a.gx = to.x; a.gy = to.y; }
+    const liftDoor = y => { const l = L.lifts.filter(k => k.stops.includes(y)).map(k => ({ x: k.x + k.w / 2, y })); return l; };
+    function doorNear(r) { const c = liftDoor(r.y).filter(p => ways.row(p.y, p.x) === ways.row(r.y, r.x + r.w / 2)); return c.sort((a, b) => Math.abs(a.x - r.x) - Math.abs(b.x - r.x))[0] || { x: r.x + 14, y: r.y }; }
+
+    // ---------------------------------------------------------------- a snapshot
+    function take(snap) {
+      if (!snap || snap.format !== 'vrg-facility-live' || snap.version !== 1) return false;
+      const t = now(), before = new Map(sessions.map(s => [s.id, s]));
+      sessions = snap.sessions.map(s => ({ ...s, agents: s.agents || [] }));
+      const seats = seating.update(sessions, { tags, now: t });
+      for (const R of rooms.values()) R.sids = [];
+      const alive = new Set();
+      for (const s of sessions) {
+        const seat = seats.get(s.id); if (!seat || !rooms.has(seat.room)) continue;
+        s.room = seat.room; s.why = seat.why; s.rule = seat.rule; s.area = seat.area; s.mark = markOf(s, t); rooms.get(s.room).sids.push(s.id);
+        const key = s.id; alive.add(key); let a = actors.get(key); const fresh = !a;
+        if (!a) { a = enter(key, VF.people.look(s.id, s.orchestrator ? 'tower' : 'lead'), seen ? { x: L.gate.x, y: L.gate.y } : { x: 0, y: 0 }, { sid: s.id, lead: true }); if (seen) emit('open', { sid: s.id, room: s.room }); }
+        const was = a.mark, moved = a.room && a.room !== s.room;
+        Object.assign(a, { room: s.room, state: s.state, station: s.station || 'desk', mark: s.mark, slot: a.slot, leaving: false });
+        if (rooms.get(s.room).rec.area === 'lounge' && (fresh || moved)) { const used = new Set([...actors.values()].filter(b => b !== a && b.room === s.room).map(b => b.slot)); let n = 0; while (used.has(n)) n++; a.slot = n; }
+        if (was && was !== s.mark) emit('mark', { sid: s.id, from: was, to: s.mark, room: s.room });
+        send(a, moved);
+        if (s.area === 'lounge') continue;                                   // whoever rests has no helpers at work
+        s.agents.slice(0, 8).forEach((h, i) => {
+          const k = s.id + '/' + h.id; alive.add(k); let b = actors.get(k); const r = rooms.get(s.room).rec;
+          if (!b) { b = enter(k, VF.people.look(k, 'helper'), seen ? doorNear(r) : { x: 0, y: 0 }, { sid: s.id, helper: true, name: h.name }); if (seen) { b.legs = []; emit('helper', { sid: s.id, room: s.room, name: h.name }); } }
+          Object.assign(b, { room: s.room, state: h.state, station: h.station || 'desk', mark: h.state === 'done' ? 'done' : h.state, slot: i });
+          if (h.state === 'done' && !b.reported) { b.reported = true; b.carry = 'paper'; const lead = actors.get(s.id); b.station = lead ? lead.station : b.station; emit('report', { sid: s.id, room: s.room, name: h.name }); }
+          send(b);
+        });
+      }
+      for (const a of [...actors.values()]) {
+        if (alive.has(a.key) || a.leaving) continue;
+        if (a.helper) { if (!a.reported) emit('report', { sid: a.sid, room: a.room, name: a.name }); const R = rooms.get(a.room); a.carry = ''; leave(a, R ? doorNear(R.rec) : { x: a.x, y: a.y }); }
+        else { emit('close', { sid: a.sid, room: a.room }); leave(a, L.gate); }
+      }
+      for (const R of rooms.values()) R.target = lightOf(R);
+      const feed = snap.feed || []; if (seen) for (const e of feed) if (e.t > lastEvent) { const s = sessions.find(x => x.id === e.sid); emit('event', { ...e, room: s && s.room, before: before.get(e.sid) }); }
+      if (feed.length) lastEvent = Math.max(lastEvent, feed[feed.length - 1].t); else if (!seen) lastEvent = t;
+      if (!seen) for (const R of rooms.values()) R.light = R.target;
+      seen = true; return true;
+    }
+    // How bright a room is: readable as soon as somebody is in it, brighter with its own tokens a minute (AMEND 2). Brightness only, never a state.
+    const rate = s => { const f = s.flow; return f ? (f.input || 0) + (f.cacheWrite || 0) + (f.output || 0) * 4 : null; };
+    const bright = r => 1 - Math.exp(-r / 14000);
+    function lightOf(R) {
+      const here = R.sids.map(id => sessions.find(s => s.id === id)).filter(Boolean); if (!here.length) return 0;
+      if (R.rec.area === 'lounge') return .5;
+      return Math.max(...here.map(s => { const r = rate(s); return r == null ? { work: 1, think: .9, ask: .7, done: .55 }[s.state] || .5 : .42 + .58 * bright(r); }));
+    }
+
+    // ---------------------------------------------------------------- one step of time
+    function step(dt) {
+      clock += dt; let moving = 0;
+      for (const R of rooms.values()) { const d = R.target - R.light; if (Math.abs(d) > .004) { R.light += Math.sign(d) * Math.min(Math.abs(d), dt * (calm() ? 9 : d > 0 ? .9 : .5)); R.fading = true; } else { R.light = R.target; R.fading = false; } }
+      for (const a of actors.values()) {
+        const g = a.legs[0];
+        if (!g) { if (a.leaving) { actors.delete(a.key); continue; } if (!a.riding) a.dir = a.face; continue; }
+        moving++;
+        if (g.walk) {
+          const d = g.walk[1] - a.x, v = (a.fast ? HURRY : WALK) * (a.helper ? 1.08 : 1) * dt; a.dir = d >= 0 ? 1 : -1; a.y = g.y;
+          if (Math.abs(d) <= v) { a.ph += Math.abs(d) * STRIDE; a.x = g.walk[1]; a.legs.shift(); } else { a.x += Math.sign(d) * v; a.ph += v * STRIDE; }
+        } else {
+          const l = lifts.get(g.lift); if (!l) { a.legs.shift(); continue; }
+          if (!a.riding) {
+            if (!a.queued) { a.queued = true; a.wx = a.x; }
+            if (l.y === g.from && l.open > 0 && l.riders.length < SEATS) { a.riding = l.rec.id; a.queued = false; a.rx = ((l.riders.length * 7.3) % 24) - 12; l.riders.push(a); l.open = Math.max(l.open, .35); }
+          } else { a.y = l.y; a.x += (l.x + a.rx - a.x) * Math.min(1, dt * 8); }
+        }
+      }
+      for (const l of lifts.values()) if (!calm()) liftStep(l, dt); else l.riders.length = 0;
+      S.moving = moving; return moving;
+    }
+    function liftStep(l, dt) {
+      const calls = [...actors.values()].filter(a => a.queued && a.legs[0] && a.legs[0].lift === l.rec.id);
+      if (l.open > 0) {
+        l.open -= dt;
+        for (const a of l.riders.slice()) if (a.legs[0] && a.legs[0].to === l.y) { l.riders.splice(l.riders.indexOf(a), 1); a.riding = ''; a.y = l.y; a.legs.shift(); if (a.reroute) { a.reroute = false; const legs = ways.route({ x: l.x, y: l.y }, { x: a.gx, y: a.gy }); a.x = l.x; a.legs = legs ? legs.map(k => ({ ...k })) : []; } else if (a.legs[0] && a.legs[0].walk) a.legs[0].walk[0] = a.x; }
+        l.moved = 0; if (l.open > 0) return;
+      }
+      if (l.to == null) {
+        const goals = l.riders.map(a => a.legs[0].to).concat(l.riders.length < SEATS ? calls.map(a => a.legs[0].from) : []);
+        if (!goals.length) { l.v = 0; return; }
+        const ahead = l.way ? goals.filter(y => (y - l.y) * l.way >= 0) : goals; l.to = (ahead.length ? ahead : goals).reduce((p, y) => (Math.abs(y - l.y) < Math.abs(p - l.y) ? y : p)); l.way = Math.sign(l.to - l.y) || l.way || 1;
+      }
+      const d = l.to - l.y, busy = calls.length > 5 ? 1.6 : 1; l.v = Math.min(LIFT_V * busy, l.v + LIFT_A * dt, Math.sqrt(2 * LIFT_A * Math.abs(d)) + 14);
+      if (Math.abs(d) <= l.v * dt) { l.y = l.to; l.to = null; l.v = 0; l.open = DOOR + .12 * calls.filter(a => a.legs[0].from === l.y).length; } else l.y += Math.sign(d) * l.v * dt;
+      l.moved = 1;
+    }
+    // the page was hidden: everybody is where they were going
+    function settle() { for (const a of [...actors.values()]) { if (a.leaving) { actors.delete(a.key); continue; } a.legs = []; a.riding = ''; a.queued = false; const p = place(a); a.x = p.x; a.y = p.y; a.gx = p.x; a.gy = p.y; a.dir = a.face = p.dir; a.pose = p.pose; } for (const l of lifts.values()) { l.riders = []; l.to = null; l.open = 0; } for (const R of rooms.values()) R.light = R.target; }
+    function setLayout(n) { L = n; ways = VF.path.createWays(L); seating.setLayout(L); setup(); for (const s of sessions) s.room = ''; const list = sessions; seating.update(list, { tags, now: now() }); settle(); }
+
+    const S = { take, step, settle, setLayout, rooms, actors, lifts, effects, moving: 0, on: f => subs.push(f), get sessions() { return sessions; }, get layout() { return L; }, get ways() { return ways; }, rate, bright, reset() { actors.clear(); sessions = []; seen = false; lastEvent = 0; seating = VF.assign.createSeating(L); setup(); } };
+    return S;
+  }
+  VF.scene = { create, markOf, STALL_MS };
+})(typeof self !== 'undefined' ? self : this);
+
+// ---- side/view.js
+// view.js: the picture. Two canvases on top of each other: `base` keeps the building (drawn again only when the camera, a light or
+// the theme changes), `fx` has what moves. Rooms are drawn once per zoom into bitmaps, one lit and one dim; a room's light fades between them.
+//   const V = VF.view.create({ base, fx, S, layout, kinds, calm })   V.frame(ms) → how long the next frame may wait
+(function (root) {
+  'use strict';
+  const VF = root.VF = root.VF || {}, K = VF.kit;
+  const FONT = '"Barlow Condensed","Bahnschrift","Arial Narrow",sans-serif', Z0 = .25, Z1 = 7;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = k => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
+  const COLOR = { work: 'work', think: 'work', ask: 'ask', done: 'done', rest: 'rest', fail: 'fail', stall: 'fail' };
+
+  // the state marks: a shape of its own for each, so colour is never the only sign
+  function mark(g, x, y, r, m, P, t) {
+    const c = P[COLOR[m] || 'rest']; g.save(); g.translate(x, y); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = c; g.fillStyle = c; g.lineWidth = Math.max(1.2, r * .3);
+    const L = (...p) => { g.beginPath(); p.forEach((q, i) => (i ? g.lineTo(q[0] * r, q[1] * r) : g.moveTo(q[0] * r, q[1] * r))); };
+    if (m === 'work') { g.beginPath(); g.arc(0, 0, r * .8, t * 3.2, t * 3.2 + 4.6); g.stroke(); }
+    else if (m === 'think') { for (let i = 0; i < 3; i++) { g.globalAlpha = t ? .45 + .55 * Math.max(0, Math.sin(t * 3 - i * .9)) : 1; g.beginPath(); g.arc((i - 1) * r * .75, 0, r * .27, 0, 7); g.fill(); } }
+    else if (m === 'ask') { L([0, -1], [1, .85], [-1, .85]); g.closePath(); g.fill(); g.strokeStyle = P.plate; g.lineWidth = Math.max(1, r * .26); L([0, -.3], [0, .2]); g.stroke(); g.fillStyle = P.plate; g.beginPath(); g.arc(0, r * .55, r * .14, 0, 7); g.fill(); }
+    else if (m === 'done') { L([-.8, .05], [-.2, .65], [.85, -.6]); g.stroke(); }
+    else if (m === 'rest') { g.lineWidth = Math.max(1, r * .2); g.strokeRect(-r * .75, -r * .35, r * 1.5, r); g.strokeRect(-r * .9, -r * .75, r * 1.8, r * .4); }
+    else if (m === 'fail') { L([-.65, -.65], [.65, .65]); g.stroke(); L([.65, -.65], [-.65, .65]); g.stroke(); }
+    else if (m === 'stall') { g.lineWidth = Math.max(1, r * .22); L([-.65, -.85], [.65, -.85], [-.65, .85], [.65, .85]); g.closePath(); g.stroke(); }
+    g.restore();
+  }
+
+  function create({ base, fx, S, kinds, calm = () => false }) {
+    const B = base.getContext('2d', { alpha: false }), F = fx.getContext('2d');
+    let P = K.NIGHT, W = 10, H = 10, dpr = 1, cam = { x: 1160, y: 405, z: .7 }, goal = null, t = 0, dirty = true, stamp = 0, moved = 0, L = S.layout, svc = null, low = null, hi = null, service = 0, serviceOn = false, only = null;
+    const maps = new Map(), widths = new Map(), hooks = { under: [], over: [] }, sel = { room: '', sid: '', hover: '' };
+    const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+    const deep = () => L.service.floor + L.service.slab + L.service.ceil;
+    const X = x => (x - cam.x) * cam.z + W / 2, Y = y => (y - cam.y) * cam.z + H / 2;
+    const toWorld = (px, py) => ({ x: (px - W / 2) / cam.z + cam.x, y: (py - H / 2) / cam.z + cam.y });
+    const seen = (x, y, w, h) => X(x + w) > 0 && X(x) < W && Y(y + h) > 0 && Y(y) < H;
+    const world = (g, k = dpr) => g.setTransform(cam.z * k, 0, 0, cam.z * k, (W / 2 - cam.x * cam.z) * k, (H / 2 - cam.y * cam.z) * k);
+    const kindOf = r => kinds[r.kind] || kinds.plain;
+    const touch = () => { dirty = true; };
+
+    // ---------------------------------------------------------------- bitmaps
+    function paintRoom(r, lit, z) {
+      const c = sheet(r.w * z, r.h * z), g = c.getContext('2d'); g.setTransform(c.width / r.w, 0, 0, c.height / r.h, 0, c.height);
+      const A = K.artist(g, P, { w: r.w, h: r.h, seed: r.seed, lit }); A.room = r; g.save();
+      try { kindOf(r).art(A, r); } catch (e) { g.restore(); g.save(); console.error('room ' + r.id + ': ' + e.message); kinds.plain.art(A, r); }
+      g.restore(); A.corners(); if (!lit) { g.fillStyle = P.dimWash; g.fillRect(0, -r.h, r.w, r.h); } return c;
+    }
+    function paintHang(r, z) { const d = deep(), c = sheet(r.w * z, d * z), g = c.getContext('2d'); g.setTransform(c.width / r.w, 0, 0, c.height / d, -r.x * c.width / r.w, -r.y * c.height / d); const end = VF.world.hanging(g, P, L, r); VF.world.lines(g, P, L, svc, {}); end(); return c; }
+    // the bitmap to use now, and whether a sharper one is wanted
+    function bitmap(key, paint, z, now, budget) {
+      const m = maps.get(key); if (m) m.used = now;
+      if (m && Math.abs(m.z / z - 1) < .02) return m.c;
+      if (m && budget.left <= 0) { budget.more = true; return m.c; }
+      const a = performance.now(), c = paint(z); budget.left -= performance.now() - a; maps.set(key, { c, z, used: now }); return c;
+    }
+    function trim(now) { let px = 0; const list = [...maps].sort((a, b) => b[1].used - a[1].used); for (const [k, m] of list) { px += m.c.width * m.c.height; if (px > 46e6 && now - m.used > 1500) maps.delete(k); } }
+    function backdrop(now) {
+      if (!low) { const w = L.world, z = 1.1; const c = sheet(w.w * z, w.h * z), g = c.getContext('2d'); g.setTransform(z, 0, 0, z, -w.x * z, -w.y * z); VF.world.draw(g, P, L, svc); low = c; }
+      const same = hi && hi.x === cam.x && hi.y === cam.y && hi.z === cam.z && hi.w === W && hi.h === H;
+      if (!same && !goal && now - moved > 110) { const c = hi && hi.c.width === base.width && hi.c.height === base.height ? hi.c : sheet(base.width, base.height), g = c.getContext('2d', { alpha: false }); world(g); VF.world.draw(g, P, L, svc); g.setTransform(1, 0, 0, 1, 0, 0); hi = { c, x: cam.x, y: cam.y, z: cam.z, w: W, h: H }; return true; }
+      return !!same;
+    }
+
+    // ---------------------------------------------------------------- the building
+    function drawBase(now) {
+      const budget = { left: goal || now - moved < 110 ? 0 : 14, more: false }, w = L.world; const sharp = backdrop(now);
+      world(B); if (!sharp) { B.fillStyle = P.soil1; B.setTransform(1, 0, 0, 1, 0, 0); B.fillRect(0, 0, base.width, base.height); world(B); B.drawImage(low, w.x, w.y, w.w, w.h); }
+      if (hi) { const k = 1 / hi.z; B.drawImage(hi.c, hi.x - hi.w * k / 2, hi.y - hi.h * k / 2, hi.w * k, hi.h * k); }
+      titles();
+      const z = cam.z * dpr, fade = service, order = L.rooms.slice().sort((a, b) => (a.inside ? 1 : 0) - (b.inside ? 1 : 0));
+      for (const r of order) {
+        if (!seen(r.x, r.y - r.h, r.w, r.h + (r.inside ? deep() : 0))) continue;
+        const R = S.rooms.get(r.id), q = Math.min(z, 5200 / r.w); B.globalAlpha = 1 - .72 * fade;
+        if (r.inside) B.drawImage(bitmap('hang:' + r.id, k => paintHang(r, k), q, now, budget), r.x, r.y, r.w, deep());
+        const light = R ? R.light : 0;
+        if (light < .996) B.drawImage(bitmap('dim:' + r.id, k => paintRoom(r, false, k), q, now, budget), r.x, r.y - r.h, r.w, r.h);
+        if (light > .004) { B.globalAlpha = (1 - .72 * fade) * Math.min(1, light); B.drawImage(bitmap('lit:' + r.id, k => paintRoom(r, true, k), q, now, budget), r.x, r.y - r.h, r.w, r.h); }
+        B.globalAlpha = 1; B.strokeStyle = P.edge; B.lineWidth = Math.max(.9, .8 / cam.z); B.strokeRect(r.x, r.y - r.h, r.w, r.h);
+      }
+      if (fade > .01) { B.globalAlpha = fade; VF.world.lines(B, P, L, svc, { only, bright: true, taps: true }); B.globalAlpha = 1; }
+      trim(now); dirty = budget.more || !sharp;
+    }
+    // each floor's name, cut into the soil beside it
+    function titles() {
+      const put = (d, x, y, align) => { B.textAlign = align; B.textBaseline = 'alphabetic'; B.fillStyle = K.a(P.ink, P.night ? .5 : .62); B.font = '600 17px ' + FONT; B.fillText(d.hu.toUpperCase(), x, y - 22); B.fillStyle = K.a(P.ink, P.night ? .3 : .45); B.font = '500 11px ' + FONT; B.fillText(d.code + '  ·  ' + d.en, x, y - 8); };
+      for (const d of L.divisions) { const list = L.rooms.filter(r => r.div === d.id); if (!list.length || d.id === 'surface') continue; const right = Math.min(...list.map(r => r.x)) > 1300; if (right) { const e = list.reduce((a, r) => (r.x + r.w > a.x + a.w ? r : a)); put(d, e.x + e.w + 34, e.y, 'left'); } else { const e = list.reduce((a, r) => (r.x < a.x ? r : a)); put(d, e.x - 34, e.y, 'right'); } }
+    }
+
+    // ---------------------------------------------------------------- what moves
+    function drawFx() {
+      F.setTransform(1, 0, 0, 1, 0, 0); F.clearRect(0, 0, fx.width, fx.height); world(F); const still = calm(), T = still ? 0 : t, veil = 1 - .6 * service;
+      F.globalAlpha = veil;
+      for (const l of S.lifts.values()) if (seen(l.rec.x, l.y - 60, l.rec.w, 80)) cabin(l);
+      for (const R of S.rooms.values()) { const r = R.rec; if (R.light < .05 && !kindOf(r).always || !seen(r.x, r.y - r.h, r.w, r.h)) continue; const f = kindOf(r).live; if (!f) continue; F.save(); F.beginPath(); F.rect(r.x, r.y - r.h, r.w, r.h); F.clip(); F.translate(r.x, r.y); F.globalAlpha = veil * (kindOf(r).always ? 1 : Math.min(1, R.light + .15)); const A = K.artist(F, P, { w: r.w, h: r.h, seed: r.seed, lit: true }); A.room = r; try { f(A, T, useOf(R), r); } catch (e) { if (!f.told) { f.told = 1; console.error('live ' + r.id + ': ' + e.message); } } F.restore(); }
+      for (const h of hooks.under) h(F, P, T);
+      F.globalAlpha = veil;
+      for (const a of S.actors.values()) if (!a.riding && seen(a.x - 30, a.y - 60, 60, 70)) figure(a, T);
+      F.globalAlpha = 1;
+      for (const h of hooks.over) h(F, P, T);
+      marks(T); outline();
+    }
+    function useOf(R) {
+      const u = { read: 0, desk: 0, run: 0, comm: 0, n: 0, any: 0, light: R.light, sessions: R.sids };
+      for (const a of S.actors.values()) if (a.room === R.rec.id && !a.leaving) { u.n++; if (!a.legs.length && a.mark === 'work') { u[a.station]++; u.any++; } } return u;
+    }
+    function figure(a, T) {
+      const legs = a.legs[0], pose = legs ? (legs.walk ? 'walk' : 'stand') : a.pose;
+      // whoever walks past a closed cell goes behind it, along the corridor seen through its window
+      if (legs && legs.walk) { const c = L.rooms.find(r => r.closed && r.y === a.y && a.x > r.x && a.x < r.x + r.w && r.id !== a.room); if (c) { F.save(); F.beginPath(); F.rect(c.x + 24, c.y - 60, c.w - 48, 26); F.clip(); F.globalAlpha *= .5; VF.people.draw(F, P, { x: a.x, y: a.y - 9, dir: a.dir, pose, ph: a.ph, look: a.look, s: .82, carry: a.carry }, T); F.restore(); return; } }
+      VF.people.draw(F, P, { x: a.x, y: a.y, dir: a.dir, pose, ph: a.ph, look: a.look, s: a.s, carry: a.carry }, T);
+    }
+    function cabin(l) {
+      const r = l.rec, w = r.w - 12, x = r.x + 6, y = l.y, h = 52, busy = l.riders.length || l.moved, open = clamp(l.open / .25, 0, 1);
+      F.strokeStyle = P.steel; F.lineWidth = 1; F.beginPath(); F.moveTo(l.x - 3, r.top + 12); F.lineTo(l.x - 3, y - h); F.moveTo(l.x + 3, r.top + 12); F.lineTo(l.x + 3, y - h); F.stroke();
+      F.fillStyle = K.mix(P.iron, P.neutral, busy ? .5 : .12); F.fillRect(x, y - h, w, h); F.fillStyle = K.a(P.shade, .3); F.fillRect(x, y - h, w, 3); F.fillRect(x, y - 15, w, .8); F.fillStyle = busy ? '#fff6e4' : P.dim; F.fillRect(x + 7, y - h + 1.4, w - 14, 1.2);
+      for (const a of l.riders) VF.people.draw(F, P, { x: a.x, y: y - 1, dir: a.dir, pose: 'stand', ph: a.ph, look: a.look, s: .98, carry: a.carry }, calm() ? 0 : t);
+      const d = (w / 2) * (1 - open * .86); F.fillStyle = K.a(P.steel, P.night ? .34 : .4); F.fillRect(x, y - h + 4, d, h - 5); F.fillRect(x + w - d, y - h + 4, d, h - 5); F.strokeStyle = P.edge2; F.lineWidth = .7; F.strokeRect(x, y - h + 4, d, h - 5); F.strokeRect(x + w - d, y - h + 4, d, h - 5); F.strokeStyle = P.edge; F.lineWidth = 1; F.strokeRect(x, y - h, w, h);
+    }
+
+    // ---------------------------------------------------------------- names and marks, always readable: drawn in screen pixels
+    const screen = () => F.setTransform(dpr, 0, 0, dpr, 0, 0);
+    function fit(s, max, font) { const key = font + max + s; let v = widths.get(key); if (!v) { F.font = font; let q = s; if (F.measureText(q).width > max) { let a = 0, b = q.length; while (a < b) { const m = (a + b + 1) >> 1; if (F.measureText(s.slice(0, m).trimEnd() + '…').width <= max) a = m; else b = m - 1; } q = a ? s.slice(0, a).trimEnd() + '…' : ''; } v = [q, q ? F.measureText(q).width : 0]; if (widths.size > 3000) widths.clear(); widths.set(key, v); } return v; }
+    const byId = () => new Map(S.sessions.map(s => [s.id, s]));
+    function marks(T) {
+      screen(); const list = byId(), z = cam.z, big = clamp(10.5 + z * 1.6, 11, 14), f1 = '600 ' + big + 'px ' + FONT, f2 = '500 ' + (big - 1.5) + 'px ' + FONT, f3 = '500 ' + clamp(8.5 + z, 9, 11.5) + 'px ' + FONT;
+      F.textBaseline = 'alphabetic'; F.textAlign = 'left';
+      for (const R of S.rooms.values()) {
+        const r = R.rec, w = r.w * z, x = X(r.x), y = Y(r.y - r.h); if (w < 34 || !seen(r.x, r.y - r.h, r.w, r.h)) continue;
+        let top = y + 4; const here = R.sids.map(id => list.get(id)).filter(Boolean), lounge = r.area === 'lounge';
+        if (!here.length || lounge || w > 210 || sel.hover === r.id) { const [s, n] = fit(r.hu, w - 14, f3); if (s) { F.font = f3; F.fillStyle = K.a(P.plate, P.night ? .62 : .7); F.fillRect(x + 4, top, n + 8, 13); F.fillStyle = here.length ? P.ink : P.dim; F.fillText(s, x + 8, top + 10); if (here.length && !lounge) top += 15; } }
+        if (lounge || !here.length) continue;
+        const cols = here.length > 1 && w > 300 ? here.length : 1, cw = Math.min(cols > 1 ? (w - 8) / cols : w - 8, 300);
+        here.slice(0, cols > 1 ? 4 : 3).forEach((s, i) => {
+          const cx = x + 4 + (cols > 1 ? i * cw : 0), two = r.h * z > 74 && s.label, ch = two ? big * 2 + 9 : big + 7, cy = cols > 1 ? top : top + i * (ch + 2); const [a, an] = fit(s.name, cw - 30, f1), [b, bn] = two ? fit(s.label, cw - 14, f2) : ['', 0], bw = Math.min(cw - 2, Math.max(an + 27, bn + 13));
+          F.fillStyle = K.a(P.plate, .86); F.fillRect(cx, cy, bw, ch); F.fillStyle = P[COLOR[s.mark]]; F.fillRect(cx, cy, 2.5, ch); if (sel.sid === s.id) { F.strokeStyle = P.ink; F.lineWidth = 1; F.strokeRect(cx + .5, cy + .5, bw - 1, ch - 1); }
+          mark(F, cx + 12, cy + big * .68 + 1.5, big * .37, s.mark, P, T); F.font = f1; F.fillStyle = P.ink; F.fillText(a, cx + 21, cy + big + 1); if (two) { F.font = f2; F.fillStyle = P.dim; F.fillText(b, cx + 8, cy + big * 2 + 3.5); }
+        });
+      }
+      // over the heads: only what you should notice; at work the plate says it already
+      for (const a of S.actors.values()) { if (a.leaving || a.riding || a.legs.length) continue; const sit = a.pose === 'sit' || a.pose === 'type' || a.pose === 'sitread' || a.pose === 'slump', m = a.mark; if (m === 'work' && z < 1.2 || m === 'rest' && z < .9 || a.helper && z < 1) continue; const px = X(a.x), py = Y(a.y - (a.pose === 'hail' ? 47 : sit ? 38 : 45) * (a.helper ? .93 : 1)); if (px < -20 || px > W + 20 || py < -20 || py > H + 20) continue; const q = clamp(4 + z * 1.7, 4.6, 8) * (a.helper ? .75 : 1); F.fillStyle = K.a(P.plate, .8); F.beginPath(); F.arc(px, py - q, q * 1.55, 0, 7); F.fill(); mark(F, px, py - q, q, m, P, T); }
+      world(F);
+    }
+    function outline() { const one = (id, c, w) => { const r = id && L.rooms.find(q => q.id === id); if (!r) return; F.strokeStyle = c; F.lineWidth = w / cam.z; F.strokeRect(r.x - 1.5 / cam.z, r.y - r.h - 1.5 / cam.z, r.w + 3 / cam.z, r.h + 3 / cam.z); }; if (sel.hover !== sel.room) one(sel.hover, K.a(P.ink, .55), 1.2); one(sel.room, P.ink, 2); }
+
+    // ---------------------------------------------------------------- camera
+    function bounds(c) { const w = L.world, hw = W / 2 / c.z, hh = H / 2 / c.z; c.z = clamp(c.z, Z0, Z1); c.x = clamp(c.x, Math.min(w.x + hw * .5, w.x + w.w / 2), Math.max(w.x + w.w - hw * .5, w.x + w.w / 2)); c.y = clamp(c.y, Math.min(w.y + hh * .5, w.y + w.h / 2), Math.max(w.y + w.h - hh * .5, w.y + w.h / 2)); return c; }
+    function set(c) { cam = bounds({ ...cam, ...c }); moved = stamp; dirty = true; }
+    function fly(c, ms = 520) { const to = bounds({ ...cam, ...c }); if (calm() || !ms) { goal = null; set(to); moved = -1e9; return; } goal = { a: cam, b: to, at: stamp, ms }; }
+    function box(x, y, w, h, pad = 24) { const z = Math.min((W - 2 * pad) / w, (H - 2 * pad) / h); return { x: x + w / 2, y: y + h / 2, z }; }
+    const whole = () => { const r = L.rooms, x0 = Math.min(...r.map(q => q.x)) - 150, x1 = Math.max(...r.map(q => q.x + q.w)) + 130, y0 = Math.min(...r.map(q => q.y - q.h), ...L.lifts.map(l => l.top)) - 30, y1 = Math.max(...r.map(q => q.y)) + 60; return box(x0, y0, x1 - x0, y1 - y0, 6); };
+    const roomBox = id => { const r = L.rooms.find(q => q.id === id); const b = box(r.x - 24, r.y - r.h - 34, r.w + 48, r.h + 74, 20); b.z = Math.min(b.z, 4.2); return b; };
+    function zoomAt(px, py, k) { goal = null; const p = toWorld(px, py), z = clamp(cam.z * k, Z0, Z1); set({ z, x: p.x - (px - W / 2) / z, y: p.y - (py - H / 2) / z }); }
+    function size() { const b = base.parentElement.getBoundingClientRect(); W = Math.max(50, b.width); H = Math.max(50, b.height); dpr = Math.min(2, root.devicePixelRatio || 1); for (const c of [base, fx]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px'; } hi = null; set({}); }
+
+    // ---------------------------------------------------------------- one frame; returns the wait before the next one
+    function frame(now, dt) {
+      stamp = now; t += dt;
+      if (goal) { const k = clamp((now - goal.at) / goal.ms, 0, 1), e = ease(k), a = goal.a, b = goal.b, z = a.z * Math.pow(b.z / a.z, e), q = Math.abs(b.z / a.z - 1) < .01 ? e : (1 / a.z - 1 / z) / (1 / a.z - 1 / b.z); cam = { z, x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q }; moved = now; dirty = true; if (k >= 1) { cam = b; goal = null; } }
+      const want = serviceOn ? 1 : 0; if (service !== want) { service = calm() ? want : clamp(service + Math.sign(want - service) * dt * 2.6, 0, 1); dirty = true; }
+      let fading = false; for (const R of S.rooms.values()) if (R.fading) fading = true; if (fading) dirty = true;
+      if (dirty) drawBase(now); drawFx();
+      if (S.moving || goal || dirty || fading || service !== want) return 0;
+      if (calm()) return 1000;
+      for (const R of S.rooms.values()) if (R.light > .05 && R.rec.area !== 'lounge' && seen(R.rec.x, R.rec.y - R.rec.h, R.rec.w, R.rec.h) && useOf(R).any) return 33;
+      return S.sessions.length ? 90 : 1000;
+    }
+    function hitRoom(px, py) { const p = toWorld(px, py), list = L.rooms.filter(r => p.x >= r.x && p.x <= r.x + r.w && p.y <= r.y && p.y >= r.y - r.h); return (list.find(r => r.inside) || list[0] || {}).id || ''; }
+    function setTheme(p) { P = p; maps.clear(); low = hi = null; touch(); }
+    function setLayout(l) { L = l; svc = VF.services.createServices(L, r => { const k = kindOf(r); return k.spots && k.spots(r.w, r.h, r); }); maps.clear(); low = hi = null; touch(); }
+    setLayout(L);
+    return { frame, size, set, fly, whole, roomBox, zoomAt, hitRoom, toWorld, setTheme, setLayout, touch, hooks, sel, X, Y, seen, get cam() { return cam; }, get P() { return P; }, get svc() { return svc; }, get W() { return W; }, get H() { return H; }, get t() { return t; },
+      service(on, types) { serviceOn = !!on; only = types || null; touch(); }, get inService() { return serviceOn; }, drop(id) { for (const k of [...maps.keys()]) if (k.endsWith(':' + id)) maps.delete(k); touch(); } };
+  }
+  VF.view = { create, mark, COLOR, FONT };
+})(typeof self !== 'undefined' ? self : this);
+
+// ---- side/demo.js
+// demo.js: invented sessions for trying the page out and for its screenshots. Every name here is made up; the page says "bemutató".
+//   VF.demo.create(n) → { at(ms) → a `vrg-facility-live` v1 snapshot }     the same ms always gives the same snapshot
+//   n: how many sessions (default 9, up to 20), or 'all': one in every room, so each interior can be looked at
+(function (root, make) { const m = make(); if (typeof module === 'object' && module.exports) module.exports = m; else (root.VF = root.VF || {}).demo = m; })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  // a line: name, division, unit, what decides its room, and the steps it repeats: [station, what it says, seconds]
+  const W = (station, label, s = 14) => ({ state: 'work', station, label, s }), T = (s = 5) => ({ state: 'think', station: 'desk', label: 'gondolkodik', s }), ASK = (label, s = 26) => ({ state: 'ask', station: 'desk', label, s }), DONE = (s = 24) => ({ state: 'done', station: 'desk', label: 'kész', s }), REST = (s = 60) => ({ state: 'rest', station: 'desk', label: 'kész', s });
+  const EV = (step, kind, more) => ({ ...step, ev: { kind, ...more } });
+  const CAST = [
+    { name: 'Torony', orchestrator: true, tags: '', steps: [W('comm', 'brief a Fecskének', 12), T(4), W('read', 'állapot összeolvasása', 13), EV(W('comm', 'válasz a Rétnek', 9), 'msg', { to: 1 }), T(6), W('desk', 'napló', 10)] },
+    { name: 'Rét', div: 'ops', unit: 'Tervező', helpers: 2, steps: [W('desk', 'wiring.js', 22), EV(W('run', 'tesztek', 12), 'test', { ok: true }), T(5), W('desk', 'router.js', 20), W('read', 'a kábelezés szabályai', 10), EV(W('run', 'commit', 6), 'commit')] },
+    { name: 'Fecske', div: 'lab', unit: 'Firmware', helpers: 1, steps: [W('desk', 'display.cpp', 18), W('run', 'fordítás a lapra', 16), EV(W('run', 'tesztek', 10), 'test', { ok: false }), T(8), W('desk', 'touch.cpp', 16), EV(W('run', 'tesztek', 10), 'test', { ok: true })] },
+    { name: 'Moha', div: 'cradle', unit: 'Rétegverem', steps: [W('read', 'a döntések térképe', 18), W('desk', 'index.md', 14), T(5), W('read', 'kapcsolatok', 14)] },
+    { name: 'Tölgy kutatás', div: 'cradle', unit: 'Kisokos', helpers: 3, web: true, steps: [W('comm', 'hat forrás olvasása', 20), T(6), W('desk', 'jegyzet a forrásokból', 16), W('comm', 'még két keresés', 14)] },
+    { name: 'Pajta', div: 'deep', unit: 'Mentés', steps: [W('run', 'mentés ellenőrzése', 24), T(4), W('desk', 'backup.ps1', 12), ASK('Törölhetem a régi másolatot?', 30)] },
+    { name: 'Vitorla', div: 'look', unit: 'UI Kit', steps: [W('desk', 'gombok', 18), W('run', 'képernyőkép', 8), T(4), W('desk', 'színek', 18)] },
+    { name: 'Tábla', div: 'apps', unit: 'Jelentés', art: 2, steps: [W('desk', 'page.html', 16), EV(W('comm', 'közzététel', 8), 'publish'), T(6), W('desk', 'page.html', 14)] },
+    { name: 'Bagoly', div: 'surface', unit: 'Asztal', steps: [W('desk', 'kezdőlap', 14), T(5), DONE(26), REST(50)] },
+    { name: 'Nagyprojekt: Híd', div: 'ops', unit: 'Tervező', helpers: 6, steps: [W('comm', 'hat rész kiosztása', 14), T(6), W('desk', 'terv.md', 18), EV(W('run', 'tesztek', 14), 'test', { ok: true }), EV(W('run', 'commit', 6), 'commit')] },
+    { name: 'Tanács: elnevezések', div: 'cradle', helpers: 3, msg: 3, steps: [W('comm', 'a harmadik kör', 18), T(8), W('desk', 'jegyzőkönyv', 14)] },
+    { name: 'Csiga', headless: true, div: 'deep', unit: 'Repó', worktree: true, steps: [W('run', 'hosszú futás', 40), T(4), W('desk', 'eredmény.json', 12)] },
+    { name: 'Kavics', headless: true, div: 'deep', worktree: true, steps: [W('read', 'forráskód', 26), W('desk', 'összegzés', 16), T(5)] },
+    { name: 'Szitakötő kísérlet', div: 'apps', unit: 'Tablet', steps: [W('run', 'terheléspróba', 22), T(5), W('desk', 'próba.js', 14)] },
+    { name: 'Mérés: válaszidő', div: 'lab', unit: 'Claude', helpers: 1, steps: [W('run', '40 kérdés futtatása', 24), T(5), W('desk', 'táblázat', 14)] },
+    { name: 'Iránytű', div: 'apps', unit: 'Terep', steps: [W('read', 'térképréteg', 18), W('desk', 'rétegek.js', 16), T(5)] },
+    { name: 'Kakukk', div: 'lab', unit: 'Ügynökök', steps: [W('read', 'futások naplója', 20), T(6), { state: 'think', station: 'desk', label: 'gondolkodik', s: 40, stalled: true }] },
+    { name: 'Zsálya különleges', div: 'apps', steps: [W('desk', 'zárt mód', 20), T(6), W('read', 'szabályok', 12)] },
+    { name: 'Bodza', div: 'ops', unit: 'Árak', steps: [W('read', 'árlista', 16), W('run', 'ellenőrzés', 10), DONE(20), REST(70)] },
+    { name: 'Gerenda', div: 'deep', unit: 'Szerverek', failed: true, steps: [W('run', 'indítás', 14), { state: 'work', station: 'run', label: 'a hívás hibára futott', s: 30, failed: true }, T(6)] },
+  ];
+  const HELP = ['felmérés', 'tesztek írása', 'átnézés', 'képek', 'mérések', 'adatok kigyűjtése', 'ellenőrzés', 'leírás'];
+  const uuid = i => '00000000-0000-4000-8000-' + String(i + 1).padStart(12, '0');
+  // tokens a minute, by what the step does; reading brings in input, writing gives output, the cache is read again at every call
+  const FLOW = { read: [9000, 900], desk: [2600, 3400], run: [1800, 700], comm: [5200, 1500], think: [600, 2600] };
+
+  function create(n = 9, layout) {
+    if (n === 'all') return createAll(layout);
+    const cast = CAST.slice(0, Math.max(1, Math.min(CAST.length, n)));
+    function at(ms) {
+      const sec = ms / 1000, feed = [], sessions = [];
+      cast.forEach((c, i) => {
+        const total = c.steps.reduce((a, s) => a + s.s, 0), late = i * 3.7, clock = sec + late + i * 11; let p = clock % total, k = 0; const round = Math.floor(clock / total);
+        while (p >= c.steps[k].s) { p -= c.steps[k].s; k++; }
+        const st = c.steps[k], since = ms - p * 1000, id = uuid(i);
+        const agents = []; for (let h = 0; h < (c.helpers || 0); h++) { const life = 46 + h * 9, q = (clock + h * 17) % (life + 14 + h * 4); if (q > life) continue; const s = ['read', 'desk', 'run', 'read', 'desk', 'comm'][(h + round) % 6]; agents.push({ id: 'agent-' + h + '-' + Math.floor((clock + h * 17) / (life + 14 + h * 4)), name: HELP[(i + h) % HELP.length], state: q > life - 5 ? 'done' : 'work', station: s, label: HELP[(i + h) % HELP.length], tool: 'Read', since: ms - q * 1000 }); }
+        const sig = { calls: 40, read: 9, desk: 9, run: 9, comm: 4, web: c.web ? 24 : 0, art: c.art || 0, msg: c.msg || 0, flow: 0 }; for (const s of c.steps) if (s.state === 'work') sig[s.station] += s.s / 4;
+        const f = FLOW[st.state === 'think' ? 'think' : st.station], on = st.state === 'work' || st.state === 'think' ? 1 : 0, wob = .8 + .4 * Math.abs(Math.sin(i * 2.1 + round));
+        const m = agents.filter(a => a.state === 'work').length, flow = { input: Math.round(f[0] * wob * on * .3), cacheWrite: Math.round(f[0] * wob * on * (1 + m * .6)), output: Math.round(f[1] * wob * on * (1 + m * .5)), cacheRead: Math.round(f[0] * wob * on * 22 * (1 + m * .4)), run: st.state === 'work' && st.station === 'run' ? 1 : 0, web: c.web && st.station === 'comm' && on ? 6 : 0, compact: 0 };
+        sessions.push({ id, name: c.name, tags: c.tags || '', place: '', model: i % 3 ? 'opus-5-6' : 'sonnet-5-6', ctx: 40000 + ((i * 37 + Math.floor(clock)) % 120) * 1000, orchestrator: !!c.orchestrator, headless: !!c.headless, worktree: !!c.worktree, div: c.div || '', unit: c.unit || '', at: ms - (st.stalled ? 14 * 60e3 : 1500), state: st.state, station: st.station, label: st.label, tool: st.state === 'work' ? 'Edit' : '', since, failed: !!st.failed, stalled: !!st.stalled, sig, flow, agents });
+        // the last two minutes of its feed
+        let back = since, q = k, r = 0; while (back > ms - 120e3 && r++ < 40) { const s = c.steps[q]; const e = s.ev; feed.push({ t: Math.round(back), sid: id, who: c.name, kind: s.state === 'work' ? s.station : s.state === 'ask' ? 'ask' : 'say', tool: '', text: s.label }); if (e && !(q === k && back === since && p < 1)) { const end = back + s.s * 1000; if (end <= ms) feed.push(e.kind === 'msg' ? { t: Math.round(end), sid: uuid(e.to), who: CAST[e.to].name, kind: 'msg', text: '', from: id } : { t: Math.round(end), sid: id, who: c.name, kind: e.kind, ok: e.ok, text: '' }); } q = (q + c.steps.length - 1) % c.steps.length; back -= c.steps[q].s * 1000; }
+      });
+      feed.sort((a, b) => a.t - b.t);
+      return { format: 'vrg-facility-live', version: 1, demo: true, at: ms, sessions, feed: feed.slice(-80) };
+    }
+    return { at, n: cast.length };
+  }
+  // one session in every room, each doing what the room is made for: for the pictures
+  function createAll(layout) {
+    const rooms = layout.rooms.filter(r => (r.div || r.area) && r.area !== 'lounge'), tag = { hall: '#nagyprojekt', research: '#kutatas', test: '#kiserlet', sci: '#labor', clean: '#tiszta', dark: '#artifact', debate: '#vita', cells: '#cella', tower: '#torony' };
+    const names = ['Rét', 'Fecske', 'Moha', 'Tölgy', 'Pajta', 'Vitorla', 'Tábla', 'Bagoly', 'Híd', 'Csiga', 'Kavics', 'Iránytű', 'Kakukk', 'Zsálya', 'Bodza', 'Gerenda', 'Nád', 'Hópehely', 'Dió', 'Kréta', 'Fonal', 'Harang', 'Kagyló', 'Ösvény', 'Parázs', 'Lencse', 'Kötél', 'Szikra', 'Nyár', 'Zúzmó', 'Menta', 'Szál', 'Tégla', 'Rozs', 'Korall', 'Hárs', 'Pipacs', 'Fűz', 'Szirt', 'Ér', 'Kő', 'Szél'];
+    function at(ms) {
+      const sessions = rooms.map((r, i) => { const sig = { calls: 40, read: 1, desk: 1, run: 1, comm: 1, web: 0, art: 0, msg: 0, flow: 0 }; sig[r.focus] = 30; const m = r.area === 'hall' ? 6 : r.area === 'debate' ? 3 : r.area === 'research' ? 3 : i % 4 === 1 ? 1 : 0;
+        const agents = Array.from({ length: m }, (_, h) => ({ id: 'agent-' + h, name: HELP[h], state: 'work', station: ['read', 'run', 'desk', 'comm'][h % 4], label: HELP[h], since: ms - 9000 }));
+        return { id: uuid(i), name: names[i % names.length], tags: r.area ? tag[r.area] || '' : '', place: '', model: 'opus-5-6', ctx: 90000, orchestrator: r.area === 'tower', headless: false, div: r.div || '', unit: r.hu, at: ms - 1000, state: 'work', station: r.focus, label: r.hu, tool: '', since: ms - 20000, sig, flow: { input: 3000, cacheWrite: 9000, output: 4000, cacheRead: 200000, run: 1, web: 0, compact: 0 }, agents }; });
+      return { format: 'vrg-facility-live', version: 1, demo: true, at: ms, sessions, feed: [] };
+    }
+    return { at, n: rooms.length };
+  }
+  return { create, CAST };
+});
+
+// ---- side/ui.js
+// ui.js: the page around the picture: where the data comes from, the drawer, the keys, and the clock that decides when to draw.
+// Opening it:  ?demo  ?demo=20  ?demo=all (one in every room)  ·  ?theme=day|night  ·  ?room=<id>  ·  ?service  ·  ?calm  ·  ?hand (tests move the clock)
+(function () {
+  'use strict';
+  const VF = window.VF, K = VF.kit, $ = s => document.querySelector('[data-role="' + s + '"]'), Q = new URLSearchParams(location.search), PREF = 'vrg-facility-side.';
+  const store = { get(k, d) { try { const v = localStorage.getItem(PREF + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(PREF + k, JSON.stringify(v)); } catch (e) { /* no storage: this visit only */ } } };
+  const make = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+  const LAYOUT = JSON.parse($('body') && document.getElementById('side-layout').textContent);
+  const media = matchMedia('(prefers-reduced-motion: reduce)'), sun = matchMedia('(prefers-color-scheme: light)'), calm = () => media.matches || Q.has('calm');
+  const WORDS = { ask: 'rád vár', fail: 'hiba', stall: 'elakadt', work: 'dolgozik', think: 'gondolkodik', done: 'kész', rest: 'pihen' };
+  const ORDER = ['ask', 'fail', 'stall', 'work', 'think', 'done', 'rest'], CSS = { work: '--work', think: '--work', ask: '--ask', done: '--done', rest: '--rest', fail: '--fail', stall: '--fail' };
+  const nf = new Intl.NumberFormat('hu-HU'), hhmm = t => new Date(t).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const clockNow = () => (demo ? demo.t0 + (Q.has('hand') ? hand : performance.now() - demo.p0) : Date.now());
+  const ago = t => { const s = Math.max(0, Math.round((clockNow() - t) / 1000)); return s < 60 ? s + ' mp' : s < 3600 ? Math.floor(s / 60) + ' p' : Math.floor(s / 3600) + ' ó ' + Math.floor(s % 3600 / 60) + ' p'; };
+
+  let demo = null, hand = 0, link = 'off', snap = { sessions: [], feed: [] }, follow = '', es = null, raf = 0, timer = 0, last = 0, stopped = false, cardKey = '', listKey = '', logKey = '';
+  const tags = store.get('tags', {});
+  const S = VF.scene.create(LAYOUT, { rooms: VF.rooms, calm, now: clockNow, tags });
+  const V = VF.view.create({ base: $('base'), fx: $('fx'), S, kinds: VF.rooms, calm });
+  const areaOf = id => LAYOUT.areas.find(a => a.id === id) || LAYOUT.divisions.find(d => d.id === id) || { hu: id, brief: '' };
+  const roomOf = id => S.layout.rooms.find(r => r.id === id);
+  const parts = [];                                         // other files add to the page here: { card(sel) , feed(kind, d) }
+
+  // ---------------------------------------------------------------- the clock: draws as often as something moves, and not at all when hidden
+  function loop(now) {
+    raf = 0; const dt = Math.min(.1, (now - last) / 1000 || .016); last = now; tick(now, dt);
+  }
+  function tick(now, dt) {
+    S.step(dt); if (follow) { const a = S.actors.get(follow); if (a && (a.legs.length || a.riding)) V.set({ x: a.x, y: a.y - 20 }); }
+    const wait = V.frame(now, dt); placeSpots(); if (!stopped) next(wait);
+  }
+  function next(wait) { if (raf || document.hidden || Q.has('hand')) return; clearTimeout(timer); if (wait > 17) timer = setTimeout(() => { raf = requestAnimationFrame(loop); }, wait - 8); else raf = requestAnimationFrame(loop); }
+  function wake() { V.touch(); clearTimeout(timer); timer = 0; if (!raf) { last = performance.now(); next(0); } }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; clearTimeout(timer); } else { S.settle(); wake(); } });
+  // for tests and pictures: with ?hand the page stands still until it is told how much time passes
+  function advance(ms) { for (let k = 0; k < ms; k += 33) { hand += 33; if (demo) feedDemo(); S.step(.033); V.frame(hand, .033); } placeSpots(); }
+
+  // ---------------------------------------------------------------- data
+  let took = 0;
+  function take(d) {
+    if (!S.take(d)) return; snap = d; took++;
+    if (V.sel.sid && !S.sessions.some(s => s.id === V.sel.sid)) V.sel.sid = '';
+    chrome(); if (!Q.has('hand')) wake();
+  }
+  function connect() {
+    if (es || demo) return; if (location.protocol !== 'http:' || !window.EventSource) { chrome(); return; }
+    es = new EventSource('/api/live'); es.onmessage = e => { if (demo) return; let d; try { d = JSON.parse(e.data); } catch (x) { return; } link = 'live'; take(d); };
+    es.onerror = () => { if (demo) return; link = link === 'live' || link === 'lost' ? 'lost' : 'off'; if (es && es.readyState === 2) { es = null; setTimeout(connect, 8000); } chrome(); };
+  }
+  let demoAt = -1;
+  function startDemo(n) { if (es) { es.close(); es = null; } S.reset(); demo = { gen: VF.demo.create(n, LAYOUT), t0: 1792000000000, p0: performance.now() }; link = 'live'; demoAt = -1; feedDemo(); clearInterval(startDemo.id); if (!Q.has('hand')) startDemo.id = setInterval(() => { if (!document.hidden) feedDemo(); }, 500); }
+  function feedDemo() { const t = clockNow(), k = Math.floor(t / 700); if (k === demoAt) return; demoAt = k; take(demo.gen.at(t)); }
+
+  // ---------------------------------------------------------------- the words
+  function icon(m, r = 5.5) { const c = make('canvas', 'icon'), d = Math.min(2, devicePixelRatio || 1); c.width = c.height = 16 * d; c.style.width = c.style.height = '16px'; const g = c.getContext('2d'); g.scale(d, d); VF.view.mark(g, 8, 8, r, m, V.P, 0); c.setAttribute('aria-hidden', 'true'); return c; }
+  function chrome() {
+    const list = S.sessions, n = m => list.filter(s => s.mark === m).length;
+    const L = $('link'); L.textContent = ''; if (demo) L.append(make('b', '', 'Bemutató'), ' · kitalált munkamenetek'); else if (link === 'live') L.append(make('b', '', 'Élő'), ' · ' + list.length + ' munkamenet'); else if (link === 'lost') L.append(make('b', '', 'Megszakadt a kapcsolat'), ' · újrapróbálom'); else L.textContent = 'Nincs élő kapcsolat';
+    const C = $('counts'); if (!C.children.length || C.dataset.theme !== V.P.id) { C.textContent = ''; C.dataset.theme = V.P.id; for (const [k, w, ms] of [['ask', 'rád vár', ['ask']], ['fail', 'hiba, elakadt', ['fail', 'stall']], ['work', 'dolgozik', ['work', 'think']], ['done', 'kész', ['done']], ['rest', 'pihen', ['rest']]]) { const b = make('button'); b.type = 'button'; b.append(icon(k), make('b', '', '0'), ' ' + w); b.marks = ms; b.addEventListener('click', () => nextOf(ms)); C.appendChild(b); } }
+    for (const b of C.children) { const c = b.marks.reduce((a, m) => a + n(m), 0); b.children[1].textContent = c; b.classList.toggle('none', !c); b.disabled = !c; }
+    document.title = (n('ask') ? '(' + n('ask') + ' vár) ' : '') + 'VRG Létesítmény · Metszet';
+    const E = $('empty'); if (list.length || demo) E.hidden = true; else { E.hidden = false; if (E.dataset.link !== link) { E.dataset.link = link; E.textContent = ''; E.append(make('b', '', link === 'live' ? 'Üres az épület' : 'Nincs élő kapcsolat'), make('p', '', link === 'live' ? 'Az elmúlt 45 percben egy Claude munkamenet sem írt. Amint egy elindul, belép a kapun, és a szobájában felgyullad a lámpa.' : 'Az élő képhez a Létesítmény szervere kell: START → O → E, vagy node Facility/serve.js.')); const b = make('button', '', 'Bemutató kitalált munkamenetekkel'); b.type = 'button'; b.addEventListener('click', () => { startDemo(9); wake(); }); E.appendChild(b); } }
+    rows(); log(); card(); spots();
+  }
+  function rows() {
+    const list = S.sessions.slice().sort((a, b) => ORDER.indexOf(a.mark) - ORDER.indexOf(b.mark) || a.name.localeCompare(b.name, 'hu')), key = JSON.stringify([V.P.id, V.sel.sid, list.map(s => [s.id, s.name, s.mark, s.label, s.room, s.agents.length, ago(s.since || s.at).replace(/\d+ mp/, 'mp')])]); if (key === listKey) return; listKey = key;
+    const el = $('list'), top = el.scrollTop, had = document.activeElement && document.activeElement.dataset.sid; el.textContent = ''; if (!list.length) { el.appendChild(make('p', '', 'Most senki nincs az épületben.')); return; }
+    let group = ''; for (const s of list) {
+      const g = s.mark === 'stall' ? 'fail' : s.mark === 'think' ? 'work' : s.mark; if (g !== group) { group = g; el.appendChild(make('h2', '', { ask: 'Rád vár', fail: 'Hiba, elakadt', work: 'Dolgozik', done: 'Kész', rest: 'Pihen' }[g])); }
+      const b = make('button'); b.type = 'button'; b.dataset.sid = s.id; b.setAttribute('aria-current', s.id === V.sel.sid ? 'true' : 'false'); const r = roomOf(s.room), help = s.agents.filter(a => a.state !== 'done').length;
+      b.append(icon(s.mark), make('b', '', s.name), make('i', '', ago(s.since || s.at)), make('small', '', (r ? r.hu : '') + (s.label ? ' · ' + s.label : '') + (help ? ' · ' + help + ' segéd' : ''))); b.addEventListener('click', () => pick({ sid: s.id })); b.addEventListener('dblclick', () => goTo(s.room)); el.appendChild(b); if (had === s.id) b.focus({ preventScroll: true });
+    } el.scrollTop = top;
+  }
+  const SAY = { say: 'mondja', prompt: 'új kérést kapott', ask: 'kérdez', error: 'hibát kapott', read: 'olvas', desk: 'ír', run: 'futtat', comm: 'kapcsolatban', test: 'tesztek', commit: 'commitolt', publish: 'artifactot tett közzé', msg: 'üzenetet kapott', compact: 'összetömörítette a kontextusát' };
+  function log() {
+    const list = snap.feed.filter(e => !V.sel.sid || e.sid === V.sel.sid).slice(-60).reverse(), key = V.sel.sid + '|' + (list[0] ? list[0].t + list[0].kind : '') + list.length; if (key === logKey) return; logKey = key;
+    const ol = $('log'); ol.textContent = ''; for (const e of list) { const li = make('li'), s = make('span'); s.append(make('b', '', e.who + ' '), e.kind === 'test' ? make('em', e.ok ? 'done' : 'fail', e.ok ? 'tesztjei átmentek' : 'tesztjei elbuktak') : SAY[e.kind] || e.kind, e.text ? ': ' + e.text : ''); if (e.kind === 'error') s.className = 'fail'; if (e.kind === 'ask') s.className = 'ask'; li.append(make('time', '', hhmm(e.t)), s); ol.appendChild(li); }
+    if (!list.length) ol.appendChild(make('li', '', 'Még nincs bejegyzés.'));
+  }
+  function row(dl, k, v) { if (v == null || v === '') return; const dd = make('dd'); if (v.nodeType) dd.appendChild(v); else dd.textContent = v; dl.append(make('dt', '', k), dd); }
+  function card() {
+    const el = $('card'), s = S.sessions.find(x => x.id === V.sel.sid), r = roomOf(s ? s.room : V.sel.room), extra = !s && parts.map(p => p.card && p.card(V.sel)).find(Boolean);
+    if (!s && !r && !extra) { el.hidden = true; cardKey = ''; return; }
+    const key = JSON.stringify(s ? [s.id, s.mark, s.label, s.room, s.why, s.agents.map(a => [a.name, a.state]), s.ctx, s.flow, ago(s.since || s.at), follow, tags[s.id]] : extra ? extra.key : [r.id, S.rooms.get(r.id).sids]); if (key === cardKey) return; if (el.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return; cardKey = key;
+    el.hidden = false; el.textContent = ''; const head = make('header'), x = make('button', 'shut-card', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Kijelölés törlése (Esc)'); x.addEventListener('click', () => pick({}));
+    if (extra) { head.append(make('h2', '', extra.title), x); el.appendChild(head); extra.fill(el, make, row); return; }
+    const dl = make('dl');
+    if (s) {
+      head.append(icon(s.mark, 6), make('h2', '', s.name), x); el.append(head, make('p', 'now', WORDS[s.mark] + (s.label ? ' · ' + s.label : '') + ' · ' + ago(s.since || s.at)));
+      const go = make('button', '', r ? r.hu : ''); go.type = 'button'; go.addEventListener('click', () => goTo(s.room)); row(dl, 'Szoba', go); row(dl, 'Miért itt', s.why);
+      const sel = make('select'); sel.setAttribute('aria-label', 'Más helyre teszem'); sel.append(new Option('ahogy a szabály mondja', '')); for (const [label, list] of [['Különleges terek', LAYOUT.areas.filter(a => a.id !== 'lounge')], ['Divíziók', LAYOUT.divisions]]) { const g = make('optgroup'); g.label = label; for (const a of list) g.appendChild(new Option(a.hu, a.id)); sel.appendChild(g); } sel.value = tags[s.id] || '';
+      sel.addEventListener('change', () => { if (sel.value) tags[s.id] = sel.value; else delete tags[s.id]; const alive = Object.keys(tags); if (alive.length > 200) delete tags[alive[0]]; store.set('tags', tags); sel.blur(); cardKey = ''; S.take(snap); chrome(); wake(); }); row(dl, 'Helye', sel);
+      for (const a of s.agents) row(dl, 'Segéd', a.name + ' · ' + (WORDS[a.state] || a.state)); row(dl, 'Modell', s.model); row(dl, 'Kontextus', s.ctx ? nf.format(s.ctx) + ' token' : ''); if (s.flow) row(dl, 'Token/perc', 'be ' + nf.format((s.flow.input || 0) + (s.flow.cacheWrite || 0)) + ' · ki ' + nf.format(s.flow.output || 0)); row(dl, 'Mappa', s.place); el.appendChild(dl);
+      const f = make('button', 'go', follow === s.id ? 'Ne kövesse' : 'Kövesse a kamera'); f.type = 'button'; f.addEventListener('click', () => { follow = follow === s.id ? '' : s.id; if (follow) goTo(s.room); cardKey = ''; card(); }); el.appendChild(f);
+      if (!demo) { const a = make('button', 'go', 'Munkavászon'); a.type = 'button'; a.title = 'A munkamenet rajza (szerver: 8810)'; a.addEventListener('click', () => window.open('http://localhost:8810/#s=' + encodeURIComponent(s.id), '_blank', 'noopener')); el.appendChild(a); }
+    } else {
+      const d = areaOf(r.area || r.div || ''); head.append(make('h2', '', r.hu), x); el.append(head, make('p', 'now', r.kind === 'plant' ? 'A ház gépei: innen indul az áram és a víz.' : r.kind === 'tunnel' ? 'Szervizalagút.' : d.brief)); if (r.div) row(dl, 'Divízió', d.hu); if (r.focus && r.div) row(dl, 'Mire való', { read: 'olvasás, keresés', desk: 'írás', run: 'futtatás, tesztek', comm: 'egyeztetés, külső hívások' }[r.focus]);
+      const here = S.rooms.get(r.id).sids.map(id => S.sessions.find(q => q.id === id)).filter(Boolean); if (!r.div && !r.area) { /* service rooms have nobody */ } else if (!here.length) row(dl, 'Most', 'üres'); for (const q of here) { const b = make('button', '', q.name); b.type = 'button'; b.addEventListener('click', () => pick({ sid: q.id })); row(dl, WORDS[q.mark], b); } el.appendChild(dl);
+    }
+  }
+  function spots() { const el = $('spots'), want = S.sessions; for (const b of [...el.children]) if (!want.some(s => s.id === b.dataset.sid)) b.remove(); for (const s of want) { let b = [...el.children].find(x => x.dataset.sid === s.id); if (!b) { b = make('button'); b.type = 'button'; b.dataset.sid = s.id; b.addEventListener('click', () => pick({ sid: s.id })); b.addEventListener('focus', () => { const r = roomOf(S.sessions.find(q => q.id === s.id).room); if (r && !V.seen(r.x, r.y - r.h, r.w, r.h)) goTo(r.id); }); el.appendChild(b); } const r = roomOf(s.room); b.setAttribute('aria-label', s.name + ', ' + WORDS[s.mark] + (r ? ', ' + r.hu : '')); } }
+  let spotKey = ''; function placeSpots() { const key = V.cam.x + '|' + V.cam.y + '|' + V.cam.z + '|' + took; if (key === spotKey) return; spotKey = key; for (const b of $('spots').children) { const s = S.sessions.find(x => x.id === b.dataset.sid), r = s && roomOf(s.room); if (r) Object.assign(b.style, { left: V.X(r.x) + 'px', top: V.Y(r.y - r.h) + 'px', width: r.w * V.cam.z + 'px', height: r.h * V.cam.z + 'px' }); } }
+
+  // ---------------------------------------------------------------- choosing and moving
+  function pick(o) { V.sel.sid = o.sid || ''; const s = S.sessions.find(x => x.id === o.sid); V.sel.room = s ? s.room : o.room || ''; V.sel.line = o.line || null; if (!V.sel.sid) follow = ''; cardKey = listKey = logKey = ''; chrome(); if (V.sel.sid || V.sel.room || V.sel.line) drawer(true, true); wake(); }
+  function goTo(id) { if (!roomOf(id)) return; V.fly(V.roomBox(id)); wake(); }
+  function nextOf(ms) { const list = S.sessions.filter(s => ms.includes(s.mark)); if (!list.length) return; const s = list[(list.findIndex(x => x.id === V.sel.sid) + 1) % list.length]; pick({ sid: s.id }); goTo(s.room); }
+  function whole() { follow = ''; V.fly(V.whole()); wake(); }
+  const stage = $('stage'), at = e => { const b = stage.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; }; let press = null; const touches = new Map();
+  stage.addEventListener('pointerdown', e => { if (e.target.closest('.corner,.legend,.lines,.empty') || e.button > 1) return; const p = at(e); touches.set(e.pointerId, p); press = { p, cam: { ...V.cam }, far: 0 }; stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener('pointermove', e => {
+    const p = at(e); if (touches.has(e.pointerId)) {
+      if (touches.size === 2) { const o = [...touches].find(([id]) => id !== e.pointerId)[1], was = touches.get(e.pointerId), a = Math.hypot(was[0] - o[0], was[1] - o[1]), b = Math.hypot(p[0] - o[0], p[1] - o[1]); touches.set(e.pointerId, p); if (a > 8) V.zoomAt((p[0] + o[0]) / 2, (p[1] + o[1]) / 2, b / a); press = null; wake(); return; }
+      touches.set(e.pointerId, p); if (!press) return; const dx = p[0] - press.p[0], dy = p[1] - press.p[1]; press.far = Math.max(press.far, Math.hypot(dx, dy)); if (press.far > 4) { follow = ''; stage.classList.add('drag'); hide(); V.set({ x: press.cam.x - dx / V.cam.z, y: press.cam.y - dy / V.cam.z }); wake(); } return;
+    }
+    if (e.target.closest('.corner,.legend,.lines,.empty')) return hide(); hover(p);
+  });
+  const end = e => { if (!touches.delete(e.pointerId)) return; stage.classList.remove('drag'); if (press && press.far <= 4 && e.type === 'pointerup') click(press.p); press = null; };
+  stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end); stage.addEventListener('pointerleave', () => { V.sel.hover = ''; hide(); wake(); });
+  function click(p) { const l = lineAt(p); if (l) return pick({ line: l }); const id = V.hitRoom(...p), R = id && S.rooms.get(id); if (!id) return pick({}); if (R.sids.length === 1 && roomOf(id).area !== 'lounge') return pick({ sid: R.sids[0] }); if (R.sids.length > 1) { const w = V.toWorld(...p), near = [...S.actors.values()].filter(a => a.room === id && !a.leaving).sort((a, b) => Math.abs(a.x - w.x) - Math.abs(b.x - w.x))[0]; if (near && Math.abs(near.x - w.x) < 26) return pick({ sid: near.sid }); } pick({ room: id }); }
+  stage.addEventListener('dblclick', e => { if (e.target.closest('.corner,.legend,.lines,.empty')) return; const id = V.hitRoom(...at(e)); if (id) goTo(id); else whole(); });
+  stage.addEventListener('wheel', e => { if (e.target.closest('.legend,.lines')) return; e.preventDefault(); follow = ''; hide(); const k = e.deltaMode ? 33 : 1; V.zoomAt(...at(e), Math.exp(-clamp(e.deltaY * k, -240, 240) * .0016)); wake(); }, { passive: false });
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), tip = $('tip'), hide = () => { tip.hidden = true; }; let tipKey = '';
+  const lineAt = p => { if (!V.inService) return null; const w = V.toWorld(...p); return V.svc.near(w.x, w.y, 5 / V.cam.z); };
+  function hover(p) {
+    const l = lineAt(p), id = V.hitRoom(...p); if (V.sel.hover !== id) { V.sel.hover = id; wake(); } stage.classList.toggle('hit', !!(id || l)); if (!id && !l) return hide();
+    const R = S.rooms.get(id), r = roomOf(id), t = l && VF.services.TYPE[l.type], here = R ? R.sids.map(x => S.sessions.find(s => s.id === x)).filter(Boolean) : [], key = (l ? l.type : id) + here.map(s => s.mark + s.label).join(); if (key !== tipKey) { tipKey = key; tip.textContent = ''; if (l) tip.append(make('b', '', t.hu), make('span', '', t.carries)); else { tip.append(make('b', '', r.hu)); tip.append(make('span', '', here.length ? here.slice(0, 6).map(s => s.name + ': ' + WORDS[s.mark]).join(', ') : r.area || r.div ? 'üres' : 'gépészet')); } }
+    tip.hidden = false; tip.style.left = Math.min(p[0] + 14, V.W - tip.offsetWidth - 8) + 'px'; tip.style.top = Math.min(p[1] + 16, V.H - tip.offsetHeight - 8) + 'px';
+  }
+
+  // ---------------------------------------------------------------- switches
+  function drawer(on, soft) { const b = $('body'), was = !b.classList.contains('shut'); if (on === was || (soft && store.get('drawer', true) === false)) return; b.classList.toggle('shut', !on); if (!soft) store.set('drawer', on); press1('drawer', on); }
+  const press1 = (k, v) => document.querySelector('[data-do="' + k + '"]').setAttribute('aria-pressed', String(!!v));
+  function theme(v) { const t = v || store.get('theme', 'night'), day = t === 'day' || (t === 'system' && sun.matches); document.documentElement.dataset.theme = day ? 'day' : 'night'; V.setTheme(day ? K.DAY : K.NIGHT); cardKey = listKey = ''; $('legend').textContent = ''; document.querySelector('[data-do="theme"]').textContent = 'Téma: ' + { night: 'éjszaka', day: 'nappal', system: 'rendszer' }[t]; chrome(); wake(); }
+  function service(on) { V.service(on, off.size ? new Set(VF.services.TYPES.map(t => t.id).filter(t => !off.has(t))) : null); press1('service', on); const el = $('lines'); el.hidden = !on; if (on) lines(); else if (V.sel.line) pick({}); hide(); wake(); }
+  const off = new Set(store.get('linesOff', []));
+  function lines() {
+    const el = $('lines'); el.textContent = ''; el.appendChild(make('h2', '', 'Vezetékek')); for (const t of VF.services.TYPES) { const l = make('label'), c = make('input'), k = make('canvas'), n = make('small'); c.type = 'checkbox'; c.checked = !off.has(t.id); c.addEventListener('change', () => { if (c.checked) off.delete(t.id); else off.add(t.id); store.set('linesOff', [...off]); service(true); }); const d = Math.min(2, devicePixelRatio || 1); k.width = 34 * d; k.height = 14 * d; k.style.width = '34px'; k.style.height = '14px'; const g = k.getContext('2d'); g.scale(d * 1.3, d * 1.3); VF.world.lines(g, V.P, LAYOUT, { risers: [], taps: [], rooms: new Map(), lanes: [{ type: t.id, x0: 0, x1: 26, y: 5.4 }] }, { bright: true }); n.dataset.type = t.id; l.title = t.carries + '. Forrás: ' + t.source; l.append(c, k, make('b', '', t.hu), n); el.appendChild(l); }
+    for (const p of parts) if (p.lines) p.lines(el, make);
+  }
+  function legend() {
+    const el = $('legend'), show = el.hidden; el.hidden = !show; document.querySelector('[data-do="legend"]').setAttribute('aria-expanded', String(show)); if (!show || el.children.length) return;
+    const dl = make('dl'); for (const [m, w] of [['work', 'dolgozik: egy eszköze fut'], ['think', 'gondolkodik'], ['ask', 'rád vár: feléd fordul, és felteszi a kezét'], ['done', 'kész, te jössz'], ['rest', 'régebben végzett: a pihenőben ül'], ['fail', 'hiba: a hívása nem sikerült'], ['stall', 'elakadt: régóta nem ír semmit']]) { const dt = make('dt'); dt.appendChild(icon(m)); dl.append(dt, make('dd', '', w)); }
+    const keys = make('p'); for (const [k, w] of [['←↑↓→', 'mozgatás'], ['+ −', 'nagyítás'], ['0', 'egész épület'], ['N', 'aki rád vár'], ['F', 'követés'], ['S', 'gépészet'], ['L', 'oldalsáv'], ['T', 'téma'], ['Esc', 'vissza']]) keys.append(make('kbd', '', k), ' ' + w + '   ');
+    el.append(make('h2', '', 'Állapotok'), dl, make('p', '', 'Szürke kezeslábasban a segédek járnak, kabátban a munkamenetek. Akinek nincs munkája, annak a szobája sötét; minél több tokent használ valaki, annál világosabb nála.'), keys);
+  }
+  const DO = { service: () => service(!V.inService), theme: () => { const n = { night: 'day', day: 'system', system: 'night' }[store.get('theme', 'night')]; store.set('theme', n); theme(n); }, drawer: () => { drawer($('body').classList.contains('shut')); }, in: () => { V.zoomAt(V.W / 2, V.H / 2, 1.35); wake(); }, out: () => { V.zoomAt(V.W / 2, V.H / 2, 1 / 1.35); wake(); }, fit: whole, legend };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b && DO[b.dataset.do]) DO[b.dataset.do](); });
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target.getAttribute('role') === 'separator') return; const step = 90 / V.cam.z, k = e.key.toLowerCase(); let hit = true;
+    if (e.key === 'ArrowLeft') V.set({ x: V.cam.x - step }); else if (e.key === 'ArrowRight') V.set({ x: V.cam.x + step }); else if (e.key === 'ArrowUp') V.set({ y: V.cam.y - step }); else if (e.key === 'ArrowDown') V.set({ y: V.cam.y + step });
+    else if (k === '+' || k === '=') DO.in(); else if (k === '-') DO.out(); else if (k === '0' || k === 'home') whole(); else if (k === 's') DO.service(); else if (k === 't') DO.theme(); else if (k === 'l') DO.drawer(); else if (k === 'n') nextOf(['ask']);
+    else if (k === 'f') { if (V.sel.sid) { follow = follow ? '' : V.sel.sid; if (follow) goTo(V.sel.room); cardKey = ''; card(); } } else if (e.key === 'Escape') { if (!$('legend').hidden) legend(); else if (V.sel.sid || V.sel.room || V.sel.line) pick({}); else whole(); } else hit = false;
+    if (hit) { if (/^Arrow/.test(e.key)) follow = ''; e.preventDefault(); wake(); }
+  });
+  // the two dividers: drag, or the arrow keys when focused; the sizes are remembered
+  function divider(el, horizontal, read, write) { const set = v => { write(v); V.size(); wake(); }; el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); el.classList.add('on'); const p0 = horizontal() ? e.clientY : e.clientX, v0 = read(); el.onpointermove = m => set(v0 - ((horizontal() ? m.clientY : m.clientX) - p0)); el.onpointerup = el.onpointercancel = () => { el.classList.remove('on'); el.onpointermove = null; }; }); el.addEventListener('keydown', e => { const d = { ArrowLeft: 16, ArrowUp: 16, ArrowRight: -16, ArrowDown: -16 }[e.key]; if (d) { set(read() + d); e.preventDefault(); } }); }
+  const D = $('drawer'), stack = () => matchMedia('(max-width: 820px)').matches;
+  const width = v => { v = clamp(v, 220, Math.max(240, innerWidth * .6)); D.style.width = v + 'px'; store.set('width', v); }, height = v => { v = clamp(v, 90, innerHeight * .75); D.style.setProperty('--drawer-h', v + 'px'); store.set('height', v); }, logH = v => { v = clamp(v, 40, Math.max(60, D.clientHeight - 130)); D.style.setProperty('--log', v + 'px'); store.set('log', v); };
+  divider($('split'), stack, () => (stack() ? D.offsetHeight : D.offsetWidth), v => (stack() ? height(v) : width(v))); divider($('split2'), () => true, () => document.querySelector('.log').offsetHeight, logH);
+  if (store.get('width')) D.style.width = store.get('width') + 'px'; if (store.get('height')) D.style.setProperty('--drawer-h', store.get('height') + 'px'); if (store.get('log')) D.style.setProperty('--log', store.get('log') + 'px');
+  if (store.get('drawer', true) === false || Q.has('bare')) { $('body').classList.add('shut'); press1('drawer', false); }
+  if (Q.has('bare')) document.querySelector('.bar').hidden = true;
+
+  // ---------------------------------------------------------------- go
+  new ResizeObserver(() => { const all = Math.abs(V.cam.z - V.whole().z) < .02; V.size(); if (all) V.set(V.whole()); wake(); }).observe(stage); sun.addEventListener('change', () => theme()); media.addEventListener('change', () => { S.settle(); wake(); });
+  VF.app = { S, V, take, pick, goTo, whole, advance, startDemo, parts, store, wake, chrome, nf, ago, get demo() { return !!demo; }, get snap() { return snap; }, set stopped(v) { stopped = v; } };
+  for (const f of VF.late || []) f(VF.app);
+  V.size(); V.set(V.whole()); theme(Q.get('theme')); if (Q.has('service')) service(true);
+  if (Q.has('demo')) startDemo(Q.get('demo') === 'all' ? 'all' : Number(Q.get('demo')) || 9); else connect();
+  if (Q.get('room') && roomOf(Q.get('room'))) V.set(V.roomBox(Q.get('room')));
+  setInterval(() => { if (!document.hidden && !Q.has('hand')) { rows(); card(); } }, 5000); wake(); if (Q.has('hand')) advance(66);
+})();
+
+</script>
+</body>
+</html>
