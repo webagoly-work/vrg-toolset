@@ -1,7 +1,7 @@
 {
   "format": "vrg-devview-features",
   "version": 1,
-  "about": "What the developer view lists under NOW. creation: pet (SandPet/), lab (docs/research/sand-pet-lab/) or notes. state: active (built and checked), work (being built), planned. since: the day it became active. Add a row when a feature activates; the page marks rows newer than the reader's last visit.",
+  "about": "What the developer view lists under NOW. creation: pet (SandPet/), lab (docs/research/sand-pet-lab/), notes, or view (this developer view itself). state: active (built and checked), work (being built), planned. since: the day it became active. Add a row when a feature activates; the page marks rows newer than the reader's last visit.",
   "features": [
     { "id": "pet-skeleton", "creation": "pet", "state": "active", "since": "2026-12-23", "label": "Hidden skeleton", "text": "The body is an invisible weighted skeleton; free grains gather, hover and orbit round its bones." },
     { "id": "pet-forms", "creation": "pet", "state": "active", "since": "2026-12-23", "label": "Forms", "text": "Seven creature forms and seven incorporeal ones (orb, amoeba, vapour, veil, twin, murmuration, obscurus), with a light-form." },
@@ -40,6 +40,10 @@
     { "id": "lab-transport", "creation": "lab", "state": "planned", "label": "Transport", "text": "Let free grains drift, so matter can flow back into a wound." },
     { "id": "lab-x5", "creation": "lab", "state": "planned", "label": "Copier soup", "text": "Seeded against unseeded replicators, in mixed and spatial layouts, with and without fuel." },
     { "id": "lab-x7", "creation": "lab", "state": "planned", "label": "Composition ladder", "text": "Blocks made of blocks, with a need rewarded at every level." },
-    { "id": "lab-x9", "creation": "lab", "state": "planned", "label": "Knowledge feed", "text": "Notes and code as food and building material; decay as the first selector." }
+    { "id": "lab-x9", "creation": "lab", "state": "planned", "label": "Knowledge feed", "text": "Notes and code as food and building material; decay as the first selector." },
+    { "id": "view-3d", "creation": "view", "state": "active", "since": "2026-12-24", "label": "3D view", "text": "The project as one scene: the pet as an arctic fox that gathers from grains into flesh, the lab's worlds as floor tiles, features, history and terms round it." },
+    { "id": "view-office", "creation": "view", "state": "active", "since": "2026-12-24", "label": "Mirror office", "text": "The fox walks a round in a glass room on a grey floor. A sheet of plexi, and the fox's image in it, show only where it comes close." },
+    { "id": "view-traits", "creation": "view", "state": "active", "since": "2026-12-24", "label": "Trait wheels", "text": "A tinted glass tablet, swiped up from the bottom edge: one wheel for character and behaviour, one for movement. Drag a point and the fox changes at once." },
+    { "id": "view-hand", "creation": "view", "state": "work", "label": "Hand", "text": "A camera of the device tracks one hand and stands it in the room: open, the fox comes; a grip takes it up; a circling finger turns it. Away shows it in the first person. Tried with made-up hands only, not yet with a camera." }
   ]
 }

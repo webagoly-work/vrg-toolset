@@ -233,6 +233,10 @@ export function build(out, code, over = {}) {
   writeFileSync(join(out, 'version.json'), JSON.stringify(ver) + '\n');
 
   for (const f of readdirSync(join(HERE, 'src'))) copyFileSync(join(HERE, 'src', f), join(out, f));
+  // our hand tracker (Kézjel, WP M76), for the 3D view's hand: used from here only when the site's own copy
+  // (../mobile/kezjel/hands.js, with its MediaPipe files beside it) is not there
+  mkdirSync(join(out, 'kezjel'), { recursive: true });
+  copyFileSync(join(REPO, 'Mobile/web/kezjel/hands.js'), join(out, 'kezjel', 'hands.js'));
   const fonts = join(REPO, 'shared/vrg-ui-kit/fonts');
   for (const f of readdirSync(fonts)) if (/^(BarlowCondensed|JetBrainsMono|Inter-Regular|LICENSE-(BarlowCondensed|JetBrainsMono|Inter))/.test(f)) copyFileSync(join(fonts, f), join(out, 'fonts', f));
   return { ver, data, vault, sizes: Object.fromEntries(Object.entries(assets).map(([k, v]) => [k, v.length])) };

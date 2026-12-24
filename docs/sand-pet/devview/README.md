@@ -20,24 +20,62 @@ download, the lab's own modules running in a window, the experiments, the histor
 
 ## The 3D view
 
-A button in the header opens the whole project as one scene (`src/view3d.js`: plain WebGL2, no library, about 1,150
-lines). It is behind the same lock and goes away with it.
+A button in the header opens the whole project as one scene (`src/view3d.js`, `wheels.js`, `hand.js`: plain WebGL2, no
+library, about 2,200 lines). It is behind the same lock and goes away with it.
 
-- **The cube:** a glass cube whose bed is a Gray-Scott field computed on the graphics card. Click the bed to wound it
-  and watch it heal (experiment X4).
-- **The body:** first an **arctic fox**, fully animal: one smooth surface melted from soft volumes, covered in grains,
-  lit, with a breathing chest, a swaying brush and a turning head. After a while its heart beats four times, each
-  stronger, and it bursts and snaps into forms of its own (orb, hex, knot, veil), then back to the fox.
-- **Six tiles in the floor:** the lab's experiments, each running the lab's own module (cyclic waves, matter-conserving
-  bodies, the turning law, the taxed turning law, the trail network with a wound now and then). Click one to look down on it.
+- **The office:** a quiet glass room on a grey, polished floor. Its plexi walls are there all the time and are seen
+  only where the animal comes close to one: the sheet's sheen, its seams and rails, and the animal's mirror image
+  behind it. (The image is drawn at the two higher quality levels, for sheets seen from their inner side.)
+- **The fox:** the pet as a fully animal **arctic fox**. It opens as grains whirling in; within seconds the grains
+  become flesh: a ray-marched body with fur, soft shadow, dark eyes with a light in them. It walks a round of the
+  room on four legs that each step, slows to turn, stops at some places, looks at the pointer, blinks, hops from a
+  stand. After a while its heart beats four times and it bursts into forms of its own (spiral, hex, bloom, knot,
+  helix), then gathers into the fox again.
+- **The tablet:** swipe up from the bottom edge (or press T) for a sheet of tinted glass with two attribute wheels.
+  The wheel is our own "attribute matrix" from the Varler SUI Rings study (`Archive/files/sui-rings.html`), reworked
+  so that the wheel itself is the slider: drag a point, drag anywhere on a wheel, or focus a point and use the arrows.
+  Every axis runs 0 to 20 and 10 is the animal as made. Nothing is stored: a reload gives the animal as made.
+
+  | Left: character, behaviour | changes | Right: movement, animation | changes |
+  |---|---|---|---|
+  | Curiosity | how far its head turns after what moves; whether an open hand draws it over | Pace | how fast it walks |
+  | Alertness | how fast it turns to look, how often it blinks | Stride | floor covered by one turn of the legs |
+  | Playfulness | how often it hops | Swing | how far each leg swings |
+  | Calm | how long it stands when it stops | Lift | how high a foot comes off the floor |
+  | Wanderlust | how many of its stops it walks past | Bounce | how much the body rides on its steps |
+  | Boldness | how near the glass it walks | Tail | how widely the brush sways |
+
+- **The hand:** the Hand button asks for a camera (the screen's side first; "Other camera" takes the far side) and
+  tracks one hand with our Kézjel pipeline (`Mobile/web/kezjel/hands.js`: MediaPipe's Hand Landmarker). The hand
+  stands in the room as bones and joints of light, and the glass and the floor answer it as they answer the fox.
+  - **Open hand:** the fox looks at it and walks over (a fox of little curiosity keeps its round).
+  - **Grip** (a fist or a pinch) beside the fox: it is taken up and goes where the hand goes; let go and it lands.
+  - **One finger going round** near it: it turns on the spot, the same way round.
+  - **Away** (the Away button, or F): the first-person view. The eye comes down to the animal's height just outside
+    the glass, and the hand stands in front of it as in a first-person game, with a forearm from the bottom of the
+    screen: where the hand is in the picture is where it is on the screen, and a hand pushed toward its camera reaches
+    deeper into the room. Dragging still looks round. Without a camera it is simply the room seen from the floor.
+  - The picture is read frame by frame in the page and is never stored or sent. The camera stops when the view
+    closes or the page locks.
+  - Published beside VRG Mobile, the tracker and its MediaPipe files come from the site itself
+    (`../mobile/kezjel/`). Anywhere else the copy shipped with this view takes MediaPipe from its public addresses
+    (cdn.jsdelivr.net and storage.googleapis.com), and says so on the screen. That is the one case in which this page
+    asks another site for anything, and only after Hand is pressed.
+- **Six tiles outside the room:** the lab's experiments, each running the lab's own module. Click one to look down on it.
 - **The ring, the helix, the sky:** one hex cell per feature, one bead per step of the history, one point per term.
-  Point at any of them for its name and sentence.
-- Drag to turn, wheel or pinch to zoom, Escape to close. Three quality levels (26,000 to 150,000 grains in the body);
-  phones start on the lowest. With reduced motion set, the scene holds still.
+- Drag to turn, wheel or pinch to zoom, T for the tablet, F for the away view, Escape to close (the tablet first). Three quality levels; phones start on the
+  lowest, which keeps the fox as grains. With reduced motion set, the scene holds still.
 
-Checked only in headless Chromium with software rendering (about 8 frames a second there, which says nothing about a
-real graphics card). **Not seen on a real screen or phone.** If the card cannot render to float textures, the bed
-falls back to still dunes.
+**How far it is checked**
+
+- Only in headless Chromium with a software renderer. There the grain fox runs at about 13 frames a second and the
+  flesh fox takes seconds a frame, which says nothing about a real graphics card. **Not seen on a real screen or phone.**
+- The flesh fox's shader is long. It is built in the background where the browser allows it, and the fox stays
+  grains until it is ready (or for good, if a device cannot build it). How long that takes on real devices is not known.
+- **The hand was never tried with a camera or a real hand.** The reading of a hand (open, grip, pointing, circling)
+  and what the fox does with it are checked with our synthetic hands (`Mobile/gesture/synth.js`) put in by a test hook.
+  The camera path was run only as far as "no camera to be had", which it reports without breaking.
+- The burst and the forms after the fox (spiral, bloom, helix) were seen in passing, not looked at one by one.
 
 ## What the lock is and is not
 
@@ -57,7 +95,7 @@ It is not strong protection:
 | `build.mjs` | builds the site: history from git, experiments from the lab's README, term counts, the archives, the vault |
 | `features.json` | the rows under Now (`vrg-devview-features` v1). **Add or change a row when a feature activates.** |
 | `terms.txt` | the term list, one term a line; the build counts where each appears in the work |
-| `src/` | the page: `index.html`, `hex.css`, `app.js`, and the 3D view `view3d.js` |
+| `src/` | the page: `index.html`, `hex.css`, `app.js`, and the 3D view: `view3d.js`, `wheels.js` (the attribute wheel), `hand.js` (the hand) |
 | `serve.mjs` | a small local server for looking at a build |
 | `test.mjs`, `browser.test.mjs`, `test-zip.mjs` | the checks |
 

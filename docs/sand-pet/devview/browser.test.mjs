@@ -24,7 +24,7 @@ const check = async (name, fn) => {
     console.log('ok    ' + name);
   } catch (e) {
     failed++;
-    console.log('FAIL  ' + name + '\n      ' + String(e.message).split('\n')[0]);
+    console.log('FAIL  ' + name + '\n      ' + String(e.message).split('\n').slice(0, 6).join('\n      '));
   }
 };
 const CODE = '314159';
@@ -46,9 +46,20 @@ const type = async (digits) => {
   await page.keyboard.type(digits, { delay: 20 });
 };
 const locked = () => page.evaluate(() => document.body.classList.contains('locked'));
+// waits for something in the page while keeping a hand on it, so the idle lock (20 seconds in this test) stays away
+const withHand = async (fn, arg, ms = 90000) => {
+  const until = Date.now() + ms;
+  for (let i = 0; Date.now() < until; i++) {
+    await page.mouse.move(20 + (i % 9), 20);
+    if (await page.evaluate(fn, arg)) return;
+    await page.waitForTimeout(400);
+  }
+  const state = await page.evaluate(() => ({ locked: document.body.classList.contains('locked'), view3d: !!window.__view3d, frames: window.__view3d && window.__view3d.stats.frames, form: window.__view3d && window.__view3d.form })).catch((e) => String(e.message).slice(0, 80));
+  throw new Error('waited too long for: ' + String(fn).slice(0, 80) + ' (the page: ' + JSON.stringify(state) + ', asked with ' + JSON.stringify(arg) + ')');
+};
 const localStorage_seen = (kept) => JSON.parse(kept.slice(0, kept.indexOf('}{') + 1))['devview-seen'];
 
-await page.goto(site.url + '?idle=6&poll=2&q=low');
+await page.goto(site.url + '?idle=20&poll=2&q=low');
 await check('it opens as a void: black, no words, only the hex and six empty points', async () => {
   assert.equal(await locked(), true);
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#lock')).backgroundColor), 'rgb(0, 0, 0)');
@@ -185,10 +196,12 @@ await check('Open shows the pet itself, running, and Close puts it away', async 
   await page.click('#petview button');
   assert.equal(await page.locator('#petview').count(), 0);
 });
-await check('3D view: opens on the arctic fox, draws a lit scene, runs the lab’s worlds, and closes with Escape', async () => {
+await check('3D view: the grains whirl in and become the arctic fox; it draws a lit scene, runs the lab’s worlds, and closes with Escape', async () => {
   await page.mouse.move(9, 9);
   await page.click('#go3d');
-  await page.waitForFunction(() => window.__view3d && window.__view3d.stats.frames > 3, null, { timeout: 60000 });
+  await withHand(() => window.__view3d && window.__view3d.stats.frames > 3);
+  // it opens on the last of its own forms whirling in, and within seconds is the fox
+  await withHand(() => window.__view3d && window.__view3d.form === 'Arctic fox');
   const v = await page.evaluate(() => ({ form: window.__view3d.form, q: window.__view3d.quality, live: window.__view3d.liveBed, labels: document.querySelectorAll('#view3d .lab').length, read: document.querySelector('#v3-read').textContent }));
   assert.equal(v.form, 'Arctic fox');
   assert.equal(v.q, 'low');
@@ -204,15 +217,147 @@ await check('3D view: opens on the arctic fox, draws a lit scene, runs the lab�
   await page.mouse.up();
   await page.click('#v3-q');
   assert.equal(await page.evaluate(() => window.__view3d.quality), 'mid');
-  await page.waitForFunction((b) => window.__view3d.stats.frames > b + 2, before, { timeout: 60000 });
+  await page.evaluate(() => window.__view3d.setQuality('low')); // the solid fox is too slow for a software renderer to go on with
+  await withHand((b) => window.__view3d && window.__view3d.stats.frames > b + 2, before);
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#view3d').count(), 0);
   assert.equal(await page.evaluate(() => 'view3d' in window && window.__view3d !== undefined && document.querySelector('#view3d') !== null), false);
 });
+await check('3D view, the office: the fox walks its round inside the room, and comes to a stand', async () => {
+  await page.mouse.move(9, 9);
+  await page.click('#go3d');
+  await withHand(() => window.__view3d && window.__view3d.stats.frames > 2);
+  const walked = await page.evaluate(() => {
+    const v = window.__view3d;
+    v.hold(12); // its animal form, held
+    const seen = [];
+    for (let i = 0; i < 40; i++) (v.stroll(2, false), seen.push(v.fox.pos));
+    v.stroll(40, true); // with its rests
+    return { seen, rested: v.fox };
+  });
+  const xs = walked.seen.map((p) => p[0]), zs = walked.seen.map((p) => p[2]);
+  assert.ok(Math.max(...xs) - Math.min(...xs) > 2.5 && Math.max(...zs) - Math.min(...zs) > 1.2, 'it does not go round the room');
+  assert.ok(walked.seen.every((p) => Math.abs(p[0]) < 2.45 && Math.abs(p[2]) < 1.5 && p[1] === -0.8), 'it left the room or the floor');
+  assert.ok(Math.min(...xs.map((x) => 2.45 - Math.abs(x))) < 0.75, 'it never comes near the glass, so the plexi would never show');
+});
+await check('3D view, the tablet: T or a swipe up brings two wheels; dragging a wheel changes the animal; Escape puts the tablet down first', async () => {
+  const v = () => page.evaluate(() => ({ open: window.__view3d.tablet, traits: window.__view3d.traits, y: document.querySelector('#v3-tab').getBoundingClientRect().top, h: innerHeight }));
+  let st = await v();
+  assert.equal(st.open, false);
+  assert.ok(st.h - st.y < 40, 'the tablet is not tucked away under the edge');
+  assert.equal(Object.keys(st.traits).length, 12);
+  assert.ok(Object.values(st.traits).every((x) => x === 10));
+  // the swipe: take the grip and move it up
+  const grip = await page.locator('#v3-grip').boundingBox();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y - 160, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForTimeout(700);
+  st = await v();
+  assert.equal(st.open, true);
+  assert.ok(st.h - st.y > 300, 'the tablet did not come up');
+  assert.equal(await page.locator('#v3-pane svg').count(), 2);
+  assert.equal(await page.locator('#v3-pane .wh-dot').count(), 12);
+  const glass = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('#v3-pane')); return c.backdropFilter || c.webkitBackdropFilter; });
+  assert.match(glass, /blur/);
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.wh-shape')).stroke), 'rgb(126, 211, 223)');
+  // drag the Pace point (the movement wheel's top axis) out to the rim: the fox then covers more floor in the same time
+  const far = async () => page.evaluate(() => { const w = window.__view3d; w.hold(12); const a = w.fox.pos; w.stroll(4, false); const b = w.fox.pos; return Math.hypot(b[0] - a[0], b[2] - a[2]); });
+  const slow = await far();
+  const dot = await page.locator('#v3-w2 .wh-dot[data-key="pace"]').boundingBox();
+  await page.mouse.move(dot.x + dot.width / 2, dot.y + dot.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(dot.x + dot.width / 2, dot.y - 200, { steps: 4 });
+  await page.mouse.up();
+  st = await v();
+  assert.equal(st.traits.pace, 20);
+  assert.match(await page.textContent('#v3-trait'), /Pace/);
+  assert.ok((await far()) > slow * 1.4, 'a faster pace did not make it faster');
+  // the keys: a focused point moves with the arrows
+  await page.focus('#v3-w1 .wh-dot[data-key="calm"]');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  assert.equal((await v()).traits.calm, 8);
+  await page.click('#v3-made');
+  assert.ok(Object.values((await v()).traits).every((x) => x === 10));
+  if (shots) await page.screenshot({ path: join(shots, 'devview-3d-tablet.png') });
+  await page.keyboard.press('Escape');
+  st = await v();
+  assert.equal(st.open, false);
+  assert.equal(await page.locator('#view3d').count(), 1, 'Escape closed the whole view, not only the tablet');
+});
+await check('3D view, the hand: an open hand calls the fox over, a grip takes it up, letting go sets it down, a circling finger turns it; the away view puts the hand before the eye', async () => {
+  const S = createRequire(import.meta.url)('../../../Mobile/gesture/synth.js'); // our own synthetic hands (Kézjel)
+  const at = (o, x, y) => {
+    const h = S.hand(o), c = [0, 5, 9, 13, 17].reduce((a, i) => [a[0] + h.image[i][0] / 5, a[1] + h.image[i][1] / 5], [0, 0]);
+    return { pts: h.image.map((q) => [q[0] - c[0] + x, q[1] - c[1] + y, q[2]]), world: h.world, aspect: 4 / 3, mirrored: true };
+  };
+  const fist = { curl: [85, 85, 85, 85], thumb: 'tucked', pitch: 60 };
+  const run = (h, sec) => page.evaluate(([h, sec]) => { const v = window.__view3d; v.hold(12); v.setHand(h); v.stroll(sec, false); return { fox: v.fox, hand: v.hand }; }, [h, sec]);
+  let st = await run(at({ pitch: 60 }, 0.72, 0.62), 16);
+  assert.ok(st.hand.on > 0.9 && st.hand.open && !st.hand.hold);
+  const gap = Math.hypot(st.fox.pos[0] - st.hand.palm[0], st.fox.pos[2] - st.hand.palm[2]);
+  assert.ok(gap < 0.8, 'the fox did not come to the open hand (it stands ' + gap.toFixed(2) + ' away)');
+  assert.ok(st.fox.move < 0.1 && !st.fox.held, 'it does not stand by the hand');
+  st = await run(at(fist, 0.72, 0.62), 1.5);
+  assert.ok(st.hand.hold && st.fox.held, 'a grip beside it did not take it up');
+  st = await run(at(fist, 0.5, 0.25), 2);
+  assert.ok(st.fox.lift > 0.4, 'held, it did not rise with the hand');
+  assert.ok(Math.hypot(st.fox.pos[0] - st.hand.palm[0], st.fox.pos[2] - st.hand.palm[2]) < 0.1, 'held, it did not go where the hand went');
+  if (shots) (await withHand((b) => window.__view3d.stats.frames > b + 1, await page.evaluate(() => window.__view3d.stats.frames)), await page.screenshot({ path: join(shots, 'devview-3d-hand.png') }));
+  st = await run(null, 5);
+  assert.ok(!st.fox.held && st.fox.lift === 0 && st.hand.on < 0.05, 'let go, it did not come down');
+  // a far grip does not take it
+  st = await run(at(fist, 0.1, 0.2), 1.5);
+  assert.ok(!st.fox.held, 'a grip at the other end of the room took it up');
+  await run(null, 5);
+  // one finger out, going round: it turns the same way round, and the other way for the other way
+  const turned = (dir) => page.evaluate(([c, dir]) => {
+    const v = window.__view3d, h0 = v.fox.heading;
+    v.stroll(4, false, (t) => v.setHand({ ...c, pts: c.pts.map((q) => [q[0] + 0.07 * Math.cos(dir * t * 6), q[1] + 0.07 * Math.sin(dir * t * 6), q[2]]) }, t));
+    const out = v.fox.heading - h0;
+    v.setHand(null); v.stroll(5, false);
+    return out;
+  }, [at({ ...S.POSES.pistol, pitch: 60 }, 0.5, 0.6), dir]);
+  const one = await turned(1), other = await turned(-1);
+  assert.ok(Math.abs(one) > 2 && Math.abs(other) > 2 && Math.sign(one) !== Math.sign(other), `a circling finger did not turn it both ways (${one.toFixed(2)}, ${other.toFixed(2)})`);
+  // the away view: first person. The eye comes down to the animal's height just outside the glass, and the hand
+  // stands in front of the eye, where it is in the picture; pushed toward its camera, it goes deeper into the room
+  const raised = (z) => { const h = S.hand({ pitch: 55, pos: [0, 0.05, z] }), c = [0, 5, 9, 13, 17].reduce((a, i) => [a[0] + h.image[i][0] / 5, a[1] + h.image[i][1] / 5], [0, 0]);
+    return { pts: h.image.map((q) => [c[0] - q[0] + 0.5, c[1] - q[1] + 0.55, q[2]]), world: h.world, aspect: 4 / 3, mirrored: true }; }; // turned half round: fingers up
+  const high = await page.evaluate(() => window.__view3d.eye);
+  await page.keyboard.press('f');
+  assert.equal(await page.evaluate(() => window.__view3d.away), true);
+  assert.equal(await page.getAttribute('#v3-away', 'aria-pressed'), 'true');
+  await withHand((y) => window.__view3d.eye[1] < y - 1 && window.__view3d.eye[1] < 0.2, high[1], 60000);
+  await withHand((b) => window.__view3d.stats.frames > b + 30, await page.evaluate(() => window.__view3d.stats.frames), 60000); // the camera settles
+  const reach = (h) => page.evaluate((h) => {
+    const v = window.__view3d; v.setHand(null); v.setHand(h);
+    const e = v.eye, p = v.hand.palm, pts = v.hand.pts, to = [-e[0], 0, -e[2]], n = Math.hypot(to[0], to[2]);
+    return { ahead: ((p[0] - e[0]) * to[0] + (p[2] - e[2]) * to[2]) / n, tipUp: pts[12 * 3 + 1] - pts[1], below: e[1] - p[1] };
+  }, h);
+  const shallow = await reach(raised(0.6)), deep = await reach(raised(0.28));
+  assert.ok(shallow.ahead > 0.6 && shallow.ahead < 2.6, 'the hand is not in front of the eye (' + shallow.ahead.toFixed(2) + ')');
+  assert.ok(deep.ahead > shallow.ahead + 1, 'a hand pushed toward its camera did not go deeper in');
+  assert.ok(shallow.tipUp > 0.2, 'a raised hand does not stand fingers up');
+  if (shots) (await page.evaluate((h) => window.__view3d.setHand(h), raised(0.4)), await withHand((b) => window.__view3d.stats.frames > b + 2, await page.evaluate(() => window.__view3d.stats.frames)), await page.screenshot({ path: join(shots, 'devview-3d-away.png') }));
+  await page.evaluate(() => window.__view3d.setHand(null));
+  await page.click('#v3-away');
+  assert.equal(await page.evaluate(() => window.__view3d.away), false);
+  await withHand((y) => window.__view3d.eye[1] > y - 0.6, high[1], 60000);
+  // the Hand button with no camera to be had: it says so, stays off, and nothing breaks
+  await page.click('#v3-hand');
+  await withHand(() => document.querySelector('#v3-hand').getAttribute('aria-pressed') === 'false' && document.querySelector('#v3-camsaid').textContent.length > 5, null, 30000);
+  assert.match(await page.textContent('#v3-camsaid'), /camera|hand tracking/i);
+  assert.equal(await page.evaluate(() => window.__view3d.hand.camera), false);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#view3d').count(), 0);
+});
 await check('3D view: locking the page takes it away too', async () => {
   await page.mouse.move(9, 9);
   await page.click('#go3d');
-  await page.waitForFunction(() => document.querySelector('#view3d canvas') && window.__view3d && window.__view3d.stats.frames > 1, null, { timeout: 60000 });
+  await withHand(() => document.querySelector('#view3d canvas') && window.__view3d && window.__view3d.stats.frames > 1);
   await page.evaluate(() => document.querySelector('#lockbtn').click());
   assert.equal(await locked(), true);
   assert.equal(await page.locator('#view3d').count(), 0);
@@ -245,7 +390,7 @@ await check('left alone, it locks itself: open, hands off for longer than the id
   await page.waitForSelector('#view:not([hidden])', { timeout: 20000 });
   await page.waitForTimeout(3000);
   assert.equal(await locked(), false, 'it locked before the idle time was up');
-  await page.waitForFunction(() => document.body.classList.contains('locked'), null, { timeout: 8000 });
+  await page.waitForFunction(() => document.body.classList.contains('locked'), null, { timeout: 24000 });
   assert.equal(await page.evaluate(() => document.querySelector('#view').children.length), 0);
   assert.equal((await page.evaluate(() => document.body.innerText)).trim(), '');
   assert.equal(await page.title(), '\u2B21');

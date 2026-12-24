@@ -230,7 +230,7 @@ function toast(msg) {
 }
 
 // ================= the panels =================
-const AREA = { pet: 'Pet', lab: 'Lab', notes: 'Notes' };
+const AREA = { pet: 'Pet', lab: 'Lab', notes: 'Notes', view: 'View' };
 let featureFilter = 'all';
 let termFilter = '';
 
@@ -296,7 +296,7 @@ function panelNow() {
         el('p', {}, f.text))));
   };
   const tabs = el('div', { class: 'row', role: 'group', 'aria-label': 'Show' },
-    ['all', 'pet', 'lab', 'notes'].map((k) => el('button', { 'aria-pressed': String(featureFilter === k), onclick: (e) => {
+    ['all', 'pet', 'lab', 'notes', 'view'].map((k) => el('button', { 'aria-pressed': String(featureFilter === k), onclick: (e) => {
       featureFilter = k;
       for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', String(b === e.currentTarget));
       fill();

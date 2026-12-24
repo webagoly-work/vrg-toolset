@@ -1,5 +1,6 @@
 // The developer view: checks on the build.   node test.mjs   (seconds; exit 1 when one fails)
 import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -104,7 +105,7 @@ await check('features: ids are unique, states are known, an active one has its d
   assert.deepEqual([f.format, f.version], ['vrg-devview-features', 1]);
   assert.equal(new Set(f.features.map((x) => x.id)).size, f.features.length);
   for (const x of f.features) {
-    assert.ok(['active', 'work', 'planned'].includes(x.state) && ['pet', 'lab', 'notes'].includes(x.creation), x.id);
+    assert.ok(['active', 'work', 'planned'].includes(x.state) && ['pet', 'lab', 'notes', 'view'].includes(x.creation), x.id);
     assert.equal(x.state === 'active', /^\d{4}-\d\d-\d\d$/.test(x.since || ''), x.id);
     assert.ok(x.label.split(' ').length <= 2 && x.text.endsWith('.'), x.id);
   }
@@ -117,6 +118,57 @@ await check('terms: at least ninety, none twice, each with a meaning, each found
     assert.ok(x.meaning.endsWith('.') && x.field, x.term);
     assert.ok(x.pet + x.lab + x.notes > 0, x.term + ' is nowhere in the work');
   }
+});
+await check('the wheels: twelve traits on two wheels, each named, each with what it changes, all made at 10', async () => {
+  const w = await import('./src/wheels.js');
+  assert.equal(w.CHARACTER.length, 6);
+  assert.equal(w.MOVEMENT.length, 6);
+  const all = [...w.CHARACTER, ...w.MOVEMENT];
+  assert.equal(new Set(all.map((a) => a.key)).size, 12);
+  for (const a of all) assert.ok(a.name && a.note.length > 10 && w.MADE[a.key] === 10, a.key);
+  // every trait is read somewhere by the 3D view: none is a dead control
+  const view = readFileSync(new URL('./src/view3d.js', import.meta.url), 'utf8');
+  for (const a of all) assert.ok(view.includes(`tr('${a.key}')`), 'the 3D view never reads ' + a.key);
+});
+await check('the hand: open, fist, pinch and a pointing finger are told apart, whichever way the hand is turned', async () => {
+  const { read } = await import('./src/hand.js');
+  const S = createRequire(import.meta.url)('../../../Mobile/gesture/synth.js');
+  const of = (o) => { const h = S.hand(o); return read(h.image, 4 / 3, h.world); };
+  for (const pitch of [0, 30, 60, 80]) {
+    const open = of({ pitch }), fist = of({ curl: [85, 85, 85, 85], thumb: 'tucked', pitch }), pinch = of({ pinch: 1, curl: [30, 10, 10, 10], pitch }), point = of({ ...S.POSES.pistol, pitch });
+    assert.ok(open.open && !open.hold, 'open hand at pitch ' + pitch);
+    assert.ok(fist.hold && !fist.open, 'fist at pitch ' + pitch);
+    assert.ok(pinch.hold && !pinch.open, 'pinch at pitch ' + pitch);
+    assert.ok(point.point && !point.hold && !point.open, 'pointing finger at pitch ' + pitch);
+  }
+  assert.ok(!of({ curl: [45, 45, 45, 45] }).hold, 'a half-closed hand grips');
+  assert.ok(!of({ pinch: 0.5 }).hold, 'a half pinch grips');
+  // nearer the camera, the hand is larger in the picture
+  assert.ok(of({ pos: [0, 0.05, 0.3] }).size > of({ pos: [0, 0.05, 0.7] }).size * 1.8);
+  assert.equal(read(Array.from({ length: 21 }, () => [0.5, 0.5, 0])), null, 'a hand of no size is read as something');
+});
+await check('the hand: a fingertip going round reads as a turn, with its direction; a stroke to and fro, a drift and a still finger do not', async () => {
+  const { swirl } = await import('./src/hand.js');
+  const feed = (fn, n = 75) => { const m = swirl(); let r = 0; for (let i = 0; i < n; i++) r = m.add(i / 30, ...fn(i / 30)); return r; };
+  const round = feed((t) => [0.5 + 0.08 * Math.cos(6 * t), 0.5 + 0.08 * Math.sin(6 * t)]);
+  assert.ok(Math.abs(round - 6) < 0.6, 'a circle at 6 a second reads ' + round.toFixed(2));
+  const back = feed((t) => [0.5 + 0.08 * Math.cos(-4 * t), 0.5 + 0.05 * Math.sin(-4 * t)]);
+  assert.ok(back < -3 && back > -5, 'an oval the other way reads ' + back.toFixed(2));
+  assert.equal(feed((t) => [0.5 + 0.08 * Math.sin(6 * t), 0.5 + 0.004 * Math.sin(31 * t)]), 0);
+  assert.equal(feed((t) => [0.2 + 0.3 * t, 0.5 + 0.002 * Math.sin(30 * t)]), 0);
+  assert.equal(feed(() => [0.5, 0.5]), 0);
+  // a tiny tremble is not a turn, however round
+  assert.equal(feed((t) => [0.5 + 0.004 * Math.cos(9 * t), 0.5 + 0.004 * Math.sin(9 * t)]), 0);
+  // when the circling stops, the reading dies away
+  const m = swirl(); let r = 0;
+  for (let i = 0; i < 60; i++) r = m.add(i / 30, 0.5 + 0.08 * Math.cos(i / 5), 0.5 + 0.08 * Math.sin(i / 5));
+  for (let i = 60; i < 120; i++) r = m.add(i / 30, 0.58, 0.5);
+  assert.ok(Math.abs(r) < 0.05, 'a finger that stopped still reads ' + r.toFixed(2));
+});
+await check('the build ships our own hand tracker beside the page', () => {
+  const ours = readFileSync(join(out, 'kezjel', 'hands.js'), 'utf8');
+  assert.equal(ours, readFileSync(join(REPO, 'Mobile/web/kezjel/hands.js'), 'utf8'));
+  assert.match(ours, /KezjelHands/);
 });
 await check('the page loads nothing from another site', () => {
   for (const f of readdirSync(new URL('./src', import.meta.url))) {

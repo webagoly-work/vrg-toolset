@@ -1,10 +1,17 @@
 // The developer view's 3D mode: the whole project as one scene, in the Hex suit. Plain WebGL2, no library.
-//   the cube      a glass cube; its bed is a Gray-Scott field run on the graphics card (click it: a wound, which heals)
-//   the body      grains gathered into a form that changes on a heartbeat: four beats, each stronger, then the snap
-//   six slabs     the lab's experiments, each running the lab's own module on the processor, one or two a frame
+//   the office    a glass room on a grey floor. Its plexi walls are there all the time and seen only where the animal
+//                 (or a hand) comes close; then the animal's mirror image stands behind the sheet
+//   the body      an arctic fox: grains that whirl in, then become flesh (a ray-marched body with fur, shadow and eyes).
+//                 It walks a round of the room, stops, looks, hops. After a while its heart beats four times and it
+//                 bursts into forms of its own (spiral, hex, bloom, knot, helix), then gathers into the fox again
+//   the tablet    a sheet of tinted glass, swiped up from the bottom edge (or T): two attribute wheels (wheels.js),
+//                 character and behaviour on the left, movement and animation on the right
+//   the hand      a camera of the device, one hand tracked (hand.js, our Kézjel pipeline), stood in the room:
+//                 open, the fox comes to it; a grip beside it takes it up; a finger going round turns it
+//   six tiles     the lab's experiments, each running the lab's own module on the processor, one or two a frame
 //   the ring      one hex cell per feature: active, new, in work, planned
 //   the helix     one bead per step of the history, newest on top
-//   the sky       one point per term
+//   the sky       one point per term; an aurora; snow, which does not fall indoors
 // This file holds no project data: everything shown comes from the vault, handed in by the page after the lock.
 
 const TAU = Math.PI * 2;
@@ -50,6 +57,9 @@ const norm = (a) => scale(a, 1 / Math.hypot(a[0], a[1], a[2]));
 const mix = (a, b, t) => a + (b - a) * t;
 
 // ---------- shaders ----------
+import { wheel, CHARACTER, MOVEMENT, MADE } from './wheels.js';
+import { read as readHand, swirl as swirlMeter, watch as watchHand, BONES } from './hand.js';
+
 const HASH = `
 float hash1(float n){ return fract(sin(n*12.9898)*43758.5453); }
 vec3 hash3(float n){ return fract(sin(vec3(n*12.9898, n*78.233, n*37.719))*vec3(43758.5453, 28001.8384, 15731.7431)); }
@@ -80,13 +90,43 @@ void main(){
   o = vec4(clamp(n, 0.0, 1.0), 0.0, 1.0);
 }`;
 
+// the sky: a slow aurora over the horizon (the fox is an arctic one). Layers of soft noise drawn as curtains with rays.
+const SKY_FS = `#version 300 es
+precision highp float;
+uniform vec3 u_f; uniform vec3 u_r; uniform vec3 u_u; uniform vec2 u_tan; uniform float u_t;
+in vec2 v_uv; out vec4 o;
+float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453); }
+float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+void main(){
+  vec2 ndc = v_uv*2.0 - 1.0;
+  vec3 d = normalize(u_f + u_r*ndc.x*u_tan.x + u_u*ndc.y*u_tan.y);
+  vec3 c = vec3(0.0157, 0.0157, 0.0196);
+  float up = d.y; float light = 0.0;
+  if (up > 0.02) {
+    vec2 p = d.xz/(up + 0.35);
+    vec3 col = vec3(0.0);
+    for (int i = 0; i < 3; i++) { float fi = float(i);
+      float x = p.x*(1.3 + fi*0.6) + p.y*(0.5 - fi*0.35) + fi*13.7;
+      float band = smoothstep(0.50, 0.92, n2(vec2(x*0.9 + u_t*0.03*(1.0 + fi), fi*5.0 + u_t*0.011)));
+      float rays = 0.5 + 0.5*n2(vec2(x*14.0, u_t*0.35 + fi));
+      float fall = smoothstep(0.02, 0.22, up)*smoothstep(0.95, 0.35, up);
+      vec3 hue = mix(vec3(0.561, 0.831, 0.604), vec3(0.494, 0.827, 0.875), n2(vec2(x*0.4, fi + u_t*0.02)));
+      hue = mix(hue, vec3(0.55, 0.45, 0.85), smoothstep(0.40, 0.9, up)*0.55);
+      col += hue*band*rays*fall; }
+    c += col*0.17; light = dot(col, vec3(0.2));
+  }
+  c += vec3(0.494, 0.827, 0.875)*0.03*exp(-abs(up)*9.0);
+  o = vec4(c, light*0.35);
+}`;
+
 const FLOOR_VS = `#version 300 es
 uniform mat4 u_vp; uniform float u_y;
 out vec3 v_w;
 void main(){ vec2 p = vec2(float((gl_VertexID<<1)&2), float(gl_VertexID&2))*2.0-1.0; v_w = vec3(p.x*40.0, u_y, p.y*40.0); gl_Position = u_vp*vec4(v_w, 1.0); }`;
 const FLOOR_FS = `#version 300 es
 precision highp float;
-uniform float u_t; uniform vec3 u_eye;
+uniform float u_t; uniform vec3 u_eye; uniform float u_ripple; uniform float u_beat;
 in vec3 v_w; out vec4 o;
 float hexEdge(vec2 p){ p = p.yx; vec2 r = vec2(1.0, 1.7320508); vec2 h = r*0.5; vec2 a = mod(p, r) - h; vec2 b = mod(p - h, r) - h;
   vec2 g = dot(a,a) < dot(b,b) ? a : b; g = abs(g); return 0.5 - max(dot(g, vec2(0.5, 0.8660254)), g.x); }
@@ -99,15 +139,19 @@ void main(){
   float fade = exp(-r*0.11) * smoothstep(40.0, 10.0, r);
   float wave = mod(u_t, 8.0)/8.0*26.0;
   float scan = exp(-pow((r - wave)*0.9, 2.0)) * (1.0 - wave/26.0);
-  vec3 c = vec3(0.122, 0.122, 0.137)*line*1.6 + vec3(0.494, 0.827, 0.875)*line*scan*0.9;
-  float pool = exp(-r*r*0.09)*0.05;
-  o = vec4(c*fade + vec3(0.494, 0.827, 0.875)*pool*0.25, line*scan*fade);
+  // a ring runs out over the floor when it lands; the floor under the cube swells with its heart
+  float ring = exp(-pow((r - 1.3 - u_ripple*5.5)*2.2, 2.0))*exp(-u_ripple*1.1);
+  vec3 live = vec3(0.494, 0.827, 0.875);
+  vec3 c = vec3(0.122, 0.122, 0.137)*line*1.6 + live*line*(scan*0.9 + ring*0.7) + live*ring*0.03;
+  float pool = exp(-r*r*0.09)*(0.05 + 0.10*u_beat);
+  o = vec4(c*fade + live*pool*0.25, line*(scan + ring)*fade);
 }`;
 
 // the bed: a grid of grains lifted by the field
 const BED_VS = `#version 300 es
 precision highp float;
 uniform mat4 u_vp; uniform sampler2D u_rd; uniform float u_n; uniform float u_px; uniform float u_live;
+uniform float u_t; uniform float u_fox; uniform float u_ripple;
 out vec4 v_c;
 ${HASH}
 void main(){
@@ -116,10 +160,15 @@ void main(){
   vec2 uv = (vec2(gx, gz) + h.xy)/u_n;
   float v = u_live > 0.5 ? texture(u_rd, uv).g : 0.18 + 0.12*sin(uv.x*19.0)*sin(uv.y*17.0);
   vec3 p = vec3((uv.x*2.0-1.0)*0.97, -0.97 + v*0.10 + h.z*0.014, (uv.y*2.0-1.0)*0.97);
+  // where it lands, the bed answers with a ring
+  float d = length(p.xz - vec2(0.10, 0.0));
+  p.y += sin(d*26.0 - u_ripple*14.0)*exp(-d*2.2)*exp(-u_ripple*2.4)*0.035;
   gl_Position = u_vp*vec4(p, 1.0);
   gl_PointSize = clamp(u_px*(0.7 + v*0.5)/gl_Position.w, 1.0, 5.0);
   float k = smoothstep(0.04, 0.34, v);
-  v_c = vec4(mix(vec3(0.30, 0.31, 0.34), vec3(0.914, 0.906, 0.886), k), 0.42 + 0.50*k);
+  float shadow = 1.0 - 0.78*u_fox*exp(-(pow((p.x - 0.10)/0.52, 2.0) + pow(p.z/0.20, 2.0)));   // its shadow
+  float shimmer = 1.0 + 0.22*sin(uv.x*41.0 + u_t*1.3)*sin(uv.y*37.0 - u_t*1.1);            // light through the glass
+  v_c = vec4(mix(vec3(0.30, 0.31, 0.34), vec3(0.914, 0.906, 0.886), k)*shadow*shimmer, 0.42 + 0.50*k);
 }`;
 const DOT_FS = `#version 300 es
 precision highp float;
@@ -127,100 +176,367 @@ in vec4 v_c; out vec4 o;
 void main(){ vec2 d = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.18, length(d)); o = vec4(v_c.rgb*v_c.a*a, a); }`;
 
 // the body: grains gathered into a form. Its first form is an arctic fox (a cloud of points made once, on the
-// processor, from soft volumes: see foxCloud); then it changes, on a heartbeat, into forms of its own.
+// processor, from soft volumes: see foxCloud); then it changes, on a heartbeat, into forms of pure mathematics.
 const BODY_VS = `#version 300 es
 precision highp float;
 uniform mat4 u_vp; uniform float u_t; uniform float u_count; uniform float u_px;
 uniform float u_a; uniform float u_b; uniform float u_ph;   // the form it has, the form it is going to, how far along
-in vec3 a_fox; in vec3 a_nrm; in vec2 a_tag;                // a_tag: x = 0 fur, 1 eye, 2 nose, 3 inside of the ear; y = 0 body, 1 head, 2 tail, 3 leg
-out vec4 v_c; out vec3 v_n; out float v_lit; out float v_ao;
+uniform vec2 u_look; uniform float u_blink; uniform vec2 u_hop; // where its head turns; eyes shut 0..1; hop: height, stretch
+uniform float u_corp;                                       // how far it has become flesh: its grains go into the solid
+uniform vec3 u_pos; uniform float u_heading; uniform float u_gait; uniform float u_move;   // where it stands, which way it faces, its step, how much it is walking
+uniform vec4 u_gp;                                           // the movement wheel: leg swing, foot lift, body bounce, tail sway (1 = as made)
+in vec3 a_fox; in vec3 a_nrm; in vec2 a_tag;                // a_tag: x = 0 fur, 1 eye, 2 nose, 3 inside of the ear, 4 light in the eye; y = 0 body, 1 head, 2 tail, 3 to 6 the legs
+out vec4 v_c; out vec3 v_n; out float v_lit; out float v_ao; out vec3 v_w; out float v_id; out float v_glow;
 ${HASH}
 const float TAU = 6.2831853;
 mat2 rot(float a){ return mat2(cos(a), sin(a), -sin(a), cos(a)); }
-// the fox, alive: it breathes, its tail sways, its head turns a little and nods
+// the walk: each leg swings about its joint, a quarter of a step after the one before; a foot lifts as it comes forward
+const vec2 SHOULDER = vec2(0.335, 0.52); const vec2 HIP = vec2(-0.345, 0.55);
+float legTurn(float part){ float f = part < 3.5 ? 0.25 : part < 4.5 ? 0.75 : part < 5.5 ? 0.0 : 0.5; return u_gait + f*6.2831853; }
+// the fox, alive: it breathes, its brush sways, its head follows what it watches, it blinks, its ears flick, it hops
 vec3 fox(out vec3 n){
   vec3 p = a_fox; n = a_nrm;
   float breath = sin(u_t*1.7)*0.5 + 0.5;
   if (a_tag.y < 0.5) { float w = smoothstep(0.55, 0.0, abs(p.x - 0.05)); p.y += (p.y - 0.5)*0.035*breath*w; p.z *= 1.0 + 0.03*breath*w; }
-  if (a_tag.y > 0.5 && a_tag.y < 1.5) {                      // head, about the neck
+  if (a_tag.y > 0.5 && a_tag.y < 1.5) {
+    if (a_tag.x > 0.5 && (a_tag.x < 1.5 || a_tag.x > 3.5)) p.y = mix(p.y, 0.943, u_blink);      // the lids close
+    if (p.y > 1.0) { float side = sign(p.z); float flick = pow(max(sin(u_t*0.83 + side*1.9), 0.0), 26.0);
+      p.x -= (p.y - 1.0)*flick*0.5; p.z += side*(p.y - 1.0)*flick*0.25; }                        // an ear flicks
     vec3 piv = vec3(0.46, 0.72, 0.0); vec3 q = p - piv;
-    float yaw = 0.22*sin(u_t*0.43) + 0.07*sin(u_t*1.31); float nod = 0.07*sin(u_t*0.61 + 1.0);
+    float yaw = u_look.x + 0.05*sin(u_t*1.31); float nod = u_look.y + 0.04*sin(u_t*0.61 + 1.0);
     q.xz = rot(yaw)*q.xz; n.xz = rot(yaw)*n.xz; q.xy = rot(nod)*q.xy; n.xy = rot(nod)*n.xy; p = piv + q;
   }
-  if (a_tag.y > 1.5 && a_tag.y < 2.5) {                      // tail, about its root, more toward the tip
+  if (a_tag.y > 1.5 && a_tag.y < 2.5) {
     vec3 piv = vec3(-0.50, 0.53, 0.0); vec3 q = p - piv; float w = clamp(length(q)/0.72, 0.0, 1.0);
-    float sway = (0.26*sin(u_t*0.9) + 0.08*sin(u_t*2.3))*w*w; q.xz = rot(sway)*q.xz; n.xz = rot(sway)*n.xz;
-    q.y += 0.03*sin(u_t*1.1 + 0.6)*w; p = piv + q;
+    float sway = (0.30*sin(u_t*0.9) + 0.10*sin(u_t*2.3))*u_gp.w*w*w; q.xz = rot(sway)*q.xz; n.xz = rot(sway)*n.xz;
+    q.y += (0.04*sin(u_t*1.1 + 0.6) + u_hop.x*0.5)*w; p = piv + q;
   }
-  p = p*0.80 + vec3(0.10, -0.80, 0.0);                       // into the cube, paws on the bed
-  return p;
+  if (a_tag.y > 2.5) {                                       // a leg, walking
+    vec2 piv = a_tag.y < 4.5 ? SHOULDER : HIP; float w = legTurn(a_tag.y);
+    vec2 q = p.xy - piv; float ang = 0.34*u_gp.x*sin(w)*u_move; q = rot(ang)*q; n.xy = rot(ang)*n.xy; p.xy = piv + q;
+    p.y += 0.07*u_gp.y*max(cos(w), 0.0)*u_move*smoothstep(piv.y, 0.0, a_fox.y);
+  } else p.y += 0.014*u_gp.z*sin(2.0*u_gait)*u_move;                // the body rides up and down a little on its steps
+  // squash and stretch about the ground, then the hop itself
+  p.y *= 1.0 + u_hop.y; p.xz *= 1.0 - u_hop.y*0.45; p.y += u_hop.x;
+  if (a_tag.y > 2.5) p.y = max(p.y - u_hop.x*0.35*smoothstep(0.35, 0.0, a_fox.y), 0.0);   // legs hang a little in the air
+  p *= 0.80; p.xz = rot(u_heading)*p.xz; n.xz = rot(u_heading)*n.xz;
+  return p + u_pos;                                           // into the room, paws on the floor
 }
-vec3 orb(float i, vec3 h){ float y = 1.0 - 2.0*i; float r = sqrt(max(0.0, 1.0 - y*y)); float a = i*u_count*2.3999632;
-  float rad = h.x < 0.16 ? 0.16*sqrt(h.y) : 0.40 + 0.05*h.z; return vec3(cos(a)*r, y, sin(a)*r)*rad; }
+// a spiral of grains, the inside turning faster than the rim
+vec3 galaxy(float i, vec3 h){ float r = 0.05 + 0.50*pow(h.y, 0.75); float arm = floor(h.x*3.0)/3.0*TAU;
+  float ang = arm + r*7.5 + (h.z - 0.5)*0.9*(0.25 + r) + u_t*0.22/(r + 0.25);
+  return vec3(cos(ang)*r, (hash1(i*311.0) - 0.5)*0.10*(1.0 - r*1.6), sin(ang)*r); }
 vec3 prism(float i, vec3 h){ float e = floor(h.x*18.0); float t = h.y; vec3 p;
   if (e < 12.0) { float k = mod(e, 6.0); float a0 = k/6.0*TAU; float a1 = (k + 1.0)/6.0*TAU;
     p = vec3(mix(cos(a0), cos(a1), t), e < 6.0 ? 0.5 : -0.5, mix(sin(a0), sin(a1), t)); }
   else { float a = (e - 12.0)/6.0*TAU; p = vec3(cos(a), t - 0.5, sin(a)); }
   return p*vec3(0.46, 0.62, 0.46) + (hash3(i*917.0) - 0.5)*0.022; }
+// the superformula, sixfold, breathing: a flower of pure arithmetic
+float superf(float a, float m, float n1, float n2){ return pow(pow(abs(cos(m*a*0.25)), n2) + pow(abs(sin(m*a*0.25)), n2), -1.0/n1); }
+vec3 bloom(float i, vec3 h){ float th = (h.x*2.0 - 1.0)*3.14159265; float ph = asin(h.y*2.0 - 1.0);
+  float n1 = 0.75 + 0.35*sin(u_t*0.5); float r1 = superf(th, 6.0, n1, 1.7); float r2 = superf(ph, 3.0, 1.0 + 0.3*cos(u_t*0.37), 1.7);
+  vec3 p = vec3(r1*cos(th)*r2*cos(ph), r2*sin(ph), r1*sin(th)*r2*cos(ph)); return p*0.30*(0.97 + 0.06*h.z); }
 vec3 knot(float i, vec3 h){ float t = i*TAU; float r = 0.30 + 0.12*cos(3.0*t);
   vec3 c = vec3(r*cos(2.0*t), 0.16*sin(3.0*t), r*sin(2.0*t)); return c*1.05 + (h - 0.5)*0.075*(0.4 + h.z); }
-vec3 veil(float i, vec3 h){ float a = h.x*TAU; float r = 0.10 + 0.42*sqrt(h.y); float y = 0.34*sin(r*9.0 - 1.5) - 0.05;
-  return vec3(cos(a)*r, y + (h.z - 0.5)*0.03, sin(a)*r); }
+// two strands and their rungs
+vec3 helix(float i, vec3 h){ float t = h.y; float a = t*TAU*2.4 + u_t*0.6; float y = (t - 0.5)*1.15;
+  if (h.x < 0.74) { float s = h.x < 0.37 ? 0.0 : 3.14159265; return vec3(cos(a + s)*0.24, y, sin(a + s)*0.24) + (hash3(i*71.0) - 0.5)*0.03; }
+  float tr = (floor(t*22.0) + 0.5)/22.0; float ar = tr*TAU*2.4 + u_t*0.6; float u = h.z*2.0 - 1.0;
+  return vec3(cos(ar)*0.24*u, (tr - 0.5)*1.15, sin(ar)*0.24*u) + (hash3(i*71.0) - 0.5)*0.012; }
 // forms of its own float in the middle of the cube and turn slowly
 vec3 own(float k, float i, vec3 h, float id){
-  vec3 p = k < 1.5 ? orb(i, h) : k < 2.5 ? prism(i, h) : k < 3.5 ? knot(i, h) : veil(i, h);
+  vec3 p = k < 1.5 ? galaxy(i, h) : k < 2.5 ? prism(i, h) : k < 3.5 ? bloom(i, h) : k < 4.5 ? knot(i, h) : helix(i, h);
   float w = u_t*(0.25 + 0.5*h.z) + h.x*TAU; p += vec3(cos(w), sin(w*1.3), sin(w))*0.008*(1.0 + 3.0*h.y);
+  float tilt = k < 1.5 ? 0.45 : 0.0; p.yz = rot(tilt)*p.yz;
   float ry = u_t*0.21; p = vec3(p.x*cos(ry) + p.z*sin(ry), p.y, -p.x*sin(ry) + p.z*cos(ry));
-  p.y += 0.24 + 0.03*sin(u_t*0.7); return p;
+  p.y += 0.22 + 0.03*sin(u_t*0.7); return p*1.25;
 }
 void main(){
   float id = float(gl_VertexID); float i = (id + 0.5)/u_count; vec3 h = hash3(id + 3.0);
   vec3 nf; vec3 pf = fox(nf);
   vec3 a = u_a < 0.5 ? pf : own(u_a, i, h, id);
   vec3 b = u_b < 0.5 ? pf : own(u_b, i, h, id);
-  // four beats, each stronger, from 0.56 to 0.86 of the way; then the burst and the snap
+  // four beats, each stronger, from 0.56 to 0.86 of the way; then every grain leaves in its own moment, is caught in
+  // a vortex, and lands in its new place
   float ph = u_ph;
   float bt = clamp((ph - 0.56)/0.30, 0.0, 1.0); float beat = pow(abs(sin(bt*4.0*3.14159265)), 6.0)*(0.25 + 0.75*bt)*step(0.0001, bt)*step(bt, 0.9999);
-  float burst = smoothstep(0.86, 0.92, ph)*(1.0 - smoothstep(0.92, 1.0, ph));
-  float snap = smoothstep(0.90, 1.0, ph); snap = snap*snap*(3.0 - 2.0*snap);
+  float d0 = 0.865 + 0.05*h.z;
+  float snap = smoothstep(d0 + 0.02, d0 + 0.085, ph); snap = snap*snap*(3.0 - 2.0*snap);
+  float fly = smoothstep(d0 - 0.015, d0 + 0.03, ph)*(1.0 - smoothstep(d0 + 0.045, d0 + 0.085, ph));
   vec3 p = mix(a, b, snap);
-  vec3 mid = vec3(0.0, mix(u_a < 0.5 ? -0.32 : 0.24, u_b < 0.5 ? -0.32 : 0.24, snap), 0.0);
-  p = mid + (p - mid)*(1.0 + beat*0.07);
-  vec3 dir = normalize(p - mid + (h - 0.5)*0.6 + 0.0001);
-  p += dir*burst*(0.20 + 0.50*h.y) + vec3(sin(u_t*3.0 + id), cos(u_t*2.3 + id*1.7), sin(u_t*2.7 + id*0.3))*burst*0.05;
-  float foxness = (u_a < 0.5 ? 1.0 - snap : 0.0) + (u_b < 0.5 ? snap : 0.0);
-  foxness *= 1.0 - burst;
+  vec3 heart = u_pos + vec3(0.0, 0.42, 0.0); vec3 centre = vec3(0.0, 0.22, 0.0);   // the middle of the fox; the middle of the room
+  vec3 mid = mix(u_a < 0.5 ? heart : centre, u_b < 0.5 ? heart : centre, smoothstep(0.86, 1.0, ph));
+  vec3 q = (p - mid)*(1.0 + beat*0.07);
+  q.xz = rot(fly*(2.4 + 3.2*h.x))*q.xz;
+  q *= 1.0 + fly*(0.20 + 0.65*h.y);
+  q.y += fly*0.22*sin(h.x*TAU + u_t*2.0);
+  p = mid + q;
+  float foxness = ((u_a < 0.5 ? 1.0 - snap : 0.0) + (u_b < 0.5 ? snap : 0.0))*(1.0 - fly);
   gl_Position = u_vp*vec4(p, 1.0);
+  if (hash1(id*1.37 + 5.0) < u_corp*foxness*1.02) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);   // this grain has gone into the body
   float big = a_tag.x > 3.5 ? 0.8 : a_tag.x > 0.5 && a_tag.x < 2.5 ? 1.15 : 1.0;
-  gl_PointSize = clamp(u_px*mix(0.9 + 1.4*h.y, 1.55*big, foxness)*(1.0 + beat*0.5)/gl_Position.w, 1.0, 9.0);
+  gl_PointSize = clamp(u_px*mix(0.85 + 1.2*h.y, 1.55*big, foxness)*(1.0 + beat*0.5 + fly*0.6)/gl_Position.w, 1.0, 9.0);
   // colour: a winter coat; dark eyes and nose; the one live colour is the light in its eye
-  vec3 fur = mix(vec3(0.93, 0.935, 0.95), vec3(0.80, 0.85, 0.92), 0.5*h.x*h.x)*(0.86 + 0.14*h.z);
+  vec3 fur = mix(vec3(0.97, 0.975, 0.985), vec3(0.84, 0.89, 0.95), 0.5*h.x*h.x)*(0.88 + 0.12*h.z);
   if (a_tag.x > 2.5 && a_tag.x < 3.5) fur = vec3(0.30, 0.27, 0.28);
   if (a_tag.x > 1.5 && a_tag.x < 2.5) fur = vec3(0.035, 0.035, 0.04);
   if (a_tag.x > 0.5 && a_tag.x < 1.5) fur = vec3(0.05, 0.04, 0.035);
   if (a_tag.x > 3.5) fur = vec3(0.60, 0.95, 1.0);
-  float core = smoothstep(0.24, 0.0, length(p - mid));
-  vec3 abstract = mix(vec3(0.914, 0.906, 0.886), vec3(0.494, 0.827, 0.875), clamp(core*1.4, 0.0, 1.0))*(0.55 + 0.45*h.x);
+  float core = smoothstep(0.30, 0.0, length(p - mid));
+  vec3 abstract = mix(vec3(0.914, 0.906, 0.886), vec3(0.494, 0.827, 0.875), clamp(core*1.2 + 0.25*sin(h.x*TAU + u_t), 0.0, 1.0))*(0.50 + 0.50*h.x);
   vec3 c = mix(abstract, fur, foxness);
-  c = mix(c, vec3(0.494, 0.827, 0.875)*1.2, clamp(beat*0.45 + burst*0.6, 0.0, 1.0));
+  c = mix(c, vec3(0.55, 0.90, 0.98)*1.25, clamp(beat*0.45 + fly*0.8, 0.0, 1.0));
   v_c = vec4(c, 1.0);
   v_n = mix(normalize(p - mid + 0.0001), nf, foxness);
   // shade from its own body: darker low down and underneath, where light does not reach
   v_ao = mix(1.0, mix(0.50, 1.0, smoothstep(0.02, 0.60, a_fox.y))*mix(0.55, 1.0, smoothstep(-0.95, 0.25, nf.y)), foxness);
   v_lit = a_tag.x > 3.5 ? 0.0 : foxness;                     // the light in the eye is its own
+  v_w = p; v_id = id; v_glow = clamp(fly + beat*0.5, 0.0, 1.0);
 }`;
 const BODY_FS = `#version 300 es
 precision highp float;
-uniform vec3 u_eye;
-in vec4 v_c; in vec3 v_n; in float v_lit; in float v_ao; out vec4 o;
+uniform vec3 u_eye; uniform float u_t;
+in vec4 v_c; in vec3 v_n; in float v_lit; in float v_ao; in vec3 v_w; in float v_id; in float v_glow; out vec4 o;
 void main(){
-  vec2 d = gl_PointCoord - 0.5; if (dot(d, d) > 0.25) discard;
+  vec2 d = gl_PointCoord - 0.5; float r2 = dot(d, d); if (r2 > 0.25) discard;
+  float z = sqrt(1.0 - r2*4.0);                                              // each grain is a little ball
   vec3 n = normalize(v_n);
-  float key = clamp(dot(n, normalize(vec3(0.50, 0.78, 0.38)))*0.75 + 0.25, 0.0, 1.0);   // a high light from its front left, wrapped a little
-  float fill = max(dot(n, normalize(vec3(-0.65, 0.10, -0.60))), 0.0);                  // a cold light from behind
+  vec3 v = normalize(u_eye - v_w);
+  vec3 L = normalize(vec3(0.50, 0.78, 0.38));
+  float key = clamp(dot(n, L)*0.75 + 0.25, 0.0, 1.0);                        // a high light from its front left, wrapped a little
+  float fill = max(dot(n, normalize(vec3(-0.65, 0.10, -0.60))), 0.0);       // a cold light from behind
   float sky = n.y*0.5 + 0.5;
-  vec3 lit = v_c.rgb*(0.06 + 0.92*key*key + 0.12*sky)*v_ao + v_c.rgb*vec3(0.30, 0.50, 0.72)*fill*0.42 + vec3(0.494, 0.827, 0.875)*pow(fill, 4.0)*0.07;
-  o = vec4(mix(v_c.rgb, lit, v_lit), 0.0);    // alpha 0: solid things do not glow
+  // fur: the hairs lie back along the body and down, and light glances along them
+  vec3 lay = vec3(-0.8, -0.5, 0.0); vec3 t = normalize(lay - n*dot(n, lay));
+  float th = dot(t, normalize(L + v)); float sheen = pow(sqrt(max(0.0, 1.0 - th*th)), 48.0)*key;
+  float coat = smoothstep(0.10, 0.50, v_c.g);                                // not on the eyes or the nose
+  float rim = pow(1.0 - max(dot(n, v), 0.0), 2.6)*coat;
+  float glint = pow(max(sin(u_t*2.3 + v_id*12.9898), 0.0), 40.0)*coat;       // now and then a grain catches the light
+  vec3 lit = v_c.rgb*(0.07 + 1.0*key*key + 0.14*sky)*v_ao*(0.82 + 0.18*z)
+           + v_c.rgb*vec3(0.30, 0.52, 0.78)*fill*0.5
+           + vec3(1.0)*sheen*0.32*v_ao*coat
+           + vec3(0.62, 0.90, 1.0)*rim*(0.20 + 0.55*fill)
+           + vec3(1.0)*glint*0.5*key;
+  vec3 own = v_c.rgb*(0.70 + 0.30*z) + vec3(0.494, 0.827, 0.875)*v_glow*0.5;
+  o = vec4(mix(own, lit, v_lit), mix(0.50, 0.04 + rim*0.45 + glint, v_lit) + v_glow*0.5);   // alpha: how much of it glows
+}`;
+
+// The fox made flesh: the same melted volumes, this time found by a ray through every pixel, so the body is one
+// continuous surface with its own shadows. Fur is the coat's fine grain (stretched noise bends the surface light) and
+// a soft edge of loose hairs; the eyes are wet and dark with a catch-light; the nose is wet. It writes real depth, so
+// grains, snow and glass pass in front of and behind it correctly. NV, STEPS, SHADOW and AO are set when it is built.
+const solidFS = (nv, steps, shadow, ao) => `#version 300 es
+precision highp float;
+#define NV ${nv}
+#define STEPS ${steps}
+#define SHADOW ${shadow}
+#define AO ${ao}
+uniform mat4 u_vp; uniform vec3 u_eye; uniform vec3 u_f; uniform vec3 u_r; uniform vec3 u_u; uniform vec2 u_tan;
+uniform vec4 u_vc[NV]; uniform vec4 u_vr[NV]; uniform vec4 u_vt[NV];
+uniform vec2 u_look; uniform float u_blink; uniform vec2 u_hop; uniform float u_t; uniform float u_corp;
+uniform vec3 u_pos; uniform float u_heading; uniform float u_gait; uniform float u_move; uniform vec4 u_gp;
+uniform vec4 u_mir; uniform vec4 u_room;   // drawn as its image in a sheet of plexi: the sheet's normal (x, z), where it stands, how strongly; the room
+in vec2 v_uv; out vec4 o;
+mat2 rot(float a){ return mat2(cos(a), sin(a), -sin(a), cos(a)); }
+float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453); }
+float hash3(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719)))*43758.5453); }
+float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f);
+  return mix(mix(mix(hash3(i), hash3(i + vec3(1,0,0)), f.x), mix(hash3(i + vec3(0,1,0)), hash3(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(hash3(i + vec3(0,0,1)), hash3(i + vec3(1,0,1)), f.x), mix(hash3(i + vec3(0,1,1)), hash3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+const vec3 PIVH = vec3(0.46, 0.72, 0.0); const vec3 PIVT = vec3(-0.50, 0.53, 0.0);
+// the walk: each leg swings about its joint, a quarter of a step after the one before; a foot lifts as it comes forward
+const vec2 SHOULDER = vec2(0.335, 0.52); const vec2 HIP = vec2(-0.345, 0.55);
+float legTurn(float part){ float f = part < 3.5 ? 0.25 : part < 4.5 ? 0.75 : part < 5.5 ? 0.0 : 0.5; return u_gait + f*6.2831853; }
+vec3 legSpace(vec3 p, float part){ vec2 piv = part < 4.5 ? SHOULDER : HIP; float w = legTurn(part);
+  p.y -= 0.07*u_gp.y*max(cos(w), 0.0)*u_move*smoothstep(piv.y, 0.0, p.y);
+  vec2 q = p.xy - piv; q = rot(-0.34*u_gp.x*sin(w)*u_move)*q; return vec3(piv + q, p.z); }
+// a point of the room, as the fox's own body sees it (its squash, its hop and its bobbing taken out)
+vec3 toFox(vec3 pl){ vec3 p = pl/0.80; p.y -= u_hop.x; p.y /= 1.0 + u_hop.y; p.xz /= 1.0 - u_hop.y*0.45; return p; }
+vec3 headSpace(vec3 p){ vec3 q = p - PIVH; q.xy = rot(-(u_look.y + 0.04*sin(u_t*0.61 + 1.0)))*q.xy; q.xz = rot(-(u_look.x + 0.05*sin(u_t*1.31)))*q.xz; return q + PIVH; }
+vec3 tailSpace(vec3 p){ vec3 q = p - PIVT; float w = clamp(length(q)/0.72, 0.0, 1.0); q.xz = rot(-(0.30*sin(u_t*0.9) + 0.10*sin(u_t*2.3))*u_gp.w*w*w)*q.xz; q.y -= (0.04*sin(u_t*1.1 + 0.6) + u_hop.x*0.5)*w; return q + PIVT; }
+float ell(vec3 q, vec3 r){ float k0 = length(q/r); float k1 = length(q/(r*r)); return k0*(k0 - 1.0)/max(k1, 1e-6); }
+vec3 toLocal(vec3 p, vec4 t){ float x1 = p.x*t.x + p.y*t.y; float y1 = -p.x*t.y + p.y*t.x; return vec3(x1, y1*t.z + p.z*t.w, -y1*t.w + p.z*t.z); }
+// the coat (fox space)
+float coat(vec3 p, vec3 ph, vec3 pt, vec3 l3, vec3 l4, vec3 l5, vec3 l6){
+  float d = 1e9;
+  for (int i = 0; i < NV; i++) { float g = u_vr[i].w;
+    vec3 q = g < 0.5 ? p : g < 1.5 ? ph : g < 2.5 ? pt : g < 3.5 ? l3 : g < 4.5 ? l4 : g < 5.5 ? l5 : l6;
+    float b = ell(toLocal(q - u_vc[i].xyz, u_vt[i]), u_vr[i].xyz); float k = u_vc[i].w; float h = max(k - abs(d - b), 0.0)/k; d = min(d, b) - h*h*k*0.25; }
+  return d;
+}
+// the whole animal, at a point given in its own standing frame. m: what was hit, 0 coat, 1 eye, 2 nose
+float fox(vec3 pl, out float m){
+  vec3 legs = toFox(pl);
+  vec3 p = legs - vec3(0.0, 0.014*u_gp.z*sin(2.0*u_gait)*u_move, 0.0);
+  vec3 ph = headSpace(p); vec3 pt = tailSpace(p);
+  float d = coat(p, ph, pt, legSpace(legs, 3.0), legSpace(legs, 4.0), legSpace(legs, 5.0), legSpace(legs, 6.0)); m = 0.0;
+  float lid = 1.0 - u_blink;
+  float e = min(length((ph - vec3(0.772, 0.943, 0.086))/vec3(1.0, lid + 0.02, 1.0)), length((ph - vec3(0.772, 0.943, -0.086))/vec3(1.0, lid + 0.02, 1.0))) - 0.0215;
+  if (e < d) { d = e; m = 1.0; }
+  float nz = ell(ph - vec3(0.992, 0.858, 0.0), vec3(0.025, 0.022, 0.028));
+  if (nz < d) { d = nz; m = 2.0; }
+  return d*0.80;
+}
+float foxOnly(vec3 pw){ float m; return fox(pw, m); }
+vec3 gradient(vec3 p){ vec2 e = vec2(0.0018, 0.0); return normalize(vec3(foxOnly(p + e.xyy) - foxOnly(p - e.xyy), foxOnly(p + e.yxy) - foxOnly(p - e.yxy), foxOnly(p + e.yyx) - foxOnly(p - e.yyx))); }
+// hairs: noise drawn out along the way the coat lies
+float hairs(vec3 p){ vec3 lay = normalize(vec3(-0.8, -0.5, 0.0)); vec3 q = p*150.0 - lay*dot(p*150.0, lay)*0.86; return n3(q); }
+void main(){
+  vec2 ndc = v_uv*2.0 - 1.0;
+  vec3 rdw = normalize(u_f + u_r*ndc.x*u_tan.x + u_u*ndc.y*u_tan.y);
+  if (u_mir.w > 0.0) {                                       // an image is seen only through its own sheet
+    float tp = (u_mir.z - dot(u_eye.xz, u_mir.xy))/dot(rdw.xz, u_mir.xy); vec3 hit = u_eye + rdw*tp;
+    if (tp < 0.0 || abs(hit.x) > u_room.x + 0.001 || abs(hit.z) > u_room.y + 0.001 || hit.y < u_room.z || hit.y > u_room.w) discard;
+  }
+  // everything below happens in the fox's own standing frame: the ray is turned into it
+  vec3 ro = u_eye - u_pos; ro.xz = rot(-u_heading)*ro.xz;
+  vec3 rd = rdw; rd.xz = rot(-u_heading)*rd.xz;
+  // only where the ray can meet the animal: a box round it
+  vec3 lo = vec3(-1.06, -0.02, -0.32), hi = vec3(0.86, 1.00 + u_hop.x, 0.32);
+  vec3 t0 = (lo - ro)/rd, t1 = (hi - ro)/rd; vec3 tn = min(t0, t1), tf = max(t0, t1);
+  float tN = max(max(tn.x, tn.y), max(tn.z, 0.0)), tF = min(tf.x, min(tf.y, tf.z));
+  if (tN >= tF) discard;
+  float t = tN; float m = 0.0; float d = 1.0; float near = 1e9; float tNear = tN; bool hit = false;
+  for (int i = 0; i < STEPS; i++) {
+    d = fox(ro + rd*t, m);
+    if (d < near) { near = d; tNear = t; }
+    if (d < 0.0012) { hit = true; break; }
+    t += max(d*0.9, 0.003);
+    if (t > tF) break;
+  }
+  vec3 p; float soft = 1.0;
+  if (!hit) {
+    // a ray that only brushes past: loose hairs at the edge of the coat
+    if (near > 0.022) discard;
+    p = ro + rd*tNear;
+    float edge = 1.0 - near/0.022;
+    if (hairs(p)*edge < 0.42 + 0.3*hash(gl_FragCoord.xy)) discard;
+    soft = 0.75; m = 0.0;
+  } else p = ro + rd*t;
+  if (hash(gl_FragCoord.xy + 7.0) > u_corp) discard;                  // it comes together grain by grain
+  vec3 n = gradient(p);
+  vec3 v = -rd;
+  vec3 L = normalize(vec3(0.50, 0.78, 0.38)); L.xz = rot(-u_heading)*L.xz;
+  vec3 Lb = normalize(vec3(-0.65, 0.10, -0.60)); Lb.xz = rot(-u_heading)*Lb.xz;
+  // its own shadow, soft
+  float sh = 1.0;
+#if SHADOW > 0
+  { float ts = 0.02; for (int i = 0; i < SHADOW; i++) { float ds = foxOnly(p + n*0.004 + L*ts); sh = min(sh, 10.0*ds/ts); ts += clamp(ds, 0.012, 0.08); if (sh < 0.02 || ts > 0.7) break; } sh = clamp(sh, 0.0, 1.0); }
+#endif
+  float occ = 1.0;
+#if AO > 0
+  { float a = 0.0; float w = 1.0; for (int i = 1; i <= 4; i++) { float h = 0.018*float(i); a += w*(h - foxOnly(p + n*h)); w *= 0.6; } occ = clamp(1.0 - 9.0*a, 0.0, 1.0); }
+#endif
+  float ground = smoothstep(0.0, 0.38, p.y);                        // darker by its feet, where the bed takes the light
+  vec3 col;
+  float glow = 0.0;
+  if (m < 0.5) {
+    // the coat: fine hairs break up the light; they glance along their length; light comes through at the edges
+    float hz = hairs(p); float hz2 = hairs(p + 0.013);
+    vec3 lay = vec3(-0.8, -0.5, 0.0); vec3 tng = normalize(lay - n*dot(n, lay));
+    vec3 nf = normalize(n + tng*(hz - 0.5)*0.8 + cross(n, tng)*(hz2 - 0.5)*0.8);
+    float key = clamp(dot(nf, L)*0.72 + 0.28, 0.0, 1.0);
+    float skyl = nf.y*0.5 + 0.5;
+    float th = dot(tng, normalize(L + v)); float sheen = pow(sqrt(max(0.0, 1.0 - th*th)), 36.0);
+    float rim = pow(1.0 - max(dot(n, v), 0.0), 2.4);
+    float back = max(dot(n, Lb), 0.0);
+    vec3 fur = mix(vec3(0.955, 0.955, 0.965), vec3(0.82, 0.87, 0.93), 0.6*n3(p*9.0))*(0.80 + 0.20*hz);
+    // the insides of the ears, and a shade round the muzzle
+    vec3 ph = headSpace(toFox(p));
+    float ear = smoothstep(1.0, 1.05, ph.y)*smoothstep(0.585, 0.615, ph.x)*smoothstep(0.075, 0.0, abs(abs(ph.z) - 0.118));
+    fur = mix(fur, vec3(0.36, 0.30, 0.31), ear*0.85);
+    vec3 direct = vec3(1.0, 0.975, 0.93)*key*key*mix(0.30, 1.0, sh);
+    vec3 ambient = vec3(0.42, 0.56, 0.74)*0.27*skyl + vec3(0.494, 0.827, 0.875)*0.05 + vec3(0.30, 0.30, 0.33)*0.16*(1.0 - skyl);
+    col = fur*(direct + ambient*occ)*mix(0.70, 1.0, ground)*occ*0.84;
+    col += vec3(1.0)*sheen*0.22*sh*key;
+    col += vec3(0.60, 0.86, 1.0)*rim*(0.16 + 0.50*back)*occ;            // light coming through the edge of the coat
+    col += fur*vec3(0.30, 0.50, 0.78)*back*0.30;
+    glow = rim*0.35*back;
+  } else {
+    vec3 h = normalize(L + v);
+    float spec = pow(max(dot(n, h), 0.0), m < 1.5 ? 180.0 : 60.0);
+    float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+    vec3 base = m < 1.5 ? mix(vec3(0.020, 0.014, 0.010), vec3(0.20, 0.11, 0.04), smoothstep(0.55, 0.95, dot(n, normalize(v + vec3(0.0, 0.15, 0.0))))*0.0 + 0.12) : vec3(0.022, 0.022, 0.026);
+    col = base*(0.35 + 0.65*max(dot(n, L), 0.0)) + vec3(1.0)*spec*(m < 1.5 ? 1.6 : 0.55) + vec3(0.494, 0.827, 0.875)*fres*(m < 1.5 ? 0.38 : 0.10) + vec3(0.35, 0.5, 0.7)*fres*0.12;
+    glow = m < 1.5 ? spec*1.2 + fres*0.25 : spec*0.2;                  // the one live colour: the light in its eye
+  }
+  col *= soft;
+  vec3 pw = p; pw.xz = rot(u_heading)*pw.xz; pw += u_pos;
+  vec4 clip = u_vp*vec4(pw, 1.0);
+  gl_FragDepth = clamp(clip.z/clip.w*0.5 + 0.5, 0.0, 1.0);
+  o = u_mir.w > 0.0 ? vec4(col*u_mir.w*vec3(0.80, 0.92, 1.0), 0.0) : vec4(col, glow);
+}`;
+
+// The office: a quiet glass room. Its floor is poured grey, polished enough to hold a pale likeness of what stands
+// on it. Its walls are sheets of plexi that cannot be seen, except where the animal comes close to one.
+const ROOM_VS = `#version 300 es
+precision highp float;
+uniform mat4 u_vp;
+in vec3 a_pos; in vec3 a_nrm;
+out vec3 v_p; out vec3 v_n;
+void main(){ v_p = a_pos; v_n = a_nrm; gl_Position = u_vp*vec4(a_pos, 1.0); }`;
+const ROOMFLOOR_FS = `#version 300 es
+precision highp float;
+uniform vec3 u_eye; uniform vec3 u_pos; uniform float u_heading; uniform float u_fox; uniform float u_ripple; uniform vec4 u_hand;
+in vec3 v_p; in vec3 v_n; out vec4 o;
+mat2 rot(float a){ return mat2(cos(a), sin(a), -sin(a), cos(a)); }
+float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453); }
+float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0 - 2.0*f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
+void main(){
+  vec2 p = v_p.xz;
+  float n = n2(p*6.0)*0.6 + n2(p*27.0)*0.4;
+  vec3 c = vec3(0.150, 0.152, 0.158)*(0.84 + 0.24*n);                       // poured grey
+  vec2 g = abs(fract(p/1.2 + 0.5) - 0.5)*1.2;
+  c *= 1.0 - 0.40*(1.0 - smoothstep(0.0, 0.010, min(g.x, g.y)));             // the joints between slabs
+  vec3 v = normalize(u_eye - v_p);
+  float spec = pow(max(dot(reflect(-v, vec3(0.0, 1.0, 0.0)), normalize(vec3(0.50, 0.78, 0.38))), 0.0), 20.0);
+  float graze = pow(1.0 - max(v.y, 0.0), 4.0);
+  c += vec3(0.75, 0.85, 1.0)*spec*0.16*(0.7 + 0.3*n) + vec3(0.494, 0.827, 0.875)*graze*0.045;   // the polish
+  vec2 d = rot(-u_heading)*(p - u_pos.xz);                                   // along and across the animal
+  c *= 1.0 - 0.66*u_fox*exp(-(pow((d.x + 0.08)/0.60, 2.0) + pow(d.y/0.23, 2.0)));               // its shadow
+  c += vec3(0.92)*u_fox*exp(-(pow((d.x + 0.08)/0.78, 2.0) + pow(d.y/0.36, 2.0)))*(0.05 + 0.30*graze);   // its likeness in the polish
+  float r = length(p - u_pos.xz);
+  c += vec3(0.494, 0.827, 0.875)*exp(-pow((r - 0.25 - u_ripple*2.4)*6.0, 2.0))*exp(-u_ripple*2.0)*0.35;   // where it lands
+  float hh = max(u_hand.y - v_p.y, 0.0);                                    // a hand over the floor lights it, the more the lower it is
+  c += vec3(0.494, 0.827, 0.875)*u_hand.w*exp(-dot(p - u_hand.xz, p - u_hand.xz)/(0.05 + 0.20*hh))*0.22/(1.0 + 3.0*hh);
+  o = vec4(c, 0.0);
+}`;
+const WALL_FS = `#version 300 es
+precision highp float;
+uniform vec3 u_eye; uniform vec3 u_pos; uniform float u_fox; uniform vec2 u_y; uniform vec4 u_hand;
+in vec3 v_p; in vec3 v_n; out vec4 o;
+void main(){
+  float d = length(v_p - (u_pos + vec3(0.0, 0.40, 0.0)));
+  float show = smoothstep(1.55, 0.30, d)*u_fox;                              // only where the animal is close
+  show = max(show, smoothstep(1.05, 0.15, length(v_p - u_hand.xyz))*u_hand.w*0.85);   // or a hand
+  if (show < 0.004) discard;
+  vec3 v = normalize(u_eye - v_p);
+  float fres = pow(1.0 - abs(dot(v, v_n)), 2.5);
+  float u = abs(v_n.x) > 0.5 ? v_p.z : v_p.x;
+  float seam = 1.0 - smoothstep(0.0, 0.010, abs(fract(u/1.2 + 0.5) - 0.5)*1.2);          // where two sheets meet
+  float rail = 1.0 - smoothstep(0.0, 0.012, min(abs(v_p.y - u_y.x), abs(v_p.y - u_y.y))); // the floor and the top rail
+  float streak = pow(0.5 + 0.5*sin((u + v_p.y*0.7)*4.6), 7.0);                            // a light lying across the sheet
+  vec3 col = vec3(0.62, 0.80, 0.90)*(0.055 + 0.26*fres + 0.13*streak)*show + vec3(0.90, 0.95, 1.0)*(seam*0.20 + rail*0.42)*show*show;
+  col += vec3(0.95)*smoothstep(0.75, 0.15, d)*0.04*u_fox;                    // its own pale likeness in the sheet
+  o = vec4(col, (seam + rail)*show*0.35);
+}`;
+
+// snow: it falls everywhere, slowly, each flake on its own small wander
+const SNOW_VS = `#version 300 es
+precision highp float;
+uniform mat4 u_vp; uniform float u_t; uniform float u_px; uniform vec3 u_room;
+out vec4 v_c;
+${HASH}
+void main(){
+  float id = float(gl_VertexID); vec3 h = hash3(id + 0.5); vec3 g = hash3(id + 91.0);
+  float y = 5.5 - mod(h.y*7.0 + u_t*(0.16 + 0.24*g.x), 7.0);
+  vec3 p = vec3((h.x - 0.5)*14.0 + 0.35*sin(y*0.7 + id*0.3 + u_t*0.3), y, (h.z - 0.5)*14.0 + 0.30*cos(y*0.6 + id*0.7));
+  gl_Position = u_vp*vec4(p, 1.0);
+  if (abs(p.x) < u_room.x && abs(p.z) < u_room.y && p.y < u_room.z) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);   // it does not snow indoors
+  gl_PointSize = clamp(u_px*(0.012 + 0.022*g.y)/gl_Position.w, 1.0, 5.0);
+  float a = smoothstep(-0.83, -0.4, y)*(0.6 + 0.4*sin(u_t*3.0 + id));
+  v_c = vec4(vec3(0.914, 0.906, 0.886), (0.22 + 0.5*g.z)*a);
 }`;
 
 // points from a buffer: cells of the ring, beads of the helix, stars, the particles of the slabs
@@ -262,9 +578,10 @@ out vec2 v_p;
 void main(){ v_p = a_p; gl_Position = u_vp*u_m*vec4(a_p, 0.0, 1.0); }`;
 const SLAB_FS = `#version 300 es
 precision highp float;
-uniform sampler2D u_s; uniform float u_top; uniform float u_mode; uniform vec3 u_tint;
+uniform sampler2D u_s; uniform float u_top; uniform float u_mode; uniform vec3 u_tint; uniform float u_fade;
 in vec2 v_p; out vec4 o;
 void main(){
+  if (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)))*43758.5453) > u_fade) discard;   // dissolves as the eye comes near
   vec2 uv = v_p*0.5 + 0.5;
   float v = texture(u_s, uv).r/u_top;
   if (u_mode > 0.5) v = texture(u_s, uv).g/u_top;
@@ -279,12 +596,17 @@ const FACE_VS = `#version 300 es
 precision highp float;
 uniform mat4 u_vp; uniform vec3 u_eye;
 in vec3 a_pos; in vec3 a_nrm;
-out float v_f;
-void main(){ gl_Position = u_vp*vec4(a_pos, 1.0); vec3 v = normalize(u_eye - a_pos); v_f = pow(1.0 - abs(dot(v, a_nrm)), 3.0); }`;
+out float v_f; out vec3 v_p;
+void main(){ gl_Position = u_vp*vec4(a_pos, 1.0); vec3 v = normalize(u_eye - a_pos); v_f = pow(1.0 - abs(dot(v, a_nrm)), 3.0); v_p = a_pos; }`;
 const FACE_FS = `#version 300 es
 precision highp float;
-in float v_f; out vec4 o;
-void main(){ o = vec4(vec3(0.553, 0.573, 0.592)*(0.012 + 0.10*v_f), 0.0); }`; // the glass does not glow
+uniform float u_t;
+in float v_f; in vec3 v_p; out vec4 o;
+void main(){
+  float sweep = mod(u_t*0.33, 5.0) - 2.5;                                  // a streak of light crosses the glass
+  float band = exp(-pow((dot(v_p, normalize(vec3(1.0, 0.6, 0.3))) - sweep)*4.5, 2.0));
+  o = vec4(vec3(0.553, 0.573, 0.592)*(0.012 + 0.10*v_f) + vec3(0.62, 0.90, 1.0)*band*(0.025 + 0.11*v_f), band*0.25);
+}`;
 
 const BLUR_FS = `#version 300 es
 precision highp float;
@@ -301,11 +623,16 @@ uniform sampler2D u_s; uniform sampler2D u_b; uniform float u_t; uniform vec2 u_
 in vec2 v_uv; out vec4 o;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453); }
 void main(){
-  vec3 c = texture(u_s, v_uv).rgb + texture(u_b, v_uv).rgb*u_bloom;
-  c = c/(1.0 + 0.35*c);                       // a soft shoulder, so the core never clips to flat white
-  vec2 d = v_uv - 0.5; c *= 1.0 - dot(d, d)*0.9; // the suit darkens toward the edge
+  vec2 d = v_uv - 0.5; float r2 = dot(d, d);
+  vec2 off = d*r2*0.010;                                                    // the lens parts the colours a little, toward the edge
+  vec3 c = vec3(texture(u_s, v_uv + off).r, texture(u_s, v_uv).g, texture(u_s, v_uv - off).b);
+  vec3 glow = texture(u_b, v_uv).rgb;
+  c += glow*u_bloom;
+  c *= 1.12;
+  c = (c*(2.51*c + 0.03))/(c*(2.43*c + 0.59) + 0.14);                       // a film-like shoulder
+  c *= 1.0 - r2*0.95;                                                       // the suit darkens toward the edge
   c += (hash(gl_FragCoord.xy + fract(u_t)*91.0) - 0.5)*0.012;
-  o = vec4(pow(max(c, 0.0), vec3(0.92)), 1.0);
+  o = vec4(max(c, 0.0), 1.0);
 }`;
 
 // ---------- the arctic fox ----------
@@ -360,11 +687,13 @@ const FOX = (() => {
   }
   // legs: slender under the coat; small round paws
   for (const z of [-1, 1]) {
-    C([0.335, 0.27, z * 0.108], [0.056, 0.285, 0.06], { fur: 0.014, part: 3, k: 0.055 });
-    C([0.37, 0.034, z * 0.108], [0.074, 0.038, 0.058], { fur: 0.008, part: 3, k: 0.03 });
-    C([-0.345, 0.4, z * 0.138], [0.15, 0.2, 0.092], { rz: 0.25, fur: 0.026, part: 3, k: 0.07 });
-    C([-0.405, 0.18, z * 0.128], [0.05, 0.185, 0.05], { rz: -0.2, fur: 0.012, part: 3, k: 0.05 });
-    C([-0.34, 0.034, z * 0.128], [0.074, 0.038, 0.058], { fur: 0.008, part: 3, k: 0.03 });
+    const fore = z > 0 ? 3 : 4; // parts 3 to 6: left fore, right fore, left hind, right hind (each walks by itself)
+    const hind = z > 0 ? 5 : 6;
+    C([0.335, 0.27, z * 0.108], [0.056, 0.285, 0.06], { fur: 0.014, part: fore, k: 0.055 });
+    C([0.37, 0.034, z * 0.108], [0.074, 0.038, 0.058], { fur: 0.008, part: fore, k: 0.03 });
+    C([-0.345, 0.4, z * 0.138], [0.15, 0.2, 0.092], { rz: 0.25, fur: 0.026, part: hind, k: 0.07 });
+    C([-0.405, 0.18, z * 0.128], [0.05, 0.185, 0.05], { rz: -0.2, fur: 0.012, part: hind, k: 0.05 });
+    C([-0.34, 0.034, z * 0.128], [0.074, 0.038, 0.058], { fur: 0.008, part: hind, k: 0.03 });
   }
   // the tail: a long, full brush, held low, rounded at the tip
   C([-0.56, 0.5, 0], [0.14, 0.108, 0.108], { rz: 0.4, fur: 0.045, part: 2 });
@@ -474,12 +803,17 @@ const SLABS = [
   { key: 'cost', name: 'Existence cost', note: 'limp grains are dim' },
   { key: 'x4', name: 'Healing', note: 'a wound, bridged' },
 ];
-const QUALITY = { low: { body: 26000, bed: 120, scale: 0.75, bloom: false, sims: 1 }, mid: { body: 70000, bed: 190, scale: 1, bloom: true, sims: 2 }, high: { body: 150000, bed: 256, scale: 1, bloom: true, sims: 3 } };
+// solid: how the fox made flesh is drawn. 0 = not at all (it stays grains: phones), else [steps, shadow steps, hollows]
+const QUALITY = {
+  low: { body: 26000, bed: 120, scale: 0.75, bloom: false, sims: 1, snow: 1500, solid: null },
+  mid: { body: 70000, bed: 190, scale: 1, bloom: true, sims: 2, snow: 4000, solid: [56, 10, 1] },
+  high: { body: 150000, bed: 256, scale: 1, bloom: true, sims: 3, snow: 8000, solid: [80, 18, 1] },
+};
 
 export async function open3d({ data, lab, onClose, quality }) {
   const root = document.createElement('div');
   root.id = 'view3d';
-  root.innerHTML = '<canvas></canvas><div class="labels"></div><div class="hud tl"><b>Sand pet</b><span>3D view</span></div><div class="hud bl"><span class="data" id="v3-read"></span></div><div class="hud br"><button id="v3-q">Quality</button><button id="v3-close">Close</button></div><div class="callout" hidden><b></b><span></span></div>';
+  root.innerHTML = '<canvas></canvas><div class="labels"></div><div class="hud tl"><b>Sand pet</b><span>3D view</span></div><div class="hud bl"><span class="data" id="v3-read"></span></div><div class="tablet" id="v3-tab"><button type="button" class="grip" id="v3-grip" aria-expanded="false" aria-controls="v3-pane"><i></i><span>Traits</span></button><div class="pane" id="v3-pane" inert><section><h3>Character <em>behaviour</em></h3><svg id="v3-w1"></svg></section><section><h3>Movement <em>animation</em></h3><svg id="v3-w2"></svg></section><footer><span class="data" id="v3-trait">Drag a point, or anywhere on a wheel. 10 is the animal as it was made.</span><button type="button" id="v3-made">As made</button></footer></div></div><div class="hud cam" id="v3-cam" hidden><div class="eye"></div><span class="data" id="v3-camsaid"></span><button type="button" id="v3-flip">Other camera</button></div><div class="hud br"><button type="button" id="v3-away" aria-pressed="false">Away</button><button type="button" id="v3-hand" aria-pressed="false">Hand</button><button id="v3-q">Quality</button><button id="v3-close">Close</button></div><div class="callout" hidden><b></b><span></span></div>';
   document.body.append(root);
   const canvas = root.querySelector('canvas');
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
@@ -515,9 +849,51 @@ export async function open3d({ data, lab, onClose, quality }) {
     return { p, u };
   }
   const P = {
-    rd: program(FULL_VS, RD_FS), floor: program(FLOOR_VS, FLOOR_FS), bed: program(BED_VS, DOT_FS), body: program(BODY_VS, BODY_FS),
-    pts: program(PTS_VS, PTS_FS), line: program(LINE_VS, LINE_FS), slab: program(SLAB_VS, SLAB_FS), face: program(FACE_VS, FACE_FS),
-    blur: program(FULL_VS, BLUR_FS), final: program(FULL_VS, FINAL_FS),
+    rd: program(FULL_VS, RD_FS), floor: program(FLOOR_VS, FLOOR_FS), body: program(BODY_VS, BODY_FS),
+    pts: program(PTS_VS, PTS_FS), line: program(LINE_VS, LINE_FS), slab: program(SLAB_VS, SLAB_FS), roomFloor: program(ROOM_VS, ROOMFLOOR_FS), wall: program(ROOM_VS, WALL_FS),
+    blur: program(FULL_VS, BLUR_FS), final: program(FULL_VS, FINAL_FS), sky: program(FULL_VS, SKY_FS), snow: program(SNOW_VS, DOT_FS),
+  };
+  // the solid fox is built for the quality in use (its step counts are part of the shader)
+  const solids = {};
+  // Its shader is long, and a graphics driver can take seconds to build it. So it is built in the background where the
+  // browser can (KHR_parallel_shader_compile), and until it is ready the fox stays grains: the page never stands still for it.
+  const parallel = gl.getExtension('KHR_parallel_shader_compile');
+  const solidFor = (cfg) => {
+    if (!cfg) return null;
+    const key = cfg.join('-');
+    let e = solids[key];
+    if (!e) {
+      e = solids[key] = { p: gl.createProgram(), u: null, ready: false, failed: false, since: 0, parts: [] };
+      for (const [type, src] of [[gl.VERTEX_SHADER, FULL_VS], [gl.FRAGMENT_SHADER, solidFS(FOX.coat.length, cfg[0], cfg[1], cfg[2])]]) {
+        const sh = gl.createShader(type);
+        gl.shaderSource(sh, src);
+        gl.compileShader(sh);
+        gl.attachShader(e.p, sh);
+        e.parts.push(sh);
+      }
+      gl.linkProgram(e.p);
+    }
+    if (e.failed) return null;
+    if (!e.ready) {
+      if (parallel && !gl.getProgramParameter(e.p, parallel.COMPLETION_STATUS_KHR)) return null; // still being built
+      if (!gl.getProgramParameter(e.p, gl.LINK_STATUS)) {
+        e.failed = true; // this device cannot build it: the fox stays grains, and the view goes on
+        console.warn('3D: the solid fox could not be built: ' + (gl.getProgramInfoLog(e.p) || e.parts.map((sh) => gl.getShaderInfoLog(sh)).join(' ')).slice(0, 300));
+        return null;
+      }
+      e.u = {};
+      for (let i = 0; i < gl.getProgramParameter(e.p, gl.ACTIVE_UNIFORMS); i++) {
+        const n = gl.getActiveUniform(e.p, i).name.replace(/\[0\]$/, '');
+        e.u[n] = gl.getUniformLocation(e.p, n);
+      }
+      gl.useProgram(e.p);
+      gl.uniform4fv(e.u.u_vc, new Float32Array(FOX.coat.flatMap((c) => [...c.c, c.k])));
+      gl.uniform4fv(e.u.u_vr, new Float32Array(FOX.coat.flatMap((c) => [...c.r, c.part])));
+      gl.uniform4fv(e.u.u_vt, new Float32Array(FOX.coat.flatMap((c) => [Math.cos(c.rz), Math.sin(c.rz), Math.cos(c.rx), Math.sin(c.rx)])));
+      e.ready = true;
+      e.since = performance.now();
+    }
+    return e;
   };
 
   // ---- textures and targets ----
@@ -597,10 +973,11 @@ export async function open3d({ data, lab, onClose, quality }) {
   const LN = [['a_pos', 3], ['a_col', 4], ['a_len', 1]];
 
   // ---- layout ----
-  const FLOOR_Y = -1.42;
+  const ROOM = { hx: 2.45, hz: 1.5, y0: -0.8, y1: 1.25 }; // the office: half its length, half its width, its floor, its top rail
+  const FLOOR_Y = -0.83; // the ground outside, just under the office floor
   const slabs = SLABS.map((s, i) => {
     const a = (i / 6) * TAU + TAU / 12;
-    const pos = [Math.cos(a) * 2.72, FLOOR_Y + 0.16, Math.sin(a) * 2.72];
+    const pos = [Math.cos(a) * 4.1, FLOOR_Y + 0.16, Math.sin(a) * 3.3];
     const out = norm([pos[0], 0, pos[2]]);
     const zf = norm([-out[0] * 0.3, 1, -out[2] * 0.3]); // a tile of the floor, lifted and tipped a little toward the cube
     const xf = norm(cross([0, 1, 0], out));
@@ -615,10 +992,6 @@ export async function open3d({ data, lab, onClose, quality }) {
   const lines = [];
   const seg = (a, b, col, alpha, len = -1, len2 = -1) => lines.push(...a, ...col, alpha, len, ...b, ...col, alpha, len2);
   {
-    const c = [-1, 1];
-    for (const y of c) for (const z of c) seg([-1, y, z], [1, y, z], y > 0 ? COL.sheen : COL.trace, y > 0 ? 0.9 : 0.55);
-    for (const x of c) for (const z of c) seg([x, -1, z], [x, 1, z], COL.trace, 0.55);
-    for (const x of c) for (const y of c) seg([x, y, -1], [x, y, 1], y > 0 ? COL.sheen : COL.trace, y > 0 ? 0.9 : 0.55);
     for (const s of slabs) {
       for (let k = 0; k < 6; k++) {
         const a0 = (k / 6) * TAU;
@@ -630,7 +1003,8 @@ export async function open3d({ data, lab, onClose, quality }) {
       const y = FLOOR_Y + 0.012;
       const dir = [Math.cos(s.a), 0, Math.sin(s.a)];
       const side = [Math.cos(s.a + TAU / 6), 0, Math.sin(s.a + TAU / 6)];
-      const p0 = [dir[0] * 1.15 + side[0] * 0.35, y, dir[2] * 1.15 + side[2] * 0.35];
+      const reach = Math.min(ROOM.hx / Math.max(1e-6, Math.abs(dir[0])), ROOM.hz / Math.max(1e-6, Math.abs(dir[2]))) + 0.12;
+      const p0 = [dir[0] * reach, y, dir[2] * reach];
       const p1 = [p0[0] + side[0] * 0.55, y, p0[2] + side[2] * 0.55];
       const foot = [s.pos[0], y, s.pos[2]];
       let L = 0;
@@ -652,7 +1026,7 @@ export async function open3d({ data, lab, onClose, quality }) {
     const fs = [...data.features].sort((a, b) => a.creation.localeCompare(b.creation) || (a.state === b.state ? 0 : a.state === 'active' ? -1 : 1));
     fs.forEach((f, i) => {
       const a = (i / fs.length) * TAU;
-      const p = [Math.cos(a) * 1.72, 1.36, Math.sin(a) * 1.72];
+      const p = [Math.cos(a) * 2.9, 1.75, Math.sin(a) * 2.0];
       const st = f.state;
       pt(p, st === 'active' ? COL.ink : st === 'work' ? COL.ask : COL.trace, st === 'planned' ? 0.45 : 0.6, 0.058, st === 'planned' ? 2 : 1);
       pick.push({ p, title: f.label, text: f.text, ring: true });
@@ -662,7 +1036,7 @@ export async function open3d({ data, lab, onClose, quality }) {
     h.forEach((c, i) => {
       const t = i / Math.max(1, h.length - 1); // 0 = newest
       const a = t * TAU * 2.25;
-      const p = [Math.cos(a) * 1.48, 1.12 - t * 2.4, Math.sin(a) * 1.48];
+      const p = [Math.cos(a) * 3.0, 1.55 - t * 2.2, Math.sin(a) * 2.05];
       pt(p, i === 0 ? COL.acc : COL.dim, i === 0 ? 1 : 0.75, i === 0 ? 0.075 : 0.045, 0);
       if (prev) seg(prev, p, COL.line, 0.9);
       prev = p;
@@ -679,7 +1053,7 @@ export async function open3d({ data, lab, onClose, quality }) {
       pick.push({ p, title: x.term, text: x.meaning });
     });
   }
-  const B = { lines: buffer(P.line, LN, gl.STATIC_DRAW), pts: buffer(P.pts, PT, gl.STATIC_DRAW), slabPts: buffer(P.pts, PT), faces: buffer(P.face, [['a_pos', 3], ['a_nrm', 3]], gl.STATIC_DRAW), hex: buffer(P.slab, [['a_p', 2]], gl.STATIC_DRAW) };
+  const B = { lines: buffer(P.line, LN, gl.STATIC_DRAW), pts: buffer(P.pts, PT, gl.STATIC_DRAW), slabPts: buffer(P.pts, PT), handPts: buffer(P.pts, PT), handLines: buffer(P.line, LN), walls: buffer(P.wall, [['a_pos', 3], ['a_nrm', 3]], gl.STATIC_DRAW), roomFloor: buffer(P.roomFloor, [['a_pos', 3], ['a_nrm', 3]], gl.STATIC_DRAW), hex: buffer(P.slab, [['a_p', 2]], gl.STATIC_DRAW) };
   B.body = buffer(P.body, BODY, gl.STATIC_DRAW);
   const makeBody = () => B.body.set(foxCloud(Q.body));
   makeBody();
@@ -690,12 +1064,15 @@ export async function open3d({ data, lab, onClose, quality }) {
     const quad = (n, a, b, c, d) => {
       for (const v of [a, b, c, a, c, d]) f.push(...v, ...n);
     };
-    quad([0, 0, 1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]);
-    quad([0, 0, -1], [1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]);
-    quad([1, 0, 0], [1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]);
-    quad([-1, 0, 0], [-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]);
-    quad([0, 1, 0], [-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]);
-    B.faces.set(new Float32Array(f));
+    const { hx: X, hz: Z, y0, y1 } = ROOM;
+    quad([0, 0, 1], [-X, y0, Z], [X, y0, Z], [X, y1, Z], [-X, y1, Z]);
+    quad([0, 0, -1], [X, y0, -Z], [-X, y0, -Z], [-X, y1, -Z], [X, y1, -Z]);
+    quad([1, 0, 0], [X, y0, Z], [X, y0, -Z], [X, y1, -Z], [X, y1, Z]);
+    quad([-1, 0, 0], [-X, y0, -Z], [-X, y0, Z], [-X, y1, Z], [-X, y1, -Z]);
+    B.walls.set(new Float32Array(f));
+    f.length = 0;
+    quad([0, 1, 0], [-X, y0, Z], [X, y0, Z], [X, y0, -Z], [-X, y0, -Z]);
+    B.roomFloor.set(new Float32Array(f));
     const hx = [];
     for (let k = 0; k < 6; k++) hx.push(0, 0, Math.cos((k / 6) * TAU), Math.sin((k / 6) * TAU), Math.cos(((k + 1) / 6) * TAU), Math.sin(((k + 1) / 6) * TAU));
     B.hex.set(new Float32Array(hx));
@@ -732,14 +1109,14 @@ export async function open3d({ data, lab, onClose, quality }) {
   let simAt = 0;
 
   // ---- camera, hand ----
-  const HOME = { yaw: 0.92, pitch: 0.40, dist: 5.3, target: [0, -0.3, 0] };
-  const cam = { ...HOME, target: [...HOME.target], dist: 3.6, to: { ...HOME, target: [...HOME.target] } };
+  const HOME = { yaw: 0.62, pitch: 0.33, dist: 7.0, target: [0, -0.15, 0] };
+  const cam = { ...HOME, target: [...HOME.target], dist: 3.0, yaw: 0.35, pitch: 0.18, target: [1.2, -0.25, 0.3], to: { ...HOME, target: [...HOME.target] } };
   let hand = 0; // last time a hand moved the camera
   let pointer = [-1, -1];
   const downs = new Map();
   let moved = 0;
   let pinch = 0;
-  let wound = null;
+  let wound = null; // the field's wound: nothing sets it now that the office has a floor; kept for the field's shader
   const onDown = (e) => {
     downs.set(e.pointerId, [e.clientX, e.clientY]);
     moved = 0;
@@ -779,8 +1156,108 @@ export async function open3d({ data, lab, onClose, quality }) {
     cam.to.dist = Math.max(2.2, Math.min(16, cam.to.dist * Math.exp(e.deltaY * 0.001)));
     hand = performance.now();
   };
+  // the two wheels: every trait 0 to 20, 10 as the animal was made. tr(key) is its factor, 0 to 2.
+  const traits = { ...MADE };
+  const tr = (key) => traits[key] / 10;
+  let reach = 1; // how far out its round lies (boldness), eased so that it never jumps
+  // the tablet: a sheet of tinted glass that comes up from the bottom edge, carrying the two wheels
+  const tab = root.querySelector('#v3-tab'), grip = root.querySelector('#v3-grip'), pane = root.querySelector('#v3-pane');
+  const said = root.querySelector('#v3-trait');
+  const notes = Object.fromEntries([...CHARACTER, ...MOVEMENT].map((a) => [a.key, `${a.name}: ${a.note}`]));
+  const onTrait = (key, v) => ((traits[key] = v), (said.textContent = `${notes[key]} · ${v} of 20`), (hand = performance.now()));
+  const wheels = [
+    wheel(root.querySelector('#v3-w1'), { title: 'Character and behaviour', axes: CHARACTER, values: traits, base: MADE, onChange: onTrait }),
+    wheel(root.querySelector('#v3-w2'), { title: 'Movement and animation', axes: MOVEMENT, values: traits, base: MADE, onChange: onTrait }),
+  ];
+  const setTraits = (v) => {
+    for (const k in MADE) if (Number.isFinite(v[k])) traits[k] = Math.max(0, Math.min(20, Math.round(v[k])));
+    wheels.forEach((w) => w.set(traits));
+  };
+  root.querySelector('#v3-made').addEventListener('click', () => (setTraits(MADE), (said.textContent = 'The animal as it was made.')));
+  let tabOpen = false;
+  const setTab = (open) => {
+    tabOpen = open;
+    tab.classList.toggle('open', open);
+    tab.style.transform = '';
+    grip.setAttribute('aria-expanded', String(open));
+    pane.inert = !open;
+    if (!open && pane.contains(document.activeElement)) grip.focus();
+  };
+  { // the swipe: the sheet follows the finger, and on release goes whichever way it was moved
+    let from = null, moved = 0;
+    grip.addEventListener('pointerdown', (e) => {
+      from = { y: e.clientY, h: pane.offsetHeight };
+      moved = 0;
+      grip.setPointerCapture(e.pointerId);
+      tab.classList.add('held');
+    });
+    grip.addEventListener('pointermove', (e) => {
+      if (!from) return;
+      moved = e.clientY - from.y;
+      const shut = tabOpen ? Math.max(0, Math.min(from.h, moved)) : Math.max(0, Math.min(from.h, from.h + moved)); // how much of the pane is below the edge
+      tab.style.transform = `translate(-50%, ${shut}px)`;
+    });
+    const let_go = () => {
+      if (!from) return;
+      tab.classList.remove('held');
+      const far = Math.abs(moved) > 36;
+      setTab(far ? moved < 0 : Math.abs(moved) < 6 ? !tabOpen : tabOpen); // a tap turns it over; a short, unsure drag changes nothing
+      from = null;
+    };
+    grip.addEventListener('pointerup', let_go);
+    grip.addEventListener('pointercancel', let_go);
+    grip.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setTab(!tabOpen)));
+  }
+  // the hand: a camera of this device, watched for one hand, which then stands in the room
+  const camBox = root.querySelector('#v3-cam'), camSaid = root.querySelector('#v3-camsaid'), handBtn = root.querySelector('#v3-hand');
+  let cam3 = null, camWant = 0, facing = 'user';
+  const camOff = (why) => {
+    camWant += 1;
+    if (cam3) cam3.stop();
+    cam3 = null;
+    setHand(null);
+    camBox.querySelector('.eye').replaceChildren();
+    handBtn.setAttribute('aria-pressed', 'false');
+    camSaid.textContent = why || '';
+    camBox.hidden = !why;
+  };
+  const camOn = async () => {
+    const mine = ++camWant;
+    handBtn.setAttribute('aria-pressed', 'true');
+    camBox.hidden = false;
+    try {
+      const c = await watchHand({ facing, onHand: (h) => mine === camWant && setHand(h), onState: (t) => mine === camWant && (camSaid.textContent = t) });
+      if (mine !== camWant || closed || !c) return c && c.stop();
+      cam3 = c;
+      c.video.classList.toggle('mirror', c.facing !== 'environment');
+      camBox.querySelector('.eye').replaceChildren(c.video);
+      camSaid.textContent = `Hold a hand up to the camera. Open: it comes. Grip near it: it is held. One finger round: it turns.${c.own ? '' : ' (Tracker files from their public addresses.)'}`;
+    } catch (e) {
+      if (mine === camWant) camOff(e && e.name === 'NotAllowedError' ? 'The camera was not allowed.' : e && e.name === 'NotFoundError' ? 'No camera was found.' : `No hand tracking: ${(e && e.message) || e}`);
+    }
+  };
+  handBtn.addEventListener('click', () => (cam3 || handBtn.getAttribute('aria-pressed') === 'true' ? camOff() : camOn()));
+  root.querySelector('#v3-flip').addEventListener('click', () => {
+    facing = facing === 'user' ? 'environment' : 'user';
+    camOff();
+    camOn();
+  });
+  // the away view: the room seen in the first person, from just outside the glass at the animal's height, with the
+  // hand in front of the eye as in a first-person game. Dragging still looks round; it does not drift by itself.
+  const awayBtn = root.querySelector('#v3-away');
+  const setAway = (on) => {
+    away = !!on;
+    awayBtn.setAttribute('aria-pressed', String(away));
+    root.classList.toggle('away', away);
+    if (away) ((cam.to.dist = 3.3), (cam.to.pitch = 0.07), (cam.to.target = [0, ROOM.y0 + 0.62, 0]));
+    else ((cam.to.dist = HOME.dist), (cam.to.pitch = HOME.pitch), (cam.to.target = [...HOME.target]));
+    hand = performance.now();
+  };
+  awayBtn.addEventListener('click', () => setAway(!away));
   const onKey = (e) => {
-    if (e.key === 'Escape') close();
+    if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) return setAway(!away);
+    if (e.key === 'Escape') tabOpen ? setTab(false) : close(); // the sheet goes down first
+    else if ((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey && !e.altKey) setTab(!tabOpen);
   };
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointermove', onMove);
@@ -818,19 +1295,7 @@ export async function open3d({ data, lab, onClose, quality }) {
       hand = performance.now() + 20000;
       return;
     }
-    const tb = (-0.78 - eye[1]) / d[1];
-    if (tb > 0) {
-      const hit = add(eye, scale(d, tb));
-      if (Math.abs(hit[0]) < 0.97 && Math.abs(hit[2]) < 0.97) {
-        wound = [(hit[0] / 0.97) * 0.5 + 0.5, (hit[2] / 0.97) * 0.5 + 0.5, 0.11];
-        hand = performance.now();
-        return;
-      }
-    }
-    cam.to.target = [...HOME.target];
-    cam.to.dist = HOME.dist;
-    cam.to.pitch = HOME.pitch;
-    hand = performance.now();
+    setAway(away); // back to the whole, as this view shows it
   }
 
   // ---- labels ----
@@ -880,19 +1345,209 @@ export async function open3d({ data, lab, onClose, quality }) {
   let closed = false;
   const stats = { frames: 0, bodies: 0 };
 
-  // The forms in turn: the fox first and longest, then four of its own, then the fox again.
-  const FORMS = [{ k: 0, name: 'Arctic fox', hold: 26 }, { k: 1, name: 'Orb', hold: 9 }, { k: 2, name: 'Hex', hold: 9 }, { k: 3, name: 'Knot', hold: 9 }, { k: 4, name: 'Veil', hold: 9 }];
+  // The forms in turn: the fox first and longest, then five of pure mathematics, then the fox again.
+  const FORMS = [{ k: 0, name: 'Arctic fox', hold: 34 }, { k: 1, name: 'Spiral', hold: 9 }, { k: 2, name: 'Hex', hold: 9 }, { k: 3, name: 'Bloom', hold: 9 }, { k: 4, name: 'Knot', hold: 9 }, { k: 5, name: 'Helix', hold: 9 }];
   const CYCLE = FORMS.reduce((a, f) => a + f.hold, 0);
   function formAt(time) {
     let t = ((time % CYCLE) + CYCLE) % CYCLE;
     for (let i = 0; i < FORMS.length; i++) {
-      if (t < FORMS[i].hold) return { a: FORMS[i], b: FORMS[(i + 1) % FORMS.length], ph: t / FORMS[i].hold };
+      if (t < FORMS[i].hold) return { a: FORMS[i], b: FORMS[(i + 1) % FORMS.length], ph: t / FORMS[i].hold, sec: t };
       t -= FORMS[i].hold;
     }
-    return { a: FORMS[0], b: FORMS[1], ph: 0 };
+    return { a: FORMS[0], b: FORMS[1], ph: 0, sec: 0 };
   }
   // the fox holds still for most of its time: its beats and its change fill only the end
   const phaseOf = (f) => (f.a.k === 0 ? Math.max(0, 1 - (1 - f.ph) * (f.a.hold / 9)) : f.ph);
+  const smooth = (a, b, x) => {
+    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  // how far it is flesh: it comes together in its first seconds as a fox, and lets go before its heart starts
+  const corpOf = (f) => (f.a.k === 0 && Q.solid ? smooth(0.8, 4.2, f.sec) * (1 - smooth(0.40, 0.54, phaseOf(f))) : 0);
+  const foxShare = (f) => (f.a.k === 0 ? 1 - smooth(0.88, 0.95, phaseOf(f)) : f.b.k === 0 ? smooth(0.93, 1, phaseOf(f)) : 0);
+  const beatOf = (f) => {
+    const bt = Math.max(0, Math.min(1, (phaseOf(f) - 0.56) / 0.3));
+    return bt > 0 && bt < 1 ? Math.pow(Math.abs(Math.sin(bt * 4 * Math.PI)), 6) * (0.25 + 0.75 * bt) : 0;
+  };
+  // its small life: where it looks, when it blinks, when it hops
+  let held = null; // the form's clock, when it is stopped for a look
+  let lastTime = 0; // the form's clock at the last frame
+  const life = { look: [0, 0], blink: 0, nextBlink: 2.5, hopAt: -99, nextHop: 9, hop: [0, 0], ripple: 99,
+    pos: [1.1, ROOM.y0, 0.15], heading: -0.6, gait: 0, move: 0, s: 0, rest: 0, nextStop: 1, lift: 0, fall: 0, held: false, spin: 0 };
+  // its round of the office: a closed, smooth path that passes close to each wall and through the middle
+  const PATH = (() => {
+    const way = [[1.1, 0.15], [1.8, 0.62], [1.2, 1.0], [0.0, 1.02], [-1.25, 0.98], [-1.86, 0.4], [-1.78, -0.5], [-1.0, -1.0],
+      [-0.2, -0.45], [0.5, -0.98], [1.45, -0.95], [1.9, -0.35]];
+    const pts = [], len = [0], N = way.length;
+    for (let i = 0; i < N; i++) {
+      const [a, b, c, d] = [way[(i + N - 1) % N], way[i], way[(i + 1) % N], way[(i + 2) % N]];
+      for (let j = 0; j < 24; j++) {
+        const t = j / 24, t2 = t * t, t3 = t2 * t; // Catmull-Rom between b and c
+        pts.push([0, 1].map((k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t2 + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t3)));
+      }
+    }
+    for (let i = 1; i <= pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i % pts.length][0] - pts[i - 1][0], pts[i % pts.length][1] - pts[i - 1][1]));
+    const total = len[pts.length];
+    const at = (dist) => {
+      const d = ((dist % total) + total) % total;
+      let lo = 0, hi = pts.length;
+      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (len[m] <= d) lo = m; else hi = m; }
+      const f = (d - len[lo]) / Math.max(1e-6, len[lo + 1] - len[lo]), a = pts[lo], b = pts[(lo + 1) % pts.length];
+      return [mix(a[0], b[0], f), mix(a[1], b[1], f)];
+    };
+    return { at, total, stops: [3, 4, 6, 8, 10].map((i) => len[i * 24]).concat(total) }; // where it stands a while
+  })();
+  const SPEED = 0.36, STRIDE = 0.50; // floor covered in a second; floor covered by one full turn of the legs
+  // The hand in the room: 21 points, its palm, what it is doing. Set from the camera, or by setHand().
+  const hand3 = { on: 0, pts: new Float32Array(63), palm: [0, 0, 0], hold: false, open: false, point: false, spin: 0, seen: -9, fresh: false };
+  const fingertip = swirlMeter();
+  let away = false; // the away view: first person, the hand reaching from the eye into the room
+  const LIMIT = [ROOM.hx - 0.42, ROOM.hz - 0.40]; // as far as its middle may go
+  // A tracked hand (21 picture points, perhaps their 3D shape) put into the room: across the picture is across the
+  // screen, up is up, and a hand nearer its camera comes nearer the one who looks. null: no hand seen.
+  function setHand(h, time = lastTime) {
+    const r = h && readHand(h.pts, h.aspect || 4 / 3, h.world || null);
+    if (!r || !inv) return ((hand3.fresh = false), fingertip.reset(), (hand3.spin = 0));
+    const flip = h.mirrored ? -1 : 1, asp = h.aspect || 4 / 3;
+    const near = Math.max(0, Math.min(1, (r.size - 0.14) / 0.30)); // 0 far from its camera … 1 close to it
+    const k = hand3.fresh && hand3.away === away ? 0.45 : 1, unit = 0.46 / r.size; // drawn one size, whatever its distance: 0.46 along the palm
+    hand3.away = away;
+    let place; // from a point's offsets across, up and toward the camera (in room units) to its place in the room
+    if (away) {
+      // away: the hand is the viewer's own, reaching from the eye into the room. Where it is in the picture is where
+      // it is on the screen; a hand pushed toward its camera goes deeper in.
+      const deep = 0.8 + near * 3.8;
+      const palm = add(eye, add(scale(inv.f, deep), add(scale(inv.r, (r.palm[0] - 0.5) * 2 * flip * 0.9 * deep * inv.tx), scale(inv.u, (0.5 - r.palm[1]) * 2 * 0.9 * deep * inv.ty))));
+      palm[1] = Math.max(ROOM.y0 + 0.04, palm[1]);
+      hand3.palm = hand3.palm.map((v, i) => mix(v, palm[i], k));
+      place = (dx, dy, dz) => { const q = add(hand3.palm, add(scale(inv.r, dx), add(scale(inv.u, dy), scale(inv.f, dz)))); q[1] = Math.max(ROOM.y0 + 0.02, q[1]); return q; };
+    } else {
+      // seen from outside: across the picture is across the screen, up is up, nearer its camera is nearer the viewer
+      const R = norm([inv.r[0], 0, inv.r[2]]), V = norm([eye[0], 0, eye[2]]); // the screen's right and the viewer's side, on the floor
+      const across = (r.palm[0] - 0.5) * flip * 2 * ROOM.hx * 0.95, deep = (near * 2 - 1) * ROOM.hz * 0.9;
+      const inRoom = (x, y, z) => [Math.max(-ROOM.hx + 0.08, Math.min(ROOM.hx - 0.08, x)), Math.max(ROOM.y0 + 0.04, Math.min(ROOM.y1 - 0.04, y)), Math.max(-ROOM.hz + 0.08, Math.min(ROOM.hz - 0.08, z))];
+      const palm = inRoom(R[0] * across + V[0] * deep, ROOM.y0 + 0.1 + (1 - r.palm[1]) * (ROOM.y1 - ROOM.y0 - 0.2), R[2] * across + V[2] * deep);
+      hand3.palm = hand3.palm.map((v, i) => mix(v, palm[i], k));
+      place = (dx, dy, dz) => inRoom(hand3.palm[0] + R[0] * dx - V[0] * dz, hand3.palm[1] + dy, hand3.palm[2] + R[2] * dx - V[2] * dz);
+    }
+    for (let i = 0; i < 21; i++) {
+      // toward its camera is toward the viewer from outside, and away from the viewer in the away view (dz: deeper in)
+      const q = place((h.pts[i][0] - r.palm[0]) * asp * flip * unit, (r.palm[1] - h.pts[i][1]) * unit, (h.pts[i][2] || 0) * asp * unit * (away ? -1 : 1));
+      for (let j = 0; j < 3; j++) hand3.pts[i * 3 + j] = mix(hand3.pts[i * 3 + j], q[j], k);
+    }
+    hand3.hold = r.hold;
+    hand3.open = r.open;
+    hand3.point = r.point;
+    hand3.spin = r.hold ? (fingertip.reset(), 0) : fingertip.add(time, r.tip[0] * asp * flip, r.tip[1]);
+    hand3.seen = time;
+    hand3.fresh = true;
+  }
+  function walk(time, dt, form) {
+    const fox = form.a.k === 0 && phaseOf(form) < 0.42 && form.sec > 1.2; // it stands still for its change, and just after it
+    const there = fox && hand3.on > 0.5;
+    const body = [life.pos[0], ROOM.y0 + 0.42 + life.lift, life.pos[2]];
+    const toHand = Math.hypot(hand3.palm[0] - body[0], hand3.palm[2] - body[2]);
+    // held: a gripping hand close to it takes it up; it stays held until the hand lets go or is lost
+    if (!there || !hand3.hold) life.held = false;
+    else if (!life.held && Math.hypot(toHand, hand3.palm[1] - body[1]) < 0.85) life.held = true;
+    // spun: a fingertip going round near it turns it round on the spot, the same way
+    const spin = there && !life.held && toHand < 1.6 ? hand3.spin : 0;
+    life.spin = mix(life.spin, Math.max(-3.6, Math.min(3.6, spin * 0.55)), 1 - Math.exp(-dt * 3));
+    // called: an open hand draws it over, sooner the more curious it is; a shy one keeps its round
+    const called = there && !life.held && Math.abs(life.spin) < 0.4 && !hand3.hold && tr('curiosity') > 0.35;
+    if (life.rest > 0) life.rest -= dt;
+
+    let goal, arrive = 0;
+    if (life.held) goal = null;
+    else if (called) ((goal = [hand3.palm[0], hand3.palm[2]]), (arrive = 0.62));
+    else {
+      const bold = tr('boldness');
+      reach = mix(reach, 0.45 + 0.55 * Math.min(bold, 1) + 0.07 * Math.max(bold - 1, 0), 1 - Math.exp(-dt * 0.8));
+      const ahead = () => PATH.at(life.s).map((v) => v * reach);
+      goal = ahead(); // a point of its round, kept a little in front of it
+      for (let i = 0; i < 40 && Math.hypot(goal[0] - life.pos[0], goal[1] - life.pos[2]) < 0.34; i++) {
+        const stop = PATH.stops[life.nextStop % PATH.stops.length], before = life.s % PATH.total;
+        life.s += 0.03;
+        if (before <= stop && before + 0.03 > stop) {
+          const passes = ((life.nextStop * 0.618) % 1) < (tr('wanderlust') - 0.5) / 1.5; // the more wanderlust, the more stops it walks past
+          if (!passes) life.rest = (4.5 + ((time * 1.7) % 3)) * tr('calm');
+          life.nextStop += 1;
+        }
+        goal = ahead();
+      }
+    }
+    let want = 0;
+    if (goal) {
+      goal = [Math.max(-LIMIT[0], Math.min(LIMIT[0], goal[0])), Math.max(-LIMIT[1], Math.min(LIMIT[1], goal[1]))];
+      const dx = goal[0] - life.pos[0], dz = goal[1] - life.pos[2], far = Math.hypot(dx, dz);
+      let turn = Math.atan2(dz, dx) - life.heading;
+      turn -= Math.round(turn / (2 * Math.PI)) * 2 * Math.PI;
+      const resting = !called && life.rest > 0;
+      if (far > arrive && !resting && Math.abs(life.spin) < 0.4) {
+        life.heading += Math.max(-2.6 * dt, Math.min(2.6 * dt, turn * (1 - Math.exp(-dt * 5)) * 1.0 + Math.sign(turn) * Math.min(Math.abs(turn), 0.6 * dt)));
+        want = fox && time - life.hopAt > 1.6 ? Math.max(0.25, Math.cos(Math.min(Math.abs(turn), Math.PI / 2))) : 0; // it slows to turn
+        if (called) want *= Math.min(1, 0.4 + (far - arrive) * 1.6); // and as it comes up to the hand
+      } else if (called && Math.abs(life.spin) < 0.4) { // standing by the hand, it faces it
+        life.heading += turn * (1 - Math.exp(-dt * 2.5));
+      }
+    }
+    life.heading += life.spin * dt;
+    life.move = mix(life.move, Math.max(want, Math.min(0.45, Math.abs(life.spin) * 0.2)), 1 - Math.exp(-dt * (want ? 2.2 : 4.5)));
+    const step = SPEED * tr('pace') * life.move * dt * (want ? 1 : 0);
+    life.pos[0] = Math.max(-LIMIT[0], Math.min(LIMIT[0], life.pos[0] + Math.cos(life.heading) * step));
+    life.pos[2] = Math.max(-LIMIT[1], Math.min(LIMIT[1], life.pos[2] + Math.sin(life.heading) * step));
+    life.gait += ((step + Math.abs(life.spin) * dt * 0.09) / (STRIDE * Math.max(0.35, tr('stride')))) * 2 * Math.PI; // turning on the spot, it steps too
+    if (life.move < 0.02) life.gait = mix(life.gait, Math.round(life.gait / Math.PI) * Math.PI + Math.PI / 2, 1 - Math.exp(-dt * 6)); // it comes to stand square
+
+    // in the hand: it goes where the hand goes and as high, within the room; let go, it comes down and lands
+    if (life.held) {
+      const k = 1 - Math.exp(-dt * 7);
+      life.pos[0] = mix(life.pos[0], Math.max(-LIMIT[0], Math.min(LIMIT[0], hand3.palm[0])), k);
+      life.pos[2] = mix(life.pos[2], Math.max(-LIMIT[1], Math.min(LIMIT[1], hand3.palm[2])), k);
+      life.lift = mix(life.lift, Math.max(0, Math.min(ROOM.y1 - ROOM.y0 - 1.0, hand3.palm[1] - ROOM.y0 - 0.5)), k);
+      life.fall = 0;
+    } else if (life.lift > 0) {
+      life.fall += 5.5 * dt;
+      life.lift -= life.fall * dt;
+      if (life.lift <= 0) ((life.lift = 0), (life.hopAt = time - 0.8), (life.fall = 0)); // the landing: the squash and the ring on the floor
+    }
+    life.pos[1] = ROOM.y0 + life.lift;
+    hand3.on = mix(hand3.on, time - hand3.seen < 0.6 ? 1 : 0, 1 - Math.exp(-dt * 8)); // a lost hand fades out
+  }
+  function live(time, dt, form) {
+    walk(time, dt, form);
+    // it watches the pointer; with none, the one who is looking at it
+    const ch = Math.cos(life.heading), sh = Math.sin(life.heading);
+    const head = [life.pos[0] + ch * 0.5, life.pos[1] + 0.72, life.pos[2] + sh * 0.5];
+    const target = hand3.on > 0.5 ? hand3.palm : pointer[0] >= 0 && !downs.size ? add(eye, scale(ray(pointer[0], pointer[1]), Math.hypot(...sub(head, eye)))) : eye;
+    const w = sub(target, head);
+    const d = [ch * w[0] + sh * w[2], w[1], -sh * w[0] + ch * w[2]]; // as the fox itself sees it
+    const turn = Math.min(1.25, tr('curiosity'));
+    const yaw = Math.max(-1.0, Math.min(1.0, Math.atan2(d[2], d[0]))) * turn;
+    const pitch = Math.max(-0.28, Math.min(0.42, Math.atan2(d[1], Math.hypot(d[0], d[2])))) * turn;
+    const k = 1 - Math.exp(-dt * 3.2 * Math.max(0.15, tr('alertness')));
+    life.look[0] = mix(life.look[0], yaw, k);
+    life.look[1] = mix(life.look[1], pitch, k);
+    if (time > life.nextBlink) life.nextBlink = time + (2.2 + ((time * 7.31) % 3.4)) / Math.max(0.25, tr('alertness'));
+    const toBlink = life.nextBlink - time; // its lids close and open in the last sixth of a second before the next one is set
+    life.blink = toBlink < 0.16 ? 1 - Math.abs(toBlink - 0.08) / 0.08 : 0;
+    // a hop: it gathers itself, leaves the ground, lands and settles
+    const calm = form.a.k === 0 && phaseOf(form) < 0.4 && form.sec > 6 && life.move < 0.03 && life.rest > 1.6 && hand3.on < 0.5 && life.lift === 0; // it hops only from a stand, and not with a hand in the room
+    const play = tr('playfulness'); // at nothing it never hops; at the top it hops at nearly every stand
+    if (calm && play > 0.05 && time > life.nextHop) ((life.hopAt = time), (life.nextHop = time + (9 + ((time * 3.7) % 6)) / (play * play)));
+    const h = time - life.hopAt;
+    if (h >= 0 && h < 1.3) {
+      if (h < 0.28) life.hop = [0, -0.16 * smooth(0, 0.28, h)];
+      else if (h < 0.80) {
+        const u = (h - 0.28) / 0.52;
+        life.hop = [0.30 * 4 * u * (1 - u), 0.10 * Math.sin(u * Math.PI) - 0.16 * (1 - smooth(0, 0.2, u))];
+      } else life.hop = [0, -0.14 * Math.exp(-(h - 0.8) * 9) * Math.cos((h - 0.8) * 22)];
+      life.ripple = h >= 0.8 ? h - 0.8 : 99;
+    } else {
+      life.hop = [0, 0];
+      life.ripple = h >= 1.3 && h < 6 ? h - 0.8 : 99;
+    }
+  }
 
   function simulateField(time) {
     if (!rd) return;
@@ -921,6 +1576,7 @@ export async function open3d({ data, lab, onClose, quality }) {
     for (const key of ['x3', 'cost']) {
       const s = slabs.find((x) => x.key === key);
       const sim = sims[key];
+      if (Math.hypot(...sub(s.pos, eye)) < 2.3) continue;
       const st = sim.w.state();
       for (let i = 0; i < st.X.length; i++) {
         const x = (st.X[i] / sim.L) * 2 - 1;
@@ -940,13 +1596,13 @@ export async function open3d({ data, lab, onClose, quality }) {
     raf = requestAnimationFrame(frame);
     if (document.hidden) return;
     resize();
-    const time = still ? 4.2 : (now - t0) / 1000;
+    const time = still ? 12 : held !== null ? held : (now - t0) / 1000 + CYCLE - 1.9; // it opens as the grains whirl in and become the fox
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); // a first frame can carry a time from before the scene was made
     last = now;
 
     // camera
-    if (!still && now - hand > 4000) cam.to.yaw += dt * 0.07;
-    const k = 1 - Math.exp(-dt * 4);
+    if (!still && !away && now - hand > 4000) cam.to.yaw += dt * 0.07;
+    const k = 1 - Math.exp(-dt * (now - t0 < 9000 && !hand ? 0.55 : 4)); // the first seconds: a slow pull back
     cam.yaw = mix(cam.yaw, cam.to.yaw, k);
     cam.pitch = mix(cam.pitch, cam.to.pitch, k);
     cam.dist = mix(cam.dist, cam.to.dist, k);
@@ -972,8 +1628,14 @@ export async function open3d({ data, lab, onClose, quality }) {
     slabParticles();
     simulateField(time);
 
+    lastTime = time;
     // ---- draw the scene ----
     const form = formAt(time);
+    const phase = phaseOf(form);
+    if (!still) live(time, dt, form);
+    const solid = solidFor(Q.solid); // null while its shader is still being built: the fox is grains until then
+    const corp = solid ? corpOf(form) * smooth(0, 2200, now - solid.since) : 0; // flesh comes in grain by grain, also when it is ready late
+    const fox = foxShare(form);
     gl.bindFramebuffer(gl.FRAMEBUFFER, scene.fb);
     gl.viewport(0, 0, Wd, Hd);
     gl.clearColor(...COL.bg, 0);
@@ -981,16 +1643,42 @@ export async function open3d({ data, lab, onClose, quality }) {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.BLEND);
     gl.disable(gl.DEPTH_TEST);
-
-    gl.useProgram(P.floor.p);
     gl.bindVertexArray(empty);
+    const rays = (pr) => {
+      gl.uniform3f(pr.u.u_f, ...inv.f);
+      gl.uniform3f(pr.u.u_r, ...inv.r);
+      gl.uniform3f(pr.u.u_u, ...inv.u);
+      gl.uniform2f(pr.u.u_tan, inv.tx, inv.ty);
+    };
+
+    gl.useProgram(P.sky.p);
+    rays(P.sky);
+    gl.uniform1f(P.sky.u.u_t, time);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.useProgram(P.floor.p);
     gl.uniformMatrix4fv(P.floor.u.u_vp, false, vp);
     gl.uniform1f(P.floor.u.u_y, FLOOR_Y);
     gl.uniform1f(P.floor.u.u_t, time);
+    gl.uniform1f(P.floor.u.u_ripple, life.ripple);
+    gl.uniform1f(P.floor.u.u_beat, beatOf(form));
     if (eye[1] > FLOOR_Y) gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disable(gl.BLEND);
 
-    // solid things, with depth: the slabs' plates, then the body
+    // solid things, with depth: the office floor, the tiles, the body's grains, the body made flesh
     gl.enable(gl.DEPTH_TEST);
+    gl.useProgram(P.roomFloor.p);
+    gl.bindVertexArray(B.roomFloor.vao);
+    gl.uniformMatrix4fv(P.roomFloor.u.u_vp, false, vp);
+    gl.uniform3f(P.roomFloor.u.u_eye, ...eye);
+    gl.uniform3f(P.roomFloor.u.u_pos, ...life.pos);
+    gl.uniform1f(P.roomFloor.u.u_heading, life.heading);
+    gl.uniform1f(P.roomFloor.u.u_fox, fox * (1 - 0.7 * Math.min(1, life.lift / 0.8)));
+    gl.uniform4f(P.roomFloor.u.u_hand, ...hand3.palm, hand3.on);
+    gl.uniform1f(P.roomFloor.u.u_ripple, life.ripple);
+    gl.drawArrays(gl.TRIANGLES, 0, B.roomFloor.n);
     gl.useProgram(P.slab.p);
     gl.bindVertexArray(B.hex.vao);
     gl.uniformMatrix4fv(P.slab.u.u_vp, false, vp);
@@ -998,6 +1686,7 @@ export async function open3d({ data, lab, onClose, quality }) {
     gl.activeTexture(gl.TEXTURE0);
     for (const s of slabs) {
       gl.uniformMatrix4fv(P.slab.u.u_m, false, s.m);
+      gl.uniform1f(P.slab.u.u_fade, smooth(1.7, 3.0, Math.hypot(...sub(s.pos, eye))));
       const sim = sims[s.key];
       if (s.key === 'x0' && rd) {
         gl.bindTexture(gl.TEXTURE_2D, rd[0].t);
@@ -1027,34 +1716,93 @@ export async function open3d({ data, lab, onClose, quality }) {
     gl.uniform1f(P.body.u.u_px, px * 0.0095);
     gl.uniform1f(P.body.u.u_a, form.a.k);
     gl.uniform1f(P.body.u.u_b, form.b.k);
-    gl.uniform1f(P.body.u.u_ph, phaseOf(form));
+    gl.uniform1f(P.body.u.u_ph, phase);
+    gl.uniform2f(P.body.u.u_look, life.look[0], life.look[1]);
+    gl.uniform1f(P.body.u.u_blink, life.blink);
+    gl.uniform2f(P.body.u.u_hop, life.hop[0], life.hop[1]);
+    gl.uniform1f(P.body.u.u_corp, corp);
+    gl.uniform3f(P.body.u.u_pos, ...life.pos);
+    gl.uniform1f(P.body.u.u_heading, life.heading);
+    gl.uniform1f(P.body.u.u_gait, life.gait);
+    gl.uniform1f(P.body.u.u_move, life.move);
+    gl.uniform4f(P.body.u.u_gp, tr('swing'), tr('lift'), tr('bounce'), tr('tail'));
     gl.drawArrays(gl.POINTS, 0, B.body.n);
+
+    const drawSolid = (pos, heading, yaw, gait, mir) => {
+      gl.uniformMatrix4fv(solid.u.u_vp, false, vp);
+      gl.uniform3f(solid.u.u_eye, ...eye);
+      rays(solid);
+      gl.uniform2f(solid.u.u_look, yaw, life.look[1]);
+      gl.uniform1f(solid.u.u_blink, life.blink);
+      gl.uniform2f(solid.u.u_hop, life.hop[0], life.hop[1]);
+      gl.uniform1f(solid.u.u_t, time);
+      gl.uniform1f(solid.u.u_corp, corp);
+      gl.uniform3f(solid.u.u_pos, ...pos);
+      gl.uniform1f(solid.u.u_heading, heading);
+      gl.uniform1f(solid.u.u_gait, gait);
+      gl.uniform1f(solid.u.u_move, life.move);
+      gl.uniform4f(solid.u.u_gp, tr('swing'), tr('lift'), tr('bounce'), tr('tail'));
+      gl.uniform4f(solid.u.u_mir, ...mir);
+      gl.uniform4f(solid.u.u_room, ROOM.hx, ROOM.hz, ROOM.y0, ROOM.y1);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+    if (solid && corp > 0.002) {
+      gl.useProgram(solid.p);
+      gl.bindVertexArray(empty);
+      drawSolid(life.pos, life.heading, life.look[0], life.gait, [0, 0, 0, 0]);
+    }
 
     // everything of light: added on, hidden by what is solid, hiding nothing itself
     gl.depthMask(false);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
-    gl.useProgram(P.face.p);
-    gl.bindVertexArray(B.faces.vao);
-    gl.uniformMatrix4fv(P.face.u.u_vp, false, vp);
-    gl.uniform3f(P.face.u.u_eye, ...eye);
-    gl.drawArrays(gl.TRIANGLES, 0, B.faces.n);
+    // its image in the plexi: the animal again, behind each sheet it stands near (only sheets seen from their inner side)
+    if (solid && corp > 0.002) {
+      gl.useProgram(solid.p);
+      gl.bindVertexArray(empty);
+      const [x, y, z] = life.pos, h = life.heading;
+      for (const m of [
+        { near: ROOM.hz - z, seen: eye[2] < ROOM.hz, pos: [x, y, 2 * ROOM.hz - z], heading: -h, plane: [0, 1, ROOM.hz] },
+        { near: ROOM.hz + z, seen: eye[2] > -ROOM.hz, pos: [x, y, -2 * ROOM.hz - z], heading: -h, plane: [0, 1, -ROOM.hz] },
+        { near: ROOM.hx - x, seen: eye[0] < ROOM.hx, pos: [2 * ROOM.hx - x, y, z], heading: Math.PI - h, plane: [1, 0, ROOM.hx] },
+        { near: ROOM.hx + x, seen: eye[0] > -ROOM.hx, pos: [-2 * ROOM.hx - x, y, z], heading: Math.PI - h, plane: [1, 0, -ROOM.hx] },
+      ]) {
+        const strength = (1 - smooth(0.35, 1.5, m.near)) * 0.42 * fox * corp;
+        if (m.seen && strength > 0.01) drawSolid(m.pos, m.heading, -life.look[0], life.gait + Math.PI, [...m.plane, strength]);
+      }
+    }
+    // the plexi: there all the time, seen only where the animal is near it
+    gl.useProgram(P.wall.p);
+    gl.bindVertexArray(B.walls.vao);
+    gl.uniformMatrix4fv(P.wall.u.u_vp, false, vp);
+    gl.uniform3f(P.wall.u.u_eye, ...eye);
+    gl.uniform3f(P.wall.u.u_pos, ...life.pos);
+    gl.uniform1f(P.wall.u.u_fox, fox);
+    gl.uniform2f(P.wall.u.u_y, ROOM.y0, ROOM.y1);
+    gl.uniform4f(P.wall.u.u_hand, ...hand3.palm, hand3.on);
+    gl.drawArrays(gl.TRIANGLES, 0, B.walls.n);
 
-    gl.useProgram(P.bed.p);
     gl.bindVertexArray(empty);
-    gl.uniformMatrix4fv(P.bed.u.u_vp, false, vp);
-    gl.uniform1f(P.bed.u.u_n, Q.bed);
-    gl.uniform1f(P.bed.u.u_px, px * 0.011);
-    gl.uniform1f(P.bed.u.u_live, rd ? 1 : 0);
-    gl.uniform1i(P.bed.u.u_rd, 0);
-    gl.bindTexture(gl.TEXTURE_2D, rd ? rd[0].t : sims.x1.tex.t);
-    gl.drawArrays(gl.POINTS, 0, Q.bed * Q.bed);
+    gl.useProgram(P.snow.p);
+    gl.uniformMatrix4fv(P.snow.u.u_vp, false, vp);
+    gl.uniform1f(P.snow.u.u_t, time);
+    gl.uniform1f(P.snow.u.u_px, px);
+    gl.uniform3f(P.snow.u.u_room, ROOM.hx, ROOM.hz, ROOM.y1);
+    gl.drawArrays(gl.POINTS, 0, Q.snow);
 
     gl.useProgram(P.line.p);
     gl.bindVertexArray(B.lines.vao);
     gl.uniformMatrix4fv(P.line.u.u_vp, false, vp);
     gl.uniform1f(P.line.u.u_t, time);
     gl.drawArrays(gl.LINES, 0, B.lines.n);
+    if (hand3.on > 0.02) { // the hand: its bones as lines of light, its joints as points; brighter when it grips
+      const a = hand3.on * (hand3.hold ? 1 : 0.62), c = hand3.hold ? COL.ink : COL.acc, at = (i) => [hand3.pts[i * 3], hand3.pts[i * 3 + 1], hand3.pts[i * 3 + 2]];
+      gl.disable(gl.DEPTH_TEST); // seen through the animal and the glass, as a thing of light
+      B.handLines.set(new Float32Array(BONES.flatMap(([i, j]) => [...at(i), ...c, a, -1, ...at(j), ...c, a, -1])));
+      gl.bindVertexArray(B.handLines.vao);
+      gl.drawArrays(gl.LINES, 0, B.handLines.n);
+      gl.enable(gl.DEPTH_TEST);
+    }
 
     gl.useProgram(P.pts.p);
     gl.uniformMatrix4fv(P.pts.u.u_vp, false, vp);
@@ -1063,6 +1811,31 @@ export async function open3d({ data, lab, onClose, quality }) {
     gl.drawArrays(gl.POINTS, 0, B.pts.n);
     gl.bindVertexArray(B.slabPts.vao);
     gl.drawArrays(gl.POINTS, 0, B.slabPts.n);
+    if (hand3.on > 0.02) {
+      const a = hand3.on * (hand3.hold ? 1 : 0.8), c = hand3.hold ? COL.ink : COL.acc, tips = new Set([4, 8, 12, 16, 20]);
+      const pts = [];
+      const at = (i) => [hand3.pts[i * 3], hand3.pts[i * 3 + 1], hand3.pts[i * 3 + 2]];
+      for (let i = 0; i < 21; i++) pts.push(...at(i), ...c, a, tips.has(i) ? 0.085 : 0.06, 0);
+      for (const [i, j] of BONES) for (let t = 1; t < 5; t++) pts.push(...at(i).map((v, n) => mix(v, at(j)[n], t / 5)), ...c, a * 0.42, 0.058, 0); // a finger has thickness
+      for (const [i, j] of [[5, 9], [9, 13], [13, 17], [1, 5]]) for (let t = 1; t < 4; t++) { // and the palm is not hollow
+        const m = at(i).map((v, n) => (v + at(j)[n]) / 2);
+        pts.push(...m.map((v, n) => mix(v, at(0)[n], t / 4)), ...c, a * 0.3, 0.075, 0);
+      }
+      if (hand3.away && inv) { // away: a forearm, from the wrist back to below the eye, so that the hand is one's own
+        const side = dot(sub(hand3.palm, eye), inv.r) >= 0 ? 1 : -1;
+        const elbow = add(eye, add(scale(inv.f, 0.42), add(scale(inv.u, -0.46), scale(inv.r, 0.26 * side))));
+        for (let t = 1; t <= 16; t++) for (const off of [-1, 1]) { // two rows, a little apart: the two bones of the arm
+          const q = at(0).map((v, n) => mix(v, elbow[n], t / 16)), w = 0.035 + 0.02 * (t / 16);
+          pts.push(q[0] + inv.r[0] * off * w, q[1] + inv.r[1] * off * w, q[2] + inv.r[2] * off * w, ...c, a * 0.34 * (1 - 0.6 * (t / 16)), 0.07, 0);
+        }
+      }
+      pts.push(...hand3.palm, ...c, a * 0.5, hand3.hold ? 0.30 : 0.42, 2); // the palm: a hex ring, drawn in when it grips
+      gl.disable(gl.DEPTH_TEST);
+      B.handPts.set(new Float32Array(pts));
+      gl.bindVertexArray(B.handPts.vao);
+      gl.drawArrays(gl.POINTS, 0, B.handPts.n);
+      gl.enable(gl.DEPTH_TEST);
+    }
     gl.depthMask(true);
     gl.disable(gl.DEPTH_TEST);
 
@@ -1096,7 +1869,7 @@ export async function open3d({ data, lab, onClose, quality }) {
     gl.uniform1i(P.final.u.u_s, 0);
     gl.uniform1i(P.final.u.u_b, 1);
     gl.uniform1f(P.final.u.u_t, time);
-    gl.uniform1f(P.final.u.u_bloom, Q.bloom ? 0.9 : 0);
+    gl.uniform1f(P.final.u.u_bloom, Q.bloom ? 1.05 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     // ---- words: the slabs' names, and the thing under the pointer ----
@@ -1139,7 +1912,7 @@ export async function open3d({ data, lab, onClose, quality }) {
       fps = Math.round((frames * 1000) / (now - fpsAt));
       frames = 0;
       fpsAt = now;
-      read.textContent = `${formAt(time).a.name} · ${fps} fps · ${Math.round((Q.body + Q.bed * Q.bed) / 1000)}k grains · ${q}${rd ? '' : ' · still bed'} · ${data.built.v}`;
+      read.textContent = `${phaseOf(form) > 0.93 ? form.b.name : form.a.name}${corp > 0.5 ? ' · flesh' : ''} · ${fps} fps · ${Math.round(Q.body / 1000)}k grains · ${q} · ${data.built.v}`;
     }
   }
 
@@ -1153,6 +1926,7 @@ export async function open3d({ data, lab, onClose, quality }) {
   function close() {
     if (closed) return;
     closed = true;
+    camOff(); // the camera goes dark with the view
     cancelAnimationFrame(raf);
     window.removeEventListener('keydown', onKey);
     const lose = gl.getExtension('WEBGL_lose_context');
@@ -1162,5 +1936,13 @@ export async function open3d({ data, lab, onClose, quality }) {
   }
   root.querySelector('#v3-close').addEventListener('click', close);
   raf = requestAnimationFrame(frame);
-  return { close, stats, setQuality, get quality() { return q; }, get form() { return formAt(still ? 4.2 : (performance.now() - t0) / 1000).a.name; }, liveBed: !!rd, seek(sec) { t0 = performance.now() - sec * 1000; } };
+  return { close, stats, setQuality, get quality() { return q; }, get form() { const f = formAt(still ? 12 : (performance.now() - t0) / 1000 + CYCLE - 1.9); return phaseOf(f) > 0.93 ? f.b.name : f.a.name; }, liveBed: !!rd, setTraits, get traits() { return { ...traits }; }, get tablet() { return tabOpen; },
+    // a hand given by hand (for a look without a camera): { pts, world, aspect, mirrored } or null
+    setAway, get away() { return away; }, get eye() { return [...eye]; },
+    setHand, get hand() { return { on: hand3.on, palm: [...hand3.palm], pts: Array.from(hand3.pts), hold: hand3.hold, open: hand3.open, spin: hand3.spin, camera: !!cam3 }; }, setTablet: setTab, get fox() { return { pos: [...life.pos], heading: life.heading, move: life.move, resting: life.rest > 0, held: life.held, lift: life.lift, spin: life.spin }; },
+    // for a look at a later moment of its round: the walk run forward by so many seconds, with its rests skipped when asked
+    stroll(sec, rests = true, again = null) { const f = formAt(12); for (let i = 0; i < sec / 0.05; i++) { if (!rests) life.rest = 0; if (again) again(lastTime + i * 0.05); else if (hand3.fresh) hand3.seen = lastTime + i * 0.05; walk(lastTime + i * 0.05, 0.05, f); } },
+    // hold(sec): the form's clock stopped at that second, for a steady look (the walk goes on); hold(null) lets it run
+    hold(sec) { held = sec; },
+    seek(sec) { t0 = performance.now() - (sec - CYCLE + 1.9) * 1000; } };
 }
