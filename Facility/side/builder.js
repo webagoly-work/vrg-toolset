@@ -33,7 +33,7 @@
     }
     function save() { const a = make('a'), url = URL.createObjectURL(new Blob([P.text()], { type: 'application/json' })); a.href = url; a.download = 'vrg-letesitmeny-alaprajz.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000); note = 'Fájlba mentve: ' + a.download; bad = false; show(); }
     function gone() { if (!pick) return; const id = pick, name = P.room(id).hu; say(P.remove(id), name + ' törölve. Ctrl+Z visszahozza.'); }
-    function toggle(v) { if (v === on) return; const all = Math.abs(V.cam.z - V.whole().z) < .02; on = v; drag = null; if (on) app.service(false); else note = ''; bad = false; pick = ''; app.pick({}); show(); V.inset = on && V.W > 900 ? panel.offsetWidth + 12 : 0; if (all) app.whole(); stage.style.cursor = ''; app.wake(); }
+    function toggle(v) { if (v === on) return; const all = Math.abs(V.cam.z - V.whole().z) < .02; on = v; drag = null; if (on) app.service(false); else note = ''; bad = false; pick = ''; app.pick({}); show(); V.inset = on && V.W > 900 ? { left: panel.offsetWidth + 12 } : {}; if (all) app.whole(); stage.style.cursor = ''; app.wake(); }
     key.addEventListener('click', () => toggle(!on));
 
     // ---------------------------------------------------------------- the pointer, before the page's own handlers

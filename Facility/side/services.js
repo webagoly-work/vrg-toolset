@@ -29,7 +29,7 @@
     { id: 'tube', hu: 'Csőposta', en: 'Pneumatic tube', lane: 'ceil', dy: 56, dx: 27.8, r: 2, at: 'desk', up: 0, hub: 'd-vault', unit: 'csomag',
       carries: 'megírt fájlok, commitok, artifactok az irattárba', source: 'Edit, Write, git commit, artifact hívások' },
     { id: 'fire', hu: 'Tűzivíz', en: 'Fire line', lane: 'ceil', dy: 60.4, dx: 1.2, r: .8, at: 'run', up: 0, hub: 'v-plant', unit: 'riasztás',
-      carries: 'hiba és elakadás', source: 'API-hiba, sorozatos hiba, régóta néma munkamenet' },
+      carries: 'hiba és elakadás', source: 'API-hiba, és munkamenet, amely 12 perce hiába vár a modell válaszára' },
   ];
   const TYPE = Object.fromEntries(TYPES.map(t => [t.id, t]));
   const HALF = { read: .18, desk: .42, run: .66, comm: .88 };

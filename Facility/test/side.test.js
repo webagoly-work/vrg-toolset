@@ -64,7 +64,8 @@ test('the demo: the format of the live feed, the same picture for the same time,
   const g = demo.create(20, L), a = g.at(1e12), b = g.at(1e12); assert.deepEqual(a, b); assert.equal(a.format, 'vrg-facility-live'); assert.equal(a.sessions.length, 20); assert.equal(a.demo, true);
   const kinds = new Set(), states = new Set(); for (let t = 0; t < 300e3; t += 1000) { const s = g.at(1e12 + t); s.feed.forEach(e => { kinds.add(e.kind); assert.ok(e.t <= s.at); }); s.sessions.forEach(x => states.add(x.state)); }
   for (const k of ['test', 'commit', 'publish', 'msg']) assert.ok(kinds.has(k), k); for (const k of ['work', 'think', 'ask', 'done', 'rest']) assert.ok(states.has(k), k);
-  assert.equal(demo.create('all', L).at(1e12).sessions.length, L.rooms.filter(r => (r.div || r.area) && r.area !== 'lounge').length);
+  const full = demo.create('all', L).at(1e12).sessions, m = createSeating(L).update(full, { now: 1e12 }); assert.equal(full.filter(s => s.state === 'work').length, L.rooms.filter(r => (r.div || r.area) && r.area !== 'lounge').length);
+  assert.equal(new Set([...m.values()].map(p => p.room)).size, L.rooms.filter(r => r.div || r.area).length, 'somebody in every room, the lounge too');
 });
 
 test('the page: current, one file, nothing from the network, no absolute path', () => {

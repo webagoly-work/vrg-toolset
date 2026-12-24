@@ -132,21 +132,24 @@
     const byId = () => new Map(S.sessions.map(s => [s.id, s]));
     function marks(T) {
       screen(); const list = byId(), z = cam.z, big = clamp(10.5 + z * 1.6, 11, 14), f1 = '600 ' + big + 'px ' + FONT, f2 = '500 ' + (big - 1.5) + 'px ' + FONT, f3 = '500 ' + clamp(8.5 + z, 9, 11.5) + 'px ' + FONT;
-      F.textBaseline = 'alphabetic'; F.textAlign = 'left';
+      F.textBaseline = 'alphabetic'; F.textAlign = 'left'; const plates = [];
       for (const R of S.rooms.values()) {
-        const r = R.rec, w = r.w * z, x = X(r.x), y = Y(r.y - r.h); if (w < 34 || !seen(r.x, r.y - r.h, r.w, r.h)) continue;
+        const r = R.rec, w = r.w * z, x = X(r.x), y = Y(r.y - r.h); if (w < 20 || !seen(r.x, r.y - r.h, r.w, r.h)) continue;
         let top = y + 4; const here = R.sids.map(id => list.get(id)).filter(Boolean), lounge = r.area === 'lounge';
         if (!here.length || lounge || w > 210 || sel.hover === r.id) { const [s, n] = fit(r.hu, w - 14, f3); if (s) { F.font = f3; F.fillStyle = K.a(P.plate, P.night ? .62 : .7); F.fillRect(x + 4, top, n + 8, 13); F.fillStyle = here.length ? P.ink : P.dim; F.fillText(s, x + 8, top + 10); if (here.length && !lounge) top += 15; } }
         if (lounge || !here.length) continue;
         const cols = here.length > 1 && w > 300 ? here.length : 1, cw = Math.min(cols > 1 ? (w - 8) / cols : w - 8, 300);
+        // a narrow room (a cell from far away): the name goes under the mark, where the whole width is free
+        const slim = w < 34 || w < 92 && r.h * z > 36 && here.length === 1 && fit(here[0].name, cw - 30, f1)[0] !== here[0].name;
+        if (slim) { const s = here[0], f4 = '600 ' + (big - 1.5) + 'px ' + FONT, [a, an] = w < 34 ? ['', 0] : fit(s.name, cw - 5, f4), cx = w < 34 ? x + 1 : x + 4, bw = Math.max(Math.min(22, w - 2), an + 9), ch = a ? big * 2 + 6 : big + 7; plates.push([cx, top, bw, ch]); F.fillStyle = K.a(P.plate, .86); F.fillRect(cx, top, bw, ch); F.fillStyle = P[COLOR[s.mark]]; F.fillRect(cx, top, 2.5, ch); if (sel.sid === s.id) { F.strokeStyle = P.ink; F.lineWidth = 1; F.strokeRect(cx + .5, top + .5, bw - 1, ch - 1); } mark(F, cx + Math.min(12, bw / 2 + 1), top + big * .68 + 1.5, big * .37, s.mark, P, T); if (a) { F.font = f4; F.fillStyle = P.ink; F.fillText(a, cx + 6, top + big * 2 + 1.5); } continue; }
         here.slice(0, cols > 1 ? 4 : 3).forEach((s, i) => {
-          const cx = x + 4 + (cols > 1 ? i * cw : 0), two = r.h * z > 74 && s.label, ch = two ? big * 2 + 9 : big + 7, cy = cols > 1 ? top : top + i * (ch + 2); const [a, an] = fit(s.name, cw - 30, f1), [b, bn] = two ? fit(s.label, cw - 14, f2) : ['', 0], bw = Math.min(cw - 2, Math.max(an + 27, bn + 13));
+          const cx = x + 4 + (cols > 1 ? i * cw : 0), two = r.h * z > 74 && s.label, ch = two ? big * 2 + 9 : big + 7, cy = cols > 1 ? top : top + i * (ch + 2); const [a, an] = fit(s.name, cw - 30, f1), [b, bn] = two ? fit(s.label, cw - 14, f2) : ['', 0], bw = Math.min(cw - 2, Math.max(an + 27, bn + 13)); plates.push([cx, cy, bw, ch]);
           F.fillStyle = K.a(P.plate, .86); F.fillRect(cx, cy, bw, ch); F.fillStyle = P[COLOR[s.mark]]; F.fillRect(cx, cy, 2.5, ch); if (sel.sid === s.id) { F.strokeStyle = P.ink; F.lineWidth = 1; F.strokeRect(cx + .5, cy + .5, bw - 1, ch - 1); }
           mark(F, cx + 12, cy + big * .68 + 1.5, big * .37, s.mark, P, T); F.font = f1; F.fillStyle = P.ink; F.fillText(a, cx + 21, cy + big + 1); if (two) { F.font = f2; F.fillStyle = P.dim; F.fillText(b, cx + 8, cy + big * 2 + 3.5); }
         });
       }
       // over the heads: only what you should notice; at work the plate says it already
-      for (const a of S.actors.values()) { if (a.leaving || a.riding || a.legs.length) continue; const sit = a.pose === 'sit' || a.pose === 'type' || a.pose === 'sitread' || a.pose === 'slump', m = a.mark; if (m === 'work' && z < 1.2 || m === 'rest' && z < .9 || a.helper && z < 1) continue; const px = X(a.x), py = Y(a.y - (a.pose === 'hail' ? 47 : sit ? 38 : 45) * (a.helper ? .93 : 1)); if (px < -20 || px > W + 20 || py < -20 || py > H + 20) continue; const q = clamp(4 + z * 1.7, 4.6, 8) * (a.helper ? .75 : 1); F.fillStyle = K.a(P.plate, .8); F.beginPath(); F.arc(px, py - q, q * 1.55, 0, 7); F.fill(); mark(F, px, py - q, q, m, P, T); }
+      for (const a of S.actors.values()) { if (a.leaving || a.riding || a.legs.length) continue; const sit = a.pose === 'sit' || a.pose === 'type' || a.pose === 'sitread' || a.pose === 'slump', m = a.mark; if (m === 'work' && z < 1.2 || m === 'rest' && z < .9 || a.helper && z < 1) continue; const px = X(a.x), py = Y(a.y - (a.pose === 'hail' ? 47 : sit ? 38 : 45) * (a.helper ? .93 : 1)); if (px < -20 || px > W + 20 || py < -20 || py > H + 20) continue; const q = clamp(4 + z * 1.7, 4.6, 8) * (a.helper ? .75 : 1); if (plates.some(p => px > p[0] - q && px < p[0] + p[2] + q && py > p[1] && py - q * 2.55 < p[1] + p[3])) continue; F.fillStyle = K.a(P.plate, .8); F.beginPath(); F.arc(px, py - q, q * 1.55, 0, 7); F.fill(); mark(F, px, py - q, q, m, P, T); }
       world(F);
     }
     function outline() { const one = (id, c, w) => { const r = id && L.rooms.find(q => q.id === id); if (!r) return; F.strokeStyle = c; F.lineWidth = w / cam.z; F.strokeRect(r.x - 1.5 / cam.z, r.y - r.h - 1.5 / cam.z, r.w + 3 / cam.z, r.h + 3 / cam.z); }; if (sel.hover !== sel.room) one(sel.hover, K.a(P.ink, .55), 1.2); one(sel.room, P.ink, 2); }
@@ -154,12 +157,12 @@
     // ---------------------------------------------------------------- camera
     // the whole building always fits, however small the window is
     const zMin = () => Math.min(Z0, whole().z);
-    function bounds(c) { c.z = clamp(c.z, zMin(), Z1); const w = L.world, hw = W / 2 / c.z, hh = H / 2 / c.z; c.x = clamp(c.x, Math.min(w.x + hw * .5, w.x + w.w / 2), Math.max(w.x + w.w - hw * .5, w.x + w.w / 2)); c.y = clamp(c.y, Math.min(w.y + hh * .5, w.y + w.h / 2), Math.max(w.y + w.h - hh * .5, w.y + w.h / 2)); return c; }
+    function bounds(c) { c.z = clamp(c.z, zMin(), Z1); const w = L.world, hw = W / 2 / c.z, hh = H / 2 / c.z; c.x = clamp(c.x, Math.min(w.x + hw * .5, w.x + w.w / 2) - inset.left / 2 / c.z, Math.max(w.x + w.w - hw * .5, w.x + w.w / 2)); c.y = clamp(c.y, Math.min(w.y + hh * .5, w.y + w.h / 2) - inset.top / 2 / c.z, Math.max(w.y + w.h - hh * .5, w.y + w.h / 2)); return c; }
     function set(c) { cam = bounds({ ...cam, ...c }); moved = stamp; dirty = true; }
     function fly(c, ms = 520) { const to = bounds({ ...cam, ...c }); if (calm() || !ms) { goal = null; set(to); moved = -1e9; return; } goal = { a: cam, b: to, at: stamp, ms }; }
-    // `inset` = what a panel covers on the left; the picture is fitted beside it
-    let inset = 0;
-    function box(x, y, w, h, pad = 24, most = 99) { const z = Math.min((W - inset - 2 * pad) / w, (H - 2 * pad) / h, most); return { x: x + w / 2 - inset / 2 / z, y: y + h / 2, z }; }
+    // `inset` = what a panel covers on the left or at the top; the picture is fitted beside it
+    let inset = { left: 0, top: 0 };
+    function box(x, y, w, h, pad = 24, most = 99) { const z = Math.min((W - inset.left - 2 * pad) / w, (H - inset.top - 2 * pad) / h, most); return { x: x + w / 2 - inset.left / 2 / z, y: y + h / 2 - inset.top / 2 / z, z }; }
     const whole = () => { const r = L.rooms, side = W > 900 ? 1 : .25, x0 = Math.min(...r.map(q => q.x)) - 150 * side, x1 = Math.max(...r.map(q => q.x + q.w)) + 130 * side, y0 = Math.min(...r.map(q => q.y - q.h), ...L.lifts.map(l => l.top)) - 30, y1 = Math.max(...r.map(q => q.y)) + 60; return box(x0, y0, x1 - x0, y1 - y0, 6); };
     const roomBox = id => { const r = L.rooms.find(q => q.id === id); return box(r.x - 24, r.y - r.h - 34, r.w + 48, r.h + 74, 20, 4.2); };
     function zoomAt(px, py, k) { goal = null; const p = toWorld(px, py), z = clamp(cam.z * k, zMin(), Z1); set({ z, x: p.x - (px - W / 2) / z, y: p.y - (py - H / 2) / z }); }
@@ -187,7 +190,7 @@
     function setLayout(l) { L = l; svc = VF.services.createServices(L, r => { const k = kindOf(r); return k.spots && k.spots(r.w, r.h, r); }); maps.clear(); low = hi = null; touch(); }
     setLayout(L);
     return { frame, skip, size, set, fly, whole, roomBox, zoomAt, hitRoom, toWorld, setTheme, setLayout, touch, hooks, sel, X, Y, seen, get cam() { return cam; }, get P() { return P; }, get svc() { return svc; }, get W() { return W; }, get H() { return H; }, get t() { return t; },
-      service(on, types, off) { serviceOn = !!on; only = types || null; this.linesOff = off || null; touch(); }, get inService() { return serviceOn; }, get inset() { return inset; }, set inset(v) { inset = v; }, drop(id) { for (const k of [...maps.keys()]) if (k.endsWith(':' + id)) maps.delete(k); touch(); } };
+      service(on, types, off) { serviceOn = !!on; only = types || null; this.linesOff = off || null; touch(); }, get inService() { return serviceOn; }, get inset() { return inset; }, set inset(v) { inset = { left: 0, top: 0, ...v }; }, drop(id) { for (const k of [...maps.keys()]) if (k.endsWith(':' + id)) maps.delete(k); touch(); } };
   }
   VF.view = { create, mark, COLOR, FONT };
 })(typeof self !== 'undefined' ? self : this);

@@ -60,13 +60,16 @@
   function createAll(layout) {
     const rooms = layout.rooms.filter(r => (r.div || r.area) && r.area !== 'lounge'), tag = { hall: '#nagyprojekt', research: '#kutatas', test: '#kiserlet', sci: '#labor', clean: '#tiszta', dark: '#artifact', debate: '#vita', cells: '#cella', tower: '#torony' };
     const names = ['Rét', 'Fecske', 'Moha', 'Tölgy', 'Pajta', 'Vitorla', 'Tábla', 'Bagoly', 'Híd', 'Csiga', 'Kavics', 'Iránytű', 'Kakukk', 'Zsálya', 'Bodza', 'Gerenda', 'Nád', 'Hópehely', 'Dió', 'Kréta', 'Fonal', 'Harang', 'Kagyló', 'Ösvény', 'Parázs', 'Lencse', 'Kötél', 'Szikra', 'Nyár', 'Zúzmó', 'Menta', 'Szál', 'Tégla', 'Rozs', 'Korall', 'Hárs', 'Pipacs', 'Fűz', 'Szirt', 'Ér', 'Kő', 'Szél'];
+    const DOING = { read: ['forrásfájlok', 'napló átnézése', 'leírás olvasása'], desk: ['vázlat', 'új lap', 'szerkesztés'], run: ['tesztek', 'építés', 'ellenőrzés'], comm: ['egyeztetés', 'külső hívás', 'válasz'] };
     function at(ms) {
       const sessions = rooms.map((r, i) => { const sig = { calls: 40, read: 1, desk: 1, run: 1, comm: 1, web: 0, art: 0, msg: 0, flow: 0 }; sig[r.focus] = 30; const m = r.area === 'hall' ? 6 : r.area === 'debate' ? 3 : r.area === 'research' ? 3 : i % 4 === 1 ? 1 : 0;
         const agents = Array.from({ length: m }, (_, h) => ({ id: 'agent-' + h, name: HELP[h], state: 'work', station: ['read', 'run', 'desk', 'comm'][h % 4], label: HELP[h], since: ms - 9000 }));
-        return { id: uuid(i), name: names[i % names.length], tags: r.area ? tag[r.area] || '' : '', place: '', model: 'opus-5-6', ctx: 90000, orchestrator: r.area === 'tower', headless: false, div: r.div || '', unit: r.hu, at: ms - 1000, state: 'work', station: r.focus, label: r.hu, tool: '', since: ms - 20000, sig, flow: { input: 3000, cacheWrite: 9000, output: 4000, cacheRead: 200000, run: 1, web: 0, compact: 0 }, agents }; });
+        return { id: uuid(i), name: names[i % names.length], tags: r.area ? tag[r.area] || '' : '', place: '', model: 'opus-5-6', ctx: 90000, orchestrator: r.area === 'tower', headless: false, div: r.div || '', unit: r.hu, at: ms - 1000, state: 'work', station: r.focus, label: DOING[r.focus][i % 3], tool: '', since: ms - 20000, sig, flow: { input: 3000, cacheWrite: 9000, output: 4000, cacheRead: 200000, run: 1, web: 0, compact: 0 }, agents }; });
+      // and three who finished long ago, for the lounge
+      ['Som', 'Kalász', 'Zápor'].forEach((name, k) => sessions.push({ id: uuid(60 + k), name, tags: '', place: '', model: 'opus-5-6', ctx: 60000, orchestrator: false, headless: false, div: 'ops', unit: '', at: ms - 12e5 - k * 3e5, state: 'rest', station: 'desk', label: '', tool: '', since: ms - 12e5 - k * 3e5, sig: { calls: 0, read: 0, desk: 0, run: 0, comm: 0, web: 0, art: 0, msg: 0, flow: 0 }, flow: { input: 0, cacheWrite: 0, output: 0, cacheRead: 0, run: 0, web: 0, compact: 0 }, agents: [] }));
       return { format: 'vrg-facility-live', version: 1, demo: true, at: ms, sessions, feed: [] };
     }
-    return { at, n: rooms.length };
+    return { at, n: rooms.length + 3 };
   }
   return { create, CAST };
 });

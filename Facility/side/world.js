@@ -36,7 +36,7 @@
     const deep = sv.floor + sv.slab + sv.ceil, outer = 20, solid = L.rooms.filter(r => !r.inside), first = L.levels[0], last = L.levels[L.levels.length - 1];
     const ceilTop = r => { if (r.y <= first) return r.y - r.h - 8; let y = null; for (const v of L.levels) if (v + deep <= r.y - r.h + 2) y = v; return (y == null ? r.y - r.h - 30 : y + sv.floor + sv.slab) - 6; };
     const mass = solid.map(r => { const s = r.y <= first ? 7 : outer, t = ceilTop(r); return [r.x - s, t, r.w + 2 * s, r.y + sv.floor + sv.slab + (r.y === last ? 14 : 5) - t]; });
-    for (const l of L.lifts) mass.push([l.x - 6, l.top - 10, l.w + 12, last + 50 - l.top]); for (const s of L.risers) mass.push([s.x - 6, s.top + 8, s.w + 12, last + 44 - s.top]);
+    for (const l of L.lifts) mass.push([l.x - 6, l.top - 10, l.w + 12, last + 61 - l.top]); for (const s of L.risers) mass.push([s.x - 6, s.top + 8, s.w + 12, last + 43 - s.top]);
     g.lineJoin = 'miter'; g.strokeStyle = K.a(P.shade, .5); g.lineWidth = 9; for (const m of mass) g.strokeRect(...m); g.strokeStyle = P.edge; g.lineWidth = 2.8; for (const m of mass) g.strokeRect(...m);
     q = g.createLinearGradient(0, -150, 0, last); q.addColorStop(0, P.cut); q.addColorStop(1, P.cutLo); g.fillStyle = q; for (const m of mass) g.fillRect(...m);
     g.save(); g.beginPath(); for (const m of mass) g.rect(...m); g.clip(); g.strokeStyle = K.a(P.cutHatch, .5); g.lineWidth = .5; g.beginPath(); for (let x = W.x - 1300; x < W.x + W.w + 100; x += 5) { g.moveTo(x, W.y + W.h); g.lineTo(x + W.h, W.y); } g.stroke(); g.restore();

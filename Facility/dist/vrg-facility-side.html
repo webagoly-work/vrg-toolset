@@ -44,10 +44,11 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
 .legend h2, .drawer h2 { margin: 0 0 6px; font: 600 15px/1.3 var(--cond); }
 .legend dl { display: grid; grid-template-columns: 26px 1fr; gap: 5px 8px; margin: 0 0 12px; align-items: center; } .legend dt, .legend dd { margin: 0; } .legend canvas { position: static; display: block; }
 .legend p { margin: 0 0 10px; color: var(--dim); } .legend kbd { font: 600 12px var(--text); border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; }
-.lines { position: absolute; left: 12px; top: 12px; width: min(560px, calc(100% - 24px)); display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 26px; max-height: calc(100% - 80px); overflow: auto; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; cursor: auto; }
+.lines { position: absolute; left: 12px; top: 12px; width: min(560px, calc(100% - 24px)); display: grid; grid-template-columns: repeat(auto-fit, minmax(226px, 1fr)); gap: 0 22px; max-height: calc(100% - 80px); overflow: auto; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; cursor: auto; }
 .lines h2, .lines p { grid-column: 1 / -1; } .lines h2 { margin: 0 0 6px; font: 600 15px/1.3 var(--cond); }
 .lines label { display: grid; grid-template-columns: 16px 34px 1fr auto; gap: 7px; align-items: center; padding: 3px 0; cursor: pointer; } .lines label canvas { position: static; }
 .lines label b { font-weight: 500; } .lines label small { color: var(--dim); font-variant-numeric: tabular-nums; } .lines p { margin: 6px 0 0; color: var(--dim); font-size: 13px; }
+[data-theme="day"] .lines canvas { background: #cfc9ba; border-radius: 2px; }
 .edit { display: block; width: min(300px, calc(100% - 24px)); } .edit .row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .edit button { padding: 3px 10px; background: var(--raised); } .edit button:hover:not(:disabled) { border-color: var(--dim); } .edit button:disabled { color: var(--faint); cursor: default; }
 .edit fieldset { margin: 8px 0; padding: 6px 10px 10px; border: 1px solid var(--line); border-radius: 3px; } .edit legend { padding: 0 5px; font-weight: 600; } .edit fieldset button { margin-top: 6px; }
 .edit .field { grid-template-columns: 1fr 1fr; gap: 8px; cursor: auto; } .edit .field span { color: var(--dim); font-size: 13px; } .edit input, .edit select { font: inherit; color: inherit; min-width: 0; width: 100%; padding: 2px 6px; background: var(--raised); border: 1px solid var(--line); border-radius: 3px; } .edit .row select { flex: 1; width: auto; } .edit p.no { color: var(--fail); }
@@ -77,12 +78,13 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
 .list p { margin: 8px; color: var(--dim); }
 .log { flex: 0 0 var(--log, 200px); min-height: 40px; overflow: auto; padding: 8px 14px; }
 .log ol { list-style: none; margin: 0; padding: 0; } .log li { display: grid; grid-template-columns: 60px 1fr; gap: 0 6px; padding: 2px 0; font-size: 13px; } .log time { color: var(--faint); font-variant-numeric: tabular-nums; } .log li span { color: var(--dim); overflow-wrap: anywhere; } .log li b { font-weight: 600; color: var(--ink); }
-.log .fail { color: var(--fail); } .log .done { color: var(--done); } .log .ask { color: var(--ask); }
+.log li.none { display: block; color: var(--dim); } .log .fail { color: var(--fail); } .log .done { color: var(--done); } .log .ask { color: var(--ask); }
 .icon { display: block; }
 
 @media (max-width: 820px) {
   .body { flex-direction: column; } .split:not(.row) { width: auto; height: 7px; border-left: 0; border-top: 1px solid var(--line); cursor: row-resize; }
   .drawer { width: auto !important; height: var(--drawer-h, 42%); } .card { max-height: 70%; } .log { flex-basis: 90px; }
+  .lines { max-height: max(42%, 130px); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 
@@ -223,7 +225,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
     { id: 'tube', hu: 'Csőposta', en: 'Pneumatic tube', lane: 'ceil', dy: 56, dx: 27.8, r: 2, at: 'desk', up: 0, hub: 'd-vault', unit: 'csomag',
       carries: 'megírt fájlok, commitok, artifactok az irattárba', source: 'Edit, Write, git commit, artifact hívások' },
     { id: 'fire', hu: 'Tűzivíz', en: 'Fire line', lane: 'ceil', dy: 60.4, dx: 1.2, r: .8, at: 'run', up: 0, hub: 'v-plant', unit: 'riasztás',
-      carries: 'hiba és elakadás', source: 'API-hiba, sorozatos hiba, régóta néma munkamenet' },
+      carries: 'hiba és elakadás', source: 'API-hiba, és munkamenet, amely 12 perce hiába vár a modell válaszára' },
   ];
   const TYPE = Object.fromEntries(TYPES.map(t => [t.id, t]));
   const HALF = { read: .18, desk: .42, run: .66, comm: .88 };
@@ -1462,7 +1464,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
       A.box(w * .735, 1.5, 12, 24, P.steel, { r: 1.5 }); A.screen(w * .735 + 2, 15, 8, 7, 'ui'); A.path([[w * .735 + 12, 18], [w * .735 + 25, 18]], P.steel, 1.6);
       A.plant(w - 30, 2, 1.45, 'tall'); A.plant(76, 2, .9, 'fan'); A.clock(w * .585, h - 26, 6.5);
       for (const [x, d] of [[w * .2, 26], [w * .33, 18], [w * .67, 22], [w * .84, 30]]) A.pendant(x, d, { form: 'globe', k: .34, wide: 30 });
-      A.ambient(P.warm, .10); A.text('VARLER', cx, 28, 7, P.night ? A.a(P.ink, .7) : P.white, { align: 'center', weight: 600 });
+      A.ambient(P.warm, .10); A.text('VARLER', cx, 50, 7, P.night ? A.a(P.ink, .7) : P.white, { align: 'center', weight: 600 });
     },
     live(A, t, use) { const { w } = A; if (use.desk || use.comm) screen(A, w * .435 + 12, 29, 20, 13, 'ui', t); if (use.run) screen(A, w * .735 + 2, 15, 8, 7, 'ui', t * 1.4); },
   };
@@ -1542,7 +1544,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
     const deep = sv.floor + sv.slab + sv.ceil, outer = 20, solid = L.rooms.filter(r => !r.inside), first = L.levels[0], last = L.levels[L.levels.length - 1];
     const ceilTop = r => { if (r.y <= first) return r.y - r.h - 8; let y = null; for (const v of L.levels) if (v + deep <= r.y - r.h + 2) y = v; return (y == null ? r.y - r.h - 30 : y + sv.floor + sv.slab) - 6; };
     const mass = solid.map(r => { const s = r.y <= first ? 7 : outer, t = ceilTop(r); return [r.x - s, t, r.w + 2 * s, r.y + sv.floor + sv.slab + (r.y === last ? 14 : 5) - t]; });
-    for (const l of L.lifts) mass.push([l.x - 6, l.top - 10, l.w + 12, last + 50 - l.top]); for (const s of L.risers) mass.push([s.x - 6, s.top + 8, s.w + 12, last + 44 - s.top]);
+    for (const l of L.lifts) mass.push([l.x - 6, l.top - 10, l.w + 12, last + 61 - l.top]); for (const s of L.risers) mass.push([s.x - 6, s.top + 8, s.w + 12, last + 43 - s.top]);
     g.lineJoin = 'miter'; g.strokeStyle = K.a(P.shade, .5); g.lineWidth = 9; for (const m of mass) g.strokeRect(...m); g.strokeStyle = P.edge; g.lineWidth = 2.8; for (const m of mass) g.strokeRect(...m);
     q = g.createLinearGradient(0, -150, 0, last); q.addColorStop(0, P.cut); q.addColorStop(1, P.cutLo); g.fillStyle = q; for (const m of mass) g.fillRect(...m);
     g.save(); g.beginPath(); for (const m of mass) g.rect(...m); g.clip(); g.strokeStyle = K.a(P.cutHatch, .5); g.lineWidth = .5; g.beginPath(); for (let x = W.x - 1300; x < W.x + W.w + 100; x += 5) { g.moveTo(x, W.y + W.h); g.lineTo(x + W.h, W.y); } g.stroke(); g.restore();
@@ -2123,21 +2125,24 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
     const byId = () => new Map(S.sessions.map(s => [s.id, s]));
     function marks(T) {
       screen(); const list = byId(), z = cam.z, big = clamp(10.5 + z * 1.6, 11, 14), f1 = '600 ' + big + 'px ' + FONT, f2 = '500 ' + (big - 1.5) + 'px ' + FONT, f3 = '500 ' + clamp(8.5 + z, 9, 11.5) + 'px ' + FONT;
-      F.textBaseline = 'alphabetic'; F.textAlign = 'left';
+      F.textBaseline = 'alphabetic'; F.textAlign = 'left'; const plates = [];
       for (const R of S.rooms.values()) {
-        const r = R.rec, w = r.w * z, x = X(r.x), y = Y(r.y - r.h); if (w < 34 || !seen(r.x, r.y - r.h, r.w, r.h)) continue;
+        const r = R.rec, w = r.w * z, x = X(r.x), y = Y(r.y - r.h); if (w < 20 || !seen(r.x, r.y - r.h, r.w, r.h)) continue;
         let top = y + 4; const here = R.sids.map(id => list.get(id)).filter(Boolean), lounge = r.area === 'lounge';
         if (!here.length || lounge || w > 210 || sel.hover === r.id) { const [s, n] = fit(r.hu, w - 14, f3); if (s) { F.font = f3; F.fillStyle = K.a(P.plate, P.night ? .62 : .7); F.fillRect(x + 4, top, n + 8, 13); F.fillStyle = here.length ? P.ink : P.dim; F.fillText(s, x + 8, top + 10); if (here.length && !lounge) top += 15; } }
         if (lounge || !here.length) continue;
         const cols = here.length > 1 && w > 300 ? here.length : 1, cw = Math.min(cols > 1 ? (w - 8) / cols : w - 8, 300);
+        // a narrow room (a cell from far away): the name goes under the mark, where the whole width is free
+        const slim = w < 34 || w < 92 && r.h * z > 36 && here.length === 1 && fit(here[0].name, cw - 30, f1)[0] !== here[0].name;
+        if (slim) { const s = here[0], f4 = '600 ' + (big - 1.5) + 'px ' + FONT, [a, an] = w < 34 ? ['', 0] : fit(s.name, cw - 5, f4), cx = w < 34 ? x + 1 : x + 4, bw = Math.max(Math.min(22, w - 2), an + 9), ch = a ? big * 2 + 6 : big + 7; plates.push([cx, top, bw, ch]); F.fillStyle = K.a(P.plate, .86); F.fillRect(cx, top, bw, ch); F.fillStyle = P[COLOR[s.mark]]; F.fillRect(cx, top, 2.5, ch); if (sel.sid === s.id) { F.strokeStyle = P.ink; F.lineWidth = 1; F.strokeRect(cx + .5, top + .5, bw - 1, ch - 1); } mark(F, cx + Math.min(12, bw / 2 + 1), top + big * .68 + 1.5, big * .37, s.mark, P, T); if (a) { F.font = f4; F.fillStyle = P.ink; F.fillText(a, cx + 6, top + big * 2 + 1.5); } continue; }
         here.slice(0, cols > 1 ? 4 : 3).forEach((s, i) => {
-          const cx = x + 4 + (cols > 1 ? i * cw : 0), two = r.h * z > 74 && s.label, ch = two ? big * 2 + 9 : big + 7, cy = cols > 1 ? top : top + i * (ch + 2); const [a, an] = fit(s.name, cw - 30, f1), [b, bn] = two ? fit(s.label, cw - 14, f2) : ['', 0], bw = Math.min(cw - 2, Math.max(an + 27, bn + 13));
+          const cx = x + 4 + (cols > 1 ? i * cw : 0), two = r.h * z > 74 && s.label, ch = two ? big * 2 + 9 : big + 7, cy = cols > 1 ? top : top + i * (ch + 2); const [a, an] = fit(s.name, cw - 30, f1), [b, bn] = two ? fit(s.label, cw - 14, f2) : ['', 0], bw = Math.min(cw - 2, Math.max(an + 27, bn + 13)); plates.push([cx, cy, bw, ch]);
           F.fillStyle = K.a(P.plate, .86); F.fillRect(cx, cy, bw, ch); F.fillStyle = P[COLOR[s.mark]]; F.fillRect(cx, cy, 2.5, ch); if (sel.sid === s.id) { F.strokeStyle = P.ink; F.lineWidth = 1; F.strokeRect(cx + .5, cy + .5, bw - 1, ch - 1); }
           mark(F, cx + 12, cy + big * .68 + 1.5, big * .37, s.mark, P, T); F.font = f1; F.fillStyle = P.ink; F.fillText(a, cx + 21, cy + big + 1); if (two) { F.font = f2; F.fillStyle = P.dim; F.fillText(b, cx + 8, cy + big * 2 + 3.5); }
         });
       }
       // over the heads: only what you should notice; at work the plate says it already
-      for (const a of S.actors.values()) { if (a.leaving || a.riding || a.legs.length) continue; const sit = a.pose === 'sit' || a.pose === 'type' || a.pose === 'sitread' || a.pose === 'slump', m = a.mark; if (m === 'work' && z < 1.2 || m === 'rest' && z < .9 || a.helper && z < 1) continue; const px = X(a.x), py = Y(a.y - (a.pose === 'hail' ? 47 : sit ? 38 : 45) * (a.helper ? .93 : 1)); if (px < -20 || px > W + 20 || py < -20 || py > H + 20) continue; const q = clamp(4 + z * 1.7, 4.6, 8) * (a.helper ? .75 : 1); F.fillStyle = K.a(P.plate, .8); F.beginPath(); F.arc(px, py - q, q * 1.55, 0, 7); F.fill(); mark(F, px, py - q, q, m, P, T); }
+      for (const a of S.actors.values()) { if (a.leaving || a.riding || a.legs.length) continue; const sit = a.pose === 'sit' || a.pose === 'type' || a.pose === 'sitread' || a.pose === 'slump', m = a.mark; if (m === 'work' && z < 1.2 || m === 'rest' && z < .9 || a.helper && z < 1) continue; const px = X(a.x), py = Y(a.y - (a.pose === 'hail' ? 47 : sit ? 38 : 45) * (a.helper ? .93 : 1)); if (px < -20 || px > W + 20 || py < -20 || py > H + 20) continue; const q = clamp(4 + z * 1.7, 4.6, 8) * (a.helper ? .75 : 1); if (plates.some(p => px > p[0] - q && px < p[0] + p[2] + q && py > p[1] && py - q * 2.55 < p[1] + p[3])) continue; F.fillStyle = K.a(P.plate, .8); F.beginPath(); F.arc(px, py - q, q * 1.55, 0, 7); F.fill(); mark(F, px, py - q, q, m, P, T); }
       world(F);
     }
     function outline() { const one = (id, c, w) => { const r = id && L.rooms.find(q => q.id === id); if (!r) return; F.strokeStyle = c; F.lineWidth = w / cam.z; F.strokeRect(r.x - 1.5 / cam.z, r.y - r.h - 1.5 / cam.z, r.w + 3 / cam.z, r.h + 3 / cam.z); }; if (sel.hover !== sel.room) one(sel.hover, K.a(P.ink, .55), 1.2); one(sel.room, P.ink, 2); }
@@ -2145,12 +2150,12 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
     // ---------------------------------------------------------------- camera
     // the whole building always fits, however small the window is
     const zMin = () => Math.min(Z0, whole().z);
-    function bounds(c) { c.z = clamp(c.z, zMin(), Z1); const w = L.world, hw = W / 2 / c.z, hh = H / 2 / c.z; c.x = clamp(c.x, Math.min(w.x + hw * .5, w.x + w.w / 2), Math.max(w.x + w.w - hw * .5, w.x + w.w / 2)); c.y = clamp(c.y, Math.min(w.y + hh * .5, w.y + w.h / 2), Math.max(w.y + w.h - hh * .5, w.y + w.h / 2)); return c; }
+    function bounds(c) { c.z = clamp(c.z, zMin(), Z1); const w = L.world, hw = W / 2 / c.z, hh = H / 2 / c.z; c.x = clamp(c.x, Math.min(w.x + hw * .5, w.x + w.w / 2) - inset.left / 2 / c.z, Math.max(w.x + w.w - hw * .5, w.x + w.w / 2)); c.y = clamp(c.y, Math.min(w.y + hh * .5, w.y + w.h / 2) - inset.top / 2 / c.z, Math.max(w.y + w.h - hh * .5, w.y + w.h / 2)); return c; }
     function set(c) { cam = bounds({ ...cam, ...c }); moved = stamp; dirty = true; }
     function fly(c, ms = 520) { const to = bounds({ ...cam, ...c }); if (calm() || !ms) { goal = null; set(to); moved = -1e9; return; } goal = { a: cam, b: to, at: stamp, ms }; }
-    // `inset` = what a panel covers on the left; the picture is fitted beside it
-    let inset = 0;
-    function box(x, y, w, h, pad = 24, most = 99) { const z = Math.min((W - inset - 2 * pad) / w, (H - 2 * pad) / h, most); return { x: x + w / 2 - inset / 2 / z, y: y + h / 2, z }; }
+    // `inset` = what a panel covers on the left or at the top; the picture is fitted beside it
+    let inset = { left: 0, top: 0 };
+    function box(x, y, w, h, pad = 24, most = 99) { const z = Math.min((W - inset.left - 2 * pad) / w, (H - inset.top - 2 * pad) / h, most); return { x: x + w / 2 - inset.left / 2 / z, y: y + h / 2 - inset.top / 2 / z, z }; }
     const whole = () => { const r = L.rooms, side = W > 900 ? 1 : .25, x0 = Math.min(...r.map(q => q.x)) - 150 * side, x1 = Math.max(...r.map(q => q.x + q.w)) + 130 * side, y0 = Math.min(...r.map(q => q.y - q.h), ...L.lifts.map(l => l.top)) - 30, y1 = Math.max(...r.map(q => q.y)) + 60; return box(x0, y0, x1 - x0, y1 - y0, 6); };
     const roomBox = id => { const r = L.rooms.find(q => q.id === id); return box(r.x - 24, r.y - r.h - 34, r.w + 48, r.h + 74, 20, 4.2); };
     function zoomAt(px, py, k) { goal = null; const p = toWorld(px, py), z = clamp(cam.z * k, zMin(), Z1); set({ z, x: p.x - (px - W / 2) / z, y: p.y - (py - H / 2) / z }); }
@@ -2178,7 +2183,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
     function setLayout(l) { L = l; svc = VF.services.createServices(L, r => { const k = kindOf(r); return k.spots && k.spots(r.w, r.h, r); }); maps.clear(); low = hi = null; touch(); }
     setLayout(L);
     return { frame, skip, size, set, fly, whole, roomBox, zoomAt, hitRoom, toWorld, setTheme, setLayout, touch, hooks, sel, X, Y, seen, get cam() { return cam; }, get P() { return P; }, get svc() { return svc; }, get W() { return W; }, get H() { return H; }, get t() { return t; },
-      service(on, types, off) { serviceOn = !!on; only = types || null; this.linesOff = off || null; touch(); }, get inService() { return serviceOn; }, get inset() { return inset; }, set inset(v) { inset = v; }, drop(id) { for (const k of [...maps.keys()]) if (k.endsWith(':' + id)) maps.delete(k); touch(); } };
+      service(on, types, off) { serviceOn = !!on; only = types || null; this.linesOff = off || null; touch(); }, get inService() { return serviceOn; }, get inset() { return inset; }, set inset(v) { inset = { left: 0, top: 0, ...v }; }, drop(id) { for (const k of [...maps.keys()]) if (k.endsWith(':' + id)) maps.delete(k); touch(); } };
   }
   VF.view = { create, mark, COLOR, FONT };
 })(typeof self !== 'undefined' ? self : this);
@@ -2246,13 +2251,16 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
   function createAll(layout) {
     const rooms = layout.rooms.filter(r => (r.div || r.area) && r.area !== 'lounge'), tag = { hall: '#nagyprojekt', research: '#kutatas', test: '#kiserlet', sci: '#labor', clean: '#tiszta', dark: '#artifact', debate: '#vita', cells: '#cella', tower: '#torony' };
     const names = ['Rét', 'Fecske', 'Moha', 'Tölgy', 'Pajta', 'Vitorla', 'Tábla', 'Bagoly', 'Híd', 'Csiga', 'Kavics', 'Iránytű', 'Kakukk', 'Zsálya', 'Bodza', 'Gerenda', 'Nád', 'Hópehely', 'Dió', 'Kréta', 'Fonal', 'Harang', 'Kagyló', 'Ösvény', 'Parázs', 'Lencse', 'Kötél', 'Szikra', 'Nyár', 'Zúzmó', 'Menta', 'Szál', 'Tégla', 'Rozs', 'Korall', 'Hárs', 'Pipacs', 'Fűz', 'Szirt', 'Ér', 'Kő', 'Szél'];
+    const DOING = { read: ['forrásfájlok', 'napló átnézése', 'leírás olvasása'], desk: ['vázlat', 'új lap', 'szerkesztés'], run: ['tesztek', 'építés', 'ellenőrzés'], comm: ['egyeztetés', 'külső hívás', 'válasz'] };
     function at(ms) {
       const sessions = rooms.map((r, i) => { const sig = { calls: 40, read: 1, desk: 1, run: 1, comm: 1, web: 0, art: 0, msg: 0, flow: 0 }; sig[r.focus] = 30; const m = r.area === 'hall' ? 6 : r.area === 'debate' ? 3 : r.area === 'research' ? 3 : i % 4 === 1 ? 1 : 0;
         const agents = Array.from({ length: m }, (_, h) => ({ id: 'agent-' + h, name: HELP[h], state: 'work', station: ['read', 'run', 'desk', 'comm'][h % 4], label: HELP[h], since: ms - 9000 }));
-        return { id: uuid(i), name: names[i % names.length], tags: r.area ? tag[r.area] || '' : '', place: '', model: 'opus-5-6', ctx: 90000, orchestrator: r.area === 'tower', headless: false, div: r.div || '', unit: r.hu, at: ms - 1000, state: 'work', station: r.focus, label: r.hu, tool: '', since: ms - 20000, sig, flow: { input: 3000, cacheWrite: 9000, output: 4000, cacheRead: 200000, run: 1, web: 0, compact: 0 }, agents }; });
+        return { id: uuid(i), name: names[i % names.length], tags: r.area ? tag[r.area] || '' : '', place: '', model: 'opus-5-6', ctx: 90000, orchestrator: r.area === 'tower', headless: false, div: r.div || '', unit: r.hu, at: ms - 1000, state: 'work', station: r.focus, label: DOING[r.focus][i % 3], tool: '', since: ms - 20000, sig, flow: { input: 3000, cacheWrite: 9000, output: 4000, cacheRead: 200000, run: 1, web: 0, compact: 0 }, agents }; });
+      // and three who finished long ago, for the lounge
+      ['Som', 'Kalász', 'Zápor'].forEach((name, k) => sessions.push({ id: uuid(60 + k), name, tags: '', place: '', model: 'opus-5-6', ctx: 60000, orchestrator: false, headless: false, div: 'ops', unit: '', at: ms - 12e5 - k * 3e5, state: 'rest', station: 'desk', label: '', tool: '', since: ms - 12e5 - k * 3e5, sig: { calls: 0, read: 0, desk: 0, run: 0, comm: 0, web: 0, art: 0, msg: 0, flow: 0 }, flow: { input: 0, cacheWrite: 0, output: 0, cacheRead: 0, run: 0, web: 0, compact: 0 }, agents: [] }));
       return { format: 'vrg-facility-live', version: 1, demo: true, at: ms, sessions, feed: [] };
     }
-    return { at, n: rooms.length };
+    return { at, n: rooms.length + 3 };
   }
   return { create, CAST };
 });
@@ -2293,7 +2301,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
     }
     function save() { const a = make('a'), url = URL.createObjectURL(new Blob([P.text()], { type: 'application/json' })); a.href = url; a.download = 'vrg-letesitmeny-alaprajz.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000); note = 'Fájlba mentve: ' + a.download; bad = false; show(); }
     function gone() { if (!pick) return; const id = pick, name = P.room(id).hu; say(P.remove(id), name + ' törölve. Ctrl+Z visszahozza.'); }
-    function toggle(v) { if (v === on) return; const all = Math.abs(V.cam.z - V.whole().z) < .02; on = v; drag = null; if (on) app.service(false); else note = ''; bad = false; pick = ''; app.pick({}); show(); V.inset = on && V.W > 900 ? panel.offsetWidth + 12 : 0; if (all) app.whole(); stage.style.cursor = ''; app.wake(); }
+    function toggle(v) { if (v === on) return; const all = Math.abs(V.cam.z - V.whole().z) < .02; on = v; drag = null; if (on) app.service(false); else note = ''; bad = false; pick = ''; app.pick({}); show(); V.inset = on && V.W > 900 ? { left: panel.offsetWidth + 12 } : {}; if (all) app.whole(); stage.style.cursor = ''; app.wake(); }
     key.addEventListener('click', () => toggle(!on));
 
     // ---------------------------------------------------------------- the pointer, before the page's own handlers
@@ -2412,7 +2420,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
   function log() {
     const list = snap.feed.filter(e => !V.sel.sid || e.sid === V.sel.sid).slice(-60).reverse(), key = V.sel.sid + '|' + (list[0] ? list[0].t + list[0].kind : '') + list.length; if (key === logKey) return; logKey = key;
     const ol = $('log'); ol.textContent = ''; for (const e of list) { const li = make('li'), s = make('span'); s.append(make('b', '', e.who + ' '), e.kind === 'test' ? make('em', e.ok ? 'done' : 'fail', e.ok ? 'tesztjei átmentek' : 'tesztjei elbuktak') : SAY[e.kind] || e.kind, e.text ? ': ' + e.text : ''); if (e.kind === 'error') s.className = 'fail'; if (e.kind === 'ask') s.className = 'ask'; li.append(make('time', '', hhmm(e.t)), s); ol.appendChild(li); }
-    if (!list.length) ol.appendChild(make('li', '', 'Még nincs bejegyzés.'));
+    if (!list.length) ol.appendChild(make('li', 'none', 'Még nincs bejegyzés.'));
   }
   function row(dl, k, v) { if (v == null || v === '') return; const dd = make('dd'); if (v.nodeType) dd.appendChild(v); else dd.textContent = v; dl.append(make('dt', '', k), dd); }
   function card() {
@@ -2469,7 +2477,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
   function drawer(on, soft) { const b = $('body'), was = !b.classList.contains('shut'); if (on === was || (soft && store.get('drawer', true) === false)) return; b.classList.toggle('shut', !on); if (!soft) store.set('drawer', on); press1('drawer', on); }
   const press1 = (k, v) => document.querySelector('[data-do="' + k + '"]').setAttribute('aria-pressed', String(!!v));
   function theme(v) { const t = v || store.get('theme', 'night'), day = t === 'day' || (t === 'system' && sun.matches); document.documentElement.dataset.theme = day ? 'day' : 'night'; V.setTheme(day ? K.DAY : K.NIGHT); cardKey = listKey = ''; $('legend').textContent = ''; document.querySelector('[data-do="theme"]').textContent = 'Téma: ' + { night: 'éjszaka', day: 'nappal', system: 'rendszer' }[t]; chrome(); wake(); }
-  function service(on) { if (on && VF.app && VF.app.builder && VF.app.builder.on) VF.app.builder.toggle(false); V.service(on, off.size ? new Set(VF.services.TYPES.map(t => t.id).filter(t => !off.has(t))) : null, off); press1('service', on); const el = $('lines'); el.hidden = !on; if (on) lines(); else if (V.sel.line) pick({}); hide(); wake(); }
+  function service(on) { const all = Math.abs(V.cam.z - V.whole().z) < .02; if (on && VF.app && VF.app.builder && VF.app.builder.on) VF.app.builder.toggle(false); V.service(on, off.size ? new Set(VF.services.TYPES.map(t => t.id).filter(t => !off.has(t))) : null, off); press1('service', on); const el = $('lines'); el.hidden = !on; if (on) lines(); else if (V.sel.line) pick({}); V.inset = on ? { top: Math.min(V.H * .4, el.offsetTop + el.offsetHeight) } : {}; if (all) V.fly(V.whole()); hide(); wake(); }
   const off = new Set(store.get('linesOff', []));
   function lines() {
     const el = $('lines'); el.textContent = ''; el.appendChild(make('h2', '', 'Vezetékek')); for (const t of VF.services.TYPES) { const l = make('label'), c = make('input'), k = make('canvas'), n = make('small'); c.type = 'checkbox'; c.checked = !off.has(t.id); c.addEventListener('change', () => { if (c.checked) off.delete(t.id); else off.add(t.id); store.set('linesOff', [...off]); service(true); }); const d = Math.min(2, devicePixelRatio || 1); k.width = 34 * d; k.height = 14 * d; k.style.width = '34px'; k.style.height = '14px'; const g = k.getContext('2d'); g.scale(d * 1.3, d * 1.3); VF.world.lines(g, V.P, LAYOUT, { risers: [], taps: [], rooms: new Map(), lanes: [{ type: t.id, x0: 0, x1: 26, y: 5.4 }] }, { bright: true }); n.dataset.type = t.id; l.title = t.carries + '. Forrás: ' + t.source; l.append(c, k, make('b', '', t.hu), n); el.appendChild(l); }
@@ -2477,7 +2485,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
   }
   function legend() {
     const el = $('legend'), show = el.hidden; el.hidden = !show; document.querySelector('[data-do="legend"]').setAttribute('aria-expanded', String(show)); if (!show || el.children.length) return;
-    const dl = make('dl'); for (const [m, w] of [['work', 'dolgozik: egy eszköze fut'], ['think', 'gondolkodik'], ['ask', 'rád vár: feléd fordul, és felteszi a kezét'], ['done', 'kész, te jössz'], ['rest', 'régebben végzett: a pihenőben ül'], ['fail', 'hiba: a hívása nem sikerült'], ['stall', 'elakadt: 12 perce vár a modell válaszára'], ['unknown', 'nem tudni: a naplójából nem derül ki']]) { const dt = make('dt'); dt.appendChild(icon(m)); dl.append(dt, make('dd', '', w)); }
+    const dl = make('dl'); for (const [m, w] of [['work', 'dolgozik: egy eszköze fut'], ['think', 'gondolkodik'], ['ask', 'rád vár: feléd fordul, és felteszi a kezét'], ['done', 'kész, te jössz'], ['rest', 'régebben végzett: a pihenőben ül'], ['fail', 'hiba: a modell hívása nem sikerült'], ['stall', 'elakadt: 12 perce vár a modell válaszára'], ['unknown', 'nem tudni: a naplójából nem derül ki']]) { const dt = make('dt'); dt.appendChild(icon(m)); dl.append(dt, make('dd', '', w)); }
     const keys = make('p'); for (const [k, w] of [['←↑↓→', 'mozgatás'], ['+ −', 'nagyítás'], ['0', 'egész épület'], ['N', 'aki rád vár'], ['F', 'követés'], ['S', 'gépészet'], ['E', 'szerkesztés'], ['L', 'oldalsáv'], ['T', 'téma'], ['Esc', 'vissza']]) keys.append(make('kbd', '', k), ' ' + w + '   ');
     el.append(make('h2', '', 'Állapotok'), dl, make('p', '', 'Szürke kezeslábasban a segédek járnak, kabátban a munkamenetek. Akinek nincs munkája, annak a szobája sötét; minél több tokent használ valaki, annál világosabb nála.'), keys);
   }

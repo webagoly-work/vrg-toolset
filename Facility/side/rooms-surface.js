@@ -22,7 +22,7 @@
       A.box(w * .735, 1.5, 12, 24, P.steel, { r: 1.5 }); A.screen(w * .735 + 2, 15, 8, 7, 'ui'); A.path([[w * .735 + 12, 18], [w * .735 + 25, 18]], P.steel, 1.6);
       A.plant(w - 30, 2, 1.45, 'tall'); A.plant(76, 2, .9, 'fan'); A.clock(w * .585, h - 26, 6.5);
       for (const [x, d] of [[w * .2, 26], [w * .33, 18], [w * .67, 22], [w * .84, 30]]) A.pendant(x, d, { form: 'globe', k: .34, wide: 30 });
-      A.ambient(P.warm, .10); A.text('VARLER', cx, 28, 7, P.night ? A.a(P.ink, .7) : P.white, { align: 'center', weight: 600 });
+      A.ambient(P.warm, .10); A.text('VARLER', cx, 50, 7, P.night ? A.a(P.ink, .7) : P.white, { align: 'center', weight: 600 });
     },
     live(A, t, use) { const { w } = A; if (use.desk || use.comm) screen(A, w * .435 + 12, 29, 20, 13, 'ui', t); if (use.run) screen(A, w * .735 + 2, 15, 8, 7, 'ui', t * 1.4); },
   };

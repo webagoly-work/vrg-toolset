@@ -135,7 +135,7 @@ switch for each type. A click on a line says what runs there now: from, to, how 
 | **Csatorna** (Drainage) | összetömörített, eldobott kontextus | tömörítés bejegyzés a naplóban | Gépészet |
 | **Szellőzés** (Ventilation) | webes és MCP-forgalom a házon kívülre és vissza | WebSearch, WebFetch és mcp__ hívások, utolsó két perc | the surface |
 | **Csőposta** (Pneumatic tube) | megírt fájlok, commitok, artifactok az irattárba | Edit, Write, git commit, artifact hívások | Trezor |
-| **Tűzivíz** (Fire line) | hiba és elakadás | API-hiba, sorozatos hiba, régóta néma munkamenet | Gépészet |
+| **Tűzivíz** (Fire line) | hiba és elakadás | API-hiba, és munkamenet, amely 12 perce hiába vár a modell válaszára | Gépészet |
 <!-- /lines -->
 
 - A rate (tokens a minute, web calls a minute) is the average of the last two minutes and runs as dashes. A single thing (a message, a
@@ -167,9 +167,11 @@ Measured on 2026-12-24 in a headless browser at 1920 × 1080 with invented sessi
 
 | Situation | Main thread, graphics card (GTX 1050 Ti) | Main thread, no graphics card |
 |---|---|---|
-| 20 sessions, whole building | about 20% | about 70% |
-| 20 sessions, reduced motion | not measured | 13% |
-| empty building | not measured | 0.4% |
+| 20 sessions, whole building | 21% | 70% |
+| 9 sessions, whole building | not measured | 55% |
+| 20 sessions, service view | not measured | 74% |
+| 20 sessions, reduced motion | not measured | 15% |
+| empty building | not measured | 0.6% |
 | page hidden | not measured | 0% |
 
 The script needs 3 to 5 ms for a picture. How it stays there: the building is one bitmap, drawn again only when the camera, a light or the
@@ -193,4 +195,27 @@ redo a hundred steps.
   `node Facility/build.js`. *Fájlból* reads one; a foreign format, another version or another structure is refused. A file brings rooms only.
 - If the built-in structure changes later, a kept plan that no longer fits is not used, and the panel says so.
 
-*(Section 9, what is weak, comes last.)*
+## 9. Pictures
+
+In `docs/facility/shots`, all with invented sessions: the whole building at night (`00`), by day (`01`), the service view (`02`), the
+edit mode (`03`); the divisions (`10` to `16`); the atrium and the special areas (`20` to `28`).
+
+To look around without a server: open `Facility/dist/vrg-facility-side.html?demo=20`, or `?demo=all` for somebody in every room. Other
+switches: `theme=day`, `service`, `calm`, `room=<id>`.
+
+## 10. What is weak
+
+- **Without a graphics card it is heavy:** about 70% of one core with 20 sessions on a full HD screen. Reduced motion is the way out there.
+- **Which place a session gets is a guess** from its name, its files and its tools. A session that works on two divisions sits in the one it
+  touched most. The card says why, and *Helye* or a tag corrects it.
+- **Who sent a message is not always known.** The log of the receiver names the sender only sometimes; then the envelope starts at the
+  Kapcsolóközpont.
+- **"Failed" is only an error of the model's service** written in the log. A failed command or test shows in the list of events and on the
+  board in the room, but the session stays blue: it usually goes on and fixes it.
+- **The room's height is short for long names:** from far away a long session name is cut; the list and the tooltip have it whole.
+- **In a window narrower than about 1000 pixels** the names in small rooms are cut or gone, and only the state mark stays; the panel of the
+  edit mode covers part of the building there.
+- **On the edit mode:** shafts, the atrium and the machine hall can not be moved; a plan is kept per browser, not shared; a new room can only
+  have an interior that already exists.
+- **One look per kind of work:** the interiors change with use (screens, prints, boards), but not with the project a session works on.
+- **Sound, history and playback do not exist.** The page shows now; what happened an hour ago is only in the list of the last events.
