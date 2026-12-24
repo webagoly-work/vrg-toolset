@@ -48,7 +48,7 @@ const type = async (digits) => {
 const locked = () => page.evaluate(() => document.body.classList.contains('locked'));
 const localStorage_seen = (kept) => JSON.parse(kept.slice(0, kept.indexOf('}{') + 1))['devview-seen'];
 
-await page.goto(site.url + '?idle=6&poll=2');
+await page.goto(site.url + '?idle=6&poll=2&q=low');
 await check('it opens as a void: black, no words, only the hex and six empty points', async () => {
   assert.equal(await locked(), true);
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#lock')).backgroundColor), 'rgb(0, 0, 0)');
@@ -184,6 +184,41 @@ await check('Open shows the pet itself, running, and Close puts it away', async 
   await page.mouse.move(8, 8);
   await page.click('#petview button');
   assert.equal(await page.locator('#petview').count(), 0);
+});
+await check('3D view: opens on the arctic fox, draws a lit scene, runs the lab’s worlds, and closes with Escape', async () => {
+  await page.mouse.move(9, 9);
+  await page.click('#go3d');
+  await page.waitForFunction(() => window.__view3d && window.__view3d.stats.frames > 3, null, { timeout: 60000 });
+  const v = await page.evaluate(() => ({ form: window.__view3d.form, q: window.__view3d.quality, live: window.__view3d.liveBed, labels: document.querySelectorAll('#view3d .lab').length, read: document.querySelector('#v3-read').textContent }));
+  assert.equal(v.form, 'Arctic fox');
+  assert.equal(v.q, 'low');
+  assert.equal(v.labels, 6);
+  // the picture is not empty: the middle of the screen holds far more than a flat colour would
+  const mid = await page.screenshot({ clip: { x: 440, y: 250, width: 400, height: 400 } });
+  assert.ok(mid.length > 25000, 'the middle of the 3D view looks empty (' + mid.length + ' bytes)');
+  if (shots) await page.screenshot({ path: join(shots, 'devview-3d.png') });
+  const before = await page.evaluate(() => window.__view3d.stats.frames);
+  await page.mouse.move(700, 450);
+  await page.mouse.down();
+  await page.mouse.move(820, 430, { steps: 4 });
+  await page.mouse.up();
+  await page.click('#v3-q');
+  assert.equal(await page.evaluate(() => window.__view3d.quality), 'mid');
+  await page.waitForFunction((b) => window.__view3d.stats.frames > b + 2, before, { timeout: 60000 });
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#view3d').count(), 0);
+  assert.equal(await page.evaluate(() => 'view3d' in window && window.__view3d !== undefined && document.querySelector('#view3d') !== null), false);
+});
+await check('3D view: locking the page takes it away too', async () => {
+  await page.mouse.move(9, 9);
+  await page.click('#go3d');
+  await page.waitForFunction(() => document.querySelector('#view3d canvas') && window.__view3d && window.__view3d.stats.frames > 1, null, { timeout: 60000 });
+  await page.evaluate(() => document.querySelector('#lockbtn').click());
+  assert.equal(await locked(), true);
+  assert.equal(await page.locator('#view3d').count(), 0);
+  assert.equal(await page.evaluate(() => window.__view3d), undefined);
+  await type(CODE);
+  await page.waitForSelector('#view:not([hidden])', { timeout: 20000 });
 });
 await check('live: a newer build arrives by itself, and a feature that became active is marked new', async () => {
   const next = features.map((f) => (f.id === 'lab-transport' ? { ...f, state: 'active', since: '2026-12-25' } : f));

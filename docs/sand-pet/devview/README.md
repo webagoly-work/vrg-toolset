@@ -18,6 +18,27 @@ download, the lab's own modules running in a window, the experiments, the histor
 - **Hex suit throughout:** the tokens, chamfered panels, capsule buttons, caps labels and the one live colour of
   `Otletter/mindspace/themes/oltony-hex`; three faces (suit, graphite, CRT). No file is loaded from another site.
 
+## The 3D view
+
+A button in the header opens the whole project as one scene (`src/view3d.js`: plain WebGL2, no library, about 900
+lines). It is behind the same lock and goes away with it.
+
+- **The cube:** a glass cube whose bed is a Gray-Scott field computed on the graphics card. Click the bed to wound it
+  and watch it heal (experiment X4).
+- **The body:** first an **arctic fox**, fully animal: one smooth surface melted from soft volumes, covered in grains,
+  lit, with a breathing chest, a swaying brush and a turning head. After a while its heart beats four times, each
+  stronger, and it bursts and snaps into forms of its own (orb, hex, knot, veil), then back to the fox.
+- **Six tiles in the floor:** the lab's experiments, each running the lab's own module (cyclic waves, matter-conserving
+  bodies, the turning law, the taxed turning law, the trail network with a wound now and then). Click one to look down on it.
+- **The ring, the helix, the sky:** one hex cell per feature, one bead per step of the history, one point per term.
+  Point at any of them for its name and sentence.
+- Drag to turn, wheel or pinch to zoom, Escape to close. Three quality levels (26,000 to 150,000 grains in the body);
+  phones start on the lowest. With reduced motion set, the scene holds still.
+
+Checked only in headless Chromium with software rendering (about 8 frames a second there, which says nothing about a
+real graphics card). **Not seen on a real screen or phone.** If the card cannot render to float textures, the bed
+falls back to still dunes.
+
 ## What the lock is and is not
 
 It keeps the page closed to anyone who lands on it, and it means the published copy cannot be read without the code.
@@ -36,7 +57,7 @@ It is not strong protection:
 | `build.mjs` | builds the site: history from git, experiments from the lab's README, term counts, the archives, the vault |
 | `features.json` | the rows under Now (`vrg-devview-features` v1). **Add or change a row when a feature activates.** |
 | `terms.txt` | the term list, one term a line; the build counts where each appears in the work |
-| `src/` | the page: `index.html`, `hex.css`, `app.js` |
+| `src/` | the page: `index.html`, `hex.css`, `app.js`, and the 3D view `view3d.js` |
 | `serve.mjs` | a small local server for looking at a build |
 | `test.mjs`, `browser.test.mjs`, `test-zip.mjs` | the checks |
 
@@ -52,7 +73,7 @@ node docs/sand-pet/devview/browser.test.mjs                              # the p
 ```
 
 The page needs http or https; opened as a file the browser's crypto does not work. `?idle=20` shortens the idle time
-(it can never lengthen it).
+(it can never lengthen it); `?q=low`, `mid` or `high` sets the 3D view's quality.
 
 ## Keeping it live
 

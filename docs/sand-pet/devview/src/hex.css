@@ -132,6 +132,24 @@ ul.log li .tag { font: 600 11px var(--caps); letter-spacing: .2em; text-transfor
 #petview .bar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
 #petview iframe { width: 100%; height: 100%; border: 0; background: #000; }
 
+#view3d { position: fixed; inset: 0; z-index: 35; background: var(--bg); overflow: hidden; touch-action: none; }
+#view3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+#view3d canvas:active { cursor: grabbing; }
+#view3d .hud { position: absolute; display: flex; gap: 10px; align-items: center; pointer-events: none; }
+#view3d .hud button { pointer-events: auto; }
+#view3d .tl { left: 22px; top: 18px; flex-direction: column; align-items: flex-start; gap: 4px; }
+#view3d .tl b { font: 600 22px/1 var(--caps); letter-spacing: .26em; text-transform: uppercase; }
+#view3d .tl span { font: 600 12px var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--dim); }
+#view3d .bl { left: 22px; bottom: 18px; }
+#view3d .br { right: 18px; bottom: 14px; }
+#view3d .labels { position: absolute; inset: 0; pointer-events: none; }
+#view3d .lab { position: absolute; left: 0; top: 0; text-align: center; white-space: nowrap; will-change: transform; }
+#view3d .lab b { display: block; font: 600 12px var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--ink); }
+#view3d .lab span { font: 11px var(--mono); color: var(--faint); }
+#view3d .callout { position: absolute; left: 0; top: 0; max-width: 280px; pointer-events: none; clip-path: var(--cut); background: var(--panel); box-shadow: inset 2px 0 0 var(--acc); padding: 9px 16px 10px 16px; }
+#view3d .callout b { display: block; font: 600 12px var(--caps); letter-spacing: .18em; text-transform: uppercase; }
+#view3d .callout span { font-size: 13px; line-height: 18px; color: var(--dim); }
+
 #toasts { position: fixed; right: 16px; bottom: 16px; z-index: 40; display: grid; gap: 8px; justify-items: end; }
 .toast { clip-path: var(--cut); background: var(--panel); box-shadow: inset 2px 0 0 var(--acc); padding: 9px 18px 9px 16px; font: 600 12px var(--caps); letter-spacing: .18em; text-transform: uppercase; }
 footer { margin-top: 22px; color: var(--faint); font: 12px var(--mono); }

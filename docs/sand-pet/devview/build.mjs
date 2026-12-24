@@ -208,7 +208,7 @@ export function build(out, code, over = {}) {
   ]);
 
   // the lab modules the live window runs, in the order they must be linked (each only imports those before it)
-  const live = ['x0/worlds.mjs', 'x3/bodies.mjs', 'x3-cost/cost.mjs', 'x4/trail.mjs'];
+  const live = ['x0/worlds.mjs', 'x1/rules.mjs', 'x2/rules.mjs', 'x3/bodies.mjs', 'x3-cost/cost.mjs', 'x4/trail.mjs'];
   const assets = {
     'data.json': Buffer.from(JSON.stringify(data)),
     'sand-pet.html': pet,

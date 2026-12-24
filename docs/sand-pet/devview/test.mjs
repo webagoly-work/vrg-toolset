@@ -65,7 +65,7 @@ await check('nothing readable is left outside the vault: no code, no data, no pe
   for (const f of walk(out)) {
     if (/[/\\]fonts[/\\]/.test(f)) continue;
     const text = readFileSync(f).toString('latin1');
-    const shell = /(index\.html|hex\.css|app\.js)$/.test(f);
+    const shell = /(index\.html|hex\.css|app\.js|view3d\.js)$/.test(f);
     for (const s of secrets) {
       if (shell && s !== CODE && s !== 'Hidden skeleton' && s !== 'experiment X4' && s !== 'vrg-sandpet-life') continue; // the page's own code names the lab functions it calls
       assert.ok(!text.includes(s), s + ' in ' + f);

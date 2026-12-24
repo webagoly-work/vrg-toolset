@@ -165,6 +165,9 @@ async function unlock() {
 function lockNow() {
   if (!secret && document.body.classList.contains('locked')) return;
   clearInterval(pollTimer);
+  if (view3d) view3d.close();
+  view3d = null;
+  delete window.__view3d;
   if (stopLive) stopLive();
   stopLive = null;
   for (const u of urls) URL.revokeObjectURL(u);
@@ -172,6 +175,7 @@ function lockNow() {
   secret = null;
   vault = null;
   data = null;
+  labModules = null;
   $('#view').replaceChildren();
   $('#view').hidden = true;
   $('#toasts').replaceChildren();
@@ -242,12 +246,31 @@ function render() {
       el('div', { class: 'meta' },
         el('span', { class: 'live', title: 'Looks for a newer build every ' + poll + ' seconds' }, el('i'), 'Live'),
         el('span', { class: 'data', id: 'build' }, data.built.v + ' · ' + data.built.at + ' · ' + data.built.sha),
+        el('button', { id: 'go3d', class: 'go', onclick: enter3d }, '3D view'),
         el('button', { id: 'face', onclick: nextFace, title: 'Suit, graphite, CRT' }, 'Face'),
         el('button', { id: 'lockbtn', onclick: lockNow }, 'Lock'))),
     el('div', { class: 'grid' }, panelNow(), panelCreations(), panelWindow(), panelExperiments(), panelHistory(), panelTerms()),
     el('footer', {}, 'Locks itself after ' + (idle >= 60 ? Math.round(idle / 60) + ' minutes' : idle + ' seconds') + ' without a hand on it.'),
   );
   window.scrollTo(0, keepScroll);
+}
+
+// the 3D mode: the whole project as one scene
+let view3d = null;
+async function enter3d(e) {
+  if (view3d) return;
+  const b = e && e.currentTarget;
+  if (b) b.disabled = true;
+  try {
+    const [{ open3d }, lab] = await Promise.all([import('./view3d.js'), linkLab()]);
+    if (!secret) return;
+    view3d = await open3d({ data, lab, quality: params.get('q'), onClose: () => (view3d = null) });
+    window.__view3d = view3d; // for the browser test and for a curious console
+  } catch (err) {
+    toast('3D: ' + err.message);
+  } finally {
+    if (b) b.disabled = false;
+  }
 }
 
 const FACES = ['suit', 'graphite', 'crt'];
@@ -401,7 +424,7 @@ async function linkLab() {
     urls.push(made[name]);
   }
   const m = {};
-  for (const name of vault.live) Object.assign(m, await import(/* a module the vault just gave us */ made[name]));
+  for (const name of vault.live) m[name] = await import(/* a module the vault just gave us */ made[name]);
   labModules = m;
   return m;
 }
@@ -467,7 +490,8 @@ function panelWindow() {
   const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
-  function make(m) {
+  function make(lab) {
+    const m = { ...lab['x0/worlds.mjs'], ...lab['x3/bodies.mjs'], ...lab['x3-cost/cost.mjs'], ...lab['x4/trail.mjs'] };
     steps = 0;
     wounded = false;
     cutBtn.disabled = !WORLDS[kind].cut;
@@ -554,7 +578,6 @@ function panelWindow() {
     cancelAnimationFrame(raf);
     io.disconnect();
     world = null;
-    labModules = null;
   };
   const tabs = el('div', { class: 'row', role: 'group', 'aria-label': 'World' }, Object.entries(WORLDS).map(([k, w]) =>
     el('button', { 'aria-pressed': String(k === kind), 'data-world': k, onclick: (e) => {
