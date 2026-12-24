@@ -20,7 +20,7 @@
     if (ask.length) return { mark: 'ask', title: ask.length === 1 ? 'Rád vár: ' + ask[0].name : 'Rád vár ' + ask.length + ' munkamenet', sub: ask.length === 1 ? one(ask[0]) : names(ask) };
     if (bad.length) return { mark: bad[0].mark, title: bad.length === 1 ? (bad[0].mark === 'fail' ? 'Hiba: ' : 'Elakadt: ') + bad[0].name : 'Hiba vagy elakadás: ' + bad.length, sub: bad.length === 1 ? one(bad[0]) : names(bad) };
     if (busy.length) return { mark: 'work', title: busy.length === 1 ? 'Dolgozik: ' + busy[0].name : 'Dolgozik ' + busy.length + ' munkamenet', sub: busy.length === 1 ? one(busy[0]) : names(busy) };
-    if (done.length) return { mark: 'done', title: done.length === 1 ? 'Kész: ' + done[0].name : 'Kész, mind a ' + done.length, sub: done.length === 1 ? one(done[0]) : names(done) };
+    if (done.length) return { mark: 'done', title: done.length === 1 ? 'Kész: ' + done[0].name : 'Kész, mind ' + (/^5/.test(done.length) ? 'az ' : 'a ') + done.length, sub: done.length === 1 ? one(done[0]) : names(done) };
     if (odd.length) return { mark: 'unknown', title: 'Nem tudni', sub: names(odd) };
     if (list.length) return { mark: 'rest', title: 'Mindenki pihen', sub: 'egy munkamenet sem dolgozik' };
     return { mark: 'rest', title: 'Üres az épület', sub: 'az elmúlt 45 percben senki sem dolgozott' };

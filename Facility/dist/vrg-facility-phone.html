@@ -19,13 +19,13 @@ button:focus-visible, .split:focus-visible { outline: 2px solid var(--ink); outl
 [hidden] { display: none !important; }
 canvas.icon { display: block; }
 
-.head { grid-area: head; position: relative; padding: 10px 14px 8px; background: var(--panel); border-bottom: 1px solid var(--line); }
-.state { display: grid; grid-template-columns: 30px 1fr; gap: 0 10px; align-items: center; }
+.head { grid-area: head; min-width: 0; overflow: hidden; padding: 10px 14px 8px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.state { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 0 10px; align-items: center; }
 .state h1 { margin: 0; font: 600 22px/1.2 var(--cond); overflow-wrap: anywhere; } .state p { margin: 2px 0 0; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .link { display: flex; align-items: center; gap: 7px; margin: 0 0 6px; font-size: 14px; color: var(--dim); font-variant-numeric: tabular-nums; }
 .link i { flex: none; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--rest); } .link.live i { background: var(--done); border-color: var(--done); } .link.live { color: var(--ink); }
 .link.late { color: var(--ask); font-weight: 600; } .link.late i { border-color: var(--ask); } .link.lost { color: var(--fail); font-weight: 600; } .link.lost i { border-color: var(--fail); border-radius: 0; }
-.counts { display: flex; gap: 2px; margin: 6px -8px 0; } .counts button { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 0 4px; border-radius: 4px; font-size: 14px; white-space: nowrap; }
+.counts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 6px -8px 0; } .counts button { display: flex; flex-wrap: wrap; align-content: center; align-items: center; justify-content: center; gap: 1px 5px; min-width: 0; min-height: 48px; padding: 0; border-radius: 4px; font-size: 14px; white-space: nowrap; } .counts span { flex: 0 0 100%; text-align: center; }
 .counts b { font-variant-numeric: tabular-nums; } .counts button:disabled { opacity: .5; } .counts button:active { background: var(--raised); }
 
 .stage { grid-area: stage; position: relative; overflow: hidden; touch-action: none; min-height: 0; min-width: 0; }
@@ -33,8 +33,8 @@ canvas.icon { display: block; }
 /* an old picture never looks like a live one: no colour, darker, a frame round it, and the words on top */
 .old .stage > canvas { filter: grayscale(1) brightness(.5) contrast(.9); } [data-theme="day"].old .stage > canvas { filter: grayscale(1) brightness(.75); }
 .old .stage { box-shadow: inset 0 0 0 4px var(--fail); } .old .stage > canvas { z-index: -1; }
-.gone { position: absolute; left: 14px; right: 14px; top: 14px; max-width: 420px; margin: 0 auto; padding: 12px 14px; background: var(--panel); border: 1px solid var(--fail); border-radius: 4px; }
-.gone b { display: block; font: 600 19px/1.25 var(--cond); color: var(--fail); } .gone p { margin: 4px 0 8px; } .gone button { min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 4px; background: var(--raised); }
+.gone { position: absolute; left: 12px; right: 12px; top: 12px; max-width: 460px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 10px 14px; background: var(--panel); border: 1px solid var(--fail); border-radius: 4px; }
+.gone b { font: 600 19px/1.25 var(--cond); color: var(--fail); } .gone p { grid-column: 1 / -1; grid-row: 2; margin: 0; } .gone button { min-height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 4px; background: var(--raised); }
 .old .list, .old .counts { opacity: .62; }
 
 .split { grid-area: split; height: 20px; display: grid; place-items: center; background: var(--panel); border-top: 1px solid var(--line); touch-action: none; } .split::before { content: ""; width: 44px; height: 4px; border-radius: 2px; background: var(--rest); }
@@ -54,7 +54,7 @@ canvas.icon { display: block; }
   body { grid-template: "head split stage" auto "list split stage" minmax(0, 1fr) "tools split stage" auto / var(--list-w, 270px) auto minmax(0, 1fr); }
   .split { width: 20px; height: auto; border-top: 0; border-left: 1px solid var(--line); } .split::before { width: 4px; height: 44px; }
   .head { padding: 6px 12px 2px; } .state h1 { font-size: 19px; } .counts { margin-top: 2px; } .counts button { min-height: 40px; } .counts span { display: none; } .tools button { min-height: 44px; font-size: 14px; } .link { margin-bottom: 3px; }
-  .nolist { grid-template: "head stage" 1fr "tools stage" auto / 190px minmax(0, 1fr); } .nolist .tools { flex-wrap: wrap; } .nolist .tools button { flex: 1 1 45%; }
+  .nolist { grid-template: "head stage" 1fr "tools stage" auto / 190px minmax(0, 1fr); } .nolist .counts button { gap: 1px 3px; } .nolist .tools { flex-wrap: wrap; } .nolist .tools button { flex: 1 1 45%; }
 }
 
 </style>
@@ -2092,7 +2092,7 @@ canvas.icon { display: block; }
     if (ask.length) return { mark: 'ask', title: ask.length === 1 ? 'Rád vár: ' + ask[0].name : 'Rád vár ' + ask.length + ' munkamenet', sub: ask.length === 1 ? one(ask[0]) : names(ask) };
     if (bad.length) return { mark: bad[0].mark, title: bad.length === 1 ? (bad[0].mark === 'fail' ? 'Hiba: ' : 'Elakadt: ') + bad[0].name : 'Hiba vagy elakadás: ' + bad.length, sub: bad.length === 1 ? one(bad[0]) : names(bad) };
     if (busy.length) return { mark: 'work', title: busy.length === 1 ? 'Dolgozik: ' + busy[0].name : 'Dolgozik ' + busy.length + ' munkamenet', sub: busy.length === 1 ? one(busy[0]) : names(busy) };
-    if (done.length) return { mark: 'done', title: done.length === 1 ? 'Kész: ' + done[0].name : 'Kész, mind a ' + done.length, sub: done.length === 1 ? one(done[0]) : names(done) };
+    if (done.length) return { mark: 'done', title: done.length === 1 ? 'Kész: ' + done[0].name : 'Kész, mind ' + (/^5/.test(done.length) ? 'az ' : 'a ') + done.length, sub: done.length === 1 ? one(done[0]) : names(done) };
     if (odd.length) return { mark: 'unknown', title: 'Nem tudni', sub: names(odd) };
     if (list.length) return { mark: 'rest', title: 'Mindenki pihen', sub: 'egy munkamenet sem dolgozik' };
     return { mark: 'rest', title: 'Üres az épület', sub: 'az elmúlt 45 percben senki sem dolgozott' };
@@ -2204,7 +2204,7 @@ canvas.icon { display: block; }
     const text = state === 'live' ? 'Élő · ' + hhmm(link.at, true) : state === 'wait' ? (why ? 'Nincs kapcsolat' : 'Kapcsolódás…') : (state === 'late' ? 'Újrakapcsolódás · ' : 'NEM ÉLŐ · ') + W.age(a) + ' óta nincs új kép';
     if (L.className !== cls) L.className = cls; if (L.lastChild.textContent !== text) L.lastChild.textContent = text; root.classList.toggle('old', old);
     const gone = old || (state === 'wait' && (why || Date.now() - began > 8000)); $('gone').hidden = !gone;
-    if (gone) { const t = old ? 'Ez a kép ' + W.age(a) + ' régi' : 'Nincs kapcsolat a laptoppal', w = why || (navigator.onLine === false ? 'A telefonnak nincs hálózata.' : 'A laptop nem válaszol: alszik, nincs hálózata, vagy nem fut rajta a relé. Magától újrapróbálom.') + (old ? ' Utolsó hír: ' + hhmm(link.at) + '.' : ''); if ($('gone-title').textContent !== t) $('gone-title').textContent = t; if ($('gone-why').textContent !== w) $('gone-why').textContent = w; }
+    if (gone) { const t = old ? 'Ez a kép ' + W.age(a) + ' régi (' + hhmm(link.at) + ')' : 'Nincs kapcsolat a laptoppal', w = why || (navigator.onLine === false ? 'A telefonnak nincs hálózata.' : 'A laptop nem válaszol: alszik, nincs hálózata, vagy nem fut rajta a relé. Magától újrapróbálom.'); if ($('gone-title').textContent !== t) $('gone-title').textContent = t; if ($('gone-why').textContent !== w) $('gone-why').textContent = w; }
     if (was !== state) { if (state === 'live' || was === 'live') S.settle(); words(); wake(); }
   }
   const began = Date.now(), at = () => (state === 'live' ? link.pcNow() : link.at);       // in an old picture time stands still
@@ -2216,7 +2216,7 @@ canvas.icon { display: block; }
   function icon(m, r = 6, size = 18) { const c = make('canvas', 'icon'), d = Math.min(3, devicePixelRatio || 1); c.width = c.height = size * d; c.style.width = c.style.height = size + 'px'; const g = c.getContext('2d'); g.scale(d, d); VF.view.mark(g, size / 2, size / 2, r, m, V.P, 0); c.setAttribute('aria-hidden', 'true'); return c; }
   function words() {
     const now = at(), list = W.sort(people), key = JSON.stringify([V.P.id, open, state === 'live', snap && snap.words, list.map(s => [s.id, s.name, s.mark, s.station, s.room, s.label, s.agents.length, W.span(now - s.since), s.id === open && [s.ctx, s.flow]]), snap && snap.feed.length && snap.feed[snap.feed.length - 1].t]); if (key === listKey || !snap) return; listKey = key;
-    const h = W.headline(people.map(s => ({ ...s, room: roomName(s.room) })), now); $('mark').replaceChildren(icon(h.mark, 11, 30)); $('title').textContent = (state === 'live' ? '' : 'Akkor: ') + h.title; $('sub').textContent = h.sub; document.title = (h.mark === 'ask' ? '! ' : '') + h.title + ' · Metszet';
+    const h = W.headline(people.map(s => ({ ...s, room: roomName(s.room) })), now); $('mark').replaceChildren(icon(h.mark, 11, 30)); $('title').textContent = state === 'live' ? h.title : 'Akkor: ' + h.title[0].toLowerCase() + h.title.slice(1); $('sub').textContent = h.sub; document.title = (h.mark === 'ask' ? '! ' : '') + h.title + ' · Metszet';
     $('counts').replaceChildren(...W.GROUPS.map(([m, w, ms]) => { const n = people.filter(s => ms.includes(s.mark)).length, b = make('button'); b.type = 'button'; b.disabled = !n; b.setAttribute('aria-label', n + ' ' + w); b.append(icon(m), make('b', '', n), make('span', '', w)); b.addEventListener('click', () => { const l = list.filter(s => ms.includes(s.mark)); choose(l[(l.findIndex(s => s.id === open) + 1) % l.length].id, true); }); return b; }));
     const el = $('list'), top = el.scrollTop, focus = el.contains(document.activeElement) && document.activeElement.dataset.sid; el.replaceChildren();
     for (const s of list) {
