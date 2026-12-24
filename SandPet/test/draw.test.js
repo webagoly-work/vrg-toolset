@@ -387,7 +387,7 @@ const parts = fs
   .readdirSync(new URL('../src/parts/', import.meta.url))
   .map((f) => fs.readFileSync(new URL('../src/parts/' + f, import.meta.url), 'utf8'))
   .join('\n');
-const PROG = { pG: 'bedGrains', pP: 'grains', pBl: 'blur', pSk: 'skin', pW: 'fluid', pB: 'box', pL: 'lines', pM: 'mote', pR: 'ring', pE: 'entity' };
+const PROG = { pG: 'bedGrains', pP: 'grains', pBl: 'blur', pSk: 'skin', pW: 'fluid', pB: 'box', pL: 'lines', pM: 'mote', pR: 'ring', pE: 'entity', pGP: 'gpuGrains' };
 test('shaders: every program has a vertex and a fragment shader that are whole', () => {
   for (const p in PROG)
     assert.ok(new RegExp('const ' + p + ' = prog\\(\\.\\.\\.GLSL\\.' + PROG[p] + '\\)').test(parts), p + ' is made from GLSL.' + PROG[p]);

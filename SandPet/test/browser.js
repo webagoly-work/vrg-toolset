@@ -23,7 +23,7 @@ const ok = (c, m) => {
 };
 const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }),
   errs = [];
-const open = async (vp, init) => {
+const open = async (vp, init, hash) => {
   const c = await b.newContext({ viewport: vp }),
     p = await c.newPage();
   if (init) await p.addInitScript(init);
@@ -31,7 +31,8 @@ const open = async (vp, init) => {
   p.on('console', (m) => {
     if (m.type() === 'error' && !/GPU stall/.test(m.text())) errs.push(m.text().slice(0, 200));
   });
-  await p.goto(PAGE);
+  // the processor's grains unless a check asks otherwise: the test browser has no graphics card, and draws Echo's passes in software
+  await p.goto(PAGE + (hash || '#engine=grains'));
   await p.waitForTimeout(2000);
   // the test browser draws in software: each ball as itself, or the fine grains (14 points a ball) slow every check
   await p.evaluate(() => {
@@ -151,7 +152,7 @@ ok(await p.evaluate(() => document.getElementById('feed').disabled), 'care that 
 for (let i = 0; i < 3; i++) await p.click('#attend');
 await p.waitForTimeout(1500);
 ok(!/Asleep/.test(await read(p)), 'three touches wake it');
-await p.click('#cubeT');
+await p.click('[data-view=pet]');
 await p.waitForTimeout(1500);
 ok(!/Cube:/.test(await read(p)), 'it carries on with no cube');
 await shot(p, 'nocube');
@@ -325,7 +326,7 @@ await shot(ph, 'phone');
   await g.waitForTimeout(2500);
   const st = () =>
     g.evaluate(() => {
-      const G = __cube.grains,
+      const G = __cube.grains || { n: 0, p: [], moving: 0 }, // the light bed has no grains of its own
         h = __cube.h;
       let out = 0,
         sum = 0;
@@ -338,7 +339,7 @@ await shot(ph, 'phone');
   ok(a.eng === 'grains' && a.n >= 1000 && a.out === 0, 'the bed is real grains, all inside the glass: ' + a.n);
   ok(a.mean > 0.7 && a.mean < 1.3, 'half a cube of them stands about half high: ' + a.mean.toFixed(2));
   // left alone as sand, the bed falls asleep; each ball is drawn as many fine grains
-  await until(() => g.evaluate(() => __cube.grains.awake < __cube.grains.n * 0.5), 60000);
+  await until(() => g.evaluate(() => __cube.grains.awake < __cube.grains.n * 0.5), 120000);
   const rest = await g.evaluate(() => ({ awake: __cube.grains.awake, n: __cube.grains.n }));
   ok(rest.awake < rest.n * 0.5, 'at rest most of its grains are asleep: ' + rest.awake + ' of ' + rest.n + ' awake');
   await setIn(g, 'fine', 20);
@@ -567,6 +568,79 @@ await shot(ph, 'phone');
   await a.waitForTimeout(1500);
   ok(await ev(() => !document.getElementById('mineB').hidden), 'the body is kept for the next visit');
   await a.close();
+}
+// the engine contract in the page: Echo's solver on the graphics card, and the three views
+{
+  const g = await open(
+    { width: 1100, height: 760 },
+    () => {
+      try {
+        localStorage.setItem('sandpet.env.v1', JSON.stringify({ format: 'vrg-sandpet-settings', version: 1, grains: 4096, vs: 0.5 }));
+      } catch (e) {}
+    },
+    '#view=cube&engine=gpu',
+  );
+  const st = () =>
+    g.evaluate(() => {
+      const E = __cube.ENG,
+        h = __cube.h;
+      let s = 0,
+        lo = 9,
+        hi = 0;
+      for (const y of h) ((s += y), (lo = Math.min(lo, y)), (hi = Math.max(hi, y)));
+      return {
+        kind: E.kind,
+        n: E.n,
+        view: __cube.S.view,
+        mean: s / h.length,
+        lo,
+        hi,
+        lq: __cube.lqMean,
+        read: document.getElementById('read').textContent,
+        x: __cube.E.x,
+        t: __cube.E.age,
+      };
+    });
+  await g.click('#pHalf');
+  await until(async () => (await st()).mean < 1.15 && (await st()).mean > 0.85, 20000);
+  let a = await st();
+  ok(a.kind === 'gpu' && a.n === 4096, "Echo's solver runs on the graphics card: " + a.kind + ', ' + a.n + ' grains');
+  ok(
+    a.mean > 0.85 && a.mean < 1.15 && a.lo > 0.6 && a.hi <= 2,
+    'half a cube of its sand stands half high, read back as the height map: ' + a.mean.toFixed(2),
+  );
+  ok(a.view === 'cube' && /^The cube alone/.test(a.read), 'the cube alone can be asked for in the address');
+  await g.waitForTimeout(1200);
+  const a2 = await st();
+  ok(a2.x === a.x && a2.t === a.t, 'and then the creature is not worked out');
+  await shot(g, 'gpu-cube');
+  await g.evaluate(() => {
+    const e = document.getElementById('level');
+    e.value = 100;
+    e.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await until(async () => (await st()).lq > 0.9, 30000);
+  a = await st();
+  ok(a.lq > 0.9 && Number.isFinite(a.mean) && a.hi <= 2, 'its grains turn to fluid, each by itself: ' + a.lq.toFixed(2));
+  await g.click('[data-view=both]');
+  await until(async () => (await st()).t !== a2.t, 8000);
+  a = await st();
+  ok(a.view === 'both' && !/^The cube alone/.test(a.read) && a.t !== a2.t, 'together: the creature lives in it again');
+  await shot(g, 'gpu-both');
+  await g.click('[data-view=pet]');
+  await g.waitForTimeout(800);
+  const h0 = await g.evaluate(() => Array.from(__cube.h).reduce((x, y) => x + y, 0));
+  await g.waitForTimeout(1200);
+  const h1 = await g.evaluate(() => Array.from(__cube.h).reduce((x, y) => x + y, 0));
+  a = await st();
+  ok(a.view === 'pet' && h0 === h1 && !/Cube:/.test(a.read), 'the creature alone: the cube is not worked out');
+  ok(/Only the creature/.test(await g.evaluate(() => document.getElementById('viewSays').textContent)), 'and the page says which view it is');
+  await g.click('[data-eng=grains]');
+  await g.click('[data-view=both]');
+  await g.waitForTimeout(1500);
+  a = await st();
+  ok(a.kind === 'grains' && a.n > 300, 'another engine takes the same place: ' + a.kind);
+  await g.close();
 }
 ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
 await b.close();

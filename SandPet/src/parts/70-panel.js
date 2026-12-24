@@ -22,7 +22,8 @@ function syncUI() {
   for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === S.mode);
   $('auto').setAttribute('aria-pressed', S.auto);
   $('life').setAttribute('aria-pressed', S.life);
-  $('cubeT').setAttribute('aria-pressed', S.cube);
+  for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === S.view);
+  $('viewSays').textContent = viewText(S.view);
   $('limbs').value = S.limbs;
   $('oLimbs').textContent = S.limbs;
   $('body').value = S.body;
@@ -199,16 +200,19 @@ $('body').onchange = (e) => {
   GW.lv = 0;
   save();
 };
-$('cubeT').onclick = () => {
-  S.cube = !S.cube;
-  E.kind = '';
-  E.age = 99;
-  syncUI();
-  save();
-};
+for (const b of document.querySelectorAll('[data-view]'))
+  b.onclick = () => {
+    applyView(S, b.dataset.view);
+    E.kind = '';
+    E.age = 99;
+    syncUI();
+    save();
+  };
 $('grains').onchange = (e) => {
   S.grains = +e.target.value;
   makeGrains(S.grains);
+  freshBed();
+  syncEngine();
   save();
 };
 $('panel').addEventListener('submit', (e) => e.preventDefault());
@@ -309,10 +313,11 @@ function syncEngine() {
   for (const b of document.querySelectorAll('[data-eng]')) b.setAttribute('aria-pressed', b.dataset.eng === S.engine);
   $('trueFluid').setAttribute('aria-pressed', S.trueFluid);
   $('trueFluid').disabled = S.engine !== 'grains';
-  $('engSays').textContent = engineText(S.engine, grainCount(), S.trueFluid, S.fine);
+  $('engSays').textContent = engineText(ENG ? (ENG.kind === 'echo' ? 'gpu' : ENG.kind) : S.engine, grainCount(), S.trueFluid, S.fine) + engNote;
+  $('grains').value = S.grains;
   $('fine').value = S.fine;
   $('fine').nextElementSibling.textContent = S.fine;
-  $('fine').parentElement.hidden = S.engine !== 'grains';
+  $('fine').parentElement.hidden = S.engine === 'bed';
 }
 for (const b of document.querySelectorAll('[data-eng]'))
   b.onclick = () => {

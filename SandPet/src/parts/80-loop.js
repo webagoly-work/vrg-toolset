@@ -36,14 +36,21 @@ function frame(now) {
   pgz = gz;
   swAcc += swirlW * dt;
   drift += dt * 0.05 * (1 + 3 * Math.abs(swirlW));
-  if (S.engine === 'grains') stepSand(dt, gx + sx * 2.2, gz, gd);
-  else for (let s = 0; s < SUB; s++) stepBed(gx + sx * 2.2, gz, gd);
+  // the cube's side and the creature's side: each is stepped only in a view that shows it
+  if (S.cube) stepWorld(dt, gx, gd, gz, sx);
   const energy = energyOf(swirlW, shakeE);
   if (energy > 0.25 && E.alive && S.cube) ((life.attended = Date.now()), (life.skip = 0), ($('skip').value = 0));
   const hm = bedTop(S.vs, vf(), lqMean);
-  const mote = stepEntity(dt, energy, hm),
-    beat = MO.beat;
-  lastMote = [mote[0], mote[1], mote[2], Math.max(0.05, EN.push * 0.6)];
+  let mote = frame.mote || [0, 9, 0];
+  if (S.pet) {
+    mote = frame.mote = stepEntity(dt, energy, hm);
+    lastMote = [mote[0], mote[1], mote[2], Math.max(0.05, EN.push * 0.6)];
+  } else {
+    lastMote = null;
+    EN.push = 0;
+    mote = [0, 9, 0];
+  }
+  const beat = MO.beat;
   for (let c = 0; c < NC; c++) {
     tex[c * 4] = h[c];
     tex[c * 4 + 1] = act[c];
@@ -103,11 +110,12 @@ function frame(now) {
     gl.uniform1f(pG.u.uGrow, 0);
     if (hide) gl.colorMask(false, false, false, false);
     gl.bindVertexArray(vGr);
-    if (S.cube && S.engine !== 'grains') gl.drawArrays(gl.POINTS, 0, nGr);
-    if (S.cube && S.engine === 'grains') drawGrains(VP, M, px);
+    if (S.cube && ENG.kind === 'bed') gl.drawArrays(gl.POINTS, 0, nGr);
+    if (S.cube && ENG.kind !== 'bed') drawGrains(VP, M, px);
     if (hide) gl.colorMask(true, true, true, true);
     if (S.cube && sk.amt > 0.01) drawSkin(px, sk);
   }
+  if (S.pet) {
   gl.useProgram(pE.p);
   gl.uniformMatrix4fv(pE.u.uVP, false, VP);
   gl.uniformMatrix4fv(pE.u.uM, false, M);
@@ -189,6 +197,10 @@ function frame(now) {
     gl.drawArrays(gl.POINTS, 0, 1);
     gl.enable(gl.DEPTH_TEST);
   }
+  } else {
+    gl.enable(gl.BLEND);
+    gl.depthMask(false);
+  }
   if (S.cube) {
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(pW.p);
@@ -224,7 +236,8 @@ function frame(now) {
     const st = cubeState(lqMean, anim ? anim.to > S.L : S.auto ? autoT < 0.5 : S.L > 0.5);
     let v = 0;
     for (let c = 0; c < NC; c++) v += h[c];
-    $('read').innerHTML = readout({ E, AR, MD, JS, S, GW, state: st, full: v / NC / HMAX });
+    $('read').innerHTML = S.pet ? readout({ E, AR, MD, JS, S, GW, state: st, full: v / NC / HMAX }) : cubeOnlyText(st, v / NC / HMAX);
+    if (engNote && !$('engSays').textContent.includes(engNote)) syncEngine();
     $('oLevel').textContent = S.L < 0.02 ? 'sand' : S.L > 0.98 ? 'fluid' : Math.round(S.L * 100) + '%';
     $('oSkip').textContent = Math.round(E.fade * 140) / 10 + ' d';
     syncNeeds();
@@ -252,7 +265,13 @@ window.__cube = {
   },
   SKN,
   get grains() {
-    return GS;
+    return ENG && ENG.Gs;
+  },
+  get ENG() {
+    return ENG;
+  },
+  get lqMean() {
+    return lqMean;
   },
   get MAT() {
     return MAT;

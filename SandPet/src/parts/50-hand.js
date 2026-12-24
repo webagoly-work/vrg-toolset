@@ -9,10 +9,7 @@ function stirAt(ev) {
     at = rayHit(ray, dist, (x, z) => bedTopAt(BED, x, z));
   if (!at) return;
   bedStir(BED, at[0], at[2]);
-  if (S.engine === 'grains' && GS) {
-    kickGrains(GS, at[0], at[1], at[2], 0.34, 0.5);
-    agitG = Math.min(1, agitG + 0.12);
-  }
+  if (ENG) ENG.stir(at[0], at[1], at[2]);
 }
 // where the hand is over the glass (a mouse that hovers, a finger that drags): the creature watches it (spider.js)
 const HAND = { x: 0, y: 0, t: -9, on: false };

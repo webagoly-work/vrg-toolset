@@ -104,15 +104,27 @@ export function tierText(l, GW) {
     (nf ? ' ' + NAMES[nf] + ' comes at step ' + FORM_AT[nf] + '.' : '')
   );
 }
+export const viewText = (view) =>
+  view === 'cube'
+    ? 'Only the cube and what is in it: the creature is neither shown nor worked out.'
+    : view === 'pet'
+      ? 'Only the creature, in open space: the cube is neither shown nor worked out.'
+      : 'The creature in the cube: each feels the other.';
+export const cubeOnlyText = (state, full) => 'The cube alone. ' + state + ', ' + Math.round(full * 100) + '% full.';
 export const engineText = (engine, grains, trueFluid, fine) =>
-  engine === 'grains'
+  engine === 'gpu'
     ? grains.toLocaleString('en') +
-      ' grains, each one rolling, sliding and stacking on the others' +
-      (fine > 1 ? ', each drawn as ' + fine + ' fine grains (' + (grains * fine).toLocaleString('en') + ' in all).' : '.') +
-      (trueFluid
-        ? ' As a fluid they press and draw on each other: it levels, holds a surface and stays whole.'
-        : ' As a fluid they are only slippery balls.')
-    : 'One surface that slides and sloshes: light, for a slow device.';
+      ' grains moved on the graphics card' +
+      (fine > 1 ? ', each drawn as ' + fine + ' fine grains.' : '.') +
+      ' Each grain turns from sand to fluid by itself, from the top of the bed down, and where something moves.'
+    : engine === 'grains'
+      ? grains.toLocaleString('en') +
+        ' grains, each one rolling, sliding and stacking on the others' +
+        (fine > 1 ? ', each drawn as ' + fine + ' fine grains (' + (grains * fine).toLocaleString('en') + ' in all).' : '.') +
+        (trueFluid
+          ? ' As a fluid they press and draw on each other: it levels, holds a surface and stays whole.'
+          : ' As a fluid they are only slippery balls.')
+      : 'One surface that slides and sloshes: light, for a slow device.';
 export const skinText = (skin) =>
   skin.amt < 0.02
     ? 'Off: every grain is drawn as a grain.'

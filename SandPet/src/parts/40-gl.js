@@ -48,7 +48,26 @@ const vPt = gl.createVertexArray(),
   bPt = gl.createBuffer();
 let nPt = 0;
 function drawGrains(VP, M, px) {
-  if (!GS) return;
+  if (ENG.kind === 'gpu') {
+    if (!ENG.core) return;
+    const fine = Math.max(1, Math.min(64, Math.round(S.fine || 1), Math.floor(400000 / ENG.n)));
+    gpuGrainsSetup(pGP, fine);
+    gl.uniform1f(pGP.u.uSplat, 0);
+    gl.uniform1f(pGP.u.uGrow, 0);
+    gl.uniformMatrix4fv(pGP.u.uVP, false, VP);
+    gl.uniformMatrix4fv(pGP.u.uM, false, M);
+    gl.uniform1f(pGP.u.uPx, px);
+    gl.uniform1f(pGP.u.uT, T);
+    gl.uniform3fv(pGP.u.uColS, MQ.tint);
+    gl.uniform3fv(pGP.u.uColF, MQ.tintF);
+    gl.uniform2f(pGP.u.uMs, MQ.size, MQ.spread);
+    gl.drawArraysInstanced(gl.POINTS, 0, fine, ENG.n);
+    return;
+  }
+  const gr = ENG.grains && ENG.grains();
+  if (!gr || !gr.data) return;
+  const gD = gr.data,
+    GS = gr;
   gl.useProgram(pP.p);
   gl.uniform1f(pP.u.uSplat, 0);
   gl.uniform1f(pP.u.uGrow, 0);
@@ -109,9 +128,18 @@ function skinTargets(w, h) {
 }
 // draw the bed's grains with whichever engine is on; splat>0 = as smudges for the skin
 function bedGrains(px, splat, grow) {
-  const real = S.engine === 'grains',
+  if (ENG.kind === 'gpu') {
+    if (!ENG.core) return;
+    gpuGrainsSetup(pGP, 1); // the skin is made from the grains themselves
+    gl.uniform1f(pGP.u.uPx, px);
+    gl.uniform1f(pGP.u.uSplat, splat);
+    gl.uniform1f(pGP.u.uGrow, grow);
+    gl.drawArraysInstanced(gl.POINTS, 0, 1, ENG.n);
+    return;
+  }
+  const GS = ENG.grains && ENG.grains(),
+    real = !!(GS && GS.data),
     P = real ? pP : pG;
-  if (real && !GS) return;
   gl.useProgram(P.p);
   gl.uniform1f(P.u.uPx, px);
   gl.uniform1f(P.u.uSplat, splat);

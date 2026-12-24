@@ -101,3 +101,16 @@ void main(){float kind=floor(aD.w*.5+.001),shed=clamp(aD.w-2.*kind,0.,1.),cl=min
     `uniform float uSplatE;in vec4 vC;out vec4 O;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;if(uSplatE>0.){float w=exp(-r*r*16.)*uSplatE*vC.a;O=vec4(vC.rgb*w,w);return;}O=vC.a<.99?vec4(vC.rgb*vC.a*(1.-2.*r),1.):vec4(vC.rgb*(1.05-.8*r),1.);}`,
   ],
 };
+// the same grains read from Echo's textures (one texel a grain: place and phase, speed and agitation, its own number) instead of
+// from a buffer: each grain has its own phase, so the turn from sand to fluid shows grain by grain
+GLSL.gpuGrains = [
+  GLSL.grains[0]
+    .replace('in vec4 aP;in float aV;', 'precision highp sampler2D;uniform sampler2D uPT,uVT,uIT;uniform int uTW;uniform float uRad,uSwell;')
+    .replace(
+      'void main(){float sd=fract(float(gl_InstanceID)*.61803),sp=min(1.,aV*.7);',
+      'void main(){ivec2 tc=ivec2(gl_InstanceID%uTW,gl_InstanceID/uTW);vec4 tp=texelFetch(uPT,tc,0);float gL=clamp(tp.w,0.,1.);vec4 aP=vec4(tp.xyz,uRad*(1.+uSwell*gL));float aV=length(texelFetch(uVT,tc,0).xyz)*.4;float sd=fract(texelFetch(uIT,tc,0).x*.61803),sp=min(1.,aV*.7);',
+    )
+    .replace(',uL);', ',gL);')
+    .replace('(1.-.5*uL)', '(1.-.5*gL)'),
+  GLSL.grains[1],
+];

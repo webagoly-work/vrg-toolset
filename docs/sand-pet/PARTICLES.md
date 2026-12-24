@@ -80,6 +80,22 @@ from the README in its copy.
 
 Not proposed: unequal grains (fragile), and a worker for its own sake.
 
+## Round 2, steps 1 and 2: done 2026-12-24
+
+- **The contract** is `SandPet/src/modules/engine.js`: an engine is `kind`, `n`, `fresh`, `step`, `stir`, `dispose`, and writes
+  the height map. Four engines stand behind it: `bed`, `grains`, `echo` (Echo's rules on the processor) and `gpu`.
+  One test file checks all the pure ones against the same facts.
+- **Echo's solver is the engine `gpu`** ("Fine grains" on the page, and the default). Its passes run on the page's own WebGL2
+  context; the matter record sets its friction and damping; the room the fluid takes scales its rest density by each grain's
+  phase; the creature is its ball, a finger its box; a height pass (the grains drawn from above with a depth test into a 48 by 48
+  float target, read back each frame) gives everything else the height map.
+- **Measured here:** only in a test browser with no graphics card (software drawing). There 4 096 grains ran, 16 384 were
+  lowered to 8 192 and then 4 096 by the engine's own "cannot keep up" rule. That says nothing of a real device; Echo's
+  README gives 32 768 to 65 536 at 60 frames a second on the PC, which I have not measured.
+- **On the processor** the same rules cost about 12 ms a step at 2 048 grains: a reference, not an engine to use.
+- **Open:** the readback each frame is a stall on some drivers (a pixel buffer and a fence would take it off the frame);
+  cling has no counterpart in Echo's rules; the swirl is not passed as the frame turning; steps 3 to 5 above stand.
+
 ## What stays true whatever the engine
 
 - The matter record (`vrg-sandpet-matter`) is the one description of what the bed is made of; an engine reads it.

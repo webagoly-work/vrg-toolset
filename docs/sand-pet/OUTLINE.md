@@ -146,7 +146,10 @@ ball drawn as many fine grains) and the order from here: one engine contract, th
 files are now on branch `dn/echo-homokkocka`, under `SandPet/ref/homokkocka/`), then a cell rule shared with the ESP plan.
 The hardware plan for a first physical pet is on branch `claude/grain-sand-pet-hardware-2fwpg1`,
 `docs/sand-pet/hardware/PLAN.md` (written by the planning session Tower started).
-1. Swap in Echo's grain solver when its files arrive; keep the height-map bed as the light fallback.
+Done 2026-12-24: the cube and the creature are two worlds with one exchange, shown three ways (together, the cube alone, the
+creature alone); one engine contract; Echo's solver on the graphics card is the engine `gpu` (`SandPet/README.md`,
+"Two worlds, one exchange, three views").
+1. ~~Swap in Echo's grain solver when its files arrive~~ done; the processor's grains and the height-map bed stay as the lighter engines.
 2. Objects in the cube (ball, cube, paddle) as toys; the entity uses them.
 3. Other homes as modules: open air, a jar, the desktop itself.
 
