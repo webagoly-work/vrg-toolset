@@ -388,7 +388,9 @@
                   { "key": "7", "name": "Átnézés: telefonos válaszok", "hint": "mi vár a PC-re", "cwd": "{repo}", "steps": [
                       { "exe": "{node}", "args": ["{repo}\\tools\\review\\apply.js"] } ] },
                   { "key": "8", "name": "Átnézés: válaszok beírása", "hint": "megerősítés: sor a döntés alá + egyfájlos commit", "cwd": "{repo}", "steps": [
-                      { "exe": "{node}", "args": ["{repo}\\tools\\review\\apply.js", "--all"] } ] }
+                      { "exe": "{node}", "args": ["{repo}\\tools\\review\\apply.js", "--all"] } ] },
+                  { "key": "9", "name": "Laptop AFK ellenőrzés", "hint": "csak olvas; docs\\tower\\LAPTOP-AFK.md", "cwd": "{repo}", "steps": [
+                      { "exe": "powershell.exe", "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "{repo}\\tools\\laptop-afk\\check-laptop.ps1"] } ] }
                 ] } },
             { "key": "D", "name": "Saját driver készítése", "hint": "felügyelet nélküli, többfutásos munka: spec-mappa, tools\\driver", "cwd": "{repo}", "window": true,
               "steps": [{ "exe": "{node}", "args": ["tools\\driver\\new-driver.js"] }] },
