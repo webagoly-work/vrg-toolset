@@ -162,10 +162,11 @@
       "name": "facility",
       "runtimeExecutable": "node",
       "runtimeArgs": [
-        "Facility/serve.js"
+        "Facility/serve.js",
+        "--no-open"
       ],
-      "port": 8822,
-      "url": "http://localhost:8822"
+      "port": 8826,
+      "url": "http://localhost:8826"
     },
     {
       "name": "varler-logo",

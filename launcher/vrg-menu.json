@@ -136,7 +136,8 @@
     { "key": "Z", "id": "vezerlomezo", "name": "Vezérlőmező · hol, mit, hogyan, mi fut (AI-vezérlő mező)", "port": 8820, "js": "{repo}\\Vezerlomezo\\serve.js" },
     { "key": "L", "id": "elo", "name": "Élő konzol · telefonra (ugyanazon a Wi-Fin, csak olvasó)", "port": 8822, "js": "{repo}\\tools\\living\\serve.js" },
     { "key": "D", "id": "hajtomu", "name": "Hajtómű · az éjszakai futások állapota, indítás és leállítás (csak helyben)", "port": 8817, "js": "{repo}\\tools\\driver\\serve.js" },
-    { "key": "O", "id": "mindspace", "name": "MindSpace · az Ötlettér saját másolata", "port": 8127, "open": "/mindspace/mindspace.html", "js": "{repo}\\Otletter\\app\\serve.js" }
+    { "key": "O", "id": "mindspace", "name": "MindSpace · az Ötlettér saját másolata", "port": 8127, "open": "/mindspace/mindspace.html", "js": "{repo}\\Otletter\\app\\serve.js" },
+    { "key": "E", "id": "letesitmeny", "name": "VRG Létesítmény · élő: a futó munkamenetek mint irodák", "port": 8826, "open": "/Facility/dist/vrg-facility.html#live", "js": "{repo}\\Facility\\serve.js", "args": ["--no-open"] }
   ],
 
   "programs": [

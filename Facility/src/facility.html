@@ -157,6 +157,7 @@ body.rz-drag{user-select:none}
   .cons{grid-template-columns:1fr}
 }
 .close{display:none;float:right;background:transparent;border:1px solid #1d2f3e;width:34px;height:34px;cursor:pointer;border-radius:2px}
+/*__LIVE_CSS__*/
 </style>
 </head>
 <body>
@@ -168,12 +169,14 @@ body.rz-drag{user-select:none}
     <div class="grow"></div>
     <span class="mode" data-role="mode"></span>
     <button type="button" class="rz-btn" data-role="rz-toggle" aria-pressed="false" title="Az elválasztók húzással méretezhetők (R) · drag the dividers to resize (R); dupla katt = alapméret">⇔ MÉRETEZÉS</button>
+    <div class="chips" role="group" aria-label="Nézet / View" data-role="views"><button type="button" data-v="map" aria-pressed="true" title="Map">TÉRKÉP</button><button type="button" data-v="live" aria-pressed="false" title="Live">ÉLŐ</button></div>
     <div class="chips" role="group" aria-label="Szint / Level" data-role="levels"></div>
     <input class="search" type="search" placeholder="keresés · search" aria-label="Keresés" data-role="search">
   </header>
   <nav class="lift" aria-label="Szintek / Floors">
-    <h2>SZINTEK · FLOORS</h2>
+    <h2 data-role="nav-title">SZINTEK · FLOORS</h2>
     <div data-role="floors"></div>
+    <div data-role="crew"></div>
     <div class="legend">
       <div><span class="dot" style="background:var(--live)"></span>live</div>
       <div><span class="dot" style="background:var(--beta)"></span>beta</div>
@@ -183,6 +186,8 @@ body.rz-drag{user-select:none}
     </div>
   </nav>
   <main class="stage" data-role="stage">
+    <div class="bg" aria-hidden="true"><canvas data-role="bg"></canvas></div>
+    <div class="live-space" data-role="live-space"></div>
     <div class="zoom"><button type="button" data-z="1" aria-label="Nagyítás">+</button><button type="button" data-z="-1" aria-label="Kicsinyítés">−</button><button type="button" data-z="0" aria-label="Illesztés">⤢</button></div>
     <svg data-role="svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A létesítmény szintjei"></svg>
   </main>
@@ -519,8 +524,11 @@ body.rz-drag{user-select:none}
   // #<room id> opens that room's console (the Desktop's appHash, a link from another page)
   const fromHash = () => { const m = /^#(.+)$/.exec(location.hash); const id = m && decodeURIComponent(m[1]); if (id && findRoom(id)) { select(id, true); setFloor(S.floor, true); } };
   window.addEventListener('hashchange', fromHash); fromHash();
-  window.VRGFacility = { data: D, select, setFloor, launch, shell: SHELL };
+  window.VRGFacility = { data: D, select, setFloor, launch, refresh, shell: SHELL };
 })();
+</script>
+<script>
+/*__LIVE_JS__*/
 </script>
 </body>
 </html>

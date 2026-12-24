@@ -1,0 +1,184 @@
+// live.js — the running Claude Code sessions as the Facility's people (reads transcripts, never writes them).
+//   const L = createLive({ roots: [{ account, dir }], devNight?, activeMs?, now?, max? });
+//   L.poll() → { format:'vrg-facility-live', version:1, at, sessions:[…], feed:[…] }
+// A session: { id, name, tags, place, model, state, station, label, since, ctx, orchestrator, agents:[{ id, name, state, station, label }] }.
+// state: work (a tool runs) · think · ask (waits for the user) · done (its turn is over) · rest (done a while ago).
+// station: where its figure stands: read · desk · run · comm. A label is a few words: a file's name, a call's own description,
+// the start of what it said. Never a command, a prompt, a tool's result or an absolute path.
+// The transcript is Claude Code's internal format: a line it does not know is skipped.
+'use strict';
+const fs = require('fs'), path = require('path');
+const { place, SESSION_RE } = require('../SessionWatch/watch.js');
+
+const HEAD = 256 * 1024, TAIL = 1024 * 1024, SCAN_MS = 5000, REST_MS = 10 * 60 * 1000, AGENT_KEEP_MS = 20 * 1000, FEED = 80;
+const STATION = { Read: 'read', Grep: 'read', Glob: 'read', ToolSearch: 'read', Skill: 'read', Edit: 'desk', Write: 'desk', NotebookEdit: 'desk',
+  TaskCreate: 'desk', TaskUpdate: 'desk', Bash: 'run', PowerShell: 'run', Monitor: 'run', TaskStop: 'run', Yield: 'run',
+  WebSearch: 'comm', WebFetch: 'comm', SendMessage: 'comm', ListAgents: 'comm', Agent: 'comm', Task: 'comm', Workflow: 'comm' };
+const ASKS = new Set(['AskUserQuestion', 'ExitPlanMode']);
+const stationOf = tool => STATION[tool] || (/^mcp__/.test(tool) ? 'comm' : 'desk');
+
+const cut = (s, n) => { const a = Array.from(String(s || '').replace(/\s+/g, ' ').trim()); return a.length > n ? a.slice(0, n - 1).join('') + '…' : a.join(''); };
+const hidePaths = s => String(s || '').replace(/(?:[A-Za-z]:|~|\/[a-z])?(?:[\\/][^\s\\/"'`)]+){2,}[\\/]?/g, m => '…/' + m.split(/[\\/]/).filter(Boolean).pop());
+function labelOf(tool, input) {
+  const i = input && typeof input === 'object' ? input : {};
+  const file = i.file_path || i.notebook_path;
+  if (typeof file === 'string') return cut(file.split(/[\\/]/).pop(), 60);
+  if (typeof i.description === 'string') return cut(hidePaths(i.description), 80);
+  if (/^mcp__/.test(tool)) return cut(tool.split('__').slice(1).join(' · '), 60);
+  return '';
+}
+
+function createTracker() {
+  const s = { entry: '', name: '', auto: '', cwd: '', model: '', at: 0, since: 0, ctx: 0, phase: 'done', said: '', pending: new Map(), events: [], rest: '' };
+  const go = (phase, t) => { if (s.phase !== phase) { s.phase = phase; s.since = t; } };
+  function entry(e, side) {
+    if (!e || typeof e !== 'object') return;
+    if (e.type === 'custom-title' && typeof e.customTitle === 'string') s.name = cut(e.customTitle, 200);
+    if (e.type === 'agent-name' && typeof e.agentName === 'string') s.name = cut(e.agentName, 200);
+    if (e.type === 'ai-title' && typeof e.aiTitle === 'string') s.auto = cut(e.aiTitle, 60);
+    if (!side && e.isSidechain === true) return;
+    const t = Date.parse(e.timestamp) || 0, m = e.message;
+    if (typeof e.cwd === 'string') s.cwd = e.cwd;
+    if (typeof e.entrypoint === 'string') s.entry = e.entrypoint;
+    if (!m || !t || e.isMeta) return;
+    if (e.type === 'assistant') {
+      s.at = t;
+      if (typeof m.model === 'string' && m.model[0] !== '<') s.model = m.model.replace(/^claude-/, '').replace(/-\d{8}$/, '');
+      const u = m.usage;
+      if (u) s.ctx = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
+      for (const b of Array.isArray(m.content) ? m.content : []) {
+        if (!b) continue;
+        if (b.type === 'text' && b.text) { s.said = cut(hidePaths(b.text), 110); s.events.push({ t, kind: 'say', text: s.said }); go(m.stop_reason === 'end_turn' ? 'done' : 'think', t); }
+        else if (b.type === 'tool_use' && b.id) {
+          const tool = String(b.name || '?'), label = labelOf(tool, b.input);
+          s.pending.set(b.id, { tool, label, t });
+          s.events.push({ t, kind: ASKS.has(tool) ? 'ask' : stationOf(tool), tool: cut(tool.replace(/^mcp__/, ''), 40), text: label });
+          go('work', t);
+          if (tool === 'SubagentHandback') { s.over = true; }     // a helper's last call: its report is handed over
+        } else if (b.type === 'thinking' && !s.pending.size) go('think', t);
+      }
+      if (m.stop_reason === 'end_turn') { s.pending.clear(); go('done', t); }
+    } else if (e.type === 'user') {
+      s.at = t;
+      const c = m.content, results = Array.isArray(c) ? c.filter(b => b && b.type === 'tool_result') : [];
+      for (const r of results) {
+        const p = s.pending.get(r.tool_use_id);
+        if (r.is_error) s.events.push({ t, kind: 'error', tool: p ? p.tool : '', text: p ? p.label : '' });
+        s.pending.delete(r.tool_use_id);
+      }
+      if (!results.length) { s.pending.clear(); s.events.push({ t, kind: 'prompt', text: '' }); }
+      go(s.pending.size ? 'work' : 'think', t);
+    }
+    if (s.events.length > FEED) s.events.splice(0, s.events.length - FEED);
+  }
+  function feed(text, side) {
+    const lines = (s.rest + text).split('\n'); s.rest = lines.pop();
+    for (const l of lines) { if (!l.trim()) continue; let e; try { e = JSON.parse(l); } catch (x) { continue; } entry(e, side); }
+  }
+  function view(now) {
+    const p = [...s.pending.values()].pop();
+    let state = s.phase, station = 'desk', label = s.phase === 'think' ? 'gondolkodik' : s.said, tool = '';
+    if (s.phase === 'work' && p) { state = ASKS.has(p.tool) ? 'ask' : 'work'; station = stationOf(p.tool); label = p.label; tool = cut(p.tool.replace(/^mcp__/, ''), 40); }
+    if (s.over) { state = 'done'; label = ''; tool = ''; station = 'desk'; }
+    if (state === 'done' && now - s.at > REST_MS) state = 'rest';
+    return { state, station, label, tool, since: s.since };
+  }
+  return { s, feed, view };
+}
+
+function createLive({ roots = [], devNight = '', activeMs = 45 * 60 * 1000, now = () => Date.now(), max = 12 } = {}) {
+  const tracked = new Map();        // file → { off, tr }
+  let found = [], scanned = 0, registry = new Map();
+
+  function read(file, size, side) {
+    let t = tracked.get(file);
+    if (!t || size < t.off) {
+      t = { off: 0, tr: createTracker(), sent: 0 }; tracked.set(file, t);
+      if (size > HEAD + TAIL) { grab(file, 0, HEAD, x => t.tr.feed(x.slice(0, x.lastIndexOf('\n') + 1), side)); t.tr.s.pending.clear(); t.tr.s.events = []; t.off = size - TAIL; t.skip = true; }
+    }
+    if (size > t.off) grab(file, t.off, size - t.off, (x, n) => { if (t.skip) { x = x.slice(x.indexOf('\n') + 1); t.skip = false; } t.off += n; t.tr.feed(x, side); }, t);
+    return t.tr;
+  }
+  // bytes [from, from+len) as text; with `t` a character cut in half at the end waits for the next read
+  function grab(file, from, len, use, t) {
+    let fd; try { fd = fs.openSync(file, 'r'); } catch (e) { return; }
+    try {
+      const buf = Buffer.alloc(len); let n = fs.readSync(fd, buf, 0, len, from);
+      if (t) { let k = n; while (k > 0 && n - k < 3 && (buf[k - 1] & 0xC0) === 0x80) k--; if (k > 0 && buf[k - 1] >= 0xC0) { const need = buf[k - 1] >= 0xF0 ? 4 : buf[k - 1] >= 0xE0 ? 3 : 2; if (n - k + 1 < need) n = k - 1; } }
+      use(buf.toString('utf8', 0, n), n);
+    } catch (e) { /* being written: next time */ } finally { fs.closeSync(fd); }
+  }
+
+  // the Dev Night registry (optional): session id → { code, tags }, and who has an unanswered permission request
+  function readRegistry() {
+    registry = new Map();
+    if (!devNight) return;
+    let nights = []; try { nights = fs.readdirSync(path.join(devNight, 'state')).filter(n => /^\d{4}-\d\d-\d\d$/.test(n)).sort().slice(-3); } catch (e) { return; }
+    for (const n of nights) {
+      let list; try { list = JSON.parse(fs.readFileSync(path.join(devNight, 'state', n, 'devlines.json'), 'utf8').replace(/^\uFEFF/, '')); } catch (e) { continue; }
+      for (const d of [].concat(list)) if (d && /^[A-Za-z]{1,30}$/.test(d.code || '') && SESSION_RE.test(d.session || '')) registry.set(d.session, { code: d.code, tags: cut(d.tags, 60) });
+    }
+  }
+  function permWaits(code) {
+    try { const dir = path.join(devNight, 'perm', code), f = fs.readdirSync(dir);
+      return f.some(x => x.endsWith('.req.json') && !f.includes(x.replace('.req.', '.dec.')) && now() - fs.statSync(path.join(dir, x)).mtimeMs < 300000); } catch (e) { return false; }
+  }
+
+  function scan() {
+    const out = [];
+    for (const r of roots) {
+      const proj = path.join(r.dir, 'projects');
+      let dirs = []; try { dirs = fs.readdirSync(proj, { withFileTypes: true }).filter(d => d.isDirectory()); } catch (e) { continue; }
+      for (const d of dirs) {
+        let files = []; try { files = fs.readdirSync(path.join(proj, d.name)); } catch (e) { continue; }
+        for (const f of files) {
+          const id = f.slice(0, -6); if (!f.endsWith('.jsonl') || !SESSION_RE.test(id)) continue;
+          const file = path.join(proj, d.name, f); let st; try { st = fs.statSync(file); } catch (e) { continue; }
+          if (now() - st.mtimeMs <= activeMs && st.size) out.push({ id, file, mtime: st.mtimeMs });
+        }
+      }
+    }
+    found = out.sort((a, b) => b.mtime - a.mtime).slice(0, max);
+    readRegistry(); scanned = now();
+  }
+
+  function agentsOf(file) {
+    const dir = path.join(file.slice(0, -6), 'subagents'), out = [];
+    let files = []; try { files = fs.readdirSync(dir).filter(f => f.endsWith('.jsonl')); } catch (e) { return out; }
+    for (const f of files) {
+      const full = path.join(dir, f); let st; try { st = fs.statSync(full); } catch (e) { continue; }
+      if (now() - st.mtimeMs > 10 * 60 * 1000) continue;
+      const tr = read(full, st.size, true), v = tr.view(now());
+      if (v.state === 'done' && now() - tr.s.at > AGENT_KEEP_MS) continue;
+      let meta = {}; try { meta = JSON.parse(fs.readFileSync(full.replace(/\.jsonl$/, '.meta.json'), 'utf8')); } catch (e) { /* older versions have none */ }
+      out.push({ id: f.slice(0, -6), name: cut(meta.description || meta.agentType || 'ügynök', 40), ...v, tr });
+    }
+    return out;
+  }
+
+  function poll() {
+    if (now() - scanned > SCAN_MS) scan();
+    const feed = [], sessions = [], seen = new Set();
+    for (const f of found) {
+      let st; try { st = fs.statSync(f.file); } catch (e) { continue; }
+      seen.add(f.file);
+      const tr = read(f.file, st.size, false), v = tr.view(now()), reg = registry.get(f.id), w = place(tr.s.cwd);
+      const full = tr.s.name || tr.s.auto || w.worktree || w.project || f.id.slice(0, 8);
+      const fork = full.indexOf(' ⑂ '), name = reg ? reg.code : cut(fork > 0 ? full.slice(fork + 1) : full, 70);   // a fork is named by what it was forked for
+      if (tr.s.entry === 'sdk-cli' && (v.state === 'done' || v.state === 'rest')) continue;                        // a one-shot `claude -p` that has answered
+      if (reg && v.state !== 'ask' && permWaits(reg.code)) { v.state = 'ask'; v.label = 'engedélyre vár'; }
+      const agents = agentsOf(f.file).map(a => { seen.add(path.join(f.file.slice(0, -6), 'subagents', a.id + '.jsonl')); const { tr: at, ...rest } = a;
+        for (const e of at.s.events.slice(-12)) feed.push({ ...e, sid: f.id, who: name + ' › ' + a.name }); return rest; });
+      for (const e of tr.s.events) feed.push({ ...e, sid: f.id, who: name });
+      sessions.push({ id: f.id, name, tags: reg ? reg.tags : '', place: w.worktree || w.project, model: tr.s.model, ctx: tr.s.ctx,
+        orchestrator: !reg && fork < 0 && /torony|tower|orchestrat/i.test(full), at: tr.s.at, ...v, agents });
+    }
+    for (const k of [...tracked.keys()]) if (!seen.has(k)) tracked.delete(k);
+    sessions.sort((a, b) => (b.orchestrator - a.orchestrator) || a.name.localeCompare(b.name, 'hu') || (a.id < b.id ? -1 : 1));   // a room keeps its place
+    feed.sort((a, b) => a.t - b.t);
+    return { format: 'vrg-facility-live', version: 1, at: now(), sessions, feed: feed.slice(-FEED) };
+  }
+  return { poll };
+}
+
+module.exports = { createLive, createTracker, labelOf, stationOf, hidePaths };

@@ -13,6 +13,7 @@ const SRC = path.join(__dirname, 'src', 'facility.html');
 const OUT = path.join(__dirname, 'dist', 'vrg-facility.html');
 const LEVELS = path.join(__dirname, 'levels.json');
 const MARK = '/*__FACILITY_DATA__*/null';
+const PARTS = { '/*__LIVE_CSS__*/': 'live.css', '/*__LIVE_JS__*/': 'live.js' };   // the live view, inlined: the page stays one file
 
 function readLevels(file = LEVELS) {
   const j = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -96,6 +97,11 @@ function model({ C, levels }) {
 
 function render(data, tpl = fs.readFileSync(SRC, 'utf8')) {
   if (!tpl.includes(MARK)) throw new Error('facility.html: the data mark is missing');
+  for (const [mark, file] of Object.entries(PARTS)) {
+    if (!tpl.includes(mark)) throw new Error("facility.html: the mark for " + file + " is missing");
+    const text = fs.readFileSync(path.join(__dirname, "src", file), "utf8").replace(/\r\n/g, "\n");
+    tpl = tpl.replace(mark, () => text);
+  }
   return tpl.replace(MARK, () => JSON.stringify(data).replace(/</g, '\\u003c'));
 }
 
