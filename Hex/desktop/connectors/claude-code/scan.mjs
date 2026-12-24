@@ -3,6 +3,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { readRecord } from './records.mjs';
+import { WINDOW } from '../../features/sessions/heat.mjs';
 
 export const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const HEAD = 64 * 1024, TAIL = 384 * 1024, TAIL_MAX = 6 * 1024 * 1024;
@@ -11,7 +12,7 @@ const FULL_EVERY = 15_000, HOT = 25;
 async function pool(items, n, f) { const it = items[Symbol.iterator](); await Promise.all(Array.from({ length: n }, async () => { for (const x of it) await f(x); })); }
 
 async function part(h, from, to) { const b = Buffer.alloc(to - from); let n = 0; while (n < b.length) { const r = await h.read(b, n, b.length - n, from + n); if (!r.bytesRead) break; n += r.bytesRead; } return b.toString('utf8', 0, n); }
-export async function readFacts(file) {
+export async function readFacts(file, now = Date.now()) {
   const h = await fs.open(file, 'r');
   try {
     const { size } = await h.stat();
@@ -19,7 +20,8 @@ export async function readFacts(file) {
     const head = await part(h, 0, HEAD);
     for (let len = TAIL; ; len *= 4) {                              // one long line (a picture) can fill the end: then look further back
       const n = Math.min(len, size - HEAD, TAIL_MAX), f = readRecord(head, await part(h, size - n, size));
-      if (f.turn || n === size - HEAD || n === TAIL_MAX) return f;
+      const more = len === TAIL && f.lastAt > now - WINDOW && f.heatFrom > now - WINDOW;   // a busy one: one step further, for the whole strip
+      if ((f.turn && !more) || n === size - HEAD || n === TAIL_MAX) return f;
     }
   } finally { await h.close(); }
 }
@@ -58,7 +60,7 @@ export function createScan({ dir, now = Date.now, days = 7, max = 80 }) {
       older = list.length - shown.length;
       await pool(shown, 4, async s => {
         const key = s.mtime + ':' + s.size;
-        if (s.read !== key) try { s.facts = await readFacts(s.file); s.read = key; } catch { /* busy or gone: the next round */ }
+        if (s.read !== key) try { s.facts = await readFacts(s.file, now()); s.read = key; } catch { /* busy or gone: the next round */ }
         if (s.facts && s.facts.pending.some(p => /^(Agent|Task|Workflow)$/.test(p.tool))) s.helperAt = await helpers(s.file);
       });
       return shown.filter(s => s.facts);

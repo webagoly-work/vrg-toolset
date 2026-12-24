@@ -107,6 +107,7 @@ export function createClaudeCode({ env = process.env, now = Date.now, listPause 
       own: !!s, live: !!o, canResume: !!s && !o && !agent && st.state === 'ended',
       startedAt: (f && f.startedAt) || (s && s.startedAt) || 0, lastAt: Math.max(f ? f.lastAt : 0, s && !f ? s.startedAt : 0), doneAt: f ? f.doneAt : 0,
       askedAt: st.why === 'prompt' ? o.promptAt : waits && p ? p.at : 0,
+      heat: f ? f.heat : [],                                        // its last 8 minutes (features/sessions/heat.mjs)
       last: f && f.last ? f.last : null, prompt: o ? o.prompt : null,
       asks: waits && st.why === 'question' && f && f.ask ? f.ask.questions : [],
       call: p && (waits || st.state === 'running') ? { tool: p.tool, what: p.what, at: p.at } : null,

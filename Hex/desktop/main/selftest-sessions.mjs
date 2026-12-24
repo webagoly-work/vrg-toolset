@@ -11,9 +11,13 @@ export function seed(config) {
   const write = (n, folder, entrypoint, rows) => fs.writeFileSync(path.join(dir, id(n) + '.jsonl'), rows.map(([min, type, message, more]) => JSON.stringify({ type, timestamp: at(min), cwd: 'C:\\demo\\' + folder, gitBranch: 'demo/' + folder, entrypoint, permissionMode: 'default', message, ...more })).join('\n') + '\n');
   const me = (min, content) => [min, 'user', { role: 'user', content }], claude = (min, content, stop_reason = 'tool_use') => [min, 'assistant', { role: 'assistant', model: 'claude-made-up', content, stop_reason }];
   const say = text => ({ type: 'text', text }), use = (tid, name, input) => ({ type: 'tool_use', id: tid, name, input }), got = (min, tid, bad) => me(min, [{ type: 'tool_result', tool_use_id: tid, content: 'x', is_error: !!bad }]);
+  // seven busy minutes for the living strip: reading, a pause, an error, then edits
+  const step = (min, n, name, input, bad) => [claude(min, [use('s' + n, name, input)]), got(min - 0.05, 's' + n, bad)], file = { file_path: 'C:\\demo\\idojaras\\ora.js' };
+  const busy = [[7.4, 'Read', file], [7.1, 'Grep', { pattern: 'ora' }], [6.7, 'Read', file], [6.3, 'Bash', { command: 'node --test' }, true], [6.2, 'Read', file], [3.6, 'Read', file], [3.2, 'Edit', file], [2.8, 'Edit', file], [2.75, 'Edit', file],
+    [2.4, 'Bash', { command: 'node --test' }], [1.9, 'Edit', file], [1.85, 'Edit', file], [1.8, 'Edit', file], [1.5, 'Bash', { command: 'git commit -m "x"' }], [1.45, 'Edit', file], [1.4, 'Edit', file], [1.0, 'Edit', file], [0.6, 'Bash', { command: 'node --test' }]].flatMap(([min, ...a], i) => step(min, i, ...a));
   write(1, 'jegyzetek', 'claude-desktop', [me(30, 'A két eszköz jegyzetei egyezzenek'), claude(12, [say('Mindkét eszközön változott ugyanaz a jegyzet.'), use('q', 'AskUserQuestion', { questions: [{ question: 'Melyik változat maradjon meg?', options: [{ label: 'A frissebb' }, { label: 'Mindkettő, egymás alatt' }] }] })])]);
   write(2, 'terkep', 'cli', [me(20, 'A térkép működjön hálózat nélkül'), claude(6, [say('A mintafájl már jó. A teljes térképhez egy csomag kell.'), use('b', 'Bash', { command: 'npm install kitalalt-csomag' })])]);
-  write(3, 'idojaras', 'cli', [me(9, 'Rajzold ki a következő 24 órát'), claude(0.2, [say('Az órás grafikon kész, most futtatom a próbákat.'), use('t', 'Bash', { command: 'node --test' })])]);
+  write(3, 'idojaras', 'cli', [me(9, 'Rajzold ki a következő 24 órát'), ...busy, claude(0.2, [say('Az órás grafikon kész, most futtatom a próbákat.'), use('t', 'Bash', { command: 'node --test' })])]);
   write(4, 'paletta', 'cli', [me(90, 'Elgépelve is találja meg a parancsot'), claude(80, [use('e', 'Edit', { file_path: 'C:\\demo\\paletta\\kereses.js' })]), got(79, 'e'), claude(78, [use('c', 'Bash', { command: 'git commit -m "x"' })]), got(77, 'c'), claude(76, [say('A keresés most már elgépelt parancsot is megtalál.\n\nElmentettem, más nyitott dolog nincs.')], 'end_turn')]);
   write(5, 'dunek', 'cli', [me(3000, 'Mozogjon a homok a széllel'), claude(2990, [say('A dűnék a szél irányába vándorolnak.')], 'end_turn')]);
   const list = [[2, 'waiting'], [3, 'busy'], [4, 'idle']].map(([n, status]) => ({ sessionId: id(n), kind: 'interactive', status, cwd: 'C:\\demo', pid: n, ...(status === 'waiting' ? { waitingFor: 'permission prompt' } : {}) }));
@@ -57,7 +61,21 @@ export function sessionPhases({ ok, js, wc, win, key, type, click, shot, choose,
     ok('one that runs elsewhere has no answer buttons, only the place', !await has('.ask button') && /abban a terminálablakban/.test(await text('.ask')), await text('.ask'));
     const flying = await within(`({ ...HexSpecks.stats(), lines: document.querySelectorAll('.item .hx-flow').length })`);
     ok('running work has its line and its particles', flying.lines > 0 && (flying.quiet || (flying.running && flying.work === flying.lines)), flying);
+    // the living strip
+    const strips = await within(`[...document.querySelectorAll('#list .heat')].map(n => n.dataset.heat[0]).join('')`);
+    ok('the strip stands where something happened in the last 8 minutes', strips === '23', strips);
+    ok('it is really drawn', await within(`(() => { const n = document.querySelector('#list .heat'), s = getComputedStyle(n); return n.offsetWidth > 100 && n.offsetHeight === 8 && (s.backgroundImage.match(/linear-gradient/g) || []).length === 2; })()`), await within(`getComputedStyle(document.querySelector('#list .heat')).backgroundImage.slice(0, 200)`));
     await shot('s2-list');
+    await clickIn(`[data-id="${id(3)}"]`); await until('its strip on the page', () => within(`document.querySelector('#info .heat-box')?.hidden === false`));
+    const sign = await text('.sign'), flame = () => within(`document.querySelector('#info .heat').style.background`), first = await flame();
+    ok('the page says the time of the last sign, in seconds', /utolsó jel: \d+ másodperce/.test(sign), sign);
+    await wait(2300);
+    ok('it flickers and the seconds go on, while nothing new happened', await text('.sign') !== sign && (await within(`matchMedia('(prefers-reduced-motion: reduce)').matches`) || await flame() !== first), await text('.sign'));
+    await shot('s2b-strip');
+    await clickIn('#list [data-act="options"]'); await until('its switch', () => has('[data-act="heat"]'));
+    await clickIn('[data-act="heat"]'); ok('it can be switched off', !await has('#list .heat')); await shot('s2c-switch');
+    await clickIn('[data-act="heat"]'); ok('and on again', await has('#list .heat'));
+    await clickIn('[data-act="options-done"]');
     await clickIn(`[data-id="${id(4)}"]`); await until('its last result', async () => /elgépelt parancsot/.test(await text('.last')));
     await shot('s3-done');
 

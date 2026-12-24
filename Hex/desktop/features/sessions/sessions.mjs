@@ -5,6 +5,7 @@ import { attachDivider } from '/_hex/divider.mjs';
 import { T } from './text.mjs';
 import * as L from './logic.mjs';
 import { family } from './family.mjs';
+import { paint, columns } from './heat.mjs';
 import { createTerminal } from './terminal.mjs';
 
 const hex = await connect();
@@ -91,6 +92,27 @@ const button = (label, onclick, props = {}) => el('button', { type: 'button', on
 const pip = g => el('span', { class: 'pip ' + g, 'aria-hidden': 'true' });
 const doing = s => (s.state === 'running' && s.call ? `${s.call.tool}: ${s.call.what.split('\n')[0]}` : T.why[s.why] || '');
 
+// ---- the living strip (heat.mjs): in the rows and on the session's page. Painted again each second; it flickers only if running work moves in this look.
+let moves = true;
+const still = matchMedia('(prefers-reduced-motion: reduce)'), burns = s => view.heat !== false && (s.state === 'running' || columns(s.heat, Date.now()).lit);
+hex.onLook(t => { moves = t['--hx-moving'] !== 'none'; });
+function heat(s, props = {}) { const n = el('i', { class: 'heat', 'data-heat': s.id, ...props }); paint(n, s.heat, Date.now(), still.matches || !moves); return n; }
+const signOf = s => { const v = Math.max(0, Math.floor((Date.now() - s.lastAt) / 1000)); return T.heat.last(v < 60 ? T.heat.seconds(v) : ago(s.lastAt)); };
+function heatBox(s) {
+  const box = el('section', { class: 'heat-box', title: T.heat.how }, heat(s, { role: 'img', 'aria-label': T.heat.name }), el('small', {}, T.heat.from), el('small', { class: 'sign' }, signOf(s)));
+  box.hidden = !burns(s);
+  return box;
+}
+setInterval(() => {
+  if (document.hidden) return;
+  for (const n of document.querySelectorAll('.heat')) {
+    const s = fam.get(n.dataset.heat), box = n.closest('.heat-box');
+    if (!s) continue;
+    paint(n, s.heat, Date.now(), still.matches || !moves);
+    if (box) { box.hidden = !burns(s); box.querySelector('.sign').textContent = signOf(s); }
+  }
+}, 1000);
+
 // While a mouse button is down nothing is redrawn: a button replaced between press and release would lose the click.
 let held = false, owed = false;
 addEventListener('pointerdown', () => { held = true; }, true);
@@ -146,6 +168,7 @@ function row(x, g, { by = false, tile = false, depth = 0 } = {}) {
       over ? el('small', { class: 'by' }, T.family.by(over.title || T.noTitle)) : null,
       el('small', {}, `${x.folder || '?'} · ${ago(x.lastAt)}`), el('small', { class: 'doing' }, doing(x)), say ? el('span', { class: 'say' }, say) : null,
       c.all ? el('small', { class: 'fam' }, T.family.line(c).flatMap(([t, k], i) => [i ? ' · ' : null, k ? el('b', { class: k }, t) : t])) : null,
+      burns(x) ? heat(x, { 'aria-hidden': 'true' }) : null,
       g === 'running' ? el('i', { class: 'hx-flow', 'aria-hidden': 'true' }) : null));
 }
 // while a sub-session is open its siblings stand under their orchestrator in the list; on the orchestrator's own page they are on the page
@@ -208,6 +231,7 @@ function drawInfo() {
     crumb(s),
     el('div', { class: 'head' }, el('h2', { tabindex: '-1' }, s.title || T.noTitle), el('span', { class: 'chip ' + g }, pip(g), T.states[g]),
       s.sure ? null : el('span', { class: 'guess', title: T.guessLong }, T.guess), el('span', { class: 'why' }, T.why[s.why] || '')),
+    heatBox(s),
     askBox(s), sinceBox(),
     s.state === 'running' && s.call ? el('section', { class: 'call' }, el('h3', {}, T.running), el('pre', {}, `${s.call.tool}\n${s.call.what}`)) : null,
     el('section', {}, el('h3', {}, T.last + (s.last ? ` (${ago(s.last.at)})` : '')), s.last ? el('div', { class: 'last' + (over && !whole ? ' short' : '') }, s.last.text) : el('p', { class: 'hint' }, T.noLast),
@@ -321,6 +345,7 @@ function openOptions() {
   });
   form = el('div', { class: 'form', 'data-kind': 'options' }, el('h2', { tabindex: '-1' }, O.title), el('h3', {}, O.links), el('p', { class: 'hint' }, O.always), sources,
     el('h3', {}, O.state), tick(O.carry, view.carry === true, 'carry', e => { view.carry = e.target.checked; saveView(); draw(); }, O.carryWhy),
+    el('h3', {}, T.heat.title), tick(T.heat.show, view.heat !== false, 'heat', e => { view.heat = e.target.checked; saveView(); info = ''; draw(); }, T.heat.how),
     el('div', { class: 'acts' }, button(O.done, () => { form = null; draw(); $('#list [data-act="options"]')?.focus(); }, { class: 'main', 'data-act': 'options-done' })));
   draw();
   focusOn(form.querySelector('h2'));

@@ -2,6 +2,8 @@
 // The format is Claude Code's own and may change with any version (code.claude.com/docs/en/sessions.md), so an unknown line is skipped,
 // and a missing fact stays empty instead of being made up.
 // Origin: the turn and pending rules of Dashboard/shell/lib/feeds/transcript.js, the title rule of lib/sessions.js, rewritten for Hex.
+import { add, kept } from '../../features/sessions/heat.mjs';
+
 const EDIT = /^(Edit|Write|MultiEdit|NotebookEdit)$/;
 const SHELL = /^(Bash|PowerShell)$/;
 const INTERRUPTED = /^\[Request interrupted by user/;
@@ -23,9 +25,9 @@ const questions = i => (Array.isArray(i.questions) ? i.questions : []).filter(q 
 // head: the first part of the file. tail: its last part when the file is longer than head, else ''.
 export function readRecord(head, tail = '') {
   const f = { title: '', cwd: '', branch: '', mode: '', model: '', entry: '', startedAt: 0, lastAt: 0,
-    turn: null, doneAt: 0, pending: [], ask: null, last: null, events: [], from: 0 };
+    turn: null, doneAt: 0, pending: [], ask: null, last: null, events: [], from: 0, heat: [], heatFrom: 0 };
   let named = '', auto = '', prompt = '';
-  const open = new Map();
+  const open = new Map(), heat = new Map();
   const event = (at, kind, w = '') => { f.events.push({ at, kind, what: w }); if (f.events.length > EVENTS) { f.events.shift(); f.from = f.events[0].at; } };
   const close = at => { f.turn = 'closed'; open.clear(); if (at) f.doneAt = at; };
 
@@ -33,8 +35,10 @@ export function readRecord(head, tail = '') {
     if (typeof e.customTitle === 'string') named = e.customTitle;
     else if (typeof e.aiTitle === 'string') auto = e.aiTitle;
     else if (e.type === 'summary' && typeof e.summary === 'string') auto = e.summary;
-    if (e.isSidechain) return;
     const at = Date.parse(e.timestamp) || 0;
+    if (at && !f.heatFrom) f.heatFrom = at;
+    if (at && Array.isArray(e.message?.content)) for (const b of e.message.content) if (b && typeof b === 'object') add(heat, at, b);   // a helper's work is work too
+    if (e.isSidechain) return;
     if (at) { if (!f.startedAt) f.startedAt = at; f.lastAt = Math.max(f.lastAt, at); }
     if (typeof e.cwd === 'string') f.cwd = e.cwd;
     if (typeof e.gitBranch === 'string') f.branch = e.gitBranch === 'HEAD' ? '' : e.gitBranch;
@@ -80,13 +84,14 @@ export function readRecord(head, tail = '') {
   feed(head);
   if (tail) {                                                       // what lies between the two parts is unknown: only the end counts
     const { startedAt } = f, first = tail.indexOf('\n') + 1;
-    Object.assign(f, { turn: null, doneAt: 0, last: null, events: [] }); open.clear();
+    Object.assign(f, { turn: null, doneAt: 0, last: null, events: [], heatFrom: 0 }); open.clear();
     feed(tail.slice(first));
     f.startedAt = startedAt || f.startedAt;
     f.from = Math.max(f.from, f.events.length ? f.events[0].at : f.lastAt);
   }
   f.title = line1(named || auto || prompt, 120);
   f.named = !!named;
+  f.heat = kept(heat);
   f.pending = [...open.values()];
   const q = f.pending.find(p => p.questions);
   if (q) f.ask = { at: q.at, questions: q.questions };

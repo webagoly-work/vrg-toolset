@@ -67,5 +67,9 @@ export const T = {
       seen: s => (s.state === 'unreadable' ? 'A jegyzetek mappája most nem olvasható.' : [`${s.read} jegyzet`, s.bad && `${s.bad} hibás, kihagyva`, s.skipped && `${s.skipped} nem fért bele`].filter(Boolean).join(' · ')),
     },
   },
+  heat: {
+    title: 'Tevékenységcsík', show: 'Az elmúlt 8 perc csíkja a munkamenetek mellett', name: 'Tevékenység az elmúlt 8 percben', from: '8 perce', seconds: v => `${v} másodperce`, last: v => `utolsó jel: ${v}`,
+    how: 'Egy oszlop 20 másodperc, a jobb széle a most. Minél világosabb, annál több történt benne; a piros hibát jelez. Ha a jobb széle kihűl, a munkamenet elakadt vagy végzett.',
+  },
   ago: { now: 'most', min: v => `${v} perce`, hour: v => `${v} órája`, day: v => `${v} napja` },
 };
