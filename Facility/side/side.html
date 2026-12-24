@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="hu" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VRG Létesítmény · Metszet</title>
+<style>
+/*__SIDE_CSS__*/
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Létesítmény <span>Metszet</span></h1>
+  <p class="link" data-role="link" role="status"></p>
+  <div class="counts" data-role="counts" role="group" aria-label="Munkamenetek állapot szerint"></div>
+  <nav class="tools" aria-label="Nézet">
+    <button type="button" data-do="service" aria-pressed="false" title="Gépészet: a falak elhalványulnak, a vezetékek látszanak (S)">Gépészet</button>
+    <button type="button" data-do="edit" aria-pressed="false" title="Szerkesztés: szobák áthelyezése, méretezése, új szoba (E)">Szerkesztés</button>
+    <button type="button" data-do="theme" title="Nappal, éjszaka vagy a rendszer szerint (T)">Téma</button>
+    <button type="button" data-do="drawer" aria-pressed="true" title="Oldalsáv (L)">Oldalsáv</button>
+    <a href="vrg-facility.html" title="A Létesítmény térképe: minden eszköz a szintjén">Térkép</a>
+  </nav>
+</header>
+<main class="body" data-role="body">
+  <section class="stage" data-role="stage" aria-label="A Létesítmény metszete" tabindex="0">
+    <canvas data-role="base" aria-hidden="true"></canvas>
+    <canvas data-role="fx" aria-hidden="true"></canvas>
+    <div class="spots" data-role="spots"></div>
+    <div class="lines" data-role="lines" hidden></div>
+    <div class="lines edit" data-role="edit" hidden></div>
+    <div class="corner">
+      <div class="zoom" role="group" aria-label="Nagyítás">
+        <button type="button" data-do="in" aria-label="Nagyítás (+)" title="Nagyítás (+)">+</button>
+        <button type="button" data-do="out" aria-label="Kicsinyítés (-)" title="Kicsinyítés (-)">−</button>
+        <button type="button" data-do="fit" aria-label="Az egész épület (0)" title="Az egész épület (0)">Egész</button>
+      </div>
+      <button type="button" class="legend-key" data-do="legend" aria-expanded="false">Jelmagyarázat</button>
+    </div>
+    <div class="legend" data-role="legend" hidden></div>
+    <div class="tip" data-role="tip" hidden></div>
+    <div class="empty" data-role="empty" hidden></div>
+  </section>
+  <div class="split" data-role="split" role="separator" aria-orientation="vertical" aria-label="Oldalsáv szélessége" tabindex="0"></div>
+  <aside class="drawer" data-role="drawer" aria-label="Munkamenetek">
+    <div class="card" data-role="card" hidden></div>
+    <div class="list" data-role="list"></div>
+    <div class="split row" data-role="split2" role="separator" aria-orientation="horizontal" aria-label="Napló magassága" tabindex="0"></div>
+    <div class="log"><h2>Napló</h2><ol data-role="log"></ol></div>
+  </aside>
+</main>
+<script id="side-layout" type="application/json">/*__SIDE_LAYOUT__*/null</script>
+<script>
+/*__SIDE_JS__*/
+</script>
+</body>
+</html>
