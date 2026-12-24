@@ -1202,6 +1202,7 @@ export async function open3d({ data, lab, keep, onClose, quality }) {
   const setTab = (open) => {
     tabOpen = open;
     tab.classList.toggle('open', open);
+    root.classList.toggle('tab-open', open);
     tab.style.transform = '';
     grip.setAttribute('aria-expanded', String(open));
     pane.inert = !open;
