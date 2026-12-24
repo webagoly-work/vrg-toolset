@@ -20,7 +20,7 @@ download, the lab's own modules running in a window, the experiments, the histor
 
 ## The 3D view
 
-A button in the header opens the whole project as one scene (`src/view3d.js`: plain WebGL2, no library, about 900
+A button in the header opens the whole project as one scene (`src/view3d.js`: plain WebGL2, no library, about 1,150
 lines). It is behind the same lock and goes away with it.
 
 - **The cube:** a glass cube whose bed is a Gray-Scott field computed on the graphics card. Click the bed to wound it
