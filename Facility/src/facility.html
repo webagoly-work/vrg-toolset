@@ -30,7 +30,7 @@ body.rz-on .rz{display:block}
 .rz.v::after{left:4px;top:0;bottom:0;width:2px;background:repeating-linear-gradient(180deg,rgba(95,227,255,.55) 0 6px,transparent 6px 10px)}
 .rz.h::after{top:4px;left:0;right:0;height:2px;background:repeating-linear-gradient(90deg,rgba(95,227,255,.55) 0 6px,transparent 6px 10px)}
 .rz:hover::after,.rz.drag::after{background:var(--hot)}
-.rz-btn{background:transparent;border:1px solid #1d2f3e;border-radius:3px;color:var(--dim);font-family:var(--mono);font-size:10px;letter-spacing:.14em;padding:6px 9px;cursor:pointer}
+.rz-btn{background:transparent;border:1px solid #1d2f3e;border-radius:3px;color:var(--dim);font-family:var(--mono);font-size:10px;letter-spacing:.14em;padding:6px 9px;cursor:pointer;text-decoration:none}
 .rz-btn[aria-pressed="true"]{color:var(--hot);border-color:var(--hot);background:rgba(125,255,207,.08)}
 body.rz-drag{user-select:none}
 /* top bar */
@@ -171,6 +171,7 @@ body.rz-drag{user-select:none}
     <span class="mode" data-role="mode"></span>
     <button type="button" class="rz-btn" data-role="rz-toggle" aria-pressed="false" title="Az elválasztók húzással méretezhetők (R) · drag the dividers to resize (R); dupla katt = alapméret">⇔ MÉRETEZÉS</button>
     <div class="chips" role="group" aria-label="Nézet / View" data-role="views"><button type="button" data-v="map" aria-pressed="true" title="Map">TÉRKÉP</button><button type="button" data-v="live" aria-pressed="false" title="Live">ÉLŐ</button></div>
+    <a class="rz-btn" data-role="side" href="vrg-facility-side.html" title="Az épület oldalról, felvágva: ki min dolgozik most · the section, live">METSZET</a>
     <div class="chips" role="group" aria-label="Szint / Level" data-role="levels"></div>
     <input class="search" type="search" placeholder="keresés · search" aria-label="Keresés" data-role="search">
   </header>
@@ -206,6 +207,7 @@ body.rz-drag{user-select:none}
 
   // where the page runs: inside the VRG Asztal (vrg-app://facility/) clicks go to the Desktop as catalog ids; elsewhere the fallback link
   const SHELL = location.protocol === 'vrg-app:';
+  if (SHELL) $('side').remove();                      // the Desktop serves this one page only; the section opens from its own server entry
   const RANK = { user: 0, dev: 1, all: 2 };
   const LVL = { user: ['FELHASZNÁLÓ', 'USER'], dev: ['FEJLESZTŐ', 'DEV'], all: ['MINDEN', 'ALL'] };
   const store = (() => { try { const s = window.localStorage; s.setItem('_t', '1'); s.removeItem('_t'); return s; } catch (e) { return null; } })();

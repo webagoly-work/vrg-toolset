@@ -93,7 +93,14 @@
       for (const h of hooks.back) h(F, P, T);
       F.globalAlpha = veil;
       for (const l of S.lifts.values()) if (seen(l.rec.x, l.y - 60, l.rec.w, 80)) cabin(l);
-      for (const R of S.rooms.values()) { const r = R.rec; const k = kindOf(r); if (R.light < .05 && !k.always && !k.parts || !seen(r.x, r.y - r.h, r.w, r.h)) continue; const f = k.live, use = useOf(R); if (!f) continue; if (use.any || k.always || r.area === 'lounge') R.tick = (R.tick || r.seed) + step; const t1 = still ? r.seed : R.tick || r.seed; F.save(); F.beginPath(); F.rect(r.x, r.y - r.h, r.w, r.h); F.clip(); F.translate(r.x, r.y); F.globalAlpha = veil * (k.always ? 1 : Math.min(1, R.light + (k.parts ? .26 : .15))); const A = K.artist(F, P, { w: r.w, h: r.h, seed: r.seed, lit: true }); A.room = r; try { if (R.light >= .05 || k.always) f(A, t1, use, r); if (k.parts) k.parts(A, t1, use, r); } catch (e) { if (!f.told) { f.told = 1; console.error('live ' + r.id + ': ' + e.message); } } F.restore(); }
+      for (const R of S.rooms.values()) { const r = R.rec; const k = kindOf(r); if (R.light < .05 && !k.always && !k.parts || !seen(r.x, r.y - r.h, r.w, r.h)) continue; const f = k.live, use = useOf(R); if (!f) continue; if (use.any || k.always || r.area === 'lounge') R.tick = (R.tick || r.seed) + step; const t1 = still ? r.seed : R.tick || r.seed, alpha = veil * (k.always ? 1 : Math.min(1, R.light + (k.parts ? .26 : .15)));
+        const paint = g => { const A = K.artist(g, P, { w: r.w, h: r.h, seed: r.seed, lit: true }); A.room = r; try { if (R.light >= .05 || k.always) f(A, t1, use, r); if (k.parts) k.parts(A, t1, use, r); } catch (e) { if (!f.told) { f.told = 1; console.error('live ' + r.id + ': ' + e.message); } } };
+        // from far away what moves in a room is painted ten times a second and shown as a picture in between; the generator always turns smoothly
+        if (cam.z < 1.3 && !goal && r.kind !== 'plant') {
+          const z = cam.z * dpr, m = R.pic || (R.pic = { c: null, at: -1e9 }); if (!m.c || m.z !== z || m.P !== P || stamp - m.at > 95 || stamp < m.at) { const w = Math.ceil(r.w * z), h = Math.ceil(r.h * z); if (!m.c || m.c.width !== w || m.c.height !== h) m.c = sheet(w, h); const g = m.c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(w / r.w, 0, 0, h / r.h, 0, h); g.save(); paint(g); g.restore(); Object.assign(m, { z, P, at: stamp + (r.seed % 5) * 9 }); }
+          F.globalAlpha = alpha; F.drawImage(m.c, r.x, r.y - r.h, r.w, r.h); F.globalAlpha = veil; continue;
+        }
+        F.save(); F.beginPath(); F.rect(r.x, r.y - r.h, r.w, r.h); F.clip(); F.translate(r.x, r.y); F.globalAlpha = alpha; paint(F); F.restore(); }
       for (const h of hooks.under) h(F, P, T);
       F.globalAlpha = veil;
       for (const a of S.actors.values()) if (!a.riding && seen(a.x - 30, a.y - 60, 60, 70)) figure(a, T);
@@ -163,11 +170,12 @@
       const want = serviceOn ? 1 : 0; if (service !== want) { service = calm() ? want : clamp(service + Math.sign(want - service) * dt * 2.6, 0, 1); dirty = true; }
       let fading = false; for (const R of S.rooms.values()) if (R.fading) fading = true; if (fading) dirty = true;
       if (dirty) drawBase(now); drawFx();
-      if (goal || dirty || fading || service !== want) return 0;
+      if (goal || service !== want || stamp - moved < 200) return 0;
+      if (dirty || fading) return 26;
       if (calm()) return 1000;
       if (S.moving) return 26;                                               // thirty pictures a second are plenty for people who walk
-      let wait = S.sessions.length ? 90 : 1000; for (const h of hooks.wait) { const w = h(); if (w != null) wait = Math.min(wait, w); } if (wait <= 33) return wait;
-      for (const R of S.rooms.values()) if (R.light > .05 && R.rec.area !== 'lounge' && seen(R.rec.x, R.rec.y - R.rec.h, R.rec.w, R.rec.h) && useOf(R).any) return 33;
+      let wait = S.sessions.length ? 90 : 1000; for (const h of hooks.wait) { const w = h(); if (w != null) wait = Math.min(wait, w); } if (wait <= 45) return wait;
+      for (const R of S.rooms.values()) if (R.light > .05 && R.rec.area !== 'lounge' && seen(R.rec.x, R.rec.y - R.rec.h, R.rec.w, R.rec.h) && useOf(R).any) return 45;
       return wait;
     }
     // time passes without a picture (pictures and tests only)

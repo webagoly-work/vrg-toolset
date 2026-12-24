@@ -53,7 +53,7 @@
       for (const p of X.parcels.slice()) if (clock - p.t0 > p.w.cutLen / p.v) { X.parcels.splice(X.parcels.indexOf(p), 1); if (p.done) p.done(); }
     });
     // as long as something runs the picture is drawn smoothly
-    V.hooks.wait.push(() => (still() ? null : X.parcels.length ? 26 : X.active.length || X.shown.fresh > 1 ? 33 : null));
+    V.hooks.wait.push(() => (still() ? null : X.parcels.length ? 26 : X.active.length || X.shown.fresh > 1 ? 45 : null));
 
     const only = t => !V.linesOff || !V.linesOff.has(t);
     V.hooks.back.push((g, P) => {

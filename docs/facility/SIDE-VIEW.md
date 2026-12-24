@@ -161,4 +161,19 @@ The power goes up the risers to the rooms that use it, and a room's lamps are as
 e^(−r / 14000))`, where r is input + cache writes + 4 × output a minute. So the building fills with light from below when work picks up.
 Brightness is never a state; states are marks and the lamp over the door.
 
-*(Sections 7 and 8, performance and what is weak, come with the last batches.)*
+## 7. How much work it is
+
+Measured on 2026-12-24 in a headless browser at 1920 × 1080 with invented sessions; share of one processor core.
+
+| Situation | Main thread, graphics card (GTX 1050 Ti) | Main thread, no graphics card |
+|---|---|---|
+| 20 sessions, whole building | about 20% | about 70% |
+| 20 sessions, reduced motion | not measured | 13% |
+| empty building | not measured | 0.4% |
+| page hidden | not measured | 0% |
+
+The script needs 3 to 5 ms for a picture. How it stays there: the building is one bitmap, drawn again only when the camera, a light or the
+theme changes; each room is kept as two bitmaps, lit and dark; only what moves is drawn each time, at most thirty times a second (twenty when nobody walks); from far
+away the moving parts inside rooms are painted ten times a second; with nothing moving the page draws once a second, and hidden not at all.
+
+*(Section 8, what is weak, comes last.)*

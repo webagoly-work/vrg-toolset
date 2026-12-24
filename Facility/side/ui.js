@@ -13,7 +13,7 @@
   const clockNow = () => (demo ? demo.t0 + (Q.has('hand') ? hand : performance.now() - demo.p0) : Date.now());
   const ago = t => { const s = Math.max(0, Math.round((clockNow() - t) / 1000)); return s < 60 ? s + ' mp' : s < 3600 ? Math.floor(s / 60) + ' p' : Math.floor(s / 3600) + ' ó ' + Math.floor(s % 3600 / 60) + ' p'; };
 
-  let demo = null, hand = 0,  link = 'off', snap = { sessions: [], feed: [] }, follow = '', es = null, raf = 0, timer = 0, last = 0, stopped = false, cardKey = '', listKey = '', logKey = '';
+  let demo = null, hand = 0,  link = 'off', snap = { sessions: [], feed: [] }, follow = '', es = null, raf = 0, timer = 0, slow = false, last = 0, stopped = false, cardKey = '', listKey = '', logKey = '';
   const tags = store.get('tags', {});
   const S = VF.scene.create(LAYOUT, { rooms: VF.rooms, calm, now: clockNow, tags });
   const V = VF.view.create({ base: $('base'), fx: $('fx'), S, kinds: VF.rooms, calm });
@@ -29,7 +29,7 @@
     S.step(dt); if (follow) { const a = S.actors.get(follow); if (a && (a.legs.length || a.riding)) V.set({ x: a.x, y: a.y - 20 }); }
     const wait = V.frame(now, dt); placeSpots(); if (!stopped) next(wait);
   }
-  function next(wait) { if (raf || document.hidden || Q.has('hand')) return; clearTimeout(timer); if (wait > 17) timer = setTimeout(() => { raf = requestAnimationFrame(loop); }, wait - 8); else raf = requestAnimationFrame(loop); }
+  function next(wait) { if (raf || document.hidden || Q.has('hand')) return; clearTimeout(timer); timer = 0; slow = wait > 40; if (wait > 17) timer = setTimeout(() => { timer = 0; raf = requestAnimationFrame(loop); }, wait - 8); else raf = requestAnimationFrame(loop); }
   function wake() { V.touch(); clearTimeout(timer); timer = 0; if (!raf) { last = performance.now(); next(0); } }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; clearTimeout(timer); } else { S.settle(); wake(); } });
   // for tests and pictures: with ?hand the page stands still until it is told how much time passes
@@ -40,7 +40,7 @@
   function take(d) {
     if (!S.take(d)) return; snap = d; took++;
     if (V.sel.sid && !S.sessions.some(s => s.id === V.sel.sid)) V.sel.sid = '';
-    chrome(); if (!Q.has('hand')) wake();
+    chrome(); if (!Q.has('hand')) { V.touch(); if (!raf && (!timer || slow)) wake(); }
   }
   function connect() {
     if (es || demo) return; if (location.protocol !== 'http:' || !window.EventSource) { chrome(); return; }
@@ -66,7 +66,7 @@
   }
   function rows() {
     const list = S.sessions.slice().sort((a, b) => ORDER.indexOf(a.mark) - ORDER.indexOf(b.mark) || a.name.localeCompare(b.name, 'hu')), key = JSON.stringify([V.P.id, V.sel.sid, list.map(s => [s.id, s.name, s.mark, s.label, s.room, s.agents.length, ago(s.since || s.at).replace(/\d+ mp/, 'mp')])]); if (key === listKey) return; listKey = key;
-    const el = $('list'), top = el.scrollTop, had = document.activeElement && document.activeElement.dataset.sid; el.textContent = ''; if (!list.length) { el.appendChild(make('p', '', 'Most senki nincs az épületben.')); return; }
+    const el = $('list'), top = el.scrollTop, had = el.contains(document.activeElement) && document.activeElement.dataset.sid; el.textContent = ''; if (!list.length) { el.appendChild(make('p', '', 'Most senki nincs az épületben.')); return; }
     let group = ''; for (const s of list) {
       const g = s.mark === 'stall' ? 'fail' : s.mark === 'think' ? 'work' : s.mark; if (g !== group) { group = g; el.appendChild(make('h2', '', { ask: 'Rád vár', fail: 'Hiba, elakadt', work: 'Dolgozik', done: 'Kész', unknown: 'Nem tudni', rest: 'Pihen' }[g])); }
       const b = make('button'); b.type = 'button'; b.dataset.sid = s.id; b.setAttribute('aria-current', s.id === V.sel.sid ? 'true' : 'false'); const r = roomOf(s.room), help = s.agents.filter(a => a.state !== 'done').length;

@@ -72,7 +72,7 @@
     for (const s of L.risers) { const x = s.x + 1.6, w = 9.6; rect(x, s.top + 2, w, 14, P.steel); for (let i = 0; i < 4; i++) rect(x + 1, s.top + 4 + i * 2.6, w - 2, 1, P.black); poly([[x - 2.4, s.top + 2], [x + w + 2.4, s.top + 2], [x + w - 1, s.top - 3], [x + 1, s.top - 3]], P.iron); }
     const lob = L.rooms.find(r => r.kind === 'lobby');
     if (lob) { const rx = lob.x + lob.w * .72, ry = lob.y - lob.h - 8; for (let i = 0; i < 9; i++) { const a = 7 - i * .7, b = 7 - (i + 1) * .7, y = ry - i * 9; stroke([[rx - a, y], [rx + b, y - 9], [rx - b, y - 9], [rx + a, y]], P.steel, .7); stroke([[rx - a, y], [rx + a, y]], P.steel, .5); } stroke([[rx, ry - 81], [rx, ry - 100]], P.steel, 1); for (const [dy, r] of [[58, 7], [40, 5]]) { g.fillStyle = P.white; g.beginPath(); g.ellipse(rx + 6, ry - dy, 2.4, r, .3, 0, 7); g.fill(); stroke([[rx + 6, ry - dy], [rx + 12, ry - dy - 2]], P.steel, .7); }
-      for (let i = 0; i < 4; i++) rect(lob.x + 22 + i * 30, ry - 5.4, 24, 5.4, P.iron); g.font = '600 11px "Barlow Condensed","Arial Narrow",sans-serif'; g.textAlign = 'left'; g.fillStyle = P.night ? K.a(P.neutral, .82) : P.ink; 'VRG LÉTESÍTMÉNY'.split('').forEach((c, i) => g.fillText(c, lob.x + 12 + i * 9.4, ry - 9.5)); }
+      for (let i = 0; i < 4; i++) rect(lob.x + 22 + i * 30, ry - 5.4, 24, 5.4, P.iron); g.font = '600 11px "Barlow Condensed","Arial Narrow",sans-serif'; g.textAlign = 'left'; g.fillStyle = P.night ? K.a(P.neutral, .82) : P.ink; let sx = lob.x + 12; for (const c of 'VRG LÉTESÍTMÉNY') { g.fillText(c, sx, ry - 9.5); sx += g.measureText(c).width + 3.4; } }
 
     lines(g, P, L, svc, {});
     // the open truss under rooms that hang in the hall is drawn after the lines it carries

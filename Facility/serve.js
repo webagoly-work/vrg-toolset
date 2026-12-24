@@ -1,6 +1,6 @@
 // The VRG Facility on 127.0.0.1:8826, with its live view (the running Claude Code sessions as people at work).
 //   node Facility/serve.js [--port 8826] [--no-open] [--minutes 45]
-// GET /          the map with the live view        GET /side       the section (side view)
+// GET /side      the section (side view), what opens first        GET / the map of the tools with its own live view
 // GET /api/live   SSE; its `page` event carries the built pages' time, so an open page can load a newer one itself
 //               : a `vrg-facility-live` snapshot (live.js) whenever it changes
 // It also serves the repo root, so the page's repo-relative fallback links (../../Planner/..., ../../Calculator/...) open the real tools.
@@ -62,9 +62,9 @@ if (require.main === module) {
   const server = createServer({ live, port: PORT });
   server.on('error', e => { console.error(e.code === 'EADDRINUSE' ? 'Port ' + PORT + ' is in use: is the Facility already running?' : e.message); process.exit(1); });
   server.listen(PORT, '127.0.0.1', () => {
-    const url = 'http://localhost:' + PORT + PAGE + '#live';
+    const url = 'http://localhost:' + PORT + '/side';
     console.log('VRG Letesitmeny: ' + url);
-    console.log('Metszet:         http://localhost:' + PORT + '/side');
+    console.log('Terkep:          http://localhost:' + PORT + PAGE + '#live');
     if (!argv.includes('--no-open') && process.platform === 'win32') require('child_process').spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore' }).unref();
   });
 }
