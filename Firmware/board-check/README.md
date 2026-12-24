@@ -44,7 +44,6 @@ The tests break the example board in 37 ways and expect the right rule to speak 
 2. The `sand-pet` board is an **example** made from Tower's description. Grain's hardware plan was not there yet. Do not build from it.
 3. All part data is `draft`. AO3400, Schottky, LED, USB and Li-ion numbers are general knowledge, not read from a datasheet.
 4. GPIO current limit 20 mA: our own rule, the S3 datasheet gives no absolute one.
-5. Not registered in `.mcp.json`: that file starts programs in every session, so it waits for the Founder's yes. The entry would be
-   `"vrg-board": { "command": "node", "args": ["Firmware/board-check/mcp.js"] }`.
+5. Registered in `.mcp.json` as `vrg-board` only after the Founder's yes (2026-12-24), because that file starts programs in every session.
 6. Not in the START menu or the catalog: it has no page yet.
 7. The chip emulator (plan part F, esp32sim) is not here: it needs a trial on the Windows PC first.

@@ -7,6 +7,10 @@
     "kodvaros": {
       "command": "node",
       "args": ["CodeCity/mcp.js"]
+    },
+    "vrg-board": {
+      "command": "node",
+      "args": ["Firmware/board-check/mcp.js"]
     }
   }
 }
