@@ -3,6 +3,10 @@
 *Proto, a Dev Night devline, 2026-12-23. Research and plan only; nothing is built. "Session" = one Claude working session.
 All session counts are guesses. Source numbers like [Q1] are listed in §8.*
 
+> **Built, 2026-12-24:** parts A to E, in `Firmware/board-check/` (its README lists the limits and the choices made).
+> Not built: F (chip emulator, needs a trial on the Windows PC) and G (depends on F). The Sand pet board there is an example,
+> not Grain's hardware plan.
+
 ## How much is possible today
 
 1. **Most of it, offline and with open licences, but no single tool does it all.** We would join three engines with one netlist format of our own.

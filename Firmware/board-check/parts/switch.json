@@ -1,0 +1,17 @@
+{
+  "format": "vrg-part",
+  "version": 1,
+  "status": "draft",
+  "id": "switch",
+  "name": "Switch",
+  "kind": "passive",
+  "model": {
+    "type": "switch",
+    "a": "1",
+    "b": "2"
+  },
+  "pins": {
+    "1": {"role":"passive"},
+    "2": {"role":"passive"}
+  }
+}

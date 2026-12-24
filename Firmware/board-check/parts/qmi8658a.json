@@ -1,0 +1,34 @@
+{
+  "format": "vrg-part",
+  "version": 1,
+  "status": "draft",
+  "id": "qmi8658a",
+  "name": "QMI8658A motion sensor",
+  "kind": "ic",
+  "loadA": 0.0011,
+  "sources": {
+    "ds": "QMI8658A datasheet Rev A: pin table, limits, T17 (1.03 mA typical at 1.8 V, rounded up)"
+  },
+  "i2c": {
+    "sda": "SDA",
+    "scl": "SCL",
+    "address": {
+      "pin": "SA0",
+      "low": 107,
+      "high": 106,
+      "open": 106
+    },
+    "src": "ds pin table: SA0 = 0 gives 0x6B, SA0 = 1 gives 0x6A"
+  },
+  "pins": {
+    "VDD": {"role":"power-in","minV":1.71,"maxV":3.6,"src":"ds"},
+    "VDDIO": {"role":"power-in","minV":1.71,"maxV":3.6,"src":"ds"},
+    "GND": {"role":"ground"},
+    "SDA": {"role":"od","fn":"sda","vdd":"VDDIO","overVdd":0.3,"src":"ds: VIH max = VDDIO + 0.3 V"},
+    "SCL": {"role":"in","fn":"scl","vdd":"VDDIO","overVdd":0.3,"src":"ds: VIH max = VDDIO + 0.3 V"},
+    "SA0": {"role":"in","vdd":"VDDIO","overVdd":0.3,"src":"ds: VIH max = VDDIO + 0.3 V"},
+    "CS": {"role":"in","mustConnect":true,"needs":1,"why":"high selects I2C","vdd":"VDDIO","overVdd":0.3,"src":"ds: VIH max = VDDIO + 0.3 V"},
+    "INT1": {"role":"out","vdd":"VDDIO","overVdd":0.3,"src":"ds: VIH max = VDDIO + 0.3 V"},
+    "INT2": {"role":"out","vdd":"VDDIO","overVdd":0.3,"src":"ds: VIH max = VDDIO + 0.3 V"}
+  }
+}
