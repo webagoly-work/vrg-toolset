@@ -77,7 +77,11 @@ export function grayScott(n, seed, p = SPOTS, blobs = 2) {
     }
   }
   // starve: no more food flows in; what is there still reacts and still decays as before
-  return { step, frame: () => Float32Array.from(v), spent: () => spent, starve: () => (feed = 0) };
+  // wipe: where inside(x, y) holds, the body is removed and the food set back to full (bare ground)
+  function wipe(inside) {
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (inside(x + 0.5, y + 0.5)) ((u[y * n + x] = 1), (v[y * n + x] = 0));
+  }
+  return { step, frame: () => Float32Array.from(v), spent: () => spent, starve: () => (feed = 0), wipe };
 }
 
 // Each world: next() gives the frame of the next sample.

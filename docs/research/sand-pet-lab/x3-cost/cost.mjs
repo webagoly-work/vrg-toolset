@@ -9,21 +9,23 @@ import { bins } from '../x3/bodies.mjs';
 // radius: a part in a big body costs more than a part alone. What is burned goes to one free pool. Each step every
 // particle draws an equal share of `draw` times the pool, as far as its tank has room. An empty particle goes limp:
 // it stops steering and drifts at random until its tank is back to `wake`. The total (tanks + pool) never changes.
-export function taxedTurning(count, L, seed, tax = { perParticle: 0.6, base: 0.001, crowd: 0.0001, draw: 0.01, wake: 0.2 }, p = { alpha: 180, beta: 17, speed: 0.67, radius: 5 }) {
+// from: a state to carry on from (as state() gives it), instead of a fresh scatter. Used by fork() and without().
+export function taxedTurning(count, L, seed, tax = { perParticle: 0.6, base: 0.001, crowd: 0.0001, draw: 0.01, wake: 0.2 }, p = { alpha: 180, beta: 17, speed: 0.67, radius: 5 }, from = null) {
   const rand = rng(seed);
-  const X = new Float64Array(count);
-  const Y = new Float64Array(count);
-  for (let i = 0; i < count; i++) ((X[i] = rand() * L), (Y[i] = rand() * L));
-  const H = Float64Array.from({ length: count }, () => rand() * 2 * Math.PI);
+  if (from) count = from.X.length;
+  const X = from ? Float64Array.from(from.X) : new Float64Array(count);
+  const Y = from ? Float64Array.from(from.Y) : new Float64Array(count);
+  if (!from) for (let i = 0; i < count; i++) ((X[i] = rand() * L), (Y[i] = rand() * L));
+  const H = from ? Float64Array.from(from.H) : Float64Array.from({ length: count }, () => rand() * 2 * Math.PI);
   const drift = rng(seed ^ 0x6a09e667);
   const taxed = tax !== null;
-  const E = new Float64Array(count).fill(taxed ? Math.min(1, tax.perParticle) * 0.5 : 1);
-  const limp = new Uint8Array(count);
-  const total = taxed ? tax.perParticle * count : 0;
-  let pool = taxed ? total - E.reduce((a, b) => a + b, 0) : 0;
-  let returns = true;
-  let lost = 0; // burned after the cut: gone for good
-  let spent = 0; // all energy burned so far
+  const E = from ? Float64Array.from(from.E) : new Float64Array(count).fill(taxed ? Math.min(1, tax.perParticle) * 0.5 : 1);
+  const limp = from ? Uint8Array.from(from.limp) : new Uint8Array(count);
+  const total = from ? from.total : taxed ? tax.perParticle * count : 0;
+  let pool = from ? from.pool : taxed ? total - E.reduce((a, b) => a + b, 0) : 0;
+  let returns = from ? from.returns : true;
+  let lost = from ? from.lost : 0; // burned after the cut: gone for good
+  let spent = from ? from.spent : 0; // all energy burned so far
   const turn = new Float64Array(count);
   const near = new Int32Array(count);
   const grid = bins(L, p.radius, X, Y);
@@ -75,10 +77,38 @@ export function taxedTurning(count, L, seed, tax = { perParticle: 0.6, base: 0.0
       }
     }
   }
+  const state = () => ({ X, Y, H, E, limp, total, pool, returns, lost, spent });
+  const again = (tag, st) => taxedTurning(0, L, (seed ^ Math.imul(tag, 0x9e3779b1)) >>> 0, tax, p, st);
   return {
     step,
     X,
     Y,
+    state,
+    // a second world that starts as this one is now and from here on goes its own way
+    fork: (tag) => again(tag, state()),
+    // wound: every particle for which inside(x, y) holds is thrown to a random place, facing a random way
+    scatter(inside) {
+      let moved = 0;
+      for (let i = 0; i < count; i++)
+        if (inside(X[i], Y[i])) {
+          X[i] = drift() * L;
+          Y[i] = drift() * L;
+          H[i] = drift() * 2 * Math.PI;
+          moved++;
+        }
+      return moved / count;
+    },
+    // loss: a second world like this one, without the particles for which inside(x, y) holds; their energy goes with them
+    without(inside, tag) {
+      const keep = [];
+      for (let i = 0; i < count; i++) if (!inside(X[i], Y[i])) keep.push(i);
+      const pickOf = (A, Type) => Type.from(keep, (i) => A[i]);
+      let gone = 0;
+      if (taxed) for (let i = 0; i < count; i++) if (inside(X[i], Y[i])) gone += E[i];
+      const st = { X: pickOf(X, Float64Array), Y: pickOf(Y, Float64Array), H: pickOf(H, Float64Array), E: pickOf(E, Float64Array), limp: pickOf(limp, Uint8Array), total: total - gone, pool, returns, lost, spent };
+      return { world: again(tag, st), removed: 1 - keep.length / count };
+    },
+    count: () => count,
     spent: () => spent,
     starve: () => (returns = false),
     ledger: () => (taxed ? (E.reduce((x, y) => x + y, 0) + pool + lost) / total : 1), // 1 when nothing is made or lost

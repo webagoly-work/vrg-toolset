@@ -9,6 +9,7 @@ const CHECKS = [
   { file: 'x3/test.mjs', what: 'X3 parts: neighbour search, the three particle rules', quick: true },
   { file: 'x3-cost/test.mjs', what: 'cost: the taxed particles and the closed-loop spots', quick: true },
   { file: 'x3-cost/check-results.mjs', what: 'cost: the saved results say what the write-up says', quick: true },
+  { file: 'x4/test.mjs', what: 'X4 parts: the wound, the twin, forks, the trail network', quick: true },
   { file: 'x2/test.mjs', what: 'X2 parts: kernel, conservation, repeatability', quick: true },
   { file: 'x0/test.mjs', what: 'X0: three instruments on the three reference worlds' },
   { file: 'x0/departure.test.mjs', what: 'fourth instrument: parts, calibration, the X0 worlds' },
