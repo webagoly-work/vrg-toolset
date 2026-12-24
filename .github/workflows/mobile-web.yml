@@ -7,7 +7,8 @@ on:
   push:
     branches: [main]
     paths: ['Mobile/web/**', 'Mobile/tests/web-app.js', 'Mobile/catalogue/icon-gen.js', 'Mobile/gesture/mp-files.json',
-      'Mobile/gesture/fetch-mp.js', '.github/workflows/mobile-web.yml']
+      'Mobile/gesture/fetch-mp.js', '.github/workflows/mobile-web.yml',
+      'SandPet/**', 'docs/sand-pet/**', 'docs/research/sand-pet-lab/**']
   workflow_dispatch:
 
 permissions:
@@ -47,8 +48,12 @@ jobs:
         with:
           fetch-depth: 0
       - name: Build the site
+        env:
+          DEVVIEW_CODE: ${{ secrets.DEVVIEW_CODE }}
         run: |
           mkdir -p _site/mobile
+          # the Sand pet developer view, at /sandpet/, sealed with the six-digit code (skipped while the secret is not set)
+          if [ -n "$DEVVIEW_CODE" ]; then node docs/sand-pet/devview/build.mjs _site/sandpet; fi
           cp -r Mobile/web/. _site/mobile/
           rm -rf _site/mobile/tools
           # the Kézjel tester's MediaPipe (pinned, hash-checked), so the tester works offline once opened
