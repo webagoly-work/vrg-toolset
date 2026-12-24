@@ -28,7 +28,7 @@ The phone cannot do any of these.
    An unanswered dialog here stops a run before it begins.
 6. `/config`: turn on **Push when actions required** and **Push when Claude decides**.
 7. Phone: open the Claude app once, allow notifications, and exempt it from battery optimisation on Android.
-8. The guards: see "Permissions". This step needs the Founder's decision first.
+8. The guards: see "Permissions".
 
 ## Before you leave
 
@@ -57,10 +57,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\laptop-afk\check-lapto
 Way of a request: devline -> relay -> Laptop-Tower -> push to you -> your answer in Tower's chat -> back to the line. A message
 from one session to another never approves anything by itself.
 
-**Today's state:** the guard that Dev Night generates waits **300 s**, then denies. The chosen 540 s needs a change in the
-`PermissionRequest` hook of the devline guard: relay wait `300` -> `540`, and hook `timeout` `330` -> `570` so that it outlives the wait.
-Laptop-Tower's guard must also allow merging into `laptop/<date>`, and nothing else. Nomad did not make these changes: the
-auto-mode check refused a script that rewrites guards. The Founder, or the desktop Tower with a clear yes, makes them.
+**The two guard changes** (approved by the Founder, 2026-12-24). The guard that Dev Night generates waits 5 minutes, then denies. On the laptop,
+after Dev Night has made a session's settings file and before the session starts:
+
+```
+node tools\laptop-afk\afk-settings.js line  <line settings.json> --out <new file>
+node tools\laptop-afk\afk-settings.js tower <Laptop-Tower settings.json> --out <new file>
+```
+
+Start the session with `--settings <new file>`. `line` makes the wait 9 minutes and changes nothing else. `tower` lets Laptop-Tower merge
+finished lines into `laptop/<date>`; pushing `main` stays denied. The input file is never changed, and it runs on the laptop only.
+If a deny rule in Laptop-Tower's own settings still stops the merge, that rule is the Founder's to lift.
 
 Not to be used on this run: bypass mode (the phone cannot pick it either), and allow-on-timeout.
 
@@ -114,8 +121,10 @@ of a Windows Terminal window is not found: each session needs its own window.
 - `CLEAR` means only dev windows are visible. `NOT CLEAR` means something lies on top: take no picture of that page.
 - On a locked screen it stops and says so. A display that is switched off is not detected: look at the picture before you trust it.
 
-**The picture is not automatic.** The private-screen rule allows screen capture only through `dev-night\scripts\shot.ps1`, so
-`grid.ps1` contains no capture. Whether Laptop-Tower may call `shot.ps1` while the grid is up is the Founder's decision.
+**The picture** (approved by the Founder, 2026-12-24): Laptop-Tower may take it itself, on the laptop only, only while `grid.ps1 show` reports
+`CLEAR`, and only through `dev-night\scripts\shot.ps1`. `grid.ps1` contains no capture. Run `show -Seconds 60` in the background, wait for `CLEAR`,
+then call `shot.ps1` for the main screen; its own usage text has the arguments *(test: the two were never run together)*.
+On the desktop PC the private-screen rule stays as it is.
 
 ## Live view on the phone
 
