@@ -1,0 +1,100 @@
+# The developer view's term list. One term a line:  term | field | plain meaning | words to look for (optional, separated by ;)
+# The build counts, for each term, the files of the work that mention it. Add a line when a new term enters the work.
+activity statistics | measuring | Counting how long each component of a world lasts, to tell real persistence from chance. | evolutionary activity;activity statistics;activity(
+shadow run | measuring | A copy of a world with its arrangement destroyed, run beside the real one as the yardstick for chance. | shadow run;the shadow;shadow bar;its shadow;shuffled shadow
+neutral model | measuring | A version of a system where nothing is favoured; what is left when selection is taken out. | neutral
+order above shadow | measuring | How much more a picture can be compressed than its own shuffled cells. | order above;excess order
+compression score | measuring | Using a file compressor to estimate how much pattern a state holds. | compress
+Kolmogorov complexity | measuring | The length of the shortest description of a thing; compression is its practical stand-in. | Kolmogorov
+Shannon entropy | measuring | The average surprise of a symbol, in bits; high for an even mix of values. | entropy
+newness | measuring | The share of a frame that the frame before does not already give. | newness
+lineage depth | measuring | How many generations of lasting bodies stand behind a body. | lineage;deepest;line of descent
+reuse counter | measuring | Counting how often a made thing is used to make another. | reuse
+departure from rest | measuring | How much matter a world holds away from the state it falls to when nobody acts. | departure;rest state
+upkeep | measuring | The supply that must keep flowing to hold a structure in being. | upkeep
+starve test | measuring | Cutting the supply to see whether a structure was being paid for. | starve
+calibration | measuring | Testing an instrument on made-up cases where the truth is known. | calibrat
+detection floor | measuring | The smallest signal an instrument can tell from none. | detection floor;FLOOR
+sham control | measuring | A copy treated in every way except the one being tested. | sham
+twin run | measuring | An untouched copy of the same world, run beside the treated one. | untouched twin;the twin
+plateau | open-endedness | The point where a world stops producing anything new. | plateau
+open-ended evolution | open-endedness | Evolution that keeps producing new kinds of things without limit; unsolved in artificial worlds. | open-ended;open-endedness
+novelty search | open-endedness | Selecting for being different from what came before, not for a goal. | novelty search
+quality diversity | open-endedness | Searching for many different good solutions at once. | quality-diversity;quality diversity;MAP-Elites
+minimal criterion | open-endedness | Keeping everything that passes a low bar, instead of only the best. | minimal criterion
+major transition | open-endedness | A step where separate individuals become parts of a new, larger individual. | major transition;levels of individuality
+evolvability | open-endedness | How readily a system can produce useful variation. | evolvab
+modularity | composition | Being built of parts that can change without breaking each other. | modular
+near-decomposability | composition | Parts that interact strongly inside and weakly between; Simon's reason complex systems can be built at all. | decomposab
+encapsulation | composition | Sealing a working combination so it can be used as one part. | encapsulat
+library learning | composition | Finding repeated pieces in solutions and naming them as new building blocks. | library learning;DreamCoder
+genetic programming | composition | Evolving programs by mutation and recombination. | genetic programming
+artificial chemistry | substrate | A made-up set of molecules and reaction rules, used to study how organisation arises. | artificial chemistr;AlChemy
+rewrite rule | substrate | A rule that replaces one pattern with another; the digital pair of a chemical reaction. | rewrite rule;rewriting system;graph rewrit
+autocatalytic set | substrate | A group of reactions that between them make everything they need to keep going. | autocataly;RAF
+autopoiesis | substrate | A system that keeps producing the parts, and the border, that make it up. | autopoie
+self-replication | substrate | A structure that builds a copy of itself. | self-replic;replicator
+universal constructor | substrate | Von Neumann's machine that can build anything from a description, itself included. | universal constructor;von Neumann
+quine | substrate | A program whose output is its own text. | quine
+error threshold | substrate | The mutation rate above which a copied message can no longer be kept. | error threshold;Eigen
+parasite | substrate | A copier that uses another's machinery instead of carrying its own. | parasit
+cellular automaton | substrate | A grid of cells, each changed by the same local rule. | cellular automat
+Game of Life | substrate | Conway's two-state automaton; its gliders exist only under a synchronous tick. | Game of Life;Conway;glider
+synchronous update | laws | All cells change at once from the old state. | synchron
+asynchronous update | laws | Cells change one at a time, each seeing changes already made. | asynchron
+locality | laws | A thing can only be affected by what is near it; sets a speed limit on influence. | localit
+conservation law | laws | A quantity the rules can move but never make or destroy. | conserv
+mass conservation | laws | Matter is only moved, never created or lost. | mass-conserv;mass conserv
+reintegration tracking | laws | Moving matter on a grid by sending each cell's content to where the flow points, sharing it over the cells it lands on. | reintegration
+invariant ledger | laws | A running check that a world's conserved quantities still add up. | ledger;invariant
+sink and faucet | laws | Where a resource leaves an economy and where it enters. | sinks and faucets;faucet
+closed loop | laws | An economy in which nothing enters or leaves, only circulates. | closed loop;closed-loop
+dissipative structure | laws | A pattern that exists only while energy or matter flows through it. | dissipat
+homeostasis | laws | Holding an inner value steady against outside change. | homeosta
+Allee effect | laws | A population that collapses once it falls below a critical density. | Allee;tipping point;critical density
+reaction-diffusion | patterns | Substances that react and spread; the simplest known way for pattern to form from nothing. | reaction-diffusion;reaction diffusion
+Gray-Scott model | patterns | Two substances, one eating the other; makes spots that grow and divide. | Gray-Scott;grayScott
+Turing pattern | patterns | Spots and stripes from a short-range activator and a long-range inhibitor. | Turing
+Swift-Hohenberg equation | patterns | A pattern equation with stripes, hexagons and patches that stay put. | Swift-Hohenberg
+Keller-Segel model | patterns | Cells climbing the gradient of a signal they make themselves; gives clumping and streaming. | Keller-Segel
+chemotaxis | patterns | Moving up or down the gradient of a chemical. | chemotax
+cyclic competition | patterns | Three kinds, each beating the next; gives spiral waves that never settle. | cyclic
+spiral wave | patterns | A rotating wave in an excitable or cyclic medium. | spiral
+morphogenesis | patterns | How a body gets its shape. | morphogen
+Lenia | patterns | A smooth, continuous relative of the Game of Life, with soft gliding creatures. | Lenia
+Flow-Lenia | patterns | Lenia with matter conserved: it is moved by a flow, never created. | Flow-Lenia;Flow Lenia
+Particle Lenia | patterns | Lenia's rule turned into particles that move down an energy slope. | Particle Lenia
+neural cellular automaton | patterns | An automaton whose local rule is a small trained network. | neural cellular;NCA
+Particle Life | particles | Particles of several kinds with a table of attraction between kinds. | Particle Life
+primordial particle system | particles | Particles that all turn by one law depending on their neighbours; they gather, grow and divide. | primordial;turning law;turning-law
+position-based dynamics | particles | Simulating bodies by moving particles until constraints hold; stable at large steps. | position-based;PBD
+double density relaxation | particles | A particle fluid method: each particle presses or pulls by how crowded it is. | double density
+smoothed-particle hydrodynamics | particles | Fluid as particles carrying smoothed quantities. | SPH;smoothed
+material point method | particles | Particles carrying matter over a grid that computes the forces; one solver for sand, snow and mud. | MPM;material point
+angle of repose | particles | The steepest slope a pile of grains holds. | angle of repose
+cohesion | particles | Grains holding to each other. | cohesion;cling
+thixotropy | particles | A material that flows more easily after being shaken. | thixotrop;liquefaction
+spatial hashing | particles | Sorting particles into a grid of bins so neighbours are found without checking every pair. | bins(;spatial grid;neighbour search
+stigmergy | particles | Coordinating through marks left in the world. | stigmerg;pheromone
+Physarum network | particles | Agents following and laying a trail, forming a self-repairing transport network. | Physarum;trail network;trailNetwork
+flocking | behaviour | Group motion from three local rules: keep apart, align, keep together. | flock;boids
+murmuration | behaviour | The rolling shapes of a large flock. | murmuration
+central pattern generator | behaviour | A small circuit that produces a rhythm without being told each beat. | central pattern;oscillator
+inverse kinematics | behaviour | Working out joint angles from where the tip should be. | inverse kinematic;chain
+follow-through | behaviour | The tip of a limb arriving later than its root. | follow-through
+finite-state machine | behaviour | Behaviour as a set of states and the events that switch between them. | state machine
+behaviour tree | behaviour | Behaviour as a tree of tasks tried in order. | behaviour tree;behavior tree
+utility AI | behaviour | Scoring each possible action and taking the best. | utility AI;utility scores;Utility AI
+subsumption architecture | behaviour | Layers of simple behaviours, higher ones overriding lower ones. | subsumption
+Braitenberg vehicle | behaviour | A machine whose sensors drive its wheels directly, yet seems to have intent. | Braitenberg
+taxis | behaviour | Moving toward or away from a stimulus. | taxis
+connectome | brains | The full wiring diagram of a nervous system. | connectome
+leaky integrate-and-fire | brains | A simple model neuron that sums input, leaks, and fires at a threshold. | integrate-and-fire
+spiking neuron | brains | A model neuron that communicates in discrete pulses. | spiking
+neuromodulator | brains | A chemical that changes how a whole circuit behaves; absent from wiring diagrams. | neuromodulat
+recurrent network | brains | A network whose output feeds back into itself, so it has memory. | recurrent
+ideoform | the pet | The small shining thought-form at the pet's centre. | ideoform
+egregore | the pet | The pet's highest growth tier: a thought-form fed by a collection. | egregore
+servitor | the pet | The pet's third growth tier. | servitor
+sigil | the pet | The pet's second growth tier. | sigil
+digital physics | ideas | The idea that the universe is at bottom a computation. | digital physics
