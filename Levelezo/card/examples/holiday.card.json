@@ -1,0 +1,17 @@
+{
+  "format": "vrg-card",
+  "version": 1,
+  "id": "holiday-2026",
+  "from": "VRG",
+  "to": "The whole crew",
+  "date": "2026-12-24",
+  "accent": "#d97757",
+  "style": "plain",
+  "front": {
+    "lines": ["✳ Happy holidays ✳", "", "Thank you for a year of good wiring, straight lines and builds that passed on the second try.", "", "Rest well. The servers can wait."],
+    "links": [{ "text": "Read the year in review", "url": "https://example.com/vrg/2026" }]
+  },
+  "back": {
+    "lines": ["The back of the card", "", "See you in January.", "— VRG"]
+  }
+}

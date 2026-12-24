@@ -1,0 +1,14 @@
+  ╭──────────────────────────────────────────────────────────────────────────╮
+  │                                                                          │
+  │                            ✳ Happy holidays ✳                            │
+  │                                                                          │
+  │      Thank you for a year of good wiring, straight lines and builds      │
+  │                      that passed on the second try.                      │
+  │                                                                          │
+  │                     Rest well. The servers can wait.                     │
+  │                                                                          │
+  │                         Read the year in review                          │
+  │                       https://example.com/vrg/2026                       │
+  │                                                                          │
+  ╰──────────────────────────────────────────────────────────────────────────╯
+                       enter to turn back · esc to close

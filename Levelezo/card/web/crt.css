@@ -1,0 +1,15 @@
+/* CRT overlay, reusable: put class="vrg-crt" on any box. Scanlines, glow, vignette and a slight flicker.
+   --crt-phosphor sets the colour (amber; green: #33ff66). Nothing here takes clicks. */
+.vrg-crt { --crt-phosphor: #ffb000; --crt-bg: #0a0700; position: relative; isolation: isolate;
+  color: var(--crt-phosphor); text-shadow: 0 0 2px currentColor, 0 0 9px color-mix(in srgb, currentColor 55%, transparent); }
+.vrg-crt::before, .vrg-crt::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 10; border-radius: 14px; }
+.vrg-crt::after { /* scanlines */
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent 2px, rgba(0, 0, 0, .38) 2px, rgba(0, 0, 0, .38) 3px);
+  animation: vrg-crt-flicker 4s steps(40) infinite; }
+.vrg-crt::before { /* vignette */
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, .65) 100%); }
+/* the card takes the phosphor for its frame and ink too */
+.vc-root.vrg-crt { --vc-accent: var(--crt-phosphor); --vc-ink: var(--crt-phosphor); --vc-bg: var(--crt-bg); }
+@keyframes vrg-crt-flicker { 0%, 100% { opacity: 1; } 48% { opacity: .92; } 52% { opacity: .97; } 76% { opacity: .9; } }
+@media (prefers-reduced-motion: reduce) { .vrg-crt::after { animation: none; } }
+.vc-root.vrg-crt .vc-footer { opacity: .8; }

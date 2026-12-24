@@ -1,0 +1,29 @@
+/* The live view and the canvas behind both views, in Gép's look: values copied from Hex core "machine" (Hex/design/cores/machine/core.js,
+   branch HexTower), square corners, corner brackets, yellow = in focus, cyan = running, amber = waits for you, red = error. */
+.bg{position:sticky;top:0;left:0;width:0;height:0;z-index:0}
+.bg canvas{position:absolute;left:0;top:0;display:block}
+.stage svg,.live-space{position:relative;z-index:1}
+.live-space{display:none;margin:0;padding:0;list-style:none}
+.stage{background:#0d0f10}
+.live-room{position:absolute;background:transparent;border:0;padding:0;cursor:pointer;border-radius:0}
+.live-room:focus-visible{outline:2px solid #f5d547;outline-offset:-2px}
+body.live{--bg:#0d0f10;--ink:#eceff0;--dim:#a9b1b5;--faint:#7d868b;--core:#f5d547;--edge:#7c868c;--glass:#131617;--hot:#7fdbe4}
+body.live .top,body.live .lift,body.live .panel,body.live .strip{background:#131617;border-color:#282c2d}
+body.live .stage svg,body.live .zoom,body.live .legend,body.live [data-role="levels"],body.live .search,body.live [data-role="floors"]{display:none}
+body.live .live-space{display:block}
+body.live .chips,body.live .rz-btn,body.live .key,body.live .con{border-color:#4a4e4f;border-radius:0}
+body.live .chips button[aria-pressed="true"]{background:rgba(245,213,71,.13);color:#f5d547}
+[data-role="crew"]{display:none} body.live [data-role="crew"]{display:block}
+.crew-btn{display:grid;grid-template-columns:10px 1fr;gap:2px 8px;align-items:center;width:100%;min-height:44px;padding:7px 8px;margin-bottom:4px;text-align:left;background:transparent;
+  border:1px solid transparent;border-left:2px solid #4a4e4f;cursor:pointer}
+.crew-btn:hover{background:#191d1f} .crew-btn[aria-current="true"]{border-left-color:#f5d547;background:rgba(245,213,71,.08)}
+.crew-btn i{width:8px;height:8px;background:var(--c,#7d868b)} .crew-btn b{font-size:12.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crew-btn small{grid-column:2;font-family:var(--mono);font-size:10.5px;color:var(--dim)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 14px;font-size:12px} .facts dt{color:var(--dim)} .facts dd{margin:0;font-family:var(--mono);overflow-wrap:anywhere}
+.feed{list-style:none;margin:0;padding:0;font-size:12px;line-height:1.4}
+.feed li{display:grid;grid-template-columns:auto 1fr;gap:0 10px;padding:6px 0;border-top:1px solid #282c2d}
+.feed time{font-family:var(--mono);font-size:10.5px;color:#7d868b;padding-top:1px} .feed b{font-weight:500;color:var(--c,#eceff0)}
+.feed span{grid-column:2;color:#a9b1b5;overflow-wrap:anywhere}
+.live-note{position:sticky;left:0;max-width:44ch;padding:28px;color:#a9b1b5;font-size:13px;line-height:1.6} .live-note b{display:block;color:#eceff0;font-size:16px;font-weight:500;margin-bottom:6px}
+.live-note button{margin-top:12px;padding:9px 14px;background:#131617;border:1px solid #7c868c;cursor:pointer}
+@media (max-width:860px){body.live [data-role="crew"]{display:contents} .crew-btn{flex:none;width:150px;margin:0}}

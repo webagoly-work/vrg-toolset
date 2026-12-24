@@ -24,4 +24,9 @@ dependencies {
     implementation(project(":kit"))
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("androidx.browser:browser:1.8.0")   // a tap opens the GitHub page in a Custom Tab
+    testImplementation(kotlin("test-junit"))
+    testImplementation("org.json:json:20240303")       // the framework's org.json is a stub in unit tests
 }
+
+// The workflow runs `assembleDebug`, not this module's tests by name: a debug build runs them (LetterCardData)
+tasks.matching { it.name == "assembleDebug" }.configureEach { dependsOn("testDebugUnitTest") }

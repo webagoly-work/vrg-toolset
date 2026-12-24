@@ -1,0 +1,17 @@
+{
+  "format": "vrg-laptop-afk",
+  "version": 1,
+  "computer": "DESKTOP-3D1P26O",
+  "tower": "Laptop-Tower",
+  "towerLabel": "Laptop-Tower (AFK)",
+  "maxLines": 3,
+  "permissionWindowSeconds": 540,
+  "run": { "defaultHours": 10, "maxHours": 16, "batteryGraceMinutes": 10 },
+  "memory": { "holdMB": 1500, "perLineMB": 3000 },
+  "disk": { "minFreeGB": 15 },
+  "grid": { "minColumns": 80, "minRows": 20, "charWidth": 8.5, "lineHeight": 19, "frameWidth": 34, "frameHeight": 48, "gap": 6 },
+  "servers": [
+    { "id": "relay", "name": "VRG Mobile relay", "port": 47291 },
+    { "id": "live", "name": "Live view page server (port: docs/facility/PHONE-LIVE.md)", "port": 0 }
+  ]
+}

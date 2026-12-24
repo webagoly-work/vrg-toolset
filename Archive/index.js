@@ -24,6 +24,30 @@ window.VRG_ARCHIVE = {
    "url": "https://claude.ai/artifact/PdBZkHNQTw6buqFkkPnECN"
   },
   {
+   "id": "ki1-christmas-plan",
+   "title": "KI1 Christmas plan",
+   "created": "2026-12-23",
+   "updated": "2026-12-23",
+   "lang": "en",
+   "vrg": true,
+   "group": "BRIDGE",
+   "kind": "tool",
+   "summary": "Interactive decision page for a last-minute smart-home Christmas gift in a client flat: time-sensitive forks first, a countdown to the shop's pick-up deadline and a basket whose total follows the choices; then tonight's install order, doorbell signals, warnings and after-Christmas builds.",
+   "purpose": "Let the Founder decide and order the Alza basket for same-day pick-up, then set it up the same night.",
+   "context": [
+    "Dev Night 2026-12-23, devline Bolt (BRIDGE, smarthome, ASAP)|Client home: the published page is anonymised (KI1, no plan); the full plan stays local"
+   ],
+   "tags": [
+    "bridge",
+    "smart-home",
+    "tapo",
+    "christmas",
+    "client",
+    "local"
+   ],
+   "url": "https://claude.ai/artifact/TjWQVDoQ2xVt66sa69KQQT"
+  },
+  {
    "id": "sand-pet",
    "title": "Sand pet",
    "created": "2026-12-23",

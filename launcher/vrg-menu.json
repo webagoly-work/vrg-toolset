@@ -136,7 +136,8 @@
     { "key": "Z", "id": "vezerlomezo", "name": "Vezérlőmező · hol, mit, hogyan, mi fut (AI-vezérlő mező)", "port": 8820, "js": "{repo}\\Vezerlomezo\\serve.js" },
     { "key": "L", "id": "elo", "name": "Élő konzol · telefonra (ugyanazon a Wi-Fin, csak olvasó)", "port": 8822, "js": "{repo}\\tools\\living\\serve.js" },
     { "key": "D", "id": "hajtomu", "name": "Hajtómű · az éjszakai futások állapota, indítás és leállítás (csak helyben)", "port": 8817, "js": "{repo}\\tools\\driver\\serve.js" },
-    { "key": "O", "id": "mindspace", "name": "MindSpace · az Ötlettér saját másolata", "port": 8127, "open": "/mindspace/mindspace.html", "js": "{repo}\\Otletter\\app\\serve.js" }
+    { "key": "O", "id": "mindspace", "name": "MindSpace · az Ötlettér saját másolata", "port": 8127, "open": "/mindspace/mindspace.html", "js": "{repo}\\Otletter\\app\\serve.js" },
+    { "key": "E", "id": "letesitmeny", "name": "VRG Létesítmény · élő: a futó munkamenetek szobákban", "port": 8826, "open": "/Facility/dist/vrg-facility-side.html", "js": "{repo}\\Facility\\serve.js", "args": ["--no-open"] }
   ],
 
   "programs": [
@@ -181,7 +182,8 @@
             { "key": "1", "name": "VRG UI Kit galéria", "hint": "komponensek, témák, sűrűség", "path": "{repo}\\shared\\vrg-ui-kit\\gallery.html" },
             { "key": "2", "name": "FUI galéria", "hint": "új tervezési rendszer: HUD, izometria, XY-pad", "path": "{repo}\\shared\\fui\\gallery.html" },
             { "key": "3", "name": "VRG Létesítmény", "hint": "minden funkció és program szintenként, izometrikus létesítményként", "path": "{repo}\\Facility\\dist\\vrg-facility.html" },
-            { "key": "4", "name": "VRG Tablet", "hint": "TT: a másik ajtó; 3D üzemtelep-menü, minden funkció oldalanként, Fekete Öltöny", "path": "{repo}\\Tablet\\dist\\vrg-tablet.html" }
+            { "key": "4", "name": "VRG Tablet", "hint": "TT: a másik ajtó; 3D üzemtelep-menü, minden funkció oldalanként, Fekete Öltöny", "path": "{repo}\\Tablet\\dist\\vrg-tablet.html" },
+            { "key": "5", "name": "Levél", "hint": "levélkártya: sima és CRT nézet, mindkét oldal (Levelezo/card)", "path": "{repo}\\Levelezo\\card\\web\\specimen.html" }
           ] } },
       { "key": "K", "name": "VRG Kódváros", "hint": "a kód 3D városként", "path": "{repo}\\CodeCity\\dist\\vrg-codecity.html", "otg": false,
         "before": { "note": "Kódváros: a repo beolvasása…", "exe": "{node}",
@@ -387,7 +389,9 @@
                   { "key": "7", "name": "Átnézés: telefonos válaszok", "hint": "mi vár a PC-re", "cwd": "{repo}", "steps": [
                       { "exe": "{node}", "args": ["{repo}\\tools\\review\\apply.js"] } ] },
                   { "key": "8", "name": "Átnézés: válaszok beírása", "hint": "megerősítés: sor a döntés alá + egyfájlos commit", "cwd": "{repo}", "steps": [
-                      { "exe": "{node}", "args": ["{repo}\\tools\\review\\apply.js", "--all"] } ] }
+                      { "exe": "{node}", "args": ["{repo}\\tools\\review\\apply.js", "--all"] } ] },
+                  { "key": "9", "name": "Laptop AFK ellenőrzés", "hint": "csak olvas; docs\\tower\\LAPTOP-AFK.md", "cwd": "{repo}", "steps": [
+                      { "exe": "powershell.exe", "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "{repo}\\tools\\laptop-afk\\check-laptop.ps1"] } ] }
                 ] } },
             { "key": "D", "name": "Saját driver készítése", "hint": "felügyelet nélküli, többfutásos munka: spec-mappa, tools\\driver", "cwd": "{repo}", "window": true,
               "steps": [{ "exe": "{node}", "args": ["tools\\driver\\new-driver.js"] }] },
@@ -514,7 +518,8 @@
     "logs": "{vrg}\\Backup\\logs",
     "installers": "{vrg}\\Backup\\installers",
     "offsite": { "dest": "{onedrive}\\VRG-offsite", "keep": 3 },
-    "folders": ["BRIDGE", "BRIDGEcomp", "ESP_lab", "jobs", "notes", "Varler_Workflow_Kit", "VRG_Visual_Base", "_handoff"],
+    "folders": ["BRIDGE", "BRIDGEcomp", "ESP_lab", "jobs", "notes", "Varler_Workflow_Kit", "VRG_Visual_Base", "_handoff",
+      { "name": "HexFields", "path": "{appdata}\\HexFields\\data", "optional": true }],
     "repos": [
       { "name": "Planner", "path": "{repo}", "bare": "{vrg}\\Backup\\code\\Planner_VRG_U100.git" },
       { "name": "heatmapper", "path": "{full}\\wifi-heatmapper", "bare": "{vrg}\\Backup\\code\\wifi-heatmapper.git" }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // VRG Facility (Létesítmény) build: the catalog stacked as an isometric sci-fi facility, every unit a clickable room.
-//   node Facility/build.js            write Facility/dist/vrg-facility.html
-//   node Facility/build.js --check    exit 1 when the written page is behind the catalog / registry / template
+//   node Facility/build.js            write Facility/dist/vrg-facility.html (the map) and vrg-facility-side.html (the section, from Facility/side)
+//   node Facility/build.js --check    exit 1 when a written page is behind its sources (catalog, registry, template, side/)
 // What exists comes from launcher/vrg-catalog.json and launcher/vrg-menu.json, read through the Desktop's own collect()
 // (Dashboard/build.js) and catalog.resolve() (Dashboard/shell/lib/catalog.js), so a room opens exactly what the Asztal opens.
 // Facility/levels.json is only the floor plan. The page carries no absolute path: a fallback link is repo-relative or http.
@@ -13,6 +13,11 @@ const SRC = path.join(__dirname, 'src', 'facility.html');
 const OUT = path.join(__dirname, 'dist', 'vrg-facility.html');
 const LEVELS = path.join(__dirname, 'levels.json');
 const MARK = '/*__FACILITY_DATA__*/null';
+const PARTS = { '/*__LIVE_CSS__*/': 'live.css', '/*__LIVE_JS__*/': 'live.js' };   // the live view, inlined: the page stays one file
+
+const SIDE = path.join(__dirname, 'side'), SIDE_OUT = path.join(__dirname, 'dist', 'vrg-facility-side.html');
+// the section's scripts, in the order they need each other; the room kinds are every rooms-*.js, by name
+const SIDE_JS = () => ['path', 'services', 'plan', 'assign', 'kit', 'people', 'rooms', ...fs.readdirSync(SIDE).filter(f => /^rooms-[a-z]+\.js$/.test(f)).sort().map(f => f.slice(0, -3)), 'world', 'scene', 'triggers', 'flows', 'view', 'demo', 'builder', 'ui'].filter(n => fs.existsSync(path.join(SIDE, n + '.js')));
 
 function readLevels(file = LEVELS) {
   const j = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -96,7 +101,26 @@ function model({ C, levels }) {
 
 function render(data, tpl = fs.readFileSync(SRC, 'utf8')) {
   if (!tpl.includes(MARK)) throw new Error('facility.html: the data mark is missing');
+  for (const [mark, file] of Object.entries(PARTS)) {
+    if (!tpl.includes(mark)) throw new Error("facility.html: the mark for " + file + " is missing");
+    const text = fs.readFileSync(path.join(__dirname, "src", file), "utf8").replace(/\r\n/g, "\n");
+    tpl = tpl.replace(mark, () => text);
+  }
   return tpl.replace(MARK, () => JSON.stringify(data).replace(/</g, '\\u003c'));
+}
+
+function readSideLayout(file = path.join(SIDE, 'layout.json')) {
+  const j = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (j.format !== 'vrg-facility-side') throw new Error('layout.json: unknown format ' + j.format);
+  if (j.version !== 1) throw new Error('layout.json: unknown version ' + j.version);
+  return j;
+}
+function buildSide() {
+  const text = f => fs.readFileSync(path.join(SIDE, f), 'utf8').replace(/\r\n/g, '\n');
+  const put = { '/*__SIDE_CSS__*/': text('side.css'), '/*__SIDE_LAYOUT__*/null': JSON.stringify(readSideLayout()).replace(/</g, '\\u003c'), '/*__SIDE_JS__*/': SIDE_JS().map(n => '// ---- side/' + n + '.js\n' + text(n + '.js')).join('\n').replace(/<\/script/g, '<\\/script') };
+  let html = text('side.html');
+  for (const [mark, body] of Object.entries(put)) { if (!html.includes(mark)) throw new Error('side.html: the mark ' + mark + ' is missing'); html = html.replace(mark, () => body); }
+  return html;
 }
 
 function build() {
@@ -106,16 +130,18 @@ function build() {
 }
 
 if (require.main === module) {
-  const html = build();
+  const html = build(), side = buildSide();
   if (process.argv.includes('--check')) {
     const cur = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
-    if (cur !== html) { console.log('Facility: dist is behind, run node Facility/build.js'); process.exit(1); }
+    const curSide = fs.existsSync(SIDE_OUT) ? fs.readFileSync(SIDE_OUT, 'utf8') : '';
+    if (cur !== html || curSide !== side) { console.log('Facility: dist is behind, run node Facility/build.js'); process.exit(1); }
     console.log('Facility: dist is current'); process.exit(0);
   }
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
-  fs.writeFileSync(OUT, html);
+  fs.writeFileSync(OUT, html); fs.writeFileSync(SIDE_OUT, side);
   const d = JSON.parse(html.match(/<script id="facility-data" type="application\/json">([\s\S]*?)<\/script>/)?.[1] || 'null') || {};
   console.log('Facility: ' + path.relative(REPO, OUT) + ' · ' + (d.units || '?') + ' units on ' + ((d.floors || []).length) + ' floors');
+  console.log('Facility: ' + path.relative(REPO, SIDE_OUT) + ' · ' + readSideLayout().rooms.length + ' rooms, ' + Math.round(side.length / 1024) + ' KB');
 }
 
-module.exports = { model, render, readLevels, build, OUT, SRC };
+module.exports = { model, render, readLevels, build, OUT, SRC, readSideLayout, buildSide, SIDE_OUT };
