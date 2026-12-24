@@ -176,4 +176,21 @@ The script needs 3 to 5 ms for a picture. How it stays there: the building is on
 theme changes; each room is kept as two bitmaps, lit and dark; only what moves is drawn each time, at most thirty times a second (twenty when nobody walks); from far
 away the moving parts inside rooms are painted ten times a second; with nothing moving the page draws once a second, and hidden not at all.
 
-*(Section 8, what is weak, comes last.)*
+## 8. Changing the building
+
+**Szerkesztés** (key E). Drag a room to another floor or wing, pull its outer edge or its top to make it wider or higher; the
+neighbours give way. The panel renames it, gives it to another division or area, sets its focus, removes it, or builds a new one
+with any movable interior. With a room chosen, the arrow keys move it and Shift with left or right makes it wider or narrower. Ctrl+Z and Ctrl+Y undo and
+redo a hundred steps.
+
+- **What can not move:** the shafts, what stands between them (the atrium and its rooms, the machine hall), and the lobby. Two rooms
+  can move but not be removed, because a line starts there: the Trezor and the Kapcsolóközpont. A division or an area keeps at least one room.
+- **A change that does not work is refused, with the reason in words.** `check()` in `Facility/side/plan.js` asks of every plan: does
+  any room overlap another, a shaft or the service space above it, can a person walk to every room, and does every line reach it. The rooms of a wing
+  always stand wall to wall from the shaft outwards, so no gap can appear.
+- **Where it is kept:** in this browser, at once. *Fájlba* writes `vrg-letesitmeny-alaprajz.json`, the same format as
+  `Facility/side/layout.json` (`vrg-facility-side` v1), so a plan can become the built-in one by putting it there and running
+  `node Facility/build.js`. *Fájlból* reads one; a foreign format, another version or another structure is refused. A file brings rooms only.
+- If the built-in structure changes later, a kept plan that no longer fits is not used, and the panel says so.
+
+*(Section 9, what is weak, comes last.)*

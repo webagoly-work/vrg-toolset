@@ -6,7 +6,7 @@
   const VF = root.VF = root.VF || {}, K = VF.kit;
 
   function draw(g, P, L, svc) {
-    const W = L.world, sv = L.service, x0 = W.x - 400, x1 = W.x + W.w + 400, bottom = W.y + W.h + 200, R = K.rng(7), rnd = (a, b) => a + (b - a) * R();
+    const W = L.world, sv = L.service, x0 = W.x - 900, x1 = W.x + W.w + 900, bottom = W.y + W.h + 200, R = K.rng(7), rnd = (a, b) => a + (b - a) * R();
     const rect = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
     const stroke = (pts, c, lw) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); };
     const poly = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fill(); };
@@ -20,7 +20,7 @@
     // ---- soil
     q = g.createLinearGradient(0, 0, 0, bottom); q.addColorStop(0, P.soil0); q.addColorStop(1, P.soil1); rect(x0, 0, x1 - x0, bottom, q);
     for (let i = 0; i < 26; i++) { let y = 26 + i * i * 1.2 + i * 14; if (y > bottom) break; const pts = []; for (let x = x0; x <= x1; x += 40) { y += rnd(-3.4, 3.4); pts.push([x, y + 9 * Math.sin(x * .004 + i)]); } stroke(pts, K.a(P.strata, rnd(.4, 1)), rnd(.5, 2.4)); }
-    for (let i = 0; i < 420; i++) { const x = rnd(x0, x1), y = 14 + (bottom - 14) * Math.pow(R(), .85), s = rnd(1, 4) + (R() < .12 ? rnd(4, 14) : 0), n = 6, an = rnd(0, 6), pts = []; for (let k = 0; k < n; k++) { const z = an + k * 6.283 / n, d = s * rnd(.65, 1.1); pts.push([x + Math.cos(z) * d * 1.4, y + Math.sin(z) * d]); } poly(pts, P.rock); if (s > 4) stroke([pts[3], pts[4], pts[5]], P.rockHi, .7); }
+    for (let i = 0; i < 560; i++) { const x = rnd(x0, x1), y = 14 + (bottom - 14) * Math.pow(R(), .85), s = rnd(1, 4) + (R() < .12 ? rnd(4, 14) : 0), n = 6, an = rnd(0, 6), pts = []; for (let k = 0; k < n; k++) { const z = an + k * 6.283 / n, d = s * rnd(.65, 1.1); pts.push([x + Math.cos(z) * d * 1.4, y + Math.sin(z) * d]); } poly(pts, P.rock); if (s > 4) stroke([pts[3], pts[4], pts[5]], P.rockHi, .7); }
 
     // ---- ground level: grass, road, trees, lamps, the van
     rect(x0, 0, x1 - x0, 2.2, P.grass); rect(1286, 0, x1 - 1286, 3, P.road); rect(x0, 0, x1 - x0, .7, K.a(P.edge, .5));

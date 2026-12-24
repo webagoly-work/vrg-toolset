@@ -134,7 +134,7 @@
   function drawer(on, soft) { const b = $('body'), was = !b.classList.contains('shut'); if (on === was || (soft && store.get('drawer', true) === false)) return; b.classList.toggle('shut', !on); if (!soft) store.set('drawer', on); press1('drawer', on); }
   const press1 = (k, v) => document.querySelector('[data-do="' + k + '"]').setAttribute('aria-pressed', String(!!v));
   function theme(v) { const t = v || store.get('theme', 'night'), day = t === 'day' || (t === 'system' && sun.matches); document.documentElement.dataset.theme = day ? 'day' : 'night'; V.setTheme(day ? K.DAY : K.NIGHT); cardKey = listKey = ''; $('legend').textContent = ''; document.querySelector('[data-do="theme"]').textContent = 'Téma: ' + { night: 'éjszaka', day: 'nappal', system: 'rendszer' }[t]; chrome(); wake(); }
-  function service(on) { V.service(on, off.size ? new Set(VF.services.TYPES.map(t => t.id).filter(t => !off.has(t))) : null, off); press1('service', on); const el = $('lines'); el.hidden = !on; if (on) lines(); else if (V.sel.line) pick({}); hide(); wake(); }
+  function service(on) { if (on && VF.app && VF.app.builder && VF.app.builder.on) VF.app.builder.toggle(false); V.service(on, off.size ? new Set(VF.services.TYPES.map(t => t.id).filter(t => !off.has(t))) : null, off); press1('service', on); const el = $('lines'); el.hidden = !on; if (on) lines(); else if (V.sel.line) pick({}); hide(); wake(); }
   const off = new Set(store.get('linesOff', []));
   function lines() {
     const el = $('lines'); el.textContent = ''; el.appendChild(make('h2', '', 'Vezetékek')); for (const t of VF.services.TYPES) { const l = make('label'), c = make('input'), k = make('canvas'), n = make('small'); c.type = 'checkbox'; c.checked = !off.has(t.id); c.addEventListener('change', () => { if (c.checked) off.delete(t.id); else off.add(t.id); store.set('linesOff', [...off]); service(true); }); const d = Math.min(2, devicePixelRatio || 1); k.width = 34 * d; k.height = 14 * d; k.style.width = '34px'; k.style.height = '14px'; const g = k.getContext('2d'); g.scale(d * 1.3, d * 1.3); VF.world.lines(g, V.P, LAYOUT, { risers: [], taps: [], rooms: new Map(), lanes: [{ type: t.id, x0: 0, x1: 26, y: 5.4 }] }, { bright: true }); n.dataset.type = t.id; l.title = t.carries + '. Forrás: ' + t.source; l.append(c, k, make('b', '', t.hu), n); el.appendChild(l); }
@@ -143,7 +143,7 @@
   function legend() {
     const el = $('legend'), show = el.hidden; el.hidden = !show; document.querySelector('[data-do="legend"]').setAttribute('aria-expanded', String(show)); if (!show || el.children.length) return;
     const dl = make('dl'); for (const [m, w] of [['work', 'dolgozik: egy eszköze fut'], ['think', 'gondolkodik'], ['ask', 'rád vár: feléd fordul, és felteszi a kezét'], ['done', 'kész, te jössz'], ['rest', 'régebben végzett: a pihenőben ül'], ['fail', 'hiba: a hívása nem sikerült'], ['stall', 'elakadt: 12 perce vár a modell válaszára'], ['unknown', 'nem tudni: a naplójából nem derül ki']]) { const dt = make('dt'); dt.appendChild(icon(m)); dl.append(dt, make('dd', '', w)); }
-    const keys = make('p'); for (const [k, w] of [['←↑↓→', 'mozgatás'], ['+ −', 'nagyítás'], ['0', 'egész épület'], ['N', 'aki rád vár'], ['F', 'követés'], ['S', 'gépészet'], ['L', 'oldalsáv'], ['T', 'téma'], ['Esc', 'vissza']]) keys.append(make('kbd', '', k), ' ' + w + '   ');
+    const keys = make('p'); for (const [k, w] of [['←↑↓→', 'mozgatás'], ['+ −', 'nagyítás'], ['0', 'egész épület'], ['N', 'aki rád vár'], ['F', 'követés'], ['S', 'gépészet'], ['E', 'szerkesztés'], ['L', 'oldalsáv'], ['T', 'téma'], ['Esc', 'vissza']]) keys.append(make('kbd', '', k), ' ' + w + '   ');
     el.append(make('h2', '', 'Állapotok'), dl, make('p', '', 'Szürke kezeslábasban a segédek járnak, kabátban a munkamenetek. Akinek nincs munkája, annak a szobája sötét; minél több tokent használ valaki, annál világosabb nála.'), keys);
   }
   const DO = { service: () => service(!V.inService), theme: () => { const n = { night: 'day', day: 'system', system: 'night' }[store.get('theme', 'night')]; store.set('theme', n); theme(n); }, drawer: () => { drawer($('body').classList.contains('shut')); }, in: () => { V.zoomAt(V.W / 2, V.H / 2, 1.35); wake(); }, out: () => { V.zoomAt(V.W / 2, V.H / 2, 1 / 1.35); wake(); }, fit: whole, legend };
@@ -166,7 +166,7 @@
 
   // ---------------------------------------------------------------- go
   new ResizeObserver(() => { const all = Math.abs(V.cam.z - V.whole().z) < .02; V.size(); if (all) V.set(V.whole()); wake(); }).observe(stage); sun.addEventListener('change', () => theme()); media.addEventListener('change', () => { S.settle(); wake(); });
-  VF.app = { S, V, calm, now: clockNow, take, pick, goTo, whole, advance, startDemo, parts, store, wake, chrome, nf, ago, get demo() { return !!demo; }, get snap() { return snap; }, set stopped(v) { stopped = v; } };
+  VF.app = { S, V, calm, now: clockNow, service, take, pick, goTo, whole, advance, startDemo, parts, store, wake, chrome, nf, ago, get demo() { return !!demo; }, get snap() { return snap; }, set stopped(v) { stopped = v; } };
   for (const f of VF.late || []) f(VF.app);
   V.size(); V.set(V.whole()); theme(Q.get('theme')); if (Q.has('service')) service(true);
   if (Q.has('demo')) startDemo(Q.get('demo') === 'all' ? 'all' : Number(Q.get('demo')) || 9); else connect();

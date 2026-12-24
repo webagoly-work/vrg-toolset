@@ -16,6 +16,7 @@
   <div class="counts" data-role="counts" role="group" aria-label="Munkamenetek állapot szerint"></div>
   <nav class="tools" aria-label="Nézet">
     <button type="button" data-do="service" aria-pressed="false" title="Gépészet: a falak elhalványulnak, a vezetékek látszanak (S)">Gépészet</button>
+    <button type="button" data-do="edit" aria-pressed="false" title="Szerkesztés: szobák áthelyezése, méretezése, új szoba (E)">Szerkesztés</button>
     <button type="button" data-do="theme" title="Nappal, éjszaka vagy a rendszer szerint (T)">Téma</button>
     <button type="button" data-do="drawer" aria-pressed="true" title="Oldalsáv (L)">Oldalsáv</button>
     <a href="vrg-facility.html" title="A Létesítmény térképe: minden eszköz a szintjén">Térkép</a>
@@ -27,6 +28,7 @@
     <canvas data-role="fx" aria-hidden="true"></canvas>
     <div class="spots" data-role="spots"></div>
     <div class="lines" data-role="lines" hidden></div>
+    <div class="lines edit" data-role="edit" hidden></div>
     <div class="corner">
       <div class="zoom" role="group" aria-label="Nagyítás">
         <button type="button" data-do="in" aria-label="Nagyítás (+)" title="Nagyítás (+)">+</button>

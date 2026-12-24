@@ -17,7 +17,7 @@ const PARTS = { '/*__LIVE_CSS__*/': 'live.css', '/*__LIVE_JS__*/': 'live.js' }; 
 
 const SIDE = path.join(__dirname, 'side'), SIDE_OUT = path.join(__dirname, 'dist', 'vrg-facility-side.html');
 // the section's scripts, in the order they need each other; the room kinds are every rooms-*.js, by name
-const SIDE_JS = () => ['path', 'services', 'assign', 'kit', 'people', 'rooms', ...fs.readdirSync(SIDE).filter(f => /^rooms-[a-z]+\.js$/.test(f)).sort().map(f => f.slice(0, -3)), 'world', 'scene', 'triggers', 'flows', 'view', 'demo', 'builder', 'ui'].filter(n => fs.existsSync(path.join(SIDE, n + '.js')));
+const SIDE_JS = () => ['path', 'services', 'plan', 'assign', 'kit', 'people', 'rooms', ...fs.readdirSync(SIDE).filter(f => /^rooms-[a-z]+\.js$/.test(f)).sort().map(f => f.slice(0, -3)), 'world', 'scene', 'triggers', 'flows', 'view', 'demo', 'builder', 'ui'].filter(n => fs.existsSync(path.join(SIDE, n + '.js')));
 
 function readLevels(file = LEVELS) {
   const j = JSON.parse(fs.readFileSync(file, 'utf8'));

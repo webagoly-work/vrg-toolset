@@ -55,7 +55,7 @@
     function backdrop(now) {
       if (!low) { const w = L.world, z = 1.1; const c = sheet(w.w * z, w.h * z), g = c.getContext('2d'); g.setTransform(z, 0, 0, z, -w.x * z, -w.y * z); VF.world.draw(g, P, L, svc); low = c; }
       const same = hi && hi.x === cam.x && hi.y === cam.y && hi.z === cam.z && hi.w === W && hi.h === H;
-      if (!same && !goal && now - moved > 110) { const c = hi && hi.c.width === base.width && hi.c.height === base.height ? hi.c : sheet(base.width, base.height), g = c.getContext('2d', { alpha: false }); world(g); VF.world.draw(g, P, L, svc); g.setTransform(1, 0, 0, 1, 0, 0); hi = { c, x: cam.x, y: cam.y, z: cam.z, w: W, h: H }; return true; }
+      if (!same && !goal && now - moved > 110) { const c = hi && hi.c.width === base.width && hi.c.height === base.height ? hi.c : sheet(base.width, base.height), g = c.getContext('2d', { alpha: false }), y0 = clamp(Y(0) * dpr, 0, c.height); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = P.sky0; g.fillRect(0, 0, c.width, y0); g.fillStyle = P.soil1; g.fillRect(0, y0, c.width, c.height - y0); world(g); VF.world.draw(g, P, L, svc); g.setTransform(1, 0, 0, 1, 0, 0); hi = { c, x: cam.x, y: cam.y, z: cam.z, w: W, h: H }; return true; }
       return !!same;
     }
 
@@ -157,9 +157,11 @@
     function bounds(c) { c.z = clamp(c.z, zMin(), Z1); const w = L.world, hw = W / 2 / c.z, hh = H / 2 / c.z; c.x = clamp(c.x, Math.min(w.x + hw * .5, w.x + w.w / 2), Math.max(w.x + w.w - hw * .5, w.x + w.w / 2)); c.y = clamp(c.y, Math.min(w.y + hh * .5, w.y + w.h / 2), Math.max(w.y + w.h - hh * .5, w.y + w.h / 2)); return c; }
     function set(c) { cam = bounds({ ...cam, ...c }); moved = stamp; dirty = true; }
     function fly(c, ms = 520) { const to = bounds({ ...cam, ...c }); if (calm() || !ms) { goal = null; set(to); moved = -1e9; return; } goal = { a: cam, b: to, at: stamp, ms }; }
-    function box(x, y, w, h, pad = 24) { const z = Math.min((W - 2 * pad) / w, (H - 2 * pad) / h); return { x: x + w / 2, y: y + h / 2, z }; }
+    // `inset` = what a panel covers on the left; the picture is fitted beside it
+    let inset = 0;
+    function box(x, y, w, h, pad = 24, most = 99) { const z = Math.min((W - inset - 2 * pad) / w, (H - 2 * pad) / h, most); return { x: x + w / 2 - inset / 2 / z, y: y + h / 2, z }; }
     const whole = () => { const r = L.rooms, side = W > 900 ? 1 : .25, x0 = Math.min(...r.map(q => q.x)) - 150 * side, x1 = Math.max(...r.map(q => q.x + q.w)) + 130 * side, y0 = Math.min(...r.map(q => q.y - q.h), ...L.lifts.map(l => l.top)) - 30, y1 = Math.max(...r.map(q => q.y)) + 60; return box(x0, y0, x1 - x0, y1 - y0, 6); };
-    const roomBox = id => { const r = L.rooms.find(q => q.id === id); const b = box(r.x - 24, r.y - r.h - 34, r.w + 48, r.h + 74, 20); b.z = Math.min(b.z, 4.2); return b; };
+    const roomBox = id => { const r = L.rooms.find(q => q.id === id); return box(r.x - 24, r.y - r.h - 34, r.w + 48, r.h + 74, 20, 4.2); };
     function zoomAt(px, py, k) { goal = null; const p = toWorld(px, py), z = clamp(cam.z * k, zMin(), Z1); set({ z, x: p.x - (px - W / 2) / z, y: p.y - (py - H / 2) / z }); }
     function size() { const b = base.parentElement.getBoundingClientRect(); W = Math.max(50, b.width); H = Math.max(50, b.height); dpr = Math.min(2, root.devicePixelRatio || 1); for (const c of [base, fx]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px'; } hi = null; set({}); }
 
@@ -185,7 +187,7 @@
     function setLayout(l) { L = l; svc = VF.services.createServices(L, r => { const k = kindOf(r); return k.spots && k.spots(r.w, r.h, r); }); maps.clear(); low = hi = null; touch(); }
     setLayout(L);
     return { frame, skip, size, set, fly, whole, roomBox, zoomAt, hitRoom, toWorld, setTheme, setLayout, touch, hooks, sel, X, Y, seen, get cam() { return cam; }, get P() { return P; }, get svc() { return svc; }, get W() { return W; }, get H() { return H; }, get t() { return t; },
-      service(on, types, off) { serviceOn = !!on; only = types || null; this.linesOff = off || null; touch(); }, get inService() { return serviceOn; }, drop(id) { for (const k of [...maps.keys()]) if (k.endsWith(':' + id)) maps.delete(k); touch(); } };
+      service(on, types, off) { serviceOn = !!on; only = types || null; this.linesOff = off || null; touch(); }, get inService() { return serviceOn; }, get inset() { return inset; }, set inset(v) { inset = v; }, drop(id) { for (const k of [...maps.keys()]) if (k.endsWith(':' + id)) maps.delete(k); touch(); } };
   }
   VF.view = { create, mark, COLOR, FONT };
 })(typeof self !== 'undefined' ? self : this);

@@ -48,6 +48,9 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
 .lines h2, .lines p { grid-column: 1 / -1; } .lines h2 { margin: 0 0 6px; font: 600 15px/1.3 var(--cond); }
 .lines label { display: grid; grid-template-columns: 16px 34px 1fr auto; gap: 7px; align-items: center; padding: 3px 0; cursor: pointer; } .lines label canvas { position: static; }
 .lines label b { font-weight: 500; } .lines label small { color: var(--dim); font-variant-numeric: tabular-nums; } .lines p { margin: 6px 0 0; color: var(--dim); font-size: 13px; }
+.edit { display: block; width: min(300px, calc(100% - 24px)); } .edit .row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .edit button { padding: 3px 10px; background: var(--raised); } .edit button:hover:not(:disabled) { border-color: var(--dim); } .edit button:disabled { color: var(--faint); cursor: default; }
+.edit fieldset { margin: 8px 0; padding: 6px 10px 10px; border: 1px solid var(--line); border-radius: 3px; } .edit legend { padding: 0 5px; font-weight: 600; } .edit fieldset button { margin-top: 6px; }
+.edit .field { grid-template-columns: 1fr 1fr; gap: 8px; cursor: auto; } .edit .field span { color: var(--dim); font-size: 13px; } .edit input, .edit select { font: inherit; color: inherit; min-width: 0; width: 100%; padding: 2px 6px; background: var(--raised); border: 1px solid var(--line); border-radius: 3px; } .edit .row select { flex: 1; width: auto; } .edit p.no { color: var(--fail); }
 .tip { position: absolute; max-width: 300px; padding: 6px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; pointer-events: none; font-size: 13px; }
 .tip b { display: block; font-weight: 600; } .tip span { color: var(--dim); }
 .empty { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); width: min(460px, calc(100% - 40px)); padding: 12px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; cursor: auto; }
@@ -92,6 +95,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
   <div class="counts" data-role="counts" role="group" aria-label="Munkamenetek állapot szerint"></div>
   <nav class="tools" aria-label="Nézet">
     <button type="button" data-do="service" aria-pressed="false" title="Gépészet: a falak elhalványulnak, a vezetékek látszanak (S)">Gépészet</button>
+    <button type="button" data-do="edit" aria-pressed="false" title="Szerkesztés: szobák áthelyezése, méretezése, új szoba (E)">Szerkesztés</button>
     <button type="button" data-do="theme" title="Nappal, éjszaka vagy a rendszer szerint (T)">Téma</button>
     <button type="button" data-do="drawer" aria-pressed="true" title="Oldalsáv (L)">Oldalsáv</button>
     <a href="vrg-facility.html" title="A Létesítmény térképe: minden eszköz a szintjén">Térkép</a>
@@ -103,6 +107,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
     <canvas data-role="fx" aria-hidden="true"></canvas>
     <div class="spots" data-role="spots"></div>
     <div class="lines" data-role="lines" hidden></div>
+    <div class="lines edit" data-role="edit" hidden></div>
     <div class="corner">
       <div class="zoom" role="group" aria-label="Nagyítás">
         <button type="button" data-do="in" aria-label="Nagyítás (+)" title="Nagyítás (+)">+</button>
@@ -312,6 +317,87 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
   // the point at distance d along a route
   function along(pts, d) { for (let i = 1; i < pts.length; i++) { const [ax, ay] = pts[i - 1], [bx, by] = pts[i], n = Math.abs(bx - ax) + Math.abs(by - ay); if (d <= n) { const k = n ? d / n : 0; return [ax + (bx - ax) * k, ay + (by - ay) * k, bx === ax]; } d -= n; } const p = pts[pts.length - 1]; return [p[0], p[1], false]; }
   return { TYPES, TYPE, createServices, lengthOf, along };
+});
+
+// ---- side/plan.js
+// plan.js: changing the building's plan. Pure: the edit mode (builder.js) and the tests use it; nothing is drawn here.
+//   createPlan(base, start?) → { layout, move, resize, add, remove, set, undo, redo, load, reset, text, … }   every change returns '' or why not
+//   check(layout, base)      → [what is wrong, …]      an empty list means the building works: people can walk, every line has a way
+// A floor has two wings, left of riser RA and right of riser RB. The rooms of a wing stand in a row from the shaft outwards, wall to wall,
+// so a change can not leave a gap nobody can cross. What stands between the lifts, and the lobby, is structure and stays where it is.
+(function (root, make) {
+  const node = typeof module === 'object' && module.exports, m = make(node ? require('./path.js') : root.VF.path, node ? require('./services.js') : root.VF.services);
+  if (node) module.exports = m; else (root.VF = root.VF || {}).plan = m;
+})(typeof self !== 'undefined' ? self : this, function (path, services) {
+  'use strict';
+  const FORMAT = 'vrg-facility-side', VERSION = 1, WALL = 14, NARROW = .75, WIDE = 1.5, LOW = 84, SKY = 140, EDGE = { left: -200, right: 2500 };
+  const HUBS = new Set(services.TYPES.map(t => t.hub).filter(h => h !== 'out').concat('s-lobby')), FOCUS = ['read', 'desk', 'run', 'comm'], TEXT = new Set(['id', 'div', 'area', 'kind', 'hu', 'focus', 'inside']), NUMBER = new Set(['seats', 'x', 'y', 'w', 'h', 'seed']);
+  const copy = o => JSON.parse(JSON.stringify(o)), deepOf = l => l.service.floor + l.service.slab + l.service.ceil, num = v => typeof v === 'number' && Number.isFinite(v);
+  const sideOf = (l, r) => (r.x + r.w <= l.risers[0].x + 1 ? 'left' : r.x >= l.risers[1].x + l.risers[1].w - 1 ? 'right' : '');
+  const fixed = (l, r) => !sideOf(l, r) || r.id === 's-lobby' || !!r.inside;
+  // the highest a room can be on a floor: up to the service space under the floor above
+  const maxH = (l, y) => { const i = l.levels.indexOf(y); return i <= 0 ? SKY : l.levels[i] - l.levels[i - 1] - deepOf(l) + 2; };
+  const gap = (a, b) => (a && b && a.kind === 'cell' && b.kind === 'cell' ? 10 : WALL);
+  const wing = (l, y, side) => l.rooms.filter(r => r.y === y && !fixed(l, r) && sideOf(l, r) === side).sort((a, b) => (side === 'left' ? b.x + b.w - a.x - a.w : a.x - b.x));
+  function pack(l, side, list) { let x = side === 'left' ? l.risers[0].x : l.risers[1].x + l.risers[1].w; list.forEach((r, i) => { const g = i ? gap(list[i - 1], r) : 0; if (side === 'left') { r.x = x - g - r.w; x = r.x; } else { r.x = x + g; x = r.x + r.w; } }); return side === 'left' ? x >= EDGE.left : x <= EDGE.right; }
+
+  function check(l, base) {
+    const bad = []; if (!l || l.format !== FORMAT) return ['ismeretlen fájlfajta']; if (l.version !== VERSION) return ['ismeretlen változat: ' + String(l.version).slice(0, 12)];
+    for (const k of ['levels', 'rooms', 'divisions', 'areas', 'lifts', 'risers']) if (!Array.isArray(l[k])) return ['hiányzik belőle: ' + k];
+    if (l.rooms.length > 120) return ['túl sok szoba (120 fölött)']; if (!l.service || !l.gate || !l.world) return ['hiányos fájl'];
+    // the structure is this page's own: a file brings rooms, not other lifts or floors
+    for (const k of ['levels', 'service', 'lifts', 'risers', 'gate', 'links', 'world']) if (JSON.stringify(l[k]) !== JSON.stringify(base[k])) return ['más szerkezetű épület (' + k + ')'];
+    const ids = new Set(), kinds = new Set(base.rooms.map(r => r.kind)), places = new Set(base.divisions.concat(base.areas).map(d => d.id)), ways = path.createWays(l), deep = deepOf(l);
+    for (const r of l.rooms) {
+      const n = String(r.hu || r.id).slice(0, 40); if (typeof r.id !== 'string' || !/^[\w-]{1,40}$/.test(r.id) || typeof r.hu !== 'string' || !['x', 'y', 'w', 'h', 'seed'].every(k => num(r[k]))) return ['hibás szoba: ' + n];
+      if (ids.has(r.id)) bad.push('kétszer szerepel: ' + n); ids.add(r.id); if (!kinds.has(r.kind)) bad.push('ismeretlen berendezés: ' + n); if ((r.div || r.area) && !places.has(r.div || r.area)) bad.push('ismeretlen hely: ' + n);
+      if (!l.levels.includes(r.y)) { bad.push('nem szinten áll: ' + n); continue; } if (r.w < 40 || r.h < 40) bad.push('túl kicsi: ' + n); if (r.x < EDGE.left || r.x + r.w > EDGE.right) bad.push('kilóg a telekről: ' + n);
+      const was = base.rooms.find(q => q.id === r.id); if (was && fixed(base, was) && ['x', 'y', 'w', 'h', 'kind', 'inside'].some(k => was[k] !== r[k])) bad.push('szerkezeti rész, nem változhat: ' + n); if (!was && r.inside) bad.push('nem lehet a csarnokban: ' + n);
+      if (!(was && fixed(base, was)) && r.h > maxH(l, r.y)) bad.push('túl magas ezen a szinten: ' + n);
+      for (const s of l.risers.concat(l.lifts)) if (!r.inside && r.x < s.x + s.w - 1 && r.x + r.w > s.x + 1 && r.y - r.h < l.levels[l.levels.length - 1]) bad.push('aknába ér: ' + n);
+      for (const o of l.rooms) if (o !== r && !r.inside && !o.inside) { const over = o.x < r.x + r.w - .5 && r.x < o.x + o.w - .5; if (over && o.y === r.y && o.id < r.id) bad.push('egymásba ér: ' + n + ' és ' + o.hu); if (over && o.y < r.y && r.y - r.h < o.y + deep - 2) bad.push('belelóg a fölötte futó vezetékekbe: ' + n); }
+      if (!ways.route(l.gate, { x: r.x + r.w / 2, y: r.y })) bad.push('nem lehet odamenni: ' + n);
+    }
+    for (const r of base.rooms) if (!ids.has(r.id) && (fixed(base, r) || HUBS.has(r.id))) bad.push('hiányzik: ' + r.hu); for (const d of base.divisions.concat(base.areas)) if (!l.rooms.some(r => (r.div || r.area) === d.id)) bad.push('egy szobája sem maradt: ' + d.hu);
+    if (!bad.length) { const s = services.createServices(l); if (s.cut.length) bad.push('egy vezeték nem ér el az aknáig'); for (const r of l.rooms) for (const t of services.TYPES) if (r.id !== t.hub && !s.route(t.id, t.hub, r.id)) { bad.push('nincs vezeték: ' + r.hu); break; } }
+    return [...new Set(bad)];
+  }
+
+  // a file brings rooms, and of a room only what a room has; everything else is the page's own
+  const clean = (l, base) => ({ ...copy(base), rooms: l.rooms.map(r => { const o = {}; for (const k of Object.keys(r)) if (TEXT.has(k) ? typeof r[k] === 'string' : NUMBER.has(k) ? num(r[k]) : k === 'closed' && r[k] === true) o[k] = TEXT.has(k) ? r[k].slice(0, 40) : r[k]; if (!FOCUS.includes(o.focus)) delete o.focus; return o; }) });
+
+  function createPlan(base, start) {
+    const refused = start ? check(start, base)[0] || '' : ''; let now = start && !refused ? clean(start, base) : copy(base); const past = [], next = [], own = kind => base.rooms.find(r => r.kind === kind), find = (l, id) => l.rooms.find(r => r.id === id);
+    const limits = r => { const o = own(r.kind) || r; return { w: [Math.round(o.w * NARROW), Math.round(o.w * WIDE)], h: [Math.min(LOW, o.h, maxH(now, r.y)), maxH(now, r.y)] }; };
+    const clamp = (v, [a, b]) => Math.max(a, Math.min(b, Math.round(v)));
+    // every change is tried on a copy; only a plan that works replaces the old one
+    function change(f) { const l = copy(now), why = f(l); if (why) return why; const bad = check(l, base); if (bad.length) return bad[0]; if (JSON.stringify(l) === JSON.stringify(now)) return ''; past.push(now); if (past.length > 100) past.shift(); next.length = 0; now = l; return ''; }
+    const FULL = 'nem fér el ezen a szárnyon';
+    function move(id, y, side, index) {
+      return change(l => { const r = find(l, id); if (!r) return 'nincs ilyen szoba'; if (fixed(l, r)) return 'szerkezeti rész, nem mozdítható'; if (!l.levels.includes(y) || !['left', 'right'].includes(side)) return 'ide nem tehető'; if (y === l.levels[0] && side === 'right') return 'itt az út megy, ide nem lehet építeni';
+        const from = wing(l, r.y, sideOf(l, r)), s0 = sideOf(l, r), y0 = r.y, to = (y === y0 && side === s0 ? from : wing(l, y, side)).filter(q => q !== r); from.splice(from.indexOf(r), 1); to.splice(Math.max(0, Math.min(to.length, index)), 0, r); r.y = y; r.h = Math.min(r.h, maxH(l, y)); if (!(y === y0 && side === s0)) pack(l, s0, from); return pack(l, side, to) ? '' : FULL; });
+    }
+    function resize(id, w, h) { return change(l => { const r = find(l, id); if (!r) return 'nincs ilyen szoba'; if (fixed(l, r)) return 'szerkezeti rész, nem méretezhető'; const k = limits(r), side = sideOf(l, r), list = wing(l, r.y, side); r.w = clamp(w, k.w); r.h = clamp(h, k.h); return pack(l, side, list) ? '' : FULL; }); }
+    // a new room gets the interior of an existing kind, a seed of its own, and the outer end of the first wing with space
+    function add(kind, place) {
+      let id = ''; const why = change(l => { const o = own(kind); if (!o || fixed(base, o)) return 'ilyen berendezésű szoba nem építhető'; const p = place || o.div || o.area; if (!base.divisions.concat(base.areas).some(d => d.id === p)) return 'ismeretlen hely'; let n = 1; while (find(l, 'x-' + n)) n++; id = 'x-' + n; const same = l.rooms.filter(r => r.kind === kind).length;
+        const isArea = base.areas.some(a => a.id === p), r = { id, [isArea ? 'area' : 'div']: p, kind, hu: o.hu.replace(/ \d+$/, '') + ' ' + (same + 1), focus: o.focus || 'desk', x: 0, y: 0, w: o.w, h: o.h, seed: 200 + n * 7 }; if (o.closed) r.closed = true; if (isArea && o.seats) r.seats = o.seats;
+        const home = l.rooms.filter(q => (q.div || q.area) === p).map(q => q.y), order = l.levels.filter(y => home.includes(y)).concat(l.levels.filter(y => !home.includes(y)));
+        for (const y of order) for (const side of ['left', 'right']) { if (y === l.levels[0] && side === 'right') continue; const list = wing(l, y, side), t = { ...r, y, h: Math.min(r.h, maxH(l, y)) }, end = list.length ? (side === 'left' ? list[list.length - 1].x : list[list.length - 1].x + list[list.length - 1].w) : null, x = side === 'left' ? (end == null ? l.risers[0].x : end - gap(list[list.length - 1], t)) - t.w : end == null ? l.risers[1].x + l.risers[1].w : end + gap(list[list.length - 1], t);
+          if (side === 'left' ? x < EDGE.left : x + t.w > EDGE.right) continue; t.x = x; l.rooms.push(t); if (!check(l, base).length) return ''; l.rooms.pop(); }
+        return 'sehol sincs elég hely; előbb szűkíts vagy törölj egy szobát'; });
+      return { id: why ? '' : id, why };
+    }
+    function remove(id) { return change(l => { const r = find(l, id); if (!r) return 'nincs ilyen szoba'; if (fixed(l, r)) return 'szerkezeti rész, nem törölhető'; if (HUBS.has(id)) return 'innen indul egy vezeték, nem törölhető'; const list = wing(l, r.y, sideOf(l, r)).filter(q => q !== r), side = sideOf(l, r); l.rooms.splice(l.rooms.indexOf(r), 1); pack(l, side, list); return ''; }); }
+    function set(id, { hu, place, focus } = {}) { return change(l => { const r = find(l, id); if (!r) return 'nincs ilyen szoba'; if (hu != null) { const t = String(hu).trim().slice(0, 40); if (!t) return 'a szobának kell egy név'; r.hu = t; } if (focus && FOCUS.includes(focus)) r.focus = focus; if (place && place !== (r.div || r.area)) { if (fixed(l, r)) return 'szerkezeti rész, a helye nem változhat'; delete r.div; delete r.area; r[base.areas.some(a => a.id === place) ? 'area' : 'div'] = place; } return ''; }); }
+    // where a dragged room would land: the floor nearest to its feet, the wing under the pointer, before or after whom
+    function target(id, x, y) { const l = now, r = find(l, id), side = x < l.risers[0].x + l.risers[0].w ? 'left' : x > l.risers[1].x ? 'right' : '', lv = l.levels.reduce((a, b) => (Math.abs(b - y) < Math.abs(a - y) ? b : a)); if (!side || !r) return null; const list = wing(l, lv, side).filter(q => q !== r), index = list.filter(q => (side === 'left' ? q.x + q.w / 2 > x : q.x + q.w / 2 < x)).length, prev = list[index - 1]; return { side, y: lv, index, x: prev ? (side === 'left' ? prev.x - WALL / 2 : prev.x + prev.w + WALL / 2) : side === 'left' ? l.risers[0].x : l.risers[1].x + l.risers[1].w }; }
+    function load(text) { let l; try { l = typeof text === 'string' ? JSON.parse(text) : text; } catch (e) { return 'ez nem JSON fájl'; } const bad = check(l, base); if (bad.length) return bad[0]; past.push(now); next.length = 0; now = clean(l, base); return ''; }
+    return { move, resize, add, remove, set, target, limits, load, maxH: y => maxH(now, y), fixed: id => { const r = find(now, id); return !r || fixed(now, r); }, sideOf: id => sideOf(now, find(now, id)), room: id => find(now, id),
+      kinds: () => base.rooms.filter((r, i, a) => !fixed(base, r) && a.findIndex(q => q.kind === r.kind) === i), undo() { if (!past.length) return false; next.push(now); now = past.pop(); return true; }, redo() { if (!next.length) return false; past.push(now); now = next.pop(); return true; }, reset() { past.push(now); next.length = 0; now = copy(base); },
+      get layout() { return now; }, get canUndo() { return !!past.length; }, get canRedo() { return !!next.length; }, get own() { return JSON.stringify(now) !== JSON.stringify(base); }, get refused() { return refused; }, text: () => JSON.stringify(now, null, 1) };
+  }
+  return { createPlan, check, wing, sideOf, maxH, FORMAT, VERSION };
 });
 
 // ---- side/assign.js
@@ -1426,7 +1512,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
   const VF = root.VF = root.VF || {}, K = VF.kit;
 
   function draw(g, P, L, svc) {
-    const W = L.world, sv = L.service, x0 = W.x - 400, x1 = W.x + W.w + 400, bottom = W.y + W.h + 200, R = K.rng(7), rnd = (a, b) => a + (b - a) * R();
+    const W = L.world, sv = L.service, x0 = W.x - 900, x1 = W.x + W.w + 900, bottom = W.y + W.h + 200, R = K.rng(7), rnd = (a, b) => a + (b - a) * R();
     const rect = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
     const stroke = (pts, c, lw) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); };
     const poly = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fill(); };
@@ -1440,7 +1526,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
     // ---- soil
     q = g.createLinearGradient(0, 0, 0, bottom); q.addColorStop(0, P.soil0); q.addColorStop(1, P.soil1); rect(x0, 0, x1 - x0, bottom, q);
     for (let i = 0; i < 26; i++) { let y = 26 + i * i * 1.2 + i * 14; if (y > bottom) break; const pts = []; for (let x = x0; x <= x1; x += 40) { y += rnd(-3.4, 3.4); pts.push([x, y + 9 * Math.sin(x * .004 + i)]); } stroke(pts, K.a(P.strata, rnd(.4, 1)), rnd(.5, 2.4)); }
-    for (let i = 0; i < 420; i++) { const x = rnd(x0, x1), y = 14 + (bottom - 14) * Math.pow(R(), .85), s = rnd(1, 4) + (R() < .12 ? rnd(4, 14) : 0), n = 6, an = rnd(0, 6), pts = []; for (let k = 0; k < n; k++) { const z = an + k * 6.283 / n, d = s * rnd(.65, 1.1); pts.push([x + Math.cos(z) * d * 1.4, y + Math.sin(z) * d]); } poly(pts, P.rock); if (s > 4) stroke([pts[3], pts[4], pts[5]], P.rockHi, .7); }
+    for (let i = 0; i < 560; i++) { const x = rnd(x0, x1), y = 14 + (bottom - 14) * Math.pow(R(), .85), s = rnd(1, 4) + (R() < .12 ? rnd(4, 14) : 0), n = 6, an = rnd(0, 6), pts = []; for (let k = 0; k < n; k++) { const z = an + k * 6.283 / n, d = s * rnd(.65, 1.1); pts.push([x + Math.cos(z) * d * 1.4, y + Math.sin(z) * d]); } poly(pts, P.rock); if (s > 4) stroke([pts[3], pts[4], pts[5]], P.rockHi, .7); }
 
     // ---- ground level: grass, road, trees, lamps, the van
     rect(x0, 0, x1 - x0, 2.2, P.grass); rect(1286, 0, x1 - 1286, 3, P.road); rect(x0, 0, x1 - x0, .7, K.a(P.edge, .5));
@@ -1570,7 +1656,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
     const spotsOf = r => { const k = kinds[r.kind]; return (k && k.spots && k.spots(r.w, r.h, r)) || { read: [r.w * .2, 'read', 1], desk: [r.w * .42, 'write', 1], run: [r.w * .66, 'operate', 1], comm: [r.w * .86, 'talk', -1] }; };
     function setup() {
       const old = new Map(rooms); rooms.clear();
-      for (const r of L.rooms) rooms.set(r.id, { rec: r, light: old.has(r.id) ? old.get(r.id).light : 0, target: 0, sids: [], spots: spotsOf(r) });
+      for (const r of L.rooms) rooms.set(r.id, { rec: r, light: old.has(r.id) ? old.get(r.id).light : 0, target: old.has(r.id) ? old.get(r.id).target : 0, sids: old.has(r.id) ? old.get(r.id).sids : [], spots: spotsOf(r) });
       lifts.clear(); for (const l of L.lifts) lifts.set(l.id, { rec: l, x: l.x + l.w / 2, y: l.stops[0], v: 0, to: null, open: 0, riders: [], moved: 0 });
     }
     setup();
@@ -1960,7 +2046,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
     function backdrop(now) {
       if (!low) { const w = L.world, z = 1.1; const c = sheet(w.w * z, w.h * z), g = c.getContext('2d'); g.setTransform(z, 0, 0, z, -w.x * z, -w.y * z); VF.world.draw(g, P, L, svc); low = c; }
       const same = hi && hi.x === cam.x && hi.y === cam.y && hi.z === cam.z && hi.w === W && hi.h === H;
-      if (!same && !goal && now - moved > 110) { const c = hi && hi.c.width === base.width && hi.c.height === base.height ? hi.c : sheet(base.width, base.height), g = c.getContext('2d', { alpha: false }); world(g); VF.world.draw(g, P, L, svc); g.setTransform(1, 0, 0, 1, 0, 0); hi = { c, x: cam.x, y: cam.y, z: cam.z, w: W, h: H }; return true; }
+      if (!same && !goal && now - moved > 110) { const c = hi && hi.c.width === base.width && hi.c.height === base.height ? hi.c : sheet(base.width, base.height), g = c.getContext('2d', { alpha: false }), y0 = clamp(Y(0) * dpr, 0, c.height); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = P.sky0; g.fillRect(0, 0, c.width, y0); g.fillStyle = P.soil1; g.fillRect(0, y0, c.width, c.height - y0); world(g); VF.world.draw(g, P, L, svc); g.setTransform(1, 0, 0, 1, 0, 0); hi = { c, x: cam.x, y: cam.y, z: cam.z, w: W, h: H }; return true; }
       return !!same;
     }
 
@@ -2062,9 +2148,11 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
     function bounds(c) { c.z = clamp(c.z, zMin(), Z1); const w = L.world, hw = W / 2 / c.z, hh = H / 2 / c.z; c.x = clamp(c.x, Math.min(w.x + hw * .5, w.x + w.w / 2), Math.max(w.x + w.w - hw * .5, w.x + w.w / 2)); c.y = clamp(c.y, Math.min(w.y + hh * .5, w.y + w.h / 2), Math.max(w.y + w.h - hh * .5, w.y + w.h / 2)); return c; }
     function set(c) { cam = bounds({ ...cam, ...c }); moved = stamp; dirty = true; }
     function fly(c, ms = 520) { const to = bounds({ ...cam, ...c }); if (calm() || !ms) { goal = null; set(to); moved = -1e9; return; } goal = { a: cam, b: to, at: stamp, ms }; }
-    function box(x, y, w, h, pad = 24) { const z = Math.min((W - 2 * pad) / w, (H - 2 * pad) / h); return { x: x + w / 2, y: y + h / 2, z }; }
+    // `inset` = what a panel covers on the left; the picture is fitted beside it
+    let inset = 0;
+    function box(x, y, w, h, pad = 24, most = 99) { const z = Math.min((W - inset - 2 * pad) / w, (H - 2 * pad) / h, most); return { x: x + w / 2 - inset / 2 / z, y: y + h / 2, z }; }
     const whole = () => { const r = L.rooms, side = W > 900 ? 1 : .25, x0 = Math.min(...r.map(q => q.x)) - 150 * side, x1 = Math.max(...r.map(q => q.x + q.w)) + 130 * side, y0 = Math.min(...r.map(q => q.y - q.h), ...L.lifts.map(l => l.top)) - 30, y1 = Math.max(...r.map(q => q.y)) + 60; return box(x0, y0, x1 - x0, y1 - y0, 6); };
-    const roomBox = id => { const r = L.rooms.find(q => q.id === id); const b = box(r.x - 24, r.y - r.h - 34, r.w + 48, r.h + 74, 20); b.z = Math.min(b.z, 4.2); return b; };
+    const roomBox = id => { const r = L.rooms.find(q => q.id === id); return box(r.x - 24, r.y - r.h - 34, r.w + 48, r.h + 74, 20, 4.2); };
     function zoomAt(px, py, k) { goal = null; const p = toWorld(px, py), z = clamp(cam.z * k, zMin(), Z1); set({ z, x: p.x - (px - W / 2) / z, y: p.y - (py - H / 2) / z }); }
     function size() { const b = base.parentElement.getBoundingClientRect(); W = Math.max(50, b.width); H = Math.max(50, b.height); dpr = Math.min(2, root.devicePixelRatio || 1); for (const c of [base, fx]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px'; } hi = null; set({}); }
 
@@ -2090,7 +2178,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
     function setLayout(l) { L = l; svc = VF.services.createServices(L, r => { const k = kindOf(r); return k.spots && k.spots(r.w, r.h, r); }); maps.clear(); low = hi = null; touch(); }
     setLayout(L);
     return { frame, skip, size, set, fly, whole, roomBox, zoomAt, hitRoom, toWorld, setTheme, setLayout, touch, hooks, sel, X, Y, seen, get cam() { return cam; }, get P() { return P; }, get svc() { return svc; }, get W() { return W; }, get H() { return H; }, get t() { return t; },
-      service(on, types, off) { serviceOn = !!on; only = types || null; this.linesOff = off || null; touch(); }, get inService() { return serviceOn; }, drop(id) { for (const k of [...maps.keys()]) if (k.endsWith(':' + id)) maps.delete(k); touch(); } };
+      service(on, types, off) { serviceOn = !!on; only = types || null; this.linesOff = off || null; touch(); }, get inService() { return serviceOn; }, get inset() { return inset; }, set inset(v) { inset = v; }, drop(id) { for (const k of [...maps.keys()]) if (k.endsWith(':' + id)) maps.delete(k); touch(); } };
   }
   VF.view = { create, mark, COLOR, FONT };
 })(typeof self !== 'undefined' ? self : this);
@@ -2168,6 +2256,81 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
   }
   return { create, CAST };
 });
+
+// ---- side/builder.js
+// builder.js: the edit mode (Szerkesztés, key E): rooms are dragged, stretched, added, renamed and removed; plan.js decides what works.
+// Every change is kept in this browser at once and can be taken back; the plan can be written to a file and read from one.
+(function (root) {
+  'use strict';
+  const VF = root.VF = root.VF || {}, K = VF.kit;
+  (VF.late = VF.late || []).push(app => {
+    const { S, V, store } = app, base = S.layout, $ = r => document.querySelector('[data-role="' + r + '"]'), stage = $('stage'), panel = $('edit'), key = document.querySelector('[data-do="edit"]');
+    const make = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    let P = VF.plan.createPlan(base, store.get('plan', null)), on = false, pick = '', drag = null, note = P.refused ? 'A korábban mentett alaprajz ehhez a változathoz nem illik (' + P.refused + '), ezért az eredeti látszik.' : '', bad = false;
+    const FOCUS = { read: 'olvasás', desk: 'írás', run: 'futtatás, tesztek', comm: 'egyeztetés' };
+    function apply(save = true) { S.setLayout(P.layout); V.setLayout(P.layout); if (save) store.set('plan', P.own ? P.layout : null); if (pick && !P.room(pick)) pick = ''; V.sel.room = pick; if (app.snap.sessions.length) app.take(app.snap); else app.chrome(); show(); app.wake(); }
+    function say(why, good) { note = why || good || ''; bad = !!why; if (!why) apply(); else show(); return !why; }
+    if (P.own) { S.setLayout(P.layout); V.setLayout(P.layout); }
+
+    // ---------------------------------------------------------------- the panel
+    function button(text, title, f, off) { const b = make('button', '', text); b.type = 'button'; b.title = title; b.disabled = !!off; b.addEventListener('click', f); return b; }
+    function field(label, el) { const l = make('label', 'field'); l.append(make('span', '', label), el); return l; }
+    function places(value) { const s = make('select'); for (const [label, list] of [['Divíziók', base.divisions], ['Különleges terek', base.areas]]) { const g = make('optgroup'); g.label = label; for (const a of list) g.appendChild(new Option(a.hu, a.id)); s.appendChild(g); } s.value = value; return s; }
+    function show() {
+      panel.hidden = !on; key.setAttribute('aria-pressed', String(on)); if (!on) return; const had = panel.contains(document.activeElement) ? document.activeElement.dataset.id : ''; panel.textContent = ''; const r = P.room(pick), idd = (e, id) => { e.dataset.id = id; return e; };
+      panel.append(make('h2', '', 'Szerkesztés')); const top = make('div', 'row'); top.append(idd(button('Vissza', 'Az utolsó változtatás visszavonása (Ctrl+Z)', () => { if (P.undo()) say('', 'Visszavonva.'); }, !P.canUndo), 'undo'), idd(button('Újra', 'A visszavont változtatás ismét (Ctrl+Y)', () => { if (P.redo()) say('', 'Újra megtéve.'); }, !P.canRedo), 'redo')); panel.append(top);
+      if (r && !P.fixed(pick)) {
+        const box = make('fieldset'), lim = P.limits(r); box.append(make('legend', '', r.hu)); const name = idd(make('input'), 'name'); name.type = 'text'; name.maxLength = 40; name.value = r.hu; name.addEventListener('change', () => say(P.set(pick, { hu: name.value }), 'Átnevezve.')); box.append(field('Név', name));
+        const place = idd(places(r.div || r.area), 'place'); place.addEventListener('change', () => say(P.set(pick, { place: place.value }), 'Más helyhez tartozik.')); box.append(field('Hova tartozik', place)); const focus = idd(make('select'), 'focus'); for (const k in FOCUS) focus.append(new Option(FOCUS[k], k)); focus.value = r.focus || 'desk'; focus.addEventListener('change', () => say(P.set(pick, { focus: focus.value }), 'Másra való.')); box.append(field('Mire való', focus));
+        for (const [k, label] of [['w', 'Szélesség'], ['h', 'Magasság']]) { const i = idd(make('input'), k); i.type = 'number'; i.step = 2; i.min = lim[k][0]; i.max = lim[k][1]; i.value = r[k]; i.addEventListener('change', () => say(P.resize(pick, k === 'w' ? Number(i.value) : r.w, k === 'h' ? Number(i.value) : r.h), 'Átméretezve.')); box.append(field(label + ' (' + lim[k].join('–') + ')', i)); }
+        box.append(idd(button('Szoba törlése', 'Törlés (Delete)', () => gone()), 'del')); panel.append(box);
+      } else panel.append(make('p', '', r ? r.hu + ': szerkezeti rész, nem mozdítható.' : 'Húzz egy szobát máshová, vagy a külső szélét, tetejét fogva méretezd. A szomszédok helyet adnak.'));
+      const add = make('div', 'row'), kind = idd(make('select'), 'kind'); kind.setAttribute('aria-label', 'Új szoba berendezése'); for (const k of P.kinds()) kind.append(new Option(k.hu.replace(/ \d+$/, ''), k.kind)); if (show.kind) kind.value = show.kind; kind.addEventListener('change', () => { show.kind = kind.value; }); add.append(kind, idd(button('Új szoba', 'Ilyen berendezésű szoba az első szabad helyre', () => { const a = P.add(kind.value); show.kind = kind.value; if (a.id) pick = a.id; if (say(a.why, 'Új szoba készült.')) app.goTo(a.id); }), 'add')); panel.append(add);
+      const file = make('div', 'row'), input = make('input'); input.type = 'file'; input.accept = '.json,application/json'; input.hidden = true; input.addEventListener('change', () => { const f = input.files[0]; if (!f) return; if (f.size > 1e6) { say('túl nagy fájl'); return; } f.text().then(t => say(P.load(t), 'Betöltve: ' + f.name)); });
+      file.append(idd(button('Fájlba', 'Az alaprajz mentése fájlba', save), 'save'), idd(button('Fájlból', 'Alaprajz betöltése fájlból', () => input.click()), 'open'), idd(button('Eredeti', 'Vissza az eredeti alaprajzhoz (visszavonható)', () => { P.reset(); pick = ''; say('', 'Az eredeti alaprajz.'); }, !P.own), 'reset'), input); panel.append(file);
+      const m = make('p', bad ? 'no' : ''); m.setAttribute('role', 'status'); m.textContent = note ? (bad ? 'Nem lehet: ' : '') + note : P.own ? 'Saját alaprajz, ebben a böngészőben őrizve.' : 'Az eredeti alaprajz.'; panel.append(m);
+      if (had) { const e = panel.querySelector('[data-id="' + had + '"]'); if (e && !e.disabled) e.focus({ preventScroll: true }); }
+    }
+    function save() { const a = make('a'), url = URL.createObjectURL(new Blob([P.text()], { type: 'application/json' })); a.href = url; a.download = 'vrg-letesitmeny-alaprajz.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 2000); note = 'Fájlba mentve: ' + a.download; bad = false; show(); }
+    function gone() { if (!pick) return; const id = pick, name = P.room(id).hu; say(P.remove(id), name + ' törölve. Ctrl+Z visszahozza.'); }
+    function toggle(v) { if (v === on) return; const all = Math.abs(V.cam.z - V.whole().z) < .02; on = v; drag = null; if (on) app.service(false); else note = ''; bad = false; pick = ''; app.pick({}); show(); V.inset = on && V.W > 900 ? panel.offsetWidth + 12 : 0; if (all) app.whole(); stage.style.cursor = ''; app.wake(); }
+    key.addEventListener('click', () => toggle(!on));
+
+    // ---------------------------------------------------------------- the pointer, before the page's own handlers
+    const at = e => { const b = stage.getBoundingClientRect(); return V.toWorld(e.clientX - b.left, e.clientY - b.top); }, mine = e => on && !e.target.closest('.corner,.legend,.lines,.empty');
+    function grip(w) { const reach = 7 / V.cam.z, l = P.layout.rooms; for (const r of l) { if (P.fixed(r.id)) continue; const out = P.sideOf(r.id) === 'left' ? r.x : r.x + r.w, inY = w.y < r.y && w.y > r.y - r.h; if (inY && Math.abs(w.x - out) < reach) return { id: r.id, how: 'w' }; if (w.x > r.x && w.x < r.x + r.w && Math.abs(w.y - r.y + r.h) < reach) return { id: r.id, how: 'h' }; } const r = l.filter(q => w.x > q.x && w.x < q.x + q.w && w.y < q.y && w.y > q.y - q.h).sort((a, b) => (b.inside ? 1 : 0) - (a.inside ? 1 : 0))[0]; return r ? { id: r.id, how: 'move' } : null; }
+    stage.addEventListener('pointerdown', e => { if (!mine(e) || e.button) return; const w = at(e), g = grip(w), was = pick; note = ''; bad = false; pick = g ? g.id : '';
+      // structure and soil can not be moved: there the pointer moves the picture, as always
+      if (!g || P.fixed(pick)) { if (pick !== was) show(); return; }
+      e.stopImmediatePropagation(); e.preventDefault(); stage.focus({ preventScroll: true }); V.sel.sid = ''; V.sel.room = pick; drag = { ...g, w0: w, now: w, far: false, r: P.room(pick) }; stage.setPointerCapture(e.pointerId); $('tip').hidden = true; app.chrome(); show(); app.wake(); }, true);
+    stage.addEventListener('pointermove', e => { if (!on) return; const w = at(e); if (!drag) { if (!mine(e)) { stage.style.cursor = ''; return; } const g = grip(w); stage.style.cursor = !g || P.fixed(g.id) ? '' : g.how === 'w' ? 'ew-resize' : g.how === 'h' ? 'ns-resize' : 'move'; return; } e.stopImmediatePropagation(); drag.now = w; if (Math.hypot(w.x - drag.w0.x, w.y - drag.w0.y) * V.cam.z > 4) drag.far = true; app.wake(); }, true);
+    const size = d => { const lim = P.limits(d.r), dx = d.now.x - d.w0.x, dy = d.now.y - d.w0.y, c = (v, [a, b]) => Math.max(a, Math.min(b, Math.round(v / 2) * 2)); return d.how === 'w' ? [c(d.r.w + (P.sideOf(d.id) === 'left' ? -dx : dx), lim.w), d.r.h] : [d.r.w, c(d.r.h - dy, lim.h)]; };
+    const land = d => P.target(d.id, d.r.x + d.r.w / 2 + d.now.x - d.w0.x, d.r.y + d.now.y - d.w0.y);
+    stage.addEventListener('pointerup', e => { if (!drag) return; e.stopImmediatePropagation(); const d = drag; drag = null; if (d.far) { if (d.how === 'move') { const t = land(d); say(t ? P.move(d.id, t.y, t.side, t.index) : 'a liftek között szerkezet áll, oda nem tehető', 'Áthelyezve.'); } else say(P.resize(d.id, ...size(d)), 'Átméretezve.'); } app.wake(); }, true);
+    stage.addEventListener('pointercancel', () => { drag = null; app.wake(); }, true);
+    stage.addEventListener('dblclick', e => { if (mine(e)) e.stopImmediatePropagation(); }, true);
+    // ---------------------------------------------------------------- the keys
+    document.addEventListener('keydown', e => {
+      const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName); if (!typing && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'e') { toggle(!on); e.preventDefault(); return; } if (!on || typing || e.target.getAttribute('role') === 'separator') return; const k = e.key.toLowerCase(), r = P.room(pick); let hit = true;
+      if ((e.ctrlKey || e.metaKey) && k === 'z' && !e.shiftKey) { if (P.undo()) say('', 'Visszavonva.'); } else if ((e.ctrlKey || e.metaKey) && (k === 'y' || k === 'z')) { if (P.redo()) say('', 'Újra megtéve.'); }
+      else if (e.key === 'Escape') { if (drag) drag = null; else if (pick) { pick = ''; app.pick({}); show(); } else toggle(false); app.wake(); } else if (r && !P.fixed(pick) && (e.key === 'Delete' || e.key === 'Backspace')) gone();
+      else if (r && !P.fixed(pick) && /^Arrow/.test(e.key) && !e.ctrlKey) { const side = P.sideOf(pick), list = VF.plan.wing(P.layout, r.y, side), i = list.findIndex(q => q.id === pick), lv = P.layout.levels, out = side === 'left' ? 'ArrowLeft' : 'ArrowRight'; if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { const y = lv[lv.indexOf(r.y) + (e.key === 'ArrowUp' ? -1 : 1)]; say(y == null ? 'nincs több szint' : P.move(pick, y, side, i), 'Áthelyezve.'); } else if (e.shiftKey) say(P.resize(pick, r.w + (e.key === out ? 6 : -6), r.h), 'Átméretezve.'); else if (!i && e.key !== out) say(P.move(pick, r.y, side === 'left' ? 'right' : 'left', 0), 'Áthelyezve a másik szárnyra.'); else say(P.move(pick, r.y, side, i + (e.key === out ? 1 : -1)), 'Áthelyezve.'); }
+      else hit = false; if (hit) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, true);
+
+    // ---------------------------------------------------------------- the marks over the picture
+    V.hooks.over.push((g, C) => {
+      if (!on) return; const z = V.cam.z, px = 1 / z; g.save(); g.setLineDash([5 * px, 4 * px]); g.lineWidth = px; g.strokeStyle = K.a(C.ink, .3); for (const y of P.layout.levels) { g.beginPath(); g.moveTo(-200, y); g.lineTo(2500, y); g.stroke(); } g.setLineDash([]);
+      for (const r of P.layout.rooms) if (!P.fixed(r.id)) { const out = P.sideOf(r.id) === 'left' ? r.x : r.x + r.w; g.fillStyle = K.a(C.ink, r.id === pick ? 1 : .55); g.fillRect(out - 2 * px, r.y - r.h / 2 - 9 * px, 4 * px, 18 * px); g.fillRect(r.x + r.w / 2 - 9 * px, r.y - r.h - 2 * px, 18 * px, 4 * px); }
+      const d = drag; if (d && d.far) {
+        const label = (t, x, y, no) => { g.font = '600 ' + 13 * px + 'px ' + VF.view.FONT; const w = g.measureText(t).width + 12 * px; g.fillStyle = C.plate; g.fillRect(x - w / 2, y - 20 * px, w, 18 * px); g.fillStyle = no ? C.fail : C.ink; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText(t, x, y - 7 * px); };
+        if (d.how === 'move') { const x = d.r.x + d.now.x - d.w0.x, y = d.r.y + d.now.y - d.w0.y, t = land(d); g.fillStyle = K.a(C.ink, .16); g.fillRect(x, y - d.r.h, d.r.w, d.r.h); g.strokeStyle = t ? C.ink : C.fail; g.lineWidth = 1.6 * px; g.strokeRect(x, y - d.r.h, d.r.w, d.r.h); label(t ? d.r.hu : 'ide nem tehető', x + d.r.w / 2, y - d.r.h, !t); if (t) { const h = Math.min(d.r.h, P.maxH(t.y)); g.fillStyle = C.ink; g.fillRect(t.x - 2.5 * px, t.y - h, 5 * px, h); g.beginPath(); g.moveTo(t.x - 8 * px, t.y - h - 9 * px); g.lineTo(t.x + 8 * px, t.y - h - 9 * px); g.lineTo(t.x, t.y - h); g.fill(); } }
+        else { const [w, h] = size(d), x = P.sideOf(d.id) === 'left' ? d.r.x + d.r.w - w : d.r.x; g.strokeStyle = C.ink; g.lineWidth = 1.8 * px; g.strokeRect(x, d.r.y - h, w, h); label(w + ' × ' + h, x + w / 2, d.r.y - h); }
+      } g.restore();
+    });
+    app.builder = { toggle, get on() { return on; }, get plan() { return P; }, get drag() { return drag; }, apply, get pick() { return pick; }, set pick(v) { pick = v; app.pick({ room: v }); show(); } };
+  });
+})(typeof self !== 'undefined' ? self : this);
 
 // ---- side/ui.js
 // ui.js: the page around the picture: where the data comes from, the drawer, the keys, and the clock that decides when to draw.
@@ -2306,7 +2469,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
   function drawer(on, soft) { const b = $('body'), was = !b.classList.contains('shut'); if (on === was || (soft && store.get('drawer', true) === false)) return; b.classList.toggle('shut', !on); if (!soft) store.set('drawer', on); press1('drawer', on); }
   const press1 = (k, v) => document.querySelector('[data-do="' + k + '"]').setAttribute('aria-pressed', String(!!v));
   function theme(v) { const t = v || store.get('theme', 'night'), day = t === 'day' || (t === 'system' && sun.matches); document.documentElement.dataset.theme = day ? 'day' : 'night'; V.setTheme(day ? K.DAY : K.NIGHT); cardKey = listKey = ''; $('legend').textContent = ''; document.querySelector('[data-do="theme"]').textContent = 'Téma: ' + { night: 'éjszaka', day: 'nappal', system: 'rendszer' }[t]; chrome(); wake(); }
-  function service(on) { V.service(on, off.size ? new Set(VF.services.TYPES.map(t => t.id).filter(t => !off.has(t))) : null, off); press1('service', on); const el = $('lines'); el.hidden = !on; if (on) lines(); else if (V.sel.line) pick({}); hide(); wake(); }
+  function service(on) { if (on && VF.app && VF.app.builder && VF.app.builder.on) VF.app.builder.toggle(false); V.service(on, off.size ? new Set(VF.services.TYPES.map(t => t.id).filter(t => !off.has(t))) : null, off); press1('service', on); const el = $('lines'); el.hidden = !on; if (on) lines(); else if (V.sel.line) pick({}); hide(); wake(); }
   const off = new Set(store.get('linesOff', []));
   function lines() {
     const el = $('lines'); el.textContent = ''; el.appendChild(make('h2', '', 'Vezetékek')); for (const t of VF.services.TYPES) { const l = make('label'), c = make('input'), k = make('canvas'), n = make('small'); c.type = 'checkbox'; c.checked = !off.has(t.id); c.addEventListener('change', () => { if (c.checked) off.delete(t.id); else off.add(t.id); store.set('linesOff', [...off]); service(true); }); const d = Math.min(2, devicePixelRatio || 1); k.width = 34 * d; k.height = 14 * d; k.style.width = '34px'; k.style.height = '14px'; const g = k.getContext('2d'); g.scale(d * 1.3, d * 1.3); VF.world.lines(g, V.P, LAYOUT, { risers: [], taps: [], rooms: new Map(), lanes: [{ type: t.id, x0: 0, x1: 26, y: 5.4 }] }, { bright: true }); n.dataset.type = t.id; l.title = t.carries + '. Forrás: ' + t.source; l.append(c, k, make('b', '', t.hu), n); el.appendChild(l); }
@@ -2315,7 +2478,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
   function legend() {
     const el = $('legend'), show = el.hidden; el.hidden = !show; document.querySelector('[data-do="legend"]').setAttribute('aria-expanded', String(show)); if (!show || el.children.length) return;
     const dl = make('dl'); for (const [m, w] of [['work', 'dolgozik: egy eszköze fut'], ['think', 'gondolkodik'], ['ask', 'rád vár: feléd fordul, és felteszi a kezét'], ['done', 'kész, te jössz'], ['rest', 'régebben végzett: a pihenőben ül'], ['fail', 'hiba: a hívása nem sikerült'], ['stall', 'elakadt: 12 perce vár a modell válaszára'], ['unknown', 'nem tudni: a naplójából nem derül ki']]) { const dt = make('dt'); dt.appendChild(icon(m)); dl.append(dt, make('dd', '', w)); }
-    const keys = make('p'); for (const [k, w] of [['←↑↓→', 'mozgatás'], ['+ −', 'nagyítás'], ['0', 'egész épület'], ['N', 'aki rád vár'], ['F', 'követés'], ['S', 'gépészet'], ['L', 'oldalsáv'], ['T', 'téma'], ['Esc', 'vissza']]) keys.append(make('kbd', '', k), ' ' + w + '   ');
+    const keys = make('p'); for (const [k, w] of [['←↑↓→', 'mozgatás'], ['+ −', 'nagyítás'], ['0', 'egész épület'], ['N', 'aki rád vár'], ['F', 'követés'], ['S', 'gépészet'], ['E', 'szerkesztés'], ['L', 'oldalsáv'], ['T', 'téma'], ['Esc', 'vissza']]) keys.append(make('kbd', '', k), ' ' + w + '   ');
     el.append(make('h2', '', 'Állapotok'), dl, make('p', '', 'Szürke kezeslábasban a segédek járnak, kabátban a munkamenetek. Akinek nincs munkája, annak a szobája sötét; minél több tokent használ valaki, annál világosabb nála.'), keys);
   }
   const DO = { service: () => service(!V.inService), theme: () => { const n = { night: 'day', day: 'system', system: 'night' }[store.get('theme', 'night')]; store.set('theme', n); theme(n); }, drawer: () => { drawer($('body').classList.contains('shut')); }, in: () => { V.zoomAt(V.W / 2, V.H / 2, 1.35); wake(); }, out: () => { V.zoomAt(V.W / 2, V.H / 2, 1 / 1.35); wake(); }, fit: whole, legend };
@@ -2338,7 +2501,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
 
   // ---------------------------------------------------------------- go
   new ResizeObserver(() => { const all = Math.abs(V.cam.z - V.whole().z) < .02; V.size(); if (all) V.set(V.whole()); wake(); }).observe(stage); sun.addEventListener('change', () => theme()); media.addEventListener('change', () => { S.settle(); wake(); });
-  VF.app = { S, V, calm, now: clockNow, take, pick, goTo, whole, advance, startDemo, parts, store, wake, chrome, nf, ago, get demo() { return !!demo; }, get snap() { return snap; }, set stopped(v) { stopped = v; } };
+  VF.app = { S, V, calm, now: clockNow, service, take, pick, goTo, whole, advance, startDemo, parts, store, wake, chrome, nf, ago, get demo() { return !!demo; }, get snap() { return snap; }, set stopped(v) { stopped = v; } };
   for (const f of VF.late || []) f(VF.app);
   V.size(); V.set(V.whole()); theme(Q.get('theme')); if (Q.has('service')) service(true);
   if (Q.has('demo')) startDemo(Q.get('demo') === 'all' ? 'all' : Number(Q.get('demo')) || 9); else connect();

@@ -26,7 +26,7 @@
     const spotsOf = r => { const k = kinds[r.kind]; return (k && k.spots && k.spots(r.w, r.h, r)) || { read: [r.w * .2, 'read', 1], desk: [r.w * .42, 'write', 1], run: [r.w * .66, 'operate', 1], comm: [r.w * .86, 'talk', -1] }; };
     function setup() {
       const old = new Map(rooms); rooms.clear();
-      for (const r of L.rooms) rooms.set(r.id, { rec: r, light: old.has(r.id) ? old.get(r.id).light : 0, target: 0, sids: [], spots: spotsOf(r) });
+      for (const r of L.rooms) rooms.set(r.id, { rec: r, light: old.has(r.id) ? old.get(r.id).light : 0, target: old.has(r.id) ? old.get(r.id).target : 0, sids: old.has(r.id) ? old.get(r.id).sids : [], spots: spotsOf(r) });
       lifts.clear(); for (const l of L.lifts) lifts.set(l.id, { rec: l, x: l.x + l.w / 2, y: l.stops[0], v: 0, to: null, open: 0, riders: [], moved: 0 });
     }
     setup();
