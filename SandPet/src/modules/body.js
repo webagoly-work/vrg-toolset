@@ -8,16 +8,17 @@
 // E is the creature's state. w: S, MD (mind), JS (manners), MO (heart), GW (growth), RM, lqMean, medC, floorY(x, z), rnd,
 // camDir(), hand, beat, restY (where it lies when asleep).
 import { swayLimbs } from './chain.js';
-import { BOUND, stepField } from './field.js';
+import { BOUND, REST, stepField } from './field.js';
 import { FEEL, ghostly, isIncorp } from './forms.js';
 import { LC } from './limbs.js';
 import { stepManners } from './manners.js';
 import { stepRoll } from './move.js';
+import { liveSheet, sheetAlive, sheetSample, sowSheet, stepSheet, GROWN } from './fields.js';
 import { shellOf, stepPlates } from './plates.js';
 import { TRAIL, bendAlong, buildSkeleton, stepSpine, toWorld } from './skeleton.js';
 import { sm } from './util.js';
 export function stepBody(B, E, dt, t, w) {
-  const { SK, WS, CH, SP, TRo, FLD, PL, eD, eP, EN } = B,
+  const { SK, WS, CH, SP, TRo, FLD, PL, PF, eD, eP, EN } = B,
     { S, MD, JS, MO, GW, RM, lqMean, medC, floorY, beat, restY } = w,
     L = S.limbs;
   const f = E.fade,
@@ -106,6 +107,20 @@ export function stepBody(B, E, dt, t, w) {
   });
   E.burst = 0;
   // its shell: patches on some bones, more of them as it grows; none on a blob form, a light-form or a fading one
+  // Where they form is decided by a pattern that lives on a sheet of its own (fields.js): it is this individual's, grown from the
+  // moment it was born, it drifts slowly all its life, and it dissolves as the creature fades and grows again when it is back.
+  const want = S.shell.pattern === 'none' ? 'none' : S.shell.pattern === 'stripes' ? 'stripes' : 'spots',
+    react = 1 - sm(0.15, 0.5, f);
+  if (PF.kind !== want || (want !== 'none' && react > 0.9 && PF.age > 400 && sheetAlive(PF) < 0.02)) {
+    sowSheet(PF, want, B.seed);
+    PF.left = GROWN[want];
+  }
+  if (PF.left > 0) {
+    // a new pattern grows in over a few frames, not in one long one
+    const n = Math.min(PF.left, 400);
+    stepSheet(PF, n, 1);
+    PF.left -= n;
+  } else liveSheet(PF, dt, react);
   stepPlates(
     PL,
     WS,
@@ -115,12 +130,15 @@ export function stepBody(B, E, dt, t, w) {
       (1 - (E.ghost || 0)) *
       (1 - sm(0.15, 0.4, E.fade)),
     dt,
+    want === 'none' ? null : (x, y) => sheetSample(PF, x, y),
+    SK,
   );
   for (let i = 0; i < B.n; i++) {
     const k = i * 3,
       k4 = i * 4;
+    // one pool (pool.js): in the cube a grain at rest is one of the bed's grains, and the bed draws it
     eD[k4] = FLD.p[k];
-    eD[k4 + 1] = FLD.p[k + 1];
+    eD[k4 + 1] = S.cube && FLD.st[i] === REST ? 1e6 : FLD.p[k + 1];
     eD[k4 + 2] = FLD.p[k + 2];
     eD[k4 + 3] = FLD.kind[i] * 2 + Math.min(0.999, FLD.grey[i]);
     eP[i] = FLD.st[i] === BOUND ? PL.v[FLD.bone[i]] : 0;

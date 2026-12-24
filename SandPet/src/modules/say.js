@@ -104,14 +104,39 @@ export function tierText(l, GW) {
     (nf ? ' ' + NAMES[nf] + ' comes at step ' + FORM_AT[nf] + '.' : '')
   );
 }
-export const engineText = (engine, grains, trueFluid) =>
-  engine === 'grains'
+export const viewText = (view) =>
+  view === 'cube'
+    ? 'Only the cube and what is in it: the creature is neither shown nor worked out.'
+    : view === 'pet'
+      ? 'Only the creature, in open space: the cube is neither shown nor worked out.'
+      : 'The creature in the cube: each feels the other.';
+export const cubeOnlyText = (state, full) => 'The cube alone. ' + state + ', ' + Math.round(full * 100) + '% full.';
+// one pool (pool.js): p = { n, worth, held, bed }
+export const poolText = (p, view) =>
+  view === 'pet'
+    ? ''
+    : 'One mass of ' +
+      p.n.toLocaleString('en') +
+      ' grains: ' +
+      p.bed.toLocaleString('en') +
+      ' in the bed, ' +
+      (p.n - p.bed).toLocaleString('en') +
+      ' in the creature' +
+      (p.worth > 1 ? ' (one bed grain makes ' + p.worth + ' of its finer grains).' : '.');
+export const engineText = (engine, grains, trueFluid, fine) =>
+  engine === 'gpu'
     ? grains.toLocaleString('en') +
-      ' grains, each one rolling, sliding and stacking on the others.' +
-      (trueFluid
-        ? ' As a fluid they press and draw on each other: it levels, holds a surface and stays whole.'
-        : ' As a fluid they are only slippery balls.')
-    : 'One surface that slides and sloshes: light, for a slow device.';
+      ' grains moved on the graphics card' +
+      (fine > 1 ? ', each drawn as ' + fine + ' fine grains.' : '.') +
+      ' Each grain turns from sand to fluid by itself, from the top of the bed down, and where something moves.'
+    : engine === 'grains'
+      ? grains.toLocaleString('en') +
+        ' grains, each one rolling, sliding and stacking on the others' +
+        (fine > 1 ? ', each drawn as ' + fine + ' fine grains (' + (grains * fine).toLocaleString('en') + ' in all).' : '.') +
+        (trueFluid
+          ? ' As a fluid they press and draw on each other: it levels, holds a surface and stays whole.'
+          : ' As a fluid they are only slippery balls.')
+      : 'One surface that slides and sloshes: light, for a slow device.';
 export const skinText = (skin) =>
   skin.amt < 0.02
     ? 'Off: every grain is drawn as a grain.'
@@ -119,11 +144,15 @@ export const skinText = (skin) =>
       ? 'One smooth surface where grains are dense; ' + (skin.hide ? 'loose grains are hidden.' : 'loose grains stay grains.')
       : 'Grains show through the skin.';
 // PL: its shell (plates.js): n bones of `of` carry a patch
-export const shellText = (lv, PL, form) =>
+export const shellText = (lv, PL, form, pattern) =>
   lv < SHELL_AT
     ? 'No shell yet: the first patch comes at step ' + SHELL_AT + ', with its first creature form.'
     : PL.n
-      ? PL.n + ' of ' + PL.of + ' bones carry a patch of shell.'
+      ? PL.n +
+        ' of ' +
+        PL.of +
+        ' bones carry a patch of shell' +
+        (pattern === 'spots' ? ', where its spots lie.' : pattern === 'stripes' ? ', along its stripes.' : ', scattered.')
       : isIncorp(form) || form === 'ideoform'
         ? 'A blob form carries no shell.'
         : 'Its shell is forming.';

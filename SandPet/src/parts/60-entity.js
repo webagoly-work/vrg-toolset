@@ -15,6 +15,7 @@ const saveLife = () => {
 };
 const C = newCreature({ S, life, grains: S.body, now: Date.now() }),
   { E, EN, JS, PL, MO, SK, WS, MD, AR, GW, level, setForm, floorY, bedY, camDir } = C;
+poolField = () => C.FLD;
 let vEnt, bEnt, bPl;
 const pE = prog(...GLSL.entity);
 // its grains on the graphics card
@@ -82,6 +83,11 @@ function stepEntity(dt, energy, hm) {
     hand,
     bedY: (x, z) => bedTopAt(BED, x, z),
   });
+  // one pool: what it shed and has come to rest goes back to the bed there
+  if (C.FLD.landed.length) {
+    if (S.cube) for (const g of C.FLD.landed) if (poolGave.length < 512) poolGave.push(g);
+    C.FLD.landed.length = 0;
+  }
   afterCreature();
   return mote;
 }

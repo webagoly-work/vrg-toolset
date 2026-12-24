@@ -10,6 +10,13 @@ const S = newSettings(RM);
 try {
   readSettings(S, JSON.parse(localStorage.getItem('sandpet.env.v1') || 'null'));
 } catch (e) {}
+// the view can be asked for in the address: #view=cube, #view=pet, #view=both
+applyView(S, (/[#&]view=(\w+)/.exec(location.hash) || [])[1]);
+// and so can the engine: #engine=gpu, #engine=grains, #engine=bed
+{
+  const he = (/[#&]engine=(\w+)/.exec(location.hash) || [])[1];
+  if (ENGINES.includes(he)) S.engine = he;
+}
 // what the bed is made of (matter.js): MAT the record, MQ the engine's numbers from it
 let MAT = newMatter('sand'),
   MQ = derive(MAT);
@@ -54,8 +61,3 @@ let anim = null,
   pgz = 0,
   lastT = 0;
 const vf = () => fluidShare(S.vs, S.ratio);
-function freshBed() {
-  bedFresh(BED, { vs: S.vs, vf: vf(), L: S.L });
-  swirlW = 0;
-  if (typeof freshGrains === 'function' && S.engine === 'grains') freshGrains();
-}

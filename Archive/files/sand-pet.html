@@ -80,6 +80,8 @@ small{color:var(--dim);font-size:13px}
  <fieldset><legend>Its shell</legend>
   <label class="s" title="How much of the shell it has grown is shown">Shell<input type="range" id="sh_cover" min="0" max="100"><output></output></label>
   <label class="s" title="The share of grains under a patch that stay loose grains, in and around it">Grains left free<input type="range" id="sh_free" min="0" max="100"><output></output></label>
+  <div class="row" id="shPat" role="group" aria-label="The pattern its shell follows"></div>
+  <canvas id="shCv" width="96" height="64" role="img" aria-label="Its pattern: where the shell forms" style="position:static;inset:auto;width:100%;max-width:240px;height:auto;aspect-ratio:3/2;image-rendering:pixelated;border-radius:6px;display:block;touch-action:auto;cursor:default"></canvas>
   <small id="shellSays"></small>
   <details><summary>Fine-tune the shell</summary>
    <label class="s">Fuses<input type="range" id="sh_fuse" min="0" max="100"><output></output></label>
@@ -89,7 +91,8 @@ small{color:var(--dim);font-size:13px}
   </details>
  </fieldset>
  <fieldset><legend>Its home</legend>
-  <div class="row"><button type="button" id="cubeT" aria-pressed="true">Glass cube</button></div>
+  <div class="row"><span class="seg" role="group" aria-label="What is shown and worked out"><button type="button" data-view="both" aria-pressed="true">Together</button><button type="button" data-view="cube" aria-pressed="false">Cube alone</button><button type="button" data-view="pet" aria-pressed="false">Creature alone</button></span></div>
+  <small id="viewSays"></small>
  </fieldset>
  <fieldset><legend>Start the cube from</legend>
   <div class="row"><button type="button" id="pHalf">Half and half</button><button type="button" id="pAqua">Aqua-Terra</button><button type="button" id="fresh">Fresh bed</button></div>
@@ -104,8 +107,10 @@ small{color:var(--dim);font-size:13px}
   <small id="volNote"></small>
  </fieldset>
  <fieldset><legend>What it is made of</legend>
-  <div class="row"><span class="seg" role="group" aria-label="How the bed is worked out"><button type="button" data-eng="grains" aria-pressed="true">Real grains</button><button type="button" data-eng="bed" aria-pressed="false">Flowing bed</button></span><button type="button" id="trueFluid" aria-pressed="true">True fluid</button></div>
+  <div class="row"><span class="seg" role="group" aria-label="How the bed is worked out"><button type="button" data-eng="gpu" aria-pressed="true">Fine grains</button><button type="button" data-eng="grains" aria-pressed="false">Real grains</button><button type="button" data-eng="bed" aria-pressed="false">Flowing bed</button></span><button type="button" id="trueFluid" aria-pressed="true">True fluid</button></div>
+  <label class="s" title="Each ball of the engine is drawn as this many fine grains. 1 shows the balls themselves">Fine grains<input type="range" id="fine" min="1" max="64" step="1"><output></output></label>
   <small id="engSays"></small>
+  <small id="poolSays"></small>
   <div class="row"><select id="matter" aria-label="What the bed is made of"></select></div>
   <small id="matterSays"></small>
   <details><summary>Its qualities</summary><div id="matterQ"></div>
@@ -128,7 +133,7 @@ small{color:var(--dim);font-size:13px}
   <div class="row"><button type="button" id="swirl">Swirl</button><button type="button" id="shake">Shake</button><button type="button" id="upright">Upright</button></div>
  </fieldset>
  <fieldset><legend>Grains</legend>
-  <div class="row"><select id="grains" aria-label="Number of grains"><option value="16384">16 384</option><option value="32768" selected>32 768</option><option value="65536">65 536</option></select><small>The number never changes while it runs.</small></div>
+  <div class="row"><select id="grains" aria-label="Number of grains"><option value="4096">4 096</option><option value="8192">8 192</option><option value="16384">16 384</option><option value="32768" selected>32 768</option><option value="65536">65 536</option></select><small>The number never changes while it runs.</small></div>
  </fieldset>
 </form>
 <div id="anat" hidden role="dialog" aria-label="Anatomy" aria-modal="true">
@@ -261,12 +266,19 @@ void main(){
     `uniform float uSplat;in vec3 vC;out vec4 O;void main(){vec2 q=gl_PointCoord-.5;float r=length(q);if(r>.5)discard;if(uSplat>0.){float w=exp(-r*r*16.)*uSplat;O=vec4(vC*w,w);return;}O=vec4(vC*(1.05-.9*r),1.);}`,
   ],
   grains: [
-    `uniform mat4 uVP,uM;uniform float uPx,uL,uT,uGrow;uniform vec3 uColS,uColF;uniform vec2 uMs;in vec4 aP;in float aV;out vec3 vC;
+    `uniform mat4 uVP,uM;uniform float uPx,uL,uT,uGrow,uSub;uniform vec3 uColS,uColF;uniform vec2 uMs;in vec4 aP;in float aV;out vec3 vC;
 vec3 hueP(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));}
-void main(){float sd=fract(float(gl_VertexID)*.61803),sp=min(1.,aV*.7);
+// One ball of the engine is drawn as uSub fine grains (the instance is the ball, the vertex the fine grain): each has its own place
+// inside the ball, a little beyond it so that neighbours' grains mingle, and the places turn as the ball rolls (its turn is read from
+// where it is: a ball that has rolled a distance d has turned d / r). The physics stays coarse; the eye gets fine sand.
+void main(){float sd=fract(float(gl_InstanceID)*.61803),sp=min(1.,aV*.7);vec3 pos=aP.xyz;float rad=aP.w;
+ if(uSub>1.5){float id=float(gl_VertexID);vec3 hs=fract(sin(vec3(id*12.9898+sd*78.233,id*39.346+sd*11.135,id*73.156+sd*52.235))*43758.5453);
+  float u=hs.x*2.-1.,ph=hs.y*6.2832,s=sqrt(1.-u*u);vec3 o=vec3(s*cos(ph),u,s*sin(ph))*pow(hs.z,.3333);
+  float a=-aP.x/aP.w,b=aP.z/aP.w,ca=cos(a),sa=sin(a),cb=cos(b),sb=sin(b);o=vec3(ca*o.x-sa*o.y,sa*o.x+ca*o.y,o.z);o=vec3(o.x,cb*o.y-sb*o.z,sb*o.y+cb*o.z);
+  pos+=o*aP.w*1.15;rad=aP.w*pow(uSub,-.3333)*1.2;sd=fract(sd+id*.3719);}
  vec3 col=mix(uColS*(1.-.3*uMs.y*(sd-.5)-.12*(fract(sd*7.)-.5)),mix(uColF,vec3(.75,.92,1.),.25*fract(sd*13.)),uL);
  col=mix(col,hueP(fract(sd*.7+uT*.05))*1.15,sp*.55*(1.-.5*uL));vC=col;
- gl_Position=uVP*uM*vec4(aP.xyz,1.);gl_PointSize=max(1.5,uPx*aP.w*2.25*(1.+uGrow)/gl_Position.w);}`,
+ gl_Position=uVP*uM*vec4(pos,1.);gl_PointSize=max(1.5,uPx*rad*2.25*(1.+uGrow)/gl_Position.w);}`,
     `uniform float uSplat;in vec3 vC;out vec4 O;void main(){vec2 q=gl_PointCoord*2.-1.;float r2=dot(q,q);if(r2>1.)discard;if(uSplat>0.){float w=exp(-r2*4.)*uSplat;O=vec4(vC*.85*w,w);return;}vec3 n=vec3(q.x,-q.y,sqrt(1.-r2));float lam=.32+.68*max(0.,dot(n,normalize(vec3(.35,.75,.55))));O=vec4(vC*lam+.25*pow(max(0.,dot(n,normalize(vec3(.2,.6,.78)))),24.),1.);}`,
   ],
   blur: [
@@ -311,24 +323,191 @@ void main(){vec2 uv=aP;vec4 d=smp(uv);float e=1./(uG-1.),hx=smp(uv+vec2(e,0.)).r
     `in vec2 v;out vec4 O;void main(){float r=length(v*vec2(.9,1.)-vec2(0.,-.15));O=vec4(mix(vec3(.035,.115,.14),vec3(.012,.04,.055),smoothstep(0.,1.2,r)),1.);}`,
   ],
   entity: [
-    `uniform mat4 uVP,uM;uniform float uPx,uSize,uT,uWhite,uDark,uBeat,uHalo,uK,uOrg,uMem,uShell,uFree,uGrowE;uniform float uFire[9];in vec4 aD,aR;in float aPl;out vec4 vC;
+    `uniform mat4 uVP,uM;uniform float uPx,uSize,uT,uWhite,uDark,uBeat,uHalo,uK,uOrg,uMem,uShell,uFree,uGrowE;uniform vec3 uSand;uniform float uFire[9];in vec4 aD,aR;in float aPl;out vec4 vC;
 vec3 hue(float h){return .5+.5*cos(6.2832*(h+vec3(0.,.33,.67)));}
 void main(){float kind=floor(aD.w*.5+.001),shed=clamp(aD.w-2.*kind,0.,1.),cl=min(8.,max(0.,kind-2.));vec3 org=mix(vec3(.9,.97,1.),hue(.58+cl*.137),.6)*(1.+1.5*uFire[int(cl)]);
  vec3 c=kind>1.5?org:kind<.5?mix(vec3(.78,.95,1.),hue(.5+aR.z*.12),.3):mix(vec3(.85,.97,1.),vec3(.48,.74,1.)+.06*sin(uT*.5+aR.z*6.),.25+.6*aR.y);
- c=mix(c,vec3(.95,.98,1.),uWhite);c=mix(c,kind>1.5?c*.55:vec3(.17,.13,.27)+.05*sin(uT*.7+aR.z*40.),uDark);c*=1.+.3*uBeat;c=mix(c,vec3(.50,.54,.60),shed);
- gl_Position=uVP*uM*vec4(aD.xyz,1.);gl_PointSize=max(1.5,uPx*uSize*(uHalo>.5?3.4:1.)/gl_Position.w);vC=vec4(c,uHalo>.5?.03*(1.-shed):1.);
+ c=mix(c,vec3(.95,.98,1.),uWhite);c=mix(c,kind>1.5?c*.55:vec3(.17,.13,.27)+.05*sin(uT*.7+aR.z*40.),uDark);c*=1.+.3*uBeat;c=mix(c,uSand*(.86+.2*aR.z),shed);
+ gl_Position=uVP*uM*vec4(aD.xyz,1.);gl_PointSize=max(1.5,uPx*uSize*(uHalo>.5?3.4:1.)*(1.-.25*shed)/gl_Position.w);vC=vec4(c,uHalo>.5?.03*(1.-shed):1.);
  // its shell (plates.js): a grain under a patch (aPl) is hidden as a grain, all but the share left free (uFree); for the shell's own picture (uShell 1) only those are drawn, as smudges
  float under=aPl*step(uFree,aR.w)*(1.-shed);if(uShell>.5){if(under<.02)gl_Position=vec4(2.,2.,2.,1.);gl_PointSize*=1.+uGrowE;vC=vec4(c*.8,under);}else if(under>.5&&uHalo<.5)gl_Position=vec4(2.,2.,2.,1.);}`,
     `uniform float uSplatE;in vec4 vC;out vec4 O;void main(){float r=length(gl_PointCoord-.5);if(r>.5)discard;if(uSplatE>0.){float w=exp(-r*r*16.)*uSplatE*vC.a;O=vec4(vC.rgb*w,w);return;}O=vC.a<.99?vec4(vC.rgb*vC.a*(1.-2.*r),1.):vec4(vC.rgb*(1.05-.8*r),1.);}`,
   ],
 };
+// the same grains read from Echo's textures (one texel a grain: place and phase, speed and agitation, its own number) instead of
+// from a buffer: each grain has its own phase, so the turn from sand to fluid shows grain by grain
+GLSL.gpuGrains = [
+  GLSL.grains[0]
+    .replace('in vec4 aP;in float aV;', 'precision highp sampler2D;uniform sampler2D uPT,uVT,uIT;uniform int uTW;uniform float uRad,uSwell;')
+    .replace(
+      'void main(){float sd=fract(float(gl_InstanceID)*.61803),sp=min(1.,aV*.7);',
+      'void main(){ivec2 tc=ivec2(gl_InstanceID%uTW,gl_InstanceID/uTW);vec4 tp=texelFetch(uPT,tc,0);float gL=clamp(tp.w,0.,1.);vec4 aP=vec4(tp.xyz,uRad*(1.+uSwell*gL));float aV=length(texelFetch(uVT,tc,0).xyz)*.4;float sd=fract(texelFetch(uIT,tc,0).x*.61803),sp=min(1.,aV*.7);',
+    )
+    .replace(/\}\s*$/, 'if(tp.y>10.)gl_Position=vec4(2.,2.,2.,1.);}') // a grain the creature holds is not in the bed (pool.js)
+    .replace(',uL);', ',gL);')
+    .replace('(1.-.5*uL)', '(1.-.5*gL)'),
+  GLSL.grains[1],
+];
+
+// ==== module fields
+// fields: a small sheet of living pattern. Two substances react and spread on a grid that wraps round at its edges, and from
+// that alone come spots that hold their distance, divide and drift (Gray-Scott), or one substance that settles into stripes
+// of one width (Swift-Hohenberg). Nothing places the pattern; it forms itself, differently for every seed. Turn the reaction
+// down and it blurs away. The equations are the textbook ones, as VisualPDE.com shows them (docs/sand-pet/FIELDS.md); the
+// code is ours. No page.
+const PATTERNS = ['spots', 'stripes', 'none'];
+const PATTERN_NAMES = { spots: 'Spots', stripes: 'Stripes', none: 'Scattered' };
+// a small random number maker, so that a seed always gives the same pattern
+function seeded(seed) {
+  let a = seed >>> 0 || 1;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let x = Math.imul(a ^ (a >>> 15), a | 1);
+    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const newSheet = (w, h) => ({
+  w,
+  h,
+  n: w * h,
+  u: new Float32Array(w * h),
+  v: new Float32Array(w * h),
+  a: new Float32Array(w * h),
+  b: new Float32Array(w * h),
+  kind: '',
+  seed: 0,
+  age: 0,
+  acc: 0,
+});
+// begin a pattern: spots from a few drops of the second substance, stripes from faint noise
+function sowSheet(F, kind, seed) {
+  const r = seeded(seed);
+  F.kind = kind;
+  F.seed = seed;
+  F.age = 0;
+  F.acc = 0;
+  if (kind === 'spots') {
+    F.u.fill(1);
+    F.v.fill(0);
+    for (let d = 0, n = Math.max(3, Math.round(F.n / 180)); d < n; d++) {
+      const cx = Math.floor(r() * F.w),
+        cy = Math.floor(r() * F.h);
+      for (let j = -1; j <= 1; j++)
+        for (let i = -1; i <= 1; i++) {
+          const c = ((cx + i + F.w) % F.w) + ((cy + j + F.h) % F.h) * F.w;
+          F.u[c] = 0.5;
+          F.v[c] = 0.25 + 0.1 * r();
+        }
+    }
+  } else {
+    for (let c = 0; c < F.n; c++) ((F.u[c] = (r() - 0.5) * 0.2), (F.v[c] = 0));
+  }
+  return F;
+}
+// the spread of a substance: how much each cell differs from its four neighbours, on a sheet that wraps round
+function spread(F, s, out) {
+  const { w, h } = F;
+  for (let j = 0; j < h; j++) {
+    const up = ((j + h - 1) % h) * w,
+      dn = ((j + 1) % h) * w,
+      row = j * w;
+    for (let i = 0; i < w; i++) {
+      const l = (i + w - 1) % w,
+        rr = (i + 1) % w;
+      out[row + i] = s[row + l] + s[row + rr] + s[up + i] + s[dn + i] - 4 * s[row + i];
+    }
+  }
+}
+// Gray-Scott, one step: u feeds v (u v v), u is fed, v is removed. react 1 is the living pattern; at 0 nothing reacts, v dies away and
+// u evens out: the pattern dissolves.
+const GSC = { f: 0.035, k: 0.065, Du: 0.16, Dv: 0.08 };
+function spotsStep(F, react) {
+  const { u, v, a, b, n } = F;
+  spread(F, u, a);
+  spread(F, v, b);
+  for (let c = 0; c < n; c++) {
+    const uvv = u[c] * v[c] * v[c] * react;
+    u[c] += GSC.Du * a[c] - uvv + GSC.f * (1 - u[c]);
+    v[c] += GSC.Dv * b[c] + uvv - (GSC.f + GSC.k) * v[c];
+  }
+}
+// Swift-Hohenberg, one step: u grows where it waves at one width (q) and is held back by its own cube. react scales the growth (r):
+// below zero nothing can grow and the stripes sink away.
+const SHC = { r: 0.3, q: 1.0, dt: 0.03 };
+function stripesStep(F, react) {
+  const { u, v, a, b, n } = F,
+    r = SHC.r * (react * 2 - 1);
+  spread(F, u, a);
+  for (let c = 0; c < n; c++) v[c] = SHC.q * u[c] + a[c]; // (q + lap) u
+  spread(F, v, b);
+  for (let c = 0; c < n; c++) u[c] += SHC.dt * (r * u[c] - (SHC.q * v[c] + b[c]) - u[c] * u[c] * u[c]);
+}
+function stepSheet(F, steps, react) {
+  const k = react == null ? 1 : react;
+  for (let s = 0; s < steps; s++) {
+    if (F.kind === 'spots') spotsStep(F, k);
+    else if (F.kind === 'stripes') stripesStep(F, k);
+    F.age++;
+  }
+  return F;
+}
+// how many steps a pattern needs to be there from nothing, and how many it takes each second while it lives (it drifts slowly)
+const GROWN = { spots: 2600, stripes: 2200, none: 0 },
+  PACE = { spots: 30, stripes: 12, none: 0 };
+// time goes by: the pattern lives on at its own slow pace, whatever the frame rate; never more than a few steps at once
+function liveSheet(F, dt, react) {
+  F.acc += dt * (PACE[F.kind] || 0);
+  const steps = Math.min(8, Math.floor(F.acc));
+  F.acc -= Math.floor(F.acc);
+  return stepSheet(F, steps, react);
+}
+// the pattern at a cell and at a point (x, y in 0..1, wrapping): about 0 where there is none, about 1 at the middle of a spot or stripe
+const sheetAt = (F, c) => (F.kind === 'spots' ? Math.min(1, F.v[c] * 3.2) : F.kind === 'stripes' ? Math.min(1, Math.max(0, F.u[c] * 1.6)) : 0);
+function sheetSample(F, x, y) {
+  const fx = (((x % 1) + 1) % 1) * F.w,
+    fy = (((y % 1) + 1) % 1) * F.h,
+    i = Math.floor(fx) % F.w,
+    j = Math.floor(fy) % F.h,
+    i1 = (i + 1) % F.w,
+    j1 = (j + 1) % F.h,
+    tx = fx - Math.floor(fx),
+    ty = fy - Math.floor(fy);
+  return (
+    (sheetAt(F, i + j * F.w) * (1 - tx) + sheetAt(F, i1 + j * F.w) * tx) * (1 - ty) +
+    (sheetAt(F, i + j1 * F.w) * (1 - tx) + sheetAt(F, i1 + j1 * F.w) * tx) * ty
+  );
+}
+// how much pattern there is at all (0..1): the share of the sheet it covers
+function sheetAlive(F) {
+  let m = 0;
+  for (let c = 0; c < F.n; c++) if (sheetAt(F, c) > 0.5) m++;
+  return m / F.n;
+}
+// is every number on it still a number, and within bounds?
+function sheetSound(F) {
+  for (let c = 0; c < F.n; c++) if (!(Math.abs(F.u[c]) < 4) || !(Math.abs(F.v[c]) < 4)) return false;
+  return true;
+}
+// a pattern ready-grown for a seed
+const grownSheet = (w, h, kind, seed) => stepSheet(sowSheet(newSheet(w, h), kind, seed), GROWN[kind] || 0, 1);
 
 // ==== module settings
 // settings: what the owner has chosen on the page, as one record that is kept on the device and can be read back.
 // Kept: the cube (room taken, ratio, hand mode, grain count, shown or not), the body (limbs, grains), the engine, the skin, the shell.
 // Written as { format: 'vrg-sandpet-settings', version: 1 }; a record from before it had a name (no format) is still read; any
 // other format is refused.
-const SET_KEYS = ['vs', 'ratio', 'mode', 'grains', 'cube', 'limbs', 'body', 'engine', 'trueFluid', 'manners'];
+const SET_KEYS = ['vs', 'ratio', 'mode', 'grains', 'cube', 'limbs', 'body', 'engine', 'trueFluid', 'manners', 'fine', 'view'];
+const VIEWS = ['both', 'cube', 'pet'];
+const VIEW_NAMES = { both: 'Together', cube: 'Cube alone', pet: 'Creature alone' };
+// the three renders: the cube and its matter alone, the creature alone, or the one inside the other. S.cube and S.pet follow the view.
+function applyView(S, view) {
+  if (VIEWS.includes(view)) S.view = view;
+  if (!VIEWS.includes(S.view)) S.view = 'both';
+  S.cube = S.view !== 'pet';
+  S.pet = S.view !== 'cube';
+  return S;
+}
 const newSettings = (reducedMotion) => ({
   L: 1, // how fluid the bed is asked to be
   vs: 0.25,
@@ -337,15 +516,18 @@ const newSettings = (reducedMotion) => ({
   auto: false,
   life: true,
   cube: true,
+  pet: true,
+  view: 'both',
   limbs: 5,
   limbMode: 0,
   limbAuto: true,
   body: 8192,
   grains: reducedMotion ? 16384 : 32768,
-  engine: 'grains',
+  engine: 'gpu', // 'gpu' Echo's solver on the graphics card, 'grains' the processor's balls, 'bed' the height map
+  fine: reducedMotion ? 10 : 28, // how many fine grains each ball of the real-grain engine is drawn as (1: the balls themselves)
   manners: true, // small quick movements (spider.js)
   trueFluid: true, // in the fluid state the grains weigh how crowded they are (grains.js), not only bump
-  shell: { cover: 1, free: 0.3, fuse: 0.4, smooth: 0.3, edge: 0.2, gloss: 0.8 },
+  shell: { cover: 1, free: 0.3, fuse: 0.4, smooth: 0.3, edge: 0.2, gloss: 0.8, pattern: 'spots' },
   skin: { amt: 0, fuse: 0.45, smooth: 0.5, edge: 0.3, gloss: 0.4, deep: 0.5, hide: false },
 });
 function packSettings(S) {
@@ -361,7 +543,11 @@ function readSettings(S, o) {
   if ('format' in o && (o.format !== 'vrg-sandpet-settings' || o.version !== 1)) return false;
   for (const k of SET_KEYS) if (k in o && typeof o[k] === typeof S[k]) S[k] = o[k];
   if (o.skin) for (const k in S.skin) if (typeof o.skin[k] === typeof S.skin[k]) S.skin[k] = o.skin[k];
-  if (o.shell) for (const k in S.shell) if (typeof o.shell[k] === 'number') S.shell[k] = o.shell[k];
+  if (o.shell) for (const k in S.shell) if (typeof o.shell[k] === 'number' && typeof S.shell[k] === 'number') S.shell[k] = o.shell[k];
+  if (o.shell && PATTERNS.includes(o.shell.pattern)) S.shell.pattern = o.shell.pattern;
+  // a record from before the three views knew only whether the cube was there
+  if (!('view' in o) && o.cube === false) S.view = 'pet';
+  applyView(S);
   return true;
 }
 
@@ -2166,6 +2352,9 @@ function makeField(n, seed) {
     cursor: 0,
     owed: 0,
     owedIn: 0,
+    out: 0, // grains that are not in the bed now: on the body or falling (pool.js)
+    landed: [], // where grains it shed came to rest since this was last emptied: [x, y, z] each
+
     tempo: 1,
     tT: 0,
     u0: new Float32Array(n),
@@ -2188,10 +2377,9 @@ function makeField(n, seed) {
     F.ax[i * 3] = x / l;
     F.ax[i * 3 + 1] = y / l;
     F.ax[i * 3 + 2] = z / l;
-    const a = rnd() * 6.283,
-      r = Math.sqrt(rnd()) * 0.9;
-    F.rest[i * 2] = Math.cos(a) * r;
-    F.rest[i * 2 + 1] = Math.sin(a) * r;
+    // a grain that is not on the body lies somewhere on the bed, anywhere on it: part of the sand, not a patch of its own
+    F.rest[i * 2] = (rnd() * 2 - 1) * 0.93;
+    F.rest[i * 2 + 1] = (rnd() * 2 - 1) * 0.93;
     F.p[i * 3] = F.rest[i * 2];
     F.p[i * 3 + 1] = -1;
     F.p[i * 3 + 2] = F.rest[i * 2 + 1];
@@ -2429,6 +2617,7 @@ function stepField(F, K, dt, t, o) {
         st[i] = REST;
         F.rest[i * 2] = x;
         F.rest[i * 2 + 1] = z;
+        if (F.landed.length < 256) F.landed.push([x, y, z]);
         vx = vy = vz = 0;
       }
     } else {
@@ -2475,6 +2664,9 @@ function stepField(F, K, dt, t, o) {
     v[k + 2] = vz;
   }
   F.bound = bound;
+  let out = 0;
+  for (let i = 0; i < n; i++) if (st[i] !== REST) out++;
+  F.out = out;
   return { shed, took };
 }
 
@@ -2652,6 +2844,14 @@ function newGrains(n) {
     rmax: 0,
     rs: 1,
     moving: 0,
+    // rest: a grain that has lain still for a while is asleep. It is not moved and not solved, it only holds up the others, and it
+    // wakes when something moves beside it, pushes into it, or the pull on the bed changes. A bed at rest costs almost nothing.
+    aw: new Uint8Array(n).fill(1),
+    still: new Uint8Array(n),
+    an: new Float32Array(n * 3), // where each grain was when it was last seen to move: it sleeps when it has not left that spot
+    mv: new Uint8Array(n), // which grains left their spot in the last frame: they wake the sleepers they touch
+    awake: n,
+    gsig: [0, 0, 0, 1, 0],
   };
 }
 // lay n grains down as a bed that takes `vol` of the cube (0..1); spread: 0 = all one size, 1 = fine and coarse together
@@ -2691,6 +2891,7 @@ function fillGrains(Gs, vol, spread, rnd = Math.random) {
 }
 function pairs(Gs, reach) {
   const n = Gs.n,
+    aw = Gs.aw,
     q = Gs.q,
     r = Gs.r;
   let rm = 0;
@@ -2724,6 +2925,7 @@ function pairs(Gs, reach) {
     cap = pi.length;
   let np = 0;
   for (let i = 0; i < n; i++) {
+    if (!aw[i]) continue; // a pair of two sleepers is left out: nothing happens between them
     const o = i * 3,
       c = cell[i],
       cx = c % dim,
@@ -2745,7 +2947,7 @@ function pairs(Gs, reach) {
           const c2 = x2 + dim * (y2 + dim * z2);
           for (let k = cs[c2]; k < cs[c2 + 1]; k++) {
             const j = ord[k];
-            if (j <= i) continue;
+            if (j === i || (j < i && aw[j])) continue; // an awake pair is listed once; an awake grain lists every sleeper beside it
             const p = j * 3,
               ex = x - q[p],
               ey = y - q[p + 1],
@@ -2770,6 +2972,11 @@ const F_RHO0 = 0.4,
   F_K = 0.08,
   F_KN = 0.25,
   F_C = 0.02; // the pull that holds a drop together
+// Sleep: a packed bed never comes quite to rest in this solver, it creeps (measured: a grain wanders about a fifth of its radius a second,
+// more in slow frames). A grain that has stayed within SLEEP_REACH radii of one spot for SLEEP_AFTER seconds is at rest for the eye: it sleeps.
+const SLEEP_REACH = 0.3,
+  SLEEP_AFTER = 0.8,
+  PACKED = 0.006; // the bed's mean height changes by less than this a second (the cube is 2 high)
 function stepGrains(Gs, dt, c) {
   const n = Gs.n,
     p = Gs.p,
@@ -2777,7 +2984,7 @@ function stepGrains(Gs, dt, c) {
     v = Gs.v,
     r = Gs.r,
     rb = Gs.rb,
-    sub = Math.max(2, Math.min(3, Math.ceil(dt / 0.009))),
+    sub = Math.max(2, Math.min(5, Math.ceil(dt / 0.0105))), // slow frames get more, shorter steps: long ones leave the bed trembling and it never rests
     h = dt / sub,
     g = c.g,
     mu = c.mu || 0,
@@ -2800,10 +3007,39 @@ function stepGrains(Gs, dt, c) {
   }
   for (let i = 0; i < n; i++) r[i] = rb[i] * rs;
   let moving = 0;
+  // rest and waking. Only dry matter sleeps grain by grain (a fluid's grains all weigh on each other); when the pull on the bed, the
+  // room it takes or its state changes, every grain wakes.
+  const aw = Gs.aw,
+    still = Gs.still,
+    canSleep = c.sleep !== false && fl === 0 && mu > 0,
+    gs = Gs.gsig;
+  if (
+    !canSleep ||
+    Math.hypot(g[0] - gs[0], g[1] - gs[1], g[2] - gs[2]) > 0.05 ||
+    Math.abs(rs - gs[3]) > 1e-4 ||
+    Math.abs(sw) > 0.02 ||
+    Math.abs(mu - gs[4]) > 0.02
+  ) {
+    aw.fill(1);
+    still.fill(0);
+    gs[0] = g[0];
+    gs[1] = g[1];
+    gs[2] = g[2];
+    gs[3] = rs;
+    gs[4] = mu;
+  }
+  const mv = Gs.mv,
+    an = Gs.an;
   for (let s = 0; s < sub; s++) {
     for (let i = 0; i < n; i++) {
       const o = i * 3,
         cap = (0.6 * r[i]) / h;
+      if (!aw[i]) {
+        q[o] = p[o];
+        q[o + 1] = p[o + 1];
+        q[o + 2] = p[o + 2];
+        continue;
+      }
       let vx = (v[o] + (g[0] - sw * p[o + 2] * 2) * h) * keep,
         vy = (v[o + 1] + g[1] * h) * keep,
         vz = (v[o + 2] + (g[2] + sw * p[o] * 2) * h) * keep;
@@ -2892,6 +3128,14 @@ function stepGrains(Gs, dt, c) {
           if (coh > 0 && d2 < R * R * 1.2544) {
             const d = Math.sqrt(d2),
               f = ((d - R) / d) * 0.5 * coh;
+            if (!aw[i] || !aw[j]) {
+              const m = aw[i] ? a : b,
+                sg = aw[i] ? 2 : -2;
+              q[m] -= ex * f * sg;
+              q[m + 1] -= ey * f * sg;
+              q[m + 2] -= ez * f * sg;
+              continue;
+            }
             q[a] -= ex * f;
             q[a + 1] -= ey * f;
             q[a + 2] -= ez * f;
@@ -2911,8 +3155,36 @@ function stepGrains(Gs, dt, c) {
         const C = Math.min(R - d, 0.5 * R),
           nx = ex / d,
           ny = ey / d,
-          nz = ez / d,
-          f = C * 0.5;
+          nz = ez / d;
+        if (!aw[j] || !aw[i]) {
+          // one of them is asleep: it stands like the glass and the other takes the whole of the push and the friction. Pushed
+          // into hard, or touched by one that is moving, the sleeper wakes.
+          const m = aw[i] ? a : b,
+            sl = aw[i] ? j : i,
+            sg = aw[i] ? 1 : -1;
+          q[m] += nx * C * sg;
+          q[m + 1] += ny * C * sg;
+          q[m + 2] += nz * C * sg;
+          if (C > 0.25 * r[sl] || mv[aw[i] ? i : j]) ((aw[sl] = 2), (still[sl] = 0));
+          if (mu > 0) {
+            let tx = q[m] - p[m],
+              ty = q[m + 1] - p[m + 1],
+              tz = q[m + 2] - p[m + 2];
+            const tn = tx * nx + ty * ny + tz * nz;
+            tx -= tn * nx;
+            ty -= tn * ny;
+            tz -= tn * nz;
+            const tl = Math.hypot(tx, ty, tz);
+            if (tl > 1e-9) {
+              const w = tl < mu * C ? 1 : (mu * C) / tl;
+              q[m] -= tx * w;
+              q[m + 1] -= ty * w;
+              q[m + 2] -= tz * w;
+            }
+          }
+          continue;
+        }
+        const f = C * 0.5;
         q[a] += nx * f;
         q[a + 1] += ny * f;
         q[a + 2] += nz * f;
@@ -2949,6 +3221,11 @@ function stepGrains(Gs, dt, c) {
             R = P[3] + r[i],
             d2 = ex * ex + ey * ey + ez * ez;
           if (d2 < R * R && d2 > 1e-8) {
+            if (!aw[i]) {
+              aw[i] = 2; // woken: it moves from the next step on
+              still[i] = 0;
+              continue;
+            }
             const d = Math.sqrt(d2),
               f = ((R - d) / d) * 0.5;
             q[o] += ex * f;
@@ -2958,6 +3235,7 @@ function stepGrains(Gs, dt, c) {
         }
       // the glass: nothing passes it; on the floor and walls a grain is held back by friction as on another grain
       for (let i = 0; i < n; i++) {
+        if (aw[i] !== 1) continue;
         const o = i * 3,
           lim = 1 - r[i];
         for (let k = 0; k < 3; k++) {
@@ -2981,14 +3259,26 @@ function stepGrains(Gs, dt, c) {
         }
       }
     }
-    for (let i = 0; i < n * 3; i++) {
-      v[i] = (q[i] - p[i]) / h;
-      p[i] = q[i];
+    for (let i = 0; i < n; i++) {
+      const o = i * 3;
+      if (aw[i] !== 1) {
+        // asleep, or woken in this step: it has not moved yet
+        v[o] = v[o + 1] = v[o + 2] = 0;
+        if (aw[i] === 2) aw[i] = 1;
+        continue;
+      }
+      v[o] = (q[o] - p[o]) / h;
+      v[o + 1] = (q[o + 1] - p[o + 1]) / h;
+      v[o + 2] = (q[o + 2] - p[o + 2]) / h;
+      p[o] = q[o];
+      p[o + 1] = q[o + 1];
+      p[o + 2] = q[o + 2];
     }
     // thickness: neighbours share their speed
     if (visc > 0) {
       const w = 0.5 * Math.min(1, visc) * Math.min(1, h * 60);
       for (let k = 0; k < np; k++) {
+        if (!aw[pi[k]] || !aw[pj[k]]) continue;
         const a = pi[k] * 3,
           b = pj[k] * 3;
         for (let t = 0; t < 3; t++) {
@@ -3013,15 +3303,52 @@ function stepGrains(Gs, dt, c) {
       }
     }
   }
+  // while the bed as a whole is still sinking (packing down after a pour or a slide) nobody goes to sleep: a bed that slept at once
+  // would stand loose, a fifth taller than it packs (measured). Its mean height is watched; sleepers already asleep stay so.
+  let sy = 0;
+  for (let i = 0; i < n; i++) sy += p[i * 3 + 1];
+  sy /= n;
+  const rate = Gs.comY === undefined ? 1 : (sy - Gs.comY) / dt;
+  Gs.comV = Gs.comV === undefined ? 1 : Gs.comV + (rate - Gs.comV) * Math.min(1, dt * 3);
+  Gs.comY = sy;
+  const packed = Math.abs(Gs.comV) < PACKED;
+  let awake = 0;
+  const need = Math.max(10, Math.min(120, Math.ceil(SLEEP_AFTER / dt))); // the same wait whatever the frame rate
   for (let i = 0; i < n; i++) {
-    const o = i * 3;
-    if (v[o] * v[o] + v[o + 1] * v[o + 1] + v[o + 2] * v[o + 2] > 0.01) moving++;
+    const o = i * 3,
+      v2 = v[o] * v[o] + v[o + 1] * v[o + 1] + v[o + 2] * v[o + 2];
+    if (v2 > 0.01) moving++;
+    // a grain that has not left its spot for a second goes to sleep (a faint tremble in place does not count as moving)
+    mv[i] = 0;
+    if (aw[i]) {
+      const ex = p[o] - an[o],
+        ey = p[o + 1] - an[o + 1],
+        ez = p[o + 2] - an[o + 2],
+        lim = SLEEP_REACH * r[i];
+      if (ex * ex + ey * ey + ez * ez > lim * lim) {
+        an[o] = p[o];
+        an[o + 1] = p[o + 1];
+        an[o + 2] = p[o + 2];
+        still[i] = 0;
+        mv[i] = 1;
+      } else if (canSleep && packed) {
+        if (still[i] < 255) still[i]++;
+        if (still[i] > need) {
+          aw[i] = 0;
+          v[o] = v[o + 1] = v[o + 2] = 0;
+        }
+      }
+    }
+    if (aw[i]) awake++;
   }
+  Gs.awake = awake;
   Gs.moving = moving / n;
   return Gs;
 }
 // a stir or a knock: grains near a point are thrown outward and up
 function kickGrains(Gs, x, y, z, rad, str, rnd = Math.random) {
+  Gs.aw.fill(1); // a knock is felt through the whole bed
+  Gs.still.fill(0);
   for (let i = 0; i < Gs.n; i++) {
     const o = i * 3,
       ex = Gs.p[o] - x,
@@ -3118,26 +3445,73 @@ const hash = (b) => {
   const x = Math.sin(b * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
 };
-// does bone b carry a patch when `cov` (0..1) of the creature is shelled?
-function plateWant(K, b, cov) {
-  const k = K.kind[b];
+// does bone b carry a patch when `cov` (0..1) of the creature is shelled? u (0..1) is the bone's turn: the lower, the sooner it
+// gets one. Without a pattern the turns are scattered; with one (plateTurns) they follow it.
+function plateWant(K, b, cov, u) {
+  const k = K.kind[b],
+    t = u == null ? hash(b) : u;
   if (!(cov > 0)) return 0;
-  if (k === 0) return hash(b) < cov * 1.25 ? 1 : 0;
-  if (k === 1) return hash(b) < (cov - 0.3) * 1.3 * (1 - (0.75 * K.nb[b]) / 12) ? 1 : 0;
+  if (k === 0) return t < cov * 1.25 ? 1 : 0;
+  if (k === 1) return t < (cov - 0.3) * 1.3 * (1 - (0.75 * K.nb[b]) / 12) ? 1 : 0;
   return 0;
 }
-const newPlates = () => ({ v: new Float32Array(256), sig: '', n: 0, of: 0 });
-function stepPlates(PL, K, cov, dt) {
+const newPlates = () => ({
+  v: new Float32Array(256),
+  turn: new Float32Array(256),
+  val: new Float32Array(256),
+  sig: '',
+  n: 0,
+  of: 0,
+  pat: false,
+});
+// the pattern decides where the shell forms. The skeleton as built (K, in the body's own units) is laid on the pattern sheet as it
+// is seen from the side, and every bone that can carry a patch gets its turn by how much pattern lies under its middle: the bones
+// under a spot or a stripe come first, so patches follow the pattern and neighbours get theirs together. As many bones get a patch
+// as without a pattern; only which ones changes. A bone that has its patch holds on to it a little, so the shell does not flicker.
+// at(x, y): the pattern there, 0..1, x and y in 0..1 (fields.js sheetSample).
+function plateTurns(PL, K, at) {
+  let x0 = 1e9,
+    x1 = -1e9,
+    y0 = 1e9,
+    y1 = -1e9;
+  const N = Math.min(K.n, 256),
+    ids = [];
+  for (let b = 0; b < N; b++) {
+    if (K.kind[b] > 1) continue;
+    const mx = (K.a[b * 3] + K.b[b * 3]) / 2,
+      my = (K.a[b * 3 + 1] + K.b[b * 3 + 1]) / 2;
+    x0 = Math.min(x0, mx);
+    x1 = Math.max(x1, mx);
+    y0 = Math.min(y0, my);
+    y1 = Math.max(y1, my);
+    ids.push(b);
+  }
+  // the body takes up the middle three quarters of the sheet, at its own proportions (the sheet is half again as wide as it is high)
+  const span = Math.max(x1 - x0, (y1 - y0) * 1.5, 1e-6);
+  for (const b of ids) {
+    const mx = (K.a[b * 3] + K.b[b * 3]) / 2,
+      my = (K.a[b * 3 + 1] + K.b[b * 3 + 1]) / 2;
+    PL.val[b] = at(0.5 + ((mx - (x0 + x1) / 2) / span) * 0.75, 0.5 + ((my - (y0 + y1) / 2) / span) * 1.5 * 0.75) + 0.12 * PL.v[b] + hash(b) * 1e-3;
+  }
+  ids.sort((p, q) => PL.val[q] - PL.val[p]);
+  ids.forEach((b, r) => (PL.turn[b] = (r + 0.5) / ids.length));
+  PL.pat = true;
+  return PL;
+}
+// at: the pattern (see plateTurns), or nothing for a scattered shell
+function stepPlates(PL, K, cov, dt, at, Kb) {
   if (PL.sig !== K.sig) {
     PL.sig = K.sig;
     PL.v.fill(0);
   }
+  if (at) plateTurns(PL, Kb || K, at);
+  else PL.pat = false;
   let n = 0,
     of = 0;
   const k = Math.min(1, dt * 1.5);
   for (let b = 0; b < K.n && b < 256; b++) {
     if (K.kind[b] < 2) of++;
-    PL.v[b] += (plateWant(K, b, cov) - PL.v[b]) * k;
+    PL.v[b] += (plateWant(K, b, cov, at ? PL.turn[b] : null) - PL.v[b]) * k;
     if (PL.v[b] > 0.5) n++;
   }
   PL.n = n;
@@ -4587,7 +4961,7 @@ function stepManners(E, dt, t, w) {
 // E is the creature's state. w: S, MD (mind), JS (manners), MO (heart), GW (growth), RM, lqMean, medC, floorY(x, z), rnd,
 // camDir(), hand, beat, restY (where it lies when asleep).
 function stepBody(B, E, dt, t, w) {
-  const { SK, WS, CH, SP, TRo, FLD, PL, eD, eP, EN } = B,
+  const { SK, WS, CH, SP, TRo, FLD, PL, PF, eD, eP, EN } = B,
     { S, MD, JS, MO, GW, RM, lqMean, medC, floorY, beat, restY } = w,
     L = S.limbs;
   const f = E.fade,
@@ -4676,6 +5050,20 @@ function stepBody(B, E, dt, t, w) {
   });
   E.burst = 0;
   // its shell: patches on some bones, more of them as it grows; none on a blob form, a light-form or a fading one
+  // Where they form is decided by a pattern that lives on a sheet of its own (fields.js): it is this individual's, grown from the
+  // moment it was born, it drifts slowly all its life, and it dissolves as the creature fades and grows again when it is back.
+  const want = S.shell.pattern === 'none' ? 'none' : S.shell.pattern === 'stripes' ? 'stripes' : 'spots',
+    react = 1 - sm(0.15, 0.5, f);
+  if (PF.kind !== want || (want !== 'none' && react > 0.9 && PF.age > 400 && sheetAlive(PF) < 0.02)) {
+    sowSheet(PF, want, B.seed);
+    PF.left = GROWN[want];
+  }
+  if (PF.left > 0) {
+    // a new pattern grows in over a few frames, not in one long one
+    const n = Math.min(PF.left, 400);
+    stepSheet(PF, n, 1);
+    PF.left -= n;
+  } else liveSheet(PF, dt, react);
   stepPlates(
     PL,
     WS,
@@ -4685,12 +5073,15 @@ function stepBody(B, E, dt, t, w) {
       (1 - (E.ghost || 0)) *
       (1 - sm(0.15, 0.4, E.fade)),
     dt,
+    want === 'none' ? null : (x, y) => sheetSample(PF, x, y),
+    SK,
   );
   for (let i = 0; i < B.n; i++) {
     const k = i * 3,
       k4 = i * 4;
+    // one pool (pool.js): in the cube a grain at rest is one of the bed's grains, and the bed draws it
     eD[k4] = FLD.p[k];
-    eD[k4 + 1] = FLD.p[k + 1];
+    eD[k4 + 1] = S.cube && FLD.st[i] === REST ? 1e6 : FLD.p[k + 1];
     eD[k4 + 2] = FLD.p[k + 2];
     eD[k4 + 3] = FLD.kind[i] * 2 + Math.min(0.999, FLD.grey[i]);
     eP[i] = FLD.st[i] === BOUND ? PL.v[FLD.bone[i]] : 0;
@@ -4773,6 +5164,8 @@ function newCreature(o) {
     SP: newSpine(),
     TRo: new Float32Array(JOINTS * 3),
     PL: newPlates(),
+    PF: newSheet(48, 32), // the pattern its shell follows
+    seed: Math.floor((life.born || 1) / 1000) % 2147483647 || 1, // its own, for life
     EN: { push: 0, glow: 0, sx: -999, sy: -999 },
     FLD: null,
     n: 0,
@@ -4925,6 +5318,7 @@ function newCreature(o) {
     EN: B.EN,
     JS,
     PL: B.PL,
+    PF: B.PF,
     MO,
     SK: B.SK,
     WS: B.WS,
@@ -5083,14 +5477,39 @@ function tierText(l, GW) {
     (nf ? ' ' + NAMES[nf] + ' comes at step ' + FORM_AT[nf] + '.' : '')
   );
 }
-const engineText = (engine, grains, trueFluid) =>
-  engine === 'grains'
+const viewText = (view) =>
+  view === 'cube'
+    ? 'Only the cube and what is in it: the creature is neither shown nor worked out.'
+    : view === 'pet'
+      ? 'Only the creature, in open space: the cube is neither shown nor worked out.'
+      : 'The creature in the cube: each feels the other.';
+const cubeOnlyText = (state, full) => 'The cube alone. ' + state + ', ' + Math.round(full * 100) + '% full.';
+// one pool (pool.js): p = { n, worth, held, bed }
+const poolText = (p, view) =>
+  view === 'pet'
+    ? ''
+    : 'One mass of ' +
+      p.n.toLocaleString('en') +
+      ' grains: ' +
+      p.bed.toLocaleString('en') +
+      ' in the bed, ' +
+      (p.n - p.bed).toLocaleString('en') +
+      ' in the creature' +
+      (p.worth > 1 ? ' (one bed grain makes ' + p.worth + ' of its finer grains).' : '.');
+const engineText = (engine, grains, trueFluid, fine) =>
+  engine === 'gpu'
     ? grains.toLocaleString('en') +
-      ' grains, each one rolling, sliding and stacking on the others.' +
-      (trueFluid
-        ? ' As a fluid they press and draw on each other: it levels, holds a surface and stays whole.'
-        : ' As a fluid they are only slippery balls.')
-    : 'One surface that slides and sloshes: light, for a slow device.';
+      ' grains moved on the graphics card' +
+      (fine > 1 ? ', each drawn as ' + fine + ' fine grains.' : '.') +
+      ' Each grain turns from sand to fluid by itself, from the top of the bed down, and where something moves.'
+    : engine === 'grains'
+      ? grains.toLocaleString('en') +
+        ' grains, each one rolling, sliding and stacking on the others' +
+        (fine > 1 ? ', each drawn as ' + fine + ' fine grains (' + (grains * fine).toLocaleString('en') + ' in all).' : '.') +
+        (trueFluid
+          ? ' As a fluid they press and draw on each other: it levels, holds a surface and stays whole.'
+          : ' As a fluid they are only slippery balls.')
+      : 'One surface that slides and sloshes: light, for a slow device.';
 const skinText = (skin) =>
   skin.amt < 0.02
     ? 'Off: every grain is drawn as a grain.'
@@ -5098,11 +5517,15 @@ const skinText = (skin) =>
       ? 'One smooth surface where grains are dense; ' + (skin.hide ? 'loose grains are hidden.' : 'loose grains stay grains.')
       : 'Grains show through the skin.';
 // PL: its shell (plates.js): n bones of `of` carry a patch
-const shellText = (lv, PL, form) =>
+const shellText = (lv, PL, form, pattern) =>
   lv < SHELL_AT
     ? 'No shell yet: the first patch comes at step ' + SHELL_AT + ', with its first creature form.'
     : PL.n
-      ? PL.n + ' of ' + PL.of + ' bones carry a patch of shell.'
+      ? PL.n +
+        ' of ' +
+        PL.of +
+        ' bones carry a patch of shell' +
+        (pattern === 'spots' ? ', where its spots lie.' : pattern === 'stripes' ? ', along its stripes.' : ', scattered.')
       : isIncorp(form) || form === 'ideoform'
         ? 'A blob form carries no shell.'
         : 'Its shell is forming.';
@@ -5139,6 +5562,1175 @@ const tableHelp = (mode) =>
     : mode === 'draw'
       ? 'Draw its shape; it faces right. A slow hand, a quick one, a shaky one each make a different creature. Nodes appear by themselves when you lift.'
       : 'Drag a node to move it. Tap twice to grow it, three times to shrink it. Tap one node, then another, to join or part them. Tap the table to add a node.';
+
+// ==== module echo
+const ECHO = (() => {
+// homokkocka.js - the sand cube (Homokkocka): a glass cube half filled with chroma sand that changes phase between
+// grains and water by the sand sea's rules (src/creator/sandsea.js, from Nooro's chroma water):
+//   1. a liquid level, here from the slider (or the auto-swing, which plays one sand sea event's life: the four marks
+//      .04 .16 .80 .94, then a rest as sand);
+//   2. a front, not a switch: the level reaches the top of the bed first and sinks into it (the sand sea's "from
+//      upwind" with "up" for "upwind"), and every grain's own phase follows its target at a finite rate;
+//   3. motion fluidises the sand locally: a grain's agitation rises with its speed against the glass, a moving object
+//      near it and the glass's own shaking, and relaxes back;
+//   4. mass is kept: the phase only changes how grains move; no grain is ever added, dropped or hidden.
+// Physics: position-based dynamics (Macklin & Müller, "Position Based Fluids", 2013; Macklin et al., "Unified Particle
+// Physics for Real-Time Applications", 2014): a fluid density constraint, and for grains contact plus static / kinetic
+// friction (that is what holds an angle of repose), one phase value per grain blending the two. The glass cube's six
+// walls and three solid colliders (a ball, a cube, a stirring paddle) close it. The sim runs in the cube's own frame:
+// tilting turns gravity, shaking adds the frame's inertial forces.
+// Pure (no DOM, no three.js), seeded; the CPU solver here is the fallback path and the reference the GPU shaders
+// (src/creator/homokkocka-glsl.js) mirror.
+// ---- In the Sand pet (SandPet/src/modules/echo.js) ----------------------------------------------------------------
+// A copy of Echo's src/creator/homokkocka.js from living-space3d (commit 10b91d2, 2026-12-19; the read-only reference is on
+// branch dn/echo-homokkocka, SandPet/ref/homokkocka/). Changed here, and nothing else:
+//   1. sandsea.js is not imported: its MARKS, sm and liqEnv are written out below (same values, same formulas);
+//   2. step(ctrl) also takes ctrl.room (how much more room a grain takes as water than as sand; 1 = the original) and
+//      ctrl.mat ({ muS, muK, dampSand, dampFluid }; left out = the original HK values), so that the pet's matter record
+//      and its sand : fluid ratio reach the solver; wallsAndObjects takes the same mat as a last argument;
+//   3. createSim keeps its `fill` for the bed's height (it was already an option; the front now uses it too).
+// The page takes this file whole, as the namespace ECHO (build.js), so its names meet no other module's.
+const MARKS = [0.04, 0.16, 0.80, 0.94];         // melts, fully liquid, starts to settle, grain again (sandsea.js)
+const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const liqEnv = (ph, L = MARKS) => sm(L[0], L[1], ph) * (1 - sm(L[2], L[3], ph));
+
+// ---------------------------------------------------------------- constants
+const HK = {
+  H: 1,                       // the cube's half size (box units; the page draws one unit as BOX_SCALE world units)
+  fill: 0.5,                  // half filled
+  g: 9.8,                     // gravity, box units / s²
+  dt: 1 / 60,                 // one step
+  iters: 2,                   // solver iterations, each: density lambda, push, grain friction (GPU)
+  itersCpu: 2,                // the same on the CPU (what the tests check)
+  vmax: 9,                    // speed clamp, box units / s
+  counts: { gpu: [16384, 32768, 65536], gpuDefault: 32768, reduced: 16384, cpu: 8000, cpuReduced: 5000 },
+  muS: 0.85, muK: 0.55,       // grain friction, static / kinetic (between grains and against the glass and objects)
+  omega: 1.5,                 // over-relaxation of the averaged grain contacts (Jacobi)
+  grip: 1.2,                  // grain friction reaches from this many spacings (the density constraint keeps grains near d)
+  maxPush: 0.3,              // the density push of one iteration is capped at this many spacings (no explosive release)
+  epsRel: 0.1,                // the density constraint's relaxation, relative to the rest lattice's gradient sum
+  scorr: 0.02,                // artificial pressure (tensile instability), as a compression it stands for
+  dampFluid: 0.004, dampSand: 0.03,   // velocity damping per step
+  sleep: 0.06,                // a grain slower than this (box units / s) does not creep (Macklin 2014, sleeping)
+  phase: { melt: 0.35, settle: 0.9 },          // time constants (s) of a grain's phase following its target
+  agit: { tau: 0.6, v0: 1.6, kv: 0.45, kc: 0.7, ks: 0.6, a0: 0.25, a1: 1.0, reach: 2.5 },
+  swing: { period: 24, life: 0.75, min: 8, max: 60 },   // auto-swing: one sand sea event over 75% of the period, then sand
+};
+
+// ---------------------------------------------------------------- seeded random (the sand sea's)
+function rng(seed = 7) {
+  let s = seed >>> 0;
+  return () => { s = (s + 0x6d2b79f5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+// ---------------------------------------------------------------- the phase rules
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+// the front: level L (0 sand .. 1 water) reaches a grain at height h01 in the bed (0 floor .. 1 top of the half fill)
+// from the top first: the sand sea's clamp(L*1.6 - .6*downwind) with "below the top" for "downwind", smoothstepped
+function frontLevel(L, h01) {
+  const t = clamp01(L * 1.6 - 0.6 * (1 - clamp01(h01)));
+  return t * t * (3 - 2 * t);
+}
+// a grain's height in the bed: its position along "up" (against the gravity it feels), 0 at the floor .. 1 at half fill
+function bedHeight(x, y, z, up, H = HK.H, fill = HK.fill) {
+  return clamp01(((x * up[0] + y * up[1] + z * up[2]) + H) / (2 * H * fill));
+}
+// what a grain aims for: the front, or its agitation if that is higher (motion fluidises locally)
+function phaseTarget(L, h01, agit, A = HK.agit) {
+  return Math.max(frontLevel(L, h01), sm(A.a0, A.a1, agit));
+}
+// a grain's phase follows its target: quicker to melt than to settle; never a jump
+function relaxPhase(ph, target, dt, P = HK.phase) {
+  const tau = target > ph ? P.melt : P.settle;
+  return ph + (target - ph) * (1 - Math.exp(-dt / tau));
+}
+// what agitates a grain: its speed against the glass above v0, an object moving near it, the glass shaking
+// (inertial acceleration beyond what gravity gives), each scaled; it decays with tau and takes the larger
+function agitationInput(speed, colliderInfl, shake, A = HK.agit) {
+  return Math.max(A.kv * Math.max(0, speed - A.v0), A.kc * colliderInfl, A.ks * shake);
+}
+function agitationStep(a, input, dt, A = HK.agit) {
+  return Math.max(a * Math.exp(-dt / A.tau), input);
+}
+// a moving object's reach: its speed, fading with the distance from its surface (in kernel radii)
+function colliderInfluence(dist, speed, h, A = HK.agit) {
+  const q = Math.max(0, dist) / (A.reach * h);
+  return speed * Math.exp(-q * q);
+}
+
+// ---------------------------------------------------------------- the auto-swing (Automatikus lengetés)
+// One sand sea event's life over `life` of the period (liquid level = liqEnv with the four marks), then sand for the
+// rest of it. Pausable; the period can change without a jump (the clock keeps its fraction).
+function swingLevel(t, period = HK.swing.period, life = HK.swing.life) {
+  const f = ((t % period) + period) % period / period;
+  return f < life ? liqEnv(f / life) : 0;
+}
+function createSwing({ period = HK.swing.period, on = true, life = HK.swing.life } = {}) {
+  const s = {
+    on, period, life, t: 0,
+    step(dt) { if (s.on) s.t += dt; return s.level(); },
+    level() { return swingLevel(s.t, s.period, s.life); },
+    pause() { s.on = false; }, resume() { s.on = true; }, toggle() { s.on = !s.on; return s.on; },
+    setPeriod(p) {
+      const np = Math.min(HK.swing.max, Math.max(HK.swing.min, p));
+      const f = ((s.t % s.period) + s.period) % s.period / s.period;
+      s.period = np; s.t = f * np;
+    },
+    // where in the cycle the level is first `L` while rising (to start the swing from the slider's place)
+    seek(L) { const L1 = clamp01(L); let best = 0; for (let k = 0; k <= 400; k++) { const f = k / 400 * s.life * 0.5; if (liqEnv(f / s.life) <= L1) best = f; } s.t = best * s.period; },
+  };
+  return s;
+}
+
+// ---------------------------------------------------------------- the grains and the kernel
+// the rest spacing that fills `fill` of the cube with n grains
+function spacing(n, H = HK.H, fill = HK.fill) { return Math.cbrt((2 * H) * (2 * H) * (2 * H * fill) / n); }
+
+const poly6 = (r2, h) => { const d = h * h - r2; return d > 0 ? 315 / (64 * Math.PI * h ** 9) * d * d * d : 0; };
+// the constants of one particle count: spacing d, radius r, kernel h = 2d, the grid (cell >= h), the rest density of
+// the lattice, the density constraint's relaxation, the artificial pressure
+function kernel(n, H = HK.H, fill = HK.fill) {
+  const d = spacing(n, H, fill), h = 2 * d, G = Math.max(1, Math.floor(2 * H / h)), cell = 2 * H / G;
+  let rho0 = 0, S0 = 0; const K = Math.ceil(h / d);
+  for (let i = -K; i <= K; i++) for (let j = -K; j <= K; j++) for (let k = -K; k <= K; k++) {
+    const x = i * d, y = j * d, z = k * d, r2 = x * x + y * y + z * z;
+    rho0 += poly6(r2, h);
+  }
+  for (let i = -K; i <= K; i++) for (let j = -K; j <= K; j++) for (let k = -K; k <= K; k++) {
+    const x = i * d, y = j * d, z = k * d, r = Math.hypot(x, y, z);
+    if (r > 0 && r < h) { const gm = 45 / (Math.PI * h ** 6) * (h - r) ** 2 / rho0; S0 += gm * gm; }
+  }
+  const eps = HK.epsRel * S0, dq = 0.2 * h, wdq = poly6(dq * dq, h);
+  return { n, d, r: d / 2, h, G, cell, rho0, S0, eps, wdq, scorrK: HK.scorr / (S0 + eps), k6: 315 / (64 * Math.PI * h ** 9), ks: 45 / (Math.PI * h ** 6) };
+}
+
+// the bed: a jittered lattice in the lower half of the cube, bottom layer first, exactly n grains (xyz + phase 0)
+function bed(n, seed = 7, H = HK.H, fill = HK.fill) {
+  const d = spacing(n, H, fill), r = d / 2, nx = Math.max(1, Math.floor(2 * H / d)), rnd = rng(seed);
+  const off = -H + (2 * H - (nx - 1) * d) / 2, out = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const layer = Math.floor(i / (nx * nx)), k = i % (nx * nx), a = k % nx, b = Math.floor(k / nx);
+    const j = () => (rnd() - 0.5) * 0.1 * d;
+    out[i * 4] = off + a * d + j(); out[i * 4 + 1] = Math.min(H - r, -H + r + layer * d + Math.abs(j())); out[i * 4 + 2] = off + b * d + j(); out[i * 4 + 3] = 0;
+  }
+  return out;
+}
+// a cone of grains on the floor, a lattice of spacing d, radius R, slope deg (for the angle of repose check)
+function cone(d, R = 0.85, deg = 35, H = HK.H) {
+  const pts = [], tn = Math.tan(deg * Math.PI / 180);
+  for (let y = -H + d / 2; y < H; y += d) for (let x = -R; x <= R + 1e-9; x += d) for (let z = -R; z <= R + 1e-9; z += d) {
+    const q = Math.hypot(x, z); if (q <= R && y + H - d / 2 <= (R - q) * tn) pts.push(x, y, z, 0);
+  }
+  return Float32Array.from(pts);
+}
+
+// ---------------------------------------------------------------- the frame: gravity and the inertial forces
+// The cube turns by q (the world from the cube) and moves; the sim sees gravity in the cube's axes and, from the
+// cube's own motion, a linear acceleration A, angular velocity w and angular acceleration al (all in the cube's axes).
+function rotateInv(q, v) {          // q = [x, y, z, w] unit quaternion; returns q^-1 v
+  const [x, y, z, w] = q, ix = -x, iy = -y, iz = -z;
+  const tx = 2 * (iy * v[2] - iz * v[1]), ty = 2 * (iz * v[0] - ix * v[2]), tz = 2 * (ix * v[1] - iy * v[0]);
+  return [v[0] + w * tx + (iy * tz - iz * ty), v[1] + w * ty + (iz * tx - ix * tz), v[2] + w * tz + (ix * ty - iy * tx)];
+}
+function localGravity(q, g = HK.g) { return rotateInv(q, [0, -g, 0]); }
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+// the acceleration a grain at x moving at v feels in the cube's frame
+function frameAccel(x, v, f) {
+  const { gl, A = [0, 0, 0], w = [0, 0, 0], al = [0, 0, 0] } = f;
+  const e = cross(al, x), c = cross(w, cross(w, x)), co = cross(w, v);
+  return [gl[0] - A[0] - e[0] - c[0] - 2 * co[0], gl[1] - A[1] - e[1] - c[1] - 2 * co[1], gl[2] - A[2] - e[2] - c[2] - 2 * co[2]];
+}
+// how hard the glass shakes a grain, relative to gravity (0 when it only stands or turns slowly)
+function shakeOf(x, f, g = HK.g) {
+  const { A = [0, 0, 0], w = [0, 0, 0], al = [0, 0, 0] } = f, e = cross(al, x), c = cross(w, cross(w, x));
+  return Math.max(0, Math.hypot(A[0] + e[0] + c[0], A[1] + e[1] + c[1], A[2] + e[2] + c[2]) / g - 0.15);
+}
+
+// ---------------------------------------------------------------- colliders (in the cube's frame)
+// { kind: 'ball', on, c, r, c0 } or { kind: 'box', on, c, half, R, c0, R0 }; R, R0: column-major 3x3, collider -> cube
+const mulT = (R, v) => [R[0] * v[0] + R[1] * v[1] + R[2] * v[2], R[3] * v[0] + R[4] * v[1] + R[5] * v[2], R[6] * v[0] + R[7] * v[1] + R[8] * v[2]];
+const mul = (R, q) => [R[0] * q[0] + R[3] * q[1] + R[6] * q[2], R[1] * q[0] + R[4] * q[1] + R[7] * q[2], R[2] * q[0] + R[5] * q[1] + R[8] * q[2]];
+// signed distance from a collider's surface (negative inside)
+function colliderDist(col, x) {
+  if (col.kind === 'ball') return Math.hypot(x[0] - col.c[0], x[1] - col.c[1], x[2] - col.c[2]) - col.r;
+  const q = mulT(col.R, [x[0] - col.c[0], x[1] - col.c[1], x[2] - col.c[2]]);
+  const o = [Math.abs(q[0]) - col.half[0], Math.abs(q[1]) - col.half[1], Math.abs(q[2]) - col.half[2]];
+  return Math.hypot(Math.max(o[0], 0), Math.max(o[1], 0), Math.max(o[2], 0)) + Math.min(Math.max(o[0], o[1], o[2]), 0);
+}
+// where the collider carried a point that sat at x0 when the step began (its own motion this step)
+function colliderCarry(col, x0) {
+  if (col.kind === 'ball') return [x0[0] + col.c[0] - col.c0[0], x0[1] + col.c[1] - col.c0[1], x0[2] + col.c[2] - col.c0[2]];
+  const q = mulT(col.R0, [x0[0] - col.c0[0], x0[1] - col.c0[1], x0[2] - col.c0[2]]), p = mul(col.R, q);
+  return [p[0] + col.c[0], p[1] + col.c[1], p[2] + col.c[2]];
+}
+// push a grain of radius rad out of the collider; returns [x, n, pen] (pen 0: no contact)
+function colliderPush(col, x, rad) {
+  if (col.kind === 'ball') {
+    const dx = x[0] - col.c[0], dy = x[1] - col.c[1], dz = x[2] - col.c[2], L = Math.hypot(dx, dy, dz), R = col.r + rad;
+    if (L >= R) return [x, null, 0];
+    const n = L > 1e-9 ? [dx / L, dy / L, dz / L] : [0, 1, 0];
+    return [[col.c[0] + n[0] * R, col.c[1] + n[1] * R, col.c[2] + n[2] * R], n, R - L];
+  }
+  const q = mulT(col.R, [x[0] - col.c[0], x[1] - col.c[1], x[2] - col.c[2]]), b = [col.half[0] + rad, col.half[1] + rad, col.half[2] + rad];
+  if (Math.abs(q[0]) >= b[0] || Math.abs(q[1]) >= b[1] || Math.abs(q[2]) >= b[2]) return [x, null, 0];
+  let a = 0, m = Infinity; for (let k = 0; k < 3; k++) { const s = b[k] - Math.abs(q[k]); if (s < m) { m = s; a = k; } }
+  const sg = q[a] >= 0 ? 1 : -1; q[a] = sg * b[a];
+  const nl = [0, 0, 0]; nl[a] = sg;
+  const p = mul(col.R, q), n = mul(col.R, nl);
+  return [[p[0] + col.c[0], p[1] + col.c[1], p[2] + col.c[2]], n, m];
+}
+// a collider's speed this step at its surface nearest x (translation and turn), box units / s
+function colliderSpeed(col, x, dt) {
+  const c = colliderCarry(col, x);
+  return Math.hypot(c[0] - x[0], c[1] - x[1], c[2] - x[2]) / dt;
+}
+
+// ---------------------------------------------------------------- the CPU solver (the fallback path, the reference)
+// createSim(n, opts) -> { n, k, x, v, ph, ag, step(ctrl), stats() }
+//   ctrl: { level, dt, frame: { gl, A, w, al }, colliders: [...] }  (the cube's frame, see above)
+//   start: the grains' first places (xyz + phase per grain), else the half-filled bed
+function createSim(n, { seed = 7, start = null, iters = HK.itersCpu, H = HK.H, fill = HK.fill } = {}) {
+  const k = kernel(n, H, fill);
+  const x = new Float32Array(n * 3), v = new Float32Array(n * 3), ph = new Float32Array(n), ag = new Float32Array(n);
+  const p = new Float32Array(n * 3), p2 = new Float32Array(n * 3), lam = new Float32Array(n);
+  if (!start) start = bed(n, seed, H, fill);
+  for (let i = 0; i < n; i++) { x[i * 3] = start[i * 4]; x[i * 3 + 1] = start[i * 4 + 1]; x[i * 3 + 2] = start[i * 4 + 2]; }
+  const G = k.G, cells = G * G * G, cellStart = new Int32Array(cells + 1), order = new Int32Array(n), cellOf = new Int32Array(n);
+  const lo = -H + k.r, hi = H - k.r, h2 = k.h * k.h, d = k.d, df = HK.grip * d, gw = (df - d) / 2;
+  const cellIdx = (px, py, pz) => {
+    const cx = Math.min(G - 1, Math.max(0, Math.floor((px + H) / k.cell))), cy = Math.min(G - 1, Math.max(0, Math.floor((py + H) / k.cell))), cz = Math.min(G - 1, Math.max(0, Math.floor((pz + H) / k.cell)));
+    return (cz * G + cy) * G + cx;
+  };
+  function grid(P) {
+    cellStart.fill(0);
+    for (let i = 0; i < n; i++) { const c = cellIdx(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); cellOf[i] = c; cellStart[c + 1]++; }
+    for (let c = 0; c < cells; c++) cellStart[c + 1] += cellStart[c];
+    const fillAt = cellStart.slice(0, cells);
+    for (let i = 0; i < n; i++) order[fillAt[cellOf[i]]++] = i;
+  }
+  // the neighbour lists, once a step: every other grain within 1.1 h in the 27 cells around (the iterations re-check h)
+  const MAXN = 96, nbS = new Int32Array(n + 1), nb = new Int32Array(n * MAXN), r2l = 1.21 * k.h * k.h;
+  function neighbours(P) {
+    let w = 0;
+    for (let i = 0; i < n; i++) {
+      nbS[i] = w; const c = cellOf[i], cx = c % G, cy = Math.floor(c / G) % G, cz = Math.floor(c / (G * G)), xi = P[i * 3], yi = P[i * 3 + 1], zi = P[i * 3 + 2], cap = w + MAXN;
+      for (let z = Math.max(0, cz - 1); z <= Math.min(G - 1, cz + 1); z++) for (let y = Math.max(0, cy - 1); y <= Math.min(G - 1, cy + 1); y++) {
+        const a = (z * G + y) * G + Math.max(0, cx - 1), b = (z * G + y) * G + Math.min(G - 1, cx + 1);
+        for (let q = cellStart[a]; q < cellStart[b + 1] && w < cap; q++) {
+          const j = order[q]; if (j === i) continue;
+          const rx = xi - P[j * 3], ry = yi - P[j * 3 + 1], rz = zi - P[j * 3 + 2];
+          if (rx * rx + ry * ry + rz * rz < r2l) nb[w++] = j;
+        }
+      }
+    }
+    nbS[n] = w;
+  }
+  const sim = {
+    n, k, x, v, ph, ag, steps: 0,
+    step(ctrl) {
+      const room = ctrl.room ?? 1, M = ctrl.mat || HK;
+      const dt = ctrl.dt ?? HK.dt, L = ctrl.level ?? 0, fr = ctrl.frame || { gl: [0, -HK.g, 0] }, cols = (ctrl.colliders || []).filter((c) => c.on !== false);
+      // predict
+      for (let i = 0; i < n; i++) {
+        const xi = [x[i * 3], x[i * 3 + 1], x[i * 3 + 2]], vi = [v[i * 3], v[i * 3 + 1], v[i * 3 + 2]], a = frameAccel(xi, vi, fr);
+        let vx = vi[0] + a[0] * dt, vy = vi[1] + a[1] * dt, vz = vi[2] + a[2] * dt; const s = Math.hypot(vx, vy, vz);
+        if (s > HK.vmax) { vx *= HK.vmax / s; vy *= HK.vmax / s; vz *= HK.vmax / s; }
+        // not clamped here: the walls do it in the solve, where the grains' friction against the glass sees how far they pressed
+        p[i * 3] = xi[0] + vx * dt; p[i * 3 + 1] = xi[1] + vy * dt; p[i * 3 + 2] = xi[2] + vz * dt;
+      }
+      grid(p); neighbours(p);
+      const self = k.k6 * h2 * h2 * h2, x0 = [0, 0, 0], q = [0, 0, 0];
+      let A = p, B = p2;
+      for (let it = 0; it < iters; it++) {
+        // the density constraint's lambda per grain
+        for (let i = 0; i < n; i++) {
+          const xi = A[i * 3], yi = A[i * 3 + 1], zi = A[i * 3 + 2]; let rho = self, gx = 0, gy = 0, gz = 0, sg = 0;
+          for (let m = nbS[i]; m < nbS[i + 1]; m++) {
+            const j = nb[m], rx = xi - A[j * 3], ry = yi - A[j * 3 + 1], rz = zi - A[j * 3 + 2], r2 = rx * rx + ry * ry + rz * rz;
+            if (r2 >= h2) continue;
+            const dd = h2 - r2; rho += k.k6 * dd * dd * dd;
+            if (r2 < 1e-14) continue;
+            const r = Math.sqrt(r2), gm = -k.ks * (k.h - r) * (k.h - r) / r / k.rho0;
+            gx += gm * rx; gy += gm * ry; gz += gm * rz; sg += gm * gm * r2;
+          }
+          const C = Math.max(0, rho * (1 + (room - 1) * ph[i]) / k.rho0 - 1);   // as water a grain asks for `room` times the room
+          lam[i] = -C / (sg + gx * gx + gy * gy + gz * gz + k.eps);
+        }
+        // positions: fluid push (weighted by the pair's phase), grain contacts and friction (by the rest), then walls and objects
+        for (let i = 0; i < n; i++) {
+          const xi = A[i * 3], yi = A[i * 3 + 1], zi = A[i * 3 + 2], pi = ph[i];
+          const dix = xi - x[i * 3], diy = yi - x[i * 3 + 1], diz = zi - x[i * 3 + 2];
+          let fx = 0, fy = 0, fz = 0, cx = 0, cy = 0, cz = 0, nc = 0;
+          for (let m = nbS[i]; m < nbS[i + 1]; m++) {
+            const j = nb[m], rx = xi - A[j * 3], ry = yi - A[j * 3 + 1], rz = zi - A[j * 3 + 2], r2 = rx * rx + ry * ry + rz * rz;
+            if (r2 >= h2 || r2 < 1e-14) continue;
+            const r = Math.sqrt(r2), w = 0.5 * (pi + ph[j]);
+            {  // incompressible in both phases: sand does not pack denser than water, so the change never has to blow it apart
+              const dd = h2 - r2, wq = k.k6 * dd * dd * dd / k.wdq, sc = k.scorrK * wq * wq * wq * wq;
+              const gm = -k.ks * (k.h - r) * (k.h - r) / r, s = (lam[i] + lam[j] - sc) * gm;
+              fx += s * rx; fy += s * ry; fz += s * rz;
+            }
+            if (w < 1 && r < d) {   // grains touch at d: pushed apart if closer
+              const pen = d - r, u = 1 - w;
+              cx += u * 0.5 * pen * rx / r; cy += u * 0.5 * pen * ry / r; cz += u * 0.5 * pen * rz / r; nc++;
+            }
+          }
+          fx /= k.rho0; fy /= k.rho0; fz /= k.rho0;
+          const fl = Math.hypot(fx, fy, fz), fm = HK.maxPush * d; if (fl > fm) { fx *= fm / fl; fy *= fm / fl; fz *= fm / fl; }
+          let nx = xi + fx, ny = yi + fy, nz = zi + fz;
+          if (nc > 0) { nx += HK.omega * cx / nc; ny += HK.omega * cy / nc; nz += HK.omega * cz / nc; }
+          if (cols.length || nx < lo + gw || nx > hi - gw || ny < lo + gw || ny > hi - gw || nz < lo + gw || nz > hi - gw) {
+            q[0] = nx; q[1] = ny; q[2] = nz; x0[0] = x[i * 3]; x0[1] = x[i * 3 + 1]; x0[2] = x[i * 3 + 2];
+            const c = wallsAndObjects(q, x0, pi, cols, k.r, lo, hi, gw, M); nx = c[0]; ny = c[1]; nz = c[2];
+          }
+          B[i * 3] = nx; B[i * 3 + 1] = ny; B[i * 3 + 2] = nz;
+        }
+        // grain friction, after the push (so the push's own sideways part is held too): every pair of grains within
+        // df of each other (the density constraint keeps them near d) removes their relative sideways move of the step,
+        // all of it below the static limit, part of it above; it adds up over the grains a grain grips, but never
+        // undoes more than the grain's own move
+        for (let i = 0; i < n; i++) {
+          const xi = B[i * 3], yi = B[i * 3 + 1], zi = B[i * 3 + 2], pi = ph[i];
+          let tx2 = 0, ty2 = 0, tz2 = 0;
+          const dix = xi - x[i * 3], diy = yi - x[i * 3 + 1], diz = zi - x[i * 3 + 2];
+          if (pi < 1) for (let m = nbS[i]; m < nbS[i + 1]; m++) {
+            const j = nb[m], w = 0.5 * (pi + ph[j]); if (w >= 1) continue;
+            const rx = xi - B[j * 3], ry = yi - B[j * 3 + 1], rz = zi - B[j * 3 + 2], r2 = rx * rx + ry * ry + rz * rz;
+            if (r2 >= df * df || r2 < 1e-14) continue;
+            const r = Math.sqrt(r2), nx = rx / r, ny = ry / r, nz = rz / r, pf = df - r;
+            const ex = dix - (B[j * 3] - x[j * 3]), ey = diy - (B[j * 3 + 1] - x[j * 3 + 1]), ez = diz - (B[j * 3 + 2] - x[j * 3 + 2]);
+            const en = ex * nx + ey * ny + ez * nz, tx = ex - en * nx, ty = ey - en * ny, tz = ez - en * nz, lt = Math.hypot(tx, ty, tz);
+            const f = (1 - w) * 0.5 * (lt < M.muS * pf ? 1 : Math.min(M.muK * pf / Math.max(lt, 1e-12), 1));
+            tx2 -= f * tx; ty2 -= f * ty; tz2 -= f * tz;
+          }
+          const tl = Math.hypot(tx2, ty2, tz2), tm = Math.hypot(dix, diy, diz);
+          if (tl > tm) { tx2 *= tm / tl; ty2 *= tm / tl; tz2 *= tm / tl; }
+          A[i * 3] = Math.min(hi, Math.max(lo, xi + tx2)); A[i * 3 + 1] = Math.min(hi, Math.max(lo, yi + ty2)); A[i * 3 + 2] = Math.min(hi, Math.max(lo, zi + tz2));
+        }
+      }
+      // velocities, sleeping, agitation, phase
+      const up = (() => { const g = fr.gl, m = Math.hypot(g[0], g[1], g[2]) || 1; return [-g[0] / m, -g[1] / m, -g[2] / m]; })();
+      for (let i = 0; i < n; i++) {
+        let px = A[i * 3], py = A[i * 3 + 1], pz = A[i * 3 + 2];
+        if (!Number.isFinite(px + py + pz)) { px = x[i * 3]; py = x[i * 3 + 1]; pz = x[i * 3 + 2]; }
+        let vx = (px - x[i * 3]) / dt, vy = (py - x[i * 3 + 1]) / dt, vz = (pz - x[i * 3 + 2]) / dt; let s = Math.hypot(vx, vy, vz);
+        if (ph[i] < 0.3 && s < HK.sleep) { px = x[i * 3]; py = x[i * 3 + 1]; pz = x[i * 3 + 2]; vx = vy = vz = 0; s = 0; }
+        const damp = 1 - (M.dampSand + (M.dampFluid - M.dampSand) * ph[i]);
+        vx *= damp; vy *= damp; vz *= damp;
+        x[i * 3] = px; x[i * 3 + 1] = py; x[i * 3 + 2] = pz; v[i * 3] = vx; v[i * 3 + 1] = vy; v[i * 3 + 2] = vz;
+        const xi = [px, py, pz];
+        let infl = 0; for (const c of cols) infl = Math.max(infl, colliderInfluence(colliderDist(c, xi), colliderSpeed(c, xi, dt), k.h));
+        ag[i] = agitationStep(ag[i], agitationInput(s, infl, shakeOf(xi, fr)), dt);
+        ph[i] = relaxPhase(ph[i], phaseTarget(L, bedHeight(px, py, pz, up, H, fill), ag[i]), dt);
+      }
+      sim.steps++;
+    },
+    stats() { return stats(x, ph, n, H); },
+  };
+  return sim;
+}
+
+// the glass's six walls, then each object: push out, and grains (by 1 - phase) hold on by friction against what they touch
+// gw: the grip margin (a grain within gw of a wall grips it, as grains grip each other from HK.grip spacings)
+function wallsAndObjects(q, x0, phi, cols, rad, lo, hi, gw = 0, M = HK) {
+  const sand = 1 - phi;
+  let c = [Math.min(hi, Math.max(lo, q[0])), Math.min(hi, Math.max(lo, q[1])), Math.min(hi, Math.max(lo, q[2]))];
+  const pen = [0, 0, 0];
+  for (let a = 0; a < 3; a++) pen[a] = Math.max(0, lo + gw - q[a], q[a] - (hi - gw));
+  const pm = Math.max(pen[0], pen[1], pen[2]);
+  if (pm > 0 && sand > 0) {
+    const t = [pen[0] > 0 ? 0 : c[0] - x0[0], pen[1] > 0 ? 0 : c[1] - x0[1], pen[2] > 0 ? 0 : c[2] - x0[2]], lt = Math.hypot(t[0], t[1], t[2]);
+    const f = sand * (lt < M.muS * pm ? 1 : Math.min(M.muK * pm / Math.max(lt, 1e-12), 1));
+    c = [c[0] - f * t[0], c[1] - f * t[1], c[2] - f * t[2]];
+  }
+  for (const col of cols) {
+    const [p, n, pn] = colliderPush(col, c, rad);
+    if (!pn) continue;
+    c = p;
+    if (sand > 0) {
+      const carried = colliderCarry(col, x0), e = [c[0] - carried[0], c[1] - carried[1], c[2] - carried[2]], en = e[0] * n[0] + e[1] * n[1] + e[2] * n[2];
+      const t = [e[0] - en * n[0], e[1] - en * n[1], e[2] - en * n[2]], lt = Math.hypot(t[0], t[1], t[2]);
+      const f = sand * (lt < M.muS * pn ? 1 : Math.min(M.muK * pn / Math.max(lt, 1e-12), 1));
+      c = [c[0] - f * t[0], c[1] - f * t[1], c[2] - f * t[2]];
+    }
+    c = [Math.min(hi, Math.max(lo, c[0])), Math.min(hi, Math.max(lo, c[1])), Math.min(hi, Math.max(lo, c[2]))];
+  }
+  return c;
+}
+
+// the count (mass: every grain, in the glass, finite), the share in the water phase (> .5) and the mean phase
+function stats(x, ph, n, H = HK.H) {
+  let inside = 0, liquid = 0, sum = 0;
+  for (let i = 0; i < n; i++) {
+    const a = x[i * 3], b = x[i * 3 + 1], c = x[i * 3 + 2];
+    if (Number.isFinite(a + b + c) && Math.abs(a) <= H && Math.abs(b) <= H && Math.abs(c) <= H) inside++;
+    if (ph[i] > 0.5) liquid++; sum += ph[i];
+  }
+  return { n, inside, liquid, share: n ? liquid / n : 0, mean: n ? sum / n : 0 };
+}
+
+// the hash deep link: #homokkocka or #homokkocka=<level 0..1> (a number held on the slider, the swing off)
+function parseHash(hash) {
+  const h = String(hash || '').replace(/^#/, ''), [m, v] = h.split('=');
+  if (m !== 'homokkocka') return null;
+  if (v === undefined || v === '') return { level: null };
+  const L = Number(String(v).replace(',', '.'));
+  return { level: Number.isFinite(L) ? clamp01(L) : null };
+}
+
+return { MARKS, sm, liqEnv, HK, rng, frontLevel, bedHeight, phaseTarget, relaxPhase, agitationInput, agitationStep, colliderInfluence, swingLevel, createSwing, spacing, kernel, bed, cone, rotateInv, localGravity, frameAccel, shakeOf, colliderDist, colliderCarry, colliderPush, colliderSpeed, createSim, wallsAndObjects, stats, parseHash };
+})();
+// ==== module echo-glsl
+const ECHOGL = (() => {
+// homokkocka-glsl.js - the sand cube's GPU passes (WebGL2, GLSL ES 3.00), generated from the same constants as the CPU
+// solver in homokkocka.js and mirroring it line by line: predict, cell keys, a bitonic sort of (cell, grain), the cell
+// table (binary search), per iteration the density lambda, the solve (the density push in both phases, grain contacts,
+// the glass walls and the three objects) and the grain friction, then velocities, sleeping, agitation and phase (two
+// outputs). Plus a reduction for the readout and the grains' point sprites.
+// Strings only (no WebGL here), so node can check them.
+// ---- In the Sand pet (SandPet/src/modules/echo-glsl.js) -----------------------------------------------------------
+// A copy of Echo's src/creator/homokkocka-glsl.js from living-space3d (commit 10b91d2). Changed here, and nothing else:
+//   1. it reads the rules from ./echo.js (the namespace ECHO in the page);
+//   2. sources(n, fill): the share of the cube the grains fill at rest is an argument (it was the constant HK.fill);
+//   3. friction and damping are no longer constants but the uniform uMat (muS, muK, dampSand, dampFluid), and the
+//      density pass takes uRoom and each grain's phase (uP): as water a grain asks for uRoom times the room;
+//   4. a new pass pair, heightVS / heightFS: the grains seen from above into a small picture (height of the top grain,
+//      its phase, its agitation), which the page reads back as the bed's height map.
+//   5. one pool (pool.js): PARK_Y, PARK_AT; the keys pass puts a parked grain in no cell; the update pass takes uI, uActive,
+//      uActive0 and uGive[16], parks the grains numbered uActive and up, and sets down the ones that come back.
+// The original's own grain sprites (drawVS, drawFS) are kept but not used: the pet draws the grains its own way.
+const { HK, kernel } = ECHO;
+
+// the grains' texture: one texel per grain, n = W x TH (the GPU counts are powers of two; the CPU path pads)
+function texSize(n) { const W = n >= 32768 ? 256 : 128; return [W, Math.ceil(n / W)]; }
+const f = (x) => { const s = Number(x).toPrecision(9); return /[.e]/.test(s) ? s : s + '.0'; };
+
+function sources(n, fill = HK.fill) {
+  const k = kernel(n, HK.H, fill), [W, TH] = texSize(n), cells = k.G ** 3, CW = Math.min(256, cells), CH = Math.ceil(cells / CW), A = HK.agit;
+  const head = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D;
+#define PARK_Y 50.
+#define PARK_AT 10.
+#define W ${W}
+#define TH ${TH}
+#define NP ${n}
+#define G ${k.G}
+#define CW ${CW}
+const float HB = ${f(HK.H)}, CELL = ${f(k.cell)}, KH = ${f(k.h)}, KH2 = ${f(k.h * k.h)}, DD = ${f(k.d)}, RAD = ${f(k.r)};
+const float RHO0 = ${f(k.rho0)}, EPS = ${f(k.eps)}, WDQ = ${f(k.wdq)}, SCK = ${f(k.scorrK)}, K6 = ${f(k.k6)}, KS = ${f(k.ks)};
+uniform vec4 uMat; uniform float uRoom;
+#define MUS uMat.x
+#define MUK uMat.y
+#define DAMPS uMat.z
+#define DAMPF uMat.w
+const float OMEGA = ${f(HK.omega)}, VMAX = ${f(HK.vmax)}, SLEEP = ${f(HK.sleep)};
+const float DF = ${f(HK.grip * k.d)}, GW = ${f((HK.grip - 1) * k.d / 2)}, MAXPUSH = ${f(HK.maxPush * k.d)};
+const float FILL = ${f(fill)}, GRAV = ${f(HK.g)};
+const float A_TAU = ${f(A.tau)}, A_V0 = ${f(A.v0)}, A_KV = ${f(A.kv)}, A_KC = ${f(A.kc)}, A_KS = ${f(A.ks)}, A_A0 = ${f(A.a0)}, A_A1 = ${f(A.a1)}, A_REACH = ${f(A.reach)};
+const float P_MELT = ${f(HK.phase.melt)}, P_SETTLE = ${f(HK.phase.settle)};
+ivec2 tc(int i) { return ivec2(i % W, i / W); }
+ivec2 ctc(int c) { return ivec2(c % CW, c / CW); }
+int cellOf(vec3 x) { ivec3 q = clamp(ivec3(floor((x + HB) / CELL)), ivec3(0), ivec3(G - 1)); return (q.z * G + q.y) * G + q.x; }
+`;
+  // the three objects in the cube's frame: the ball (centre, radius; centre a step ago) and two boxes (the cube, the paddle)
+  const objects = `
+uniform vec4 uBall; uniform vec3 uBall0; uniform float uBallOn;
+uniform vec3 uBoxC[2]; uniform vec3 uBoxC0[2]; uniform vec3 uBoxH[2]; uniform mat3 uBoxR[2]; uniform mat3 uBoxR0[2]; uniform float uBoxOn[2];
+vec3 carryBall(vec3 x0) { return x0 + uBall.xyz - uBall0; }
+vec3 carryBox(int b, vec3 x0) { return uBoxR[b] * (transpose(uBoxR0[b]) * (x0 - uBoxC0[b])) + uBoxC[b]; }
+float distBall(vec3 x) { return length(x - uBall.xyz) - uBall.w; }
+float distBox(int b, vec3 x) { vec3 q = transpose(uBoxR[b]) * (x - uBoxC[b]); vec3 o = abs(q) - uBoxH[b]; return length(max(o, 0.)) + min(max(o.x, max(o.y, o.z)), 0.); }
+vec3 friction(vec3 e, vec3 n, float pen, float sand) {
+  vec3 t = e - dot(e, n) * n; float lt = length(t);
+  float fr = lt < MUS * pen ? 1. : min(MUK * pen / max(lt, 1e-12), 1.);
+  return sand * fr * t;
+}
+vec3 wallsAndObjects(vec3 q, vec3 x0, float phi) {
+  float sand = 1. - phi; vec3 lo = vec3(-HB + RAD), hi = vec3(HB - RAD);
+  vec3 c = clamp(q, lo, hi); vec3 pen = max(vec3(0.), max(lo + GW - q, q - (hi - GW))); float pm = max(pen.x, max(pen.y, pen.z));
+  if (pm > 0. && sand > 0.) {
+    vec3 m = vec3(greaterThan(pen, vec3(0.))); vec3 t = (c - x0) * (1. - m); float lt = length(t);
+    float fr = sand * (lt < MUS * pm ? 1. : min(MUK * pm / max(lt, 1e-12), 1.));
+    c -= fr * t;
+  }
+  if (uBallOn > .5) {
+    vec3 dx = c - uBall.xyz; float L = length(dx), R = uBall.w + RAD;
+    if (L < R) {
+      vec3 n = L > 1e-9 ? dx / L : vec3(0., 1., 0.); float pn = R - L; c = uBall.xyz + n * R;
+      if (sand > 0.) c -= friction(c - carryBall(x0), n, pn, sand);
+      c = clamp(c, lo, hi);
+    }
+  }
+  for (int b = 0; b < 2; b++) {
+    if (uBoxOn[b] < .5) continue;
+    vec3 q2 = transpose(uBoxR[b]) * (c - uBoxC[b]); vec3 bb = uBoxH[b] + RAD;
+    if (!all(lessThan(abs(q2), bb))) continue;
+    vec3 s = bb - abs(q2); int a = (s.x <= s.y && s.x <= s.z) ? 0 : (s.y <= s.z ? 1 : 2);
+    float sg = q2[a] >= 0. ? 1. : -1.; q2[a] = sg * bb[a];
+    vec3 nl = vec3(0.); nl[a] = sg; float pn = s[a];
+    c = uBoxR[b] * q2 + uBoxC[b]; vec3 n = uBoxR[b] * nl;
+    if (sand > 0.) c -= friction(c - carryBox(b, x0), n, pn, sand);
+    c = clamp(c, lo, hi);
+  }
+  return c;
+}
+`;
+  // every grain in the 27 cells around x (one contiguous range per row of three cells: the grains are kept in cell
+  // order, see reorder)
+  const nbBegin = (x) => `
+  { ivec3 q0 = clamp(ivec3(floor((${x} + HB) / CELL)), ivec3(0), ivec3(G - 1));
+    for (int dz = -1; dz <= 1; dz++) for (int dy = -1; dy <= 1; dy++) {
+      int zz = q0.z + dz, yy = q0.y + dy; if (zz < 0 || zz >= G || yy < 0 || yy >= G) continue;
+      int rowc = (zz * G + yy) * G;
+      int s0 = int(texelFetch(uC, ctc(rowc + max(q0.x - 1, 0)), 0).x), e0 = int(texelFetch(uC, ctc(rowc + min(q0.x + 1, G - 1)), 0).y);
+      for (int j = s0; j < e0; j++) {`;
+  const nbEnd = `
+  } } }`;
+
+  const quad = `#version 300 es
+void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2. - 1., 0., 1.); }`;
+
+  const predict = head + `
+uniform sampler2D uP, uV; uniform vec3 uG, uA, uW, uAl; uniform float uDt;
+out vec4 O;
+void main() {
+  ivec2 c = ivec2(gl_FragCoord.xy); vec4 p = texelFetch(uP, c, 0), v = texelFetch(uV, c, 0);
+  vec3 x = p.xyz, u = v.xyz;
+  vec3 a = uG - uA - cross(uAl, x) - cross(uW, cross(uW, x)) - 2. * cross(uW, u);
+  u += a * uDt; float s = length(u); if (s > VMAX) u *= VMAX / s;
+  O = vec4(x + u * uDt, 0.);
+}`;
+
+  const keys = head + `
+uniform sampler2D uX; out vec4 O;
+void main() { ivec2 c = ivec2(gl_FragCoord.xy); int i = c.y * W + c.x; vec3 x = texelFetch(uX, c, 0).xyz;
+  // Sand pet: a grain out of the bed (parked far above) is in no cell, so no grain meets it
+  O = vec4(x.y > PARK_AT ? float(G * G * G) : float(cellOf(x)), float(i), 0., 0.); }`;
+
+  // one bitonic merge step (k, j): the lower index of a pair keeps the smaller key in an ascending block
+  const sort = head + `
+uniform sampler2D uK; uniform int uk, uj; out vec4 O;
+void main() {
+  ivec2 c = ivec2(gl_FragCoord.xy); int i = c.y * W + c.x, l = i ^ uj;
+  vec4 a = texelFetch(uK, c, 0), b = texelFetch(uK, tc(l), 0);
+  bool aLess = a.x < b.x || (a.x == b.x && a.y < b.y);
+  bool up = (i & uk) == 0, lower = i < l;
+  O = ((lower == up) ? aLess : !aLess) ? a : b;
+}`;
+
+  // after the sort the grains move to their key's place (positions, velocities, ids, predictions): neighbours sit next
+  // to each other in memory and a sorted index is a grain index. The id keeps a grain's own colour wherever it goes.
+  const reorder = head + `
+uniform sampler2D uK, uP, uV, uI, uX;
+layout(location = 0) out vec4 OP; layout(location = 1) out vec4 OV; layout(location = 2) out vec4 OI; layout(location = 3) out vec4 OX;
+void main() {
+  ivec2 c = ivec2(gl_FragCoord.xy), s = tc(int(texelFetch(uK, c, 0).y));
+  OP = texelFetch(uP, s, 0); OV = texelFetch(uV, s, 0); OI = texelFetch(uI, s, 0); OX = texelFetch(uX, s, 0);
+}`;
+
+  const table = head + `
+uniform sampler2D uK; out vec4 O;
+int lowerBound(float key) { int lo = 0, hi = NP; while (lo < hi) { int m = (lo + hi) >> 1; if (texelFetch(uK, tc(m), 0).x < key) lo = m + 1; else hi = m; } return lo; }
+void main() { ivec2 c = ivec2(gl_FragCoord.xy); int cell = c.y * CW + c.x; if (cell >= G * G * G) { O = vec4(0.); return; }
+  O = vec4(float(lowerBound(float(cell))), float(lowerBound(float(cell + 1))), 0., 0.); }`;
+
+  const lambda = head + `
+uniform sampler2D uX, uK, uC, uP; out vec4 O;
+void main() {
+  ivec2 c = ivec2(gl_FragCoord.xy); int i = c.y * W + c.x; vec3 xi = texelFetch(uX, c, 0).xyz;
+  float rho = K6 * KH2 * KH2 * KH2, sg = 0.; vec3 gi = vec3(0.);` + nbBegin('xi') + `
+    if (j == i) continue;
+    vec3 r = xi - texelFetch(uX, tc(j), 0).xyz; float r2 = dot(r, r); if (r2 >= KH2) continue;
+    float dd = KH2 - r2; rho += K6 * dd * dd * dd; if (r2 < 1e-14) continue;
+    float rl = sqrt(r2), gm = -KS * (KH - rl) * (KH - rl) / rl / RHO0; gi += gm * r; sg += gm * gm * r2;` + nbEnd + `
+  float C = max(0., rho * (1. + (uRoom - 1.) * texelFetch(uP, c, 0).w) / RHO0 - 1.);
+  O = vec4(xi, -C / (sg + dot(gi, gi) + EPS));
+}`;
+
+  const solve = head + objects + `
+uniform sampler2D uX, uP, uK, uC; out vec4 O;
+void main() {
+  ivec2 c = ivec2(gl_FragCoord.xy); int i = c.y * W + c.x;
+  vec4 xl = texelFetch(uX, c, 0), p = texelFetch(uP, c, 0); vec3 xi = xl.xyz; float li = xl.w, phi = p.w; vec3 di = xi - p.xyz;
+  vec3 dF = vec3(0.), dG = vec3(0.); float nc = 0.;` + nbBegin('xi') + `
+    if (j == i) continue;
+    vec4 xj = texelFetch(uX, tc(j), 0); vec3 r = xi - xj.xyz; float r2 = dot(r, r); if (r2 >= KH2 || r2 < 1e-14) continue;
+    float pjw = texelFetch(uP, tc(j), 0).w, rl = sqrt(r2), w = .5 * (phi + pjw);
+    float dd = KH2 - r2, wq = K6 * dd * dd * dd / WDQ, sc = SCK * wq * wq * wq * wq;
+    dF += (li + xj.w - sc) * (-KS * (KH - rl) * (KH - rl) / rl) * r;      // incompressible in both phases
+    if (w < 1. && rl < DD) { dG += (1. - w) * .5 * (DD - rl) * r / rl; nc += 1.; }
+` + nbEnd + `
+  dF /= RHO0; float fl = length(dF); if (fl > MAXPUSH) dF *= MAXPUSH / fl;
+  vec3 xn = xi + dF; if (nc > 0.) xn += OMEGA * dG / nc;
+  O = vec4(wallsAndObjects(xn, p.xyz, phi), 0.);
+}`;
+
+  // grain friction after the push: pairs within DF remove their relative sideways move (all of it below the static
+  // limit), summed over the grips, never more than the grain's own move
+  const friction = head + `
+uniform sampler2D uX, uP, uK, uC; out vec4 O;
+void main() {
+  ivec2 c = ivec2(gl_FragCoord.xy); int i = c.y * W + c.x;
+  vec3 xi = texelFetch(uX, c, 0).xyz; vec4 p = texelFetch(uP, c, 0); float phi = p.w; vec3 di = xi - p.xyz, T = vec3(0.);
+  if (phi < 1.) {` + nbBegin('xi') + `
+    if (j == i) continue;
+    vec4 pj = texelFetch(uP, tc(j), 0); float w = .5 * (phi + pj.w); if (w >= 1.) continue;
+    vec3 xj = texelFetch(uX, tc(j), 0).xyz, r = xi - xj; float r2 = dot(r, r); if (r2 >= DF * DF || r2 < 1e-14) continue;
+    float rl = sqrt(r2), pf = DF - rl; vec3 n = r / rl, e = di - (xj - pj.xyz), t = e - dot(e, n) * n; float lt = length(t);
+    T -= (1. - w) * .5 * (lt < MUS * pf ? 1. : min(MUK * pf / max(lt, 1e-12), 1.)) * t;
+` + nbEnd + `
+  }
+  float tl = length(T), tm = length(di); if (tl > tm) T *= tm / tl;
+  O = vec4(clamp(xi + T, vec3(-HB + RAD), vec3(HB - RAD)), 0.);
+}`;
+
+  const update = head + objects + `
+uniform sampler2D uX, uP, uV, uI; uniform float uDt, uLevel, uActive, uActive0; uniform vec3 uUp, uA, uW, uAl; uniform vec4 uGive[16];
+layout(location = 0) out vec4 OP; layout(location = 1) out vec4 OV;
+float influence(float dist, float speed) { float q = max(0., dist) / (A_REACH * KH); return speed * exp(-q * q); }
+void main() {
+  ivec2 c = ivec2(gl_FragCoord.xy); vec4 p = texelFetch(uP, c, 0), v = texelFetch(uV, c, 0); vec3 x1 = texelFetch(uX, c, 0).xyz;
+  if (any(isnan(x1)) || any(isinf(x1))) x1 = p.xyz;
+  vec3 u = (x1 - p.xyz) / uDt; float s = length(u), phi = p.w;
+  if (phi < .3 && s < SLEEP) { x1 = p.xyz; u = vec3(0.); s = 0.; }
+  u *= 1. - (DAMPS + (DAMPF - DAMPS) * phi);
+  float infl = 0.;
+  if (uBallOn > .5) infl = max(infl, influence(distBall(x1), length(carryBall(x1) - x1) / uDt));
+  for (int b = 0; b < 2; b++) if (uBoxOn[b] > .5) infl = max(infl, influence(distBox(b, x1), length(carryBox(b, x1) - x1) / uDt));
+  vec3 sh3 = uA + cross(uAl, x1) + cross(uW, cross(uW, x1)); float sh = max(0., length(sh3) / GRAV - .15);
+  float ag = max(v.w * exp(-uDt / A_TAU), max(A_KV * max(0., s - A_V0), max(A_KC * infl, A_KS * sh)));
+  float h01 = clamp((dot(x1, uUp) + HB) / (2. * HB * FILL), 0., 1.);
+  float fl = clamp(uLevel * 1.6 - .6 * (1. - h01), 0., 1.); fl = fl * fl * (3. - 2. * fl);
+  float tgt = max(fl, smoothstep(A_A0, A_A1, ag));
+  phi += (tgt - phi) * (1. - exp(-uDt / (tgt > phi ? P_MELT : P_SETTLE)));
+  OP = vec4(x1, phi); OV = vec4(u, ag);
+  // Sand pet, one pool: grains numbered uActive and up are out of the bed (the creature holds them); one that comes back
+  // is set down where the creature shed it (uGive, in the order of the numbers from uActive0)
+  float id = texelFetch(uI, c, 0).x;
+  if (id >= uActive) { OP = vec4(0., PARK_Y, 0., 0.); OV = vec4(0.); }
+  else if (p.y > PARK_AT) { OP = vec4(uGive[int(clamp(id - uActive0, 0., 15.))].xyz, 0.); OV = vec4(0.); }
+}`;
+
+  // 16 x 16 blocks: (grains in the glass and finite, grains in the water phase, sum of phase, grains)
+  const stats = head + `
+uniform sampler2D uP; out vec4 O;
+void main() {
+  ivec2 b = ivec2(gl_FragCoord.xy) * 16; vec4 acc = vec4(0.);
+  for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) {
+    ivec2 c = b + ivec2(x, y); if (c.x >= W || c.y >= TH) continue; if (c.y * W + c.x >= NP) continue;
+    vec4 p = texelFetch(uP, c, 0); bool fin = !(any(isnan(p)) || any(isinf(p)));
+    acc.x += (fin && all(lessThanEqual(abs(p.xyz), vec3(HB + 1e-4)))) ? 1. : 0.; acc.y += p.w > .5 ? 1. : 0.; acc.z += fin ? p.w : 0.; acc.w += 1.;
+  }
+  O = acc;
+}`;
+
+  // the grains: sand-coloured grains at rest, the sand sea's chroma (oil on water) in the water phase
+  const drawVS = head + `
+uniform sampler2D uP, uI; uniform mat4 uMV, uPr; uniform float uSize, uPS, uT; uniform int uN;
+out vec3 vC; out float vPhi;
+vec3 hue(float h) { return .5 + .5 * cos(6.2832 * (h + vec3(0., .33, .67))); }
+float psiF(vec2 p, float t) { return sin(p.x * .045 + t * .21) * cos(p.y * .05 - t * .17) + .6 * sin((p.x + p.y) * .071 - t * .29) + .35 * cos(p.x * .11 - p.y * .09 + t * .37); }
+float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+void main() {
+  int i = gl_VertexID; vec4 p = texelFetch(uP, tc(i), 0);
+  vec4 mv = uMV * vec4(p.xyz, 1.); gl_Position = i < uN ? uPr * mv : vec4(2., 2., 2., 1.);
+  float phi = clamp(p.w, 0., 1.);
+  gl_PointSize = max(1.5, uSize * (1. + .3 * phi) * uPS / max(.001, -mv.z));
+  float id = texelFetch(uI, tc(i), 0).x, hs = hash(id * .731 + 1.3);
+  vec3 sand = hs < .55 ? vec3(.86, .74, .52) : hs < .8 ? vec3(.76, .62, .41) : hs < .93 ? vec3(.94, .88, .72) : vec3(.52, .42, .31);
+  sand *= .86 + .28 * hash(id * .173 + 7.1);
+  float film = psiF(p.xz * 40. + vec2(uT * 3., -uT * 2.), uT * .6) * 1.3 + p.y * 1.5;
+  vec3 water = mix(vec3(.75, .8, .9), hue(fract(film * .45 + .6)), .7) * .9;
+  vC = mix(sand, water, smoothstep(.15, .85, phi)); vPhi = phi;
+}`;
+  const drawFS = `#version 300 es
+precision highp float;
+in vec3 vC; in float vPhi; uniform vec3 uL; out vec4 O;
+void main() {
+  vec2 pc = gl_PointCoord * 2. - 1.; float r2 = dot(pc, pc); if (r2 > 1.) discard;
+  vec3 n = vec3(pc.x, -pc.y, sqrt(1. - r2)); float dif = .38 + .62 * max(0., dot(n, uL));
+  float spec = pow(max(0., dot(reflect(-uL, n), vec3(0., 0., 1.))), 28.) * (.08 + .55 * vPhi);
+  O = vec4(vC * dif + spec, 1.);
+}`;
+  // the bed from above, for the height map: every grain a small point at its (x, z); the depth test keeps the highest
+  const heightVS = head + `
+uniform sampler2D uP, uV; uniform float uPt, uSc; out vec4 vO;
+void main() {
+  int i = gl_VertexID; vec4 p = texelFetch(uP, tc(i), 0), v = texelFetch(uV, tc(i), 0);
+  gl_Position = vec4(p.x / HB * uSc, p.z / HB * uSc, -p.y / HB * .999, 1.); gl_PointSize = uPt;
+  vO = vec4(p.y + HB + RAD, p.w, v.w, 1.);
+}`;
+  const heightFS = `#version 300 es
+precision highp float;
+in vec4 vO; out vec4 O;
+void main() { O = vO; }`;
+  return { k, W, TH, CW, CH, cells, quad, predict, keys, sort, reorder, table, lambda, solve, friction, update, stats, drawVS, drawFS, heightVS, heightFS };
+}
+
+// the bitonic network for n keys: the (k, j) of every pass, in order
+function bitonicPasses(n) {
+  const out = [];
+  for (let k = 2; k <= n; k <<= 1) for (let j = k >> 1; j > 0; j >>= 1) out.push([k, j]);
+  return out;
+}
+// the same network on the CPU, the way the shader runs it (each pass reads the previous whole array): for the tests
+function bitonicSortCPU(keys) {
+  let a = keys.map((x) => x.slice());
+  const less = (p, q) => p[0] < q[0] || (p[0] === q[0] && p[1] < q[1]);
+  for (const [k, j] of bitonicPasses(a.length)) {
+    const b = new Array(a.length);
+    for (let i = 0; i < a.length; i++) {
+      const l = i ^ j, x = a[i], y = a[l], aLess = less(x, y), up = (i & k) === 0, lower = i < l;
+      b[i] = ((lower === up) ? aLess : !aLess) ? x : y;
+    }
+    a = b;
+  }
+  return a;
+}
+
+return { texSize, sources, bitonicPasses, bitonicSortCPU };
+})();
+// ==== module pool
+// pool: one mass of grains. The bed's grains and the creature's are the same grains: what the creature's body holds was taken out
+// of the bed, and what it sheds goes back into the bed where it lands. The engine's count n is the whole pool; the bed holds
+// n - held of them. Where the bed's grains are coarser than the creature's, one bed grain is worth several of its grains (worth).
+// The creature's side says two things each frame: how many bed grains it holds (world.held), and where grains it shed came to
+// rest (world.gave, a queue the engine takes from). The engine's side keeps the count true, a few grains a step.
+const POOL_SHARE = 0.25; // a whole body is at most this share of the pool
+const POOL_GIVE = 16; // grains the bed can be given in one step
+// how many of the creature's grains one bed grain makes: 1 where the pool is large enough, more for a coarse bed
+const worthOf = (bodyN, bedN) => Math.max(1, Math.ceil(bodyN / (POOL_SHARE * Math.max(1, bedN))));
+// the bed grains a body of `out` grains holds
+const heldOf = (out, worth, bedN) => Math.max(0, Math.min(Math.floor(bedN / 2), Math.round(out / worth)));
+const newPool = () => ({ active: -1 });
+// one step's plan for a bed of n grains: { active0, active, give, first }. The bed had active0 grains and has `active` after it:
+// fewer means the highest-numbered are taken out; more means grains come back, each at a place in `give`.
+// o: maxTake, maxGive, spot() (where a grain comes back when no landing place is waiting). A new bed (first) gives up the
+// creature's whole share at once.
+function poolPlan(P, n, w, o = {}) {
+  const target = n - Math.max(0, Math.min(Math.floor(n / 2), Math.round(w.held || 0))),
+    first = P.active < 0,
+    a0 = first ? n : P.active,
+    q = w.gave || [];
+  let a = a0;
+  if (target < a0) a = first ? target : Math.max(target, a0 - (o.maxTake || 16));
+  else if (target > a0) a = Math.min(target, a0 + (o.maxGive || POOL_GIVE));
+  const give = [];
+  for (let i = a0; i < a; i++) give.push(q.length ? q.shift() : o.spot ? o.spot() : [0, 0, 0]);
+  // places nobody will come back to (the body took them again before they were needed) are forgotten
+  if (a <= a0 && q.length > 48) q.splice(0, q.length - 48);
+  P.active = a;
+  return { active0: a0, active: a, give, first };
+}
+
+// ==== module engine
+// engine: one contract for whatever works out the bed. The cube and the creature are two worlds with one narrow exchange:
+//   the cube gives the creature the bed's height map (BED.h), how fluid it is (BED.lq, BED.lqMean) and how hard it is being moved;
+//   the creature gives the cube one thing, the ball of its body (world.push), which the bed makes way for.
+// An engine is the cube's side. It is made once, told the world each frame, and leaves its answer in BED:
+//   kind            its name (ENGINES)
+//   n               how many grains it moves (0: it has none of its own)
+//   fresh(world)    a new bed for this world (after a change of room, matter or count)
+//   step(dt, world) one frame; returns how fluid the bed is (0..1) and has written BED.h, BED.act, BED.lq, BED.lqMean
+//   stir(x, y, z)   a finger in the bed at that point of the cube
+//   dispose()       give back what it holds
+// and for the page, to draw it: grains() -> { n, data } (five numbers a grain: place, size, speed), or what its own kind needs.
+// The world: { pull [x, down, z] (cube.js pullOf), shakeX (the sideways rattle), L (how fluid it is asked to be), vs, vf (the room it
+// takes as sand and as fluid), MQ, MAT (matter.js), swirlW, shakeE, T, trueFluid, count (the owner's grain setting), push [x,y,z,r] or null,
+// held (the bed grains the creature's body holds now) and gave (a queue of [x,y,z]: where grains it shed came to rest) }.
+// One pool (pool.js): an engine's n is the whole mass; its bed holds n - held, and e.pool.active says how many that is now.
+// No page here: the height-map bed, the processor's grains and Echo's solver on the processor are plain modules, tested with node.
+// Echo's solver on the graphics card is the same contract with a WebGL2 context behind it (parts/36-gpu.js).
+
+const ENGINES = ['grains', 'gpu', 'bed'];
+const ENGINE_NAMES = { grains: 'Real grains', gpu: 'Fine grains', bed: 'Flowing bed', echo: 'Fine grains (processor)' };
+const SHAKE_PULL = 2.2; // how hard the sideways rattle pulls, against the pull of the tilt
+const ENGINE_CALLS = ['fresh', 'step', 'stir', 'dispose'];
+// is it an engine? (the same check for every kind; a new engine is done when this and the shared tests pass)
+function checkEngine(e) {
+  if (!e || typeof e.kind !== 'string') return 'an engine has a kind';
+  for (const k of ENGINE_CALLS) if (typeof e[k] !== 'function') return e.kind + ': ' + k + '() is missing';
+  if (!(e.n >= 0)) return e.kind + ': n is not a count';
+  return '';
+}
+
+// height `dv` (summed over cells) added to the bed round (x, z), or taken from it when negative
+function bedAdd(BED, x, z, dv) {
+  const G = BED.G,
+    ci = Math.round(((Math.max(-1, Math.min(1, x)) + 1) / 2) * (G - 1)),
+    cj = Math.round(((Math.max(-1, Math.min(1, z)) + 1) / 2) * (G - 1)),
+    R = 3;
+  let cells = 0;
+  for (let j = Math.max(0, cj - R); j <= Math.min(G - 1, cj + R); j++) for (let i = Math.max(0, ci - R); i <= Math.min(G - 1, ci + R); i++) cells++;
+  for (let j = Math.max(0, cj - R); j <= Math.min(G - 1, cj + R); j++)
+    for (let i = Math.max(0, ci - R); i <= Math.min(G - 1, ci + R); i++)
+      BED.h[i + j * G] = Math.max(0, Math.min(HMAX, BED.h[i + j * G] + dv / cells));
+}
+// a place on top of the bed, for a grain that comes back with no landing place waiting
+function bedSpot(BED, rnd) {
+  const x = rnd() * 1.6 - 0.8,
+    z = rnd() * 1.6 - 0.8,
+    G = BED.G,
+    c = Math.round(((x + 1) / 2) * (G - 1)) + Math.round(((z + 1) / 2) * (G - 1)) * G;
+  return [x, Math.min(0.9, -1 + BED.h[c] + 0.05), z];
+}
+// ---- the height-map bed: one surface that slides and sloshes (bed.js)
+function bedEngine(BED) {
+  return {
+    kind: 'bed',
+    n: 0,
+    pool: newPool(),
+    fresh() {
+      this.pool = newPool();
+    },
+    step(dt, w) {
+      // one pool: it has no grains of its own, so the owner's count stands for them; a grain is that share of the bed's volume
+      const N = Math.max(1, w.count || 16384),
+        plan = poolPlan(this.pool, N, w, { maxTake: Math.ceil(N / 400), maxGive: Math.ceil(N / 400) }),
+        share = w.vs + (w.vf - w.vs) * w.L,
+        one = (HMAX * share * BED.NC) / N; // one grain, as height summed over the cells
+      this.pool.n = N;
+      if (plan.active < plan.active0) {
+        const k = plan.active0 - plan.active;
+        if (plan.first || !w.push) for (let c = 0; c < BED.NC; c++) BED.h[c] = Math.max(0, BED.h[c] - (k * one) / BED.NC);
+        else {
+          // from round the creature first; what the bed there cannot give comes from all of it
+          let before = 0,
+            after = 0;
+          for (let c = 0; c < BED.NC; c++) before += BED.h[c];
+          bedAdd(BED, w.push[0], w.push[2], -k * one);
+          for (let c = 0; c < BED.NC; c++) after += BED.h[c];
+          const rest = (k * one - (before - after)) / BED.NC;
+          if (rest > 1e-9) for (let c = 0; c < BED.NC; c++) BED.h[c] = Math.max(0, BED.h[c] - rest);
+        }
+      }
+      for (const g of plan.give) bedAdd(BED, g[0], g[2], one);
+      const gx = w.pull[0] + (w.shakeX || 0) * SHAKE_PULL,
+        inBed = plan.active / N; // the bed keeps the room of the grains that are in it
+      for (let s = 0; s < 3; s++)
+        bedStep(BED, gx, w.pull[2], w.pull[1], { swirlW: w.swirlW, shakeE: w.shakeE, L: w.L, vs: w.vs * inBed, vf: w.vf * inBed, MQ: w.MQ, T: w.T });
+      return BED.lqMean;
+    },
+    stir() {},
+    dispose() {},
+  };
+}
+
+// ---- real grains on the processor: every grain a ball (grains.js)
+function grainEngine(BED, rnd = Math.random) {
+  const e = {
+    kind: 'grains',
+    n: 0,
+    Gs: null,
+    data: null,
+    agit: 0,
+    pool: newPool(),
+    // one pool: a grain leaves the bed (the last grain takes its number) and the grains round the gap wake
+    take(i) {
+      const G = e.Gs,
+        l = G.n - 1,
+        x = G.p[i * 3],
+        y = G.p[i * 3 + 1],
+        z = G.p[i * 3 + 2],
+        rr = 9 * G.r[i] * G.r[i];
+      for (const a of [G.p, G.q, G.v, G.an])
+        for (let k = 0; k < 3; k++) {
+          const t = a[i * 3 + k];
+          a[i * 3 + k] = a[l * 3 + k];
+          a[l * 3 + k] = t;
+        }
+      for (const a of [G.rb, G.r, G.aw, G.still, G.mv]) {
+        const t = a[i];
+        a[i] = a[l];
+        a[l] = t;
+      }
+      G.n = l;
+      for (let j = 0; j < l; j++) {
+        const dx = G.p[j * 3] - x,
+          dy = G.p[j * 3 + 1] - y,
+          dz = G.p[j * 3 + 2] - z;
+        if (dx * dx + dy * dy + dz * dz < rr) {
+          G.aw[j] = 1;
+          G.still[j] = 0;
+        }
+      }
+    },
+    // and one comes back, set down where the creature shed it
+    give(g) {
+      const G = e.Gs,
+        i = G.n;
+      if (i >= e.n) return;
+      for (let k = 0; k < 3; k++) {
+        G.p[i * 3 + k] = G.q[i * 3 + k] = G.an[i * 3 + k] = Math.max(-0.97, Math.min(0.97, g[k]));
+        G.v[i * 3 + k] = 0;
+      }
+      G.aw[i] = 1;
+      G.still[i] = 0;
+      G.n = i + 1;
+    },
+    fresh(w) {
+      const n = grainsFor(w.count, w.MAT.grain);
+      if (!e.Gs || e.n !== n) {
+        e.Gs = newGrains(n);
+        e.data = new Float32Array(n * 5);
+      }
+      e.Gs.n = n;
+      e.pool = newPool();
+      fillGrains(e.Gs, w.vs, w.MAT.spread, rnd);
+      e.Gs.made = w.MAT.grain + '|' + w.MAT.spread;
+      e.n = n;
+      e.agit = 0;
+    },
+    step(dt, w) {
+      if (!e.Gs || e.n !== grainsFor(w.count, w.MAT.grain) || e.Gs.made !== w.MAT.grain + '|' + w.MAT.spread) e.fresh(w);
+      {
+        const G = e.Gs,
+          plan = poolPlan(e.pool, e.n, w, { maxTake: 8, maxGive: 8, spot: () => bedSpot(BED, rnd) });
+        for (let k = plan.active0 - plan.active; k > 0 && G.n > 1; k--) {
+          // the grain nearest the creature goes; for a new bed, or with no creature in it, the top one
+          let best = 0,
+            bd = Infinity;
+          const P = plan.first ? null : w.push;
+          for (let i = 0; i < G.n; i++) {
+            const d = P ? (G.p[i * 3] - P[0]) ** 2 + (G.p[i * 3 + 1] - P[1]) ** 2 + (G.p[i * 3 + 2] - P[2]) ** 2 : -G.p[i * 3 + 1];
+            if (d < bd) ((bd = d), (best = i));
+          }
+          e.take(best);
+        }
+        for (const g of plan.give) e.give(g);
+      }
+      e.agit = calm(e.agit, w.MQ.decay, dt);
+      const l = howFluid(w.L, e.agit, w.shakeE, w.MQ.loosen);
+      stepGrains(
+        e.Gs,
+        dt,
+        sandParams(w.MQ, l, [w.pull[0] + (w.shakeX || 0) * SHAKE_PULL, w.pull[1], w.pull[2]], {
+          vol: w.vs + (w.vf - w.vs) * l, // the room the whole pool would take: a grain keeps its size when others leave the bed
+          grVol: e.Gs.vol,
+          swirlW: w.swirlW,
+          trueFluid: w.trueFluid,
+          push: w.push || null,
+        }),
+      );
+      toHeight(e.Gs, BED.h, BED.act, BED.G, 3);
+      BED.lq.fill(l);
+      BED.lqMean = l;
+      packGrains(e.Gs, e.data);
+      return l;
+    },
+    stir(x, y, z) {
+      if (!e.Gs) return;
+      kickGrains(e.Gs, x, y, z, 0.34, 0.5, rnd);
+      e.agit = Math.min(1, e.agit + 0.12);
+    },
+    grains: () => ({ n: e.Gs ? e.Gs.n : 0, data: e.data }),
+    dispose() {
+      e.Gs = e.data = null;
+    },
+  };
+  return e;
+}
+
+// ---- Echo's solver (echo.js): what the world means to it, the same for the processor and the graphics card
+const ECHO_COUNTS = [4096, 8192, 16384, 32768, 65536];
+// the count it runs: a power of two (its sort needs one), the nearest of its counts to what is asked
+const echoCount = (want) => ECHO_COUNTS.reduce((a, b) => (Math.abs(Math.log(b / want)) < Math.abs(Math.log(a / want)) ? b : a));
+// the matter record's numbers as the solver's: friction (static and kinetic) and the damping of sand and of fluid
+function echoMat(MQ) {
+  const muS = Math.max(0.02, Math.min(1.5, (ECHO.HK.muS * MQ.mu) / 0.6));
+  return { muS, muK: muS * (ECHO.HK.muK / ECHO.HK.muS), dampSand: ECHO.HK.dampSand, dampFluid: ECHO.HK.dampFluid + 0.06 * MQ.drag };
+}
+const EYE3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+// its state between frames: where the creature's ball and the finger were a step ago
+const echoState = () => ({ ball: null, finger: null, fingerT: 0 });
+// one step's orders. The pull is gravity in the cube's own axes; the rattle is the glass's own acceleration (it also loosens
+// the sand, by Echo's rule 3); the creature is its ball; a finger is its small box, held for a moment.
+function echoCtrl(w, st, dt, plan = null) {
+  const g = ECHO.HK.g * (w.MQ.g || 1),
+    gl = [g * w.pull[0], -g * w.pull[1], g * w.pull[2]],
+    m = Math.hypot(gl[0], gl[1], gl[2]) || 1,
+    p = w.push,
+    ball = { kind: 'ball', on: !!p, c: p ? [p[0], p[1], p[2]] : [0, 9, 0], r: p ? p[3] : 0.1, c0: null },
+    f = st.finger,
+    box = { kind: 'box', on: !!f && st.fingerT > 0, c: f ? f.slice(0, 3) : [0, 9, 0], half: [0.1, 0.1, 0.1], R: EYE3, R0: EYE3, c0: null },
+    off = { kind: 'box', on: false, c: [0, 9, 0], half: [0.1, 0.1, 0.1], R: EYE3, R0: EYE3, c0: [0, 9, 0] };
+  ball.c0 = st.ball && p ? st.ball : ball.c.slice();
+  box.c0 = f && f.length > 3 ? f.slice(3, 6) : box.c.slice();
+  st.ball = p ? ball.c.slice() : null;
+  if (f) st.finger = [f[0], f[1], f[2], f[0], f[1], f[2]];
+  st.fingerT = Math.max(0, st.fingerT - dt);
+  return {
+    dt,
+    level: w.L,
+    room: Math.max(1, w.vf / Math.max(0.02, w.vs)),
+    mat: echoMat(w.MQ),
+    frame: { gl, A: [-(w.shakeX || 0) * SHAKE_PULL * g, 0, 0], w: [0, 0, 0], al: [0, 0, 0] },
+    up: [-gl[0] / m, -gl[1] / m, -gl[2] / m],
+    colliders: [ball, box, off],
+    pool: plan, // one pool (pool.js): how many grains the bed has now, and where the ones that come back are set down
+  };
+}
+// a finger: its box dips into the bed where it was put and is carried along if it moves
+function echoStir(st, x, y, z) {
+  st.finger = st.finger && st.fingerT > 0 ? [x, y - 0.05, z, st.finger[0], st.finger[1], st.finger[2]] : [x, y - 0.05, z, x, y + 0.25, z];
+  st.fingerT = 0.25;
+}
+// The bed seen from above, as the solver hands it over: for each cell of the map the height of its top grain above the floor, that
+// grain's phase and agitation, and whether a grain was seen (four numbers a cell). Into BED: holes are closed from their
+// neighbours, the map is smoothed once (a grain is a point, the bed is a surface). Returns how fluid the bed is.
+function topToBed(top, BED) {
+  const { G, h, act, lq } = BED,
+    NC = G * G,
+    tmp = BED.dh;
+  let sum = 0,
+    cnt = 0;
+  for (let c = 0; c < NC; c++)
+    if (top[c * 4 + 3] > 0) {
+      sum += top[c * 4 + 1];
+      cnt++;
+    }
+  const mean = cnt ? sum / cnt : 0;
+  for (let j = 0; j < G; j++)
+    for (let i = 0; i < G; i++) {
+      const c = i + j * G;
+      if (top[c * 4 + 3] > 0) {
+        tmp[c] = top[c * 4];
+        lq[c] = Math.min(1, Math.max(0, top[c * 4 + 1]));
+        act[c] = Math.min(1, top[c * 4 + 2]);
+        continue;
+      }
+      let s = 0,
+        k = 0;
+      for (let b = -1; b <= 1; b++)
+        for (let a = -1; a <= 1; a++) {
+          const ii = i + a,
+            jj = j + b;
+          if (ii < 0 || jj < 0 || ii >= G || jj >= G) continue;
+          const q = ii + jj * G;
+          if (top[q * 4 + 3] > 0) {
+            s += top[q * 4];
+            k++;
+          }
+        }
+      tmp[c] = k ? s / k : 0;
+      lq[c] = mean;
+      act[c] = 0;
+    }
+  for (let j = 0; j < G; j++)
+    for (let i = 0; i < G; i++) {
+      let s = 0,
+        k = 0;
+      for (let b = -1; b <= 1; b++)
+        for (let a = -1; a <= 1; a++) {
+          const ii = i + a,
+            jj = j + b;
+          if (ii < 0 || jj < 0 || ii >= G || jj >= G) continue;
+          const wt = a || b ? 1 : 4;
+          s += tmp[ii + jj * G] * wt;
+          k += wt;
+        }
+      h[i + j * G] = Math.max(0, Math.min(HMAX, s / k));
+    }
+  BED.lqMean = mean;
+  return mean;
+}
+// Echo's steps are made for sixtieths of a second: a frame is one or two of them
+const echoSteps = (dt) => Math.max(1, Math.min(2, Math.round(dt * 60)));
+
+// ---- Echo's solver on the processor: the reference the graphics card mirrors, and the fallback where it cannot run
+// the pool's plan for Echo's solver: a grain that comes back with no landing place waiting is set down on the bed's top
+function echoPlan(pool, n, w, BED) {
+  return poolPlan(pool, n, w, {
+    maxTake: 64,
+    spot: () => bedSpot(BED, Math.random),
+  });
+}
+function echoEngine(BED, o = {}) {
+  const e = {
+    kind: 'echo',
+    n: 0,
+    pool: newPool(),
+    sim: null,
+    st: echoState(),
+    data: null,
+    top: new Float32Array(BED.G * BED.G * 4),
+    made: '',
+    fresh(w) {
+      const n = o.n || Math.min(4096, echoCount(w.count || 4096));
+      e.sim = ECHO.createSim(n, { fill: Math.max(0.05, Math.min(0.95, w.vs)), seed: o.seed || 7 });
+      e.n = n;
+      e.data = new Float32Array(n * 5);
+      e.made = String(w.vs);
+      e.st = echoState();
+      e.pool = newPool();
+    },
+    step(dt, w) {
+      if (!e.sim || e.made !== String(w.vs)) e.fresh(w);
+      const steps = echoSteps(dt),
+        plan = echoPlan(e.pool, e.n, w, BED),
+        S = e.sim;
+      // one pool: the grains numbered `active` and up are out of the bed, parked far above it and apart from each other; one that
+      // comes back is set down where the creature shed it (the graphics card does the same in its update pass)
+      for (let i = plan.active0; i < plan.active; i++) {
+        const g = plan.give[i - plan.active0];
+        for (let k = 0; k < 3; k++) ((S.x[i * 3 + k] = g[k]), (S.v[i * 3 + k] = 0));
+        S.ph[i] = 0;
+      }
+      for (let s = 0; s < steps; s++) {
+        S.step(echoCtrl(w, e.st, 1 / 60, plan));
+        for (let i = plan.active; i < e.n; i++) {
+          S.x[i * 3] = ((i % 64) - 32) * 4;
+          S.x[i * 3 + 1] = 50;
+          S.x[i * 3 + 2] = ((i >> 6) - 32) * 4;
+          S.v[i * 3] = S.v[i * 3 + 1] = S.v[i * 3 + 2] = 0;
+        }
+      }
+      const { x, v, ph, ag, k, n } = e.sim,
+        G = BED.G,
+        top = e.top,
+        room = Math.max(1, w.vf / Math.max(0.02, w.vs));
+      top.fill(0);
+      // a grain covers the cells within its own spacing: fewer grains than cells still make a whole surface
+      const reach = Math.max(0, Math.ceil(((k.d * 0.6) / 2) * (G - 1)));
+      for (let i = 0; i < n; i++) {
+        const d5 = i * 5;
+        e.data[d5 + 1] = 50;
+        if (i >= plan.active) continue;
+        const ci = Math.round(((x[i * 3] + 1) / 2) * (G - 1)),
+          cj = Math.round(((x[i * 3 + 2] + 1) / 2) * (G - 1)),
+          y = x[i * 3 + 1] + 1 + k.r;
+        for (let b = -reach; b <= reach; b++)
+          for (let a = -reach; a <= reach; a++) {
+            const ii = ci + a,
+              jj = cj + b;
+            if (ii < 0 || jj < 0 || ii >= G || jj >= G) continue;
+            const c = (ii + jj * G) * 4;
+            if (!top[c + 3] || y > top[c]) {
+              top[c] = y;
+              top[c + 1] = ph[i];
+              top[c + 2] = ag[i];
+              top[c + 3] = 1;
+            }
+          }
+        const d = i * 5;
+        e.data[d] = x[i * 3];
+        e.data[d + 1] = x[i * 3 + 1];
+        e.data[d + 2] = x[i * 3 + 2];
+        e.data[d + 3] = k.r * (1 + (Math.cbrt(room) - 1) * ph[i]);
+        e.data[d + 4] = Math.hypot(v[i * 3], v[i * 3 + 1], v[i * 3 + 2]);
+      }
+      return topToBed(top, BED);
+    },
+    stir(x, y, z) {
+      echoStir(e.st, x, y, z);
+    },
+    grains: () => ({ n: e.n, data: e.data }),
+    dispose() {
+      e.sim = e.data = null;
+    },
+  };
+  return e;
+}
 // ---------------------------------------------------------------- state
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const G = 48,
@@ -5151,6 +6743,13 @@ const S = newSettings(RM);
 try {
   readSettings(S, JSON.parse(localStorage.getItem('sandpet.env.v1') || 'null'));
 } catch (e) {}
+// the view can be asked for in the address: #view=cube, #view=pet, #view=both
+applyView(S, (/[#&]view=(\w+)/.exec(location.hash) || [])[1]);
+// and so can the engine: #engine=gpu, #engine=grains, #engine=bed
+{
+  const he = (/[#&]engine=(\w+)/.exec(location.hash) || [])[1];
+  if (ENGINES.includes(he)) S.engine = he;
+}
 // what the bed is made of (matter.js): MAT the record, MQ the engine's numbers from it
 let MAT = newMatter('sand'),
   MQ = derive(MAT);
@@ -5195,54 +6794,70 @@ let anim = null,
   pgz = 0,
   lastT = 0;
 const vf = () => fluidShare(S.vs, S.ratio);
+
+// ---------------------------------------------------------------- the cube's side: one engine works out the bed (engine.js has the contract)
+// The page asks for an engine by name (S.engine); if that one cannot run here, the next lighter one takes its place and says so.
+const poolGave = []; // where grains the creature shed came to rest, waiting to be set down in the bed (pool.js)
+let poolField = null; // the creature's grains, once there is a creature (60-entity)
+let ENG = null,
+  lastMote = null,
+  engNote = '';
+const grainCount = () => (ENG && ENG.n ? ENG.n : S.engine === 'gpu' ? echoCount(S.grains) : grainsFor(S.grains, MAT.grain));
+// the world the engine is told each frame: what the hand does to the cube, what the bed is made of, and the creature's ball
+const worldNow = (gx, gd, gz, sx) => ({
+  pull: [gx, gd, gz],
+  shakeX: sx,
+  L: S.L,
+  vs: S.vs,
+  vf: vf(),
+  MQ,
+  MAT,
+  swirlW,
+  shakeE,
+  T,
+  trueFluid: S.trueFluid,
+  count: S.grains,
+  push: lastMote && S.cube && S.pet && E.alive ? lastMote : null,
+  // one pool: the bed grains the creature's body holds, and where the ones it shed landed
+  held: poolNow().held,
+  gave: poolGave,
+});
+// the pool as it stands: the whole mass, what the creature holds of it, what one bed grain is worth in its grains
+function poolNow() {
+  const F = poolField ? poolField() : null,
+    n = ENG && ENG.n ? ENG.n : S.grains,
+    worth = worthOf(F ? F.n : S.body, n),
+    held = F ? heldOf(F.out, worth, n) : 0;
+  return { n, worth, held, bed: ENG && ENG.pool && ENG.pool.active >= 0 ? ENG.pool.active : n - held };
+}
+function setEngine() {
+  if (ENG && ENG.want === S.engine) return;
+  if (ENG) ENG.dispose();
+  let e = null;
+  engNote = '';
+  if (S.engine === 'gpu') {
+    try {
+      e = gpuEngine(BED);
+    } catch (err) {
+      engNote = ' This device cannot run it (' + String(err.message || err).slice(0, 80) + '): the processor moves the grains instead.';
+    }
+  }
+  if (!e) e = S.engine === 'bed' ? bedEngine(BED) : grainEngine(BED);
+  const why = checkEngine(e);
+  if (why) throw new Error(why);
+  e.want = S.engine;
+  ENG = e;
+}
 function freshBed() {
   bedFresh(BED, { vs: S.vs, vf: vf(), L: S.L });
   swirlW = 0;
-  if (typeof freshGrains === 'function' && S.engine === 'grains') freshGrains();
+  setEngine();
+  ENG.fresh(worldNow(0, 1, 0, 0));
 }
-
-// ---------------------------------------------------------------- the bed: the light engine is bed.js; this gives it the page's state
-function stepBed(gx, gz, gd) {
-  bedStep(BED, gx, gz, gd, { swirlW, shakeE, L: S.L, vs: S.vs, vf: vf(), MQ, T });
-  lqMean = BED.lqMean;
-}
-
-// ---------------------------------------------------------------- the bed as real grains (grains.js): every grain a ball that rolls, slides, stacks and pours.
-// It is the same bed to everything else: after each step the grains are read back into the height map the creature and the fluid's skin use.
-let GS = null,
-  gD = null,
-  agitG = 0,
-  lastMote = null;
-const grainCount = () => grainsFor(S.grains, MAT.grain);
-function freshGrains() {
-  const n = grainCount();
-  if (!GS || GS.n !== n) {
-    GS = newGrains(n);
-    gD = new Float32Array(n * 5);
-  }
-  fillGrains(GS, S.vs, MAT.spread);
-  GS.made = MAT.grain + '|' + MAT.spread;
-  agitG = 0;
-}
-function stepSand(dt, gx, gz, gd) {
-  if (!GS || GS.n !== grainCount() || GS.made !== MAT.grain + '|' + MAT.spread) freshGrains();
-  agitG = calm(agitG, MQ.decay, dt);
-  const l = howFluid(S.L, agitG, shakeE, MQ.loosen);
-  stepGrains(
-    GS,
-    dt,
-    sandParams(MQ, l, [gx, gd, gz], {
-      vol: S.vs + (vf() - S.vs) * l,
-      grVol: GS.vol,
-      swirlW,
-      trueFluid: S.trueFluid,
-      push: lastMote && S.cube && E.alive ? lastMote : null,
-    }),
-  );
-  toHeight(GS, h, act, G, 3);
-  lq.fill(l);
-  lqMean = l;
-  packGrains(GS, gD);
+function stepWorld(dt, gx, gd, gz, sx) {
+  setEngine();
+  lqMean = ENG.step(dt, worldNow(gx, gd, gz, sx));
+  if (ENG.note) engNote = ENG.note;
 }
 
 // ---------------------------------------------------------------- GL helpers
@@ -5295,7 +6910,26 @@ const vPt = gl.createVertexArray(),
   bPt = gl.createBuffer();
 let nPt = 0;
 function drawGrains(VP, M, px) {
-  if (!GS) return;
+  if (ENG.kind === 'gpu') {
+    if (!ENG.core) return;
+    const fine = Math.max(1, Math.min(64, Math.round(S.fine || 1), Math.floor(400000 / ENG.n)));
+    gpuGrainsSetup(pGP, fine);
+    gl.uniform1f(pGP.u.uSplat, 0);
+    gl.uniform1f(pGP.u.uGrow, 0);
+    gl.uniformMatrix4fv(pGP.u.uVP, false, VP);
+    gl.uniformMatrix4fv(pGP.u.uM, false, M);
+    gl.uniform1f(pGP.u.uPx, px);
+    gl.uniform1f(pGP.u.uT, T);
+    gl.uniform3fv(pGP.u.uColS, MQ.tint);
+    gl.uniform3fv(pGP.u.uColF, MQ.tintF);
+    gl.uniform2f(pGP.u.uMs, MQ.size, MQ.spread);
+    gl.drawArraysInstanced(gl.POINTS, 0, fine, ENG.n);
+    return;
+  }
+  const gr = ENG.grains && ENG.grains();
+  if (!gr || !gr.data) return;
+  const gD = gr.data,
+    GS = gr;
   gl.useProgram(pP.p);
   gl.uniform1f(pP.u.uSplat, 0);
   gl.uniform1f(pP.u.uGrow, 0);
@@ -5308,9 +6942,11 @@ function drawGrains(VP, M, px) {
       b = gl.getAttribLocation(pP.p, 'aV');
     gl.enableVertexAttribArray(a);
     gl.vertexAttribPointer(a, 4, gl.FLOAT, false, 20, 0);
+    gl.vertexAttribDivisor(a, 1); // one ball per instance; the vertices of an instance are its fine grains
     if (b >= 0) {
       gl.enableVertexAttribArray(b);
       gl.vertexAttribPointer(b, 1, gl.FLOAT, false, 20, 16);
+      gl.vertexAttribDivisor(b, 1);
     }
   } else gl.bufferSubData(gl.ARRAY_BUFFER, 0, gD);
   gl.uniformMatrix4fv(pP.u.uVP, false, VP);
@@ -5321,7 +6957,9 @@ function drawGrains(VP, M, px) {
   gl.uniform3fv(pP.u.uColS, MQ.tint);
   gl.uniform3fv(pP.u.uColF, MQ.tintF);
   gl.uniform2f(pP.u.uMs, MQ.size, MQ.spread);
-  gl.drawArrays(gl.POINTS, 0, GS.n);
+  const fine = Math.max(1, Math.min(64, Math.round(S.fine || 1)));
+  gl.uniform1f(pP.u.uSub, fine);
+  gl.drawArraysInstanced(gl.POINTS, 0, fine, GS.n);
 }
 // the skin over the bed's grains: the grains are drawn once more as soft smudges into a hidden picture at half size, the picture is
 // blurred, and only what is dense enough is kept and lit as one smooth surface. Grains that stand alone stay grains (or are hidden).
@@ -5352,16 +6990,26 @@ function skinTargets(w, h) {
 }
 // draw the bed's grains with whichever engine is on; splat>0 = as smudges for the skin
 function bedGrains(px, splat, grow) {
-  const real = S.engine === 'grains',
+  if (ENG.kind === 'gpu') {
+    if (!ENG.core) return;
+    gpuGrainsSetup(pGP, 1); // the skin is made from the grains themselves
+    gl.uniform1f(pGP.u.uPx, px);
+    gl.uniform1f(pGP.u.uSplat, splat);
+    gl.uniform1f(pGP.u.uGrow, grow);
+    gl.drawArraysInstanced(gl.POINTS, 0, 1, ENG.n);
+    return;
+  }
+  const GS = ENG.grains && ENG.grains(),
+    real = !!(GS && GS.data),
     P = real ? pP : pG;
-  if (real && !GS) return;
   gl.useProgram(P.p);
   gl.uniform1f(P.u.uPx, px);
   gl.uniform1f(P.u.uSplat, splat);
   gl.uniform1f(P.u.uGrow, grow);
   if (real) {
     gl.bindVertexArray(vPt);
-    gl.drawArrays(gl.POINTS, 0, GS.n);
+    gl.uniform1f(pP.u.uSub, 1); // the skin is made from the balls themselves
+    gl.drawArraysInstanced(gl.POINTS, 0, 1, GS.n);
   } else {
     gl.bindVertexArray(vGr);
     gl.drawArrays(gl.POINTS, 0, nGr);
@@ -5517,6 +7165,402 @@ gl.bindTexture(gl.TEXTURE_2D, tx);
 for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
 for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
 
+// ---------------------------------------------------------------- Echo's solver on the graphics card, as an engine (engine.js)
+// The passes are echo-glsl.js (ECHOGL), the rules echo.js (ECHO). gpuCore is Echo's createGpu from living-space3d
+// public/lab/homokkocka.js (commit 10b91d2), moved from three.js's WebGL2 context to the page's own. Changed: the bed and the
+// kernel take the fill; every pass is given uMat and uRoom; the density pass is given the phases (uP); the readout pass is
+// replaced by the height pass (the bed from above, read back each frame as the height map); the grains are drawn by the page.
+function gpuCore(n, fill) {
+  const s = ECHOGL.sources(n, fill),
+    { W, TH, CW, CH } = s;
+  const program = (vs, fs, name) => {
+    const mk = (type, src) => {
+      const o = gl.createShader(type);
+      gl.shaderSource(o, src);
+      gl.compileShader(o);
+      if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) {
+        const log = gl.getShaderInfoLog(o);
+        gl.deleteShader(o);
+        throw new Error(name + ': ' + log);
+      }
+      return o;
+    };
+    const p = gl.createProgram(),
+      v = mk(gl.VERTEX_SHADER, vs),
+      f = mk(gl.FRAGMENT_SHADER, fs);
+    gl.attachShader(p, v);
+    gl.attachShader(p, f);
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(name + ' link: ' + gl.getProgramInfoLog(p));
+    gl.deleteShader(v);
+    gl.deleteShader(f);
+    const loc = {};
+    return { p, u: (nm) => (nm in loc ? loc[nm] : (loc[nm] = gl.getUniformLocation(p, nm))) };
+  };
+  const unpackPlain = () => {
+    gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  };
+  const texture = (w, h, data = null) => {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    unpackPlain();
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, w, h, 0, gl.RGBA, gl.FLOAT, data);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return { t, w, h };
+  };
+  const target = (...texs) => {
+    const f = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    texs.forEach((x, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, x.t, 0));
+    gl.drawBuffers(texs.map((_, i) => gl.COLOR_ATTACHMENT0 + i));
+    const st = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    if (st !== gl.FRAMEBUFFER_COMPLETE) throw new Error('a float render target is incomplete (0x' + st.toString(16) + ')');
+    return { f, w: texs[0].w, h: texs[0].h };
+  };
+  const ids = (m) => {
+    const a = new Float32Array(m * 4);
+    for (let i = 0; i < m; i++) a[i * 4] = i;
+    return a;
+  };
+  const vq = gl.createVertexArray(),
+    pr = {};
+  for (const name of ['predict', 'keys', 'sort', 'reorder', 'table', 'lambda', 'solve', 'friction', 'update'])
+    pr[name] = program(s.quad, s[name], name);
+  pr.height = program(s.heightVS, s.heightFS, 'height');
+  const start = ECHO.bed(n, 7, ECHO.HK.H, fill),
+    giveBuf = new Float32Array(64);
+  const P = [texture(W, TH, start), texture(W, TH)],
+    V = [texture(W, TH, new Float32Array(W * TH * 4)), texture(W, TH)],
+    I = [texture(W, TH, ids(W * TH)), texture(W, TH)]; // each grain's own number (its colour), carried along by the reorder
+  const Xa = texture(W, TH),
+    Xl = texture(W, TH),
+    Xb = texture(W, TH),
+    Ka = texture(W, TH),
+    Kb = texture(W, TH),
+    Ct = texture(CW, CH);
+  const fPV = [target(P[0], V[0]), target(P[1], V[1])],
+    fXa = target(Xa),
+    fXl = target(Xl),
+    fXb = target(Xb),
+    fKa = target(Ka),
+    fKb = target(Kb),
+    fC = target(Ct);
+  const fR = new Map(),
+    reorderTarget = (pt, it) => {
+      const key = pt * 2 + it;
+      if (!fR.has(key)) fR.set(key, target(P[pt], V[pt], I[it], Xa));
+      return fR.get(key);
+    };
+  // the height pass's own target: the map's size, with a depth buffer (the highest grain of a cell wins)
+  const HT = texture(G, G),
+    hDepth = gl.createRenderbuffer(),
+    fH = gl.createFramebuffer();
+  gl.bindRenderbuffer(gl.RENDERBUFFER, hDepth);
+  gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, G, G);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fH);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, HT.t, 0);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, hDepth);
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('the height target is incomplete');
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const passes = ECHOGL.bitonicPasses(n);
+  let cur = 0,
+    icur = 0,
+    sorted = Ka,
+    mat = [0.85, 0.55, 0.03, 0.004],
+    room = 1;
+  const plain = () => {
+    gl.bindVertexArray(vq);
+    gl.disable(gl.BLEND);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+    gl.disable(gl.SCISSOR_TEST);
+    gl.colorMask(true, true, true, true);
+  };
+  const bind = (p, texs) =>
+    texs.forEach(([name, t], i) => {
+      gl.activeTexture(gl.TEXTURE0 + i);
+      gl.bindTexture(gl.TEXTURE_2D, t.t);
+      gl.uniform1i(p.u(name), i);
+    });
+  function run(p, out, texs, set) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, out.f);
+    gl.viewport(0, 0, out.w, out.h);
+    gl.useProgram(p.p);
+    bind(p, texs);
+    gl.uniform4fv(p.u('uMat'), mat);
+    gl.uniform1f(p.u('uRoom'), room);
+    if (set) set(p);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  const objects = (p, cols) => {
+    const [ball, cube, pad] = cols;
+    gl.uniform4f(p.u('uBall'), ball.c[0], ball.c[1], ball.c[2], ball.r);
+    gl.uniform3fv(p.u('uBall0'), ball.c0);
+    gl.uniform1f(p.u('uBallOn'), ball.on ? 1 : 0);
+    gl.uniform3fv(p.u('uBoxC'), [...cube.c, ...pad.c]);
+    gl.uniform3fv(p.u('uBoxC0'), [...cube.c0, ...pad.c0]);
+    gl.uniform3fv(p.u('uBoxH'), [...cube.half, ...pad.half]);
+    gl.uniformMatrix3fv(p.u('uBoxR'), false, [...cube.R, ...pad.R]);
+    gl.uniformMatrix3fv(p.u('uBoxR0'), false, [...cube.R0, ...pad.R0]);
+    gl.uniform1fv(p.u('uBoxOn'), [cube.on ? 1 : 0, pad.on ? 1 : 0]);
+  };
+  const frameU = (p, fr) => {
+    gl.uniform3fv(p.u('uA'), fr.A);
+    gl.uniform3fv(p.u('uW'), fr.w);
+    gl.uniform3fv(p.u('uAl'), fr.al);
+  };
+  const done = () => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindVertexArray(null);
+  };
+  return {
+    n,
+    fill,
+    k: s.k,
+    W,
+    get tex() {
+      return P[cur];
+    },
+    get vel() {
+      return V[cur];
+    },
+    get idTex() {
+      return I[icur];
+    },
+    step(ctrl) {
+      plain();
+      const fr = ctrl.frame,
+        dt = ctrl.dt;
+      mat = [ctrl.mat.muS, ctrl.mat.muK, ctrl.mat.dampSand, ctrl.mat.dampFluid];
+      room = ctrl.room;
+      run(
+        pr.predict,
+        fXb,
+        [
+          ['uP', P[cur]],
+          ['uV', V[cur]],
+        ],
+        (p) => {
+          gl.uniform3fv(p.u('uG'), fr.gl);
+          frameU(p, fr);
+          gl.uniform1f(p.u('uDt'), dt);
+        },
+      );
+      run(pr.keys, fKa, [['uX', Xb]]);
+      let a = Ka,
+        b = Kb,
+        fb = fKb,
+        fa = fKa;
+      for (const [kk, jj] of passes) {
+        run(pr.sort, fb, [['uK', a]], (p) => {
+          gl.uniform1i(p.u('uk'), kk);
+          gl.uniform1i(p.u('uj'), jj);
+        });
+        [a, b] = [b, a];
+        [fa, fb] = [fb, fa];
+      }
+      sorted = a;
+      // the grains move into cell order: from here on a sorted index is a grain index
+      run(pr.reorder, reorderTarget(1 - cur, 1 - icur), [
+        ['uK', sorted],
+        ['uP', P[cur]],
+        ['uV', V[cur]],
+        ['uI', I[icur]],
+        ['uX', Xb],
+      ]);
+      cur = 1 - cur;
+      icur = 1 - icur;
+      run(pr.table, fC, [['uK', sorted]]);
+      for (let it = 0; it < ECHO.HK.iters; it++) {
+        run(pr.lambda, fXl, [
+          ['uX', Xa],
+          ['uK', sorted],
+          ['uC', Ct],
+          ['uP', P[cur]],
+        ]);
+        run(
+          pr.solve,
+          fXb,
+          [
+            ['uX', Xl],
+            ['uP', P[cur]],
+            ['uK', sorted],
+            ['uC', Ct],
+          ],
+          (p) => objects(p, ctrl.colliders),
+        );
+        run(pr.friction, fXa, [
+          ['uX', Xb],
+          ['uP', P[cur]],
+          ['uK', sorted],
+          ['uC', Ct],
+        ]);
+      }
+      // one pool (pool.js): how many grains the bed has, and where the ones that come back are set down
+      const pl = ctrl.pool || { active: n, active0: n, give: [] };
+      giveBuf.fill(0);
+      pl.give.forEach((g, i) => {
+        if (i < 16) for (let k = 0; k < 3; k++) giveBuf[i * 4 + k] = Math.max(-0.95, Math.min(0.95, g[k]));
+      });
+      run(
+        pr.update,
+        fPV[1 - cur],
+        [
+          ['uX', Xa],
+          ['uP', P[cur]],
+          ['uV', V[cur]],
+          ['uI', I[icur]],
+        ],
+        (p) => {
+          gl.uniform1f(p.u('uActive'), pl.active);
+          gl.uniform1f(p.u('uActive0'), pl.active0);
+          gl.uniform4fv(p.u('uGive[0]'), giveBuf);
+          objects(p, ctrl.colliders);
+          frameU(p, fr);
+          gl.uniform1f(p.u('uDt'), dt);
+          gl.uniform1f(p.u('uLevel'), ctrl.level);
+          gl.uniform3fv(p.u('uUp'), ctrl.up);
+        },
+      );
+      cur = 1 - cur;
+      done();
+    },
+    // the bed from above into `top` (four numbers a cell: height of the top grain, its phase, its agitation, seen)
+    readTop(top) {
+      plain();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fH);
+      gl.viewport(0, 0, G, G);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LESS);
+      gl.depthMask(true);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clearDepth(1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      const p = pr.height;
+      gl.useProgram(p.p);
+      bind(p, [
+        ['uP', P[cur]],
+        ['uV', V[cur]],
+      ]);
+      gl.uniform1f(p.u('uSc'), (G - 1) / G);
+      gl.uniform1f(p.u('uPt'), Math.max(1, Math.ceil(s.k.d * 0.6 * (G - 1)) + 1));
+      gl.drawArrays(gl.POINTS, 0, n);
+      gl.readPixels(0, 0, G, G, gl.RGBA, gl.FLOAT, top);
+      gl.disable(gl.DEPTH_TEST);
+      done();
+    },
+    reset() {
+      cur = 0;
+      icur = 0;
+      gl.bindTexture(gl.TEXTURE_2D, P[0].t);
+      unpackPlain();
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, TH, gl.RGBA, gl.FLOAT, ECHO.bed(n, 7, ECHO.HK.H, fill));
+      gl.bindTexture(gl.TEXTURE_2D, V[0].t);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, TH, gl.RGBA, gl.FLOAT, new Float32Array(W * TH * 4));
+      gl.bindTexture(gl.TEXTURE_2D, I[0].t);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, TH, gl.RGBA, gl.FLOAT, ids(W * TH));
+      gl.bindTexture(gl.TEXTURE_2D, null);
+    },
+    dispose() {
+      for (const t of [...P, ...V, ...I, Xa, Xl, Xb, Ka, Kb, Ct, HT]) gl.deleteTexture(t.t);
+      for (const f of [...fPV, ...fR.values(), fXa, fXl, fXb, fKa, fKb, fC]) gl.deleteFramebuffer(f.f);
+      gl.deleteFramebuffer(fH);
+      gl.deleteRenderbuffer(hDepth);
+      for (const p of Object.values(pr)) gl.deleteProgram(p.p);
+      gl.deleteVertexArray(vq);
+    },
+  };
+}
+// the engine: Echo's solver told the world in the contract's words (echoCtrl), its bed read back into the height map (topToBed)
+function gpuEngine(BED) {
+  if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('no float render targets');
+  const fillOf = (w) => Math.max(0.05, Math.min(0.95, w.vs));
+  const e = {
+    kind: 'gpu',
+    n: 0,
+    core: null,
+    st: echoState(),
+    pool: newPool(),
+    top: new Float32Array(G * G * 4),
+    slow: 0,
+    note: '',
+    waited: 0,
+    fresh(w) {
+      const n = echoCount(w.count),
+        fill = fillOf(w);
+      if (e.core && e.core.n === n && e.core.fill === fill) e.core.reset();
+      else {
+        if (e.core) e.core.dispose();
+        e.core = gpuCore(n, fill);
+      }
+      e.n = n;
+      e.st = echoState();
+      e.pool = newPool();
+      e.waited = 0;
+    },
+    step(dt, w) {
+      // the room the sand takes is built into the passes: after a change of it the bed is poured anew, once the slider rests
+      if (!e.core || e.core.n !== echoCount(w.count)) e.fresh(w);
+      else if (e.core.fill !== fillOf(w) && (e.waited += dt) > 0.35) e.fresh(w);
+      else if (e.core.fill === fillOf(w)) e.waited = 0;
+      // one pool: the plan is made once a frame; a second step in the frame changes nothing more
+      let plan = echoPlan(e.pool, e.n, w, BED);
+      for (let s = echoSteps(dt); s > 0; s--) {
+        e.core.step(echoCtrl(w, e.st, 1 / 60, plan));
+        plan = { active0: plan.active, active: plan.active, give: [] };
+      }
+      e.core.readTop(e.top);
+      // a device that cannot keep up gets fewer grains, down to the fewest, and is told
+      e.slow = dt > 0.045 ? e.slow + dt : Math.max(0, e.slow - dt);
+      if (e.slow > 3 && e.n > ECHO_COUNTS[0]) {
+        S.grains = ECHO_COUNTS[ECHO_COUNTS.indexOf(e.n) - 1];
+        e.slow = 0;
+        e.note = ' Lowered to ' + S.grains.toLocaleString('en') + ' grains to keep up.';
+        w.count = S.grains;
+        e.fresh(w);
+      }
+      return topToBed(e.top, BED);
+    },
+    stir(x, y, z) {
+      echoStir(e.st, x, y, z);
+    },
+    dispose() {
+      if (e.core) e.core.dispose();
+      e.core = null;
+    },
+  };
+  return e;
+}
+// its grains drawn the page's way (the same shading, fine grains and skin as the processor's grains), read from its textures
+const pGP = prog(...GLSL.gpuGrains),
+  vNone = gl.createVertexArray();
+function gpuGrainsSetup(P, sub) {
+  const c = ENG.core;
+  gl.useProgram(P.p);
+  gl.bindVertexArray(vNone);
+  gl.activeTexture(gl.TEXTURE2);
+  gl.bindTexture(gl.TEXTURE_2D, c.tex.t);
+  gl.activeTexture(gl.TEXTURE3);
+  gl.bindTexture(gl.TEXTURE_2D, c.vel.t);
+  gl.activeTexture(gl.TEXTURE4);
+  gl.bindTexture(gl.TEXTURE_2D, c.idTex.t);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1i(P.u.uPT, 2);
+  gl.uniform1i(P.u.uVT, 3);
+  gl.uniform1i(P.u.uIT, 4);
+  gl.uniform1i(P.u.uTW, c.W);
+  gl.uniform1f(P.u.uRad, c.k.r * 1.25);
+  gl.uniform1f(P.u.uSwell, Math.cbrt(Math.max(1, vf() / Math.max(0.02, S.vs))) - 1);
+  gl.uniform1f(P.u.uSub, sub);
+}
+
 // ---------------------------------------------------------------- the hand
 const down = new Map();
 let pinch = 0;
@@ -5528,10 +7572,7 @@ function stirAt(ev) {
     at = rayHit(ray, dist, (x, z) => bedTopAt(BED, x, z));
   if (!at) return;
   bedStir(BED, at[0], at[2]);
-  if (S.engine === 'grains' && GS) {
-    kickGrains(GS, at[0], at[1], at[2], 0.34, 0.5);
-    agitG = Math.min(1, agitG + 0.12);
-  }
+  if (ENG) ENG.stir(at[0], at[1], at[2]);
 }
 // where the hand is over the glass (a mouse that hovers, a finger that drags): the creature watches it (spider.js)
 const HAND = { x: 0, y: 0, t: -9, on: false };
@@ -5615,6 +7656,7 @@ const saveLife = () => {
 };
 const C = newCreature({ S, life, grains: S.body, now: Date.now() }),
   { E, EN, JS, PL, MO, SK, WS, MD, AR, GW, level, setForm, floorY, bedY, camDir } = C;
+poolField = () => C.FLD;
 let vEnt, bEnt, bPl;
 const pE = prog(...GLSL.entity);
 // its grains on the graphics card
@@ -5682,6 +7724,11 @@ function stepEntity(dt, energy, hm) {
     hand,
     bedY: (x, z) => bedTopAt(BED, x, z),
   });
+  // one pool: what it shed and has come to rest goes back to the bed there
+  if (C.FLD.landed.length) {
+    if (S.cube) for (const g of C.FLD.landed) if (poolGave.length < 512) poolGave.push(g);
+    C.FLD.landed.length = 0;
+  }
   afterCreature();
   return mote;
 }
@@ -5710,7 +7757,8 @@ function syncUI() {
   for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === S.mode);
   $('auto').setAttribute('aria-pressed', S.auto);
   $('life').setAttribute('aria-pressed', S.life);
-  $('cubeT').setAttribute('aria-pressed', S.cube);
+  for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === S.view);
+  $('viewSays').textContent = viewText(S.view);
   $('limbs').value = S.limbs;
   $('oLimbs').textContent = S.limbs;
   $('body').value = S.body;
@@ -5887,16 +7935,19 @@ $('body').onchange = (e) => {
   GW.lv = 0;
   save();
 };
-$('cubeT').onclick = () => {
-  S.cube = !S.cube;
-  E.kind = '';
-  E.age = 99;
-  syncUI();
-  save();
-};
+for (const b of document.querySelectorAll('[data-view]'))
+  b.onclick = () => {
+    applyView(S, b.dataset.view);
+    E.kind = '';
+    E.age = 99;
+    syncUI();
+    save();
+  };
 $('grains').onchange = (e) => {
   S.grains = +e.target.value;
   makeGrains(S.grains);
+  freshBed();
+  syncEngine();
   save();
 };
 $('panel').addEventListener('submit', (e) => e.preventDefault());
@@ -5997,7 +8048,11 @@ function syncEngine() {
   for (const b of document.querySelectorAll('[data-eng]')) b.setAttribute('aria-pressed', b.dataset.eng === S.engine);
   $('trueFluid').setAttribute('aria-pressed', S.trueFluid);
   $('trueFluid').disabled = S.engine !== 'grains';
-  $('engSays').textContent = engineText(S.engine, grainCount(), S.trueFluid);
+  $('engSays').textContent = engineText(ENG ? (ENG.kind === 'echo' ? 'gpu' : ENG.kind) : S.engine, grainCount(), S.trueFluid, S.fine) + engNote;
+  $('grains').value = S.grains;
+  $('fine').value = S.fine;
+  $('fine').nextElementSibling.textContent = S.fine;
+  $('fine').parentElement.hidden = S.engine === 'bed';
 }
 for (const b of document.querySelectorAll('[data-eng]'))
   b.onclick = () => {
@@ -6011,6 +8066,11 @@ $('trueFluid').onclick = () => {
   syncEngine();
   save();
 };
+$('fine').addEventListener('input', (e) => {
+  S.fine = +e.target.value;
+  syncEngine();
+  save();
+});
 $('matter').addEventListener('change', syncEngine);
 $('matterQ').addEventListener('input', syncEngine);
 $('grains').addEventListener('change', () => setTimeout(syncEngine, 0));
@@ -6045,7 +8105,25 @@ function syncShell() {
     if (document.activeElement !== i) i.value = Math.round(S.shell[k] * 100);
     i.nextElementSibling.textContent = Math.round(S.shell[k] * 100) + '%';
   }
-  $('shellSays').textContent = shellText(GW.lv || level(), PL, E.form);
+  $('shellSays').textContent = shellText(GW.lv || level(), PL, E.form, S.shell.pattern);
+  for (const b of $('shPat').children) b.setAttribute('aria-pressed', b.dataset.pat === S.shell.pattern);
+  // its pattern, as it is now: every cell of the sheet, pale where the shell would form
+  const pc = $('shCv'),
+    PF = C.PF;
+  pc.hidden = S.shell.pattern === 'none';
+  if (!pc.hidden) {
+    if (pc.width !== PF.w) ((pc.width = PF.w), (pc.height = PF.h));
+    const x = pc.getContext('2d'),
+      im = x.createImageData(PF.w, PF.h);
+    for (let c = 0; c < PF.n; c++) {
+      const v = sheetAt(PF, c);
+      im.data[c * 4] = 20 + 150 * v;
+      im.data[c * 4 + 1] = 44 + 180 * v;
+      im.data[c * 4 + 2] = 56 + 190 * v;
+      im.data[c * 4 + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+  }
 }
 for (const k of ['cover', 'free', 'fuse', 'smooth', 'edge', 'gloss'])
   $('sh_' + k).addEventListener('input', (e) => {
@@ -6053,6 +8131,18 @@ for (const k of ['cover', 'free', 'fuse', 'smooth', 'edge', 'gloss'])
     syncShell();
     save();
   });
+for (const id of PATTERNS) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.dataset.pat = id;
+  b.textContent = PATTERN_NAMES[id];
+  b.onclick = () => {
+    S.shell.pattern = id;
+    syncShell();
+    save();
+  };
+  $('shPat').append(b);
+}
 syncShell();
 setInterval(syncShell, 700);
 
@@ -6444,14 +8534,21 @@ function frame(now) {
   pgz = gz;
   swAcc += swirlW * dt;
   drift += dt * 0.05 * (1 + 3 * Math.abs(swirlW));
-  if (S.engine === 'grains') stepSand(dt, gx + sx * 2.2, gz, gd);
-  else for (let s = 0; s < SUB; s++) stepBed(gx + sx * 2.2, gz, gd);
+  // the cube's side and the creature's side: each is stepped only in a view that shows it
+  if (S.cube) stepWorld(dt, gx, gd, gz, sx);
   const energy = energyOf(swirlW, shakeE);
   if (energy > 0.25 && E.alive && S.cube) ((life.attended = Date.now()), (life.skip = 0), ($('skip').value = 0));
   const hm = bedTop(S.vs, vf(), lqMean);
-  const mote = stepEntity(dt, energy, hm),
-    beat = MO.beat;
-  lastMote = [mote[0], mote[1], mote[2], Math.max(0.05, EN.push * 0.6)];
+  let mote = frame.mote || [0, 9, 0];
+  if (S.pet) {
+    mote = frame.mote = stepEntity(dt, energy, hm);
+    lastMote = [mote[0], mote[1], mote[2], Math.max(0.05, EN.push * 0.6)];
+  } else {
+    lastMote = null;
+    EN.push = 0;
+    mote = [0, 9, 0];
+  }
+  const beat = MO.beat;
   for (let c = 0; c < NC; c++) {
     tex[c * 4] = h[c];
     tex[c * 4 + 1] = act[c];
@@ -6511,17 +8608,25 @@ function frame(now) {
     gl.uniform1f(pG.u.uGrow, 0);
     if (hide) gl.colorMask(false, false, false, false);
     gl.bindVertexArray(vGr);
-    if (S.cube && S.engine !== 'grains') gl.drawArrays(gl.POINTS, 0, nGr);
-    if (S.cube && S.engine === 'grains') drawGrains(VP, M, px);
+    if (S.cube && ENG.kind === 'bed') gl.drawArrays(gl.POINTS, 0, nGr);
+    if (S.cube && ENG.kind !== 'bed') drawGrains(VP, M, px);
     if (hide) gl.colorMask(true, true, true, true);
     if (S.cube && sk.amt > 0.01) drawSkin(px, sk);
   }
+  if (S.pet) {
   gl.useProgram(pE.p);
   gl.uniformMatrix4fv(pE.u.uVP, false, VP);
   gl.uniformMatrix4fv(pE.u.uM, false, M);
   gl.uniform1f(pE.u.uPx, px);
   gl.uniform1f(pE.u.uSize, S.body > 10000 ? 0.014 : S.body > 5000 ? 0.018 : 0.023);
   gl.uniform1f(pE.u.uT, T);
+  // a grain off the body is sand again: it takes the bed's colour as it is now
+  gl.uniform3f(
+    pE.u.uSand,
+    MQ.tint[0] + (MQ.tintF[0] - MQ.tint[0]) * lqMean,
+    MQ.tint[1] + (MQ.tintF[1] - MQ.tint[1]) * lqMean,
+    MQ.tint[2] + (MQ.tintF[2] - MQ.tint[2]) * lqMean,
+  );
   gl.uniform1f(pE.u.uWhite, EN.white);
   gl.uniform1f(pE.u.uDark, EN.dark || 0);
   gl.uniform1f(pE.u.uBeat, beat * (E.alive ? 1 : 0));
@@ -6590,6 +8695,10 @@ function frame(now) {
     gl.drawArrays(gl.POINTS, 0, 1);
     gl.enable(gl.DEPTH_TEST);
   }
+  } else {
+    gl.enable(gl.BLEND);
+    gl.depthMask(false);
+  }
   if (S.cube) {
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(pW.p);
@@ -6625,7 +8734,9 @@ function frame(now) {
     const st = cubeState(lqMean, anim ? anim.to > S.L : S.auto ? autoT < 0.5 : S.L > 0.5);
     let v = 0;
     for (let c = 0; c < NC; c++) v += h[c];
-    $('read').innerHTML = readout({ E, AR, MD, JS, S, GW, state: st, full: v / NC / HMAX });
+    $('read').innerHTML = S.pet ? readout({ E, AR, MD, JS, S, GW, state: st, full: v / NC / HMAX }) : cubeOnlyText(st, v / NC / HMAX);
+    if (engNote && !$('engSays').textContent.includes(engNote)) syncEngine();
+    $('poolSays').textContent = poolText(poolNow(), S.view);
     $('oLevel').textContent = S.L < 0.02 ? 'sand' : S.L > 0.98 ? 'fluid' : Math.round(S.L * 100) + '%';
     $('oSkip').textContent = Math.round(E.fade * 140) / 10 + ' d';
     syncNeeds();
@@ -6648,9 +8759,21 @@ window.__cube = {
       // where each limb is rooted now, in the body's own units
       limbRootsNow: () => Array.from({ length: S.limbs }, (_, j) => [LA[j * 3], LA[j * 3 + 1], LA[j * 3 + 2]]),
   PL,
+  get PF() {
+    return C.PF;
+  },
   SKN,
   get grains() {
-    return GS;
+    return ENG && ENG.Gs;
+  },
+  get ENG() {
+    return ENG;
+  },
+  get lqMean() {
+    return lqMean;
+  },
+  get pool() {
+    return poolNow();
   },
   get MAT() {
     return MAT;

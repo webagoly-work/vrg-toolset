@@ -1,5 +1,6 @@
 // The creature, run with no page: creature.js is given a world each frame and its life is watched. node test/creature.test.js
 import assert from 'node:assert/strict';
+import { sheetAlive, sheetAt } from '../src/modules/fields.js';
 import { newCreature } from '../src/modules/creature.js';
 import { newLife } from '../src/modules/life.js';
 import { isIncorp } from '../src/modules/forms.js';
@@ -111,6 +112,56 @@ test('its body: grains gather on the skeleton, a change of form sheds some, and 
   W.run(9);
   assert.ok(!C.MO.on && C.E.form === 'medusa' && C.FLD.bound > full * 0.85, 'and it is whole again: ' + C.FLD.bound);
   assert.ok(C.eD.length === C.n * 4 && C.eP.length === C.n, 'ready to draw');
+});
+test('its shell follows a pattern of its own: grown from when it was born, alive all its life, gone as it fades and back when it is', () => {
+  const W = world({ life: { xp: 16, born: T0 - 5 * DAY }, S: { life: false } }),
+    C = W.C;
+  C.setForm('fish');
+  W.run(10);
+  W.run(8, () => C.PL.n > 3);
+  assert.ok(C.PF.kind === 'spots' && C.PF.age > 2000 && sheetAlive(C.PF) > 0.1, 'its pattern has grown: ' + sheetAlive(C.PF).toFixed(2));
+  assert.ok(C.PL.pat && C.PL.n > 3 && C.PL.n < C.PL.of, 'and some of its bones carry a patch: ' + C.PL.n + ' of ' + C.PL.of);
+  const mine = Float32Array.from({ length: C.PF.n }, (_, c) => sheetAt(C.PF, c));
+  const V = world({ life: { xp: 16, born: T0 - 9 * DAY }, S: { life: false } });
+  V.C.setForm('fish');
+  V.run(10);
+  let d = 0;
+  for (let c = 0; c < C.PF.n; c++) d += Math.abs(mine[c] - sheetAt(V.C.PF, c));
+  assert.ok(d / C.PF.n > 0.1, 'another individual has another pattern');
+  W.S.shell.pattern = 'stripes';
+  W.run(8);
+  W.run(8, () => C.PL.n > 3); // its shell forms anew whenever its skeleton changes: give it the time
+  assert.ok(
+    C.PF.kind === 'stripes' && sheetAlive(C.PF) > 0.1 && C.PL.n > 3,
+    'the owner can give it stripes: ' +
+      C.PF.kind +
+      ' ' +
+      sheetAlive(C.PF).toFixed(2) +
+      ' ' +
+      C.PL.n +
+      ' ' +
+      C.E.form +
+      ' fade ' +
+      C.E.fade.toFixed(2),
+  );
+  W.S.shell.pattern = 'none';
+  W.run(3);
+  W.run(8, () => C.PL.n > 3);
+  assert.ok(!C.PL.pat && C.PL.n > 3, 'or none: the shell is scattered as before');
+  W.S.shell.pattern = 'spots';
+  W.run(8);
+  W.skip(9);
+  W.run(40);
+  assert.ok(sheetAlive(C.PF) < 0.02 && C.PL.n === 0, 'fading, its pattern dissolves and the shell with it: ' + sheetAlive(C.PF).toFixed(3));
+  C.doCare('stroke', T0 + 30 * DAY);
+  W.run(1);
+  C.attend();
+  W.run(25);
+  sound(C);
+  assert.ok(
+    C.E.fade < 0.15 && sheetAlive(C.PF) > 0.1,
+    'attended again, the pattern grows back: fade ' + C.E.fade.toFixed(2) + ', pattern ' + sheetAlive(C.PF).toFixed(2),
+  );
 });
 test('unattended it fades: irrational, then incorporeal, then it falls apart into the sand; nothing is lost and it can be woken', () => {
   const W = world({ life: { xp: 14 } }),

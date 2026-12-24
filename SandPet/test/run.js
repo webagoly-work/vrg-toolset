@@ -4,7 +4,20 @@ import { sm, clamp } from '../src/modules/util.js';
 import { FORMS, NAMES, SPEED, INCORP, isIncorp, FEEL, DOING, ghostly } from '../src/modules/forms.js';
 import { tA, tD, limbBase, LIMB, NP, LC, LF, LA, tP, limbTarget, stepLimbs, limbPt, USES, useFor } from '../src/modules/limbs.js';
 import { MAXLV, FORM_AT, USE_AT, levelOf, tierOf, growthOf, newSwarms, stepSwarms } from '../src/modules/growth.js';
-import { MAXB, newSkeleton, addBone, buildSkeleton, toWorld, JOINTS, newSpine, stepSpine, bendAlong, setAnatomy, setLimbs, hasAnatomy } from '../src/modules/skeleton.js';
+import {
+  MAXB,
+  newSkeleton,
+  addBone,
+  buildSkeleton,
+  toWorld,
+  JOINTS,
+  newSpine,
+  stepSpine,
+  bendAlong,
+  setAnatomy,
+  setLimbs,
+  hasAnatomy,
+} from '../src/modules/skeleton.js';
 import { REST, FALL, BOUND, makeField, stepField } from '../src/modules/field.js';
 import { THINK, REMEMBERS, newMind, think, forget, startle, stepMind } from '../src/modules/mind.js';
 import {
@@ -478,14 +491,23 @@ test('grains: as a true fluid they level, come to rest, keep their room, and sta
     slow = pool({ fluid: 1, visc: 0.3 }, 0.05, 160);
   assert.equal(fluid.bad + slow.bad, 0, 'no grain leaves the glass or goes wrong');
   assert.ok(Math.abs(fluid.cm) < 0.06, 'it has run back level after the tilt: ' + fluid.cm.toFixed(3));
-  assert.ok(fluid.rough < balls.rough, 'its surface is smoother than slippery balls: ' + fluid.rough.toFixed(3) + ' against ' + balls.rough.toFixed(3));
+  assert.ok(
+    fluid.rough < balls.rough,
+    'its surface is smoother than slippery balls: ' + fluid.rough.toFixed(3) + ' against ' + balls.rough.toFixed(3),
+  );
   assert.ok(fluid.moving < 0.02, 'it comes to rest');
-  assert.ok(Math.abs(fluid.level - balls.level) < 0.12 * balls.level, 'it takes about the same room: ' + fluid.level.toFixed(3) + ' against ' + balls.level.toFixed(3));
+  assert.ok(
+    Math.abs(fluid.level - balls.level) < 0.12 * balls.level,
+    'it takes about the same room: ' + fluid.level.toFixed(3) + ' against ' + balls.level.toFixed(3),
+  );
   assert.ok(slow.level > 0.3 && slow.moving < 0.05, 'and holds at 20 frames a second');
   // a drop with no weight on it stays whole
   const G = newGrains(250);
   let k = 0;
-  for (let x = 0; x < 16; x++) for (let y = 0; y < 4; y++) for (let z = 0; z < 4 && k < 250; z++, k++) (G.p.set([(x - 7.5) * 0.072, (y - 1.5) * 0.072, (z - 1.5) * 0.072], k * 3), (G.rb[k] = G.r[k] = 0.035));
+  for (let x = 0; x < 16; x++)
+    for (let y = 0; y < 4; y++)
+      for (let z = 0; z < 4 && k < 250; z++, k++)
+        (G.p.set([(x - 7.5) * 0.072, (y - 1.5) * 0.072, (z - 1.5) * 0.072], k * 3), (G.rb[k] = G.r[k] = 0.035));
   G.n = k;
   for (let i = 0; i < 500; i++) stepGrains(G, 1 / 60, { g: [0, 0, 0], keep: 0.6, mu: 0, fluid: 1, visc: 0.3 });
   let far = 0;
@@ -524,7 +546,16 @@ test('spider: a hand that moves near it is watched; one that stays is waved at, 
     froze = 0,
     tilted = 0;
   for (let i = 0; i < 60 * 9; i++) {
-    stepSpider(J, 1 / 60, i / 60, { on: true, form: 'spider', busy: false, mood: 'content', L: 6, front: [2, 3], hand: { y: 0.6, p: 0.1, d: 0.5, v: 0 }, rnd });
+    stepSpider(J, 1 / 60, i / 60, {
+      on: true,
+      form: 'spider',
+      busy: false,
+      mood: 'content',
+      L: 6,
+      front: [2, 3],
+      hand: { y: 0.6, p: 0.1, d: 0.5, v: 0 },
+      rnd,
+    });
     if (J.doing) said.add(J.doing);
     if (J.hop) hops++;
     lifted = Math.max(lifted, J.lift[2], J.lift[3]);
@@ -533,38 +564,77 @@ test('spider: a hand that moves near it is watched; one that stays is waved at, 
     assert.equal(J.lift[0], 0, 'only its front pair is raised');
   }
   assert.ok(Math.abs(J.gy - 0.6) < 0.1, 'its gaze is on the hand');
-  assert.ok(said.has('watching your hand') && said.has('waving at your hand') && said.has('crouching') && said.has('about to pounce') && said.has('pouncing'), [...said].join(', '));
+  assert.ok(
+    said.has('watching your hand') && said.has('waving at your hand') && said.has('crouching') && said.has('about to pounce') && said.has('pouncing'),
+    [...said].join(', '),
+  );
   assert.ok(hops >= 1 && hops <= 3, 'it pounces, and not over and over: ' + hops);
   assert.ok(lifted > 0.6 && froze > 30 && tilted > 0.3, 'front pair up, a stand-still before the jump, a cocked head');
   const K = newSpider();
   let back = 0;
   for (let i = 0; i < 60; i++) {
     const d = Math.max(0.1, 1 - i * 0.04);
-    stepSpider(K, 1 / 60, i / 60, { on: true, form: 'spider', busy: false, mood: 'content', L: 6, hand: { y: 0, p: 0, d, v: i < 23 ? 2.4 : 0 }, rnd });
+    stepSpider(K, 1 / 60, i / 60, {
+      on: true,
+      form: 'spider',
+      busy: false,
+      mood: 'content',
+      L: 6,
+      hand: { y: 0, p: 0, d, v: i < 23 ? 2.4 : 0 },
+      rnd,
+    });
     if (K.back) back++;
   }
   assert.equal(back, 1, 'it starts back once');
   // tired, it does not pounce; switched off, everything eases away
   const T = newSpider();
-  for (let i = 0; i < 60 * 9; i++) stepSpider(T, 1 / 60, i / 60, { on: true, form: 'spider', busy: false, mood: 'tired', L: 6, hand: { y: 0.6, p: 0, d: 0.5, v: 0 }, rnd });
+  for (let i = 0; i < 60 * 9; i++)
+    stepSpider(T, 1 / 60, i / 60, { on: true, form: 'spider', busy: false, mood: 'tired', L: 6, hand: { y: 0.6, p: 0, d: 0.5, v: 0 }, rnd });
   assert.equal(T.count.pounce, 0);
   for (let i = 0; i < 60; i++) stepSpider(J, 1 / 60, i / 60, { on: false });
   assert.ok(Math.abs(J.gy) < 0.01 && Math.abs(J.tilt) < 0.01 && J.lift.every((v) => v === 0) && J.ph === 0);
 });
 test('spider: every form has its own version of the manners', () => {
   for (const f of FORMS.filter((x) => !isIncorp(x)).concat('mine')) assert.ok(mannersOf(f).says.watch, f + ' has manners');
-  assert.equal(mannersOf('orb'), MANNERS.ideoform, 'a form with none of its own has the ideoform\'s');
-  const words = new Set(['spider', 'fish', 'medusa', 'bat', 'platelet', 'ideoform'].map((f) => MANNERS[f].says.watch + '|' + MANNERS[f].bob + '|' + MANNERS[f].wave + '|' + MANNERS[f].go.kind));
+  assert.equal(mannersOf('orb'), MANNERS.ideoform, "a form with none of its own has the ideoform's");
+  const words = new Set(
+    ['spider', 'fish', 'medusa', 'bat', 'platelet', 'ideoform'].map(
+      (f) => MANNERS[f].says.watch + '|' + MANNERS[f].bob + '|' + MANNERS[f].wave + '|' + MANNERS[f].go.kind,
+    ),
+  );
   assert.equal(words.size, 6, 'no two the same');
   let sd = 9;
   const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647,
     run = (form, secs, o = {}) => {
       sd = 9;
       const J = newSpider(),
-        r = { said: new Set(), hop: null, back: [], lift: new Float32Array(9), maxStep: 0, tilt: 0, lean: 0, pulse: 0, shiver: 0, bob: 0, glow: 0, froze: 0 };
+        r = {
+          said: new Set(),
+          hop: null,
+          back: [],
+          lift: new Float32Array(9),
+          maxStep: 0,
+          tilt: 0,
+          lean: 0,
+          pulse: 0,
+          shiver: 0,
+          bob: 0,
+          glow: 0,
+          froze: 0,
+        };
       let last = 0;
       for (let i = 0; i < 60 * secs; i++) {
-        stepSpider(J, 1 / 60, i / 60, { on: true, form, busy: false, mood: 'content', L: 6, front: [4, 5], hand: { y: 0.8, p: 0.1, d: 0.5, v: 0 }, rnd, ...o });
+        stepSpider(J, 1 / 60, i / 60, {
+          on: true,
+          form,
+          busy: false,
+          mood: 'content',
+          L: 6,
+          front: [4, 5],
+          hand: { y: 0.8, p: 0.1, d: 0.5, v: 0 },
+          rnd,
+          ...o,
+        });
         if (J.doing) r.said.add(J.doing);
         if (J.hop) r.hop = J.hop;
         if (J.back) r.back.push(J.back);
@@ -580,7 +650,13 @@ test('spider: every form has its own version of the manners', () => {
     };
   // a fish: darts and nips, then is off; it flares its two fins, not its front-most limbs
   const fish = run('fish', 9);
-  assert.ok(fish.said.has('eyeing your hand') && fish.said.has('flaring its fins at your hand') && fish.said.has('nipping at your hand') && fish.said.has('darting off'), [...fish.said].join(', '));
+  assert.ok(
+    fish.said.has('eyeing your hand') &&
+      fish.said.has('flaring its fins at your hand') &&
+      fish.said.has('nipping at your hand') &&
+      fish.said.has('darting off'),
+    [...fish.said].join(', '),
+  );
   assert.ok(fish.hop[0] > 1.5 && fish.hop[1] === 0, 'a dart, level');
   assert.ok(fish.back.length >= 1, 'and away again');
   assert.ok(fish.lift[1] > 0.3 && fish.lift[2] > 0.3 && fish.lift[4] === 0, 'its fins flare');
@@ -607,7 +683,8 @@ test('spider: every form has its own version of the manners', () => {
   assert.deepEqual([bobs('spider'), bobs('fish'), bobs('medusa'), bobs('bat'), bobs('ideoform')], ['bob', 'lean', 'pulse', 'shiver', 'shiver+glow']);
   // a change of body drops what it was in the middle of
   const J = newSpider();
-  for (let i = 0; i < 60 * 4.2; i++) stepSpider(J, 1 / 60, i / 60, { on: true, form: 'spider', busy: false, mood: 'content', L: 6, hand: { y: 0, p: 0, d: 0.5, v: 0 }, rnd });
+  for (let i = 0; i < 60 * 4.2; i++)
+    stepSpider(J, 1 / 60, i / 60, { on: true, form: 'spider', busy: false, mood: 'content', L: 6, hand: { y: 0, p: 0, d: 0.5, v: 0 }, rnd });
   assert.ok(J.ph > 0);
   stepSpider(J, 1 / 60, 5, { on: true, form: 'medusa', busy: false, mood: 'content', L: 6, rnd });
   assert.equal(J.ph, 0);
@@ -616,7 +693,8 @@ test('spider: unasked, it cocks its head and bobs now and then, and waves when g
   let sd = 3;
   const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647,
     J = newSpider();
-  for (let i = 0; i < 60 * 60; i++) stepSpider(J, 1 / 60, i / 60, { on: true, form: 'spider', busy: false, mood: 'content', L: 4, you: i % 600 < 120, greet: i === 1800, rnd });
+  for (let i = 0; i < 60 * 60; i++)
+    stepSpider(J, 1 / 60, i / 60, { on: true, form: 'spider', busy: false, mood: 'content', L: 4, you: i % 600 < 120, greet: i === 1800, rnd });
   assert.ok(J.count.tilt >= 3 && J.count.bob >= 3 && J.count.wave === 1 && J.count.pounce === 0, JSON.stringify(J.count));
   const busy = newSpider();
   for (let i = 0; i < 60 * 30; i++) stepSpider(busy, 1 / 60, i / 60, { on: true, form: 'spider', busy: true, mood: 'content', L: 4, rnd });
@@ -639,12 +717,15 @@ test('spider: unasked, it cocks its head and bobs now and then, and waves when g
 });
 
 // ---- anatomy: a body the user makes
-const mark = (f, n, o = {}) => ({ tool: o.tool || 'pen', pts: Array.from({ length: n }, (_, i) => ({ ...f(i / (n - 1)), w: o.w || 0.08, t: (i / (n - 1)) * (o.secs || 1) })) });
+const mark = (f, n, o = {}) => ({
+  tool: o.tool || 'pen',
+  pts: Array.from({ length: n }, (_, i) => ({ ...f(i / (n - 1)), w: o.w || 0.08, t: (i / (n - 1)) * (o.secs || 1) })),
+});
 test('anatomy: a mark becomes the fewest nodes whose joining lines stay inside the mark; a node is as large as the mark is wide', () => {
   const straight = toAnatomy([mark((u) => ({ x: -0.5 + u, y: 0 }), 60)]);
   assert.equal(straight.nodes.length, 2, 'a straight mark needs two nodes');
   assert.equal(straight.lines.length, 1);
-  assert.ok(Math.abs(straight.nodes[0].v - 0.04) < 1e-9, 'half the mark\'s width');
+  assert.ok(Math.abs(straight.nodes[0].v - 0.04) < 1e-9, "half the mark's width");
   const bend = mark((u) => ({ x: -0.5 + u, y: 0.3 * Math.sin(u * 6.28) }), 200),
     A = toAnatomy([bend]);
   assert.ok(A.nodes.length > 4 && A.nodes.length < 20, 'a wave needs a handful: ' + A.nodes.length);
@@ -670,7 +751,7 @@ test('anatomy: a closed mark joins up, marks that cross share a node, and loose 
   const ring = toAnatomy([mark((u) => ({ x: 0.3 * Math.cos(u * 6.2832), y: 0.3 * Math.sin(u * 6.2832) }), 120)]);
   assert.equal(ring.lines.length, ring.nodes.length, 'a ring has as many lines as nodes');
   const cross = toAnatomy([mark((u) => ({ x: -0.5 + u, y: 0 }), 40), mark((u) => ({ x: 0.5, y: 0.02 - 0.5 * u }), 40)]);
-  assert.equal(cross.nodes.length, 3, 'the second mark starts in the first one\'s end');
+  assert.equal(cross.nodes.length, 3, "the second mark starts in the first one's end");
   assert.equal(limbsOf(cross), 3);
   assert.equal(limbsOf(ring), 3, 'never fewer than three');
   // a mark that starts on the middle of another joins it there: a spine with two legs and a fin is one body
@@ -696,7 +777,12 @@ test('anatomy: its limbs grow from its loose ends, pointing on the way each end 
       { x: 0.1, y: -0.4, v: 0.03 },
       { x: -0.2, y: -0.4, v: 0.03 },
     ],
-    lines: [[0, 1], [1, 2], [1, 3], [1, 4]],
+    lines: [
+      [0, 1],
+      [1, 2],
+      [1, 3],
+      [1, 4],
+    ],
   });
   const R = limbRoots(A);
   assert.equal(R.ends, 3, 'tail and two legs; the head is not one');
@@ -708,7 +794,10 @@ test('anatomy: its limbs grow from its loose ends, pointing on the way each end 
   const five = limbRoots(A, 5);
   assert.equal(five.length, 5);
   assert.equal(five.filter((r) => !r.end).length, 2, 'more limbs than ends: the rest grow from its heaviest node');
-  assert.ok(five.slice(3).every((r) => Math.hypot(r.x, r.y) < 0.12 && r.dx < 0.7), 'round the heaviest node, not forward');
+  assert.ok(
+    five.slice(3).every((r) => Math.hypot(r.x, r.y) < 0.12 && r.dx < 0.7),
+    'round the heaviest node, not forward',
+  );
   assert.equal(limbRoots(A, 2).length, 2, 'fewer limbs than ends: the far ends are served');
   // and the limbs' targets take them
   setAnatomy(A, 3);
@@ -730,7 +819,10 @@ test('anatomy: how it was drawn becomes how it behaves', () => {
     rough = traitsOf([mark(shaky, 200, { secs: 1 })]),
     wet = traitsOf([mark(wave, 200, { tool: 'wet' })]);
   assert.ok(fast.speed > slow.speed + 0.4 && fast.feel.orbit > slow.feel.orbit, 'a quick hand: grains circle faster');
-  assert.ok(rough.steady < slow.steady - 0.3 && rough.feel.noise > slow.feel.noise && rough.feel.pull < slow.feel.pull, 'a shaky hand: restless, less firm');
+  assert.ok(
+    rough.steady < slow.steady - 0.3 && rough.feel.noise > slow.feel.noise && rough.feel.pull < slow.feel.pull,
+    'a shaky hand: restless, less firm',
+  );
   assert.ok(wet.feel.mist > slow.feel.mist && wet.use === 3, 'wet paint: a mist, soft arms');
   assert.ok(slow.words.includes('slow') && fast.words.includes('quick') && rough.words.includes('shaky'));
   const top = traitsOf([mark((u) => ({ x: -0.5 + u, y: 0.3 }), 50, { w: 0.2 }), mark((u) => ({ x: -0.5 + u, y: -0.3 }), 50, { w: 0.02 })]);
@@ -763,7 +855,7 @@ test('anatomy: changed by hand, given to the skeleton, and sent as text', () => 
   assert.ok(hasAnatomy());
   buildSkeleton(K, 'mine', 0, 0, 0, null, null);
   assert.equal(K.n, 2, 'one bone for each line');
-  assert.ok(K.ra[0] > 0.2, 'a node\'s value is the bone\'s thickness there');
+  assert.ok(K.ra[0] > 0.2, "a node's value is the bone's thickness there");
   const back = fromSkeleton(K);
   assert.equal(back.nodes.length, 3);
   removeNode(A, 1);
@@ -777,7 +869,19 @@ test('anatomy: changed by hand, given to the skeleton, and sent as text', () => 
   assert.equal(r.nodes.length, 3);
   assert.equal(readAnatomy({ ...t, version: 2 }), null);
   assert.equal(readAnatomy({ ...t, nodes: [] }), null);
-  assert.equal(readAnatomy({ ...t, lines: [[0, 9], [0, 0], [0, 1], [1, 0]] }).lines.length, 1, 'lines to nowhere, to itself or twice are dropped');
+  assert.equal(
+    readAnatomy({
+      ...t,
+      lines: [
+        [0, 9],
+        [0, 0],
+        [0, 1],
+        [1, 0],
+      ],
+    }).lines.length,
+    1,
+    'lines to nowhere, to itself or twice are dropped',
+  );
   assert.ok(FEEL.mine && FORM_AT.mine === 1 && !FORMS.includes('mine'));
 });
 
@@ -828,8 +932,15 @@ test('limbs: they take the use that fits what it is doing, and only a use it alr
   assert.equal(useFor({ speed: 0, mood: 'lonely' }, all), 3);
   assert.equal(useFor({ speed: 0, mood: 'tired' }, all), 8);
   assert.equal(useFor({ speed: 0, mood: 'content' }, all), 0);
-  assert.equal(useFor({ speed: 0.4 }, (i) => i <= 3), 3, 'not knowing wings yet, the nearest simpler use');
-  assert.equal(useFor({ speed: 0.4 }, () => false), 0);
+  assert.equal(
+    useFor({ speed: 0.4 }, (i) => i <= 3),
+    3,
+    'not knowing wings yet, the nearest simpler use',
+  );
+  assert.equal(
+    useFor({ speed: 0.4 }, () => false),
+    0,
+  );
 });
 
 // ---- its shell
@@ -918,8 +1029,9 @@ test('grains: the bed takes the room asked for, and swollen (the fluid state) it
   assert.ok(b.mean > a.mean * 1.6 && b.mean < a.mean * 2.3, 'twice the room: ' + b.mean.toFixed(2) + ' against ' + a.mean.toFixed(2));
 });
 test('grains: cling holds a steeper heap; slow frames stay sound; a kick lifts grains; something in the bed parts them', () => {
-  const loose = grun(900, { mu: 0.4 }, 360, { tilt: 0.7 }),
-    firm = grun(900, { mu: 0.4, coh: 0.45 }, 360, { tilt: 0.7 });
+  // (kept awake: this compares how two heaps flow, and sleep would stop both where they stand)
+  const loose = grun(900, { mu: 0.4, sleep: false }, 360, { tilt: 0.7 }),
+    firm = grun(900, { mu: 0.4, coh: 0.45, sleep: false }, 360, { tilt: 0.7 });
   assert.ok(firm.relief > loose.relief * 1.05, 'cling ' + firm.relief.toFixed(2) + ' loose ' + loose.relief.toFixed(2));
   const slow = grun(900, { mu: 0.6 }, 120, { dt: 0.05, tilt: 0.5 });
   assert.equal(slow.out, 0);
@@ -935,6 +1047,99 @@ test('grains: cling holds a steeper heap; slow frames stay sound; a kick lifts g
   let inside = 0;
   for (let i = 0; i < 600; i++) if (Math.hypot(g.Gs.p[i * 3] - P[0], g.Gs.p[i * 3 + 1] - P[1], g.Gs.p[i * 3 + 2] - P[2]) < P[3] * 0.8) inside++;
   assert.ok(inside < 4, 'grains left inside it: ' + inside);
+});
+
+test('grains: a bed at rest falls asleep and costs almost nothing; a tilt, a knock or something moving in it wakes it; a fluid never sleeps', () => {
+  let sd = 5;
+  const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647,
+    Gs = fillGrains(newGrains(1500), 0.25, 0.2, rnd),
+    flat = { g: [0, -6, 0], keep: 0.6, mu: 0.6 },
+    run = (n, c) => {
+      for (let i = 0; i < n; i++) stepGrains(Gs, 1 / 60, c);
+    };
+  run(40, flat);
+  assert.equal(Gs.awake, 1500, 'none sleeps at once');
+  run(900, flat);
+  assert.ok(Gs.awake < 150, 'after a quarter of a minute nearly all are asleep: ' + Gs.awake + ' awake');
+  const was = Gs.p.slice(),
+    t0 = performance.now();
+  run(120, flat);
+  const tRest = performance.now() - t0;
+  let moved = 0;
+  for (let i = 0; i < 1500; i++)
+    if (!Gs.aw[i] && Math.hypot(Gs.p[i * 3] - was[i * 3], Gs.p[i * 3 + 1] - was[i * 3 + 1], Gs.p[i * 3 + 2] - was[i * 3 + 2]) > 0) moved++;
+  assert.equal(moved, 0, 'a sleeper does not move');
+  // the same bed kept awake, for the cost
+  const t1 = performance.now();
+  run(120, { ...flat, sleep: false });
+  const tAwake = performance.now() - t1;
+  assert.ok(Gs.awake === 1500 && tAwake > tRest * 2.5, 'asleep it costs a fraction: ' + tRest.toFixed(0) + ' ms against ' + tAwake.toFixed(0));
+  run(900, flat);
+  // something moving in the bed wakes only the grains about it
+  const P = [0.2, -0.8, 0.1, 0.22];
+  run(20, { ...flat, push: P });
+  let nearAwake = 0,
+    farAwake = 0;
+  for (let i = 0; i < 1500; i++) {
+    const d = Math.hypot(Gs.p[i * 3] - P[0], Gs.p[i * 3 + 1] - P[1], Gs.p[i * 3 + 2] - P[2]);
+    if (d < 0.3 && Gs.aw[i]) nearAwake++;
+    if (d > 0.9 && Gs.aw[i]) farAwake++;
+  }
+  assert.ok(
+    nearAwake > 5 && farAwake < 40 && Gs.awake < 900,
+    'about it they wake (' + nearAwake + '), far off they sleep on (' + farAwake + ' awake)',
+  );
+  run(120, { ...flat, push: P });
+  let inside = 0;
+  for (let i = 0; i < 1500; i++) if (Math.hypot(Gs.p[i * 3] - P[0], Gs.p[i * 3 + 1] - P[1], Gs.p[i * 3 + 2] - P[2]) < P[3] * 0.8) inside++;
+  assert.ok(inside < 4, 'and they make way for it: ' + inside + ' left inside');
+  run(900, flat);
+  // a tilt wakes them all, and they flow as if they had never slept
+  run(2, { ...flat, g: [3, -5.2, 0] });
+  assert.equal(Gs.awake, 1500, 'a tilt wakes every grain');
+  let cx = 0;
+  run(240, { ...flat, g: [3, -5.2, 0] });
+  for (let i = 0; i < 1500; i++) cx += Gs.p[i * 3] / 1500;
+  assert.ok(cx > 0.08, 'and the bed has run to the low side: ' + cx.toFixed(2));
+  run(900, flat);
+  assert.ok(Gs.awake < 300);
+  kickGrains(Gs, 0, -0.7, 0, 0.3, 0.5, rnd);
+  assert.ok(
+    Gs.aw.every((a) => a === 1),
+    'a knock wakes the bed',
+  );
+  run(600, { ...flat, mu: 0, fluid: 1, visc: 0.3 });
+  assert.equal(Gs.awake, 1500, 'a fluid never sleeps');
+  assert.ok(overlap(Gs) < 0.3 && Gs.p.every((x) => Math.abs(x) <= 1));
+});
+test('grains: nothing hangs in the air: when the grains under a sleeper go, it wakes and falls', () => {
+  let sd = 9;
+  const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647,
+    Gs = fillGrains(newGrains(1200), 0.3, 0.1, rnd),
+    flat = { g: [0, -6, 0], keep: 0.6, mu: 0.6 };
+  for (let i = 0; i < 1100; i++) stepGrains(Gs, 1 / 60, flat);
+  assert.ok(Gs.awake < 200);
+  // a ball rises through the bed from below the middle and leaves a hollow
+  for (let i = 0; i < 240; i++) stepGrains(Gs, 1 / 60, { ...flat, push: [0, -1 + i / 150, 0, 0.3] });
+  for (let i = 0; i < 900; i++) stepGrains(Gs, 1 / 60, flat);
+  // every grain rests on the floor, a wall or another grain
+  const h = new Float32Array(48 * 48),
+    act = new Float32Array(48 * 48);
+  toHeight(Gs, h, act, 48);
+  let floating = 0;
+  for (let i = 0; i < 1200; i++) {
+    const x = Gs.p[i * 3],
+      y = Gs.p[i * 3 + 1],
+      z = Gs.p[i * 3 + 2];
+    if (y - Gs.r[i] < -0.999) continue;
+    let held = false;
+    for (let j = 0; j < 1200 && !held; j++) {
+      if (j === i || Gs.p[j * 3 + 1] >= y) continue;
+      if (Math.hypot(x - Gs.p[j * 3], y - Gs.p[j * 3 + 1], z - Gs.p[j * 3 + 2]) < (Gs.r[i] + Gs.r[j]) * 1.15) held = true;
+    }
+    if (!held) floating++;
+  }
+  assert.ok(floating < 12, floating + ' grains with nothing under them');
 });
 
 // ---- arms with a will of their own
@@ -1399,5 +1604,17 @@ test('build: every module is in the page once, with no import or export left, an
   assert.equal(fs.readFileSync(new URL('../sand-pet.html', import.meta.url), 'utf8'), html, 'sand-pet.html is stale: run node SandPet/build.js');
 });
 
+test('field: one pool: it counts the grains that are out of the bed and says where the ones it shed came to rest', () => {
+  const F = makeField(600, 5),
+    K = newSkeleton();
+  addBone(K, 0, 0, 0, 0.2, 0, 0, 0.08, 0.08, 1, 1);
+  const o = { k: 60, noise: 0, orbit: 1, target: 300, shed: 0, rate: 700, floor: () => -1, wall: 0.97, ceil: 0.97, surf: -9, intake: 8, beat: 1 };
+  assert.equal(F.out, 0);
+  for (let i = 0; i < 400; i++) stepField(F, K, 1 / 60, i / 60, o);
+  assert.ok(F.out > 250 && F.out <= 300 && F.landed.length === 0, 'the body holds them: ' + F.out);
+  for (let i = 0; i < 600; i++) stepField(F, K, 1 / 60, i / 60, { ...o, target: 0 });
+  assert.ok(F.out < 30, 'nearly all are back in the bed: ' + F.out + ' still out');
+  assert.ok(F.landed.length > 200 && F.landed.every((g) => g.length === 3 && g[1] < -0.9), 'and each said where it landed: ' + F.landed.length);
+});
 console.log('\n' + (n - bad) + '/' + n + ' passed');
 process.exit(bad ? 1 : 0);

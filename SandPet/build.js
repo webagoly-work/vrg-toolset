@@ -11,6 +11,7 @@ export const MODULES = [
   'util',
   'view',
   'shaders',
+  'fields',
   'settings',
   'bed',
   'cube',
@@ -40,7 +41,14 @@ export const MODULES = [
   'body',
   'creature',
   'say',
+  'echo',
+  'echo-glsl',
+  'pool',
+  'engine',
 ];
+// Modules taken whole from elsewhere keep their own names: in the page each is one object (import * as ECHO from './echo.js' in the
+// modules, the same name here), so that nothing in them can meet a name of ours.
+export const NAMESPACES = { echo: 'ECHO', 'echo-glsl': 'ECHOGL' };
 export function build() {
   const parts = fs
     .readdirSync(path.join(SRC, 'parts'))
@@ -53,7 +61,13 @@ export function build() {
       .map((l) => l.replace(/^export\s+/, ''))
       .join('\n');
   const first = fs.readFileSync(path.join(SRC, 'parts', parts[0]), 'utf8');
-  const mods = MODULES.map((m) => '// ==== module ' + m + '\n' + strip(fs.readFileSync(path.join(SRC, 'modules', m + '.js'), 'utf8'))).join('\n');
+  const wrap = (m, src) => {
+    const ns = NAMESPACES[m];
+    if (!ns) return strip(src);
+    const names = [...src.matchAll(/^export\s+(?:function\*?|const|let|class)\s+([A-Za-z_$][\w$]*)/gm)].map((x) => x[1]);
+    return 'const ' + ns + ' = (() => {\n' + strip(src) + '\nreturn { ' + names.join(', ') + ' };\n})();';
+  };
+  const mods = MODULES.map((m) => '// ==== module ' + m + '\n' + wrap(m, fs.readFileSync(path.join(SRC, 'modules', m + '.js'), 'utf8'))).join('\n');
   const rest = parts
     .slice(1)
     .map((p) => fs.readFileSync(path.join(SRC, 'parts', p), 'utf8'))

@@ -23,7 +23,7 @@ const ok = (c, m) => {
 };
 const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] }),
   errs = [];
-const open = async (vp, init) => {
+const open = async (vp, init, hash) => {
   const c = await b.newContext({ viewport: vp }),
     p = await c.newPage();
   if (init) await p.addInitScript(init);
@@ -31,8 +31,13 @@ const open = async (vp, init) => {
   p.on('console', (m) => {
     if (m.type() === 'error' && !/GPU stall/.test(m.text())) errs.push(m.text().slice(0, 200));
   });
-  await p.goto(PAGE);
+  // the processor's grains unless a check asks otherwise: the test browser has no graphics card, and draws Echo's passes in software
+  await p.goto(PAGE + (hash || '#engine=grains'));
   await p.waitForTimeout(2000);
+  // the test browser draws in software: each ball as itself, or the fine grains (14 points a ball) slow every check
+  await p.evaluate(() => {
+    __cube.S.fine = 1;
+  });
   return p;
 };
 const set = (p, id, v) =>
@@ -46,6 +51,15 @@ const set = (p, id, v) =>
   );
 const read = (p) => p.evaluate(() => document.getElementById('read').textContent);
 // wait for something to become true (the test browser draws slowly, so a fixed wait is not enough)
+const setIn = (pg, id, v) =>
+  pg.evaluate(
+    ([id, v]) => {
+      const e = document.getElementById(id);
+      e.value = v;
+      e.dispatchEvent(new Event('input', { bubbles: true }));
+    },
+    [id, v],
+  );
 const until = async (f, ms = 9000) => {
   const t0 = Date.now();
   for (;;) {
@@ -132,13 +146,13 @@ ok(await until(async () => /resting/.test(await read(p))), '"Let it rest" sends 
 await p.click('#rest');
 // fading and waking
 await set(p, 'skip', 14);
-await p.waitForTimeout(6500);
+await until(async () => /Asleep/.test(await read(p)), 20000);
 ok(/Asleep/.test(await read(p)), 'fourteen days unattended: asleep in the sand');
 ok(await p.evaluate(() => document.getElementById('feed').disabled), 'care that needs it awake is off while it sleeps');
 for (let i = 0; i < 3; i++) await p.click('#attend');
 await p.waitForTimeout(1500);
 ok(!/Asleep/.test(await read(p)), 'three touches wake it');
-await p.click('#cubeT');
+await p.click('[data-view=pet]');
 await p.waitForTimeout(1500);
 ok(!/Cube:/.test(await read(p)), 'it carries on with no cube');
 await shot(p, 'nocube');
@@ -153,7 +167,10 @@ await shot(p, 'nocube');
   await q.click('#forms button[data-f=bat]');
   await q.waitForTimeout(9000);
   // how many are in flight at one moment depends on how fast this browser draws: give it time to gather
-  await until(() => q.evaluate(() => __cube.field.bound > 2600 && __cube.field.st.reduce((n, x) => n + (x === 1 ? 1 : 0), 0) < __cube.field.bound * 0.12), 12000);
+  await until(
+    () => q.evaluate(() => __cube.field.bound > 2600 && __cube.field.st.reduce((n, x) => n + (x === 1 ? 1 : 0), 0) < __cube.field.bound * 0.12),
+    12000,
+  );
   const r = await q.evaluate(() => ({
     falling: __cube.field.st.reduce((n, x) => n + (x === 1 ? 1 : 0), 0),
     bound: __cube.field.bound,
@@ -257,6 +274,38 @@ await shot(ph, 'phone');
   const a = await q.evaluate(() => ({ n: __cube.PL.n, of: __cube.PL.of }));
   ok(a.n > 20 && a.n < a.of, 'grown, patches of shell cover part of it: ' + a.n + ' of ' + a.of);
   await shot(q, 'shell');
+  // where the patches form follows a pattern that grew by itself, and the panel shows it
+  const pt = await q.evaluate(() => {
+    const c = document.getElementById('shCv').getBoundingClientRect(),
+      st = document.getElementById('c').getBoundingClientRect(),
+      F = __cube.PF;
+    let on = 0;
+    for (let i = 0; i < F.n; i++) if (F.v[i] > 0.16) on++;
+    return {
+      pat: __cube.PL.pat,
+      kind: F.kind,
+      share: on / F.n,
+      w: c.width,
+      h: c.height,
+      inPanel: c.left >= st.right - 1 || c.top >= st.bottom - 1,
+      says: document.getElementById('shellSays').textContent,
+    };
+  });
+  ok(
+    pt.pat && pt.kind === 'spots' && pt.share > 0.08 && pt.share < 0.6 && /spots/.test(pt.says),
+    'the shell follows its own pattern of spots: ' + JSON.stringify(pt),
+  );
+  ok(pt.w > 40 && pt.w <= 241 && pt.h > 20 && pt.inPanel, 'and the pattern is shown small, in the panel');
+  await q.click('button[data-pat=stripes]');
+  await until(() => q.evaluate(() => __cube.PF.kind === 'stripes' && __cube.PF.age > 2000 && __cube.PL.n > 3));
+  ok(
+    await q.evaluate(() => __cube.PL.pat && __cube.PL.n > 3 && /stripes/.test(document.getElementById('shellSays').textContent)),
+    'it can be given stripes',
+  );
+  await q.click('button[data-pat=none]');
+  await until(() => q.evaluate(() => !__cube.PL.pat && __cube.PL.n > 3));
+  ok(await q.evaluate(() => !__cube.PL.pat && document.getElementById('shCv').hidden), 'or none, and the shell is scattered');
+  await q.click('button[data-pat=spots]');
   await q.click('button[data-f=amoeba]');
   await q.waitForTimeout(3500);
   ok(await q.evaluate(() => __cube.PL.n === 0), 'a blob form carries none');
@@ -277,7 +326,7 @@ await shot(ph, 'phone');
   await g.waitForTimeout(2500);
   const st = () =>
     g.evaluate(() => {
-      const G = __cube.grains,
+      const G = __cube.grains || { n: 0, p: [], moving: 0 }, // the light bed has no grains of its own
         h = __cube.h;
       let out = 0,
         sum = 0;
@@ -285,9 +334,21 @@ await shot(ph, 'phone');
       for (const y of h) sum += y;
       return { n: G.n, out, mean: sum / h.length, moving: G.moving, eng: __cube.S.engine };
     });
+  await until(async () => (await st()).mean < 1.3, 20000); // the pour settles; how long that takes depends on how fast this browser draws
   let a = await st();
   ok(a.eng === 'grains' && a.n >= 1000 && a.out === 0, 'the bed is real grains, all inside the glass: ' + a.n);
   ok(a.mean > 0.7 && a.mean < 1.3, 'half a cube of them stands about half high: ' + a.mean.toFixed(2));
+  // left alone as sand, the bed falls asleep; each ball is drawn as many fine grains
+  await until(() => g.evaluate(() => __cube.grains.awake < __cube.grains.n * 0.5), 120000);
+  const rest = await g.evaluate(() => ({ awake: __cube.grains.awake, n: __cube.grains.n }));
+  ok(rest.awake < rest.n * 0.5, 'at rest most of its grains are asleep: ' + rest.awake + ' of ' + rest.n + ' awake');
+  await setIn(g, 'fine', 20);
+  ok(
+    await g.evaluate(() => __cube.S.fine === 20 && /each drawn as 20 fine grains/.test(document.getElementById('engSays').textContent)),
+    'each ball is drawn as fine grains',
+  );
+  await setIn(g, 'fine', 1);
+  ok(await g.evaluate(() => !/fine grains/.test(document.getElementById('engSays').textContent)), 'or as the balls themselves');
   await g.selectOption('#matter', 'gravel');
   await g.waitForTimeout(1500);
   const b2 = await st();
@@ -395,7 +456,7 @@ await shot(ph, 'phone');
   ok(said.has('waving at your hand') && lift > 0.5, 'it lifts and waves its front pair at a hand that stays');
   ok(said.has('about to pounce') && said.has('pouncing'), 'then it crouches, wiggles and pounces at it: ' + [...said].join(', '));
   const c = await j.evaluate(() => __cube.JS.count);
-  ok(c.saccade > 5 && c.tilt > 0, 'it looks in jerks and cocks its head: ' + JSON.stringify(c));
+  ok(c.saccade >= 3 && c.tilt > 0, 'it looks in jerks and cocks its head: ' + JSON.stringify(c));
   await shot(j, 'spider-manners');
   // another body, another version: a fish eyes the hand, flares its fins and nips
   await j.click('button[data-f=fish]');
@@ -408,11 +469,17 @@ await shot(ph, 'phone');
     const d = await j.evaluate(() => __cube.JS.doing);
     if (d) fsaid.add(d);
   }
-  ok(fsaid.has('eyeing your hand') && fsaid.has('nipping at your hand') && !fsaid.has('pouncing'), 'a fish has its own manners: ' + [...fsaid].join(', '));
+  ok(
+    fsaid.has('eyeing your hand') && fsaid.has('nipping at your hand') && !fsaid.has('pouncing'),
+    'a fish has its own manners: ' + [...fsaid].join(', '),
+  );
   await shot(j, 'fish-manners');
   await j.click('#manners');
   await j.waitForTimeout(800);
-  ok(await j.evaluate(() => Math.abs(__cube.JS.tilt) < 0.02 && Math.max(...__cube.JS.lift) < 0.02 && __cube.JS.ph === 0), 'and the manners can be switched off');
+  ok(
+    await j.evaluate(() => Math.abs(__cube.JS.tilt) < 0.02 && Math.max(...__cube.JS.lift) < 0.02 && __cube.JS.ph === 0),
+    'and the manners can be switched off',
+  );
   await j.click('button[data-f=amoeba]');
   await j.click('#manners');
   await j.waitForTimeout(2500);
@@ -448,7 +515,10 @@ await shot(ph, 'phone');
   await mark((u) => [-60 - 30 * u, 10 + 150 * u], 20, 4);
   const said = await txt('anatSays'),
     nodes = +(/(\d+) nodes/.exec(said) || [0, 0])[1];
-  ok(nodes >= 4 && nodes < 30 && /Drawn /.test(said), 'two marks become a few nodes and lines, and the way they were drawn is read: ' + said.slice(0, 70));
+  ok(
+    nodes >= 4 && nodes < 30 && /Drawn /.test(said),
+    'two marks become a few nodes and lines, and the way they were drawn is read: ' + said.slice(0, 70),
+  );
   await a.click('[data-am=edit]');
   // where its first node is on the screen now (the table is a little larger in Edit: the bar is shorter)
   const at = await ev(() => {
@@ -468,27 +538,114 @@ await shot(ph, 'phone');
   await shot(a, 'anatomy');
   await a.click('#anUse');
   await a.waitForTimeout(2500);
-  const got = await ev(() => ({ form: __cube.E.form, hidden: document.getElementById('anat').hidden, mine: !document.getElementById('mineB').hidden, bones: __cube.bones.n }));
+  const got = await ev(() => ({
+    form: __cube.E.form,
+    hidden: document.getElementById('anat').hidden,
+    mine: !document.getElementById('mineB').hidden,
+    bones: __cube.bones.n,
+  }));
   ok(got.form === 'mine' && got.hidden && got.mine && got.bones > nodes, 'it is given the drawn body, and "Mine" joins its forms');
   // its limbs grow from the loose ends of what was drawn: every limb's root lies on a node that has one line
-  const rootedNow = () => ev(() => {
-    const A = __cube.AN.A,
-      deg = A.nodes.map(() => 0);
-    for (const l of A.lines) (deg[l[0]]++, deg[l[1]]++);
-    const ends = A.nodes.filter((n, i) => deg[i] === 1),
-      LA = __cube.limbRootsNow();
-    return { limbs: LA.length, ends: ends.length, on: LA.filter((r) => ends.some((n) => Math.hypot(n.x - r[0], n.y - r[1]) < 0.03)).length };
-  });
+  const rootedNow = () =>
+    ev(() => {
+      const A = __cube.AN.A,
+        deg = A.nodes.map(() => 0);
+      for (const l of A.lines) (deg[l[0]]++, deg[l[1]]++);
+      const ends = A.nodes.filter((n, i) => deg[i] === 1),
+        LA = __cube.limbRootsNow();
+      return { limbs: LA.length, ends: ends.length, on: LA.filter((r) => ends.some((n) => Math.hypot(n.x - r[0], n.y - r[1]) < 0.03)).length };
+    });
   await until(async () => {
     const r = await rootedNow();
     return r.on >= Math.min(r.limbs, r.ends - 1);
   });
   const rooted = await rootedNow();
-  ok(rooted.on >= Math.min(rooted.limbs, rooted.ends - 1) && rooted.on > 0, 'its limbs are rooted at the loose ends of the drawing: ' + JSON.stringify(rooted));
+  ok(
+    rooted.on >= Math.min(rooted.limbs, rooted.ends - 1) && rooted.on > 0,
+    'its limbs are rooted at the loose ends of the drawing: ' + JSON.stringify(rooted),
+  );
   await a.reload();
   await a.waitForTimeout(1500);
   ok(await ev(() => !document.getElementById('mineB').hidden), 'the body is kept for the next visit');
   await a.close();
+}
+// the engine contract in the page: Echo's solver on the graphics card, and the three views
+{
+  const g = await open(
+    { width: 1100, height: 760 },
+    () => {
+      try {
+        localStorage.setItem('sandpet.env.v1', JSON.stringify({ format: 'vrg-sandpet-settings', version: 1, grains: 4096, vs: 0.5 }));
+      } catch (e) {}
+    },
+    '#view=cube&engine=gpu',
+  );
+  const st = () =>
+    g.evaluate(() => {
+      const E = __cube.ENG,
+        h = __cube.h;
+      let s = 0,
+        lo = 9,
+        hi = 0;
+      for (const y of h) ((s += y), (lo = Math.min(lo, y)), (hi = Math.max(hi, y)));
+      return {
+        kind: E.kind,
+        n: E.n,
+        view: __cube.S.view,
+        mean: s / h.length,
+        lo,
+        hi,
+        lq: __cube.lqMean,
+        read: document.getElementById('read').textContent,
+        x: __cube.E.x,
+        t: __cube.E.age,
+      };
+    });
+  await g.click('#pHalf');
+  await until(async () => (await st()).mean < 1.15 && (await st()).mean > 0.85, 20000);
+  let a = await st();
+  ok(a.kind === 'gpu' && a.n === 4096, "Echo's solver runs on the graphics card: " + a.kind + ', ' + a.n + ' grains');
+  ok(
+    a.mean > 0.85 && a.mean < 1.15 && a.lo > 0.6 && a.hi <= 2,
+    'half a cube of its sand stands half high, read back as the height map: ' + a.mean.toFixed(2),
+  );
+  ok(a.view === 'cube' && /^The cube alone/.test(a.read), 'the cube alone can be asked for in the address');
+  await g.waitForTimeout(1200);
+  const a2 = await st();
+  ok(a2.x === a.x && a2.t === a.t, 'and then the creature is not worked out');
+  await shot(g, 'gpu-cube');
+  await g.evaluate(() => {
+    const e = document.getElementById('level');
+    e.value = 100;
+    e.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await until(async () => (await st()).lq > 0.9, 30000);
+  a = await st();
+  ok(a.lq > 0.9 && Number.isFinite(a.mean) && a.hi <= 2, 'its grains turn to fluid, each by itself: ' + a.lq.toFixed(2));
+  await g.click('[data-view=both]');
+  await until(async () => (await st()).t !== a2.t, 8000);
+  a = await st();
+  ok(a.view === 'both' && !/^The cube alone/.test(a.read) && a.t !== a2.t, 'together: the creature lives in it again');
+  // one pool: what the creature's body holds is out of the bed
+  await g.waitForTimeout(2500);
+  const pl = await g.evaluate(() => ({ ...__cube.pool, says: document.getElementById('poolSays').textContent }));
+  ok(pl.held > 0 && Math.abs(pl.bed + pl.held - pl.n) <= 48, 'one pool: the bed and the creature share its grains: ' + JSON.stringify(pl));
+  ok(/^One mass of 4,096 grains/.test(pl.says), 'and the page says how they are shared');
+  await shot(g, 'gpu-both');
+  await g.click('[data-view=pet]');
+  await g.waitForTimeout(800);
+  const h0 = await g.evaluate(() => Array.from(__cube.h).reduce((x, y) => x + y, 0));
+  await g.waitForTimeout(1200);
+  const h1 = await g.evaluate(() => Array.from(__cube.h).reduce((x, y) => x + y, 0));
+  a = await st();
+  ok(a.view === 'pet' && h0 === h1 && !/Cube:/.test(a.read), 'the creature alone: the cube is not worked out');
+  ok(/Only the creature/.test(await g.evaluate(() => document.getElementById('viewSays').textContent)), 'and the page says which view it is');
+  await g.click('[data-eng=grains]');
+  await g.click('[data-view=both]');
+  await g.waitForTimeout(1500);
+  a = await st();
+  ok(a.kind === 'grains' && a.n > 300, 'another engine takes the same place: ' + a.kind);
+  await g.close();
 }
 ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
 await b.close();

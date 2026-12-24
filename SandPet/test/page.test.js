@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { HMAX, newBed, bedFresh, bedStep } from '../src/modules/bed.js';
 import { cameraOf, tiltRows, viewOf, persp, mul, fovOf, project, norm, cross } from '../src/modules/view.js';
-import { SET_KEYS, newSettings, packSettings, readSettings } from '../src/modules/settings.js';
+import { SET_KEYS, newSettings, packSettings, readSettings, applyView, VIEWS, VIEW_NAMES } from '../src/modules/settings.js';
 import { doingText, readout } from '../src/modules/say.js';
 import { newMatter, derive } from '../src/modules/matter.js';
 
@@ -113,7 +113,7 @@ test('view: a narrow screen gets a wider view, never past the limit; the tilt is
 test('settings: what is chosen is kept as a named record and comes back the same', () => {
   const S = newSettings(false);
   S.vs = 0.4;
-  S.cube = false;
+  applyView(S, 'pet');
   S.limbs = 7;
   S.skin.amt = 0.8;
   S.shell.cover = 0.5;
@@ -125,6 +125,20 @@ test('settings: what is chosen is kept as a named record and comes back the same
   for (const k of SET_KEYS) assert.deepEqual(T[k], S[k], k);
   assert.deepEqual(T.skin, S.skin);
   assert.deepEqual(T.shell, S.shell);
+});
+test('settings: three views: the cube alone, the creature alone, the one in the other; an older record that had no cube is the creature alone', () => {
+  const S = newSettings(false);
+  assert.deepEqual([S.view, S.cube, S.pet], ['both', true, true]);
+  assert.deepEqual([applyView(S, 'cube').cube, S.pet], [true, false]);
+  assert.deepEqual([applyView(S, 'pet').cube, S.pet], [false, true]);
+  assert.equal(applyView(S, 'nonsense').view, 'pet', 'an unknown view changes nothing');
+  const T = newSettings(false);
+  readSettings(T, { format: 'vrg-sandpet-settings', version: 1, cube: false });
+  assert.deepEqual([T.view, T.cube, T.pet], ['pet', false, true]);
+  const U = newSettings(false);
+  readSettings(U, { format: 'vrg-sandpet-settings', version: 1, view: 'cube', cube: false });
+  assert.deepEqual([U.view, U.cube, U.pet], ['cube', true, false], 'the view decides, not the old key');
+  assert.deepEqual(Object.keys(VIEW_NAMES), VIEWS);
 });
 test('settings: an older record with no name is still read; another format, or a value of the wrong kind, is refused', () => {
   const S = newSettings(false);

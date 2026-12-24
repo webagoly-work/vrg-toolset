@@ -14,6 +14,7 @@ import { newSwarms, growthOf, FORM_AT, USE_AT } from '../src/modules/growth.js';
 import { newSkeleton, newSpine, JOINTS } from '../src/modules/skeleton.js';
 import { newChains } from '../src/modules/chain.js';
 import { newPlates } from '../src/modules/plates.js';
+import { newSheet } from '../src/modules/fields.js';
 import { makeField, BOUND } from '../src/modules/field.js';
 import { stepLimbs } from '../src/modules/limbs.js';
 
@@ -282,6 +283,8 @@ const bodyOf = (o = {}) => {
       SP: newSpine(),
       TRo: new Float32Array(JOINTS * 3),
       PL: newPlates(),
+    PF: newSheet(48, 32),
+    seed: 5,
       EN: {},
       FLD: makeField(N, 99),
       n: N,

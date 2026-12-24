@@ -58,6 +58,17 @@ a = 0.1, domain 280, dt 0.005, inside the heart curve.
 - **Fading:** turn the reaction down and diffusion up and any of these patterns blurs out and dissolves. That is the
   ideoform falling apart, with no extra code.
 
+## Built
+
+- **2026-12-23, step 1:** `SandPet/src/modules/fields.js`: a 48 by 32 sheet on the CPU, wrapping at its edges, with Gray-Scott
+  spots (f 0.035, k 0.065, Du 0.16, Dv 0.08) and Swift-Hohenberg stripes (r 0.3, q 1, dt 0.03). Each creature has one, seeded
+  from the second it was born; it grows in over a few frames, then runs at 30 (spots) or 12 (stripes) steps a second, and its
+  reaction follows the fade, so it dissolves as the creature fades and is sown again when it is back. `plates.js` lays the
+  skeleton as built, seen from the side, on the sheet; the bones with most pattern under them get their patch first (the same
+  number of patches as before, held with a little stickiness). The panel shows the sheet and offers Spots, Stripes or Scattered
+  (`shell.pattern` in the settings record). Not yet: the pattern is per bone, not per grain; the sheet does not grow with the
+  body (growing domains); it is seen from the side only, so both flanks carry the same marking.
+
 ## Proposed order
 
 1. `fields` module: one CPU grid, Gray-Scott and Swift-Hohenberg, tested with plain node (mass stays bounded, a pattern

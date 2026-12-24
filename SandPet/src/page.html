@@ -80,6 +80,8 @@ small{color:var(--dim);font-size:13px}
  <fieldset><legend>Its shell</legend>
   <label class="s" title="How much of the shell it has grown is shown">Shell<input type="range" id="sh_cover" min="0" max="100"><output></output></label>
   <label class="s" title="The share of grains under a patch that stay loose grains, in and around it">Grains left free<input type="range" id="sh_free" min="0" max="100"><output></output></label>
+  <div class="row" id="shPat" role="group" aria-label="The pattern its shell follows"></div>
+  <canvas id="shCv" width="96" height="64" role="img" aria-label="Its pattern: where the shell forms" style="position:static;inset:auto;width:100%;max-width:240px;height:auto;aspect-ratio:3/2;image-rendering:pixelated;border-radius:6px;display:block;touch-action:auto;cursor:default"></canvas>
   <small id="shellSays"></small>
   <details><summary>Fine-tune the shell</summary>
    <label class="s">Fuses<input type="range" id="sh_fuse" min="0" max="100"><output></output></label>
@@ -89,7 +91,8 @@ small{color:var(--dim);font-size:13px}
   </details>
  </fieldset>
  <fieldset><legend>Its home</legend>
-  <div class="row"><button type="button" id="cubeT" aria-pressed="true">Glass cube</button></div>
+  <div class="row"><span class="seg" role="group" aria-label="What is shown and worked out"><button type="button" data-view="both" aria-pressed="true">Together</button><button type="button" data-view="cube" aria-pressed="false">Cube alone</button><button type="button" data-view="pet" aria-pressed="false">Creature alone</button></span></div>
+  <small id="viewSays"></small>
  </fieldset>
  <fieldset><legend>Start the cube from</legend>
   <div class="row"><button type="button" id="pHalf">Half and half</button><button type="button" id="pAqua">Aqua-Terra</button><button type="button" id="fresh">Fresh bed</button></div>
@@ -104,8 +107,10 @@ small{color:var(--dim);font-size:13px}
   <small id="volNote"></small>
  </fieldset>
  <fieldset><legend>What it is made of</legend>
-  <div class="row"><span class="seg" role="group" aria-label="How the bed is worked out"><button type="button" data-eng="grains" aria-pressed="true">Real grains</button><button type="button" data-eng="bed" aria-pressed="false">Flowing bed</button></span><button type="button" id="trueFluid" aria-pressed="true">True fluid</button></div>
+  <div class="row"><span class="seg" role="group" aria-label="How the bed is worked out"><button type="button" data-eng="gpu" aria-pressed="true">Fine grains</button><button type="button" data-eng="grains" aria-pressed="false">Real grains</button><button type="button" data-eng="bed" aria-pressed="false">Flowing bed</button></span><button type="button" id="trueFluid" aria-pressed="true">True fluid</button></div>
+  <label class="s" title="Each ball of the engine is drawn as this many fine grains. 1 shows the balls themselves">Fine grains<input type="range" id="fine" min="1" max="64" step="1"><output></output></label>
   <small id="engSays"></small>
+  <small id="poolSays"></small>
   <div class="row"><select id="matter" aria-label="What the bed is made of"></select></div>
   <small id="matterSays"></small>
   <details><summary>Its qualities</summary><div id="matterQ"></div>
@@ -128,7 +133,7 @@ small{color:var(--dim);font-size:13px}
   <div class="row"><button type="button" id="swirl">Swirl</button><button type="button" id="shake">Shake</button><button type="button" id="upright">Upright</button></div>
  </fieldset>
  <fieldset><legend>Grains</legend>
-  <div class="row"><select id="grains" aria-label="Number of grains"><option value="16384">16 384</option><option value="32768" selected>32 768</option><option value="65536">65 536</option></select><small>The number never changes while it runs.</small></div>
+  <div class="row"><select id="grains" aria-label="Number of grains"><option value="4096">4 096</option><option value="8192">8 192</option><option value="16384">16 384</option><option value="32768" selected>32 768</option><option value="65536">65 536</option></select><small>The number never changes while it runs.</small></div>
  </fieldset>
 </form>
 <div id="anat" hidden role="dialog" aria-label="Anatomy" aria-modal="true">

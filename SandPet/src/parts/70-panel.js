@@ -22,7 +22,8 @@ function syncUI() {
   for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === S.mode);
   $('auto').setAttribute('aria-pressed', S.auto);
   $('life').setAttribute('aria-pressed', S.life);
-  $('cubeT').setAttribute('aria-pressed', S.cube);
+  for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === S.view);
+  $('viewSays').textContent = viewText(S.view);
   $('limbs').value = S.limbs;
   $('oLimbs').textContent = S.limbs;
   $('body').value = S.body;
@@ -199,16 +200,19 @@ $('body').onchange = (e) => {
   GW.lv = 0;
   save();
 };
-$('cubeT').onclick = () => {
-  S.cube = !S.cube;
-  E.kind = '';
-  E.age = 99;
-  syncUI();
-  save();
-};
+for (const b of document.querySelectorAll('[data-view]'))
+  b.onclick = () => {
+    applyView(S, b.dataset.view);
+    E.kind = '';
+    E.age = 99;
+    syncUI();
+    save();
+  };
 $('grains').onchange = (e) => {
   S.grains = +e.target.value;
   makeGrains(S.grains);
+  freshBed();
+  syncEngine();
   save();
 };
 $('panel').addEventListener('submit', (e) => e.preventDefault());
@@ -309,7 +313,11 @@ function syncEngine() {
   for (const b of document.querySelectorAll('[data-eng]')) b.setAttribute('aria-pressed', b.dataset.eng === S.engine);
   $('trueFluid').setAttribute('aria-pressed', S.trueFluid);
   $('trueFluid').disabled = S.engine !== 'grains';
-  $('engSays').textContent = engineText(S.engine, grainCount(), S.trueFluid);
+  $('engSays').textContent = engineText(ENG ? (ENG.kind === 'echo' ? 'gpu' : ENG.kind) : S.engine, grainCount(), S.trueFluid, S.fine) + engNote;
+  $('grains').value = S.grains;
+  $('fine').value = S.fine;
+  $('fine').nextElementSibling.textContent = S.fine;
+  $('fine').parentElement.hidden = S.engine === 'bed';
 }
 for (const b of document.querySelectorAll('[data-eng]'))
   b.onclick = () => {
@@ -323,6 +331,11 @@ $('trueFluid').onclick = () => {
   syncEngine();
   save();
 };
+$('fine').addEventListener('input', (e) => {
+  S.fine = +e.target.value;
+  syncEngine();
+  save();
+});
 $('matter').addEventListener('change', syncEngine);
 $('matterQ').addEventListener('input', syncEngine);
 $('grains').addEventListener('change', () => setTimeout(syncEngine, 0));
@@ -357,7 +370,25 @@ function syncShell() {
     if (document.activeElement !== i) i.value = Math.round(S.shell[k] * 100);
     i.nextElementSibling.textContent = Math.round(S.shell[k] * 100) + '%';
   }
-  $('shellSays').textContent = shellText(GW.lv || level(), PL, E.form);
+  $('shellSays').textContent = shellText(GW.lv || level(), PL, E.form, S.shell.pattern);
+  for (const b of $('shPat').children) b.setAttribute('aria-pressed', b.dataset.pat === S.shell.pattern);
+  // its pattern, as it is now: every cell of the sheet, pale where the shell would form
+  const pc = $('shCv'),
+    PF = C.PF;
+  pc.hidden = S.shell.pattern === 'none';
+  if (!pc.hidden) {
+    if (pc.width !== PF.w) ((pc.width = PF.w), (pc.height = PF.h));
+    const x = pc.getContext('2d'),
+      im = x.createImageData(PF.w, PF.h);
+    for (let c = 0; c < PF.n; c++) {
+      const v = sheetAt(PF, c);
+      im.data[c * 4] = 20 + 150 * v;
+      im.data[c * 4 + 1] = 44 + 180 * v;
+      im.data[c * 4 + 2] = 56 + 190 * v;
+      im.data[c * 4 + 3] = 255;
+    }
+    x.putImageData(im, 0, 0);
+  }
 }
 for (const k of ['cover', 'free', 'fuse', 'smooth', 'edge', 'gloss'])
   $('sh_' + k).addEventListener('input', (e) => {
@@ -365,5 +396,17 @@ for (const k of ['cover', 'free', 'fuse', 'smooth', 'edge', 'gloss'])
     syncShell();
     save();
   });
+for (const id of PATTERNS) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.dataset.pat = id;
+  b.textContent = PATTERN_NAMES[id];
+  b.onclick = () => {
+    S.shell.pattern = id;
+    syncShell();
+    save();
+  };
+  $('shPat').append(b);
+}
 syncShell();
 setInterval(syncShell, 700);

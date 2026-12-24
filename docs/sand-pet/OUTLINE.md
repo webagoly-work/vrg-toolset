@@ -131,7 +131,8 @@ later step builds on them. Each step is a module with a test and can be switched
 
 Field models for the inside and the home (the Founder's picks from VisualPDE, 2026-12-23) are mapped to slots in
 `docs/sand-pet/FIELDS.md`: first a small reaction-diffusion grid (`fields` module) for the shell's pattern and the inner
-swarms' signals, then chemotaxis for how grains gather, then a stream-function fluid for the cube.
+swarms' signals, then chemotaxis for how grains gather, then a stream-function fluid for the cube. The first is built (2026-12-23): the shell's patches follow a
+pattern of spots or stripes that each creature grows for itself.
 1. **Swarms with real rules:** attraction and repulsion between cluster types (Particle Life) on a shared grid, so
    organelle-like structure forms by itself.
 2. **Metabolism:** a small chemistry that turns care into energy and energy into growth; visible as flow between swarms.
@@ -139,7 +140,17 @@ swarms' signals, then chemotaxis for how grains gather, then a stream-function f
 4. **Living code snippets:** at egregore level, small glyph fragments appear inside organs, drawn from its linked items.
 
 ### Phase 6: the home
-1. Swap in Echo's grain solver when its files arrive; keep the height-map bed as the light fallback.
+
+More grains (2026-12-23): `docs/sand-pet/PARTICLES.md` has the measurements, what was done (grains at rest sleep; each
+ball drawn as many fine grains) and the order from here: one engine contract, then Echo's GPU solver as an engine (its
+files are now on branch `dn/echo-homokkocka`, under `SandPet/ref/homokkocka/`), then a cell rule shared with the ESP plan.
+The hardware plan for a first physical pet is on branch `claude/grain-sand-pet-hardware-2fwpg1`,
+`docs/sand-pet/hardware/PLAN.md` (written by the planning session Tower started).
+Done 2026-12-24: the cube and the creature are two worlds with one exchange, shown three ways (together, the cube alone, the
+creature alone); one engine contract; Echo's solver on the graphics card is the engine `gpu` (`SandPet/README.md`,
+"Two worlds, one exchange, three views").
+Also done 2026-12-24: one pool. The creature's grains are the bed's grains (`SandPet/README.md`, "One pool").
+1. ~~Swap in Echo's grain solver when its files arrive~~ done; the processor's grains and the height-map bed stay as the lighter engines.
 2. Objects in the cube (ball, cube, paddle) as toys; the entity uses them.
 3. Other homes as modules: open air, a jar, the desktop itself.
 

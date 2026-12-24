@@ -9,6 +9,10 @@ import { grainsFor, calm, howFluid, sandParams, packGrains } from '../src/module
 import { tableView, tablePx, tableUnit, markStart, markStep, onTable, applyTaps } from '../src/modules/table.js';
 import { ratioText, volText, moodText, tierText, engineText, skinText, shellText, tableText, tableHelp } from '../src/modules/say.js';
 import { GLSL } from '../src/modules/shaders.js';
+import { grownSheet, liveSheet, stepSheet, sheetAt, sheetAlive, sheetSample, sheetSound } from '../src/modules/fields.js';
+import { newPlates, stepPlates } from '../src/modules/plates.js';
+import { newSkeleton, addBone } from '../src/modules/skeleton.js';
+import { newSettings, packSettings, readSettings } from '../src/modules/settings.js';
 import { cameraOf, tiltRows } from '../src/modules/view.js';
 import { newBed, bedFresh, bedStir, bedTopAt, HMAX } from '../src/modules/bed.js';
 import { newMatter, derive } from '../src/modules/matter.js';
@@ -242,6 +246,7 @@ test('say: the panel says what is so', () => {
   assert.match(engineText('grains', 3000, true), /^3,000 grains.*press and draw/);
   assert.match(engineText('grains', 3000, false), /slippery balls/);
   assert.match(engineText('bed', 0, true), /^One surface/);
+  assert.match(engineText('grains', 3000, true, 14), /each drawn as 14 fine grains \(42,000 in all\)/);
   assert.match(skinText({ amt: 0, hide: false }), /^Off/);
   assert.match(skinText({ amt: 0.5 }), /show through/);
   assert.match(skinText({ amt: 1, hide: true }), /hidden/);
@@ -272,12 +277,117 @@ test('say: the anatomy page says what lies on the table and what the hand can do
   assert.match(tableText('edit', 'fish', 23, A, null, 3), /limbs\.$/);
   assert.ok(new Set(['look', 'draw', 'edit'].map(tableHelp)).size === 3);
 });
+test('fields: a pattern forms by itself from a seed, the same for the same seed and another for another; it stays sound', () => {
+  for (const kind of ['spots', 'stripes']) {
+    const A = grownSheet(48, 32, kind, 7),
+      B = grownSheet(48, 32, kind, 7),
+      C2 = grownSheet(48, 32, kind, 8);
+    assert.ok(sheetSound(A), kind + ' is sound');
+    const share = sheetAlive(A);
+    assert.ok(share > 0.1 && share < 0.6, kind + ' covers part of the sheet, not all: ' + share.toFixed(2));
+    let same = 0,
+      other = 0;
+    for (let c = 0; c < A.n; c++) ((same += Math.abs(sheetAt(A, c) - sheetAt(B, c))), (other += Math.abs(sheetAt(A, c) - sheetAt(C2, c))));
+    assert.ok(same === 0 && other / A.n > 0.1, kind + ': same seed same pattern, another seed another (' + (other / A.n).toFixed(2) + ')');
+    // it has a grain of its own: neighbours agree far more often than cells far apart
+    let near2 = 0,
+      far = 0;
+    for (let c = 0; c < A.n; c++) {
+      const i = c % 48,
+        j = (c / 48) | 0,
+        on = sheetAt(A, c) > 0.5;
+      if (on === sheetAt(A, ((i + 1) % 48) + j * 48) > 0.5) near2++;
+      if (on === sheetAt(A, ((i + 17) % 48) + ((j + 11) % 32) * 48) > 0.5) far++;
+    }
+    assert.ok(near2 > far * 1.15, kind + ' is patches, not noise: ' + near2 + ' against ' + far);
+  }
+  assert.equal(sheetAlive(grownSheet(48, 32, 'none', 7)), 0);
+});
+test('fields: it lives on slowly at its own pace whatever the frame rate, and with the reaction turned down it dissolves', () => {
+  const F = grownSheet(48, 32, 'spots', 3),
+    was = Float32Array.from({ length: F.n }, (_, c) => sheetAt(F, c)),
+    age = F.age;
+  for (let i = 0; i < 600; i++) liveSheet(F, 1 / 60, 1);
+  const G = grownSheet(48, 32, 'spots', 3);
+  for (let i = 0; i < 100; i++) liveSheet(G, 1 / 10, 1);
+  assert.ok(Math.abs(F.age - age - 300) <= 2 && Math.abs(G.age - F.age) <= 2, 'ten seconds are ' + (F.age - age) + ' steps at either rate');
+  let moved = 0;
+  for (let c = 0; c < F.n; c++) moved += Math.abs(sheetAt(F, c) - was[c]);
+  assert.ok(
+    sheetAlive(F) > 0.1 && sheetSound(F) && moved / F.n < 0.2,
+    'still there, and not much changed in ten seconds: ' + (moved / F.n).toFixed(3),
+  );
+  liveSheet(F, 100, 1);
+  assert.ok(F.age - age <= 310, 'a long pause is not caught up in one frame');
+  for (const kind of ['spots', 'stripes']) {
+    const D = grownSheet(48, 32, kind, 3);
+    stepSheet(D, 1500, 0);
+    assert.ok(sheetAlive(D) < 0.01 && sheetSound(D), kind + ' dissolves: ' + sheetAlive(D));
+  }
+  const s = grownSheet(48, 32, 'stripes', 3);
+  near(sheetSample(s, 0.5 / 48, 0.5 / 32), sheetAt(s, 0), 1e-6, 'at the middle of a cell it is that cell');
+  near(sheetSample(s, 1 + 0.5 / 48, -1 + 0.5 / 32), sheetAt(s, 0), 1e-6, 'and the sheet wraps round');
+});
+test('plates: the shell follows the pattern: bones under it come first, as many as before, neighbours together, and it does not flicker', () => {
+  const K = newSkeleton();
+  for (let j = 0; j < 6; j++) for (let i = 0; i < 12; i++) addBone(K, i * 0.1, j * 0.1, 0, i * 0.1 + 0.08, j * 0.1, 0, 0.04, 0.04, 0, 1);
+  for (let i = 0; i < 8; i++) addBone(K, 0, 0, 0, 1, 0, 0, 0.1, 0.1, 3, 1);
+  K.sig = 'a';
+  const left = (x) => (x < 0.5 ? 1 : 0), // a pattern that covers the left half of the sheet
+    run = (at, cov) => {
+      const PL = newPlates();
+      for (let i = 0; i < 200; i++) stepPlates(PL, K, cov, 0.05, at);
+      return PL;
+    };
+  const P = run(left, 0.4),
+    Q = run(null, 0.4);
+  assert.ok(Math.abs(P.n - Q.n) <= 6 && P.n > 20 && P.n < 50, 'as many patches with a pattern as without: ' + P.n + ' and ' + Q.n);
+  let onLeft = 0;
+  for (let b = 0; b < 72; b++) if (P.v[b] > 0.5 && K.a[b * 3] < 0.55) onLeft++;
+  assert.equal(onLeft, P.n, 'every one of them under the pattern');
+  for (let b = 72; b < 80; b++) assert.equal(P.v[b], 0, 'an inner swarm never carries one');
+  let scattered = 0;
+  for (let b = 0; b < 72; b++) if (Q.v[b] > 0.5 && K.a[b * 3] < 0.55) scattered++;
+  assert.ok(scattered < Q.n, 'without a pattern they are scattered over the whole body');
+  // a real pattern: neighbours get theirs together more often than scattered ones do
+  const F = grownSheet(48, 32, 'spots', 5),
+    R = run((x, y) => sheetSample(F, x, y), 0.4),
+    pairs = (PL) => {
+      let n = 0;
+      for (let j = 0; j < 6; j++) for (let i = 0; i < 11; i++) if (PL.v[j * 12 + i] > 0.5 === PL.v[j * 12 + i + 1] > 0.5) n++;
+      return n;
+    };
+  assert.ok(pairs(R) > pairs(Q), 'neighbours agree: ' + pairs(R) + ' against ' + pairs(Q) + ' when scattered');
+  // a pattern that wavers a little does not make the shell flicker: a bone with its patch holds on to it
+  const PL = run((x) => 0.5 - Math.abs(x - 0.3), 0.3),
+    had = Array.from(PL.v.slice(0, 72), (v) => v > 0.5);
+  let flips = 0;
+  for (let i = 0; i < 100; i++) {
+    stepPlates(PL, K, 0.3, 0.05, (x) => 0.5 - Math.abs(x - 0.3) + 0.02 * Math.sin(i * 1.7 + x * 40));
+    for (let b = 0; b < 72; b++) if (PL.v[b] > 0.5 !== had[b]) flips++;
+  }
+  assert.ok(flips < 40, flips + ' flips in a hundred frames');
+});
+test('settings and say: the pattern is kept with the shell, an unknown one is not taken, and the panel names it', () => {
+  const S = newSettings(false);
+  assert.equal(S.shell.pattern, 'spots');
+  S.shell.pattern = 'stripes';
+  const T = newSettings(false);
+  readSettings(T, JSON.parse(JSON.stringify(packSettings(S))));
+  assert.equal(T.shell.pattern, 'stripes');
+  const U = newSettings(false);
+  readSettings(U, { ...packSettings(S), shell: { cover: 0.5, pattern: 'plaid' } });
+  assert.ok(U.shell.pattern === 'spots' && U.shell.cover === 0.5);
+  assert.match(shellText(12, { n: 4, of: 11 }, 'fish', 'spots'), /where its spots lie/);
+  assert.match(shellText(12, { n: 4, of: 11 }, 'fish', 'stripes'), /along its stripes/);
+  assert.match(shellText(12, { n: 4, of: 11 }, 'fish', 'none'), /scattered/);
+});
 // the page's own code, to check the shaders against what it asks of them
 const parts = fs
   .readdirSync(new URL('../src/parts/', import.meta.url))
   .map((f) => fs.readFileSync(new URL('../src/parts/' + f, import.meta.url), 'utf8'))
   .join('\n');
-const PROG = { pG: 'bedGrains', pP: 'grains', pBl: 'blur', pSk: 'skin', pW: 'fluid', pB: 'box', pL: 'lines', pM: 'mote', pR: 'ring', pE: 'entity' };
+const PROG = { pG: 'bedGrains', pP: 'grains', pBl: 'blur', pSk: 'skin', pW: 'fluid', pB: 'box', pL: 'lines', pM: 'mote', pR: 'ring', pE: 'entity', pGP: 'gpuGrains' };
 test('shaders: every program has a vertex and a fragment shader that are whole', () => {
   for (const p in PROG)
     assert.ok(new RegExp('const ' + p + ' = prog\\(\\.\\.\\.GLSL\\.' + PROG[p] + '\\)').test(parts), p + ' is made from GLSL.' + PROG[p]);
