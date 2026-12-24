@@ -23,6 +23,8 @@ download, the lab's own modules running in a window, the experiments, the histor
 A button in the header opens the whole project as one scene (`src/view3d.js` with `wheels.js`, `hand.js`, `patterns.js`, `learn.js`, `host.js`: plain WebGL2, no
 library, about 3,000 lines). It is behind the same lock and goes away with it.
 
+- **The plain scene (the default):** the room alone in a black void. Nothing is drawn beyond the plexi: no sky, no
+  snow, no ground, no lab tiles, no ring, helix or term points, and no lens effects. `?scene=full` brings those back.
 - **The office:** a quiet glass room on a grey, polished floor. Its plexi walls are there all the time and are seen
   only where the animal comes close to one: the sheet's sheen, its seams and rails, and the animal's mirror image
   behind it. (The image is drawn at the two higher quality levels, for sheets seen from their inner side.)
@@ -90,6 +92,23 @@ library, about 3,000 lines). It is behind the same lock and goes away with it.
   - The tablet shows what it is doing and its six drives; **Host file** downloads the model with the wheels' values.
   - It has no chance in it: the same senses give the same animal. It does not learn across visits: a reload gives the
     animal as made. "Trust" and the rest are numbers that steer a choice, not feelings.
+- **Palm away** (a button): the hand in the room turned as you see your own hand, the back of it toward you. What is
+  nearer the camera is then farther from the viewer, and a hand pushed toward the camera goes away from you.
+- **Kéz** (a button, or K): the hand's own view, apart from the pet (`src/kez.js`). The room stops drawing while it is up.
+  - **The node map:** the hand's 21 points and bones, numbered, the wrist and fingertips named, always in the middle of
+    the screen and always one size, wherever the hand is in the camera's picture.
+  - **Moving drawings round it:** specks that drift past when the hand moves, arcs round the palm that a circling
+    finger takes with it, a fading line behind each fingertip, a spark when thumb and index meet. They are a list:
+    `kez.addEffect((g, s) => …)` adds one, drawn each frame with the hand's state.
+  - **Scan hand** (`src/scan.js`): the second level. After a count of three, one camera picture is measured: skin is
+    told from background by colour, each of the 15 finger bones gets its girth, and the hand's border is traced. The
+    result is a `vrg-hand-scan` v1: bone lengths (metres, from the tracker), girths, the border with a depth at every
+    point, and the pose it stood in.
+  - **Skin:** with a scan, the hand is drawn with its measured thickness as one outlined shape that follows the live
+    pose. The hand in the pet's room takes the same thickness.
+  - **Save scan / Load scan:** the scan as a file. It is also kept sealed in the browser, like the movements.
+  - It needs an open hand, fingers apart, flat to the camera, before a background of another colour, and says so
+    when it cannot measure. It is one picture: a hand's thickness front to back is not measured, only its width.
 - **Six tiles outside the room:** the lab's experiments, each running the lab's own module. Click one to look down on it.
 - **The ring, the helix, the sky:** one hex cell per feature, one bead per step of the history, one point per term.
 - Drag to turn, wheel or pinch to zoom, T for the tablet, F for the away view, Escape to close (the tablet first). Three quality levels; phones start on the
@@ -106,6 +125,7 @@ library, about 3,000 lines). It is behind the same lock and goes away with it.
   The camera path was run only as far as "no camera to be had", which it reports without breaking.
 - **The learning mode was tried with synthetic recordings only.** Recording from a camera and reading a film were not run: there was no camera and no tracker here.
 - **The host's numbers are first guesses.** Its rates and pulls were set by hand and checked against situations I wrote (alone for an hour; a trusting, wary, startled, tired fox meeting the same hand). Nobody has yet watched it for long with a real hand.
+- **The scan was tried only on made-up pictures** (skin-coloured shapes of a known thickness on a plain ground), where it measures the thickness to within a fifth. On a real hand with real light, shadows and a real background it has not been run.
 - The burst and the forms after the fox (spiral, bloom, helix) were seen in passing, not looked at one by one.
 
 ## What the lock is and is not
@@ -126,11 +146,11 @@ It is not strong protection:
 | `build.mjs` | builds the site: history from git, experiments from the lab's README, term counts, the archives, the vault |
 | `features.json` | the rows under Now (`vrg-devview-features` v1). **Add or change a row when a feature activates.** |
 | `terms.txt` | the term list, one term a line; the build counts where each appears in the work |
-| `src/` | the page: `index.html`, `hex.css`, `app.js`, and the 3D view: `view3d.js`, `wheels.js` (the attribute wheel), `hand.js` (the hand), `patterns.js` and `learn.js` (movement patterns), `host.js` (the host model and its engine) |
+| `src/` | the page: `index.html`, `hex.css`, `app.js`, and the 3D view: `view3d.js`, `wheels.js` (the attribute wheel), `hand.js` (the hand), `patterns.js` and `learn.js` (movement patterns), `host.js` (the host model and its engine), `kez.js` (the hand's own view), `scan.js` (the hand scan) |
 | `serve.mjs` | a small local server for looking at a build |
-| `test.mjs`, `browser.test.mjs`, `test-zip.mjs` | the checks |
+| `test.mjs`, `browser.test.mjs`, `test-zip.mjs`, `test-hand.mjs` | the checks |
 
-Formats: `vrg-devview-vault` v1 (`vault.json`), `vrg-devview-data` v1 (inside the vault), `vrg-devview-features` v1, `vrg-movement-patterns` v1 (the learning mode's pack; it carries `vrg-hand-recording` v1 recordings), `vrg-host-model` v1 (the compiled host).
+Formats: `vrg-devview-vault` v1 (`vault.json`), `vrg-devview-data` v1 (inside the vault), `vrg-devview-features` v1, `vrg-movement-patterns` v1 (the learning mode's pack; it carries `vrg-hand-recording` v1 recordings), `vrg-host-model` v1 (the compiled host), `vrg-hand-scan` v1 (a scanned hand).
 
 ## Commands
 

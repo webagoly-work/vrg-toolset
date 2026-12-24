@@ -57,6 +57,23 @@ const withHand = async (fn, arg, ms = 90000) => {
   const state = await page.evaluate(() => ({ locked: document.body.classList.contains('locked'), view3d: !!window.__view3d, frames: window.__view3d && window.__view3d.stats.frames, form: window.__view3d && window.__view3d.form })).catch((e) => String(e.message).slice(0, 80));
   throw new Error('waited too long for: ' + String(fn).slice(0, 80) + ' (the page: ' + JSON.stringify(state) + ', asked with ' + JSON.stringify(arg) + ')');
 };
+// the share of a part of the screen that is not black: the screenshot is read back, pixel by pixel, in the page
+const brightShare = async (clip) => {
+  const png = (await page.screenshot({ clip })).toString('base64');
+  return page.evaluate(async (png) => {
+    const img = new Image();
+    img.src = 'data:image/png;base64,' + png;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 24) n += 1;
+    return n / (d.length / 4);
+  }, png);
+};
 const localStorage_seen = (kept) => JSON.parse(kept.slice(0, kept.indexOf('}{') + 1))['devview-seen'];
 
 await page.goto(site.url + '?idle=20&poll=2&q=low');
@@ -196,16 +213,22 @@ await check('Open shows the pet itself, running, and Close puts it away', async 
   await page.click('#petview button');
   assert.equal(await page.locator('#petview').count(), 0);
 });
-await check('3D view: the grains whirl in and become the arctic fox; it draws a lit scene, runs the lab’s worlds, and closes with Escape', async () => {
+await check('3D view: the grains whirl in and become the arctic fox; it draws the room alone in a black void, and closes with Escape', async () => {
   await page.mouse.move(9, 9);
   await page.click('#go3d');
   await withHand(() => window.__view3d && window.__view3d.stats.frames > 3);
   // it opens on the last of its own forms whirling in, and within seconds is the fox
   await withHand(() => window.__view3d && window.__view3d.form === 'Arctic fox');
-  const v = await page.evaluate(() => ({ form: window.__view3d.form, q: window.__view3d.quality, live: window.__view3d.liveBed, labels: document.querySelectorAll('#view3d .lab').length, read: document.querySelector('#v3-read').textContent }));
+  const v = await page.evaluate(() => ({ form: window.__view3d.form, q: window.__view3d.quality, live: window.__view3d.liveBed, plain: window.__view3d.plain, labels: getComputedStyle(document.querySelector('#view3d .labels')).display, read: document.querySelector('#v3-read').textContent }));
   assert.equal(v.form, 'Arctic fox');
   assert.equal(v.q, 'low');
-  assert.equal(v.labels, 6);
+  // the plain scene: the room alone. Nothing is drawn beyond the plexi, and the tiles' names are not shown
+  assert.equal(v.plain, true);
+  assert.equal(v.labels, 'none');
+  const lit = await brightShare({ x: 200, y: 110, width: 600, height: 80 });
+  assert.ok(lit < 0.002, 'above the room it is not a black void: ' + (lit * 100).toFixed(2) + '% of it is lit');
+  assert.ok((await brightShare({ x: 340, y: 300, width: 600, height: 400 })) > 0.05, 'the room itself is not drawn');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#view3d')).backgroundColor), 'rgb(0, 0, 0)');
   // the picture is not empty: the middle of the screen holds far more than a flat colour would
   const mid = await page.screenshot({ clip: { x: 440, y: 250, width: 400, height: 400 } });
   assert.ok(mid.length > 25000, 'the middle of the 3D view looks empty (' + mid.length + ' bytes)');
@@ -411,6 +434,81 @@ await check('3D view, the hand: an open hand calls the fox over, a grip takes it
   if (shots) await page.screenshot({ path: join(shots, 'devview-3d-learn.png') });
   await page.keyboard.press('l');
   assert.equal(await page.isVisible('#v3-moves'), false);
+  // palm away: the hand in the room turned as its owner sees it. Pushed toward its camera it goes away from the viewer,
+  // where without it it comes nearer
+  const side = (palmAway) => page.evaluate(([h, palmAway]) => {
+    const v = window.__view3d; v.setPalmAway(palmAway); v.setHand(null); v.setHand(h);
+    const e = v.eye, p = v.hand.palm, n = Math.hypot(e[0], e[2]);
+    return (p[0] * e[0] + p[2] * e[2]) / n; // how far toward the viewer's side of the room the palm stands
+  }, [raised(0.28), palmAway]);
+  const mirrorSide = await side(false), ownSide = await side(true);
+  assert.ok(mirrorSide > 0.5 && ownSide < -0.5, `palm away did not turn the hand's depth round (${mirrorSide.toFixed(2)}, ${ownSide.toFixed(2)})`);
+  assert.equal(await page.getAttribute('#v3-palm', 'aria-pressed'), 'true');
+  await page.click('#v3-palm');
+  assert.equal(await page.evaluate(() => window.__view3d.palmAway), false);
+  // Kéz: the hand's own view. Its map stands in the middle of the screen wherever the hand is in the picture,
+  // the room stops drawing meanwhile, and effects can be added
+  await page.click('#v3-kez');
+  assert.equal(await page.getAttribute('#v3-kez', 'aria-pressed'), 'true');
+  assert.equal(await page.isVisible('#view3d .kez canvas'), true);
+  const map = async (x, y) => { await page.evaluate(([h]) => window.__view3d.setHand(h), [{ ...raised(0.4), pts: raised(0.4).pts.map((q) => [q[0] + x, q[1] + y, q[2]]) }]); await page.waitForTimeout(250); return page.evaluate(() => window.__view3d.kez.state); };
+  const left = await map(-0.25, -0.1), right = await map(0.2, 0.15);
+  assert.ok(left.pts && right.pts && left.pts.length === 21);
+  const palmMid = (st) => [0, 5, 9, 13, 17].reduce((a, i) => [a[0] + st.pts[i][0] / 5, a[1] + st.pts[i][1] / 5], [0, 0]);
+  for (const st of [left, right]) assert.ok(Math.abs(palmMid(st)[0] - st.size[0] / 2) < 1 && Math.abs(palmMid(st)[1] - st.size[1] / 2) < 1, 'the hand’s map is not in the middle of the screen');
+  assert.ok(Math.abs(left.pts[8][0] - right.pts[8][0]) < 1 && Math.abs(left.pts[8][1] - right.pts[8][1]) < 1, 'the map moved when the hand moved in the picture');
+  assert.match(left.said, /open|half closed|pointing|grip|pinch/);
+  const drawn = await page.screenshot({ clip: { x: left.size[0] / 2 - 150, y: left.size[1] / 2 - 150, width: 300, height: 300 } });
+  assert.ok(drawn.length > 6000, 'nothing is drawn in the middle of the Kéz view (' + drawn.length + ' bytes)');
+  const stood = await page.evaluate(() => window.__view3d.stats.frames);
+  await page.waitForTimeout(700);
+  assert.equal(await page.evaluate(() => window.__view3d.stats.frames), stood, 'the room went on drawing under the Kéz view');
+  const fx = await page.evaluate(() => { const k = window.__view3d.kez; window.__kezFx = 0; const n = k.addEffect((g, s) => { window.__kezFx += 1; g.strokeRect(s.lay.pts[0][0] - 20, s.lay.pts[0][1] - 20, 40, 40); }); return [k.state.effects, n]; });
+  assert.deepEqual(fx, [5, 5]);
+  await map(0, 0);
+  assert.ok(await page.evaluate(() => window.__kezFx) > 2, 'an added effect was not drawn');
+  // the scan: without a camera the button says what it needs; a picture of a hand measured gives the second level
+  assert.equal(await page.isDisabled('#kez-skin'), true);
+  await page.click('#kez-scan');
+  assert.match(await page.textContent('#view3d .kez-note'), /Turn Hand on first/);
+  const { picture } = await import('./test-hand.mjs');
+  const flat = S.hand({ pitch: 88, curl: [4, 4, 4, 4] });
+  const scanned = await page.evaluate(([px, hand]) => {
+    const k = window.__view3d.kez;
+    let fistWhy = '';
+    try { k.measure(new ImageData(new Uint8ClampedArray(px), 320, 240), { pts: hand.fist, world: hand.fistWorld, mirrored: true }); } catch (e) { fistWhy = e.message; }
+    const doc = k.measure(new ImageData(new Uint8ClampedArray(px), 320, 240), { pts: hand.pts, world: hand.world, mirrored: true });
+    const ok = k.setScan(doc);
+    return { ok, fistWhy, format: doc.format, bones: Object.keys(doc.girth).length, border: doc.border.length, mid: Object.values(doc.girth).sort((a, b) => a - b)[7], skin: k.skin, scanned: k.state.scanned };
+  }, [Array.from(picture(flat.image, 320, 240, 0.1, { noise: 5 })), { pts: flat.image, world: flat.world, fist: S.hand({ pitch: 88, curl: [85, 85, 85, 85], thumb: 'tucked' }).image, fistWorld: S.hand({ pitch: 88, curl: [85, 85, 85, 85], thumb: 'tucked' }).world }]);
+  assert.match(scanned.fistWhy, /open/);
+  assert.deepEqual([scanned.ok, scanned.format, scanned.bones, scanned.skin, scanned.scanned], [true, 'vrg-hand-scan', 15, true, true]);
+  assert.ok(Math.abs(scanned.mid - 0.1) < 0.02 && scanned.border >= 24, 'the scan measured ' + scanned.mid);
+  assert.equal(await page.getAttribute('#kez-skin', 'aria-pressed'), 'true');
+  // with the skin on, more of the middle of the screen is drawn than with the nodes alone
+  const mid = { x: left.size[0] / 2 - 170, y: left.size[1] / 2 - 220, width: 340, height: 400 };
+  await map(0, 0);
+  const withSkin = await brightShare(mid);
+  await page.click('#kez-skin');
+  await map(0, 0);
+  const nodesOnly = await brightShare(mid);
+  assert.ok(withSkin > nodesOnly * 1.3, `the skin adds nothing to the picture (${withSkin.toFixed(4)} against ${nodesOnly.toFixed(4)})`);
+  await page.click('#kez-skin');
+  // saved as a file; kept sealed in the browser; a broken file is refused
+  const [got] = await Promise.all([page.waitForEvent('download'), page.click('#kez-save')]);
+  const scanFile = JSON.parse(readFileSync(await got.path(), 'utf8'));
+  assert.deepEqual([scanFile.format, scanFile.version, Object.keys(scanFile.girth).length], ['vrg-hand-scan', 1, 15]);
+  await withHand(() => new Promise((ok) => { const r = indexedDB.open('sandpet-devview', 1); r.onsuccess = () => { const q = r.result.transaction('moves').objectStore('moves').get('scan-hand'); q.onsuccess = () => ok(!!q.result && !new TextDecoder().decode(q.result.body).includes('vrg-hand-scan')); }; }), null, 20000);
+  await page.setInputFiles('#kez-file', { name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"format":"vrg-hand-recording","version":1}') });
+  await withHand(() => /Not taken: not a vrg-hand-scan/.test(document.querySelector('#view3d .kez-note').textContent), null, 20000);
+  assert.equal(await page.evaluate(() => window.__view3d.kez.state.scanned), true, 'a refused file threw the scan away');
+  if (shots) await page.screenshot({ path: join(shots, 'devview-3d-kez.png') });
+  await page.evaluate(() => window.__view3d.setHand(null));
+  await page.waitForTimeout(900);
+  assert.match(await page.evaluate(() => window.__view3d.kez.state.said), /No hand/);
+  await page.keyboard.press('k');
+  assert.equal(await page.evaluate(() => window.__view3d.kez.on), false);
+  await withHand((b) => window.__view3d.stats.frames > b + 2, stood, 60000); // the room draws again
   // the Hand button with no camera to be had: it says so, stays off, and nothing breaks
   await page.click('#v3-hand');
   await withHand(() => document.querySelector('#v3-hand').getAttribute('aria-pressed') === 'false' && document.querySelector('#v3-camsaid').textContent.length > 5, null, 30000);

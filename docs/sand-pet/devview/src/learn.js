@@ -38,6 +38,14 @@ async function seal(key, move) {
 }
 const unseal = async (key, row) => JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: row.iv }, key, row.body)));
 
+// One thing kept under a name of its own in the same sealed store (the hand scan uses this). get: null when it is not
+// there or cannot be opened with this key.
+export const sealed = {
+  async put(key, id, value) { const row = await seal(key, { id, value }); await run('readwrite', (s) => s.put(row)); },
+  async get(key, id) { try { const row = await run('readonly', (s) => s.get(id)); return row ? (await unseal(key, row)).value : null; } catch (e) { return null; } },
+  async drop(id) { try { await run('readwrite', (s) => s.delete(id)); } catch (e) { /* it was not there */ } },
+};
+
 // a pattern's path as a small drawing: where it starts is the dot
 function glyph(p) {
   const svg = document.createElementNS(NS, 'svg');
@@ -180,7 +188,7 @@ export function learnPanel(box, { keep, handOn, track, onLike, onLearned }) {
       const rows = await run('readonly', (s) => s.getAll());
       const k = rows.length ? await sealKey() : null;
       let lost = 0;
-      for (const row of rows) try { const m = await unseal(k, row); if (!refuse(m.recording) && m.pattern) moves.push(m); else lost += 1; } catch (e) { lost += 1; }
+      for (const row of rows) if (String(row.id).startsWith('mv-')) try { const m = await unseal(k, row); if (!refuse(m.recording) && m.pattern) moves.push(m); else lost += 1; } catch (e) { lost += 1; }
       moves.sort((a, b) => (a.at < b.at ? -1 : 1));
       if (lost) say(`${lost} kept under another code could not be opened.`);
     } catch (e) { say('This browser keeps nothing for this page; what you record lasts until it closes.'); }
