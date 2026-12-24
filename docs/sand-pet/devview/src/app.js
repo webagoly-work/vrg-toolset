@@ -264,7 +264,14 @@ async function enter3d(e) {
   try {
     const [{ open3d }, lab] = await Promise.all([import('./view3d.js'), linkLab()]);
     if (!secret) return;
-    view3d = await open3d({ data, lab, quality: params.get('q'), onClose: () => (view3d = null) });
+    // a key for what the 3D view keeps in this browser (recorded movements): made from the code, like the vault's key,
+    // but with a salt of its own that no build changes, so that what was kept stays readable from build to build
+    const mine = secret;
+    const keep = () => mine.keep || (mine.keep = (async () => {
+      const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(mine.code), 'PBKDF2', false, ['deriveKey']);
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode('sand pet developer view: kept movements, v1'), iterations: 600000 }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    })());
+    view3d = await open3d({ data, lab, keep, quality: params.get('q'), onClose: () => (view3d = null) });
     window.__view3d = view3d; // for the browser test and for a curious console
   } catch (err) {
     toast('3D: ' + err.message);

@@ -346,6 +346,68 @@ await check('3D view, the hand: an open hand calls the fox over, a grip takes it
   await page.click('#v3-away');
   assert.equal(await page.evaluate(() => window.__view3d.away), false);
   await withHand((y) => window.__view3d.eye[1] > y - 0.6, high[1], 60000);
+  // the learning mode: a recorded movement is kept (sealed), shown, played on the fox, and teaches its timing
+  const P = await import('./src/patterns.js');
+  const take = (fn, sec) => { const r = P.recorder(), h0 = S.hand({ pitch: 55 }); for (let i = 0; i <= sec * 30; i++) { const [dx, dy] = fn(i / 30, sec); r.add((i * 1000) / 30, { pts: h0.image.map((q) => [q[0] + dx, q[1] + dy, q[2]]), world: h0.world }); } return r.finish('2026-12-24T10:00:00Z'); };
+  const ease = (u) => u * u * (3 - 2 * u);
+  await page.keyboard.press('l');
+  assert.equal(await page.isVisible('#v3-moves'), true);
+  await page.click('#mv-rec'); // no camera: it says what to do, and records nothing
+  assert.match(await page.textContent('#v3-moves .mv-said'), /Hand on first/);
+  const kept = await page.evaluate(async ([circle, stroke]) => {
+    const L = window.__view3d.learning;
+    await L.clear();
+    await L.add(circle); await L.add(stroke);
+    let bad = ''; try { await L.add({ format: 'something-else', version: 1, frames: [] }); } catch (e) { bad = e.message; }
+    return { moves: L.moves().map((m) => [m.name, m.pattern.kind]), bad };
+  }, [take((t) => [0.1 * Math.cos(4 * t), 0.1 * Math.sin(4 * t)], 3), take((t, s) => [-0.15 + 0.3 * ease(t / s), 0], 1.6)]);
+  assert.deepEqual(kept.moves, [['Circle 1', 'circle'], ['Stroke 1', 'stroke']]);
+  assert.match(kept.bad, /not a vrg-hand-recording/);
+  assert.equal(await page.locator('#v3-moves .mv-list li').count(), 2);
+  assert.match(await page.textContent('#v3-moves .mv-taught'), /2 kept.*A start takes/);
+  // in the browser's store it is ciphertext: no word of the recording can be read there
+  const stored = await page.evaluate(() => new Promise((ok) => { const r = indexedDB.open('sandpet-devview', 1); r.onsuccess = () => { const q = r.result.transaction('moves').objectStore('moves').getAll(); q.onsuccess = () => ok(q.result.map((row) => ({ keys: Object.keys(row).sort().join(), plain: new TextDecoder().decode(row.body).includes('vrg-hand'), size: row.body.byteLength }))); }; }));
+  assert.equal(stored.length, 2);
+  assert.ok(stored.every((r) => r.keys === 'body,id,iv' && !r.plain && r.size > 2000), 'a kept movement can be read in the store');
+  // "Move like this": the fox walks the circle, round the place it stood
+  const walked = await page.evaluate(() => {
+    const v = window.__view3d; v.hold(12); v.setHand(null); v.stroll(3, false);
+    document.querySelector('#v3-moves .mv-list li .mv-like').click();
+    const like = v.like, seen = [];
+    for (let i = 0; i < 60; i++) (v.stroll(0.25, false), seen.push([v.fox.pos[0], v.fox.pos[2], !!v.like]));
+    return { like, seen };
+  });
+  assert.ok(walked.like && walked.like.floor.length === 48, 'the pattern was not laid on the floor');
+  const cx = walked.like.floor.reduce((a, q) => a + q[0], 0) / 48, cz = walked.like.floor.reduce((a, q) => a + q[1], 0) / 48;
+  let swept = 0;
+  const during = walked.seen.filter((q) => q[2]);
+  for (let i = 1; i < during.length; i++) { let d = Math.atan2(during[i][1] - cz, during[i][0] - cx) - Math.atan2(during[i - 1][1] - cz, during[i - 1][0] - cx); d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI; swept += d; }
+  assert.ok(Math.abs(swept) > 2 * Math.PI * 0.9, 'told to move like the circle, it did not go round (' + swept.toFixed(2) + ')');
+  assert.ok(during.every((q) => Math.hypot(q[0] - cx, q[1] - cz) < 1.4), 'it left the circle');
+  assert.equal(walked.seen[walked.seen.length - 1][2], false, 'the movement never ended');
+  // what the kept movements teach is used only when asked for
+  assert.equal(await page.evaluate(() => window.__view3d.learned), null);
+  await page.check('#mv-use');
+  const taught = await page.evaluate(() => window.__view3d.learned);
+  assert.ok(taught && taught.count === 2 && taught.rise > 0.05 && taught.rise < 1.5);
+  await page.uncheck('#mv-use');
+  // the pack: one file with both, which the page takes back in
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#mv-get')]);
+  const packed = JSON.parse(readFileSync(await dl.path(), 'utf8'));
+  assert.equal(packed.format, 'vrg-movement-patterns');
+  assert.equal(packed.version, 1);
+  assert.equal(packed.moves.length, 2);
+  assert.equal(packed.moves[0].recording.format, 'vrg-hand-recording');
+  await page.setInputFiles('#mv-file', { name: 'pack.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(packed)) });
+  await withHand(() => document.querySelectorAll('#v3-moves .mv-list li').length === 4, null, 30000);
+  await page.setInputFiles('#mv-file', { name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"format":"vrg-devview-data","version":1}') });
+  await withHand(() => /Not taken: neither/.test(document.querySelector('#v3-moves .mv-said').textContent), null, 30000);
+  await page.click('#v3-moves .mv-list li:last-child .mv-drop');
+  await page.click('#v3-moves .mv-list li:last-child .mv-drop');
+  assert.equal(await page.locator('#v3-moves .mv-list li').count(), 2);
+  if (shots) await page.screenshot({ path: join(shots, 'devview-3d-learn.png') });
+  await page.keyboard.press('l');
+  assert.equal(await page.isVisible('#v3-moves'), false);
   // the Hand button with no camera to be had: it says so, stays off, and nothing breaks
   await page.click('#v3-hand');
   await withHand(() => document.querySelector('#v3-hand').getAttribute('aria-pressed') === 'false' && document.querySelector('#v3-camsaid').textContent.length > 5, null, 30000);
@@ -355,9 +417,12 @@ await check('3D view, the hand: an open hand calls the fox over, a grip takes it
   assert.equal(await page.locator('#view3d').count(), 0);
 });
 await check('3D view: locking the page takes it away too', async () => {
+  const keptBefore = 2;
   await page.mouse.move(9, 9);
   await page.click('#go3d');
   await withHand(() => document.querySelector('#view3d canvas') && window.__view3d && window.__view3d.stats.frames > 1);
+  // what the learning mode kept is opened again with the code
+  await withHand((n) => window.__view3d.learning.moves().length === n, keptBefore, 30000);
   await page.evaluate(() => document.querySelector('#lockbtn').click());
   assert.equal(await locked(), true);
   assert.equal(await page.locator('#view3d').count(), 0);

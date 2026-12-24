@@ -165,6 +165,70 @@ await check('the hand: a fingertip going round reads as a turn, with its directi
   for (let i = 60; i < 120; i++) r = m.add(i / 30, 0.58, 0.5);
   assert.ok(Math.abs(r) < 0.05, 'a finger that stopped still reads ' + r.toFixed(2));
 });
+await check('movement patterns: a circle, a stroke, a wave and a held hand are told apart, with their time, turn, beat and timing', async () => {
+  const P = await import('./src/patterns.js');
+  const S = createRequire(import.meta.url)('../../../Mobile/gesture/synth.js');
+  const take = (fn, sec, fps = 30) => { const r = P.recorder(), h = S.hand({ pitch: 55 }); for (let i = 0; i <= sec * fps; i++) { const [dx, dy] = fn(i / fps, sec); r.add((i * 1000) / fps, { pts: h.image.map((q) => [q[0] + dx, q[1] + dy, q[2]]), world: h.world }); } return r.finish('2026-12-24T00:00:00Z'); };
+  const ease = (u) => u * u * (3 - 2 * u);
+  const circle = P.pattern(take((t) => [0.1 * Math.cos(4 * t), 0.1 * Math.sin(4 * t)], 3));
+  const other = P.pattern(take((t) => [0.1 * Math.cos(-4 * t), 0.1 * Math.sin(-4 * t)], 3));
+  const stroke = P.pattern(take((t, s) => [-0.15 + 0.3 * ease(t / s), 0], 1.6));
+  const wave = P.pattern(take((t) => [0.12 * Math.sin((2 * Math.PI * t) / 0.8), 0], 3.2));
+  const hold = P.pattern(take(() => [0, 0], 2));
+  assert.deepEqual([circle.kind, other.kind, stroke.kind, wave.kind, hold.kind], ['circle', 'circle', 'stroke', 'wave', 'hold']);
+  assert.ok(Math.abs(Math.abs(circle.turn) - (4 * 3) / (2 * Math.PI)) < 0.15 && Math.sign(circle.turn) === -Math.sign(other.turn));
+  assert.ok(Math.abs(circle.tempo - (2 * Math.PI) / 4) < 0.1, 'the circle’s beat is ' + circle.tempo);
+  assert.ok(Math.abs(wave.tempo - 0.8) < 0.08, 'the wave’s beat is ' + wave.tempo);
+  assert.ok(Math.abs(stroke.seconds - 1.6) < 0.01 && stroke.tempo === null);
+  assert.ok(Math.abs(stroke.rise - stroke.fall) < 0.08 && stroke.rise > 0.3 && stroke.rise < 0.7, 'an eased stroke rises in ' + stroke.rise);
+  assert.equal(hold.rise, null);
+  for (const p of [circle, stroke, wave]) {
+    assert.equal(p.path.length, 48);
+    assert.ok(Math.max(...p.path.flat().map(Math.abs)) <= 1.0001 && Math.max(...p.path.flat().map(Math.abs)) > 0.9);
+    assert.ok(Math.max(...p.speed) === 1 && p.smooth >= 0 && p.smooth <= 1);
+  }
+  // a quick stroke with a hard start teaches a shorter start than an eased one
+  const hard = P.pattern(take((t, s) => [-0.15 + 0.3 * Math.sqrt(t / s), 0], 1.6));
+  assert.ok(hard.rise < stroke.rise - 0.15);
+  // too short, or no hand: no pattern
+  assert.equal(P.pattern(take((t) => [t, 0], 0.2)), null);
+  const empty = P.recorder(); for (let i = 0; i < 30; i++) empty.add(i * 33, null);
+  assert.equal(empty.finish(), null);
+  // what a library teaches
+  const l = P.learn([circle, stroke, wave, hold, hard]);
+  assert.equal(l.count, 5);
+  assert.deepEqual(l.kinds, { circle: 1, stroke: 2, wave: 1, hold: 1 });
+  assert.ok(l.rise > 0 && l.fall > 0 && l.tempo > 0);
+  assert.equal(P.learn([hold]).rise, null);
+  assert.equal(P.learn([]).count, 0);
+});
+await check('movement patterns: a take stops at its limit; a recording is our lab’s format; broken files are refused with the reason', async () => {
+  const P = await import('./src/patterns.js');
+  const S = createRequire(import.meta.url)('../../../Mobile/gesture/synth.js');
+  const h = S.hand({}), r = P.recorder({ facing: 'environment' });
+  let took = 0;
+  for (let i = 0; i < 2000; i++) if (r.add(i * 20, { pts: h.image, world: h.world })) took += 1;
+  assert.ok(r.full && took <= P.LIMITS.frames && r.seconds <= P.LIMITS.seconds + 0.05);
+  const rec = r.finish('2026-12-24T00:00:00Z');
+  assert.deepEqual([rec.format, rec.version, rec.meta.facing, rec.frames[0].im.length, rec.frames[0].w.length], ['vrg-hand-recording', 1, 'environment', 63, 63]);
+  assert.equal(P.refuse(rec), null);
+  // the lab's own reader takes it: frames turn back into hands
+  const K = createRequire(import.meta.url)('../../../Mobile/gesture/engine.js');
+  if (K.fromRecorded) assert.equal(K.fromRecorded(rec.frames[0]).image.length, 21);
+  assert.match(P.refuse({ format: 'vrg-hand-recording', version: 2, frames: rec.frames }), /version/);
+  assert.match(P.refuse({ format: 'x' }), /not a vrg-hand-recording/);
+  assert.match(P.refuse({ ...rec, frames: [] }), /no frames/);
+  assert.match(P.refuse({ ...rec, frames: [{ t: 5, im: [1, 2] }] }), /21 points/);
+  assert.match(P.refuse({ ...rec, frames: [rec.frames[3], rec.frames[1]] }), /forward/);
+  assert.match(P.refuse({ ...rec, frames: [{ t: 1, im: Array(63).fill(NaN) }] }), /21 points/);
+  assert.match(P.refuse(null), /not a recording/);
+  const packed = P.pack([{ id: 'a', name: 'One', at: 'x', pattern: P.pattern(rec), recording: rec }], '2026-12-24T00:00:00Z');
+  assert.deepEqual([packed.format, packed.version, packed.moves.length], ['vrg-movement-patterns', 1, 1]);
+  assert.deepEqual(P.unpack(packed), [{ name: 'One', recording: rec }]);
+  assert.deepEqual(P.unpack(rec), [{ name: '', recording: rec }]);
+  assert.throws(() => P.unpack({ format: 'vrg-movement-patterns', version: 9, moves: [] }), /version/);
+  assert.throws(() => P.unpack({ format: 'vrg-devview-data', version: 1 }), /neither/);
+});
 await check('the build ships our own hand tracker beside the page', () => {
   const ours = readFileSync(join(out, 'kezjel', 'hands.js'), 'utf8');
   assert.equal(ours, readFileSync(join(REPO, 'Mobile/web/kezjel/hands.js'), 'utf8'));

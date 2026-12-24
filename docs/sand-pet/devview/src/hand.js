@@ -143,3 +143,32 @@ export async function watch({ facing = 'user', onHand, onState = () => {} }) {
     throw e;
   }
 }
+
+// A film of a hand, run through the same tracker from its start to its end (at most `most` seconds of it).
+// onHand({ pts, world } | null, tMs) for every frame read. Resolves with the number of frames read.
+export async function track(file, onHand, { most = 8, onState = () => {} } = {}) {
+  const video = document.createElement('video');
+  video.muted = true;
+  video.playsInline = true;
+  video.src = URL.createObjectURL(file);
+  let inst = null;
+  try {
+    await new Promise((ok, no) => { video.onloadeddata = ok; video.onerror = () => no(new Error('the film could not be read')); });
+    onState('loading the hand tracker');
+    const { H } = await kezjel();
+    inst = (await H.tracker('hl', { numHands: 1 })).inst;
+    const step = 1 / 30, end = Math.min(most, video.duration || most);
+    let n = 0;
+    for (let t = 0; t <= end; t += step) { // frame by frame, so a slow device reads the film as well as a fast one
+      await new Promise((ok) => { video.onseeked = ok; video.currentTime = t; });
+      let hand = null;
+      try { hand = H.hands(H.detect(inst, 'hl', video, t * 1000))[0]; } catch (e) { /* a frame it could not read */ }
+      onHand(hand ? { pts: hand.image, world: hand.world, aspect: video.videoWidth / Math.max(1, video.videoHeight) } : null, t * 1000);
+      n += 1;
+    }
+    return n;
+  } finally {
+    if (inst && inst.close) try { inst.close(); } catch (e) { /* already gone */ }
+    URL.revokeObjectURL(video.src);
+  }
+}

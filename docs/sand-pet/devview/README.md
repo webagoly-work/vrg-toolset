@@ -61,6 +61,20 @@ library, about 2,200 lines). It is behind the same lock and goes away with it.
     (`../mobile/kezjel/`). Anywhere else the copy shipped with this view takes MediaPipe from its public addresses
     (cdn.jsdelivr.net and storage.googleapis.com), and says so on the screen. That is the one case in which this page
     asks another site for anything, and only after Hand is pressed.
+- **Movement patterns** (the Learn button, or L): the learning mode. A short movement of the hand (up to 8 seconds) is
+  recorded from the camera, or added from a file: one of our lab's recordings (`vrg-hand-recording` v1, the Kézjel
+  lab's own format), a pack, or a film of a hand, which is run through the tracker. From each recording a pattern is
+  drawn (`src/patterns.js`): the palm's path, how its speed rises and falls, its beat, how round it is, and its kind
+  (circle, wave, stroke, hold).
+  - **Move like this:** the fox walks the pattern's path, laid on the floor round the place it stands, in the
+    pattern's own time (slowed to a walk).
+  - **What the library teaches:** the middle value of how long the kept movements take to get going and to come to
+    rest. Ticked, the fox starts and stops in those times in place of its own.
+  - **Kept:** in this browser (IndexedDB), sealed with a key made from the page's code, so a locked page or another
+    person at the device reads only ciphertext. A changed code cannot open what the old one sealed. The key is as
+    weak as the six digits it is made from.
+  - **Download all** gives one file, `vrg-movement-patterns` v1 (each move: its recording and its pattern), not
+    sealed. That file is how the library reaches the Data Vault; nothing is sent anywhere by the page.
 - **Six tiles outside the room:** the lab's experiments, each running the lab's own module. Click one to look down on it.
 - **The ring, the helix, the sky:** one hex cell per feature, one bead per step of the history, one point per term.
 - Drag to turn, wheel or pinch to zoom, T for the tablet, F for the away view, Escape to close (the tablet first). Three quality levels; phones start on the
@@ -75,6 +89,7 @@ library, about 2,200 lines). It is behind the same lock and goes away with it.
 - **The hand was never tried with a camera or a real hand.** The reading of a hand (open, grip, pointing, circling)
   and what the fox does with it are checked with our synthetic hands (`Mobile/gesture/synth.js`) put in by a test hook.
   The camera path was run only as far as "no camera to be had", which it reports without breaking.
+- **The learning mode was tried with synthetic recordings only.** Recording from a camera and reading a film were not run: there was no camera and no tracker here.
 - The burst and the forms after the fox (spiral, bloom, helix) were seen in passing, not looked at one by one.
 
 ## What the lock is and is not
@@ -95,11 +110,11 @@ It is not strong protection:
 | `build.mjs` | builds the site: history from git, experiments from the lab's README, term counts, the archives, the vault |
 | `features.json` | the rows under Now (`vrg-devview-features` v1). **Add or change a row when a feature activates.** |
 | `terms.txt` | the term list, one term a line; the build counts where each appears in the work |
-| `src/` | the page: `index.html`, `hex.css`, `app.js`, and the 3D view: `view3d.js`, `wheels.js` (the attribute wheel), `hand.js` (the hand) |
+| `src/` | the page: `index.html`, `hex.css`, `app.js`, and the 3D view: `view3d.js`, `wheels.js` (the attribute wheel), `hand.js` (the hand), `patterns.js` and `learn.js` (movement patterns) |
 | `serve.mjs` | a small local server for looking at a build |
 | `test.mjs`, `browser.test.mjs`, `test-zip.mjs` | the checks |
 
-Formats: `vrg-devview-vault` v1 (`vault.json`), `vrg-devview-data` v1 (inside the vault), `vrg-devview-features` v1.
+Formats: `vrg-devview-vault` v1 (`vault.json`), `vrg-devview-data` v1 (inside the vault), `vrg-devview-features` v1, `vrg-movement-patterns` v1 (the learning mode's pack; it carries `vrg-hand-recording` v1 recordings).
 
 ## Commands
 

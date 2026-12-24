@@ -58,7 +58,8 @@ const mix = (a, b, t) => a + (b - a) * t;
 
 // ---------- shaders ----------
 import { wheel, CHARACTER, MOVEMENT, MADE } from './wheels.js';
-import { read as readHand, swirl as swirlMeter, watch as watchHand, BONES } from './hand.js';
+import { read as readHand, swirl as swirlMeter, watch as watchHand, track as trackFilm, BONES } from './hand.js';
+import { learnPanel } from './learn.js';
 
 const HASH = `
 float hash1(float n){ return fract(sin(n*12.9898)*43758.5453); }
@@ -810,10 +811,10 @@ const QUALITY = {
   high: { body: 150000, bed: 256, scale: 1, bloom: true, sims: 3, snow: 8000, solid: [80, 18, 1] },
 };
 
-export async function open3d({ data, lab, onClose, quality }) {
+export async function open3d({ data, lab, keep, onClose, quality }) {
   const root = document.createElement('div');
   root.id = 'view3d';
-  root.innerHTML = '<canvas></canvas><div class="labels"></div><div class="hud tl"><b>Sand pet</b><span>3D view</span></div><div class="hud bl"><span class="data" id="v3-read"></span></div><div class="tablet" id="v3-tab"><button type="button" class="grip" id="v3-grip" aria-expanded="false" aria-controls="v3-pane"><i></i><span>Traits</span></button><div class="pane" id="v3-pane" inert><section><h3>Character <em>behaviour</em></h3><svg id="v3-w1"></svg></section><section><h3>Movement <em>animation</em></h3><svg id="v3-w2"></svg></section><footer><span class="data" id="v3-trait">Drag a point, or anywhere on a wheel. 10 is the animal as it was made.</span><button type="button" id="v3-made">As made</button></footer></div></div><div class="hud cam" id="v3-cam" hidden><div class="eye"></div><span class="data" id="v3-camsaid"></span><button type="button" id="v3-flip">Other camera</button></div><div class="hud br"><button type="button" id="v3-away" aria-pressed="false">Away</button><button type="button" id="v3-hand" aria-pressed="false">Hand</button><button id="v3-q">Quality</button><button id="v3-close">Close</button></div><div class="callout" hidden><b></b><span></span></div>';
+  root.innerHTML = '<canvas></canvas><div class="labels"></div><div class="hud tl"><b>Sand pet</b><span>3D view</span></div><div class="hud bl"><span class="data" id="v3-read"></span></div><div class="tablet" id="v3-tab"><button type="button" class="grip" id="v3-grip" aria-expanded="false" aria-controls="v3-pane"><i></i><span>Traits</span></button><div class="pane" id="v3-pane" inert><section><h3>Character <em>behaviour</em></h3><svg id="v3-w1"></svg></section><section><h3>Movement <em>animation</em></h3><svg id="v3-w2"></svg></section><footer><span class="data" id="v3-trait">Drag a point, or anywhere on a wheel. 10 is the animal as it was made.</span><button type="button" id="v3-made">As made</button></footer></div></div><aside class="moves" id="v3-moves" hidden></aside><div class="hud cam" id="v3-cam" hidden><div class="eye"></div><span class="data" id="v3-camsaid"></span><button type="button" id="v3-flip">Other camera</button></div><div class="hud br"><button type="button" id="v3-learn" aria-pressed="false" aria-controls="v3-moves">Learn</button><button type="button" id="v3-away" aria-pressed="false">Away</button><button type="button" id="v3-hand" aria-pressed="false">Hand</button><button id="v3-q">Quality</button><button id="v3-close">Close</button></div><div class="callout" hidden><b></b><span></span></div>';
   document.body.append(root);
   const canvas = root.querySelector('canvas');
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
@@ -1226,7 +1227,7 @@ export async function open3d({ data, lab, onClose, quality }) {
     handBtn.setAttribute('aria-pressed', 'true');
     camBox.hidden = false;
     try {
-      const c = await watchHand({ facing, onHand: (h) => mine === camWant && setHand(h), onState: (t) => mine === camWant && (camSaid.textContent = t) });
+      const c = await watchHand({ facing, onHand: (h) => mine === camWant && (setHand(h), learning.frame(h, performance.now())), onState: (t) => mine === camWant && (camSaid.textContent = t) });
       if (mine !== camWant || closed || !c) return c && c.stop();
       cam3 = c;
       c.video.classList.toggle('mirror', c.facing !== 'environment');
@@ -1254,7 +1255,24 @@ export async function open3d({ data, lab, onClose, quality }) {
     hand = performance.now();
   };
   awayBtn.addEventListener('click', () => setAway(!away));
+  // the learning mode: movement patterns, kept and played (learn.js)
+  let learned = null; // what the kept movements teach (learn()): { rise, fall, … } in seconds, or null: its own timing
+  const movesBox = root.querySelector('#v3-moves'), learnBtn = root.querySelector('#v3-learn');
+  const learning = learnPanel(movesBox, {
+    keep: keep || (async () => { throw new Error('no key'); }),
+    handOn: () => !!cam3,
+    track: (file, onHand) => trackFilm(file, onHand),
+    onLike: (p) => moveLike(p),
+    onLearned: (l) => (learned = l),
+  });
+  const setLearn = (on) => {
+    movesBox.hidden = !on;
+    learnBtn.setAttribute('aria-pressed', String(!!on));
+  };
+  learnBtn.addEventListener('click', () => setLearn(movesBox.hidden));
   const onKey = (e) => {
+    if (/^(INPUT|TEXTAREA)$/.test((e.target && e.target.tagName) || '')) return;
+    if ((e.key === 'l' || e.key === 'L') && !e.ctrlKey && !e.metaKey && !e.altKey) return setLearn(movesBox.hidden);
     if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) return setAway(!away);
     if (e.key === 'Escape') tabOpen ? setTab(false) : close(); // the sheet goes down first
     else if ((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey && !e.altKey) setTab(!tabOpen);
@@ -1371,9 +1389,10 @@ export async function open3d({ data, lab, onClose, quality }) {
   };
   // its small life: where it looks, when it blinks, when it hops
   let held = null; // the form's clock, when it is stopped for a look
+  let strolled = 0; // how far stroll() has run the walk's clock on
   let lastTime = 0; // the form's clock at the last frame
   const life = { look: [0, 0], blink: 0, nextBlink: 2.5, hopAt: -99, nextHop: 9, hop: [0, 0], ripple: 99,
-    pos: [1.1, ROOM.y0, 0.15], heading: -0.6, gait: 0, move: 0, s: 0, rest: 0, nextStop: 1, lift: 0, fall: 0, held: false, spin: 0 };
+    pos: [1.1, ROOM.y0, 0.15], heading: -0.6, gait: 0, move: 0, s: 0, rest: 0, nextStop: 1, lift: 0, fall: 0, held: false, spin: 0, like: null };
   // its round of the office: a closed, smooth path that passes close to each wall and through the middle
   const PATH = (() => {
     const way = [[1.1, 0.15], [1.8, 0.62], [1.2, 1.0], [0.0, 1.02], [-1.25, 0.98], [-1.86, 0.4], [-1.78, -0.5], [-1.0, -1.0],
@@ -1401,6 +1420,16 @@ export async function open3d({ data, lab, onClose, quality }) {
   // The hand in the room: 21 points, its palm, what it is doing. Set from the camera, or by setHand().
   const hand3 = { on: 0, pts: new Float32Array(63), palm: [0, 0, 0], hold: false, open: false, point: false, spin: 0, seen: -9, fresh: false };
   const fingertip = swirlMeter();
+  // "Move like this": the pattern's path laid on the floor round the place the fox stands, walked in the pattern's own time
+  function moveLike(p) {
+    const R = inv ? norm([inv.r[0], 0, inv.r[2]]) : [1, 0, 0], V = norm([eye[0] || 0, 0, eye[2] || 1]);
+    const span = 0.95, mid = [Math.max(-LIMIT[0] + span, Math.min(LIMIT[0] - span, life.pos[0])), Math.max(-LIMIT[1] + span * 0.6, Math.min(LIMIT[1] - span * 0.6, life.pos[2]))];
+    // across the picture is across the screen; up in the picture is away from the viewer, as if drawn on the floor
+    const floor = p.path.map((q) => [mid[0] + (R[0] * q[0] - V[0] * q[1]) * span, mid[1] + (R[2] * q[0] - V[2] * q[1]) * span]);
+    const rounds = p.kind === 'hold' ? 1 : Math.max(1, Math.round(6 / Math.max(1.5, p.seconds * 2.2)));
+    life.like = { floor, seconds: Math.max(1.5, p.seconds * 2.2), rounds, t: -1.2, kind: p.kind }; // it walks slower than a hand moves; first it goes to the start
+    life.rest = 0;
+  }
   let away = false; // the away view: first person, the hand reaching from the eye into the room
   const LIMIT = [ROOM.hx - 0.42, ROOM.hz - 0.40]; // as far as its middle may go
   // A tracked hand (21 picture points, perhaps their 3D shape) put into the room: across the picture is across the
@@ -1457,8 +1486,21 @@ export async function open3d({ data, lab, onClose, quality }) {
     const called = there && !life.held && Math.abs(life.spin) < 0.4 && !hand3.hold && tr('curiosity') > 0.35;
     if (life.rest > 0) life.rest -= dt;
 
-    let goal, arrive = 0;
+    let goal, arrive = 0, hurry = 1;
+    if (life.like && (!fox || life.held)) life.like = null;
+    if (life.like && !called) {
+      const m = life.like;
+      m.t += dt;
+      if (m.t > m.seconds * m.rounds + 0.6) life.like = null;
+    }
     if (life.held) goal = null;
+    else if (life.like && !called) {
+      const m = life.like, u = Math.max(0, Math.min(0.9999, (m.t / m.seconds) % 1 || (m.t >= m.seconds * m.rounds ? 0.9999 : 0))) * (m.floor.length - 1);
+      const a = m.floor[Math.floor(u)], b = m.floor[Math.min(m.floor.length - 1, Math.floor(u) + 1)], k = u - Math.floor(u);
+      goal = m.t < 0 ? m.floor[0] : [mix(a[0], b[0], k), mix(a[1], b[1], k)];
+      arrive = 0.06;
+      hurry = 2.4; // it keeps up with the point it follows: nearer, slower; left behind, faster
+    }
     else if (called) ((goal = [hand3.palm[0], hand3.palm[2]]), (arrive = 0.62));
     else {
       const bold = tr('boldness');
@@ -1482,18 +1524,21 @@ export async function open3d({ data, lab, onClose, quality }) {
       const dx = goal[0] - life.pos[0], dz = goal[1] - life.pos[2], far = Math.hypot(dx, dz);
       let turn = Math.atan2(dz, dx) - life.heading;
       turn -= Math.round(turn / (2 * Math.PI)) * 2 * Math.PI;
-      const resting = !called && life.rest > 0;
+      const resting = !called && !life.like && life.rest > 0;
       if (far > arrive && !resting && Math.abs(life.spin) < 0.4) {
         life.heading += Math.max(-2.6 * dt, Math.min(2.6 * dt, turn * (1 - Math.exp(-dt * 5)) * 1.0 + Math.sign(turn) * Math.min(Math.abs(turn), 0.6 * dt)));
         want = fox && time - life.hopAt > 1.6 ? Math.max(0.25, Math.cos(Math.min(Math.abs(turn), Math.PI / 2))) : 0; // it slows to turn
         if (called) want *= Math.min(1, 0.4 + (far - arrive) * 1.6); // and as it comes up to the hand
+        if (hurry > 1) want *= Math.min(1, (far - arrive) * 3.2);
       } else if (called && Math.abs(life.spin) < 0.4) { // standing by the hand, it faces it
         life.heading += turn * (1 - Math.exp(-dt * 2.5));
       }
     }
     life.heading += life.spin * dt;
-    life.move = mix(life.move, Math.max(want, Math.min(0.45, Math.abs(life.spin) * 0.2)), 1 - Math.exp(-dt * (want ? 2.2 : 4.5)));
-    const step = SPEED * tr('pace') * life.move * dt * (want ? 1 : 0);
+    // how fast it gets going and comes to a stand: its own way, or the way the kept movements do (nearly there in that time)
+    const quick = want ? (learned ? 2.6 / Math.max(0.12, Math.min(3, learned.rise)) : 2.2) : learned ? 2.6 / Math.max(0.12, Math.min(3, learned.fall)) : 4.5;
+    life.move = mix(life.move, Math.max(want, Math.min(0.45, Math.abs(life.spin) * 0.2)), 1 - Math.exp(-dt * quick));
+    const step = SPEED * tr('pace') * hurry * life.move * dt * (want ? 1 : 0);
     life.pos[0] = Math.max(-LIMIT[0], Math.min(LIMIT[0], life.pos[0] + Math.cos(life.heading) * step));
     life.pos[2] = Math.max(-LIMIT[1], Math.min(LIMIT[1], life.pos[2] + Math.sin(life.heading) * step));
     life.gait += ((step + Math.abs(life.spin) * dt * 0.09) / (STRIDE * Math.max(0.35, tr('stride')))) * 2 * Math.PI; // turning on the spot, it steps too
@@ -1938,10 +1983,11 @@ export async function open3d({ data, lab, onClose, quality }) {
   raf = requestAnimationFrame(frame);
   return { close, stats, setQuality, get quality() { return q; }, get form() { const f = formAt(still ? 12 : (performance.now() - t0) / 1000 + CYCLE - 1.9); return phaseOf(f) > 0.93 ? f.b.name : f.a.name; }, liveBed: !!rd, setTraits, get traits() { return { ...traits }; }, get tablet() { return tabOpen; },
     // a hand given by hand (for a look without a camera): { pts, world, aspect, mirrored } or null
+    learning, setLearn, moveLike, get learned() { return learned; }, get like() { return life.like ? { t: life.like.t, seconds: life.like.seconds, rounds: life.like.rounds, floor: life.like.floor } : null; },
     setAway, get away() { return away; }, get eye() { return [...eye]; },
     setHand, get hand() { return { on: hand3.on, palm: [...hand3.palm], pts: Array.from(hand3.pts), hold: hand3.hold, open: hand3.open, spin: hand3.spin, camera: !!cam3 }; }, setTablet: setTab, get fox() { return { pos: [...life.pos], heading: life.heading, move: life.move, resting: life.rest > 0, held: life.held, lift: life.lift, spin: life.spin }; },
     // for a look at a later moment of its round: the walk run forward by so many seconds, with its rests skipped when asked
-    stroll(sec, rests = true, again = null) { const f = formAt(12); for (let i = 0; i < sec / 0.05; i++) { if (!rests) life.rest = 0; if (again) again(lastTime + i * 0.05); else if (hand3.fresh) hand3.seen = lastTime + i * 0.05; walk(lastTime + i * 0.05, 0.05, f); } },
+    stroll(sec, rests = true, again = null) { const f = formAt(12), from = Math.max(lastTime, strolled); for (let i = 0; i < sec / 0.05; i++) { const t = from + i * 0.05; if (!rests) life.rest = 0; if (again) again(t); else if (hand3.fresh) hand3.seen = t; walk(t, 0.05, f); } strolled = from + sec; }, // its own clock runs on from call to call
     // hold(sec): the form's clock stopped at that second, for a steady look (the walk goes on); hold(null) lets it run
     hold(sec) { held = sec; },
     seek(sec) { t0 = performance.now() - (sec - CYCLE + 1.9) * 1000; } };
