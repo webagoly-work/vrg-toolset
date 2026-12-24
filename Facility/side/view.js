@@ -26,7 +26,7 @@
   function create({ base, fx, S, kinds, calm = () => false }) {
     const B = base.getContext('2d', { alpha: false }), F = fx.getContext('2d');
     let P = K.NIGHT, W = 10, H = 10, dpr = 1, cam = { x: 1160, y: 405, z: .7 }, goal = null, t = 0, dirty = true, stamp = 0, moved = 0, L = S.layout, svc = null, low = null, hi = null, service = 0, serviceOn = false, only = null, step = 0;
-    const maps = new Map(), widths = new Map(), hooks = { under: [], over: [] }, sel = { room: '', sid: '', hover: '' };
+    const maps = new Map(), widths = new Map(), hooks = { step: [], back: [], under: [], over: [], wait: [] }, sel = { room: '', sid: '', hover: '' };
     const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
     const deep = () => L.service.floor + L.service.slab + L.service.ceil;
     const X = x => (x - cam.x) * cam.z + W / 2, Y = y => (y - cam.y) * cam.z + H / 2;
@@ -63,6 +63,8 @@
     function drawBase(now) {
       const budget = { left: goal || now - moved < 110 ? 0 : 14, more: false }, w = L.world; const sharp = backdrop(now);
       world(B); if (!sharp) { B.fillStyle = P.soil1; B.setTransform(1, 0, 0, 1, 0, 0); B.fillRect(0, 0, base.width, base.height); world(B); B.drawImage(low, w.x, w.y, w.w, w.h); }
+      // a small or tall window sees past the drawn world: more sky above, more soil below
+      const up = Y(w.y), down = Y(w.y + w.h); if (up > -1 || down < H + 1) { B.setTransform(dpr, 0, 0, dpr, 0, 0); if (up > -1) { B.fillStyle = P.sky0; B.fillRect(0, 0, W, up + 1); } if (down < H + 1) { B.fillStyle = P.soil1; B.fillRect(0, down - 1, W, H - down + 1); } world(B); }
       if (hi) { const k = 1 / hi.z; B.drawImage(hi.c, hi.x - hi.w * k / 2, hi.y - hi.h * k / 2, hi.w * k, hi.h * k); }
       titles();
       const z = cam.z * dpr, fade = service, order = L.rooms.slice().sort((a, b) => (a.inside ? 1 : 0) - (b.inside ? 1 : 0));
@@ -80,6 +82,7 @@
     }
     // each floor's name, cut into the soil beside it
     function titles() {
+      if (cam.z < .45) return;
       const put = (d, x, y, align) => { B.textAlign = align; B.textBaseline = 'alphabetic'; B.fillStyle = K.a(P.ink, P.night ? .5 : .62); B.font = '600 17px ' + FONT; B.fillText(d.hu.toUpperCase(), x, y - 22); B.fillStyle = K.a(P.ink, P.night ? .3 : .45); B.font = '500 11px ' + FONT; B.fillText(d.code + '  ·  ' + d.en, x, y - 8); };
       for (const d of L.divisions) { const list = L.rooms.filter(r => r.div === d.id); if (!list.length || d.id === 'surface') continue; const right = Math.min(...list.map(r => r.x)) > 1300; if (right) { const e = list.reduce((a, r) => (r.x + r.w > a.x + a.w ? r : a)); put(d, e.x + e.w + 34, e.y, 'left'); } else { const e = list.reduce((a, r) => (r.x < a.x ? r : a)); put(d, e.x - 34, e.y, 'right'); } }
     }
@@ -87,6 +90,7 @@
     // ---------------------------------------------------------------- what moves
     function drawFx() {
       F.setTransform(1, 0, 0, 1, 0, 0); F.clearRect(0, 0, fx.width, fx.height); world(F); const still = calm(), T = still ? 0 : t, veil = 1 - .6 * service;
+      for (const h of hooks.back) h(F, P, T);
       F.globalAlpha = veil;
       for (const l of S.lifts.values()) if (seen(l.rec.x, l.y - 60, l.rec.w, 80)) cabin(l);
       for (const R of S.rooms.values()) { const r = R.rec; const k = kindOf(r); if (R.light < .05 && !k.always && !k.parts || !seen(r.x, r.y - r.h, r.w, r.h)) continue; const f = k.live, use = useOf(R); if (!f) continue; if (use.any || k.always || r.area === 'lounge') R.tick = (R.tick || r.seed) + step; const t1 = still ? r.seed : R.tick || r.seed; F.save(); F.beginPath(); F.rect(r.x, r.y - r.h, r.w, r.h); F.clip(); F.translate(r.x, r.y); F.globalAlpha = veil * (k.always ? 1 : Math.min(1, R.light + (k.parts ? .26 : .15))); const A = K.artist(F, P, { w: r.w, h: r.h, seed: r.seed, lit: true }); A.room = r; try { if (R.light >= .05 || k.always) f(A, t1, use, r); if (k.parts) k.parts(A, t1, use, r); } catch (e) { if (!f.told) { f.told = 1; console.error('live ' + r.id + ': ' + e.message); } } F.restore(); }
@@ -141,33 +145,39 @@
     function outline() { const one = (id, c, w) => { const r = id && L.rooms.find(q => q.id === id); if (!r) return; F.strokeStyle = c; F.lineWidth = w / cam.z; F.strokeRect(r.x - 1.5 / cam.z, r.y - r.h - 1.5 / cam.z, r.w + 3 / cam.z, r.h + 3 / cam.z); }; if (sel.hover !== sel.room) one(sel.hover, K.a(P.ink, .55), 1.2); one(sel.room, P.ink, 2); }
 
     // ---------------------------------------------------------------- camera
-    function bounds(c) { const w = L.world, hw = W / 2 / c.z, hh = H / 2 / c.z; c.z = clamp(c.z, Z0, Z1); c.x = clamp(c.x, Math.min(w.x + hw * .5, w.x + w.w / 2), Math.max(w.x + w.w - hw * .5, w.x + w.w / 2)); c.y = clamp(c.y, Math.min(w.y + hh * .5, w.y + w.h / 2), Math.max(w.y + w.h - hh * .5, w.y + w.h / 2)); return c; }
+    // the whole building always fits, however small the window is
+    const zMin = () => Math.min(Z0, whole().z);
+    function bounds(c) { c.z = clamp(c.z, zMin(), Z1); const w = L.world, hw = W / 2 / c.z, hh = H / 2 / c.z; c.x = clamp(c.x, Math.min(w.x + hw * .5, w.x + w.w / 2), Math.max(w.x + w.w - hw * .5, w.x + w.w / 2)); c.y = clamp(c.y, Math.min(w.y + hh * .5, w.y + w.h / 2), Math.max(w.y + w.h - hh * .5, w.y + w.h / 2)); return c; }
     function set(c) { cam = bounds({ ...cam, ...c }); moved = stamp; dirty = true; }
     function fly(c, ms = 520) { const to = bounds({ ...cam, ...c }); if (calm() || !ms) { goal = null; set(to); moved = -1e9; return; } goal = { a: cam, b: to, at: stamp, ms }; }
     function box(x, y, w, h, pad = 24) { const z = Math.min((W - 2 * pad) / w, (H - 2 * pad) / h); return { x: x + w / 2, y: y + h / 2, z }; }
-    const whole = () => { const r = L.rooms, x0 = Math.min(...r.map(q => q.x)) - 150, x1 = Math.max(...r.map(q => q.x + q.w)) + 130, y0 = Math.min(...r.map(q => q.y - q.h), ...L.lifts.map(l => l.top)) - 30, y1 = Math.max(...r.map(q => q.y)) + 60; return box(x0, y0, x1 - x0, y1 - y0, 6); };
+    const whole = () => { const r = L.rooms, side = W > 900 ? 1 : .25, x0 = Math.min(...r.map(q => q.x)) - 150 * side, x1 = Math.max(...r.map(q => q.x + q.w)) + 130 * side, y0 = Math.min(...r.map(q => q.y - q.h), ...L.lifts.map(l => l.top)) - 30, y1 = Math.max(...r.map(q => q.y)) + 60; return box(x0, y0, x1 - x0, y1 - y0, 6); };
     const roomBox = id => { const r = L.rooms.find(q => q.id === id); const b = box(r.x - 24, r.y - r.h - 34, r.w + 48, r.h + 74, 20); b.z = Math.min(b.z, 4.2); return b; };
-    function zoomAt(px, py, k) { goal = null; const p = toWorld(px, py), z = clamp(cam.z * k, Z0, Z1); set({ z, x: p.x - (px - W / 2) / z, y: p.y - (py - H / 2) / z }); }
+    function zoomAt(px, py, k) { goal = null; const p = toWorld(px, py), z = clamp(cam.z * k, zMin(), Z1); set({ z, x: p.x - (px - W / 2) / z, y: p.y - (py - H / 2) / z }); }
     function size() { const b = base.parentElement.getBoundingClientRect(); W = Math.max(50, b.width); H = Math.max(50, b.height); dpr = Math.min(2, root.devicePixelRatio || 1); for (const c of [base, fx]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px'; } hi = null; set({}); }
 
     // ---------------------------------------------------------------- one frame; returns the wait before the next one
     function frame(now, dt) {
-      stamp = now; t += dt; step = dt;
+      stamp = now; t += dt; step = dt; for (const h of hooks.step) h(dt);
       if (goal) { const k = clamp((now - goal.at) / goal.ms, 0, 1), e = ease(k), a = goal.a, b = goal.b, z = a.z * Math.pow(b.z / a.z, e), q = Math.abs(b.z / a.z - 1) < .01 ? e : (1 / a.z - 1 / z) / (1 / a.z - 1 / b.z); cam = { z, x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q }; moved = now; dirty = true; if (k >= 1) { cam = b; goal = null; } }
       const want = serviceOn ? 1 : 0; if (service !== want) { service = calm() ? want : clamp(service + Math.sign(want - service) * dt * 2.6, 0, 1); dirty = true; }
       let fading = false; for (const R of S.rooms.values()) if (R.fading) fading = true; if (fading) dirty = true;
       if (dirty) drawBase(now); drawFx();
-      if (S.moving || goal || dirty || fading || service !== want) return 0;
+      if (goal || dirty || fading || service !== want) return 0;
       if (calm()) return 1000;
+      if (S.moving) return 26;                                               // thirty pictures a second are plenty for people who walk
+      let wait = S.sessions.length ? 90 : 1000; for (const h of hooks.wait) { const w = h(); if (w != null) wait = Math.min(wait, w); } if (wait <= 33) return wait;
       for (const R of S.rooms.values()) if (R.light > .05 && R.rec.area !== 'lounge' && seen(R.rec.x, R.rec.y - R.rec.h, R.rec.w, R.rec.h) && useOf(R).any) return 33;
-      return S.sessions.length ? 90 : 1000;
+      return wait;
     }
+    // time passes without a picture (pictures and tests only)
+    function skip(dt) { t += dt; dirty = true; for (const h of hooks.step) h(dt); for (const R of S.rooms.values()) if (useOf(R).any || R.rec.area === 'lounge') R.tick = (R.tick || R.rec.seed) + dt; }
     function hitRoom(px, py) { const p = toWorld(px, py), list = L.rooms.filter(r => p.x >= r.x && p.x <= r.x + r.w && p.y <= r.y && p.y >= r.y - r.h); return (list.find(r => r.inside) || list[0] || {}).id || ''; }
     function setTheme(p) { P = p; maps.clear(); low = hi = null; touch(); }
     function setLayout(l) { L = l; svc = VF.services.createServices(L, r => { const k = kindOf(r); return k.spots && k.spots(r.w, r.h, r); }); maps.clear(); low = hi = null; touch(); }
     setLayout(L);
-    return { frame, size, set, fly, whole, roomBox, zoomAt, hitRoom, toWorld, setTheme, setLayout, touch, hooks, sel, X, Y, seen, get cam() { return cam; }, get P() { return P; }, get svc() { return svc; }, get W() { return W; }, get H() { return H; }, get t() { return t; },
-      service(on, types) { serviceOn = !!on; only = types || null; touch(); }, get inService() { return serviceOn; }, drop(id) { for (const k of [...maps.keys()]) if (k.endsWith(':' + id)) maps.delete(k); touch(); } };
+    return { frame, skip, size, set, fly, whole, roomBox, zoomAt, hitRoom, toWorld, setTheme, setLayout, touch, hooks, sel, X, Y, seen, get cam() { return cam; }, get P() { return P; }, get svc() { return svc; }, get W() { return W; }, get H() { return H; }, get t() { return t; },
+      service(on, types, off) { serviceOn = !!on; only = types || null; this.linesOff = off || null; touch(); }, get inService() { return serviceOn; }, drop(id) { for (const k of [...maps.keys()]) if (k.endsWith(':' + id)) maps.delete(k); touch(); } };
   }
   VF.view = { create, mark, COLOR, FONT };
 })(typeof self !== 'undefined' ? self : this);

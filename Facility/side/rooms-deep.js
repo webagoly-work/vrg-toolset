@@ -61,7 +61,6 @@
   // Gépészet: the generator and what stands round it. How fast it turns is set by the tokens a minute of the whole house (flows.js).
   const GEN = [.5, 8, 41];                                              // the flywheel: x as a share of the width, floor of the bed, radius
   R.plant = {
-    always: true,
     spots: w => ({ read: [w * .1, 'read', 1], desk: [w * .3, 'operate', 1], run: [w * .7, 'operate', -1], comm: [w * .94, 'talk', -1] }),
     art(A) {
       const { w, h, P } = A; raw(A, { step: 46, floor: A.mix(P.steel, P.dark, P.night ? .45 : .05) }); A.hazard(12, 7.4, w - 24, 2.6); const gx = w * GEN[0], r = GEN[2], gb = GEN[1] + r + 6;
@@ -70,14 +69,15 @@
       for (const x of [132, 164]) { A.box(x, 5, 26, 5, P.iron); A.box(x + 2, 10, 14, 13, P.teal, { r: 3 }); A.disc(x + 21, 17, 7, P.iron); A.disc(x + 21, 17, 4.4, P.dark, 0); }
       // the generator: bed, stator, flywheel, bearing blocks, exciter
       A.foot(gx - 104, 214); A.box(gx - 100, 5, 206, 9, P.iron); A.hazard(gx - 100, 12, 206, 2); A.box(gx + 30, 14, 66, 56, P.green, { r: 6 }); for (let i = 0; i < 9; i++) A.box(gx + 36 + i * 6.4, 20, 2.4, 44, A.down(P.green, .3), { flat: 1, lw: .3 }); A.box(gx + 50, 70, 24, 8, P.iron, { r: 2 }); A.box(gx + 96, 26, 10, 26, P.steel, { r: 2 }); A.box(gx - 96, 14, 38, 38, P.green, { r: 4 }); for (let i = 0; i < 4; i++) A.path([[gx - 92, 20 + i * 8], [gx - 62, 20 + i * 8]], A.down(P.green, .35), 1.4); A.box(gx - 58, gb - 3, 90, 6, P.steel);
-      A.poly([[gx - 16, 14], [gx + 16, 14], [gx + 8, gb], [gx - 8, gb]], P.iron); A.disc(gx, gb, r, P.iron); A.disc(gx, gb, r * .86, A.down(P.iron, .45)); rotor(A, gx, gb, r, .4); A.text('G1', gx + 62, 40, 13, A.a(P.white, .8), { align: 'center', weight: 600 });
+      A.poly([[gx - 16, 14], [gx + 16, 14], [gx + 8, gb], [gx - 8, gb]], P.iron); A.disc(gx, gb, r, P.iron); A.disc(gx, gb, r * .86, A.down(P.iron, .45)); A.text('G1', gx + 100.5, 37, 7, A.a(P.white, .85), { align: 'center', weight: 600 });
       // the desk of gauges and the switch cabinets: what is made, and what goes up
       A.block(gx - 164, 1.6, 40, 24, 8, P.steel); for (let i = 0; i < 3; i++) A.gauge(gx - 156 + i * 12, 38, 5, null); A.box(gx - 164, 26, 40, 19, null, { flat: 1, line: P.iron, lw: 1.6 });
-      for (let i = 0; i < 5; i++) { const x = gx + 128 + i * 25; A.box(x, 5, 23, 82, A.mix(P.white, P.steel, .55), { r: 1 }); A.box(x + 3, 58, 17, 22, P.dark, { flat: 1 }); A.box(x + 9, 34, 5, 14, P.black, { r: 1 }); A.path([[x + 11.5, 36], [x + 11.5, i % 3 ? 47 : 40]], P.red, 2); A.box(x + 3, 9, 17, 16, A.mix(P.white, P.steel, .7), { flat: 1, lw: .4 }); }
-      for (let i = 0; i < 3; i++) A.path([[gx + 52 + i * 9, 78], [gx + 52 + i * 9, h - 9 - i * 4], [w - 12, h - 9 - i * 4]], [P.red, P.dark, P.dark][i], 2.2); A.duct(gx - 120, h - 14, 110, 9); A.path([[gx - 60, h - 5], [gx + 60, h - 5]], P.ochre, 3); A.box(gx - 44, h - 12, 16, 6, P.ochre); A.path([[gx - 36, h - 12], [gx - 36, h - 24]], P.iron, 1); A.arc(gx - 36, h - 26, 2, -2.6, 1.6, P.iron, 1.2);
+      for (let i = 0; i < 5; i++) { const x = gx + 128 + i * 25; A.box(x, 5, 23, 82, A.mix(P.white, P.steel, .55), { r: 1 }); A.box(x + 3, 58, 17, 22, P.dark, { flat: 1 }); A.box(x + 9, 34, 5, 14, P.black, { r: 1 }); A.path([[x + 11.5, 36], [x + 11.5, i % 3 ? 47 : 40]], P.brass, 2); A.box(x + 3, 9, 17, 16, A.mix(P.white, P.steel, .7), { flat: 1, lw: .4 }); }
+      for (let i = 0; i < 3; i++) A.path([[gx + 52 + i * 9, 78], [gx + 52 + i * 9, h - 9 - i * 4], [w - 12, h - 9 - i * 4]], [P.copper, P.dark, P.dark][i], 2.2); A.duct(gx - 120, h - 14, 110, 9); A.path([[gx - 60, h - 5], [gx + 60, h - 5]], P.ochre, 3); A.box(gx - 44, h - 12, 16, 6, P.ochre); A.path([[gx - 36, h - 12], [gx - 36, h - 24]], P.iron, 1); A.arc(gx - 36, h - 26, 2, -2.6, 1.6, P.iron, 1.2);
       for (const x of [.14, .36, .66, .88]) A.pendant(w * x, 16, { shade: P.iron, k: .42, wide: 44 }); A.ambient(P.warm, .05); A.wear(6);
     },
-    live(A, t, use, r) { if (R.plant.run) R.plant.run(A, t, r); },
+    live() { },
+    parts(A) { rotor(A, A.w * GEN[0], GEN[1] + GEN[2] + 6, GEN[2], .4); },      // flows.js puts the running machine here
     GEN,
   };
   const rotor = (A, x, b, r, a) => { const { P } = A; for (let i = 0; i < 6; i++) { const k = a + i * 1.0472; A.poly([[x + Math.cos(k - .16) * r * .2, b + Math.sin(k - .16) * r * .2], [x + Math.cos(k - .1) * r * .8, b + Math.sin(k - .1) * r * .8], [x + Math.cos(k + .1) * r * .8, b + Math.sin(k + .1) * r * .8], [x + Math.cos(k + .16) * r * .2, b + Math.sin(k + .16) * r * .2]], P.steel); } A.disc(x, b, r * .84, null, P.brass, 2.4); A.disc(x, b, r * .22, P.brass); A.disc(x, b, r * .09, P.dark, 0); };

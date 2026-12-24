@@ -36,8 +36,8 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
 .legend h2, .drawer h2 { margin: 0 0 6px; font: 600 15px/1.3 var(--cond); }
 .legend dl { display: grid; grid-template-columns: 26px 1fr; gap: 5px 8px; margin: 0 0 12px; align-items: center; } .legend dt, .legend dd { margin: 0; } .legend canvas { position: static; display: block; }
 .legend p { margin: 0 0 10px; color: var(--dim); } .legend kbd { font: 600 12px var(--text); border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; }
-.lines { position: absolute; left: 12px; top: 12px; width: 270px; max-height: calc(100% - 80px); overflow: auto; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; cursor: auto; }
-.lines h2 { margin: 0 0 6px; font: 600 15px/1.3 var(--cond); }
+.lines { position: absolute; left: 12px; top: 12px; width: min(560px, calc(100% - 24px)); display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 26px; max-height: calc(100% - 80px); overflow: auto; padding: 10px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; cursor: auto; }
+.lines h2, .lines p { grid-column: 1 / -1; } .lines h2 { margin: 0 0 6px; font: 600 15px/1.3 var(--cond); }
 .lines label { display: grid; grid-template-columns: 16px 34px 1fr auto; gap: 7px; align-items: center; padding: 3px 0; cursor: pointer; } .lines label canvas { position: static; }
 .lines label b { font-weight: 500; } .lines label small { color: var(--dim); font-variant-numeric: tabular-nums; } .lines p { margin: 6px 0 0; color: var(--dim); font-size: 13px; }
 .tip { position: absolute; max-width: 300px; padding: 6px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; pointer-events: none; font-size: 13px; }

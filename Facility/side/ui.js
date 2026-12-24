@@ -33,7 +33,7 @@
   function wake() { V.touch(); clearTimeout(timer); timer = 0; if (!raf) { last = performance.now(); next(0); } }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; clearTimeout(timer); } else { S.settle(); wake(); } });
   // for tests and pictures: with ?hand the page stands still until it is told how much time passes
-  function advance(ms) { for (let k = 0; k < ms; k += 33) { hand += 33; if (demo) feedDemo(); S.step(.033); V.frame(hand, .033); } placeSpots(); }
+  function advance(ms) { for (let k = 0; k < ms; k += 33) { hand += 33; if (demo) feedDemo(); S.step(.033); if (ms - k > 1000) V.skip(.033); else V.frame(hand, .033); } placeSpots(); }
 
   // ---------------------------------------------------------------- data
   let took = 0;
@@ -123,10 +123,10 @@
   stage.addEventListener('dblclick', e => { if (e.target.closest('.corner,.legend,.lines,.empty')) return; const id = V.hitRoom(...at(e)); if (id) goTo(id); else whole(); });
   stage.addEventListener('wheel', e => { if (e.target.closest('.legend,.lines')) return; e.preventDefault(); follow = ''; hide(); const k = e.deltaMode ? 33 : 1; V.zoomAt(...at(e), Math.exp(-clamp(e.deltaY * k, -240, 240) * .0016)); wake(); }, { passive: false });
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), tip = $('tip'), hide = () => { tip.hidden = true; }; let tipKey = '';
-  const lineAt = p => { if (!V.inService) return null; const w = V.toWorld(...p); return V.svc.near(w.x, w.y, 5 / V.cam.z); };
+  const lineAt = p => { if (!V.inService) return null; const w = V.toWorld(...p), l = V.svc.near(w.x, w.y, 5 / V.cam.z); return l && !off.has(l.type) ? { ...l, x: w.x, y: w.y } : null; };
   function hover(p) {
     const l = lineAt(p), id = V.hitRoom(...p); if (V.sel.hover !== id) { V.sel.hover = id; wake(); } stage.classList.toggle('hit', !!(id || l)); if (!id && !l) return hide();
-    const R = S.rooms.get(id), r = roomOf(id), t = l && VF.services.TYPE[l.type], here = R ? R.sids.map(x => S.sessions.find(s => s.id === x)).filter(Boolean) : [], key = (l ? l.type : id) + here.map(s => s.mark + s.label).join(); if (key !== tipKey) { tipKey = key; tip.textContent = ''; if (l) tip.append(make('b', '', t.hu), make('span', '', t.carries)); else { tip.append(make('b', '', r.hu)); tip.append(make('span', '', here.length ? here.slice(0, 6).map(s => s.name + ': ' + WORDS[s.mark]).join(', ') : r.area || r.div ? 'üres' : 'gépészet')); } }
+    const R = S.rooms.get(id), r = roomOf(id), t = l && VF.services.TYPE[l.type], here = R ? R.sids.map(x => S.sessions.find(s => s.id === x)).filter(Boolean) : [], key = (l ? l.type : id) + here.map(s => s.mark + s.label).join(); if (key !== tipKey) { tipKey = key; tip.textContent = ''; if (l) { const n = VF.flows ? VF.flows.amount(l.type) : 0; tip.append(make('b', '', t.hu), make('span', '', t.carries + ' · ' + (n ? VF.flows.unit[l.type](n) : 'üres'))); } else { tip.append(make('b', '', r.hu)); tip.append(make('span', '', here.length ? here.slice(0, 6).map(s => s.name + ': ' + WORDS[s.mark]).join(', ') : r.area || r.div ? 'üres' : 'gépészet')); } }
     tip.hidden = false; tip.style.left = Math.min(p[0] + 14, V.W - tip.offsetWidth - 8) + 'px'; tip.style.top = Math.min(p[1] + 16, V.H - tip.offsetHeight - 8) + 'px';
   }
 
@@ -134,7 +134,7 @@
   function drawer(on, soft) { const b = $('body'), was = !b.classList.contains('shut'); if (on === was || (soft && store.get('drawer', true) === false)) return; b.classList.toggle('shut', !on); if (!soft) store.set('drawer', on); press1('drawer', on); }
   const press1 = (k, v) => document.querySelector('[data-do="' + k + '"]').setAttribute('aria-pressed', String(!!v));
   function theme(v) { const t = v || store.get('theme', 'night'), day = t === 'day' || (t === 'system' && sun.matches); document.documentElement.dataset.theme = day ? 'day' : 'night'; V.setTheme(day ? K.DAY : K.NIGHT); cardKey = listKey = ''; $('legend').textContent = ''; document.querySelector('[data-do="theme"]').textContent = 'Téma: ' + { night: 'éjszaka', day: 'nappal', system: 'rendszer' }[t]; chrome(); wake(); }
-  function service(on) { V.service(on, off.size ? new Set(VF.services.TYPES.map(t => t.id).filter(t => !off.has(t))) : null); press1('service', on); const el = $('lines'); el.hidden = !on; if (on) lines(); else if (V.sel.line) pick({}); hide(); wake(); }
+  function service(on) { V.service(on, off.size ? new Set(VF.services.TYPES.map(t => t.id).filter(t => !off.has(t))) : null, off); press1('service', on); const el = $('lines'); el.hidden = !on; if (on) lines(); else if (V.sel.line) pick({}); hide(); wake(); }
   const off = new Set(store.get('linesOff', []));
   function lines() {
     const el = $('lines'); el.textContent = ''; el.appendChild(make('h2', '', 'Vezetékek')); for (const t of VF.services.TYPES) { const l = make('label'), c = make('input'), k = make('canvas'), n = make('small'); c.type = 'checkbox'; c.checked = !off.has(t.id); c.addEventListener('change', () => { if (c.checked) off.delete(t.id); else off.add(t.id); store.set('linesOff', [...off]); service(true); }); const d = Math.min(2, devicePixelRatio || 1); k.width = 34 * d; k.height = 14 * d; k.style.width = '34px'; k.style.height = '14px'; const g = k.getContext('2d'); g.scale(d * 1.3, d * 1.3); VF.world.lines(g, V.P, LAYOUT, { risers: [], taps: [], rooms: new Map(), lanes: [{ type: t.id, x0: 0, x1: 26, y: 5.4 }] }, { bright: true }); n.dataset.type = t.id; l.title = t.carries + '. Forrás: ' + t.source; l.append(c, k, make('b', '', t.hu), n); el.appendChild(l); }
@@ -166,7 +166,7 @@
 
   // ---------------------------------------------------------------- go
   new ResizeObserver(() => { const all = Math.abs(V.cam.z - V.whole().z) < .02; V.size(); if (all) V.set(V.whole()); wake(); }).observe(stage); sun.addEventListener('change', () => theme()); media.addEventListener('change', () => { S.settle(); wake(); });
-  VF.app = { S, V, take, pick, goTo, whole, advance, startDemo, parts, store, wake, chrome, nf, ago, get demo() { return !!demo; }, get snap() { return snap; }, set stopped(v) { stopped = v; } };
+  VF.app = { S, V, calm, now: clockNow, take, pick, goTo, whole, advance, startDemo, parts, store, wake, chrome, nf, ago, get demo() { return !!demo; }, get snap() { return snap; }, set stopped(v) { stopped = v; } };
   for (const f of VF.late || []) f(VF.app);
   V.size(); V.set(V.whole()); theme(Q.get('theme')); if (Q.has('service')) service(true);
   if (Q.has('demo')) startDemo(Q.get('demo') === 'all' ? 'all' : Number(Q.get('demo')) || 9); else connect();

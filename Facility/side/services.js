@@ -15,9 +15,9 @@
   // dy = from the level's floor line down to the lane, dx = from the riser's left side, r = half thickness, at = the spot it serves
   const TYPES = [
     { id: 'comm', hu: 'Hírközlés', en: 'Communication', lane: 'floor', dy: 8, dx: 24.6, r: 1.5, at: 'comm', up: 20, hub: 'd-exchange', unit: 'üzenet',
-      carries: 'megbízás a segédeknek, jelentés vissza, üzenet munkamenetek között', source: 'Agent és SendMessage hívások a naplóban' },
-    { id: 'power', hu: 'Áram', en: 'Electrical', lane: 'floor', dy: 14.5, dx: 21.2, r: 2.2, at: 'run', up: 15, hub: 'v-plant', unit: 'futó folyamat',
-      carries: 'futó parancsok és folyamatok', source: 'Bash, PowerShell, Monitor hívások, amelyekre még nincs válasz' },
+      carries: 'megbízás a segédeknek, jelentés vissza, üzenet munkamenetek között, kérés a felhasználótól', source: 'segédek naplói, beérkezett üzenetek és kérések a naplóban' },
+    { id: 'power', hu: 'Áram', en: 'Electrical', lane: 'floor', dy: 14.5, dx: 21.2, r: 2.2, at: 'run', up: 15, hub: 'v-plant', unit: 'token/perc',
+      carries: 'a frissen elhasznált tokenek energiája a generátortól a szobák fényéig; ahol parancs fut, vastagabb', source: 'usage: input, új gyorsítótár és output, utolsó két perc; Bash, PowerShell, Monitor hívások, amelyekre még nincs válasz' },
     { id: 'supply', hu: 'Előremenő víz', en: 'Water supply', lane: 'floor', dy: 21, dx: 10.6, r: 1.8, at: 'read', up: 11, hub: 'v-plant', unit: 'token/perc',
       carries: 'beolvasott kontextus', source: 'usage: input + új gyorsítótár, utolsó két perc' },
     { id: 'return', hu: 'Visszatérő víz', en: 'Water return', lane: 'floor', dy: 26, dx: 14.4, r: 1.8, at: 'desk', up: 11, hub: 'v-plant', unit: 'token/perc',

@@ -2,7 +2,7 @@
 //   const S = VF.scene.create(layout, { rooms: VF.rooms, calm: () => bool, now })
 //   S.take(snapshot)   a `vrg-facility-live` v1 record, live or invented        S.step(dt)   moves everything by dt seconds
 //   S.rooms · S.actors · S.lifts · S.moving · S.sessions · S.on(fn)
-// Rule of the house: nothing moves without a cause in the data. TRIGGERS below is the whole list; the design note prints the same table.
+// Rule of the house: nothing moves without a cause in the data. triggers.js has the whole list; the design note prints the same table.
 (function (root) {
   'use strict';
   const VF = root.VF = root.VF || {};
@@ -86,7 +86,7 @@
         if (s.area === 'lounge') continue;                                   // whoever rests has no helpers at work
         s.agents.slice(0, 8).forEach((h, i) => {
           const k = s.id + '/' + h.id; alive.add(k); let b = actors.get(k); const r = rooms.get(s.room).rec;
-          if (!b) { b = enter(k, VF.people.look(k, 'helper'), seen ? doorNear(r) : { x: 0, y: 0 }, { sid: s.id, helper: true, name: h.name }); if (seen) { b.legs = []; emit('helper', { sid: s.id, room: s.room, name: h.name }); } }
+          if (!b) { b = enter(k, VF.people.look(k, 'helper'), seen ? doorNear(r) : { x: 0, y: 0 }, { sid: s.id, helper: true, name: h.name }); if (seen) { b.carry = 'paper'; b.legs = []; emit('helper', { sid: s.id, room: s.room, name: h.name }); } }
           Object.assign(b, { room: s.room, state: h.state, station: h.station || 'desk', mark: h.state === 'done' ? 'done' : h.state, slot: i });
           if (h.state === 'done' && !b.reported) { b.reported = true; b.carry = 'paper'; const lead = actors.get(s.id); b.station = lead ? lead.station : b.station; emit('report', { sid: s.id, room: s.room, name: h.name }); }
           send(b);
@@ -97,16 +97,18 @@
         if (a.helper) { if (!a.reported) emit('report', { sid: a.sid, room: a.room, name: a.name }); const R = rooms.get(a.room); a.carry = ''; leave(a, R ? doorNear(R.rec) : { x: a.x, y: a.y }); }
         else { emit('close', { sid: a.sid, room: a.room }); leave(a, L.gate); }
       }
-      for (const R of rooms.values()) R.target = lightOf(R);
+      for (const R of rooms.values()) { const was = R.target; R.target = lightOf(R); if (!was && R.target && seen && !calm() && !R.light) { R.hold = 1.1; emit('lit', { room: R.rec.id }); } }
       const feed = snap.feed || []; if (seen) for (const e of feed) if (e.t > lastEvent) { const s = sessions.find(x => x.id === e.sid); emit('event', { ...e, room: s && s.room, before: before.get(e.sid) }); }
       if (feed.length) lastEvent = Math.max(lastEvent, feed[feed.length - 1].t); else if (!seen) lastEvent = t;
       if (!seen) for (const R of rooms.values()) R.light = R.target;
-      seen = true; return true;
+      seen = true; emit('take', snap); return true;
     }
     // How bright a room is: readable as soon as somebody is in it, brighter with its own tokens a minute (AMEND 2). Brightness only, never a state.
     const rate = s => { const f = s.flow; return f ? (f.input || 0) + (f.cacheWrite || 0) + (f.output || 0) * 4 : null; };
     const bright = r => 1 - Math.exp(-r / 14000);
     function lightOf(R) {
+      // the machine hall is as bright as the generator is busy, the tunnel beside it half as much
+      if (R.rec.kind === 'plant' || R.rec.kind === 'tunnel') { const all = sessions.reduce((n, s) => n + (rate(s) || 0), 0), k = all ? .45 + .55 * (1 - Math.exp(-all / 60000)) : sessions.length ? .16 : 0; return R.rec.kind === 'plant' ? k : k * .55; }
       const here = R.sids.map(id => sessions.find(s => s.id === id)).filter(Boolean); if (!here.length) return 0;
       if (R.rec.area === 'lounge') return .72;
       return Math.max(...here.map(s => { const r = rate(s); return r == null ? { work: 1, think: .9, ask: .7, done: .55 }[s.state] || .5 : .42 + .58 * bright(r); }));
@@ -115,10 +117,10 @@
     // ---------------------------------------------------------------- one step of time
     function step(dt) {
       clock += dt; let moving = 0;
-      for (const R of rooms.values()) { const d = R.target - R.light; if (Math.abs(d) > .004) { R.light += Math.sign(d) * Math.min(Math.abs(d), dt * (calm() ? 9 : d > 0 ? .9 : .5)); R.fading = true; } else { R.light = R.target; R.fading = false; } }
+      for (const R of rooms.values()) { if (R.hold > 0) { R.hold -= dt; continue; } const d = R.target - R.light; if (Math.abs(d) > .004) { R.light += Math.sign(d) * Math.min(Math.abs(d), dt * (calm() ? 9 : d > 0 ? .9 : .5)); R.fading = true; } else { R.light = R.target; R.fading = false; } }
       for (const a of actors.values()) {
         const g = a.legs[0];
-        if (!g) { if (a.leaving) { actors.delete(a.key); continue; } if (!a.riding) a.dir = a.face; continue; }
+        if (!g) { if (a.leaving) { actors.delete(a.key); continue; } if (!a.riding) a.dir = a.face; if (a.carry && !a.reported) a.carry = ''; continue; }
         moving++;
         if (g.walk) {
           const d = g.walk[1] - a.x, v = (a.fast ? HURRY : WALK) * (a.helper ? 1.08 : 1) * dt; a.dir = d >= 0 ? 1 : -1; a.y = g.y;
