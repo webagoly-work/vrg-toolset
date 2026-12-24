@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // VRG Facility (Létesítmény) build: the catalog stacked as an isometric sci-fi facility, every unit a clickable room.
-//   node Facility/build.js            write Facility/dist/vrg-facility.html (the map) and vrg-facility-side.html (the section, from Facility/side)
+//   node Facility/build.js            write Facility/dist/vrg-facility.html (the map), vrg-facility-side.html (the section, from Facility/side)
+//                                    and vrg-facility-phone.html (the section on the phone: side/'s picture, phone/'s page)
 //   node Facility/build.js --check    exit 1 when a written page is behind its sources (catalog, registry, template, side/)
 // What exists comes from launcher/vrg-catalog.json and launcher/vrg-menu.json, read through the Desktop's own collect()
 // (Dashboard/build.js) and catalog.resolve() (Dashboard/shell/lib/catalog.js), so a room opens exactly what the Asztal opens.
@@ -18,6 +19,9 @@ const PARTS = { '/*__LIVE_CSS__*/': 'live.css', '/*__LIVE_JS__*/': 'live.js' }; 
 const SIDE = path.join(__dirname, 'side'), SIDE_OUT = path.join(__dirname, 'dist', 'vrg-facility-side.html');
 // the section's scripts, in the order they need each other; the room kinds are every rooms-*.js, by name
 const SIDE_JS = () => ['path', 'services', 'plan', 'assign', 'kit', 'people', 'rooms', ...fs.readdirSync(SIDE).filter(f => /^rooms-[a-z]+\.js$/.test(f)).sort().map(f => f.slice(0, -3)), 'world', 'scene', 'triggers', 'flows', 'view', 'demo', 'builder', 'ui'].filter(n => fs.existsSync(path.join(SIDE, n + '.js')));
+const PHONE = path.join(__dirname, 'phone'), PHONE_OUT = path.join(__dirname, 'dist', 'vrg-facility-phone.html');
+// the phone draws with the same files; what reads names, invents sessions, edits the building or is the PC's page stays out
+const PHONE_JS = () => [...SIDE_JS().filter(n => !['assign', 'demo', 'builder', 'ui'].includes(n)).map(n => ['side', n]), ...['link', 'words', 'labels', 'ui'].map(n => ['phone', n])].flatMap(p => (p[1] === 'scene' ? [['phone', 'seats'], p] : [p]));
 
 function readLevels(file = LEVELS) {
   const j = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -122,6 +126,13 @@ function buildSide() {
   for (const [mark, body] of Object.entries(put)) { if (!html.includes(mark)) throw new Error('side.html: the mark ' + mark + ' is missing'); html = html.replace(mark, () => body); }
   return html;
 }
+function buildPhone() {
+  const text = f => fs.readFileSync(path.join(PHONE, f), 'utf8').replace(/\r\n/g, '\n'), js = ([dir, n]) => '// ---- ' + dir + '/' + n + '.js\n' + fs.readFileSync(path.join(__dirname, dir, n + '.js'), 'utf8').replace(/\r\n/g, '\n');
+  const put = { '/*__PHONE_CSS__*/': text('phone.css'), '/*__SIDE_LAYOUT__*/null': JSON.stringify(readSideLayout()).replace(/</g, '\\u003c'), '/*__PHONE_JS__*/': PHONE_JS().map(js).join('\n').replace(/<\/script/g, '<\\/script') };
+  let html = text('phone.html');
+  for (const [mark, body] of Object.entries(put)) { if (!html.includes(mark)) throw new Error('phone.html: the mark ' + mark + ' is missing'); html = html.replace(mark, () => body); }
+  return html;
+}
 
 function build() {
   const { collect } = require(path.join(REPO, 'Dashboard', 'build.js'));
@@ -130,18 +141,20 @@ function build() {
 }
 
 if (require.main === module) {
-  const html = build(), side = buildSide();
+  const html = build(), side = buildSide(), phone = buildPhone();
   if (process.argv.includes('--check')) {
     const cur = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
     const curSide = fs.existsSync(SIDE_OUT) ? fs.readFileSync(SIDE_OUT, 'utf8') : '';
-    if (cur !== html || curSide !== side) { console.log('Facility: dist is behind, run node Facility/build.js'); process.exit(1); }
+    const curPhone = fs.existsSync(PHONE_OUT) ? fs.readFileSync(PHONE_OUT, 'utf8') : '';
+    if (cur !== html || curSide !== side || curPhone !== phone) { console.log('Facility: dist is behind, run node Facility/build.js'); process.exit(1); }
     console.log('Facility: dist is current'); process.exit(0);
   }
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
-  fs.writeFileSync(OUT, html); fs.writeFileSync(SIDE_OUT, side);
+  fs.writeFileSync(OUT, html); fs.writeFileSync(SIDE_OUT, side); fs.writeFileSync(PHONE_OUT, phone);
   const d = JSON.parse(html.match(/<script id="facility-data" type="application\/json">([\s\S]*?)<\/script>/)?.[1] || 'null') || {};
   console.log('Facility: ' + path.relative(REPO, OUT) + ' · ' + (d.units || '?') + ' units on ' + ((d.floors || []).length) + ' floors');
   console.log('Facility: ' + path.relative(REPO, SIDE_OUT) + ' · ' + readSideLayout().rooms.length + ' rooms, ' + Math.round(side.length / 1024) + ' KB');
+  console.log('Facility: ' + path.relative(REPO, PHONE_OUT) + ' · ' + Math.round(phone.length / 1024) + ' KB');
 }
 
-module.exports = { model, render, readLevels, build, OUT, SRC, readSideLayout, buildSide, SIDE_OUT };
+module.exports = { model, render, readLevels, build, OUT, SRC, readSideLayout, buildSide, SIDE_OUT, buildPhone, PHONE_OUT };

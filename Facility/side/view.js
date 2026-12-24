@@ -1,6 +1,7 @@
 // view.js: the picture. Two canvases on top of each other: `base` keeps the building (drawn again only when the camera, a light or
 // the theme changes), `fx` has what moves. Rooms are drawn once per zoom into bitmaps, one lit and one dim; a room's light fades between them.
-//   const V = VF.view.create({ base, fx, S, layout, kinds, calm })   V.frame(ms) → how long the next frame may wait
+//   const V = VF.view.create({ base, fx, S, layout, kinds, calm, names?, most? })   V.frame(ms) → how long the next frame may wait
+// names(g, P, T): draws the names itself, in screen pixels, instead of the plates here (the phone); most: pixels the room pictures may hold
 (function (root) {
   'use strict';
   const VF = root.VF = root.VF || {}, K = VF.kit;
@@ -23,7 +24,7 @@
     g.restore();
   }
 
-  function create({ base, fx, S, kinds, calm = () => false }) {
+  function create({ base, fx, S, kinds, calm = () => false, names = null, most = 46e6 }) {
     const B = base.getContext('2d', { alpha: false }), F = fx.getContext('2d');
     let P = K.NIGHT, W = 10, H = 10, dpr = 1, cam = { x: 1160, y: 405, z: .7 }, goal = null, t = 0, dirty = true, stamp = 0, moved = 0, L = S.layout, svc = null, low = null, hi = null, service = 0, serviceOn = false, only = null, step = 0;
     const maps = new Map(), widths = new Map(), hooks = { step: [], back: [], under: [], over: [], wait: [] }, sel = { room: '', sid: '', hover: '' };
@@ -51,7 +52,7 @@
       if (m && budget.left <= 0) { budget.more = true; return m.c; }
       const a = performance.now(), c = paint(z); budget.left -= performance.now() - a; maps.set(key, { c, z, used: now }); return c;
     }
-    function trim(now) { let px = 0; const list = [...maps].sort((a, b) => b[1].used - a[1].used); for (const [k, m] of list) { px += m.c.width * m.c.height; if (px > 46e6 && now - m.used > 1500) maps.delete(k); } }
+    function trim(now) { let px = 0; const list = [...maps].sort((a, b) => b[1].used - a[1].used); for (const [k, m] of list) { px += m.c.width * m.c.height; if (px > most && now - m.used > 1500) maps.delete(k); } }
     function backdrop(now) {
       if (!low) { const w = L.world, z = 1.1; const c = sheet(w.w * z, w.h * z), g = c.getContext('2d'); g.setTransform(z, 0, 0, z, -w.x * z, -w.y * z); VF.world.draw(g, P, L, svc); low = c; }
       const same = hi && hi.x === cam.x && hi.y === cam.y && hi.z === cam.z && hi.w === W && hi.h === H;
@@ -106,7 +107,7 @@
       for (const a of S.actors.values()) if (!a.riding && seen(a.x - 30, a.y - 60, 60, 70)) figure(a, T);
       F.globalAlpha = 1;
       for (const h of hooks.over) h(F, P, T);
-      marks(T); outline();
+      if (names) { screen(); names(F, P, T); world(F); } else marks(T); outline();
     }
     function useOf(R) {
       const u = { read: 0, desk: 0, run: 0, comm: 0, n: 0, any: 0, light: R.light, sessions: R.sids };

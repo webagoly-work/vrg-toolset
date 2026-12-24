@@ -9,7 +9,7 @@
 // the start of what it said. Never a command, a prompt, a tool's result or an absolute path.
 // For the side view (all optional, additive): div, unit = the division its files belong to (divisions.js); sig = what its last 40 calls were;
 // flow = tokens a minute over the last two minutes by kind, running processes, web calls, tokens dropped by compaction; headless, worktree,
-// failed, stalled. Feed kinds test { ok }, commit, publish, msg { from } and compact say what happened, never with what words.
+// failed, stalled. nameBy = where the name comes from: code (a Dev Night codename), title, auto (written by the model), place. Feed kinds test { ok }, commit, publish, msg { from } and compact say what happened, never with what words.
 // The transcript is Claude Code's internal format: a line it does not know is skipped.
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -224,7 +224,7 @@ function createLive({ roots = [], devNight = '', activeMs = 45 * 60 * 1000, now 
       const x = tr.more(now()); names.set(full, f.id); if (reg) names.set(reg.code, f.id);
       for (const a of agents) for (const k in x.flow) if (k !== 'run') x.flow[k] += a.flow[k]; else x.flow.run += a.flow.run;     // a session's flow includes its helpers'
       for (const e of tr.s.events) feed.push({ ...e, sid: f.id, who: name });
-      sessions.push({ id: f.id, name, tags: reg ? reg.tags : '', place: w.worktree || w.project, model: tr.s.model, ctx: tr.s.ctx,
+      sessions.push({ id: f.id, name, nameBy: reg ? 'code' : tr.s.name ? 'title' : tr.s.auto ? 'auto' : 'place', tags: reg ? reg.tags : '', place: w.worktree || w.project, model: tr.s.model, ctx: tr.s.ctx,
         orchestrator: !reg && fork < 0 && /torony|tower|orchestrat/i.test(full), at: tr.s.at, ...v, ...x,
         headless: tr.s.entry === 'sdk-cli', worktree: !!w.worktree, agents });
     }
