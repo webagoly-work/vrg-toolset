@@ -1,0 +1,18 @@
+# Ellenállás színkód
+0 fekete    1 barna     2 piros
+3 narancs   4 sárga     5 zöld
+6 kék       7 lila      8 szürke
+9 fehér
+Szorzó: arany x0.1   ezüst x0.01
+Tűrés: barna 1%  piros 2%  arany 5%  ezüst 10%
+
+# Példa
+sárga lila piros arany = 4700 ohm, 5%
+
+# Kábelerek színe (EU)
+PE  zöld-sárga
+N   kék
+L1  barna    L2  fekete    L3  szürke
+
+Régi szerelésnél a szín nem bizonyíték:
+mindig mérj.
