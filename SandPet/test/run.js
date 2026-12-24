@@ -1604,5 +1604,17 @@ test('build: every module is in the page once, with no import or export left, an
   assert.equal(fs.readFileSync(new URL('../sand-pet.html', import.meta.url), 'utf8'), html, 'sand-pet.html is stale: run node SandPet/build.js');
 });
 
+test('field: one pool: it counts the grains that are out of the bed and says where the ones it shed came to rest', () => {
+  const F = makeField(600, 5),
+    K = newSkeleton();
+  addBone(K, 0, 0, 0, 0.2, 0, 0, 0.08, 0.08, 1, 1);
+  const o = { k: 60, noise: 0, orbit: 1, target: 300, shed: 0, rate: 700, floor: () => -1, wall: 0.97, ceil: 0.97, surf: -9, intake: 8, beat: 1 };
+  assert.equal(F.out, 0);
+  for (let i = 0; i < 400; i++) stepField(F, K, 1 / 60, i / 60, o);
+  assert.ok(F.out > 250 && F.out <= 300 && F.landed.length === 0, 'the body holds them: ' + F.out);
+  for (let i = 0; i < 600; i++) stepField(F, K, 1 / 60, i / 60, { ...o, target: 0 });
+  assert.ok(F.out < 30, 'nearly all are back in the bed: ' + F.out + ' still out');
+  assert.ok(F.landed.length > 200 && F.landed.every((g) => g.length === 3 && g[1] < -0.9), 'and each said where it landed: ' + F.landed.length);
+});
 console.log('\n' + (n - bad) + '/' + n + ' passed');
 process.exit(bad ? 1 : 0);

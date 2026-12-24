@@ -110,6 +110,7 @@ GLSL.gpuGrains = [
       'void main(){float sd=fract(float(gl_InstanceID)*.61803),sp=min(1.,aV*.7);',
       'void main(){ivec2 tc=ivec2(gl_InstanceID%uTW,gl_InstanceID/uTW);vec4 tp=texelFetch(uPT,tc,0);float gL=clamp(tp.w,0.,1.);vec4 aP=vec4(tp.xyz,uRad*(1.+uSwell*gL));float aV=length(texelFetch(uVT,tc,0).xyz)*.4;float sd=fract(texelFetch(uIT,tc,0).x*.61803),sp=min(1.,aV*.7);',
     )
+    .replace(/\}\s*$/, 'if(tp.y>10.)gl_Position=vec4(2.,2.,2.,1.);}') // a grain the creature holds is not in the bed (pool.js)
     .replace(',uL);', ',gL);')
     .replace('(1.-.5*uL)', '(1.-.5*gL)'),
   GLSL.grains[1],

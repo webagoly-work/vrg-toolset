@@ -10,13 +10,16 @@
 //   dispose()       give back what it holds
 // and for the page, to draw it: grains() -> { n, data } (five numbers a grain: place, size, speed), or what its own kind needs.
 // The world: { pull [x, down, z] (cube.js pullOf), shakeX (the sideways rattle), L (how fluid it is asked to be), vs, vf (the room it
-// takes as sand and as fluid), MQ, MAT (matter.js), swirlW, shakeE, T, trueFluid, count (the owner's grain setting), push [x,y,z,r] or null }.
+// takes as sand and as fluid), MQ, MAT (matter.js), swirlW, shakeE, T, trueFluid, count (the owner's grain setting), push [x,y,z,r] or null,
+// held (the bed grains the creature's body holds now) and gave (a queue of [x,y,z]: where grains it shed came to rest) }.
+// One pool (pool.js): an engine's n is the whole mass; its bed holds n - held, and e.pool.active says how many that is now.
 // No page here: the height-map bed, the processor's grains and Echo's solver on the processor are plain modules, tested with node.
 // Echo's solver on the graphics card is the same contract with a WebGL2 context behind it (parts/36-gpu.js).
 import { bedFresh, bedStep, HMAX } from './bed.js';
 import { newGrains, fillGrains, stepGrains, kickGrains, toHeight } from './grains.js';
 import { grainsFor, calm, howFluid, sandParams, packGrains } from './sand.js';
 import * as ECHO from './echo.js';
+import { newPool, poolPlan } from './pool.js';
 
 export const ENGINES = ['grains', 'gpu', 'bed'];
 export const ENGINE_NAMES = { grains: 'Real grains', gpu: 'Fine grains', bed: 'Flowing bed', echo: 'Fine grains (processor)' };
@@ -30,16 +33,61 @@ export function checkEngine(e) {
   return '';
 }
 
+// height `dv` (summed over cells) added to the bed round (x, z), or taken from it when negative
+function bedAdd(BED, x, z, dv) {
+  const G = BED.G,
+    ci = Math.round(((Math.max(-1, Math.min(1, x)) + 1) / 2) * (G - 1)),
+    cj = Math.round(((Math.max(-1, Math.min(1, z)) + 1) / 2) * (G - 1)),
+    R = 3;
+  let cells = 0;
+  for (let j = Math.max(0, cj - R); j <= Math.min(G - 1, cj + R); j++) for (let i = Math.max(0, ci - R); i <= Math.min(G - 1, ci + R); i++) cells++;
+  for (let j = Math.max(0, cj - R); j <= Math.min(G - 1, cj + R); j++)
+    for (let i = Math.max(0, ci - R); i <= Math.min(G - 1, ci + R); i++)
+      BED.h[i + j * G] = Math.max(0, Math.min(HMAX, BED.h[i + j * G] + dv / cells));
+}
+// a place on top of the bed, for a grain that comes back with no landing place waiting
+function bedSpot(BED, rnd) {
+  const x = rnd() * 1.6 - 0.8,
+    z = rnd() * 1.6 - 0.8,
+    G = BED.G,
+    c = Math.round(((x + 1) / 2) * (G - 1)) + Math.round(((z + 1) / 2) * (G - 1)) * G;
+  return [x, Math.min(0.9, -1 + BED.h[c] + 0.05), z];
+}
 // ---- the height-map bed: one surface that slides and sloshes (bed.js)
 export function bedEngine(BED) {
   return {
     kind: 'bed',
     n: 0,
-    fresh() {},
+    pool: newPool(),
+    fresh() {
+      this.pool = newPool();
+    },
     step(dt, w) {
-      const gx = w.pull[0] + (w.shakeX || 0) * SHAKE_PULL;
+      // one pool: it has no grains of its own, so the owner's count stands for them; a grain is that share of the bed's volume
+      const N = Math.max(1, w.count || 16384),
+        plan = poolPlan(this.pool, N, w, { maxTake: Math.ceil(N / 400), maxGive: Math.ceil(N / 400) }),
+        share = w.vs + (w.vf - w.vs) * w.L,
+        one = (HMAX * share * BED.NC) / N; // one grain, as height summed over the cells
+      this.pool.n = N;
+      if (plan.active < plan.active0) {
+        const k = plan.active0 - plan.active;
+        if (plan.first || !w.push) for (let c = 0; c < BED.NC; c++) BED.h[c] = Math.max(0, BED.h[c] - (k * one) / BED.NC);
+        else {
+          // from round the creature first; what the bed there cannot give comes from all of it
+          let before = 0,
+            after = 0;
+          for (let c = 0; c < BED.NC; c++) before += BED.h[c];
+          bedAdd(BED, w.push[0], w.push[2], -k * one);
+          for (let c = 0; c < BED.NC; c++) after += BED.h[c];
+          const rest = (k * one - (before - after)) / BED.NC;
+          if (rest > 1e-9) for (let c = 0; c < BED.NC; c++) BED.h[c] = Math.max(0, BED.h[c] - rest);
+        }
+      }
+      for (const g of plan.give) bedAdd(BED, g[0], g[2], one);
+      const gx = w.pull[0] + (w.shakeX || 0) * SHAKE_PULL,
+        inBed = plan.active / N; // the bed keeps the room of the grains that are in it
       for (let s = 0; s < 3; s++)
-        bedStep(BED, gx, w.pull[2], w.pull[1], { swirlW: w.swirlW, shakeE: w.shakeE, L: w.L, vs: w.vs, vf: w.vf, MQ: w.MQ, T: w.T });
+        bedStep(BED, gx, w.pull[2], w.pull[1], { swirlW: w.swirlW, shakeE: w.shakeE, L: w.L, vs: w.vs * inBed, vf: w.vf * inBed, MQ: w.MQ, T: w.T });
       return BED.lqMean;
     },
     stir() {},
@@ -55,26 +103,88 @@ export function grainEngine(BED, rnd = Math.random) {
     Gs: null,
     data: null,
     agit: 0,
+    pool: newPool(),
+    // one pool: a grain leaves the bed (the last grain takes its number) and the grains round the gap wake
+    take(i) {
+      const G = e.Gs,
+        l = G.n - 1,
+        x = G.p[i * 3],
+        y = G.p[i * 3 + 1],
+        z = G.p[i * 3 + 2],
+        rr = 9 * G.r[i] * G.r[i];
+      for (const a of [G.p, G.q, G.v, G.an])
+        for (let k = 0; k < 3; k++) {
+          const t = a[i * 3 + k];
+          a[i * 3 + k] = a[l * 3 + k];
+          a[l * 3 + k] = t;
+        }
+      for (const a of [G.rb, G.r, G.aw, G.still, G.mv]) {
+        const t = a[i];
+        a[i] = a[l];
+        a[l] = t;
+      }
+      G.n = l;
+      for (let j = 0; j < l; j++) {
+        const dx = G.p[j * 3] - x,
+          dy = G.p[j * 3 + 1] - y,
+          dz = G.p[j * 3 + 2] - z;
+        if (dx * dx + dy * dy + dz * dz < rr) {
+          G.aw[j] = 1;
+          G.still[j] = 0;
+        }
+      }
+    },
+    // and one comes back, set down where the creature shed it
+    give(g) {
+      const G = e.Gs,
+        i = G.n;
+      if (i >= e.n) return;
+      for (let k = 0; k < 3; k++) {
+        G.p[i * 3 + k] = G.q[i * 3 + k] = G.an[i * 3 + k] = Math.max(-0.97, Math.min(0.97, g[k]));
+        G.v[i * 3 + k] = 0;
+      }
+      G.aw[i] = 1;
+      G.still[i] = 0;
+      G.n = i + 1;
+    },
     fresh(w) {
       const n = grainsFor(w.count, w.MAT.grain);
-      if (!e.Gs || e.Gs.n !== n) {
+      if (!e.Gs || e.n !== n) {
         e.Gs = newGrains(n);
         e.data = new Float32Array(n * 5);
       }
+      e.Gs.n = n;
+      e.pool = newPool();
       fillGrains(e.Gs, w.vs, w.MAT.spread, rnd);
       e.Gs.made = w.MAT.grain + '|' + w.MAT.spread;
       e.n = n;
       e.agit = 0;
     },
     step(dt, w) {
-      if (!e.Gs || e.Gs.n !== grainsFor(w.count, w.MAT.grain) || e.Gs.made !== w.MAT.grain + '|' + w.MAT.spread) e.fresh(w);
+      if (!e.Gs || e.n !== grainsFor(w.count, w.MAT.grain) || e.Gs.made !== w.MAT.grain + '|' + w.MAT.spread) e.fresh(w);
+      {
+        const G = e.Gs,
+          plan = poolPlan(e.pool, e.n, w, { maxTake: 8, maxGive: 8, spot: () => bedSpot(BED, rnd) });
+        for (let k = plan.active0 - plan.active; k > 0 && G.n > 1; k--) {
+          // the grain nearest the creature goes; for a new bed, or with no creature in it, the top one
+          let best = 0,
+            bd = Infinity;
+          const P = plan.first ? null : w.push;
+          for (let i = 0; i < G.n; i++) {
+            const d = P ? (G.p[i * 3] - P[0]) ** 2 + (G.p[i * 3 + 1] - P[1]) ** 2 + (G.p[i * 3 + 2] - P[2]) ** 2 : -G.p[i * 3 + 1];
+            if (d < bd) ((bd = d), (best = i));
+          }
+          e.take(best);
+        }
+        for (const g of plan.give) e.give(g);
+      }
       e.agit = calm(e.agit, w.MQ.decay, dt);
       const l = howFluid(w.L, e.agit, w.shakeE, w.MQ.loosen);
       stepGrains(
         e.Gs,
         dt,
         sandParams(w.MQ, l, [w.pull[0] + (w.shakeX || 0) * SHAKE_PULL, w.pull[1], w.pull[2]], {
-          vol: w.vs + (w.vf - w.vs) * l,
+          vol: w.vs + (w.vf - w.vs) * l, // the room the whole pool would take: a grain keeps its size when others leave the bed
           grVol: e.Gs.vol,
           swirlW: w.swirlW,
           trueFluid: w.trueFluid,
@@ -92,7 +202,7 @@ export function grainEngine(BED, rnd = Math.random) {
       kickGrains(e.Gs, x, y, z, 0.34, 0.5, rnd);
       e.agit = Math.min(1, e.agit + 0.12);
     },
-    grains: () => ({ n: e.n, data: e.data }),
+    grains: () => ({ n: e.Gs ? e.Gs.n : 0, data: e.data }),
     dispose() {
       e.Gs = e.data = null;
     },
@@ -114,7 +224,7 @@ const EYE3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
 export const echoState = () => ({ ball: null, finger: null, fingerT: 0 });
 // one step's orders. The pull is gravity in the cube's own axes; the rattle is the glass's own acceleration (it also loosens
 // the sand, by Echo's rule 3); the creature is its ball; a finger is its small box, held for a moment.
-export function echoCtrl(w, st, dt) {
+export function echoCtrl(w, st, dt, plan = null) {
   const g = ECHO.HK.g * (w.MQ.g || 1),
     gl = [g * w.pull[0], -g * w.pull[1], g * w.pull[2]],
     m = Math.hypot(gl[0], gl[1], gl[2]) || 1,
@@ -136,6 +246,7 @@ export function echoCtrl(w, st, dt) {
     frame: { gl, A: [-(w.shakeX || 0) * SHAKE_PULL * g, 0, 0], w: [0, 0, 0], al: [0, 0, 0] },
     up: [-gl[0] / m, -gl[1] / m, -gl[2] / m],
     colliders: [ball, box, off],
+    pool: plan, // one pool (pool.js): how many grains the bed has now, and where the ones that come back are set down
   };
 }
 // a finger: its box dips into the bed where it was put and is carried along if it moves
@@ -206,10 +317,18 @@ export function topToBed(top, BED) {
 export const echoSteps = (dt) => Math.max(1, Math.min(2, Math.round(dt * 60)));
 
 // ---- Echo's solver on the processor: the reference the graphics card mirrors, and the fallback where it cannot run
+// the pool's plan for Echo's solver: a grain that comes back with no landing place waiting is set down on the bed's top
+export function echoPlan(pool, n, w, BED) {
+  return poolPlan(pool, n, w, {
+    maxTake: 64,
+    spot: () => bedSpot(BED, Math.random),
+  });
+}
 export function echoEngine(BED, o = {}) {
   const e = {
     kind: 'echo',
     n: 0,
+    pool: newPool(),
     sim: null,
     st: echoState(),
     data: null,
@@ -222,11 +341,29 @@ export function echoEngine(BED, o = {}) {
       e.data = new Float32Array(n * 5);
       e.made = String(w.vs);
       e.st = echoState();
+      e.pool = newPool();
     },
     step(dt, w) {
       if (!e.sim || e.made !== String(w.vs)) e.fresh(w);
-      const steps = echoSteps(dt);
-      for (let s = 0; s < steps; s++) e.sim.step(echoCtrl(w, e.st, 1 / 60));
+      const steps = echoSteps(dt),
+        plan = echoPlan(e.pool, e.n, w, BED),
+        S = e.sim;
+      // one pool: the grains numbered `active` and up are out of the bed, parked far above it and apart from each other; one that
+      // comes back is set down where the creature shed it (the graphics card does the same in its update pass)
+      for (let i = plan.active0; i < plan.active; i++) {
+        const g = plan.give[i - plan.active0];
+        for (let k = 0; k < 3; k++) ((S.x[i * 3 + k] = g[k]), (S.v[i * 3 + k] = 0));
+        S.ph[i] = 0;
+      }
+      for (let s = 0; s < steps; s++) {
+        S.step(echoCtrl(w, e.st, 1 / 60, plan));
+        for (let i = plan.active; i < e.n; i++) {
+          S.x[i * 3] = ((i % 64) - 32) * 4;
+          S.x[i * 3 + 1] = 50;
+          S.x[i * 3 + 2] = ((i >> 6) - 32) * 4;
+          S.v[i * 3] = S.v[i * 3 + 1] = S.v[i * 3 + 2] = 0;
+        }
+      }
       const { x, v, ph, ag, k, n } = e.sim,
         G = BED.G,
         top = e.top,
@@ -235,6 +372,9 @@ export function echoEngine(BED, o = {}) {
       // a grain covers the cells within its own spacing: fewer grains than cells still make a whole surface
       const reach = Math.max(0, Math.ceil(((k.d * 0.6) / 2) * (G - 1)));
       for (let i = 0; i < n; i++) {
+        const d5 = i * 5;
+        e.data[d5 + 1] = 50;
+        if (i >= plan.active) continue;
         const ci = Math.round(((x[i * 3] + 1) / 2) * (G - 1)),
           cj = Math.round(((x[i * 3 + 2] + 1) / 2) * (G - 1)),
           y = x[i * 3 + 1] + 1 + k.r;

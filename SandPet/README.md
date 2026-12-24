@@ -59,13 +59,32 @@ The cube with its matter, and the creature, are two things worked out apart. Eac
 | World | Its modules | It is told | It tells |
 |---|---|---|---|
 | the cube and its matter | `engine` (the contract and the engines), `bed`, `grains`, `echo`, `echo-glsl`, `matter`, `sand`, `cube` | the pull, the rattle, how fluid, the room, the matter, the creature's ball (`push`) | the height map, how fluid each cell is, how busy it is (`BED.h`, `BED.lq`, `BED.act`) |
-| the creature | `creature` and the modules it calls | the bed's height and how fluid it is where it is, the hand, the camera | the ball of its body (`mote`, `EN.push`) |
+| the creature | `creature` and the modules it calls | the bed's height and how fluid it is where it is, the hand, the camera | the ball of its body (`mote`, `EN.push`), how many grains it holds and where the ones it shed landed (`pool.js`) |
 
 That table is the whole exchange: the creature never reads a grain of the bed, and the bed never reads a bone.
 
 The page shows them three ways (`view` in the settings, the "Its home" buttons, `#view=both|cube|pet` in the address):
 **Together** (the creature in the cube, each feeling the other), **Cube alone** (the creature is neither stepped nor drawn,
 and gives no push), **Creature alone** (open space: no engine runs). `S.cube` and `S.pet` follow the view (`applyView`).
+
+### One pool (`pool.js`, 2026-12-24)
+
+The bed's grains and the creature's are one mass. An engine's `n` is the whole of it; the bed holds `n - held`, where `held`
+is what the creature's body has out of it now. Each frame the creature's side tells the cube two more things: `world.held`
+and `world.gave` (where grains it shed came to rest); the engine keeps the count true, a few grains a step (`poolPlan`).
+
+- A grain that condenses on the body is one that left the bed; a grain it sheds falls, lands, and is set down in the bed there.
+  As it grows the bed stands lower; when it fades and falls apart the bed is whole again.
+- In the cube the creature draws only the grains that are on it or falling: one at rest is a bed grain, drawn by the bed.
+- Where the bed's grains are coarser than the creature's, one bed grain is worth several of its grains (`worthOf`: 1 from
+  32 768 bed grains up; a whole body is at most a quarter of the pool).
+- How each engine does it: `gpu` and `echo` park the highest-numbered grains far above the bed, in no cell, and set the ones that
+  come back down at their landing places (the update pass); `grains` takes the grain nearest the creature out and wakes the ones
+  round the gap; `bed` keeps the room of the grains that are in it.
+- Creature alone: there is no bed, so the pool is not kept there; its grains at rest lie on the floor as before.
+
+Not yet: on the graphics card the grain that leaves is the highest-numbered, not the nearest to the creature (at first those
+are the top of the bed; after stirring, anywhere).
 
 ### The engine contract (`engine.js`)
 

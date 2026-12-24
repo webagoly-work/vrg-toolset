@@ -238,6 +238,7 @@ function frame(now) {
     for (let c = 0; c < NC; c++) v += h[c];
     $('read').innerHTML = S.pet ? readout({ E, AR, MD, JS, S, GW, state: st, full: v / NC / HMAX }) : cubeOnlyText(st, v / NC / HMAX);
     if (engNote && !$('engSays').textContent.includes(engNote)) syncEngine();
+    $('poolSays').textContent = poolText(poolNow(), S.view);
     $('oLevel').textContent = S.L < 0.02 ? 'sand' : S.L > 0.98 ? 'fluid' : Math.round(S.L * 100) + '%';
     $('oSkip').textContent = Math.round(E.fade * 140) / 10 + ' d';
     syncNeeds();
@@ -272,6 +273,9 @@ window.__cube = {
   },
   get lqMean() {
     return lqMean;
+  },
+  get pool() {
+    return poolNow();
   },
   get MAT() {
     return MAT;

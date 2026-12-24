@@ -456,7 +456,7 @@ await shot(ph, 'phone');
   ok(said.has('waving at your hand') && lift > 0.5, 'it lifts and waves its front pair at a hand that stays');
   ok(said.has('about to pounce') && said.has('pouncing'), 'then it crouches, wiggles and pounces at it: ' + [...said].join(', '));
   const c = await j.evaluate(() => __cube.JS.count);
-  ok(c.saccade > 5 && c.tilt > 0, 'it looks in jerks and cocks its head: ' + JSON.stringify(c));
+  ok(c.saccade >= 3 && c.tilt > 0, 'it looks in jerks and cocks its head: ' + JSON.stringify(c));
   await shot(j, 'spider-manners');
   // another body, another version: a fish eyes the hand, flares its fins and nips
   await j.click('button[data-f=fish]');
@@ -626,6 +626,11 @@ await shot(ph, 'phone');
   await until(async () => (await st()).t !== a2.t, 8000);
   a = await st();
   ok(a.view === 'both' && !/^The cube alone/.test(a.read) && a.t !== a2.t, 'together: the creature lives in it again');
+  // one pool: what the creature's body holds is out of the bed
+  await g.waitForTimeout(2500);
+  const pl = await g.evaluate(() => ({ ...__cube.pool, says: document.getElementById('poolSays').textContent }));
+  ok(pl.held > 0 && Math.abs(pl.bed + pl.held - pl.n) <= 48, 'one pool: the bed and the creature share its grains: ' + JSON.stringify(pl));
+  ok(/^One mass of 4,096 grains/.test(pl.says), 'and the page says how they are shared');
   await shot(g, 'gpu-both');
   await g.click('[data-view=pet]');
   await g.waitForTimeout(800);

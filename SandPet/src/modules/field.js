@@ -36,6 +36,9 @@ export function makeField(n, seed) {
     cursor: 0,
     owed: 0,
     owedIn: 0,
+    out: 0, // grains that are not in the bed now: on the body or falling (pool.js)
+    landed: [], // where grains it shed came to rest since this was last emptied: [x, y, z] each
+
     tempo: 1,
     tT: 0,
     u0: new Float32Array(n),
@@ -298,6 +301,7 @@ export function stepField(F, K, dt, t, o) {
         st[i] = REST;
         F.rest[i * 2] = x;
         F.rest[i * 2 + 1] = z;
+        if (F.landed.length < 256) F.landed.push([x, y, z]);
         vx = vy = vz = 0;
       }
     } else {
@@ -344,5 +348,8 @@ export function stepField(F, K, dt, t, o) {
     v[k + 2] = vz;
   }
   F.bound = bound;
+  let out = 0;
+  for (let i = 0; i < n; i++) if (st[i] !== REST) out++;
+  F.out = out;
   return { shed, took };
 }

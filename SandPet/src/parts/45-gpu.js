@@ -66,7 +66,8 @@ function gpuCore(n, fill) {
   for (const name of ['predict', 'keys', 'sort', 'reorder', 'table', 'lambda', 'solve', 'friction', 'update'])
     pr[name] = program(s.quad, s[name], name);
   pr.height = program(s.heightVS, s.heightFS, 'height');
-  const start = ECHO.bed(n, 7, ECHO.HK.H, fill);
+  const start = ECHO.bed(n, 7, ECHO.HK.H, fill),
+    giveBuf = new Float32Array(64);
   const P = [texture(W, TH, start), texture(W, TH)],
     V = [texture(W, TH, new Float32Array(W * TH * 4)), texture(W, TH)],
     I = [texture(W, TH, ids(W * TH)), texture(W, TH)]; // each grain's own number (its colour), carried along by the reorder
@@ -235,6 +236,12 @@ function gpuCore(n, fill) {
           ['uC', Ct],
         ]);
       }
+      // one pool (pool.js): how many grains the bed has, and where the ones that come back are set down
+      const pl = ctrl.pool || { active: n, active0: n, give: [] };
+      giveBuf.fill(0);
+      pl.give.forEach((g, i) => {
+        if (i < 16) for (let k = 0; k < 3; k++) giveBuf[i * 4 + k] = Math.max(-0.95, Math.min(0.95, g[k]));
+      });
       run(
         pr.update,
         fPV[1 - cur],
@@ -242,8 +249,12 @@ function gpuCore(n, fill) {
           ['uX', Xa],
           ['uP', P[cur]],
           ['uV', V[cur]],
+          ['uI', I[icur]],
         ],
         (p) => {
+          gl.uniform1f(p.u('uActive'), pl.active);
+          gl.uniform1f(p.u('uActive0'), pl.active0);
+          gl.uniform4fv(p.u('uGive[0]'), giveBuf);
           objects(p, ctrl.colliders);
           frameU(p, fr);
           gl.uniform1f(p.u('uDt'), dt);
@@ -309,6 +320,7 @@ function gpuEngine(BED) {
     n: 0,
     core: null,
     st: echoState(),
+    pool: newPool(),
     top: new Float32Array(G * G * 4),
     slow: 0,
     note: '',
@@ -323,6 +335,7 @@ function gpuEngine(BED) {
       }
       e.n = n;
       e.st = echoState();
+      e.pool = newPool();
       e.waited = 0;
     },
     step(dt, w) {
@@ -330,7 +343,12 @@ function gpuEngine(BED) {
       if (!e.core || e.core.n !== echoCount(w.count)) e.fresh(w);
       else if (e.core.fill !== fillOf(w) && (e.waited += dt) > 0.35) e.fresh(w);
       else if (e.core.fill === fillOf(w)) e.waited = 0;
-      for (let s = echoSteps(dt); s > 0; s--) e.core.step(echoCtrl(w, e.st, 1 / 60));
+      // one pool: the plan is made once a frame; a second step in the frame changes nothing more
+      let plan = echoPlan(e.pool, e.n, w, BED);
+      for (let s = echoSteps(dt); s > 0; s--) {
+        e.core.step(echoCtrl(w, e.st, 1 / 60, plan));
+        plan = { active0: plan.active, active: plan.active, give: [] };
+      }
       e.core.readTop(e.top);
       // a device that cannot keep up gets fewer grains, down to the fewest, and is told
       e.slow = dt > 0.045 ? e.slow + dt : Math.max(0, e.slow - dt);

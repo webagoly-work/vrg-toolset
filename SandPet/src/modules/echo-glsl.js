@@ -12,6 +12,8 @@
 //      density pass takes uRoom and each grain's phase (uP): as water a grain asks for uRoom times the room;
 //   4. a new pass pair, heightVS / heightFS: the grains seen from above into a small picture (height of the top grain,
 //      its phase, its agitation), which the page reads back as the bed's height map.
+//   5. one pool (pool.js): PARK_Y, PARK_AT; the keys pass puts a parked grain in no cell; the update pass takes uI, uActive,
+//      uActive0 and uGive[16], parks the grains numbered uActive and up, and sets down the ones that come back.
 // The original's own grain sprites (drawVS, drawFS) are kept but not used: the pet draws the grains its own way.
 import * as ECHO from './echo.js';
 const { HK, kernel } = ECHO;
@@ -24,6 +26,8 @@ export function sources(n, fill = HK.fill) {
   const k = kernel(n, HK.H, fill), [W, TH] = texSize(n), cells = k.G ** 3, CW = Math.min(256, cells), CH = Math.ceil(cells / CW), A = HK.agit;
   const head = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
+#define PARK_Y 50.
+#define PARK_AT 10.
 #define W ${W}
 #define TH ${TH}
 #define NP ${n}
@@ -116,7 +120,9 @@ void main() {
 
   const keys = head + `
 uniform sampler2D uX; out vec4 O;
-void main() { ivec2 c = ivec2(gl_FragCoord.xy); int i = c.y * W + c.x; O = vec4(float(cellOf(texelFetch(uX, c, 0).xyz)), float(i), 0., 0.); }`;
+void main() { ivec2 c = ivec2(gl_FragCoord.xy); int i = c.y * W + c.x; vec3 x = texelFetch(uX, c, 0).xyz;
+  // Sand pet: a grain out of the bed (parked far above) is in no cell, so no grain meets it
+  O = vec4(x.y > PARK_AT ? float(G * G * G) : float(cellOf(x)), float(i), 0., 0.); }`;
 
   // one bitonic merge step (k, j): the lower index of a pair keeps the smaller key in an ascending block
   const sort = head + `
@@ -196,7 +202,7 @@ void main() {
 }`;
 
   const update = head + objects + `
-uniform sampler2D uX, uP, uV; uniform float uDt, uLevel; uniform vec3 uUp, uA, uW, uAl;
+uniform sampler2D uX, uP, uV, uI; uniform float uDt, uLevel, uActive, uActive0; uniform vec3 uUp, uA, uW, uAl; uniform vec4 uGive[16];
 layout(location = 0) out vec4 OP; layout(location = 1) out vec4 OV;
 float influence(float dist, float speed) { float q = max(0., dist) / (A_REACH * KH); return speed * exp(-q * q); }
 void main() {
@@ -215,6 +221,11 @@ void main() {
   float tgt = max(fl, smoothstep(A_A0, A_A1, ag));
   phi += (tgt - phi) * (1. - exp(-uDt / (tgt > phi ? P_MELT : P_SETTLE)));
   OP = vec4(x1, phi); OV = vec4(u, ag);
+  // Sand pet, one pool: grains numbered uActive and up are out of the bed (the creature holds them); one that comes back
+  // is set down where the creature shed it (uGive, in the order of the numbers from uActive0)
+  float id = texelFetch(uI, c, 0).x;
+  if (id >= uActive) { OP = vec4(0., PARK_Y, 0., 0.); OV = vec4(0.); }
+  else if (p.y > PARK_AT) { OP = vec4(uGive[int(clamp(id - uActive0, 0., 15.))].xyz, 0.); OV = vec4(0.); }
 }`;
 
   // 16 x 16 blocks: (grains in the glass and finite, grains in the water phase, sum of phase, grains)

@@ -111,6 +111,18 @@ export const viewText = (view) =>
       ? 'Only the creature, in open space: the cube is neither shown nor worked out.'
       : 'The creature in the cube: each feels the other.';
 export const cubeOnlyText = (state, full) => 'The cube alone. ' + state + ', ' + Math.round(full * 100) + '% full.';
+// one pool (pool.js): p = { n, worth, held, bed }
+export const poolText = (p, view) =>
+  view === 'pet'
+    ? ''
+    : 'One mass of ' +
+      p.n.toLocaleString('en') +
+      ' grains: ' +
+      p.bed.toLocaleString('en') +
+      ' in the bed, ' +
+      (p.n - p.bed).toLocaleString('en') +
+      ' in the creature' +
+      (p.worth > 1 ? ' (one bed grain makes ' + p.worth + ' of its finer grains).' : '.');
 export const engineText = (engine, grains, trueFluid, fine) =>
   engine === 'gpu'
     ? grains.toLocaleString('en') +

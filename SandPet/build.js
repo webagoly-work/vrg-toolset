@@ -43,6 +43,7 @@ export const MODULES = [
   'say',
   'echo',
   'echo-glsl',
+  'pool',
   'engine',
 ];
 // Modules taken whole from elsewhere keep their own names: in the page each is one object (import * as ECHO from './echo.js' in the

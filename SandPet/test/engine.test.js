@@ -23,7 +23,8 @@ import * as ECHO from '../src/modules/echo.js';
 import * as ECHOGL from '../src/modules/echo-glsl.js';
 import { newMatter, derive } from '../src/modules/matter.js';
 import { GLSL } from '../src/modules/shaders.js';
-import { viewText, cubeOnlyText, engineText } from '../src/modules/say.js';
+import { viewText, cubeOnlyText, engineText, poolText } from '../src/modules/say.js';
+import { newPool, poolPlan, worthOf, heldOf } from '../src/modules/pool.js';
 import { build, MODULES, NAMESPACES } from '../build.js';
 
 let n = 0,
@@ -138,6 +139,69 @@ for (const kind of Object.keys(MAKE)) {
   });
 }
 
+// one pool (pool.js): the creature's body is taken out of the bed, and what it sheds goes back
+for (const kind of Object.keys(MAKE)) {
+  test(kind + ': one pool: what the creature holds is out of the bed, the bed stands lower for it, and comes back when it is shed', () => {
+    const w0 = world({ count: 4096 }),
+      { B, e } = fresh(kind, w0);
+    run(e, w0, 8);
+    const N = e.n || 4096,
+      full = shape(B).mean;
+    assert.equal(e.pool.active, N, 'nothing held: the whole mass is in the bed');
+    const gave = [],
+      held = Math.round(N * 0.3),
+      w1 = world({ count: 4096, held, gave, push: [0, 0, 0, 0.2] });
+    run(e, w1, 5);
+    assert.equal(e.pool.active, N - held, 'the bed has given up what the body holds');
+    const less = shape(B).mean;
+    assert.ok(less < full * 0.87 && less > full * 0.55, 'and stands lower by about that share: ' + full.toFixed(2) + ' -> ' + less.toFixed(2));
+    if (e.grains) {
+      const g = e.grains();
+      let inBed = 0;
+      for (let i = 0; i < g.n; i++) if (Math.abs(g.data[i * 5 + 1]) <= 1) inBed++;
+      assert.equal(inBed, N - held, 'the grains to draw are the ones in the bed');
+    }
+    for (let i = 0; i < held; i++) gave.push([0.2 + rnd() * 0.6, -0.2, 0.2 + rnd() * 0.6]); // it falls apart: every grain lands in one corner
+    const w2 = world({ count: 4096, held: 0, gave });
+    run(e, w2, 14);
+    assert.equal(e.pool.active, N, 'all of it is back');
+    const back = shape(B).mean;
+    assert.ok(Math.abs(back - full) < full * 0.12, 'the bed is whole again: ' + back.toFixed(2) + ' against ' + full.toFixed(2));
+    assert.ok(gave.length < 60, 'the landing places were used');
+    assert.ok(B.h.every((y) => y >= 0 && y <= 2 && Number.isFinite(y)));
+  });
+}
+test('pool: the plan: a new bed gives up the whole share at once, then a few a step; a body is at most a quarter of the pool', () => {
+  const P = newPool(),
+    gave = [[1, 2, 3]];
+  let p = poolPlan(P, 1000, { held: 200, gave });
+  assert.deepEqual([p.first, p.active0, p.active, p.give.length], [true, 1000, 800, 0]);
+  p = poolPlan(P, 1000, { held: 300, gave }, { maxTake: 16 });
+  assert.deepEqual([p.first, p.active0, p.active], [false, 800, 784]);
+  p = poolPlan(P, 1000, { held: 0, gave }, { maxGive: 4, spot: () => [9, 9, 9] });
+  assert.deepEqual(
+    [p.active0, p.active, p.give],
+    [
+      784,
+      788,
+      [
+        [1, 2, 3],
+        [9, 9, 9],
+        [9, 9, 9],
+        [9, 9, 9],
+      ],
+    ],
+  );
+  assert.equal(poolPlan(newPool(), 1000, { held: 9999 }).active, 500, 'never more than half the pool');
+  assert.deepEqual([worthOf(8192, 32768), worthOf(8192, 65536), worthOf(8192, 4096), worthOf(8192, 3000)], [1, 1, 8, 11]);
+  assert.equal(heldOf(8192, worthOf(8192, 32768), 32768), 8192);
+  assert.equal(heldOf(8192, worthOf(8192, 3000), 3000), 745);
+  assert.match(
+    poolText({ n: 3000, worth: 11, held: 700, bed: 2300 }, 'both'),
+    /One mass of 3,000 grains: 2,300 in the bed, 700 in the creature \(one bed grain makes 11/,
+  );
+  assert.equal(poolText({ n: 1, worth: 1, held: 0, bed: 1 }, 'pet'), '');
+});
 test('the contract: what is not an engine is told why', () => {
   assert.match(checkEngine(null), /kind/);
   assert.match(checkEngine({ kind: 'x', n: 0, fresh() {}, step() {}, stir() {} }), /dispose/);
@@ -201,6 +265,10 @@ test('echo on the graphics card: the passes for a count and a fill compile as te
   assert.match(s.lambda, /uRoom/);
   assert.match(s.lambda, /uniform sampler2D uX, uK, uC, uP;/);
   assert.match(s.heightVS, /uniform float uPt, uSc;/);
+  assert.match(s.keys, /x\.y > PARK_AT \? float\(G \* G \* G\)/);
+  assert.match(s.update, /uniform vec4 uGive\[16\];/);
+  assert.match(s.update, /if \(id >= uActive\)/);
+  assert.match(GLSL.gpuGrains[0], /if\(tp\.y>10\.\)gl_Position=vec4\(2\.,2\.,2\.,1\.\);\}$/);
   assert.equal(ECHOGL.bitonicPasses(4096).length, 78);
   const vs = GLSL.gpuGrains[0];
   assert.doesNotMatch(vs, /in vec4 aP/);

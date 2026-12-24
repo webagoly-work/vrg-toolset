@@ -8,7 +8,7 @@
 // E is the creature's state. w: S, MD (mind), JS (manners), MO (heart), GW (growth), RM, lqMean, medC, floorY(x, z), rnd,
 // camDir(), hand, beat, restY (where it lies when asleep).
 import { swayLimbs } from './chain.js';
-import { BOUND, stepField } from './field.js';
+import { BOUND, REST, stepField } from './field.js';
 import { FEEL, ghostly, isIncorp } from './forms.js';
 import { LC } from './limbs.js';
 import { stepManners } from './manners.js';
@@ -136,8 +136,9 @@ export function stepBody(B, E, dt, t, w) {
   for (let i = 0; i < B.n; i++) {
     const k = i * 3,
       k4 = i * 4;
+    // one pool (pool.js): in the cube a grain at rest is one of the bed's grains, and the bed draws it
     eD[k4] = FLD.p[k];
-    eD[k4 + 1] = FLD.p[k + 1];
+    eD[k4 + 1] = S.cube && FLD.st[i] === REST ? 1e6 : FLD.p[k + 1];
     eD[k4 + 2] = FLD.p[k + 2];
     eD[k4 + 3] = FLD.kind[i] * 2 + Math.min(0.999, FLD.grey[i]);
     eP[i] = FLD.st[i] === BOUND ? PL.v[FLD.bone[i]] : 0;

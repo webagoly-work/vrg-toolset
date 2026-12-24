@@ -149,6 +149,7 @@ The hardware plan for a first physical pet is on branch `claude/grain-sand-pet-h
 Done 2026-12-24: the cube and the creature are two worlds with one exchange, shown three ways (together, the cube alone, the
 creature alone); one engine contract; Echo's solver on the graphics card is the engine `gpu` (`SandPet/README.md`,
 "Two worlds, one exchange, three views").
+Also done 2026-12-24: one pool. The creature's grains are the bed's grains (`SandPet/README.md`, "One pool").
 1. ~~Swap in Echo's grain solver when its files arrive~~ done; the processor's grains and the height-map bed stay as the lighter engines.
 2. Objects in the cube (ball, cube, paddle) as toys; the entity uses them.
 3. Other homes as modules: open air, a jar, the desktop itself.

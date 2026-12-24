@@ -1,5 +1,7 @@
 // ---------------------------------------------------------------- the cube's side: one engine works out the bed (engine.js has the contract)
 // The page asks for an engine by name (S.engine); if that one cannot run here, the next lighter one takes its place and says so.
+const poolGave = []; // where grains the creature shed came to rest, waiting to be set down in the bed (pool.js)
+let poolField = null; // the creature's grains, once there is a creature (60-entity)
 let ENG = null,
   lastMote = null,
   engNote = '';
@@ -19,7 +21,18 @@ const worldNow = (gx, gd, gz, sx) => ({
   trueFluid: S.trueFluid,
   count: S.grains,
   push: lastMote && S.cube && S.pet && E.alive ? lastMote : null,
+  // one pool: the bed grains the creature's body holds, and where the ones it shed landed
+  held: poolNow().held,
+  gave: poolGave,
 });
+// the pool as it stands: the whole mass, what the creature holds of it, what one bed grain is worth in its grains
+function poolNow() {
+  const F = poolField ? poolField() : null,
+    n = ENG && ENG.n ? ENG.n : S.grains,
+    worth = worthOf(F ? F.n : S.body, n),
+    held = F ? heldOf(F.out, worth, n) : 0;
+  return { n, worth, held, bed: ENG && ENG.pool && ENG.pool.active >= 0 ? ENG.pool.active : n - held };
+}
 function setEngine() {
   if (ENG && ENG.want === S.engine) return;
   if (ENG) ENG.dispose();
