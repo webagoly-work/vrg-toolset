@@ -20,8 +20,8 @@ download, the lab's own modules running in a window, the experiments, the histor
 
 ## The 3D view
 
-A button in the header opens the whole project as one scene (`src/view3d.js`, `wheels.js`, `hand.js`: plain WebGL2, no
-library, about 2,200 lines). It is behind the same lock and goes away with it.
+A button in the header opens the whole project as one scene (`src/view3d.js` with `wheels.js`, `hand.js`, `patterns.js`, `learn.js`, `host.js`: plain WebGL2, no
+library, about 3,000 lines). It is behind the same lock and goes away with it.
 
 - **The office:** a quiet glass room on a grey, polished floor. Its plexi walls are there all the time and are seen
   only where the animal comes close to one: the sheet's sheen, its seams and rails, and the animal's mirror image
@@ -75,6 +75,21 @@ library, about 2,200 lines). It is behind the same lock and goes away with it.
     weak as the six digits it is made from.
   - **Download all** gives one file, `vrg-movement-patterns` v1 (each move: its recording and its pattern), not
     sealed. That file is how the library reaches the Data Vault; nothing is sent anywhere by the page.
+- **The host** (`src/host.js`): the fox as one compiled model, `vrg-host-model` v1, id `arctic-fox-p1`. The model is
+  data, not code: body, twelve traits, six drives, seventeen reactions, nine behaviours, ten self-setting rules.
+  - **Drives** (each 0 to 1, each returning to its rest by itself): energy, trust, arousal, interest, boredom, dizzy.
+  - **Reactions** feed the drives from what it senses: walking tires; a fast hand close by startles; an open, quiet
+    hand close by earns trust; being grabbed while wary costs trust; being turned makes dizzy; nothing happening bores.
+  - **Behaviours:** patrol, rest, sleep, play, watch, come, away, steady, held. Each has a pull worked out from the
+    drives and senses; the strongest takes over.
+  - **Self-setting:** the drives re-set its traits each moment, on top of the wheels' values. Tired, it is slower and
+    calmer; startled, quicker to look and less bold; bored, more playful. So the same hand meets a different animal:
+    as made it looks, then comes; wary it goes to the far corner; a gentle hand that stays wins it over.
+  - Nothing a drive does harms it, and no state is lost for good: thrown into the worst of every drive and left alone,
+    it is back at rest within the hour (checked).
+  - The tablet shows what it is doing and its six drives; **Host file** downloads the model with the wheels' values.
+  - It has no chance in it: the same senses give the same animal. It does not learn across visits: a reload gives the
+    animal as made. "Trust" and the rest are numbers that steer a choice, not feelings.
 - **Six tiles outside the room:** the lab's experiments, each running the lab's own module. Click one to look down on it.
 - **The ring, the helix, the sky:** one hex cell per feature, one bead per step of the history, one point per term.
 - Drag to turn, wheel or pinch to zoom, T for the tablet, F for the away view, Escape to close (the tablet first). Three quality levels; phones start on the
@@ -90,6 +105,7 @@ library, about 2,200 lines). It is behind the same lock and goes away with it.
   and what the fox does with it are checked with our synthetic hands (`Mobile/gesture/synth.js`) put in by a test hook.
   The camera path was run only as far as "no camera to be had", which it reports without breaking.
 - **The learning mode was tried with synthetic recordings only.** Recording from a camera and reading a film were not run: there was no camera and no tracker here.
+- **The host's numbers are first guesses.** Its rates and pulls were set by hand and checked against situations I wrote (alone for an hour; a trusting, wary, startled, tired fox meeting the same hand). Nobody has yet watched it for long with a real hand.
 - The burst and the forms after the fox (spiral, bloom, helix) were seen in passing, not looked at one by one.
 
 ## What the lock is and is not
@@ -110,11 +126,11 @@ It is not strong protection:
 | `build.mjs` | builds the site: history from git, experiments from the lab's README, term counts, the archives, the vault |
 | `features.json` | the rows under Now (`vrg-devview-features` v1). **Add or change a row when a feature activates.** |
 | `terms.txt` | the term list, one term a line; the build counts where each appears in the work |
-| `src/` | the page: `index.html`, `hex.css`, `app.js`, and the 3D view: `view3d.js`, `wheels.js` (the attribute wheel), `hand.js` (the hand), `patterns.js` and `learn.js` (movement patterns) |
+| `src/` | the page: `index.html`, `hex.css`, `app.js`, and the 3D view: `view3d.js`, `wheels.js` (the attribute wheel), `hand.js` (the hand), `patterns.js` and `learn.js` (movement patterns), `host.js` (the host model and its engine) |
 | `serve.mjs` | a small local server for looking at a build |
 | `test.mjs`, `browser.test.mjs`, `test-zip.mjs` | the checks |
 
-Formats: `vrg-devview-vault` v1 (`vault.json`), `vrg-devview-data` v1 (inside the vault), `vrg-devview-features` v1, `vrg-movement-patterns` v1 (the learning mode's pack; it carries `vrg-hand-recording` v1 recordings).
+Formats: `vrg-devview-vault` v1 (`vault.json`), `vrg-devview-data` v1 (inside the vault), `vrg-devview-features` v1, `vrg-movement-patterns` v1 (the learning mode's pack; it carries `vrg-hand-recording` v1 recordings), `vrg-host-model` v1 (the compiled host).
 
 ## Commands
 

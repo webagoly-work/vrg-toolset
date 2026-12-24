@@ -230,6 +230,7 @@ await check('3D view, the office: the fox walks its round inside the room, and c
   const walked = await page.evaluate(() => {
     const v = window.__view3d;
     v.hold(12); // its animal form, held
+    v.setHost(false); // the plain animal: its round, without moods
     const seen = [];
     for (let i = 0; i < 40; i++) (v.stroll(2, false), seen.push(v.fox.pos));
     v.stroll(40, true); // with its rests
@@ -294,6 +295,7 @@ await check('3D view, the hand: an open hand calls the fox over, a grip takes it
     return { pts: h.image.map((q) => [q[0] - c[0] + x, q[1] - c[1] + y, q[2]]), world: h.world, aspect: 4 / 3, mirrored: true };
   };
   const fist = { curl: [85, 85, 85, 85], thumb: 'tucked', pitch: 60 };
+  await page.evaluate(() => window.__view3d.setHost(false)); // first the plain animal: what a hand does to it, without moods
   const run = (h, sec) => page.evaluate(([h, sec]) => { const v = window.__view3d; v.hold(12); v.setHand(h); v.stroll(sec, false); return { fox: v.fox, hand: v.hand }; }, [h, sec]);
   let st = await run(at({ pitch: 60 }, 0.72, 0.62), 16);
   assert.ok(st.hand.on > 0.9 && st.hand.open && !st.hand.hold);
@@ -413,6 +415,55 @@ await check('3D view, the hand: an open hand calls the fox over, a grip takes it
   await withHand(() => document.querySelector('#v3-hand').getAttribute('aria-pressed') === 'false' && document.querySelector('#v3-camsaid').textContent.length > 5, null, 30000);
   assert.match(await page.textContent('#v3-camsaid'), /camera|hand tracking/i);
   assert.equal(await page.evaluate(() => window.__view3d.hand.camera), false);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#view3d').count(), 0);
+});
+await check('3D view, the host: the fox runs on its compiled model: tired it sleeps and wakes, wary it keeps away, trusting it comes; the tablet shows it', async () => {
+  const S = createRequire(import.meta.url)('../../../Mobile/gesture/synth.js');
+  const h0 = S.hand({ pitch: 60 }), c = [0, 5, 9, 13, 17].reduce((a, i) => [a[0] + h0.image[i][0] / 5, a[1] + h0.image[i][1] / 5], [0, 0]);
+  const open = { pts: h0.image.map((q) => [q[0] - c[0] + 0.72, q[1] - c[1] + 0.62, q[2]]), world: h0.world, aspect: 4 / 3, mirrored: true };
+  await page.mouse.move(9, 9);
+  await page.click('#go3d');
+  await withHand(() => window.__view3d && window.__view3d.stats.frames > 2);
+  const go = (drives, hand, sec) => page.evaluate(([drives, hand, sec]) => {
+    const v = window.__view3d; v.hold(12); v.setHost(true); v.setHand(null); v.stroll(1.2, false);
+    if (drives) v.setDrives(drives);
+    const from = v.fox.pos; v.setHand(hand); v.stroll(sec, true);
+    return { host: v.host, fox: v.fox, hand: v.hand, went: Math.hypot(v.fox.pos[0] - from[0], v.fox.pos[2] - from[2]) };
+  }, [drives, hand, sec]);
+  let st = await go(null, null, 6);
+  assert.equal(st.host.on, true);
+  assert.equal(st.host.behaviour, 'patrol');
+  assert.equal(st.host.model.format, 'vrg-host-model');
+  assert.ok(st.went > 0.5, 'on patrol it did not walk');
+  // worn out: it sleeps where it stands, eyes shut, slower and calmer than its wheels say; then it wakes and walks
+  st = await go({ energy: 0.05 }, null, 3);
+  assert.equal(st.host.behaviour, 'sleep');
+  assert.ok(st.fox.move < 0.1 && st.host.traits.pace < 6 && st.host.traits.calm > 14);
+  st = await go(null, null, 40);
+  assert.notEqual(st.host.behaviour, 'sleep');
+  assert.ok(st.host.drives.energy > 0.6);
+  // the same open hand: a wary fox goes to the far side of the room from it, a trusting one comes up to it
+  st = await go({ trust: 0.08, energy: 0.85 }, open, 9);
+  assert.equal(st.host.behaviour, 'away');
+  const far = Math.hypot(st.fox.pos[0] - st.hand.palm[0], st.fox.pos[2] - st.hand.palm[2]);
+  assert.ok(far > 2.2, 'wary, it stayed ' + far.toFixed(2) + ' from the hand');
+  st = await go({ trust: 0.95, energy: 0.85, arousal: 0.1 }, open, 16);
+  assert.equal(st.host.behaviour, 'come');
+  const near = Math.hypot(st.fox.pos[0] - st.hand.palm[0], st.fox.pos[2] - st.hand.palm[2]);
+  assert.ok(near < 0.85, 'trusting, it stands ' + near.toFixed(2) + ' from the hand');
+  await page.evaluate(() => window.__view3d.setHand(null));
+  // the tablet says what it is doing and shows its drives; the host file is the compiled model with the wheels' values
+  await page.keyboard.press('t');
+  await withHand(() => /:/.test(document.querySelector('#v3-does').textContent), null, 30000);
+  assert.equal(await page.locator('#v3-drives .drive').count(), 6);
+  await page.waitForTimeout(600);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#v3-hostfile')]);
+  assert.equal(dl.suggestedFilename(), 'arctic-fox-p1.host.json');
+  const file = JSON.parse(readFileSync(await dl.path(), 'utf8'));
+  assert.deepEqual([file.format, file.version, Object.keys(file.drives).length, file.behaviours.length], ['vrg-host-model', 1, 6, 9]);
+  if (shots) await page.screenshot({ path: join(shots, 'devview-3d-host.png') });
+  await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#view3d').count(), 0);
 });

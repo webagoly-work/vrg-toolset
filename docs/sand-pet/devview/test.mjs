@@ -229,6 +229,90 @@ await check('movement patterns: a take stops at its limit; a recording is our la
   assert.throws(() => P.unpack({ format: 'vrg-movement-patterns', version: 9, moves: [] }), /version/);
   assert.throws(() => P.unpack({ format: 'vrg-devview-data', version: 1 }), /neither/);
 });
+await check('the host: the compiled fox is sound; alone it walks, plays, sleeps and wakes; every drive stays in range and returns to rest', async () => {
+  const { compile, host, refuse, HOST } = await import('./src/host.js');
+  const m = compile({ volumes: 30 });
+  assert.equal(refuse(m), null);
+  assert.deepEqual([m.format, m.version, m.id], [HOST, 1, 'arctic-fox-p1']);
+  assert.equal(Object.keys(m.traits).length, 12);
+  assert.equal(JSON.stringify(m), JSON.stringify(JSON.parse(JSON.stringify(m))), 'the model is not plain data');
+  const w = await import('./src/wheels.js');
+  assert.deepEqual(Object.keys(m.traits).sort(), Object.keys(w.MADE).sort(), 'the host and the wheels name different traits');
+  const walks = (b) => ['patrol', 'play', 'away'].includes(b) ? 1 : 0;
+  const h = host(m), seen = {};
+  for (let t = 0; t < 3600; t += 0.1) {
+    const o = h.step(0.1, { walking: walks(h.state.behaviour) });
+    seen[o.behaviour] = (seen[o.behaviour] || 0) + 0.1;
+    for (const k in o.drives) assert.ok(o.drives[k] >= 0 && o.drives[k] <= 1, k + ' left its range');
+  }
+  assert.ok(seen.patrol > 1200 && seen.sleep > 60 && seen.play > 60, 'an hour alone: ' + JSON.stringify(seen));
+  assert.ok(!seen.come && !seen.away && !seen.watch && !seen.held, 'it answered a hand that was not there');
+  // whatever state it is thrown into, left standing alone it returns to rest: nothing is lost for good
+  const worst = host(m);
+  worst.set({ energy: 0, trust: 0, arousal: 1, interest: 0, boredom: 1, dizzy: 1 });
+  for (let t = 0; t < 3600; t += 0.1) worst.step(0.1, {});
+  const d = worst.state.drives;
+  assert.ok(d.energy > 0.7 && d.trust > 0.5 && d.arousal < 0.15 && d.dizzy < 0.02, 'it did not recover: ' + JSON.stringify(d));
+  // the same senses give the same animal
+  const a = host(m), b = host(m);
+  for (let t = 0; t < 600; t += 0.1) { const s = { hand: t % 40 < 20 ? 1 : 0, near: 0.6, open: 1, walking: walks(a.state.behaviour) }; a.step(0.1, s); b.step(0.1, s); }
+  assert.deepEqual(a.state, b.state);
+  // broken models are refused with the reason
+  assert.match(refuse({ format: 'x' }), /not a vrg-host-model/);
+  assert.match(refuse({ ...m, version: 2 }), /version/);
+  assert.match(refuse({ ...m, behaviours: m.behaviours.filter((x) => x.needs) }), /senses nothing/);
+  assert.match(refuse({ ...m, acts: {} }), /does nothing/);
+  assert.match(refuse({ ...m, selfSetting: [{ trait: 'wings', by: [] }] }), /has not/);
+  assert.throws(() => host({ format: 'x' }), /not a vrg-host-model/);
+});
+await check('the host: its reactions come from its inner state: the same hand meets a trusting, a wary, a startled and a tired animal differently', async () => {
+  const { compile, host } = await import('./src/host.js');
+  const m = compile();
+  const run = (h, secs, senses) => { const seen = {}; let o; for (let t = 0; t < secs; t += 0.1) { o = h.step(0.1, { walking: ['patrol', 'play', 'away'].includes(h.state.behaviour) ? 1 : 0, ...senses }); seen[o.behaviour] = (seen[o.behaviour] || 0) + 0.1; } return { ...o, seen }; };
+  const open = { hand: 1, near: 0.6, open: 1 };
+  // as made: it looks first, then comes
+  let h = host(m), o = run(h, 6, open);
+  assert.ok(o.seen.watch > 0.3 && o.behaviour === 'come', 'as made: ' + JSON.stringify(o.seen));
+  // wary: the same hand is kept away from; a gentle hand that stays wins it over, and its trust has grown
+  h = host(m); h.set({ trust: 0.15 });
+  o = run(h, 5, open);
+  assert.equal(o.behaviour, 'away');
+  o = run(h, 240, open);
+  assert.equal(o.behaviour, 'come');
+  assert.ok(o.drives.trust > 0.6);
+  // a fast hand close by startles: away, whatever its trust; a moment after it has slowed, no longer
+  h = host(m); h.set({ trust: 0.9 });
+  assert.equal(run(h, 2, { hand: 1, near: 0.9, fast: 1 }).behaviour, 'away');
+  assert.notEqual(run(h, 12, open).behaviour, 'away');
+  // taken up: held. While wary that costs trust at once; trusting, it does not
+  h = host(m); h.set({ trust: 0.2 });
+  o = run(h, 2, { hand: 1, near: 1, grip: 1, held: 1 });
+  assert.equal(o.behaviour, 'held');
+  assert.ok(o.drives.trust < 0.1 && o.drives.arousal > 0.4);
+  h = host(m);
+  assert.ok(run(h, 2, { hand: 1, near: 1, grip: 1, held: 1 }).drives.trust >= 0.55);
+  // spun: dizzy, it stands and finds its feet; then it goes on
+  h = host(m);
+  assert.equal(run(h, 8, { hand: 1, near: 0.6, circling: 1 }).behaviour, 'steady');
+  assert.equal(run(h, 14, {}).behaviour, 'patrol');
+  // worn out: it sleeps, even with a quiet hand there, and wakes rested; a startle wakes it at once
+  h = host(m); h.set({ energy: 0.08 });
+  assert.equal(run(h, 3, {}).behaviour, 'sleep');
+  o = run(h, 20, {});
+  assert.ok(o.behaviour !== 'sleep' && o.drives.energy > 0.7, 'after 20 s it is ' + o.behaviour + ' with energy ' + o.drives.energy.toFixed(2));
+  h = host(m); h.set({ energy: 0.08 }); run(h, 3, {});
+  assert.notEqual(run(h, 1, { hand: 1, near: 1, fast: 1 }).behaviour, 'sleep');
+  // its traits are re-set by its drives: tired it is slower and calmer, startled quicker to look, bored more playful
+  h = host(m); h.set({ energy: 0.1 });
+  assert.ok(h.trait('pace', 10) < 6 && h.trait('calm', 10) > 14);
+  h = host(m); h.set({ arousal: 0.9 });
+  assert.ok(h.trait('alertness', 10) > 15 && h.trait('boldness', 10) < 7);
+  h = host(m); h.set({ boredom: 0.9 });
+  assert.ok(h.trait('playfulness', 10) > 15);
+  h = host(m);
+  for (const k of Object.keys(m.traits)) assert.equal(h.trait(k, 10), 10, 'at rest it is not as made: ' + k);
+  assert.ok(h.trait('pace', 20) <= 40 && host(m).trait('pace', 0) === 0);
+});
 await check('the build ships our own hand tracker beside the page', () => {
   const ours = readFileSync(join(out, 'kezjel', 'hands.js'), 'utf8');
   assert.equal(ours, readFileSync(join(REPO, 'Mobile/web/kezjel/hands.js'), 'utf8'));

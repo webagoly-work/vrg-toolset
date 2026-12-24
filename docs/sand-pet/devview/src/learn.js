@@ -118,8 +118,8 @@ export function learnPanel(box, { keep, handOn, track, onLike, onLearned }) {
   }
   async function drop(id) {
     moves = moves.filter((m) => m.id !== id);
+    draw(); // at once: the row must not stay to be pressed again while the store works
     try { await run('readwrite', (s) => s.delete(id)); } catch (e) { /* it was never stored */ }
-    draw();
   }
   // a file: a recording, a pack of them, or a film of a hand
   async function take(f) {

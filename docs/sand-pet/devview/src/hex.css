@@ -227,3 +227,10 @@ footer { margin-top: 22px; color: var(--faint); font: 12px var(--mono); }
 #view3d .moves .mv-use { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--dim); }
 #view3d .moves .mv-use input { accent-color: var(--acc); }
 #view3d #v3-learn[aria-pressed="true"] { color: var(--on-acc); background: var(--acc); }
+
+/* ---- the host's strip in the tablet: what it is doing, and its drives ---- */
+#view3d .tablet .hoststrip { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 0; border-top: 1px solid rgba(126, 211, 223, .16); }
+#view3d .tablet .hoststrip b { flex: 1 1 240px; font: 600 12px var(--caps); letter-spacing: .16em; text-transform: uppercase; color: var(--ink); }
+#view3d .tablet .hoststrip > span { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+#view3d .tablet .drive { display: inline-flex; flex-direction: column; gap: 3px; font: 10px var(--mono); color: var(--dim); min-width: 58px; }
+#view3d .tablet .drive i { display: block; height: 3px; background: linear-gradient(to right, var(--acc) calc(var(--v, 0) * 100%), rgba(141, 146, 151, .28) 0); }
