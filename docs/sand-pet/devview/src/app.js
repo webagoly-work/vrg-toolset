@@ -271,7 +271,7 @@ async function enter3d(e) {
       const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(mine.code), 'PBKDF2', false, ['deriveKey']);
       return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode('sand pet developer view: kept movements, v1'), iterations: 600000 }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
     })());
-    view3d = await open3d({ data, lab, keep, quality: params.get('q'), onClose: () => (view3d = null) });
+    view3d = await open3d({ data, lab, keep, quality: params.get('q'), scene: params.get('scene'), onClose: () => (view3d = null) });
     window.__view3d = view3d; // for the browser test and for a curious console
   } catch (err) {
     toast('3D: ' + err.message);

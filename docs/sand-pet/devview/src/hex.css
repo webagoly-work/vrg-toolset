@@ -241,3 +241,29 @@ footer { margin-top: 22px; color: var(--faint); font: 12px var(--mono); }
 /* with the tablet up, the buttons of the bottom edge go to the top, so that none lies under the glass */
 #view3d.tab-open .br { bottom: auto; top: 14px; }
 #view3d.tab-open .cam { top: 58px; }
+
+/* ---- the plain scene: the room alone in the void ---- */
+#view3d.plain { background: #000; }
+#view3d.plain .labels, #view3d.plain .callout { display: none; }
+/* the bottom edge's buttons wrap on a narrow screen instead of running off it */
+#view3d .br { flex-wrap: wrap; justify-content: flex-end; max-width: calc(100vw - 36px); gap: 6px 8px; }
+@media (max-width: 620px) { #view3d .hud button { height: 30px; padding: 0 15px; font-size: 12px; } }
+#view3d #v3-kez[aria-pressed="true"], #view3d #v3-palm[aria-pressed="true"] { color: var(--on-acc); background: var(--acc); }
+/* ---- Kéz: the hand's own view, over the room ---- */
+#view3d .kez { position: absolute; inset: 0; z-index: 1; background: #000; }
+#view3d .kez canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: default; }
+#view3d .kez .kez-said { position: absolute; left: 0; right: 0; top: 64px; margin: 0; text-align: center; font: 12px/16px var(--mono); color: var(--dim); pointer-events: none; }
+#view3d.kez-on .tablet, #view3d.kez-on .bl { display: none; }
+#view3d .hud, #view3d .moves { z-index: 2; }
+
+/* the buttons live at the top right, in rows that wrap, so the bottom edge is the tablet's alone; the camera's small
+   picture sits at the bottom right, above the tablet's grip */
+#view3d .br { bottom: auto; top: 14px; right: 18px; max-width: min(calc(100vw - 170px), 560px); }
+#view3d .cam, #view3d.tab-open .cam { top: auto; bottom: 46px; right: 18px; }
+#view3d .moves { top: 96px; }
+@media (max-width: 620px) { #view3d .tl b { font-size: 17px; letter-spacing: .2em; } #view3d .br { max-width: calc(100vw - 132px); right: 10px; top: 10px; gap: 5px 6px; } #view3d .moves { top: 132px; } #view3d .kez .kez-said { top: 124px; } }
+
+#view3d .kez .kez-tools { position: absolute; left: 0; right: 0; bottom: 18px; display: flex; flex-wrap: wrap; gap: 6px 8px; justify-content: center; align-items: center; padding: 0 12px; }
+#view3d .kez .kez-tools button[aria-pressed="true"] { color: var(--on-acc); background: var(--acc); }
+#view3d .kez .kez-tools button:disabled { opacity: .4; cursor: default; }
+#view3d .kez .kez-note { flex-basis: 100%; text-align: center; font: 12px/16px var(--mono); color: var(--dim); min-height: 16px; }

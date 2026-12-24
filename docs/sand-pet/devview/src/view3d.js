@@ -10,6 +10,8 @@
 //                 open, the fox comes to it; a grip beside it takes it up; a finger going round turns it
 //   learning      movement patterns: hand movements recorded, kept sealed, and played on the fox (learn.js, patterns.js)
 //   the host      the fox runs on a compiled model (host.js): drives, behaviours, traits it re-sets by itself
+//   Kéz           the hand's own view (kez.js): its node map in the middle of the screen, effects round it, the scan's skin
+//   (with ?scene=full only: the sky, the snow, and the three below; the default is the room alone in a black void)
 //   six tiles     the lab's experiments, each running the lab's own module on the processor, one or two a frame
 //   the ring      one hex cell per feature: active, new, in work, planned
 //   the helix     one bead per step of the history, newest on top
@@ -61,8 +63,10 @@ const mix = (a, b, t) => a + (b - a) * t;
 // ---------- shaders ----------
 import { wheel, CHARACTER, MOVEMENT, MADE } from './wheels.js';
 import { read as readHand, swirl as swirlMeter, watch as watchHand, track as trackFilm, BONES } from './hand.js';
-import { learnPanel } from './learn.js';
+import { learnPanel, sealed } from './learn.js';
+import { widths as scanWidths } from './scan.js';
 import { compile as compileHost, host as runHost } from './host.js';
+import { kezView } from './kez.js';
 
 const HASH = `
 float hash1(float n){ return fract(sin(n*12.9898)*43758.5453); }
@@ -623,19 +627,19 @@ void main(){
 }`;
 const FINAL_FS = `#version 300 es
 precision highp float;
-uniform sampler2D u_s; uniform sampler2D u_b; uniform float u_t; uniform vec2 u_res; uniform float u_bloom;
+uniform sampler2D u_s; uniform sampler2D u_b; uniform float u_t; uniform vec2 u_res; uniform float u_bloom; uniform float u_lens;
 in vec2 v_uv; out vec4 o;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453); }
 void main(){
   vec2 d = v_uv - 0.5; float r2 = dot(d, d);
-  vec2 off = d*r2*0.010;                                                    // the lens parts the colours a little, toward the edge
+  vec2 off = d*r2*0.010*u_lens;                                                    // the lens parts the colours a little, toward the edge
   vec3 c = vec3(texture(u_s, v_uv + off).r, texture(u_s, v_uv).g, texture(u_s, v_uv - off).b);
   vec3 glow = texture(u_b, v_uv).rgb;
   c += glow*u_bloom;
   c *= 1.12;
   c = (c*(2.51*c + 0.03))/(c*(2.43*c + 0.59) + 0.14);                       // a film-like shoulder
-  c *= 1.0 - r2*0.95;                                                       // the suit darkens toward the edge
-  c += (hash(gl_FragCoord.xy + fract(u_t)*91.0) - 0.5)*0.012;
+  c *= 1.0 - r2*0.95*u_lens;                                                       // the suit darkens toward the edge
+  c += (hash(gl_FragCoord.xy + fract(u_t)*91.0) - 0.5)*0.012*u_lens;
   o = vec4(max(c, 0.0), 1.0);
 }`;
 
@@ -814,10 +818,13 @@ const QUALITY = {
   high: { body: 150000, bed: 256, scale: 1, bloom: true, sims: 3, snow: 8000, solid: [80, 18, 1] },
 };
 
-export async function open3d({ data, lab, keep, onClose, quality }) {
+export async function open3d({ data, lab, keep, onClose, quality, scene: sceneWanted }) {
+  // plain (the default): the room and nothing else, in a black void. full: the sky, the lab's tiles, the ring, the helix too.
+  const plain = sceneWanted !== 'full';
   const root = document.createElement('div');
   root.id = 'view3d';
-  root.innerHTML = '<canvas></canvas><div class="labels"></div><div class="hud tl"><b>Sand pet</b><span>3D view</span></div><div class="hud bl"><span class="data" id="v3-read"></span></div><div class="tablet" id="v3-tab"><button type="button" class="grip" id="v3-grip" aria-expanded="false" aria-controls="v3-pane"><i></i><span>Traits</span></button><div class="pane" id="v3-pane" inert><section><h3>Character <em>behaviour</em></h3><svg id="v3-w1"></svg></section><section><h3>Movement <em>animation</em></h3><svg id="v3-w2"></svg></section><div class="hoststrip" id="v3-host" aria-live="off"><b id="v3-does"></b><span id="v3-drives"></span><button type="button" id="v3-hostfile">Host file</button></div><footer><span class="data" id="v3-trait">Drag a point, or anywhere on a wheel. 10 is the animal as it was made.</span><button type="button" id="v3-made">As made</button></footer></div></div><aside class="moves" id="v3-moves" hidden></aside><div class="hud cam" id="v3-cam" hidden><div class="eye"></div><span class="data" id="v3-camsaid"></span><button type="button" id="v3-flip">Other camera</button></div><div class="hud br"><button type="button" id="v3-learn" aria-pressed="false" aria-controls="v3-moves">Learn</button><button type="button" id="v3-away" aria-pressed="false">Away</button><button type="button" id="v3-hand" aria-pressed="false">Hand</button><button id="v3-q">Quality</button><button id="v3-close">Close</button></div><div class="callout" hidden><b></b><span></span></div>';
+  root.classList.toggle('plain', plain);
+  root.innerHTML = '<canvas></canvas><div class="labels"></div><div class="hud tl"><b>Sand pet</b><span>3D view</span></div><div class="hud bl"><span class="data" id="v3-read"></span></div><div class="tablet" id="v3-tab"><button type="button" class="grip" id="v3-grip" aria-expanded="false" aria-controls="v3-pane"><i></i><span>Traits</span></button><div class="pane" id="v3-pane" inert><section><h3>Character <em>behaviour</em></h3><svg id="v3-w1"></svg></section><section><h3>Movement <em>animation</em></h3><svg id="v3-w2"></svg></section><div class="hoststrip" id="v3-host" aria-live="off"><b id="v3-does"></b><span id="v3-drives"></span><button type="button" id="v3-hostfile">Host file</button></div><footer><span class="data" id="v3-trait">Drag a point, or anywhere on a wheel. 10 is the animal as it was made.</span><button type="button" id="v3-made">As made</button></footer></div></div><aside class="moves" id="v3-moves" hidden></aside><div class="hud cam" id="v3-cam" hidden><div class="eye"></div><span class="data" id="v3-camsaid"></span><button type="button" id="v3-flip">Other camera</button></div><div class="hud br"><button type="button" id="v3-kez" aria-pressed="false" title="The hand’s own view">Kéz</button><button type="button" id="v3-palm" aria-pressed="false" title="The hand turned as you see your own">Palm away</button><button type="button" id="v3-learn" aria-pressed="false" aria-controls="v3-moves">Learn</button><button type="button" id="v3-away" aria-pressed="false">Away</button><button type="button" id="v3-hand" aria-pressed="false">Hand</button><button id="v3-q">Quality</button><button id="v3-close">Close</button></div><div class="callout" hidden><b></b><span></span></div>';
   document.body.append(root);
   const canvas = root.querySelector('canvas');
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
@@ -1279,6 +1286,34 @@ export async function open3d({ data, lab, keep, onClose, quality }) {
     hand = performance.now();
   };
   awayBtn.addEventListener('click', () => setAway(!away));
+  // Kéz: the hand's own view (kez.js), in place of the pet's room while it is on; and the hand turned palm away
+  const kez = kezView(root);
+  const kezBtn = root.querySelector('#v3-kez'), palmBtn = root.querySelector('#v3-palm');
+  const setKez = (on) => {
+    kez.show(on);
+    kezBtn.setAttribute('aria-pressed', String(!!on));
+    root.classList.toggle('kez-on', !!on);
+  };
+  const setPalmAway = (on) => {
+    palmAway = kez.palmAway = !!on;
+    palmBtn.setAttribute('aria-pressed', String(palmAway));
+  };
+  // the scan is made from the camera's picture as it is now; it is kept sealed like the movements, and read back at the start
+  const shot = document.createElement('canvas');
+  kez.grab = () => {
+    const v = cam3 && cam3.video;
+    if (!v || !v.videoWidth) return null;
+    const k = Math.min(1, 480 / v.videoWidth); // a picture 480 across is enough to measure a hand
+    shot.width = Math.round(v.videoWidth * k);
+    shot.height = Math.round(v.videoHeight * k);
+    const g2 = shot.getContext('2d', { willReadFrequently: true });
+    g2.drawImage(v, 0, 0, shot.width, shot.height);
+    return g2.getImageData(0, 0, shot.width, shot.height);
+  };
+  kez.onScan = (doc) => keep && keep().then((key) => (doc ? sealed.put(key, 'scan-hand', doc) : sealed.drop('scan-hand'))).catch(() => {});
+  if (keep) keep().then((key) => sealed.get(key, 'scan-hand')).then((doc) => doc && !kez.scan && kez.setScan(doc, false)).catch(() => {});
+  kezBtn.addEventListener('click', () => setKez(!kez.on));
+  palmBtn.addEventListener('click', () => setPalmAway(!palmAway));
   // the learning mode: movement patterns, kept and played (learn.js)
   let learned = null; // what the kept movements teach (learn()): { rise, fall, … } in seconds, or null: its own timing
   const movesBox = root.querySelector('#v3-moves'), learnBtn = root.querySelector('#v3-learn');
@@ -1297,6 +1332,7 @@ export async function open3d({ data, lab, keep, onClose, quality }) {
   const onKey = (e) => {
     if (/^(INPUT|TEXTAREA)$/.test((e.target && e.target.tagName) || '')) return;
     if ((e.key === 'l' || e.key === 'L') && !e.ctrlKey && !e.metaKey && !e.altKey) return setLearn(movesBox.hidden);
+    if ((e.key === 'k' || e.key === 'K') && !e.ctrlKey && !e.metaKey && !e.altKey) return setKez(!kez.on);
     if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) return setAway(!away);
     if (e.key === 'Escape') tabOpen ? setTab(false) : close(); // the sheet goes down first
     else if ((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey && !e.altKey) setTab(!tabOpen);
@@ -1318,6 +1354,7 @@ export async function open3d({ data, lab, keep, onClose, quality }) {
     return norm(add(inv.f, add(scale(inv.r, nx * inv.tx), scale(inv.u, ny * inv.ty))));
   }
   function click(cx, cy) {
+    if (plain) return setAway(away); // nothing to pick outside the room
     // a slab: go and look at it. The bed: a wound. Anything else: back to the whole.
     const d = ray(cx, cy);
     let best = null;
@@ -1454,12 +1491,14 @@ export async function open3d({ data, lab, keep, onClose, quality }) {
     life.like = { floor, seconds: Math.max(1.5, p.seconds * 2.2), rounds, t: -1.2, kind: p.kind }; // it walks slower than a hand moves; first it goes to the start
     life.rest = 0;
   }
+  let palmAway = false; // the hand turned as its owner sees it: what is nearer its camera is farther from the viewer
   let away = false; // the away view: first person, the hand reaching from the eye into the room
   const LIMIT = [ROOM.hx - 0.42, ROOM.hz - 0.40]; // as far as its middle may go
   // A tracked hand (21 picture points, perhaps their 3D shape) put into the room: across the picture is across the
   // screen, up is up, and a hand nearer its camera comes nearer the one who looks. null: no hand seen.
   function setHand(h, time = lastTime) {
     const r = h && readHand(h.pts, h.aspect || 4 / 3, h.world || null);
+    kez.feed(r ? h : null, time * 1000, hand3.spin);
     if (!r || !inv) return ((hand3.fresh = false), fingertip.reset(), (hand3.spin = 0));
     const flip = h.mirrored ? -1 : 1, asp = h.aspect || 4 / 3;
     const near = Math.max(0, Math.min(1, (r.size - 0.14) / 0.30)); // 0 far from its camera … 1 close to it
@@ -1477,7 +1516,7 @@ export async function open3d({ data, lab, keep, onClose, quality }) {
     } else {
       // seen from outside: across the picture is across the screen, up is up, nearer its camera is nearer the viewer
       const R = norm([inv.r[0], 0, inv.r[2]]), V = norm([eye[0], 0, eye[2]]); // the screen's right and the viewer's side, on the floor
-      const across = (r.palm[0] - 0.5) * flip * 2 * ROOM.hx * 0.95, deep = (near * 2 - 1) * ROOM.hz * 0.9;
+      const across = (r.palm[0] - 0.5) * flip * 2 * ROOM.hx * 0.95, deep = (near * 2 - 1) * ROOM.hz * 0.9 * (palmAway ? -1 : 1); // palm away: pushed toward its camera, it goes away from the viewer
       const inRoom = (x, y, z) => [Math.max(-ROOM.hx + 0.08, Math.min(ROOM.hx - 0.08, x)), Math.max(ROOM.y0 + 0.04, Math.min(ROOM.y1 - 0.04, y)), Math.max(-ROOM.hz + 0.08, Math.min(ROOM.hz - 0.08, z))];
       const palm = inRoom(R[0] * across + V[0] * deep, ROOM.y0 + 0.1 + (1 - r.palm[1]) * (ROOM.y1 - ROOM.y0 - 0.2), R[2] * across + V[2] * deep);
       hand3.palm = hand3.palm.map((v, i) => mix(v, palm[i], k));
@@ -1485,7 +1524,7 @@ export async function open3d({ data, lab, keep, onClose, quality }) {
     }
     for (let i = 0; i < 21; i++) {
       // toward its camera is toward the viewer from outside, and away from the viewer in the away view (dz: deeper in)
-      const q = place((h.pts[i][0] - r.palm[0]) * asp * flip * unit, (r.palm[1] - h.pts[i][1]) * unit, (h.pts[i][2] || 0) * asp * unit * (away ? -1 : 1));
+      const q = place((h.pts[i][0] - r.palm[0]) * asp * flip * unit, (r.palm[1] - h.pts[i][1]) * unit, (h.pts[i][2] || 0) * asp * unit * (away || palmAway ? -1 : 1));
       for (let j = 0; j < 3; j++) hand3.pts[i * 3 + j] = mix(hand3.pts[i * 3 + j], q[j], k);
     }
     hand3.hold = r.hold;
@@ -1689,6 +1728,7 @@ export async function open3d({ data, lab, keep, onClose, quality }) {
   function frame(now) {
     if (closed) return;
     raf = requestAnimationFrame(frame);
+    if (kez.on) return ((last = now), undefined); // the hand's own view is up: the room waits, and costs nothing
     if (document.hidden) return;
     resize();
     const time = still ? 12 : held !== null ? held : (now - t0) / 1000 + CYCLE - 1.9; // it opens as the grains whirl in and become the fox
@@ -1713,15 +1753,14 @@ export async function open3d({ data, lab, keep, onClose, quality }) {
     const px = Hd / (2 * Math.tan(fov / 2)); // pixels per world unit at distance 1
 
     // the lab's worlds: a few each frame, in turn
-    if (!still) {
+    if (!still && !plain) {
       for (let i = 0; i < Q.sims; i++) {
         const key = simOrder[simAt++ % simOrder.length];
         sims[key].step();
         if (sims[key].tex) put(sims[key].tex, sims[key].frame());
       }
     }
-    slabParticles();
-    simulateField(time);
+    if (!plain) (slabParticles(), simulateField(time));
 
     lastTime = time;
     if (tabOpen && stats.frames % 6 === 0) showHost();
@@ -1734,7 +1773,7 @@ export async function open3d({ data, lab, keep, onClose, quality }) {
     const fox = foxShare(form);
     gl.bindFramebuffer(gl.FRAMEBUFFER, scene.fb);
     gl.viewport(0, 0, Wd, Hd);
-    gl.clearColor(...COL.bg, 0);
+    gl.clearColor(...(plain ? [0, 0, 0] : COL.bg), 0);
     gl.depthMask(true);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.BLEND);
@@ -1750,7 +1789,7 @@ export async function open3d({ data, lab, keep, onClose, quality }) {
     gl.useProgram(P.sky.p);
     rays(P.sky);
     gl.uniform1f(P.sky.u.u_t, time);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (!plain) gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
@@ -1760,7 +1799,7 @@ export async function open3d({ data, lab, keep, onClose, quality }) {
     gl.uniform1f(P.floor.u.u_t, time);
     gl.uniform1f(P.floor.u.u_ripple, life.ripple);
     gl.uniform1f(P.floor.u.u_beat, beatOf(form));
-    if (eye[1] > FLOOR_Y) gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (eye[1] > FLOOR_Y && !plain) gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.disable(gl.BLEND);
 
     // solid things, with depth: the office floor, the tiles, the body's grains, the body made flesh
@@ -1780,7 +1819,7 @@ export async function open3d({ data, lab, keep, onClose, quality }) {
     gl.uniformMatrix4fv(P.slab.u.u_vp, false, vp);
     gl.uniform1i(P.slab.u.u_s, 0);
     gl.activeTexture(gl.TEXTURE0);
-    for (const s of slabs) {
+    for (const s of plain ? [] : slabs) {
       gl.uniformMatrix4fv(P.slab.u.u_m, false, s.m);
       gl.uniform1f(P.slab.u.u_fade, smooth(1.7, 3.0, Math.hypot(...sub(s.pos, eye))));
       const sim = sims[s.key];
@@ -1884,13 +1923,13 @@ export async function open3d({ data, lab, keep, onClose, quality }) {
     gl.uniform1f(P.snow.u.u_t, time);
     gl.uniform1f(P.snow.u.u_px, px);
     gl.uniform3f(P.snow.u.u_room, ROOM.hx, ROOM.hz, ROOM.y1);
-    gl.drawArrays(gl.POINTS, 0, Q.snow);
+    if (!plain) gl.drawArrays(gl.POINTS, 0, Q.snow);
 
     gl.useProgram(P.line.p);
     gl.bindVertexArray(B.lines.vao);
     gl.uniformMatrix4fv(P.line.u.u_vp, false, vp);
     gl.uniform1f(P.line.u.u_t, time);
-    gl.drawArrays(gl.LINES, 0, B.lines.n);
+    if (!plain) gl.drawArrays(gl.LINES, 0, B.lines.n);
     if (hand3.on > 0.02) { // the hand: its bones as lines of light, its joints as points; brighter when it grips
       const a = hand3.on * (hand3.hold ? 1 : 0.62), c = hand3.hold ? COL.ink : COL.acc, at = (i) => [hand3.pts[i * 3], hand3.pts[i * 3 + 1], hand3.pts[i * 3 + 2]];
       gl.disable(gl.DEPTH_TEST); // seen through the animal and the glass, as a thing of light
@@ -1903,16 +1942,19 @@ export async function open3d({ data, lab, keep, onClose, quality }) {
     gl.useProgram(P.pts.p);
     gl.uniformMatrix4fv(P.pts.u.u_vp, false, vp);
     gl.uniform1f(P.pts.u.u_px, px);
-    gl.bindVertexArray(B.pts.vao);
-    gl.drawArrays(gl.POINTS, 0, B.pts.n);
-    gl.bindVertexArray(B.slabPts.vao);
-    gl.drawArrays(gl.POINTS, 0, B.slabPts.n);
+    if (!plain) {
+      gl.bindVertexArray(B.pts.vao);
+      gl.drawArrays(gl.POINTS, 0, B.pts.n);
+      gl.bindVertexArray(B.slabPts.vao);
+      gl.drawArrays(gl.POINTS, 0, B.slabPts.n);
+    }
     if (hand3.on > 0.02) {
       const a = hand3.on * (hand3.hold ? 1 : 0.8), c = hand3.hold ? COL.ink : COL.acc, tips = new Set([4, 8, 12, 16, 20]);
       const pts = [];
       const at = (i) => [hand3.pts[i * 3], hand3.pts[i * 3 + 1], hand3.pts[i * 3 + 2]];
       for (let i = 0; i < 21; i++) pts.push(...at(i), ...c, a, tips.has(i) ? 0.085 : 0.06, 0);
-      for (const [i, j] of BONES) for (let t = 1; t < 5; t++) pts.push(...at(i).map((v, n) => mix(v, at(j)[n], t / 5)), ...c, a * 0.42, 0.058, 0); // a finger has thickness
+      const thick = kez.scan ? scanWidths(kez.scan, 0.46) : null; // scanned: each bone as thick as that hand's own
+      BONES.forEach(([i, j], b) => { for (let t = 1; t < 5; t++) pts.push(...at(i).map((v, n) => mix(v, at(j)[n], t / 5)), ...c, a * 0.42, thick ? Math.max(0.03, thick[b]) : 0.058, 0); }); // a finger has thickness
       for (const [i, j] of [[5, 9], [9, 13], [13, 17], [1, 5]]) for (let t = 1; t < 4; t++) { // and the palm is not hollow
         const m = at(i).map((v, n) => (v + at(j)[n]) / 2);
         pts.push(...m.map((v, n) => mix(v, at(0)[n], t / 4)), ...c, a * 0.3, 0.075, 0);
@@ -1965,7 +2007,8 @@ export async function open3d({ data, lab, keep, onClose, quality }) {
     gl.uniform1i(P.final.u.u_s, 0);
     gl.uniform1i(P.final.u.u_b, 1);
     gl.uniform1f(P.final.u.u_t, time);
-    gl.uniform1f(P.final.u.u_bloom, Q.bloom ? 1.05 : 0);
+    gl.uniform1f(P.final.u.u_bloom, Q.bloom ? (plain ? 0.6 : 1.05) : 0);
+    gl.uniform1f(P.final.u.u_lens, plain ? 0 : 1); // plain: no parted colours, no darkened edge, no film grain
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     // ---- words: the slabs' names, and the thing under the pointer ----
@@ -2022,6 +2065,7 @@ export async function open3d({ data, lab, keep, onClose, quality }) {
   function close() {
     if (closed) return;
     closed = true;
+    kez.stop();
     camOff(); // the camera goes dark with the view
     cancelAnimationFrame(raf);
     window.removeEventListener('keydown', onKey);
@@ -2038,6 +2082,7 @@ export async function open3d({ data, lab, keep, onClose, quality }) {
     get host() { return { on: hostOn, ...does, model: theHost.model, traits: Object.fromEntries(Object.keys(traits).map((k) => [k, tr(k) * 10])) }; },
     setDrives(d) { theHost.set(d); does = theHost.state; }, setHost(on) { hostOn = !!on; },
     learning, setLearn, moveLike, get learned() { return learned; }, get like() { return life.like ? { t: life.like.t, seconds: life.like.seconds, rounds: life.like.rounds, floor: life.like.floor } : null; },
+    plain, kez, setKez, setPalmAway, get palmAway() { return palmAway; },
     setAway, get away() { return away; }, get eye() { return [...eye]; },
     setHand, get hand() { return { on: hand3.on, palm: [...hand3.palm], pts: Array.from(hand3.pts), hold: hand3.hold, open: hand3.open, spin: hand3.spin, camera: !!cam3 }; }, setTablet: setTab, get fox() { return { pos: [...life.pos], heading: life.heading, move: life.move, resting: life.rest > 0, held: life.held, lift: life.lift, spin: life.spin }; },
     // for a look at a later moment of its round: the walk run forward by so many seconds, with its rests skipped when asked

@@ -313,6 +313,76 @@ await check('the host: its reactions come from its inner state: the same hand me
   for (const k of Object.keys(m.traits)) assert.equal(h.trait(k, 10), 10, 'at rest it is not as made: ' + k);
   assert.ok(h.trait('pace', 20) <= 40 && host(m).trait('pace', 0) === 0);
 });
+await check('Kéz: the hand’s map is laid out in the middle of the screen at one size, wherever the hand is in the picture; palm away turns its depth', async () => {
+  const { layout } = await import('./src/kez.js');
+  const S = createRequire(import.meta.url)('../../../Mobile/gesture/synth.js');
+  const at = (x, y, z = 0.38, o = { pitch: 40 }) => { const h = S.hand({ ...o, pos: [0, 0.05, z] }), c = [0, 5, 9, 13, 17].reduce((a, i) => [a[0] + h.image[i][0] / 5, a[1] + h.image[i][1] / 5], [0, 0]); return { pts: h.image.map((q) => [q[0] - c[0] + x, q[1] - c[1] + y, q[2]]), world: h.world, aspect: 4 / 3, mirrored: true }; };
+  const mid = (l) => [0, 5, 9, 13, 17].reduce((a, i) => [a[0] + l.pts[i][0] / 5, a[1] + l.pts[i][1] / 5], [0, 0]);
+  const a = layout(at(0.2, 0.3), 800, 600), b = layout(at(0.8, 0.7), 800, 600);
+  assert.equal(a.pts.length, 21);
+  for (const l of [a, b]) assert.ok(Math.abs(mid(l)[0] - 400) < 0.01 && Math.abs(mid(l)[1] - 300) < 0.01, 'the palm is not in the middle');
+  for (let i = 0; i < 21; i++) assert.ok(Math.abs(a.pts[i][0] - b.pts[i][0]) < 0.01 && Math.abs(a.pts[i][1] - b.pts[i][1]) < 0.01, 'the map moved with the hand');
+  // a hand far from its camera and one close to it are drawn the same size
+  const near = layout(at(0.5, 0.5, 0.3), 800, 600), far = layout(at(0.5, 0.5, 0.7), 800, 600);
+  const span = (l) => Math.hypot(l.pts[12][0] - l.pts[0][0], l.pts[12][1] - l.pts[0][1]);
+  // (in the picture the near one is more than twice the far one; what is left is the hand's own perspective)
+  assert.ok(Math.abs(span(near) / span(far) - 1) < 0.2, 'near and far differ in size: ' + (span(near) / span(far)).toFixed(3));
+  assert.ok(Math.hypot(at(0.5, 0.5, 0.3).pts[12][0] - at(0.5, 0.5, 0.3).pts[0][0], at(0.5, 0.5, 0.3).pts[12][1] - at(0.5, 0.5, 0.3).pts[0][1]) > 1.8 * Math.hypot(at(0.5, 0.5, 0.7).pts[12][0] - at(0.5, 0.5, 0.7).pts[0][0], at(0.5, 0.5, 0.7).pts[12][1] - at(0.5, 0.5, 0.7).pts[0][1]));
+  // every point is on the screen, also on a narrow one, with room for its words
+  for (const [w, h] of [[800, 600], [360, 740], [300, 300]]) for (const p of layout(at(0.5, 0.5), w, h).pts) assert.ok(p[0] > 20 && p[0] < w - 20 && p[1] > 20 && p[1] < h - 20);
+  // a camera on the far side is not mirrored: left and right swap
+  const plain = layout({ ...at(0.5, 0.5), mirrored: false }, 800, 600);
+  assert.equal(Math.sign(plain.pts[4][0] - plain.pts[20][0]), -Math.sign(layout(at(0.5, 0.5), 800, 600).pts[4][0] - layout(at(0.5, 0.5), 800, 600).pts[20][0]));
+  // palm away: the same places on the screen, the depths turned round
+  const front = layout(at(0.5, 0.5), 800, 600), back = layout(at(0.5, 0.5), 800, 600, { palmAway: true });
+  let deep = 0;
+  for (let i = 0; i < 21; i++) {
+    assert.ok(Math.abs(front.pts[i][0] - back.pts[i][0]) < 1e-9 && Math.abs(front.pts[i][1] - back.pts[i][1]) < 1e-9);
+    assert.ok(Math.abs(front.pts[i][2] + back.pts[i][2]) < 1e-9);
+    deep = Math.max(deep, Math.abs(front.pts[i][2]));
+  }
+  assert.ok(deep > 0.1, 'the hand has no depth to turn');
+  assert.equal(layout(null, 800, 600), null);
+  assert.equal(layout({ pts: Array.from({ length: 21 }, () => [0.5, 0.5, 0]) }, 800, 600), null);
+});
+await check('the hand scan: from a picture it measures each finger’s girth and traces the border; it refuses a fist and a background of the hand’s colour', async () => {
+  const { scan, refuse, widths, FINGER_BONES, SCAN } = await import('./src/scan.js');
+  const { picture } = await import('./test-hand.mjs');
+  const { BONES } = await import('./src/hand.js');
+  const S = createRequire(import.meta.url)('../../../Mobile/gesture/synth.js');
+  const open = S.hand({ pitch: 88, curl: [4, 4, 4, 4] }), W = 320, H = 240;
+  assert.equal(FINGER_BONES.length, 15);
+  for (const half of [0.08, 0.11]) {
+    const out = scan(picture(open.image, W, H, half, { noise: 6 }), W, H, open.image, open.world, { at: '2026-12-24T00:00:00Z' });
+    assert.equal(out.refused, undefined, out.refused);
+    const s = out.scan;
+    assert.deepEqual([s.format, s.version], [SCAN, 1]);
+    assert.equal(refuse(s), null);
+    const got = FINGER_BONES.map(({ i }) => s.girth[i]).sort((a, b) => a - b), mid = got[7];
+    assert.ok(Math.abs(mid - half) < 0.02, `a girth of ${half} was measured as ${mid}`);
+    assert.ok(got[0] > half - 0.03 && got[14] < half + 0.07, 'a finger is far off: ' + got[0] + ' to ' + got[14]);
+    // the border goes round the whole hand: it reaches past every fingertip's point and encloses the palm's middle
+    assert.ok(s.border.length >= 24 && s.border.every((p) => p.length === 3));
+    for (const tip of [8, 12, 16, 20]) assert.ok(Math.min(...s.border.map((p) => p[1])) < s.pose[tip][1] + 0.02, 'the border stops short of fingertip ' + tip);
+    assert.ok(s.area > 1 && s.area < 3.5, 'its area is ' + s.area + ' palm lengths squared');
+    assert.ok(Math.abs(s.palmMetres - 0.09) < 0.02 && s.bones.length === BONES.length, 'the palm is ' + s.palmMetres + ' m');
+    assert.equal(JSON.stringify(s), JSON.stringify(JSON.parse(JSON.stringify(s))));
+  }
+  // a thicker hand scans thicker, and is drawn thicker
+  const thin = scan(picture(open.image, W, H, 0.08), W, H, open.image, open.world).scan, thick = scan(picture(open.image, W, H, 0.11), W, H, open.image, open.world).scan;
+  const wThin = widths(thin, 100), wThick = widths(thick, 100);
+  assert.equal(wThin.length, BONES.length);
+  assert.ok(wThin.every((v) => v > 0) && wThick[5] > wThin[5] * 1.2);
+  // refusals, each with its reason
+  const fist = S.hand({ pitch: 88, curl: [85, 85, 85, 85], thumb: 'tucked' });
+  assert.match(scan(picture(fist.image, W, H, 0.1), W, H, fist.image, fist.world).refused, /open/);
+  assert.match(scan(picture(open.image, W, H, 0.1, { ground: [205, 150, 120] }), W, H, open.image, open.world).refused, /background/);
+  assert.match(scan(new Uint8ClampedArray(W * H * 4), W, H, Array.from({ length: 21 }, () => [0.5, 0.5, 0])).refused, /no hand/);
+  assert.match(refuse({ format: 'x' }), /not a vrg-hand-scan/);
+  assert.match(refuse({ ...thin, version: 3 }), /version/);
+  assert.match(refuse({ ...thin, girth: {} }), /girth/);
+  assert.match(refuse({ ...thin, border: [[1, 2]] }), /border/);
+});
 await check('the build ships our own hand tracker beside the page', () => {
   const ours = readFileSync(join(out, 'kezjel', 'hands.js'), 'utf8');
   assert.equal(ours, readFileSync(join(REPO, 'Mobile/web/kezjel/hands.js'), 'utf8'));
