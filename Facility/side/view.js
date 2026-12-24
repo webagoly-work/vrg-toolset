@@ -25,7 +25,7 @@
 
   function create({ base, fx, S, kinds, calm = () => false }) {
     const B = base.getContext('2d', { alpha: false }), F = fx.getContext('2d');
-    let P = K.NIGHT, W = 10, H = 10, dpr = 1, cam = { x: 1160, y: 405, z: .7 }, goal = null, t = 0, dirty = true, stamp = 0, moved = 0, L = S.layout, svc = null, low = null, hi = null, service = 0, serviceOn = false, only = null;
+    let P = K.NIGHT, W = 10, H = 10, dpr = 1, cam = { x: 1160, y: 405, z: .7 }, goal = null, t = 0, dirty = true, stamp = 0, moved = 0, L = S.layout, svc = null, low = null, hi = null, service = 0, serviceOn = false, only = null, step = 0;
     const maps = new Map(), widths = new Map(), hooks = { under: [], over: [] }, sel = { room: '', sid: '', hover: '' };
     const sheet = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
     const deep = () => L.service.floor + L.service.slab + L.service.ceil;
@@ -89,7 +89,7 @@
       F.setTransform(1, 0, 0, 1, 0, 0); F.clearRect(0, 0, fx.width, fx.height); world(F); const still = calm(), T = still ? 0 : t, veil = 1 - .6 * service;
       F.globalAlpha = veil;
       for (const l of S.lifts.values()) if (seen(l.rec.x, l.y - 60, l.rec.w, 80)) cabin(l);
-      for (const R of S.rooms.values()) { const r = R.rec; if (R.light < .05 && !kindOf(r).always || !seen(r.x, r.y - r.h, r.w, r.h)) continue; const f = kindOf(r).live; if (!f) continue; F.save(); F.beginPath(); F.rect(r.x, r.y - r.h, r.w, r.h); F.clip(); F.translate(r.x, r.y); F.globalAlpha = veil * (kindOf(r).always ? 1 : Math.min(1, R.light + .15)); const A = K.artist(F, P, { w: r.w, h: r.h, seed: r.seed, lit: true }); A.room = r; try { f(A, T, useOf(R), r); } catch (e) { if (!f.told) { f.told = 1; console.error('live ' + r.id + ': ' + e.message); } } F.restore(); }
+      for (const R of S.rooms.values()) { const r = R.rec; const k = kindOf(r); if (R.light < .05 && !k.always && !k.parts || !seen(r.x, r.y - r.h, r.w, r.h)) continue; const f = k.live, use = useOf(R); if (!f) continue; if (use.any || k.always || r.area === 'lounge') R.tick = (R.tick || r.seed) + step; const t1 = still ? r.seed : R.tick || r.seed; F.save(); F.beginPath(); F.rect(r.x, r.y - r.h, r.w, r.h); F.clip(); F.translate(r.x, r.y); F.globalAlpha = veil * (k.always ? 1 : Math.min(1, R.light + (k.parts ? .26 : .15))); const A = K.artist(F, P, { w: r.w, h: r.h, seed: r.seed, lit: true }); A.room = r; try { if (R.light >= .05 || k.always) f(A, t1, use, r); if (k.parts) k.parts(A, t1, use, r); } catch (e) { if (!f.told) { f.told = 1; console.error('live ' + r.id + ': ' + e.message); } } F.restore(); }
       for (const h of hooks.under) h(F, P, T);
       F.globalAlpha = veil;
       for (const a of S.actors.values()) if (!a.riding && seen(a.x - 30, a.y - 60, 60, 70)) figure(a, T);
@@ -152,7 +152,7 @@
 
     // ---------------------------------------------------------------- one frame; returns the wait before the next one
     function frame(now, dt) {
-      stamp = now; t += dt;
+      stamp = now; t += dt; step = dt;
       if (goal) { const k = clamp((now - goal.at) / goal.ms, 0, 1), e = ease(k), a = goal.a, b = goal.b, z = a.z * Math.pow(b.z / a.z, e), q = Math.abs(b.z / a.z - 1) < .01 ? e : (1 / a.z - 1 / z) / (1 / a.z - 1 / b.z); cam = { z, x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q }; moved = now; dirty = true; if (k >= 1) { cam = b; goal = null; } }
       const want = serviceOn ? 1 : 0; if (service !== want) { service = calm() ? want : clamp(service + Math.sign(want - service) * dt * 2.6, 0, 1); dirty = true; }
       let fading = false; for (const R of S.rooms.values()) if (R.fading) fading = true; if (fading) dirty = true;

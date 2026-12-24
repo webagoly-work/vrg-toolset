@@ -1,5 +1,7 @@
-// rooms.js: the list of room kinds. A kind is { spots(w, h) → { read, desk, run, comm: [x, pose, dir], seats? }, art(A), live(A, t, use) }.
+// rooms.js: the list of room kinds. A kind is { spots(w, h) → { read, desk, run, comm: [x, pose, dir], seats?, posts? }, art(A), live(A, t, use) }.
 //   art   the still picture (drawn twice: lit and dark)     live   what moves, and only while somebody uses it: use.read, use.desk, use.run, use.comm
+//   parts(A, t, use)   a machine's moving part, drawn always (faint in the dark); t stands still while nobody works there, so it stops where it is
+//   seats = where helpers wait and where the lounge's guests sit; posts = a working place for each helper, in rooms made for many
 //   dir 1 = the figure looks right. Poses are in people.js. The kinds themselves are in rooms-<division>.js.
 (function (root) {
   'use strict';

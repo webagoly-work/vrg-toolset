@@ -51,11 +51,12 @@
       for (const x of [14, w * .46]) { const ww = w * .38; A.foot(x, ww); for (const k of [x, x + ww / 2, x + ww - 2]) A.box(k, 4, 2, h - 26, P.blue, { flat: 1 }); for (const b of [4, 32, 58]) { A.box(x, b, ww, 2.4, P.ochre, { flat: 1 }); } }
       const L = 14, D = w * .46, ww = w * .38; drum(A, L + 14, 6.4, 11.6, P.red); drum(A, L + 40, 6.4, 10, P.blue); drum(A, L + 60, 6.4, 7.4, P.ochre); A.crates(L + 4, 34.4, ww - 6, 21, { min: 10, max: 18 }); for (let i = 0; i < 5; i++) { A.disc(L + 11 + i * 13, 67, 6.4, null, A.pick([P.white, P.red, P.dark, P.blue]), 2.4); }
       A.crates(D + 4, 6.4, ww * .55, 22, { min: 11, max: 20 }); drum(A, D + ww - 14, 6.4, 11, P.green); for (let i = 0; i < 9; i++) A.box(D + 4, 34.4 + i * 1.9, ww - 8 - (i % 3) * 4, 1.6, i % 2 ? P.white : P.steel, { flat: 1, lw: .25 }); A.crates(D + 4, 60.4, ww - 8, 15, { colors: [P.teal, P.cork, P.steel] });
-      A.path([[10, h - 12], [w - 10, h - 12]], P.steel, 2.2); cage(A, w * .5);
+      A.path([[10, h - 12], [w - 10, h - 12]], P.steel, 2.2);
       A.table(w * .855, 1.6, 22, 24, P.steel); A.screen(w * .855 + 5, 30, 12, 9, 'bars', { stand: 2 }); A.path([[w * .43, 2], [w * .455, 76]], P.oak, 1.4); A.path([[w * .4, 2], [w * .425, 76]], P.oak, 1.4); for (let i = 0; i < 9; i++) A.path([[w * .4028 + i * .72, 8 + i * 8], [w * .4328 + i * .72, 8 + i * 8]], P.oak, 1);
       A.tube(w * .14, 52, { b: h - 7, c: P.neutral, k: .3 }); A.tube(w * .55, 52, { b: h - 7, c: P.neutral, k: .3 }); A.ambient(P.neutral, .05); A.wear(5);
     },
-    live(A, t, use) { const { w, P } = A; if (use.run) { const x = w * (.5 + .34 * Math.sin(t * .55)); A.g.fillStyle = A.a(P.shade, .0); cage(A, x); A.box(x - 4, A.h - 44, 8, 6.4, P.cork); } if (use.desk) screen(A, w * .855 + 5, 30, 12, 9, 'bars', t); },
+    live(A, t, use) { const { w, P } = A; P; if (use.desk) screen(A, w * .855 + 5, 30, 12, 9, 'bars', t); },
+    parts(A, t, use) { const x = A.w * (.5 + .34 * Math.sin(t * .55)); cage(A, x); if (use.any) A.box(x - 4, A.h - 44, 8, 6.4, A.P.cork); },
   };
 
   // Ügyféltárgyaló: a living room rather than an office: armchairs, the model of the house on the table, coffee.

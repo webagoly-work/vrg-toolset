@@ -37,6 +37,8 @@
       const R = rooms.get(a.room); if (!R) return { x: a.x, y: a.y, pose: 'stand', dir: 1 };
       const sp = R.spots, r = R.rec, m = a.mark;
       if (r.area === 'lounge' && sp.seats) { const n = sp.seats.length, s = sp.seats[a.slot % n]; return { x: r.x + s[0], y: r.y, pose: s[1], dir: s[2] }; }
+      // a room made for many has a place of its own for each helper
+      if (a.helper && sp.posts && a.state === 'work') { const s = sp.posts[a.slot % sp.posts.length], n = Math.floor(a.slot / sp.posts.length); return { x: r.x + Math.max(12, Math.min(r.w - 12, s[0] + n * 14)), y: r.y, pose: s[1], dir: s[2] }; }
       if (a.helper && sp.seats && a.state !== 'work') { const s = sp.seats[a.slot % sp.seats.length]; return { x: r.x + s[0], y: r.y, pose: s[1], dir: s[2] }; }
       const s = sp[a.station] || sp.desk, sit = /type|sit/.test(s[1]);
       // several at one place stand beside each other; whoever came first keeps the chair
@@ -106,7 +108,7 @@
     const bright = r => 1 - Math.exp(-r / 14000);
     function lightOf(R) {
       const here = R.sids.map(id => sessions.find(s => s.id === id)).filter(Boolean); if (!here.length) return 0;
-      if (R.rec.area === 'lounge') return .5;
+      if (R.rec.area === 'lounge') return .72;
       return Math.max(...here.map(s => { const r = rate(s); return r == null ? { work: 1, think: .9, ask: .7, done: .55 }[s.state] || .5 : .42 + .58 * bright(r); }));
     }
 
