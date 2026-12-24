@@ -8,13 +8,13 @@
   const VF = root.VF = root.VF || {};
   const WALK = 92, HURRY = 150, STRIDE = .172;          // units a second; radians of the walking phase per unit
   const LIFT_V = 330, LIFT_A = 420, DOOR = .5, SEATS = 8;
-  const STALL_MS = { think: 12 * 60e3, work: 15 * 60e3 };
 
   // one word for how a session is, the same everywhere on the page
-  function markOf(s, now) {
+  function markOf(s) {
     if (s.failed) return 'fail';
+    if (s.state === 'unknown') return 'unknown';
     if (s.state === 'ask' || s.state === 'done' || s.state === 'rest') return s.state;
-    if (s.stalled || (now && s.at && now - s.at > (STALL_MS[s.state] || Infinity))) return 'stall';
+    if (s.stalled) return 'stall';
     return s.state === 'think' ? 'think' : 'work';
   }
 
@@ -73,7 +73,7 @@
       const alive = new Set();
       for (const s of sessions) {
         const seat = seats.get(s.id); if (!seat || !rooms.has(seat.room)) continue;
-        s.room = seat.room; s.why = seat.why; s.rule = seat.rule; s.area = seat.area; s.mark = markOf(s, t); rooms.get(s.room).sids.push(s.id);
+        s.room = seat.room; s.why = seat.why; s.rule = seat.rule; s.area = seat.area; s.mark = markOf(s); rooms.get(s.room).sids.push(s.id);
         const key = s.id; alive.add(key); let a = actors.get(key); const fresh = !a;
         if (!a) { a = enter(key, VF.people.look(s.id, s.orchestrator ? 'tower' : 'lead'), seen ? { x: L.gate.x, y: L.gate.y } : { x: 0, y: 0 }, { sid: s.id, lead: true }); if (seen) emit('open', { sid: s.id, room: s.room }); }
         const was = a.mark, moved = a.room && a.room !== s.room;
@@ -155,5 +155,5 @@
     const S = { take, step, settle, setLayout, rooms, actors, lifts, effects, moving: 0, on: f => subs.push(f), get sessions() { return sessions; }, get layout() { return L; }, get ways() { return ways; }, rate, bright, reset() { actors.clear(); sessions = []; seen = false; lastEvent = 0; seating = VF.assign.createSeating(L); setup(); } };
     return S;
   }
-  VF.scene = { create, markOf, STALL_MS };
+  VF.scene = { create, markOf };
 })(typeof self !== 'undefined' ? self : this);

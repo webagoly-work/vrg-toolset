@@ -82,8 +82,38 @@ test('for the side view: division, tokens counted once, tests, commit, a message
   const p = L.poll(), v = p.sessions.find(x => x.id === ID(1)); assert.doesNotMatch(JSON.stringify(p), /SECRET|peer/);
   assert.deepEqual([v.div, v.unit], ['cradle', 'VRG Rétegverem']); assert.deepEqual([v.flow.input, v.flow.cacheWrite, v.flow.output, v.flow.cacheRead, v.flow.compact], [150, 1500, 450, 75000, 250000]);
   assert.deepEqual(p.feed.filter(e => ['test', 'commit', 'msg', 'compact'].includes(e.kind)).map(e => [e.kind, e.ok, e.from]), [['test', false, undefined], ['commit', undefined, undefined], ['msg', undefined, ID(2)], ['compact', undefined, undefined]]);
-  assert.deepEqual([v.sig.desk, v.sig.run], [2, 2]); s.tick(3 * 60000); assert.equal(L.poll().sessions.find(x => x.id === ID(1)).flow.output, 0); s.tick(10 * 60000); assert.equal(L.poll().sessions.find(x => x.id === ID(1)).stalled, true);
+  assert.deepEqual([v.sig.desk, v.sig.run], [2, 2]); s.tick(3 * 60000); assert.equal(L.poll().sessions.find(x => x.id === ID(1)).flow.output, 0); 
   s.add(f, user('[Request interrupted by user]')); assert.deepEqual((({ state, stalled }) => [state, stalled])(L.poll().sessions.find(x => x.id === ID(1))), ['done', false]);
+});
+
+// Red must be true: each way a session can fall silent, and what the page may say about it.
+const last = (L, id = ID(1)) => { const v = L.poll().sessions.find(x => x.id === id); return [v.state, v.stalled, v.failed]; };
+test('silent: a finished turn is done and then rests, however long it stays idle', t => {
+  const s = setup(t), f = s.file(ID(1)), g = s.file(ID(2)), L = s.live(); s.add(f, user('x'), call('a', 'Read', { file_path: 'a.md' }), result('a'), say('Kész.')); s.add(g, user('x'), say('félbe', 'max_tokens'), { type: 'system', subtype: 'turn_duration', durationMs: 5 });
+  assert.deepEqual(last(L), ['done', false, false]); assert.deepEqual(last(L, ID(2)), ['done', false, false]); s.tick(40 * 60000); assert.deepEqual(last(L), ['rest', false, false]); assert.deepEqual(last(L, ID(2)), ['rest', false, false]);
+});
+test('silent: a long tool call is work, not a stall', t => {
+  const s = setup(t), f = s.file(ID(1)), L = s.live(); s.add(f, user('x'), call('a', 'Bash', { command: 'x', description: 'Hosszú futás' })); s.tick(40 * 60000); assert.deepEqual(last(L), ['work', false, false]);
+});
+const ask = source => ({ type: 'api-request', querySource: source || 'repl_main_thread' });
+test('silent: a request is out and no line of any kind comes for twelve minutes: stalled; one new line clears it', t => {
+  const s = setup(t), f = s.file(ID(1)), L = s.live(); s.add(f, user('x')); s.tick(1000); s.add(f, ask()); s.tick(11 * 60000); assert.deepEqual(last(L), ['think', false, false]);
+  s.add(f, { type: 'call-started' }); s.tick(5 * 60000); assert.deepEqual(last(L), ['think', false, false], 'another kind of line is a sign of life'); s.tick(8 * 60000); assert.deepEqual(last(L), ['think', true, false]); s.add(f, say('megvan', 'tool_use')); assert.deepEqual(last(L), ['think', false, false]);
+});
+test('silent: no tool runs and no request is out: the turn is over, whatever its last line was', t => {
+  const s = setup(t), f = s.file(ID(1)), L = s.live(); s.add(f, user('x'), ask()); s.tick(1000); s.add(f, call('a', 'Yield', {}), result('a'), ask('title')); assert.deepEqual(last(L), ['think', false, false]); s.tick(2 * 60000); assert.deepEqual(last(L), ['done', false, false]); s.tick(15 * 60000); assert.deepEqual(last(L), ['rest', false, false]);
+});
+test('silent: a transcript that does not write its requests down: unknown, never red', t => {
+  const s = setup(t), f = s.file(ID(1)), L = s.live(); s.add(f, user('x'), call('a', 'Read', { file_path: 'a.md' }), result('a')); s.tick(5 * 60000); assert.deepEqual(last(L), ['think', false, false]); s.tick(8 * 60000); assert.deepEqual(last(L), ['unknown', false, false]);
+});
+test('silent: an API error ends the turn and is a failure until the next answer', t => {
+  const s = setup(t), f = s.file(ID(1)), L = s.live(); s.add(f, user('x'), { ...say('API Error', 'stop_sequence'), isApiErrorMessage: true }); assert.deepEqual(last(L), ['done', false, true]); s.add(f, user('újra'), say('Jó.')); assert.deepEqual(last(L), ['done', false, false]);
+});
+test('a line of several megabytes at the end (a picture) does not hide what came before it, and an unreadable end is unknown, not red', t => {
+  const s = setup(t), f = s.file(ID(1)), g = s.file(ID(2)), pic = n => ({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'p', content: 'x'.repeat(n) }] } });
+  for (const x of [f, g]) { s.add(x, { type: 'custom-title', customTitle: 'Nagy' }, user('x'), { type: 'attachment', attachment: 'x'.repeat(300000) }); } s.tick(40 * 60000); s.add(f, call('p', 'Read', { file_path: 'kép.png' }), pic(3e6), say('Megnéztem.')); s.add(f, { type: 'api-request-blob', blob: 'x'.repeat(2e6) });
+  assert.deepEqual(last(s.live()), ['done', false, false]); assert.equal(s.live().poll().sessions[0].name, 'Nagy');
+  fs.appendFileSync(g, 'x'.repeat(80e6) + '\n'); assert.deepEqual(last(s.live(), ID(2)), ['unknown', false, false]);
 });
 
 test('a folder that may carry a client’s name gives its division only', () => {

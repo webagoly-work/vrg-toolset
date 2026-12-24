@@ -6,7 +6,7 @@
   const VF = root.VF = root.VF || {}, K = VF.kit;
   const FONT = '"Barlow Condensed","Bahnschrift","Arial Narrow",sans-serif', Z0 = .25, Z1 = 7;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = k => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
-  const COLOR = { work: 'work', think: 'work', ask: 'ask', done: 'done', rest: 'rest', fail: 'fail', stall: 'fail' };
+  const COLOR = { work: 'work', think: 'work', ask: 'ask', done: 'done', rest: 'rest', unknown: 'rest', fail: 'fail', stall: 'fail' };
 
   // the state marks: a shape of its own for each, so colour is never the only sign
   function mark(g, x, y, r, m, P, t) {
@@ -17,6 +17,7 @@
     else if (m === 'ask') { L([0, -1], [1, .85], [-1, .85]); g.closePath(); g.fill(); g.strokeStyle = P.plate; g.lineWidth = Math.max(1, r * .26); L([0, -.3], [0, .2]); g.stroke(); g.fillStyle = P.plate; g.beginPath(); g.arc(0, r * .55, r * .14, 0, 7); g.fill(); }
     else if (m === 'done') { L([-.8, .05], [-.2, .65], [.85, -.6]); g.stroke(); }
     else if (m === 'rest') { g.lineWidth = Math.max(1, r * .2); g.strokeRect(-r * .75, -r * .35, r * 1.5, r); g.strokeRect(-r * .9, -r * .75, r * 1.8, r * .4); }
+    else if (m === 'unknown') { g.lineWidth = Math.max(1, r * .26); g.beginPath(); g.arc(0, -r * .3, r * .5, -2.9, 1.1); g.lineTo(0, r * .45); g.stroke(); g.beginPath(); g.arc(0, r * .9, r * .16, 0, 7); g.fill(); }
     else if (m === 'fail') { L([-.65, -.65], [.65, .65]); g.stroke(); L([.65, -.65], [-.65, .65]); g.stroke(); }
     else if (m === 'stall') { g.lineWidth = Math.max(1, r * .22); L([-.65, -.85], [.65, -.85], [-.65, .85], [.65, .85]); g.closePath(); g.stroke(); }
     g.restore();

@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="hu">
+<html lang="hu" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VRG Létesítmény · Metszet</title>
 <style>
@@ -490,6 +491,9 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
     A.tube = (x, ww, o = {}) => { const b = o.b || h - 4, c = o.c || P.cool; A.box(x, b, ww, 1.8, P.steel, { flat: 1 }); g.fillStyle = lit ? up(c, .5) : mix(P.steel, c, .2); g.fillRect(x + 1, -b, ww - 2, 1.1); const n = Math.max(1, Math.round(ww / 26)); for (let i = 0; i < n; i++) A.glow(x + ww * (i + .5) / n, b - 2, o.r || 54, c, (o.k || .26)); A.cone(x + ww / 2, b, ww / 2, ww / 2 + 24, c, (o.k || .26) * .35); };
     A.spot = (x, o = {}) => { const c = o.c || P.warm, b = o.b || h - 5; A.box(x - 2, b, 4, 5, P.iron, { r: .8 }); bulb(x, b, 1.6, .8, c); A.cone(x, b, 1.6, o.wide || 18, c, o.k || .4, o.to || 2); };
     A.deskLamp = (x, b, dir = 1, c = P.warm) => { A.box(x - 3, b, 6, 1, P.iron, { flat: 1 }); A.path([[x, b + 1], [x - 3 * dir, b + 9], [x + 4 * dir, b + 15]], P.brass, .8); A.poly([[x + 2 * dir, b + 17], [x + 7 * dir, b + 14.5], [x + 8.4 * dir, b + 11], [x + 2.6 * dir, b + 13.6]], P.green); A.glow(x + 6 * dir, b + 10, 24, c, .55); };
+    // the light that fills the whole room, and a window to the outside (only rooms over the ground have one)
+    A.ambient = (c = P.warm, k = .1) => adding(() => { const v = k * (P.night ? 1 : 1.3), q = g.createLinearGradient(0, -h, 0, 0); q.addColorStop(0, a(c, v)); q.addColorStop(1, a(c, v * .55)); g.fillStyle = q; g.fillRect(0, -h, w, h); });
+    A.window = (x, b, ww, hh, o = {}) => { const q = g.createLinearGradient(0, -b - hh, 0, -b); q.addColorStop(0, P.sky0); q.addColorStop(1, P.night ? up(P.sky1, .08) : P.sky1); g.fillStyle = q; g.fillRect(x, -b - hh, ww, hh); g.save(); g.beginPath(); g.rect(x, -b - hh, ww, hh); g.clip(); for (let p = x - 4; p < x + ww; ) { const bw = rnd(6, 15), bh = rnd(3, 13); g.fillStyle = P.far2; g.fillRect(p, -b - bh, bw, bh); if (P.night && R() < .6) { g.fillStyle = a(P.warm, .5); g.fillRect(p + bw * .4, -b - bh * .6, 1, 1.2); } p += bw; } g.fillStyle = P.glassHi; g.globalAlpha = .16; g.beginPath(); g.moveTo(x + ww * .1, -b); g.lineTo(x + ww * .35, -b - hh); g.lineTo(x + ww * .5, -b - hh); g.lineTo(x + ww * .25, -b); g.fill(); g.restore(); const n = o.cols || Math.max(1, Math.round(ww / 26)); for (let i = 0; i <= n; i++) A.box(x + ww * i / n - .7, b, 1.4, hh, o.c || P.iron, { flat: 1, line: 0 }); for (const y of o.bars || [0, 1]) A.box(x - .7, b + hh * y - .7, ww + 1.4, 1.4, o.c || P.iron, { flat: 1, line: 0 }); };
     A.wallLamp = (x, b, c = P.warm) => { A.box(x - 1, b - 2, 2, 4, P.brass, { flat: 1 }); A.poly([[x - 3, b + 2], [x + 3, b + 2], [x + 2, b + 6], [x - 2, b + 6]], lit ? up(c, .4) : P.white); A.glow(x, b + 5, 32, c, .42); };
 
     // the shell: back wall, floor strip, ceiling strip, side walls. d = how deep the room is drawn
@@ -700,6 +704,296 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
   };
 })(typeof self !== 'undefined' ? self : this);
 
+// ---- side/rooms-apps.js
+// rooms-apps.js: Alkalmazások. A field station: painted steel, riveted ribs, maps, instruments, canvas, post.
+(function (root) {
+  'use strict';
+  const VF = root.VF, R = VF.rooms, { screen, lamp, wheel } = R.parts;
+  // the station's shell: a teal steel hull with ribs and rivets, lighter above the rail
+  const hull = (A, o = {}) => { const { w, h, P } = A, c = o.c || (P.night ? A.mix(P.teal, P.dark, .42) : A.mix(P.teal, P.white, .5)); A.shell(c, { floor: o.floor || A.mix(P.rubber, P.steel, .3), dado: o.dado == null ? 22 : o.dado, dadoC: o.dadoC || A.down(c, .3) }); const n = Math.max(2, Math.round(w / 44)); for (let i = 1; i < n; i++) { const x = w * i / n; A.box(x - 1.5, 7, 3, h - 11, A.up(c, .07), { flat: 1, lw: .3 }); for (let b = 13; b < h - 8; b += 8) A.disc(x, b, .5, A.a(P.shade, .5), 0); } A.path([[12, h - 11], [w - 12, h - 11]], A.a(P.shade, .4), .6); return c; };
+
+  // Térképterem: one wall is the map. A route is drawn on it while somebody reads.
+  const MAP = [w => w * .27, 26, w => w * .5, h => h - 42], ROUTE = [[.08, .2], [.2, .42], [.33, .36], [.46, .62], [.6, .55], [.74, .78], [.9, .7]];
+  R.maproom = {
+    spots: w => ({ read: [w * .3, 'read', 1], desk: [w * .14, 'type', 1], run: [w * .64, 'operate', 1], comm: [w * .92, 'talk', -1] }),
+    art(A) {
+      const { w, h, P } = A; hull(A); const x = MAP[0](w), b = MAP[1], ww = MAP[2](w), hh = MAP[3](h);
+      A.box(x - 2.4, b - 2.4, ww + 4.8, hh + 4.8, P.brass); A.box(x, b, ww, hh, A.mix(P.blue, P.paper, .52), { flat: 1, line: 0 });
+      const land = (pts, c) => A.poly(pts.map(([u, v]) => [x + ww * u, b + hh * v]), c, A.a(P.shade, .5), .5); land([[0, 0], [0, .62], [.12, .8], [.24, .7], [.36, .92], [.52, .82], [.6, .62], [.5, .4], [.56, .18], [.42, 0]], A.mix(P.green, P.paper, .42)); land([[.66, 1], [.7, .8], [.86, .86], [1, .62], [1, 1]], A.mix(P.ochre, P.paper, .5)); land([[.72, 0], [.78, .24], [.92, .34], [1, .2], [1, 0]], A.mix(P.green, P.paper, .5));
+      A.g.save(); A.g.beginPath(); A.g.rect(x, -b - hh, ww, hh); A.g.clip(); for (let k = 1; k < 5; k++) A.oval(x + ww * .27, b + hh * .44, ww * .05 * k, hh * .085 * k, null, A.a(P.walnut, .4), .4); for (let i = 1; i < 8; i++) A.path([[x + ww * i / 8, b], [x + ww * i / 8, b + hh]], A.a(P.dark, .18), .3); for (let i = 1; i < 5; i++) A.path([[x, b + hh * i / 5], [x + ww, b + hh * i / 5]], A.a(P.dark, .18), .3); A.curve(x, b + hh * .3, x + ww * .3, b + hh * .1, x + ww * .5, b + hh * .4, A.a(P.blue, .8), 1.2); A.g.restore();
+      for (const [u, v] of ROUTE) A.disc(x + ww * u, b + hh * v, 1.1, P.red); for (const k of [.2, .5, .8]) A.spot(x + ww * k, { wide: 26, to: b + 4, k: .2, c: P.neutral });
+      // the chart chest and globe; a desk with a light table
+      A.drawers(w * .8, 4, 38, 24, 6, P.oak, { d: 8, label: 1 }); A.path([[w * .8 + 19, 31], [w * .8 + 19, 37]], P.brass, 1.6); A.arc(w * .8 + 19, 47, 12, -1.9, 1.5, P.brass, 1); A.disc(w * .8 + 19, 47, 10.4, A.mix(P.blue, P.paper, .35)); A.oval(w * .8 + 16, 50, 4.4, 4, A.mix(P.green, P.paper, .3), 0); A.oval(w * .8 + 23, 43, 3, 3.6, A.mix(P.green, P.paper, .3), 0);
+      A.table(w * .17, 1.6, 42, 19, P.oak); A.screen(w * .17 + 11, 26, 22, 14, 'map', { stand: 3 }); A.chair(w * .14, 1.2, 1, P.ochre); for (let i = 0; i < 4; i++) A.path([[12 + i * 2.4, 46], [11 + i * 2.4, 82]], i % 2 ? P.paper : P.cork, 2.2); A.box(10, 44, 13, 3, P.iron);
+      A.block(w * .5, 1.6, 48, 18, 9, P.iron, { top: A.lit ? P.neutral : P.steel }); A.glow(w * .5 + 24, 21, 34, P.neutral, .3); A.pendant(w * .16, 16, { form: 'dome', shade: P.teal, k: .36 }); A.pendant(w * .88, 16, { form: 'dome', shade: P.teal, k: .3 }); A.ambient(P.warm, .06); A.wear(2);
+    },
+    live(A, t, use) { const { w, h, P } = A, x = MAP[0](w), b = MAP[1], ww = MAP[2](w), hh = MAP[3](h); if (use.any) { const k = Math.min(ROUTE.length - 1, (t * .5) % (ROUTE.length + 2)), n = Math.floor(k), pts = ROUTE.slice(0, n + 1).map(([u, v]) => [x + ww * u, b + hh * v]); if (n < ROUTE.length - 1) { const p = ROUTE[n], q = ROUTE[n + 1], f = k - n; pts.push([x + ww * (p[0] + (q[0] - p[0]) * f), b + hh * (p[1] + (q[1] - p[1]) * f)]); } if (pts.length > 1) A.path(pts, P.red, 1.3); const e = pts[pts.length - 1]; A.disc(e[0], e[1], 2, P.red, P.paper, .6); } if (use.desk) screen(A, w * .17 + 11, 26, 22, 14, 'map', t); },
+  };
+
+  // Meteorológia: barometer, rain radar, the drum that writes the day, a porthole of sky.
+  R.weather = {
+    spots: w => ({ read: [w * .16, 'read', 1], desk: [w * .4, 'write', 1], run: [w * .68, 'operate', 1], comm: [w * .9, 'talk', -1] }),
+    art(A) {
+      const { w, h, P } = A; hull(A, { c: P.night ? A.mix(P.blue, P.dark, .45) : A.mix(P.blue, P.white, .55), dado: 18 });
+      const cx = w * .28, cb = h - 36; A.disc(cx, cb, 18, P.brass); A.disc(cx, cb, 15, A.mix(P.sky1, P.blue, .3)); A.g.save(); A.g.beginPath(); A.g.arc(cx, -cb, 15, 0, 7); A.g.clip(); for (const [x, b, r] of [[-8, -5, 7], [0, -2, 8], [9, -6, 7], [4, 8, 4]]) A.oval(cx + x, cb + b, r * 1.3, r * .7, A.a(P.white, .5), 0); A.g.restore(); for (let i = 0; i < 8; i++) A.disc(cx + Math.cos(i * .785) * 16.6, cb + Math.sin(i * .785) * 16.6, .7, P.walnut, 0);
+      A.box(w * .6, 5, 38, 56, P.iron, { r: 2 }); A.disc(w * .6 + 19, 42, 15, P.screen); VF.kit.picture(A, w * .6 + 4, 27, 30, 30, 'radar', 3, 0, A.lit ? .8 : .3); A.glow(w * .6 + 19, 42, 34, P.scrInk, .2); for (let i = 0; i < 4; i++) A.gauge(w * .6 + 6.6 + i * 8.4, 16, 3.3, .2 + i * .2); A.box(w * .6, 62, 38, 2, P.steel);
+      A.table(w * .44 - 2, 1.6, 24, 22, P.oak); A.box(w * .44, 24, 20, 2, P.walnut); A.box(w * .44 + 3, 26, 14, 10, P.paper, { r: 1 }); for (let i = 0; i < 4; i++) A.path([[w * .44 + 3, 27.6 + i * 2.2], [w * .44 + 17, 27.6 + i * 2.2]], A.a(P.blue, .5), .3); A.path([[w * .44 + 18.6, 26], [w * .44 + 18.6, 39], [w * .44 + 12, 34]], P.brass, .7);
+      A.box(12, 5, 15, 40, P.walnut, { r: 2 }); A.gauge(19.5, 36, 5.6, .62); A.box(18, 10, 3, 20, P.white, { r: 1.4 }); A.box(18.8, 10.6, 1.4, 11, P.red, { flat: 1, line: 0 }); A.path([[w - 22, h - 4], [w - 22, h - 16]], P.iron, 1.2); cups(A, 0); A.pendant(w * .48, 12, { form: 'dome', k: .4 }); A.ambient(P.cool, .07); A.wear(2);
+    },
+    live(A, t, use) { const { w, P } = A; if (use.run || use.read) { A.g.save(); A.g.beginPath(); A.g.arc(w * .6 + 19, -42, 14.6, 0, 7); A.g.clip(); screen(A, w * .6 + 4, 27, 30, 30, 'radar', t); A.g.restore(); } if (use.any) { cups(A, t * 3); A.box(w * .44 + 3, 26, 14, 10, P.paper, { r: 1 }); const pts = []; for (let i = 0; i <= 14; i++) pts.push([w * .44 + 3 + i, 31 + 2.6 * Math.sin(i * .8 + t * 1.4) * Math.sin(i * .3 + t * .5)]); A.path(pts, P.red, .5); } },
+  };
+  const cups = (A, a) => { const { w, h, P } = A, x = w - 22, b = h - 18; for (let i = 0; i < 3; i++) { const k = Math.cos(a + i * 2.094) * 9; A.path([[x, b], [x + k, b]], P.brass, .8); A.disc(x + k, b, 2, P.copper); } A.disc(x, b, 1.4, P.brass); };
+
+  // Mérőállomás: a tent inside the house: tripod, laser, packs on hooks, a piece of wall to measure.
+  R.field = {
+    spots: w => ({ read: [w * .1, 'read', 1], desk: [w * .3, 'type', 1], run: [w * .58, 'operate', 1], comm: [w * .92, 'talk', -1] }),
+    art(A) {
+      const { w, h, P } = A, c = P.night ? A.mix(P.ochre, P.dark, .55) : A.mix(P.ochre, P.white, .55); A.shell(c, { floor: P.night ? A.mix(P.wood, P.dark, .3) : A.mix(P.oak, P.paper, .2), boards: 16 });
+      // canvas folds hung from a ridge pole
+      for (let i = 0; i < 12; i++) { const x = w * i / 11; A.curve(x, h, x + (x < w / 2 ? 9 : -9), h * .6, x + (x < w / 2 ? 2 : -2), 8, A.a(P.shade, .22), .8); } A.poly([[0, h], [w, h], [w, h - 9], [w * .75, h - 15], [w * .5, h - 8], [w * .25, h - 15], [0, h - 9]], A.up(c, .08)); A.path([[0, h - 5], [w, h - 5]], P.wood, 2.4);
+      // the bare wall with sockets marked on it
+      const x = w * .72; A.box(x, 6, w * .22, 66, P.white); A.bricks(9, 4.6, 6, 6, P.out); A.box(x + 5, 6, 15, 42, A.mix(P.wood, P.white, .3)); for (const [u, v] of [[27, 14], [33, 14], [27, 44], [38, 52]]) { A.box(x + u, v, 4, 4, P.paper); A.disc(x + u + 2, v + 2, 1.1, P.dark, 0); } A.path([[x + 29, 18], [x + 29, 44]], P.red, .5); A.path([[x + 31, 46], [x + 40, 46], [x + 40, 52]], P.red, .5);
+      const tx = w * .63; for (const k of [-8, 8, 1]) A.path([[tx + k, 1.6], [tx, 27]], k === 1 ? P.iron : P.ochre, 1.4); A.box(tx - 4, 27, 8, 7, P.dark, { r: 1 }); A.disc(tx + 4.4, 30.6, 1.3, P.red, 0);
+      A.table(w * .34, 1.6, 40, 18, P.oak, { trestle: 1 }); A.box(w * .34 + 9, 19.8, 19, 1.4, P.dark, { flat: 1 }); A.poly([[w * .34 + 10, 21], [w * .34 + 27, 21], [w * .34 + 30, 33], [w * .34 + 13, 33]], P.dark); A.poly([[w * .34 + 11.6, 22], [w * .34 + 26, 22], [w * .34 + 28.6, 32], [w * .34 + 14, 32]], P.screen); A.stool(w * .3, 1.4, 12, P.leaf); A.papers(w * .34 + 31, 19.8, 3);
+      A.path([[12, 60], [w * .29, 60]], P.wood, 2.2); for (const [i, c2] of [[0, P.red], [1, P.green], [2, P.blue]]) { const bx = 18 + i * 14; A.path([[bx + 4, 60], [bx + 4, 55]], P.iron, .8); A.box(bx, 34, 10, 21, c2, { r: 3 }); A.box(bx + 1.6, 36, 6.8, 7, A.down(c2, .2), { r: 1.2 }); } A.crates(14, 5, 42, 17, { min: 12, max: 20 }); for (let i = 0; i < 2; i++) { A.arc(24 + i * 16, 23, 5, 0, 3.14, i ? P.ochre : P.white, 4); A.path([[18 + i * 16, 23], [31 + i * 16, 23]], i ? P.ochre : P.white, 1); }
+      A.pendant(w * .42, 20, { form: 'globe', k: .5, wide: 40 }); A.pendant(w * .84, 14, { k: .26 }); A.ambient(P.warm, .09); A.wear(3);
+    },
+    live(A, t, use) { const { w, P } = A, x = w * .72, tx = w * .63; if (use.run || use.desk) { const v = 30 + 15 * Math.sin(t * .8), u = 26 + 12 * Math.sin(t * .47); A.g.globalAlpha *= .8; A.path([[tx + 4.4, 30.6], [x + u, v]], P.red, .45); A.disc(x + u, v, 1, P.red, 0); A.path([[x, v], [x + w * .22, v]], A.a(P.red, .35), .35); } if (use.desk) { A.g.save(); A.g.beginPath(); [[11.6, 22], [26, 22], [28.6, 32], [14, 32]].forEach((p, i) => A.g[i ? 'lineTo' : 'moveTo'](w * .34 + p[0], -p[1])); A.g.clip(); screen(A, w * .34 + 11, 22, 18, 10, 'plan', t); A.g.restore(); } },
+  };
+
+  // Posta: pigeonholes, a sorting table, sacks, and the tube the letters fall from.
+  R.post = {
+    spots: w => ({ read: [w * .16, 'read', 1], desk: [w * .46, 'write', 1], run: [w * .62, 'operate', 1], comm: [w * .86, 'talk', -1] }),
+    art(A) {
+      const { w, h, P } = A; hull(A, { c: P.night ? A.mix(P.copper, P.dark, .55) : A.mix(P.copper, P.white, .6), dado: 20 });
+      const x0 = 14, nx = 8, ny = 6, sw = w * .44 / nx, sh = (h - 44) / ny; A.box(x0 - 2, 30, w * .44 + 4, h - 40, P.walnut); for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { A.box(x0 + i * sw + .6, 31.5 + j * sh, sw - 1.2, sh - 1.4, P.dark, { flat: 1, lw: .25 }); const n = A.rnd() < .7 ? 1 + Math.floor(A.rnd(0, 4)) : 0; for (let k = 0; k < n; k++) A.box(x0 + i * sw + 1.2 + k * 1.1, 31.9 + j * sh, .9, sh * A.rnd(.5, .8), A.pick([P.paper, P.white, P.paper, P.ochre]), { flat: 1, line: 0 }); }
+      A.drawers(12, 5, w * .3, 20, 3, P.oak, { cols: 3, label: 1 });
+      A.table(w * .5, 1.6, 50, 22, P.oak, { d: 11 }); for (let i = 0; i < 5; i++) A.box(w * .5 + 5 + i * 8.6, 23.8 + (i % 2) * .8, 6.8, 1, i % 2 ? P.white : P.paper, { flat: 1, lw: .25 }); A.box(w * .5 + 34, 24, 9, 9, P.iron, { r: 1 }); A.disc(w * .5 + 38.5, 34, 1.8, P.wood);
+      A.pipe([[w * .74, h], [w * .74, 58], [w * .8, 52], [w * .8, 44]], 3, P.brass, { bands: 14 }); A.poly([[w * .8 - 7, 38], [w * .8 + 7, 38], [w * .8 + 4, 45], [w * .8 - 4, 45]], P.brass);
+      for (const [x, c, s] of [[w * .86, P.cork, 1], [w * .93, P.paper, .85]]) { A.foot(x - 9 * s, 18 * s); A.poly([[x - 9 * s, 1.6], [x + 9 * s, 1.6], [x + 7.4 * s, 21 * s], [x + 2.6 * s, 23 * s], [x - 2.6 * s, 23 * s], [x - 7.4 * s, 21 * s]], c); A.path([[x - 3, 22 * s], [x + 3, 22 * s]], P.red, 1.2); }
+      A.clock(w * .62, h - 20, 6); A.pendant(w * .58, 12, { shade: P.green, k: .4 }); A.pendant(w * .24, 10, { shade: P.green, k: .26 }); A.ambient(P.warm, .07); A.wear(2); wheel;
+    },
+    live(A, t, use) { const { w, P } = A; if (use.any) for (let i = 0; i < 3; i++) { const k = (t * .4 + i / 3) % 1, b = 38 - k * k * 14; A.g.save(); A.g.translate(w * .8 + Math.sin(k * 7 + i) * 3, -b); A.g.rotate(Math.sin(k * 6 + i * 2) * .5); A.g.globalAlpha *= 1 - k * k * k; A.box(-3, -1.8, 6, 3.6, i % 2 ? P.white : P.paper, { flat: 1, lw: .3 }); A.g.restore(); } lamp; },
+  };
+})(typeof self !== 'undefined' ? self : this);
+
+// ---- side/rooms-lab.js
+// rooms-lab.js: Viselkedéslabor. White tile and pale steel, cool light, glass between the watcher and the watched.
+(function (root) {
+  'use strict';
+  const VF = root.VF, R = VF.rooms, { screen, leds, lamp, steam, wheel } = R.parts;
+  const tiled = (A, o = {}) => { const { w, h, P } = A, c = o.c || (P.night ? A.mix(P.white, P.dark, .62) : A.mix(P.white, P.cloth, .12)); A.shell(c, { floor: o.floor || A.mix(P.concrete, P.steel, .4), wall: () => { A.tiles(8, 8, 7, o.top || 56, A.a(P.shade, .22)); A.box(0, (o.top || 56), w, 2, o.band || P.teal, { flat: 1, line: 0 }); } }); return c; };
+
+  // Megfigyelő: a dark booth; behind the glass a white room where the subject does its task. Reels record it.
+  R.watch = {
+    spots: w => ({ read: [w * .2, 'sitread', 1], desk: [w * .2, 'type', 1], run: [w * .84, 'operate', 1], comm: [w * .66, 'talk', -1] }),
+    art(A) {
+      const { w, h, P } = A; A.shell(P.night ? A.mix(P.cloth, P.dark, .55) : A.mix(P.cloth, P.concrete, .4), { floor: P.rubber }); A.panels(17, A.a(P.shade, .25), 7);
+      const x = w * .24, b = 34, ww = w * .5, hh = h - 48; A.box(x - 3, b - 3, ww + 6, hh + 6, P.iron, { r: 2 }); A.box(x, b, ww, hh, A.lit ? A.mix(P.white, P.cool, .5) : A.mix(P.white, P.dark, .7), { flat: 1, line: 0 }); A.poly([[x, b], [x + 10, b + 8], [x + ww - 10, b + 8], [x + ww, b]], A.a(P.shade, .16), 0); A.path([[x + 10, b + 8], [x + 10, b + hh]], A.a(P.shade, .25), .5); A.path([[x + ww - 10, b + 8], [x + ww - 10, b + hh]], A.a(P.shade, .25), .5); A.path([[x + 10, b + 8], [x + ww - 10, b + 8]], A.a(P.shade, .25), .5);
+      subject(A, x + ww * .5, b, 0); A.poly([[x + ww * .1, b], [x + ww * .34, b + hh], [x + ww * .46, b + hh], [x + ww * .22, b]], A.a('#ffffff', .10), 0); A.glow(x + ww / 2, b + hh / 2, 86, P.cool, .28);
+      // the long console under the glass
+      A.foot(w * .26, w * .46); A.block(w * .26, 1.6, w * .46, 17, 8, P.iron, { top: P.steel }); for (const [i, k] of [[0, 'scope'], [1, 'code'], [2, 'graph']]) A.screen(w * .29 + i * 28, 6, 20, 10, k); for (let i = 0; i < 14; i++) A.disc(w * .28 + i * 6, 20.6, .8, [P.white, P.ochre, P.teal, P.red][i % 4], 0); A.chair(w * .2, 1.2, 1, P.dark);
+      A.box(w * .8, 5, 30, 66, P.steel, { r: 1.4 }); for (const [dx, db] of [[8, 58], [22, 58], [8, 38], [22, 38]]) reel(A, w * .8 + dx, db, 0); for (let i = 0; i < 3; i++) A.gauge(w * .8 + 7 + i * 8, 20, 3, .3 + i * .2); A.box(w * .8 + 4, 8, 22, 6, P.dark, { flat: 1 });
+      A.shelf(12, 6, 22, 60, 5, P.steel, (sx, sb, sw, sh) => A.binders(sx, sb, sw, sh)); A.spot(w * .22, { k: .24, wide: 16, c: P.warm }); A.ambient(P.cool, .05);
+    },
+    live(A, t, use) { const { w, h, P } = A, x = w * .24, b = 34, ww = w * .5, hh = h - 48; if (!use.any) return; A.g.save(); A.g.beginPath(); A.g.rect(x + 11, -b - hh, ww - 22, hh - 9); A.g.rect(x, -b - 9, ww, 9); A.g.clip(); A.box(x + ww * .5 - 24, b + 2, 48, 32, A.mix(P.white, P.cool, .5), { flat: 1, line: 0 }); A.path([[x + ww * .5 - 24, b + 8], [x + ww * .5 + 24, b + 8]], A.a(P.shade, .25), .5); subject(A, x + ww * .5, b, t); A.g.restore(); [[0, 'scope'], [1, 'code'], [2, 'graph']].forEach(([i, k]) => screen(A, w * .29 + i * 28, 6, 20, 10, k, t)); for (const [dx, db] of [[8, 58], [22, 58], [8, 38], [22, 38]]) reel(A, w * .8 + dx, db, t * 1.6); lamp(A, w * .8 + 26, 66, .9, P.red, .8); },
+  };
+  const reel = (A, x, b, a) => { const { P } = A; A.disc(x, b, 6, P.iron); A.disc(x, b, 5, P.walnut, 0); for (let i = 0; i < 3; i++) A.disc(x + Math.cos(a + i * 2.094) * 3, b + Math.sin(a + i * 2.094) * 3, 1.2, P.steel, 0); A.disc(x, b, 1, P.white, 0); };
+  // the subject: a jointed wooden figure sorting blocks
+  const subject = (A, x, b, t) => { const { P } = A, k = t ? Math.sin(t * 1.3) : 0, wd = P.oak; A.box(x + 6, b + 5, 17, 1.6, P.steel, { flat: 1 }); A.box(x + 8, b + 1, 1.2, 4, P.steel, { flat: 1 }); A.box(x + 20, b + 1, 1.2, 4, P.steel, { flat: 1 }); for (let i = 0; i < 3; i++) A.box(x + 13 + i * 3, b + 6.6, 2.4, 2.4, [P.red, P.blue, P.ochre][i], { flat: 1, lw: .3 }); A.box(x + 13 + (k > 0 ? 3 : 0), b + 9 + Math.max(0, Math.abs(k) * 3), 2.4, 2.4, P.green, { flat: 1, lw: .3 }); A.path([[x - 1.6, b + 1.4], [x - 1, b + 8], [x, b + 14]], wd, 2); A.path([[x + 2, b + 1.4], [x + 1.4, b + 8], [x, b + 14]], wd, 2); A.box(x - 2.6, b + 13, 5.4, 9.6, wd, { r: 1.8 }); A.path([[x + .6, b + 21], [x + 5, b + 16 + k], [x + 11 + k * 2, b + 13 + Math.abs(k) * 2.4]], wd, 1.7); A.disc(x + .4, b + 26, 3, wd); A.disc(x + 1.8, b + 26.6, .6, P.dark, 0); };
+
+  // Elektronika: the long bench: scopes, irons, a magnifier with its own light, a hundred little drawers.
+  R.bench = {
+    spots: w => ({ read: [w * .1, 'read', 1], desk: [w * .34, 'type', 1], run: [w * .66, 'operate', 1], comm: [w * .93, 'talk', -1] }),
+    art(A) {
+      const { w, h, P } = A; tiled(A, { top: 40, band: P.ochre }); const x = w * .38, ww = w * .46;
+      // the shelf of instruments over the bench
+      A.box(x, 52, ww, 2, P.steel); for (const k of [.05, .5, .95]) A.path([[x + ww * k, 54], [x + ww * k, h - 4]], P.steel, 1); for (const [dx, k] of [[6, 'scope'], [36, 'scope']]) { A.box(x + dx, 54, 26, 17, P.white, { r: 1.4 }); A.screen(x + dx + 2.4, 57, 14, 11, k); for (let i = 0; i < 6; i++) A.disc(x + dx + 19.4 + (i % 2) * 3.4, 58 + Math.floor(i / 2) * 4, 1, P.iron, 0); } A.box(x + 68, 54, 24, 12, P.dark, { r: 1 }); A.text('12.04', x + 71, 57.6, 7, A.lit ? P.warm : P.dim, { weight: 600 }); A.box(x + 96, 54, 22, 20, P.steel, { r: 1 }); A.gauge(x + 102, 67, 4, .4); A.gauge(x + 112, 67, 4, .7);
+      // the bench: mat, board, iron, vice of helping hands
+      A.table(x, 1.6, ww, 19, P.oak, { d: 13, legC: P.steel }); A.poly([[x + 6, 21], [x + 50, 21], [x + 46, 25], [x + 10, 25]], P.green, 0); A.box(x + 18, 24, 20, 1.6, A.mix(P.green, P.dark, .2), { flat: 1 }); for (let i = 0; i < 6; i++) A.box(x + 20 + i * 2.9, 25.6, 1.8, 1.2, P.dark, { flat: 1, line: 0 }); iron(A, x + 44, 0); A.path([[x + 60, 21], [x + 60, 34], [x + 46, 42]], P.steel, 1); A.oval(x + 41, 42, 7.4, 3.2, null, P.white, 1.8); A.glow(x + 41, 40, 32, P.cool, .5); A.cone(x + 41, 41, 6, 13, P.cool, .3, 24);
+      for (let i = 0; i < 5; i++) A.box(x + 72 + i * 9, 21, 7, 4.4, [P.red, P.blue, P.ochre, P.teal, P.white][i], { flat: 1, lw: .3 }); A.box(x + 72, 26, 14, 8, P.iron, { r: 1 }); A.cable(x + 86, 28, x + 104, 21, 3, P.red); A.stool(w * .34, 1.4, 11.6, P.dark);
+      A.drawers(12, 5, 46, h - 26, 15, P.steel, { cols: 7 }); A.box(12, h - 20, 46, 9, P.cork);
+      A.box(w * .865, 5, 24, 60, P.white, { r: 2 }); A.box(w * .865 + 3, 28, 18, 26, P.glass, { flat: 1 }); for (let i = 0; i < 3; i++) A.box(w * .865 + 4, 31 + i * 7, 16, 1, P.steel, { flat: 1 }); A.box(w * .865 + 4, 12, 16, 9, P.iron, { flat: 1 }); A.frame(w * .235, 50, 28, 36, P.iron, (fx, fb, fw, fh) => { A.box(fx, fb, fw, fh, A.mix(P.green, P.dark, .35), { flat: 1, line: 0 }); for (let i = 0; i < 7; i++) A.path([[fx + 3 + i * 3.4, fb + 2], [fx + 3 + i * 3.4, fb + 12 + i * 2], [fx + 8 + i * 2, fb + 20 + i * 2]], P.ochre, .5); });
+      A.tube(x + 4, 52, { k: .24 }); A.tube(x + 66, 52, { k: .24 }); A.ambient(P.cool, .06); A.wear(2);
+    },
+    live(A, t, use) { const { w, P } = A, x = w * .38; if (use.run) { screen(A, x + 8.4, 57, 14, 11, 'scope', t); screen(A, x + 38.4, 57, 14, 11, 'scope', t * .7 + 4); } if (use.desk) { screen(A, x + 8.4, 57, 14, 11, 'scope', t); iron(A, x + 34 + Math.sin(t * .9) * 5, 1); steam(A, x + 30 + Math.sin(t * .9) * 5, 27, t, 4, 2.6, P.white); } },
+  };
+  const iron = (A, x, on) => { const { P } = A; A.path([[x - 5, on ? 26.6 : 24], [x, on ? 31 : 27]], P.steel, .9); A.path([[x, on ? 31 : 27], [x + 6, on ? 37 : 31]], P.ochre, 2.2); if (on) lamp(A, x - 5, 26.6, .5, P.warm, 1); };
+
+  // Próbapad: racks of little boards that run until something breaks, a warm chamber, a red button.
+  const boards = (w, f) => { for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) f(w * .4 + i * 17.4, 17 + j * 18, i * 4 + j); };
+  R.burnin = {
+    spots: w => ({ read: [w * .13, 'read', 1], desk: [w * .3, 'write', -1], run: [w * .34, 'operate', 1], comm: [w * .93, 'talk', -1] }),
+    art(A) {
+      const { w, h, P } = A; tiled(A, { top: 30, band: P.ochre, c: P.night ? A.mix(P.concrete, P.dark, .3) : P.concrete }); const x = w * .4;
+      A.foot(x - 5, 95); for (const k of [x - 5, x + 87]) A.box(k, 4, 2.4, h - 18, P.steel, { flat: 1 }); for (let j = 0; j < 5; j++) A.box(x - 5, 12 + j * 18, 95, 1.6, P.steel, { flat: 1 }); boards(w, (bx, bb, i) => { A.box(bx, bb, 13, 10, P.ochre, { r: .8 }); A.box(bx + 1.4, bb + 1.6, 8.4, 6.8, P.screen, { flat: 1, lw: .3 }); VF.kit.picture(A, bx + 1.4, bb + 1.6, 8.4, 6.8, ['bars', 'graph', 'ui'][i % 3], i, 0, A.lit ? .8 : .25); A.cable(bx + 11, bb, bx + 15, bb + 11, 3, [P.red, P.dark, P.blue][i % 3], .6); }); A.box(x + 78, 13, 8, 66, P.dark, { flat: 1 });
+      A.box(12, 5, 32, 52, P.white, { r: 2 }); A.disc(28, 36, 10.4, P.steel); A.disc(28, 36, 8.4, A.lit ? A.mix(P.dark, P.warm, .5) : P.dark); A.glow(28, 36, 26, P.warm, .4); A.box(17, 10, 22, 9, P.iron, { flat: 1 }); A.text('60 °C', 19, 12.4, 5.4, A.lit ? P.warm : P.dim, { weight: 600 });
+      A.box(w * .345, 1.6, 9, 24, P.iron, { r: 1 }); A.box(w * .345 - 1, 25, 11, 5, P.ochre, { r: 1 }); A.disc(w * .345 + 4.5, 31, 3, P.red); A.hazard(12, 60, 32, 4); A.vent(18, h - 22, 22, 8);
+      A.tube(w * .45, 60, { k: .26 }); A.tube(18, 30, { k: .16 }); A.ambient(P.neutral, .05); A.wear(4);
+    },
+    live(A, t, use) { const { w, P } = A; if (!use.any) return; boards(w, (bx, bb, i) => { if (i % 3 === Math.floor(t * .8) % 3 || use.run) { A.box(bx + 1.4, bb + 1.6, 8.4, 6.8, P.screen, { flat: 1, lw: .3 }); VF.kit.picture(A, bx + 1.4, bb + 1.6, 8.4, 6.8, ['bars', 'graph', 'ui'][i % 3], i, t + i, .9); } if (Math.sin(t * 2 + i * 1.7) > 0) A.disc(bx + 11.4, bb + 8, .6, P.scrInk, 0); }); wheel(A, 28, 36, 5.4, t * 3, 5, A.a(P.shade, .6)); },
+  };
+
+  // Hangfülke: foam wedges, one microphone, a mixing desk that shows every word as light.
+  R.voice = {
+    spots: w => ({ read: [w * .2, 'read', 1], desk: [w * .52, 'type', 1], run: [w * .52, 'type', 1], comm: [w * .34, 'talk', 1] }),
+    art(A) {
+      const { w, h, P } = A, c = P.night ? A.mix(P.plum, P.dark, .5) : A.mix(P.plum, P.white, .3); A.shell(c, { floor: A.mix(P.red, P.dark, P.night ? .55 : .2) }); const s = 9.4; for (let i = 0; i < (w - 24) / s; i++) for (let j = 0; j < (h - 18) / s; j++) { const x = 12 + i * s, b = 9 + j * s; if ((i + j) % 2) for (let k = 0; k < 3; k++) A.poly([[x + k * s / 3, b], [x + (k + 1) * s / 3, b], [x + (k + .5) * s / 3, b + s]], A.down(c, .22), 0); else for (let k = 0; k < 3; k++) A.poly([[x, b + k * s / 3], [x, b + (k + 1) * s / 3], [x + s, b + (k + .5) * s / 3]], A.up(c, .06), 0); }
+      A.box(w * .1, h - 20, 32, 10, P.dark, { r: 1 }); A.text('ADÁS', w * .1 + 16, h - 17.4, 7.6, A.lit ? P.neutral : P.faint, { align: 'center', weight: 600 }); A.glow(w * .1 + 16, h - 15, 26, P.neutral, .4);
+      A.path([[w * .3 + 30, h], [w * .3 + 30, 58], [w * .3 + 17, 42]], P.steel, 1); A.box(w * .3 + 12, 34, 7, 11, P.dark, { r: 3 }); A.path([[w * .3 + 12, 38], [w * .3 + 19, 38]], P.steel, .6); A.oval(w * .3 + 10, 39, 1.2, 6, null, P.steel, .7);
+      A.foot(w * .62, 42); A.poly([[w * .62, 1.6], [w * .62 + 40, 1.6], [w * .62 + 40, 26], [w * .62, 19]], P.walnut); A.poly([[w * .62, 19], [w * .62 + 40, 26], [w * .62 + 40, 28], [w * .62, 21]], P.steel); for (let i = 0; i < 9; i++) A.box(w * .62 + 3 + i * 4, 20.8 + i * .7, 1.4, 3.6, P.white, { flat: 1, lw: .25 }); A.box(w * .62 + 12, 32, 26, 14, P.dark, { r: 1 }); vu(A, w * .62 + 14, 34, 22, 10, 0); A.chair(w * .52, 1.2, 1, P.dark);
+      A.pendant(w * .42, 14, { k: .36, wide: 24 }); A.ambient(P.warm, .05);
+    },
+    live(A, t, use) { const { w } = A; if (use.any) vu(A, w * .62 + 14, 34, 22, 10, t); leds; },
+  };
+  const vu = (A, x, b, w, h, t) => { const { g, P } = A; g.fillStyle = P.screen; g.fillRect(x, -b - h, w, h); for (let i = 0; i < 8; i++) { const v = t ? .2 + .8 * Math.abs(Math.sin(t * (2 + i * .4) + i) * Math.sin(t * .9 + i * .5)) : .15; for (let k = 0; k < 7; k++) { g.fillStyle = k / 7 < v ? (k > 5 ? P.warm : P.scrInk) : A.a(P.scrDim, .5); g.fillRect(x + i * w / 8 + .5, -b - (k + 1) * h / 7 + .3, w / 8 - 1, h / 7 - .6); } } };
+})(typeof self !== 'undefined' ? self : this);
+
+// ---- side/rooms-ops.js
+// rooms-ops.js: Tervezés. An engineer's office: walnut, green lamps, paper, things measured by hand.
+(function (root) {
+  'use strict';
+  const VF = root.VF, R = VF.rooms, { screen, steam, wheel } = R.parts;
+  const panel = (A, step = 26, o = {}) => { const { w, h, P } = A, c = P.night ? A.mix(P.walnut, P.dark, .25) : A.mix(P.walnut, P.oak, .45); A.shell(o.wall || c, { floor: P.night ? A.down(P.wood, .25) : P.wood, boards: 11, boards2: 1, dado: o.dado == null ? 26 : o.dado, dadoC: o.wall ? c : A.down(c, .18) }); for (let x = 14 + step * .2; x < w - 16; x += step) { A.box(x, 12, step - 5, 17, A.up(c, .04), { flat: 1, lw: .4 }); if (!o.wall) A.box(x, 37, step - 5, h - 50, A.up(c, .04), { flat: 1, lw: .4 }); } return c; };
+  // a wiring plan on paper: rooms, sockets, runs
+  const plan = (A, x, b, w, h, c) => { const k = c || A.a(A.P.blue, .9); A.g.lineJoin = 'miter'; A.path([[x + w * .06, b + h * .1], [x + w * .94, b + h * .1], [x + w * .94, b + h * .88], [x + w * .06, b + h * .88], [x + w * .06, b + h * .1]], k, .8); A.path([[x + w * .4, b + h * .1], [x + w * .4, b + h * .5], [x + w * .06, b + h * .5]], k, .6); A.path([[x + w * .62, b + h * .88], [x + w * .62, b + h * .44], [x + w * .94, b + h * .44]], k, .6); A.path([[x + w * .14, b + h * .2], [x + w * .5, b + h * .2], [x + w * .5, b + h * .7], [x + w * .85, b + h * .7]], A.a(A.P.red, .9), .5); for (const [u, v] of [[.14, .2], [.3, .2], [.5, .45], [.7, .7], [.85, .7], [.2, .7]]) A.disc(x + w * u, b + h * v, Math.max(.7, w * .013), A.P.red, 0); };
+
+  // Rajzterem: two tilted boards under green lamps, the plan of the day on the wall.
+  const BOARD = (A, x, s = 1) => { const { P } = A; A.foot(x, 46 * s); A.path([[x + 8, 1.5], [x + 21, 24]], P.iron, 1.8); A.path([[x + 38, 1.5], [x + 21, 24]], P.iron, 1.8); A.path([[x + 11, 6.6], [x + 35, 6.6]], P.iron, 1); A.disc(x + 21, 24, 1.8, P.brass); A.poly([[x, 21], [x + 46 * s, 43], [x + 45 * s, 45.4], [x - 1, 23.4]], P.oak); A.poly([[x + 4, 24.6], [x + 42 * s, 43], [x + 41 * s, 44], [x + 3, 25.6]], P.paper); A.path([[x + 10, 28.4], [x + 32, 39]], P.blue, .6); A.poly([[x - 1.6, 21], [x + 2, 20.2], [x + 2, 23], [x - 1.4, 24]], P.wood); A.path([[x + 28, 36], [x + 26, 50], [x + 14, 57]], P.brass, .9); A.poly([[x + 9, 52.6], [x + 18, 58], [x + 15.4, 60.4], [x + 6.4, 56]], P.green); A.glow(x + 11, 50, 28, P.warm, .34); A.cone(x + 11, 54, 5, 22, P.warm, .2, 24); };
+  R.drafting = {
+    spots: w => ({ read: [w * .1, 'read', 1], desk: [w * .47, 'write', 1], run: [w * .8, 'operate', 1], comm: [w * .92, 'talk', -1] }),
+    art(A) {
+      const { w, h, P } = A; panel(A, 28);
+      A.frame(w * .36, 44, 92, 56, P.wood, (x, b, ww, hh) => { A.box(x, b, ww, hh, A.mix(P.paper, P.blue, .12), { flat: 1, line: 0 }); plan(A, x, b, ww, hh); A.box(x + ww - 22, b + 2, 20, 9, P.paper, { flat: 1, lw: .3 }); }); A.spot(w * .42, { wide: 34, to: 46, k: .13 }); A.spot(w * .6, { wide: 34, to: 46, k: .13 });
+      // the plan chest with rolls on top
+      A.drawers(14, 5, 54, 30, 7, P.oak, { d: 10, label: 1 }); for (let i = 0; i < 6; i++) A.disc(20 + i * 6.4 + (i % 2), 38.4, 2.9, i % 3 ? P.paper : A.mix(P.paper, P.blue, .3)); for (let i = 0; i < 3; i++) A.disc(26 + i * 6.4, 43.6, 2.9, P.paper); A.disc(41, 38.4, 1, P.dark, 0);
+      A.box(18, 56, 40, 30, P.cork); A.notes(20, 58, 36, 26, 9);
+      BOARD(A, w * .5); BOARD(A, w * .27, .92); A.stool(w * .245, 1.4, 14, P.leaf);
+      // the plotter
+      A.block(w * .82, 1.6, 40, 25, 8, P.white, { top: P.steel }); A.box(w * .82 + 3, 22, 34, 3, P.dark, { flat: 1 }); A.box(w * .82 + 8, 6, 24, 16, P.paper, { flat: 1 }); plan(A, w * .82 + 9, 7, 22, 13); A.box(w * .82 + 3, 3, 34, 3.6, P.iron, { r: 1.6 });
+      A.box(w * .72, 1.6, 10, 15, P.copper, { r: 1 }); for (let i = 0; i < 6; i++) A.path([[w * .72 + 2 + i * 1.3, 15], [w * .72 - 2 + i * 2.8, 40 + A.rnd(0, 9)]], i % 2 ? P.paper : P.oak, 1.7);
+      A.clock(w * .755, h - 24, 7); A.path([[w * .86, 60], [w * .86, 88]], P.wood, 1.6); A.path([[w * .845, 86], [w * .875, 86]], P.wood, 2.2); A.poly([[w * .885, 62], [w * .93, 62], [w * .885, 86]], A.a(P.ochre, .35)); A.plant(w - 18, 2, 1, 'tall');
+      A.pendant(w * .16, 16, { shade: P.green, k: .34 }); A.pendant(w * .74, 16, { shade: P.green, k: .34 }); A.ambient(P.warm, .07); A.wear(3);
+    },
+    live(A, t, use) { const { w, P } = A; if (use.run) { const k = (t * .32) % 1; A.box(w * .82 + 4 + 28 * Math.abs(Math.sin(t * 2.1)), 22.4, 4, 2.4, P.ochre, { flat: 1 }); A.box(w * .82 + 8, 6, 24, 16, P.paper, { flat: 1 }); A.g.save(); A.g.beginPath(); A.g.rect(w * .82 + 8, -22, 24, 16 * k); A.g.clip(); plan(A, w * .82 + 9, 7, 22, 13); A.g.restore(); } if (use.desk) { const x = w * .5, k = (Math.sin(t * .9) + 1) / 2; A.path([[x + 14 + k * 16, 30 + k * 7.8], [x + 18 + k * 16, 40 + k * 7.8]], P.brass, 1); A.path([[x + 10, 28.4], [x + 12 + k * 22, 29.4 + k * 10.4]], P.red, .7); } },
+  };
+
+  // Árazó: a wall of little drawers, the price board, a scale and an adding machine under a banker's lamp.
+  const FLAPS = (A, w, h, t) => { const { P } = A; for (let r = 0; r < 4; r++) { A.box(w * .38, h - 26 - r * 9, 34, 7.4, P.black, { flat: 1, lw: .3 }); for (let i = 0; i < 4; i++) { const x = w * .38 + 40 + i * 7.6, turn = t && Math.floor(t * 1.2 + r * 3) % 8 === i; A.box(x, h - 26 - r * 9, 6.8, 7.4, P.black, { flat: 1, lw: .3 }); A.text(String((r * 7 + i * 3 + (t ? Math.floor(t * .3 + r) : 0)) % 10), x + 3.4, h - 24.6 - r * 9, 6.6, A.lit ? P.neutral : P.dim, { align: 'center', weight: 600 }); if (turn) A.box(x, h - 22.6 - r * 9, 6.8, .8 + 2.6 * Math.abs(Math.sin(t * 9)), P.iron, { flat: 1, line: 0 }); } A.box(w * .38 + 2, h - 23 - r * 9, 14 + (r * 7) % 13, 1.4, A.a(P.neutral, A.lit ? .8 : .3), { flat: 1, line: 0 }); } };
+  R.pricing = {
+    spots: w => ({ read: [w * .36, 'sitread', 1], desk: [w * .36, 'type', 1], run: [w * .78, 'operate', 1], comm: [w * .9, 'talk', -1] }),
+    art(A) {
+      const { w, h, P } = A; panel(A, 24, { wall: P.night ? A.mix(P.green, P.dark, .55) : A.mix(P.green, P.white, .45), dado: 32 });
+      A.drawers(12, 5, 34, h - 22, 11, P.oak, { cols: 4 }); A.box(w * .38 - 4, h - 58, 78, 44, P.walnut); FLAPS(A, w, h, 0);
+      A.table(w * .44, 1.6, 64, 19, P.walnut, { d: 10 }); A.box(w * .44, 5, 15, 13, P.walnut); A.deskLamp(w * .44 + 14, 20.6, 1); A.box(w * .44 + 34, 20.6, 11, 6, P.dark, { r: 1 }); for (let i = 0; i < 8; i++) A.disc(w * .44 + 36.4 + (i % 4) * 2.2, 22.4 + Math.floor(i / 4) * 2, .7, P.white, 0); A.curve(w * .44 + 39, 27, w * .44 + 38, 34, w * .44 + 46, 32, P.paper, 1.6); A.papers(w * .44 + 24, 20.8, 6);
+      // the scale
+      const sx = w * .86; A.box(sx - 7, 20.6, 14, 2, P.brass, { r: 1 }); A.path([[sx, 22], [sx, 42]], P.brass, 1.2); A.path([[sx - 9, 40], [sx + 9, 41.4]], P.brass, 1); for (const k of [-9, 9]) { A.path([[sx + k, 40.6], [sx + k - 3.4, 31]], P.brass, .4); A.path([[sx + k, 40.6], [sx + k + 3.4, 31]], P.brass, .4); A.arc(sx + k, 31, 3.6, Math.PI, 6.283, P.brass, 1); }
+      A.chair(w * .36, 1.2, 1, P.red); A.pendant(w * .3, 14, { shade: P.brass, k: .3 }); A.ambient(P.warm, .06); A.wear(2);
+    },
+    live(A, t, use) { const { w, h, P } = A; if (use.any) FLAPS(A, w, h, t); if (use.desk) A.curve(w * .44 + 39, 27, w * .44 + 36, 36 + 2 * Math.sin(t), w * .44 + 48 + 2 * Math.sin(t * .8), 30, P.paper, 1.6); },
+  };
+
+  // Anyagraktár: cable drums, coils, conduit and crates on steel racks; the picking cage runs along its rail.
+  const drum = (A, x, b, r, c) => { const { P } = A; A.disc(x, b + r, r, P.wood); A.disc(x, b + r, r * .74, c); for (let k = .34; k < .74; k += .1) A.arc(x, b + r, r * k, 0, 6.3, A.down(c, .25), .4); A.disc(x, b + r, r * .26, P.wood); A.disc(x, b + r, r * .09, P.dark, 0); };
+  const cage = (A, x) => { const { h, P } = A; A.box(x - 9, h - 17, 18, 4, P.ochre); A.path([[x, h - 17], [x, h - 34]], P.iron, .8); A.path([[x - 5, h - 34], [x + 5, h - 34], [x + 4, h - 37.6]], P.iron, 1.2); };
+  R.store = {
+    spots: w => ({ read: [w * .2, 'read', -1], desk: [w * .8, 'write', 1], run: [w * .5, 'operate', -1], comm: [w * .92, 'talk', -1] }),
+    art(A) {
+      const { w, h, P } = A; A.shell(P.night ? A.mix(P.concrete, P.walnut, .35) : A.mix(P.concrete, P.oak, .3), { floor: P.concrete, boards: 40, wall: () => A.bricks(18, 8, 7, h) });
+      for (const x of [14, w * .46]) { const ww = w * .38; A.foot(x, ww); for (const k of [x, x + ww / 2, x + ww - 2]) A.box(k, 4, 2, h - 26, P.blue, { flat: 1 }); for (const b of [4, 32, 58]) { A.box(x, b, ww, 2.4, P.ochre, { flat: 1 }); } }
+      const L = 14, D = w * .46, ww = w * .38; drum(A, L + 14, 6.4, 11.6, P.red); drum(A, L + 40, 6.4, 10, P.blue); drum(A, L + 60, 6.4, 7.4, P.ochre); A.crates(L + 4, 34.4, ww - 6, 21, { min: 10, max: 18 }); for (let i = 0; i < 5; i++) { A.disc(L + 11 + i * 13, 67, 6.4, null, A.pick([P.white, P.red, P.dark, P.blue]), 2.4); }
+      A.crates(D + 4, 6.4, ww * .55, 22, { min: 11, max: 20 }); drum(A, D + ww - 14, 6.4, 11, P.green); for (let i = 0; i < 9; i++) A.box(D + 4, 34.4 + i * 1.9, ww - 8 - (i % 3) * 4, 1.6, i % 2 ? P.white : P.steel, { flat: 1, lw: .25 }); A.crates(D + 4, 60.4, ww - 8, 15, { colors: [P.teal, P.cork, P.steel] });
+      A.path([[10, h - 12], [w - 10, h - 12]], P.steel, 2.2); cage(A, w * .5);
+      A.table(w * .855, 1.6, 22, 24, P.steel); A.screen(w * .855 + 5, 30, 12, 9, 'bars', { stand: 2 }); A.path([[w * .43, 2], [w * .455, 76]], P.oak, 1.4); A.path([[w * .4, 2], [w * .425, 76]], P.oak, 1.4); for (let i = 0; i < 9; i++) A.path([[w * .4028 + i * .72, 8 + i * 8], [w * .4328 + i * .72, 8 + i * 8]], P.oak, 1);
+      A.tube(w * .14, 52, { b: h - 7, c: P.neutral, k: .3 }); A.tube(w * .55, 52, { b: h - 7, c: P.neutral, k: .3 }); A.ambient(P.neutral, .05); A.wear(5);
+    },
+    live(A, t, use) { const { w, P } = A; if (use.run) { const x = w * (.5 + .34 * Math.sin(t * .55)); A.g.fillStyle = A.a(P.shade, .0); cage(A, x); A.box(x - 4, A.h - 44, 8, 6.4, P.cork); } if (use.desk) screen(A, w * .855 + 5, 30, 12, 9, 'bars', t); },
+  };
+
+  // Ügyféltárgyaló: a living room rather than an office: armchairs, the model of the house on the table, coffee.
+  const house = (A, x, b, s, glow) => { const { P } = A; A.box(x, b, 17 * s, 9 * s, P.white); A.poly([[x - 1.5, b + 9 * s], [x + 18.5 * s, b + 9 * s], [x + 13 * s, b + 15.4 * s], [x + 4 * s, b + 15.4 * s]], P.red); for (const k of [2.4, 7.4, 12.4]) A.box(x + k * s, b + 3.4 * s, 2.8 * s, 3.4 * s, glow ? A.mix(P.dark, P.warm, glow) : P.dark, { flat: 1, lw: .3 }); };
+  R.client = {
+    spots: w => ({ read: [w * .27, 'sitread', 1], desk: [w * .56, 'write', -1], run: [w * .84, 'operate', 1], comm: [w * .72, 'talk', -1] }),
+    art(A) {
+      const { w, h, P } = A; panel(A, 22, { wall: P.night ? A.mix(P.plum, P.walnut, .55) : A.mix(P.plum, P.white, .6), dado: 24 }); for (let x = 16; x < w - 14; x += 9) for (let b = 38; b < h - 8; b += 9) A.disc(x + (b / 9 | 0) % 2 * 4.5, b, .6, A.a(P.brass, .5), 0);
+      A.oval(w * .43, 2.6, 50, 2.6, P.red); A.oval(w * .43, 2.6, 43, 1.9, A.mix(P.red, P.paper, .3), 0);
+      A.frame(w * .33, 52, 38, 26, P.brass, (x, b, ww, hh) => { A.box(x, b, ww, hh, A.mix(P.blue, P.paper, .4), { flat: 1, line: 0 }); A.poly([[x, b], [x, b + 9], [x + 12, b + 17], [x + 22, b + 8], [x + 31, b + 14], [x + ww, b + 6], [x + ww, b]], P.green, 0); A.disc(x + 29, b + 20, 2.6, P.paper, 0); }); A.wallLamp(w * .26, 60); A.wallLamp(w * .63, 60);
+      // armchairs round a low table
+      A.box(w * .17, 3, 23, 9, P.green, { r: 3 }); A.box(w * .17 - 3, 5, 7, 23, A.down(P.green, .1), { r: 3 }); A.box(w * .17 + 1, 11, 20, 4, A.up(P.green, .08), { r: 1.6 }); A.table(w * .37, 1.6, 34, 12, P.walnut, { d: 7 }); house(A, w * .42, 16, 1); A.mug(w * .385, 14); A.mug(w * .545, 14);
+      A.box(w * .64, 3, 21, 9, P.green, { r: 3 }); A.box(w * .64 + 17, 5, 7, 22, A.down(P.green, .1), { r: 3 });
+      A.drawers(w * .84, 4, 24, 22, 2, P.walnut, { cols: 2 }); A.box(w * .84 + 3, 28.6, 10, 12, P.iron, { r: 1.4 }); A.box(w * .84 + 5, 29.6, 6, 4, P.black, { flat: 1 }); A.mug(w * .84 + 7, 29.6); for (let i = 0; i < 3; i++) A.mug(w * .84 + 15 + i * 2.8, 28.8); A.plant(20, 2, 1.25, 'fan');
+      A.pendant(w * .47, 13, { form: 'dome', shade: P.brass, k: .34, wide: 46 }); A.ambient(P.warm, .10);
+    },
+    live(A, t, use) { const { w } = A; if (use.comm || use.desk) house(A, w * .42, 16, 1, .6 + .3 * Math.sin(t * .8)); if (use.any) steam(A, w * .39, 17, t, 3, 2.4); if (use.run) steam(A, w * .84 + 8, 34, t, 4, 3.4); wheel; },
+  };
+})(typeof self !== 'undefined' ? self : this);
+
+// ---- side/rooms-surface.js
+// rooms-surface.js: Felszín. Above the ground: daylight or the night outside, light plaster, oak, glass.
+(function (root) {
+  'use strict';
+  const VF = root.VF, R = VF.rooms, { screen, leds, lamp } = R.parts;
+
+  // Fogadó: the way in. Reception under the ring of the logo, globe lamps, a wall of glass to the street.
+  R.lobby = {
+    spots: w => ({ read: [w * .13, 'read', -1], desk: [w * .4, 'type', 1], run: [w * .7, 'operate', 1], comm: [w * .56, 'talk', -1] }),
+    art(A) {
+      const { w, h, P } = A, wall = A.mix(P.white, P.oak, .38);
+      A.shell(P.night ? A.down(wall, .5) : wall, { floor: A.mix(P.concrete, P.white, .3), boards: 24, boards2: 1 });
+      A.window(w * .6, 12, w * .36, h - 32, { bars: [0, .62, 1] }); A.window(16, 58, 52, h - 82, { cols: 2 });
+      // the slatted wall and the ring over the desk
+      for (let x = w * .27; x < w * .565; x += 4.6) A.box(x, 8, 2.6, h - 18, A.mix(P.walnut, P.oak, .35), { flat: 1, lw: .25 });
+      const cx = w * .42, cb = h * .66; A.disc(cx, cb, 21, P.plate, 0); A.g.lineCap = 'round'; for (const [r, lw, c] of [[19, 3.4, P.brass], [13.4, 1.2, P.brass]]) A.arc(cx, cb, r, -.9, 4.05, c, lw); A.disc(cx, cb, 5, A.lit ? P.neutral : P.iron, 0); A.glow(cx, cb, 58, P.warm, .5);
+      // reception: a long counter with a stone top
+      A.foot(w * .435, 78); A.block(w * .435, 1.5, 78, 22, 10, A.mix(P.walnut, P.dark, .3), { top: P.white }); for (let i = 0; i < 6; i++) A.box(w * .435 + 3 + i * 12.4, 4, 10.4, 16, A.mix(P.walnut, P.wood, .4), { flat: 1, lw: .3 }); A.box(w * .435 - 2, 23, 82, 2, P.white);
+      A.screen(w * .435 + 12, 29, 20, 13, 'ui', { stand: 2 }); A.plant(w * .435 + 70, 25, .55, 'bush'); A.papers(w * .435 + 44, 25.2, 4); A.chair(w * .4, 1);
+      // the notice board, a bench, plants, the turnstile
+      A.frame(18, 14, 44, 34, P.iron, (x, b, ww, hh) => { A.box(x, b, ww, hh, P.cork, { flat: 1, line: 0 }); A.notes(x + 2, b + 2, ww - 5, hh - 5, 10); });
+      A.box(w * .62, 8, 52, 4, P.oak); A.box(w * .62 + 4, 1.5, 3, 7, P.iron, { flat: 1 }); A.box(w * .62 + 45, 1.5, 3, 7, P.iron, { flat: 1 }); A.box(w * .62, 12, 52, 3, P.teal, { r: 1.4 });
+      A.box(w * .735, 1.5, 12, 24, P.steel, { r: 1.5 }); A.screen(w * .735 + 2, 15, 8, 7, 'ui'); A.path([[w * .735 + 12, 18], [w * .735 + 25, 18]], P.steel, 1.6);
+      A.plant(w - 30, 2, 1.45, 'tall'); A.plant(76, 2, .9, 'fan'); A.clock(w * .585, h - 26, 6.5);
+      for (const [x, d] of [[w * .2, 26], [w * .33, 18], [w * .67, 22], [w * .84, 30]]) A.pendant(x, d, { form: 'globe', k: .34, wide: 30 });
+      A.ambient(P.warm, .10); A.text('VARLER', cx, 28, 7, P.night ? A.a(P.ink, .7) : P.white, { align: 'center', weight: 600 });
+    },
+    live(A, t, use) { const { w } = A; if (use.desk || use.comm) screen(A, w * .435 + 12, 29, 20, 13, 'ui', t); if (use.run) screen(A, w * .735 + 2, 15, 8, 7, 'ui', t * 1.4); },
+  };
+
+  // Asztal-stúdió: the desktop itself is made here: panes of the interface hang on the wall like sheets, one wide desk of screens.
+  const PANES = [[0, 0, 34, 22], [37, 0, 26, 30], [0, 25, 34, 24], [66, 6, 30, 20], [37, 33, 26, 16], [66, 29, 30, 20]];
+  R.deskstudio = {
+    spots: w => ({ read: [w * .1, 'read', 1], desk: [w * .3, 'type', 1], run: [w * .74, 'operate', 1], comm: [w * .9, 'talk', -1] }),
+    art(A) {
+      const { w, h, P } = A, wall = P.night ? A.mix(P.cloth, P.dark, .35) : A.mix(P.white, P.cloth, .25);
+      A.shell(wall, { floor: P.oak, boards: 13, wall: () => A.bricks(15, 6.2, 7, h, A.a(P.white, .10)) });
+      A.window(16, h - 40, 60, 26, { cols: 3 });
+      // the wall of panes, on two rails
+      const x0 = w * .49, b0 = 34; for (const y of [b0 + 14, b0 + 44]) A.path([[x0 - 6, y], [w - 14, y]], P.steel, .8); PANES.forEach(([x, y, a, c], i) => { if (x0 + x + a > w - 12) return; A.box(x0 + x - .8, b0 + y - .8, a + 1.6, c + 1.6, P.dark, { r: 1 }); A.box(x0 + x, b0 + y, a, c, A.mix(P.screen, P.teal, .16 + (i % 3) * .1), { flat: 1, line: 0 }); VF.kit.picture(A, x0 + x + 2, b0 + y + 2, a - 4, c - 4, i % 3 === 1 ? 'code' : 'ui', i * 5, 0, A.lit ? .7 : .25); }); A.glow(x0 + 50, b0 + 24, 72, P.scrInk, .16);
+      // the desk
+      A.table(w * .345, 1.6, 84, 19, P.oak, { d: 11, legC: P.iron }); for (const [x, ww, k] of [[w * .345 + 6, 22, 'ui'], [w * .345 + 31, 30, 'code'], [w * .345 + 64, 14, 'plan']]) A.screen(x, 26, ww, ww > 20 ? 15 : 19, k, { stand: 2.4 }); A.mug(w * .345 + 58, 21); A.box(w * .345 + 8, 21, 15, 1.1, P.dark, { flat: 1 }); A.chair(w * .3, 1.2, 1, P.teal);
+      A.shelf(12, 6.4, 25, 50, 4, P.oak, (x, b, ww, hh, i) => (i % 2 ? A.crates(x, b, ww, hh) : A.books(x, b, ww, hh))); A.plant(24, 57, .7, 'fan');
+      A.box(w * .77, 1.6, 9, 27, P.iron, { r: 1 }); A.box(w * .77 - 3, 27, 15, 3.4, P.steel, { r: 1 }); leds0(A, w * .77 - 1, 28);
+      A.sofa(w - 46, 1.6, 34, P.ochre); A.pendant(w * .5, 14, { form: 'dome', k: .5 }); A.pendant(w * .22, 20, { form: 'dome', k: .3 }); A.ambient(P.warm, .09); A.wear(2);
+    },
+    live(A, t, use) { const { w, P } = A, x0 = w * .49, b0 = 34; if (use.desk) { screen(A, w * .345 + 6, 26, 22, 15, 'ui', t); screen(A, w * .345 + 31, 26, 30, 15, 'code', t); } if (use.any) { const i = Math.floor(t * .35) % PANES.length, [x, y, a, c] = PANES[i]; if (x0 + x + a < w - 12) A.box(x0 + x, b0 + y, a, c, A.a(P.scrInk, .05 + .05 * Math.sin((t * .35 % 1) * Math.PI)), { flat: 1, line: P.scrInk, lw: .7 }); } if (use.run) leds(A, w * .77 - 1, 27.5, 11, 2.4, 5, 1, t * 2); },
+  };
+  const leds0 = (A, x, b) => { for (let i = 0; i < 4; i++) A.disc(x + 1.6 + i * 2.8, b + .8, .7, [A.P.white, A.P.ochre, A.P.teal, A.P.red][i], 0); };
+
+  // Készülékműhely: phones and tablets on test: a wall of them, all awake at once.
+  const farm = (w, f) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 3; j++) f(w * .5 + i * 10.6, 34 + j * 16.4, (i * 5 + j * 3) % 7 === 0 ? 9.4 : 6.4, 12, i * 3 + j); };
+  R.devices = {
+    spots: w => ({ read: [w * .09, 'read', 1], desk: [w * .27, 'type', 1], run: [w * .72, 'operate', 1], comm: [w * .92, 'talk', -1] }),
+    art(A) {
+      const { w, h, P } = A; A.shell(A.mix(P.blue, P.concrete, P.night ? .62 : .5), { floor: A.mix(P.rubber, P.concrete, .35), dado: 20, dadoC: A.mix(P.blue, P.dark, P.night ? .55 : .1) });
+      A.box(w * .5 - 5, 29, 94, 54, P.dark, { r: 2 }); farm(w, (x, b, ww, hh, i) => { A.box(x - .6, b - .8, ww + 1.2, hh + 1.6, P.black, { r: 1 }); A.box(x, b, ww, hh, A.mix(P.screen, [P.blue, P.teal, P.plum][i % 3], .3), { flat: 1, line: 0 }); VF.kit.picture(A, x, b, ww, hh, i % 2 ? 'ui' : 'code', i, 0, A.lit ? .8 : .25); }); A.glow(w * .72, 56, 70, P.scrInk, .2);
+      A.table(w * .52, 1.6, 84, 20, P.white, { legC: P.steel }); for (let i = 0; i < 5; i++) { const x = w * .52 + 6 + i * 15; A.box(x, 22, i % 2 ? 5 : 10, 1, P.black, { flat: 1 }); A.cable(x + 3, 22, x + 9, 33, 4, P.rubber, .6); }
+      A.table(w * .32, 1.6, 34, 19, P.oak); A.screen(w * .32 + 8, 25, 19, 13, 'code', { stand: 2.4 }); A.chair(w * .27, 1.2, 1, P.blue); A.deskLamp(w * .32 + 30, 20.6, -1);
+      A.drawers(12, 6, 30, 44, 7, P.steel, { cols: 2, label: 1 }); A.crates(13, 52, 28, 12); A.frame(w * .27, 48, 26, 20, P.iron, (x, b, ww, hh) => { A.box(x, b, ww, hh, A.mix(P.blue, P.paper, .5), { flat: 1, line: 0 }); for (let i = 0; i < 3; i++) A.box(x + 4 + i * 7, b + 4, 4.4, 11, P.paper, { r: .6 }); });
+      A.tube(w * .2, 40, { k: .22 }); A.tube(w * .6, 60, { k: .26 }); A.ambient(P.cool, .08); A.wear(3);
+    },
+    live(A, t, use) { const { w, P } = A; if (use.run) farm(w, (x, b, ww, hh, i) => { if ((Math.floor(t * 1.5) + i * 5) % 9 < 3) { A.box(x, b, ww, hh, P.screen, { flat: 1, line: 0 }); VF.kit.picture(A, x, b, ww, hh, i % 2 ? 'ui' : 'code', i, t + i, 1); } }); if (use.desk) screen(A, w * .32 + 8, 25, 19, 13, 'code', t); if (use.run) lamp(A, w * .5 - 1, 32, .7, P.scrInk, .5 + .5 * Math.sin(t * 2)); },
+  };
+})(typeof self !== 'undefined' ? self : this);
+
 // ---- side/world.js
 // world.js: everything that is not a room: sky, ground, soil, the cut concrete, the service voids, shafts, and the service lines at rest.
 //   VF.world.draw(g, P, layout, svc)            in world units, y down; the page keeps the picture and redraws it only when it zooms
@@ -835,13 +1129,13 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
   const VF = root.VF = root.VF || {};
   const WALK = 92, HURRY = 150, STRIDE = .172;          // units a second; radians of the walking phase per unit
   const LIFT_V = 330, LIFT_A = 420, DOOR = .5, SEATS = 8;
-  const STALL_MS = { think: 12 * 60e3, work: 15 * 60e3 };
 
   // one word for how a session is, the same everywhere on the page
-  function markOf(s, now) {
+  function markOf(s) {
     if (s.failed) return 'fail';
+    if (s.state === 'unknown') return 'unknown';
     if (s.state === 'ask' || s.state === 'done' || s.state === 'rest') return s.state;
-    if (s.stalled || (now && s.at && now - s.at > (STALL_MS[s.state] || Infinity))) return 'stall';
+    if (s.stalled) return 'stall';
     return s.state === 'think' ? 'think' : 'work';
   }
 
@@ -900,7 +1194,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
       const alive = new Set();
       for (const s of sessions) {
         const seat = seats.get(s.id); if (!seat || !rooms.has(seat.room)) continue;
-        s.room = seat.room; s.why = seat.why; s.rule = seat.rule; s.area = seat.area; s.mark = markOf(s, t); rooms.get(s.room).sids.push(s.id);
+        s.room = seat.room; s.why = seat.why; s.rule = seat.rule; s.area = seat.area; s.mark = markOf(s); rooms.get(s.room).sids.push(s.id);
         const key = s.id; alive.add(key); let a = actors.get(key); const fresh = !a;
         if (!a) { a = enter(key, VF.people.look(s.id, s.orchestrator ? 'tower' : 'lead'), seen ? { x: L.gate.x, y: L.gate.y } : { x: 0, y: 0 }, { sid: s.id, lead: true }); if (seen) emit('open', { sid: s.id, room: s.room }); }
         const was = a.mark, moved = a.room && a.room !== s.room;
@@ -982,7 +1276,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
     const S = { take, step, settle, setLayout, rooms, actors, lifts, effects, moving: 0, on: f => subs.push(f), get sessions() { return sessions; }, get layout() { return L; }, get ways() { return ways; }, rate, bright, reset() { actors.clear(); sessions = []; seen = false; lastEvent = 0; seating = VF.assign.createSeating(L); setup(); } };
     return S;
   }
-  VF.scene = { create, markOf, STALL_MS };
+  VF.scene = { create, markOf };
 })(typeof self !== 'undefined' ? self : this);
 
 // ---- side/view.js
@@ -994,7 +1288,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
   const VF = root.VF = root.VF || {}, K = VF.kit;
   const FONT = '"Barlow Condensed","Bahnschrift","Arial Narrow",sans-serif', Z0 = .25, Z1 = 7;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = k => (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
-  const COLOR = { work: 'work', think: 'work', ask: 'ask', done: 'done', rest: 'rest', fail: 'fail', stall: 'fail' };
+  const COLOR = { work: 'work', think: 'work', ask: 'ask', done: 'done', rest: 'rest', unknown: 'rest', fail: 'fail', stall: 'fail' };
 
   // the state marks: a shape of its own for each, so colour is never the only sign
   function mark(g, x, y, r, m, P, t) {
@@ -1005,6 +1299,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
     else if (m === 'ask') { L([0, -1], [1, .85], [-1, .85]); g.closePath(); g.fill(); g.strokeStyle = P.plate; g.lineWidth = Math.max(1, r * .26); L([0, -.3], [0, .2]); g.stroke(); g.fillStyle = P.plate; g.beginPath(); g.arc(0, r * .55, r * .14, 0, 7); g.fill(); }
     else if (m === 'done') { L([-.8, .05], [-.2, .65], [.85, -.6]); g.stroke(); }
     else if (m === 'rest') { g.lineWidth = Math.max(1, r * .2); g.strokeRect(-r * .75, -r * .35, r * 1.5, r); g.strokeRect(-r * .9, -r * .75, r * 1.8, r * .4); }
+    else if (m === 'unknown') { g.lineWidth = Math.max(1, r * .26); g.beginPath(); g.arc(0, -r * .3, r * .5, -2.9, 1.1); g.lineTo(0, r * .45); g.stroke(); g.beginPath(); g.arc(0, r * .9, r * .16, 0, 7); g.fill(); }
     else if (m === 'fail') { L([-.65, -.65], [.65, .65]); g.stroke(); L([.65, -.65], [-.65, .65]); g.stroke(); }
     else if (m === 'stall') { g.lineWidth = Math.max(1, r * .22); L([-.65, -.85], [.65, -.85], [-.65, .85], [.65, .85]); g.closePath(); g.stroke(); }
     g.restore();
@@ -1242,13 +1537,13 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
   const make = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   const LAYOUT = JSON.parse($('body') && document.getElementById('side-layout').textContent);
   const media = matchMedia('(prefers-reduced-motion: reduce)'), sun = matchMedia('(prefers-color-scheme: light)'), calm = () => media.matches || Q.has('calm');
-  const WORDS = { ask: 'rád vár', fail: 'hiba', stall: 'elakadt', work: 'dolgozik', think: 'gondolkodik', done: 'kész', rest: 'pihen' };
-  const ORDER = ['ask', 'fail', 'stall', 'work', 'think', 'done', 'rest'], CSS = { work: '--work', think: '--work', ask: '--ask', done: '--done', rest: '--rest', fail: '--fail', stall: '--fail' };
+  const WORDS = { ask: 'rád vár', fail: 'hiba', stall: 'elakadt', work: 'dolgozik', think: 'gondolkodik', done: 'kész', rest: 'pihen', unknown: 'nem tudni' };
+  const ORDER = ['ask', 'fail', 'stall', 'work', 'think', 'done', 'unknown', 'rest'], CSS = { work: '--work', think: '--work', ask: '--ask', done: '--done', rest: '--rest', unknown: '--rest', fail: '--fail', stall: '--fail' };
   const nf = new Intl.NumberFormat('hu-HU'), hhmm = t => new Date(t).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const clockNow = () => (demo ? demo.t0 + (Q.has('hand') ? hand : performance.now() - demo.p0) : Date.now());
   const ago = t => { const s = Math.max(0, Math.round((clockNow() - t) / 1000)); return s < 60 ? s + ' mp' : s < 3600 ? Math.floor(s / 60) + ' p' : Math.floor(s / 3600) + ' ó ' + Math.floor(s % 3600 / 60) + ' p'; };
 
-  let demo = null, hand = 0, link = 'off', snap = { sessions: [], feed: [] }, follow = '', es = null, raf = 0, timer = 0, last = 0, stopped = false, cardKey = '', listKey = '', logKey = '';
+  let demo = null, hand = 0,  link = 'off', snap = { sessions: [], feed: [] }, follow = '', es = null, raf = 0, timer = 0, last = 0, stopped = false, cardKey = '', listKey = '', logKey = '';
   const tags = store.get('tags', {});
   const S = VF.scene.create(LAYOUT, { rooms: VF.rooms, calm, now: clockNow, tags });
   const V = VF.view.create({ base: $('base'), fx: $('fx'), S, kinds: VF.rooms, calm });
@@ -1280,9 +1575,11 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
   function connect() {
     if (es || demo) return; if (location.protocol !== 'http:' || !window.EventSource) { chrome(); return; }
     es = new EventSource('/api/live'); es.onmessage = e => { if (demo) return; let d; try { d = JSON.parse(e.data); } catch (x) { return; } link = 'live'; take(d); };
+    // a newer build is loaded by itself; the camera and what was chosen come along
+    es.addEventListener('page', e => { if (built && e.data !== built) { try { sessionStorage.setItem(PREF + 'back', JSON.stringify({ cam: V.cam, sid: V.sel.sid, room: V.sel.room, service: V.inService })); } catch (x) { /* no storage */ } location.reload(); } built = e.data; });
     es.onerror = () => { if (demo) return; link = link === 'live' || link === 'lost' ? 'lost' : 'off'; if (es && es.readyState === 2) { es = null; setTimeout(connect, 8000); } chrome(); };
   }
-  let demoAt = -1;
+  let demoAt = -1, built = '';
   function startDemo(n) { if (es) { es.close(); es = null; } S.reset(); demo = { gen: VF.demo.create(n, LAYOUT), t0: 1792000000000, p0: performance.now() }; link = 'live'; demoAt = -1; feedDemo(); clearInterval(startDemo.id); if (!Q.has('hand')) startDemo.id = setInterval(() => { if (!document.hidden) feedDemo(); }, 500); }
   function feedDemo() { const t = clockNow(), k = Math.floor(t / 700); if (k === demoAt) return; demoAt = k; take(demo.gen.at(t)); }
 
@@ -1301,7 +1598,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
     const list = S.sessions.slice().sort((a, b) => ORDER.indexOf(a.mark) - ORDER.indexOf(b.mark) || a.name.localeCompare(b.name, 'hu')), key = JSON.stringify([V.P.id, V.sel.sid, list.map(s => [s.id, s.name, s.mark, s.label, s.room, s.agents.length, ago(s.since || s.at).replace(/\d+ mp/, 'mp')])]); if (key === listKey) return; listKey = key;
     const el = $('list'), top = el.scrollTop, had = document.activeElement && document.activeElement.dataset.sid; el.textContent = ''; if (!list.length) { el.appendChild(make('p', '', 'Most senki nincs az épületben.')); return; }
     let group = ''; for (const s of list) {
-      const g = s.mark === 'stall' ? 'fail' : s.mark === 'think' ? 'work' : s.mark; if (g !== group) { group = g; el.appendChild(make('h2', '', { ask: 'Rád vár', fail: 'Hiba, elakadt', work: 'Dolgozik', done: 'Kész', rest: 'Pihen' }[g])); }
+      const g = s.mark === 'stall' ? 'fail' : s.mark === 'think' ? 'work' : s.mark; if (g !== group) { group = g; el.appendChild(make('h2', '', { ask: 'Rád vár', fail: 'Hiba, elakadt', work: 'Dolgozik', done: 'Kész', unknown: 'Nem tudni', rest: 'Pihen' }[g])); }
       const b = make('button'); b.type = 'button'; b.dataset.sid = s.id; b.setAttribute('aria-current', s.id === V.sel.sid ? 'true' : 'false'); const r = roomOf(s.room), help = s.agents.filter(a => a.state !== 'done').length;
       b.append(icon(s.mark), make('b', '', s.name), make('i', '', ago(s.since || s.at)), make('small', '', (r ? r.hu : '') + (s.label ? ' · ' + s.label : '') + (help ? ' · ' + help + ' segéd' : ''))); b.addEventListener('click', () => pick({ sid: s.id })); b.addEventListener('dblclick', () => goTo(s.room)); el.appendChild(b); if (had === s.id) b.focus({ preventScroll: true });
     } el.scrollTop = top;
@@ -1375,7 +1672,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
   }
   function legend() {
     const el = $('legend'), show = el.hidden; el.hidden = !show; document.querySelector('[data-do="legend"]').setAttribute('aria-expanded', String(show)); if (!show || el.children.length) return;
-    const dl = make('dl'); for (const [m, w] of [['work', 'dolgozik: egy eszköze fut'], ['think', 'gondolkodik'], ['ask', 'rád vár: feléd fordul, és felteszi a kezét'], ['done', 'kész, te jössz'], ['rest', 'régebben végzett: a pihenőben ül'], ['fail', 'hiba: a hívása nem sikerült'], ['stall', 'elakadt: régóta nem ír semmit']]) { const dt = make('dt'); dt.appendChild(icon(m)); dl.append(dt, make('dd', '', w)); }
+    const dl = make('dl'); for (const [m, w] of [['work', 'dolgozik: egy eszköze fut'], ['think', 'gondolkodik'], ['ask', 'rád vár: feléd fordul, és felteszi a kezét'], ['done', 'kész, te jössz'], ['rest', 'régebben végzett: a pihenőben ül'], ['fail', 'hiba: a hívása nem sikerült'], ['stall', 'elakadt: 12 perce vár a modell válaszára'], ['unknown', 'nem tudni: a naplójából nem derül ki']]) { const dt = make('dt'); dt.appendChild(icon(m)); dl.append(dt, make('dd', '', w)); }
     const keys = make('p'); for (const [k, w] of [['←↑↓→', 'mozgatás'], ['+ −', 'nagyítás'], ['0', 'egész épület'], ['N', 'aki rád vár'], ['F', 'követés'], ['S', 'gépészet'], ['L', 'oldalsáv'], ['T', 'téma'], ['Esc', 'vissza']]) keys.append(make('kbd', '', k), ' ' + w + '   ');
     el.append(make('h2', '', 'Állapotok'), dl, make('p', '', 'Szürke kezeslábasban a segédek járnak, kabátban a munkamenetek. Akinek nincs munkája, annak a szobája sötét; minél több tokent használ valaki, annál világosabb nála.'), keys);
   }
@@ -1403,6 +1700,7 @@ button, select { background: none; border: 1px solid var(--line); border-radius:
   for (const f of VF.late || []) f(VF.app);
   V.size(); V.set(V.whole()); theme(Q.get('theme')); if (Q.has('service')) service(true);
   if (Q.has('demo')) startDemo(Q.get('demo') === 'all' ? 'all' : Number(Q.get('demo')) || 9); else connect();
+  try { const b = JSON.parse(sessionStorage.getItem(PREF + 'back')); sessionStorage.removeItem(PREF + 'back'); if (b) { V.set(b.cam); if (b.service) service(true); V.sel.sid = b.sid; V.sel.room = b.room; } } catch (e) { /* nothing to come back to */ }
   if (Q.get('room') && roomOf(Q.get('room'))) V.set(V.roomBox(Q.get('room')));
   setInterval(() => { if (!document.hidden && !Q.has('hand')) { rows(); card(); } }, 5000); wake(); if (Q.has('hand')) advance(66);
 })();

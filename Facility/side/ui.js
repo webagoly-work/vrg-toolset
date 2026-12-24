@@ -7,13 +7,13 @@
   const make = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
   const LAYOUT = JSON.parse($('body') && document.getElementById('side-layout').textContent);
   const media = matchMedia('(prefers-reduced-motion: reduce)'), sun = matchMedia('(prefers-color-scheme: light)'), calm = () => media.matches || Q.has('calm');
-  const WORDS = { ask: 'rád vár', fail: 'hiba', stall: 'elakadt', work: 'dolgozik', think: 'gondolkodik', done: 'kész', rest: 'pihen' };
-  const ORDER = ['ask', 'fail', 'stall', 'work', 'think', 'done', 'rest'], CSS = { work: '--work', think: '--work', ask: '--ask', done: '--done', rest: '--rest', fail: '--fail', stall: '--fail' };
+  const WORDS = { ask: 'rád vár', fail: 'hiba', stall: 'elakadt', work: 'dolgozik', think: 'gondolkodik', done: 'kész', rest: 'pihen', unknown: 'nem tudni' };
+  const ORDER = ['ask', 'fail', 'stall', 'work', 'think', 'done', 'unknown', 'rest'], CSS = { work: '--work', think: '--work', ask: '--ask', done: '--done', rest: '--rest', unknown: '--rest', fail: '--fail', stall: '--fail' };
   const nf = new Intl.NumberFormat('hu-HU'), hhmm = t => new Date(t).toLocaleTimeString('hu-HU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const clockNow = () => (demo ? demo.t0 + (Q.has('hand') ? hand : performance.now() - demo.p0) : Date.now());
   const ago = t => { const s = Math.max(0, Math.round((clockNow() - t) / 1000)); return s < 60 ? s + ' mp' : s < 3600 ? Math.floor(s / 60) + ' p' : Math.floor(s / 3600) + ' ó ' + Math.floor(s % 3600 / 60) + ' p'; };
 
-  let demo = null, hand = 0, link = 'off', snap = { sessions: [], feed: [] }, follow = '', es = null, raf = 0, timer = 0, last = 0, stopped = false, cardKey = '', listKey = '', logKey = '';
+  let demo = null, hand = 0,  link = 'off', snap = { sessions: [], feed: [] }, follow = '', es = null, raf = 0, timer = 0, last = 0, stopped = false, cardKey = '', listKey = '', logKey = '';
   const tags = store.get('tags', {});
   const S = VF.scene.create(LAYOUT, { rooms: VF.rooms, calm, now: clockNow, tags });
   const V = VF.view.create({ base: $('base'), fx: $('fx'), S, kinds: VF.rooms, calm });
@@ -45,9 +45,11 @@
   function connect() {
     if (es || demo) return; if (location.protocol !== 'http:' || !window.EventSource) { chrome(); return; }
     es = new EventSource('/api/live'); es.onmessage = e => { if (demo) return; let d; try { d = JSON.parse(e.data); } catch (x) { return; } link = 'live'; take(d); };
+    // a newer build is loaded by itself; the camera and what was chosen come along
+    es.addEventListener('page', e => { if (built && e.data !== built) { try { sessionStorage.setItem(PREF + 'back', JSON.stringify({ cam: V.cam, sid: V.sel.sid, room: V.sel.room, service: V.inService })); } catch (x) { /* no storage */ } location.reload(); } built = e.data; });
     es.onerror = () => { if (demo) return; link = link === 'live' || link === 'lost' ? 'lost' : 'off'; if (es && es.readyState === 2) { es = null; setTimeout(connect, 8000); } chrome(); };
   }
-  let demoAt = -1;
+  let demoAt = -1, built = '';
   function startDemo(n) { if (es) { es.close(); es = null; } S.reset(); demo = { gen: VF.demo.create(n, LAYOUT), t0: 1792000000000, p0: performance.now() }; link = 'live'; demoAt = -1; feedDemo(); clearInterval(startDemo.id); if (!Q.has('hand')) startDemo.id = setInterval(() => { if (!document.hidden) feedDemo(); }, 500); }
   function feedDemo() { const t = clockNow(), k = Math.floor(t / 700); if (k === demoAt) return; demoAt = k; take(demo.gen.at(t)); }
 
@@ -66,7 +68,7 @@
     const list = S.sessions.slice().sort((a, b) => ORDER.indexOf(a.mark) - ORDER.indexOf(b.mark) || a.name.localeCompare(b.name, 'hu')), key = JSON.stringify([V.P.id, V.sel.sid, list.map(s => [s.id, s.name, s.mark, s.label, s.room, s.agents.length, ago(s.since || s.at).replace(/\d+ mp/, 'mp')])]); if (key === listKey) return; listKey = key;
     const el = $('list'), top = el.scrollTop, had = document.activeElement && document.activeElement.dataset.sid; el.textContent = ''; if (!list.length) { el.appendChild(make('p', '', 'Most senki nincs az épületben.')); return; }
     let group = ''; for (const s of list) {
-      const g = s.mark === 'stall' ? 'fail' : s.mark === 'think' ? 'work' : s.mark; if (g !== group) { group = g; el.appendChild(make('h2', '', { ask: 'Rád vár', fail: 'Hiba, elakadt', work: 'Dolgozik', done: 'Kész', rest: 'Pihen' }[g])); }
+      const g = s.mark === 'stall' ? 'fail' : s.mark === 'think' ? 'work' : s.mark; if (g !== group) { group = g; el.appendChild(make('h2', '', { ask: 'Rád vár', fail: 'Hiba, elakadt', work: 'Dolgozik', done: 'Kész', unknown: 'Nem tudni', rest: 'Pihen' }[g])); }
       const b = make('button'); b.type = 'button'; b.dataset.sid = s.id; b.setAttribute('aria-current', s.id === V.sel.sid ? 'true' : 'false'); const r = roomOf(s.room), help = s.agents.filter(a => a.state !== 'done').length;
       b.append(icon(s.mark), make('b', '', s.name), make('i', '', ago(s.since || s.at)), make('small', '', (r ? r.hu : '') + (s.label ? ' · ' + s.label : '') + (help ? ' · ' + help + ' segéd' : ''))); b.addEventListener('click', () => pick({ sid: s.id })); b.addEventListener('dblclick', () => goTo(s.room)); el.appendChild(b); if (had === s.id) b.focus({ preventScroll: true });
     } el.scrollTop = top;
@@ -140,7 +142,7 @@
   }
   function legend() {
     const el = $('legend'), show = el.hidden; el.hidden = !show; document.querySelector('[data-do="legend"]').setAttribute('aria-expanded', String(show)); if (!show || el.children.length) return;
-    const dl = make('dl'); for (const [m, w] of [['work', 'dolgozik: egy eszköze fut'], ['think', 'gondolkodik'], ['ask', 'rád vár: feléd fordul, és felteszi a kezét'], ['done', 'kész, te jössz'], ['rest', 'régebben végzett: a pihenőben ül'], ['fail', 'hiba: a hívása nem sikerült'], ['stall', 'elakadt: régóta nem ír semmit']]) { const dt = make('dt'); dt.appendChild(icon(m)); dl.append(dt, make('dd', '', w)); }
+    const dl = make('dl'); for (const [m, w] of [['work', 'dolgozik: egy eszköze fut'], ['think', 'gondolkodik'], ['ask', 'rád vár: feléd fordul, és felteszi a kezét'], ['done', 'kész, te jössz'], ['rest', 'régebben végzett: a pihenőben ül'], ['fail', 'hiba: a hívása nem sikerült'], ['stall', 'elakadt: 12 perce vár a modell válaszára'], ['unknown', 'nem tudni: a naplójából nem derül ki']]) { const dt = make('dt'); dt.appendChild(icon(m)); dl.append(dt, make('dd', '', w)); }
     const keys = make('p'); for (const [k, w] of [['←↑↓→', 'mozgatás'], ['+ −', 'nagyítás'], ['0', 'egész épület'], ['N', 'aki rád vár'], ['F', 'követés'], ['S', 'gépészet'], ['L', 'oldalsáv'], ['T', 'téma'], ['Esc', 'vissza']]) keys.append(make('kbd', '', k), ' ' + w + '   ');
     el.append(make('h2', '', 'Állapotok'), dl, make('p', '', 'Szürke kezeslábasban a segédek járnak, kabátban a munkamenetek. Akinek nincs munkája, annak a szobája sötét; minél több tokent használ valaki, annál világosabb nála.'), keys);
   }
@@ -168,6 +170,7 @@
   for (const f of VF.late || []) f(VF.app);
   V.size(); V.set(V.whole()); theme(Q.get('theme')); if (Q.has('service')) service(true);
   if (Q.has('demo')) startDemo(Q.get('demo') === 'all' ? 'all' : Number(Q.get('demo')) || 9); else connect();
+  try { const b = JSON.parse(sessionStorage.getItem(PREF + 'back')); sessionStorage.removeItem(PREF + 'back'); if (b) { V.set(b.cam); if (b.service) service(true); V.sel.sid = b.sid; V.sel.room = b.room; } } catch (e) { /* nothing to come back to */ }
   if (Q.get('room') && roomOf(Q.get('room'))) V.set(V.roomBox(Q.get('room')));
   setInterval(() => { if (!document.hidden && !Q.has('hand')) { rows(); card(); } }, 5000); wake(); if (Q.has('hand')) advance(66);
 })();

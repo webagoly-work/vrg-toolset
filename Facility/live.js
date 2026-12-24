@@ -2,7 +2,9 @@
 //   const L = createLive({ roots: [{ account, dir }], devNight?, activeMs?, now?, max? });
 //   L.poll() → { format:'vrg-facility-live', version:1, at, sessions:[…], feed:[…] }
 // A session: { id, name, tags, place, model, state, station, label, since, ctx, orchestrator, agents:[{ id, name, state, station, label }] }.
-// state: work (a tool runs) · think · ask (waits for the user) · done (its turn is over) · rest (done a while ago).
+// state: work (a tool runs) · think · ask (waits for the user) · done (its turn is over) · rest (done a while ago) · unknown (the
+// transcript does not tell). A turn goes on only while a tool runs or a request to the model is out, so with neither it is over, even if its last
+// line does not say so. stalled: a request is out and not one line has come for 12 minutes. A tool may run for hours: that is work.
 // station: where its figure stands: read · desk · run · comm. A label is a few words: a file's name, a call's own description,
 // the start of what it said. Never a command, a prompt, a tool's result or an absolute path.
 // For the side view (all optional, additive): div, unit = the division its files belong to (divisions.js); sig = what its last 40 calls were;
@@ -15,12 +17,13 @@ const { place, SESSION_RE } = require('../SessionWatch/watch.js');
 const { TEST_RE } = require('../Dashboard/shell/lib/feeds/activity.js');
 const { createDivisions } = require('./divisions.js');
 
-const HEAD = 256 * 1024, TAIL = 1024 * 1024, SCAN_MS = 5000, REST_MS = 10 * 60 * 1000, AGENT_KEEP_MS = 20 * 1000, FEED = 80;
+// one line can be over a megabyte (a picture read by the session), so the end of a big file is read back further until enough lines are in it
+const HEAD = 256 * 1024, TAIL = 1024 * 1024, TAIL_MAX = 64 * 1024 * 1024, TAIL_LINES = 30, SCAN_MS = 5000, REST_MS = 10 * 60 * 1000, AGENT_KEEP_MS = 20 * 1000, FEED = 80;
 const STATION = { Read: 'read', Grep: 'read', Glob: 'read', ToolSearch: 'read', Skill: 'read', Edit: 'desk', Write: 'desk', NotebookEdit: 'desk',
   TaskCreate: 'desk', TaskUpdate: 'desk', Bash: 'run', PowerShell: 'run', Monitor: 'run', TaskStop: 'run', Yield: 'run',
   WebSearch: 'comm', WebFetch: 'comm', SendMessage: 'comm', ListAgents: 'comm', Agent: 'comm', Task: 'comm', Workflow: 'comm' };
 const ASKS = new Set(['AskUserQuestion', 'ExitPlanMode']);
-const RECENT = 40, WINDOW_MS = 120 * 1000, STALL_WORK_MS = 15 * 60 * 1000, STALL_THINK_MS = 12 * 60 * 1000;   // a long answer is written for up to ten minutes before its line appears
+const RECENT = 40, WINDOW_MS = 120 * 1000, IDLE_MS = 60 * 1000, STALL_MS = 12 * 60 * 1000;   // a long answer is written for up to ten minutes before its line appears
 const WEB = /^(WebSearch|WebFetch)$|^mcp__.*(search|fetch|browser|chrome)/i, ART = /^Artifact$|artifacts?__(publish|edit_version|create)/i, COMMIT = /(^|[\s;&|(])git\s(?:[^;&|]*\s)?commit\b/;
 // a test run's own summary: node --test, jest, pytest. Read, never passed on.
 const failedTests = text => { const m = /(?:^|\n)\s*(?:#|ℹ)\s*fail\s+(\d+)|(?:^|\s)(\d+)\s+failed\b/.exec(text); return m ? Number(m[1] || m[2]) > 0 : false; };
@@ -40,7 +43,7 @@ function labelOf(tool, input) {
 }
 
 function createTracker(divs) {
-  const s = { entry: '', name: '', auto: '', cwd: '', model: '', at: 0, since: 0, ctx: 0, phase: 'done', said: '', pending: new Map(), events: [], rest: '', calls: [], touched: [], tokens: new Map(), dropped: [], failed: false };
+  const s = { entry: '', name: '', auto: '', cwd: '', model: '', at: 0, since: 0, ctx: 0, phase: 'done', said: '', pending: new Map(), events: [], rest: '', calls: [], touched: [], tokens: new Map(), dropped: [], failed: false, seen: 0, lines: 0, asked: 0, heard: 0 };
   const go = (phase, t) => { if (s.phase !== phase) { s.phase = phase; s.since = t; } };
   function entry(e, side) {
     if (!e || typeof e !== 'object') return;
@@ -50,13 +53,16 @@ function createTracker(divs) {
     if (!side && e.isSidechain === true) return;
     const t = Date.parse(e.timestamp) || 0, m = e.message;
     if (e.type === 'system' && e.subtype === 'compact_boundary' && t) { const c = e.compactMetadata || {}, n = Math.max(0, (c.preTokens || 0) - (c.postTokens || 0)); s.dropped.push({ t, n }); s.events.push({ t, kind: 'compact', text: '', n }); }
+    if (e.type === 'system' && (e.subtype === 'turn_duration' || e.subtype === 'stop_hook_summary') && t && !side) { s.pending.clear(); go('done', t); }   // written when a turn is over
     const from = (e.attachment && e.attachment.type === 'queued_command' && e.attachment.origin) || (e.type === 'user' && e.origin);
     if (from && typeof from.name === 'string' && t) s.events.push({ t, kind: 'msg', text: '', peer: from.name });       // a message from another session, as it arrived
     if (typeof e.cwd === 'string') s.cwd = e.cwd;
+    if (t > s.seen) s.seen = t;
+    if (e.type === 'api-request' && (side || !e.querySource || /main_thread|sdk/.test(e.querySource))) s.asked = t;            // written when the request is sent
     if (typeof e.entrypoint === 'string') s.entry = e.entrypoint;
     if (!m || !t || e.isMeta) return;
     if (e.type === 'assistant') {
-      s.at = t;
+      s.at = t; s.heard = t; s.lines++;
       if (typeof m.model === 'string' && m.model[0] !== '<') s.model = m.model.replace(/^claude-/, '').replace(/-\d{8}$/, '');
       const u = m.usage;
       if (u) s.ctx = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
@@ -78,9 +84,9 @@ function createTracker(divs) {
           if (tool === 'SubagentHandback') { s.over = true; }     // a helper's last call: its report is handed over
         } else if (b.type === 'thinking' && !s.pending.size) go('think', t);
       }
-      if (m.stop_reason === 'end_turn') { s.pending.clear(); go('done', t); }
+      if (m.stop_reason === 'end_turn' || s.failed) { s.pending.clear(); go('done', t); }                           // an API error ends the turn too
     } else if (e.type === 'user') {
-      s.at = t;
+      s.at = t; s.lines++;
       const c = m.content, results = Array.isArray(c) ? c.filter(b => b && b.type === 'tool_result') : [];
       for (const r of results) {
         const p = s.pending.get(r.tool_use_id);
@@ -102,8 +108,9 @@ function createTracker(divs) {
   }
   function view(now) {
     const p = [...s.pending.values()].pop();
-    let state = s.phase, station = 'desk', label = s.phase === 'think' ? 'gondolkodik' : s.said, tool = '';
+    let state = s.phase, station = 'desk', label = s.phase === 'think' ? 'gondolkodik' : s.phase === 'unknown' ? '' : s.said, tool = '';
     if (s.phase === 'work' && p) { state = ASKS.has(p.tool) ? 'ask' : 'work'; station = stationOf(p.tool); label = p.label; tool = cut(p.tool.replace(/^mcp__/, ''), 40); }
+    if (state === 'think' && s.asked <= s.heard && now - s.seen > (s.asked ? IDLE_MS : STALL_MS)) { state = s.asked ? 'done' : 'unknown'; label = s.asked ? s.said : ''; }
     if (s.over) { state = 'done'; label = ''; tool = ''; station = 'desk'; }
     if (state === 'done' && now - s.at > REST_MS) state = 'rest';
     return { state, station, label, tool, since: s.since };
@@ -114,7 +121,7 @@ function createTracker(divs) {
     const top = m => [...m].sort((a, b) => (b[1].w || b[1]) - (a[1].w || a[1]))[0], d = by.size ? top(by) : null, sum = { input: 0, cacheWrite: 0, cacheRead: 0, output: 0 }, since = now - WINDOW_MS;
     for (const [id, x] of s.tokens) { if (x.t < since) { s.tokens.delete(id); continue; } for (const k in sum) sum[k] += x[k]; }
     const flow = { compact: s.dropped.filter(x => x.t >= since).reduce((n, x) => n + x.n, 0), web: count(x => x.web && x.t >= since) * 60000 / WINDOW_MS, run: [...s.pending.values()].filter(p => stationOf(p.tool) === 'run').length }; for (const k in sum) flow[k] = round2(sum[k] * 60000 / WINDOW_MS);
-    return { div: d ? d[0] : '', unit: d ? top(d[1].units)[0] : '', failed: s.failed, stalled: !s.over && ((s.phase === 'work' && now - s.at > STALL_WORK_MS) || (s.phase === 'think' && now - s.at > STALL_THINK_MS)), flow,
+    return { div: d ? d[0] : '', unit: d ? top(d[1].units)[0] : '', failed: s.failed, stalled: !s.over && s.phase === 'think' && s.asked > s.heard && now - s.seen > STALL_MS, flow,
       sig: { calls: c.length, read: count(x => x.st === 'read'), desk: count(x => x.st === 'desk'), run: count(x => x.st === 'run'), comm: count(x => x.st === 'comm'), web: count(x => x.web), art: count(x => x.art), msg: count(x => x.msg), flow: count(x => x.flow) } };
   }
   return { s, feed, view, more };
@@ -128,10 +135,21 @@ function createLive({ roots = [], devNight = '', activeMs = 45 * 60 * 1000, now 
     let t = tracked.get(file);
     if (!t || size < t.off) {
       t = { off: 0, tr: createTracker(divisions), sent: 0 }; tracked.set(file, t);
-      if (size > HEAD + TAIL) { grab(file, 0, HEAD, x => t.tr.feed(x.slice(0, x.lastIndexOf('\n') + 1), side)); t.tr.s.pending.clear(); t.tr.s.events = []; t.tr.s.calls = []; t.tr.s.touched = []; t.off = size - TAIL; t.skip = true; }
+      if (size > HEAD + TAIL) {
+        // the head gives the name and the folder only; what is going on comes from the end, or is unknown
+        const head = createTracker(divisions); grab(file, 0, HEAD, x => head.feed(x.slice(0, x.lastIndexOf('\n') + 1), side));
+        for (let n = TAIL; ; n *= 4) {
+          const from = Math.max(0, size - n), tr = createTracker(divisions); Object.assign(tr.s, { entry: head.s.entry, name: head.s.name, auto: head.s.auto, cwd: head.s.cwd, model: head.s.model, phase: 'unknown', since: 0 });
+          t = { off: from, tr, skip: from > 0 }; tracked.set(file, t); pull(file, size, side, t);
+          if (tr.s.lines >= TAIL_LINES || !from || n >= TAIL_MAX) break;
+        }
+        return t.tr;
+      }
     }
+    pull(file, size, side, t); return t.tr;
+  }
+  function pull(file, size, side, t) {
     if (size > t.off) grab(file, t.off, size - t.off, (x, n) => { if (t.skip) { x = x.slice(x.indexOf('\n') + 1); t.skip = false; } t.off += n; t.tr.feed(x, side); }, t);
-    return t.tr;
   }
   // bytes [from, from+len) as text; with `t` a character cut in half at the end waits for the next read
   function grab(file, from, len, use, t) {

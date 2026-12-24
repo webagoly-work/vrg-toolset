@@ -1,7 +1,8 @@
 // The VRG Facility on 127.0.0.1:8826, with its live view (the running Claude Code sessions as people at work).
 //   node Facility/serve.js [--port 8826] [--no-open] [--minutes 45]
 // GET /          the map with the live view        GET /side       the section (side view)
-// GET /api/live   SSE: a `vrg-facility-live` snapshot (live.js) whenever it changes
+// GET /api/live   SSE; its `page` event carries the built pages' time, so an open page can load a newer one itself
+//               : a `vrg-facility-live` snapshot (live.js) whenever it changes
 // It also serves the repo root, so the page's repo-relative fallback links (../../Planner/..., ../../Calculator/...) open the real tools.
 // Reads transcripts, never writes. Loopback only; the Host header must be this port's (no DNS rebinding); no CORS headers.
 'use strict';
@@ -17,7 +18,9 @@ const PAGE = '/Facility/dist/vrg-facility.html', SIDE = '/Facility/dist/vrg-faci
 
 function createServer({ live, port, every = 800 }) {
   const HOSTS = new Set([`127.0.0.1:${port}`, `localhost:${port}`, `[::1]:${port}`]);
-  const clients = new Set(); let last = '', timer = null;
+  const clients = new Set(); let last = '', timer = null, built = '';
+  const stamp = () => { try { return [PAGE, SIDE].map(p => Math.round(fs.statSync(path.join(ROOT, p)).mtimeMs)).join('-'); } catch (e) { return built; } };
+  const page = () => 'event: page\ndata: ' + built + '\n\n';
   const tick = () => {
     let snap; try { snap = live.poll(); } catch (e) { return; }
     const { at, ...body } = snap, key = JSON.stringify(body);
@@ -34,9 +37,10 @@ function createServer({ live, port, every = 800 }) {
     if (rel === '/side') { res.writeHead(302, { Location: SIDE }).end(); return; }
     if (rel === '/api/live') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
-      clients.add(res); req.on('close', () => stop(res));
+      clients.add(res); req.on('close', () => stop(res)); built = stamp();
       try { res.write('data: ' + JSON.stringify(live.poll()) + '\n\n'); } catch (e) { res.write(': unreadable\n\n'); }
-      if (!timer) { let n = 0; timer = setInterval(() => { tick(); if (++n % 20 === 0) for (const c of clients) c.write(': beat\n\n'); }, every); }
+      res.write(page());
+      if (!timer) { let n = 0; timer = setInterval(() => { tick(); if (n % 4 === 3) { const b = stamp(); if (b !== built) { built = b; for (const c of clients) c.write(page()); } } if (++n % 20 === 0) for (const c of clients) c.write(': beat\n\n'); }, every); }
       return;
     }
     const file = path.join(ROOT, rel);

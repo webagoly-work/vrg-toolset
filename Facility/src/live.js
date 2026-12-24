@@ -7,7 +7,7 @@
   const C = { bg: '#0d0f10', sunk: '#08090a', panel: '#131617', raised: '#191d1f', hair: '#282c2d', line: '#4a4e4f', edge: '#7c868c', ink: '#eceff0',
     dim: '#a9b1b5', faint: '#7d868b', live: '#f5d547', run: '#7fdbe4', ask: '#f2a250', stop: '#ff5d50', pass: '#82d69c' };
   const MONO = '"JetBrains Mono","Cascadia Mono",Consolas,monospace', SANS = 'Inter,"Segoe UI",system-ui,sans-serif';
-  const STATE = { work: ['DOLGOZIK', C.run], think: ['GONDOLKODIK', C.live], ask: ['RÁD VÁR', C.ask], done: ['KÉSZ, TE JÖSSZ', C.pass], rest: ['PIHEN', C.faint], gone: ['KILÉP', C.faint] };
+  const STATE = { work: ['DOLGOZIK', C.run], think: ['GONDOLKODIK', C.live], ask: ['RÁD VÁR', C.ask], done: ['KÉSZ, TE JÖSSZ', C.pass], rest: ['PIHEN', C.faint], unknown: ['NEM TUDNI', C.faint], gone: ['KILÉP', C.faint] };
   const PLACE = { read: 'irattár', desk: 'íróasztal', run: 'gépterem', comm: 'adó' };
   const KIND = { say: ['mondja', C.ink], prompt: ['új kérés érkezett', C.live], ask: ['kérdez', C.ask], error: ['hiba', C.stop], read: ['olvas', C.run], desk: ['ír', C.run], run: ['futtat', C.run], comm: ['kapcsolatban', C.run],
     test: ['tesztet futtatott', C.run], commit: ['commitolt', C.pass], publish: ['artifactot tett közzé', C.pass], msg: ['üzenetet kapott', C.run], compact: ['összetömörítette a kontextusát', C.faint] };
@@ -138,7 +138,7 @@
       else if (a.state === 'work') { g.strokeStyle = C.run; g.lineWidth = 2; const k = calm.matches ? 0 : t * 4 + a.phase; g.beginPath(); g.arc(x, y, 4.5, k, k + 4); g.stroke(); }
       else if (a.state === 'think') for (let i = 0; i < 3; i++) rect(x - 7 + i * 6, y - (calm.matches ? 0 : Math.max(0, Math.sin(t * 5 - i * .8)) * 4), 3, 3, C.live);
       else if (a.state === 'done') { g.strokeStyle = C.pass; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 4, y); g.lineTo(x - 1, y + 3); g.lineTo(x + 5, y - 4); g.stroke(); }
-      else text('z', x, y + 3, '500 11px ' + MONO, C.faint, 'center');
+      else text(a.state === 'unknown' ? '?' : 'z', x, y + 3, '500 11px ' + MONO, C.faint, 'center');
     }
     g.globalAlpha = 1;
   }
