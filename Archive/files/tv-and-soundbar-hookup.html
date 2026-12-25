@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>TV and soundbar hookup</title>
+<meta name="claude:search" content="An animated infographic that shows how to connect a TV box, a TV and a soundbar with two HDMI cables. It plays through six stages, from unplugged to watching, with moving dots for picture and sound, and ends with which of the three remotes does what. People can pause, tap a stage, pick what to watch, and switch between Hungarian and English. Drawn like a pencil sketch on a yellow sticky note.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Patrick+Hand&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e3e354,#22230f);--ink:light-dark(#26282b,#f0f08c);--face:light-dark(#f5f5a8,#383a1c);--side:light-dark(#c6c63c,#2b2d14);--pic:light-dark(#0957b5,#74bcff);--snd:light-dark(#c42a10,#ff8360);--scr:#17191c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Atkinson Hyperlegible",Verdana,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:22px max(16px,3vw) 40px}
+h1,h2,b,button,text{font-family:"Patrick Hand","Comic Sans MS",cursive;font-weight:400}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0}
+header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+button{font-size:20px;color:inherit;background:none;border:2px solid var(--ink);border-radius:8px;min-height:44px;padding:4px 16px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--pic);outline-offset:3px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.play{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px 36px;align-items:center;margin-top:10px}
+svg{display:block;width:100%;height:auto;max-height:78vh}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+.key{gap:4px 24px;margin:4px 0 12px}
+.key i{display:inline-block;width:18px;height:13px;border-radius:3px;background:var(--pic);margin-right:8px}
+.key span+span i{width:14px;height:14px;border-radius:50%;background:var(--snd)}
+ol{list-style:none;margin:0;padding:0}
+li button{display:block;width:100%;text-align:left;border-color:transparent;padding:8px 14px;font:inherit}
+li b{display:block;font-size:24px;line-height:1.15}
+li button[aria-current=step]{background:var(--ink);color:var(--bg)}
+section{border-top:3px solid var(--ink);margin-top:28px;padding-top:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 36px}
+h2{font-size:28px;line-height:1.1;margin:0 0 4px}p{margin:0}
+.l{fill:none;stroke:var(--ink);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.f{fill:var(--face);stroke:var(--ink);stroke-width:4;stroke-linejoin:round}.s{fill:var(--side)}
+svg text{fill:var(--ink);font-size:30px}
+.port{font-size:27px}
+#screen text{fill:#f5f5e6}
+.ring{fill:none;stroke:#e3e354;stroke-width:5}
+#now{display:none}
+@media(max-width:760px){#now{display:block;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 14px;margin-bottom:12px;min-height:92px}#now b{display:block;font-size:24px;line-height:1.15}header button{font-size:18px;padding:4px 10px}h1{font-size:28px}.play{grid-template-columns:minmax(0,1fr)}section{grid-template-columns:minmax(0,1fr)}main{padding-top:14px}svg{max-height:56vh}li button{padding:6px 12px}}
+</style></head><body><main>
+<header><h1 data-t="title">How our TV is connected</h1><button id="lang" lang="hu">Magyarul</button></header>
+<div class="play">
+<div>
+<svg viewBox="0 0 720 625" role="img" aria-label="The box plugs into TV HDMI 1, and the TV's HDMI ARC socket into the soundbar. The last stage shows the three remotes: Vodafone for every day, TCL TV for apps, soundbar in the drawer.">
+<g id="scene">
+<g id="cables"></g>
+<rect class="f" x="190" y="24" width="340" height="212" rx="8"/><rect x="204" y="38" width="312" height="178" rx="3" fill="var(--scr)"/>
+<path class="l" d="M360 236v20M296 258h128"/>
+<g id="screen"></g>
+<text class="port" x="176" y="132" text-anchor="end">HDMI 1</text>
+<text class="port" x="492" y="312">HDMI ARC</text><text class="port" x="428" y="494">HDMI ARC</text>
+<path class="f" d="M28 352l26-30h150l-24 30z"/><path class="f s" d="M180 352l24-30v52l-24 32z"/><rect class="f" x="28" y="352" width="152" height="54"/><circle id="led" cx="160" cy="379" r="6"/><text x="44" y="390" data-t="box">BOX</text>
+<path class="f" d="M120 528l24-20h460l-24 20z"/><path class="f s" d="M580 528l24-20v42l-24 24z"/><rect class="f" x="120" y="528" width="460" height="46"/><g id="eq"></g>
+<text x="350" y="612" text-anchor="middle" data-t="bar">SOUNDBAR</text>
+<g id="waves" class="l" style="stroke:var(--snd)"></g>
+<g id="dots"></g>
+</g>
+<g id="remotes" style="display:none"></g>
+</svg>
+<div class="row key" id="key"><span><i></i><span data-t="pic">picture</span></span><span><i></i><span data-t="snd">sound</span></span></div>
+<div id="now" aria-hidden="true"></div>
+<div class="row"><button id="play">Pause</button><button data-src="0">Box</button><button data-src="1">TV apps</button></div>
+</div>
+<ol id="steps"></ol>
+</div>
+<section>
+<div><h2 data-t="a1"></h2><p data-t="a2"></p></div>
+<div><h2 data-t="b1"></h2><p data-t="b2"></p></div>
+<div><h2 data-t="c1"></h2><p data-t="c2"></p></div>
+</section>
+</main>
+<script>{
+const T={
+en:{title:'How our TV is connected',box:'BOX',bar:'SOUNDBAR',pic:'picture',snd:'sound',play:'Play',pause:'Pause',src:['Watch the box','Use TV apps'],other:'Magyarul',no:'No signal',cec:'HDMI-CEC',on:'ON',out:'Sound out',
+rem:['TCL TV','VODAFONE','SOUNDBAR','YouTube, apps','every day','in the drawer','on / off','volume','channel'],
+steps:[['Three devices, no cables','We need two HDMI cables.'],['Box to TV','Cable 1 goes into HDMI 1. It carries picture and sound.'],['TV to soundbar','Cable 2 goes into the socket marked ARC at both ends. Sound comes out of the TV here.'],['Set the TV once','In the settings: HDMI-CEC on, sound output to HDMI ARC.'],['Sit down and watch','Pick what to watch. The sound always ends up in the soundbar.'],['Which remote?','Vodafone is for every day: channels and volume. TCL TV is for YouTube and apps. The soundbar’s stays in the drawer.']],
+a1:'Changing what we watch',a2:'Press Source on the TCL TV remote. HDMI 1 is the box. For the TV’s own apps, press Home.',b1:'Louder or quieter',b2:'Use V + and − on the Vodafone remote. The sound comes from the soundbar.',c1:'No sound?',c2:'Check that cable 2 is in the ARC socket at both ends, then that the TV’s sound output is HDMI ARC.'},
+hu:{title:'Így van bekötve a tévénk',box:'BOX',bar:'HANGPROJEKTOR',pic:'kép',snd:'hang',play:'Lejátszás',pause:'Szünet',src:['Box nézése','Tévés appok'],other:'In English',no:'Nincs jel',cec:'HDMI-CEC',on:'BE',out:'Hangkimenet',
+rem:['TCL TÉVÉ','VODAFONE','HANGPROJEKTOR','YouTube, appok','mindennapra','a fiókba','be / ki','hangerő','csatorna'],
+steps:[['Három készülék, kábel nélkül','Két HDMI-kábel kell.'],['Box a tévébe','Az 1. kábel a HDMI 1-be megy. Képet és hangot visz.'],['Tévé a hangprojektorba','A 2. kábel mindkét végén az ARC feliratú aljzatba megy. Itt jön ki a hang a tévéből.'],['Egyszeri beállítás a tévén','A beállításokban: HDMI-CEC be, hangkimenet HDMI ARC.'],['Leülünk és nézzük','Válaszd ki, mit nézel. A hang mindig a hangprojektorból szól.'],['Melyik távirányító?','A Vodafone a mindennapi: csatorna és hangerő. A TCL tévéé a YouTube-hoz és az appokhoz kell. A hangprojektoré a fiókban marad.']],
+a1:'Mást néznénk',a2:'Nyomd meg a Source (Forrás) gombot a TCL tévé távirányítóján. A HDMI 1 a box. A tévé saját appjaihoz a Home (Kezdőlap) gomb kell.',b1:'Hangosabban, halkabban',b2:'A Vodafone távirányító V + és − gombjával. A hang a hangprojektorból szól.',c1:'Nincs hang?',c2:'Nézd meg, hogy a 2. kábel mindkét végén az ARC aljzatban van-e, aztán azt, hogy a tévé hangkimenete HDMI ARC-e.'}};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let lang='hu';try{lang=localStorage.hdmiLang==='en'?'en':'hu'}catch{}
+let stage=0,src=0,playing=!still,left=3500;
+const D=['M116 322C116 210 110 150 190 150','M474 236C474 380 410 370 410 508'];
+$('#cables').innerHTML=D.map(d=>`<path class="l" d="${d}" style="stroke-width:7"/><g><rect x="-20" y="-9" width="20" height="18" rx="3" fill="var(--ink)"/><rect x="0" y="-5" width="9" height="10" fill="var(--ink)"/></g>`).join('');
+const C=D.map((d,i)=>{const p=$('#cables').children[i*2],len=p.getTotalLength();p.style.strokeDasharray=len+' '+(len+20);return{p,g:$('#cables').children[i*2+1],len,at:0}});
+const N=6;$('#dots').innerHTML=C.map((c,i)=>Array.from({length:N},(_,k)=>i<1&&k%2===0?'<rect x="-12" y="-8" width="24" height="16" rx="3" fill="var(--pic)" stroke="var(--bg)" stroke-width="2"/>':'<circle r="9" fill="var(--snd)" stroke="var(--bg)" stroke-width="2"/>').join('')).join('');
+const dots=[...$('#dots').children];
+$('#eq').innerHTML=Array.from({length:32},(_,i)=>`<rect x="${135+i*13.6}" width="7" rx="2" y="548" height="6"/>`).join('');const eq=[...$('#eq').children];
+$('#waves').innerHTML='<path d="M96 536q-14 15 0 30"/><path d="M76 526q-24 25 0 50"/><path d="M56 516q-34 35 0 70"/><path d="M624 526q14 15 0 30"/><path d="M644 516q24 25 0 50"/><path d="M664 506q34 35 0 70"/>';const waves=[...$('#waves').children];
+// which cables carry a signal now
+const flow=()=>stage===1?[1,0]:stage===2?[0,1]:stage===4?[src===0,1]:[0,0];
+function screen(){const t=T[lang],v=stage===0?'no':stage===3?'set':stage===1?0:stage===2?1:src;
+$('#screen').innerHTML=v==='no'?`<text x="360" y="137" text-anchor="middle">${t.no}</text>`:
+v==='set'?`<text x="222" y="102" style="font-size:27px">${t.cec}</text><text x="498" y="102" text-anchor="end" style="font-size:27px;fill:#e3e354">${t.on}</text><path d="M222 124h276" stroke="#66695f" stroke-width="2"/><text x="222" y="164" style="font-size:25px">${t.out}</text><text x="498" y="164" text-anchor="end" style="font-size:25px;fill:#e3e354">HDMI ARC</text>`:
+v===0?`<rect x="204" y="38" width="312" height="178" fill="#8ccbf0"/><circle cx="452" cy="84" r="22" fill="#fff3a0"/><path d="M204 170q70-80 140-22t172-26v94H204z" fill="#3f8f5b"/><path d="M204 196q100-40 180-10t132-6v36H204z" fill="#23663f"/>`:
+['#d8452e','#2f7fd6','#e3b92e','#7c56c4','#2f9a68','#e07ba6'].map((c,i)=>`<rect x="${226+i%3*92}" y="${58+(i/3|0)*74}" width="82" height="62" rx="8" fill="${c}"/>`).join('')}
+// the three remotes, drawn like the real ones
+const btn=(x,y,q=9,c='#565a60')=>`<circle cx="${x}" cy="${y}" r="${q}" fill="${c}"/>`,
+grid=(x,y,dx,dy,rows)=>Array.from({length:rows*3},(_,i)=>btn(x+(i%3-1)*dx,y+(i/3|0)*dy)).join(''),
+body=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="24" fill="#17191c" stroke="var(--ink)" stroke-width="4"/>`,
+sign=(x,y,t,z=24)=>`<text x="${x}" y="${y}" text-anchor="middle" style="fill:#f5f5e6;font-size:${z}px">${t}</text>`,
+pill=(x,y,t)=>`<rect x="${x-16}" y="${y}" width="32" height="84" rx="16" fill="#3a3d42"/>${sign(x,y+25,'+')}${sign(x,y+50,t,21)}${sign(x,y+75,'−')}`;
+function remotes(){const t=T[lang].rem,name=(x,i)=>`<text x="${x}" y="540" text-anchor="middle" style="font-size:31px">${t[i]}</text><text x="${x}" y="576" text-anchor="middle" style="font-size:27px">${t[i+3]}</text>`;
+$('#remotes').innerHTML=body(50,46,130,440)+btn(76,72)+btn(154,72,9,'#d8452e')+grid(115,104,38,28,4)+'<circle cx="115" cy="258" r="46" fill="#565a60"/>'+btn(115,258,18,'#17191c')+btn(77,326)+btn(115,326,13,'#8a8e95')+btn(153,326)+'<path d="M108 327l7-7 7 7v6h-14z" fill="#fff"/>'+pill(77,348,'')+pill(153,348,'')
++`<rect x="60" y="442" width="110" height="30" rx="15" fill="#fff"/><text x="115" y="464" text-anchor="middle" style="fill:#c4170c;font-size:23px">YouTube</text><circle class="ring" cx="115" cy="326" r="19"/><rect class="ring" x="55" y="437" width="120" height="40" rx="20"/>`
++body(286,14,148,472)+btn(360,46,15)+'<path d="M355 41a7 7 0 1 0 10 0M360 37v8" fill="none" stroke="#fff" stroke-width="2.5"/>'+grid(360,88,42,28,5)+'<rect x="300" y="222" width="120" height="112" rx="14" fill="#000" stroke="#565a60" stroke-width="2"/><circle cx="360" cy="278" r="42" fill="#2b2d31"/>'+btn(360,278,17)+pill(322,346,'V')+pill(398,346,'P')+btn(360,362,9,'#d8452e')+btn(360,388)+btn(360,414)+['#d8452e','#2f9a68','#e3b92e','#2f7fd6'].map((c,i)=>btn(318+i*28,452,7,c)).join('')
++`<circle class="ring" cx="360" cy="46" r="21"/><rect class="ring" style="stroke:#ff6a4d" x="301" y="341" width="42" height="94" rx="21"/><rect class="ring" x="377" y="341" width="42" height="94" rx="21"/>`
++`<text class="port" x="444" y="54">${t[6]}</text><text class="port" x="277" y="396" text-anchor="end">${t[7]}</text><text class="port" x="444" y="396">${t[8]}</text>`
++`<clipPath id="cut"><path d="M540 0h180v470H540z"/></clipPath><path d="M552 330h142l14 22H538z" fill="var(--scr)" stroke="var(--ink)" stroke-width="4" stroke-linejoin="round"/><g clip-path="url(#cut)"><g id="slide">`+body(566,20,114,300)+btn(592,46)+btn(654,46,9,'#d8452e')+grid(623,76,31,0,1)+'<circle cx="623" cy="136" r="42" fill="#3a3d42"/>'+btn(623,136,17)+grid(623,202,32,30,2)+sign(623,294,'TCL',21)+'</g></g>'
++`<rect class="f" x="538" y="352" width="170" height="126" rx="4"/><path class="l" d="M598 412h50" style="stroke-width:8"/>`+name(115,0)+name(360,1)+name(608,2);
+rings=[...document.querySelectorAll('.ring')]}
+let rings=[],slid=0;
+function draw(){const t=T[lang];document.documentElement.lang=lang;$$('[data-t]').forEach(e=>e.textContent=t[e.dataset.t]);
+$('#lang').textContent=t.other;$('#lang').lang=lang==='en'?'hu':'en';$('#play').textContent=playing?t.pause:t.play;
+$$('[data-src]').forEach((b,i)=>{b.textContent=t.src[i];b.setAttribute('aria-pressed',stage===4&&src===i)});
+if($('#steps').dataset.l!==lang){$('#steps').dataset.l=lang;$('#steps').innerHTML=t.steps.map(([a,b],i)=>`<li><button data-i="${i}"><b>${i?i+'. ':''}${a}</b>${b}</button></li>`).join('')}
+$$('#steps button').forEach((b,i)=>i===stage?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
+const w=t.steps[stage];$('#now').innerHTML=`<b>${stage?stage+'. ':''}${w[0]}</b>${w[1]}`;
+screen();remotes();$('#scene').style.display=stage===5?'none':'';$('#remotes').style.display=stage===5?'':'none';$('#key').style.visibility=stage===5?'hidden':'';if(still)frame(0)}
+function next(){if(stage<4){stage++;src=0}else if(stage===4&&src<1)src++;else if(stage===4)stage=5;else{stage=0;src=0}left=stage===0?3000:stage===5?10000:6000;draw()}
+function frame(now){const f=flow();
+if(stage===5){slid=still?1:Math.min(1,slid+.006);const e=Math.max(0,slid*1.6-.6),k=e*e*(3-2*e);$('#slide').setAttribute('transform',`translate(0 ${k*296})`);
+ rings.forEach((g,i)=>g.style.opacity=still?1:.25+.75*Math.max(0,Math.sin(now/420-(i<2?i*.5+2.6:0))))}else slid=0;
+C.forEach((c,i)=>{const goal=stage>i?1:0;
+ c.at=still?goal:c.at+Math.max(-.04,Math.min(.013,goal-c.at));const L=c.len*c.at,q=c.p.getPointAtLength(L),r=c.p.getPointAtLength(Math.max(0,L-3)),s=c.p.getPointAtLength(3),o=c.p.getPointAtLength(0),
+ a=L>3?Math.atan2(q.y-r.y,q.x-r.x):Math.atan2(s.y-o.y,s.x-o.x);
+ c.p.style.strokeDashoffset=c.len-L;c.p.style.display=c.g.style.display=c.at>.01?'':'none';
+ c.g.setAttribute('transform',`translate(${q.x} ${q.y}) rotate(${a*57.2958})`);
+ for(let k=0;k<N;k++){const d=dots[i*N+k],on=f[i]&&c.at>.99;d.style.display=on?'':'none';if(on){const z=c.p.getPointAtLength(((now/3200+k/N)%1)*c.len);d.setAttribute('transform',`translate(${z.x} ${z.y})`)}}});
+const loud=f[1]&&C[1].at>.99;
+eq.forEach((e,i)=>{const h=loud?8+26*Math.abs(Math.sin(now/260+i*.9)*Math.cos(now/410+i*.37)):5;e.setAttribute('height',h);e.setAttribute('y',551-h/2);e.setAttribute('fill',loud?'var(--snd)':'var(--ink)')});
+waves.forEach((w,i)=>w.style.opacity=loud?(still?1:.15+.85*Math.max(0,Math.sin(now/300-(i%3)*1.1))):0);
+$('#led').setAttribute('fill',f[0]?'var(--pic)':'var(--ink)');}
+let last=0;function loop(now){const dt=Math.min(100,now-last);last=now;if(playing&&(left-=dt)<0)next();frame(now);requestAnimationFrame(loop)}
+$('#lang').onclick=()=>{lang=lang==='en'?'hu':'en';try{localStorage.hdmiLang=lang}catch{}draw()};
+$('#play').onclick=()=>{playing=!playing;if(playing)left=400;draw()};
+$('#steps').onclick=e=>{const b=e.target.closest('button');if(b){stage=+b.dataset.i;src=0;playing=false;draw()}};
+$$('[data-src]').forEach((b,i)=>b.onclick=()=>{stage=4;src=i;playing=false;draw()});
+draw();if(still)setInterval(()=>{if(playing&&(left-=500)<0)next()},500);else requestAnimationFrame(loop);
+}</script></body></html>
