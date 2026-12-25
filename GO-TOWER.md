@@ -3,7 +3,7 @@
 Codephrase for a new session that should know what the Dev Night **Tower** (the central orchestration window) did and
 where every line stands.
 
-1. Read `docs/tower/TOWER-SNAPSHOT-2026-12-15.md`, the newest snapshot (newer ones go next to it as
+1. Read `docs/tower/TOWER-SNAPSHOT-2026-12-25.md`, the newest snapshot (newer ones go next to it as
    `TOWER-SNAPSHOT-<date>.md`; take the newest). Its JSON block (`format: "tower-snapshot"`) is the machine-readable form.
 2. Check what changed since: `powershell -NoProfile -ExecutionPolicy Bypass -File
    %USERPROFILE%\.claude\skills\dev-night\scripts\devnight.ps1 list`, and `git log --oneline --first-parent -15 main`.

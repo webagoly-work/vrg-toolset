@@ -74,6 +74,14 @@ function resolve(from, spec, has) {
   return { broken: true, base };
 }
 
+// HEX pages load a few folders by a short name: the hex-app: scheme (Hex/desktop/main/scheme.mjs) and the phone's server map them
+const HEX = [['_hex/design/', 'Hex/design/'], ['design/', 'Hex/design/'], ['_hex/', 'Hex/desktop/ui/client/'], ['core/', 'Hex/desktop/core/'], ['ui/', 'Hex/desktop/ui/'], ['ground/', 'Hex/ground/']];
+const hexServed = (f, spec, has) => {
+  if (!/^Hex\/(desktop|phone)\//.test(f)) return null;
+  const s = spec.replace(/^(?:\.{0,2}\/)+/, '').replace(/[?#].*$/, ''), h = HEX.find(([a, b]) => s.startsWith(a) && has(b + s.slice(a.length)));
+  return h ? h[1] + s.slice(h[0].length) : null;
+};
+
 // a folder's serve.js routes: '/name.js': 'relative/target.js' pairs, resolved from that folder ('' when it has none)
 function routesOf(dir, has, read) {
   const file = (dir ? dir + '/' : '') + 'serve.js';
@@ -98,7 +106,7 @@ function scan(files, read, { ignored = () => new Set() } = {}) {
     const text = read(f); if (!text || text.length > 3e6) continue;
     for (const [spec, how, strict] of specsOf(f, text)) {
       const r = resolve(f, spec, has);
-      const to = r.to || (r.broken && /\.html?$/i.test(f) ? routed(f, spec) : null);
+      const to = r.to || (r.broken && /\.html?$/i.test(f) ? routed(f, spec) : null) || (r.broken ? hexServed(f, spec, has) : null);
       if (to && to !== f) { const k = f + '>' + to; if (!seen.has(k)) { seen.add(k); edges.push([f, to, how]); } }
       else if (r.broken && strict) broken.push([f, spec, how, r.base]);
     }
