@@ -56,7 +56,7 @@ A small helper you can ask or tell things, **offline and local**, on the **VRG D
 - **One page for every host.** A host plugs in through `VRGHelperPage.setHost(...)` in the same window, or by
   `postMessage` when the page sits in an iframe (`helper.html?host=parent`). The protocol is in the head of
   `Helper/page/helper-page.js`.
-- **Freshness.** `Helper/serve.js` (START → O → S, :8824) rebuilds the knowledge base when it is a minute old and
+- **Freshness.** `Helper/serve.js` (START → O → U, :8824) rebuilds the knowledge base when it is a minute old and
   someone asks. From `file://` the page reads `Helper/.cache/helper-kb.js` and says how old it is.
 - **Privacy.** The knowledge base quotes commit titles and, on H:, DevLog lines, which name client jobs. So it stays in
   `Helper/.cache` (git-ignored), is served on 127.0.0.1 only (Host-checked), and reaches a phone only over the paired
@@ -114,7 +114,7 @@ Each side works alone. The phone asks its cached copy offline and says how old i
 - **VRG Mobile:** a tile in the home list, **Segéd** (`seged`, M76), that opens its own page (HLP-Q4). The PC relay
   features keep their tiles; the Segéd page links to the ones its answers name.
 - **Technician Pack:** a cell of its own in the Core's honeycomb home.
-- **START:** O → S starts the server (every main-screen key is taken).
+- **START:** O → U starts the server (every main-screen key is taken).
 
 ## 7. Work packages
 

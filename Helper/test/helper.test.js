@@ -40,7 +40,7 @@ const commits = [
   { sha: 'a000003', date: at(6, 8), title: 'Kódváros: night lights', branch: '', files: ['CodeCity/city.js'] },
   { sha: 'a000004', date: at(2), title: 'Légegér: gyro filter', branch: '', files: ['Mobile/android/feature-airdeck/Deck.kt'] },
   { sha: 'a000005', date: at(1), title: 'ServiceKit SK-4: reversible install', branch: 'wt/technician-pack', files: ['ServiceKit/core/kit.ps1'] },
-  { sha: 'a000006', date: new Date(2026, 10, 1).toISOString(), title: 'Planner: the first plan', branch: '', files: ['Planner/README.md'] },
+  { sha: 'a000006', date: new Date(2026, 10, 1, 12).toISOString(), title: 'Planner: the first plan', branch: '', files: ['Planner/README.md'] },
 ];
 const decisions = [
   { id: 'D-200', title: 'Where does the Segéd live on the phone?', file: 'docs/mobile/DECISIONS.md', line: 12, state: 'open' },

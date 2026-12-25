@@ -6,7 +6,7 @@ Ask short questions about the VRG work, or give commands, offline. The plan, the
 ```
 Helper/
   helper.html            the one page (chat, attachments, 🎤 ◯ ✎ 📎); every host embeds it
-  serve.js               :8824 on 127.0.0.1 (START → O → S); /api/kb (rebuilt when a minute old), /api/ask; runs no command
+  serve.js               :8824 on 127.0.0.1 (START → O → U); /api/kb (rebuilt when a minute old), /api/ask; runs no command
   kb/build.js            the knowledge base → .cache/helper-kb.json + helper-kb.js (window.VRGHelperKB, for file://)
   kb/subjects.json       the main lines: aliases (HU + EN), folders, GO file, DECISIONS files, catalog / Mobile joins
   engine/helper.js       UMD (window.VRGHelper / require): ask(text) → reply. Needs Voice/command/parse.js
