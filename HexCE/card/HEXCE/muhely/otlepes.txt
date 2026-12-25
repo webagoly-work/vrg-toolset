@@ -1,0 +1,12 @@
+# Feszültségmentesítés, öt lépés
+1. Leválasztás minden oldalról
+2. Visszakapcsolás megakadályozása
+   (lakat, tábla)
+3. Feszültségmentesség ellenőrzése
+   (a műszert előtte és utána is próbáld)
+4. Földelés és rövidrezárás, ahol kell
+5. A közeli, feszültség alatti részek
+   letakarása vagy elkerítése
+
+Ez emlékeztető, nem előírás.
+A helyi utasítás és a szabvány az irányadó.

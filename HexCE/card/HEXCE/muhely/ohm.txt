@@ -1,0 +1,18 @@
+# Ohm-törvény
+U = I x R      I = U / R      R = U / I
+
+# Teljesítmény
+P = U x I      P = I² x R     P = U² / R
+3 fázis: P = 1.73 x U x I x cosfi
+
+# Soros és párhuzamos
+Soros:       R = R1 + R2 + ...
+Párhuzamos:  1/R = 1/R1 + 1/R2 + ...
+
+# Feszültségesés, 1 fázis
+dU = 2 x L x I x ró / A
+réz ró = 0.0175 ohm mm²/m (20 fok)
+L: egy irány hossza (m), A: mm²
+
+# Példa
+2 x 20 m x 10 A x 0.0175 / 1.5 = 4.7 V
