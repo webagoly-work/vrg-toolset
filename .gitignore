@@ -105,3 +105,5 @@ Mobile/web/kamera/vendor/
 
 # Szotar standalone build output (node PromptHarness/szotar/standalone.js)
 PromptHarness/szotar/dist/
+# VRG Segéd: the knowledge base quotes commit titles and DevLog lines (job codes); local only, rebuilt by Helper/kb/build.js
+Helper/.cache/
