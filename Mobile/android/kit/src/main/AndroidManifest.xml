@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The kit's part of the app manifest; the shell (:app) merges it. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- WP M79 Diktálás: the app listens itself (SpeechRecognizer) when the Google voice window refuses; asked on the first 🎤 -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Android 11+ package visibility: without these the phone hides its recognition services and the voice window from
+         the app (isRecognitionAvailable says false, queryIntentServices is empty), and the plan would see nothing -->
+    <queries>
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
+    </queries>
     <application>
         <!-- Cached files shared to other apps or handed to the camera (FileStore): Légegér's screenshots
              (cache/shots) and Átadás' files and camera photos (cache/drop, WP M12). Moved here from

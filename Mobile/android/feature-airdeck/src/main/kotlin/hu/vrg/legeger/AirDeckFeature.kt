@@ -1,11 +1,8 @@
 package hu.vrg.legeger
 
 import android.app.Application
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.speech.RecognizerIntent
 import android.view.KeyEvent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,7 +13,9 @@ import hu.vrg.legeger.core.Proto
 import hu.vrg.legeger.hid.HidPeripheral
 import hu.vrg.legeger.ui.DeckScreen
 import hu.vrg.mobile.core.Catalogue
+import hu.vrg.mobile.core.DictationPlan
 import hu.vrg.mobile.core.Route
+import hu.vrg.mobile.kit.ui.rememberDictation
 import hu.vrg.mobile.kit.FeatureHost
 import hu.vrg.mobile.kit.ShellSettings
 import hu.vrg.mobile.kit.VrgFeature
@@ -55,17 +54,13 @@ object AirDeckFeature : VrgFeature {
         val askPermissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             Deck.hid.start()
         }
-        // 🎤 in the keyboard sheet: the phone's own speech recogniser, its text typed into the PC
-        val dictate = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-            val text = r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            if (!text.isNullOrBlank()) Deck.typeText(text)
-        }
+        // 🎤 in the keyboard sheet: the shared dictation (WP M79: in-app recogniser first, the Google window last), its text
+        // typed into the PC
+        val dictate = rememberDictation("Mondd, és begépelem", feature = info.id,
+            lang = if (Deck.settings.value.layout == "HU") "hu-HU" else "en-US",
+            onGiveUp = { Deck.notes.tryEmit(it) }) { text -> Deck.typeText(text) }
         val startDictation: () -> Unit = {
-            val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, if (Deck.settings.value.layout == "HU") "hu-HU" else "en-US")
-                .putExtra(RecognizerIntent.EXTRA_PROMPT, "Mondd, és begépelem")
-            try { dictate.launch(i) } catch (e: ActivityNotFoundException) { Deck.notes.tryEmit("Nincs beszédfelismerő ezen a telefonon.") }
+            if (!dictate()) Deck.notes.tryEmit(DictationPlan.giveUp(emptyList()))
         }
 
         // Bluetooth starts the first time Légegér is opened, not when the app starts: the other

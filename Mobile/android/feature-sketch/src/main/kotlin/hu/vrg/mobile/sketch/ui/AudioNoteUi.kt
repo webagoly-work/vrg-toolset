@@ -6,7 +6,8 @@ import android.content.pm.PackageManager
 import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.os.Build
-import android.speech.SpeechRecognizer
+import hu.vrg.mobile.kit.errors.VrgErrors
+import hu.vrg.mobile.kit.ui.Dictation
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -45,8 +46,9 @@ import java.io.File
 // "⏺ Hangjegyzet": a short recording (MediaRecorder, AAC .m4a, at most 3 minutes) kept as a capture of kind audio
 // (sketch-core AudioNotes.kt), played back here, exported with the package, listed on the Desktop page.
 
-/** Whether the phone has a speech recogniser (the manifest's <queries> lets Android 11+ answer truthfully). */
-internal fun hasRecognizer(ctx: Context): Boolean = try { SpeechRecognizer.isRecognitionAvailable(ctx) } catch (e: Exception) { false }
+/** Whether the shared dictation (kit, WP M79) has anything to dictate with: a recognition service, the on-device recogniser
+ *  or a voice window (the kit manifest's <queries> lets Android 11+ answer truthfully). */
+internal fun hasRecognizer(ctx: Context): Boolean = try { Dictation.available(ctx) } catch (e: Exception) { false }
 
 private fun newRecorder(ctx: Context): MediaRecorder =
     if (Build.VERSION.SDK_INT >= 31) MediaRecorder(ctx) else @Suppress("DEPRECATION") MediaRecorder()
@@ -91,11 +93,14 @@ internal fun AudioRecorder(st: EditorState, room: String?, close: () -> Unit) {
             r.setOnInfoListener { _, what, _ -> if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) { release(true); close() } }
             r.prepare(); r.start()
             rec = r; file = f; started = System.currentTimeMillis(); elapsed = 0; error = null
-        } catch (e: Exception) { f.delete(); error = "A felvétel nem indult: ${e.message ?: "ismeretlen hiba"}" }
+        } catch (e: Exception) {
+            f.delete(); error = "A felvétel nem indult: ${e.message ?: "ismeretlen hiba"}"
+            VrgErrors.caught("sketch", e, "hangjegyzet: a felvétel nem indult")   // WP M79 Hibanapló
+        }
     }
 
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) start() else error = "A hangfelvételhez mikrofon-engedély kell."
+        if (ok) start() else { error = "A hangfelvételhez mikrofon-engedély kell."; VrgErrors.permission("sketch", Manifest.permission.RECORD_AUDIO) }
     }
     LaunchedEffect(rec) { while (rec != null) { elapsed = System.currentTimeMillis() - started; delay(250) } }
     DisposableEffect(Unit) { onDispose { release(false) } }

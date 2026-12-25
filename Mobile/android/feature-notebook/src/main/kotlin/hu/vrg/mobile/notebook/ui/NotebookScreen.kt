@@ -3,7 +3,6 @@ package hu.vrg.mobile.notebook.ui
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
-import android.speech.RecognizerIntent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -45,8 +44,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import hu.vrg.mobile.core.DictationPlan
 import hu.vrg.mobile.kit.FeatureHost
 import hu.vrg.mobile.kit.theme.Melyviz
+import hu.vrg.mobile.kit.ui.rememberDictation
 import hu.vrg.mobile.kit.ui.VrgChip
 import hu.vrg.mobile.kit.ui.VrgSectionTitle
 import hu.vrg.mobile.kit.ui.VrgToggle
@@ -263,9 +264,9 @@ private fun EditPlace(host: FeatureHost, store: Store, lib: Library, start: Entr
     val kit = lib.kit(e.kit)
     val type = kit?.type(e.type)
 
-    val dictate = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
-        val said = r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-        if (!said.isNullOrBlank()) e = e.copy(text = if (e.text.isBlank()) said else e.text + " " + said)
+    // WP M79: the shared dictation (in-app recogniser first, the Google window last)
+    val dictate = rememberDictation("Mondd a bejegyzést", feature = "notebook") { said ->
+        e = e.copy(text = if (e.text.isBlank()) said else e.text + " " + said)
     }
     // nothing half-done is lost: a new note's text is kept as the draft while it is typed
     LaunchedEffect(e.text) { if (isNew && e.kit == Kits.BASE && e.type == Kits.NOTE_TYPE) NotebookFeature.store.value = NotebookFeature.store.value.copy(draft = e.text) }
@@ -293,10 +294,7 @@ private fun EditPlace(host: FeatureHost, store: Store, lib: Library, start: Entr
         )
         Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             VrgChip("🎤 Diktálás") {
-                val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
-                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hu-HU")
-                try { dictate.launch(i) } catch (x: ActivityNotFoundException) { host.note("Nincs beszédfelismerő ezen a telefonon.") }
+                if (!dictate()) host.note(DictationPlan.giveUp(emptyList()))
             }
         }
 

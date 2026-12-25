@@ -34,6 +34,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import hu.vrg.mobile.core.Catalogue
+import hu.vrg.mobile.core.DictMode
+import hu.vrg.mobile.core.DictationPlan
+import hu.vrg.mobile.core.ErrorReport
+import hu.vrg.mobile.core.Redact
+import hu.vrg.mobile.kit.errors.VrgErrors
+import hu.vrg.mobile.kit.ui.Dictation
 import hu.vrg.mobile.core.HomeMode
 import hu.vrg.mobile.core.Orientation
 import hu.vrg.mobile.core.InboxChannel
@@ -164,6 +170,53 @@ object SettingsFeature : VrgFeature {
                 }
             }
             Row(Modifier.padding(top = 8.dp)) { VrgChip("QR párosítás ›") { host.open(Catalogue.PAIR.id) } }
+
+            // ---- dictation (WP M79): which engine first, what the phone offers, forget what failed ---------
+            VrgSectionTitle("Diktálás 🎤")
+            var dmode by remember { mutableStateOf(Dictation.mode(ctx)) }
+            var diag by remember { mutableStateOf<List<String>?>(null) }
+            FlowRow(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                DictMode.entries.forEach { m -> VrgChip(m.label, selected = dmode == m) { dmode = m; Dictation.setMode(ctx, m); diag = null } }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                VrgChip("Diagnózis") { diag = DictationPlan.diagnosis(Dictation.caps(ctx), dmode) }
+                VrgChip("Alaphelyzet") { Dictation.reset(ctx); host.note("A diktálás elfelejtette, mi működött és mi nem.") }
+            }
+            diag?.let { lines ->
+                lines.forEach { Text(it, style = Melyviz.readout.copy(fontSize = 11.sp)) }
+                VrgChip("Másolás") { clipboard.setText(AnnotatedString(lines.joinToString("\n"))); host.note("A diagnózis a vágólapon") }
+            }
+
+            // ---- error autolog (WP M79): on/off, the repeat threshold, the screenshot, the log itself ----------
+            VrgSectionTitle("Hibanapló")
+            val es by VrgErrors.settings.collectAsStateWithLifecycle()
+            val errs by VrgErrors.entries.collectAsStateWithLifecycle()
+            VrgToggle("Ismétlődő hibánál kérdezzen (hibajelentés)", es.on) { VrgErrors.setSettings(es.copy(on = it)) }
+            Text("Ugyanaz a hiba ennyiszer:", style = Melyviz.label)
+            FlowRow(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(2, 3, 5).forEach { n -> VrgChip("$n×", selected = es.threshold == n) { VrgErrors.setSettings(es.copy(threshold = n)) } }
+            }
+            Text("ennyi időn belül:", style = Melyviz.label)
+            FlowRow(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(30, 60, 120).forEach { s2 -> VrgChip("$s2 mp", selected = es.windowSec == s2) { VrgErrors.setSettings(es.copy(windowSec = s2)) } }
+            }
+            VrgToggle("Képernyőkép az app saját ablakáról (küldés előtt takarható)", es.shots) { VrgErrors.setSettings(es.copy(shots = it)) }
+            Text("A napló csak ezen a telefonon van (${errs.size} bejegyzés). Semmi nem megy el magától: küldés előtt mindig megmutatja, mi menne.",
+                style = Melyviz.small)
+            Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                VrgChip("Másolás") {
+                    clipboard.setText(AnnotatedString(errs.joinToString("\n") { e -> "${ErrorReport.stamp(e.at)}  ${e.feature}  ${e.kind.id}  ${e.code}  ${Redact.text(e.message)}" }))
+                    host.note("A hibanapló (kitakarva) a vágólapon")
+                }
+                VrgChip("Törlés") { VrgErrors.clear(); host.note("A hibanapló, a képek és a jelentésfájlok törölve") }
+                VrgChip("Próba") { VrgErrors.rehearse() }
+            }
+            if (es.muted.isNotEmpty()) Row(Modifier.padding(top = 4.dp)) {
+                VrgChip("Némított hibák újra (${es.muted.size})") { VrgErrors.setSettings(es.copy(muted = emptySet())) }
+            }
+            errs.takeLast(8).asReversed().forEach { e ->
+                Text("${ErrorReport.stamp(e.at).substring(5)}  ${e.feature}  ${e.code}", style = Melyviz.readout.copy(fontSize = 10.sp, color = Melyviz.sand))
+            }
 
             // ---- about -----------------------------------------------------------------------------
             VrgSectionTitle("Névjegy")

@@ -57,7 +57,7 @@ fun DecisionCard(
     var note by remember(title, question) { mutableStateOf("") }
     var noMic by remember { mutableStateOf(false) }
     // 🎤 (P10): the phone's speech service fills the note, added after what is typed; still nothing is sent before Döntöm
-    val dictate = rememberDictation("Mondd a megjegyzést") { said -> note = (if (note.isBlank()) said else note.trimEnd() + " " + said).take(200) }
+    val dictate = rememberDictation("Mondd a megjegyzést", feature = "decision") { said -> note = (if (note.isBlank()) said else note.trimEnd() + " " + said).take(200) }
     val shape = RoundedCornerShape(Melyviz.radius)
     Column(modifier.fillMaxWidth().padding(top = 10.dp).background(Melyviz.surface, shape).vrgBorder(1.dp, Melyviz.sand, shape).padding(12.dp)) {
         if (badge.isNotEmpty()) Text(badge, style = Melyviz.small.copy(letterSpacing = 1.4.sp, color = Melyviz.sand))
