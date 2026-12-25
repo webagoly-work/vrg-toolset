@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Host anatomy map</title>
+<meta name="claude:search" content="An interactive map of everything that goes into a digital creature, drawn as parts round one central body. Pick a part to read what it is, what exists and what is missing, switch the lens to read each part as a game mechanic (role-playing, strategy, building, factory, management), compare two parts side by side, and browse the research lines to start from. Dark, hexagonal, technical look. Also a systems overview, concept map or anatomy chart of an artificial pet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500&family=Barlow+Condensed:wght@500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* The project's Hex suit: one dark world, one live colour. Layout: the body map on the left, the picked part on the right, then compare, levels and research lines below. */
+  color-scheme: dark;
+  --bg: #040405; --panel: #0b0b0d; --plate: #121215; --line: #2c2c32; --trace: #5a5a60;
+  --ink: #e9e7e2; --dim: #9a9893; --acc: #7ed3df;
+  --used: #8fd49a; --started: #f0c24b; --planned: #7ed3df; --idea: #8d9297;
+  --caps: "Barlow Condensed", "Arial Narrow", sans-serif; --text: Barlow, system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --cut: polygon(14px 0, calc(100% - 14px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 8px), 0 8px);
+  --cap: polygon(11px 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 11px 100%, 0 50%);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font: 400 15px/22px var(--text); -webkit-font-smoothing: antialiased; }
+main { max-width: 1240px; margin: 0 auto; padding: 22px 16px 60px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; }
+h1 { margin: 0; font: 600 30px/1.05 var(--caps); letter-spacing: .2em; text-transform: uppercase; text-wrap: balance; }
+h2 { margin: 0 0 10px; font: 600 17px/1.1 var(--caps); letter-spacing: .22em; text-transform: uppercase; text-wrap: balance; }
+h3 { margin: 0 0 4px; font: 600 14px/1.1 var(--caps); letter-spacing: .16em; text-transform: uppercase; }
+p { margin: 0 0 10px; max-width: 68ch; color: var(--dim); }
+p b, li b { color: var(--ink); font-weight: 500; }
+.lede { color: var(--ink); }
+.small { font: 12px/17px var(--mono); color: var(--dim); }
+button { appearance: none; border: 0; clip-path: var(--cap); height: 30px; padding: 0 18px; background: var(--plate); color: var(--ink); cursor: pointer; font: 600 12px/1 var(--caps); letter-spacing: .18em; text-transform: uppercase; }
+button:hover { background: #1b1b20; }
+button[aria-pressed="true"] { background: var(--acc); color: #040405; }
+button:focus-visible, [tabindex]:focus-visible, select:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+.row > span.lbl { font: 600 11px var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--dim); margin-right: 4px; }
+.stage { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.box { background: var(--panel); clip-path: var(--cut); padding: 16px 18px; }
+#map { width: 100%; height: auto; display: block; touch-action: manipulation; }
+#map .node { cursor: pointer; }
+#map .node text { font: 600 10.5px var(--caps); letter-spacing: .09em; text-transform: uppercase; fill: var(--ink); pointer-events: none; }
+#map .node .sub { font: 9.5px var(--mono); letter-spacing: 0; text-transform: none; fill: var(--dim); }
+#map .node polygon { fill: var(--plate); stroke: var(--line); stroke-width: 1.2; }
+#map .node:hover polygon { stroke: var(--trace); }
+#map .node.sel polygon { stroke: var(--acc); stroke-width: 2.2; }
+#map .node.cmp polygon { stroke: var(--ink); stroke-width: 2.2; stroke-dasharray: 5 4; }
+#map .node.off { opacity: .22; }
+#map .node.lit polygon { fill: #14262a; }
+#map .vec { stroke: var(--trace); stroke-width: 1; fill: none; }
+#map .vec.sel { stroke: var(--acc); stroke-width: 1.8; }
+#map .vec.off { opacity: .15; }
+#map .ringname { font: 600 10px var(--caps); letter-spacing: .28em; text-transform: uppercase; fill: var(--trace); }
+.pill { display: inline-block; clip-path: var(--cap); padding: 2px 13px; font: 600 11px/16px var(--caps); letter-spacing: .16em; text-transform: uppercase; color: #040405; }
+.s-used { background: var(--used); } .s-started { background: var(--started); } .s-planned { background: var(--planned); } .s-idea { background: var(--idea); }
+dl { margin: 0; display: grid; grid-template-columns: 96px 1fr; gap: 7px 12px; }
+dt { font: 600 11px/20px var(--caps); letter-spacing: .18em; text-transform: uppercase; color: var(--dim); }
+dd { margin: 0; }
+.tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.tag { font: 11px/18px var(--mono); padding: 0 8px; background: var(--plate); color: var(--dim); cursor: pointer; border: 0; clip-path: none; height: auto; text-transform: none; letter-spacing: 0; }
+.tag:hover { color: var(--ink); background: #1b1b20; }
+.wide { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; }
+th, td { text-align: left; vertical-align: top; padding: 7px 10px; border-top: 1px solid var(--line); }
+th { font: 600 11px var(--caps); letter-spacing: .18em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+thead th { border-top: 0; color: var(--ink); font-size: 13px; }
+select { background: var(--plate); color: var(--ink); border: 1px solid var(--line); font: 13px var(--text); padding: 5px 8px; }
+.levels { display: grid; gap: 4px; }
+.lvl { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; background: var(--panel); padding: 7px 12px; cursor: pointer; border-left: 3px solid var(--line); }
+.lvl:hover { background: var(--plate); }
+.lvl i { font: 12px var(--mono); color: var(--trace); font-style: normal; }
+.lvl span { color: var(--dim); font-size: 13px; }
+.lines { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+.linecard { background: var(--panel); clip-path: var(--cut); padding: 14px 16px; cursor: pointer; display: grid; gap: 6px; align-content: start; }
+.linecard:hover, .linecard.on { background: var(--plate); }
+.linecard.on { box-shadow: inset 2px 0 0 var(--acc); }
+.linecard p { margin: 0; font-size: 13.5px; line-height: 19px; }
+.foot-have { color: var(--used); } .foot-start { color: var(--started); } .foot-open { color: var(--idea); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 12px var(--mono); color: var(--dim); }
+@media (max-width: 860px) { .stage { grid-template-columns: 1fr; } h1 { font-size: 24px; } }
+@media (prefers-reduced-motion: no-preference) { #map .node polygon, #map .vec { transition: stroke .15s, opacity .15s; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Host anatomy map</h1>
+    <p class="lede">Everything that goes into the digital creature, drawn as parts round one body. Each part points at the body the way it works on it: senses point in, actuators point out, inner parts go both ways.</p>
+    <p>It covers what we built, what we only planned, and what is still an idea taken from theory or fiction. Pick a part to read it. Change the lens to read every part as a game mechanic, which is how a part could be made configurable.</p>
+  </header>
+
+  <section aria-label="The map">
+    <div class="row" style="margin-bottom:8px"><span class="lbl">Lens</span><div class="row" id="lenses"></div></div>
+    <div class="row" style="margin-bottom:12px"><span class="lbl">Show</span><div class="row" id="filters"></div></div>
+    <div class="stage">
+      <div class="box"><svg id="map" viewBox="0 0 960 560" role="group" aria-label="Parts of the host round its body"></svg>
+        <div class="legend" style="margin-top:8px"><span>arrow toward the body: takes in</span><span>arrow away: acts out</span><span>both ends: inner</span><span>dashed: surrounds it</span><span>clockwise from the top left: level 0 upward</span></div></div>
+      <div class="box" id="detail" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section aria-label="Compare two parts">
+    <h2>Two parts side by side</h2>
+    <p>What makes one part different from another. The first is the part picked on the map.</p>
+    <div class="row" style="margin-bottom:10px"><span class="lbl">Against</span><select id="against" aria-label="Part to compare with"></select></div>
+    <div class="wide box" id="compare"></div>
+  </section>
+
+  <section aria-label="Levels">
+    <h2>The levels, from ground to story</h2>
+    <p>The same parts as a ladder. Lower levels have to hold before higher ones mean anything. The stripe on the left shows how far each one is.</p>
+    <div class="levels" id="levels"></div>
+  </section>
+
+  <section aria-label="Research lines">
+    <h2>Lines of knowledge to start from</h2>
+    <p>Fields that already exist, read as a talent tree: what each would give the host, where to enter it, and how much ground we already hold. Pick a line to light the parts it feeds.</p>
+    <div class="row" style="margin-bottom:12px"><span class="lbl">Footing</span><div class="row" id="footing"></div></div>
+    <div class="lines" id="lines"></div>
+    <p class="small" style="margin-top:14px">How far to trust this page: the parts and their state come from our own repository as of 2026-12-25. The outside fields, works and names are from memory and were not checked at the source for this page. Treat each as a pointer to look up, not as a citation.</p>
+  </section>
+</main>
+
+<script>
+// ---- the data ----
+const STATUS = { used: 'In use', started: 'Started', planned: 'Planned', idea: 'Idea only' };
+const LENSES = { anatomy: 'Host anatomy', rpg: 'Role-playing', strategy: 'Strategy', building: 'Building', factory: 'Factory line', management: 'Management' };
+const ROLE = { in: 'Takes in', out: 'Acts out', inner: 'Inner, both ways', around: 'Surrounds it' };
+// level: its rung on the ladder. role: how it points at the body. games: the part read as a mechanic of each kind of game.
+const PARTS = [
+  { id: 'laws', level: 0, name: 'World laws', role: 'around', status: 'used', kind: 'Software, theory',
+    what: 'The rules of the world it lives in: everything acts only on its neighbours, matter is moved and never made, and existing costs something.',
+    fiction: 'The park itself: a closed place with its own rules.', have: 'Lab experiments X0 to X4: measuring, update order, conservation, bodies, healing, the cost of existing.', missing: 'The pet does not run on these laws yet; the lab and the pet are separate.',
+    carries: 'Limits and costs', time: 'Every step', set: 'A handful of constants', lines: ['alife', 'open'],
+    games: { rpg: 'The rulebook: what a turn is, what an action costs.', strategy: 'The map rules: terrain, supply, fog.', building: 'Physics and upkeep: everything placed must be paid for.', factory: 'Conservation: nothing comes out that did not go in.', management: 'The budget that every plan has to fit.' } },
+  { id: 'matter', level: 1, name: 'Matter and body', role: 'inner', status: 'used', kind: 'Software',
+    what: 'What it is made of: grains on a hidden skeleton in the pet, a volume built from soft shapes in the 3D fox.',
+    fiction: 'The printed body in the milk bath.', have: 'The pet: skeleton, limbs with inertia, spine, grains that gather. The fox: one smooth body, as grains and as flesh.', missing: 'One body model for both. Soft tissue, weight and balance.',
+    carries: 'Shape and mass', time: 'Every frame', set: 'Body parts and their sizes', lines: ['bodies', 'alife'],
+    games: { rpg: 'The character model and its hit box.', strategy: 'The unit type: size, footprint.', building: 'The structure: what it is built from.', factory: 'The product being assembled.', management: 'The asset you look after.' } },
+  { id: 'skin', level: 1, name: 'Shape and skin', role: 'around', status: 'started', kind: 'Software',
+    what: 'The outer border: where the body ends. For the hand it is now measured from a camera picture.',
+    fiction: 'Skin and hair laid over the frame last.', have: 'The fox coat and fur shading. The hand scan: finger girths and border from one picture.', missing: 'Scanning from several angles and merging them. Thickness front to back.',
+    carries: 'Outline and girth', time: 'Once, then kept', set: 'A scan file', lines: ['recon'],
+    games: { rpg: 'Appearance sliders in character creation.', strategy: 'Unit skins and silhouettes.', building: 'Facades.', factory: 'The casing and finish.', management: 'Presentation and upkeep of looks.' } },
+  { id: 'habitat', level: 1, name: 'Habitat', role: 'around', status: 'used', kind: 'Software',
+    what: 'The place it lives in. Now a glass room in a black void; the walls show only where it comes close.',
+    fiction: 'The glass rooms of the behaviour lab.', have: 'The mirror office, the plexi and its mirror image, the plain void.', missing: 'Things in the room to use: food, toys, a place to rest. Day and night.',
+    carries: 'Space and edges', time: 'Always there', set: 'Room size, what is in it', lines: ['hri', 'gameai'],
+    games: { rpg: 'The level and its interactable objects.', strategy: 'The map and its choke points.', building: 'Zoning: what goes where.', factory: 'The floor plan.', management: 'The enclosure, as in a zoo game.' } },
+  { id: 'senses', level: 2, name: 'Senses', role: 'in', status: 'used', kind: 'Software',
+    what: 'What reaches it from outside: where the pointer is, a tracked hand (open, grip, pointing, circling, speed, nearness).',
+    fiction: 'Eyes, ears and the handler’s voice commands.', have: 'Pointer. One hand through the camera with 21 points. Ten senses fed to the host.', missing: 'Sound and voice. Touch on the screen as stroking. A second hand. A face. Time of day.',
+    carries: 'Signals inward', time: 'About 30 a second', set: 'Which senses are on', lines: ['recon', 'hri'],
+    games: { rpg: 'Perception checks and detection range.', strategy: 'Sight range and scouting.', building: 'Sensors and meters on buildings.', factory: 'Intake: the raw material entering the line.', management: 'Reports arriving at your desk.' } },
+  { id: 'nerves', level: 3, name: 'Neural connectors', role: 'inner', status: 'planned', kind: 'Theory, planned software',
+    what: 'The wiring between senses and muscles. Real animals have neurons and synapses; ours has weighted sums written by hand.',
+    fiction: 'The control unit in the head, and the code behind the eyes.', have: 'Nothing neural yet. The host’s reactions and pulls are a hand-made table. Fly brain data licences are checked.', missing: 'A small circuit taken from a real connectome and run. A way to see which wire did what.',
+    carries: 'Signals between parts', time: 'Milliseconds', set: 'Weights on connections', lines: ['connectome', 'neuromech'],
+    games: { rpg: 'The skill web: which node unlocks which.', strategy: 'Supply lines and roads between bases.', building: 'Wiring and pipes between buildings.', factory: 'Conveyor belts: what feeds what.', management: 'The reporting lines of the organisation.' } },
+  { id: 'reflex', level: 3, name: 'Reflexes and rhythm', role: 'inner', status: 'started', kind: 'Software, theory',
+    what: 'Fast fixed answers and steady beats that need no deciding: the step cycle, the blink, the start at a sudden hand.',
+    fiction: 'The small unrehearsed gestures that make a host look alive.', have: 'A step clock for four legs, blinking, a startle that raises arousal at once.', missing: 'A real rhythm generator where legs keep time with each other and recover from a stumble.',
+    carries: 'Timing', time: 'A beat: half a second', set: 'Beat and threshold', lines: ['neuromech', 'motion'],
+    games: { rpg: 'Passive abilities and reaction rolls.', strategy: 'Auto-attack and stance.', building: 'Automatic doors and timers.', factory: 'The machine’s own cycle time.', management: 'Standing orders nobody has to approve.' } },
+  { id: 'actuators', level: 4, name: 'Actuators', role: 'out', status: 'used', kind: 'Software',
+    what: 'What it can move: four legs, head and gaze, tail, eyelids, a hop, its place in the room.',
+    fiction: 'Motor functions, the first thing a handler freezes.', have: 'Walk with stride, swing, lift and bounce. Head turn, blink, tail sway, hop, being lifted and set down.', missing: 'Sitting, lying down, ears, voice. Muscles with strength and tiredness of their own.',
+    carries: 'Movement outward', time: 'Every frame', set: 'Six movement traits', lines: ['neuromech', 'motion', 'bodies'],
+    games: { rpg: 'The move list and animations.', strategy: 'Unit speed and what it can do.', building: 'Machines that do the work.', factory: 'The tools at the end of the line: output.', management: 'The staff who carry things out.' } },
+  { id: 'drives', level: 5, name: 'Drives', role: 'inner', status: 'used', kind: 'Software, theory',
+    what: 'Inner levels that rise and fall and return to rest: energy, trust, arousal, interest, boredom, dizziness.',
+    fiction: 'The drives a narrative is built on. Ours never punish: no state is lost for good.', have: 'Six drives in the host model with seventeen reactions feeding them. The pet’s own needs.', missing: 'Hunger tied to the world’s matter. Drives that the lab’s cost of existing feeds.',
+    carries: 'Need', time: 'Seconds to minutes', set: 'Rest level and rates', lines: ['ethology', 'affect'],
+    games: { rpg: 'Status bars: stamina, morale, status effects.', strategy: 'Morale and supply level.', building: 'Needs of the residents, in tiers.', factory: 'Buffer levels between machines.', management: 'Mood and needs of each person.' } },
+  { id: 'choice', level: 6, name: 'Behaviour choice', role: 'inner', status: 'used', kind: 'Software, theory',
+    what: 'Picking one thing to do. Each behaviour has a pull worked out from drives and senses; the strongest wins.',
+    fiction: 'Improvisation inside a script.', have: 'Nine behaviours: patrol, rest, sleep, play, watch, come, away, steady, held.', missing: 'Plans of more than one step. Doing two things at once. Choosing with an eye on what happened before.',
+    carries: 'A decision', time: 'Seconds', set: 'Weights of each pull', lines: ['gameai', 'ethology'],
+    games: { rpg: 'The AI script of a companion.', strategy: 'Unit orders and priorities.', building: 'What a worker does next.', factory: 'The sorter that routes each item.', management: 'Who gets which task.' } },
+  { id: 'traits', level: 7, name: 'Traits and build', role: 'inner', status: 'used', kind: 'Software, fiction',
+    what: 'The dials that make this animal this animal. Twelve of them on two wheels, re-set by its own drives from moment to moment.',
+    fiction: 'The attribute matrix on the handler’s tablet.', have: 'Two wheels (character, movement), ten self-setting rules, the host file that carries them.', missing: 'Saved builds. Traits that grow with use. Limits on the total, so a build is a trade.',
+    carries: 'Character', time: 'Set, then drifts', set: 'Directly, by wheel', lines: ['gameai', 'affect'],
+    games: { rpg: 'The stat sheet and the build.', strategy: 'Faction traits and doctrines.', building: 'Policies.', factory: 'Machine settings and recipes.', management: 'Skills and personality of a hire.' } },
+  { id: 'memory', level: 8, name: 'Memory', role: 'inner', status: 'started', kind: 'Software, theory',
+    what: 'What stays. So far only a library of recorded hand movements and one scan; the animal itself remembers nothing between visits.',
+    fiction: 'Memories that are wiped, and the ones that come back.', have: 'Movement recordings and the scan, sealed in the browser. Habituation to a hand, within one visit.', missing: 'Who it met and how that went. Places it likes. Anything carried to the next visit.',
+    carries: 'The past', time: 'Days and longer', set: 'What is kept, and for how long', lines: ['memory', 'ethology'],
+    games: { rpg: 'The quest log and reputation.', strategy: 'Veterancy of units.', building: 'The town’s history and records.', factory: 'The warehouse.', management: 'The personnel file.' } },
+  { id: 'learning', level: 8, name: 'Learning', role: 'in', status: 'started', kind: 'Software, theory',
+    what: 'Changing from experience. Now: it can walk a recorded movement, and take its start and stop timing from the library.',
+    fiction: 'A host improving by repeating its loop.', have: 'Patterns read from recordings; "move like this"; learned start and stop times.', missing: 'Learning what a gesture means. Getting better at something by trying. Copying a whole movement with its body.',
+    carries: 'Change from use', time: 'Over many tries', set: 'What counts as good', lines: ['motion', 'affect', 'open'],
+    games: { rpg: 'Experience points and skill use.', strategy: 'The research tree.', building: 'Upgrades earned by use.', factory: 'Tuning the line from its own figures.', management: 'Training.' } },
+  { id: 'story', level: 9, name: 'Loops and story', role: 'inner', status: 'idea', kind: 'Fiction, theory',
+    what: 'A day with a shape: things it does at certain times, moments that matter to it, a history that makes sense.',
+    fiction: 'Loops, cornerstone memories, reveries.', have: 'The pet has a day, idle gestures and reveries. The fox has a round of the room.', missing: 'A daily loop in the 3D host. Events that leave a mark. A pacing hand that brings change when it goes flat.',
+    carries: 'Meaning over time', time: 'A day', set: 'A schedule and its events', lines: ['memory', 'gameai', 'open'],
+    games: { rpg: 'The main quest and side quests.', strategy: 'The campaign and its scripted events.', building: 'Seasons and disasters.', factory: 'The shift plan.', management: 'The storyteller that paces events.' } },
+  { id: 'growth', level: 10, name: 'Growth and evolution', role: 'around', status: 'planned', kind: 'Theory, planned software',
+    what: 'Becoming more than it was built as: copying with errors, parts made of parts, feeding on notes and code.',
+    fiction: 'The update nobody approved.', have: 'A research guideline with 34 forks and a protocol. Experiments X5 to X10 are planned.', missing: 'All of it in practice. Every known system stops inventing after a while.',
+    carries: 'Novelty', time: 'Generations', set: 'What is rewarded', lines: ['open', 'alife'],
+    games: { rpg: 'Prestige classes and new game plus.', strategy: 'Tech eras.', building: 'City tiers unlocked by need.', factory: 'New product lines.', management: 'Company growth stages.' } },
+  { id: 'self', level: 11, name: 'Inner voice', role: 'inner', status: 'idea', kind: 'Fiction, theory',
+    what: 'Whether there is anyone in there. A theme of the fiction and of several theories of mind; nothing here claims or builds it.',
+    fiction: 'The maze, and the voice a host takes for another’s.', have: 'Nothing, on purpose. The host’s "trust" and "interest" are numbers that steer a choice.', missing: 'Not a gap to fill by engineering. A question to keep clear of loose words.',
+    carries: 'Nothing we can measure', time: 'Unknown', set: 'Not settable', lines: ['mind'],
+    games: { rpg: 'The player behind the character.', strategy: 'The commander.', building: 'The mayor.', factory: 'The engineer.', management: 'You.' } },
+  { id: 'tablet', level: 12, name: 'Handler’s tablet', role: 'in', status: 'used', kind: 'Software, fiction',
+    what: 'How a person reads and changes it: the glass tablet with wheels, the strip that says what it is doing, the hand’s own view.',
+    fiction: 'Analysis mode.', have: 'Tablet, host strip, Kéz view, away view, learning panel, the locked developer page.', missing: 'Asking it why it did something. Pausing and stepping. Comparing two builds.',
+    carries: 'Orders and readings', time: 'When a person acts', set: 'By hand', lines: ['hri', 'gameai'],
+    games: { rpg: 'The character screen.', strategy: 'The command panel.', building: 'Overlays and info views.', factory: 'The control room.', management: 'The dashboard.' } },
+  { id: 'workline', level: 13, name: 'Production line', role: 'around', status: 'used', kind: 'Software',
+    what: 'How a host gets made and shipped: one model file, named formats, checks that must pass, a deploy.',
+    fiction: 'The departments that build, script and repair a host.', have: 'The host file, six file formats, unit and browser checks, the Pages deploy, the Archive.', missing: 'Versions of a host side by side. A test that a new build still behaves like the old one where it should.',
+    carries: 'Builds', time: 'Per release', set: 'The pipeline', lines: ['gameai'],
+    games: { rpg: 'The character creator.', strategy: 'The barracks queue.', building: 'The blueprint mode.', factory: 'The whole game.', management: 'Hiring and onboarding.' } },
+  { id: 'care', level: 14, name: 'Limits and care', role: 'around', status: 'started', kind: 'Rules',
+    what: 'What it must not do and what must not be done with it: needs never punish, the camera picture stays on the device, data licences are respected.',
+    fiction: 'The safeguards that fail in the story.', have: 'No punishing state. Nothing sent anywhere. Recordings sealed. Fly brain licences read.', missing: 'A stronger lock than six digits. A stated rule for what a recorded hand may be used for.',
+    carries: 'Boundaries', time: 'Always', set: 'Written rules', lines: ['hri', 'mind'],
+    games: { rpg: 'Alignment and what the game forbids.', strategy: 'Rules of engagement.', building: 'Laws and ordinances.', factory: 'Safety interlocks.', management: 'Policy.' } },
+];
+// footing: have = we already stand on it, start = a first step is taken, open = untouched ground
+const LINES = [
+  { id: 'connectome', name: 'Connectomes', field: 'Neuroscience', footing: 'start', gives: 'Real wiring to copy a small circuit from.', enter: 'The fruit fly wiring maps (FlyWire, the male nervous system map, BANC) and the whole-brain spiking model built on them; the roundworm as the small case.', step: 'Take one reflex circuit, run it beside the hand-made table, compare.', feeds: ['nerves', 'reflex'] },
+  { id: 'neuromech', name: 'Bodies driven by nerves', field: 'Neuromechanics', footing: 'open', gives: 'Legs that keep time by themselves and recover from a push.', enter: 'Rhythm generators for walking; simulated fly bodies (flygym, flybody); the salamander robots.', step: 'Replace the step clock with four coupled oscillators.', feeds: ['reflex', 'actuators', 'nerves'] },
+  { id: 'ethology', name: 'How animals choose', field: 'Ethology', footing: 'have', gives: 'Tested ideas of drives, releasers and conflict between urges.', enter: 'Tinbergen’s hierarchy of behaviour, Lorenz’s drive model, displacement activity, habituation.', step: 'Add one displacement act: grooming when two pulls are tied.', feeds: ['drives', 'choice', 'memory'] },
+  { id: 'gameai', name: 'Game characters', field: 'Game AI', footing: 'have', gives: 'Ways of choosing actions that are easy to tune and to read.', enter: 'Utility scoring, behaviour trees, goal planning, objects that advertise what they offer, the Creatures and Black & White games.', step: 'Put one object in the room that advertises to a drive.', feeds: ['choice', 'traits', 'habitat', 'story', 'tablet', 'workline'] },
+  { id: 'affect', name: 'Feeling as regulation', field: 'Affective computing', footing: 'start', gives: 'A principled reason for each drive and its rate.', enter: 'Motivation-driven robots, homeostatic reward, the pleasure, arousal and dominance model, active inference.', step: 'Derive the six rates from one rule in place of six guesses.', feeds: ['drives', 'traits', 'learning'] },
+  { id: 'alife', name: 'Artificial life', field: 'Artificial life', footing: 'have', gives: 'Worlds where bodies form, hold together and heal by themselves.', enter: 'Reaction and diffusion patterns, Lenia and its mass-conserving kind, particle systems that turn toward neighbours, neural cellular automata.', step: 'Give the turning-law grains a way to travel, so wounds refill.', feeds: ['laws', 'matter', 'growth'] },
+  { id: 'open', name: 'Keeping it inventing', field: 'Open-endedness', footing: 'start', gives: 'Ways past the point where a world goes flat.', enter: 'Novelty search, quality and diversity methods, worlds that set their own tasks, measures of ongoing activity.', step: 'Run the copier soup (X5) with the four instruments on.', feeds: ['growth', 'learning', 'laws', 'story'] },
+  { id: 'motion', name: 'Movement from examples', field: 'Animation', footing: 'start', gives: 'Natural movement taken from recordings, on any body.', enter: 'Movement primitives, motion matching, learned movement priors, Laban’s description of movement quality.', step: 'Map a recorded hand pattern onto the tail or head, not only the path.', feeds: ['actuators', 'reflex', 'learning'] },
+  { id: 'recon', name: 'Seeing a hand in 3D', field: 'Computer vision', footing: 'start', gives: 'The hand as a true object: every side, with thickness.', enter: 'Hand landmark tracking, parametric hand models, shape from silhouettes at several angles, photogrammetry.', step: 'Scan front, back and side, and merge the three girths into one model.', feeds: ['skin', 'senses'] },
+  { id: 'bodies', name: 'Bodies from mathematics', field: 'Computer graphics', footing: 'have', gives: 'Smooth, cheap bodies that can bend and be lit.', enter: 'Distance-field modelling, position-based soft bodies, procedural animation as in small-team animal games.', step: 'Let the trunk bend along the spine when it turns.', feeds: ['matter', 'actuators'] },
+  { id: 'memory', name: 'Memory and story', field: 'Cognitive models, interactive drama', footing: 'open', gives: 'A past that shapes what it does next.', enter: 'Models of episodic memory, generative agents with a memory stream, story built from small conditional pieces.', step: 'Keep three facts between visits: last seen, last mood, favourite corner.', feeds: ['memory', 'story'] },
+  { id: 'hri', name: 'People and artificial animals', field: 'Human and robot interaction', footing: 'open', gives: 'What makes people care, and what puts them off.', enter: 'Studies of virtual pets, robot dogs and seals, sociable robots; the move from pets that die to pets that wait.', step: 'Watch one person use it for ten minutes and write down what they try.', feeds: ['senses', 'habitat', 'tablet', 'care'] },
+  { id: 'mind', name: 'Theories of mind', field: 'Philosophy, cognitive science', footing: 'open', gives: 'Clear words, so nothing is claimed that is not built.', enter: 'The bicameral mind the fiction borrows, the global workspace, integrated information, the attention schema.', step: 'Write one page on which words we use for the host and which we avoid.', feeds: ['self', 'care'] },
+];
+const FOOT = { have: 'We stand on it', start: 'First step taken', open: 'Open ground' };
+
+// ---- state ----
+let lens = 'anatomy', picked = 'nerves', against = 'actuators', shown = new Set(Object.keys(STATUS)), lineOn = null, foot = new Set(Object.keys(FOOT));
+const $ = (s) => document.querySelector(s), part = (id) => PARTS.find((p) => p.id === id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const NS = 'http://www.w3.org/2000/svg';
+const svg = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const hex = (cx, cy, rx, ry) => [[-rx + 14, -ry], [rx - 14, -ry], [rx, 0], [rx - 14, ry], [-rx + 14, ry], [-rx, 0]].map(([x, y]) => `${cx + x},${cy + y}`).join(' ');
+
+function pick(id) { picked = id; if (against === id) against = id === 'actuators' ? 'nerves' : 'actuators'; lineOn = null; draw(); }
+
+// ---- the map: the body in the middle, the parts round it in the order of their levels, a vector from each to the body ----
+// The parts stand on the sides of a rectangle, clockwise from the top left: wide on a wide screen, tall on a narrow one.
+function slots(tall) {
+  const L = tall ? { w: 500, h: 700, hw: 78, top: 2, right: 8, bottom: 2, left: 7, x0: 96, x1: 404, y0: 36, y1: 664, body: 50 }
+                 : { w: 960, h: 560, hw: 84, top: 5, right: 4, bottom: 5, left: 5, x0: 100, x1: 860, y0: 40, y1: 520, body: 62 };
+  const at = [], row = (n, y, back) => { for (let k = 0; k < n; k++) { const f = n === 1 ? 0.5 : k / (n - 1), x = tall ? L.x0 + 14 + f * (L.x1 - L.x0 - 28) : L.x0 + f * (L.x1 - L.x0); at.push([back ? L.w - x : x, y]); } };
+  const col = (n, x, up) => { for (let k = 0; k < n; k++) { const y = L.y0 + ((k + 1) / (n + 1)) * (L.y1 - L.y0); at.push([x, up ? L.h - y : y]); } };
+  row(L.top, L.y0, false); col(L.right, L.x1, false); row(L.bottom, L.y1, true); col(L.left, L.x0, true);
+  return { L, at };
+}
+function drawMap() {
+  const m = $('#map'), tall = m.getBoundingClientRect().width < 520, { L, at } = slots(tall), cx = L.w / 2, cy = L.h / 2, hh = 23;
+  m.setAttribute('viewBox', `0 0 ${L.w} ${L.h}`);
+  m.dataset.tall = tall;
+  m.innerHTML = '';
+  const defs = svg('defs', {}, m);
+  for (const [id, col] of [['a', '#5a5a60'], ['b', '#7ed3df']]) { const mk = svg('marker', { id: 'arr-' + id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs); svg('path', { d: 'M0 1 L9 5 L0 9 z', fill: col }, mk); }
+  const order = [...PARTS].sort((a, b) => a.level - b.level), spots = order.map((p, i) => ({ p, x: at[i][0], y: at[i][1] }));
+  const lit = lineOn ? new Set(LINES.find((l) => l.id === lineOn).feeds) : null;
+  for (const s of spots) { // the vectors first, under the nodes
+    const p = s.p, off = !shown.has(p.status), sel = p.id === picked, d = Math.hypot(s.x - cx, s.y - cy), ux = (s.x - cx) / d, uy = (s.y - cy) / d;
+    const out = Math.min(Math.abs(ux) > 1e-6 ? (L.hw + 4) / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-6 ? (hh + 4) / Math.abs(uy) : 1e9); // to the node's edge
+    const inn = Math.min(Math.abs(ux) > 1e-6 ? (L.body + 8) / Math.abs(ux) : 1e9, Math.abs(uy) > 1e-6 ? 58 / Math.abs(uy) : 1e9);    // to the body's edge
+    const mk = `url(#arr-${sel ? 'b' : 'a'})`;
+    const line = svg('line', { x1: s.x - ux * out, y1: s.y - uy * out, x2: cx + ux * inn, y2: cy + uy * inn, class: 'vec' + (sel ? ' sel' : '') + (off ? ' off' : '') }, m);
+    if (p.role === 'in') line.setAttribute('marker-end', mk);
+    else if (p.role === 'out') line.setAttribute('marker-start', mk);
+    else if (p.role === 'inner') { line.setAttribute('marker-end', mk); line.setAttribute('marker-start', mk); }
+    else line.setAttribute('stroke-dasharray', '3 5');
+  }
+  // the body: a plain hexagon with a spine, a head end and four feet, so that in and out have somewhere to point
+  const body = svg('g', {}, m), k = L.body / 62;
+  svg('polygon', { points: hex(cx, cy, L.body, 50), fill: '#0b0b0d', stroke: '#7ed3df', 'stroke-width': 1.6 }, body);
+  svg('path', { d: `M${cx - 34 * k} ${cy} H${cx + 30 * k} M${cx + 30 * k} ${cy} l${12 * k} -10 M${cx - 34 * k} ${cy} l${-14 * k} 8 M${cx - 20 * k} ${cy} v20 M${cx - 8 * k} ${cy} v20 M${cx + 10 * k} ${cy} v20 M${cx + 22 * k} ${cy} v20`, stroke: '#7ed3df', 'stroke-width': 1.4, fill: 'none', 'stroke-linecap': 'round' }, body);
+  svg('circle', { cx: cx + 42 * k, cy: cy - 10, r: 3, fill: '#7ed3df' }, body);
+  const bt = svg('text', { x: cx, y: cy - 24, 'text-anchor': 'middle', class: 'ringname', style: 'fill:#e9e7e2' }, body); bt.textContent = 'The body';
+  for (const s of spots) {
+    const p = s.p, g = svg('g', { class: 'node' + (p.id === picked ? ' sel' : '') + (p.id === against ? ' cmp' : '') + (!shown.has(p.status) ? ' off' : '') + (lit && lit.has(p.id) ? ' lit' : ''), tabindex: 0, role: 'button', 'aria-pressed': p.id === picked, 'aria-label': `${p.name}: ${STATUS[p.status]}` }, m);
+    svg('polygon', { points: hex(s.x, s.y, L.hw, hh) }, g);
+    svg('rect', { x: s.x - L.hw + 9, y: s.y - 3, width: 5, height: 6, fill: `var(--${p.status})` }, g);
+    const t = svg('text', { x: s.x + 5, y: lens === 'anatomy' ? s.y + 4 : s.y - 2, 'text-anchor': 'middle' }, g); t.textContent = p.name;
+    if (lens !== 'anatomy') { const u = svg('text', { x: s.x + 5, y: s.y + 11, 'text-anchor': 'middle', class: 'sub' }, g); const w = p.games[lens].replace(/[.:].*$/, ''); u.textContent = w.length > 24 ? w.slice(0, 23) + '…' : w; }
+    g.addEventListener('click', () => pick(p.id));
+    g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(p.id); } });
+  }
+}
+addEventListener('resize', () => { const m = $('#map'); if (String(m.getBoundingClientRect().width < 520) !== m.dataset.tall) drawMap(); });
+
+function drawDetail() {
+  const p = part(picked), lines = LINES.filter((l) => p.lines.includes(l.id));
+  $('#detail').innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:8px"><h2 style="margin:0">${esc(p.name)}</h2><span class="pill s-${p.status}">${STATUS[p.status]}</span></div>
+    <p class="lede">${esc(p.what)}</p>
+    <dl>
+      <dt>Points</dt><dd>${ROLE[p.role]} · level ${p.level}</dd>
+      <dt>Made of</dt><dd>${esc(p.kind)}</dd>
+      <dt>In the story</dt><dd>${esc(p.fiction)}</dd>
+      <dt>We have</dt><dd>${esc(p.have)}</dd>
+      <dt>Missing</dt><dd>${esc(p.missing)}</dd>
+      <dt>${lens === 'anatomy' ? 'As a game' : esc(LENSES[lens])}</dt><dd>${lens === 'anatomy' ? Object.entries(p.games).map(([k, v]) => `<b>${LENSES[k]}:</b> ${esc(v)}`).join('<br>') : esc(p.games[lens])}</dd>
+      <dt>Start from</dt><dd><div class="tags">${lines.map((l) => `<button class="tag" data-line="${l.id}">${esc(l.name)}</button>`).join('')}</div></dd>
+    </dl>`;
+  $('#detail').querySelectorAll('[data-line]').forEach((b) => b.addEventListener('click', () => { lineOn = b.dataset.line; foot = new Set(Object.keys(FOOT)); draw(); document.querySelector(`.linecard[data-id="${lineOn}"]`).scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }));
+}
+
+function drawCompare() {
+  const sel = $('#against');
+  sel.innerHTML = PARTS.filter((p) => p.id !== picked).map((p) => `<option value="${p.id}"${p.id === against ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+  const a = part(picked), b = part(against);
+  const rows = [['State', (p) => `<span class="pill s-${p.status}">${STATUS[p.status]}</span>`], ['Points', (p) => ROLE[p.role]], ['Carries', (p) => esc(p.carries)], ['Works at', (p) => esc(p.time)], ['Set by', (p) => esc(p.set)], ['Level', (p) => p.level],
+    [lens === 'anatomy' ? 'As a factory line' : LENSES[lens], (p) => esc(p.games[lens === 'anatomy' ? 'factory' : lens])], ['Missing', (p) => esc(p.missing)]];
+  $('#compare').innerHTML = `<table><thead><tr><th></th><th>${esc(a.name)}</th><th>${esc(b.name)}</th></tr></thead><tbody>${rows.map(([n, f]) => `<tr><th>${n}</th><td>${f(a)}</td><td>${f(b)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+function drawLevels() {
+  const by = [...PARTS].sort((x, y) => x.level - y.level);
+  $('#levels').innerHTML = by.map((p) => `<div class="lvl" data-id="${p.id}" tabindex="0" role="button" style="border-left-color:var(--${p.status})"><i>${String(p.level).padStart(2, '0')}</i><div><h3>${esc(p.name)}</h3><span>${esc(lens === 'anatomy' ? p.what : p.games[lens])}</span></div><span class="pill s-${p.status}">${STATUS[p.status]}</span></div>`).join('');
+  $('#levels').querySelectorAll('.lvl').forEach((e) => { const go = () => { pick(e.dataset.id); $('#map').scrollIntoView({ block: 'start' }); }; e.addEventListener('click', go); e.addEventListener('keydown', (k) => (k.key === 'Enter' || k.key === ' ') && (k.preventDefault(), go())); });
+}
+
+function drawLines() {
+  $('#lines').innerHTML = LINES.filter((l) => foot.has(l.footing)).map((l) => `<div class="linecard${l.id === lineOn ? ' on' : ''}" data-id="${l.id}" tabindex="0" role="button" aria-pressed="${l.id === lineOn}">
+    <div class="row" style="justify-content:space-between"><h3>${esc(l.name)}</h3><span class="small foot-${l.footing}">${FOOT[l.footing]}</span></div>
+    <span class="small">${esc(l.field)}</span>
+    <p><b>Gives:</b> ${esc(l.gives)}</p><p><b>Enter at:</b> ${esc(l.enter)}</p><p><b>First step:</b> ${esc(l.step)}</p>
+    <div class="tags">${l.feeds.map((f) => `<span class="tag" style="cursor:default">${esc(part(f).name)}</span>`).join('')}</div></div>`).join('');
+  $('#lines').querySelectorAll('.linecard').forEach((e) => { const go = () => { lineOn = lineOn === e.dataset.id ? null : e.dataset.id; drawMap(); drawLines(); }; e.addEventListener('click', go); e.addEventListener('keydown', (k) => (k.key === 'Enter' || k.key === ' ') && (k.preventDefault(), go())); });
+}
+
+function chips(box, items, isOn, toggle) {
+  box.innerHTML = '';
+  for (const [k, label] of Object.entries(items)) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', isOn(k)); b.addEventListener('click', () => { toggle(k); draw(); }); box.appendChild(b); }
+}
+function draw() {
+  chips($('#lenses'), LENSES, (k) => k === lens, (k) => (lens = k));
+  const count = (s) => PARTS.filter((p) => p.status === s).length;
+  chips($('#filters'), Object.fromEntries(Object.entries(STATUS).map(([k, v]) => [k, `${v} · ${count(k)}`])), (k) => shown.has(k), (k) => (shown.has(k) ? shown.delete(k) : shown.add(k)));
+  chips($('#footing'), Object.fromEntries(Object.entries(FOOT).map(([k, v]) => [k, `${v} · ${LINES.filter((l) => l.footing === k).length}`])), (k) => foot.has(k), (k) => (foot.has(k) ? foot.delete(k) : foot.add(k)));
+  drawMap(); drawDetail(); drawCompare(); drawLevels(); drawLines();
+}
+$('#against').addEventListener('change', (e) => { against = e.target.value; drawMap(); drawCompare(); });
+draw();
+</script>
+</body>
+</html>
