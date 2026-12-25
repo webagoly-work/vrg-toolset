@@ -302,6 +302,32 @@ A két telefon **egyszerre** dolgozik: az A a rajzot és a beszélgetést, a B a
 - [ ] **M51.13** Fent *Mind* ki: csak a Vázlat marad a sávban, rajta a Mozgat; *Mind* be: minden visszajön, a *Dedikált kör* marad, ahogy volt.
 - [ ] **M51.14** Az asztali Sketcher oldalon (böngésző) a ⚙ Funkciók front ugyanezt a listát mutatja; ott kikapcsolt Kérdések a telefont nem érintik (böngészőnként külön).
 
+## K · Kézjel — otthoni telefon (állványon) (19 lépés)
+
+*a telefon a billentyűzet előtt áll, kijelzővel és előlapi kamerával feléd; a lab és a teszter a VRG Teszt appban is megvan*
+
+### M76 · Kézjel (`kezjel`): the phone as one controller, with camera hand gestures
+
+- [ ] **M76.1** Open `…/mobile/kezjel/` on the phone (after the merge to `main`; before that, see the hand-over), or on the home phone **VRG Teszt → Kézjel labor**. Press ▶ Bemutató: the demo plays without a camera. Check that the border changes colour with each gesture and that the simulated screen's cursor moves, clicks, drags, scrolls and shows the swipe action.
+- [ ] **M76.2** Kamera indítása, then allow the camera. The model loads once (about 8 MB). Stand the phone in front of the hand, with the screen towards you.
+- [ ] **M76.3** Hold the hand flat, fingertips towards the lens. Within about ¼ s the ring fills, and the border turns cyan (OPEN).
+- [ ] **M76.4** Point: the border is green and the cursor follows sideways and forward / back. If an axis is wrong, use ⚙ → Irányok betanítása, then point again.
+- [ ] **M76.5** Pinch briefly: a click flash. Pinch and move: an amber trail on the screen. Release: the trail ends.
+- [ ] **M76.6** Middle finger to thumb: a right click. Make a fist: the border dims, and moving the hand moves nothing.
+- [ ] **M76.7** Two fingers: forward and back scroll the page. With an open hand, a quick sweep shows the swipe action.
+- [ ] **M76.8** Pull the hand out of the frame mid-drag: the button is released (the trail ends, "felenged").
+- [ ] **M76.9** ⚙ → Mérőszámok on: note where the straightness and pinch bars sit for your hand. ● records; send a few recordings back for K5.
+- [ ] **M76.10** **Kézjel teszter** → source **Bemutató**: open every tab once; each tab's demo plays and no error line appears.
+- [ ] **M76.11** **Kamera indítása** (allow camera and microphone). **Követők**: GPU and CPU Hand Landmarker, Gesture Recognizer and motion tracking all draw the hand; write down ms and fps per tracker: which ones keep up on this phone.
+- [ ] **M76.12** **Pózok**: open, point, pinch, fist, two fingers: note the recogniser that flickers least. **Tanítás**: teach your own samples for each pose (k-NN), reload the page: the samples are still there and their label follows your hand.
+- [ ] **M76.13** **Simítás**: hold the hand still for 3 s, then move: note noise and lag of One Euro and Kalman against raw.
+- [ ] **M76.14** **Kurzor** and **Kattintás**: pick the cursor that feels most like a mouse; 10 clicks per click method, count the misses and the clicks that came by themselves.
+- [ ] **M76.15** **Tekerő**: grip, turn, release, turn back, grab again: the dial follows like a real knob; with detents 5 it stops on the steps.
+- [ ] **M76.16** **Mozdulatok** (template recordings): teach an own movement twice, once with **speed matters**; repeat it 5× slow and 5× fast: count the hits, and check that the amount (1×–5×) grows with speed.
+- [ ] **M76.17** **Figyelem**: **Kalibrálás** for phone, monitor and away (2 s each); **Kapu** on monitor: looking away darkens the border, the cursor holds and clicks are ignored.
+- [ ] **M76.18** **Szókincs**: pinch variants, the snap (camera + microphone), the fingertip row, a flick combo opening the quick-chat menu, air-drawing a circle and a tick, **Alak tanítása** for one own shape; note the clashes the log shows.
+- [ ] **M76.19** **Célgyakorlat** with the chosen set: 10 targets; **Letöltés (.json)** the results and send them with a few ● recordings for K5.
+
 ## X. Közös lépések (mindkét telefon + PC)
 
 - [ ] **X1** A: Rendezés → Küldés PC-re. A PC-n az Asztal Sketcher oldalán a csomag megnyílik: Munkakör lap, kérdések, fotók, helyszín, szobánkénti igények ugyanazok, mint a telefonon.

@@ -4,7 +4,8 @@
 // package (docs/mobile/WP/M<nn>.md), splits the packages between phone A and phone B so both run at once, adds the steps
 // that need both phones or the PC, and writes:
 //   docs/sketcher/TEST-2PHONES.md   the plan to read
-//   docs/sketcher/test-2phones.json the same as data (the shared checklist page is built from it)
+//   docs/sketcher/test-2phones.json the same as data
+//   Archive/files/kettelefonos-teszt.html the shared checklist page: its embedded plan (<script id="plan">) is refreshed
 //
 //   node Sketcher/tools/test-plan.js           write both
 //   node Sketcher/tools/test-plan.js --check   exit 1 when either is stale (a WP's list changed)
@@ -17,6 +18,9 @@ const WP = n => path.join(REPO, 'docs', 'mobile', 'WP', 'M' + n + '.md');
 const PLAN = {
   A: { name: 'A telefon — rajz és beszélgetés', sub: 'a tulajdonos telefonja (párosított PC, Átadás)', wps: [24, 26, 27, 28, 47, 49, 50, 53, 54, 64] },
   B: { name: 'B telefon — kamera és helyszín', sub: 'a második telefon (Eszközök: jóváhagyva)', wps: [25, 29, 46, 52, 59, 60, 62, 71, 72, 30, 48, 31, 51] },
+  // K: the camera hand gestures (M76) on the home phone standing in front of the keyboard (the Founder, 2026-12-11:
+  // "build this into the kéttelefonos teszt"); it runs beside A and B, with no PC or second phone needed
+  K: { name: 'K · Kézjel — otthoni telefon (állványon)', sub: 'a telefon a billentyűzet előtt áll, kijelzővel és előlapi kamerával feléd; a lab és a teszter a VRG Teszt appban is megvan', wps: [76] },
 };
 const PREP = [
   'Mindkét telefonon a legújabb kiadás (Beállítások → Frissítés); a Névjegy ugyanazt a verziót mutatja.',
@@ -79,11 +83,15 @@ function md(d) {
 
 const d = build(), json = JSON.stringify(d, null, 1) + '\n', text = md(d);
 const outMd = path.join(REPO, 'docs', 'sketcher', 'TEST-2PHONES.md'), outJs = path.join(REPO, 'docs', 'sketcher', 'test-2phones.json');
+const outPage = path.join(REPO, 'Archive', 'files', 'kettelefonos-teszt.html');
+const PLAN_TAG = /(<script type="application\/json" id="plan">)[\s\S]*?(<\/script>)/;
+// the page with the plan embedded compact ("</" escaped so the text cannot close the script tag)
+const page = () => fs.readFileSync(outPage, 'utf8').replace(PLAN_TAG, (m, a, b) => a + JSON.stringify(d).replace(/<\//g, '<\\/') + b);
 if (process.argv.includes('--check')) {
-  const stale = [[outMd, text], [outJs, json]].filter(([f, t]) => !fs.existsSync(f) || fs.readFileSync(f, 'utf8') !== t);
+  const stale = [[outMd, text], [outJs, json], [outPage, page()]].filter(([f, t]) => !fs.existsSync(f) || fs.readFileSync(f, 'utf8') !== t);
   if (stale.length) { console.log('stale: ' + stale.map(s => path.relative(REPO, s[0])).join(', ') + ' — run node Sketcher/tools/test-plan.js'); process.exit(1); }
-  console.log('test plan up to date (A ' + d.phones.A.count + ', B ' + d.phones.B.count + ', közös ' + d.cross.length + ')');
+  console.log('test plan up to date (A ' + d.phones.A.count + ', B ' + d.phones.B.count + ', K ' + d.phones.K.count + ', közös ' + d.cross.length + ')');
 } else {
-  fs.writeFileSync(outMd, text); fs.writeFileSync(outJs, json);
-  console.log('wrote docs/sketcher/TEST-2PHONES.md + test-2phones.json (A ' + d.phones.A.count + ', B ' + d.phones.B.count + ', közös ' + d.cross.length + ')');
+  fs.writeFileSync(outMd, text); fs.writeFileSync(outJs, json); fs.writeFileSync(outPage, page());
+  console.log('wrote docs/sketcher/TEST-2PHONES.md + test-2phones.json + the page\'s plan (A ' + d.phones.A.count + ', B ' + d.phones.B.count + ', K ' + d.phones.K.count + ', közös ' + d.cross.length + ')');
 }
