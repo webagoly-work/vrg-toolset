@@ -24,7 +24,7 @@ android {
 
     defaultConfig {
         applicationId = "hu.vrg.mobile"   // D-1 = A: a new app beside the old Légegér APK
-        minSdk = 28                       // BluetoothHidDevice (Légegér) arrived in Android 9
+        minSdk = 26                       // Android 8.0; Légegér's Bluetooth HID needs 9 and is gated in HidPeripheral
         targetSdk = 35
         versionCode = buildCode
         versionName = "0.9.$buildCode"

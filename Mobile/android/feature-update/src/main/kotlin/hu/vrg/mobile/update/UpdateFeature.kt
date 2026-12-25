@@ -104,7 +104,8 @@ object UpdateFeature : VrgFeature {
 
     private fun prefs() = app.getSharedPreferences("update", Context.MODE_PRIVATE)
 
-    private val installed: Long get() = app.packageManager.getPackageInfo(app.packageName, 0).longVersionCode
+    private val installed: Long get() =
+        androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(app.packageManager.getPackageInfo(app.packageName, 0))
 
     override fun init(app: Application) {
         this.app = app
