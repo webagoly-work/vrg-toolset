@@ -25,6 +25,15 @@ object Kct {
     /** GET,0: device info (firmware, MAC, screen, profile …). */
     fun deviceInfo() = cmd("GET,0")
 
+    /**
+     * GET,<n>: a read-only question (round 2, the Felderítés sweep). Only a number is accepted, so nothing else can ride
+     * along; GET has never changed anything on the watch in the captures.
+     */
+    fun query(n: Int): ByteArray {
+        require(n in 0..999) { "GET number out of range: $n" }
+        return cmd("GET,$n")
+    }
+
     /** GET,10: today's activity. */
     fun todaySteps() = cmd("GET,10")
 
