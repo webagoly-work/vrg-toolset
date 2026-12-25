@@ -41,6 +41,9 @@ const LINKS = {
   // C · Függőségek (the import graph inside C, ROADMAP 2.8)
   imports: R('betölti', 'imports', 'ez tölti be'),
   depends: R('épít rá', 'depends on', 'ráépül'),
+  // H · Hozzáértés (competence, S20)
+  'of-pillar': R('erről szól', 'is knowledge of', 'ezt tudják róla', 'v'),
+  'held-by': R('tudója', 'is held by', 'ezt tudja', 'v'),
   // W · Szereplők (people and roles, S19)
   'played-by': R('alakítja', 'is played by', 'ezt a széket tölti be', 'any'),
   owns: R('gazdája', 'owns', 'gazdája'),

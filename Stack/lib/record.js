@@ -21,7 +21,8 @@ const CFG = require('../config');
 const X = require('./fsx');
 const { normPath, clip } = require('./common');
 
-const VERSION = 5; // bump when the step shape or the parsing changes: every recording is redone (5: slash commands, sk: keys)
+const VERSION = 6; // bump when the step shape or the parsing changes: every recording is redone (5: slash commands, sk: keys;
+                   // 6: a subagent's steps and an Agent call carry `agent`, the persona, for H · Hozzáértés, S20)
 const DIR = path.join(CFG.out, 'recordings');
 
 /* every top-level transcript: <projects>/<project>/<uuid>.jsonl */
@@ -103,6 +104,7 @@ function parseFile(file, actorName) {
         const agent = c.name === 'Agent' || c.name === 'Task';
         s = { t, span: agent ? 'invoke_agent' : 'execute_tool', actor: actorName, tool: short(c.name), paths: toolPaths(c.name, input),
           text: clip(agent ? (input.description || input.prompt || '') : toolText(c.name, input), CFG.record.inputClip), ok: true };
+        if (agent && input.subagent_type) s.agent = String(input.subagent_type);
         byToolId.set(c.id, s);
       }
       if (!s) continue;
@@ -113,11 +115,19 @@ function parseFile(file, actorName) {
   return { steps, meta };
 }
 
+/* a subagent transcript's persona: agentType in its agent-<id>.meta.json ('' when there is none, as in older sessions) */
+function agentOf(file) {
+  try { const m = JSON.parse(fs.readFileSync(file.replace(/\.jsonl$/, '.meta.json'), 'utf8')); return m && m.agentType ? String(m.agentType) : ''; } catch { return ''; }
+}
+
 /* one session: main transcript + subagents → steps joined to the stack */
 function recordSession(t, { resolve, commits }) {
   const main = parseFile(t.file, 'agent');
   const steps = main.steps;
-  for (const f of t.subs) steps.push(...parseFile(f, 'subagent').steps);
+  for (const f of t.subs) {   // a subagent's steps carry its persona, from the agent-<id>.meta.json Claude Code writes beside it
+    const who = agentOf(f);
+    for (const st of parseFile(f, 'subagent').steps) { if (who) st.agent = who; steps.push(st); }
+  }
   steps.sort((a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0));
   // commits: a Bash step that ran `git commit` owns the first commit made within 3 minutes after it
   const used = new Set();
