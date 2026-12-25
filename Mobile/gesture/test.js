@@ -51,7 +51,7 @@ let extra = 0;
 // Every threshold a pack or the analyser names must exist in the registry (a typo would silently tune nothing).
 {
   extra++;
-  const src = ['tester/tester.js', 'tester/settings.js', 'tester/mr.js'].map((f) => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
+  const src = fs.readdirSync(path.join(__dirname, 'tester')).filter((f) => f.endsWith('.js')).map((f) => 'tester/' + f).map((f) => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
   const defined = new Set([...src.matchAll(/td\('[^']*', '([\w.]+)'/g), ...src.matchAll(/td\('([\w.]+)', '[^']/g), ...src.matchAll(/T\.def\('([\w.]+)'/g)].map((m) => m[1]));
   const named = [fs.readFileSync(path.join(__dirname, 'tester', 'packs.js'), 'utf8'), fs.readFileSync(path.join(__dirname, 'analyze.js'), 'utf8')].join('\n');
   const refs = new Set(); for (const m of named.matchAll(/(?:tune: |: )\[([^\]]*)\]/g)) for (const k of m[1].matchAll(/'([a-z0-9]+\.[\w.]+)'/g)) refs.add(k[1]);

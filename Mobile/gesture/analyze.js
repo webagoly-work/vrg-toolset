@@ -32,6 +32,7 @@ const FAMILY = {
   flick: ['flick.W', 'flick.F', 'flick.still', 'flick.jump', 'flick.diag'], combo: ['flick.W', 'flick.combo'], shape: ['draw.ok', 'draw.rest', 'draw.min'],
   motion: ['seg.start', 'seg.stop', 'seg.hold', 'mot.ok'], knob: ['claw.min', 'claw.max', 'knob.grab', 'knob.min'], mode: ['ori.n'], sidebar: ['ori.n', 'ori.sidebar'],
   click: ['clk.p3d.on', 'clk.thumb.on', 'clk.tap.drop'], mr: ['mr.ring.min', 'mr.ring.eq', 'mr.pistol.up', 'mr.pistol.down', 'mr.push', 'mr.halt', 'mr.throw', 'mr.scrub.step', 'mr.dial.thumb', 'mr.dial.spread'],
+  desk: ['desk.up', 'desk.down', 'desk.tap', 'desk.lift', 'desk.scroll'], two: ['two.open', 'two.pinch', 'two.hold', 'two.scroll'], paint: ['paint.on', 'paint.off', 'paint.line', 'paint.settle'],
 };
 const score = (s) => s.hits - 1.5 * s.wrong;
 
