@@ -336,6 +336,28 @@ window.VRG_ARCHIVE = {
    "url": "https://claude.ai/artifact/TUYmbygV4pD173mN37ujD5"
   },
   {
+   "id": "nooro-unreal-briefing",
+   "title": "Nooro in Unreal Engine",
+   "created": "2026-12-09",
+   "updated": "2026-12-09",
+   "lang": "en",
+   "vrg": true,
+   "group": "VRG core",
+   "kind": "explainer",
+   "summary": "A 12-slide briefing deck on the Unreal Engine 5 port of Nooro: the two machines, how Claude drives the editor through unreal-mcp, the first build (walk and fly the dunes), the 4 fps display-driver finding with GPU times per preset, the next steps, phases P2–P8, the RAM-city task and the open decisions.",
+   "purpose": "To brief the Founder on where the Nooro Unreal work stands and what needs their call.",
+   "context": [
+    "Nooro Unreal port: SETUP.md part D built on the travel laptop (DUNES-BUILD.md)",
+    "Memory upload fork (MEMORY-UPLOAD.md)"
+   ],
+   "tags": [
+    "nooro",
+    "unreal",
+    "slides"
+   ],
+   "url": "https://claude.ai/artifact/3CVUvN6MUgsjqsqj1dNMrg"
+  },
+  {
    "id": "planner-god-s-view",
    "title": "Planner god's view",
    "created": "2026-12-09",
