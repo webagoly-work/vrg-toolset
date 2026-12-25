@@ -4,7 +4,7 @@
 // Effects are a list: each is a function drawn every frame with the hand's state, so new ones can be added
 // (addEffect) without touching the rest.
 import { read, BONES } from './hand.js';
-import { scan as scanHand, refuse as refuseScan, widths, PALM, SCAN } from './scan.js';
+import { scan as scanHand, refuse as refuseScan, widths, merge, facing, PALM } from './scan.js';
 
 const TIPS = [4, 8, 12, 16, 20], NAMES = { 0: 'wrist', 4: 'thumb', 8: 'index', 12: 'middle', 16: 'ring', 20: 'little' };
 
@@ -33,6 +33,7 @@ export function kezView(root) {
   const canvas = box.firstChild, said = box.querySelector('.kez-said'), note = box.querySelector('.kez-note'), g = canvas.getContext('2d');
   const under = document.createElement('canvas'), ug = under.getContext('2d'); // the skin is drawn here first, then laid under the map
   let theScan = null, skin = false, grab = null, onScan = () => {}, counting = 0;
+  let run = null; // a scan in progress: { views, step, steady, since, why }
   let on = false, raf = 0, hand = null, seenAt = -1e9, palmAway = false, lay = null, spin = 0, last = null, speed = [0, 0], turn = 0, clock = 0;
   const trails = TIPS.map(() => []); // each fingertip's last places, in the map
   const ACC = '126, 211, 223', INK = '233, 231, 226';
@@ -129,7 +130,8 @@ export function kezView(root) {
     for (const fx of effects) { g.save(); try { fx(g, s); } catch (e) { /* one effect failing must not take the map with it */ } g.restore(); }
     // the second level: the hand's skin, as thick as the scan measured each finger, in the pose the hand has now
     if (skin && theScan) {
-      const palmPx = lay.scale * lay.r.size, wide = widths(theScan, palmPx);
+      const face = facing(hand.world || null); // an oval finger is as wide as it looks from here: flat on, or edge-on
+      const palmPx = lay.scale * lay.r.size, wide = widths(theScan, palmPx, face ? face.flat : 1);
       if (under.width !== canvas.width || under.height !== canvas.height) ((under.width = canvas.width), (under.height = canvas.height));
       const body = (grow) => { // the whole hand as one shape: every bone a round-ended stroke of its own width, the palm filled
         ug.lineCap = ug.lineJoin = 'round';
@@ -161,7 +163,7 @@ export function kezView(root) {
       g.fillStyle = `rgba(${INK}, 0.22)`;
       g.font = '600 120px "Barlow Condensed", "VK Barlow Condensed", sans-serif';
       g.textAlign = 'center';
-      g.fillText(String(Math.ceil(counting)), w / 2, h / 2);
+      g.fillText('·'.repeat(1 + Math.floor((0.8 - counting) / 0.27)), w / 2, h / 2);
       g.textAlign = 'left';
     }
     // the map itself: bones, then nodes (the nearer the larger), tips named, every node numbered
@@ -207,19 +209,54 @@ export function kezView(root) {
     if (out.refused) throw new Error(out.refused);
     return out.scan;
   }
-  box.querySelector('#kez-scan').addEventListener('click', () => {
+  // The scan, in three views, each taken by itself when the hand shows that side, open and still:
+  // one flat side, the other flat side, then edge-on. A view that cannot be had is passed over; one view is enough.
+  const STEPS = [
+    { want: (f, v) => f.view === 'a' || f.view === 'b', say: 'Step 1 of 3: hold your open hand flat to the camera, fingers apart.' },
+    { want: (f, v) => (f.view === 'a' || f.view === 'b') && !v[f.view], say: 'Step 2 of 3: now turn it round and show its other side, flat.' },
+    { want: (f, v) => f.view === 'edge', say: 'Step 3 of 3: now edge-on, the thumb toward the camera.' },
+  ];
+  const scanBtn = box.querySelector('#kez-scan');
+  // one picture taken in as a view of the running scan. Returns the view it was ('a', 'b', 'edge'), or throws with the reason.
+  function addView(picture, h) {
+    const doc = measure(picture, h);
+    if (!doc.view) throw new Error('the hand is turned halfway: show it flat, or edge-on');
+    (run || (run = { views: {}, step: 0, steady: 0, since: performance.now(), why: '' })).views[doc.view] = doc;
+    return doc.view;
+  }
+  function finishScan() {
+    const views = run ? run.views : {}, n = Object.keys(views).length;
+    run = null;
+    counting = 0;
+    scanBtn.textContent = 'Scan hand';
+    if (!n) return (note.textContent = 'No scan: no view could be measured.'), null;
+    const doc = merge(views);
+    setScan(doc);
+    note.textContent = `Scanned from ${n} ${n === 1 ? 'side' : 'sides'}: width ${doc.measured.width ? 'measured' : 'estimated'}, thickness ${doc.measured.thickness ? 'measured' : 'estimated'}` + (doc.agree !== null ? `; the two flat sides agree to ${Math.round(doc.agree * 100)}% of a palm length.` : '.');
+    return doc;
+  }
+  // every tracked frame while a scan runs: is the wanted side showing, open and still? Then it is taken.
+  function scanStep(h, r, tMs) {
+    const now = performance.now(), step = STEPS[run.step], f = h && facing(h.world || null), still = Math.hypot(speed[0], speed[1]) < 0.25;
+    if (now - run.since > 25000) { run.step += 1; run.steady = 0; run.since = now; if (run.step >= STEPS.length) return finishScan(); } // this side could not be had: on to the next
+    else if (f && r && r.open && still && step.want(f, run.views)) {
+      run.steady += Math.min(0.2, (tMs - (run.last || tMs)) / 1000);
+      if (run.steady >= 0.8) {
+        try { addView(grab(), h); run.step += 1; run.since = now; run.why = ''; if (run.step >= STEPS.length) return finishScan(); }
+        catch (e) { run.why = e.message; }
+        run.steady = 0;
+      }
+    } else run.steady = 0;
+    run.last = tMs;
+    counting = run.steady > 0 ? 0.8 - run.steady + 0.01 : 0;
+    note.textContent = STEPS[run.step].say + (run.steady > 0 ? ' Hold still.' : run.why ? ` (${run.why}.)` : '') + ` ${Object.keys(run.views).length} taken.`;
+  }
+  scanBtn.addEventListener('click', () => {
+    if (run) return finishScan(); // pressed again: stop, and keep the sides taken so far
     if (!grab || !grab()) return (note.textContent = 'Turn Hand on first: the scan is made from the camera’s picture.');
-    note.textContent = 'Hold your open hand flat to the camera, fingers apart, before a plain background.';
-    const t0 = performance.now();
-    counting = 3;
-    const tick = () => {
-      counting = 3 - (performance.now() - t0) / 1000;
-      if (counting > 0) return setTimeout(tick, 100);
-      counting = 0;
-      try { const doc = measure(grab(), hand); setScan(doc); note.textContent = `Scanned: ${Object.keys(doc.girth).length} finger bones measured, a border of ${doc.border.length} points.`; }
-      catch (e) { note.textContent = `No scan: ${e.message}.`; }
-    };
-    tick();
+    run = { views: {}, step: 0, steady: 0, since: performance.now(), why: '' };
+    scanBtn.textContent = 'Finish scan';
+    note.textContent = STEPS[0].say;
   });
   skinBtn.addEventListener('click', () => setSkin(!skin));
   saveBtn.addEventListener('click', () => {
@@ -242,7 +279,8 @@ export function kezView(root) {
   return {
     // the scan: set or read (null: none); skin: the second level on or off; grab: () => ImageData of the camera's picture now
     get scan() { return theScan; },
-    setScan, measure,
+    setScan, measure, addView, finishScan,
+    get scanning() { return run ? { step: run.step, views: Object.keys(run.views) } : null; },
     get skin() { return skin; },
     setSkin,
     set grab(fn) { grab = fn; },
@@ -250,7 +288,7 @@ export function kezView(root) {
     get on() { return on; },
     get palmAway() { return palmAway; },
     set palmAway(v) { palmAway = !!v; },
-    get state() { return { on, palmAway, effects: effects.length, pts: lay ? lay.pts.map((p) => [...p]) : null, said: said.textContent, note: note.textContent, skin, scanned: !!theScan, size: [box.clientWidth, box.clientHeight] }; },
+    get state() { return { on, palmAway, effects: effects.length, pts: lay ? lay.pts.map((p) => [...p]) : null, said: said.textContent, note: note.textContent, skin, scanned: !!theScan, sides: theScan && theScan.views ? Object.keys(theScan.views) : theScan ? ['one'] : [], size: [box.clientWidth, box.clientHeight] }; },
     show(v) {
       on = !!v;
       box.hidden = !on;
@@ -268,6 +306,7 @@ export function kezView(root) {
         hand = h;
         seenAt = performance.now();
         spin = turnRate;
+        if (run && grab) scanStep(h, r, tMs);
       } else { hand = null; last = null; seenAt = Math.max(seenAt, 0); }
     },
     // fn(g, s): a 2D drawing context and the hand's state this frame; drawn under the map

@@ -502,6 +502,29 @@ await check('3D view, the hand: an open hand calls the fox over, a grip takes it
   await page.setInputFiles('#kez-file', { name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"format":"vrg-hand-recording","version":1}') });
   await withHand(() => /Not taken: not a vrg-hand-scan/.test(document.querySelector('#view3d .kez-note').textContent), null, 20000);
   assert.equal(await page.evaluate(() => window.__view3d.kez.state.scanned), true, 'a refused file threw the scan away');
+  // the scan from three sides: pressed, it waits for each side to be shown open and still, takes it, and merges them.
+  // (No camera here: the camera's picture is stood in for by a made-up one of the side being shown.)
+  const sides = [0, 180, 90].map((roll, n) => { const h = S.hand({ pitch: 88, curl: [4, 4, 4, 4], roll }); return { hand: { pts: h.image, world: h.world, aspect: 4 / 3, mirrored: true }, px: Array.from(picture(h.image, 320, 240, n === 2 ? 0.07 : 0.1, { noise: 5 })) }; });
+  await page.evaluate((sides) => { window.__sides = sides.map((s) => ({ hand: s.hand, img: new ImageData(new Uint8ClampedArray(s.px), 320, 240) })); window.__side = 0; window.__view3d.kez.grab = () => window.__sides[window.__side].img; }, sides);
+  await page.click('#kez-scan');
+  assert.match(await page.textContent('#view3d .kez-note'), /Step 1 of 3/);
+  assert.equal(await page.textContent('#kez-scan'), 'Finish scan');
+  for (let n = 0; n < 3; n++) {
+    // the wrong side shown does nothing; the right one, held still for a moment, is taken
+    await page.evaluate((n) => { window.__side = n; }, n);
+    await withHand((n) => { const v = window.__view3d, k = v.kez; window.__t = (window.__t || 5000) + 0.05; v.setHand(window.__sides[n].hand, window.__t); return !k.scanning || k.scanning.views.length > n; }, n, 30000);
+    if (n < 2) assert.match(await page.textContent('#view3d .kez-note'), new RegExp('Step ' + (n + 2) + ' of 3'));
+  }
+  const multi = await page.evaluate(() => { const k = window.__view3d.kez, d = k.scan; return { scanning: k.scanning, version: d.version, sides: k.state.sides.sort().join(), width: d.girth[5], thick: d.thick[5], measured: d.measured, agree: d.agree, note: k.state.note, skin: k.skin }; });
+  assert.equal(multi.scanning, null);
+  assert.deepEqual([multi.version, multi.sides, multi.measured.width, multi.measured.thickness, multi.skin], [2, 'a,b,edge', true, true, true]);
+  assert.ok(Math.abs(multi.width - 0.1) < 0.02 && Math.abs(multi.thick - 0.07) < 0.02 && multi.agree < 0.03, `three sides gave width ${multi.width}, thickness ${multi.thick}`);
+  assert.match(multi.note, /Scanned from 3 sides/);
+  assert.equal(await page.textContent('#kez-scan'), 'Scan hand');
+  // the skin is an oval tube: the same hand turned edge-on is drawn thinner
+  const drawnAt = async (n) => { for (let i = 0; i < 6; i++) { await page.evaluate((n) => { window.__t += 0.05; window.__view3d.setHand(window.__sides[n].hand, window.__t); }, n); await page.waitForTimeout(60); } return brightShare({ x: left.size[0] / 2 - 200, y: left.size[1] / 2 - 260, width: 400, height: 480 }); };
+  const flatDrawn = await drawnAt(0), edgeDrawn = await drawnAt(2);
+  assert.ok(edgeDrawn < flatDrawn * 0.8, `edge-on it is not drawn thinner (${edgeDrawn.toFixed(4)} against ${flatDrawn.toFixed(4)})`);
   if (shots) await page.screenshot({ path: join(shots, 'devview-3d-kez.png') });
   await page.evaluate(() => window.__view3d.setHand(null));
   await page.waitForTimeout(900);

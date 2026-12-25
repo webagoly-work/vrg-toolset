@@ -1506,6 +1506,25 @@ window.VRG_ARCHIVE = {
    "file": "files/client-look-directions.html"
   },
   {
+   "id": "host-anatomy-map",
+   "title": "Host anatomy map",
+   "created": "2026-12-25",
+   "updated": "2026-12-25",
+   "lang": "hu",
+   "vrg": false,
+   "group": "Sand pet",
+   "kind": "study",
+   "summary": "The digital creature as nineteen parts round one body, each with its state, its counterpart in the story, what exists and what is missing; a lens reads every part as a game mechanic; two parts compare side by side; thirteen research lines to start from.",
+   "purpose": "To see the whole of the host work at once and choose where to research next.",
+   "context": [
+    "Sand pet companion session",
+    "after the Kéz hand view and the hand scan went live"
+   ],
+   "tags": [],
+   "file": "files/host-anatomy-map.html",
+   "url": "https://claude.ai/artifact/KyFuq39EonAoNRWffUik4f"
+  },
+  {
    "id": "tv-and-soundbar-hookup",
    "title": "TV and soundbar hookup",
    "created": "2026-12-22",

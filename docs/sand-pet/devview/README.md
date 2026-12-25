@@ -100,15 +100,21 @@ library, about 3,000 lines). It is behind the same lock and goes away with it.
   - **Moving drawings round it:** specks that drift past when the hand moves, arcs round the palm that a circling
     finger takes with it, a fading line behind each fingertip, a spark when thumb and index meet. They are a list:
     `kez.addEffect((g, s) => …)` adds one, drawn each frame with the hand's state.
-  - **Scan hand** (`src/scan.js`): the second level. After a count of three, one camera picture is measured: skin is
-    told from background by colour, each of the 15 finger bones gets its girth, and the hand's border is traced. The
-    result is a `vrg-hand-scan` v1: bone lengths (metres, from the tracker), girths, the border with a depth at every
-    point, and the pose it stood in.
-  - **Skin:** with a scan, the hand is drawn with its measured thickness as one outlined shape that follows the live
-    pose. The hand in the pet's room takes the same thickness.
+  - **Scan hand** (`src/scan.js`): the second level, from up to three sides. Pressed, it asks for one flat side, then
+    the other, then the hand edge-on with the thumb toward the camera. It tells the side from the tracker's 3D points
+    and takes each picture by itself when that side is shown open and still for a moment. A side that does not come
+    within 25 seconds is passed over, and "Finish scan" stops with the sides taken so far; one side is enough.
+  - **What a side gives:** skin is told from background by colour, each of the 15 finger bones is measured across,
+    the palm is measured across, and the border is traced. Flat sides give a finger's width; the edge-on side gives
+    its thickness (one value for each joint row, since edge-on the fingers hide one another).
+  - **The merged scan** is a `vrg-hand-scan` v2: widths (the mean of the flat sides), thicknesses, the palm's
+    half-width and half-thickness, bone lengths in metres, how far the two flat sides agree, and each side's own
+    border and pose. It says which of width and thickness was measured and which only estimated. A one-side
+    scan (v1) is still read.
+  - **Skin:** with a scan, the hand is drawn as one outlined shape that follows the live pose. Each finger is an oval
+    tube, so the same hand turned edge-on is drawn thinner. The hand in the pet's room takes the scanned width.
   - **Save scan / Load scan:** the scan as a file. It is also kept sealed in the browser, like the movements.
-  - It needs an open hand, fingers apart, flat to the camera, before a background of another colour, and says so
-    when it cannot measure. It is one picture: a hand's thickness front to back is not measured, only its width.
+  - It needs an open hand, fingers apart, before a background of another colour, and says so when it cannot measure.
 - **Six tiles outside the room:** the lab's experiments, each running the lab's own module. Click one to look down on it.
 - **The ring, the helix, the sky:** one hex cell per feature, one bead per step of the history, one point per term.
 - Drag to turn, wheel or pinch to zoom, T for the tablet, F for the away view, Escape to close (the tablet first). Three quality levels; phones start on the
@@ -125,7 +131,7 @@ library, about 3,000 lines). It is behind the same lock and goes away with it.
   The camera path was run only as far as "no camera to be had", which it reports without breaking.
 - **The learning mode was tried with synthetic recordings only.** Recording from a camera and reading a film were not run: there was no camera and no tracker here.
 - **The host's numbers are first guesses.** Its rates and pulls were set by hand and checked against situations I wrote (alone for an hour; a trusting, wary, startled, tired fox meeting the same hand). Nobody has yet watched it for long with a real hand.
-- **The scan was tried only on made-up pictures** (skin-coloured shapes of a known thickness on a plain ground), where it measures the thickness to within a fifth. On a real hand with real light, shadows and a real background it has not been run.
+- **The three-side scan was tried only on made-up pictures** (skin-coloured shapes of a known width and thickness on a plain ground, turned palm, back and edge-on), where it gets both to within a fifth. The one-side scan has run on a real hand; the three-side one has not. Edge-on, a real tracker is less sure of its points than these made-up hands are.
 - The burst and the forms after the fox (spiral, bloom, helix) were seen in passing, not looked at one by one.
 
 ## What the lock is and is not
@@ -150,7 +156,7 @@ It is not strong protection:
 | `serve.mjs` | a small local server for looking at a build |
 | `test.mjs`, `browser.test.mjs`, `test-zip.mjs`, `test-hand.mjs` | the checks |
 
-Formats: `vrg-devview-vault` v1 (`vault.json`), `vrg-devview-data` v1 (inside the vault), `vrg-devview-features` v1, `vrg-movement-patterns` v1 (the learning mode's pack; it carries `vrg-hand-recording` v1 recordings), `vrg-host-model` v1 (the compiled host), `vrg-hand-scan` v1 (a scanned hand).
+Formats: `vrg-devview-vault` v1 (`vault.json`), `vrg-devview-data` v1 (inside the vault), `vrg-devview-features` v1, `vrg-movement-patterns` v1 (the learning mode's pack; it carries `vrg-hand-recording` v1 recordings), `vrg-host-model` v1 (the compiled host), `vrg-hand-scan` v1 and v2 (a scanned hand: one side, or several merged).
 
 ## Commands
 

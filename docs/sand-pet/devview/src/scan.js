@@ -3,6 +3,8 @@
 //   the border   the hand's outline as it stood in the picture, with a depth for every point of it
 //   the girth    how thick each finger bone is, so that the hand can be drawn with its true thickness in any pose
 // The scan is a 3D object in the plain sense: bones with lengths (from the tracker's 3D points, in metres) and radii.
+// One picture gives a finger's width only. Three views (palm, back, edge-on) merged give its thickness too, so that
+// each finger is an oval tube, and the hand can be drawn true from any side.
 // It measures skin against background by colour, so it needs a hand held open before a background of another colour.
 // Plain functions on pixel arrays: the same in the browser and in node. Nothing is sent anywhere.
 import { BONES, read } from './hand.js';
@@ -12,12 +14,25 @@ export const SCAN = 'vrg-hand-scan';
 export const FINGER_BONES = BONES.map(([a, b], i) => ({ a, b, i })).filter(({ a, b }) => b - a === 1 && a !== 0);
 const PALM = [0, 1, 5, 9, 13, 17];
 
+// Which way a hand faces its camera, from its 3D points: the palm's own direction against the camera's line of sight.
+//   flat   0 edge-on … 1 flat to the camera (the palm or the back)        side   which flat side, +1 or -1
+//   view   'a' or 'b' (the two flat sides; which is the palm depends on which hand it is), or 'edge'; null between them
+export function facing(world) {
+  if (!world) return null;
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], u = sub(world[5], world[0]), v = sub(world[17], world[0]);
+  const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], len = Math.hypot(...n);
+  if (!(len > 1e-9)) return null;
+  const nz = n[2] / len, flat = Math.abs(nz);
+  return { flat, side: nz >= 0 ? 1 : -1, view: flat > 0.8 ? (nz >= 0 ? 'a' : 'b') : flat < 0.38 ? 'edge' : null };
+}
+
 // pixels: RGBA bytes of a w by h picture. pts: 21 picture points [x, y, z] (0 to 1). world: the same in metres, or null.
 // Returns { scan } or { refused: reason }. mirrored: the picture is from a camera on the screen's side.
 export function scan(pixels, w, h, pts, world = null, { mirrored = true, at = new Date().toISOString() } = {}) {
   const r = read(pts, w / h, world);
   if (!r) return { refused: 'no hand in the picture' };
   if (!r.open) return { refused: 'hold the hand open, fingers apart' };
+  const face = facing(world);
   const P = pts.map((p) => [p[0] * w, p[1] * h]);
   const palmPx = Math.max(Math.hypot(P[0][0] - P[9][0], P[0][1] - P[9][1]), 8);
   const pix = (x, y) => { const i = (Math.max(0, Math.min(h - 1, Math.round(y))) * w + Math.max(0, Math.min(w - 1, Math.round(x)))) * 4; return [pixels[i], pixels[i + 1], pixels[i + 2]]; };
@@ -50,6 +65,18 @@ export function scan(pixels, w, h, pts, world = null, { mirrored = true, at = ne
       }
     }
     if (halves.length >= 4) { halves.sort((x, y) => x - y); girth[i] = halves[halves.length >> 1] / palmPx; }
+  }
+  // across the palm, at its middle: its half-width seen flat, its half-thickness seen edge-on
+  let palmHalf = null;
+  {
+    const d = [P[9][0] - P[0][0], P[9][1] - P[0][1]], len = Math.hypot(d[0], d[1]) || 1, n = [-d[1] / len, d[0] / len], halves = [];
+    for (const t of [0.4, 0.5, 0.6, 0.7]) for (const sgn of [-1, 1]) {
+      const c = [P[0][0] + d[0] * t, P[0][1] + d[1] * t];
+      let k = 0;
+      while (k < palmPx * 1.1 && skin(c[0] + n[0] * sgn * (k + 1), c[1] + n[1] * sgn * (k + 1))) k++;
+      if (k < palmPx * 1.1) halves.push(k + 0.5);
+    }
+    if (halves.length >= 4) { halves.sort((x, y) => x - y); palmHalf = halves[halves.length >> 1] / palmPx; }
   }
   const got = Object.keys(girth).length;
   if (got < FINGER_BONES.length * 0.6) return { refused: 'the fingers could not be measured: spread them, and hold the hand flat to the camera' };
@@ -105,7 +132,7 @@ export function scan(pixels, w, h, pts, world = null, { mirrored = true, at = ne
   const cells = body.reduce((a, v) => a + v, 0);
   const metres = world ? Math.hypot(world[0][0] - world[9][0], world[0][1] - world[9][1], world[0][2] - world[9][2]) : null; // the palm's length, wrist to middle knuckle
   return { scan: {
-    format: SCAN, version: 1, at, mirrored, unit: 'palm lengths (wrist to middle knuckle)', palmMetres: metres ? r4(metres) : null,
+    format: SCAN, version: 1, at, mirrored, view: face ? face.view : null, flat: face ? r4(face.flat) : null, palmHalf: palmHalf === null ? null : r4(palmHalf), unit: 'palm lengths (wrist to middle knuckle)', palmMetres: metres ? r4(metres) : null,
     girth: Object.fromEntries(Object.entries(girth).map(([i, v]) => [i, r4(v)])), // by bone number (hand.js BONES): half its width
     bones: world ? BONES.map(([a, b]) => r4(Math.hypot(world[a][0] - world[b][0], world[a][1] - world[b][1], world[a][2] - world[b][2]) / (metres || 1))) : null, // each bone's length
     border, area: r4((cells * step * step) / (palmPx * palmPx)),
@@ -116,17 +143,46 @@ export function scan(pixels, w, h, pts, world = null, { mirrored = true, at = ne
 // A scan as it must be to be used. Returns the reason it is refused, or null.
 export function refuse(s) {
   if (!s || s.format !== SCAN) return `not a ${SCAN} file`;
-  if (s.version !== 1) return `a ${SCAN} of a version this page does not know`;
+  if (s.version !== 1 && s.version !== 2) return `a ${SCAN} of a version this page does not know`;
+  if (s.version === 2 && !(s.views && Object.keys(s.views).length)) return 'a scan with no views in it';
   if (!s.girth || !FINGER_BONES.every(({ i }) => s.girth[i] > 0 && s.girth[i] < 1)) return 'a scan without its fingers’ girth';
   if (!Array.isArray(s.border) || s.border.length < 8 || !s.border.every((p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite))) return 'a scan without a border';
   return null;
 }
 
-// The skin of a live hand: for each bone of a laid-out hand (points in pixels, scale = pixels to a palm length), the
-// width to draw it with. Palm bones take the width of the finger that starts at them.
-export function widths(s, palmLenPx) {
-  const out = BONES.map(() => 0);
-  for (const { i } of FINGER_BONES) out[i] = s.girth[i] * 2 * palmLenPx;
+// Several views of one hand, merged (version 2). views: { a, b, edge } of version 1 scans, any of them missing.
+// Each finger's width is the mean of what the flat views measured; its thickness is what the edge-on view measured.
+// Edge-on the fingers hide one another, so one thickness is taken for each joint row (the middle value across fingers).
+export function merge(views, at = new Date().toISOString()) {
+  const flats = ['a', 'b'].map((k) => views[k]).filter(Boolean), edge = views.edge || null, first = flats[0] || edge;
+  if (!first) return null;
+  const r4 = (v) => Math.round(v * 1e4) / 1e4, girth = {}, thick = {};
+  for (const { i } of FINGER_BONES) girth[i] = flats.length ? r4(flats.reduce((a, v) => a + v.girth[i], 0) / flats.length) : null;
+  if (edge) {
+    for (let row = 0; row < 3; row++) { // the bones nearest the palm, the middle ones, the fingertips'
+      const rowBones = FINGER_BONES.filter((_, k) => k % 3 === row), vals = rowBones.map(({ i }) => edge.girth[i]).sort((x, y) => x - y), mid = vals[vals.length >> 1];
+      for (const { i } of rowBones) thick[i] = r4(mid);
+    }
+  }
+  // with flat views only, a finger is taken to be four fifths as thick as it is wide; with the edge only, the other way round
+  for (const { i } of FINGER_BONES) { if (!(i in thick)) thick[i] = r4(girth[i] * 0.8); if (girth[i] === null) girth[i] = r4(thick[i] / 0.8); }
+  const spread = flats.length === 2 ? r4(Math.max(...FINGER_BONES.map(({ i }) => Math.abs(flats[0].girth[i] - flats[1].girth[i])))) : null;
+  return {
+    format: SCAN, version: 2, at, mirrored: first.mirrored, unit: first.unit, palmMetres: first.palmMetres, bones: first.bones,
+    girth, thick, measured: { width: flats.length > 0, thickness: !!edge },
+    palmHalf: flats.length ? r4(flats.reduce((a, v) => a + (v.palmHalf || 0), 0) / flats.length) || null : null, palmThick: edge ? edge.palmHalf : null,
+    agree: spread, // the most the two flat views differ on any one bone: small when the scan is good
+    border: (flats[0] || edge).border, area: (flats[0] || edge).area, pose: (flats[0] || edge).pose,
+    views: Object.fromEntries(Object.entries(views).filter(([, v]) => v).map(([k, v]) => [k, { at: v.at, flat: v.flat, girth: v.girth, palmHalf: v.palmHalf, border: v.border, pose: v.pose }])),
+  };
+}
+
+// The skin of a live hand: for each bone of a laid-out hand (palmLenPx = pixels to a palm length), the width to draw
+// it with. flat (0 edge-on … 1 flat to the viewer): a finger is an oval tube, seen from where the viewer stands.
+// Palm bones take the width of the finger that starts at them.
+export function widths(s, palmLenPx, flat = 1) {
+  const out = BONES.map(() => 0), f2 = Math.max(0, Math.min(1, flat)) ** 2;
+  for (const { i } of FINGER_BONES) { const w = s.girth[i], t = s.thick ? s.thick[i] : w; out[i] = Math.sqrt(w * w * f2 + t * t * (1 - f2)) * 2 * palmLenPx; }
   BONES.forEach(([a, b], i) => { if (!out[i]) { const next = BONES.findIndex(([c, d], j) => out[j] && (c === b || c === a)); out[i] = next >= 0 ? out[next] * 1.15 : palmLenPx * 0.3; } });
   return out;
 }
