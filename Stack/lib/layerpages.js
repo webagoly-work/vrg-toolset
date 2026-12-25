@@ -1,4 +1,4 @@
-// VRG Stack — the data of six layer pages (2026-11-27), each the page its layer's meta asked for (lib/meta.js):
+// VRG Stack — the data of eight layer pages (2026-11-27), each the page its layer's meta asked for (lib/meta.js):
 //
 //   N  Ajtótérkép      ajtok.html      window.DOORS     every door (START, servers, programs, catalog, Mobile), what it opens,
 //                                                       whether that is still there; the code nothing opens
@@ -9,9 +9,10 @@
 //   V  Ruhatár         latvany.html    window.WARDROBE  every page with the look it wears, its kit components, its drift
 //   O  Licencnapló     kulso.html      window.LEDGER    every dependency, its licence, its pin, its users, what CLAUDE.md asks
 //   P  Tesztfal        probak.html     window.TESTWALL  every suite's recorded runs as a strip (data/probes.jsonl)
+//   H  Tudástérkép     tudas.html      window.KNOWLEDGE pillars × actors, the level in each cell; the pillars one head holds
 //
 //   build.<L>(graph, …) → data     pure, from the written graph (the layers' details ride on it: job, dev, look, dep, probe)
-//   write({ graph }) → { msg }      all six out/*-data.js, on every build (full or incremental)
+//   write({ graph }) → { msg }      all eight out/*-data.js, on every build (full or incremental)
 'use strict';
 
 const fs = require('fs');
@@ -169,8 +170,47 @@ function testwall(graph, records = []) {
   return { ...X_.stamp, counts: { suites: S.length, states: st, runs: records.length }, suites: S };
 }
 
-const build = { S: asks, M: jobs, D: bench, V: wardrobe, O: ledger, P: testwall, N: doors };
-const FILES = [['N', 'doors-data.js', 'DOORS'], ['S', 'asks-data.js', 'ASKS'], ['M', 'jobs-data.js', 'JOBS'], ['D', 'bench-data.js', 'BENCH'], ['V', 'wardrobe-data.js', 'WARDROBE'], ['O', 'ledger-data.js', 'LEDGER'], ['P', 'testwall-data.js', 'TESTWALL']];
+/* ---- H · Tudástérkép (S20): the pillars × the actors, the level in each cell, the pillars one head holds first */
+const LEVELS = ['mester', 'gyakorlott', 'ismeri'];
+function knowledge(graph) {
+  const X_ = ctx(graph);
+  const H = X_.nodes.filter(n => n.layer === 'H');
+  const code = new Set(); for (const e of X_.edges) if (e.rel === 'pillar' && e.a.startsWith('C:') && e.b.startsWith('E:')) code.add(e.b);
+  const det = n => n.h || n.extra || {};
+  // actors: the Founder first, then the personas by how much they know
+  const A = new Map();
+  for (const n of H) {
+    const d = det(n), id = d.actor === 'owner' ? 'W:person.owner' : 'A:agent.' + d.actor;
+    const a = A.get(id) || A.set(id, { id, name: n.title.split(' · ')[0], kind: d.actor === 'owner' ? 'person' : 'persona', lv: [0, 0, 0] }).get(id);
+    a.lv[LEVELS.indexOf(n.state)]++;
+  }
+  const actors = [...A.values()].sort((a, b) => (a.kind === 'person' ? -1 : b.kind === 'person' ? 1 : 0) || (b.lv[0] * 3 + b.lv[1] * 2 + b.lv[2]) - (a.lv[0] * 3 + a.lv[1] * 2 + a.lv[2]) || (a.name < b.name ? -1 : 1));
+  const ai = new Map(actors.map((a, i) => [a.id, i]));
+  // pillars: every pillar with code or with a competence; one-head first, then the fewest holders
+  const P = new Map();
+  for (const id of code) P.set(id, { id, name: X_.pname(id.slice(2)), code: true, holders: 0, best: 3 });
+  for (const n of H) { const id = 'E:' + det(n).pillar; if (!P.has(id)) P.set(id, { id, name: X_.pname(det(n).pillar), code: code.has(id), holders: 0, best: 3 }); }
+  const cells = [];
+  for (const n of H) {
+    const d = det(n), p = P.get('E:' + d.pillar), lv = LEVELS.indexOf(n.state);
+    if (lv < 2) p.holders++; p.best = Math.min(p.best, lv);
+    const ev = d.ev || {};
+    cells.push([n.id, 'E:' + d.pillar, ai.get(d.actor === 'owner' ? 'W:person.owner' : 'A:agent.' + d.actor), lv, d.score || 0, n.t || '',
+      [ev.owns ? 'owns it (ROSTER)' : '', ev.declared ? 'its definition names it' : '', ev.worked ? ev.worked + ' steps on it' : '', ev.asked ? ev.asked + ' asks led to it' : '', ev.decided ? ev.decided + ' decisions answered' : ''].filter(Boolean)]);
+  }
+  const pillars = [...P.values()].map(p => ({ ...p, oneHead: X_.sig(p.id).some(s => s[1] === 'one-head') }))
+    .sort((a, b) => (b.oneHead - a.oneHead) || (b.code - a.code) || (a.holders - b.holders) || (a.best - b.best) || (a.name < b.name ? -1 : 1));
+  return { ...X_.stamp, levels: LEVELS, actors, pillars: pillars.map(p => [p.id, p.name, p.code, p.holders, p.oneHead]), cells,
+    counts: { competences: H.length, actors: actors.length, pillars: pillars.length, oneHead: pillars.filter(p => p.oneHead).length, expert: H.filter(n => n.state === 'mester').length,
+      nobody: pillars.filter(p => p.code && !p.holders).length } };
+}
+
+const build = { S: asks, M: jobs, D: bench, V: wardrobe, O: ledger, P: testwall, N: doors, H: knowledge };
+const FILES = [['N', 'doors-data.js', 'DOORS'], ['S', 'asks-data.js', 'ASKS'], ['M', 'jobs-data.js', 'JOBS'], ['D', 'bench-data.js', 'BENCH'], ['V', 'wardrobe-data.js', 'WARDROBE'], ['O', 'ledger-data.js', 'LEDGER'], ['P', 'testwall-data.js', 'TESTWALL'], ['H', 'knowledge-data.js', 'KNOWLEDGE']];
+
+// each page's global, named in full (the page lint, test/pages.test.js, reads these)
+const GLOBAL = { DOORS: 'window.DOORS = ', ASKS: 'window.ASKS = ', JOBS: 'window.JOBS = ', BENCH: 'window.BENCH = ', WARDROBE: 'window.WARDROBE = ',
+  LEDGER: 'window.LEDGER = ', TESTWALL: 'window.TESTWALL = ', KNOWLEDGE: 'window.KNOWLEDGE = ' };
 
 function write({ graph } = {}) {
   const g = graph || JSON.parse(fs.readFileSync(path.join(CFG.out, 'stack.json'), 'utf8'));
@@ -179,16 +219,10 @@ function write({ graph } = {}) {
   for (const [L, file, name] of FILES) {
     const data = build[L](g, probes);
     // the page contract (S7): every data file carries build: (graph && graph.build) || null, schema: (graph && graph.schema) || null
-    if (name === 'DOORS') X.writeAtomic(path.join(CFG.out, file), '// generated by stack.js build (lib/layerpages.js)\nwindow.DOORS = ' + JSON.stringify(data) + ';\n');
-    else if (name === 'ASKS') X.writeAtomic(path.join(CFG.out, file), '// generated by stack.js build (lib/layerpages.js)\nwindow.ASKS = ' + JSON.stringify(data) + ';\n');
-    else if (name === 'JOBS') X.writeAtomic(path.join(CFG.out, file), '// generated by stack.js build (lib/layerpages.js)\nwindow.JOBS = ' + JSON.stringify(data) + ';\n');
-    else if (name === 'BENCH') X.writeAtomic(path.join(CFG.out, file), '// generated by stack.js build (lib/layerpages.js)\nwindow.BENCH = ' + JSON.stringify(data) + ';\n');
-    else if (name === 'WARDROBE') X.writeAtomic(path.join(CFG.out, file), '// generated by stack.js build (lib/layerpages.js)\nwindow.WARDROBE = ' + JSON.stringify(data) + ';\n');
-    else if (name === 'LEDGER') X.writeAtomic(path.join(CFG.out, file), '// generated by stack.js build (lib/layerpages.js)\nwindow.LEDGER = ' + JSON.stringify(data) + ';\n');
-    else X.writeAtomic(path.join(CFG.out, file), '// generated by stack.js build (lib/layerpages.js)\nwindow.TESTWALL = ' + JSON.stringify(data) + ';\n');
+    X.writeAtomic(path.join(CFG.out, file), '// generated by stack.js build (lib/layerpages.js)\n' + GLOBAL[name] + JSON.stringify(data) + ';\n');
     done.push(`${L} ${Object.values(data.counts).filter(v => typeof v === 'number')[0] || 0}`);
   }
-  return { msg: `layer pages: ${done.join(', ')} → out/{doors,asks,jobs,bench,wardrobe,ledger,testwall}-data.js` };
+  return { msg: `layer pages: ${done.join(', ')} → out/{doors,asks,jobs,bench,wardrobe,ledger,testwall,knowledge}-data.js` };
 }
 
 module.exports = { build, write, isoWeek, FILES };

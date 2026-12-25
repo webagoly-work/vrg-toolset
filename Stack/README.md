@@ -93,6 +93,13 @@ Never load `out/stack.json` whole. Ids look like:
   strings and impact analysis reach below folders. J: a relative import to a file git does not track (`import-broken`,
   red; a quoted fixture, a browser-side import, a library header, a git-ignored generated file do not count) and files
   importing each other in a circle (`import-cycle`). DRIFT.md §20 adds the files imported most. Built on full builds.
+- **H · Hozzáértés, competence** (S20, 2026-11-29; STK-P215…P219): who knows each pillar, and how well (`lib/competence.js`).
+  One node per actor and pillar (`H:<actor>.<pillar>`): the Founder **by role** (`owner`) and the agent personas that have
+  an `A:agent.*` node. Built-in agents (Explore, fork…) are counted, not shown. Evidence: a persona's subagent steps on the
+  pillar (the recorder tags each step with its persona since VERSION 6), its seat's ROSTER ownership, its definition; the
+  Founder's asks that led to the pillar and the decisions they answered. Levels mester / gyakorlott / ismeri (thresholds in
+  `config.js` `competence`). A pillar with code that only one actor knows well is the `one-head` signal (info, DRIFT.md
+  §21). Account B's sessions are not archived yet, so they do not count.
 - **W · Szereplők, people and roles** (S19, 2026-11-27; the last new layer): who may do what, who owns what
   (`lib/people.js`). The people on the Kapu's access list (`Hub/data/access.json`) **by role** (`W:person.owner` the
   Founder, `W:person.member` the colleague; never a name, an email or a login), with the Kapu layers they may enter and
@@ -231,12 +238,13 @@ Never load `out/stack.json` whole. Ids look like:
 | `lib/board.js` · `board.html` | Füzértábla (S4): the String Board's data and page, the anonymised export |
 | `lib/imports.js` | C · Függőségek (ROADMAP 2.8): the import graph per file, broken imports, cycles |
 | `lib/people.js` | W · Szereplők (S19): people by role, accounts, seats and what each Head owns; the signature check; unowned pillars |
+| `lib/competence.js` | H · Hozzáértés (S20): who knows each pillar (the Founder by role, the agent personas), the levels, knowledge in one head |
 | `lib/outside.js` | O · Külső (S18): vendored components, npm packages, MCP servers; the vendoring checks |
 | `lib/look.js` | V · Látvány (S17): the kit, Mélyvíz, logos, the Visual Base, the look each page wears; drift |
 | `lib/devices.js` | D · Eszközök (S16): sketches, the Board Console's firmware and boards; the stale and behind checks |
 | `lib/jobs.js` | M · Munkák (S15): the register, the totals and the Kit's folders as job nodes, codes only; quiet running jobs |
 | `lib/entry.js` | N · Belépők (S11): START, servers, programs, catalog, Mobile features as nodes; the unreachable check |
-| `lib/layerpages.js` · `lib/layerpage.css` | the data and shared look of seven layer pages: Ajtótérkép `ajtok.html` (N), Figyelemtérkép `kerdesek.html` (S), Munkanaptár `munkak.html` (M), Műhelyasztal `eszkozok.html` (D), Ruhatár `latvany.html` (V), Licencnapló `kulso.html` (O), Tesztfal `probak.html` (P); `node stack.js pages` |
+| `lib/layerpages.js` · `lib/layerpage.css` | the data and shared look of eight layer pages: Ajtótérkép `ajtok.html` (N), Figyelemtérkép `kerdesek.html` (S), Munkanaptár `munkak.html` (M), Műhelyasztal `eszkozok.html` (D), Ruhatár `latvany.html` (V), Licencnapló `kulso.html` (O), Tesztfal `probak.html` (P), Tudástérkép `tudas.html` (H); `node stack.js pages` |
 | `lib/peoplepage.js` · `szereplok.html` | Ki kicsoda, W's page: people, accounts, seats and what each Head owns, unowned work |
 | `lib/signalboard.js` · `jelzesek.html` | Jelzéstábla, J's page: signals by pillar, the action that clears each, the cleared ones |
 | `lib/signals.js` | J · Jelzések (S14): every warning as a node on what it is about; signals per pillar |

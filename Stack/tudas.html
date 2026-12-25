@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="hu" class="vk" data-vk-theme="melyviz" data-vk-density="comfortable">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VRG Tudástérkép</title>
+<!-- Tudástérkép (knowledge map): the H layer's page (S20, lib/meta.js). The pillars × the actors (the Founder by role,
+     the agent personas): the level in each cell (mester ●●● · gyakorlott ●● · ismeri ●), as a symbol and a colour. The
+     pillars that only one actor knows well (the one-head signal) come first, then the ones with code that nobody knows well.
+     Selecting a cell, a pillar or an actor lights it on every other open Stack page (lib/live.js).
+     Data: out/knowledge-data.js (lib/layerpages.js, every build). -->
+<link rel="stylesheet" href="../shared/melyviz.css">
+<link rel="stylesheet" href="../shared/vrg-ui-kit/fonts/fonts.css">
+<link rel="stylesheet" href="../shared/vrg-ui-kit/tokens/base.css">
+<link rel="stylesheet" href="../shared/vrg-ui-kit/tokens/theme-melyviz.css">
+<link rel="stylesheet" href="lib/layerpage.css">
+<style>
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; align-items: start; }
+  table.m { border-collapse: separate; border-spacing: 2px; font: 12px var(--mono); }
+  table.m th { font-weight: 400; color: var(--mu); padding: 2px 4px; }
+  table.m thead th { vertical-align: bottom; height: 120px; cursor: pointer; }
+  table.m thead th span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; max-height: 116px; overflow: hidden; text-overflow: ellipsis; }
+  table.m thead th.person span { color: var(--warm); }
+  table.m tbody th { text-align: right; white-space: nowrap; max-width: 240px; overflow: hidden; text-overflow: ellipsis; cursor: pointer; font: 12px var(--sans); }
+  table.m tbody th .chip { margin-left: 6px; }
+  table.m td { width: 30px; min-width: 30px; height: 24px; text-align: center; background: var(--s2); cursor: default; letter-spacing: -1px; }
+  table.m td.l0 { background: color-mix(in srgb, var(--acc) 62%, var(--s2)); color: var(--bg); cursor: pointer; }
+  table.m td.l1 { background: color-mix(in srgb, var(--acc) 32%, var(--s2)); color: var(--tx); cursor: pointer; }
+  table.m td.l2 { background: color-mix(in srgb, var(--acc) 12%, var(--s2)); color: var(--mu); cursor: pointer; }
+  table.m tr.one th { color: var(--amber); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--mu); margin-top: 8px; }
+  .legend b { display: inline-block; width: 26px; text-align: center; font: 12px var(--mono); letter-spacing: -1px; }
+  .detail h3 { margin: 0 0 4px; font: 600 15px var(--voice); letter-spacing: .04em; }
+  .detail ul { margin: 6px 0 0 18px; padding: 0; color: var(--mu); font-size: 13px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 600px) { table.m tbody th { white-space: normal; max-width: 150px; line-height: 1.25; } table.m tbody th .chip { margin: 2px 0 0; } }
+</style>
+</head>
+<body>
+<header><h1>Tudástérkép<i>who knows what · H</i></h1><span class="sum" id="sum"></span><span class="sp"></span>
+  <button id="one" aria-pressed="false">csak egy fejben · one head only</button>
+  <input id="q" type="search" placeholder="keresés · search" aria-label="keresés · search"></header>
+<main>
+  <section class="grid">
+    <div class="panel"><h2>Pillérek × szereplők<i>pillars × actors: the Founder by role, then the agent personas</i></h2>
+      <div class="scroll" id="matrix"></div>
+      <div class="legend" id="legend"></div></div>
+    <div class="panel detail" id="detail"><p class="empty">Válassz egy cellát, pillért vagy szereplőt. · Pick a cell, a pillar or an actor.</p></div>
+  </section>
+  <section class="panel"><h2>Egy fejben<i>pillars with code that only one actor knows well (DRIFT.md §21)</i></h2><ul class="list" id="onehead"></ul></section>
+</main>
+<script src="out/knowledge-data.js"></script>
+<script src="lib/live.js"></script>
+<script>
+(function () {
+  const D = window.KNOWLEDGE, $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  if (!D) { $('matrix').innerHTML = '<p class="empty">Nincs adat: futtasd a <code>node stack.js build</code>-et. · No data yet.</p>'; return; }
+  const SYM = ['●●●', '●●', '●'], LV = [['mester', 'expert'], ['gyakorlott', 'practised'], ['ismeri', 'aware']];
+  const c = D.counts;
+  $('sum').textContent = `${c.competences} hozzáértés · ${c.actors} szereplő · ${c.pillars} pillér · ${c.expert} mester · ${c.oneHead} egy fejben · ${c.nobody} kódos pillér, amit senki sem ismer jól`;
+  $('legend').innerHTML = LV.map(([hu, en], i) => `<span><b class="l${i}" style="background:${['color-mix(in srgb, var(--acc) 62%, var(--s2))', 'color-mix(in srgb, var(--acc) 32%, var(--s2))', 'color-mix(in srgb, var(--acc) 12%, var(--s2))'][i]};color:${['var(--bg)', 'var(--tx)', 'var(--mu)'][i]}">${SYM[i]}</b> ${hu} · ${en}</span>`).join('') + '<span><b>·</b> a ROSTER, a döntések, a kérések és a munka alapján · from ROSTER, decisions, asks and work</span>';
+  const P = D.pillars.map(([id, name, code, holders, oneHead]) => ({ id, name, code, holders, oneHead }));
+  const byPillar = new Map(), byActor = new Map(), byCell = new Map();
+  for (const [id, pl, ai, lv, score, t, ev] of D.cells) {
+    const x = { id, pl, ai, lv, score, t, ev };
+    byCell.set(id, x); (byPillar.get(pl) || byPillar.set(pl, new Map()).get(pl)).set(ai, x);
+    (byActor.get(ai) || byActor.set(ai, []).get(ai)).push(x);
+  }
+  const keys = new Map(); const k = (key, ids) => { keys.set(key, ids); return `data-k="${esc(key)}"`; };
+  let q = '', one = false, sel = '';
+  function render() {
+    keys.clear();
+    const rows = P.filter(p => (!one || p.oneHead) && (!q || (p.name + ' ' + [...(byPillar.get(p.id) || new Map()).keys()].map(i => D.actors[i].name).join(' ')).toLowerCase().includes(q)));
+    const head = `<thead><tr><th></th>${D.actors.map((a, i) => `<th class="${a.kind}" ${k(a.id, [a.id, ...(byActor.get(i) || []).map(x => x.id)])} title="${esc(a.name)} · ${a.lv.join(' / ')}"><span>${esc(a.name)}</span></th>`).join('')}</tr></thead>`;
+    const body = rows.map(p => `<tr class="${p.oneHead ? 'one' : ''}"><th ${k(p.id, [p.id, ...[...(byPillar.get(p.id) || new Map()).values()].map(x => x.id)])}>${esc(p.name)}${p.oneHead ? '<span class="chip amber">egy fejben</span>' : p.code && !p.holders ? '<span class="chip mute" title="kódja van, de senki sem tudja legalább gyakorlott szinten · has code, nobody knows it at least practised">senki sem jól</span>' : ''}</th>`
+      + D.actors.map((a, i) => { const x = (byPillar.get(p.id) || new Map()).get(i); return x ? `<td class="l${x.lv}" ${k(x.id, [x.id, p.id, a.id])} title="${esc(a.name)} · ${esc(p.name)}: ${LV[x.lv][0]} (${x.score})">${SYM[x.lv]}</td>` : '<td></td>'; }).join('') + '</tr>').join('');
+    $('matrix').innerHTML = rows.length ? `<table class="m">${head}<tbody>${body}</tbody></table>` : '<p class="empty">Nincs ilyen pillér. · No pillar matches.</p>';
+    const O = P.filter(p => p.oneHead);
+    $('onehead').innerHTML = O.map(p => { const h = [...(byPillar.get(p.id) || new Map()).values()].find(x => x.lv < 2); const a = h ? D.actors[h.ai] : null;
+      return `<li ${k(p.id + '#one', [p.id, ...(h ? [h.id, a.id] : [])])}>${esc(p.name)}<small>${a ? esc(a.name) + ' · ' + LV[h.lv][0] : ''} · egy második persona vagy egy leírt brief szétteríti · a second persona or a written brief spreads it</small></li>`; }).join('')
+      || '<li class="empty">— nincs ilyen · none: every pillar with code has two holders or none</li>';
+    mark();
+  }
+  function detail(key) {
+    if (!key) { $('detail').innerHTML = '<p class="empty">Válassz egy cellát, pillért vagy szereplőt. · Pick a cell, a pillar or an actor.</p>'; return; }
+    const x = byCell.get(key);
+    if (x) { const a = D.actors[x.ai], p = P.find(p => p.id === x.pl) || { name: x.pl };
+      $('detail').innerHTML = `<h3>${esc(a.name)} · ${esc(p.name)}</h3><div><span class="chip ok">${LV[x.lv][0]} · ${LV[x.lv][1]}</span> <span class="mono faint">score ${x.score}${x.t ? ' · ' + esc(x.t) : ''}</span></div><ul>${x.ev.map(e => `<li>${esc(e)}</li>`).join('')}</ul>`; return; }
+    const p = P.find(p => p.id === key.replace('#one', ''));
+    if (p) { const cs = [...(byPillar.get(p.id) || new Map()).values()].sort((a, b) => a.lv - b.lv || b.score - a.score);
+      $('detail').innerHTML = `<h3>${esc(p.name)}</h3><div class="mono faint">${p.code ? 'van kódja · has code' : 'nincs kódja · no code'} · ${p.holders} tudó · holders</div><ul>${cs.map(x => `<li>${esc(D.actors[x.ai].name)}: ${SYM[x.lv]} ${LV[x.lv][0]} (${x.score})</li>`).join('') || '<li>senki · nobody</li>'}</ul>`; return; }
+    const ai = D.actors.findIndex(a => a.id === key);
+    if (ai >= 0) { const a = D.actors[ai], cs = (byActor.get(ai) || []).slice().sort((x, y) => x.lv - y.lv || y.score - x.score);
+      $('detail').innerHTML = `<h3>${esc(a.name)}</h3><div class="mono faint">${a.kind === 'person' ? 'személy, szerepkör szerint · a person, by role' : 'ügynök-persona · an agent persona'} · ${a.lv.join(' / ')}</div><ul>${cs.map(x => `<li>${esc((P.find(p => p.id === x.pl) || { name: x.pl }).name)}: ${SYM[x.lv]} ${LV[x.lv][0]}</li>`).join('')}</ul>`; }
+  }
+  function mark() { for (const el of document.querySelectorAll('[data-k]')) el.setAttribute('aria-selected', String(el.dataset.k === sel)); }
+  function select(key, quiet) { sel = keys.has(key) ? key : ''; mark(); detail(sel); if (!quiet && window.StackLive) StackLive.selected(sel ? keys.get(sel) : []); }
+  document.body.addEventListener('click', e => { const el = e.target.closest('[data-k]'); if (el) select(el.dataset.k); });
+  $('q').oninput = e => { q = e.target.value.trim().toLowerCase(); render(); };
+  $('one').onclick = () => { one = !one; $('one').setAttribute('aria-pressed', String(one)); render(); };
+  render();
+
+  // the page contract (S7, lib/live.js): a cell lights for its competence, its pillar and its actor
+  if (window.StackLive) StackLive.contract({
+    layer: 'H', data: D,
+    items: () => [...document.querySelectorAll('[data-k]')].map(el => [el, keys.get(el.dataset.k) || []]),
+    select: id => { id = String(id || ''); if (keys.has(id)) return select(id, true); for (const [key, ids] of keys) if (ids.includes(id)) return select(key, true); },
+    getSelection: () => (sel ? keys.get(sel) : []),
+  });
+})();
+</script>
+</body>
+</html>

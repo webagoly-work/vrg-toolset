@@ -245,5 +245,21 @@ module.exports = function drift(graph, full, ctx) {
         `**Imported most** (a change here reaches the most files):`, ...most.map(([id, c]) => `- \`${id.slice(2)}\` ← ${c}`), ``);
     }
   } catch (e) { out.push(`## 20. Imports (Függőségek)`, ``, `not computed: ${e.message}`, ``); }
+
+  /* 21. competence (Hozzáértés, S20): who knows each pillar, and the pillars that only one actor knows well */
+  try {
+    const H = graph.nodes.filter(n => n.layer === 'H');
+    if (H.length) {
+      const x = n => n.h || n.extra || {};
+      const by = {}; for (const n of H) { const a = n.title.split(' · ')[0]; (by[a] = by[a] || { mester: 0, gyakorlott: 0, ismeri: 0 })[n.state]++; }
+      const one = graph.nodes.filter(n => n.layer === 'J' && n.kind === 'one-head');
+      out.push(`## 21. Competence (Hozzáértés)`, ``,
+        `${H.length} competences: who knows which pillar, from what they did (a persona's subagent steps, its seat's ROSTER ownership, its definition; the Founder's asks and answered decisions). Levels: mester ≥ 6, gyakorlott ≥ 3, ismeri > 0.`, ``,
+        `**Per actor** (mester / gyakorlott / ismeri):`, ...Object.entries(by).sort((a, b) => (b[1].mester + b[1].gyakorlott) - (a[1].mester + a[1].gyakorlott)).map(([a, c]) => `- ${a}: ${c.mester} / ${c.gyakorlott} / ${c.ismeri}`), ``,
+        `**Knowledge in one head** (a pillar with code that only one actor knows at least gyakorlott; a second persona or a written brief spreads it):`,
+        ...(one.length ? one.map(n => `- ${n.title}: ${n.brief.split(';')[0]}`) : ['none']), ``,
+        `**Experts** (mester):`, ...(H.filter(n => n.state === 'mester').map(n => `- ${n.title} (${x(n).score})`).slice(0, 20)), ``);
+    }
+  } catch (e) { out.push(`## 21. Competence (Hozzáértés)`, ``, `not computed: ${e.message}`, ``); }
   return out.join('\n');
 };

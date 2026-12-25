@@ -55,6 +55,17 @@ test('invented files: each kind of import; broken only when it is a statement an
   assert.deepEqual(I.cycles(R.edges), [['a/app.js', 'b/cfg.js']], 'app requires cfg, cfg requires app');
 });
 
+test('a page served by its folder\'s serve.js: a path the server maps elsewhere is an edge, not a broken import', () => {
+  const F = {
+    'k/index.html': '<script src="icons.js"></script><script src="gone.js"></script>',
+    'k/serve.js': "const MAP = { '/index.html': 'index.html', '/icons.js': '../shared/icons.js' };\n",
+    'shared/icons.js': 'window.ICONS = {};\n',
+  };
+  const R = I.scan(Object.keys(F), f => F[f]);
+  assert.ok(R.edges.some(x => x[0] === 'k/index.html' && x[1] === 'shared/icons.js'), 'the mapped file');
+  assert.deepEqual(R.broken.map(b => b.slice(0, 2)), [['k/index.html', 'gone.js']], 'a path the server does not map stays broken');
+});
+
 test('signals: a broken import is red, a cycle amber', () => {
   const SG = require('../lib/signals');
   const nodes = [{ id: 'C:a/app.js', layer: 'C', kind: 'file', title: 'a/app.js', state: 'broken import', extra: { path: 'a/app.js', broken: 1 } }, { id: 'C:b/cfg.js', layer: 'C', kind: 'file', title: 'b/cfg.js', extra: { path: 'b/cfg.js', broken: 0 } }];

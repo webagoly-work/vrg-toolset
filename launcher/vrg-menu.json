@@ -130,6 +130,7 @@
     { "key": "W", "id": "idojaras", "name": "VRG Időjárás · többforrású előrejelzés + ütemező", "port": 8808, "js": "{repo}\\Weather\\serve.js", "args": ["--no-open", "--daemon"] },
     { "key": "V", "id": "stack", "name": "Rétegverem · Konnektóm", "port": 8806, "open": "/connectome.html", "js": "{stack}\\serve.js" },
     { "key": "N", "id": "munkavaszon", "name": "Munkavászon · Claude munkamenet élőben", "port": 8810, "js": "{repo}\\SessionCanvas\\serve.js" },
+    { "key": "U", "id": "seged", "name": "VRG Segéd · kérdések a munkáról, parancsok", "port": 8824, "open": "/Helper/helper.html", "js": "{repo}\\Helper\\serve.js", "args": ["--no-open"] },
     { "key": "B", "id": "bongeszo", "name": "VRG Böngésző · olvasó, dokumentumkereső, javaslatok", "port": 8812, "js": "{repo}\\Browser\\serve.js", "args": ["--no-open"] },
     { "key": "F", "id": "figyelo", "name": "Munkamenet-figyelő · futó Claude munkamenetek kártyán", "port": 8814, "js": "{repo}\\SessionWatch\\serve.js" },
     { "key": "P", "id": "kokpit", "name": "Kokpit · promptfelöltöztető vezérlőpult", "port": 8816, "js": "{repo}\\PromptHarness\\serve.js" },
@@ -280,6 +281,7 @@
             { "key": "V", "name": "Ruhatár", "hint": "a V réteg: melyik oldal milyen látványt visel, hol tért el, és mi szinkronizálja", "path": "{stack}\\latvany.html" },
             { "key": "G", "name": "Licencnapló", "hint": "az O réteg: minden függőség licence, rögzítése, használói, és mit kér a CLAUDE.md", "path": "{stack}\\kulso.html" },
             { "key": "P", "name": "Tesztfal", "hint": "a P réteg: minden teszt futásai csíkban, piros ahol eltört, és ami újrafuttatja", "path": "{stack}\\probak.html" },
+            { "key": "C", "name": "Tudástérkép", "hint": "a H réteg: pillérek × szereplők, ki mit tud és mennyire; ami csak egy fejben van", "path": "{stack}\\tudas.html" },
             { "key": "I", "name": "Ajtótérkép", "hint": "az N réteg: minden ajtó (START, szerverek, programok, Asztal, Mobile), mit nyit, és megvan-e még", "path": "{stack}\\ajtok.html" },
             { "key": "A", "name": "Archívum", "hint": "minden egyszeri interaktív oldal, amit Claude készített", "path": "{repo}\\Archive\\vrg-archive.html" },
             { "key": "K", "name": "Konnektóm-labor", "hint": "muslica-agy, Stack-agy, Holo, rétegek, üres memóriaháló", "path": "{repo}\\Archive\\files\\konnektom-labor.html" },
@@ -402,7 +404,8 @@
             { "key": "T", "name": "Élő konzol · visszajátszás a telefonra is", "hint": "a legutóbbi felvétel itt és a telefonon (port 8822, a link az ablak címsorában; az O > L ne fusson közben)", "exe": "{repo}\\tools\\living\\living.cmd", "args": ["--play", "--serve"], "cwd": "{repo}" },
             { "key": "K", "name": "Dev Night krónika", "hint": "az éjszaka devline-jai sávonként: elágazás, commitok, naplókötegek, összefésülés; alatta él az automata. --replay: az egész éj egy percben", "exe": "{repo}\\tools\\living\\chronicle.cmd", "cwd": "{repo}" },
             { "key": "W", "name": "Dev Night krónika · weboldal", "hint": "ugyanez böngészőben: idővonal, sávok, elágazás, commitok, kötegek, összefésülés; 5 mp-enként frissül, csúszkával visszajátszható; az Élő konzol szerverén (:8822)", "server": "elo", "open": "/chronicle" },
-            { "key": "S", "name": "Rövidkódok", "hint": "powerwords: a parancsszavak listája, keresés, szűrés, kattintásra másol", "path": "{repo}\\docs\\research\\powerwords\\powerwords.html" }
+            { "key": "S", "name": "Rövidkódok", "hint": "powerwords: a parancsszavak listája, keresés, szűrés, kattintásra másol", "path": "{repo}\\docs\\research\\powerwords\\powerwords.html" },
+            { "key": "E", "name": "ServiceKit Terminál", "hint": "hordozható indító, telefonos jóváhagyás", "exe": "{repo}\\ServiceKit\\TERMINAL.cmd", "cwd": "{repo}\\ServiceKit" }
           ] } },
       { "key": "D", "name": "Irányítópult", "hint": "a teljes képernyős munkafelület", "exe": "{repo}\\Dashboard\\VRG Irányítópult.cmd" },
       { "key": "F", "name": "VRG Desktop .exe építése", "hint": "{full}\\build\\vrg-desktop", "cwd": "{repo}", "steps": [{ "exe": "{node}", "args": ["Dashboard\\tools\\package.js"] }] },

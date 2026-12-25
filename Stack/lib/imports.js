@@ -19,6 +19,8 @@
 //                links to the file, not only its folder; ← its folder 'contains'
 //     C:<file> → C:<file>       'imports' (how: require / import / script / link / css / ps1 / include)
 //     C:<folder> → C:<folder>   'depends', w = how many file imports cross between them
+//   A page served by its folder's own serve.js may load a path the server maps elsewhere ('/icons.js': '../shared/…'):
+//   such a spec resolves to the mapped file, so it is an edge, not a broken import (PromptHarness, the Kokpit).
 //   cycles(edges) → [[file …]]   import cycles (DRIFT §20)
 'use strict';
 
@@ -72,16 +74,32 @@ function resolve(from, spec, has) {
   return { broken: true, base };
 }
 
+// a folder's serve.js routes: '/name.js': 'relative/target.js' pairs, resolved from that folder ('' when it has none)
+function routesOf(dir, has, read) {
+  const file = (dir ? dir + '/' : '') + 'serve.js';
+  if (!has(file)) return null;
+  const out = new Map(), text = read(file) || '';
+  for (const m of text.matchAll(/'(\/[\w.\-\/]+)'\s*:\s*'([\w.\-\/]+)'/g)) out.set(m[1], path.posix.normalize(path.posix.join(dir, m[2])));
+  return out;
+}
+
 // ignored(paths) → the subset git ignores (a generated file a page loads: Dashboard/dashboard-data.js); default none
 function scan(files, read, { ignored = () => new Set() } = {}) {
   const tracked = new Set(files), has = f => tracked.has(f);
-  const edges = [], broken = [], seen = new Set();
+  const edges = [], broken = [], seen = new Set(), routes = new Map();
+  const routed = (f, spec) => {   // a page's spec its folder's server maps to a tracked file
+    const dir = path.posix.dirname(f) === '.' ? '' : path.posix.dirname(f);
+    if (!routes.has(dir)) routes.set(dir, routesOf(dir, has, read));
+    const r = routes.get(dir), to = r && r.get('/' + spec.replace(/^\.\//, '').replace(/[?#].*$/, ''));
+    return to && has(to) ? to : null;
+  };
   for (const f of files) {
     if (!CODE.test(f) || SKIP.test(f)) continue;
     const text = read(f); if (!text || text.length > 3e6) continue;
     for (const [spec, how, strict] of specsOf(f, text)) {
       const r = resolve(f, spec, has);
-      if (r.to && r.to !== f) { const k = f + '>' + r.to; if (!seen.has(k)) { seen.add(k); edges.push([f, r.to, how]); } }
+      const to = r.to || (r.broken && /\.html?$/i.test(f) ? routed(f, spec) : null);
+      if (to && to !== f) { const k = f + '>' + to; if (!seen.has(k)) { seen.add(k); edges.push([f, to, how]); } }
       else if (r.broken && strict) broken.push([f, spec, how, r.base]);
     }
   }

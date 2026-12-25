@@ -1,4 +1,4 @@
-// VRG Stack — the six layer pages' data (lib/layerpages.js). Run:  node --test test/layerpages.test.js
+// VRG Stack — the eight layer pages' data (lib/layerpages.js). Run:  node --test test/layerpages.test.js
 // Each builder on a small written graph: what its page needs, in the order its page shows it.
 'use strict';
 
@@ -81,3 +81,27 @@ test('N: every door with where it leads and whether that is there; the START tre
   assert.equal(D.counts.missing, 2);
 });
 
+
+test('H: pillars × actors; the one-head pillars first, then code nobody knows; the Founder is the first column, by role', () => {
+  const h = (actor, pillar, level, score, ev = {}) => ({ id: `H:${actor}.${pillar}`, layer: 'H', kind: 'competence', state: level, t: '2026-11-28',
+    title: `${actor === 'owner' ? 'Founder (owner)' : actor} · ${pillar}`, h: { actor, pillar, level, score, ev } });
+  const D = LP.build.H(G([
+    { id: 'E:widget', layer: 'E', kind: 'pillar', title: 'Widget' }, { id: 'E:gadget', layer: 'E', kind: 'pillar', title: 'Gadget' },
+    { id: 'E:gizmo', layer: 'E', kind: 'pillar', title: 'Gizmo' },
+    { id: 'C:Widget', layer: 'C', kind: 'folder' }, { id: 'C:Gadget', layer: 'C', kind: 'folder' }, { id: 'C:Gizmo', layer: 'C', kind: 'folder' },
+    h('owner', 'widget', 'mester', 8.4, { asked: 9, decided: 3 }), h('ada', 'widget', 'gyakorlott', 4, { owns: 1, declared: 1 }),
+    h('ada', 'gadget', 'gyakorlott', 3.3, { worked: 9 }), h('bo', 'gadget', 'ismeri', 1, { declared: 1 }),
+    { id: 'J:one-head.gadget', layer: 'J', kind: 'one-head', state: 'info', title: 'Gadget: only one actor knows it well' }],
+    [{ a: 'C:Widget', b: 'E:widget', rel: 'pillar' }, { a: 'C:Gadget', b: 'E:gadget', rel: 'pillar' }, { a: 'C:Gizmo', b: 'E:gizmo', rel: 'pillar' },
+     { a: 'J:one-head.gadget', b: 'E:gadget', rel: 'warns' }],
+    [{ id: 'widget', name: 'Widget' }, { id: 'gadget', name: 'Gadget' }, { id: 'gizmo', name: 'Gizmo' }]));
+  assert.deepEqual(D.pillars.map(p => p[0]), ['E:gadget', 'E:gizmo', 'E:widget'], 'one head, then nobody, then the rest');
+  assert.deepEqual(D.pillars[0].slice(2), [true, 1, true]);   // code, one holder, the one-head signal
+  assert.deepEqual(D.actors.map(a => a.id), ['W:person.owner', 'A:agent.ada', 'A:agent.bo']);
+  assert.equal(D.actors[0].name, 'Founder (owner)');
+  const cell = D.cells.find(c => c[0] === 'H:ada.widget');
+  assert.deepEqual(cell.slice(1, 5), ['E:widget', 1, 1, 4]);
+  assert.deepEqual(cell[6], ['owns it (ROSTER)', 'its definition names it']);
+  assert.deepEqual(D.counts, { competences: 4, actors: 3, pillars: 3, oneHead: 1, expert: 1, nobody: 1 });
+  assert.equal(D.build.no, 1);
+});

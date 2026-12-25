@@ -100,6 +100,39 @@
         t_('zoom', 'Két kezes nagyítás', 'Mindkét kézzel csippents, és húzd szét őket.', ['mr:zoom+'], { reps: 2, dur: 4000, tune: ['mr.zoom', 'pinch.on'] }),
         rest('rest', 'Nyugalom', 'Beszélj a kezeddel, mintha magyaráznál valamit (ez a legnehezebb).', 10000),
       ] },
+    { id: 'asztal', title: 'Felülről: az asztal mint érintőpad', demo: 'desk', round: 1,
+      about: 'A telefon állványon, fölötted és előtted, lefelé néz a pihenő kezekre. Előbb a Kamera fülön kalibrálj (kezek laposan, 2 s).',
+      cfg: { cam: 'top', ysrc: 'img', yflip: true },
+      settings: { mods: { desk: true, pose: true } },
+      tasks: [
+        t_('tapI', 'Mutató koppint', 'A kéz pihen. Emeld fel a mutatóujjad, és engedd vissza az asztalra.', ['desk:tap1'], { avoid: ['desk:tap2', 'desk:tap3', 'desk:tap4'], reps: 5, tune: ['desk.up', 'desk.down', 'desk.tap'] }),
+        t_('tapM', 'Középső koppint', 'Ugyanez a középső ujjal (jobb kattintás).', ['desk:tap2'], { avoid: ['desk:tap1', 'desk:tap3'], reps: 4, tune: ['desk.up', 'desk.down', 'desk.tap'] }),
+        t_('lift', 'Kéz fel (kuplung)', 'Emeld fel az egész kezed pár centire, tedd le arrébb.', ['desk:lift'], { reps: 3, tune: ['desk.lift'] }),
+        t_('scrollD', 'Görgetés', 'Mutató + középső kint, a többi behajlítva; csúsztasd a kezed előre.', ['desk:scroll*'], { reps: 2, dur: 3500, tune: ['desk.scroll'] }),
+        rest('slide', 'Csúsztatás', 'Csúsztasd a kezed az asztalon, mint egy egeret, ujjemelés nélkül. Itt minden koppintás téves.', 8000),
+        rest('type', 'Gépelés', 'Gépelj 10 másodpercig. Itt is minden koppintás téves.', 10000),
+      ] },
+    { id: 'ketkez', title: 'Két kéz: munka + módosító', demo: 'two', round: 1,
+      about: 'A jobb kéz dolgozik, a bal módot vált. Két kéz bekapcsolva (a követő lassabb).',
+      settings: { mods: { two: true, hands2: true, pose: true } },
+      tasks: [
+        st_('clutch', 'Kuplung', 'Bal kéz ökölben, közben a jobb mozog: a kurzor álljon.', ['two:fist'], { tune: ['two.open', 'two.hold'] }),
+        t_('scroll2', 'Görgetés', 'Bal kézzel két ujj; a jobb kezed emeld és engedd le.', ['two:scroll*'], { reps: 2, dur: 3500, tune: ['two.scroll', 'two.open'] }),
+        t_('tool3', 'Eszköz 3', 'Bal kézzel három ujj (mutató, középső, gyűrűs).', ['two:n3'], { avoid: ['two:n4', 'two:n1'], reps: 2, tune: ['two.open', 'two.hold'] }),
+        t_('board', 'Tábla: megfog, forgat', 'Mindkét kézzel csippents, húzd szét és fordítsd el, aztán engedd el.', ['two:release'], { reps: 2, dur: 4500, tune: ['two.pinch'] }),
+        rest('rest2', 'Nyugalom', 'Két kéz a képben, beszélj velük, mintha magyaráznál.', 8000),
+      ] },
+    { id: 'rajz2', title: 'Rajz: toll, igazítás, visszavonás', demo: 'paint', round: 1,
+      about: 'A Rajz fül tolla csippentéssel. A végén a rajz PNG-ként is letölthető a Rajz fülön.',
+      cfg: { paint: { pen: 'pinch', snap: true } },
+      settings: { mods: { paint: true, flick: true } },
+      tasks: [
+        t_('line', 'Egyenes', 'Csippents, húzz egy egyenes vonalat, engedd el.', ['paint:snap:Egyenes'], { reps: 2, dur: 3500, tune: ['paint.on', 'paint.off', 'paint.line', 'paint.settle'] }),
+        t_('circle', 'Kör', 'Csippentve rajzolj egy kört, és zárd be.', ['paint:snap:Kör', 'paint:snap:Ellipszis'], { reps: 2, dur: 4500, tune: ['paint.on', 'paint.off', 'paint.settle'] }),
+        t_('tri', 'Háromszög', 'Egy vonással egy háromszög.', ['paint:snap:Háromszög'], { reps: 2, dur: 5000, tune: ['paint.on', 'paint.off'] }),
+        t_('undo', 'Visszavonás', 'Pöccints a csuklóddal balra.', ['paint:undo'], { reps: 2, tune: ['flick.W', 'flick.diag'] }),
+        rest('hover', 'Lebegés', 'Mozgasd a kezed csippentés nélkül: itt egy vonás sem jöhet.', 8000),
+      ] },
     { id: 'nyugi', title: 'Nyugalmi próba: téves jelzések', demo: 'main', round: 1,
       about: 'Csak pihenő feladatok. Megmutatja, mi szólal meg magától a mindennapi kézmozgásban.',
       settings: {},
@@ -151,6 +184,9 @@
     const s = ['pose:' + label];
     const am = A.ATTS && A.ATTS.find((a) => a.id === cfg().att.method); if (cfg().att.on && am) s.push('att:' + am.state);
     s.push('mode:' + A.voc.orient.mode); if (A.knob.held) s.push('knob:held'); if (A.voc.pinch) s.push('pinch:' + A.voc.pinch);
+    if (A.two && A.mods.on('two') && A.two.st.mod !== 'none') s.push('two:' + A.two.st.mod);   // the modifier hand's pose, held
+    if (A.setup && A.setup.st.lifted) s.push('desk:lifted');
+    if (A.paint && A.paint.st.down) s.push('paint:down');
     return s;
   };
   let capture = null;

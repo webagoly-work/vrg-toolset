@@ -195,6 +195,19 @@ async function assemble(ordered, facts, prev, hc, log, o = {}) {
   const TD = require('./todo').check(nodes, edges, (ordered.T && ordered.T.built) || []);
   if (TD.looksDone.length) hc.info('todo', `${TD.looksDone.length} open-work items look done (DRIFT.md §9): ${TD.looksDone.slice(0, 6).map(t => t.title).join(', ')}`);
 
+  /* ---- 4b2. H · Hozzáértés (S20): who knows each pillar, and how well. The personas' work comes out of the recordings,
+     so a full build keeps it in out/layers/H-src.json and an incremental one reads that; the rest is read off the graph */
+  const HSRC = path.join(CACHE(), 'H-src.json');
+  const comp = await hc.stage('layer H · Hozzáértés', () => {
+    const CP = require('./competence');
+    let w = !o.record ? X.readJson(HSRC, null) : null;
+    if (!w) { w = CP.work(index.sessions, REC.readRecording); fs.mkdirSync(CACHE(), { recursive: true }); X.writeAtomic(HSRC, JSON.stringify(w)); }
+    return CP.layer({ nodes, edges, work: w, opts: CFG.competence || {} });
+  }, { fallback: () => ({ nodes: [], edges: [] }) });
+  for (const n of comp.nodes) nodes.set(n.id, n);
+  for (const e of comp.edges) if (nodes.has(e.a) && nodes.has(e.b)) edges.push({ ...e, v: nodes.get(e.a).layer !== nodes.get(e.b).layer ? 1 : 0 });
+  if (comp.nodes.length) log(`H: ${comp.nodes.length} competences (${comp.nodes.filter(n => n.state === 'mester').length} expert)${comp.builtin && Object.keys(comp.builtin).length ? '; built-in agents not shown: ' + Object.keys(comp.builtin).join(', ') : ''}`);
+
   /* ---- 4c. signals → J · Jelzések (S14): every warning the stack knows, on what it is about. The brief check is a child
      process (tools/brief-state.js): a full build runs it and keeps it in out/layers/J-briefs.json, an incremental one
      reads that. Health warnings count up to this point (the schema check after this is in HEALTH.md only). */
@@ -243,6 +256,7 @@ async function assemble(ordered, facts, prev, hc, log, o = {}) {
     ...(n.layer === 'P' && n.extra && n.extra.cmds ? { probe: { last: n.extra.last, keys: n.extra.keys, ci: n.extra.ci, stale: n.extra.stale, runner: n.extra.runner, files: n.extra.files, cmds: n.extra.cmds.map(c => c.cmd.join(' ')) } } : {}),
     ...(n.layer === 'S' && n.kind === 'cluster' && n.extra ? { k: { asks: n.extra.asks, sessions: n.extra.sessions, first: n.extra.first, last: n.extra.last } } : {}),
     ...(n.layer === 'J' && n.extra ? { about: n.extra.about } : {}),
+    ...(n.layer === 'H' && n.extra ? { h: { actor: n.extra.actor, pillar: n.extra.pillar, level: n.extra.level, score: n.extra.score, ev: n.extra.ev } } : {}),
     ...(n.layer === 'M' && n.extra ? { job: { tools: n.extra.tools, status: n.extra.status, kinds: n.extra.kinds, from: n.extra.from, to: n.extra.to, total: n.extra.total, totalDate: n.extra.totalDate, related: n.extra.related, files: n.extra.files } } : {}),
     ...(n.layer === 'D' && n.extra ? { dev: n.extra } : {}),
     ...(n.layer === 'V' && n.kind === 'look' && n.extra ? { look: { melyviz: n.extra.melyviz, kit: n.extra.kit, kitLink: n.extra.kitLink, kitLatest: n.extra.kitLatest } } : {}),

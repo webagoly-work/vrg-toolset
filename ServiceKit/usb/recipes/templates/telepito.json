@@ -1,0 +1,29 @@
+{
+  "format": "vrg-stick-recipe",
+  "version": 1,
+  "id": "tpl-telepito",
+  "title": "Telepítő stick",
+  "template": true,
+  "layout": {
+    "scheme": "mbr",
+    "volumes": [
+      {
+        "fs": "exfat",
+        "label": "TELEPITO",
+        "size": "rest"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "id": "deployer"
+    }
+  ],
+  "options": {
+    "backup": {
+      "files": true,
+      "image": false
+    },
+    "sizeCapGB": 256
+  }
+}
