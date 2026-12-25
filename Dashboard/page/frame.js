@@ -135,12 +135,14 @@
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && saveTimer) { clearTimeout(saveTimer); save(); } });
     scheduleBounds();
     if (vrg && vrg.on) vrg.on('layout', 'open', m => (m && m.kind === 'workspaces' ? showWorkspaces()           // palette "Munkaterek" (DESK-Q93, WP-35a)
-      : m && m.kind === 'term' && typeof m.term === 'string' ? adoptTerm(m) : openKind(m.kind, m.state)));
+      : m && m.kind === 'term' && typeof m.term === 'string' ? (m.launch ? adoptLaunch(m).catch(e => log('error', 'launch: ' + e.message)) : adoptTerm(m)) : openKind(m.kind, m.state)));
     // "Terminál itt" (files pane): the files pane fires  vrg-open-term  with detail { at: <dir handle> }
     document.addEventListener('vrg-open-term', e => openKind('term', { prof: 'pwsh', at: e.detail && e.detail.at }));
     initPalette();
     initSelection();
     initSearch();
+    window.VRGFrame.launch = pullLaunch;                                  // `--open-claude`: main answers once it has a spec, else { err: 'none' }
+    pullLaunch();
     window.VRGFrame.search = openSearch;
     window.VRGFrame.openSide = url => (typeof url === 'string' && /^https?:\/\//i.test(url) ? openSide(url.slice(0, 4000)) : false);
     window.VRGFrame.ctxAdd = ctxAdd;
@@ -444,25 +446,55 @@
   }
   async function adoptTerm(m) {
     // WP-48: a server console only shows a session main keeps running; a pane that cannot be set up must never stop the server
-    const drop = () => { if (typeof m.server !== 'string') { try { vrg.term.kill(m.term); } catch (e) {} } };
-    const id = openKind('term', {});                           // no prof: the pane stays idle (its profile menu is hidden below)
+    // … nor a launched session (`--open-claude`): it keeps running in main and the next launch() adopts it again
+    const drop = () => { if (typeof m.server !== 'string' && !m.launch) { try { vrg.term.kill(m.term); } catch (e) {} } };
+    // m.into: an idle term window that is already there (the session view's centre, adoptLaunch); else a new pane
+    const into = typeof m.into === 'string' && panes.has(m.into) && panes.get(m.into).kind === 'term' ? m.into : '';
+    const id = into || openKind('term', {});                   // no prof: the pane stays idle (its profile menu is hidden below)
     if (!id) { drop(); return ''; }
     // WP-51: the labels main knows (a resumed session: local, account, its title and id) go onto the window when it sits on a Lap
     if (m.deco && typeof m.deco === 'object' && window.VRGSheets && window.VRGSheets.decorate) { try { window.VRGSheets.decorate(id, m.deco); } catch (e) {} }
     let inst = null;
     for (let i = 0; i < 100 && !(inst && inst.root && inst.host); i++) { await new Promise(r => setTimeout(r, 50)); inst = (panes.get(id) || {}).inst; }
     if (!inst || !inst.root) { drop(); return id; }
+    if (into && m.launch) inst.state = () => ({});             // own property, set before prof: this window never saves a profile (adoptLaunch)
     inst.prof = typeof m.prof === 'string' ? m.prof : 'claude-a';
     inst.menu.hidden = true;
     if (typeof m.server === 'string' && inst.serverMode) inst.serverMode({ id: m.server, title: typeof m.title === 'string' ? m.title : m.server });   // WP-48
     if (!(await ensureXterm()) || !inst.root) { drop(); if (inst.note) { inst.note.hidden = false; inst.note.textContent = 'A terminál ebben a buildben nem érhető el.'; } return id; }
     if (inst.note) inst.note.hidden = true;
     if (!inst.term) inst.build();
+    else if (into) inst.term.reset();                          // an idle window may have printed a note before
     inst.exited = false; inst.id = m.term; inst.root.dataset.term = m.term;
     if (typeof m.replay === 'string' && m.replay) inst.term.write(m.replay);   // a server console: what the server printed before the pane opened
     inst.fit(true); inst.term.focus();
     decorateClaude(inst);
     return id;
+  }
+
+  // `--open-claude` (shell/lib/openclaude.js): main started a Claude session and sends it with  launch { view, session, title }. It goes into
+  // the centre terminal of that Lap preset (session-default: Changes, Files and Environment around it), on a session Lap bound to the
+  // session id, so a reloaded page or a restarted shell finds the same Lap again instead of making another. The window saves no profile:
+  // after a restart it waits idle for the next launch and never starts a fresh Claude by itself. No preset or no Lapok: a plain pane.
+  // the Lapok layer loads after this script: wait for it (≤ 5 s) and for its boot, or a launch at page boot lands on the hidden Munkapad
+  async function sheetsReady() {
+    for (let i = 0; i < 200 && !window.VRGSheets; i++) await new Promise(r => setTimeout(r, 25));
+    if (window.VRGSheets) { try { await window.VRGSheets.ready; } catch (e) {} }
+    return window.VRGSheets || null;
+  }
+  async function adoptLaunch(m) {
+    const SH = m.launch.view ? await sheetsReady() : null;
+    const shown = [...panes.keys()].find(k => { const i = panes.get(k).inst; return !!(i && i.id === m.term); });
+    if (shown) { focusPane(shown); return shown; }             // this page already shows it (launch() asked twice): nothing new
+    let into = '';
+    if (SH && SH.sessionView) { try { into = await SH.sessionView(m.launch.view, m.launch.session, m.launch.title); } catch (e) { into = ''; } }
+    return adoptTerm({ ...m, into });
+  }
+  // the page asks main for the launch: at boot, and again from VRGFrame.launch() (a reload adopts the same running terminal)
+  async function pullLaunch() {
+    if (!vrg || !vrg.call) return null;
+    await sheetsReady();                                        // the session Lap needs the Lapok layer: ask only once it is there
+    try { return await vrg.call('layout', 'launch', {}); } catch (e) { return null; }
   }
 
   // the A/B account switch in the tab strip of a Claude term pane: it only changes the setting claude.account (the next start uses it)

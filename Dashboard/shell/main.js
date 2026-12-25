@@ -1,6 +1,7 @@
 // main.js — the VRG Desktop Dashboard shell: bootstrap only. Electron from H:\VRG\Full\tools\electron, no npm install:
 //   ..\..\..\tools\electron\electron.exe Dashboard\shell            (or "VRG Irányítópult.cmd" next to the page)
 //   ... shell --selftest [--shot <out.png>] [--probe <wp>]   load, check the page, plan every act without running it, quit
+//   ... shell --open-claude <spec.json>   start with a Claude Code session in the centre terminal of the session view (lib/openclaude.js)
 // Rules (DASHBOARD-IDEA Q1 = B):
 // - one frameless window loading ../vrg-dashboard.html; contextIsolation on, nodeIntegration off, sandboxed preload;
 // - only this process starts programs, opens folders and starts servers, and only for an `act` id that collect()
@@ -80,7 +81,7 @@ const acts = createActs({ R, run, ports, log, claudeterm: { open: o => claudeTer
 // else (modes, sizes) is the real window. win.desk hands the frame and the views to the WP-07 probe.
 const selftestWin = () => new Proxy(win, {
   get(t, k) {
-    if (k === 'desk') return { frame: t, home: homeWc(), views, palette, jobs, selMenu, web: webHost, webOps, webBm, innerSearch, groupUrls, openDoor, mail: { lib: mailLib, providers: mailProviders, secrets, test: mailTest } };
+    if (k === 'desk') return { frame: t, home: homeWc(), views, palette, jobs, selMenu, web: webHost, webOps, webBm, innerSearch, groupUrls, openDoor, mail: { lib: mailLib, providers: mailProviders, secrets, test: mailTest }, launch, login: { ctl: login, hook: loginHook, test: loginTest } };
     if (k === 'webContents') {
       const wc = homeWc() || t.webContents;
       return new Proxy(wc, { get(w, p) {
@@ -107,6 +108,7 @@ function createWindow() {
   views = createViews({ WebContentsView, win, preload: path.join(__dirname, 'preload.js'), homePage: PAGE, log, scale: uiScale });
   // ui.scale: the frame zooms too (Chromium keeps a zoom per origin, so it is set again on every load); layout.bounds scales its rects back
   win.webContents.on('did-finish-load', () => applyScale());
+  win.webContents.on('did-start-navigation', (e, u, inPlace, isMain) => { if (isMain && !inPlace) login.closeAll(); });   // A1 step 0: a reloaded frame has no box for a sign-in tab
   if (SELFTEST || layoutLib.panes(currentTree().tree).some(p => p.kind === 'home')) views.createLocal('home');
   // WP-62 Post-it overlay (docs/notes/POSTIT.md): a transparent child window over the content; it redraws when a view moves
   const { dialog } = require('electron');
@@ -453,9 +455,10 @@ const termMgr = () => {
     expand: s => R.expand(s), env: process.env,
     spawn: ptyLib.nodePtySpawn(ptyLib.loadNodePty(path.join(FULL_DIR, 'tools', 'js-libs', 'node-pty'))),
     max: 40,                                                          // WP-48: the servers run here too (18 in the registry), next to the shells
+    extraEnv: (id, p) => loginHook.envFor(id, p && p.id),               // A1 step 0: claude-a / -b get BROWSER = login-hook.cmd and the pipe
   });
   ptyMgr.on('data', m => ipc.emit(win, 'term', 'data', m));
-  ptyMgr.on('exit', m => { termSessions.delete(m.term); ipc.emit(win, 'term', 'exit', m); });
+  ptyMgr.on('exit', m => { termSessions.delete(m.term); loginHook.forget(m.term); login.termExit(m.term); ipc.emit(win, 'term', 'exit', m); });
   ptyMgr.on('title', m => ipc.emit(win, 'term', 'title', m));
   return ptyMgr;
 };
@@ -530,6 +533,27 @@ const webHost = createWebHost({
 const webSweep = setInterval(() => webHost.sweep(), 60000);
 webSweep.unref();
 app.on('certificate-error', webHost.certError);
+
+// in-shell sign-in (Atelier A1 step 0, lib/login.js): a Claude terminal's BROWSER hook (login-hook.cmd) hands the sign-in URL over a named
+// pipe; it opens as a web tab over that terminal (event term.login) and closes when the sign-in reaches Claude's callback. The system
+// browser is the fallback only (the tab never placed, refused, failed, or the user's choice). The selftest never opens a browser.
+const loginLib = require('./lib/login.js');
+const loginTest = { externals: [], origins: [] };                                 // selftest only: a stand-in sign-in origin, the would-be opens
+const login = loginLib.createLogin({
+  web: webHost, emit: (type, d) => ipc.emit(win, 'term', type, d), log, extraOrigins: () => (SELFTEST ? loginTest.origins : []),
+  openExternal: url => { if (SELFTEST) { loginTest.externals.push(url); return; } if (types.url(url)) shell.openExternal(url).catch(() => {}); },
+});
+webHost.on((type, d) => login.onWeb(type, d));
+const loginHook = loginLib.createLoginHook({
+  net: require('net'), cmd: path.join(__dirname, 'login-hook.cmd'),
+  pipe: '\\\\.\\pipe\\vrg-asztal-login-' + process.pid + '-' + require('crypto').randomBytes(6).toString('hex'),
+  rand: () => require('crypto').randomBytes(16).toString('hex'), log,
+  onUrl: (term, url) => login.handle(term, url),
+});
+loginHook.listen();
+app.on('will-quit', () => loginHook.close());
+ipc.register('term', 'loginCancel', { term: termId }, async ({ term }) => (login.cancel(term) ? {} : { ok: false, err: 'not-found', hu: 'Nincs folyamatban bejelentkezés.' }));
+ipc.register('term', 'loginExternal', { term: termId }, async ({ term }) => (login.external(term) ? {} : { ok: false, err: 'not-found', hu: 'Nincs folyamatban bejelentkezés.' }));
 
 // browser (WP-18): omnibox, find, zoom, bookmarks, history. The page sends words, ids and view ids; main turns them into URLs (lib/search.js).
 const search = require('./lib/search.js');
@@ -645,7 +669,16 @@ const { createCtx, validId: ctxId } = require('./lib/ctx.js');
 const { createClaudeTerm } = require('./lib/claudeterm.js');
 let claudeTerm = null;
 const claudeTermGet = () => { if (!claudeTerm) claudeTerm = createClaudeTerm({ pty: termMgr(), emit: (ns, type, d) => ipc.emit(win, ns, type, d), env: process.env, expand: s => R.expand(s), log, repo: path.resolve(REPO_DIR) }); return claudeTerm; };
-const claudeTermLazy = { open: o => claudeTermGet().open(o), resume: (account, session) => claudeTermGet().resume(account, session) };
+const claudeTermLazy = { open: o => claudeTermGet().open(o), resume: (account, session) => claudeTermGet().resume(account, session), show: (t, l) => claudeTermGet().show(t, l) };
+// --open-claude <spec.json> (Atelier, 2026-12-16): start with a Claude session in the centre terminal of the session view. Off unless given.
+// main reads the spec once; the frame asks for it when it has booted (layout.launch), so the session starts with a page to adopt it.
+const launch = require('./lib/openclaude.js').createLaunch({
+  claudeterm: claudeTermLazy, log,
+  readFile: f => require('fs').readFileSync(f, 'utf8'),
+  isDir: d => { try { return require('fs').statSync(d).isDirectory(); } catch (e) { return false; } },
+});
+if (!SELFTEST && argVal('--open-claude')) { const r = launch.load(path.resolve(argVal('--open-claude'))); if (!r.ok) log('open-claude', 'not started: ' + r.err); }
+ipc.register('layout', 'launch', {}, async () => launch.take());
 const ctxLib = createCtx({
   execFile: require('child_process').execFile, node: nodeExe(), stackDir: path.join(FULL_DIR, 'notes', 'stack'),
   paths, claudeterm: claudeTermLazy, repo: path.resolve(REPO_DIR),

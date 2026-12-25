@@ -5,6 +5,7 @@
 //   pty.write(term, text)  pty.resize(term, cols, rows)  pty.kill(term)  pty.killAll()  pty.on('data' | 'exit' | 'title', cb)
 // `spawn(exe, args, { cwd, env, cols, rows })` returns { pid, onData, onExit, write, resize, kill } (node-pty's IPty, or test/fixtures/fake-pty.js).
 // `opts.args` replaces the profile's args; it exists for the probe and the tests, no IPC channel passes it.
+// `extraEnv(termId, profile)` (A1 step 0, lib/login.js): keys added to that terminal's env (BROWSER and the sign-in pipe for claude-a / -b).
 'use strict';
 const fs = require('fs'), path = require('path');
 
@@ -26,7 +27,7 @@ function readProfiles(file) {
   try { const j = JSON.parse(fs.readFileSync(file, 'utf8')); return Array.isArray(j) ? j : []; } catch (e) { return []; }
 }
 
-function createPty({ profiles, expand = s => s, spawn, env = process.env, exists = f => fs.existsSync(f), max = MAX_TERMS, flushMs = FLUSH_MS, systemRoot }) {
+function createPty({ profiles, expand = s => s, spawn, env = process.env, exists = f => fs.existsSync(f), max = MAX_TERMS, flushMs = FLUSH_MS, systemRoot, extraEnv = null }) {
   const sysRoot = systemRoot || env.SystemRoot || process.env.SystemRoot || 'C:\\Windows';
   const terms = new Map();                                      // term id → { proc, buf, timer, tail, title }
   const handlers = { data: [], exit: [], title: [] };
@@ -92,10 +93,20 @@ function createPty({ profiles, expand = s => s, spawn, env = process.env, exists
     const r = resolve(p, opts && opts.args);
     if (r.reason) return { ok: false, err: 'unavailable', hu: 'A terminál nem indult el.', reason: r.reason };
     if (typeof cwdAbs !== 'string' || !path.isAbsolute(cwdAbs)) return { ok: false, err: 'bad-request', hu: 'Érvénytelen mappa.' };
+    const id = 't' + (seq + 1);                                  // known before the spawn: extraEnv ties a token to it
+    if (typeof extraEnv === 'function') {
+      let add = null;
+      try { add = extraEnv(id, p); } catch (e) { add = null; }
+      if (add && typeof add === 'object') for (const [k, v] of Object.entries(add)) {
+        if (!/^[A-Z][A-Z0-9_]{0,39}$/.test(k) || typeof v !== 'string') continue;
+        for (const old of Object.keys(r.env)) if (old.toUpperCase() === k) delete r.env[old];   // Windows env names ignore case
+        r.env[k] = v;
+      }
+    }
     let proc;
     try { proc = spawn(r.exe, r.args, { cwd: cwdAbs, env: r.env, cols: 100, rows: 30 }); }
     catch (e) { return { ok: false, err: 'error', hu: 'A terminál nem indult el.' }; }
-    const id = 't' + (++seq);
+    seq++;
     const t = { proc, buf: '', timer: 0, tail: '', title: p.hu, pid: proc.pid };
     terms.set(id, t);
     proc.onData(d => {
