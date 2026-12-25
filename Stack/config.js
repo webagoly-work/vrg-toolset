@@ -12,7 +12,7 @@
 const path = require('path');
 
 const ROOT = __dirname;
-const FULL = 'H:/VRG/Full';
+const { FULL } = require('./lib/root');
 const CLAUDE_HOME = 'C:/Users/webag/.claude';
 
 module.exports = {
