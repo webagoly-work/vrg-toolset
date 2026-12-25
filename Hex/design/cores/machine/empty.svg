@@ -1,0 +1,4 @@
+<!-- Core "machine": the empty state, a finder with nothing in it. Drawn new for Hex, 2026-12-22 (HexCores); no outside source. Part of Hex, no separate licence. tools/build.js reads each <symbol>; black is a mask, the page gives the colour. -->
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#000" stroke-width="1.4">
+  <symbol id="empty" viewBox="0 0 160 120"><path d="M34 32V18h14M112 18h14v14M126 88v14h-14M48 102H34V88"/><path d="M80 40v10M80 70v10M60 60h10M90 60h10"/><path d="M83 44.3A16 16 0 0 1 95.7 57M95.7 63A16 16 0 0 1 83 75.7M77 75.7A16 16 0 0 1 64.3 63M64.3 57A16 16 0 0 1 77 44.3"/><path d="M34 56v8M126 56v8M76 18h8M76 102h8" stroke-opacity=".7"/><path d="M104 32h4M104 32v4M116 32h-4M116 32v4M104 44h4M104 44v-4M116 44h-4M116 44v-4" stroke-opacity=".7"/></symbol>
+</svg>

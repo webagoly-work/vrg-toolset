@@ -1,0 +1,10 @@
+{
+  "format": "hex-feature",
+  "version": 1,
+  "id": "example",
+  "name": "Példa",
+  "about": "Egy jegyzet, amely magától mentődik. Mintának való: másold le egy új funkcióhoz.",
+  "mark": "P",
+  "commands": [{ "id": "add-date", "title": "Mai dátum beszúrása" }],
+  "documents": { "note": 1 }
+}

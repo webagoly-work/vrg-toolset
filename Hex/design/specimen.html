@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hex mintalap</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="motion.css">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="hex.css">
+<style>
+  /* the specimen's own layout; every look comes from hex.css */
+  .hx-bar { position: sticky; top: 0; z-index: 20; }
+  .scales { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 28px; padding: 12px var(--hx-gap); border-bottom: 1px solid var(--hx-hair); background: var(--hx-bg); }
+  .parts { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px var(--hx-gap); border-bottom: 1px solid var(--hx-hair); background: var(--hx-bg); }
+  .stack { display: grid; gap: 14px; min-width: 0; align-content: start; } .stack > * { min-width: 0; }
+  .line { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; }
+  .state { display: grid; gap: 4px; justify-items: start; }
+  /* side by side: one column wears one core; the rows are shared, so the same part stands level in all four */
+  .compare { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .core { display: grid; grid-template-rows: subgrid; border-right: 1px solid var(--hx-hair); min-width: 0; }
+  .cell { padding: 18px var(--hx-pad) 22px; border-bottom: 1px solid var(--hx-hair); }
+  .core > header { position: sticky; top: 46px; z-index: 5; padding: 14px var(--hx-pad); background: var(--hx-panel-head); border-bottom: 1px solid var(--hx-frame); }
+  .mixer { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: var(--hx-gap); padding: var(--hx-gap); max-width: 1500px; margin: 0 auto; align-items: start; }
+  .controls { position: sticky; top: 66px; max-height: calc(100vh - 80px); overflow: auto; }
+  .axis { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: baseline; } .axis :is(input, .note) { grid-column: 1 / -1; }
+  #toasts { position: fixed; right: 16px; bottom: 16px; z-index: 60; display: grid; gap: 10px; }
+  .take { display: grid; grid-template-columns: 1fr 118px; gap: 4px 10px; align-items: center; }
+  .demo { columns: 2 380px; column-gap: var(--hx-gap); } .demo > * { break-inside: avoid; margin-bottom: var(--hx-gap); }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 8px; } .swatches i { display: block; height: 26px; border: 1px solid var(--hx-hair); }
+  .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 12px 6px; justify-items: center; } .icons .hx-icon { width: 20px; height: 20px; }
+  .size { display: grid; grid-template-columns: 70px 44px 1fr; gap: 6px 8px; align-items: center; } .size i { height: 8px; background: var(--hx-dim); }
+  .ground { height: 150px; border: 1px solid var(--hx-hair); background: var(--hx-ground) 0 0 / var(--hx-ground-size), var(--hx-bg); }
+  .shape { height: 74px; display: grid; place-items: center; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .still { width: auto; }
+  pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  [hidden] { display: none !important; }
+  @media (max-width: 1100px) { .compare { grid-template-columns: repeat(4, 300px); overflow-x: auto; } .core > header { position: static; } }
+  @media (max-width: 860px) { .mixer { grid-template-columns: minmax(0, 1fr); } .controls { position: static; max-height: none; } .hx-bar { flex-wrap: wrap; } }
+</style>
+</head>
+<body class="hx">
+<header class="hx-bar">
+  <span class="hx-bar__name">HEX</span>
+  <div class="hx-tabs" role="tablist" aria-label="Nézet">
+    <button class="hx-tab" role="tab" data-view="cores">Négy mag</button>
+    <button class="hx-tab" role="tab" data-view="mix">Keverő</button>
+  </div>
+  <div class="hx-bar__end"><span class="hx-data" id="facts" aria-live="polite"></span></div>
+</header>
+<section class="scales" id="scales" aria-label="Két skála"></section>
+<nav class="parts" id="parts" aria-label="Rész"></nav>
+<main>
+  <div class="compare" id="cores"></div>
+  <div class="mixer" id="mix" hidden>
+    <section class="hx-box hx-panel controls" aria-label="Keverő">
+      <div class="hx-panel__head"><i class="hx-pip"></i><h2 class="hx-head">Keverő</h2></div>
+      <div class="hx-panel__body">
+        <div class="line" id="presets"></div>
+        <div class="stack" id="axes"></div>
+        <h3 class="hx-label">Egy rész egy magból</h3>
+        <div class="take" id="takes"></div>
+        <div class="hx-well"><pre class="hx-data" id="record"></pre></div>
+      </div>
+      <i class="hx-lock"></i>
+    </section>
+    <div class="demo" id="demo"></div>
+  </div>
+</main>
+<div id="toasts" role="status"></div>
+<script src="cores.js"></script>
+<script src="hex-mix.js"></script>
+<script src="hex-specks.js"></script>
+<script src="specimen.js"></script>
+</body>
+</html>

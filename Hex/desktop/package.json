@@ -1,0 +1,15 @@
+{
+  "name": "hexfields-desktop",
+  "productName": "HexFields",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "HEX (HexFields): the desktop shell. Runs on a portable Electron; there is nothing to install.",
+  "main": "main/main.mjs",
+  "scripts": {
+    "start": "node tools/start.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "selftest": "node tools/selftest.mjs"
+  },
+  "license": "UNLICENSED"
+}

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>HEX</title>
+<link rel="stylesheet" href="design/fonts/fonts.css">
+<link rel="stylesheet" href="shell.css">
+<script type="module" src="shell.mjs"></script>
+</head>
+<body hidden>
+<header class="bar">
+  <button type="button" class="mark" id="nav-toggle">HEX</button>
+  <button type="button" class="find" id="palette-open"><span id="palette-hint"></span><kbd>Ctrl K</kbd></button>
+  <div class="tools">
+    <button type="button" id="phone-toggle"></button>
+    <button type="button" id="dividers-toggle"></button>
+    <button type="button" id="settings-open"></button>
+  </div>
+  <div class="win">
+    <button type="button" data-win="minimize"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 5.5h10"/></svg></button>
+    <button type="button" data-win="maximize"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M.5 .5h9v9h-9z"/></svg></button>
+    <button type="button" data-win="close"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0 0l10 10M10 0L0 10"/></svg></button>
+  </div>
+</header>
+<div class="body">
+  <nav id="nav"></nav>
+  <div class="divider row" id="nav-divider"></div>
+  <main id="work"></main>
+  <div class="divider row" id="phone-divider" hidden></div>
+  <aside id="phone" hidden></aside>
+</div>
+<div id="notice" role="status"></div>
+<dialog id="palette" class="palette">
+  <input id="palette-input" type="text" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="palette-list">
+  <ul id="palette-list" role="listbox"></ul>
+</dialog>
+<dialog id="settings" class="settings"></dialog>
+<dialog id="hold" class="hold" aria-labelledby="hold-title"></dialog>
+</body>
+</html>

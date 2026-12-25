@@ -1,0 +1,4 @@
+<!-- Core "hex": the empty state, an open cell between two traces. Drawn new for Hex, 2026-12-22 (HexCores); no outside source. Part of Hex, no separate licence. tools/build.js reads each <symbol>; black is a mask, the page gives the colour. -->
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#000" stroke-width="1.2">
+  <symbol id="empty" viewBox="0 0 160 120"><path d="M114 58L97 28.6H63L46 58l17 29.4h34z" stroke-dasharray="9 5"/><path d="M90 58l-5-8.66H75L70 58l5 8.66h10z"/><path d="M114 58h14l8 13.86h12M46 58H32l-8-13.86H12"/><path d="M97 28.6l6-10.4M63 87.4l-6 10.4"/><circle cx="150" cy="71.86" r="2.2" fill="#000"/><circle cx="10" cy="44.14" r="2.2" fill="#000"/></symbol>
+</svg>

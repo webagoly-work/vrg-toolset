@@ -1,0 +1,26 @@
+/* multi.css: the styles the multi-session view adds after sessions.css. Values come from --hx-* only, as everywhere in Hex. */
+.fam b, .by b { font-weight: 500; }
+.fam .waiting { color: var(--hx-ask); }
+.item.under { padding-left: 32px; }
+.item.under.d2 { padding-left: 50px; }
+.item.under.d3 { padding-left: 68px; }
+.more.under { margin-left: 44px; }
+
+.crumb { display: flex; flex-wrap: wrap; gap: 4px; margin: -6px 0 -6px -10px; }
+.crumb button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.last.short { max-height: 6lh; overflow: hidden; }
+.whole { margin: 2px 0 0 -10px; }
+
+.family { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--hx-line); }
+.family h4 { margin: 6px 0 0; font: 500 14px var(--hx-font-label); letter-spacing: .05em; color: var(--hx-dim); }
+.family .more { justify-self: start; margin-left: 0; }
+.tiles { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); }
+.tiles.waiting, .tiles.maybe { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+.tile { align-content: start; background: var(--hx-raised); border: 1px solid var(--hx-frame); }
+.tile.waiting, .tile.maybe { background: var(--hx-ask-soft); border-color: var(--hx-ask); }
+.tile.maybe { border-style: dashed; }
+.tile.ended { background: none; }
+.tile:hover { border-color: var(--hx-edge); }
+.say { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 4px; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.tile.waiting .say, .tile.maybe .say { -webkit-line-clamp: 3; font-weight: 500; }
+.tile.idle .say, .tile.ended .say { color: var(--hx-dim); }

@@ -1,0 +1,4 @@
+body { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
+label { font-size: 17px; }
+textarea { flex: 1; resize: none; }
+p { margin: 0; min-height: 1.5em; color: var(--hx-dim); }
