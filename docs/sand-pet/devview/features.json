@@ -48,6 +48,6 @@
     { "id": "view-moves", "creation": "view", "state": "work", "label": "Movement patterns", "text": "The learning mode: short hand movements are recorded or added from a file, kept sealed in the browser, and read for their path, timing and beat. The fox can be told to move like one. Tried with made-up recordings only." },
     { "id": "view-host", "creation": "view", "state": "active", "since": "2026-12-24", "label": "Host model", "text": "The fox as a compiled host, arctic-fox-p1: six drives, nine behaviours, and reactions worked out from its inner state. Tired it sleeps, wary it keeps away, trusting it comes. Its numbers are first guesses." },
     { "id": "view-plain", "creation": "view", "state": "active", "since": "2026-12-24", "label": "Plain scene", "text": "The room alone in a black void: nothing is drawn beyond the plexi." },
-    { "id": "view-kez", "creation": "view", "state": "work", "label": "Kéz", "text": "The hand's own view: its node map always in the middle of the screen, with moving drawings round it, and a palm-away turn. A scan measures the real hand's girth and border for a second level, the skin. The scan was tried on made-up pictures only." }
+    { "id": "view-kez", "creation": "view", "state": "work", "label": "Kéz", "text": "The hand's own view: its node map always in the middle of the screen, with moving drawings round it, and a palm-away turn. A scan from up to three sides measures the real hand's width, thickness and border for a second level, the skin. The three-side scan was tried on made-up pictures only." }
   ]
 }
