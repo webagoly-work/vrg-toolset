@@ -6,7 +6,7 @@ Ask short questions about the VRG work, or give commands, offline. The plan, the
 ```
 Helper/
   helper.html            the one page (chat, attachments, 🎤 ◯ ✎ 📎); every host embeds it
-  serve.js               :8822 on 127.0.0.1 (START → O → S); /api/kb (rebuilt when a minute old), /api/ask; runs no command
+  serve.js               :8824 on 127.0.0.1 (START → O → S); /api/kb (rebuilt when a minute old), /api/ask; runs no command
   kb/build.js            the knowledge base → .cache/helper-kb.json + helper-kb.js (window.VRGHelperKB, for file://)
   kb/subjects.json       the main lines: aliases (HU + EN), folders, GO file, DECISIONS files, catalog / Mobile joins
   engine/helper.js       UMD (window.VRGHelper / require): ask(text) → reply. Needs Voice/command/parse.js
@@ -23,7 +23,7 @@ Helper/
 
 ```bash
 node Helper/kb/build.js            # build the knowledge base (0.2 s); --check prints the counts only
-node Helper/serve.js               # http://localhost:8822/Helper/helper.html, the knowledge base kept fresh
+node Helper/serve.js               # http://localhost:8824/Helper/helper.html, the knowledge base kept fresh
 ```
 
 Or open `Helper/helper.html` from disk after a build. The header says how old the knowledge base is and which sources

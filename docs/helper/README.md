@@ -56,7 +56,7 @@ A small helper you can ask or tell things, **offline and local**, on the **VRG D
 - **One page for every host.** A host plugs in through `VRGHelperPage.setHost(...)` in the same window, or by
   `postMessage` when the page sits in an iframe (`helper.html?host=parent`). The protocol is in the head of
   `Helper/page/helper-page.js`.
-- **Freshness.** `Helper/serve.js` (START → O → S, :8822) rebuilds the knowledge base when it is a minute old and
+- **Freshness.** `Helper/serve.js` (START → O → S, :8824) rebuilds the knowledge base when it is a minute old and
   someone asks. From `file://` the page reads `Helper/.cache/helper-kb.js` and says how old it is.
 - **Privacy.** The knowledge base quotes commit titles and, on H:, DevLog lines, which name client jobs. So it stays in
   `Helper/.cache` (git-ignored), is served on 127.0.0.1 only (Host-checked), and reaches a phone only over the paired
@@ -121,7 +121,7 @@ Each side works alone. The phone asks its cached copy offline and says how old i
 | WP | What | Where it can be built | State |
 |---|---|---|---|
 | **HLP-1** | knowledge base, engine, commands, page, drawing overlay, server, 27 tests | cloud | **done 2026-12-07** |
-| **HLP-2** | START server `S` (:8822), catalog unit `seged` (dock + Alkalmazások), check-start / check-catalog | cloud | **done 2026-12-07**; Kapu needs no rebuild (it bakes only START's tools) |
+| **HLP-2** | START server `S` (:8824), catalog unit `seged` (dock + Alkalmazások), check-start / check-catalog | cloud | **done 2026-12-07**; Kapu needs no rebuild (it bakes only START's tools) |
 | HLP-3 | Desktop: a side panel instead of the web pane, a hotkey, the host binding (acts, `fsops` save/copy, `desktopCapturer`, `VRGVoice` dictation), a probe in `Dashboard/test/run.js` | H: (Electron) | next |
 | HLP-4 | `relay-helper.js` + `Mobile/tests/relay-helper.js` (§5) | cloud | after HLP-Q3, HLP-Q7 |
 | HLP-5 | VRG Mobile M76 `seged`: catalogue entry, `feature-helper` (the page in a confined WebView from the APK's assets, the knowledge base cache, the host bridge, dictation, screenshot + drawing, attach) | H: or Actions (Android SDK) | after HLP-4, HLP-Q4, HLP-Q5 |
@@ -150,5 +150,5 @@ node --test Helper/test/*.test.js          # 27 tests: builder, engine (HU + EN)
 node Helper/engine/build.js --check        # engine/commands.js is current
 node tools/check-catalog.js
 node tools/check-start.js                  # on H:; in the cloud it reports every {repo}/{full} path as missing
-node Helper/serve.js                       # http://localhost:8822/Helper/helper.html
+node Helper/serve.js                       # http://localhost:8824/Helper/helper.html
 ```

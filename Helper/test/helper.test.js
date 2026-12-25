@@ -222,11 +222,11 @@ test('serve: answers on localhost only, serves only its folders', async () => {
     S.handler(req, resp);
     process.nextTick(() => { if (body != null) req.emit('data', JSON.stringify(body)); req.emit('end'); });
   });
-  assert.equal((await call('GET', '/api/kb', 'evil.example:8822')).code, 403);
-  assert.equal((await call('GET', '/Helper/../.git/config', 'localhost:8822')).code, 404);
-  assert.equal((await call('GET', '/Planner/README.md', 'localhost:8822')).code, 404);
-  assert.equal((await call('GET', '/Helper/helper.html', 'localhost:8822')).code, 200);
-  const a = await call('POST', '/api/ask', '127.0.0.1:8822', { text: 'mit tudsz' });
+  assert.equal((await call('GET', '/api/kb', 'evil.example:8824')).code, 403);
+  assert.equal((await call('GET', '/Helper/../.git/config', 'localhost:8824')).code, 404);
+  assert.equal((await call('GET', '/Planner/README.md', 'localhost:8824')).code, 404);
+  assert.equal((await call('GET', '/Helper/helper.html', 'localhost:8824')).code, 200);
+  const a = await call('POST', '/api/ask', '127.0.0.1:8824', { text: 'mit tudsz' });
   assert.equal(a.code, 200); assert.equal(JSON.parse(a.body).intent, 'help');
   assert.equal((await call('POST', '/api/ask', 'localhost', { text: 5 })).code, 400);
 });

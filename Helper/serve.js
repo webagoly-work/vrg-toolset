@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// serve.js — the VRG Segéd on http://localhost:8822, bound to this PC only. The page, plus the knowledge base kept fresh:
+// serve.js — the VRG Segéd on http://localhost:8824, bound to this PC only. The page, plus the knowledge base kept fresh:
 // it is rebuilt from git and the repo when it is older than 60 s and someone asks, so "what was our last development"
 // counts the commit made a minute ago.
 //
@@ -16,7 +16,7 @@ const H = require('./engine/helper.js');
 
 const REPO = path.resolve(__dirname, '..');
 const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
-const PORT = +(arg('--port') || process.env.VRG_HELPER_PORT || 8822);
+const PORT = +(arg('--port') || process.env.VRG_HELPER_PORT || 8824);
 const FRESH_MS = 60 * 1000;
 
 // what may be served: these folders only, these types only
