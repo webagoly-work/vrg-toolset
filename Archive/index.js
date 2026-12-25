@@ -211,6 +211,25 @@ window.VRG_ARCHIVE = {
    "url": "https://claude.ai/artifact/9YdXAjfd3LC2U6GA3VFnrx"
   },
   {
+   "id": "metrel-mi-3102-bt-kalauz",
+   "title": "Metrel MI 3102 BT kalauz",
+   "created": "2026-12-15",
+   "updated": "2026-12-15",
+   "lang": "hu",
+   "vrg": true,
+   "group": "VRG core",
+   "kind": "study",
+   "summary": "Buyer's guide for the Metrel MI 3102 BT EurotestXE installation tester: functions and ranges, the measuring order, accessories with HUF prices, where to buy in Hungary, the Metrel family, a filterable comparison with Sonel, Fluke, Megger, Kyoritsu and others, and the two-person measurement-point workflow for the Sketcher.",
+   "purpose": "Choose a multifunction tester for érintésvédelmi / szabványossági measurements and plan the Sketcher Mérés front.",
+   "context": [
+    "the Founder asked for a phone-friendly (iPhone 15) research artifact on 2026-12-15",
+    "the Metrel XD floor-plan idea recorded in docs/sketcher/MERES-IDEA.md"
+   ],
+   "tags": [],
+   "file": "files/metrel-mi-3102-bt-kalauz.html",
+   "url": "https://claude.ai/artifact/RqcGpMtMyEDTdJaWKS83jZ"
+  },
+  {
    "id": "planner-2-0-status",
    "title": "Planner 2.0 status",
    "created": "2026-12-11",
