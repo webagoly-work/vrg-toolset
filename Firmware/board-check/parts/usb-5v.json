@@ -1,0 +1,24 @@
+{
+  "format": "vrg-part",
+  "version": 1,
+  "status": "draft",
+  "id": "usb-5v",
+  "name": "USB 5 V input",
+  "kind": "source",
+  "sources": {
+    "note": "General knowledge, not read from the USB specification: 4.75 to 5.25 V at the host, 500 mA"
+  },
+  "model": {
+    "type": "source",
+    "pos": "VBUS",
+    "neg": "GND",
+    "minV": 4.75,
+    "maxV": 5.25,
+    "maxA": 0.5,
+    "src": "general knowledge"
+  },
+  "pins": {
+    "VBUS": {"role":"passive"},
+    "GND": {"role":"ground"}
+  }
+}

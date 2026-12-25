@@ -1,0 +1,23 @@
+{
+  "format": "vrg-part",
+  "version": 1,
+  "status": "draft",
+  "id": "schottky",
+  "name": "Schottky diode",
+  "kind": "passive",
+  "sources": {
+    "note": "General knowledge: about 0.2 to 0.5 V forward"
+  },
+  "model": {
+    "type": "diode",
+    "a": "A",
+    "b": "K",
+    "vfMin": 0.2,
+    "vfMax": 0.5,
+    "maxA": null
+  },
+  "pins": {
+    "A": {"role":"passive"},
+    "K": {"role":"passive"}
+  }
+}

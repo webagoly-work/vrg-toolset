@@ -11,6 +11,10 @@
     "vrg-daniella": {
       "command": "node",
       "args": ["tools/daniella-mcp/server.js"]
+    },
+    "vrg-board": {
+      "command": "node",
+      "args": ["Firmware/board-check/mcp.js"]
     }
   }
 }

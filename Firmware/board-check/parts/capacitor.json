@@ -1,0 +1,17 @@
+{
+  "format": "vrg-part",
+  "version": 1,
+  "status": "draft",
+  "id": "capacitor",
+  "name": "Capacitor",
+  "kind": "passive",
+  "model": {
+    "type": "capacitor",
+    "a": "1",
+    "b": "2"
+  },
+  "pins": {
+    "1": {"role":"passive"},
+    "2": {"role":"passive"}
+  }
+}

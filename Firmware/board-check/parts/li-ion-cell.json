@@ -1,0 +1,24 @@
+{
+  "format": "vrg-part",
+  "version": 1,
+  "status": "draft",
+  "id": "li-ion-cell",
+  "name": "Li-ion cell",
+  "kind": "source",
+  "sources": {
+    "note": "General knowledge: 4.2 V full, 3.0 V empty. The current depends on the cell, so it is unknown until given"
+  },
+  "model": {
+    "type": "source",
+    "pos": "+",
+    "neg": "-",
+    "minV": 3,
+    "maxV": 4.2,
+    "maxA": null,
+    "src": "general knowledge; check the cell"
+  },
+  "pins": {
+    "+": {"role":"passive"},
+    "-": {"role":"ground"}
+  }
+}

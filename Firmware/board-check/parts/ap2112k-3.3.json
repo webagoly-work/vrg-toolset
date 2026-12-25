@@ -1,0 +1,29 @@
+{
+  "format": "vrg-part",
+  "version": 1,
+  "status": "draft",
+  "id": "ap2112k-3.3",
+  "name": "AP2112K 3.3 V regulator",
+  "kind": "power",
+  "sources": {
+    "ds": "AP2112 datasheet: 3.3 V table (accuracy ±1.5 %, dropout 400 mV max at 600 mA, 600 mA min, EN high from 1.5 V), input 2.5 to 6 V"
+  },
+  "model": {
+    "type": "regulator",
+    "in": "VIN",
+    "out": "VOUT",
+    "en": "EN",
+    "outMinV": 3.251,
+    "outMaxV": 3.35,
+    "dropoutV": 0.4,
+    "maxA": 0.6,
+    "enMinV": 1.5,
+    "src": "ds 3.3 V table"
+  },
+  "pins": {
+    "VIN": {"role":"power-in","minV":2.5,"maxV":6,"src":"ds"},
+    "GND": {"role":"ground"},
+    "EN": {"role":"in","absMaxV":6,"mustConnect":true,"why":"open means off","pull":{"to":"GND","ohm":3000000},"src":"ds"},
+    "VOUT": {"role":"passive"}
+  }
+}

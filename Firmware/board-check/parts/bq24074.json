@@ -1,0 +1,39 @@
+{
+  "format": "vrg-part",
+  "version": 1,
+  "status": "draft",
+  "id": "bq24074",
+  "name": "BQ24074 charger with power path",
+  "kind": "power",
+  "sources": {
+    "ds": "TI SLUS810N: T7-1 pins, §8.1, §8.3, electrical table (OUT 4.3 to 4.5 V, battery drop 100 mV max at 1 A)"
+  },
+  "model": {
+    "type": "power-path",
+    "in": "IN",
+    "bat": "BAT",
+    "out": "OUT",
+    "inMinV": 4.35,
+    "outMinV": 4.3,
+    "outMaxV": 4.5,
+    "batDropV": 0.1,
+    "maxA": 4.5,
+    "src": "ds, §8.3"
+  },
+  "pins": {
+    "IN": {"role":"power-in","minV":4.35,"maxV":10.2,"src":"ds §8.3"},
+    "VSS": {"role":"ground"},
+    "BAT": {"role":"passive"},
+    "OUT": {"role":"passive"},
+    "CE": {"role":"in","mustConnect":true,"why":"TI asks for a wired level","pull":{"to":"VSS","ohm":285000},"absMaxV":7,"src":"ds §8.1"},
+    "EN1": {"role":"in","mustConnect":true,"why":"sets the input current limit","pull":{"to":"VSS","ohm":285000},"absMaxV":7,"src":"ds §8.1"},
+    "EN2": {"role":"in","mustConnect":true,"why":"sets the input current limit","pull":{"to":"VSS","ohm":285000},"absMaxV":7,"src":"ds §8.1"},
+    "TS": {"role":"passive","mustConnect":true,"why":"needs the battery thermistor or 10 kΩ to ground","src":"ds T7-1"},
+    "ISET": {"role":"passive","mustConnect":true,"why":"open turns charging off","src":"ds T7-1"},
+    "ILIM": {"role":"passive","mustConnect":true,"why":"open turns charging off","src":"ds T7-1"},
+    "TMR": {"role":"passive","mayOpen":true,"src":"ds T7-1: open = default timers"},
+    "ITERM": {"role":"passive","mayOpen":true,"src":"ds T7-1: open = default 10 %"},
+    "CHG": {"role":"od","absMaxV":7,"src":"ds §8.1"},
+    "PGOOD": {"role":"od","absMaxV":7,"src":"ds §8.1"}
+  }
+}

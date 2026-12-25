@@ -1,0 +1,25 @@
+{
+  "format": "vrg-part",
+  "version": 1,
+  "status": "draft",
+  "id": "led-white",
+  "name": "White LED",
+  "kind": "passive",
+  "light": true,
+  "sources": {
+    "note": "General knowledge: about 2.8 to 3.4 V forward"
+  },
+  "model": {
+    "type": "diode",
+    "a": "A",
+    "b": "K",
+    "vfMin": 2.8,
+    "vfMax": 3.4,
+    "maxA": 0.02,
+    "src": "our own limit for a small LED; check the real part"
+  },
+  "pins": {
+    "A": {"role":"passive"},
+    "K": {"role":"passive"}
+  }
+}

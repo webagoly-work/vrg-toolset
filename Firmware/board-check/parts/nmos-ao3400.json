@@ -1,0 +1,24 @@
+{
+  "format": "vrg-part",
+  "version": 1,
+  "status": "draft",
+  "id": "nmos-ao3400",
+  "name": "AO3400 N-channel transistor as a low-side switch",
+  "kind": "passive",
+  "sources": {
+    "note": "From memory, not read from the datasheet: fully on from about 2.5 V at the gate, under 0.05 ohm, gate limit 12 V"
+  },
+  "model": {
+    "type": "nmos",
+    "g": "G",
+    "d": "D",
+    "s": "S",
+    "onV": 2.5,
+    "onOhm": 0.05
+  },
+  "pins": {
+    "G": {"role":"in","absMaxV":12},
+    "D": {"role":"passive"},
+    "S": {"role":"ground"}
+  }
+}
