@@ -1,0 +1,37 @@
+/* Materia: the shared look of the gallery and the demo pages. System fonts only (offline, no CDN). */
+:root {
+  --bg: #0d0f14; --panel: #151922; --line: #262c3a; --text: #e6e3da; --muted: #9a9fae;
+  --ember: #e8925a; --ice: #8fc6e8; --ok: #7fcf96; --bad: #ef7a7a;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --sans: system-ui, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--sans); }
+a { color: var(--ice); }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 24px 20px 48px; }
+h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: .02em; }
+h2 { font-size: 17px; margin: 28px 0 10px; color: var(--ember); }
+.lede { color: var(--muted); max-width: 70ch; margin: 0 0 18px; }
+pre { font: 13px/1.45 var(--mono); background: var(--panel); border: 1px solid var(--line); padding: 10px 12px; overflow-x: auto; }
+canvas { display: block; max-width: 100%; background: #000; border: 1px solid var(--line); image-rendering: pixelated; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; }
+.card h3 { margin: 0 0 4px; font-size: 15px; }
+.card .model { color: var(--muted); font-size: 13px; margin: 0 0 8px; }
+.card .meta { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+.tag { border: 1px solid var(--line); border-radius: 10px; padding: 1px 8px; color: var(--muted); }
+.tag.st-kesz { color: var(--ok); border-color: var(--ok); }
+.tag.st-epul { color: var(--ember); border-color: var(--ember); }
+.card .links { margin-top: 8px; font-size: 13px; display: flex; gap: 12px; }
+.rank { font: 12px var(--mono); color: var(--ember); }
+/* demo pages */
+.stage { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 14px; align-items: start; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; font-size: 13px; }
+.panel label { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin: 0 0 10px; }
+.panel input[type=range] { grid-column: 1 / -1; width: 100%; }
+.panel output { font-family: var(--mono); color: var(--ember); }
+.panel button { background: var(--line); color: var(--text); border: 1px solid #39415a; border-radius: 4px; padding: 4px 10px; font: inherit; cursor: pointer; }
+.panel button:focus-visible, .panel input:focus-visible { outline: 2px solid var(--ice); outline-offset: 2px; }
+.status { font: 12px var(--mono); color: var(--muted); margin-top: 8px; white-space: pre-wrap; }
+.msg { color: var(--bad); }
+@media (max-width: 760px) { .stage { grid-template-columns: 1fr; } }
