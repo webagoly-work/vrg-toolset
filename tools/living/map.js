@@ -58,13 +58,14 @@ function kodvaros() {
 // ---- the work set from START's registry ----
 function workRoots() {
   const menu = JSON.parse(fs.readFileSync(path.join(REPO, 'launcher', 'vrg-menu.json'), 'utf8'));
-  const tok = (s) => String(s).replace(/\{repo\}/g, REPO).replace(/\{full\}/g, FULL).replace(/\{vrg\}/g, VRG);
+  const tok = (s) => String(s).replace(/\{repo\}/g, REPO).replace(/\{full\}/g, FULL).replace(/\{vrg\}/g, VRG).replace(/\{appdata\}/g, () => process.env.APPDATA || '{appdata}');
   const out = [];
   const seen = new Set();
   const add = (name, p, git) => { const r = path.resolve(tok(p)); if (seen.has(r.toLowerCase()) || !fs.existsSync(r)) return; seen.add(r.toLowerCase()); out.push({ name, path: r, git }); };
   for (const r of menu.repos || []) add(r.name, r.path, true);
   const b = menu.backup || {};
-  for (const f of b.folders || []) add(f, path.join(tok(b.from || '{full}'), f), false);
+  // a folder is a name under 'from', or { name, path }: one that lives elsewhere (as in launcher/backup.ps1)
+  for (const f of b.folders || []) typeof f === 'string' ? add(f, path.join(tok(b.from || '{full}'), f), false) : add(f.name, f.path, false);
   for (const r of out) if (r.git && !fs.existsSync(path.join(r.path, '.git'))) r.git = false;
   return out;
 }
