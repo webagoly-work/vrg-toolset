@@ -1,0 +1,35 @@
+{
+  "format": "vrg-stick-recipe",
+  "version": 1,
+  "id": "tpl-vandor",
+  "title": "Vándor stick",
+  "template": true,
+  "layout": {
+    "scheme": "mbr",
+    "volumes": [
+      {
+        "fs": "exfat",
+        "label": "VANDOR",
+        "size": "rest"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "id": "kit"
+    },
+    {
+      "id": "roam"
+    },
+    {
+      "id": "keyring"
+    }
+  ],
+  "options": {
+    "backup": {
+      "files": true,
+      "image": false
+    },
+    "sizeCapGB": 256
+  }
+}

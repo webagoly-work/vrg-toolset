@@ -1,0 +1,29 @@
+{
+  "format": "vrg-stick-recipe",
+  "version": 1,
+  "id": "tpl-mentes",
+  "title": "Mentés",
+  "template": true,
+  "layout": {
+    "scheme": "mbr",
+    "volumes": [
+      {
+        "fs": "exfat",
+        "label": "MENTES",
+        "size": "rest"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "id": "backup"
+    }
+  ],
+  "options": {
+    "backup": {
+      "files": true,
+      "image": false
+    },
+    "sizeCapGB": 256
+  }
+}

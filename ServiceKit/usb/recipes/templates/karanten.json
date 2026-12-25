@@ -1,0 +1,29 @@
+{
+  "format": "vrg-stick-recipe",
+  "version": 1,
+  "id": "tpl-karanten",
+  "title": "Karantén stick",
+  "template": true,
+  "layout": {
+    "scheme": "gpt",
+    "volumes": [
+      {
+        "fs": "ntfs",
+        "label": "KARANTEN",
+        "size": "rest"
+      }
+    ]
+  },
+  "modules": [
+    {
+      "id": "container"
+    }
+  ],
+  "options": {
+    "backup": {
+      "files": true,
+      "image": false
+    },
+    "sizeCapGB": 256
+  }
+}
