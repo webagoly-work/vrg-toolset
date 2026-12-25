@@ -185,10 +185,11 @@ fun rememberDictation(
     fun startInApp(step: DictStep) {
         val attempt = run.attempt
         run.ready = false
+        val service = step.service   // a local copy: no smart cast on a property of another module
         val r = try {
             when {
                 step.engine == DictEngine.ON_DEVICE && Build.VERSION.SDK_INT >= 31 -> SpeechRecognizer.createOnDeviceSpeechRecognizer(ctx)
-                step.engine == DictEngine.SERVICE && step.service != null -> SpeechRecognizer.createSpeechRecognizer(ctx, ComponentName.unflattenFromString(step.service))
+                step.engine == DictEngine.SERVICE && service != null -> SpeechRecognizer.createSpeechRecognizer(ctx, ComponentName.unflattenFromString(service))
                 step.engine == DictEngine.SERVICE -> SpeechRecognizer.createSpeechRecognizer(ctx)
                 else -> null
             }
