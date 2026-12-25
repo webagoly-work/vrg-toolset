@@ -383,6 +383,49 @@ await check('the hand scan: from a picture it measures each finger’s girth and
   assert.match(refuse({ ...thin, girth: {} }), /girth/);
   assert.match(refuse({ ...thin, border: [[1, 2]] }), /border/);
 });
+await check('the hand scan from several sides: the view is told from the hand’s own points; palm, back and edge-on merge into width and thickness', async () => {
+  const { scan, merge, facing, refuse, widths, FINGER_BONES } = await import('./src/scan.js');
+  const { picture } = await import('./test-hand.mjs');
+  const S = createRequire(import.meta.url)('../../../Mobile/gesture/synth.js');
+  const W = 320, H = 240, WIDE = 0.1, THICK = 0.07;
+  const at = (roll) => S.hand({ pitch: 88, curl: [4, 4, 4, 4], roll });
+  // which way it faces
+  const a = facing(at(0).world), b = facing(at(180).world), e = facing(at(90).world), half = facing(at(45).world);
+  assert.ok(a.flat > 0.95 && b.flat > 0.95 && a.view !== b.view && ['a', 'b'].includes(a.view) && ['a', 'b'].includes(b.view), 'the two flat sides are not told apart');
+  assert.ok(e.flat < 0.1 && e.view === 'edge');
+  assert.equal(half.view, null);
+  assert.equal(facing(null), null);
+  // each view measured, then merged
+  const views = {};
+  for (const [roll, halfWidth] of [[0, WIDE], [180, WIDE], [90, THICK]]) {
+    const h = at(roll), out = scan(picture(h.image, W, H, halfWidth, { noise: 5 }), W, H, h.image, h.world, { at: '2026-12-25T00:00:00Z' });
+    assert.equal(out.refused, undefined, 'roll ' + roll + ': ' + out.refused);
+    views[out.scan.view] = out.scan;
+  }
+  assert.deepEqual(Object.keys(views).sort(), ['a', 'b', 'edge']);
+  const m = merge(views, '2026-12-25T00:00:00Z');
+  assert.equal(refuse(m), null);
+  assert.deepEqual([m.format, m.version, m.measured.width, m.measured.thickness, Object.keys(m.views).sort().join()], ['vrg-hand-scan', 2, true, true, 'a,b,edge']);
+  for (const { i } of FINGER_BONES) {
+    assert.ok(Math.abs(m.girth[i] - WIDE) < 0.02, `bone ${i}: a width of ${WIDE} came out as ${m.girth[i]}`);
+    assert.ok(Math.abs(m.thick[i] - THICK) < 0.02, `bone ${i}: a thickness of ${THICK} came out as ${m.thick[i]}`);
+  }
+  assert.ok(m.agree < 0.02, 'the two flat sides of the same hand disagree by ' + m.agree);
+  assert.ok(m.palmThick > 0.04 && m.palmThick < 0.15 && m.palmHalf > 0.25, `the palm: half-width ${m.palmHalf}, half-thickness ${m.palmThick}`);
+  // drawn: as wide as it looks from where the viewer stands
+  const flat = widths(m, 100, 1)[5], edge = widths(m, 100, 0)[5], between = widths(m, 100, 0.7)[5];
+  assert.ok(Math.abs(flat - 2 * 100 * m.girth[5]) < 1e-6 && Math.abs(edge - 2 * 100 * m.thick[5]) < 1e-6 && between < flat && between > edge);
+  // fewer views: still a scan, and it says what was measured and what was only estimated
+  const one = merge({ a: views.a });
+  assert.deepEqual([one.measured.width, one.measured.thickness, one.agree], [true, false, null]);
+  assert.ok(Math.abs(one.thick[5] - one.girth[5] * 0.8) < 1e-3);
+  const edgeOnly = merge({ edge: views.edge });
+  assert.deepEqual([edgeOnly.measured.width, edgeOnly.measured.thickness], [false, true]);
+  assert.equal(refuse(edgeOnly), null);
+  assert.equal(merge({}), null);
+  assert.match(refuse({ ...m, views: {} }), /no views/);
+  assert.equal(refuse(views.a), null, 'a one-view scan of version 1 is no longer taken');
+});
 await check('the build ships our own hand tracker beside the page', () => {
   const ours = readFileSync(join(out, 'kezjel', 'hands.js'), 'utf8');
   assert.equal(ours, readFileSync(join(REPO, 'Mobile/web/kezjel/hands.js'), 'utf8'));

@@ -41,6 +41,30 @@
       "url": "https://claude.ai/artifact/PdBZkHNQTw6buqFkkPnECN"
     },
     {
+      "id": "ki1-christmas-plan",
+      "title": "KI1 Christmas plan",
+      "created": "2026-12-23",
+      "updated": "2026-12-23",
+      "lang": "en",
+      "vrg": true,
+      "group": "BRIDGE",
+      "kind": "tool",
+      "summary": "Interactive decision page for a last-minute smart-home Christmas gift in a client flat: time-sensitive forks first, a countdown to the shop's pick-up deadline and a basket whose total follows the choices; then tonight's install order, doorbell signals, warnings and after-Christmas builds.",
+      "purpose": "Let the Founder decide and order the Alza basket for same-day pick-up, then set it up the same night.",
+      "context": [
+        "Dev Night 2026-12-23, devline Bolt (BRIDGE, smarthome, ASAP)|Client home: the published page is anonymised (KI1, no plan); the full plan stays local"
+      ],
+      "tags": [
+        "bridge",
+        "smart-home",
+        "tapo",
+        "christmas",
+        "client",
+        "local"
+      ],
+      "url": "https://claude.ai/artifact/TjWQVDoQ2xVt66sa69KQQT"
+    },
+    {
       "id": "sand-pet",
       "title": "Sand pet",
       "created": "2026-12-23",
@@ -1343,6 +1367,25 @@
       "file": "files/client-look-directions.html"
     },
     {
+      "id": "host-anatomy-map",
+      "title": "Host anatomy map",
+      "created": "2026-12-25",
+      "updated": "2026-12-25",
+      "lang": "hu",
+      "vrg": false,
+      "group": "Sand pet",
+      "kind": "study",
+      "summary": "The digital creature as nineteen parts round one body, each with its state, its counterpart in the story, what exists and what is missing; a lens reads every part as a game mechanic; two parts compare side by side; thirteen research lines to start from.",
+      "purpose": "To see the whole of the host work at once and choose where to research next.",
+      "context": [
+        "Sand pet companion session",
+        "after the Kéz hand view and the hand scan went live"
+      ],
+      "tags": [],
+      "file": "files/host-anatomy-map.html",
+      "url": "https://claude.ai/artifact/KyFuq39EonAoNRWffUik4f"
+    },
+    {
       "id": "alonne-git-backup-guide",
       "title": "Alonne-git backup guide",
       "created": "2026-12-06",
@@ -1849,30 +1892,6 @@
       ],
       "dateApprox": true,
       "file": "files/omnicomm-spectrum.html"
-    },
-    {
-      "id": "ki1-christmas-plan",
-      "title": "KI1 Christmas plan",
-      "created": "2026-12-23",
-      "updated": "2026-12-23",
-      "lang": "en",
-      "vrg": true,
-      "group": "BRIDGE",
-      "kind": "tool",
-      "summary": "Interactive decision page for a last-minute smart-home Christmas gift in a client flat: time-sensitive forks first, a countdown to the shop's pick-up deadline and a basket whose total follows the choices; then tonight's install order, doorbell signals, warnings and after-Christmas builds.",
-      "purpose": "Let the Founder decide and order the Alza basket for same-day pick-up, then set it up the same night.",
-      "context": [
-        "Dev Night 2026-12-23, devline Bolt (BRIDGE, smarthome, ASAP)|Client home: the published page is anonymised (KI1, no plan); the full plan stays local"
-      ],
-      "tags": [
-        "bridge",
-        "smart-home",
-        "tapo",
-        "christmas",
-        "client",
-        "local"
-      ],
-      "url": "https://claude.ai/artifact/TjWQVDoQ2xVt66sa69KQQT"
     }
   ]
 }
