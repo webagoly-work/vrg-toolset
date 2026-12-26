@@ -8,6 +8,9 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { build } from '../build.js';
 import { shapeCloud, writePly } from '../src/modules/sources.js';
+import { panelOf } from '../src/modules/director.js';
+import { SCENES } from '../src/modules/scenes.js';
+import { newLook } from '../src/modules/look.js';
 let chromium;
 try {
   chromium = createRequire(import.meta.url)('playwright').chromium;
@@ -186,11 +189,75 @@ const turnBack = await p.evaluate(async () => {
 ok(turnBack.to === 'ring' && turnBack.found === 1000, 'a change begun half way through another starts from exactly where the points are (' + turnBack.found + ' of 1000 found)');
 await p.context().close();
 
+// ---- the panel: drawn from the schemas; every control is a patch; an invalid one changes nothing; all can be undone
+p = await open({ width: 1200, height: 760 }, 'scene=house&n=20000&turn=0');
+await p.click('#settings');
+const drawn = await p.evaluate(() => ({ sections: document.querySelectorAll('#sections details').length, rows: document.querySelectorAll('#sections .row').length, title: document.getElementById('panelTitle').textContent,
+  nodes: window.KK.sceneRecipe('house').nodes.length, undo: document.getElementById('undo').disabled }));
+const want = panelOf({ recipe: SCENES.house(20000), look: newLook('sprites') });
+ok(drawn.title === 'Settings · House' && drawn.sections === want.length && drawn.rows === want.reduce((n, x) => n + x.controls.length, 0) && drawn.rows > 40 && drawn.undo, 'the panel lists the look and every node that has settings: ' + drawn.sections + ' sections, ' + drawn.rows + ' controls');
+const P0 = await p.evaluate(() => Array.from(window.KK.stage.cloud.columns.P.data.slice(0, 600)));
+const drag = (id, places) => p.evaluate(([id, places]) => {
+  const x = document.getElementById(id);
+  for (const v of places) { x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); }
+  x.dispatchEvent(new Event('change', { bubbles: true }));
+}, [id, places]);
+const before = await lit(p);
+await drag('c-look-size', [600, 650, 700, 750]);
+const big = await lit(p),
+  look = await p.evaluate(() => ({ size: window.KK.stage.look.params.size, steps: window.KK.ST.hist.done.length, out: document.querySelector('#c-look-size + output').textContent }));
+ok(look.size > 0.05 && big.count > before.count * 1.5 && look.out === String(look.size), 'dragging the look\'s size slider makes the points larger as it goes (' + before.count + ' to ' + big.count + ' lit pixels)');
+ok(look.steps === 1, 'one drag is one step to undo');
+await p.click('#sections details[data-key="roofT"] summary');
+await p.fill('#c-roofT-move', '2');
+await p.press('#c-roofT-move', 'Tab');
+const moved = await p.evaluate(() => ({ move: window.KK.sceneRecipe('house').nodes.find((n) => n.id === 'roofT').params.move, ran: window.KK.ST.caches.house.ran, n: window.KK.stage.cloud.n }));
+ok(moved.move[0] === 2 && !moved.ran.includes('walls') && !moved.ran.includes('roof') && moved.ran.includes('roofT') && moved.ran.includes('fit'), 'a number typed for the roof\'s move works out again only what is downstream of it: ' + moved.ran.join(' '));
+await p.click('#sections details[data-key="wallsC"] summary');
+await p.fill('#c-wallsC-by', 'warmth');
+await p.press('#c-wallsC-by', 'Tab');
+const refused = await p.evaluate(() => ({ by: window.KK.sceneRecipe('house').nodes.find((n) => n.id === 'wallsC').params.by, box: document.getElementById('c-wallsC-by').value, said: document.getElementById('say').textContent, steps: window.KK.ST.hist.done.length }));
+ok(refused.by === 'P' && refused.box === 'P' && refused.said.includes('Not applied') && refused.steps === 2, 'a setting the scene cannot be worked out with is refused in words, and nothing changes');
+await p.selectOption('#c-walls-shape', 'sphere').catch(async () => { await p.click('#sections details[data-key="walls"] summary'); await p.selectOption('#c-walls-shape', 'sphere'); });
+ok((await p.evaluate(() => window.KK.sceneRecipe('house').nodes[0].params.shape)) === 'sphere', 'a choice is a patch too');
+await p.click('#undo');
+await p.click('#undo');
+await p.keyboard.press('Control+z');
+const undone = await p.evaluate((P0) => {
+  const P = window.KK.stage.cloud.columns.P.data;
+  return { same: P0.every((v, i) => v === P[i]), size: window.KK.stage.look.params.size, undo: document.getElementById('undo').disabled, redo: document.getElementById('redo').disabled, out: document.querySelector('#c-look-size + output').textContent };
+}, P0);
+ok(undone.same && undone.size === undefined && undone.undo && !undone.redo && undone.out === '0.01', 'three undos (two buttons, one Ctrl+Z) bring back the very same cloud and look, and the panel shows it');
+await p.keyboard.press('Control+Shift+z');
+ok((await p.evaluate(() => window.KK.stage.look.params.size)) === look.size, 'Ctrl+Shift+Z redoes');
+const room = await p.evaluate(() => { const r = document.getElementById('panel').getBoundingClientRect(); return [...document.querySelectorAll('#bar button'), document.getElementById('stage')].every((x) => x.getBoundingClientRect().right <= r.left + 1); });
+ok(room, 'with the panel open the stage and every button of the bar keep clear of it');
+await shot(p, 'panel');
+// the look's buttons go the same way, so they can be undone too
+await p.click('#glow');
+await p.keyboard.press('Control+z');
+ok((await p.getAttribute('#glow', 'aria-pressed')) === 'false', 'the Light button is a patch: Ctrl+Z takes it back');
+// a setting that makes the scene move: the slab's jitter given a speed
+await p.click('#scenes button[data-scene="slab"]');
+await p.waitForFunction(() => !window.KK.ST.morph, null, { timeout: 15000 });
+ok((await p.textContent('#panelTitle')) === 'Settings · Slab', 'the panel follows the scene');
+await p.evaluate(() => { window.KK.doPatch({ target: 'recipe', node: 'j', param: 'amount', value: 0.2 }); window.KK.doPatch({ target: 'recipe', node: 'j', param: 'speed', value: 4 }); });
+const f1 = await p.evaluate(() => Array.from(window.KK.stage.cloud.columns.P.data.slice(0, 30)));
+await p.waitForTimeout(300);
+const f2 = await p.evaluate(() => Array.from(window.KK.stage.cloud.columns.P.data.slice(0, 30)));
+ok(f1.some((v, i) => v !== f2[i]), 'given a speed, the slab\'s jitter moves it from frame to frame');
+await p.context().close();
+
 // ---- a phone
 p = await open({ width: 390, height: 844 }, 'scene=ring&n=20000');
 L = await lit(p);
 const fits = await p.evaluate(() => [...document.querySelectorAll('#bar button')].every((x) => { const r = x.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.height >= 36; }));
 ok(L.count > 500 && fits, 'on a phone the ring is drawn and every button is on the screen, 36 px high or more');
+await p.click('#settings');
+L = await lit(p);
+const sheet = await p.evaluate(() => { const r = document.getElementById('panel').getBoundingClientRect(), cv = document.getElementById('stage').getBoundingClientRect(), c = [...document.querySelectorAll('#panel .row input, #panel header button')].filter((x) => x.getBoundingClientRect().width > 0); return { in: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && r.top > 100 && cv.bottom <= r.top + 1, wide: c.every((x) => x.getBoundingClientRect().right <= innerWidth), n: c.length }; });
+ok(sheet.in && sheet.wide && sheet.n > 5 && L.count > 300, 'on a phone the panel is a sheet at the bottom, inside the screen, and the stage with the whole cloud is above it');
+await shot(p, 'phone-panel');
 await shot(p, 'phone');
 await p.context().close();
 

@@ -3,7 +3,7 @@
 The point-cloud stage: one primitive (the cloud), eight seams, forks behind every seam. The plan is
 `docs/kodkamra/PLAN.md`, the seams and what each owes are `docs/kodkamra/CONTRACTS.md`. Working name (plan Q1).
 
-**State (2026-12-26):** P0 and work packages KK-01 to KK-06 are built: the modules below, tested with plain node, and
+**State (2026-12-26):** P0 and work packages KK-01 to KK-07 are built: the modules below, tested with plain node, and
 the stage page `kodkamra.html` (one file, no library, no network; open it in a browser with WebGL2). Not yet in the
 START registry or the catalog: KK-08 needs the H: session, where the checks can resolve the registry's paths.
 
@@ -28,6 +28,7 @@ START registry or the catalog: KK-08 needs the H: session, where the checks can 
 | `look.js` | S6 | the record `vrg-look` v1; `LOOKS.sprites`: WebGL2 program text, the columns it draws from, the uniforms it wants set (no graphics card is touched here). A look's body reads its point through `kPoint()`, so one body draws a cloud (`POINT_GLSL`) or a change (`MORPH_GLSL`) |
 | `camera.js` | S7' | the stage's arithmetic: the orbit camera, its matrix, where a point falls on the screen, the fitting distance, what a drag does, `pickPoint`, the glass's edges |
 | `scenes.js` | | the recipes the page starts with (house, ring, ball, slab, a loaded file), each upright and fitted so any two can be morphed |
+| `director.js` | S8 | a patch names one setting of the recipe or the look; `checkPatch`, `applyPatch`; the list of what was done (`histDo`, `histUndo`, `histRedo`; one gesture is one step); `panelOf(state)`: every setting as a control, read from the operators' and the look's own schemas |
 | `contracts.js` | all | the seams' checks for sources, solvers, backends, looks, morphs, stages and patches |
 | `kk-util.js` | | the seeded generator, the curve, and the one description of settings (`checkParams`, `fillParams`) that operators, looks and morphs share |
 
@@ -45,7 +46,11 @@ node Kodkamra/tools/to-cloud.js <file> [out.vcloud]       # points3D.txt/.bin, .
 `kodkamra.html`: a cloud in a glass box. Drag to turn it, scroll or pinch to come closer, tap a point to read it.
 **Become** changes it into another scene over the chosen number of beats (90 a minute), from wherever it is, even half
 way through a change. **Light** adds the points up as light, **Shimmer** lets them wander in place, **Turn** is the slow
-orbit that shows the depth. **Open a file** (or a drop) takes a `.ply`, `.xyz`, `.vcloud`, `points3D.txt/.bin` or a
+orbit that shows the depth. **Settings** opens the panel: the look and every node of the scene's recipe, each setting a
+control drawn from its schema (a slider, log where the range is a thousandfold; a number, a choice, a colour, three
+numbers). Every control hands over a patch; one the scene cannot be worked out with is refused in words and changes
+nothing; **Undo** and **Redo** (Ctrl+Z, Ctrl+Shift+Z) walk back through all of them, the Light and Shimmer buttons
+included. A setting that makes a scene move (the slab's jitter given a speed) is worked out every frame. **Open a file** (or a drop) takes a `.ply`, `.xyz`, `.vcloud`, `points3D.txt/.bin` or a
 Ház 3D `.json`, stands it upright, fits it to the glass and becomes it. The address can set it up:
 `#scene=ring&n=200000&turn=0&morph=cpu`.
 
@@ -76,6 +81,7 @@ const frame = M.atBeat(1); // a cloud, a quarter of the way
 - Data crosses seams, code does not: a source hands over a cloud, a look and a recipe are records.
 - Nothing changes a cloud it is given. A call hands back a new cloud and may share an untouched column.
 - The processor module is the truth; a graphics-card version of anything is a second implementation that must agree with it.
+- Every control is a patch (`director.js`): nothing sets a recipe or a look directly, so everything can be undone.
 - A new fork is one file behind one seam plus one line in that seam's registry (`SOURCES`, `OPS`, `MORPHS`, `LOOKS`),
   and is done when the seam's check and its shared facts pass.
 - A cloud of a real client's house stays out of the repo.

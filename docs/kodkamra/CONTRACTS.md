@@ -14,7 +14,7 @@ missing) and a list of facts every fork behind the seam must pass. "Held" means 
 | S6 Look | `checkLook` (`look.js`), `checkLookKind` | `LOOKS` | A Sprites |
 | S7 Morph | `checkMorph`, `checkMorphPlan` | `MORPHS` | A Paired, on the processor (`at(u)`) and on the card (`card()` + `MORPH_GLSL`) |
 | S7' Stage | `checkStage` | | A Own page (`kodkamra.html`; arithmetic in `camera.js`) |
-| S8 Director | `checkPatchShape` | | none (KK-07) |
+| S8 Director | `checkPatchShape`, `checkPatch` (`director.js`) | | A Panel, generated from the schemas |
 
 ## The records
 
@@ -40,7 +40,7 @@ A missing column reads as its default: `Cd` white, `size` 1, `v` and `N` zero. A
 | S2 | a known object comes back at its known size and place within a stated error: a sampled 2 × 1 × 0.5 m box within 2 mm; each shape within 2 cm; the Sketcher's scan of a 4 × 3 × 2.6 m room within 5 cm along the floor and 10 cm in height | held |
 | S2 | text and binary forms of one source give the same cloud (COLMAP) | held |
 | S3 | the same recipe and seed give the same cloud, byte for byte | held |
-| S3 | changing one node works out again only that node and what reads it; only a timed operator follows the time | held |
+| S3 | changing one node works out again only that node and what reads it; only an operator asked to move follows the time | held |
 | S3 | no operator changes the cloud it is given | held |
 | S3 | what cannot run is refused before anything runs, and says why | held |
 | S4 | half a cube of grains stands half high; a fluid lies level; nothing leaves the glass | todo |
@@ -58,7 +58,9 @@ A missing column reads as its default: `Cd` white, `size` 1, `v` and `N` zero. A
 | S7' | the cloud's centre stays fixed under orbit | held, in arithmetic (`stage.test.js`) and on the drawn page (`browser.js`: the lit pixels' middle, from four sides) |
 | S7' | pick returns the point drawn under the pointer: the nearest of those whose disc covers it, none in empty space | held, in arithmetic and by a real click on the page |
 | S7' | from the fitting distance the glass is wholly on the screen, wide or tall | held |
-| S8 | an invalid patch changes nothing and says why; every patch can be undone | todo |
+| S8 | an invalid patch changes nothing and says why (a value outside its schema; and on the page, a setting the scene cannot be worked out with) | held |
+| S8 | every patch can be undone, back to the very same scene point for point, and redone; one gesture is one step | held |
+| S8 | every setting of the look and of every node is a control; every control's default, ends and choices are patches the schema takes | held |
 
 ## Adding a fork
 

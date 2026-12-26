@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const DIR = path.dirname(fileURLToPath(import.meta.url)),
   SRC = path.join(DIR, 'src'),
   OUT = path.join(DIR, 'kodkamra.html');
-export const MODULES = ['kk-util', 'cloud', 'sources', 'recipe', 'morph-paired', 'look', 'camera', 'scenes', 'contracts'];
+export const MODULES = ['kk-util', 'cloud', 'sources', 'recipe', 'morph-paired', 'look', 'camera', 'scenes', 'contracts', 'director'];
 const strip = (s) => {
   const out = [];
   let inImport = false;

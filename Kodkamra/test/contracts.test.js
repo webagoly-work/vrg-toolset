@@ -53,4 +53,3 @@ test.todo('S4 solver: the count of points is conserved, and so is heat, across a
 test.todo('S4 solver: two solvers share a scene through an exchange table and neither reads the other\'s columns');
 test.todo('S5 compute: one kernel gives the same numbers on every backend as on the processor, within a tolerance');
 test.todo('S6 look: a reference frame matches within a tolerance; a frame budget holds at a stated count');
-test.todo('S8 director: an invalid patch changes nothing and says why; every patch can be undone');

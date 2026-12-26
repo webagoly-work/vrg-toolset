@@ -8,7 +8,9 @@
   :root { --ink: #dfe9f2; --dim: #7f93a6; --line: #24384a; --bg: #05080d; --hi: #6fd3ff; }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, sans-serif; overflow: hidden; }
-  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #stage { position: fixed; left: 0; top: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  body.paneled #stage { width: calc(100% - 330px); }
+  body.paneled #bar, body.paneled #say { right: 330px; }
   #stage:active { cursor: grabbing; }
   #bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
     background: linear-gradient(transparent, rgba(5, 8, 13, 0.9) 40%); }
@@ -21,6 +23,29 @@
   button:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
   #say { position: fixed; left: 12px; top: 10px; right: 12px; color: var(--dim); font-size: 12px; pointer-events: none; }
   #say b { color: var(--ink); font-weight: 600; }
+  #panel { position: fixed; top: 0; right: 0; bottom: 0; width: 330px; max-width: 100%; background: #080d14; border-left: 1px solid var(--line); display: flex; flex-direction: column; z-index: 2; }
+  #panel[hidden] { display: none; }
+  #panel header { display: flex; gap: 6px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  #panel header b { flex: 1; font-weight: 600; }
+  #sections { overflow: auto; padding: 6px 12px 16px; flex: 1; }
+  #sections details { border-bottom: 1px solid var(--line); padding: 6px 0; }
+  #sections summary { cursor: pointer; padding: 6px 0; color: var(--hi); }
+  .row { display: grid; grid-template-columns: 92px 1fr auto; gap: 8px; align-items: center; padding: 4px 0; min-height: 36px; }
+  .row label { color: var(--dim); font-size: 12px; }
+  .row.changed label { color: var(--ink); }
+  .row output { font-size: 12px; min-width: 56px; text-align: right; font-variant-numeric: tabular-nums; }
+  .row input[type="range"] { width: 100%; accent-color: var(--hi); }
+  .row input[type="checkbox"] { justify-self: start; width: 18px; height: 18px; accent-color: var(--hi); }
+  .row input[type="number"], .row input[type="text"], .row select { font: inherit; color: var(--ink); background: #0d1722; border: 1px solid var(--line); border-radius: 5px; padding: 5px 6px; width: 100%; min-width: 0; }
+  .row .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .row input[type="color"] { width: 48px; height: 30px; padding: 0; border: 1px solid var(--line); background: none; }
+  .row input:focus-visible, .row select:focus-visible { outline: 2px solid var(--hi); outline-offset: 1px; }
+  @media (max-width: 700px) {
+    #panel { top: auto; left: 0; width: auto; height: 58vh; border-left: 0; border-top: 1px solid var(--line); }
+    body.paneled #stage { width: 100%; height: 42vh; }
+    body.paneled #bar { display: none; }
+    body.paneled #say { right: 12px; }
+  }
   #drop { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(5, 8, 13, 0.8); border: 2px dashed var(--hi); font-size: 18px; pointer-events: none; }
   body.dropping #drop { display: flex; }
   #nogl { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; padding: 24px; text-align: center; }
@@ -35,8 +60,12 @@
   <div class="group" id="scenes"><span>Become</span></div>
   <div class="group"><span>Over</span><button id="beats" title="How many beats a change takes">4 beats</button></div>
   <div class="group"><span>Look</span><button id="glow" aria-pressed="false">Light</button><button id="shimmer" aria-pressed="false">Shimmer</button><button id="turn" aria-pressed="true">Turn</button></div>
-  <div class="group"><button id="open">Open a file…</button><input id="file" type="file" hidden accept=".ply,.xyz,.txt,.bin,.json,.vcloud"></div>
+  <div class="group"><button id="settings" aria-expanded="false" aria-controls="panel">Settings</button><button id="open">Open a file…</button><input id="file" type="file" hidden accept=".ply,.xyz,.txt,.bin,.json,.vcloud"></div>
 </div>
+<aside id="panel" hidden aria-label="Settings of the scene and the look">
+  <header><b id="panelTitle">Settings</b><button id="undo" title="Undo (Ctrl+Z)">Undo</button><button id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button><button id="closePanel" aria-label="Close the settings">✕</button></header>
+  <div id="sections"></div>
+</aside>
 <div id="drop">Drop a .ply, .xyz, .vcloud, points3D or Ház 3D file</div>
 <div id="nogl">This page needs WebGL2, which this browser does not offer.</div>
 <script>

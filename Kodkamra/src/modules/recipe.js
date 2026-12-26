@@ -3,7 +3,7 @@
 // A node reads the node before it, unless `in` names the nodes it reads (so fork A, the stack, and fork B, the graph,
 // are one file format: a stack is a graph with one path). `out` names the node whose cloud is the scene: the last one
 // when it is left out. The same recipe, seed and time give the same cloud on every machine.
-// An operator is { kind, inputs (how many clouds it reads), params (a schema, kk-util checkParams), timed?, run(inputs,
+// An operator is { kind, inputs (how many clouds it reads), params (a schema, kk-util checkParams), timed?(params), run(inputs,
 // params, ctx) -> cloud }; ctx = { rnd (its own seeded generator), t (the time), assets (clouds by name) }.
 // An operator never changes a cloud it is given.
 import { withColumn, columnOf, subsetCloud, mergeClouds, boundsOf, checkCloud } from './cloud.js';
@@ -100,7 +100,7 @@ export const OPS = {
   jitter: {
     kind: 'jitter',
     inputs: 1,
-    timed: true,
+    timed: (p) => p.speed > 0 && p.amount > 0, // it follows the time only when it is asked to move
     params: { amount: { type: 'number', default: 0.01, min: 0, max: 10 }, speed: { type: 'number', default: 0, min: 0, max: 100 } },
     // each point is moved by its own fixed offset; with a speed the offset turns in time, so the cloud shimmers in place
     run: ([c], p, ctx) =>
@@ -198,6 +198,10 @@ export function checkOp(o) {
   return checkParams(o.params, fillParams(o.params, {}), o.kind + ': default of ');
 }
 
+// does this node's cloud change with the time? (its operator says, from its settings)
+const opTimed = (op, params) => (typeof op.timed === 'function' ? !!op.timed(params) : !!op.timed);
+// does anything in the recipe follow the time? (a stage then works it out again every frame)
+export const recipeTimed = (recipe, ops = OPS) => recipe.nodes.some((node) => ops[node.op] && opTimed(ops[node.op], fillParams(ops[node.op].params, node.params)));
 // which nodes a node reads: its `in`, or the node before it
 function recipeInputs(recipe, k, ops) {
   const node = recipe.nodes[k],
@@ -251,7 +255,7 @@ export function evaluate(recipe, t = 0, opts = {}) {
   recipe.nodes.forEach((node, k) => {
     const op = ops[node.op],
       ins = recipeInputs(recipe, k, ops),
-      key = JSON.stringify([node.op, fillParams(op.params, node.params), node.id, seed, op.timed ? t : null, node.op === 'asset' ? assetStamp(assets[(node.params || {}).name]) : null, ins.map((i) => keys[i])]);
+      key = JSON.stringify([node.op, fillParams(op.params, node.params), node.id, seed, opTimed(op, fillParams(op.params, node.params)) ? t : null, node.op === 'asset' ? assetStamp(assets[(node.params || {}).name]) : null, ins.map((i) => keys[i])]);
     keys[node.id] = kkHash(key) + ':' + key.length + ':' + node.id; // short, so a long chain's keys do not grow
     const hit = cache.map.get(keys[node.id]);
     if (hit) clouds[node.id] = hit;
