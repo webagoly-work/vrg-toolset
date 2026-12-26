@@ -10,9 +10,9 @@ missing) and a list of facts every fork behind the seam must pass. "Held" means 
 | S2 Source | `checkSource` (`contracts.js`) | `SOURCES` | A Photos: `colmap`, `ply`, `house3d` · B Models: `mesh` · C Procedures: `shape` · also `xyz` |
 | S3 Recipe | `checkRecipe`, `checkOp` (`recipe.js`) | `OPS` | A Stack, and B Graph's file format and evaluation (no editor) |
 | S4 Solver | `checkSolver` | | none (the Sand pet's four engines are the model; they move over at P3) |
-| S5 Compute | `checkBackend` | | the processor only, as plain modules |
+| S5 Compute | `checkBackend` | | the processor, as plain modules; for the morph also the graphics card (WebGL2, in the look's vertex program) |
 | S6 Look | `checkLook` (`look.js`), `checkLookKind` | `LOOKS` | A Sprites |
-| S7 Morph | `checkMorph`, `checkMorphPlan` | `MORPHS` | A Paired |
+| S7 Morph | `checkMorph`, `checkMorphPlan` | `MORPHS` | A Paired, on the processor (`at(u)`) and on the card (`card()` + `MORPH_GLSL`) |
 | S7' Stage | `checkStage` | | A Own page (`kodkamra.html`; arithmetic in `camera.js`) |
 | S8 Director | `checkPatchShape` | | none (KK-07) |
 
@@ -46,13 +46,14 @@ A missing column reads as its default: `Cd` white, `size` 1, `v` and `N` zero. A
 | S4 | half a cube of grains stands half high; a fluid lies level; nothing leaves the glass | todo |
 | S4 | the count of points is conserved, and so is heat | todo |
 | S4 | two solvers share a scene through an exchange table | todo |
-| S5 | one kernel gives the same numbers on every backend as on the processor, within a tolerance | todo |
-| S6 | every uniform a look wants set, and every attribute it feeds, is declared in its program text, and nothing is declared that is never set or fed | held |
+| S5 | one kernel gives the same numbers on every backend as on the processor, within a tolerance | held for the morph: the card's arithmetic in single precision agrees with `at(u)` to 1e-5 (`morph.test.js`), and the drawn pictures agree at five moments, under 2% of lit pixels differing (`browser.js`); todo as a general backend seam |
+| S6 | every uniform a look wants set, and every attribute it feeds, is declared in its program text, and nothing is declared that is never set or fed; the same for its program for a change; one body draws both | held |
 | S6 | a reference frame matches within a tolerance; a frame budget holds at a stated count | todo (needs a graphics card) |
 | S7 | `at(0)` is A and `at(1)` is B, place and colour, as sets of points | held |
 | S7 | the count is the greater of the two and the difference is declared; no point of either cloud is lost | held |
 | S7 | no point leaves the box round A and B on the way | held |
 | S7 | the same seed plans the same change | held |
+| S7 | a change begun half way through another starts from exactly where the points are | held (`browser.js`) |
 | S7 | any two of the page's scenes can be morphed, and the way stays inside the glass | held |
 | S7' | the cloud's centre stays fixed under orbit | held, in arithmetic (`stage.test.js`) and on the drawn page (`browser.js`: the lit pixels' middle, from four sides) |
 | S7' | pick returns the point drawn under the pointer: the nearest of those whose disc covers it, none in empty space | held, in arithmetic and by a real click on the page |

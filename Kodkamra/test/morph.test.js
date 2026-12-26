@@ -81,6 +81,46 @@ for (const [kind, m] of Object.entries(MORPHS)) {
     assert.throws(() => m.plan(A, evaluate(stackRecipe([['shape', {}], ['thin', { keep: 0 }]]))), /empty/);
   });
 }
+// the card's arithmetic (look.js MORPH_GLSL), written out here in single precision as a graphics card works it
+function cardAt(card, u) {
+  const f = Math.fround,
+    n = card.n,
+    P = new Float32Array(n * 3),
+    C = new Float32Array(n * 3),
+    aP = card.a.columns.P.data, bP = card.b.columns.P.data,
+    aC = columnOf(card.a, 'Cd').data, bC = columnOf(card.b, 'Cd').data;
+  for (let k = 0; k < n; k++) {
+    const x = Math.min(1, Math.max(0, f(f(u * (1 + card.stagger)) - f(card.stagger * card.way[k * 4 + 3])))),
+      s = f(x * x * (3 - 2 * x)),
+      arc = f(Math.sin(Math.PI * s));
+    for (let d = 0; d < 3; d++) {
+      P[k * 3 + d] = Math.min(card.bounds.hi[d], Math.max(card.bounds.lo[d], f(aP[k * 3 + d] + (bP[k * 3 + d] - aP[k * 3 + d]) * s + card.way[k * 4 + d] * arc)));
+      C[k * 3 + d] = f(aC[k * 3 + d] + (bC[k * 3 + d] - aC[k * 3 + d]) * s);
+    }
+  }
+  return { P, C };
+}
+for (const [kind, m] of Object.entries(MORPHS)) {
+  test(kind + ': what it hands a graphics card gives the same change as at(u), to a hundred-thousandth, with unequal counts too', () => {
+    for (const [X, Y] of [[A, B], [A, shapeCloud({ shape: 'sphere', n: 1000 })]]) {
+      const M = m.plan(X, Y, { noise: 0.4, stagger: 1.5, seed: 3 }),
+        card = M.card();
+      assert.equal(card.n, M.n);
+      assert.equal(card.a.n, M.n);
+      assert.equal(card.b.n, M.n);
+      assert.equal(card.way.length, M.n * 4);
+      for (const u of [0, 0.1, 0.37, 0.5, 0.8, 1]) {
+        const ref = M.at(u),
+          got = cardAt(card, u),
+          rP = ref.columns.P.data,
+          rC = columnOf(ref, 'Cd').data;
+        let worst = 0;
+        for (let i = 0; i < M.n * 3; i++) worst = Math.max(worst, Math.abs(rP[i] - got.P[i]), Math.abs(rC[i] - got.C[i]));
+        assert.ok(worst < 1e-5, 'at u=' + u + ' the card is off by ' + worst);
+      }
+    }
+  });
+}
 test('paired: the pairing is part to part, so the points travel less than a random pairing would make them', () => {
   const a = shapeCloud({ shape: 'box', n: 4000, size: [2, 2, 2], seed: 1 }),
     b = shapeCloud({ shape: 'box', n: 4000, size: [2, 2, 2], seed: 2 }),

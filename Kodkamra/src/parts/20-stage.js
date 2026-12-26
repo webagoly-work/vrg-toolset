@@ -45,6 +45,10 @@ function newPageStage() {
     vao: gl.createVertexArray(),
     bufs: {},
     cap: 0,
+    card: null, // a change the card works out itself (setMorph), with how far it is (u)
+    u: 0,
+    cardVao: gl.createVertexArray(),
+    cardBufs: {},
     env: null,
     mount() {
       st.resize();
@@ -90,6 +94,35 @@ function newPageStage() {
       }
       if (grow) st.cap = cloud.n;
       st.cloud = cloud;
+      st.card = null;
+    },
+    // a change to draw, worked out on the card (seams S7 and S5, fork "on the card"): a morph plan's card() is copied
+    // over once, and each frame only says how far the change is (setMorphU). The processor's at(u) is not called.
+    setMorph(card) {
+      const kind = LOOKS[st.look.kind],
+        key = kind.kind + ':morph',
+        prog = (st.progs[key] = st.progs[key] || stageProgram(kind.glsl.vsMorph, kind.glsl.fs));
+      gl.bindVertexArray(st.cardVao);
+      for (const [attr, [from, what]] of Object.entries(MORPH_ATTRIBUTES)) {
+        const col = from === 'way' ? { size: what, data: card.way } : columnOf(card[from], what);
+        if (!st.cardBufs[attr]) st.cardBufs[attr] = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, st.cardBufs[attr]);
+        gl.bufferData(gl.ARRAY_BUFFER, col.data, gl.STATIC_DRAW);
+        const at = gl.getAttribLocation(prog, attr);
+        if (at >= 0) {
+          gl.enableVertexAttribArray(at);
+          gl.vertexAttribPointer(at, col.size, gl.FLOAT, false, 0, 0);
+        }
+      }
+      st.card = card;
+      st.u = 0;
+    },
+    setMorphU(u) {
+      st.u = u;
+    },
+    // how many points are on the stage now
+    count() {
+      return st.card ? st.card.n : st.cloud ? st.cloud.n : 0;
     },
     envOf(t) {
       const { vp, near, far } = cameraVP(st.cam, st.w / st.h, 2.6);
@@ -103,11 +136,12 @@ function newPageStage() {
       gl.viewport(0, 0, st.w, st.h);
       gl.clearColor(p.background[0], p.background[1], p.background[2], 1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      if (st.cloud && st.cloud.n) {
-        const prog = st.progs[kind.kind];
+      if (st.count()) {
+        const prog = st.progs[st.card ? kind.kind + ':morph' : kind.kind];
         gl.useProgram(prog);
         for (const [name, v] of Object.entries(kind.uniforms(p, env))) stageSet(prog, name, v);
-        gl.bindVertexArray(st.vao);
+        if (st.card) for (const [name, v] of Object.entries(morphUniforms(st.card, st.u))) stageSet(prog, name, v);
+        gl.bindVertexArray(st.card ? st.cardVao : st.vao);
         if (glow) {
           gl.disable(gl.DEPTH_TEST);
           gl.enable(gl.BLEND);
@@ -116,7 +150,7 @@ function newPageStage() {
           gl.enable(gl.DEPTH_TEST);
           gl.disable(gl.BLEND);
         }
-        gl.drawArrays(gl.POINTS, 0, st.cloud.n);
+        gl.drawArrays(gl.POINTS, 0, st.count());
       }
       gl.useProgram(glassProg);
       for (const [name, v] of Object.entries(GLASS_GLSL.uniforms(env, [0.12, 0.2, 0.27, 1]))) stageSet(glassProg, name, v);
@@ -127,19 +161,23 @@ function newPageStage() {
       gl.drawArrays(gl.LINES, 0, 24);
       gl.disable(gl.BLEND);
     },
-    // the point under a place on the page (CSS pixels from the canvas's top left), or -1
-    pick(x, y) {
-      if (!st.cloud) return -1;
+    // the point under a place on the page (CSS pixels from the canvas's top left), or -1. During a change the card
+    // holds the points, so the caller hands over the cloud as it is at that moment.
+    pick(x, y, now) {
+      const cloud = now || st.cloud;
+      if (!cloud) return -1;
       const k = st.w / canvas.clientWidth,
         env = st.env || st.envOf(0);
-      return pickPoint(st.cloud, env.vp, st.w, st.h, x * k, y * k, { px: env.px, size: lookParams(st.look).size, slack: 4 * k });
+      return pickPoint(cloud, env.vp, st.w, st.h, x * k, y * k, { px: env.px, size: lookParams(st.look).size, slack: 4 * k });
     },
     dispose() {
-      for (const b of Object.values(st.bufs)) gl.deleteBuffer(b);
+      for (const b of [...Object.values(st.bufs), ...Object.values(st.cardBufs)]) gl.deleteBuffer(b);
       for (const p of Object.values(st.progs)) gl.deleteProgram(p);
       gl.deleteBuffer(glassBuf);
       gl.deleteProgram(glassProg);
       st.bufs = {};
+      st.cardBufs = {};
+      st.card = null;
       st.progs = {};
       st.cloud = null;
       st.cap = 0;

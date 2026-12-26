@@ -2,7 +2,7 @@
 // feeds is declared in its program text. The fact that needs a graphics card (a reference frame) waits for the stage.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LOOKS, newLook, lookParams, checkLook, glslDeclares, LOOK_FORMAT } from '../src/modules/look.js';
+import { LOOKS, newLook, lookParams, checkLook, glslDeclares, LOOK_FORMAT, MORPH_ATTRIBUTES, morphUniforms } from '../src/modules/look.js';
 import { checkLookKind } from '../src/modules/contracts.js';
 import { CLOUD_DEFAULTS } from '../src/modules/cloud.js';
 
@@ -42,6 +42,21 @@ for (const [kind, l] of Object.entries(LOOKS)) {
       assert.equal(open(t, '{'), open(t, '}'));
       assert.equal(open(t, '('), open(t, ')'));
     }
+  });
+}
+for (const [kind, l] of Object.entries(LOOKS)) {
+  test(kind + ': its program for a change declares what a morph\'s card feeds and sets, and is the same body', () => {
+    const card = { stagger: 0.5, bounds: { lo: [-1, -1, -1], hi: [1, 1, 1] } },
+      set = { ...l.uniforms(lookParams(newLook(kind)), ENV), ...morphUniforms(card, 0.3) };
+    for (const u of Object.keys(set)) assert.ok(glslDeclares(l.glsl.vsMorph + l.glsl.fs, 'uniform', u), 'no uniform ' + u);
+    for (const m of (l.glsl.vsMorph + l.glsl.fs).matchAll(/\buniform\s+\w+\s+([^;]+);/g)) for (const name of m[1].split(',')) assert.ok(name.trim() in set, name.trim() + ' is never set');
+    for (const a of Object.keys(MORPH_ATTRIBUTES)) assert.ok(glslDeclares(l.glsl.vsMorph, 'in', a), 'no attribute ' + a);
+    for (const m of l.glsl.vsMorph.matchAll(/\bin\s+\w+\s+([^;]+);/g)) for (const name of m[1].split(',')) assert.ok(name.trim() in MORPH_ATTRIBUTES, name.trim() + ' is never fed');
+    const body = (t) => t.slice(t.indexOf('uniform mat4 uVP'));
+    assert.equal(body(l.glsl.vs), body(l.glsl.vsMorph), 'one body draws both');
+    assert.ok(!/\ba[PCS]\b/.test(body(l.glsl.vs)), 'the body reads its point through kPoint() only');
+    assert.equal(morphUniforms(card, 7).uU, 1);
+    assert.equal(morphUniforms(card, -7).uU, 0);
   });
 }
 test('look record: defaults are filled in; a setting out of range, an unknown one, kind, format or version is refused', () => {

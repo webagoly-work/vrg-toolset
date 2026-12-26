@@ -97,11 +97,12 @@ await p.click('#beats'); // 16 -> 2
 ok((await p.textContent('#beats')) === '2 beats', 'the beats button goes round');
 await p.click('#scenes button[data-scene="house"]');
 await p.waitForTimeout(450);
-const mid = await p.evaluate(() => ({ morph: !!window.KK.ST.morph, n: window.KK.stage.cloud.n, said: document.getElementById('say').textContent }));
+const mid = await p.evaluate(() => ({ morph: !!window.KK.ST.morph, card: !!window.KK.stage.card, u: window.KK.stage.u, said: document.getElementById('say').textContent }));
+ok(mid.card && mid.u > 0 && mid.u < 1, 'the change is worked out on the graphics card (it is ' + Math.round(mid.u * 100) + '% of the way)');
 ok(mid.morph && mid.said.includes('Ball → House'), 'half way it says where it is going: ' + mid.said.split(' · ')[0]);
 await shot(p, 'morph');
 await p.waitForFunction(() => !window.KK.ST.morph, null, { timeout: 15000 });
-const end = await p.evaluate(() => ({ scene: window.KK.ST.scene, same: window.KK.stage.cloud === window.KK.sceneCloud('house'), pressed: document.querySelector('#scenes button[aria-pressed="true"]').textContent }));
+const end = await p.evaluate(() => ({ scene: window.KK.ST.scene, same: window.KK.stage.cloud === window.KK.sceneCloud('house') && !window.KK.stage.card, pressed: document.querySelector('#scenes button[aria-pressed="true"]').textContent }));
 ok(end.scene === 'house' && end.same && end.pressed === 'House', 'after two beats it is the house, and the button says so');
 await shot(p, 'house');
 await p.click('#glow');
@@ -110,6 +111,34 @@ L = await lit(p);
 ok(L.count > 2000 && (await p.getAttribute('#glow', 'aria-pressed')) === 'true', 'as light, shimmering, it still draws');
 await shot(p, 'house-light');
 await p.click('#glow');
+
+// ---- the card against the processor: the same change, the same moment, the same picture
+const same = await p.evaluate(() => {
+  const { stage, sceneCloud, plan, gl } = window.KK,
+    M = plan(sceneCloud('house'), sceneCloud('ring'), { seed: 5, noise: 0.4, stagger: 1 }),
+    card = M.card(),
+    w = stage.w, h = stage.h,
+    grab = () => { stage.draw(0); const px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px); return px; },
+    out = [];
+  for (const u of [0, 0.2, 0.5, 0.8, 1]) {
+    stage.setCloud(M.at(u, ['Cd', 'size']));
+    const a = grab();
+    stage.setMorph(card);
+    stage.setMorphU(u);
+    const b = grab();
+    let lit = 0, off = 0;
+    for (let i = 0; i < w * h * 4; i += 4) {
+      if (a[i] > 110 || b[i] > 110) lit++;
+      if (Math.abs(a[i] - b[i]) > 24 || Math.abs(a[i + 1] - b[i + 1]) > 24 || Math.abs(a[i + 2] - b[i + 2]) > 24) off++;
+    }
+    out.push({ u, lit, off });
+  }
+  // and the two ends are the two scenes
+  stage.setCloud(sceneCloud('house'));
+  return out;
+});
+const worstOff = Math.max(...same.map((x) => x.off / x.lit));
+ok(same.every((x) => x.lit > 2000) && worstOff < 0.02, 'at five moments the card draws what the processor works out (' + (worstOff * 100).toFixed(2) + '% of the lit pixels differ at most)');
 
 // ---- a file: opened, fitted to the glass, become; a file that is no cloud is refused in words
 ok(await p.isDisabled('#scenes button[data-scene="loaded"]'), 'with no file, "Loaded file" cannot be chosen');
@@ -125,6 +154,36 @@ ok(file.n === 5000 && file.units === 'stage' && Math.abs(file.hi - 1) < 1e-3 && 
 await p.setInputFiles('#file', { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('hello there\n') });
 await p.waitForFunction(() => document.getElementById('say').textContent.includes('Not opened'));
 ok((await p.evaluate(() => window.KK.ST.scene)) === 'loaded', 'a file that is no cloud is refused and the stage keeps what it had');
+await p.context().close();
+
+// ---- the reference way: the same page with the change worked out on the processor every frame
+p = await open({ width: 800, height: 600 }, 'scene=ball&n=20000&turn=0&morph=cpu');
+await p.evaluate(() => { window.KK.ST.beats = 2; window.KK.become('slab'); });
+await p.waitForTimeout(400);
+const ref = await p.evaluate(() => ({ card: !!window.KK.stage.card, moving: window.KK.stage.cloud !== window.KK.sceneCloud('ball') && !!window.KK.ST.morph }));
+await p.waitForFunction(() => !window.KK.ST.morph, null, { timeout: 15000 });
+ok(!ref.card && ref.moving && (await p.evaluate(() => window.KK.ST.scene === 'slab' && window.KK.stage.cloud === window.KK.sceneCloud('slab'))), 'with #morph=cpu the processor works the change out, and it ends as the slab');
+// a change begun half way through another starts from where the points are
+p = await open({ width: 800, height: 600 }, 'scene=ball&n=20000&turn=0');
+const turnBack = await p.evaluate(async () => {
+  const { ST, become, cloudNow, stage } = window.KK;
+  ST.beats = 4;
+  become('house');
+  await new Promise((r) => setTimeout(r, 900));
+  const t = performance.now(), real = performance.now;
+  performance.now = () => t; // the clock held still, so "now" is one moment for both
+  const before = cloudNow(['Cd', 'size']).columns.P.data.slice(0, 3000);
+  become('ring');
+  performance.now = real;
+  const after = stage.card.a.columns.P.data, M = ST.morph.M;
+  // every point the new change starts from is a point of the old change at that moment
+  const have = new Set();
+  for (let i = 0; i < before.length; i += 3) have.add(before[i] + ',' + before[i + 1] + ',' + before[i + 2]);
+  let found = 0;
+  for (let i = 0; i < after.length && have.size; i += 3) if (have.delete(after[i] + ',' + after[i + 1] + ',' + after[i + 2])) found++;
+  return { found, to: ST.morph.to, n: M.n };
+});
+ok(turnBack.to === 'ring' && turnBack.found === 1000, 'a change begun half way through another starts from exactly where the points are (' + turnBack.found + ' of 1000 found)');
 await p.context().close();
 
 // ---- a phone
@@ -154,9 +213,20 @@ for (const count of [20000, 60000, 200000]) {
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); // waits for the drawing to be done
       draw += performance.now() - t0;
     }
-    return { n: stage.cloud.n, plan, calc: calc / 10, draw: draw / 10 };
+    t0 = performance.now();
+    stage.setMorph(M.card());
+    const hand = performance.now() - t0;
+    let card = 0;
+    for (let f = 1; f <= 10; f++) {
+      t0 = performance.now();
+      stage.setMorphU(f / 11);
+      stage.draw(0);
+      gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      card += performance.now() - t0;
+    }
+    return { n: stage.count(), plan, calc: calc / 10, draw: draw / 10, hand, card: card / 10 };
   });
-  console.log('     ' + t.n + ' points: plan ' + t.plan.toFixed(0) + ' ms once; a frame: arithmetic ' + t.calc.toFixed(1) + ' ms, upload and draw ' + t.draw.toFixed(1) + ' ms (software rendering)');
+  console.log('     ' + t.n + ' points: plan ' + t.plan.toFixed(0) + ' ms once. A frame on the processor: arithmetic ' + t.calc.toFixed(1) + ' ms + upload and draw ' + t.draw.toFixed(1) + ' ms. On the card: hand over ' + t.hand.toFixed(0) + ' ms once, then ' + t.card.toFixed(1) + ' ms a frame (software rendering)');
   ok(t.n > count * 0.8, 'a change runs at ' + count + ' points');
   await p.context().close();
 }

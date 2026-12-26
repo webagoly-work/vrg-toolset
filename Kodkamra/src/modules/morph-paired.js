@@ -1,12 +1,12 @@
 // morph: how one cloud becomes another (seam S7). A morph is { kind, params (a schema), plan(A, B, opts) -> M } and
-//   M = { kind, n, extra: { a, b }, bounds: { lo, hi }, at(u, only?) -> cloud, atBeat(beat) -> cloud }
+//   M = { kind, n, extra: { a, b }, bounds: { lo, hi }, at(u, only?) -> cloud, atBeat(beat) -> cloud, card?() }
 // at(0) is A and at(1) is B; n is the greater of the two counts, and `extra` declares how many points of the smaller
 // cloud are there twice. No point leaves `bounds`, the box round both clouds.
 // Fork A "Paired": both clouds are put in order along a space-filling curve (each inside its own box, so two shapes in
 // different places still pair part to part), the k-th of one goes to the k-th of the other. Every point starts a little
 // after or before its neighbours (stagger) and swings out on the way (noise), so the change reads as a cloud, not a slide.
 // It runs on beats, as the Sand pet's change of form does: opts.beats says how many the whole change takes.
-import { newCloud, withColumn, columnOf, boundsOf, CLOUD_TYPES } from './cloud.js';
+import { newCloud, withColumn, columnOf, subsetCloud, boundsOf, CLOUD_TYPES } from './cloud.js';
 import { kkRng, kkMorton, kkClamp, fillParams } from './kk-util.js';
 
 // the points' numbers in the order of the curve
@@ -109,6 +109,19 @@ export function pairedPlan(A, B, opts = {}) {
         c = withColumn(c, name, size, a.type, out);
       }
       return c;
+    },
+    // what a graphics card needs to work the same change out itself (look.js MORPH_GLSL): both clouds in the pairing's
+    // order, and for each point its swing (x y z) and how late it starts. A stage mixes them by `u` in its vertex program;
+    // at(u) stays the reference it is held to.
+    card() {
+      const w = new Float32Array(n * 4);
+      for (let k = 0; k < n; k++) {
+        w[k * 4] = swing[k * 3];
+        w[k * 4 + 1] = swing[k * 3 + 1];
+        w[k * 4 + 2] = swing[k * 3 + 2];
+        w[k * 4 + 3] = late[k];
+      }
+      return { n, a: subsetCloud(A, ia), b: subsetCloud(B, ib), way: w, stagger: o.stagger, bounds };
     },
     atBeat(beat, only) {
       return M.at(beat / o.beats, only);

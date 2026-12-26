@@ -24,8 +24,8 @@ START registry or the catalog: KK-08 needs the H: session, where the checks can 
 | `cloud.js` | S1 | the cloud: n points and named columns (`P` must be there; `Cd`, `size`, `v`, `N` have stated defaults; any other column is free); subset, merge, bounds, `checkCloud`; the file `vrg-cloud` v1 (`packCloud`, `readCloud`) |
 | `sources.js` | S2 | `SOURCES`: `ply` (ASCII and binary little-endian), `xyz`, `colmap` (`points3D.txt` and `.bin`), `house3d` (the Sketcher's `vrg-house3d` record, in metres once its scale is set), `mesh` (a mesh sampled evenly by area), `shape` (box, sphere, torus, disc of a known size); `writePly` |
 | `recipe.js` | S3 | the record `vrg-recipe` v1: nodes of operators, a stack or a graph in one format; `evaluate(recipe, t, { assets, cache })`, seeded, with a cache that works out again only what is downstream of a change; `OPS`: shape, asset, transform, crop, thin, jitter, colour, attract, upright, fit, merge |
-| `morph-paired.js` | S7 | `MORPHS.paired`: both clouds in order along a space-filling curve, the k-th to the k-th, with stagger and swing, on beats |
-| `look.js` | S6 | the record `vrg-look` v1; `LOOKS.sprites`: WebGL2 program text, the columns it draws from, the uniforms it wants set (no graphics card is touched here) |
+| `morph-paired.js` | S7 | `MORPHS.paired`: both clouds in order along a space-filling curve, the k-th to the k-th, with stagger and swing, on beats; `M.card()` is what a graphics card needs to work the same change out |
+| `look.js` | S6 | the record `vrg-look` v1; `LOOKS.sprites`: WebGL2 program text, the columns it draws from, the uniforms it wants set (no graphics card is touched here). A look's body reads its point through `kPoint()`, so one body draws a cloud (`POINT_GLSL`) or a change (`MORPH_GLSL`) |
 | `camera.js` | S7' | the stage's arithmetic: the orbit camera, its matrix, where a point falls on the screen, the fitting distance, what a drag does, `pickPoint`, the glass's edges |
 | `scenes.js` | | the recipes the page starts with (house, ring, ball, slab, a loaded file), each upright and fitted so any two can be morphed |
 | `contracts.js` | all | the seams' checks for sources, solvers, backends, looks, morphs, stages and patches |
@@ -47,11 +47,15 @@ node Kodkamra/tools/to-cloud.js <file> [out.vcloud]       # points3D.txt/.bin, .
 way through a change. **Light** adds the points up as light, **Shimmer** lets them wander in place, **Turn** is the slow
 orbit that shows the depth. **Open a file** (or a drop) takes a `.ply`, `.xyz`, `.vcloud`, `points3D.txt/.bin` or a
 Ház 3D `.json`, stands it upright, fits it to the glass and becomes it. The address can set it up:
-`#scene=ring&n=200000&turn=0`.
+`#scene=ring&n=200000&turn=0&morph=cpu`.
 
-The change is worked out on the processor each frame (the reference). At 200 000 points that arithmetic is the larger
-part of a frame; the fork that does it on the graphics card (two sets of columns, mixed in the vertex program) is the
-next step for S7 and S5, held to the same morph facts.
+A change is worked out **on the graphics card**: the morph plan hands over both clouds in the pairing's order with each
+point's swing and lateness once (`M.card()`), and the look's vertex program mixes them (`MORPH_GLSL` in `look.js`), so a
+frame of a change costs the processor nothing but one number. `#morph=cpu` in the address works it out on the
+processor every frame instead (`M.at(u)`, the reference). The two are held together twice: a node test works the card's
+arithmetic out in single precision against `at(u)` (to a hundred-thousandth), and the browser test draws both at five
+moments and compares the pictures. Real frame rates are still to be measured on a real card: the cloud session renders
+in software, where the "card" is the processor too and the card's way is no faster.
 
 ## In a few lines
 

@@ -1,5 +1,6 @@
 // ---- the page: which scene is shown, the change from one to the next on beats, the pointer, a dropped file.
-// The address can set it up: #scene=ring&n=200000&turn=0 (the browser test uses this).
+// The address can set it up: #scene=ring&n=200000&turn=0&morph=cpu (the browser test uses this). morph=cpu works a
+// change out on the processor every frame (the reference); without it the graphics card does it.
 const HASH = new URLSearchParams(location.hash.slice(1)),
   BPM = 90,
   BEATS = [2, 4, 8, 16],
@@ -10,6 +11,7 @@ const HASH = new URLSearchParams(location.hash.slice(1)),
     scene: SCENES[HASH.get('scene')] && HASH.get('scene') !== 'loaded' ? HASH.get('scene') : 'house',
     beats: 4,
     turn: HASH.get('turn') !== '0',
+    onCard: HASH.get('morph') !== 'cpu',
     assets: {},
     clouds: {}, // each scene's cloud, worked out once
     morph: null, // { M, t0, to }
@@ -25,9 +27,12 @@ function sceneCloud(name) {
   if (!ST.clouds[name]) ST.clouds[name] = evaluate(SCENES[name](ST.n), 0, { assets: ST.assets });
   return ST.clouds[name];
 }
+// the cloud as it is now: the scene at rest, or the change at this moment (worked out here, once, when it is asked for)
+const beatNow = () => ((performance.now() - ST.morph.t0) / 60000) * BPM;
+const cloudNow = (only) => (ST.morph ? ST.morph.M.atBeat(beatNow(), only) : stage.cloud);
 function say() {
-  const c = stage.cloud,
-    parts = ['<b>' + (ST.morph ? SCENE_NAMES[ST.scene] + ' → ' + SCENE_NAMES[ST.morph.to] : SCENE_NAMES[ST.scene]) + '</b>', (c ? c.n : 0).toLocaleString('en') + ' points', ST.fps + ' frames a second'];
+  const c = ST.morph ? null : stage.cloud,
+    parts = ['<b>' + (ST.morph ? SCENE_NAMES[ST.scene] + ' → ' + SCENE_NAMES[ST.morph.to] : SCENE_NAMES[ST.scene]) + '</b>', stage.count().toLocaleString('en') + ' points', ST.fps + ' frames a second'];
   if (ST.picked >= 0 && c && ST.picked < c.n) {
     const P = c.columns.P.data,
       i = ST.picked;
@@ -54,8 +59,9 @@ function become(name) {
   if (!ST.morph && name === ST.scene) return;
   try {
     const to = sceneCloud(name),
-      from = stage.cloud;
+      from = cloudNow(['Cd', 'size']);
     ST.morph = { M: MORPHS.paired.plan(from, to, { beats: ST.beats, seed: 1 + ((Math.random() * 1e6) | 0) }), t0: performance.now(), to: name };
+    if (ST.onCard) stage.setMorph(ST.morph.M.card());
     ST.picked = -1;
   } catch (e) {
     ST.note = e.message;
@@ -155,7 +161,7 @@ canvas.addEventListener('pointermove', (e) => {
 const lift = (e) => {
   if (fingers.delete(e.pointerId) && e.type === 'pointerup' && moved < 6) {
     const r = canvas.getBoundingClientRect();
-    ST.picked = stage.pick(e.clientX - r.left, e.clientY - r.top);
+    ST.picked = ST.morph ? -1 : stage.pick(e.clientX - r.left, e.clientY - r.top); // a point in a change has no lasting number
   }
   pinch = 0;
 };
@@ -178,9 +184,11 @@ function frame(now) {
   last = now;
   stage.resize();
   if (ST.morph) {
-    const beat = ((now - ST.morph.t0) / 60000) * BPM,
+    const beat = beatNow(),
       done = beat >= ST.morph.M.beats;
-    stage.setCloud(done ? sceneCloud(ST.morph.to) : ST.morph.M.atBeat(beat, ['Cd', 'size']));
+    if (done) stage.setCloud(sceneCloud(ST.morph.to));
+    else if (ST.onCard) stage.setMorphU(beat / ST.morph.M.beats);
+    else stage.setCloud(ST.morph.M.atBeat(beat, ['Cd', 'size']));
     if (done) {
       ST.scene = ST.morph.to;
       ST.morph = null;
