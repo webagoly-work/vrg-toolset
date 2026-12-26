@@ -115,6 +115,24 @@ library, about 3,000 lines). It is behind the same lock and goes away with it.
     tube, so the same hand turned edge-on is drawn thinner. The hand in the pet's room takes the scanned width.
   - **Save scan / Load scan:** the scan as a file. It is also kept sealed in the browser, like the movements.
   - It needs an open hand, fingers apart, before a background of another colour, and says so when it cannot measure.
+- **Live** (a button): one device shows its hand to others that have the page open.
+  - **Share this hand** gives an eight-sign pairing code. On another device, type it under **Watch**. The watcher sees
+    the hand in the room and in Kéz, as if it were its own camera's.
+  - **What is sent:** the hand's 21 points, about 20 times a second, sealed in the page (AES-GCM, key made from the
+    code). Never the camera's picture. A red chip stays up for as long as anything is being sent or shown.
+  - **The relay** (`../relay/`, a Cloudflare Worker named `sandpet-relay`) passes the sealed bytes on and keeps
+    nothing. It knows a hash of the code, not the code, and cannot read the points. One sender and four watchers a room.
+  - **Remembered devices:** after a pairing by code, each side can press "Remember this pairing". The sender hands the
+    watcher a long secret and its own name inside the sealed channel; both keep it, sealed in the browser. After that
+    either device can share to, or watch, the other at one press, with no code. "Forget" drops it.
+  - **Two ways in, one channel:** a pairing method only has to produce a secret; the typed code and the remembered
+    device are two such methods, and the channel behind them is the same (`src/live.js`: `join({ relay, code, role })`).
+    A third (a link, a picture code) would be another small function, not a change to the channel.
+  - The promise "nothing is sent anywhere" no longer holds while Live is on. It is off until a button is pressed.
+  - The pairing code is 40 bits. Someone who records the sealed traffic could try codes against it; it is meant to
+    keep a relay and a passer-by out, not a determined attacker. A remembered device's secret is 130 bits.
+- **On a phone's Home screen:** the page has an install manifest and icons (`manifest.webmanifest`, `icon-*.png`), so a
+  browser's "Add to Home screen" gives it its own icon and opens it without the address bar.
 - **Six tiles outside the room:** the lab's experiments, each running the lab's own module. Click one to look down on it.
 - **The ring, the helix, the sky:** one hex cell per feature, one bead per step of the history, one point per term.
 - Drag to turn, wheel or pinch to zoom, T for the tablet, F for the away view, Escape to close (the tablet first). Three quality levels; phones start on the
@@ -132,6 +150,7 @@ library, about 3,000 lines). It is behind the same lock and goes away with it.
 - **The learning mode was tried with synthetic recordings only.** Recording from a camera and reading a film were not run: there was no camera and no tracker here.
 - **The host's numbers are first guesses.** Its rates and pulls were set by hand and checked against situations I wrote (alone for an hour; a trusting, wary, startled, tired fox meeting the same hand). Nobody has yet watched it for long with a real hand.
 - **The three-side scan was tried only on made-up pictures** (skin-coloured shapes of a known width and thickness on a plain ground, turned palm, back and edge-on), where it gets both to within a fifth. The one-side scan has run on a real hand; the three-side one has not. Edge-on, a real tracker is less sure of its points than these made-up hands are.
+- **Live was run between pages on one machine through a stand-in relay** with the Worker's rules, and the Worker's own rules against stand-in sockets. The Worker on Cloudflare is deployed (its code matches the file byte for byte) but was not reached from the session that wrote it: its network does not allow the host. Two real devices through the real relay have not been tried.
 - The burst and the forms after the fox (spiral, bloom, helix) were seen in passing, not looked at one by one.
 
 ## What the lock is and is not
@@ -152,9 +171,10 @@ It is not strong protection:
 | `build.mjs` | builds the site: history from git, experiments from the lab's README, term counts, the archives, the vault |
 | `features.json` | the rows under Now (`vrg-devview-features` v1). **Add or change a row when a feature activates.** |
 | `terms.txt` | the term list, one term a line; the build counts where each appears in the work |
-| `src/` | the page: `index.html`, `hex.css`, `app.js`, and the 3D view: `view3d.js`, `wheels.js` (the attribute wheel), `hand.js` (the hand), `patterns.js` and `learn.js` (movement patterns), `host.js` (the host model and its engine), `kez.js` (the hand's own view), `scan.js` (the hand scan) |
+| `src/` | the page: `index.html`, `hex.css`, `app.js`, and the 3D view: `view3d.js`, `wheels.js` (the attribute wheel), `hand.js` (the hand), `patterns.js` and `learn.js` (movement patterns), `host.js` (the host model and its engine), `kez.js` (the hand's own view), `scan.js` (the hand scan), `live.js` (the sealed live channel) |
 | `serve.mjs` | a small local server for looking at a build |
-| `test.mjs`, `browser.test.mjs`, `test-zip.mjs`, `test-hand.mjs` | the checks |
+| `relay.json` | where the live relay is (`vrg-devview-live` v1); the build copies it to the site as `live.json` |
+| `test.mjs`, `browser.test.mjs`, `test-zip.mjs`, `test-hand.mjs`, `test-relay.mjs` | the checks |
 
 Formats: `vrg-devview-vault` v1 (`vault.json`), `vrg-devview-data` v1 (inside the vault), `vrg-devview-features` v1, `vrg-movement-patterns` v1 (the learning mode's pack; it carries `vrg-hand-recording` v1 recordings), `vrg-host-model` v1 (the compiled host), `vrg-hand-scan` v1 and v2 (a scanned hand: one side, or several merged).
 

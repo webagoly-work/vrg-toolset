@@ -426,6 +426,113 @@ await check('the hand scan from several sides: the view is told from the hand’
   assert.match(refuse({ ...m, views: {} }), /no views/);
   assert.equal(refuse(views.a), null, 'a one-view scan of version 1 is no longer taken');
 });
+await check('live: a hand is sealed with the pairing code and opens only with the same code; the room’s name does not give the code away', async () => {
+  const L = await import('./src/live.js');
+  const S = createRequire(import.meta.url)('../../../Mobile/gesture/synth.js');
+  const code = L.newCode(), other = L.newCode();
+  assert.match(code, /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/);
+  assert.notEqual(code, other);
+  assert.equal(L.tidy(' abcd-2345 '), 'ABCD2345');
+  assert.equal(L.shown('abcd2345'), 'ABCD-2345');
+  const room = await L.roomOf(code);
+  assert.match(room, /^[0-9a-f]{32}$/);
+  assert.equal(room, await L.roomOf(L.shown(code).toLowerCase()), 'the same code typed another way names another room');
+  assert.notEqual(room, await L.roomOf(other));
+  assert.ok(!room.toUpperCase().includes(code));
+  const h = S.hand({ pitch: 40, pinch: 0.5 }), hand = { pts: h.image, world: h.world, aspect: 16 / 9, mirrored: true };
+  const back = L.unpack(L.pack(hand));
+  assert.equal(back.mirrored, true);
+  assert.ok(Math.abs(back.aspect - 16 / 9) < 1e-6);
+  for (let i = 0; i < 21; i++) for (let j = 0; j < 3; j++) { assert.ok(Math.abs(back.pts[i][j] - hand.pts[i][j]) < 1e-6); assert.ok(Math.abs(back.world[i][j] - hand.world[i][j]) < 1e-6); }
+  assert.equal(L.unpack(L.pack(null)), null);
+  assert.equal(L.unpack(L.pack({ pts: h.image, world: null, mirrored: false })).world, null);
+  assert.throws(() => L.unpack(new Float32Array(5)), /not a hand/);
+  const key = await L.keyOf(code), sealed = await L.seal(key, hand), again = await L.seal(key, hand);
+  assert.equal(sealed.length, 12 + 128 * 4 + 16);
+  assert.notDeepEqual([...sealed], [...again], 'the same hand sealed twice is the same bytes');
+  const plain = new Uint8Array(L.pack(hand).buffer);
+  let same = 0;
+  for (let i = 0; i + 12 < sealed.length && i < plain.length; i++) if (sealed[i + 12] === plain[i]) same += 1;
+  assert.ok(same < plain.length * 0.05, 'the sealed hand still shows its numbers');
+  assert.ok(Math.abs((await L.open(key, sealed)).pts[8][0] - hand.pts[8][0]) < 1e-6);
+  await assert.rejects(async () => L.open(await L.keyOf(other), sealed));
+  const bent = sealed.slice(); bent[40] ^= 1;
+  await assert.rejects(() => L.open(key, bent), 'a changed message was taken');
+  await assert.rejects(() => L.open(key, sealed.slice(0, 100)), /not a sealed hand/);
+  await assert.rejects(() => L.join({ relay: 'ws://127.0.0.1:1', code: 'abc', role: 'send' }), /eight/);
+  // a bond: a long secret and a name, carried the same sealed way as a hand, and told apart from one
+  const bond = L.newBond();
+  assert.match(bond, /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{26}$/);
+  assert.equal(L.tidy(bond), bond, 'a bond cannot be used where a code is');
+  assert.deepEqual(L.unpackBond(L.packBond(bond, 'Konyha PC (Árpád)')), { bond, name: 'Konyha PC (Árpád)' });
+  assert.equal(L.unpackBond(L.packBond(bond, '<img src=x onerror=1>')).name, 'img srcx onerror1', 'a name keeps signs that could be markup');
+  assert.equal(L.unpackBond(L.packBond(bond, 'x'.repeat(90))).name.length, 40);
+  assert.equal(L.unpackBond(L.pack(hand)), null);
+  assert.equal(L.unpack(L.packBond(bond, 'n')), null, 'a bond is read as a hand');
+  assert.notEqual(await L.roomOf(bond), room);
+  const doc = JSON.parse(readFileSync(new URL('./relay.json', import.meta.url), 'utf8'));
+  assert.deepEqual([doc.format, doc.version], ['vrg-devview-live', 1]);
+  assert.match(doc.relay, /^wss:\/\//);
+  assert.deepEqual(JSON.parse(readFileSync(join(out, 'live.json'), 'utf8')), doc);
+});
+await check('the relay Worker’s rules: allowed pages only; one sender, four watchers; only the sender’s small binary messages are passed on', async () => {
+  const W = await import('../relay/worker.js');
+  // a stand-in for what Cloudflare gives a room: sockets with tags
+  const made = [], sockets = [];
+  const state = { acceptWebSocket: (ws, tags) => { ws.tags = tags; sockets.push(ws); }, getWebSockets: (tag) => sockets.filter((w) => !w.closed && (!tag || w.tags.includes(tag))), getTags: (ws) => ws.tags };
+  const sock = () => ({ got: [], closed: false, send(m) { if (this.closed) throw new Error('closed'); this.got.push(m); }, close(code) { this.closed = true; this.code = code; } });
+  const keep = { Response: globalThis.Response, WebSocketPair: globalThis.WebSocketPair };
+  globalThis.WebSocketPair = function () { const server = sock(); made.push(server); return [{}, server]; };
+  globalThis.Response = class { constructor(body, init = {}) { this.status = init.status || 200; this.body = body; this.webSocket = init.webSocket; } };
+  try {
+    const room = new W.Room(state), enter = async (role) => { const r = await room.fetch({ url: 'https://relay/r/' + '0'.repeat(32) + '?role=' + role }); return [r.status, made[made.length - 1]]; };
+    const [s1, sender] = await enter('send');
+    assert.equal(s1, 101);
+    assert.equal((await enter('send'))[0], 409, 'a second sender was let in');
+    const watchers = [];
+    for (let i = 0; i < W.LIMITS.watchers; i++) { const [st, w] = await enter('watch'); assert.equal(st, 101); watchers.push(w); }
+    assert.equal((await enter('watch'))[0], 409, 'a fifth watcher was let in');
+    assert.equal((await enter('anything'))[0], 409, 'an unknown role is not a watcher');
+    assert.deepEqual(JSON.parse(sender.got[sender.got.length - 1]), { sender: true, watchers: 4 });
+    const msg = new Uint8Array(540).buffer, before = watchers[0].got.length;
+    room.webSocketMessage(sender, msg);
+    assert.ok(watchers.every((w) => w.got[w.got.length - 1] === msg) && sender.got[sender.got.length - 1] !== msg, 'the sender’s message did not reach the watchers alone');
+    room.webSocketMessage(watchers[1], msg); // a watcher speaks: nobody hears
+    room.webSocketMessage(sender, 'text');   // text from a page: not passed
+    assert.equal(watchers[0].got.length, before + 1);
+    for (let i = 0; i < 200; i++) room.webSocketMessage(sender, msg); // a flood: capped
+    assert.ok(watchers[0].got.length - before <= W.LIMITS.perSecond * 2 + 1, 'a flood went through: ' + (watchers[0].got.length - before));
+    room.webSocketMessage(sender, new Uint8Array(W.LIMITS.bytes + 1).buffer);
+    assert.equal(sender.code, 1009, 'an oversized message did not close the sender');
+    room.webSocketClose(watchers[0]);
+    assert.deepEqual(JSON.parse(watchers[1].got[watchers[1].got.length - 1]), { sender: false, watchers: 3 });
+    // the door: which pages may come in
+    const env = { ROOMS: { idFromName: (n) => n, get: () => ({ fetch: async () => ({ status: 101 }) }) } };
+    const ask = (path, origin, upgrade = 'websocket') => W.default.fetch({ url: 'https://relay' + path, headers: { get: (k) => ({ origin, upgrade })[k.toLowerCase()] || null } }, env);
+    const path = '/r/' + 'a'.repeat(32);
+    assert.equal((await ask(path, 'https://webagoly-work.github.io')).status, 101);
+    assert.equal((await ask(path, 'http://127.0.0.1:8080')).status, 101);
+    assert.equal((await ask(path, 'https://example.com')).status, 403);
+    assert.equal((await ask(path, 'https://webagoly-work.github.io.evil.example')).status, 403);
+    assert.equal((await ask(path, null)).status, 403);
+    assert.equal((await ask(path, 'https://webagoly-work.github.io', '')).status, 426);
+    assert.equal((await ask('/r/short', 'https://webagoly-work.github.io')).status, 404);
+    assert.equal((await ask('/', null)).status, 200);
+  } finally { globalThis.Response = keep.Response; globalThis.WebSocketPair = keep.WebSocketPair; }
+});
+await check('the page can be put on a phone’s home screen: a manifest with its name, a start inside the site, and icons that are there', () => {
+  const m = JSON.parse(readFileSync(join(out, 'manifest.webmanifest'), 'utf8'));
+  assert.deepEqual([m.name, m.start_url, m.scope, m.display, m.background_color], ['Sand pet', './', './', 'standalone', '#000000']);
+  assert.ok(m.icons.some((i) => i.sizes === '192x192') && m.icons.some((i) => i.sizes === '512x512' && i.purpose === 'any') && m.icons.some((i) => i.purpose === 'maskable'));
+  for (const i of m.icons) {
+    const png = readFileSync(join(out, i.src)), side = Number(i.sizes.split('x')[0]);
+    assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], i.src + ' is not a PNG');
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [side, side], i.src + ' is not the size the manifest says');
+  }
+  const page = readFileSync(join(out, 'index.html'), 'utf8');
+  assert.match(page, /<link rel="manifest" href="manifest\.webmanifest">/);
+  assert.match(page, /<meta name="theme-color" content="#000000">/);
+});
 await check('the build ships our own hand tracker beside the page', () => {
   const ours = readFileSync(join(out, 'kezjel', 'hands.js'), 'utf8');
   assert.equal(ours, readFileSync(join(REPO, 'Mobile/web/kezjel/hands.js'), 'utf8'));
