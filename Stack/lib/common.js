@@ -14,7 +14,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
-const FULL = 'H:/VRG/Full';
+const { FULL, fromH } = require('./root');
 const REPO = FULL + '/Planner_VRG_U100';
 const NOTES = FULL + '/notes';
 const MEMORY = 'C:/Users/webag/.claude/projects/H--/memory';
@@ -36,6 +36,7 @@ function normPath(p) {
   if (/^h:\//i.test(p)) p = 'H:' + p.slice(2);
   // the -mirror and the old H:/Planner_VRG_U100 root are the same repo
   p = p.replace(/^H:\/VRG\/Backup\/code\/Planner_VRG_U100-mirror/i, REPO).replace(/^H:\/Planner_VRG_U100/i, REPO);
+  p = fromH(p, FULL);
   if (p.toLowerCase().startsWith(REPO.toLowerCase() + '/')) return p.slice(REPO.length + 1);
   if (p.toLowerCase() === REPO.toLowerCase()) return '.';
   return p;

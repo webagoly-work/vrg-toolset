@@ -74,3 +74,10 @@ test('signals: a broken import is red, a cycle amber', () => {
   assert.equal(J.nodes.find(n => n.id === 'J:import-broken.a/app.js').state, 'red');
   assert.equal(J.nodes.find(n => n.kind === 'import-cycle').state, 'amber');
 });
+
+test('a HEX page or stylesheet: design/… is Hex/design, as its scheme serves it; elsewhere it stays broken', () => {
+  const src = { 'Hex/desktop/ui/client/base.css': '@import "design/fonts/fonts.css";', 'Hex/design/fonts/fonts.css': '', 'x/a.css': '@import "design/fonts/fonts.css";' };
+  const r = I.scan(Object.keys(src), f => src[f]);
+  assert.deepEqual(r.edges.map(e => e.slice(0, 2)), [['Hex/desktop/ui/client/base.css', 'Hex/design/fonts/fonts.css']]);
+  assert.deepEqual(r.broken.map(b => b[0]), ['x/a.css']);
+});
