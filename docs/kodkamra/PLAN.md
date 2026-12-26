@@ -1,7 +1,8 @@
 # Ködkamra: the point-cloud stage. Forked development plan
 
 *2026-12-26. Working name **Ködkamra** (cloud chamber: the instrument that makes particles visible); the name is
-question Q1. A plan only: nothing is built yet. Written from the Founder's brief on the holographic game interface in
+question Q1. **State:** the Founder said to proceed on the proposals of §8 (2026-12-26); P0 and KK-01 to KK-05 are
+built in `Kodkamra/` (its README; the seams as they stand: `CONTRACTS.md`). Next: KK-06, the stage page. Written from the Founder's brief on the holographic game interface in
 Westworld season 4 (volumetric actor capture, LiDAR sets, a painterly cloud of points that morphs on a spoken prompt,
 seen with true parallax inside a glass workstation, next to a map and a spiral story interface). The facts about the
 show's production are taken from that brief and were not checked here.*
@@ -214,17 +215,17 @@ P2's forks are independent of each other and of P3 to P5's scouting, so they can
 
 ### Work packages for P0 and P1
 
-| WP | What | Depends on |
-|---|---|---|
-| KK-01 | `cloud.js`: columns, subset, defaults; `vrg-cloud` v1 write and read; facts | Q2 |
-| KK-02 | readers: PLY, XYZ, COLMAP `points3D`; a sampled-model source with known sizes | KK-01 |
-| KK-03 | `recipe.js`: the stack evaluator, six starter operators, seeded | KK-01 |
-| KK-04 | `morph-paired.js` with the morph facts, on beats | KK-01 |
-| KK-05 | `look-sprites`: shader text as data, the uniform check, the `vrg-look` record | KK-01 |
-| KK-06 | the stage page: glass volume, orbit, pick; build script in the SandPet manner | KK-05 |
-| KK-07 | the generated panel and the patch-and-undo list | KK-03, KK-05 |
-| KK-08 | registry: `launcher/vrg-menu.json`, `launcher/vrg-catalog.json`, the checks, the Kapu rebuild (needs H:) | KK-06 |
-| KK-09 | browser test of the built page; the frame-rate measurement at three counts | KK-06 |
+| WP | What | Depends on | State |
+|---|---|---|---|
+| KK-01 | `cloud.js`: columns, subset, defaults; `vrg-cloud` v1 write and read; facts | Q2 | built |
+| KK-02 | readers: PLY, XYZ, COLMAP `points3D`; a sampled-model source with known sizes | KK-01 | built |
+| KK-03 | `recipe.js`: the stack evaluator, six starter operators, seeded | KK-01 | built |
+| KK-04 | `morph-paired.js` with the morph facts, on beats | KK-01 | built |
+| KK-05 | `look-sprites`: shader text as data, the uniform check, the `vrg-look` record | KK-01 | built |
+| KK-06 | the stage page: glass volume, orbit, pick; build script in the SandPet manner | KK-05 | open |
+| KK-07 | the generated panel and the patch-and-undo list | KK-03, KK-05 | open |
+| KK-08 | registry: `launcher/vrg-menu.json`, `launcher/vrg-catalog.json`, the checks, the Kapu rebuild (needs H:) | KK-06 | open |
+| KK-09 | browser test of the built page; the frame-rate measurement at three counts | KK-06 | open |
 
 ## 6. How the forks are run
 
