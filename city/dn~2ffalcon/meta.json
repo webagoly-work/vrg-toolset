@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "dn/falcon",
+ "key": "dn~2ffalcon",
+ "sha": "6da9091b77b8eaa80fdbe36b94567907005fc8c0",
+ "head": "6da9091b",
+ "scannedAt": "2026-12-24T09:14:24.161Z",
+ "commits": 1188,
+ "files": 4199,
+ "htmlBytes": 2069236,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/51553229829"
+}

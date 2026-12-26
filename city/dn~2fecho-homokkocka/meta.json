@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "dn/echo-homokkocka",
+ "key": "dn~2fecho-homokkocka",
+ "sha": "677239e81976811fa910e4737ddc75e4822a8f99",
+ "head": "677239e8",
+ "scannedAt": "2026-12-23T16:32:29.531Z",
+ "commits": 1178,
+ "files": 4176,
+ "htmlBytes": 2064716,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/51382725762"
+}

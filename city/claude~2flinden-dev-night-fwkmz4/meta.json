@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/linden-dev-night-fwkmz4",
+ "key": "claude~2flinden-dev-night-fwkmz4",
+ "sha": "3e9f4469f8af7b1afe7bb1c6918d6b1bf25eb71b",
+ "head": "3e9f4469",
+ "scannedAt": "2026-12-23T23:32:34.062Z",
+ "commits": 1178,
+ "files": 4170,
+ "htmlBytes": 2063717,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/51464270696"
+}

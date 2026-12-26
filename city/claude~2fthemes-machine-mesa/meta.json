@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/themes-machine-mesa",
+ "key": "claude~2fthemes-machine-mesa",
+ "sha": "11036ad79efefa0492368a499ea11b13b83d55fe",
+ "head": "11036ad7",
+ "scannedAt": "2026-12-13T06:17:49.831Z",
+ "commits": 779,
+ "files": 3289,
+ "htmlBytes": 1871770,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/49075891678"
+}

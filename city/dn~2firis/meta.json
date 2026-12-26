@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "dn/iris",
+ "key": "dn~2firis",
+ "sha": "fa19101e3bd6fab6fd7011cae1be732ca2846f69",
+ "head": "fa19101e",
+ "scannedAt": "2026-12-15T15:18:38.695Z",
+ "commits": 1046,
+ "files": 3853,
+ "htmlBytes": 1996460,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/49574056010"
+}

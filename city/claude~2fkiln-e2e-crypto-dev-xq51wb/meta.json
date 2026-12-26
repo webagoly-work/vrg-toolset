@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/kiln-e2e-crypto-dev-xq51wb",
+ "key": "claude~2fkiln-e2e-crypto-dev-xq51wb",
+ "sha": "473f440d2847718d1b1a32468e2eeaaf738a7d51",
+ "head": "473f440d",
+ "scannedAt": "2026-12-23T10:14:53.767Z",
+ "commits": 1177,
+ "files": 4156,
+ "htmlBytes": 2062026,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/51306870904"
+}

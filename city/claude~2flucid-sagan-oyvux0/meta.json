@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/lucid-sagan-oyvux0",
+ "key": "claude~2flucid-sagan-oyvux0",
+ "sha": "97f1a81ffbb7ed6d7a5b2e3d39fc63260cfa813e",
+ "head": "97f1a81f",
+ "scannedAt": "2026-12-22T20:12:50.120Z",
+ "commits": 1172,
+ "files": 4139,
+ "htmlBytes": 2058588,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/51158585677"
+}

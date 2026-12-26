@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "wt/night-quality",
+ "key": "wt~2fnight-quality",
+ "sha": "b9a70761d3d0bba5ed762e4a00ba86562a7d3187",
+ "head": "b9a70761",
+ "scannedAt": "2026-12-02T23:42:55.411Z",
+ "commits": 829,
+ "files": 3348,
+ "htmlBytes": 1888668,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/46997073131"
+}

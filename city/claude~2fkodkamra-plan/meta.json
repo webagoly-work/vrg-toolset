@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/kodkamra-plan",
+ "key": "claude~2fkodkamra-plan",
+ "sha": "3c018e386189ee924ade7ad48cba312f80722f33",
+ "head": "3c018e38",
+ "scannedAt": "2026-12-26T22:08:21.680Z",
+ "commits": 1206,
+ "files": 4249,
+ "htmlBytes": 2082018,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/52015810887"
+}

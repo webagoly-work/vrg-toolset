@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "dn/vista",
+ "key": "dn~2fvista",
+ "sha": "54de488f0aaba08211dea58caa177c650db5f97a",
+ "head": "54de488f",
+ "scannedAt": "2026-12-24T10:54:11.996Z",
+ "commits": 1196,
+ "files": 4227,
+ "htmlBytes": 2074685,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/51569843978"
+}

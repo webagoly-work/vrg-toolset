@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "dn/juniper",
+ "key": "dn~2fjuniper",
+ "sha": "ba5fe4c57f58cfbf0ce95a9d2fc7e9728e8f37b7",
+ "head": "ba5fe4c5",
+ "scannedAt": "2026-12-19T22:15:19.721Z",
+ "commits": 1137,
+ "files": 4038,
+ "htmlBytes": 2038616,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/50546582083"
+}

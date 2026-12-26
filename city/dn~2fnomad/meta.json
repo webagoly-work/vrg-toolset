@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "dn/nomad",
+ "key": "dn~2fnomad",
+ "sha": "17d04b883ea57b6791da181cfc4bb1824d16800a",
+ "head": "17d04b88",
+ "scannedAt": "2026-12-24T16:04:30.554Z",
+ "commits": 1189,
+ "files": 4197,
+ "htmlBytes": 2069266,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/51620790632"
+}

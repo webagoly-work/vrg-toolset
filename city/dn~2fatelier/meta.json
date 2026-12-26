@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "dn/atelier",
+ "key": "dn~2fatelier",
+ "sha": "38cf6f79edff717e6e6c06d65da231ed7960782e",
+ "head": "38cf6f79",
+ "scannedAt": "2026-12-22T17:22:25.986Z",
+ "commits": 1124,
+ "files": 4013,
+ "htmlBytes": 2033011,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/51121823898"
+}

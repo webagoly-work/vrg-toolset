@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/sand-pet-companion",
+ "key": "claude~2fsand-pet-companion",
+ "sha": "6fb4029b1fb957be7f2ab497678b0967ce071b3f",
+ "head": "6fb4029b",
+ "scannedAt": "2026-12-26T18:14:19.836Z",
+ "commits": 1266,
+ "files": 4399,
+ "htmlBytes": 2112149,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/51988128143"
+}

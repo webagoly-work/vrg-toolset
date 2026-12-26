@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/epic-edison-ew5nmh",
+ "key": "claude~2fepic-edison-ew5nmh",
+ "sha": "cabae5a292c11ba809161de1d48994bc3c3f22c2",
+ "head": "cabae5a2",
+ "scannedAt": "2026-12-19T11:04:19.357Z",
+ "commits": 1125,
+ "files": 4011,
+ "htmlBytes": 2032700,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/50479548362"
+}

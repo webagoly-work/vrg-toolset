@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "dn/quay",
+ "key": "dn~2fquay",
+ "sha": "043510990e9c94283bc7d04aa9cad9b6353bb3e5",
+ "head": "04351099",
+ "scannedAt": "2026-12-22T18:22:05.751Z",
+ "commits": 1170,
+ "files": 4117,
+ "htmlBytes": 2058817,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/51134855733"
+}

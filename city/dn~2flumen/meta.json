@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "dn/lumen",
+ "key": "dn~2flumen",
+ "sha": "f183e13698fc7609de70b69178f52dd423280376",
+ "head": "f183e136",
+ "scannedAt": "2026-12-15T05:53:44.355Z",
+ "commits": 1048,
+ "files": 3856,
+ "htmlBytes": 1997076,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/49474658988"
+}

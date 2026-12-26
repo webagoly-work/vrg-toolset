@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/peaceful-tesla-ogtqkl",
+ "key": "claude~2fpeaceful-tesla-ogtqkl",
+ "sha": "34c1c4bda05af3675965e3fb6d06072ede5b736a",
+ "head": "34c1c4bd",
+ "scannedAt": "2026-12-24T01:57:43.882Z",
+ "commits": 1201,
+ "files": 4218,
+ "htmlBytes": 2076767,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/51487032452"
+}

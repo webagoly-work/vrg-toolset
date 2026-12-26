@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "worktree-hextower",
+ "key": "worktree-hextower",
+ "sha": "1b96557fba404a66f47bd2812b2275df466e7e8e",
+ "head": "1b96557f",
+ "scannedAt": "2026-12-23T09:16:19.624Z",
+ "commits": 1265,
+ "files": 4461,
+ "htmlBytes": 2125448,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/51295668804"
+}

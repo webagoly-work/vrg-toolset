@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/grain-sand-pet-hardware-2fwpg1",
+ "key": "claude~2fgrain-sand-pet-hardware-2fwpg1",
+ "sha": "d407785b6c79458736cf41b412276d04fc5391c8",
+ "head": "d407785b",
+ "scannedAt": "2026-12-24T16:48:49.357Z",
+ "commits": 1179,
+ "files": 4191,
+ "htmlBytes": 2066695,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/51628157502"
+}

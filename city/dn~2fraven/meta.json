@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "dn/raven",
+ "key": "dn~2fraven",
+ "sha": "a9b018d081df4607b5d8478529da6217e8ef6e18",
+ "head": "a9b018d0",
+ "scannedAt": "2026-12-15T08:29:44.745Z",
+ "commits": 1045,
+ "files": 3850,
+ "htmlBytes": 1995771,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/49497860820"
+}

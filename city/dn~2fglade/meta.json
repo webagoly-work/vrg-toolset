@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "dn/glade",
+ "key": "dn~2fglade",
+ "sha": "6d4a073d52c2a1269151bd12f91f72ea548d2055",
+ "head": "6d4a073d",
+ "scannedAt": "2026-12-19T21:12:15.333Z",
+ "commits": 1143,
+ "files": 4061,
+ "htmlBytes": 2042567,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/50540292928"
+}

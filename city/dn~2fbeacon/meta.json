@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "dn/beacon",
+ "key": "dn~2fbeacon",
+ "sha": "47548afa0e09c0c8e6b7f5a60a0147dc9a65c389",
+ "head": "47548afa",
+ "scannedAt": "2026-12-24T16:02:56.676Z",
+ "commits": 1198,
+ "files": 4238,
+ "htmlBytes": 2076566,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/51620575997"
+}

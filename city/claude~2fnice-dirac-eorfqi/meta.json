@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/nice-dirac-eorfqi",
+ "key": "claude~2fnice-dirac-eorfqi",
+ "sha": "714b6f8b05b650b73d9b701742e2c9ba54376a30",
+ "head": "714b6f8b",
+ "scannedAt": "2026-12-23T09:33:03.945Z",
+ "commits": 1267,
+ "files": 4480,
+ "htmlBytes": 2128675,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/51298837001"
+}

@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "dn/prism",
+ "key": "dn~2fprism",
+ "sha": "171ebe02c3103fd380692133c4cf276048f8f711",
+ "head": "171ebe02",
+ "scannedAt": "2026-12-17T02:36:42.124Z",
+ "commits": 1103,
+ "files": 3979,
+ "htmlBytes": 2023848,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/49960699599"
+}

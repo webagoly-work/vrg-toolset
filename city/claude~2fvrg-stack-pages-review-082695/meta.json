@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/vrg-stack-pages-review-082695",
+ "key": "claude~2fvrg-stack-pages-review-082695",
+ "sha": "146344a5a181c7a4f08a1acab4ee30577cd6f67b",
+ "head": "146344a5",
+ "scannedAt": "2026-12-02T23:42:55.376Z",
+ "commits": 363,
+ "files": 1910,
+ "htmlBytes": 1595900,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/46997072798"
+}

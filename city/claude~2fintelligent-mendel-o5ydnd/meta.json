@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/intelligent-mendel-o5ydnd",
+ "key": "claude~2fintelligent-mendel-o5ydnd",
+ "sha": "e68c5ee4e930805b38da501e18feb8cbfc27dcca",
+ "head": "e68c5ee4",
+ "scannedAt": "2026-12-14T07:53:58.691Z",
+ "commits": 1021,
+ "files": 3795,
+ "htmlBytes": 1984772,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/49239129129"
+}

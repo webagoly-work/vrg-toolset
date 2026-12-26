@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/tender-faraday-r7jebg",
+ "key": "claude~2ftender-faraday-r7jebg",
+ "sha": "5f299bfa3b91e880d64cc2fe3446bfeff3b3fa8d",
+ "head": "5f299bfa",
+ "scannedAt": "2026-12-23T09:25:02.076Z",
+ "commits": 1266,
+ "files": 4494,
+ "htmlBytes": 2130259,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/51297304213"
+}

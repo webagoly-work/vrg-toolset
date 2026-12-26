@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "dn/yarrow",
+ "key": "dn~2fyarrow",
+ "sha": "f9bc66ad8770aaa4c145cab87d0abf3ea3542f0b",
+ "head": "f9bc66ad",
+ "scannedAt": "2026-12-16T21:51:58.281Z",
+ "commits": 1050,
+ "files": 3868,
+ "htmlBytes": 1999170,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/49913879299"
+}

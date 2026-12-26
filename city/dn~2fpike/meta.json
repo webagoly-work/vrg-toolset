@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "dn/pike",
+ "key": "dn~2fpike",
+ "sha": "0cd1fd62c6a93665aec123720bcc71d74ceb4e28",
+ "head": "0cd1fd62",
+ "scannedAt": "2026-12-15T02:44:07.541Z",
+ "commits": 1045,
+ "files": 3853,
+ "htmlBytes": 1996196,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/49449176744"
+}

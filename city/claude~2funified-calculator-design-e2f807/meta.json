@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/unified-calculator-design-e2f807",
+ "key": "claude~2funified-calculator-design-e2f807",
+ "sha": "eca2cb3ced1fcd552d7a888c9ba7b9143c4f89a9",
+ "head": "eca2cb3c",
+ "scannedAt": "2026-12-02T23:42:52.495Z",
+ "commits": 433,
+ "files": 2200,
+ "htmlBytes": 1648641,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/46997070266"
+}

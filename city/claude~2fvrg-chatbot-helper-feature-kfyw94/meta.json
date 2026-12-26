@@ -1,0 +1,13 @@
+{
+ "kind": "vrg-city-meta",
+ "version": 1,
+ "branch": "claude/vrg-chatbot-helper-feature-kfyw94",
+ "key": "claude~2fvrg-chatbot-helper-feature-kfyw94",
+ "sha": "3ec22bc6807ffc8835c31f18ea1bc50081f3d191",
+ "head": "3ec22bc6",
+ "scannedAt": "2026-12-07T14:11:13.257Z",
+ "commits": 875,
+ "files": 3595,
+ "htmlBytes": 1932191,
+ "run": "https://github.com/webagoly-work/vrg-toolset/actions/runs/47838825012"
+}
