@@ -61,6 +61,22 @@ export const LOOKS = {
   },
 };
 
+// the glass round the stage: plain lines, the same for every look
+export const GLASS_GLSL = {
+  vs: `#version 300 es
+precision highp float;
+uniform mat4 uVP;
+in vec3 aP;
+void main(){gl_Position=uVP*vec4(aP,1.);}`,
+  fs: `#version 300 es
+precision highp float;
+uniform vec4 uC;
+out vec4 O;
+void main(){O=uC;}`,
+  uniforms: (env, colour) => ({ uVP: env.vp, uC: colour }),
+  attributes: { aP: 'P' },
+};
+
 export function newLook(kind = 'sprites', params = {}) {
   return { format: LOOK_FORMAT, version: LOOK_VERSION, kind, params };
 }

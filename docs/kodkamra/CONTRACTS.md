@@ -11,9 +11,9 @@ missing) and a list of facts every fork behind the seam must pass. "Held" means 
 | S3 Recipe | `checkRecipe`, `checkOp` (`recipe.js`) | `OPS` | A Stack, and B Graph's file format and evaluation (no editor) |
 | S4 Solver | `checkSolver` | | none (the Sand pet's four engines are the model; they move over at P3) |
 | S5 Compute | `checkBackend` | | the processor only, as plain modules |
-| S6 Look | `checkLook` (`look.js`), `checkLookKind` | `LOOKS` | A Sprites, as program text (not yet drawn: KK-06) |
+| S6 Look | `checkLook` (`look.js`), `checkLookKind` | `LOOKS` | A Sprites |
 | S7 Morph | `checkMorph`, `checkMorphPlan` | `MORPHS` | A Paired |
-| S7' Stage | `checkStage` | | none (KK-06) |
+| S7' Stage | `checkStage` | | A Own page (`kodkamra.html`; arithmetic in `camera.js`) |
 | S8 Director | `checkPatchShape` | | none (KK-07) |
 
 ## The records
@@ -53,7 +53,10 @@ A missing column reads as its default: `Cd` white, `size` 1, `v` and `N` zero. A
 | S7 | the count is the greater of the two and the difference is declared; no point of either cloud is lost | held |
 | S7 | no point leaves the box round A and B on the way | held |
 | S7 | the same seed plans the same change | held |
-| S7' | the cloud's centre stays fixed under orbit; pick returns the point drawn under the pointer | todo |
+| S7 | any two of the page's scenes can be morphed, and the way stays inside the glass | held |
+| S7' | the cloud's centre stays fixed under orbit | held, in arithmetic (`stage.test.js`) and on the drawn page (`browser.js`: the lit pixels' middle, from four sides) |
+| S7' | pick returns the point drawn under the pointer: the nearest of those whose disc covers it, none in empty space | held, in arithmetic and by a real click on the page |
+| S7' | from the fitting distance the glass is wholly on the screen, wide or tall | held |
 | S8 | an invalid patch changes nothing and says why; every patch can be undone | todo |
 
 ## Adding a fork

@@ -3,33 +3,55 @@
 The point-cloud stage: one primitive (the cloud), eight seams, forks behind every seam. The plan is
 `docs/kodkamra/PLAN.md`, the seams and what each owes are `docs/kodkamra/CONTRACTS.md`. Working name (plan Q1).
 
-**State (2026-12-26):** P0 and work packages KK-01 to KK-05 are built: the modules below, tested with plain node.
-There is no page yet (KK-06), so nothing is in the START registry or the catalog (KK-08).
+**State (2026-12-26):** P0 and work packages KK-01 to KK-06 are built: the modules below, tested with plain node, and
+the stage page `kodkamra.html` (one file, no library, no network; open it in a browser with WebGL2). Not yet in the
+START registry or the catalog: KK-08 needs the H: session, where the checks can resolve the registry's paths.
 
 ## Layout
 
 | Path | What |
 |---|---|
 | `src/modules/` | ES modules with no page and no globals; every top-level name is unique across them, so a single-file build can join them later |
-| `test/` | `node --test` files, one per seam; `contracts.test.js` lists as todo what the unbuilt seams still owe |
+| `src/parts/` | the page's glue only, sharing one scope in name order: WebGL (`20-stage`), the controls, the pointer, a dropped file, the frame (`30-page`) |
+| `src/page.html` | markup and styles; `/*SCRIPT*/` marks where the code goes |
+| `build.js` | joins them into `kodkamra.html`; refuses a top-level name declared in two modules |
+| `test/*.test.js` | `node --test` files, one per seam; `contracts.test.js` lists as todo what the unbuilt seams still owe |
+| `test/browser.js` | opens the built page in headless Chromium (needs Playwright; skipped without it): the only cover of the glue |
 | `tools/to-cloud.js` | any readable source as a `.vcloud` file |
 
 | Module | Seam | What |
 |---|---|---|
 | `cloud.js` | S1 | the cloud: n points and named columns (`P` must be there; `Cd`, `size`, `v`, `N` have stated defaults; any other column is free); subset, merge, bounds, `checkCloud`; the file `vrg-cloud` v1 (`packCloud`, `readCloud`) |
 | `sources.js` | S2 | `SOURCES`: `ply` (ASCII and binary little-endian), `xyz`, `colmap` (`points3D.txt` and `.bin`), `house3d` (the Sketcher's `vrg-house3d` record, in metres once its scale is set), `mesh` (a mesh sampled evenly by area), `shape` (box, sphere, torus, disc of a known size); `writePly` |
-| `recipe.js` | S3 | the record `vrg-recipe` v1: nodes of operators, a stack or a graph in one format; `evaluate(recipe, t, { assets, cache })`, seeded, with a cache that works out again only what is downstream of a change; `OPS`: shape, asset, transform, crop, thin, jitter, colour, attract, merge |
+| `recipe.js` | S3 | the record `vrg-recipe` v1: nodes of operators, a stack or a graph in one format; `evaluate(recipe, t, { assets, cache })`, seeded, with a cache that works out again only what is downstream of a change; `OPS`: shape, asset, transform, crop, thin, jitter, colour, attract, upright, fit, merge |
 | `morph-paired.js` | S7 | `MORPHS.paired`: both clouds in order along a space-filling curve, the k-th to the k-th, with stagger and swing, on beats |
 | `look.js` | S6 | the record `vrg-look` v1; `LOOKS.sprites`: WebGL2 program text, the columns it draws from, the uniforms it wants set (no graphics card is touched here) |
+| `camera.js` | S7' | the stage's arithmetic: the orbit camera, its matrix, where a point falls on the screen, the fitting distance, what a drag does, `pickPoint`, the glass's edges |
+| `scenes.js` | | the recipes the page starts with (house, ring, ball, slab, a loaded file), each upright and fitted so any two can be morphed |
 | `contracts.js` | all | the seams' checks for sources, solvers, backends, looks, morphs, stages and patches |
 | `kk-util.js` | | the seeded generator, the curve, and the one description of settings (`checkParams`, `fillParams`) that operators, looks and morphs share |
 
 ## Commands
 
 ```bash
-cd Kodkamra && npm test                                   # every module test (node --test test/*.test.js)
+node Kodkamra/build.js                                    # write kodkamra.html (--check: exit 1 when it is stale)
+cd Kodkamra && npm test                                   # the build check and every module test
+cd Kodkamra && npm run test:browser                       # the built page in headless Chromium, with frame costs at three counts
 node Kodkamra/tools/to-cloud.js <file> [out.vcloud]       # points3D.txt/.bin, .ply, .xyz or a Ház 3D .json as a cloud file
 ```
+
+## The page
+
+`kodkamra.html`: a cloud in a glass box. Drag to turn it, scroll or pinch to come closer, tap a point to read it.
+**Become** changes it into another scene over the chosen number of beats (90 a minute), from wherever it is, even half
+way through a change. **Light** adds the points up as light, **Shimmer** lets them wander in place, **Turn** is the slow
+orbit that shows the depth. **Open a file** (or a drop) takes a `.ply`, `.xyz`, `.vcloud`, `points3D.txt/.bin` or a
+Ház 3D `.json`, stands it upright, fits it to the glass and becomes it. The address can set it up:
+`#scene=ring&n=200000&turn=0`.
+
+The change is worked out on the processor each frame (the reference). At 200 000 points that arithmetic is the larger
+part of a frame; the fork that does it on the graphics card (two sets of columns, mixed in the vertex program) is the
+next step for S7 and S5, held to the same morph facts.
 
 ## In a few lines
 

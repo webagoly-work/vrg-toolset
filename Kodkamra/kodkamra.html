@@ -1,0 +1,1627 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ködkamra</title>
+<style>
+  :root { --ink: #dfe9f2; --dim: #7f93a6; --line: #24384a; --bg: #05080d; --hi: #6fd3ff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, sans-serif; overflow: hidden; }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #stage:active { cursor: grabbing; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+    background: linear-gradient(transparent, rgba(5, 8, 13, 0.9) 40%); }
+  .group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .group > span { color: var(--dim); font-size: 12px; margin-right: 2px; }
+  button { font: inherit; color: var(--ink); background: rgba(20, 34, 48, 0.85); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; min-height: 36px; cursor: pointer; }
+  button:hover { border-color: var(--hi); }
+  button[aria-pressed="true"] { border-color: var(--hi); color: var(--hi); }
+  button:disabled { opacity: 0.4; cursor: default; }
+  button:focus-visible { outline: 2px solid var(--hi); outline-offset: 2px; }
+  #say { position: fixed; left: 12px; top: 10px; right: 12px; color: var(--dim); font-size: 12px; pointer-events: none; }
+  #say b { color: var(--ink); font-weight: 600; }
+  #drop { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(5, 8, 13, 0.8); border: 2px dashed var(--hi); font-size: 18px; pointer-events: none; }
+  body.dropping #drop { display: flex; }
+  #nogl { display: none; position: fixed; inset: 0; align-items: center; justify-content: center; padding: 24px; text-align: center; }
+  body.nogl #nogl { display: flex; }
+  body.nogl #bar, body.nogl #say { display: none; }
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="The stage: a cloud of points in a glass box. Drag to turn it, scroll or pinch to come closer, tap a point to read it."></canvas>
+<div id="say" role="status"></div>
+<div id="bar">
+  <div class="group" id="scenes"><span>Become</span></div>
+  <div class="group"><span>Over</span><button id="beats" title="How many beats a change takes">4 beats</button></div>
+  <div class="group"><span>Look</span><button id="glow" aria-pressed="false">Light</button><button id="shimmer" aria-pressed="false">Shimmer</button><button id="turn" aria-pressed="true">Turn</button></div>
+  <div class="group"><button id="open">Open a file…</button><input id="file" type="file" hidden accept=".ply,.xyz,.txt,.bin,.json,.vcloud"></div>
+</div>
+<div id="drop">Drop a .ply, .xyz, .vcloud, points3D or Ház 3D file</div>
+<div id="nogl">This page needs WebGL2, which this browser does not offer.</div>
+<script>
+// Ködkamra, the stage page. Built by build.js from src/modules (plain modules, tested with node) and src/parts (this glue).
+(() => {
+'use strict';
+const canvas = document.getElementById('stage'),
+  gl = canvas.getContext('webgl2', { antialias: true, alpha: false });
+if (!gl) {
+  document.body.classList.add('nogl');
+  return;
+}
+// ==== module kk-util
+// kk-util: small maths every Ködkamra module shares. No page, no globals.
+// A seeded generator (mulberry32): the same seed gives the same numbers on every machine, so a recipe is repeatable.
+function kkRng(seed) {
+  let a = seed >>> 0 || 1;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+// a number from a string (FNV-1a), to give each node of a recipe its own seed
+function kkHash(s) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+const kkClamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+const kkSmooth = (t) => {
+  const u = kkClamp(t, 0, 1);
+  return u * u * (3 - 2 * u);
+};
+// spread the low 10 bits of v so that two zero bits follow each bit
+function kkPart(v) {
+  v &= 1023;
+  v = (v | (v << 16)) & 0x030000ff;
+  v = (v | (v << 8)) & 0x0300f00f;
+  v = (v | (v << 4)) & 0x030c30c3;
+  v = (v | (v << 2)) & 0x09249249;
+  return v;
+}
+// the place of a point on a space-filling curve (Morton, 30 bits) inside the box lo..hi
+function kkMorton(x, y, z, lo, hi) {
+  const q = (v, k) => {
+    const d = hi[k] - lo[k];
+    return d > 0 ? Math.min(1023, Math.max(0, Math.floor(((v - lo[k]) / d) * 1024))) : 0;
+  };
+  return (kkPart(q(x, 0)) | (kkPart(q(y, 1)) << 1) | (kkPart(q(z, 2)) << 2)) >>> 0;
+}
+
+// ---- parameters: one description for an operator's, a look's or a morph's settings.
+// A schema is { name: { type, default, min?, max?, options? } }; type is number, int, bool, vec3, color, choice or text.
+// The same description later draws the panel (S8) and checks a patch before it is applied.
+function checkParams(schema, params, where = '') {
+  for (const k of Object.keys(params || {})) {
+    const d = schema[k],
+      v = params[k];
+    if (!d) return where + k + ': no such setting';
+    if (d.type === 'number' || d.type === 'int') {
+      if (typeof v !== 'number' || !Number.isFinite(v)) return where + k + ' is not a number';
+      if (d.type === 'int' && Math.floor(v) !== v) return where + k + ' is not whole';
+      if (d.min !== undefined && v < d.min) return where + k + ' is under ' + d.min;
+      if (d.max !== undefined && v > d.max) return where + k + ' is over ' + d.max;
+    } else if (d.type === 'bool') {
+      if (typeof v !== 'boolean') return where + k + ' is not true or false';
+    } else if (d.type === 'vec3' || d.type === 'color') {
+      if (!Array.isArray(v) || v.length !== 3 || v.some((x) => typeof x !== 'number' || !Number.isFinite(x))) return where + k + ' is not three numbers';
+      if (d.type === 'color' && v.some((x) => x < 0 || x > 1)) return where + k + ' is not a colour (0..1)';
+    } else if (d.type === 'choice') {
+      if (!d.options.includes(v)) return where + k + ' is not one of ' + d.options.join(', ');
+    } else if (d.type === 'text') {
+      if (typeof v !== 'string') return where + k + ' is not text';
+    } else return where + k + ': unknown type ' + d.type;
+  }
+  return '';
+}
+// the settings with every default filled in
+function fillParams(schema, params) {
+  const o = {};
+  for (const k of Object.keys(schema)) o[k] = params && params[k] !== undefined ? params[k] : schema[k].default;
+  return o;
+}
+// ==== module cloud
+// cloud: the one thing the Ködkamra stores (seam S1, fork A "Columns"). A cloud is n points and named columns; a column
+// is one typed array holding `size` numbers a point. Only P (the place) must be there; a column that is missing reads as
+// its stated default (CLOUD_DEFAULTS), so a look can always ask for a colour and a size.
+//   { format: 'vrg-cloud', version: 1, n, units, up, columns: { P: { size: 3, type: 'f32', data }, ... } }
+// units: what one unit is ('m', 'mm', 'unit' when unknown). up: the axis that points up ('y', 'z', '-y', ...).
+// Nothing here changes a cloud it is given: every call hands back a new cloud, and may share an untouched column.
+const CLOUD_FORMAT = 'vrg-cloud';
+const CLOUD_VERSION = 1;
+const CLOUD_TYPES = { f32: Float32Array, u8: Uint8Array, u32: Uint32Array };
+const CLOUD_UPS = ['x', 'y', 'z', '-x', '-y', '-z'];
+// what a missing column is: the place has none; colour white; size 1; speed, normal none
+const CLOUD_DEFAULTS = {
+  Cd: { size: 3, type: 'f32', fill: [1, 1, 1] },
+  size: { size: 1, type: 'f32', fill: [1] },
+  v: { size: 3, type: 'f32', fill: [0, 0, 0] },
+  N: { size: 3, type: 'f32', fill: [0, 0, 0] },
+};
+
+function newCloud(n, opts = {}) {
+  return {
+    format: CLOUD_FORMAT,
+    version: CLOUD_VERSION,
+    n,
+    units: opts.units || 'unit',
+    up: opts.up || 'y',
+    columns: { P: { size: 3, type: 'f32', data: new Float32Array(n * 3) } },
+  };
+}
+// the same cloud with one column set (a new cloud; the other columns are shared)
+function withColumn(c, name, size, type, data) {
+  const T = CLOUD_TYPES[type];
+  if (!T) throw new Error('cloud: unknown type ' + type);
+  const d = data instanceof T ? data : T.from(data);
+  if (d.length !== c.n * size) throw new Error('cloud: column ' + name + ' has ' + d.length + ' numbers, not ' + c.n * size);
+  return { ...c, columns: { ...c.columns, [name]: { size, type, data: d } } };
+}
+const hasColumn = (c, name) => !!c.columns[name];
+// a column to read: the cloud's own, or its default filled out. { size, type, data }
+function columnOf(c, name) {
+  const col = c.columns[name];
+  if (col) return col;
+  const d = CLOUD_DEFAULTS[name];
+  if (!d) throw new Error('cloud: no column ' + name + ' and no default for it');
+  const data = new CLOUD_TYPES[d.type](c.n * d.size);
+  for (let i = 0; i < data.length; i++) data[i] = d.fill[i % d.size];
+  return { size: d.size, type: d.type, data };
+}
+// the points at these places in the list, in that order, every column in step
+function subsetCloud(c, index) {
+  const m = index.length,
+    columns = {};
+  for (const [name, col] of Object.entries(c.columns)) {
+    const data = new CLOUD_TYPES[col.type](m * col.size);
+    for (let k = 0; k < m; k++) {
+      const i = index[k];
+      if (!(i >= 0 && i < c.n)) throw new Error('cloud: no point ' + i);
+      for (let s = 0; s < col.size; s++) data[k * col.size + s] = col.data[i * col.size + s];
+    }
+    columns[name] = { size: col.size, type: col.type, data };
+  }
+  return { ...c, n: m, columns };
+}
+// two clouds as one; a column only one of them has is filled from its default in the other
+function mergeClouds(a, b) {
+  if (a.units !== b.units || a.up !== b.up) throw new Error('cloud: cannot merge ' + a.units + '/' + a.up + ' with ' + b.units + '/' + b.up);
+  const columns = {};
+  for (const name of new Set([...Object.keys(a.columns), ...Object.keys(b.columns)])) {
+    const ca = columnOf(a, name),
+      cb = columnOf(b, name);
+    if (ca.size !== cb.size || ca.type !== cb.type) throw new Error('cloud: column ' + name + ' differs between the two');
+    const data = new CLOUD_TYPES[ca.type](ca.data.length + cb.data.length);
+    data.set(ca.data, 0);
+    data.set(cb.data, ca.data.length);
+    columns[name] = { size: ca.size, type: ca.type, data };
+  }
+  return { ...a, n: a.n + b.n, columns };
+}
+// the box round every point: { lo: [x,y,z], hi: [x,y,z] } (all zero for an empty cloud)
+function boundsOf(c) {
+  const P = c.columns.P.data,
+    lo = [Infinity, Infinity, Infinity],
+    hi = [-Infinity, -Infinity, -Infinity];
+  if (!c.n) return { lo: [0, 0, 0], hi: [0, 0, 0] };
+  for (let i = 0; i < c.n; i++)
+    for (let k = 0; k < 3; k++) {
+      const v = P[i * 3 + k];
+      if (v < lo[k]) lo[k] = v;
+      if (v > hi[k]) hi[k] = v;
+    }
+  return { lo, hi };
+}
+// is it a cloud? '' when it is, else what is wrong
+function checkCloud(c) {
+  if (!c || c.format !== CLOUD_FORMAT) return 'not a ' + CLOUD_FORMAT;
+  if (c.version !== CLOUD_VERSION) return CLOUD_FORMAT + ' version ' + c.version + ' is not known';
+  if (!(Number.isInteger(c.n) && c.n >= 0)) return 'n is not a count';
+  if (typeof c.units !== 'string' || !c.units) return 'no units';
+  if (!CLOUD_UPS.includes(c.up)) return 'up is not an axis';
+  if (!c.columns || !c.columns.P) return 'no column P';
+  if (c.columns.P.size !== 3 || c.columns.P.type !== 'f32') return 'P is not three f32 a point';
+  for (const [name, col] of Object.entries(c.columns)) {
+    const T = CLOUD_TYPES[col.type];
+    if (!T) return name + ': unknown type ' + col.type;
+    if (!(Number.isInteger(col.size) && col.size >= 1)) return name + ': size is not a count';
+    if (!(col.data instanceof T)) return name + ': data is not ' + col.type;
+    if (col.data.length !== c.n * col.size) return name + ': ' + col.data.length + ' numbers for ' + c.n + ' points of ' + col.size;
+    const d = CLOUD_DEFAULTS[name];
+    if (d && (d.size !== col.size || d.type !== col.type)) return name + ' must be ' + d.size + ' ' + d.type + ' a point';
+  }
+  return '';
+}
+
+// ---- the file: one line of JSON that opens with format and version and lists the columns, padded with spaces to a
+// multiple of 8 bytes, then the columns' bytes in that order, little-endian, each padded to a multiple of 4.
+const LITTLE = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
+function leBytes(col) {
+  const T = CLOUD_TYPES[col.type],
+    w = T.BYTES_PER_ELEMENT,
+    out = new Uint8Array(col.data.length * w);
+  out.set(new Uint8Array(col.data.buffer, col.data.byteOffset, col.data.byteLength));
+  if (!LITTLE && w > 1) for (let i = 0; i < out.length; i += w) out.subarray(i, i + w).reverse();
+  return out;
+}
+function packCloud(c) {
+  const bad = checkCloud(c);
+  if (bad) throw new Error('cloud: ' + bad);
+  const names = Object.keys(c.columns),
+    head = { format: CLOUD_FORMAT, version: CLOUD_VERSION, n: c.n, units: c.units, up: c.up, columns: names.map((name) => ({ name, size: c.columns[name].size, type: c.columns[name].type })) };
+  let text = JSON.stringify(head);
+  let hb = new TextEncoder().encode(text);
+  text += ' '.repeat((8 - ((hb.length + 1) % 8)) % 8) + '\n';
+  hb = new TextEncoder().encode(text);
+  const parts = names.map((name) => leBytes(c.columns[name])),
+    pad = (len) => (4 - (len % 4)) % 4,
+    total = hb.length + parts.reduce((s, p) => s + p.length + pad(p.length), 0),
+    out = new Uint8Array(total);
+  out.set(hb, 0);
+  let o = hb.length;
+  for (const p of parts) {
+    out.set(p, o);
+    o += p.length + pad(p.length);
+  }
+  return out;
+}
+function readCloud(bytes) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes),
+    nl = b.indexOf(10);
+  if (nl < 0 || b[0] !== 123) throw new Error('cloud: not a ' + CLOUD_FORMAT + ' file');
+  let head;
+  try {
+    head = JSON.parse(new TextDecoder().decode(b.subarray(0, nl)));
+  } catch {
+    throw new Error('cloud: not a ' + CLOUD_FORMAT + ' file');
+  }
+  if (head.format !== CLOUD_FORMAT) throw new Error('cloud: format ' + head.format + ' is not ' + CLOUD_FORMAT);
+  if (head.version !== CLOUD_VERSION) throw new Error('cloud: ' + CLOUD_FORMAT + ' version ' + head.version + ' is not known');
+  const c = { format: CLOUD_FORMAT, version: CLOUD_VERSION, n: head.n, units: head.units, up: head.up, columns: {} };
+  let o = nl + 1;
+  for (const d of head.columns) {
+    const T = CLOUD_TYPES[d.type];
+    if (!T) throw new Error('cloud: column ' + d.name + ' has unknown type ' + d.type);
+    const len = head.n * d.size * T.BYTES_PER_ELEMENT;
+    if (o + len > b.length) throw new Error('cloud: the file ends inside column ' + d.name);
+    const raw = b.slice(o, o + len); // a copy: aligned, and not tied to the file's buffer
+    if (!LITTLE && T.BYTES_PER_ELEMENT > 1) for (let i = 0; i < raw.length; i += T.BYTES_PER_ELEMENT) raw.subarray(i, i + T.BYTES_PER_ELEMENT).reverse();
+    c.columns[d.name] = { size: d.size, type: d.type, data: new T(raw.buffer, 0, head.n * d.size) };
+    o += len + ((4 - (len % 4)) % 4);
+  }
+  const bad = checkCloud(c);
+  if (bad) throw new Error('cloud: ' + bad);
+  return c;
+}
+// ==== module sources
+// sources: where clouds come from (seam S2). A source is { kind, load(input, opts) -> cloud } and says what one unit is
+// and which way is up. Here: fork A "Photos" (COLMAP's points3D, a fused PLY, the Sketcher's Ház 3D record), fork B
+// "Models" (a mesh sampled into points) and the simplest of fork C "Procedures" (shapes of known size, for tests).
+
+const srcText = (input) => (typeof input === 'string' ? input : new TextDecoder().decode(input));
+const srcBytes = (input) => (input instanceof Uint8Array ? input : typeof input === 'string' ? new TextEncoder().encode(input) : new Uint8Array(input));
+function srcCloud(n, P, rgb, opts, units, up) {
+  let c = newCloud(n, { units: opts.units || units, up: opts.up || up });
+  c = withColumn(c, 'P', 3, 'f32', P);
+  if (rgb) c = withColumn(c, 'Cd', 3, 'f32', rgb);
+  return c;
+}
+
+// ---- PLY: the vertices of an ASCII or binary little-endian file. x y z -> P; red green blue -> Cd (0..1); nx ny nz -> N;
+// any other numeric property becomes a one-number column of its own name.
+const PLY_SIZE = { char: 1, int8: 1, uchar: 1, uint8: 1, short: 2, int16: 2, ushort: 2, uint16: 2, int: 4, int32: 4, uint: 4, uint32: 4, float: 4, float32: 4, double: 8, float64: 8 };
+function plyGet(dv, t, o) {
+  switch (PLY_SIZE[t] && t) {
+    case 'char': case 'int8': return dv.getInt8(o);
+    case 'uchar': case 'uint8': return dv.getUint8(o);
+    case 'short': case 'int16': return dv.getInt16(o, true);
+    case 'ushort': case 'uint16': return dv.getUint16(o, true);
+    case 'int': case 'int32': return dv.getInt32(o, true);
+    case 'uint': case 'uint32': return dv.getUint32(o, true);
+    case 'float': case 'float32': return dv.getFloat32(o, true);
+    case 'double': case 'float64': return dv.getFloat64(o, true);
+    default: throw new Error('ply: unknown property type ' + t);
+  }
+}
+function readPly(input, opts = {}) {
+  const b = srcBytes(input);
+  let i = 0,
+    head = '';
+  while (i < b.length && !head.endsWith('end_header\n')) head += String.fromCharCode(b[i++]);
+  const H = head.replace(/\r/g, '').split('\n');
+  if (H[0] !== 'ply' || !head.endsWith('end_header\n')) throw new Error('ply: not a PLY file');
+  const fmt = (H.find((l) => l.startsWith('format ')) || '').split(/\s+/)[1];
+  let n = 0,
+    inV = false,
+    seenV = false;
+  const props = [];
+  for (const l of H) {
+    const p = l.trim().split(/\s+/);
+    if (p[0] === 'element') {
+      if (p[1] === 'vertex') {
+        if (props.length || seenV) throw new Error('ply: two vertex elements');
+        if (H.slice(0, H.indexOf(l)).some((x) => x.startsWith('element '))) throw new Error('ply: the vertices are not the first element');
+        n = +p[2];
+        inV = seenV = true;
+      } else inV = false;
+    } else if (inV && p[0] === 'property') {
+      if (p[1] === 'list') throw new Error('ply: a list among the vertex properties');
+      props.push({ type: p[1], name: p[2] });
+    }
+  }
+  const at = (k) => props.findIndex((p) => p.name === k),
+    ix = ['x', 'y', 'z'].map(at);
+  if (!seenV || ix.some((k) => k < 0)) throw new Error('ply: no vertices with x y z');
+  const rows = new Float64Array(n * props.length);
+  if (fmt === 'ascii') {
+    const lines = new TextDecoder().decode(b.subarray(i)).split('\n').filter((l) => l.trim());
+    if (lines.length < n) throw new Error('ply: ' + lines.length + ' rows for ' + n + ' vertices');
+    for (let v = 0; v < n; v++) {
+      const t = lines[v].trim().split(/\s+/);
+      for (let k = 0; k < props.length; k++) rows[v * props.length + k] = +t[k];
+    }
+  } else if (fmt === 'binary_little_endian') {
+    const offs = [];
+    let stride = 0;
+    for (const p of props) {
+      if (!PLY_SIZE[p.type]) throw new Error('ply: unknown property type ' + p.type);
+      offs.push(stride);
+      stride += PLY_SIZE[p.type];
+    }
+    if (i + n * stride > b.length) throw new Error('ply: the file ends inside the vertices');
+    const dv = new DataView(b.buffer, b.byteOffset + i);
+    for (let v = 0; v < n; v++) for (let k = 0; k < props.length; k++) rows[v * props.length + k] = plyGet(dv, props[k].type, v * stride + offs[k]);
+  } else throw new Error('ply: format ' + fmt + ' is not read');
+  const pick = (ks, scale) => {
+    const out = new Float32Array(n * ks.length);
+    for (let v = 0; v < n; v++) for (let s = 0; s < ks.length; s++) out[v * ks.length + s] = rows[v * props.length + ks[s]] * scale;
+    return out;
+  };
+  const ic = ['red', 'green', 'blue'].map(at),
+    inn = ['nx', 'ny', 'nz'].map(at),
+    isByte = (k) => PLY_SIZE[props[k].type] === 1;
+  let c = srcCloud(n, pick(ix, 1), ic.every((k) => k >= 0) ? pick(ic, ic.every(isByte) ? 1 / 255 : 1) : null, opts, 'unit', 'y');
+  if (inn.every((k) => k >= 0)) c = withColumn(c, 'N', 3, 'f32', pick(inn, 1));
+  const used = new Set([...ix, ...ic, ...inn]);
+  props.forEach((p, k) => {
+    if (!used.has(k) && !['P', 'Cd', 'N', 'size', 'v'].includes(p.name)) c = withColumn(c, p.name, 1, 'f32', pick([k], 1));
+  });
+  return c;
+}
+// a cloud as an ASCII PLY (place, colour as bytes, the normal when it has one): for other programs, and for tests
+function writePly(c) {
+  const P = c.columns.P.data,
+    C = columnOf(c, 'Cd').data,
+    N = hasColumn(c, 'N') ? c.columns.N.data : null,
+    L = ['ply', 'format ascii 1.0', 'comment vrg-cloud units ' + c.units + ' up ' + c.up, 'element vertex ' + c.n, 'property float x', 'property float y', 'property float z'];
+  if (N) L.push('property float nx', 'property float ny', 'property float nz');
+  L.push('property uchar red', 'property uchar green', 'property uchar blue', 'end_header');
+  const by = (x) => Math.max(0, Math.min(255, Math.round(x * 255)));
+  for (let i = 0; i < c.n; i++) {
+    const r = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
+    if (N) r.push(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]);
+    r.push(by(C[i * 3]), by(C[i * 3 + 1]), by(C[i * 3 + 2]));
+    L.push(r.join(' '));
+  }
+  return L.join('\n') + '\n';
+}
+
+// ---- XYZ: a text file, a point a line: x y z, then optionally r g b (0..255). '#' and '//' lines are skipped.
+function readXyz(input, opts = {}) {
+  const lines = srcText(input).split('\n').map((l) => l.trim()).filter((l) => l && l[0] !== '#' && !l.startsWith('//')),
+    n = lines.length,
+    P = new Float32Array(n * 3);
+  let rgb = null;
+  lines.forEach((l, i) => {
+    const t = l.split(/[\s,;]+/).map(Number);
+    if (t.length < 3 || t.slice(0, 3).some((x) => !Number.isFinite(x))) throw new Error('xyz: row ' + (i + 1) + ' is not x y z');
+    P.set(t.slice(0, 3), i * 3);
+    if (t.length >= 6) {
+      rgb = rgb || new Float32Array(n * 3).fill(1);
+      for (let k = 0; k < 3; k++) rgb[i * 3 + k] = t[3 + k] / 255;
+    }
+  });
+  return srcCloud(n, P, rgb, opts, 'unit', 'z');
+}
+
+// ---- COLMAP's sparse model: points3D.txt (POINT3D_ID X Y Z R G B ERROR TRACK...) or points3D.bin. The reprojection
+// error is kept as the column `err`. COLMAP's world has no scale and no fixed up; its cameras look along +z with y down.
+function readColmapPoints(input, opts = {}) {
+  const b = typeof input === 'string' ? null : srcBytes(input),
+    isText = !b || b.subarray(0, 64).every((x) => x === 9 || x === 10 || x === 13 || (x >= 32 && x < 127)); // a .bin opens with a count: zero bytes
+  let n, P, rgb, err;
+  if (isText) {
+    const rows = srcText(input).split('\n').filter((l) => l.trim() && l[0] !== '#');
+    n = rows.length;
+    P = new Float32Array(n * 3);
+    rgb = new Float32Array(n * 3);
+    err = new Float32Array(n);
+    rows.forEach((l, i) => {
+      const t = l.trim().split(/\s+/);
+      if (t.length < 8) throw new Error('colmap: row ' + (i + 1) + ' is short');
+      for (let k = 0; k < 3; k++) {
+        P[i * 3 + k] = +t[1 + k];
+        rgb[i * 3 + k] = +t[4 + k] / 255;
+      }
+      err[i] = +t[7];
+    });
+  } else {
+    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    n = Number(dv.getBigUint64(0, true));
+    P = new Float32Array(n * 3);
+    rgb = new Float32Array(n * 3);
+    err = new Float32Array(n);
+    let o = 8;
+    for (let i = 0; i < n; i++) {
+      if (o + 51 > b.length) throw new Error('colmap: the file ends inside point ' + i);
+      for (let k = 0; k < 3; k++) {
+        P[i * 3 + k] = dv.getFloat64(o + 8 + k * 8, true);
+        rgb[i * 3 + k] = dv.getUint8(o + 32 + k) / 255;
+      }
+      err[i] = dv.getFloat64(o + 35, true);
+      o += 51 + Number(dv.getBigUint64(o + 43, true)) * 8;
+    }
+  }
+  return withColumn(srcCloud(n, P, rgb, opts, 'unit', '-y'), 'err', 1, 'f32', err);
+}
+
+// ---- the Sketcher's Ház 3D record (kind 'vrg-house3d', v 1): already turned upright (y up); in metres once its scale
+// is set (scale.mmPerUnit), else in its own units.
+function readHouse3d(input, opts = {}) {
+  let o = typeof input === 'string' || input instanceof Uint8Array ? JSON.parse(srcText(input)) : input;
+  if (o && o.house) o = o.house;
+  if (!o || o.kind !== 'vrg-house3d') throw new Error('house3d: not a vrg-house3d record');
+  if (o.v !== 1) throw new Error('house3d: vrg-house3d v ' + o.v + ' is not known');
+  const n = o.pts.length / 3,
+    k = o.scale && o.scale.mmPerUnit > 0 ? o.scale.mmPerUnit / 1000 : 1,
+    P = new Float32Array(n * 3),
+    rgb = o.rgb && o.rgb.length === n * 3 ? new Float32Array(n * 3) : null;
+  for (let i = 0; i < n * 3; i++) {
+    P[i] = o.pts[i] * k;
+    if (rgb) rgb[i] = o.rgb[i] / 255;
+  }
+  return srcCloud(n, P, rgb, opts, o.scale && o.scale.mmPerUnit > 0 ? 'm' : 'unit', 'y');
+}
+
+// ---- a mesh sampled into points: n points spread evenly over the triangles' area, each with its face's normal
+function sampleMesh(mesh, opts = {}) {
+  const pos = mesh.positions,
+    idx = mesh.indices || Array.from({ length: pos.length / 3 }, (_, i) => i),
+    T = idx.length / 3,
+    n = opts.n || 10000,
+    rnd = kkRng(opts.seed || 1),
+    cum = new Float64Array(T),
+    nor = new Float32Array(T * 3),
+    v = (t, k) => [pos[idx[t * 3 + k] * 3], pos[idx[t * 3 + k] * 3 + 1], pos[idx[t * 3 + k] * 3 + 2]];
+  let area = 0;
+  for (let t = 0; t < T; t++) {
+    const a = v(t, 0), b = v(t, 1), c = v(t, 2),
+      e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+      f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]],
+      x = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]],
+      l = Math.hypot(x[0], x[1], x[2]);
+    area += l / 2;
+    cum[t] = area;
+    if (l > 0) nor.set([x[0] / l, x[1] / l, x[2] / l], t * 3);
+  }
+  if (!(area > 0)) throw new Error('mesh: no area to sample');
+  const P = new Float32Array(n * 3),
+    N = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const r = rnd() * area;
+    let lo = 0,
+      hi = T - 1;
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (cum[m] < r) lo = m + 1;
+      else hi = m;
+    }
+    let u = rnd(),
+      w = rnd();
+    if (u + w > 1) {
+      u = 1 - u;
+      w = 1 - w;
+    }
+    const a = v(lo, 0), b = v(lo, 1), c = v(lo, 2);
+    for (let k = 0; k < 3; k++) {
+      P[i * 3 + k] = a[k] + (b[k] - a[k]) * u + (c[k] - a[k]) * w;
+      N[i * 3 + k] = nor[lo * 3 + k];
+    }
+  }
+  return withColumn(srcCloud(n, P, null, opts, 'm', 'y'), 'N', 3, 'f32', N);
+}
+// a box of the given size, centred, as a mesh (12 triangles, facing out)
+function boxMesh(sx, sy, sz) {
+  const x = sx / 2, y = sy / 2, z = sz / 2;
+  return {
+    positions: [-x, -y, -z, x, -y, -z, x, y, -z, -x, y, -z, -x, -y, z, x, -y, z, x, y, z, -x, y, z],
+    indices: [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 3, 7, 6, 3, 6, 2, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5],
+  };
+}
+// ---- shapes of a known size, centred on the origin: box (size = its three sides), sphere (size[0] = diameter),
+// torus (size[0] = outer diameter, size[1] = tube diameter, lying flat), disc (size[0] = diameter, lying flat)
+const SHAPES = ['box', 'sphere', 'torus', 'disc'];
+function shapeCloud(opts = {}) {
+  const shape = opts.shape || 'sphere',
+    n = opts.n || 10000,
+    s = opts.size || [1, 1, 1],
+    rnd = kkRng(opts.seed || 1);
+  if (shape === 'box') return sampleMesh(boxMesh(s[0], s[1], s[2]), { ...opts, n });
+  const P = new Float32Array(n * 3),
+    N = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    let p, q;
+    if (shape === 'sphere') {
+      const z = rnd() * 2 - 1, a = rnd() * Math.PI * 2, r = Math.sqrt(1 - z * z);
+      q = [r * Math.cos(a), z, r * Math.sin(a)];
+      p = q.map((x) => (x * s[0]) / 2);
+    } else if (shape === 'torus') {
+      const tube = s[1] / 2, ring = s[0] / 2 - tube, a = rnd() * Math.PI * 2;
+      let b; // even over the surface: the outside of the tube is longer than the inside
+      do b = rnd() * Math.PI * 2;
+      while (rnd() * (ring + tube) > ring + tube * Math.cos(b));
+      q = [Math.cos(b) * Math.cos(a), Math.sin(b), Math.cos(b) * Math.sin(a)];
+      p = [(ring + tube * Math.cos(b)) * Math.cos(a), tube * Math.sin(b), (ring + tube * Math.cos(b)) * Math.sin(a)];
+    } else if (shape === 'disc') {
+      const r = (Math.sqrt(rnd()) * s[0]) / 2, a = rnd() * Math.PI * 2;
+      q = [0, 1, 0];
+      p = [r * Math.cos(a), 0, r * Math.sin(a)];
+    } else throw new Error('shape: no shape ' + shape);
+    P.set(p, i * 3);
+    N.set(q, i * 3);
+  }
+  return withColumn(srcCloud(n, P, null, opts, 'm', 'y'), 'N', 3, 'f32', N);
+}
+
+// the registry: every source by its kind (a new source is done when checkSource and the known-object fact pass)
+const SOURCES = {
+  ply: { kind: 'ply', load: readPly },
+  xyz: { kind: 'xyz', load: readXyz },
+  colmap: { kind: 'colmap', load: readColmapPoints },
+  house3d: { kind: 'house3d', load: readHouse3d },
+  mesh: { kind: 'mesh', load: sampleMesh },
+  shape: { kind: 'shape', load: (input, opts) => shapeCloud({ ...(input || {}), ...(opts || {}) }) },
+};
+// ==== module recipe
+// recipe: a scene as data (seam S3). A recipe is a list of nodes; each node is one operator with its settings:
+//   { format: 'vrg-recipe', version: 1, seed, nodes: [ { id, op, params?, in? } ], out? }
+// A node reads the node before it, unless `in` names the nodes it reads (so fork A, the stack, and fork B, the graph,
+// are one file format: a stack is a graph with one path). `out` names the node whose cloud is the scene: the last one
+// when it is left out. The same recipe, seed and time give the same cloud on every machine.
+// An operator is { kind, inputs (how many clouds it reads), params (a schema, kk-util checkParams), timed?, run(inputs,
+// params, ctx) -> cloud }; ctx = { rnd (its own seeded generator), t (the time), assets (clouds by name) }.
+// An operator never changes a cloud it is given.
+
+const RECIPE_FORMAT = 'vrg-recipe';
+const RECIPE_VERSION = 1;
+
+const V3 = (d) => ({ type: 'vec3', default: d });
+function opMapP(c, f) {
+  const P = c.columns.P.data,
+    out = new Float32Array(P.length),
+    p = [0, 0, 0];
+  for (let i = 0; i < c.n; i++) {
+    p[0] = P[i * 3];
+    p[1] = P[i * 3 + 1];
+    p[2] = P[i * 3 + 2];
+    f(p, i);
+    out.set(p, i * 3);
+  }
+  return withColumn(c, 'P', 3, 'f32', out);
+}
+// how far p is outside (+) or inside (-) a shape centred on `at`
+function opDistance(shape, p, at, size) {
+  const x = p[0] - at[0], y = p[1] - at[1], z = p[2] - at[2];
+  if (shape === 'sphere') return Math.hypot(x, y, z) - size[0] / 2;
+  if (shape === 'plane') return y;
+  if (shape === 'torus') return Math.hypot(Math.hypot(x, z) - (size[0] / 2 - size[1] / 2), y) - size[1] / 2;
+  const qx = Math.abs(x) - size[0] / 2, qy = Math.abs(y) - size[1] / 2, qz = Math.abs(z) - size[2] / 2; // box
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0);
+}
+
+const OPS = {
+  // -- where clouds enter
+  shape: {
+    kind: 'shape',
+    inputs: 0,
+    params: { shape: { type: 'choice', options: SHAPES, default: 'sphere' }, n: { type: 'int', default: 10000, min: 1, max: 4000000 }, size: V3([1, 1, 1]) },
+    run: (_, p, ctx) => shapeCloud({ shape: p.shape, n: p.n, size: p.size, seed: Math.floor(ctx.rnd() * 4294967296) }),
+  },
+  asset: {
+    kind: 'asset',
+    inputs: 0,
+    params: { name: { type: 'text', default: '' } },
+    run: (_, p, ctx) => {
+      const c = ctx.assets[p.name];
+      if (!c) throw new Error('asset: nothing is loaded as "' + p.name + '"');
+      return c;
+    },
+  },
+  // -- one cloud in, one out
+  transform: {
+    kind: 'transform',
+    inputs: 1,
+    params: { move: V3([0, 0, 0]), turn: V3([0, 0, 0]), scale: V3([1, 1, 1]) }, // turn: degrees about x, then y, then z
+    run: ([c], p) => {
+      const [ax, ay, az] = p.turn.map((d) => (d * Math.PI) / 180),
+        cx = Math.cos(ax), sx = Math.sin(ax), cy = Math.cos(ay), sy = Math.sin(ay), cz = Math.cos(az), sz = Math.sin(az);
+      return opMapP(c, (q) => {
+        let x = q[0] * p.scale[0], y = q[1] * p.scale[1], z = q[2] * p.scale[2], t;
+        t = y * cx - z * sx; z = y * sx + z * cx; y = t;
+        t = x * cy + z * sy; z = -x * sy + z * cy; x = t;
+        t = x * cz - y * sz; y = x * sz + y * cz; x = t;
+        q[0] = x + p.move[0]; q[1] = y + p.move[1]; q[2] = z + p.move[2];
+      });
+    },
+  },
+  crop: {
+    kind: 'crop',
+    inputs: 1,
+    params: { lo: V3([-1, -1, -1]), hi: V3([1, 1, 1]), keep: { type: 'choice', options: ['inside', 'outside'], default: 'inside' } },
+    run: ([c], p) => {
+      const P = c.columns.P.data,
+        idx = [];
+      for (let i = 0; i < c.n; i++) {
+        let inside = true;
+        for (let k = 0; k < 3; k++) if (P[i * 3 + k] < p.lo[k] || P[i * 3 + k] > p.hi[k]) inside = false;
+        if (inside === (p.keep === 'inside')) idx.push(i);
+      }
+      return subsetCloud(c, idx);
+    },
+  },
+  thin: {
+    kind: 'thin',
+    inputs: 1,
+    params: { keep: { type: 'number', default: 0.5, min: 0, max: 1 } },
+    run: ([c], p, ctx) => {
+      const idx = [];
+      for (let i = 0; i < c.n; i++) if (ctx.rnd() < p.keep) idx.push(i);
+      return subsetCloud(c, idx);
+    },
+  },
+  jitter: {
+    kind: 'jitter',
+    inputs: 1,
+    timed: true,
+    params: { amount: { type: 'number', default: 0.01, min: 0, max: 10 }, speed: { type: 'number', default: 0, min: 0, max: 100 } },
+    // each point is moved by its own fixed offset; with a speed the offset turns in time, so the cloud shimmers in place
+    run: ([c], p, ctx) =>
+      opMapP(c, (q) => {
+        const a = ctx.rnd() * Math.PI * 2 + ctx.t * p.speed, z = ctx.rnd() * 2 - 1, r = Math.sqrt(1 - z * z) * p.amount * Math.cbrt(ctx.rnd());
+        q[0] += r * Math.cos(a); q[1] += z * p.amount; q[2] += r * Math.sin(a);
+      }),
+  },
+  colour: {
+    kind: 'colour',
+    inputs: 1,
+    // colour from a column: its part `part` is read, lo..hi is spread from colour `from` to colour `to`.
+    // With lo = hi the range is the column's own least and greatest.
+    params: { by: { type: 'text', default: 'P' }, part: { type: 'int', default: 1, min: 0, max: 15 }, lo: { type: 'number', default: 0 }, hi: { type: 'number', default: 0 }, from: { type: 'color', default: [0.1, 0.3, 0.6] }, to: { type: 'color', default: [1, 0.9, 0.7] } },
+    run: ([c], p) => {
+      const col = columnOf(c, p.by);
+      if (p.part >= col.size) throw new Error('colour: column ' + p.by + ' has no part ' + p.part);
+      let lo = p.lo, hi = p.hi;
+      if (!(hi > lo)) {
+        lo = Infinity; hi = -Infinity;
+        for (let i = 0; i < c.n; i++) { const v = col.data[i * col.size + p.part]; if (v < lo) lo = v; if (v > hi) hi = v; }
+      }
+      const out = new Float32Array(c.n * 3);
+      for (let i = 0; i < c.n; i++) {
+        const u = hi > lo ? kkClamp((col.data[i * col.size + p.part] - lo) / (hi - lo), 0, 1) : 0;
+        for (let k = 0; k < 3; k++) out[i * 3 + k] = p.from[k] + (p.to[k] - p.from[k]) * u;
+      }
+      return withColumn(c, 'Cd', 3, 'f32', out);
+    },
+  },
+  attract: {
+    kind: 'attract',
+    inputs: 1,
+    // every point goes `amount` of its way to the nearest place on a shape's surface (1: it lands on it)
+    params: { shape: { type: 'choice', options: ['sphere', 'box', 'torus', 'plane'], default: 'sphere' }, at: V3([0, 0, 0]), size: V3([1, 1, 1]), amount: { type: 'number', default: 1, min: 0, max: 1 } },
+    run: ([c], p) => {
+      const e = 1e-3, g = [0, 0, 0], w = [0, 0, 0];
+      return opMapP(c, (q) => {
+        for (let s = 0; s < (p.amount === 1 ? 4 : 1); s++) { // a full pull is refined, so the point lands on the surface
+          const d = opDistance(p.shape, q, p.at, p.size);
+          for (let k = 0; k < 3; k++) {
+            w[0] = q[0]; w[1] = q[1]; w[2] = q[2];
+            w[k] += e;
+            g[k] = (opDistance(p.shape, w, p.at, p.size) - d) / e;
+          }
+          const l = Math.hypot(g[0], g[1], g[2]) || 1, step = d * p.amount;
+          for (let k = 0; k < 3; k++) q[k] -= (g[k] / l) * step;
+        }
+      });
+    },
+  },
+  upright: {
+    kind: 'upright',
+    inputs: 1,
+    params: {},
+    // turned so that its own up is y: after this every cloud stands the same way, whatever its source's axes were
+    run: ([c]) => {
+      const turn = { y: null, '-y': (x, y, z) => [x, -y, -z], z: (x, y, z) => [x, z, -y], '-z': (x, y, z) => [x, -z, y], x: (x, y, z) => [-y, x, z], '-x': (x, y, z) => [y, -x, z] }[c.up];
+      if (!turn) return c;
+      let o = { ...c, up: 'y' };
+      for (const name of ['P', 'N', 'v']) {
+        if (!c.columns[name]) continue;
+        const d = c.columns[name].data,
+          out = new Float32Array(d.length);
+        for (let i = 0; i < d.length; i += 3) out.set(turn(d[i], d[i + 1], d[i + 2]), i);
+        o = withColumn(o, name, 3, 'f32', out);
+      }
+      return o;
+    },
+  },
+  fit: {
+    kind: 'fit',
+    inputs: 1,
+    // centred on the origin and scaled so that its longest side is `size`. The result is in the stage's own units
+    // ('stage'): two clouds of any source can then share a stage and be morphed into each other.
+    params: { size: { type: 'number', default: 2, min: 0.001, max: 1000 } },
+    run: ([c], p) => {
+      const { lo, hi } = boundsOf(c),
+        side = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]),
+        k = side > 0 ? p.size / side : 1,
+        mid = lo.map((v, j) => (v + hi[j]) / 2);
+      return { ...opMapP(c, (q) => { for (let j = 0; j < 3; j++) q[j] = (q[j] - mid[j]) * k; }), units: 'stage' };
+    },
+  },
+  // -- two clouds in, one out
+  merge: { kind: 'merge', inputs: 2, params: {}, run: ([a, b]) => mergeClouds(a, b) },
+};
+
+// is it an operator? (the same check for every one; a new operator is done when this and the recipe facts pass)
+function checkOp(o) {
+  if (!o || typeof o.kind !== 'string') return 'an operator has a kind';
+  if (!(o.inputs >= 0)) return o.kind + ': inputs is not a count';
+  if (!o.params || typeof o.params !== 'object') return o.kind + ': no params schema';
+  if (typeof o.run !== 'function') return o.kind + ': run() is missing';
+  return checkParams(o.params, fillParams(o.params, {}), o.kind + ': default of ');
+}
+
+// which nodes a node reads: its `in`, or the node before it
+function recipeInputs(recipe, k, ops) {
+  const node = recipe.nodes[k],
+    want = (ops[node.op] || { inputs: 0 }).inputs;
+  if (node.in) return node.in;
+  return want === 0 ? [] : k > 0 ? [recipe.nodes[k - 1].id] : [];
+}
+// is it a recipe that can be run? '' when it is, else what is wrong
+function checkRecipe(recipe, ops = OPS) {
+  if (!recipe || recipe.format !== RECIPE_FORMAT) return 'not a ' + RECIPE_FORMAT;
+  if (recipe.version !== RECIPE_VERSION) return RECIPE_FORMAT + ' version ' + recipe.version + ' is not known';
+  if (!Array.isArray(recipe.nodes) || !recipe.nodes.length) return 'no nodes';
+  if (recipe.seed !== undefined && !Number.isInteger(recipe.seed)) return 'seed is not a whole number';
+  const seen = new Set();
+  for (let k = 0; k < recipe.nodes.length; k++) {
+    const node = recipe.nodes[k];
+    if (!node || typeof node.id !== 'string' || !node.id) return 'node ' + k + ' has no id';
+    if (seen.has(node.id)) return 'two nodes are called ' + node.id;
+    const op = ops[node.op];
+    if (!op) return node.id + ': no operator ' + node.op;
+    const bad = checkParams(op.params, node.params || {}, node.id + ': ');
+    if (bad) return bad;
+    const ins = recipeInputs(recipe, k, ops);
+    if (ins.length !== op.inputs) return node.id + ': ' + node.op + ' reads ' + op.inputs + ' cloud' + (op.inputs === 1 ? '' : 's') + ', it is given ' + ins.length;
+    for (const i of ins) if (!seen.has(i)) return node.id + ': reads ' + i + ', which is not before it'; // so there is no loop
+    seen.add(node.id);
+  }
+  if (recipe.out !== undefined && !seen.has(recipe.out)) return 'out names no node: ' + recipe.out;
+  return '';
+}
+// a recipe from a plain list of [op, params] steps: the stack
+function stackRecipe(steps, seed = 1) {
+  return { format: RECIPE_FORMAT, version: RECIPE_VERSION, seed, nodes: steps.map(([op, params], k) => ({ id: 'n' + (k + 1), op, params: params || {} })) };
+}
+
+// ---- evaluation. A cache keeps each node's cloud under a key made of the node, the seed, what it reads and (for an
+// operator that uses the time) the time: change one node and only it and what reads it are worked out again.
+const newRecipeCache = () => ({ map: new Map(), runs: 0, ran: [] });
+function evaluate(recipe, t = 0, opts = {}) {
+  const ops = opts.ops || OPS,
+    bad = checkRecipe(recipe, ops);
+  if (bad) throw new Error('recipe: ' + bad);
+  const cache = opts.cache || newRecipeCache(),
+    assets = opts.assets || {},
+    seed = recipe.seed || 1,
+    keys = {},
+    clouds = {},
+    used = new Set();
+  cache.ran = [];
+  // a node's key holds the keys of what it reads, so a change (or the time, for a timed operator) reaches all that is downstream
+  recipe.nodes.forEach((node, k) => {
+    const op = ops[node.op],
+      ins = recipeInputs(recipe, k, ops),
+      key = JSON.stringify([node.op, fillParams(op.params, node.params), node.id, seed, op.timed ? t : null, node.op === 'asset' ? assetStamp(assets[(node.params || {}).name]) : null, ins.map((i) => keys[i])]);
+    keys[node.id] = kkHash(key) + ':' + key.length + ':' + node.id; // short, so a long chain's keys do not grow
+    const hit = cache.map.get(keys[node.id]);
+    if (hit) clouds[node.id] = hit;
+    else {
+      const c = op.run(ins.map((i) => clouds[i]), fillParams(op.params, node.params), { rnd: kkRng(kkHash(seed + ':' + node.id)), t, assets });
+      const wrong = checkCloud(c);
+      if (wrong) throw new Error('recipe: ' + node.id + ' (' + node.op + ') gave no cloud: ' + wrong);
+      clouds[node.id] = c;
+      cache.map.set(keys[node.id], c);
+      cache.runs++;
+      cache.ran.push(node.id);
+    }
+    used.add(keys[node.id]);
+  });
+  for (const k of cache.map.keys()) if (!used.has(k)) cache.map.delete(k); // keep only this recipe's clouds
+  return clouds[recipe.out || recipe.nodes[recipe.nodes.length - 1].id];
+}
+// an asset is told apart by a stamp of its own (given once), so a replaced asset is read again
+let assetCount = 0;
+const assetStamps = new WeakMap();
+function assetStamp(c) {
+  if (!c) return 0;
+  if (!assetStamps.has(c)) assetStamps.set(c, ++assetCount);
+  return assetStamps.get(c);
+}
+// ==== module morph-paired
+// morph: how one cloud becomes another (seam S7). A morph is { kind, params (a schema), plan(A, B, opts) -> M } and
+//   M = { kind, n, extra: { a, b }, bounds: { lo, hi }, at(u, only?) -> cloud, atBeat(beat) -> cloud }
+// at(0) is A and at(1) is B; n is the greater of the two counts, and `extra` declares how many points of the smaller
+// cloud are there twice. No point leaves `bounds`, the box round both clouds.
+// Fork A "Paired": both clouds are put in order along a space-filling curve (each inside its own box, so two shapes in
+// different places still pair part to part), the k-th of one goes to the k-th of the other. Every point starts a little
+// after or before its neighbours (stagger) and swings out on the way (noise), so the change reads as a cloud, not a slide.
+// It runs on beats, as the Sand pet's change of form does: opts.beats says how many the whole change takes.
+
+// the points' numbers in the order of the curve
+function pairedOrder(c) {
+  const { lo, hi } = boundsOf(c),
+    P = c.columns.P.data,
+    code = new Uint32Array(c.n),
+    idx = new Uint32Array(c.n);
+  for (let i = 0; i < c.n; i++) {
+    code[i] = kkMorton(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], lo, hi);
+    idx[i] = i;
+  }
+  return idx.sort((a, b) => code[a] - code[b] || a - b);
+}
+const PAIRED_PARAMS = {
+  seed: { type: 'int', default: 1, min: 0 },
+  noise: { type: 'number', default: 0.15, min: 0, max: 2 }, // how far a point swings out, as a share of its journey
+  stagger: { type: 'number', default: 0.5, min: 0, max: 4 }, // how much later the last point starts than the first, in whole changes
+  beats: { type: 'number', default: 4, min: 0.01, max: 4096 },
+};
+function pairedPlan(A, B, opts = {}) {
+  if (!A.n || !B.n) throw new Error('morph: an empty cloud cannot be paired');
+  if (A.units !== B.units || A.up !== B.up) throw new Error('morph: the two clouds differ in units or in up');
+  const o = fillParams(PAIRED_PARAMS, opts),
+    n = Math.max(A.n, B.n),
+    oa = pairedOrder(A),
+    ob = pairedOrder(B),
+    ia = new Uint32Array(n),
+    ib = new Uint32Array(n),
+    rnd = kkRng(o.seed),
+    late = new Float32Array(n),
+    swing = new Float32Array(n * 3),
+    ba = boundsOf(A),
+    bb = boundsOf(B),
+    bounds = { lo: ba.lo.map((v, k) => Math.min(v, bb.lo[k])), hi: ba.hi.map((v, k) => Math.max(v, bb.hi[k])) },
+    PA = A.columns.P.data,
+    PB = B.columns.P.data;
+  for (let k = 0; k < n; k++) {
+    ia[k] = oa[Math.floor((k * A.n) / n)];
+    ib[k] = ob[Math.floor((k * B.n) / n)];
+    late[k] = rnd();
+    const z = rnd() * 2 - 1, a = rnd() * Math.PI * 2, r = Math.sqrt(1 - z * z),
+      d = Math.hypot(PB[ib[k] * 3] - PA[ia[k] * 3], PB[ib[k] * 3 + 1] - PA[ia[k] * 3 + 1], PB[ib[k] * 3 + 2] - PA[ia[k] * 3 + 2]) * o.noise;
+    swing.set([r * Math.cos(a) * d, z * d, r * Math.sin(a) * d], k * 3);
+  }
+  // every column either cloud has, each read with its default where it is missing
+  const names = [...new Set([...Object.keys(A.columns), ...Object.keys(B.columns)])].filter((name) => {
+    try {
+      const x = columnOf(A, name), y = columnOf(B, name);
+      return x.size === y.size && x.type === y.type;
+    } catch {
+      return false; // a column only one has, with no default: it cannot be carried across
+    }
+  });
+  const cols = names.map((name) => ({ name, a: columnOf(A, name), b: columnOf(B, name) }));
+  const way = new Float32Array(n);
+  const M = {
+    kind: 'paired',
+    n,
+    extra: { a: n - A.n, b: n - B.n },
+    bounds,
+    beats: o.beats,
+    // only: the columns wanted (a stage that draws place and colour need not be given the rest every frame)
+    at(u, only) {
+      const uu = kkClamp(u, 0, 1),
+        head = uu * (1 + o.stagger);
+      // how far each point is on its way: worked out once, used by every column
+      for (let k = 0; k < n; k++) {
+        const x = head - o.stagger * late[k];
+        way[k] = x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+      }
+      let c = newCloud(n, { units: A.units, up: A.up });
+      for (const { name, a, b } of cols) {
+        if (only && name !== 'P' && !only.includes(name)) continue;
+        const size = a.size,
+          out = new CLOUD_TYPES[a.type](n * size),
+          ad = a.data,
+          bd = b.data;
+        if (name === 'P') {
+          const lo = bounds.lo,
+            hi = bounds.hi;
+          for (let k = 0; k < n; k++) {
+            const s = way[k],
+              arc = Math.sin(Math.PI * s),
+              i = ia[k] * 3,
+              j = ib[k] * 3,
+              q = k * 3;
+            for (let d = 0; d < 3; d++) {
+              const v = ad[i + d] + (bd[j + d] - ad[i + d]) * s + swing[q + d] * arc;
+              out[q + d] = v < lo[d] ? lo[d] : v > hi[d] ? hi[d] : v;
+            }
+          }
+        } else
+          for (let k = 0; k < n; k++) {
+            const s = way[k],
+              i = ia[k] * size,
+              j = ib[k] * size;
+            for (let d = 0; d < size; d++) out[k * size + d] = ad[i + d] + (bd[j + d] - ad[i + d]) * s;
+          }
+        c = withColumn(c, name, size, a.type, out);
+      }
+      return c;
+    },
+    atBeat(beat, only) {
+      return M.at(beat / o.beats, only);
+    },
+  };
+  return M;
+}
+// the registry (a new morph is done when checkMorph and the morph facts pass)
+const MORPHS = { paired: { kind: 'paired', params: PAIRED_PARAMS, plan: pairedPlan } };
+// ==== module look
+// look: how points become a picture (seam S6). A look is a record, so it can be saved, sent, patched and compared:
+//   { format: 'vrg-look', version: 1, kind, params }
+// A kind of look is { kind, params (a schema), glsl: { vs, fs } (WebGL2 programs as text), attributes (which column feeds
+// which attribute), uniforms(params, env) -> { name: value } }. Nothing here touches a graphics card: the stage (KK-06)
+// compiles the text and sets what uniforms() hands it. So a test can hold the text against what will be set, as the
+// Sand pet's shaders are held (SandPet test/draw.test.js).
+// env, from the stage: { vp (the camera's matrix, 16 numbers), px (pixels of one unit at distance 1), t (seconds),
+// near, far (the cloud's distance range from the camera) }.
+// Fork A "Sprites": every point a soft disc, sized with distance, optionally shimmering and adding up as light.
+
+const LOOK_FORMAT = 'vrg-look';
+const LOOK_VERSION = 1;
+
+const SPRITES_VS = `#version 300 es
+precision highp float;
+uniform mat4 uVP;
+uniform float uPx,uSize,uT,uShimmer,uNear,uFar,uFade;
+uniform vec3 uTint;
+in vec3 aP;
+in vec3 aC;
+in float aS;
+out vec4 vC;
+float h(float n){return fract(sin(n*12.9898)*43758.5453);}
+void main(){
+  float id=float(gl_VertexID);
+  vec3 p=aP+uShimmer*aS*uSize*vec3(sin(uT*1.7+h(id)*6.283),sin(uT*1.3+h(id+.5)*6.283),sin(uT*1.9+h(id+.25)*6.283));
+  gl_Position=uVP*vec4(p,1.);
+  gl_PointSize=max(1.,uPx*uSize*aS/gl_Position.w);
+  float d=clamp((gl_Position.w-uNear)/max(uFar-uNear,1e-6),0.,1.);
+  vC=vec4(aC*uTint,1.-uFade*d);
+}`;
+const SPRITES_FS = `#version 300 es
+precision highp float;
+uniform float uSoft,uGlow;
+in vec4 vC;
+out vec4 O;
+void main(){
+  float r=length(gl_PointCoord-.5)*2.;
+  if(r>1.)discard;
+  float a=mix(1.,exp(-r*r*4.),uSoft)*vC.a;
+  O=uGlow>.5?vec4(vC.rgb*a,a):vec4(vC.rgb*(1.-.35*uSoft*r),1.);
+}`;
+
+const LOOKS = {
+  sprites: {
+    kind: 'sprites',
+    params: {
+      size: { type: 'number', default: 0.01, min: 0.0001, max: 1 }, // a point's width in the cloud's units, times its own `size`
+      soft: { type: 'number', default: 0.6, min: 0, max: 1 }, // 0: a hard disc, 1: a soft dot
+      shimmer: { type: 'number', default: 0, min: 0, max: 4 }, // how far a point wanders in place, in its own widths
+      glow: { type: 'bool', default: false }, // points add up as light (the stage blends by adding) or cover each other
+      fade: { type: 'number', default: 0.3, min: 0, max: 1 }, // how much the far side dims
+      tint: { type: 'color', default: [1, 1, 1] },
+      background: { type: 'color', default: [0.02, 0.03, 0.05] },
+    },
+    glsl: { vs: SPRITES_VS, fs: SPRITES_FS },
+    attributes: { aP: 'P', aC: 'Cd', aS: 'size' },
+    uniforms: (p, env) => ({ uVP: env.vp, uPx: env.px, uSize: p.size, uT: env.t, uShimmer: p.shimmer, uNear: env.near, uFar: env.far, uFade: p.fade, uTint: p.tint, uSoft: p.soft, uGlow: p.glow ? 1 : 0 }),
+    blend: (p) => (p.glow ? 'add' : 'cover'),
+  },
+};
+
+// the glass round the stage: plain lines, the same for every look
+const GLASS_GLSL = {
+  vs: `#version 300 es
+precision highp float;
+uniform mat4 uVP;
+in vec3 aP;
+void main(){gl_Position=uVP*vec4(aP,1.);}`,
+  fs: `#version 300 es
+precision highp float;
+uniform vec4 uC;
+out vec4 O;
+void main(){O=uC;}`,
+  uniforms: (env, colour) => ({ uVP: env.vp, uC: colour }),
+  attributes: { aP: 'P' },
+};
+
+function newLook(kind = 'sprites', params = {}) {
+  return { format: LOOK_FORMAT, version: LOOK_VERSION, kind, params };
+}
+// the look's settings with every default filled in
+const lookParams = (look, looks = LOOKS) => fillParams(looks[look.kind].params, look.params);
+// is it a look that can be drawn? '' when it is, else what is wrong
+function checkLook(look, looks = LOOKS) {
+  if (!look || look.format !== LOOK_FORMAT) return 'not a ' + LOOK_FORMAT;
+  if (look.version !== LOOK_VERSION) return LOOK_FORMAT + ' version ' + look.version + ' is not known';
+  if (!looks[look.kind]) return 'no look of kind ' + look.kind;
+  return checkParams(looks[look.kind].params, look.params || {}, look.kind + ': ');
+}
+// does this program text declare the name, as a uniform or as an input?
+function glslDeclares(text, word, name) {
+  for (const m of text.matchAll(new RegExp('\\b' + word + '\\s+\\w+\\s+([^;]+);', 'g'))) if (m[1].split(',').some((x) => x.trim().replace(/\[.*$/, '') === name)) return true;
+  return false;
+}
+// ==== module camera
+// camera: the stage's arithmetic, with no page (seam S7'). Matrices are column-major, 16 numbers, as WebGL takes them.
+// The camera circles a target at a distance: yaw about the up axis (y), pitch above the horizon.
+
+const camNorm = (v) => {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+const camCross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+function camMul(a, b) {
+  const o = new Float32Array(16);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+  return o;
+}
+const CAM_PITCH = 1.45; // it never goes over the top
+const CAM_FOV = 0.7; // the field of view, top to bottom, in radians
+// where the camera is (C) and its forward, right and up
+function orbitCamera(cam) {
+  const p = kkClamp(cam.pitch, -CAM_PITCH, CAM_PITCH),
+    cp = Math.cos(p),
+    t = cam.target || [0, 0, 0],
+    C = [t[0] + Math.sin(cam.yaw) * cp * cam.dist, t[1] + Math.sin(p) * cam.dist, t[2] + Math.cos(cam.yaw) * cp * cam.dist],
+    f = camNorm([t[0] - C[0], t[1] - C[1], t[2] - C[2]]),
+    r = camNorm(camCross(f, [0, 1, 0])),
+    u = camCross(r, f);
+  return { C, f, r, u };
+}
+// the whole matrix, world to clip, for a screen of that shape; near and far are set round the target by `reach`
+function cameraVP(cam, aspect, reach = 4) {
+  const k = orbitCamera(cam),
+    near = Math.max(0.01, cam.dist - reach),
+    far = cam.dist + reach,
+    t = 1 / Math.tan((cam.fov || CAM_FOV) / 2),
+    P = new Float32Array([t / aspect, 0, 0, 0, 0, t, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0]),
+    V = new Float32Array([k.r[0], k.u[0], -k.f[0], 0, k.r[1], k.u[1], -k.f[1], 0, k.r[2], k.u[2], -k.f[2], 0, -(k.r[0] * k.C[0] + k.r[1] * k.C[1] + k.r[2] * k.C[2]), -(k.u[0] * k.C[0] + k.u[1] * k.C[1] + k.u[2] * k.C[2]), k.f[0] * k.C[0] + k.f[1] * k.C[1] + k.f[2] * k.C[2], 1]);
+  return { vp: camMul(P, V), near, far };
+}
+// how many pixels one unit covers at distance 1 on a screen h pixels high (a look's env.px)
+const pixelScale = (h, fov = CAM_FOV) => h / (2 * Math.tan(fov / 2));
+// where a point of the world falls on a screen w by h: [x, y, distance]; x, y from the top left; distance <= 0 is behind
+function projectPoint(vp, p, w, h) {
+  const cx = vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12],
+    cy = vp[1] * p[0] + vp[5] * p[1] + vp[9] * p[2] + vp[13],
+    cw = vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15];
+  return [(cx / cw * 0.5 + 0.5) * w, (0.5 - cy / cw * 0.5) * h, cw];
+}
+// the distance from which a box fits the screen, whatever way the camera is turned
+function fitDistance(bounds, aspect, fov = CAM_FOV) {
+  const r = Math.hypot(bounds.hi[0] - bounds.lo[0], bounds.hi[1] - bounds.lo[1], bounds.hi[2] - bounds.lo[2]) / 2,
+    half = Math.min(fov / 2, Math.atan(Math.tan(fov / 2) * aspect));
+  return r / Math.sin(half);
+}
+// a drag of dx, dy pixels turns the camera; a wheel or a pinch by `zoom` (>1: closer) changes the distance
+function orbitDrag(cam, dx, dy, zoom = 1, limits = [0.5, 40]) {
+  return { ...cam, yaw: cam.yaw - dx * 0.008, pitch: kkClamp(cam.pitch + dy * 0.008, -CAM_PITCH, CAM_PITCH), dist: kkClamp(cam.dist / zoom, limits[0], limits[1]) };
+}
+// the point drawn under the pointer: of the points whose disc covers (x, y), the nearest to the camera; -1 for none.
+// opts: px (pixelScale), size (the look's point width), slack (pixels a finger may miss by)
+function pickPoint(cloud, vp, w, h, x, y, opts = {}) {
+  const P = cloud.columns.P.data,
+    S = columnOf(cloud, 'size').data,
+    px = opts.px || pixelScale(h),
+    size = opts.size || 0.01,
+    slack = opts.slack === undefined ? 3 : opts.slack;
+  let best = -1,
+    bestW = Infinity;
+  for (let i = 0; i < cloud.n; i++) {
+    const cw = vp[3] * P[i * 3] + vp[7] * P[i * 3 + 1] + vp[11] * P[i * 3 + 2] + vp[15];
+    if (cw <= 0 || cw >= bestW) continue;
+    const sx = ((vp[0] * P[i * 3] + vp[4] * P[i * 3 + 1] + vp[8] * P[i * 3 + 2] + vp[12]) / cw * 0.5 + 0.5) * w - x,
+      sy = (0.5 - (vp[1] * P[i * 3] + vp[5] * P[i * 3 + 1] + vp[9] * P[i * 3 + 2] + vp[13]) / cw * 0.5) * h - y,
+      r = Math.max(1, (px * size * S[i]) / cw) / 2 + slack;
+    if (sx * sx + sy * sy <= r * r) {
+      best = i;
+      bestW = cw;
+    }
+  }
+  return best;
+}
+// the glass: the twelve edges of a box as line segments (24 points, x y z each)
+function glassLines(lo, hi) {
+  const c = (i) => [i & 1 ? hi[0] : lo[0], i & 2 ? hi[1] : lo[1], i & 4 ? hi[2] : lo[2]],
+    out = [];
+  for (let i = 0; i < 8; i++) for (const b of [1, 2, 4]) if (!(i & b)) out.push(...c(i), ...c(i | b));
+  return new Float32Array(out);
+}
+// ==== module scenes
+// scenes: the recipes the stage page starts with, as data. Each ends upright and fitted, so any two can be morphed.
+// SCENES[name](n) -> a vrg-recipe with about n points. "loaded" is whatever file was dropped on the page (the asset 'loaded').
+
+const sceneOf = (nodes, seed = 1) => ({ format: RECIPE_FORMAT, version: RECIPE_VERSION, seed, nodes });
+const sceneEnd = (from) => [
+  { id: 'up', op: 'upright', in: [from] },
+  { id: 'fit', op: 'fit', params: { size: 2 } },
+];
+const SCENE_NAMES = { house: 'House', ring: 'Ring', ball: 'Ball', slab: 'Slab', loaded: 'Loaded file' };
+const SCENES = {
+  // walls, a gable roof (a square bar on its edge, cut at the eaves) and the ground it stands on
+  house: (n) =>
+    sceneOf([
+      { id: 'walls', op: 'shape', params: { shape: 'box', n: Math.round(n * 0.5), size: [3, 1.6, 2] } },
+      { id: 'wallsC', op: 'colour', params: { by: 'P', part: 1, from: [0.55, 0.42, 0.3], to: [0.95, 0.85, 0.7] } },
+      { id: 'bar', op: 'shape', params: { shape: 'box', n: Math.round(n * 0.6), size: [3.2, 1.5, 1.5] } },
+      { id: 'barT', op: 'transform', params: { turn: [45, 0, 0] } },
+      { id: 'roof', op: 'crop', params: { lo: [-9, 0, -9], hi: [9, 9, 9] } },
+      { id: 'roofT', op: 'transform', params: { move: [0, 0.8, 0] } },
+      { id: 'roofC', op: 'colour', params: { by: 'P', part: 1, from: [0.6, 0.2, 0.15], to: [0.9, 0.4, 0.25] } },
+      { id: 'ground', op: 'shape', params: { shape: 'disc', n: Math.round(n * 0.2), size: [5, 0, 0] } },
+      { id: 'groundT', op: 'transform', params: { move: [0, -0.8, 0] } },
+      { id: 'groundC', op: 'colour', params: { by: 'P', part: 0, from: [0.2, 0.35, 0.25], to: [0.3, 0.5, 0.3] } },
+      { id: 'built', op: 'merge', in: ['wallsC', 'roofC'] },
+      { id: 'all', op: 'merge', in: ['built', 'groundC'] },
+      ...sceneEnd('all'),
+    ]),
+  ring: (n) =>
+    sceneOf([
+      { id: 'ring', op: 'shape', params: { shape: 'torus', n, size: [3, 0.9, 0] } },
+      { id: 'tilt', op: 'transform', params: { turn: [25, 0, 10] } },
+      { id: 'c', op: 'colour', params: { by: 'P', part: 0, from: [0.2, 0.7, 1], to: [1, 0.5, 0.9] } },
+      ...sceneEnd('c'),
+    ]),
+  ball: (n) =>
+    sceneOf([
+      { id: 'ball', op: 'shape', params: { shape: 'sphere', n, size: [2, 0, 0] } },
+      { id: 'c', op: 'colour', params: { by: 'P', part: 1, from: [1, 0.6, 0.2], to: [1, 0.95, 0.7] } },
+      ...sceneEnd('c'),
+    ]),
+  slab: (n) =>
+    sceneOf([
+      { id: 'slab', op: 'shape', params: { shape: 'box', n, size: [3, 0.15, 2] } },
+      { id: 'j', op: 'jitter', params: { amount: 0.01 } },
+      { id: 'c', op: 'colour', params: { by: 'P', part: 2, from: [0.4, 0.9, 0.7], to: [0.1, 0.4, 0.8] } },
+      ...sceneEnd('c'),
+    ]),
+  loaded: () => sceneOf([{ id: 'file', op: 'asset', params: { name: 'loaded' } }, ...sceneEnd('file')]),
+};
+// ==== module contracts
+// contracts: the seams of the Ködkamra as checks (docs/kodkamra/CONTRACTS.md). Each check answers '' when the thing
+// keeps its seam's contract, else what is missing; the same check serves every fork behind that seam, as checkEngine
+// serves the Sand pet's four engines. The records' own checks live with their modules: checkCloud (cloud.js),
+// checkRecipe and checkOp (recipe.js), checkLook (look.js).
+function contractCalls(x, what, calls) {
+  if (!x || typeof x.kind !== 'string' || !x.kind) return what + ' has a kind';
+  for (const k of calls) if (typeof x[k] !== 'function') return x.kind + ': ' + k + '() is missing';
+  return '';
+}
+const contractSchema = (x) => (x.params && typeof x.params === 'object' ? '' : x.kind + ': no params schema');
+
+// S2: a source loads a cloud
+const checkSource = (s) => contractCalls(s, 'a source', ['load']);
+// S4: a solver is the Sand pet's engine contract, widened: it is told the world each step and works on a cloud's columns
+function checkSolver(e) {
+  const bad = contractCalls(e, 'a solver', ['fresh', 'step', 'stir', 'dispose']);
+  if (bad) return bad;
+  if (!(e.n >= 0)) return e.kind + ': n is not a count';
+  if (!Array.isArray(e.reads) || !Array.isArray(e.writes)) return e.kind + ': it does not say which columns it reads and writes';
+  return '';
+}
+// S5: a compute backend runs one kernel over columns
+const checkBackend = (b) => contractCalls(b, 'a backend', ['run', 'dispose']);
+// S6: a kind of look is program text, the columns it draws from, and the uniforms it wants set
+function checkLookKind(l) {
+  const bad = contractCalls(l, 'a look', ['uniforms']) || contractSchema(l);
+  if (bad) return bad;
+  if (!l.glsl || typeof l.glsl.vs !== 'string' || typeof l.glsl.fs !== 'string') return l.kind + ': no program text';
+  if (!l.attributes || !Object.keys(l.attributes).length) return l.kind + ': it draws from no column';
+  return '';
+}
+// S7: a morph plans the way from one cloud to another
+const checkMorph = (m) => contractCalls(m, 'a morph', ['plan']) || contractSchema(m);
+// what a plan must be
+function checkMorphPlan(M) {
+  const bad = contractCalls(M, 'a morph plan', ['at', 'atBeat']);
+  if (bad) return bad;
+  if (!(M.n > 0)) return M.kind + ': n is not a count';
+  if (!M.extra || !(M.extra.a >= 0) || !(M.extra.b >= 0)) return M.kind + ': the difference in count is not declared';
+  if (!M.bounds || !M.bounds.lo || !M.bounds.hi) return M.kind + ': no bounds';
+  return '';
+}
+// S7': a stage shows a cloud in a page
+const checkStage = (s) => contractCalls(s, 'a stage', ['mount', 'setCamera', 'pick', 'draw', 'dispose']);
+// S8: a director hands over patches; a patch names a record and one setting in it
+function checkPatchShape(p) {
+  if (!p || (p.target !== 'recipe' && p.target !== 'look')) return 'a patch names its target: recipe or look';
+  if (p.target === 'recipe' && typeof p.node !== 'string') return 'a recipe patch names a node';
+  if (typeof p.param !== 'string') return 'a patch names a setting';
+  if (p.value === undefined) return 'a patch has a value';
+  return '';
+}
+// ---- the stage (seam S7', fork A "Own page"): it compiles a look's program text, holds a cloud's columns in buffers,
+// and draws them inside the glass. Everything it decides by arithmetic is in camera.js; this is the WebGL only.
+const GLASS = { lo: [-1.3, -1.3, -1.3], hi: [1.3, 1.3, 1.3] };
+function stageProgram(vs, fs) {
+  const sh = (type, text) => {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, text);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('shader: ' + gl.getShaderInfoLog(s));
+    return s;
+  };
+  const p = gl.createProgram();
+  gl.attachShader(p, sh(gl.VERTEX_SHADER, vs));
+  gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('program: ' + gl.getProgramInfoLog(p));
+  return p;
+}
+// a value from a look's uniforms(): a matrix, three or four numbers, or one
+function stageSet(prog, name, v) {
+  const at = gl.getUniformLocation(prog, name);
+  if (at === null) return;
+  if (typeof v === 'number') gl.uniform1f(at, v);
+  else if (v.length === 16) gl.uniformMatrix4fv(at, false, v);
+  else if (v.length === 3) gl.uniform3fv(at, v);
+  else gl.uniform4fv(at, v);
+}
+function newPageStage() {
+  const glassProg = stageProgram(GLASS_GLSL.vs, GLASS_GLSL.fs),
+    glassVao = gl.createVertexArray(),
+    glassBuf = gl.createBuffer();
+  gl.bindVertexArray(glassVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, glassBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, glassLines(GLASS.lo, GLASS.hi), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(gl.getAttribLocation(glassProg, 'aP'));
+  gl.vertexAttribPointer(gl.getAttribLocation(glassProg, 'aP'), 3, gl.FLOAT, false, 0, 0);
+  const st = {
+    kind: 'page',
+    cam: { yaw: 0.6, pitch: 0.25, dist: 6 },
+    look: newLook('sprites'),
+    cloud: null,
+    w: 1,
+    h: 1,
+    progs: {},
+    vao: gl.createVertexArray(),
+    bufs: {},
+    cap: 0,
+    env: null,
+    mount() {
+      st.resize();
+      return st;
+    },
+    resize() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1),
+        w = Math.max(1, Math.round(canvas.clientWidth * dpr)),
+        h = Math.max(1, Math.round(canvas.clientHeight * dpr));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      st.w = w;
+      st.h = h;
+      st.cam.dist = Math.max(st.cam.dist, 0.5);
+    },
+    setCamera(cam) {
+      st.cam = { ...st.cam, ...cam };
+    },
+    setLook(look) {
+      const bad = checkLook(look);
+      if (bad) throw new Error('look: ' + bad);
+      st.look = look;
+    },
+    // a cloud to draw. The columns the look feeds are copied to the card; a cloud of the same count only refills them.
+    setCloud(cloud) {
+      const kind = LOOKS[st.look.kind],
+        prog = (st.progs[kind.kind] = st.progs[kind.kind] || stageProgram(kind.glsl.vs, kind.glsl.fs)),
+        grow = cloud.n > st.cap;
+      gl.bindVertexArray(st.vao);
+      for (const [attr, name] of Object.entries(kind.attributes)) {
+        const col = columnOf(cloud, name);
+        if (!st.bufs[attr]) st.bufs[attr] = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, st.bufs[attr]);
+        if (grow) gl.bufferData(gl.ARRAY_BUFFER, col.data, gl.DYNAMIC_DRAW);
+        else gl.bufferSubData(gl.ARRAY_BUFFER, 0, col.data);
+        const at = gl.getAttribLocation(prog, attr);
+        if (at >= 0) {
+          gl.enableVertexAttribArray(at);
+          gl.vertexAttribPointer(at, col.size, gl.FLOAT, false, 0, 0);
+        }
+      }
+      if (grow) st.cap = cloud.n;
+      st.cloud = cloud;
+    },
+    envOf(t) {
+      const { vp, near, far } = cameraVP(st.cam, st.w / st.h, 2.6);
+      return (st.env = { vp, px: pixelScale(st.h), t, near, far });
+    },
+    draw(t) {
+      const kind = LOOKS[st.look.kind],
+        p = lookParams(st.look),
+        env = st.envOf(t),
+        glow = kind.blend(p) === 'add';
+      gl.viewport(0, 0, st.w, st.h);
+      gl.clearColor(p.background[0], p.background[1], p.background[2], 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      if (st.cloud && st.cloud.n) {
+        const prog = st.progs[kind.kind];
+        gl.useProgram(prog);
+        for (const [name, v] of Object.entries(kind.uniforms(p, env))) stageSet(prog, name, v);
+        gl.bindVertexArray(st.vao);
+        if (glow) {
+          gl.disable(gl.DEPTH_TEST);
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.ONE, gl.ONE);
+        } else {
+          gl.enable(gl.DEPTH_TEST);
+          gl.disable(gl.BLEND);
+        }
+        gl.drawArrays(gl.POINTS, 0, st.cloud.n);
+      }
+      gl.useProgram(glassProg);
+      for (const [name, v] of Object.entries(GLASS_GLSL.uniforms(env, [0.12, 0.2, 0.27, 1]))) stageSet(glassProg, name, v);
+      gl.bindVertexArray(glassVao);
+      gl.enable(gl.DEPTH_TEST);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.drawArrays(gl.LINES, 0, 24);
+      gl.disable(gl.BLEND);
+    },
+    // the point under a place on the page (CSS pixels from the canvas's top left), or -1
+    pick(x, y) {
+      if (!st.cloud) return -1;
+      const k = st.w / canvas.clientWidth,
+        env = st.env || st.envOf(0);
+      return pickPoint(st.cloud, env.vp, st.w, st.h, x * k, y * k, { px: env.px, size: lookParams(st.look).size, slack: 4 * k });
+    },
+    dispose() {
+      for (const b of Object.values(st.bufs)) gl.deleteBuffer(b);
+      for (const p of Object.values(st.progs)) gl.deleteProgram(p);
+      gl.deleteBuffer(glassBuf);
+      gl.deleteProgram(glassProg);
+      st.bufs = {};
+      st.progs = {};
+      st.cloud = null;
+      st.cap = 0;
+    },
+  };
+  return st;
+}
+// ---- the page: which scene is shown, the change from one to the next on beats, the pointer, a dropped file.
+// The address can set it up: #scene=ring&n=200000&turn=0 (the browser test uses this).
+const HASH = new URLSearchParams(location.hash.slice(1)),
+  BPM = 90,
+  BEATS = [2, 4, 8, 16],
+  $ = (id) => document.getElementById(id),
+  stage = newPageStage().mount(),
+  ST = {
+    n: Math.max(100, Math.min(2000000, +HASH.get('n') || 60000)),
+    scene: SCENES[HASH.get('scene')] && HASH.get('scene') !== 'loaded' ? HASH.get('scene') : 'house',
+    beats: 4,
+    turn: HASH.get('turn') !== '0',
+    assets: {},
+    clouds: {}, // each scene's cloud, worked out once
+    morph: null, // { M, t0, to }
+    picked: -1,
+    said: '',
+    frames: 0,
+    fps: 0,
+    fpsAt: 0,
+    lastTouch: 0,
+    note: '',
+  };
+function sceneCloud(name) {
+  if (!ST.clouds[name]) ST.clouds[name] = evaluate(SCENES[name](ST.n), 0, { assets: ST.assets });
+  return ST.clouds[name];
+}
+function say() {
+  const c = stage.cloud,
+    parts = ['<b>' + (ST.morph ? SCENE_NAMES[ST.scene] + ' → ' + SCENE_NAMES[ST.morph.to] : SCENE_NAMES[ST.scene]) + '</b>', (c ? c.n : 0).toLocaleString('en') + ' points', ST.fps + ' frames a second'];
+  if (ST.picked >= 0 && c && ST.picked < c.n) {
+    const P = c.columns.P.data,
+      i = ST.picked;
+    parts.push('point ' + i + ' at ' + [0, 1, 2].map((k) => P[i * 3 + k].toFixed(3)).join(', '));
+  }
+  if (ST.note) parts.push(ST.note);
+  const text = parts.join(' · ');
+  if (text !== ST.said) $('say').innerHTML = ST.said = text;
+}
+function pressed() {
+  for (const b of $('scenes').querySelectorAll('button')) {
+    b.setAttribute('aria-pressed', String(b.dataset.scene === (ST.morph ? ST.morph.to : ST.scene)));
+    if (b.dataset.scene === 'loaded') b.disabled = !ST.assets.loaded;
+  }
+  $('turn').setAttribute('aria-pressed', String(ST.turn));
+  const p = lookParams(stage.look);
+  $('glow').setAttribute('aria-pressed', String(p.glow));
+  $('shimmer').setAttribute('aria-pressed', String(p.shimmer > 0));
+  $('beats').textContent = ST.beats + ' beats';
+}
+// become another scene: from whatever is on the stage now, even half way through a change
+function become(name) {
+  if (!SCENES[name] || (name === 'loaded' && !ST.assets.loaded)) return;
+  if (!ST.morph && name === ST.scene) return;
+  try {
+    const to = sceneCloud(name),
+      from = stage.cloud;
+    ST.morph = { M: MORPHS.paired.plan(from, to, { beats: ST.beats, seed: 1 + ((Math.random() * 1e6) | 0) }), t0: performance.now(), to: name };
+    ST.picked = -1;
+  } catch (e) {
+    ST.note = e.message;
+  }
+  pressed();
+}
+function setLookParam(name, value) {
+  const look = newLook(stage.look.kind, { ...stage.look.params, [name]: value });
+  stage.setLook(look);
+  pressed();
+}
+// a file as a cloud, by its name
+function readAny(name, bytes) {
+  const low = name.toLowerCase();
+  if (low.endsWith('.vcloud')) return readCloud(bytes);
+  if (low.endsWith('.ply')) return readPly(bytes);
+  if (low.startsWith('points3d')) return readColmapPoints(bytes);
+  if (low.endsWith('.json')) return readHouse3d(bytes);
+  if (low.endsWith('.xyz') || low.endsWith('.txt')) return readXyz(bytes);
+  throw new Error('I cannot tell what ' + name + ' is');
+}
+async function openFile(file) {
+  try {
+    const c = readAny(file.name, new Uint8Array(await file.arrayBuffer()));
+    if (!c.n) throw new Error(file.name + ' holds no points');
+    ST.assets = { loaded: c };
+    delete ST.clouds.loaded;
+    if (ST.scene === 'loaded' && !ST.morph) ST.scene = '';
+    become('loaded');
+    ST.note = file.name + ': ' + c.n.toLocaleString('en') + ' points';
+  } catch (e) {
+    ST.note = 'Not opened: ' + e.message;
+  }
+  pressed();
+}
+
+// ---- the controls
+for (const name of Object.keys(SCENES)) {
+  const b = document.createElement('button');
+  b.textContent = SCENE_NAMES[name];
+  b.dataset.scene = name;
+  b.addEventListener('click', () => {
+    ST.note = '';
+    become(name);
+  });
+  $('scenes').appendChild(b);
+}
+$('beats').addEventListener('click', () => {
+  ST.beats = BEATS[(BEATS.indexOf(ST.beats) + 1) % BEATS.length];
+  pressed();
+});
+$('glow').addEventListener('click', () => setLookParam('glow', !lookParams(stage.look).glow));
+$('shimmer').addEventListener('click', () => setLookParam('shimmer', lookParams(stage.look).shimmer > 0 ? 0 : 0.6));
+$('turn').addEventListener('click', () => {
+  ST.turn = !ST.turn;
+  pressed();
+});
+$('open').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', (e) => e.target.files[0] && openFile(e.target.files[0]));
+addEventListener('dragover', (e) => {
+  e.preventDefault();
+  document.body.classList.add('dropping');
+});
+addEventListener('dragleave', () => document.body.classList.remove('dropping'));
+addEventListener('drop', (e) => {
+  e.preventDefault();
+  document.body.classList.remove('dropping');
+  if (e.dataTransfer.files[0]) openFile(e.dataTransfer.files[0]);
+});
+
+// ---- the pointer: one finger or the mouse turns it, two fingers or the wheel come closer, a tap reads a point
+const fingers = new Map();
+let moved = 0,
+  pinch = 0;
+canvas.addEventListener('pointerdown', (e) => {
+  canvas.setPointerCapture(e.pointerId);
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  moved = 0;
+  pinch = 0;
+});
+canvas.addEventListener('pointermove', (e) => {
+  const was = fingers.get(e.pointerId);
+  if (!was) return;
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  ST.lastTouch = performance.now();
+  if (fingers.size === 1) {
+    moved += Math.abs(e.clientX - was[0]) + Math.abs(e.clientY - was[1]);
+    stage.setCamera(orbitDrag(stage.cam, e.clientX - was[0], e.clientY - was[1]));
+  } else if (fingers.size === 2) {
+    const [a, b] = [...fingers.values()],
+      d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (pinch > 0 && d > 0) stage.setCamera(orbitDrag(stage.cam, 0, 0, d / pinch));
+    pinch = d;
+    moved = 99;
+  }
+});
+const lift = (e) => {
+  if (fingers.delete(e.pointerId) && e.type === 'pointerup' && moved < 6) {
+    const r = canvas.getBoundingClientRect();
+    ST.picked = stage.pick(e.clientX - r.left, e.clientY - r.top);
+  }
+  pinch = 0;
+};
+canvas.addEventListener('pointerup', lift);
+canvas.addEventListener('pointercancel', lift);
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  ST.lastTouch = performance.now();
+  stage.setCamera(orbitDrag(stage.cam, 0, 0, Math.exp(-e.deltaY * 0.0015)));
+}, { passive: false });
+addEventListener('resize', () => stage.resize());
+
+// ---- the frame
+stage.setCamera({ dist: fitDistance({ lo: [-1, -1, -1], hi: [1, 1, 1] }, canvas.clientWidth / canvas.clientHeight) }); // the cloud's own box fills the screen; the glass stands a little wider
+stage.setCloud(sceneCloud(ST.scene));
+pressed();
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  stage.resize();
+  if (ST.morph) {
+    const beat = ((now - ST.morph.t0) / 60000) * BPM,
+      done = beat >= ST.morph.M.beats;
+    stage.setCloud(done ? sceneCloud(ST.morph.to) : ST.morph.M.atBeat(beat, ['Cd', 'size']));
+    if (done) {
+      ST.scene = ST.morph.to;
+      ST.morph = null;
+      pressed();
+    }
+  }
+  if (ST.turn && !fingers.size && now - ST.lastTouch > 1500) stage.setCamera({ yaw: stage.cam.yaw + dt * 0.12 });
+  stage.draw(now / 1000);
+  ST.frames++;
+  if (now - ST.fpsAt >= 1000) {
+    ST.fps = Math.round((ST.frames * 1000) / (now - ST.fpsAt));
+    ST.frames = 0;
+    ST.fpsAt = now;
+  }
+  say();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+// for the browser test and for a curious console: the stage, the state, and the seam's own check of this stage
+window.KK = { stage, ST, become, openFile, checkStage, projectPoint, sceneCloud, gl, plan: MORPHS.paired.plan };
+})();
+</script>
+</body>
+</html>

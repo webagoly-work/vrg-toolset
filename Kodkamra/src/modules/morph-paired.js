@@ -1,5 +1,5 @@
 // morph: how one cloud becomes another (seam S7). A morph is { kind, params (a schema), plan(A, B, opts) -> M } and
-//   M = { kind, n, extra: { a, b }, bounds: { lo, hi }, at(u) -> cloud, atBeat(beat) -> cloud }
+//   M = { kind, n, extra: { a, b }, bounds: { lo, hi }, at(u, only?) -> cloud, atBeat(beat) -> cloud }
 // at(0) is A and at(1) is B; n is the greater of the two counts, and `extra` declares how many points of the smaller
 // cloud are there twice. No point leaves `bounds`, the box round both clouds.
 // Fork A "Paired": both clouds are put in order along a space-filling curve (each inside its own box, so two shapes in
@@ -7,7 +7,7 @@
 // after or before its neighbours (stagger) and swings out on the way (noise), so the change reads as a cloud, not a slide.
 // It runs on beats, as the Sand pet's change of form does: opts.beats says how many the whole change takes.
 import { newCloud, withColumn, columnOf, boundsOf, CLOUD_TYPES } from './cloud.js';
-import { kkRng, kkMorton, kkSmooth, kkClamp, fillParams } from './kk-util.js';
+import { kkRng, kkMorton, kkClamp, fillParams } from './kk-util.js';
 
 // the points' numbers in the order of the curve
 function pairedOrder(c) {
@@ -62,34 +62,56 @@ export function pairedPlan(A, B, opts = {}) {
     }
   });
   const cols = names.map((name) => ({ name, a: columnOf(A, name), b: columnOf(B, name) }));
+  const way = new Float32Array(n);
   const M = {
     kind: 'paired',
     n,
     extra: { a: n - A.n, b: n - B.n },
     bounds,
     beats: o.beats,
-    at(u) {
-      const uu = kkClamp(u, 0, 1);
+    // only: the columns wanted (a stage that draws place and colour need not be given the rest every frame)
+    at(u, only) {
+      const uu = kkClamp(u, 0, 1),
+        head = uu * (1 + o.stagger);
+      // how far each point is on its way: worked out once, used by every column
+      for (let k = 0; k < n; k++) {
+        const x = head - o.stagger * late[k];
+        way[k] = x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+      }
       let c = newCloud(n, { units: A.units, up: A.up });
       for (const { name, a, b } of cols) {
+        if (only && name !== 'P' && !only.includes(name)) continue;
         const size = a.size,
           out = new CLOUD_TYPES[a.type](n * size),
-          isP = name === 'P';
-        for (let k = 0; k < n; k++) {
-          const s = kkSmooth(uu * (1 + o.stagger) - o.stagger * late[k]),
-            arc = isP ? Math.sin(Math.PI * s) : 0;
-          for (let j = 0; j < size; j++) {
-            let v = a.data[ia[k] * size + j] * (1 - s) + b.data[ib[k] * size + j] * s;
-            if (isP) v = kkClamp(v + swing[k * 3 + j] * arc, bounds.lo[j], bounds.hi[j]);
-            out[k * size + j] = v;
+          ad = a.data,
+          bd = b.data;
+        if (name === 'P') {
+          const lo = bounds.lo,
+            hi = bounds.hi;
+          for (let k = 0; k < n; k++) {
+            const s = way[k],
+              arc = Math.sin(Math.PI * s),
+              i = ia[k] * 3,
+              j = ib[k] * 3,
+              q = k * 3;
+            for (let d = 0; d < 3; d++) {
+              const v = ad[i + d] + (bd[j + d] - ad[i + d]) * s + swing[q + d] * arc;
+              out[q + d] = v < lo[d] ? lo[d] : v > hi[d] ? hi[d] : v;
+            }
           }
-        }
+        } else
+          for (let k = 0; k < n; k++) {
+            const s = way[k],
+              i = ia[k] * size,
+              j = ib[k] * size;
+            for (let d = 0; d < size; d++) out[k * size + d] = ad[i + d] + (bd[j + d] - ad[i + d]) * s;
+          }
         c = withColumn(c, name, size, a.type, out);
       }
       return c;
     },
-    atBeat(beat) {
-      return M.at(beat / o.beats);
+    atBeat(beat, only) {
+      return M.at(beat / o.beats, only);
     },
   };
   return M;

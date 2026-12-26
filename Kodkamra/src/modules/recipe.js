@@ -6,7 +6,7 @@
 // An operator is { kind, inputs (how many clouds it reads), params (a schema, kk-util checkParams), timed?, run(inputs,
 // params, ctx) -> cloud }; ctx = { rnd (its own seeded generator), t (the time), assets (clouds by name) }.
 // An operator never changes a cloud it is given.
-import { withColumn, columnOf, subsetCloud, mergeClouds, checkCloud } from './cloud.js';
+import { withColumn, columnOf, subsetCloud, mergeClouds, boundsOf, checkCloud } from './cloud.js';
 import { shapeCloud, SHAPES } from './sources.js';
 import { kkRng, kkHash, kkClamp, checkParams, fillParams } from './kk-util.js';
 
@@ -150,6 +150,39 @@ export const OPS = {
           for (let k = 0; k < 3; k++) q[k] -= (g[k] / l) * step;
         }
       });
+    },
+  },
+  upright: {
+    kind: 'upright',
+    inputs: 1,
+    params: {},
+    // turned so that its own up is y: after this every cloud stands the same way, whatever its source's axes were
+    run: ([c]) => {
+      const turn = { y: null, '-y': (x, y, z) => [x, -y, -z], z: (x, y, z) => [x, z, -y], '-z': (x, y, z) => [x, -z, y], x: (x, y, z) => [-y, x, z], '-x': (x, y, z) => [y, -x, z] }[c.up];
+      if (!turn) return c;
+      let o = { ...c, up: 'y' };
+      for (const name of ['P', 'N', 'v']) {
+        if (!c.columns[name]) continue;
+        const d = c.columns[name].data,
+          out = new Float32Array(d.length);
+        for (let i = 0; i < d.length; i += 3) out.set(turn(d[i], d[i + 1], d[i + 2]), i);
+        o = withColumn(o, name, 3, 'f32', out);
+      }
+      return o;
+    },
+  },
+  fit: {
+    kind: 'fit',
+    inputs: 1,
+    // centred on the origin and scaled so that its longest side is `size`. The result is in the stage's own units
+    // ('stage'): two clouds of any source can then share a stage and be morphed into each other.
+    params: { size: { type: 'number', default: 2, min: 0.001, max: 1000 } },
+    run: ([c], p) => {
+      const { lo, hi } = boundsOf(c),
+        side = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]),
+        k = side > 0 ? p.size / side : 1,
+        mid = lo.map((v, j) => (v + hi[j]) / 2);
+      return { ...opMapP(c, (q) => { for (let j = 0; j < 3; j++) q[j] = (q[j] - mid[j]) * k; }), units: 'stage' };
     },
   },
   // -- two clouds in, one out
