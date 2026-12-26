@@ -67,6 +67,7 @@ import { learnPanel, sealed } from './learn.js';
 import { widths as scanWidths } from './scan.js';
 import { compile as compileHost, host as runHost } from './host.js';
 import { kezView } from './kez.js';
+import { join as joinLive, newCode, newBond, shown as shownCode, tidy as tidyCode } from './live.js';
 
 const HASH = `
 float hash1(float n){ return fract(sin(n*12.9898)*43758.5453); }
@@ -824,7 +825,7 @@ export async function open3d({ data, lab, keep, onClose, quality, scene: sceneWa
   const root = document.createElement('div');
   root.id = 'view3d';
   root.classList.toggle('plain', plain);
-  root.innerHTML = '<canvas></canvas><div class="labels"></div><div class="hud tl"><b>Sand pet</b><span>3D view</span></div><div class="hud bl"><span class="data" id="v3-read"></span></div><div class="tablet" id="v3-tab"><button type="button" class="grip" id="v3-grip" aria-expanded="false" aria-controls="v3-pane"><i></i><span>Traits</span></button><div class="pane" id="v3-pane" inert><section><h3>Character <em>behaviour</em></h3><svg id="v3-w1"></svg></section><section><h3>Movement <em>animation</em></h3><svg id="v3-w2"></svg></section><div class="hoststrip" id="v3-host" aria-live="off"><b id="v3-does"></b><span id="v3-drives"></span><button type="button" id="v3-hostfile">Host file</button></div><footer><span class="data" id="v3-trait">Drag a point, or anywhere on a wheel. 10 is the animal as it was made.</span><button type="button" id="v3-made">As made</button></footer></div></div><aside class="moves" id="v3-moves" hidden></aside><div class="hud cam" id="v3-cam" hidden><div class="eye"></div><span class="data" id="v3-camsaid"></span><button type="button" id="v3-flip">Other camera</button></div><div class="hud br"><button type="button" id="v3-kez" aria-pressed="false" title="The hand’s own view">Kéz</button><button type="button" id="v3-palm" aria-pressed="false" title="The hand turned as you see your own">Palm away</button><button type="button" id="v3-learn" aria-pressed="false" aria-controls="v3-moves">Learn</button><button type="button" id="v3-away" aria-pressed="false">Away</button><button type="button" id="v3-hand" aria-pressed="false">Hand</button><button id="v3-q">Quality</button><button id="v3-close">Close</button></div><div class="callout" hidden><b></b><span></span></div>';
+  root.innerHTML = '<canvas></canvas><div class="labels"></div><div class="hud tl"><b>Sand pet</b><span>3D view</span></div><div class="hud bl"><span class="data" id="v3-read"></span></div><div class="tablet" id="v3-tab"><button type="button" class="grip" id="v3-grip" aria-expanded="false" aria-controls="v3-pane"><i></i><span>Traits</span></button><div class="pane" id="v3-pane" inert><section><h3>Character <em>behaviour</em></h3><svg id="v3-w1"></svg></section><section><h3>Movement <em>animation</em></h3><svg id="v3-w2"></svg></section><div class="hoststrip" id="v3-host" aria-live="off"><b id="v3-does"></b><span id="v3-drives"></span><button type="button" id="v3-hostfile">Host file</button></div><footer><span class="data" id="v3-trait">Drag a point, or anywhere on a wheel. 10 is the animal as it was made.</span><button type="button" id="v3-made">As made</button></footer></div></div><aside class="moves" id="v3-moves" hidden></aside><aside class="livebox" id="v3-livebox" hidden><h3>Live</h3><p>One device shows its hand; others with this page open watch it. Only the hand’s points are sent, sealed with the pairing code. The camera’s picture is never sent.</p><div class="lv-part"><button type="button" id="lv-share" aria-pressed="false">Share this hand</button><output id="lv-code" aria-label="Pairing code"></output></div><div class="lv-part"><label for="lv-in">Pairing code</label><input id="lv-in" inputmode="latin" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="XXXX-XXXX"><button type="button" id="lv-watch" aria-pressed="false">Watch</button></div><div class="lv-part lv-me"><label for="lv-name">This device is called</label><input id="lv-name" maxlength="40" autocomplete="off" spellcheck="false"></div><div class="lv-part" id="lv-keep" hidden><button type="button" id="lv-remember">Remember this pairing</button></div><ul class="lv-known" id="lv-known" aria-label="Remembered devices"></ul><p class="lv-said" role="status"></p></aside><div class="hud livechip" id="v3-livechip" hidden></div><div class="hud cam" id="v3-cam" hidden><div class="eye"></div><span class="data" id="v3-camsaid"></span><button type="button" id="v3-flip">Other camera</button></div><div class="hud br"><button type="button" id="v3-live" aria-pressed="false" aria-controls="v3-livebox" title="Show this hand on another device, or watch one">Live</button><button type="button" id="v3-kez" aria-pressed="false" title="The hand’s own view">Kéz</button><button type="button" id="v3-palm" aria-pressed="false" title="The hand turned as you see your own">Palm away</button><button type="button" id="v3-learn" aria-pressed="false" aria-controls="v3-moves">Learn</button><button type="button" id="v3-away" aria-pressed="false">Away</button><button type="button" id="v3-hand" aria-pressed="false">Hand</button><button id="v3-q">Quality</button><button id="v3-close">Close</button></div><div class="callout" hidden><b></b><span></span></div>';
   document.body.append(root);
   const canvas = root.querySelector('canvas');
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
@@ -1258,7 +1259,7 @@ export async function open3d({ data, lab, keep, onClose, quality, scene: sceneWa
     handBtn.setAttribute('aria-pressed', 'true');
     camBox.hidden = false;
     try {
-      const c = await watchHand({ facing, onHand: (h) => mine === camWant && (setHand(h), learning.frame(h, performance.now())), onState: (t) => mine === camWant && (camSaid.textContent = t) });
+      const c = await watchHand({ facing, onHand: (h) => mine === camWant && liveRole !== 'watch' && (setHand(h), learning.frame(h, performance.now()), liveRole === 'send' && liveLink && liveLink.send(h)), onState: (t) => mine === camWant && (camSaid.textContent = t) });
       if (mine !== camWant || closed || !c) return c && c.stop();
       cam3 = c;
       c.video.classList.toggle('mirror', c.facing !== 'environment');
@@ -1314,6 +1315,83 @@ export async function open3d({ data, lab, keep, onClose, quality, scene: sceneWa
   if (keep) keep().then((key) => sealed.get(key, 'scan-hand')).then((doc) => doc && !kez.scan && kez.setScan(doc, false)).catch(() => {});
   kezBtn.addEventListener('click', () => setKez(!kez.on));
   palmBtn.addEventListener('click', () => setPalmAway(!palmAway));
+  // Live (live.js): this hand shown on other devices, or another device's hand shown here, through the relay
+  const liveBox = root.querySelector('#v3-livebox'), liveBtn = root.querySelector('#v3-live'), liveSaid = root.querySelector('#v3-livebox .lv-said');
+  const liveChip = root.querySelector('#v3-livechip'), shareBtn = root.querySelector('#lv-share'), watchBtn = root.querySelector('#lv-watch'), codeOut = root.querySelector('#lv-code'), codeIn = root.querySelector('#lv-in');
+  let liveLink = null, liveRole = null, relayAt = null, remoteSeen = 0;
+  const relayOf = async () => { // the relay's address, from the site's own live.json
+    if (relayAt) return relayAt;
+    const doc = await (await fetch(new URL('./live.json', import.meta.url), { cache: 'no-cache' })).json();
+    if (doc.format !== 'vrg-devview-live' || doc.version !== 1 || !/^wss?:\/\//.test(doc.relay || '')) throw new Error('this site names no relay');
+    return (relayAt = doc.relay);
+  };
+  // Remembered devices: after a pairing by code, each side can keep the other. What is kept is a long secret the sender
+  // handed over inside the sealed channel, and a name; with it the two pair again at one press, either way round.
+  const nameIn = root.querySelector('#lv-name'), keepBox = root.querySelector('#lv-keep'), knownBox = root.querySelector('#lv-known');
+  let known = [], bondNow = null, peerName = '', usedBond = false; // known: [{ id, name, bond, at }]
+  const guess = () => { const u = navigator.userAgent; return /Android/.test(u) ? 'Android phone' : /iPhone|iPad/.test(u) ? 'iPhone' : /Windows/.test(u) ? 'Windows PC' : /Mac/.test(u) ? 'Mac' : 'This device'; };
+  nameIn.value = guess();
+  const store = async (id, value) => { try { if (keep) await sealed.put(await keep(), id, value); } catch (e) { /* kept for this visit only */ } };
+  if (keep) keep().then(async (key) => { const me = await sealed.get(key, 'live-self'), list = await sealed.get(key, 'live-known'); if (me && me.name) nameIn.value = me.name; if (Array.isArray(list)) known = list.filter((d) => d && d.bond && d.name); drawKnown(); }).catch(() => {});
+  nameIn.addEventListener('keydown', (e) => e.stopPropagation());
+  nameIn.addEventListener('change', () => { nameIn.value = nameIn.value.replace(/[^\p{L}\p{N} ._()'-]/gu, '').trim().slice(0, 40) || guess(); store('live-self', { name: nameIn.value });
+    if (liveRole === 'send' && liveLink && bondNow && !usedBond) liveLink.offer(bondNow, nameIn.value); }); // a watcher that has not kept it yet hears the new name
+  function drawKnown() {
+    knownBox.replaceChildren(...known.map((d) => {
+      const li = document.createElement('li'), b = document.createElement('b'), mk = (text, fn) => { const x = document.createElement('button'); x.type = 'button'; x.textContent = text; x.addEventListener('click', fn); return x; };
+      b.textContent = d.name;
+      li.dataset.id = d.id;
+      li.append(b, mk('Share to', () => liveStart('send', d.bond, d)), mk('Watch', () => liveStart('watch', d.bond, d)), mk('Forget', () => { known = known.filter((k) => k.id !== d.id); store('live-known', known); drawKnown(); }));
+      return li;
+    }));
+  }
+  const remember = () => {
+    if (!bondNow) return;
+    const name = (liveRole === 'watch' ? peerName : '') || `Device paired ${new Date().toISOString().slice(0, 10)}`;
+    known = [...known.filter((k) => k.bond !== bondNow), { id: 'dev-' + Date.now().toString(36), name, bond: bondNow, at: new Date().toISOString() }];
+    store('live-known', known);
+    drawKnown();
+    keepBox.hidden = true;
+    liveSaid.textContent = `Remembered as "${name}". Next time, one press pairs you.`;
+  };
+  root.querySelector('#lv-remember').addEventListener('click', remember);
+  const liveShow = (st) => {
+    // a pairing made by code can be remembered once both are there: the sender offers a bond, the watcher receives it
+    if (liveRole === 'send' && !usedBond && liveLink && st && st.open && st.watchers > 0) { bondNow = bondNow || newBond(); liveLink.offer(bondNow, nameIn.value); }
+    keepBox.hidden = usedBond || !bondNow || !liveRole || known.some((k) => k.bond === bondNow) || (liveRole === 'send' && !(st && st.watchers > 0));
+    const sharing = liveRole === 'send', watching = liveRole === 'watch';
+    shareBtn.setAttribute('aria-pressed', String(sharing));
+    shareBtn.textContent = sharing ? 'Stop sharing' : 'Share this hand';
+    watchBtn.setAttribute('aria-pressed', String(watching));
+    watchBtn.textContent = watching ? 'Stop watching' : 'Watch';
+    liveChip.hidden = !liveRole;
+    liveChip.textContent = sharing ? `Live: sharing this hand · ${st && st.open ? `${st.watchers} watching` : 'connecting'}` : watching ? `Live: watching · ${st && st.open ? (st.sender ? 'a hand is being shown' : 'waiting for the other device') : 'connecting'}` : '';
+    if (st && st.error) liveSaid.textContent = st.error;
+    else if (sharing) liveSaid.textContent = cam3 ? 'Type this code on the other device.' : 'Type this code on the other device, and turn Hand on here.';
+    else if (watching) liveSaid.textContent = st && st.open && !st.sender ? 'Connected. Nothing is being shown yet.' : '';
+  };
+  const liveStop = () => { if (liveLink) liveLink.stop(); if (liveRole === 'watch') setHand(null); liveLink = null; liveRole = null; bondNow = null; peerName = ''; usedBond = false; codeOut.textContent = ''; liveSaid.textContent = ''; liveShow(null); };
+  const liveStart = async (role, code, device = null) => {
+    liveStop();
+    liveRole = role;
+    usedBond = !!device; // paired through a remembered device: nothing new to remember
+    liveShow(null);
+    try {
+      const link = await joinLive({ relay: await relayOf(), code, role, onState: (st) => liveRole === role && liveShow(st),
+        onBond: (b) => { if (liveRole !== 'watch' || usedBond) return; bondNow = b.bond; peerName = b.name; liveShow(liveLink ? liveLink.state : null); },
+        onHand: (h) => { if (liveRole !== 'watch') return; remoteSeen = performance.now(); setHand(h); learning.frame(h, remoteSeen); } });
+      if (liveRole !== role || closed) return link.stop();
+      liveLink = link;
+      if (role === 'send' && !device) codeOut.textContent = shownCode(code);
+      if (device) liveSaid.textContent = role === 'send' ? `Sharing to ${device.name}. Press Watch on it.` : `Watching ${device.name}. Press Share to on it.`;
+    } catch (e) { liveRole = null; liveShow(null); liveSaid.textContent = `Live could not start: ${e.message || e}.`; }
+  };
+  shareBtn.addEventListener('click', () => (liveRole === 'send' ? liveStop() : liveStart('send', newCode())));
+  watchBtn.addEventListener('click', () => (liveRole === 'watch' ? liveStop() : liveStart('watch', codeIn.value)));
+  codeIn.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') watchBtn.click(); });
+  codeIn.addEventListener('input', () => { const t = tidyCode(codeIn.value).slice(0, 8); codeIn.value = shownCode(t); });
+  const setLive = (on) => { liveBox.hidden = !on; liveBtn.setAttribute('aria-pressed', String(!!on)); };
+  liveBtn.addEventListener('click', () => setLive(liveBox.hidden));
   // the learning mode: movement patterns, kept and played (learn.js)
   let learned = null; // what the kept movements teach (learn()): { rise, fall, … } in seconds, or null: its own timing
   const movesBox = root.querySelector('#v3-moves'), learnBtn = root.querySelector('#v3-learn');
@@ -2065,6 +2143,7 @@ export async function open3d({ data, lab, keep, onClose, quality, scene: sceneWa
   function close() {
     if (closed) return;
     closed = true;
+    liveStop(); // nothing goes on being sent or shown once the view is shut
     kez.stop();
     camOff(); // the camera goes dark with the view
     cancelAnimationFrame(raf);
@@ -2082,6 +2161,10 @@ export async function open3d({ data, lab, keep, onClose, quality, scene: sceneWa
     get host() { return { on: hostOn, ...does, model: theHost.model, traits: Object.fromEntries(Object.keys(traits).map((k) => [k, tr(k) * 10])) }; },
     setDrives(d) { theHost.set(d); does = theHost.state; }, setHost(on) { hostOn = !!on; },
     learning, setLearn, moveLike, get learned() { return learned; }, get like() { return life.like ? { t: life.like.t, seconds: life.like.seconds, rounds: life.like.rounds, floor: life.like.floor } : null; },
+    // Live: start as sender (a new code unless one is given) or as watcher; what it is doing now
+    live: { share: (code) => liveStart('send', code || newCode()), watch: (code) => liveStart('watch', code), stop: liveStop, send: (h) => (liveRole === 'send' && liveLink ? liveLink.send(h) : Promise.resolve(false)),
+      remember, get known() { return known.map((d) => ({ id: d.id, name: d.name })); }, pair: (id, role) => { const d = known.find((k) => k.id === id); return d ? liveStart(role, d.bond, d) : Promise.reject(new Error('no such device')); },
+      get state() { return { role: liveRole, code: codeOut.textContent, canRemember: !keepBox.hidden, peer: peerName, name: nameIn.value, link: liveLink ? liveLink.state : null, chip: liveChip.textContent, said: liveSaid.textContent }; } }, setLive,
     plain, kez, setKez, setPalmAway, get palmAway() { return palmAway; },
     setAway, get away() { return away; }, get eye() { return [...eye]; },
     setHand, get hand() { return { on: hand3.on, palm: [...hand3.palm], pts: Array.from(hand3.pts), hold: hand3.hold, open: hand3.open, spin: hand3.spin, camera: !!cam3 }; }, setTablet: setTab, get fox() { return { pos: [...life.pos], heading: life.heading, move: life.move, resting: life.rest > 0, held: life.held, lift: life.lift, spin: life.spin }; },

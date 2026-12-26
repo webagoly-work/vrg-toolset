@@ -233,6 +233,9 @@ export function build(out, code, over = {}) {
   writeFileSync(join(out, 'version.json'), JSON.stringify(ver) + '\n');
 
   for (const f of readdirSync(join(HERE, 'src'))) copyFileSync(join(HERE, 'src', f), join(out, f));
+  // where the live relay is (docs/sand-pet/relay): the page reads this when Live is opened, and asks nothing of it before
+  const relayAt = over.relay ? { format: 'vrg-devview-live', version: 1, relay: over.relay } : JSON.parse(readFileSync(join(HERE, 'relay.json'), 'utf8'));
+  writeFileSync(join(out, 'live.json'), JSON.stringify(relayAt) + '\n');
   // our hand tracker (Kézjel, WP M76), for the 3D view's hand: used from here only when the site's own copy
   // (../mobile/kezjel/hands.js, with its MediaPipe files beside it) is not there
   mkdirSync(join(out, 'kezjel'), { recursive: true });

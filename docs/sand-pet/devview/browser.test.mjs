@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { build, REPO } from './build.mjs';
 import { serve } from './serve.mjs';
 import { unzip } from './test-zip.mjs';
+import { relay } from './test-relay.mjs';
 
 let chromium;
 try {
@@ -31,7 +32,8 @@ const CODE = '314159';
 const shots = process.argv[2];
 const out = mkdtempSync(join(tmpdir(), 'devview-site-'));
 const features = JSON.parse(readFileSync(new URL('./features.json', import.meta.url), 'utf8')).features;
-build(out, CODE, { features, ver: { v: 'dev-1', at: '2026-12-24', sha: 'aaaaaaa' } });
+const standIn = await relay(); // a relay with the Worker's rules, on this machine
+build(out, CODE, { features, relay: standIn.url, ver: { v: 'dev-1', at: '2026-12-24', sha: 'aaaaaaa' } });
 const site = await serve(out);
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: shots ? 2 : 1, acceptDownloads: true });
@@ -225,7 +227,7 @@ await check('3D view: the grains whirl in and become the arctic fox; it draws th
   // the plain scene: the room alone. Nothing is drawn beyond the plexi, and the tiles' names are not shown
   assert.equal(v.plain, true);
   assert.equal(v.labels, 'none');
-  const lit = await brightShare({ x: 200, y: 110, width: 600, height: 80 });
+  const lit = await brightShare({ x: 200, y: 110, width: 480, height: 80 }); // left of the buttons, which wrap into rows at the top right
   assert.ok(lit < 0.002, 'above the room it is not a black void: ' + (lit * 100).toFixed(2) + '% of it is lit');
   assert.ok((await brightShare({ x: 340, y: 300, width: 600, height: 400 })) > 0.05, 'the room itself is not drawn');
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#view3d')).backgroundColor), 'rgb(0, 0, 0)');
@@ -589,6 +591,90 @@ await check('3D view, the host: the fox runs on its compiled model: tired it sle
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#view3d').count(), 0);
 });
+await check('Live: one page shares its hand with a pairing code, a second page that types the code sees it; a wrong code sees nothing; the relay carries only sealed bytes', async () => {
+  const S = createRequire(import.meta.url)('../../../Mobile/gesture/synth.js');
+  const h0 = S.hand({ pitch: 60 }), c = [0, 5, 9, 13, 17].reduce((a, i) => [a[0] + h0.image[i][0] / 5, a[1] + h0.image[i][1] / 5], [0, 0]);
+  const handAt = (x, y) => ({ pts: h0.image.map((q) => [q[0] - c[0] + x, q[1] - c[1] + y, q[2]]), world: h0.world, aspect: 4 / 3, mirrored: true });
+  const enter = async (pg) => { await pg.goto(site.url + '?idle=999&q=low'); await pg.click('#lock'); await pg.keyboard.type(CODE, { delay: 20 }); await pg.waitForSelector('#view:not([hidden])', { timeout: 20000 }); await pg.click('#go3d'); await pg.waitForFunction(() => window.__view3d && window.__view3d.stats.frames > 2, null, { timeout: 60000 }); };
+  const second = await (await browser.newContext({ viewport: { width: 1000, height: 800 } })).newPage(), third = await (await browser.newContext({ viewport: { width: 800, height: 700 } })).newPage();
+  const errs = [];
+  for (const pg of [second, third]) pg.on('pageerror', (e) => errs.push(e.message));
+  await page.mouse.move(9, 9);
+  await page.click('#go3d');
+  await withHand(() => window.__view3d && window.__view3d.stats.frames > 2);
+  await Promise.all([enter(second), enter(third)]);
+  // the first page shares: a code appears, and a chip says so for as long as it lasts
+  await page.click('#v3-live');
+  await page.click('#lv-share');
+  await withHand(() => /^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(document.querySelector('#lv-code').textContent) && window.__view3d.live.state.link && window.__view3d.live.state.link.open, null, 30000);
+  const code = await page.textContent('#lv-code');
+  assert.match(await page.textContent('#v3-livechip'), /sharing this hand/);
+  // the second types the code; the third a wrong one
+  await second.click('#v3-live');
+  await second.fill('#lv-in', code.toLowerCase().replace('-', ''));
+  assert.equal(await second.inputValue('#lv-in'), code, 'the code is not set out as it is typed');
+  await second.click('#lv-watch');
+  await third.evaluate(() => window.__view3d.live.watch('ZZZZ-2222'));
+  await second.waitForFunction(() => { const s = window.__view3d.live.state; return s.link && s.link.open && s.link.sender; }, null, { timeout: 30000 });
+  await withHand(() => window.__view3d.live.state.link.watchers === 1, null, 30000);
+  assert.match(await page.textContent('#v3-livechip'), /1 watching/);
+  // hands go across: where the first page's hand is, the second page's hand goes
+  const sendAt = async (x, y) => { for (let i = 0; i < 8; i++) { await page.evaluate((h) => { window.__view3d.setHand(h); return window.__view3d.live.send(h); }, handAt(x, y)); await page.waitForTimeout(70); } await second.waitForTimeout(250); return second.evaluate(() => ({ on: window.__view3d.hand.on, palm: window.__view3d.hand.palm, open: window.__view3d.hand.open })); };
+  const leftSide = await sendAt(0.25, 0.5), rightSide = await sendAt(0.75, 0.5);
+  assert.ok(leftSide.open && rightSide.open, 'the watched hand has lost its shape');
+  assert.ok(Math.hypot(leftSide.palm[0] - rightSide.palm[0], leftSide.palm[2] - rightSide.palm[2]) > 1.5, 'the watched hand did not move when the shown hand did');
+  await second.waitForFunction(() => window.__view3d.hand.on > 0.8, null, { timeout: 20000 });
+  // the wrong code is in another room: it hears nothing, and says it is waiting
+  const lost = await third.evaluate(() => ({ on: window.__view3d.hand.on, s: window.__view3d.live.state }));
+  assert.ok(lost.on < 0.05 && lost.s.link.open && !lost.s.link.sender, 'a page with the wrong code saw the hand');
+  // what went through the relay: sealed, the same size every time, never the numbers themselves
+  assert.ok(standIn.log.passed >= 8, 'nothing went through the relay');
+  assert.ok(standIn.log.bytes.every((b) => b.length === 12 + 128 * 4 + 16));
+  const plain = Buffer.from(new Float32Array([0.25, 0.5]).buffer);
+  assert.ok(standIn.log.bytes.every((b) => !b.includes(plain)), 'a hand went through the relay unsealed');
+  // remembered devices: both sides keep the pairing; the watcher learns the sender's name through the sealed channel
+  await page.evaluate(() => { const n = document.querySelector('#lv-name'); n.value = 'Test phone'; n.dispatchEvent(new Event('change')); });
+  await withHand(() => window.__view3d.live.state.canRemember, null, 20000);
+  await second.waitForFunction(() => window.__view3d.live.state.canRemember && window.__view3d.live.state.peer === 'Test phone', null, { timeout: 20000 });
+  await page.click('#lv-remember');
+  await second.click('#lv-remember');
+  const kept = [await page.evaluate(() => window.__view3d.live.known), await second.evaluate(() => window.__view3d.live.known)];
+  assert.equal(kept[0].length, 1);
+  assert.deepEqual(kept[1].map((d) => d.name), ['Test phone']);
+  assert.equal(await second.locator('#lv-known li').count(), 1);
+  assert.equal(await third.evaluate(() => window.__view3d.live.known.length), 0, 'a page that was never paired knows a device');
+  // what is kept is sealed in the browser's store, like the rest
+  await second.waitForFunction(() => new Promise((ok) => { const r = indexedDB.open('sandpet-devview', 1); r.onsuccess = () => { const q = r.result.transaction('moves').objectStore('moves').get('live-known'); q.onsuccess = () => ok(!!q.result && !new TextDecoder().decode(q.result.body).includes('Test phone')); }; }), null, { timeout: 20000 });
+  // pairing again by one press, the other way round: the second shows its hand, the first watches. No code is typed.
+  await page.evaluate(() => window.__view3d.live.stop());
+  await second.evaluate(() => window.__view3d.live.stop());
+  await second.click('#lv-known li button:nth-of-type(1)'); // Share to
+  await page.click('#lv-known li button:nth-of-type(2)');   // Watch
+  await second.waitForFunction(() => { const st = window.__view3d.live.state; return st.role === 'send' && st.link && st.link.open && st.link.watchers === 1 && st.code === ''; }, null, { timeout: 30000 });
+  assert.equal(await second.evaluate(() => window.__view3d.live.state.canRemember), false, 'a remembered pairing offers to be remembered again');
+  for (let i = 0; i < 8; i++) { await second.evaluate((h) => { window.__view3d.setHand(h); return window.__view3d.live.send(h); }, handAt(0.3, 0.5)); await second.waitForTimeout(70); }
+  await withHand(() => window.__view3d.hand.on > 0.8 && window.__view3d.live.state.role === 'watch', null, 20000);
+  // back to the pairing by code for what follows
+  await second.evaluate(() => window.__view3d.live.stop());
+  await page.evaluate((code) => window.__view3d.live.share(code), code);
+  await second.evaluate((code) => window.__view3d.live.watch(code), code);
+  await second.waitForFunction(() => { const st = window.__view3d.live.state; return st.link && st.link.open && st.link.sender; }, null, { timeout: 30000 });
+  // a second sender in the same room is refused, and the first is not disturbed
+  const refusedBefore = standIn.log.refused;
+  await third.evaluate((code) => window.__view3d.live.share(code), code);
+  await third.waitForFunction(() => /cannot be reached|taken/.test(window.__view3d.live.state.said + (window.__view3d.live.state.link ? window.__view3d.live.state.link.error : '')), null, { timeout: 40000 });
+  assert.ok(standIn.log.refused > refusedBefore);
+  if (shots) await second.screenshot({ path: join(shots, 'devview-3d-live.png') });
+  // sharing stopped: the chip goes, the watcher is told, and its hand fades
+  await page.click('#lv-share');
+  assert.equal(await page.isVisible('#v3-livechip'), false);
+  await second.waitForFunction(() => !window.__view3d.live.state.link.sender && window.__view3d.hand.on < 0.2, null, { timeout: 20000 });
+  assert.deepEqual(errs, []);
+  await second.context().close();
+  await third.context().close();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#view3d').count(), 0);
+});
 await check('3D view: locking the page takes it away too', async () => {
   const keptBefore = 2;
   await page.mouse.move(9, 9);
@@ -647,6 +733,7 @@ await check('no page error, and no request to any other site', () => {
 
 await browser.close();
 site.close();
+standIn.close();
 rmSync(out, { recursive: true, force: true });
 console.log(failed ? '\n' + failed + ' check(s) failed' : '\nall checks passed');
 process.exit(failed ? 1 : 0);

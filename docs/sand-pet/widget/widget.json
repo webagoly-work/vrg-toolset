@@ -1,0 +1,17 @@
+{"harness": "2.0", "platform": "android", 
+  "name": "Sand Fox",
+  "prompt": "a high effort version of the new widgets, for my Sand pet project: the arctic fox on my Home screen",
+  "look": {
+    "level": 3,
+    "style": "Fox and three bars",
+    "move": "symbol",
+    "idea": "What my fox is doing and how it is",
+    "hero": "the word for what it does under the label, beside three short bars, over a white fox that stands on a low band",
+    "archetype": "picture",
+    "palette": "light orange: a warm ground #FFC79B (dark #3C1E01), a low band in track #D4A27A (dark #6B5037), a white fox, a deep brown accent #6B3900 (dark #FFB578)",
+    "type": "Default, label 15, the word Bold 34 or 28, rows and facts 15, buttons 15 SemiBold"
+  },
+  "hosts": [],
+  "connector": null,
+  "updates": [{ "kind": "clock", "origin": "inferred", "every": 120 }]
+}

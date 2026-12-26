@@ -267,3 +267,29 @@ footer { margin-top: 22px; color: var(--faint); font: 12px var(--mono); }
 #view3d .kez .kez-tools button[aria-pressed="true"] { color: var(--on-acc); background: var(--acc); }
 #view3d .kez .kez-tools button:disabled { opacity: .4; cursor: default; }
 #view3d .kez .kez-note { flex-basis: 100%; text-align: center; font: 12px/16px var(--mono); color: var(--dim); min-height: 16px; }
+
+/* ---- Live: the pairing panel, and the chip that stays up while anything is being sent or shown ---- */
+#view3d .livebox { position: absolute; right: 18px; top: 96px; width: min(300px, calc(100vw - 36px)); z-index: 2; padding: 14px 16px 12px; display: grid; gap: 8px;
+  clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 12px, 100% calc(100% - 12px), calc(100% - 18px) 100%, 18px 100%, 0 calc(100% - 12px), 0 12px);
+  background: linear-gradient(168deg, rgba(126, 211, 223, .13), rgba(10, 16, 20, .50) 34%, rgba(6, 9, 12, .62)), rgba(8, 12, 15, .34);
+  backdrop-filter: blur(20px) saturate(1.35) brightness(.9); -webkit-backdrop-filter: blur(20px) saturate(1.35) brightness(.9);
+  box-shadow: inset 0 1px 0 rgba(233, 231, 226, .22), inset 0 0 0 1px rgba(126, 211, 223, .16); }
+#view3d .livebox h3 { margin: 0; font: 600 13px/1 var(--caps); letter-spacing: .24em; text-transform: uppercase; }
+#view3d .livebox p { margin: 0; font-size: 13px; line-height: 18px; color: var(--dim); }
+#view3d .livebox .lv-part { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; padding-top: 8px; border-top: 1px solid rgba(126, 211, 223, .14); }
+#view3d .livebox label { flex-basis: 100%; font: 600 11px var(--caps); letter-spacing: .2em; text-transform: uppercase; color: var(--dim); }
+#view3d .livebox input { flex: 1 1 120px; min-width: 0; height: 30px; padding: 0 10px; background: rgba(4, 4, 5, .6); color: var(--ink); border: 1px solid var(--line); font: 15px var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+#view3d .livebox input:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+#view3d .livebox #lv-code { font: 22px/1 var(--mono); letter-spacing: .14em; color: var(--ink); }
+#view3d .livebox #lv-code:empty { display: none; }
+#view3d .livebox .lv-said { color: var(--ink); font: 12px/16px var(--mono); }
+#view3d .livebox .lv-said:empty { display: none; }
+#view3d .livebox button[aria-pressed="true"], #view3d #v3-live[aria-pressed="true"] { color: var(--on-acc); background: var(--acc); }
+#view3d .livechip { left: 50%; top: 14px; transform: translateX(-50%); padding: 5px 16px; clip-path: var(--cap); background: var(--stop); color: var(--on-acc); font: 600 11px/16px var(--caps); letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; z-index: 4; }
+@media (max-width: 620px) { #view3d .livebox { top: 132px; right: 10px; } #view3d .livechip { top: auto; bottom: 44px; } }
+
+#view3d .livebox .lv-known { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+#view3d .livebox .lv-known li { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; padding-top: 6px; border-top: 1px solid rgba(126, 211, 223, .14); }
+#view3d .livebox .lv-known b { flex-basis: 100%; font: 600 12px var(--caps); letter-spacing: .16em; text-transform: uppercase; }
+#view3d .livebox .lv-known button, #view3d .livebox #lv-remember { height: 28px; padding: 0 14px; font-size: 12px; }
+#view3d .livebox #lv-name { text-transform: none; letter-spacing: 0; font: 14px var(--text); }

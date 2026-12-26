@@ -1,0 +1,16 @@
+{
+  "level": 3,
+  "use": "personal",
+  "core": "A small arctic fox that lives on the Home screen: what it is doing now (patrol, rest, sleep, play, come, away), and its energy, trust and boredom. The person can stroke it, play with it, or let it be, and open the live page.",
+  "asked": "a high effort version of the new widgets",
+  "theme": null,
+  "manner": null,
+  "play": false,
+  "build": "pet",
+  "ideas": [
+    { "name": "Fox and three bars", "body": "next: the fox as one flat head with two ears, the word for what it does beside it, three short bars under it", "move": "symbol", "holds": "the head's eyes and ears show what it is doing; the bars show energy, trust, boredom", "own": true, "ground": "#0B0B0D #7ED3DF #E9E7E2 #1A2A2E, dark the same", "rows": "a drive's name, then its bar", "fit": 5, "calm": false },
+    { "name": "Six drive bars", "body": "split: the word for what it does as the hero, six thin bars on one base line under it", "move": "bars", "holds": "each bar is one drive, 0 to full", "own": true, "ground": "#0B0B0D #7ED3DF #E9E7E2 #1A2A2E, dark the same", "rows": "a short name under each bar", "fit": 4, "calm": false },
+    { "name": "Trust level", "body": "level: one tall band that fills with trust, the word for what it does on it", "move": "level", "holds": "the fill is trust; a mark on it is energy", "own": true, "ground": "#0B0B0D #7ED3DF #E9E7E2 #1A2A2E, dark the same", "rows": "none", "fit": 3, "calm": false },
+    { "name": "Word and one line", "body": "count: the word for what it does, large, and one line of its three drives in a box", "move": "plate", "holds": "the word is its behaviour; the line names energy, trust, boredom as numbers", "own": true, "ground": "#0B0B0D #7ED3DF #E9E7E2 #1A2A2E, dark the same", "rows": "one line of three values", "fit": 3, "calm": true }
+  ]
+}
